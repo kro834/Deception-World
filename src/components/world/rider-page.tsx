@@ -1739,12 +1739,14 @@ export function RiderPage({ id }: { id: string }) {
             <article
               className="manager-copy-section dg-reveal"
               id={`character-section-${s.no}`}
+              aria-labelledby={`character-section-title-${s.no}`}
+              tabIndex={-1}
               key={s.no}
             >
               <div className="manager-copy-heading">
                 <span>{s.no}</span>
                 <p>{s.kicker}</p>
-                <h2>
+                <h2 id={`character-section-title-${s.no}`}>
                   <PhrasedText text={s.title} />
                 </h2>
               </div>
@@ -1753,7 +1755,7 @@ export function RiderPage({ id }: { id: string }) {
                   <p key={p.slice(0, 24)}>{p}</p>
                 ))}
               </div>
-              {rider.sections.length >= 4 ? (
+              {rider.sections.length > 1 || pickupForms.length ? (
                 <CharacterChapterTools
                   sections={rider.sections}
                   currentNo={s.no}

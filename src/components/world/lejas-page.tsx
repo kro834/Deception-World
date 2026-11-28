@@ -4,6 +4,7 @@ import { DossierNav, NameText, RIKUEI_NAV } from "./dossier-nav";
 import { FormPickup } from "./manager-stub";
 import { DossierTopbar } from "./world-chrome";
 import { DossierContents, DossierReader, PhrasedText } from "./dossier-reader";
+import { CharacterChapterTools } from "./character-reading-tools";
 
 // The close-up is a straight cut between two stacked layers. The layer at
 // rest under opacity 0 is never painted, so it is not decoded: cutting to it
@@ -11,6 +12,12 @@ import { DossierContents, DossierReader, PhrasedText } from "./dossier-reader";
 // layer it lands on to decode (about 12 ms on a phone), and commits anyway if
 // that takes longer, as on a slow first fetch.
 const CUT_DECODE_LIMIT_MS = 200;
+
+const LEJAS_SECTIONS = [
+  { no: "01", kicker: "盤面と勝敗の管轄", title: "世界を、勝負の盤面へ。" },
+  { no: "02", kicker: "人物と情報の提示", title: "正しい情報だけで、相手自身に間違わせる。" },
+  { no: "03", kicker: "戦い方", title: "逃走も必殺技も、使い切らせる。" },
+] as const;
 
 export function LejasPage() {
   useWorldMode();
@@ -201,31 +208,18 @@ export function LejasPage() {
 
       <DossierReader name="レジャス" forms />
       <section className="manager-dossier" id="dossier-index" aria-label="レジャスの人物資料">
-        <DossierContents
-          sections={[
-            {
-              no: "01",
-              kicker: "盤面と勝敗の管轄",
-              title: "世界を、勝負の盤面へ。",
-            },
-            {
-              no: "02",
-              kicker: "人物と情報の提示",
-              title: "正しい情報だけで、相手自身に間違わせる。",
-            },
-            {
-              no: "03",
-              kicker: "戦い方",
-              title: "逃走も必殺技も、使い切らせる。",
-            },
-          ]}
-        />
+        <DossierContents sections={LEJAS_SECTIONS} />
         <div className="manager-sections">
-          <article className="manager-copy-section dg-reveal" id="character-section-01">
+          <article
+            className="manager-copy-section dg-reveal"
+            id="character-section-01"
+            aria-labelledby="character-section-title-01"
+            tabIndex={-1}
+          >
             <div className="manager-copy-heading">
               <span>01</span>
               <p>盤面と勝敗の管轄</p>
-              <h2>
+              <h2 id="character-section-title-01">
                 <PhrasedText text="世界を、勝負の盤面へ。" />
               </h2>
             </div>
@@ -237,12 +231,22 @@ export function LejasPage() {
                 意志や感情の直接操作、命令、虚偽の提示を使わず、真実の一部だけを適切な順序で見せる。選択可能な行動を配置し、相手自身に望ましい一手を選ばせる。
               </p>
             </div>
+            <CharacterChapterTools
+              sections={LEJAS_SECTIONS}
+              currentNo="01"
+              continuation={{ href: "#form-records", title: "変身記録" }}
+            />
           </article>
-          <article className="manager-copy-section dg-reveal" id="character-section-02">
+          <article
+            className="manager-copy-section dg-reveal"
+            id="character-section-02"
+            aria-labelledby="character-section-title-02"
+            tabIndex={-1}
+          >
             <div className="manager-copy-heading">
               <span>02</span>
               <p>人物と情報の提示</p>
-              <h2>
+              <h2 id="character-section-title-02">
                 <PhrasedText text="正しい情報だけで、相手自身に間違わせる。" />
               </h2>
             </div>
@@ -251,12 +255,22 @@ export function LejasPage() {
                 常に穏やかで、冗談を交えて話す紳士的な人物。侮辱されても笑顔を崩さず、明確な嘘をほとんど口にしない。情報の順番、主語、前提、時系列を調整し、正しい情報だけを受け取った相手が自分の思考で誤るよう導く。
               </p>
             </div>
+            <CharacterChapterTools
+              sections={LEJAS_SECTIONS}
+              currentNo="02"
+              continuation={{ href: "#form-records", title: "変身記録" }}
+            />
           </article>
-          <article className="manager-copy-section dg-reveal" id="character-section-03">
+          <article
+            className="manager-copy-section dg-reveal"
+            id="character-section-03"
+            aria-labelledby="character-section-title-03"
+            tabIndex={-1}
+          >
             <div className="manager-copy-heading">
               <span>03</span>
               <p>戦い方</p>
-              <h2>
+              <h2 id="character-section-title-03">
                 <PhrasedText text="逃走も必殺技も、使い切らせる。" />
               </h2>
             </div>
@@ -265,6 +279,11 @@ export function LejasPage() {
                 策略に加えて純粋な戦闘力も数多の管理人の中で頭一つ以上抜け、シュザに肉薄する。相手がどの攻撃を選ぶかを観察し、局所的な攻防では敗北しているように見せながら、逃走経路、必殺技、連携を順番に使わせて、戦闘全体の選択肢を奪っていく。
               </p>
             </div>
+            <CharacterChapterTools
+              sections={LEJAS_SECTIONS}
+              currentNo="03"
+              continuation={{ href: "#form-records", title: "変身記録" }}
+            />
           </article>
         </div>
       </section>

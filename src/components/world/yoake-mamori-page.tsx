@@ -87,12 +87,14 @@ export function YoakeMamoriPage() {
             <article
               className="manager-copy-section"
               id={`character-section-${section.no}`}
+              aria-labelledby={`character-section-title-${section.no}`}
+              tabIndex={-1}
               key={section.no}
             >
               <div className="manager-copy-heading">
                 <span>{section.no}</span>
                 <p>{section.kicker}</p>
-                <h2>
+                <h2 id={`character-section-title-${section.no}`}>
                   <PhrasedText text={section.title} />
                 </h2>
               </div>

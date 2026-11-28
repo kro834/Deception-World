@@ -242,12 +242,14 @@ export function RelatedPage({ id }: { id: "terra" | "luna" }) {
             <article
               className="manager-copy-section dg-reveal"
               id={`character-section-${s.no}`}
+              aria-labelledby={`character-section-title-${s.no}`}
+              tabIndex={-1}
               key={s.no}
             >
               <div className="manager-copy-heading">
                 <span>{s.no}</span>
                 <p>{s.kicker}</p>
-                <h2>
+                <h2 id={`character-section-title-${s.no}`}>
                   <PhrasedText text={s.title} />
                 </h2>
               </div>

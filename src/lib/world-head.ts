@@ -13,6 +13,7 @@ import stageDossierCssUrl from "@/styles-stage-dossier.css?url";
 import formSignatureCssUrl from "@/styles-form-signature.css?url";
 import dossierZenithCssUrl from "@/styles-dossier-zenith.css?url";
 import tabletDossierCssUrl from "@/styles-tablet-dossier.css?url";
+import personReadingCssUrl from "@/styles-person-reading.css?url";
 import ringDossierCssUrl from "@/styles-ring-dossier.css?url";
 
 export type RouteStylesheetLink = {
@@ -63,6 +64,7 @@ export const SOVEREIGN_STYLESHEET_LINKS: RouteStylesheetLink[] = [
   { rel: "stylesheet", href: sovereignDetailCssUrl },
   ...WORLD_CORE_STYLESHEET_LINKS.slice(1),
   CINEMATIC_STYLESHEET_LINK,
+  { rel: "stylesheet", href: personReadingCssUrl },
   RING_DOSSIER_STYLESHEET_LINK,
 ];
 
@@ -107,6 +109,7 @@ export const DOSSIER_STYLESHEET_LINKS: RouteStylesheetLink[] = [
   { rel: "stylesheet", href: dossierEditionCssUrl },
   { rel: "stylesheet", href: dossierCinemaCssUrl },
   PICKUP_CINEMA_STYLESHEET_LINK,
+  { rel: "stylesheet", href: personReadingCssUrl },
   RING_DOSSIER_STYLESHEET_LINK,
   { rel: "stylesheet", href: dossierReadingCssUrl },
   STAGE_DOSSIER_STYLESHEET_LINK,

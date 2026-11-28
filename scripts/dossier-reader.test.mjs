@@ -40,6 +40,53 @@ test("contents render Japanese titles and original metadata with native chapter 
   assert.match(markup, /CHARACTER \/ PROFILE/);
 });
 
+test("contents mark just the fragment destination and follow history traversal", () => {
+  const module = {};
+  const readers = new Map();
+  const window = {
+    location: { hash: "#character-section-02" },
+    addEventListener: (type, callback) => readers.set(type, callback),
+    removeEventListener: (type) => readers.delete(type),
+  };
+  let fragment = "";
+  let effect;
+  runInNewContext(
+    ts.transpileModule(source, {
+      compilerOptions: { module: ts.ModuleKind.CommonJS, jsx: ts.JsxEmit.ReactJSX },
+    }).outputText,
+    {
+      exports: module,
+      window,
+      require: (name) =>
+        name === "react"
+          ? {
+              useState: () => [fragment, (value) => (fragment = value)],
+              useEffect: (callback) => (effect = callback),
+            }
+          : name === "./dossier-orbit"
+            ? { DossierOrbit: () => null }
+            : createRequire(import.meta.url)(name),
+    },
+  );
+  const sections = [
+    { no: "01", title: "人物の記録。", kicker: "来歴" },
+    { no: "02", title: "世界の記録。", kicker: "現在" },
+  ];
+  const markup = () => renderToStaticMarkup(module.DossierContents({ sections }));
+  assert.doesNotMatch(markup(), /aria-current/);
+  const cleanup = effect();
+  assert.match(markup(), /href="#character-section-02" aria-current="location"/);
+  window.location.hash = "#character-section-01";
+  readers.get("hashchange")();
+  assert.match(markup(), /href="#character-section-01" aria-current="location"/);
+  assert.doesNotMatch(markup(), /href="#character-section-02" aria-current/);
+  window.location.hash = "#dossier-index";
+  readers.get("popstate")();
+  assert.doesNotMatch(markup(), /aria-current/);
+  cleanup();
+  assert.equal(readers.size, 0);
+});
+
 test("reader never advertises optional sections that are absent", () => {
   const basic = renderToStaticMarkup(
     React.createElement(exports.DossierReader, { name: "ゼウス" }),

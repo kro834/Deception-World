@@ -219,12 +219,23 @@ try {
       await page.keyboard.press("ArrowRight");
       await settle(page, 900);
       check("arrow keys move the orbit", (await part(page)) === "identity-records");
+      check("arrow keys make the selected part shareable", new URL(page.url()).hash === "#identity-records");
       await page.keyboard.press("End");
       await settle(page, 900);
       check("End goes to the last part", (await part(page)) === "form-records");
       await page.keyboard.press("Home");
       await settle(page, 900);
       check("Home goes to the first part", (await part(page)) === "dossier-profile");
+      await page.goBack();
+      await page.waitForFunction(
+        () => document.querySelector(".dossier-orbit")?.getAttribute("data-part") === "form-records",
+      );
+      check("Back restores the keyboard-selected part", new URL(page.url()).hash === "#form-records");
+      await page.goForward();
+      await page.waitForFunction(
+        () => document.querySelector(".dossier-orbit")?.getAttribute("data-part") === "dossier-profile",
+      );
+      check("Forward reopens the profile", new URL(page.url()).hash === "#dossier-profile");
       // 2026-11-23 (review): 人物紹介 keeps its facts in the reading column,
       // so the first screen is never blank there (the callouts are gone).
       const facts = await page.evaluate(() => {
@@ -237,6 +248,7 @@ try {
     } else {
       await page.locator("#dossier-orbit-tab-dossier-profile").press("End");
       await settle(page);
+      check(`${width}: End updates the fragment`, new URL(page.url()).hash === "#form-records");
       check(
         `${width}: the compact reading bar takes focus when the orbit docks`,
         await page.evaluate(

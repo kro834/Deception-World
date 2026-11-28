@@ -334,7 +334,16 @@ test("Japanese headings and names break between phrases and words, never before 
     "yoake-mamori-page",
   ]) {
     const page = await read(`src/components/world/${file}.tsx`);
-    assert.match(page, /<h2>\s*<PhrasedText text=\{(s|section)\.title\} \/>\s*<\/h2>/, file);
+    assert.match(
+      page,
+      /<h2 id=\{\x60character-section-title-\$\{(s|section)\.no\}\x60\}>\s*<PhrasedText text=\{\1\.title\} \/>\s*<\/h2>/,
+      file,
+    );
+    assert.match(
+      page,
+      /id=\{\x60character-section-\$\{(s|section)\.no\}\x60\}\s+aria-labelledby=\{\x60character-section-title-\$\{\1\.no\}\x60\}\s+tabIndex=\{-1\}/,
+      file,
+    );
   }
   const lejas = await read("src/components/world/lejas-page.tsx");
   assert.equal(lejas.match(/<PhrasedText text="/g)?.length, 3);

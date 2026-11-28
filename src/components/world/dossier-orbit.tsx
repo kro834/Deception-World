@@ -255,8 +255,7 @@ export function DossierOrbit({
     if (next < 0) return;
     event.preventDefault();
     if (next === index) return;
-    pendingKeyboardTab.current = parts[next].id;
-    onPart(parts[next].id);
+    openPart(parts[next].id, true);
   };
 
   const openPart = (id: string, keyboard: boolean) => {

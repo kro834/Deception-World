@@ -26,10 +26,26 @@ export function PhrasedText({ text }: { text: string }) {
 
 /** Native anchors keep the archive navigable before hydration, too. */
 export function DossierContents({ sections }: { sections: readonly Chapter[] }) {
+  const [fragment, setFragment] = useState("");
+  useEffect(() => {
+    const syncFragment = () => setFragment(window.location.hash);
+    syncFragment();
+    window.addEventListener("hashchange", syncFragment);
+    window.addEventListener("popstate", syncFragment);
+    return () => {
+      window.removeEventListener("hashchange", syncFragment);
+      window.removeEventListener("popstate", syncFragment);
+    };
+  }, []);
+
   return (
     <nav className="dossier-contents" aria-label="人物資料の章">
       {sections.map((section) => (
-        <a key={section.no} href={`#character-section-${section.no}`}>
+        <a
+          key={section.no}
+          href={`#character-section-${section.no}`}
+          aria-current={fragment === `#character-section-${section.no}` ? "location" : undefined}
+        >
           <span className="dossier-contents-number">{section.no}</span>
           <span className="dossier-contents-copy">
             <small>{section.kicker}</small>
