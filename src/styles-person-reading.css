@@ -22,8 +22,8 @@ html[data-family="dossier"] main:has(> #dossier-profile) #dossier-index .manager
 }
 
 html[data-family="dossier"] main:has(> #dossier-profile) #dossier-index .manager-copy-heading h2 {
-  font-size: clamp(1.25rem, 1.02rem + 1vw, 1.85rem);
-  line-height: 1.48;
+  font-size: var(--dossier-chapter-title-size, clamp(1.25rem, 1.02rem + 1vw, 1.85rem));
+  line-height: var(--dossier-chapter-title-leading, 1.48);
   overflow-wrap: anywhere;
 }
 
@@ -135,15 +135,9 @@ html[data-family="dossier"]
     main.manager-page:not(.is-sovereign, .ciel-dossier-page, .dante-page):has(> #dossier-profile)
     #dossier-index
     .manager-copy-section {
-    background: linear-gradient(
-      155deg,
-      color-mix(in srgb, var(--sd-accent) 5%, #101824),
-      #0a1019 72%
-    );
-    border-color: color-mix(in srgb, var(--sd-accent) 18%, #303641);
-    box-shadow:
-      inset 0 1px 0 rgb(255 255 255 / 5%),
-      0 10px 24px rgb(0 0 0 / 18%);
+    background: var(--dossier-paper, #101824);
+    border-color: var(--dossier-rule, #303641);
+    box-shadow: none;
   }
 
   html[data-family="dossier"]

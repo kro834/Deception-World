@@ -3157,11 +3157,7 @@ html[data-family="dossier"]
   body
   main.manager-page.manager-page.manager-page.manager-page.manager-page[data-rider="cipher"]
   #dossier-index
-  :is(.manager-copy-section, #zenith-stage-boost),
-html[data-family="dossier"]
-  main.manager-page.manager-page.manager-page[data-rider="cipher"]
-  #dossier-index
-  .manager-copy-section {
+  #zenith-stage-boost {
   border: 1px solid rgb(139 233 255 / 30%);
   border-top: 2px solid rgb(139 233 255 / 72%);
   border-radius: 10px;
@@ -3820,46 +3816,10 @@ html[data-family="dossier"]
     .ciel-dossier-page
   ):not(.dante-page):not([data-rider="cipher"])
   #dossier-index
-  :is(.manager-copy-section, #zenith-stage-boost) {
-  border: 1px solid color-mix(in srgb, var(--sd-accent) 32%, rgb(255 255 255 / 13%));
+  #zenith-stage-boost {
+  border: 1px solid color-mix(in srgb, var(--sd-accent) 44%, rgb(246 222 161 / 20%));
   border-top: 0;
   border-radius: 10px;
-  background:
-    linear-gradient(
-        90deg,
-        #ffffff 0%,
-        var(--sd-accent) 36%,
-        var(--sd-foil, #f6dea1) 76%,
-        transparent 100%
-      )
-      0 0 / 100% 2px no-repeat,
-    radial-gradient(
-      76% 190px at 0% 0%,
-      color-mix(in srgb, var(--sd-accent) 20%, transparent),
-      transparent 72%
-    ),
-    radial-gradient(
-      60% 160px at 100% 100%,
-      color-mix(in srgb, var(--sd-foil, #f6dea1) 12%, transparent),
-      transparent 72%
-    ),
-    linear-gradient(180deg, rgb(255 255 255 / 6%) 0%, transparent 120px),
-    linear-gradient(164deg, #0a1220 0%, #040811 100%);
-  box-shadow:
-    inset 0 -1px 0 color-mix(in srgb, var(--sd-foil, #f6dea1) 18%, transparent),
-    0 30px 72px rgb(0 0 0 / 62%),
-    0 0 34px -6px color-mix(in srgb, var(--sd-accent) 16%, transparent);
-}
-
-html[data-family="dossier"]
-  body
-  main.manager-page.manager-page.manager-page.manager-page.manager-page:not(.is-sovereign):not(
-    .ciel-dossier-page
-  ):not(.dante-page):not([data-rider="cipher"])
-  #dossier-index
-  :is(.manager-copy-section[data-record-role="lead"], #zenith-stage-boost) {
-  border-color: color-mix(in srgb, var(--sd-accent) 44%, rgb(246 222 161 / 20%));
-  border-top: 0;
   background:
     linear-gradient(
         90deg,
@@ -4465,6 +4425,7 @@ html[data-family="dossier"] main.manager-page.manager-page.manager-page .dossier
   }
 }
 
+
 /* ==========================================================================
    === Wave-11 Zenith Engraved Plates, Tabular Telemetry & Tactile Dock ===
    ========================================================================== */
@@ -4761,5 +4722,181 @@ html[data-family="dossier"]
     ):focus-visible {
     outline: 2px solid Highlight;
     box-shadow: none;
+  }
+}
+
+/* The portrait is the high-contrast accent of the spread. Keep the
+   reading surfaces steady across chapters and retain each file's accent
+   in its rules, numerals and navigation. */
+html[data-family="dossier"] main.manager-page {
+  --dossier-paper: #101721;
+  --dossier-rule: #414b59;
+  --dossier-ink: #f2f4f7;
+  --dossier-copy: #dce2eb;
+  --dossier-index-ink: #b7c5d6;
+  --dossier-gutter: clamp(16px, 3vw, 38px);
+  --dossier-chapter-title-size: clamp(22px, 2.3vw, 32px);
+  --dossier-chapter-title-leading: 1.4;
+}
+
+html[data-family="dossier"]
+  main.manager-page.manager-page.manager-page
+  #dossier-index
+  .manager-copy-body {
+  max-width: 36em;
+  row-gap: 0.95em;
+}
+
+html[data-family="dossier"]
+  body
+  main.manager-page.manager-page.manager-page
+  #dossier-index
+  .manager-copy-section
+  .manager-copy-body
+  > p {
+  font-size: clamp(16px, calc(15px + 0.18vw), 18px);
+  line-height: 1.85;
+  letter-spacing: 0.018em;
+  line-break: strict;
+  overflow-wrap: anywhere;
+}
+
+html[data-family="dossier"]
+  main.manager-page.manager-page.manager-page
+  #dossier-index
+  .dossier-contents
+  a {
+  min-width: 0;
+  padding-inline: clamp(10px, 1.4vw, 16px);
+  grid-template-columns: 2.25em minmax(0, 1fr) 1em;
+  gap: 8px;
+}
+
+html[data-family="dossier"]
+  main.manager-page.manager-page.manager-page
+  #dossier-index
+  .dossier-contents-copy
+  b {
+  font-size: clamp(16px, calc(15px + 0.18vw), 18px);
+  line-height: 1.45;
+  overflow-wrap: anywhere;
+}
+
+@media (forced-colors: none) {
+  html[data-family="dossier"]
+    body
+    main.manager-page.manager-page.manager-page.manager-page.manager-page:not(.is-sovereign)
+    #dossier-index
+    .manager-sections > .manager-copy-section[id^="character-section-"] {
+    padding: var(--dossier-gutter);
+    border: 1px solid var(--dossier-rule);
+    border-radius: 10px;
+    background: var(--dossier-paper);
+    box-shadow: none;
+    color: var(--dossier-ink);
+    --record-ink: var(--dossier-ink);
+    --record-copy: var(--dossier-copy);
+    --record-accent: #a9d9f4;
+    --record-foil: #cbb795;
+  }
+
+  html[data-family="dossier"]
+    body
+    main.manager-page.manager-page.manager-page.manager-page.manager-page:not(.is-sovereign)
+    #dossier-index
+    .manager-sections > .manager-copy-section[id^="character-section-"]:is([data-record-role="lead"], :target) {
+    border-block-start-color: color-mix(in srgb, var(--sd-accent) 55%, #e2dbc8);
+  }
+
+  html[data-family="dossier"]
+    body
+    main.manager-page.manager-page.manager-page.manager-page.manager-page:not(.is-sovereign)
+    #dossier-index
+    .manager-sections > .manager-copy-section[id^="character-section-"]
+    .manager-copy-heading {
+    margin-block-end: clamp(14px, 2.2vw, 24px);
+    padding-block-end: 12px;
+    border-block-end: 1px solid var(--dossier-rule);
+    background: none;
+  }
+
+  html[data-family="dossier"]
+    body
+    main.manager-page.manager-page.manager-page.manager-page.manager-page:not(.is-sovereign)
+    #dossier-index
+    .manager-sections > .manager-copy-section[id^="character-section-"]
+    .manager-copy-heading
+    h2 {
+    color: var(--dossier-ink);
+    background: none;
+    -webkit-text-fill-color: currentColor;
+    filter: none;
+    text-shadow: none;
+    font-size: clamp(22px, 2.3vw, 32px);
+    line-height: 1.4;
+  }
+
+  html[data-family="dossier"]
+    body
+    main.manager-page.manager-page.manager-page:not(.is-sovereign)
+    #dossier-index
+    .manager-sections > .manager-copy-section[id^="character-section-"]
+    :is(.manager-copy-heading > p, .manager-copy-heading > span) {
+    color: var(--dossier-index-ink);
+    text-shadow: none;
+  }
+
+  html[data-family="dossier"]
+    body
+    main.manager-page.manager-page.manager-page:not(.is-sovereign)
+    #dossier-index
+    .manager-sections > .manager-copy-section[id^="character-section-"]
+    .manager-copy-body
+    > p {
+    color: var(--dossier-copy);
+    text-shadow: none;
+  }
+
+  html[data-family="dossier"]
+    main.manager-page.manager-page.manager-page:not(.is-sovereign)
+    #dossier-index
+    .dossier-contents
+    a {
+    border: 1px solid var(--dossier-rule);
+    border-inline-start: 2px solid color-mix(in srgb, var(--sd-accent) 55%, #b2b9c2);
+    background: #111a27;
+    box-shadow: none;
+  }
+
+  html[data-family="dossier"]
+    main.manager-page.manager-page.manager-page:not(.is-sovereign)
+    #dossier-index
+    .dossier-contents
+    a:is(:hover, :focus-visible) {
+    border-color: var(--dossier-index-ink);
+    background: #202c3d;
+  }
+
+  html[data-family="dossier"]
+    body
+    main.manager-page.manager-page.manager-page.manager-page.manager-page:not(.is-sovereign)
+    #dossier-profile
+    .dossier-identity
+    .manager-display-name {
+    color: var(--dossier-ink);
+    background: none;
+    -webkit-text-fill-color: currentColor;
+    filter: none;
+  }
+}
+
+@media (min-width: 1100px) and (min-height: 540px) {
+  html[data-family="dossier"]
+    main.manager-page.manager-page.manager-page:not(.is-sovereign)
+    #dossier-profile
+    .dossier-identity
+    > .dossier-file-numeral {
+    margin-block-end: 12px;
+    font-size: clamp(36px, 4.4vw, 60px);
   }
 }
