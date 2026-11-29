@@ -2289,6 +2289,19 @@
   font-family: var(--fft-mono);
 }
 
+/* 2026-11-29: at 320px three equal 83px columns broke 20,000YOPS mid-word
+   (YOP / S). Below 350px the columns size to their content. */
+@media (max-width: 349px) {
+  .ffs-page .ffs-p16-main table {
+    table-layout: auto;
+  }
+
+  .ffs-page .ffs-p16-main th,
+  .ffs-page .ffs-p16-main td {
+    overflow-wrap: break-word;
+  }
+}
+
 .ffs-page .ffs-p16-main tbody tr:last-child th,
 .ffs-page .ffs-p16-main tbody tr:last-child td {
   color: var(--ffs-accent);
