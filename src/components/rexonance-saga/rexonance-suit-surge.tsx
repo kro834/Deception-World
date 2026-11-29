@@ -48,6 +48,7 @@ import type { RexonanceScrollSwarm } from "@/lib/rexonance-scroll-swarm";
 import type { SkinCells, SkinField, SkinFrame, SkinRenderer } from "@/lib/rexonance-suit-skin";
 import { LEAVE_FADE_MS, LEAVE_FROM, LEAVE_SLACK, SuitLeave, isSeek } from "@/lib/rexonance-suit-leave";
 import { rexonanceSuitSource } from "@/lib/rexonance-suit-warmup";
+import { releasePendingImage } from "@/lib/release-pending-images";
 import type { CrescendoEngine, CrescendoFrame } from "@/lib/rexonance-suit-crescendo";
 import { REXONANCE_FORM_FIGURES } from "@/lib/rexonance-forms";
 import { formBurst, formBurstKind } from "@/lib/rexonance-form-burst-loader";
@@ -274,14 +275,31 @@ const formFigure = (form: string) =>
       ? REXONANCE_FORM_FIGURES[form]
       : null;
 
-const picture = (source: string) =>
+/** An image as a promise (null if it failed). `owned` collects it while its
+ * request is in flight, so leaving can end the request (audit #31): a loader
+ * still downloading on a stalled connection stays alive as a pending
+ * activity, and with it the closures its promise's reactions hold, which
+ * reach the page that has gone. */
+const picture = (source: string, owned?: Set<HTMLImageElement>) =>
   new Promise<HTMLImageElement | null>((resolve) => {
     const image = new Image();
+    owned?.add(image);
     image.decoding = "async";
-    image.onload = () => resolve(image);
-    image.onerror = () => resolve(null);
+    image.onload = () => {
+      owned?.delete(image);
+      resolve(image);
+    };
+    image.onerror = () => {
+      owned?.delete(image);
+      resolve(null);
+    };
     image.src = source;
   });
+
+const releaseLoaders = (owned: Set<HTMLImageElement>) => {
+  for (const image of owned) releasePendingImage(image);
+  owned.clear();
+};
 
 /** Loads the skin for a canvas. `under`: the scroll scene, whose classic
  * canvas also carries the undersuit and the driver — the skin then draws
@@ -294,15 +312,16 @@ function mountSkin(
 ) {
   let cancelled = false;
   let renderer: SkinRenderer | null = null;
+  const loaders = new Set<HTMLImageElement>();
   void (async () => {
     const lib = await import("@/lib/rexonance-suit-skin");
     const budget = lib.skinBudget();
     if (cancelled || !budget) return;
     const [art, fieldPicture, undersuit, driver] = await Promise.all([
-      picture(REXONANCE_SUIT_FIGURE),
-      picture(lib.REXONANCE_SKIN_FIELD),
-      under ? picture(REXONANCE_SUIT_UNDERSUIT) : null,
-      picture(DRIVER_STANDIN),
+      picture(REXONANCE_SUIT_FIGURE, loaders),
+      picture(lib.REXONANCE_SKIN_FIELD, loaders),
+      under ? picture(REXONANCE_SUIT_UNDERSUIT, loaders) : null,
+      picture(DRIVER_STANDIN, loaders),
     ]);
     if (cancelled || !art || !fieldPicture || !driver || (under && !undersuit)) return;
     // The field's pixels, for the droplets' samples.
@@ -394,6 +413,7 @@ function mountSkin(
   })().catch(() => undefined);
   return () => {
     cancelled = true;
+    releaseLoaders(loaders);
     renderer?.dispose();
     renderer = null;
   };
@@ -812,6 +832,7 @@ export function mountScrollSurge(runway: HTMLElement, options: ScrollSurgeOption
     let formOn = "";
     let gone = false;
     const formArt = new Map<string, HTMLImageElement | null>();
+    const formLoaders = new Set<HTMLImageElement>();
     const askBurst = (...forms: string[]) => {
       if (!burstAsked) {
         burstAsked = true;
@@ -821,7 +842,7 @@ export function mountScrollSurge(runway: HTMLElement, options: ScrollSurgeOption
         const source = formFigure(form);
         if (!source || formArt.has(form)) continue;
         formArt.set(form, null);
-        void picture(source).then((image) => {
+        void picture(source, formLoaders).then((image) => {
           if (!gone && image) formArt.set(form, image);
           else if (!image) formArt.delete(form);
         });
@@ -1240,6 +1261,7 @@ export function mountScrollSurge(runway: HTMLElement, options: ScrollSurgeOption
       // Nothing of this layer stays on a stage that outlives it (the lab's
       // canvas plays the next rider): no leave, no flag, no held opacity.
       gone = true;
+      releaseLoaders(formLoaders);
       stop();
       flagCovered(false);
       if (snapFrame) cancelAnimationFrame(snapFrame);

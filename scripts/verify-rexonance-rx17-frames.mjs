@@ -5,6 +5,7 @@ import { mkdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { chromium } from "playwright";
 import sharp from "sharp";
+import { entryCanonicalTime, entryElapsedTime } from "../src/lib/rexonance-ignition.js";
 import { REXONANCE_SUIT_PIECES, REXONANCE_SUIT_SIZE } from "../src/lib/rexonance-suit.ts";
 import { showMenuRow } from "./verify-menu-region.mjs";
 
@@ -114,11 +115,21 @@ try {
     await page.goto(`${base}/world`, { waitUntil: "networkidle" });
     await page.waitForFunction(() => !document.querySelector(".load-gate"));
     await page.waitForTimeout(3500);
+    // 2026-11-29 (im-robust): the kit is warmed when the side menu opens (owner, 2026-11-20), not
+    // after the page loads, so the menu opens first; and the kit is comets, fx and guide since the
+    // nano pass (2026-11-21 dropped the hex cells.webp).
+    const trigger = page.locator(".side-panel-trigger").first();
+    await (profile.hasTouch ? trigger.tap() : trigger.click());
+    // 2026-11-23: the menu is an orbital dial; turn it to the row's region first.
+    await showMenuRow(page, 'a[href="/rexonance-saga#top"]');
+    const link = page.locator('#site-side-panel a[href="/rexonance-saga#top"]').first();
+    await link.waitFor({ state: "visible" });
+    await link.scrollIntoViewIfNeeded();
     // Round 3 (review 30): this audit is of the rich path, so the nanite
-    // kit must be in: its four sheets fetched, then its idle preparation.
+    // kit must be in: its sheets fetched, then its idle preparation.
     await page.waitForFunction(
       () =>
-        ["cells.webp", "comets.webp", "fx.webp", "guide.webp"].every((name) =>
+        ["comets.webp", "fx.webp", "guide.webp"].every((name) =>
           performance
             .getEntriesByType("resource")
             .some(
@@ -128,14 +139,7 @@ try {
       null,
       { timeout: 20000 },
     );
-    await page.waitForTimeout(2500);
-    const trigger = page.locator(".side-panel-trigger").first();
-    await (profile.hasTouch ? trigger.tap() : trigger.click());
-    // 2026-11-23: the menu is an orbital dial; turn it to the row's region first.
-    await showMenuRow(page, 'a[href="/rexonance-saga#top"]');
-    const link = page.locator('#site-side-panel a[href="/rexonance-saga#top"]').first();
-    await link.waitFor({ state: "visible" });
-    await link.scrollIntoViewIfNeeded();
+    await page.waitForTimeout(5000);
     await page.waitForTimeout(500);
     const time = Date.now() + 5000;
     await page.clock.install({ time: time - 1000 });
@@ -163,7 +167,9 @@ try {
     });
     await (profile.hasTouch ? link.tap() : link.click());
     let clock = null;
-    for (let frame = 0; frame < 40 && (clock === null || clock < 420); frame += 1) {
+    // 2026-11-29: the suit and its meter mount about 1.3 s after the sequence (the route cover
+    // runs first), so the frozen test clock needs far more than 40 frames before the meter exists.
+    for (let frame = 0; frame < 400 && (clock === null || clock < 420); frame += 1) {
       await page.clock.runFor(1000 / 60);
       clock = await page.evaluate(() => window.rx17Freeze());
     }
@@ -188,7 +194,8 @@ try {
         const meter = document.querySelector(".rx-call-meter > i")?.getAnimations()[0];
         // Round 3 (review 30): the flight canvas actually drew (a sparse
         // sample of its pixels).
-        const flight = suit?.querySelectorAll(".rx-suit-nanites > canvas")[1];
+        // 2026-11-29: the resonance field's two WebGL canvases come first in the box; the flight canvas is the last.
+        const flight = suit?.querySelector(".rx-suit-nanites > canvas:last-child");
         let painted = 0;
         if (flight?.width) {
           const data = flight.getContext("2d").getImageData(0, 0, flight.width, flight.height).data;
@@ -200,8 +207,9 @@ try {
           nanites: suit?.dataset.nanites,
           swarm: suit?.dataset.swarm,
           painted,
+          standby: Boolean(suit?.querySelector(".rx-suit-nanites")?.hasAttribute("data-standby")),
           tier: suit?.closest(".rx-call-sequence")?.dataset.tier,
-          canvases: [...(suit?.querySelectorAll(".rx-suit-nanites > canvas") ?? [])].map(
+          canvases: [...(suit?.querySelectorAll(".rx-suit-nanites > canvas:not(.rx-suit-field)") ?? [])].map(
             (canvas) => ({ width: canvas.width, height: canvas.height }),
           ),
           faceGroups: [...(suit?.querySelectorAll(".rx-suit-pixels") ?? [])].map((group) => ({
@@ -216,7 +224,12 @@ try {
       // motes) while the engine draws, and its flight canvas painted.
       if (ms <= 2400)
         assert.equal(state.swarm, "canvas", `${name} ${ms}: the extras must run (data-swarm)`);
-      if (ms <= 2000)
+      // 2026-11-29: once the WebGL skin's front covers the figure (canonical ~600 ms, elapsed
+      // ~960 ms with the 360 ms vortex hold) the classic canvases stand by and draw nothing
+      // (rexonance-suit-surge showClassic, data-standby): from then on the skin draws the armour.
+      if (state.standby)
+        assert.ok(ms >= 900, `${name} ${ms}: the classic canvases stood by before the skin's front`);
+      else if (ms <= 2000)
         assert.ok(state.painted > 50, `${name} ${ms}: the flight canvas drew (${state.painted})`);
 
       assert.equal(state.suit, "build");
@@ -264,7 +277,14 @@ try {
     // Capture monotonically: the real engine releases its rAF after the
     // last glint, so rewinding it after 2400ms would fabricate gold evidence.
     const regularTimes = Array.from({ length: 46 }, (_, index) => 600 + index * 40);
-    const supplementTimes = [1986, 1990, 2000, 2480, 2518, 2520, 2560, 2650];
+    // 2026-11-29: the face's gold fill and scatter are authored on the call's canonical clock
+    // (1990 … 2650 ms; assertRexonanceFaceHold keeps those values), and the meter, which the
+    // captures seek, runs on elapsed time with the 360 ms vortex hold (2026-10-21): the times
+    // are captured at entryElapsedTime(canonical), and handed to the face contract on the
+    // canonical clock. 2120 (the filled face) is not among the regular elapsed frames any more.
+    const supplementTimes = [1986, 1990, 2000, 2120, 2480, 2518, 2520, 2560, 2650].map((time) =>
+      Math.round(entryElapsedTime(time)),
+    );
     const moments = [...new Set([...regularTimes, ...supplementTimes])].sort((a, b) => a - b);
     const shots = [];
     const supplements = [];
@@ -279,8 +299,12 @@ try {
       }
     }
     assert.equal(shots.length, 46);
-    assert.equal(supplements.length, 8);
+    assert.equal(supplements.length, 9);
     // …and once the engine is done, RIDER！'s motes are back (data-swarm svg).
+    // 2026-11-29: the engine's clock is the canonical one (the 360 ms vortex hold, 2026-10-21),
+    // so the last capture (2650 ms elapsed = 2290 canonical) is not yet past its end: take the
+    // frozen meter on beyond it, then let the engine tick.
+    await page.evaluate(() => window.rx17Freeze(3400));
     await page.clock.runFor(200);
     assert.equal(
       await page.evaluate(() => document.querySelector(".rx-suit")?.dataset.swarm),
@@ -288,7 +312,11 @@ try {
       `${name}: the SVG motes return at the finish`,
     );
 
-    assertRexonanceFaceHold({ shots, supplements }, name);
+    const canonical = (shot) => ({ ...shot, clock: Math.round(entryCanonicalTime(shot.clock)) });
+    assertRexonanceFaceHold(
+      { shots: shots.map(canonical), supplements: supplements.map(canonical) },
+      name,
+    );
     assert.deepEqual(errors, []);
     await contactSheet(shots, join(output, `${name}-timeline.png`));
     for (const part of Object.keys(partRegions)) {

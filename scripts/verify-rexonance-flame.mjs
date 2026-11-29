@@ -796,7 +796,7 @@ try {
               atlasDraws: window.__flameQA.atlas.entry,
             };
           });
-          const pixels = await canvasPixels(page, ".rx-suit-nanites > canvas:nth-child(2)");
+          const pixels = await canvasPixels(page, ".rx-suit-nanites > canvas:last-child");
           const file = join(dir, `entry-${target}.png`);
           // Keep this critical path short. The CSS painter clock can be
           // paused, but the real route handover still has a wall-clock cap;

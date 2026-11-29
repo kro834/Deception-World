@@ -158,7 +158,7 @@ const DEPARTURES = [
       await page.waitForFunction(
         () =>
           document.querySelector(".rxs-stage-tabs")?.dataset.stage === "max" &&
-          Boolean(document.querySelector(".rxs-form-morph")),
+          Boolean(document.querySelector(".rxs-form-morph, .rxf-burst")), // 2026-11-29: the form burst (2026-11-12) plays to MAX; the morph only where it does not
       );
       await page.waitForTimeout(160);
       await page.locator(".rxs-local-nav .rxs-brand").click();
