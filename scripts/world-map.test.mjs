@@ -178,12 +178,12 @@ test("every graph and evidence link targets a public canonical route and an actu
 });
 
 test("World's latest event opens its own paragraph and uses that paragraph as evidence", () => {
-  const event = graph.WORLD_MAP_NODES.find((node) => node.id === "event:05:3");
-  assert.equal(event.href, "/world#wa-event-05-04");
+  const event = graph.WORLD_MAP_NODES.find((node) => node.id === "event:05:11");
+  assert.equal(event.href, "/world#wa-event-05-12");
   assert.equal(graph.WORLD_MAP_EDGES.find((edge) => edge.to === event.id).evidence, event.href);
   assert.equal(event.excerpt, sources.WORLD_EPISODE_NOTES.at(-1).synopsis.at(-1));
-  assert.ok(graph.filterMapNodes("古いソファー シエル", "event").includes(event));
-  assert.equal(graph.filterMapNodes("古いソファー シエル", "person").length, 0);
+  assert.ok(graph.filterMapNodes("カスタメアカプセム 英国支部", "event").includes(event));
+  assert.equal(graph.filterMapNodes("カスタメアカプセム 英国支部", "person").length, 0);
 });
 
 test("explicit graph selection wins over the original dossier source on subsequent navigation", () => {

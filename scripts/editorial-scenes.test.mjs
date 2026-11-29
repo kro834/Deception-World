@@ -43,11 +43,11 @@ test("World episode lines follow reunion, intervention and resistance in source 
           by: "ローア",
         },
       ],
-      // 2026-11-26 export: EP5 opens at line 13467 (lines 13485, 13618, 13660).
+      // EP5 opens in the November 26 record. Its greeting is revised on November 29.
       [
         { text: "……おい、全員。余韻に浸ってる暇はねぇぞ", by: "紅城真守" },
         { text: "シエル！早く、あの『扉』を出してくれ！ 一刻も早く、ここから抜けるぞッ！！", by: "紅城真守" },
-        { text: "お帰りなさい、シエル", by: "マキャベルゴアナイトメア" },
+        { text: "お帰りなさい、悠真♡", by: "マキャベルゴアナイトメア" },
       ],
     ],
   );
@@ -55,8 +55,8 @@ test("World episode lines follow reunion, intervention and resistance in source 
 
 test("World records preserve the supplied chapter lengths and EP3's unresolved ending", () => {
   for (const episode of WORLD_EPISODE_NOTES) {
-    // The November 26 continuation completes EP4 and opens EP5.
-    const expected = { "03": 9, "04": 16, "05": 4 }[episode.no] ?? 3;
+    // November 29 continues EP5 after the return to the red sea.
+    const expected = { "03": 9, "04": 16, "05": 12 }[episode.no] ?? 3;
     assert.equal(episode.synopsis.length, expected, episode.no);
     assert.ok(
       episode.synopsis.every((text) => text.length >= 80),
