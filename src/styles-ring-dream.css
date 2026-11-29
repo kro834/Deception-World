@@ -891,3 +891,46 @@ html[data-family="dream"] body main.dream-page.dream-page:not(#ring-s)
   line-break: strict;
   text-wrap: pretty;
 }
+
+/* Wave-12: Dream Kinema Portal & Console Arrival Choreography */
+@media (prefers-reduced-motion: no-preference) {
+  html[data-family="dream"]:not([data-world-effects="economy"]):not([data-loading])
+    body
+    .dream-page
+    .dream-cinema-portal {
+    animation: w12-dream-portal-arrive 780ms cubic-bezier(0.22, 1, 0.36, 1) backwards;
+  }
+
+  html[data-family="dream"]:not([data-world-effects="economy"]):not([data-loading])
+    body
+    .dream-page
+    .dream-cinema-console {
+    animation: w12-dream-console-arrive 700ms cubic-bezier(0.16, 1, 0.3, 1) 110ms backwards;
+  }
+}
+
+@keyframes w12-dream-portal-arrive {
+  0% {
+    opacity: 0;
+    translate: 0 14px;
+    scale: 0.986;
+  }
+  100% {
+    opacity: 1;
+    translate: 0 0;
+    scale: 1;
+  }
+}
+
+@keyframes w12-dream-console-arrive {
+  0% {
+    opacity: 0;
+    translate: 0 10px;
+    scale: 0.99;
+  }
+  100% {
+    opacity: 1;
+    translate: 0 0;
+    scale: 1;
+  }
+}

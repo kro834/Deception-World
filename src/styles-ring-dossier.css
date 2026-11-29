@@ -2653,3 +2653,37 @@ html[data-family="dossier"]:not(#r):not(#r):not(#r):not(#r):not(#r)
     grid-template-columns: max-content minmax(0, 1fr);
   }
 }
+
+/* Wave-12: Dossier Orbit Ring & Roster Card Spring Settle */
+@media (prefers-reduced-motion: no-preference) {
+  html[data-family="dossier"]:not([data-world-effects="economy"]):not([data-loading])
+    body
+    main.manager-page
+    .dossier-orbit-ring {
+    animation: w12-dossier-orbit-settle 740ms cubic-bezier(0.22, 1, 0.36, 1) backwards;
+  }
+
+  html[data-family="dossier"]:not([data-world-effects="economy"]):not([data-loading])
+    body
+    main.manager-page
+    .dossier-orbit-ring
+    > button {
+    transition:
+      translate 220ms cubic-bezier(0.22, 1, 0.36, 1),
+      box-shadow 240ms cubic-bezier(0.22, 1, 0.36, 1),
+      border-color 200ms ease;
+  }
+}
+
+@keyframes w12-dossier-orbit-settle {
+  0% {
+    opacity: 0.35;
+    scale: 0.972;
+    rotate: -4deg;
+  }
+  100% {
+    opacity: 1;
+    scale: 1;
+    rotate: 0deg;
+  }
+}

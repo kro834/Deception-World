@@ -1092,3 +1092,42 @@ html[data-family="gallery"] {
    no phone tier: a phone or tablet turns all four glass layers and runs the
    same linked sections as a desktop. Lightweight rendering
    (html[data-world-effects="economy"]) is the only reduced tier. */
+
+/* Wave-12: Glass Ring Harmonic Arrival Settle */
+html:not([data-world-effects="economy"]) .ring-orbit-core {
+  box-shadow: inset 0 1px 0 rgb(220 244 255 / 0.2);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  html:not([data-world-effects="economy"]):not([data-loading]) .ring-orbit-track {
+    animation: w12-ring-track-settle 820ms cubic-bezier(0.22, 1, 0.36, 1) backwards;
+  }
+
+  html:not([data-world-effects="economy"]):not([data-loading]) .ring-orbit-core {
+    animation: w12-ring-core-settle 740ms cubic-bezier(0.16, 1, 0.3, 1) 70ms backwards;
+  }
+}
+
+@keyframes w12-ring-track-settle {
+  0% {
+    opacity: 0.38;
+    scale: 0.968;
+    rotate: -4deg;
+  }
+  100% {
+    opacity: 1;
+    scale: 1;
+    rotate: 0deg;
+  }
+}
+
+@keyframes w12-ring-core-settle {
+  0% {
+    opacity: 0.42;
+    scale: 0.978;
+  }
+  100% {
+    opacity: 1;
+    scale: 1;
+  }
+}

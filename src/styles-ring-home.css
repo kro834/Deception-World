@@ -1035,3 +1035,66 @@
     box-shadow: none;
   }
 }
+
+/* Wave-12: Home Ring Handover & Rider Card Arrival Cascade */
+html[data-family="home"]:not([data-world-effects="economy"]) body .command-deck-rider {
+  box-shadow:
+    inset 0 1px 0 rgb(222 244 255 / 0.18),
+    0 16px 36px -22px rgb(4 12 24 / 0.72);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  html[data-family="home"]:not([data-world-effects="economy"]):not([data-loading])
+    body
+    .command-deck-hero {
+    animation: w12-home-ring-arrive 760ms cubic-bezier(0.22, 1, 0.36, 1) backwards;
+  }
+
+  html[data-family="home"]:not([data-world-effects="economy"]):not([data-loading])
+    body
+    .command-deck-rider {
+    animation: w12-home-rider-rise 680ms cubic-bezier(0.16, 1, 0.3, 1) 110ms backwards;
+    transition:
+      translate 260ms cubic-bezier(0.22, 1, 0.36, 1),
+      box-shadow 280ms cubic-bezier(0.22, 1, 0.36, 1),
+      border-color 220ms ease;
+  }
+
+  html[data-family="home"]:not([data-world-effects="economy"]):not([data-loading])
+    body
+    .command-deck-rider:nth-child(2) {
+    animation-delay: 170ms;
+  }
+
+  html[data-family="home"]:not([data-world-effects="economy"]):not([data-loading])
+    body
+    .command-deck-rider:nth-child(n + 3) {
+    animation-delay: 230ms;
+  }
+}
+
+@keyframes w12-home-ring-arrive {
+  0% {
+    opacity: 0;
+    translate: 0 12px;
+    scale: 0.988;
+  }
+  100% {
+    opacity: 1;
+    translate: 0 0;
+    scale: 1;
+  }
+}
+
+@keyframes w12-home-rider-rise {
+  0% {
+    opacity: 0;
+    translate: 0 14px;
+    scale: 0.982;
+  }
+  100% {
+    opacity: 1;
+    translate: 0 0;
+    scale: 1;
+  }
+}

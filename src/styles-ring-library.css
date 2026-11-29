@@ -1659,3 +1659,44 @@ html[data-family="library"]
     background: CanvasText;
   }
 }
+
+/* Wave-12: Library Index & Search Plate Arrival Cadence */
+@media (prefers-reduced-motion: no-preference) {
+  html[data-family="library"]:not([data-world-effects="economy"]):not([data-loading])
+    body
+    .search-page
+    .search-result-card {
+    animation: w12-library-plate-arrive 640ms cubic-bezier(0.22, 1, 0.36, 1) 70ms backwards;
+    transition:
+      translate 240ms cubic-bezier(0.22, 1, 0.36, 1),
+      box-shadow 260ms cubic-bezier(0.22, 1, 0.36, 1),
+      border-color 220ms ease;
+  }
+
+  html[data-family="library"]:not([data-world-effects="economy"]):not([data-loading])
+    body
+    .search-page
+    .search-result-card:nth-child(2) {
+    animation-delay: 125ms;
+  }
+
+  html[data-family="library"]:not([data-world-effects="economy"]):not([data-loading])
+    body
+    .search-page
+    .search-result-card:nth-child(n + 3) {
+    animation-delay: 180ms;
+  }
+}
+
+@keyframes w12-library-plate-arrive {
+  0% {
+    opacity: 0;
+    translate: 0 10px;
+    scale: 0.988;
+  }
+  100% {
+    opacity: 1;
+    translate: 0 0;
+    scale: 1;
+  }
+}

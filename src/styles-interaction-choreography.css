@@ -208,3 +208,17 @@ body .gallery-work-open:focus-visible .gallery-work-frame {
     translate: 80% 0;
   }
 }
+
+/* Wave-12: Tactile Pointer Micro-Spring & Active Press Return */
+@media (prefers-reduced-motion: no-preference) and (hover: hover) and (pointer: fine) {
+  html:not([data-world-effects="economy"])
+    :is(.world-hub-card, .command-deck-rider, .exhibition-card):hover {
+    translate: 0 -3px;
+  }
+
+  html:not([data-world-effects="economy"])
+    :is(.world-hub-card, .command-deck-rider, .exhibition-card):active {
+    translate: 0 0;
+    scale: 0.994;
+  }
+}
