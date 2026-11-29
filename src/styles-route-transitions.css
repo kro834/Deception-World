@@ -2296,13 +2296,15 @@ html:not([data-world-effects="economy"]) .route-decoration-skip {
   }
 }
 
+/* The skip control only slides in. It stays fully opaque from its first frame:
+   it is the one bright thing on a cover that has just closed over the page
+   (the shutters at 83 ms), and a fade from 0 dims it into a flat dark frame
+   (verify-route-transitions menu-cinema, desktop). */
 @keyframes w12-rt-skip-enter {
   0% {
-    opacity: 0;
     translate: 0 8px;
   }
   100% {
-    opacity: 1;
     translate: 0 0;
   }
 }
