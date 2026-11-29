@@ -2641,3 +2641,15 @@ html[data-family="dossier"]:not(#r):not(#r):not(#r):not(#r):not(#r)
   text-align: center;
 }
 
+/* Phone fact labels: the label column was capped at 38% of the card, and
+   `overflow-wrap: anywhere` then broke OCCUPATION / NATIONALITY /
+   AFFILIATION mid-word. From 360px the label column is as wide as its
+   longest label (below that the card stacks label over value). */
+@media (min-width: 360px) and (max-width: 480px) {
+  html[data-family="dossier"]:not(#r):not(#r)
+    main.manager-page:not(.is-sovereign):has(> #dossier-index)
+    #dossier-profile
+    .manager-facts {
+    grid-template-columns: max-content minmax(0, 1fr);
+  }
+}
