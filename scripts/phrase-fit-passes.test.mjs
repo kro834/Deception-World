@@ -102,3 +102,23 @@ test("the page growing taller does not look at every unit again; a new width doe
   assert.ok(page.state.full > afterFirst);
   stop();
 });
+
+test("a window resize that keeps the width (iOS toolbar collapsing while scrolling) is not a full look", () => {
+  const page = fakeDocument();
+  const stop = watchPhraseFit(page.doc);
+  page.flush();
+  const settled = page.state.full;
+  // The toolbar collapses and returns four times: only the height changes.
+  for (let i = 0; i < 4; i += 1) {
+    page.win.innerHeight = 700 + i * 20;
+    page.fire("resize");
+    page.flush();
+  }
+  assert.equal(page.state.full, settled, "same width, no full look");
+  // A new width is one (a split-screen window, a turned device).
+  page.win.innerWidth = 320;
+  page.fire("resize");
+  page.flush();
+  assert.ok(page.state.full > settled, "a new width looks at every unit again");
+  stop();
+});
