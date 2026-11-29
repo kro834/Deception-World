@@ -115,15 +115,6 @@ export function watchPhraseFit(doc = typeof document === "undefined" ? undefined
   let full = true;
   let stopped = false;
   const style = (el) => win.getComputedStyle(el);
-  // What the last pass saw of the page: the window's width, its height, the
-  // fonts and the number of units. A look scheduled only "in case" (the load
-  // event, the two settle timers) is skipped when none of it has changed.
-  let seen = "";
-  const signature = () =>
-    `${win.innerWidth}|${doc.documentElement.scrollHeight}|${doc.fonts?.status ?? ""}|${doc.getElementsByTagName("dw-u").length}`;
-  const lookAgain = () => {
-    if (!stopped && signature() !== seen) schedule(true, 0);
-  };
 
   const run = () => {
     frame = 0;
@@ -150,7 +141,6 @@ export function watchPhraseFit(doc = typeof document === "undefined" ? undefined
       result = measureOverflow(candidates.filter((unit) => !fitted.has(unit)), style);
     }
     full = false;
-    seen = signature();
   };
   const schedule = (everything, delay = 0) => {
     if (everything) full = true;
@@ -212,8 +202,8 @@ export function watchPhraseFit(doc = typeof document === "undefined" ? undefined
   // Script that lays a page out after it loads (swapping panels, sizing
   // cards) can change a box without any event this pass hears: look again
   // once the page has loaded and twice more as it settles.
-  const settle = [win.setTimeout(lookAgain, 700), win.setTimeout(lookAgain, 2200)];
-  const onLoad = lookAgain;
+  const settle = [win.setTimeout(() => schedule(true, 0), 700), win.setTimeout(() => schedule(true, 0), 2200)];
+  const onLoad = () => schedule(true, 0);
   win.addEventListener("load", onLoad);
   schedule(true, 0);
   return () => {

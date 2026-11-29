@@ -57,7 +57,6 @@ function fakeDocument() {
       if (selector === "dw-u") state.full += 1;
       return [];
     },
-    getElementsByTagName: () => ({ length: state.units }),
     addEventListener: (type, fn) => listeners.set(type, fn),
     removeEventListener() {},
   };
@@ -101,32 +100,5 @@ test("the page growing taller does not look at every unit again; a new width doe
   page.resize(320);
   page.flush();
   assert.ok(page.state.full > afterFirst);
-  stop();
-});
-
-test("the load look and the two settle looks are skipped when nothing the pass saw has changed", () => {
-  const page = fakeDocument();
-  const stop = watchPhraseFit(page.doc);
-  page.flush();
-  const settled = page.state.full;
-  // The settle timers (700 and 2200 ms) and the load event, with the page as the pass left it.
-  page.fire("load");
-  page.flush();
-  assert.equal(page.state.full, settled, "load with an unchanged page");
-  // The fonts arrive, a unit is added, the page grows: each is a reason to look again.
-  page.state.status = "loaded";
-  page.fire("load");
-  page.flush();
-  assert.ok(page.state.full > settled, "fonts changed");
-  const afterFonts = page.state.full;
-  page.state.units += 1;
-  page.fire("load");
-  page.flush();
-  assert.ok(page.state.full > afterFonts, "a unit was added");
-  const afterUnit = page.state.full;
-  page.state.height += 400;
-  page.fire("load");
-  page.flush();
-  assert.ok(page.state.full > afterUnit, "the page changed height");
   stop();
 });
