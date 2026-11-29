@@ -115,6 +115,23 @@ export function WorldMap({
   const nodes = [selected, ...neighborhood];
   const [camera, setCamera] = useState({ node: selected.id, view: CENTER });
   const view = camera.node === selected.id ? camera.view : CENTER;
+  // Screen pixels per map unit (the viewBox is fitted to the canvas). A node's
+  // invisible hit circle is at least 44 CSS px across at any size and zoom.
+  const [unitPx, setUnitPx] = useState(1);
+  useEffect(() => {
+    const svg = svgRef.current;
+    if (!svg) return;
+    const measure = () => {
+      const box = svg.getBoundingClientRect();
+      if (box.width > 0 && box.height > 0) {
+        setUnitPx(Math.round(Math.min(box.width / 1000, box.height / 720) * 1000) / 1000);
+      }
+    };
+    measure();
+    const observer = typeof ResizeObserver === "function" ? new ResizeObserver(measure) : null;
+    observer?.observe(svg);
+    return () => observer?.disconnect();
+  }, [listView]);
   const drag = useRef<{
     pointerId: number;
     start: DOMPoint;
@@ -154,6 +171,34 @@ export function WorldMap({
   });
 
   const pointById = useMemo(() => new Map(points.map((p) => [p.id, p])), [points]);
+  // A node's hit circle is at least 44 CSS px across at any size and zoom.
+  // Where two circles overlap, a tap goes to the node whose centre is nearest.
+  const hitRadius = (base: number) => Math.max(base, 22 / (unitPx * view.zoom));
+  const nearestNodeId = (
+    event: { clientX: number; clientY: number; detail: number; target: EventTarget },
+    own: string,
+  ) => {
+    // A key press, or a tap on the node's own disc or label, keeps its node.
+    if (event.detail === 0 || !(event.target as Element).classList?.contains("wm-node-hit")) {
+      return own;
+    }
+    let best = own;
+    let bestDistance = Infinity;
+    for (const node of svgRef.current?.querySelectorAll<SVGGElement>(".wm-node") ?? []) {
+      const disc = node.querySelector(".wm-node-disc")?.getBoundingClientRect();
+      if (!disc) continue;
+      const distance = Math.hypot(
+        event.clientX - (disc.left + disc.width / 2),
+        event.clientY - (disc.top + disc.height / 2),
+      );
+      if (distance < bestDistance) {
+        bestDistance = distance;
+        best = node.getAttribute("data-node-id") ?? own;
+      }
+    }
+    return best;
+  };
+
   const crossEdges = useMemo(
     () =>
       WORLD_MAP_EDGES.filter(
@@ -486,6 +531,7 @@ export function WorldMap({
                     <g
                       key={p.id}
                       data-node="true"
+                      data-node-id={p.id}
                       data-kind={p.kind}
                       className={`wm-node wm-kind-${p.kind} ${i === 0 ? "is-selected" : ""}`}
                       transform={`translate(${p.x} ${p.y})`}
@@ -493,7 +539,7 @@ export function WorldMap({
                       tabIndex={i === 0 ? 0 : -1}
                       aria-label={`${p.title}、${MAP_KINDS[p.kind]}`}
                       aria-pressed={i === 0}
-                      onClick={() => choose(p.id)}
+                      onClick={(e) => choose(nearestNodeId(e, p.id))}
                       onKeyDown={(e) => {
                         if (e.key === "Enter" || e.key === " ") {
                           e.preventDefault();
@@ -513,7 +559,7 @@ export function WorldMap({
                         }
                       }}
                     >
-                      <circle className="wm-node-hit" r={i === 0 ? 36 : 22} />
+                      <circle className="wm-node-hit" r={hitRadius(i === 0 ? 36 : 22)} />
                       <circle className="wm-node-disc" r={i === 0 ? 28 : 10} />
                       {renderNodeGlyph(p.kind, i === 0)}
                       <text y={i === 0 ? 50 : 26} textAnchor="middle">
