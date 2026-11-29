@@ -173,7 +173,17 @@ export function watchPhraseFit(doc = typeof document === "undefined" ? undefined
   const onResize = () => schedule(true, 120);
   const onMaybe = () => schedule(false, 160);
   const onPress = () => schedule(true, 180);
-  win.addEventListener("resize", onResize, { passive: true });
+  // iOS Safari fires `resize` each time its toolbar collapses or returns while
+  // the page scrolls, with the same width: only a new width needs every unit
+  // looked at again (a turn of the device always does).
+  let windowWidth = win.innerWidth;
+  const onWindowResize = () => {
+    const now = win.innerWidth;
+    const same = Math.abs(now - windowWidth) < 0.5;
+    windowWidth = now;
+    schedule(!same, 120);
+  };
+  win.addEventListener("resize", onWindowResize, { passive: true });
   win.addEventListener("orientationchange", onResize, { passive: true });
   // Content the browser skipped (content-visibility: auto) gets its layout as
   // it nears the viewport; a page that swaps panels changes its own height.
@@ -211,7 +221,7 @@ export function watchPhraseFit(doc = typeof document === "undefined" ? undefined
     win.removeEventListener("load", onLoad);
     stopped = true;
     observer.disconnect();
-    win.removeEventListener("resize", onResize);
+    win.removeEventListener("resize", onWindowResize);
     win.removeEventListener("orientationchange", onResize);
     doc.removeEventListener("contentvisibilityautostatechange", onMaybe, { capture: true });
     size?.disconnect();
