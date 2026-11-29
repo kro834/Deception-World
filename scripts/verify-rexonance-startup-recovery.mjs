@@ -33,17 +33,20 @@ const addFaults = async (page, faults = []) => {
         // 2026-11-28: the nanite kit is fetched and decoded from a Blob since 2026-10-17
         // (ac163b93 / b6c4b046, src/lib/rexonance-nanites-warmup.ts), so the source's URL is
         // read from the Response and the Blob it yields is remembered.
+        // 2026-11-29: the kit is comets, fx and guide since the nano pass (2026-11-21 dropped the
+        // hex cells.webp), so any of its layers is the one to stall.
+        const kitLayer = /rexonance-nanites[^/]*\/(?:cells|comets|fx|guide)\.webp/i;
         const kitBlobs = new WeakSet();
         const readBlob = Response.prototype.blob;
         Response.prototype.blob = async function (...blobArgs) {
           const result = await readBlob.apply(this, blobArgs);
-          if (/rexonance-nanites.*cells\.webp/i.test(this.url)) kitBlobs.add(result);
+          if (kitLayer.test(this.url)) kitBlobs.add(result);
           return result;
         };
         if (createBitmap) {
           window.createImageBitmap = (...args) => {
             const src = args[0]?.currentSrc || args[0]?.src || "";
-            if (kitBlobs.has(args[0]) || /rexonance-nanites.*cells\.webp/i.test(src)) {
+            if (kitBlobs.has(args[0]) || kitLayer.test(src)) {
               diag.bitmapStalled++;
               return new Promise(() => {});
             }
@@ -485,17 +488,21 @@ try {
     return { state };
   });
 
-  await runCase("bitmap-stall-recovery", { faults: ["bitmap-stalled"] }, async ({ page }) => {
-    await moveIntoAssembly(page);
-    const state = await assertLiveAssembly(page, "bitmap-stall-recovery");
-    // 2026-11-28 LEFT (needs a way to trigger the kit's warm): the nanite kit's decode is parked
-    // while the suit page itself is open (heldBySuitPage in rexonance-suit-warmup.ts, 2026-10-16),
-    // so on a direct load this fault never engages; the stall now has to be injected on the
-    // path that warms the kit (the entry call). The suit-up itself goes live (asserted above).
-    if (!(state.bitmapStalled > 0))
-      throw new Error("bitmap-stall-recovery: the bitmap fault did not engage");
-    return { state };
-  });
+  // 2026-11-29 (im-robust): the nanite kit is not warmed on /rexonance-saga itself (the suit page
+  // never schedules it; rexonance-suit-warmup.ts) but from the World, once the side menu opens
+  // (the owner's 2026-11-20 near-intent rule), so a stalled kit decode has to be injected on that
+  // path: open the menu on /world, enter by the menu link, and the suit-up must still go live.
+  await runCase(
+    "bitmap-stall-recovery",
+    { clientWorldTransition: true, faults: ["bitmap-stalled"] },
+    async ({ page }) => {
+      await moveIntoAssembly(page);
+      const state = await assertLiveAssembly(page, "bitmap-stall-recovery");
+      if (!(state.bitmapStalled > 0))
+        throw new Error("bitmap-stall-recovery: the bitmap fault did not engage");
+      return { state };
+    },
+  );
 
   await runCase(
     "lower-chapter-entry-idle-starved",
