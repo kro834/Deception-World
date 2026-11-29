@@ -2015,3 +2015,18 @@ html[data-rzn-constrained] .saga-cinema.saga-cinema [data-reveal] {
     box-shadow: none;
   }
 }
+
+/* 2026-11-29: the header and footer brand links were 17-35px tall on a phone
+   (touch targets are at least 44px). The link keeps its look and now reaches
+   the minimum height. */
+@media (max-width: 760px) {
+  .saga-cinema.saga-cinema .site-brand {
+    min-height: 44px;
+  }
+
+  .saga-cinema.saga-cinema a.footer-brand {
+    display: flex;
+    align-items: center;
+    min-height: 44px;
+  }
+}
