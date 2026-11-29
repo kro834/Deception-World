@@ -1700,3 +1700,27 @@ html[data-family="library"]
     scale: 1;
   }
 }
+
+/* 2026-11-30: on a phone a rider's name met the portrait ring of the next
+   rider on the cast orbit (2-9px at 320-390px: オーバーゼッツ against
+   アルゲノム, ヴァンダール against レディック). The portraits are a little
+   smaller (still over the 44px target), the names stay on one line at
+   11.5px, and the ring takes the width the names need at its sides. */
+@media (max-width: 480px) {
+  html[data-family="library"] body .ring-cast-orbit {
+    --ring-item: clamp(52px, 15.8vw, 66px);
+    --ring-r: min(150px, calc(50vw - var(--ring-item) / 2 - 22px));
+  }
+
+  html[data-family="library"] body .ring-cast-name {
+    max-width: none;
+    white-space: nowrap;
+    font-size: 11.5px;
+  }
+}
+
+@media (max-width: 340px) {
+  html[data-family="library"] body .ring-cast-orbit {
+    --ring-r: calc(50vw - var(--ring-item) / 2 - 14px);
+  }
+}
