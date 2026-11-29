@@ -211,6 +211,27 @@ html[data-family="special"] body .rxs-page.rxs-page.rxs-rexonance-page > .rxs-he
   }
 }
 
+/* 2026-11-30: two later sheets (styles-rexonance-type-20261021.css on the
+   span, styles-rexonance-layout-20261021.css on ::before) gave the wordmark a
+   drop shadow and glows, and ::after inherits the span's. The gold face
+   (::after) is background-clip:text over a transparent fill, so Chrome
+   painted that shadow over the gradient (grey letters), and the h1's
+   overflow:clip (the arrival's refraction band, styles-rexonance-resonance.css)
+   cut the glows into a hard-edged grey tile. The wordmark keeps what this
+   sheet describes: a bevelled gold face over a dark gold extrusion, with only
+   the span's hairline bevel and no glow. */
+/* Three copies of the id outrank the two ids each of those sheets carries. */
+html[data-family="special"] body .rxs-page.rxs-page.rxs-rexonance-page #rxs-title#rxs-title#rxs-title > span {
+  text-shadow:
+    0 -0.5px 0 rgb(255 255 255 / 45%),
+    0 1px 0 rgb(4 10 18 / 90%);
+}
+
+html[data-family="special"] body .rxs-page.rxs-page.rxs-rexonance-page #rxs-title#rxs-title#rxs-title > span::before,
+html[data-family="special"] body .rxs-page.rxs-page.rxs-rexonance-page #rxs-title#rxs-title#rxs-title > span::after {
+  text-shadow: none;
+}
+
 @media (max-width: 1099.98px) {
   html[data-family="special"] body .rxs-page.rxs-page.rxs-rexonance-page > .rxs-hero h1 > span {
     font-size: clamp(24px, 6.6vw, 40px);
