@@ -138,8 +138,10 @@ const IN = "data-ring-in";
 const ENTER = ".ring-enter";
 const SCROLL = "[data-ring-scroll]";
 const BOUNCE = "ring-bounce";
+const BOUNCE_SELECTOR = `.${BOUNCE}`;
 const SAFETY_MS = 2500;
 const GLASS = ".ring-glass";
+const WATCHED = `${ENTER}, ${GLASS}, ${BOUNCE_SELECTOR}`;
 const GLASS_MARGIN = "280px";
 const COVER_IMAGE = "/ring-glass-20261123/cover.webp";
 // The scroll bounce: px of lag per px/ms of scroll speed, and its ceiling.
@@ -324,18 +326,18 @@ export function watchRingMotion(doc = document) {
 
   /** @param {ParentNode} scope */
   const observeEnters = (scope) => {
-    const list =
-      scope instanceof view.Element && scope.matches(ENTER)
-        ? [scope, ...scope.querySelectorAll(ENTER)]
-        : [...scope.querySelectorAll(ENTER)];
-    for (const el of list) if (!el.hasAttribute(IN)) io.observe(el);
-    const glass =
-      scope instanceof view.Element && scope.matches(GLASS)
-        ? [scope, ...scope.querySelectorAll(GLASS)]
-        : [...scope.querySelectorAll(GLASS)];
-    for (const el of glass) {
-      if (!el.hasAttribute("data-ring-seen")) glassNear.observe(el);
-      glassLive.observe(el);
+    // One query for the three kinds (a commit that adds a large subtree asked three).
+    const found =
+      scope instanceof view.Element && scope.matches(WATCHED)
+        ? [scope, ...scope.querySelectorAll(WATCHED)]
+        : [...scope.querySelectorAll(WATCHED)];
+    for (const el of found) {
+      if (el.matches(ENTER) && !el.hasAttribute(IN)) io.observe(el);
+      if (el.matches(GLASS)) {
+        if (!el.hasAttribute("data-ring-seen")) glassNear.observe(el);
+        glassLive.observe(el);
+      }
+      if (el.matches(BOUNCE_SELECTOR)) bounceIO.observe(el);
     }
   };
 
@@ -384,20 +386,39 @@ export function watchRingMotion(doc = document) {
     }
   };
 
+  // A write restyles, repaints and commits the page, so the kick is written
+  // only to the bouncing elements within half a screen of the viewport (2026-11-29:
+  // one off-screen halo cost a third of the main thread while a long page
+  // scrolled). One that comes near is fed on the next step; when the spring
+  // rests every element is cleared.
+  /** @type {Set<Element>} */
+  const bounceNear = new Set();
+  const bounceIO = new view.IntersectionObserver(
+    (entries) => {
+      for (const entry of entries) {
+        if (entry.isIntersecting) bounceNear.add(entry.target);
+        else bounceNear.delete(entry.target);
+      }
+    },
+    { rootMargin: "50% 0px", threshold: 0 },
+  );
+
   /** @param {string | null} value */
   const writeKick = (value) => {
-    for (let i = 0; i < bounceElements.length; i += 1) {
-      const style = /** @type {HTMLElement} */ (bounceElements[i]).style;
-      if (value === null) style.removeProperty("--ring-kick");
-      else style.setProperty("--ring-kick", value);
-    }
+    if (value === null) {
+      for (let i = 0; i < bounceElements.length; i += 1)
+        /** @type {HTMLElement} */ (bounceElements[i]).style.removeProperty("--ring-kick");
+    } else
+      for (const el of bounceNear)
+        /** @type {HTMLElement} */ (el).style.setProperty("--ring-kick", value);
     wroteKick = value !== null;
   };
 
   /** @param {number} now */
   const tick = (now) => {
     frame = 0;
-    writeProgress();
+    // Scroll writes the progress itself; this is for a ring the page added.
+    if (rings === null) writeProgress();
     if (!bounceElements.length || !bounces()) {
       if (wroteKick) writeKick(null);
       return;
@@ -427,12 +448,15 @@ export function watchRingMotion(doc = document) {
     lastScrollAt = now;
     // Content lags behind the direction of travel: scrolling down pulls it down.
     pull = Math.max(-KICK_MAX, Math.min(KICK_MAX, speed * KICK_GAIN));
-    // No frame is asked for on a page with nothing to feed (2026-11-23): a
-    // frame callback each scroll frame cost a forced restyle for nothing.
+    // The scroll events of a frame run before its animation callbacks, so the
+    // ring's progress is written first and the page's own readers flush it
+    // with their own work. Written in a frame callback of its own, after
+    // those readers, it cost a second style, paint and commit pass in every
+    // scrolled frame (2026-11-29). A frame is asked for only when a bouncing
+    // element has a spring to step (the page's later frames settle it).
+    writeProgress();
     if (frame) return;
-    rings ??= Array.from(doc.querySelectorAll(SCROLL));
-    if (rings.length || bounceElements.length || wroteKick)
-      frame = view.requestAnimationFrame(tick);
+    if (bounceElements.length || wroteKick) frame = view.requestAnimationFrame(tick);
   };
 
   // ---- Linked sections: the pulley-and-thread chain -----------------------
@@ -1362,6 +1386,7 @@ export function watchRingMotion(doc = document) {
     io.disconnect();
     glassNear.disconnect();
     glassLive.disconnect();
+    bounceIO.disconnect();
     doc.removeEventListener("visibilitychange", onVisibility);
     view.removeEventListener("load", scheduleCover);
     if (coverIdle) {
