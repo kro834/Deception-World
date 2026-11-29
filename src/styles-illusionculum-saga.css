@@ -3891,8 +3891,12 @@ html[data-world-effects="economy"] .rxs-page.rxs-page.ics-page .ics-form-panel >
 }
 
 @media (max-width: 560px) {
+  /* 2026-11-29: the longest headline values (242.8cm, 168.8kg) were wider
+     than their half-width card (156px in 144px at 390, 121 in 109 at 320),
+     so the unit broke onto its own line. The figure also scales with the
+     card until the longest value fits (430px and up: unchanged). */
   #top.rxs-page.ics-page .ics-specs > div:nth-child(-n + 4) dd > b {
-    font-size: clamp(28px, 8.4vw, 34px);
+    font-size: min(clamp(28px, 8.4vw, 34px), calc(10.2vw - 11px));
   }
 
   #top.rxs-page.ics-page .ics-specs dd > b {
