@@ -1301,3 +1301,13 @@ html[data-family="gallery"]
     align-items: flex-start;
   }
 }
+
+/* 2026-11-29: the gallery and exhibition top-bar sub-label (VISUAL
+   COLLECTION, EXHIBITION ROOM) ran at 8.5-10.75px on a phone, under the
+   system's 11px floor. It holds the floor; the header still clears its
+   controls at 320px. */
+@media (max-width: 430px) {
+  html[data-family="gallery"]:not(#r) :is(.gallery-page, .exhibition-page):not(.gallery-tours-page) .gallery-brand span {
+    font-size: 11px;
+  }
+}
