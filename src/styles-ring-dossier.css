@@ -2598,3 +2598,35 @@ html[data-family="dossier"]:not(#r):not(#r):not(#r):not(#r):not(#r):not(#r)
     color: HighlightText;
   }
 }
+
+/* ==========================================================================
+   === Visual polish (2026-11-29, im-visual): dossier surfaces ===
+   ========================================================================== */
+
+/* The reading column's wash lives on the introduction, which stopped at its
+   max-width: from 1383px (and further out on wider screens) a hard vertical
+   seam divided the washed column from an unwashed strip. The box now spans
+   the column and the extra width becomes right padding, so every line keeps
+   its place; the sovereign watermark keeps its distance from the text. */
+@supports (grid-template-rows: subgrid) {
+  @media (min-width: 1100px) and (min-height: 540px),
+    (min-width: 900px) and (min-height: 600px) and (orientation: landscape) {
+    html[data-family="dossier"]:not(#r):not(#r):not(#r):not(#r):not(#r)
+      body
+      main.manager-page
+      > #dossier-profile
+      > .manager-introduction {
+      max-width: none;
+      padding-right: max(var(--sd-pad-end), calc(100% - var(--sd-read) - var(--sd-pad)));
+    }
+
+    html[data-family="dossier"]:not(#r):not(#r):not(#r):not(#r):not(#r)
+      body
+      main.manager-page.is-sovereign
+      > #dossier-profile
+      > .manager-introduction::before {
+      right: calc(8px + max(0px, 100% - var(--sd-read) - var(--sd-pad) - var(--sd-pad-end)));
+    }
+  }
+}
+
