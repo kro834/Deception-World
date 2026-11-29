@@ -5,7 +5,11 @@
 // kept 2182 nodes, /dream-chapter 13679). Per route: every image request is held pending, the World
 // is loaded, the route is entered by the router, scrolled a little (lazy pictures ask), left for the
 // World, then a forced GC and a heap snapshot count the detached DOM nodes still reachable.
-//   BASE_URL=http://127.0.0.1:<port> PW_BROWSER_CHANNEL=chrome node scripts/verify-leave-releases-pictures.mjs [route ...]
+// 2026-11-30: the shared scroll-suit engine (Illusionculum, Meta Unitas, Far From, Rexonance) went on asking for
+// pictures after its page had left, and /exhibition's three.js studio left module-wide textures with a dispose
+// listener holding its WebGL context; both are covered below (a route followed by ":normal" is left with no
+// picture held, to prove a leak that needs no slow network).
+//   BASE_URL=http://127.0.0.1:<port> PW_BROWSER_CHANNEL=chrome node scripts/verify-leave-releases-pictures.mjs [route[:normal] ...]
 import assert from "node:assert/strict";
 import { chromium } from "playwright";
 import { detachedDOMReport } from "./heap-retainers.mjs";
@@ -21,11 +25,17 @@ const ROUTES = process.argv.slice(2).length
       "/search",
       "/dream-chapter",
       "/extreme-saga",
-      // 2026-11-29: not /illusionculum-saga, /meta-unitas-saga, /far-from-saga or /exhibition: their engines
-      // own loaders and timers (not <img>) that still retain the page; pass them as arguments to see.
+      "/illusionculum-saga",
+      "/meta-unitas-saga",
+      "/far-from-saga",
+      "/rexonance-saga",
+      "/exhibition:normal",
     ];
 // A released page leaves a few nodes of the World's own swap; a retained one leaves hundreds.
 const LIMIT = Number(process.env.DETACHED_LIMIT ?? 120);
+// What must be on the page before it is left, or the check would pass on a page that never started its
+// engine (the exhibition's WebGL studio did not render under GPU contention in a first run).
+const READY = { "/exhibition": '.exhibition-studio-stage[data-studio-ready="true"]' };
 const settled = (page) =>
   page.waitForFunction(
     () => !document.documentElement.hasAttribute("data-loading") && !document.querySelector(".load-gate"),
@@ -36,7 +46,9 @@ const settled = (page) =>
 const browser = await chromium.launch({ channel: process.env.PW_BROWSER_CHANNEL ?? "chrome" });
 const failures = [];
 try {
-  for (const route of ROUTES) {
+  for (const entry of ROUTES) {
+    const [route, mode] = entry.split(":");
+    const stall = mode !== "normal";
     const context = await browser.newContext({ viewport: { width: 1440, height: 900 } });
     const page = await context.newPage();
     const cdp = await context.newCDPSession(page);
@@ -44,13 +56,28 @@ try {
     await settled(page);
     await page.waitForTimeout(1500);
     const held = [];
-    await page.route("**/*", (request) =>
-      request.request().resourceType() === "image" ? held.push(request) : request.continue(),
-    );
+    if (stall)
+      await page.route("**/*", (request) =>
+        request.request().resourceType() === "image" ? held.push(request) : request.continue(),
+      );
     await page.evaluate((to) => window.__TSR_ROUTER__.navigate({ to }), route);
     await page.waitForURL((url) => url.pathname === route, { timeout: 60000 });
     await settled(page);
     await page.evaluate(() => scrollTo({ top: innerHeight * 2, behavior: "instant" }));
+    if (READY[route]) {
+      await page.evaluate(
+        (selector) => document.querySelector(selector)?.scrollIntoView({ block: "center" }),
+        ".exhibition-studio",
+      );
+      // (waitForFunction, not waitForSelector: an element handle is a strong DevTools root and would
+      // hold the very page this check says is released.)
+      const started = await page
+        .waitForFunction((selector) => Boolean(document.querySelector(selector)), READY[route], {
+          timeout: 40000,
+        })
+        .then(() => true, () => false);
+      if (!started) failures.push(`${route}: its engine never started, the check proves nothing`);
+    }
     await page.waitForTimeout(3500);
     const pending = held.length;
     await page.evaluate(() => window.__TSR_ROUTER__.navigate({ to: "/world" }));
@@ -66,8 +93,10 @@ try {
     cdp.off("HeapProfiler.addHeapSnapshotChunk", onChunk);
     const report = detachedDOMReport(JSON.parse(chunks.join("")));
     chunks = null;
-    console.log(`${route.padEnd(22)} pending pictures ${pending}, detached nodes ${report.detachedNodes}`);
-    if (!pending) failures.push(`${route}: no picture was pending, the check proves nothing`);
+    console.log(
+      `${route.padEnd(22)} ${stall ? `pending pictures ${pending}` : "network normal"}, detached nodes ${report.detachedNodes}`,
+    );
+    if (stall && !pending) failures.push(`${route}: no picture was pending, the check proves nothing`);
     if (report.detachedNodes > LIMIT)
       failures.push(`${route}: ${report.detachedNodes} detached nodes retained after leaving`);
     await context.close();
