@@ -26,6 +26,16 @@
 //     px) both ways. (Until round 4 the settled canvas kept the figure's box
 //     and Chrome showed its 856 backing px over 858 device px, 0.16 device px
 //     across; patch A put it on the flight canvas's box.)
+// 2026-11-29 (im-robust): check 2 no longer fits screenshots. Since 2026-11-11 the WebGL skin
+// (rexonance-suit-skin.ts) grows the armour and the nanite canvases stand by under it
+// (data-standby, nothing drawn), so a screenshot across a plate's `to` shows the skin's moving
+// liquid front plus layers that run on real time (the resonance field, dust, the fire): three
+// screenshots at one held call time differ by 10/255 on average, and the "best shift" was
+// random (+-1.5 px at the search window's edge, also across the 4 ms before the hand-off).
+// The hand-off still exists in the classic canvas path (no WebGL), so check 2 runs there and
+// compares the engine's own draw calls: a plate's whole-art draw on the flight canvas just
+// before `to` and on the settled canvas just after must land on one device rect.
+// PIXEL_FIT=1 brings the old screenshot fit back (it fails on the live layers).
 // ALL=1 scrubs every plate with gold; PLATES=id,id picks plates; OUT=<dir>
 // keeps the frames. LEGACY_GEOMETRY=1 puts the flight canvas back on its old
 // box (the stylesheet's percentages at its rounded CSS size; checks 1 and 3
@@ -36,6 +46,7 @@ import { chromium } from "playwright";
 import sharp from "sharp";
 import { REXONANCE_SUIT_GOLD_AT } from "../src/lib/rexonance-calls.ts";
 import { REXONANCE_SUIT_PIECES, REXONANCE_SUIT_SIZE } from "../src/lib/rexonance-suit.ts";
+import { entryElapsedTime } from "../src/lib/rexonance-ignition.js";
 import { showMenuRow } from "./verify-menu-region.mjs";
 
 const base = process.env.BASE_URL ?? process.env.BASE ?? "http://127.0.0.1:8705";
@@ -72,8 +83,8 @@ const check = (ok, message) => ok || failures.push(message);
 
 // Every document animation to `time` (the engine reads the call meter's);
 // those on the figure and its ancestors to `hold`.
-const seek = (time, hold = time) =>
-  page.evaluate(
+const seekOn = (on, time, hold = time) =>
+  on.evaluate(
     ([at, still]) => {
       const box = document.querySelector(".rx-suit-nanites");
       const chain = new Set();
@@ -91,8 +102,11 @@ const seek = (time, hold = time) =>
     },
     [time, hold],
   );
+const seek = (time, hold = time) => seekOn(page, time, hold);
 
-async function enter() {
+async function enter(on = page) {
+  const page = on;
+  const seek = (time, hold = time) => seekOn(page, time, hold);
   await page.goto(`${base}/world`, { waitUntil: "networkidle" });
   await page.waitForFunction(
     () =>
@@ -255,7 +269,8 @@ const show = ({ still, best }) =>
 const scrubs = [];
 let sinceEnter = 0;
 let at = info;
-for (const id of ids) {
+const pixelFit = process.env.PIXEL_FIT === "1";
+for (const id of pixelFit ? ids : []) {
   // The overlay closes on its own in real time: re-enter every few plates.
   if (sinceEnter >= 4) {
     at = await enter();
@@ -281,8 +296,98 @@ for (const id of ids) {
   scrubs.push({ id, to, shots });
 }
 
+// 2b. The hand-offs, by the engine's own draw calls, in the classic canvas path (no WebGL: the
+// skin owns the armour otherwise and the nanite canvases stand by). A plate's whole-art draw on the
+// flight canvas just before its `to` and on the settled canvas just after must be one device rect.
+if (!legacy && !pixelFit) {
+  const classicBrowser = await chromium.launch({
+    channel: process.env.PW_BROWSER_CHANNEL ?? "chrome",
+    args: ["--disable-3d-apis", "--disable-webgl", "--disable-webgl2"],
+  });
+  const classicContext = await classicBrowser.newContext({
+    viewport: VIEW,
+    deviceScaleFactor: DPR,
+  });
+  await classicContext.addInitScript(() => {
+    window.__calls = [];
+    const draw = CanvasRenderingContext2D.prototype.drawImage;
+    CanvasRenderingContext2D.prototype.drawImage = function (source, ...args) {
+      const host = this.canvas.parentElement;
+      if (host?.classList?.contains("rx-suit-nanites") && args.length === 8) {
+        const m = this.getTransform();
+        window.__calls.push({
+          canvas: [...host.querySelectorAll("canvas")].indexOf(this.canvas),
+          args: args.slice(),
+          m: [m.a, m.d, m.e, m.f],
+          alpha: this.globalAlpha,
+        });
+      }
+      return draw.call(this, source, ...args);
+    };
+  });
+  const classic = await classicContext.newPage();
+  classic.on("pageerror", (error) => errors.push(error.message));
+  const rect = (call) => [
+    call.args[4] * call.m[0] + call.m[2],
+    call.args[5] * call.m[1] + call.m[3],
+    call.args[6] * call.m[0],
+    call.args[7] * call.m[1],
+  ];
+  const plateCalls = (calls, piece) =>
+    calls.filter(
+      (call) =>
+        call.args[0] === piece.ax &&
+        call.args[1] === piece.ay &&
+        call.args[2] === piece.w &&
+        call.args[3] === piece.h,
+    );
+  let proven = 0;
+  for (const id of ids) {
+    // The overlay closes on its own in real time (its hand-over timer is not the call meter's):
+    // each plate gets a fresh call.
+    await enter(classic);
+    const piece = pieces.get(id);
+    const to = REXONANCE_SUIT_GOLD_AT[id][1];
+    // 2026-11-29: the engine's clock is the call's canonical time (entryCanonicalTime; since
+    // 2026-10-21 the vortex holds 360 ms), while the meter and these seeks run on elapsed time.
+    const meterAt = (canonical) => entryElapsedTime(canonical);
+    await classic.evaluate(() => (window.__calls.length = 0));
+    await seekOn(classic, meterAt(to - 2), meterAt(to - 2));
+    await classic
+      .waitForFunction(() => window.__calls.some((call) => call.canvas === 1), null, { timeout: 2000 })
+      .catch(() => {});
+    const before = plateCalls(await classic.evaluate(() => window.__calls.splice(0)), piece);
+    await seekOn(classic, meterAt(to + 2), meterAt(to - 2));
+    await classic
+      .waitForFunction(() => window.__calls.some((call) => call.canvas === 0), null, { timeout: 2000 })
+      .catch(() => {});
+    const after = plateCalls(await classic.evaluate(() => window.__calls.splice(0)), piece);
+    // The plate itself is the alpha-1 draw; the others (alpha < 1) are the staging's ghosts.
+    const flight = before.filter((call) => call.canvas === 1 && call.alpha === 1).map(rect);
+    const settled = after.filter((call) => call.canvas === 0).map(rect);
+    if (!flight.length || !settled.length) {
+      console.log(
+        `${id} @${to}: no hand-off in the window (flight ${flight.length}, settled ${settled.length})`,
+      );
+      continue;
+    }
+    proven += 1;
+    const gap = Math.max(
+      ...flight.flatMap((a) =>
+        settled.map((b) => Math.max(...a.map((v, i) => Math.abs(v - b[i])))),
+      ),
+    );
+    console.log(
+      `${id} @${to}: flight ${flight[0].map((v) => v.toFixed(3))} settled ${settled[0].map((v) => v.toFixed(3))} gap ${gap.toExponential(1)} backing px`,
+    );
+    check(gap < 1e-6, `${id}: the settled draw lies ${gap} backing px from the flight draw`);
+  }
+  check(proven >= Math.min(3, ids.length), `only ${proven} hand-offs were seen in the draw calls`);
+  await classicBrowser.close();
+}
+
 // 3. The screen: one grid of dots, drawn on each canvas in turn.
-if (ids.length) at = await enter();
+if (!legacy) at = await enter();
 const STEP = 40;
 const placed = await page.evaluate((step) => {
   const box = document.querySelector(".rx-suit-nanites");
@@ -414,4 +519,4 @@ for (const { id, to, shots } of scrubs) {
 }
 check(errors.length === 0, `page errors: ${errors.join(" | ")}`);
 assert.deepEqual(failures, [], "the canvases register and the hand-offs hold still");
-console.log(`PASS: the canvases register; ${ids.length} hand-offs hold still`);
+console.log(`PASS: the canvases register; ${pixelFit ? ids.length : "the classic hand-offs"} hold still`);
