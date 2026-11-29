@@ -77,6 +77,7 @@ import { watchDynamicGui } from "@/lib/dynamic-gui.js";
 import { watchFxMotion } from "@/lib/fx-motion.js";
 import { watchRingMotion } from "@/lib/ring-motion.js";
 import { watchPhraseFit } from "@/lib/phrase-fit.js";
+import { releasePendingImages } from "@/lib/release-pending-images.js";
 import { startPerfHud } from "@/lib/perf-hud-gate.js";
 import { SIDE_MENU_EARLY_INPUT_SCRIPT } from "@/lib/side-menu-early-input.js";
 import androidPerformanceCss from "../styles-android-performance.css?url";
@@ -185,6 +186,31 @@ function RingMotion() {
    (src/lib/phrase-fit.js, src/styles-name-words.css). */
 function PhraseFit() {
   useEffect(() => watchPhraseFit(), []);
+  return null;
+}
+
+/* Leaving a page releases it (audit #31, src/lib/release-pending-images.js): an
+   <img> of a page that has gone and is still downloading (a slow or stalled
+   connection) stays alive as a pending activity and holds the whole removed page
+   (leaving /riders/saga with its pictures pending kept 2182 nodes). Every page
+   is a child of <body>, so its removal is seen here and its unfinished
+   pictures are ended; a node that is back in the document by then (moved, not
+   removed) is left alone. */
+function ReleaseRemovedPages() {
+  useEffect(() => {
+    if (typeof MutationObserver !== "function") return undefined;
+    const observer = new MutationObserver((records) => {
+      for (const record of records)
+        for (const node of record.removedNodes)
+          if (
+            node.nodeType === 1 &&
+            ((node as Element).matches("main") || (node as Element).querySelector("main"))
+          )
+            releasePendingImages(node as Element);
+    });
+    observer.observe(document.body, { childList: true });
+    return () => observer.disconnect();
+  }, []);
   return null;
 }
 
@@ -534,6 +560,7 @@ function RootDocument() {
               <FxMotion />
               <RingMotion />
               <PhraseFit />
+              <ReleaseRemovedPages />
               <PerfHudGate />
               <QuickSearchHost />
               <GalleryStickerWarmup />
