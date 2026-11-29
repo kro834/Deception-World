@@ -115,6 +115,15 @@ export function watchPhraseFit(doc = typeof document === "undefined" ? undefined
   let full = true;
   let stopped = false;
   const style = (el) => win.getComputedStyle(el);
+  // What the last pass saw of the page: the window's width, its height, the
+  // fonts and the number of units. A look scheduled only "in case" (the load
+  // event, the two settle timers) is skipped when none of it has changed.
+  let seen = "";
+  const signature = () =>
+    `${win.innerWidth}|${doc.documentElement.scrollHeight}|${doc.fonts?.status ?? ""}|${doc.getElementsByTagName("dw-u").length}`;
+  const lookAgain = () => {
+    if (!stopped && signature() !== seen) schedule(true, 0);
+  };
 
   const run = () => {
     frame = 0;
@@ -141,6 +150,7 @@ export function watchPhraseFit(doc = typeof document === "undefined" ? undefined
       result = measureOverflow(candidates.filter((unit) => !fitted.has(unit)), style);
     }
     full = false;
+    seen = signature();
   };
   const schedule = (everything, delay = 0) => {
     if (everything) full = true;
@@ -178,7 +188,20 @@ export function watchPhraseFit(doc = typeof document === "undefined" ? undefined
   // Content the browser skipped (content-visibility: auto) gets its layout as
   // it nears the viewport; a page that swaps panels changes its own height.
   doc.addEventListener("contentvisibilityautostatechange", onMaybe, { capture: true });
-  const size = win.ResizeObserver ? new win.ResizeObserver(() => schedule(true, 120)) : null;
+  // Only the page's width (or its first measure) changes what a unit needs. A
+  // page that merely grew taller (content skipped by content-visibility coming
+  // into layout as it scrolls) gives a box to the units that had none: those
+  // are the pending ones. A full look at every unit on each such growth cost a
+  // long task every few seconds of scrolling a long page (2026-11-29).
+  let width = -1;
+  const size = win.ResizeObserver
+    ? new win.ResizeObserver((entries) => {
+        const now = entries[entries.length - 1]?.contentRect.width ?? 0;
+        const same = width >= 0 && Math.abs(now - width) < 0.5;
+        width = now;
+        schedule(!same, 120);
+      })
+    : null;
   size?.observe(doc.documentElement);
   doc.addEventListener("click", onPress, { passive: true, capture: true });
   doc.addEventListener("change", onPress, { passive: true, capture: true });
@@ -189,8 +212,8 @@ export function watchPhraseFit(doc = typeof document === "undefined" ? undefined
   // Script that lays a page out after it loads (swapping panels, sizing
   // cards) can change a box without any event this pass hears: look again
   // once the page has loaded and twice more as it settles.
-  const settle = [win.setTimeout(() => schedule(true, 0), 700), win.setTimeout(() => schedule(true, 0), 2200)];
-  const onLoad = () => schedule(true, 0);
+  const settle = [win.setTimeout(lookAgain, 700), win.setTimeout(lookAgain, 2200)];
+  const onLoad = lookAgain;
   win.addEventListener("load", onLoad);
   schedule(true, 0);
   return () => {
