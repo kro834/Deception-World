@@ -32,6 +32,7 @@ import {
   type WebGLRenderTarget,
 } from "three";
 import { RoomEnvironment } from "three/examples/jsm/environments/RoomEnvironment.js";
+import { RectAreaLightTexturesLib } from "three/examples/jsm/lights/RectAreaLightTexturesLib.js";
 import { RectAreaLightUniformsLib } from "three/examples/jsm/lights/RectAreaLightUniformsLib.js";
 import { HDRLoader } from "three/examples/jsm/loaders/HDRLoader.js";
 import {
@@ -196,6 +197,19 @@ export async function createExhibitionStudio(
         object.shadow.dispose();
     });
     scene.clear();
+    // Three's physical-material BRDF table (DFG_LUT) is one module-wide DataTexture that is made on
+    // first use and never disposed, like the LTC tables below. Taken from the material uniforms
+    // before the materials go, it is disposed with them.
+    const shared: Texture[] = [];
+    for (const material of materials) {
+      const uniforms = (
+        renderer?.properties.get(material) as
+          | { uniforms?: Record<string, { value?: Texture } | undefined> }
+          | undefined
+      )?.uniforms;
+      const table = uniforms?.dfgLUT?.value;
+      if (table?.isTexture && !shared.includes(table)) shared.push(table);
+    }
     geometries.forEach((geometry) => geometry.dispose());
     materials.forEach((material) => material.dispose());
     textures.forEach((texture) => texture.dispose());
@@ -206,6 +220,16 @@ export async function createExhibitionStudio(
     bitmaps.clear();
     environmentTarget?.dispose();
     environmentTarget = null;
+    // The rect-area light's LTC tables are four module-wide DataTextures that no studio owns. A
+    // renderer that draws with them puts a 'dispose' listener on each, and the listener (the
+    // renderer's closure, its WebGL2 context, its canvas and, through it, the whole removed page)
+    // stays on them for the life of the module: renderer.dispose() does not take it off. Disposing
+    // them fires the listeners, which remove themselves; the next studio uploads them again.
+    // (The library's static fields are not in three's typings.)
+    const ltc = RectAreaLightTexturesLib as unknown as Record<string, Texture | null | undefined>;
+    for (const name of ["LTC_FLOAT_1", "LTC_FLOAT_2", "LTC_HALF_1", "LTC_HALF_2"])
+      ltc[name]?.dispose();
+    for (const texture of shared) texture.dispose();
     renderer?.dispose();
     // Release the context as well as GPU objects on repeated route/image changes.
     renderer?.forceContextLoss();
