@@ -31,9 +31,23 @@ try {
   await page.goto(`${base}/world-map`);
   await page.waitForTimeout(1500);
   const overlaps = await page.locator(".wm-canvas svg").evaluate((svg) => {
+    // Measure what is drawn: the invisible .wm-node-hit circle (44px tap target, 11-30) is left out.
+    const drawnRect = (node) => {
+      const rects = [...node.children]
+        .filter((child) => !child.classList.contains("wm-node-hit"))
+        .map((child) => child.getBoundingClientRect())
+        .filter((r) => r.width || r.height);
+      if (!rects.length) return node.getBoundingClientRect();
+      return {
+        left: Math.min(...rects.map((r) => r.left)),
+        right: Math.max(...rects.map((r) => r.right)),
+        top: Math.min(...rects.map((r) => r.top)),
+        bottom: Math.max(...rects.map((r) => r.bottom)),
+      };
+    };
     const nodes = [...svg.querySelectorAll(".wm-node")].map((node) => ({
       name: node.getAttribute("aria-label"),
-      rect: node.getBoundingClientRect(),
+      rect: drawnRect(node),
     }));
     const result = [];
     for (let i = 0; i < nodes.length; i++)
