@@ -232,7 +232,7 @@ async function capture(visit, kind, name, phase) {
     const qa = window.__spreadQA;
     const frame = { ...qa[kind] };
     const source = document.querySelector(
-      kind === "entry" ? ".rx-suit-nanites > canvas:nth-child(2)" : "canvas.rzn-canvas",
+      kind === "entry" ? ".rx-suit-nanites > canvas:last-child" : "canvas.rzn-canvas",
     );
     return {
       frame,
