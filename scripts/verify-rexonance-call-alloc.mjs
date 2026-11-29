@@ -33,15 +33,18 @@ async function play(rich) {
     null,
     { timeout: 30000 },
   );
-  // The suit's plan and (rich) the nanite extras prepare in idle time.
-  await page.waitForTimeout(9000);
+  await page.waitForTimeout(1500);
   await page.locator(".side-panel-trigger").first().click();
   // 2026-11-23: the menu is an orbital dial; turn it to the row's region first.
   await showMenuRow(page, 'a[href="/rexonance-saga#top"]');
   const link = page.locator('#site-side-panel a[href="/rexonance-saga#top"]').first();
   await link.waitFor({ state: "visible" });
   await link.evaluate((element) => element.scrollIntoView({ block: "center" }));
-  await page.waitForTimeout(400);
+  // The suit's plan and (rich) the nanite extras prepare in idle time. 2026-11-29: since the
+  // owner's 2026-11-20 rule that preparation starts when the side menu opens, not after the
+  // page loads, so it is the open menu that is given the idle time, before the profile starts;
+  // opening the menu and clicking at once measured the preparation (31 MB), not the call.
+  await page.waitForTimeout(9000);
   await cdp.send("HeapProfiler.enable");
   await cdp.send("HeapProfiler.collectGarbage");
   await cdp.send("HeapProfiler.startSampling", {
@@ -51,6 +54,9 @@ async function play(rich) {
   });
   await link.click();
   await page.locator('.rx-call-sequence[data-mode="entry"]').waitFor({ timeout: 10000 });
+  // 2026-11-29: the suit (.rx-suit) now mounts about 1.3 s after the sequence does (the cover
+  // and the entry's preparation come first), so wait for it rather than for 600 ms.
+  await page.locator(".rx-suit").waitFor({ timeout: 10000 });
   await page.waitForTimeout(600);
   const swarm = await page.evaluate(() => document.querySelector(".rx-suit")?.dataset.swarm ?? null);
   // The vortex now adds a second to the entry. Observe the actual end of
