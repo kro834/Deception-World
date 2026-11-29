@@ -2630,3 +2630,14 @@ html[data-family="dossier"]:not(#r):not(#r):not(#r):not(#r):not(#r):not(#r)
   }
 }
 
+/* A file numeral narrower than its box (a lone Roman I) sat at the box's
+   start, off-centre in its ring. */
+html[data-family="dossier"]:not(#r):not(#r):not(#r):not(#r):not(#r)
+  body
+  main.manager-page
+  #dossier-profile
+  .dossier-identity
+  > .dossier-file-numeral {
+  text-align: center;
+}
+
