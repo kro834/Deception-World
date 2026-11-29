@@ -338,7 +338,9 @@ async function verifyProfile(profile) {
   // The blackout: Ultra DEUS！ then REXONANCE！, nothing of the suit-up mounted yet.
   const entryCall = (index) =>
     index === 0
-      ? '.rx-call-sequence[data-mode="entry"][data-blackout] .rx-call-blackout-line'
+      ? // 2026-11-29: the blackout has two lines (Ultra DEUS！, then REXONANCE！; 5c793322), so the
+        // locator names the first beat; the bare line selector matched both (strict-mode violation).
+        '.rx-call-sequence[data-mode="entry"][data-blackout] .rx-call-blackout-beat[data-line="0"] .rx-call-blackout-line'
       : '.rx-call-sequence[data-mode="entry"] .rx-call-final';
   await waitForVisibleCall(page, entryCall(0), 1);
   if (["desktop", "phone-390"].includes(profile.name)) {
@@ -663,10 +665,12 @@ async function verifyProfile(profile) {
     await cancelLink.evaluate((element) => element.scrollIntoView({ block: "center" }));
     await cancelLink.click();
     await backEntryPage.locator('.rx-call-sequence[data-mode="entry"]').waitFor({ timeout: 10000 });
+    // 2026-11-29: the entry opens on the blackout's first line (Ultra DEUS！; 5c793322), one line; the
+    // first .rx-call-beat is now the SA-GA！DEUS！ chant (four lines), not a two-line opening call.
     await waitForVisibleCall(
       backEntryPage,
-      '.rx-call-sequence[data-mode="entry"] .rx-call-beat:nth-child(1)',
-      2,
+      '.rx-call-sequence[data-mode="entry"][data-blackout] .rx-call-blackout-beat[data-line="0"] .rx-call-blackout-line',
+      1,
     );
     await backEntryPage.goBack({ waitUntil: "domcontentloaded" });
     await backEntryPage.waitForURL("**/form-archive", { timeout: 10000 });
