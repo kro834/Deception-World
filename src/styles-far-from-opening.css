@@ -545,3 +545,23 @@ html:not([data-world-effects="economy"]) #top.ffs-page > .ffs-hero .ffs-hero-rai
     scale: 1;
   }
 }
+
+/* 2026-11-30: below 1100px the outlined FAR FROM ghost sat on the headline's
+   first line, so its tail ("ROM") showed beside the headline's last letters
+   (6000-11000 px2 of overlap on phones and tablets). From 1100px the ghost
+   already stands above the headline; it does the same here, right-aligned at
+   the copy's top edge. */
+@media (max-width: 1099px) and (orientation: portrait), (max-width: 567px) {
+  html[data-family="special"] body #top.rxs-page.rxs-page.ffs-page[data-command-special]:not(#ff-e) > .ffs-hero .ffs-mark,
+  #top.ffs-page > .ffs-hero .ffs-mark {
+    inset: auto var(--ffs-opening-gutter) calc(100% + 6px) auto;
+    translate: none;
+  }
+}
+
+@media (min-width: 568px) and (max-width: 1099px) and (orientation: landscape) {
+  html[data-family="special"] body #top.rxs-page.rxs-page.ffs-page[data-command-special]:not(#ff-e) > .ffs-hero .ffs-mark,
+  #top.ffs-page > .ffs-hero .ffs-mark {
+    inset: auto 0 calc(100% + 4px) auto;
+  }
+}

@@ -2687,3 +2687,52 @@ html[data-family="dossier"]:not(#r):not(#r):not(#r):not(#r):not(#r)
     rotate: 0deg;
   }
 }
+
+/* 2026-11-30: the profile part left a blank reading column. The pinned stage
+   (margin 76px + 100svh - 76px) spans rows 1-4, and with the part's rows 3-4
+   empty the grid inflated them (243px each) until the hero stood 1184px tall
+   for 642px of content: about 480px of blank beside the pinned orbit, between
+   the profile card and the pagination. The row below the reading bar now takes
+   the stage's remaining height and the other empty row is closed, so the hero
+   is exactly the stage's height: the first screen is unchanged and the page
+   goes straight on to the pagination. The orbit, the bar and the other parts
+   are untouched. */
+@supports (grid-template-rows: subgrid) {
+  @media (min-width: 1100px) and (min-height: 540px),
+    (min-width: 900px) and (min-height: 600px) and (orientation: landscape) {
+    html[data-family="dossier"]:not(#r):not(#r):not(#r):not(#r):not(#r)
+      body
+      main.manager-page:has(> .dossier-orbit[data-part="dossier-profile"]) {
+      grid-template-rows: auto auto minmax(0, 1fr) 0 auto auto auto auto;
+    }
+  }
+}
+
+/* 2026-11-30: the numeral's ring touched the words beside it on a narrow
+   split stage. Ciel's numeral stands over the name (the ring reached into the
+   name by 4-5px at 1100-1219px, iPad Air landscape included), and on a
+   1100-1139px window the ring of a right-hand numeral (Terra) crossed the end
+   of the title tag by 8px. The name steps down 8px under Ciel's numeral, and
+   in the 1100-1139px band the numeral's face is a little smaller so its ring
+   clears the tag. */
+@media (min-width: 1100px) and (max-width: 1219px) {
+  html[data-family="dossier"]:not(#r):not(#r):not(#r):not(#r):not(#r)
+    body
+    main.manager-page.ciel-dossier-page
+    #dossier-profile
+    .dossier-identity
+    > .dossier-file-numeral {
+    margin-bottom: calc(clamp(14px, 2.4svh, 22px) + 8px);
+  }
+}
+
+@media (min-width: 1100px) and (max-width: 1139px) {
+  html[data-family="dossier"]:not(#r):not(#r):not(#r):not(#r):not(#r)
+    body
+    main.manager-page
+    #dossier-profile
+    .dossier-identity
+    > .dossier-file-numeral {
+    font-size: 56px;
+  }
+}

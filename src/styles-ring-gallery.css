@@ -1373,3 +1373,16 @@ html[data-family="gallery"]:not([data-world-effects="economy"]) body .exhibition
     scale: 1;
   }
 }
+
+/* 2026-11-30 (found in iOS Simulator Safari): on /gallery the top bar's menu
+   button ran off the right edge at 320-430px (26px at 402, 33px at 390, 61px
+   at 320): since the 11-26 header grammar (the 44px DW ring, the 48px trigger,
+   the 11px floor) the brand, 更新, 作品を見る and the trigger need more than a
+   phone is wide. 作品を見る only repeats the hero's 作品一覧 (the same
+   #gallery-collection), which stays; the bar then fits from 320 up and the
+   trigger sits inside the screen. */
+@media (max-width: 450px) {
+  html[data-family="gallery"] body .gallery-page .gallery-topbar-actions > a[href="#gallery-collection"] {
+    display: none;
+  }
+}
