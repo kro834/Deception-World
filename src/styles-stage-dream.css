@@ -1513,6 +1513,9 @@ html[data-family="dream"] main.dream-page.dream-page .dream-agent-code b {
 
 html[data-family="dream"] main.dream-page.dream-page .dream-agent-code b.is-long {
   font-size: 13px;
+  /* 2026-11-29: LEMNON and UNKNOWN broke mid-word (LEMNO / N) in the 58px
+     seal; the seal's auto column now takes the whole word. */
+  overflow-wrap: normal;
 }
 
 /* ----------------------------------------------------------------
