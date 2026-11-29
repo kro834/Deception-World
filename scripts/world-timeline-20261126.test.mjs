@@ -16,17 +16,31 @@ test("EP4 closes the two fights and leaves the red phenomenon unexplained", () =
   assert.doesNotMatch(ep4.synopsis.slice(11).join(""), /リームーが死|フリートが死|城から退く|赤い海へ戻る/);
 });
 
-test("EP5 records the evacuation and ends at the greeting in the dream", () => {
+test("EP5 opens with the evacuation and greeting in the dream", () => {
   const [castle, flashback, rescue, end] = ep5.synopsis;
   assert.match(castle, /変身を解かれた千桐.*城から退く/);
   assert.match(flashback, /^その少し前.*未知のカプセムは消滅.*意識を失った/);
   assert.match(rescue, /ジェームズ.*シエルに出口の扉を求めた.*赤い海へ戻る/);
-  assert.match(end, /古いソファー.*マキャベルゴアナイトメア.*シエルを迎えた/);
+  assert.match(end, /古いソファー.*マキャベルゴアナイトメア.*悠真を迎えた/);
   assert.deepEqual(ep5.lines.at(-1), {
-    text: "お帰りなさい、シエル",
+    text: "お帰りなさい、悠真♡",
     by: "マキャベルゴアナイトメア",
   });
-  assert.doesNotMatch(ep5.synopsis.join(""), /全快|ジェームズが目覚め|赤い波動の正体が/);
+  assert.doesNotMatch(ep5.synopsis.slice(0, 4).join(""), /全快|ジェームズが目覚め|赤い波動の正体が/);
+});
+
+test("EP5 follows the rescue signal and ends as Varg approaches the UK branch", () => {
+  const [scars, signal, alaska, fight, failedRetreat, rescue, loss, uk] =
+    ep5.synopsis.slice(4);
+  assert.match(scars, /ダンテの姿をした男.*SCARS.*リュシアン.*暫定“犬”/);
+  assert.match(signal, /レスターがエニグマで送った救援要請を解読.*三人.*ロシア支部/);
+  assert.match(alaska, /崩壊したロシア支部.*アラスカの森.*第二の“犬”ヴァルグ.*水鏡/);
+  assert.match(fight, /オーバーゼッツ エクスプロム.*レディック 犭フォーム.*ラストヴィンクルムサーガ.*シエル/);
+  assert.match(failedRetreat, /アルゲノム.*反響.*三重の『原圧』.*扉は砕け/);
+  assert.match(rescue, /『第五の犬』.*ローア・ソリッド.*フェイブル.*デュアルエクスコア/);
+  assert.match(loss, /赤い海.*管理権限と生命の核.*ローア.*消滅/);
+  assert.match(uk, /CODE英国支部.*カスタメアカプセム.*99パーセント.*ヴァルグが英国支部へ迫った。$/);
+  assert.equal(ep5.synopsis.at(-1), uk);
 });
 
 // The owner-supplied LINE export is only needed for this optional evidence check.
@@ -34,9 +48,31 @@ const sourcePath = process.env.WORLD_TIMELINE_20261126_SOURCE;
 test("the latest story boundary and quotations match the supplied export", { skip: !sourcePath }, () => {
   const lines = readFileSync(sourcePath, "utf8").split(/\r?\n/);
   assert.match(lines[13467 - 1], /トークルーム名を「𝐸𝑃𝟓「来訪」」に変更しました/);
-  for (const [index, line] of [13485, 13618, 13660].entries()) {
+  for (const [index, line] of [13485, 13618].entries()) {
     assert.equal(lines[line - 1].trim().replace(/^「|」$/g, ""), ep5.lines[index].text);
   }
+  assert.match(lines[13660 - 1], /お帰りなさい、シエル/);
   assert.equal(lines.filter((line) => line.trim()).at(-1), '"');
   assert.ok(lines.slice(13660).some((line) => line.includes("その声が、波紋のように優しく響き渡った")));
+});
+
+const extendedSourcePath = process.env.WORLD_TIMELINE_20261129_SOURCE;
+test("the EP5 continuation matches the supplied export through its latest line", { skip: !extendedSourcePath }, () => {
+  const lines = readFileSync(extendedSourcePath, "utf8").split(/\r?\n/);
+  const evidence = [
+    [13661, /お帰りなさい、悠真♡/],
+    [13743, /暫定“犬”が出現した/],
+    [13804, /救援要請/],
+    [13870, /第二の“犬”───ヴァルグ/],
+    [14376, /^2026\/11\/29/],
+    [14570, /第五の犬.*月城悠真/],
+    [14625, /五人.*避難を完了/],
+    [14693, /崩壊して虚空へ溶け去った/],
+    [14745, /98パーセント、99パーセント/],
+    [14746, /ヴァルグ.*降り立とうとしていた/],
+  ];
+  for (const [line, pattern] of evidence) {
+    assert.match(lines[line - 1], pattern);
+  }
+  assert.ok(lines.slice(14746).every((line) => !line.trim() || line.trim() === '"'));
 });

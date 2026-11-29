@@ -87,10 +87,10 @@ test("November 26 appends Case 5 scenes in post order and stops at the swing", (
   const previous = DREAM_CHRONICLE[74];
   assert.equal(previous.sourceRevision, "2026-11-18");
   assert.equal(previous.lines, "62207,62209,62210");
-  assert.equal(DREAM_CHRONICLE.at(-1), november26.at(-1));
+  assert.equal(DREAM_CHRONICLE[84], november26.at(-1));
   assert.equal(november26.at(-1).title.text, "電圧をまとったその拳");
   assert.equal(november26.at(-1).segments[0].by, "東風谷慶弥");
-  const synopsis = DREAM_CASES[5].paragraphs.slice(29);
+  const synopsis = DREAM_CASES[5].paragraphs.slice(29, 35);
   assert.equal(synopsis.length, 6);
   assert.match(synopsis[2], /博麗大結界の破壊.*ワンの語る計画/);
   assert.match(synopsis[3], /サヨと伴蔵.*にとりを、伴蔵が抱きとめた/);
@@ -119,4 +119,31 @@ test("November 26 export matches the previous endpoint and every added excerpt",
   }
   // Only the heading quotes the last line. Its second-person narration belongs in the synopsis.
   assert.ok(lines.at(-1).includes("ベルトに向けて、過去最大の圧倒的電圧をまとったその拳を振り抜いた"));
+});
+
+const november29 = DREAM_CHRONICLE.filter(({ sourceRevision }) => sourceRevision === "2026-11-29");
+
+test("November 29 follows Case 5 to the discovery of Saku and One's transformation", () => {
+  assert.deepEqual(november29.map(({ no }) => no), [86, 87, 88, 89, 90, 91, 92, 93, 94]);
+  assert.ok(november29.every(({ case: caseNo }) => caseNo === "5"));
+  const summary = DREAM_CASES[5].paragraphs.slice(35);
+  assert.match(summary[0], /万津莫.*仮面ライダーゼッツ/);
+  assert.match(summary[1], /魔理沙.*紫.*真の姿/);
+  assert.match(summary[2], /仮面ライダーマイス.*宮毘羅と迷企羅/);
+  assert.match(summary[3], /摩虎羅を倒す.*ケイオスは大鎌を振り上げた/);
+  assert.match(summary[4], /培養ポッドで眠る怪作.*ロードナイトに変身.*シエルへ向けた。$/);
+});
+
+test("November 29 titles and complete passages match their physical source lines", {
+  skip: !process.env.DREAM_NOV29_SOURCE,
+}, () => {
+  const lines = readFileSync(process.env.DREAM_NOV29_SOURCE, "utf8").split(/\r?\n/);
+  assert.ok(lines[63273].includes("電圧をまとったその拳"));
+  for (const event of november29) {
+    assert.ok(lines[Number(event.title.lines) - 1].includes(event.title.text));
+    const anchors = event.lines.split(",").map(Number);
+    assert.deepEqual(event.segments.map(({ text }) => text), anchors.map((line) => lines[line - 1]));
+  }
+  assert.equal(lines[64864], november29.at(-1).segments.at(-1).text);
+  assert.equal(lines.slice(64865).join("").trim(), '"');
 });

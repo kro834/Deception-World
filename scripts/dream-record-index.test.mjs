@@ -194,7 +194,7 @@ test("all Chronicle entries featuring Keiya resolve Keiya's canonical character 
   const matchingRecords = DREAM_CHRONICLE.filter((record) => record.cast.includes("東風谷慶弥"));
   assert.deepEqual(
     matchingRecords.map(({ no }) => no),
-    [3, 4, 5, 8, 14, 17, 39, 43, 45, 54, 59, 62, 65, 67, 74, 76, 79, 81, 83, 84, 85],
+    [3, 4, 5, 8, 14, 17, 39, 43, 45, 54, 59, 62, 65, 67, 74, 76, 79, 81, 83, 84, 85, 86, 93],
   );
   for (const record of matchingRecords) {
     assert.deepEqual(
