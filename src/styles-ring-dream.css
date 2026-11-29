@@ -934,3 +934,35 @@ html[data-family="dream"] body main.dream-page.dream-page:not(#ring-s)
     scale: 1;
   }
 }
+
+/* 2026-11-30: the contents links (絵看板, 物語, 舞台...) were as wide as
+   their words: 26-43px wide on a phone or tablet, under the 44px target. An
+   invisible box centred on the link gives it a 44px minimum each way; the
+   text, the underline and every row keep their place. */
+@media (max-width: 1099px) {
+  html[data-family="dream"]
+    body
+    main#top.dream-page.dream-image-cinema:not(#ring-b)
+    .dream-opening-tools
+    .dream-contents
+    li
+    > a {
+    position: relative;
+  }
+
+  html[data-family="dream"]
+    body
+    main#top.dream-page.dream-image-cinema:not(#ring-b)
+    .dream-opening-tools
+    .dream-contents
+    li
+    > a::before {
+    content: "";
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    width: max(100%, 44px);
+    height: max(100%, 44px);
+    translate: -50% -50%;
+  }
+}
