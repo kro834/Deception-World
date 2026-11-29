@@ -616,6 +616,21 @@ html[data-family="special"]
     drop-shadow(0 0 26px rgb(255 215 122 / 56%));
 }
 
+/* 2026-11-29: at 320px the 29px punch and kick figures (405.5t, 502.9t) are
+   wider than their half-width cards (about 107px in 100px), so the unit
+   broke onto its own line. Below 360px the figure scales until it fits. */
+@media (max-width: 359px) {
+  html[data-family="special"]
+    body
+    #top.rxs-page.rxs-page.ffs-page[data-command-special]:not(#ff-e)
+    #specs
+    .ffs-specs
+    > [data-strike]
+    dd {
+    font-size: min(clamp(29px, 4vw, 60px), 8.2vw);
+  }
+}
+
 /* Performance Comparison Console: Starship-Bridge obsidian holographic chassis
    with blazing top plasma rail and metallic forged telemetry figures. */
 #top.ffs-page #performance .ffs-console {
