@@ -165,6 +165,15 @@
   }
 }
 
+/* 2026-11-29: at 320px the two-column index left the title 66px beside its
+   40px number, and DECEPTION WORLD broke mid-word (DECEPTI / ON). One column
+   gives every title the full tile. */
+@media (max-width: 359px) {
+  .site-shell.film-edition.mirage-edition #episode-notes .wr-record-index ol {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
 @media (forced-colors: active) {
   .site-shell.film-edition.mirage-edition #episode-notes .wr-record-index li:last-child a,
   .site-shell.film-edition.mirage-edition #episode-notes .wr-record-index li a,
