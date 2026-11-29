@@ -1964,7 +1964,13 @@ export function mountRexonanceAssembly(runway, config, environment = window) {
     inflight.clear();
   };
   const picture = (src, priority) =>
-    new Promise((resolve, reject) => {
+    // A scene that has been disposed asks for nothing (audit #31): the preparation's chains go on
+    // after the page has left and used to start new requests (an Image() still pending on a slow
+    // connection, with its 8 s timer), whose closures hold the removed page. dispose() has
+    // already released every loader and waiter there was; none is made after it.
+    disposed
+      ? Promise.reject(new Error("assembly disposed"))
+      : new Promise((resolve, reject) => {
       const { done } = request(src, priority);
       let complete = false;
       let timer = 0;
