@@ -1164,6 +1164,12 @@ async function runCase(browser, profileName, scenario) {
       }
     }
     if (scenario === "abort-resume" || scenario === "abort-intent-resume") {
+      // 2026-11-29 (im-robust): the speculative low-priority warm-up no longer follows the page's
+      // load; since the owner's 2026-11-20 rule the side menu's opening is the near-intent that
+      // starts it (RexonanceLink in load-gate.tsx: "Nothing loads for a reader who never opens
+      // the menu"). So the reader opens the menu first, as the other scenarios do.
+      const warmMenu = await prepareMenu("/rexonance-saga#top");
+      assert.ok(warmMenu.selector, "the menu opened for the warm-up");
       await page.waitForFunction(
         () =>
           window.__rx17.fetches.some(
@@ -1195,6 +1201,8 @@ async function runCase(browser, profileName, scenario) {
       result.returnedWorldTiming = world;
       result.returnedWorldAt = world.firstVisibleAt;
       releaseHeldRequests();
+      // The return closed the menu: opening it again is what resumes the warm-up (see above).
+      await prepareMenu("/rexonance-saga#top");
       await page.waitForFunction(
         (at) =>
           window.__rx17.fetches.some(
