@@ -241,6 +241,7 @@ function runtimeFixture({
     dispose: 0,
     contextLoss: 0,
     targetDispose: 0,
+    sharedDispose: 0,
     closed: 0,
     errors: [],
   };
@@ -316,6 +317,20 @@ function runtimeFixture({
       },
       "three/examples/jsm/lights/RectAreaLightUniformsLib.js": {
         RectAreaLightUniformsLib: { init() {} },
+      },
+      // The module-wide LTC tables (2026-11-30): the studio disposes them with its renderer, or a
+      // dispose listener on each keeps the removed page alive (heap check: 1095 nodes -> 3).
+      "three/examples/jsm/lights/RectAreaLightTexturesLib.js": {
+        RectAreaLightTexturesLib: Object.fromEntries(
+          ["LTC_FLOAT_1", "LTC_FLOAT_2", "LTC_HALF_1", "LTC_HALF_2"].map((name) => [
+            name,
+            {
+              dispose() {
+                calls.sharedDispose++;
+              },
+            },
+          ]),
+        ),
       },
       "three/examples/jsm/loaders/HDRLoader.js": {
         HDRLoader: class {
@@ -437,6 +452,11 @@ test("renderer uses the unchanged decoded source with full UVs, real wall contac
   );
   assert.equal(renderer.getDiagnostics().environment, "blender-studio-hdr");
   renderer.dispose();
+  assert.equal(
+    f.calls.sharedDispose,
+    4,
+    "leaving disposes the four module-wide LTC tables so no renderer listener outlives the studio",
+  );
 });
 
 test("glass supersampling preserves fine artwork on 1x screens while bounding GPU allocations", async () => {

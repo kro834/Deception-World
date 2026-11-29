@@ -201,9 +201,10 @@ export async function createExhibitionStudio(
     // first use and never disposed, like the LTC tables below. Taken from the material uniforms
     // before the materials go, it is disposed with them.
     const shared: Texture[] = [];
+    const properties = renderer?.properties as { get(object: unknown): unknown } | undefined;
     for (const material of materials) {
       const uniforms = (
-        renderer?.properties.get(material) as
+        properties?.get(material) as
           | { uniforms?: Record<string, { value?: Texture } | undefined> }
           | undefined
       )?.uniforms;
