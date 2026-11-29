@@ -499,6 +499,10 @@ const movesWords = (animation: Animation, effect: KeyframeEffect) => {
     .getKeyframes()
     .some((frame) => Object.keys(frame).some((key) => ZEUS_ENTRANCE_PROPERTY.test(key)));
 };
+const blinkAnimationList = () =>
+  typeof document.getAnimations === "function" &&
+  /\bChrome\/\d+/.test(navigator.userAgent) &&
+  !/\b(?:CriOS|FxiOS|EdgiOS|OPiOS)\b/.test(navigator.userAgent);
 /* The animations of the elements under the spots, each element's own list.
    Not document.getAnimations(): WebKit crashed the page ("Page crashed")
    sorting the document's whole list, which can hold stale animations of
@@ -511,6 +515,23 @@ function spotAnimations(button: HTMLElement, zones: ZeusRect[]): Animation[] {
     return typeof document.getAnimations === "function" ? document.getAnimations() : [];
   }
   const found: Animation[] = [];
+  // Blink (Chrome, Edge, Samsung Internet) lists the document's animations
+  // without WebKit's crashing sort, so it is asked for them directly and only
+  // their targets are measured. Walking every element of the page and reading
+  // its box was the largest script cost of a long page (Dream: about a fifth
+  // of the main thread while scrolling, 2026-11-29). Pseudo-element animations
+  // are left out, as an element's own list leaves them out.
+  if (blinkAnimationList()) {
+    for (const animation of document.getAnimations()) {
+      const effect = animation.effect as KeyframeEffect | null;
+      const target = effect?.target;
+      if (!effect || !(target instanceof Element) || effect.pseudoElement) continue;
+      if (target === button || button.contains(target) || !body.contains(target)) continue;
+      if (!meetsAny(target.getBoundingClientRect(), zones)) continue;
+      found.push(animation);
+    }
+    return found;
+  }
   for (const element of body.querySelectorAll("*")) {
     if (element === button || button.contains(element)) continue;
     if (typeof element.getAnimations !== "function") continue;

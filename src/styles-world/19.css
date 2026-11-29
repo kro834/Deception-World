@@ -168,13 +168,25 @@
   -webkit-backdrop-filter: blur(9px) saturate(130%);
   backdrop-filter: blur(9px) saturate(130%);
   opacity: 0;
+  /* A closed scrim is not drawn at all: a full-screen backdrop-filter box at
+     opacity 0 still held a render surface and its tile memory on every page
+     (2026-11-29: /world checkerboarded about three times as many tiles on
+     Android at 128 and 256 MB with it).
+     It turns hidden only after its fade-out has run, and visible at once on open. */
+  visibility: hidden;
   pointer-events: none;
-  transition: opacity 0.34s ease;
+  transition:
+    opacity 0.34s ease,
+    visibility 0s linear 0.34s;
 }
 
 .side-panel-scrim[data-open="true"] {
   opacity: 1;
+  visibility: visible;
   pointer-events: auto;
+  /* Only the delay: the durations stay the base rule's, so the reduced-motion
+     rule below (transition-duration) still decides them. */
+  transition-delay: 0s;
 }
 
 .side-panel {
