@@ -62,13 +62,13 @@ try {
   assert.deepEqual(overlaps, [], "default graph labels overlap");
   await page.goto(`${base}/world-map?source=${encodeURIComponent("/managers/zeus")}`);
   await page.waitForTimeout(1500);
-  assert.equal(await page.locator("aside h2").innerText(), "ゼウス");
+  assert.equal(await page.locator("aside.wm-detail h2").innerText(), "ゼウス");
   await page.getByRole("button", { name: "人物 ベル・アレイン" }).click();
   await page.waitForTimeout(300);
-  assert.equal(await page.locator("aside h2").innerText(), "ベル・アレイン");
+  assert.equal(await page.locator("aside.wm-detail h2").innerText(), "ベル・アレイン");
   await page.reload();
   await page.waitForTimeout(500);
-  assert.equal(await page.locator("aside h2").innerText(), "ベル・アレイン");
+  assert.equal(await page.locator("aside.wm-detail h2").innerText(), "ベル・アレイン");
   await page.getByRole("button", { name: "メニューを開く" }).click();
   const menu = page.getByRole("dialog", { name: "サイトメニュー" });
   await menu
