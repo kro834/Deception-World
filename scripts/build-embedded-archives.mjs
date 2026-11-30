@@ -16,7 +16,7 @@ const zeusBridgeScript = '<script src="/archive-zeus-bridge.js?v=20261126-compar
 // Carries the reader's form and compared pair between the page URL and this
 // sandboxed frame (the page passes them in the frame's #fragment).
 const stateBridgeScript = '<script src="/archive-state-bridge.js?v=20261022-s2" defer></script>';
-const nameWordAssets = '<link rel="stylesheet" href="/name-words.css?v=20261126-fit">\n<script src="/archive-name-words.generated.js?v=20261201-sync" defer></script>';
+const nameWordAssets = '<link rel="stylesheet" href="/name-words.css?v=20261126-fit">\n<script src="/archive-name-words.generated.js?v=20261201-run" defer></script>';
 // Owner (2026-11-20): the archives without their English HUD captions (the
 // 2026-10-23 no-secondary-labels plan). Linked last, after every archive
 // sheet, so it takes the captions out over all of them.

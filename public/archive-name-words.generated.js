@@ -510,15 +510,20 @@ function enhancePhrases() {
       parent.closest(prose) ? PROSE_CAP : parent.closest(heading) ? HEADING_CAP : LABEL_CAP,
     );
     if (!parts) return;
-    const fragment = document.createDocumentFragment();
+    const run = document.createElement("dw-t");
     parts.forEach((part, index) => {
       if (index % 2) {
         const unit = document.createElement("dw-u");
         unit.textContent = part;
-        fragment.append(unit);
-      } else if (part) fragment.append(part);
+        run.append(unit);
+      } else if (part) run.append(part);
     });
-    node.replaceWith(fragment);
+    // As in the React pass (src/lib/phrase-children.js): a text slot that
+    // holds more than one piece is one <dw-t>, so a flex or grid parent (the
+    // Saga archive's selector footnote, a heading) sees one item, as it saw
+    // the anonymous text run, and not one item per piece running off the
+    // phone. A slot that is a single unit is that unit.
+    node.replaceWith(run.childNodes.length === 1 ? run.firstChild : run);
   });
 }
 
