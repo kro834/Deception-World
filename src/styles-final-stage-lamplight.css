@@ -1406,3 +1406,31 @@ html .fst-page.fst-page .fst-cast-copy > a:focus-visible::after {
     box-shadow: inset 0 0 0 1px ButtonText !important;
   }
 }
+
+/* 2026-11-30 (owner: round controls never sit over a picture): the HOLD +
+   SLIDE control hung on the art's lower right, its round thumb over the
+   picture. The still keeps its 4:5 and its crop; the frame gains an ink strip
+   under it, and the control rests in the strip, 14px (18px on a tablet) from
+   the strip's edges. The scrim and the gate's shutter stay on the picture. */
+html body .fst-page.fst-page #riders .fst-pickup-visual:not(#fst-strip) {
+  --fst-strip: 82px;
+  height: auto;
+  aspect-ratio: auto;
+  padding-bottom: var(--fst-strip);
+}
+
+html body .fst-page.fst-page #riders .fst-pickup-visual:not(#fst-strip) > img {
+  height: auto;
+  aspect-ratio: 4 / 5;
+}
+
+html body .fst-page.fst-page #riders .fst-pickup-visual:not(#fst-strip)::before,
+html body .fst-page.fst-page #riders .fst-pickup-visual:not(#fst-strip)::after {
+  inset: 0 0 var(--fst-strip) 0;
+}
+
+@media (min-width: 481px) {
+  html body .fst-page.fst-page #riders .fst-pickup-visual:not(#fst-strip) {
+    --fst-strip: 94px;
+  }
+}
