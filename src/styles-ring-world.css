@@ -1080,7 +1080,9 @@ html[data-family="world"]:not(#r):not(#r):not(#r):not(#r):not(#r)
   object-fit: cover;
 }
 
-/* The rank is a node on the frame; the name hangs under the portrait. */
+/* The rank is a node on the frame; the name hangs under the portrait. The
+   rank seal sits wholly below the portrait's frame ring (10px clear of it),
+   and the name below the seal, so the seal never lies on the picture. */
 html[data-family="world"]:not(#r):not(#r):not(#r):not(#r):not(#r)
   body
   #manager-archive
@@ -1090,7 +1092,7 @@ html[data-family="world"]:not(#r):not(#r):not(#r):not(#r):not(#r)
   > span {
   position: absolute;
   top: auto;
-  bottom: -22px;
+  bottom: -46px;
   left: 50%;
   display: grid;
   place-items: center;
@@ -1119,7 +1121,7 @@ html[data-family="world"]:not(#r):not(#r):not(#r):not(#r):not(#r)
   > .signal
   > b {
   position: absolute;
-  top: calc(100% + 28px);
+  top: calc(100% + 52px);
   left: 50%;
   width: max-content;
   max-width: 150%;
@@ -1151,7 +1153,11 @@ html[data-family="world"]:not(#r):not(#r):not(#r):not(#r):not(#r)
   .signal-array
   > .signal
   > em {
-  inset: 2% 2% auto auto;
+  /* The apex badge: outside the portrait's frame ring on its upper-right
+     diagonal (its centre 24px beyond the picture's edge), never over it. */
+  inset: auto;
+  top: calc(14.64% - 29px);
+  left: calc(85.36% + 5px);
 }
 
 html[data-family="world"]:not(#r):not(#r):not(#r):not(#r):not(#r)
@@ -2214,7 +2220,7 @@ html[data-family="world"]:not(#r):not(#r):not(#r):not(#r):not(#r)
     .signal-array
     > .signal
     > span {
-    bottom: -15px;
+    bottom: -36px;
     width: 28px;
     height: 28px;
     font-size: 11px;
@@ -2227,7 +2233,7 @@ html[data-family="world"]:not(#r):not(#r):not(#r):not(#r):not(#r)
     .signal-array
     > .signal
     > b {
-    top: calc(100% + 17px);
+    top: calc(100% + 40px);
     max-width: 180%;
     font-size: 11px;
   }
