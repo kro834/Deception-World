@@ -65,8 +65,12 @@ test("world-home preserves its layout and copy outside explicitly approved edits
   const fifthDogBlock = homeView.match(fifthDog)[0];
   assert.match(fifthDogBlock, /<OtherArtworkCard artwork=\{DOG_ARTWORK\} \/>/);
   assert.doesNotMatch(fifthDogBlock, /GuardedLink|\/characters\/ciel/, "a card that opens an image, not a page");
+  // In the Dogs tab (panel 3), after Varg's card.
+  const dogsPanel = homeView.slice(homeView.indexOf('id="manager-panel-3"'));
+  assert.ok(dogsPanel.includes(fifthDogBlock), "the fifth Dog's card is in the Dogs tab");
+  const vargAt = dogsPanel.indexOf("<b>ダンテ／ヴァルグ</b>");
   assert.ok(
-    homeView.indexOf("ダンテ／ヴァルグ") < homeView.indexOf(fifthDogBlock),
+    vargAt > 0 && vargAt < dogsPanel.indexOf(fifthDogBlock),
     "the fifth Dog's card follows Varg's",
   );
   // The card is the artwork card of other-artwork-card.tsx: FIFTH DOG / 05,
