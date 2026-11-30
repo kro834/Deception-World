@@ -23,7 +23,7 @@ try {
           name: chip.querySelector(".chip-name").textContent.trim(),
         })),
       );
-      assert.equal(forms.length, archive === "saga" ? 17 : 9);
+      assert.equal(forms.length, archive === "saga" ? 22 : 9);
       for (const form of forms) {
         await root.locator(".hero-action").first().focus();
         await page.keyboard.press("/");
