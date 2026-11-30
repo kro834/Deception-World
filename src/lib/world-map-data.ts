@@ -23,8 +23,7 @@ const extraDossiers = LIBRARY_ENTRIES.filter(
   (p) =>
     p.kind === "person" &&
     !Object.hasOwn(DOSSIER_PERSON_ALIASES, p.path) &&
-    !WORLD_CAST_ROSTER.some((w) => w.to === p.path) &&
-    !DREAM_CHARACTERS.some((d) => p.path === `/characters/${d.id}`),
+    !WORLD_CAST_ROSTER.some((w) => w.to === p.path),
 );
 const dreamPeople = [
   ...DREAM_CHARACTERS.map((p) => ({
@@ -245,8 +244,6 @@ export function worldMapHrefForDossier(path: string): string | undefined {
   const roster = WORLD_CAST_ROSTER.filter((p) => p.to === clean);
   if (roster.length > 1) return `/world-map?kind=person&q=${encodeURIComponent(roster[0].role)}`;
   if (roster.length === 1) return `/world-map?node=${encodeURIComponent(`person:${roster[0].id}`)}`;
-  const dream = DREAM_CHARACTERS.find((p) => clean === `/characters/${p.id}`);
-  if (dream) return `/world-map?node=${encodeURIComponent(`dream-person:${dream.id}`)}`;
   const dossier = extraDossiers.find((p) => p.path === clean);
   return dossier ? `/world-map?node=${encodeURIComponent(`dossier:${dossier.id}`)}` : undefined;
 }
