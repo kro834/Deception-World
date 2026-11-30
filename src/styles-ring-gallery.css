@@ -1386,3 +1386,13 @@ html[data-family="gallery"]:not([data-world-effects="economy"]) body .exhibition
     display: none;
   }
 }
+
+/* 2026-11-30: on /gallery-tours below about 900px the opening picture sits
+   under the buttons, and its halo (inset -11%) reached up over them: the
+   gold circle ran through おまかせで選ぶ and 台詞から見る (12px at 600px). The
+   halo is a backdrop for the picture; the introduction (its words and
+   buttons) now stands above it, so the ring never crosses a control. */
+html[data-family="gallery"] body .gallery-tours-page .gallery-tour-introduction-copy {
+  position: relative;
+  z-index: 2;
+}
