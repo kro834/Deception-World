@@ -3526,6 +3526,7 @@ export function AppGuards() {
       !locationHash &&
       window.scrollY > 0;
     const reloaded = previousPathname.current === null && reloadArrival.current;
+    const firstMount = previousPathname.current === null;
     const pathnameChanged = previousPathname.current !== pathname;
     previousPathname.current = pathname;
     // Back/Forward into the world returns the reader to where they were, and
@@ -3586,6 +3587,17 @@ export function AppGuards() {
     const arrivalHref = window.location.href;
     const resetDetailScroll = () => {
       if (stopped || userInteracted || window.location.href !== arrivalHref) return;
+      // A document's first route has no outgoing page whose offset could have
+      // been carried over, so an offset here is the reader's own: made on the
+      // server-rendered page before these listeners existed. A flick whose
+      // touch ended before hydration reaches none of them, so no interaction
+      // event ever says so, and the resets below pulled the page back to the
+      // top again and again for 1.8 s (iOS Safari, 2026-11-30). Leave it.
+      if (firstMount && window.scrollY > 1) {
+        userInteracted = true;
+        stopResetting();
+        return;
+      }
       window.scrollTo({ top: 0, left: 0, behavior: "auto" });
     };
     const stopResetting = () => {
