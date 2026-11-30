@@ -427,9 +427,12 @@ html[data-family="special"] body #top.rxs-page.rxs-page.ffs-page[data-command-sp
   /* The halo rings stand in the picture's top band (the first grid row, less
      the ghost word's 56px), so they cross neither the ghost nor the title
      that is set over the figure's lower half, and none is cut at the top of
-     the picture. The same three rings, in their proportions. */
+     the picture. The same three rings, in their proportions. Up there the
+     picture is opaque, so they go over it (a halo round the helmet and the
+     chest) instead of hiding behind it. */
   #top.ffs-page > .ffs-hero .rxs-hero-visual > .ffs-ring {
     --ffs-halo: calc(clamp(164px, min(40svh, 77vw), 460px) - 56px);
+    z-index: 3;
     top: calc(8px + var(--ffs-halo) / 2);
   }
 
