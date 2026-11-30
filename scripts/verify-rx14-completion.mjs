@@ -110,7 +110,7 @@ try {
       );
       if (geometry.bar) {
         // The Dream chapter keeps its own 58px bar (--dream-bar, styles-dream-image-cinema.css
-        // since 11-17) around a 48px menu button.
+        // since 11-18, 3b00a720) around a 48px menu button.
         assert.ok(
           geometry.bar.height >= (geometry.bar.dream ? 58 : viewport.width <= 760 ? 64 : 76),
           `${route}: command-bar lane`,
