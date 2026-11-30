@@ -1,3 +1,5 @@
+import { SagaChapterMap } from "@/components/special/saga-chapter-map";
+
 /* FAR FROM SAGA — the page's editorial furniture (2026-10-22 redesign).
 
    The same pieces the Rexonance site carries (rexonance-editorial.tsx): the
@@ -23,19 +25,16 @@ export const FAR_FROM_CHAPTERS = [
 /** Static page map under the hero: real anchors, no scroll listeners. */
 export function FarFromChapterMap() {
   return (
-    <nav className="rxs-chapter-index ffs-chapter-map" id="ffs-chapter-map" aria-label="ファーフロムサーガの見どころ">
-      {FAR_FROM_CHAPTERS.map((chapter) => (
-        <a key={chapter.href} href={chapter.href}>
-          <b aria-hidden="true">{chapter.number}</b>
-          <span>{chapter.label}</span>
-          <i aria-hidden="true">↗</i>
-          {chapter.href === "#overview" && (
-            <img src="/far-from-exhibit-20261119/core.webp" width="700" height="288"
-              alt="" loading="lazy" decoding="async" />
-          )}
-        </a>
-      ))}
-    </nav>
+    <SagaChapterMap
+      className="ffs-chapter-map"
+      id="ffs-chapter-map"
+      label="ファーフロムサーガの見どころ"
+      chapters={FAR_FROM_CHAPTERS}
+      chapterArtwork={(chapter) => chapter.href === "#overview" && (
+        <img src="/far-from-exhibit-20261119/core.webp" width="700" height="288"
+          alt="" loading="lazy" decoding="async" />
+      )}
+    />
   );
 }
 

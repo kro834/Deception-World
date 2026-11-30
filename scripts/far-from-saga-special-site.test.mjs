@@ -387,10 +387,12 @@ test("the page follows the Rexonance structure: numbered bar, split hero, CONTEN
   for (const hash of registry) assert.match(mounted, new RegExp(`id="${hash}"`), hash);
   for (const hash of ["specs", "performance", "report", "system", "authority", "arsenal", "finishers"])
     assert.match(component, new RegExp(`id="${hash}"\\s+className="[^"]*ffs-subchapter`), hash);
-  assert.match(editorial, /<nav className="rxs-chapter-index ffs-chapter-map"/);
+  const chapterMap = read("src/components/special/saga-chapter-map.tsx");
+  assert.match(editorial, /<SagaChapterMap\s+className="ffs-chapter-map"\s+id="ffs-chapter-map"/);
+  assert.match(chapterMap, /<nav className=\{`rxs-chapter-index \$\{className\}`\}/);
   // Owner (2026-10-23): 不要なセカンダリラベルを削除（レイアウトで説明）: the map is five numbered doors (no CONTENTS heading or count, no codes or descriptions).
   assert.doesNotMatch(editorial.replace(/\/\*[\s\S]*?\*\//g, ""), /CONTENTS|01 — 05|code:|detail:/);
-  assert.match(editorial, /<b aria-hidden="true">\{chapter\.number\}<\/b>\s*<span>\{chapter\.label\}<\/span>/);
+  assert.match(chapterMap, /<b aria-hidden="true">\{chapter\.number\}<\/b>\s*<span>\{chapter\.label\}<\/span>/);
   // The chapters count themselves (a CSS counter over the page's direct
   // sections), so the mounted chapters' own kickers stay as they are; the
   // report is 03's second half and does not count.

@@ -245,7 +245,8 @@ test("no switch moves the page: the panel keeps its place, and is as tall as its
   const select = page.slice(page.indexOf("const selectStage = useCallback("), page.indexOf("const chooseQuietly"));
   assert.doesNotMatch(select, /scrollIntoView|scrollTo|\.focus\(/);
   assert.match(read("src/lib/liquid/boot.js"), /list\[active\]\.focus\(\{ preventScroll: true \}\)/);
-  assert.match(read("src/components/far-from-saga/far-from-form-comparison.tsx"), /focus\(\{ preventScroll: true \}\)/);
+  assert.match(read("src/components/far-from-saga/far-from-form-comparison.tsx"), /revealSagaFormTab\(/);
+  assert.match(read("src/lib/reveal-saga-form-tab.ts"), /keyboard\) tab\.focus\(\{ preventScroll: true \}\)/);
 });
 
 test("the switch effect: the Rexonance card and entrance in FAR FROM's palette, and a swipe in step", () => {

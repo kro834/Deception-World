@@ -1,4 +1,5 @@
 import { memo, useState } from "react";
+import { revealSagaFormTab } from "@/lib/reveal-saga-form-tab";
 import { FAR_FROM_SAGA } from "@/components/final-stage/final-stage-data";
 import {
   FAR_FROM_SAGA_ARTWORK,
@@ -68,27 +69,7 @@ export const FarFromFormComparison = memo(function FarFromFormComparison({
                   aria-pressed={selected === key}
                   onClick={(event) => {
                     onChoose(key);
-                    const keyboard = event.detail === 0;
-                    // The selected panel precedes this drawer: show the result
-                    // without sweeping back through the page. #stages' own
-                    // rail (the suit-up's ending selector, earlier in the
-                    // page, is another .ffs-stage-tabs).
-                    requestAnimationFrame(() => {
-                      const rail = document.querySelector("#stages .ffs-stage-tabs");
-                      const header = document.querySelector(".rxs-local-nav");
-                      if (rail)
-                        scrollBy({
-                          top:
-                            rail.getBoundingClientRect().top -
-                            (header?.getBoundingClientRect().height ?? 0) -
-                            24,
-                          behavior: "instant",
-                        });
-                      if (keyboard)
-                        document
-                          .getElementById(`ffs-stage-tab-${key}`)
-                          ?.focus({ preventScroll: true });
-                    });
+                    revealSagaFormTab(`ffs-stage-tab-${key}`, event.detail === 0);
                   }}
                 >
                   {selected === key ? `${form.label}を表示中` : `${form.label}を表示`}

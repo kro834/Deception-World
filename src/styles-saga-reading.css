@@ -1,0 +1,59 @@
+/* Keep the selected transformation and its lab entry together, including at text zoom. */
+#top .mus-ending-panel,
+#top .ics-ending .ics-assembly-controls {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 0.75rem;
+}
+
+#top :is(.mus-ending-panel, .ics-assembly-controls) .saga-form-lab-link {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 44px;
+  max-width: 100%;
+  padding-inline: 1rem;
+  border: 1px solid currentColor;
+  border-radius: 100vmax;
+  color: inherit;
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
+}
+
+/* On a short landscape screen the portrait art and title share the first row. */
+@media (min-width: 600px) and (max-width: 1099px) and (max-height: 540px) and (orientation: landscape) {
+  #top.rxs-page.ics-page > .ics-hero,
+  #top.rxs-page.mus-page > .mus-hero {
+    display: grid;
+    grid-template-columns: minmax(0, 2fr) minmax(0, 3fr);
+    grid-template-areas: "visual copy";
+    align-items: center;
+    gap: clamp(16px, 3vw, 36px);
+    padding: 20px clamp(16px, 4vw, 48px) 48px;
+  }
+
+  #top.rxs-page.ics-page > .ics-hero > .ics-hero-visual,
+  #top.rxs-page.mus-page > .mus-hero > .mus-hero-visual {
+    grid-area: visual;
+    align-self: start;
+    justify-self: center;
+    height: auto;
+    width: min(100%, max(140px, calc((100svh - var(--rxs-local-nav-reserve, 62px) - 40px) * 0.75)));
+    aspect-ratio: 3 / 4;
+  }
+
+  #top.rxs-page.ics-page > .ics-hero > .rxs-hero-copy,
+  #top.rxs-page.mus-page > .mus-hero > .mus-hero-copy {
+    grid-area: copy;
+    min-width: 0;
+    margin: 0;
+    padding: 0;
+  }
+
+  #top.rxs-page.ics-page > .ics-hero .ics-title-name,
+  #top.rxs-page.mus-page > .mus-hero .mus-hero-name {
+    font-size: clamp(28px, 4vw, 42px);
+  }
+}

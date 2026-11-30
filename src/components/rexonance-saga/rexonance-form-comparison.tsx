@@ -1,4 +1,5 @@
 import { memo, useState } from "react";
+import { revealSagaFormTab } from "@/lib/reveal-saga-form-tab";
 import { rexonanceImage } from "@/lib/rexonance-images";
 import type { RexonanceStage } from "@/lib/rexonance-calls";
 
@@ -78,25 +79,7 @@ export const RexonanceFormComparison = memo(function RexonanceFormComparison({
                 aria-pressed={selected === form.key}
                 onClick={(event) => {
                   onChoose(form.key);
-                  const keyboard = event.detail === 0;
-                  // The selected panel precedes this drawer. Show the result
-                  // without sweeping through the intervening scroll scenes.
-                  requestAnimationFrame(() => {
-                    const rail = document.querySelector(".rxs-stage-tabs");
-                    const header = document.querySelector(".rxs-local-nav");
-                    if (rail)
-                      scrollBy({
-                        top:
-                          rail.getBoundingClientRect().top -
-                          (header?.getBoundingClientRect().height ?? 0) -
-                          24,
-                        behavior: "instant",
-                      });
-                    if (keyboard)
-                      document
-                        .getElementById(`rxs-stage-tab-${form.key}`)
-                        ?.focus({ preventScroll: true });
-                  });
+                  revealSagaFormTab(`rxs-stage-tab-${form.key}`, event.detail === 0);
                 }}
               >
                 {selected === form.key ? `${form.label}を表示中` : `${form.label}を表示`}

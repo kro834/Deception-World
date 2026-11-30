@@ -1,3 +1,4 @@
+import { SagaFormLabLink } from "@/components/special/saga-form-lab-link";
 import { memo, useEffect, useRef, useState, type RefObject } from "react";
 import { FormSlider } from "@/components/special/form-slider";
 import { initRail } from "@/lib/liquid/boot.js";
@@ -261,6 +262,7 @@ export const MetaUnitasSuitUp = memo(function MetaUnitasSuitUp({
           >
             {FORM_LABELS[stage]}への変身を見る
           </button>
+          <SagaFormLabLink rider="meta-unitas" form={stage} />
         </div>
       </div>
     </section>

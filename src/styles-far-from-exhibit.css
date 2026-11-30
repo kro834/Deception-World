@@ -579,3 +579,38 @@ html:is([data-world-effects="economy"], [data-rzn-constrained])
   #top.ffs-page .ffs-exhibit-forms,
   #top.ffs-page .ffs-exhibit-core img { filter: none; }
 }
+
+/* Keep the chosen portrait and its description adjacent on short displays.
+   The art and its deployment effects continue to share the same box. */
+@media (min-width: 620px) and (max-width: 900px) and (max-height: 560px) and (orientation: landscape) {
+  #top.ffs-page > :is(#stages, #theories) > .rxs-section-heading {
+    row-gap: 8px;
+    margin-block-end: 16px;
+  }
+
+  #top.ffs-page > #stages #ffs-stage-panel {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    grid-template-areas: "copy figure";
+    align-items: start;
+  }
+
+  #top.ffs-page > #stages #ffs-stage-panel > figure {
+    width: 100%;
+    min-height: 0;
+    height: clamp(168px, calc(100svh - var(--rxs-local-nav-reserve) - 86px), 360px);
+    aspect-ratio: auto;
+    border-block-end: 0;
+    border-inline-start: 1px solid rgb(138 232 255 / 26%);
+  }
+
+  #top.ffs-page > #stages #ffs-stage-panel .ffs-stage-art {
+    inset-inline: 0;
+    width: min(100%, calc(100cqh * 1083 / 1452));
+    margin-inline: auto;
+    container-type: size;
+  }
+
+  #top.ffs-page > #stages #ffs-stage-panel > .ffs-stage-copy {
+    padding: clamp(16px, 5svh, 28px) clamp(14px, 3vw, 26px);
+  }
+}
