@@ -523,3 +523,8 @@ const EPISODES: EpisodeRecord[] = [
         src: "/rider-leddic-ishihen.jpeg",
         pos: "50% 12%",
         alt: "仮面ライダーレディック",
+        width: 750,
+        height: 1400,
+        to: "/riders/leddic",
+        assets: RIDER_NAV.find((item) => item.id === "leddic")?.assets ?? [
+          "/rider-leddic-ishihen.jpeg",

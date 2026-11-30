@@ -56,6 +56,14 @@ test("world-home preserves its layout and copy outside explicitly approved edits
   const dialBlock = homeView.match(ringDial)[0];
   assert.match(dialBlock, /className="rider-ring-dial" aria-hidden="true"/);
   assert.doesNotMatch(dialBlock.replace(/\{\/\*[\s\S]*?\*\/\}/, ""), />[^<>{}\s][^<>{}]*</, "the ring carries no text");
+  // Owner (2026-11-30): 「第五の"犬"シエルを追加して」 — the Dogs tab gains one
+  // card for the fifth Dog, after Varg's, opening Ciel's chapter 04. Exactly
+  // that block is removed here, so every pin below still reads the page as it was.
+  const fifthDog = / {18}\{\/\* The fifth Dog \(owner, 2026-11-30\)[\s\S]*?\n {18}<\/GuardedLink>\n/;
+  assert.equal(homeView.split(fifthDog).length, 2, "the fifth Dog's card, once");
+  const fifthDogBlock = homeView.match(fifthDog)[0];
+  assert.match(fifthDogBlock, /to="\/characters\/ciel"\s+hash="character-section-04"/);
+  assert.match(fifthDogBlock, /<small>第五の犬・シエル<\/small>\s*<b>シエル<\/b>/);
   const storyNavigation =
     / {8}<div className="world-story-navigation">\n([\s\S]*?)\n {8}<\/div>\n\n/;
   const navigation = homeView.match(storyNavigation);
@@ -86,6 +94,7 @@ test("world-home preserves its layout and copy outside explicitly approved edits
       '<b>{locked ? "固定中" : "自動切替"}</b>',
     )
     .replace(ringDial, "")
+    .replace(fifthDog, "")
     .replace("      <WorldExploration />\n", "")
     .replace(
       scrollCue,

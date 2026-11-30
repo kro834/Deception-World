@@ -22,6 +22,27 @@ import { CharacterChapterTools, CharacterRelatedRecords } from "./character-read
 
 const SAGA = RIDER_DOSSIERS.find((rider) => rider.id === "saga") ?? RIDER_DOSSIERS[0];
 const CIEL = RE_DIVE_RIKUEI_NAV[0];
+
+/* The fifth Dog, Ciel (owner, 2026-11-30: 「第五の"犬"シエルを追加して」).
+   His chapter follows Saga's three, as Varg's 04 follows Dante's: it shows
+   his original form (the owner's art, on its own paper) and is what the
+   World's Dogs tab opens (world-home.tsx, FIFTH DOG / 05). No record text
+   was supplied, so the chapter holds the picture alone. */
+const CIEL_DOG_SECTION = {
+  no: "04",
+  kicker: "人物録 / FIFTH DOG",
+  title: "第五の犬・シエル",
+  body: [] as string[],
+};
+const CIEL_DOG_FORM = {
+  src: "/character-ciel-dog-20261130-720.webp",
+  srcSet:
+    "/character-ciel-dog-20261130-360.webp 360w, /character-ciel-dog-20261130-720.webp 720w, /character-ciel-dog-20261130.webp 1088w",
+  original: "/character-ciel-dog-20261130-original.webp",
+  width: 1088,
+  height: 1632,
+};
+const CIEL_SECTIONS = [...SAGA.sections, CIEL_DOG_SECTION];
 // The section he is reached from (re-dive-section.tsx RE_DIVE_SECTION_ID).
 const RE_DIVE_HASH = "re-dive";
 
@@ -137,9 +158,9 @@ export function CielPage() {
         </figure>
       </section>
       <section className="manager-dossier" id="dossier-index" aria-label="シエルの人物資料">
-        <DossierContents sections={SAGA.sections} />
+        <DossierContents sections={CIEL_SECTIONS} />
         <div className="manager-sections">
-          {SAGA.sections.map((section) => (
+          {CIEL_SECTIONS.map((section) => (
             <article
               className="manager-copy-section dg-reveal"
               id={`character-section-${section.no}`}
@@ -155,12 +176,31 @@ export function CielPage() {
                 </h2>
               </div>
               <div className="manager-copy-body">
+                {section.no === CIEL_DOG_SECTION.no ? (
+                  <figure className="ciel-dog-portrait">
+                    <img
+                      src={CIEL_DOG_FORM.src}
+                      srcSet={CIEL_DOG_FORM.srcSet}
+                      sizes="(max-width: 760px) calc(100vw - 40px), 640px"
+                      width={CIEL_DOG_FORM.width}
+                      height={CIEL_DOG_FORM.height}
+                      alt="第五の犬・シエルの本来形態"
+                      loading="lazy"
+                      decoding="async"
+                    />
+                    <figcaption>
+                      第五の犬・シエル ／ 本来形態
+                      <br />
+                      <a href={CIEL_DOG_FORM.original}>原寸画像を見る</a>
+                    </figcaption>
+                  </figure>
+                ) : null}
                 {section.body.map((paragraph) => (
                   <p key={paragraph.slice(0, 24)}>{paragraph}</p>
                 ))}
               </div>
               <CharacterChapterTools
-                sections={SAGA.sections}
+                sections={CIEL_SECTIONS}
                 currentNo={section.no}
                 continuation={
                   pickupForms.length ? { href: "#form-records", title: "変身記録" } : undefined
@@ -171,6 +211,10 @@ export function CielPage() {
         </div>
         <CharacterRelatedRecords
           records={[
+            {
+              href: `#character-section-${CIEL_DOG_SECTION.no}`,
+              title: CIEL_DOG_SECTION.title,
+            },
             {
               to: "/riders/saga",
               assets: [SAGA.civilianImg],

@@ -121,7 +121,11 @@ test("character dossiers index the chapters their pages render", () => {
     /const sections = YOAKE_MAMORI_SECTIONS;/,
   );
   assert.deepEqual(plain(byId.get("person-dante").sections), chapters(dante));
-  assert.deepEqual(plain(byId.get("person-ciel").sections), plain(byId.get("rider-saga").sections));
+  // Owner 2026-11-30: Ciel's page adds chapter 04, the fifth Dog, after Saga's.
+  assert.deepEqual(plain(byId.get("person-ciel").sections), [
+    ...plain(byId.get("rider-saga").sections),
+    { no: "04", title: "第五の犬・シエル" },
+  ]);
 });
 
 test("World episodes, columns, terms, places and briefs are all indexed with anchors", () => {

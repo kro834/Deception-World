@@ -44,7 +44,7 @@ export const LIBRARY_ENTRIES: readonly LibraryEntry[] = [
   person("lejas", "レジャス", "/managers/lejas", ["lejas", "六詠"]),
   person("opus", "オパス", "/managers/opus", ["opus", "六詠"]),
   person("reemu", "リームー", "/managers/reemu", ["reemu", "六詠"]),
-  person("ciel", "シエル", "/characters/ciel", ["ciel", "六詠"]),
+  person("ciel", "シエル", "/characters/ciel", ["ciel", "六詠", "第五の犬"]),
   person("terra", "テラ・アレイン", "/characters/terra", ["terra", "テラアレイン"]),
   person("luna", "ルナ・アレイン", "/characters/luna", ["luna", "ルナアレイン"]),
   person("dante", "ダンテ／ヴァルグ", "/characters/dante", ["dante", "無管理", "ヴァルグ", "varg", "第二の犬", "原圧"]),

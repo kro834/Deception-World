@@ -2494,6 +2494,34 @@ export function WorldHome() {
                       <i>始原的管理外存在</i>
                     </span>
                   </GuardedLink>
+                  {/* The fifth Dog (owner, 2026-11-30): his card shows the
+                      owner's landscape key art, cropped to the foreground
+                      figure; his original form is on his page, chapter 04. */}
+                  <GuardedLink
+                    className="other-archive-card dog-ciel-card"
+                    to="/characters/ciel"
+                    hash="character-section-04"
+                    assets={["/character-ciel-dog-20261130-720.webp"]}
+                    aria-label="第五の犬 シエルの人物資料を開く"
+                  >
+                    <img
+                      src="/character-ciel-dog-card-20261130-960.webp"
+                      srcSet="/character-ciel-dog-card-20261130-960.webp 960w, /character-ciel-dog-card-20261130.webp 1672w"
+                      sizes="(max-width: 760px) 107vw, 860px"
+                      alt="第五の犬・シエルのキャラクタービジュアル"
+                      width={1672}
+                      height={941}
+                      style={{ objectFit: "cover", objectPosition: "84% 22%" }}
+                      loading="lazy"
+                      decoding="async"
+                    />
+                    <span className="other-card-shade" aria-hidden="true" />
+                    <span className="other-card-code">FIFTH DOG / 05</span>
+                    <span className="other-card-copy">
+                      <small>第五の犬・シエル</small>
+                      <b>シエル</b>
+                    </span>
+                  </GuardedLink>
                 </div>
               </div>
             ) : (
