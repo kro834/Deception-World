@@ -1,9 +1,8 @@
 import assert from "node:assert/strict";
-import { createHash } from "node:crypto";
-import { readFileSync, statSync } from "node:fs";
+import { existsSync } from "node:fs";
 import { readFile } from "node:fs/promises";
 import test from "node:test";
-import { CIEL_THUMBNAIL, cielThumbnail } from "../src/lib/thumbnail-images.ts";
+import * as thumbnails from "../src/lib/thumbnail-images.ts";
 import {
   RE_DIVE,
   RE_DIVE_ART_NATURAL,
@@ -136,33 +135,28 @@ test("RE DIVE is a classified archive; the public manager archive stays separate
   }
 });
 
-test("シエル's thumbnails: the supplied illustration, cropped and right-sized", () => {
+// Owner (2026-11-30): 「このシエルと六詠のタブは消して」: the 六詠 after RISING and the シエル page
+// (/characters/ciel) are gone, with the illustration's thumbnails, his menu entry and its data.
+test("RE DIVE's 六詠 and シエル's thumbnails are gone", async () => {
   const publicFile = (path) => new URL(`../public${path}`, import.meta.url);
-  const supplied = readFileSync(publicFile("/ciel-illustration-20260924.webp"));
-  assert.equal(
-    createHash("md5").update(supplied).digest("hex"),
-    "3866f0581f4ccbf8ce01f5394c98be9c",
-  );
-  const webpWidth = (bytes) => {
-    assert.equal(bytes.subarray(0, 4).toString("ascii"), "RIFF");
-    const chunk = bytes.subarray(12, 16).toString("ascii");
-    if (chunk === "VP8 ") return bytes.readUInt16LE(26) & 0x3fff;
-    if (chunk === "VP8L") return (bytes.readUInt32LE(21) & 0x3fff) + 1;
-    return bytes.readUIntLE(24, 3) + 1;
-  };
-  let previous = { width: 0, size: 0 };
-  for (const variant of CIEL_THUMBNAIL.variants) {
-    const bytes = readFileSync(publicFile(variant.path));
-    assert.equal(webpWidth(bytes), variant.width, variant.path);
-    assert.ok(variant.width > previous.width && bytes.length > previous.size, variant.path);
-    assert.ok(bytes.length <= (variant.width <= 480 ? 70_000 : 110_000), `${variant.path} weight`);
-    previous = { width: variant.width, size: bytes.length };
-  }
-  assert.ok(statSync(publicFile(CIEL_THUMBNAIL.source)).size > 0);
-  const { srcSet, sizes } = cielThumbnail();
-  assert.equal(srcSet, "/ciel-thumb-20260924-480.webp 480w, /ciel-thumb-20260924.webp 640w");
-  // Re-pinned 2026-10-15: the managers' card slot sizes were re-measured for the STAGE grid.
-  assert.match(sizes, /^\(max-width: 359px\) calc\(65\.7vw - 49px\)/);
+  for (const file of [
+    "/ciel-illustration-20260924.webp",
+    "/ciel-illustration-20260924-240.webp",
+    "/ciel-illustration-20260924-640.webp",
+    "/ciel-illustration-20260924-960.webp",
+    "/ciel-thumb-20260924.webp",
+    "/ciel-thumb-20260924.jpeg",
+    "/ciel-thumb-20260924-480.webp",
+  ])
+    assert.equal(existsSync(publicFile(file)), false, file);
+  for (const name of ["CIEL_THUMBNAIL", "CIEL_PORTRAIT", "cielThumbnail", "cielPortrait"])
+    assert.equal(Object.hasOwn(thumbnails, name), false, name);
+  // Their menu entry and list are gone with them; the section never held a link.
+  const chrome = await read("src/components/world/world-chrome.tsx");
+  const nav = await read("src/components/world/dossier-nav.tsx");
+  assert.doesNotMatch(chrome, /RE_DIVE_RIKUEI_NAV/);
+  assert.doesNotMatch(nav, /RE_DIVE_RIKUEI_NAV/);
+  assert.doesNotMatch(await read("src/components/world/re-dive-section.tsx"), /六詠/);
 });
 
 test("RE DIVE…? is offered at the end still only, outside the SKIP / もう一度 spot", async () => {

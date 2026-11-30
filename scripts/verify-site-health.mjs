@@ -6,7 +6,6 @@ const routes = [
   "/",
   "/world",
   "/characters",
-  "/characters/ciel",
   "/characters/dante",
   "/characters/terra",
   "/characters/luna",

@@ -385,7 +385,7 @@ function mount(
 
 for (const to of [
   "/gallery",
-  "/characters/ciel",
+  "/riders/leddic",
   "/managers/zeus",
   "/form-archive",
   "/characters/dante",
@@ -461,10 +461,10 @@ for (const phase of ["warmup", "hold", "reveal"]) {
       }
       if (action === "BACK") ui.history(action);
       else ui.pagehide();
-      const latest = ui.go({ to: "/characters/ciel" });
+      const latest = ui.go({ to: "/riders/leddic" });
       ui.releaseWarmup();
       await ui.flushFrames();
-      assert.equal(ui.gates.at(-1).variant, "ciel");
+      assert.equal(ui.gates.at(-1).variant, "leddic");
       assert.equal(ui.root.dataset.loading, "true");
       for (let index = 0; index < 24; index++) {
         await ui.flushFrames();
@@ -475,7 +475,7 @@ for (const phase of ["warmup", "hold", "reveal"]) {
         ui.navigations.filter(({ to }) => to === "/gallery").length,
         phase === "reveal" ? 1 : 0,
       );
-      assert.equal(ui.navigations.at(-1).to, "/characters/ciel");
+      assert.equal(ui.navigations.at(-1).to, "/riders/leddic");
       assert.equal(ui.root.dataset.loading, undefined);
       assert.equal(ui.gates.at(-1).active, false);
       ui.cleanup();
@@ -486,7 +486,7 @@ for (const phase of ["warmup", "hold", "reveal"]) {
 for (const action of ["BACK", "FORWARD", "GO"]) {
   test(`${action} during a covered route warmup prevents its later navigation`, async () => {
     const ui = mount();
-    const pending = ui.go({ to: "/characters/ciel" });
+    const pending = ui.go({ to: "/riders/leddic" });
     assert.equal(ui.root.dataset.loading, "true");
     ui.history(action);
     assert.equal(ui.root.dataset.loading, undefined);
@@ -648,7 +648,7 @@ test("repeated history cancellation permits the next route without reviving Rexo
   await ui.flushFrames();
   await ui.flushFrames();
   for (const action of ["BACK", "BACK", "FORWARD", "GO", "BACK"]) ui.history(action);
-  const latest = ui.go({ to: "/characters/ciel" });
+  const latest = ui.go({ to: "/riders/leddic" });
   ui.releaseWarmup();
   for (let index = 0; index < 20; index++) {
     await ui.flushFrames();
@@ -656,7 +656,7 @@ test("repeated history cancellation permits the next route without reviving Rexo
   }
   await settleGo(ui, Promise.all([stale, latest]));
   assert.equal(ui.navigations.length, 1);
-  assert.equal(ui.navigations[0].to, "/characters/ciel");
+  assert.equal(ui.navigations[0].to, "/riders/leddic");
   assert.equal(ui.root.dataset.loading, undefined);
   assert.equal(ui.root.dataset.routeScrollSettling, undefined);
   assert.equal(ui.activeObservers(), 0);
@@ -693,20 +693,20 @@ for (const phase of ["warmup", "hold", "reveal"]) {
       assert.equal(ui.root.dataset.routeScrollSettling, undefined);
       assert.equal(ui.activeObservers(), 0);
       ui.visibility(false);
-      const latest = ui.go({ to: "/characters/ciel" });
+      const latest = ui.go({ to: "/riders/leddic" });
       ui.releaseWarmup();
       // Let the stale operation reach its finally before the new route's
       // cover duration expires. It must not clear the newer operation's lock.
       await ui.flushFrames();
       assert.equal(ui.root.dataset.loading, "true");
-      assert.equal(ui.gates.at(-1).variant, "ciel");
+      assert.equal(ui.gates.at(-1).variant, "leddic");
       assert.equal(ui.gates.at(-1).active, true);
       for (let index = 0; index < 20; index++) {
         await ui.flushFrames();
         await ui.flushTimers();
       }
       await settleGo(ui, Promise.all([stale, latest]));
-      assert.equal(ui.navigations.at(-1).to, "/characters/ciel");
+      assert.equal(ui.navigations.at(-1).to, "/riders/leddic");
       assert.equal(
         ui.navigations.filter(({ to }) => to === "/rexonance-saga").length,
         phase === "reveal" ? 1 : 0,
@@ -728,17 +728,17 @@ test("a completed Rexonance entry does not leave its visibility policy on anothe
     await ui.flushTimers();
   }
   await settleGo(ui, rexonance);
-  const ciel = ui.go({ to: "/characters/ciel" });
+  const leddic = ui.go({ to: "/riders/leddic" });
   ui.visibility(true);
   assert.equal(ui.root.dataset.loading, "true", "only an active Rexonance call uses this policy");
-  assert.equal(ui.gates.at(-1).variant, "ciel");
+  assert.equal(ui.gates.at(-1).variant, "leddic");
   ui.visibility(false);
   for (let index = 0; index < 20; index++) {
     await ui.flushFrames();
     await ui.flushTimers();
   }
-  await settleGo(ui, ciel);
-  assert.equal(ui.navigations.at(-1).to, "/characters/ciel");
+  await settleGo(ui, leddic);
+  assert.equal(ui.navigations.at(-1).to, "/riders/leddic");
   assert.equal(ui.gates.at(-1).active, false);
   ui.cleanup();
 });
@@ -921,10 +921,10 @@ for (const action of ["BACK", "hidden", "pagehide", "unmount"]) {
     if (action !== "unmount") {
       ui.visibility(false);
       ui.releaseWarmup();
-      await settleGo(ui, ui.go({ to: "/characters/ciel" }));
+      await settleGo(ui, ui.go({ to: "/riders/leddic" }));
       assert.equal(
         ui.navigations.at(-1).to,
-        "/characters/ciel",
+        "/riders/leddic",
         "the cancelled prepaint operation must release the navigation guard",
       );
       assert.equal(ui.suitWarmHolds(), 0);
@@ -980,15 +980,15 @@ test("rx17: Back during bounded plan preparation cannot revive a call over the n
   ui.history("BACK");
   assert.equal(ui.suitWarmHolds(), 0);
   assert.equal(ui.root.dataset.loading, undefined);
-  const latest = ui.go({ to: "/characters/ciel" });
+  const latest = ui.go({ to: "/riders/leddic" });
   ui.releaseWarmup();
   releasePlan(true);
   await ui.flushFrames();
-  assert.equal(ui.gates.at(-1).variant, "ciel");
+  assert.equal(ui.gates.at(-1).variant, "leddic");
   assert.equal(ui.root.dataset.loading, "true");
   await settleGo(ui, Promise.all([stale, latest]));
   assert.equal(ui.navigations.filter(({ to }) => to === "/rexonance-saga").length, 0);
-  assert.equal(ui.navigations.at(-1).to, "/characters/ciel");
+  assert.equal(ui.navigations.at(-1).to, "/riders/leddic");
   assert.equal(ui.suitWarmHolds(), 0);
   ui.cleanup();
 });
@@ -1049,8 +1049,8 @@ for (const action of ["BACK", "hidden", "pagehide", "unmount"]) {
     if (action !== "unmount") {
       ui.visibility(false);
       ui.releaseWarmup();
-      await settleGo(ui, ui.go({ to: "/characters/ciel" }));
-      assert.equal(ui.navigations.at(-1).to, "/characters/ciel");
+      await settleGo(ui, ui.go({ to: "/riders/leddic" }));
+      assert.equal(ui.navigations.at(-1).to, "/riders/leddic");
       assert.equal(ui.suitWarmHolds(), 0);
       ui.cleanup();
     }
@@ -1198,7 +1198,7 @@ test("rx17: a plan chunk resolving after Back cannot start preparation over a ne
   assert.equal(ui.pendingTimers(), 0);
   assert.equal(ui.suitWarmHolds(), 0);
   await settleGo(ui, stale);
-  const latest = ui.go({ to: "/characters/ciel" });
+  const latest = ui.go({ to: "/riders/leddic" });
   releaseModule({
     prepareRexonanceSuit: () => {
       plans++;
@@ -1208,7 +1208,7 @@ test("rx17: a plan chunk resolving after Back cannot start preparation over a ne
   ui.releaseWarmup();
   await settleGo(ui, latest);
   assert.equal(plans, 0, "an unabortable late import still checks transition ownership");
-  assert.equal(ui.navigations.at(-1).to, "/characters/ciel");
+  assert.equal(ui.navigations.at(-1).to, "/riders/leddic");
   assert.equal(ui.navigations.filter(({ to }) => to === "/rexonance-saga").length, 0);
   assert.equal(ui.suitWarmHolds(), 0);
   ui.cleanup();

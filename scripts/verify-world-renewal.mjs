@@ -60,9 +60,9 @@ try {
     return result;
   });
   assert.deepEqual(overlaps, [], "default graph labels overlap");
-  await page.goto(`${base}/world-map?source=${encodeURIComponent("/characters/ciel")}`);
+  await page.goto(`${base}/world-map?source=${encodeURIComponent("/managers/zeus")}`);
   await page.waitForTimeout(1500);
-  assert.equal(await page.locator("aside h2").innerText(), "シエル");
+  assert.equal(await page.locator("aside h2").innerText(), "ゼウス");
   await page.getByRole("button", { name: "人物 ベル・アレイン" }).click();
   await page.waitForTimeout(300);
   assert.equal(await page.locator("aside h2").innerText(), "ベル・アレイン");

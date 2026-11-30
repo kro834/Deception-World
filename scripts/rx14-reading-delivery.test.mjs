@@ -18,7 +18,8 @@ const asset = (path) => fileURLToPath(new URL(`../public${path}`, import.meta.ur
 const source = (path) => readFileSync(new URL(`../${path}`, import.meta.url), "utf8");
 
 test("launcher delivery files match the declared 240/400 pixel candidates", async () => {
-  assert.equal(Object.keys(LAUNCHER_TILE_IMAGES).length, 18);
+  // 17 since 2026-11-30: シエル's tile left with his page.
+  assert.equal(Object.keys(LAUNCHER_TILE_IMAGES).length, 17);
   for (const [route, set] of Object.entries(LAUNCHER_TILE_IMAGES)) {
     assert.equal(launcherTile(route), set.variants[0].path);
     const original = await sharp(asset(set.source)).metadata();
@@ -35,6 +36,7 @@ test("launcher delivery files match the declared 240/400 pixel candidates", asyn
   }
   assert.equal(launcherTile(null), undefined);
   assert.equal(launcherTile("/characters/not-supplied"), undefined);
+  assert.equal(launcherTile("/characters/ciel"), undefined);
 });
 
 test("JPEG delivery preserves source resolution and canonical fallback files", async () => {

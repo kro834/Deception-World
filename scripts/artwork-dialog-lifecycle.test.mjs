@@ -9,7 +9,7 @@ const compiled = ts.transpileModule(
   { compilerOptions: { module: ts.ModuleKind.CommonJS, jsx: ts.JsxEmit.ReactJSX } },
 ).outputText;
 
-function mountDialog() {
+function mountDialog(pick = (loaded) => loaded.OTHER_ARTWORK[0]) {
   const module = {};
   runInNewContext(compiled, {
     exports: module,
@@ -36,7 +36,7 @@ function mountDialog() {
       throw new Error(`Unexpected dependency ${name}`);
     },
   });
-  const element = module.OtherArtworkCard({ artwork: module.OTHER_ARTWORK[0] });
+  const element = module.OtherArtworkCard({ artwork: pick(module) });
   const dialog = element.props.children[1];
   let closed = 0;
   const node = { close: () => closed++ };
@@ -52,6 +52,7 @@ function mountDialog() {
     ...extra,
   });
   return {
+    dialog,
     press: (x, y, target, extra) => dialog.props.onPointerDownCapture(event(x, y, target, extra)),
     move: (x, y) => dialog.props.onPointerMoveCapture(event(x, y)),
     click: (x, y, target) => dialog.props.onClick(event(x, y, target)),
@@ -96,4 +97,18 @@ test("a cancelled or non-primary press never dismisses the dialog", () => {
   ui.press(4, 100);
   ui.click(4, 100);
   assert.equal(ui.closed(), 1, "a later deliberate tap still closes");
+});
+
+test("the fifth Dog's card opens his original form and closes like the others", () => {
+  // Owner (2026-11-30): his page was removed; the Dogs tab's FIFTH DOG / 05 card is DOG_ARTWORK.
+  const ui = mountDialog((loaded) => loaded.DOG_ARTWORK);
+  const viewer = ui.dialog.props.children;
+  const [header, image] = viewer.props.children;
+  assert.equal(header.props.children[0].props.children, "第五の犬・シエル ／ 本来形態");
+  assert.equal(image.props.src, "/character-ciel-dog-20261130.webp");
+  assert.match(image.props.srcSet, /\/character-ciel-dog-20261130-original\.webp 2048w$/);
+  assert.equal(image.props.alt, "第五の犬・シエルの本来形態");
+  ui.press(4, 100);
+  ui.click(5, 101);
+  assert.equal(ui.closed(), 1);
 });

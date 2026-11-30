@@ -57,13 +57,28 @@ test("world-home preserves its layout and copy outside explicitly approved edits
   assert.match(dialBlock, /className="rider-ring-dial" aria-hidden="true"/);
   assert.doesNotMatch(dialBlock.replace(/\{\/\*[\s\S]*?\*\/\}/, ""), />[^<>{}\s][^<>{}]*</, "the ring carries no text");
   // Owner (2026-11-30): 「第五の"犬"シエルを追加して」 — the Dogs tab gains one
-  // card for the fifth Dog, after Varg's, opening Ciel's chapter 04. Exactly
-  // that block is removed here, so every pin below still reads the page as it was.
-  const fifthDog = / {18}\{\/\* The fifth Dog \(owner, 2026-11-30\)[\s\S]*?\n {18}<\/GuardedLink>\n/;
+  // artwork card for the fifth Dog, after Varg's (his page was then removed
+  // whole: the card opens his original form enlarged). Exactly that block is
+  // removed here, so every pin below still reads the page as it was.
+  const fifthDog = / {18}\{\/\* The fifth Dog \(owner, 2026-11-30\)[\s\S]*?\n {18}<OtherArtworkCard artwork=\{DOG_ARTWORK\} \/>\n/;
   assert.equal(homeView.split(fifthDog).length, 2, "the fifth Dog's card, once");
   const fifthDogBlock = homeView.match(fifthDog)[0];
-  assert.match(fifthDogBlock, /to="\/characters\/ciel"\s+hash="character-section-04"/);
-  assert.match(fifthDogBlock, /<small>第五の犬・シエル<\/small>\s*<b>シエル<\/b>/);
+  assert.match(fifthDogBlock, /<OtherArtworkCard artwork=\{DOG_ARTWORK\} \/>/);
+  assert.doesNotMatch(fifthDogBlock, /GuardedLink|\/characters\/ciel/, "a card that opens an image, not a page");
+  assert.ok(
+    homeView.indexOf("ダンテ／ヴァルグ") < homeView.indexOf(fifthDogBlock),
+    "the fifth Dog's card follows Varg's",
+  );
+  // The card is the artwork card of other-artwork-card.tsx: FIFTH DOG / 05,
+  // 第五の犬・シエル, and the dialog's original-form image.
+  const dogArtwork = read("src/components/world/other-artwork-card.tsx");
+  const dog = dogArtwork.slice(dogArtwork.indexOf("export const DOG_ARTWORK"));
+  assert.match(dog, /codeLabel: "FIFTH DOG \/ 05"/);
+  assert.match(dog, /kicker: "第五の犬・シエル"/);
+  assert.match(dog, /name: "シエル"/);
+  assert.match(dog, /image: "\/character-ciel-dog-20261130\.webp"/);
+  assert.match(dog, /imageSrcSet:\s*"[^"]*\/character-ciel-dog-20261130-original\.webp 2048w"/);
+  assert.match(dog, /imageAlt: "第五の犬・シエルの本来形態"/);
   const storyNavigation =
     / {8}<div className="world-story-navigation">\n([\s\S]*?)\n {8}<\/div>\n\n/;
   const navigation = homeView.match(storyNavigation);

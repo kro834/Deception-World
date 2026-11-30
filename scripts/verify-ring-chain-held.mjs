@@ -16,7 +16,6 @@ const ROUTES = [
   "/world",
   "/riders/saga",
   "/managers/lejas",
-  "/characters/ciel",
   "/library",
   "/gallery",
   "/final-stage",

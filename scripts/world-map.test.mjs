@@ -74,10 +74,9 @@ test("search, kind filters and invalid shared URLs are deterministic", () => {
 test("canonical dossier paths preserve identities and shared dossiers do not pick an arbitrary person", () => {
   assert.equal(graph.worldMapHrefForDossier("/managers/rex-loi"), "/world-map?node=person%3Arex");
   assert.equal(graph.worldMapHrefForDossier("/managers/zeus"), "/world-map?node=dossier%3Azeus");
-  assert.equal(
-    graph.worldMapHrefForDossier("/characters/ciel"),
-    "/world-map?node=dream-person%3Aciel",
-  );
+  // The former シエル page (/characters/ciel) was removed on 2026-11-30: no dossier path maps
+  // to the Dream chapter's シエル node any more (it stays, reached from the chapter itself).
+  assert.equal(graph.worldMapHrefForDossier("/characters/ciel"), undefined);
   assert.match(graph.worldMapHrefForDossier("/riders/leddic"), /kind=person&q=/);
   assert.equal(graph.worldMapHrefForDossier("/managers/unknown"), undefined);
   for (const id of ["rexonance", "far-from", "illusionculum", "meta-unitas"])
@@ -116,10 +115,11 @@ test("dossier aliases have one canonical person, and incoming source links resol
   );
   assert.ok(!graph.WORLD_MAP_NODES.some((n) => n.id === "dossier:vandal"));
   assert.equal(graph.WORLD_MAP_NODES.filter((n) => n.title === "シエル").length, 1);
-  assert.equal(graph.validateMapSearch({ source: "/characters/ciel" }).node, "dream-person:ciel");
+  assert.equal(graph.validateMapSearch({ source: "/managers/zeus" }).node, "dossier:zeus");
+  assert.equal(graph.validateMapSearch({ source: "/characters/ciel" }).node, "person:yuma");
   assert.equal(graph.validateMapSearch({ source: "/riders/vandal" }).node, "person:rex");
   assert.equal(graph.validateMapSearch({ source: "/riders/leddic" }).kind, "person");
-  assert.ok(!Object.hasOwn(graph.validateMapSearch({ source: "/characters/ciel" }), "source"));
+  assert.ok(!Object.hasOwn(graph.validateMapSearch({ source: "/managers/zeus" }), "source"));
   const rider = readFileSync("src/components/world/rider-page.tsx", "utf8");
   assert.match(rider, /id: "vandal"[\s\S]{0,200}person: "レックス・ロワ"/);
 });
@@ -188,7 +188,7 @@ test("World's latest event opens its own paragraph and uses that paragraph as ev
 
 test("explicit graph selection wins over the original dossier source on subsequent navigation", () => {
   assert.equal(
-    graph.validateMapSearch({ source: "/characters/ciel", node: "person:bell" }).node,
+    graph.validateMapSearch({ source: "/managers/zeus", node: "person:bell" }).node,
     "person:bell",
   );
 });

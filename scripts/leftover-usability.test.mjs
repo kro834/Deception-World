@@ -173,10 +173,6 @@ test("display names break between their words, never inside one", () => {
     read("src/components/world/rider-page.tsx"),
     /<b>\s*<DisplayName value=\{rider\.special\.name\} \/>\s*<\/b>/,
   );
-  assert.match(
-    read("src/components/world/ciel-page.tsx"),
-    /<b>\s*<DisplayName value=\{SAGA\.special\.name\} \/>\s*<\/b>/,
-  );
   const finalStage = read("src/components/final-stage/final-stage.tsx");
   assert.equal(
     [...finalStage.matchAll(/<b>\s*<DisplayName value=\{name\} \/>\s*<\/b>/g)].length,

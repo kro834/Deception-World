@@ -142,15 +142,13 @@ test("special-site records retain their exact section destination and cast origi
   assert.equal(guardedCalls[0].hash, "far-from-saga");
 });
 
-test("the five character routes opt in without modifying shared dossier navigation", () => {
-  for (const name of ["ciel", "dante", "luna", "terra", "yoake-mamori"]) {
+test("the four character routes opt in without modifying shared dossier navigation", () => {
+  for (const name of ["dante", "luna", "terra", "yoake-mamori"]) {
     const route = read(`src/routes/characters/${name}.tsx`);
     assert.match(route, /styles-character-reading-tools\.css\?url/);
     assert.match(route, /href: characterReadingCssUrl/);
   }
-  const ciel = read("src/components/world/ciel-page.tsx");
-  assert.doesNotMatch(ciel, /<DossierNav/);
-  for (const page of ["ciel", "dante", "related", "yoake-mamori"]) {
+  for (const page of ["dante", "related", "yoake-mamori"]) {
     const source = read(`src/components/world/${page}-page.tsx`);
     assert.match(source, /<DossierContents/);
     assert.match(source, /<DossierReader/);

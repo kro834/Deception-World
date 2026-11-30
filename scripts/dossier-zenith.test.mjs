@@ -330,7 +330,6 @@ test("Japanese headings and names break between phrases and words, never before 
     "manager-stub",
     "related-page",
     "dante-page",
-    "ciel-page",
     "yoake-mamori-page",
   ]) {
     const page = await read(`src/components/world/${file}.tsx`);

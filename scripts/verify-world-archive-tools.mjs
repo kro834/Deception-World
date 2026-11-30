@@ -22,7 +22,7 @@ const scenarios = [
 ].filter(
   ({ width }) => !process.env.PW_WIDTHS || process.env.PW_WIDTHS.split(",").includes(String(width)),
 );
-const people = ["ciel", "dante", "luna", "terra", "yoake-mamori"];
+const people = ["dante", "luna", "terra", "yoake-mamori"];
 
 async function ready(page) {
   await page.waitForFunction(

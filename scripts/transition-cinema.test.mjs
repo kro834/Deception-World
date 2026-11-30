@@ -190,9 +190,9 @@ test("the hand-over: rendered under the still cover, two frames, then data-loadi
     gate,
     /if \(document\.querySelector\("\.load-gate\.is-revealing"\)\) started = performance\.now\(\);/,
   );
-  // シエル's ribbons stay the reference cut-in, untouched.
-  assert.match(gate, /cutInVariant === "ciel"\s*\?\s*null/);
-  assert.match(gate, /ciel: \{ cover: 560, reveal: 760 \}/);
+  // シエル's ribbons (the former reference cut-in) left with his page on 2026-11-30:
+  // every cut-in composes its scene, and no route, timing or stage names him.
+  assert.doesNotMatch(gate, /cutInVariant === "ciel"|"ciel"|ciel: \{|\/characters\/ciel|ciel-cutin/);
 });
 
 test("the shutter closes onto the pressed card and lands on the portrait frame", () => {

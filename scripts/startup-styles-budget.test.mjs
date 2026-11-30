@@ -100,7 +100,7 @@ test("non-opening pages keep every original shared stylesheet and its cascade or
     "/gallery",
     "/rexonance-saga",
     "/extreme-saga",
-    "/characters/ciel",
+    "/characters/dante",
     "/search",
   ])
     assert.deepEqual(
@@ -246,7 +246,7 @@ function runGlassScript(children, hrefs, { liquid }) {
 }
 
 test("no page links the liquid glass sheets until the option is on", () => {
-  for (const route of ["/", "/world", "/gallery", "/rexonance-saga", "/characters/ciel"]) {
+  for (const route of ["/", "/world", "/gallery", "/rexonance-saga", "/characters/dante"]) {
     assert.ok(styles(route).every((href) => !href.includes("liquid-glass")), route);
     const scripts = glassScript(route);
     assert.equal(scripts.length, 1, route);

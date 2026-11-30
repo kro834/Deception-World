@@ -9,7 +9,7 @@ import test from "node:test";
 
 const read = (path) => readFile(new URL(`../${path}`, import.meta.url), "utf8");
 const stripComments = (source) => source.replace(/\/\*[\s\S]*?\*\//g, "");
-// A page class (.dante-page, .ciel-dossier-page) may sit between the two.
+// A page class (.dante-page) may sit between the two.
 const SCOPE = /main\.manager-page(\.[\w-]+)*:not\(\.is-sovereign\)/;
 const splitSelector = (selector) => {
   const parts = [];
@@ -46,8 +46,8 @@ test("the dossier routes load the cinema sheet after the edition sheet, before p
   assert.doesNotMatch(head, /mirage/i);
   // Page sheets still come after every dossier sheet.
   assert.match(
-    await read("src/routes/characters/ciel.tsx"),
-    /\[\s*\.\.\.DOSSIER_STYLESHEET_LINKS,\s*\{ rel: "stylesheet", href: cielCssUrl \},\s*\{ rel: "stylesheet", href: characterReadingCssUrl \},?\s*\]/,
+    await read("src/routes/characters/dante.tsx"),
+    /\[\s*\.\.\.DOSSIER_STYLESHEET_LINKS,\s*\{ rel: "stylesheet", href: danteCss \},\s*\{ rel: "stylesheet", href: characterReadingCssUrl \},?\s*\]/,
   );
 });
 
@@ -156,7 +156,6 @@ test("every portrait frame carries the text-free wipe edge", async () => {
     "manager-stub",
     "related-page",
     "dante-page",
-    "ciel-page",
     "yoake-mamori-page",
     "lejas-page",
   ];

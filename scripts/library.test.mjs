@@ -53,7 +53,9 @@ test("library metadata links to published routes and existing dream chapters", (
   assert.ok(searchLibrary("ファーフロムサーガ").includes(final));
 });
 test("search accepts Japanese script, full width Latin, punctuation, and multiple terms", () => {
-  assert.ok(searchLibrary("しえる").some((entry) => entry.id === "ciel"));
+  // シエル's page was removed on 2026-11-30: no entry names him or his path.
+  assert.equal(searchLibrary("しえる").some((entry) => entry.id === "ciel"), false);
+  assert.ok(LIBRARY_ENTRIES.every((entry) => entry.id !== "ciel" && entry.path !== "/characters/ciel"));
   assert.ok(searchLibrary("ＳＡＧＡ", "person").some((entry) => entry.id === "saga"));
   assert.ok(searchLibrary("れっくすろわ").some((entry) => entry.id === "rex-loi"));
   assert.deepEqual(

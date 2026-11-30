@@ -75,10 +75,6 @@ test("every dossier route but the sovereign file loads the dossier sheets", asyn
   }
   // Page sheets keep their colours by loading after the dossier sheets.
   assert.match(
-    await read("src/routes/characters/ciel.tsx"),
-    /\[\s*\.\.\.DOSSIER_STYLESHEET_LINKS,\s*\{ rel: "stylesheet", href: cielCssUrl \},\s*\{ rel: "stylesheet", href: characterReadingCssUrl \},?\s*\]/,
-  );
-  assert.match(
     await read("src/routes/characters/dante.tsx"),
     /\[\s*\.\.\.DOSSIER_STYLESHEET_LINKS,\s*\{ rel: "stylesheet", href: danteCss \},\s*\{ rel: "stylesheet", href: characterReadingCssUrl \},?\s*\]/,
   );
@@ -145,11 +141,6 @@ test("the page end, Dante's paper and forced colours hold", async () => {
   assert.match(
     css,
     /html:has\(> body > main\.manager-page:not\(\.is-sovereign\)\),\s*body:has\(> main\.manager-page:not\(\.is-sovereign\)\) \{\s*background-color: #04080f;/,
-  );
-  const ciel = stripComments(await read("src/styles-ciel.css"));
-  assert.match(
-    ciel,
-    /html:has\(> body > main\.manager-page\.ciel-dossier-page\),[\s\S]*?background-color: #030b0e;/,
   );
   // Dante's frame takes the illustration's paper, above the shared dark rule.
   const dante = await read("src/styles-dante.css");

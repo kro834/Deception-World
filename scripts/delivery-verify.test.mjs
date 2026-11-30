@@ -16,13 +16,7 @@ import {
   formPickupImage,
 } from "../src/lib/dossier-images.ts";
 import { rexonanceImage } from "../src/lib/rexonance-images.ts";
-import {
-  CIEL_PORTRAIT,
-  POSTER_IMAGES,
-  TITLE_LOGO_IMAGES,
-  cielPortrait,
-  posterImage,
-} from "../src/lib/thumbnail-images.ts";
+import { POSTER_IMAGES, TITLE_LOGO_IMAGES, posterImage } from "../src/lib/thumbnail-images.ts";
 
 /* The delivery-verify pass of 2026-09-30: the Dream Chapter's hero art and
    logo as right-sized WebPs that the dive warms and the page then shows, the
@@ -283,11 +277,7 @@ test("each hero and its navigation warm-ups ask with one srcset and sizes", () =
   for (const [, href, asset] of nav.matchAll(
     /href: "(\/(?:managers|characters)\/[^"]+)",[\s\S]*?assets: \["([^"]+)"\]/g,
   )) {
-    if (href === "/characters/ciel") {
-      assert.equal(asset, CIEL_PORTRAIT.source);
-      assert.deepEqual(dossierImage(asset), cielPortrait());
-      continue;
-    }
+    assert.notEqual(href, "/characters/ciel", "the removed page is not in the dossier navigation");
     if (href === "/managers/lejas") continue;
     assert.ok(DOSSIER_HERO_IMAGES[asset.split("?")[0]], href);
   }

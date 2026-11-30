@@ -135,7 +135,7 @@ function mountMenu({ pageTop = null, locationTop = null, groupHeight = 600 } = {
       if (name === "@/lib/viewport-scroll-lock.js")
         return { acquireViewportScrollLock: () => () => {} };
       if (name === "./dossier-nav")
-        return { RIDER_NAV: [], RIKUEI_NAV: [], RELATED_NAV: [], RE_DIVE_RIKUEI_NAV: [] };
+        return { RIDER_NAV: [], RIKUEI_NAV: [], RELATED_NAV: [] };
       // Owner (2026-10-27): exercise the real extracted menu helper in this fixture.
       if (name === "@/lib/menu-page-context") return menuPageContext;
       if (name === "@/lib/thumbnail-images") return { launcherTile: () => undefined };

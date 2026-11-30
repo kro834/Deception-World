@@ -141,12 +141,9 @@ test("published manager and rider excerpts and names remain source accurate", ()
     byId.get("person-dante").body,
     dante.DANTE_SECTIONS.flatMap((section) => [section.title, ...section.body]).join("\n"),
   );
-  assert.equal(byId.get("person-ciel").body, byId.get("rider-saga").body);
-  assert.ok(
-    read("src/components/world/ciel-page.tsx").includes(
-      'RIDER_DOSSIERS.find((rider) => rider.id === "saga")',
-    ),
-  );
+  // The former シエル page (/characters/ciel) was removed on 2026-11-30, with its record.
+  assert.equal(byId.has("person-ciel"), false);
+  assert.ok(SEARCH_DOCUMENTS.every((document) => document.to !== "/characters/ciel"));
 });
 
 test("world records and six Dream chapters use the published text without invented continuations", () => {

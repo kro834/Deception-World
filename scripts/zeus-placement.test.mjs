@@ -19,11 +19,10 @@ test("disclosure rows and the new controls are stepped off as whole boxes", () =
     '".wa-profile > summary"',
     '".wa-doc > summary"',
     '".dream-story-case > summary"',
-    // 2026-09-30: Dream's phone PROFILE switch and RE DIVE's 欠番 tags.
+    // 2026-09-30: Dream's phone PROFILE switch.
     '".dream-roster-switch"',
     // 2026-10-02 Track D: the Dream archive's revealed fold rows (dreamx/d-ui).
     "'[data-dream-visible=\"true\"] .dream-archive-fold > summary'",
-    '".re-dive-section .signal.is-vacant > b"',
     '".wa-open"',
     '".wa-contents a"',
     '".dream-contents a"',
@@ -39,6 +38,8 @@ test("disclosure rows and the new controls are stepped off as whole boxes", () =
   ]) {
     assert.ok(avoid.includes(selector), selector);
   }
+  // RE DIVE's 六詠 (and its 欠番 tags) were removed on 2026-11-30.
+  assert.ok(!avoid.includes("is-vacant"), "no rule for the removed 欠番 plates");
   // A control taller than most of the screen would pin the button home.
   assert.match(
     zeus,

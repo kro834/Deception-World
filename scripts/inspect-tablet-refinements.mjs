@@ -13,7 +13,7 @@ const sizes = (process.env.PW_SIZES || "900x600,1024x600,1100x688")
   .split(",")
   .map((size) => size.split("x").map(Number));
 const routes = {
-  dossier: "/characters/ciel",
+  dossier: "/characters/dante",
   world: "/world",
   reading: "/dream-chapter",
   search: "/search",

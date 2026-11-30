@@ -1,5 +1,5 @@
 // BASE_URL=http://127.0.0.1:8273 PW_ENGINE=chrome|webkit|all
-// PW_MODES=normal,reduced PW_FLOWS=menu,ciel,dream,gallery AUDIT_OUT=output/playwright/tablet-fold-navigation
+// PW_MODES=normal,reduced PW_FLOWS=menu,dante,dream,gallery AUDIT_OUT=output/playwright/tablet-fold-navigation
 // PW_IPAD=1 opts into the existing Macintosh+touch/installed-app branches.
 // That user-agent/standalone fixture verifies code paths, not physical iPad Safari.
 // This exercises viewport changes in one touch-capable context. It does not
@@ -21,9 +21,9 @@ const ipadUserAgent =
 assert.ok(["chrome", "chromium", "webkit", "all"].includes(requestedEngine));
 const engines = requestedEngine === "all" ? ["chrome", "webkit"] : [requestedEngine];
 const modes = (process.env.PW_MODES || process.env.PW_MODE || "normal,reduced").split(",");
-const requestedFlows = (process.env.PW_FLOWS || "menu,ciel,dream,gallery").split(",");
+const requestedFlows = (process.env.PW_FLOWS || "menu,dante,dream,gallery").split(",");
 assert.ok(modes.every((mode) => ["normal", "reduced"].includes(mode)));
-assert.ok(requestedFlows.every((flow) => ["menu", "ciel", "dream", "gallery"].includes(flow)));
+assert.ok(requestedFlows.every((flow) => ["menu", "dante", "dream", "gallery"].includes(flow)));
 const viewports = [
   { width: 390, height: 844 },
   { width: 900, height: 600 },
@@ -292,18 +292,18 @@ async function menu(page, add) {
   await noOverflow(page, "World after menu unlock");
 }
 
-async function ciel(page, add) {
+async function dante(page, add) {
   // The 2026-10-23 label cleanup removed the hero's reading CTA. The
   // persistent dossier navigation and native chapter anchors remain the
   // supported reading path; hydrate via the actual menu event control.
-  await ready(page, "/characters/ciel", ".manager-topbar .side-panel-trigger");
+  await ready(page, "/characters/dante", ".manager-topbar .side-panel-trigger");
   const indexLink = page.locator('.dossier-reader a[href="#dossier-index"]');
   await indexLink.scrollIntoViewIfNeeded();
   await indexLink.click();
   await page.waitForFunction(() => location.hash === "#dossier-index");
   await settle(page);
   const chapters = page.locator(".dossier-contents a");
-  assert.ok((await chapters.count()) >= 2, "Ciel has chapter destinations");
+  assert.ok((await chapters.count()) >= 2, "Dante has chapter destinations");
   for (const [index, viewport] of viewports.entries()) {
     await page.setViewportSize(viewport);
     await settle(page);
@@ -314,8 +314,8 @@ async function ciel(page, add) {
     await page.waitForFunction((hash) => location.hash === hash, href);
     await settle(page);
     const heading = page.locator(`${href} .manager-copy-heading`);
-    await fullyVisible(heading, `Ciel chapter ${href}`);
-    await noOverflow(page, "Ciel reading measure", [
+    await fullyVisible(heading, `Dante chapter ${href}`);
+    await noOverflow(page, "Dante reading measure", [
       `${href} .manager-copy-body`,
       `${href} .manager-copy-heading`,
       ".manager-facts",
@@ -521,7 +521,7 @@ async function gallery(page, add) {
   await scrollDocument(page);
 }
 
-const flows = { menu, ciel, dream, gallery };
+const flows = { menu, dante, dream, gallery };
 try {
   for (const engine of engines) {
     const browser = await (engine === "webkit" ? webkit : chromium).launch(

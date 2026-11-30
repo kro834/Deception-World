@@ -304,7 +304,7 @@ try {
     [1024, 768],
   ]) {
     const page = await browser.newPage({ viewport: { width, height } });
-    for (const path of ["/riders/leddic", "/managers/lejas", "/characters/ciel"]) {
+    for (const path of ["/riders/leddic", "/managers/lejas", "/characters/dante"]) {
       await page.goto(`${base}${path}`, { waitUntil: "networkidle" });
       await settle(page, 1500);
       const ids = await page.$$eval('.dossier-orbit [role="tab"]', (els) => els.map((el) => el.id));
@@ -344,7 +344,6 @@ try {
       ["/riders/leddic", 4],
       ["/managers/zeus", 2],
       ["/managers/lejas", 3],
-      ["/characters/ciel", 4],
       ["/characters/terra", 3],
       ["/characters/dante", 3],
       ["/characters/yoake-mamori", 2],

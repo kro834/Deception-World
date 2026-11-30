@@ -174,10 +174,10 @@ try {
     }
   });
 
-  await scenario("old Rexonance finally cannot erase a newer Ciel cover", async (page) => {
+  await scenario("old Rexonance finally cannot erase a newer Leddic cover", async (page) => {
     const hold = await holdChunk(page);
     try {
-      // Owner (2026-10-14): RE DIVE now holds a classified report; Ciel remains in the unlocked menu.
+      // Owner (2026-10-14): RE DIVE now holds a classified report; the riders stay in the unlocked menu (Leddic, a cut-in route, stands in for the removed シエル page).
       await sourcePage(page);
       const rising = page.getByRole("button", { name: "RISING THE WORLD", exact: true });
       await rising.scrollIntoViewIfNeeded();
@@ -199,19 +199,19 @@ try {
       assert.ok(hold.requests() > 0);
       await backFromPending(page, "re-dive");
       await page.locator(".side-panel-trigger").click();
-      await showMenuRow(page, 'a[href="/characters/ciel"]');
-      await page.locator('#site-side-panel a[href="/characters/ciel"]').click();
-      await page.locator(".load-gate.is-ciel-cutin").waitFor();
+      await showMenuRow(page, 'a[href="/riders/leddic"]');
+      await page.locator('#site-side-panel a[href="/riders/leddic"]').click();
+      await page.locator(".load-gate.is-leddic-cutin").waitFor();
       hold.release();
       // The old warmup resolves while the newer cover is still closing.
       await page.waitForTimeout(100);
       const during = await snapshot(page);
       assert.equal(during.loading, "true", JSON.stringify(during));
-      assert.ok(during.cover?.includes("ciel"), JSON.stringify(during));
-      await page.waitForURL("**/characters/ciel");
+      assert.ok(during.cover?.includes("leddic"), JSON.stringify(during));
+      await page.waitForURL("**/riders/leddic");
       await released(page);
       await page.waitForTimeout(3000);
-      assert.equal(new URL(page.url()).pathname, "/characters/ciel");
+      assert.equal(new URL(page.url()).pathname, "/riders/leddic");
       return { heldRequests: hold.requests(), during, state: await snapshot(page) };
     } finally {
       hold.release();

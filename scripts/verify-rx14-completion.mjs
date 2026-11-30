@@ -122,7 +122,7 @@ try {
         assert.equal(
           await menu.locator(".side-panel-related a").count(),
           3,
-          "Ciel unlock remains intact",
+          "the related files: テラ, ルナ and 夜明真守",
         );
         assert.equal(await menu.locator(".side-panel-files img").count(), 9);
         await shot(page, `${viewport.width}-world-menu`);
@@ -141,7 +141,7 @@ try {
       report.push({ viewport, route, ...geometry });
     }
     // A file menu repeats the dossier's real chapter list and opens at the
-    // active file's group, while Ciel remains available on his own route.
+    // active file's group.
     await page.goto(`${base}/managers/zeus`, { waitUntil: "domcontentloaded" });
     await ready(page);
     const chapterRows = page.locator(".dossier-reader-links > a[href^='#']");
@@ -229,22 +229,26 @@ try {
     );
   assert.equal(pickups.length, 2);
   for (const image of pickups) assert.deepEqual(image, { loading: "lazy", priority: "auto" });
-  await page.goto(`${base}/characters/ciel`, { waitUntil: "domcontentloaded" });
+  // The former シエル page (removed 2026-11-30) stood here: another rider's
+  // pickups, then a RELATED file's menu (テラ, ルナ and 夜明真守 remain).
+  await page.goto(`${base}/riders/leddic`, { waitUntil: "domcontentloaded" });
   await ready(page);
-  const cielPickups = await page
+  const leddicPickups = await page
     .locator(".form-pickup-visual img")
     .evaluateAll((images) =>
       images.map((image) => ({ loading: image.loading, priority: image.fetchPriority })),
     );
-  assert.ok(cielPickups.length > 0);
-  for (const image of cielPickups) assert.deepEqual(image, { loading: "lazy", priority: "auto" });
+  assert.ok(leddicPickups.length > 0);
+  for (const image of leddicPickups) assert.deepEqual(image, { loading: "lazy", priority: "auto" });
+  await page.goto(`${base}/characters/terra`, { waitUntil: "domcontentloaded" });
+  await ready(page);
   await page.getByRole("button", { name: "メニューを開く", exact: true }).click();
   await page.locator(".side-panel[data-open='true']").waitFor();
   await settleMotion(page.locator(".side-panel"));
-  assert.equal(await page.locator(".side-panel-related a").count(), 4);
+  assert.equal(await page.locator(".side-panel-related a").count(), 3);
   assert.equal(
     await page
-      .locator(".side-panel-related a[href='/characters/ciel']")
+      .locator(".side-panel-related a[href='/characters/terra']")
       .getAttribute("aria-current"),
     "page",
   );

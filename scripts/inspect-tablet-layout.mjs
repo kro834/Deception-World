@@ -80,7 +80,7 @@ try {
     const page = await context.newPage();
     const errors = [];
     page.on("pageerror", (error) => errors.push(error.message));
-    for (const route of ["/world", "/characters/ciel", "/dream-chapter", "/search"]) {
+    for (const route of ["/world", "/characters/dante", "/dream-chapter", "/search"]) {
       const label = `${width}x${height}-${route.replaceAll("/", "-").slice(1)}`;
       const response = await page.goto(`${base}${route}`, { waitUntil: "domcontentloaded" });
       assert.equal(response.status(), 200, route);
@@ -96,7 +96,7 @@ try {
               ".manager-slot-grid",
               ".wa-roster",
             ]
-          : route === "/characters/ciel"
+          : route === "/characters/dante"
             ? [
                 ".manager-page",
                 ".manager-hero",

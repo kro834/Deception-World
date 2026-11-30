@@ -58,7 +58,6 @@ test("spec-sheet values break at name seams and keep their closing bracket", () 
   for (const [file, value] of [
     ["src/components/world/rider-page.tsx", "f.dd"],
     ["src/components/world/manager-stub.tsx", "f.dd"],
-    ["src/components/world/ciel-page.tsx", "fact.dd"],
     ["src/components/world/related-page.tsx", "f.dd"],
   ]) {
     assert.match(read(file), new RegExp(`<dd>\\s*<NameText value=\\{${value.replace(".", "\\.")}\\} seams />`), file);
