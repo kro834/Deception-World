@@ -423,6 +423,34 @@ html[data-family="special"] body #top.rxs-page.rxs-page.ffs-page[data-command-sp
     justify-self: start;
     margin: 12px 0 14px var(--ffs-opening-gutter);
   }
+
+  /* The halo rings stand in the picture's top band (the first grid row, less
+     the ghost word's 56px), so they cross neither the ghost nor the title
+     that is set over the figure's lower half, and none is cut at the top of
+     the picture. The same three rings, in their proportions. */
+  #top.ffs-page > .ffs-hero .rxs-hero-visual > .ffs-ring {
+    --ffs-halo: calc(clamp(164px, min(40svh, 77vw), 460px) - 56px);
+    top: calc(8px + var(--ffs-halo) / 2);
+  }
+
+  #top.ffs-page > .ffs-hero .rxs-hero-visual > .ffs-ring.is-violet {
+    width: var(--ffs-halo);
+  }
+
+  #top.ffs-page > .ffs-hero .rxs-hero-visual > .ffs-ring.is-ice {
+    width: calc(var(--ffs-halo) * 0.83);
+  }
+
+  #top.ffs-page > .ffs-hero .rxs-hero-visual > .ffs-ring.is-gold {
+    width: calc(var(--ffs-halo) * 0.638);
+  }
+
+  /* The ghost word is taller on a tablet. */
+  @media (min-width: 568px) {
+    #top.ffs-page > .ffs-hero .rxs-hero-visual > .ffs-ring {
+      --ffs-halo: calc(clamp(164px, min(40svh, 77vw), 460px) - 76px);
+    }
+  }
 }
 
 /* At phone widths the heading and description already occupy two lines.
