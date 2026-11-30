@@ -17,13 +17,13 @@ test("both dive tiers aim at the logo's ring without distorting the title", () =
   assert.doesNotMatch(handoff, /fitLogoRect|rectTransform/);
 });
 
-test("EP5 shows the owner's arrival title and thumbnail without invented pickups", () => {
+test("EP5 shows the owner's arrival title and thumbnail with Varg as its sole pickup", () => {
   const source = readFileSync(new URL("../src/components/world/world-home.tsx", import.meta.url), "utf8");
   const record = source.slice(source.indexOf('no: "05",', source.indexOf("const EPISODES"))).split("\n  },")[0];
   // Owner 2026-10-19: rename EP6 to 来訪. 2026-11-28: owner supplied EP5's thumbnail (it replaced the ERROR placeholder).
   assert.match(record, /title: "来訪"/);
   assert.match(record, /src: "\/episode-05-arrival.webp"/);
-  assert.doesNotMatch(record, /pickups:/);
+  assert.deepEqual([...record.matchAll(/label: "([^"]+)"/g)].map((match) => match[1]), ["ヴァルグ"]);
   assert.ok(statSync(new URL("../public/episode-05-arrival.webp", import.meta.url)).size < 400_000);
   assert.ok(readFileSync(new URL("../src/lib/record-art.ts", import.meta.url), "utf8").includes('src: "/episode-05-arrival-600.webp"'));
 });
