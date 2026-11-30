@@ -3637,3 +3637,34 @@ html[data-family="dossier"]
     color: CanvasText !important;
   }
 }
+
+/* 2026-11-30 (owner: no circle crosses text): Explom's impact ring stood on the
+   seam, half over the copy's left edge, so its pulse ran under the heading, the
+   driver line and the spec rows. It rings from the free corridor at the copy's
+   top, between the heading's lines (which end at 33-57% of the panel) and the
+   vertical EXPLOM wordmark (which starts at 82-91%), centred 71.5% across: the
+   same ring and the same single pulse, sized to the corridor so even its peak
+   (1.25x) crosses neither (64px under 480px, a share of the width above 1024px). */
+[data-form-theme="explom"] .form-pickup-copy > .form-signature .form-signature-flare {
+  top: 24px;
+  right: auto;
+  left: 71.5%;
+  width: clamp(96px, 20vw, 140px);
+  height: clamp(96px, 20vw, 140px);
+  translate: -50% 0;
+}
+
+@media (max-width: 479.98px) {
+  [data-form-theme="explom"] .form-pickup-copy > .form-signature .form-signature-flare {
+    left: 77%;
+    width: 64px;
+    height: 64px;
+  }
+}
+
+@media (min-width: 1024px) {
+  [data-form-theme="explom"] .form-pickup-copy > .form-signature .form-signature-flare {
+    width: clamp(64px, calc(18vw - 108px), 140px);
+    height: clamp(64px, calc(18vw - 108px), 140px);
+  }
+}
