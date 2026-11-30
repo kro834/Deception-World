@@ -61,25 +61,6 @@ export const RIKUEI_NAV: DossierLink[] = [
   },
 ];
 
-// RE DIVE's 六詠 (re-dive-section.tsx): シエル first, then the archive's II, IV
-// and V; III and VI are 欠番 (no page).
-export const RE_DIVE_RIKUEI_NAV: DossierLink[] = [
-  {
-    id: "I",
-    name: "シエル",
-    href: "/characters/ciel",
-    // His illustration as supplied: the warm-up resolves it to the hero's own
-    // candidates (dossierImage), so a desktop no longer warms the 960 px file
-    // and then shows the 640.
-    assets: ["/ciel-illustration-20260924.webp"],
-    kicker: "RIKUEI I",
-  },
-  RIKUEI_NAV[1],
-  { id: "III", name: "欠番", href: null, assets: [], kicker: "RIKUEI III" },
-  RIKUEI_NAV[3],
-  RIKUEI_NAV[4],
-  { id: "VI", name: "欠番", href: null, assets: [], kicker: "RIKUEI VI" },
-];
 
 export const RIDER_NAV: DossierLink[] = [
   {

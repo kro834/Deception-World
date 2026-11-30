@@ -29,7 +29,7 @@ import { prefetchMetaUnitasEntry } from "@/lib/meta-unitas-entry-gate";
 import { ZeusButtonToggle } from "@/components/zeus-button-toggle";
 import { acquireViewportScrollLock } from "@/lib/viewport-scroll-lock.js";
 import { watchSideMenuSwipeLifecycle } from "@/lib/side-menu-swipe-lifecycle.js";
-import { RE_DIVE_RIKUEI_NAV, RELATED_NAV, RIDER_NAV, RIKUEI_NAV } from "./dossier-nav";
+import { RELATED_NAV, RIDER_NAV, RIKUEI_NAV } from "./dossier-nav";
 import { launcherTile } from "@/lib/thumbnail-images";
 import { LiquidPointerGlow } from "./liquid-rail";
 import { UiVectorIcon } from "./ui-vector-icon";
@@ -593,7 +593,6 @@ export function SideMenuLayer({
   const atlasFile = [
     ...RIDER_NAV,
     ...RIKUEI_NAV,
-    ...RE_DIVE_RIKUEI_NAV,
     ...RELATED_NAV,
     YOAKE_MAMORI_LINK,
   ].find((file) => file.href === pathname);
@@ -1951,9 +1950,6 @@ export function SideMenuLayer({
               <p>RELATED</p>
               <div className="side-panel-links dg-focus-scope">
                 {[
-                  ...(reDiveReached || pathname === "/characters/ciel"
-                    ? RE_DIVE_RIKUEI_NAV.filter((file) => file.href === "/characters/ciel")
-                    : []),
                   ...RELATED_NAV,
                   YOAKE_MAMORI_LINK,
                 ].map((file) => (

@@ -27,7 +27,38 @@ export const OTHER_ARTWORK = [
   },
 ] as const;
 
-export function OtherArtworkCard({ artwork }: { artwork: (typeof OTHER_ARTWORK)[number] }) {
+/* The fifth Dog (owner, 2026-11-30: 「第五の"犬"シエルを追加して」, then his
+   former page removed). His card in the Dogs tab shows the owner's landscape
+   key art, cropped to the foreground figure; it opens his original form
+   enlarged. Only his name, his number and the two pictures were supplied. */
+export const DOG_ARTWORK = {
+  id: "ciel-dog",
+  name: "シエル",
+  codeLabel: "FIFTH DOG / 05",
+  kicker: "第五の犬・シエル",
+  title: "第五の犬・シエル ／ 本来形態",
+  image: "/character-ciel-dog-20261130.webp",
+  imageSrcSet:
+    "/character-ciel-dog-20261130-720.webp 720w, /character-ciel-dog-20261130.webp 1088w, /character-ciel-dog-20261130-original.webp 2048w",
+  imageSizes: "(max-width: 760px) 100vw, 720px",
+  imageAlt: "第五の犬・シエルの本来形態",
+  width: 1088,
+  height: 1632,
+  thumb: "/character-ciel-dog-card-20261130-960.webp",
+  thumbSrcSet:
+    "/character-ciel-dog-card-20261130-960.webp 960w, /character-ciel-dog-card-20261130.webp 1672w",
+  thumbSizes: "(max-width: 760px) 107vw, 860px",
+  thumbWidth: 1672,
+  thumbHeight: 941,
+  position: "84% 22%",
+} as const;
+
+type Artwork =
+  | (typeof OTHER_ARTWORK)[number]
+  | typeof DOG_ARTWORK;
+
+export function OtherArtworkCard({ artwork }: { artwork: Artwork }) {
+  const dog = "codeLabel" in artwork ? artwork : null;
   const router = useRouter();
   const [open, setOpen] = useState(false);
   const [keyboardFocus, setKeyboardFocus] = useState(false);
@@ -79,18 +110,23 @@ export function OtherArtworkCard({ artwork }: { artwork: (typeof OTHER_ARTWORK)[
       >
         <img
           src={artwork.thumb}
+          srcSet={dog?.thumbSrcSet}
+          sizes={dog?.thumbSizes}
           alt={`${artwork.name}のキャラクタービジュアル`}
-          width={artwork.width}
-          height={artwork.height}
+          width={dog?.thumbWidth ?? artwork.width}
+          height={dog?.thumbHeight ?? artwork.height}
           style={{ objectPosition: artwork.position }}
           loading="lazy"
           decoding="async"
         />
         <span className="other-card-shade" aria-hidden="true" />
         {/* The archive's running number (01-06 with the World page's own
-            cards): kept while the set keeps it. */}
-        <span className="other-card-code">RELATED / {artwork.code}</span>
+            cards): kept while the set keeps it. A Dog keeps his own number. */}
+        <span className="other-card-code">
+          {dog ? dog.codeLabel : `RELATED / ${"code" in artwork ? artwork.code : ""}`}
+        </span>
         <span className="other-card-copy">
+          {dog ? <small>{dog.kicker}</small> : null}
           <b>{artwork.name}</b>
           <i>画像を拡大</i>
         </span>
@@ -151,7 +187,7 @@ export function OtherArtworkCard({ artwork }: { artwork: (typeof OTHER_ARTWORK)[
           >
             <div className="other-artwork-viewer">
               <header>
-                <h2 id={`${dialogId}-title`}>{artwork.name}</h2>
+                <h2 id={`${dialogId}-title`}>{dog ? dog.title : artwork.name}</h2>
                 <button
                   type="button"
                   aria-label={`${artwork.name}の画像を閉じる`}
@@ -164,13 +200,25 @@ export function OtherArtworkCard({ artwork }: { artwork: (typeof OTHER_ARTWORK)[
                   <UiVectorIcon kind="close" size={18} />
                 </button>
               </header>
-              <img
-                src={artwork.image}
-                alt={`${artwork.name}のキャラクタービジュアル全体`}
-                width={artwork.width}
-                height={artwork.height}
-                decoding="async"
-              />
+              {dog ? (
+                <img
+                  src={dog.image}
+                  srcSet={dog.imageSrcSet}
+                  sizes={dog.imageSizes}
+                  alt={dog.imageAlt}
+                  width={dog.width}
+                  height={dog.height}
+                  decoding="async"
+                />
+              ) : (
+                <img
+                  src={artwork.image}
+                  alt={`${artwork.name}のキャラクタービジュアル全体`}
+                  width={artwork.width}
+                  height={artwork.height}
+                  decoding="async"
+                />
+              )}
             </div>
           </dialog>,
           document.body,

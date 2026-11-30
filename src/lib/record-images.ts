@@ -93,13 +93,6 @@ export const INDEX_ART_IMAGES: Record<string, IndexArt> = {
       { path: "/manager-reemu-thumb.webp", width: 540 },
     ],
   },
-  "/ciel-thumb-20260924-480.webp": {
-    source: "/ciel-thumb-20260924.jpeg",
-    variants: [
-      ...steps("/ciel-thumb-20260924", [480]),
-      { path: "/ciel-thumb-20260924.webp", width: 640 },
-    ],
-  },
   // ダンテ's file card: a 720px step drawn from his full illustration.
   "/character-dante-thumb.webp": {
     source: "/character-dante.webp",

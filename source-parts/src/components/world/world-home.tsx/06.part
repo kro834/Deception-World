@@ -1,7 +1,3 @@
-                ))}
-              </div>
-              <div className="world-column-heading-stack">
-                {COLUMNS.map((item, index) => (
                   <h3
                     key={item.no}
                     id={`world-column-${item.no}`}

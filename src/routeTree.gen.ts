@@ -34,7 +34,6 @@ import { Route as WorldRouteImport } from './routes/world'
 import { Route as WorldMapRouteImport } from './routes/world-map'
 import { Route as ApiExportRouteImport } from './routes/api/export'
 import { Route as CharactersIndexRouteImport } from './routes/characters/index'
-import { Route as CharactersCielRouteImport } from './routes/characters/ciel'
 import { Route as CharactersDanteRouteImport } from './routes/characters/dante'
 import { Route as CharactersLunaRouteImport } from './routes/characters/luna'
 import { Route as CharactersTerraRouteImport } from './routes/characters/terra'
@@ -182,11 +181,6 @@ const CharactersIndexRoute = CharactersIndexRouteImport.update({
   path: '/',
   getParentRoute: () => CharactersRoute,
 } as any)
-const CharactersCielRoute = CharactersCielRouteImport.update({
-  id: '/ciel',
-  path: '/ciel',
-  getParentRoute: () => CharactersRoute,
-} as any)
 const CharactersDanteRoute = CharactersDanteRouteImport.update({
   id: '/dante',
   path: '/dante',
@@ -319,7 +313,6 @@ export interface FileRoutesByFullPath {
   '/world': typeof WorldRoute
   '/world-map': typeof WorldMapRoute
   '/api/export': typeof ApiExportRoute
-  '/characters/ciel': typeof CharactersCielRoute
   '/characters/dante': typeof CharactersDanteRoute
   '/characters/luna': typeof CharactersLunaRoute
   '/characters/terra': typeof CharactersTerraRoute
@@ -365,7 +358,6 @@ export interface FileRoutesByTo {
   '/world': typeof WorldRoute
   '/world-map': typeof WorldMapRoute
   '/api/export': typeof ApiExportRoute
-  '/characters/ciel': typeof CharactersCielRoute
   '/characters/dante': typeof CharactersDanteRoute
   '/characters/luna': typeof CharactersLunaRoute
   '/characters/terra': typeof CharactersTerraRoute
@@ -415,7 +407,6 @@ export interface FileRoutesById {
   '/world': typeof WorldRoute
   '/world-map': typeof WorldMapRoute
   '/api/export': typeof ApiExportRoute
-  '/characters/ciel': typeof CharactersCielRoute
   '/characters/dante': typeof CharactersDanteRoute
   '/characters/luna': typeof CharactersLunaRoute
   '/characters/terra': typeof CharactersTerraRoute
@@ -466,7 +457,6 @@ export interface FileRouteTypes {
     | '/world'
     | '/world-map'
     | '/api/export'
-    | '/characters/ciel'
     | '/characters/dante'
     | '/characters/luna'
     | '/characters/terra'
@@ -512,7 +502,6 @@ export interface FileRouteTypes {
     | '/world'
     | '/world-map'
     | '/api/export'
-    | '/characters/ciel'
     | '/characters/dante'
     | '/characters/luna'
     | '/characters/terra'
@@ -561,7 +550,6 @@ export interface FileRouteTypes {
     | '/world'
     | '/world-map'
     | '/api/export'
-    | '/characters/ciel'
     | '/characters/dante'
     | '/characters/luna'
     | '/characters/terra'
@@ -796,13 +784,6 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof CharactersIndexRouteImport
       parentRoute: typeof CharactersRoute
     }
-    '/characters/ciel': {
-      id: '/characters/ciel'
-      path: '/ciel'
-      fullPath: '/characters/ciel'
-      preLoaderRoute: typeof CharactersCielRouteImport
-      parentRoute: typeof CharactersRoute
-    }
     '/characters/dante': {
       id: '/characters/dante'
       path: '/dante'
@@ -954,7 +935,6 @@ declare module '@tanstack/react-router' {
 }
 
 interface CharactersRouteChildren {
-  CharactersCielRoute: typeof CharactersCielRoute
   CharactersDanteRoute: typeof CharactersDanteRoute
   CharactersLunaRoute: typeof CharactersLunaRoute
   CharactersTerraRoute: typeof CharactersTerraRoute
@@ -963,7 +943,6 @@ interface CharactersRouteChildren {
 }
 
 const CharactersRouteChildren: CharactersRouteChildren = {
-  CharactersCielRoute: CharactersCielRoute,
   CharactersDanteRoute: CharactersDanteRoute,
   CharactersLunaRoute: CharactersLunaRoute,
   CharactersTerraRoute: CharactersTerraRoute,

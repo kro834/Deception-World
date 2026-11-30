@@ -138,10 +138,6 @@ const ZEUS_AVOID_SELECTOR = [
   // screen anyway, and matching it would force the layout of its skipped annex on every
   // placement pass (55ms at 4x CPU on a Pixel at the page top).
   '[data-dream-visible="true"] .dream-archive-fold > summary',
-  // RE DIVE's 欠番 tags on the sealed III and VI plates: small words the
-  // glyph pass skips (only display figures of 24px count), so on phones the
-  // button could rest on the VI strip's tag.
-  ".re-dive-section .signal.is-vacant > b",
   ".wa-open",
   ".wa-contents a",
   ".dream-contents a",

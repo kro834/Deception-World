@@ -51,7 +51,7 @@ const KIND_COUNTS = (Object.keys(LIBRARY_KINDS) as LibraryKind[]).map(
 );
 const KIND_ART: Record<LibraryKind, string> = {
   page: "/world",
-  person: "/characters/ciel",
+  person: "/managers/zeus",
   chapter: "/dream-chapter",
 };
 // The eight riders' files, in the World's order.

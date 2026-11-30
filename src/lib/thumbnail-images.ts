@@ -37,7 +37,6 @@ export const LAUNCHER_TILE_IMAGES: Record<string, ImageSet> = {
       ["/managers/lejas", "/manager-lejas"],
       ["/managers/opus", "/manager-opus"],
       ["/managers/reemu", "/manager-reemu"],
-      ["/characters/ciel", "/ciel-illustration-20260924"],
       ["/characters/terra", "/character-terra"],
       ["/characters/luna", "/character-luna"],
       ["/characters/yoake-mamori", "/character-yoake-mamori-delivery"],
@@ -134,21 +133,9 @@ export const MANAGER_THUMBNAILS: Record<string, ImageSet & { aspect: number }> =
   reemu: { ...manager("/manager-reemu-thumb", 540), aspect: 540 / 960 },
 };
 
-// RE DIVE's 六詠 I, シエル: an upper-body crop of his illustration
-// (/ciel-illustration-20260924.webp, as supplied), in the managers' card slot.
-export const CIEL_THUMBNAIL = { ...manager("/ciel-thumb-20260924", 640), aspect: 640 / 800 };
-
-// His page's portrait (/characters/ciel): the whole illustration, right-sized
-// for the dossier hero (phones 92vw, then 46vw, at most 520 px). 960 px serves
-// a 3x phone; a 520 px hero at 2x upscales it by 8%, where the file as
-// supplied (1122 px, 462 KB) would cost more than twice as much.
-export const CIEL_PORTRAIT: ImageSet = {
-  source: "/ciel-illustration-20260924.webp",
-  variants: [
-    { path: "/ciel-illustration-20260924-640.webp", width: 640, build: true },
-    { path: "/ciel-illustration-20260924-960.webp", width: 960, build: true },
-  ],
-};
+// A portrait hero's sizes (phones 92vw, then 46vw, at most 520 px). Named for
+// シエル's former page (removed 2026-11-30); the partner and related portraits
+// still use it (dossier-images.ts).
 export const CIEL_PORTRAIT_SIZES = "(max-width: 760px) 92vw, (max-width: 1120px) 46vw, 520px";
 
 // The World cast wall (04 CAST FILES) shows the dossiers' own portraits in
@@ -417,13 +404,6 @@ export function managerThumbnail(name: keyof typeof MANAGER_THUMBNAILS) {
   return { srcSet: srcSet(set), sizes: managerSizes(set.aspect) };
 }
 
-export function cielThumbnail() {
-  return { srcSet: srcSet(CIEL_THUMBNAIL), sizes: managerSizes(CIEL_THUMBNAIL.aspect) };
-}
-
-export function cielPortrait() {
-  return { srcSet: srcSet(CIEL_PORTRAIT), sizes: CIEL_PORTRAIT_SIZES };
-}
 
 // The button's image box is 48 px on phones (the button is 60 px) and at most
 // 80 px elsewhere: 144 px serves DPR 3, 216 px DPR 3.5-4.5.

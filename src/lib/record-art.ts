@@ -76,13 +76,12 @@ const MANAGER_BY_ID = new Map(
 );
 
 const CHARACTERS: Record<string, Picture> = {
-  ciel: { src: "/ciel-thumb-20260924-480.webp", pos: "50% 12%" },
   luna: { src: "/character-luna-360.webp", pos: "50% 12%" },
   terra: { src: "/character-terra-360.webp", pos: "50% 10%" },
   "yoake-mamori": { src: "/character-yoake-mamori-delivery-360.webp", pos: "50% 12%" },
   dante: { src: "/character-dante-thumb.webp", pos: "50% 14%" },
 };
-const CHARACTER_ORDER = ["ciel", "terra", "luna", "dante", "yoake-mamori"];
+const CHARACTER_ORDER = ["terra", "luna", "dante", "yoake-mamori"];
 
 /** The World cast wall's portraits (world-annex.tsx), at their 360 px step. */
 const WORLD_CAST: Record<string, Picture> = {

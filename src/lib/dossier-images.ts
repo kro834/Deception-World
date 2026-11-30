@@ -1,10 +1,5 @@
 import { rexonanceImage } from "./rexonance-images.ts";
-import {
-  CIEL_PORTRAIT,
-  CIEL_PORTRAIT_SIZES,
-  PORTRAIT_THUMBNAILS,
-  cielPortrait,
-} from "./thumbnail-images.ts";
+import { CIEL_PORTRAIT_SIZES, PORTRAIT_THUMBNAILS } from "./thumbnail-images.ts";
 
 // Shared delivery choice for navigation warmup and visible image elements.
 export const dossierImageSources = [
@@ -157,9 +152,6 @@ export function dossierImage(source: string): { srcSet?: string; sizes?: string 
       sizes: dossierHeroSizes(hero.aspect),
     };
   }
-  // シエル's warm-up names his illustration as supplied: it resolves to his
-  // hero's candidates (ciel-page.tsx).
-  if (path === CIEL_PORTRAIT.source) return cielPortrait();
   // Only the newly responsive partner/related slots. The James hero and
   // its covered-navigation warm-up intentionally still share one WebP.
   const portrait =

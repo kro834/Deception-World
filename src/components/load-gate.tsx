@@ -167,7 +167,7 @@ type RiderDiveVariant =
   | "illusionculum"
   | "meta-unitas"
   | "final-stage";
-type RiderCutInVariant = "leddic" | "argenome" | "over-zeztz" | "cipher" | "ciel";
+type RiderCutInVariant = "leddic" | "argenome" | "over-zeztz" | "cipher";
 // The plain file shutter (owner, 2026-10-26: 「ディセプションの遷移アニメーションなどを
 // 復活させ」): the 六詠 and character files that have no dive or cut-in of
 // their own, and the World itself, are covered like every other dossier
@@ -268,19 +268,16 @@ const RIDER_CUT_IN_ROUTES = {
   "/riders/argenome": "argenome",
   "/riders/over-zeztz": "over-zeztz",
   "/riders/cipher": "cipher",
-  "/characters/ciel": "ciel",
 } as const satisfies Record<string, RiderCutInVariant>;
 
 // cover: the least time from the press to the route change (a dive's shutter
 // closes in 320 ms, a cut-in's in 260 ms, and then holds still, so the commit
 // lands in a held frame); reveal: the shutter opening from the portrait.
-// シエル's ribbons are the reference cut-in and keep their own clock.
 const RIDER_CUT_IN_TIMINGS: Record<RiderCutInVariant, { cover: number; reveal: number }> = {
   leddic: { cover: 300, reveal: 520 },
   argenome: { cover: 320, reveal: 540 },
   "over-zeztz": { cover: 340, reveal: 560 },
   cipher: { cover: 340, reveal: 560 },
-  ciel: { cover: 560, reveal: 760 },
 };
 
 const RIDER_DIVE_TIMINGS: Record<RiderDiveVariant, { cover: number; reveal: number }> = {
@@ -2040,19 +2037,15 @@ export function LoadGateProvider({ children }: { children: ReactNode }) {
                     : fileVariant
                       ? FILE_TIMINGS[fileVariant]
                       : CALM_TIMINGS;
-          const scene =
-            cutInVariant === "ciel"
-              ? null
-              : composeScene({
-                  tier,
-                  kind: flip ? "flip" : "iris",
-                  frameKind: diveVariant || flip || fileVariant === "file" ? "file" : "screen",
-                  timings,
-                  assets,
-                  to,
-                  callOnly:
-                    Boolean(rexonanceCall) || Boolean(farFromCall) || Boolean(metaUnitasCall),
-                });
+          const scene = composeScene({
+            tier,
+            kind: flip ? "flip" : "iris",
+            frameKind: diveVariant || flip || fileVariant === "file" ? "file" : "screen",
+            timings,
+            assets,
+            to,
+            callOnly: Boolean(rexonanceCall) || Boolean(farFromCall) || Boolean(metaUnitasCall),
+          });
           setDocumentLoading(true);
           markRouteCover("covering");
           if (!document.querySelector?.('.side-panel[data-open="true"]')) {
@@ -2649,8 +2642,7 @@ function LoadOverlay({
     variant === "leddic" ||
     variant === "argenome" ||
     variant === "over-zeztz" ||
-    variant === "cipher" ||
-    variant === "ciel";
+    variant === "cipher";
   if (isRiderCutIn) {
     return (
       <div
@@ -3049,33 +3041,10 @@ function cutInLabel(variant: RiderCutInVariant) {
   if (variant === "leddic") return "レディック";
   if (variant === "argenome") return "アルゲノム";
   if (variant === "cipher") return "サイファー";
-  if (variant === "ciel") return "シエル";
   return "オーバーゼッツ";
 }
 
 function RiderRouteCutIn({ variant }: { variant: RiderCutInVariant }) {
-  // シエル (RE DIVE's 六詠 I): emerald and light-blue ribbons drift in over a
-  // deep green sky around a four-pointed star, then part to open his page.
-  if (variant === "ciel") {
-    return (
-      <div className="rider-cutin-stage ciel-cutin-stage" aria-hidden="true">
-        <span className="ciel-sky" />
-        <span className="ciel-ribbons">
-          {Array.from({ length: 6 }, (_, index) => (
-            <i key={index} style={{ ["--ribbon" as string]: index }} />
-          ))}
-        </span>
-        <span className="ciel-star">
-          <i />
-        </span>
-        <span className="rider-cutin-caption">
-          <small>EMERALD × AQUA // RIKUEI I</small>
-          <b>CIEL</b>
-        </span>
-      </div>
-    );
-  }
-
   if (variant === "leddic") {
     return (
       <div className="rider-cutin-stage leddic-cutin-stage" aria-hidden="true">

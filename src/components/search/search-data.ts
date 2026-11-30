@@ -513,7 +513,6 @@ function proseOf(value: unknown, out: string[] = []): string[] {
   return out;
 }
 
-const SAGA_RECORD = DOSSIER_DOCUMENTS.find((document) => document.id === "rider-saga")!;
 
 const SPECIAL_SITE_DOCUMENTS = (Object.keys(SPECIAL_SITE_SECTIONS) as SpecialSiteId[]).flatMap(
   (site) =>
@@ -563,17 +562,6 @@ export const SEARCH_DOCUMENTS: readonly SearchCatalogueDocument[] = [
       ...DANTE_FORMS.flatMap((form) => [form.name, form.system]),
     ],
     to: "/characters/dante",
-    hash: "dossier-profile",
-  },
-  {
-    id: "person-ciel",
-    title: "シエル",
-    category: "people",
-    description: SAGA_RECORD.description,
-    body: SAGA_RECORD.body,
-    sections: [...(SAGA_RECORD.sections ?? []), { no: "04", title: "第五の犬・シエル" }],
-    keywords: ["RE DIVE", "六詠", "RIKUEI I", "月城悠真", "仮面ライダーサーガ", "第五の犬", "終の来訪者"],
-    to: "/characters/ciel",
     hash: "dossier-profile",
   },
   ...(["terra", "luna"] as const).map((id): SearchCatalogueDocument => {
