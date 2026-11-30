@@ -484,6 +484,15 @@
   pointer-events: none;
 }
 
+/* 2026-11-30: on a phone or tablet the lock's ring (26px, 17px in from the
+   card's edge) lay over the last word of the first KOSMOS line. It sits 14px
+   higher there, in the gap between the title and the list. */
+@media (max-width: 1000px) {
+  .rxs-page.rxs-page.exs-page .exs-p14-comparison article > .exo-lock {
+    top: calc(50% - 14px);
+  }
+}
+
 .rxs-page.rxs-page.exs-page .exs-p14-comparison article > .exo-lock::before {
   position: absolute;
   inset: 7.5px;
