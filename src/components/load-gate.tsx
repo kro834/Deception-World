@@ -36,6 +36,7 @@ import { failedChunkUrl, loaderChunkUrl } from "@/lib/chunk-retry.js";
 import { guardedHref, type GuardedSearch } from "@/lib/guarded-href";
 import { createTransitionDecorationClock } from "@/lib/transition-decoration-clock";
 import { preloadRouteWithDeadline } from "@/lib/route-warmup-deadline";
+import { settleArrivalsOnScroll } from "@/lib/dossier-arrival-follow";
 import {
   prepareRexonanceTransition,
   type RexonanceTransitionRenderer,
@@ -3515,6 +3516,13 @@ export function AppGuards() {
     if (!reloadTarget) return;
     return restoreReloadPosition(reloadTarget, DETAIL_ROUTE.test(window.location.pathname));
   }, [reloadTarget]);
+
+  // A dossier's arrival is clock-timed: the first scroll settles what is
+  // still below the first screen (src/lib/dossier-arrival-follow.ts).
+  useEffect(() => {
+    if (!DETAIL_ROUTE.test(pathname)) return;
+    return settleArrivalsOnScroll();
+  }, [pathname]);
 
   useLayoutEffect(() => {
     // A reloaded document's first route keeps the reader's place: it is not a
