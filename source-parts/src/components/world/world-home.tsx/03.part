@@ -1,3 +1,43 @@
+  const [posterFailure, setPosterFailure] = useState<number | null>(null);
+  const posterRestoring = useRef(false);
+  const [posterResetting, setPosterResetting] = useState(false);
+  const posterShuffleButton = useRef<HTMLButtonElement>(null);
+  const [locked, setLocked] = useState(false);
+  const [posterControlsFocused, setPosterControlsFocused] = useState(false);
+  const posterControlsFocusedRef = useRef(false);
+  const [shuffling, setShuffling] = useState(false);
+  const [ambientPaused, setAmbientPaused] = useState(
+    () => typeof document !== "undefined" && (document.hidden || openingHandoffHolds()),
+  );
+  const [managerTab, setManagerTab] = useState(0);
+  const previousManagerTab = useRef(0);
+  useLayoutEffect(() => {
+    const previous = previousManagerTab.current;
+    previousManagerTab.current = managerTab;
+    if (previous === managerTab) return;
+    return animateSelectionArrival(
+      shellRef.current?.querySelector<HTMLElement>(".manager-archive-panel") ?? null,
+      managerTab > previous ? 1 : -1,
+    );
+  }, [managerTab]);
+  const [columnTab, setColumnTab] = useState(0);
+  const [riderTab, setRiderTab] = useState(0);
+  const [previousRiderTab, setPreviousRiderTab] = useState<number | null>(null);
+  const [episode, setEpisode] = useState(0);
+  const [episodePickup, setEpisodePickup] = useState<number | null>(null);
+  const [pickupOpen, setPickupOpen] = useState(false);
+  const [sideMenuOpen, setSideMenuOpen] = useState(false);
+  const [heroVisible, setHeroVisible] = useState(true);
+  // Read by the poster timer at once; the state follows when scrolling settles.
+  const heroInViewRef = useRef(true);
+  const [motionReduced, setMotionReduced] = useState(false);
+  const managerRail = useRef<HTMLDivElement>(null);
+  const columnRail = useRef<HTMLDivElement>(null);
+  const riderRail = useRef<HTMLDivElement>(null);
+  const episodeGridRef = useRef<HTMLDivElement>(null);
+  const episodePickupDialogRef = useRef<HTMLDialogElement>(null);
+  const episodePickupTriggerRef = useRef<HTMLButtonElement | null>(null);
+  const episodePickupOpenedByKeyboard = useRef(false);
   const episodePointerFocusTimer = useRef<number | null>(null);
   const episodeScrollTimer = useRef<number | null>(null);
   const cancelEpisodePickupScrollReset = useRef<(() => void) | null>(null);
@@ -494,33 +534,3 @@
     const startTouch = () => {
       touching = true;
       window.clearTimeout(settleTimer);
-      releaseProgrammaticScroll();
-    };
-    const endTouch = () => {
-      touching = false;
-      scheduleSettle();
-    };
-    const onScroll = () => {
-      scheduleSettle();
-      if (frame) return;
-      frame = requestAnimationFrame(syncFromScroll);
-    };
-    grid.addEventListener("touchstart", startTouch, { passive: true });
-    grid.addEventListener("touchend", endTouch, { passive: true });
-    grid.addEventListener("touchcancel", endTouch, { passive: true });
-    grid.addEventListener("pointerdown", releaseProgrammaticScroll, { passive: true });
-    grid.addEventListener("wheel", releaseProgrammaticScroll, { passive: true });
-    grid.addEventListener("scroll", onScroll, { passive: true });
-    grid.addEventListener("scrollend", settleScroll);
-    return () => {
-      if (frame) cancelAnimationFrame(frame);
-      window.clearTimeout(settleTimer);
-      grid.removeEventListener("touchstart", startTouch);
-      grid.removeEventListener("touchend", endTouch);
-      grid.removeEventListener("touchcancel", endTouch);
-      grid.removeEventListener("pointerdown", releaseProgrammaticScroll);
-      grid.removeEventListener("wheel", releaseProgrammaticScroll);
-      grid.removeEventListener("scroll", onScroll);
-      grid.removeEventListener("scrollend", settleScroll);
-    };
-  }, []);

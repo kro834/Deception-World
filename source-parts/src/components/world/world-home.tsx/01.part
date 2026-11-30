@@ -524,3 +524,13 @@ const EPISODES: EpisodeRecord[] = [
         pos: "50% 12%",
         alt: "仮面ライダーレディック",
         width: 750,
+        height: 1400,
+        to: "/riders/leddic",
+        assets: RIDER_NAV.find((item) => item.id === "leddic")?.assets ?? [
+          "/rider-leddic-ishihen.jpeg",
+        ],
+      },
+      {
+        label: "夜明護尊",
+        src: "/character-yoake-mamori.jpeg",
+        pos: "50% 12%",
