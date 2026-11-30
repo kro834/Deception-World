@@ -42,8 +42,10 @@ export const DOG_ARTWORK = {
     "/character-ciel-dog-20261130-720.webp 720w, /character-ciel-dog-20261130.webp 1088w, /character-ciel-dog-20261130-original.webp 2048w",
   imageSizes: "(max-width: 760px) 100vw, 720px",
   imageAlt: "第五の犬・シエルの本来形態",
+  // The supplied sheet's 「正面」 caption is cropped off (owner, 2026-11-30:
+  // 「正面」という文字がありますが写さないでください): 2048 x 2846 of 3072.
   width: 1088,
-  height: 1632,
+  height: 1512,
   thumb: "/character-ciel-dog-card-20261130-960.webp",
   thumbSrcSet:
     "/character-ciel-dog-card-20261130-960.webp 960w, /character-ciel-dog-card-20261130.webp 1672w",
