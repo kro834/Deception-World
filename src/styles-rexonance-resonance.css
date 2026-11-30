@@ -783,11 +783,41 @@ html[data-family="special"] body .rxs-page.rxs-page.rxs-rexonance-page > #system
 
 /* ---------- The end card: the last wave ---------- */
 html[data-family="special"] body .rxs-page.rxs-page.rxs-rexonance-page > .rxs-footer > .rsn-coda {
+  /* The three rings stand in the end card's band under the buttons, 34% across
+     (clear of the end rule at the left and of the figure at the right; outer
+     radius: a share of that band, 14px up from the edge), so none runs through
+     the headline, the buttons or the figure or is cut by the card. Each keeps
+     its colour and its scale-in. */
+  --rsn-coda-r: 105px;
   position: absolute;
   z-index: 0;
   inset: 0;
   overflow: clip;
   pointer-events: none;
+}
+
+@media (max-width: 759.98px) {
+  html[data-family="special"] body .rxs-page.rxs-page.rxs-rexonance-page > .rxs-footer > .rsn-coda {
+    --rsn-coda-r: 24px;
+  }
+}
+
+@media (min-width: 760px) and (max-width: 899.98px) {
+  html[data-family="special"] body .rxs-page.rxs-page.rxs-rexonance-page > .rxs-footer > .rsn-coda {
+    --rsn-coda-r: 110px;
+  }
+}
+
+@media (min-width: 900px) and (max-width: 1099.98px) {
+  html[data-family="special"] body .rxs-page.rxs-page.rxs-rexonance-page > .rxs-footer > .rsn-coda {
+    --rsn-coda-r: 58px;
+  }
+}
+
+@media (min-width: 1100px) and (max-width: 1279.98px) {
+  html[data-family="special"] body .rxs-page.rxs-page.rxs-rexonance-page > .rxs-footer > .rsn-coda {
+    --rsn-coda-r: 95px;
+  }
 }
 
 html[data-family="special"]
@@ -797,10 +827,10 @@ html[data-family="special"]
   > .rsn-coda
   > i {
   position: absolute;
-  top: 46%;
-  left: 22%;
+  top: calc(100% - 14px - var(--rsn-coda-r));
+  left: 34%;
   display: block;
-  width: min(54vw, 640px);
+  width: calc(var(--rsn-coda-r) * 0.914);
   aspect-ratio: 1;
   border: 1px solid rgb(var(--rsn-gold) / 30%);
   border-radius: 50%;
@@ -813,7 +843,7 @@ html[data-family="special"]
   > .rxs-footer
   > .rsn-coda
   > i:nth-child(2) {
-  width: min(84vw, 1000px);
+  width: calc(var(--rsn-coda-r) * 1.4286);
   border-color: rgb(var(--rsn-ice) / 18%);
 }
 
@@ -823,7 +853,7 @@ html[data-family="special"]
   > .rxs-footer
   > .rsn-coda
   > i:nth-child(3) {
-  width: min(118vw, 1400px);
+  width: calc(var(--rsn-coda-r) * 2);
   border-color: rgb(var(--rsn-pink) / 12%);
 }
 
