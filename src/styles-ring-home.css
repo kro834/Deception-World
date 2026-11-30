@@ -638,8 +638,13 @@
 @media (max-width: 739px) {
   .command-deck-riders,
   .command-deck-riders .command-deck-rider-orbit {
-    --ring-item: clamp(72px, 21vw, 88px);
-    --ring-r: min(150px, calc(50vw - var(--ring-item) / 2 - 22px));
+    /* 2026-11-30: a name plate used to run into the portrait ring of the
+       next rider on the circle (3-16px at 320-430px: ヴァンダール over
+       レディック, オーバーゼッツ over アルゲノム). Smaller portraits (still
+       over the 44px target) and the plate set on one line keep every plate
+       clear of every ring. */
+    --ring-item: clamp(56px, 17.6vw, 76px);
+    --ring-r: min(152px, calc(50vw - var(--ring-item) / 2 - 20px));
     /* Half a step round: no rider sits on the horizontal axis, so each
        side has the full step of height for the name under its frame. */
     --ring-start: -112.5deg;
@@ -659,8 +664,11 @@
   }
 
   .command-deck-rider strong {
-    max-width: calc(100% + 22px);
-    font-size: 12px;
+    max-width: none;
+    padding: 1px 4px;
+    top: calc(100% + 2px);
+    font-size: 11px;
+    line-height: 1.15;
   }
 
   .command-deck-riders {
@@ -705,20 +713,15 @@
   }
 }
 
-/* The narrowest phones: smaller portraits (still above the 44px target) so a
-   two-line name clears the next rider on the ring. */
-@media (max-width: 360px) {
+/* The narrowest phones: the ring takes the width the plates need on its sides. */
+@media (max-width: 340px) {
   .command-deck-riders,
   .command-deck-riders .command-deck-rider-orbit {
-    --ring-item: 64px;
-    --ring-r: calc(50vw - var(--ring-item) / 2 - 24px);
+    --ring-r: calc(50vw - var(--ring-item) / 2 - 14px);
   }
+}
 
-  .command-deck-rider strong {
-    max-width: calc(100% + 14px);
-    line-height: 1.2;
-  }
-
+@media (max-width: 360px) {
   .command-deck-riders .command-deck-rider-core h2 {
     font-size: 17px;
   }
