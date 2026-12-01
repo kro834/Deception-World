@@ -84,30 +84,38 @@ try {
         assert.equal(await selects.nth(1).inputValue(), b);
         assert.equal(await ranges.nth(0).inputValue(), String(values.indexOf(a) + 1));
         assert.equal(await ranges.nth(1).inputValue(), String(values.indexOf(b) + 1));
-        const alignment = await compare.evaluate((node) => {
-          const sides = [...node.querySelectorAll(".compare-side")];
-          const cards = sides.map((side) =>
-            [...side.querySelectorAll(".compare-form-card")].find(
-              (card) => getComputedStyle(card).display !== "none",
-            ),
-          );
-          const rows = cards.map((card) =>
-            [...card.querySelectorAll("[data-compare-row]")].sort(
-              (a, b) => Number(a.dataset.compareRow) - Number(b.dataset.compareRow),
-            ),
-          );
-          return {
-            counts: rows.map((entries) => entries.length),
-            maxDelta: Math.max(
-              0,
-              ...rows[0].map((row, index) =>
-                Math.abs(
-                  row.getBoundingClientRect().top - rows[1][index].getBoundingClientRect().top,
+        const measureAlignment = () =>
+          compare.evaluate((node) => {
+            const sides = [...node.querySelectorAll(".compare-side")];
+            const cards = sides.map((side) =>
+              [...side.querySelectorAll(".compare-form-card")].find(
+                (card) => getComputedStyle(card).display !== "none",
+              ),
+            );
+            const rows = cards.map((card) =>
+              [...card.querySelectorAll("[data-compare-row]")].sort(
+                (a, b) => Number(a.dataset.compareRow) - Number(b.dataset.compareRow),
+              ),
+            );
+            return {
+              counts: rows.map((entries) => entries.length),
+              maxDelta: Math.max(
+                0,
+                ...rows[0].map((row, index) =>
+                  Math.abs(
+                    row.getBoundingClientRect().top - rows[1][index].getBoundingClientRect().top,
+                  ),
                 ),
               ),
-            ),
-          };
-        });
+            };
+          });
+        // The phrase-fit pass wraps units a few frames after a pair is chosen and the analyzer
+        // measures its rows again when it does (12-01), so the rows are given up to 1.5s to agree.
+        let alignment = await measureAlignment();
+        for (let waited = 0; alignment.maxDelta > 1 && waited < 1500; waited += 100) {
+          await archiveDocument.waitForTimeout(100);
+          alignment = await measureAlignment();
+        }
         assert.equal(alignment.counts[0], alignment.counts[1]);
         assert.ok(alignment.maxDelta <= 1, `comparison row delta is ${alignment.maxDelta}px`);
       };
