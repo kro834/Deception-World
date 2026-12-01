@@ -32,6 +32,7 @@ const comparison = ultraKana(read("design/meta-unitas-saga-20261023/comparison-o
 
 const { META_UNITAS_SAGA, META_UNITAS_PERFORMANCE } =
   await import("../src/components/meta-unitas-saga/meta-unitas-data.ts");
+const { sagaReadingChapters } = await import("../src/lib/saga-reading-chapters.ts");
 const sections = await import("../src/lib/special-site-sections.ts");
 const artwork = await import("../src/lib/meta-unitas-saga-artwork.ts");
 const suit = await import("../src/lib/meta-unitas-rx-suit.ts");
@@ -68,17 +69,19 @@ test("every section the menu and the search list is a real anchor on the page", 
   }
   // The bar: six chapters in /illusionculum-saga's order (owner, 2026-11-20:
   // 「イリュージョンクルムサーガと同等の構成にして。」).
-  const bar = [
-    ...page.matchAll(/<a href="#([a-z]+)"[^>]*>\s*<span aria-hidden="true">(\d\d)<\/span>/g),
-  ];
-  assert.deepEqual(
-    bar.map((m) => m[1]),
-    ["overview", "suitup", "stages", "armor", "arsenal", "abilities"],
-  );
-  assert.deepEqual(
-    bar.map((m) => m[2]),
-    ["01", "02", "03", "04", "05", "06"],
-  );
+  for (const [site, hashes, through] of [
+    ["meta-unitas", ["overview", "suitup", "stages", "armor", "arsenal", "abilities"],
+      ["specs performance", "meta-unitas-runway", undefined, undefined, undefined, "system finishers"]],
+    ["illusionculum", ["overview", "suitup", "forms", "armour", "arsenal", "abilities"],
+      ["specs comparison", "illusionculum-assembly-runway", undefined, undefined, undefined, "finishers"]],
+  ]) {
+    const bar = sagaReadingChapters(site);
+    assert.deepEqual(bar.map((chapter) => chapter.hash), hashes);
+    assert.deepEqual(bar.map((chapter) => chapter.through), through);
+    assert.deepEqual(bar.map((chapter) => chapter.label), ["概要", "変身", "形態", "装甲", "武装", "能力"]);
+    assert.deepEqual(bar.map((chapter) => chapter.number), ["01", "02", "03", "04", "05", "06"]);
+    assert.match(read(`src/components/${site}-saga/${site}-saga.tsx`), new RegExp(`<SagaChapterHeader\\s+site="${site}"`));
+  }
   // The page's sections stand in the menu's order.
   const order = sections.SPECIAL_SITE_SECTIONS["meta-unitas"]
     .map(([hash]) => hash)

@@ -1,3 +1,4 @@
+import { SagaFormLabLink } from "@/components/special/saga-form-lab-link";
 import { memo, useEffect, useLayoutEffect, useRef, useState, type RefObject } from "react";
 import { withWordBreaks } from "@/lib/name-breaks";
 import { DisplayName } from "@/components/name-text";
@@ -415,6 +416,7 @@ export const IllusionculumSuitUp = memo(function IllusionculumSuitUp({
               {chosen.label}への変身を見る
             </button>
             <a href="#suitup">最初から</a>
+            <SagaFormLabLink rider="illusionculum" form={form} />
           </div>
         </div>
       </div>

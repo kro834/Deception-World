@@ -513,7 +513,7 @@ html[data-family="special"] body #top.rxs-page.rxs-page.ffs-page[data-command-sp
   #top.ffs-page > .ffs-hero .rxs-hero-lede { margin-top: 8px; font-size: clamp(14px, 2.8vh, 19px); }
   #top.ffs-page > .ffs-hero .rxs-hero-lede-text > span + span { margin-top: 3px; font-size: 12px; line-height: 1.45; }
   #top.ffs-page > .ffs-hero .ffs-stages-line { margin-top: 6px; font-size: 12px; }
-  #top.ffs-page > .ffs-hero .ffs-hero-rail { display: flex; gap: 6px 10px; margin-top: 9px; }
+  #top.ffs-page > .ffs-hero .ffs-hero-rail { display: flex; flex-wrap: wrap; gap: 6px 10px; margin-top: 9px; }
   html[data-family="special"] body #top.rxs-page.rxs-page.ffs-page[data-command-special] > .ffs-hero .ffs-hero-rail a,
   #top.ffs-page > .ffs-hero .ffs-hero-rail a { min-width: 0; min-height: 44px; padding: 8px 13px; }
   html[data-family="special"] body #top.rxs-page.rxs-page.ffs-page[data-command-special] > .ffs-hero .ffs-hero-rail a.ffs-hero-primary,

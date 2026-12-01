@@ -19,6 +19,7 @@ function fixture(resizeSelector) {
     getBoundingClientRect: () => (reads++, { top: 500 }),
   };
   const root = {
+    dataset: {},
     isConnected: true,
     contains: (node) => node === link || node === target,
     ownerDocument: { getElementById: (id) => (id === "stages" ? target : null) },
@@ -169,15 +170,22 @@ test("a selected long-chapter heading follows font reflow until the reader moves
   f.click();
   f.tick();
   assert.equal(observed, f.root);
+  assert.equal(f.root.dataset.fragmentRealigning, "true");
   notify();
   assert.deepEqual(shifts, [{ top: 399, behavior: "instant" }]);
   f.listeners.get("wheel")();
   assert.equal(observed, null);
   assert.equal(f.listeners.has("hashchange"), false);
+  assert.equal(f.root.dataset.fragmentRealigning, undefined);
   f.click();
   f.tick();
   f.environment.location.hash = "#system";
   f.listeners.get("hashchange")();
   assert.equal(observed, null);
+  assert.equal(f.root.dataset.fragmentRealigning, undefined);
+  f.click();
+  f.environment.location.hash = "#stages";
+  f.tick();
   f.dispose();
+  assert.equal(f.root.dataset.fragmentRealigning, undefined);
 });

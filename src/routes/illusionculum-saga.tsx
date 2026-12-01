@@ -1,3 +1,4 @@
+import sagaReadingCssUrl from "@/styles-saga-reading.css?url";
 import commandSpecialCssUrl from "@/styles-command-special.css?url";
 import visualAstraCssUrl from "@/styles-visual-astra.css?url";
 import { createFileRoute } from "@tanstack/react-router";
@@ -77,6 +78,7 @@ export const Route = createFileRoute("/illusionculum-saga")({
       // rings, ring cards, springing disclosures. After every edition sheet;
       // only the cinematic skin follows it.
       { rel: "stylesheet", href: ringSpecialCssUrl },
+      { rel: "stylesheet", href: sagaReadingCssUrl },
       CINEMATIC_STYLESHEET_LINK,
       {
         rel: "preload",

@@ -1,3 +1,33 @@
+      releaseProgrammaticScroll();
+    };
+    const endTouch = () => {
+      touching = false;
+      scheduleSettle();
+    };
+    const onScroll = () => {
+      scheduleSettle();
+      if (frame) return;
+      frame = requestAnimationFrame(syncFromScroll);
+    };
+    grid.addEventListener("touchstart", startTouch, { passive: true });
+    grid.addEventListener("touchend", endTouch, { passive: true });
+    grid.addEventListener("touchcancel", endTouch, { passive: true });
+    grid.addEventListener("pointerdown", releaseProgrammaticScroll, { passive: true });
+    grid.addEventListener("wheel", releaseProgrammaticScroll, { passive: true });
+    grid.addEventListener("scroll", onScroll, { passive: true });
+    grid.addEventListener("scrollend", settleScroll);
+    return () => {
+      if (frame) cancelAnimationFrame(frame);
+      window.clearTimeout(settleTimer);
+      grid.removeEventListener("touchstart", startTouch);
+      grid.removeEventListener("touchend", endTouch);
+      grid.removeEventListener("touchcancel", endTouch);
+      grid.removeEventListener("pointerdown", releaseProgrammaticScroll);
+      grid.removeEventListener("wheel", releaseProgrammaticScroll);
+      grid.removeEventListener("scroll", onScroll);
+      grid.removeEventListener("scrollend", settleScroll);
+    };
+  }, []);
 
   useEffect(() => {
     syncRail(columnRail.current, columnTab);
@@ -505,23 +535,3 @@
                           y="10"
                           width="12"
                           height="10"
-                          rx="2"
-                          fill="none"
-                          stroke="currentColor"
-                          strokeWidth="1.8"
-                        />
-                      </svg>
-                    )}
-                  </span>
-                  <b className="world-stage-state-label" aria-hidden="true">
-                    <span data-inactive={locked || undefined}>自動切替</span>
-                    <span data-inactive={!locked || undefined}>固定中</span>
-                  </b>
-                </button>
-              </div>
-              <output
-                aria-label="表示中のポスター"
-                aria-live={locked || posterControlsFocused ? "polite" : "off"}
-                aria-atomic="true"
-                aria-busy={shuffling || posterResetting}
-              >

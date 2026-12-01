@@ -1,3 +1,5 @@
+import { SagaChapterMap } from "@/components/special/saga-chapter-map";
+
 /* The page's editorial furniture: the chapter map under the hero and the
    hero's two doors. Static markup only: real anchors, no listeners.
 
@@ -46,16 +48,11 @@ const CHAPTERS = [
 /** Static page map: real anchors, no scroll listeners or extra startup work. */
 export function RexonanceChapterMap() {
   return (
-    <nav className="rxs-chapter-index rxe-chapter-map" aria-label="レクソナンスの見どころ">
-      {CHAPTERS.map((chapter) => (
-        <a key={chapter.href} href={chapter.href}>
-          <b aria-hidden="true">{chapter.number}</b>
-          <span>{chapter.label}</span>
-          <em className="visually-hidden">{chapter.detail}</em>
-          <i aria-hidden="true">↗</i>
-        </a>
-      ))}
-    </nav>
+    <SagaChapterMap
+      className="rxe-chapter-map"
+      label="レクソナンスの見どころ"
+      chapters={CHAPTERS}
+    />
   );
 }
 

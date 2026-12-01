@@ -810,6 +810,12 @@ html[data-family="special"]
   text-decoration-color: rgb(255 215 122 / 82%);
 }
 
+/* The P16 fragment correction owns the scroll offset until the reader moves.
+   Native scroll anchoring can otherwise add a second adjustment after reflow. */
+html:has(.ffs-page[data-fragment-realigning="true"]) {
+  overflow-anchor: none;
+}
+
 #top.ffs-page #p16 h3[tabindex="-1"] {
   scroll-margin-block-start: calc(var(--rxs-local-nav-reserve) + 18px);
 }
