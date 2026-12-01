@@ -22,7 +22,8 @@ function labels(source, start, no) {
   const from = body.indexOf(`no: "${no}",`);
   const next = body.indexOf("\n  {\n    no:", from);
   const record = body.slice(from, next === -1 ? undefined : next);
-  return [...record.matchAll(/label: "([^"]+)"/g)].map((match) => match[1]);
+  const cast = record.replace(/\n {4}stills: \[\n[\s\S]*?\n {4}\],/g, "");
+  return [...cast.matchAll(/label: "([^"]+)"/g)].map((match) => match[1]);
 }
 
 test("every World episode card has a feature page with the same title and key art", () => {
@@ -40,7 +41,7 @@ test("every World episode card has a feature page with the same title and key ar
 });
 
 test("each feature page's art exists in public/", () => {
-  for (const [, src] of pages.matchAll(/src: "(\/[^"]+)"/g)) {
+  for (const [, src] of pages.matchAll(/(?:src|thumbnail): "(\/[^"]+)"/g)) {
     assert.ok(existsSync(new URL(`../public${src}`, import.meta.url)), src);
   }
 });

@@ -19,16 +19,16 @@ function EpisodeTitle({ page }: { page: EpisodePageData }) {
 }
 
 /**
- * The next episode's stills: one large frame and a strip of thumbnails that
- * switch it. Arrow keys on the strip move between stills (a tablist), the side
- * buttons step through them, and the count says where the viewer is.
+ * Switch stills through thumbnail tabs, the arrow keys, or the side buttons.
  */
 function GlimpseSwitcher({
   glimpses,
   label,
+  fullFrame = false,
 }: {
   glimpses: readonly EpisodeGlimpse[];
   label: string;
+  fullFrame?: boolean;
 }) {
   const [index, setIndex] = useState(0);
   const baseId = useId();
@@ -64,6 +64,7 @@ function GlimpseSwitcher({
           width={current.width}
           height={current.height}
           style={{ objectPosition: current.pos }}
+          loading={fullFrame ? "lazy" : undefined}
           decoding="async"
         />
         <p className="ep-glimpse-caption">
@@ -107,7 +108,7 @@ function GlimpseSwitcher({
             onClick={() => setIndex(i)}
           >
             <img
-              src={glimpse.src}
+              src={glimpse.thumbnail ?? glimpse.src}
               alt=""
               width={glimpse.width}
               height={glimpse.height}
@@ -344,6 +345,24 @@ export function EpisodePage({ no }: { no: string }) {
           </div>
         </div>
       </section>
+
+      {page.stills?.length ? (
+        <section
+          className="ep-section ep-gallery"
+          id="ep-gallery"
+          aria-labelledby="ep-gallery-title"
+        >
+          <div className="ep-section-heading">
+            <h2 id="ep-gallery-title">画像集</h2>
+          </div>
+          <GlimpseSwitcher
+            key={page.no}
+            glimpses={page.stills}
+            label={`EP.${page.no}の画像集`}
+            fullFrame
+          />
+        </section>
+      ) : null}
 
       <section className="ep-section ep-next" id="ep-next" aria-labelledby="ep-next-title">
         <div className="ep-section-heading">

@@ -21,6 +21,7 @@ export type EpisodeArt = {
 
 export type EpisodeGlimpse = EpisodeArt & {
   label: string;
+  thumbnail?: string;
   /** A dossier the still links to, with its hash and its warm-up assets. */
   to?: string;
   hash?: string;
@@ -33,6 +34,7 @@ export type EpisodePageRecord = {
   titleLang?: "en";
   tone: string;
   key: EpisodeArt;
+  stills?: readonly EpisodeGlimpse[];
   /** The forms and characters the World's pickup shows for this episode. */
   cast: readonly EpisodeGlimpse[];
 };
@@ -56,6 +58,35 @@ export const EPISODE_PAGE_RECORDS: readonly EpisodePageRecord[] = [
       width: 1086,
       height: 1448,
     },
+    stills: [
+      {
+        label: "瓦礫の街",
+        src: "/episodes/01/still-01.webp",
+        thumbnail: "/episodes/01/still-01-thumb.webp",
+        pos: "50% 50%",
+        alt: "崩れた街を歩く金髪の人物",
+        width: 1260,
+        height: 1680,
+      },
+      {
+        label: "店内の攻防",
+        src: "/episodes/01/still-02.webp",
+        thumbnail: "/episodes/01/still-02-thumb.webp",
+        pos: "50% 50%",
+        alt: "荒れた店内で橙色の装甲と黒金の装甲のライダーが交戦する",
+        width: 1672,
+        height: 941,
+      },
+      {
+        label: "白いコート",
+        src: "/episodes/01/still-03.webp",
+        thumbnail: "/episodes/01/still-03-thumb.webp",
+        pos: "50% 50%",
+        alt: "赤いリボンと白いコートを身に着け、振り返る人物",
+        width: 1024,
+        height: 1535,
+      },
+    ],
     cast: [
       {
         label: "リームー/仮面ライダーフリート",
@@ -91,6 +122,44 @@ export const EPISODE_PAGE_RECORDS: readonly EpisodePageRecord[] = [
       width: 1448,
       height: 1086,
     },
+    stills: [
+      {
+        label: "桜の下の斬撃",
+        src: "/episodes/02/still-01.webp",
+        thumbnail: "/episodes/02/still-01-thumb.webp",
+        pos: "50% 50%",
+        alt: "桜の舞う街で赤と黒金のライダーの斬撃が交差する",
+        width: 1448,
+        height: 1086,
+      },
+      {
+        label: "赤い月",
+        src: "/episodes/02/still-02.webp",
+        thumbnail: "/episodes/02/still-02-thumb.webp",
+        pos: "50% 50%",
+        alt: "赤い月が浮かぶ廃墟に立つ赤い装甲のライダー",
+        width: 1086,
+        height: 1448,
+      },
+      {
+        label: "二人のライダー",
+        src: "/episodes/02/still-03.webp",
+        thumbnail: "/episodes/02/still-03-thumb.webp",
+        pos: "50% 50%",
+        alt: "金色の光が差す広間に青緑と赤のライダーが並ぶ",
+        width: 1535,
+        height: 1024,
+      },
+      {
+        label: "刃を交える",
+        src: "/episodes/02/still-04.webp",
+        thumbnail: "/episodes/02/still-04-thumb.webp",
+        pos: "50% 50%",
+        alt: "暗い広間で黒金と赤のライダーが紫と赤の剣を交える",
+        width: 1448,
+        height: 1086,
+      },
+    ],
     cast: [
       {
         label: "仮面ライダーレルムレジェンズ",
@@ -136,6 +205,35 @@ export const EPISODE_PAGE_RECORDS: readonly EpisodePageRecord[] = [
       width: 1086,
       height: 1448,
     },
+    stills: [
+      {
+        label: "桜の京都",
+        src: "/episodes/03/still-01.webp",
+        thumbnail: "/episodes/03/still-01-thumb.webp",
+        pos: "50% 50%",
+        alt: "桜と月に照らされた京都に立つ青と金の装甲のライダー",
+        width: 1024,
+        height: 1536,
+      },
+      {
+        label: "向かい合う二人",
+        src: "/episodes/03/still-02.webp",
+        thumbnail: "/episodes/03/still-02-thumb.webp",
+        pos: "50% 50%",
+        alt: "光が差す広間で白髪の人物と金髪の人物が向かい合う",
+        width: 1050,
+        height: 1498,
+      },
+      {
+        label: "踏切の黒金のライダー",
+        src: "/episodes/03/still-03.webp",
+        thumbnail: "/episodes/03/still-03-thumb.webp",
+        pos: "50% 50%",
+        alt: "赤く光る踏切の前に立つ紫のバイザーのライダー",
+        width: 1122,
+        height: 1402,
+      },
+    ],
     cast: [
       {
         label: "仮面ライダールーラー",

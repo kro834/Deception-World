@@ -550,6 +550,30 @@ main.manager-page.episode-page {
   animation: ep-glimpse-in 360ms ease both;
 }
 
+.episode-page .ep-gallery .ep-glimpse-stage {
+  display: grid;
+  grid-template-rows: minmax(0, 1fr) auto;
+  aspect-ratio: 4 / 5;
+  max-height: min(680px, 72svh);
+}
+
+.episode-page .ep-gallery .ep-glimpse-stage img {
+  object-fit: contain;
+  animation: none;
+}
+
+.episode-page .ep-gallery .ep-glimpse-caption {
+  position: static;
+  padding: 10px 16px;
+  background: var(--ep-panel);
+}
+
+@media (min-width: 720px) {
+  .episode-page .ep-gallery .ep-glimpse-stage {
+    aspect-ratio: 16 / 9;
+  }
+}
+
 @keyframes ep-glimpse-in {
   from {
     opacity: 0;
