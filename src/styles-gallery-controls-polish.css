@@ -318,6 +318,17 @@ html[data-family="gallery"]
     outline: 1px solid rgb(248 224 176 / 0.52);
     outline-offset: -3px;
   }
+
+  /* The featured picture's own hover (a border colour in styles-gallery.css)
+     lost to the intro's borderless paint, so the big picture the pointer sits
+     on gave no answer. The same brass line, inside the picture's edge. */
+  html[data-family="gallery"]
+    .gallery-page[data-gallery-page]
+    .gallery-artwork-intro
+    a.gallery-feature-open:hover:not(:focus-visible) {
+    outline: 1px solid rgb(248 224 176 / 0.6);
+    outline-offset: -4px;
+  }
 }
 
 html[data-family="gallery"]
