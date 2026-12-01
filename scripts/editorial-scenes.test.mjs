@@ -55,8 +55,8 @@ test("World episode lines follow reunion, intervention and resistance in source 
 
 test("World records preserve the supplied chapter lengths and EP3's unresolved ending", () => {
   for (const episode of WORLD_EPISODE_NOTES) {
-    // November 29 continues EP5 after the return to the red sea.
-    const expected = { "03": 9, "04": 16, "05": 12 }[episode.no] ?? 3;
+    // December 1 continues EP5 to the alarm from the UK branch.
+    const expected = { "03": 9, "04": 16, "05": 18 }[episode.no] ?? 3;
     assert.equal(episode.synopsis.length, expected, episode.no);
     assert.ok(
       episode.synopsis.every((text) => text.length >= 80),

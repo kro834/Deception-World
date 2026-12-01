@@ -40,7 +40,8 @@ test("EP5 follows the rescue signal and ends as Varg approaches the UK branch", 
   assert.match(rescue, /『第五の犬』.*ローア・ソリッド.*フェイブル.*デュアルエクスコア/);
   assert.match(loss, /赤い海.*管理権限と生命の核.*ローア.*消滅/);
   assert.match(uk, /CODE英国支部.*カスタメアカプセム.*99パーセント.*ヴァルグが英国支部へ迫った。$/);
-  assert.equal(ep5.synopsis.at(-1), uk);
+  // The December 1 continuation follows this record; see world-timeline-20261201.
+  assert.equal(ep5.synopsis[11], uk);
 });
 
 // The owner-supplied LINE export is only needed for this optional evidence check.

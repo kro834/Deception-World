@@ -181,9 +181,14 @@ test("World's latest event opens its own paragraph and uses that paragraph as ev
   const event = graph.WORLD_MAP_NODES.find((node) => node.id === "event:05:11");
   assert.equal(event.href, "/world#wa-event-05-12");
   assert.equal(graph.WORLD_MAP_EDGES.find((edge) => edge.to === event.id).evidence, event.href);
-  assert.equal(event.excerpt, sources.WORLD_EPISODE_NOTES.at(-1).synopsis.at(-1));
+  assert.equal(event.excerpt, sources.WORLD_EPISODE_NOTES.at(-1).synopsis[11]);
   assert.ok(graph.filterMapNodes("カスタメアカプセム 英国支部", "event").includes(event));
   assert.equal(graph.filterMapNodes("カスタメアカプセム 英国支部", "person").length, 0);
+  // December 1 adds six later records; the newest is the call to the UK branch.
+  const latest = graph.WORLD_MAP_NODES.find((node) => node.id === "event:05:17");
+  assert.equal(latest.href, "/world#wa-event-05-18");
+  assert.equal(latest.excerpt, sources.WORLD_EPISODE_NOTES.at(-1).synopsis.at(-1));
+  assert.equal(graph.WORLD_MAP_EDGES.find((edge) => edge.to === latest.id).evidence, latest.href);
 });
 
 test("explicit graph selection wins over the original dossier source on subsequent navigation", () => {
