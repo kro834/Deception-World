@@ -3245,7 +3245,7 @@ html[data-family="special"]
     .rxe-hero-primary,
     .rxe-hero-secondary,
     > .rxe-chapter-map a,
-    .rxs-comparison-selector select,
+    .rxs-comparison-selector select:where(:not([data-pointer-focus="true"])),
     > #stages .rxe-comparison-card,
     > #stages .rxe-form-comparison > summary,
     > .rxs-footer > a

@@ -17,6 +17,7 @@ export function mountRexonanceAnchorNavigation(root, environment = window, resiz
     if (sizeObserver) {
       sizeObserver.disconnect();
       sizeObserver = null;
+      delete root.dataset.fragmentRealigning;
       observedHash = null;
       environment.removeEventListener("hashchange", checkHash);
     }
@@ -24,6 +25,7 @@ export function mountRexonanceAnchorNavigation(root, environment = window, resiz
   const followResize = (target) => {
     if (!resizeSelector || !target?.matches(resizeSelector) || !environment.ResizeObserver) return;
     observedHash = environment.location.hash;
+    root.dataset.fragmentRealigning = "true";
     sizeObserver = new environment.ResizeObserver(() => {
       if (disposed || environment.location.hash !== observedHash || !root.contains(target)) return cancel();
       const margin = parseFloat(environment.getComputedStyle(target).scrollMarginTop) || 0;
