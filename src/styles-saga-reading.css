@@ -153,12 +153,12 @@
    109px) no longer fits, so it was clipped to "イリュージ…" over three lines. A
    little less gutter and gap give the name back its two lines. */
 @media (max-width: 340px) {
-  #top .rxs-local-nav[data-chapters-open] .rxs-local-nav-inner {
+  #top.ics-page .rxs-local-nav[data-chapters-open] .rxs-local-nav-inner {
     padding-inline: 10px;
     column-gap: 4px;
   }
 
-  #top .saga-chapter-toggle {
+  #top.ics-page .saga-chapter-toggle {
     padding-inline: 8px;
   }
 }
