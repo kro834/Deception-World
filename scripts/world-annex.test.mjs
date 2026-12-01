@@ -94,6 +94,14 @@ test("world-home preserves its layout and copy outside explicitly approved edits
   );
   assert.ok(homeView.indexOf('className="story-copy"') < navigation.index);
   assert.ok(navigation.index < homeView.indexOf('id="manager-archive"'));
+  // Owner (2026-12-01): 「EPごとの特設ページも作成し」 — each episode card gains
+  // one link to its feature page (/world/ep/NN), after the pickup button.
+  // Exactly that block is removed here, so every pin below still reads the
+  // page as it was; scripts/episode-pages.test.mjs covers the link itself.
+  const episodePageLink =
+    / {16}\{\/\* The episode's feature page \(\/world\/ep\/NN\)[\s\S]*?\n {16}<\/GuardedLink>\n/;
+  assert.equal(homeView.split(episodePageLink).length, 2, "the feature-page link, once");
+  assert.match(homeView.match(episodePageLink)[0], /to=\{`\/world\/ep\/\$\{ep\.no\}`\}/);
   // Restore the approved changes before applying the historical markup pins.
   const preservedHomeView = homeView
     .replace(storyNavigation, "")
@@ -114,6 +122,7 @@ test("world-home preserves its layout and copy outside explicitly approved edits
     )
     .replace(ringDial, "")
     .replace(fifthDog, "")
+    .replace(episodePageLink, "")
     .replace("      <WorldExploration />\n", "")
     .replace(
       scrollCue,
