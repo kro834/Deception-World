@@ -31,9 +31,9 @@ test("EP6 runs from the first fight to the unopened file and keeps later twists 
   assert.match(story, /デウスシフト・レクソナンスパーク/);
   assert.match(story, /深紅冠と内部のガヴごと消えていく/);
   assert.match(ep6.synopsis.at(-1), /【寝てから開けろ】/);
-  // Set-ups for EP7 onward stay hidden until the owner decides to show them.
-  assert.doesNotMatch(
-    story,
-    /本物のベル|受け口|虚数空間|テラ|ラグナロク|RAGNAROK|マックス|ウルトラ|アルケオン/,
-  );
+  // The owner chose to show Bell's soul and Terra's drift in EP6.
+  assert.match(story, /本物のベルの魂は.*『受け口』.*レジェンズエッジの柄の中へ/);
+  assert.match(story, /テラたち一部の死者は喰われずに済み、虚数空間へ流されていく/);
+  // EP7 onward stays hidden.
+  assert.doesNotMatch(story, /ラグナロク|RAGNAROK|マックス|ウルトラ|アルケオン/);
 });
