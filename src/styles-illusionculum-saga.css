@@ -1685,6 +1685,15 @@
   .rxs-page.rxs-page.ics-page .ics-rail li[data-on] a {
     box-shadow: inset -2px 0 0 var(--ics-gold);
   }
+
+  /* The marks answer a mouse: the one under the pointer comes up to full
+     strength (the lit chapter keeps its gold). Colour and opacity only. */
+  @media (hover: hover) and (pointer: fine) {
+    .rxs-page.rxs-page.ics-page .ics-rail li:not([data-on]) a:hover i {
+      color: var(--ics-text-1);
+      opacity: 1;
+    }
+  }
 }
 
 .rxs-page.rxs-page.ics-page .ics-nb {
