@@ -815,6 +815,15 @@
     color: #ffffff;
   }
 
+  /* The 関係図 / 接続一覧 switch was the one control in the toolbar with no
+     hover: the chosen half already wears the accent ring, the other half now
+     takes the same tint as the filters beside it. */
+  .wm-display-mode button:not([aria-pressed="true"]):hover {
+    border-color: rgb(122 232 255 / 62%);
+    background: rgb(122 232 255 / 18%);
+    color: #f4fbff;
+  }
+
   .wm-source:hover {
     border-color: var(--wm-accent);
     background:
