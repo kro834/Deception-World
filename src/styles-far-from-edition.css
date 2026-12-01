@@ -2942,6 +2942,25 @@ html[data-family="special"]
     background: none;
     box-shadow: none;
   }
+
+  /* The descriptions are list labels. Keep their tint without a glass rim. */
+  html[data-family="special"] body #top.rxs-page.rxs-page.ffs-page[data-command-special]:not(#ff-e)
+    #p16 .ffs-p16-overview .ffs-p16-copy .ffs-p16-functions li {
+    border-color: transparent;
+    background: #192845;
+    box-shadow: none;
+    translate: none;
+  }
+
+  @media (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) {
+    html:not([data-world-effects="economy"]):not([data-rzn-constrained])[data-family="special"]
+      body
+      #top.rxs-page.rxs-page.ffs-page[data-command-special]:not(#ff-e)
+      #p16 .ffs-p16-overview .ffs-p16-copy .ffs-p16-functions li:hover {
+      box-shadow: none;
+      translate: none;
+    }
+  }
 }
 
 @media (forced-colors: none) and (prefers-contrast: no-preference) and (not (prefers-reduced-transparency: reduce)) {

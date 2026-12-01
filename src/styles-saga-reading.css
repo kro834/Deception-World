@@ -263,7 +263,11 @@
   html[data-family="special"]
     body
     #top.rxs-page.mus-page[data-command-special]:not(#ring-b):not(#ring-c)
-    :is(.mus-article, .mus-weapons > li, .mus-table-wrap)::after {
+    :is(.mus-article, .mus-weapons > li, .mus-table-wrap, .mus-specs > div[data-lead])::after,
+  html[data-family="special"]
+    body
+    #top.rxs-page.ics-page[data-command-special]:not(#ring-b):not(#ring-c)
+    .ics-specs > div:nth-child(-n + 4)::after {
     content: none;
   }
 
