@@ -147,3 +147,18 @@
     outline-offset: -3px;
   }
 }
+
+/* At 320-340px the chapter button, once it names the current chapter ("01 概要"),
+   leaves the Illusionculum brand 97-107px: its name's longest unit (イリュージョン,
+   109px) no longer fits, so it was clipped to "イリュージ…" over three lines. A
+   little less gutter and gap give the name back its two lines. */
+@media (max-width: 340px) {
+  #top .rxs-local-nav[data-chapters-open] .rxs-local-nav-inner {
+    padding-inline: 10px;
+    column-gap: 4px;
+  }
+
+  #top .saga-chapter-toggle {
+    padding-inline: 8px;
+  }
+}
