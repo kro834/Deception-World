@@ -1,11 +1,11 @@
 import { useEffect, useRef, useState, type ReactNode } from "react";
-import { GuardedLink } from "@/components/load-gate";
+import { GuardedLink, useLoadGate } from "@/components/load-gate";
 import { SideMenuTrigger } from "@/components/world/world-chrome";
 import { WORLD_ENTER_ASSETS } from "@/lib/asset-loader";
 import { mountLocalNavCurrent } from "@/lib/local-nav-current";
 
 import { sagaReadingChapters, type SagaReadingSite } from "@/lib/saga-reading-chapters";
-import { SPECIAL_SITE_TITLES } from "@/lib/special-site-sections";
+import { SPECIAL_SITE_PATHS, SPECIAL_SITE_TITLES } from "@/lib/special-site-sections";
 
 interface Props {
   site: SagaReadingSite;
@@ -16,7 +16,7 @@ interface Props {
 
 export function SagaChapterHeader({ site, brand, open, onOpenChange }: Props) {
   const headerRef = useRef<HTMLElement>(null);
-
+  const { go } = useLoadGate();
   const toggleRef = useRef<HTMLButtonElement>(null);
   const navRef = useRef<HTMLElement>(null);
   const [expanded, setExpanded] = useState(false);
@@ -140,20 +140,22 @@ export function SagaChapterHeader({ site, brand, open, onOpenChange }: Props) {
             if (
               !expanded ||
               !link ||
+              event.defaultPrevented ||
+              event.button !== 0 ||
               event.metaKey ||
               event.ctrlKey ||
               event.altKey ||
               event.shiftKey
             )
               return;
+            event.preventDefault();
             setExpanded(false);
-            const section = document.getElementById(link.hash.slice(1));
-            const heading = section?.querySelector<HTMLElement>("h2") ?? section;
-            if (heading) {
-              if (!heading.hasAttribute("tabindex")) heading.tabIndex = -1;
-              // Let the native fragment jump land before giving the heading focus.
-              window.requestAnimationFrame(() => heading.focus({ preventScroll: true }));
-            }
+            // Use the side menu's keyed history approach for the collapsed bar too.
+            void go({
+              to: SPECIAL_SITE_PATHS[site],
+              hash: link.hash.slice(1),
+              focusDestination: true,
+            });
           }}
           aria-label={SPECIAL_SITE_TITLES[site] + " ページ内ナビゲーション"}
         >
