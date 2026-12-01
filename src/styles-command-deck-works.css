@@ -335,6 +335,19 @@ html .command-deck .command-deck-works .command-deck-select :is(h1 > span, .comm
   outline-offset: -3px;
 }
 
+/* Keep the full target under a finger throughout a tap and its release. */
+html .command-deck .command-deck-works .command-deck-art-controls button,
+html .command-deck .command-deck-works .command-deck-art-controls button:is(:hover, :active) {
+  scale: none;
+  translate: none;
+  transition: none;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .command-deck-works .command-deck-art-controls button:active > :is(img, svg) {
+    scale: 0.94;
+  }
+}
+
 @media (hover: hover) {
   .command-deck-works .command-deck-scene-buttons a:hover {
     box-shadow: inset 0 0 0 1px var(--work-accent);

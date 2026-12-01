@@ -75,7 +75,7 @@
   }
 
   .cine-stage[data-work-shortcuts] .cine-title-lockup {
-    max-width: calc((100dvh - 2 * (var(--work-clearance) - var(--work-title-lift))) * 1.5);
+    max-width: calc((100dvh - 2 * (var(--work-clearance) - var(--work-title-center))) * 1.5 / var(--work-caption-factor, 1));
   }
 
   .cine-stage[data-work-shortcuts] :is(
@@ -178,6 +178,9 @@
 @media (max-width: 700px) and (orientation: portrait) {
   .cine-stage[data-work-shortcuts] {
     --work-deck-bottom: max(10vh, 72px);
+    /* The caption in styles-opening-elevation sits 7% below the artwork.
+       Its lower edge is 57% of the picture height from the image centre. */
+    --work-caption-factor: 1.14;
   }
 }
 
@@ -192,6 +195,13 @@
 @media (max-width: 360px) and (orientation: portrait) and (prefers-reduced-motion: reduce) {
   .cine-stage[data-work-shortcuts] {
     --work-button-height: var(--dw-btn-h-hero, 52px);
+  }
+}
+
+@media (max-width: 360px) and (min-height: 701px) and (orientation: portrait) {
+  .cine-stage[data-work-shortcuts] {
+    /* The wrapped phone caption hangs 18% below the artwork at this size. */
+    --work-caption-factor: 1.36;
   }
 }
 

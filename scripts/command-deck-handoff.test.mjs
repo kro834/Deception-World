@@ -55,6 +55,7 @@ function runtime({ reduced = false, economy = false, scene = 0, viewport, measur
       if (name === "@/lib/opening-logo") return { OPENING_LOGO_FIRST: { src: "/logo.webp" } };
       if (name === "@/lib/thumbnail-images") return { posterImage: () => ({}), launcherTile: (url) => url };
       if (name === "@/lib/rexonance-images") return { rexonanceImage: () => ({}) };
+      if (name === "@/lib/local-history-return") return { readLocalHistoryReturn: () => null, rememberLocalHistoryReturn() {} };
       if (name === "@/lib/command-deck-selection") return {
         readDeckSelection: () => null,
         saveDeckSelection: (_, selection) => saved.push(selection),

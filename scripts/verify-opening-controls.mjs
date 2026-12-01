@@ -330,6 +330,7 @@ async function checkReducedMotion(profile) {
 async function checkShortcutDestinations() {
   const profiles = [
     { name: "390x844", viewport: { width: 390, height: 844 }, to: "/dream-chapter" },
+    { name: "700x700", viewport: { width: 700, height: 700 }, to: "/final-stage" },
     { name: "1440x900", viewport: { width: 1440, height: 900 }, to: "/final-stage" },
   ];
   for (const profile of profiles) {

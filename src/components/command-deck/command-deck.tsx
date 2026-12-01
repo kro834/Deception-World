@@ -355,6 +355,7 @@ function DeckWorldEntry({
 
 /** Preserve the rider shelf on a dossier round trip within the same tab. */
 function RiderShelf({ children }: { children: ReactNode }) {
+  const router = useRouter();
   const shelf = useRef<HTMLDetailsElement>(null);
   useEffect(() => {
     const element = shelf.current;
@@ -363,15 +364,21 @@ function RiderShelf({ children }: { children: ReactNode }) {
     try {
       if (window.sessionStorage.getItem(key) === "open") element.open = true;
     } catch { /* Native disclosure also works with storage disabled. */ }
-    const previous = readLocalHistoryReturn()?.value;
-    if (previous) {
+    const restoreOrigin = () => {
+      const previous = readLocalHistoryReturn()?.value;
+      if (!previous) return;
       const origin = [...element.querySelectorAll("a")].find((a) => a.pathname === previous);
       if (origin) {
         element.open = true;
         origin.focus({ preventScroll: true });
         rememberLocalHistoryReturn({ value: "" });
       }
-    }
+    };
+    restoreOrigin();
+    // Back can cancel a pending dossier before React unmounts this shelf.
+    const stopRestore = router.subscribe("onResolved", ({ toLocation }) => {
+      if (toLocation.pathname === "/") restoreOrigin();
+    });
     const remember = () => {
       try {
         window.sessionStorage.setItem(key, element.open ? "open" : "closed");
@@ -383,10 +390,11 @@ function RiderShelf({ children }: { children: ReactNode }) {
     window.addEventListener("pagehide", remember);
     return () => {
       remember();
+      stopRestore();
       element.removeEventListener("toggle", remember);
       window.removeEventListener("pagehide", remember);
     };
-  }, []);
+  }, [router]);
   return (
     <details
       className="home-rider-shelf"
