@@ -69,8 +69,10 @@ export const WorldAnnexRecords = memo(function WorldAnnexRecords() {
       observer?.disconnect();
       void importWithRetry(() => import("./world-annex"), { isCancelled: () => !active }).then(
         (module) => {
-          if (!active) return;
+          // Kept even when the reader has already left (a tap right after a jump):
+          // Back then renders the whole annex at once, not its headings.
           cached = module;
+          if (!active) return;
           reader.resolve(module);
           setReady(true);
         },
