@@ -34,6 +34,7 @@ function GlimpseSwitcher({
   const baseId = useId();
   const current = glimpses[index];
   const count = glimpses.length;
+  const showTabs = count > 1 || !fullFrame;
   const go = (next: number) => setIndex((next + count) % count);
 
   const onKeyDown = (event: KeyboardEvent<HTMLDivElement>) => {
@@ -53,9 +54,9 @@ function GlimpseSwitcher({
     <div className="ep-glimpse">
       <div
         className="ep-glimpse-stage"
-        role="tabpanel"
-        id={`${baseId}-panel`}
-        aria-labelledby={`${baseId}-tab-${index}`}
+        role={showTabs ? "tabpanel" : undefined}
+        id={showTabs ? `${baseId}-panel` : undefined}
+        aria-labelledby={showTabs ? `${baseId}-tab-${index}` : undefined}
       >
         <img
           key={current.src}
@@ -68,9 +69,11 @@ function GlimpseSwitcher({
           decoding="async"
         />
         <p className="ep-glimpse-caption">
-          <span>
-            {String(index + 1).padStart(2, "0")} / {String(count).padStart(2, "0")}
-          </span>
+          {showTabs ? (
+            <span>
+              {String(index + 1).padStart(2, "0")} / {String(count).padStart(2, "0")}
+            </span>
+          ) : null}
           {current.label}
         </p>
         {count > 1 ? (
@@ -94,32 +97,34 @@ function GlimpseSwitcher({
           </>
         ) : null}
       </div>
-      <div className="ep-glimpse-strip" role="tablist" aria-label={label} onKeyDown={onKeyDown}>
-        {glimpses.map((glimpse, i) => (
-          <button
-            key={`${glimpse.src}-${glimpse.label}`}
-            type="button"
-            role="tab"
-            id={`${baseId}-tab-${i}`}
-            aria-selected={i === index}
-            aria-controls={`${baseId}-panel`}
-            tabIndex={i === index ? 0 : -1}
-            className={i === index ? "is-active" : undefined}
-            onClick={() => setIndex(i)}
-          >
-            <img
-              src={glimpse.thumbnail ?? glimpse.src}
-              alt=""
-              width={glimpse.width}
-              height={glimpse.height}
-              style={{ objectPosition: glimpse.pos }}
-              loading="lazy"
-              decoding="async"
-            />
-            <span className="ep-visually-hidden">{glimpse.label}</span>
-          </button>
-        ))}
-      </div>
+      {showTabs ? (
+        <div className="ep-glimpse-strip" role="tablist" aria-label={label} onKeyDown={onKeyDown}>
+          {glimpses.map((glimpse, i) => (
+            <button
+              key={`${glimpse.src}-${glimpse.label}`}
+              type="button"
+              role="tab"
+              id={`${baseId}-tab-${i}`}
+              aria-selected={i === index}
+              aria-controls={`${baseId}-panel`}
+              tabIndex={i === index ? 0 : -1}
+              className={i === index ? "is-active" : undefined}
+              onClick={() => setIndex(i)}
+            >
+              <img
+                src={glimpse.thumbnail ?? glimpse.src}
+                alt=""
+                width={glimpse.width}
+                height={glimpse.height}
+                style={{ objectPosition: glimpse.pos }}
+                loading="lazy"
+                decoding="async"
+              />
+              <span className="ep-visually-hidden">{glimpse.label}</span>
+            </button>
+          ))}
+        </div>
+      ) : null}
     </div>
   );
 }

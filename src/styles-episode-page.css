@@ -557,6 +557,11 @@ main.manager-page.episode-page {
   max-height: min(680px, 72svh);
 }
 
+.episode-page .ep-gallery .ep-glimpse-strip {
+  flex-wrap: wrap;
+  overflow: visible;
+}
+
 .episode-page .ep-gallery .ep-glimpse-stage img {
   object-fit: contain;
   animation: none;
