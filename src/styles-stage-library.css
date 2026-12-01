@@ -1214,6 +1214,14 @@ html[data-family="library"] .library-page .library-text-button {
   text-underline-offset: 4px;
 }
 
+/* The older sheet's hover (library.css) lost to the colour above, so the
+   clear-history link did not answer a mouse. */
+@media (hover: hover) and (pointer: fine) {
+  html[data-family="library"] .library-page .library-text-button:hover {
+    color: #ffffff;
+  }
+}
+
 html[data-family="library"] .library-page .library-search-chips {
   display: flex;
   flex-wrap: wrap;

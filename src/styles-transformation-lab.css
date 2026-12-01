@@ -1723,6 +1723,15 @@ html:is([data-world-effects="economy"], [data-rzn-constrained])
   font-weight: 650;
 }
 .lab-setup summary::marker { color: var(--lab-key); }
+/* A mouse gets an answer on the setup header: a thin line inside it in the
+   lab's key colour (an outline, so the header's box and paint stay as they
+   are). Keyboard focus keeps its own ring. */
+@media (hover: hover) and (pointer: fine) {
+  .lab-setup summary:hover:not(:focus-visible) {
+    outline: 1px solid color-mix(in srgb, var(--lab-key) 58%, transparent);
+    outline-offset: -3px;
+  }
+}
 .lab-setup-panels, .lab-records {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));

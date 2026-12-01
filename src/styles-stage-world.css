@@ -1655,6 +1655,33 @@ html[data-family="world"]:root
   outline-offset: -3px;
 }
 
+/* A mouse gets an answer on the tabs again: the segment under the pointer
+   takes a faint wash of the rail's light and its label goes full white. The
+   older pill hover (styles-frosted-controls.css) was painted over by the
+   transparent segments above, so the rails, with no hover at all, read as
+   plain text. The selected segment already wears the lit plate, so it keeps
+   it. Colour only, instant: nothing moves and nothing animates. */
+@media (hover: hover) and (pointer: fine) {
+  html[data-family="world"]:root
+    body
+    main.site-shell.film-edition.mirage-edition
+    :is(#manager-archive .manager-archive-tabs, .world-column-index > .world-column-tabs, #riders .rider-tabs)
+    > button[role="tab"]:not([aria-selected="true"]):hover {
+    background: rgb(var(--sw-light-rgb) / 9%) !important;
+    color: #fff;
+  }
+
+  html[data-family="world"]:root
+    body
+    main.site-shell.film-edition.mirage-edition
+    :is(#manager-archive .manager-archive-tabs, .world-column-index > .world-column-tabs, #riders .rider-tabs)
+    > button[role="tab"]:not([aria-selected="true"]):hover
+    > :is(small, i) {
+    color: var(--sw-light);
+    opacity: 1;
+  }
+}
+
 /* ================================================================
    8. WORLD COLUMN: a reading plate in the story's light
    ================================================================ */
