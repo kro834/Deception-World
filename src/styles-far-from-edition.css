@@ -2894,3 +2894,83 @@ html[data-family="special"]
     box-shadow: none;
   }
 }
+
+/* Let the hero artwork, chapter type and exhibit surfaces carry the hierarchy. */
+@media (forced-colors: none) and (prefers-contrast: no-preference) {
+  html[data-family="special"] body #top.rxs-page.rxs-page.ffs-page[data-command-special]:not(#ff-e)
+    > .ffs-hero .rxs-hero-ambient {
+    background:
+      radial-gradient(ellipse at 74% 36%, rgb(84 152 255 / 28%), transparent 65%),
+      radial-gradient(ellipse at 82% 78%, rgb(255 215 122 / 17%), transparent 59%),
+      linear-gradient(132deg, #0b1634, #050b20 54%, #02040c);
+  }
+
+  html[data-family="special"] body #top.rxs-page.rxs-page.ffs-page[data-command-special]:not(#ff-e)
+    > .ffs-hero :is(.ffs-aperture-grid, .ffs-aperture-graduations, .ffs-ring.is-violet) {
+    visibility: hidden;
+  }
+
+  html[data-family="special"] body #top.rxs-page.rxs-page.ffs-page[data-command-special]:not(#ff-e)
+    #ffs-chapter-map {
+    border-color: transparent;
+    box-shadow: none;
+  }
+
+  html[data-family="special"] body #top.rxs-page.rxs-page.ffs-page[data-command-special]:not(#ff-e)
+    #ffs-chapter-map a:not(:hover, :focus-visible, :active, [aria-current]) {
+    border-color: transparent;
+    background: rgb(146 201 255 / 10%);
+    box-shadow: none;
+  }
+
+  html[data-family="special"] body #top.rxs-page.rxs-page.ffs-page[data-command-special]:not(#ff-e)
+    #ffs-chapter-map a:first-child:not(:hover, :focus-visible, :active, [aria-current]) {
+    background:
+      radial-gradient(ellipse at 74% 24%, rgb(127 230 255 / 17%), transparent 68%),
+      #101e3e;
+  }
+
+  html[data-family="special"] body #top.rxs-page.rxs-page.ffs-page[data-command-special]:not(#ff-e)
+    > .rxs-section:not(.ffs-suitup) > .rxs-section-heading {
+    background: none;
+    border-color: transparent;
+    box-shadow: none;
+  }
+
+  html[data-family="special"] body #top.rxs-page.rxs-page.ffs-page[data-command-special]:not(#ff-e)
+    > .rxs-section:not(.ffs-suitup) > .rxs-section-heading::after {
+    background: none;
+    box-shadow: none;
+  }
+}
+
+@media (forced-colors: none) and (prefers-contrast: no-preference) and (not (prefers-reduced-transparency: reduce)) {
+  html[data-family="special"] body #top.rxs-page.rxs-page.ffs-page[data-command-special]:not(#ff-e)
+    :is(
+      #p16 .ffs-p16-lineage,
+      #p16 .ffs-p16-overview,
+      #p16 .ffs-p16-summary,
+      :is(#theories, #system, #authority) .ffs-articles > article,
+      #arsenal .ffs-weapons > li,
+      #finishers .ffs-finisher
+    ) {
+    border-color: transparent;
+    background:
+      radial-gradient(ellipse at top left, color-mix(in srgb, var(--ffs-accent, #9cf1ff) 13%, transparent), transparent 66%),
+      #0c1530;
+    box-shadow: none;
+  }
+
+  html[data-family="special"] body #top.rxs-page.rxs-page.ffs-page[data-command-special]:not(#ff-e)
+    :is(
+      #p16 .ffs-p16-lineage,
+      #p16 .ffs-p16-overview,
+      #p16 .ffs-p16-summary,
+      :is(#theories, #system, #authority) .ffs-articles > article,
+      #arsenal .ffs-weapons > li,
+      #finishers .ffs-finisher
+    )::before {
+    background: none;
+    box-shadow: none;
+  }
+}

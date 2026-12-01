@@ -1437,3 +1437,88 @@ html:not([data-world-effects="economy"]) .rxs-page.rxs-page.rxs-rexonance-page >
     scale: 1;
   }
 }
+
+/* Keep the orbit and chapter numerals as accents. Give reading panels one surface. */
+@media (forced-colors: none) and (prefers-contrast: no-preference) {
+  html[data-family="special"] body #top.rxs-page.rxs-page.rxs-page.rxs-rexonance-page[data-command-special]:not(#rxl):not(#rxa)
+    > .rxs-hero :is(.rxs-orbit-b, .rxp-ring.is-violet) {
+    visibility: hidden;
+  }
+
+  html[data-family="special"] body #top.rxs-page.rxs-page.rxs-page.rxs-rexonance-page[data-command-special]:not(#rxl):not(#rxa)
+    > .rxs-chapter-index.rxe-chapter-map {
+    border-color: transparent;
+    background:
+      radial-gradient(ellipse at 20% 40%, rgb(93 175 225 / 16%), transparent 66%),
+      #091423;
+    box-shadow: none;
+  }
+
+  html[data-family="special"] body #top.rxs-page.rxs-page.rxs-page.rxs-rexonance-page[data-command-special]:not(#rxl):not(#rxa)
+    > .rxe-chapter-map::before {
+    opacity: 0.48;
+    filter: none;
+  }
+
+  html[data-family="special"] body #top.rxs-page.rxs-page.rxs-page.rxs-rexonance-page[data-command-special]:not(#rxl):not(#rxa)
+    > .rxe-chapter-map > a:not(:hover, :focus-visible, :active, [aria-current]) {
+    border-color: transparent;
+    background: rgb(139 205 255 / 10%);
+    box-shadow: none;
+  }
+
+  html[data-family="special"] body #top.rxs-page.rxs-page.rxs-page.rxs-rexonance-page[data-command-special]:not(#rxl):not(#rxa)
+    > .rxe-chapter-map > a:not(:hover, :focus-visible, :active, [aria-current]) > b {
+    border-color: transparent;
+    background: rgb(121 232 255 / 12%);
+    box-shadow: none;
+  }
+
+  html[data-family="special"] body #top.rxs-page.rxs-page.rxs-page.rxs-rexonance-page[data-command-special]:not(#rxl):not(#rxa)
+    > :is(#performance, #p14, #stages, #system) > .rxs-section-heading {
+    border-color: transparent;
+    background: none;
+    box-shadow: none;
+  }
+
+  html[data-family="special"] body #top.rxs-page.rxs-page.rxs-page.rxs-rexonance-page[data-command-special]:not(#rxl):not(#rxa)
+    > :is(#performance, #p14, #stages, #system) > .rxs-section-heading::after {
+    opacity: 0.25;
+    box-shadow: none;
+  }
+}
+
+@media (forced-colors: none) and (prefers-contrast: no-preference) and (not (prefers-reduced-transparency: reduce)) {
+  html[data-family="special"] body #top.rxs-page.rxs-page.rxs-page.rxs-rexonance-page[data-command-special]:not(#rxl):not(#rxa)
+    > :is(#p14, #system) :is(.rxs-p14-overview > figure, .rxs-system-grid > article:nth-child(n)) {
+    --rxs-surface-tint: 121 232 255;
+    border-color: transparent;
+    background:
+      radial-gradient(ellipse at top left, rgb(var(--rxs-surface-tint) / 12%), transparent 68%),
+      #0d1a2a;
+    box-shadow: none;
+  }
+
+  html[data-family="special"] body #top.rxs-page.rxs-page.rxs-page.rxs-rexonance-page[data-command-special]:not(#rxl):not(#rxa)
+    > #system > .rxs-system-grid > article:nth-child(2) {
+    --rxs-surface-tint: 182 163 255;
+  }
+
+  html[data-family="special"] body #top.rxs-page.rxs-page.rxs-page.rxs-rexonance-page[data-command-special]:not(#rxl):not(#rxa)
+    > #system > .rxs-system-grid > article:nth-child(3) {
+    --rxs-surface-tint: 242 216 150;
+  }
+
+  html[data-family="special"] body #top.rxs-page.rxs-page.rxs-page.rxs-rexonance-page[data-command-special]:not(#rxl):not(#rxa)
+    > :is(#p14, #system) :is(.rxs-p14-overview > figure, .rxs-system-grid, .rxs-system-grid > article)::before {
+    background: none;
+    box-shadow: none;
+  }
+
+  html[data-family="special"] body #top.rxs-page.rxs-page.rxs-page.rxs-rexonance-page[data-command-special]:not(#rxl):not(#rxa)
+    > #system > .rxs-system-grid {
+    border-color: transparent;
+    background: none;
+    box-shadow: none;
+  }
+}

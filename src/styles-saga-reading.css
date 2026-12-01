@@ -162,3 +162,128 @@
     padding-inline: 8px;
   }
 }
+
+/* These two editions share the reading surfaces. Keep their chapter rings
+   and typography, and give the surrounding panels one tinted fill. */
+@media (forced-colors: none) and (prefers-contrast: no-preference) and (not (prefers-reduced-transparency: reduce)) {
+  #top.ics-page {
+    --saga-reading-panel: linear-gradient(145deg, #20233b, #111627 70%);
+    --saga-reading-feature: linear-gradient(145deg, #312239, #151a2d 72%);
+  }
+
+  #top.mus-page {
+    --saga-reading-panel: linear-gradient(145deg, #1d3036, #101c26 70%);
+    --saga-reading-feature: linear-gradient(145deg, #27383f, #15202d 72%);
+  }
+
+  html[data-family="special"]
+    body
+    #top.rxs-page:is(.ics-page, .mus-page)[data-command-special]:not(#ring-b):not(#ring-c)
+    :is(.ics-chapter > .ics-heading, .mus-chapter > .mus-head, .mus-compare > h3) {
+    background: none;
+    border-color: transparent;
+    box-shadow: none;
+  }
+
+  html[data-family="special"]
+    body
+    #top.rxs-page:is(.ics-page, .mus-page)[data-command-special]:not(#ring-b):not(#ring-c)
+    :is(.ics-chapter > .ics-heading, .mus-chapter > .mus-head)::after {
+    content: none;
+  }
+
+  html[data-family="special"]
+    body
+    #top.rxs-page:is(.ics-page, .mus-page)[data-command-special]
+    :is(.ics-chapter + .ics-chapter:not(.ics-subchapter), .mus-chapter:not(.mus-sub))::before {
+    border-color: transparent;
+    background: none;
+  }
+
+  html[data-family="special"]
+    body
+    #top.rxs-page:is(.ics-page, .mus-page)[data-command-special]:not(#ring-b):not(#ring-c)
+    :is(
+      .ics-specs > div,
+      .ics-hero-calls b,
+      .mus-calls > li,
+      .ics-articles > article,
+      .ics-evaluations > article,
+      .ics-table-scroll,
+      .mus-specs > div,
+      .mus-specs > div[data-dual],
+      .mus-spec-forms > span,
+      .mus-table-wrap,
+      .mus-article,
+      .mus-weapons > li
+    ) {
+    border-color: transparent;
+    background: var(--saga-reading-panel);
+    box-shadow: none;
+  }
+
+  html[data-family="special"]
+    body
+    #top.rxs-page:is(.ics-page, .mus-page)[data-command-special]:not(#ring-b):not(#ring-c)
+    :is(
+      .ics-hero .ics-title-ultra,
+      .ics-hero-calls > li:last-child b,
+      .ics-specs > div:nth-child(-n + 4),
+      .ics-finisher,
+      .mus-hero .mus-hero-ultra,
+      .mus-calls > li:last-child,
+      .mus-specs > div[data-lead],
+      .mus-finisher[data-tier]
+    ) {
+    border-color: transparent;
+    background: var(--saga-reading-feature);
+    box-shadow: none;
+  }
+
+  html[data-family="special"]
+    body
+    #top.rxs-page:is(.ics-page, .mus-page)[data-command-special]:not(#ring-b):not(#ring-c)
+    :is(.ics-card-no, .mus-article-no),
+  html[data-family="special"]
+    body
+    #top.rxs-page:is(.ics-page, .mus-page)[data-command-special]:not(#ring-b):not(#ring-c)
+    :is(.ics-hero-calls, .mus-calls)
+    > li::before {
+    border-color: transparent;
+    background: none;
+    box-shadow: none;
+  }
+
+  /* Keep the form controls and illustration treatments in their own sheets.
+     Suppress only the brackets and rails on the static reading surfaces. */
+  html[data-family="special"]
+    body
+    #top.rxs-page:is(.ics-page, .mus-page)[data-command-special]:not(#ring-b):not(#ring-c)
+    .mus-article::before,
+  html[data-family="special"]
+    body
+    #top.rxs-page.mus-page[data-command-special]:not(#ring-b):not(#ring-c)
+    :is(.mus-article, .mus-weapons > li, .mus-table-wrap)::after {
+    content: none;
+  }
+
+  @media (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) {
+    html:not([data-world-effects="economy"]):not([data-rzn-constrained])[data-family="special"]
+      body
+      #top.rxs-page:is(.ics-page, .mus-page)[data-command-special]:not(#ring-b):not(#ring-c)
+      :is(
+        .ics-hero-calls b,
+        .mus-calls > li,
+        .ics-specs > div,
+        .ics-articles > article,
+        .ics-evaluations > article,
+        .ics-finisher,
+        .mus-specs > div,
+        .mus-article,
+        .mus-weapons > li,
+        .mus-finisher
+      ):hover:not(:active) {
+      box-shadow: none;
+    }
+  }
+}
