@@ -10,9 +10,9 @@ import ts from "typescript";
 
 const require = createRequire(import.meta.url);
 const read = (path) => readFileSync(new URL(`../${path}`, import.meta.url), "utf8");
-const component = (name, state = undefined) => {
+const component = (name, state = undefined, path = `src/components/rexonance-saga/${name}.tsx`) => {
   const exports = {};
-  const source = read(`src/components/rexonance-saga/${name}.tsx`);
+  const source = read(path);
   const control = { state };
   runInNewContext(
     ts.transpileModule(source, {
@@ -39,6 +39,10 @@ const component = (name, state = undefined) => {
               },
             ],
           };
+        if (name === "@/components/special/saga-chapter-map")
+          return component("SagaChapterMap", undefined, "src/components/special/saga-chapter-map.tsx");
+        if (name === "@/lib/reveal-saga-form-tab")
+          return component("revealSagaFormTab", undefined, "src/lib/reveal-saga-form-tab.ts");
         if (name === "@/lib/rexonance-images") return { rexonanceImage: () => ({}) };
         return require(name);
       },
@@ -48,6 +52,7 @@ const component = (name, state = undefined) => {
 };
 const elements = (tree) => {
   if (!React.isValidElement(tree)) return [];
+  if (typeof tree.type === "function") return elements(tree.type(tree.props));
   return [tree, ...React.Children.toArray(tree.props.children).flatMap(elements)];
 };
 

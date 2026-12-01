@@ -36,9 +36,11 @@ test("refinement assets are delivered by their own routes", () => {
 test("Rexonance chapter shortcuts use native anchors with real section targets", () => {
   const source = read("src/components/rexonance-saga/rexonance-saga.tsx");
   const editorial = read("src/components/rexonance-saga/rexonance-editorial.tsx");
+  const chapterMap = read("src/components/special/saga-chapter-map.tsx");
   const guide = read("src/components/rexonance-saga/rexonance-assembly-guide.tsx");
   assert.match(source, /<RexonanceChapterMap\s*\/>/);
-  const index = editorial.match(/<nav className="rxs-chapter-index\b[^>]*>[\s\S]*?<\/nav>/)?.[0];
+  assert.match(editorial, /<SagaChapterMap\b[\s\S]*?chapters=\{CHAPTERS\}/);
+  const index = chapterMap.match(/<nav className=\{`rxs-chapter-index[^>]*>[\s\S]*?<\/nav>/)?.[0];
   assert.ok(index);
   assert.match(index, /aria-label=/);
   assert.match(index, /<a key=\{chapter.href\} href=\{chapter.href\}>/);

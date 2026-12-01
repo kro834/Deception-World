@@ -1,0 +1,149 @@
+/* Keep the selected transformation and its lab entry together, including at text zoom. */
+#top .mus-ending-panel,
+#top .ics-ending .ics-assembly-controls {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 0.75rem;
+}
+
+#top :is(.mus-ending-panel, .ics-assembly-controls) .saga-form-lab-link {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 44px;
+  max-width: 100%;
+  padding-inline: 1rem;
+  border: 1px solid currentColor;
+  border-radius: 100vmax;
+  color: inherit;
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
+}
+
+/* On a short landscape screen the portrait art and title share the first row. */
+@media (min-width: 600px) and (max-width: 1099px) and (max-height: 540px) and (orientation: landscape) {
+  #top.rxs-page.ics-page > .ics-hero,
+  #top.rxs-page.mus-page > .mus-hero {
+    display: grid;
+    grid-template-columns: minmax(0, 2fr) minmax(0, 3fr);
+    grid-template-areas: "visual copy";
+    align-items: center;
+    gap: clamp(16px, 3vw, 36px);
+    padding: 20px clamp(16px, 4vw, 48px) 48px;
+  }
+
+  #top.rxs-page.ics-page > .ics-hero > .ics-hero-visual,
+  #top.rxs-page.mus-page > .mus-hero > .mus-hero-visual {
+    grid-area: visual;
+    align-self: start;
+    justify-self: center;
+    height: auto;
+    width: min(100%, max(140px, calc((100svh - var(--rxs-local-nav-reserve, 62px) - 40px) * 0.75)));
+    aspect-ratio: 3 / 4;
+  }
+
+  #top.rxs-page.ics-page > .ics-hero > .rxs-hero-copy,
+  #top.rxs-page.mus-page > .mus-hero > .mus-hero-copy {
+    grid-area: copy;
+    min-width: 0;
+    margin: 0;
+    padding: 0;
+  }
+
+  #top.rxs-page.ics-page > .ics-hero .ics-title-name,
+  #top.rxs-page.mus-page > .mus-hero .mus-hero-name {
+    font-size: clamp(28px, 4vw, 42px);
+  }
+}
+
+.saga-chapter-toggle {
+  display: none;
+}
+
+@media (max-width: 1099.98px) {
+  #top .rxs-local-nav[data-chapters-open] .rxs-local-nav-inner {
+    grid-template-columns: minmax(0, 1fr) auto 48px;
+    gap: 6px;
+  }
+
+  #top .rxs-local-nav[data-chapters-open] .rxs-brand {
+    min-width: 0;
+    overflow: hidden;
+  }
+
+  #top .saga-chapter-toggle {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    min-width: 44px;
+    min-height: 44px;
+    padding: 0 9px;
+    color: inherit;
+    border: 1px solid rgb(var(--cs-key-rgb, 153 202 225) / 62%);
+    border-radius: 24px;
+    background: #111925;
+    font: inherit;
+    font-size: 13px;
+    white-space: nowrap;
+  }
+
+  #top .saga-chapter-toggle::after {
+    content: "";
+    width: 6px;
+    height: 6px;
+    border: solid currentColor;
+    border-width: 0 1.5px 1.5px 0;
+    transform: translateY(-2px) rotate(45deg);
+  }
+
+  #top .saga-chapter-toggle[aria-expanded="true"]::after {
+    transform: translateY(2px) rotate(225deg);
+  }
+
+  #top .rxs-local-nav #saga-reading-chapters {
+    display: none;
+  }
+
+  #top .rxs-local-nav[data-chapters-open="true"] #saga-reading-chapters {
+    position: absolute;
+    inset: 100% max(8px, env(safe-area-inset-right)) auto auto;
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 4px;
+    box-sizing: border-box;
+    width: min(21rem, calc(100% - 16px));
+    max-height: calc(100dvh - var(--rxs-local-nav-reserve, 65px) - 8px);
+    padding: 8px;
+    overflow: auto;
+    visibility: visible;
+    border: 1px solid currentColor;
+    border-radius: 14px;
+    background: #101824;
+  }
+
+  #top .rxs-local-nav #saga-reading-chapters a {
+    position: relative;
+    inset: auto;
+    display: flex;
+    width: auto;
+    min-width: 44px;
+    height: auto;
+    min-height: 44px;
+    align-items: center;
+    justify-content: start;
+    gap: 0.5em;
+    padding-inline: 12px;
+    overflow: visible;
+    visibility: visible;
+    pointer-events: auto;
+  }
+
+  #top .saga-chapter-toggle:focus-visible,
+  #top #saga-reading-chapters a:focus-visible {
+    outline: 2px solid currentColor;
+    outline-offset: -3px;
+  }
+}

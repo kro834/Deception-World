@@ -1,13 +1,14 @@
+import { SagaSectionHeading } from "@/components/special/saga-section-heading";
 import { Fragment, useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { withWordBreaks } from "@/lib/name-breaks";
 import { GuardedLink } from "@/components/load-gate";
 import { DisplayName } from "@/components/name-text";
 import { FormSlider } from "@/components/special/form-slider";
-import { SideMenuLayer, SideMenuTrigger } from "@/components/world/world-chrome";
+import { SideMenuLayer } from "@/components/world/world-chrome";
 import { useWorldMode } from "@/components/world/use-world-mode";
 import { WORLD_ENTER_ASSETS } from "@/lib/asset-loader";
 import { initRail } from "@/lib/liquid/boot.js";
-import { mountLocalNavCurrent } from "@/lib/local-nav-current";
+import { SagaChapterHeader } from "@/components/special/saga-chapter-header";
 import {
   ILLUSIONCULUM_ARTWORK,
   ILLUSIONCULUM_CUTOUT_SIZE,
@@ -257,33 +258,6 @@ export function IllusionculumSaga() {
     };
   }, [selectForm]);
 
-  useEffect(() => mountLocalNavCurrent(pageRef.current?.querySelector(".rxs-local-nav nav")), []);
-
-  // The page's top reserve follows the bar's real height (text enlargement,
-  // a wrapped brand), as on the Rexonance and Final Stage pages.
-  useEffect(() => {
-    const page = pageRef.current;
-    const nav = page?.querySelector<HTMLElement>(".rxs-local-nav");
-    if (!page || !nav) return;
-    const syncNavReserve = () => {
-      const reserve = `${Math.ceil(nav.getBoundingClientRect().height)}px`;
-      if (page.style.getPropertyValue("--rxs-local-nav-reserve") !== reserve)
-        page.style.setProperty("--rxs-local-nav-reserve", reserve);
-    };
-    const observer =
-      typeof ResizeObserver === "undefined" ? null : new ResizeObserver(syncNavReserve);
-    observer?.observe(nav);
-    window.addEventListener("resize", syncNavReserve, { passive: true });
-    window.visualViewport?.addEventListener("resize", syncNavReserve, { passive: true });
-    syncNavReserve();
-    return () => {
-      observer?.disconnect();
-      window.removeEventListener("resize", syncNavReserve);
-      window.visualViewport?.removeEventListener("resize", syncNavReserve);
-      page.style.removeProperty("--rxs-local-nav-reserve");
-    };
-  }, []);
-
   // The other forms' pictures, decoded in idle time once #forms is near.
   useEffect(() => {
     const target = document.getElementById("forms");
@@ -363,49 +337,17 @@ export function IllusionculumSaga() {
       {/* Entry transition: prepared, renders nothing, never blocks paint. */}
       <IllusionculumEntryTransition />
 
-      <header className="rxs-local-nav">
-        <div className="rxs-local-nav-inner">
-          <GuardedLink
-            className="rxs-brand"
-            to="/world"
-            hash="top"
-            assets={WORLD_ENTER_ASSETS}
-            aria-label="ディセプションワールドへ戻る"
-          >
+      <SagaChapterHeader
+        site="illusionculum"
+        brand={
+          <>
             <span lang="en">ILLUSIONCULUM</span>
-            <b>
-              <DisplayName value="イリュージョンクルムサーガ" />
-            </b>
-          </GuardedLink>
-          {/* The six chapters, numbered; a chapter stays lit through its
-              sub-chapters. The side menu lists every section. */}
-          <nav aria-label="イリュージョンクルムサーガ ページ内ナビゲーション">
-            <a href="#overview" data-local-nav-through="specs comparison" className="dg-control">
-              <span aria-hidden="true">01</span> 概要
-            </a>
-            <a href="#suitup" data-local-nav-through="illusionculum-assembly-runway" className="dg-control">
-              <span aria-hidden="true">02</span> 変身
-            </a>
-            <a href="#forms" className="dg-control">
-              <span aria-hidden="true">03</span> 形態
-            </a>
-            <a href="#armour" className="dg-control">
-              <span aria-hidden="true">04</span> 装甲
-            </a>
-            <a href="#arsenal" className="dg-control">
-              <span aria-hidden="true">05</span> 武装
-            </a>
-            <a href="#abilities" data-local-nav-through="finishers" className="dg-control">
-              <span aria-hidden="true">06</span> 能力
-            </a>
-          </nav>
-          <SideMenuTrigger
-            className="rxs-menu-trigger"
-            open={menuOpen}
-            onOpenChange={setMenuOpen}
-          />
-        </div>
-      </header>
+            <b><DisplayName value="イリュージョンクルムサーガ" /></b>
+          </>
+        }
+        open={menuOpen}
+        onOpenChange={setMenuOpen}
+      />
 
       <SideMenuLayer context="illusionculum" open={menuOpen} onOpenChange={setMenuOpen} />
       <IllusionculumRail />
@@ -464,16 +406,9 @@ export function IllusionculumSaga() {
         className="rxs-section ics-chapter ics-overview"
         aria-labelledby="ics-overview-title"
       >
-        <header className="rxs-section-heading ics-heading rxs-reveal">
-          <b className="ics-numeral" aria-hidden="true">
-            01
-          </b>
+        <SagaSectionHeading variant="illusionculum" number="01" plate="figure">
           <h2 id="ics-overview-title">概要</h2>
-          <span className="ics-heading-plate" data-plate="figure" aria-hidden="true" />
-          <i className="rb-ring ring-enter ring-enter-spin ring-bounce" aria-hidden="true">
-            <b />
-          </i>
-        </header>
+        </SagaSectionHeading>
         <div className="ics-overview-body">
           {/* The owner's first sentence leads; the rest, complete and in
               order, opens under 「詳しく」. The two pictures carry the idea:
@@ -546,15 +481,9 @@ export function IllusionculumSaga() {
       >
         {/* The chapter's head over the selector, as every chapter's (the
             Far From and Meta Unitas #stages). */}
-        <header className="rxs-section-heading ics-heading rxs-reveal">
-          <b className="ics-numeral" aria-hidden="true">
-            03
-          </b>
+        <SagaSectionHeading variant="illusionculum" number="03">
           <h2 id="ics-forms-title">形態段階</h2>
-          <i className="rb-ring ring-enter ring-enter-spin ring-bounce" aria-hidden="true">
-            <b />
-          </i>
-        </header>
+        </SagaSectionHeading>
         <div className="rxs-stage-switcher ics-form-switcher rxs-reveal">
           <FormSlider
             ref={formTabsRef}
@@ -635,16 +564,9 @@ export function IllusionculumSaga() {
         className="rxs-section ics-chapter ics-armour"
         aria-labelledby="ics-armour-title"
       >
-        <header className="rxs-section-heading ics-heading rxs-reveal">
-          <b className="ics-numeral" aria-hidden="true">
-            04
-          </b>
+        <SagaSectionHeading variant="illusionculum" number="04" plate="helm">
           <h2 id="ics-armour-title">装甲・外観</h2>
-          <span className="ics-heading-plate" data-plate="helm" aria-hidden="true" />
-          <i className="rb-ring ring-enter ring-enter-spin ring-bounce" aria-hidden="true">
-            <b />
-          </i>
-        </header>
+        </SagaSectionHeading>
         <Articles items={ILLUSIONCULUM_SAGA.armour} label="装甲・外観" details={{ 0: "helm" }} />
       </section>
 
@@ -654,16 +576,9 @@ export function IllusionculumSaga() {
         className="rxs-section ics-chapter ics-arsenal"
         aria-labelledby="ics-arsenal-title"
       >
-        <header className="rxs-section-heading ics-heading rxs-reveal">
-          <b className="ics-numeral" aria-hidden="true">
-            05
-          </b>
+        <SagaSectionHeading variant="illusionculum" number="05" plate="orb">
           <h2 id="ics-arsenal-title">専用武装</h2>
-          <span className="ics-heading-plate" data-plate="orb" aria-hidden="true" />
-          <i className="rb-ring ring-enter ring-enter-spin ring-bounce" aria-hidden="true">
-            <b />
-          </i>
-        </header>
+        </SagaSectionHeading>
         <Articles
           items={ILLUSIONCULUM_SAGA.arsenal}
           label="専用武装"
@@ -677,16 +592,9 @@ export function IllusionculumSaga() {
         className="rxs-section ics-chapter ics-abilities"
         aria-labelledby="ics-abilities-title"
       >
-        <header className="rxs-section-heading ics-heading rxs-reveal">
-          <b className="ics-numeral" aria-hidden="true">
-            06
-          </b>
+        <SagaSectionHeading variant="illusionculum" number="06" plate="reactor">
           <h2 id="ics-abilities-title">固有能力</h2>
-          <span className="ics-heading-plate" data-plate="reactor" aria-hidden="true" />
-          <i className="rb-ring ring-enter ring-enter-spin ring-bounce" aria-hidden="true">
-            <b />
-          </i>
-        </header>
+        </SagaSectionHeading>
         <Articles items={ILLUSIONCULUM_SAGA.abilities} label="固有能力" />
       </section>
 
@@ -696,12 +604,9 @@ export function IllusionculumSaga() {
         className="rxs-section ics-chapter ics-subchapter ics-finishers"
         aria-labelledby="ics-finishers-title"
       >
-        <header className="rxs-section-heading ics-heading rxs-reveal">
+        <SagaSectionHeading variant="illusionculum">
           <h2 id="ics-finishers-title">必殺技</h2>
-          <i className="rb-ring ring-enter ring-enter-spin ring-bounce" aria-hidden="true">
-            <b />
-          </i>
-        </header>
+        </SagaSectionHeading>
         <div className="ics-finisher-list">
           {ILLUSIONCULUM_SAGA.finishers.map((finisher, index) => (
             <article key={finisher.name} className="ics-finisher rxs-reveal" data-rank={index + 1}>

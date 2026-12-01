@@ -1,7 +1,8 @@
+import { SagaSectionHeading } from "@/components/special/saga-section-heading";
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { GuardedLink } from "@/components/load-gate";
 import { FormSlider } from "@/components/special/form-slider";
-import { SideMenuLayer, SideMenuTrigger } from "@/components/world/world-chrome";
+import { SideMenuLayer } from "@/components/world/world-chrome";
 import { useWorldMode } from "@/components/world/use-world-mode";
 import {
   FAR_FROM_SAGA_ENTER_ASSETS,
@@ -9,7 +10,7 @@ import {
   WORLD_ENTER_ASSETS,
 } from "@/lib/asset-loader";
 import { initRail } from "@/lib/liquid/boot.js";
-import { mountLocalNavCurrent } from "@/lib/local-nav-current";
+import { SagaChapterHeader } from "@/components/special/saga-chapter-header";
 import {
   META_UNITAS_ARTWORK,
   META_UNITAS_KEY_VISUAL,
@@ -199,39 +200,6 @@ export function MetaUnitasSaga() {
     };
   }, [selectStage]);
 
-  useEffect(() => mountLocalNavCurrent(pageRef.current?.querySelector(".rxs-local-nav nav")), []);
-
-  // The page's top reserve follows the bar's real height (a larger text
-  // size wraps it), as the other special sites keep it: measured on layout
-  // and font changes, never on scroll.
-  useEffect(() => {
-    const page = pageRef.current;
-    const nav = page?.querySelector<HTMLElement>(".rxs-local-nav");
-    if (!page || !nav) return;
-    let frame = 0;
-    const sync = () => {
-      frame = 0;
-      const reserve = `${Math.ceil(nav.getBoundingClientRect().height)}px`;
-      if (page.style.getPropertyValue("--rxs-local-nav-reserve") !== reserve)
-        page.style.setProperty("--rxs-local-nav-reserve", reserve);
-    };
-    const queue = () => {
-      if (!frame) frame = window.requestAnimationFrame(sync);
-    };
-    const observer = typeof ResizeObserver === "undefined" ? null : new ResizeObserver(queue);
-    observer?.observe(nav);
-    window.addEventListener("resize", queue, { passive: true });
-    document.fonts?.addEventListener("loadingdone", queue);
-    sync();
-    return () => {
-      observer?.disconnect();
-      window.removeEventListener("resize", queue);
-      document.fonts?.removeEventListener("loadingdone", queue);
-      if (frame) window.cancelAnimationFrame(frame);
-      page.style.removeProperty("--rxs-local-nav-reserve");
-    };
-  }, []);
-
   // ウルトラ's key visual, decoded in idle time once #stages is near.
   useEffect(() => {
     const target = document.getElementById("stages");
@@ -298,46 +266,12 @@ export function MetaUnitasSaga() {
       data-command-special=""
       data-motion-ready={motionReady ? "true" : "false"}
     >
-      <header className="rxs-local-nav">
-        <div className="rxs-local-nav-inner">
-          <GuardedLink
-            className="rxs-brand"
-            to="/world"
-            hash="top"
-            assets={WORLD_ENTER_ASSETS}
-            aria-label="ディセプションワールドへ戻る"
-          >
-            <b>メタ・ウニタスサーガ</b>
-          </GuardedLink>
-          {/* The six chapters, numbered, in /illusionculum-saga's order; a
-              chapter stays lit through its sub-chapters. */}
-          <nav aria-label="メタ・ウニタスサーガ ページ内ナビゲーション">
-            <a href="#overview" data-local-nav-through="specs performance" className="dg-control">
-              <span aria-hidden="true">01</span> 概要
-            </a>
-            <a href="#suitup" data-local-nav-through="meta-unitas-runway" className="dg-control">
-              <span aria-hidden="true">02</span> 変身
-            </a>
-            <a href="#stages" className="dg-control">
-              <span aria-hidden="true">03</span> 形態
-            </a>
-            <a href="#armor" className="dg-control">
-              <span aria-hidden="true">04</span> 装甲
-            </a>
-            <a href="#arsenal" className="dg-control">
-              <span aria-hidden="true">05</span> 武装
-            </a>
-            <a href="#abilities" data-local-nav-through="system finishers" className="dg-control">
-              <span aria-hidden="true">06</span> 能力
-            </a>
-          </nav>
-          <SideMenuTrigger
-            className="rxs-menu-trigger"
-            open={menuOpen}
-            onOpenChange={setMenuOpen}
-          />
-        </div>
-      </header>
+      <SagaChapterHeader
+        site="meta-unitas"
+        brand={<b>メタ・ウニタスサーガ</b>}
+        open={menuOpen}
+        onOpenChange={setMenuOpen}
+      />
 
       <SideMenuLayer context="meta-unitas" open={menuOpen} onOpenChange={setMenuOpen} />
 
@@ -384,12 +318,9 @@ export function MetaUnitasSaga() {
             className="mus-chapter mus-overview"
             aria-labelledby="mus-overview-title"
           >
-            <header className="mus-head rxs-reveal">
+            <SagaSectionHeading variant="meta-unitas">
               <h2 id="mus-overview-title">概要</h2>
-              <i className="rb-ring ring-enter ring-enter-spin ring-bounce" aria-hidden="true">
-                <b />
-              </i>
-            </header>
+            </SagaSectionHeading>
             <div className="mus-overview-body">
               <Lead body={META_UNITAS_SAGA.overview} className="mus-overview-copy rxs-reveal" />
             </div>
@@ -411,12 +342,9 @@ export function MetaUnitasSaga() {
             className="mus-chapter mus-sub mus-performance-section"
             aria-labelledby="mus-performance-title"
           >
-            <header className="mus-head rxs-reveal">
+            <SagaSectionHeading variant="meta-unitas">
               <h2 id="mus-performance-title">{jp(META_UNITAS_PERFORMANCE.title)}</h2>
-              <i className="rb-ring ring-enter ring-enter-spin ring-bounce" aria-hidden="true">
-                <b />
-              </i>
-            </header>
+            </SagaSectionHeading>
             <MetaUnitasPerformance stage={stage} onChoose={chooseQuietly} />
           </section>
         </div>
@@ -427,12 +355,9 @@ export function MetaUnitasSaga() {
 
       {/* 03 — 形態: the two forms (the white-fire switch into ウルトラ). */}
       <section id="stages" className="mus-chapter mus-stages" aria-labelledby="mus-stages-title">
-        <header className="mus-head rxs-reveal">
+        <SagaSectionHeading variant="meta-unitas">
           <h2 id="mus-stages-title">形態段階</h2>
-          <i className="rb-ring ring-enter ring-enter-spin ring-bounce" aria-hidden="true">
-            <b />
-          </i>
-        </header>
+        </SagaSectionHeading>
         <div
           className="mus-stage-switcher rxs-reveal"
           style={{ ["--mus-accent" as string]: FORM_ACCENTS[stage] }}
@@ -512,23 +437,17 @@ export function MetaUnitasSaga() {
 
       {/* 04 — 装甲: the armour and support mechanisms. */}
       <section id="armor" className="mus-chapter mus-armor" aria-labelledby="mus-armor-title">
-        <header className="mus-head rxs-reveal">
+        <SagaSectionHeading variant="meta-unitas">
           <h2 id="mus-armor-title">装甲・多腕支援機構</h2>
-          <i className="rb-ring ring-enter ring-enter-spin ring-bounce" aria-hidden="true">
-            <b />
-          </i>
-        </header>
+        </SagaSectionHeading>
         <Articles items={META_UNITAS_SAGA.armor} label="装甲・多腕支援機構" variant="armor" />
       </section>
 
       {/* 05 — 武装: the armaments. */}
       <section id="arsenal" className="mus-chapter mus-arsenal" aria-labelledby="mus-arsenal-title">
-        <header className="mus-head rxs-reveal">
+        <SagaSectionHeading variant="meta-unitas">
           <h2 id="mus-arsenal-title">追加武装</h2>
-          <i className="rb-ring ring-enter ring-enter-spin ring-bounce" aria-hidden="true">
-            <b />
-          </i>
-        </header>
+        </SagaSectionHeading>
         <ul className="mus-weapons rxs-reveal" aria-label="追加武装">
           {META_UNITAS_SAGA.arsenal.map((weapon) => (
             <li key={weapon}>
@@ -546,12 +465,9 @@ export function MetaUnitasSaga() {
         className="mus-chapter mus-abilities"
         aria-labelledby="mus-abilities-title"
       >
-        <header className="mus-head rxs-reveal">
+        <SagaSectionHeading variant="meta-unitas">
           <h2 id="mus-abilities-title">固有能力</h2>
-          <i className="rb-ring ring-enter ring-enter-spin ring-bounce" aria-hidden="true">
-            <b />
-          </i>
-        </header>
+        </SagaSectionHeading>
         <Articles items={META_UNITAS_SAGA.abilities} label="固有能力" variant="ability" />
       </section>
       <section
@@ -559,12 +475,9 @@ export function MetaUnitasSaga() {
         className="mus-chapter mus-sub mus-system"
         aria-labelledby="mus-system-title"
       >
-        <header className="mus-head rxs-reveal">
+        <SagaSectionHeading variant="meta-unitas">
           <h2 id="mus-system-title">基幹システム</h2>
-          <i className="rb-ring ring-enter ring-enter-spin ring-bounce" aria-hidden="true">
-            <b />
-          </i>
-        </header>
+        </SagaSectionHeading>
         <Articles items={META_UNITAS_SAGA.systems} label="基幹システム" variant="system" />
       </section>
       <section
@@ -572,12 +485,9 @@ export function MetaUnitasSaga() {
         className="mus-chapter mus-sub mus-finishers"
         aria-labelledby="mus-finishers-title"
       >
-        <header className="mus-head rxs-reveal">
+        <SagaSectionHeading variant="meta-unitas">
           <h2 id="mus-finishers-title">必殺技</h2>
-          <i className="rb-ring ring-enter ring-enter-spin ring-bounce" aria-hidden="true">
-            <b />
-          </i>
-        </header>
+        </SagaSectionHeading>
         <div className="mus-finisher-list">
           {META_UNITAS_SAGA.finishers.map((finisher, index) => (
             <article key={finisher.name} className="mus-finisher rxs-reveal" data-tier={index}>

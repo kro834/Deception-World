@@ -48,7 +48,7 @@ test("EP1 and EP2 expose the five requested thumbnail pickup records", () => {
   );
 });
 
-test("EP4 opens Fals and each requested Ruler mode at its own existing form", () => {
+test("EP4 links its six forms and EP5 and EP6 each feature their designated character", () => {
   const source = ts.createSourceFile(
     "world-home.tsx",
     worldHome,
@@ -82,8 +82,21 @@ test("EP4 opens Fals and each requested Ruler mode at its own existing form", ()
         "/characters/dante",
         "ruler-polaris",
       ],
+      ["仮面ライダーアルゲノム コレクトゲーマー", "/rider-profile-argenome.jpeg", "/riders/argenome", "form-record-1"],
+      ["仮面ライダーオーバーゼッツ エクスプロム", "/rider-over-zeztz-explom-20261019-v2.jpeg", "/riders/over-zeztz", "form-record-2"],
+      ["仮面ライダーレディック 犭フォーム", "/rider-leddic-kemonohen-9237.jpeg", "/riders/leddic", "partner-form-3"],
     ],
   );
+  for (const [no, label, to] of [
+    ["05", "ヴァルグ", "/characters/dante"],
+    ["06", "仮面ライダーレクソナンスサーガ", "/rexonance-saga"],
+  ]) {
+    const record = declaration.initializer.elements.find((node) => property(node, "no").text === no);
+    const cast = property(record, "pickups").elements;
+    assert.deepEqual(cast.map((item) => property(item, "label").text), [label]);
+    assert.equal(property(cast[0], "to").text, to);
+    assert.ok(existsSync(new URL(`../public${property(cast[0], "src").text}`, import.meta.url)));
+  }
   for (const item of pickups) {
     const src = property(item, "src").text;
     assert.ok(existsSync(new URL(`../public${src}`, import.meta.url)), src);
