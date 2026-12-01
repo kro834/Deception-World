@@ -579,7 +579,8 @@ main.manager-page.episode-page {
 }
 
 .episode-page .ep-glimpse-caption > span {
-  color: var(--ep-tone);
+  color: color-mix(in srgb, var(--ep-tone) 45%, white 55%);
+  font-weight: 700;
 }
 
 .episode-page .ep-glimpse-step {
