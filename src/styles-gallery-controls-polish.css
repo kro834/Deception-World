@@ -307,13 +307,18 @@ html[data-family="gallery"]
     color: #faf6ee;
   }
 
-  /* The three disclosure headers (みんなの展示室, 検索のヒント, 鑑賞の設定)
-     gave a mouse no answer. A thin brass line inside the header, drawn with
+  /* The disclosure headers (みんなの展示室, 検索のヒント, 鑑賞の設定 and the
+     viewer's 作品の設定) gave a mouse no answer. A thin brass line inside the header, drawn with
      an outline so no box or paint of the header changes. Keyboard focus keeps
      its own brighter ring. */
   html[data-family="gallery"]
     .world.gallery-page[data-gallery-page]
-    :is(.gallery-search-tips, .gallery-display-settings, .gallery-community-disclosure)
+    :is(
+      .gallery-search-tips,
+      .gallery-display-settings,
+      .gallery-community-disclosure,
+      .gallery-viewer-tools
+    )
     > summary:hover:not(:focus-visible) {
     outline: 1px solid rgb(248 224 176 / 0.52);
     outline-offset: -3px;

@@ -2065,3 +2065,12 @@ html[data-rzn-constrained] .saga-cinema.saga-cinema [data-reveal] {
   align-items: center;
   min-height: 44px;
 }
+
+/* The film dialog's poster button: its 拡大 chip is the only drawn cue, and it
+   did not answer a mouse. Its rule takes the accent, like the other frames. */
+@media (hover: hover) and (pointer: fine) {
+  .saga-cinema.saga-cinema .detail-poster-button:hover > span {
+    border-color: var(--saga-accent);
+    color: #ffffff;
+  }
+}
