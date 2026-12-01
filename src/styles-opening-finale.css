@@ -267,9 +267,11 @@
         var(--editorial-inset-y)
     );
     color: rgb(244 222 160 / 0.9);
-    font-size: clamp(11px, 3.1vw, 14px);
+    /* Michroma runs wide: this keeps the line inside the frame's corner
+       marks (about three quarters of the screen at 390 to 500 px). */
+    font-size: clamp(10px, 2.5vw, 12.5px);
     line-height: 1.5;
-    letter-spacing: 0.2em;
+    letter-spacing: 0.12em;
     text-align: center;
     text-shadow: 0 0 18px rgb(var(--fin-gold) / 0.35);
   }
@@ -286,7 +288,7 @@
 
 @media (max-width: 389px) and (min-height: 701px) and (orientation: portrait) {
   .cine-stage .cine-editorial-caption:not(#opr) {
-    letter-spacing: 0.08em;
+    letter-spacing: 0.04em;
   }
 }
 
