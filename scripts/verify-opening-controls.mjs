@@ -57,6 +57,26 @@ async function expectFocus(page, selector, label) {
 }
 
 async function checkPlayingGeometry(page, profileName) {
+  // The title's controls settle into place over the first ~500ms (the gap between SKIP and the
+  // planned ENTER grows by about 4px at 667x375 on main and on the 11-29 baseline alike), so
+  // measure once two samples 200ms apart agree instead of in the first frame.
+  await page.waitForFunction(
+    () => {
+      const gap = () =>
+        document.querySelector(".cine-btn-primary").getBoundingClientRect().top -
+        document.querySelector(".cine-skip").getBoundingClientRect().bottom;
+      const now = performance.now();
+      const last = window.__openingGap;
+      if (!last || now - last.t >= 200) {
+        const settled = last && Math.abs(gap() - last.gap) < 0.5;
+        window.__openingGap = { t: now, gap: gap() };
+        return Boolean(settled);
+      }
+      return false;
+    },
+    null,
+    { polling: 50, timeout: 5000 },
+  );
   const geometry = await page.evaluate(() => {
     const rect = (selector) => {
       const element = document.querySelector(selector);
