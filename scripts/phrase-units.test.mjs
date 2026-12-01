@@ -289,3 +289,13 @@ test("fit: the wrapping rule is plain CSS, the pass is SSR-safe and shipped to t
   assert.match(archive, /function watchPhraseFit/);
   assert.doesNotMatch(archive, /^(?:import|export) /m);
 });
+
+test("the archive pass groups a multi-piece slot in <dw-t>, as the React pass does", () => {
+  // A flex or grid parent (the Saga archive's selector footnote, its detail heading) must see
+  // one item for a text slot, not one per unit (12-01: the footnote ran off the phone).
+  const source = read("src/lib/archive-name-words.js");
+  assert.match(source, /createElement\("dw-t"\)/);
+  assert.match(source, /childNodes\.length === 1 \? run\.firstChild : run/);
+  assert.match(read("src/lib/phrase-children.js"), /<dw-t>/);
+  assert.match(read("public/archive-name-words.generated.js"), /createElement\("dw-t"\)/);
+});

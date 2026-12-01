@@ -15,8 +15,25 @@ try {
       null,
       { timeout: 60000 },
     );
-    const canvas = page.locator(".rzn-canvas");
-    const frame = () => canvas.evaluate((element) => element.toDataURL());
+    // The visitor sees the stage, not .rzn-canvas: with WebGL the skin owns the
+    // armour and .rzn-canvas stays opacity 0 after its first draw. Compare the
+    // stage's centre (where the figure stands) as the browser paints it.
+    const stage = page.locator(".lab-engine");
+    const frame = async () => {
+      await stage.scrollIntoViewIfNeeded();
+      const box = await stage.boundingBox();
+      const png = await page.screenshot({
+        clip: {
+          x: box.x + box.width * 0.3,
+          y: box.y + box.height * 0.05,
+          width: box.width * 0.4,
+          height: box.height * 0.85,
+        },
+        animations: "disabled",
+      });
+      return png.toString("base64");
+    };
+    await page.waitForTimeout(700);
     const original = await frame();
     await page.getByRole("slider", { name: "変身の進行" }).fill("0.3");
     await page.waitForFunction(
@@ -26,7 +43,8 @@ try {
     await page.waitForFunction(
       () => document.querySelector(".lab-engine")?.dataset.rznDrawnAt === "0.7",
     );
-    assert.equal(await frame(), original, `${rider}: frame differs after reversing`);
+    await page.waitForTimeout(700);
+    assert.ok((await frame()) === original, `${rider}: frame differs after reversing`);
   }
   await page.goto(`${base}/world-map`);
   await page.waitForTimeout(1500);
@@ -77,6 +95,9 @@ try {
     .waitFor();
   assert.ok(await menu.getByRole("link", { name: /世界関係図/ }).count());
   assert.ok(await menu.getByRole("link", { name: /変身・フォーム研究室/ }).count());
+  // The menu is the orbit dial (11-23): each region shows only its own group, and the
+  // quality control lives in the 設定 region. A visitor turns the dial to it.
+  await menu.getByRole("tab", { name: "設定", exact: true }).click();
   await menu.getByRole("button", { name: "軽量", exact: true }).click();
   await page.waitForTimeout(1500);
   assert.equal(

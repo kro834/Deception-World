@@ -39,7 +39,16 @@ const shot = async (page, label) => {
   await page.evaluate(async () => {
     const visible = [...document.images].filter((image) => {
       const rect = image.getBoundingClientRect();
-      return rect.width > 0 && rect.height > 0 && rect.top < innerHeight && rect.bottom > 0;
+      // Also inside the viewport sideways: the Dream poster strip's off-screen lazy thumbnails
+      // never load, and decode() on one never settles.
+      return (
+        rect.width > 0 &&
+        rect.height > 0 &&
+        rect.top < innerHeight &&
+        rect.bottom > 0 &&
+        rect.left < innerWidth &&
+        rect.right > 0
+      );
     });
     await Promise.all(visible.map((image) => image.decode().catch(() => {})));
     await new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)));
@@ -84,7 +93,14 @@ try {
         const rect = header?.getBoundingClientRect();
         return {
           overflow: document.documentElement.scrollWidth - innerWidth,
-          bar: rect ? { top: rect.top, height: rect.height, right: rect.right } : null,
+          bar: rect
+            ? {
+                top: rect.top,
+                height: rect.height,
+                right: rect.right,
+                dream: header.classList.contains("dream-site-header"),
+              }
+            : null,
           gutter: header ? getComputedStyle(header).paddingLeft : null,
         };
       });
@@ -93,15 +109,17 @@ try {
         `${viewport.width} ${route}: overflow ${geometry.overflow}`,
       );
       if (geometry.bar) {
+        // The Dream chapter keeps its own 58px bar (--dream-bar, styles-dream-image-cinema.css
+        // since 11-18, 3b00a720) around a 48px menu button.
         assert.ok(
-          geometry.bar.height >= (viewport.width <= 760 ? 64 : 76),
+          geometry.bar.height >= (geometry.bar.dream ? 58 : viewport.width <= 760 ? 64 : 76),
           `${route}: command-bar lane`,
         );
         assert.ok(geometry.bar.right <= viewport.width + 1, `${route}: command bar overflow`);
       }
       if (route === "/world") {
         const poster = await page
-          .locator(".hero-backdrop-current img")
+          .locator("img.world-stage-image-current")
           .evaluate((image) => ({ src: image.currentSrc, set: image.srcset }));
         assert.ok(
           poster.src.includes("deception-world-poster-delivery-640.webp"),
@@ -149,9 +167,8 @@ try {
     await page.getByRole("button", { name: "メニューを開く", exact: true }).click();
     await page.locator(".side-panel[data-open='true']").waitFor();
     await settleMotion(page.locator(".side-panel"));
-    await showMenuRow(page, ".side-panel-links > a[href^='/managers/zeus#']");
-    const menuChapters = page.locator(".side-panel-links > a[href^='/managers/zeus#']");
-    assert.equal(await menuChapters.count(), await chapterRows.count());
+    // The menu opens on the reader's own region (人物), the active file in view. Measure that
+    // first; then turn the dial to ページ内 for the chapter rows.
     const group = await page.locator(".side-panel-rikuei").evaluate((node) => {
       const current = node.querySelector('[aria-current="page"]');
       const row = current.getBoundingClientRect();
@@ -165,6 +182,9 @@ try {
       group.row.bottom > group.panel.top && group.row.top < group.panel.bottom,
       "menu's current file is in view",
     );
+    await showMenuRow(page, ".side-panel-links > a[href^='/managers/zeus#']");
+    const menuChapters = page.locator(".side-panel-links > a[href^='/managers/zeus#']");
+    assert.equal(await menuChapters.count(), await chapterRows.count());
     await shot(page, `${viewport.width}-zeus-menu`);
     await page.keyboard.press("Escape");
     // Pointer search arrivals show the actual matching profile and move
@@ -218,7 +238,10 @@ try {
   assert.equal(await page.locator(".wa-person.is-none img").count(), 0);
   // Owner (2026-10-23): 不要なセカンダリラベルを削除（レイアウトで説明） — the sealed plate
   // carries the vacancy itself; its NO FILE chip is gone.
-  assert.doesNotMatch(await page.locator(".wa-person.is-none .is-vacant").first().innerText(), /NO FILE/);
+  assert.doesNotMatch(
+    await page.locator(".wa-person.is-none .is-vacant").first().innerText(),
+    /NO FILE/,
+  );
   await shot(page, "1440-world-azato");
   await page.goto(`${base}/riders/saga`, { waitUntil: "domcontentloaded" });
   await ready(page);

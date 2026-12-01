@@ -1,6 +1,6 @@
 // A character file must follow the reader's scroll from the first moment, not
 // only once its arrival has played out. Three cases per profile (the profiles
-// of verify-route-transitions.mjs), on /characters/terra:
+// of verify-route-transitions.mjs), on /characters/terra (or DOSSIER_ROUTE):
 //
 //  1. kept     the document's entry module is held back, the reader scrolls the
 //              server-rendered page, and the page then hydrates. The scroll
@@ -16,11 +16,14 @@
 //
 //   BASE_URL=http://localhost:8860 PW_BROWSER_CHANNEL=chrome node scripts/verify-dossier-scroll-follow.mjs
 //   DOSSIER_PROFILES=desktop,phone,android DOSSIER_CASES=kept,early,dive (optional filters)
+//   DOSSIER_ROUTE=/riders/saga DOSSIER_INDEX=/riders (another file; the dive case clicks its link on the index)
 import assert from "node:assert/strict";
 import { chromium } from "playwright";
 
 const BASE_URL = process.env.BASE_URL ?? "http://localhost:8082";
-const ROUTE = "/characters/terra";
+// DOSSIER_ROUTE / DOSSIER_INDEX: another file and the index its link sits on (default Terra).
+const ROUTE = process.env.DOSSIER_ROUTE ?? "/characters/terra";
+const INDEX = process.env.DOSSIER_INDEX ?? "/characters";
 const HOLD_MS = 1800;
 const PIXEL_UA =
   "Mozilla/5.0 (Linux; Android 15; Pixel 9) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/140.0.0.0 Mobile Safari/537.36";
@@ -188,7 +191,7 @@ async function early(browser, profile, options, how) {
   const { ctx, page } = await open(browser, options);
   try {
     if (how === "dive") {
-      await page.goto(`${BASE_URL}/characters?v=${Date.now()}`);
+      await page.goto(`${BASE_URL}${INDEX}?v=${Date.now()}`);
       await page.waitForTimeout(2500);
       await page.evaluate((route) => document.querySelector(`a[href="${route}"]`).click(), ROUTE);
       await page.waitForFunction(

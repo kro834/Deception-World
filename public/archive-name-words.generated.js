@@ -382,12 +382,35 @@ function watchPhraseFit(doc = typeof document === "undefined" ? undefined : docu
   const onResize = () => schedule(true, 120);
   const onMaybe = () => schedule(false, 160);
   const onPress = () => schedule(true, 180);
-  win.addEventListener("resize", onResize, { passive: true });
+  // iOS Safari fires `resize` each time its toolbar collapses or returns while
+  // the page scrolls, with the same width: only a new width needs every unit
+  // looked at again (a turn of the device always does).
+  let windowWidth = win.innerWidth;
+  const onWindowResize = () => {
+    const now = win.innerWidth;
+    const same = Math.abs(now - windowWidth) < 0.5;
+    windowWidth = now;
+    schedule(!same, 120);
+  };
+  win.addEventListener("resize", onWindowResize, { passive: true });
   win.addEventListener("orientationchange", onResize, { passive: true });
   // Content the browser skipped (content-visibility: auto) gets its layout as
   // it nears the viewport; a page that swaps panels changes its own height.
   doc.addEventListener("contentvisibilityautostatechange", onMaybe, { capture: true });
-  const size = win.ResizeObserver ? new win.ResizeObserver(() => schedule(true, 120)) : null;
+  // Only the page's width (or its first measure) changes what a unit needs. A
+  // page that merely grew taller (content skipped by content-visibility coming
+  // into layout as it scrolls) gives a box to the units that had none: those
+  // are the pending ones. A full look at every unit on each such growth cost a
+  // long task every few seconds of scrolling a long page (2026-11-29).
+  let width = -1;
+  const size = win.ResizeObserver
+    ? new win.ResizeObserver((entries) => {
+        const now = entries[entries.length - 1]?.contentRect.width ?? 0;
+        const same = width >= 0 && Math.abs(now - width) < 0.5;
+        width = now;
+        schedule(!same, 120);
+      })
+    : null;
   size?.observe(doc.documentElement);
   doc.addEventListener("click", onPress, { passive: true, capture: true });
   doc.addEventListener("change", onPress, { passive: true, capture: true });
@@ -407,7 +430,7 @@ function watchPhraseFit(doc = typeof document === "undefined" ? undefined : docu
     win.removeEventListener("load", onLoad);
     stopped = true;
     observer.disconnect();
-    win.removeEventListener("resize", onResize);
+    win.removeEventListener("resize", onWindowResize);
     win.removeEventListener("orientationchange", onResize);
     doc.removeEventListener("contentvisibilityautostatechange", onMaybe, { capture: true });
     size?.disconnect();
@@ -487,15 +510,20 @@ function enhancePhrases() {
       parent.closest(prose) ? PROSE_CAP : parent.closest(heading) ? HEADING_CAP : LABEL_CAP,
     );
     if (!parts) return;
-    const fragment = document.createDocumentFragment();
+    const run = document.createElement("dw-t");
     parts.forEach((part, index) => {
       if (index % 2) {
         const unit = document.createElement("dw-u");
         unit.textContent = part;
-        fragment.append(unit);
-      } else if (part) fragment.append(part);
+        run.append(unit);
+      } else if (part) run.append(part);
     });
-    node.replaceWith(fragment);
+    // As in the React pass (src/lib/phrase-children.js): a text slot that
+    // holds more than one piece is one <dw-t>, so a flex or grid parent (the
+    // Saga archive's selector footnote, a heading) sees one item, as it saw
+    // the anonymous text run, and not one item per piece running off the
+    // phone. A slot that is a single unit is that unit.
+    node.replaceWith(run.childNodes.length === 1 ? run.firstChild : run);
   });
 }
 

@@ -63,10 +63,13 @@ try {
     await ready(page, "realm");
 
     const returnHistoryLength = await page.evaluate(() => history.length);
+    // The menu's own row for this page links to /form-archive without a fragment, so the
+    // address no longer carries #archive-switcher here. Switching keeps whatever it carries.
+    const hashBeforeSwitch = new URL(page.url()).hash;
     await page.locator('button[data-archive="saga"]').click();
     await ready(page, "saga");
     assert.equal(new URL(page.url()).searchParams.has("archive"), false);
-    assert.equal(new URL(page.url()).hash, "#archive-switcher");
+    assert.equal(new URL(page.url()).hash, hashBeforeSwitch);
     assert.equal(await page.evaluate(() => history.length), returnHistoryLength);
 
     // A direct Realm link and an unsupported value are both safe entry points.

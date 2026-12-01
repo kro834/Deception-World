@@ -71,7 +71,9 @@ html[data-family="dossier"]
 html[data-family="dossier"] main:has(> #dossier-profile) #dossier-index .character-chapter-tools a {
   display: inline-flex;
   align-items: center;
-  min-block-size: 44px;
+  /* 48px at rest: the site's press scale (0.965) takes it to ~46px, so the
+     visible target never drops under the 44px floor (a 44px link read 42.5). */
+  min-block-size: 48px;
   min-inline-size: 0;
   color: inherit;
 }

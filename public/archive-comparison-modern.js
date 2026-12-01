@@ -653,6 +653,20 @@
         attributes: true,
         attributeFilter: ["data-pair"],
       });
+      // The phrase-fit pass (archive-name-words) lets a unit wider than its
+      // column wrap a few frames after a pair is chosen, so a row measured
+      // whole grows past its shared height and the two columns part. It
+      // clears and sets data-dw-fit on every run: measure again only when
+      // the set of wrapped units really changed.
+      let wrapped = "";
+      new MutationObserver(() => {
+        const now = [...root.querySelectorAll("dw-u")]
+          .flatMap((unit, index) => (unit.hasAttribute("data-dw-fit") ? [index] : []))
+          .join();
+        if (now === wrapped) return;
+        wrapped = now;
+        refreshIfStarted();
+      }).observe(root, { attributes: true, attributeFilter: ["data-dw-fit"], subtree: true });
     });
     if ("IntersectionObserver" in window) {
       nearObserver = new IntersectionObserver(

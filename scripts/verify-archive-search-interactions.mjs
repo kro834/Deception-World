@@ -101,7 +101,7 @@ try {
       await search.fill("　 ");
       assert.equal(
         await root.locator(".form-chip:not([hidden])").count(),
-        archive === "saga" ? 17 : 9,
+        archive === "saga" ? 22 : 9,
         "blank and full-width spaces restore every candidate",
       );
       await search.fill(query);
@@ -272,7 +272,7 @@ try {
       assert.equal(await candidates.count(), 0);
       await root.locator(".selector-empty-reset").click();
       assert.equal(await search.inputValue(), "");
-      assert.equal(await candidates.count(), archive === "saga" ? 17 : 9);
+      assert.equal(await candidates.count(), archive === "saga" ? 22 : 9);
       assert.equal(await root.getAttribute("data-active-form"), beforeReset);
       assert.equal(
         await search.evaluate((node) => node === document.activeElement),

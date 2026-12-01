@@ -26,7 +26,7 @@ test("Saga and Realm archives load one shared modern comparison layer", () => {
     );
     // The spec rows now preserve A/B reading order at every viewport size.
     assert.match(html, /archive-comparison-modern\.css\?v=20261125-spec/);
-    assert.match(html, /archive-comparison-modern\.js\?v=20261125-spec/);
+    assert.match(html, /archive-comparison-modern\.js\?v=20261201-fit/);
   }
 });
 
