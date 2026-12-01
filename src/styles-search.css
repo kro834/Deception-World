@@ -1876,7 +1876,8 @@
       .search-empty button,
       .search-more,
       .search-section-nav a,
-      .search-clear
+      .search-clear,
+      .search-map-link
     ):hover {
     border-color: var(--search-accent);
     color: #ffffff;
