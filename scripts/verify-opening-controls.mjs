@@ -94,6 +94,50 @@ async function checkWorkIndex(page, profileName) {
   );
 }
 
+async function checkWorkIndexReturn() {
+  const context = await browser.newContext({ viewport: { width: 390, height: 844 } });
+  const page = await context.newPage();
+  try {
+    await page.goto(new URL("/", base).href, { waitUntil: "domcontentloaded" });
+    await page.locator(".cine-stage.is-playing").waitFor();
+    const index = page.getByRole("link", { name: "作品を選ぶ", exact: true });
+    assert.equal(await index.evaluate((link) => document.activeElement === link), false);
+    await index.press("Enter");
+    await page.locator(".command-deck").waitFor();
+    await page.goBack();
+    await expectFocus(page, ".cine-work-index", "Back returns focus to the work selector");
+    await page.goForward();
+    await page.locator(".command-deck").waitFor();
+    await page.reload({ waitUntil: "domcontentloaded" });
+    await page.locator(".command-deck").waitFor();
+    await page.goBack();
+    await expectFocus(page, ".cine-work-index", "Back after reloading works returns focus to the selector");
+    await page.reload({ waitUntil: "domcontentloaded" });
+    await page.locator(".cine-stage.is-playing").waitFor();
+    assert.equal(await index.evaluate((link) => document.activeElement === link), false);
+    await index.press("Enter");
+    await page.locator(".command-deck-replay").press("Enter");
+    await page.locator(".cine-stage.is-playing").waitFor();
+    assert.equal(await index.evaluate((link) => document.activeElement === link), false);
+    await index.press("Enter");
+    await page.locator(".command-deck").waitFor();
+    await page.goBack();
+    await expectFocus(page, ".cine-work-index", "Back from a second index restores its own selector");
+    await page.goBack();
+    await page.locator(".command-deck").waitFor();
+    await page.goForward();
+    await page.locator(".cine-stage").waitFor();
+    assert.equal(await index.evaluate((link) => document.activeElement === link), false);
+    await page.goBack();
+    await page.locator(".command-deck").waitFor();
+    await page.goBack();
+    await expectFocus(page, ".cine-work-index", "the original title still owns its return focus");
+    console.log(JSON.stringify({ engine, workIndexFocus: "fresh entry, Back, reload and separate title entries passed" }));
+  } finally {
+    await context.close();
+  }
+}
+
 async function checkShortcuts(page, profile, expectVisible) {
   const nav = page.locator(".cine-work-shortcuts");
   if (!expectVisible) {
@@ -111,10 +155,18 @@ async function checkShortcuts(page, profile, expectVisible) {
     const links = [...element.querySelectorAll("a")].map((link) => {
       const box = link.getBoundingClientRect();
       const hit = document.elementFromPoint(box.left + box.width / 2, box.top + box.height / 2);
+      const title = link.querySelector(".cine-work-shortcut-title");
+      const art = link.querySelector(".cine-work-shortcut-art") ?? link.querySelector("img");
+      const titleBox = title.getBoundingClientRect();
+      const artBox = art.getBoundingClientRect();
       return {
         path: link.pathname,
         target: box.width >= 44 && box.height >= 44 && link.contains(hit),
-        typeSizes: [...link.querySelectorAll("span")].map((item) => parseFloat(getComputedStyle(item).fontSize)),
+        titleSize: parseFloat(getComputedStyle(title).fontSize),
+        artworkClearOfTitle: artBox.bottom <= titleBox.top + 0.5 && artBox.height >= 40,
+        fitsTitle: titleBox.left >= box.left && titleBox.right <= box.right &&
+          titleBox.height <= parseFloat(getComputedStyle(title).lineHeight) + 1,
+        statusSize: parseFloat(getComputedStyle(link.querySelector(".screening-ended-badge") ?? title).fontSize),
       };
     });
     return {
@@ -127,7 +179,8 @@ async function checkShortcuts(page, profile, expectVisible) {
   const detail = `${profile.name}: ${JSON.stringify(state)}`;
   assert.deepEqual(state.links.map(({ path }) => path), ["/dream-chapter", "/final-stage"], detail);
   assert.ok(state.withinViewport && state.titleGap >= 4 && state.entryGap >= 4, detail);
-  assert.ok(state.links.every((link) => link.target && link.typeSizes.every((size) => size >= 12)), detail);
+  assert.ok(state.links.every((link) => link.target && link.titleSize >= 14 && link.statusSize >= 12), detail);
+  assert.ok(state.links.every((link) => link.artworkClearOfTitle && link.fitsTitle), detail);
   return { titleGap: state.titleGap, entryGap: state.entryGap };
 }
 
@@ -217,6 +270,9 @@ async function checkNormalControls(profile) {
     await checkShortcuts(page, profile, profile.viewport.height >= 560);
 
     await page.waitForTimeout(650);
+    if (profile.viewport.height >= 560) {
+      await page.screenshot({ path: join(outputDir, `${engine}-${profile.name}-settled.png`) });
+    }
     await page.keyboard.press("r");
     await page.locator(".cine-stage.is-playing").waitFor({ timeout: 3000 });
     await expectFocus(page, ".cine-skip", `${profile.name}: R replay moves focus to SKIP`);
@@ -294,6 +350,7 @@ async function checkShortcutDestinations() {
 }
 
 try {
+  await checkWorkIndexReturn();
   for (const profile of profiles) {
     await checkNormalControls(profile);
     await checkReducedMotion(profile);

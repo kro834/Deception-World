@@ -747,6 +747,27 @@ body:has(.command-deck) {
   }
 }
 
+/* Keep the brand and all three 44px actions on the first row of a 320px phone. */
+@media (max-width: 374px) {
+  .command-deck .command-deck-header {
+    column-gap: 4px;
+  }
+  .command-deck-header .command-deck-brand {
+    gap: 5px;
+    letter-spacing: normal;
+  }
+  .command-deck-header .command-deck-brand strong {
+    letter-spacing: 0.015em;
+  }
+  .command-deck-header .command-deck-brand .command-deck-brand-mark {
+    width: 32px;
+    height: 32px;
+  }
+  .command-deck-header .command-deck-header-nav {
+    gap: 0;
+  }
+}
+
 @media (forced-colors: active) {
   .command-deck-title h1,
   .command-deck h2 {

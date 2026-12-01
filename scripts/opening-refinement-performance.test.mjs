@@ -119,7 +119,11 @@ function entryRuntime({
       if (!sameDeps(effects[index]?.deps, deps)) pendingEffects.push({ index, callback, deps });
     },
   };
-  const router = { preloadRoute: async () => undefined };
+  const router = {
+    history: { location: { state: { __TSR_key: "opening" } } },
+    subscribe: () => () => {},
+    preloadRoute: async () => undefined,
+  };
   const loadGate = {
     go: (options) =>
       new Promise((resolve, reject) => navigations.push({ options, resolve, reject })),

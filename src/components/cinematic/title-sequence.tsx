@@ -74,6 +74,10 @@ function playAtmosphere(video: HTMLVideoElement) {
 // tap (and a replay would swap the picture twice within a second).
 const REPLAY_GUARD_MS = 600;
 
+// The browser retains an entry's router key across a reload of the works page.
+// Keep a same-document fallback for browsers that disable session storage.
+const workIndexReturnEntries = new Set<string>();
+
 // Once the opening has finished in this tab, a return to "/" (browser Back from
 // the World) shows the settled title instead of seven seconds again. もう一度
 // and the menu's オープニング (which sets the replay flag) still play it.
@@ -382,6 +386,7 @@ export function TitleSequence() {
   const lineRef = useRef<HTMLDivElement>(null);
   const enterRef = useRef<HTMLButtonElement>(null);
   const skipRef = useRef<HTMLButtonElement>(null);
+  const workIndexRef = useRef<HTMLAnchorElement>(null);
   // ?opening-audit: the dust canvas draws the frame the title is seeked to.
   const particleSeekRef = useRef<((t: number) => void) | null>(null);
   // A control pressed from the keyboard disables itself (SKIP when the title
@@ -406,6 +411,36 @@ export function TitleSequence() {
   const { beginOpeningHandoff, go } = useLoadGate();
   const router = useRouter();
   phaseRef.current = phase;
+
+  useEffect(() => {
+    const entry = router.history.location.state.__TSR_key;
+    if (!entry) return;
+    const storageKey = `dw-opening-work-index-return-${entry}`;
+    let restore = workIndexReturnEntries.delete(entry);
+    try {
+      restore ||= window.sessionStorage.getItem(storageKey) === "1";
+      if (restore) window.sessionStorage.removeItem(storageKey);
+    } catch {
+      // Same-document history still works.
+    }
+    if (restore) workIndexRef.current?.focus({ preventScroll: true });
+    // A link activation or Forward goes to the adjacent works entry.
+    // Back out of an explicit title replay goes in the opposite direction.
+    return router.subscribe("onBeforeNavigate", ({ fromLocation, toLocation }) => {
+      const target = workIndexRef.current?.getAttribute("href");
+      if (
+        fromLocation?.state.__TSR_key !== entry ||
+        toLocation.href !== target ||
+        toLocation.state.__TSR_index !== fromLocation.state.__TSR_index + 1
+      ) return;
+      workIndexReturnEntries.add(entry);
+      try {
+        window.sessionStorage.setItem(storageKey, "1");
+      } catch {
+        // The in-memory entry covers this document.
+      }
+    });
+  }, [router]);
 
   useEffect(() => {
     const connection = navigator as Navigator & {
@@ -1000,6 +1035,7 @@ export function TitleSequence() {
       }
     >
       <Link
+        ref={workIndexRef}
         to="/"
         search={{ view: "works" }}
         preload={false}
@@ -1149,17 +1185,25 @@ export function TitleSequence() {
               assets={DREAM_CHAPTER_ENTER_ASSETS}
               className="cine-work-shortcut cine-work-shortcut-dream"
             >
-              <img src="/dream-chapter-poster-thumb-05.jpeg" width={320} height={240} alt="" loading="lazy" decoding="async" />
-              <span className="cine-work-shortcut-title">夢の章</span>
-              <ScreeningEndedBadge />
+              <span className="cine-work-shortcut-art">
+                <img src="/dream-chapter-poster-thumb-05.jpeg" width={320} height={240} alt="" loading="lazy" decoding="async" />
+              </span>
+              <span className="cine-work-shortcut-caption">
+                <span className="cine-work-shortcut-title">夢の章</span>
+                <ScreeningEndedBadge />
+              </span>
             </GuardedLink>
             <GuardedLink
               to="/final-stage"
               assets={FINAL_STAGE_ENTER_ASSETS}
               className="cine-work-shortcut cine-work-shortcut-final"
             >
-              <img src="/final-stage-logo-delivery-640.webp" width={640} height={427} alt="" loading="lazy" decoding="async" />
-              <span className="cine-work-shortcut-title">ファイナルステージ</span>
+              <span className="cine-work-shortcut-art">
+                <img src="/final-stage-logo-delivery-640.webp" width={640} height={427} alt="" loading="lazy" decoding="async" />
+              </span>
+              <span className="cine-work-shortcut-caption">
+                <span className="cine-work-shortcut-title">ファイナルステージ</span>
+              </span>
             </GuardedLink>
           </nav>
         )}

@@ -20,7 +20,7 @@ const works = {
 async function checkWork(page, name, cycleArt) {
   const [path, chapters] = works[name];
   const selected = page.getByRole("tab", { selected: true });
-  await selected.locator("img").evaluate((image) => image.decode());
+  await selected.locator(".command-deck-work-cover").evaluate((image) => image.decode());
   assert.equal(await selected.getAttribute("href"), path);
   const panel = page.getByRole("tabpanel");
   assert.equal(await panel.getAttribute("aria-labelledby"), await selected.getAttribute("id"));
@@ -31,8 +31,21 @@ async function checkWork(page, name, cycleArt) {
       .evaluateAll((links) => links.map((link) => link.getAttribute("href"))),
     chapters.map((hash) => path + "#" + hash),
   );
+  const choices = panel.getByRole("group", { name: "ポスターを選ぶ" }).getByRole("button");
+  assert.equal(await choices.count(), 3);
+  assert.equal(await choices.first().getAttribute("aria-pressed"), "true");
   if (!cycleArt) return;
+  await choices.nth(2).tap();
+  assert.equal(await panel.locator(".command-deck-art-controls b").textContent(), "03");
+  await choices.first().tap();
   for (let n = 0; n < 3; n++) {
+    const choice = choices.nth(n);
+    assert.equal(await choice.getAttribute("aria-pressed"), "true");
+    assert.ok(await choice.evaluate((button) => {
+      const { width, height } = button.getBoundingClientRect();
+      return width >= 44 && height >= 44;
+    }), `${name} poster ${n + 1}: the thumbnail has a full-size touch target`);
+    assert.match(await choice.locator("img").getAttribute("src"), /-112\.webp$/);
     const image = panel.locator(
       `[data-artwork-id="${name}-${n}"] .artwork-stage__image--current img`,
     );
@@ -65,6 +78,35 @@ async function checkWork(page, name, cycleArt) {
     await next.tap();
   }
   assert.equal(await panel.locator(".command-deck-art-controls b").textContent(), "01");
+}
+
+async function checkNativePosterSwipe(page) {
+  const session = await page.context().newCDPSession(page);
+  try {
+    const aperture = page.locator(".command-deck-works .artwork-stage__aperture");
+    await aperture.scrollIntoViewIfNeeded();
+    const box = await aperture.boundingBox();
+    const start = { x: box.x + box.width * 0.72, y: box.y + box.height * 0.72 };
+    const swipe = async (dx, dy) => {
+      await session.send("Input.dispatchTouchEvent", { type: "touchStart", touchPoints: [start] });
+      for (const step of [0.25, 0.5, 0.75, 1]) {
+        await session.send("Input.dispatchTouchEvent", {
+          type: "touchMove", touchPoints: [{ x: start.x + dx * step, y: start.y + dy * step }],
+        });
+      }
+      await session.send("Input.dispatchTouchEvent", { type: "touchEnd", touchPoints: [] });
+    };
+    await swipe(-80, 4);
+    await page.locator('[data-artwork-id="world-1"]').waitFor();
+    const scrollTop = await page.evaluate(() => window.scrollY);
+    await swipe(3, -75);
+    await page.waitForFunction((previous) => window.scrollY > previous, scrollTop);
+    assert.equal(await page.locator(".command-deck-art-controls b").textContent(), "02");
+    await page.getByRole("group", { name: "ポスターを選ぶ" }).getByRole("button").first().tap();
+    await page.evaluate(() => window.scrollTo({ top: 0, behavior: "instant" }));
+  } finally {
+    await session.detach();
+  }
 }
 
 for (const engine of engines) {
@@ -129,6 +171,7 @@ for (const engine of engines) {
         await tabs.nth(2).press("ArrowRight");
         const cycleArt = [320, 390, 844].includes(width);
         await checkWork(page, "world", cycleArt);
+        if (engine === "chromium" && width === 390) await checkNativePosterSwipe(page);
         await page.locator('.command-deck-scene-buttons a[href="/dream-chapter"]').click();
         await page.locator('.command-deck[data-scene="dream"]').waitFor();
         assert.equal(new URL(page.url()).pathname, "/", "scene selection remains on the deck");

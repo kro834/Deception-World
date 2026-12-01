@@ -26,6 +26,7 @@ function find(tree, predicate) {
 
 function runtime({ reduced = false, economy = false, scene = 0, viewport, measured } = {}) {
   const paint = deferred(), route = deferred(), cleanups = [], starts = [], navigations = [], warmups = [], cancellations = [];
+  const saved = [], backgroundImages = [];
   let allow = true, failure = false, warmThrows = false, stateIndex = 0;
   const jsx = (type, props) => ({ type, props });
   const gate = {
@@ -34,7 +35,7 @@ function runtime({ reduced = false, economy = false, scene = 0, viewport, measur
   };
   const exports = {};
   runInNewContext(code, {
-    exports, CustomEvent, Image: class {},
+    exports, CustomEvent, Image: class { constructor() { backgroundImages.push(this); } },
     window: { innerWidth: 1000, innerHeight: 800, visualViewport: viewport, matchMedia: () => ({ matches: reduced }) },
     document: { documentElement: { dataset: economy ? { worldEffects: "economy" } : {} }, dispatchEvent: (event) => { cancellations.push(event.type); } },
     require(name) {
@@ -54,7 +55,10 @@ function runtime({ reduced = false, economy = false, scene = 0, viewport, measur
       if (name === "@/lib/opening-logo") return { OPENING_LOGO_FIRST: { src: "/logo.webp" } };
       if (name === "@/lib/thumbnail-images") return { posterImage: () => ({}), launcherTile: (url) => url };
       if (name === "@/lib/rexonance-images") return { rexonanceImage: () => ({}) };
-      if (name === "@/lib/command-deck-selection") return { readDeckSelection: () => null, saveDeckSelection() {} };
+      if (name === "@/lib/command-deck-selection") return {
+        readDeckSelection: () => null,
+        saveDeckSelection: (_, selection) => saved.push(selection),
+      };
       if (name === "@/components/artwork-stage/artwork-stage") return { ArtworkStage() {} };
       if (name === "@/components/screening-ended") return { ScreeningEndedBadge() {}, isScreeningEnded: () => false };
       if (name === "lucide-react") return {};
@@ -69,7 +73,7 @@ function runtime({ reduced = false, economy = false, scene = 0, viewport, measur
   };
   const anchor = entry?.type(entry.props);
   return {
-    tree, anchor, entry, starts, navigations, warmups, paint, route, logoRect, cancellations,
+    tree, anchor, entry, starts, navigations, warmups, paint, route, logoRect, cancellations, saved, backgroundImages,
     set allow(value) { allow = value; }, set failure(value) { failure = value; }, set warmThrows(value) { warmThrows = value; },
     unmount() { cleanups.forEach((cleanup) => cleanup()); },
     click(extra = {}) {
@@ -129,6 +133,61 @@ test("the three illustrated work selectors retain native destinations and name t
     }
     ui.unmount();
   }
+});
+
+test("each work has three directly selectable posters and names its own entrance", () => {
+  for (const scene of [0, 1, 2]) {
+    const ui = runtime({ scene });
+    const stage = find(ui.tree, (node) => node.props?.variant === "home");
+    const strip = find(stage.props.controls, (node) => node.props?.className === "command-deck-art-strip");
+    assert.ok(strip, "a reader can choose a poster without cycling through earlier images");
+    const choices = strip.props.children;
+    assert.equal(choices.length, 3);
+    assert.equal(choices.filter((choice) => choice.props["aria-pressed"]).length, 1);
+    for (const [index, choice] of choices.entries()) {
+      assert.equal(choice.type, "button");
+      assert.ok(choice.props["aria-label"].includes(String(index + 1)));
+      const preview = find(choice, (node) => node.type === "img" && node.props.alt === "");
+      assert.match(preview.props.src, new RegExp(`^/work-posters/(world|dream|final)-${index + 1}-112\\.webp$`));
+      assert.ok(readFileSync(new URL(`../public${preview.props.src}`, import.meta.url)).length < 12_000);
+    }
+    assert.deepEqual(ui.backgroundImages, [], "a work loads its full artwork only when selected");
+    const entry = ui.entry || find(ui.tree, (node) => node.props?.className === "command-deck-enter");
+    const text = find(entry, (node) => node.type === "strong").props.children;
+    assert.equal(text, ["世界に入る", "夢の章へ", "ファイナルステージへ"][scene]);
+    ui.unmount();
+  }
+});
+
+test("poster swipes accept deliberate horizontal touches and leave vertical gestures to the page", () => {
+  const ui = runtime({ scene: 1 });
+  const panel = find(ui.tree, (node) => node.props?.id === "command-deck-work-panel");
+  const pointer = (x, y, extra = {}) => ({
+    isPrimary: true, pointerType: "touch", pointerId: 9, clientX: x, clientY: y,
+    target: { closest: (selector) => selector === ".artwork-stage__aperture" }, ...extra,
+  });
+  const swipe = (start, end) => {
+    panel.props.onPointerDown(start);
+    panel.props.onPointerUp(end);
+  };
+  swipe(pointer(120, 120), pointer(65, 120));
+  swipe(pointer(120, 120), pointer(175, 120));
+  assert.deepEqual(ui.saved.map((selection) => [selection.scene, selection.artwork]), [[1, 1], [1, 2]]);
+  swipe(pointer(120, 120), pointer(92, 120));
+  swipe(pointer(120, 120), pointer(70, 180));
+  swipe(pointer(120, 120, { pointerType: "mouse" }), pointer(35, 120));
+  swipe(pointer(120, 120, { target: { closest: () => null } }), pointer(35, 120));
+  panel.props.onPointerDown(pointer(120, 120));
+  panel.props.onPointerCancel();
+  panel.props.onPointerUp(pointer(35, 120));
+  panel.props.onPointerDown(pointer(120, 120));
+  panel.props.onPointerDown(pointer(121, 125, { isPrimary: false, pointerId: 10 }));
+  panel.props.onPointerUp(pointer(35, 120));
+  assert.equal(ui.saved.length, 2);
+  const strip = find(find(ui.tree, (node) => node.props?.variant === "home").props.controls, (node) => node.props?.className === "command-deck-art-strip");
+  strip.props.children[2].props.onClick();
+  assert.equal(ui.saved.at(-1).artwork, 2);
+  ui.unmount();
 });
 
 test("entry passes reduced/economy and keyboard intent through the existing handoff", async () => {

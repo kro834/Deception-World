@@ -17,27 +17,38 @@
 }
 .home-directory .command-deck-destinations {
   grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: clamp(5px, 1vw, 14px);
+  gap: clamp(6px, 1.2vw, 16px);
 }
 .home-directory .command-deck-destinations a {
   grid-column: auto;
   grid-template-rows: auto 1fr;
+  align-content: stretch;
   border-radius: 8px;
+  background: #151c23;
 }
 .home-directory .command-deck-destinations img {
-  height: clamp(56px, 10vw, 94px);
-  object-position: center 34%;
+  grid-row: 2;
+  height: clamp(64px, 10vw, 100px);
+  object-position: center 18%;
+}
+.home-directory .command-deck-gallery-link img {
+  object-position: center;
 }
 .home-directory .command-deck-destinations a > span {
+  grid-row: 1;
   min-height: 44px;
-  gap: 3px;
-  padding: 7px clamp(5px, 1.1vw, 14px);
-  font-size: clamp(0.78rem, 1.3vw, 1rem);
-  line-height: 1.45;
+  padding: 6px clamp(6px, 1vw, 12px);
+  border: 0;
+  border-bottom: 1px solid rgb(210 224 233 / 16%);
+  background: #151c23;
+  font-size: clamp(0.8125rem, 1.2vw, 1rem);
+  line-height: 1.35;
+  text-wrap: balance;
 }
 .home-directory .command-deck-destinations a > span svg {
   flex: none;
-  width: 13px;
+  width: 14px;
+  padding: 0;
 }
 
 .home-rider-shelf {
@@ -56,10 +67,6 @@
 }
 .home-rider-shelf > summary::-webkit-details-marker {
   display: none;
-}
-.home-rider-shelf > summary:focus-visible {
-  outline: 2px solid var(--deck-accent-ink);
-  outline-offset: 3px;
 }
 .home-rider-samples {
   display: inline-flex;
@@ -85,11 +92,26 @@
   transform: rotate(180deg);
 }
 .home-directory .command-deck-footer {
-  gap: 4px 10px;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0 clamp(12px, 2.5vw, 32px);
+  padding: 0;
 }
 .home-directory .command-deck-footer a {
-  min-height: 44px;
-  padding-inline: 9px;
+  justify-content: flex-start;
+  gap: 0.65rem;
+  min-height: 46px;
+  border-bottom: 1px solid rgb(210 224 233 / 20%);
+  border-radius: 0;
+  padding: 6px 4px;
+  font-size: clamp(0.8125rem, 1.1vw, 0.9375rem);
+}
+.home-directory .command-deck-footer a > svg {
+  color: var(--deck-accent-ink);
+}
+.home-directory :is(.command-deck-destinations a, .command-deck-footer a, summary):focus-visible {
+  outline: 2px solid var(--deck-accent-ink);
+  outline-offset: 2px;
 }
 .home-works-fallback {
   display: flex;
@@ -106,29 +128,33 @@
   text-decoration: underline;
 }
 
-@media (min-width: 950px) {
-  .home-directory {
-    grid-template-columns: minmax(0, 1.55fr) minmax(0, 1fr);
-    gap: 1rem clamp(20px, 3vw, 44px);
-  }
-  .home-directory .command-deck-discover {
-    grid-row: 1 / span 2;
-  }
+@media (min-width: 600px) and (max-width: 949px) {
   .home-directory .command-deck-footer {
-    grid-column: 2;
-  }
-  .home-directory:has(.home-rider-shelf[open]) {
-    grid-template-columns: minmax(0, 1fr);
-  }
-  .home-directory:has(.home-rider-shelf[open]) > * {
-    grid-column: 1;
-    grid-row: auto;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
   }
 }
 
-@media (max-width: 430px) {
+@media (min-width: 950px) {
+  .home-directory {
+    grid-template-columns: minmax(0, 1.6fr) minmax(0, 1fr);
+    gap: 1.25rem clamp(24px, 3.5vw, 56px);
+  }
+  .home-directory .command-deck-footer {
+    align-self: end;
+  }
+  /* Keep the native disclosure anchored when the full-width orbit opens. */
+  .home-directory .home-rider-shelf {
+    grid-column: 1 / -1;
+  }
+}
+
+@media (max-width: 520px) {
+  .home-directory .command-deck-destinations {
+    grid-template-columns: minmax(0, 1.28fr) repeat(2, minmax(0, 1fr));
+  }
   .home-directory .command-deck-destinations a > span {
-    display: block;
+    min-height: 3.1rem;
+    justify-content: flex-start;
   }
   .home-directory .command-deck-destinations a > span svg {
     display: none;
