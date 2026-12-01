@@ -194,15 +194,15 @@ test("the annex data is complete", () => {
   }
   assert.deepEqual(
     WORLD_EPISODE_NOTES.map(({ no, title }) => `${no} ${title}`),
-    ["01 HIDE-AND-SEEK", "02 LEGENDS", "03 DECEPTION WORLD", "04 癒えぬ傷を負った者共", "05 来訪"],
+    ["01 HIDE-AND-SEEK", "02 LEGENDS", "03 DECEPTION WORLD", "04 癒えぬ傷を負った者共", "05 来訪", "06 REXONANCE"],
   );
   assert.deepEqual(
     WORLD_EPISODE_NOTES.map(({ lines }) => lines.length),
-    [3, 3, 5, 3, 3],
+    [3, 3, 5, 3, 3, 0],
   );
   assert.deepEqual(
     WORLD_EPISODE_NOTES.map(({ synopsis }) => synopsis.length),
-    [3, 3, 9, 16, 18],
+    [3, 3, 9, 16, 27, 14],
   );
   assert.equal(WORLD_GLOSSARY.length, 16);
   for (const entry of WORLD_GLOSSARY) assert.ok(entry.body.length || entry.said.length, entry.term);

@@ -181,12 +181,18 @@ test("World's latest event opens its own paragraph and uses that paragraph as ev
   const event = graph.WORLD_MAP_NODES.find((node) => node.id === "event:05:11");
   assert.equal(event.href, "/world#wa-event-05-12");
   assert.equal(graph.WORLD_MAP_EDGES.find((edge) => edge.to === event.id).evidence, event.href);
-  assert.equal(event.excerpt, sources.WORLD_EPISODE_NOTES.at(-1).synopsis[11]);
+  const ep5 = sources.WORLD_EPISODE_NOTES.find(({ no }) => no === "05");
+  assert.equal(event.excerpt, ep5.synopsis[11]);
   assert.ok(graph.filterMapNodes("カスタメアカプセム 英国支部", "event").includes(event));
   assert.equal(graph.filterMapNodes("カスタメアカプセム 英国支部", "person").length, 0);
-  // December 1 adds six later records; the newest is the call to the UK branch.
-  const latest = graph.WORLD_MAP_NODES.find((node) => node.id === "event:05:17");
-  assert.equal(latest.href, "/world#wa-event-05-18");
+  // December 1 adds six later records; the last from the log is the call to the UK branch.
+  const alarm = graph.WORLD_MAP_NODES.find((node) => node.id === "event:05:17");
+  assert.equal(alarm.href, "/world#wa-event-05-18");
+  assert.equal(alarm.excerpt, ep5.synopsis[17]);
+  assert.equal(graph.WORLD_MAP_EDGES.find((edge) => edge.to === alarm.id).evidence, alarm.href);
+  // EP6, from the owner's flow document, is now the newest record.
+  const latest = graph.WORLD_MAP_NODES.find((node) => node.id === "event:06:13");
+  assert.equal(latest.href, "/world#wa-event-06-14");
   assert.equal(latest.excerpt, sources.WORLD_EPISODE_NOTES.at(-1).synopsis.at(-1));
   assert.equal(graph.WORLD_MAP_EDGES.find((edge) => edge.to === latest.id).evidence, latest.href);
 });

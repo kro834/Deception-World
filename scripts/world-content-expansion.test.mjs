@@ -80,9 +80,10 @@ test("World episode records follow the actual chapter boundaries and later conse
       ["03", "DECEPTION WORLD"],
       ["04", "癒えぬ傷を負った者共"],
       ["05", "来訪"],
+      ["06", "REXONANCE"],
     ],
   );
-  assert.deepEqual(WORLD_EPISODE_NOTES.map(({ synopsis }) => synopsis.length), [3, 3, 9, 16, 18]);
+  assert.deepEqual(WORLD_EPISODE_NOTES.map(({ synopsis }) => synopsis.length), [3, 3, 9, 16, 27, 14]);
   for (const { synopsis } of WORLD_EPISODE_NOTES) {
     assert.ok(synopsis.every((paragraph) => paragraph.length > 80));
   }

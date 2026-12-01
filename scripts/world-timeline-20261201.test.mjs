@@ -11,18 +11,18 @@ test("EP5 records Bell's end in the red sea without dating the replacement", () 
   assert.doesNotMatch(ep5.synopsis.join(""), /本物のベルは|いつから偽物/);
 });
 
-test("EP5 continues through December 1 and stops before the UK fight", () => {
-  const [aftermath, fable, ciel, collar, sink, door] = ep5.synopsis.slice(12);
-  assert.equal(ep5.synopsis.length, 18);
+test("EP5's December 1 log record stops before the UK fight", () => {
+  const [aftermath, fable, ciel, collar, sink, door] = ep5.synopsis.slice(12, 18);
+  assert.equal(ep5.synopsis.length, 27);
   assert.match(aftermath, /千桐.*華火はハイクに.*真守.*凍傷.*ローアに命を救われた/);
   assert.match(fable, /宇宙由来の物質を捕食する生命体.*インバース.*マキャベルとの融合は解け.*ジェームズの傷を再び消した/);
   assert.match(ciel, /本来の“犬”としての人格、シエル.*悠真はその手を払い.*『“犬”は“犬”でしか倒せない』/);
   assert.match(collar, /真守の凍傷も.*親機.*子機.*ヴァルグの圧は防げず/);
   assert.match(sink, /白いシルクハット.*サーガドライバーとクリスタルコア.*底へ沈んでいく.*レジェンズエッジの柄.*エクスサーガドライバーの最終調整/);
   assert.match(door, /CODE英国支部.*反管理権限の扉.*五人に、英国支部へ向かうよう促した.*蓋を押さえ続けていた。$/);
-  assert.equal(ep5.synopsis.at(-1), door);
-  // The source ends before anyone crosses the door or fights at the UK branch.
-  assert.doesNotMatch(ep5.synopsis.slice(12).join(""), /英国支部に到着|ヴァルグを倒|変身を果たし|カスタメアカプセムが完成/);
+  assert.equal(ep5.synopsis[17], door);
+  // The log ends before anyone crosses the door or fights at the UK branch.
+  assert.doesNotMatch(ep5.synopsis.slice(12, 18).join(""), /英国支部に到着|ヴァルグを倒|変身を果たし|カスタメアカプセムが完成/);
 });
 
 // The owner-supplied LINE export (saved 2026/12/01 12:26) is only needed for this optional check.

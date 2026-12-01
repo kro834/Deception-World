@@ -49,14 +49,17 @@ test("World episode lines follow reunion, intervention and resistance in source 
         { text: "シエル！早く、あの『扉』を出してくれ！ 一刻も早く、ここから抜けるぞッ！！", by: "紅城真守" },
         { text: "お帰りなさい、悠真♡", by: "マキャベルゴアナイトメア" },
       ],
+      // EP6 comes from the owner's flow document, which has no dialogue.
+      [],
     ],
   );
 });
 
 test("World records preserve the supplied chapter lengths and EP3's unresolved ending", () => {
   for (const episode of WORLD_EPISODE_NOTES) {
-    // December 1 continues EP5 to the alarm from the UK branch.
-    const expected = { "03": 9, "04": 16, "05": 18 }[episode.no] ?? 3;
+    // December 1 continues EP5 to the alarm from the UK branch; the owner's
+    // flow document then carries EP5 to its end and supplies EP6.
+    const expected = { "03": 9, "04": 16, "05": 27, "06": 14 }[episode.no] ?? 3;
     assert.equal(episode.synopsis.length, expected, episode.no);
     assert.ok(
       episode.synopsis.every((text) => text.length >= 80),
