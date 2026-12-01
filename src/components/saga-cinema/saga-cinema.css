@@ -2074,3 +2074,11 @@ html[data-rzn-constrained] .saga-cinema.saga-cinema [data-reveal] {
     color: #ffffff;
   }
 }
+
+/* The film dialog's 前の作品 / 次の作品 buttons are bare words; they took the
+   mouse with no answer. They light in the accent, like the text links. */
+@media (hover: hover) and (pointer: fine) {
+  .saga-cinema.saga-cinema .detail-navigation button:not(:disabled):hover {
+    color: var(--saga-accent);
+  }
+}
