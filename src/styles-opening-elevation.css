@@ -1075,6 +1075,17 @@
   opacity: 0.08;
 }
 
+/* Brush-up 2026-12-02: on an upright screen the ghost word is narrower than
+   the logo and sits right behind it, so all it showed was a dark smudge of
+   WORLD under "Deception World" and across the ring's lower arc (phones and
+   portrait tablets alike). Upright, it stands down as it already does in the
+   economy opening; landscape keeps the outlined trace around the logo. */
+@media (orientation: portrait) {
+  .cine-editorial-word {
+    visibility: hidden;
+  }
+}
+
 @media (min-width: 701px) {
   html:not([data-world-effects="economy"]) .is-complete .cine-editorial-word > span:first-child b {
     filter: drop-shadow(3px 0 0 color-mix(in srgb, var(--op-magenta) 35%, transparent));

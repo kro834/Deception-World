@@ -1161,6 +1161,9 @@ export function TitleSequence() {
         type="button"
         className="cine-ghost cine-skip"
         disabled={phase !== "playing"}
+        // Once the title holds, SKIP has faded out of the picture: screen
+        // readers no longer meet a dead スキップ ahead of ENTER THE WORLD.
+        aria-hidden={phase === "complete" || phase === "diving" ? true : undefined}
         onClick={(e) => {
           // detail 0: pressed with Enter or Space, not a pointer.
           keyboardFocusRef.current = e.detail === 0;
