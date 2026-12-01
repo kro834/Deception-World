@@ -2266,6 +2266,12 @@ export function LoadGateProvider({ children }: { children: ReactNode }) {
             // own entrance (keyed to data-loading) starts with the hand-over.
             setDocumentLoading(false);
             markRouteCover("revealing");
+            // The router's one landing on a dossier's section was made while
+            // the section still stood lifted for that entrance (a character
+            // file's chapter lands 45-75px short on a phone, far off on a
+            // tablet): align again as the entrance runs, as a direct link and
+            // an in-page jump already do.
+            if (hash && DETAIL_ROUTE.test(to)) void settleRouteHash(hash);
             if (!callOnly && landed && (landed.hold || !dockGeometry(landed))) await entranceLead();
             if (!isCurrent()) return;
             setGate({

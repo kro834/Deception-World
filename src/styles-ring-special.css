@@ -1437,6 +1437,25 @@ html body #top.rxs-page.ics-page:not(#ring-s) > section#forms {
   padding-top: var(--ring-space-5, 40px);
 }
 
+/* Those trims leave the 02 変身 and 03 形態 headings 30-45px under their
+   sections' tops, and every chapter lands 64px inside its section
+   (styles-showcase-elevation.css), so a jump to #forms (from 681px) or to
+   #suitup (from 1100px, where its heading no longer sits low) put the top of
+   the heading under the local bar: the chapter bar, a shared link and a
+   reload alike. These two land with the section's top 8px above the bar's
+   foot, so each heading stands clear of it. */
+@media (min-width: 681px) {
+  html body #top.rxs-page.ics-page:not(#ring-s) > section#forms {
+    scroll-margin-top: calc(var(--rxs-local-nav-reserve, 76px) - 104px);
+  }
+}
+
+@media (min-width: 1100px) {
+  html body #top.rxs-page.ics-page:not(#ring-s) > section#suitup {
+    scroll-margin-top: calc(var(--rxs-local-nav-reserve, 76px) - 104px);
+  }
+}
+
 /* ---------------------------------------------------------------
    S4. Far From on a tablet: the article plates keep one reading column.
    Between 701 and 1100px the number, title and body sat in three
