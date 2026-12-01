@@ -11,6 +11,62 @@ const engines = (process.env.DECK_ENGINES || "chromium,webkit").split(",");
 const results = [];
 await mkdir(output, { recursive: true });
 
+const works = {
+  world: ["/world", ["story", "riders", "manager-archive"]],
+  dream: ["/dream-chapter", ["cases", "characters", "posters"]],
+  final: ["/final-stage", ["story", "characters", "riders"]],
+};
+
+async function checkWork(page, name, cycleArt) {
+  const [path, chapters] = works[name];
+  const selected = page.getByRole("tab", { selected: true });
+  await selected.locator("img").evaluate((image) => image.decode());
+  assert.equal(await selected.getAttribute("href"), path);
+  const panel = page.getByRole("tabpanel");
+  assert.equal(await panel.getAttribute("aria-labelledby"), await selected.getAttribute("id"));
+  assert.equal(await panel.locator(".command-deck-enter").getAttribute("href"), path);
+  assert.deepEqual(
+    await panel
+      .locator(".command-deck-chapter-links a")
+      .evaluateAll((links) => links.map((link) => link.getAttribute("href"))),
+    chapters.map((hash) => path + "#" + hash),
+  );
+  if (!cycleArt) return;
+  for (let n = 0; n < 3; n++) {
+    const image = panel.locator(
+      `[data-artwork-id="${name}-${n}"] .artwork-stage__image--current img`,
+    );
+    await image.evaluate((image) => image.decode());
+    await panel.locator('[data-moving="false"]').waitFor();
+    assert.ok(
+      await image.evaluate((image) => {
+        const box = image.getBoundingClientRect();
+        const frame = image.closest(".artwork-stage__aperture").getBoundingClientRect();
+        return (
+          box.width > 0 &&
+          box.height > 0 &&
+          box.top >= frame.top - 1 &&
+          box.bottom <= frame.bottom + 1 &&
+          box.left >= frame.left - 1 &&
+          box.right <= frame.right + 1 &&
+          getComputedStyle(image).objectFit === "contain"
+        );
+      }),
+      `${name} artwork ${n + 1}: the complete image fits above its controls`,
+    );
+    const next = panel.getByRole("button", { name: "次のビジュアル" });
+    assert.ok(
+      await next.evaluate((button) => {
+        const { x, y, width, height } = button.getBoundingClientRect();
+        return button.contains(document.elementFromPoint(x + width / 2, y + height / 2));
+      }),
+      `${name} artwork ${n + 1}: its next button receives the touch`,
+    );
+    await next.tap();
+  }
+  assert.equal(await panel.locator(".command-deck-art-controls b").textContent(), "01");
+}
+
 for (const engine of engines) {
   const browser = await (engine === "webkit" ? webkit : chromium).launch(
     engine === "webkit" ? {} : { channel: "chrome" },
@@ -18,7 +74,9 @@ for (const engine of engines) {
   try {
     for (const [width, height] of [
       [320, 740],
+      [390, 844],
       [507, 900],
+      [844, 390],
       [768, 1024],
       [1024, 768],
       [1366, 1024],
@@ -52,14 +110,29 @@ for (const engine of engines) {
           canvasIntercepts: [...document.querySelectorAll(".command-deck canvas")].some(
             (canvas) => getComputedStyle(canvas).pointerEvents !== "none",
           ),
+          workHeight: document.querySelector(".command-deck-works").getBoundingClientRect().height,
+          headerHeight: document.querySelector(".command-deck-header").getBoundingClientRect()
+            .height,
         }));
         assert.ok(geometry.scrollWidth <= width + 1, `${engine} ${width}: overflow`);
         assert.equal(geometry.bodyOverflow, "auto");
         assert.equal(geometry.canvasIntercepts, false);
+        assert.ok(
+          geometry.workHeight + geometry.headerHeight <= height,
+          `${engine} ${width}×${height}: works fit the viewport`,
+        );
         await page.screenshot({ path: `${output}/${engine}-${width}.png`, fullPage: true });
+        const tabs = page.getByRole("tablist", { name: "作品を切り替える" }).getByRole("tab");
+        assert.equal(await tabs.count(), 3);
+        await tabs.nth(0).press("End");
+        assert.equal(await tabs.nth(2).evaluate((tab) => tab === document.activeElement), true);
+        await tabs.nth(2).press("ArrowRight");
+        const cycleArt = [320, 390, 844].includes(width);
+        await checkWork(page, "world", cycleArt);
         await page.locator('.command-deck-scene-buttons a[href="/dream-chapter"]').click();
         await page.locator('.command-deck[data-scene="dream"]').waitFor();
         assert.equal(new URL(page.url()).pathname, "/", "scene selection remains on the deck");
+        await checkWork(page, "dream", cycleArt);
         await page.getByRole("button", { name: "次のビジュアル" }).click();
         assert.equal(await page.locator(".command-deck-art-controls b").textContent(), "02");
         await page.locator('.command-deck-scene-buttons a[href="/final-stage"]').click();
@@ -69,6 +142,7 @@ for (const engine of engines) {
           await page.locator(".command-deck-enter").getAttribute("href"),
           "/final-stage",
         );
+        await checkWork(page, "final", cycleArt);
         if (width === 768) {
           await page.setViewportSize({ width: 1024, height: 768 });
           await page.locator(".command-deck-footer").scrollIntoViewIfNeeded();

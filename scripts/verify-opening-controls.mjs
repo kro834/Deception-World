@@ -56,6 +56,81 @@ async function expectFocus(page, selector, label) {
   );
 }
 
+async function checkWorkIndex(page, profileName) {
+  const link = page.getByRole("link", { name: "作品を選ぶ", exact: true });
+  const state = await link.evaluate((element) => {
+    const { left, top, right, bottom, width, height } = element.getBoundingClientRect();
+    const center = document.elementFromPoint(left + width / 2, top + height / 2);
+    const visibleButtons = document.querySelectorAll(
+      ".cine-stage button:not(:disabled):not([hidden])",
+    );
+    const overlapsButton = [...visibleButtons].some((button) => {
+      const box = button.getBoundingClientRect();
+      return (
+        box.width > 0 && box.height > 0 &&
+        left < box.right && top < box.bottom && right > box.left && bottom > box.top
+      );
+    });
+    return {
+      width,
+      height,
+      withinViewport: left >= 0 && top >= 0 && right <= innerWidth && bottom <= innerHeight,
+      receivesTap: element.contains(center),
+      overlapsButton,
+    };
+  });
+  assert.ok(
+    state.width >= 44 && state.height >= 44,
+    `${profileName}: work link target ${JSON.stringify(state)}`,
+  );
+  assert.ok(
+    state.withinViewport && state.receivesTap,
+    `${profileName}: the work link is reachable on the first screen`,
+  );
+  assert.equal(
+    state.overlapsButton,
+    false,
+    `${profileName}: the work link clears the title controls`,
+  );
+}
+
+async function checkShortcuts(page, profile, expectVisible) {
+  const nav = page.locator(".cine-work-shortcuts");
+  if (!expectVisible) {
+    assert.equal(await nav.isVisible(), false, `${profile.name}: short landscape keeps the index link`);
+    return;
+  }
+  await nav.waitFor({ state: "visible" });
+  const state = await nav.evaluate(async (element) => {
+    const images = [...element.querySelectorAll("img")];
+    await Promise.all(images.map((image) => image.decode()));
+    const rect = element.getBoundingClientRect();
+    const title = document.querySelector(".cine-title-lockup").getBoundingClientRect();
+    const caption = document.querySelector(".cine-title-caption").getBoundingClientRect();
+    const entry = document.querySelector(".cine-btn-primary").getBoundingClientRect();
+    const links = [...element.querySelectorAll("a")].map((link) => {
+      const box = link.getBoundingClientRect();
+      const hit = document.elementFromPoint(box.left + box.width / 2, box.top + box.height / 2);
+      return {
+        path: link.pathname,
+        target: box.width >= 44 && box.height >= 44 && link.contains(hit),
+        typeSizes: [...link.querySelectorAll("span")].map((item) => parseFloat(getComputedStyle(item).fontSize)),
+      };
+    });
+    return {
+      links,
+      titleGap: rect.top - Math.max(title.bottom, caption.bottom),
+      entryGap: entry.top - rect.bottom,
+      withinViewport: rect.left >= 0 && rect.top >= 0 && rect.right <= innerWidth && rect.bottom <= innerHeight,
+    };
+  });
+  const detail = `${profile.name}: ${JSON.stringify(state)}`;
+  assert.deepEqual(state.links.map(({ path }) => path), ["/dream-chapter", "/final-stage"], detail);
+  assert.ok(state.withinViewport && state.titleGap >= 4 && state.entryGap >= 4, detail);
+  assert.ok(state.links.every((link) => link.target && link.typeSizes.every((size) => size >= 12)), detail);
+  return { titleGap: state.titleGap, entryGap: state.entryGap };
+}
+
 async function checkPlayingGeometry(page, profileName) {
   // The title's controls settle into place over the first ~500ms (the gap between SKIP and the
   // planned ENTER grows by about 4px at 667x375 on main and on the 11-29 baseline alike), so
@@ -122,8 +197,10 @@ async function checkNormalControls(profile) {
   const diagnostics = [];
   collectErrors(page, errors, diagnostics);
   try {
-    await page.goto(home);
+    await page.goto(home, { waitUntil: "domcontentloaded" });
     await page.locator(".cine-stage.is-playing").waitFor({ timeout: 10000 });
+    await checkWorkIndex(page, profile.name);
+    assert.equal(await page.locator(".cine-work-shortcuts img").count(), 0);
     const geometry = await checkPlayingGeometry(page, profile.name);
     await page.locator(".cine-logo-core").evaluate((logo) => logo.decode());
     await page.waitForFunction(
@@ -136,6 +213,8 @@ async function checkNormalControls(profile) {
     await page.keyboard.press("Escape");
     await page.locator(".cine-stage.is-complete").waitFor({ timeout: 3000 });
     await expectFocus(page, ".cine-btn-primary", `${profile.name}: Escape moves focus to ENTER`);
+    await checkWorkIndex(page, profile.name);
+    await checkShortcuts(page, profile, profile.viewport.height >= 560);
 
     await page.waitForTimeout(650);
     await page.keyboard.press("r");
@@ -170,8 +249,10 @@ async function checkReducedMotion(profile) {
   try {
     await page.goto(home);
     await page.locator('.cine-stage[data-opening-entry="ready"]').waitFor({ timeout: 5000 });
+    await checkWorkIndex(page, profile.name);
     const enter = page.getByRole("button", { name: enterName, exact: true });
     await enter.waitFor({ state: "visible" });
+    const shelf = await checkShortcuts(page, profile, profile.viewport.height >= 560);
     assert.equal(await enter.isEnabled(), true, `${profile.name}: reduced-motion entry is enabled`);
     assert.equal(
       await page.locator(".cine-stage").evaluate((stage) => stage.classList.contains("is-complete")),
@@ -184,9 +265,31 @@ async function checkReducedMotion(profile) {
     await page.keyboard.press("Enter");
     await waitForWorld(page);
     assert.deepEqual(errors, [], `${profile.name}: reduced-motion browser console errors`);
-    console.log(JSON.stringify({ engine, viewport: profile.name, reducedMotion: "entry ready", diagnostics }));
+    console.log(JSON.stringify({ engine, viewport: profile.name, reducedMotion: "entry ready", shelf, diagnostics }));
   } finally {
     await context.close();
+  }
+}
+
+async function checkShortcutDestinations() {
+  const profiles = [
+    { name: "390x844", viewport: { width: 390, height: 844 }, to: "/dream-chapter" },
+    { name: "1440x900", viewport: { width: 1440, height: 900 }, to: "/final-stage" },
+  ];
+  for (const profile of profiles) {
+    const context = await browser.newContext({ viewport: profile.viewport, reducedMotion: "reduce" });
+    const page = await context.newPage();
+    try {
+      await page.goto(home);
+      await checkWorkIndex(page, profile.name);
+      const shelf = await checkShortcuts(page, profile, true);
+      await page.screenshot({ path: join(outputDir, `${engine}-${profile.name}-works.png`) });
+      await page.locator(`.cine-work-shortcuts a[href="${profile.to}"]`).click();
+      await page.waitForURL((url) => url.pathname === profile.to, { timeout: 15000 });
+      console.log(JSON.stringify({ engine, viewport: profile.name, shelf, opened: profile.to }));
+    } finally {
+      await context.close();
+    }
   }
 }
 
@@ -195,6 +298,7 @@ try {
     await checkNormalControls(profile);
     await checkReducedMotion(profile);
   }
+  await checkShortcutDestinations();
 } finally {
   await browser.close();
 }

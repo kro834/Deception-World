@@ -107,6 +107,30 @@ test("modified and prevented clicks retain browser navigation without starting a
   }
 });
 
+test("the three illustrated work selectors retain native destinations and name the selected panel", () => {
+  const paths = ["/world", "/dream-chapter", "/final-stage"];
+  for (const scene of [0, 1, 2]) {
+    const ui = runtime({ scene });
+    const shelf = find(ui.tree, (node) => node.props?.className === "command-deck-scene-buttons");
+    const tabs = shelf.props.children;
+    const panel = find(ui.tree, (node) => node.props?.id === "command-deck-work-panel");
+    assert.ok(panel, "the active artwork, title and entries share a panel");
+    assert.equal(panel.props["aria-labelledby"], tabs[scene].props.id);
+    assert.deepEqual(Array.from(tabs, (tab) => tab.props.href), paths);
+    for (const tab of tabs) {
+      const image = find(tab, (node) => node.type === "img");
+      assert.ok(image?.props.src, tab.props.href);
+      assert.equal(image.props.alt, "", "the adjacent work name labels its thumbnail");
+    }
+    const chapters = find(panel, (node) => node.props?.className === "command-deck-chapter-links");
+    assert.equal(chapters.props.children.length, 3);
+    for (const link of chapters.props.children) {
+      assert.ok(link.props.href.startsWith(paths[scene] + "#"));
+    }
+    ui.unmount();
+  }
+});
+
 test("entry passes reduced/economy and keyboard intent through the existing handoff", async () => {
   const ui = runtime({ reduced: true, economy: true }); ui.click({ detail: 0 });
   assert.equal(ui.starts[0].reducedMotion, true); assert.equal(ui.starts[0].economy, true);

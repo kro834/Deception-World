@@ -56,6 +56,11 @@ test("dashboard head does not preload the opening; replay head retains its exact
   // Owner (2026-10-27): the document that lands on "/" opens with the opening;
   // once the title is left, "/" is the dashboard.
   assert.ok(Array.from(head({}).links, (link) => link.href).includes("../styles-opening-cinema.css?url"));
+  assert.deepEqual(mode.validateCommandDeckSearch({ view: "unknown" }), {});
+  assert.deepEqual(mode.validateCommandDeckSearch({ view: "works" }), { view: "works" });
+  assert.ok(head({ view: "works" }).links.some((link) => link.href === "../styles-command-deck.css?url"));
+  assert.equal(head({ view: "works" }).links.some((link) => link.rel === "preload"), false);
+  assert.equal(head({ view: "works", opening: 1 }).links.at(-1).href, "../styles-opening-cinema.css?url");
   mode.endDocumentEntryOpening();
   assert.deepEqual(
     Array.from(head({}).links, (link) => link.href),
@@ -64,6 +69,8 @@ test("dashboard head does not preload the opening; replay head retains its exact
       "../styles-artwork-stage.css?url",
       "../styles-command-deck.css?url",
       "../styles-ring-home.css?url",
+      "../styles-command-deck-works.css?url",
+      "../styles-home-directory.css?url",
     ],
   );
   const opening = head({ opening: 1 }).links;

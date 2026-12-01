@@ -1,0 +1,339 @@
+/* The three published works share a single viewing area on the home deck. */
+.command-deck-works {
+  --work-edge: rgb(222 228 232 / 22%);
+  display: grid;
+  gap: 10px;
+  min-width: 0;
+  margin-block-start: clamp(12px, 1.6vw, 24px);
+}
+
+.command-deck-works .command-deck-scene-buttons {
+  max-width: none;
+  gap: clamp(5px, 0.85vw, 12px);
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: none;
+  box-shadow: none;
+}
+
+.command-deck-works .command-deck-scene-buttons > a {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  justify-content: flex-start;
+  align-items: flex-end;
+  min-height: clamp(78px, 6.4vw, 100px);
+  padding: 12px clamp(12px, 1.8vw, 26px);
+  border: 1px solid var(--work-edge);
+  border-radius: 8px;
+  background: #12181c;
+  color: #f5f5ef;
+  text-align: start;
+}
+
+/* The shelf is an immediate navigation target, including before hydration. */
+html .command-deck-works .command-deck-scene-buttons > a {
+  animation: none;
+}
+
+.command-deck-works .command-deck-work-cover {
+  position: absolute;
+  z-index: -2;
+  inset: 0 0 0 auto;
+  width: 64%;
+  height: 100%;
+  object-fit: cover;
+  object-position: 50% 32%;
+}
+
+.command-deck-works [data-work="final"] .command-deck-work-cover {
+  object-fit: contain;
+  object-position: center;
+}
+
+.command-deck-works .command-deck-scene-buttons > a::before {
+  position: absolute;
+  z-index: -1;
+  inset: 0;
+  content: "";
+  background: linear-gradient(90deg, #151c21 12%, rgb(14 20 25 / 94%) 39%, rgb(4 10 15 / 8%) 86%);
+}
+
+.command-deck-works .command-deck-scene-buttons > a.is-selected {
+  border-color: var(--work-accent);
+  box-shadow: inset 0 -3px var(--work-accent);
+}
+
+.command-deck-works .command-deck-scene-buttons > a.is-selected::after {
+  content: none;
+}
+
+.command-deck-works .command-deck-work-check {
+  position: absolute;
+  top: 6px;
+  right: 6px;
+  width: 20px;
+  height: 20px;
+  padding: 3px;
+  border-radius: 50%;
+  background: var(--work-accent);
+  color: #071015;
+  stroke-width: 3;
+}
+
+.command-deck-works .command-deck-work-caption {
+  display: grid;
+  gap: 3px;
+}
+
+.command-deck-works .command-deck-scene-buttons strong {
+  font-size: clamp(16px, 1.6vw, 23px);
+  line-height: 1.1;
+}
+
+.command-deck-works .command-deck-scene-ja {
+  margin: 0;
+  color: #e1e8e9;
+  font-size: 12px;
+}
+
+.command-deck-works .screening-ended-badge {
+  position: absolute;
+  top: 6px;
+  left: clamp(12px, 1.8vw, 26px);
+  margin: 0;
+  padding-inline: 3px;
+  background: #391c21;
+  font-size: 12px;
+  letter-spacing: 0.02em;
+}
+
+.command-deck-works .command-deck-work-panel {
+  min-width: 0;
+  border: 1px solid var(--work-edge);
+  border-radius: 10px;
+  background:
+    radial-gradient(
+      ellipse at 98% 85%,
+      color-mix(in srgb, var(--deck-accent) 12%, transparent),
+      transparent 62%
+    ),
+    linear-gradient(118deg, #1a2025, #0c1116 66%);
+}
+
+.command-deck-works .artwork-stage.command-deck-artwork-stage[data-format] {
+  --stage-art-height: clamp(210px, 38svh, 380px);
+  grid-template-columns: minmax(0, 0.94fr) minmax(0, 1.06fr);
+  align-items: center;
+  gap: clamp(18px, 3.4vw, 52px);
+  padding: clamp(14px, 2.3vw, 36px);
+}
+
+.command-deck-works .command-deck-select {
+  min-width: 0;
+  gap: clamp(16px, 1.7vw, 25px);
+}
+
+.command-deck-works .command-deck-title h1 {
+  font-size: clamp(38px, 5.1vw, 80px);
+  line-height: 0.96;
+}
+
+.command-deck-works .command-deck-chapter-links {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 5px;
+  max-width: 520px;
+}
+
+.command-deck-works .command-deck-chapter-links a {
+  justify-content: space-between;
+  gap: 3px;
+  min-width: 0;
+  padding: 3px clamp(5px, 0.8vw, 12px);
+  font-size: clamp(12px, 1vw, 15px);
+  line-height: 1.4;
+  text-wrap: balance;
+}
+
+.command-deck-works .command-deck-chapter-links svg {
+  flex: none;
+  width: 14px;
+}
+
+.command-deck-works .command-deck-artwork-stage .artwork-stage__visual {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: var(--stage-art-height) auto;
+  gap: 0;
+  overflow: hidden;
+  border: 1px solid var(--work-edge);
+  border-radius: 6px;
+  background: #0a0e13;
+}
+
+.command-deck-works .command-deck-artwork-stage .artwork-stage__aperture {
+  height: 100%;
+  min-height: 0;
+  overflow: hidden;
+}
+
+.command-deck-works .command-deck-artwork-stage .artwork-stage__image {
+  inset: 6px;
+  /* The implicit auto row otherwise grows to the image's intrinsic aspect
+     ratio, painting the bottom of a portrait over the paging controls. */
+  grid-template: minmax(0, 1fr) / minmax(0, 1fr);
+}
+
+.command-deck-works .command-deck-artwork-stage .artwork-stage__image img {
+  width: 100%;
+  height: 100%;
+  max-width: 100%;
+  max-height: 100%;
+  min-width: 0;
+  min-height: 0;
+  object-fit: contain;
+  border-radius: 0;
+  outline: 0;
+  box-shadow: none;
+}
+
+.command-deck-works .command-deck-artwork-stage .artwork-stage__controls {
+  position: relative;
+  inset: auto;
+}
+
+.command-deck-works .command-deck-frame-tools {
+  min-height: 44px;
+  padding-inline: 7px;
+  border-color: var(--work-edge);
+  background: #11181d;
+}
+
+.command-deck-works .command-deck-logo-panel,
+.command-deck-works .command-deck-logo-panel img {
+  width: auto;
+  height: 42px;
+}
+
+.command-deck-works .command-deck-art-controls button:focus-visible {
+  outline-offset: -3px;
+}
+
+@media (hover: hover) {
+  .command-deck-works .command-deck-scene-buttons a:hover {
+    border-color: var(--work-accent);
+  }
+}
+
+@media (max-width: 659px) {
+  .command-deck-works .command-deck-scene-buttons > a {
+    min-height: 94px;
+    padding: 30px 7px 8px;
+  }
+
+  .command-deck-works .command-deck-work-cover {
+    width: 100%;
+  }
+
+  .command-deck-works .command-deck-scene-buttons > a::before {
+    background: linear-gradient(0deg, #0c1319 2%, rgb(7 13 18 / 88%) 39%, rgb(7 13 18 / 15%) 91%);
+  }
+
+  .command-deck-works .command-deck-work-caption {
+    gap: 2px;
+  }
+
+  .command-deck-works .command-deck-scene-buttons strong {
+    font-size: clamp(14px, 3.4vw, 19px);
+  }
+
+  .command-deck-works .screening-ended-badge {
+    left: 6px;
+  }
+
+  .command-deck-works .artwork-stage.command-deck-artwork-stage[data-format] {
+    --stage-art-height: clamp(134px, 27svh, 240px);
+    grid-template-columns: minmax(0, 1fr);
+    gap: 10px;
+    padding: clamp(10px, 2.8vw, 16px);
+  }
+
+  .command-deck-works .command-deck-select {
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 8px;
+    align-items: center;
+  }
+
+  .command-deck-works .command-deck-title h1 {
+    font-size: clamp(21px, 6.4vw, 38px);
+  }
+
+  .command-deck-works .command-deck-enter.command-deck-enter {
+    gap: 6px;
+    padding: 4px 4px 4px 12px;
+  }
+
+  .command-deck-works .command-deck-enter > svg {
+    width: 17px;
+    height: 17px;
+    padding: 7px;
+  }
+
+  .command-deck-works .command-deck-chapter-links {
+    grid-column: 1 / -1;
+    max-width: none;
+  }
+}
+
+@media (max-width: 359px) {
+  .command-deck-works .command-deck-scene-buttons > a {
+    padding-inline: 3px;
+  }
+}
+
+@media (min-width: 560px) and (orientation: landscape) and (max-height: 500px) {
+  .command-deck-works {
+    gap: 6px;
+    margin-top: 6px;
+  }
+  .command-deck-works .command-deck-scene-buttons > a {
+    min-height: 58px;
+    padding-block: 7px;
+  }
+  .command-deck-works [data-work="dream"] .screening-ended-badge {
+    inset: 4px auto auto 44%;
+  }
+  .command-deck-works .artwork-stage.command-deck-artwork-stage[data-format] {
+    --stage-art-height: clamp(100px, 35svh, 154px);
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 12px;
+    padding: 10px;
+  }
+  .command-deck-works .command-deck-select {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 6px;
+  }
+  .command-deck-works .command-deck-title h1 {
+    font-size: clamp(22px, 3.2vw, 32px);
+  }
+}
+
+@media (forced-colors: active) {
+  .command-deck-works .command-deck-scene-buttons > a,
+  .command-deck-works .command-deck-work-panel {
+    border-color: ButtonText;
+    background: Canvas;
+  }
+  .command-deck-works .command-deck-work-caption,
+  .command-deck-works .screening-ended-badge {
+    background: Canvas;
+    color: CanvasText;
+  }
+  .command-deck-works .command-deck-work-check,
+  .command-deck-works .command-deck-scene-buttons > a.is-selected {
+    color: Highlight;
+    border-color: Highlight;
+  }
+}

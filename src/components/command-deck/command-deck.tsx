@@ -3,6 +3,7 @@ import {
   useRef,
   useState,
   type CSSProperties,
+  type KeyboardEvent,
   type RefObject,
   type MouseEvent,
   type ReactNode,
@@ -11,6 +12,8 @@ import {
   ArrowRight,
   ArrowUpRight,
   BookOpen,
+  Check,
+  ChevronDown,
   ChevronLeft,
   ChevronRight,
   RotateCcw,
@@ -163,8 +166,7 @@ type HtmlCanvas = ReturnType<
   (typeof import("@/lib/command-deck-html-canvas"))["mountCommandDeckHtmlCanvas"]
 >;
 
-function imageProps(art: Artwork) {
-  const sizes = "(min-width: 1260px) 670px, (min-width: 740px) 52vw, 94vw";
+function imageProps(art: Artwork, sizes = "(min-width: 1260px) 580px, (min-width: 660px) 46vw, 90vw") {
   return art.kind === "final"
     ? {
         src: art.src,
@@ -343,10 +345,53 @@ function DeckWorldEntry({
   );
 }
 
+/** Preserve the rider shelf on a dossier round trip within the same tab. */
+function RiderShelf({ children }: { children: ReactNode }) {
+  const shelf = useRef<HTMLDetailsElement>(null);
+  useEffect(() => {
+    const element = shelf.current;
+    if (!element) return;
+    const key = "dw-home-rider-shelf";
+    try {
+      if (window.sessionStorage.getItem(key) === "open") element.open = true;
+    } catch { /* Native disclosure also works with storage disabled. */ }
+    const remember = () => {
+      try {
+        window.sessionStorage.setItem(key, element.open ? "open" : "closed");
+      } catch { /* Storage is optional. */ }
+    };
+    element.addEventListener("toggle", remember);
+    // Native toggle events are queued. Capture the final value even if the
+    // reader follows a portrait or reloads immediately after expanding it.
+    window.addEventListener("pagehide", remember);
+    return () => {
+      remember();
+      element.removeEventListener("toggle", remember);
+      window.removeEventListener("pagehide", remember);
+    };
+  }, []);
+  return (
+    <details className="home-rider-shelf" ref={shelf}>
+      <summary>
+        <span className="home-rider-samples" aria-hidden="true">
+          {RIDERS.slice(0, 3).map(([id]) => (
+            <img key={id} src={launcherTile(`/riders/${id}`)} width="40" height="40" alt="" loading="lazy" />
+          ))}
+        </span>
+        <strong>ライダーを選ぶ</strong>
+        <span className="home-rider-count">{RIDERS.length}人</span>
+        <ChevronDown size={18} aria-hidden="true" />
+      </summary>
+      {children}
+    </details>
+  );
+}
+
 /** All navigation and artwork are server-rendered; the canvas layers only add light and depth. */
 export function CommandDeck({ onReplay }: { onReplay?: () => void }) {
   const [sceneIndex, setSceneIndex] = useState(0);
   const [artIndex, setArtIndex] = useState(0);
+  const [interactive, setInteractive] = useState(false);
   const rootRef = useRef<HTMLDivElement>(null);
   const logoRef = useRef<HTMLImageElement>(null);
   const rendererHost = useRef<HTMLDivElement>(null);
@@ -358,6 +403,7 @@ export function CommandDeck({ onReplay }: { onReplay?: () => void }) {
   const artwork = scene.artwork[artIndex];
 
   useEffect(() => {
+    setInteractive(true);
     try {
       const saved = readDeckSelection(
         window.sessionStorage,
@@ -502,6 +548,19 @@ export function CommandDeck({ onReplay }: { onReplay?: () => void }) {
     rememberSelection(sceneIndex, next);
     renderer.current?.pulse();
   };
+  const moveWorkTab = (event: KeyboardEvent<HTMLAnchorElement>, index: number) => {
+    if (event.defaultPrevented || event.altKey || event.ctrlKey || event.metaKey || event.shiftKey)
+      return;
+    let next = index;
+    if (event.key === "ArrowLeft") next = (index + SCENES.length - 1) % SCENES.length;
+    else if (event.key === "ArrowRight") next = (index + 1) % SCENES.length;
+    else if (event.key === "Home") next = 0;
+    else if (event.key === "End") next = SCENES.length - 1;
+    else if (event.key !== " ") return;
+    event.preventDefault();
+    selectScene(next);
+    event.currentTarget.parentElement?.querySelectorAll<HTMLAnchorElement>("a")[next]?.focus();
+  };
 
   return (
     <div
@@ -561,122 +620,160 @@ export function CommandDeck({ onReplay }: { onReplay?: () => void }) {
       </header>
 
       <main id="command-deck-main" className="command-deck-main dg-focus-scope" tabIndex={-1}>
-        <ArtworkStage
-          variant="home"
-          className="command-deck-artwork-stage"
-          artwork={{ ...artwork, ...imageProps(artwork), id: `${scene.id}-${artIndex}` }}
-          controls={
-            <div className="command-deck-frame-tools">
-              {scene.id === "world" && (
-                <div className="command-deck-logo-panel">
-                  <img
-                    {...OPENING_LOGO_FIRST}
-                    ref={logoRef}
-                    sizes="(max-width: 520px) 96px, 126px"
-                    alt="仮面ライダーサーガ Deception World"
-                    width="1536"
-                    height="1024"
-                    decoding="async"
-                  />
-                </div>
-              )}
-              <div className="command-deck-art-controls" role="group" aria-label="ビジュアル切替">
-                <button type="button" onClick={() => turnArt(-1)} aria-label="前のビジュアル">
-                  <ChevronLeft size={20} aria-hidden="true" />
-                </button>
-                <span aria-live="polite" aria-atomic="true">
-                  <b>{String(artIndex + 1).padStart(2, "0")}</b>
-                  <span aria-hidden="true"> / </span>
-                  <span className="command-deck-sr">枚目、全</span>
-                  {String(scene.artwork.length).padStart(2, "0")}
-                  <span className="command-deck-sr">枚</span>
-                </span>
-                <button type="button" onClick={() => turnArt(1)} aria-label="次のビジュアル">
-                  <ChevronRight size={20} aria-hidden="true" />
-                </button>
-              </div>
-            </div>
-          }
-        >
-          <section className="command-deck-select" aria-label="作品選択">
-            <div className="command-deck-scene-buttons" role="group" aria-label="作品を切り替える">
-              {SCENES.map((item, index) => (
-                <a
-                  href={item.href}
-                  key={item.id}
-                  aria-current={sceneIndex === index ? "true" : undefined}
-                  onClick={(event) => {
-                    if (
-                      event.defaultPrevented ||
-                      event.button !== 0 ||
-                      event.metaKey ||
-                      event.ctrlKey ||
-                      event.shiftKey ||
-                      event.altKey
-                    )
-                      return;
-                    event.preventDefault();
-                    selectScene(index);
-                  }}
-                  className={sceneIndex === index ? "is-selected" : ""}
-                >
-                  <span>
-                    <strong>{item.name}</strong>
-                    <span className="command-deck-scene-ja">
-                      {item.id === "world" ? (
-                        <>
-                          ディセプション
-                          <wbr />
-                          ワールド
-                        </>
-                      ) : item.id === "final" ? (
-                        <>
-                          ファイナル
-                          <wbr />
-                          ステージ
-                        </>
-                      ) : (
-                        item.japanese
-                      )}
-                    </span>
-                    {isScreeningEnded(item.href) ? <ScreeningEndedBadge /> : null}
+        <section className="command-deck-works" aria-label="作品選択">
+          <nav
+            className="command-deck-scene-buttons"
+            role={interactive ? "tablist" : undefined}
+            aria-label="作品を切り替える"
+          >
+            {SCENES.map((item, index) => (
+              <a
+                key={item.id}
+                id={`command-deck-tab-${item.id}`}
+                href={item.href}
+                data-work={item.id}
+                role={interactive ? "tab" : undefined}
+                aria-selected={interactive ? sceneIndex === index : undefined}
+                aria-controls={interactive ? "command-deck-work-panel" : undefined}
+                tabIndex={interactive && sceneIndex !== index ? -1 : undefined}
+                className={sceneIndex === index ? "is-selected" : undefined}
+                style={{ "--work-accent": item.accent } as CSSProperties}
+                onKeyDown={(event) => moveWorkTab(event, index)}
+                onClick={(event) => {
+                  if (
+                    event.defaultPrevented ||
+                    event.button !== 0 ||
+                    event.metaKey ||
+                    event.ctrlKey ||
+                    event.shiftKey ||
+                    event.altKey
+                  )
+                    return;
+                  event.preventDefault();
+                  selectScene(index);
+                }}
+              >
+                <img
+                  className="command-deck-work-cover"
+                  {...imageProps(
+                    item.artwork[0],
+                    "(min-width: 1260px) 235px, (min-width: 660px) 19vw, 30vw",
+                  )}
+                  alt=""
+                  width={item.artwork[0].width}
+                  height={item.artwork[0].height}
+                  decoding="async"
+                />
+                <span className="command-deck-work-caption">
+                  <strong lang="en">{item.name}</strong>
+                  <span className="command-deck-scene-ja">
+                    {item.id === "world" ? (
+                      <>
+                        ディセプション
+                        <wbr />
+                        ワールド
+                      </>
+                    ) : item.id === "final" ? (
+                      <>
+                        ファイナル
+                        <wbr />
+                        ステージ
+                      </>
+                    ) : (
+                      item.japanese
+                    )}
                   </span>
-                </a>
-              ))}
-            </div>
-            <div className="command-deck-title" key={`title-${scene.id}`}>
-              <h1>
-                <span>{scene.title[0]}</span>
-                <span>{scene.title[1]}</span>
-              </h1>
-            </div>
-            {scene.id === "world" ? (
-              <DeckWorldEntry logoRef={logoRef}>
-                <strong>世界に入る</strong>
-                <ArrowRight size={22} aria-hidden="true" />
-              </DeckWorldEntry>
-            ) : (
-              <DeckLink className="command-deck-enter" href={scene.href}>
-                <strong>世界に入る</strong>
-                <ArrowRight size={22} aria-hidden="true" />
-              </DeckLink>
-            )}
-            <nav
-              className="command-deck-chapter-links"
-              aria-label={`${scene.japanese}の内容`}
-              key={`links-${scene.id}`}
+                </span>
+                {isScreeningEnded(item.href) ? <ScreeningEndedBadge /> : null}
+                {sceneIndex === index && (
+                  <Check className="command-deck-work-check" size={16} aria-hidden="true" />
+                )}
+              </a>
+            ))}
+          </nav>
+          <div
+            id="command-deck-work-panel"
+            className="command-deck-work-panel"
+            role={interactive ? "tabpanel" : "region"}
+            aria-labelledby={`command-deck-tab-${scene.id}`}
+          >
+            <ArtworkStage
+              variant="home"
+              className="command-deck-artwork-stage"
+              artwork={{ ...artwork, ...imageProps(artwork), id: `${scene.id}-${artIndex}` }}
+              controls={
+                <div className="command-deck-frame-tools">
+                  {scene.id === "world" && (
+                    <div className="command-deck-logo-panel">
+                      <img
+                        {...OPENING_LOGO_FIRST}
+                        ref={logoRef}
+                        sizes="(max-width: 520px) 96px, 126px"
+                        alt="仮面ライダーサーガ Deception World"
+                        width="1536"
+                        height="1024"
+                        decoding="async"
+                      />
+                    </div>
+                  )}
+                  <div
+                    className="command-deck-art-controls"
+                    role="group"
+                    aria-label="ビジュアル切替"
+                  >
+                    <button type="button" onClick={() => turnArt(-1)} aria-label="前のビジュアル">
+                      <ChevronLeft size={20} aria-hidden="true" />
+                    </button>
+                    <span aria-live="polite" aria-atomic="true">
+                      <b>{String(artIndex + 1).padStart(2, "0")}</b>
+                      <span aria-hidden="true"> / </span>
+                      <span className="command-deck-sr">枚目、全</span>
+                      {String(scene.artwork.length).padStart(2, "0")}
+                      <span className="command-deck-sr">枚</span>
+                    </span>
+                    <button type="button" onClick={() => turnArt(1)} aria-label="次のビジュアル">
+                      <ChevronRight size={20} aria-hidden="true" />
+                    </button>
+                  </div>
+                </div>
+              }
             >
-              {scene.links.map((link) => (
-                <DeckLink key={link.href} href={link.href}>
-                  <span>{link.label}</span>
-                  <ArrowUpRight size={16} aria-hidden="true" />
-                </DeckLink>
-              ))}
-            </nav>
-          </section>
-        </ArtworkStage>
+              <div className="command-deck-select">
+                <div className="command-deck-title" key={`title-${scene.id}`}>
+                  <h1 lang="en" aria-label={scene.title.join(" ")}>
+                    <span>{scene.title[0]}</span>
+                    <span>{scene.title[1]}</span>
+                  </h1>
+                </div>
+                {scene.id === "world" ? (
+                  <DeckWorldEntry logoRef={logoRef}>
+                    <strong>世界に入る</strong>
+                    <ArrowRight size={22} aria-hidden="true" />
+                  </DeckWorldEntry>
+                ) : (
+                  <DeckLink className="command-deck-enter" href={scene.href}>
+                    <strong>世界に入る</strong>
+                    <ArrowRight size={22} aria-hidden="true" />
+                  </DeckLink>
+                )}
+                <nav
+                  className="command-deck-chapter-links"
+                  aria-label={`${scene.japanese}の内容`}
+                  key={`links-${scene.id}`}
+                >
+                  {scene.links.map((link) => (
+                    <DeckLink key={link.href} href={link.href}>
+                      <span>{link.label}</span>
+                      <ArrowUpRight size={16} aria-hidden="true" />
+                    </DeckLink>
+                  ))}
+                </nav>
+              </div>
+            </ArtworkStage>
+          </div>
+        </section>
 
-        <i className="ring-divider ring-enter command-deck-divider" aria-hidden="true" />
+        <div className="home-directory">
         {/* The amber pulley-and-thread chain lifts the heading, then each
             card in turn (ring-motion.js, DESIGN.md section 10; 2026-11-23). */}
         <section className="command-deck-discover" aria-labelledby="command-deck-discover-title">
@@ -701,7 +798,7 @@ export function CommandDeck({ onReplay }: { onReplay?: () => void }) {
           </div>
         </section>
 
-        <i className="ring-divider ring-enter command-deck-divider" aria-hidden="true" />
+        <RiderShelf>
         <section
           className="command-deck-riders"
           id="command-deck-riders"
@@ -770,6 +867,7 @@ export function CommandDeck({ onReplay }: { onReplay?: () => void }) {
             ))}
           </nav>
         </section>
+        </RiderShelf>
         <nav className="command-deck-footer" aria-label="資料を探す">
           <DeckLink href="/world#cast-roster">
             人物一覧
@@ -788,6 +886,7 @@ export function CommandDeck({ onReplay }: { onReplay?: () => void }) {
             <Search size={18} aria-hidden="true" />
           </DeckLink>
         </nav>
+        </div>
       </main>
     </div>
   );

@@ -24,10 +24,12 @@ import openingRefinementCssUrl from "../styles-opening-refinement.css?url";
 import openingRingCssUrl from "../styles-opening-ring.css?url";
 import artworkStageCssUrl from "../styles-artwork-stage.css?url";
 import commandDeckCssUrl from "../styles-command-deck.css?url";
+import worksCssUrl from "../styles-command-deck-works.css?url";
+import directoryCssUrl from "../styles-home-directory.css?url";
 import ringHomeCssUrl from "../styles-ring-home.css?url";
 
 const opensWith = (search: Parameters<typeof showsOpening>[0]) =>
-  isDocumentEntryOpening() || showsOpening(search);
+  showsOpening(search) || (search.view !== "works" && isDocumentEntryOpening());
 
 export const Route = createFileRoute("/")({
   validateSearch: validateCommandDeckSearch,
@@ -76,6 +78,8 @@ export const Route = createFileRoute("/")({
             { rel: "stylesheet", href: commandDeckCssUrl },
             // The ring system on the dashboard (the rider orbit, round controls).
             { rel: "stylesheet", href: ringHomeCssUrl },
+            { rel: "stylesheet", href: worksCssUrl },
+            { rel: "stylesheet", href: directoryCssUrl },
           ],
         },
 });
@@ -92,7 +96,15 @@ function Home() {
   return opensWith(search) ? (
     <TitleSequence />
   ) : (
-    <Suspense fallback={null}>
+    <Suspense
+      fallback={
+        <nav className="home-works-fallback" aria-label="作品を選ぶ">
+          <a href="/world">ディセプションワールド</a>
+          <a href="/dream-chapter">夢の章</a>
+          <a href="/final-stage">ファイナルステージ</a>
+        </nav>
+      }
+    >
       <CommandDeck
         onReplay={() => {
           try {

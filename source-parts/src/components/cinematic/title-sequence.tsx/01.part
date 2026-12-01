@@ -8,10 +8,17 @@ import {
   type Ref,
   type SyntheticEvent,
 } from "react";
-import { useRouter } from "@tanstack/react-router";
+import { Link, useRouter } from "@tanstack/react-router";
 import { waitForVisualPaint } from "@/lib/visual-paint";
 import { RotateCcw, SkipForward } from "lucide-react";
-import { WORLD_ENTER_ASSETS, assetsWarmed, preloadAssets, warmedSource } from "@/lib/asset-loader";
+import {
+  DREAM_CHAPTER_ENTER_ASSETS,
+  FINAL_STAGE_ENTER_ASSETS,
+  WORLD_ENTER_ASSETS,
+  assetsWarmed,
+  preloadAssets,
+  warmedSource,
+} from "@/lib/asset-loader";
 import { preloadOpeningDestinationStyles } from "@/lib/opening-destination-styles";
 import {
   isColdOpeningLaunch,
@@ -27,7 +34,8 @@ import {
   OPENING_LOGO_SIZES,
   OPENING_LOGO_WIDTH,
 } from "@/lib/opening-logo";
-import { useLoadGate } from "@/components/load-gate";
+import { GuardedLink, useLoadGate } from "@/components/load-gate";
+import { ScreeningEndedBadge } from "@/components/screening-ended";
 import { prefersLightweightRendering } from "@/lib/rendering-profile";
 import { Particles } from "./particles";
 import { OPENING_BURN } from "./opening-timing";
@@ -144,7 +152,6 @@ function whenIdle(callback: () => void, timeout = 900) {
 }
 
 type SequencePhase = "idle" | "playing" | "complete" | "diving";
-
 
 // The static scene layers are memoised: a phase change (for example the press
 // on ENTER THE WORLD) re-renders only what the phase changes.
@@ -987,10 +994,29 @@ export function TitleSequence() {
       className={stageClass}
       aria-label="仮面ライダーサーガ Deception World オープニング"
       aria-busy={isWorldTransitioning}
+      data-work-shortcuts={phase !== "idle" && !audit ? "available" : undefined}
       data-opening-entry={
         isWorldTransitioning ? "leaving" : phase === "complete" ? "ready" : "pending"
       }
     >
+      <Link
+        to="/"
+        search={{ view: "works" }}
+        preload={false}
+        className="cine-work-index"
+        hidden={isWorldTransitioning}
+      >
+        <img
+          className="cine-work-index-art"
+          src="/opening-work-index.webp"
+          width={48}
+          height={36}
+          alt=""
+          decoding="async"
+          fetchPriority="low"
+        />
+        <span>作品を選ぶ</span>
+      </Link>
       <div className="cine-camera" aria-hidden="true">
         <video
           key={`atm-${replayKey}`}
@@ -1116,6 +1142,27 @@ export function TitleSequence() {
         className="cine-chrome cine-replay-slot absolute inset-x-0 flex justify-center gap-3"
         aria-hidden={phase !== "complete"}
       >
+        {phase === "complete" && !audit && (
+          <nav className="cine-work-shortcuts" aria-label="ほかの作品">
+            <GuardedLink
+              to="/dream-chapter"
+              assets={DREAM_CHAPTER_ENTER_ASSETS}
+              className="cine-work-shortcut cine-work-shortcut-dream"
+            >
+              <img src="/dream-chapter-poster-thumb-05.jpeg" width={320} height={240} alt="" loading="lazy" decoding="async" />
+              <span className="cine-work-shortcut-title">夢の章</span>
+              <ScreeningEndedBadge />
+            </GuardedLink>
+            <GuardedLink
+              to="/final-stage"
+              assets={FINAL_STAGE_ENTER_ASSETS}
+              className="cine-work-shortcut cine-work-shortcut-final"
+            >
+              <img src="/final-stage-logo-delivery-640.webp" width={640} height={427} alt="" loading="lazy" decoding="async" />
+              <span className="cine-work-shortcut-title">ファイナルステージ</span>
+            </GuardedLink>
+          </nav>
+        )}
         <button
           ref={enterRef}
           type="button"

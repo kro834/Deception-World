@@ -1,0 +1,136 @@
+/* The index sits directly below the selected work. Destination art stays visible
+   while the eight full portraits open together on demand. */
+.home-directory {
+  display: grid;
+  align-items: start;
+  gap: 1rem;
+  padding-block: clamp(16px, 3vw, 36px);
+  border-top: 1px solid rgb(210 224 233 / 26%);
+}
+
+.home-directory .command-deck-discover {
+  gap: 0.8rem;
+}
+.home-directory .command-deck-discover h2 {
+  margin: 0;
+  font-size: clamp(1.1rem, 2vw, 1.4rem);
+}
+.home-directory .command-deck-destinations {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: clamp(5px, 1vw, 14px);
+}
+.home-directory .command-deck-destinations a {
+  grid-column: auto;
+  grid-template-rows: auto 1fr;
+  border-radius: 8px;
+}
+.home-directory .command-deck-destinations img {
+  height: clamp(56px, 10vw, 94px);
+  object-position: center 34%;
+}
+.home-directory .command-deck-destinations a > span {
+  min-height: 44px;
+  gap: 3px;
+  padding: 7px clamp(5px, 1.1vw, 14px);
+  font-size: clamp(0.78rem, 1.3vw, 1rem);
+  line-height: 1.45;
+}
+.home-directory .command-deck-destinations a > span svg {
+  flex: none;
+  width: 13px;
+}
+
+.home-rider-shelf {
+  min-width: 0;
+  border-block: 1px solid rgb(210 224 233 / 23%);
+}
+.home-rider-shelf > summary {
+  display: flex;
+  min-height: 62px;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 2px;
+  color: #f0f2ef;
+  cursor: pointer;
+  list-style: none;
+}
+.home-rider-shelf > summary::-webkit-details-marker {
+  display: none;
+}
+.home-rider-shelf > summary:focus-visible {
+  outline: 2px solid var(--deck-accent-ink);
+  outline-offset: 3px;
+}
+.home-rider-samples {
+  display: inline-flex;
+  flex: none;
+  padding-inline-start: 8px;
+}
+.home-rider-samples img {
+  width: clamp(26px, 6vw, 38px);
+  height: clamp(32px, 7vw, 44px);
+  margin-inline-start: -8px;
+  border: 1px solid #666f76;
+  border-radius: 4px;
+  background: #12171d;
+  object-fit: cover;
+  object-position: center 23%;
+}
+.home-rider-count {
+  margin-inline-start: auto;
+  color: var(--deck-accent-ink);
+  font-variant-numeric: tabular-nums;
+}
+.home-rider-shelf[open] > summary > svg {
+  transform: rotate(180deg);
+}
+.home-directory .command-deck-footer {
+  gap: 4px 10px;
+}
+.home-directory .command-deck-footer a {
+  min-height: 44px;
+  padding-inline: 9px;
+}
+.home-works-fallback {
+  display: flex;
+  min-height: 100svh;
+  flex-flow: column;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  background: #0a1119;
+  color: #fff;
+}
+.home-works-fallback a {
+  padding: 12px 20px;
+  text-decoration: underline;
+}
+
+@media (min-width: 950px) {
+  .home-directory {
+    grid-template-columns: minmax(0, 1.55fr) minmax(0, 1fr);
+    gap: 1rem clamp(20px, 3vw, 44px);
+  }
+  .home-directory .command-deck-discover {
+    grid-row: 1 / span 2;
+  }
+  .home-directory .command-deck-footer {
+    grid-column: 2;
+  }
+  .home-directory:has(.home-rider-shelf[open]) {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .home-directory:has(.home-rider-shelf[open]) > * {
+    grid-column: 1;
+    grid-row: auto;
+  }
+}
+
+@media (max-width: 430px) {
+  .home-directory .command-deck-destinations a > span {
+    display: block;
+  }
+  .home-directory .command-deck-destinations a > span svg {
+    display: none;
+  }
+}
