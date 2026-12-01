@@ -108,11 +108,11 @@ test("every added hover answer is guarded for a fine pointer, so touch screens n
   }
 });
 
-test("World keeps its annex across a Back from the page's foot: the finale is watched and the chunk is kept after a leave", () => {
+test("World keeps its annex across a Back from the page's foot: the finale, the gate and the footer are watched and the chunk is kept after a leave", () => {
   const source = read("src/components/world/world-annex-sections.tsx");
   assert.match(
     source,
-    /\.querySelectorAll\("\.wa-contents, section\.world-annex, section\.finale-section"\)/,
+    /"\.wa-contents, section\.world-annex, section\.finale-section, main > section\.rw-gate, main > footer"/,
   );
   assert.match(source, /cached = module;\s*if \(!active\) return;/);
 });

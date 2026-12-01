@@ -105,15 +105,19 @@ export const WorldAnnexRecords = memo(function WorldAnnexRecords() {
     const cancelAnchor = () => {
       pendingAnchor.current = null;
     };
-    // The finale is watched too: a reader who arrives at the foot of the page
-    // without passing the annex (a jump, or the End key) would otherwise leave
-    // with the chunk never requested, and Back would then render the annex as
-    // its headings alone, shortening the page by ~27,000 px under the saved
-    // scroll (it restored to the middle of the page, ~9,400px).
+    // The finale, the RISING gate and the footer are watched too: a reader who
+    // arrives at the foot of the page without passing the annex (a jump, or the
+    // End key) would otherwise leave with the chunk never requested, and Back
+    // would then render the annex as its headings alone, shortening the page by
+    // ~27,000 px under the saved scroll (it restored to the middle of the page,
+    // ~9,400px). The footer is the last block, so it is in view at the very end
+    // of the page whatever the window's height.
     if (!observer) load();
     else
       document
-        .querySelectorAll(".wa-contents, section.world-annex, section.finale-section")
+        .querySelectorAll(
+          ".wa-contents, section.world-annex, section.finale-section, main > section.rw-gate, main > footer",
+        )
         .forEach((section) => observer.observe(section));
     routeIntent();
     window.addEventListener("hashchange", routeIntent);
