@@ -243,6 +243,7 @@ function runtimeFixture({
     targetDispose: 0,
     sharedDispose: 0,
     closed: 0,
+    closedUrls: [],
     errors: [],
   };
   const frames = new Map();
@@ -366,6 +367,7 @@ function runtimeFixture({
           height: 1024,
           close() {
             calls.closed++;
+            calls.closedUrls.push(blob.url);
           },
         };
       },
@@ -552,6 +554,26 @@ test("on-demand renderer coalesces changes, pauses, restores context and release
   assert.equal(f.calls.closed, f.calls.fetch.filter(({ url }) => !url.endsWith(".hdr")).length);
 });
 
+test("lighting and material requests overlap the required artwork decode", async () => {
+  const f = runtimeFixture({ decodeDeferred: true });
+  const pending = f.create();
+  try {
+    await new Promise((resolve) => setImmediate(resolve));
+    assert.deepEqual(f.calls.fetch.map(({ url }) => url), [
+      "/unchanged-original.webp",
+      "/exhibition-metal/brushed-alloy-normal.png",
+      "/exhibition-metal/brushed-alloy-roughness.png",
+      "/exhibition-studio/studio-light.hdr",
+      "/exhibition-studio/plaster-normal.png",
+      "/exhibition-studio/plaster-roughness.png",
+    ]);
+    assert.equal(f.calls.render, 0);
+  } finally {
+    f.resolveDecode();
+    (await pending).dispose();
+  }
+});
+
 test("late image decode after abort is closed, never rendered, and never reports readiness", async () => {
   const f = runtimeFixture({ decodeDeferred: true });
   const controller = new AbortController();
@@ -560,7 +582,11 @@ test("late image decode after abort is closed, never rendered, and never reports
   controller.abort();
   f.resolveDecode();
   await assert.rejects(pending, { name: "AbortError" });
-  assert.equal(f.calls.closed, 1);
+  assert.deepEqual(
+    f.calls.closedUrls.sort(),
+    f.calls.fetch.map(({ url }) => url).filter((url) => !url.endsWith(".hdr")).sort(),
+    "each bitmap is closed once, including the deferred original",
+  );
   assert.equal(f.calls.render, 0);
   assert.equal(f.calls.dispose, 1);
   assert.equal(f.listeners.size, 0);
@@ -576,6 +602,15 @@ test("optional material map failures remain usable; source or draw failures clea
   for (const options of [{ sourceFailure: true }, { renderFailure: true }]) {
     const f = runtimeFixture(options);
     await assert.rejects(f.create());
+    await new Promise((resolve) => setImmediate(resolve));
+    assert.equal(f.calls.fetch.length, 6);
+    assert.ok(f.calls.fetch.every(({ options }) => options.signal.aborted));
+    assert.deepEqual(
+      f.calls.closedUrls.sort(),
+      f.calls.fetch.map(({ url }) => url).filter(
+        (url) => !url.endsWith(".hdr") && (!options.sourceFailure || url !== "/unchanged-original.webp"),
+      ).sort(),
+    );
     assert.equal(f.statuses.includes("ready"), false);
     assert.equal(f.statuses.at(-1), "error");
     assert.equal(f.calls.dispose, 1);

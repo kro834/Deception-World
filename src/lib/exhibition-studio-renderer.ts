@@ -404,17 +404,18 @@ export async function createExhibitionStudio(
     renderer.shadowMap.type = PCFShadowMap;
     canvas.addEventListener("webglcontextlost", onContextLost);
     canvas.addEventListener("webglcontextrestored", onContextRestored);
-    const artwork = await imageTexture(options.artworkUrl, true);
-    decodedSize = [artwork.bitmap.width, artwork.bitmap.height];
-    dimensions = getExhibitionDimensions(...decodedSize);
-    const optionalMaps = await Promise.allSettled([
+    const artworkRequest = imageTexture(options.artworkUrl, true);
+    const optionalMapsRequest = Promise.allSettled([
       imageTexture("/exhibition-metal/brushed-alloy-normal.png", false),
       imageTexture("/exhibition-metal/brushed-alloy-roughness.png", false),
       studioEnvironment(),
       imageTexture("/exhibition-studio/plaster-normal.png", false),
       imageTexture("/exhibition-studio/plaster-roughness.png", false),
     ]);
+    const [artwork, optionalMaps] = await Promise.all([artworkRequest, optionalMapsRequest]);
     if (disposed || controller.signal.aborted) throw abortError();
+    decodedSize = [artwork.bitmap.width, artwork.bitmap.height];
+    dimensions = getExhibitionDimensions(...decodedSize);
     const normalMap = optionalMaps[0].status === "fulfilled" ? optionalMaps[0].value.texture : null;
     const roughnessMap =
       optionalMaps[1].status === "fulfilled" ? optionalMaps[1].value.texture : null;
