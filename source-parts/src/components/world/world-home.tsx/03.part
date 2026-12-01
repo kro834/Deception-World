@@ -1,6 +1,3 @@
-  const [posterFailure, setPosterFailure] = useState<number | null>(null);
-  const posterRestoring = useRef(false);
-  const [posterResetting, setPosterResetting] = useState(false);
   const posterShuffleButton = useRef<HTMLButtonElement>(null);
   const [locked, setLocked] = useState(false);
   const [posterControlsFocused, setPosterControlsFocused] = useState(false);
@@ -534,3 +531,9 @@
     const startTouch = () => {
       touching = true;
       window.clearTimeout(settleTimer);
+      releaseProgrammaticScroll();
+    };
+    const endTouch = () => {
+      touching = false;
+      scheduleSettle();
+    };

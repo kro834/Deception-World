@@ -53,6 +53,7 @@ import { Route as ApiGalleryIdRouteImport } from './routes/api/gallery/$id'
 import { Route as ApiGalleryConfigRouteImport } from './routes/api/gallery/config'
 import { Route as ApiGalleryTitleRouteImport } from './routes/api/gallery/title'
 import { Route as ApiGalleryUploadRouteImport } from './routes/api/gallery/upload'
+import { Route as WorldEpNoRouteImport } from './routes/world_.ep.$no'
 import { Route as ApiGalleryIdRestoreRouteImport } from './routes/api/gallery/$id.restore'
 import { Route as ApiGalleryUploadCompleteRouteImport } from './routes/api/gallery/upload.complete'
 
@@ -276,6 +277,11 @@ const ApiGalleryUploadRoute = ApiGalleryUploadRouteImport.update({
   path: '/api/gallery/upload',
   getParentRoute: () => rootRouteImport,
 } as any)
+const WorldEpNoRoute = WorldEpNoRouteImport.update({
+  id: '/world_/ep/$no',
+  path: '/world/ep/$no',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ApiGalleryIdRestoreRoute = ApiGalleryIdRestoreRouteImport.update({
   id: '/restore',
   path: '/restore',
@@ -332,6 +338,7 @@ export interface FileRoutesByFullPath {
   '/api/gallery/config': typeof ApiGalleryConfigRoute
   '/api/gallery/title': typeof ApiGalleryTitleRoute
   '/api/gallery/upload': typeof ApiGalleryUploadRouteWithChildren
+  '/world/ep/$no': typeof WorldEpNoRoute
   '/api/gallery/': typeof ApiGalleryIndexRoute
   '/api/gallery/$id/restore': typeof ApiGalleryIdRestoreRoute
   '/api/gallery/upload/complete': typeof ApiGalleryUploadCompleteRoute
@@ -377,6 +384,7 @@ export interface FileRoutesByTo {
   '/api/gallery/config': typeof ApiGalleryConfigRoute
   '/api/gallery/title': typeof ApiGalleryTitleRoute
   '/api/gallery/upload': typeof ApiGalleryUploadRouteWithChildren
+  '/world/ep/$no': typeof WorldEpNoRoute
   '/api/gallery': typeof ApiGalleryIndexRoute
   '/api/gallery/$id/restore': typeof ApiGalleryIdRestoreRoute
   '/api/gallery/upload/complete': typeof ApiGalleryUploadCompleteRoute
@@ -426,6 +434,7 @@ export interface FileRoutesById {
   '/api/gallery/config': typeof ApiGalleryConfigRoute
   '/api/gallery/title': typeof ApiGalleryTitleRoute
   '/api/gallery/upload': typeof ApiGalleryUploadRouteWithChildren
+  '/world_/ep/$no': typeof WorldEpNoRoute
   '/api/gallery/': typeof ApiGalleryIndexRoute
   '/api/gallery/$id/restore': typeof ApiGalleryIdRestoreRoute
   '/api/gallery/upload/complete': typeof ApiGalleryUploadCompleteRoute
@@ -476,6 +485,7 @@ export interface FileRouteTypes {
     | '/api/gallery/config'
     | '/api/gallery/title'
     | '/api/gallery/upload'
+    | '/world/ep/$no'
     | '/api/gallery/'
     | '/api/gallery/$id/restore'
     | '/api/gallery/upload/complete'
@@ -521,6 +531,7 @@ export interface FileRouteTypes {
     | '/api/gallery/config'
     | '/api/gallery/title'
     | '/api/gallery/upload'
+    | '/world/ep/$no'
     | '/api/gallery'
     | '/api/gallery/$id/restore'
     | '/api/gallery/upload/complete'
@@ -569,6 +580,7 @@ export interface FileRouteTypes {
     | '/api/gallery/config'
     | '/api/gallery/title'
     | '/api/gallery/upload'
+    | '/world_/ep/$no'
     | '/api/gallery/'
     | '/api/gallery/$id/restore'
     | '/api/gallery/upload/complete'
@@ -604,6 +616,7 @@ export interface RootRouteChildren {
   ApiGalleryConfigRoute: typeof ApiGalleryConfigRoute
   ApiGalleryTitleRoute: typeof ApiGalleryTitleRoute
   ApiGalleryUploadRoute: typeof ApiGalleryUploadRouteWithChildren
+  WorldEpNoRoute: typeof WorldEpNoRoute
   ApiGalleryIndexRoute: typeof ApiGalleryIndexRoute
 }
 
@@ -917,6 +930,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiGalleryUploadRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/world_/ep/$no': {
+      id: '/world_/ep/$no'
+      path: '/world/ep/$no'
+      fullPath: '/world/ep/$no'
+      preLoaderRoute: typeof WorldEpNoRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/api/gallery/$id/restore': {
       id: '/api/gallery/$id/restore'
       path: '/restore'
@@ -1044,6 +1064,7 @@ const rootRouteChildren: RootRouteChildren = {
   ApiGalleryConfigRoute: ApiGalleryConfigRoute,
   ApiGalleryTitleRoute: ApiGalleryTitleRoute,
   ApiGalleryUploadRoute: ApiGalleryUploadRouteWithChildren,
+  WorldEpNoRoute: WorldEpNoRoute,
   ApiGalleryIndexRoute: ApiGalleryIndexRoute,
 }
 export const routeTree = rootRouteImport

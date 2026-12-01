@@ -2963,6 +2963,17 @@ export function WorldHome() {
                     </span>
                   </button>
                 ) : null}
+                {/* The episode's feature page (/world/ep/NN): its story, guide
+                    and the next episode's teaser. Sits above the select layer. */}
+                <GuardedLink
+                  to={`/world/ep/${ep.no}`}
+                  assets={[ep.src]}
+                  className="episode-page-link"
+                  aria-label={`EP.${ep.no} ${ep.title}の特設ページを開く`}
+                >
+                  <span>特設ページ</span>
+                  <UiVectorIcon kind="arrow-right" size={13} />
+                </GuardedLink>
               </article>
             ))}
           </div>

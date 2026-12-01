@@ -1,0 +1,355 @@
+import { MANAGER_ASSETS } from "@/lib/asset-loader";
+import { WORLD_EPISODE_NOTES, type WorldAnnexLine } from "./world-annex-data.ts";
+
+// EP feature pages (/world/ep/01 …). Laid out after a broadcast series'
+// per-episode pages: the episode's story, a guide, and a teaser of the next
+// episode with switchable stills. Only the structure is borrowed; every word
+// here comes from this repository (WORLD_EPISODE_NOTES for the story, the
+// World's episode cards for the art). Nothing is added from guesswork.
+//
+// The art mirrors the World's EPISODES records (world-home.tsx). They are kept
+// apart so the feature pages never load the World's home module; the test
+// scripts/episode-pages.test.mjs fails if the two drift.
+
+export type EpisodeArt = {
+  src: string;
+  pos: string;
+  alt: string;
+  width: number;
+  height: number;
+};
+
+export type EpisodeGlimpse = EpisodeArt & {
+  label: string;
+  /** A dossier the still links to, with its hash and its warm-up assets. */
+  to?: string;
+  hash?: string;
+  assets?: readonly string[];
+};
+
+export type EpisodePageRecord = {
+  no: string;
+  title: string;
+  titleLang?: "en";
+  tone: string;
+  key: EpisodeArt;
+  /** The forms and characters the World's pickup shows for this episode. */
+  cast: readonly EpisodeGlimpse[];
+};
+
+export type EpisodePage = EpisodePageRecord & {
+  stage: string | null;
+  synopsis: readonly string[];
+  lines: readonly WorldAnnexLine[];
+};
+
+export const EPISODE_PAGE_RECORDS: readonly EpisodePageRecord[] = [
+  {
+    no: "01",
+    title: "HIDE-AND-SEEK",
+    titleLang: "en",
+    tone: "#a66aff",
+    key: {
+      src: "/episode-01-hide-and-seek.jpeg",
+      pos: "50% 30%",
+      alt: "紫と金の装甲をまとった仮面ライダーが剣を構えるEP1のサムネイル",
+      width: 1086,
+      height: 1448,
+    },
+    cast: [
+      {
+        label: "リームー/仮面ライダーフリート",
+        src: "/manager-reemu-rider.jpeg",
+        pos: "50% 12%",
+        alt: "リームーが変身した仮面ライダーフリート",
+        width: 1086,
+        height: 1448,
+        to: "/managers/reemu",
+        assets: MANAGER_ASSETS.reemu,
+      },
+      {
+        label: "紅城真守/仮面ライダーアルゲノム",
+        src: "/rider-profile-argenome.jpeg",
+        pos: "50% 8%",
+        alt: "紅城真守が変身した仮面ライダーアルゲノム",
+        width: 1350,
+        height: 1800,
+        to: "/riders/argenome",
+        assets: ["/rider-profile-argenome.jpeg"],
+      },
+    ],
+  },
+  {
+    no: "02",
+    title: "LEGENDS",
+    titleLang: "en",
+    tone: "#e2414d",
+    key: {
+      src: "/episode-02-legends.jpeg",
+      pos: "50% 50%",
+      alt: "赤い装甲のライダーと黒金のライダーが交戦するEP2のサムネイル",
+      width: 1448,
+      height: 1086,
+    },
+    cast: [
+      {
+        label: "仮面ライダーレルムレジェンズ",
+        src: "/rider-profile-realm.jpeg",
+        pos: "50% 8%",
+        alt: "仮面ライダーレルムレジェンズ",
+        width: 1221,
+        height: 1800,
+        to: "/riders/realm",
+        assets: ["/rider-profile-realm.jpeg"],
+      },
+      {
+        label: "仮面ライダーレルム　アースフォーム",
+        src: "/rider-realm-earth.jpeg",
+        pos: "50% 12%",
+        alt: "仮面ライダーレルム アースフォーム",
+        width: 1026,
+        height: 1533,
+        to: "/characters/terra",
+        assets: ["/character-terra.jpeg"],
+      },
+      {
+        label: "仮面ライダーレルム　ムーンフォーム",
+        src: "/rider-realm-moon.jpeg",
+        pos: "50% 10%",
+        alt: "仮面ライダーレルム ムーンフォーム",
+        width: 1024,
+        height: 1536,
+        to: "/characters/luna",
+        assets: ["/character-luna.jpeg"],
+      },
+    ],
+  },
+  {
+    no: "03",
+    title: "DECEPTION WORLD",
+    titleLang: "en",
+    tone: "#5fd6ff",
+    key: {
+      src: "/episode-03-deception-world.jpeg",
+      pos: "50% 18%",
+      alt: "紅い夜の和風都市に青金と紅黒の仮面ライダーが並ぶEP3のサムネイル",
+      width: 1086,
+      height: 1448,
+    },
+    cast: [
+      {
+        label: "仮面ライダールーラー",
+        src: "/manager-shuza-rider.jpeg",
+        pos: "50% 12%",
+        alt: "仮面ライダールーラー",
+        width: 1085,
+        height: 1449,
+        to: "/managers/shuza",
+        assets: MANAGER_ASSETS.shuza,
+      },
+      {
+        label: "仮面ライダーサイファー",
+        src: "/rider-cipher.jpeg",
+        pos: "50% 12%",
+        alt: "仮面ライダーサイファー",
+        width: 1024,
+        height: 1280,
+        to: "/riders/cipher",
+        assets: ["/rider-cipher.jpeg"],
+      },
+      {
+        label: "仮面ライダーレディック",
+        src: "/rider-leddic-ishihen.jpeg",
+        pos: "50% 12%",
+        alt: "仮面ライダーレディック",
+        width: 750,
+        height: 1400,
+        to: "/riders/leddic",
+        assets: ["/rider-leddic-ishihen.jpeg"],
+      },
+      {
+        label: "夜明護尊",
+        src: "/character-yoake-mamori.jpeg",
+        pos: "50% 12%",
+        alt: "夜明護尊",
+        width: 736,
+        height: 976,
+        to: "/characters/yoake-mamori",
+        assets: ["/character-yoake-mamori.jpeg"],
+      },
+    ],
+  },
+  {
+    no: "04",
+    title: "癒えぬ傷を負った者共",
+    tone: "#d65b65",
+    key: {
+      src: "/episode-04-kill.jpeg",
+      pos: "50% 16%",
+      alt: "黒い衣装の人物が崩壊した街に立つEP4のサムネイル",
+      width: 1122,
+      height: 1402,
+    },
+    cast: [
+      {
+        label: "仮面ライダーファルス",
+        src: "/manager-lejas-rider.jpeg",
+        pos: "50% 8%",
+        alt: "仮面ライダーファルス",
+        width: 1086,
+        height: 1448,
+        to: "/managers/lejas",
+        hash: "form-records",
+        assets: [...MANAGER_ASSETS.lejas, "/manager-lejas-rider.jpeg"],
+      },
+      {
+        label: "仮面ライダールーラー・エニグマモード",
+        src: "/rider-ruler-enigma.webp",
+        pos: "50% 0%",
+        alt: "仮面ライダールーラー・エニグマモード",
+        width: 1023,
+        height: 1535,
+        to: "/characters/dante",
+        hash: "ruler-enigma",
+        assets: ["/character-dante.webp", "/rider-ruler-enigma.webp"],
+      },
+      {
+        label: "仮面ライダールーラー・ポラリスモード",
+        src: "/rider-ruler-polaris.webp",
+        pos: "50% 0%",
+        alt: "仮面ライダールーラー・ポラリスモード",
+        width: 1023,
+        height: 1537,
+        to: "/characters/dante",
+        hash: "ruler-polaris",
+        assets: ["/character-dante.webp", "/rider-ruler-polaris.webp"],
+      },
+      {
+        label: "仮面ライダーアルゲノム コレクトゲーマー",
+        src: "/rider-profile-argenome.jpeg",
+        pos: "50% 8%",
+        alt: "仮面ライダーアルゲノム コレクトゲーマー",
+        width: 1350,
+        height: 1800,
+        to: "/riders/argenome",
+        hash: "form-record-1",
+        assets: ["/rider-profile-argenome.jpeg"],
+      },
+      {
+        label: "仮面ライダーオーバーゼッツ エクスプロム",
+        src: "/rider-over-zeztz-explom-20261019-v2.jpeg",
+        pos: "50% 8%",
+        alt: "仮面ライダーオーバーゼッツ エクスプロム",
+        width: 904,
+        height: 1280,
+        to: "/riders/over-zeztz",
+        hash: "form-record-2",
+        assets: ["/rider-over-zeztz-explom-20261019-v2.jpeg"],
+      },
+      {
+        label: "仮面ライダーレディック 犭フォーム",
+        src: "/rider-leddic-kemonohen-9237.jpeg",
+        pos: "50% 8%",
+        alt: "仮面ライダーレディック 犭フォーム",
+        width: 1050,
+        height: 1400,
+        to: "/riders/leddic",
+        hash: "partner-form-3",
+        assets: ["/rider-leddic-kemonohen-9237.jpeg"],
+      },
+    ],
+  },
+  {
+    no: "05",
+    title: "来訪",
+    tone: "#ee3e78",
+    key: {
+      src: "/episode-05-arrival.webp",
+      pos: "50% 0%",
+      alt: "雪の森に立つ赤い棘の怪物を描いたEP5のサムネイル",
+      width: 1536,
+      height: 1024,
+    },
+    cast: [
+      {
+        label: "ヴァルグ",
+        src: "/character-varg-20261021-720.webp",
+        pos: "50% 8%",
+        alt: "ヴァルグ",
+        width: 720,
+        height: 956,
+        to: "/characters/dante",
+        hash: "character-section-04",
+        assets: ["/character-varg-20261021-720.webp"],
+      },
+    ],
+  },
+  {
+    no: "06",
+    title: "REXONANCE",
+    titleLang: "en",
+    tone: "#f0b84a",
+    key: {
+      src: "/episode-06-rexonance.webp",
+      pos: "50% 50%",
+      alt: "レクソナンスと赤い棘の怪物が向かい合うEP6のサムネイル",
+      width: 1672,
+      height: 941,
+    },
+    cast: [
+      {
+        label: "仮面ライダーレクソナンスサーガ",
+        src: "/rider-rexonance-saga-pickup-20260923.webp",
+        pos: "50% 8%",
+        alt: "仮面ライダーレクソナンスサーガ",
+        width: 1086,
+        height: 1448,
+        to: "/rexonance-saga",
+        assets: ["/rider-rexonance-saga-pickup-20260923.webp"],
+      },
+    ],
+  },
+];
+
+/** How many stills the teaser of an episode without published art reserves. */
+export const EPISODE_PLACEHOLDER_GLIMPSES = 3;
+
+export const EPISODE_PAGES: readonly EpisodePage[] = EPISODE_PAGE_RECORDS.map((record) => {
+  const note = WORLD_EPISODE_NOTES.find((item) => item.no === record.no);
+  return {
+    ...record,
+    stage: note?.stage ?? null,
+    synopsis: note?.synopsis ?? [],
+    lines: note?.lines ?? [],
+  };
+});
+
+export const EPISODE_PAGE_NUMBERS: readonly string[] = EPISODE_PAGES.map((page) => page.no);
+
+export function isEpisodePageNo(no: string): boolean {
+  return EPISODE_PAGE_NUMBERS.includes(no);
+}
+
+export function episodePage(no: string): EpisodePage | undefined {
+  return EPISODE_PAGES.find((page) => page.no === no);
+}
+
+export function episodeNeighbours(no: string) {
+  const index = EPISODE_PAGES.findIndex((page) => page.no === no);
+  return {
+    previous: index > 0 ? EPISODE_PAGES[index - 1] : undefined,
+    next: index >= 0 ? EPISODE_PAGES[index + 1] : undefined,
+    /** The number after the last published page, for its "coming" teaser. */
+    upcomingNo:
+      index === EPISODE_PAGES.length - 1 ? String(Number(no) + 1).padStart(2, "0") : undefined,
+  };
+}
+
+/** The teaser stills of an episode: its key art first, then its pickups. */
+export function episodeGlimpses(page: EpisodePageRecord): readonly EpisodeGlimpse[] {
+  return [{ ...page.key, label: `EP.${page.no} キービジュアル` }, ...page.cast];
+}
+
+export function episodePagePath(no: string) {
+  return `/world/ep/${no}`;
+}

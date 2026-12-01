@@ -1,5 +1,3 @@
-        alt: "夜明護尊",
-        width: 736,
         height: 976,
         to: "/characters/yoake-mamori",
         assets: ["/character-yoake-mamori.jpeg"],
@@ -535,3 +533,6 @@ export function WorldHome() {
   } = useWorldPosterFrames();
   const poster = posterFrames.current.index;
   const prevPoster = posterFrames.previous?.index ?? null;
+  const [posterFailure, setPosterFailure] = useState<number | null>(null);
+  const posterRestoring = useRef(false);
+  const [posterResetting, setPosterResetting] = useState(false);

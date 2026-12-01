@@ -1,0 +1,81 @@
+import assert from "node:assert/strict";
+import { existsSync, readFileSync } from "node:fs";
+import test from "node:test";
+
+// EP feature pages (/world/ep/NN), 2026-12-01. The pages keep their own copy of
+// the World cards' art so they never load the World home module; these checks
+// keep the two in step and hold the pages to the repository's own text.
+const read = (path) => readFileSync(new URL(path, import.meta.url), "utf8");
+const home = read("../src/components/world/world-home.tsx");
+const pages = read("../src/components/world/episode-pages-data.ts");
+const page = read("../src/components/world/episode-page.tsx");
+const annex = read("../src/components/world/world-annex-data.ts");
+
+function records(source, start) {
+  const body = source.slice(source.indexOf(start));
+  return [...body.matchAll(/\n {4}no: "(\d\d)",\n {4}title: "([^"]+)",[\s\S]*?\n {4,6}src: "([^"]+)",/g)]
+    .map((match) => ({ no: match[1], title: match[2], src: match[3] }));
+}
+
+function labels(source, start, no) {
+  const body = source.slice(source.indexOf(start));
+  const from = body.indexOf(`no: "${no}",`);
+  const next = body.indexOf("\n  {\n    no:", from);
+  const record = body.slice(from, next === -1 ? undefined : next);
+  return [...record.matchAll(/label: "([^"]+)"/g)].map((match) => match[1]);
+}
+
+test("every World episode card has a feature page with the same title and key art", () => {
+  const cards = records(home, "const EPISODES");
+  const feature = records(pages, "EPISODE_PAGE_RECORDS");
+  assert.equal(cards.length, 6);
+  assert.deepEqual(feature, cards);
+  for (const { no } of cards) {
+    assert.deepEqual(
+      labels(pages, "EPISODE_PAGE_RECORDS", no),
+      labels(home, "const EPISODES", no),
+      `EP.${no} pickups`,
+    );
+  }
+});
+
+test("each feature page's art exists in public/", () => {
+  for (const [, src] of pages.matchAll(/src: "(\/[^"]+)"/g)) {
+    assert.ok(existsSync(new URL(`../public${src}`, import.meta.url)), src);
+  }
+});
+
+test("the story comes from WORLD_EPISODE_NOTES, not from text written into the page", () => {
+  assert.match(pages, /import \{ WORLD_EPISODE_NOTES, type WorldAnnexLine \} from "\.\/world-annex-data\.ts"/);
+  assert.doesNotMatch(pages, /synopsis: \[/);
+  // EP1 to EP5 have notes; EP6 has none yet, so its page shows the pending line.
+  for (const no of ["01", "02", "03", "04", "05"]) assert.match(annex, new RegExp(`no: "${no}",`));
+  assert.doesNotMatch(annex, /no: "06",/);
+  assert.match(page, /このエピソードのあらすじは準備中です。/);
+  assert.match(page, /次回のあらすじは準備中です。/);
+});
+
+test("the next-episode teaser switches stills and the last page holds empty frames", () => {
+  assert.match(page, /role="tablist"/);
+  assert.match(page, /aria-label="前の画像"/);
+  assert.match(page, /aria-label="次の画像"/);
+  assert.match(page, /<GlimpsePlaceholder no=\{upcomingNo\} \/>/);
+  // No moving pictures: the teaser is stills only.
+  assert.doesNotMatch(page, /<video|youtube|iframe/i);
+});
+
+test("the route serves /world/ep/NN outside the World layout and rejects unknown numbers", () => {
+  const route = read("../src/routes/world_.ep.$no.tsx");
+  assert.match(route, /createFileRoute\("\/world_\/ep\/\$no"\)/);
+  assert.match(route, /if \(!isEpisodePageNo\(params\.no\)\) throw notFound\(\);/);
+  const tree = read("../src/routeTree.gen.ts");
+  assert.match(tree, /path: '\/world\/ep\/\$no'/);
+});
+
+test("World episode cards link to their feature page above the select layer", () => {
+  assert.match(home, /to=\{`\/world\/ep\/\$\{ep\.no\}`\}/);
+  assert.match(home, /className="episode-page-link"/);
+  const css = read("../src/styles-world-episode-links.css");
+  assert.match(css, /z-index: 7;/);
+  assert.match(read("../src/styles-world-archive-tools.css"), /@import "\.\/styles-world-episode-links\.css";/);
+});
