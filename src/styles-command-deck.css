@@ -652,6 +652,17 @@ body:has(.command-deck) {
     color: var(--deck-ink);
   }
 
+  /* The header's brand link answers a mouse like the links beside it: its
+     words and its DW mark light. Colour and glow only; nothing moves. */
+  .command-deck .command-deck-brand:hover {
+    color: #ffffff;
+  }
+
+  .command-deck .command-deck-brand:hover .command-deck-brand-mark {
+    color: #fff0c8;
+    text-shadow: 0 0 18px rgb(235 205 151 / 62%);
+  }
+
   .command-deck-scene-buttons > a:hover,
   .command-deck-rider-rail a:hover,
   .command-deck-destinations a:hover {
