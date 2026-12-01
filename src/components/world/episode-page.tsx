@@ -23,7 +23,13 @@ function EpisodeTitle({ page }: { page: EpisodePageData }) {
  * switch it. Arrow keys on the strip move between stills (a tablist), the side
  * buttons step through them, and the count says where the viewer is.
  */
-function GlimpseSwitcher({ glimpses, label }: { glimpses: readonly EpisodeGlimpse[]; label: string }) {
+function GlimpseSwitcher({
+  glimpses,
+  label,
+}: {
+  glimpses: readonly EpisodeGlimpse[];
+  label: string;
+}) {
   const [index, setIndex] = useState(0);
   const baseId = useId();
   const current = glimpses[index];
@@ -40,9 +46,7 @@ function GlimpseSwitcher({ glimpses, label }: { glimpses: readonly EpisodeGlimps
     event.preventDefault();
     const target = (next + count) % count;
     setIndex(target);
-    event.currentTarget
-      .querySelectorAll<HTMLButtonElement>('[role="tab"]')
-      [target]?.focus();
+    event.currentTarget.querySelectorAll<HTMLButtonElement>('[role="tab"]')[target]?.focus();
   };
 
   return (
@@ -139,6 +143,77 @@ function GlimpsePlaceholder({ no }: { no: string }) {
   );
 }
 
+/** Stories longer than this show their opening and fold the rest. */
+const STORY_OPENING = 3;
+
+function EpisodeStory({ paragraphs }: { paragraphs: readonly string[] }) {
+  const [lead, ...body] = paragraphs;
+  const opening = body.slice(0, STORY_OPENING - 1);
+  const rest = body.slice(STORY_OPENING - 1);
+  return (
+    <div className="ep-prose">
+      <p className="ep-lead">{lead}</p>
+      {opening.map((paragraph) => (
+        <p key={paragraph}>{paragraph}</p>
+      ))}
+      {rest.length ? (
+        <details className="ep-story-more">
+          <summary>
+            <span className="ep-story-more-open">続きを読む</span>
+            <span className="ep-story-more-close">閉じる</span>
+            <UiVectorIcon kind="plus" size={14} />
+          </summary>
+          <div className="ep-prose">
+            {rest.map((paragraph) => (
+              <p key={paragraph}>{paragraph}</p>
+            ))}
+          </div>
+        </details>
+      ) : null}
+    </div>
+  );
+}
+
+function NeighbourCard({
+  page,
+  direction,
+}: {
+  page: EpisodePageData;
+  direction: "previous" | "next";
+}) {
+  return (
+    <GuardedLink
+      to={episodePagePath(page.no)}
+      assets={[page.key.src]}
+      className={`ep-neighbour is-${direction}`}
+      aria-label={`${direction === "next" ? "次の話" : "前の話"} EP.${page.no} ${page.title}`}
+    >
+      <span className="ep-neighbour-art">
+        <img
+          src={page.key.src}
+          alt=""
+          width={page.key.width}
+          height={page.key.height}
+          style={{ objectPosition: page.key.pos }}
+          loading="lazy"
+          decoding="async"
+        />
+      </span>
+      <span className="ep-neighbour-copy">
+        <span className="ep-neighbour-label">
+          {direction === "previous" ? <UiVectorIcon kind="arrow-left" size={12} /> : null}
+          {direction === "next" ? "NEXT" : "PREV"}
+          {direction === "next" ? <UiVectorIcon kind="arrow-right" size={12} /> : null}
+        </span>
+        <span className="ep-neighbour-no">EP.{page.no}</span>
+        <span className="ep-neighbour-title">
+          <EpisodeTitle page={page} />
+        </span>
+      </span>
+    </GuardedLink>
+  );
+}
+
 function EpisodeNav({ no }: { no: string }) {
   return (
     <nav className="ep-index" aria-label="エピソード特設ページ">
@@ -181,6 +256,9 @@ export function EpisodePage({ no }: { no: string }) {
       />
 
       <header className="ep-hero">
+        <span className="ep-hero-watermark" aria-hidden="true">
+          {page.no}
+        </span>
         <figure className="ep-hero-art">
           <img
             src={page.key.src}
@@ -209,30 +287,6 @@ export function EpisodePage({ no }: { no: string }) {
               {page.stage}
             </p>
           ) : null}
-          <div className="ep-hero-steps">
-            {previous ? (
-              <GuardedLink
-                to={episodePagePath(previous.no)}
-                assets={[previous.key.src]}
-                className="ep-step-link"
-                aria-label={`前の話 EP.${previous.no} ${previous.title}`}
-              >
-                <UiVectorIcon kind="arrow-left" size={14} />
-                <span>EP.{previous.no}</span>
-              </GuardedLink>
-            ) : null}
-            {next ? (
-              <GuardedLink
-                to={episodePagePath(next.no)}
-                assets={[next.key.src]}
-                className="ep-step-link is-next"
-                aria-label={`次の話 EP.${next.no} ${next.title}`}
-              >
-                <span>EP.{next.no}</span>
-                <UiVectorIcon kind="arrow-right" size={14} />
-              </GuardedLink>
-            ) : null}
-          </div>
         </div>
       </header>
 
@@ -242,13 +296,9 @@ export function EpisodePage({ no }: { no: string }) {
           <h2 id="ep-story-title">あらすじ</h2>
         </div>
         {page.synopsis.length ? (
-          <div className="ep-prose">
-            {page.synopsis.map((paragraph) => (
-              <p key={paragraph}>{paragraph}</p>
-            ))}
-          </div>
+          <EpisodeStory paragraphs={page.synopsis} />
         ) : (
-          <p className="ep-pending">このエピソードのあらすじは準備中です。</p>
+          <p className="ep-pending">あらすじは公開準備中です。</p>
         )}
       </section>
 
@@ -260,7 +310,7 @@ export function EpisodePage({ no }: { no: string }) {
         <div className="ep-guide">
           {page.lines.length ? (
             <div className="ep-guide-block">
-              <h3>この回の言葉</h3>
+              <h3>名台詞</h3>
               <ul className="ep-lines">
                 {page.lines.map((line) => (
                   <li key={`${line.by}-${line.text}`}>
@@ -272,7 +322,7 @@ export function EpisodePage({ no }: { no: string }) {
             </div>
           ) : null}
           <div className="ep-guide-block">
-            <h3>この回の姿</h3>
+            <h3>登場キャラクター</h3>
             <ul className="ep-cast">
               {page.cast.map((member) => (
                 <li key={`${member.label}-${member.src}`}>
@@ -310,24 +360,27 @@ export function EpisodePage({ no }: { no: string }) {
               {next.synopsis.length ? (
                 <p className="ep-next-teaser">{next.synopsis[0]}</p>
               ) : (
-                <p className="ep-pending">次回のあらすじは準備中です。</p>
+                <p className="ep-pending">あらすじは公開準備中です。</p>
               )}
               <GuardedLink
                 to={episodePagePath(next.no)}
                 assets={[next.key.src]}
                 className="ep-next-link ios26-glass"
               >
-                <span>EP.{next.no}の特設ページへ</span>
+                <span>EP.{next.no}を見る</span>
                 <UiVectorIcon kind="arrow-right" size={14} />
               </GuardedLink>
             </div>
-            <GlimpseSwitcher glimpses={episodeGlimpses(next)} label={`EP.${next.no}のチラ見せ画像`} />
+            <GlimpseSwitcher
+              glimpses={episodeGlimpses(next)}
+              label={`EP.${next.no}のチラ見せ画像`}
+            />
           </div>
         ) : upcomingNo ? (
           <div className="ep-next-body">
             <div className="ep-next-copy">
               <p className="ep-next-no">EP.{upcomingNo}</p>
-              <p className="ep-pending">次回の情報は準備中です。</p>
+              <p className="ep-pending">情報解禁まで、今しばらくお待ちください。</p>
             </div>
             <GlimpsePlaceholder no={upcomingNo} />
           </div>
@@ -335,6 +388,12 @@ export function EpisodePage({ no }: { no: string }) {
       </section>
 
       <footer className="ep-footer">
+        {previous || next ? (
+          <nav className="ep-neighbours" aria-label="前後のエピソード">
+            {previous ? <NeighbourCard page={previous} direction="previous" /> : <span />}
+            {next ? <NeighbourCard page={next} direction="next" /> : <span />}
+          </nav>
+        ) : null}
         <EpisodeNav no={page.no} />
         <GuardedLink to="/world" hash="records" assets={[]} className="ep-back-link">
           <UiVectorIcon kind="arrow-left" size={14} />

@@ -16,7 +16,11 @@ main.manager-page.episode-page {
   overflow-x: clip;
   color: var(--ep-paper);
   background:
-    radial-gradient(120% 60% at 80% 0%, color-mix(in srgb, var(--ep-tone) 18%, transparent), transparent 60%),
+    radial-gradient(
+      120% 60% at 80% 0%,
+      color-mix(in srgb, var(--ep-tone) 18%, transparent),
+      transparent 60%
+    ),
     var(--ep-ink);
 }
 
@@ -38,7 +42,24 @@ main.manager-page.episode-page {
   align-items: end;
   width: min(1200px, 100%);
   margin: 0 auto;
-  padding: clamp(96px, 14vw, 140px) var(--ep-gutter) clamp(32px, 6vw, 64px);
+  padding: clamp(64px, 14vw, 140px) var(--ep-gutter) clamp(32px, 6vw, 64px);
+}
+
+.episode-page .ep-hero-watermark {
+  position: absolute;
+  top: clamp(56px, 10vw, 96px);
+  right: calc(var(--ep-gutter) - 0.06em);
+  z-index: 2;
+  color: transparent;
+  font-family: var(--dossier-font-display);
+  font-size: clamp(5.5rem, 26vw, 15rem);
+  font-weight: 700;
+  line-height: 0.8;
+  letter-spacing: -0.04em;
+  -webkit-text-stroke: 1px color-mix(in srgb, var(--ep-tone) 55%, white 10%);
+  opacity: 0.55;
+  pointer-events: none;
+  user-select: none;
 }
 
 @media (min-width: 900px) {
@@ -49,22 +70,50 @@ main.manager-page.episode-page {
 
 .episode-page .ep-hero-art {
   position: relative;
-  margin: 0;
-  aspect-ratio: 16 / 10;
+  margin: 0 calc(var(--ep-gutter) * -1);
+  aspect-ratio: 4 / 3;
   overflow: hidden;
-  border: 1px solid var(--ep-line);
-  border-radius: clamp(16px, 2vw, 28px);
   background: #000;
-  box-shadow:
-    0 30px 80px rgb(0 0 0 / 55%),
-    0 0 0 1px color-mix(in srgb, var(--ep-tone) 24%, transparent);
+}
+
+@media (min-width: 900px) {
+  .episode-page .ep-hero-art {
+    margin: 0;
+    aspect-ratio: 16 / 10;
+    border: 1px solid var(--ep-line);
+    border-radius: clamp(16px, 2vw, 28px);
+    box-shadow:
+      0 30px 80px rgb(0 0 0 / 55%),
+      0 0 0 1px color-mix(in srgb, var(--ep-tone) 24%, transparent);
+  }
+}
+
+.episode-page .ep-hero-copy {
+  position: relative;
+  z-index: 3;
+}
+
+@media (max-width: 899px) {
+  .episode-page .ep-hero {
+    gap: 0;
+  }
+
+  .episode-page .ep-hero-copy {
+    margin-top: clamp(-72px, -12vw, -40px);
+  }
 }
 
 .episode-page .ep-hero-art::after {
   content: "";
   position: absolute;
   inset: 0;
-  background: linear-gradient(180deg, transparent 55%, rgb(5 7 12 / 70%));
+  background: linear-gradient(
+    180deg,
+    rgb(5 7 12 / 35%),
+    transparent 22%,
+    transparent 48%,
+    var(--ep-ink) 100%
+  );
   pointer-events: none;
 }
 
@@ -109,7 +158,8 @@ main.manager-page.episode-page {
 
 .episode-page .ep-hero-title {
   font-family: var(--dossier-font-jp);
-  font-size: clamp(2rem, 7vw, 4.2rem);
+  font-size: clamp(2.1rem, 9vw, 4.6rem);
+  text-shadow: 0 4px 24px rgb(0 0 0 / 60%);
   font-weight: 700;
   letter-spacing: -0.02em;
   overflow-wrap: anywhere;
@@ -124,7 +174,9 @@ main.manager-page.episode-page {
   display: flex;
   flex-wrap: wrap;
   gap: 4px 12px;
-  margin: 18px 0 0;
+  margin: 20px 0 0;
+  padding-top: 16px;
+  border-top: 1px solid var(--ep-line);
   color: var(--ep-muted);
   font-size: 0.92rem;
   line-height: 1.6;
@@ -155,7 +207,9 @@ main.manager-page.episode-page {
   background: rgb(255 255 255 / 5%);
   font-size: 0.78rem;
   text-decoration: none;
-  transition: border-color 180ms ease, background-color 180ms ease;
+  transition:
+    border-color 180ms ease,
+    background-color 180ms ease;
 }
 
 .episode-page .ep-step-link.is-next {
@@ -194,8 +248,18 @@ main.manager-page.episode-page {
 }
 
 .episode-page .ep-section-heading > span {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
   color: var(--ep-tone);
   font-size: 0.72rem;
+}
+
+.episode-page .ep-section-heading > span::before {
+  content: "";
+  width: 24px;
+  height: 2px;
+  background: currentColor;
 }
 
 .episode-page .ep-section-heading h2 {
@@ -219,6 +283,66 @@ main.manager-page.episode-page {
   line-height: 2;
   text-align: justify;
   text-justify: inter-character;
+}
+
+.episode-page .ep-prose .ep-lead {
+  color: var(--ep-paper);
+  font-size: clamp(1.04rem, 2.8vw, 1.18rem);
+  font-weight: 500;
+  line-height: 1.95;
+}
+
+.episode-page .ep-story-more {
+  display: grid;
+  gap: 1.2em;
+}
+
+.episode-page .ep-story-more > summary {
+  display: inline-flex;
+  width: fit-content;
+  min-height: 44px;
+  align-items: center;
+  gap: 10px;
+  padding: 0 18px;
+  border: 1px solid var(--ep-line);
+  border-radius: 999px;
+  color: var(--ep-paper);
+  background: rgb(255 255 255 / 5%);
+  font-size: 0.82rem;
+  cursor: pointer;
+  list-style: none;
+  transition:
+    border-color 180ms ease,
+    background-color 180ms ease;
+}
+
+.episode-page .ep-story-more > summary::-webkit-details-marker {
+  display: none;
+}
+
+.episode-page .ep-story-more > summary:hover {
+  border-color: var(--ep-tone);
+}
+
+.episode-page .ep-story-more > summary svg {
+  transition: transform 220ms ease;
+}
+
+.episode-page .ep-story-more[open] > summary svg {
+  transform: rotate(45deg);
+}
+
+.episode-page .ep-story-more-close,
+.episode-page .ep-story-more[open] .ep-story-more-open {
+  display: none;
+}
+
+.episode-page .ep-story-more[open] .ep-story-more-close {
+  display: inline;
+}
+
+.episode-page .ep-story-more[open] > summary {
+  order: 2;
 }
 
 .episode-page .ep-pending {
@@ -258,20 +382,19 @@ main.manager-page.episode-page {
 }
 
 .episode-page .ep-lines li {
+  position: relative;
   display: grid;
-  gap: 12px;
+  gap: 10px;
   align-content: space-between;
-  padding: 18px 20px;
-  border: 1px solid var(--ep-line);
-  border-left: 3px solid var(--ep-tone);
-  border-radius: 14px;
-  background: var(--ep-panel);
+  padding: 6px 0 6px 20px;
+  border-left: 2px solid var(--ep-tone);
 }
 
 .episode-page .ep-lines q {
-  font-size: 1rem;
+  font-family: var(--dossier-font-jp);
+  font-size: clamp(1.08rem, 3.2vw, 1.25rem);
   font-weight: 700;
-  line-height: 1.7;
+  line-height: 1.65;
   quotes: "「" "」";
 }
 
@@ -281,7 +404,7 @@ main.manager-page.episode-page {
 }
 
 .episode-page .ep-lines li > span::before {
-  content: "─ ";
+  content: "— ";
 }
 
 .episode-page .ep-cast {
@@ -299,12 +422,17 @@ main.manager-page.episode-page {
   text-decoration: none;
 }
 
+.episode-page .ep-cast li {
+  position: relative;
+}
+
 .episode-page .ep-cast a {
-  display: grid;
-  gap: 10px;
+  display: block;
+  border-radius: 14px;
 }
 
 .episode-page .ep-cast-art {
+  position: relative;
   display: block;
   aspect-ratio: 3 / 4;
   overflow: hidden;
@@ -325,11 +453,22 @@ main.manager-page.episode-page {
   transform: scale(1.04);
 }
 
+.episode-page .ep-cast a:hover .ep-cast-art {
+  border-color: var(--ep-tone);
+}
+
 .episode-page .ep-cast-name {
+  position: absolute;
+  inset: auto 1px 1px;
   display: block;
-  font-size: 0.8rem;
+  padding: 40px 12px 12px;
+  border-radius: 0 0 13px 13px;
+  background: linear-gradient(180deg, transparent, rgb(0 0 0 / 82%) 60%);
+  font-size: 0.78rem;
+  font-weight: 700;
   line-height: 1.5;
   overflow-wrap: anywhere;
+  pointer-events: none;
 }
 
 /* ---------- Next episode ---------- */
@@ -471,7 +610,9 @@ main.manager-page.episode-page {
   background: #0b0e16;
   cursor: pointer;
   opacity: 0.55;
-  transition: opacity 180ms ease, border-color 180ms ease;
+  transition:
+    opacity 180ms ease,
+    border-color 180ms ease;
 }
 
 .episode-page .ep-glimpse-strip > button.is-active,
@@ -493,8 +634,7 @@ main.manager-page.episode-page {
   display: grid;
   place-items: center;
   background:
-    repeating-linear-gradient(0deg, rgb(255 255 255 / 3%) 0 2px, transparent 2px 4px),
-    #07090f;
+    repeating-linear-gradient(0deg, rgb(255 255 255 / 3%) 0 2px, transparent 2px 4px), #07090f;
 }
 
 .episode-page .ep-placeholder-mark {
@@ -529,6 +669,109 @@ main.manager-page.episode-page {
   margin: 0 auto;
   padding: clamp(36px, 6vw, 64px) var(--ep-gutter) clamp(48px, 8vw, 96px);
   border-top: 1px solid var(--ep-line);
+}
+
+.episode-page .ep-neighbours {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+  width: 100%;
+}
+
+.episode-page .ep-neighbour {
+  position: relative;
+  display: grid;
+  min-height: 120px;
+  overflow: hidden;
+  border: 1px solid var(--ep-line);
+  border-radius: 16px;
+  color: var(--ep-paper);
+  background: #0b0e16;
+  text-decoration: none;
+  isolation: isolate;
+  transition: border-color 180ms ease;
+}
+
+.episode-page .ep-neighbour:hover {
+  border-color: var(--ep-tone);
+}
+
+.episode-page .ep-neighbour-art {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+}
+
+.episode-page .ep-neighbour-art img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  opacity: 0.5;
+  transition:
+    opacity 220ms ease,
+    transform 420ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.episode-page .ep-neighbour:hover .ep-neighbour-art img {
+  opacity: 0.68;
+  transform: scale(1.04);
+}
+
+.episode-page .ep-neighbour-art::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(180deg, transparent 10%, rgb(5 7 12 / 88%));
+}
+
+.episode-page .ep-neighbour-copy {
+  display: grid;
+  align-content: end;
+  gap: 2px;
+  padding: 14px;
+}
+
+.episode-page .ep-neighbour.is-next .ep-neighbour-copy {
+  justify-items: end;
+  text-align: right;
+}
+
+.episode-page .ep-neighbour-label,
+.episode-page .ep-neighbour-no {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-family: var(--dossier-font-interface);
+  font-size: 0.66rem;
+  letter-spacing: 0.18em;
+}
+
+.episode-page .ep-neighbour-label {
+  color: var(--ep-tone);
+}
+
+.episode-page .ep-neighbour-no {
+  margin-top: 6px;
+  color: var(--ep-muted);
+}
+
+.episode-page .ep-neighbour-title {
+  font-family: var(--dossier-font-jp);
+  font-size: clamp(0.92rem, 3.4vw, 1.2rem);
+  font-weight: 700;
+  line-height: 1.35;
+  overflow-wrap: anywhere;
+}
+
+.episode-page .ep-neighbour-title [lang="en"] {
+  font-family: var(--dossier-font-display);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .episode-page .ep-neighbour-art img {
+    transition: none;
+  }
 }
 
 .episode-page .ep-index ol {

@@ -51,8 +51,11 @@ test("the story comes from WORLD_EPISODE_NOTES, not from text written into the p
   // EP1 to EP5 have notes; EP6 has none yet, so its page shows the pending line.
   for (const no of ["01", "02", "03", "04", "05"]) assert.match(annex, new RegExp(`no: "${no}",`));
   assert.doesNotMatch(annex, /no: "06",/);
-  assert.match(page, /このエピソードのあらすじは準備中です。/);
-  assert.match(page, /次回のあらすじは準備中です。/);
+  assert.match(page, /あらすじは公開準備中です。/);
+  assert.match(page, /情報解禁まで、今しばらくお待ちください。/);
+  // Long stories open with their lead and fold the rest behind a disclosure.
+  assert.match(page, /<p className="ep-lead">\{lead\}<\/p>/);
+  assert.match(page, /<details className="ep-story-more">/);
 });
 
 test("the next-episode teaser switches stills and the last page holds empty frames", () => {
