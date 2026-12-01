@@ -136,6 +136,10 @@ test("World preload, first poster and transition warmup use the same image selec
     /\[posterFrames.previous, posterFrames.current, posterFrames.pending\]\.map[\s\S]*?const art = POSTERS\[frame.index\][\s\S]*?\{\.\.\.posterImage\(art.src\)\}/,
   );
   assert.doesNotMatch(home, /["']\/deception-world-poster\.webp["']/);
+  // The below-the-fold rider starts lazily; an explicit rail change stays eager.
+  const riderPanel = home.slice(home.indexOf('<div className="rider-visual fit-cover">'));
+  assert.match(riderPanel, /loading=\{i === riderTab && previousRiderTab !== null \? "eager" : "lazy"\}/);
+  assert.match(riderPanel, /fetchPriority=\{i === riderTab \? "auto" : "low"\}/);
   const original = statSync(new URL("../public/deception-world-poster.webp", import.meta.url)).size;
   const delivery = statSync(new URL("../public/deception-world-poster-delivery.webp", import.meta.url)).size;
   assert.ok(delivery < original * 0.85);

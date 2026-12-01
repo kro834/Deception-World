@@ -7,7 +7,6 @@ import { MetaUnitasSaga } from "@/components/meta-unitas-saga/meta-unitas-saga";
 import {
   WORLD_CORE_STYLESHEET_LINKS as WORLD_STYLESHEET_LINKS,
   CINEMATIC_STYLESHEET_LINK,
-  DOSSIER_HUD_FONTS_URL,
 } from "@/lib/world-head";
 import formSliderCssUrl from "@/styles-form-slider.css?url";
 import rexonanceSagaCssUrl from "@/styles-rexonance-saga.css?url";
@@ -40,7 +39,6 @@ export const Route = createFileRoute("/meta-unitas-saga")({
     links: [
       ...WORLD_STYLESHEET_LINKS,
       { rel: "stylesheet", href: rexonanceSagaCssUrl },
-      { rel: "stylesheet", href: DOSSIER_HUD_FONTS_URL },
       // The scroll suit-up's runway: the Rexonance runway, as FAR FROM's sheet
       // draws it, scoped to this page; the page's own sheet after it.
       { rel: "stylesheet", href: metaUnitasSuitupCssUrl },

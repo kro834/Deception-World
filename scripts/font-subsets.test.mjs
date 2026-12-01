@@ -63,7 +63,7 @@ test("the Noto subsets cover every ASCII, kana and CJK punctuation character, so
   for (let c = 0x3001; c <= 0x3011; c++) assert.ok(covered.has(c), c.toString(16));
 });
 
-test("each subset sheet is linked after the Google sheet of the same faces (later faces are tried first)", () => {
+test("each subset sheet is linked after the base sheet of the same faces (later faces are tried first)", () => {
   const root = read("src/routes/__root.tsx");
   const at = (needle) => {
     const index = root.indexOf(needle);
@@ -72,10 +72,7 @@ test("each subset sheet is linked after the Google sheet of the same faces (late
   };
   const core = at('{ rel: "stylesheet", href: fontSubsetsCoreCss }');
   assert.ok(at("...siteFontLinks(") < core);
-  assert.ok(at('[{ rel: "stylesheet", href: siteMetricFacesCss }]') < core);
   assert.ok(core < at('[{ rel: "stylesheet", href: fontSubsetsDisplayCss }]'));
-  // The title's font group (Google's faces) is emitted at SITE_CORE_FONTS_URL's place, before.
-  assert.match(root, /\{ href: openingFontsCss, members: \[SITE_CORE_FONTS_URL, DOSSIER_HUD_FONTS_URL\] \}/);
   // The display subsets only where the display faces exist (not on the title).
   assert.match(root, /=== "\/"\)\s*\?\s*\[\]\s*:\s*\[\{ rel: "stylesheet", href: fontSubsetsDisplayCss \}\]/);
   assert.match(
@@ -144,7 +141,7 @@ test("the Google snapshots never overlap the subsets (Chromium would fetch both 
   }
   // Every route reads the core faces from that snapshot, never the remote Noto sheet.
   const root = read("src/routes/__root.tsx");
-  assert.match(root, /link\.href === SITE_CORE_FONTS_URL &&\s*!matches\.some\(\(match\) => \(match\.routeId as string\) === "\/"\)\s*\? \{ \.\.\.link, href: openingFontsCss \}/);
+  assert.match(root, /href: link\.href === SITE_DISPLAY_FONTS_URL \? siteDisplayFontsCss : openingFontsCss/);
 });
 
 test("formatRange round-trips with rangeCodepoints", async () => {

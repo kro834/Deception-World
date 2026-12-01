@@ -151,17 +151,16 @@ const declarations = (body, property) =>
   );
 
 test("showcase elevation keeps the discipline", async () => {
-  // Linked by both saga routes after the showcase and the Michroma subset,
+  // Linked by both saga routes after the showcase,
   // before the motion sheet; Final Stage and the root never load it.
   for (const route of ["rexonance-saga", "extreme-saga"]) {
     const source = await read(`src/routes/${route}.tsx`);
     assert.match(source, /styles-showcase-elevation\.css\?url/, route);
     const links = source.slice(source.search(/links:\s*\[/));
     const showcase = links.indexOf("href: sagaShowcaseCssUrl");
-    const fonts = links.indexOf("href: DOSSIER_HUD_FONTS_URL");
     const elevation = links.indexOf("href: showcaseElevationCssUrl");
     const motion = links.indexOf("href: motionEditionCssUrl");
-    assert.ok(showcase > 0 && showcase < fonts && fonts < elevation && elevation < motion, route);
+    assert.ok(showcase > 0 && showcase < elevation && elevation < motion, route);
   }
   for (const path of [
     "src/routes/final-stage.tsx",

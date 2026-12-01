@@ -65,15 +65,14 @@ const inScope = (part) => {
   return /^\.site-shell\.film-edition\.(?:motion-on\.)?mirage-edition(?![\w-])/.test(rest);
 };
 
-test("Mirage and its HUD face precede only the scoped artwork stage on /world", async () => {
+test("Mirage precedes only the scoped artwork stage on /world", async () => {
   const route = await read("src/routes/world.tsx");
   assert.match(route, /import worldMirageCssUrl from "@\/styles-world-mirage\.css\?url";/);
-  assert.match(route, /family=Michroma&display=swap&text=/);
+  assert.doesNotMatch(route, /fonts\.googleapis\.com/);
   const links = route.slice(route.search(/stylesheetLinks:\s*\[/));
   assert.match(links, /^stylesheetLinks:\s*\[\s*\.\.\.WORLD_STYLESHEET_LINKS/);
   const order = [
     "href: otherArtworkCssUrl",
-    "href: MIRAGE_FONTS_URL",
     "href: worldMirageCssUrl",
   ].map((needle) => links.indexOf(needle));
   assert.ok(

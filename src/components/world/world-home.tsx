@@ -2763,7 +2763,7 @@ export function WorldHome() {
                     className={i === riderTab ? "is-on" : ""}
                     style={{ objectPosition: r.pos }}
                     decoding="async"
-                    loading={i === riderTab ? "eager" : "lazy"}
+                    loading={i === riderTab && previousRiderTab !== null ? "eager" : "lazy"}
                     fetchPriority={i === riderTab ? "auto" : "low"}
                     draggable={false}
                   />

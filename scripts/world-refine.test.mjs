@@ -78,13 +78,12 @@ const scoped = (part) =>
   part.startsWith(`html[data-world-effects="economy"] ${ROOT}`) ||
   part.startsWith(`${GATE} ${ROOT}`);
 
-test("the refine sheet sits after the pickup cinema sheet and before the Mirage face, followed only by hero stage", () => {
+test("the refine sheet sits after the pickup cinema sheet and before the Mirage sheet, followed only by hero stage", () => {
   assert.match(route, /import worldRefineCssUrl from "@\/styles-world-refine\.css\?url";/);
   const links = route.slice(route.search(/stylesheetLinks:\s*\[/));
   const order = [
     "PICKUP_CINEMA_STYLESHEET_LINK",
     "href: worldRefineCssUrl",
-    "href: MIRAGE_FONTS_URL",
     "href: worldMirageCssUrl",
   ].map((needle) => links.indexOf(needle));
   assert.ok(

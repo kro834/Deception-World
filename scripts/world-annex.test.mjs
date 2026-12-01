@@ -123,6 +123,11 @@ test("world-home preserves its layout and copy outside explicitly approved edits
     .replace(ringDial, "")
     .replace(fifthDog, "")
     .replace(episodePageLink, "")
+    // Only the first offscreen portrait's network timing changed.
+    .replace(
+      'loading={i === riderTab && previousRiderTab !== null ? "eager" : "lazy"}',
+      'loading={i === riderTab ? "eager" : "lazy"}',
+    )
     .replace("      <WorldExploration />\n", "")
     .replace(
       scrollCue,
@@ -272,12 +277,11 @@ test("each annex is its own section, listed in the contents", () => {
   assert.match(annex, /aria-label=\{`\$\{entry\.name\}の個別資料を開く`\}/);
 });
 
-test("the annex sheet sits before the Mirage face, which stays last", () => {
+test("the annex sheet sits before Mirage", () => {
   const links = route.slice(route.search(/stylesheetLinks:\s*\[/));
   const order = [
     "href: worldReDiveCssUrl",
     "href: worldAnnexCssUrl",
-    "href: MIRAGE_FONTS_URL",
     "href: worldMirageCssUrl",
   ].map((needle) => links.indexOf(needle));
   assert.ok(

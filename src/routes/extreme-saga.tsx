@@ -7,7 +7,6 @@ import { ExtremeSaga } from "@/components/extreme-saga/extreme-saga";
 import {
   WORLD_CORE_STYLESHEET_LINKS as WORLD_STYLESHEET_LINKS,
   CINEMATIC_STYLESHEET_LINK,
-  DOSSIER_HUD_FONTS_URL,
 } from "@/lib/world-head";
 import formSliderCssUrl from "@/styles-form-slider.css?url";
 import extremeSagaCssUrl from "@/styles-extreme-saga.css?url";
@@ -48,7 +47,6 @@ export const Route = createFileRoute("/extreme-saga")({
       { rel: "stylesheet", href: rexonanceSagaCssUrl },
       { rel: "stylesheet", href: extremeSagaCssUrl },
       { rel: "stylesheet", href: sagaShowcaseCssUrl },
-      { rel: "stylesheet", href: DOSSIER_HUD_FONTS_URL },
       { rel: "stylesheet", href: showcaseElevationCssUrl },
       { rel: "stylesheet", href: showcaseCinemaCssUrl },
       { rel: "stylesheet", href: motionEditionCssUrl },

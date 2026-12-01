@@ -1,5 +1,6 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { WorldHome } from "@/components/world/world-home";
+import { compactStylesheetGroups } from "@/lib/compact-stylesheet-groups";
 import { validateInquirySearch } from "@/lib/inquiry-guides";
 import {
   createWorldHead,
@@ -16,6 +17,9 @@ import worldNeoCssUrl from "@/styles-world-neo.css?url";
 import motionEditionCssUrl from "@/styles-motion-edition.css?url";
 import otherArtworkCssUrl from "@/styles-other-artwork.css?url";
 import worldRevealCssUrl from "@/styles-world-reveal.css?url";
+import worldChapterCssUrl from "@/styles-world-chapters.css?url";
+import worldReadingChromeCssUrl from "@/styles-world-reading-chrome.css?url";
+import worldSectionChromeCssUrl from "@/styles-world-section-chrome.css?url";
 import worldMirageCssUrl from "@/styles-world-mirage.css?url";
 import worldRisingCssUrl from "@/styles-world-rising.css?url";
 import worldReDiveCssUrl from "@/styles-world-re-dive.css?url";
@@ -35,11 +39,6 @@ import tabletWorldCssUrl from "@/styles-tablet-world.css?url";
 import commandDirectoryCssUrl from "@/styles-command-directory.css?url";
 import ringWorldCssUrl from "@/styles-ring-world.css?url";
 import { MIRAGE_BOOT_GATE_SCRIPT } from "@/lib/mirage-boot-gate";
-
-// Michroma carries the Mirage HUD labels. The subset holds only the capitals,
-// digits and separators those labels use (about 3.5 KB).
-const MIRAGE_FONTS_URL =
-  "https://fonts.googleapis.com/css2?family=Michroma&display=swap&text=ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789%2F-.%3A%2B%23%25%26%C2%B7%7C%3C%3E%20";
 
 export const Route = createFileRoute("/world")({
   validateSearch: validateInquirySearch,
@@ -66,16 +65,15 @@ export const Route = createFileRoute("/world")({
         { rel: "stylesheet", href: worldRefineCssUrl },
         { rel: "stylesheet", href: worldExhibitionCssUrl },
         // Each chapter its own colour and air (hero, story, riders, records,
-        // annex, finale), ahead of the HUD face and the last sheet.
+        // annex, finale), ahead of the last sheet.
         { rel: "stylesheet", href: worldPhasesCssUrl },
         { rel: "stylesheet", href: worldAtmosphereCssUrl },
         { rel: "stylesheet", href: worldTranscriptCssUrl },
-        // STAGE: the chapters as lit scenes, ahead of the HUD face and the last sheet.
+        // STAGE: the chapters as lit scenes, ahead of the last sheet.
         { rel: "stylesheet", href: stageWorldCssUrl },
         { rel: "stylesheet", href: worldReadingCssUrl },
         // ZENITH: the key visual's light on the title stage and the chapter
-        // breaks, the annex's rhythm; after the stage sheets, before the HUD
-        // face and the last sheet.
+        // breaks, the annex's rhythm; after the stage sheets, before Mirage.
         { rel: "stylesheet", href: worldZenithCssUrl },
         { rel: "stylesheet", href: worldArchiveToolsCssUrl },
         // SPECIAL: the special sites' grammar told by the layout (the chapter
@@ -87,9 +85,8 @@ export const Route = createFileRoute("/world")({
         // Section-scoped command material outranks the final Mirage sheet.
         { rel: "stylesheet", href: commandDirectoryCssUrl },
         // The ring system on the World (the rider ring around the portrait):
-        // its own elements and tokens, ahead of the HUD face and the last sheet.
+        // its own elements and tokens, ahead of the last sheet.
         { rel: "stylesheet", href: ringWorldCssUrl },
-        { rel: "stylesheet", href: MIRAGE_FONTS_URL },
         { rel: "stylesheet", href: worldMirageCssUrl },
         { rel: "stylesheet", href: artworkStageCssUrl },
         { rel: "stylesheet", href: worldArtworkStageCssUrl },
@@ -100,7 +97,34 @@ export const Route = createFileRoute("/world")({
       // Runs while the HTML is parsed, before the first paint of the boot.
       scripts: [{ children: MIRAGE_BOOT_GATE_SCRIPT }],
       links: [
-        ...head.links,
+        ...compactStylesheetGroups(head.links, [
+          {
+            // Small, contiguous bundles reduce trips without making the
+            // stage and Mirage wait for one large stylesheet.
+            href: worldChapterCssUrl,
+            members: [
+              worldRefineCssUrl,
+              worldExhibitionCssUrl,
+              worldPhasesCssUrl,
+              worldAtmosphereCssUrl,
+              worldTranscriptCssUrl,
+            ],
+          },
+          {
+            href: worldReadingChromeCssUrl,
+            members: [worldReadingCssUrl, worldZenithCssUrl, worldArchiveToolsCssUrl],
+          },
+          {
+            href: worldSectionChromeCssUrl,
+            members: [
+              worldSpecialCssUrl,
+              tabletWorldCssUrl,
+              worldAstraCssUrl,
+              commandDirectoryCssUrl,
+              ringWorldCssUrl,
+            ],
+          },
+        ]),
         {
           rel: "preload",
           as: "image",

@@ -105,13 +105,12 @@ const contrast = (a, b) => {
 };
 const blend = (top, under, alpha) => top.map((v, i) => v * alpha + under[i] * (1 - alpha));
 
-test("the phases sheet loads on /world only, after the exhibition sheet and before the HUD face and Mirage, followed only by hero stage", () => {
+test("the phases sheet loads on /world only, after the exhibition sheet and before Mirage, followed only by hero stage", () => {
   assert.match(route, /import worldPhasesCssUrl from "@\/styles-world-phases\.css\?url";/);
   const links = route.slice(route.search(/stylesheetLinks:\s*\[/));
   const order = [
     "href: worldExhibitionCssUrl",
     "href: worldPhasesCssUrl",
-    "href: MIRAGE_FONTS_URL",
     "href: worldMirageCssUrl",
   ].map((needle) => links.indexOf(needle));
   assert.ok(

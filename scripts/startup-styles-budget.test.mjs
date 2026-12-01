@@ -20,7 +20,6 @@ runInNewContext(code, {
     if (name === "@/lib/site-fonts") return fonts;
     if (name === "@/lib/compact-stylesheet-groups") return { compactStylesheetGroups };
     if (name === "@/lib/button-style.js") return buttonStyle;
-    if (name === "@/lib/world-head") return { DOSSIER_HUD_FONTS_URL: "hud-fonts" };
     if (name === "@/lib/viewport-chrome") return { getViewportChromeColor: () => "#000" };
     if (name.endsWith("?url")) return { default: name };
     return {};
@@ -79,12 +78,9 @@ const original = [
   // on every page. Their place in the cascade is still here, after the spectrum
   // and before the faces: the head script links them there only while the
   // option is on (pinned below).
-  fonts.SITE_CORE_FONTS_URL,
+  "../styles-opening-fonts.css?url",
   // Zen Kaku Gothic New: the Google sheet served from this origin with metric overrides.
   "../styles-site-display-fonts.css?url",
-  "hud-fonts",
-  // Metric-corrected twins of the faces above, last so they outrank them.
-  "../styles-site-metric-faces.css?url",
   // Owner (2026-11-06): Noto Sans JP and Zen Kaku cut to the site's characters,
   // after the Google faces so they are tried first (font-subsets.test.mjs).
   "../styles-font-subsets-core.css?url",
@@ -93,7 +89,18 @@ const original = [
   "../styles-control-optics.css?url",
 ];
 
-test("non-opening pages keep every original shared stylesheet and its cascade order", () => {
+const bundleFiles = ["opening-platform", "opening-interface", "site-chrome"];
+const bundleMembers = (file) =>
+  Array.from(read(file).matchAll(/@import "\.\/(.*?)";/g), (match) => match[1]);
+const bundles = Object.fromEntries(bundleFiles.map((name) => [
+  `../styles-${name}.css?url`,
+  bundleMembers(`src/styles-${name}.css`).map((name) =>
+    name === "styles-interaction-choreography.css" ? `@/${name}?url` : `../${name}?url`,
+  ),
+]));
+const expand = (hrefs) => hrefs.flatMap((href) => bundles[href] ?? [href]);
+
+test("non-opening pages share fewer requests with the same CSS cascade and local faces", () => {
   for (const route of [
     "/world",
     "/dream-chapter",
@@ -102,14 +109,12 @@ test("non-opening pages keep every original shared stylesheet and its cascade or
     "/extreme-saga",
     "/characters/dante",
     "/search",
-  ])
-    assert.deepEqual(
-      styles(route),
-      // Owner (2026-11-06): the core Google faces come from the title's local
-      // snapshot (Noto trimmed by the font subsets), in the same place.
-      original.map((href) => (href === fonts.SITE_CORE_FONTS_URL ? "../styles-opening-fonts.css?url" : href)),
-      route,
-    );
+  ]) {
+    const actual = styles(route);
+    assert.deepEqual(expand(actual), original, route);
+    assert.equal(actual.length, original.length - 11, route);
+    assert.ok(actual.every((href) => !href.includes("fonts.googleapis.com")), route);
+  }
 });
 
 test("opening removes only unused record UI CSS and preserves the same shell tokens", () => {
@@ -125,8 +130,6 @@ test("opening removes only unused record UI CSS and preserves the same shell tok
     .filter((href) => href !== "../styles-site-display-fonts.css?url")
     // No display faces on the title, so no display subsets either.
     .filter((href) => href !== "../styles-font-subsets-display.css?url")
-    // The opening merges the corrected faces in place of the remote sheets.
-    .filter((href) => href !== "../styles-site-metric-faces.css?url")
     // The title's controls take their nudges inside the opening's own sheets.
     .filter((href) => href !== "../styles-control-optics.css?url")
     .filter((href) => href !== "../styles-saga-streamline.css?url")
@@ -138,20 +141,14 @@ test("opening removes only unused record UI CSS and preserves the same shell tok
     .map((href) =>
       href === "../styles-stage-shell.css?url" ? "../styles-opening-shell.css?url" : href,
     );
-  const bundles = Object.fromEntries(["platform", "interface"].map((name) => [
-    `../styles-opening-${name}.css?url`,
-    Array.from(read(`src/styles-opening-${name}.css`).matchAll(/@import "\.\/(.*?)";/g),
-      (match) => `../${match[1]}?url`),
-  ]));
-  bundles["../styles-opening-fonts.css?url"] = [fonts.SITE_CORE_FONTS_URL, "hud-fonts"];
   const actual = styles("/");
   assert.deepEqual(
-    actual.flatMap((href) => bundles[href] ?? [href]),
+    expand(actual),
     expected,
     "bundles expand to the complete unchanged title/dashboard cascade",
   );
   // 2026-11-22: 18 before; the two ring sheets ride inside the interface bundle.
-  assert.equal(actual.length, expected.length - 20);
+  assert.equal(actual.length, expected.length - 19);
   // Owner (2026-11-20): 8 before; the three glass sheets load only with the option on.
   assert.equal(actual.filter((href) => href.startsWith("../")).length, 5);
   const tokenBlock = (file) => read(file).match(/html\[data-family\] \{[\s\S]*?\n\}/)[0];
@@ -171,7 +168,7 @@ test("opening removes only unused record UI CSS and preserves the same shell tok
     assert.doesNotMatch(read(file), /\.cine-|\.load-gate|--op-/);
 });
 
-test("opening bundles inline every rule in original order without runtime import waterfalls", async () => {
+test("stylesheet bundles inline every rule in original order without runtime import waterfalls", async () => {
   const { preprocessCSS, resolveConfig } = await import("vite");
   const { fileURLToPath } = await import("node:url");
   const { glassSelectorBuckets } = await import("./glass-selector-buckets.mjs");
@@ -183,9 +180,9 @@ test("opening bundles inline every rule in original order without runtime import
     read(file), fileURLToPath(new URL(`../${file}`, import.meta.url)), config,
   )).code;
   const normalize = (css) => css.replace(/\/\*[\s\S]*?\*\//g, "").replace(/\s+/g, "");
-  for (const name of ["platform", "interface"]) {
-    const file = `src/styles-opening-${name}.css`;
-    const members = Array.from(read(file).matchAll(/@import "\.\/(.*?)";/g), (match) => `src/${match[1]}`);
+  for (const name of [...bundleFiles, "world-chapters", "world-reading-chrome", "world-section-chrome"]) {
+    const file = `src/styles-${name}.css`;
+    const members = bundleMembers(file).map((name) => `src/${name}`);
     const bundled = await transform(file);
     const originals = await Promise.all(members.map(transform));
     assert.doesNotMatch(bundled, /@import\b/);
@@ -276,11 +273,11 @@ test("with the option on the glass sheets take their old place in the cascade, i
     assert.deepEqual(order.slice(first, first + 3), GLASS_SHEETS);
     // After the spectrum and the header grammar (the interface bundle on the
     // title), before the faces.
-    assert.equal(
-      order[first - 1],
-      route === "/" ? "../styles-opening-interface.css?url" : "../styles-chrome-unify.css?url",
-    );
-    if (route !== "/") assert.equal(order[first - 2], "../styles-future-spectrum.css?url");
+    const beforeGlass = expand(order.slice(0, first));
+    if (route === "/") assert.equal(beforeGlass.at(-1), "../styles-ring-chrome.css?url");
+    else assert.deepEqual(beforeGlass.slice(-2), [
+      "../styles-future-spectrum.css?url", "../styles-chrome-unify.css?url",
+    ]);
     assert.equal(order[first + 3], "../styles-opening-fonts.css?url");
     assert.deepEqual(order.filter((href) => !href.includes("liquid-glass")), hrefs);
   }

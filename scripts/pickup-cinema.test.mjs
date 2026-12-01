@@ -92,7 +92,6 @@ test("the sheet is linked last among the dossier sheets and before Mirage on /wo
   const order = [
     "href: worldAnnexCssUrl",
     "PICKUP_CINEMA_STYLESHEET_LINK",
-    "href: MIRAGE_FONTS_URL",
     "href: worldMirageCssUrl",
   ].map((needle) => links.indexOf(needle));
   assert.ok(

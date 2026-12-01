@@ -188,14 +188,13 @@ test("RE DIVE…? is offered at the end still only, outside the SKIP / もう一
   }
 });
 
-test("the RE DIVE sheet sits between the rising sheet and the Mirage face", async () => {
+test("the RE DIVE sheet sits between the rising sheet and the Mirage sheet", async () => {
   const route = await read("src/routes/world.tsx");
   assert.match(route, /import worldReDiveCssUrl from "@\/styles-world-re-dive\.css\?url";/);
   const links = route.slice(route.search(/stylesheetLinks:\s*\[/));
   const order = [
     "href: worldRisingCssUrl",
     "href: worldReDiveCssUrl",
-    "href: MIRAGE_FONTS_URL",
     "href: worldMirageCssUrl",
   ].map((needle) => links.indexOf(needle));
   assert.ok(

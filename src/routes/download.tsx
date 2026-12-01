@@ -1,7 +1,6 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import {
   createWorldHead,
-  DOSSIER_HUD_FONTS_URL,
   WORLD_ADDON_STYLESHEET_LINK,
 } from "@/lib/world-head";
 import downloadCssUrl from "@/styles-download.css?url";
@@ -21,7 +20,6 @@ export const Route = createFileRoute("/download")({
       // dossiers' Michroma (capitals and digits) for the EXPORT / MAIN ARCHIVE labels.
       stylesheetLinks: [
         WORLD_ADDON_STYLESHEET_LINK,
-        { rel: "stylesheet", href: DOSSIER_HUD_FONTS_URL },
         { rel: "stylesheet", href: downloadCssUrl },
         { rel: "stylesheet", href: commandSupportCssUrl },
         // The ring system on this page (2026-11-23), after every older skin.

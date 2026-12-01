@@ -28,14 +28,13 @@ const splitSelector = (selector) => {
 const css = stripComments(await read("src/styles-stage-world.css"));
 const SCOPE = 'html[data-family="world"]:root body main.site-shell.film-edition.mirage-edition';
 
-test("the stage sheet loads on /world only, before the HUD face and the last sheet", async () => {
+test("the stage sheet loads on /world only, before Mirage", async () => {
   const route = await read("src/routes/world.tsx");
   assert.match(route, /import stageWorldCssUrl from "@\/styles-stage-world\.css\?url";/);
   const links = route.slice(route.search(/stylesheetLinks:\s*\[/));
   const order = [
     "href: worldTranscriptCssUrl",
     "href: stageWorldCssUrl",
-    "href: MIRAGE_FONTS_URL",
     "href: worldMirageCssUrl",
   ].map((needle) => links.indexOf(needle));
   assert.ok(

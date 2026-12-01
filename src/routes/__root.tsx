@@ -96,12 +96,12 @@ import transitionCinemaCss from "../styles-transition-cinema.css?url";
 import openingPlatformCss from "../styles-opening-platform.css?url";
 import openingFontsCss from "../styles-opening-fonts.css?url";
 import siteDisplayFontsCss from "../styles-site-display-fonts.css?url";
-import siteMetricFacesCss from "../styles-site-metric-faces.css?url";
 import fontSubsetsCoreCss from "../styles-font-subsets-core.css?url";
 import fontSubsetsDisplayCss from "../styles-font-subsets-display.css?url";
 import fontSubsetsDreamCss from "../styles-font-subsets-dream.css?url";
 import controlOpticsCss from "../styles-control-optics.css?url";
 import openingInterfaceCss from "../styles-opening-interface.css?url";
+import siteChromeCss from "../styles-site-chrome.css?url";
 import { compactStylesheetGroups } from "@/lib/compact-stylesheet-groups";
 import rexonanceCallsCss from "../styles-rexonance-calls.css?url";
 import farFromEntryCss from "../styles-far-from-entry.css?url";
@@ -126,11 +126,9 @@ import { DEVICE_PROFILE_SCRIPT } from "@/lib/device-profile-gate";
 import { IPAD_STANDALONE_VIEWPORT_SCRIPT } from "@/lib/ipad-standalone-viewport";
 import { getViewportChrome, getViewportChromeColor } from "@/lib/viewport-chrome";
 import { getRouteFamily } from "@/lib/route-family";
-import { DOSSIER_HUD_FONTS_URL } from "@/lib/world-head";
 import {
   DREAM_FONTS_URL,
   siteFontLinks,
-  SITE_CORE_FONTS_URL,
   SITE_DISPLAY_FONTS_URL,
 } from "@/lib/site-fonts";
 const CIEL_BUTTON_SIZES = "(max-width: 560px) 48px, 80px";
@@ -466,31 +464,12 @@ export const Route = createRootRoute({
         href: "https://fonts.gstatic.com",
         crossOrigin: "anonymous" as const,
       },
-      // Zen Kaku's Google sheet is served from this origin instead, with the
-      // metric overrides (same faces and binary URLs, one cross-origin round trip fewer).
-      ...siteFontLinks(matches.some((match) => (match.routeId as string) === "/")).map((link) =>
-        link.href === SITE_DISPLAY_FONTS_URL ? { ...link, href: siteDisplayFontsCss } : link,
-      )
-        // Owner (2026-11-06): the core faces from this origin too, as the title
-        // already has them (styles-opening-fonts.css: the same Google faces, with
-        // the Noto slices trimmed of the characters the subsets below carry, so
-        // Chromium never fetches both). One render-blocking cross-origin sheet fewer.
-        .map((link) =>
-          link.href === SITE_CORE_FONTS_URL &&
-          !matches.some((match) => (match.routeId as string) === "/")
-            ? { ...link, href: openingFontsCss }
-            : link,
-        ),
-      // The chrome's HUD labels: the Michroma subset of capitals and digits
-      // the character files already load (a few KB, display=swap).
-      { rel: "stylesheet", href: DOSSIER_HUD_FONTS_URL },
-      // Metric-corrected twins of the Cinzel, Oxanium and Michroma faces above
-      // (same ranges and binary URLs, plus ascent/descent overrides that put
-      // their capitals on the line-box centre). Last, so each face outranks its
-      // Google twin; the title's snapshot sheet already carries the same faces.
-      ...(matches.some((match) => (match.routeId as string) === "/")
-        ? []
-        : [{ rel: "stylesheet", href: siteMetricFacesCss }]),
+      // The local core sheet already contains the metric-corrected HUD face.
+      // Keep both font sheets before the narrower character subsets.
+      ...siteFontLinks(matches.some((match) => (match.routeId as string) === "/")).map((link) => ({
+        ...link,
+        href: link.href === SITE_DISPLAY_FONTS_URL ? siteDisplayFontsCss : openingFontsCss,
+      })),
       // Owner (2026-11-06): Noto Sans JP and Zen Kaku Gothic New cut to the
       // site's own characters, served from here (scripts/build-font-subsets.mjs).
       // After the Google faces, so these are tried first; a character outside
@@ -506,20 +485,29 @@ export const Route = createRootRoute({
       ...(matches.some((match) => (match.routeId as string) === "/")
         ? []
         : [{ rel: "stylesheet", href: controlOpticsCss }]),
-    ], matches.some((match) => (match.routeId as string) === "/") ? [
-      // Keep every rule for both the opening and the same-path dashboard.
-      // Tailwind and the filename-sensitive liquid-glass transform keep their
-      // original standalone sheets. Each group is contiguous in the cascade.
-      // Same font faces and binary URLs, without a render-blocking external CSS round trip.
-      { href: openingFontsCss, members: [SITE_CORE_FONTS_URL, DOSSIER_HUD_FONTS_URL] },
+    ], [
+      // These three device sheets are contiguous on every route.
       { href: openingPlatformCss, members: [androidPerformanceCss, ios18PerformanceCss, ios27EnhancementsCss] },
-      { href: openingInterfaceCss, members: [
-        routeTransitionsCss, frostedControlsCss, futureInterfaceCss, pressFeedbackCss,
-        chromeElevationCss, transitionCinemaCss, rexonanceCallsCss, farFromEntryCss,
-        illusionculumEntryCss, viewportChromeCss, stageCss, openingShellCss,
-        siteAstraCss, commandChromeCss, dynamicGuiCss, fxMotionCss, ringCss, ringChromeCss,
-      ] },
-    ] : []),
+      ...(matches.some((match) => (match.routeId as string) === "/")
+        ? [
+            // Includes the same-path dashboard. Keep Tailwind and the optional
+            // liquid-glass sheets standalone.
+            { href: openingInterfaceCss, members: [
+              routeTransitionsCss, frostedControlsCss, futureInterfaceCss, pressFeedbackCss,
+              chromeElevationCss, transitionCinemaCss, rexonanceCallsCss, farFromEntryCss,
+              illusionculumEntryCss, viewportChromeCss, stageCss, openingShellCss,
+              siteAstraCss, commandChromeCss, dynamicGuiCss, fxMotionCss, ringCss, ringChromeCss,
+            ] },
+          ]
+        : [
+            // Starts after stageShellCss so the opening can still warm just the
+            // destination shell, without fetching the rest of its styles.
+            { href: siteChromeCss, members: [
+              sagaStreamlineCss, interactionChoreographyCss, siteAstraCss, commandChromeCss,
+              dynamicGuiCss, fxMotionCss, ringCss, ringChromeCss, futureSpectrumCss, chromeUnifyCss,
+            ] },
+          ]),
+    ]),
   }),
   component: RootDocument,
 });

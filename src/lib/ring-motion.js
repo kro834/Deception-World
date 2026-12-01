@@ -344,17 +344,24 @@ export function watchRingMotion(doc = document) {
   const onVisibility = () =>
     root.toggleAttribute("data-ring-hidden", doc.visibilityState === "hidden");
 
-  // The route cover's glass band: fetched when the page is idle, so the first
-  // covered route change already has it and the first paint never waits for it.
+  // The opening uses its own dive artwork. Warm the shared route cover when
+  // the reader enters the site, or after idle for a direct visit to a page.
   let coverIdle = 0;
+  let coverRequested = false;
   const fetchCover = () => {
     coverIdle = 0;
     const saver = /** @type {{ connection?: { saveData?: boolean } }} */ (view.navigator)
       .connection;
     if (!bounces() || saver?.saveData) return;
-    new view.Image().src = COVER_IMAGE;
+    if (doc.querySelector("main.cine-stage") && !root.hasAttribute("data-opening-handoff-active"))
+      return;
+    coverRequested = true;
+    const image = new view.Image();
+    image.fetchPriority = "low";
+    image.src = COVER_IMAGE;
   };
   const scheduleCover = () => {
+    if (coverRequested || coverIdle) return;
     coverIdle =
       typeof view.requestIdleCallback === "function"
         ? view.requestIdleCallback(fetchCover, { timeout: 4000 })
@@ -1338,6 +1345,7 @@ export function watchRingMotion(doc = document) {
   onVisibility();
   if (doc.readyState === "complete") scheduleCover();
   else view.addEventListener("load", scheduleCover, { once: true });
+  doc.addEventListener("deception-world:opening-handoff", scheduleCover);
   root.setAttribute(READY, "");
   writeProgress();
   doc.addEventListener("animationend", onLinkEnd);
@@ -1389,6 +1397,7 @@ export function watchRingMotion(doc = document) {
     bounceIO.disconnect();
     doc.removeEventListener("visibilitychange", onVisibility);
     view.removeEventListener("load", scheduleCover);
+    doc.removeEventListener("deception-world:opening-handoff", scheduleCover);
     if (coverIdle) {
       if (typeof view.cancelIdleCallback === "function") view.cancelIdleCallback(coverIdle);
       else view.clearTimeout(coverIdle);

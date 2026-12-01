@@ -74,11 +74,10 @@ test("Cinzel, Oxanium and Michroma carry the metric overrides that centre their 
   }
 });
 
-test("other routes load the same corrected faces after the remote sheets", () => {
+test("other routes reuse the five corrected faces already in the core snapshot", () => {
   const root = readFileSync(new URL("../src/routes/__root.tsx", import.meta.url), "utf8");
-  const hud = root.indexOf('{ rel: "stylesheet", href: DOSSIER_HUD_FONTS_URL }');
-  const twins = root.indexOf('[{ rel: "stylesheet", href: siteMetricFacesCss }]');
-  assert.ok(hud > 0 && twins > hud, "the corrected faces come after the remote Google sheets");
+  assert.match(root, /href: link\.href === SITE_DISPLAY_FONTS_URL \? siteDisplayFontsCss : openingFontsCss/);
+  assert.doesNotMatch(root, /DOSSIER_HUD_FONTS_URL|siteMetricFacesCss/);
   const metric = readFileSync(new URL("../src/styles-site-metric-faces.css", import.meta.url), "utf8");
   const expected = faceBlocks(css).filter((face) => !face.includes("'Noto Sans JP'"));
   assert.equal(expected.length, 5);
@@ -99,7 +98,7 @@ test("Zen Kaku Gothic New is served from this origin with the same overrides on 
   }
   assert.doesNotMatch(zen, /@import|fonts\.googleapis\.com/);
   const root = readFileSync(new URL("../src/routes/__root.tsx", import.meta.url), "utf8");
-  assert.match(root, /link\.href === SITE_DISPLAY_FONTS_URL \? \{ \.\.\.link, href: siteDisplayFontsCss \}/);
+  assert.match(root, /href: link\.href === SITE_DISPLAY_FONTS_URL \? siteDisplayFontsCss : openingFontsCss/);
 });
 
 test("the optics sheet nudges layout only, so the button glass is never overridden", () => {

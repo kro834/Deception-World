@@ -66,14 +66,13 @@ const ALLOWED_WORDS = new Set([
   "RE DIVE…?",
 ]);
 
-test("the rising sheet is linked before the Mirage face, so only hero stage follows Mirage", async () => {
+test("the rising sheet is linked before Mirage, so only hero stage follows it", async () => {
   const route = await read("src/routes/world.tsx");
   assert.match(route, /import worldRisingCssUrl from "@\/styles-world-rising\.css\?url";/);
   const links = route.slice(route.search(/stylesheetLinks:\s*\[/));
   const order = [
     "href: otherArtworkCssUrl",
     "href: worldRisingCssUrl",
-    "href: MIRAGE_FONTS_URL",
     "href: worldMirageCssUrl",
   ].map((needle) => links.indexOf(needle));
   assert.ok(

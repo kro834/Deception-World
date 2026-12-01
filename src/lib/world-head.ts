@@ -75,14 +75,6 @@ export const PICKUP_CINEMA_STYLESHEET_LINK: RouteStylesheetLink = {
   href: pickupCinemaCssUrl,
 };
 
-// The character files (riders, managers, characters) in the World page's
-// projection grammar: its HUD face (the same capitals-and-digits Michroma
-// subset as /world, so a file opened from there reuses it) and the dossier
-// edition sheet, after the World sheets, then the cinema sheet (the hero's
-// arrival and scroll depth) and the record viewers. Page sheets go after
-// these.
-export const DOSSIER_HUD_FONTS_URL =
-  "https://fonts.googleapis.com/css2?family=Michroma&display=swap&text=ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789%2F-.%3A%2B%23%25%26%C2%B7%7C%3C%3E%20";
 // The STAGE dossier (rx10): the art stage and its reading column, scoped to
 // html[data-family="dossier"]. Last of the dossier sheets, so it sits above
 // them; page sheets (シエル's, ダンテ's) still follow it. The first-rank
@@ -105,7 +97,6 @@ export const TABLET_DOSSIER_STYLESHEET_LINK: RouteStylesheetLink = {
 };
 export const DOSSIER_STYLESHEET_LINKS: RouteStylesheetLink[] = [
   ...WORLD_STYLESHEET_LINKS,
-  { rel: "stylesheet", href: DOSSIER_HUD_FONTS_URL },
   { rel: "stylesheet", href: dossierEditionCssUrl },
   { rel: "stylesheet", href: dossierCinemaCssUrl },
   PICKUP_CINEMA_STYLESHEET_LINK,

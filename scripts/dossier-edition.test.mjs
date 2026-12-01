@@ -31,7 +31,6 @@ test("every dossier route but the sovereign file loads the dossier sheets", asyn
   const links = head.slice(head.indexOf("export const DOSSIER_STYLESHEET_LINKS"));
   const order = [
     "...WORLD_STYLESHEET_LINKS",
-    "href: DOSSIER_HUD_FONTS_URL",
     "href: dossierEditionCssUrl",
   ].map((needle) => links.indexOf(needle));
   assert.ok(order[0] > 0, String(order));
@@ -40,12 +39,7 @@ test("every dossier route but the sovereign file loads the dossier sheets", asyn
     order,
   );
   assert.match(head, /import dossierEditionCssUrl from "@\/styles-dossier-edition\.css\?url";/);
-  // The same HUD subset as /world, so a file opened from there reuses it.
-  const world = await read("src/routes/world.tsx");
-  const worldFonts = world.match(/MIRAGE_FONTS_URL =\s*"([^"]+)"/)?.[1];
-  const dossierFonts = head.match(/DOSSIER_HUD_FONTS_URL =\s*"([^"]+)"/)?.[1];
-  assert.ok(worldFonts);
-  assert.equal(dossierFonts, worldFonts);
+  assert.doesNotMatch(head, /fonts\.googleapis\.com/);
   // Both rider heads retain the shared sheets. Only the two signature forms
   // append their route-specific presentation, after that common cascade.
   const rider = head.slice(head.indexOf("export function createRiderHead"));

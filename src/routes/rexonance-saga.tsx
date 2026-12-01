@@ -6,7 +6,6 @@ import { RexonanceSaga } from "@/components/rexonance-saga/rexonance-saga";
 import {
   WORLD_CORE_STYLESHEET_LINKS as WORLD_STYLESHEET_LINKS,
   CINEMATIC_STYLESHEET_LINK,
-  DOSSIER_HUD_FONTS_URL,
 } from "@/lib/world-head";
 import formSliderCssUrl from "@/styles-form-slider.css?url";
 import rexonanceSagaCssUrl from "@/styles-rexonance-saga.css?url";
@@ -67,7 +66,6 @@ export const Route = createFileRoute("/rexonance-saga")({
       { rel: "stylesheet", href: rexonanceSagaCssUrl },
       { rel: "stylesheet", href: resonanceMotionCssUrl },
       { rel: "stylesheet", href: sagaShowcaseCssUrl },
-      { rel: "stylesheet", href: DOSSIER_HUD_FONTS_URL },
       { rel: "stylesheet", href: showcaseElevationCssUrl },
       { rel: "stylesheet", href: showcaseCinemaCssUrl },
       { rel: "stylesheet", href: motionEditionCssUrl },

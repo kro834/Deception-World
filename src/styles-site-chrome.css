@@ -1,0 +1,11 @@
+/* Build-time bundle of the shared chrome after the stage shell. Keep cascade order. */
+@import "./styles-saga-streamline.css";
+@import "./styles-interaction-choreography.css";
+@import "./styles-site-astra.css";
+@import "./styles-command-chrome.css";
+@import "./styles-dynamic-gui.css";
+@import "./styles-fx-motion.css";
+@import "./styles-ring.css";
+@import "./styles-ring-chrome.css";
+@import "./styles-future-spectrum.css";
+@import "./styles-chrome-unify.css";

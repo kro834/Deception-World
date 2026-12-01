@@ -73,7 +73,6 @@ test("the reveal sheet loads on /world after the artwork layer and before Mirage
   const order = [
     "href: otherArtworkCssUrl",
     "href: worldRevealCssUrl",
-    "href: MIRAGE_FONTS_URL",
     "href: worldMirageCssUrl",
   ].map((needle) => links.indexOf(needle));
   assert.ok(
