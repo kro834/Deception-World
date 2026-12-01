@@ -202,6 +202,10 @@ try {
     const clearBounds = await clearCategory.boundingBox();
     assert.ok(clearBounds && clearBounds.width >= 44 && clearBounds.height >= 44);
     await page.keyboard.press(nextControl);
+    // 11-25 (e908d862): the 関係図で探す link sits between the filters and the results, so
+    // the result link is the next stop after it.
+    if (await page.evaluate(() => document.activeElement?.matches(".search-map-link")))
+      await page.keyboard.press(nextControl);
     assert.ok(
       await page.evaluate(() =>
         document.activeElement?.matches(".search-result-card, .search-more-option"),
