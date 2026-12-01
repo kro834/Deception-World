@@ -2048,3 +2048,37 @@ html[data-rzn-constrained] .saga-cinema.saga-cinema [data-reveal] {
     justify-content: space-between;
   }
 }
+
+/* The footer's brand link (to the top) answered a mouse with nothing, unlike
+   every other link in the footer. It takes the accent the text links take. */
+@media (hover: hover) and (pointer: fine) {
+  .saga-cinema.saga-cinema .footer-brand:hover {
+    color: var(--saga-accent);
+  }
+}
+
+/* The same link is one 17px line of text, a hairline for a thumb on a tablet.
+   It takes the 44px the row's other links already have (the row is centred and
+   its neighbours are 44px tall, so the footer does not grow or shift). */
+.saga-cinema.saga-cinema .footer-brand {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+}
+
+/* The film dialog's poster button: its 拡大 chip is the only drawn cue, and it
+   did not answer a mouse. Its rule takes the accent, like the other frames. */
+@media (hover: hover) and (pointer: fine) {
+  .saga-cinema.saga-cinema .detail-poster-button:hover > span {
+    border-color: var(--saga-accent);
+    color: #ffffff;
+  }
+}
+
+/* The film dialog's 前の作品 / 次の作品 buttons are bare words; they took the
+   mouse with no answer. They light in the accent, like the text links. */
+@media (hover: hover) and (pointer: fine) {
+  .saga-cinema.saga-cinema .detail-navigation button:not(:disabled):hover {
+    color: var(--saga-accent);
+  }
+}

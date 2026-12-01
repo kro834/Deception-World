@@ -69,8 +69,10 @@ export const WorldAnnexRecords = memo(function WorldAnnexRecords() {
       observer?.disconnect();
       void importWithRetry(() => import("./world-annex"), { isCancelled: () => !active }).then(
         (module) => {
-          if (!active) return;
+          // Kept even when the reader has already left (a tap right after a jump):
+          // Back then renders the whole annex at once, not its headings.
           cached = module;
+          if (!active) return;
           reader.resolve(module);
           setReady(true);
         },
@@ -103,10 +105,15 @@ export const WorldAnnexRecords = memo(function WorldAnnexRecords() {
     const cancelAnchor = () => {
       pendingAnchor.current = null;
     };
+    // The finale is watched too: a reader who arrives at the foot of the page
+    // without passing the annex (a jump, or the End key) would otherwise leave
+    // with the chunk never requested, and Back would then render the annex as
+    // its headings alone, shortening the page by ~27,000 px under the saved
+    // scroll (it restored to the middle of the page, ~9,400px).
     if (!observer) load();
     else
       document
-        .querySelectorAll(".wa-contents, section.world-annex")
+        .querySelectorAll(".wa-contents, section.world-annex, section.finale-section")
         .forEach((section) => observer.observe(section));
     routeIntent();
     window.addEventListener("hashchange", routeIntent);
