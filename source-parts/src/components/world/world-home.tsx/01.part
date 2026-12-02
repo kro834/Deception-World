@@ -535,4 +535,3 @@ const EPISODES: EpisodeRecord[] = [
         src: "/character-yoake-mamori.jpeg",
         pos: "50% 12%",
         alt: "夜明護尊",
-        width: 736,

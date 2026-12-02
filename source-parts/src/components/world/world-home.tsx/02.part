@@ -1,3 +1,4 @@
+        width: 736,
         height: 976,
         to: "/characters/yoake-mamori",
         assets: ["/character-yoake-mamori.jpeg"],
@@ -535,4 +536,3 @@ export function WorldHome() {
   const prevPoster = posterFrames.previous?.index ?? null;
   const [posterFailure, setPosterFailure] = useState<number | null>(null);
   const posterRestoring = useRef(false);
-  const [posterResetting, setPosterResetting] = useState(false);
