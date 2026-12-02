@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import sharp from "sharp";
 import { registerArmorSeams, seamTime } from "../src/components/teloboros-saga/teloboros-armor-seams.ts";
@@ -300,6 +301,14 @@ test("invalid geometry and stalled playback cannot produce NaN or skip the seque
   assert.equal(reduceAssembly(state, { type: "tick", elapsed: NaN }).progress, 0.3);
   assert.equal(reduceAssembly(state, { type: "tick", elapsed: -50 }).progress, 0.3);
   for (const [i, phase] of ASSEMBLY_PHASES.entries()) assert.equal(assemblyPhase(phase.at), i);
+});
+
+test("each phase's line is a clause of the owner's record, byte-exact, with no helper note", () => {
+  const owner = readFileSync(new URL("../design/teloboros-saga/owner-text-20261202.txt", import.meta.url), "utf8");
+  for (const phase of ASSEMBLY_PHASES) assert.ok(owner.includes(phase.detail), phase.detail);
+  const component = readFileSync(new URL("../src/components/teloboros-saga/teloboros-assembly.tsx", import.meta.url), "utf8");
+  const sheet = readFileSync(new URL("../src/styles-teloboros-assembly.css", import.meta.url), "utf8");
+  for (const source of [component, sheet]) assert.ok(!source.includes("瞬間形成をゆっくり再現します。"));
 });
 
 test("reduced motion starts complete and still permits every manually chosen phase", () => {

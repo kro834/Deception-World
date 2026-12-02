@@ -37,7 +37,6 @@ export function TeloborosAssembly({ form, onFormChange }: { form: AssemblyForm; 
               </li>
             ))}
           </ol>
-          <p className="tb-assembly__note">瞬間形成をゆっくり再現します。</p>
         </div>
 
         <div className="tb-assembly__visual">
