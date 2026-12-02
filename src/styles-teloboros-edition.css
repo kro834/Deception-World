@@ -833,6 +833,20 @@
 }
 .tb-page.tb-page .teloboros-archive__entry .teloboros-archive__items { color: #c4ecfb; font: 700 15px/2 var(--tbt-gothic); }
 .tb-page.tb-page .teloboros-archive__entry .teloboros-archive__call { color: var(--tbt-gold); font-family: var(--tbt-forge); font-weight: 600; letter-spacing: .04em; }
+/* On a wide screen an open chapter reads as an editorial spread, as
+   Rexonance holds its record: the entry's title in a narrow column, the
+   owner's prose at a reading measure beside it. */
+@media (min-width: 1100px) {
+  .tb-page.tb-page .teloboros-archive__body { padding-inline: clamp(24px, 3vw, 44px); }
+  .tb-page.tb-page .teloboros-archive__entry {
+    display: grid;
+    grid-template-columns: minmax(220px, 21em) minmax(0, 46em);
+    column-gap: clamp(28px, 3.4vw, 56px);
+    align-items: start;
+  }
+  .tb-page.tb-page .teloboros-archive__entry > * { grid-column: 2; }
+  .tb-page.tb-page .teloboros-archive__entry > h4 { grid-column: 1; grid-row: 1 / span 20; margin: .45rem 0 0; }
+}
 @media (prefers-reduced-motion: no-preference) {
   html:not([data-world-effects="economy"]) .tb-page.tb-page :is(.teloboros-archive__chapter, .tb-overview details)[open] > :not(summary) {
     animation: ring-expand-child var(--ring-dur-bounce, 700ms) var(--ring-spring-bounce, cubic-bezier(0.3, 1.6, 0.42, 1)) backwards;
@@ -847,7 +861,7 @@
   .tb-page .teloboros-archive__entry:nth-child(4) { --tb-i: 3; }
   .tb-page .teloboros-archive__entry:nth-child(5) { --tb-i: 4; }
   .tb-page .teloboros-archive__entry:nth-child(n + 6) { --tb-i: 5; }
-  .tb-page.tb-page .teloboros-archive__chapter summary::after { transition: transform 420ms var(--ring-spring-bounce, cubic-bezier(0.3, 1.6, 0.42, 1)); }
+  html:not([data-world-effects="economy"]) .tb-page.tb-page .teloboros-archive__chapter summary::after { transition: transform 420ms var(--ring-spring-bounce, cubic-bezier(0.3, 1.6, 0.42, 1)); }
 }
 @media (max-width: 35rem) {
   .tb-page.tb-page :is(.teloboros-specs, .teloboros-archive) { width: calc(100% - 24px); border-radius: 24px; }
@@ -932,8 +946,11 @@
   font: 500 var(--tbt-step-2)/1.95 var(--tbt-lede);
   letter-spacing: .04em;
 }
+@media (max-width: 440px) {
+  .tb-page.tb-page .tb-maneuver label { padding: 0 14px; margin-right: 6px; font-size: 13px; letter-spacing: .03em; }
+}
 @media (max-width: 375px) {
-  .tb-page.tb-page .tb-maneuver label { padding: 0 14px; margin-right: 6px; font-size: 12.5px; letter-spacing: .04em; }
+  .tb-page.tb-page .tb-maneuver label { padding: 0 10px; margin-right: 5px; font-size: 11.5px; letter-spacing: 0; }
 }
 
 /* ---------- The close ---------- */
@@ -967,6 +984,7 @@
   pointer-events: none;
 }
 .tb-page.tb-page .tb-footer .tb-dossier-link {
+  display: block;
   flex-basis: 100%;
   margin: 0 0 clamp(12px, 1.6vw, 24px);
   color: var(--tbt-text-1);
@@ -977,7 +995,7 @@
 }
 .tb-page.tb-page .tb-footer .tb-dossier-link span {
   display: inline-grid;
-  flex: none;
+  vertical-align: .12em;
   place-items: center;
   width: 2em;
   height: 2em;
