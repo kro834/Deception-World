@@ -232,3 +232,27 @@ html body .load-gate.is-teloboros-dive.is-teloboros-calls {
   from { opacity: 0; transform: translateY(7px); }
   to { opacity: 1; transform: translateY(0); }
 }
+
+/* Cosmic type (owner 2026-12-02): the entry lettering takes the same static
+   starfield and nebula fill as the page. Nothing here moves or flashes. */
+.tbe-entry {
+  --tbe-fill:
+    radial-gradient(circle at 20% 30%, #fff 0 .8px, transparent 1.7px) 0 0 / 43px 31px,
+    radial-gradient(circle at 70% 60%, #fff 0 .7px, transparent 1.5px) 13px 7px / 59px 37px,
+    radial-gradient(ellipse 42% 170% at 16% 35%, #c8f0ff 0, transparent 72%),
+    linear-gradient(100deg, #74b7f4, #8bd3ee 30%, #9692f2 62%, #cba6f4 84%, #7cc4ee);
+}
+@supports (background-clip: text) or (-webkit-background-clip: text) {
+  .tbe-origin,
+  .tbe-title b {
+    background: var(--tbe-fill);
+    -webkit-background-clip: text;
+    background-clip: text;
+    -webkit-text-fill-color: transparent;
+    text-shadow: 0 0 .5em rgb(86 170 255 / 30%), 0 0 1.1em rgb(150 96 255 / 20%);
+  }
+  .tbe-title b { padding-right: .14em; }
+}
+@media (forced-colors: active) {
+  .tbe-origin, .tbe-title b { background: none; -webkit-text-fill-color: currentcolor; text-shadow: none; }
+}

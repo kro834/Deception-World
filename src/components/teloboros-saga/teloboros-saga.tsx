@@ -4,6 +4,7 @@ import { SideMenuLayer, SideMenuTrigger } from "@/components/world/world-chrome"
 import { useWorldMode } from "@/components/world/use-world-mode";
 import { WORLD_ENTER_ASSETS } from "@/lib/asset-loader";
 import { mountLocalNavCurrent } from "@/lib/local-nav-current";
+import { mountTeloborosSparkle } from "@/lib/teloboros-sparkle";
 import { SPECIAL_SITE_SECTIONS } from "@/lib/special-site-sections";
 import { TELOBOROS_FORMS, TELOBOROS_PORTRAIT_SIZES, type TeloborosForm } from "@/lib/teloboros-artwork";
 import { TeloborosAssembly } from "./teloboros-assembly";
@@ -66,8 +67,10 @@ export function TeloborosSaga() {
   const [form, setForm] = useState<TeloborosForm>("max");
   const nav = useRef<HTMLElement>(null);
   useEffect(() => mountLocalNavCurrent(nav.current), []);
+  const page = useRef<HTMLElement>(null);
+  useEffect(() => (page.current ? mountTeloborosSparkle(page.current) : undefined), []);
   return (
-    <main id="top" className="tb-page dg-focus-scope">
+    <main id="top" ref={page} className="tb-page dg-focus-scope">
       <header className="tb-nav-shell">
         <div className="tb-nav-bar">
           <GuardedLink className="tb-world-back" to="/world" hash="top" assets={WORLD_ENTER_ASSETS}
