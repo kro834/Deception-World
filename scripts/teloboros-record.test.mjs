@@ -4,6 +4,11 @@ import { readFileSync } from "node:fs";
 import test from "node:test";
 import {
   OVERVIEW,
+  OVERVIEW_HEADING,
+  TELOBOROS_NAMES,
+  TELOBOROS_RULE,
+  TELOBOROS_SPEC_COLUMNS,
+  TRANSFORMATION_CALL_LINES,
   TELOBOROS_ARCHIVE_SECTIONS,
   TELOBOROS_SPEC_HEADERS,
   TELOBOROS_SPEC_NOTES,
@@ -24,11 +29,12 @@ const archiveStyles = readFileSync(
 test("添付されたテロボロス正本を全文保持する", () => {
   assert.equal(
     createHash("sha256").update(TELOBOROS_OWNER_TEXT).digest("hex"),
-    "aa5ed3c1864e337c4bb1c10e501b5364a7316d2c3d126454b1dc5867cc51accc",
+    "959c38ed920ad9896f8951535cd1424fd6c7d5cb050085a0b76f141042e518e5",
   );
   assert.match(TELOBOROS_OWNER_TEXT, /『ユナイトエッジ・マークⅡ＆Ⅲ（ソード／ランサーモード）』/);
   assert.match(TELOBOROS_OWNER_TEXT, /100mを0\.00008秒（秒速1,250km）/);
   assert.match(TELOBOROS_OWNER_TEXT, /周囲を守るビットと防護出力は攻撃への集中対象から外されて余波を完全遮断し/);
+  assert.match(TELOBOROS_OWNER_TEXT, /毎秒5穣（5×10の28乗）回以上の計算能力/);
 });
 
 test("初期5コールは原文順で、表示用の装飾括弧だけを外す", () => {
@@ -40,18 +46,28 @@ test("初期5コールは原文順で、表示用の装飾括弧だけを外す"
     "TELOBOROS！",
   ]);
   assert.ok(TRANSFORMATION_CALL.every((call) => call.endsWith("！")));
+  assert.deepEqual(TRANSFORMATION_CALL_LINES, TRANSFORMATION_CALL.map((call) => `【${call}】`));
+  assert.equal(TELOBOROS_RULE, TELOBOROS_OWNER_TEXT.split("\n")[0]);
+  assert.deepEqual(TELOBOROS_NAMES, TELOBOROS_OWNER_TEXT.split("\n").slice(2, 4));
+  assert.ok(TELOBOROS_NAMES.every((name) => name.startsWith("《\u3000仮面ライダーテロボロスサーガ")));
 });
 
-test("概要は添付原文の3段落をそのままexportする", () => {
-  assert.deepEqual(OVERVIEW, [
-    "月城悠真が『エクスサーガドライバー』へ、『テロボロスコア』を接続した『デュアルエクスコア』を装填して変身する、仮面ライダーサーガの特殊究極形態である。レクソナンスコアが自然変化して生じた形態ではなく、別世界の『仮面ライダーウロボロス』が生成した専用コアと高速機動システムを、悠真自身の存在および第11世代サーガシステムへ適合させることで成立する。",
-    "本形態のシステム設計における最大の核心は、異世界の存在であるウロボロスの機構と「共鳴（双方向の波長同化）」を行わない点にある。成立法則も設計言語も異なる異世界システムと双方向共鳴を行えば、外部の定義が変身者の人格固定点や能力の根源へ逆流干渉する危険が生じるため、本形態は『単方向異相プロトコル変換ブリッジ』を採用している。上流である悠真自身の《自己共鳴（REXONANCE）》から生み出される『終焉』『ヴィンクルム』『超自己進化』を唯一の主電源・司令源とし、サーガシステムがそれを異世界規格の制御信号へ一方向翻訳して安全性承認（APPROVE）を下すことで、下流のウロボロス製装甲とビット群を純粋な高速実行機構として従属駆動する。これにより能力の根源や対象を選択する主権は外部へ一切置き換わらず、第五の犬シエルである悠真自身に100%保持される。",
-    "さらに動力・制御系には、急加減速の余剰運動量を捨てずに循環再利用する『閉路環流加速機構』と、第18世代演算加速機構『P18』を統合実装している。「単体への攻撃破壊力」へ超特化したレクソナンスサーガに対し、本形態は「純粋速度と広域同時制御」を主軸とする。通常形態で100mを0.00008秒（秒速1,250km）、ウルトラ形態では0.00003秒（秒速約3,333km＝光速の約1.11%）に達する神速で戦場を駆け抜けながら、各地へ展開した『テロボロスビット』へ能力を中継して同時多発的な異常や複数の敵へ並行対処し、決定打を要する局面では全環流出力を突進経路へ直列開放する専用必殺技『ファイナルスピード』によって単一強敵を超高速突破する。",
-  ]);
+test("概要は添付原文の3段落を、1行1段落のままexportする", () => {
+  const lines = TELOBOROS_OWNER_TEXT.split("\n");
+  const start = lines.indexOf("【\u3000概要\u3000】");
+  const end = lines.findIndex((line, index) => index > start && line.startsWith("【\u3000"));
+  assert.ok(start > 0 && end > start);
+  const expected = lines.slice(start + 1, end).filter((line) => line !== "");
+  assert.equal(expected.length, 3);
+  assert.deepEqual(OVERVIEW, expected);
+  assert.equal(OVERVIEW_HEADING, "【\u3000概要\u3000】");
+  assert.ok(OVERVIEW[0].startsWith("「第五の“犬”」として完全覚醒した月城悠真が"));
+  assert.ok(OVERVIEW[2].endsWith("単一強敵を超高速突破する。"));
 });
 
 test("性能表は通常形態（マックス）とウルトラの共通値・差分を分ける", () => {
   assert.deepEqual(TELOBOROS_SPEC_HEADERS, ["通常形態（マックス）", "ウルトラ"]);
+  assert.deepEqual(TELOBOROS_SPEC_COLUMNS, ["通常形態", "ウルトラ"]);
   assert.deepEqual(TELOBOROS_SPEC_ROWS, [
     { label: "身長", normal: "244.9cm", ultra: "244.9cm" },
     { label: "体重", normal: "190.8kg", ultra: "190.8kg" },
@@ -81,26 +97,38 @@ test("性能表は通常形態（マックス）とウルトラの共通値・�
   assert.match(archiveComponent, /colSpan=\{2\}/);
 });
 
-test("記録の8章、機構・装甲・形態・能力・武装・必殺技を原文順で保持する", () => {
+test("記録の8章、機構・器官・機動・形態・能力・武装・必殺技を原文順で保持する", () => {
+  const ownerLines = TELOBOROS_OWNER_TEXT.split("\n");
+  const chapterLines = ownerLines.filter((line) => /^【\u3000.+\u3000】$/.test(line));
+  assert.equal(chapterLines.length, 9);
+  assert.equal(chapterLines[0], "【\u3000概要\u3000】");
+  assert.deepEqual(TELOBOROS_ARCHIVE_SECTIONS.map((section) => section.heading), chapterLines.slice(1));
   assert.deepEqual(
     TELOBOROS_ARCHIVE_SECTIONS.map((section) => section.title),
-    [
-      "変身システム・単方向異相変換機構",
-      "統合演算・第18世代超低遅延制御系",
-      "装甲・閉路環流推進デバイス",
-      "形態段階",
-      "固有能力・武装",
-      "追加武装",
-      "専用武装",
-      "必殺技",
-    ],
+    chapterLines.slice(1).map((line) => line.slice(2, -2)),
   );
   assert.deepEqual(
     TELOBOROS_ARCHIVE_SECTIONS.map((section) => section.entries.length),
-    [2, 3, 4, 2, 1, 1, 2, 2],
+    [2, 4, 6, 2, 2, 3, 1, 2],
   );
+  // 『\u3000』 / 《\u3000》 titles are whole source lines; no paragraph became a title.
+  const titles = TELOBOROS_ARCHIVE_SECTIONS.flatMap((section) => section.entries.map((entry) => entry.title)).filter(Boolean);
+  assert.equal(titles.length, 21);
+  assert.ok(titles.every((title) => ownerLines.includes(title)));
+  assert.ok(titles.every((title) => /^(?:『\u3000.+\u3000』|《\u3000.+\u3000》|⬛︎.+)$/u.test(title)));
+  // Every ・ bullet is its own block, in order.
+  const bullets = TELOBOROS_ARCHIVE_SECTIONS.flatMap((section) =>
+    section.entries.flatMap((entry) => entry.blocks.filter((block) => block.kind === "bullet").map((block) => block.text)),
+  );
+  assert.deepEqual(bullets, ownerLines.filter((line) => line.startsWith("・")));
+  assert.equal(bullets.length, 13);
+  // One source line is one block: no paragraph joins two lines.
+  const blocks = TELOBOROS_ARCHIVE_SECTIONS.flatMap((section) =>
+    section.entries.flatMap((entry) => entry.blocks.map((block) => block.text)),
+  );
+  assert.ok(blocks.every((text) => ownerLines.includes(text)));
   assert.deepEqual(
-    TELOBOROS_ARCHIVE_SECTIONS[5].entries[0].items,
+    TELOBOROS_ARCHIVE_SECTIONS[6].entries[0].items,
     [
       "『フェイタルエッジ』",
       "『レルムスレイヤー』",
@@ -114,8 +142,10 @@ test("記録の8章、機構・装甲・形態・能力・武装・必殺技を�
       "『テロボロスビット』",
     ],
   );
+  assert.ok(ownerLines.includes(TELOBOROS_ARCHIVE_SECTIONS[6].entries[0].items.join("／")));
   const finishers = TELOBOROS_ARCHIVE_SECTIONS.at(-1).entries;
-  assert.deepEqual(finishers.map((entry) => entry.title), ["⬛︎ テロボロス・フィナーレ", "⬛︎ ファイナルスピード"]);
+  assert.deepEqual(finishers.map((entry) => entry.title), ownerLines.filter((line) => line.startsWith("⬛︎")));
+  assert.equal(finishers.length, 2);
   assert.deepEqual(finishers[0].calls, [
     "『MIDDLE！HIGH！XHIGH！MAX！ULTRA！』",
     "『BEYOND THE END！』",
@@ -126,31 +156,32 @@ test("記録の8章、機構・装甲・形態・能力・武装・必殺技を�
     "『MIDDLE！HIGH！XHIGH！MAX！ULTRA！』",
     "『FINAL SPEED！』",
   ]);
-  assert.ok(TELOBOROS_ARCHIVE_SECTIONS[0].entries[0].paragraphs[0].includes("変身解除後10秒以内に無害発散"));
-  assert.ok(TELOBOROS_ARCHIVE_SECTIONS[2].entries[2].paragraphs[0].includes("未観測の場所や接続が完全遮断された領域"));
-  assert.ok(finishers[1].paragraphs.at(-1).includes("二重螺旋の軌跡"));
+  assert.ok(TELOBOROS_ARCHIVE_SECTIONS[2].entries[0].blocks[0].text.includes("変身解除後10秒以内に無害発散"));
+  assert.ok(TELOBOROS_ARCHIVE_SECTIONS[2].entries[5].blocks[1].text.includes("未観測の場所や接続が完全遮断された閉鎖領域"));
+  assert.ok(TELOBOROS_ARCHIVE_SECTIONS[1].entries[0].blocks[1].text.startsWith("《超自己進化》と直結しており"));
+  assert.ok(TELOBOROS_ARCHIVE_SECTIONS[3].entries[0].blocks[0].text.startsWith("『P18』の遅延ゼロ同期"));
+  assert.ok(finishers[1].blocks.at(-1).text.includes("二重螺旋の軌跡"));
   const reconstructedArchive = TELOBOROS_ARCHIVE_SECTIONS.map((section) =>
     [
       section.heading,
       ...section.entries.flatMap((entry) => [
         entry.title,
-        entry.items?.join("／"),
         ...entry.calls,
-        ...entry.paragraphs,
+        entry.items?.join("／"),
+        ...entry.blocks.map((block) => block.text),
       ]),
     ]
       .filter(Boolean)
       .join(""),
   ).join("");
-  const ownerArchive = TELOBOROS_OWNER_TEXT.slice(
-    TELOBOROS_OWNER_TEXT.indexOf("【　変身システム"),
-  );
+  const ownerArchive = TELOBOROS_OWNER_TEXT.slice(TELOBOROS_OWNER_TEXT.indexOf(chapterLines[1]));
   const withoutLayoutWhitespace = (text) =>
-    text.replaceAll("\n", "").replaceAll("\r", "").replaceAll(" ", "").replaceAll("　", "").replaceAll("\t", "");
+    text.replaceAll("\n", "").replaceAll("\r", "").replaceAll(" ", "").replaceAll("\u3000", "").replaceAll("\t", "");
   assert.equal(withoutLayoutWhitespace(reconstructedArchive), withoutLayoutWhitespace(ownerArchive));
   assert.match(archiveComponent, /export function TeloborosArchive\(\)/);
   assert.match(archiveComponent, /id="record"/);
   assert.match(archiveComponent, /<details className="teloboros-archive__chapter"/);
+  assert.match(archiveComponent, /<ul className="teloboros-archive__list"/);
 });
 
 test("記録はネット取得に依存せず、紙色と濃いインクで読む", () => {

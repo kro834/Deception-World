@@ -1,9 +1,21 @@
 import {
+  type TeloborosArchiveBlock,
   TELOBOROS_ARCHIVE_SECTIONS,
   TELOBOROS_SPEC_HEADERS,
   TELOBOROS_SPEC_NOTES,
   TELOBOROS_SPEC_ROWS,
 } from "./teloboros-record";
+
+// Consecutive ・ bullets read as one list; every other line is its own paragraph.
+function groupBlocks(blocks: readonly TeloborosArchiveBlock[]) {
+  const groups: { kind: TeloborosArchiveBlock["kind"]; lines: string[] }[] = [];
+  for (const block of blocks) {
+    const last = groups.at(-1);
+    if (block.kind === "bullet" && last?.kind === "bullet") last.lines.push(block.text);
+    else groups.push({ kind: block.kind, lines: [block.text] });
+  }
+  return groups;
+}
 
 const SPECS_TITLE = "性能比較";
 const ARCHIVE_TITLE = "設定資料";
@@ -79,9 +91,17 @@ export function TeloborosArchive() {
                       {call}
                     </p>
                   ))}
-                  {entry.paragraphs.map((paragraph, paragraphIndex) => (
-                    <p key={`${section.id}-${index}-${paragraphIndex}`}>{paragraph}</p>
-                  ))}
+                  {groupBlocks(entry.blocks).map((group, groupIndex) =>
+                    group.kind === "bullet" ? (
+                      <ul className="teloboros-archive__list" key={`${section.id}-${index}-${groupIndex}`}>
+                        {group.lines.map((line) => (
+                          <li key={line}>{line}</li>
+                        ))}
+                      </ul>
+                    ) : (
+                      <p key={`${section.id}-${index}-${groupIndex}`}>{group.lines[0]}</p>
+                    ),
+                  )}
                 </div>
               ))}
             </div>

@@ -9,7 +9,7 @@ import { TELOBOROS_FORMS, TELOBOROS_PORTRAIT_SIZES, type TeloborosForm } from "@
 import { TeloborosAssembly } from "./teloboros-assembly";
 import { TeloborosArchive, TeloborosSpecs } from "./teloboros-archive";
 import { TeloborosFinishers } from "./teloboros-finishers";
-import { OVERVIEW, TRANSFORMATION_CALL } from "./teloboros-record";
+import { OVERVIEW, OVERVIEW_HEADING, TRANSFORMATION_CALL } from "./teloboros-record";
 
 const formKeys = ["max", "ultra"] as const;
 
@@ -83,7 +83,7 @@ export function TeloborosSaga() {
       <Hero form={form} choose={setForm} />
       <section className="tb-overview tb-inner" id="overview" aria-labelledby="tb-overview-title">
         <div className="tb-overview-intro">
-          <h2 id="tb-overview-title">自己共鳴から、<br />単方向の接続へ。</h2>
+          <h2 id="tb-overview-title">{OVERVIEW_HEADING}</h2>
           <p>{OVERVIEW[0]}</p>
           <details><summary>形態の成り立ちを読む</summary>
             {OVERVIEW.slice(1).map(text => <p key={text}>{text}</p>)}
