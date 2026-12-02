@@ -13,6 +13,9 @@ for (const [name, engine, width, height] of [["chrome", chromium, 320, 568], ["w
     const page = await browser.newPage(profile);
     const errors = [];
     page.on("pageerror", error => errors.push(error.message));
+    // The suit-up is liquid (owner, 2026-12-02): no particle cell sheet is fetched.
+    const cells = [];
+    page.on("request", request => { if (/astra18-cells/.test(request.url())) cells.push(request.url()); });
     await page.goto(url, { waitUntil: "commit" });
     const stage = page.locator("#assembly[data-enhanced=true]");
     await stage.waitFor({ state: "attached" });
@@ -59,7 +62,10 @@ for (const [name, engine, width, height] of [["chrome", chromium, 320, 568], ["w
       const end = await frameAt(1000);
       assert.deepEqual(await figure.boundingBox(), middleBounds, name + " captions keep the suit framed");
       assert.notEqual(middle, end, name + " distinct armor phases");
-      assert.equal(await frameAt(490), middle, name + " reversible winding");
+      assert.equal(await frameAt(490), middle, name + " reversible liquid (rewound from the end)");
+      const earlier = await frameAt(300);
+      assert.notEqual(earlier, middle, name + " the liquid has run between two phases");
+      assert.equal(await frameAt(490), middle, name + " reversible liquid (advanced again)");
       const fullView = await visibleFrame();
       const magnifier = stage.getByRole("button", { name: "接合を拡大" });
       const rect = await magnifier.boundingBox();
@@ -83,6 +89,7 @@ for (const [name, engine, width, height] of [["chrome", chromium, 320, 568], ["w
     }
     assert.notEqual(completed[0], completed[1], name + " distinct approved forms");
     assert.deepEqual(errors, []);
+    assert.deepEqual(cells, [], name + " no nanite cell atlas");
     await page.close();
 
     const staticPage = await browser.newPage({ ...profile, javaScriptEnabled: false });
@@ -105,7 +112,7 @@ for (const [name, engine, width, height] of [["chrome", chromium, 320, 568], ["w
     await staticPage.mouse.click(target.x + target.width / 2, target.y + target.height / 2);
     assert.ok(await alternate.locator("img").isVisible(), name + " static alternate form");
     await staticPage.close();
-    console.log(name + " passed: pinned controls, both forms, close-up return, pixel reversal and static document");
+    console.log(name + " passed: pinned controls, both forms, close-up return, liquid pixel reversal both ways, no cell atlas and static document");
   } finally {
     await browser.close();
   }

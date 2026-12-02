@@ -2,8 +2,9 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import { fileURLToPath } from "node:url";
 import sharp from "sharp";
-import { drawSeamNanites, registerArmorSeams, seamTime } from "../src/components/teloboros-saga/teloboros-armor-seams.ts";
-import { buildNaniteDeliveries, drawNaniteDeliveries } from "../src/components/teloboros-saga/teloboros-nanite-transport.ts";
+import { registerArmorSeams, seamTime } from "../src/components/teloboros-saga/teloboros-armor-seams.ts";
+import { createLiquidSuit, LIQUID_LEAD, LIQUID_LIP, LIQUID_WET, planLiquidPlates } from "../src/components/teloboros-saga/teloboros-liquid.ts";
+import { liquidProgress } from "../src/lib/rexonance-liquid-front.js";
 import { buildWinding, drawWinding } from "../src/components/teloboros-saga/teloboros-winding.ts";
 import {
   ASSEMBLY_FORMS,
@@ -79,7 +80,19 @@ async function registeredFrontView(form, config) {
   return { pixels, width, height, surface };
 }
 
-test("the actual front views receive opaque, reversible clasped cells on registered metal", async () => {
+// The engine's own order: each opaque grid pixel's paint lands at this time.
+function spiralTimes(pixels, width, height, surface, form) {
+  const times = new Float32Array(width * height);
+  for (let i = 0; i < width * height; i++) {
+    if (pixels[i * 4 + 3]) times[i] = seamTime(surface, i, formationTime((i % width) / width, Math.floor(i / width) / height, form));
+  }
+  return times;
+}
+
+// Where a front stands at t (grid px along its normal), from its own progress.
+const frontAt = (front, t) => front[2] + liquidProgress(front, t) * (front[3] - front[2]);
+
+test("the actual front views register each blade on the artwork, in the spiral's order", async () => {
   for (const [form, config] of Object.entries(ASSEMBLY_FORMS)) {
     const { pixels, width, height, surface } = await registeredFrontView(form, config);
     const seats = surface.blades.flatMap(blade => blade.seats);
@@ -101,68 +114,139 @@ test("the actual front views receive opaque, reversible clasped cells on registe
       if (form === "max") assert.ok(left.at < right.at, "Max seats its layers in a wave");
       else assert.equal(left.at, right.at, "Ultra locks both sides on the same phase");
     }
-    const ctx = { globalAlpha: 1, save() {}, restore() {} };
-    const render = (p, surfaceToDraw = surface) => {
-      const cells = [];
-      for (const front of [false, true]) {
-        drawSeamNanites(ctx, surfaceToDraw, { draw(context, x, y, diameter, angle, roll, closure, tone, energy) {
-          cells.push({ x, y, diameter, angle, roll, closure, tone, energy, front, opacity: context.globalAlpha });
-        } }, 360, 540, p, front);
-      }
-      return cells;
-    };
-    const frame = render(0.49);
-    assert.ok(frame.some(cell => cell.front && cell.closure > 0.3 && cell.diameter > 6 && cell.opacity > 0.5));
-    assert.ok(frame.some(cell => !cell.front && cell.roll < 0 && cell.closure < 0.3));
-    assert.ok(frame.every(cell => cell.roll >= -1 && cell.roll <= 1 && cell.closure >= 0 && cell.closure <= 1));
-    assert.notDeepEqual(render(0.32), frame);
-    assert.deepEqual(render(0.49), frame);
-    assert.deepEqual(render(0), []);
-    assert.deepEqual(render(1), []);
-    const blade = surface.blades.find(candidate => candidate.seats.length === 5);
-    const seat = blade.seats[2];
-    const fitted = render(seat.at, { ...surface, blades: [{ ...blade, seats: [seat] }] });
-    assert.equal(fitted.length, 1);
-    assert.equal(fitted[0].closure, 1);
-    assert.ok(Math.abs(fitted[0].x - seat.x * 360) < 1e-6);
-    assert.ok(Math.abs(fitted[0].y - seat.y * 540) < 1e-6);
-    assert.ok(fitted[0].energy > 0.5 && fitted[0].roll > 0.85);
   }
 });
 
-test("double-helical deliveries retain a visible leader, articulated links and depth at phone size", async () => {
+test("every plate of both front views sets under one Rexonance liquid front that never lags its landed pixels", async () => {
   for (const [form, config] of Object.entries(ASSEMBLY_FORMS)) {
     const { pixels, width, height, surface } = await registeredFrontView(form, config);
-    const deliveries = buildNaniteDeliveries(surface, config.waist, config.chest);
-    const transportContext = {
-      globalAlpha: 1, save() {}, restore() {}, beginPath() {}, moveTo() {}, lineTo() {}, stroke() {},
-    };
-    const caravanAt = p => {
-      const cells = [];
-      for (const front of [false, true]) {
-        drawNaniteDeliveries(transportContext, deliveries, {
-          draw(context, x, y, size, angle, roll, closure, tone) {
-            if (context.globalAlpha <= .45) return;
-            const ix = Math.floor(x / 300 * width), iy = Math.floor(y / 450 * height);
-            const alpha = ix >= 0 && iy >= 0 && ix < width && iy < height ? pixels[(iy * width + ix) * 4 + 3] : 0;
-            cells.push({ x, y, size, angle, roll, closure, tone, front, outside: alpha < 64 });
-          },
-        }, 300, 450, p, front);
+    const times = spiralTimes(pixels, width, height, surface, form);
+    const plan = planLiquidPlates(pixels, width, height, times, surface);
+    assert.ok(plan.count > 60 && plan.count < 400, "plates, not a tile per pixel or one sheet: " + plan.count);
+    // The plates partition the art: every opaque pixel is fitted exactly once.
+    const seen = new Uint8Array(width * height);
+    for (const i of plan.pixels) { assert.equal(seen[i], 0); seen[i] = 1; }
+    for (let i = 0; i < width * height; i++) assert.equal(seen[i], pixels[i * 4 + 3] ? 1 : 0);
+    for (let k = 1; k < plan.count; k++) assert.ok(plan.ends[k - 1] <= plan.ends[k], "settled plates are a prefix by finish time");
+    const probes = [0, 0.05, 0.12, 0.2, 0.31, 0.43, 0.5, 0.62, 0.73, 0.79, 0.88, 0.95, 1];
+    for (let p = 0; p < plan.count; p++) {
+      const front = plan.fronts[p];
+      const from = plan.first[p], to = plan.first[p + 1];
+      let first = Infinity, last = -Infinity;
+      for (let k = from; k < to; k++) { first = Math.min(first, times[plan.pixels[k]]); last = Math.max(last, times[plan.pixels[k]]); }
+      // It begins (a short lead) before its first pixel and is whole at its last.
+      assert.ok(front[4] < first && front[4] > first - 0.2);
+      assert.equal(liquidProgress(front, front[4]), 0);
+      assert.ok(liquidProgress(front, first) > 0);
+      assert.equal(front[5], last);
+      assert.equal(liquidProgress(front, last), 1);
+      // Monotone, and a closed form of the clock: revisiting t gives the same place.
+      let previous = -Infinity;
+      const forward = probes.map(t => liquidProgress(front, t));
+      for (const value of forward) { assert.ok(value >= previous); previous = value; }
+      assert.deepEqual([...probes].reverse().map(t => liquidProgress(front, t)), [...forward].reverse());
+      // Never behind a landed pixel, even at the lip's deepest bite.
+      const [nx, ny] = front, rag = front[8];
+      for (const t of probes) {
+        const reach = frontAt(front, t) - rag - 0.75;
+        for (let k = from; k < to; k++) {
+          const i = plan.pixels[k];
+          if (times[i] > t) continue;
+          const x = i % width + 0.5, y = Math.floor(i / width) + 0.5;
+          assert.ok(nx * x + ny * y <= reach + 1e-3, "a landed pixel lies behind the front's lip");
+        }
       }
-      return cells;
-    };
-    const early = caravanAt(.175);
-    const shoulder = caravanAt(.32);
-    const forearm = caravanAt(.49);
-    for (const stage of [early, shoulder, forearm]) {
-      assert.ok(stage.some(cell => cell.size > 22), "a three-dimensional leading clamp reads at phone size");
-      assert.ok(stage.some(cell => cell.size < 8), "smaller following links show the decreasing pitch");
-      assert.ok(stage.some(cell => cell.front) && stage.some(cell => !cell.front));
-      assert.ok(stage.some(cell => cell.outside && cell.size > 8), "the train travels beyond the supplied silhouette");
     }
-    assert.deepEqual(caravanAt(.32), shoulder);
-    assert.deepEqual(caravanAt(0), []);
-    assert.deepEqual(caravanAt(1), []);
+    // The spiral: the driver's waist sets first, then the chest's vortex, then the head.
+    const plateAt = ([x, y]) => plan.owner[Math.floor(y * height) * width + Math.floor(x * width)];
+    const waist = plan.fronts[plateAt(config.waist)][4];
+    const chest = plan.fronts[plateAt(config.chest)][4];
+    const head = plan.fronts[plateAt([0.5, 0.14])][4];
+    assert.ok(waist < chest && chest < head, form + " keeps the spiral order");
+    assert.ok(LIQUID_LEAD > 0.02 && LIQUID_WET > LIQUID_LIP, "the metal runs ahead of the art");
+  }
+});
+
+// A recording 2D context: every operation in order, per surface.
+function recordingSurfaces() {
+  const log = [];
+  const surfaces = [];
+  let allocations = 0;
+  const make = (w, h) => {
+    const canvas = { width: w, height: h, label: "surface-" + surfaces.length };
+    const ops = [];
+    // Everything drawn since the surface was last wholly cleared: its pixels.
+    const state = [];
+    const ctx = new Proxy({ canvas, globalAlpha: 1, globalCompositeOperation: "source-over" }, {
+      get(target, key) {
+        if (key in target) return target[key];
+        if (key === "createImageData") return (cw, ch) => { allocations++; return { data: new Uint8ClampedArray(cw * ch * 4) }; };
+        if (key === "createRadialGradient") return () => ({ addColorStop() {} });
+        return (...args) => {
+          const op = [key, ...args.map(a => a?.label ?? a), target.globalCompositeOperation, target.globalAlpha];
+          ops.push(op);
+          if (key === "clearRect" && args[2] >= canvas.width && args[3] >= canvas.height) state.length = 0;
+          else state.push(op);
+          log.push([canvas.label, key]);
+        };
+      },
+      set(target, key, value) { target[key] = value; return true; },
+    });
+    surfaces.push({ canvas, ctx, ops, state });
+    allocations++;
+    return { canvas, ctx };
+  };
+  return { make, surfaces, log, allocations: () => allocations };
+}
+
+test("a liquid frame draws only sheets through fronts, rebuilds its settled prefix exactly, and allocates nothing", async () => {
+  for (const [form, config] of Object.entries(ASSEMBLY_FORMS)) {
+    const { pixels, width, height, surface } = await registeredFrontView(form, config);
+    const plan = planLiquidPlates(pixels, width, height, spiralTimes(pixels, width, height, surface, form), surface);
+    const rec = recordingSurfaces();
+    const image = { label: "art", naturalWidth: 1024, naturalHeight: 1536 };
+    const suit = createLiquidSuit(image, plan, rec.make);
+    const prepared = rec.allocations();
+    rec.make(500, 750);
+    const display = rec.surfaces.at(-1);
+    const frame = (p) => {
+      for (const s of rec.surfaces) s.ops.length = 0;
+      suit.draw(display.ctx, p, false, 500, 750);
+      return rec.surfaces.map(s => s.ops.slice());
+    };
+    // What a frame leaves: the display's commands and every layer's pixels.
+    const pixelsOf = () => [display.ops.slice(), ...rec.surfaces.filter(s => s !== display && s.canvas.width === suit.size[0]).map(s => s.state.filter(op => op[0] !== "setTransform"))];
+    const middle = frame(0.49);
+    const compose = middle.findIndex(ops => ops.some(op => op[0] === "clip"));
+    assert.ok(compose >= 0);
+    const clips = middle[compose].filter(op => op[0] === "clip");
+    assert.ok(clips.length > 12, "many plates are mid-run");
+    assert.ok(middle[compose].some(op => op[0] === "clip" && op[1] === "evenodd"), "metal and lip rings between two moments of a front");
+    assert.ok(middle[compose].filter(op => op[0] === "drawImage" && op.at(-2) === "lighter").length > 12, "sheets add back to the art");
+    assert.ok(middle[compose].some(op => op[0] === "drawImage" && op[1] === "surface-0"), "the art sets behind the liquid");
+    assert.ok(middle[compose].filter(op => op[0] === "lineTo").length >= clips.length * 20, "each front is a ragged lip, not a straight wipe");
+    // The display receives the composed liquid once.
+    assert.deepEqual(display.ops.map(op => op[0]), ["drawImage"]);
+    const painted = pixelsOf();
+    assert.equal(painted.length, 3, "the display, the settled prefix and the composed frame");
+    // Forward, back, and forward again: the same layers every time.
+    frame(0.32);
+    frame(0.81);
+    frame(0.49);
+    assert.deepEqual(pixelsOf(), painted, "rewinding rebuilds the identical frame");
+    frame(0.2);
+    frame(0.49);
+    assert.deepEqual(pixelsOf(), painted, "advancing again rebuilds the identical frame");
+    assert.equal(rec.allocations(), prepared + 1, "frames allocate no surface or pixels");
+    // At the start only the driver's first metal runs; no art has set.
+    const start = frame(0.0001).flat().filter(op => op[0] === "drawImage");
+    assert.ok(start.length > 0 && start.length < 20);
+    assert.ok(!start.some(op => op[1] === "surface-0"), "the art atlas is untouched before its paint front");
+    // Reduced motion draws the same plates without the moving lip highlights.
+    for (const s of rec.surfaces) s.ops.length = 0;
+    suit.draw(display.ctx, 0.49, true, 500, 750);
+    const still = rec.surfaces[compose].ops.filter(op => op[0] === "drawImage").length;
+    assert.ok(still < middle[compose].filter(op => op[0] === "drawImage").length);
   }
 });
 
@@ -346,24 +430,17 @@ function environment({ initialReady = true, canvasFailure = false, reduced = fal
   };
 }
 
-test("a decoded nanite atlas repaints a paused slider once without changing its value", () => {
+test("the liquid needs no optional sheet: the page never requests the nanite cells and a paused slider paints once", () => {
   const env = environment();
   try {
     env.range.value = "490";
     env.range.fire("input");
+    const before = env.canvas.context.calls;
     env.frame();
-    const sheet = env.images.find(image => image.src.endsWith("/astra18-cells.webp"));
-    assert.ok(sheet);
-    assert.equal(env.frames.size, 0);
-    sheet.width = sheet.naturalWidth = 7 * 64;
-    sheet.height = sheet.naturalHeight = 12 * 64;
-    const previousDraws = env.canvas.context.calls;
-    sheet.onload();
-    assert.equal(env.frames.size, 1);
-    env.frame();
-    assert.ok(env.canvas.context.calls > previousDraws, "the decoded finish replaces its fallback");
+    assert.ok(env.canvas.context.calls > before, "the mid-assembly frame is painted");
     assert.equal(env.range.value, "490");
-    assert.equal(env.frames.size, 0);
+    assert.equal(env.frames.size, 0, "nothing waits for a late asset");
+    assert.ok(!env.images.some(image => /astra18-cells/.test(image.src)), "no nanite cell atlas is requested");
   } finally { env.restore(); }
 });
 

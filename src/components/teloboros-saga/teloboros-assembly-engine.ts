@@ -1,9 +1,8 @@
 /** A reversible, image-aligned illustration of instantaneous nanomachine formation.
  * Every visible point is a function of progress, never accumulated frame state. */
-import { buildNaniteDeliveries, drawNaniteDeliveries } from "./teloboros-nanite-transport.ts";
 import { createTeloborosCircuit } from "./teloboros-circuit.ts";
-import { createTeloborosNanites, onTeloborosNanitesReady } from "./teloboros-nanites.ts";
-import { bakeSeamTextures, drawSeamNanites, drawSeatingBlades, registerArmorSeams, seamTime } from "./teloboros-armor-seams.ts";
+import { registerArmorSeams, seamTime } from "./teloboros-armor-seams.ts";
+import { createLiquidSuit, planLiquidPlates } from "./teloboros-liquid.ts";
 
 export const ASSEMBLY_DURATION_MS = 11500;
 export const ASSEMBLY_PHASES = [
@@ -186,11 +185,6 @@ function makeRenderer(canvas: HTMLCanvasElement, image: HTMLImageElement, form: 
   const sample = makeSurface(width, height);
   sample.ctx.drawImage(image, 0, 0, width, height);
   const pixels = sample.ctx.getImageData(0, 0, width, height);
-  const mask = makeSurface(width, height);
-  const edge = makeSurface(width, height);
-  const maskPixels = mask.ctx.createImageData(width, height);
-  const edgePixels = edge.ctx.createImageData(width, height);
-  const active: number[] = [];
   const times = new Float32Array(width * height);
   const config = ASSEMBLY_FORMS[form];
   const ultra = form === "ultra";
@@ -203,27 +197,26 @@ function makeRenderer(canvas: HTMLCanvasElement, image: HTMLImageElement, form: 
     [0.82, 0.5, 0.15], [0.93, 0.5, 0.14], [1, ...config.chest],
   ];
   const seams = registerArmorSeams(pixels.data, width, height, form, config.waist, config.chest);
-  const deliveries = buildNaniteDeliveries(seams, config.waist, config.chest);
-  const nanites = createTeloborosNanites();
   const drawCircuit = createTeloborosCircuit(form);
+  let opaque = 0;
   for (let i = 0; i < width * height; i++) {
-    const at = i * 4;
-    if (pixels.data[at + 3] < 24) continue;
-    const x = (i % width) / width;
-    const y = Math.floor(i / width) / height;
-    active.push(i);
-    times[i] = seamTime(seams, i, formationTime(x, y, form));
-    maskPixels.data[at] = maskPixels.data[at + 1] = maskPixels.data[at + 2] = 255;
-    const red = pixels.data[at] > pixels.data[at + 1] * 1.3;
-    edgePixels.data[at] = red ? 255 : 168;
-    edgePixels.data[at + 1] = red ? 135 : 239;
-    edgePixels.data[at + 2] = red ? 175 : 255;
+    if (!pixels.data[i * 4 + 3]) continue;
+    opaque++;
+    times[i] = seamTime(seams, i, formationTime((i % width) / width, Math.floor(i / width) / height, form));
   }
-  if (!active.length) return null;
-  const plates = bakeSeamTextures(seams, image);
+  if (!opaque) return null;
+  // The liquid suit-up: one Rexonance liquid front per plate, in the spiral's
+  // order (formationTime, seamTime). Its layers draw on the GPU, never read.
+  const liquid = createLiquidSuit(image, planLiquidPlates(pixels.data, width, height, times, seams), (w, h) => {
+    const el = document.createElement("canvas");
+    el.width = w;
+    el.height = h;
+    const context = el.getContext("2d");
+    if (!context) throw new Error("Canvas 2D unavailable");
+    return { canvas: el, ctx: context };
+  });
   const nativeWidth = Math.min(900, image.naturalWidth);
   const nativeHeight = Math.round(nativeWidth * aspect);
-  const armored = makeSurface(nativeWidth, nativeHeight);
   const base = makeSurface(nativeWidth, nativeHeight);
   base.ctx.drawImage(image, 0, 0, nativeWidth, nativeHeight);
   base.ctx.globalCompositeOperation = "source-in";
@@ -283,49 +276,13 @@ function makeRenderer(canvas: HTMLCanvasElement, image: HTMLImageElement, form: 
     ctx.save();
     ctx.translate(left, top);
     const moving = !reduced && p > 0 && p < 0.97;
-    if (moving) {
-      drawNaniteDeliveries(ctx, deliveries, nanites, w, h, p, false);
-      drawSeamNanites(ctx, seams, nanites, w, h, p, false);
-    }
     if (p >= 0.97) {
       ctx.drawImage(image, 0, 0, w, h);
     } else {
       ctx.drawImage(base.canvas, 0, 0, w, h);
-      for (const i of active) {
-        const at = i * 4;
-        maskPixels.data[at + 3] = Math.round(formationCoverage(times[i], p) * 255);
-        // A short edge reflection follows a fitted scale. Untraced fabric has
-        // only a soft leading edge so its light cannot bleach the mechanism.
-        const age = p - times[i];
-        const trace = seams.ids[i] >= 0;
-        const pulse = Math.max(0, 1 - Math.abs(age - (trace ? 0.006 : 0)) / (trace ? 0.014 : 0.019));
-        const reflection = trace ? 0.21 + 0.76 * (seams.ridge[i] / 255) ** 2 : 0.26;
-        edgePixels.data[at + 3] = reduced ? 0 : Math.round(pulse * pixels.data[at + 3] * reflection);
-      }
-      mask.ctx.putImageData(maskPixels, 0, 0);
-      edge.ctx.putImageData(edgePixels, 0, 0);
-      armored.ctx.globalCompositeOperation = "source-over";
-      armored.ctx.clearRect(0, 0, nativeWidth, nativeHeight);
-      armored.ctx.drawImage(image, 0, 0, nativeWidth, nativeHeight);
-      armored.ctx.globalCompositeOperation = "destination-in";
-      armored.ctx.drawImage(mask.canvas, 0, 0, nativeWidth, nativeHeight);
-      ctx.drawImage(armored.canvas, 0, 0, w, h);
-      if (!reduced) {
-        ctx.save();
-        ctx.globalCompositeOperation = "screen";
-        ctx.globalAlpha = 0.4;
-        ctx.drawImage(edge.canvas, -1, 0, w + 2, h);
-        ctx.globalAlpha = 0.9;
-        ctx.drawImage(edge.canvas, 0, 0, w, h);
-        ctx.restore();
-      }
+      if (p > 0) liquid.draw(ctx, p, reduced, w, h);
     }
-    if (moving) {
-      drawCircuit(ctx, w, h, p, 0.80);
-      drawSeatingBlades(ctx, seams, plates, w, h, p);
-      drawSeamNanites(ctx, seams, nanites, w, h, p, true);
-      drawNaniteDeliveries(ctx, deliveries, nanites, w, h, p, true);
-    }
+    if (moving) drawCircuit(ctx, w, h, p, 0.80);
     if (!reduced && p > 0.82 && p < 1) {
       const flare = Math.sin(clampProgress((p - 0.82) / 0.18) * Math.PI);
       const [cx, cy] = ASSEMBLY_FORMS[form].chest;
@@ -559,11 +516,6 @@ export function mountTeloborosAssembly(root: HTMLElement, options: { form: Assem
   resizeObserver?.observe(canvas);
   resizeObserver?.observe(root);
   if (nav) resizeObserver?.observe(nav);
-  cleanup.push(onTeloborosNanitesReady(() => {
-    renderer?.invalidate();
-    dirty = true;
-    schedule();
-  }));
   measureInset();
   loadForm(options.form, still);
   visibility();
