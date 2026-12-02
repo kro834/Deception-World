@@ -210,9 +210,9 @@ const DOORS = [
     assets: META_UNITAS_SAGA_ENTER_ASSETS,
   },
   {
-    to: "/teloboros-saga",
+    to: "/rexonance-saga-s-quasar",
     edition: "teloboros",
-    name: "テロボロスサーガ",
+    name: "レクソナンスサーガ　エスクエーサー",
     art: "/teloboros-saga/menu.webp",
     size: [480, 296],
     assets: TELOBOROS_SAGA_ENTER_ASSETS,

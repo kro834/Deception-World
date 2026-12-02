@@ -43,7 +43,7 @@ test("new library/search cards use the existing page artwork instead of anonymou
   }).outputText, { exports, require: () => ({ nameWords: (value) => [value] }) });
   for (const [path, src] of [
     ["/meta-unitas-saga", "/meta-unitas-saga-20261023/middle-640.webp"],
-    ["/teloboros-saga", "/teloboros-saga/menu.webp"],
+    ["/rexonance-saga-s-quasar", "/teloboros-saga/menu.webp"],
     ["/saga-cinema", "/saga-cinema-assets/chapter-4.jpg"],
     ["/gallery-tours", "/gallery/g113-480.webp"],
     ["/exhibition", "/gallery/g01-480.webp"],

@@ -6,7 +6,7 @@ import { chromium, webkit } from "playwright";
 import sharp from "sharp";
 import { checkedUrl } from "./browser-guard.mjs";
 
-const url = new URL("/teloboros-saga", checkedUrl(process.env.BASE_URL || "http://127.0.0.1:4273")).href;
+const url = new URL("/rexonance-saga-s-quasar", checkedUrl(process.env.BASE_URL || "http://127.0.0.1:4273")).href;
 for (const [name, engine, width, height] of [["chrome", chromium, 320, 568], ["webkit", webkit, 390, 844]]) {
   const browser = await engine.launch(name === "chrome" ? { channel: "chrome" } : {});
   try {

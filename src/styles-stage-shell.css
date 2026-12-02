@@ -1980,7 +1980,7 @@ html[data-family]
   + .side-panel-group
   + .side-panel-group
   > .side-panel-links
-  > a[href^="/rexonance-saga"] {
+  > a:is([href="/rexonance-saga"], [href^="/rexonance-saga#"], [href^="/rexonance-saga?"]) {
   --sh-art: url("/archive-media/thumbs/saga-rexonance.webp");
   --sh-art-pos: 50% 24%;
 }
@@ -2037,7 +2037,7 @@ html[data-family]
   + .side-panel-group
   + .side-panel-group
   > .side-panel-links
-  > a[href^="/teloboros-saga"] {
+  > a[href^="/rexonance-saga-s-quasar"] {
   --sh-art: url("/teloboros-saga/menu.webp");
   --sh-art-pos: 50% 50%;
 }
@@ -2051,7 +2051,7 @@ html[data-family]
     body
     #site-side-panel.side-panel
     .side-panel-links[data-special-tiles]
-    > a[href^="/teloboros-saga"] {
+    > a[href^="/rexonance-saga-s-quasar"] {
     grid-column: 1 / -1;
   }
 

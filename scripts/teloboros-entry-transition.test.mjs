@@ -79,7 +79,7 @@ test("an image that loaded still reports a decode failure", async () => {
 
 test("the route is assigned to the single shared gate", () => {
   const gate = readFileSync(new URL("../src/components/load-gate.tsx", import.meta.url), "utf8");
-  assert.match(gate, /"\/teloboros-saga": "teloboros"/);
+  assert.match(gate, /"\/rexonance-saga-s-quasar": "teloboros"/);
   assert.match(gate, /teloborosPlayback = createEntryPlayback\(\)/);
   assert.match(gate, /await clock\.wait\(teloborosPlayback\.promise\)/);
 });

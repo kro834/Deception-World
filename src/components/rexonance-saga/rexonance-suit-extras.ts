@@ -1971,7 +1971,8 @@ let resumePreparation: (() => void) | null = null;
 // ZENITH draws its first frames, and the suit's own warm-up waits for intent
 // there; so does this preparation. A slice that finds itself on the saga page
 // parks (no slice is queued) and the next route's warm resumes it.
-const onSaga = () => Boolean(globalThis.location?.pathname.startsWith("/rexonance-saga"));
+// The page itself, not /rexonance-saga-s-quasar (2026-12-03), which shares its first letters.
+const onSaga = () => /^\/rexonance-saga(?:\/|$)/.test(globalThis.location?.pathname ?? "");
 
 type Stage =
   | "suit"

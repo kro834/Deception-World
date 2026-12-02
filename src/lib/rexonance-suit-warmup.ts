@@ -393,6 +393,12 @@ export function pauseRexonanceSuitWarmup(preserveIntent = false) {
   };
 }
 
+/** On /rexonance-saga itself; /rexonance-saga-s-quasar (2026-12-03) shares
+ * its first letters and is another page. */
+function onRexonancePage() {
+  return /^\/rexonance-saga(?:\/|$)/.test(window.location.pathname);
+}
+
 /** Phones on /illusionculum-saga skip the speculative Rexonance warm-up:
  * that page's own suit engine already holds the memory (2026-10-24, a
  * phone crash's margin). A tap on a Rexonance link still warms on intent. */
@@ -409,7 +415,7 @@ function heldBySuitPage() {
  * before the idle work completes. Unrelated navigation suspends the work. */
 export function scheduleRexonanceSuitWarm(delayMs = 1000) {
   if (typeof window === "undefined") return () => {};
-  if (window.location.pathname === "/" || window.location.pathname.startsWith("/rexonance-saga"))
+  if (window.location.pathname === "/" || onRexonancePage())
     return () => {};
   if (heldBySuitPage()) return () => {};
   // Review (2026-10-16, cold tap): the nanite kit's preparation waits on
@@ -501,7 +507,7 @@ export function scheduleRexonanceSuitWarm(delayMs = 1000) {
  * stylesheets and first artwork are ready for the transition handoff. */
 export function scheduleRexonancePagePreload(preload: () => Promise<unknown>, delayMs = 2500) {
   if (typeof window === "undefined" || pagePreloaded) return () => {};
-  if (window.location.pathname === "/" || window.location.pathname.startsWith("/rexonance-saga"))
+  if (window.location.pathname === "/" || onRexonancePage())
     return () => {};
   if (heldBySuitPage()) return () => {};
   let timer = 0;

@@ -138,8 +138,8 @@ const openPage = async ({
   if (clientWorldTransition) {
     await page.getByRole("button", { name: "メニューを開く" }).click({ timeout: timeoutMs });
     // 2026-11-23: the menu is an orbital dial; turn it to the row's region first.
-    await showMenuRow(page, 'a[href^="/rexonance-saga"]');
-    const menuLink = page.locator('#site-side-panel a[href^="/rexonance-saga"]');
+    await showMenuRow(page, 'a:is([href="/rexonance-saga"], [href^="/rexonance-saga#"])');
+    const menuLink = page.locator('#site-side-panel a:is([href="/rexonance-saga"], [href^="/rexonance-saga#"])');
     await menuLink.waitFor({ state: "visible", timeout: timeoutMs });
     await page.evaluate(() => {
       window.__rznHeroHashClick = null;

@@ -16,7 +16,7 @@ export const SPECIAL_SITE_PATHS: Record<SpecialSiteId, string> = {
   "far-from": "/far-from-saga",
   illusionculum: "/illusionculum-saga",
   "meta-unitas": "/meta-unitas-saga",
-  teloboros: "/teloboros-saga",
+  teloboros: "/rexonance-saga-s-quasar",
   "final-stage": "/final-stage",
 };
 
@@ -26,7 +26,7 @@ export const SPECIAL_SITE_TITLES: Record<SpecialSiteId, string> = {
   "far-from": "ファーフロムサーガ",
   illusionculum: "イリュージョンクルムサーガ",
   "meta-unitas": "メタ・ウニタスサーガ",
-  teloboros: "テロボロスサーガ",
+  teloboros: "レクソナンスサーガ　エスクエーサー",
   "final-stage": "ファイナルステージ",
 };
 

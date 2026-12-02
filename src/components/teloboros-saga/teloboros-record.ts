@@ -46,13 +46,13 @@ const firstChapter = OWNER_LINES.findIndex(
 );
 
 if (overviewStart < 0 || firstChapter < 0) {
-  throw new Error("テロボロスサーガの概要または記録章が見つかりません。");
+  throw new Error("記録の概要または記録章が見つかりません。");
 }
 
 /** The decorative rule that opens the record (✦・┈…・✦), kept as written. */
 export const TELOBOROS_RULE: string = OWNER_LINES.find((line) => line.trim())!.trim();
 
-/** The record's two names, as written: 《\u3000仮面ライダーテロボロスサーガ\u3000》 … */
+/** The record's two names, as written: 《\u3000仮面ライダーレクソナンスサーガ\u3000エスクエーサー\u3000》 … */
 export const TELOBOROS_NAMES: readonly string[] = Object.freeze(
   OWNER_LINES.slice(0, overviewStart)
     .map((line) => line.trim())
@@ -85,7 +85,7 @@ const specHeader = OWNER_LINES[specHeaderIndex]?.match(/＜(.+?)＞[\s\u3000]+�
 const firstSpecNote = OWNER_LINES.findIndex((line, index) => index > specHeaderIndex && line.startsWith("※"));
 
 if (!specHeader || firstSpecNote < 0 || specHeaderIndex < 0) {
-  throw new Error("テロボロスサーガの性能表が見つかりません。");
+  throw new Error("記録の性能表が見つかりません。");
 }
 
 /** The table's two column names as the owner wrote them (＜通常形態＞, ＜ウルトラ＞). */

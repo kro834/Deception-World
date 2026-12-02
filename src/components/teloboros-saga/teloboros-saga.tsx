@@ -10,9 +10,15 @@ import { TELOBOROS_FORMS, TELOBOROS_PORTRAIT_SIZES, type TeloborosForm } from "@
 import { TeloborosAssembly } from "./teloboros-assembly";
 import { TeloborosArchive, TeloborosSpecs } from "./teloboros-archive";
 import { TeloborosFinishers } from "./teloboros-finishers";
-import { OVERVIEW, OVERVIEW_HEADING, TRANSFORMATION_CALL } from "./teloboros-record";
+import { OVERVIEW, OVERVIEW_HEADING, TELOBOROS_NAMES, TRANSFORMATION_CALL } from "./teloboros-record";
 
 const formKeys = ["max", "ultra"] as const;
+
+// The name as the owner wrote it in the record's first 《\u3000…\u3000》 line
+// (2026-12-03), its full-width space kept.
+const SERIES = "仮面ライダー";
+const FULL_NAME = TELOBOROS_NAMES[0].replace(/^《\u3000|\u3000》$/g, "");
+const RIDER_NAME = FULL_NAME.slice(SERIES.length);
 
 function Hero({ form, choose }: { form: TeloborosForm; choose: (form: TeloborosForm) => void }) {
   const [displayed, setDisplayed] = useState<TeloborosForm>("max");
@@ -37,10 +43,10 @@ function Hero({ form, choose }: { form: TeloborosForm; choose: (form: TeloborosF
       <div className="tb-hero-copy">
         <h1 id="main" tabIndex={-1}>
           <span className="tb-ja-name">
-            <span className="tb-rider-series">仮面ライダー</span>
-            <span className="tb-rider-name">テロボロス<wbr />サーガ</span>
+            <span className="tb-rider-series">{SERIES}</span>
+            <span className="tb-rider-name">{RIDER_NAME}</span>
           </span>
-          <span className="tb-wordmark" lang="en" aria-hidden="true">TELOBOROS<i>SAGA</i></span>
+          <span className="tb-wordmark" lang="en" aria-hidden="true">REXONANCE SAGA<i>S-QUASAR</i></span>
         </h1>
         <p className="tb-lead">「限界なき純粋速度」と<wbr />「戦場全域の同時制御」。</p>
         <div className="tb-hero-selection">
@@ -75,7 +81,7 @@ export function TeloborosSaga() {
         <div className="tb-nav-bar">
           <GuardedLink className="tb-world-back" to="/world" hash="top" assets={WORLD_ENTER_ASSETS}
             aria-label="ディセプションワールドへ戻る"><span aria-hidden="true">←</span> Deception World</GuardedLink>
-          <nav ref={nav} className="tb-chapters" aria-label="テロボロスサーガの章">
+          <nav ref={nav} className="tb-chapters" aria-label={RIDER_NAME + "の章"}>
             {SPECIAL_SITE_SECTIONS.teloboros.filter(([id]) => id !== "top").map(([id,label]) =>
               <a href={"#" + id} key={id}>{label}</a>)}
           </nav>

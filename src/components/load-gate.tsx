@@ -278,7 +278,7 @@ const RIDER_DIVE_ROUTES = {
   "/far-from-saga": "far-from",
   "/illusionculum-saga": "illusionculum",
   "/meta-unitas-saga": "meta-unitas",
-  "/teloboros-saga": "teloboros",
+  "/rexonance-saga-s-quasar": "teloboros",
   "/final-stage": "final-stage",
 } as const satisfies Record<string, RiderDiveVariant>;
 
@@ -338,7 +338,7 @@ const RIDER_DIVE_META: Record<RiderDiveVariant, { no: string; name: string; labe
   "far-from": { no: "FF", name: "FAR FROM", label: "ファーフロムサーガ" },
   illusionculum: { no: "IC", name: "ILLUSIONCULUM", label: "イリュージョンクルムサーガ" },
   "meta-unitas": { no: "MU", name: "META UNITAS", label: "メタ・ウニタスサーガ" },
-  teloboros: { no: "P18", name: "TELOBOROS", label: "テロボロスサーガ" },
+  teloboros: { no: "P18", name: "REXONANCE SAGA S-QUASAR", label: "レクソナンスサーガ　エスクエーサー" },
   "final-stage": { no: "FS", name: "FINAL STAGE", label: "ファイナルステージ" },
 };
 
@@ -1709,7 +1709,7 @@ export function LoadGateProvider({ children }: { children: ReactNode }) {
         const isArchiveTransition =
           changesDocument &&
           to !== "/rexonance-saga" &&
-          to !== "/teloboros-saga" &&
+          to !== "/rexonance-saga-s-quasar" &&
           (pathname === "/form-archive" || to === "/form-archive");
         const isZeusTransition = changesDocument && to === "/managers/zeus";
         const isDreamTransition =
@@ -3006,7 +3006,7 @@ function RiderRouteDive({
               : variant === "far-from"
                 ? "FAR FROM // FINAL FORM SITE"
                 : variant === "teloboros"
-                  ? "TELOBOROS // P18 SPECIAL SITE"
+                  ? "REXONANCE SAGA S-QUASAR // P18 SPECIAL SITE"
                 : variant === "illusionculum"
                   ? "ILLUSIONCULUM // SPECIAL SITE"
                   : variant === "meta-unitas"
@@ -3032,7 +3032,7 @@ function RiderRouteDive({
                   : "超究極位相へダイブ中"
                 : variant === "teloboros"
                   ? revealing
-                    ? "テロボロスサーガへ到着"
+                    ? "レクソナンスサーガ　エスクエーサーへ到着"
                     : "単方向変換と装甲形成中"
                 : variant === "meta-unitas"
                   ? revealing
@@ -3432,7 +3432,7 @@ export function GuardedLink({
     // FAR FROM's call chunk and images, the same way (never on a still tier).
     if (to === "/far-from-saga") prefetchFarFromEntry();
     if (to === "/meta-unitas-saga") prefetchMetaUnitasEntry?.();
-    if (to === "/teloboros-saga" && window.location.pathname !== to) {
+    if (to === "/rexonance-saga-s-quasar" && window.location.pathname !== to) {
       const connection = (navigator as Navigator & {
         connection?: { saveData?: boolean; effectiveType?: string };
       }).connection;

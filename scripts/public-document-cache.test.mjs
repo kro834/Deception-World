@@ -155,7 +155,7 @@ test("cached shells have no server session or request-scoped loader", () => {
     "final-stage",
     "rexonance-saga",
     "extreme-saga",
-    "teloboros-saga",
+    "rexonance-saga-s-quasar",
   ]) {
     let source = read(`src/routes/${route}.tsx`);
     // This synchronous browser-only layout snapshot carries no server data

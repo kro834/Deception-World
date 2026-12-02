@@ -5,6 +5,9 @@ import { registerArmorSeams, seamTime } from "./teloboros-armor-seams.ts";
 import { createLiquidSuit, planLiquidPlates } from "./teloboros-liquid.ts";
 import { PLAYHEAD, ScrollPlayhead } from "../../lib/scroll-playhead.js";
 
+// The page's short name (2026-12-03), the owner's full-width space kept.
+const RIDER_NAME = "レクソナンスサーガ　エスクエーサー";
+
 export const ASSEMBLY_DURATION_MS = 11500;
 export const ASSEMBLY_PHASES = [
   // Each detail is a clause of the owner's record, byte-exact (owner,
@@ -465,7 +468,7 @@ export function mountTeloborosAssembly(root: HTMLElement, options: { form: Assem
       delete root.dataset.render;
       still.removeAttribute("srcset");
       still.src = candidate.currentSrc || candidate.src;
-      still.alt = `テロボロスサーガ・${ASSEMBLY_FORMS[form].label}の全身装甲`;
+      still.alt = RIDER_NAME + "・" + ASSEMBLY_FORMS[form].label + "の全身装甲";
       if (status) status.textContent = "";
       for (const button of forms) button.setAttribute("aria-pressed", String(button.dataset.assemblyForm === form));
       pending = null;

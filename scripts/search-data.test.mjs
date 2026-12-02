@@ -199,7 +199,7 @@ test("every destination is an existing public route with its actual heading anch
         'id={isP16 ? "p16" : undefined}',
         'id="p16"',
       ),
-    "/teloboros-saga":
+    "/rexonance-saga-s-quasar":
       read("src/components/teloboros-saga/teloboros-saga.tsx") +
       read("src/components/teloboros-saga/teloboros-assembly.tsx") +
       read("src/components/teloboros-saga/teloboros-finishers.tsx") +
@@ -296,7 +296,7 @@ test("every destination is an existing public route with its actual heading anch
 test("Teloboros search includes the full owner record and the shared chapter destinations", () => {
   const record = loadData("src/components/teloboros-saga/teloboros-record-text.ts");
   const document = byId.get("teloboros-saga");
-  assert.equal(document.to, "/teloboros-saga");
+  assert.equal(document.to, "/rexonance-saga-s-quasar");
   assert.equal(document.hash, "top");
   assert.equal(document.body, record.TELOBOROS_OWNER_TEXT);
   assert.ok(document.keywords.includes("P18"));
@@ -307,7 +307,7 @@ test("Teloboros search includes the full owner record and the shared chapter des
       SEARCH_DOCUMENTS.filter((entry) => entry.id.startsWith("site-teloboros-")),
       (entry) => [entry.to, entry.hash],
     ),
-    ["overview", "assembly", "performance", "finishers", "record"].map((hash) => ["/teloboros-saga", hash]),
+    ["overview", "assembly", "performance", "finishers", "record"].map((hash) => ["/rexonance-saga-s-quasar", hash]),
   );
 });
 

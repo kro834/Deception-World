@@ -26,6 +26,7 @@ import { Route as LoginRouteImport } from './routes/login'
 import { Route as ManagersRouteImport } from './routes/managers'
 import { Route as MetaUnitasSagaRouteImport } from './routes/meta-unitas-saga'
 import { Route as RexonanceSagaRouteImport } from './routes/rexonance-saga'
+import { Route as RexonanceSagaSQuasarRouteImport } from './routes/rexonance-saga-s-quasar'
 import { Route as RidersRouteImport } from './routes/riders'
 import { Route as SagaCinemaRouteImport } from './routes/saga-cinema'
 import { Route as SearchRouteImport } from './routes/search'
@@ -141,6 +142,11 @@ const MetaUnitasSagaRoute = MetaUnitasSagaRouteImport.update({
 const RexonanceSagaRoute = RexonanceSagaRouteImport.update({
   id: '/rexonance-saga',
   path: '/rexonance-saga',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const RexonanceSagaSQuasarRoute = RexonanceSagaSQuasarRouteImport.update({
+  id: '/rexonance-saga-s-quasar',
+  path: '/rexonance-saga-s-quasar',
   getParentRoute: () => rootRouteImport,
 } as any)
 const RidersRoute = RidersRouteImport.update({
@@ -318,6 +324,7 @@ export interface FileRoutesByFullPath {
   '/managers': typeof ManagersRouteWithChildren
   '/meta-unitas-saga': typeof MetaUnitasSagaRoute
   '/rexonance-saga': typeof RexonanceSagaRoute
+  '/rexonance-saga-s-quasar': typeof RexonanceSagaSQuasarRoute
   '/riders': typeof RidersRouteWithChildren
   '/saga-cinema': typeof SagaCinemaRoute
   '/search': typeof SearchRoute
@@ -366,6 +373,7 @@ export interface FileRoutesByTo {
   '/login': typeof LoginRoute
   '/meta-unitas-saga': typeof MetaUnitasSagaRoute
   '/rexonance-saga': typeof RexonanceSagaRoute
+  '/rexonance-saga-s-quasar': typeof RexonanceSagaSQuasarRoute
   '/saga-cinema': typeof SagaCinemaRoute
   '/search': typeof SearchRoute
   '/teloboros-saga': typeof TeloborosSagaRoute
@@ -416,6 +424,7 @@ export interface FileRoutesById {
   '/managers': typeof ManagersRouteWithChildren
   '/meta-unitas-saga': typeof MetaUnitasSagaRoute
   '/rexonance-saga': typeof RexonanceSagaRoute
+  '/rexonance-saga-s-quasar': typeof RexonanceSagaSQuasarRoute
   '/riders': typeof RidersRouteWithChildren
   '/saga-cinema': typeof SagaCinemaRoute
   '/search': typeof SearchRoute
@@ -468,6 +477,7 @@ export interface FileRouteTypes {
     | '/managers'
     | '/meta-unitas-saga'
     | '/rexonance-saga'
+    | '/rexonance-saga-s-quasar'
     | '/riders'
     | '/saga-cinema'
     | '/search'
@@ -516,6 +526,7 @@ export interface FileRouteTypes {
     | '/login'
     | '/meta-unitas-saga'
     | '/rexonance-saga'
+    | '/rexonance-saga-s-quasar'
     | '/saga-cinema'
     | '/search'
     | '/teloboros-saga'
@@ -565,6 +576,7 @@ export interface FileRouteTypes {
     | '/managers'
     | '/meta-unitas-saga'
     | '/rexonance-saga'
+    | '/rexonance-saga-s-quasar'
     | '/riders'
     | '/saga-cinema'
     | '/search'
@@ -616,6 +628,7 @@ export interface RootRouteChildren {
   ManagersRoute: typeof ManagersRouteWithChildren
   MetaUnitasSagaRoute: typeof MetaUnitasSagaRoute
   RexonanceSagaRoute: typeof RexonanceSagaRoute
+  RexonanceSagaSQuasarRoute: typeof RexonanceSagaSQuasarRoute
   RidersRoute: typeof RidersRouteWithChildren
   SagaCinemaRoute: typeof SagaCinemaRoute
   SearchRoute: typeof SearchRoute
@@ -752,6 +765,13 @@ declare module '@tanstack/react-router' {
       path: '/rexonance-saga'
       fullPath: '/rexonance-saga'
       preLoaderRoute: typeof RexonanceSagaRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/rexonance-saga-s-quasar': {
+      id: '/rexonance-saga-s-quasar'
+      path: '/rexonance-saga-s-quasar'
+      fullPath: '/rexonance-saga-s-quasar'
+      preLoaderRoute: typeof RexonanceSagaSQuasarRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/riders': {
@@ -1072,6 +1092,7 @@ const rootRouteChildren: RootRouteChildren = {
   ManagersRoute: ManagersRouteWithChildren,
   MetaUnitasSagaRoute: MetaUnitasSagaRoute,
   RexonanceSagaRoute: RexonanceSagaRoute,
+  RexonanceSagaSQuasarRoute: RexonanceSagaSQuasarRoute,
   RidersRoute: RidersRouteWithChildren,
   SagaCinemaRoute: SagaCinemaRoute,
   SearchRoute: SearchRoute,

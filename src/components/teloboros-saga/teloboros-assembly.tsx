@@ -1,6 +1,9 @@
 import { useEffect, useId, useRef } from "react";
 import { ASSEMBLY_FORMS, ASSEMBLY_PHASES, mountTeloborosAssembly, type AssemblyForm } from "./teloboros-assembly-engine";
 
+// The page's short name (2026-12-03), the owner's full-width space kept.
+const RIDER_NAME = "レクソナンスサーガ　エスクエーサー";
+
 export function TeloborosAssembly({ form, onFormChange }: { form: AssemblyForm; onFormChange: (form: AssemblyForm) => void }) {
   const ref = useRef<HTMLElement>(null);
   const controller = useRef<ReturnType<typeof mountTeloborosAssembly> | null>(null);
@@ -42,7 +45,7 @@ export function TeloborosAssembly({ form, onFormChange }: { form: AssemblyForm; 
         <div className="tb-assembly__visual">
           <div className="tb-assembly__halo" aria-hidden="true" />
           <div className="tb-assembly__figure">
-            <img className="tb-assembly__still" src={ASSEMBLY_FORMS[initialForm.current].src} width="1024" height="1536" alt={`テロボロスサーガ・${ASSEMBLY_FORMS[initialForm.current].label}の全身装甲`} loading="lazy" decoding="async" />
+            <img className="tb-assembly__still" src={ASSEMBLY_FORMS[initialForm.current].src} width="1024" height="1536" alt={`${RIDER_NAME}・${ASSEMBLY_FORMS[initialForm.current].label}の全身装甲`} loading="lazy" decoding="async" />
             <canvas id={`${id}-canvas`} aria-hidden="true" />
           </div>
           <div className="tb-assembly__ground" aria-hidden="true" />
@@ -76,7 +79,7 @@ export function TeloborosAssembly({ form, onFormChange }: { form: AssemblyForm; 
           </details>
           <details>
             <summary>{alternate.label}の完成姿</summary>
-            <img src={alternate.src} width="1024" height="1536" alt={`テロボロスサーガ・${alternate.label}の全身装甲`} loading="lazy" />
+            <img src={alternate.src} width="1024" height="1536" alt={`${RIDER_NAME}・${alternate.label}の全身装甲`} loading="lazy" />
           </details>
         </div>
       </noscript>

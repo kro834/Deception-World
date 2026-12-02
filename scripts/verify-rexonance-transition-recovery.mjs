@@ -13,7 +13,8 @@ const browser = await chromium.launch({
   channel: process.env.PW_BROWSER_CHANNEL || "chrome",
   headless: process.env.PW_HEADLESS !== "false",
 });
-const chunkPattern = /\/assets\/rexonance-saga-[^/]+\.js(?:\?|$)/;
+// Not the /rexonance-saga-s-quasar route's chunk (2026-12-03), which shares the prefix.
+const chunkPattern = /\/assets\/rexonance-saga-(?!s-quasar-)[^/]+\.js(?:\?|$)/;
 const callCssPattern = /\/assets\/styles-rexonance-calls-[^/]+\.css(?:\?|$)/;
 const results = [];
 

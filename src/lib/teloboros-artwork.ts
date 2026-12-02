@@ -6,7 +6,7 @@ export const TELOBOROS_PORTRAIT_SIZES = "(max-width: 700px) 100vw, (max-width: 1
 export const TELOBOROS_FORMS = {
   max: {
     label: "マックス",
-    name: "仮面ライダーテロボロスサーガ",
+    name: "仮面ライダーレクソナンスサーガ　エスクエーサー",
     portrait: base + "max-portrait.webp",
     srcSet: base + "max-portrait-640.webp 640w, " + base + "max-portrait.webp 1086w",
     alt: "水色と深紅の装甲に金の縁、肩のそばに星形のビットを浮かべたマックス",
@@ -14,7 +14,7 @@ export const TELOBOROS_FORMS = {
   },
   ultra: {
     label: "ウルトラ",
-    name: "仮面ライダーテロボロスサーガ・ウルトラ",
+    name: "仮面ライダーレクソナンスサーガ　エスクエーサー・ウルトラ",
     portrait: base + "ultra-portrait.webp",
     srcSet: base + "ultra-portrait-640.webp 640w, " + base + "ultra-portrait.webp 1086w",
     alt: "紺の装甲に銀の肩羽を重ね、胸とベルトに青紫の渦が光るウルトラ",

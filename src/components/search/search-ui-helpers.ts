@@ -15,7 +15,7 @@ export function placeLabel(document: SearchDocument): string {
   if (to === "/far-from-saga") return "FAR FROM SAGA";
   if (to === "/illusionculum-saga") return "ILLUSIONCULUM SAGA";
   if (to === "/meta-unitas-saga") return "META UNITAS SAGA";
-  if (to === "/teloboros-saga") return "TELOBOROS SAGA";
+  if (to === "/rexonance-saga-s-quasar") return "REXONANCE SAGA S-QUASAR";
   if (to === "/rexonance-saga") return "REXONANCE SAGA";
   if (to === "/gallery") return "GALLERY";
   return "";

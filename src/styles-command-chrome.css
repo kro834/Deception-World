@@ -1364,7 +1364,7 @@ html[data-family]
   body
   #site-side-panel#site-side-panel[data-command-atlas]
   [data-special-tiles]
-  > a[href^="/rexonance-saga"] {
+  > a:is([href="/rexonance-saga"], [href^="/rexonance-saga#"], [href^="/rexonance-saga?"]) {
   border-top-color: rgb(122 232 255 / 68%);
 }
 html[data-family]
@@ -1929,7 +1929,7 @@ html[data-family]
   body
   #site-side-panel#site-side-panel[data-command-atlas][data-open="true"]
   [data-special-tiles]
-  > a[href^="/rexonance-saga"] {
+  > a:is([href="/rexonance-saga"], [href^="/rexonance-saga#"], [href^="/rexonance-saga?"]) {
   --sh-art: url("/record-art/saga-rexonance-960.webp");
 }
 

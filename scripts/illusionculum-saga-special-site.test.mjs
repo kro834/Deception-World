@@ -57,7 +57,7 @@ test("the site has a route, its sheets in order, a menu tile, a route family and
 test("the six SPECIAL tiles keep ファーフロム last and larger", () => {
   const special = menu.slice(menu.indexOf("<p>SPECIAL</p>"), menu.indexOf("<p>STORIES</p>"));
   const names = [...special.matchAll(/<DisplayName value="([^"]+)" \/>/g)].map((m) => m[1]);
-  const order = ["エクスプリームサーガ", "レクソナンスサーガ", "イリュージョンクルムサーガ", "メタ・ウニタスサーガ", "テロボロスサーガ", "ファーフロムサーガ"];
+  const order = ["エクスプリームサーガ", "レクソナンスサーガ", "イリュージョンクルムサーガ", "メタ・ウニタスサーガ", "レクソナンスサーガ　エスクエーサー", "ファーフロムサーガ"];
   assert.deepEqual(names, order);
   const doors = read("src/components/world/world-special.tsx");
   assert.deepEqual([...doors.matchAll(/name: "([^"]+)"/g)].map((m) => m[1]), order);

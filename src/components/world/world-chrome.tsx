@@ -202,7 +202,7 @@ const COMMAND_ATLAS_SCENES: Record<string, { title: string; image: string }> = {
     title: "META UNITAS SAGA",
     image: "/meta-unitas-saga-20261023/middle-tile-400.webp",
   },
-  teloboros: { title: "TELOBOROS SAGA", image: "/teloboros-saga/menu.webp" },
+  teloboros: { title: "REXONANCE SAGA S-QUASAR", image: "/teloboros-saga/menu.webp" },
   "final-stage": { title: "FINAL STAGE", image: "/final-stage-logo-delivery-640.webp" },
 };
 
@@ -1801,14 +1801,14 @@ export function SideMenuLayer({
               </span>
             </GuardedLink>
             <GuardedLink
-              to="/teloboros-saga"
+              to="/rexonance-saga-s-quasar"
               hash="top"
               assets={context === "teloboros" ? [] : TELOBOROS_SAGA_ENTER_ASSETS}
               beforeNavigate={close}
               aria-current={context === "teloboros" ? "page" : undefined}
             >
               <span>
-                <DisplayName value="テロボロスサーガ" />
+                <DisplayName value="レクソナンスサーガ　エスクエーサー" />
               </span>
             </GuardedLink>
             <GuardedLink

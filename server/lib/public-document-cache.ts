@@ -14,7 +14,7 @@ export const PUBLIC_DOCUMENT_PATHS = new Set([
   "/far-from-saga",
   "/illusionculum-saga",
   "/meta-unitas-saga",
-  "/teloboros-saga",
+  "/rexonance-saga-s-quasar",
 ]);
 
 export const PUBLIC_DOCUMENT_CDN_CONTROL = "max-age=60, stale-while-revalidate=300";

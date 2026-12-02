@@ -138,7 +138,7 @@ export function TeloborosEntrySequence({
             <span className="tbe-bridge"><i /><small>単方向異相変換</small></span>
             <span className="tbe-approval">APPROVE</span>
           </div>
-          <span className="tbe-title"><b>TELOBOROS SAGA</b></span>
+          <span className="tbe-title"><b>REXONANCE SAGA S-QUASAR</b></span>
           <span className="tbe-preparing">信号照合中</span>
         </>
       )}

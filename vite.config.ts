@@ -219,6 +219,10 @@ export default defineConfig(({ command }) => ({
               // 2026-11-23: owner removed the DOGS archive (「DOGS archiveは消して」);
               // the old URL moves to the home page for good.
               "/dogs-archive": { redirect: { to: "/", status: 308 } },
+              // 2026-12-03: テロボロスサーガ was renamed 仮面ライダーレクソナンスサーガ
+              // エスクエーサー and moved to a new address (owner); the old one
+              // forwards for good. The browser keeps the #hash across it.
+              "/teloboros-saga": { redirect: { to: "/rexonance-saga-s-quasar", status: 308 } },
               "/fonts/subsets/**": {
                 headers: { "cache-control": "public, max-age=31536000, immutable" },
               },

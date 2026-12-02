@@ -54,7 +54,7 @@ try {
   for (const width of [320, 340, 360, 390]) {
     const ctx = await browser.newContext({ viewport: { width, height: 700 }, hasTouch: true, isMobile: true });
     const page = await ctx.newPage();
-    await page.goto(`${base}/teloboros-saga?v=${Date.now()}`, { waitUntil: "domcontentloaded" });
+    await page.goto(`${base}/rexonance-saga-s-quasar?v=${Date.now()}`, { waitUntil: "domcontentloaded" });
     await page.waitForFunction(
       () =>
         document.documentElement.dataset.family &&
@@ -77,7 +77,7 @@ try {
       })(),
       overflow: document.documentElement.scrollWidth - innerWidth,
     }));
-    const tag = `/teloboros-saga ${width}`;
+    const tag = `/rexonance-saga-s-quasar ${width}`;
     for (const link of r.links) {
       if (link.w < 44 || link.h < 44) failures.push(`${tag}: ${link.text} ${link.w}x${link.h}px`);
       if (link.left < 0 || link.right > width + 1) failures.push(`${tag}: ${link.text} outside the bar`);

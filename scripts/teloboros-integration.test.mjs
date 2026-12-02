@@ -7,14 +7,20 @@ import { getRouteFamily } from "../src/lib/route-family.js";
 import { SPECIAL_SITE_PATHS, SPECIAL_SITE_SECTIONS, SPECIAL_SITE_TITLES } from "../src/lib/special-site-sections.ts";
 import { isPublicDocumentRequest } from "../server/lib/public-document-cache.ts";
 import { placeLabel } from "../src/components/search/search-ui-helpers.ts";
+import { TELOBOROS_NAMES } from "../src/components/teloboros-saga/teloboros-record.ts";
+import { TELOBOROS_FORMS } from "../src/lib/teloboros-artwork.ts";
+import { SITE_PAGE_ENTRIES as SITE_PAGES } from "../src/lib/site-page-registry.ts";
 
 const read = (file) => readFileSync(new URL(`../${file}`, import.meta.url), "utf8");
 const menu = read("src/components/world/world-chrome.tsx");
 const doors = read("src/components/world/world-special.tsx");
+// The name as the owner wrote it (2026-12-03), from the record's first 《\u3000…\u3000》 line.
+const FULL_NAME = TELOBOROS_NAMES[0].replace(/^《\u3000|\u3000》$/g, "");
+const SHORT_NAME = FULL_NAME.replace(/^仮面ライダー/, "");
 
 test("テロボロスの章は実際のページ順と同じ目的地を持つ", () => {
-  assert.equal(SPECIAL_SITE_PATHS.teloboros, "/teloboros-saga");
-  assert.equal(SPECIAL_SITE_TITLES.teloboros, "テロボロスサーガ");
+  assert.equal(SPECIAL_SITE_PATHS.teloboros, "/rexonance-saga-s-quasar");
+  assert.equal(SPECIAL_SITE_TITLES.teloboros, SHORT_NAME);
   assert.deepEqual(SPECIAL_SITE_SECTIONS.teloboros.map(([id, label]) => [id, label]), [
     ["top", "トップ"], ["overview", "概要"], ["assembly", "装着"],
     ["performance", "性能比較"], ["finishers", "必殺技"], ["record", "設定資料"],
@@ -36,24 +42,24 @@ test("テロボロスの章は実際のページ順と同じ目的地を持つ",
 
 test("Worldとサイドメニューの6件の導線は同じ順序で、ファーフロムを最後に保つ", () => {
   const special = menu.slice(menu.indexOf("<p>SPECIAL</p>"), menu.indexOf("<p>STORIES</p>"));
-  const expected = ["エクスプリームサーガ", "レクソナンスサーガ", "イリュージョンクルムサーガ", "メタ・ウニタスサーガ", "テロボロスサーガ", "ファーフロムサーガ"];
+  const expected = ["エクスプリームサーガ", "レクソナンスサーガ", "イリュージョンクルムサーガ", "メタ・ウニタスサーガ", SHORT_NAME, "ファーフロムサーガ"];
   assert.deepEqual([...special.matchAll(/<DisplayName value="([^"]+)"/g)].map((match) => match[1]), expected);
   assert.deepEqual([...doors.matchAll(/name: "([^"]+)"/g)].map((match) => match[1]), expected);
-  const link = special.match(/<GuardedLink\s+to="\/teloboros-saga"[\s\S]*?<\/GuardedLink>/)?.[0];
+  const link = special.match(/<GuardedLink\s+to="\/rexonance-saga-s-quasar"[\s\S]*?<\/GuardedLink>/)?.[0];
   assert.ok(link);
   assert.match(link, /assets=\{context === "teloboros" \? \[\] : TELOBOROS_SAGA_ENTER_ASSETS\}/);
   assert.match(link, /aria-current=\{context === "teloboros" \? "page" : undefined\}/);
-  assert.match(doors, /to: "\/teloboros-saga",[\s\S]*?art: "\/teloboros-saga\/menu.webp",[\s\S]*?size: \[480, 296\],[\s\S]*?assets: TELOBOROS_SAGA_ENTER_ASSETS/);
+  assert.match(doors, /to: "\/rexonance-saga-s-quasar",[\s\S]*?art: "\/teloboros-saga\/menu.webp",[\s\S]*?size: \[480, 296\],[\s\S]*?assets: TELOBOROS_SAGA_ENTER_ASSETS/);
   assert.match(read("src/styles-stage-shell.css"), /a\[href\^="\/far-from-saga"\] \{\s*grid-column: 1 \/ -1;/);
   assert.match(read("src/styles-world-special.css"), /a\.is-far-from \{\s*grid-row: 1 \/ span 3;/);
 });
 
 test("現在の特設とページ内章はテロボロス自身のレジストリと原画を使う", () => {
-  assert.match(menu, /teloboros: \{ title: "TELOBOROS SAGA", image: "\/teloboros-saga\/menu\.webp" \}/);
+  assert.match(menu, /teloboros: \{ title: "REXONANCE SAGA S-QUASAR", image: "\/teloboros-saga\/menu\.webp" \}/);
   assert.match(menu, /context === "teloboros" \|\|/);
   assert.match(menu, /context === "teloboros"\s*\? "teloboros"/);
-  assert.match(read("src/styles-stage-shell.css"), /a\[href\^="\/teloboros-saga"\] \{\s*--sh-art: url\("\/teloboros-saga\/menu\.webp"\)/);
-  assert.equal(placeLabel({ to: "/teloboros-saga" }), "TELOBOROS SAGA");
+  assert.match(read("src/styles-stage-shell.css"), /a\[href\^="\/rexonance-saga-s-quasar"\] \{\s*--sh-art: url\("\/teloboros-saga\/menu\.webp"\)/);
+  assert.equal(placeLabel({ to: "/rexonance-saga-s-quasar" }), "REXONANCE SAGA S-QUASAR");
 });
 
 test("最初の装着フレームとマックスだけを入場前に読み込み、メニューは軽い原画を使う", async () => {
@@ -67,12 +73,54 @@ test("最初の装着フレームとマックスだけを入場前に読み込�
 });
 
 test("特設ファミリー、公開文書キャッシュ、巡回リストに新しい公開ルートが含まれる", () => {
-  assert.equal(getRouteFamily("/teloboros-saga"), "special");
-  assert.equal(getRouteFamily("/teloboros-saga/"), "special");
+  assert.equal(getRouteFamily("/rexonance-saga-s-quasar"), "special");
+  assert.equal(getRouteFamily("/rexonance-saga-s-quasar/"), "special");
   assert.equal(isPublicDocumentRequest({
-    url: new URL("https://deception.invalid/teloboros-saga"),
+    url: new URL("https://deception.invalid/rexonance-saga-s-quasar"),
     req: { method: "GET", headers: new Headers({ accept: "text/html" }) },
   }), true);
   for (const file of ["scripts/verify-site-health.mjs", "scripts/font-subsets/crawl.mjs"])
-    assert.ok(read(file).includes('"/teloboros-saga"'), file);
+    assert.ok(read(file).includes('"/rexonance-saga-s-quasar"'), file);
+});
+
+test("改名（2026-12-03）: 見える名前はすべて原文の名前と一字一句同じで、全角スペースを保つ", () => {
+  assert.equal(FULL_NAME, "仮面ライダーレクソナンスサーガ\u3000エスクエーサー");
+  assert.equal(TELOBOROS_FORMS.max.name, FULL_NAME);
+  assert.equal(TELOBOROS_FORMS.ultra.name, TELOBOROS_NAMES[1].replace(/^《\u3000|\u3000》$/g, ""));
+  assert.equal(SITE_PAGES.find((page) => page.id === "teloboros").title, SHORT_NAME);
+  assert.equal(SITE_PAGES.find((page) => page.id === "teloboros").path, "/rexonance-saga-s-quasar");
+  const gate = read("src/components/load-gate.tsx");
+  assert.ok(gate.includes(`teloboros: { no: "P18", name: "REXONANCE SAGA S-QUASAR", label: "${SHORT_NAME}" }`));
+  assert.ok(gate.includes(`? "${SHORT_NAME}へ到着"`));
+  assert.ok(read("src/components/teloboros-saga/teloboros-entry-sequence.tsx").includes("<b>REXONANCE SAGA S-QUASAR</b>"));
+  const search = read("src/components/search/search-data.ts");
+  assert.ok(search.includes(`title: "${FULL_NAME}",`));
+  for (const file of [
+    "src/components/teloboros-saga/teloboros-assembly.tsx",
+    "src/components/teloboros-saga/teloboros-assembly-engine.ts",
+  ])
+    assert.ok(read(file).includes(`const RIDER_NAME = "${SHORT_NAME}";`), file);
+  const page = read("src/components/teloboros-saga/teloboros-saga.tsx");
+  assert.match(page, /lang="en" aria-hidden="true">REXONANCE SAGA<i>S-QUASAR<\/i><\/span>/);
+  assert.match(read("src/routes/rexonance-saga-s-quasar.tsx"), new RegExp(`const title = "${SHORT_NAME}｜REXONANCE SAGA S-QUASAR — Deception World";`));
+  // Visible strings no longer carry the old name (the owner's own テロボロス words stay in the record).
+  for (const file of [
+    "src/components/world/world-chrome.tsx", "src/components/world/world-special.tsx", "src/lib/special-site-sections.ts",
+    "src/components/search/search-ui-helpers.ts", "src/lib/record-art.ts", "src/routes/rexonance-saga-s-quasar.tsx",
+    "src/components/teloboros-saga/teloboros-entry-sequence.tsx", "src/components/teloboros-saga/teloboros-saga.tsx",
+  ])
+    assert.doesNotMatch(read(file), /テロボロスサーガ|TELOBOROS SAGA|"TELOBOROS"/, file);
+});
+
+test("旧アドレス /teloboros-saga は新しいページへ恒久的に転送し、#を保つ", () => {
+  assert.match(read("vite.config.ts"), /"\/teloboros-saga": \{ redirect: \{ to: "\/rexonance-saga-s-quasar", status: 308 \} \}/);
+  const stub = read("src/routes/teloboros-saga.tsx");
+  assert.match(stub, /createFileRoute\("\/teloboros-saga"\)/);
+  assert.match(stub, /throw redirect\(\{\s*to: "\/rexonance-saga-s-quasar",\s*hash: location\.hash \|\| undefined,\s*replace: true,\s*statusCode: 308,/);
+  assert.doesNotMatch(stub, /component:/);
+  // The Rexonance page's own checks match its address exactly, not this one.
+  for (const file of ["src/lib/rexonance-suit-warmup.ts", "src/components/rexonance-saga/rexonance-suit-extras.ts"])
+    assert.doesNotMatch(read(file), /startsWith\("\/rexonance-saga"\)/, file);
+  for (const file of ["src/styles-command-chrome.css", "src/styles-stage-shell.css"])
+    assert.doesNotMatch(read(file), /a\[href\^="\/rexonance-saga"\]/, file);
 });

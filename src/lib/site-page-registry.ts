@@ -112,12 +112,12 @@ export const SITE_PAGE_ENTRIES: readonly SitePageEntry[] = [
   },
   {
     id: "teloboros",
-    title: "テロボロスサーガ",
-    path: "/teloboros-saga",
+    title: "レクソナンスサーガ　エスクエーサー",
+    path: "/rexonance-saga-s-quasar",
     searchHash: "top",
     description:
       "月城悠真がまとう高速機動形態。マックスとウルトラの原画、ナノマシン装着、テロボロスビットの機構と必殺技を収録。",
-    aliases: ["teloboros saga", "テロボロス・サーガ", "テロボロス", "テロボロスサーガ・ウルトラ"],
+    aliases: ["rexonance saga s-quasar", "s-quasar", "エスクエーサー", "レクソナンスサーガ　エスクエーサー・ウルトラ", "teloboros saga", "テロボロスサーガ", "テロボロス"],
   },
   {
     id: "saga-cinema",

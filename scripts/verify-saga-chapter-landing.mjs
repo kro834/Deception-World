@@ -13,9 +13,9 @@ const SITES = {
   "/illusionculum-saga": ["overview", "suitup", "forms", "armour", "arsenal", "abilities"],
   "/meta-unitas-saga": ["overview", "suitup", "stages", "armor", "arsenal", "abilities"],
   // 2026-12-02: the Teloboros page's own bar (.tb-nav-shell), every chapter it lists.
-  "/teloboros-saga": ["overview", "assembly", "performance", "finishers", "record"],
+  "/rexonance-saga-s-quasar": ["overview", "assembly", "performance", "finishers", "record"],
 };
-const BAR = { "/teloboros-saga": ".tb-nav-shell" };
+const BAR = { "/rexonance-saga-s-quasar": ".tb-nav-shell" };
 const SIZES = [
   [390, 844, true],
   [820, 1180, true],
