@@ -20,20 +20,26 @@ const COMPACT_PAGE_SIZE = 4;
 function mapLabel(title: string, width: number, compact: boolean) {
   if (!compact) return title.match(/.{1,8}/gu) ?? [];
   const perLine = Math.max(4, Math.floor((width / 2 - 18) / 15));
-  // Keep record numbers and form suffixes. Latin words occupy less of a line
-  // than Japanese glyphs and can stay together even on the narrowest layout.
+  // Wrap at the same name boundaries as the archive; keep record numbers and
+  // form suffixes readable at fit scale. Only oversized words need splitting.
   const lines: string[] = [];
   let line = "";
   let used = 0;
-  for (const word of title.match(/[A-Za-z0-9-]+|./gu) ?? []) {
-    const units = /^[\x20-\x7e]+$/.test(word) ? word.length * 0.7 : 1;
-    if (line && used + units > perLine) {
-      lines.push(line);
-      line = "";
-      used = 0;
+  const measure = (word: string) =>
+    Array.from(word).reduce((total, letter) => total + (letter.charCodeAt(0) < 128 ? 0.7 : 1), 0);
+  const words = withWordBreaks(title)
+    .replace(/フォーム/gu, "\u200bフォーム")
+    .replace(/-/g, "-\u200b");
+  for (const word of words.match(/[^\s\u200b]+\s*|\s+/gu) ?? []) {
+    for (const part of measure(word.trimEnd()) <= perLine ? [word] : Array.from(word)) {
+      if (line && used + measure(part.trimEnd()) > perLine) {
+        lines.push(line);
+        line = "";
+        used = 0;
+      }
+      line += part;
+      used += measure(part);
     }
-    line += word;
-    used += units;
   }
   return [...lines, line];
 }

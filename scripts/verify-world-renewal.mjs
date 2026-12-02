@@ -27,6 +27,7 @@ async function verifyCompactMap(page) {
           id: node.dataset.nodeId,
           title: node.getAttribute("aria-label").split("、")[0],
           label: text.textContent,
+          lines: Array.from(text.children, (span) => span.textContent),
           font: parseFloat(getComputedStyle(text).fontSize) * text.getScreenCTM().a,
           fits:
             bounds.left >= plot.left - 1 &&
@@ -39,6 +40,11 @@ async function verifyCompactMap(page) {
     assert.equal(points.length, Math.min(4, total - start));
     for (const point of points) {
       assert.equal(point.label, point.title, `complete form or record name: ${point.title}`);
+      if (point.title.includes("エクスプリームサーガ"))
+        assert.ok(
+          point.lines.some((line) => line.includes("サーガ")),
+          point.lines.join(" / "),
+        );
       assert.ok(point.fits && point.font >= 12, `readable at 320px: ${point.title}`);
       assert.ok(!seen.has(point.id), point.id);
       seen.add(point.id);
