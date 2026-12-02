@@ -1191,3 +1191,251 @@ html:not([data-world-effects="economy"]) .command-deck-chapter-links a {
     scale: 1;
   }
 }
+/* ==========================================================================
+   Wave-13: Command Deck Proscenium Spotlights, Metallic-Prism Double Bezel
+   & Staggered Spring Stage Arrival
+   ========================================================================== */
+
+.command-deck:not(#d) {
+  --w13-metal-bezel: linear-gradient(
+    138deg,
+    #f6f4ec 0%,
+    #9aa6b2 18%,
+    #3d4752 38%,
+    #e9e4d4 54%,
+    #596573 74%,
+    #dce6ee 90%,
+    #7f8b96 100%
+  );
+  --w13-prism-bezel: conic-gradient(
+    from var(--w10-astrolabe-angle, 16deg),
+    rgb(var(--w10-scene-primary-rgb, 122 232 255) / 0.96) 0turn,
+    #f7fdff 0.14turn,
+    rgb(var(--w10-scene-tertiary-rgb, 255 95 200) / 0.92) 0.34turn,
+    rgb(var(--w10-scene-secondary-rgb, 240 207 134) / 0.96) 0.62turn,
+    #fff6df 0.78turn,
+    rgb(var(--w10-scene-primary-rgb, 122 232 255) / 0.96) 1turn
+  );
+  background:
+    radial-gradient(
+      ellipse 64% 38rem at 52% -6rem,
+      rgb(var(--w10-scene-primary-rgb, 122 232 255) / 0.24) 0%,
+      rgb(var(--w10-scene-tertiary-rgb, 255 95 200) / 0.11) 46%,
+      transparent 76%
+    )
+      no-repeat,
+    radial-gradient(
+      ellipse 52% 34rem at 82% 18rem,
+      rgb(var(--w10-scene-secondary-rgb, 240 207 134) / 0.2) 0%,
+      rgb(var(--w10-scene-primary-rgb, 122 232 255) / 0.12) 48%,
+      transparent 78%
+    )
+      no-repeat,
+    radial-gradient(
+      ellipse 48% 30rem at 14% 24rem,
+      rgb(var(--w10-scene-tertiary-rgb, 255 95 200) / 0.16) 0%,
+      transparent 72%
+    )
+      no-repeat,
+    linear-gradient(170deg, #121a26 0%, #0b111b 44%, #060a12 100%);
+}
+
+.command-deck:not(#d) .command-deck-grain {
+  background:
+    radial-gradient(
+      ellipse 68% 52% at 20% 24%,
+      rgb(var(--w10-scene-tertiary-rgb, 255 95 200) / 0.24),
+      transparent 68%
+    ),
+    radial-gradient(
+      ellipse 62% 54% at 76% 30%,
+      rgb(var(--w10-scene-primary-rgb, 122 232 255) / 0.28),
+      transparent 70%
+    ),
+    radial-gradient(
+      ellipse 54% 40% at 50% 8%,
+      rgb(var(--w10-scene-secondary-rgb, 240 207 134) / 0.22),
+      transparent 72%
+    ),
+    linear-gradient(180deg, transparent 54%, rgb(4 8 16 / 0.86) 100%);
+}
+
+@media (forced-colors: none) {
+  .command-deck:not(#d) .command-deck-header {
+    border-bottom-color: rgb(var(--w10-scene-primary-rgb, 122 232 255) / 0.38);
+    background:
+      linear-gradient(
+          90deg,
+          transparent 0%,
+          rgb(var(--w10-scene-secondary-rgb, 240 207 134) / 0.85) 18%,
+          #f6fcff 46%,
+          rgb(var(--w10-scene-primary-rgb, 122 232 255) / 0.86) 74%,
+          rgb(var(--w10-scene-tertiary-rgb, 255 95 200) / 0.56) 92%,
+          transparent 100%
+        )
+        0 100% / 100% 1.5px no-repeat;
+  }
+
+  .command-deck:not(#d) .command-deck-works {
+    border-color: rgb(var(--w10-scene-primary-rgb, 122 232 255) / 0.44);
+    background:
+      radial-gradient(
+        ellipse 72% 56% at 76% 18%,
+        rgb(var(--w10-scene-primary-rgb, 122 232 255) / 0.18),
+        transparent 68%
+      ),
+      linear-gradient(158deg, #152030 0%, #0b121d 56%, #070c14 100%);
+    box-shadow:
+      inset 0 1px 0 rgb(255 255 255 / 0.34),
+      inset 0 0 0 1px rgb(var(--w10-scene-secondary-rgb, 240 207 134) / 0.22),
+      0 24px 42px -16px rgb(0 0 0 / 0.92),
+      0 0 38px -10px rgb(var(--w10-scene-primary-rgb, 122 232 255) / 0.36);
+  }
+
+  .command-deck:not(#d) .command-deck-artwork-stage .artwork-stage__reticle {
+    border-color: color-mix(in srgb, var(--deck-accent, #7ae8ff) 72%, #ffffff);
+    box-shadow: 0 0 16px rgb(var(--w10-scene-primary-rgb, 122 232 255) / 0.54);
+  }
+
+  .command-deck:not(#d) .command-deck-artwork-stage .artwork-stage__aperture {
+    box-shadow:
+      inset 0 1px 0 rgb(255 255 255 / 0.38),
+      inset 0 0 0 1.5px rgb(var(--w10-scene-primary-rgb, 122 232 255) / 0.36),
+      0 22px 42px -14px rgb(0 0 0 / 0.9),
+      0 0 36px -10px rgb(var(--w10-scene-primary-rgb, 122 232 255) / 0.38);
+  }
+
+  .command-deck:not(#d) .command-deck-chapter-links a {
+    border: 1px solid rgb(var(--w10-scene-primary-rgb, 122 232 255) / 0.4);
+    background:
+      linear-gradient(
+          90deg,
+          transparent 6%,
+          rgb(var(--w10-scene-primary-rgb, 122 232 255) / 0.88) 28%,
+          #ffffff 50%,
+          rgb(var(--w10-scene-secondary-rgb, 240 207 134) / 0.86) 72%,
+          transparent 94%
+        )
+        0 0 / 100% 1.5px no-repeat,
+      radial-gradient(
+        120% 95% at 18% 0%,
+        rgb(var(--w10-scene-primary-rgb, 122 232 255) / 0.22),
+        transparent 62%
+      ),
+      linear-gradient(158deg, rgb(20 33 52 / 0.95) 0%, rgb(9 15 26 / 0.98) 100%);
+    box-shadow:
+      inset 0 1px 0 rgb(255 255 255 / 0.3),
+      inset 0 -1px 0 rgb(var(--w10-scene-secondary-rgb, 240 207 134) / 0.24),
+      0 14px 30px -14px rgb(2 6 16 / 0.88),
+      0 0 22px -10px rgb(var(--w10-scene-primary-rgb, 122 232 255) / 0.36);
+  }
+
+  .command-deck:not(#d) .command-deck-destinations a {
+    border: 1px solid rgb(var(--w10-scene-primary-rgb, 122 232 255) / 0.42);
+    background-image:
+      linear-gradient(
+        90deg,
+        transparent 2%,
+        rgb(var(--ring-key-rgb, 122 232 255) / 0.96) 20%,
+        #ffffff 50%,
+        rgb(var(--ring-gold-rgb, 240 207 134) / 0.96) 80%,
+        transparent 98%
+      ),
+      radial-gradient(
+        130% 96% at 14% 0%,
+        rgb(var(--w10-scene-primary-rgb, 122 232 255) / 0.24) 0%,
+        transparent 60%
+      ),
+      radial-gradient(
+        115% 90% at 92% 100%,
+        rgb(var(--w10-scene-secondary-rgb, 240 207 134) / 0.18) 0%,
+        transparent 64%
+      ),
+      linear-gradient(164deg, rgb(22 34 54 / 0.96) 0%, rgb(9 15 26 / 0.98) 100%);
+    background-size: 96% 2px, 100% 100%, 100% 100%, 100% 100%;
+    background-position: top center, center, center, center;
+    background-repeat: no-repeat;
+    box-shadow:
+      inset 0 1px 0 rgb(255 255 255 / 0.32),
+      inset 0 0 0 1px rgb(var(--w10-scene-secondary-rgb, 240 207 134) / 0.18),
+      0 20px 40px -14px rgb(2 6 16 / 0.92),
+      0 0 28px -10px rgb(var(--w10-scene-primary-rgb, 122 232 255) / 0.34);
+  }
+}
+
+@media (hover: hover) and (pointer: fine) and (forced-colors: none) {
+  .command-deck:not(#d) :is(.command-deck-chapter-links a, .command-deck-destinations a):hover {
+    border-color: color-mix(in srgb, var(--deck-accent, #7ae8ff) 86%, #ffffff);
+    box-shadow:
+      inset 0 1px 0 rgb(255 255 255 / 0.52),
+      inset 0 0 0 1px rgb(var(--w10-scene-secondary-rgb, 240 207 134) / 0.38),
+      0 22px 42px -12px rgb(2 6 18 / 0.96),
+      0 0 34px -4px rgb(var(--w10-scene-primary-rgb, 122 232 255) / 0.6),
+      0 0 20px -6px rgb(var(--w10-scene-tertiary-rgb, 255 95 200) / 0.42);
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  html:not([data-world-effects="economy"])
+    .command-deck:not(#d)
+    :is(.command-deck-chapter-links a, .command-deck-destinations a) {
+    transition:
+      translate var(--ring-dur-bounce, 700ms) var(--ring-spring-bounce, cubic-bezier(0.3, 1.6, 0.42, 1)),
+      scale var(--ring-dur-elastic, 880ms) var(--ring-spring-elastic, cubic-bezier(0.32, 1.9, 0.4, 0.96)),
+      border-color 220ms ease,
+      box-shadow 260ms cubic-bezier(0.22, 1, 0.36, 1);
+  }
+
+  html:not([data-world-effects="economy"])
+    .command-deck:not(#d)
+    :is(.command-deck-chapter-links a, .command-deck-destinations a):hover {
+    translate: 0 -3px;
+    scale: 1.016;
+  }
+
+  html:not([data-world-effects="economy"])
+    .command-deck:not(#d)
+    :is(.command-deck-chapter-links a, .command-deck-destinations a):active {
+    translate: 0 1px;
+    scale: 0.965;
+    transition-duration: 85ms;
+  }
+
+  html:not([data-world-effects="economy"]):not([data-loading])
+    .command-deck:not(#d)
+    .command-deck-artwork-stage
+    .artwork-stage__aperture {
+    animation: w13-deck-stage-rise 680ms cubic-bezier(0.22, 1, 0.36, 1) 55ms backwards;
+  }
+}
+
+@keyframes w13-deck-stage-rise {
+  0% {
+    opacity: 0;
+    translate: 0 12px;
+    scale: 0.985;
+  }
+  100% {
+    opacity: 1;
+    translate: 0 0;
+    scale: 1;
+  }
+}
+
+@media (prefers-reduced-transparency: reduce), (prefers-contrast: more) {
+  .command-deck:not(#d) :is(.command-deck-works, .command-deck-chapter-links a, .command-deck-destinations a) {
+    box-shadow: none;
+  }
+}
+
+@media (forced-colors: active) {
+  .command-deck:not(#d),
+  .command-deck:not(#d) .command-deck-grain,
+  .command-deck:not(#d) .command-deck-works,
+  .command-deck:not(#d) .command-deck-chapter-links a,
+  .command-deck:not(#d) .command-deck-destinations a {
+    background-image: none;
+    box-shadow: none;
+    border-color: ButtonText;
+  }
+}

@@ -2736,3 +2736,136 @@ html[data-family="dossier"]:not(#r):not(#r):not(#r):not(#r):not(#r)
     font-size: 56px;
   }
 }
+/* ==========================================================================
+   Wave-13: Dossier Jeweler Astrolabe & Engraved Bezel Polish
+   ========================================================================== */
+
+html[data-family="dossier"]:not(#r):not(#r):not(#r):not(#r):not(#r):not(#r):not(#r) body main.manager-page #dossier-profile .manager-portrait-frame {
+  border: 1px solid rgba(224, 190, 126, 0.5);
+  background-color: #090d16;
+  background-image:
+    radial-gradient(115% 85% at 50% 0%, rgba(232, 196, 128, 0.16) 0%, rgba(232, 196, 128, 0.03) 48%, rgba(9, 13, 22, 0) 76%),
+    linear-gradient(160deg, rgba(28, 35, 50, 0.92) 0%, rgba(9, 13, 22, 0.98) 56%, rgba(18, 22, 34, 0.95) 100%);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 246, 222, 0.38),
+    inset 0 0 0 1px rgba(216, 180, 114, 0.2),
+    inset 0 -18px 34px rgba(4, 7, 14, 0.74),
+    0 20px 40px -14px rgba(0, 0, 0, 0.8),
+    0 0 28px rgba(208, 170, 98, 0.18);
+}
+
+html[data-family="dossier"]:not(#r):not(#r):not(#r):not(#r):not(#r):not(#r):not(#r) body main.manager-page .dossier-orbit-ring > button {
+  border: 1px solid rgba(210, 176, 114, 0.42);
+  background: linear-gradient(150deg, rgba(24, 30, 44, 0.95) 0%, rgba(11, 15, 24, 0.98) 64%, rgba(20, 25, 38, 0.96) 100%);
+  color: rgba(242, 236, 224, 0.92);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 245, 220, 0.3),
+    inset 0 0 0 1px rgba(206, 172, 110, 0.14),
+    0 8px 22px -6px rgba(0, 0, 0, 0.72),
+    0 0 14px rgba(196, 158, 90, 0.12);
+}
+
+html[data-family="dossier"]:not(#r):not(#r):not(#r):not(#r):not(#r):not(#r):not(#r) body main.manager-page .dossier-orbit-ring > button[aria-selected="true"] {
+  scale: 1.09;
+  z-index: 3;
+  border: 1px solid rgba(252, 220, 150, 0.96);
+  background:
+    radial-gradient(90% 90% at 50% 18%, rgba(250, 214, 138, 0.34) 0%, rgba(250, 214, 138, 0) 72%),
+    linear-gradient(145deg, rgba(64, 48, 22, 0.97) 0%, rgba(24, 19, 12, 0.99) 58%, rgba(48, 35, 16, 0.97) 100%);
+  color: #fffaf0;
+  text-shadow: 0 1px 12px rgba(246, 206, 126, 0.45);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 251, 238, 0.68),
+    inset 0 0 16px rgba(246, 204, 122, 0.3),
+    0 0 0 2px rgba(242, 202, 124, 0.26),
+    0 12px 28px -6px rgba(0, 0, 0, 0.84),
+    0 0 30px rgba(240, 196, 110, 0.48);
+}
+
+html[data-family="dossier"]:not(#r):not(#r):not(#r):not(#r):not(#r):not(#r):not(#r) body main.manager-page .manager-facts {
+  border: 1px solid rgba(212, 178, 118, 0.34);
+  background:
+    radial-gradient(120% 90% at 0% 0%, rgba(224, 188, 120, 0.1) 0%, rgba(224, 188, 120, 0) 62%),
+    linear-gradient(180deg, rgba(18, 23, 34, 0.94) 0%, rgba(10, 14, 22, 0.98) 100%);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 244, 218, 0.22),
+    inset 0 0 0 1px rgba(204, 170, 110, 0.1),
+    0 16px 36px -14px rgba(0, 0, 0, 0.72);
+}
+
+html[data-family="dossier"]:not(#r):not(#r):not(#r):not(#r):not(#r):not(#r):not(#r) body main.manager-page .manager-quotes {
+  border: 1px solid rgba(210, 176, 116, 0.3);
+  border-left: 3px solid rgba(238, 200, 128, 0.86);
+  background:
+    radial-gradient(100% 100% at 0% 50%, rgba(230, 192, 120, 0.13) 0%, rgba(230, 192, 120, 0) 68%),
+    linear-gradient(165deg, rgba(20, 25, 37, 0.95) 0%, rgba(10, 13, 21, 0.98) 100%);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 246, 224, 0.22),
+    0 16px 36px -14px rgba(0, 0, 0, 0.74);
+}
+
+html[data-family="dossier"]:not(#r):not(#r):not(#r):not(#r):not(#r):not(#r):not(#r) body main.manager-page .manager-pagination .dossier-roster > li > a {
+  border: 1px solid rgba(208, 174, 114, 0.34);
+  background:
+    radial-gradient(110% 80% at 50% 0%, rgba(226, 190, 120, 0.12) 0%, rgba(226, 190, 120, 0) 66%),
+    linear-gradient(175deg, rgba(22, 28, 42, 0.95) 0%, rgba(11, 14, 23, 0.98) 100%);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 245, 220, 0.24),
+    inset 0 0 0 1px rgba(202, 168, 108, 0.12),
+    0 12px 28px -12px rgba(0, 0, 0, 0.74);
+}
+
+@keyframes w13-dossier-node-lock {
+  0% {
+    opacity: 0.72;
+    scale: 0.92;
+    rotate: -4deg;
+  }
+  65% {
+    opacity: 1;
+    scale: 1.12;
+    rotate: 1deg;
+  }
+  100% {
+    opacity: 1;
+    scale: 1.09;
+    rotate: 0deg;
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  html[data-family="dossier"]:not([data-world-effects="economy"]):not(#r):not(#r):not(#r):not(#r):not(#r):not(#r) body main.manager-page .dossier-orbit-ring > button,
+  html[data-family="dossier"]:not([data-world-effects="economy"]):not(#r):not(#r):not(#r):not(#r):not(#r):not(#r) body main.manager-page .dossier-reader-links > a,
+  html[data-family="dossier"]:not([data-world-effects="economy"]):not(#r):not(#r):not(#r):not(#r):not(#r):not(#r) body main.manager-page .dossier-index-return,
+  html[data-family="dossier"]:not([data-world-effects="economy"]):not(#r):not(#r):not(#r):not(#r):not(#r):not(#r) body main.manager-page .manager-pagination .dossier-roster > li > a {
+    transition:
+      translate 260ms cubic-bezier(0.22, 1, 0.36, 1),
+      scale 260ms cubic-bezier(0.22, 1, 0.36, 1),
+      border-color 240ms ease,
+      box-shadow 280ms cubic-bezier(0.22, 1, 0.36, 1);
+  }
+
+  html[data-family="dossier"]:not([data-world-effects="economy"]):not(#r):not(#r):not(#r):not(#r):not(#r):not(#r) body main.manager-page .dossier-orbit-ring > button:hover,
+  html[data-family="dossier"]:not([data-world-effects="economy"]):not(#r):not(#r):not(#r):not(#r):not(#r):not(#r) body main.manager-page .manager-pagination .dossier-roster > li > a:hover {
+    translate: 0 -3px;
+    scale: 1.02;
+  }
+
+  html[data-family="dossier"]:not([data-world-effects="economy"]):not(#r):not(#r):not(#r):not(#r):not(#r):not(#r) body main.manager-page .dossier-orbit-ring > button[aria-selected="true"] {
+    animation: w13-dossier-node-lock 640ms cubic-bezier(0.22, 1, 0.36, 1) backwards;
+  }
+}
+
+@media (forced-colors: active) {
+  html[data-family="dossier"]:not(#r):not(#r):not(#r):not(#r):not(#r):not(#r):not(#r) body main.manager-page #dossier-profile .manager-portrait-frame,
+  html[data-family="dossier"]:not(#r):not(#r):not(#r):not(#r):not(#r):not(#r):not(#r) body main.manager-page .manager-facts,
+  html[data-family="dossier"]:not(#r):not(#r):not(#r):not(#r):not(#r):not(#r):not(#r) body main.manager-page .manager-quotes,
+  html[data-family="dossier"]:not(#r):not(#r):not(#r):not(#r):not(#r):not(#r):not(#r) body main.manager-page .dossier-orbit-ring > button,
+  html[data-family="dossier"]:not(#r):not(#r):not(#r):not(#r):not(#r):not(#r):not(#r) body main.manager-page .manager-pagination .dossier-roster > li > a {
+    background: ButtonFace;
+    color: ButtonText;
+    border-color: ButtonText;
+    box-shadow: none;
+    text-shadow: none;
+  }
+}

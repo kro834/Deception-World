@@ -680,3 +680,40 @@ html[data-family="dream"]
     font-weight: 700;
   }
 }
+/* ==========================================================================
+   Wave-13: Taisho Kinema Console Lamp Glow & Scene Trail Gold Foil
+   ========================================================================== */
+
+html[data-family="dream"] main#top.dream-page.dream-page.dream-image-cinema .dream-cinema-console {
+  border-color: rgba(240, 207, 134, 0.48);
+  background:
+    radial-gradient(110% 80% at 50% 0%, rgba(240, 207, 134, 0.2) 0%, transparent 68%),
+    radial-gradient(85% 85% at 88% 90%, rgba(158, 134, 222, 0.18) 0%, transparent 66%),
+    linear-gradient(180deg, rgba(22, 18, 38, 0.96) 0%, rgba(11, 12, 26, 0.99) 100%);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 240, 196, 0.56),
+    inset 0 -1px 0 rgba(158, 134, 222, 0.28),
+    0 18px 40px -12px rgba(4, 6, 15, 0.76),
+    0 0 28px -6px rgba(240, 207, 134, 0.24);
+}
+
+html[data-family="dream"] main#top.dream-page.dream-page.dream-image-cinema .dream-cinema-console button[aria-pressed="true"] {
+  border-color: rgba(240, 207, 134, 0.86);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 244, 208, 0.68),
+    0 8px 22px -6px rgba(4, 6, 15, 0.74),
+    0 0 22px -4px rgba(240, 207, 134, 0.36);
+}
+
+html[data-family="dream"] main#top.dream-page.dream-page.dream-image-cinema .dream-cinema-scene-trail a[aria-current="location"] {
+  box-shadow: 0 2px 14px -2px rgba(240, 207, 134, 0.38);
+}
+
+@media (forced-colors: active) {
+  html[data-family="dream"] main#top.dream-page.dream-page.dream-image-cinema .dream-cinema-console,
+  html[data-family="dream"] main#top.dream-page.dream-page.dream-image-cinema .dream-cinema-console button[aria-pressed="true"],
+  html[data-family="dream"] main#top.dream-page.dream-page.dream-image-cinema .dream-cinema-scene-trail a[aria-current="location"] {
+    background-image: none;
+    box-shadow: none;
+  }
+}

@@ -443,3 +443,61 @@ dialog.quick-search .quick-search-group :nth-child(n + 6 of .quick-search-option
     scale: 1;
   }
 }
+/* ==========================================================================
+   Wave-13: Dynamic Spring Reveal Choreography & Harmonic Stagger Cadence
+   ========================================================================== */
+
+@keyframes w13-dg-reveal-spring {
+  0% {
+    opacity: 0;
+    translate: 0 20px;
+    scale: 0.978;
+  }
+  66% {
+    opacity: 1;
+    translate: 0 -2px;
+    scale: 1.006;
+  }
+  100% {
+    opacity: 1;
+    translate: 0 0;
+    scale: 1;
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  html:not([data-family="special"]):not([data-world-effects="economy"]):not([data-loading]) .dg-reveal.is-visible {
+    transition:
+      opacity 380ms cubic-bezier(0.22, 1, 0.36, 1),
+      translate 540ms cubic-bezier(0.18, 1.16, 0.32, 1),
+      scale 540ms cubic-bezier(0.18, 1.16, 0.32, 1);
+    animation: w13-dg-reveal-spring 560ms cubic-bezier(0.22, 1, 0.36, 1) backwards;
+  }
+
+  html:not([data-family="special"]):not([data-world-effects="economy"]):not([data-loading]) .dg-reveal-stagger > * {
+    transition:
+      opacity 380ms cubic-bezier(0.22, 1, 0.36, 1),
+      translate 520ms cubic-bezier(0.18, 1.16, 0.32, 1),
+      scale 520ms cubic-bezier(0.18, 1.16, 0.32, 1);
+  }
+
+  html:not([data-family="special"]):not([data-world-effects="economy"]):not([data-loading]) .dg-reveal-stagger > *:nth-child(2) {
+    transition-delay: 42ms;
+    animation-delay: 42ms;
+  }
+
+  html:not([data-family="special"]):not([data-world-effects="economy"]):not([data-loading]) .dg-reveal-stagger > *:nth-child(3) {
+    transition-delay: 84ms;
+    animation-delay: 84ms;
+  }
+
+  html:not([data-family="special"]):not([data-world-effects="economy"]):not([data-loading]) .dg-reveal-stagger > *:nth-child(4) {
+    transition-delay: 126ms;
+    animation-delay: 126ms;
+  }
+
+  html:not([data-family="special"]):not([data-world-effects="economy"]):not([data-loading]) .dg-reveal-stagger > *:nth-child(n + 5) {
+    transition-delay: 168ms;
+    animation-delay: 168ms;
+  }
+}

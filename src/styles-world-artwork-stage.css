@@ -1206,3 +1206,148 @@ html[data-family="world"]
     flex: none;
   }
 }
+/* ==========================================================================
+   Wave-13: World Artwork Stage & Mirage Final Cascade Optical Upgrade
+   ========================================================================== */
+#top.world-artwork-hero {
+  box-shadow:
+    inset 0 1px 0 rgba(186, 230, 253, 0.38),
+    inset 0 -1px 0 rgba(251, 191, 36, 0.28);
+}
+
+.world-poster-stage {
+  border: 1px solid transparent;
+  background:
+    radial-gradient(ellipse 88% 60% at 50% 22%, rgba(56, 189, 248, 0.2) 0%, rgba(9, 16, 34, 0.88) 62%, rgba(3, 7, 18, 0.98) 100%) padding-box,
+    linear-gradient(138deg, rgba(224, 242, 254, 0.84) 0%, rgba(56, 189, 248, 0.58) 38%, rgba(129, 140, 248, 0.48) 70%, rgba(251, 191, 36, 0.78) 100%) border-box;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.5),
+    inset 0 -2px 0 rgba(2, 6, 23, 0.92),
+    inset 0 0 36px rgba(56, 189, 248, 0.22),
+    0 22px 42px -10px rgba(2, 6, 23, 0.94),
+    0 0 38px rgba(56, 189, 248, 0.3);
+}
+
+.world-stage-copy {
+  border: 1px solid rgba(125, 211, 252, 0.34);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.3),
+    inset 0 0 26px rgba(56, 189, 248, 0.14),
+    0 18px 38px -10px rgba(2, 6, 23, 0.9);
+}
+
+.world-stage-actions .primary-action {
+  border: 1px solid transparent;
+  background:
+    linear-gradient(180deg, rgba(30, 68, 122, 0.96) 0%, rgba(13, 32, 68, 0.98) 54%, rgba(7, 17, 40, 1) 100%) padding-box,
+    linear-gradient(135deg, rgba(240, 249, 255, 0.96) 0%, rgba(56, 189, 248, 0.9) 40%, rgba(129, 140, 248, 0.76) 72%, rgba(251, 191, 36, 0.92) 100%) border-box;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.68),
+    inset 0 2px 10px rgba(125, 211, 252, 0.34),
+    inset 0 -3px 0 rgba(2, 6, 23, 0.88),
+    0 14px 34px -6px rgba(2, 6, 23, 0.92),
+    0 0 32px rgba(56, 189, 248, 0.42);
+}
+
+.world-stage-actions .primary-action:hover,
+.world-stage-actions .primary-action:focus-visible {
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.9),
+    inset 0 3px 14px rgba(186, 230, 253, 0.48),
+    0 18px 38px -6px rgba(2, 6, 23, 0.95),
+    0 0 40px rgba(56, 189, 248, 0.6);
+}
+
+.world-exploration-card {
+  border: 1px solid transparent;
+  background:
+    linear-gradient(166deg, rgba(15, 25, 48, 0.95) 0%, rgba(7, 13, 28, 0.99) 100%) padding-box,
+    linear-gradient(135deg, rgba(186, 230, 253, 0.66) 0%, rgba(56, 189, 248, 0.38) 46%, rgba(129, 140, 248, 0.34) 74%, rgba(245, 158, 11, 0.54) 100%) border-box;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.34),
+    inset 0 -2px 0 rgba(2, 6, 23, 0.88),
+    0 16px 36px -8px rgba(2, 6, 23, 0.88);
+}
+
+.world-exploration-card:hover,
+.world-exploration-card:focus-within {
+  background:
+    linear-gradient(166deg, rgba(21, 37, 70, 0.97) 0%, rgba(9, 17, 36, 1) 100%) padding-box,
+    linear-gradient(135deg, rgba(240, 249, 255, 0.96) 0%, rgba(56, 189, 248, 0.88) 44%, rgba(165, 180, 252, 0.74) 74%, rgba(251, 191, 36, 0.88) 100%) border-box;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.66),
+    0 20px 40px -8px rgba(2, 6, 23, 0.94),
+    0 0 36px rgba(56, 189, 248, 0.38);
+}
+
+.site-shell.film-edition.mirage-edition .story-heading {
+  text-shadow:
+    0 2px 20px rgba(56, 189, 248, 0.34),
+    0 0 12px rgba(167, 139, 250, 0.24);
+  background-image: linear-gradient(
+    90deg,
+    rgba(224, 242, 254, 0.92) 0%,
+    rgba(56, 189, 248, 0.78) 28%,
+    rgba(167, 139, 250, 0.64) 62%,
+    rgba(251, 191, 36, 0.68) 84%,
+    transparent 100%
+  );
+  background-size: 100% 2px;
+  background-position: 0 100%;
+  background-repeat: no-repeat;
+  padding-bottom: 0.45rem;
+}
+
+.site-shell.film-edition.mirage-edition .section-index {
+  border: 1px solid transparent;
+  background:
+    linear-gradient(180deg, rgba(22, 34, 64, 0.94) 0%, rgba(10, 17, 36, 0.98) 100%) padding-box,
+    linear-gradient(135deg, rgba(240, 249, 255, 0.92) 0%, rgba(56, 189, 248, 0.76) 44%, rgba(167, 139, 250, 0.72) 76%, rgba(251, 191, 36, 0.84) 100%) border-box;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.48),
+    0 6px 18px -4px rgba(2, 6, 23, 0.86),
+    0 0 22px rgba(56, 189, 248, 0.3);
+}
+
+.site-shell.film-edition.mirage-edition .world-section-nav {
+  border: 1px solid transparent;
+  background:
+    radial-gradient(ellipse 84% 52% at 50% 0%, rgba(56, 189, 248, 0.16) 0%, transparent 70%) padding-box,
+    linear-gradient(180deg, rgba(13, 22, 44, 0.95) 0%, rgba(6, 11, 25, 0.98) 100%) padding-box,
+    linear-gradient(90deg, rgba(224, 242, 254, 0.78) 0%, rgba(56, 189, 248, 0.56) 35%, rgba(167, 139, 250, 0.54) 68%, rgba(251, 191, 36, 0.74) 100%) border-box;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.38),
+    0 16px 36px -8px rgba(2, 6, 23, 0.9),
+    0 0 30px rgba(129, 140, 248, 0.22);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  html:not([data-world-effects="economy"]) .world-stage-actions .primary-action,
+  html:not([data-world-effects="economy"]) .world-stage-actions .text-action,
+  html:not([data-world-effects="economy"]) .world-exploration-card {
+    transition:
+      transform 200ms cubic-bezier(0.16, 1, 0.3, 1),
+      box-shadow 240ms cubic-bezier(0.22, 1, 0.36, 1);
+  }
+
+  html:not([data-world-effects="economy"]) .world-stage-actions .primary-action:hover,
+  html:not([data-world-effects="economy"]) .world-exploration-card:hover {
+    transform: translate3d(0, -2.5px, 0) scale(1.016);
+  }
+}
+
+@media (forced-colors: active) {
+  #top.world-artwork-hero,
+  .world-poster-stage,
+  .world-stage-copy,
+  .world-stage-actions .primary-action,
+  .world-exploration-card,
+  .site-shell.film-edition.mirage-edition .story-heading,
+  .site-shell.film-edition.mirage-edition .section-index,
+  .site-shell.film-edition.mirage-edition .world-section-nav {
+    background-image: none;
+    box-shadow: none;
+    text-shadow: none;
+    border-color: ButtonBorder;
+  }
+}

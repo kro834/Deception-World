@@ -324,3 +324,58 @@ html[data-family]
   height: var(--dw-btn-h);
   border-radius: var(--dw-r-pill);
 }
+/* ==========================================================================
+   Wave-13: Unified Context Return Pill Specular Glass & Prism Rim
+   ========================================================================== */
+
+html[data-family] body :is(
+  .manager-page > header.manager-topbar .detail-topbar-actions > a.manager-back,
+  .gallery-page > header.gallery-topbar .gallery-topbar-actions > :is(a, button),
+  .wm-page header.wm-header .wm-header-actions > a,
+  .saga-cinema .site-header > a.world-return-link
+) {
+  background:
+    linear-gradient(180deg, rgba(255, 255, 255, 0.22) 0%, rgba(255, 255, 255, 0.05) 45%, rgba(9, 14, 28, 0.52) 100%),
+    linear-gradient(125deg, rgba(125, 211, 252, 0.18) 0%, rgba(125, 211, 252, 0) 46%, rgba(251, 191, 36, 0.15) 100%),
+    rgba(10, 16, 33, 0.86);
+  border: 1px solid rgba(186, 230, 253, 0.34);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.42),
+    inset 0 -1px 0 rgba(56, 189, 248, 0.22),
+    inset 0 0 0 1px rgba(7, 11, 24, 0.62),
+    0 10px 24px -12px rgba(2, 6, 23, 0.82),
+    0 0 16px -6px rgba(56, 189, 248, 0.24);
+}
+
+html[data-family] body :is(
+  .manager-page > header.manager-topbar .detail-topbar-actions > a.manager-back,
+  .gallery-page > header.gallery-topbar .gallery-topbar-actions > :is(a, button),
+  .wm-page header.wm-header .wm-header-actions > a,
+  .saga-cinema .site-header > a.world-return-link
+):is(:hover, :focus-visible) {
+  background:
+    linear-gradient(180deg, rgba(255, 255, 255, 0.3) 0%, rgba(255, 255, 255, 0.08) 46%, rgba(12, 19, 38, 0.56) 100%),
+    linear-gradient(125deg, rgba(125, 211, 252, 0.28) 0%, rgba(192, 132, 252, 0.12) 52%, rgba(251, 191, 36, 0.24) 100%),
+    rgba(13, 21, 42, 0.92);
+  border-color: rgba(186, 230, 253, 0.68);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.56),
+    inset 0 -1px 0 rgba(251, 191, 36, 0.32),
+    inset 0 0 0 1px rgba(56, 189, 248, 0.28),
+    0 14px 28px -10px rgba(2, 6, 23, 0.88),
+    0 0 22px -5px rgba(56, 189, 248, 0.38);
+}
+
+@media (forced-colors: active) {
+  html[data-family] body :is(
+    .manager-page > header.manager-topbar .detail-topbar-actions > a.manager-back,
+    .gallery-page > header.gallery-topbar .gallery-topbar-actions > :is(a, button),
+    .wm-page header.wm-header .wm-header-actions > a,
+    .saga-cinema .site-header > a.world-return-link
+  ) {
+    background: Canvas;
+    color: ButtonText;
+    border: 1px solid ButtonText;
+    box-shadow: none;
+  }
+}

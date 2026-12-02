@@ -1101,3 +1101,110 @@ html[data-family="home"]:not([data-world-effects="economy"]) body .command-deck-
     scale: 1;
   }
 }
+/* ==========================================================================
+   Wave-13: Home Command Deck Brand Crest & Rider Portrait Double-Bezel Ring
+   ========================================================================== */
+.command-deck .command-deck-brand-mark.command-deck-brand-mark {
+  border-color: rgb(146 232 255 / 0.56);
+  box-shadow:
+    inset 0 1px 0 rgb(244 252 255 / 0.52),
+    inset 0 0 14px rgb(122 232 255 / 0.24),
+    0 8px 22px -8px rgb(2 8 18 / 0.84),
+    0 0 22px -6px rgb(240 207 134 / 0.36);
+}
+
+.command-deck .command-deck-rider {
+  border: 1px solid rgb(138 228 255 / 0.38);
+  background:
+    radial-gradient(110% 90% at 50% 0%, rgb(122 232 255 / 0.18) 0%, transparent 66%),
+    linear-gradient(168deg, rgb(18 30 48 / 0.95) 0%, rgb(8 14 26 / 0.98) 100%);
+  box-shadow:
+    inset 0 1px 0 rgb(236 250 255 / 0.34),
+    inset 0 -1px 0 rgb(240 207 134 / 0.22),
+    0 18px 38px -16px rgb(2 8 18 / 0.88),
+    0 0 24px -8px rgb(122 232 255 / 0.28);
+}
+
+.command-deck .command-deck-rider:hover,
+.command-deck .command-deck-rider:focus-visible,
+.command-deck .command-deck-rider:focus-within {
+  border-color: rgb(240 207 134 / 0.82);
+  box-shadow:
+    inset 0 1px 0 rgb(252 254 255 / 0.56),
+    inset 0 0 18px rgb(122 232 255 / 0.22),
+    0 22px 42px -12px rgb(2 8 18 / 0.94),
+    0 0 34px -6px rgb(122 232 255 / 0.48);
+}
+
+.command-deck .command-deck-rider-portrait {
+  box-shadow:
+    inset 0 1px 0 rgb(246 252 255 / 0.44),
+    0 0 0 1px rgb(240 207 134 / 0.32),
+    0 12px 26px -10px rgb(2 8 18 / 0.86);
+}
+
+@keyframes w13-home-rider-spring {
+  0% {
+    opacity: 0;
+    translate: 0 16px;
+    scale: 0.975;
+  }
+  68% {
+    opacity: 1;
+    translate: 0 -2px;
+    scale: 1.008;
+  }
+  100% {
+    opacity: 1;
+    translate: 0 0;
+    scale: 1;
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  html:not([data-world-effects="economy"]):not([data-loading])
+    body
+    .command-deck
+    .command-deck-rider {
+    animation: w13-home-rider-spring 680ms cubic-bezier(0.22, 1, 0.36, 1) 100ms backwards;
+    transition:
+      translate 260ms cubic-bezier(0.18, 1.18, 0.32, 1),
+      scale 260ms cubic-bezier(0.18, 1.18, 0.32, 1),
+      border-color 220ms ease,
+      box-shadow 260ms cubic-bezier(0.22, 1, 0.36, 1);
+  }
+
+  html:not([data-world-effects="economy"]):not([data-loading])
+    body
+    .command-deck
+    .command-deck-rider:nth-child(2) {
+    animation-delay: 155ms;
+  }
+
+  html:not([data-world-effects="economy"]):not([data-loading])
+    body
+    .command-deck
+    .command-deck-rider:nth-child(n + 3) {
+    animation-delay: 210ms;
+  }
+
+  html:not([data-world-effects="economy"]) body .command-deck .command-deck-rider:hover {
+    translate: 0 -3.5px;
+    scale: 1.018;
+  }
+
+  html:not([data-world-effects="economy"]) body .command-deck .command-deck-rider:active {
+    translate: 0 1px;
+    scale: 0.985;
+  }
+}
+
+@media (forced-colors: active) {
+  .command-deck .command-deck-brand-mark.command-deck-brand-mark,
+  .command-deck .command-deck-rider,
+  .command-deck .command-deck-rider-portrait {
+    background-image: none;
+    box-shadow: none;
+    border-color: ButtonText;
+  }
+}
