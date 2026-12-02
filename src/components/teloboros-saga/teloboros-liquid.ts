@@ -41,7 +41,7 @@ export type LiquidPlates = {
   count: number;
   /** Plate of each grid pixel (dilated two pixels past the art), or −1. */
   owner: Int32Array;
-  /** Bounding box per plate in grid px, [x0, x1) × [y0, y1), with a zero margin. */
+  /** Bounding box per plate in grid px, [x0, x1) × [y0, y1), with a two-pixel margin. */
   x0: Int16Array;
   y0: Int16Array;
   x1: Int16Array;
@@ -197,10 +197,11 @@ export function planLiquidPlates(
     if (y + 1 > y1[p]) y1[p] = y + 1;
   }
   for (let p = 0; p < plates; p += 1) {
-    x0[p] = Math.max(0, x0[p] - 1);
-    y0[p] = Math.max(0, y0[p] - 1);
-    x1[p] = Math.min(width, x1[p] + 1);
-    y1[p] = Math.min(height, y1[p] + 1);
+    // Two pixels of margin: the softened mask spills 1.5 past the plate.
+    x0[p] = Math.max(0, x0[p] - 2);
+    y0[p] = Math.max(0, y0[p] - 2);
+    x1[p] = Math.min(width, x1[p] + 2);
+    y1[p] = Math.min(height, y1[p] + 2);
   }
   const fronts: Float32Array[] = [];
   for (let p = 0; p < plates; p += 1) {
@@ -362,6 +363,12 @@ export function createLiquidSuit(
     }
     mask.ctx.putImageData(data, 0, 0);
   }
+  // Softened once more (two bilinear passes, the same for every plate, so
+  // the masks still sum to one): a plate's edge is a smooth curve, not a
+  // stair of grid pixels, even under the inspection camera.
+  const soft = makeSurface(2048, Math.max(1, maskPack.height * 2));
+  soft.ctx.imageSmoothingEnabled = true;
+  soft.ctx.drawImage(mask.canvas, 0, 0, 2048, Math.max(1, maskPack.height * 2));
   const bakeInto = (
     source: CanvasImageSource, sx: number, sy: number, slot: Slot, s: number,
     target: Surface, p: number, sw: number, sh: number,
@@ -378,7 +385,7 @@ export function createLiquidSuit(
     g.globalCompositeOperation = "source-over";
     g.drawImage(source, x0[p] * sx, y0[p] * sy, w * sx, h * sy, tx, ty, sw, sh);
     g.globalCompositeOperation = "destination-in";
-    g.drawImage(mask.canvas, maskPack.at[p * 2] + 1, maskPack.at[p * 2 + 1] + 1, w, h, tx, ty, sw, sh);
+    g.drawImage(soft.canvas, (maskPack.at[p * 2] + 1) * 2, (maskPack.at[p * 2 + 1] + 1) * 2, w * 2, h * 2, tx, ty, sw, sh);
     g.restore();
   };
   art.ctx.imageSmoothingEnabled = sheets.ctx.imageSmoothingEnabled = true;
@@ -421,7 +428,7 @@ export function createLiquidSuit(
   ]);
   for (let p = 0; p < count; p += 1) bakeInto(full.canvas, S, S, sheetSlot, p * 2 + 1, sheets, p, mw[p], mh[p]);
   full.canvas.width = full.canvas.height = 1;
-  mask.canvas.width = mask.canvas.height = 1;
+  mask.canvas.width = mask.canvas.height = soft.canvas.width = soft.canvas.height = 1;
 
   const settled = makeSurface(W, H);
   const compose = makeSurface(W, H);
