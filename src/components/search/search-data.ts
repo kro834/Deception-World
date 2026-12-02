@@ -886,7 +886,7 @@ export const SEARCH_DOCUMENTS: readonly SearchCatalogueDocument[] = [
     id: "teloboros-saga",
     title: "仮面ライダーテロボロスサーガ",
     category: "riders",
-    description: "月城悠真の自己共鳴を、異世界の高速機動装甲へ。",
+    description: "「限界なき純粋速度」と「戦場全域の同時制御」。",
     body: TELOBOROS_OWNER_TEXT,
     keywords: [
       "TELOBOROS",

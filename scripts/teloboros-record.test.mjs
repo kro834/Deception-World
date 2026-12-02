@@ -65,8 +65,9 @@ test("概要は添付原文の3段落を、1行1段落のままexportする", ()
   assert.ok(OVERVIEW[2].endsWith("単一強敵を超高速突破する。"));
 });
 
-test("性能表は通常形態（マックス）とウルトラの共通値・差分を分ける", () => {
-  assert.deepEqual(TELOBOROS_SPEC_HEADERS, ["通常形態（マックス）", "ウルトラ"]);
+test("性能表は通常形態とウルトラの共通値・差分を分ける", () => {
+  // Owner 2026-12-02 「言い回しを修正」: the column names are the owner's own (＜通常形態＞ ＜ウルトラ＞).
+  assert.deepEqual(TELOBOROS_SPEC_HEADERS, ["通常形態", "ウルトラ"]);
   assert.deepEqual(TELOBOROS_SPEC_COLUMNS, ["通常形態", "ウルトラ"]);
   assert.deepEqual(TELOBOROS_SPEC_ROWS, [
     { label: "身長", normal: "244.9cm", ultra: "244.9cm" },
