@@ -366,3 +366,10 @@
   .teloboros-specs__header h2::before, .teloboros-specs__header h2::after,
   .teloboros-archive__header h2::before, .teloboros-archive__header h2::after { display: none; }
 }
+
+/* The figures are set in the display face; on a phone the table column is
+   narrow, so tighten it enough that "0.00008s／100m" breaks at the ／ and not
+   inside the number. */
+@media (max-width: 35rem) {
+  .teloboros-specs tbody td { letter-spacing: -0.01em; word-break: keep-all; overflow-wrap: break-word; font-size: .76rem; }
+}
