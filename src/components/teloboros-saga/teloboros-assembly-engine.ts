@@ -161,7 +161,7 @@ export function formationCoverage(time: number, progress: number) {
   return smooth(time - 0.014, time + 0.014, clampProgress(progress));
 }
 
-type Renderer = { draw: (progress: number, reduced: boolean, detail: boolean) => void; resize: () => void; invalidate: () => void };
+type Renderer = { draw: (progress: number, reduced: boolean, detail: boolean) => void; resize: () => void; invalidate: () => void; release: () => void };
 
 function cameraOffset(viewport: number, size: number, point: number) {
   return size <= viewport ? (viewport - size) / 2
@@ -298,7 +298,12 @@ function makeRenderer(canvas: HTMLCanvasElement, image: HTMLImageElement, form: 
     paintedReduced = reduced;
   };
   resize();
-  return { draw, resize, invalidate };
+  // A replaced form gives its layers back at once (Safari caps canvas memory).
+  const release = () => {
+    liquid.release();
+    base.canvas.width = base.canvas.height = sample.canvas.width = sample.canvas.height = 0;
+  };
+  return { draw, resize, invalidate, release };
 }
 
 export function mountTeloborosAssembly(root: HTMLElement, options: { form: AssemblyForm; onFormChange: (form: AssemblyForm) => void }) {
@@ -431,6 +436,7 @@ export function mountTeloborosAssembly(root: HTMLElement, options: { form: Assem
       let next: Renderer | null = null;
       try { next = makeRenderer(canvas, candidate, form); } catch { /* The existing DOM image is the non-canvas path. */ }
       // Form changes are atomic: a late image cannot replace a newer selection.
+      if (renderer !== next) renderer?.release();
       renderer = next;
       selected = form;
       root.dataset.form = form;

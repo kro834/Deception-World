@@ -186,7 +186,12 @@ function recordingSurfaces() {
           const op = [key, ...args.map(a => a?.label ?? a), target.globalCompositeOperation, target.globalAlpha];
           ops.push(op);
           if (key === "clearRect" && args[2] >= canvas.width && args[3] >= canvas.height) state.length = 0;
-          else state.push(op);
+          else if (key === "drawImage" && target.globalCompositeOperation === "copy" && args.length === 3) {
+            // A whole-surface copy: this surface now holds the source's pixels.
+            const source = surfaces.find(s => s.canvas === args[0]);
+            state.length = 0;
+            state.push(...source.state);
+          } else state.push(op);
           log.push([canvas.label, key]);
         };
       },
@@ -228,7 +233,7 @@ test("a liquid frame draws only sheets through fronts, rebuilds its settled pref
     // The display receives the composed liquid once.
     assert.deepEqual(display.ops.map(op => op[0]), ["drawImage"]);
     const painted = pixelsOf();
-    assert.equal(painted.length, 3, "the display, the settled prefix and the composed frame");
+    assert.equal(painted.length, 4, "the display, the settled prefix, its checkpoint and the composed frame");
     // Forward, back, and forward again: the same layers every time.
     frame(0.32);
     frame(0.81);

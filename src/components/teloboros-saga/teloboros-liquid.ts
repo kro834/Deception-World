@@ -7,8 +7,8 @@
  * form of progress — the same progress always paints the same pixels.
  *
  * Plates partition the 320×480 sample grid of the front view: each traced
- * blade in a few lengths (root to tip), and the untraced suit in connected
- * iso-time bands of the spiral (split when large). A plate's art, its liquid
+ * blade (its front runs root to tip), and the untraced suit in connected
+ * iso-time bands of the spiral (cut by a coarse grid when large). A plate's art, its liquid
  * metal and its gold lip are baked once into atlases as soft-masked sprites
  * whose masks sum to one, and they are composited with `lighter`, so plates
  * sum back to the art with no seam. Settled plates are a prefix by finish
@@ -24,10 +24,12 @@ export const LIQUID_LIP = 0.0045;
 export const LIQUID_WET = 0.017;
 const LIP_SHARE = 0.07;
 const WET_SHARE = 0.26;
-const BAND = 0.06;
-const CAP = 2400;
+// Plates are coarse enough that a phone clips a few dozen fronts a frame
+// (iPhone 18 Pro Simulator Safari: no frame over 50 ms in a per-frame sweep).
+const BAND = 0.09;
+const CAP = 3600;
 const CELL = 48;
-const MIN_PIECE = 120;
+const MIN_PIECE = 260;
 const DILATE = 2;
 const BLADE_LENGTHS = 1;
 
@@ -423,7 +425,19 @@ export function createLiquidSuit(
 
   const settled = makeSurface(W, H);
   const compose = makeSurface(W, H);
+  // A checkpoint of the prefix at a multiple of ANCHOR plates, so scrolling
+  // back copies it and adds a few plates instead of rebuilding them all.
+  const anchor = makeSurface(W, H);
+  const ANCHOR = 12;
+  let anchorCount = 0;
   let settledCount = 0;
+  const copy = (to: Surface, from: Surface) => {
+    to.ctx.setTransform(1, 0, 0, 1, 0, 0);
+    to.ctx.globalAlpha = 1;
+    to.ctx.globalCompositeOperation = "copy";
+    to.ctx.drawImage(from.canvas, 0, 0);
+    to.ctx.globalCompositeOperation = "source-over";
+  };
   const addSettled = (from: number, to: number) => {
     const g = settled.ctx;
     g.setTransform(1, 0, 0, 1, 0, 0);
@@ -432,16 +446,37 @@ export function createLiquidSuit(
     for (let k = from; k < to; k += 1) {
       const p = order[k];
       g.drawImage(art.canvas, artSlot[p * 2], artSlot[p * 2 + 1], bw[p], bh[p], x0[p] * S, y0[p] * S, bw[p], bh[p]);
+      // (Only the last boundary this call passes: a rebuild copies once.)
+      if ((k + 1) % ANCHOR === 0 && k + 1 > anchorCount && to - (k + 1) < ANCHOR) {
+        g.globalCompositeOperation = "source-over";
+        copy(anchor, settled);
+        anchorCount = k + 1;
+        g.globalCompositeOperation = "lighter";
+      }
     }
     g.globalCompositeOperation = "source-over";
   };
   const settleTo = (k: number) => {
     if (k === settledCount) return;
     if (k < settledCount) {
-      // Never erased: rebuilt from the same prefix, in the same order.
-      settled.ctx.setTransform(1, 0, 0, 1, 0, 0);
-      settled.ctx.clearRect(0, 0, W, H);
-      settledCount = 0;
+      // Never erased: rebuilt from the same prefix, in the same order, from
+      // the checkpoint when it lies within the prefix.
+      if (anchorCount > k) {
+        anchorCount = 0;
+        settled.ctx.setTransform(1, 0, 0, 1, 0, 0);
+        settled.ctx.clearRect(0, 0, W, H);
+        settledCount = 0;
+        // (The checkpoint is rebuilt on the way back up.)
+        addSettled(0, k - (k % ANCHOR));
+        settledCount = k - (k % ANCHOR);
+      } else if (anchorCount > 0) {
+        copy(settled, anchor);
+        settledCount = anchorCount;
+      } else {
+        settled.ctx.setTransform(1, 0, 0, 1, 0, 0);
+        settled.ctx.clearRect(0, 0, W, H);
+        settledCount = 0;
+      }
     }
     addSettled(settledCount, k);
     settledCount = k;
@@ -461,12 +496,13 @@ export function createLiquidSuit(
     g.drawImage(source, slot[s * 2], slot[s * 2 + 1], sw, sh, x0[p], y0[p], x1[p] - x0[p], y1[p] - y0[p]);
   };
   // The region set at `outer` and not yet at `inner` (inner ≤ outer), as the
-  // current clip. False when it is empty.
+  // current clip. False when it is empty; no clip when it is the whole plate.
   const ring = (g: CanvasRenderingContext2D, p: number, outer: number, inner: number) => {
     const front = fronts[p];
     const a = liquidProgress(front, outer);
     const b = liquidProgress(front, inner);
     if (a <= 0 || b >= 1) return false;
+    if (a >= 1 && b <= 0) return true;
     g.beginPath();
     if (a >= 1) rectPath(g, x0[p], y0[p], x1[p] - x0[p], y1[p] - y0[p]);
     else liquidFrontPath(g, front, outer, true);
@@ -489,11 +525,7 @@ export function createLiquidSuit(
       ctx.drawImage(settled.canvas, 0, 0, W, H, 0, 0, w, h);
       return;
     }
-    g.setTransform(1, 0, 0, 1, 0, 0);
-    g.globalCompositeOperation = "source-over";
-    g.globalAlpha = 1;
-    g.clearRect(0, 0, W, H);
-    g.drawImage(settled.canvas, 0, 0);
+    copy(compose, settled);
     g.setTransform(S, 0, 0, S, 0, 0);
     g.globalCompositeOperation = "lighter";
     const metalAt = p + LIQUID_LEAD;
@@ -541,6 +573,10 @@ export function createLiquidSuit(
     g.globalAlpha = 1;
     ctx.drawImage(compose.canvas, 0, 0, W, H, 0, 0, w, h);
   };
-  return { draw, size: [W, H] as const, atlasHeights: [artPack.height, sheetPack.height] as const };
+  const release = () => {
+    for (const surface of [art, sheets, settled, compose, anchor]) surface.canvas.width = surface.canvas.height = 0;
+    settledCount = anchorCount = 0;
+  };
+  return { draw, release, size: [W, H] as const, atlasHeights: [artPack.height, sheetPack.height] as const };
 }
 export type LiquidSuit = ReturnType<typeof createLiquidSuit>;
