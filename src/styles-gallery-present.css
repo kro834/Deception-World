@@ -1123,3 +1123,85 @@ html[data-family="gallery"]
     box-shadow: none;
   }
 }
+/* ==========================================================================
+   Wave-13: Featured Salon Showcase & Tactile Champagne-Gold Controls
+   Every rule strictly starts with html[data-family="gallery"] .gallery-page
+   ========================================================================== */
+
+html[data-family="gallery"] .gallery-page[data-gallery-page] .gallery-feature {
+  border-color: rgb(240 207 134 / 0.4);
+  background-color: rgb(14 15 21);
+  background-image:
+    radial-gradient(114% 74% at 50% 0%, rgb(240 207 134 / 0.18) 0%, rgb(240 207 134 / 0.06) 46%, transparent 78%),
+    linear-gradient(180deg, rgb(25 25 32 / 0.98) 0%, rgb(12 13 18 / 0.99) 100%);
+  box-shadow:
+    inset 0 1px 0 0 rgb(255 248 228 / 0.34),
+    inset 0 0 0 1px rgb(240 207 134 / 0.16),
+    0 20px 38px -14px rgb(0 0 0 / 0.76),
+    0 0 28px -8px rgb(240 207 134 / 0.2);
+}
+
+html[data-family="gallery"] .gallery-page[data-gallery-page] .gallery-feature:hover,
+html[data-family="gallery"] .gallery-page[data-gallery-page] .gallery-feature:focus-within {
+  border-color: rgb(240 207 134 / 0.66);
+  box-shadow:
+    inset 0 1px 0 0 rgb(255 250 234 / 0.46),
+    inset 0 0 0 1px rgb(240 207 134 / 0.28),
+    0 20px 38px -12px rgb(0 0 0 / 0.82),
+    0 0 34px -6px rgb(240 207 134 / 0.32);
+}
+
+html[data-family="gallery"] .gallery-page[data-gallery-page] .gallery-enter {
+  border-color: rgb(240 207 134 / 0.58);
+  color: rgb(255 245 218);
+  background-color: rgb(22 20 18);
+  background-image:
+    linear-gradient(135deg, rgb(240 207 134 / 0.3) 0%, rgb(240 207 134 / 0.12) 48%, rgb(240 207 134 / 0.24) 100%),
+    linear-gradient(180deg, rgb(32 29 24 / 0.96) 0%, rgb(17 16 15 / 0.98) 100%);
+  box-shadow:
+    inset 0 1px 0 0 rgb(255 250 234 / 0.44),
+    inset 0 0 0 1px rgb(240 207 134 / 0.2),
+    0 10px 24px -8px rgb(0 0 0 / 0.7),
+    0 0 22px -6px rgb(240 207 134 / 0.28);
+}
+
+html[data-family="gallery"] .gallery-page[data-gallery-page] .gallery-enter:hover,
+html[data-family="gallery"] .gallery-page[data-gallery-page] .gallery-enter:focus-visible {
+  border-color: rgb(240 207 134 / 0.86);
+  color: rgb(255 250 236);
+  box-shadow:
+    inset 0 1px 0 0 rgb(255 252 242 / 0.58),
+    inset 0 0 0 1px rgb(240 207 134 / 0.34),
+    0 12px 28px -8px rgb(0 0 0 / 0.76),
+    0 0 30px -4px rgb(240 207 134 / 0.44);
+}
+
+html[data-family="gallery"] .gallery-page[data-gallery-page] :is(.gallery-favorite-toggle, .gallery-shuffle-start) {
+  border-color: rgb(240 207 134 / 0.38);
+  color: rgb(246 232 198);
+  background-color: rgb(16 17 23);
+  background-image:
+    radial-gradient(90% 90% at 50% 0%, rgb(240 207 134 / 0.14) 0%, transparent 70%),
+    linear-gradient(180deg, rgb(27 28 36 / 0.95) 0%, rgb(14 15 21 / 0.98) 100%);
+  box-shadow:
+    inset 0 1px 0 0 rgb(255 247 224 / 0.28),
+    0 8px 20px -8px rgb(0 0 0 / 0.66),
+    0 0 18px -6px rgb(240 207 134 / 0.16);
+}
+
+html[data-family="gallery"] .gallery-page[data-gallery-page] :is(.gallery-favorite-toggle, .gallery-shuffle-start):is(:hover, :focus-visible) {
+  border-color: rgb(240 207 134 / 0.74);
+  color: rgb(255 248 228);
+  box-shadow:
+    inset 0 1px 0 0 rgb(255 251 238 / 0.46),
+    0 10px 24px -8px rgb(0 0 0 / 0.74),
+    0 0 26px -4px rgb(240 207 134 / 0.36);
+}
+
+@media (forced-colors: active) {
+  html[data-family="gallery"] .gallery-page[data-gallery-page] :is(.gallery-feature, .gallery-enter, .gallery-favorite-toggle, .gallery-shuffle-start) {
+    background-image: none;
+    box-shadow: none;
+    border-color: CanvasText;
+  }
+}

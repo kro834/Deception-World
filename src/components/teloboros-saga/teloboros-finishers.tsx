@@ -98,18 +98,18 @@ export function TeloborosFinishers() {
           <figure className="tb-tactic tb-finale-scene">
             <BitDiagram speed={false} />
             <figcaption>
-              <strong>広域へ、同時に。</strong>
+              <strong>広域に分散した敵性作用をまとめて終わらせる。</strong>
               <span>
-                各地のビットが、侵食の中枢と接続先へ同時に『終焉』を届ける。『ヴィンクルム』が支える帰還経路は独立して保たれる。
+                各地のビットがすべての接続先へ一斉に『終焉』を作用させる。救出のために維持している『ヴィンクルム』の避難経路は対象から厳密に除外される。
               </span>
             </figcaption>
           </figure>
           <figure className="tb-tactic tb-speed-scene">
             <BitDiagram speed />
             <figcaption>
-              <strong>一列の光輪を、突破する。</strong>
+              <strong>相手の防御や回避が完了するよりも圧倒的に速く蹴りを届ける。</strong>
               <span>
-                先行するビットが光輪を一列に展開する。悠真は一つ通るたびに加速し、進路を補正しながら最後の一撃へ至る。
+                全ビットが進行方向へ超高速先行し、敵へ至る空間に複数の光輪を一列に形成する。サーガはそこを連続通過するたびに多段加速して相手との距離を一瞬でゼロにする。
               </span>
             </figcaption>
           </figure>

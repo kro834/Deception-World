@@ -42,7 +42,7 @@ function Hero({ form, choose }: { form: TeloborosForm; choose: (form: TeloborosF
           </span>
           <span className="tb-wordmark" lang="en" aria-hidden="true">TELOBOROS<i>SAGA</i></span>
         </h1>
-        <p className="tb-lead">月城悠真の自己共鳴を、<wbr />異世界の高速機動装甲へ。</p>
+        <p className="tb-lead">「限界なき純粋速度」と<wbr />「戦場全域の同時制御」。</p>
         <div className="tb-hero-selection">
           <div className="tb-form-pick" role="group" aria-label="表示する形態">
             {formKeys.map(key => <button key={key} type="button" aria-pressed={form === key}

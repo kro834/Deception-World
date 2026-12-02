@@ -2404,3 +2404,28 @@ main#top.dream-page .dream-screening-ended-note {
     500 14px / 1.7 "Noto Sans JP",
     sans-serif;
 }
+/* ==========================================================================
+   Wave-13: Antique Brass Screening Plaque & Kinema Still Frame Bevel
+   ========================================================================== */
+
+main#top.dream-page .dream-screening-ended {
+  border-color: rgb(240 207 134 / 44%);
+  box-shadow:
+    inset 0 1px 0 rgb(255 248 220 / 44%),
+    inset 0 0 0 1px rgb(226 96 78 / 22%),
+    0 20px 42px -12px rgb(0 0 0 / 72%),
+    0 0 28px -8px rgb(240 207 134 / 24%);
+}
+
+main#top.dream-page .dream-screening-ended-stamp {
+  box-shadow:
+    inset 0 1px 0 rgb(255 224 214 / 38%),
+    0 6px 18px -6px rgb(226 96 78 / 36%);
+}
+
+@media (forced-colors: active) {
+  main#top.dream-page .dream-screening-ended,
+  main#top.dream-page .dream-screening-ended-stamp {
+    box-shadow: none;
+  }
+}

@@ -91,10 +91,8 @@ if (!specHeader || firstSpecNote < 0 || specHeaderIndex < 0) {
 /** The table's two column names as the owner wrote them (＜通常形態＞, ＜ウルトラ＞). */
 export const TELOBOROS_SPEC_COLUMNS: readonly string[] = Object.freeze([specHeader[1], specHeader[2]]);
 
-export const TELOBOROS_SPEC_HEADERS = Object.freeze([
-  `${specHeader[1]}（マックス）`,
-  specHeader[2],
-]);
+// The table's column names exactly as the owner wrote them (＜通常形態＞ ＜ウルトラ＞).
+export const TELOBOROS_SPEC_HEADERS = Object.freeze([specHeader[1], specHeader[2]]);
 
 export const TELOBOROS_SPEC_ROWS: readonly TeloborosSpecRow[] = Object.freeze(
   OWNER_LINES.slice(specHeaderIndex + 1, firstSpecNote)

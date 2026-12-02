@@ -373,3 +373,84 @@
 @media (max-width: 35rem) {
   .teloboros-specs tbody td { letter-spacing: -0.01em; word-break: keep-all; overflow-wrap: break-word; font-size: .76rem; }
 }
+/* ==========================================================================
+   Wave-13: Teloboros Precision Engineering Bezel & Spiral Spec Ledger
+   Preserves --teloboros-paper and --teloboros-ink readability contract
+   ========================================================================== */
+.teloboros-specs,
+.teloboros-archive {
+  border: 1px solid rgb(24 88 122 / 28%);
+  background-image:
+    linear-gradient(90deg, transparent 4%, rgb(56 168 208 / 62%) 30%, rgb(11 32 48 / 36%) 50%, rgb(196 148 56 / 54%) 74%, transparent 96%),
+    radial-gradient(110% 60% at 50% 0%, rgb(182 228 240 / 58%) 0%, transparent 72%);
+  background-size: 100% 2px, 100% 100%;
+  background-position: top center, center top;
+  background-repeat: no-repeat;
+  box-shadow:
+    inset 0 1px 0 rgb(255 255 255 / 78%),
+    inset 0 0 0 1px rgb(255 255 255 / 44%),
+    0 22px 42px -14px rgb(11 32 48 / 22%),
+    0 0 28px -10px rgb(56 168 208 / 24%);
+}
+
+.teloboros-specs__table-scroll {
+  border-color: rgb(24 88 122 / 28%);
+  background: rgb(255 255 255 / 46%);
+  box-shadow:
+    inset 0 1px 0 rgb(255 255 255 / 82%),
+    0 10px 26px -14px rgb(11 32 48 / 16%);
+}
+
+.teloboros-specs thead th {
+  background: linear-gradient(180deg, #d7eff5 0%, #bfe2ec 100%);
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 74%);
+}
+
+.teloboros-archive__chapter {
+  border-color: rgb(24 88 122 / 24%);
+  box-shadow:
+    inset 0 1px 0 rgb(255 255 255 / 72%),
+    0 8px 20px -14px rgb(11 32 48 / 16%);
+}
+
+.teloboros-archive__chapter:hover {
+  border-color: rgb(32 118 158 / 48%);
+  box-shadow:
+    inset 3px 0 0 rgb(42 142 184 / 82%),
+    inset 0 1px 0 rgb(255 255 255 / 86%),
+    0 14px 28px -14px rgb(11 32 48 / 22%);
+}
+
+.teloboros-archive__chapter[open] {
+  border-color: rgb(32 118 158 / 54%);
+  box-shadow:
+    inset 3px 0 0 rgb(188 138 44 / 86%),
+    inset 0 1px 0 rgb(255 255 255 / 88%),
+    0 16px 32px -14px rgb(11 32 48 / 24%);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  html:not([data-world-effects="economy"]) .teloboros-archive__chapter {
+    transition:
+      translate 200ms cubic-bezier(0.22, 1, 0.36, 1),
+      border-color 180ms ease,
+      box-shadow 220ms ease,
+      background-color 180ms ease;
+  }
+
+  html:not([data-world-effects="economy"]) .teloboros-archive__chapter:hover {
+    translate: 0 -1.5px;
+  }
+}
+
+@media (forced-colors: active) {
+  .teloboros-specs,
+  .teloboros-archive,
+  .teloboros-specs__table-scroll,
+  .teloboros-specs thead th,
+  .teloboros-archive__chapter {
+    background-image: none;
+    box-shadow: none;
+    border-color: ButtonBorder;
+  }
+}

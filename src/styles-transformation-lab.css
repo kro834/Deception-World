@@ -2166,3 +2166,65 @@ html[data-family="utility"] body .transformation-lab :is(.lab-title p, .tl-part-
     box-shadow: none;
   }
 }
+/* ==========================================================================
+   Wave-13: Transformation Lab Harmonic Dial & Console Illumination
+   ========================================================================== */
+
+.transformation-lab .lab-topbar {
+  border-bottom-color: rgba(96, 226, 255, 0.38);
+  box-shadow:
+    inset 0 1px 0 rgba(224, 250, 255, 0.28),
+    0 14px 32px -14px rgba(2, 6, 16, 0.86);
+}
+
+.transformation-lab :is(.lab-setup, .lab-controls) {
+  border-color: rgba(98, 226, 255, 0.42);
+  background-image:
+    radial-gradient(100% 75% at 50% 0%, rgba(76, 228, 255, 0.14) 0%, transparent 66%),
+    linear-gradient(180deg, rgba(14, 25, 44, 0.96) 0%, rgba(7, 13, 25, 0.99) 100%);
+  box-shadow:
+    inset 0 1px 0 rgba(224, 250, 255, 0.34),
+    inset 0 -1px 0 rgba(246, 198, 108, 0.2),
+    0 18px 38px -14px rgba(2, 6, 16, 0.88),
+    0 0 24px -8px rgba(76, 228, 255, 0.28);
+}
+
+.transformation-lab .lab-transport button:not(:disabled) {
+  border-color: rgba(118, 232, 255, 0.46);
+  box-shadow:
+    inset 0 1px 0 rgba(236, 252, 255, 0.4),
+    0 8px 20px -8px rgba(2, 6, 16, 0.82),
+    0 0 18px -6px rgba(76, 228, 255, 0.3);
+}
+
+.transformation-lab .lab-transport button:not(:disabled):hover,
+.transformation-lab .lab-transport button:not(:disabled):focus-visible {
+  border-color: rgba(246, 198, 108, 0.82);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 248, 224, 0.56),
+    0 12px 26px -8px rgba(2, 6, 16, 0.9),
+    0 0 24px -4px rgba(246, 198, 108, 0.38);
+}
+
+.transformation-lab .tl-part-record {
+  border-color: rgba(96, 222, 252, 0.34);
+  box-shadow:
+    inset 3px 0 0 rgba(76, 228, 255, 0.74),
+    inset 0 1px 0 rgba(224, 250, 255, 0.24),
+    0 12px 28px -12px rgba(2, 6, 16, 0.84);
+}
+
+@media (prefers-reduced-transparency: reduce), (prefers-contrast: more) {
+  .transformation-lab :is(.lab-setup, .lab-controls, .tl-part-record) {
+    background-image: none;
+    box-shadow: none;
+  }
+}
+
+@media (forced-colors: active) {
+  .transformation-lab :is(.lab-topbar, .lab-setup, .lab-controls, .lab-transport button, .tl-part-record) {
+    background-image: none;
+    box-shadow: none;
+    border-color: CanvasText;
+  }
+}

@@ -2222,3 +2222,203 @@ html[data-family="world"]:not(#r):not(#r):not(#r):not(#r):not(#r)
     scale: 1;
   }
 }
+/* ==========================================================================
+   Wave-13: World Ring Hub, Horological Rider Dial & Double-Bezel Cards
+   ========================================================================== */
+html[data-family="world"] body #top.world-artwork-hero .world-poster-media {
+  border: 1px solid transparent;
+  background:
+    radial-gradient(ellipse 84% 66% at 50% 24%, rgba(56, 189, 248, 0.22) 0%, rgba(15, 23, 42, 0.76) 58%, rgba(3, 7, 18, 0.96) 100%) padding-box,
+    linear-gradient(140deg, rgba(224, 242, 254, 0.78) 0%, rgba(56, 189, 248, 0.56) 36%, rgba(129, 140, 248, 0.44) 68%, rgba(251, 191, 36, 0.72) 100%) border-box;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.46),
+    inset 0 -2px 0 rgba(2, 6, 23, 0.9),
+    inset 0 0 34px rgba(56, 189, 248, 0.2),
+    0 20px 40px -10px rgba(2, 6, 23, 0.92),
+    0 0 36px rgba(56, 189, 248, 0.28);
+}
+
+html[data-family="world"] body .world-hub-card,
+html[data-family="world"] body .episode-pickup-item,
+html[data-family="world"] body .episode-card-surface {
+  border: 1px solid transparent;
+  background:
+    linear-gradient(168deg, rgba(15, 25, 48, 0.95) 0%, rgba(8, 14, 30, 0.98) 62%, rgba(4, 8, 20, 0.99) 100%) padding-box,
+    linear-gradient(135deg, rgba(186, 230, 253, 0.64) 0%, rgba(56, 189, 248, 0.36) 45%, rgba(129, 140, 248, 0.32) 74%, rgba(245, 158, 11, 0.52) 100%) border-box;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.32),
+    inset 0 -2px 0 rgba(2, 6, 23, 0.88),
+    inset 0 0 24px rgba(56, 189, 248, 0.12),
+    0 16px 36px -8px rgba(2, 6, 23, 0.88),
+    0 0 26px rgba(56, 189, 248, 0.18);
+}
+
+html[data-family="world"] body .world-hub-card:hover,
+html[data-family="world"] body .world-hub-card:focus-within,
+html[data-family="world"] body .episode-pickup-item:hover,
+html[data-family="world"] body .episode-pickup-item:focus-within,
+html[data-family="world"] body .episode-card-surface:hover,
+html[data-family="world"] body .episode-card-surface:focus-within {
+  background:
+    linear-gradient(168deg, rgba(20, 36, 68, 0.97) 0%, rgba(10, 19, 40, 0.99) 60%, rgba(5, 10, 24, 1) 100%) padding-box,
+    linear-gradient(135deg, rgba(240, 249, 255, 0.95) 0%, rgba(56, 189, 248, 0.86) 42%, rgba(165, 180, 252, 0.74) 72%, rgba(251, 191, 36, 0.88) 100%) border-box;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.66),
+    inset 0 -2px 0 rgba(2, 6, 23, 0.84),
+    inset 0 0 30px rgba(56, 189, 248, 0.24),
+    0 20px 40px -8px rgba(2, 6, 23, 0.94),
+    0 0 38px rgba(56, 189, 248, 0.38);
+}
+
+html[data-family="world"] body .rider-console {
+  border: 1px solid transparent;
+  background:
+    radial-gradient(ellipse 90% 48% at 50% 0%, rgba(56, 189, 248, 0.2) 0%, transparent 68%) padding-box,
+    linear-gradient(180deg, rgba(11, 19, 38, 0.97) 0%, rgba(5, 10, 22, 0.99) 100%) padding-box,
+    linear-gradient(135deg, rgba(186, 230, 253, 0.74) 0%, rgba(56, 189, 248, 0.52) 38%, rgba(129, 140, 248, 0.48) 70%, rgba(251, 191, 36, 0.72) 100%) border-box;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.42),
+    inset 0 -3px 0 rgba(2, 6, 23, 0.92),
+    inset 0 0 36px rgba(56, 189, 248, 0.18),
+    0 22px 42px -10px rgba(2, 6, 23, 0.94),
+    0 0 36px rgba(56, 189, 248, 0.26);
+}
+
+html[data-family="world"] body .rider-ring-dial {
+  border: 2px solid transparent;
+  background:
+    radial-gradient(
+      circle at 50% 50%,
+      rgba(3, 8, 22, 0.94) 0%,
+      rgba(7, 16, 38, 0.84) 56%,
+      rgba(56, 189, 248, 0.28) 67%,
+      rgba(248, 250, 252, 0.66) 69%,
+      rgba(6, 13, 30, 0.96) 72%,
+      rgba(3, 7, 18, 0.98) 100%
+    ) padding-box,
+    conic-gradient(
+      from 210deg at 50% 50%,
+      rgba(15, 23, 42, 0.88) 0deg,
+      rgba(56, 189, 248, 0.95) 48deg,
+      rgba(248, 250, 252, 0.98) 74deg,
+      rgba(129, 140, 248, 0.88) 128deg,
+      rgba(15, 23, 42, 0.9) 182deg,
+      rgba(251, 191, 36, 0.92) 238deg,
+      rgba(248, 250, 252, 0.96) 264deg,
+      rgba(56, 189, 248, 0.92) 318deg,
+      rgba(15, 23, 42, 0.88) 360deg
+    ) border-box;
+  box-shadow:
+    inset 0 0 32px rgba(56, 189, 248, 0.32),
+    inset 0 2px 0 rgba(255, 255, 255, 0.54),
+    0 0 40px rgba(56, 189, 248, 0.4),
+    0 16px 38px -8px rgba(2, 6, 23, 0.92);
+}
+
+html[data-family="world"] body .wa-person {
+  border: 1px solid transparent;
+  background:
+    linear-gradient(165deg, rgba(15, 24, 46, 0.94) 0%, rgba(7, 13, 28, 0.98) 100%) padding-box,
+    linear-gradient(135deg, rgba(148, 163, 184, 0.54) 0%, rgba(56, 189, 248, 0.44) 54%, rgba(245, 158, 11, 0.46) 100%) border-box;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.28),
+    inset 0 -2px 0 rgba(2, 6, 23, 0.86),
+    0 12px 28px -6px rgba(2, 6, 23, 0.86);
+}
+
+html[data-family="world"] body .wa-person:hover,
+html[data-family="world"] body .wa-person:focus-within {
+  background:
+    linear-gradient(165deg, rgba(22, 37, 68, 0.97) 0%, rgba(10, 18, 38, 0.99) 100%) padding-box,
+    linear-gradient(135deg, rgba(240, 249, 255, 0.92) 0%, rgba(56, 189, 248, 0.84) 52%, rgba(251, 191, 36, 0.82) 100%) border-box;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.58),
+    inset 0 0 22px rgba(56, 189, 248, 0.22),
+    0 16px 34px -6px rgba(2, 6, 23, 0.92),
+    0 0 30px rgba(56, 189, 248, 0.34);
+}
+
+@keyframes w13-ring-world-panel-arrive {
+  0% {
+    opacity: 0;
+    translate: 0 16px;
+    scale: 0.975;
+  }
+  100% {
+    opacity: 1;
+    translate: 0 0;
+    scale: 1;
+  }
+}
+
+@keyframes w13-ring-world-dial-lock {
+  0% {
+    opacity: 0;
+    rotate: -28deg;
+    scale: 0.9;
+  }
+  68% {
+    opacity: 1;
+    rotate: 2.5deg;
+    scale: 1.02;
+  }
+  100% {
+    opacity: 1;
+    rotate: 0deg;
+    scale: 1;
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  html[data-family="world"]:not([data-world-effects="economy"]) body #top.world-artwork-hero .world-poster-media,
+  html[data-family="world"]:not([data-world-effects="economy"]) body .rider-console,
+  html[data-family="world"]:not([data-world-effects="economy"]) body .wa-directory,
+  html[data-family="world"]:not([data-world-effects="economy"]) body .ws-doors {
+    animation: w13-ring-world-panel-arrive 840ms cubic-bezier(0.16, 1, 0.3, 1) 60ms 1 backwards;
+  }
+
+  html[data-family="world"]:not([data-world-effects="economy"]) body .rider-ring-dial {
+    animation: w13-ring-world-dial-lock 980ms cubic-bezier(0.16, 1, 0.3, 1) 120ms 1 backwards;
+    transition:
+      rotate 280ms cubic-bezier(0.16, 1, 0.3, 1),
+      scale 240ms cubic-bezier(0.16, 1, 0.3, 1),
+      opacity 220ms cubic-bezier(0.16, 1, 0.3, 1);
+  }
+
+  html[data-family="world"]:not([data-world-effects="economy"]) body .rider-ring-dial:hover {
+    rotate: 8deg;
+    scale: 1.03;
+  }
+
+  html[data-family="world"]:not([data-world-effects="economy"]) body .world-hub-card,
+  html[data-family="world"]:not([data-world-effects="economy"]) body .episode-pickup-item,
+  html[data-family="world"]:not([data-world-effects="economy"]) body .episode-card-surface,
+  html[data-family="world"]:not([data-world-effects="economy"]) body .wa-person {
+    transition:
+      translate 210ms cubic-bezier(0.16, 1, 0.3, 1),
+      scale 210ms cubic-bezier(0.16, 1, 0.3, 1),
+      opacity 210ms cubic-bezier(0.16, 1, 0.3, 1);
+  }
+
+  html[data-family="world"]:not([data-world-effects="economy"]) body .world-hub-card:hover,
+  html[data-family="world"]:not([data-world-effects="economy"]) body .episode-pickup-item:hover,
+  html[data-family="world"]:not([data-world-effects="economy"]) body .episode-card-surface:hover,
+  html[data-family="world"]:not([data-world-effects="economy"]) body .wa-person:hover {
+    translate: 0 -3px;
+    scale: 1.014;
+  }
+}
+
+@media (forced-colors: active) {
+  html[data-family="world"] body #top.world-artwork-hero .world-poster-media,
+  html[data-family="world"] body .world-hub-card,
+  html[data-family="world"] body .episode-pickup-item,
+  html[data-family="world"] body .episode-card-surface,
+  html[data-family="world"] body .rider-console,
+  html[data-family="world"] body .rider-ring-dial,
+  html[data-family="world"] body .wa-person {
+    background-image: none;
+    box-shadow: none;
+    border: 1px solid ButtonBorder;
+  }
+}
