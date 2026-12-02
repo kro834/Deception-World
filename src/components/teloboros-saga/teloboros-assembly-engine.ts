@@ -3,6 +3,7 @@
 import { createTeloborosCircuit } from "./teloboros-circuit.ts";
 import { registerArmorSeams, seamTime } from "./teloboros-armor-seams.ts";
 import { createLiquidSuit, planLiquidPlates } from "./teloboros-liquid.ts";
+import { PLAYHEAD, ScrollPlayhead } from "../../lib/scroll-playhead.js";
 
 export const ASSEMBLY_DURATION_MS = 11500;
 export const ASSEMBLY_PHASES = [
@@ -321,6 +322,15 @@ export function mountTeloborosAssembly(root: HTMLElement, options: { form: Assem
   const nav = root.closest(".tb-page")?.querySelector<HTMLElement>(".tb-nav-shell");
   if (!canvas || !still || !range || !play || !link) return { dispose: () => {}, setForm: (_form: AssemblyForm) => {} };
   const media = window.matchMedia("(prefers-reduced-motion: reduce)");
+  // Smooth as Rexonance (owner, 2026-12-02: 「レクソナンスの様な滑らかさに」):
+  // the scroll is drawn through the same playhead, a critically damped
+  // spring chasing the scroll's progress (src/lib/scroll-playhead.js), so a
+  // wheel's notch or a fling's long frame plays as a motion, not a cut.
+  // Every frame is still drawn at a progress, closed-form; the seek, play
+  // and phase buttons are direct.
+  const coarse = window.matchMedia("(pointer: coarse)");
+  const head = new ScrollPlayhead();
+  let headStamp = 0;
   let state: AssemblyState = { progress: 1, mode: media.matches ? "manual" : "scroll", reduced: media.matches };
   let renderer: Renderer | null = null;
   let detail = false;
@@ -389,7 +399,11 @@ export function mountTeloborosAssembly(root: HTMLElement, options: { form: Assem
     if (disposed || !visible || document.hidden) { last = 0; return; }
     if (needsResize) { measureInset(); renderer?.resize(); needsResize = false; dirty = true; }
     if (state.mode === "scroll") {
-      const next = reduceAssembly(state, { type: "scroll", progress: scrollProgress() });
+      const dt = headStamp && now > headStamp ? now - headStamp : 1000 / 60;
+      headStamp = now;
+      const target = scrollProgress();
+      const shown = state.reduced ? head.snap(target) : head.follow(target, dt, coarse.matches ? PLAYHEAD.omegaTouch : PLAYHEAD.omega);
+      const next = reduceAssembly(state, { type: "scroll", progress: shown });
       dirty ||= next.progress !== state.progress;
       state = next;
     } else if (state.mode === "play" && renderer) {
@@ -412,6 +426,9 @@ export function mountTeloborosAssembly(root: HTMLElement, options: { form: Assem
     }
     if (state.mode === "play" && renderer) schedule();
     else last = 0;
+    // The playhead still easing onto the scroll: the next frame follows on.
+    if (state.mode === "scroll" && !head.settled) schedule();
+    else headStamp = 0;
   }
   const loadForm = (form: AssemblyForm, existing?: HTMLImageElement) => {
     const request = ++generation;
@@ -485,7 +502,7 @@ export function mountTeloborosAssembly(root: HTMLElement, options: { form: Assem
     dirty = true;
     schedule();
   });
-  listen(link, "click", () => dispatch({ type: "link", progress: scrollProgress() }));
+  listen(link, "click", () => { head.reset(); dispatch({ type: "link", progress: scrollProgress() }); });
   phases.forEach((button, i) => listen(button, "click", () => dispatch({ type: "seek", progress: ASSEMBLY_PHASES[i].at })));
   forms.forEach((button) => listen(button, "click", () => {
     const form = button.dataset.assemblyForm as AssemblyForm;
@@ -509,7 +526,7 @@ export function mountTeloborosAssembly(root: HTMLElement, options: { form: Assem
     if (!observer) visibility();
     if (state.mode === "scroll") { dirty = true; schedule(); }
   });
-  listen(window, "resize", () => { needsResize = true; visibility(); });
+  listen(window, "resize", () => { needsResize = true; head.reset(); visibility(); });
   listen(document, "visibilitychange", visibility);
   listen(window, "pageshow", () => { needsResize = true; visibility(); });
   listen(window, "pagehide", stop);

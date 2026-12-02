@@ -462,6 +462,31 @@ test("the liquid needs no optional sheet: the page never requests the nanite cel
   } finally { env.restore(); }
 });
 
+test("a scroll step plays through the Rexonance playhead and settles exactly on the scroll", () => {
+  const env = environment();
+  try {
+    env.root.box.top = -512;
+    env.frame(16);
+    assert.equal(env.range.value, "320", "the first frame snaps to the scroll");
+    assert.equal(env.frames.size, 0);
+    env.root.box.top = -560;
+    env.win.fire("scroll");
+    env.frame(32);
+    const eased = Number(env.range.value);
+    assert.ok(eased > 320 && eased < 340, "a notch plays as a motion, not a cut: " + eased);
+    assert.equal(env.frames.size, 1, "the playhead follows on");
+    let now = 32;
+    for (let guard = 0; env.frames.size && guard < 120; guard++) env.frame(now += 16);
+    assert.equal(env.range.value, "350", "and lands on the scroll itself");
+    assert.equal(env.frames.size, 0, "settled: no perpetual frame");
+    // A seek is direct, as before.
+    env.range.value = "700";
+    env.range.fire("input");
+    env.frame(now += 16);
+    assert.equal(env.range.value, "700");
+  } finally { env.restore(); }
+});
+
 test("inspecting a joint preserves the painted scroll frame until the viewport or progress changes", () => {
   const env = environment();
   try {

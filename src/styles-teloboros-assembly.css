@@ -16,6 +16,14 @@ html[data-mode="world"]:not([data-loading]):not([data-dialog-open]):not([data-ra
 }
 .tb-assembly *, .tb-assembly *::before, .tb-assembly *::after { box-sizing: border-box; }
 .tb-assembly[data-enhanced="true"] { min-height: 230svh; }
+/* Smooth as Rexonance (owner, 2026-12-02: 「レクソナンスの様な滑らかさに」):
+   the scroll suit-up gets the same travel as Rexonance's runway, so a swipe
+   or a wheel's notch moves the liquid as far. Reduced motion keeps the
+   short stage (its suit stands finished). */
+.tb-assembly[data-enhanced="true"]:not([data-reduced="true"]) { min-height: max(2400px, 420svh); }
+@media (max-width: 760px), (max-width: 1099.98px) and (orientation: portrait) {
+  .tb-assembly[data-enhanced="true"]:not([data-reduced="true"]) { min-height: max(1950px, 360svh); }
+}
 .tb-assembly__sticky {
   position: relative;
   display: grid;
