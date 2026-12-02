@@ -102,6 +102,8 @@ export function TeloborosSaga() {
       <TeloborosFinishers />
       <TeloborosArchive />
       <footer className="tb-footer tb-inner">
+        <img className="tb-footer-art" src="/teloboros-saga/armor.webp" width={1024} height={1536} alt=""
+          aria-hidden="true" loading="lazy" decoding="async" />
         <GuardedLink to="/riders/saga" assets={[]} className="tb-dossier-link">
           月城悠真の人物資料へ <span aria-hidden="true">↗</span>
         </GuardedLink>

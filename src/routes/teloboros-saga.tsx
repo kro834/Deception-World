@@ -6,6 +6,7 @@ import teloborosCss from "@/styles-teloboros-saga.css?url";
 import assemblyCss from "@/styles-teloboros-assembly.css?url";
 import archiveCss from "@/styles-teloboros-archive.css?url";
 import finishersCss from "@/styles-teloboros-finishers.css?url";
+import editionCss from "@/styles-teloboros-edition.css?url";
 
 const title = "テロボロスサーガ｜TELOBOROS SAGA — Deception World";
 const description =
@@ -27,6 +28,9 @@ export const Route = createFileRoute("/teloboros-saga")({
       { rel: "stylesheet", href: assemblyCss },
       { rel: "stylesheet", href: finishersCss },
       { rel: "stylesheet", href: archiveCss },
+      // The edition (2026-12-02): the Rexonance type system and materials in
+      // Teloboros' colours. Last of the page's sheets; it wins by order.
+      { rel: "stylesheet", href: editionCss },
       {
         rel: "preload",
         as: "image",

@@ -1,0 +1,994 @@
+/* ================================================================
+   EDITION — Teloboros, brushed up to the Rexonance standard
+   (owner, 2026-12-02: 「サイトデザインもレクソナンス準拠に大幅ブラッシュアップ
+   して」「フォントも」).
+
+   The sister of the Rexonance special: the same type system and the same
+   materials, in Teloboros' own colours (water-blue and deep blue, the
+   crimson and violet crystals, gold edges, a starfield, the spiral ring of
+   the ouroboros). Linked last on /teloboros-saga, after the page's own
+   sheets, so it wins by order at equal weight; every rule is scoped to
+   .tb-page. Nothing here touches the suit-up engine's canvas, its liquid
+   layers or its timing, and no rule adds text.
+
+   TYPE (the Rexonance roles, styles-rexonance-type-20261021.css / -forge):
+   - DISPLAY: the forged face (rexonance-forge woff2, here "Teloboros
+     Display") for Latin and figures inside a heavy Japanese gothic
+     (Hiragino Kaku Gothic ProN, Hiragino Sans, Yu Gothic, Noto Sans JP),
+     800, cut close with palt. Every title. The 19:24 cosmic fill (--tb-fill,
+     src/lib/teloboros-sparkle.ts) stays on the display lettering.
+   - LEDE: the same gothic at 500 for the lines under titles.
+   - PRINTED: Noto Sans JP for the owner's prose: plain colour, AA or better.
+   - CARVED: Zen Kaku Gothic New 700 for buttons, tabs and row labels.
+   - ETCHED: Michroma (the site's HUD subset) with "Teloboros Etch" (the
+     rexonance-etch woff2: a-z and !) for Latin instrument labels and the
+     transformation call.
+   - FORGED: tabular figures in the forged face.
+
+   MATERIALS: dark glass plates painted without backdrop-filter (gradients
+   and inset light: nothing samples the pinned canvas), a top rail in the
+   page's light (ice, violet, gold), pill controls with a lit ring, the
+   starfield ground. Arrivals stay the ring system's (ring-motion.js); the
+   disclosures spring open with the ring system's expansion keyframes.
+   ================================================================ */
+
+@font-face {
+  font-family: "Teloboros Etch";
+  src: url("/fonts/rexonance-etch-20261016.woff2") format("woff2");
+  font-weight: 400;
+  font-style: normal;
+  font-display: swap;
+  unicode-range: U+0021, U+0061-007A;
+}
+
+/* Until the forged face arrives: a local grotesque scaled to its metrics
+   (the values of styles-rexonance-forge.css), so a late swap never moves a
+   line. */
+@font-face {
+  font-family: "Teloboros Display Fallback";
+  src: local("Arial"), local("ArialMT"), local("Helvetica Neue"), local("Roboto");
+  font-weight: 300 500;
+  font-display: swap;
+  size-adjust: 109%;
+  ascent-override: 104%;
+  descent-override: 40%;
+  line-gap-override: 0%;
+  unicode-range: U+0020-007E, U+00B7, U+00D7, U+2212;
+}
+@font-face {
+  font-family: "Teloboros Display Fallback";
+  src: local("Arial Bold"), local("Arial-BoldMT"), local("Helvetica Neue Bold"), local("HelveticaNeue-Bold"), local("Roboto Bold");
+  font-weight: 600 800;
+  font-display: swap;
+  size-adjust: 109%;
+  ascent-override: 104%;
+  descent-override: 40%;
+  line-gap-override: 0%;
+  unicode-range: U+0020-007E, U+00B7, U+00D7, U+2212;
+}
+
+/* ---------- Tokens ---------- */
+.tb-page.tb-page {
+  /* Faces (the Rexonance stacks). */
+  --tbt-display: "Teloboros Display", "Hiragino Kaku Gothic ProN", "Hiragino Sans", "Yu Gothic", "Noto Sans JP", system-ui, sans-serif;
+  --tbt-lede: "Hiragino Kaku Gothic ProN", "Hiragino Sans", "Yu Gothic", "Noto Sans JP", system-ui, sans-serif;
+  --tbt-sans: "Noto Sans JP", "Zen Kaku Gothic New", "Hiragino Sans", "Yu Gothic", system-ui, sans-serif;
+  --tbt-gothic: "Zen Kaku Gothic New", "Noto Sans JP", "Hiragino Sans", "Yu Gothic", system-ui, sans-serif;
+  --tbt-forge: "Teloboros Display", "Teloboros Display Fallback", "Zen Kaku Gothic New", "Noto Sans JP", sans-serif;
+  --tbt-etch: "Michroma", "Teloboros Etch", "Oxanium", "Noto Sans JP", sans-serif;
+  --tb-latin: var(--tbt-forge);
+  --tb-serif: var(--tbt-display);
+
+  /* Text tiers on the page's ink (#070c16): 18.6:1, 14.6:1, 8.9:1. */
+  --tbt-text-1: #f7f9fc;
+  --tbt-text-2: #d6e0ea;
+  --tbt-text-3: #a2b1c0;
+  --tbt-kicker: #9ce9ff;
+  --tbt-ice: #a9e4f8;
+  --tbt-water: #6fcff2;
+  --tbt-deep: #2a62c9;
+  --tbt-violet: #a58bff;
+  --tbt-crimson: #c83a62;
+  --tbt-gold: #ecd08f;
+  --tbt-gold-deep: #b98a3e;
+
+  /* Scale: the Rexonance steps. */
+  --tbt-step--1: 12px;
+  --tbt-step-0: 14px;
+  --tbt-step-1: 16px;
+  --tbt-step-2: clamp(17px, 0.3vw + 14px, 18px);
+  --tbt-step-3: clamp(20px, 0.6vw + 15px, 24px);
+  --tbt-step-4: clamp(24px, 1.1vw + 16px, 34px);
+  --tbt-step-5: clamp(36px, 2.8vw + 24px, 68px);
+  --tbt-step-6: clamp(44px, 5.4vw + 14px, 104px);
+  --tbt-track-display: 0.045em;
+  --tbt-track-lede: 0.05em;
+  --tbt-track-kicker: 0.3em;
+  --tbt-track-label: 0.12em;
+  --tbt-track-button: 0.1em;
+
+  /* Materials. */
+  --tbt-rail: linear-gradient(90deg, transparent, var(--tbt-water) 14%, #dff6ff 30%, var(--tbt-violet) 58%, var(--tbt-gold) 82%, transparent);
+  --tbt-glass:
+    radial-gradient(120% 70% at 10% 0%, rgb(111 207 242 / 12%), transparent 62%),
+    radial-gradient(90% 70% at 100% 100%, rgb(165 139 255 / 10%), transparent 66%),
+    linear-gradient(180deg, rgb(22 37 60 / 72%), rgb(9 15 27 / 84%) 58%, rgb(6 10 19 / 90%));
+  --tbt-glass-edge: rgb(169 228 248 / 17%);
+  --tbt-glass-shadow:
+    inset 0 1px 0 rgb(255 255 255 / 10%),
+    inset 0 0 0 1px rgb(255 255 255 / 2.5%),
+    0 36px 72px -36px rgb(0 0 0 / 82%),
+    0 0 46px -26px rgb(86 160 255 / 34%);
+  --tbt-lens:
+    radial-gradient(120% 120% at 22% 0%, rgb(111 207 242 / 30%), transparent 62%),
+    radial-gradient(88% 76% at 86% 100%, rgb(165 139 255 / 18%), transparent 66%),
+    linear-gradient(180deg, #16263b, #08101c);
+  --tbt-gold-face: linear-gradient(100deg, #fff8e6 0%, #f4dca2 34%, #ecd08f 52%, #d9e9ff 100%);
+  --tbt-spiral: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 200 200'%3E%3Cdefs%3E%3ClinearGradient id='a' x1='0' y1='0' x2='1' y2='1'%3E%3Cstop offset='0' stop-color='%23a9e4f8'/%3E%3Cstop offset='.55' stop-color='%23a58bff'/%3E%3Cstop offset='1' stop-color='%23ecd08f'/%3E%3C/linearGradient%3E%3C/defs%3E%3Cg fill='none' stroke='url(%23a)' stroke-linecap='round'%3E%3Cpath d='M100 6a94 94 0 1 1-66.5 27.5' stroke-width='.8'/%3E%3Cpath d='M100 20a80 80 0 1 1-56.6 23.4' stroke-width='.45' opacity='.55'/%3E%3Cpath d='M100 34a66 66 0 1 1-46.7 19.3' stroke-width='.3' opacity='.35'/%3E%3C/g%3E%3Ccircle cx='33.5' cy='33.5' r='2.4' fill='%23ecd08f'/%3E%3Ccircle cx='100' cy='6' r='1.3' fill='%23dff6ff'/%3E%3C/svg%3E");
+
+  color: var(--tbt-text-1);
+  /* The ground: a fine starfield over the deep blue ink. Static tiles. */
+  background:
+    radial-gradient(circle at 20% 30%, rgb(255 255 255 / 62%) 0 .7px, transparent 1.4px) 0 0 / 173px 151px,
+    radial-gradient(circle at 70% 60%, rgb(200 232 255 / 48%) 0 .6px, transparent 1.3px) 41px 77px / 211px 197px,
+    radial-gradient(circle at 40% 80%, rgb(222 206 255 / 44%) 0 .8px, transparent 1.5px) 97px 23px / 263px 239px,
+    #070c16;
+  font-feature-settings: "palt" 1, "kern" 1;
+  font-kerning: normal;
+}
+
+/* ---------- Type roles ---------- */
+.tb-page.tb-page :is(.tb-rider-name, .tb-overview h2, .tb-finishers h2, .tb-assembly h2,
+  .teloboros-specs__header h2, .teloboros-archive__header h2, .tb-tactic figcaption strong,
+  .teloboros-archive__chapter summary h3, .tb-dossier-link) {
+  font-family: var(--tbt-display);
+  font-weight: 800;
+  font-synthesis: none;
+  -webkit-font-smoothing: antialiased;
+}
+.tb-page.tb-page :is(.tb-overview h2, .tb-finishers h2, .tb-assembly h2, .teloboros-specs__header h2, .teloboros-archive__header h2) {
+  font-size: var(--tbt-step-5);
+  line-height: 1.2;
+  letter-spacing: var(--tbt-track-display);
+}
+
+/* ---------- The bar ---------- */
+.tb-page.tb-page .tb-nav-shell {
+  background:
+    linear-gradient(180deg, rgb(12 21 35 / 96%), rgb(6 11 20 / 95%));
+  box-shadow: inset 0 -1px 0 rgb(169 228 248 / 12%), 0 10px 30px -18px rgb(0 0 0 / 80%);
+}
+.tb-page.tb-page .tb-nav-shell::after {
+  position: absolute;
+  inset: auto 0 0;
+  height: 1px;
+  background: var(--tbt-rail);
+  opacity: .55;
+  pointer-events: none;
+  content: "";
+}
+/* Where the reader is, as Rexonance's bar shows it: a lit line that grows
+   with the page (a scroll timeline; transform only). */
+@supports (animation-timeline: scroll(root block)) {
+  .tb-page.tb-page .tb-nav-shell::before {
+    position: absolute;
+    inset: auto 0 0;
+    height: 2px;
+    background: linear-gradient(90deg, var(--tbt-water), #e8f8ff 40%, var(--tbt-violet) 72%, var(--tbt-gold));
+    transform: scaleX(0);
+    transform-origin: 0 50%;
+    pointer-events: none;
+    content: "";
+    animation: tb-reading linear both;
+    animation-timeline: scroll(root block);
+  }
+  @keyframes tb-reading { to { transform: scaleX(1); } }
+}
+.tb-page.tb-page .tb-world-back {
+  gap: .85em;
+  font: 400 12px/1.2 var(--tbt-etch);
+  letter-spacing: var(--tbt-track-label);
+  color: var(--tbt-text-2);
+}
+.tb-page.tb-page .tb-world-back span {
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  background: var(--tbt-lens);
+  box-shadow: inset 0 0 0 1px rgb(169 228 248 / 34%), 0 0 16px -6px rgb(111 207 242 / 60%);
+  color: var(--tbt-ice);
+  font: 400 16px/1 system-ui, sans-serif;
+}
+.tb-page.tb-page .tb-chapters {
+  flex: 0 1 auto;
+  margin-left: auto;
+  gap: 2px;
+  padding: 3px;
+  border-radius: 999px;
+  background: linear-gradient(180deg, rgb(255 255 255 / 4%), rgb(255 255 255 / 1.5%));
+  box-shadow: inset 0 0 0 1px rgb(169 228 248 / 16%), inset 0 1px 0 rgb(255 255 255 / 6%);
+}
+.tb-page.tb-page .tb-chapters a {
+  min-height: 44px;
+  padding-inline: clamp(12px, 1.3vw, 20px);
+  border-radius: 999px;
+  color: var(--tbt-text-2);
+  font: 500 13px/1.2 var(--tbt-sans);
+  letter-spacing: var(--tbt-track-label);
+}
+.tb-page.tb-page .tb-chapters a[aria-current="location"] {
+  color: #fff;
+  background: var(--tbt-lens);
+  box-shadow: inset 0 0 0 1px rgb(169 228 248 / 55%), inset 0 1px 0 rgb(255 255 255 / 16%), 0 0 18px -6px rgb(111 207 242 / 70%);
+}
+.tb-page.tb-page .tb-chapters a[aria-current="location"]::after {
+  inset: auto 28% 7px;
+  height: 2px;
+  border-radius: 2px;
+  background: linear-gradient(90deg, var(--tbt-water), var(--tbt-violet));
+}
+@media (hover: hover) {
+  .tb-page.tb-page .tb-chapters a:not([aria-current]):hover { color: #fff; background: rgb(169 228 248 / 8%); }
+}
+@media (max-width: 700px) {
+  .tb-page.tb-page .tb-nav-bar { grid-template-rows: 52px 50px; }
+  .tb-page.tb-page .tb-chapters {
+    align-self: start;
+    margin: 0;
+    justify-content: stretch;
+    gap: 0;
+  }
+  .tb-page.tb-page .tb-chapters a {
+    flex: 1 1 auto;
+    min-width: 44px;
+    padding-inline: 2px;
+    font-size: 12.5px;
+    letter-spacing: .02em;
+  }
+  .tb-page.tb-page .tb-chapters a[aria-current="location"]::after { inset-inline: 22%; bottom: 5px; }
+  .tb-page.tb-page { --tb-nav-height: 102px; }
+}
+
+/* ---------- The hero ---------- */
+.tb-page.tb-page .tb-hero {
+  background:
+    radial-gradient(ellipse 60% 70% at 18% 92%, rgb(var(--tb-light) / 22%), transparent 60%),
+    radial-gradient(ellipse 46% 52% at 70% 18%, rgb(42 98 201 / 18%), transparent 70%),
+    radial-gradient(ellipse 34% 40% at 92% 86%, rgb(200 58 98 / 10%), transparent 70%),
+    linear-gradient(111deg, rgb(16 27 43 / 92%), rgb(7 12 22 / 70%) 47%, rgb(5 8 15 / 88%) 80%);
+}
+/* The spiral ring of the ouroboros around the figure: one static drawing. */
+.tb-page.tb-page .tb-hero-art::before {
+  position: absolute;
+  z-index: 1;
+  left: 50%;
+  top: 46%;
+  width: min(118%, 900px);
+  aspect-ratio: 1;
+  background: var(--tbt-spiral) center / contain no-repeat;
+  opacity: .62;
+  transform: translate(-50%, -50%) rotate(-18deg);
+  pointer-events: none;
+  content: "";
+}
+.tb-page.tb-page .tb-hero[data-form="ultra"] .tb-hero-art::before { transform: translate(-50%, -50%) rotate(42deg); }
+/* The copy on its glass plate, as Rexonance's title plate. */
+.tb-page.tb-page .tb-hero-copy {
+  --tb-plate-x: clamp(26px, 3vw, 52px);
+  --tb-plate-y: clamp(28px, 3.2vw, 54px);
+  isolation: isolate;
+}
+.tb-page.tb-page .tb-hero-copy::before {
+  position: absolute;
+  z-index: -1;
+  inset: calc(clamp(58px, 6vw, 104px) - var(--tb-plate-y)) auto calc(clamp(58px, 6vw, 104px) - var(--tb-plate-y)) calc(-1 * var(--tb-plate-x));
+  width: calc(47% + 2 * var(--tb-plate-x));
+  border-radius: 30px;
+  background: var(--tbt-glass);
+  box-shadow: var(--tbt-glass-shadow), inset 0 0 0 1px var(--tbt-glass-edge);
+  pointer-events: none;
+  content: "";
+}
+.tb-page.tb-page .tb-hero-copy::after {
+  position: absolute;
+  z-index: -1;
+  top: calc(clamp(58px, 6vw, 104px) - var(--tb-plate-y));
+  left: calc(-1 * var(--tb-plate-x) + 30px);
+  width: calc(47% + 2 * var(--tb-plate-x) - 60px);
+  height: 1.5px;
+  background: var(--tbt-rail);
+  pointer-events: none;
+  content: "";
+}
+/* The name: the forged Latin above, the Japanese line below, as Rexonance
+   sets REXONANCE SAGA over its hero line (order only; the DOM is unchanged). */
+.tb-page.tb-page .tb-hero h1 { display: flex; flex-direction: column; }
+.tb-page.tb-page .tb-hero h1 .tb-wordmark {
+  order: -1;
+  margin-bottom: .55em;
+  font: 800 clamp(18px, 1.6vw, 28px)/1.1 var(--tbt-forge);
+  letter-spacing: .14em;
+}
+.tb-page.tb-page .tb-rider-series {
+  color: var(--tbt-text-2);
+  font: 700 clamp(13px, 1vw, 15px)/1.5 var(--tbt-gothic);
+  letter-spacing: .3em;
+}
+.tb-page.tb-page .tb-rider-series::before {
+  width: clamp(28px, 2.6vw, 44px);
+  height: 2px;
+  background: linear-gradient(90deg, var(--tbt-gold), var(--tbt-water));
+}
+.tb-page.tb-page .tb-rider-name {
+  margin: .18em 0 0 -.04em;
+  font-size: var(--tbt-step-6);
+  line-height: 1.06;
+  letter-spacing: .02em;
+}
+.tb-page.tb-page .tb-lead {
+  position: relative;
+  width: auto;
+  max-width: 47%;
+  padding-left: 3em;
+  color: var(--tbt-text-1);
+  font: 500 clamp(17px, .9vw + 8px, 23px)/1.75 var(--tbt-lede);
+  letter-spacing: var(--tbt-track-lede);
+}
+.tb-page.tb-page .tb-lead::before {
+  position: absolute;
+  left: 0;
+  top: .82em;
+  width: 2.2em;
+  height: 2px;
+  background: linear-gradient(90deg, var(--tbt-gold), var(--tbt-ice));
+  content: "";
+}
+/* Form pick: a glass capsule; the chosen form is a lit ring in its light. */
+.tb-page.tb-page .tb-form-pick {
+  padding: 4px;
+  border: 0;
+  background: linear-gradient(180deg, rgb(255 255 255 / 5%), rgb(255 255 255 / 1.5%));
+  box-shadow: inset 0 0 0 1px rgb(169 228 248 / 22%), inset 0 1px 0 rgb(255 255 255 / 8%), 0 18px 34px -22px rgb(0 0 0 / 80%);
+}
+.tb-page.tb-page .tb-form-pick button {
+  min-height: 46px;
+  color: var(--tbt-text-2);
+  font: 700 13px/1.2 var(--tbt-gothic);
+  letter-spacing: var(--tbt-track-button);
+}
+.tb-page.tb-page .tb-form-pick button[aria-pressed="true"] {
+  color: #fff;
+  background: var(--tbt-lens);
+  box-shadow: inset 0 0 0 1px rgb(169 228 248 / 60%), inset 0 1px 0 rgb(255 255 255 / 18%), 0 0 20px -6px rgb(111 207 242 / 70%);
+}
+.tb-page.tb-page .tb-form-pick button:nth-child(2)[aria-pressed="true"] {
+  background:
+    radial-gradient(120% 120% at 22% 0%, rgb(165 139 255 / 34%), transparent 62%),
+    radial-gradient(88% 76% at 86% 100%, rgb(200 58 98 / 16%), transparent 66%),
+    linear-gradient(180deg, #1d1838, #0b0a1a);
+  box-shadow: inset 0 0 0 1px rgb(181 160 255 / 62%), inset 0 1px 0 rgb(255 255 255 / 16%), 0 0 20px -6px rgb(165 139 255 / 70%);
+}
+.tb-page.tb-page .tb-form-pick i { background: var(--tbt-water); box-shadow: 0 0 8px rgb(111 207 242 / 80%); }
+.tb-page.tb-page .tb-form-pick button:nth-child(2) i { background: var(--tbt-violet); box-shadow: 0 0 8px rgb(165 139 255 / 80%); }
+.tb-page.tb-page .tb-speed span:first-child {
+  color: var(--tbt-text-3);
+  font: 400 11px/1 var(--tbt-etch);
+  letter-spacing: .24em;
+}
+.tb-page.tb-page .tb-speed span:last-child { color: var(--tbt-text-3); font: 700 12px/1 var(--tbt-gothic); }
+.tb-page.tb-page .tb-speed strong {
+  font: 700 clamp(28px, 2.5vw, 42px)/1 var(--tbt-forge);
+  letter-spacing: -.01em;
+  font-variant-numeric: tabular-nums lining-nums;
+}
+/* The way into the suit-up: Rexonance's primary pill, in gold and ice. */
+.tb-page.tb-page .tb-hero-link {
+  gap: 14px;
+  min-height: 52px;
+  padding: 0 26px 0 6px;
+  border-radius: 999px;
+  background: var(--tbt-gold-face);
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 80%), inset 0 -1px 0 rgb(120 84 26 / 35%), 0 16px 34px -18px rgb(236 208 143 / 55%);
+  color: #08121e;
+  font: 700 14px/1.3 var(--tbt-gothic);
+  letter-spacing: var(--tbt-track-button);
+}
+.tb-page.tb-page .tb-hero-link span {
+  width: 40px;
+  height: 40px;
+  border: 0;
+  background: #0a1422;
+  box-shadow: inset 0 0 0 1px rgb(169 228 248 / 40%);
+  color: var(--tbt-ice);
+}
+@media (hover: hover) {
+  .tb-page.tb-page .tb-hero-link:hover { color: #08121e; box-shadow: inset 0 1px 0 rgb(255 255 255 / 90%), 0 0 0 1px rgb(255 248 230 / 70%), 0 18px 40px -16px rgb(236 208 143 / 75%); }
+  .tb-page.tb-page .tb-form-pick button[aria-pressed="false"]:hover { color: #fff; background: rgb(169 228 248 / 9%); }
+}
+@media (min-width: 701px) and (max-width: 980px) {
+  .tb-page.tb-page .tb-lead { max-width: 48%; }
+  .tb-page.tb-page .tb-hero-copy::before { width: calc(48% + 2 * var(--tb-plate-x)); }
+  .tb-page.tb-page .tb-hero-copy::after { width: calc(48% + 2 * var(--tb-plate-x) - 60px); }
+}
+@media (max-width: 700px) {
+  .tb-page.tb-page .tb-hero-art::before { width: 128%; top: 50%; opacity: .5; }
+  .tb-page.tb-page .tb-hero-copy {
+    --tb-plate-x: 0px;
+    margin: -46px 12px 0;
+    padding: 28px max(16px, calc(var(--tb-gutter) - 12px)) 30px;
+    background: none;
+  }
+  .tb-page.tb-page .tb-hero-copy::before { inset: 0; width: auto; border-radius: 26px; }
+  .tb-page.tb-page .tb-hero-copy::after { top: 0; left: 26px; width: calc(100% - 52px); }
+  .tb-page.tb-page .tb-rider-name { font-size: clamp(38px, 11.4vw, 64px); }
+  .tb-page.tb-page .tb-hero h1 .tb-wordmark { font-size: clamp(15px, 4.4vw, 22px); letter-spacing: .12em; }
+  .tb-page.tb-page .tb-lead { max-width: none; font-size: clamp(16px, 4.3vw, 19px); margin: 1.15rem 0 1.25rem; }
+  .tb-page.tb-page .tb-hero-link { margin-top: 18px; }
+}
+@media (min-width: 580px) and (max-height: 540px) and (orientation: landscape) {
+  .tb-page.tb-page .tb-rider-name { font-size: clamp(30px, 4.6vw, 46px); }
+  .tb-page.tb-page .tb-lead { max-width: 48%; font-size: 14px; }
+  .tb-page.tb-page .tb-hero-copy { --tb-plate-y: 14px; --tb-plate-x: 18px; }
+  .tb-page.tb-page .tb-hero-copy::before, .tb-page.tb-page .tb-hero-copy::after { top: 10px; }
+  .tb-page.tb-page .tb-hero-copy::before { bottom: 10px; width: calc(48% + 36px); }
+  .tb-page.tb-page .tb-hero-link { min-height: 46px; margin-top: 8px; }
+}
+
+/* ---------- Overview ---------- */
+.tb-page.tb-page .tb-overview { padding-block: clamp(76px, 9vw, 140px); }
+.tb-page.tb-page .tb-overview p {
+  color: var(--tbt-text-2);
+  font: 500 var(--tbt-step-2)/1.95 var(--tbt-lede);
+  letter-spacing: .04em;
+}
+.tb-page.tb-page .tb-overview details p { font: 400 16px/1.95 var(--tbt-sans); letter-spacing: .03em; }
+.tb-page.tb-page .tb-overview summary {
+  gap: 12px;
+  min-height: 46px;
+  margin-top: .6rem;
+  padding: 0 20px 0 18px;
+  border-radius: 999px;
+  background: linear-gradient(180deg, rgb(255 255 255 / 5%), rgb(255 255 255 / 1.5%));
+  box-shadow: inset 0 0 0 1px rgb(169 228 248 / 26%), inset 0 1px 0 rgb(255 255 255 / 8%);
+  color: var(--tbt-ice);
+  font: 700 13px/1.2 var(--tbt-gothic);
+  letter-spacing: var(--tbt-track-button);
+}
+.tb-page.tb-page .tb-overview details[open] summary { box-shadow: inset 0 0 0 1px rgb(236 208 143 / 50%), inset 0 1px 0 rgb(255 255 255 / 10%); color: var(--tbt-gold); }
+/* The call: a glass instrument plate, the lines in the etched voice. */
+.tb-page.tb-page .tb-call {
+  position: relative;
+  margin-top: .4rem;
+  padding: clamp(26px, 2.8vw, 42px) clamp(22px, 2.8vw, 44px) clamp(28px, 3vw, 46px);
+  border: 0;
+  border-radius: 26px;
+  background: var(--tbt-glass);
+  box-shadow: var(--tbt-glass-shadow), inset 0 0 0 1px var(--tbt-glass-edge);
+}
+.tb-page.tb-page .tb-call::before {
+  position: absolute;
+  inset: 0 28px auto;
+  height: 1.5px;
+  background: var(--tbt-rail);
+  content: "";
+}
+.tb-page.tb-page .tb-call h3 {
+  display: flex;
+  align-items: center;
+  gap: .9em;
+  margin-bottom: 1.4rem;
+  color: var(--tbt-kicker);
+  font: 700 12px/1.5 var(--tbt-gothic);
+  letter-spacing: var(--tbt-track-kicker);
+}
+.tb-page.tb-page .tb-call h3::before {
+  width: 28px;
+  height: 1px;
+  background: var(--tbt-gold);
+  content: "";
+}
+.tb-page.tb-page .tb-call li {
+  margin: .55em 0 0;
+  font: 400 clamp(14px, .55vw + 9px, 18px)/1.5 var(--tbt-etch);
+  letter-spacing: .05em;
+}
+.tb-page.tb-page .tb-call li:last-child {
+  margin-top: .5em;
+  font: 400 clamp(24px, 2vw + 6px, 40px)/1.2 var(--tbt-etch);
+  letter-spacing: .04em;
+}
+
+/* A tablet holds the overview in one column, so the etched call keeps its
+   last line whole. */
+@media (min-width: 701px) and (max-width: 1080px) {
+  .tb-page.tb-page .tb-overview { grid-template-columns: minmax(0, 1fr); gap: 44px; }
+  .tb-page.tb-page .tb-call { max-width: 640px; }
+}
+@media (max-width: 380px) {
+  .tb-page.tb-page .tb-call li:last-child { font-size: 22px; }
+}
+
+/* ---------- The suit-up section (around the engine) ---------- */
+.tb-page.tb-page .tb-assembly { background: #040913; }
+.tb-page.tb-page .tb-assembly__atmosphere {
+  background:
+    radial-gradient(ellipse at 72% 38%, rgb(42 98 201 / 22%), transparent 46%),
+    radial-gradient(ellipse at 43% 78%, rgb(200 58 98 / 9%), transparent 42%),
+    radial-gradient(ellipse at 88% 70%, rgb(165 139 255 / 10%), transparent 40%);
+}
+.tb-page.tb-page .tb-assembly__eyebrow {
+  display: flex;
+  align-items: center;
+  gap: 1em;
+  color: var(--tbt-kicker);
+  font: 400 12px/1.5 var(--tbt-etch);
+  letter-spacing: var(--tbt-track-kicker);
+}
+.tb-page.tb-page .tb-assembly__eyebrow::before {
+  flex: none;
+  width: 28px;
+  height: 1px;
+  background: var(--tbt-gold);
+  content: "";
+}
+.tb-page.tb-page .tb-assembly h2 {
+  width: fit-content;
+  max-width: 100%;
+  padding-right: .08em;
+  line-height: 1.16;
+  background: var(--tb-fill);
+  -webkit-background-clip: text;
+  background-clip: text;
+}
+@supports (background-clip: text) or (-webkit-background-clip: text) {
+  .tb-page.tb-page .tb-assembly h2 { -webkit-text-fill-color: transparent; text-shadow: var(--tb-aurora); }
+}
+.tb-page.tb-page .tb-assembly__forms {
+  padding: 4px;
+  border-radius: 999px;
+  background: linear-gradient(180deg, rgb(255 255 255 / 5%), rgb(255 255 255 / 1.5%));
+  box-shadow: inset 0 0 0 1px rgb(169 228 248 / 20%), inset 0 1px 0 rgb(255 255 255 / 7%);
+}
+.tb-page.tb-page .tb-assembly__forms button {
+  border-radius: 999px;
+  color: var(--tbt-text-3);
+  font-family: var(--tbt-gothic);
+  font-weight: 700;
+  letter-spacing: var(--tbt-track-button);
+}
+.tb-page.tb-page .tb-assembly__forms button[aria-pressed="true"] {
+  color: #fff;
+  background: var(--tbt-lens);
+  box-shadow: inset 0 0 0 1px rgb(169 228 248 / 58%), 0 0 16px -6px rgb(111 207 242 / 70%);
+}
+.tb-page.tb-page .tb-assembly__forms button[data-assembly-form="ultra"][aria-pressed="true"] {
+  background:
+    radial-gradient(120% 120% at 22% 0%, rgb(165 139 255 / 34%), transparent 62%),
+    linear-gradient(180deg, #1d1838, #0b0a1a);
+  box-shadow: inset 0 0 0 1px rgb(181 160 255 / 62%), 0 0 16px -6px rgb(165 139 255 / 70%);
+}
+/* The phases: Rexonance's rows with a left rail; the current one lit. */
+.tb-page.tb-page .tb-assembly__phases { gap: 4px; }
+.tb-page.tb-page .tb-assembly__phases button {
+  padding-inline: 14px 10px;
+  border-radius: 0 12px 12px 0;
+  box-shadow: inset 2px 0 0 rgb(169 228 248 / 16%);
+  color: var(--tbt-text-3);
+  font-family: var(--tbt-gothic);
+  font-weight: 700;
+}
+.tb-page.tb-page .tb-assembly__phases button > span:first-child { color: #6f8aa0; font-family: var(--tbt-forge); font-weight: 600; }
+.tb-page.tb-page .tb-assembly__phases button[data-active="true"] {
+  color: #fff;
+  background: linear-gradient(90deg, rgb(111 207 242 / 16%), rgb(111 207 242 / 2%) 70%, transparent);
+  box-shadow: inset 2px 0 0 var(--tbt-ice), inset 0 1px 0 rgb(169 228 248 / 12%), inset 0 -1px 0 rgb(169 228 248 / 8%);
+}
+.tb-page.tb-page .tb-assembly__phases button[data-active="true"] > span:first-child { color: var(--tbt-gold); }
+/* The instrument: a glass plate under the readout and the controls. */
+.tb-page.tb-page .tb-assembly__console {
+  padding: 18px 20px 12px;
+  border-radius: 22px;
+  background: var(--tbt-glass);
+  box-shadow: var(--tbt-glass-shadow), inset 0 0 0 1px var(--tbt-glass-edge);
+}
+.tb-page.tb-page .tb-assembly__console::before {
+  position: absolute;
+  inset: 0 22px auto;
+  height: 1.5px;
+  background: var(--tbt-rail);
+  content: "";
+}
+.tb-page.tb-page .tb-assembly__readout p {
+  max-width: 260px;
+  min-height: 3.4em;
+  color: var(--tbt-text-2);
+  font: 500 12px/1.7 var(--tbt-lede);
+  letter-spacing: .04em;
+}
+.tb-page.tb-page .tb-assembly__percent { color: var(--tbt-text-1); }
+.tb-page.tb-page .tb-assembly__percent output {
+  font-family: var(--tbt-forge);
+  font-size: clamp(32px, 2.6vw, 46px);
+  font-weight: 700;
+  letter-spacing: -.02em;
+  font-variant-numeric: tabular-nums lining-nums;
+}
+.tb-page.tb-page .tb-assembly__percent > span { color: var(--tbt-gold); font: 700 12px/1 var(--tbt-forge); }
+.tb-page.tb-page .tb-assembly__seek input::-webkit-slider-runnable-track {
+  background: linear-gradient(to right, var(--tbt-water), var(--tbt-violet) calc(var(--assembly-progress) * 100%), #1d2c3c 0);
+}
+.tb-page.tb-page .tb-assembly__seek input::-moz-range-progress { background: linear-gradient(90deg, var(--tbt-water), var(--tbt-violet)); }
+.tb-page.tb-page .tb-assembly__seek input::-webkit-slider-thumb { background: #f4fbff; box-shadow: 0 0 0 1px var(--tbt-ice), 0 0 12px rgb(111 207 242 / 70%); }
+.tb-page.tb-page .tb-assembly__actions button {
+  color: var(--tbt-text-2);
+  font: 700 12px/1.2 var(--tbt-gothic);
+  letter-spacing: var(--tbt-track-button);
+}
+.tb-page.tb-page .tb-assembly__actions button[data-assembly-play]::before { color: var(--tbt-gold); }
+.tb-page.tb-page .tb-assembly__scroll-hint { color: var(--tbt-text-3); font: 500 11px/1.4 var(--tbt-sans); letter-spacing: .12em; }
+.tb-page.tb-page .tb-assembly .tb-assembly__zoom {
+  border: 0;
+  background: var(--tbt-lens);
+  box-shadow: inset 0 0 0 1px rgb(169 228 248 / 40%), 0 10px 24px -14px rgb(0 0 0 / 80%);
+  color: var(--tbt-text-1);
+  font: 700 12px/1.2 var(--tbt-gothic);
+  letter-spacing: var(--tbt-track-button);
+}
+.tb-page.tb-page .tb-assembly__status { color: var(--tbt-gold); font-family: var(--tbt-sans); }
+@media (max-width: 900px) and (min-width: 701px) {
+  .tb-page.tb-page .tb-assembly__readout p { font-size: 11px; }
+}
+@media (max-width: 700px) {
+  .tb-page.tb-page .tb-assembly__eyebrow { margin-bottom: 6px; font-size: 9px; letter-spacing: .24em; }
+  .tb-page.tb-page .tb-assembly__eyebrow::before { width: 16px; }
+  .tb-page.tb-page .tb-assembly h2 { font-size: clamp(26px, 7vw, 42px); }
+  .tb-page.tb-page .tb-assembly__forms { padding: 3px; border-radius: 20px; }
+  .tb-page.tb-page .tb-assembly__forms button { font-size: 10px; letter-spacing: .06em; }
+  .tb-page.tb-page .tb-assembly__phases { gap: 3px; }
+  .tb-page.tb-page .tb-assembly__phases button {
+    padding-inline: 0;
+    border-radius: 0 0 10px 10px;
+    box-shadow: inset 0 2px 0 rgb(169 228 248 / 16%);
+    letter-spacing: .02em;
+  }
+  .tb-page.tb-page .tb-assembly__phases button[data-active="true"] {
+    background: linear-gradient(180deg, rgb(111 207 242 / 18%), transparent);
+    box-shadow: inset 0 2px 0 var(--tbt-ice);
+  }
+  .tb-page.tb-page .tb-assembly__console { padding: 12px 14px 6px; border-radius: 18px; }
+  .tb-page.tb-page .tb-assembly__readout p { min-height: 3em; font-size: 11.5px; line-height: 1.5; }
+  .tb-page.tb-page .tb-assembly__percent output { font-size: 26px; }
+  .tb-page.tb-page .tb-assembly__actions button { font-size: 11px; }
+  .tb-page.tb-page .tb-assembly__scroll-hint { font-size: 10px; letter-spacing: .06em; }
+}
+@media (max-height: 540px) and (orientation: landscape) {
+  .tb-page.tb-page .tb-assembly h2 { font-size: 27px; }
+  .tb-page.tb-page .tb-assembly__eyebrow { font-size: 9px; }
+  .tb-page.tb-page .tb-assembly__console { padding: 8px 12px 4px; }
+  .tb-page.tb-page .tb-assembly__readout p { font-size: 10px; min-height: 0; }
+}
+@media (max-height: 690px) and (min-width: 701px) {
+  .tb-page.tb-page .tb-assembly h2 { font-size: 39px; }
+}
+
+/* ---------- Performance and record: dark glass (supersedes the paper
+   cards and wave-13's paper bezel by override, not deletion) ---------- */
+.tb-page.tb-page :is(.teloboros-specs, .teloboros-archive) {
+  --tb-glint-star: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cdefs%3E%3CradialGradient id='g'%3E%3Cstop offset='0' stop-color='%23cfeaff' stop-opacity='.55'/%3E%3Cstop offset='1' stop-color='%23cfeaff' stop-opacity='0'/%3E%3C/radialGradient%3E%3C/defs%3E%3Ccircle cx='12' cy='12' r='11.5' fill='url(%23g)'/%3E%3Cpath d='M12 0l1.8 10.2L24 12l-10.2 1.8L12 24l-1.8-10.2L0 12l10.2-1.8z' fill='%23fff'/%3E%3C/svg%3E");
+  --tb-glint-size: clamp(8px, .3em, 22px);
+  --tb-aurora: 0 0 .4em rgb(86 170 255 / 28%), 0 0 1.05em rgb(150 96 255 / 20%);
+  position: relative;
+  width: min(78rem, calc(100% - 2 * var(--tb-gutter)));
+  margin-block: clamp(64px, 8vw, 128px);
+  border: 0;
+  border-radius: 30px;
+  color: var(--tbt-text-1);
+  background: var(--tbt-glass);
+  box-shadow: var(--tbt-glass-shadow), inset 0 0 0 1px var(--tbt-glass-edge);
+  overflow: visible;
+}
+.tb-page.tb-page :is(.teloboros-specs, .teloboros-archive)::before {
+  position: absolute;
+  inset: 0 34px auto;
+  height: 1.5px;
+  background: var(--tbt-rail);
+  pointer-events: none;
+  content: "";
+}
+/* The spiral ring behind each chapter title. */
+.tb-page.tb-page :is(.teloboros-specs__header, .teloboros-archive__header, .tb-overview-intro, .tb-finishers .tb-inner) { position: relative; isolation: isolate; }
+.tb-page.tb-page :is(.teloboros-specs__header, .teloboros-archive__header, .tb-overview-intro, .tb-finishers .tb-inner)::before {
+  position: absolute;
+  z-index: -1;
+  top: -.9em;
+  left: -1.1em;
+  width: clamp(150px, 15vw, 260px);
+  aspect-ratio: 1;
+  background: var(--tbt-spiral) center / contain no-repeat;
+  opacity: .5;
+  transform: translate(-22%, -30%) rotate(-30deg);
+  pointer-events: none;
+  content: "";
+}
+.tb-page.tb-page .tb-finishers .tb-inner::before { top: 0; left: 0; }
+.tb-page.tb-page .teloboros-specs { padding: clamp(28px, 4vw, 60px) clamp(18px, 4vw, 60px) clamp(28px, 3.6vw, 52px); }
+.tb-page.tb-page :is(.teloboros-specs__header, .teloboros-archive__header) {
+  margin-bottom: clamp(22px, 2.6vw, 38px);
+  padding-bottom: 0;
+  border-bottom: 0;
+}
+.tb-page.tb-page :is(.teloboros-specs__header, .teloboros-archive__header) h2 {
+  background: var(--tb-fill);
+  -webkit-background-clip: text;
+  background-clip: text;
+}
+.tb-page.tb-page .teloboros-specs__table-scroll {
+  border: 0;
+  border-radius: 20px;
+  background: rgb(4 9 18 / 46%);
+  box-shadow: inset 0 0 0 1px rgb(169 228 248 / 13%), inset 0 1px 0 rgb(255 255 255 / 5%);
+  scrollbar-color: #4d6c86 transparent;
+}
+.tb-page.tb-page .teloboros-specs__table-scroll:focus-visible { outline: 2px solid var(--tbt-ice); }
+.tb-page.tb-page .teloboros-specs :is(th, td) { border-bottom: 1px solid rgb(169 228 248 / 9%); }
+.tb-page.tb-page .teloboros-specs thead th {
+  padding-block: 1rem .85rem;
+  background: linear-gradient(180deg, rgb(169 228 248 / 9%), transparent);
+  box-shadow: none;
+  border-bottom: 1px solid rgb(169 228 248 / 22%);
+  color: var(--tbt-ice);
+  font: 700 13px/1.4 var(--tbt-gothic);
+  letter-spacing: var(--tbt-track-label);
+}
+.tb-page.tb-page .teloboros-specs thead th:last-child { color: #cfc2ff; }
+.tb-page.tb-page .teloboros-specs thead th:not(:first-child)::before {
+  display: inline-block;
+  width: .5em;
+  height: .5em;
+  margin-right: .7em;
+  transform: rotate(45deg) translateY(-.08em);
+  background: var(--tbt-water);
+  box-shadow: 0 0 8px rgb(111 207 242 / 80%);
+  content: "";
+}
+.tb-page.tb-page .teloboros-specs thead th:last-child::before { background: var(--tbt-violet); box-shadow: 0 0 8px rgb(165 139 255 / 80%); }
+.tb-page.tb-page .teloboros-specs tbody th {
+  color: var(--tbt-text-3);
+  font: 700 13px/1.5 var(--tbt-gothic);
+  letter-spacing: .08em;
+}
+.tb-page.tb-page .teloboros-specs tbody tr:nth-child(even) { background: rgb(169 228 248 / 2.5%); }
+.tb-page.tb-page .teloboros-specs tbody td:not(:empty) {
+  font-family: var(--tbt-forge);
+  font-weight: 600;
+  background-image: var(--tb-nebula);
+}
+@media (min-width: 35.0625rem) {
+  .tb-page.tb-page .teloboros-specs tbody td { font-size: 17px; line-height: 1.55; }
+  .tb-page.tb-page .teloboros-specs :is(th, td) { padding: .95rem 1.15rem; }
+}
+.tb-page.tb-page .teloboros-specs__notes { margin-top: 1.25rem; color: var(--tbt-text-3); }
+.tb-page.tb-page .teloboros-specs__notes p { font: 400 13px/1.8 var(--tbt-sans); letter-spacing: .03em; }
+/* The record: ring cards that spring open. */
+.tb-page.tb-page .teloboros-archive { padding: clamp(28px, 4vw, 60px) clamp(12px, 3.4vw, 52px) clamp(18px, 3vw, 44px); }
+.tb-page.tb-page .teloboros-archive__header { margin-inline: clamp(6px, 1.4vw, 12px); padding-block: 0; }
+.tb-page.tb-page .teloboros-archive__chapters { gap: 10px; }
+.tb-page.tb-page .teloboros-archive__chapter,
+.tb-page.tb-page .teloboros-archive__chapter[open] {
+  border: 0;
+  border-radius: 20px;
+  background: linear-gradient(180deg, rgb(24 40 62 / 52%), rgb(10 17 29 / 60%));
+  box-shadow: inset 0 0 0 1px rgb(169 228 248 / 12%), inset 0 1px 0 rgb(255 255 255 / 5%);
+}
+.tb-page.tb-page .teloboros-archive__chapter:hover {
+  box-shadow: inset 2px 0 0 var(--tbt-ice), inset 0 0 0 1px rgb(169 228 248 / 26%), inset 0 1px 0 rgb(255 255 255 / 7%);
+}
+.tb-page.tb-page .teloboros-archive__chapter[open] {
+  background: linear-gradient(180deg, rgb(26 43 68 / 66%), rgb(9 15 27 / 72%));
+  box-shadow: inset 2px 0 0 var(--tbt-gold), inset 0 0 0 1px rgb(236 208 143 / 26%), inset 0 1px 0 rgb(255 255 255 / 7%), 0 24px 44px -30px rgb(0 0 0 / 80%);
+}
+.tb-page.tb-page .teloboros-archive__chapter summary { min-height: 3.75rem; padding: .85rem 1.15rem; color: var(--tbt-ice); }
+.tb-page.tb-page .teloboros-archive__chapter summary:focus-visible { outline: 2px solid var(--tbt-ice); }
+.tb-page.tb-page .teloboros-archive__chapter summary h3 {
+  font-size: clamp(16px, .7vw + 11px, 21px);
+  line-height: 1.5;
+  letter-spacing: .03em;
+  background-image: var(--tb-nebula);
+}
+.tb-page.tb-page .teloboros-archive__body { border-top: 1px solid rgb(169 228 248 / 12%); }
+.tb-page.tb-page .teloboros-archive__entry { border-bottom: 1px solid rgb(169 228 248 / 9%); }
+.tb-page.tb-page .teloboros-archive__entry h4 { color: #c4ecfb; font: 700 16px/1.7 var(--tbt-gothic); letter-spacing: .04em; }
+@media (max-width: 35rem) {
+  .tb-page.tb-page .teloboros-archive__entry h4 { font-size: 15px; letter-spacing: 0; }
+}
+.tb-page.tb-page :is(.teloboros-archive__entry p, .teloboros-archive__list li) {
+  color: var(--tbt-text-2);
+  font-family: var(--tbt-sans);
+  font-size: 16px;
+  letter-spacing: .03em;
+}
+.tb-page.tb-page .teloboros-archive__entry .teloboros-archive__items { color: #c4ecfb; font: 700 15px/2 var(--tbt-gothic); }
+.tb-page.tb-page .teloboros-archive__entry .teloboros-archive__call { color: var(--tbt-gold); font-family: var(--tbt-forge); font-weight: 600; letter-spacing: .04em; }
+@media (prefers-reduced-motion: no-preference) {
+  html:not([data-world-effects="economy"]) .tb-page.tb-page :is(.teloboros-archive__chapter, .tb-overview details)[open] > :not(summary) {
+    animation: ring-expand-child var(--ring-dur-bounce, 700ms) var(--ring-spring-bounce, cubic-bezier(0.3, 1.6, 0.42, 1)) backwards;
+    animation-delay: 40ms;
+  }
+  html:not([data-world-effects="economy"]) .tb-page.tb-page .teloboros-archive__chapter[open] .teloboros-archive__entry {
+    animation: ring-expand-child var(--ring-dur-bounce, 700ms) var(--ring-spring-bounce, cubic-bezier(0.3, 1.6, 0.42, 1)) backwards;
+    animation-delay: calc(80ms + var(--tb-i, 0) * var(--ring-stagger, 40ms));
+  }
+  .tb-page .teloboros-archive__entry:nth-child(2) { --tb-i: 1; }
+  .tb-page .teloboros-archive__entry:nth-child(3) { --tb-i: 2; }
+  .tb-page .teloboros-archive__entry:nth-child(4) { --tb-i: 3; }
+  .tb-page .teloboros-archive__entry:nth-child(5) { --tb-i: 4; }
+  .tb-page .teloboros-archive__entry:nth-child(n + 6) { --tb-i: 5; }
+  .tb-page.tb-page .teloboros-archive__chapter summary::after { transition: transform 420ms var(--ring-spring-bounce, cubic-bezier(0.3, 1.6, 0.42, 1)); }
+}
+@media (max-width: 35rem) {
+  .tb-page.tb-page :is(.teloboros-specs, .teloboros-archive) { width: calc(100% - 24px); border-radius: 24px; }
+  .tb-page.tb-page .teloboros-specs { padding-inline: 12px; }
+  .tb-page.tb-page .teloboros-specs__header, .tb-page.tb-page .teloboros-specs__notes { padding-inline: 6px; }
+  .tb-page.tb-page .teloboros-specs thead th { font-size: 11.5px; letter-spacing: .04em; }
+  .tb-page.tb-page .teloboros-specs thead th:not(:first-child)::before { margin-right: .45em; }
+  .tb-page.tb-page .teloboros-specs tbody th { font-size: 11.5px; letter-spacing: .02em; }
+  .tb-page.tb-page .teloboros-archive { padding-inline: 10px; }
+  .tb-page.tb-page :is(.teloboros-archive__entry p, .teloboros-archive__list li) { font-size: 15px; }
+}
+
+/* ---------- Finishers ---------- */
+.tb-page.tb-page .tb-finishers {
+  background:
+    radial-gradient(ellipse 60% 70% at 12% 78%, rgb(42 98 201 / 16%), transparent 72%),
+    radial-gradient(ellipse 40% 50% at 88% 24%, rgb(165 139 255 / 10%), transparent 70%),
+    transparent;
+}
+.tb-page.tb-page .tb-maneuver label {
+  position: relative;
+  isolation: isolate;
+  min-height: 48px;
+  margin: 0 8px 8px 0;
+  padding: 0 22px;
+  border: 0;
+  color: var(--tbt-text-2);
+  font: 700 clamp(13px, .4vw + 10px, 15px)/1.2 var(--tbt-gothic);
+  letter-spacing: var(--tbt-track-button);
+}
+/* The pill is drawn behind the label, so the chosen name keeps its cosmic
+   text fill (saga.css) on its own background. */
+.tb-page.tb-page .tb-maneuver label::before {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  border-radius: 999px;
+  background: linear-gradient(180deg, rgb(255 255 255 / 4.5%), rgb(255 255 255 / 1.5%));
+  box-shadow: inset 0 0 0 1px rgb(169 228 248 / 20%), inset 0 1px 0 rgb(255 255 255 / 6%);
+  content: "";
+}
+/* The chosen one is a lit ring: its own text-clipped cosmic fill is its
+   background, so the ring is drawn as light on its edge, not a fill. */
+.tb-page.tb-page .tb-maneuver input:checked + label {
+  border-image: none;
+  border-radius: 999px;
+  box-shadow: inset 0 0 0 1px rgb(169 228 248 / 62%), inset 0 0 14px -4px rgb(111 207 242 / 55%), 0 0 22px -6px rgb(111 207 242 / 70%);
+}
+.tb-page.tb-page .tb-maneuver input:checked + label::before { display: none; }
+.tb-page.tb-page .tb-maneuver input:focus-visible + label { outline-offset: 3px; border-radius: 999px; }
+#tb-finale:checked ~ .tb-finale-scene, #tb-speed:checked ~ .tb-speed-scene { padding-top: clamp(26px, 3vw, 46px); }
+.tb-page.tb-page .tb-diagram {
+  border-radius: 24px;
+  box-shadow: inset 0 0 0 1px rgb(169 228 248 / 16%), inset 0 1px 0 rgb(255 255 255 / 7%), 0 36px 70px -36px rgb(0 0 0 / 85%);
+}
+/* Corner brackets in gold, Rexonance's frame on the art. */
+.tb-page.tb-page .tb-diagram::after {
+  position: absolute;
+  inset: 14px;
+  z-index: 2;
+  background:
+    linear-gradient(var(--tbt-gold), var(--tbt-gold)) 0 0 / 22px 1px,
+    linear-gradient(var(--tbt-gold), var(--tbt-gold)) 0 0 / 1px 22px,
+    linear-gradient(var(--tbt-gold), var(--tbt-gold)) 100% 0 / 22px 1px,
+    linear-gradient(var(--tbt-gold), var(--tbt-gold)) 100% 0 / 1px 22px,
+    linear-gradient(var(--tbt-ice), var(--tbt-ice)) 0 100% / 22px 1px,
+    linear-gradient(var(--tbt-ice), var(--tbt-ice)) 0 100% / 1px 22px,
+    linear-gradient(var(--tbt-ice), var(--tbt-ice)) 100% 100% / 22px 1px,
+    linear-gradient(var(--tbt-ice), var(--tbt-ice)) 100% 100% / 1px 22px;
+  background-repeat: no-repeat;
+  opacity: .7;
+  pointer-events: none;
+  content: "";
+}
+.tb-page.tb-page .tb-tactic figcaption strong {
+  font-size: clamp(24px, 1.4vw + 13px, 38px);
+  line-height: 1.38;
+  letter-spacing: .02em;
+}
+.tb-page.tb-page .tb-tactic figcaption span {
+  color: var(--tbt-text-2);
+  font: 500 var(--tbt-step-2)/1.95 var(--tbt-lede);
+  letter-spacing: .04em;
+}
+@media (max-width: 375px) {
+  .tb-page.tb-page .tb-maneuver label { padding: 0 14px; margin-right: 6px; font-size: 12.5px; letter-spacing: .04em; }
+}
+
+/* ---------- The close ---------- */
+.tb-page.tb-page .tb-footer {
+  position: relative;
+  isolation: isolate;
+  gap: 12px 14px;
+  padding-block: clamp(64px, 8vw, 128px) clamp(40px, 5vw, 72px);
+  border-top: 0;
+}
+.tb-page.tb-page .tb-footer::before {
+  position: absolute;
+  inset: 0 0 auto;
+  height: 1px;
+  background: var(--tbt-rail);
+  opacity: .7;
+  content: "";
+}
+.tb-page.tb-page .tb-footer-art {
+  position: absolute;
+  z-index: -1;
+  right: 0;
+  bottom: 0;
+  width: auto;
+  height: 132%;
+  max-height: 620px;
+  opacity: .9;
+  mask-image: linear-gradient(180deg, transparent, black 26%, black 74%, transparent), linear-gradient(90deg, transparent, black 30%);
+  mask-composite: intersect;
+  -webkit-mask-composite: source-in;
+  pointer-events: none;
+}
+.tb-page.tb-page .tb-footer .tb-dossier-link {
+  flex-basis: 100%;
+  margin: 0 0 clamp(12px, 1.6vw, 24px);
+  color: var(--tbt-text-1);
+  font-size: var(--tbt-step-5);
+  line-height: 1.16;
+  letter-spacing: var(--tbt-track-display);
+  min-height: 0;
+}
+.tb-page.tb-page .tb-footer .tb-dossier-link span {
+  display: inline-grid;
+  place-items: center;
+  width: .9em;
+  height: .9em;
+  border-radius: 50%;
+  background: var(--tbt-gold-face);
+  color: #08121e;
+  font: 700 .42em/1 system-ui, sans-serif;
+}
+.tb-page.tb-page .tb-footer a:not(.tb-dossier-link) {
+  min-height: 48px;
+  padding: 0 22px;
+  border-radius: 999px;
+  background: linear-gradient(180deg, rgb(255 255 255 / 5%), rgb(255 255 255 / 1.5%));
+  box-shadow: inset 0 0 0 1px rgb(169 228 248 / 24%), inset 0 1px 0 rgb(255 255 255 / 7%);
+  color: var(--tbt-text-1);
+  font: 700 13px/1.2 var(--tbt-gothic);
+  letter-spacing: var(--tbt-track-button);
+}
+@media (hover: hover) {
+  .tb-page.tb-page .tb-footer a:not(.tb-dossier-link):hover { color: #fff; box-shadow: inset 0 0 0 1px rgb(169 228 248 / 60%), 0 0 18px -6px rgb(111 207 242 / 70%); }
+  .tb-page.tb-page .tb-footer .tb-dossier-link:hover { color: var(--tbt-ice); }
+}
+@media (max-width: 700px) {
+  .tb-page.tb-page .tb-footer { display: flex; flex-wrap: wrap; padding-top: 72px; }
+  .tb-page.tb-page .tb-footer .tb-dossier-link { font-size: clamp(28px, 8.4vw, 40px); }
+  .tb-page.tb-page .tb-footer-art { height: 100%; opacity: .45; }
+  .tb-page.tb-page .tb-footer a:not(.tb-dossier-link) { flex: 1 1 auto; justify-content: center; padding: 0 16px; }
+}
+
+@media (forced-colors: active) {
+  .tb-page.tb-page :is(.tb-hero-copy, .tb-call, .tb-nav-shell, .teloboros-specs, .teloboros-archive, .tb-footer)::before,
+  .tb-page.tb-page :is(.tb-hero-copy, .tb-nav-shell, .tb-diagram)::after,
+  .tb-page.tb-page .tb-hero-art::before { display: none; }
+  .tb-page.tb-page :is(.teloboros-specs, .teloboros-archive, .tb-call, .tb-assembly__console) { border: 1px solid CanvasText; }
+  .tb-page.tb-page .tb-maneuver input:checked + label { background: none; -webkit-text-fill-color: currentcolor; outline: 2px solid Highlight; }
+  .tb-page.tb-page .tb-assembly h2 { background: none; -webkit-text-fill-color: currentcolor; }
+}
