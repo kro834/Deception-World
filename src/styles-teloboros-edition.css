@@ -123,7 +123,7 @@
     radial-gradient(88% 76% at 86% 100%, rgb(165 139 255 / 18%), transparent 66%),
     linear-gradient(180deg, #16263b, #08101c);
   --tbt-gold-face: linear-gradient(100deg, #fff8e6 0%, #f4dca2 34%, #ecd08f 52%, #d9e9ff 100%);
-  --tbt-spiral: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 200 200'%3E%3Cdefs%3E%3ClinearGradient id='a' x1='0' y1='0' x2='1' y2='1'%3E%3Cstop offset='0' stop-color='%23a9e4f8'/%3E%3Cstop offset='.55' stop-color='%23a58bff'/%3E%3Cstop offset='1' stop-color='%23ecd08f'/%3E%3C/linearGradient%3E%3C/defs%3E%3Cg fill='none' stroke='url(%23a)' stroke-linecap='round'%3E%3Cpath d='M100 6a94 94 0 1 1-66.5 27.5' stroke-width='.8'/%3E%3Cpath d='M100 20a80 80 0 1 1-56.6 23.4' stroke-width='.45' opacity='.55'/%3E%3Cpath d='M100 34a66 66 0 1 1-46.7 19.3' stroke-width='.3' opacity='.35'/%3E%3C/g%3E%3Ccircle cx='33.5' cy='33.5' r='2.4' fill='%23ecd08f'/%3E%3Ccircle cx='100' cy='6' r='1.3' fill='%23dff6ff'/%3E%3C/svg%3E");
+  --tbt-spiral: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 200 200'%3E%3Cdefs%3E%3ClinearGradient id='a' x1='0' y1='0' x2='1' y2='1'%3E%3Cstop offset='0' stop-color='%23a9e4f8'/%3E%3Cstop offset='.55' stop-color='%23a58bff'/%3E%3Cstop offset='1' stop-color='%23ecd08f'/%3E%3C/linearGradient%3E%3C/defs%3E%3Cg fill='none' stroke='url(%23a)' stroke-linecap='round'%3E%3Cpath d='M100 6a94 94 0 1 1-66.5 27.5' stroke-width='1.1'/%3E%3Cpath d='M100 20a80 80 0 1 1-56.6 23.4' stroke-width='.55' opacity='.6'/%3E%3Cpath d='M100 34a66 66 0 1 1-46.7 19.3' stroke-width='.3' opacity='.35'/%3E%3C/g%3E%3Ccircle cx='33.5' cy='33.5' r='2.4' fill='%23ecd08f'/%3E%3Ccircle cx='100' cy='6' r='1.3' fill='%23dff6ff'/%3E%3C/svg%3E");
 
   color: var(--tbt-text-1);
   background: #070c16;
@@ -747,7 +747,7 @@
   width: clamp(150px, 15vw, 260px);
   aspect-ratio: 1;
   background: var(--tbt-spiral) center / contain no-repeat;
-  opacity: .4;
+  opacity: .55;
   transform: translate(-22%, -30%) rotate(-30deg);
   pointer-events: none;
   content: "";
@@ -975,6 +975,12 @@ html[data-world-effects="economy"] .tb-page.tb-page .teloboros-archive__chapter 
   .tb-page.tb-page .tb-maneuver label { padding: 0 10px; margin-right: 5px; font-size: 11.5px; letter-spacing: 0; }
 }
 
+/* A tablet sets the scene above its words, so the caption keeps a reading
+   measure instead of a narrow column. */
+@media (min-width: 761px) and (max-width: 1080px) {
+  #tb-finale:checked ~ .tb-finale-scene, #tb-speed:checked ~ .tb-speed-scene { grid-template-columns: minmax(0, 1fr); gap: 30px; }
+  .tb-page.tb-page .tb-tactic figcaption { max-width: 40em; }
+}
 /* Choosing a finisher: its scene springs in, the drawing first, then the
    words (the ring system's expansion keyframes and spring). */
 @media (prefers-reduced-motion: no-preference) {
