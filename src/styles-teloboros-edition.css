@@ -817,11 +817,17 @@
   letter-spacing: .08em;
 }
 .tb-page.tb-page .teloboros-specs tbody tr:nth-child(even) { background: rgb(169 228 248 / 2.5%); }
+/* The figures in the forged face, in each form's light: plain colour, not
+   a text-clipped fill (Simulator Safari: the clipped nebula on every cell
+   cost three frames over 50 ms each time the table scrolled in). */
 .tb-page.tb-page .teloboros-specs tbody td:not(:empty) {
   font-family: var(--tbt-forge);
   font-weight: 600;
-  background-image: var(--tb-nebula);
+  color: #cdeeff;
+  background: none;
+  -webkit-text-fill-color: currentcolor;
 }
+.tb-page.tb-page .teloboros-specs tbody td:nth-child(3) { color: #d9d0ff; }
 @media (min-width: 35.0625rem) {
   .tb-page.tb-page .teloboros-specs tbody td { font-size: clamp(17px, .5vw + 12px, 20px); line-height: 1.55; }
   .tb-page.tb-page .teloboros-specs tbody th { font-size: 14px; }
