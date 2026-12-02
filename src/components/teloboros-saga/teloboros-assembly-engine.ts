@@ -234,14 +234,18 @@ function makeRenderer(canvas: HTMLCanvasElement, image: HTMLImageElement, form: 
   base.ctx.drawImage(image, 0, 0, nativeWidth, nativeHeight);
   let cssWidth = 1;
   let cssHeight = 1;
-  let ratio = 1;
+  let zoom = 1;
+  const frame = canvas.parentElement ?? canvas;
   const resize = () => {
-    const box = canvas.getBoundingClientRect();
+    const box = frame.getBoundingClientRect();
     cssWidth = Math.max(1, box.width);
     cssHeight = Math.max(1, box.height);
-    ratio = Math.min(window.devicePixelRatio || 1, cssWidth < 500 ? 1.5 : 1.75);
-    const w = Math.round(cssWidth * ratio);
-    const h = Math.round(cssHeight * ratio);
+    const fittedWidth = Math.min(cssWidth, cssHeight / aspect);
+    // Paint once at inspection resolution. Both camera views use the same
+    // raster, including the feathered edges of the newly attached plates.
+    zoom = Math.max(1, Math.min(2.65, image.naturalWidth / fittedWidth));
+    const w = Math.round(cssWidth * zoom);
+    const h = Math.round(cssHeight * zoom);
     if (canvas.width !== w || canvas.height !== h) {
       canvas.width = w;
       canvas.height = h;
@@ -252,20 +256,24 @@ function makeRenderer(canvas: HTMLCanvasElement, image: HTMLImageElement, form: 
     const fit = Math.min(cssWidth / nativeWidth, cssHeight / nativeHeight);
     const w = nativeWidth * fit;
     const h = nativeHeight * fit;
-    ctx.setTransform(ratio, 0, 0, ratio, 0, 0);
-    ctx.clearRect(0, 0, cssWidth, cssHeight);
-    ctx.save();
+    const left = (cssWidth - w) / 2;
+    const top = (cssHeight - h) / 2;
     if (detail) {
       let index = 1;
       while (index < focus.length - 1 && p > focus[index][0]) index++;
       const [from, x0, y0] = focus[index - 1], [to, x1, y1] = focus[index];
       const t = smooth(from, to, p);
-      const zoom = Math.max(1, Math.min(2.65, image.naturalWidth / w));
-      ctx.translate(cameraOffset(cssWidth, w * zoom, x0 + (x1 - x0) * t), cameraOffset(cssHeight, h * zoom, y0 + (y1 - y0) * t));
-      ctx.scale(zoom, zoom);
-    } else {
-      ctx.translate((cssWidth - w) / 2, (cssHeight - h) / 2);
+      const x = cameraOffset(cssWidth, w * zoom, x0 + (x1 - x0) * t) - left * zoom;
+      const y = cameraOffset(cssHeight, h * zoom, y0 + (y1 - y0) * t) - top * zoom;
+      canvas.style.transform = `translate(${x}px, ${y}px) scale(${zoom})`;
+    } else if (canvas.style.transform) {
+      canvas.style.transform = "";
     }
+    ctx.setTransform(1, 0, 0, 1, 0, 0);
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
+    ctx.setTransform(canvas.width / cssWidth, 0, 0, canvas.height / cssHeight, 0, 0);
+    ctx.save();
+    ctx.translate(left, top);
     const moving = !reduced && p > 0 && p < 0.97;
     if (moving) {
       drawNaniteDeliveries(ctx, deliveries, nanites, w, h, p, false);
@@ -557,6 +565,7 @@ export function mountTeloborosAssembly(root: HTMLElement, options: { form: Assem
     if (pending && pending !== still) pending.onload = pending.onerror = null;
     observer?.disconnect();
     resizeObserver?.disconnect();
+    canvas.style.transform = "";
     cleanup.forEach((fn) => fn());
     delete root.dataset.enhanced;
     delete root.dataset.view;
