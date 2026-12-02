@@ -289,6 +289,7 @@ function environment({ initialReady = true, canvasFailure = false, reduced = fal
   if (initialReady) still.load();
   const range = new Node();
   const play = new Node();
+  const zoom = new Node();
   const link = new Node();
   const output = new Node();
   const status = new Node();
@@ -296,6 +297,7 @@ function environment({ initialReady = true, canvasFailure = false, reduced = fal
   const phases = ASSEMBLY_PHASES.map((_, i) => { const n = new Node(); n.dataset.assemblyPhase = String(i); return n; });
   const forms = ["max", "ultra"].map((form) => { const n = new Node(); n.dataset.assemblyForm = form; return n; });
   const nodes = new Map([["canvas", canvas], [".tb-assembly__still", still], ['input[type="range"]', range], ["[data-assembly-play]", play], ["[data-assembly-link]", link], ["output", output], ["[data-assembly-description]", description], ["[data-assembly-status]", status]]);
+  nodes.set("[data-assembly-zoom]", zoom);
   root.querySelector = (selector) => nodes.get(selector);
   root.querySelectorAll = (selector) => selector === "[data-assembly-phase]" ? phases : forms;
   root.closest = () => null;
@@ -332,7 +334,7 @@ function environment({ initialReady = true, canvasFailure = false, reduced = fal
   const changes = [];
   const controller = mountTeloborosAssembly(root, { form: "max", onFormChange: (form) => changes.push(form) });
   return {
-    root, canvas, still, range, play, link, output, status, description, phases, forms, frames, timers, media, win, doc, observers, images, controller, changes,
+    root, canvas, still, range, play, zoom, link, output, status, description, phases, forms, frames, timers, media, win, doc, observers, images, controller, changes,
     frame(now = 16) { const queued = [...frames.values()]; frames.clear(); queued.forEach((fn) => fn(now)); },
     restore() {
       controller.dispose();
@@ -355,11 +357,35 @@ test("a decoded nanite atlas repaints a paused slider once without changing its 
     assert.equal(env.frames.size, 0);
     sheet.width = sheet.naturalWidth = 7 * 64;
     sheet.height = sheet.naturalHeight = 12 * 64;
+    const previousDraws = env.canvas.context.calls;
     sheet.onload();
     assert.equal(env.frames.size, 1);
     env.frame();
+    assert.ok(env.canvas.context.calls > previousDraws, "the decoded finish replaces its fallback");
     assert.equal(env.range.value, "490");
     assert.equal(env.frames.size, 0);
+  } finally { env.restore(); }
+});
+
+test("inspecting a joint preserves the painted scroll frame until the viewport or progress changes", () => {
+  const env = environment();
+  try {
+    env.root.box.top = -512;
+    env.frame();
+    const draws = env.canvas.context.calls;
+    assert.equal(env.range.value, "320");
+    for (const view of ["detail", "full"]) {
+      env.zoom.fire("click");
+      env.frame();
+      assert.equal(env.root.dataset.view, view);
+      assert.equal(Boolean(env.canvas.style.transform), view === "detail");
+      assert.equal(env.canvas.context.calls, draws);
+      assert.equal(env.root.dataset.mode, "scroll");
+    }
+    env.canvas.box.width -= 45;
+    env.win.fire("resize");
+    env.frame();
+    assert.ok(env.canvas.context.calls > draws);
   } finally { env.restore(); }
 });
 

@@ -162,7 +162,7 @@ export function formationCoverage(time: number, progress: number) {
   return smooth(time - 0.014, time + 0.014, clampProgress(progress));
 }
 
-type Renderer = { draw: (progress: number, reduced: boolean, detail: boolean) => void; resize: () => void };
+type Renderer = { draw: (progress: number, reduced: boolean, detail: boolean) => void; resize: () => void; invalidate: () => void };
 
 function cameraOffset(viewport: number, size: number, point: number) {
   return size <= viewport ? (viewport - size) / 2
@@ -235,9 +235,13 @@ function makeRenderer(canvas: HTMLCanvasElement, image: HTMLImageElement, form: 
   let cssWidth = 1;
   let cssHeight = 1;
   let zoom = 1;
+  let paintedProgress = NaN;
+  let paintedReduced = false;
+  const invalidate = () => { paintedProgress = NaN; };
   const frame = canvas.parentElement ?? canvas;
   const resize = () => {
     const box = frame.getBoundingClientRect();
+    if (box.width !== cssWidth || box.height !== cssHeight) invalidate();
     cssWidth = Math.max(1, box.width);
     cssHeight = Math.max(1, box.height);
     const fittedWidth = Math.min(cssWidth, cssHeight / aspect);
@@ -249,6 +253,7 @@ function makeRenderer(canvas: HTMLCanvasElement, image: HTMLImageElement, form: 
     if (canvas.width !== w || canvas.height !== h) {
       canvas.width = w;
       canvas.height = h;
+      invalidate();
     }
   };
   const draw = (rawProgress: number, reduced: boolean, detail: boolean) => {
@@ -269,6 +274,9 @@ function makeRenderer(canvas: HTMLCanvasElement, image: HTMLImageElement, form: 
     } else if (canvas.style.transform) {
       canvas.style.transform = "";
     }
+    // Inspecting an unchanged pose only moves the camera. Keep the exact
+    // frame on the backing store until position, material or size changes.
+    if (paintedProgress === p && paintedReduced === reduced) return;
     ctx.setTransform(1, 0, 0, 1, 0, 0);
     ctx.clearRect(0, 0, canvas.width, canvas.height);
     ctx.setTransform(canvas.width / cssWidth, 0, 0, canvas.height / cssHeight, 0, 0);
@@ -329,9 +337,11 @@ function makeRenderer(canvas: HTMLCanvasElement, image: HTMLImageElement, form: 
       ctx.fillRect(cx * w - w * 0.2, cy * h - w * 0.2, w * 0.4, w * 0.4);
     }
     ctx.restore();
+    paintedProgress = p;
+    paintedReduced = reduced;
   };
   resize();
-  return { draw, resize };
+  return { draw, resize, invalidate };
 }
 
 export function mountTeloborosAssembly(root: HTMLElement, options: { form: AssemblyForm; onFormChange: (form: AssemblyForm) => void }) {
@@ -550,6 +560,7 @@ export function mountTeloborosAssembly(root: HTMLElement, options: { form: Assem
   resizeObserver?.observe(root);
   if (nav) resizeObserver?.observe(nav);
   cleanup.push(onTeloborosNanitesReady(() => {
+    renderer?.invalidate();
     dirty = true;
     schedule();
   }));
