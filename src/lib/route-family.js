@@ -15,6 +15,7 @@ export function getRouteFamily(pathname) {
     path === "/far-from-saga" ||
     path === "/illusionculum-saga" ||
     path === "/meta-unitas-saga" ||
+    path === "/teloboros-saga" ||
     path === "/final-stage" ||
     path === "/saga-cinema"
   ) {

@@ -849,6 +849,18 @@ html[data-family="world"]:root
   main.site-shell.film-edition.mirage-edition
   > footer
   > .ws-doors
+  > a.is-teloboros {
+  --ws-door: #7fe6ff;
+  --ws-door-rgb: 127 230 255;
+  --ws-door-2: #e65a73;
+  --ws-door-2-rgb: 230 90 115;
+}
+
+html[data-family="world"]:root
+  body
+  main.site-shell.film-edition.mirage-edition
+  > footer
+  > .ws-doors
   > a.is-far-from {
   --ws-door: #c99bff;
   --ws-door-rgb: 201 155 255;
@@ -928,7 +940,7 @@ html[data-family="world"]:root
       0 0 28px -10px rgb(var(--ws-door-rgb) / 30%);
   }
 
-  /* Silent numeral watermarks (01-05) in each door's prism light. */
+  /* Silent numeral watermarks (01-06) in each door's prism light. */
   html[data-family="world"]:root
     body
     main.site-shell.film-edition.mirage-edition
@@ -990,6 +1002,15 @@ html[data-family="world"]:root
     > footer
     > .ws-doors
     > a.is-far-from::before {
+    content: "06" / "";
+  }
+
+  html[data-family="world"]:root
+    body
+    main.site-shell.film-edition.mirage-edition
+    > footer
+    > .ws-doors
+    > a.is-teloboros::before {
     content: "05" / "";
   }
 
@@ -1066,14 +1087,23 @@ html[data-family="world"]:root
     width: min(100%, 1140px);
   }
 
-  /* ファーフロム ends, spanning both rows with an expanded portrait ratio. */
+  html[data-family="world"]:root
+    body
+    main.site-shell.film-edition.mirage-edition
+    > footer
+    > .ws-doors
+    > a.is-teloboros {
+    grid-column: 1 / span 2;
+  }
+
+  /* ファーフロム ends, spanning all three rows with an expanded portrait ratio. */
   html[data-family="world"]:root
     body
     main.site-shell.film-edition.mirage-edition
     > footer
     > .ws-doors
     > a.is-far-from {
-    grid-row: 1 / span 2;
+    grid-row: 1 / span 3;
     grid-column: 3;
     grid-template-columns: clamp(132px, 12.6vw, 158px) minmax(0, 1fr) 24px;
     gap: 0 20px;

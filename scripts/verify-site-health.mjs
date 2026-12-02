@@ -33,6 +33,7 @@ const routes = [
   "/far-from-saga",
   "/illusionculum-saga",
   "/meta-unitas-saga",
+  "/teloboros-saga",
   "/final-stage",
   "/download",
   "/no-such-record",

@@ -26,6 +26,7 @@ const areaStems = {
   "far-from": /^(?:far-from|saga-far-from)(?:[./-]|$)/,
   illusionculum: /^(?:illusionculum|saga-illusionculum)(?:[./-]|$)/,
   "meta-unitas": /^(?:meta-unitas|saga-meta-unitas)(?:[./-]|$)/,
+  teloboros: /^(?:teloboros|build-teloboros)(?:[./-]|$)/,
   extreme: /^(?:extreme|stage-extreme|saga-extreme|p14-calibration)(?:[./-]|$)/,
   "final-stage": /^(?:final-stage|stage-final-stage|royal-exhibit)(?:[./-]|$)/,
   "saga-cinema": /^saga-cinema(?:[./-]|$)/,
@@ -133,6 +134,12 @@ const browserSuites = [
     id: "extreme-fightcard",
     areas: ["extreme"],
     artifactDirEnv: "AUDIT_OUT",
+  },
+  {
+    id: "teloboros-assembly",
+    areas: ["teloboros"],
+    browsers: ["chrome", "webkit"],
+    requiresProductionBuild: true,
   },
   {
     id: "special-controls",

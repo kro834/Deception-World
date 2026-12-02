@@ -7,6 +7,7 @@ import {
   ILLUSIONCULUM_SAGA_ENTER_ASSETS,
   META_UNITAS_SAGA_ENTER_ASSETS,
   REXONANCE_SAGA_ENTER_ASSETS,
+  TELOBOROS_SAGA_ENTER_ASSETS,
 } from "@/lib/asset-loader";
 import { FAR_FROM_SAGA_MENU_TILE } from "@/lib/far-from-saga-artwork";
 import {
@@ -174,7 +175,7 @@ export const WorldChapterRail = memo(function WorldChapterRail() {
    a reader who has opened the menu already holds them. */
 // The order (owner, 2026-10-23: 「ファーフロムは一番最後です。」), as the side
 // menu's SPECIAL tiles: エクスプリーム, レクソナンス, イリュージョンクルム,
-// メタ・ウニタス, then ファーフロム, a little larger.
+// メタ・ウニタス, テロボロス, then ファーフロム, a little larger.
 const DOORS = [
   {
     to: "/extreme-saga",
@@ -207,6 +208,14 @@ const DOORS = [
     art: META_UNITAS_MENU_TILE,
     size: [400, 533],
     assets: META_UNITAS_SAGA_ENTER_ASSETS,
+  },
+  {
+    to: "/teloboros-saga",
+    edition: "teloboros",
+    name: "テロボロスサーガ",
+    art: "/teloboros-saga/menu.webp",
+    size: [480, 296],
+    assets: TELOBOROS_SAGA_ENTER_ASSETS,
   },
   {
     to: "/far-from-saga",

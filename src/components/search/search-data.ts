@@ -26,6 +26,7 @@ import { ILLUSIONCULUM_SAGA } from "../illusionculum-saga/illusionculum-data";
 import { REPORT_PART_TITLES } from "../far-from-saga/far-from-report-data";
 import { P16_DESCRIPTIONS, P16_MAIN, P16_SUMMARY } from "../far-from-saga/far-from-p16-official";
 import { META_UNITAS_PERFORMANCE, META_UNITAS_SAGA } from "../meta-unitas-saga/meta-unitas-data";
+import { TELOBOROS_OWNER_TEXT } from "../teloboros-saga/teloboros-record-text";
 import { LIBRARY_ENTRIES } from "../../lib/library-data";
 import { SITE_PAGE_ENTRIES } from "../../lib/site-page-registry.ts";
 import {
@@ -879,6 +880,26 @@ export const SEARCH_DOCUMENTS: readonly SearchCatalogueDocument[] = [
     ],
     aliases: ["meta unitas saga"],
     to: "/meta-unitas-saga",
+    hash: "top",
+  },
+  {
+    id: "teloboros-saga",
+    title: "仮面ライダーテロボロスサーガ",
+    category: "riders",
+    description: "月城悠真の自己共鳴を、異世界の高速機動装甲へ。",
+    body: TELOBOROS_OWNER_TEXT,
+    keywords: [
+      "TELOBOROS",
+      "マックス",
+      "ウルトラ",
+      "P18",
+      "テロボロスコア",
+      "テロボロスビット",
+      "テロボロス・フィナーレ",
+      "ファイナルスピード",
+    ],
+    aliases: ["teloboros saga", "テロボロス・サーガ", "テロボロス"],
+    to: "/teloboros-saga",
     hash: "top",
   },
   {

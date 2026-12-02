@@ -1,0 +1,110 @@
+import { useEffect, useRef, useState } from "react";
+import { GuardedLink } from "@/components/load-gate";
+import { SideMenuLayer, SideMenuTrigger } from "@/components/world/world-chrome";
+import { useWorldMode } from "@/components/world/use-world-mode";
+import { WORLD_ENTER_ASSETS } from "@/lib/asset-loader";
+import { mountLocalNavCurrent } from "@/lib/local-nav-current";
+import { SPECIAL_SITE_SECTIONS } from "@/lib/special-site-sections";
+import { TELOBOROS_FORMS, TELOBOROS_PORTRAIT_SIZES, type TeloborosForm } from "@/lib/teloboros-artwork";
+import { TeloborosAssembly } from "./teloboros-assembly";
+import { TeloborosArchive, TeloborosSpecs } from "./teloboros-archive";
+import { TeloborosFinishers } from "./teloboros-finishers";
+import { OVERVIEW, TRANSFORMATION_CALL } from "./teloboros-record";
+
+const formKeys = ["max", "ultra"] as const;
+
+function Hero({ form, choose }: { form: TeloborosForm; choose: (form: TeloborosForm) => void }) {
+  const [displayed, setDisplayed] = useState<TeloborosForm>("max");
+  const [failed, setFailed] = useState<TeloborosForm | null>(null);
+  const [attempt, setAttempt] = useState(0);
+  const art = TELOBOROS_FORMS[displayed];
+  return (
+    <section className="tb-hero" aria-labelledby="main" data-form={displayed}>
+      <figure className="tb-hero-art">
+        {formKeys.filter(key => key === displayed || key === form).map(key => {
+          const source = TELOBOROS_FORMS[key];
+          return (
+            <img key={key + (key === form ? attempt : 0)} src={source.portrait}
+              srcSet={source.srcSet} sizes={TELOBOROS_PORTRAIT_SIZES}
+              width={1086} height={1448} decoding="async" fetchPriority="high"
+              alt={source.alt} aria-hidden={key !== displayed} data-visible={key === displayed}
+              onLoad={() => { if (key === form) { setDisplayed(key); setFailed(null); } }}
+              onError={() => { if (key === form) setFailed(key); }} />
+          );
+        })}
+      </figure>
+      <div className="tb-hero-copy">
+        <h1 id="main" tabIndex={-1}>
+          <span className="tb-ja-name">
+            <span className="tb-rider-series">仮面ライダー</span>
+            <span className="tb-rider-name">テロボロス<wbr />サーガ</span>
+          </span>
+          <span className="tb-wordmark" lang="en" aria-hidden="true">TELOBOROS<i>SAGA</i></span>
+        </h1>
+        <p className="tb-lead">月城悠真の自己共鳴を、<wbr />異世界の高速機動装甲へ。</p>
+        <div className="tb-hero-selection">
+          <div className="tb-form-pick" role="group" aria-label="表示する形態">
+            {formKeys.map(key => <button key={key} type="button" aria-pressed={form === key}
+              onClick={() => choose(key)}><i aria-hidden="true" />{TELOBOROS_FORMS[key].label}</button>)}
+          </div>
+          <div className="tb-speed" aria-live="polite">
+            <span>100 m</span><strong>{art.sprint}</strong><span>秒</span>
+          </div>
+        </div>
+        {failed === form && <button className="tb-art-retry" type="button" onClick={() => {
+          setFailed(null); setAttempt(value => value + 1);
+        }}>原画を再読み込み</button>}
+        <a className="tb-hero-link" href="#assembly">ナノマシン装着を操作 <span aria-hidden="true">↓</span></a>
+      </div>
+    </section>
+  );
+}
+
+export function TeloborosSaga() {
+  useWorldMode();
+  const [menuOpen, setMenuOpen] = useState(false);
+  const [form, setForm] = useState<TeloborosForm>("max");
+  const nav = useRef<HTMLElement>(null);
+  useEffect(() => mountLocalNavCurrent(nav.current), []);
+  return (
+    <main id="top" className="tb-page dg-focus-scope">
+      <header className="tb-nav-shell">
+        <div className="tb-nav-bar">
+          <GuardedLink className="tb-world-back" to="/world" hash="top" assets={WORLD_ENTER_ASSETS}
+            aria-label="ディセプションワールドへ戻る"><span aria-hidden="true">←</span> Deception World</GuardedLink>
+          <nav ref={nav} className="tb-chapters" aria-label="テロボロスサーガの章">
+            {SPECIAL_SITE_SECTIONS.teloboros.filter(([id]) => id !== "top").map(([id,label]) =>
+              <a href={"#" + id} key={id}>{label}</a>)}
+          </nav>
+          <SideMenuTrigger open={menuOpen} onOpenChange={setMenuOpen} />
+        </div>
+      </header>
+      <SideMenuLayer context="teloboros" open={menuOpen} onOpenChange={setMenuOpen} />
+      <Hero form={form} choose={setForm} />
+      <section className="tb-overview tb-inner" id="overview" aria-labelledby="tb-overview-title">
+        <div className="tb-overview-intro">
+          <h2 id="tb-overview-title">自己共鳴から、<br />単方向の接続へ。</h2>
+          <p>{OVERVIEW[0]}</p>
+          <details><summary>形態の成り立ちを読む</summary>
+            {OVERVIEW.slice(1).map(text => <p key={text}>{text}</p>)}
+          </details>
+        </div>
+        <div className="tb-call">
+          <h3>変身コール</h3>
+          <ol lang="en">{TRANSFORMATION_CALL.map(call => <li key={call}>{call}</li>)}</ol>
+        </div>
+      </section>
+      <TeloborosAssembly form={form} onFormChange={setForm} />
+      <TeloborosSpecs />
+      <TeloborosFinishers />
+      <TeloborosArchive />
+      <footer className="tb-footer tb-inner">
+        <GuardedLink to="/riders/saga" assets={[]} className="tb-dossier-link">
+          月城悠真の人物資料へ <span aria-hidden="true">↗</span>
+        </GuardedLink>
+        <GuardedLink to="/world" hash="top" assets={WORLD_ENTER_ASSETS}>ディセプションワールドへ戻る</GuardedLink>
+        <a href="#top">ページの先頭へ ↑</a>
+      </footer>
+    </main>
+  );
+}

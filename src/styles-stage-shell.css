@@ -2029,11 +2029,32 @@ html[data-family]
   --sh-art-pos: 50% 18%;
 }
 
+html[data-family]
+  body
+  #site-side-panel.side-panel[data-open="true"]
+  > .side-panel-head
+  + .side-panel-group
+  + .side-panel-group
+  + .side-panel-group
+  > .side-panel-links
+  > a[href^="/teloboros-saga"] {
+  --sh-art: url("/teloboros-saga/menu.webp");
+  --sh-art-pos: 50% 50%;
+}
+
 /* The SPECIAL tiles' order and weight (owner, 2026-10-23: ファーフロムは
    サイドメニューの中でもやや大きく; 「一番最後です」): Far From ends, a little larger than the
-   four before it — on phones it spans the two columns, from tablets up its
+   five before it — on phones it spans the two columns, from tablets up its
    column (the last) is wider than the others' in the one row. */
 @media (max-width: 760px) {
+  html[data-family]
+    body
+    #site-side-panel.side-panel
+    .side-panel-links[data-special-tiles]
+    > a[href^="/teloboros-saga"] {
+    grid-column: 1 / -1;
+  }
+
   html[data-family]
     body
     #site-side-panel.side-panel
@@ -2062,7 +2083,7 @@ html[data-family]
     + .side-panel-group
     + .side-panel-group
     > .side-panel-links.side-panel-links[data-special-tiles] {
-    grid-template-columns: repeat(4, minmax(0, 1fr)) minmax(0, 1.4fr);
+    grid-template-columns: repeat(5, minmax(0, 1fr)) minmax(0, 1.4fr);
   }
 }
 

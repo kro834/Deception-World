@@ -1,0 +1,80 @@
+// Run against a production preview to exercise both the streamed document and
+// the hydrated, scroll-driven canvas. All samples come through public controls.
+import assert from "node:assert/strict";
+import { createHash } from "node:crypto";
+import { chromium, webkit } from "playwright";
+import { checkedUrl } from "./browser-guard.mjs";
+
+const url = new URL("/teloboros-saga", checkedUrl(process.env.BASE_URL || "http://127.0.0.1:4273")).href;
+for (const [name, engine, width, height] of [["chrome", chromium, 320, 568], ["webkit", webkit, 390, 844]]) {
+  const browser = await engine.launch(name === "chrome" ? { channel: "chrome" } : {});
+  try {
+    const profile = { viewport: { width, height }, hasTouch: true, isMobile: true };
+    const page = await browser.newPage(profile);
+    const errors = [];
+    page.on("pageerror", error => errors.push(error.message));
+    await page.goto(url, { waitUntil: "commit" });
+    const stage = page.locator("#assembly[data-enhanced=true]");
+    await stage.waitFor({ state: "attached" });
+    await stage.evaluate(section => {
+      scrollTo({ top: scrollY + section.getBoundingClientRect().top + 260, behavior: "instant" });
+    });
+    await page.waitForSelector("#assembly[data-render=canvas]");
+    const bar = await page.locator(".tb-nav-shell").boundingBox();
+    const pin = await stage.locator(".tb-assembly__sticky").boundingBox();
+    assert.ok(Math.abs(bar.y) <= 1 && Math.abs(pin.y - bar.height) <= 2, name + " sticky viewport");
+    const phases = stage.locator("[data-assembly-phase]");
+    assert.equal(await phases.count(), 5);
+    for (const button of await phases.all()) {
+      const box = await button.boundingBox();
+      assert.ok(box && box.x >= 0 && box.x + box.width <= width + 1 && box.height >= 40, name + " visible controls");
+    }
+    const slider = stage.getByRole("slider");
+    async function frameAt(value) {
+      await slider.evaluate((input, target) => {
+        input.value = String(target);
+        input.dispatchEvent(new Event("input", { bubbles: true }));
+        return new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)));
+      }, value);
+      const pixels = await stage.locator("canvas").evaluate(canvas => canvas.toDataURL());
+      return createHash("sha256").update(pixels).digest("hex");
+    }
+    const completed = [];
+    for (const form of ["max", "ultra"]) {
+      await stage.locator('[data-assembly-form="' + form + '"]').click();
+      await page.waitForSelector('#assembly[data-form="' + form + '"][data-render=canvas]');
+      const middle = await frameAt(490);
+      const end = await frameAt(1000);
+      assert.notEqual(middle, end, name + " distinct armor phases");
+      assert.equal(await frameAt(490), middle, name + " reversible winding");
+      completed.push(end);
+    }
+    assert.notEqual(completed[0], completed[1], name + " distinct approved forms");
+    assert.deepEqual(errors, []);
+    await page.close();
+
+    const staticPage = await browser.newPage({ ...profile, javaScriptEnabled: false });
+    await staticPage.goto(url, { waitUntil: "domcontentloaded" });
+    assert.ok(await staticPage.getByRole("heading", { level: 1 }).isVisible(), name + " readable without scripts");
+    assert.equal(await staticPage.locator("a.dw-skip-link").getAttribute("href"), "#" + await staticPage.getByRole("heading", { level: 1 }).getAttribute("id"));
+    await staticPage.getByRole("navigation", { name: "テロボロスサーガの章" }).getByRole("link", { name: "装着", exact: true }).click();
+    const alternate = staticPage.locator(".tb-assembly__static details").last();
+    const summary = alternate.locator("summary");
+    // Land below the sticky chapter bar before sending a real pointer event.
+    // This also avoids a smooth fragment jump racing a second automated scroll.
+    await summary.evaluate(el => window.scrollBy({ top: el.getBoundingClientRect().top - 150, behavior: "instant" }));
+    await staticPage.waitForFunction(() => {
+      const el = document.querySelector(".tb-assembly__static details:last-child summary");
+      const box = el.getBoundingClientRect();
+      return el.contains(document.elementFromPoint(box.x + box.width / 2, box.y + box.height / 2));
+    });
+    const target = await summary.boundingBox();
+    assert.ok(target);
+    await staticPage.mouse.click(target.x + target.width / 2, target.y + target.height / 2);
+    assert.ok(await alternate.locator("img").isVisible(), name + " static alternate form");
+    await staticPage.close();
+    console.log(name + " passed: pinned controls, both forms, pixel reversal and static document");
+  } finally {
+    await browser.close();
+  }
+}

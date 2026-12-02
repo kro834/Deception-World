@@ -1,4 +1,5 @@
 import { NANITE_FORGE_DELIVERIES } from "../src/lib/nanite-surface-assets.js";
+import { TELOBOROS_DELIVERIES } from "./teloboros-deliveries.mjs";
 import { createHash } from "node:crypto";
 import { execFileSync } from "node:child_process";
 import { readFileSync, writeFileSync } from "node:fs";
@@ -9,6 +10,7 @@ const sha =
 if (!/^[0-9a-f]{40}$/u.test(sha)) throw new Error("Release identity requires an exact commit SHA");
 const gallery = JSON.parse(readFileSync("public/gallery/asset-manifest.json", "utf8"));
 const paths = [
+  ...TELOBOROS_DELIVERIES,
   ...NANITE_FORGE_DELIVERIES,
   "/nanite-surface-20261031/rexonance.webp",
   "/nanite-surface-20261031/far-from.webp",

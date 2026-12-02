@@ -199,6 +199,11 @@ test("every destination is an existing public route with its actual heading anch
         'id={isP16 ? "p16" : undefined}',
         'id="p16"',
       ),
+    "/teloboros-saga":
+      read("src/components/teloboros-saga/teloboros-saga.tsx") +
+      read("src/components/teloboros-saga/teloboros-assembly.tsx") +
+      read("src/components/teloboros-saga/teloboros-finishers.tsx") +
+      read("src/components/teloboros-saga/teloboros-archive.tsx"),
     "/form-archive": read("src/routes/form-archive.tsx"),
     // 2026-11-23: owner removed the DOGS archive (「DOGS archiveは消して」)
     "/gallery": read("src/components/gallery/gallery-page.tsx"),
@@ -286,6 +291,24 @@ test("every destination is an existing public route with its actual heading anch
   assert.match(annex, /<li key=\{place.name\} id=\{`wa-location-\$\{place.name\}`\}>/);
   assert.match(annex, /<li\s+key=\{episode.no\}\s+id=\{`wa-episode-\$\{episode.no\}`\}/);
   assert.match(annex, /<div key=\{entry.term\} id=\{`wa-term-\$\{entry.term\}`\}>/);
+});
+
+test("Teloboros search includes the full owner record and the shared chapter destinations", () => {
+  const record = loadData("src/components/teloboros-saga/teloboros-record-text.ts");
+  const document = byId.get("teloboros-saga");
+  assert.equal(document.to, "/teloboros-saga");
+  assert.equal(document.hash, "top");
+  assert.equal(document.body, record.TELOBOROS_OWNER_TEXT);
+  assert.ok(document.keywords.includes("P18"));
+  assert.ok(document.keywords.includes("ファイナルスピード"));
+  assert.equal(byId.get("page-teloboros").hash, "top");
+  assert.deepEqual(
+    Array.from(
+      SEARCH_DOCUMENTS.filter((entry) => entry.id.startsWith("site-teloboros-")),
+      (entry) => [entry.to, entry.hash],
+    ),
+    ["overview", "assembly", "performance", "finishers", "record"].map((hash) => ["/teloboros-saga", hash]),
+  );
 });
 
 test("special system descriptions remain literal published component excerpts", () => {

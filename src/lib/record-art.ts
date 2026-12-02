@@ -194,6 +194,12 @@ const PAGES: Record<string, Picture & { edition: RecordEdition; code: string }> 
     edition: "world",
     code: "META UNITAS",
   },
+  "/teloboros-saga": {
+    src: "/teloboros-saga/menu.webp",
+    pos: "50% 50%",
+    edition: "world",
+    code: "TELOBOROS",
+  },
 };
 
 export function editionOf(path: string): RecordEdition {
@@ -280,10 +286,12 @@ const RIDER_RECORD_ART: Record<string, Picture> = {
   "rexonance-saga": formThumb("saga", "rexonance-ultra"),
   "far-from-saga": { src: "/rider-far-from-saga-max-delivery-640.webp", pos: "50% 18%" },
   "meta-unitas-saga": { src: "/meta-unitas-saga-20261023/middle-640.webp", pos: "50% 12%" },
+  "teloboros-saga": { src: "/teloboros-saga/menu.webp", pos: "50% 50%" },
   "realm-royal": formThumb("realm", "royal"),
 };
 
 const SITE_ART: Record<string, readonly Picture[]> = {
+  "/teloboros-saga": [PAGES["/teloboros-saga"]],
   "/rexonance-saga": [
     formThumb("saga", "rexonance-ultra"),
     formThumb("saga", "rexonance-max"),

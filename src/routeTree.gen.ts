@@ -29,6 +29,7 @@ import { Route as RexonanceSagaRouteImport } from './routes/rexonance-saga'
 import { Route as RidersRouteImport } from './routes/riders'
 import { Route as SagaCinemaRouteImport } from './routes/saga-cinema'
 import { Route as SearchRouteImport } from './routes/search'
+import { Route as TeloborosSagaRouteImport } from './routes/teloboros-saga'
 import { Route as TransformationLabRouteImport } from './routes/transformation-lab'
 import { Route as WorldRouteImport } from './routes/world'
 import { Route as WorldMapRouteImport } from './routes/world-map'
@@ -155,6 +156,11 @@ const SagaCinemaRoute = SagaCinemaRouteImport.update({
 const SearchRoute = SearchRouteImport.update({
   id: '/search',
   path: '/search',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const TeloborosSagaRoute = TeloborosSagaRouteImport.update({
+  id: '/teloboros-saga',
+  path: '/teloboros-saga',
   getParentRoute: () => rootRouteImport,
 } as any)
 const TransformationLabRoute = TransformationLabRouteImport.update({
@@ -315,6 +321,7 @@ export interface FileRoutesByFullPath {
   '/riders': typeof RidersRouteWithChildren
   '/saga-cinema': typeof SagaCinemaRoute
   '/search': typeof SearchRoute
+  '/teloboros-saga': typeof TeloborosSagaRoute
   '/transformation-lab': typeof TransformationLabRoute
   '/world': typeof WorldRoute
   '/world-map': typeof WorldMapRoute
@@ -361,6 +368,7 @@ export interface FileRoutesByTo {
   '/rexonance-saga': typeof RexonanceSagaRoute
   '/saga-cinema': typeof SagaCinemaRoute
   '/search': typeof SearchRoute
+  '/teloboros-saga': typeof TeloborosSagaRoute
   '/transformation-lab': typeof TransformationLabRoute
   '/world': typeof WorldRoute
   '/world-map': typeof WorldMapRoute
@@ -411,6 +419,7 @@ export interface FileRoutesById {
   '/riders': typeof RidersRouteWithChildren
   '/saga-cinema': typeof SagaCinemaRoute
   '/search': typeof SearchRoute
+  '/teloboros-saga': typeof TeloborosSagaRoute
   '/transformation-lab': typeof TransformationLabRoute
   '/world': typeof WorldRoute
   '/world-map': typeof WorldMapRoute
@@ -462,6 +471,7 @@ export interface FileRouteTypes {
     | '/riders'
     | '/saga-cinema'
     | '/search'
+    | '/teloboros-saga'
     | '/transformation-lab'
     | '/world'
     | '/world-map'
@@ -508,6 +518,7 @@ export interface FileRouteTypes {
     | '/rexonance-saga'
     | '/saga-cinema'
     | '/search'
+    | '/teloboros-saga'
     | '/transformation-lab'
     | '/world'
     | '/world-map'
@@ -557,6 +568,7 @@ export interface FileRouteTypes {
     | '/riders'
     | '/saga-cinema'
     | '/search'
+    | '/teloboros-saga'
     | '/transformation-lab'
     | '/world'
     | '/world-map'
@@ -607,6 +619,7 @@ export interface RootRouteChildren {
   RidersRoute: typeof RidersRouteWithChildren
   SagaCinemaRoute: typeof SagaCinemaRoute
   SearchRoute: typeof SearchRoute
+  TeloborosSagaRoute: typeof TeloborosSagaRoute
   TransformationLabRoute: typeof TransformationLabRoute
   WorldRoute: typeof WorldRoute
   WorldMapRoute: typeof WorldMapRoute
@@ -760,6 +773,13 @@ declare module '@tanstack/react-router' {
       path: '/search'
       fullPath: '/search'
       preLoaderRoute: typeof SearchRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/teloboros-saga': {
+      id: '/teloboros-saga'
+      path: '/teloboros-saga'
+      fullPath: '/teloboros-saga'
+      preLoaderRoute: typeof TeloborosSagaRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/transformation-lab': {
@@ -1055,6 +1075,7 @@ const rootRouteChildren: RootRouteChildren = {
   RidersRoute: RidersRouteWithChildren,
   SagaCinemaRoute: SagaCinemaRoute,
   SearchRoute: SearchRoute,
+  TeloborosSagaRoute: TeloborosSagaRoute,
   TransformationLabRoute: TransformationLabRoute,
   WorldRoute: WorldRoute,
   WorldMapRoute: WorldMapRoute,

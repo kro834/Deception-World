@@ -6,6 +6,7 @@ export type SpecialSiteId =
   | "far-from"
   | "illusionculum"
   | "meta-unitas"
+  | "teloboros"
   | "final-stage";
 export type SpecialSiteSection = readonly [hash: string, label: string, code: string];
 
@@ -15,6 +16,7 @@ export const SPECIAL_SITE_PATHS: Record<SpecialSiteId, string> = {
   "far-from": "/far-from-saga",
   illusionculum: "/illusionculum-saga",
   "meta-unitas": "/meta-unitas-saga",
+  teloboros: "/teloboros-saga",
   "final-stage": "/final-stage",
 };
 
@@ -24,10 +26,19 @@ export const SPECIAL_SITE_TITLES: Record<SpecialSiteId, string> = {
   "far-from": "ファーフロムサーガ",
   illusionculum: "イリュージョンクルムサーガ",
   "meta-unitas": "メタ・ウニタスサーガ",
+  teloboros: "テロボロスサーガ",
   "final-stage": "ファイナルステージ",
 };
 
 export const SPECIAL_SITE_SECTIONS: Record<SpecialSiteId, readonly SpecialSiteSection[]> = {
+  teloboros: [
+    ["top", "トップ", "TOP"],
+    ["overview", "概要", "OVERVIEW"],
+    ["assembly", "装着", "ASSEMBLY"],
+    ["performance", "性能比較", "PERFORMANCE"],
+    ["finishers", "必殺技", "FINISHER"],
+    ["record", "設定資料", "RECORD"],
+  ],
   rexonance: [
     ["top", "トップ", "TOP"],
     ["performance", "パフォーマンス", "PERFORMANCE"],

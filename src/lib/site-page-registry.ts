@@ -111,6 +111,15 @@ export const SITE_PAGE_ENTRIES: readonly SitePageEntry[] = [
     aliases: ["meta unitas saga", "メタウニタスサーガ", "メタ・ウニタスサーガ・ウルトラ"],
   },
   {
+    id: "teloboros",
+    title: "テロボロスサーガ",
+    path: "/teloboros-saga",
+    searchHash: "top",
+    description:
+      "月城悠真がまとう高速機動形態。マックスとウルトラの原画、ナノマシン装着、テロボロスビットの機構と必殺技を収録。",
+    aliases: ["teloboros saga", "テロボロス・サーガ", "テロボロス", "テロボロスサーガ・ウルトラ"],
+  },
+  {
     id: "saga-cinema",
     title: "映画四部作『仮面ライダーサーガ』",
     path: "/saga-cinema",

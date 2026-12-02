@@ -1,4 +1,5 @@
 import { NANITE_FORGE_DELIVERIES } from "../src/lib/nanite-surface-assets.js";
+import { TELOBOROS_DELIVERIES } from "./teloboros-deliveries.mjs";
 import assert from "node:assert/strict";
 import { createHash } from "node:crypto";
 import { readFileSync } from "node:fs";
@@ -713,6 +714,7 @@ test("new release identity requires shared gallery readiness and preserves artwo
   let written;
   runInNewContext(source, {
     NANITE_FORGE_DELIVERIES,
+    TELOBOROS_DELIVERIES,
     process: { env: { PUBLIC_RELEASE_SHA: SHA } },
     createHash,
     execFileSync: () => {
@@ -741,7 +743,7 @@ test("new release identity requires shared gallery readiness and preserves artwo
     console: { log() {} },
   });
   assert.equal(written.sharedGallery, true);
-  for (const path of NANITE_FORGE_DELIVERIES)
+  for (const path of [...NANITE_FORGE_DELIVERIES, ...TELOBOROS_DELIVERIES])
     assert.ok(written.assets.some((asset) => asset.path === path), path);
   assert.equal(written.sha, SHA);
   assert.equal(written.artworks, 113);

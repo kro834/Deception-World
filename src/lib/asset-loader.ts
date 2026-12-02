@@ -82,6 +82,13 @@ export const META_UNITAS_SAGA_ENTER_ASSETS = [
   META_UNITAS_KEY_VISUAL.src,
 ] as const;
 
+// The entry's first suit frame and the small Max portrait are shared with
+// the destination. Keep this warm-up separate from later assembly plates.
+export const TELOBOROS_SAGA_ENTER_ASSETS = [
+  "/teloboros-saga/armor-small.webp",
+  "/teloboros-saga/max-portrait-640.webp",
+] as const;
+
 export const MANAGER_ASSETS = {
   zeus: ["/manager-zeus-detail.jpeg?v=20260823-2"],
   lejas: ["/manager-lejas.jpeg"],

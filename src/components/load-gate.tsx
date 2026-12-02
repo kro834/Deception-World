@@ -64,6 +64,7 @@ import { GalleryCurtain } from "@/components/gallery/gallery-curtain";
 import { FAR_FROM_ENTRY_LATE_MS, FAR_FROM_ENTRY_TIMINGS } from "@/lib/far-from-entry-timings";
 import { createEntryPlayback, type EntryPlayback } from "@/lib/entry-playback";
 import { ILLUSIONCULUM_ENTRY_TIMINGS } from "@/lib/illusionculum-entry";
+import { TELOBOROS_ENTRY_SOURCES, TELOBOROS_ENTRY_TIMINGS } from "@/lib/teloboros-entry";
 
 // Keep the current navigation moving after an import failure. Retry a
 // confirmed failure under a fresh URL on the next entry because the browser
@@ -127,6 +128,21 @@ const illusionculumEntrySequence = createTransitionLayerLoader(
   (module) => module.IllusionculumEntrySequence,
   1800,
 );
+const teloborosEntrySequence = createTransitionLayerLoader(
+  () => import("@/components/teloboros-saga/teloboros-entry-sequence"),
+  (module) => module.TeloborosEntrySequence,
+  4800,
+);
+const TELOBOROS_ENTRY_STILL = "(prefers-reduced-motion: reduce), (forced-colors: active)";
+
+function warmTeloborosEntry() {
+  void teloborosEntrySequence.load();
+  void import("@/components/teloboros-saga/teloboros-entry-style")
+    .then(({ prepareTeloborosEntryStyle }) => prepareTeloborosEntryStyle())
+    .catch(() => undefined);
+  void preloadAssets(TELOBOROS_ENTRY_SOURCES, () => undefined, "high").catch(() => undefined);
+}
+
 // EXTREME SAGA's entry suit-up (owner, 2026-11-11): its plates deploy under
 // the same cover, on a playback like ILLUSIONCULUM's. Only the light layer
 // is in the gate's chunk; its engine and art load when it mounts.
@@ -166,6 +182,7 @@ type RiderDiveVariant =
   | "far-from"
   | "illusionculum"
   | "meta-unitas"
+  | "teloboros"
   | "final-stage";
 type RiderCutInVariant = "leddic" | "argenome" | "over-zeztz" | "cipher";
 // The plain file shutter (owner, 2026-10-26: 「ディセプションの遷移アニメーションなどを
@@ -197,6 +214,7 @@ type GateState = {
   metaUnitasPlayback?: MetaUnitasEntryPlayback;
   illusionculumPlayback?: EntryPlayback;
   extremePlayback?: EntryPlayback;
+  teloborosPlayback?: EntryPlayback;
 };
 
 type CineRect = { x: number; y: number; w: number; h: number };
@@ -260,6 +278,7 @@ const RIDER_DIVE_ROUTES = {
   "/far-from-saga": "far-from",
   "/illusionculum-saga": "illusionculum",
   "/meta-unitas-saga": "meta-unitas",
+  "/teloboros-saga": "teloboros",
   "/final-stage": "final-stage",
 } as const satisfies Record<string, RiderDiveVariant>;
 
@@ -292,6 +311,7 @@ const RIDER_DIVE_TIMINGS: Record<RiderDiveVariant, { cover: number; reveal: numb
   illusionculum: ILLUSIONCULUM_ENTRY_TIMINGS,
   // Without its call (the call's chunk or pictures late): the plain dive.
   "meta-unitas": { cover: 380, reveal: 480 },
+  teloboros: TELOBOROS_ENTRY_TIMINGS,
   "final-stage": { cover: 380, reveal: 480 },
 };
 
@@ -318,6 +338,7 @@ const RIDER_DIVE_META: Record<RiderDiveVariant, { no: string; name: string; labe
   "far-from": { no: "FF", name: "FAR FROM", label: "ファーフロムサーガ" },
   illusionculum: { no: "IC", name: "ILLUSIONCULUM", label: "イリュージョンクルムサーガ" },
   "meta-unitas": { no: "MU", name: "META UNITAS", label: "メタ・ウニタスサーガ" },
+  teloboros: { no: "P18", name: "TELOBOROS", label: "テロボロスサーガ" },
   "final-stage": { no: "FS", name: "FINAL STAGE", label: "ファイナルステージ" },
 };
 
@@ -1130,6 +1151,7 @@ export function LoadGateProvider({ children }: { children: ReactNode }) {
   const farFromTransition = useRef<number | null>(null);
   const metaUnitasTransition = useRef<number | null>(null);
   const illusionculumTransition = useRef<number | null>(null);
+  const teloborosTransition = useRef<number | null>(null);
   const farFromSkip = useRef<(() => void) | null>(null);
 
   const rexonanceCoverCancel = useRef<(() => void) | null>(null);
@@ -1441,6 +1463,7 @@ export function LoadGateProvider({ children }: { children: ReactNode }) {
       farFromTransition.current = null;
       metaUnitasTransition.current = null;
       illusionculumTransition.current = null;
+      teloborosTransition.current = null;
       farFromSkip.current = null;
       rexonanceCoverCancel.current?.();
       rexonanceCoverCancel.current = null;
@@ -1481,7 +1504,8 @@ export function LoadGateProvider({ children }: { children: ReactNode }) {
         (rexonanceTransition.current !== null ||
           farFromTransition.current !== null ||
           metaUnitasTransition.current !== null ||
-          illusionculumTransition.current !== null)
+          illusionculumTransition.current !== null ||
+          teloborosTransition.current !== null)
       ) {
         cancelTransition();
       }
@@ -1506,6 +1530,7 @@ export function LoadGateProvider({ children }: { children: ReactNode }) {
       farFromTransition.current = null;
       metaUnitasTransition.current = null;
       illusionculumTransition.current = null;
+      teloborosTransition.current = null;
       farFromSkip.current = null;
       rexonanceCoverCancel.current?.();
       rexonanceCoverCancel.current = null;
@@ -1684,6 +1709,7 @@ export function LoadGateProvider({ children }: { children: ReactNode }) {
         const isArchiveTransition =
           changesDocument &&
           to !== "/rexonance-saga" &&
+          to !== "/teloboros-saga" &&
           (pathname === "/form-archive" || to === "/form-archive");
         const isZeusTransition = changesDocument && to === "/managers/zeus";
         const isDreamTransition =
@@ -1811,7 +1837,9 @@ export function LoadGateProvider({ children }: { children: ReactNode }) {
         }
         busy.current = true;
         let startedAt = performance.now();
-        const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+        const reduceMotion = window.matchMedia(
+          diveVariant === "teloboros" ? TELOBOROS_ENTRY_STILL : "(prefers-reduced-motion: reduce)",
+        ).matches;
         const tier = cineTier(reduceMotion);
 
         if (isGalleryTransition || isCinemaTransition) {
@@ -1981,6 +2009,7 @@ export function LoadGateProvider({ children }: { children: ReactNode }) {
           let metaUnitasPlayback: MetaUnitasEntryPlayback | undefined;
           let illusionculumPlayback: EntryPlayback | undefined;
           let extremePlayback: EntryPlayback | undefined;
+          let teloborosPlayback: EntryPlayback | undefined;
           if (diveVariant === "meta-unitas" && tier === "full") {
             metaUnitasTransition.current = requestId;
             if (document.documentElement.dataset.sideMenuOpen === "true") {
@@ -2011,6 +2040,16 @@ export function LoadGateProvider({ children }: { children: ReactNode }) {
           if (diveVariant === "extreme" && tier === "full") {
             extremePlayback = createEntryPlayback();
             rexonanceCoverCancel.current = extremePlayback.cancel;
+          }
+          if (diveVariant === "teloboros" && tier === "full") {
+            if (document.hidden) {
+              document.dispatchEvent(new Event("deception-world:cancel-route-transition"));
+              return;
+            }
+            teloborosTransition.current = requestId;
+            teloborosPlayback = createEntryPlayback();
+            rexonanceCoverCancel.current = teloborosPlayback.cancel;
+            warmTeloborosEntry();
           }
           // PREV / NEXT between dossiers flips the file; entry from anywhere
           // else keeps the rider's own dive or cut-in.
@@ -2044,7 +2083,10 @@ export function LoadGateProvider({ children }: { children: ReactNode }) {
             timings,
             assets,
             to,
-            callOnly: Boolean(rexonanceCall) || Boolean(farFromCall) || Boolean(metaUnitasCall),
+            callOnly:
+              Boolean(rexonanceCall) || Boolean(farFromCall) ||
+              Boolean(metaUnitasCall) ||
+              Boolean(teloborosPlayback),
           });
           setDocumentLoading(true);
           markRouteCover("covering");
@@ -2067,6 +2109,7 @@ export function LoadGateProvider({ children }: { children: ReactNode }) {
             metaUnitasPlayback,
             illusionculumPlayback,
             extremePlayback,
+            teloborosPlayback,
             rexonanceBlackout,
           });
           // The skip, from the first painted frame: before the hold it marks
@@ -2079,6 +2122,7 @@ export function LoadGateProvider({ children }: { children: ReactNode }) {
           if (metaUnitasPlayback) farFromSkip.current = metaUnitasPlayback.skip;
           if (illusionculumPlayback) farFromSkip.current = illusionculumPlayback.skip;
           if (extremePlayback) farFromSkip.current = extremePlayback.skip;
+          if (teloborosPlayback) farFromSkip.current = teloborosPlayback.skip;
           try {
             if (assets.length) {
               void preloadAssets(assets, () => undefined).catch(() => undefined);
@@ -2130,6 +2174,7 @@ export function LoadGateProvider({ children }: { children: ReactNode }) {
               diveVariant === "far-from" ||
               diveVariant === "illusionculum" ||
               Boolean(extremePlayback) ||
+              Boolean(teloborosPlayback) ||
               (diveVariant === "meta-unitas" && metaUnitasCall)
             ) {
               await settleUnderCover(requestSignal);
@@ -2200,6 +2245,10 @@ export function LoadGateProvider({ children }: { children: ReactNode }) {
                 return;
               }
             }
+            if (teloborosPlayback) {
+              const result = await clock.wait(teloborosPlayback.promise);
+              if (!isCurrent() || result === "cancelled") return;
+            }
             // Rexonance's still tiers (reduced motion, economy) show the
             // call's first two lines briefly, then the still (owner, 2026-11-23).
             const rexonanceStill =
@@ -2210,6 +2259,7 @@ export function LoadGateProvider({ children }: { children: ReactNode }) {
                 (performance.now() - startedAt),
             );
             if (
+              !teloborosPlayback &&
               !extremePlayback &&
               !clock.skipped &&
               !metaUnitasPlayback &&
@@ -2288,6 +2338,7 @@ export function LoadGateProvider({ children }: { children: ReactNode }) {
               metaUnitasPlayback,
               illusionculumPlayback,
               extremePlayback,
+              teloborosPlayback,
               rexonanceBlackout,
             });
             await clock.wait(
@@ -2304,6 +2355,9 @@ export function LoadGateProvider({ children }: { children: ReactNode }) {
               ),
             );
           } finally {
+            teloborosPlayback?.cancel();
+            if (teloborosPlayback && rexonanceCoverCancel.current === teloborosPlayback.cancel)
+              rexonanceCoverCancel.current = null;
             extremePlayback?.cancel();
             if (extremePlayback && rexonanceCoverCancel.current === extremePlayback.cancel)
               rexonanceCoverCancel.current = null;
@@ -2326,6 +2380,7 @@ export function LoadGateProvider({ children }: { children: ReactNode }) {
               if (metaUnitasTransition.current === requestId) metaUnitasTransition.current = null;
               if (illusionculumTransition.current === requestId)
                 illusionculumTransition.current = null;
+              if (teloborosTransition.current === requestId) teloborosTransition.current = null;
               farFromSkip.current = null;
               setDocumentLoading(false);
               markRouteCover("settling");
@@ -2495,7 +2550,8 @@ export function LoadGateProvider({ children }: { children: ReactNode }) {
     ((gate.variant === "far-from" && Boolean(gate.farFromCall)) ||
       (gate.variant === "meta-unitas" && Boolean(gate.metaUnitasCall && gate.metaUnitasPlayback)) ||
       (gate.variant === "illusionculum" && Boolean(gate.illusionculumPlayback)) ||
-      (gate.variant === "extreme" && Boolean(gate.extremePlayback)));
+      (gate.variant === "extreme" && Boolean(gate.extremePlayback)) ||
+      (gate.variant === "teloboros" && Boolean(gate.teloborosPlayback)));
 
   return (
     <LoadGateContext.Provider value={api}>
@@ -2514,6 +2570,7 @@ export function LoadGateProvider({ children }: { children: ReactNode }) {
         metaUnitasPlayback={gate.metaUnitasPlayback}
         illusionculumPlayback={gate.illusionculumPlayback}
         extremePlayback={gate.extremePlayback}
+        teloborosPlayback={gate.teloborosPlayback}
         onSkip={skipDecoration}
       />
       {gate.active && !decorationSkipped && !entryHasSkip && (
@@ -2575,6 +2632,7 @@ function LoadOverlay({
   metaUnitasPlayback,
   illusionculumPlayback,
   extremePlayback,
+  teloborosPlayback,
   onSkip,
 }: {
   active: boolean;
@@ -2590,6 +2648,7 @@ function LoadOverlay({
   metaUnitasPlayback?: MetaUnitasEntryPlayback;
   illusionculumPlayback?: EntryPlayback;
   extremePlayback?: EntryPlayback;
+  teloborosPlayback?: EntryPlayback;
   onSkip?: () => void;
 }) {
   if (!active) return null;
@@ -2624,6 +2683,7 @@ function LoadOverlay({
     variant === "far-from" ||
     variant === "illusionculum" ||
     variant === "meta-unitas" ||
+    variant === "teloboros" ||
     variant === "final-stage";
   if (isRiderDive) {
     return (
@@ -2640,6 +2700,7 @@ function LoadOverlay({
         metaUnitasPlayback={metaUnitasPlayback}
         illusionculumPlayback={illusionculumPlayback}
         extremePlayback={extremePlayback}
+        teloborosPlayback={teloborosPlayback}
         onSkip={onSkip}
       />
     );
@@ -2767,6 +2828,7 @@ function RiderRouteDive({
   metaUnitasPlayback,
   illusionculumPlayback,
   extremePlayback,
+  teloborosPlayback,
   onSkip,
 }: {
   variant: RiderDiveVariant;
@@ -2781,6 +2843,7 @@ function RiderRouteDive({
   metaUnitasPlayback?: MetaUnitasEntryPlayback;
   illusionculumPlayback?: EntryPlayback;
   extremePlayback?: EntryPlayback;
+  teloborosPlayback?: EntryPlayback;
   onSkip?: () => void;
 }) {
   const meta = RIDER_DIVE_META[variant];
@@ -2803,6 +2866,9 @@ function RiderRouteDive({
   // EXTREME's suit-up (extreme-entry-sequence.tsx), the same way.
   const extreme = variant === "extreme" && scene?.tier === "full" && Boolean(extremePlayback);
   const extremeSkippable = extreme && !revealing;
+  const teloboros =
+    variant === "teloboros" && scene?.tier === "full" && Boolean(teloborosPlayback);
+  const teloborosSkippable = teloboros && !revealing;
   const skippable =
     farFromSkippable || metaUnitasSkippable || illusionculumSkippable || extremeSkippable;
   useEffect(() => {
@@ -2815,7 +2881,7 @@ function RiderRouteDive({
   }, [skippable, onSkip]);
   return (
     <div
-      className={`load-gate archive-route-dive rider-route-dive is-${variant}-dive is-diving${revealing ? " is-arriving" : ""} is-${phase}${cineClass(scene)}${rexonance ? " is-rexonance-calls" : ""}${farFrom ? " is-far-from-calls" : ""}${illusionculum ? " is-illusionculum-calls" : ""}${extreme ? " is-extreme-calls" : ""}`}
+      className={`load-gate archive-route-dive rider-route-dive is-${variant}-dive is-diving${revealing ? " is-arriving" : ""} is-${phase}${cineClass(scene)}${rexonance ? " is-rexonance-calls" : ""}${farFrom ? " is-far-from-calls" : ""}${illusionculum ? " is-illusionculum-calls" : ""}${extreme ? " is-extreme-calls" : ""}${teloboros ? " is-teloboros-calls" : ""}`}
       style={sceneStyle(scene)}
       role="status"
       aria-live="polite"
@@ -2882,6 +2948,20 @@ function RiderRouteDive({
             </button>
           ) : null}
         </>
+      ) : teloboros && teloborosPlayback ? (
+        <>
+          <TeloborosEntryLayer phase={phase} playback={teloborosPlayback} onSkip={onSkip} />
+          {teloborosSkippable ? (
+            <button
+              type="button"
+              className="ffe-skip"
+              onClick={onSkip}
+              aria-label="変身演出をスキップ"
+            >
+              スキップ
+            </button>
+          ) : null}
+        </>
       ) : IllusionculumEntrySequence && illusionculumPlayback ? (
         <>
           <IllusionculumEntrySequence phase={phase} playback={illusionculumPlayback} />
@@ -2916,7 +2996,7 @@ function RiderRouteDive({
         className="cine-dive-status rider-dive-status"
         // META UNITAS's call carries the screen: its status is for assistive
         // technology only (no caption over the scene).
-        style={metaUnitas || extreme ? DIVE_STATUS_HIDDEN : undefined}
+        style={metaUnitas || extreme || teloboros ? DIVE_STATUS_HIDDEN : undefined}
       >
         <small>
           {variant === "rexonance"
@@ -2925,6 +3005,8 @@ function RiderRouteDive({
               ? "EXTREME // SUPREME SITE"
               : variant === "far-from"
                 ? "FAR FROM // FINAL FORM SITE"
+                : variant === "teloboros"
+                  ? "TELOBOROS // P18 SPECIAL SITE"
                 : variant === "illusionculum"
                   ? "ILLUSIONCULUM // SPECIAL SITE"
                   : variant === "meta-unitas"
@@ -2948,6 +3030,10 @@ function RiderRouteDive({
                 ? revealing
                   ? "超究極位相へ到着"
                   : "超究極位相へダイブ中"
+                : variant === "teloboros"
+                  ? revealing
+                    ? "テロボロスサーガへ到着"
+                    : "単方向変換と装甲形成中"
                 : variant === "meta-unitas"
                   ? revealing
                     ? "メタ・ウニタスサーガへ到着"
@@ -2966,6 +3052,59 @@ function RiderRouteDive({
         </span>
       </span>
     </div>
+  );
+}
+
+function TeloborosEntryLayer({
+  phase,
+  playback,
+  onSkip,
+}: {
+  phase: GateState["phase"];
+  playback: EntryPlayback;
+  onSkip?: () => void;
+}) {
+  const [Sequence, setSequence] = useState(() => teloborosEntrySequence.cached);
+  useEffect(() => {
+    if (Sequence) return;
+    let mounted = true;
+    void teloborosEntrySequence.load().then((renderer) => {
+      if (!mounted || playback.state !== "preparing") return;
+      if (renderer) setSequence(() => renderer);
+      else playback.fail();
+    });
+    return () => {
+      mounted = false;
+    };
+  }, [playback, Sequence]);
+
+  useEffect(() => {
+    const media = window.matchMedia(TELOBOROS_ENTRY_STILL);
+    const root = document.documentElement;
+    const simplify = () => {
+      if (playback.state !== "preparing" && playback.state !== "playing") return;
+      if (media.matches || root.dataset.worldEffects === "economy") {
+        if (onSkip) onSkip();
+        else playback.skip();
+      }
+    };
+    const settings = new MutationObserver(simplify);
+    settings.observe(root, { attributes: true, attributeFilter: ["data-world-effects"] });
+    media.addEventListener("change", simplify);
+    simplify();
+    return () => {
+      media.removeEventListener("change", simplify);
+      settings.disconnect();
+    };
+  }, [onSkip, playback]);
+
+  if (Sequence) return <Sequence phase={phase} playback={playback} />;
+  return (
+    <span
+      className={"tbe-entry is-" + phase}
+      aria-hidden="true"
+      style={{ position: "absolute", inset: 0, backgroundColor: "#040b16" }}
+    />
   );
 }
 
@@ -3293,6 +3432,19 @@ export function GuardedLink({
     // FAR FROM's call chunk and images, the same way (never on a still tier).
     if (to === "/far-from-saga") prefetchFarFromEntry();
     if (to === "/meta-unitas-saga") prefetchMetaUnitasEntry?.();
+    if (to === "/teloboros-saga" && window.location.pathname !== to) {
+      const connection = (navigator as Navigator & {
+        connection?: { saveData?: boolean; effectiveType?: string };
+      }).connection;
+      if (
+        !connection?.saveData &&
+        connection?.effectiveType !== "slow-2g" &&
+        connection?.effectiveType !== "2g" &&
+        cineTier(window.matchMedia(TELOBOROS_ENTRY_STILL).matches) === "full"
+      ) {
+        warmTeloborosEntry();
+      }
+    }
     // FAR FROM's page route and art are needed only after its call, under
     // the cover: they wait for the call's own files (or 1.5 s), so the
     // first frame does not share a slow connection with them (2026-10-24).

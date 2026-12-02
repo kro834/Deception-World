@@ -22,6 +22,7 @@ import {
   ILLUSIONCULUM_SAGA_ENTER_ASSETS,
   META_UNITAS_SAGA_ENTER_ASSETS,
   REXONANCE_SAGA_ENTER_ASSETS,
+  TELOBOROS_SAGA_ENTER_ASSETS,
   WORLD_ENTER_ASSETS,
 } from "@/lib/asset-loader";
 import { GuardedLink } from "@/components/load-gate";
@@ -201,6 +202,7 @@ const COMMAND_ATLAS_SCENES: Record<string, { title: string; image: string }> = {
     title: "META UNITAS SAGA",
     image: "/meta-unitas-saga-20261023/middle-tile-400.webp",
   },
+  teloboros: { title: "TELOBOROS SAGA", image: "/teloboros-saga/menu.webp" },
   "final-stage": { title: "FINAL STAGE", image: "/final-stage-logo-delivery-640.webp" },
 };
 
@@ -577,6 +579,7 @@ export function SideMenuLayer({
     context === "far-from" ||
     context === "illusionculum" ||
     context === "meta-unitas" ||
+    context === "teloboros" ||
     context === "final-stage";
   const router = useRouter();
   // The dossier the reader is on is marked in the menu (aria-current).
@@ -1640,7 +1643,9 @@ export function SideMenuLayer({
                           ? "illusionculum"
                           : context === "meta-unitas"
                             ? "meta-unitas"
-                            : "final-stage"
+                            : context === "teloboros"
+                              ? "teloboros"
+                              : "final-stage"
                 ].map(([hash, label]) => (
                   <GuardedLink
                     key={hash}
@@ -1656,7 +1661,9 @@ export function SideMenuLayer({
                                 ? "illusionculum"
                                 : context === "meta-unitas"
                                   ? "meta-unitas"
-                                  : "final-stage"
+                                  : context === "teloboros"
+                                    ? "teloboros"
+                                    : "final-stage"
                       ]
                     }
                     hash={hash}
@@ -1745,7 +1752,7 @@ export function SideMenuLayer({
         <div className="side-panel-group" data-atlas-group="special" id="command-atlas-special">
           <p>SPECIAL</p>
           {/* The order (owner, 2026-10-23: 「ファーフロムは一番最後です。」):
-              エクスプリーム, レクソナンス, イリュージョンクルム, メタ・ウニタス,
+              エクスプリーム, レクソナンス, イリュージョンクルム, メタ・ウニタス, テロボロス,
               then ファーフロム, a little larger (styles-stage-shell.css). Each
               tile is its form's art and its name. */}
           <div className="side-panel-links dg-focus-scope" data-special-tiles="">
@@ -1791,6 +1798,17 @@ export function SideMenuLayer({
             >
               <span>
                 <DisplayName value="メタ・ウニタスサーガ" />
+              </span>
+            </GuardedLink>
+            <GuardedLink
+              to="/teloboros-saga"
+              hash="top"
+              assets={context === "teloboros" ? [] : TELOBOROS_SAGA_ENTER_ASSETS}
+              beforeNavigate={close}
+              aria-current={context === "teloboros" ? "page" : undefined}
+            >
+              <span>
+                <DisplayName value="テロボロスサーガ" />
               </span>
             </GuardedLink>
             <GuardedLink

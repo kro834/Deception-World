@@ -1,4 +1,5 @@
 import { NANITE_FORGE_DELIVERIES } from "../src/lib/nanite-surface-assets.js";
+import { TELOBOROS_DELIVERIES } from "./teloboros-deliveries.mjs";
 import { pathToFileURL } from "node:url";
 import { createHash } from "node:crypto";
 import { execFile } from "node:child_process";
@@ -48,6 +49,7 @@ export const PUBLIC_SMOKE_ROUTES = [
   "/extreme-saga",
   "/far-from-saga",
   "/illusionculum-saga",
+  "/teloboros-saga",
   "/gallery",
   "/gallery-tours",
   "/exhibition",
@@ -310,6 +312,7 @@ export async function verifyPublicDeployment({
       for (const asset of identity.assets) {
         if (
           (!NANITE_FORGE_DELIVERIES.includes(asset.path) &&
+            !TELOBOROS_DELIVERIES.includes(asset.path) &&
             asset.path !== "/far-from-fire-20261118/plumes.webp" &&
             asset.path !== "/far-from-exhibit-20261119/forms.webp" &&
             asset.path !== "/far-from-exhibit-20261119/core.webp" &&

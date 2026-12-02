@@ -1,0 +1,234 @@
+/* Loaded on entry intent. The shared gate stays fixed while this surface
+   carries the image and its 560 ms hand-over. */
+html body .load-gate.is-teloboros-dive.is-teloboros-calls {
+  background: transparent !important;
+  animation: none !important;
+  transform: none !important;
+  opacity: 1 !important;
+}
+
+.tbe-entry {
+  z-index: 30;
+  overflow: hidden;
+  isolation: isolate;
+  pointer-events: none;
+  color: #e9f8ff;
+  background-image:
+    radial-gradient(ellipse at 50% 47%, rgb(24 71 126 / 0.35), transparent 54%),
+    radial-gradient(ellipse at 64% 87%, rgb(98 25 49 / 0.22), transparent 55%);
+}
+
+.tbe-entry::before {
+  position: absolute;
+  inset: 0;
+  content: "";
+  background:
+    repeating-linear-gradient(90deg, transparent 0 79px, rgb(134 198 232 / 0.08) 79px 80px),
+    repeating-linear-gradient(0deg, transparent 0 79px, rgb(134 198 232 / 0.08) 79px 80px);
+  mask-image: radial-gradient(ellipse at 50% 44%, black, transparent 70%);
+}
+
+.tbe-entry.is-revealing {
+  opacity: 0;
+  transition: opacity var(--dwc-reveal, 560ms) cubic-bezier(0.3, 0, 0.2, 1);
+}
+
+.tbe-art {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+
+.tbe-flow {
+  position: absolute;
+  z-index: 1;
+  top: max(24px, 9vh);
+  left: 50%;
+  display: flex;
+  align-items: center;
+  width: min(88vw, 511px);
+  gap: clamp(10px, 3vw, 26px);
+  translate: -50% 0;
+  opacity: 0;
+  font-family: "Zen Kaku Gothic New", "Noto Sans JP", sans-serif;
+}
+
+.tbe-entry[data-entry-motion="playing"] .tbe-flow {
+  animation: tbe-flow 1620ms linear both;
+}
+
+.tbe-origin,
+.tbe-approval {
+  flex: none;
+  font-size: clamp(0.8rem, 2.1vw, 1.08rem);
+  font-weight: 700;
+  letter-spacing: 0.11em;
+  white-space: nowrap;
+}
+
+.tbe-origin {
+  color: #d4f3ff;
+  text-shadow: 0 0 24px rgb(82 177 255 / 0.5);
+}
+
+.tbe-bridge {
+  position: relative;
+  display: grid;
+  flex: 1 1 auto;
+  align-items: center;
+  min-width: 55px;
+  height: 34px;
+  color: #aac5d8;
+}
+
+.tbe-bridge::before,
+.tbe-bridge::after {
+  position: absolute;
+  content: "";
+}
+
+.tbe-bridge::before {
+  top: 15px;
+  right: 0;
+  left: 0;
+  height: 1px;
+  background: linear-gradient(90deg, #6edbff, #bdddf8 52%, #ff6a8c);
+  box-shadow: 0 0 9px rgb(94 190 255 / 0.4);
+}
+
+.tbe-bridge::after {
+  top: 11px;
+  right: 0;
+  width: 8px;
+  height: 8px;
+  border-top: 1px solid #ff95ab;
+  border-right: 1px solid #ff95ab;
+  rotate: 45deg;
+}
+
+.tbe-bridge i {
+  position: absolute;
+  z-index: 1;
+  top: 12px;
+  left: 0;
+  width: 25px;
+  height: 7px;
+  border-radius: 50%;
+  background: radial-gradient(ellipse, #effaff, rgb(147 217 255 / 0) 75%);
+  opacity: 0;
+}
+
+.tbe-bridge small {
+  position: absolute;
+  top: 23px;
+  left: 50%;
+  width: max-content;
+  translate: -50% 0;
+  font-size: clamp(0.58rem, 1.4vw, 0.7rem);
+  letter-spacing: 0.11em;
+}
+
+.tbe-entry[data-entry-motion="playing"] .tbe-bridge i {
+  animation: tbe-signal 610ms cubic-bezier(0.23, 0.72, 0.25, 1) 100ms both;
+}
+
+.tbe-approval {
+  color: #ffc1cd;
+  opacity: 0;
+  text-shadow: 0 0 19px rgb(255 102 140 / 0.65);
+}
+
+.tbe-entry[data-entry-motion="playing"] .tbe-approval {
+  animation: tbe-approve 390ms cubic-bezier(0.2, 1, 0.4, 1) 690ms both;
+}
+
+.tbe-title {
+  position: absolute;
+  right: 0;
+  bottom: clamp(19px, 4vh, 46px);
+  left: 0;
+  opacity: 0;
+  text-align: center;
+  text-shadow: 0 0 19px rgb(74 147 223 / 0.58), 0 2px 8px #01040b;
+}
+
+.tbe-title b {
+  font-family: "Arial Narrow", "Helvetica Neue", sans-serif;
+  font-size: clamp(1.2rem, 3.6vw, 2.5rem);
+  font-weight: 900;
+  letter-spacing: 0.13em;
+  white-space: nowrap;
+}
+
+.tbe-entry[data-entry-motion="playing"] .tbe-title {
+  animation: tbe-title 440ms ease-out 4030ms both;
+}
+
+.tbe-preparing {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  translate: -50% -50%;
+  color: #b4d5e6;
+  font-size: 0.76rem;
+  letter-spacing: 0.18em;
+  white-space: nowrap;
+}
+
+.tbe-entry[data-entry-motion="playing"] .tbe-preparing,
+.tbe-entry.is-revealing .tbe-preparing {
+  visibility: hidden;
+}
+
+.is-teloboros-calls > .ffe-skip {
+  border-color: rgb(166 218 247 / 0.48);
+  background: rgb(7 17 32 / 0.82);
+  box-shadow: none;
+  color: #d8effc;
+}
+
+.is-teloboros-calls > .ffe-skip:focus-visible {
+  outline-color: #b3eeff;
+}
+
+@media (max-width: 559px) and (min-height: 421px) {
+  .tbe-flow {
+    top: max(26px, calc(env(safe-area-inset-top) + 12px));
+  }
+
+  .tbe-title {
+    bottom: max(69px, calc(env(safe-area-inset-bottom) + 62px));
+  }
+}
+
+@media (max-height: 420px) {
+  .tbe-flow {
+    top: max(12px, env(safe-area-inset-top));
+  }
+
+  .tbe-title {
+    bottom: 17px;
+  }
+}
+
+@keyframes tbe-flow {
+  0%, 100% { opacity: 0; }
+  10%, 76% { opacity: 1; }
+}
+
+@keyframes tbe-signal {
+  0% { left: -4px; opacity: 0; }
+  18%, 85% { opacity: 1; }
+  100% { left: calc(100% - 12px); opacity: 0; }
+}
+
+@keyframes tbe-approve {
+  from { opacity: 0; transform: translateX(-5px); }
+  to { opacity: 1; transform: translateX(0); }
+}
+
+@keyframes tbe-title {
+  from { opacity: 0; transform: translateY(7px); }
+  to { opacity: 1; transform: translateY(0); }
+}

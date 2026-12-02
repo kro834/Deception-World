@@ -7,9 +7,9 @@ import { SITE_PAGE_ENTRIES } from "../src/lib/site-page-registry.ts";
 import { LIBRARY_ENTRIES, findLibraryLocation, searchLibrary } from "../src/lib/library-data.ts";
 import { emptyLibrarySaved, toggleLibraryBookmark, addLibraryVisit, parseLibrarySaved } from "../src/lib/library-storage.ts";
 
-const recovered = ["meta-unitas", "saga-cinema", "gallery-tours", "exhibition"];
+const recovered = ["meta-unitas", "saga-cinema", "gallery-tours", "exhibition", "teloboros"];
 
-test("every registry route has one library record and the four recovered pages preserve existing copy", () => {
+test("every registry route has one library record and registered pages preserve existing copy", () => {
   assert.equal(new Set(SITE_PAGE_ENTRIES.map((page) => page.id)).size, SITE_PAGE_ENTRIES.length);
   assert.equal(new Set(SITE_PAGE_ENTRIES.map((page) => page.path)).size, SITE_PAGE_ENTRIES.length);
   for (const page of SITE_PAGE_ENTRIES) {
@@ -43,6 +43,7 @@ test("new library/search cards use the existing page artwork instead of anonymou
   }).outputText, { exports, require: () => ({ nameWords: (value) => [value] }) });
   for (const [path, src] of [
     ["/meta-unitas-saga", "/meta-unitas-saga-20261023/middle-640.webp"],
+    ["/teloboros-saga", "/teloboros-saga/menu.webp"],
     ["/saga-cinema", "/saga-cinema-assets/chapter-4.jpg"],
     ["/gallery-tours", "/gallery/g113-480.webp"],
     ["/exhibition", "/gallery/g01-480.webp"],
