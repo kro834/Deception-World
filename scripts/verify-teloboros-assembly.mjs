@@ -106,7 +106,10 @@ for (const [name, engine, width, height] of [["chrome", chromium, 320, 568], ["w
     await page.close();
 
     const staticPage = await browser.newPage({ ...profile, javaScriptEnabled: false });
-    await staticPage.goto(url, { waitUntil: "domcontentloaded" });
+    // "load", not "domcontentloaded": without scripts the stylesheets can still be
+    // arriving at DOMContentLoaded on a busy machine, and the heading was read
+    // before layout (2 of ~30 runs failed under load, 16/16 passed alone, 12-03).
+    await staticPage.goto(url, { waitUntil: "load" });
     assert.ok(await staticPage.getByRole("heading", { level: 1 }).isVisible(), name + " readable without scripts");
     assert.equal(await staticPage.locator("a.dw-skip-link").getAttribute("href"), "#" + await staticPage.getByRole("heading", { level: 1 }).getAttribute("id"));
     await staticPage.getByRole("navigation", { name: "レクソナンスサーガ\u3000エスクエーサーの章" }).getByRole("link", { name: "装着", exact: true }).click();
