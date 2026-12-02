@@ -55,7 +55,9 @@ for (const [name, engine, width, height] of [["chrome", chromium, 320, 568], ["w
       await stage.locator('[data-assembly-form="' + form + '"]').click();
       await page.waitForSelector('#assembly[data-form="' + form + '"][data-render=canvas]');
       const middle = await frameAt(490);
+      const middleBounds = await figure.boundingBox();
       const end = await frameAt(1000);
+      assert.deepEqual(await figure.boundingBox(), middleBounds, name + " captions keep the suit framed");
       assert.notEqual(middle, end, name + " distinct armor phases");
       assert.equal(await frameAt(490), middle, name + " reversible winding");
       const fullView = await visibleFrame();

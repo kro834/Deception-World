@@ -147,7 +147,7 @@ html[data-mode="world"]:not([data-loading]):not([data-dialog-open]):not([data-ra
   .tb-assembly__figure { height: 100%; width: 100%; }
   .tb-assembly__console { grid-column: 1; grid-row: 3; padding: 0; }
   .tb-assembly__readout { padding-inline-end: min(19vw, 76px); }
-  .tb-assembly__readout p { max-width: none; min-height: 0; font-size: 11px; line-height: 1.5; }
+  .tb-assembly__readout p { max-width: none; min-height: 3em; font-size: 11px; line-height: 1.5; }
   .tb-assembly__percent output { font-size: 25px; }
   .tb-assembly__percent > span { font-size: 8px; }
   .tb-assembly__actions { min-height: 36px; gap: 8px; }
@@ -155,6 +155,9 @@ html[data-mode="world"]:not([data-loading]):not([data-dialog-open]):not([data-ra
   .tb-assembly__scroll-hint { font-size: 9px; }
   .tb-assembly__seek { min-height: 34px; }
   .tb-assembly__console::after { content: "瞬間形成をゆっくり再現します。"; display: block; padding-top: 5px; color: #597181; font-size: 8px; text-align: center; letter-spacing: .04em; }
+}
+@media (max-width: 360px) and (orientation: portrait) {
+  .tb-assembly__readout p { min-height: 4.5em; }
 }
 @media (max-height: 690px) and (min-width: 701px) {
   .tb-assembly[data-enhanced="true"] .tb-assembly__sticky { min-height: 520px; padding-top: 22px; padding-bottom: 17px; }

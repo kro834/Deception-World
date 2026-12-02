@@ -16,7 +16,7 @@ export function naniteCell(roll: number, closure: number, tone: NaniteTone) {
   return row * COLUMNS + column;
 }
 
-let atlas: HTMLImageElement | null = null;
+let atlas: HTMLCanvasElement | HTMLImageElement | null = null;
 let loading: HTMLImageElement | null = null;
 let fallback: HTMLCanvasElement | null = null;
 const readyListeners = new Set<() => void>();
@@ -35,7 +35,19 @@ function requestAtlas() {
     sheet.onload = sheet.onerror = null;
     loading = null;
     if (!success) return;
+    // Freeze the decoded pixels at 1:1. WebKit can sample the same small
+    // rotated subrect of a decoded Image differently after other draws.
     atlas = sheet;
+    try {
+      const surface = document.createElement("canvas");
+      surface.width = sheet.naturalWidth;
+      surface.height = sheet.naturalHeight;
+      const context = surface.getContext("2d");
+      if (context) {
+        context.drawImage(sheet, 0, 0);
+        atlas = surface;
+      }
+    } catch { /* The decoded image remains usable if an extra surface cannot be allocated. */ }
     fallback = null;
     const listeners = [...readyListeners];
     readyListeners.clear();

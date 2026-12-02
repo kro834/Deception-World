@@ -71,7 +71,8 @@ test("failed optional art still draws material, a new preparation retries, dispo
     }
   });
   globalThis.Image = ImageDouble;
-  globalThis.document = { createElement: () => ({ getContext: () => brush() }) };
+  const surfaceDraws = [];
+  globalThis.document = { createElement: () => ({ getContext: () => brush(surfaceDraws) }) };
   const cells = createTeloborosNanites();
   let painted = 0, disposed = 0;
   const detach = onTeloborosNanitesReady(() => { disposed++; });
@@ -91,7 +92,11 @@ test("failed optional art still draws material, a new preparation retries, dispo
   assert.equal(requests[1].src, TELOBOROS_CELL_ATLAS);
   requests[1].onload();
   await Promise.resolve();
-  assert.deepEqual(paint(), [requests[1], 6 * 64, 11 * 64]);
+  const [surface, x, y] = paint();
+  assert.equal(typeof surface.getContext, "function");
+  assert.deepEqual([surface.width, surface.height, x, y], [448, 768, 6 * 64, 11 * 64]);
+  assert.deepEqual(surfaceDraws.filter(([op]) => op === "drawImage"), [["drawImage", requests[1], 0, 0]]);
+  assert.equal(paint()[0], surface, "every frame samples the same decoded material");
   assert.equal(painted, 1);
   assert.equal(disposed, 0);
 });
