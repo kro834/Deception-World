@@ -536,6 +536,8 @@ export function mountTeloborosAssembly(root: HTMLElement, options: { form: Assem
     resizeObserver?.disconnect();
     canvas.style.transform = "";
     cleanup.forEach((fn) => fn());
+    renderer?.release();
+    renderer = null;
     delete root.dataset.enhanced;
     delete root.dataset.view;
     delete root.dataset.render;
