@@ -26,10 +26,10 @@ const archiveStyles = readFileSync(
   "utf8",
 );
 
-test("添付されたテロボロス正本を全文保持する", () => {
+test("添付された正本（2026-12-03）を全文保持する", () => {
   assert.equal(
     createHash("sha256").update(TELOBOROS_OWNER_TEXT).digest("hex"),
-    "959c38ed920ad9896f8951535cd1424fd6c7d5cb050085a0b76f141042e518e5",
+    "2886d75bcf5ca04b5235b2353840524da8dce359dfb67957ec3039b69ee20a5e",
   );
   assert.match(TELOBOROS_OWNER_TEXT, /『ユナイトエッジ・マークⅡ＆Ⅲ（ソード／ランサーモード）』/);
   assert.match(TELOBOROS_OWNER_TEXT, /100mを0\.00008秒（秒速1,250km）/);
@@ -39,17 +39,17 @@ test("添付されたテロボロス正本を全文保持する", () => {
 
 test("初期5コールは原文順で、表示用の装飾括弧だけを外す", () => {
   assert.deepEqual(TRANSFORMATION_CALL, [
-    "Ultra Super TELOBOROS！",
+    "Ultra Super QUASAR！",
     "REXONANCE！",
     "SUPER SPEED UP！RIDER！",
     "SA-GA！DEUS！SA-GA！DEUS！BEYOND THE END！",
-    "TELOBOROS！",
+    "S-QUASAR！",
   ]);
   assert.ok(TRANSFORMATION_CALL.every((call) => call.endsWith("！")));
   assert.deepEqual(TRANSFORMATION_CALL_LINES, TRANSFORMATION_CALL.map((call) => `【${call}】`));
   assert.equal(TELOBOROS_RULE, TELOBOROS_OWNER_TEXT.split("\n")[0]);
   assert.deepEqual(TELOBOROS_NAMES, TELOBOROS_OWNER_TEXT.split("\n").slice(2, 4));
-  assert.ok(TELOBOROS_NAMES.every((name) => name.startsWith("《\u3000仮面ライダーテロボロスサーガ")));
+  assert.ok(TELOBOROS_NAMES.every((name) => name.startsWith("《\u3000仮面ライダーレクソナンスサーガ\u3000エスクエーサー")));
 });
 
 test("概要は添付原文の3段落を、1行1段落のままexportする", () => {
@@ -110,11 +110,11 @@ test("記録の8章、機構・器官・機動・形態・能力・武装・必�
   );
   assert.deepEqual(
     TELOBOROS_ARCHIVE_SECTIONS.map((section) => section.entries.length),
-    [2, 4, 6, 2, 2, 3, 1, 2],
+    [2, 4, 4, 2, 2, 3, 1, 1],
   );
   // 『\u3000』 / 《\u3000》 titles are whole source lines; no paragraph became a title.
   const titles = TELOBOROS_ARCHIVE_SECTIONS.flatMap((section) => section.entries.map((entry) => entry.title)).filter(Boolean);
-  assert.equal(titles.length, 21);
+  assert.equal(titles.length, 18);
   assert.ok(titles.every((title) => ownerLines.includes(title)));
   assert.ok(titles.every((title) => /^(?:『\u3000.+\u3000』|《\u3000.+\u3000》|⬛︎.+)$/u.test(title)));
   // Every ・ bullet is its own block, in order.
@@ -146,22 +146,18 @@ test("記録の8章、機構・器官・機動・形態・能力・武装・必�
   assert.ok(ownerLines.includes(TELOBOROS_ARCHIVE_SECTIONS[6].entries[0].items.join("／")));
   const finishers = TELOBOROS_ARCHIVE_SECTIONS.at(-1).entries;
   assert.deepEqual(finishers.map((entry) => entry.title), ownerLines.filter((line) => line.startsWith("⬛︎")));
-  assert.equal(finishers.length, 2);
+  // 2026-12-03: only ⬛︎ファイナルスピード remains under 必殺技.
+  assert.equal(finishers.length, 1);
   assert.deepEqual(finishers[0].calls, [
-    "『MIDDLE！HIGH！XHIGH！MAX！ULTRA！』",
-    "『BEYOND THE END！』",
-    "『TELOBOROS FINALE！！』",
-  ]);
-  assert.deepEqual(finishers[1].calls, [
     "『ULTIMATE RIDE STANDBY！』",
     "『MIDDLE！HIGH！XHIGH！MAX！ULTRA！』",
     "『FINAL SPEED！』",
   ]);
   assert.ok(TELOBOROS_ARCHIVE_SECTIONS[2].entries[0].blocks[0].text.includes("変身解除後10秒以内に無害発散"));
-  assert.ok(TELOBOROS_ARCHIVE_SECTIONS[2].entries[5].blocks[1].text.includes("未観測の場所や接続が完全遮断された閉鎖領域"));
+  assert.ok(TELOBOROS_ARCHIVE_SECTIONS[2].entries[3].blocks[1].text.includes("未観測の場所や接続が完全遮断された閉鎖領域"));
   assert.ok(TELOBOROS_ARCHIVE_SECTIONS[1].entries[0].blocks[1].text.startsWith("《超自己進化》と直結しており"));
   assert.ok(TELOBOROS_ARCHIVE_SECTIONS[3].entries[0].blocks[0].text.startsWith("『P18』の遅延ゼロ同期"));
-  assert.ok(finishers[1].blocks.at(-1).text.includes("二重螺旋の軌跡"));
+  assert.ok(finishers[0].blocks.at(-1).text.includes("二重螺旋の軌跡"));
   const reconstructedArchive = TELOBOROS_ARCHIVE_SECTIONS.map((section) =>
     [
       section.heading,

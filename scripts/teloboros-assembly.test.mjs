@@ -304,7 +304,7 @@ test("invalid geometry and stalled playback cannot produce NaN or skip the seque
 });
 
 test("each phase's line is a clause of the owner's record, byte-exact, with no helper note", () => {
-  const owner = readFileSync(new URL("../design/teloboros-saga/owner-text-20261202.txt", import.meta.url), "utf8");
+  const owner = readFileSync(new URL("../design/teloboros-saga/owner-text-20261203.txt", import.meta.url), "utf8");
   for (const phase of ASSEMBLY_PHASES) assert.ok(owner.includes(phase.detail), phase.detail);
   const component = readFileSync(new URL("../src/components/teloboros-saga/teloboros-assembly.tsx", import.meta.url), "utf8");
   const sheet = readFileSync(new URL("../src/styles-teloboros-assembly.css", import.meta.url), "utf8");

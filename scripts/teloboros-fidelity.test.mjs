@@ -1,4 +1,4 @@
-// The owner's Teloboros Saga record (2026-12-02 paste) reaches the page whole.
+// The owner's Teloboros Saga record (2026-12-03 paste) reaches the page whole.
 // See scripts/teloboros-fidelity.mjs for which lines are compared after
 // collapsing layout spaces (the ✦ rule, the spec table) and which are found in
 // the extracted data (the ✦ rule, the two 《\u3000》 names, the 【】 calls, the
@@ -103,7 +103,7 @@ test("正本ファイルとページ用の原文定数は一字も違わない",
 test("原文の空でない全行が、ページのHTMLか抽出データにそのまま現れる", () => {
   const result = checkTeloborosFidelity({ html: pageHtml(), data });
   assert.equal(result.compared, ownerLines().length);
-  assert.equal(result.compared, 119); // the 2026-12-02 paste
+  assert.equal(result.compared, 106); // the 2026-12-03 paste
   assert.deepEqual(result.missing, []);
   // Only the ✦ rule and the spec table are compared with collapsed spaces.
   assert.equal(result.collapsed[0], ownerLines()[0]);

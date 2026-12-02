@@ -9,10 +9,12 @@ export const ASSEMBLY_DURATION_MS = 11500;
 export const ASSEMBLY_PHASES = [
   // Each detail is a clause of the owner's record, byte-exact (owner,
   // 2026-12-02); teloboros-assembly.test.mjs checks it against the text.
+  // 2026-12-03: the record no longer has the リアクター and アイ entries, so
+  // 装甲形成 and 頭部閉鎖 quote the ASTRA-18 Ultra entry instead.
   { at: 0, label: "コア接続", detail: "『デュアルエクスコア』を装填して変身する" },
-  { at: 0.23, label: "装甲形成", detail: "胸部中央で青白い光が激しく渦を巻く" },
+  { at: 0.23, label: "装甲形成", detail: "第18世代・超高速戦用可変ナノマシン装甲" },
   { at: 0.5, label: "四肢締結", detail: "一つの閉じた円環回路として直結している" },
-  { at: 0.79, label: "頭部閉鎖", detail: "深紅と紫の結晶を宿す頭部の双角と鋭い複眼" },
+  { at: 0.79, label: "頭部閉鎖", detail: "深紅と紫の結晶、全身を引き締める黄金の縁取り" },
   { at: 1, label: "全系同期", detail: "全身装甲の形成、ビット展開、『P18』の同期を一瞬で完了" },
 ] as const;
 

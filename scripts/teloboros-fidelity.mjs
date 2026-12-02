@@ -20,7 +20,7 @@
 //   - the ＜…＞ header line (TELOBOROS_SPEC_COLUMNS).
 import { readFileSync } from "node:fs";
 
-export const TELOBOROS_OWNER_FILE = new URL("../design/teloboros-saga/owner-text-20261202.txt", import.meta.url);
+export const TELOBOROS_OWNER_FILE = new URL("../design/teloboros-saga/owner-text-20261203.txt", import.meta.url);
 
 export function readOwnerText() {
   return readFileSync(TELOBOROS_OWNER_FILE, "utf8");

@@ -1,5 +1,5 @@
 // The owner's Teloboros record on the served page: every non-empty line of
-// design/teloboros-saga/owner-text-20261202.txt in the server-rendered HTML of
+// design/teloboros-saga/owner-text-20261203.txt in the server-rendered HTML of
 // /teloboros-saga (or, for the lines teloboros-fidelity.mjs names, in the
 // extracted data). --html-only ignores the data, to measure an older build.
 //   BASE_URL=http://localhost:8863 node scripts/verify-teloboros-record.mjs

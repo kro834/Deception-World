@@ -418,14 +418,14 @@
 }
 
 .tb-rider-name, .tb-wordmark, .tb-speed strong, .tb-overview h2, .tb-finishers h2,
-.tb-call li, .tb-tactic figcaption strong, .tb-maneuver input:checked + label {
+.tb-call li, .tb-tactic figcaption strong, .tb-maneuver-name {
   background: var(--tb-fill);
   -webkit-background-clip: text;
   background-clip: text;
 }
 @supports (background-clip: text) or (-webkit-background-clip: text) {
   .tb-rider-name, .tb-wordmark, .tb-speed strong, .tb-overview h2, .tb-finishers h2,
-  .tb-call li, .tb-tactic figcaption strong, .tb-maneuver input:checked + label {
+  .tb-call li, .tb-tactic figcaption strong, .tb-maneuver-name {
     -webkit-text-fill-color: transparent;
     text-shadow: var(--tb-aurora);
   }
@@ -495,7 +495,7 @@
 }
 @media (forced-colors: active) {
   .tb-rider-name, .tb-wordmark, .tb-speed strong, .tb-overview h2, .tb-finishers h2,
-  .tb-call li, .tb-tactic figcaption strong, .tb-maneuver input:checked + label {
+  .tb-call li, .tb-tactic figcaption strong, .tb-maneuver-name {
     background: none;
     -webkit-text-fill-color: currentcolor;
     text-shadow: none;
