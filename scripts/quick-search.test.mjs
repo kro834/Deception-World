@@ -36,28 +36,43 @@ const key = (overrides) => ({
   ...overrides,
 });
 
-// Execute the component's rendered event handlers, keeping hook state between
-// renders. Route loading and DOM focus are owned by the shared gate; this tests
-// that each activation hands it the right keyboard intent after closing.
-const compiledDialog = ts.transpileModule(read("src/components/search/quick-search-dialog.tsx"), {
-  compilerOptions: { module: ts.ModuleKind.CommonJS, jsx: ts.JsxEmit.ReactJSX },
-}).outputText;
+// Execute the rendered handlers with independently controlled input and result
+// values, so a pending React render can be reproduced without a timing race.
+const compile = (file) =>
+  ts.transpileModule(read(`src/components/search/${file}.tsx`), {
+    compilerOptions: { module: ts.ModuleKind.CommonJS, jsx: ts.JsxEmit.ReactJSX },
+  }).outputText;
+const compiledDialog = compile("quick-search-dialog");
+const compiledPage = compile("search-page");
 
-function quickSearchFixture() {
+function searchFixture(fullPage = false) {
   const states = [];
   const refs = [];
   const frames = [];
   const events = [];
+  const effects = [];
   let stateIndex = 0;
   let refIndex = 0;
   let tree;
+  let query = "";
   let deferredQuery;
   const exports = {};
   const result = { document: { id: "zeus", category: "people", to: "/managers/zeus" } };
-  runInNewContext(compiledDialog, {
+  const nextResult = { document: { id: "rider", category: "people", to: "/riders/rider" } };
+  const searchResults = new Map([
+    ["ゼウス", [result]],
+    ["ライダー", [nextResult]],
+  ]);
+  runInNewContext(fullPage ? compiledPage : compiledDialog, {
     exports,
     performance: { now: () => 1000 },
-    window: { requestAnimationFrame: (action) => frames.push(action) },
+    URLSearchParams,
+    document: { getElementById: () => null },
+    window: {
+      requestAnimationFrame: (action) => frames.push(action),
+      setTimeout: () => 1,
+      clearTimeout() {},
+    },
     require: (name) => {
       if (name === "react")
         return {
@@ -74,7 +89,12 @@ function quickSearchFixture() {
           useRef: (current) => (refs[refIndex++] ??= { current }),
           useMemo: (calculate) => calculate(),
           useDeferredValue: (value) => deferredQuery ?? value,
-          useEffect() {},
+          useEffect(callback, deps) {
+            if (fullPage && !deps) effects.push(callback);
+          },
+          useCallback: (callback) => callback,
+          useId: () => "search",
+          memo: (component) => component,
         };
       if (name === "react/jsx-runtime")
         return {
@@ -89,9 +109,10 @@ function quickSearchFixture() {
         return { SEARCH_DOCUMENTS: [], SEARCH_CATEGORIES: [{ id: "all" }, { id: "people" }] };
       if (name === "./search-engine")
         return {
-          searchDocuments: (_, query) => (["ゼウス", "ライダー"].includes(query) ? [result] : []),
+          searchDocuments: (_, query) => searchResults.get(query.trim()) ?? [],
           suggestSearchQueries: () => [],
-          groupSearchResults: (results) => [{ category: "people", results }],
+          groupSearchResults: (results) =>
+            results.length ? [{ category: "people", results }] : [],
         };
       if (name === "./search-recent")
         return {
@@ -101,16 +122,41 @@ function quickSearchFixture() {
       if (name === "./search-ui-helpers") return searchHelpers;
       if (name === "@/components/screening-ended")
         return { ScreeningEndedBadge: () => null, isScreeningEnded: () => false };
-      if (name === "./use-open-result") return { useOpenResult: () => () => {} };
+      if (name === "./use-open-result")
+        return {
+          useOpenResult:
+            () =>
+            (...args) =>
+              events.push(["open", ...args]),
+        };
+      if (name === "@/components/world/use-world-mode") return { useWorldMode() {} };
+      if (name === "@/lib/record-return-state") return { recordReturnCardId: (_surface, id) => id };
       if (name === "@/lib/record-art") return { documentArt: () => ({}) };
-      if (name === "./search-ui" || name === "@/lib/record-images" || name.endsWith("?url"))
+      if (
+        name === "./search-ui" ||
+        name === "@/lib/record-images" ||
+        name === "@/components/library/record-art" ||
+        name === "@/components/world/world-chrome" ||
+        name.endsWith("?url")
+      )
         return {};
       throw new Error(`Unexpected quick-search dependency: ${name}`);
     },
   });
   function render() {
     stateIndex = refIndex = 0;
-    tree = exports.default({ open: true, onClose: () => events.push(["close"]) });
+    tree = fullPage
+      ? exports.SearchPage({
+          query,
+          category: "all",
+          shown: 24,
+          onQueryChange: (value) => {
+            query = value;
+            events.push(["query", value]);
+          },
+        })
+      : exports.default({ open: true, onClose: () => events.push(["close"]) });
+    for (const effect of effects.splice(0)) effect();
   }
   function find(predicate) {
     function visit(node) {
@@ -124,11 +170,16 @@ function quickSearchFixture() {
     return visit(tree);
   }
   function press(key, native = {}) {
+    let prevented = false;
     find((node) => node.type === "input").props.onKeyDown({
       key,
       nativeEvent: { key, ...native },
-      preventDefault() {},
+      preventDefault: () => {
+        prevented = true;
+      },
     });
+    if (fullPage && key === "Enter" && !prevented)
+      find((node) => node.type === "form").props.onSubmit({ preventDefault() {} });
     render();
   }
   render();
@@ -159,6 +210,8 @@ function quickSearchFixture() {
     },
   };
 }
+
+const quickSearchFixture = () => searchFixture();
 
 for (const selection of ["query Enter", "all-results arrow selection"]) {
   test(`${selection} requests destination focus only after the quick dialog closes`, () => {
@@ -253,6 +306,52 @@ test("Enter uses the current query when the highlighted result belongs to the pr
   assert.equal(options.to, "/search");
   assert.equal(options.search.q, "ライダー");
   assert.equal(options.focusDestination, true);
+});
+
+test("the quick-search footer hands off the current draft while its result list is pending", () => {
+  const dialog = quickSearchFixture();
+  const footer = (node) => node.props?.className === "quick-search-full";
+  const query = "未登録の検索語";
+  dialog.type("ゼウス");
+  dialog.type(query, "ゼウス");
+  const oldOption = dialog.find((node) => node.props?.id === "qs-zeus").props;
+  oldOption.onOpen(oldOption.result, false);
+  assert.deepEqual(dialog.events, []);
+  assert.equal(dialog.find(footer).props.href, `/search?q=${encodeURIComponent(query)}`);
+  assert.equal(dialog.click(footer, { metaKey: true }), false);
+  assert.deepEqual(dialog.events, []);
+  assert.equal(dialog.click(footer), true);
+  dialog.flushFrame();
+  assert.equal(dialog.events.at(-1)[1].search.q, query);
+});
+
+test("full search submits the current draft while the previously selected result is pending", () => {
+  const page = searchFixture(true);
+  page.type("ゼウス");
+  page.press("ArrowDown");
+  assert.equal(page.find((node) => node.type === "input").props["aria-activedescendant"], "zeus");
+  page.type("ライダー", "ゼウス");
+  const pendingSelection = page.find((node) => node.type === "input").props[
+    "aria-activedescendant"
+  ];
+  page.press("Enter");
+  assert.deepEqual(page.events, [
+    ["remember", "ライダー"],
+    ["query", "ライダー"],
+  ]);
+  assert.equal(pendingSelection, undefined);
+  const { props: oldCard } = page.find((node) => node.props?.option?.id === "zeus");
+  oldCard.onOpen(oldCard.option.result, false);
+  assert.equal(page.events.length, 2);
+  page.type("ライダー");
+  page.press("ArrowDown");
+  page.press("Enter");
+  const [kind, result, fromKeyboard, source] = page.events.at(-1);
+  assert.equal(kind, "open");
+  assert.equal(result.document.id, "rider");
+  assert.equal(fromKeyboard, true);
+  assert.equal(source.cardId, "rider");
+  assert.equal(source.search.q, "ライダー");
 });
 
 test('"/" and Ctrl/⌘+K open it; other keys, IME and repeats do not', () => {

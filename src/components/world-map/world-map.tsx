@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { withWordBreaks } from "@/lib/name-breaks";
 import { SideMenuLayer, SideMenuTrigger } from "@/components/world/world-chrome";
 import { useWorldMode } from "@/components/world/use-world-mode";
@@ -15,6 +15,28 @@ import {
 type State = { q: string; kind: MapKind | "all"; node: string };
 type MapView = { x: number; y: number; zoom: number };
 const CENTER: MapView = { x: 0, y: 0, zoom: 1 };
+const COMPACT_PAGE_SIZE = 4;
+
+function mapLabel(title: string, width: number, compact: boolean) {
+  if (!compact) return title.match(/.{1,8}/gu) ?? [];
+  const perLine = Math.max(4, Math.floor((width / 2 - 18) / 15));
+  // Keep record numbers and form suffixes. Latin words occupy less of a line
+  // than Japanese glyphs and can stay together even on the narrowest layout.
+  const lines: string[] = [];
+  let line = "";
+  let used = 0;
+  for (const word of title.match(/[A-Za-z0-9-]+|./gu) ?? []) {
+    const units = /^[\x20-\x7e]+$/.test(word) ? word.length * 0.7 : 1;
+    if (line && used + units > perLine) {
+      lines.push(line);
+      line = "";
+      used = 0;
+    }
+    line += word;
+    used += units;
+  }
+  return [...lines, line];
+}
 
 const KIND_OPTICS: Record<MapKind, { stroke: string; hi: string }> = {
   person: { stroke: "#7ae8ff", hi: "#d8f8ff" },
@@ -93,6 +115,7 @@ export function WorldMap({
   const svgRef = useRef<SVGSVGElement>(null);
   const plot = useRef<SVGGElement>(null);
   const detail = useRef<HTMLElement>(null);
+  const indexRef = useRef<HTMLElement>(null);
   const requestedFocus = useRef<string | null>(null);
   const selected = WORLD_MAP_NODES.find((n) => n.id === node) ?? WORLD_MAP_NODES[0];
   useEffect(() => {
@@ -109,29 +132,50 @@ export function WorldMap({
     for (const item of queryMatches) counts[item.kind] = (counts[item.kind] ?? 0) + 1;
     return counts;
   }, [queryMatches]);
-  const neighborhood = WORLD_MAP_NODES.filter(
-    (n) => neighbors.has(n.id) && results.some((r) => r.id === n.id),
-  );
-  const nodes = [selected, ...neighborhood];
+  // Keep the archive order even when a search ranks its results differently.
+  const neighborhood = useMemo(() => {
+    const matches = new Set(results.map((item) => item.id));
+    return WORLD_MAP_NODES.filter((item) => neighbors.has(item.id) && matches.has(item.id));
+  }, [neighbors, results]);
   const [camera, setCamera] = useState({ node: selected.id, view: CENTER });
   const view = camera.node === selected.id ? camera.view : CENTER;
-  // Screen pixels per map unit (the viewBox is fitted to the canvas). A node's
-  // invisible hit circle is at least 44 CSS px across at any size and zoom.
-  const [unitPx, setUnitPx] = useState(1);
-  useEffect(() => {
+  const [size, setSize] = useState({ width: 1000, height: 720 });
+  useLayoutEffect(() => {
     const svg = svgRef.current;
     if (!svg) return;
     const measure = () => {
       const box = svg.getBoundingClientRect();
-      if (box.width > 0 && box.height > 0) {
-        setUnitPx(Math.round(Math.min(box.width / 1000, box.height / 720) * 1000) / 1000);
-      }
+      const width = Math.round(box.width);
+      const height = Math.round(box.height);
+      if (!width || !height) return;
+      setSize((last) =>
+        last.width === width && last.height === height ? last : { width, height },
+      );
     };
     measure();
     const observer = typeof ResizeObserver === "function" ? new ResizeObserver(measure) : null;
     observer?.observe(svg);
-    return () => observer?.disconnect();
+    if (!observer) window.addEventListener("resize", measure);
+    return () => {
+      observer?.disconnect();
+      if (!observer) window.removeEventListener("resize", measure);
+    };
   }, [listView]);
+  const compact = size.width < 660;
+  const graphWidth = compact ? size.width : 1000;
+  const graphHeight = compact ? size.height : 720;
+  const unitPx = Math.min(size.width / graphWidth, size.height / graphHeight);
+  const [shelf, setShelf] = useState({ node: selected.id, q, kind, page: 0 });
+  const pageCount = Math.ceil(neighborhood.length / COMPACT_PAGE_SIZE);
+  const page =
+    shelf.node === selected.id && shelf.q === q && shelf.kind === kind
+      ? Math.min(shelf.page, Math.max(0, pageCount - 1))
+      : 0;
+  const start = page * COMPACT_PAGE_SIZE;
+  const visibleNeighbors = compact
+    ? neighborhood.slice(start, start + COMPACT_PAGE_SIZE)
+    : neighborhood;
+  const nodes = [selected, ...visibleNeighbors];
   const drag = useRef<{
     pointerId: number;
     start: DOMPoint;
@@ -160,6 +204,15 @@ export function WorldMap({
   const points = nodes.map((n, i) => {
     if (i === 0) return { ...n, x: 0, y: 0 };
     const slot = i - 1;
+    if (compact) {
+      const bottom = slot >= 2;
+      const centered = (slot === 0 && totalNeighbors === 1) || (slot === 2 && totalNeighbors === 3);
+      return {
+        ...n,
+        x: centered ? 0 : (slot % 2 === 0 ? -1 : 1) * graphWidth * 0.25,
+        y: bottom ? graphHeight * 0.28 : -graphHeight * 0.34,
+      };
+    }
     const angle = (slot / angularSlots) * Math.PI * 2 - Math.PI / 2;
     const tier = slot % ringCount;
     const [rx, ry] = orbitTracks[tier];
@@ -220,6 +273,19 @@ export function WorldMap({
     setCamera({ node: id, view: CENTER });
     onChange({ node: id });
   };
+  const changePage = (next: number) => {
+    if (next < 0 || next >= pageCount) return;
+    setShelf({ node: selected.id, q, kind, page: next });
+    setCamera({ node: selected.id, view: CENTER });
+  };
+  const returnToIndex = () => {
+    const index = indexRef.current;
+    const target =
+      index?.querySelector<HTMLElement>('button[aria-pressed="true"]') ??
+      index?.querySelector<HTMLElement>("h2");
+    target?.focus({ preventScroll: true });
+    target?.scrollIntoView({ block: "nearest", inline: "nearest" });
+  };
   const zoom = (by: number) =>
     setCamera({
       node: selected.id,
@@ -244,11 +310,18 @@ export function WorldMap({
         .map((k) => ({ kind: k, nodes: results.filter((n) => n.kind === k) }))
         .filter((group) => group.nodes.length > 0);
   const directory = (
-    <section className="wm-index" data-filtered={isFiltering} aria-labelledby="wm-index-title">
+    <section
+      ref={indexRef}
+      className="wm-index"
+      data-filtered={isFiltering}
+      aria-labelledby="wm-index-title"
+    >
       <div className="wm-index-heading">
-        <h2 id="wm-index-title">資料から選ぶ</h2>
+        <h2 id="wm-index-title" tabIndex={-1}>
+          資料から選ぶ
+        </h2>
         <span role="status">{results.length} 件</span>
-        {isFiltering && <a href="#wm-selected-record">選択中の資料へ ↓</a>}
+        {(isFiltering || listView) && <a href="#wm-selected-record">選択中の資料へ ↓</a>}
       </div>
       {indexGroups.map((group) => (
         <div className="wm-index-group" data-kind={group.kind} key={group.kind || "ranked"}>
@@ -378,15 +451,18 @@ export function WorldMap({
             <section
               className="wm-canvas"
               data-selected-kind={selected.kind}
+              data-compact={compact}
               aria-label={`${selected.title}を中心とした相関図`}
             >
               <svg
                 ref={svgRef}
-                viewBox="-500 -360 1000 720"
+                viewBox={`${-graphWidth / 2} ${-graphHeight / 2} ${graphWidth} ${graphHeight}`}
+                data-page-scroll={compact && view.zoom <= 1}
                 role="group"
                 aria-label="選択した項目の直接の接続。下の一覧でも同じ項目を選択できます。"
                 onPointerDown={(e) => {
                   if (!e.isPrimary || e.button !== 0 || drag.current) return;
+                  if (e.pointerType === "touch" && compact && view.zoom <= 1) return;
                   if ((e.target as Element).closest("[data-node]")) return;
                   const matrix = e.currentTarget.getScreenCTM();
                   if (!matrix) return;
@@ -471,23 +547,25 @@ export function WorldMap({
                   })}
                 </defs>
                 <g ref={plot} transform={`translate(${view.x} ${view.y}) scale(${view.zoom})`}>
-                  <g className="wm-astrolabe" aria-hidden="true">
-                    <ellipse rx="430" ry="300" fill="url(#wm-core)" />
-                    <circle r="120" fill="url(#wm-inner-corona)" />
-                    <path
-                      className="wm-sighting-axis"
-                      d="M-440 0H-48M48 0H440M0 -308V-48M0 48V308"
-                    />
-                    <ellipse rx="105" ry="78" className="wm-rangefinder-ring" />
-                    {orbitTracks.map(([rx, ry], idx) => (
-                      <ellipse
-                        key={`${rx}-${ry}`}
-                        rx={rx}
-                        ry={ry}
-                        className={idx % 2 === 0 ? "wm-orbit" : "wm-orbit is-outer-track"}
+                  {!compact && (
+                    <g className="wm-astrolabe" aria-hidden="true">
+                      <ellipse rx="430" ry="300" fill="url(#wm-core)" />
+                      <circle r="120" fill="url(#wm-inner-corona)" />
+                      <path
+                        className="wm-sighting-axis"
+                        d="M-440 0H-48M48 0H440M0 -308V-48M0 48V308"
                       />
-                    ))}
-                  </g>
+                      <ellipse rx="105" ry="78" className="wm-rangefinder-ring" />
+                      {orbitTracks.map(([rx, ry], idx) => (
+                        <ellipse
+                          key={`${rx}-${ry}`}
+                          rx={rx}
+                          ry={ry}
+                          className={idx % 2 === 0 ? "wm-orbit" : "wm-orbit is-outer-track"}
+                        />
+                      ))}
+                    </g>
+                  )}
 
                   <g className="wm-constellation" aria-hidden="true">
                     {crossEdges.map((edge) => {
@@ -560,11 +638,11 @@ export function WorldMap({
                       }}
                     >
                       <circle className="wm-node-hit" r={hitRadius(i === 0 ? 36 : 22)} />
-                      <circle className="wm-node-disc" r={i === 0 ? 28 : 10} />
+                      <circle className="wm-node-disc" r={i === 0 ? (compact ? 20 : 28) : 10} />
                       {renderNodeGlyph(p.kind, i === 0)}
-                      <text y={i === 0 ? 50 : 26} textAnchor="middle">
-                        {p.title.match(/.{1,8}/gu)?.map((line, index) => (
-                          <tspan key={index} x="0" dy={index === 0 ? 0 : 15}>
+                      <text y={i === 0 ? (compact ? 39 : 50) : 27} textAnchor="middle">
+                        {mapLabel(p.title, graphWidth, compact).map((line, index) => (
+                          <tspan key={index} x="0" dy={index === 0 ? 0 : compact ? 17 : 15}>
                             {line}
                           </tspan>
                         ))}
@@ -573,6 +651,29 @@ export function WorldMap({
                   ))}
                 </g>
               </svg>
+              {compact && pageCount > 1 && (
+                <div className="wm-neighbor-pages" role="group" aria-label="図に表示する接続">
+                  <button
+                    type="button"
+                    aria-label="前の接続"
+                    aria-disabled={page === 0}
+                    onClick={() => changePage(page - 1)}
+                  >
+                    ‹
+                  </button>
+                  <span role="status">
+                    接続 {start + 1}–{start + visibleNeighbors.length} / {neighborhood.length}
+                  </span>
+                  <button
+                    type="button"
+                    aria-label="次の接続"
+                    aria-disabled={page + 1 === pageCount}
+                    onClick={() => changePage(page + 1)}
+                  >
+                    ›
+                  </button>
+                </div>
+              )}
               <div className="wm-map-toolbar">
                 <div className="wm-legend" aria-hidden="true">
                   {(Object.entries(MAP_KINDS) as [MapKind, string][]).map(([k, label]) => (
@@ -621,6 +722,11 @@ export function WorldMap({
             data-kind={selected.kind}
             aria-label="選択中の資料"
           >
+            {listView && (
+              <button type="button" className="wm-index-return" onClick={returnToIndex}>
+                <span aria-hidden="true">↑ </span>資料一覧へ戻る
+              </button>
+            )}
             {/* Keyed by the node (ring system, 2026-11-23): each newly chosen
                 record's heading mounts again, so it unfolds on the bounce. */}
             <div className="wm-detail-head" key={selected.id}>

@@ -103,6 +103,7 @@ export function SearchPage({
 
   // Results follow the field as it is typed; React may skip stale renders.
   const typed = useDeferredValue(draft);
+  const resultsCurrent = typed === draft;
   const trimmed = typed.trim();
   const all = useMemo(() => searchDocuments(SEARCH_DOCUMENTS, typed), [typed]);
   const counts = useMemo(() => {
@@ -158,7 +159,7 @@ export function SearchPage({
   }, [all, category, filtered, listboxId, shown, trimmed]);
 
   // A new query or kind starts again from the field.
-  useEffect(() => setActive(-1), [typed, category]);
+  useEffect(() => setActive(-1), [draft, category]);
 
   // Back/Forward or a link changed ?q=: show it. Our own writes are skipped.
   useEffect(() => {
@@ -188,7 +189,7 @@ export function SearchPage({
     }
   };
 
-  const activeOption = active >= 0 ? options[active] : undefined;
+  const activeOption = resultsCurrent && active >= 0 ? options[active] : undefined;
   useEffect(() => {
     if (!activeOption) return;
     document.getElementById(activeOption.id)?.scrollIntoView({ block: "nearest" });
@@ -211,38 +212,35 @@ export function SearchPage({
     resultsRef.current?.scrollIntoView({ block: "start", behavior: "instant" });
   };
 
-  const open = (result: SearchResult, fromKeyboard: boolean) => {
-    if (draft.trim()) rememberSearch(draft);
-    window.clearTimeout(queryTimerRef.current);
-    queryTimerRef.current = undefined;
-    writtenRef.current = draft;
-    void openResult(
-      result,
-      fromKeyboard,
-      {
-        pathname: "/search",
-        search: { q: draft, category, shown },
-        cardId: recordReturnCardId("search", result.document.id),
-      },
-      draft.trim() ? `「${draft.trim()}」` : undefined,
-    );
-  };
-
-  // Cards keep one handler, so moving the active option re-renders two cards.
-  const openRef = useRef(open);
-  useEffect(() => {
-    openRef.current = open;
-  });
-  const openStable = useCallback(
-    (result: SearchResult, fromKeyboard: boolean) => openRef.current(result, fromKeyboard),
-    [],
+  const open = useCallback(
+    (result: SearchResult, fromKeyboard: boolean) => {
+      // A visible card can still belong to the previous draft. Its saved return
+      // location must contain the card that was opened.
+      if (!resultsCurrent) return;
+      if (draft.trim()) rememberSearch(draft);
+      window.clearTimeout(queryTimerRef.current);
+      queryTimerRef.current = undefined;
+      writtenRef.current = draft;
+      void openResult(
+        result,
+        fromKeyboard,
+        {
+          pathname: "/search",
+          search: { q: draft, category, shown },
+          cardId: recordReturnCardId("search", result.document.id),
+        },
+        draft.trim() ? `「${draft.trim()}」` : undefined,
+      );
+    },
+    [category, draft, openResult, resultsCurrent, shown],
   );
 
   const choose = (option: Option, fromKeyboard: boolean) => {
-    if (option.kind === "more") {
+    if (option.kind === "result") open(option.result, fromKeyboard);
+    else if (resultsCurrent) {
       onCategoryChange(option.category);
       inputRef.current?.focus({ preventScroll: true });
-    } else open(option.result, fromKeyboard);
+    }
   };
 
   const onKeyDown = (event: KeyboardEvent<HTMLInputElement>) => {
@@ -253,6 +251,7 @@ export function SearchPage({
     }
     if (event.key === "ArrowDown" || event.key === "ArrowUp") {
       event.preventDefault();
+      if (!resultsCurrent) return;
       setActive((current) =>
         stepActive(current, options.length, event.key === "ArrowDown" ? 1 : -1),
       );
@@ -260,7 +259,7 @@ export function SearchPage({
       event.preventDefault();
       choose(activeOption, true);
     } else if (event.key === "Escape") {
-      if (active >= 0) {
+      if (activeOption) {
         event.preventDefault();
         setActive(-1);
       } else if (draft) {
@@ -581,7 +580,7 @@ export function SearchPage({
                         key={option.id}
                         option={option}
                         active={activeOption?.id === option.id}
-                        onOpen={openStable}
+                        onOpen={open}
                       />
                     ),
                   )}

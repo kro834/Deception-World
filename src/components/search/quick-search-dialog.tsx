@@ -63,6 +63,7 @@ export default function QuickSearchDialog({
   const compositionEndedRef = useRef(-Infinity);
   const typed = useDeferredValue(draft);
   const trimmed = typed.trim();
+  const query = draft.trim();
   const recent = useRecentSearches();
   const [recentNotice, setRecentNotice] = useState("");
   const openResult = useOpenResult();
@@ -179,9 +180,9 @@ export default function QuickSearchDialog({
     return { sections: parts, options: list };
   }, [recent, results, trimmed]);
 
-  useEffect(() => setActive(-1), [trimmed]);
+  useEffect(() => setActive(-1), [query]);
   const visibleCount = options.filter((option) => option.kind === "result").length;
-  const activeOption = active >= 0 ? options[active] : undefined;
+  const activeOption = query === trimmed && active >= 0 ? options[active] : undefined;
   useEffect(() => {
     const list = listRef.current;
     const row = activeOption && list?.ownerDocument.getElementById(activeOption.id);
@@ -207,6 +208,7 @@ export default function QuickSearchDialog({
   };
 
   const choose = (option: Option, fromKeyboard: boolean) => {
+    if (query !== trimmed) return;
     if (option.kind === "recent") {
       setDraft(option.query);
       inputRef.current?.focus();
@@ -235,12 +237,12 @@ export default function QuickSearchDialog({
     }
     if (event.key === "ArrowDown" || event.key === "ArrowUp") {
       event.preventDefault();
+      if (query !== trimmed) return;
       setActive((current) =>
         stepActive(current, options.length, event.key === "ArrowDown" ? 1 : -1),
       );
     } else if (event.key === "Enter") {
       event.preventDefault();
-      const query = draft.trim();
       if (query !== trimmed) {
         // The selected option can still belong to the prior query during a deferred render.
         if (query && searchDocuments(SEARCH_DOCUMENTS, query).length) openAllResults(query, true);
@@ -255,11 +257,12 @@ export default function QuickSearchDialog({
     }
   };
 
-  const linkClick = (option: Option) => (event: MouseEvent<HTMLAnchorElement>) => {
-    if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
-    event.preventDefault();
-    choose(option, event.detail === 0);
-  };
+  const linkClick =
+    (activate: (fromKeyboard: boolean) => void) => (event: MouseEvent<HTMLAnchorElement>) => {
+      if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+      event.preventDefault();
+      activate(event.detail === 0);
+    };
 
   return (
     <dialog
@@ -434,7 +437,7 @@ export default function QuickSearchDialog({
                     tabIndex={-1}
                     href={href}
                     className={`quick-search-option is-${option.kind}`}
-                    onClick={linkClick(option)}
+                    onClick={linkClick((fromKeyboard) => choose(option, fromKeyboard))}
                   >
                     {option.kind === "all" ? (
                       <>
@@ -502,8 +505,8 @@ export default function QuickSearchDialog({
           </p>
           <a
             className="quick-search-full"
-            href={trimmed ? `/search?q=${encodeURIComponent(trimmed)}` : "/search"}
-            onClick={linkClick({ kind: "all", id: "qs-footer-search", count: results.length })}
+            href={query ? `/search?q=${encodeURIComponent(query)}` : "/search"}
+            onClick={linkClick((fromKeyboard) => openAllResults(query, fromKeyboard))}
           >
             全文検索を開く<span aria-hidden="true">↗</span>
           </a>

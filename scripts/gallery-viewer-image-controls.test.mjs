@@ -100,3 +100,15 @@ test("retry bypasses failed cache entries without losing existing queries or fra
   );
   assert.equal(galleryImageRetrySource("/art.webp#art", 3), "/art.webp?retry=3#art");
 });
+
+test("a distinct existing thumbnail fills the fit-view gap while the display image is loading", () => {
+  const source = readFileSync(
+    new URL("../src/components/gallery/gallery-viewer-image.tsx", import.meta.url),
+    "utf8",
+  );
+  assert.match(source, /galleryImageThumbnailVisible\([\s\S]*?work\.preview,[\s\S]*?work\.medium/);
+  assert.match(
+    source,
+    /className="gallery-image-preview"\s+data-ready=\{thumbnailReady\}\s+src=\{work\.preview\}[\s\S]*?aria-hidden="true"[\s\S]*?onLoad=\{\(\) => setThumbnailReady\(true\)\}/,
+  );
+});

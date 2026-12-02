@@ -1,6 +1,10 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import type { GalleryCollectionArtwork } from "./gallery-community-client";
-import { galleryImagePresentation, type GalleryImageLoadStatus } from "./gallery-image-state";
+import {
+  galleryImagePresentation,
+  galleryImageThumbnailVisible,
+  type GalleryImageLoadStatus,
+} from "./gallery-image-state";
 import {
   galleryImagePanPosition,
   galleryImageResizePosition,
@@ -41,6 +45,7 @@ export function GalleryViewerImage({
 }) {
   const [fullStatus, setFullStatus] = useState<GalleryImageLoadStatus>("loading");
   const [mediumStatus, setMediumStatus] = useState<GalleryImageLoadStatus>("loading");
+  const [thumbnailReady, setThumbnailReady] = useState(false);
   const [attempt, setAttempt] = useState(0);
   const [mediumAttempt, setMediumAttempt] = useState(0);
   const [zoomed, setZoomed] = useState(false);
@@ -68,6 +73,13 @@ export function GalleryViewerImage({
   const hasSeparateMedium = work.medium !== work.full;
   const { showingMedium, waitingForMedium, imageUnavailable, busy, canZoom } =
     galleryImagePresentation(fullStatus, mediumStatus, hasSeparateMedium);
+  const showThumbnail = galleryImageThumbnailVisible(
+    fullStatus,
+    mediumStatus,
+    zoomed,
+    work.preview,
+    work.medium,
+  );
   const activeSource = zoomed ? (tiled ? fitSourceRef.current : zoomSource) : work.medium;
   const source = fitWidth ? galleryImageRetrySource(activeSource, attempt) : undefined;
   const responsiveSources = (work.fullSrcSet ?? work.srcSet)
@@ -283,6 +295,21 @@ export function GalleryViewerImage({
         }}
       >
         <div className="gallery-image-canvas">
+          {showThumbnail && (
+            <img
+              className="gallery-image-preview"
+              data-ready={thumbnailReady}
+              src={work.preview}
+              alt=""
+              aria-hidden="true"
+              width={work.width}
+              height={work.height}
+              decoding="async"
+              draggable={false}
+              onLoad={() => setThumbnailReady(true)}
+              onError={() => setThumbnailReady(false)}
+            />
+          )}
           {hasSeparateMedium && fullStatus !== "ready" && (zoomed || fullStatus === "error") && (
             <img
               key={mediumSource}
@@ -334,7 +361,11 @@ export function GalleryViewerImage({
           )}
         </div>
         {(fullStatus === "loading" || (fullStatus === "error" && waitingForMedium)) && (
-          <p className="gallery-image-status" data-preview-ready={showingMedium} role="status">
+          <p
+            className="gallery-image-status"
+            data-preview-ready={showingMedium || (showThumbnail && thumbnailReady)}
+            role="status"
+          >
             {showingMedium
               ? "高画質画像を読み込んでいます…"
               : fullStatus === "error"

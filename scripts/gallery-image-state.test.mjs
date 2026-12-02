@@ -1,6 +1,9 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { galleryImagePresentation } from "../src/components/gallery/gallery-image-state.ts";
+import {
+  galleryImagePresentation,
+  galleryImageThumbnailVisible,
+} from "../src/components/gallery/gallery-image-state.ts";
 
 test("standard image stays visible through high-quality failure and retry", () => {
   const failed = galleryImagePresentation("error", "ready", true);
@@ -35,4 +38,30 @@ test("identical standard and full URLs cannot provide a fallback", () => {
   assert.equal(sameUrl.showingMedium, false);
   assert.equal(sameUrl.imageUnavailable, true);
   assert.equal(sameUrl.canZoom, false);
+});
+
+test("thumbnail keeps the viewer artwork visible while its display-size image loads", () => {
+  assert.equal(
+    galleryImageThumbnailVisible("loading", "loading", false, "/preview.webp", "/medium.webp"),
+    true,
+  );
+  assert.equal(
+    galleryImageThumbnailVisible("loading", "ready", false, "/preview.webp", "/medium.webp"),
+    false,
+  );
+  assert.equal(
+    galleryImageThumbnailVisible("ready", "loading", false, "/preview.webp", "/medium.webp"),
+    false,
+  );
+  assert.equal(
+    galleryImageThumbnailVisible("loading", "loading", true, "/preview.webp", "/medium.webp"),
+    false,
+  );
+});
+
+test("same-source uploads do not start a duplicate thumbnail request", () => {
+  assert.equal(
+    galleryImageThumbnailVisible("loading", "loading", false, "/upload.webp", "/upload.webp"),
+    false,
+  );
 });
