@@ -163,7 +163,7 @@
 /* ---------- The bar ---------- */
 .tb-page.tb-page .tb-nav-shell {
   background:
-    linear-gradient(180deg, rgb(12 21 35 / 99%), rgb(6 11 20 / 99%));
+    linear-gradient(180deg, #0c1523, #060b14);
   box-shadow: inset 0 -1px 0 rgb(169 228 248 / 12%), 0 10px 30px -18px rgb(0 0 0 / 80%);
 }
 .tb-page.tb-page .tb-nav-shell::after {
@@ -756,6 +756,9 @@
   content: "";
 }
 .tb-page.tb-page .tb-finishers .tb-inner::before { top: 0; left: 0; }
+@media (max-width: 700px) {
+  .tb-page.tb-page :is(.teloboros-specs__header, .teloboros-archive__header, .tb-overview-intro, .tb-finishers .tb-inner)::before { width: 118px; }
+}
 .tb-page.tb-page .teloboros-specs { padding: clamp(28px, 4vw, 60px) clamp(18px, 4vw, 60px) clamp(28px, 3.6vw, 52px); }
 .tb-page.tb-page :is(.teloboros-specs__header, .teloboros-archive__header) {
   margin-bottom: clamp(22px, 2.6vw, 38px);
