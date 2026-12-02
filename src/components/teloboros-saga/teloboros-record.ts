@@ -28,7 +28,7 @@ function bracketHeading(line: string): string | null {
 
 const overviewStart = OWNER_LINES.findIndex((line) => bracketHeading(line) === "概要");
 const firstChapter = OWNER_LINES.findIndex(
-  (line, index) => index > overviewStart && bracketHeading(line) === "変身システム・単方向異相変換機構",
+  (line, index) => index > overviewStart && bracketHeading(line) !== null,
 );
 
 if (overviewStart < 0 || firstChapter < 0) {
@@ -81,17 +81,6 @@ export const TELOBOROS_SPEC_NOTES: readonly string[] = Object.freeze(
   OWNER_LINES.slice(firstSpecNote, overviewHeadingIndex).filter((line) => line.startsWith("※")),
 );
 
-const CHAPTER_TITLES = [
-  "変身システム・単方向異相変換機構",
-  "統合演算・第18世代超低遅延制御系",
-  "装甲・閉路環流推進デバイス",
-  "形態段階",
-  "固有能力・武装",
-  "追加武装",
-  "専用武装",
-  "必殺技",
-] as const;
-
 type MutableEntry = {
   title: string;
   paragraphs: string[];
@@ -110,24 +99,10 @@ function parseArchive(): readonly TeloborosArchiveSection[] {
   const sections: MutableSection[] = [];
   let section: MutableSection | null = null;
   let entry: MutableEntry | null = null;
-  let paragraphLines: string[] = [];
-
-  const flushParagraph = () => {
-    if (entry && paragraphLines.length) entry.paragraphs.push(paragraphLines.join(""));
-    paragraphLines = [];
-  };
-
-  const flushEntry = () => {
-    flushParagraph();
-    if (section && entry) section.entries.push(entry);
-    entry = null;
-  };
-
-  for (let index = firstChapter; index < OWNER_LINES.length; index += 1) {
-    const line = OWNER_LINES[index];
+  for (const line of OWNER_LINES.slice(firstChapter)) {
     const chapterTitle = bracketHeading(line);
-    if (chapterTitle && (CHAPTER_TITLES as readonly string[]).includes(chapterTitle)) {
-      flushEntry();
+    if (chapterTitle) {
+      entry = null;
       section = {
         id: `record-${String(sections.length + 1).padStart(2, "0")}`,
         title: chapterTitle,
@@ -140,55 +115,22 @@ function parseArchive(): readonly TeloborosArchiveSection[] {
     if (!section) continue;
 
     const text = line.trim();
-    if (!text) {
-      flushParagraph();
-      continue;
+    if (!text) continue;
+    // Brackets also occur inside normal prose. Only a complete, spaced
+    // heading or a finisher marker opens an entry.
+    const heading = /^『\u3000.+\u3000』$|^《\u3000.+\u3000》$|^⬛︎/.test(text);
+    if (!entry || heading) {
+      entry = { title: heading ? text : "", paragraphs: [], calls: [] };
+      section.entries.push(entry);
     }
-
-    if (section.title === "追加武装" && !entry) {
-      entry = {
-        title: "",
-        paragraphs: [],
-        calls: [],
-        items: text.match(/『[^』]+』/g) ?? [text],
-      };
-      continue;
-    }
-
-    const weapon = text.match(/^(・『.*?』)：(.*)$/);
-    if (weapon) {
-      flushEntry();
-      entry = { title: `${weapon[1]}：`, paragraphs: [], calls: [] };
-      paragraphLines.push(weapon[2]);
-      continue;
-    }
-
-    if (section.title === "必殺技" && text.startsWith("⬛︎ ")) {
-      flushEntry();
-      entry = { title: text, paragraphs: [], calls: [] };
-      continue;
-    }
-
-    if (section.title === "必殺技" && entry?.title.startsWith("⬛︎ ") && /^『.*』$/.test(text)) {
-      flushParagraph();
+    if (heading) continue;
+    if (section.title === "必殺技" && /^『[^』]+』$/.test(text)) {
       entry.calls.push(text);
-      continue;
+    } else if (/^『[^』]+』(?:／『[^』]+』)+$/.test(text)) {
+      entry.items = text.match(/『[^』]+』/g) ?? [];
+    } else {
+      entry.paragraphs.push(text);
     }
-
-    const followsBlankLine = index > firstChapter && !OWNER_LINES[index - 1].trim();
-    if (text.startsWith("《") || (followsBlankLine && text.startsWith("『"))) {
-      flushEntry();
-      entry = { title: text, paragraphs: [], calls: [] };
-      continue;
-    }
-
-    if (!entry) entry = { title: "", paragraphs: [], calls: [] };
-    paragraphLines.push(text);
-  }
-  flushEntry();
-
-  if (sections.length !== CHAPTER_TITLES.length) {
-    throw new Error(`記録章の数が想定外です: ${sections.length}`);
   }
   return Object.freeze(
     sections.map((item) =>

@@ -1,5 +1,9 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+import { fileURLToPath } from "node:url";
+import sharp from "sharp";
+import { drawSeamNanites, registerArmorSeams, seamTime } from "../src/components/teloboros-saga/teloboros-armor-seams.ts";
+import { buildNaniteDeliveries, drawNaniteDeliveries } from "../src/components/teloboros-saga/teloboros-nanite-transport.ts";
 import { buildWinding, drawWinding } from "../src/components/teloboros-saga/teloboros-winding.ts";
 import {
   ASSEMBLY_FORMS,
@@ -64,6 +68,101 @@ test("artwork coverage is bounded, monotone and completely reversible for both f
     const { waist, chest } = ASSEMBLY_FORMS[form];
     assert.ok(formationTime(...waist, form) < formationTime(...chest, form));
     assert.ok(formationTime(...chest, form) < formationTime(0.5, 0.14, form));
+  }
+});
+
+async function registeredFrontView(form, config) {
+  const width = 320, height = 480;
+  const image = fileURLToPath(new URL("../public" + config.src, import.meta.url));
+  const pixels = await sharp(image).resize(width, height).ensureAlpha().raw().toBuffer();
+  const surface = registerArmorSeams(pixels, width, height, form, config.waist, config.chest);
+  return { pixels, width, height, surface };
+}
+
+test("the actual front views receive opaque, reversible clasped cells on registered metal", async () => {
+  for (const [form, config] of Object.entries(ASSEMBLY_FORMS)) {
+    const { pixels, width, height, surface } = await registeredFrontView(form, config);
+    const seats = surface.blades.flatMap(blade => blade.seats);
+    assert.ok(seats.length > 150);
+    for (const seat of seats) {
+      const index = Math.floor(seat.y * height) * width + Math.floor(seat.x * width);
+      assert.ok(pixels[index * 4 + 3] >= 110, "a fitting must be on the supplied artwork");
+    }
+    for (let i = 0; i < surface.ids.length; i++) {
+      if (surface.ids[i] < 0) continue;
+      assert.ok(pixels[i * 4 + 3] >= 30);
+      const time = seamTime(surface, i, 0.6);
+      assert.ok(time > 0 && time < 0.965);
+      assert.equal(formationCoverage(time, 0), 0);
+      assert.equal(formationCoverage(time, 1), 1);
+    }
+    for (let i = 0; i < surface.blades.length; i += 2) {
+      const left = surface.blades[i], right = surface.blades[i + 1];
+      if (form === "max") assert.ok(left.at < right.at, "Max seats its layers in a wave");
+      else assert.equal(left.at, right.at, "Ultra locks both sides on the same phase");
+    }
+    const ctx = { globalAlpha: 1, save() {}, restore() {} };
+    const render = (p, surfaceToDraw = surface) => {
+      const cells = [];
+      for (const front of [false, true]) {
+        drawSeamNanites(ctx, surfaceToDraw, { draw(context, x, y, diameter, angle, roll, closure, tone, energy) {
+          cells.push({ x, y, diameter, angle, roll, closure, tone, energy, front, opacity: context.globalAlpha });
+        } }, 360, 540, p, front);
+      }
+      return cells;
+    };
+    const frame = render(0.49);
+    assert.ok(frame.some(cell => cell.front && cell.closure > 0.3 && cell.diameter > 6 && cell.opacity > 0.5));
+    assert.ok(frame.some(cell => !cell.front && cell.roll < 0 && cell.closure < 0.3));
+    assert.ok(frame.every(cell => cell.roll >= -1 && cell.roll <= 1 && cell.closure >= 0 && cell.closure <= 1));
+    assert.notDeepEqual(render(0.32), frame);
+    assert.deepEqual(render(0.49), frame);
+    assert.deepEqual(render(0), []);
+    assert.deepEqual(render(1), []);
+    const blade = surface.blades.find(candidate => candidate.seats.length === 5);
+    const seat = blade.seats[2];
+    const fitted = render(seat.at, { ...surface, blades: [{ ...blade, seats: [seat] }] });
+    assert.equal(fitted.length, 1);
+    assert.equal(fitted[0].closure, 1);
+    assert.ok(Math.abs(fitted[0].x - seat.x * 360) < 1e-6);
+    assert.ok(Math.abs(fitted[0].y - seat.y * 540) < 1e-6);
+    assert.ok(fitted[0].energy > 0.5 && fitted[0].roll > 0.85);
+  }
+});
+
+test("double-helical deliveries retain a visible leader, articulated links and depth at phone size", async () => {
+  for (const [form, config] of Object.entries(ASSEMBLY_FORMS)) {
+    const { pixels, width, height, surface } = await registeredFrontView(form, config);
+    const deliveries = buildNaniteDeliveries(surface, config.waist, config.chest);
+    const transportContext = {
+      globalAlpha: 1, save() {}, restore() {}, beginPath() {}, moveTo() {}, lineTo() {}, stroke() {},
+    };
+    const caravanAt = p => {
+      const cells = [];
+      for (const front of [false, true]) {
+        drawNaniteDeliveries(transportContext, deliveries, {
+          draw(context, x, y, size, angle, roll, closure, tone) {
+            if (context.globalAlpha <= .45) return;
+            const ix = Math.floor(x / 300 * width), iy = Math.floor(y / 450 * height);
+            const alpha = ix >= 0 && iy >= 0 && ix < width && iy < height ? pixels[(iy * width + ix) * 4 + 3] : 0;
+            cells.push({ x, y, size, angle, roll, closure, tone, front, outside: alpha < 64 });
+          },
+        }, 300, 450, p, front);
+      }
+      return cells;
+    };
+    const early = caravanAt(.175);
+    const shoulder = caravanAt(.32);
+    const forearm = caravanAt(.49);
+    for (const stage of [early, shoulder, forearm]) {
+      assert.ok(stage.some(cell => cell.size > 22), "a three-dimensional leading clamp reads at phone size");
+      assert.ok(stage.some(cell => cell.size < 8), "smaller following links show the decreasing pitch");
+      assert.ok(stage.some(cell => cell.front) && stage.some(cell => !cell.front));
+      assert.ok(stage.some(cell => cell.outside && cell.size > 8), "the train travels beyond the supplied silhouette");
+    }
+    assert.deepEqual(caravanAt(.32), shoulder);
+    assert.deepEqual(caravanAt(0), []);
+    assert.deepEqual(caravanAt(1), []);
   }
 });
 
@@ -165,7 +264,11 @@ function environment({ initialReady = true, canvasFailure = false, reduced = fal
   const context = () => {
     const result = { calls: 0 };
     for (const key of ["setTransform", "clearRect", "save", "restore", "translate", "rotate", "scale", "beginPath", "ellipse", "stroke", "moveTo", "lineTo", "closePath", "clip", "fill", "fillRect", "putImageData"]) result[key] = () => {};
-    result.drawImage = () => { result.calls++; };
+    result.drawImage = (source, ...dimensions) => {
+      result.calls++;
+      result.lastImage = source;
+      result.lastDimensions = dimensions;
+    };
     result.createImageData = (w, h) => ({ data: new Uint8ClampedArray(w * h * 4) });
     result.getImageData = (_x, _y, w, h) => {
       const data = new Uint8ClampedArray(w * h * 4);
@@ -241,6 +344,25 @@ function environment({ initialReady = true, canvasFailure = false, reduced = fal
   };
 }
 
+test("a decoded nanite atlas repaints a paused slider once without changing its value", () => {
+  const env = environment();
+  try {
+    env.range.value = "490";
+    env.range.fire("input");
+    env.frame();
+    const sheet = env.images.find(image => image.src.endsWith("/astra18-cells.webp"));
+    assert.ok(sheet);
+    assert.equal(env.frames.size, 0);
+    sheet.width = sheet.naturalWidth = 7 * 64;
+    sheet.height = sheet.naturalHeight = 12 * 64;
+    sheet.onload();
+    assert.equal(env.frames.size, 1);
+    env.frame();
+    assert.equal(env.range.value, "490");
+    assert.equal(env.frames.size, 0);
+  } finally { env.restore(); }
+});
+
 test("idle, invisible and background states schedule no animation; resume preserves playback", () => {
   const env = environment();
   try {
@@ -311,6 +433,30 @@ test("form switching retains the current artwork and ignores stale image complet
     env.images.at(-1).onerror();
     assert.equal(env.still.src, ASSEMBLY_FORMS.ultra.src, "failure cannot blank the prior form");
     assert.match(env.status.textContent, /再試行/);
+  } finally { env.restore(); }
+});
+
+test("completion paints only the entire approved front view at its original proportions", () => {
+  const env = environment();
+  try {
+    env.frame();
+    const ctx = env.canvas.context;
+    for (const form of ["max", "ultra"]) {
+      let original = env.still;
+      if (form === "ultra") {
+        env.controller.setForm(form);
+        original = env.images.at(-1);
+        original.load();
+      }
+      const before = ctx.calls;
+      env.range.value = "1000";
+      env.range.fire("input");
+      env.frame();
+      assert.equal(ctx.calls - before, 1);
+      assert.equal(ctx.lastImage, original);
+      assert.deepEqual(ctx.lastDimensions, [0, 0, 500, 750]);
+      assert.equal(original.src, ASSEMBLY_FORMS[form].src);
+    }
   } finally { env.restore(); }
 });
 

@@ -47,6 +47,20 @@ for (const [name, engine, width, height] of [["chrome", chromium, 320, 568], ["w
       const end = await frameAt(1000);
       assert.notEqual(middle, end, name + " distinct armor phases");
       assert.equal(await frameAt(490), middle, name + " reversible winding");
+      const magnifier = stage.getByRole("button", { name: "接合を拡大" });
+      const rect = await magnifier.boundingBox();
+      assert.ok(rect && rect.height >= 44 && rect.x >= 0 && rect.x + rect.width <= width);
+      await magnifier.click();
+      assert.equal(await slider.inputValue(), "490");
+      const closeup = await frameAt(490);
+      assert.notEqual(closeup, middle, name + " magnified seating");
+      await frameAt(810);
+      assert.equal(await frameAt(490), closeup, name + " reversible magnification");
+      const full = stage.getByRole("button", { name: "全身に戻す" });
+      await full.focus();
+      await full.press("Enter");
+      assert.equal(await slider.inputValue(), "490");
+      assert.equal(await frameAt(490), middle, name + " exact full view restored");
       completed.push(end);
     }
     assert.notEqual(completed[0], completed[1], name + " distinct approved forms");
@@ -73,7 +87,7 @@ for (const [name, engine, width, height] of [["chrome", chromium, 320, 568], ["w
     await staticPage.mouse.click(target.x + target.width / 2, target.y + target.height / 2);
     assert.ok(await alternate.locator("img").isVisible(), name + " static alternate form");
     await staticPage.close();
-    console.log(name + " passed: pinned controls, both forms, pixel reversal and static document");
+    console.log(name + " passed: pinned controls, both forms, close-up return, pixel reversal and static document");
   } finally {
     await browser.close();
   }

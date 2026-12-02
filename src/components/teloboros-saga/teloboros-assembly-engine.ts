@@ -1,6 +1,9 @@
 /** A reversible, image-aligned illustration of instantaneous nanomachine formation.
  * Every visible point is a function of progress, never accumulated frame state. */
-import { buildWinding, drawWinding } from "./teloboros-winding.ts";
+import { buildNaniteDeliveries, drawNaniteDeliveries } from "./teloboros-nanite-transport.ts";
+import { createTeloborosCircuit } from "./teloboros-circuit.ts";
+import { createTeloborosNanites, onTeloborosNanitesReady } from "./teloboros-nanites.ts";
+import { bakeSeamTextures, drawSeamNanites, drawSeatingBlades, registerArmorSeams, seamTime } from "./teloboros-armor-seams.ts";
 
 export const ASSEMBLY_DURATION_MS = 11500;
 export const ASSEMBLY_PHASES = [
@@ -77,7 +80,6 @@ export function assemblyPhase(progress: number) {
   return p >= 0.985 ? 4 : p >= 0.73 ? 3 : p >= 0.43 ? 2 : p >= 0.12 ? 1 : 0;
 }
 
-type Point = readonly [number, number];
 type Track = readonly [number, number, number, number, number, number];
 /** The tracks follow the supplied front view; alpha remains the final silhouette.
  * This is an illustrative order, not an additional claim about the original canon. */
@@ -146,7 +148,7 @@ export function formationTime(x: number, y: number, form: AssemblyForm = "max") 
     time += (chestTime - time) * (1 - smooth(0.074, 0.16, r));
   }
   const plume = smooth(0.63, 0.73, x) * (1 - smooth(0.17, 0.245, y));
-  if (plume) {
+  if (form === "max" && plume) {
     const angle = Math.atan2((0.108 - y) / 0.12, (x - 0.765) / 0.17);
     const turn = ((-2.45 - angle + Math.PI * 4) % (Math.PI * 2)) / (Math.PI * 2);
     time += (0.39 + turn * 0.43 - time) * plume;
@@ -160,38 +162,11 @@ export function formationCoverage(time: number, progress: number) {
   return smooth(time - 0.014, time + 0.014, clampProgress(progress));
 }
 
-type Dock = { x: number; y: number; fromX: number; fromY: number; radius: number; offset: number; turns: number; at: number; grain: number };
-type Pose = { x: number; y: number; z: number; angle: number };
-type Renderer = { draw: (progress: number, reduced: boolean) => void; resize: () => void };
-const TAU = Math.PI * 2;
-const hash = (n: number) => {
-  const value = Math.sin(n * 127.1 + 311.7) * 43758.5453;
-  return value - Math.floor(value);
-};
+type Renderer = { draw: (progress: number, reduced: boolean, detail: boolean) => void; resize: () => void };
 
-function makeDock(x: number, y: number, at: number, seed: number, form: AssemblyForm): Dock {
-  const { waist, chest } = ASSEMBLY_FORMS[form];
-  const side = x < 0.5 ? -1 : 1;
-  const arm = y > 0.22 && y < 0.555 && Math.abs(x - 0.5) > 0.145;
-  const upper = arm || y < chest[1] - 0.015;
-  const grain = hash(seed + 3);
-  return {
-    x, y, at, grain, fromX: arm ? 0.5 + side * 0.19 : upper ? chest[0] : waist[0],
-    fromY: upper ? chest[1] : waist[1],
-    radius: (0.074 + grain * 0.092) * (y < 0.19 ? 0.76 : 1),
-    offset: (seed % 2) * Math.PI + (grain - 0.5) * 0.84,
-    turns: side * (1.25 + grain * 0.43),
-  };
-}
-
-function dockPose(dock: Dock, q: number, pose: Pose) {
-  const advance = q * q * (3 - 2 * q);
-  const angle = dock.offset + TAU * dock.turns * q;
-  const spread = 4 * q * (1 - q) * dock.radius;
-  pose.z = Math.sin(angle);
-  pose.x = dock.fromX + (dock.x - dock.fromX) * advance + Math.cos(angle) * spread;
-  pose.y = dock.fromY + (dock.y - dock.fromY) * advance + pose.z * spread * 0.31;
-  pose.angle = (1 - advance) * (dock.turns * 0.81 + pose.z * 0.74);
+function cameraOffset(viewport: number, size: number, point: number) {
+  return size <= viewport ? (viewport - size) / 2
+    : Math.max(viewport - size, Math.min(0, viewport / 2 - point * size));
 }
 
 function makeRenderer(canvas: HTMLCanvasElement, image: HTMLImageElement, form: AssemblyForm): Renderer | null {
@@ -217,22 +192,35 @@ function makeRenderer(canvas: HTMLCanvasElement, image: HTMLImageElement, form: 
   const edgePixels = edge.ctx.createImageData(width, height);
   const active: number[] = [];
   const times = new Float32Array(width * height);
-  const particles: Dock[] = [];
+  const config = ASSEMBLY_FORMS[form];
+  const ultra = form === "ultra";
+  // The optional close-up follows only the part currently seating. These
+  // camera marks use progress, so returning to any frame restores its view.
+  const focus: readonly (readonly [number, number, number])[] = [
+    [0, ...config.waist], [0.13, ...config.waist], [0.26, ...config.chest],
+    [0.35, 0.35, ultra ? 0.207 : 0.22], [0.49, 0.29, 0.40],
+    [0.64, 0.38, ultra ? 0.66 : 0.69], [0.70, 0.38, 0.69],
+    [0.82, 0.5, 0.15], [0.93, 0.5, 0.14], [1, ...config.chest],
+  ];
+  const seams = registerArmorSeams(pixels.data, width, height, form, config.waist, config.chest);
+  const deliveries = buildNaniteDeliveries(seams, config.waist, config.chest);
+  const nanites = createTeloborosNanites();
+  const drawCircuit = createTeloborosCircuit(form);
   for (let i = 0; i < width * height; i++) {
     const at = i * 4;
     if (pixels.data[at + 3] < 24) continue;
     const x = (i % width) / width;
     const y = Math.floor(i / width) / height;
     active.push(i);
-    times[i] = formationTime(x, y, form);
+    times[i] = seamTime(seams, i, formationTime(x, y, form));
     maskPixels.data[at] = maskPixels.data[at + 1] = maskPixels.data[at + 2] = 255;
     const red = pixels.data[at] > pixels.data[at + 1] * 1.3;
     edgePixels.data[at] = red ? 255 : 168;
     edgePixels.data[at + 1] = red ? 135 : 239;
     edgePixels.data[at + 2] = red ? 175 : 255;
-    if (hash(i) > 0.988) particles.push(makeDock(x, y, times[i], i, form));
   }
   if (!active.length) return null;
+  const plates = bakeSeamTextures(seams, image);
   const nativeWidth = Math.min(900, image.naturalWidth);
   const nativeHeight = Math.round(nativeWidth * aspect);
   const armored = makeSurface(nativeWidth, nativeHeight);
@@ -259,74 +247,30 @@ function makeRenderer(canvas: HTMLCanvasElement, image: HTMLImageElement, form: 
       canvas.height = h;
     }
   };
-  const plates: readonly Point[] = [[0.32, 0.25], [0.68, 0.25], [0.39, 0.31], [0.61, 0.31], [0.25, 0.43], [0.75, 0.43], [0.39, 0.57], [0.61, 0.57], [0.35, 0.77], [0.65, 0.77], [0.41, 0.13], [0.59, 0.13]];
-  const docks = plates.map(([x, y], i) => makeDock(x, y, formationTime(x, y, form), i, form));
-  const winding = buildWinding(ASSEMBLY_FORMS[form].waist, ASSEMBLY_FORMS[form].chest, form === "ultra");
-  const pose: Pose = { x: 0, y: 0, z: 0, angle: 0 };
-  function drawStream(context: CanvasRenderingContext2D, p: number, w: number, h: number, front: boolean) {
-    drawWinding(context, winding, p, w, h, front);
-    // Real artwork fragments seat along the same wave as the nanites.
-    for (const dock of docks) {
-      const q = (p - dock.at + 0.158) / 0.162;
-      if (q <= 0 || q >= 1) continue;
-      dockPose(dock, q, pose);
-      if ((pose.z >= 0) !== front) continue;
-      const x = dock.x * w;
-      const y = dock.y * h;
-      const radius = w * (dock.y < 0.2 ? 0.039 : 0.052);
-      context.save();
-      context.globalAlpha = smooth(0.08, 0.23, q) * (1 - smooth(0.76, 1, q)) * (0.66 + 0.34 * pose.z);
-      context.translate(pose.x * w, pose.y * h);
-      context.rotate(pose.angle);
-      context.scale(0.42 + 0.58 * (q + (1 - q) * Math.abs(pose.z)), 0.72 + 0.28 * q);
-      context.translate(-x, -y);
-      context.beginPath();
-      context.moveTo(x, y - radius * 1.5);
-      context.lineTo(x + radius, y - radius * 0.2);
-      context.lineTo(x + radius * 0.55, y + radius * 1.2);
-      context.lineTo(x - radius * 0.7, y + radius * 0.9);
-      context.lineTo(x - radius, y - radius * 0.4);
-      context.closePath();
-      context.clip();
-      context.drawImage(image, 0, 0, w, h);
-      context.restore();
-    }
-    context.save();
-    context.globalCompositeOperation = "screen";
-    for (const dock of particles) {
-      const q = (p - dock.at + 0.158) / 0.162;
-      if (q <= 0 || q >= 1) continue;
-      dockPose(dock, q, pose);
-      if ((pose.z >= 0) !== front) continue;
-      const x = pose.x * w;
-      const y = pose.y * h;
-      const size = (0.95 + dock.grain * 1.6) * Math.min(1, w / 360) * (front ? 1 : 0.7);
-      const tip = size * (1.2 + Math.abs(pose.angle));
-      context.globalAlpha = Math.sin(Math.PI * q) * (front ? 0.94 : 0.57);
-      context.fillStyle = dock.grain > 0.81 ? winding.metal : dock.grain < 0.4 ? winding.enamel[1] : "#b8f2ff";
-      context.beginPath();
-      context.moveTo(x + tip * pose.angle, y - tip);
-      context.lineTo(x + size, y);
-      context.lineTo(x - tip * pose.angle, y + tip);
-      context.lineTo(x - size, y);
-      context.closePath();
-      context.fill();
-    }
-    context.restore();
-  }
-  const draw = (rawProgress: number, reduced: boolean) => {
+  const draw = (rawProgress: number, reduced: boolean, detail: boolean) => {
     const p = clampProgress(rawProgress);
     const fit = Math.min(cssWidth / nativeWidth, cssHeight / nativeHeight);
     const w = nativeWidth * fit;
     const h = nativeHeight * fit;
-    const ox = (cssWidth - w) / 2;
-    const oy = (cssHeight - h) / 2;
     ctx.setTransform(ratio, 0, 0, ratio, 0, 0);
     ctx.clearRect(0, 0, cssWidth, cssHeight);
     ctx.save();
-    ctx.translate(ox, oy);
+    if (detail) {
+      let index = 1;
+      while (index < focus.length - 1 && p > focus[index][0]) index++;
+      const [from, x0, y0] = focus[index - 1], [to, x1, y1] = focus[index];
+      const t = smooth(from, to, p);
+      const zoom = Math.max(1, Math.min(2.65, image.naturalWidth / w));
+      ctx.translate(cameraOffset(cssWidth, w * zoom, x0 + (x1 - x0) * t), cameraOffset(cssHeight, h * zoom, y0 + (y1 - y0) * t));
+      ctx.scale(zoom, zoom);
+    } else {
+      ctx.translate((cssWidth - w) / 2, (cssHeight - h) / 2);
+    }
     const moving = !reduced && p > 0 && p < 0.97;
-    if (moving) drawStream(ctx, p, w, h, false);
+    if (moving) {
+      drawNaniteDeliveries(ctx, deliveries, nanites, w, h, p, false);
+      drawSeamNanites(ctx, seams, nanites, w, h, p, false);
+    }
     if (p >= 0.97) {
       ctx.drawImage(image, 0, 0, w, h);
     } else {
@@ -334,8 +278,13 @@ function makeRenderer(canvas: HTMLCanvasElement, image: HTMLImageElement, form: 
       for (const i of active) {
         const at = i * 4;
         maskPixels.data[at + 3] = Math.round(formationCoverage(times[i], p) * 255);
-        const front = Math.max(0, 1 - Math.abs(p - times[i]) / 0.021);
-        edgePixels.data[at + 3] = reduced ? 0 : Math.round(front * pixels.data[at + 3] * 0.8);
+        // A short edge reflection follows a fitted scale. Untraced fabric has
+        // only a soft leading edge so its light cannot bleach the mechanism.
+        const age = p - times[i];
+        const trace = seams.ids[i] >= 0;
+        const pulse = Math.max(0, 1 - Math.abs(age - (trace ? 0.006 : 0)) / (trace ? 0.014 : 0.019));
+        const reflection = trace ? 0.21 + 0.76 * (seams.ridge[i] / 255) ** 2 : 0.26;
+        edgePixels.data[at + 3] = reduced ? 0 : Math.round(pulse * pixels.data[at + 3] * reflection);
       }
       mask.ctx.putImageData(maskPixels, 0, 0);
       edge.ctx.putImageData(edgePixels, 0, 0);
@@ -356,7 +305,10 @@ function makeRenderer(canvas: HTMLCanvasElement, image: HTMLImageElement, form: 
       }
     }
     if (moving) {
-      drawStream(ctx, p, w, h, true);
+      drawCircuit(ctx, w, h, p, 0.80);
+      drawSeatingBlades(ctx, seams, plates, w, h, p);
+      drawSeamNanites(ctx, seams, nanites, w, h, p, true);
+      drawNaniteDeliveries(ctx, deliveries, nanites, w, h, p, true);
     }
     if (!reduced && p > 0.82 && p < 1) {
       const flare = Math.sin(clampProgress((p - 0.82) / 0.18) * Math.PI);
@@ -379,6 +331,7 @@ export function mountTeloborosAssembly(root: HTMLElement, options: { form: Assem
   const still = root.querySelector<HTMLImageElement>(".tb-assembly__still");
   const range = root.querySelector<HTMLInputElement>('input[type="range"]');
   const play = root.querySelector<HTMLButtonElement>("[data-assembly-play]");
+  const zoom = root.querySelector<HTMLButtonElement>("[data-assembly-zoom]");
   const link = root.querySelector<HTMLButtonElement>("[data-assembly-link]");
   const output = root.querySelector<HTMLOutputElement>("output");
   const description = root.querySelector<HTMLElement>("[data-assembly-description]");
@@ -390,6 +343,7 @@ export function mountTeloborosAssembly(root: HTMLElement, options: { form: Assem
   const media = window.matchMedia("(prefers-reduced-motion: reduce)");
   let state: AssemblyState = { progress: 1, mode: media.matches ? "manual" : "scroll", reduced: media.matches };
   let renderer: Renderer | null = null;
+  let detail = false;
   let frame = 0;
   let last = 0;
   let visible = false;
@@ -427,6 +381,7 @@ export function mountTeloborosAssembly(root: HTMLElement, options: { form: Assem
     play.textContent = state.mode === "play" ? "一時停止" : state.progress >= 0.999 ? "もう一度再生" : "再生";
     play.setAttribute("aria-pressed", String(state.mode === "play"));
     play.disabled = !renderer || state.reduced;
+    if (zoom) zoom.disabled = !renderer;
     link.hidden = state.mode === "scroll" || state.reduced;
     if (output) output.textContent = String(Math.round(state.progress * 100)).padStart(3, "0");
     if (description) description.textContent = ASSEMBLY_PHASES[phase].detail;
@@ -465,7 +420,7 @@ export function mountTeloborosAssembly(root: HTMLElement, options: { form: Assem
     if (dirty) {
       updateUi();
       try {
-        renderer?.draw(state.progress, state.reduced);
+        renderer?.draw(state.progress, state.reduced, detail);
         if (renderer) root.dataset.render = "canvas";
       } catch {
         renderer = null;
@@ -541,6 +496,14 @@ export function mountTeloborosAssembly(root: HTMLElement, options: { form: Assem
   range.disabled = false;
   listen(range, "input", () => dispatch({ type: "seek", progress: Number(range.value) / 1000 }));
   listen(play, "click", () => { last = 0; dispatch({ type: state.mode === "play" ? "pause" : "play" }); });
+  if (zoom) listen(zoom, "click", () => {
+    if (!renderer) return;
+    detail = !detail;
+    root.dataset.view = detail ? "detail" : "full";
+    zoom.textContent = detail ? "全身に戻す" : "接合を拡大";
+    dirty = true;
+    schedule();
+  });
   listen(link, "click", () => dispatch({ type: "link", progress: scrollProgress() }));
   phases.forEach((button, i) => listen(button, "click", () => dispatch({ type: "seek", progress: ASSEMBLY_PHASES[i].at })));
   forms.forEach((button) => listen(button, "click", () => {
@@ -578,6 +541,10 @@ export function mountTeloborosAssembly(root: HTMLElement, options: { form: Assem
   resizeObserver?.observe(canvas);
   resizeObserver?.observe(root);
   if (nav) resizeObserver?.observe(nav);
+  cleanup.push(onTeloborosNanitesReady(() => {
+    dirty = true;
+    schedule();
+  }));
   measureInset();
   loadForm(options.form, still);
   visibility();
@@ -592,6 +559,7 @@ export function mountTeloborosAssembly(root: HTMLElement, options: { form: Assem
     resizeObserver?.disconnect();
     cleanup.forEach((fn) => fn());
     delete root.dataset.enhanced;
+    delete root.dataset.view;
     delete root.dataset.render;
     delete root.dataset.loading;
   };

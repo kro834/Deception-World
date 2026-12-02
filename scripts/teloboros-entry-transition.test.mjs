@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import test from "node:test";
+import sharp from "sharp";
 import {
   TELOBOROS_ENTRY_ART,
   TELOBOROS_ENTRY_BIT,
@@ -90,4 +91,97 @@ test("the entry renderer and stylesheet are loaded on demand", () => {
   assert.doesNotMatch(gate, /from "@\/components\/teloboros-saga\/teloboros-entry-sequence"/);
   assert.match(gate, /\(\s*"@\/components\/teloboros-saga\/teloboros-entry-style"\)/);
   assert.match(style, /from "@\/styles-teloboros-entry\.css\?url"/);
+});
+
+test("formation uses the same image-aligned draw commands after a rewind and ends on the exact Max art", async (t) => {
+  const max = await sharp(
+    readFileSync(new URL("../public" + TELOBOROS_ENTRY_ART, import.meta.url)),
+  ).ensureAlpha().raw().toBuffer({ resolveWithObject: true });
+  const [width, height] = [max.info.width, max.info.height];
+  assert.deepEqual([width, height], [480, 720]);
+  const armor = { label: "max" };
+  const bit = { label: "bit" };
+  const trace = [];
+  let readbacks = 0;
+  let surfaces = 0;
+
+  class TestPath {
+    points = [];
+    moveTo(x, y) { this.lineTo(x, y); }
+    lineTo(x, y) { this.points.push([x, y]); }
+    closePath() {}
+  }
+  function context(canvas, output) {
+    const alpha = [];
+    return new Proxy({
+      canvas,
+      globalAlpha: 1,
+      save() { alpha.push(this.globalAlpha); },
+      restore() { this.globalAlpha = alpha.pop(); },
+      getImageData() {
+        readbacks += 1;
+        return { data: max.data };
+      },
+      isPointInPath(path, x, y) {
+        let inside = false;
+        for (let a = 0, b = path.points.length - 1; a < path.points.length; b = a++) {
+          const [ax, ay] = path.points[a];
+          const [bx, by] = path.points[b];
+          if ((ay > y) !== (by > y) && x < (bx - ax) * (y - ay) / (by - ay) + ax) {
+            inside = !inside;
+          }
+        }
+        return inside;
+      },
+      createRadialGradient() { return { addColorStop() {} }; },
+      createLinearGradient() { return { addColorStop() {} }; },
+      drawImage(source, ...args) {
+        output?.push(["image", source.label, this.globalAlpha, ...args]);
+      },
+    }, {
+      get(target, key, receiver) {
+        return key in target
+          ? Reflect.get(target, key, receiver)
+          : (...args) => output?.push([key, ...args]);
+      },
+    });
+  }
+  const document = {
+    createElement() {
+      const canvas = { label: "surface-" + ++surfaces };
+      canvas.getContext = () => context(canvas);
+      return canvas;
+    },
+  };
+  for (const [key, value] of Object.entries({ document, Path2D: TestPath })) {
+    const prior = Object.getOwnPropertyDescriptor(globalThis, key);
+    Object.defineProperty(globalThis, key, { configurable: true, value });
+    t.after(() => {
+      if (prior) Object.defineProperty(globalThis, key, prior);
+      else delete globalThis[key];
+    });
+  }
+  const { createTeloborosEntryPainter } = await import(
+    "../src/components/teloboros-saga/teloboros-entry-formation.ts"
+  );
+  const paint = createTeloborosEntryPainter(context({ width, height }, trace), armor, bit);
+  const preparedSurfaces = surfaces;
+  const frame = (ms) => {
+    trace.length = 0;
+    paint(ms);
+    return trace.slice();
+  };
+  const torso = frame(2400);
+  const limbs = frame(2850);
+  const tail = frame(3630);
+  for (const commands of [torso, limbs, tail]) {
+    assert.ok(commands.filter(([kind]) => kind === "image").length > 26,
+      "every formation beat presents a material procession");
+  }
+  assert.notDeepEqual(torso, limbs);
+  assert.deepEqual(frame(2400), torso, "rewinding reconstructs the same trajectories and scales");
+  assert.deepEqual(frame(4520), [["image", "max", 1, 0, 0, 480, 720]]);
+  assert.deepEqual(frame(4900), frame(4520), "the finished art holds until the reveal");
+  assert.equal(readbacks, 1, "the frame renderer never samples image pixels");
+  assert.equal(surfaces, preparedSurfaces, "all intermediate surfaces are created before playback");
 });

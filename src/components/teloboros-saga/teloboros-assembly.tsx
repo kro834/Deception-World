@@ -44,9 +44,10 @@ export function TeloborosAssembly({ form, onFormChange }: { form: AssemblyForm; 
           <div className="tb-assembly__halo" aria-hidden="true" />
           <div className="tb-assembly__figure">
             <img className="tb-assembly__still" src={ASSEMBLY_FORMS[initialForm.current].src} width="1024" height="1536" alt={`テロボロスサーガ・${ASSEMBLY_FORMS[initialForm.current].label}の全身装甲`} loading="lazy" decoding="async" />
-            <canvas aria-hidden="true" />
+            <canvas id={`${id}-canvas`} aria-hidden="true" />
           </div>
           <div className="tb-assembly__ground" aria-hidden="true" />
+          <button className="tb-assembly__zoom" type="button" data-assembly-zoom aria-controls={`${id}-canvas`} disabled>接合を拡大</button>
         </div>
 
         <div className="tb-assembly__console">
