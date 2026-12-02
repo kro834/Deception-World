@@ -3,6 +3,64 @@
 import assert from "node:assert/strict";
 import { chromium, webkit } from "playwright";
 const base = process.env.BASE_URL || "http://127.0.0.1:8194";
+
+async function verifyCompactMap(page) {
+  await page.setViewportSize({ width: 320, height: 640 });
+  await page.goto(base + "/world-map?node=person:yuma");
+  const svg = page.locator('.wm-canvas[data-compact="true"] svg');
+  await svg.waitFor();
+  const total = await page.locator(".wm-detail li").count();
+  const next = page.getByRole("button", { name: "次の接続", exact: true });
+  assert.ok(total > 4, "the selected record exercises multiple graph pages");
+  const seen = new Set();
+  for (let start = 0; start < total; start += 4) {
+    await page
+      .getByRole("status", { name: "" })
+      .filter({ hasText: `接続 ${start + 1}–` })
+      .waitFor();
+    const points = await svg.locator(".wm-node:not(.is-selected)").evaluateAll((nodes) =>
+      nodes.map((node) => {
+        const text = node.querySelector("text");
+        const bounds = text.getBoundingClientRect(),
+          plot = node.ownerSVGElement.getBoundingClientRect();
+        return {
+          id: node.dataset.nodeId,
+          title: node.getAttribute("aria-label").split("、")[0],
+          label: text.textContent,
+          lines: Array.from(text.children, (span) => span.textContent),
+          font: parseFloat(getComputedStyle(text).fontSize) * text.getScreenCTM().a,
+          fits:
+            bounds.left >= plot.left - 1 &&
+            bounds.right <= plot.right + 1 &&
+            bounds.top >= plot.top - 1 &&
+            bounds.bottom <= plot.bottom + 1,
+        };
+      }),
+    );
+    assert.equal(points.length, Math.min(4, total - start));
+    for (const point of points) {
+      assert.equal(point.label, point.title, `complete form or record name: ${point.title}`);
+      if (point.title.includes("エクスプリームサーガ"))
+        assert.ok(
+          point.lines.some((line) => line.includes("サーガ")),
+          point.lines.join(" / "),
+        );
+      assert.ok(point.fits && point.font >= 12, `readable at 320px: ${point.title}`);
+      assert.ok(!seen.has(point.id), point.id);
+      seen.add(point.id);
+    }
+    if (seen.size < total) await next.click();
+  }
+  assert.equal(seen.size, total);
+  assert.ok(await next.isDisabled());
+  await page.getByRole("button", { name: "接続一覧", exact: true }).click();
+  const entry = page.locator(".wm-index-grid button").last();
+  await entry.click();
+  await page.waitForFunction(() => document.activeElement?.id === "wm-selected-record");
+  await page.getByRole("button", { name: "資料一覧へ戻る" }).click();
+  assert.ok(await entry.evaluate((element) => document.activeElement === element));
+}
+
 const browser = await chromium.launch({ channel: process.env.PW_BROWSER_CHANNEL || "chrome" });
 try {
   const page = await browser.newPage({ viewport: { width: 1440, height: 900 } });
@@ -119,6 +177,7 @@ try {
       .evaluate((image) => image.complete && image.naturalWidth > 0),
   );
   await reduced.close();
+  await verifyCompactMap(page);
   assert.deepEqual(errors, [], "browser page errors");
   console.log(
     "Chrome: 4 deterministic frames, graph, source navigation, menu, quality and reduced motion passed",
@@ -133,6 +192,7 @@ try {
     isMobile: true,
     hasTouch: true,
   });
+  await verifyCompactMap(page);
   for (const route of ["/world-map", "/transformation-lab"]) {
     await page.goto(base + route);
     await page.waitForTimeout(1000);

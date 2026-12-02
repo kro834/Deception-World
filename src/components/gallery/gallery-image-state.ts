@@ -16,3 +16,14 @@ export function galleryImagePresentation(
     canZoom: full === "ready",
   };
 }
+
+/** Use a distinct small artwork while both the fitted image and viewer image are pending. */
+export function galleryImageThumbnailVisible(
+  full: GalleryImageLoadStatus,
+  medium: GalleryImageLoadStatus,
+  zoomed: boolean,
+  preview: string,
+  displaySource: string,
+): boolean {
+  return !zoomed && full === "loading" && medium === "loading" && preview !== displaySource;
+}

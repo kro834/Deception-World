@@ -557,6 +557,72 @@
   cursor: grabbing;
 }
 
+.wm-canvas svg[data-page-scroll="true"] {
+  touch-action: pan-y pinch-zoom;
+}
+
+.wm-canvas[data-compact="true"] svg {
+  min-height: 310px;
+}
+
+.wm-canvas[data-compact="true"] .wm-line-glow,
+.wm-canvas[data-compact="true"]::before,
+.wm-canvas[data-compact="true"]::after {
+  display: none;
+}
+
+.wm-canvas[data-compact="true"] .wm-node text {
+  font-size: 14px;
+  stroke-width: 3px;
+}
+
+.wm-canvas[data-compact="true"] .wm-node.is-selected text {
+  font-size: 15px;
+}
+
+.wm-neighbor-pages {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  color: var(--wm-ink);
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+}
+
+.wm-neighbor-pages button,
+.wm-index-return {
+  min-block-size: 44px;
+  padding-inline: 10px;
+  background: transparent;
+  border: 0;
+  color: var(--wm-accent);
+  cursor: pointer;
+}
+
+.wm-neighbor-pages button {
+  min-inline-size: 44px;
+  font-size: 24px;
+}
+
+.wm-neighbor-pages button[aria-disabled="true"] {
+  opacity: 0.35;
+  cursor: default;
+}
+
+.wm-index-return {
+  justify-self: start;
+  padding-inline-start: 0;
+  font-size: 13px;
+}
+
+@media print {
+  .wm-neighbor-pages,
+  .wm-index-return {
+    display: none;
+  }
+}
+
 .wm-map-toolbar {
   position: relative;
   z-index: 2;
