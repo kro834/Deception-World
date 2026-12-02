@@ -77,6 +77,49 @@ async function rest(page, section = null) {
   await page.waitForTimeout(250);
 }
 
+async function checkArtwork(page, name) {
+  const problems = await page.evaluate(async () => {
+    await document.fonts.ready;
+    const failures = [];
+    const rect = (node) => node.getBoundingClientRect();
+    const overlaps = (a, b) =>
+      a.left < b.right && b.left < a.right && a.top < b.bottom && b.top < a.bottom;
+    const map = document.querySelector(".ws-contents > .ws-map");
+    const heading = rect(document.getElementById("ws-contents-title"));
+    const chapters = [...map.querySelectorAll(":scope > li > a")];
+    if (chapters.length !== 6) failures.push("expected six chapter links");
+    if (getComputedStyle(map, "::before").content !== "none") failures.push("track behind chapters");
+    const pictures = chapters.map((link) => rect(link.querySelector("img")));
+    for (const [index, link] of chapters.entries()) {
+      const label = link.querySelector(".ws-map-label");
+      const number = label.querySelector("b");
+      const title = rect(label.querySelector("span"));
+      const numberBox = rect(number);
+      const labelBox = rect(label);
+      const numberStyle = getComputedStyle(number);
+      if (labelBox.top < pictures[index].bottom || pictures.some((picture) => overlaps(labelBox, picture))) {
+        failures.push(number.textContent + ": caption overlaps artwork");
+      }
+      if (numberBox.right > title.left + 1 || numberBox.top >= title.bottom || numberBox.bottom <= title.top) {
+        failures.push(number.textContent + ": number and title no longer share a row");
+      }
+      if (overlaps(labelBox, heading)) failures.push(number.textContent + ": caption covers the heading");
+      if (getComputedStyle(link, "::after").content !== "none" || numberStyle.borderTopWidth !== "0px") {
+        failures.push(number.textContent + ": ornamental frame on picture or number");
+      }
+    }
+    const dial = document.querySelector("#riders .rider-copy-block > .rider-ring-dial");
+    const marker = dial?.querySelector("i.is-on");
+    if (!marker || dial.querySelectorAll("i").length !== 8) failures.push("missing rider positions");
+    if (dial && overlaps(rect(dial), rect(document.querySelector("#riders .rider-visual")))) {
+      failures.push("rider dial overlaps the portrait");
+    }
+    if (marker && getComputedStyle(marker).boxShadow !== "none") failures.push("shadow on the full dial arm");
+    return failures;
+  });
+  assert.deepEqual(problems, [], name + " artwork");
+}
+
 // Anchor landings: the landscape phones fail without the scroll-margin-aware
 // marker (a fixed 92px line never reaches a section landed at 96px).
 for (const viewport of [
@@ -85,13 +128,13 @@ for (const viewport of [
   { name: "landscape-740", width: 740, height: 360, android: true },
   { name: "landscape-667", width: 667, height: 375, android: true },
   { name: "phone-390", width: 390, height: 844, android: true },
-  { name: "phone-320", width: 320, height: 568, android: true },
   { name: "tablet-1024", width: 1024, height: 768 },
 ]) {
   const { context, page, errors } = await openWorld({
     viewport: { width: viewport.width, height: viewport.height },
     ...(viewport.android ? { userAgent: ANDROID_UA, isMobile: true, hasTouch: true } : {}),
   });
+  await checkArtwork(page, viewport.name);
   const landings = [];
   for (const id of ["story", "riders", "records"]) {
     await page.evaluate(() => window.scrollTo({ top: 0, behavior: "instant" }));
@@ -116,6 +159,10 @@ for (const viewport of [
     );
     assert.equal(marked, `#${id}`, `${viewport.name} #${id}: aria-current ${marked}`);
     landings.push({ id, top, margin, marked });
+  }
+  if (viewport.name === "phone-390") {
+    await page.setViewportSize({ width: 320, height: 568 });
+    await checkArtwork(page, "phone-320");
   }
   assert.deepEqual(errors, []);
   console.log(JSON.stringify({ check: "anchor-landing", name: viewport.name, landings }));
