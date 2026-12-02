@@ -101,7 +101,8 @@ test("改名（2026-12-03）: 見える名前はすべて原文の名前と一�
   ])
     assert.ok(read(file).includes(`const RIDER_NAME = "${SHORT_NAME}";`), file);
   const page = read("src/components/teloboros-saga/teloboros-saga.tsx");
-  assert.match(page, /lang="en" aria-hidden="true">REXONANCE SAGA<i>S-QUASAR<\/i><\/span>/);
+  assert.match(page, /lang="en" aria-hidden="true"><span>REXONANCE SAGA<\/span>\{" "\}<i>S-QUASAR<\/i><\/span>/);
+  assert.match(page, /nameWords\(RIDER_NAME\)/);
   assert.match(read("src/routes/rexonance-saga-s-quasar.tsx"), new RegExp(`const title = "${SHORT_NAME}｜REXONANCE SAGA S-QUASAR — Deception World";`));
   // Visible strings no longer carry the old name (the owner's own テロボロス words stay in the record).
   for (const file of [

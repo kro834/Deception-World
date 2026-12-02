@@ -109,7 +109,7 @@ for (const [name, engine, width, height] of [["chrome", chromium, 320, 568], ["w
     await staticPage.goto(url, { waitUntil: "domcontentloaded" });
     assert.ok(await staticPage.getByRole("heading", { level: 1 }).isVisible(), name + " readable without scripts");
     assert.equal(await staticPage.locator("a.dw-skip-link").getAttribute("href"), "#" + await staticPage.getByRole("heading", { level: 1 }).getAttribute("id"));
-    await staticPage.getByRole("navigation", { name: "テロボロスサーガの章" }).getByRole("link", { name: "装着", exact: true }).click();
+    await staticPage.getByRole("navigation", { name: "レクソナンスサーガ\u3000エスクエーサーの章" }).getByRole("link", { name: "装着", exact: true }).click();
     const alternate = staticPage.locator(".tb-assembly__static details").last();
     const summary = alternate.locator("summary");
     // Land below the sticky chapter bar before sending a real pointer event.

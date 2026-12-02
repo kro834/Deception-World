@@ -340,10 +340,21 @@
 }
 .tb-page.tb-page .tb-rider-name {
   margin: .18em 0 0 -.04em;
-  font-size: var(--tbt-step-6);
+  /* 2026-12-03: the name is レクソナンスサーガ\3000 エスクエーサー, twice the old
+     length. On a wide plate it sets in two lines, the owner's space between:
+     the size keeps レクソナンスサーガ (about 9.6em with its tracking) inside
+     the 47% column of the copy (saga.css), never below the old minimum. */
+  font-size: clamp(44px, min(3.3vw + 14px, min(1424px, 100vw - 2 * var(--tb-gutter)) * .47 / 9.9), 80px);
   line-height: 1.06;
   letter-spacing: .02em;
+  text-wrap: balance;
 }
+/* A line breaks between the name's words, never inside one. */
+.tb-page.tb-page .tb-name-word,
+.tb-page.tb-page .tb-hero h1 .tb-wordmark > :is(span, i) { white-space: nowrap; }
+/* The wordmark's words are spaced by its own space, so a wrapped S-QUASAR
+   starts flush. */
+.tb-page.tb-page .tb-hero h1 .tb-wordmark i { margin-left: 0; }
 .tb-page.tb-page .tb-lead {
   position: relative;
   width: auto;

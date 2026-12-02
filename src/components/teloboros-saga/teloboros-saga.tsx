@@ -1,9 +1,10 @@
-import { useEffect, useRef, useState } from "react";
+import { Fragment, useEffect, useRef, useState } from "react";
 import { GuardedLink } from "@/components/load-gate";
 import { SideMenuLayer, SideMenuTrigger } from "@/components/world/world-chrome";
 import { useWorldMode } from "@/components/world/use-world-mode";
 import { WORLD_ENTER_ASSETS } from "@/lib/asset-loader";
 import { mountLocalNavCurrent } from "@/lib/local-nav-current";
+import { nameWords } from "@/lib/name-breaks";
 import { mountTeloborosSparkle } from "@/lib/teloboros-sparkle";
 import { SPECIAL_SITE_SECTIONS } from "@/lib/special-site-sections";
 import { TELOBOROS_FORMS, TELOBOROS_PORTRAIT_SIZES, type TeloborosForm } from "@/lib/teloboros-artwork";
@@ -19,6 +20,9 @@ const formKeys = ["max", "ultra"] as const;
 const SERIES = "仮面ライダー";
 const FULL_NAME = TELOBOROS_NAMES[0].replace(/^《\u3000|\u3000》$/g, "");
 const RIDER_NAME = FULL_NAME.slice(SERIES.length);
+// Lines break only between the name's words (the site's shared name rule),
+// never inside one; the words keep every character, the space included.
+const RIDER_NAME_WORDS = nameWords(RIDER_NAME).map((word) => word.text);
 
 function Hero({ form, choose }: { form: TeloborosForm; choose: (form: TeloborosForm) => void }) {
   const [displayed, setDisplayed] = useState<TeloborosForm>("max");
@@ -44,9 +48,13 @@ function Hero({ form, choose }: { form: TeloborosForm; choose: (form: TeloborosF
         <h1 id="main" tabIndex={-1}>
           <span className="tb-ja-name">
             <span className="tb-rider-series">{SERIES}</span>
-            <span className="tb-rider-name">{RIDER_NAME}</span>
+            <span className="tb-rider-name">
+              {RIDER_NAME_WORDS.map((word, index) => (
+                <Fragment key={index}>{index > 0 && <wbr />}<span className="tb-name-word">{word}</span></Fragment>
+              ))}
+            </span>
           </span>
-          <span className="tb-wordmark" lang="en" aria-hidden="true">REXONANCE SAGA<i>S-QUASAR</i></span>
+          <span className="tb-wordmark" lang="en" aria-hidden="true"><span>REXONANCE SAGA</span>{" "}<i>S-QUASAR</i></span>
         </h1>
         <p className="tb-lead">「限界なき純粋速度」と<wbr />「戦場全域の同時制御」。</p>
         <div className="tb-hero-selection">
