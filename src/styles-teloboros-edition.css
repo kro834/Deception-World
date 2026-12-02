@@ -175,23 +175,26 @@
   pointer-events: none;
   content: "";
 }
-/* Where the reader is, as Rexonance's bar shows it: a lit line that grows
-   with the page (a scroll timeline; transform only). */
-@supports (animation-timeline: scroll(root block)) {
-  .tb-page.tb-page .tb-nav-shell::before {
-    position: absolute;
-    inset: auto 0 0;
-    height: 2px;
-    background: linear-gradient(90deg, var(--tbt-water), #e8f8ff 40%, var(--tbt-violet) 72%, var(--tbt-gold));
-    transform: scaleX(0);
-    transform-origin: 0 50%;
-    pointer-events: none;
-    content: "";
-    animation: tb-reading linear both;
-    animation-timeline: scroll(root block);
+/* Where the reader is, as Rexonance's reading rail shows it: a lit line
+   that grows with the page (a scroll timeline; transform only). Gated as
+   Rexonance gates its rail: motion allowed, not economy. */
+@media (prefers-reduced-motion: no-preference) {
+  @supports (animation-timeline: scroll(root block)) {
+    html:not([data-world-effects="economy"]) .tb-page.tb-page .tb-nav-shell::before {
+      position: absolute;
+      inset: auto 0 0;
+      height: 2px;
+      background: linear-gradient(90deg, var(--tbt-water), #e8f8ff 40%, var(--tbt-violet) 72%, var(--tbt-gold));
+      transform: scaleX(0);
+      transform-origin: 0 50%;
+      pointer-events: none;
+      content: "";
+      animation: tb-reading linear both;
+      animation-timeline: scroll(root block);
+    }
   }
-  @keyframes tb-reading { to { transform: scaleX(1); } }
 }
+@keyframes tb-reading { to { transform: scaleX(1); } }
 .tb-page.tb-page .tb-world-back {
   gap: .85em;
   font: 400 12px/1.2 var(--tbt-etch);
