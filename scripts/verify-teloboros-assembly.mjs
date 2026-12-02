@@ -3,6 +3,7 @@
 import assert from "node:assert/strict";
 import { createHash } from "node:crypto";
 import { chromium, webkit } from "playwright";
+import sharp from "sharp";
 import { checkedUrl } from "./browser-guard.mjs";
 
 const url = new URL("/teloboros-saga", checkedUrl(process.env.BASE_URL || "http://127.0.0.1:4273")).href;
@@ -36,14 +37,26 @@ for (const [name, engine, width, height] of [["chrome", chromium, 320, 568], ["w
     const figure = stage.locator(".tb-assembly__figure");
     async function visibleFrame() {
       // Sample the visible suit. The sibling zoom button and its keyboard
-      // focus ring overlap the bottom of the figure on narrow screens.
+      // focus ring overlap the bottom of the figure on narrow screens, and
+      // the site's floating emblem (its own animated glow) reaches over the
+      // figure's right edge at 320 px: the sample stops short of it. The
+      // canvas is compared exactly (frameAt); this is the composited screen,
+      // where Chrome can sample the same canvas a level or two apart from
+      // one capture to the next, so it is compared within two levels.
       const { x, y, width, height } = await figure.boundingBox();
       const clip = {
         x: Math.ceil(x + width * 0.2), y: Math.ceil(y + height * 0.15),
-        width: Math.floor(width * 0.6), height: Math.floor(height * 0.4),
+        width: Math.floor(width * 0.5), height: Math.floor(height * 0.4),
       };
-      return createHash("sha256").update(await page.screenshot({ clip })).digest("hex");
+      return sharp(await page.screenshot({ clip })).raw().toBuffer();
     }
+    // The same view: every channel within 2 levels (a different pose or
+    // camera moves channels by tens of levels).
+    const sameView = (a, b) => {
+      if (a.length !== b.length) return false;
+      for (let i = 0; i < a.length; i++) if (Math.abs(a[i] - b[i]) > 2) return false;
+      return true;
+    };
     async function frameAt(value) {
       await slider.evaluate((input, target) => {
         input.value = String(target);
@@ -74,17 +87,17 @@ for (const [name, engine, width, height] of [["chrome", chromium, 320, 568], ["w
       assert.equal(await slider.inputValue(), "490");
       assert.equal(await frameAt(490), middle, name + " same armor under the inspection camera");
       const closeup = await visibleFrame();
-      assert.notEqual(closeup, fullView, name + " magnified seating in the viewport");
+      assert.ok(!sameView(closeup, fullView), name + " magnified seating in the viewport");
       await frameAt(810);
-      assert.notEqual(await visibleFrame(), closeup, name + " inspection follows the forming part");
-      await frameAt(490);
-      assert.equal(await visibleFrame(), closeup, name + " reversible magnification");
+      assert.ok(!sameView(await visibleFrame(), closeup), name + " inspection follows the forming part");
+      assert.equal(await frameAt(490), middle, name + " same armor after the close-up visits another phase");
+      assert.ok(sameView(await visibleFrame(), closeup), name + " reversible magnification");
       const full = stage.getByRole("button", { name: "全身に戻す" });
       await full.focus();
       await full.press("Enter");
       assert.equal(await slider.inputValue(), "490");
       assert.equal(await frameAt(490), middle, name + " exact full view restored");
-      assert.equal(await visibleFrame(), fullView, name + " visible full framing restored");
+      assert.ok(sameView(await visibleFrame(), fullView), name + " visible full framing restored");
       completed.push(end);
     }
     assert.notEqual(completed[0], completed[1], name + " distinct approved forms");
