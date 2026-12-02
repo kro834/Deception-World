@@ -30,6 +30,10 @@ const BAND = 0.09;
 const CAP = 3600;
 const CELL = 48;
 const MIN_PIECE = 260;
+/** The most of the spiral (progress) a plate may span. */
+export const LIQUID_SPAN = 0.13;
+const SPAN = LIQUID_SPAN;
+const SPECK = 24;
 const DILATE = 2;
 const BLADE_LENGTHS = 1;
 
@@ -54,6 +58,9 @@ export type LiquidPlates = {
   /** The fitted pixels of each plate (CSR) — the tests' "landed" checks. */
   first: Int32Array;
   pixels: Int32Array;
+  /** The times the fronts were fitted to: the spiral's, but a speck's is
+   * clamped into the time of the plate it joined. */
+  times: Float32Array;
 };
 
 /**
@@ -120,7 +127,17 @@ export function planLiquidPlates(
       count += 1;
     }
   }
-  // Crumbs join the neighbour they share most edge with.
+  // Crumbs join the neighbour they share most edge with, but only where the
+  // joined plate still spans at most SPAN of the spiral: a front sweeps its
+  // plate in one go, so a plate's span is how early its last pixel can set.
+  const early = new Float32Array(count).fill(Infinity);
+  const late = new Float32Array(count).fill(-Infinity);
+  for (let i = 0; i < n; i += 1) {
+    const l = label[i];
+    if (l < 0) continue;
+    if (times[i] < early[l]) early[l] = times[i];
+    if (times[i] > late[l]) late[l] = times[i];
+  }
   const parent = Int32Array.from({ length: count }, (_, i) => i);
   const find = (i: number): number => {
     while (parent[i] !== i) {
@@ -146,11 +163,57 @@ export function planLiquidPlates(
     }
     let best = -1;
     let most = 0;
+    for (const [other, edges] of shared) {
+      const span = Math.max(late[other], late[own]) - Math.min(early[other], early[own]);
+      if (edges > most && span <= SPAN) { most = edges; best = other; }
+    }
+    if (best >= 0) {
+      parent[own] = best;
+      sizes[best] += sizes[own];
+      early[best] = Math.min(early[best], early[own]);
+      late[best] = Math.max(late[best], late[own]);
+    }
+  }
+  // A speck of a few pixels whose time no neighbour shares (a seam's stray
+  // pixel, the spiral's ripple) joins the neighbour it shares most edge
+  // with anyway, and sets in that plate's time: its time is clamped into
+  // the plate's.
+  const settledRoot = new Int32Array(n).fill(-1);
+  const speckPixels = new Map<number, number[]>();
+  for (let i = 0; i < n; i += 1) {
+    if (label[i] < 0) continue;
+    const root = find(label[i]);
+    settledRoot[i] = root;
+    if (sizes[root] >= SPECK) continue;
+    const list = speckPixels.get(root);
+    if (list) list.push(i);
+    else speckPixels.set(root, [i]);
+  }
+  for (const [root, list] of speckPixels) {
+    shared.clear();
+    const own = find(root);
+    for (const i of list) {
+      const x = i % width;
+      for (const j of [x > 0 ? i - 1 : -1, x < width - 1 ? i + 1 : -1, i - width, i + width]) {
+        if (j < 0 || j >= n || label[j] < 0) continue;
+        const other = find(label[j]);
+        if (other !== own) shared.set(other, (shared.get(other) ?? 0) + 1);
+      }
+    }
+    let best = -1;
+    let most = 0;
     for (const [other, edges] of shared) if (edges > most) { most = edges; best = other; }
     if (best >= 0) {
       parent[own] = best;
       sizes[best] += sizes[own];
     }
+  }
+  // The times the fronts are fitted to: the spiral's, but for the specks.
+  const fit = times.slice();
+  for (let i = 0; i < n; i += 1) {
+    if (label[i] < 0) continue;
+    const root = find(label[i]);
+    if (root !== settledRoot[i]) fit[i] = Math.max(early[root], Math.min(late[root], times[i]));
   }
   const compact = new Int32Array(count).fill(-1);
   let plates = 0;
@@ -212,12 +275,12 @@ export function planLiquidPlates(
       out[0] = x + 0.5;
       out[1] = (i - x) / width + 0.5;
       out[2] = 0.5;
-      out[3] = times[i];
+      out[3] = fit[i];
     }, p + 1)!);
   }
   const order = Int32Array.from({ length: plates }, (_, i) => i).sort((a, b) => fronts[a][5] - fronts[b][5] || a - b);
   const ends = Float32Array.from(order, (p) => fronts[p][5]);
-  return { width, height, count: plates, owner, x0, y0, x1, y1, fronts, order, ends, first, pixels };
+  return { width, height, count: plates, owner, x0, y0, x1, y1, fronts, order, ends, first, pixels, times: fit };
 }
 
 type Surface = { canvas: HTMLCanvasElement; ctx: CanvasRenderingContext2D };

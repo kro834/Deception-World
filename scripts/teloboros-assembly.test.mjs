@@ -3,7 +3,7 @@ import test from "node:test";
 import { fileURLToPath } from "node:url";
 import sharp from "sharp";
 import { registerArmorSeams, seamTime } from "../src/components/teloboros-saga/teloboros-armor-seams.ts";
-import { createLiquidSuit, LIQUID_LEAD, LIQUID_LIP, LIQUID_WET, planLiquidPlates } from "../src/components/teloboros-saga/teloboros-liquid.ts";
+import { createLiquidSuit, LIQUID_LEAD, LIQUID_LIP, LIQUID_SPAN, LIQUID_WET, planLiquidPlates } from "../src/components/teloboros-saga/teloboros-liquid.ts";
 import { liquidProgress } from "../src/lib/rexonance-liquid-front.js";
 import { buildWinding, drawWinding } from "../src/components/teloboros-saga/teloboros-winding.ts";
 import {
@@ -120,9 +120,19 @@ test("the actual front views register each blade on the artwork, in the spiral's
 test("every plate of both front views sets under one Rexonance liquid front that never lags its landed pixels", async () => {
   for (const [form, config] of Object.entries(ASSEMBLY_FORMS)) {
     const { pixels, width, height, surface } = await registeredFrontView(form, config);
-    const times = spiralTimes(pixels, width, height, surface, form);
-    const plan = planLiquidPlates(pixels, width, height, times, surface);
+    const spiral = spiralTimes(pixels, width, height, surface, form);
+    const plan = planLiquidPlates(pixels, width, height, spiral, surface);
     assert.ok(plan.count > 60 && plan.count < 400, "plates, not a tile per pixel or one sheet: " + plan.count);
+    // The fronts follow the spiral's own times, but for a few stray specks
+    // (under 0.5 % of the art) that set with the plate they joined.
+    const times = plan.times;
+    let specks = 0, opaque = 0;
+    for (let i = 0; i < width * height; i++) {
+      if (!pixels[i * 4 + 3]) continue;
+      opaque++;
+      if (times[i] !== spiral[i]) specks++;
+    }
+    assert.ok(specks < opaque * 0.005, "specks " + specks + " of " + opaque);
     // The plates partition the art: every opaque pixel is fitted exactly once.
     const seen = new Uint8Array(width * height);
     for (const i of plan.pixels) { assert.equal(seen[i], 0); seen[i] = 1; }
@@ -134,8 +144,11 @@ test("every plate of both front views sets under one Rexonance liquid front that
       const from = plan.first[p], to = plan.first[p + 1];
       let first = Infinity, last = -Infinity;
       for (let k = from; k < to; k++) { first = Math.min(first, times[plan.pixels[k]]); last = Math.max(last, times[plan.pixels[k]]); }
-      // It begins (a short lead) before its first pixel and is whole at its last.
-      assert.ok(front[4] < first && front[4] > first - 0.2);
+      // It begins (a short lead) before its first pixel and is whole at its
+      // last, and a plate spans little of the spiral, so none of its pixels
+      // sets much ahead of its own time.
+      assert.ok(last - first <= LIQUID_SPAN + 1e-6, "a plate keeps to the spiral: span " + (last - first));
+      assert.ok(front[4] < first && front[4] >= first - 0.12 * LIQUID_SPAN - 1e-6);
       assert.equal(liquidProgress(front, front[4]), 0);
       assert.ok(liquidProgress(front, first) > 0);
       assert.equal(front[5], last);
