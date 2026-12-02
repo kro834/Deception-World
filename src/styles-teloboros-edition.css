@@ -885,6 +885,9 @@
   .tb-page.tb-page :is(.teloboros-archive__entry p, .teloboros-archive__list li) { font-size: 15px; }
 }
 
+/* Economy is the reduced tier: the chevron turns without a transition. */
+html[data-world-effects="economy"] .tb-page.tb-page .teloboros-archive__chapter summary::after { transition: none; }
+
 /* ---------- Finishers ---------- */
 .tb-page.tb-page .tb-finishers {
   background:
@@ -962,6 +965,17 @@
 }
 @media (max-width: 375px) {
   .tb-page.tb-page .tb-maneuver label { padding: 0 10px; margin-right: 5px; font-size: 11.5px; letter-spacing: 0; }
+}
+
+/* Choosing a finisher: its scene springs in, the drawing first, then the
+   words (the ring system's expansion keyframes and spring). */
+@media (prefers-reduced-motion: no-preference) {
+  html:not([data-world-effects="economy"]) .tb-page.tb-page :is(#tb-finale:checked ~ .tb-finale-scene, #tb-speed:checked ~ .tb-speed-scene) > * {
+    animation: ring-expand-child var(--ring-dur-bounce, 700ms) var(--ring-spring-bounce, cubic-bezier(0.3, 1.6, 0.42, 1)) backwards;
+  }
+  html:not([data-world-effects="economy"]) .tb-page.tb-page :is(#tb-finale:checked ~ .tb-finale-scene, #tb-speed:checked ~ .tb-speed-scene) > figcaption {
+    animation-delay: 70ms;
+  }
 }
 
 /* ---------- The close ---------- */
