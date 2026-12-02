@@ -1,3 +1,4 @@
+  const [posterResetting, setPosterResetting] = useState(false);
   const posterShuffleButton = useRef<HTMLButtonElement>(null);
   const [locked, setLocked] = useState(false);
   const [posterControlsFocused, setPosterControlsFocused] = useState(false);
@@ -534,6 +535,3 @@
       releaseProgrammaticScroll();
     };
     const endTouch = () => {
-      touching = false;
-      scheduleSettle();
-    };

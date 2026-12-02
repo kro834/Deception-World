@@ -1,9 +1,8 @@
 /* ================================================================
    The ring system on the World (2026-11-22).
    Linked last by src/routes/world.tsx. The riders hub (#riders) is where
-   /riders lands, so it carries the ring: the eight riders are nodes on one
-   ring around the portrait, and choosing a rider turns the ring until that
-   node rests at the portrait's edge, on the bounce spring.
+   /riders lands. The eight riders are nodes on one dial in the copy panel.
+   Choosing a rider turns the dial until its node is at the right edge.
    The rider rail itself (the tablist, its ids, its geometry, long-press
    slide-select) is pinned by the owner and is not touched: only the small
    marker in each tab becomes a ring.
@@ -14,64 +13,39 @@ html[data-family="world"] main.site-shell {
   --world-ring-metal: linear-gradient(128deg, #46494d 6%, #e2dfd6 20%, #606870 34%, #32383e 66%, var(--ring-key));
 }
 
-/* The dial fills the portrait and takes no input. */
-html[data-family="world"] body .rider-console .rider-visual > .rider-ring-dial {
-  position: absolute;
-  inset: 0;
-  z-index: 2;
+/* The dial reads as a position indicator alongside the selected rider's copy. */
+html[data-family="world"] body .rider-console .rider-copy-block > .rider-ring-dial {
   display: grid;
   place-items: center;
-  container-type: size;
+  inline-size: 52px;
+  block-size: 52px;
+  margin-block-start: 12px;
   pointer-events: none;
 }
 
 html[data-family="world"] body .rider-console .rider-ring-dial-ring {
   --ring-turn: 0;
-  --ring-tone: var(--rider-tone, var(--ring-key));
+  --ring-tone: color-mix(in srgb, var(--rider-tone, var(--ring-key)) 76%, white);
   position: relative;
   display: block;
-  width: min(96cqw, 96cqh);
+  inline-size: 42px;
   aspect-ratio: 1;
-  border-radius: 50%;
-  /* The chosen node rests at the right edge, clear of the face; the ring's
-     left half fades into the panel with the picture's own mask. */
   rotate: calc(var(--ring-turn) * -45deg + 90deg);
 }
 
-/* The track and, over it, the lit arc from the first rider to the chosen
-   one: how far round the eight the reader is. */
-html[data-family="world"] body .rider-console .rider-ring-dial-ring::before,
-html[data-family="world"] body .rider-console .rider-ring-dial-ring::after {
+/* One track changes colour between the first rider and the current position. */
+html[data-family="world"] body .rider-console .rider-ring-dial-ring::before {
+  --ring-progress: calc(var(--ring-turn) * 12.5%);
   content: "";
   position: absolute;
   inset: 0;
   border-radius: 50%;
-  -webkit-mask: radial-gradient(
-    farthest-side,
-    transparent calc(100% - 3px),
-    #000 calc(100% - 2px)
-  );
-  mask: radial-gradient(farthest-side, transparent calc(100% - 3px), #000 calc(100% - 2px));
-}
-
-html[data-family="world"] body .rider-console .rider-ring-dial-ring::before {
   background: conic-gradient(
-    from 0deg,
-    rgb(255 255 255 / 0.44),
-    rgb(var(--ring-gold-rgb) / 0.42) 0.35turn,
-    rgb(var(--ring-key-rgb) / 0.48) 0.7turn,
-    rgb(255 255 255 / 0.44)
+    var(--ring-tone) 0% var(--ring-progress),
+    rgb(205 222 239 / 0.34) var(--ring-progress) 100%
   );
-}
-
-html[data-family="world"] body .rider-console .rider-ring-dial-ring::after {
-  background: conic-gradient(
-    from 0deg,
-    #ffffff 0turn,
-    var(--ring-key) 0.04turn,
-    var(--ring-tone) calc(var(--ring-turn) * 0.125turn),
-    transparent calc(var(--ring-turn) * 0.125turn)
-  );
+  -webkit-mask: radial-gradient(farthest-side, transparent calc(100% - 1.5px), #000 calc(100% - 0.5px));
+  mask: radial-gradient(farthest-side, transparent calc(100% - 1.5px), #000 calc(100% - 0.5px));
 }
 
 /* Each node is a full-size arm turned to its place; the dot sits at its top. */
@@ -84,24 +58,18 @@ html[data-family="world"] body .rider-console .rider-ring-dial-ring > i {
 html[data-family="world"] body .rider-console .rider-ring-dial-ring > i::before {
   content: "";
   position: absolute;
-  top: -3.5px;
-  left: calc(50% - 4px);
-  width: 8px;
-  height: 8px;
-  /* Unlit nodes are quiet ticks: they may cross the artwork, so they carry
-     no fill and never read as a mark on a face. */
-  border: 1.5px solid rgb(255 255 255 / 0.72);
+  top: 0;
+  left: 50%;
+  inline-size: 4px;
+  block-size: 4px;
+  translate: -50% -50%;
   border-radius: 50%;
-  background: rgb(6 14 24 / 0.6);
-  box-shadow: 0 0 8px rgb(var(--ring-key-rgb) / 0.32);
-  box-sizing: border-box;
+  background: #afbfce;
 }
 
 html[data-family="world"] body .rider-console .rider-ring-dial-ring > i.is-on::before {
-  border-color: #fff;
   background: var(--ring-tone);
-  scale: 2.5;
-  box-shadow: 0 0 0 2px #15191f;
+  scale: 2.25;
 }
 
 /* The rail's markers: a ring instead of a diamond (paint only). */
@@ -365,7 +333,19 @@ html[data-family="world"] body .rider-console .rider-tabs > button > i {
 
 @media (forced-colors: active) {
   html[data-family="world"] body .rider-console .rider-ring-dial-ring::before {
+    border: 1px solid CanvasText;
+    background: none;
+    -webkit-mask: none;
+    mask: none;
+  }
+
+  html[data-family="world"] body .rider-console .rider-ring-dial-ring > i::before {
+    forced-color-adjust: none;
     background: CanvasText;
+  }
+
+  html[data-family="world"] body .rider-console .rider-ring-dial-ring > i.is-on::before {
+    background: Highlight;
   }
 }
 
@@ -407,22 +387,13 @@ html[data-family="world"]:not(#r):not(#r):not(#r):not(#r):not(#r) body .ws-conte
   grid-area: 1 / 1;
   align-self: start;
   z-index: 2;
-  margin: calc(var(--ws-ring-size) / 2 - 0.9em) 0 0;
-  padding: 0 0 12px;
-  background-position: 50% 100%;
-  background-size: 72px 2px;
+  margin: calc(var(--ws-ring-size) / 2 - 0.6em) 0 0;
+  padding: 0;
+  background: none;
   font-size: clamp(24px, 2.8vw, 42px);
   text-align: center;
+  text-shadow: none;
   pointer-events: none;
-}
-
-@media (forced-colors: none) {
-  html[data-family="world"]:not(#r):not(#r):not(#r):not(#r):not(#r) body .ws-contents > h2 {
-    text-shadow:
-      0 0 24px rgb(var(--ring-key-rgb) / 0.44),
-      0 0 42px rgb(var(--ring-gold-rgb) / 0.24),
-      0 4px 16px rgb(0 0 0 / 0.86);
-  }
 }
 
 html[data-family="world"]:not(#r):not(#r):not(#r):not(#r):not(#r) body .ws-contents > .ws-map {
@@ -432,33 +403,6 @@ html[data-family="world"]:not(#r):not(#r):not(#r):not(#r):not(#r) body .ws-conte
   width: var(--ws-ring-size);
   height: var(--ws-ring-size);
   margin: 0 0 calc(var(--ws-ring-size) * 0.1);
-}
-
-/* One track links the chapters around the clear title. */
-html[data-family="world"]:not(#r):not(#r):not(#r):not(#r):not(#r)
-  body
-  .ws-contents
-  > .ws-map::before {
-  content: "";
-  position: absolute;
-  border-radius: 50%;
-  pointer-events: none;
-}
-
-html[data-family="world"]:not(#r):not(#r):not(#r):not(#r):not(#r)
-  body
-  .ws-contents
-  > .ws-map::before {
-  inset: 12%;
-  border: 1px solid rgb(var(--ring-key-rgb) / 0.34);
-  box-shadow: none;
-}
-
-html[data-family="world"]:not(#r):not(#r):not(#r):not(#r):not(#r)
-  body
-  .ws-contents
-  > .ws-map::after {
-  content: none;
 }
 
 html[data-family="world"]:not(#r):not(#r):not(#r):not(#r):not(#r) body .ws-map > :nth-child(2) {
@@ -496,7 +440,7 @@ html[data-family="world"]:not(#r):not(#r):not(#r):not(#r):not(#r) body .ws-map >
   margin: calc(var(--ws-ring-item) / -2) 0 0 calc(var(--ws-ring-item) / -2);
 }
 
-/* Each chapter is a round lens in the ring frame. */
+/* The six circular crops describe the orbit. Their captions sit in the gaps. */
 html[data-family="world"]:not(#r):not(#r):not(#r):not(#r):not(#r) body .ws-map > li > a {
   position: relative;
   display: block;
@@ -507,14 +451,10 @@ html[data-family="world"]:not(#r):not(#r):not(#r):not(#r):not(#r) body .ws-map >
   border-image: none;
   border-radius: 50%;
   background: #181c20;
-  box-shadow:
-    inset 0 1.5px 0 rgb(255 255 255 / 0.32),
-    0 0 0 2px rgb(5 10 18 / 0.9),
-    0 24px 50px -16px rgb(0 0 0 / 0.92),
-    0 0 34px -10px rgb(var(--ws-card-tone-rgb) / 0.42);
+  box-shadow: none;
 }
 
-/* The last three chapters carry their own colour across the upper edge of a graphite index plate. */
+/* A chapter without an image keeps its coloured fallback behind the numeral. */
 html[data-family="world"]:not(#r):not(#r):not(#r):not(#r):not(#r)
   body
   .ws-map
@@ -539,35 +479,9 @@ html[data-family="world"]:not(#r):not(#r):not(#r):not(#r):not(#r)
 html[data-family="world"]:not(#r):not(#r):not(#r):not(#r):not(#r)
   body
   .ws-map
-  > li[data-phase="annex"]
+  > li[data-phase="annex"]:not([data-art])
   > a {
   background: linear-gradient(150deg, rgb(var(--ws-annex-aura-rgb) / 0.13), transparent 54%), #191c20;
-  box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.15);
-}
-
-html[data-family="world"]:not(#r):not(#r):not(#r):not(#r):not(#r)
-  body
-  .ws-map
-  > li[data-phase="annex"]
-  > a::before {
-  content: none;
-}
-
-html[data-family="world"]:not(#r):not(#r):not(#r):not(#r):not(#r) body .ws-map > li > a::after {
-  content: "";
-  position: absolute;
-  inset: -7px;
-  padding: 2.5px;
-  border-radius: 50%;
-  background: var(--world-ring-metal);
-  -webkit-mask:
-    linear-gradient(#000 0 0) content-box,
-    linear-gradient(#000 0 0);
-  -webkit-mask-composite: xor;
-  mask:
-    linear-gradient(#000 0 0) content-box exclude,
-    linear-gradient(#000 0 0);
-  pointer-events: none;
 }
 
 html[data-family="world"]:not(#r):not(#r):not(#r):not(#r):not(#r) body .ws-map > li > a > img {
@@ -575,27 +489,31 @@ html[data-family="world"]:not(#r):not(#r):not(#r):not(#r):not(#r) body .ws-map >
   inset: 0;
   width: 100%;
   height: 100%;
+  min-height: 0;
+  max-height: none;
   border: 0;
   border-radius: 50%;
   object-fit: cover;
 }
 
-/* The chapter's own heading hangs under its lens; the numeral is a small
-   node on the frame (in the lens itself where a chapter has no picture:
-   data-art marks a lens that has one, 04-06 too since 2026-11-26). */
+/* Number and title share one caption below the art, including when it wraps. */
 html[data-family="world"]:not(#r):not(#r):not(#r):not(#r):not(#r) body .ws-map > li .ws-map-label {
   position: absolute;
-  top: calc(100% + 24px);
+  top: calc(100% + clamp(8px, 1vw, 12px));
   left: 50%;
-  display: block;
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: baseline;
+  column-gap: 0.45em;
   width: max-content;
-  max-width: min(13em, calc(var(--ws-ring-item) * 1.4));
+  max-width: min(15em, calc(var(--ws-ring-size) * 0.37));
   min-height: 0;
   padding: 0;
   translate: -50% 0;
   font-size: clamp(11px, 1.1vw, 15px);
   line-height: 1.35;
-  text-align: center;
+  text-align: start;
+  text-wrap: balance;
 }
 
 html[data-family="world"]:not(#r):not(#r):not(#r):not(#r):not(#r)
@@ -604,25 +522,9 @@ html[data-family="world"]:not(#r):not(#r):not(#r):not(#r):not(#r)
   > li
   .ws-map-label
   > b {
-  position: absolute;
-  top: -39px;
-  left: 50%;
-  display: grid;
-  place-items: center;
-  width: 30px;
-  height: 30px;
-  border: 1px solid rgb(var(--ws-card-tone-rgb) / 0.88);
-  border-radius: 50%;
-  background:
-    radial-gradient(circle at 32% 24%, rgb(255 255 255 / 0.24), transparent 58%),
-    #060e1a;
-  box-shadow:
-    inset 0 1px 0 rgb(255 255 255 / 0.34),
-    0 6px 14px -4px rgb(0 0 0 / 0.86),
-    0 0 14px -3px rgb(var(--ws-card-tone-rgb) / 0.48);
-  translate: -50% 0;
-  font-size: 9px;
+  font-size: max(10px, 0.78em);
   line-height: 1;
+  text-shadow: none;
 }
 
 html[data-family="world"]:not(#r):not(#r):not(#r):not(#r):not(#r)
@@ -630,6 +532,7 @@ html[data-family="world"]:not(#r):not(#r):not(#r):not(#r):not(#r)
   .ws-map
   > li[data-phase="annex"]:not([data-art])
   .ws-map-label {
+  display: block;
   top: calc(100% + 16px);
   padding: 0;
 }
@@ -640,6 +543,8 @@ html[data-family="world"]:not(#r):not(#r):not(#r):not(#r):not(#r)
   > li[data-phase="annex"]:not([data-art])
   .ws-map-label
   > b {
+  position: absolute;
+  left: 50%;
   top: calc(-16px - var(--ws-ring-item) / 2);
   width: auto;
   height: auto;
@@ -668,7 +573,7 @@ html[data-family="world"]:not(#r):not(#r):not(#r):not(#r):not(#r)
   .ws-map
   > li
   > a:focus-visible {
-  outline-offset: 11px;
+  outline-offset: 3px;
 }
 
 @media (prefers-reduced-motion: no-preference) {
@@ -742,9 +647,7 @@ html[data-family="world"]:not(#r):not(#r):not(#r):not(#r):not(#r)
   }
 }
 
-/* Owner (2026-11-23: 高品質モードで、スマホでもPC版と同クオリティに): the
-   springs are not a mouse-only extra. Every pointer gets the transition, and
-   a touch press turns the ring and sinks the lens as a hover lifts it. */
+/* The same spring responds to touch and mouse. */
 @media (prefers-reduced-motion: no-preference) {
   html[data-family="world"]:not([data-world-effects="economy"]):not(#r):not(#r):not(#r):not(#r):not(
       #r
@@ -761,46 +664,9 @@ html[data-family="world"]:not(#r):not(#r):not(#r):not(#r):not(#r)
     )
     body
     .ws-map
-    > li[data-phase="annex"]
-    > a::before,
-  html[data-family="world"]:not([data-world-effects="economy"]):not(#r):not(#r):not(#r):not(#r):not(
-      #r
-    )
-    body
-    .ws-map
-    > li
-    > a::after {
-    transition: rotate var(--ring-dur-bounce) var(--ring-spring-bounce);
-  }
-
-  html[data-family="world"]:not([data-world-effects="economy"]):not(#r):not(#r):not(#r):not(#r):not(
-      #r
-    )
-    body
-    .ws-map
     > li
     > a:active {
     scale: 0.93;
-  }
-
-  html[data-family="world"]:not([data-world-effects="economy"]):not(#r):not(#r):not(#r):not(#r):not(
-      #r
-    )
-    body
-    .ws-map
-    > li[data-phase="annex"]
-    > a:active::before {
-    rotate: -75deg;
-  }
-
-  html[data-family="world"]:not([data-world-effects="economy"]):not(#r):not(#r):not(#r):not(#r):not(
-      #r
-    )
-    body
-    .ws-map
-    > li
-    > a:active::after {
-    rotate: 90deg;
   }
 }
 
@@ -814,26 +680,6 @@ html[data-family="world"]:not(#r):not(#r):not(#r):not(#r):not(#r)
     > a:hover {
     translate: none;
     scale: 1.08;
-  }
-
-  html[data-family="world"]:not([data-world-effects="economy"]):not(#r):not(#r):not(#r):not(#r):not(
-      #r
-    )
-    body
-    .ws-map
-    > li[data-phase="annex"]
-    > a:hover::before {
-    rotate: -75deg;
-  }
-
-  html[data-family="world"]:not([data-world-effects="economy"]):not(#r):not(#r):not(#r):not(#r):not(
-      #r
-    )
-    body
-    .ws-map
-    > li
-    > a:hover::after {
-    rotate: 90deg;
   }
 }
 
@@ -2152,31 +1998,11 @@ html[data-family="world"]:not(#r):not(#r):not(#r):not(#r):not(#r)
 
   html[data-family="world"]:not(#r):not(#r):not(#r):not(#r):not(#r)
     body
-    .ws-contents
-    > .ws-map::before {
-    inset: 10%;
-  }
-
-  html[data-family="world"]:not(#r):not(#r):not(#r):not(#r):not(#r)
-    body
     .ws-map
     > li
     .ws-map-label {
-    top: calc(100% + 19px);
-    max-width: calc(var(--ws-ring-item) * 1.55);
+    top: calc(100% + 7px);
     font-size: 11px;
-  }
-
-  html[data-family="world"]:not(#r):not(#r):not(#r):not(#r):not(#r)
-    body
-    .ws-map
-    > li
-    .ws-map-label
-    > b {
-    top: -32px;
-    width: 26px;
-    height: 26px;
-    font-size: 8px;
   }
 
   html[data-family="world"]:not(#r):not(#r):not(#r):not(#r):not(#r)

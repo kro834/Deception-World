@@ -47,15 +47,16 @@ test("world-home preserves its layout and copy outside explicitly approved edits
   const scrollCue = '        <a className="scroll-cue" href="#story" aria-label="ストーリー">\n';
   assert.equal(homeView.split(scrollCue).length, 2, "the scroll cue, once, without its English words");
   assert.doesNotMatch(home, /SCROLL TO DESCEND/);
-  // Owner (2026-11-22): 円環型の構成 — the riders hub gains one aria-hidden
-  // ring of eight nodes around the portrait (.rider-ring-dial, styles-ring-world.css).
-  // It adds no text and no control. Exactly that block is removed here, so
-  // every pin below still reads the page as it was.
+  // The original eight-position dial is now in the copy panel, in place
+  // of its decorative line. Normalize that slot for the historical pins.
   const ringDial = / {14}\{\/\* The ring system: the eight riders[\s\S]*?\n {14}<\/span>\n/;
   assert.equal(homeView.split(ringDial).length, 2, "the rider ring, once");
   const dialBlock = homeView.match(ringDial)[0];
   assert.match(dialBlock, /className="rider-ring-dial" aria-hidden="true"/);
   assert.doesNotMatch(dialBlock.replace(/\{\/\*[\s\S]*?\*\/\}/, ""), />[^<>{}\s][^<>{}]*</, "the ring carries no text");
+  assert.match(dialBlock, /RIDERS\.map\(\(r, i\) =>/);
+  assert.match(dialBlock, /\["--ring-turn" as string\]: riderTab/);
+  assert.match(dialBlock, /className=\{i === riderTab \? "is-on" : undefined\}/);
   // Owner (2026-11-30): 「第五の"犬"シエルを追加して」 — the Dogs tab gains one
   // artwork card for the fifth Dog, after Varg's (his page was then removed
   // whole: the card opens his original form enlarged). Exactly that block is
@@ -120,7 +121,10 @@ test("world-home preserves its layout and copy outside explicitly approved edits
       /<b className="world-stage-state-label" aria-hidden="true">\s*<span data-inactive=\{locked \|\| undefined\}>自動切替<\/span>\s*<span data-inactive=\{!locked \|\| undefined\}>固定中<\/span>\s*<\/b>/,
       '<b>{locked ? "固定中" : "自動切替"}</b>',
     )
-    .replace(ringDial, "")
+    .replace(
+      ringDial,
+      '              <div className="rider-line" aria-hidden="true">\n                <span />\n              </div>\n',
+    )
     .replace(fifthDog, "")
     .replace(episodePageLink, "")
     // Only the first offscreen portrait's network timing changed.

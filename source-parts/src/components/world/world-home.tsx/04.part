@@ -1,3 +1,6 @@
+      touching = false;
+      scheduleSettle();
+    };
     const onScroll = () => {
       scheduleSettle();
       if (frame) return;
@@ -533,6 +536,3 @@
                           fill="none"
                           stroke="currentColor"
                           strokeWidth="1.8"
-                        />
-                      </svg>
-                    )}

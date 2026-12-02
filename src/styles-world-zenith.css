@@ -2198,7 +2198,7 @@ html[data-family="world"]:root:not(#z):not(#z):not(#z):not(#z):not(#z)
     color: #fff8e4;
   }
 
-  /* 3. Rider Console (#riders) — dynamic rider-tone prism rim & dial node glow */
+  /* 3. Rider Console (#riders) */
   html[data-family="world"]:root:not(#z):not(#z):not(#z):not(#z):not(#z)
     body
     main.site-shell.film-edition.mirage-edition
@@ -2210,18 +2210,6 @@ html[data-family="world"]:root:not(#z):not(#z):not(#z):not(#z):not(#z)
       inset 0 -1px 0 rgb(240 207 134 / 0.24),
       0 30px 48px -18px rgb(0 0 0 / 0.92),
       0 0 42px -14px rgb(122 232 255 / 0.28);
-  }
-
-  html[data-family="world"]:root:not(#z):not(#z):not(#z):not(#z):not(#z)
-    body
-    main.site-shell.film-edition.mirage-edition
-    > #riders
-    .rider-ring-dial-ring
-    > i.is-on {
-    box-shadow:
-      0 0 0 2px rgb(255 255 255 / 0.92),
-      0 0 18px 2px var(--rider-tone, #7ae8ff),
-      0 0 32px 4px color-mix(in srgb, var(--rider-tone, #7ae8ff) 64%, #f0cf86);
   }
 
   html[data-family="world"]:root:not(#z):not(#z):not(#z):not(#z):not(#z)

@@ -1,3 +1,6 @@
+                        />
+                      </svg>
+                    )}
                   </span>
                   <b className="world-stage-state-label" aria-hidden="true">
                     <span data-inactive={locked || undefined}>自動切替</span>
@@ -532,7 +535,3 @@
                     aria-hidden={index !== columnTab}
                   >
                     コラム{item.no}
-                  </p>
-                ))}
-              </div>
-              <div className="world-column-heading-stack">
