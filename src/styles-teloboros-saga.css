@@ -397,3 +397,108 @@
 @media (forced-colors: active) {
   .tb-form-pick button[aria-pressed="true"], .tb-chapters a[aria-current="location"] { outline: 2px solid Highlight; }
 }
+
+/* Cosmic type (owner 2026-12-02): the display lettering is a starfield and
+   nebula fill with fine glints that drift slowly. The fill is static; only the
+   glint layers (::before/::after, transform + opacity) move, and only while
+   their host is on screen (data-tb-live, set by teloboros-sparkle.ts). The
+   owner's long Japanese prose keeps its plain colour. Economy, reduced motion
+   and a hidden tab get the same sparkle, still. */
+.tb-page {
+  --tb-star-a: radial-gradient(circle at 20% 30%, #fff 0 .8px, transparent 1.7px) 0 0 / 43px 31px;
+  --tb-star-b: radial-gradient(circle at 70% 60%, #fff 0 .7px, transparent 1.5px) 13px 7px / 59px 37px;
+  --tb-star-c: radial-gradient(circle at 40% 80%, #eaf7ff 0 .6px, transparent 1.3px) 5px 3px / 29px 23px;
+  --tb-nebula: radial-gradient(ellipse 42% 170% at 16% 35%, #c8f0ff 0, transparent 72%),
+    radial-gradient(ellipse 38% 170% at 84% 65%, #e2d4ff 0, transparent 72%),
+    linear-gradient(100deg, #74b7f4, #8bd3ee 30%, #9692f2 62%, #cba6f4 84%, #7cc4ee);
+  --tb-fill: var(--tb-star-a), var(--tb-star-b), var(--tb-star-c), var(--tb-nebula);
+  --tb-aurora: 0 0 .4em rgb(86 170 255 / 28%), 0 0 1.05em rgb(150 96 255 / 20%);
+  --tb-glint-star: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cdefs%3E%3CradialGradient id='g'%3E%3Cstop offset='0' stop-color='%23cfeaff' stop-opacity='.55'/%3E%3Cstop offset='1' stop-color='%23cfeaff' stop-opacity='0'/%3E%3C/radialGradient%3E%3C/defs%3E%3Ccircle cx='12' cy='12' r='11.5' fill='url(%23g)'/%3E%3Cpath d='M12 0l1.8 10.2L24 12l-10.2 1.8L12 24l-1.8-10.2L0 12l10.2-1.8z' fill='%23fff'/%3E%3C/svg%3E");
+  --tb-glint-size: clamp(8px, .3em, 22px);
+}
+
+.tb-rider-name, .tb-wordmark, .tb-speed strong, .tb-overview h2, .tb-finishers h2,
+.tb-call li, .tb-tactic figcaption strong, .tb-maneuver input:checked + label {
+  background: var(--tb-fill);
+  -webkit-background-clip: text;
+  background-clip: text;
+}
+@supports (background-clip: text) or (-webkit-background-clip: text) {
+  .tb-rider-name, .tb-wordmark, .tb-speed strong, .tb-overview h2, .tb-finishers h2,
+  .tb-call li, .tb-tactic figcaption strong, .tb-maneuver input:checked + label {
+    -webkit-text-fill-color: transparent;
+    text-shadow: var(--tb-aurora);
+  }
+}
+/* Overhang: tight tracking pushes glyph edges outside the box that clips the fill. */
+.tb-rider-name { padding-right: .12em; }
+.tb-wordmark { padding-right: .35em; }
+.tb-hero .tb-wordmark {
+  background:
+    var(--tb-star-a), var(--tb-star-b), var(--tb-star-c),
+    radial-gradient(ellipse 42% 170% at 16% 35%, #d4f3ff 0, transparent 72%),
+    linear-gradient(100deg, var(--tb-accent), #bfe6fb 34%, #a7a0f4 66%, #e3d0fb 86%, var(--tb-accent));
+  -webkit-background-clip: text;
+  background-clip: text;
+}
+.tb-speed strong { padding-right: .06em; }
+.tb-call li:last-child { text-shadow: var(--tb-aurora); }
+
+/* Glints sit around the lettering, not across the whole column. */
+.tb-overview h2, .tb-finishers h2 { width: fit-content; max-width: 100%; }
+
+/* Glints: two sprite layers per host, desynchronised. */
+:is(.tb-rider-name, .tb-wordmark, .tb-speed strong, .tb-overview h2, .tb-finishers h2,
+  .tb-call li:last-child, .tb-tactic figcaption strong) { position: relative; }
+:is(.tb-rider-name, .tb-wordmark, .tb-speed strong, .tb-overview h2, .tb-finishers h2,
+  .tb-call li:last-child, .tb-tactic figcaption strong)::before,
+:is(.tb-rider-name, .tb-wordmark, .tb-speed strong, .tb-overview h2, .tb-finishers h2,
+  .tb-call li:last-child, .tb-tactic figcaption strong)::after {
+  position: absolute;
+  inset: -.18em -.12em;
+  z-index: 1;
+  background-repeat: no-repeat;
+  background-size: var(--tb-glint-size) auto;
+  opacity: .6;
+  pointer-events: none;
+  content: "";
+  -webkit-text-fill-color: initial;
+}
+:is(.tb-rider-name, .tb-wordmark, .tb-speed strong, .tb-overview h2, .tb-finishers h2,
+  .tb-call li:last-child, .tb-tactic figcaption strong)::before {
+  background-image: var(--tb-glint-star), var(--tb-glint-star);
+  background-position: 6% 22%, 71% 8%;
+}
+:is(.tb-rider-name, .tb-wordmark, .tb-speed strong, .tb-overview h2, .tb-finishers h2,
+  .tb-call li:last-child, .tb-tactic figcaption strong)::after {
+  background-image: var(--tb-glint-star), var(--tb-glint-star), var(--tb-glint-star);
+  background-position: 38% 88%, 93% 62%, 54% 30%;
+  background-size: calc(var(--tb-glint-size) * .75) auto;
+}
+@keyframes tb-glint-a {
+  0%, 100% { opacity: .22; transform: translate3d(-.14em, 0, 0) scale(.9); }
+  50% { opacity: .92; transform: translate3d(.22em, -.05em, 0) scale(1.04); }
+}
+@keyframes tb-glint-b {
+  0%, 100% { opacity: .85; transform: translate3d(.12em, .04em, 0) scale(1); }
+  50% { opacity: .2; transform: translate3d(-.2em, -.04em, 0) scale(.88); }
+}
+@media (prefers-reduced-motion: no-preference) {
+  html:not([data-site-motion-disabled], [data-world-effects="economy"]) .tb-page:not([data-tb-paused]) [data-tb-live]::before {
+    animation: tb-glint-a 7.4s ease-in-out infinite;
+    will-change: transform, opacity;
+  }
+  html:not([data-site-motion-disabled], [data-world-effects="economy"]) .tb-page:not([data-tb-paused]) [data-tb-live]::after {
+    animation: tb-glint-b 9.2s ease-in-out -3.1s infinite;
+    will-change: transform, opacity;
+  }
+}
+@media (forced-colors: active) {
+  .tb-rider-name, .tb-wordmark, .tb-speed strong, .tb-overview h2, .tb-finishers h2,
+  .tb-call li, .tb-tactic figcaption strong, .tb-maneuver input:checked + label {
+    background: none;
+    -webkit-text-fill-color: currentcolor;
+    text-shadow: none;
+  }
+  .tb-page [data-tb-live]::before, .tb-page [data-tb-live]::after { display: none; }
+}

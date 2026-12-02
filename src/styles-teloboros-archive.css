@@ -292,3 +292,77 @@
     transition: none;
   }
 }
+
+/* Cosmic type on the paper cards (owner 2026-12-02): deep indigo-blue-violet
+   nebula with white star specks, drifting violet glints. Every colour in the
+   fill is at least 4.5:1 on the paper (#e6eced) and on the header band
+   (#c9e7ee). The record's prose and the table's Japanese stay plain ink. */
+.teloboros-specs,
+.teloboros-archive {
+  --tb-paper-nebula: radial-gradient(ellipse 40% 170% at 18% 40%, #2760a8 0, transparent 70%),
+    linear-gradient(100deg, #12335f, #1f4f9a 28%, #4a35a8 60%, #2a5fab 82%, #12335f);
+  --tb-paper-fill: radial-gradient(circle at 20% 30%, #fff 0 .7px, transparent 1.5px) 0 0 / 41px 29px,
+    radial-gradient(circle at 70% 60%, #fff 0 .6px, transparent 1.4px) 11px 7px / 57px 35px,
+    var(--tb-paper-nebula);
+  --tb-glint-star: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M12 0l1.8 10.2L24 12l-10.2 1.8L12 24l-1.8-10.2L0 12l10.2-1.8z' fill='%234a35a8'/%3E%3C/svg%3E");
+  --tb-glint-size: clamp(7px, .3em, 14px);
+  --tb-aurora: 0 0 .5em rgb(118 96 232 / 18%);
+}
+.teloboros-specs__header h2,
+.teloboros-archive__header h2 {
+  position: relative;
+  width: fit-content;
+  max-width: 100%;
+  background: var(--tb-paper-fill);
+  -webkit-background-clip: text;
+  background-clip: text;
+}
+.teloboros-archive__chapter summary h3,
+.teloboros-specs tbody td:not(:empty) {
+  background-image: var(--tb-paper-nebula);
+  -webkit-background-clip: text;
+  background-clip: text;
+}
+.teloboros-specs tbody td { font-family: "Teloboros Display", var(--font-body, system-ui, sans-serif); letter-spacing: .015em; }
+.teloboros-archive__entry .teloboros-archive__call { font-family: "Teloboros Display", ui-monospace, "SFMono-Regular", "Cascadia Mono", "Segoe UI Mono", monospace; letter-spacing: .03em; font-weight: 600; }
+@supports (background-clip: text) or (-webkit-background-clip: text) {
+  .teloboros-specs__header h2,
+  .teloboros-archive__header h2,
+  .teloboros-archive__chapter summary h3,
+  .teloboros-specs tbody td:not(:empty) {
+    -webkit-text-fill-color: transparent;
+  }
+  .teloboros-specs__header h2, .teloboros-archive__header h2 { text-shadow: var(--tb-aurora); }
+}
+.teloboros-specs__header h2::before,
+.teloboros-specs__header h2::after,
+.teloboros-archive__header h2::before,
+.teloboros-archive__header h2::after {
+  position: absolute;
+  inset: -.2em -.12em;
+  z-index: 1;
+  background-repeat: no-repeat;
+  background-size: var(--tb-glint-size) auto;
+  opacity: .55;
+  pointer-events: none;
+  content: "";
+}
+.teloboros-specs__header h2::before, .teloboros-archive__header h2::before {
+  background-image: var(--tb-glint-star), var(--tb-glint-star);
+  background-position: 4% 18%, 82% 6%;
+}
+.teloboros-specs__header h2::after, .teloboros-archive__header h2::after {
+  background-image: var(--tb-glint-star), var(--tb-glint-star);
+  background-position: 36% 92%, 96% 70%;
+  background-size: calc(var(--tb-glint-size) * .75) auto;
+}
+@media (forced-colors: active) {
+  .teloboros-specs__header h2, .teloboros-archive__header h2, .teloboros-archive__chapter summary h3,
+  .teloboros-specs tbody td {
+    background: none;
+    -webkit-text-fill-color: currentcolor;
+    text-shadow: none;
+  }
+  .teloboros-specs__header h2::before, .teloboros-specs__header h2::after,
+  .teloboros-archive__header h2::before, .teloboros-archive__header h2::after { display: none; }
+}

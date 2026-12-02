@@ -144,3 +144,10 @@
   .tb-maneuver input:checked + label { border-color: Highlight; }
   .tb-signal, .tb-beam, .tb-escape-line { background: CanvasText; }
 }
+
+/* Cosmic type: the finisher names. The selected tab and the figure's name take
+   the starfield fill (saga.css); the other tabs stay plain and muted. */
+.tb-maneuver input:checked + label { border-image: linear-gradient(90deg, #a9e4f8, #b9a6ff 60%, #a9e4f8) 1; }
+@media (forced-colors: active) {
+  .tb-maneuver input:checked + label { border-image: none; }
+}
