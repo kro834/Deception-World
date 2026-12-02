@@ -314,7 +314,7 @@
 .tb-page.tb-page .tb-hero h1 .tb-wordmark {
   order: -1;
   margin-bottom: .55em;
-  font: 800 clamp(18px, 1.6vw, 28px)/1.1 var(--tbt-forge);
+  font: 800 clamp(19px, 2.1vw, 36px)/1.1 var(--tbt-forge);
   letter-spacing: .14em;
 }
 .tb-page.tb-page .tb-rider-series {
@@ -436,9 +436,20 @@
 @media (min-width: 580px) and (max-height: 540px) and (orientation: landscape) {
   .tb-page.tb-page .tb-rider-name { font-size: clamp(30px, 4.6vw, 46px); }
   .tb-page.tb-page .tb-lead { max-width: 48%; font-size: 14px; }
-  .tb-page.tb-page .tb-hero-copy { --tb-plate-y: 14px; --tb-plate-x: 18px; }
-  .tb-page.tb-page .tb-hero-copy::before, .tb-page.tb-page .tb-hero-copy::after { top: 10px; }
-  .tb-page.tb-page .tb-hero-copy::before { bottom: 10px; width: calc(48% + 36px); }
+  /* A phone on its side keeps the wide layout (saga.css): undo the
+     portrait plate and bar. */
+  .tb-page.tb-page { --tb-nav-height: 52px; }
+  .tb-page.tb-page .tb-chapters { align-self: center; margin-left: auto; gap: 2px; }
+  .tb-page.tb-page .tb-chapters a { flex: none; padding-inline: 10px; font-size: 12px; }
+  .tb-page.tb-page .tb-hero-copy {
+    --tb-plate-y: 14px;
+    --tb-plate-x: 18px;
+    margin: 0 auto;
+    padding: 24px 0;
+  }
+  .tb-page.tb-page .tb-hero-copy::before { inset: 10px auto 10px -18px; width: calc(48% + 36px); border-radius: 22px; }
+  .tb-page.tb-page .tb-hero-copy::after { top: 10px; left: 8px; width: calc(48% - 16px); }
+  .tb-page.tb-page .tb-hero h1 .tb-wordmark { margin-bottom: .35em; font-size: 15px; }
   .tb-page.tb-page .tb-hero-link { min-height: 46px; margin-top: 8px; }
 }
 
