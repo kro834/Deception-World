@@ -1,4 +1,4 @@
-// The Illusionculum and Meta Unitas local bar on phones: once the chapter
+// The Illusionculum, Meta Unitas (and Teloboros, below) local bar on phones: once the chapter
 // button names the current chapter, the brand must still show its whole name
 // (12-01: at 320px Illusionculum read イリュージ… over three lines), the
 // buttons stay 44px or more, and nothing overflows sideways.
@@ -48,6 +48,43 @@ try {
       if (r.overflow > 1) failures.push(`${tag}: sideways overflow ${r.overflow}px`);
       await ctx.close();
     }
+  }
+  // 2026-12-02: the Teloboros page's own bar (.tb-nav-bar): every chapter link
+  // and the menu button 44px or more, inside the phone's width, no overflow.
+  for (const width of [320, 340, 360, 390]) {
+    const ctx = await browser.newContext({ viewport: { width, height: 700 }, hasTouch: true, isMobile: true });
+    const page = await ctx.newPage();
+    await page.goto(`${base}/teloboros-saga?v=${Date.now()}`, { waitUntil: "domcontentloaded" });
+    await page.waitForFunction(
+      () =>
+        document.documentElement.dataset.family &&
+        !document.documentElement.hasAttribute("data-loading") &&
+        !document.documentElement.hasAttribute("data-route-cover"),
+      null,
+      { timeout: 60000 },
+    );
+    await page.waitForTimeout(2000);
+    await page.evaluate(() => scrollTo(0, 1200));
+    await page.waitForTimeout(900);
+    const r = await page.evaluate(() => ({
+      links: [...document.querySelectorAll(".tb-chapters a")].map((link) => {
+        const box = link.getBoundingClientRect();
+        return { text: link.textContent, w: Math.round(box.width), h: Math.round(box.height), left: box.left, right: box.right };
+      }),
+      menu: (() => {
+        const box = document.querySelector(".tb-nav-bar .side-panel-trigger").getBoundingClientRect();
+        return Math.round(Math.min(box.width, box.height));
+      })(),
+      overflow: document.documentElement.scrollWidth - innerWidth,
+    }));
+    const tag = `/teloboros-saga ${width}`;
+    for (const link of r.links) {
+      if (link.w < 44 || link.h < 44) failures.push(`${tag}: ${link.text} ${link.w}x${link.h}px`);
+      if (link.left < 0 || link.right > width + 1) failures.push(`${tag}: ${link.text} outside the bar`);
+    }
+    if (r.menu < 44) failures.push(`${tag}: menu button ${r.menu}px`);
+    if (r.overflow > 1) failures.push(`${tag}: sideways overflow ${r.overflow}px`);
+    await ctx.close();
   }
 } finally {
   await browser.close();
