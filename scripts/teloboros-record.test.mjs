@@ -4,6 +4,11 @@ import { readFileSync } from "node:fs";
 import test from "node:test";
 import {
   OVERVIEW,
+  OVERVIEW_HEADING,
+  TELOBOROS_NAMES,
+  TELOBOROS_RULE,
+  TELOBOROS_SPEC_COLUMNS,
+  TRANSFORMATION_CALL_LINES,
   TELOBOROS_ARCHIVE_SECTIONS,
   TELOBOROS_SPEC_HEADERS,
   TELOBOROS_SPEC_NOTES,
@@ -21,14 +26,15 @@ const archiveStyles = readFileSync(
   "utf8",
 );
 
-test("オーナーが更新したテロボロス正本を全文保持する", () => {
+test("添付されたテロボロス正本を全文保持する", () => {
   assert.equal(
     createHash("sha256").update(TELOBOROS_OWNER_TEXT).digest("hex"),
-    "48420bbaff3ae181d63f49b86bb9af1e196c0cf1437d6503721d2c78a80bd885",
+    "959c38ed920ad9896f8951535cd1424fd6c7d5cb050085a0b76f141042e518e5",
   );
   assert.match(TELOBOROS_OWNER_TEXT, /『ユナイトエッジ・マークⅡ＆Ⅲ（ソード／ランサーモード）』/);
   assert.match(TELOBOROS_OWNER_TEXT, /100mを0\.00008秒（秒速1,250km）/);
   assert.match(TELOBOROS_OWNER_TEXT, /周囲を守るビットと防護出力は攻撃への集中対象から外されて余波を完全遮断し/);
+  assert.match(TELOBOROS_OWNER_TEXT, /毎秒5穣（5×10の28乗）回以上の計算能力/);
 });
 
 test("初期5コールは原文順で、表示用の装飾括弧だけを外す", () => {
@@ -40,19 +46,28 @@ test("初期5コールは原文順で、表示用の装飾括弧だけを外す"
     "TELOBOROS！",
   ]);
   assert.ok(TRANSFORMATION_CALL.every((call) => call.endsWith("！")));
+  assert.deepEqual(TRANSFORMATION_CALL_LINES, TRANSFORMATION_CALL.map((call) => `【${call}】`));
+  assert.equal(TELOBOROS_RULE, TELOBOROS_OWNER_TEXT.split("\n")[0]);
+  assert.deepEqual(TELOBOROS_NAMES, TELOBOROS_OWNER_TEXT.split("\n").slice(2, 4));
+  assert.ok(TELOBOROS_NAMES.every((name) => name.startsWith("《\u3000仮面ライダーテロボロスサーガ")));
 });
 
-test("概要3段落を独立した段落として原文通りに読める", () => {
-  const text = TELOBOROS_OWNER_TEXT.split("【　概要　】")[1].split("【　異相変換・特殊加速構造　】")[0];
-  assert.deepEqual(OVERVIEW, text.trim().split("\n"));
-  assert.equal(OVERVIEW.length, 3);
-  assert.match(OVERVIEW[0], /完全覚醒した月城悠真/);
-  assert.match(OVERVIEW[1], /自己共鳴（REXONANCE）/);
-  assert.match(OVERVIEW[2], /秒速約3,333km/);
+test("概要は添付原文の3段落を、1行1段落のままexportする", () => {
+  const lines = TELOBOROS_OWNER_TEXT.split("\n");
+  const start = lines.indexOf("【\u3000概要\u3000】");
+  const end = lines.findIndex((line, index) => index > start && line.startsWith("【\u3000"));
+  assert.ok(start > 0 && end > start);
+  const expected = lines.slice(start + 1, end).filter((line) => line !== "");
+  assert.equal(expected.length, 3);
+  assert.deepEqual(OVERVIEW, expected);
+  assert.equal(OVERVIEW_HEADING, "【\u3000概要\u3000】");
+  assert.ok(OVERVIEW[0].startsWith("「第五の“犬”」として完全覚醒した月城悠真が"));
+  assert.ok(OVERVIEW[2].endsWith("単一強敵を超高速突破する。"));
 });
 
 test("性能表は通常形態（マックス）とウルトラの共通値・差分を分ける", () => {
   assert.deepEqual(TELOBOROS_SPEC_HEADERS, ["通常形態（マックス）", "ウルトラ"]);
+  assert.deepEqual(TELOBOROS_SPEC_COLUMNS, ["通常形態", "ウルトラ"]);
   assert.deepEqual(TELOBOROS_SPEC_ROWS, [
     { label: "身長", normal: "244.9cm", ultra: "244.9cm" },
     { label: "体重", normal: "190.8kg", ultra: "190.8kg" },
@@ -82,24 +97,36 @@ test("性能表は通常形態（マックス）とウルトラの共通値・�
   assert.match(archiveComponent, /colSpan=\{2\}/);
 });
 
-test("記録の8章、機構・装甲・形態・能力・武装・必殺技を原文順で保持する", () => {
+test("記録の8章、機構・器官・機動・形態・能力・武装・必殺技を原文順で保持する", () => {
+  const ownerLines = TELOBOROS_OWNER_TEXT.split("\n");
+  const chapterLines = ownerLines.filter((line) => /^【\u3000.+\u3000】$/.test(line));
+  assert.equal(chapterLines.length, 9);
+  assert.equal(chapterLines[0], "【\u3000概要\u3000】");
+  assert.deepEqual(TELOBOROS_ARCHIVE_SECTIONS.map((section) => section.heading), chapterLines.slice(1));
   assert.deepEqual(
     TELOBOROS_ARCHIVE_SECTIONS.map((section) => section.title),
-    [
-      "異相変換・特殊加速構造",
-      "統合演算・神経接続機構",
-      "各部器官・外装の超常構造",
-      "超神速機動・空間中継運用",
-      "形態段階",
-      "固有能力",
-      "追加武装・専用武装",
-      "必殺技",
-    ],
+    chapterLines.slice(1).map((line) => line.slice(2, -2)),
   );
   assert.deepEqual(
     TELOBOROS_ARCHIVE_SECTIONS.map((section) => section.entries.length),
     [2, 4, 6, 2, 2, 3, 1, 2],
   );
+  // 『\u3000』 / 《\u3000》 titles are whole source lines; no paragraph became a title.
+  const titles = TELOBOROS_ARCHIVE_SECTIONS.flatMap((section) => section.entries.map((entry) => entry.title)).filter(Boolean);
+  assert.equal(titles.length, 21);
+  assert.ok(titles.every((title) => ownerLines.includes(title)));
+  assert.ok(titles.every((title) => /^(?:『\u3000.+\u3000』|《\u3000.+\u3000》|⬛︎.+)$/u.test(title)));
+  // Every ・ bullet is its own block, in order.
+  const bullets = TELOBOROS_ARCHIVE_SECTIONS.flatMap((section) =>
+    section.entries.flatMap((entry) => entry.blocks.filter((block) => block.kind === "bullet").map((block) => block.text)),
+  );
+  assert.deepEqual(bullets, ownerLines.filter((line) => line.startsWith("・")));
+  assert.equal(bullets.length, 13);
+  // One source line is one block: no paragraph joins two lines.
+  const blocks = TELOBOROS_ARCHIVE_SECTIONS.flatMap((section) =>
+    section.entries.flatMap((entry) => entry.blocks.map((block) => block.text)),
+  );
+  assert.ok(blocks.every((text) => ownerLines.includes(text)));
   assert.deepEqual(
     TELOBOROS_ARCHIVE_SECTIONS[6].entries[0].items,
     [
@@ -115,8 +142,10 @@ test("記録の8章、機構・装甲・形態・能力・武装・必殺技を�
       "『テロボロスビット』",
     ],
   );
+  assert.ok(ownerLines.includes(TELOBOROS_ARCHIVE_SECTIONS[6].entries[0].items.join("／")));
   const finishers = TELOBOROS_ARCHIVE_SECTIONS.at(-1).entries;
-  assert.deepEqual(finishers.map((entry) => entry.title), ["⬛︎テロボロス・フィナーレ", "⬛︎ファイナルスピード"]);
+  assert.deepEqual(finishers.map((entry) => entry.title), ownerLines.filter((line) => line.startsWith("⬛︎")));
+  assert.equal(finishers.length, 2);
   assert.deepEqual(finishers[0].calls, [
     "『MIDDLE！HIGH！XHIGH！MAX！ULTRA！』",
     "『BEYOND THE END！』",
@@ -127,31 +156,32 @@ test("記録の8章、機構・装甲・形態・能力・武装・必殺技を�
     "『MIDDLE！HIGH！XHIGH！MAX！ULTRA！』",
     "『FINAL SPEED！』",
   ]);
-  assert.ok(TELOBOROS_ARCHIVE_SECTIONS[2].entries[0].paragraphs[0].includes("変身解除後10秒以内に無害発散"));
-  assert.ok(TELOBOROS_ARCHIVE_SECTIONS[2].entries[5].paragraphs[1].includes("未観測の場所や接続が完全遮断された閉鎖領域"));
-  assert.ok(finishers[1].paragraphs.at(-1).includes("二重螺旋の軌跡"));
+  assert.ok(TELOBOROS_ARCHIVE_SECTIONS[2].entries[0].blocks[0].text.includes("変身解除後10秒以内に無害発散"));
+  assert.ok(TELOBOROS_ARCHIVE_SECTIONS[2].entries[5].blocks[1].text.includes("未観測の場所や接続が完全遮断された閉鎖領域"));
+  assert.ok(TELOBOROS_ARCHIVE_SECTIONS[1].entries[0].blocks[1].text.startsWith("《超自己進化》と直結しており"));
+  assert.ok(TELOBOROS_ARCHIVE_SECTIONS[3].entries[0].blocks[0].text.startsWith("『P18』の遅延ゼロ同期"));
+  assert.ok(finishers[1].blocks.at(-1).text.includes("二重螺旋の軌跡"));
   const reconstructedArchive = TELOBOROS_ARCHIVE_SECTIONS.map((section) =>
     [
       section.heading,
       ...section.entries.flatMap((entry) => [
         entry.title,
-        entry.items?.join("／"),
         ...entry.calls,
-        ...entry.paragraphs,
+        entry.items?.join("／"),
+        ...entry.blocks.map((block) => block.text),
       ]),
     ]
       .filter(Boolean)
       .join(""),
   ).join("");
-  const ownerArchive = TELOBOROS_OWNER_TEXT.slice(
-    TELOBOROS_OWNER_TEXT.indexOf("【　異相変換・特殊加速構造　】"),
-  );
+  const ownerArchive = TELOBOROS_OWNER_TEXT.slice(TELOBOROS_OWNER_TEXT.indexOf(chapterLines[1]));
   const withoutLayoutWhitespace = (text) =>
-    text.replaceAll("\n", "").replaceAll("\r", "").replaceAll(" ", "").replaceAll("　", "").replaceAll("\t", "");
+    text.replaceAll("\n", "").replaceAll("\r", "").replaceAll(" ", "").replaceAll("\u3000", "").replaceAll("\t", "");
   assert.equal(withoutLayoutWhitespace(reconstructedArchive), withoutLayoutWhitespace(ownerArchive));
   assert.match(archiveComponent, /export function TeloborosArchive\(\)/);
   assert.match(archiveComponent, /id="record"/);
   assert.match(archiveComponent, /<details className="teloboros-archive__chapter"/);
+  assert.match(archiveComponent, /<ul className="teloboros-archive__list"/);
 });
 
 test("記録はネット取得に依存せず、紙色と濃いインクで読む", () => {

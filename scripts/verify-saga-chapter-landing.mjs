@@ -1,4 +1,4 @@
-// A jump to a chapter of the Illusionculum or Meta Unitas page (the chapter bar,
+// A jump to a chapter of the Illusionculum, Meta Unitas or Teloboros page (the chapter bar,
 // a shared link, a reload on the hash) must land with the chapter's heading
 // below the sticky local bar, at every width. 2026-12-01: from 681px the
 // Illusionculum 03 形態 heading (and from 1100px the 02 変身 heading) stood
@@ -12,7 +12,10 @@ const base = process.env.BASE_URL ?? "http://localhost:8082";
 const SITES = {
   "/illusionculum-saga": ["overview", "suitup", "forms", "armour", "arsenal", "abilities"],
   "/meta-unitas-saga": ["overview", "suitup", "stages", "armor", "arsenal", "abilities"],
+  // 2026-12-02: the Teloboros page's own bar (.tb-nav-shell), every chapter it lists.
+  "/teloboros-saga": ["overview", "assembly", "performance", "finishers", "record"],
 };
+const BAR = { "/teloboros-saga": ".tb-nav-shell" };
 const SIZES = [
   [390, 844, true],
   [820, 1180, true],
@@ -43,8 +46,8 @@ try {
           { timeout: 60000 },
         );
         await page.waitForTimeout(3000);
-        const r = await page.evaluate((id) => {
-          const bar = document.querySelector(".rxs-local-nav").getBoundingClientRect();
+        const r = await page.evaluate(([id, barSelector]) => {
+          const bar = document.querySelector(barSelector).getBoundingClientRect();
           const section = document.getElementById(id);
           const heading = section.querySelector("h2") ?? section;
           const range = document.createRange();
@@ -53,7 +56,7 @@ try {
             bar: Math.round(bar.bottom),
             text: Math.round(range.getBoundingClientRect().top),
           };
-        }, hash);
+        }, [hash, BAR[route] ?? ".rxs-local-nav"]);
         if (r.text < r.bar)
           failures.push(
             `${width} ${route}#${hash}: heading text at ${r.text}, bar ends at ${r.bar}`,

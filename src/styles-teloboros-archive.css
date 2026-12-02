@@ -242,6 +242,27 @@
   margin-top: 0;
 }
 
+/* The owner's ・ lines: the paragraph's type, the ・ hanging in the margin. */
+.teloboros-archive__list {
+  list-style: none;
+  margin: 0.45rem 0 0;
+  padding: 0;
+}
+
+.teloboros-archive__list li {
+  color: var(--teloboros-ink);
+  font-size: 0.96rem;
+  line-height: 1.95;
+  overflow-wrap: anywhere;
+  padding-left: 1em;
+  text-indent: -1em;
+  word-break: normal;
+}
+
+.teloboros-archive__list li + li {
+  margin-top: 0.3rem;
+}
+
 @media (max-width: 35rem) {
   .teloboros-specs table {
     min-width: 0;
