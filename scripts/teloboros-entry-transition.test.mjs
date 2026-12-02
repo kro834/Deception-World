@@ -175,11 +175,23 @@ test("formation uses the same image-aligned draw commands after a rewind and end
   const limbs = frame(2850);
   const tail = frame(3630);
   for (const commands of [torso, limbs, tail]) {
-    assert.ok(commands.filter(([kind]) => kind === "image").length > 26,
-      "every formation beat presents a material procession");
+    const images = commands.filter(([kind]) => kind === "image");
+    assert.ok(images.some(([, label]) => label === "max"), "the art sets behind the liquid");
+    assert.ok(new Set(images.map(([, label]) => label).filter((label) => /^surface-/.test(label))).size >= 2,
+      "the undersuit and a liquid metal sheet");
+    assert.ok(commands.filter(([kind, rule]) => kind === "clip" && rule === "evenodd").length >= 2,
+      "metal and lip rings between two moments of a liquid front");
+    assert.ok(commands.filter(([kind]) => kind === "lineTo").length >= 48, "each front is a ragged lip");
   }
   assert.notDeepEqual(torso, limbs);
-  assert.deepEqual(frame(2400), torso, "rewinding reconstructs the same trajectories and scales");
+  assert.deepEqual(frame(2400), torso, "rewinding reconstructs the same liquid fronts");
+  frame(1500);
+  assert.deepEqual(frame(2400), torso, "advancing again reconstructs the same liquid fronts");
+  assert.doesNotMatch(
+    readFileSync(new URL("../src/components/teloboros-saga/teloboros-entry-formation.ts", import.meta.url), "utf8"),
+    /teloboros-nanites|nanites\.draw/,
+    "the entry draws no nanite cells",
+  );
   assert.deepEqual(frame(4520), [["image", "max", 1, 0, 0, 480, 720]]);
   assert.deepEqual(frame(4900), frame(4520), "the finished art holds until the reveal");
   assert.equal(readbacks, 1, "the frame renderer never samples image pixels");

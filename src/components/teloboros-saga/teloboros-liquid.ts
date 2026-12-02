@@ -17,9 +17,13 @@ import { fitLiquidFront, liquidFrontPath, liquidProgress } from "../../lib/rexon
 
 /** The metal sheet runs this far (progress) ahead of the paint. */
 export const LIQUID_LEAD = 0.055;
-/** The gold lip and the wet band behind it, measured back from the metal's front. */
+/** The gold lip and the wet band behind it, measured back from the metal's
+ * front: at most these, and never more than a share of the plate's own run,
+ * so a quick plate gets a thin lip, not a gold plate. */
 export const LIQUID_LIP = 0.0045;
 export const LIQUID_WET = 0.017;
+const LIP_SHARE = 0.07;
+const WET_SHARE = 0.26;
 const BAND = 0.06;
 const CAP = 2400;
 const CELL = 48;
@@ -516,14 +520,17 @@ export function createLiquidSuit(
       if (reduced) continue;
       // The newest metal is wet (the sheet once more, added), and its very
       // edge is gold.
+      const run = front[5] - front[4];
+      const lip = Math.min(LIQUID_LIP, LIP_SHARE * run);
+      const wet = Math.min(LIQUID_WET, WET_SHARE * run);
       g.save();
-      if (ring(g, plate, metalAt - LIQUID_LIP, metalAt - LIQUID_WET)) {
+      if (ring(g, plate, metalAt - lip, metalAt - wet)) {
         g.globalAlpha = 0.5;
         sprite(g, sheets.canvas, sheetSlot, plate * 2, plate, sw, sh);
       }
       g.restore();
       g.save();
-      if (ring(g, plate, metalAt, metalAt - LIQUID_LIP)) {
+      if (ring(g, plate, metalAt, metalAt - lip)) {
         g.globalCompositeOperation = "source-over";
         g.globalAlpha = 0.92;
         sprite(g, sheets.canvas, sheetSlot, plate * 2 + 1, plate, sw, sh);

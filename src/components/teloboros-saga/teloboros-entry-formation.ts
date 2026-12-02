@@ -1,5 +1,5 @@
+import { fitLiquidFront, liquidFrontPath, liquidProgress } from "../../lib/rexonance-liquid-front.js";
 import { createTeloborosCircuit } from "./teloboros-circuit.ts";
-import { createTeloborosNanites } from "./teloboros-nanites.ts";
 import { sampleTeloborosRail } from "./teloboros-rail.ts";
 
 type Point = readonly [number, number];
@@ -78,11 +78,18 @@ const AIRBORNE_BITS = [
   { seat: [155, 70], size: 50, start: 1180, turn: Math.PI },
 ] as const;
 const GUIDE_STEPS = 36;
-const FLIGHT_STEPS = 24;
-const PLATE_STEPS = 12;
-const ATLAS_COLS = 4;
-const MAX_PARCELS_PER_SECTOR = 44;
-const TAU = Math.PI * 2;
+// Liquid formation (owner, 2026-12-02: 「ナノマシン装着はレクソナンスの様な液体
+// 型」): each sector's clasps are taken in lengths along their strand, and
+// each length sets under one Rexonance liquid front fitted to its clasps'
+// lock times. A deep-blue metal sheet runs ahead of the art with a gold lip.
+const LENGTHS = 4;
+const BLOB = 14;
+const METAL_LEAD_MS = 230;
+// The lip and wet band: at most these, and a share of the length's own run.
+const LIP_MS = 26;
+const WET_MS = 95;
+const LIP_SHARE = 0.07;
+const WET_SHARE = 0.26;
 
 const range = (start: number, end: number, time: number) =>
   Math.max(0, Math.min(1, (time - start) / (end - start)));
@@ -93,24 +100,22 @@ type Cell = {
   x: number;
   y: number;
   route: readonly Point[];
+  lane: number;
   station: number;
   locksAt: number;
   tone: Tone;
 };
-type Parcel = {
-  launchesAt: number;
-  docksAt: number;
-  fadesAt: number;
-  size: number;
-  leading: boolean;
-  tone: Tone;
-  motion: Float32Array;
+type Length = {
+  front: Float32Array;
+  /** The length's own clasps as round blobs, and with those before it. */
+  blobs: Path2D;
+  upTo: Path2D;
 };
 type Bank = {
-  atlas: HTMLCanvasElement;
-  parcels: readonly Parcel[];
+  rim: Path2D;
+  lengths: readonly Length[];
   start: number;
-  duration: number;
+  end: number;
   x: number;
   y: number;
   w: number;
@@ -162,9 +167,10 @@ function draftCells(
       const color = (cy * ENTRY_ART_WIDTH + cx) * 4;
       if (art[color + 3] < 145 || !ctx.isPointInPath(path, cx, cy, "evenodd")) continue;
       let route = routes[0];
+      let lane = 0;
       let station = 0;
       let nearest = Infinity;
-      for (const candidate of routes) {
+      for (const [index, candidate] of routes.entries()) {
         for (let step = 0; step <= GUIDE_STEPS; step += 1) {
           const dx = cx - candidate[step][0];
           const dy = cy - candidate[step][1];
@@ -172,6 +178,7 @@ function draftCells(
           if (distance >= nearest) continue;
           nearest = distance;
           route = candidate;
+          lane = index;
           station = step;
         }
       }
@@ -179,82 +186,25 @@ function draftCells(
       // as its own units arrive, with later passes toward the tips.
       const stagger = (cx % 3 - 1) * 0.025;
       const locksAt = 0.28 + (station / GUIDE_STEPS) * 0.59 + stagger;
-      cells.push({ x: cx, y: cy, route, station, locksAt, tone: toneAt(art, color) });
+      cells.push({ x: cx, y: cy, route, lane, station, locksAt, tone: toneAt(art, color) });
     }
   }
   return cells.sort((a, b) => a.locksAt - b.locksAt);
 }
 
-function scaleFootprint(path: Path2D, x: number, y: number) {
-  path.moveTo(x, y - 10);
-  path.lineTo(x + 10, y - 3);
-  path.lineTo(x + 11, y + 4);
-  path.lineTo(x, y + 11);
-  path.lineTo(x - 11, y + 4);
-  path.lineTo(x - 10, y - 3);
+function blob(path: Path2D, x: number, y: number) {
+  for (let k = 0; k <= 8; k += 1) {
+    const angle = (k / 8) * Math.PI * 2 + Math.PI / 8;
+    const px = x + Math.cos(angle) * BLOB;
+    const py = y + Math.sin(angle) * BLOB;
+    if (k) path.lineTo(px, py);
+    else path.moveTo(px, py);
+  }
   path.closePath();
-}
-
-function flightFor(cell: Cell, sector: Sector, index: number): Parcel {
-  const motion = new Float32Array((FLIGHT_STEPS + 1) * 4);
-  const locksAt = sector.start + cell.locksAt * sector.duration;
-  const leading = index % 9 === 3;
-  const lane = (index % 2) * Math.PI;
-  for (let step = 0; step <= FLIGHT_STEPS; step += 1) {
-    const p = step / FLIGHT_STEPS;
-    const distance = cell.station * p * (1.36 - p * 0.36);
-    const a = Math.floor(distance);
-    const next = Math.min(GUIDE_STEPS, a + 1);
-    const t = distance - a;
-    const centerX = mix(cell.route[a][0], cell.route[next][0], t);
-    const centerY = mix(cell.route[a][1], cell.route[next][1], t);
-    // Position on the whole strand determines the turn. Both the guides and
-    // their followers cross at the same place while travelling to different
-    // clasps along the armour. Only the last approach leaves the strands.
-    const alongRail = distance / GUIDE_STEPS;
-    const theta = sector.turn * (alongRail * TAU * 1.59 - 0.78) + lane;
-    const opening = ease(range(0.015, 0.22, alongRail));
-    const radial = sector.reach * opening * (0.48 + 0.52 * Math.sin(alongRail * Math.PI));
-    const depth = Math.sin(theta);
-    const dock = ease(range(0.74, 1, p));
-    const previous = cell.route[Math.max(0, a - 1)];
-    const after = cell.route[next];
-    const dx = after[0] - previous[0];
-    const dy = after[1] - previous[1];
-    const length = Math.hypot(dx, dy) || 1;
-    const across = Math.cos(theta) * radial / length;
-    const along = depth * radial * 0.42 / length;
-    const index4 = step * 4;
-    motion[index4] = mix(centerX + across * dy + along * dx, cell.x, dock);
-    motion[index4 + 1] = mix(centerY - across * dx + along * dy, cell.y, dock);
-    motion[index4 + 2] = mix(depth, 0.13, dock);
-  }
-  for (let step = 0; step <= FLIGHT_STEPS; step += 1) {
-    const a = Math.max(0, step - 1) * 4;
-    const b = Math.min(FLIGHT_STEPS, step + 1) * 4;
-    const frame = step * 4;
-    let angle = Math.atan2(motion[b + 1] - motion[a + 1], motion[b] - motion[a]);
-    if (step) angle += Math.round((motion[frame - 1] - angle) / TAU) * TAU;
-    motion[frame + 3] = angle;
-  }
-  const launchesAt = Math.max(
-    sector.start,
-    locksAt - sector.duration * (0.49 + (index % 5) * 0.023),
-  );
-  return {
-    launchesAt,
-    docksAt: locksAt,
-    fadesAt: locksAt + 118,
-    size: leading ? 38 + (index % 5) : 18 + (index % 5) * 1.3,
-    leading,
-    tone: cell.tone,
-    motion,
-  };
 }
 
 function prepareBank(
   sector: Sector,
-  art: CanvasImageSource,
   source: Uint8ClampedArray,
   measuring: CanvasRenderingContext2D,
 ): Bank {
@@ -265,97 +215,180 @@ function prepareBank(
   const rim = perimeter(sector.rim);
   const routes = sector.routes.map((points) => sampleTeloborosRail(points, GUIDE_STEPS));
   const cells = draftCells(measuring, source, rim, routes, x, y, w, h);
-  const { canvas: atlas, context } = createSheet(
-    w * ATLAS_COLS,
-    h * Math.ceil(PLATE_STEPS / ATLAS_COLS),
-  );
-
-  for (let step = 1; step <= PLATE_STEPS; step += 1) {
-    const tile = step - 1;
-    const dx = (tile % ATLAS_COLS) * w;
-    const dy = Math.floor(tile / ATLAS_COLS) * h;
-    context.save();
-    context.translate(dx - x, dy - y);
-    context.clip(rim, "evenodd");
-    if (step < PLATE_STEPS) {
-      const formed = new Path2D();
-      for (const cell of cells) {
-        if (cell.locksAt > step / PLATE_STEPS) break;
-        scaleFootprint(formed, cell.x, cell.y);
-      }
-      context.clip(formed);
+  const at = (cell: Cell) => sector.start + cell.locksAt * sector.duration;
+  // Lengths along each strand: a straight front fits a short length of limb.
+  const groups: Cell[][] = [];
+  for (let lane = 0; lane < routes.length; lane += 1) {
+    for (let piece = 0; piece < LENGTHS; piece += 1) {
+      const group = cells.filter((cell) => cell.lane === lane &&
+        Math.min(LENGTHS - 1, Math.floor((cell.station / (GUIDE_STEPS + 1)) * LENGTHS)) === piece);
+      if (group.length) groups.push(group);
     }
-    context.drawImage(art, x, y, w, h, x, y, w, h);
-    context.restore();
   }
-
-  const limit = Math.min(cells.length, MAX_PARCELS_PER_SECTOR);
-  const parcels = Array.from({ length: limit }, (_, index) => {
-    // Keep a dense procession through each depth without drawing every inset
-    // of the original image separately. Neighbouring scales close together.
-    const cell = cells[Math.floor(((index + 0.5) * cells.length) / limit)];
-    return flightFor(cell, sector, index);
+  groups.sort((a, b) => Math.max(...a.map(at)) - Math.max(...b.map(at)));
+  const lengths = groups.map((group, index) => {
+    const blobs = new Path2D();
+    for (const cell of group) blob(blobs, cell.x, cell.y);
+    const cumulative = new Path2D();
+    for (const earlier of groups.slice(0, index + 1)) for (const cell of earlier) blob(cumulative, cell.x, cell.y);
+    const front = fitLiquidFront(group.length, (k: number, out: Float64Array) => {
+      out[0] = group[k].x;
+      out[1] = group[k].y;
+      out[2] = 8;
+      out[3] = at(group[k]);
+    }, sector.start + index)!;
+    return { front, blobs, upTo: cumulative };
   });
-  return { atlas, parcels, start: sector.start, duration: sector.duration, x, y, w, h };
+  const end = lengths.length ? Math.max(...lengths.map((length) => length.front[5])) : sector.start;
+  return { rim, lengths, start: sector.start, end, x, y, w, h };
 }
 
-function paintBanks(context: CanvasRenderingContext2D, banks: readonly Bank[], elapsed: number) {
-  for (const bank of banks) {
-    if (elapsed < bank.start) continue;
-    const tile = Math.floor(range(bank.start, bank.start + bank.duration, elapsed) * PLATE_STEPS) - 1;
-    if (tile < 0) continue;
-    context.drawImage(
-      bank.atlas, (tile % ATLAS_COLS) * bank.w, Math.floor(tile / ATLAS_COLS) * bank.h,
-      bank.w, bank.h, bank.x, bank.y, bank.w, bank.h,
-    );
-  }
+/** The region set at `outer` and not yet at `inner`, as the current path. */
+function ring(context: CanvasRenderingContext2D, front: Float32Array, outer: number, inner: number, bank: Bank) {
+  const a = liquidProgress(front, outer);
+  const b = liquidProgress(front, inner);
+  if (a <= 0 || b >= 1) return false;
+  context.beginPath();
+  if (a >= 1) {
+    context.moveTo(bank.x - 1, bank.y - 1);
+    context.lineTo(bank.x + bank.w + 1, bank.y - 1);
+    context.lineTo(bank.x + bank.w + 1, bank.y + bank.h + 1);
+    context.lineTo(bank.x - 1, bank.y + bank.h + 1);
+    context.closePath();
+  } else liquidFrontPath(context, front, outer, true);
+  if (b > 0) liquidFrontPath(context, front, inner, true);
+  return true;
 }
 
-const FALLBACK_TONES = {
-  ice: "#ceefff", ruby: "#ff86a6", gold: "#ffdc99", violet: "#b3a6ff",
-} as const;
-
-function paintParcels(
+function paintLiquid(
   context: CanvasRenderingContext2D,
-  nanites: ReturnType<typeof createTeloborosNanites>,
   banks: readonly Bank[],
+  armor: CanvasImageSource,
+  metal: CanvasImageSource,
+  lip: CanvasImageSource,
   elapsed: number,
-  foreground: boolean,
-  visibility: number,
 ) {
   for (const bank of banks) {
-    if (elapsed < bank.start || elapsed > bank.start + bank.duration + 118) continue;
-    for (const unit of bank.parcels) {
-      if (elapsed < unit.launchesAt || elapsed >= unit.fadesAt) continue;
-      const flight = range(unit.launchesAt, unit.docksAt, elapsed);
-      const place = flight * FLIGHT_STEPS;
-      const from = Math.floor(place);
-      const a = from * 4;
-      const b = Math.min(FLIGHT_STEPS, from + 1) * 4;
-      const p = place - from;
-      const path = unit.motion;
-      const depth = mix(path[a + 2], path[b + 2], p);
-      if ((depth >= 0) !== foreground) continue;
-      const fold = ease(range(0.69, 1, flight));
-      const x = mix(path[a], path[b], p);
-      const y = mix(path[a + 1], path[b + 1], p);
-      const diameter = unit.size * mix(0.96 + depth * 0.28, unit.leading ? 0.75 : 0.9, fold);
-      const entrance = ease(range(0.01, 0.18, flight));
-      const dissolve = 1 - ease(range(unit.docksAt, unit.fadesAt, elapsed));
-      context.globalAlpha = visibility * entrance * dissolve * (foreground ? 1 : 0.64);
-      if (nanites) {
-        const facing = unit.leading ? depth / (0.39 + Math.abs(depth) * 0.61) : depth;
-        const roll = mix(facing, 0.94, fold);
-        const angle = mix(path[a + 3], path[b + 3], p);
-        nanites.draw(context, x, y, diameter, angle, roll, fold, unit.tone,
-          (unit.leading ? 0.77 : 0.62) + 0.22 * fold);
-      } else {
-        context.fillStyle = FALLBACK_TONES[unit.tone];
-        context.fillRect(x - diameter * 0.22, y - diameter * 0.14, diameter * 0.44, diameter * 0.28);
+    if (elapsed + METAL_LEAD_MS < bank.start || !bank.lengths.length) continue;
+    const { x, y, w, h } = bank;
+    context.save();
+    context.clip(bank.rim, "evenodd");
+    if (elapsed >= bank.end) {
+      // Whole: the sector's art within its rim, as the last atlas tile was.
+      context.drawImage(armor, x, y, w, h, x, y, w, h);
+      context.restore();
+      continue;
+    }
+    // The lengths already set, under one clip.
+    let set = -1;
+    while (set + 1 < bank.lengths.length && liquidProgress(bank.lengths[set + 1].front, elapsed) >= 1) set += 1;
+    if (set >= 0) {
+      context.save();
+      context.clip(bank.lengths[set].upTo);
+      context.drawImage(armor, x, y, w, h, x, y, w, h);
+      context.restore();
+    }
+    const metalAt = elapsed + METAL_LEAD_MS;
+    for (let index = set + 1; index < bank.lengths.length; index += 1) {
+      const { front, blobs } = bank.lengths[index];
+      if (metalAt <= front[4]) continue;
+      context.save();
+      context.clip(blobs);
+      if (liquidProgress(front, elapsed) > 0) {
+        context.save();
+        context.beginPath();
+        liquidFrontPath(context, front, elapsed, true);
+        context.clip();
+        context.drawImage(armor, x, y, w, h, x, y, w, h);
+        context.restore();
+      }
+      context.save();
+      if (ring(context, front, metalAt, elapsed, bank)) {
+        context.clip("evenodd");
+        context.drawImage(metal, x, y, w, h, x, y, w, h);
+      }
+      context.restore();
+      const run = front[5] - front[4];
+      const edge = Math.min(LIP_MS, LIP_SHARE * run);
+      const wet = Math.min(WET_MS, WET_SHARE * run);
+      context.save();
+      if (ring(context, front, metalAt - edge, metalAt - wet, bank)) {
+        context.clip("evenodd");
+        context.globalCompositeOperation = "lighter";
+        context.globalAlpha *= 0.45;
+        context.drawImage(metal, x, y, w, h, x, y, w, h);
+      }
+      context.restore();
+      context.save();
+      if (ring(context, front, metalAt, metalAt - edge, bank)) {
+        context.clip("evenodd");
+        context.globalAlpha *= 0.92;
+        context.drawImage(lip, x, y, w, h, x, y, w, h);
+      }
+      context.restore();
+      context.restore();
+    }
+    context.restore();
+  }
+}
+
+/** The liquid metal and its gold lip, baked once from the art with blend modes. */
+function prepareSheets(armor: CanvasImageSource) {
+  const bake = (steps: readonly (readonly [GlobalCompositeOperation, string, number])[]) => {
+    const { canvas, context } = createSheet(ENTRY_ART_WIDTH, ENTRY_ART_HEIGHT);
+    context.drawImage(armor, 0, 0, ENTRY_ART_WIDTH, ENTRY_ART_HEIGHT);
+    for (const [mode, color, alpha] of steps) {
+      context.globalCompositeOperation = mode;
+      context.globalAlpha = alpha;
+      if (color === "art") context.drawImage(armor, 0, 0, ENTRY_ART_WIDTH, ENTRY_ART_HEIGHT);
+      else {
+        context.fillStyle = color;
+        context.fillRect(0, 0, ENTRY_ART_WIDTH, ENTRY_ART_HEIGHT);
       }
     }
+    context.globalAlpha = 1;
+    context.globalCompositeOperation = "destination-in";
+    context.drawImage(armor, 0, 0, ENTRY_ART_WIDTH, ENTRY_ART_HEIGHT);
+    context.globalCompositeOperation = "source-over";
+    return { canvas, context };
+  };
+  const metal = bake([
+    ["multiply", "art", 1],
+    ["multiply", "art", 1],
+    ["multiply", "art", 1],
+    ["color", "#2a78e6", 0.62],
+    ["screen", "#0a1f4a", 1],
+    ["soft-light", "#bfeaff", 0.5],
+  ]);
+  // Fine star glints, fixed in the sheet.
+  const star = metal.context.createRadialGradient(0, 0, 0, 0, 0, 1);
+  star.addColorStop(0, "rgba(255,255,255,1)");
+  star.addColorStop(0.15, "rgba(214,246,255,0.85)");
+  star.addColorStop(1, "rgba(90,170,255,0)");
+  metal.context.globalCompositeOperation = "lighter";
+  for (let index = 0; index < 150; index += 1) {
+    const u = Math.sin(index * 12.9898) * 43758.5453;
+    const v = Math.sin(index * 78.233 + 1.7) * 24634.6345;
+    const px = 40 + (u - Math.floor(u)) * (ENTRY_ART_WIDTH - 80);
+    const py = 10 + (v - Math.floor(v)) * (ENTRY_ART_HEIGHT - 20);
+    const size = 1.6 + 3.4 * ((index * 0.618) % 1) ** 3;
+    metal.context.setTransform(size, 0, 0, size, px, py);
+    metal.context.fillStyle = star;
+    metal.context.fillRect(-1, -1, 2, 2);
+    metal.context.setTransform(size * 4, 0, 0, size * 0.22, px, py);
+    metal.context.fillRect(-1, -1, 2, 2);
+    metal.context.setTransform(size * 0.22, 0, 0, size * 4, px, py);
+    metal.context.fillRect(-1, -1, 2, 2);
   }
-  context.globalAlpha = 1;
+  metal.context.setTransform(1, 0, 0, 1, 0, 0);
+  metal.context.globalCompositeOperation = "destination-in";
+  metal.context.drawImage(armor, 0, 0, ENTRY_ART_WIDTH, ENTRY_ART_HEIGHT);
+  metal.context.globalCompositeOperation = "source-over";
+  const lip = bake([
+    ["color", "#ffc65a", 1],
+    ["screen", "#fff2cf", 0.42],
+  ]);
+  return { metal: metal.canvas, lip: lip.canvas };
 }
 
 function prepareCoreLight() {
@@ -425,10 +458,10 @@ export function createTeloborosEntryPainter(
   const { canvas: silhouette, context: ink } = createSheet(ENTRY_ART_WIDTH, ENTRY_ART_HEIGHT);
   ink.drawImage(armor, 0, 0, ENTRY_ART_WIDTH, ENTRY_ART_HEIGHT);
   const foundation = ink.getImageData(0, 0, ENTRY_ART_WIDTH, ENTRY_ART_HEIGHT);
-  const banks = SECTORS.map((sector) => prepareBank(sector, armor, foundation.data, ink));
+  const banks = SECTORS.map((sector) => prepareBank(sector, foundation.data, ink));
   tintUndersuit(ink, foundation);
   const light = prepareCoreLight();
-  const nanites = createTeloborosNanites();
+  const { metal, lip } = prepareSheets(armor);
   const drawCircuit = createTeloborosCircuit("max");
 
   return (elapsed: number) => {
@@ -440,12 +473,10 @@ export function createTeloborosEntryPainter(
 
     const joined = ease(range(4050, ART_SEATED_MS, elapsed));
     const visibility = 1 - joined;
-    paintParcels(context, nanites, banks, elapsed, false, visibility);
     context.globalAlpha = ease(range(1040, 1740, elapsed)) * visibility * 0.62;
     context.drawImage(silhouette, 0, 0);
     context.globalAlpha = 1;
-    paintBanks(context, banks, elapsed);
-    paintParcels(context, nanites, banks, elapsed, true, visibility);
+    paintLiquid(context, banks, armor, metal, lip, elapsed);
 
     // The bridge has already approved at this point. Only the downstream
     // power circuit is drawn over the chest, bands, tail and bits.

@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import sharp from "sharp";
 import { createTeloborosCircuit } from "../src/components/teloboros-saga/teloboros-circuit.ts";
@@ -121,4 +122,14 @@ test("energy follows the same closed rail when revisiting a pose and leaves the 
     assert.deepEqual(paint(0.66), middle);
   }
   assert.notDeepEqual(max(0.66), ultra(0.66));
+});
+
+test("the suit-ups set as liquid: no page renderer draws nanite cells, delivery trains or flying blades", () => {
+  // Owner, 2026-12-02: 「ナノマシン装着はレクソナンスの様な液体型」. The cell
+  // module above stays a tested asset, but neither suit-up draws it.
+  for (const file of ["teloboros-assembly-engine.ts", "teloboros-entry-formation.ts", "teloboros-liquid.ts"]) {
+    const source = readFileSync(new URL("../src/components/teloboros-saga/" + file, import.meta.url), "utf8");
+    assert.doesNotMatch(source, /teloboros-nanites|teloboros-nanite-transport|drawSeamNanites|drawSeatingBlades|astra18-cells/, file);
+    assert.match(source, /rexonance-liquid-front|teloboros-liquid/, file + " uses the Rexonance liquid front");
+  }
 });
