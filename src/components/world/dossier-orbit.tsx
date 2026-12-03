@@ -80,6 +80,9 @@ export function DossierOrbit({
   const sideArt = sideArtFor(pathname);
   const navRef = useRef<HTMLElement | null>(null);
   const quietPart = useRef<string | null>(null);
+  // The part this page opened on without an anchor (人物紹介, or 変身記録 on
+  // the rider side): Back to the page's first entry returns there.
+  const openingPart = useRef(PROFILE_PART);
   // The form art the figure changes to for 変身記録 (the first record's own
   // picture, read from the page once it is there).
   const [formArt, setFormArt] = useState<string | null>(sideArt);
@@ -218,6 +221,7 @@ export function DossierOrbit({
       );
     if (!opened) return;
     quietPart.current = "form-records";
+    openingPart.current = "form-records";
     setTurn(orbitShortWay(formsAt, count));
     onPart("form-records");
     // Once, on mount: later choices are the visitor's.
@@ -235,7 +239,7 @@ export function DossierOrbit({
       const { part: now, parts: list, onPart: choose } = live.current;
       let id: string;
       try {
-        id = decodeURIComponent(hash.slice(1)) || PROFILE_PART;
+        id = decodeURIComponent(hash.slice(1)) || openingPart.current;
       } catch {
         return;
       }
