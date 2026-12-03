@@ -2030,3 +2030,24 @@ html[data-world-effects="economy"] .cine-stage.is-complete .cine-editorial-word 
     box-shadow: none;
   }
 }
+
+/* Owner (2026-12-03: 「320幅の崩れを直して」): on phones under 360px the
+   final card's caption stays on one line under the logo instead of wrapping
+   up into it, and ENTER THE WORLD keeps to one line. The flame and the logo
+   are untouched. */
+@media (max-width: 359px) and (orientation: portrait) {
+  .cine-stage .cine-title-caption:not(#opr) {
+    --op-caption-track: 0.04em;
+    flex-wrap: nowrap;
+    gap: 10px;
+    font-size: 12px;
+    letter-spacing: 0.05em;
+    white-space: nowrap;
+  }
+  .cine-stage .cine-replay-slot > .cine-btn.cine-btn-primary:not(#opr) {
+    letter-spacing: 0.14em;
+  }
+  .cine-stage .cine-replay-slot > .cine-btn.cine-btn-primary:not(#opr) > span {
+    white-space: nowrap;
+  }
+}

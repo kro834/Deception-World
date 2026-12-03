@@ -1307,3 +1307,25 @@ main.exhibition-room-curated {
     box-shadow: none;
   }
 }
+
+/* Owner (2026-12-03: 「320幅の崩れを直して」): under 360px the top bar's
+   menu button stays whole on screen and the room title keeps to one line. */
+@media (max-width: 359px) {
+  .exhibition-page > header.gallery-topbar {
+    gap: 6px;
+    padding-inline: max(10px, env(safe-area-inset-left)) max(10px, env(safe-area-inset-right));
+  }
+  html[data-family="gallery"] body .exhibition-page > header.gallery-topbar > a.gallery-brand {
+    column-gap: 8px;
+    min-width: 0;
+  }
+  .exhibition-page .gallery-topbar-actions {
+    gap: 4px;
+  }
+  .exhibition-page .gallery-topbar-actions > a {
+    padding-inline: 7px;
+  }
+  .exhibition-room-curated .exhibition-room-heading h1 {
+    font-size: 27px;
+  }
+}

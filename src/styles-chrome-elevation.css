@@ -1964,6 +1964,30 @@ html
   }
 }
 
+/* Owner (2026-12-03: 「320幅の崩れを直して」): under 360px, where no spot is
+   clear of the words, a button that would rest over body text rests tucked
+   at the nearer side edge, as it is drawn while the page scrolls (34px on
+   screen, still taking taps). zeus-button.tsx sets data-rest-tuck and the
+   tuck's side and distance; a drop, a hold, its own navigation and keyboard
+   focus bring it whole. */
+@media (max-width: 359px) {
+  html
+    body
+    .zeus-button[data-rest-tuck="true"]:not([data-dragging="true"]):not([data-holding="true"]):not(
+      [data-navigating="true"]
+    ):not(:focus-visible) {
+    transform: translate3d(
+        calc(
+          -50% + var(--zeus-tuck-x, 0px) + var(--zeus-tuck-side, 1) *
+            (var(--zeus-button-size) / 2 - 34px)
+        ),
+        -50%,
+        0
+      )
+      scale(1);
+  }
+}
+
 /* Reduced motion: no slide. It stays at its spot and only draws smaller
    while the page scrolls. */
 @media (prefers-reduced-motion: reduce) {

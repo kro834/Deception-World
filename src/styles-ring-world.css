@@ -1187,8 +1187,10 @@ html[data-family="world"]:not(#r):not(#r):not(#r):not(#r):not(#r)
   }
 }
 
-/* ---------- 3. The special sites' doors: four on a ring, ファーフロム
-   (last, a little larger, as the owner set it) at the centre ---------- */
+/* ---------- 3. The special sites' doors: five on a ring (S-QUASAR at the
+   bottom), ファーフロム (a little larger, as the owner set it) at the centre.
+   The doors are placed by name below, since ファーフロム is not the fifth
+   link. ---------- */
 html[data-family="world"]:not(#r):not(#r):not(#r):not(#r):not(#r)
   body
   main.site-shell
@@ -1239,6 +1241,30 @@ html[data-family="world"]:not(#r):not(#r):not(#r):not(#r):not(#r) body .ws-doors
 html[data-family="world"]:not(#r):not(#r):not(#r):not(#r):not(#r) body .ws-doors > :nth-child(5) {
   --ring-x: 0;
   --ring-y: 0;
+}
+
+html[data-family="world"]:not(#r):not(#r):not(#r):not(#r):not(#r) body .ws-doors > a.is-teloboros {
+  --ring-x: 0;
+  --ring-y: 1;
+}
+
+html[data-family="world"]:not(#r):not(#r):not(#r):not(#r):not(#r) body .ws-doors > a.is-far-from {
+  --ring-x: 0;
+  --ring-y: 0;
+}
+
+/* Owner (2026-12-03: 「320幅の崩れを直して」): under 360px the door names may
+   run wider than their doors so they keep to two lines and stay apart. */
+@media (max-width: 359px) {
+  html[data-family="world"]:not(#r):not(#r):not(#r):not(#r):not(#r) body main.site-shell > footer > .ws-doors > a:not(.is-far-from) > span {
+    max-width: 170%;
+  }
+  html[data-family="world"]:not(#r):not(#r):not(#r):not(#r):not(#r) body main.site-shell > footer > .ws-doors > a.is-teloboros > span {
+    max-width: 260%;
+  }
+  html[data-family="world"]:not(#r):not(#r):not(#r):not(#r):not(#r) body main.site-shell > footer > .ws-doors > a.is-far-from > span {
+    max-width: 210%;
+  }
 }
 
 html[data-family="world"]:not(#r):not(#r):not(#r):not(#r):not(#r)

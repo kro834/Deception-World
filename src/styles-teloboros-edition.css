@@ -462,6 +462,8 @@
   .tb-page.tb-page .tb-speed { display: grid; gap: 0 3px; }
   .tb-page.tb-page .tb-speed span:first-child { margin: 0 0 3px; }
   .tb-page.tb-page .tb-speed strong { font-size: 21px; }
+  /* Owner (2026-12-03: 「320幅の崩れを直して」): the wordmark sits clear of the hero art. */
+  .tb-page.tb-page .tb-hero-copy { margin-top: 6px; }
 }
 @media (min-width: 580px) and (max-height: 540px) and (orientation: landscape) {
   .tb-page.tb-page { --tb-nav-height: 52px; }

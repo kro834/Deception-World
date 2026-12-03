@@ -1721,7 +1721,21 @@ html[data-family="library"]
 
 @media (max-width: 340px) {
   html[data-family="library"] body .ring-cast-orbit {
-    --ring-r: calc(50vw - var(--ring-item) / 2 - 14px);
+    /* Owner (2026-12-03: 「320幅の崩れを直して」): smaller keys on a
+       ring kept 20px in from the edge, so the outer names stay on screen. */
+    --ring-item: 50px;
+    --ring-r: calc(50vw - var(--ring-item) / 2 - 20px);
+  }
+
+  html[data-family="library"] body .ring-cast-name {
+    font-size: 11px;
+  }
+}
+
+/* Owner (2026-12-03: 「320幅の崩れを直して」): the 資料室 pill keeps clear of the logo. */
+@media (max-width: 359px) {
+  html[data-family="library"] body .library-page > header.library-topbar > a:not(#ring-x#ring-x) {
+    letter-spacing: 0.1em;
   }
 }
 /* ==========================================================================
