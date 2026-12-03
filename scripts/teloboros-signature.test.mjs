@@ -141,7 +141,12 @@ test("形態の切り替えは原文の形態段階だけを見せ、ページ�
     const visible = html.replace(/<[^>]+>/g, "\u0001").split("\u0001").map((text) => unescape(text)).filter((text) => text.trim());
     const allowed = new Set([
       stages.heading, "マックス", "ウルトラ", "二つの形態を並べて比較",
-      ...nameBreaks.nameWords(name).map((word) => word.text), ...paragraphs, ...rows.flatMap((row) => [row.label, row.normal, row.ultra]),
+      // A short word stays with the one before it, so both names break at the same places.
+      ...nameBreaks.nameWords(name).reduce((words, word) => {
+        if (word.protected && words.length) words[words.length - 1] += word.text;
+        else words.push(word.text);
+        return words;
+      }, []), ...paragraphs, ...rows.flatMap((row) => [row.label, row.normal, row.ultra]),
     ]);
     for (const text of visible) assert.ok(allowed.has(text), text);
   }
@@ -152,6 +157,12 @@ test("形態の切り替えは原文の形態段階だけを見せ、ページ�
   assert.match(forms, /import \{ ultraStarsAllowed, useUltraStars \} from "\.\/teloboros-ultra";/);
   assert.match(forms, /if \(!figure \|\| !ultraStarsAllowed\(\)\) \{\s*stars\.stop\(\);\s*setDisplayed\(form\);/);
   assert.match(forms, /kind: form === "ultra" \? "gather" : "disperse"/);
+  for (const form of ["max", "ultra"]) {
+    const html = renderToStaticMarkup(React.createElement(TeloborosForms, { form, onFormChange() {} }));
+    const words = [...html.match(/<h3 class="tb-forms__name">(.*?)<\/h3>/)[1].matchAll(/<span>([^<]*)<\/span>/g)].map((match) => match[1]);
+    assert.deepEqual(words.slice(0, 2), ["仮面ライダー", "レクソナンスサーガ\u3000"], form);
+    assert.equal(words.length, 3, form);
+  }
   // The drawer asks for no picture until it is opened.
   assert.match(forms, /\{comparing \? \(/);
 });

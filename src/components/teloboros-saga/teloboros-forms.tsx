@@ -27,7 +27,13 @@ const FORM_COPY = Object.fromEntries(
       {
         title: entry.title.replace(/^《\u3000|\u3000》$/g, ""),
         // Lines break only between the name's words; every character stays.
-        words: nameWords(entry.title.replace(/^《\u3000|\u3000》$/g, "")).map((word) => word.text),
+        // A short word stays with the one before it (レクソナンスサーガ,
+        // エスクエーサー・ウルトラ), so both names break at the same places.
+        words: nameWords(entry.title.replace(/^《\u3000|\u3000》$/g, "")).reduce<string[]>((words, word) => {
+          if (word.protected && words.length) words[words.length - 1] += word.text;
+          else words.push(word.text);
+          return words;
+        }, []),
         paragraphs: entry.blocks.map((block) => block.text),
       },
     ];
@@ -189,23 +195,37 @@ export function TeloborosForms({ form, onFormChange }: { form: TeloborosForm; on
             <div className="tb-forms__pair" role="group" aria-label={PICK_LABEL}>
               {FORM_KEYS.map((key) => (
                 <article key={key} data-selected={form === key} data-key={key}>
-                  <img
-                    src={TELOBOROS_FORMS[key].portrait}
-                    srcSet={TELOBOROS_FORMS[key].srcSet}
-                    sizes="(max-width: 700px) 44vw, 300px"
-                    width={PORTRAIT.width}
-                    height={PORTRAIT.height}
-                    alt={TELOBOROS_FORMS[key].alt}
-                    loading="lazy"
-                    decoding="async"
-                  />
+                  <span className="tb-forms__mini">
+                    <img
+                      src={TELOBOROS_FORMS[key].portrait}
+                      srcSet={TELOBOROS_FORMS[key].srcSet}
+                      sizes="(max-width: 700px) 40vw, 240px"
+                      width={PORTRAIT.width}
+                      height={PORTRAIT.height}
+                      alt={TELOBOROS_FORMS[key].alt}
+                      loading="lazy"
+                      decoding="async"
+                    />
+                  </span>
                   <h3><FormName form={key} /></h3>
-                  <Figures form={key} />
                   <button type="button" aria-pressed={form === key} onClick={(event) => choose(key, event.detail === 0)}>
                     {TELOBOROS_FORMS[key].label}
                   </button>
                 </article>
               ))}
+              {/* One table for the pair: each value beside its counterpart. */}
+              <dl className="tb-forms__versus">
+                {FORM_FIGURES.map((figure) => (
+                  <div key={figure.label}>
+                    <dt>{figure.label}</dt>
+                    {FORM_KEYS.map((key) => (
+                      <dd key={key} data-key={key} style={{ "--tb-gauge": figure[key].gauge === "open" ? 1 : figure[key].gauge } as CSSProperties}>
+                        {figure[key].value}
+                      </dd>
+                    ))}
+                  </div>
+                ))}
+              </dl>
             </div>
           ) : null}
         </details>
