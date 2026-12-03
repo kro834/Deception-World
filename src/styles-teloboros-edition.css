@@ -2367,3 +2367,24 @@
   text-shadow: none;
 }
 .tb-page.tb-page.tb-page .tb-assembly h2 { color: var(--tbt-text-1); background: none; -webkit-text-fill-color: currentColor; text-shadow: none; }
+
+/* ---------- 設定資料: the relay trunk runs down the right (2026-12-04) ----------
+   The left of every part belongs to the site's amber pulley chain; two rails
+   35px apart read as a mistake. The trunk, its nodes and the entries' stubs
+   are on the right at every width now (phones already had them there). */
+@media (min-width: 701px) {
+  .tb-page.tb-page .teloboros-archive__chapters { --relay-pad: clamp(30px, 3vw, 46px); --relay-x: 9px; padding-left: 0; padding-right: var(--relay-pad); }
+  .tb-page.tb-page .teloboros-archive__chapters::before { left: auto; right: var(--relay-x); margin: 0 -.75px 0 0; }
+  .tb-page.tb-page .teloboros-archive__chapter summary::after { left: auto; right: calc(var(--relay-x) - var(--relay-pad)); margin: -6.5px -6.5px 0 0; }
+  .tb-page.tb-page .teloboros-archive__chapter[open] summary::after { margin: -13px -13px 0 0; }
+  .tb-page.tb-page .teloboros-archive__entry { max-width: none; }
+  .tb-page.tb-page .teloboros-archive__entry > * { max-width: 44em; }
+  .tb-page.tb-page .teloboros-archive__entry::before {
+    left: auto;
+    right: calc(var(--relay-x) - var(--relay-pad) - var(--relay-body) - 3.5px);
+    width: calc(var(--relay-pad) + var(--relay-body) - var(--relay-x) + 14px);
+    background:
+      radial-gradient(circle at calc(100% - 3.5px) 50%, #2a79a8 0 3px, transparent 3.6px),
+      linear-gradient(#2a79a8, #2a79a8) left center / 100% 1px no-repeat;
+  }
+}
