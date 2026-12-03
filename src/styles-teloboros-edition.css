@@ -2351,8 +2351,10 @@
   text-shadow: none;
 }
 .tb-page.tb-page.tb-page :is(.tb-overview h2, .teloboros-archive__header h2) { color: var(--tb-reading-ink); }
-.tb-page.tb-page.tb-page :is(.tb-overview h2, .tb-forms h2, .teloboros-specs__header h2, .tb-finishers h2, .teloboros-archive__header h2)::before { content: none; }
-.tb-page.tb-page.tb-page :is(.tb-overview h2, .tb-forms h2, .teloboros-specs__header h2, .tb-finishers h2, .teloboros-archive__header h2)::after {
+.tb-page.tb-page.tb-page.tb-page :is(.tb-overview h2, .tb-forms h2, .teloboros-specs__header h2, .tb-finishers h2, .teloboros-archive__header h2)::before { content: none; animation: none; }
+/* (One class more than the glints' own rule, whose :is() list counts as its
+   heaviest member: the accent must not inherit a held glint's keyframes.) */
+.tb-page.tb-page.tb-page.tb-page :is(.tb-overview h2, .tb-forms h2, .teloboros-specs__header h2, .tb-finishers h2, .teloboros-archive__header h2)::after {
   position: absolute;
   inset: auto auto -.36em .06em;
   z-index: auto;
@@ -2370,7 +2372,7 @@
   pointer-events: none;
   content: "";
 }
-.tb-page.tb-page.tb-page :is(.tb-overview h2, .teloboros-archive__header h2)::after { border-color: #1688c4 #5b55d6 #c9204e #1688c4; }
+.tb-page.tb-page.tb-page.tb-page :is(.tb-overview h2, .teloboros-archive__header h2)::after { border-color: #1688c4 #5b55d6 #c9204e #1688c4; }
 @media (min-width: 1100px) {
   .tb-page.tb-page.tb-page :is(.teloboros-specs__header, .teloboros-archive__header) h2 { font-size: clamp(32px, 22cqi, 64px); }
 }
