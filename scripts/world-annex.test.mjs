@@ -57,6 +57,21 @@ test("world-home preserves its layout and copy outside explicitly approved edits
   assert.match(dialBlock, /RIDERS\.map\(\(r, i\) =>/);
   assert.match(dialBlock, /\["--ring-turn" as string\]: riderTab/);
   assert.match(dialBlock, /className=\{i === riderTab \? "is-on" : undefined\}/);
+  // Owner (2026-12-03): 「案３と案５を実装して」 (案５, 手首で裏返す) — the
+  // 六詠 ring's portraits II to VI each gain one rider face after their name
+  // (<CastTurnFace member=… />) and the ring gains its turn edges after VI
+  // (<CastTurnEdges group="rikuei" />). ゼウス has no rider art and no face.
+  // Exactly those six lines are removed here, so every pin below still reads
+  // the page as it was; scripts/cast-turn.test.mjs covers the faces.
+  const castTurnFace = / {20}<CastTurnFace member="(rex-loi|shuza|lejas|opus|reemu)" \/>\n/g;
+  const castTurnEdges = / {18}<CastTurnEdges group="rikuei" \/>\n/;
+  assert.deepEqual(
+    [...homeView.matchAll(castTurnFace)].map((match) => match[1]),
+    ["rex-loi", "shuza", "lejas", "opus", "reemu"],
+    "one rider face each for II to VI, in ring order",
+  );
+  assert.equal(homeView.split(castTurnEdges).length, 2, "the ring's turn edges, once");
+  assert.doesNotMatch(homeView, /CastTurnFace member="zeus"/);
   // Owner (2026-11-30): 「第五の"犬"シエルを追加して」 — the Dogs tab gains one
   // artwork card for the fifth Dog, after Varg's (his page was then removed
   // whole: the card opens his original form enlarged). Exactly that block is
@@ -146,6 +161,8 @@ test("world-home preserves its layout and copy outside explicitly approved edits
       '              <div className="rider-line" aria-hidden="true">\n                <span />\n              </div>\n',
     )
     .replace(fifthDog, "")
+    .replace(castTurnFace, "")
+    .replace(castTurnEdges, "")
     .replace(episodePageLink, "")
     .replace(sealedEpisodeCard, "")
     .replace(sealedEpisodeConst, "")

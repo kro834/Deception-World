@@ -228,3 +228,62 @@ test("the phone 六詠 ring keeps its approved geometry; the desktop ring its sh
   assert.match(desktop, /top: calc\(50% \+ var\(--ring-y\) \* var\(--rk-ring-r, 38%\) - var\(--rk-ring-item, 22\.5%\) \/ 2\);/);
   assert.match(desktop, /width: var\(--rk-ring-item, 22\.5%\);/);
 });
+
+test("the ring: II to VI carry one rider face inside their own link, ゼウス none", () => {
+  const home = read("src/components/world/world-home.tsx");
+  const start = home.indexOf('id="manager-panel-0"');
+  const ring = home.slice(start, home.indexOf('id="manager-panel-1"', start));
+  const links = [...ring.matchAll(/<GuardedLink\n[\s\S]*?\n {18}<\/GuardedLink>\n/g)].map((m) => m[0]);
+  assert.equal(links.length, 6);
+  assert.doesNotMatch(links[0], /CastTurnFace/, "ゼウス");
+  const keys = ["rex-loi", "shuza", "lejas", "opus", "reemu"];
+  links.slice(1).forEach((link, i) => {
+    assert.match(link, new RegExp(`to="/managers/${keys[i]}"`));
+    assert.match(link, new RegExp(`<b>[^<]+</b>\\n {20}<CastTurnFace member="${keys[i]}" />\\n {18}</GuardedLink>`));
+  });
+  assert.match(ring, /<\/GuardedLink>\n {18}<CastTurnEdges group="rikuei" \/>\n {16}<\/div>/);
+});
+
+test("the turn animates transform and opacity only, once a second, from constant keyframes", async () => {
+  const engine = read("src/lib/turn-card-engine.ts");
+  assert.match(engine, /export const TURN_MS = 640;/);
+  assert.match(engine, /export const TURN_STAGGER_MS = 120;/);
+  assert.match(engine, /export const TURN_THROTTLE_MS = 1000;/);
+  assert.match(engine, /export const DRAG_COMMIT = 0\.28;/);
+  assert.match(engine, /export const REDUCED_FADE_MS = 180;/);
+  const frames = [...engine.matchAll(/export const (KF_[A-Z_]+): Frames = (\[[\s\S]*?\]);\n/g)];
+  assert.ok(frames.length >= 15);
+  for (const [, name, body] of frames) {
+    const props = [...body.matchAll(/(\w+):/g)].map((m) => m[1]).filter((p) => p !== "offset");
+    assert.ok(props.every((p) => p === "transform" || p === "opacity"), `${name}: ${props}`);
+  }
+  // No per-frame loop; the engine never schedules frames of its own.
+  assert.doesNotMatch(engine, /requestAnimationFrame|setInterval/);
+  assert.doesNotMatch(engine, /from\s+["'][^"']*(?:rider-page|manager-stub|search-data|lejas-page|episode-pages-data)["']/);
+  for (const file of ["src/components/turn-card/turn-face.tsx", "src/components/turn-card/turn-edges.tsx"]) {
+    assert.doesNotMatch(read(file), /from\s+["'][^"']*(?:rider-page|manager-stub|search-data|lejas-page|episode-pages-data)["']/, file);
+  }
+});
+
+test("the turn's stylesheet: no 3D context, no filter animation, no red; reduced motion and economy", () => {
+  const css = read("src/styles-turn-card.css").replace(/\/\*[\s\S]*?\*\//g, "");
+  assert.doesNotMatch(css, /preserve-3d|backface-visibility/);
+  assert.doesNotMatch(css, /@keyframes/);
+  assert.doesNotMatch(css, /transition:[^;]*(filter|backdrop)/);
+  assert.doesNotMatch(css, /#f00\b|#ff0000|\bred\b|rgb\(\s*2[0-5]\d[ ,]+[0-6]?\d[ ,]+[0-6]?\d\s*[/)]/i);
+  assert.match(css, /@media \(prefers-reduced-motion: reduce\) \{\n {2}\.turn-3d \{\n {4}display: none !important;/);
+  assert.match(css, /html\[data-world-effects="economy"\] \.turn-3d \{\n {2}display: none !important;/);
+  // The side not shown is display: none, so its lazy picture is never fetched.
+  assert.match(css, /:not\(\[data-side="rider"\]\)[^{]*\.turn-face\s*\.turn-rest \{\s*display: none;/);
+  assert.match(css, /html\[data-family="world"\]\[data-side="rider"\][^{]*> \.signal:has\(> \.turn-face\)\s*> img \{\s*display: none;/);
+  // The sheet joins the World's section bundle after ring-world, and the EP pages.
+  assert.match(read("src/styles-world-section-chrome.css"), /@import "\.\/styles-ring-world\.css";\n@import "\.\/styles-turn-card\.css";\n$/);
+  const world = read("src/routes/world.tsx");
+  assert.match(world, /\{ rel: "stylesheet", href: ringWorldCssUrl \},\n(?: {8}\/\/[^\n]*\n)* {8}\{ rel: "stylesheet", href: turnCardCssUrl \},\n {8}\{ rel: "stylesheet", href: worldMirageCssUrl \},/);
+  assert.match(world, /ringWorldCssUrl,\n {14}turnCardCssUrl,\n {12}\],/);
+});
+
+test("the route cover lifts the face a turning card shows", () => {
+  const gate = read("src/components/load-gate.tsx");
+  assert.match(gate, /link\?\.querySelector\("\[data-turn-card\]"\)\n\s*\? \[\.\.\.link\.querySelectorAll<HTMLImageElement>\("img"\)\]\.find\(isShownImage\)/);
+});

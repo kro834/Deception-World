@@ -1,8 +1,3 @@
-                aria-label="表示中のポスター"
-                aria-live={locked || posterControlsFocused ? "polite" : "off"}
-                aria-atomic="true"
-                aria-busy={shuffling || posterResetting}
-              >
                 {String(poster + 1).padStart(2, "0")} / {String(POSTERS.length).padStart(2, "0")}
               </output>
               {posterFailure !== null && (
@@ -235,6 +230,7 @@
                     <span>II</span>
                     <i />
                     <b>レックス・ロワ</b>
+                    <CastTurnFace member="rex-loi" />
                   </GuardedLink>
                   <GuardedLink
                     className="signal has-visual is-accessible"
@@ -256,6 +252,7 @@
                     <span>III</span>
                     <i />
                     <b>シュザ</b>
+                    <CastTurnFace member="shuza" />
                   </GuardedLink>
                   <GuardedLink
                     className="signal has-visual is-accessible lejas-signal"
@@ -277,6 +274,7 @@
                     <span>IV</span>
                     <i />
                     <b>レジャス</b>
+                    <CastTurnFace member="lejas" />
                   </GuardedLink>
                   <GuardedLink
                     className="signal has-visual is-accessible is-face-safe"
@@ -298,6 +296,7 @@
                     <span>V</span>
                     <i />
                     <b>オパス</b>
+                    <CastTurnFace member="opus" />
                   </GuardedLink>
                   <GuardedLink
                     className="signal has-visual is-accessible"
@@ -319,7 +318,9 @@
                     <span>VI</span>
                     <i />
                     <b>リームー</b>
+                    <CastTurnFace member="reemu" />
                   </GuardedLink>
+                  <CastTurnEdges group="rikuei" />
                 </div>
               </div>
             ) : managerTab === 1 ? (
@@ -539,3 +540,4 @@
                   </h3>
                 ))}
               </div>
+              <div className="world-column-summary-stack">

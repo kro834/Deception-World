@@ -539,3 +539,4 @@ const EPISODES: EpisodeRecord[] = [
         pos: "50% 12%",
         alt: "夜明護尊",
         width: 736,
+        height: 976,

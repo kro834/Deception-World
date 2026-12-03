@@ -2401,6 +2401,7 @@ export function WorldHome() {
                     <span>II</span>
                     <i />
                     <b>レックス・ロワ</b>
+                    <CastTurnFace member="rex-loi" />
                   </GuardedLink>
                   <GuardedLink
                     className="signal has-visual is-accessible"
@@ -2422,6 +2423,7 @@ export function WorldHome() {
                     <span>III</span>
                     <i />
                     <b>シュザ</b>
+                    <CastTurnFace member="shuza" />
                   </GuardedLink>
                   <GuardedLink
                     className="signal has-visual is-accessible lejas-signal"
@@ -2443,6 +2445,7 @@ export function WorldHome() {
                     <span>IV</span>
                     <i />
                     <b>レジャス</b>
+                    <CastTurnFace member="lejas" />
                   </GuardedLink>
                   <GuardedLink
                     className="signal has-visual is-accessible is-face-safe"
@@ -2464,6 +2467,7 @@ export function WorldHome() {
                     <span>V</span>
                     <i />
                     <b>オパス</b>
+                    <CastTurnFace member="opus" />
                   </GuardedLink>
                   <GuardedLink
                     className="signal has-visual is-accessible"
@@ -2485,7 +2489,9 @@ export function WorldHome() {
                     <span>VI</span>
                     <i />
                     <b>リームー</b>
+                    <CastTurnFace member="reemu" />
                   </GuardedLink>
+                  <CastTurnEdges group="rikuei" />
                 </div>
               </div>
             ) : managerTab === 1 ? (
@@ -3241,6 +3247,8 @@ export function WorldHome() {
   );
 }
 import { dossierImage } from "@/lib/dossier-images";
+import { CastTurnFace } from "@/components/turn-card/turn-face";
+import { CastTurnEdges } from "@/components/turn-card/turn-edges";
 import {
   episodeThumbnail,
   managerThumbnail,
