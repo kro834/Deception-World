@@ -536,14 +536,22 @@ export function episodePage(no: string): EpisodePage | undefined {
   return EPISODE_PAGES.find((page) => page.no === no);
 }
 
+/** Titles announced ahead of an episode's page; its story stays hidden. */
+const UPCOMING_EPISODE_TITLES: Readonly<Record<string, string>> = {
+  "07": "RAGNAROK",
+};
+
 export function episodeNeighbours(no: string) {
   const index = EPISODE_PAGES.findIndex((page) => page.no === no);
+  const upcomingNo =
+    index === EPISODE_PAGES.length - 1 ? String(Number(no) + 1).padStart(2, "0") : undefined;
   return {
     previous: index > 0 ? EPISODE_PAGES[index - 1] : undefined,
     next: index >= 0 ? EPISODE_PAGES[index + 1] : undefined,
     /** The number after the last published page, for its "coming" teaser. */
-    upcomingNo:
-      index === EPISODE_PAGES.length - 1 ? String(Number(no) + 1).padStart(2, "0") : undefined,
+    upcomingNo,
+    /** That episode's title, once it is announced. */
+    upcomingTitle: upcomingNo ? UPCOMING_EPISODE_TITLES[upcomingNo] : undefined,
   };
 }
 

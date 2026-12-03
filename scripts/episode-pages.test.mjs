@@ -49,7 +49,7 @@ test("each feature page's art exists in public/", () => {
 test("the story comes from WORLD_EPISODE_NOTES, not from text written into the page", () => {
   assert.match(pages, /import \{ WORLD_EPISODE_NOTES, type WorldAnnexLine \} from "\.\/world-annex-data\.ts"/);
   assert.doesNotMatch(pages, /synopsis: \[/);
-  // EP1 to EP6 have notes. EP7 has none, so EP6's teaser keeps its title hidden.
+  // EP1 to EP6 have notes. EP7 has none: EP6's teaser shows its announced title only.
   for (const no of ["01", "02", "03", "04", "05", "06"]) assert.match(annex, new RegExp(`no: "${no}",`));
   assert.doesNotMatch(annex, /no: "07",/);
   assert.match(page, /あらすじは公開準備中です。/);

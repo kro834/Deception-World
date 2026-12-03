@@ -256,7 +256,7 @@ export function EpisodePage({ no }: { no: string }) {
   useWorldMode();
   const page = episodePage(no);
   if (!page) return null;
-  const { previous, next, upcomingNo } = episodeNeighbours(no);
+  const { previous, next, upcomingNo, upcomingTitle } = episodeNeighbours(no);
   const style = { "--ep-tone": page.tone } as CSSProperties;
 
   return (
@@ -439,6 +439,11 @@ export function EpisodePage({ no }: { no: string }) {
           <div className="ep-next-body">
             <div className="ep-next-copy">
               <p className="ep-next-no">EP.{upcomingNo}</p>
+              {upcomingTitle ? (
+                <h3>
+                  <span lang="en">{upcomingTitle}</span>
+                </h3>
+              ) : null}
               <p className="ep-pending">情報解禁まで、今しばらくお待ちください。</p>
             </div>
             <GlimpsePlaceholder no={upcomingNo} />

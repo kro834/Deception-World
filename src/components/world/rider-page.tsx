@@ -61,6 +61,8 @@ type RiderDossier = {
   facts: { dt: string; dd: string }[];
   sections: { no: string; kicker: string; title: string; body: string[] }[];
   forms: RiderDossierForm[];
+  /** A form announced by name only; its record stays sealed. */
+  sealedForm?: { pill: string; name: string; system: string };
   civilian: { name: string; kicker: string; body: string; cv?: string };
   partner?: {
     name: string;
@@ -1477,6 +1479,11 @@ export const RIDER_DOSSIERS: RiderDossier[] = [
         ],
       },
     ],
+    sealedForm: {
+      pill: "ラグナロク",
+      name: "サイファー　ラグナロク",
+      system: "エクスサーガドライバー × ラグナロクコア",
+    },
     civilian: {
       name: "リュシアン・ヴァレール",
       kicker: "変身者",
@@ -1800,6 +1807,14 @@ export function RiderPage({ id }: { id: string }) {
                   </b>
                 </a>
               ))}
+              {rider.sealedForm ? (
+                <a href="#form-record-sealed" className="is-sealed">
+                  <i aria-hidden="true">{String(pickupForms.length + 1).padStart(2, "0")}</i>
+                  <b>
+                    <NameText value={rider.sealedForm.pill} seams />
+                  </b>
+                </a>
+              ) : null}
             </nav>
           ) : null}
           {pickupForms.map((form, index) => (
@@ -1835,6 +1850,26 @@ export function RiderPage({ id }: { id: string }) {
               }}
             />
           ))}
+          {rider.sealedForm ? (
+            <section
+              className="dossier-sealed-form"
+              id="form-record-sealed"
+              aria-labelledby="form-record-sealed-title"
+            >
+              <p className="dossier-sealed-form-no">
+                FORM RECORD {String(pickupForms.length + 1).padStart(2, "0")}
+              </p>
+              <h3 id="form-record-sealed-title">
+                <span>仮面ライダー</span>
+                <b>{rider.sealedForm.name}</b>
+              </h3>
+              <p className="dossier-sealed-form-system">{rider.sealedForm.system}</p>
+              <p className="dossier-sealed-form-pending">情報解禁まで、今しばらくお待ちください。</p>
+              <span className="dossier-sealed-form-mark" aria-hidden="true">
+                NO SIGNAL
+              </span>
+            </section>
+          ) : null}
         </div>
       ) : null}
       {rider.special ? (
