@@ -581,6 +581,57 @@
   width: 300px;
 }
 
+/* ---------------------------------------------------------------- a form */
+/* A form's window: the archive's own thumbnail (240 px, as /search shows it)
+   as a smaller card, under half the hole, so it stays sharp enough, and the
+   form's name under it. */
+.wp-head.is-form .wp-head-orbit {
+  top: 216px;
+}
+
+.wp-head.is-form .wp-head-orbit.is-outer {
+  display: none;
+}
+
+.wp-head.is-form .wp-head-orbit.is-inner {
+  width: 236px;
+  height: 236px;
+  margin: -118px 0 0 -118px;
+  box-shadow: inset 0 0 0 1px rgb(var(--wp-tone) / 0.22);
+}
+
+.wp-head.is-form .wp-head-card {
+  width: 120px;
+  height: 160px;
+  margin: 108px auto 0;
+  border-radius: 16px;
+  background: #07111e;
+  box-shadow:
+    0 0 0 1.5px rgb(var(--wp-tone) / 0.55),
+    0 14px 32px rgb(0 0 0 / 0.5);
+}
+
+.wp-head.is-form .wp-head-card::after {
+  background: linear-gradient(0deg, rgb(5 10 19 / 0.6), transparent 30%);
+}
+
+.wp-head.is-form .wp-head-focus {
+  top: 216px;
+}
+
+/* Positioned, so it is drawn over the record's ground. */
+.wp-head-form {
+  position: relative;
+  margin: 10px 20px 0;
+  font-family: "Zen Kaku Gothic New", var(--font-sans, "Noto Sans JP", sans-serif);
+  font-size: 19px;
+  font-weight: 800;
+  line-height: 1.3;
+  letter-spacing: 0.04em;
+  text-align: center;
+  color: color-mix(in srgb, rgb(var(--wp-tone)) 72%, #fff);
+}
+
 /* A sentence after a held one waits too: the text is read in order. */
 .wp-head-text [data-wp-block].is-held ~ [data-wp-block] {
   opacity: 0;
@@ -665,6 +716,12 @@ html[data-world-effects="economy"] .wp-head [data-wp-block] {
   z-index: 2;
   bottom: auto;
   pointer-events: auto;
+}
+
+/* Pinned to the screen where the record gives it a place (the form
+   archive's toolbar, or above the page's floating button). */
+.wp-return.is-pinned {
+  bottom: auto;
 }
 
 .wp-return.is-stacked {

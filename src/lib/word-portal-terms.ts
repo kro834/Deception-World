@@ -9,6 +9,8 @@
 // - Places and glossary terms (batch 2): /world's 舞台 and 用語集 entries, at the
 //   anchors the record context and the site search already link
 //   (#wa-location-…, #wa-term-…).
+// - Forms (batch 2): the archive forms no other existing link sends elsewhere,
+//   at the search catalogue's own destination (word-portal-forms.generated.ts).
 // `to` is always a pathname; the href is written from the whole term
 // (wordPortalHref) and never read back.
 import {
@@ -16,6 +18,7 @@ import {
   WORLD_GLOSSARY,
   WORLD_LOCATIONS,
 } from "../components/world/world-annex-data.ts";
+import { WORD_PORTAL_FORM_ROWS } from "./word-portal-forms.generated.ts";
 
 export type WordPortalKind = "person" | "place" | "term" | "form";
 export type WordPortalTerm = {
@@ -64,11 +67,24 @@ export const WORD_PORTAL_GLOSSARY: readonly WordPortalTerm[] = WORLD_GLOSSARY.fi
   hash: `wa-term-${entry.term}`,
 }));
 
+/** The archive's forms with one destination: the archive opened on the form. */
+export const WORD_PORTAL_FORMS: readonly WordPortalTerm[] = WORD_PORTAL_FORM_ROWS.map((row) => ({
+  kind: "form",
+  key: `form:${row.archive}-${row.id}`,
+  name: row.name,
+  to: row.to,
+  hash: row.hash,
+  search: row.search,
+  // The search page's own framing of an archive thumbnail (record-art.ts formThumb).
+  thumb: row.thumb ? { src: row.thumb, pos: "50% 18%" } : undefined,
+}));
+
 /** Every table, people first. */
 export const WORD_PORTAL_ALL: readonly WordPortalTerm[] = [
   ...WORD_PORTAL_TERMS,
   ...WORD_PORTAL_PLACES,
   ...WORD_PORTAL_GLOSSARY,
+  ...WORD_PORTAL_FORMS,
 ];
 
 export const WORD_PORTAL_TERM_BY_NAME: ReadonlyMap<string, WordPortalTerm> = new Map(

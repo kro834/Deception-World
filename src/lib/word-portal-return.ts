@@ -155,7 +155,15 @@ const SEAT_ORBIT = "main > .dossier-orbit";
 const RING = 56;
 const SEAT_GAP = 8;
 
-export type WordPortalSeat = { host: HTMLElement; left: number; top: number };
+/** Where the ring sits: inside `host` (scrolling with it), or, with no host,
+ * pinned to the screen at left/top. */
+export type WordPortalSeat = {
+  host: HTMLElement | null;
+  left: number;
+  top: number;
+  /** The ring's size where it is not the full 56 px. */
+  size?: number;
+};
 
 const meets = (a: DOMRect, left: number, top: number, right: number, bottom: number) =>
   a.width > 0 && a.left < right && a.right > left && a.top < bottom && a.bottom > top;
@@ -196,6 +204,44 @@ function dockedSeat(main: HTMLElement): WordPortalSeat | null {
   return { host: main, left: left - m.left, top: top - m.top };
 }
 
+/** The smallest ring (a 44 px target) where the full ring has no room. */
+const RING_COMPACT = 44;
+
+/**
+ * The form archive (batch 2): the page never scrolls, its frame does, and the
+ * frame is sandboxed (the page cannot see what is drawn in it), so the ring
+ * stays out of the frame: in the archive's toolbar, left of the switcher where
+ * that has room (wide screens), else between the switcher and the next
+ * control on the bar (a phone 390 px wide: the 44 px ring). Null where the bar
+ * has no room (the ring keeps to the screen's corner).
+ */
+function archiveSeat(): WordPortalSeat | null {
+  const bar = document.querySelector<HTMLElement>("main.form-archive-page .form-archive-toolbar");
+  if (!bar || !bar.getClientRects().length) return null;
+  const b = bar.getBoundingClientRect();
+  const switcher = bar.querySelector(".form-archive-switcher")?.getBoundingClientRect();
+  if (!switcher) return null;
+  const middle = b.top + b.height / 2;
+  if (switcher.left - 2 * SEAT_GAP >= RING + SEAT_GAP)
+    return { host: null, left: b.left + 2 * SEAT_GAP, top: middle - RING / 2 };
+  // The next control on the bar's row to the switcher's right (the site menu).
+  let end = Math.min(b.right, window.innerWidth);
+  for (const el of document.querySelectorAll("button, a[href]")) {
+    const r = el.getBoundingClientRect();
+    if (r.width && r.top < b.bottom && r.bottom > b.top && r.left >= switcher.right - 1)
+      end = Math.min(end, r.left);
+  }
+  const room = end - switcher.right;
+  const size = room >= RING + 2 * SEAT_GAP ? RING : room >= RING_COMPACT + SEAT_GAP ? RING_COMPACT : 0;
+  if (!size) return null;
+  return {
+    host: null,
+    left: switcher.right + (room - size) / 2,
+    top: middle - size / 2,
+    size,
+  };
+}
+
 /**
  * Where the way back sits on the record: on the orbit of the file's parts,
  * beside the open one along the orbit (on the approved picture, beside
@@ -207,7 +253,7 @@ function dockedSeat(main: HTMLElement): WordPortalSeat | null {
  */
 export function wordPortalSeat(): WordPortalSeat | null {
   const orbit = document.querySelector<HTMLElement>(SEAT_ORBIT);
-  if (!orbit) return null;
+  if (!orbit) return archiveSeat();
   if (!orbit.getClientRects().length)
     return orbit.parentElement ? dockedSeat(orbit.parentElement) : null;
   const tabs = [...orbit.querySelectorAll<HTMLElement>('[role="tab"]')].filter(

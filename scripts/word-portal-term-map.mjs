@@ -9,6 +9,10 @@ import { writeFileSync } from "node:fs";
 import { WORLD_EPISODE_NOTES } from "../src/components/world/world-annex-data.ts";
 import { WORD_PORTAL_ALL, wordPortalHref } from "../src/lib/word-portal-terms.ts";
 import { wordPortalRecord } from "../src/lib/word-portal-text.ts";
+import {
+  WORD_PORTAL_FORMS_EXCLUDED,
+  WORD_PORTAL_FORMS_UNREACHABLE,
+} from "../src/lib/word-portal-forms.generated.ts";
 
 const KIND = { person: "人物", place: "場所", term: "用語", form: "フォーム" };
 const SOURCE = {
@@ -61,7 +65,7 @@ for (const surface of SURFACES)
 const lines = [
   "# 言葉の覗き穴 — 名前と行き先の対応表（コードから生成）",
   "",
-  "生成: `node scripts/word-portal-term-map.mjs`。元データ: 人物一覧（WORLD_CAST_ROSTER）の `to`、舞台（WORLD_LOCATIONS）、用語集（WORLD_GLOSSARY）。",
+  "生成: `node scripts/word-portal-term-map.mjs`。元データ: 人物一覧（WORLD_CAST_ROSTER）の `to`、舞台（WORLD_LOCATIONS）、用語集（WORLD_GLOSSARY）、フォームアーカイブの一覧（FORM_ARCHIVE_FORMS、行き先が一つのものだけ）。",
   "各記録で最初に出てくる、データと同じ書き方のひとまとまりの語にだけ印を付けます。",
   "",
   "## 印を付ける名前",
@@ -82,6 +86,16 @@ const lines = [
   "| 種類 | 印の数（/world の記録の分） |",
   "|---|---|",
   ...Object.entries(kinds).map(([kind, count]) => `| ${KIND[kind]} | ${count} |`),
+  "",
+  "## 行き先が二つあるフォーム名（決まるまで印を付けません）",
+  "",
+  ...WORD_PORTAL_FORMS_EXCLUDED.map(
+    (form) => `- ${form.name}: フォームアーカイブのほかに ${form.competing.join("、")}`,
+  ),
+  "",
+  "## ひとまとまりの語にならないフォーム名（空白を含むため一致しません）",
+  "",
+  ...WORD_PORTAL_FORMS_UNREACHABLE.map((name) => `- ${name}`),
   "",
   "## 印のない名前（表にあり、この本文には出てこないもの）",
   "",

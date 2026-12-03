@@ -674,3 +674,61 @@ test("b2 (k): the discussion UI and visitors' words are never a surface", () => 
       assert.match(entry, /^\.wp-/, `selector "${selector}" reaches past the portal`);
   }
 });
+
+// ---------------------------------------------------------------- batch 2: forms (B2)
+import { readFileSync as readB2 } from "node:fs";
+import { WORD_PORTAL_FORMS } from "../src/lib/word-portal-terms.ts";
+import {
+  WORD_PORTAL_FORMS_EXCLUDED,
+  WORD_PORTAL_FORMS_UNREACHABLE,
+} from "../src/lib/word-portal-forms.generated.ts";
+import { buildWordPortalForms } from "./build-word-portal-forms.mjs";
+
+test("b2 forms: the generated table is current", () => {
+  assert.equal(
+    readB2(new URL("../src/lib/word-portal-forms.generated.ts", import.meta.url), "utf8"),
+    buildWordPortalForms(),
+    "run node scripts/build-word-portal-forms.mjs",
+  );
+});
+
+test("b2 forms: one destination only; the others wait for the owner (W6)", () => {
+  assert.deepEqual(
+    WORD_PORTAL_FORMS_EXCLUDED.map((form) => form.name).sort(),
+    [
+      "イリュージョンクルムサーガ",
+      "エクスプリームサーガ",
+      "ファーフロムサーガ",
+      "メタ・ウニタスサーガ",
+      "レクソナンスサーガ",
+      "レルムレジェンズ",
+      "レルムロイヤル",
+    ].sort(),
+  );
+  // A spaced name is never one phrase unit.
+  for (const name of WORD_PORTAL_FORMS_UNREACHABLE) assert.match(name, /\s/, name);
+  const names = WORD_PORTAL_FORMS.map((form) => form.name);
+  for (const name of ["ヴィンクルムサーガ", "ディルクルムサーガ"]) assert.ok(names.includes(name), name);
+  for (const form of WORD_PORTAL_FORMS) {
+    assert.equal(form.kind, "form");
+    assert.equal(form.to, "/form-archive");
+    assert.equal(form.hash, "archive-switcher");
+    assert.match(form.key, /^form:(?:saga|realm)-[\w-]+$/);
+    // The catalogue's own rule (search-data.ts): realm forms name their archive.
+    const [archive, id] = form.key.slice(5).split(/-(.+)/);
+    assert.deepEqual(form.search, archive === "realm" ? { archive: "realm", form: id } : { form: id });
+    assert.equal(form.thumb?.src, `/archive-media/thumbs/${archive}-${id}.webp`, form.name);
+  }
+  const vinculum = WORD_PORTAL_FORMS.find((form) => form.name === "ヴィンクルムサーガ");
+  assert.equal(wordPortalHref(vinculum), "/form-archive?form=vinculum#archive-switcher");
+});
+
+test("b2 forms: ヴィンクルムサーガ at EP.03 ¶2; forms never move another mark", () => {
+  const forms = WORLD_EPISODE_NOTES.map((episode) =>
+    kindMarks(wordPortalRecord(episode.synopsis), "form").join("|"),
+  );
+  assert.deepEqual(forms, ["", "", "ヴィンクルムサーガ 2", "", "", ""]);
+  // ラストヴィンクルムサーガ (EP.04, EP.05) is the archive's ラストヴィンクルム, never this form.
+  for (const episode of WORLD_EPISODE_NOTES.filter((e) => e.no === "04" || e.no === "05"))
+    assert.ok(!kindMarks(wordPortalRecord(episode.synopsis), "form").length);
+});

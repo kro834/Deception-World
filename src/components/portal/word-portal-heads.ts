@@ -30,14 +30,28 @@ export type WordPortalHead = {
   plate?: true;
   /** The record's own text, word for word (a place's text, a term's first paragraph). */
   text?: string;
+  /** A form: the archive's thumbnail as its card, its name under it. */
+  form?: true;
 };
 export type WordPortalHeadTerm = WordPortalTerm;
 
 /** /world's own light: the world edition's tint (styles-stage.css --dx-edition-rgb). */
 const WORLD_TONE = "122 232 255";
 
-/** A place's or a glossary term's plate and text: /world's own data, at once. */
+/** A place's or a glossary term's plate and text, or a form's archive picture
+ * and name: the site's own data, at once. */
 function plateHead(term: WordPortalHeadTerm): WordPortalHead | undefined {
+  if (term.kind === "form")
+    return term.thumb
+      ? {
+          key: term.key,
+          name: term.name,
+          form: true,
+          art: { src: term.thumb.src, pos: term.thumb.pos },
+          quotes: [],
+          tone: WORLD_TONE,
+        }
+      : undefined;
   const text =
     term.kind === "place"
       ? WORLD_LOCATIONS.find((place) => place.name === term.name)?.text

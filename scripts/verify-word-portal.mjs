@@ -141,7 +141,7 @@ async function readSurface(page, selector) {
 }
 
 /** The marks each synopsis surface carries per kind (term-map-b2.md). */
-const SYNOPSIS_MARKS = { person: 24, place: 9, term: 13, form: 0 };
+const SYNOPSIS_MARKS = { person: 24, place: 9, term: 13, form: 1 };
 const kindCount = (paragraphs) => {
   const out = { person: 0, place: 0, term: 0, form: 0 };
   for (const p of paragraphs) for (const kind of p.kinds) out[kind] += 1;
@@ -1601,6 +1601,83 @@ async function phaseE() {
   });
   await context.close();
   console.log(`E text shown at the commit size (characters): ${JSON.stringify(report)}`);
+
+  // A form's window: the archive's own thumbnail and the form's name, nothing else.
+  for (const [W, H] of [
+    [390, 844],
+    [320, 568],
+  ]) {
+    const phone = await phoneContext(W, H);
+    const page2 = await phone.newPage();
+    watch(page2, `E form ${W}`);
+    await page2.goto(`${base}/world#episode-notes`);
+    await ready(page2);
+    const touch = await touchDriver(phone, page2);
+    await check(`E ${W} a form's window`, async () => {
+      const term = page2.locator('#wa-episode-03 a.wp-term[data-wp-term="form:saga-vinculum"]').first();
+      const r = await place(page2, term, { fraction: 0.62 });
+      const x = r.x + r.width / 2;
+      const y = r.y + r.height / 2;
+      await touch.start(x, y);
+      await page2.waitForTimeout(900);
+      const read = () =>
+        page2.evaluate(() => {
+          const layer = document.querySelector(".wp-layer");
+          const head = layer.querySelector(".wp-head");
+          const img = head.querySelector(".wp-head-card img");
+          const card = head.querySelector(".wp-head-card").getBoundingClientRect();
+          const clip = layer.querySelector(".wp-clip").getBoundingClientRect();
+          const name = head.querySelector(".wp-head-form");
+          const k = head.getBoundingClientRect().width / head.offsetWidth;
+          // The name's own words (its line box spans the head).
+          const words = document.createRange();
+          words.selectNodeContents(name);
+          const n = words.getBoundingClientRect();
+          const cx = (clip.left + clip.right) / 2;
+          const cy = (clip.top + clip.bottom) / 2;
+          return {
+            form: head.classList.contains("is-form"),
+            src: img?.getAttribute("src"),
+            loaded: Boolean(img?.complete && img.naturalWidth),
+            all: head.textContent,
+            share: card.width / clip.width,
+            namePx: parseFloat(getComputedStyle(name).fontSize) * k,
+            nameInside: Math.max(
+              ...[
+                [n.left, n.top],
+                [n.right, n.top],
+                [n.left, n.bottom],
+                [n.right, n.bottom],
+              ].map(([px, py]) => Math.hypot(px - cx, py - cy)),
+            ) <= clip.width / 2,
+          };
+        });
+      const held = await read();
+      assert.ok(held.form, "not a form head");
+      assert.equal(held.src, "/archive-media/thumbs/saga-vinculum.webp");
+      assert.equal(held.all, "ヴィンクルムサーガ", "nothing but the form's name is printed");
+      assert.ok(held.share <= 0.6, `the card fills ${held.share.toFixed(2)} of the window (≤ 0.6)`);
+      assert.ok(held.namePx >= 12, `the name at ${held.namePx.toFixed(1)} px`);
+      assert.ok(held.nameInside, "the name passes the rim");
+      await shot(page2, `${W}-form-held`);
+      for (let i = 1; i <= 8; i += 1) {
+        await touch.move(x, y - 18 * i);
+        await page2.waitForTimeout(30);
+      }
+      await page2.waitForTimeout(600);
+      const wide = await read();
+      assert.ok(wide.loaded, "the thumbnail did not load");
+      assert.ok(wide.share <= 0.6, `wide: the card fills ${wide.share.toFixed(2)} of the window`);
+      assert.ok(wide.nameInside, "wide: the name passes the rim");
+      await shot(page2, `${W}-form-wide`);
+      await touch.move(x, y);
+      await page2.waitForTimeout(500);
+      await touch.end();
+      await page2.waitForTimeout(600);
+      assert.equal((await state(page2)).phase, "closed");
+    });
+    await phone.close();
+  }
 }
 
 // ---------------------------------------------------------------- F: go and return (batch 2)
@@ -1737,6 +1814,91 @@ async function phaseF() {
     await page.waitForTimeout(50);
     await touch.end();
     await page.waitForURL((url) => url.pathname === "/world/ep/03", { timeout: 15000 });
+    await ready(page);
+    await page.waitForTimeout(1500);
+    const now = await term.boundingBox();
+    assert.ok(now && Math.abs(now.y - recorded) <= 4, `back on the sentence: ${now?.y} vs ${recorded}`);
+  });
+  await check("F3 a form goes to the archive opened on it, and the ring leads back", async () => {
+    await page.goto(`${base}/world#episode-notes`);
+    await ready(page);
+    const term = page.locator('#wa-episode-03 a.wp-term[data-wp-term="form:saga-vinculum"]').first();
+    const recorded = await goWide(term);
+    // A cross-document go first warms the destination: time the close from the URL change.
+    await page.evaluate(() => {
+      const layer = document.querySelector(".wp-layer");
+      window.__wpLeft = new Promise((resolve) => {
+        let at = 0;
+        const tick = () => {
+          const now = performance.now();
+          if (!at && location.pathname === "/form-archive") at = now;
+          if (at && layer.dataset.wpPhase === "closed") return resolve(now - at);
+          requestAnimationFrame(tick);
+        };
+        requestAnimationFrame(tick);
+      });
+    });
+    await page.waitForURL(
+      (url) =>
+        url.pathname === "/form-archive" &&
+        url.searchParams.get("form") === "vinculum" &&
+        url.hash === "#archive-switcher",
+      { timeout: 20000 },
+    );
+    const closedAfter = await page.evaluate(() => window.__wpLeft);
+    assert.ok(closedAfter <= 500, `the window closed ${Math.round(closedAfter)} ms after the URL changed`);
+    await page.waitForFunction(
+      () =>
+        document.querySelector("#archive-switcher")?.getAttribute("aria-busy") === "false" &&
+        document.querySelector("iframe")?.dataset.archiveKind === "saga",
+      null,
+      { timeout: 30000 },
+    );
+    const frame = await (await page.locator('iframe[data-archive-kind="saga"]').elementHandle()).contentFrame();
+    await frame.waitForFunction(() => document.querySelector('[data-controller-ready="true"], .v6s-ready'), null, {
+      timeout: 30000,
+    });
+    const open = await frame.evaluate(
+      () => document.querySelector('.form-chip[aria-checked="true"]')?.dataset.formId,
+    );
+    assert.equal(open, "vinculum", "the archive opened on another form");
+    const box = await ringCheck("F3");
+    await shot(page, "390-arrived-form");
+    // The ring meets no archive control, inside the frame or on the page.
+    const frameBox = await page.locator('iframe[data-archive-kind="saga"]').boundingBox();
+    const inFrame = await frame.evaluate(
+      ({ b, f }) => {
+        const hits = [];
+        for (const el of document.querySelectorAll(
+          "button, a[href], input, select, [role='button'], [role='tab'], .archive-discussion-mark",
+        )) {
+          const r = el.getBoundingClientRect();
+          if (!r.width || !r.height) continue;
+          const left = r.left + f.x;
+          const top = r.top + f.y;
+          if (left < b.x + b.width && left + r.width > b.x && top < b.y + b.height && top + r.height > b.y)
+            hits.push(el.className || el.tagName);
+        }
+        return hits;
+      },
+      { b: box, f: frameBox },
+    );
+    assert.deepEqual(inFrame, [], `the ring covers an archive control in the frame: ${inFrame.join(", ")}`);
+    const onPage = await page.evaluate((b) => {
+      const hits = [];
+      for (const el of document.querySelectorAll("#archive-switcher button, #archive-switcher a, main button")) {
+        const r = el.getBoundingClientRect();
+        if (r.width && r.left < b.x + b.width && r.right > b.x && r.top < b.y + b.height && r.bottom > b.y)
+          hits.push(el.className || el.tagName);
+      }
+      return hits;
+    }, box);
+    assert.deepEqual(onPage, [], `the ring covers an archive control on the page: ${onPage.join(", ")}`);
+    await shot(page, "390-arrived-form");
+    await touch.start(box.x + box.width / 2, box.y + box.height / 2);
+    await page.waitForTimeout(50);
+    await touch.end();
+    await page.waitForURL((url) => url.pathname === "/world", { timeout: 15000 });
     await ready(page);
     await page.waitForTimeout(1500);
     const now = await term.boundingBox();

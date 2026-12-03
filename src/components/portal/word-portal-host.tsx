@@ -98,7 +98,7 @@ function WordPortalHeadView({ head }: { head: WordPortalHead | null }) {
   } as CSSProperties;
   return (
     <div
-      className={`wp-head${head.pending ? " is-pending" : ""}${head.plate ? " is-plate" : ""}`}
+      className={`wp-head${head.pending ? " is-pending" : ""}${head.plate ? " is-plate" : ""}${head.form ? " is-form" : ""}`}
       style={style}
     >
       <i className="wp-head-ground" />
@@ -123,8 +123,9 @@ function WordPortalHeadView({ head }: { head: WordPortalHead | null }) {
         ) : null}
         {head.plate ? <b className="wp-head-plate">{head.name}</b> : null}
       </span>
-      {head.plate ? <i className="wp-head-focus" data-wp-focus="" /> : null}
-      {head.plate ? null : (
+      {head.plate || head.form ? <i className="wp-head-focus" data-wp-focus="" /> : null}
+      {head.form ? <p className="wp-head-form">{head.name}</p> : null}
+      {head.plate || head.form ? null : (
         <p className="wp-head-name" data-wp-block="">
           {head.name}
         </p>
@@ -279,8 +280,16 @@ function WordPortalReturn({
     <button
       ref={ring}
       type="button"
-      className={`wp-return${seat ? " is-seated" : stacked ? " is-stacked" : ""}`}
-      style={seat ? { left: seat.left, top: seat.top } : undefined}
+      className={`wp-return${seat ? (seat.host ? " is-seated" : " is-pinned") : stacked ? " is-stacked" : ""}`}
+      style={
+        seat
+          ? {
+              left: seat.left,
+              top: seat.top,
+              ...(seat.size ? { width: seat.size, height: seat.size } : {}),
+            }
+          : undefined
+      }
       aria-label={`${shown.label}へ戻る`}
       data-press-skip=""
       data-ring-chain="off"
@@ -302,7 +311,7 @@ function WordPortalReturn({
       <i className="wp-return-glass" />
     </button>
   );
-  return seat ? createPortal(button, seat.host) : button;
+  return seat?.host ? createPortal(button, seat.host) : button;
 }
 
 export function WordPortalHost() {
