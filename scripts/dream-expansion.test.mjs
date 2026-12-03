@@ -197,3 +197,10 @@ test("Dream reading blocks remain visible while reveal observation is pending", 
   }
   assert.match(css, /\[data-dream-reveal\]\s*\{\s*opacity:\s*1;\s*clip-path:\s*none;\s*transform:\s*none;/);
 });
+
+test("Dream records the two confirmed deaths without marking its Bell or the revived cast", () => {
+  const records = DREAM_CAST_ROSTER.filter((entry) => entry.death);
+  assert.deepEqual(records.map((entry) => entry.id).sort(), ["dynamite", "yugi"]);
+  assert.match(records.find((entry) => entry.id === "yugi").death, /旧地獄.*コードナンバー：ワン.*死亡/);
+  assert.match(records.find((entry) => entry.id === "dynamite").death, /仲間.*如月狡.*折れた太刀.*死亡/);
+});

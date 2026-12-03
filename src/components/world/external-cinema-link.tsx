@@ -1,4 +1,4 @@
-import { type MouseEvent } from "react";
+import { type MouseEvent, type ReactNode } from "react";
 import { useLoadGate } from "@/components/load-gate";
 import { shouldAnimateCinemaClick } from "@/lib/external-cinema-exit.js";
 import cinemaExitCss from "./external-cinema-link.css?url";
@@ -12,9 +12,11 @@ const CINEMA_ASSETS = [
 export function CinemaLink({
   beforeNavigate,
   active = false,
+  children,
 }: {
   beforeNavigate?: () => void;
   active?: boolean;
+  children?: ReactNode;
 }) {
   const { go } = useLoadGate();
   const onClick = (event: MouseEvent<HTMLAnchorElement>) => {
@@ -40,6 +42,7 @@ export function CinemaLink({
         onClick={onClick}
         aria-current={active ? "page" : undefined}
       >
+        {children}
         <span>
           <span className="side-panel-phrase">映画四部作</span>
           <wbr />

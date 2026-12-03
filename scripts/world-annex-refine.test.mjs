@@ -327,6 +327,8 @@ test("world-annex.tsx keeps its labels and accessibility with the approved episo
     .map((match) => match[1].replace(/\s+/g, " ").trim())
     .filter((text) => text && !/^[=&|;)(,.:?]/.test(text) && !/=>/.test(text));
   assert.deepEqual(texts, [
+    // The owner dates the grayscale portraits to EP6 and records later returns separately.
+    "生死の記録は本編EP6終了時点。",
     // Owner (2026-10-23): 不要なセカンダリラベルを削除（レイアウトで説明） — NO FILE on
     // the vacant plate and OPEN DOSSIER on the exits are gone (the sealed plate
     // and the chevron cell say them; each exit keeps its aria-label).
@@ -380,7 +382,9 @@ test("world-annex.tsx keeps its labels and accessibility with the approved episo
   // goes with it (74 → 73); the cast numbers' aria-hidden gives way to the exit
   // chevron's.
   // Each episode heading's list item can receive native fragment focus.
-  assert.equal(attrs.filter((attr) => !searchAnchors.includes(attr)).length, 75);
+  const castTimeline = ['id="wa-roster-timeline"', 'aria-describedby="wa-roster-timeline"'];
+  for (const attr of castTimeline) assert.equal(count(attr), 1, attr);
+  assert.equal(attrs.filter((attr) => !searchAnchors.includes(attr) && !castTimeline.includes(attr)).length, 75);
   assert.equal(count("tabIndex={-1}"), 2);
   assert.match(body, /<li\s+key=\{episode\.no\}\s+id=\{`wa-episode-\$\{episode\.no\}`\}[^>]*tabIndex=\{-1\}/);
   assert.equal(count('aria-label="用語の索引"'), 1);
