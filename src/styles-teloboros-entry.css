@@ -167,8 +167,8 @@ html body .load-gate.is-teloboros-dive.is-teloboros-calls {
    screen's edges on the last. */
 .tbe-jet {
   position: absolute;
-  left: calc(var(--tbe-cx, 50%) - 7px);
-  width: 14px;
+  left: calc(var(--tbe-cx, 50%) - 11px);
+  width: 22px;
   transform: scaleY(0);
   transition: transform 0.46s cubic-bezier(0.2, 1.36, 0.3, 1);
   will-change: transform;
@@ -178,8 +178,8 @@ html body .load-gate.is-teloboros-dive.is-teloboros-calls {
   height: var(--tbe-core, 34%);
   transform-origin: 50% 100%;
   background:
-    linear-gradient(0deg, #ffffff, #a8e2ff 34%, rgb(90 180 255 / 0)) 50% 0 / 2px 100% no-repeat,
-    linear-gradient(0deg, rgb(110 200 255 / 0.3), rgb(90 180 255 / 0)) 50% 0 / 14px 100% no-repeat;
+    linear-gradient(0deg, #ffffff, #a8e2ff 40%, rgb(90 180 255 / 0.5)) 50% 0 / 2px 100% no-repeat,
+    linear-gradient(90deg, transparent, rgb(110 200 255 / 0.26) 50%, transparent) 50% 0 / 22px 100% no-repeat;
 }
 .tbe-jet.is-down {
   top: var(--tbe-core, 34%);
@@ -187,8 +187,8 @@ html body .load-gate.is-teloboros-dive.is-teloboros-calls {
   transform-origin: 50% 0;
   transition-delay: 0.05s;
   background:
-    linear-gradient(180deg, #ffffff, #ffb6cc 34%, rgb(255 80 130 / 0)) 50% 0 / 2px 100% no-repeat,
-    linear-gradient(180deg, rgb(255 110 160 / 0.26), rgb(255 80 130 / 0)) 50% 0 / 14px 100% no-repeat;
+    linear-gradient(180deg, #ffffff, #ffb6cc 40%, rgb(255 80 130 / 0.5)) 50% 0 / 2px 100% no-repeat,
+    linear-gradient(90deg, transparent, rgb(255 110 160 / 0.22) 50%, transparent) 50% 0 / 22px 100% no-repeat;
 }
 
 /* ── The figure: the art's own 2 : 3, centred on the axis, the disc at its

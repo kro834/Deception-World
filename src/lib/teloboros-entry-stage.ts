@@ -5,7 +5,7 @@
  * Doppler shift is to its observer) and the matter that turns (streaks and
  * the bits' relay chords). The page moves them with transforms only; nothing
  * here runs in a frame. Wordless, decorative. */
-import { TELOBOROS_ENTRY_ADVANCE } from "./teloboros-entry.ts";
+import { TELOBOROS_ENTRY_ADVANCE, teloborosEntryPlane } from "./teloboros-entry.ts";
 
 export type TeloborosEntryStageArt = {
   readonly key: string;
@@ -139,4 +139,14 @@ export function teloborosEntryAdvance(view: Window): { readonly advance: (glyph:
     return width;
   };
   return { advance: measured, exact: true };
+}
+
+/** The disc's pictures and the face's advances, made ahead on the entry's
+ * intent (the gate's warm-up) so the layer's mount draws and measures
+ * nothing. */
+export function warmTeloborosEntryStage() {
+  if (typeof window === "undefined") return;
+  const plane = teloborosEntryPlane({ width: window.innerWidth, height: window.innerHeight });
+  teloborosEntryStageArt(window, plane.radius);
+  teloborosEntryAdvance(window);
 }

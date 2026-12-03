@@ -86,16 +86,6 @@ function dopplerShift(across: number): string {
 const DOPPLER_BLUE = [96, 208, 255] as const;
 const DOPPLER_CRIMSON = [255, 104, 150] as const;
 
-/** The disc's pictures and the face's advances, made ahead on the entry's
- * intent (the gate's warm-up) so the layer's mount draws and measures
- * nothing. */
-export function warmTeloborosEntryStage() {
-  if (typeof window === "undefined") return;
-  const plane = teloborosEntryPlane({ width: window.innerWidth, height: window.innerHeight });
-  teloborosEntryStageArt(window, plane.radius);
-  teloborosEntryAdvance(window);
-}
-
 /** Places the disc, the ring of calls and the jets for this screen (once,
  * when the sheet is in), and returns the relay: `station(index)` brings a
  * station to the front. Nothing is measured: the stage follows from the
@@ -118,7 +108,7 @@ function mountStage(layer: HTMLElement) {
   set("--tbe-side", side + "px");
   set("--tbe-tilt", tilt.toFixed(2) + "deg");
   set("--tbe-depth", plane.perspective.toFixed(0) + "px");
-  set("--tbe-bit", Math.max(4, plane.radius * 0.02).toFixed(1) + "px");
+  set("--tbe-bit", Math.max(5, plane.radius * 0.03).toFixed(1) + "px");
   if (art) {
     still.replaceChildren(art.rings);
     flow.prepend(art.flow);

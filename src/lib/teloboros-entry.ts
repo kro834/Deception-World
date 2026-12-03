@@ -226,7 +226,7 @@ export function teloborosEntryPlane(view: { readonly width: number; readonly hei
     : TELOBOROS_ENTRY_FIGURE.wide.height * view.height;
   const core = top + height * TELOBOROS_ENTRY_FIGURE.core;
   const feet = top + height * TELOBOROS_ENTRY_FIGURE.feet;
-  const radius = Math.min(0.56 * view.width, 0.52 * view.height);
+  const radius = Math.min(0.59 * view.width, 0.52 * view.height);
   const near = 1.19;
   const flat = Math.max(0.3, Math.min(0.46, (view.height * 0.945 - feet) / (radius * near)));
   return { tall, core, feet, radius, flat, perspective: radius * 6 } as const;

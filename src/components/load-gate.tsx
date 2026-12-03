@@ -142,7 +142,7 @@ function warmTeloborosEntry() {
   void teloborosEntrySequence.load();
   // The loading screen's disc and the calls' advances (2026-12-04), made
   // ahead so the layer's mount draws and measures nothing.
-  void import("@/components/teloboros-saga/teloboros-entry-sequence")
+  void import("@/lib/teloboros-entry-stage")
     .then(({ warmTeloborosEntryStage }) => warmTeloborosEntryStage())
     .catch(() => undefined);
   void import("@/components/teloboros-saga/teloboros-entry-style")
