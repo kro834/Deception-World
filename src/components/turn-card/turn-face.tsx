@@ -87,6 +87,10 @@ export function CastTurnFace({ member }: { member: CastSideManagerKey }) {
         </div>
         <TurnLayer shape="disc" />
       </div>
+      {/* The rider side's gold rim over the frame's own (approved pictures
+          ring-rider.png and desktop.png): above the frame, so outside the
+          face (whose arrival makes it a layer of its own). */}
+      <div className="turn-rim" aria-hidden="true" />
       <b className="turn-name" id={`turn-name-${member}`} data-turn-name="rider" aria-hidden="true">
         {pair.riderName}
       </b>

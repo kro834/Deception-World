@@ -389,6 +389,47 @@ html[data-family="world"]:not(#r):not(#r):not(#r):not(#r):not(#r):not(#r)
   );
 }
 
+/* The rider side's rim: the frame's own band (ring-world's .signal::after,
+   7 px out, 2.5 px wide) in gold, laid over it, as in the approved pictures
+   (ring-rider.png, desktop.png). The person side keeps the glass frame as it
+   was; ゼウス has no rim (no rider side). Like the frame it has no arrival
+   of its own (the card's carries it), and it turns with the frame on a
+   hover or a press. */
+html[data-family="world"]:not(#r):not(#r):not(#r):not(#r):not(#r):not(#r)
+  body
+  #manager-archive
+  .manager-archive-panel.is-managers
+  .signal-array
+  > .signal
+  > .turn-rim {
+  position: absolute;
+  /* Over the frame's band (z-index 1, painted last); the rank seal (2)
+     sits clear below it. */
+  z-index: 2;
+  inset: -7px;
+  padding: 2.5px;
+  border-radius: 50%;
+  background: linear-gradient(128deg, #6b5426 6%, #fff3c8 20%, #c99b45 34%, #7a5a24 66%, #f0d78a);
+  -webkit-mask:
+    linear-gradient(#000 0 0) content-box,
+    linear-gradient(#000 0 0);
+  -webkit-mask-composite: xor;
+  mask:
+    linear-gradient(#000 0 0) content-box exclude,
+    linear-gradient(#000 0 0);
+  pointer-events: none;
+}
+
+html[data-family="world"]:not([data-side="rider"]):not(#r):not(#r):not(#r):not(#r):not(#r):not(#r)
+  body
+  #manager-archive
+  .manager-archive-panel.is-managers
+  .signal-array
+  > .signal
+  > .turn-rim {
+  opacity: 0;
+}
+
 /* The rider's name: placed as the person's (ring-world's .signal > b), gold. */
 html[data-family="world"]:not(#r):not(#r):not(#r):not(#r):not(#r):not(#r)
   body
@@ -661,6 +702,42 @@ html[data-family="world"][data-side="rider"]:not(#r):not(#r):not(#r):not(#r):not
       animation-timeline: --mr-archive;
       animation-range: entry 0% entry 55%;
     }
+  }
+}
+
+/* The gold rim turns with the frame (ring-world: a press turns the frame's
+   band 90°, and so does a hover under a fine pointer). */
+@media (prefers-reduced-motion: no-preference) {
+  html[data-family="world"]:not([data-world-effects="economy"]):not(#r):not(#r):not(#r):not(#r):not(#r):not(#r)
+    body
+    #manager-archive
+    .manager-archive-panel.is-managers
+    .signal-array
+    > .signal
+    > .turn-rim {
+    transition: rotate var(--ring-dur-bounce) var(--ring-spring-bounce);
+  }
+
+  html[data-family="world"]:not([data-world-effects="economy"]):not(#r):not(#r):not(#r):not(#r):not(#r):not(#r)
+    body
+    #manager-archive
+    .manager-archive-panel.is-managers
+    .signal-array
+    > .signal:active
+    > .turn-rim {
+    rotate: 90deg;
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) and (hover: hover) and (pointer: fine) {
+  html[data-family="world"]:not([data-world-effects="economy"]):not(#r):not(#r):not(#r):not(#r):not(#r):not(#r)
+    body
+    #manager-archive
+    .manager-archive-panel.is-managers
+    .signal-array
+    > .signal:hover
+    > .turn-rim {
+    rotate: 90deg;
   }
 }
 

@@ -149,6 +149,8 @@ type Card = {
   shadeLeaf: HTMLElement | null;
   litHuman: HTMLElement | null;
   litRider: HTMLElement | null;
+  /** The rider side's gold rim (the 六詠 ring). */
+  rim: HTMLElement | null;
   nameHuman: HTMLElement | null;
   nameRider: HTMLElement | null;
   /** A label naming both sides: [person part, rider part]. */
@@ -234,6 +236,7 @@ function readCard(card: HTMLElement): Card {
     shadeLeaf: one<HTMLElement>(".turn-leaf > .turn-shade"),
     litHuman: one<HTMLElement>(".turn-lit.is-human"),
     litRider: one<HTMLElement>(".turn-lit.is-rider"),
+    rim: one<HTMLElement>(".turn-rim"),
     nameHuman:
       one<HTMLElement>('[data-turn-name="human"]') ?? one<HTMLElement>(":scope > b:not(.turn-name)"),
     nameRider: one<HTMLElement>('[data-turn-name="rider"]'),
@@ -384,6 +387,7 @@ function build(turn: Turn, paused: boolean) {
       animate(list, toFace, KF_FADE_IN, timing);
       animate(list, forward ? entry.litHuman : entry.litRider, KF_FADE_OUT, timing);
       animate(list, forward ? entry.litRider : entry.litHuman, KF_FADE_IN, timing);
+      animate(list, entry.rim, forward ? KF_FADE_IN : KF_FADE_OUT, timing);
       if (entry.parts) {
         animate(list, entry.parts[forward ? 0 : 1], [{ opacity: 1 }, { opacity: 0.62 }], timing);
         animate(list, entry.parts[forward ? 1 : 0], [{ opacity: 0.62 }, { opacity: 1 }], timing);
@@ -418,6 +422,7 @@ function build(turn: Turn, paused: boolean) {
       animate(list, entry.shadeLeaf, KF_SHADE_LEAF, timing);
       animate(list, entry.litHuman, KF_LIT_FROM, timing);
       animate(list, entry.litRider, KF_LIT_TO, timing);
+      animate(list, entry.rim, KF_LIT_TO, timing);
       if (entry.parts) {
         animate(list, entry.parts[0], KF_PART_DIM, timing);
         animate(list, entry.parts[1], KF_PART_LIT, timing);
