@@ -16,7 +16,11 @@ import {
   formPickupImage,
 } from "../src/lib/dossier-images.ts";
 import { rexonanceImage } from "../src/lib/rexonance-images.ts";
-import { POSTER_IMAGES, TITLE_LOGO_IMAGES, posterImage } from "../src/lib/thumbnail-images.ts";
+import {
+  DREAM_ACT_STILL_SIZES, DREAM_CONSOLE_SIZES, DREAM_COVER_IMAGE, DREAM_COVER_LOGO,
+  DREAM_PROGRAMME_LOGO, DREAM_PROGRAMME_PRINTS, DREAM_PROGRAMME_TABS, dreamPosterTab,
+  POSTER_IMAGES, TITLE_LOGO_IMAGES, posterImage, preparePosterImage,
+} from "../src/lib/thumbnail-images.ts";
 
 /* The delivery-verify pass of 2026-09-30: the Dream Chapter's hero art and
    logo as right-sized WebPs that the dive warms and the page then shows, the
@@ -55,7 +59,7 @@ function jpegSize(bytes) {
   throw new Error("no SOF");
 }
 
-test("the Dream dive warms exactly the files the hero, its preloads and the console show", () => {
+test("the Dream dive, cover preloads and projection room share their full-resolution fallbacks", () => {
   assert.deepEqual([...DREAM_CHAPTER_ENTER_ASSETS], [DREAM_CHAPTER_LOGO, DREAM_CHAPTER_HERO_ART]);
   assert.equal(
     DREAM_CHAPTER_HERO_ART,
@@ -67,10 +71,10 @@ test("the Dream dive warms exactly the files the hero, its preloads and the cons
   assert.match(page, /className="dream-title-logo"\s+src=\{DREAM_CHAPTER_LOGO\}/);
   assert.doesNotMatch(page, /src="\/dream-chapter-(?:logo|poster-05)\.jpeg"/);
   const route = read("src/routes/dream-chapter.tsx");
-  assert.match(route, /rel: "preload", as: "image", href: DREAM_CHAPTER_HERO_ART/);
+  assert.match(route, /rel: "preload",\s*as: "image",\s*href: DREAM_CHAPTER_HERO_ART/);
   assert.match(route, /rel: "preload",\s*as: "image",\s*href: DREAM_CHAPTER_LOGO/);
   assert.doesNotMatch(route, /href: "\/dream-chapter-(?:logo|poster-05)/);
-  // The console's poster 05 asks for the hero's own WebP (a cache hit).
+  // Zoom uses poster 05's full-resolution delivery.
   assert.deepEqual(posterImage("/dream-chapter-poster-05.jpeg"), {
     src: DREAM_CHAPTER_HERO_ART,
     srcSet: DREAM_CHAPTER_HERO_ART,
@@ -80,6 +84,44 @@ test("the Dream dive warms exactly the files the hero, its preloads and the cons
   for (const asset of DREAM_CHAPTER_ENTER_ASSETS) {
     assert.match(loader, new RegExp(`"${asset}": ${statSync(file(asset)).size},`), asset);
   }
+});
+
+test("Dream programme width candidates preserve aspect, masters and delivery parity", () => {
+  for (const set of [DREAM_PROGRAMME_LOGO, ...Object.values(DREAM_PROGRAMME_PRINTS), ...DREAM_PROGRAMME_TABS]) {
+    const [sourceWidth, sourceHeight] = jpegSize(readFileSync(file(set.source)));
+    let previous = 0;
+    for (const { path, width } of set.variants) {
+      const bytes = readFileSync(file(path));
+      const [actualWidth, actualHeight] = path.endsWith(".webp") ? webpSize(bytes) : jpegSize(bytes);
+      assert.equal(actualWidth, width, path);
+      assert.ok(Math.abs(actualHeight - width * sourceHeight / sourceWidth) <= 1, path);
+      assert.ok(previous < width && width <= sourceWidth, path);
+      previous = width;
+    }
+  }
+  const route = read("src/routes/dream-chapter.tsx");
+  const page = read("src/components/dream-chapter/dream-chapter.tsx");
+  const loader = read("src/lib/asset-loader.ts");
+  for (const [description, base, sizes] of [
+    ["DREAM_COVER_IMAGE", "DREAM_CHAPTER_HERO_ART", DREAM_COVER_IMAGE],
+    ["DREAM_COVER_LOGO", "DREAM_CHAPTER_LOGO", DREAM_COVER_LOGO],
+  ]) {
+    assert.match(sizes.srcSet, /\d+w, /);
+    assert.match(sizes.sizes, /\((min|max)-width:/);
+    assert.ok(page.includes(`{...${description}}`));
+    assert.ok(route.includes(`imageSrcSet: ${description}.srcSet`));
+    assert.ok(route.includes(`imageSizes: ${description}.sizes`));
+    assert.ok(loader.includes(`if (url === ${base}) return ${description};`));
+  }
+  for (const source of Object.keys(DREAM_PROGRAMME_PRINTS)) {
+    const warm = {};
+    preparePosterImage(warm, source, DREAM_CONSOLE_SIZES);
+    const consoleImage = posterImage(source, DREAM_CONSOLE_SIZES);
+    assert.deepEqual(warm, { src: consoleImage.src, srcset: consoleImage.srcSet, sizes: consoleImage.sizes });
+    assert.equal(posterImage(source, DREAM_ACT_STILL_SIZES).sizes, DREAM_ACT_STILL_SIZES);
+    assert.equal(posterImage(source).srcSet, consoleImage.src, "zoom retains the full delivery");
+  }
+  assert.match(dreamPosterTab(8, 0.8).srcSet, /192w, .*256w$/);
 });
 
 test("the Dream hero's WebPs keep the art's pixels and ratio; the JPEGs stay as supplied", () => {

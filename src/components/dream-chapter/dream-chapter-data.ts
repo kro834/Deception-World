@@ -773,6 +773,7 @@ export type DreamCastEntry = {
   id: string;
   name: string;
   affiliation: string;
+  death?: string;
   profile: readonly string[];
   line: string;
 };
@@ -835,6 +836,7 @@ export const DREAM_CAST_ROSTER: readonly DreamCastEntry[] = [
     id: "yugi",
     name: "星熊勇儀",
     affiliation: "旧地獄",
+    death: "旧地獄でコードナンバー：ワンと戦い、ブレイカムブレイカーの一撃を受けて死亡。",
     profile: [
       "赤い角と頑健な身体を持つ、旧地獄を統べる鬼の一人。怪力と喧嘩を得意とし、新聞で噂となった仮面ライダーとの戦いに興味を示す。",
     ],
@@ -862,6 +864,7 @@ export const DREAM_CAST_ROSTER: readonly DreamCastEntry[] = [
     id: "dynamite",
     name: "Dyna・Mite",
     affiliation: "人里の花火屋",
+    death: "仲間を守るために如月狡と戦い、折れた太刀で胸を刺されて死亡。",
     profile: [
       "人里で最強と呼ばれる花火屋。装飾のない浴衣姿で刀も差していないが、内に宿る妖怪の力と特製の火薬を用いて、追い詰められたシエルたちを救う。",
     ],

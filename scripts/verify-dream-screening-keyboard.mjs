@@ -146,12 +146,14 @@ try {
     });
     const trigger = page.locator(".dream-screening-trigger");
     await trigger.scrollIntoViewIfNeeded();
-    // Match the established screening audit's geometry boundary: deferred
-    // programme CSS and Japanese fonts above the trigger must have settled.
+    // Both route bundles and the Japanese fonts above the trigger affect its geometry.
     await page.waitForFunction(() => {
-      const programmeCss = document.querySelector('link[href*="styles-dream-programme"]');
+      const styles = Array.from(
+        document.querySelectorAll('link[rel="stylesheet"][href*="/styles-dream-route"]'),
+      );
       return (
-        Boolean(programmeCss?.sheet) &&
+        styles.length === 2 &&
+        styles.every((link) => link.sheet) &&
         document.fonts.status === "loaded" &&
         !document.documentElement.hasAttribute("data-loading") &&
         !document.querySelector(".load-gate")

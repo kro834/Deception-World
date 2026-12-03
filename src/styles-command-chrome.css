@@ -473,13 +473,6 @@ html[data-family] {
 
   html[data-family]:not([data-world-effects="economy"])
     body
-    dialog.quick-search[open]
-    .quick-search-head {
-    animation: command-head-seat 500ms var(--command-ease);
-  }
-
-  html[data-family]:not([data-world-effects="economy"])
-    body
     #site-side-panel.side-panel
     .side-panel-links
     > :is(a, button.side-panel-link-button):active::after {

@@ -26,14 +26,9 @@ const splitSelector = (selector) => {
 
 const css = stripComments(await read("src/styles-dream-lamplight.css"));
 
-test("lamplight loads after the stage sheet and before the cinematic skin, on Dream only", async () => {
-  const route = await read("src/routes/dream-chapter.tsx");
-  assert.match(route, /import dreamLamplightCssUrl from "@\/styles-dream-lamplight\.css\?url";/);
-  const links = route.slice(route.search(/links:\s*\[/));
-  const stage = links.indexOf('{ rel: "stylesheet", href: stageDreamCssUrl }');
-  const lamp = links.indexOf('{ rel: "stylesheet", href: dreamLamplightCssUrl }');
-  const cinematic = links.indexOf("CINEMATIC_STYLESHEET_LINK");
-  assert.ok(stage > 0 && lamp > stage && cinematic > lamp, `${stage} ${lamp} ${cinematic}`);
+test("lamplight loads after the stage sheet and inside the primary Dream bundle, on Dream only", async () => {
+  const cascade = await read("src/styles-dream-route.css");
+  assert.match(cascade, /@import "\.\/styles-stage-dream\.css";\s*@import "\.\/styles-dream-lamplight\.css";/);
   for (const path of [
     "src/lib/world-head.ts",
     "src/routes/__root.tsx",

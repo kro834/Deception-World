@@ -64,7 +64,9 @@ export function measureOverflow(units, style) {
     return size - (pad || 0);
   };
   for (const unit of units) {
-    if (!unit.offsetWidth && !unit.offsetHeight) {
+    // Reading offsets inside skipped content forces its layout and web fonts.
+    // Revisit it on the existing contentvisibilityautostatechange event.
+    if (unit.checkVisibility?.({ contentVisibilityAuto: true }) === false || (!unit.offsetWidth && !unit.offsetHeight)) {
       pending.push(unit);
       continue;
     }

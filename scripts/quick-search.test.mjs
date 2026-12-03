@@ -103,6 +103,9 @@ function searchFixture(fullPage = false) {
         };
       if (name === "@/components/load-gate")
         return { useLoadGate: () => ({ go: (options) => events.push(["go", options]) }) };
+      if (name === "@/lib/viewport-scroll-lock.js")
+        return { acquireViewportScrollLock: () => () => {} };
+      if (name === "./quick-search-shortcut") return { QUICK_SEARCH_QUERY_LIMIT: 120 };
       if (name === "@tanstack/react-router")
         return { useRouter: () => ({ navigate: (options) => events.push(["router", options]) }) };
       if (name === "./search-data")
@@ -155,7 +158,12 @@ function searchFixture(fullPage = false) {
             events.push(["query", value]);
           },
         })
-      : exports.default({ open: true, onClose: () => events.push(["close"]) });
+      : exports.default({
+          open: true,
+          pathname: "/world",
+          takeSeed: () => "",
+          onClose: () => events.push(["close"]),
+        });
     for (const effect of effects.splice(0)) effect();
   }
   function find(predicate) {
@@ -387,11 +395,22 @@ test("the opening, load covers, open dialogs and the open side menu block it", (
   });
   assert.ok(quickSearchBlocked(doc(), "/"));
   assert.ok(!quickSearchBlocked(doc(), "/world"));
-  assert.ok(quickSearchBlocked(doc({ attributes: ["data-dialog-open"] }), "/world"));
   assert.ok(quickSearchBlocked(doc({ attributes: ["data-loading"] }), "/world"));
+  assert.ok(quickSearchBlocked(doc({ selectors: ["dialog[open]"] }), "/world"));
+  assert.ok(
+    quickSearchBlocked(doc({ selectors: ['[role="dialog"][aria-modal="true"]'] }), "/world"),
+  );
   assert.ok(
     quickSearchBlocked(doc({ selectors: ['#site-side-panel[data-open="true"]'] }), "/world"),
   );
+});
+
+test("closing a native dialog can leave the styling flag set until the next microtask", () => {
+  const doc = {
+    documentElement: { hasAttribute: (name) => name === "data-dialog-open" },
+    querySelector: () => null,
+  };
+  assert.equal(quickSearchBlocked(doc, "/world"), false);
 });
 
 test("the root pays only for a small host; the overlay and its index load on first use", () => {
@@ -561,6 +580,7 @@ test("keys typed while the overlay first loads are kept and seeded into the fiel
   );
   assert.match(host, /pendingRef\.current \+= event\.key/);
   assert.match(host, /!event\.isComposing/);
-  assert.match(host, /seed=\{seed\}/);
-  assert.match(dialog, /if \(seed\) \{\s*setDraft\(seed\);\s*onSeeded\?\.\(\);/);
+  assert.match(host, /takeSeed=\{takeSeed\}/);
+  assert.match(dialog, /const seed = takeSeed\(\);/);
+  assert.match(dialog, /if \(seed\) setDraft\(seed\);/);
 });

@@ -351,7 +351,7 @@ test("the ready control deck passes empty pointer hits through while enabled chi
 test("SKIP has its own row above the final entrance at narrow portrait and short landscape sizes", () => {
   assert.match(css, /bottom: calc\(max\(10vh, 72px\) \+ 52px \+ 12px\);/);
   assert.match(css, /bottom: calc\(max\(8vh, 56px\) \+ 52px \+ 12px\);/);
-  assert.match(css, /bottom: calc\(30px \+ 44px \+ 12px\);/);
+  assert.match(css, /bottom: calc\(30px \+ var\(--dw-btn-h-hero, 52px\) \+ 12px\);/);
 });
 
 test("opening begins on its first frame and retains the full sequence duration", () => {

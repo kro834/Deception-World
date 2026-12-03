@@ -3,8 +3,8 @@ import { readFile, stat } from "node:fs/promises";
 import test from "node:test";
 
 /* STAGE (rx10): the Dream Chapter as a film programme in scenes
-   (src/styles-stage-dream.css). A reflow and repaint only: linked last of
-   the Dream sheets and before the cinematic edition, scoped to the dream
+   (src/styles-stage-dream.css). A reflow and repaint only: loaded after the
+   reader and before the cinematic edition, scoped to the dream
    family and the doubled page class, no words of its own, no motion,
    nothing under 12px, no !important, and only pictures the site already
    publishes (two card-sized portraits, the poster console's own WebPs). */
@@ -28,14 +28,9 @@ const splitSelector = (selector) => {
 
 const css = stripComments(await read("src/styles-stage-dream.css"));
 
-test("the stage sheet is the last Dream sheet, before the cinematic edition, on Dream only", async () => {
-  const route = await read("src/routes/dream-chapter.tsx");
-  assert.match(route, /import stageDreamCssUrl from "@\/styles-stage-dream\.css\?url";/);
-  const links = route.slice(route.search(/links:\s*\[/));
-  const reader = links.indexOf('{ rel: "stylesheet", href: dreamReaderCssUrl }');
-  const stage = links.indexOf('{ rel: "stylesheet", href: stageDreamCssUrl }');
-  const cinematic = links.indexOf("CINEMATIC_STYLESHEET_LINK");
-  assert.ok(reader > 0 && stage > reader && cinematic > stage, `${reader} ${stage} ${cinematic}`);
+test("the stage sheet is after the reader sheet, in the primary Dream bundle, on Dream only", async () => {
+  const cascade = await read("src/styles-dream-route.css");
+  assert.match(cascade, /@import "\.\/styles-dream-reader\.css";[\s\S]*?@import "\.\/styles-stage-dream\.css";/);
   for (const path of [
     "src/lib/world-head.ts",
     "src/routes/__root.tsx",
@@ -121,6 +116,13 @@ test("the art is the site's own published files: two card pictures and the conso
   assert.match(page, /aria-labelledby=\{`dream-roster-\$\{entry\.id\}`\}/);
   assert.match(data, /id: "bell",\s*name: "ベル"/);
   assert.match(data, /id: "machiavel",\s*name: "マキャベル"/);
+});
+
+test("annex artwork has a native default for print, scripting disabled and direct targets", () => {
+  assert.match(css, /@media screen and \(scripting: enabled\)\s*\{[^{}]+:not\(\[data-dream-art-ready\]\):not\(:target\):not\(:focus-within\)\s*\{\s*--dr-deferred-art:\s*none;/);
+  for (const [, image] of css.matchAll(/url\("([^"]+)"\)/g)) {
+    assert.ok(css.includes(`var(--dr-deferred-art, url("${image}"))`), image);
+  }
 });
 
 test("the phone rails keep the page's vertical scroll and every record on the page", () => {

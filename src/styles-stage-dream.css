@@ -1321,6 +1321,13 @@ html[data-family="dream"] main.dream-page.dream-page .dream-roster-profile {
 }
 
 /* The art plates: the picture across the plate's head, fading into it. */
+@media screen and (scripting: enabled) {
+  html[data-family="dream"] main.dream-page.dream-page
+    > :is(#cast-roster, #factions, #atlas):not([data-dream-art-ready]):not(:target):not(:focus-within) {
+    --dr-deferred-art: none;
+  }
+}
+
 html[data-family="dream"]
   main.dream-page.dream-page
   .dream-roster
@@ -1358,7 +1365,7 @@ html[data-family="dream"]
       rgb(27 17 32 / 0%) 70%,
       var(--dr-plate) 100%
     ),
-    url("/civilian-bell-20260826-delivery-360.webp") 50% 0 / auto calc(var(--dr-band) * 1.9)
+    var(--dr-deferred-art, url("/civilian-bell-20260826-delivery-360.webp")) 50% 0 / auto calc(var(--dr-band) * 1.9)
       no-repeat,
     var(--dr-plate);
 }
@@ -1367,7 +1374,7 @@ html[data-family="dream"]
   main.dream-page.dream-page
   .dream-roster
   article[aria-labelledby="dream-roster-machiavel"] {
-  --dr-art: url("/dream-chapter-poster-thumb-15.jpeg");
+  --dr-art: var(--dr-deferred-art, url("/dream-chapter-poster-thumb-15.jpeg"));
   --dr-art-pos: 50% 0;
 }
 
@@ -2121,7 +2128,7 @@ html[data-family="dream"]
     article[aria-labelledby="dream-roster-bell"] {
     --dr-art-wide:
       linear-gradient(90deg, rgb(27 17 32 / 40%), transparent 30%),
-      url("/civilian-bell-20260826-delivery-360.webp") 50% 10% / cover no-repeat;
+      var(--dr-deferred-art, url("/civilian-bell-20260826-delivery-360.webp")) 50% 10% / cover no-repeat;
   }
 
   html[data-family="dream"]
@@ -2130,7 +2137,7 @@ html[data-family="dream"]
     article[aria-labelledby="dream-roster-machiavel"] {
     --dr-art-wide:
       linear-gradient(90deg, rgb(27 17 32 / 40%), transparent 30%),
-      url("/dream-chapter-poster-15-delivery.webp") 50% 50% / cover no-repeat;
+      var(--dr-deferred-art, url("/dream-chapter-poster-15-delivery.webp")) 50% 50% / cover no-repeat;
   }
 
   html[data-family="dream"]
@@ -2197,7 +2204,7 @@ html[data-family="dream"]
     background:
       linear-gradient(0deg, rgb(22 12 20 / 85%), transparent 34%),
       linear-gradient(90deg, rgb(204 73 59 / 10%), transparent 60%),
-      url("/dream-chapter-poster-13-delivery.webp") 50% 50% / cover no-repeat,
+      var(--dr-deferred-art, url("/dream-chapter-poster-13-delivery.webp")) 50% 50% / cover no-repeat,
       var(--dr-ink);
   }
 
@@ -2205,7 +2212,7 @@ html[data-family="dream"]
     grid-column: 2;
     background:
       linear-gradient(0deg, rgb(17 17 31 / 85%), transparent 34%),
-      url("/dream-chapter-poster-14-delivery.webp") 64% 50% / cover no-repeat,
+      var(--dr-deferred-art, url("/dream-chapter-poster-14-delivery.webp")) 64% 50% / cover no-repeat,
       var(--dr-ink);
   }
 

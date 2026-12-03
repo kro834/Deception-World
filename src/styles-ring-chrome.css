@@ -9,9 +9,9 @@
      4. the expansion rule on the shared surfaces: quick search, the
         announcement dialog, native dialogs that opt in
      5. the route cover: a ring locks onto the carried file and lets go
-   Paint and motion only. No geometry of a measured control changes (the
-   trigger stays 48px, the nav links keep their boxes, the rider rail is
-   untouched), no text is added, and the suit-up entries' covers
+   The trigger stays 48px and the rider rail keeps its measured geometry.
+   The side menu reserves space for its seven controls and the safe areas.
+   The suit-up entries' covers
    (.rider-route-dive) are never selected, so their clocks stay pinned.
    The optional liquid glass (html[data-button-style="liquid"]) keeps its
    own controls: the control paint here stands aside for it.
@@ -43,13 +43,13 @@ html[data-family="dream"] {
 
 html[data-family]:not([data-button-style="liquid"]) body .side-panel-trigger:not(#ring-x#ring-x) {
   --ring-p: 0;
-  --ring-w: 2.5px;
+  --ring-w: 2px;
   /* !important: the shell, streamline, command and spectrum sheets each
      paint the trigger with !important; this is the layer above them. */
   border-radius: 50% !important;
-  background: var(--ring-graphite) !important;
-  box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.23), 0 5px 14px -7px #000 !important;
-  color: #f0fbff !important;
+  background: #131d2a !important;
+  box-shadow: none !important;
+  color: #edf2f5 !important;
   clip-path: none !important;
 }
 
@@ -155,8 +155,7 @@ html[data-family]:not([data-button-style="liquid"])
   html[data-family]:not([data-world-effects="economy"]):not([data-button-style="liquid"])
     body
     .side-panel-trigger:not(#ring-x#ring-x):hover:not(:active) {
-    scale: 1.06;
-    box-shadow: inset 0 0 0 1px #a7aaa4, 0 7px 16px -9px #000 !important;
+    scale: 1.03;
   }
 
   html[data-family]:not([data-world-effects="economy"]):not([data-button-style="liquid"])
@@ -377,7 +376,7 @@ html[data-family="world"] body main.site-shell.film-edition > header.topbar > na
    - Side layout (wide, or a short landscape screen): the dial on the left,
      the focused region's rows to its right.
    - Bottom layout (phones, portrait tablets): the dial under the thumb, the
-     rows above it; the rim's far planets peek over the bottom edge.
+     rows above it and all seven controls above the bottom safe area.
    Each planet's place is one transform read from --orbit-turn (set by the
    component), so a turn is a compositor transition on the bounce spring.
    ================================================================ */
@@ -396,7 +395,12 @@ html[data-family="world"] body main.site-shell.film-edition > header.topbar > na
   --orbit-focus: 0deg;
   --orbit-gap: clamp(112px, 10vw, 150px);
   --orbit-list: calc(var(--orbit-cx) + var(--orbit-r) + var(--orbit-gap));
-  --orbit-line: rgb(var(--ring-key-rgb) / 0.22);
+  --orbit-line: rgb(var(--ring-gold-rgb, 242 207 141) / 0.33);
+  --orbit-ink: var(--orbit-bed, #0e1622);
+  --orbit-face: var(--orbit-bed, #192536);
+  --orbit-control-edge: rgb(217 195 155 / 0.38);
+  --orbit-selected: #e8cea0;
+  --orbit-selection-scale: 1.12;
   display: grid;
   grid-template-areas: none;
   grid-template-columns: minmax(0, 340px) minmax(0, 340px);
@@ -406,7 +410,6 @@ html[data-family="world"] body main.site-shell.film-edition > header.topbar > na
   justify-content: start;
   padding: 0 40px 0 var(--orbit-list);
   overflow-x: clip;
-  --orbit-face: var(--ring-graphite);
   --orbit-rule: rgb(219 222 215 / 0.22);
 }
 
@@ -421,8 +424,9 @@ html[data-family]:not([data-family="dream"])
   body
   #site-side-panel#site-side-panel#site-side-panel#site-side-panel[data-orbit-menu] {
   /* !important: the menu's own sheets set this background with it. */
+  background-color: #0b131e !important;
   background-image:
-    radial-gradient(ellipse at var(--orbit-cx) var(--orbit-cy), #282c2f, #171a1d 44%, #0d1012 90%) !important;
+    radial-gradient(ellipse at var(--orbit-cx) var(--orbit-cy), #1b2a3b, var(--orbit-ink) 55%, #0b131e 100%) !important;
 }
 
 /* The head no longer takes a row: it is a zero-height sticky anchor at the
@@ -465,23 +469,19 @@ html[data-family]:not([data-family="dream"])
 #site-side-panel#site-side-panel#site-side-panel#site-side-panel[data-orbit-menu]
   .command-atlas-heading {
   left: var(--orbit-cx);
-  top: calc(var(--orbit-cy) - 12px - var(--orbit-r) * 0.12);
+  top: calc(var(--orbit-cy) - 22px);
   width: max-content;
   max-width: calc(var(--orbit-r) * 2 - var(--orbit-disc) - 24px);
   translate: -50% -100%;
-  font-size: clamp(20px, 3.6vh, 30px);
-  font-weight: 700;
+  font-size: clamp(20px, 3.2vh, 28px);
+  font-weight: 650;
   line-height: 1.2;
-  letter-spacing: 0.08em;
+  letter-spacing: 0.055em;
   display: block;
   text-align: center;
   white-space: nowrap;
-  background: linear-gradient(180deg, #ffffff 0%, #e6f6ff 54%, #9ee2ff 100%);
-  -webkit-background-clip: text;
-  background-clip: text;
-  color: transparent;
-  filter: drop-shadow(0 3px 14px rgb(var(--ring-key-rgb) / 0.42))
-    drop-shadow(0 2px 4px rgb(0 0 0 / 0.72));
+  color: #f2eee6;
+  text-shadow: none;
   pointer-events: none;
 }
 
@@ -492,24 +492,25 @@ html[data-family]:not([data-family="dream"])
   left: auto;
   width: 48px;
   height: 48px;
-  border: 1px solid var(--orbit-rule);
+  border: 1px solid var(--orbit-control-edge);
   border-radius: 50%;
-  background: var(--ring-graphite) !important;
-  box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.12), 0 6px 16px -10px #000 !important;
+}
+
+:where(html:not([data-button-style="liquid"]))
+  #site-side-panel#site-side-panel#site-side-panel#site-side-panel[data-orbit-menu]
+  .side-panel-close {
+  background: var(--orbit-face) !important;
+  box-shadow: none !important;
 }
 
 #site-side-panel#site-side-panel#site-side-panel#site-side-panel[data-orbit-menu]
   .side-panel-search-dock {
   left: var(--orbit-cx);
-  top: calc(var(--orbit-cy) + var(--orbit-r) * 0.06);
-  display: block;
-  width: min(250px, calc(var(--orbit-r) * 2 - var(--orbit-disc) - 36px));
-  translate: -50% 0;
-}
-
-#site-side-panel#site-side-panel#site-side-panel#site-side-panel[data-orbit-menu]
-  .side-panel-search-dock {
+  top: calc(var(--orbit-cy) + 10px);
   z-index: 2;
+  display: block;
+  width: min(218px, calc(var(--orbit-r) * 2 - var(--orbit-disc) - 36px));
+  translate: -50% 0;
 }
 
 #site-side-panel#site-side-panel#site-side-panel#site-side-panel[data-orbit-menu]
@@ -536,11 +537,10 @@ html[data-family]:not([data-family="dream"])
   min-height: 46px;
   margin: 0;
   padding: 0 18px;
-  border: 1px solid var(--orbit-rule);
-  border-top-color: #7d8486;
+  border: 1px solid var(--orbit-control-edge);
   border-radius: var(--ring-radius-pill);
-  background: linear-gradient(155deg, #353b3d, #22272a);
-  box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.12), 0 6px 16px -10px #000;
+  background: var(--orbit-face);
+  box-shadow: none;
   color: var(--ring-paper);
   font-size: 15px;
 }
@@ -575,17 +575,9 @@ html[data-family]:not([data-family="dream"])
   content: "";
   position: absolute;
   inset: 0;
-  border: 1px solid transparent;
+  border: 1px solid var(--orbit-line);
   border-radius: 50%;
-  background: var(--ring-metal-edge) border-box;
-  -webkit-mask:
-    linear-gradient(#000 0 0) padding-box,
-    linear-gradient(#000 0 0);
-  -webkit-mask-composite: xor;
-  mask:
-    linear-gradient(#000 0 0) padding-box exclude,
-    linear-gradient(#000 0 0);
-  opacity: 0.64;
+  background: none;
   pointer-events: none;
 }
 
@@ -594,14 +586,13 @@ html[data-family]:not([data-family="dream"])
   .command-atlas-index::after {
   content: "";
   position: absolute;
-  left: calc(100% + var(--orbit-disc) * 0.61 + 6px);
+  left: calc(100% + var(--orbit-disc) * var(--orbit-selection-scale) / 2 + 10px);
   top: 50%;
-  width: calc(var(--orbit-gap) - var(--orbit-disc) * 0.61 - 22px);
+  width: calc(var(--orbit-gap) - var(--orbit-disc) * var(--orbit-selection-scale) / 2 - 24px);
   height: 1px;
   margin-top: -1px;
   border-radius: 999px;
-  background: linear-gradient(90deg, #e4d6b6, rgb(198 197 185 / 0.25));
-  box-shadow: none;
+  background: linear-gradient(90deg, var(--orbit-line), transparent);
   pointer-events: none;
 }
 
@@ -621,10 +612,10 @@ html[data-family]:not([data-family="dream"])
   min-height: 0;
   margin: calc(var(--orbit-disc) / -2);
   padding: 5px;
-  border: 1px solid #6d7272;
+  border: 1px solid var(--orbit-control-edge);
   border-radius: 50%;
   background: var(--orbit-face);
-  box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.12), 0 6px 16px -10px #000;
+  box-shadow: none;
   color: var(--ring-paper);
   /* Out along its spoke, then upright again whatever the dial's angle. */
   transform: rotate(var(--orbit-a)) translateX(var(--orbit-r)) rotate(calc(var(--orbit-a) * -1))
@@ -671,11 +662,10 @@ html[data-family]:not([data-family="dream"])
 #site-side-panel#site-side-panel#site-side-panel#site-side-panel[data-orbit-menu]
   .command-atlas-index
   > button[aria-selected="true"] {
-  --orbit-s: 1.22;
-  background: linear-gradient(142deg, #f0e8d6, #d7d0bf 42%, #b4b3a7);
-  box-shadow: inset 0 1px 0 #fff7df, 0 8px 18px -9px #000;
-  border: 1px solid #e9ddc1;
-  color: #191d20;
+  --orbit-s: var(--orbit-selection-scale);
+  background: linear-gradient(145deg, #f5e4c3, var(--orbit-selected));
+  border-color: #f4e0b7;
+  color: #121923;
 }
 
 #site-side-panel#site-side-panel#site-side-panel#site-side-panel[data-orbit-menu]
@@ -687,17 +677,16 @@ html[data-family]:not([data-family="dream"])
 #site-side-panel#site-side-panel#site-side-panel#site-side-panel[data-orbit-menu]
   .command-atlas-index
   > button[aria-selected="true"]:active {
-  --orbit-s: 1.15;
+  --orbit-s: 1.04;
 }
 
 @media (hover: hover) and (pointer: fine) {
   #site-side-panel#site-side-panel#site-side-panel#site-side-panel[data-orbit-menu]
     .command-atlas-index
     > button:not([aria-selected="true"]):hover:not(:active) {
-    --orbit-s: 1.09;
-    background: #373d40;
-    box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.12), 0 6px 16px -10px #000;
-    border-color: #bebfb5;
+    --orbit-s: 1.04;
+    background-color: color-mix(in srgb, var(--orbit-face), #edd8b2 11%);
+    border-color: var(--orbit-selected);
   }
 }
 
@@ -1117,22 +1106,18 @@ html[data-family]:not([data-family="dream"])
 @media (max-width: 1019px) and (min-height: 561px), (max-width: 639px) {
   #site-side-panel#site-side-panel#site-side-panel#site-side-panel[data-orbit-menu] {
     --orbit-cx: 50%;
-    /* 2026-11-23 iOS fix (A1): the dial sits wholly on screen. Its centre is
-       lifted by the reach of the two far planets (sin 64.29deg of the radius,
-       plus half a disc) and a margin, over the home indicator's inset. With
-       a fixed 118/92px sink those planets fell below the panel's foot, under
-       Safari's toolbar on an iPhone and an iPad in portrait; they still sit
-       at the rim, now inside it. */
+    --orbit-header: calc(58px + env(safe-area-inset-top, 0px));
+    --orbit-r: clamp(80px, min(32vw - 22px, var(--orbit-vh) * 0.29), 145px);
+    --orbit-disc: clamp(58px, min(16vw, var(--orbit-vh) * 0.145), 74px);
+    /* At rest the lowest pair is 90% of the radius below centre. */
     --orbit-sink: calc(
-      var(--orbit-r) * 0.9 + var(--orbit-disc) / 2 + 10px + env(safe-area-inset-bottom, 0px)
+      var(--orbit-r) * 0.91 + var(--orbit-disc) / 2 + 8px + env(safe-area-inset-bottom, 0px)
     );
     --orbit-cy: calc(var(--orbit-vh) - var(--orbit-sink));
-    --orbit-r: min(190px, 50vw - 55px, var(--orbit-vh) * 0.21);
-    --orbit-disc: clamp(68px, 9vw, 88px);
     --orbit-focus: -90deg;
-    --orbit-zone: calc(var(--orbit-sink) + var(--orbit-r) + var(--orbit-disc) * 0.61 + 18px);
+    --orbit-zone: calc(var(--orbit-sink) + var(--orbit-r) + var(--orbit-disc) * var(--orbit-selection-scale) / 2 + 8px);
     grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
-    grid-template-rows: minmax(76px, 1fr) auto auto auto;
+    grid-template-rows: minmax(var(--orbit-header), 1fr) auto auto auto;
     gap: 8px;
     justify-content: stretch;
     padding: 0 16px var(--orbit-zone);
@@ -1152,8 +1137,8 @@ html[data-family]:not([data-family="dream"])
     opacity: 1;
     position: absolute;
     inset: 0 0 auto;
-    height: 76px;
-    background: linear-gradient(180deg, var(--ring-ink) 62px, rgb(var(--ring-ink-rgb) / 0));
+    height: calc(var(--orbit-header) + 4px);
+    background: linear-gradient(180deg, var(--orbit-ink) calc(100% - 8px), transparent);
     pointer-events: none;
   }
 
@@ -1164,32 +1149,32 @@ html[data-family]:not([data-family="dream"])
     z-index: -1;
     opacity: 1;
     position: absolute;
-    inset: calc(var(--orbit-vh) - var(--orbit-zone) - 4px) 0 auto;
-    height: calc(var(--orbit-zone) + 4px);
-    background: linear-gradient(180deg, transparent, var(--orbit-bed, #191c1f) 26px, var(--orbit-bed, #191c1f));
+    inset: calc(var(--orbit-vh) - var(--orbit-zone)) 0 auto;
+    height: var(--orbit-zone);
+    background: linear-gradient(180deg, transparent, var(--orbit-ink) 12px);
     pointer-events: none;
   }
 
   #site-side-panel#site-side-panel#site-side-panel#site-side-panel[data-orbit-menu]
     .command-atlas-heading {
-    left: 20px;
-    top: 22px;
-    max-width: calc(100% - 96px);
+    left: 16px;
+    top: calc(env(safe-area-inset-top, 0px) + 16px);
+    max-width: calc(100% - 86px);
     translate: none;
-    font-size: 26px;
+    font-size: 21px;
     text-align: left;
   }
 
   #site-side-panel#site-side-panel#site-side-panel#site-side-panel[data-orbit-menu]
     .side-panel-close {
-    top: 14px;
+    top: calc(env(safe-area-inset-top, 0px) + 5px);
     right: 16px;
   }
 
   #site-side-panel#site-side-panel#site-side-panel#site-side-panel[data-orbit-menu]
     .side-panel-search-dock {
-    top: calc(var(--orbit-cy) - 50px);
-    width: min(200px, calc(var(--orbit-r) * 2 - var(--orbit-disc) - 30px));
+    top: calc(var(--orbit-cy) - var(--orbit-r) * 0.33 - 10px);
+    width: min(182px, calc(var(--orbit-r) * 2 - var(--orbit-disc) - 4px));
   }
 
   #site-side-panel#site-side-panel#site-side-panel#site-side-panel[data-orbit-menu]
@@ -1216,6 +1201,11 @@ html[data-family]:not([data-family="dream"])
     > span {
     font-size: 12px;
     line-height: 1.15;
+  }
+
+  #site-side-panel#site-side-panel#site-side-panel#site-side-panel[data-orbit-menu]
+    .command-atlas-index > #command-atlas-tab-information > span {
+    font-size: clamp(10px, var(--orbit-disc) * 0.175, 12px);
   }
 
   #site-side-panel#site-side-panel#site-side-panel#site-side-panel[data-orbit-menu]
@@ -1342,6 +1332,20 @@ html[data-family]:not([data-family="dream"])
   }
 }
 
+@media (min-width: 360px) and (max-width: 439px) {
+  #site-side-panel#site-side-panel#site-side-panel#site-side-panel[data-orbit-menu][data-orbit-region="riders"]
+    .side-panel-links > a {
+    gap: 4px;
+    padding-inline: 5px;
+  }
+
+  #site-side-panel#site-side-panel#site-side-panel#site-side-panel[data-orbit-menu][data-orbit-region="riders"]
+    .side-panel-links > a > img {
+    width: 30px;
+    height: 30px;
+  }
+}
+
 @media (max-width: 359px) {
   #site-side-panel#site-side-panel#site-side-panel#site-side-panel[data-orbit-menu][data-orbit-region="riders"]
     .side-panel-links > a {
@@ -1365,6 +1369,35 @@ html[data-family]:not([data-family="dream"])
     .side-panel-links > a > i {
     flex: none;
     padding-inline: 0;
+  }
+
+  #site-side-panel#site-side-panel#site-side-panel#site-side-panel[data-orbit-menu][data-orbit-region="riders"]
+    .side-panel-links > a:has(> img):has(> i) {
+    display: grid;
+    grid-template: auto auto / 28px minmax(0, 1fr);
+    align-content: center;
+    gap: 1px 5px;
+  }
+
+  #site-side-panel#site-side-panel#site-side-panel#site-side-panel[data-orbit-menu][data-orbit-region="riders"]
+    .side-panel-links > a:has(> i) > img {
+    grid-area: 1 / 1 / 3 / 2;
+  }
+
+  #site-side-panel#site-side-panel#site-side-panel#site-side-panel[data-orbit-menu][data-orbit-region="riders"]
+    .side-panel-links > a:has(> img):has(> i) > span {
+    grid-area: 1 / 2;
+  }
+
+  #site-side-panel#site-side-panel#site-side-panel#site-side-panel[data-orbit-menu][data-orbit-region="riders"]
+    .side-panel-links > a:has(> img) > i {
+    grid-area: 2 / 2;
+    justify-self: start;
+    margin: 0;
+    padding: 0;
+    border: 0;
+    background: none;
+    box-shadow: none;
   }
 }
 
@@ -1646,14 +1679,6 @@ html[data-family]:not([data-family="dream"])
    (their own quick fades).
    ================================================================ */
 
-@keyframes ring-sheet-in {
-  from {
-    opacity: 0;
-    translate: 0 -18px;
-    scale: 0.9;
-  }
-}
-
 @keyframes ring-row-in {
   from {
     opacity: 0;
@@ -1663,23 +1688,6 @@ html[data-family]:not([data-family="dream"])
 }
 
 @media (prefers-reduced-motion: no-preference) {
-  /* Quick search: the sheet drops in and rebounds; the options follow. */
-  html:not([data-world-effects="economy"]) body dialog.quick-search[open] .quick-search-panel {
-    animation: ring-sheet-in var(--ring-dur-bounce) var(--ring-spring-bounce) backwards;
-    transform-origin: 50% 0%;
-  }
-
-  html:not([data-world-effects="economy"])
-    body
-    dialog.quick-search[open]
-    .quick-search-group
-    .quick-search-option:not(#ring-x) {
-    /* :not(#ring-x): the motion layer names its own row animation from a
-       longer selector; the rows follow the sheet on the ring's spring. */
-    animation: ring-row-in var(--ring-dur-spring) var(--ring-spring) backwards;
-    animation-delay: calc(90ms + var(--fx-row, 0) * 30ms);
-  }
-
   /* The announcement dialog: the hub springs open from the centre. */
   html[data-family]:not([data-world-effects="economy"])
     body
@@ -1921,20 +1929,6 @@ html[data-family="dossier"] body .manager-page > header.manager-topbar .manager-
 }
 
 @media (forced-colors: none) {
-  /* Menu trigger: sculpted dark crystal lens with top specular rim & scroll-arc depth. */
-  html[data-family]:not([data-button-style="liquid"])
-    body
-    .side-panel-trigger:not(#ring-x#ring-x) {
-    background:
-      radial-gradient(ellipse 68% 42% at 34% 18%, rgb(255 255 255 / 0.18), transparent 64%),
-      var(--ring-graphite) !important;
-    box-shadow:
-      inset 0 1px 0 rgb(255 255 255 / 0.34),
-      inset 0 -2px 5px rgb(0 0 0 / 0.48),
-      0 0 0 1px rgb(255 255 255 / 0.1),
-      0 8px 18px -8px rgb(0 0 0 / 0.82) !important;
-  }
-
   /* Shared round DW sigil & topbar track: crisper platinum specular bevel. */
   html[data-family="world"]
     body
@@ -1965,60 +1959,6 @@ html[data-family="dossier"] body .manager-page > header.manager-topbar .manager-
       inset 0 1px 0 rgb(255 255 255 / 0.34),
       inset 0 -1px 0 rgb(0 0 0 / 0.38),
       0 6px 18px -10px rgb(0 0 0 / 0.78);
-  }
-
-  /* 7-Planet Astrolabe Dial: luminous metallic orbit halo & connecting filament. */
-  #site-side-panel#site-side-panel#site-side-panel#site-side-panel[data-orbit-menu]
-    .command-atlas-index::before {
-    opacity: 0.84;
-    box-shadow:
-      0 0 22px -6px rgb(var(--ring-key-rgb) / 0.34),
-      inset 0 0 18px -8px rgb(var(--ring-gold-rgb, 242 207 141) / 0.26);
-  }
-
-  #site-side-panel#site-side-panel#site-side-panel#site-side-panel[data-orbit-menu]
-    .command-atlas-index::after {
-    height: 1.5px;
-    background: linear-gradient(
-      90deg,
-      #fff7e2 0%,
-      var(--ring-gold, #f2cf8d) 38%,
-      rgb(var(--ring-key-rgb) / 0.62) 78%,
-      transparent 100%
-    );
-    box-shadow: 0 0 10px rgb(var(--ring-gold-rgb, 242 207 141) / 0.46);
-  }
-
-  /* 7 Planet Orbs: curved glass specular dome + double optical rim. */
-  #site-side-panel#site-side-panel#site-side-panel#site-side-panel[data-orbit-menu]
-    .command-atlas-index
-    > button {
-    border-color: rgb(216 226 232 / 0.42);
-    background:
-      radial-gradient(ellipse 68% 42% at 34% 18%, rgb(255 255 255 / 0.16), transparent 64%),
-      var(--orbit-face);
-    box-shadow:
-      inset 0 1px 0 rgb(255 255 255 / 0.28),
-      inset 0 -2px 5px rgb(0 0 0 / 0.46),
-      0 0 0 1px rgb(var(--ring-key-rgb) / 0.14),
-      0 8px 18px -10px #000;
-  }
-
-  #site-side-panel#site-side-panel#site-side-panel#site-side-panel[data-orbit-menu]
-    .command-atlas-index
-    > button[aria-selected="true"] {
-    border-color: #f6ecd4;
-    background:
-      radial-gradient(ellipse 66% 40% at 32% 16%, rgb(255 255 255 / 0.54), transparent 62%),
-      linear-gradient(142deg, #f5eee0 0%, #ded7c6 44%, #b9b8ac 100%);
-    box-shadow:
-      inset 0 1.5px 0 #fffef7,
-      inset 0 -2px 6px rgb(36 28 16 / 0.24),
-      0 0 0 2px rgb(255 248 228 / 0.36),
-      0 0 0 5px rgb(var(--ring-key-rgb) / 0.2),
-      0 10px 24px -8px rgb(0 0 0 / 0.84),
-      0 0 24px -4px rgb(var(--ring-gold-rgb, 242 207 141) / 0.44);
-    color: #161a1d;
   }
 
   /* Orbit link pills: keep translucent glass backdrop (never solid opaque slab)
@@ -2083,10 +2023,6 @@ html[data-family="dossier"] body .manager-page > header.manager-topbar .manager-
     color: #ffffff;
   }
 
-  /* Hub search pill, close ring & bookmark plate: sculpted specular bevel. */
-  #site-side-panel#site-side-panel#site-side-panel#site-side-panel[data-orbit-menu]
-    .side-panel-search-dock
-    > *,
   #site-side-panel#site-side-panel#site-side-panel#site-side-panel[data-orbit-menu]
     .side-panel-links
     > .library-current-control
@@ -2097,19 +2033,14 @@ html[data-family="dossier"] body .manager-page > header.manager-topbar .manager-
       0 8px 18px -10px rgb(0 0 0 / 0.8);
   }
 
-  #site-side-panel#site-side-panel#site-side-panel#site-side-panel[data-orbit-menu]
-    .side-panel-close {
-    border-color: rgb(224 236 244 / 0.38);
-    box-shadow:
-      inset 0 1px 0 rgb(255 255 255 / 0.32),
-      inset 0 -2px 5px rgb(0 0 0 / 0.44),
-      0 8px 18px -10px rgb(0 0 0 / 0.82) !important;
-  }
-
-  /* Dual optical :focus-visible halo on global chrome & orbit menu controls. */
+  /* Focus on the fixed page chrome. The menu controls use one outline. */
   html[data-family]:not([data-button-style="liquid"])
     body
-    .side-panel-trigger:not(#ring-x#ring-x):focus-visible,
+    .side-panel-trigger:not(#ring-x#ring-x):focus-visible {
+    outline: 2px solid #f5e0b7;
+    outline-offset: 3px;
+  }
+
   html[data-family="world"]
     body
     main.site-shell.film-edition
@@ -2137,24 +2068,15 @@ html[data-family="dossier"] body .manager-page > header.manager-topbar .manager-
   #site-side-panel#site-side-panel#site-side-panel#site-side-panel[data-orbit-menu]
     :is(.side-panel-head, .command-atlas-index)
     :is(a, button):focus-visible {
-    outline: 2px solid #ffffff;
+    outline: 2px solid #fff1d1;
     outline-offset: 2px;
-    box-shadow:
-      0 0 0 4px rgb(8 14 20 / 0.92),
-      0 0 0 6px rgb(var(--ring-key-rgb) / 0.8),
-      0 0 20px -3px rgb(var(--ring-key-rgb) / 0.62);
   }
 
   #site-side-panel#site-side-panel#site-side-panel#site-side-panel[data-orbit-menu]
     .command-atlas-index
     > button[aria-selected="true"]:focus-visible {
-    outline: 2px solid #161b20;
-    outline-offset: -3px;
-    box-shadow:
-      inset 0 1.5px 0 #fffef7,
-      0 0 0 2px #fffef7,
-      0 0 0 5px rgb(var(--ring-key-rgb) / 0.84),
-      0 0 22px -3px rgb(var(--ring-key-rgb) / 0.64);
+    outline: 2px solid #182130;
+    outline-offset: -4px;
   }
 
   #site-side-panel#site-side-panel#site-side-panel#site-side-panel[data-orbit-menu]
@@ -2181,17 +2103,6 @@ html[data-family="dossier"] body .manager-page > header.manager-topbar .manager-
 
 @media (forced-colors: none) and (hover: hover) and (pointer: fine) {
   #site-side-panel#site-side-panel#site-side-panel#site-side-panel[data-orbit-menu]
-    .command-atlas-index
-    > button:not([aria-selected="true"]):hover:not(:active) {
-    border-color: rgb(var(--ring-key-rgb) / 0.68);
-    box-shadow:
-      inset 0 1px 0 rgb(255 255 255 / 0.36),
-      0 0 0 1px rgb(var(--ring-key-rgb) / 0.34),
-      0 0 18px -6px rgb(var(--ring-key-rgb) / 0.54),
-      0 8px 18px -10px #000;
-  }
-
-  #site-side-panel#site-side-panel#site-side-panel#site-side-panel[data-orbit-menu]
     .side-panel-links
     > :is(a, button):hover {
     border-color: rgb(var(--ring-key-rgb) / 0.38);
@@ -2209,11 +2120,7 @@ html[data-family="dossier"] body .manager-page > header.manager-topbar .manager-
 
   #site-side-panel#site-side-panel#site-side-panel#site-side-panel[data-orbit-menu]
     .side-panel-close:hover:not(:active) {
-    border-color: rgb(var(--ring-key-rgb) / 0.76);
-    box-shadow:
-      inset 0 1px 0 rgb(255 255 255 / 0.4),
-      0 0 18px -4px rgb(var(--ring-key-rgb) / 0.54),
-      0 8px 18px -10px rgb(0 0 0 / 0.84) !important;
+    border-color: var(--orbit-selected);
   }
 }
 
@@ -2373,72 +2280,8 @@ html:not([data-world-effects="economy"]) .ring-frame-card {
   }
 }
 /* ==========================================================================
-   Wave-13: Celestial Orbit Armillary, Jeweled Trigger & Double-Bezel Links
+   Wave-13: shared surfaces and entrance motion
    ========================================================================== */
-
-.side-panel-trigger {
-  background:
-    linear-gradient(180deg, rgba(255, 255, 255, 0.22) 0%, rgba(255, 255, 255, 0.04) 46%, rgba(9, 14, 28, 0.56) 100%),
-    radial-gradient(120% 120% at 18% 12%, rgba(125, 211, 252, 0.28) 0%, rgba(125, 211, 252, 0) 58%),
-    radial-gradient(110% 110% at 86% 88%, rgba(251, 191, 36, 0.22) 0%, rgba(251, 191, 36, 0) 60%),
-    rgba(10, 16, 32, 0.88);
-  border-color: rgba(186, 230, 253, 0.38);
-  box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.42),
-    inset 0 -1px 0 rgba(251, 191, 36, 0.24),
-    inset 0 0 0 1px rgba(8, 13, 27, 0.68),
-    0 10px 26px -10px rgba(2, 6, 23, 0.82),
-    0 0 18px -5px rgba(56, 189, 248, 0.32);
-}
-
-.side-panel-trigger:hover,
-.side-panel-trigger:focus-visible {
-  border-color: rgba(186, 230, 253, 0.72);
-  box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.58),
-    inset 0 -1px 0 rgba(251, 191, 36, 0.38),
-    inset 0 0 0 1px rgba(56, 189, 248, 0.28),
-    0 14px 30px -10px rgba(2, 6, 23, 0.88),
-    0 0 24px -4px rgba(56, 189, 248, 0.44);
-}
-
-.side-panel-trigger-glyph {
-  box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.45),
-    0 0 14px -2px rgba(125, 211, 252, 0.42);
-}
-
-#site-side-panel[data-orbit-menu] {
-  background:
-    radial-gradient(92% 54% at 14% 6%, rgba(56, 189, 248, 0.2) 0%, rgba(56, 189, 248, 0) 68%),
-    radial-gradient(78% 48% at 88% 18%, rgba(192, 132, 252, 0.16) 0%, rgba(192, 132, 252, 0) 66%),
-    radial-gradient(86% 52% at 50% 96%, rgba(251, 191, 36, 0.14) 0%, rgba(251, 191, 36, 0) 70%),
-    linear-gradient(180deg, rgba(13, 20, 40, 0.97) 0%, rgba(7, 11, 24, 0.98) 54%, rgba(5, 8, 19, 0.99) 100%);
-  border-color: rgba(186, 230, 253, 0.28);
-  box-shadow:
-    -18px 0 40px -12px rgba(2, 6, 23, 0.9),
-    inset 1px 0 0 rgba(255, 255, 255, 0.26),
-    inset 2px 0 26px -12px rgba(56, 189, 248, 0.26),
-    inset 0 1px 0 rgba(255, 255, 255, 0.18);
-}
-
-#site-side-panel[data-orbit-menu] .side-panel-head {
-  background: linear-gradient(180deg, rgba(255, 255, 255, 0.08) 0%, rgba(255, 255, 255, 0.01) 100%);
-  border-bottom: 1px solid rgba(186, 230, 253, 0.2);
-  box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.2),
-    0 10px 24px -16px rgba(2, 6, 23, 0.78);
-}
-
-#site-side-panel[data-orbit-menu] .side-panel-close,
-#site-side-panel[data-orbit-menu] .side-panel-quick-search {
-  background: linear-gradient(180deg, rgba(255, 255, 255, 0.12) 0%, rgba(15, 23, 42, 0.54) 100%);
-  border-color: rgba(186, 230, 253, 0.26);
-  box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.26),
-    inset 0 -1px 0 rgba(56, 189, 248, 0.16),
-    0 8px 20px -12px rgba(2, 6, 23, 0.76);
-}
 
 #site-side-panel[data-orbit-menu] .side-panel-links :is(a, button) {
   border: 1px solid rgba(186, 230, 253, 0.22);
@@ -2457,13 +2300,6 @@ html:not([data-world-effects="economy"]) .ring-frame-card {
     inset 0 -1px 0 rgba(251, 191, 36, 0.26),
     0 16px 32px -12px rgba(2, 6, 23, 0.88),
     0 0 22px -6px rgba(56, 189, 248, 0.36);
-}
-
-#site-side-panel[data-orbit-menu] .command-atlas-index {
-  border: 1px solid rgba(186, 230, 253, 0.34);
-  box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.34),
-    0 4px 12px -4px rgba(2, 6, 23, 0.72);
 }
 
 .ring-frame-card,
@@ -2606,5 +2442,114 @@ html:not([data-world-effects="economy"]) .ring-frame-card {
     border-color: ButtonText;
     box-shadow: none;
     text-shadow: none;
+  }
+}
+
+/* The artwork and title share a destination. A landscape crop gives each
+   work a recognizable face; the title and screening status stay on ink. */
+#site-side-panel#site-side-panel#site-side-panel#site-side-panel[data-orbit-menu]
+  > :is([data-atlas-group="special"], [data-atlas-group="stories"]) {
+  max-width: min(100%, 42rem);
+}
+
+#site-side-panel#site-side-panel#site-side-panel#site-side-panel[data-orbit-menu]
+  :is([data-atlas-group="special"], [data-atlas-group="stories"]) .side-panel-links > a {
+  --poster-width: clamp(76px, 9vw, 118px);
+  --poster-height: 54px;
+  display: grid;
+  grid-area: auto;
+  grid-template: auto auto / var(--poster-width) minmax(0, 1fr);
+  grid-auto-flow: row;
+  aspect-ratio: auto;
+  align-content: center;
+  gap: 0 clamp(10px, 1.2vw, 18px);
+  padding: 5px 12px 5px 6px;
+  min-height: calc(var(--poster-height) + 12px);
+}
+
+#site-side-panel#site-side-panel#site-side-panel#site-side-panel[data-orbit-menu]
+  :is([data-atlas-group="special"], [data-atlas-group="stories"]) .side-panel-links > a > .menu-portrait {
+  grid-area: 1 / 1 / 3 / 2;
+  width: var(--poster-width);
+  height: var(--poster-height);
+  border: 0;
+  border-radius: 3px;
+  object-position: 50% 22%;
+}
+
+#site-side-panel#site-side-panel#site-side-panel#site-side-panel[data-orbit-menu]
+  :is([data-atlas-group="special"], [data-atlas-group="stories"]) .side-panel-links > a > span {
+  grid-column: 2;
+  grid-row: 1 / 3;
+  text-wrap: pretty;
+}
+
+#site-side-panel#site-side-panel#site-side-panel#site-side-panel[data-orbit-menu]
+  [data-atlas-group="stories"] .side-panel-cinema-link > span {
+  grid-row: 1;
+  align-self: end;
+}
+
+#site-side-panel#site-side-panel#site-side-panel#site-side-panel[data-orbit-menu]
+  [data-atlas-group="stories"] .side-panel-cinema-link > i {
+  grid-area: 2 / 2;
+  align-self: start;
+  margin: 3px 0 0;
+  padding: 0;
+}
+
+#site-side-panel#site-side-panel#site-side-panel#site-side-panel[data-orbit-menu]
+  [data-atlas-group="stories"] .side-panel-links > a[href^="/final-stage"] > img {
+  background: #10141e;
+  object-fit: contain;
+  object-position: center;
+}
+
+@media (min-width: 1100px) and (min-height: 561px) {
+  #site-side-panel#site-side-panel#site-side-panel#site-side-panel[data-orbit-menu]
+    [data-atlas-group="special"] .side-panel-links {
+    display: grid;
+    grid-template: none / repeat(2, minmax(0, 1fr));
+    grid-auto-flow: row;
+    grid-auto-rows: auto;
+    gap: 10px 12px;
+  }
+
+  #site-side-panel#site-side-panel#site-side-panel#site-side-panel[data-orbit-menu]
+    [data-atlas-group="special"] .side-panel-links > a {
+    --poster-width: clamp(64px, 5.3vw, 87px);
+  }
+
+  #site-side-panel#site-side-panel#site-side-panel#site-side-panel[data-orbit-menu]
+    [data-atlas-group="special"] .side-panel-links > a:is([href^="/rexonance-saga-s-quasar"], [href^="/far-from-saga"]) {
+    grid-column: 1 / -1;
+    --poster-width: clamp(105px, 10vw, 150px);
+  }
+
+  #site-side-panel#site-side-panel#site-side-panel#site-side-panel[data-orbit-menu]
+    [data-atlas-group="stories"] .side-panel-links > a {
+    --poster-height: 76px;
+  }
+}
+
+@media (max-width: 479px), (max-height: 560px) {
+  #site-side-panel#site-side-panel#site-side-panel#site-side-panel[data-orbit-menu]
+    :is([data-atlas-group="special"], [data-atlas-group="stories"]) .side-panel-links > a {
+    --poster-width: clamp(60px, 18vw, 78px);
+    --poster-height: 38px;
+    padding-block: 3px;
+    min-height: 46px;
+  }
+}
+
+#site-side-panel#site-side-panel#site-side-panel#site-side-panel[data-orbit-menu]
+  [data-atlas-group="special"] .side-panel-links > a[href^="/far-from-saga"] {
+  --poster-height: 62px;
+}
+
+@media (max-width: 479px), (max-height: 560px) {
+  #site-side-panel#site-side-panel#site-side-panel#site-side-panel[data-orbit-menu]
+    [data-atlas-group="special"] .side-panel-links > a[href^="/far-from-saga"] {
+    --poster-height: 46px;
   }
 }

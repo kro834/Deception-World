@@ -303,7 +303,8 @@ html[data-world-effects="economy"] .cine-stage .cine-logo-wrap {
   }
 
   .cine-stage .cine-skip {
-    bottom: calc(30px + 44px + 12px);
+    /* Use the ENTER plate's height when reserving its row during playback. */
+    bottom: calc(30px + var(--dw-btn-h-hero, 52px) + 12px);
   }
 }
 

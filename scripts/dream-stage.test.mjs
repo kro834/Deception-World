@@ -14,7 +14,6 @@ const read = (path) =>
   readFileSync(new URL(`../${path}`, import.meta.url), "utf8").replaceAll("\r\n", "\n");
 const strip = (css) => css.replace(/\/\*[\s\S]*?\*\//g, "");
 const page = read("src/components/dream-chapter/dream-chapter.tsx");
-const route = read("src/routes/dream-chapter.tsx");
 const stage = strip(read("src/styles-dream-stage.css"));
 
 const flat = (text) => text.replace(/\s+/g, " ").replace(/\(\s+/g, "(").replace(/\s+\)/g, ")").trim();
@@ -82,13 +81,9 @@ const declaration = (body, property) =>
 const FULL_GATE =
   'html:not([data-world-effects="economy"]):not([data-side-menu-open]):not([data-loading]):not([data-dialog-open]) .dream-page.dream-page';
 
-test("the stage sheet loads after the arrival sheet and before the cinematic skin", () => {
-  assert.match(route, /import dreamStageCssUrl from "@\/styles-dream-stage\.css\?url";/);
-  const links = route.slice(route.search(/links:\s*\[/));
-  const arrival = links.indexOf("href: dreamArrivalCssUrl");
-  const stageLink = links.indexOf("href: dreamStageCssUrl");
-  const cinematic = links.indexOf("CINEMATIC_STYLESHEET_LINK");
-  assert.ok(arrival > 0 && stageLink > arrival && cinematic > stageLink);
+test("the stage sheet loads after the arrival sheet and inside the primary Dream bundle", () => {
+  const cascade = read("src/styles-dream-route.css");
+  assert.match(cascade, /@import "\.\/styles-dream-arrival\.css";\s*@import "\.\/styles-dream-stage\.css";/);
 });
 
 test("every rule is scoped to the Dream page", () => {

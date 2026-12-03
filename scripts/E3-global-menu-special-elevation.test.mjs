@@ -160,7 +160,7 @@ test("wayfinding: the special sites show their way home", () => {
   // Owner (2026-10-27): local menus retain the World return in STORIES instead of their local chapters.
   assert.match(
     stories,
-    /\{isSpecialSite \|\| context === "cinema" \|\| Boolean\(menuPage\) \? \(\s*<GuardedLink\s+to="\/world"\s+hash="top"\s+assets=\{WORLD_ENTER_ASSETS\}\s+beforeNavigate=\{close\}\s*>\s*<span>\s*<span className="side-panel-phrase">ディセプション<\/span>\s*<wbr \/>\s*<span className="side-panel-phrase">ワールド<\/span>\s*<\/span>\s*<\/GuardedLink>/,
+    /\{isSpecialSite \|\| context === "cinema" \|\| Boolean\(menuPage\) \? \(\s*<GuardedLink\s+to="\/world"\s+hash="top"\s+assets=\{WORLD_ENTER_ASSETS\}\s+beforeNavigate=\{close\}\s*>\s*\{showStoryArt && <MenuPortrait src=\{COMMAND_ATLAS_SCENES\.world\.image\} \/>\}\s*<span>\s*<span className="side-panel-phrase">ディセプション<\/span>\s*<wbr \/>\s*<span className="side-panel-phrase">ワールド<\/span>\s*<\/span>\s*<\/GuardedLink>/,
   );
   assert.match(
     chrome,
@@ -237,7 +237,11 @@ test("wayfinding: the menu lists the World's chapters in page order and marks th
     chrome,
     /const line = worldChapterLine\(archive\);\s*if \(top <= line && bottom > line\) chapter = "#manager-archive";/,
   );
-  assert.match(chrome, /panel\.querySelectorAll\('\.side-panel-links > a\[href\^="\/world#"\]'\)/);
+  assert.match(
+    chrome,
+    /panel\.querySelectorAll<HTMLAnchorElement>\(\s*'\[data-side-menu-sections\] \.side-panel-links > a\[href\^="\/world#"\]',\s*\)/,
+  );
+  assert.match(chrome, /if \(!chapter && pathname === "\/world"\) \{[\s\S]*?top <= line && bottom > line\) chapter = hash;/);
   assert.match(chrome, /row\.setAttribute\("aria-current", "location"\)/);
   // The chapter row reads like the current page: rail and filled chip, keyed by
   // the panel id so it outranks the World editions' row rules.

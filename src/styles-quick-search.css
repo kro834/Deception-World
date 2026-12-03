@@ -231,6 +231,7 @@ dialog.quick-search kbd {
 
 /* ---------- The field: sculpted optical input pill ---------- */
 .quick-search-field {
+  position: relative;
   display: flex;
   align-items: center;
   gap: 12px;
@@ -756,13 +757,23 @@ dialog.quick-search :is(button, a):focus-visible {
 }
 /* Below 360px the title stands beside the compact DW plate. */
 @media (max-width: 359px) {
+  .quick-search-head {
+    gap: 8px;
+    padding-inline: 12px;
+  }
   .quick-search-head > p {
     grid-template-columns: 32px minmax(0, 1fr);
     column-gap: 8px;
+    letter-spacing: 0.04em;
   }
   .quick-search-head > p::before {
     width: 32px;
     height: 32px;
+  }
+  .quick-search-close {
+    flex: none;
+    padding-inline: 10px;
+    white-space: nowrap;
   }
 }
 @media (max-width: 640px) {
@@ -864,28 +875,38 @@ dialog.quick-search[data-keyboard-viewport="true"] .quick-search-list {
   min-height: 56px;
 }
 
-/* Motion lives strictly inside reduced-motion gates outside economy mode. */
+/* The field, shell and scrim open together. Only the light runs across the
+   field; results can update in place while the search is already usable. */
 @media (prefers-reduced-motion: no-preference) and (forced-colors: none) {
-  html:not([data-world-effects="economy"]) dialog.quick-search.dg-dialog {
-    --dg-dur: 320ms;
-    --dg-dur-fast: 220ms;
-    transform-origin: 50% 0;
+  html:not([data-world-effects="economy"]) dialog.quick-search[open]::backdrop {
+    animation: qs-scrim-open 250ms ease-out;
   }
   html:not([data-world-effects="economy"]) dialog.quick-search[open] .quick-search-panel {
-    animation: quick-search-in 0.44s var(--qs-ease);
-  }
-  html:not([data-world-effects="economy"]) dialog.quick-search[open] .quick-search-group {
-    animation: quick-search-results-seat 420ms var(--qs-ease) backwards;
+    animation: qs-panel-open 290ms var(--qs-ease);
+    transform-origin: 50% 0;
   }
   html:not([data-world-effects="economy"])
-    dialog.quick-search[open]
-    .quick-search-group:nth-child(2) {
-    animation-delay: 45ms;
+    dialog.quick-search[open]:not([data-closing])
+    .quick-search-field::after {
+    content: "";
+    position: absolute;
+    inset: auto 12px 1px;
+    height: 2px;
+    border-radius: 2px;
+    background: var(--qs-prism);
+    box-shadow: 0 0 10px rgb(var(--qs-ice-rgb) / 0.75);
+    opacity: 0;
+    pointer-events: none;
+    animation: qs-field-sweep 420ms 30ms var(--qs-ease) backwards;
   }
   html:not([data-world-effects="economy"])
-    dialog.quick-search[open]
-    .quick-search-group:nth-child(n + 3) {
-    animation-delay: 85ms;
+    dialog.quick-search[open][data-closing]::backdrop {
+    animation: qs-scrim-retract 130ms ease-in forwards;
+  }
+  html:not([data-world-effects="economy"])
+    dialog.quick-search[open][data-closing]
+    .quick-search-panel {
+    animation: qs-panel-retract 130ms ease-in forwards;
   }
   html:not([data-world-effects="economy"]) dialog.quick-search .quick-search-field {
     transition:
@@ -960,20 +981,45 @@ dialog.quick-search[data-keyboard-viewport="true"] .quick-search-list {
     transform: scale(1.1);
   }
 }
-@keyframes quick-search-in {
+@keyframes qs-scrim-open {
   from {
-    opacity: 0;
-    transform: perspective(1000px) translateY(-20px) rotateX(-4deg) scale(0.975);
+    opacity: 0.48;
   }
 }
-@keyframes quick-search-results-seat {
+
+@keyframes qs-panel-open {
   from {
-    opacity: 0.6;
-    transform: translateY(16px);
+    opacity: 0.78;
+    translate: 0 8px;
+    scale: 0.975;
+  }
+}
+
+@keyframes qs-field-sweep {
+  from {
+    opacity: 0;
+    scale: 0.08 1;
+  }
+  27% {
+    opacity: 1;
   }
   to {
-    opacity: 1;
-    transform: none;
+    opacity: 0;
+    scale: 1;
+  }
+}
+
+@keyframes qs-panel-retract {
+  to {
+    opacity: 0;
+    translate: 0 5px;
+    scale: 0.99;
+  }
+}
+
+@keyframes qs-scrim-retract {
+  to {
+    opacity: 0;
   }
 }
 
