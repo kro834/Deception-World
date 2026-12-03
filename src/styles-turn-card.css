@@ -766,9 +766,11 @@ html[data-side="rider"] .episode-page .ep-cast [data-turn-card] > [data-turn-res
   display: none;
 }
 
+/* The approved pictures' depth (the prototype's 440 px): the lifted page
+   stands out past the card's frame mid-turn (state-3.png, hero.png). */
 .episode-page .ep-cast li > a > .turn-3d {
   inset: 1px;
-  --turn-perspective: 1100px;
+  --turn-perspective: 440px;
   --turn-radius: 13px;
 }
 
