@@ -66,6 +66,8 @@ import { createEntryPlayback, type EntryPlayback } from "@/lib/entry-playback";
 import { ILLUSIONCULUM_ENTRY_TIMINGS } from "@/lib/illusionculum-entry";
 import { TELOBOROS_ENTRY_SOURCES, TELOBOROS_ENTRY_TIMINGS } from "@/lib/teloboros-entry";
 import { TeloborosStillStage } from "@/components/teloboros-saga/teloboros-entry-still";
+// (The full tier's stand-in, while the entry's chunk is on its way.)
+import { TeloborosEntryStandIn } from "@/components/teloboros-saga/teloboros-entry-still";
 
 // Keep the current navigation moving after an import failure. Retry a
 // confirmed failure under a fresh URL on the next entry because the browser
@@ -2591,11 +2593,28 @@ export function LoadGateProvider({ children }: { children: ReactNode }) {
       {/* (S-Quasar's entry keeps its own control to the end of the reveal:
           no second, wider pill takes its place there. Its still tiers keep
           the common control.) */}
+      {/* (On the still tiers the control goes out with the cover's own exit,
+          from the reveal's first frame and never longer: the same opacity
+          fade, or the same cut — styles-route-transitions.css. Escape still
+          skips.) */}
       {gate.active &&
         !decorationSkipped &&
         !entryHasSkip &&
         !(gate.variant === "teloboros" && gate.scene?.tier === "full") && (
-        <button className="route-decoration-skip" type="button" onClick={skipDecoration}>
+        <button
+          className={`route-decoration-skip${gate.phase === "revealing" ? " is-leaving" : ""}${
+            gate.scene && gate.scene.tier !== "full" ? " is-still" : ""
+          }`}
+          style={
+            {
+              // (Rexonance's still call leaves in one frame: so does the control.)
+              "--dwc-reveal":
+                gate.rexonanceCall && gate.scene?.tier !== "full" ? "0ms" : `${gate.scene?.reveal ?? 180}ms`,
+            } as CSSProperties
+          }
+          type="button"
+          onClick={skipDecoration}
+        >
           スキップ <kbd>Esc</kbd>
         </button>
       )}
@@ -3136,12 +3155,16 @@ function TeloborosEntryLayer({
   }, [onSkip, playback]);
 
   if (Sequence) return <Sequence phase={phase} playback={playback} late={late} />;
+  // (A first visit: the sequence's chunk is still on its way. The stand-in
+  // is the loading screen's ground and still rings, never a flat frame.)
   return (
     <span
       className={"tbe-entry is-" + phase}
       aria-hidden="true"
       style={{ position: "absolute", inset: 0, backgroundColor: "#040b16" }}
-    />
+    >
+      <TeloborosEntryStandIn />
+    </span>
   );
 }
 

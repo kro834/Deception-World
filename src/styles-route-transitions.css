@@ -2140,6 +2140,26 @@ html :is(main, iframe)[data-skip-mark="true"][data-skip-mark] {
   }
 }
 
+/* The still tiers (economy, reduced motion): the cover leaves by one opacity
+   fade, and the skip goes out with it, from the reveal's first frame and no
+   longer than it (--dwc-reveal is the cover's own). It never outlives the
+   cover. Escape still skips. (Specific enough to hold over .route-decoration-skip
+   below; kept above the opening hand-off's reduced-motion contract, which is
+   the sheet's last.) */
+html[data-world-effects="economy"] .route-decoration-skip.is-leaving,
+.route-decoration-skip.is-still.is-leaving {
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity var(--dwc-reveal, 180ms) ease-out;
+}
+@media (prefers-reduced-motion: reduce) {
+  .route-decoration-skip.is-leaving {
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity var(--dwc-reveal, 180ms) ease-out;
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   [data-opening-handoff-root],
   [data-opening-handoff-root] *,
