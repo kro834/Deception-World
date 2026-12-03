@@ -1165,8 +1165,24 @@
 .tb-page.tb-page .tb-rider-name { font-size: clamp(33px, 15.2cqi, 102px); }
 /* Between phone and desktop the column is narrow and tall: the figure keeps a
    squarer box (the disk scales with it), so the orbits stay clear of the title. */
-@media (min-width: 701px) and (max-width: 1100px) and (min-height: 541px) {
+@media (min-width: 1001px) and (max-width: 1100px) and (min-height: 541px) {
   .tb-page.tb-page :is(.tb-hero-art, .tb-quasar) { align-self: center; min-height: 0; height: clamp(330px, 47vw, 520px); }
+}
+/* Tablets (2026-12-04): the cover owns the first screen. The figure in its
+   disk takes the full width, the title block follows, and the chapters' limb
+   lands at the fold. */
+@media (min-width: 701px) and (max-width: 1000px) and (min-height: 541px) {
+  .tb-page.tb-page .tb-hero-layout {
+    grid-template: "art" auto "title" auto "controls" auto / minmax(0, 1fr);
+    row-gap: clamp(10px, 1.6svh, 22px);
+    min-height: calc(100svh - var(--tb-nav-offset) - clamp(46px, 7svh, 90px));
+    align-content: start;
+    padding-block: 8px clamp(18px, 3svh, 40px);
+  }
+  .tb-page.tb-page :is(.tb-hero-art, .tb-quasar) { align-self: stretch; min-height: 0; height: clamp(360px, 52svh, 720px); }
+  .tb-page.tb-page .tb-rider-name { font-size: clamp(48px, 12.6cqi, 96px); }
+  .tb-page.tb-page .tb-hero-controls { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px 24px; padding-top: 4px; }
+  .tb-page.tb-page .tb-hero-actions { margin-top: 0; }
 }
 .tb-page.tb-page .tb-hero-controls { border-top: 0; padding-top: clamp(8px, 1.2vw, 16px); }
 .tb-page.tb-page .tb-form-pick { padding: 3px; border-radius: 999px; background: rgb(3 8 16 / 62%); }
