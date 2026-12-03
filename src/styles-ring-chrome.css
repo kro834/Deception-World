@@ -1679,14 +1679,6 @@ html[data-family]:not([data-family="dream"])
    (their own quick fades).
    ================================================================ */
 
-@keyframes ring-sheet-in {
-  from {
-    opacity: 0;
-    translate: 0 -18px;
-    scale: 0.9;
-  }
-}
-
 @keyframes ring-row-in {
   from {
     opacity: 0;
@@ -1696,23 +1688,6 @@ html[data-family]:not([data-family="dream"])
 }
 
 @media (prefers-reduced-motion: no-preference) {
-  /* Quick search: the sheet drops in and rebounds; the options follow. */
-  html:not([data-world-effects="economy"]) body dialog.quick-search[open] .quick-search-panel {
-    animation: ring-sheet-in var(--ring-dur-bounce) var(--ring-spring-bounce) backwards;
-    transform-origin: 50% 0%;
-  }
-
-  html:not([data-world-effects="economy"])
-    body
-    dialog.quick-search[open]
-    .quick-search-group
-    .quick-search-option:not(#ring-x) {
-    /* :not(#ring-x): the motion layer names its own row animation from a
-       longer selector; the rows follow the sheet on the ring's spring. */
-    animation: ring-row-in var(--ring-dur-spring) var(--ring-spring) backwards;
-    animation-delay: calc(90ms + var(--fx-row, 0) * 30ms);
-  }
-
   /* The announcement dialog: the hub springs open from the centre. */
   html[data-family]:not([data-world-effects="economy"])
     body

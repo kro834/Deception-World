@@ -517,7 +517,7 @@ function MenuQuickSearch({
   onOpen,
   compact = false,
 }: {
-  onOpen: (keyboard: boolean) => void;
+  onOpen: () => void;
   compact?: boolean;
 }) {
   return (
@@ -528,7 +528,7 @@ function MenuQuickSearch({
       aria-keyshortcuts="/ Control+K Meta+K"
       onPointerEnter={prefetchQuickSearch}
       onFocus={prefetchQuickSearch}
-      onClick={(event) => onOpen(event.detail === 0)}
+      onClick={onOpen}
     >
       {compact ? (
         <svg viewBox="0 0 24 24" width="19" height="19" fill="none" aria-hidden="true">
@@ -1362,9 +1362,9 @@ export function SideMenuLayer({
     if (swipeRef.current?.id === event.pointerId) releaseSwipe();
   };
 
-  const openMenuSearch = (keyboard: boolean) => {
+  const openMenuSearch = () => {
     // Let the native dialog remember the page's menu opener before it takes focus.
-    sideMenuRestoreFocusRef.current = keyboard;
+    sideMenuRestoreFocusRef.current = true;
     close();
     window.requestAnimationFrame(openQuickSearch);
   };

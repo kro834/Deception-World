@@ -1,5 +1,6 @@
 import {
   useDeferredValue,
+  useCallback,
   useEffect,
   useMemo,
   useRef,
@@ -8,6 +9,8 @@ import {
   type MouseEvent,
 } from "react";
 import { useLoadGate } from "@/components/load-gate";
+import { acquireViewportScrollLock } from "@/lib/viewport-scroll-lock.js";
+import { QUICK_SEARCH_QUERY_LIMIT, quickSearchBlocked } from "./quick-search-shortcut";
 import { SEARCH_CATEGORIES, SEARCH_DOCUMENTS } from "./search-data";
 import {
   groupSearchResults,
@@ -44,19 +47,21 @@ type Option =
 
 export default function QuickSearchDialog({
   open,
-  seed = "",
-  onSeeded,
+  pathname,
+  takeSeed,
   onClose,
 }: {
   open: boolean;
-  /** Keys typed before the overlay first painted (kept by the host). */
-  seed?: string;
-  onSeeded?: () => void;
+  pathname: string;
+  takeSeed: () => string;
   onClose: () => void;
 }) {
   const dialogRef = useRef<HTMLDialogElement>(null);
   const inputRef = useRef<HTMLInputElement>(null);
   const listRef = useRef<HTMLDivElement>(null);
+  const releaseScrollRef = useRef<(() => void) | null>(null);
+  const dismissTimerRef = useRef<number | null>(null);
+  const backdropPressRef = useRef(false);
   const [draft, setDraft] = useState("");
   const [active, setActive] = useState(-1);
   const [composing, setComposing] = useState(false);
@@ -69,22 +74,41 @@ export default function QuickSearchDialog({
   const openResult = useOpenResult();
   const { go } = useLoadGate();
 
+  const closeDialog = useCallback((dialog: HTMLDialogElement) => {
+    if (dismissTimerRef.current !== null) window.clearTimeout(dismissTimerRef.current);
+    dismissTimerRef.current = null;
+    delete dialog.dataset.closing;
+    backdropPressRef.current = false;
+    releaseScrollRef.current?.();
+    releaseScrollRef.current = null;
+    if (dialog.open) dialog.close();
+  }, []);
+
   useEffect(() => {
     const dialog = dialogRef.current;
-    if (!dialog) return;
-    if (open && !dialog.open) {
-      setComposing(false);
-      compositionEndedRef.current = -Infinity;
+    if (!open || !dialog) return;
+    // While the chunk loads, another dialog or a route transition can take over.
+    if (quickSearchBlocked(dialog.ownerDocument, pathname)) {
+      onClose();
+      return;
+    }
+    try {
       dialog.showModal();
-      inputRef.current?.focus();
-      if (seed) {
-        setDraft(seed);
-        onSeeded?.();
-      } else inputRef.current?.select();
-    } else if (!open && dialog.open) dialog.close();
-    // The seed is read once, as the overlay opens.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [open]);
+    } catch {
+      onClose();
+      return;
+    }
+    releaseScrollRef.current = acquireViewportScrollLock();
+    setComposing(false);
+    setActive(-1);
+    compositionEndedRef.current = -Infinity;
+    const seed = takeSeed();
+    inputRef.current?.focus({ preventScroll: true });
+    if (seed) setDraft(seed);
+    else inputRef.current?.select();
+    if (listRef.current) listRef.current.scrollTop = 0;
+    return () => closeDialog(dialog);
+  }, [closeDialog, onClose, open, pathname, takeSeed]);
 
   useEffect(() => {
     const dialog = dialogRef.current;
@@ -119,7 +143,7 @@ export default function QuickSearchDialog({
     viewport.addEventListener("scroll", queue);
     window.addEventListener("resize", queue);
     return () => {
-      window.cancelAnimationFrame(frame);
+      if (frame) window.cancelAnimationFrame(frame);
       viewport.removeEventListener("resize", queue);
       viewport.removeEventListener("scroll", queue);
       window.removeEventListener("resize", queue);
@@ -180,7 +204,10 @@ export default function QuickSearchDialog({
     return { sections: parts, options: list };
   }, [recent, results, trimmed]);
 
-  useEffect(() => setActive(-1), [query]);
+  useEffect(() => {
+    setActive(-1);
+    if (listRef.current) listRef.current.scrollTop = 0;
+  }, [query]);
   const visibleCount = options.filter((option) => option.kind === "result").length;
   const activeOption = query === trimmed && active >= 0 ? options[active] : undefined;
   useEffect(() => {
@@ -194,9 +221,34 @@ export default function QuickSearchDialog({
       list.scrollTop += Math.min(top - bounds.top, bottom - bounds.bottom);
   }, [activeOption]);
 
-  const closeThen = (action: () => void) => {
+  const finishClosing = (dialog: HTMLDialogElement) => {
+    closeDialog(dialog);
     onClose();
-    // Let the dialog hand focus back before the route changes.
+  };
+
+  const dismiss = () => {
+    const dialog = dialogRef.current;
+    if (!dialog?.open || dialog.dataset.closing === "true") return;
+    if (
+      dialog.ownerDocument.hidden ||
+      dialog.ownerDocument.documentElement.dataset.worldEffects === "economy" ||
+      !window.matchMedia("(prefers-reduced-motion: no-preference) and (forced-colors: none)")
+        .matches
+    ) {
+      finishClosing(dialog);
+      return;
+    }
+    dialog.dataset.closing = "true";
+    // Animation events may be cancelled by a display or motion preference change.
+    dismissTimerRef.current = window.setTimeout(() => finishClosing(dialog), 180);
+  };
+
+  const closeThen = (action: () => void) => {
+    const dialog = dialogRef.current;
+    if (dialog?.dataset.closing === "true") return;
+    if (dialog) closeDialog(dialog);
+    onClose();
+    // Release modal focus and page scroll before starting a navigation.
     window.requestAnimationFrame(action);
   };
 
@@ -230,6 +282,10 @@ export default function QuickSearchDialog({
   };
 
   const onKeyDown = (event: KeyboardEvent<HTMLInputElement>) => {
+    if (dialogRef.current?.dataset.closing === "true") {
+      event.preventDefault();
+      return;
+    }
     const native = event.nativeEvent;
     if (isSearchCompositionKey(native, composing, compositionEndedRef.current, performance.now())) {
       if (event.key === "Enter" || event.key === "Escape") event.preventDefault();
@@ -267,31 +323,49 @@ export default function QuickSearchDialog({
   return (
     <dialog
       ref={dialogRef}
-      className="quick-search dg-dialog"
+      className="quick-search"
       aria-labelledby="quick-search-title"
-      onClose={onClose}
+      onClose={(event) => {
+        // A native close event can arrive after a new open.
+        if (open && !event.currentTarget.open) finishClosing(event.currentTarget);
+      }}
       onCancel={(event) => {
+        event.preventDefault();
+        if (event.currentTarget.dataset.closing === "true") return;
         if (composing || performance.now() - compositionEndedRef.current < 50) {
-          event.preventDefault();
           return;
         }
         if (draft) {
-          event.preventDefault();
           setDraft("");
           inputRef.current?.focus();
-        }
+        } else dismiss();
+      }}
+      onPointerDown={(event) => {
+        backdropPressRef.current = event.target === event.currentTarget;
       }}
       onClick={(event) => {
-        // A press on the backdrop (the dialog box itself, outside the panel) closes.
-        if (event.target === event.currentTarget) onClose();
+        const clickedBackdrop = backdropPressRef.current && event.target === event.currentTarget;
+        backdropPressRef.current = false;
+        if (clickedBackdrop) dismiss();
       }}
     >
       {/* React hoists this into <head> and holds the overlay until it loads. */}
       <link rel="stylesheet" href={quickSearchCssUrl} precedence="default" />
-      <div className="quick-search-panel">
+      <div
+        className="quick-search-panel"
+        onAnimationEnd={(event) => {
+          const dialog = dialogRef.current;
+          if (
+            event.target === event.currentTarget &&
+            event.animationName === "qs-panel-retract" &&
+            dialog?.dataset.closing === "true"
+          )
+            finishClosing(dialog);
+        }}
+      >
         <div className="quick-search-head">
           <p id="quick-search-title">クイック検索</p>
-          <button type="button" className="quick-search-close" onClick={onClose}>
+          <button type="button" className="quick-search-close" onClick={dismiss}>
             閉じる<kbd aria-hidden="true">Esc</kbd>
           </button>
         </div>
@@ -316,7 +390,7 @@ export default function QuickSearchDialog({
             aria-activedescendant={activeOption?.id}
             aria-describedby="quick-search-hint"
             value={draft}
-            maxLength={120}
+            maxLength={QUICK_SEARCH_QUERY_LIMIT}
             placeholder="人物名・ライダー名・用語"
             autoComplete="off"
             autoCapitalize="off"
