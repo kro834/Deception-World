@@ -1,5 +1,6 @@
 import { useId, useState, type CSSProperties, type KeyboardEvent } from "react";
 import { GuardedLink } from "@/components/load-gate";
+import { episodeThumbnail } from "@/lib/thumbnail-images";
 import { useWorldMode } from "./use-world-mode";
 import { DossierTopbar } from "./world-chrome";
 import { UiVectorIcon } from "./ui-vector-icon";
@@ -65,7 +66,7 @@ function GlimpseSwitcher({
           width={current.width}
           height={current.height}
           style={{ objectPosition: current.pos }}
-          loading={fullFrame ? "lazy" : undefined}
+          loading="lazy"
           decoding="async"
         />
         <p className="ep-glimpse-caption">
@@ -242,6 +243,15 @@ function EpisodeNav({ no }: { no: string }) {
   );
 }
 
+function episodeHeroSizes({ width, height }: EpisodePageData["key"]): string {
+  // The cover's slot is 4:3 on phones and 16:10 in the desktop grid.
+  // For wider artwork, count the pixels needed to cover the slot's height.
+  const aspect = width / height;
+  const mobile = Math.max(1, (aspect * 3) / 4);
+  const desktop = Math.max(1, (aspect * 10) / 16);
+  return `(max-width: 899px) ${Math.ceil(100 * mobile)}vw, min(${Math.ceil(49 * desktop)}vw, ${Math.ceil(574 * desktop)}px)`;
+}
+
 export function EpisodePage({ no }: { no: string }) {
   useWorldMode();
   const page = episodePage(no);
@@ -268,6 +278,8 @@ export function EpisodePage({ no }: { no: string }) {
         <figure className="ep-hero-art">
           <img
             src={page.key.src}
+            {...episodeThumbnail(page.key.src)}
+            sizes={episodeHeroSizes(page.key)}
             alt={page.key.alt}
             width={page.key.width}
             height={page.key.height}
@@ -293,22 +305,38 @@ export function EpisodePage({ no }: { no: string }) {
               {page.stage}
             </p>
           ) : null}
+          <nav className="ep-hero-steps" aria-label="このエピソードの目次">
+            <a className="ep-step-link" href="#ep-story">
+              あらすじ
+            </a>
+            <a className="ep-step-link" href="#ep-guide">
+              解説
+            </a>
+            {page.stills?.length ? (
+              <a className="ep-step-link" href="#ep-gallery">
+                画像集
+              </a>
+            ) : null}
+            <a className="ep-step-link" href="#ep-next">
+              次回予告
+            </a>
+          </nav>
         </div>
       </header>
 
-      <section className="ep-section" id="ep-story" aria-labelledby="ep-story-title">
+      <section className="ep-section" id="ep-story" tabIndex={-1} aria-labelledby="ep-story-title">
         <div className="ep-section-heading">
           <span>STORY</span>
           <h2 id="ep-story-title">あらすじ</h2>
         </div>
         {page.synopsis.length ? (
-          <EpisodeStory paragraphs={page.synopsis} />
+          <EpisodeStory key={page.no} paragraphs={page.synopsis} />
         ) : (
           <p className="ep-pending">あらすじは公開準備中です。</p>
         )}
       </section>
 
-      <section className="ep-section" id="ep-guide" aria-labelledby="ep-guide-title">
+      <section className="ep-section" id="ep-guide" tabIndex={-1} aria-labelledby="ep-guide-title">
         <div className="ep-section-heading">
           <span>GUIDE</span>
           <h2 id="ep-guide-title">解説</h2>
@@ -355,6 +383,7 @@ export function EpisodePage({ no }: { no: string }) {
         <section
           className="ep-section ep-gallery"
           id="ep-gallery"
+          tabIndex={-1}
           aria-labelledby="ep-gallery-title"
         >
           <div className="ep-section-heading">
@@ -369,7 +398,12 @@ export function EpisodePage({ no }: { no: string }) {
         </section>
       ) : null}
 
-      <section className="ep-section ep-next" id="ep-next" aria-labelledby="ep-next-title">
+      <section
+        className="ep-section ep-next"
+        id="ep-next"
+        tabIndex={-1}
+        aria-labelledby="ep-next-title"
+      >
         <div className="ep-section-heading">
           <span>NEXT EPISODE</span>
           <h2 id="ep-next-title">次回予告</h2>
@@ -396,6 +430,7 @@ export function EpisodePage({ no }: { no: string }) {
               </GuardedLink>
             </div>
             <GlimpseSwitcher
+              key={next.no}
               glimpses={episodeGlimpses(next)}
               label={`EP.${next.no}のチラ見せ画像`}
             />
