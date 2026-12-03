@@ -191,6 +191,19 @@ html body .load-gate.is-teloboros-dive.is-teloboros-calls {
     linear-gradient(90deg, transparent, rgb(255 110 160 / 0.22) 50%, transparent) 50% 0 / 22px 100% no-repeat;
 }
 
+/* Knots of light running out along the jet (moved by the sequence). */
+.tbe-knot {
+  position: absolute;
+  left: calc(50% - 1.5px);
+  top: 0;
+  width: 3px;
+  height: 8.333%;
+  border-radius: 2px;
+  opacity: 0;
+  background: linear-gradient(180deg, transparent, #ffffff 50%, transparent);
+  will-change: transform, opacity;
+}
+
 /* ── The figure: the art's own 2 : 3, centred on the axis, the disc at its
    feet. */
 .tbe-engine {

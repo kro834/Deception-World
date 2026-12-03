@@ -70,6 +70,10 @@ const TRACKING = 1.05;
 const WIDE_MARK = 0.56;
 /** The ring before the first call: a step back, on the approaching limb. */
 const RING_WAITING = { transform: `rotate(${TELOBOROS_ENTRY_RING_STEP}rad)` } as const;
+/** A knot's run along the jet (ms), and its length in its own heights (a
+ * knot is a twelfth of the jet). */
+const KNOT_MS = 760;
+const KNOT_RUN = 1200;
 /** One turn of the disc at rest (ms); TELOBOROS_ENTRY_FLOW speeds it. */
 const FLOW_TURN_MS = 22_000;
 
@@ -152,6 +156,23 @@ function mountStage(layer: HTMLElement) {
     iterations: Infinity,
   });
   const jets = [...layer.querySelectorAll<HTMLElement>(".tbe-jet")];
+  // Knots of light run out along the jet from the core, for as long as the
+  // cover is up (small marks on the compositor: the screen never stands
+  // still while the page behind it is made ready).
+  const knots = [...layer.querySelectorAll<HTMLElement>(".tbe-knot")].map((knot, index) => {
+    const up = Boolean(knot.closest(".is-up"));
+    const far = `translateY(${up ? -100 : KNOT_RUN}%)`;
+    const near = `translateY(${up ? KNOT_RUN : -100}%)`;
+    return knot.animate(
+      [
+        { transform: near, opacity: 0 },
+        { opacity: 1, offset: 0.2 },
+        { opacity: 0.7, offset: 0.7 },
+        { transform: far, opacity: 0 },
+      ],
+      { duration: KNOT_MS, delay: -((index >> 1) * KNOT_MS) / 2, iterations: Infinity },
+    );
+  });
   let shown = -1;
   return {
     station(index: number) {
@@ -178,6 +199,7 @@ function mountStage(layer: HTMLElement) {
     },
     dispose() {
       turning.cancel();
+      for (const knot of knots) knot.cancel();
       art?.rings.remove();
       art?.flow.remove();
     },
@@ -404,8 +426,14 @@ export function TeloborosEntrySequence({
         </div>
       </div>
       <span className="tbe-jets" hidden={!styled}>
-        <i className="tbe-jet is-up" />
-        <i className="tbe-jet is-down" />
+        <i className="tbe-jet is-up">
+          <b className="tbe-knot" />
+          <b className="tbe-knot" />
+        </i>
+        <i className="tbe-jet is-down">
+          <b className="tbe-knot" />
+          <b className="tbe-knot" />
+        </i>
       </span>
       <div ref={hostRef} className="tbe-engine" data-form="standard">
         <div className="rzn-frame">
