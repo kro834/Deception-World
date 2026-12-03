@@ -519,14 +519,9 @@
 @media (max-width: 680.98px) {
   html[data-family="special"] body #top.rxs-page.exs-page:not(#p4a):not(#p4b):not(#p4c) > header.rxs-local-nav .rxs-local-nav-inner {
     display: grid;
-    grid-template-rows: 48px;
     align-items: center;
     column-gap: 6px;
     row-gap: 0;
-    box-sizing: border-box;
-    min-height: 64px;
-    height: auto;
-    padding-block: 8px;
   }
 
   html[data-family="special"] body #top.rxs-page.exs-page:not(#p4a):not(#p4b):not(#p4c) > header.rxs-local-nav .rxs-brand {
@@ -544,6 +539,17 @@
     grid-row: 1;
     grid-column: -2 / -1;
     margin: 0;
+  }
+}
+
+/* Phones: one row of 64px; the wider compact bars keep their own height. */
+@media (max-width: 680.98px) {
+  html[data-family="special"] body #top.rxs-page.exs-page:not(#p4a):not(#p4b):not(#p4c) > header.rxs-local-nav .rxs-local-nav-inner {
+    grid-template-rows: 48px;
+    box-sizing: border-box;
+    min-height: 64px;
+    height: auto;
+    padding-block: 8px;
   }
 }
 
@@ -803,6 +809,14 @@
 @media (max-width: 389.98px) {
   html[data-family="special"] body #top.rxs-page.exs-page:not(#p4a):not(#p4b):not(#p4c) > header.rxs-local-nav .rxs-brand > b {
     font-size: 11px;
+  }
+}
+
+/* 901-1023: the badge steps aside (as it does from 761) so the name and the
+   content-sized pill never meet. */
+@media (min-width: 901px) and (max-width: 1023.98px) {
+  html[data-family="special"] body #top.rxs-page.exs-page:not(#p4a):not(#p4b):not(#p4c) > header.rxs-local-nav .rxs-brand > span {
+    display: none;
   }
 }
 
