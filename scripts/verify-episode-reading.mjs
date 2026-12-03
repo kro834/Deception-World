@@ -1,0 +1,101 @@
+import assert from "node:assert/strict";
+import { chromium, webkit } from "playwright";
+
+const base = process.env.BASE_URL ?? "http://127.0.0.1:4473";
+
+async function waitForEpisode(page, episode) {
+  await page.waitForURL((url) => url.pathname === `/world/ep/${episode}`);
+  await page
+    .locator(".ep-hero-no")
+    .filter({ hasText: `EP.${episode}` })
+    .waitFor();
+  await page.waitForFunction(
+    () =>
+      document.documentElement.dataset.scrollMotionReady === "true" &&
+      !document.documentElement.hasAttribute("data-loading") &&
+      !document.documentElement.hasAttribute("data-route-scroll-settling"),
+  );
+}
+
+async function verifyEpisodeReading(page) {
+  await page.goto(new URL("/world/ep/03", base).href);
+  await waitForEpisode(page, "03");
+  const cover = page.locator(".ep-hero-art img");
+  await cover.evaluate((image) => image.decode());
+  const coverSource = await cover.evaluate((image) => new URL(image.currentSrc).pathname);
+  assert.match(coverSource, /episode-03-deception-world-delivery(?:-\d+)?\.webp$/);
+  if (page.viewportSize().width === 320) {
+    assert.equal(coverSource, "/episode-03-deception-world-delivery-600.webp");
+  }
+
+  const synopsis = page.locator(".ep-story-more");
+  await synopsis.locator("summary").click();
+  assert.equal(await synopsis.evaluate((node) => node.open), true);
+
+  const toc = page.getByRole("navigation", { name: "このエピソードの目次" });
+  await toc.getByRole("link", { name: "画像集" }).press("Enter");
+  await page.waitForURL((url) => url.hash === "#ep-gallery");
+  await page.waitForFunction(() => {
+    const topbar = document.querySelector(".manager-topbar");
+    const section = document.getElementById("ep-gallery");
+    return (
+      section === document.activeElement &&
+      section.getBoundingClientRect().top >= topbar.getBoundingClientRect().bottom &&
+      section.querySelector("h2").getBoundingClientRect().bottom <= innerHeight
+    );
+  });
+  assert.equal(await synopsis.evaluate((node) => node.open), true);
+
+  const galleryTabs = page.locator("#ep-gallery").getByRole("tab");
+  await galleryTabs.first().press("End");
+  await page.waitForFunction(() =>
+    document
+      .querySelector("#ep-gallery [role=tab]:last-child")
+      ?.matches('[aria-selected="true"]:focus'),
+  );
+  await toc.getByRole("link", { name: "次回予告" }).press("Enter");
+  await page.waitForURL((url) => url.hash === "#ep-next");
+  assert.equal(await galleryTabs.last().getAttribute("aria-selected"), "true");
+
+  const teaser = page.locator("#ep-next");
+  const previewTabs = teaser.getByRole("tab");
+  assert.equal(await previewTabs.count(), 7);
+  await previewTabs.last().click();
+  assert.equal(await previewTabs.last().getAttribute("aria-selected"), "true");
+  await teaser.getByRole("link", { name: "EP.04を見る" }).click();
+  await waitForEpisode(page, "04");
+
+  assert.equal(await synopsis.evaluate((node) => node.open), false);
+  assert.equal(await previewTabs.count(), 2);
+  assert.equal(await previewTabs.first().getAttribute("aria-selected"), "true");
+  const previewImage = teaser.getByRole("tabpanel").locator("img");
+  assert.equal(await previewImage.getAttribute("src"), "/episode-05-arrival.webp");
+
+  await page.goBack();
+  await waitForEpisode(page, "03");
+  assert.equal(new URL(page.url()).hash, "#ep-next");
+  assert.equal(await previewTabs.count(), 7);
+}
+
+for (const [engine, options, widths] of [
+  [chromium, { channel: process.env.PW_BROWSER_CHANNEL ?? "chrome" }, [320, 1440]],
+  [webkit, {}, [320, 820]],
+]) {
+  const browser = await engine.launch(options);
+  try {
+    for (const width of widths) {
+      const page = await browser.newPage({
+        viewport: { width, height: 820 },
+        reducedMotion: "reduce",
+      });
+      try {
+        await verifyEpisodeReading(page);
+        console.log(`${engine.name()} ${width}px: contents, keyboard, teaser, synopsis, Back`);
+      } finally {
+        await page.close();
+      }
+    }
+  } finally {
+    await browser.close();
+  }
+}
