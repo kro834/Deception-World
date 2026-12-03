@@ -42,6 +42,7 @@ import {
   lightWordPortalHead,
   loadWordPortalHead,
   wordPortalHeadNow,
+  wordPortalRouteHash,
   type WordPortalHead,
   type WordPortalHeadTerm,
 } from "./word-portal-heads";
@@ -357,7 +358,7 @@ export function WordPortalHost() {
         const picture = head?.art ? shownImage?.currentSrc || head.art.src : undefined;
         await goRef.current({
           to: term.to,
-          hash: head?.hash,
+          hash: head ? head.hash : wordPortalRouteHash(term.to),
           assets: [...(picture ? [picture] : []), ...wordPortalAssets(term.to)],
           focusDestination: keyboard,
         });

@@ -25,7 +25,7 @@
 //   Every step checks for horizontal overflow; any console error fails.
 // Prints "word portal: ok" or exits 1.
 //   BASE_URL=http://127.0.0.1:8941 [BASE_RECORD=<json>] [RECORD=<json>] [PHASES=A,B,C,D]
-//   [CAPTURE_DIR=<dir>] PW_BROWSER_CHANNEL=chrome node scripts/verify-word-portal.mjs
+//   [CAPTURE_DIR=<dir>] [CAST_SIDE=rider] PW_BROWSER_CHANNEL=chrome node scripts/verify-word-portal.mjs
 import assert from "node:assert/strict";
 import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
@@ -43,6 +43,24 @@ const browser =
     ? await webkit.launch()
     : await chromium.launch({ channel: process.env.PW_BROWSER_CHANNEL || "chrome" });
 if (engine === "webkit") console.log("engine: webkit (phase A only)");
+// CAST_SIDE=rider runs every phase with the cast turned to the rider side (the
+// cast turn's saved side, read by its head script before the first paint).
+const CAST_SIDE_KEY = "deception-world:cast-side:v1";
+if (process.env.CAST_SIDE === "rider") {
+  const open = browser.newContext.bind(browser);
+  browser.newContext = async (options) => {
+    const context = await open(options);
+    await context.addInitScript((key) => {
+      try {
+        localStorage.setItem(key, "rider");
+      } catch {
+        /* storage blocked */
+      }
+    }, CAST_SIDE_KEY);
+    return context;
+  };
+  console.log("cast side: rider");
+}
 const failures = [];
 const check = async (label, work) => {
   try {
@@ -817,6 +835,70 @@ async function phaseB() {
         const box = await ringShown();
         await assertRingClear(page, `${tag} realm#identity-records`);
         await takeRing(box, bell, recorded, "/world");
+      });
+
+      // Lead ruling (both features in one tree): on the rider side a 六詠 file
+      // opens on 変身記録 by itself, but the window showed the person, so the
+      // portal lands on the person part. Held and widened (the head has
+      // arrived), and tapped in a fresh page with the record's chunk held back
+      // (the head has not): both land on 人物紹介, and the ring leads back.
+      await check(`B ${tag} on the rider side レックス・ロワ lands on the person`, async () => {
+        const landed = async (on, label) => {
+          await on.waitForTimeout(600);
+          const at = await on.evaluate(() => {
+            const nav = document.querySelector("main nav.dossier-orbit");
+            return {
+              side: document.documentElement.getAttribute("data-side"),
+              hash: location.hash,
+              part: nav?.getAttribute("data-part"),
+              selected: nav?.querySelector('[role="tab"][aria-selected="true"]')?.id,
+              profile: document.querySelector("#dossier-profile")?.checkVisibility() ?? false,
+            };
+          });
+          assert.equal(at.side, "rider", `${label}: side`);
+          assert.equal(at.hash, "#dossier-profile", `${label}: hash`);
+          assert.equal(at.part, "dossier-profile", `${label}: the orbit's part`);
+          assert.equal(at.selected, "dossier-orbit-tab-dossier-profile", `${label}: selected tab`);
+          assert.ok(at.profile, `${label}: the person part is not shown`);
+        };
+        await page.evaluate((key) => localStorage.setItem(key, "rider"), CAST_SIDE_KEY);
+        try {
+          await page.goto(`${base}/world/ep/01`);
+          await ready(page);
+          const rex = page.locator('#ep-story a.wp-term[data-wp-term="rex"]').first();
+          const recorded = await goWide(rex, "/managers/rex-loi");
+          await landed(page, "held");
+          await shot(page, `${tag}-rider-arrived-rex`);
+          const box = await ringShown();
+          assert.ok((await assertRingClear(page, `${tag} rider rex`)).seated, "the ring has a seat");
+          await takeRing(box, rex, recorded, "/world/ep/01");
+          await shot(page, `${tag}-rider-returned-rex`);
+
+          const slow = await context.newPage();
+          watch(slow, `B ${tag} rider slow head`);
+          await slow.goto(`${base}/world/ep/01`);
+          await ready(slow);
+          // From here on, the record's module (its head) comes 1.5 s late.
+          let held = 0;
+          await slow.route(/manager-stub[^/]*\.js(?:$|\?)/, async (route) => {
+            held += 1;
+            await new Promise((resolve) => setTimeout(resolve, 1500));
+            await route.continue();
+          });
+          const slowTouch = await touchDriver(context, slow);
+          const term = slow.locator('#ep-story a.wp-term[data-wp-term="rex"]').first();
+          const r = await place(slow, term, { fraction: 0.5 });
+          await slowTouch.start(r.x + r.width / 2, r.y + r.height / 2);
+          await slow.waitForTimeout(60);
+          await slowTouch.end();
+          await slow.waitForURL((url) => url.pathname === "/managers/rex-loi", { timeout: 15000 });
+          await ready(slow);
+          assert.ok(held > 0, "the record's chunk was not held back (the case under test)");
+          await landed(slow, "tapped before the head");
+          await slow.close();
+        } finally {
+          await page.evaluate((key) => localStorage.removeItem(key), CAST_SIDE_KEY);
+        }
       });
 
       await check(`B ${tag} a name in a folded part comes back unfolded`, async () => {

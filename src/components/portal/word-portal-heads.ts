@@ -25,6 +25,13 @@ export type WordPortalHead = {
 };
 export type WordPortalHeadTerm = { key: string; name: string; to: string };
 
+/** The part a manager's record opens on when the portal goes there: the person
+    the window showed, on either side (lead ruling, 2026-12-04: on the rider
+    side a 六詠 file opens on 変身記録 by itself). Known from the address, so a
+    go never waits for the head to know it. */
+export const wordPortalRouteHash = (to: string) =>
+  to.startsWith("/managers/") ? "dossier-profile" : undefined;
+
 const bare = (value: string) => value.replace(/\s+/g, "");
 const rgb = (hex?: string) => {
   const match = /^#?([0-9a-f]{6})$/i.exec(hex ?? "");
@@ -52,6 +59,7 @@ export function lightWordPortalHead(term: WordPortalHeadTerm, pending = false): 
     name: term.name,
     quotes: [],
     pending,
+    hash: wordPortalRouteHash(term.to),
     art: art?.src ? { src: art.src, pos: art.pos ?? "50% 12%" } : undefined,
   };
 }
@@ -104,6 +112,7 @@ async function readHead(term: WordPortalHeadTerm): Promise<WordPortalHead> {
         name: profile.name,
         title: `# ${profile.title}`,
         quotes: profile.quotes,
+        hash: wordPortalRouteHash(term.to),
         tone: rgb(profile.accent),
       };
   }
