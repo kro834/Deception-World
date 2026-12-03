@@ -34,6 +34,7 @@ import { FarFromInterfaceDeploy } from "./far-from-ultra-deploy";
 import { FarFromAperture, FarFromChapterMap, FarFromHeroRail } from "./far-from-editorial";
 import { withCallBreaks, withSlashBreaks } from "./far-from-phrase";
 import { warmRexonanceStages } from "@/lib/warm-rexonance-stages";
+import { SagaChapterToggle } from "@/components/special/saga-chapter-header";
 
 /* FAR FROM SAGA special site (owner's record of 2026-10-22; redesigned on
    the Rexonance / Extreme structure, 2026-10-22).
@@ -520,6 +521,7 @@ export function FarFromSaga() {
               <span aria-hidden="true">05</span> 機構
             </a>
           </nav>
+          <SagaChapterToggle navId="ffs-chapters" compact="(max-width: 900px)" />
           <SideMenuTrigger
             className="rxs-menu-trigger dg-control dg-focus"
             open={menuOpen}

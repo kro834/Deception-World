@@ -291,3 +291,853 @@
     }
   }
 }
+
+/* ===== P4 chapter bar (one block per saga page; only the root differs) ===== */
+
+@keyframes p4-chapters-drop {
+  from {
+    opacity: 0;
+    transform: translateY(-6px) scale(0.94);
+  }
+  60% {
+    opacity: 1;
+    transform: translateY(1px) scale(1.015);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+
+@media (min-width: 1100px) {
+  html[data-family="special"] body #top.rxs-page:is(.ics-page, .mus-page):not(#p4a):not(#p4b):not(#p4c) > header.rxs-local-nav nav {
+    display: flex;
+    flex-wrap: nowrap;
+    align-items: center;
+    justify-self: end;
+    gap: 4px;
+    box-sizing: border-box;
+    width: max-content;
+    min-width: 0;
+    max-width: none;
+    height: 48px;
+    margin: 0;
+    padding: 0 6px;
+    overflow: visible;
+    border-radius: 999px;
+  }
+
+  html[data-family="special"] body #top.rxs-page:is(.ics-page, .mus-page):not(#p4a):not(#p4b):not(#p4c) > header.rxs-local-nav nav a {
+    display: inline-flex;
+    flex: none;
+    align-items: center;
+    justify-content: center;
+    box-sizing: border-box;
+    width: auto;
+    min-width: 0;
+    max-width: none;
+    height: 36px;
+    min-height: 36px;
+    margin: 0;
+    padding: 0 10px;
+    gap: 0;
+    border-radius: 999px;
+    clip-path: none;
+    font-feature-settings: "palt" 1, "kern" 1;
+    letter-spacing: 0.06em;
+    line-height: 1;
+    white-space: nowrap;
+  }
+
+  /* The numeral keeps its own half-em before the label (a margin, not the
+     collapsible space), in tabular Forge figures so 0 never reads as O. */
+  html[data-family="special"] body #top.rxs-page:is(.ics-page, .mus-page):not(#p4a):not(#p4b):not(#p4c) > header.rxs-local-nav nav a > span {
+    flex: none;
+    margin: 0 0.5em 0 0;
+    padding: 0;
+    font-family: "Rexonance Forge", "Oxanium", sans-serif;
+    font-size: 0.92em;
+    font-weight: 600;
+    font-variant-numeric: tabular-nums lining-nums;
+    font-feature-settings: "tnum" 1, "lnum" 1;
+    letter-spacing: 0.02em;
+    line-height: 1;
+    display: inline;
+    min-width: 0;
+    clip-path: none;
+    color: rgb(242 216 150 / 0.66);
+    background: none;
+    box-shadow: none;
+    translate: 0 -0.5px;
+  }
+
+  html[data-family="special"] body #top.rxs-page:is(.ics-page, .mus-page):not(#p4a):not(#p4b):not(#p4c) > header.rxs-local-nav nav a[aria-current="location"] > span {
+    color: #f2d896;
+    background: none;
+    box-shadow: none;
+    text-shadow: 0 0 12px rgb(242 216 150 / 0.55);
+  }
+
+  html[data-family="special"] body #top.rxs-page:is(.ics-page, .mus-page):not(#p4a):not(#p4b):not(#p4c) > header.rxs-local-nav .saga-chapter-opener {
+    display: none;
+  }
+}
+
+/* Six chapters beside a long name: the tracking gives first, the gaps stay. */
+@media (min-width: 1100px) and (max-width: 1279.98px) {
+  html[data-family="special"] body #top.rxs-page:is(.ics-page, .mus-page):not(#p4a):not(#p4b):not(#p4c) > header.rxs-local-nav nav a {
+    letter-spacing: 0;
+  }
+}
+
+
+@media (max-width: 1099.98px) {
+  html[data-family="special"] body #top.rxs-page:is(.ics-page, .mus-page):not(#p4a):not(#p4b):not(#p4c) > header.rxs-local-nav .rxs-local-nav-inner {
+    display: grid;
+    align-items: center;
+    column-gap: 6px;
+    row-gap: 0;
+  }
+
+  html[data-family="special"] body #top.rxs-page:is(.ics-page, .mus-page):not(#p4a):not(#p4b):not(#p4c) > header.rxs-local-nav .rxs-brand {
+    grid-row: 1;
+    display: flex;
+    align-items: center;
+    box-sizing: border-box;
+    width: auto;
+    min-width: 0;
+    max-width: 100%;
+    margin: 0;
+  }
+
+  html[data-family="special"] body #top.rxs-page:is(.ics-page, .mus-page):not(#p4a):not(#p4b):not(#p4c) > header.rxs-local-nav .rxs-menu-trigger {
+    grid-row: 1;
+    grid-column: -2 / -1;
+    margin: 0;
+  }
+}
+
+/* Phones: one row of 64px; the wider compact bars keep their own height. */
+@media (max-width: 680.98px) {
+  html[data-family="special"] body #top.rxs-page:is(.ics-page, .mus-page):not(#p4a):not(#p4b):not(#p4c) > header.rxs-local-nav .rxs-local-nav-inner {
+    grid-template-rows: 48px;
+    box-sizing: border-box;
+    min-height: 64px;
+    height: auto;
+    padding-block: 8px;
+  }
+}
+
+
+@media (max-width: 1099.98px) {
+  html[data-family="special"] body #top.rxs-page:is(.ics-page, .mus-page):not(#p4a):not(#p4b):not(#p4c) > header.rxs-local-nav .rxs-local-nav-inner {
+    grid-template-columns: minmax(0, 1fr) auto 48px;
+  }
+
+  html[data-family="special"] body #top.rxs-page:is(.ics-page, .mus-page):not(#p4a):not(#p4b):not(#p4c) > header.rxs-local-nav .rxs-brand {
+    grid-column: 1;
+  }
+
+  /* The chip: the toggle names the chapter in view (目次 over the hero). */
+  html[data-family="special"] body #top.rxs-page:is(.ics-page, .mus-page):not(#p4a):not(#p4b):not(#p4c) > header.rxs-local-nav .saga-chapter-toggle {
+    grid-row: 1;
+    grid-column: 2;
+    box-sizing: border-box;
+    height: 44px;
+    min-height: 44px;
+    padding: 0 14px 0 15px;
+    gap: 8px;
+    border: 1px solid transparent;
+    border-radius: 22px;
+    color: #fff;
+    background:
+      radial-gradient(120% 120% at 22% 0%, rgb(var(--cs-key-rgb) / 0.3), transparent 62%),
+      linear-gradient(180deg, #132032, #070c14) padding-box,
+      linear-gradient(120deg, rgb(var(--cs-key-rgb) / 0.9), rgb(var(--cs-secondary-rgb) / 0.75) 55%, rgb(var(--cs-key-rgb) / 0.5)) border-box;
+    box-shadow:
+      inset 0 1px 0 rgb(255 252 246 / 0.3),
+      0 6px 18px -6px rgb(var(--cs-key-rgb) / 0.55);
+    font-size: 13px;
+    font-feature-settings: "palt" 1, "kern" 1;
+    letter-spacing: 0.04em;
+    line-height: 1;
+  }
+
+  html[data-family="special"] body #top.rxs-page:is(.ics-page, .mus-page):not(#p4a):not(#p4b):not(#p4c) > header.rxs-local-nav .saga-chapter-toggle::after {
+    width: 7px;
+    height: 7px;
+    color: rgb(var(--cs-secondary-rgb));
+    transition: transform 0.28s cubic-bezier(0.34, 1.56, 0.64, 1);
+  }
+
+  html[data-family="special"] body #top.rxs-page:is(.ics-page, .mus-page):not(#p4a):not(#p4b):not(#p4c) > header.rxs-local-nav[data-chapters-open="true"] #saga-reading-chapters {
+    inset: calc(100% + 6px) max(8px, env(safe-area-inset-right)) auto auto;
+    z-index: 5;
+    border: 1px solid rgb(var(--cs-key-rgb) / 0.42);
+    border-radius: 20px;
+    background:
+      radial-gradient(90% 70% at 20% 0%, rgb(var(--cs-key-rgb) / 0.16), transparent 70%),
+      linear-gradient(180deg, rgb(14 22 36 / 0.97), rgb(6 10 17 / 0.97));
+    box-shadow:
+      inset 0 1px 0 rgb(255 255 255 / 0.14),
+      0 24px 48px -16px rgb(0 0 0 / 0.86);
+    animation: p4-chapters-drop 0.36s cubic-bezier(0.34, 1.56, 0.64, 1) both;
+    transform-origin: 85% 0;
+  }
+
+  html[data-family="special"] body #top.rxs-page:is(.ics-page, .mus-page):not(#p4a):not(#p4b):not(#p4c) > header.rxs-local-nav[data-chapters-open="true"] #saga-reading-chapters a {
+    border-radius: 12px;
+    font-size: 13px;
+  }
+}
+
+@media (max-width: 1099.98px) and (prefers-reduced-motion: reduce) {
+  html[data-family="special"] body #top.rxs-page:is(.ics-page, .mus-page):not(#p4a):not(#p4b):not(#p4c) > header.rxs-local-nav[data-chapters-open="true"] #saga-reading-chapters {
+    animation: none;
+  }
+}
+
+@media (max-width: 389.98px) {
+  html[data-family="special"] body #top.rxs-page:is(.ics-page, .mus-page):not(#p4a):not(#p4b):not(#p4c) > header.rxs-local-nav .saga-chapter-toggle {
+    gap: 4px;
+    padding: 0 8px 0 10px;
+    font-size: 12px;
+    letter-spacing: 0;
+  }
+}
+
+
+/* ===== /P4 chapter bar ===== */
+
+/* ===== P4 closing cluster (one block per saga page; only the root differs) ===== */
+
+/* Every destination is a reference pill: label, then an icon cell. */
+html[data-family="special"] body #top.rxs-page.ics-page:not(#p4a):not(#p4b):not(#p4c) > .rxs-footer > a {
+  display: inline-flex;
+  flex-direction: row;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  box-sizing: border-box;
+  width: auto;
+  min-width: 0;
+  max-width: 100%;
+  height: 52px;
+  min-height: 52px;
+  margin: 0;
+  padding: 0 11px 0 22px;
+  border: 1px solid rgb(var(--cs-key-rgb) / 0.42);
+  border-radius: 26px;
+  clip-path: none;
+  color: #f6f2ea;
+  background:
+    radial-gradient(120% 140% at 18% 0%, rgb(var(--cs-key-rgb) / 0.16), transparent 62%),
+    linear-gradient(180deg, rgb(24 36 54 / 0.86), rgb(8 13 22 / 0.9));
+  box-shadow:
+    inset 0 1px 0 rgb(255 255 255 / 0.16),
+    0 12px 26px -16px rgb(0 0 0 / 0.9);
+  font-size: 14px;
+  font-weight: 700;
+  font-feature-settings: "palt" 1, "kern" 1;
+  letter-spacing: 0.06em;
+  line-height: 1.2;
+  text-decoration: none;
+  white-space: nowrap;
+}
+
+html[data-family="special"] body #top.rxs-page.ics-page:not(#p4a):not(#p4b):not(#p4c) > .rxs-footer > a > span {
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+html[data-family="special"] body #top.rxs-page.ics-page:not(#p4a):not(#p4b):not(#p4c) > .rxs-footer > a > i {
+  display: inline-grid;
+  flex: none;
+  place-items: center;
+  box-sizing: border-box;
+  width: 30px;
+  height: 30px;
+  margin: 0;
+  padding: 0;
+  border: 1px solid currentColor;
+  border-radius: 9px;
+  font-family: "Oxanium", system-ui, sans-serif;
+  font-size: 14px;
+  font-style: normal;
+  font-weight: 600;
+  line-height: 1;
+  color: inherit;
+  opacity: 0.86;
+  background: rgb(255 255 255 / 0.04);
+  transform: none;
+}
+
+/* Primary: the first destination, in gold. */
+html[data-family="special"] body #top.rxs-page.ics-page:not(#p4a):not(#p4b):not(#p4c) > .rxs-footer > a:first-of-type {
+  border-color: rgb(255 236 190 / 0.9);
+  color: #1b1306;
+  background:
+    linear-gradient(180deg, rgb(255 255 255 / 0.5), transparent 46%),
+    linear-gradient(100deg, #fff4d8 0%, #f3d18c 48%, #d9a54a 100%);
+  box-shadow:
+    inset 0 1px 0 rgb(255 255 255 / 0.7),
+    0 14px 30px -14px rgb(242 196 108 / 0.7);
+}
+
+html[data-family="special"] body #top.rxs-page.ics-page:not(#p4a):not(#p4b):not(#p4c) > .rxs-footer > a:first-of-type > i {
+  color: #1b1306;
+  border-color: rgb(27 19 6 / 0.55);
+  background: rgb(255 255 255 / 0.22);
+}
+
+/* The way home: the arrow leads, in the same cell. */
+html[data-family="special"] body #top.rxs-page.ics-page:not(#p4a):not(#p4b):not(#p4c) > .rxs-footer > a.rxs-footer-return {
+  flex-direction: row-reverse;
+  padding: 0 22px 0 11px;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  html[data-family="special"] body #top.rxs-page.ics-page:not(#p4a):not(#p4b):not(#p4c) > .rxs-footer > a {
+    transition:
+      transform 0.32s cubic-bezier(0.34, 1.56, 0.64, 1),
+      box-shadow 0.32s ease;
+  }
+
+  html[data-family="special"] body #top.rxs-page.ics-page:not(#p4a):not(#p4b):not(#p4c) > .rxs-footer > a:hover {
+    transform: translateY(-2px);
+  }
+}
+
+html[data-family="special"] body #top.rxs-page.ics-page:not(#p4a):not(#p4b):not(#p4c) > .rxs-footer > a:focus-visible {
+  outline: 2px solid rgb(var(--cs-secondary-rgb));
+  outline-offset: 3px;
+}
+
+
+/* Back to top: a quiet text link, not a pill. */
+html[data-family="special"] body #top.rxs-page.ics-page:not(#p4a):not(#p4b):not(#p4c) > .rxs-footer > .ics-footer-top > a {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  width: auto;
+  height: auto;
+  min-height: 44px;
+  margin: 0;
+  padding: 0 2px;
+  border: 0;
+  border-radius: 0;
+  color: rgb(236 232 224 / 0.78);
+  background: none;
+  box-shadow: none;
+  font-size: 13px;
+  font-weight: 600;
+  font-feature-settings: "palt" 1, "kern" 1;
+  letter-spacing: 0.08em;
+  text-decoration: none;
+}
+
+html[data-family="special"] body #top.rxs-page.ics-page:not(#p4a):not(#p4b):not(#p4c) > .rxs-footer > .ics-footer-top > a > i {
+  display: inline;
+  width: auto;
+  height: auto;
+  border: 0;
+  background: none;
+  font-style: normal;
+}
+
+html[data-family="special"] body #top.rxs-page.ics-page:not(#p4a):not(#p4b):not(#p4c) > .rxs-footer > .ics-footer-top > a:is(:hover, :focus-visible) {
+  color: #fff;
+  text-decoration: underline;
+  text-underline-offset: 0.3em;
+}
+
+
+@media (max-width: 680.98px) {
+  html[data-family="special"] body #top.rxs-page.ics-page:not(#p4a):not(#p4b):not(#p4c) > .rxs-footer > a {
+    display: flex;
+    width: 100%;
+    justify-self: stretch;
+  }
+}
+
+
+/* Every destination is a reference pill: label, then an icon cell. */
+html[data-family="special"] body #top.rxs-page.mus-page:not(#p4a):not(#p4b):not(#p4c) > .mus-footer > .mus-end-doors > a:not([href="#top"]) {
+  display: inline-flex;
+  flex-direction: row;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  box-sizing: border-box;
+  width: auto;
+  min-width: 0;
+  max-width: 100%;
+  height: 52px;
+  min-height: 52px;
+  margin: 0;
+  padding: 0 11px 0 22px;
+  border: 1px solid rgb(var(--cs-key-rgb) / 0.42);
+  border-radius: 26px;
+  clip-path: none;
+  color: #f6f2ea;
+  background:
+    radial-gradient(120% 140% at 18% 0%, rgb(var(--cs-key-rgb) / 0.16), transparent 62%),
+    linear-gradient(180deg, rgb(24 36 54 / 0.86), rgb(8 13 22 / 0.9));
+  box-shadow:
+    inset 0 1px 0 rgb(255 255 255 / 0.16),
+    0 12px 26px -16px rgb(0 0 0 / 0.9);
+  font-size: 14px;
+  font-weight: 700;
+  font-feature-settings: "palt" 1, "kern" 1;
+  letter-spacing: 0.06em;
+  line-height: 1.2;
+  text-decoration: none;
+  white-space: nowrap;
+}
+
+html[data-family="special"] body #top.rxs-page.mus-page:not(#p4a):not(#p4b):not(#p4c) > .mus-footer > .mus-end-doors > a:not([href="#top"]) > span {
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+html[data-family="special"] body #top.rxs-page.mus-page:not(#p4a):not(#p4b):not(#p4c) > .mus-footer > .mus-end-doors > a:not([href="#top"]) > i {
+  display: inline-grid;
+  flex: none;
+  place-items: center;
+  box-sizing: border-box;
+  width: 30px;
+  height: 30px;
+  margin: 0;
+  padding: 0;
+  border: 1px solid currentColor;
+  border-radius: 9px;
+  font-family: "Oxanium", system-ui, sans-serif;
+  font-size: 14px;
+  font-style: normal;
+  font-weight: 600;
+  line-height: 1;
+  color: inherit;
+  opacity: 0.86;
+  background: rgb(255 255 255 / 0.04);
+  transform: none;
+}
+
+/* Primary: the first destination, in gold. */
+html[data-family="special"] body #top.rxs-page.mus-page:not(#p4a):not(#p4b):not(#p4c) > .mus-footer > .mus-end-doors > a:nth-child(2) {
+  border-color: rgb(255 236 190 / 0.9);
+  color: #1b1306;
+  background:
+    linear-gradient(180deg, rgb(255 255 255 / 0.5), transparent 46%),
+    linear-gradient(100deg, #fff4d8 0%, #f3d18c 48%, #d9a54a 100%);
+  box-shadow:
+    inset 0 1px 0 rgb(255 255 255 / 0.7),
+    0 14px 30px -14px rgb(242 196 108 / 0.7);
+}
+
+html[data-family="special"] body #top.rxs-page.mus-page:not(#p4a):not(#p4b):not(#p4c) > .mus-footer > .mus-end-doors > a:nth-child(2) > i {
+  color: #1b1306;
+  border-color: rgb(27 19 6 / 0.55);
+  background: rgb(255 255 255 / 0.22);
+}
+
+/* The way home: the arrow leads, in the same cell. */
+html[data-family="special"] body #top.rxs-page.mus-page:not(#p4a):not(#p4b):not(#p4c) > .mus-footer > .mus-end-doors > a.is-return {
+  flex-direction: row-reverse;
+  padding: 0 22px 0 11px;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  html[data-family="special"] body #top.rxs-page.mus-page:not(#p4a):not(#p4b):not(#p4c) > .mus-footer > .mus-end-doors > a:not([href="#top"]) {
+    transition:
+      transform 0.32s cubic-bezier(0.34, 1.56, 0.64, 1),
+      box-shadow 0.32s ease;
+  }
+
+  html[data-family="special"] body #top.rxs-page.mus-page:not(#p4a):not(#p4b):not(#p4c) > .mus-footer > .mus-end-doors > a:not([href="#top"]):hover {
+    transform: translateY(-2px);
+  }
+}
+
+html[data-family="special"] body #top.rxs-page.mus-page:not(#p4a):not(#p4b):not(#p4c) > .mus-footer > .mus-end-doors > a:not([href="#top"]):focus-visible {
+  outline: 2px solid rgb(var(--cs-secondary-rgb));
+  outline-offset: 3px;
+}
+
+
+/* Back to top: a quiet text link, not a pill. */
+html[data-family="special"] body #top.rxs-page.mus-page:not(#p4a):not(#p4b):not(#p4c) > .mus-footer > .mus-end-doors > a[href="#top"] {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  width: auto;
+  height: auto;
+  min-height: 44px;
+  margin: 0;
+  padding: 0 2px;
+  border: 0;
+  border-radius: 0;
+  color: rgb(236 232 224 / 0.78);
+  background: none;
+  box-shadow: none;
+  font-size: 13px;
+  font-weight: 600;
+  font-feature-settings: "palt" 1, "kern" 1;
+  letter-spacing: 0.08em;
+  text-decoration: none;
+}
+
+html[data-family="special"] body #top.rxs-page.mus-page:not(#p4a):not(#p4b):not(#p4c) > .mus-footer > .mus-end-doors > a[href="#top"] > i {
+  display: inline;
+  width: auto;
+  height: auto;
+  border: 0;
+  background: none;
+  font-style: normal;
+}
+
+html[data-family="special"] body #top.rxs-page.mus-page:not(#p4a):not(#p4b):not(#p4c) > .mus-footer > .mus-end-doors > a[href="#top"]:is(:hover, :focus-visible) {
+  color: #fff;
+  text-decoration: underline;
+  text-underline-offset: 0.3em;
+}
+
+
+@media (max-width: 680.98px) {
+  html[data-family="special"] body #top.rxs-page.mus-page:not(#p4a):not(#p4b):not(#p4c) > .mus-footer > .mus-end-doors > a:not([href="#top"]) {
+    display: flex;
+    width: 100%;
+    justify-self: stretch;
+  }
+}
+
+/* Illusionculum: the top link on its own line, the doors in one row. */
+html[data-family="special"] body #top.rxs-page.ics-page:not(#p4a):not(#p4b):not(#p4c) > .rxs-footer {
+  flex-direction: row;
+  flex-wrap: wrap;
+  align-items: center;
+  align-content: flex-end;
+  column-gap: 12px;
+}
+
+html[data-family="special"] body #top.rxs-page.ics-page:not(#p4a):not(#p4b):not(#p4c) > .rxs-footer > p.ics-footer-top {
+  flex: 0 0 100%;
+  display: flex;
+  justify-content: center;
+  margin: 0;
+}
+
+html[data-family="special"] body #top.rxs-page.ics-page:not(#p4a):not(#p4b):not(#p4c) > .rxs-footer > a {
+  flex: 0 0 auto;
+}
+
+/* Meta-Unitas: the doors leave the boxed list for the same open row. */
+html[data-family="special"] body #top.rxs-page.mus-page:not(#p4a):not(#p4b):not(#p4c) > .mus-footer > .mus-end-doors {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+  grid-column: 1 / -1;
+  z-index: 2;
+  width: auto;
+  max-width: min(100%, 980px);
+  border: 0;
+  border-radius: 0;
+  overflow: visible;
+  background: none;
+}
+
+html[data-family="special"] body #top.rxs-page.mus-page:not(#p4a):not(#p4b):not(#p4c) > .mus-footer > .mus-end-doors > a[href="#top"] {
+  flex: 0 0 100%;
+  justify-content: flex-start;
+  width: 100%;
+}
+
+html[data-family="special"] body #top.rxs-page.mus-page:not(#p4a):not(#p4b):not(#p4c) > .mus-footer > .mus-end-doors > a:not([href="#top"]) {
+  flex: 0 0 auto;
+}
+
+@media (max-width: 680.98px) {
+  html[data-family="special"] body #top.rxs-page.ics-page:not(#p4a):not(#p4b):not(#p4c) > .rxs-footer > a,
+  html[data-family="special"] body #top.rxs-page.mus-page:not(#p4a):not(#p4b):not(#p4c) > .mus-footer > .mus-end-doors > a:not([href="#top"]) {
+    flex: 1 1 100%;
+  }
+}
+
+/* ===== /P4 closing cluster ===== */
+
+/* ===== P4 page details ===== */
+/* Illusionculum: the table and evaluation headings set as one text block
+   beside their diamond (the phrase seams wrap inside one span). */
+html[data-family="special"] body #top.rxs-page.ics-page:not(#p4a):not(#p4b):not(#p4c) :is(.ics-table-block, .ics-evaluation) h3 {
+  line-break: strict;
+  text-wrap: balance;
+  font-feature-settings: "palt" 1, "kern" 1;
+}
+
+html[data-family="special"] body #top.rxs-page.ics-page:not(#p4a):not(#p4b):not(#p4c) :is(.ics-table-block, .ics-evaluation) h3 > .ics-h3-text {
+  display: inline;
+  flex: 1 1 auto;
+  min-width: 0;
+  word-break: keep-all;
+  overflow-wrap: anywhere;
+  line-break: strict;
+  text-wrap: balance;
+}
+
+/* Meta-Unitas: the name keeps メタ・ウニタス on one line. */
+html[data-family="special"] body #top.rxs-page.mus-page:not(#p4a):not(#p4b):not(#p4c) .mus-hero-name,
+html[data-family="special"] body #top.rxs-page.mus-page:not(#p4a):not(#p4b):not(#p4c) .mus-hero-ultra {
+  word-break: keep-all;
+  line-break: strict;
+  text-wrap: balance;
+}
+
+/* Hero art in lit plates: the art's dark ground melts into the ink, and the
+   saga's colour arrives as light (static paint only). */
+html[data-family="special"] body #top.rxs-page.ics-page:not(#p4a):not(#p4b):not(#p4c) > .ics-hero {
+  background-color: #07101a;
+}
+
+html[data-family="special"] body #top.rxs-page.ics-page:not(#p4a):not(#p4b):not(#p4c) > .ics-hero > .rxs-hero-ambient {
+  background:
+    radial-gradient(52rem 40rem at 24% 46%, rgb(214 52 150 / 0.2), transparent 66%),
+    radial-gradient(40rem 34rem at 16% 70%, rgb(124 92 255 / 0.18), transparent 70%),
+    radial-gradient(46rem 30rem at 78% 30%, rgb(124 92 255 / 0.12), transparent 72%),
+    radial-gradient(38rem 30rem at 84% 86%, rgb(214 52 150 / 0.1), transparent 72%),
+    #07101a;
+}
+
+html[data-family="special"] body #top.rxs-page.ics-page:not(#p4a):not(#p4b):not(#p4c) > .ics-hero > .ics-hero-visual {
+  border: 0;
+  background:
+    radial-gradient(42% 40% at 50% 40%, rgb(255 225 163 / 0.12), transparent 70%),
+    radial-gradient(58% 54% at 50% 46%, transparent 52%, rgb(214 52 150 / 0.3) 64%, rgb(124 92 255 / 0.2) 74%, transparent 86%),
+    transparent;
+  box-shadow: none;
+}
+
+html[data-family="special"] body #top.rxs-page.ics-page:not(#p4a):not(#p4b):not(#p4c) > .ics-hero > .ics-hero-visual::before {
+  background:
+    radial-gradient(46% 50% at 50% 46%, transparent 58%, rgb(255 143 210 / 0.22) 66%, transparent 76%),
+    radial-gradient(30% 22% at 50% 96%, rgb(124 92 255 / 0.26), transparent 74%);
+}
+
+html[data-family="special"] body #top.rxs-page.ics-page:not(#p4a):not(#p4b):not(#p4c) > .ics-hero > .ics-hero-visual::after {
+  background: none;
+}
+
+html[data-family="special"] body #top.rxs-page.ics-page:not(#p4a):not(#p4b):not(#p4c) > .ics-hero .ics-hero-figure {
+  -webkit-mask-image: radial-gradient(54% 58% at 50% 44%, #000 60%, rgb(0 0 0 / 0.6) 78%, transparent 100%);
+  mask-image: radial-gradient(54% 58% at 50% 44%, #000 60%, rgb(0 0 0 / 0.6) 78%, transparent 100%);
+  filter: drop-shadow(0 0 32px rgb(214 52 150 / 0.28));
+}
+
+html[data-family="special"] body #top.rxs-page.mus-page:not(#p4a):not(#p4b):not(#p4c) > .mus-hero::before {
+  background:
+    radial-gradient(30% 40% at 28% 44%, rgb(255 150 60 / 0.34), rgb(255 118 40 / 0.12) 46%, transparent 74%),
+    radial-gradient(54% 66% at 28% 50%, rgb(255 190 120 / 0.07), transparent 72%),
+    radial-gradient(circle at 28% 46%, transparent 25%, rgb(255 204 134 / 0.1) 25.3%, transparent 26.2%),
+    radial-gradient(circle at 28% 46%, transparent 33%, rgb(55 198 192 / 0.07) 33.3%, transparent 34.2%),
+    radial-gradient(40% 54% at 80% 42%, rgb(55 198 192 / 0.08), transparent 72%),
+    #07101a;
+  -webkit-mask-image: linear-gradient(180deg, #000 82%, transparent);
+  mask-image: linear-gradient(180deg, #000 82%, transparent);
+}
+
+html[data-family="special"] body #top.rxs-page.mus-page:not(#p4a):not(#p4b):not(#p4c) > .mus-hero .mus-hero-visual::before {
+  content: "";
+  position: absolute;
+  inset: 2% 4% 10%;
+  border-radius: 50%;
+  background: radial-gradient(closest-side at 50% 36%, rgb(255 168 80 / 0.42), rgb(255 120 40 / 0.14) 52%, transparent 100%);
+  pointer-events: none;
+}
+
+html[data-family="special"] body #top.rxs-page.mus-page:not(#p4a):not(#p4b):not(#p4c) > .mus-hero .mus-hero-bands {
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+  -webkit-mask-image: radial-gradient(56% 56% at 50% 46%, #000 62%, rgb(0 0 0 / 0.55) 80%, transparent 100%);
+  mask-image: radial-gradient(56% 56% at 50% 46%, #000 62%, rgb(0 0 0 / 0.55) 80%, transparent 100%);
+}
+
+
+/* The chapter band: the reference glass band behind each chapter heading
+   (numeral, heading and action unchanged), tinted by the saga's light. It is
+   painted as an outset border image, so the heading's box and the page's
+   layout do not move. */
+html[data-family="special"] body #top.rxs-page.ics-page:not(#p4a):not(#p4b):not(#p4c) > section > header.ics-heading,
+html[data-family="special"] body #top.rxs-page.mus-page:not(#p4a):not(#p4b):not(#p4c) section > header.mus-head {
+  border-image-source: linear-gradient(
+    180deg,
+    rgb(255 255 255 / 0.16) 0,
+    rgb(255 255 255 / 0.16) 1px,
+    rgb(var(--cs-key-rgb) / 0.1) 1px,
+    rgb(14 22 38 / 0.6) 40%,
+    rgb(7 12 22 / 0.72) calc(100% - 1px),
+    rgb(var(--cs-key-rgb) / 0.46) calc(100% - 1px)
+  );
+  border-image-slice: 0 fill;
+  border-image-width: 0;
+  border-image-outset: 20px 100vmax;
+  border-image-repeat: stretch;
+}
+
+html[data-family="special"] body #top.rxs-page.ics-page:not(#p4a):not(#p4b):not(#p4c) > section > header.ics-heading :is(h2, h3),
+html[data-family="special"] body #top.rxs-page.mus-page:not(#p4a):not(#p4b):not(#p4c) section > header.mus-head :is(h2, h3) {
+  font-feature-settings: "palt" 1, "kern" 1;
+  line-break: strict;
+  text-wrap: balance;
+}
+
+/* A heading in the reading column beside the pinned art: the band runs from
+   the column to the right edge, leaving the art clear. */
+@media (min-width: 1100px) {
+  html[data-family="special"] body #top.rxs-page.ics-page:not(#p4a):not(#p4b):not(#p4c) > :is(#overview, #comparison) > header.ics-heading,
+html[data-family="special"] body #top.rxs-page.mus-page:not(#p4a):not(#p4b):not(#p4c) .mus-rail section > header.mus-head {
+    border-image-outset: 20px 100vmax 20px 28px;
+  }
+}
+
+/* Illusionculum 05 専用武装: the weapon art at chapter-hero size in the copy
+   column, under its lead, so the card has no dead half; a right gutter keeps
+   the seal button clear of the cards and the hero calls. */
+@media (min-width: 1100px) {
+  html[data-family="special"] body #top.rxs-page.ics-page:not(#p4a):not(#p4b):not(#p4c) > #arsenal .ics-article.has-detail {
+    align-content: start;
+    padding-block: 44px;
+  }
+
+  html[data-family="special"] body #top.rxs-page.ics-page:not(#p4a):not(#p4b):not(#p4c) > #arsenal .ics-article.has-detail > .ics-detail {
+    grid-column: body;
+    grid-row: 2 / span 3;
+    align-self: start;
+    justify-self: stretch;
+    width: 100%;
+    height: clamp(340px, 30vw, 460px);
+    margin: 20px 0 0;
+  }
+
+  html[data-family="special"] body #top.rxs-page.ics-page:not(#p4a):not(#p4b):not(#p4c) > #arsenal .ics-article.has-detail > .ics-detail > img {
+    width: 100%;
+    height: 100%;
+    object-fit: contain;
+    object-position: 50% 50%;
+  }
+}
+
+@media (min-width: 1200px) {
+  html[data-family="special"] body #top.rxs-page.ics-page:not(#p4a):not(#p4b):not(#p4c) > #arsenal > .ics-articles {
+    margin-inline-end: 112px;
+  }
+
+  html[data-family="special"] body #top.rxs-page.ics-page:not(#p4a):not(#p4b):not(#p4c) > .ics-hero .ics-hero-calls {
+    padding-inline-end: 112px;
+  }
+}
+
+/* Meta-Unitas end card: the art melts into the ink ground as the hero's
+   does (the hero's radial alpha mask, reaching zero at the art's edges since
+   this art is bright to its border, over an orange core glow, no flat
+   rings), and
+   beside it the doors keep a left column (two rows of two) that ends 24px
+   before the art; the art narrows on small screens so the column fits. */
+@media (min-width: 861px) {
+  html[data-family="special"] body #top.rxs-page.mus-page:not(#p4a):not(#p4b):not(#p4c) > .mus-footer {
+    --mus-end-art: min(44%, 520px, calc(100% - var(--mus-gutter) - 524px));
+  }
+
+  html[data-family="special"] body #top.rxs-page.mus-page:not(#p4a):not(#p4b):not(#p4c) > .mus-footer > .mus-end-figure {
+    width: var(--mus-end-art);
+    /* Never taller than the card, so its top edge is the mask's, not a clip. */
+    max-height: 100%;
+    object-fit: cover;
+    object-position: 50% 40%;
+    opacity: 0.9;
+    -webkit-mask-image: radial-gradient(50% 50% at 50% 48%, #000 58%, rgb(0 0 0 / 0.55) 80%, transparent 100%);
+    mask-image: radial-gradient(50% 50% at 50% 48%, #000 58%, rgb(0 0 0 / 0.55) 80%, transparent 100%);
+  }
+
+  html[data-family="special"] body #top.rxs-page.mus-page:not(#p4a):not(#p4b):not(#p4c) > .mus-footer::before {
+    right: 0;
+    bottom: 10%;
+    width: var(--mus-end-art);
+    border-radius: 50%;
+    background: radial-gradient(closest-side at 50% 50%, rgb(255 168 80 / 0.32), rgb(255 120 40 / 0.12) 52%, transparent 100%);
+    box-shadow: none;
+    transform: none;
+  }
+
+  html[data-family="special"] body #top.rxs-page.mus-page:not(#p4a):not(#p4b):not(#p4c) > .mus-footer > .mus-end-doors {
+    max-width: calc(
+      100% + var(--mus-gutter) - 24px -
+        min(0.44 * (100% + 2 * var(--mus-gutter)), 520px, 100% + var(--mus-gutter) - 524px)
+    );
+  }
+}
+/* ===== /P4 page details ===== */
+
+/* ===== P4 motion tiers ===== */
+/* Economy and reduced motion: the chapter list, its chevron and the closing
+   pills hold still. */
+html[data-world-effects="economy"][data-family="special"] body #top.rxs-page.ics-page:not(#p4a):not(#p4b):not(#p4c) > header.rxs-local-nav[data-chapters-open="true"] #saga-reading-chapters {
+  animation: none;
+}
+
+html[data-world-effects="economy"][data-family="special"] body #top.rxs-page.ics-page:not(#p4a):not(#p4b):not(#p4c) > header.rxs-local-nav .saga-chapter-toggle::after,
+html[data-world-effects="economy"][data-family="special"] body #top.rxs-page.ics-page:not(#p4a):not(#p4b):not(#p4c) > .rxs-footer > a {
+  transition: none;
+}
+
+html[data-world-effects="economy"][data-family="special"] body #top.rxs-page.ics-page:not(#p4a):not(#p4b):not(#p4c) > .rxs-footer > a:hover {
+  transform: none;
+}
+
+html[data-world-effects="economy"][data-family="special"] body #top.rxs-page.mus-page:not(#p4a):not(#p4b):not(#p4c) > header.rxs-local-nav[data-chapters-open="true"] #saga-reading-chapters {
+  animation: none;
+}
+
+html[data-world-effects="economy"][data-family="special"] body #top.rxs-page.mus-page:not(#p4a):not(#p4b):not(#p4c) > header.rxs-local-nav .saga-chapter-toggle::after,
+html[data-world-effects="economy"][data-family="special"] body #top.rxs-page.mus-page:not(#p4a):not(#p4b):not(#p4c) > .mus-footer > .mus-end-doors > a:not([href="#top"]) {
+  transition: none;
+}
+
+html[data-world-effects="economy"][data-family="special"] body #top.rxs-page.mus-page:not(#p4a):not(#p4b):not(#p4c) > .mus-footer > .mus-end-doors > a:not([href="#top"]):hover {
+  transform: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html[data-family="special"] body #top.rxs-page.ics-page:not(#p4a):not(#p4b):not(#p4c) > header.rxs-local-nav[data-chapters-open="true"] #saga-reading-chapters {
+    animation: none;
+  }
+
+  html[data-family="special"] body #top.rxs-page.ics-page:not(#p4a):not(#p4b):not(#p4c) > header.rxs-local-nav .saga-chapter-toggle::after,
+  html[data-family="special"] body #top.rxs-page.ics-page:not(#p4a):not(#p4b):not(#p4c) > .rxs-footer > a {
+    transition: none;
+  }
+
+  html[data-family="special"] body #top.rxs-page.ics-page:not(#p4a):not(#p4b):not(#p4c) > .rxs-footer > a:hover {
+    transform: none;
+  }
+
+  html[data-family="special"] body #top.rxs-page.mus-page:not(#p4a):not(#p4b):not(#p4c) > header.rxs-local-nav[data-chapters-open="true"] #saga-reading-chapters {
+    animation: none;
+  }
+
+  html[data-family="special"] body #top.rxs-page.mus-page:not(#p4a):not(#p4b):not(#p4c) > header.rxs-local-nav .saga-chapter-toggle::after,
+  html[data-family="special"] body #top.rxs-page.mus-page:not(#p4a):not(#p4b):not(#p4c) > .mus-footer > .mus-end-doors > a:not([href="#top"]) {
+    transition: none;
+  }
+
+  html[data-family="special"] body #top.rxs-page.mus-page:not(#p4a):not(#p4b):not(#p4c) > .mus-footer > .mus-end-doors > a:not([href="#top"]):hover {
+    transform: none;
+  }
+}
+/* ===== /P4 motion tiers ===== */

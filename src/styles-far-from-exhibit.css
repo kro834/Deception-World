@@ -649,3 +649,619 @@ html:is([data-world-effects="economy"], [data-rzn-constrained])
     border-color: CanvasText;
   }
 }
+
+/* ===== P4 chapter bar (one block per saga page; only the root differs) ===== */
+
+@keyframes p4-chapters-drop {
+  from {
+    opacity: 0;
+    transform: translateY(-6px) scale(0.94);
+  }
+  60% {
+    opacity: 1;
+    transform: translateY(1px) scale(1.015);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+
+@media (min-width: 901px) {
+  html[data-family="special"] body #top.rxs-page.ffs-page:not(#p4a):not(#p4b):not(#p4c) > header.rxs-local-nav nav {
+    display: flex;
+    flex-wrap: nowrap;
+    align-items: center;
+    justify-self: end;
+    gap: 4px;
+    box-sizing: border-box;
+    width: max-content;
+    min-width: 0;
+    max-width: none;
+    height: 48px;
+    margin: 0;
+    padding: 0 6px;
+    overflow: visible;
+    border-radius: 999px;
+  }
+
+  html[data-family="special"] body #top.rxs-page.ffs-page:not(#p4a):not(#p4b):not(#p4c) > header.rxs-local-nav nav a {
+    display: inline-flex;
+    flex: none;
+    align-items: center;
+    justify-content: center;
+    box-sizing: border-box;
+    width: auto;
+    min-width: 0;
+    max-width: none;
+    height: 36px;
+    min-height: 36px;
+    margin: 0;
+    padding: 0 10px;
+    gap: 0;
+    border-radius: 999px;
+    clip-path: none;
+    font-feature-settings: "palt" 1, "kern" 1;
+    letter-spacing: 0.06em;
+    line-height: 1;
+    white-space: nowrap;
+  }
+
+  /* The numeral keeps its own half-em before the label (a margin, not the
+     collapsible space), in tabular Forge figures so 0 never reads as O. */
+  html[data-family="special"] body #top.rxs-page.ffs-page:not(#p4a):not(#p4b):not(#p4c) > header.rxs-local-nav nav a > span {
+    flex: none;
+    margin: 0 0.5em 0 0;
+    padding: 0;
+    font-family: "Rexonance Forge", "Oxanium", sans-serif;
+    font-size: 0.92em;
+    font-weight: 600;
+    font-variant-numeric: tabular-nums lining-nums;
+    font-feature-settings: "tnum" 1, "lnum" 1;
+    letter-spacing: 0.02em;
+    line-height: 1;
+    display: inline;
+    min-width: 0;
+    clip-path: none;
+    color: rgb(242 216 150 / 0.66);
+    background: none;
+    box-shadow: none;
+    translate: 0 -0.5px;
+  }
+
+  html[data-family="special"] body #top.rxs-page.ffs-page:not(#p4a):not(#p4b):not(#p4c) > header.rxs-local-nav nav a[aria-current="location"] > span {
+    color: #f2d896;
+    background: none;
+    box-shadow: none;
+    text-shadow: 0 0 12px rgb(242 216 150 / 0.55);
+  }
+
+  html[data-family="special"] body #top.rxs-page.ffs-page:not(#p4a):not(#p4b):not(#p4c) > header.rxs-local-nav .saga-chapter-opener {
+    display: none;
+  }
+}
+
+/* Six chapters beside a long name: the tracking gives first, the gaps stay. */
+@media (min-width: 901px) and (max-width: 1279.98px) {
+  html[data-family="special"] body #top.rxs-page.ffs-page:not(#p4a):not(#p4b):not(#p4c) > header.rxs-local-nav nav a {
+    letter-spacing: 0;
+  }
+}
+
+
+@media (max-width: 900.98px) {
+  html[data-family="special"] body #top.rxs-page.ffs-page:not(#p4a):not(#p4b):not(#p4c) > header.rxs-local-nav .rxs-local-nav-inner {
+    display: grid;
+    align-items: center;
+    column-gap: 6px;
+    row-gap: 0;
+  }
+
+  html[data-family="special"] body #top.rxs-page.ffs-page:not(#p4a):not(#p4b):not(#p4c) > header.rxs-local-nav .rxs-brand {
+    grid-row: 1;
+    display: flex;
+    align-items: center;
+    box-sizing: border-box;
+    width: auto;
+    min-width: 0;
+    max-width: 100%;
+    margin: 0;
+  }
+
+  html[data-family="special"] body #top.rxs-page.ffs-page:not(#p4a):not(#p4b):not(#p4c) > header.rxs-local-nav .rxs-menu-trigger {
+    grid-row: 1;
+    grid-column: -2 / -1;
+    margin: 0;
+  }
+}
+
+/* Phones: one row of 64px; the wider compact bars keep their own height. */
+@media (max-width: 680.98px) {
+  html[data-family="special"] body #top.rxs-page.ffs-page:not(#p4a):not(#p4b):not(#p4c) > header.rxs-local-nav .rxs-local-nav-inner {
+    grid-template-rows: 48px;
+    box-sizing: border-box;
+    min-height: 64px;
+    height: auto;
+    padding-block: 8px;
+  }
+}
+
+
+@media (max-width: 900.98px) {
+  html[data-family="special"] body #top.rxs-page.ffs-page:not(#p4a):not(#p4b):not(#p4c) > header.rxs-local-nav .rxs-local-nav-inner {
+    grid-template-columns: minmax(0, 1fr) auto auto 48px;
+  }
+
+  html[data-family="special"] body #top.rxs-page.ffs-page:not(#p4a):not(#p4b):not(#p4c) > header.rxs-local-nav .rxs-brand {
+    grid-column: 1;
+  }
+
+  /* The name wraps only between its words, two lines at most, in the row. */
+  html[data-family="special"] body #top.rxs-page.ffs-page:not(#p4a):not(#p4b):not(#p4c) > header.rxs-local-nav .rxs-brand > b {
+    min-width: 0;
+    font-size: 13px;
+    line-height: 1.22;
+    font-feature-settings: "palt" 1, "kern" 1;
+    letter-spacing: 0.02em;
+    white-space: normal;
+    word-break: keep-all;
+    overflow-wrap: anywhere;
+    line-break: strict;
+    text-wrap: balance;
+  }
+
+  html[data-family="special"] body #top.rxs-page.ffs-page:not(#p4a):not(#p4b):not(#p4c) > header.rxs-local-nav .rxs-brand > b > * {
+    white-space: nowrap;
+  }
+
+  html[data-family="special"] body #top.rxs-page.ffs-page:not(#p4a):not(#p4b):not(#p4c) > header.rxs-local-nav .rxs-brand > b > wbr {
+    display: inline;
+  }
+
+  /* The chip: the bar's own link for the chapter in view, lit as on desktop. */
+  html[data-family="special"] body #top.rxs-page.ffs-page:not(#p4a):not(#p4b):not(#p4c) > header.rxs-local-nav nav {
+    grid-row: 1;
+    grid-column: 2;
+    position: relative;
+    display: flex;
+    align-items: center;
+    gap: 0;
+    box-sizing: border-box;
+    width: auto;
+    min-width: 0;
+    max-width: none;
+    height: 44px;
+    margin: 0;
+    padding: 0;
+    border: 0;
+    border-radius: 0;
+    background: none;
+    box-shadow: none;
+    overflow: visible;
+  }
+
+  html[data-family="special"] body #top.rxs-page.ffs-page:not(#p4a):not(#p4b):not(#p4c) > header.rxs-local-nav nav a:not([aria-current="location"]):not(:focus-visible),
+  html[data-family="special"] body #top.rxs-page.ffs-page:not(#p4a):not(#p4b):not(#p4c) > header.rxs-local-nav nav:has(a:not([aria-current="location"]):focus-visible) a[aria-current="location"] {
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 1px;
+    min-width: 0;
+    height: 1px;
+    min-height: 0;
+    padding: 0;
+    overflow: hidden;
+    visibility: hidden;
+    pointer-events: none;
+  }
+
+  html[data-family="special"] body #top.rxs-page.ffs-page:not(#p4a):not(#p4b):not(#p4c) > header.rxs-local-nav nav a:is([aria-current="location"], :focus-visible) {
+    gap: 0;
+    grid-area: auto;
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+    box-sizing: border-box;
+    width: auto;
+    height: 44px;
+    min-height: 44px;
+    margin: 0;
+    padding: 0 12px 0 15px;
+    border-radius: 22px 7px 7px 22px;
+    clip-path: none;
+    font-size: 13px;
+    font-feature-settings: "palt" 1, "kern" 1;
+    letter-spacing: 0.04em;
+    line-height: 1;
+    white-space: nowrap;
+  }
+
+  html[data-family="special"] body #top.rxs-page.ffs-page:not(#p4a):not(#p4b):not(#p4c) > header.rxs-local-nav nav a > span {
+    display: inline;
+    min-width: 0;
+    margin: 0 0.45em 0 0;
+    padding: 0;
+    clip-path: none;
+    color: #f2d896;
+    background: none;
+    box-shadow: none;
+    font-family: "Rexonance Forge", "Oxanium", sans-serif;
+    font-variant-numeric: tabular-nums lining-nums;
+  }
+
+  html[data-family="special"] body #top.rxs-page.ffs-page:not(#p4a):not(#p4b):not(#p4c) > header.rxs-local-nav nav:not(:has(a:is([aria-current="location"], :focus-visible))) {
+    display: none;
+  }
+
+  /* The opener beside the chip: one capsule, the list drops below the bar. */
+  html[data-family="special"] body #top.rxs-page.ffs-page:not(#p4a):not(#p4b):not(#p4c) > header.rxs-local-nav .saga-chapter-opener {
+    grid-row: 1;
+    grid-column: 3;
+    display: inline-grid;
+    place-items: center;
+    box-sizing: border-box;
+    width: 44px;
+    height: 44px;
+    margin: 0;
+    padding: 0;
+    border: 1px solid rgb(var(--cs-key-rgb) / 0.5);
+    border-radius: 22px;
+    color: rgb(var(--cs-secondary-rgb));
+    background:
+      radial-gradient(120% 120% at 30% 0%, rgb(var(--cs-key-rgb) / 0.22), transparent 64%),
+      linear-gradient(180deg, rgb(20 32 50 / 0.94), rgb(7 12 20 / 0.94));
+    box-shadow:
+      inset 0 1px 0 rgb(255 255 255 / 0.16),
+      0 6px 16px -8px rgb(0 0 0 / 0.8);
+    cursor: pointer;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  html[data-family="special"] body #top.rxs-page.ffs-page:not(#p4a):not(#p4b):not(#p4c) > header.rxs-local-nav:has(nav a:is([aria-current="location"], :focus-visible)) .saga-chapter-opener {
+    margin-inline-start: -4px;
+    border-radius: 7px 22px 22px 7px;
+  }
+
+  html[data-family="special"] body #top.rxs-page.ffs-page:not(#p4a):not(#p4b):not(#p4c) > header.rxs-local-nav .saga-chapter-opener::after {
+    content: "";
+    width: 7px;
+    height: 7px;
+    border: solid currentColor;
+    border-width: 0 1.5px 1.5px 0;
+    transform: translateY(-2px) rotate(45deg);
+    transition: transform 0.28s cubic-bezier(0.34, 1.56, 0.64, 1);
+  }
+
+  html[data-family="special"] body #top.rxs-page.ffs-page:not(#p4a):not(#p4b):not(#p4c) > header.rxs-local-nav .saga-chapter-opener[aria-expanded="true"]::after {
+    transform: translateY(2px) rotate(225deg);
+  }
+
+  html[data-family="special"] body #top.rxs-page.ffs-page:not(#p4a):not(#p4b):not(#p4c) > header.rxs-local-nav .saga-chapter-opener:focus-visible {
+    outline: 2px solid rgb(var(--cs-secondary-rgb));
+    outline-offset: 2px;
+  }
+
+  /* The opened list: every chapter of the same nav, on the glass panel. */
+  html[data-family="special"] body #top.rxs-page.ffs-page:not(#p4a):not(#p4b):not(#p4c) > header.rxs-local-nav[data-chapters-open="true"] nav {
+    position: absolute;
+    inset: calc(100% + 6px) max(8px, env(safe-area-inset-right)) auto auto;
+    z-index: 5;
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 4px;
+    width: min(21rem, calc(100vw - 16px));
+    height: auto;
+    max-height: calc(100dvh - var(--rxs-local-nav-reserve, 64px) - 12px);
+    padding: 8px;
+    overflow: auto;
+    visibility: visible;
+    border: 1px solid rgb(var(--cs-key-rgb) / 0.42);
+    border-radius: 20px;
+    background:
+      radial-gradient(90% 70% at 20% 0%, rgb(var(--cs-key-rgb) / 0.16), transparent 70%),
+      linear-gradient(180deg, rgb(14 22 36 / 0.97), rgb(6 10 17 / 0.97));
+    box-shadow:
+      inset 0 1px 0 rgb(255 255 255 / 0.14),
+      0 24px 48px -16px rgb(0 0 0 / 0.86);
+    animation: p4-chapters-drop 0.36s cubic-bezier(0.34, 1.56, 0.64, 1) both;
+    transform-origin: 85% 0;
+  }
+
+  html[data-family="special"] body #top.rxs-page.ffs-page:not(#p4a):not(#p4b):not(#p4c) > header.rxs-local-nav[data-chapters-open="true"] nav a,
+  html[data-family="special"] body #top.rxs-page.ffs-page:not(#p4a):not(#p4b):not(#p4c) > header.rxs-local-nav[data-chapters-open="true"] nav a:not([aria-current="location"]):not(:focus-visible) {
+    /* The compact bar stacks every link in one cell (only the current one
+       shows); the open list gives each its own cell. */
+    grid-area: auto;
+    position: relative;
+    display: flex;
+    align-items: center;
+    justify-content: start;
+    box-sizing: border-box;
+    width: auto;
+    height: auto;
+    min-height: 44px;
+    padding: 0 12px;
+    overflow: visible;
+    visibility: visible;
+    pointer-events: auto;
+    border-radius: 12px;
+    font-size: 13px;
+    clip-path: none;
+  }
+}
+
+@media (max-width: 900.98px) and (prefers-reduced-motion: reduce) {
+  html[data-family="special"] body #top.rxs-page.ffs-page:not(#p4a):not(#p4b):not(#p4c) > header.rxs-local-nav[data-chapters-open="true"] nav {
+    animation: none;
+  }
+}
+
+/* Under 390 the chip drops its numeral (as the reference bar does) and the
+   name may break inside a word only when nothing else fits. */
+@media (max-width: 389.98px) {
+  html[data-family="special"] body #top.rxs-page.ffs-page:not(#p4a):not(#p4b):not(#p4c) > header.rxs-local-nav nav a:is([aria-current="location"], :focus-visible) {
+    padding: 0 10px 0 13px;
+    font-size: 12px;
+  }
+
+  html[data-family="special"] body #top.rxs-page.ffs-page:not(#p4a):not(#p4b):not(#p4c) > header.rxs-local-nav:not([data-chapters-open="true"]) nav a > span {
+    display: none;
+  }
+
+  html[data-family="special"] body #top.rxs-page.ffs-page:not(#p4a):not(#p4b):not(#p4c) > header.rxs-local-nav .rxs-brand > b {
+    font-size: 11.5px;
+  }
+
+  html[data-family="special"] body #top.rxs-page.ffs-page:not(#p4a):not(#p4b):not(#p4c) > header.rxs-local-nav .rxs-brand > b > * {
+    white-space: normal;
+  }
+}
+
+
+/* ===== /P4 chapter bar ===== */
+
+/* ===== P4 closing cluster (one block per saga page; only the root differs) ===== */
+
+/* Every destination is a reference pill: label, then an icon cell. */
+html[data-family="special"] body #top.rxs-page.ffs-page:not(#p4a):not(#p4b):not(#p4c) > .rxs-footer > a {
+  display: inline-flex;
+  flex-direction: row;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  box-sizing: border-box;
+  width: auto;
+  min-width: 0;
+  max-width: 100%;
+  height: 52px;
+  min-height: 52px;
+  margin: 0;
+  padding: 0 11px 0 22px;
+  border: 1px solid rgb(var(--cs-key-rgb) / 0.42);
+  border-radius: 26px;
+  clip-path: none;
+  color: #f6f2ea;
+  background:
+    radial-gradient(120% 140% at 18% 0%, rgb(var(--cs-key-rgb) / 0.16), transparent 62%),
+    linear-gradient(180deg, rgb(24 36 54 / 0.86), rgb(8 13 22 / 0.9));
+  box-shadow:
+    inset 0 1px 0 rgb(255 255 255 / 0.16),
+    0 12px 26px -16px rgb(0 0 0 / 0.9);
+  font-size: 14px;
+  font-weight: 700;
+  font-feature-settings: "palt" 1, "kern" 1;
+  letter-spacing: 0.06em;
+  line-height: 1.2;
+  text-decoration: none;
+  white-space: nowrap;
+}
+
+html[data-family="special"] body #top.rxs-page.ffs-page:not(#p4a):not(#p4b):not(#p4c) > .rxs-footer > a > span {
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+html[data-family="special"] body #top.rxs-page.ffs-page:not(#p4a):not(#p4b):not(#p4c) > .rxs-footer > a > i {
+  display: inline-grid;
+  flex: none;
+  place-items: center;
+  box-sizing: border-box;
+  width: 30px;
+  height: 30px;
+  margin: 0;
+  padding: 0;
+  border: 1px solid currentColor;
+  border-radius: 9px;
+  font-family: "Oxanium", system-ui, sans-serif;
+  font-size: 14px;
+  font-style: normal;
+  font-weight: 600;
+  line-height: 1;
+  color: inherit;
+  opacity: 0.86;
+  background: rgb(255 255 255 / 0.04);
+  transform: none;
+}
+
+/* Primary: the first destination, in gold. */
+html[data-family="special"] body #top.rxs-page.ffs-page:not(#p4a):not(#p4b):not(#p4c) > .rxs-footer > a:first-of-type {
+  border-color: rgb(255 236 190 / 0.9);
+  color: #1b1306;
+  background:
+    linear-gradient(180deg, rgb(255 255 255 / 0.5), transparent 46%),
+    linear-gradient(100deg, #fff4d8 0%, #f3d18c 48%, #d9a54a 100%);
+  box-shadow:
+    inset 0 1px 0 rgb(255 255 255 / 0.7),
+    0 14px 30px -14px rgb(242 196 108 / 0.7);
+}
+
+html[data-family="special"] body #top.rxs-page.ffs-page:not(#p4a):not(#p4b):not(#p4c) > .rxs-footer > a:first-of-type > i {
+  color: #1b1306;
+  border-color: rgb(27 19 6 / 0.55);
+  background: rgb(255 255 255 / 0.22);
+}
+
+/* The way home: the arrow leads, in the same cell. */
+html[data-family="special"] body #top.rxs-page.ffs-page:not(#p4a):not(#p4b):not(#p4c) > .rxs-footer > a.rxs-footer-return {
+  flex-direction: row-reverse;
+  padding: 0 22px 0 11px;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  html[data-family="special"] body #top.rxs-page.ffs-page:not(#p4a):not(#p4b):not(#p4c) > .rxs-footer > a {
+    transition:
+      transform 0.32s cubic-bezier(0.34, 1.56, 0.64, 1),
+      box-shadow 0.32s ease;
+  }
+
+  html[data-family="special"] body #top.rxs-page.ffs-page:not(#p4a):not(#p4b):not(#p4c) > .rxs-footer > a:hover {
+    transform: translateY(-2px);
+  }
+}
+
+html[data-family="special"] body #top.rxs-page.ffs-page:not(#p4a):not(#p4b):not(#p4c) > .rxs-footer > a:focus-visible {
+  outline: 2px solid rgb(var(--cs-secondary-rgb));
+  outline-offset: 3px;
+}
+
+
+/* Back to top: a quiet text link, not a pill. */
+html[data-family="special"] body #top.rxs-page.ffs-page:not(#p4a):not(#p4b):not(#p4c) > .rxs-footer > .ffs-footer-top > a {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  width: auto;
+  height: auto;
+  min-height: 44px;
+  margin: 0;
+  padding: 0 2px;
+  border: 0;
+  border-radius: 0;
+  color: rgb(236 232 224 / 0.78);
+  background: none;
+  box-shadow: none;
+  font-size: 13px;
+  font-weight: 600;
+  font-feature-settings: "palt" 1, "kern" 1;
+  letter-spacing: 0.08em;
+  text-decoration: none;
+}
+
+html[data-family="special"] body #top.rxs-page.ffs-page:not(#p4a):not(#p4b):not(#p4c) > .rxs-footer > .ffs-footer-top > a > i {
+  display: inline;
+  width: auto;
+  height: auto;
+  border: 0;
+  background: none;
+  font-style: normal;
+}
+
+html[data-family="special"] body #top.rxs-page.ffs-page:not(#p4a):not(#p4b):not(#p4c) > .rxs-footer > .ffs-footer-top > a:is(:hover, :focus-visible) {
+  color: #fff;
+  text-decoration: underline;
+  text-underline-offset: 0.3em;
+}
+
+
+@media (max-width: 680.98px) {
+  html[data-family="special"] body #top.rxs-page.ffs-page:not(#p4a):not(#p4b):not(#p4c) > .rxs-footer > a {
+    display: flex;
+    width: 100%;
+    justify-self: stretch;
+  }
+}
+
+/* ===== /P4 closing cluster ===== */
+
+/* ===== P4 page details ===== */
+/* Long prose: one reading measure (about 36 full-width characters). */
+html[data-family="special"] body #top.rxs-page.ffs-page:not(#p4a):not(#p4b):not(#p4c) #p16 .ffs-p16-generation-copy {
+  max-inline-size: 36em;
+}
+
+html[data-family="special"] body #top.rxs-page.ffs-page:not(#p4a):not(#p4b):not(#p4c) #p16 .ffs-p16-generation-copy > p {
+  font-size: 16px;
+  line-height: 1.9;
+  line-break: strict;
+  text-wrap: pretty;
+  font-feature-settings: normal;
+}
+
+@media (min-width: 1200px) {
+  html[data-family="special"] body #top.rxs-page.ffs-page:not(#p4a):not(#p4b):not(#p4c) #p16 .ffs-p16-generations article {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 36em);
+    column-gap: clamp(40px, 4vw, 72px);
+  }
+}
+
+
+/* The chapter band: the reference glass band behind each chapter heading
+   (numeral, heading and action unchanged), tinted by the saga's light. It is
+   painted as an outset border image, so the heading's box and the page's
+   layout do not move. */
+html[data-family="special"] body #top.rxs-page.ffs-page:not(#p4a):not(#p4b):not(#p4c) > section > .rxs-section-heading {
+  border-image-source: linear-gradient(
+    180deg,
+    rgb(255 255 255 / 0.16) 0,
+    rgb(255 255 255 / 0.16) 1px,
+    rgb(var(--cs-key-rgb) / 0.1) 1px,
+    rgb(14 22 38 / 0.6) 40%,
+    rgb(7 12 22 / 0.72) calc(100% - 1px),
+    rgb(var(--cs-key-rgb) / 0.46) calc(100% - 1px)
+  );
+  border-image-slice: 0 fill;
+  border-image-width: 0;
+  border-image-outset: 20px 100vmax;
+  border-image-repeat: stretch;
+}
+
+html[data-family="special"] body #top.rxs-page.ffs-page:not(#p4a):not(#p4b):not(#p4c) > section > .rxs-section-heading :is(h2, h3) {
+  font-feature-settings: "palt" 1, "kern" 1;
+  line-break: strict;
+  text-wrap: balance;
+}
+
+/* A heading in the reading column beside the pinned art: the band runs from
+   the column to the right edge, leaving the art clear. */
+@media (min-width: 1100px) {
+  html[data-family="special"] body #top.rxs-page.ffs-page:not(#p4a):not(#p4b):not(#p4c) > :is(#overview, #specs, #performance, #report) > .rxs-section-heading {
+    border-image-outset: 20px 100vmax 20px 28px;
+  }
+}
+/* ===== /P4 page details ===== */
+
+/* ===== P4 motion tiers ===== */
+/* Economy and reduced motion: the chapter list, its chevron and the closing
+   pills hold still. */
+html[data-world-effects="economy"][data-family="special"] body #top.rxs-page.ffs-page:not(#p4a):not(#p4b):not(#p4c) > header.rxs-local-nav[data-chapters-open="true"] nav {
+  animation: none;
+}
+
+html[data-world-effects="economy"][data-family="special"] body #top.rxs-page.ffs-page:not(#p4a):not(#p4b):not(#p4c) > header.rxs-local-nav .saga-chapter-opener::after,
+html[data-world-effects="economy"][data-family="special"] body #top.rxs-page.ffs-page:not(#p4a):not(#p4b):not(#p4c) > .rxs-footer > a {
+  transition: none;
+}
+
+html[data-world-effects="economy"][data-family="special"] body #top.rxs-page.ffs-page:not(#p4a):not(#p4b):not(#p4c) > .rxs-footer > a:hover {
+  transform: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html[data-family="special"] body #top.rxs-page.ffs-page:not(#p4a):not(#p4b):not(#p4c) > header.rxs-local-nav[data-chapters-open="true"] nav {
+    animation: none;
+  }
+
+  html[data-family="special"] body #top.rxs-page.ffs-page:not(#p4a):not(#p4b):not(#p4c) > header.rxs-local-nav .saga-chapter-opener::after,
+  html[data-family="special"] body #top.rxs-page.ffs-page:not(#p4a):not(#p4b):not(#p4c) > .rxs-footer > a {
+    transition: none;
+  }
+
+  html[data-family="special"] body #top.rxs-page.ffs-page:not(#p4a):not(#p4b):not(#p4c) > .rxs-footer > a:hover {
+    transform: none;
+  }
+}
+/* ===== /P4 motion tiers ===== */

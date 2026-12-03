@@ -1,5 +1,5 @@
 import { SagaSectionHeading } from "@/components/special/saga-section-heading";
-import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
+import { Fragment, useCallback, useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react";
 import { GuardedLink } from "@/components/load-gate";
 import { FormSlider } from "@/components/special/form-slider";
 import { SideMenuLayer } from "@/components/world/world-chrome";
@@ -25,6 +25,19 @@ import { MetaUnitasPerformance } from "./meta-unitas-performance";
 import { FORM_ACCENTS, FORM_LABELS, MetaUnitasSuitUp } from "./meta-unitas-suitup";
 import { MetaUnitasIgnition } from "./meta-unitas-ignition";
 import { META_UNITAS_CALL_LINES } from "@/lib/meta-unitas-assembly";
+
+/** The name as jp() sets it, with メタ・ウニタス held as one run, so a title
+ * never leaves 「メタ・」 alone on its line. The words are unchanged. */
+function heldName(text: string): ReactNode {
+  const parts = text.split(/(メタ・ウニタス)/u).filter(Boolean);
+  if (parts.length < 2) return jp(text);
+  return parts.map((part, index) => (
+    <Fragment key={index}>
+      {index > 0 ? <wbr /> : null}
+      {part === "メタ・ウニタス" ? <span className="mus-unit">{part}</span> : jp(part)}
+    </Fragment>
+  ));
+}
 
 /* META UNITAS SAGA special site (owner's record of 2026-10-23).
 
@@ -280,9 +293,9 @@ export function MetaUnitasSaga() {
         <div className="mus-hero-copy">
           <h1 id="mus-title">
             <span className="mus-hero-rider">仮面ライダー</span>
-            <span className="mus-hero-name">{jp(riderName.replace(/^仮面ライダー/, ""))}</span>
+            <span className="mus-hero-name">{heldName(riderName.replace(/^仮面ライダー/, ""))}</span>
           </h1>
-          <p className="mus-hero-ultra">{jp(ultraName)}</p>
+          <p className="mus-hero-ultra">{heldName(ultraName)}</p>
           <ol className="mus-calls" aria-label="変身音声">
             {META_UNITAS_CALL_LINES.map((units, index) => (
               <li key={index} data-chant={units.length > 1 || undefined}>
