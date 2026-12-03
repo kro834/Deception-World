@@ -1043,3 +1043,61 @@ html[data-family="special"] body #top.rxs-page.mus-page:not(#p4a):not(#p4b):not(
   }
 }
 /* ===== /P4 page details ===== */
+
+/* ===== P4 motion tiers ===== */
+/* Economy and reduced motion: the chapter list, its chevron and the closing
+   pills hold still. */
+html[data-world-effects="economy"][data-family="special"] body #top.rxs-page.ics-page:not(#p4a):not(#p4b):not(#p4c) > header.rxs-local-nav[data-chapters-open="true"] #saga-reading-chapters {
+  animation: none;
+}
+
+html[data-world-effects="economy"][data-family="special"] body #top.rxs-page.ics-page:not(#p4a):not(#p4b):not(#p4c) > header.rxs-local-nav .saga-chapter-toggle::after,
+html[data-world-effects="economy"][data-family="special"] body #top.rxs-page.ics-page:not(#p4a):not(#p4b):not(#p4c) > .rxs-footer > a {
+  transition: none;
+}
+
+html[data-world-effects="economy"][data-family="special"] body #top.rxs-page.ics-page:not(#p4a):not(#p4b):not(#p4c) > .rxs-footer > a:hover {
+  transform: none;
+}
+
+html[data-world-effects="economy"][data-family="special"] body #top.rxs-page.mus-page:not(#p4a):not(#p4b):not(#p4c) > header.rxs-local-nav[data-chapters-open="true"] #saga-reading-chapters {
+  animation: none;
+}
+
+html[data-world-effects="economy"][data-family="special"] body #top.rxs-page.mus-page:not(#p4a):not(#p4b):not(#p4c) > header.rxs-local-nav .saga-chapter-toggle::after,
+html[data-world-effects="economy"][data-family="special"] body #top.rxs-page.mus-page:not(#p4a):not(#p4b):not(#p4c) > .mus-footer > .mus-end-doors > a {
+  transition: none;
+}
+
+html[data-world-effects="economy"][data-family="special"] body #top.rxs-page.mus-page:not(#p4a):not(#p4b):not(#p4c) > .mus-footer > .mus-end-doors > a:hover {
+  transform: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html[data-family="special"] body #top.rxs-page.ics-page:not(#p4a):not(#p4b):not(#p4c) > header.rxs-local-nav[data-chapters-open="true"] #saga-reading-chapters {
+    animation: none;
+  }
+
+  html[data-family="special"] body #top.rxs-page.ics-page:not(#p4a):not(#p4b):not(#p4c) > header.rxs-local-nav .saga-chapter-toggle::after,
+  html[data-family="special"] body #top.rxs-page.ics-page:not(#p4a):not(#p4b):not(#p4c) > .rxs-footer > a {
+    transition: none;
+  }
+
+  html[data-family="special"] body #top.rxs-page.ics-page:not(#p4a):not(#p4b):not(#p4c) > .rxs-footer > a:hover {
+    transform: none;
+  }
+
+  html[data-family="special"] body #top.rxs-page.mus-page:not(#p4a):not(#p4b):not(#p4c) > header.rxs-local-nav[data-chapters-open="true"] #saga-reading-chapters {
+    animation: none;
+  }
+
+  html[data-family="special"] body #top.rxs-page.mus-page:not(#p4a):not(#p4b):not(#p4c) > header.rxs-local-nav .saga-chapter-toggle::after,
+  html[data-family="special"] body #top.rxs-page.mus-page:not(#p4a):not(#p4b):not(#p4c) > .mus-footer > .mus-end-doors > a {
+    transition: none;
+  }
+
+  html[data-family="special"] body #top.rxs-page.mus-page:not(#p4a):not(#p4b):not(#p4c) > .mus-footer > .mus-end-doors > a:hover {
+    transform: none;
+  }
+}
+/* ===== /P4 motion tiers ===== */
