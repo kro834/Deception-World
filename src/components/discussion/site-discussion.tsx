@@ -198,7 +198,9 @@ function PictureMarks({
     const chrome = new MutationObserver(schedule);
     chrome.observe(document.documentElement, {
       attributes: true,
-      attributeFilter: ["data-loading", "data-side-menu-open", "data-dialog-open"],
+      // data-side: a finished cast turn swaps which faces are shown
+      // (html[data-side], the cast turn), with no scroll to re-measure on.
+      attributeFilter: ["data-loading", "data-side-menu-open", "data-dialog-open", "data-side"],
     });
     const events = ["scroll", "resize", "load", "transitionend"] as const;
     for (const event of events)
