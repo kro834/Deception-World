@@ -25,7 +25,7 @@ import {
   surgeTier,
 } from "../../lib/teloboros-suit-surge.ts";
 import { REXONANCE_SCROLL_FLAME } from "../../lib/rexonance-field/field-clock.js";
-import { naniteFlameEnvelope } from "../../lib/rexonance-ignition.js";
+import { NANITE_FIRE_PHASES, naniteFlameEnvelope } from "../../lib/rexonance-ignition.js";
 import {
   drawBodyFlame,
   drawNaniteFlame,
@@ -504,6 +504,26 @@ function mountSkin(canvas: HTMLCanvasElement, ready: (skin: Skin | null) => void
   };
 }
 
+/* The entry's two cuts, eased (critique, 2026-12-04). On its suit clock the
+   fire's burst is only a few frames long, so the engulfing flame went from
+   full to fragments in one frame; and the engine lights the finished art within
+   a frame of the light. On the entry's pace only:
+   - the fire's last whole moment (just before its burst) is held and decays
+     over FIRE_TAIL_MS under the burst's fragments;
+   - the lit art comes up over the unlit suit across LIT_RAMP_MS before the
+     light, so the light itself is the last step of a rise, not all of it.
+   Both are closed forms of the suit clock. */
+const FIRE_TAIL_MS = 110;
+const FIRE_RISE_MS = 34;
+const LIT_RAMP_MS = 100;
+const LIT_RAMP_GAIN = 0.8;
+const ease = (x: number) => {
+  const u = x < 0 ? 0 : x > 1 ? 1 : x;
+  return u * u * (3 - 2 * u);
+};
+
+const presenceOf = (presence: number) => (presence < 0 ? 0 : presence > 1 ? 1 : presence);
+
 /** The flocks' flight in the scene's progress (teloboros-scroll-swarm.ts:
  * from the fire's cooling fragments to the seal). */
 const FLOCKS_FROM = REXONANCE_SCROLL_FLAME.start;
@@ -555,6 +575,17 @@ export function mountTeloborosSurge(
   const classicTiming = timingOf(scrollPieceWindows());
   let skinTiming: typeof classicTiming | null = null;
   const finalMs = options.msAt(SURGE_BEATS.light);
+  // The entry's fire: on its clock the burst (the shell torn open into
+  // fragments) is a few frames long, and the engulfing flame was gone in one
+  // of them. Its last whole moment, just before the burst, is held and goes
+  // out under the burst's own fragments.
+  const eased = options.pace === "entry";
+  const fireHoldPhase = NANITE_FIRE_PHASES.burstStart - 0.002;
+  const fireHoldQ = REXONANCE_SCROLL_FLAME.start + fireHoldPhase * REXONANCE_SCROLL_FLAME.span;
+  const fireOutMs = options.msAt(
+    REXONANCE_SCROLL_FLAME.start + NANITE_FIRE_PHASES.burstStart * REXONANCE_SCROLL_FLAME.span,
+  );
+  const fireHold = eased ? naniteFlameEnvelope(fireHoldPhase) : 0;
   // The skin, on demand (the page's scene, full motion).
   const skinCanvas = options.skin ? frameBox.querySelector<HTMLCanvasElement>("canvas.tbs-skin") : null;
   const classicLayers = options.skin
@@ -814,7 +845,29 @@ export function mountTeloborosSurge(
       grown !== null && q > grown.lib.SKIN_SCROLL.cells.from[0] - 0.01 && q < grown.lib.SKIN_SCROLL.light;
     // (The flocks fly from the fire's cooling to the last plate's seat.)
     const flocking = flocks !== null && q > FLOCKS_FROM && q < FLOCKS_TO;
-    if (flame <= 0 && !surgeLive(frame) && !celled && !flocking && !(pass && made && made.lib.crescendoBusy(pass))) {
+    // The entry's eased cuts: the fire's decay, the lit art's rise.
+    // (It comes up over the two frames in which the engulfing flame itself
+    // goes — never added to it whole — and then goes out.)
+    const tail =
+      fireHold > 0 && ms >= fireOutMs && ms < fireOutMs + FIRE_RISE_MS / 2 + FIRE_TAIL_MS
+        ? fireHold *
+          ease((ms - fireOutMs) / FIRE_RISE_MS) *
+          (1 - ease((ms - fireOutMs - FIRE_RISE_MS / 2) / FIRE_TAIL_MS))
+        : 0;
+    const shownForm = host.dataset.form;
+    const lit =
+      eased && (shownForm === undefined || shownForm === "standard") && ms >= finalMs - LIT_RAMP_MS && ms < finalMs + 40
+        ? LIT_RAMP_GAIN * ease((ms - (finalMs - LIT_RAMP_MS)) / LIT_RAMP_MS) * presenceOf(presence)
+        : 0;
+    if (
+      flame <= 0 &&
+      tail <= 0 &&
+      lit <= 0 &&
+      !surgeLive(frame) &&
+      !celled &&
+      !flocking &&
+      !(pass && made && made.lib.crescendoBusy(pass))
+    ) {
       engine.clear();
       return;
     }
@@ -849,11 +902,24 @@ export function mountTeloborosSurge(
       layers.back.globalCompositeOperation = "source-over";
       layers.front.globalCompositeOperation = "source-over";
     }
+    if (tail > 0 && layers) {
+      // The fire's last whole moment, held and going out under the burst.
+      const clock = fireHoldQ * 12 + (ms - fireOutMs) * 0.004;
+      drawBodyFlame(layers.back, TELOBOROS_RX_SIZE, tail, clock, 1, "back", fireHoldPhase, 0);
+      drawBodyFlame(layers.front, TELOBOROS_RX_SIZE, tail, clock, 1, "front", fireHoldPhase, 0);
+    }
     if (flame > 0 && layers) {
       const clock = q * 12;
       drawBodyFlame(layers.back, TELOBOROS_RX_SIZE, flame, clock, 1, "back", flamePhase, 0);
       drawNaniteFlame(layers.front, TELOBOROS_RX_MARKS.core, flame, clock, 1, 0);
       drawBodyFlame(layers.front, TELOBOROS_RX_SIZE, flame, clock, 1, "front", flamePhase, 0);
+    }
+    if (lit > 0 && layers && engine.silhouette) {
+      // The finished art over the unlit suit, rising to the light.
+      layers.front.globalCompositeOperation = "source-over";
+      layers.front.globalAlpha = lit;
+      layers.front.drawImage(engine.silhouette, 0, 0, TELOBOROS_RX_SIZE.width, TELOBOROS_RX_SIZE.height);
+      layers.front.globalAlpha = 1;
     }
     if (pass && made && layers) made.engine.draw(layers, pass);
     if (flocks && flocking && layers) {
