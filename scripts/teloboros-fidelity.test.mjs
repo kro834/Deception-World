@@ -65,19 +65,19 @@ const escape = (text) =>
 
 /* The overview and the call list are drawn inline by teloboros-saga.tsx; the
    source patterns below pin that the page renders exactly these elements. */
-function pageHtml() {
+function pageHtml(form = "max") {
   assert.match(page, /<h2 id="tb-overview-title">\{OVERVIEW_HEADING\}<\/h2>/);
   assert.match(page, /<p>\{OVERVIEW\[0\]\}<\/p>/);
   assert.match(page, /\{OVERVIEW\.slice\(1\)\.map\(text => <p key=\{text\}>\{text\}<\/p>\)\}/);
   assert.match(page, /\{TRANSFORMATION_CALL\.map\(call => <li key=\{call\}>\{call\}<\/li>\)\}/);
-  assert.match(page, /<TeloborosSpecs \/>[\s\S]*<TeloborosArchive \/>/);
+  assert.match(page, /<TeloborosSpecs form=\{form\} \/>[\s\S]*<TeloborosArchive \/>/);
   const inline =
     `<h2>${escape(record.OVERVIEW_HEADING)}</h2>` +
     record.OVERVIEW.map((text) => `<p>${escape(text)}</p>`).join("") +
     `<ol>${record.TRANSFORMATION_CALL.map((call) => `<li>${escape(call)}</li>`).join("")}</ol>`;
   return (
     inline +
-    renderToStaticMarkup(React.createElement(archive.TeloborosSpecs)) +
+    renderToStaticMarkup(React.createElement(archive.TeloborosSpecs, { form })) +
     renderToStaticMarkup(React.createElement(archive.TeloborosArchive))
   );
 }
@@ -110,6 +110,15 @@ test("原文の空でない全行が、ページのHTMLか抽出データにそ�
   assert.ok(result.collapsed.slice(1).every((line) => line.startsWith("■") || line.startsWith("＜")));
   assert.equal(result.collapsed.length, 1 + 1 + record.TELOBOROS_SPEC_ROWS.length);
   assert.equal(result.viaData.length, 1 + 2 + 5 + 1);
+});
+
+test("形態を選ぶと対応する列だけが現在になり、ウルトラでも原文が揃う", () => {
+  for (const [index, form] of ["max", "ultra"].entries()) {
+    const html = pageHtml(form);
+    const selected = [...html.matchAll(/<th scope="col" aria-current="true">([^<]+)<\/th>/g)];
+    assert.deepEqual(selected.map((match) => match[1]), [escape(record.TELOBOROS_SPEC_HEADERS[index])]);
+    assert.deepEqual(checkTeloborosFidelity({ html, data }).missing, []);
+  }
 });
 
 test("一行でも欠ける・結合される・書き換わると照合が落ちる", () => {

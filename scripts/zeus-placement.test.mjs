@@ -218,7 +218,7 @@ test("the audit's spec text and captions count as words", () => {
 
 test("a crowded saga page or world map steps aside in place instead of resting on words", () => {
   const park = zeus.match(/const ZEUS_PARK_PAGE_SELECTOR = "([^"]+)";/)?.[1] ?? "";
-  for (const page of [".rxs-page", ".form-archive-page", ".wm-page"]) {
+  for (const page of [".rxs-page", ".tb-page", ".form-archive-page", ".wm-page"]) {
     assert.ok(park.split(", ").includes(page), page);
   }
   // A typo in a list would make querySelectorAll throw on every placement pass.
