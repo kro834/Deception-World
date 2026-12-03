@@ -604,6 +604,29 @@
   color: #fff5dc;
 }
 
+/* ---- Two by two (the programme's own 850px break) ----------------------- */
+@media (max-width: 850px) {
+  .saga-cinema.saga-cinema:not(#p6a):not(#p6b):not(#p6c) .film-programme .film-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    border-radius: 24px;
+  }
+  .saga-cinema.saga-cinema:not(#p6a):not(#p6b):not(#p6c) #films .film-programme .film-card:nth-child(n) {
+    border-radius: 6px;
+  }
+  .saga-cinema.saga-cinema:not(#p6a):not(#p6b):not(#p6c) #films .film-programme .film-card:nth-child(1) {
+    border-start-start-radius: 21px;
+  }
+  .saga-cinema.saga-cinema:not(#p6a):not(#p6b):not(#p6c) #films .film-programme .film-card:nth-child(2) {
+    border-start-end-radius: 21px;
+  }
+  .saga-cinema.saga-cinema:not(#p6a):not(#p6b):not(#p6c) #films .film-programme .film-card:nth-child(3) {
+    border-end-start-radius: 21px;
+  }
+  .saga-cinema.saga-cinema:not(#p6a):not(#p6b):not(#p6c) #films .film-programme .film-card:nth-child(4) {
+    border-end-end-radius: 21px;
+  }
+}
+
 /* ---- Phones -------------------------------------------------------------- */
 @media (max-width: 760px) {
   .saga-cinema.saga-cinema:not(#p6a):not(#p6b):not(#p6c) {
@@ -636,25 +659,6 @@
   .saga-cinema.saga-cinema:not(#p6a):not(#p6b):not(#p6c) .section-label > span {
     width: 44px;
     height: 44px;
-  }
-  .saga-cinema.saga-cinema:not(#p6a):not(#p6b):not(#p6c) .film-programme .film-grid {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    border-radius: 24px;
-  }
-  .saga-cinema.saga-cinema:not(#p6a):not(#p6b):not(#p6c) #films .film-programme .film-card:nth-child(n) {
-    border-radius: 6px;
-  }
-  .saga-cinema.saga-cinema:not(#p6a):not(#p6b):not(#p6c) #films .film-programme .film-card:nth-child(1) {
-    border-start-start-radius: 21px;
-  }
-  .saga-cinema.saga-cinema:not(#p6a):not(#p6b):not(#p6c) #films .film-programme .film-card:nth-child(2) {
-    border-start-end-radius: 21px;
-  }
-  .saga-cinema.saga-cinema:not(#p6a):not(#p6b):not(#p6c) #films .film-programme .film-card:nth-child(3) {
-    border-end-start-radius: 21px;
-  }
-  .saga-cinema.saga-cinema:not(#p6a):not(#p6b):not(#p6c) #films .film-programme .film-card:nth-child(4) {
-    border-end-end-radius: 21px;
   }
   .saga-cinema.saga-cinema:not(#p6a):not(#p6b):not(#p6c) .information-content {
     background:
