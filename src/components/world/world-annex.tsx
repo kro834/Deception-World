@@ -11,6 +11,9 @@ import { QuoteTranscript } from "./quote-transcript";
 import { mountQuoteTranscript } from "@/lib/quote-transcript.js";
 import { WorldBriefArt } from "./world-brief-art";
 import { WorldEpisodeIndex, WorldRecordContext } from "./world-record-context.tsx";
+import { WordPortalText } from "@/components/portal/word-portal-text";
+import { wordPortalEpisodeFrom } from "@/components/portal/word-portal-from";
+import { wordPortalRecord } from "@/lib/word-portal-text";
 import { WorldCastDirectory } from "./world-cast-directory";
 import { useWorldCastDirectory } from "./use-world-cast-directory";
 import { matchesCastDirectoryFilter } from "./world-cast-directory-model";
@@ -673,6 +676,8 @@ export function EpisodeNotes() {
       <ol className="wa-episodes">
         {WORLD_EPISODE_NOTES.map((episode) => {
           const art = EPISODE_ART[episode.no];
+          const portal = wordPortalRecord(episode.synopsis);
+          const from = wordPortalEpisodeFrom(episode.no);
           return (
             <li
               key={episode.no}
@@ -721,7 +726,7 @@ export function EpisodeNotes() {
                       className="wa-prose"
                       tabIndex={-1}
                     >
-                      {paragraph}
+                      <WordPortalText parts={portal[index]} from={from} />
                     </p>
                   ))}
                 </div>

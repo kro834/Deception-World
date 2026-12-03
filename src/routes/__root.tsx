@@ -44,6 +44,7 @@ const LazySiteDiscussion = optionalLazy<{ pathname: string }>(() =>
   })),
 );
 import { QuickSearchHost } from "@/components/search/quick-search-host";
+import { WordPortalGate } from "@/components/portal/word-portal-gate";
 import inquiryNavigationCss from "@/styles-inquiry-navigation.css?url";
 import interactionChoreographyCss from "@/styles-interaction-choreography.css?url";
 import { AuthProvider } from "@/lib/auth/provider";
@@ -610,6 +611,7 @@ function RootDocument() {
               <ReleaseRemovedPages />
               <PerfHudGate />
               <QuickSearchHost />
+              <WordPortalGate />
               <GalleryStickerWarmup />
               <IpadMenuMode />
               <PhoneLandscapeMenu />
