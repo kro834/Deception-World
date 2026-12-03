@@ -351,10 +351,19 @@ test("nothing is allocated in a frame, and nothing runs on wall time or frame ti
     assert.doesNotMatch(code, /performance\.now|Date\.now|requestAnimationFrame|setTimeout|Governor|governor/, path);
   }
   // The layer has no frame loop: its scene draws it. Wall time is read only
-  // for the scrub's flash limit.
-  const layer = read("src/components/teloboros-saga/teloboros-suit-surge.ts").replace(/\/\*[\s\S]*?\*\/|\/\/.*$/gm, "");
-  assert.doesNotMatch(layer, /requestAnimationFrame/);
-  assert.equal(layer.match(/performance\.now\(\)/g).length, 1);
+  // for the scrub's flash limit — and by the leave (round 2: the retract on
+  // 「もう一度再生」, the one play on a clock of its own, about 1.6 s), whose
+  // frames are its own and stand outside the draw passes.
+  const layerSource = read("src/components/teloboros-saga/teloboros-suit-surge.ts");
+  const layer = layerSource.replace(/\/\*[\s\S]*?\*\/|\/\/.*$/gm, "");
+  const passes = layerSource
+    .slice(layerSource.indexOf("/* -- draw passes: allocation-free from here -- */"), layerSource.indexOf("/* -- end of the draw passes -- */"))
+    .replace(/\/\*[\s\S]*?\*\/|\/\/.*$/gm, "");
+  assert.ok(!/requestAnimationFrame/.test(passes), "no frame is asked for in the draw passes");
+  assert.equal(passes.match(/performance\.now\(\)/g).length, 1);
+  assert.equal(layer.match(/requestAnimationFrame\(leaveTick\)/g).length, 2, "the leave's own frames");
+  assert.equal(layer.match(/requestAnimationFrame/g).length, 2);
+  assert.equal(layer.match(/performance\.now\(\)/g).length, 2, "the flash limit and the leave's start");
   // No shake, no push: an S-Quasar suit-up never moves the body.
   assert.doesNotMatch(read("src/lib/teloboros-suit-surge.ts").replace(/\/\*[\s\S]*?\*\/|\/\/.*$/gm, ""), /shake|scrollPush|translate =/);
 });

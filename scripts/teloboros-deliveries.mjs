@@ -16,4 +16,6 @@ export const TELOBOROS_DELIVERIES = Object.freeze([
   "/teloboros-rx-suit-20261203/undersuit.webp",
   "/teloboros-rx-suit-20261203/plates.webp",
   "/teloboros-rx-suit-20261203/driver-standin.webp",
+  // The skin's growth field (scripts/build-teloboros-skin.mjs).
+  "/teloboros-skin-20261204/field.png",
 ]);
