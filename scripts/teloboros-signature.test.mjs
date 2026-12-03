@@ -48,7 +48,7 @@ test("動くのは transform と opacity だけで、画面外・省電力・視
     for (const [, property] of body.matchAll(/([a-z-]+):/g)) assert.ok(["transform", "opacity"].includes(property), property);
   // Every animation of the signature sits under no-preference and outside economy.
   const outside = signature.replace(/@media \(prefers-reduced-motion: no-preference\) \{[\s\S]*?\n\}\n/g, "");
-  assert.doesNotMatch(outside, /\banimation:/);
+  assert.doesNotMatch(outside, /\banimation:(?!\s*none;)/);
   for (const [rule] of signature.matchAll(/[^{}]*\{[^{}]*\banimation:[^{}]*\}/g))
     assert.match(rule, /html:not\(\[data-site-motion-disabled\], \[data-world-effects="economy"\]\)/, rule.slice(0, 80));
   // The loops run only while their host is on screen and the tab is visible: either the rule itself

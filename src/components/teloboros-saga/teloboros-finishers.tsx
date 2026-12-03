@@ -1,4 +1,5 @@
 import type { CSSProperties } from "react";
+import type { TeloborosForm } from "@/lib/teloboros-artwork";
 import { QuasarLimb } from "./teloboros-quasar";
 
 const rings = [
@@ -37,10 +38,22 @@ function strand(sign: 1 | -1) {
 }
 const STRANDS = [strand(1), strand(-1)] as const;
 
-function BitDiagram() {
+function BitDiagram({ form }: { form: TeloborosForm }) {
   return (
     <div className="tb-diagram tb-lineup" aria-hidden="true">
       <div className="tb-diagram-field">
+        {/* The climax: the chosen form comes through the last 光輪, the impact's
+            light behind it. Static; only the light breathes with the sweep. */}
+        <i className="tb-final-impact" />
+        <img
+          className="tb-final-figure"
+          src={form === "ultra" ? "/teloboros-saga/ultra-armor-small.webp" : "/teloboros-saga/armor-small.webp"}
+          width={480}
+          height={720}
+          alt=""
+          loading="lazy"
+          decoding="async"
+        />
         <svg className="tb-helix" viewBox="0 0 250 100" preserveAspectRatio="none" focusable="false">
           <defs>
             <linearGradient id="tb-helix-water" gradientUnits="userSpaceOnUse" x1="20" y1="0" x2="235" y2="0">
@@ -70,9 +83,9 @@ function BitDiagram() {
   );
 }
 
-export function TeloborosFinishers() {
+export function TeloborosFinishers({ form }: { form: TeloborosForm }) {
   return (
-    <section className="tb-finishers" id="finishers" aria-labelledby="tb-finishers-title">
+    <section className="tb-finishers" id="finishers" data-form={form} aria-labelledby="tb-finishers-title">
       <QuasarLimb dip="down" tone="line" />
       <div className="tb-inner">
         <h2 id="tb-finishers-title">必殺技</h2>
@@ -80,7 +93,7 @@ export function TeloborosFinishers() {
         <div className="tb-maneuver">
           <h3 className="tb-maneuver-name">ファイナルスピード</h3>
           <figure className="tb-tactic tb-speed-scene">
-            <BitDiagram />
+            <BitDiagram form={form} />
             <figcaption>
               {/* <wbr> marks the phrases: WebKit has no word-break: auto-phrase and
                   broke inside 完了 and 加速. The text itself is unchanged. */}

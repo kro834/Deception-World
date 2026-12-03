@@ -2341,7 +2341,7 @@
   display: block;
   width: 1.7em;
   height: .46em;
-  border: 1.5px solid;
+  border: 2px solid;
   border-color: #eafaff #a58bff #ef5a80 #6fcff2;
   border-radius: 50%;
   background: none;
@@ -2402,4 +2402,53 @@
   .tb-page.tb-page .tb-chapter-map > a:nth-child(2) { --k: .93; }
   .tb-page.tb-page .tb-chapter-map > a:is(:nth-child(3), :nth-child(4)) { --k: .99; }
   .tb-page.tb-page .tb-chapter-map > a:nth-child(5) { --k: .93; }
+}
+
+/* ---------- ファイナルスピード, the climax (2026-12-04) ----------
+   The ring line ends in the figure itself: the chosen form comes through the
+   last 光輪, which breaks the frame, with the impact's light behind it. No
+   grid. The figure is still; the light breathes once with each sweep. */
+.tb-page.tb-page .tb-finishers { overflow: clip; }
+.tb-page.tb-page .tb-diagram::before { content: none; }
+.tb-page.tb-page .tb-diagram.tb-lineup { margin-block: clamp(18px, 5vw, 70px) clamp(64px, 14vw, 190px); background: none; }
+.tb-page.tb-page .tb-accelerator {
+  z-index: 1;
+  width: calc(3.12% + var(--ring-index) * var(--ring-index) * .64%);
+  height: calc(26% + var(--ring-index) * var(--ring-index) * 5.3%);
+}
+.tb-page.tb-page .tb-final-impact {
+  position: absolute;
+  left: 86%;
+  top: 34%;
+  z-index: 0;
+  width: 58%;
+  aspect-ratio: 1;
+  background: radial-gradient(closest-side, rgb(234 250 255 / 46%), rgb(111 207 242 / 26%) 32%, rgb(165 139 255 / 12%) 58%, transparent);
+  opacity: .8;
+  transform: translate(-50%, -50%);
+}
+.tb-page.tb-page .tb-finishers[data-form="ultra"] .tb-final-impact {
+  background: radial-gradient(closest-side, rgb(240 232 255 / 50%), rgb(165 139 255 / 30%) 32%, rgb(224 58 102 / 15%) 58%, transparent);
+}
+.tb-page.tb-page .tb-final-figure {
+  position: absolute;
+  left: 86%;
+  top: -12%;
+  z-index: 0;
+  width: auto;
+  height: 172%;
+  aspect-ratio: 2 / 3;
+  object-fit: contain;
+  transform: translateX(-50%);
+  -webkit-mask-image: linear-gradient(180deg, #000 80%, transparent 99%);
+  mask-image: linear-gradient(180deg, #000 80%, transparent 99%);
+}
+@keyframes tb-final-impact { 0%, 13%, 100% { opacity: .62; } 16.5% { opacity: 1; } 36% { opacity: .8; } }
+@media (prefers-reduced-motion: no-preference) {
+  html:not([data-site-motion-disabled], [data-world-effects="economy"]) .tb-page.tb-page:not([data-tb-paused]) .tb-diagram[data-sq-live] .tb-final-impact {
+    animation: tb-final-impact 7s linear infinite;
+  }
+}
+@media (forced-colors: active) {
+  .tb-page.tb-page .tb-final-impact { display: none; }
 }

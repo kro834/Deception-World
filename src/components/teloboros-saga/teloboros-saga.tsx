@@ -195,7 +195,7 @@ export function TeloborosSaga() {
         <QuasarLimb dip="down" tone="line" />
         <TeloborosSpecs form={form} />
       </div>
-      <TeloborosFinishers />
+      <TeloborosFinishers form={form} />
       <div className="tb-reading-band">
         <QuasarLimb dip="down" tone="night" />
         <TeloborosArchive />
