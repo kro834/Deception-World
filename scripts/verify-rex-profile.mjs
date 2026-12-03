@@ -62,6 +62,8 @@ try {
       for (const text of ["レックス・ロワ", "185.0cm", "80.1kg", "分配"]) {
         assert.ok(mainText.includes(text), `${path}: missing ${text}`);
       }
+      const collapsedIndex = page.locator(".dossier-chapter-index:not([open]) > summary");
+      if (await collapsedIndex.count()) await collapsedIndex.click();
       assert.equal(await page.locator(".dossier-contents a").count(), 6);
       await page.locator('.dossier-contents a[href="#character-section-06"]').click();
       await page.waitForFunction(() => location.hash === "#character-section-06");

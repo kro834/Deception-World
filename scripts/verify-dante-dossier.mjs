@@ -104,6 +104,8 @@ try {
     assert.equal(await page.locator("h1 .manager-display-name").textContent(), "ダンテ／ヴァルグ");
     await page.getByRole("tab", { name: "人物資料", exact: true }).click();
     assert.equal(await page.locator('[aria-label="ヴァルグの人物録"] > div').count(), 10);
+    const collapsedIndex = page.locator(".dossier-chapter-index:not([open]) > summary");
+    if (await collapsedIndex.count()) await collapsedIndex.click();
     const contents = page.getByRole("navigation", { name: "人物資料の章" });
     for (const name of ["原圧", "界外実体", "重勢", "不退", "深紅冠", "重相復元", "存在捕食", "認知追跡"]) {
       await contents.getByRole("link", { name: new RegExp(name) }).click();
