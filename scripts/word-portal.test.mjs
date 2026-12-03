@@ -390,8 +390,6 @@ test("phones: the glass rim stays on screen, and under the top bar where the roo
     for (const term of termsAt(W, H)) {
       if (term.top < BAR) continue;
       const chipW = term.width + CHIP_W_PAD;
-      const px = term.left + term.width / 2;
-      const py = term.top + term.height / 2;
       const rimOf = (place, L, mode = "touch") => {
         const target = targetSize(mode, place, L, 0, term, W, H, BAR);
         const f = frameAt(newFrame(), place, target, L, 1, 1, term, chipW, CHIP_H, W, H, term, BAR);
