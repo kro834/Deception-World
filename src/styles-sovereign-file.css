@@ -1624,16 +1624,25 @@ main.manager-page.is-sovereign {
   overflow-y: visible;
 }
 
+/* The hero and the end of the file meet on a gold glow that fades at
+   both ends (design 1203), not a 1px rule. */
 main.manager-page.is-sovereign > .manager-pagination::before {
   content: "";
   position: absolute;
-  top: -1px;
+  top: -18px;
   right: 0;
   left: 0;
-  height: 1px;
-  background: var(--sv-prism);
-  opacity: 0.85;
+  height: 36px;
+  background:
+    linear-gradient(90deg, transparent 6%, rgb(240 207 134 / 34%) 50%, transparent 94%) 50% 50% /
+      100% 1px no-repeat,
+    radial-gradient(50% 50% at 50% 50%, rgb(240 207 134 / 14%), transparent 100%);
+  opacity: 1;
   pointer-events: none;
+}
+
+html[data-family="dossier"]:not(#p3):not(#p3) main.manager-page.is-sovereign > .manager-pagination {
+  border-top-color: transparent;
 }
 
 main.manager-page.is-sovereign > .manager-pagination > a {
