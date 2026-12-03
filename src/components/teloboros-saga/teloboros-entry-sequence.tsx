@@ -7,6 +7,7 @@ import {
   TELOBOROS_ENTRY_FLOW,
   TELOBOROS_ENTRY_JET,
   TELOBOROS_ENTRY_LIVE_WAIT_MS,
+  TELOBOROS_ENTRY_RING_STEP,
   teloborosEntryCallUnits,
   teloborosEntryMs,
   teloborosEntryPlane,
@@ -66,8 +67,25 @@ const FIGURE_CORE = 0.285;
 const FIGURE_FEET = 0.955;
 /** The glyphs' height against the plane's foreshortening (1 = as on paper). */
 const TYPE_STAND = 0.84;
+/** The type's tracking, and the room a full-width ！ takes on the ring (its
+ * own box is an em wide with the mark in the middle; it stands centred). */
+const TRACKING = 1.05;
+const WIDE_MARK = 0.56;
 /** One turn of the disc at rest (ms); TELOBOROS_ENTRY_FLOW speeds it. */
 const FLOW_TURN_MS = 22_000;
+
+/** A glyph's colour for where it stands across its call (−1 the approaching
+ * end … 1 the receding end): white through the middle, water-blue and
+ * crimson toward the limbs. */
+function dopplerShift(across: number): string {
+  const depth = Math.min(1, Math.max(0, (Math.abs(across) - 0.3) / 0.62));
+  if (!(depth > 0)) return "";
+  const to = across < 0 ? DOPPLER_BLUE : DOPPLER_CRIMSON;
+  const mix = (channel: number) => Math.round(244 + (to[channel] - 244) * depth);
+  return `rgb(${mix(0)} ${mix(1)} ${mix(2)})`;
+}
+const DOPPLER_BLUE = [96, 208, 255] as const;
+const DOPPLER_CRIMSON = [255, 104, 150] as const;
 
 /** Places the disc, the ring of calls and the jets for this screen (once,
  * when the sheet is in), and returns the relay: `station(index)` brings a
@@ -105,19 +123,20 @@ function mountStage(layer: HTMLElement, host: HTMLElement) {
   const units = [...ring.querySelectorAll<HTMLElement>(".tbe-chip")];
   const phone = frame.width <= 760 || frame.height > frame.width;
   const stand = TYPE_STAND / plane.flat;
-  let centre: readonly number[] = [];
+  let turn: readonly number[] = [];
   const lay = () => {
     const { advance, exact } = teloborosEntryAdvance(view);
-    const layout = layoutTeloborosRing(STATIONS, advance, {
+    const layout = layoutTeloborosRing(STATIONS, (glyph) => (glyph === "！" ? WIDE_MARK : advance(glyph) * TRACKING), {
       radius: plane.radius,
-      maxArc: ((phone ? 104 : 110) * Math.PI) / 180,
+      maxArc: ((phone ? 92 : 104) * Math.PI) / 180,
       maxSize: plane.radius * (phone ? 0.19 : 0.17),
+      lead: stand * 0.8,
     });
-    centre = layout.centre;
+    turn = layout.turn;
     units.forEach((unit, index) => {
       const size = layout.size[index];
       unit.style.fontSize = size.toFixed(2) + "px";
-      const top = (plane.radius - 0.8 * size * stand).toFixed(1);
+      const top = (layout.radius[index] - 0.8 * size * stand).toFixed(1);
       const glyphs = unit.children;
       for (let g = 0; g < glyphs.length; g += 1) {
         const glyph = glyphs[g] as HTMLElement;
@@ -125,9 +144,7 @@ function mountStage(layer: HTMLElement, host: HTMLElement) {
         const across = offset / layout.half[index];
         glyph.style.transform = `rotate(${(layout.centre[index] - offset).toFixed(4)}rad) translate(-50%, ${top}px) scale(1, ${stand.toFixed(3)})`;
         // The approaching limb is blue-shifted, the receding one red-shifted.
-        if (across < -0.6) glyph.dataset.shift = "blue";
-        else if (across > 0.62) glyph.dataset.shift = "crimson";
-        else delete glyph.dataset.shift;
+        glyph.style.color = dopplerShift(across);
       }
     });
     return exact;
@@ -135,7 +152,7 @@ function mountStage(layer: HTMLElement, host: HTMLElement) {
   let exact = lay();
   // The first call waits on the approaching limb.
   ring.style.transition = "none";
-  ring.style.transform = "rotate(1.25rad)";
+  ring.style.transform = `rotate(${TELOBOROS_ENTRY_RING_STEP}rad)`;
   void ring.offsetWidth;
   ring.style.transition = "";
   const turning = flow.animate([{ transform: "rotate(0deg)" }, { transform: "rotate(-360deg)" }], {
@@ -151,10 +168,12 @@ function mountStage(layer: HTMLElement, host: HTMLElement) {
       if (!exact && teloborosEntryAdvance(view).exact) exact = lay();
       shown = index;
       const now = STATIONS[index];
-      ring.style.transform = `rotate(${(-centre[index]).toFixed(4)}rad)`;
+      ring.style.transform = `rotate(${(-turn[index]).toFixed(4)}rad)`;
+      // Only the call at the front shows: its units light one by one and
+      // stay lit, the ones to come wait dim on their rings.
       for (let u = 0; u < units.length; u += 1) {
-        const cue = u === index ? "on" : u < index && STATIONS[u].call === now.call ? "kept" : u < index ? "done" : "";
-        if (units[u].dataset.cue !== cue) units[u].dataset.cue = cue;
+        const cue = STATIONS[u].call !== now.call ? "" : u <= index ? "on" : "soon";
+        if ((units[u].dataset.cue ?? "") !== cue) units[u].dataset.cue = cue;
       }
       const from = now.call > 0 ? TELOBOROS_ENTRY_JET[now.call - 1] : 0;
       const parts = CALL_LINES[now.call].length;
@@ -173,20 +192,30 @@ function mountStage(layer: HTMLElement, host: HTMLElement) {
   };
 }
 
+/** How long the cover waits, clear, for its sheet before it is simply dark
+ * (ms): the designed arrival needs the sheet. */
+const ARRIVAL_WAIT_MS = 140;
+
 export function TeloborosEntrySequence({
   phase,
   playback,
+  late,
 }: {
   phase: "covering" | "revealing";
   playback: EntryPlayback;
+  /** The gate's own dark stand-in was up before this layer could mount. */
+  late?: boolean;
 }) {
   const layerRef = useRef<HTMLDivElement>(null);
   const hostRef = useRef<HTMLDivElement>(null);
-  // The sheet is in already when the entry was warmed on intent: only then
-  // is the cover's arrival designed (the first paint); otherwise the cover is
-  // simply there, and the stage joins when the sheet does.
+  // The cover's arrival is designed (the halves close on the axis) when its
+  // sheet is in — it is, when the entry was warmed on intent — or comes in
+  // within a moment; otherwise the cover is simply dark, as before, and the
+  // stage joins when the sheet does.
   const [styled, setStyled] = useState(teloborosEntryStyleReady);
-  const [arrive] = useState(styled);
+  const [cover, setCover] = useState<"wait" | "arrive" | "plain">(() =>
+    late ? "plain" : teloborosEntryStyleReady() ? "arrive" : "wait",
+  );
   const stageRef = useRef<ReturnType<typeof mountStage>>(null);
 
   useEffect(() => {
@@ -219,8 +248,11 @@ export function TeloborosEntrySequence({
     let surgeFrom: number | null = null;
     const active = () => playback.state === "preparing" || playback.state === "playing";
     void prepareTeloborosEntryStyle().then((loaded) => {
-      if (!disposed && loaded) setStyled(true);
+      if (disposed || !loaded) return;
+      setStyled(true);
+      setCover((now) => (now === "wait" ? "arrive" : now));
     });
+    const coverTimer = window.setTimeout(() => setCover((now) => (now === "wait" ? "plain" : now)), ARRIVAL_WAIT_MS);
     void import("@/lib/teloboros-rx-engine").then(
       (engine) => {
         if (disposed || !active()) return;
@@ -340,6 +372,7 @@ export function TeloborosEntrySequence({
     return () => {
       disposed = true;
       window.clearTimeout(standinTimer);
+      window.clearTimeout(coverTimer);
       if (raf) window.cancelAnimationFrame(raf);
       document.removeEventListener("visibilitychange", visibility);
       surge?.dispose();
@@ -354,9 +387,9 @@ export function TeloborosEntrySequence({
       className={"tbe-entry tbe-quasar is-" + phase}
       data-playback="preparing"
       data-styled={styled || undefined}
-      data-arrive={arrive || undefined}
+      data-arrive={cover === "arrive" || undefined}
       aria-hidden="true"
-      style={{ position: "absolute", inset: 0, backgroundColor: styled ? "transparent" : "#040b16" }}
+      style={{ position: "absolute", inset: 0, backgroundColor: styled || cover !== "plain" ? "transparent" : "#040b16" }}
     >
       {/* The ground, in two halves that meet on the jet's axis. */}
       <span className="tbe-half is-l" hidden={!styled} />

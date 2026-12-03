@@ -288,17 +288,17 @@ html body .load-gate.is-teloboros-dive.is-teloboros-calls {
   font: 760 40px / 1 "Teloboros Display", "Helvetica Neue", Arial, sans-serif;
   letter-spacing: 0;
   opacity: 0;
-  transition: opacity 0.2s linear;
+  transition: opacity 0.08s linear;
   will-change: opacity;
 }
 .tbe-chip[data-cue="on"] {
   opacity: 1;
-  transition: opacity 0.12s linear;
+  transition: opacity 0.11s linear 0.05s;
 }
-/* The chant's earlier units stay on the ring, receding, until its beat ends. */
-.tbe-chip[data-cue="kept"] {
-  opacity: 0.4;
-  transition: opacity 0.18s linear;
+/* The chant's units to come wait dim on their rings. */
+.tbe-chip[data-cue="soon"] {
+  opacity: 0.26;
+  transition: opacity 0.11s linear 0.05s;
 }
 .tbe-glyph {
   position: absolute;
@@ -308,12 +308,6 @@ html body .load-gate.is-teloboros-dive.is-teloboros-calls {
   white-space: pre;
   color: #f4fbff;
   transform-origin: 0 0;
-}
-.tbe-glyph[data-shift="blue"] {
-  color: #7fdcff;
-}
-.tbe-glyph[data-shift="crimson"] {
-  color: #ff86ab;
 }
 
 /* ── The arrival (only when the sheet was in before the press): the halves
@@ -400,6 +394,6 @@ html body .load-gate.is-teloboros-dive.is-teloboros-calls {
 
 @media (forced-colors: active) {
   .tbe-glyph {
-    color: CanvasText;
+    color: CanvasText !important;
   }
 }

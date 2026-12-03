@@ -3074,6 +3074,9 @@ function TeloborosEntryLayer({
   onSkip?: () => void;
 }) {
   const [Sequence, setSequence] = useState(() => teloborosEntrySequence.cached);
+  // (The dark stand-in below was up first: the layer then joins without its
+  // arrival.)
+  const [late] = useState(() => !teloborosEntrySequence.cached);
   useEffect(() => {
     if (Sequence) return;
     let mounted = true;
@@ -3107,7 +3110,7 @@ function TeloborosEntryLayer({
     };
   }, [onSkip, playback]);
 
-  if (Sequence) return <Sequence phase={phase} playback={playback} />;
+  if (Sequence) return <Sequence phase={phase} playback={playback} late={late} />;
   return (
     <span
       className={"tbe-entry is-" + phase}
