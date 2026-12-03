@@ -1885,3 +1885,250 @@ html[data-world-effects="economy"] .gallery-viewer::backdrop {
     box-shadow: none;
   }
 }
+
+/* ================================================================
+   Design overhaul 2026-12-03 (P2, gallery family): museum ink, one bar.
+   Owner: 「他に様々な部分のデザインを大幅に修正して」, to the Rexonance /
+   S-Quasar bar. /gallery and /gallery-tours read this block; /exhibition
+   keeps the same recipe in styles-exhibition-bar.css (kept in step).
+
+   The older layers paint the ground, the bar and the brand from many
+   sheets (and the ring sheet loads after this one), so each rule here is
+   raised with :not(#p2#p2#p2#p2) instead of editing those layers.
+
+   GROUND  system ink (#05070d to #0a1220) with a low warm museum glow only
+           at the top. No animated filters.
+   BAR     the shared dark glass bar: ink gradient, top sheen, a gradient
+           bottom hairline that is the bar's only gold. No left seam. The
+           height, the ring mark and the menu button are not touched.
+   BRAND   one line style on all three pages (the world header's face:
+           Michroma, 12px, 400), the second line in brass beneath.
+   TYPE    mincho titles at 600 with palt and an ivory-to-brass fill;
+           counters and badges in Oxanium lining tabular figures.
+   ================================================================ */
+
+html:root[data-viewport-chrome="gallery"][data-family="gallery"] {
+  /* The canvas, the iPad edge guard and the bar's opaque base. */
+  --viewport-chrome-color: #05070d;
+}
+
+html[data-family="gallery"] body .gallery-page:not(#p2#p2#p2#p2) {
+  --gallery-ink: #05070d;
+  --gallery-ink-soft: #0b1120;
+  --gallery-ivory: #f1ede3;
+  --gallery-muted: #aab4c2;
+  --gallery-rule: rgb(216 190 138 / 0.2);
+  --p2-ink: #05070d;
+  --p2-ink-2: #0a1220;
+  --p2-glass: linear-gradient(180deg, rgb(16 24 40 / 0.9), rgb(8 12 22 / 0.94));
+  --p2-brass: linear-gradient(135deg, #fbe7bd 0%, #d6b373 34%, #9a7740 62%, #4d3a1e 100%);
+  --p2-title-fill: linear-gradient(180deg, #fffaf0 0%, #f4e6c6 46%, #d8b77a 100%);
+  --p2-figures: "Oxanium", "Zen Kaku Gothic New", sans-serif;
+  background-color: var(--p2-ink);
+  background-image:
+    radial-gradient(64% 380px at 50% -90px, rgb(222 186 122 / 0.11), transparent 74%),
+    linear-gradient(180deg, var(--p2-ink-2) 0, #070b14 640px, var(--p2-ink) 1600px);
+  background-repeat: no-repeat;
+}
+
+/* ---- The bar ---- */
+html[data-family="gallery"] body .gallery-page:not(#p2#p2#p2#p2) > header.gallery-topbar {
+  --world-atmosphere-base: #060a12;
+  border-bottom: 0;
+  background-color: #060a12;
+  background-image:
+    linear-gradient(
+      90deg,
+      transparent 0%,
+      rgb(216 185 119 / 0.5) 18%,
+      rgb(252 232 186 / 0.92) 50%,
+      rgb(216 185 119 / 0.5) 82%,
+      transparent 100%
+    ),
+    linear-gradient(180deg, rgb(255 255 255 / 0.045) 0%, transparent 46%),
+    linear-gradient(180deg, #0d1424 0%, #070b15 100%);
+  background-position:
+    0 100%,
+    0 0,
+    0 0;
+  background-size:
+    100% 1px,
+    100% 100%,
+    100% 100%;
+  background-repeat: no-repeat;
+  box-shadow:
+    inset 0 1px 0 rgb(255 255 255 / 0.08),
+    0 14px 30px -14px rgb(0 0 0 / 0.8);
+}
+
+/* ---- One brand line ---- */
+html[data-family="gallery"] body .gallery-page:not(#p2#p2#p2#p2) > header.gallery-topbar > a.gallery-brand {
+  flex: 0 1 auto;
+  min-width: 0;
+  color: #f3f0e8;
+  font-family: var(--dw-font-hud, "Michroma", "Oxanium", sans-serif);
+  font-size: 12px;
+  font-style: normal;
+  font-weight: 400;
+  letter-spacing: 0.2em;
+  line-height: 1.3;
+  white-space: nowrap;
+  text-shadow: none;
+}
+
+html[data-family="gallery"]
+  body
+  .gallery-page:not(#p2#p2#p2#p2)
+  > header.gallery-topbar
+  > a.gallery-brand
+  > span {
+  display: block;
+  margin: 0;
+  color: #d9bc82;
+  font-family: inherit;
+  font-size: 11px;
+  font-weight: 400;
+  letter-spacing: 0.16em;
+  line-height: 1.3;
+  white-space: nowrap;
+  text-shadow: none;
+}
+
+@media (max-width: 700px) {
+  html[data-family="gallery"] body .gallery-page:not(#p2#p2#p2#p2) > header.gallery-topbar > a.gallery-brand {
+    font-size: 10px;
+    letter-spacing: 0.08em;
+  }
+
+  html[data-family="gallery"]
+    body
+    .gallery-page:not(#p2#p2#p2#p2)
+    > header.gallery-topbar
+    > a.gallery-brand
+    > span {
+    font-size: 8.5px;
+    letter-spacing: 0.08em;
+  }
+}
+
+@media (max-width: 359px) {
+  html[data-family="gallery"] body .gallery-page:not(#p2#p2#p2#p2) > header.gallery-topbar > a.gallery-brand {
+    column-gap: 8px;
+    font-family: var(--dw-font-latin, \"Oxanium\", sans-serif);
+    font-size: 11px;
+    font-weight: 500;
+    letter-spacing: 0.06em;
+  }
+
+  html[data-family="gallery"]
+    body
+    .gallery-page:not(#p2#p2#p2#p2)
+    > header.gallery-topbar
+    > a.gallery-brand
+    > span {
+    font-size: 9px;
+    letter-spacing: 0.08em;
+  }
+}
+
+/* Phones: the bar stays one row (brand, context pill, menu button). */
+@media (max-width: 420px) {
+  html[data-family="gallery"] body .gallery-page:not(#p2#p2#p2#p2) > header.gallery-topbar {
+    flex-wrap: nowrap;
+  }
+
+  html[data-family="gallery"] body .gallery-page:not(#p2#p2#p2#p2) > header.gallery-topbar > .gallery-topbar-actions {
+    flex: 0 0 auto;
+    flex-wrap: nowrap;
+    gap: 6px;
+  }
+
+  html[data-family="gallery"] body .gallery-page:not(#p2#p2#p2#p2) > header.gallery-topbar > .gallery-topbar-actions > :is(a, .gallery-refresh) {
+    padding-inline: 10px;
+    font-size: 11px;
+    letter-spacing: 0.02em;
+    white-space: nowrap;
+  }
+}
+
+@media (max-width: 359px) {
+  html[data-family="gallery"] body .gallery-page:not(#p2#p2#p2#p2) > header.gallery-topbar > .gallery-topbar-actions > :is(a, .gallery-refresh) {
+    padding-inline: 8px;
+    letter-spacing: 0;
+  }
+}
+
+/* ---- Titles: mincho at 600, palt, ivory to brass ---- */
+html[data-family="gallery"]
+  body
+  .gallery-page:not(#p2#p2#p2#p2)
+  :is(.gallery-screening-heading h1, .gallery-tour-introduction h1, .gallery-tours-main h1) {
+  font-weight: 600;
+  font-feature-settings: "palt" 1, "kern" 1;
+  letter-spacing: 0.02em;
+  line-break: strict;
+  text-wrap: balance;
+}
+
+html[data-family="gallery"]
+  body
+  .gallery-page:not(#p2#p2#p2#p2)
+  :is(.gallery-screening-heading h1, .gallery-tour-introduction h1, .gallery-tours-main h1),
+html[data-family="gallery"]
+  body
+  .gallery-page:not(#p2#p2#p2#p2)
+  :is(.gallery-screening-heading h1, .gallery-tour-introduction h1, .gallery-tours-main h1)
+  > span {
+  background-image: var(--p2-title-fill);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  -webkit-text-fill-color: transparent;
+  text-shadow: none;
+}
+
+/* ---- One numeral style for every counter and badge ---- */
+html[data-family="gallery"]
+  body
+  .gallery-page:not(#p2#p2#p2#p2)
+  :is(
+    .gallery-ring-number,
+    .gallery-stage-candidates > button > span,
+    .gallery-work-number,
+    .gallery-count,
+    .gallery-viewer-number,
+    .gallery-ring-position,
+    .gallery-tour-course-number,
+    .gallery-tour-ring-node > b,
+    .gallery-tour-course-progress,
+    .gallery-tour-position,
+    .quote-plaque-index,
+    .gallery-tour-recent-position
+  ) {
+  font-family: var(--p2-figures);
+  font-variant-numeric: lining-nums tabular-nums;
+  font-feature-settings: "lnum" 1, "tnum" 1;
+  font-style: normal;
+}
+
+@media (forced-colors: active) {
+  html[data-family="gallery"] body .gallery-page:not(#p2#p2#p2#p2) > header.gallery-topbar {
+    border-bottom: 1px solid CanvasText;
+    background: Canvas;
+    box-shadow: none;
+  }
+
+  html[data-family="gallery"]
+    body
+    .gallery-page:not(#p2#p2#p2#p2)
+    :is(.gallery-screening-heading h1, .gallery-tour-introduction h1, .gallery-tours-main h1),
+  html[data-family="gallery"]
+    body
+    .gallery-page:not(#p2#p2#p2#p2)
+    :is(.gallery-screening-heading h1, .gallery-tour-introduction h1, .gallery-tours-main h1)
+    > span {
+    background: none;
+    color: CanvasText;
+    -webkit-text-fill-color: CanvasText;
+  }
+}
