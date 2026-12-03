@@ -1,5 +1,6 @@
 import { useEffect, useId, useRef } from "react";
 import { ASSEMBLY_FORMS, ASSEMBLY_PHASES, mountTeloborosAssembly, type AssemblyForm } from "./teloboros-assembly-engine";
+import { TELOBOROS_RX_DRIVER_STANDIN, TELOBOROS_RX_SIZE, TELOBOROS_RX_UNDERSUIT } from "@/lib/teloboros-rx-suit";
 
 // The page's short name (2026-12-03), the owner's full-width space kept.
 const RIDER_NAME = "レクソナンスサーガ　エスクエーサー";
@@ -45,8 +46,18 @@ export function TeloborosAssembly({ form, onFormChange }: { form: AssemblyForm; 
         <div className="tb-assembly__visual">
           <div className="tb-assembly__halo" aria-hidden="true" />
           <div className="tb-assembly__figure">
-            <img className="tb-assembly__still" src={ASSEMBLY_FORMS[initialForm.current].src} width="1024" height="1536" alt={`${RIDER_NAME}・${ASSEMBLY_FORMS[initialForm.current].label}の全身装甲`} loading="lazy" decoding="async" />
-            <canvas id={`${id}-canvas`} aria-hidden="true" />
+            <div className="tb-assembly__stage">
+              <img className="tb-assembly__still" src={ASSEMBLY_FORMS[initialForm.current].src} width="1024" height="1536" alt={`${RIDER_NAME}・${ASSEMBLY_FORMS[initialForm.current].label}の全身装甲`} loading="lazy" decoding="async" />
+              {/* Rexonance's suit-up engine (src/lib/teloboros-rx-engine.ts): the
+                  undersuit and the driver stand in until its canvas is drawn. */}
+              <div className="tb-assembly__engine" aria-hidden="true" data-form={initialForm.current === "max" ? "standard" : initialForm.current}>
+                <div className="rzn-frame">
+                  <img className="rzn-under" src={TELOBOROS_RX_UNDERSUIT} alt="" width={TELOBOROS_RX_SIZE.width} height={TELOBOROS_RX_SIZE.height} loading="lazy" decoding="async" />
+                  <img className="rzn-driver-standin" src={TELOBOROS_RX_DRIVER_STANDIN} alt="" width={TELOBOROS_RX_SIZE.width} height={TELOBOROS_RX_SIZE.height} loading="lazy" decoding="async" />
+                  <canvas id={`${id}-canvas`} className="rzn-canvas" width={0} height={0} />
+                </div>
+              </div>
+            </div>
           </div>
           <div className="tb-assembly__ground" aria-hidden="true" />
           <button className="tb-assembly__zoom" type="button" data-assembly-zoom aria-controls={`${id}-canvas`} disabled>接合を拡大</button>
