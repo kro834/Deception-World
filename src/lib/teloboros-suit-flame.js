@@ -2,7 +2,7 @@
 // アニメーションに使われているコードや機能をコピーしてエスクエーサーに流用
 // する」). COPIED FROM src/lib/rexonance-flame.js AT COMMIT 3a1419f6 (826 lines). A copy, not a share:
 // Rexonance's file is untouched and a later fix there is ported here by hand.
-// S-Quasar's: the fire's kernels are src/lib/teloboros-fire (its own kindling tones: deep blue, never green); the glows' green and pink are deep blue and violet; the retention's routes. The body field, the noise, the pose and the ignition's phases are the shared ones.
+// S-Quasar's: the fire's kernels are src/lib/teloboros-fire (its own kindling tones: deep blue, never green); the glows' green and pink are deep blue and violet; no route retains its GPU objects. The body field, the noise, the pose and the ignition's phases are the shared ones.
 //
 // The fire of the transformation (owner, 2026-10-21): a translucent,
 // emissive medium conforming to the undersuit. It kindles at the soles,
@@ -95,7 +95,12 @@ export const NANITE_FIRE_BACKING = Object.freeze({
 });
 const RETRY_AFTER = 30000;
 const RETENTION_MS = 1000;
-const ROUTES = /^\/(world|rexonance-saga-s-quasar)\/?$/;
+// (S-Quasar: no route retains the GPU objects. They are freed a second after
+// the fire's last frame and rebuilt on its next — as S-Quasar's fire always
+// behaved while it was the shared module's, whose routes never matched this
+// page — and a retained context cost one long frame on re-entry in the
+// iOS Simulator.)
+const ROUTES = /(?!)/;
 
 let environment = globalThis;
 let coarse = false;

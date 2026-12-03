@@ -80,14 +80,24 @@ const BLEED = { left: 0.4, top: 0.14, width: 1.8, height: 1.28 };
 type CrescendoLib = typeof import("../../lib/teloboros-suit-crescendo.ts");
 type Crescendo = { lib: CrescendoLib; engine: CrescendoEngine; frame: CrescendoFrame };
 
-/* The armour's lines for the crescendo: one set, taken from the art once in
-   idle time and shared by the entry and the page (the entry never takes
-   them under the cover: it uses a set made before, or none). Released a
-   while after the last layer using it has gone. */
-type SharedArt = { art: CrescendoArt; edge: number; users: number; release: number };
-let sharedArt: SharedArt | null = null;
-let artBuild: Promise<SharedArt | null> | null = null;
-const ART_KEEP_MS = 20_000;
+/* What every mount of the layer shares, made once — on intent and in idle
+   time where it can be — and released a while after the last layer using it
+   has gone:
+   - the armour's silhouette for the scans' cut: the finished figure at half
+     size in a canvas (drawing it never decodes a picture inside a frame);
+   - the armour's lines for the crescendo, taken from the same figure (the
+     entry never takes them under the cover: it uses a set made before, or
+     none). */
+type Shared = {
+  users: number;
+  release: number;
+  silhouette: HTMLCanvasElement | null;
+  art: CrescendoArt | null;
+  edge: number;
+};
+const shared: Shared = { users: 0, release: 0, silhouette: null, art: null, edge: 0 };
+const SHARED_KEEP_MS = 20_000;
+const SILHOUETTE_SCALE = 0.5;
 
 const picture = (source: string) =>
   new Promise<HTMLImageElement | null>((resolve) => {
@@ -161,22 +171,57 @@ const suitOf = (anchors: ReadonlyArray<readonly [number, number]>) => {
   };
 };
 
-/** Takes the lines from the finished figure (the owner's art in the suit's
- * frame), in idle time. One build a session at most at a time. */
-function buildSharedArt(lib: CrescendoLib, tier: CrescendoTier): Promise<SharedArt | null> {
-  if (sharedArt && sharedArt.edge === tier.edge) return Promise.resolve(sharedArt);
-  if (artBuild) return artBuild;
-  artBuild = (async () => {
-    const figure = await picture(TELOBOROS_RX_FIGURE);
-    if (!figure) return null;
+let figureLoad: Promise<HTMLImageElement | null> | null = null;
+/** The finished figure (the owner's art in the suit's frame), decoded. */
+const figure = () =>
+  (figureLoad ??= picture(TELOBOROS_RX_FIGURE).then(async (image) => {
+    if (!image) figureLoad = null;
+    else await image.decode?.().catch(() => undefined);
+    return image;
+  }));
+
+let silhouetteBuild: Promise<HTMLCanvasElement | null> | null = null;
+/** The armour's silhouette, in idle time. */
+function buildSilhouette(): Promise<HTMLCanvasElement | null> {
+  if (shared.silhouette) return Promise.resolve(shared.silhouette);
+  silhouetteBuild ??= (async () => {
+    const image = await figure();
+    if (!image) return null;
+    await idle();
+    if (shared.silhouette) return shared.silhouette;
+    const canvas = document.createElement("canvas");
+    canvas.width = Math.round(TELOBOROS_RX_SIZE.width * SILHOUETTE_SCALE);
+    canvas.height = Math.round(TELOBOROS_RX_SIZE.height * SILHOUETTE_SCALE);
+    const context = canvas.getContext("2d");
+    if (!context) return null;
+    context.drawImage(image, 0, 0, canvas.width, canvas.height);
+    shared.silhouette = canvas;
+    return canvas;
+  })()
+    .catch(() => null)
+    .finally(() => {
+      silhouetteBuild = null;
+    });
+  return silhouetteBuild;
+}
+
+let artBuild: Promise<CrescendoArt | null> | null = null;
+/** Takes the armour's lines from the finished figure, in idle time. */
+function buildArt(lib: CrescendoLib, tier: CrescendoTier): Promise<CrescendoArt | null> {
+  if (shared.art && shared.edge === tier.edge) return Promise.resolve(shared.art);
+  artBuild ??= (async () => {
+    const image = await figure();
+    if (!image) return null;
     await idle();
     const art = lib.buildCrescendoArt(tier, suitOf([]), (context, w, h) => {
-      context.drawImage(figure, 0, 0, w, h);
+      context.drawImage(image, 0, 0, w, h);
       return true;
     });
     if (!art) return null;
-    sharedArt = { art, edge: tier.edge, users: 0, release: 0 };
-    return sharedArt;
+    releaseArt();
+    shared.art = art;
+    shared.edge = tier.edge;
+    return art;
   })()
     .catch(() => null)
     .finally(() => {
@@ -185,33 +230,55 @@ function buildSharedArt(lib: CrescendoLib, tier: CrescendoTier): Promise<SharedA
   return artBuild;
 }
 
-const holdArt = (shared: SharedArt) => {
+const zero = (image: CanvasImageSource | null) => {
+  if (image && "width" in image && "getContext" in image) image.width = image.height = 0;
+};
+const releaseArt = () => {
+  zero(shared.art?.edge ?? null);
+  zero(shared.art?.rim ?? null);
+  shared.art = null;
+  shared.edge = 0;
+};
+
+const hold = () => {
   shared.users += 1;
   if (shared.release) window.clearTimeout(shared.release);
   shared.release = 0;
 };
 
-const dropArt = (shared: SharedArt) => {
+const drop = () => {
   shared.users -= 1;
   if (shared.users > 0 || shared.release) return;
   shared.release = window.setTimeout(() => {
     shared.release = 0;
-    if (shared.users > 0 || sharedArt !== shared) return;
-    for (const image of [shared.art.edge, shared.art.rim])
-      if (image && "width" in image && "getContext" in image) {
-        image.width = 0;
-        image.height = 0;
-      }
-    sharedArt = null;
-  }, ART_KEEP_MS);
+    if (shared.users > 0) return;
+    releaseArt();
+    zero(shared.silhouette);
+    shared.silhouette = null;
+  }, SHARED_KEEP_MS);
 };
 
-/** Ahead of an entry (the gate's intent warm-up): the crescendo's chunk and
- * the armour's lines, so the entry has them before the cover is up. */
+/** Ahead of an entry (the gate's intent warm-up): what the entry would
+ * otherwise make under the cover — the silhouette, the crescendo's chunk and
+ * the armour's lines, the fire's tables and its body field. */
 export function warmTeloborosSurge() {
   if (typeof window === "undefined") return;
   // (The still tiers have no entry suit-up to warm.)
   if (document.documentElement.dataset.worldEffects === "economy") return;
+  if (globalThis.matchMedia?.("(prefers-reduced-motion: reduce)").matches) return;
+  // Kept for the entry about to play (and released if none does).
+  hold();
+  const builds: Promise<unknown>[] = [buildSilhouette()];
+  builds.push(
+    import("../../lib/teloboros-suit-crescendo.ts").then(
+      (lib) => {
+        const tier = lib.crescendoTier();
+        return tier && tier.edge ? buildArt(lib, tier) : null;
+      },
+      () => null,
+    ),
+  );
+  void Promise.all(builds).then(drop, drop);
   // The fire's tables (its noise and its glows) and its body field.
   void warmNaniteFlame(window);
   void undersuit().then(async (image) => {
@@ -219,19 +286,6 @@ export function warmTeloborosSurge() {
     await idle();
     prepareBodyFlame(image, TELOBOROS_RX_SIZE, window);
   });
-  void import("../../lib/teloboros-suit-crescendo.ts").then(
-    (lib) => {
-      const tier = lib.crescendoTier();
-      if (!tier || !tier.edge) return;
-      void buildSharedArt(lib, tier).then((shared) => {
-        if (!shared) return;
-        // Kept for the entry about to play (and released if none does).
-        holdArt(shared);
-        dropArt(shared);
-      });
-    },
-    () => undefined,
-  );
 }
 
 export type TeloborosSurgeOptions = {
@@ -304,8 +358,8 @@ export function mountTeloborosSurge(
   const fitMs = toMs(scrollFits(pieceWindows));
   const finalMs = options.msAt(SURGE_BEATS.light);
   let crescendo: Crescendo | null = null;
-  let art: SharedArt | null = null;
   let gone = false;
+  hold();
   let size = "";
   // The completion's large light: where the playhead last was against it,
   // and the wall time it last showed.
@@ -322,12 +376,9 @@ export function mountTeloborosSurge(
     host.dataset.tbsSurge = crescendoSettled && figureSettled && !pendingArt ? "ready" : "live";
     options.onChange?.();
   };
-  const takeArt = (shared: SharedArt | null) => {
+  const takeArt = (art: CrescendoArt | null) => {
     pendingArt = false;
-    if (gone || !shared || !crescendo || art) return arrived();
-    art = shared;
-    holdArt(shared);
-    crescendo.engine.setArt(shared.art);
+    if (!gone && art && crescendo) crescendo.engine.setArt(art);
     arrived();
   };
   host.dataset.tbsSurge = "live";
@@ -338,13 +389,15 @@ export function mountTeloborosSurge(
     prepareBodyFlame(image, TELOBOROS_RX_SIZE, window);
     options.onChange?.();
   };
-  // The armour's silhouette for the scans (the finished figure, already in
-  // the cache: the engine and the entry's warm-up fetch it).
-  void picture(TELOBOROS_RX_FIGURE).then((figure) => {
+  // The armour's silhouette for the scans: there already if it was made on
+  // intent, else made in idle time (there are no scans until it is).
+  const takeSilhouette = (silhouette: HTMLCanvasElement | null) => {
     figureSettled = true;
-    if (!gone && engine && figure) engine.silhouette = figure;
+    if (!gone && engine && silhouette) engine.silhouette = silhouette;
     arrived();
-  });
+  };
+  if (shared.silhouette) takeSilhouette(shared.silhouette);
+  else void buildSilhouette().then(takeSilhouette);
   void warmNaniteFlame(window);
   if (sharedUnder) prepareFire(sharedUnder);
   else void undersuit().then(prepareFire);
@@ -362,11 +415,11 @@ export function mountTeloborosSurge(
         frame: lib.createCrescendoFrame(SURGE_GROUPS.length, surgePieces().length),
       };
       if (!budget.edge) return arrived();
-      if (sharedArt && sharedArt.edge === budget.edge) return takeArt(sharedArt);
+      if (shared.art && shared.edge === budget.edge) return takeArt(shared.art);
       if (!options.buildArt) return arrived();
       pendingArt = true;
       arrived();
-      void buildSharedArt(lib, budget).then(takeArt);
+      void buildArt(lib, budget).then(takeArt);
     },
     () => {
       crescendoSettled = true;
@@ -464,9 +517,8 @@ export function mountTeloborosSurge(
       delete host.dataset.tbsSurge;
       crescendo?.engine.dispose();
       crescendo = null;
-      if (art) dropArt(art);
-      art = null;
       engine?.dispose();
+      drop();
       engine = null;
       back.width = 0;
       back.height = 0;
