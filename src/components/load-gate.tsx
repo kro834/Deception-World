@@ -66,6 +66,8 @@ import { createEntryPlayback, type EntryPlayback } from "@/lib/entry-playback";
 import { ILLUSIONCULUM_ENTRY_TIMINGS } from "@/lib/illusionculum-entry";
 import { TELOBOROS_ENTRY_SOURCES, TELOBOROS_ENTRY_TIMINGS } from "@/lib/teloboros-entry";
 import { TeloborosStillStage } from "@/components/teloboros-saga/teloboros-entry-still";
+// (The full tier's stand-in, while the entry's chunk is on its way.)
+import { TeloborosEntryStandIn } from "@/components/teloboros-saga/teloboros-entry-still";
 
 // Keep the current navigation moving after an import failure. Retry a
 // confirmed failure under a fresh URL on the next entry because the browser
@@ -3136,12 +3138,16 @@ function TeloborosEntryLayer({
   }, [onSkip, playback]);
 
   if (Sequence) return <Sequence phase={phase} playback={playback} late={late} />;
+  // (A first visit: the sequence's chunk is still on its way. The stand-in
+  // is the loading screen's ground and still rings, never a flat frame.)
   return (
     <span
       className={"tbe-entry is-" + phase}
       aria-hidden="true"
       style={{ position: "absolute", inset: 0, backgroundColor: "#040b16" }}
-    />
+    >
+      <TeloborosEntryStandIn />
+    </span>
   );
 }
 

@@ -5,7 +5,14 @@
  * Doppler shift is to its observer) and the matter that turns (streaks and
  * the bits' relay chords). The page moves them with transforms only; nothing
  * here runs in a frame. Wordless, decorative. */
-import { TELOBOROS_ENTRY_ADVANCE, teloborosEntryPlane } from "./teloboros-entry.ts";
+import {
+  TELOBOROS_ENTRY_ADVANCE,
+  TELOBOROS_STAGE_BLUE as BLUE,
+  TELOBOROS_STAGE_CRIMSON as CRIMSON,
+  TELOBOROS_STAGE_REACH,
+  TELOBOROS_STAGE_RINGS as RINGS,
+  teloborosEntryPlane,
+} from "./teloboros-entry.ts";
 
 export type TeloborosEntryStageArt = {
   readonly key: string;
@@ -15,20 +22,11 @@ export type TeloborosEntryStageArt = {
   readonly flow: HTMLCanvasElement;
 };
 
-/** How far the plane reaches beyond the calls' ring. */
-export const TELOBOROS_STAGE_REACH = 1.44;
+// (The plane's reach and its still rings are in teloboros-entry.ts: the
+// gate's stand-in draws the same rings before this chunk is in.)
+export { TELOBOROS_STAGE_REACH };
 /** The bits' orbit and the relay's five posts (radius in ring radii, degrees). */
 export const TELOBOROS_STAGE_BITS = { orbit: 1.17, at: [20, 92, 164, 236, 308] } as const;
-const RINGS = [
-  [0.42, 1, 0.5],
-  [0.6, 1, 0.34],
-  [0.8, 1, 0.3],
-  [1.035, 2, 0.92],
-  [1.17, 1, 0.42],
-  [1.34, 1, 0.26],
-] as const;
-const BLUE = "#39c8ff";
-const CRIMSON = "#ff2f6e";
 
 let kept: TeloborosEntryStageArt | null = null;
 
