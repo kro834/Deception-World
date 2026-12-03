@@ -51,9 +51,17 @@ test("動くのは transform と opacity だけで、画面外・省電力・視
   assert.doesNotMatch(outside, /\banimation:/);
   for (const [rule] of signature.matchAll(/[^{}]*\{[^{}]*\banimation:[^{}]*\}/g))
     assert.match(rule, /html:not\(\[data-site-motion-disabled\], \[data-world-effects="economy"\]\)/, rule.slice(0, 80));
-  // The loops run only while their host is on screen and the tab is visible.
-  for (const [rule] of signature.matchAll(/[^{}]*\{[^{}]*\binfinite\b[^{}]*\}/g))
+  // The loops run only while their host is on screen and the tab is visible: either the rule itself
+  // is bound to the live host, or the loop is declared held (paused) and a live-host rule releases it.
+  for (const [rule] of signature.matchAll(/[^{}]*\{[^{}]*\binfinite\b[^{}]*\}/g)) {
+    if (/\binfinite(?: alternate)? paused;/.test(rule)) continue;
     assert.match(rule, /:not\(\[data-tb-paused\]\) \.(?:tb-hero|tb-diagram|tb-forms__stage)\[data-sq-live\]/, rule.slice(0, 80));
+  }
+  assert.equal([...signature.matchAll(/\binfinite(?: alternate)? paused;/g)].length, 3);
+  assert.match(signature, /\.tb-page\.tb-page:not\(\[data-tb-paused\]\) \.tb-hero\[data-sq-live\] :is\(\.tb-quasar__x, \.tb-quasar__y, \.tb-quasar__bit\) \{\s*animation-play-state: running;/);
+  const base = read("src/styles-teloboros-saga.css");
+  assert.equal([...base.matchAll(/infinite paused;/g)].length, 2);
+  assert.match(base, /\.tb-page:not\(\[data-tb-paused\]\) \[data-tb-live\]::after \{\s*animation-play-state: running;/);
   assert.equal(TELOBOROS_ORBIT_HOSTS, ".tb-hero, .tb-forms__stage, .tb-diagram, .tb-footer");
   assert.equal(TELOBOROS_LIMBS, ".tb-limb, .tb-chapter-map");
   assert.doesNotMatch(signature, /will-change|filter:|backdrop-filter/);

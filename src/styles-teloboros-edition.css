@@ -1140,15 +1140,20 @@
 @keyframes tb-orbit-x { from { transform: translateX(calc(var(--a) * -1)); } to { transform: translateX(var(--a)); } }
 @keyframes tb-orbit-y { from { transform: translateY(calc(var(--b) * -1)); } to { transform: translateY(var(--b)); } }
 @keyframes tb-orbit-near { 0%, 50%, 100% { opacity: 0; } 3%, 47% { opacity: 1; } }
+/* The orbits are held, not removed, while the cover is off screen or the tab is
+   hidden: removing them tore fifteen layers down in one frame. */
 @media (prefers-reduced-motion: no-preference) {
-  html:not([data-site-motion-disabled], [data-world-effects="economy"]) .tb-page.tb-page:not([data-tb-paused]) .tb-hero[data-sq-live] .tb-quasar__x {
-    animation: tb-orbit-x calc(var(--t) / 2) cubic-bezier(.37, 0, .63, 1) calc(var(--t) * var(--p) * -1) infinite alternate;
+  html:not([data-site-motion-disabled], [data-world-effects="economy"]) .tb-page.tb-page .tb-quasar__x {
+    animation: tb-orbit-x calc(var(--t) / 2) cubic-bezier(.37, 0, .63, 1) calc(var(--t) * var(--p) * -1) infinite alternate paused;
   }
-  html:not([data-site-motion-disabled], [data-world-effects="economy"]) .tb-page.tb-page:not([data-tb-paused]) .tb-hero[data-sq-live] .tb-quasar__y {
-    animation: tb-orbit-y calc(var(--t) / 2) cubic-bezier(.37, 0, .63, 1) calc(var(--t) * (var(--p) + .25) * -1) infinite alternate;
+  html:not([data-site-motion-disabled], [data-world-effects="economy"]) .tb-page.tb-page .tb-quasar__y {
+    animation: tb-orbit-y calc(var(--t) / 2) cubic-bezier(.37, 0, .63, 1) calc(var(--t) * (var(--p) + .25) * -1) infinite alternate paused;
   }
-  html:not([data-site-motion-disabled], [data-world-effects="economy"]) .tb-page.tb-page:not([data-tb-paused]) .tb-hero[data-sq-live] .tb-quasar[data-layer="front"] .tb-quasar__bit {
-    animation: tb-orbit-near var(--t) linear calc(var(--t) * var(--p) * -1) infinite;
+  html:not([data-site-motion-disabled], [data-world-effects="economy"]) .tb-page.tb-page .tb-quasar[data-layer="front"] .tb-quasar__bit {
+    animation: tb-orbit-near var(--t) linear calc(var(--t) * var(--p) * -1) infinite paused;
+  }
+  html:not([data-site-motion-disabled], [data-world-effects="economy"]) .tb-page.tb-page:not([data-tb-paused]) .tb-hero[data-sq-live] :is(.tb-quasar__x, .tb-quasar__y, .tb-quasar__bit) {
+    animation-play-state: running;
   }
 }
 /* Everything of the disk fades into the night before the cover's lower edge,
