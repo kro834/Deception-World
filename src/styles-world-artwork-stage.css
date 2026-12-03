@@ -618,6 +618,7 @@ html[data-world-effects="economy"]
 
 .world-assembly-scenes {
   display: grid;
+  container-type: inline-size;
   flex: 1;
   grid-template-columns: repeat(2, minmax(0, 1fr));
   min-height: clamp(218px, 27vw, 400px);
@@ -657,14 +658,29 @@ html[data-world-effects="economy"]
 }
 
 .world-assembly-scene img {
+  /* Match the painted height of the 1028px Rexonance silhouette. The shared
+     width limit uses Far From's wider 693px cutout so both figures fit. */
+  --scene-reference-height: min(
+    90%,
+    calc((48cqw - 1px) * 1040 * 997 / (693 * 1028)),
+    calc(388px * 1040 / 571)
+  );
   position: absolute;
-  top: 5%;
+  bottom: 5%;
   left: 50%;
-  width: min(86%, 388px);
+  width: auto;
   max-width: none;
-  height: auto;
+  height: var(--scene-reference-height);
   transform: translateX(-50%);
+  transform-origin: 50% calc(1034 * 100% / 1040);
   filter: drop-shadow(0 18px 23px rgb(0 0 0 / 74%));
+}
+
+.world-assembly-scene + .world-assembly-scene img {
+  height: calc(var(--scene-reference-height) * 1028 / 997);
+  /* Account for the transparent pixels below each figure's soles. */
+  transform: translate(-50%, calc((27 - 6 * 997 / 1028) * 100% / 1040));
+  transform-origin: 50% calc(1013 * 100% / 1040);
 }
 
 .world-assembly-scene span {
@@ -793,7 +809,7 @@ html[data-world-effects="economy"]
   }
 
   html:not([data-world-effects="economy"])
-    :is(.world-exploration-card, .world-assembly-scene):hover
+    :is(.world-exploration-card:hover, .world-assembly-scenes:hover .world-assembly-scene)
     img {
     scale: 1.035;
   }
@@ -812,10 +828,6 @@ html[data-world-effects="economy"]
 @media (max-width: 580px) {
   .world-assembly-scenes {
     min-height: clamp(176px, 54vw, 255px);
-  }
-
-  .world-assembly-scene img {
-    width: min(93%, 264px);
   }
 
   .world-exploration-index {

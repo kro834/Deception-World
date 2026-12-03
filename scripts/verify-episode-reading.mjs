@@ -60,6 +60,18 @@ async function verifyEpisodeReading(page) {
   const teaser = page.locator("#ep-next");
   const previewTabs = teaser.getByRole("tab");
   assert.equal(await previewTabs.count(), 7);
+  // Advancing with the stage arrow must also reveal the selected thumbnail,
+  // rather than leaving the active tab outside a narrow viewport.
+  const nextImage = teaser.getByRole("button", { name: "次の画像" });
+  for (let i = 1; i < await previewTabs.count(); i++) await nextImage.click();
+  await page.waitForFunction(() => {
+    const strip = document.querySelector("#ep-next [role=tablist]");
+    const selected = strip?.querySelector('[role=tab]:last-child[aria-selected="true"]');
+    if (!selected) return false;
+    const frame = strip.getBoundingClientRect();
+    const thumb = selected.getBoundingClientRect();
+    return thumb.left >= frame.left - 1 && thumb.right <= frame.right + 1;
+  });
   await previewTabs.last().click();
   assert.equal(await previewTabs.last().getAttribute("aria-selected"), "true");
   await teaser.getByRole("link", { name: "EP.04を見る" }).click();
