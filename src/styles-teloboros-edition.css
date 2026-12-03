@@ -2463,3 +2463,14 @@
 .tb-page.tb-page .tb-forms__panel .tb-forms__figures { margin: clamp(16px, 2vw, 28px) 0 clamp(6px, 1vw, 14px); }
 .tb-page.tb-page .tb-finishers { padding-bottom: clamp(26px, 3.4vw, 52px); }
 .tb-page.tb-page .tb-instrument-band > .teloboros-specs { padding-bottom: clamp(34px, 4.4vw, 64px); }
+
+/* Phones: the dial takes its own row under the heading, and a figure keeps
+   its unit on one line (0.00008s／100m). */
+@media (max-width: 560px) {
+  .tb-page.tb-page .teloboros-specs__header { display: block; }
+  .tb-page.tb-page .teloboros-specs__dial { width: min(68vw, 250px); margin: 0 auto clamp(14px, 4vw, 22px); }
+}
+@media (max-width: 460px) {
+  .tb-page.tb-page .teloboros-specs tbody td:not([colspan]) { font-size: clamp(9.5px, 3.05vw, 13px); white-space: nowrap; }
+  .tb-page.tb-page .teloboros-specs tbody td[data-gauge]:not(:empty) { --px: 6px; padding-inline: 6px; }
+}
