@@ -15,12 +15,15 @@
    story column wider than its grid track).
    The press target is 44 px or more about the line: vertical padding on an
    inline box neither moves the line nor widens it, and the backgrounds stay
-   on the words (content box). Never wider than the name, so it cannot reach
-   past a 320 px column. */
+   on the words (content box). 1 px each side, given back by a negative
+   margin, so the shortest name (ローア) is a 44 px target too without moving a
+   glyph; it cannot reach past a 320 px column. */
 .wp-term {
   /* Positioned, so its padding is hit above the next line's words. */
   position: relative;
   padding-block: 12px;
+  padding-inline: 1px;
+  margin-inline: -1px;
   word-break: inherit;
   color: inherit;
   text-decoration: none;
@@ -47,11 +50,23 @@
   background-clip: content-box;
 }
 
-.wp-term:focus-visible {
+/* The focus ring is drawn on the words, not round the press target's padding
+   (the pages' own link rings, the episode page's and the HUD scope's, would
+   box the whole 45 px target); none while the name is lifted out. */
+.wp-term.wp-term.wp-term:focus-visible {
+  outline: none;
+  box-shadow: none;
+  animation: none;
+}
+
+.wp-term.wp-term.wp-term:focus-visible > dw-u {
   outline: 2px solid var(--mr-focus, #fff0b5);
-  /* Around the words, not the press target's padding. */
-  outline-offset: -9px;
+  outline-offset: 2px;
   border-radius: 2px;
+}
+
+.wp-term.wp-term.wp-term[data-wp-lifted]:focus-visible > dw-u {
+  outline: none;
 }
 
 @media (forced-colors: active) {
