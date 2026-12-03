@@ -185,6 +185,8 @@ export function warmTeloborosSurge() {
   if (typeof window === "undefined") return;
   // (The still tiers have no entry suit-up to warm.)
   if (document.documentElement.dataset.worldEffects === "economy") return;
+  // The fire's tables (no pixels of the page: its noise and its glows).
+  void warmNaniteFlame(window);
   void import("../../lib/teloboros-suit-crescendo.ts").then(
     (lib) => {
       const tier = lib.crescendoTier();
@@ -247,7 +249,6 @@ export function mountTeloborosSurge(
   for (const canvas of [back, front])
     Object.assign(canvas.style, {
       position: "absolute",
-      display: "block",
       pointerEvents: "none",
       left: `${-BLEED.left * 100}%`,
       top: `${-BLEED.top * 100}%`,

@@ -311,8 +311,16 @@ const LOCK_GLOW = "rgb(120 196 255)";
 const LOCK_RING = "rgb(132 214 255)";
 const LOCK_GOLD = "rgb(255 214 140)";
 const LOCK_GLINT = "rgb(240 248 255)";
-/** A lock's play on the caller's clock, ms. */
+/** A lock's play on the caller's clock, ms, and how long after one side of
+ * a two-sided group the other strikes. */
 export const SURGE_LOCK_MS = 820;
+export const LOCK_STAGGER_MS = 70;
+/** An expanding ring's reach over its play: out past 1 (about 6 %) and back
+ * (owner: expanding things bounce, with a spring's overshoot). */
+const spring = (k: number) => {
+  const u = clamp01(k) - 1;
+  return 1 + 2.3 * u * u * u + 1.3 * u * u;
+};
 
 /** The swarm's three paths. */
 const COIL = 0;
@@ -874,15 +882,14 @@ export class SurgeEngine {
     const px = 1 / Math.max(0.05, scale);
     for (let g = 0; g < frame.locks.length; g += 1) {
       const age = frame.locks[g];
-      if (age < 0 || age >= SURGE_LOCK_MS) continue;
-      const k = age / SURGE_LOCK_MS;
-      const fall = (1 - k) * (1 - k);
+      if (age < 0 || age >= SURGE_LOCK_MS + LOCK_STAGGER_MS) continue;
       const group = this.groups[g];
-      // (A lock's light comes up over its first 40 ms: nothing pops in.)
-      const rise = smooth(age / 40);
       // The plates' afterglow, behind the impact.
       const glow = this.glows[g];
-      if (glow) {
+      if (glow && age < SURGE_LOCK_MS) {
+        const k = age / SURGE_LOCK_MS;
+        // (A lock's light comes up over its first 40 ms: nothing pops in.)
+        const rise = smooth(age / 40);
         const gw = glow.canvas.width / glow.k;
         const gh = glow.canvas.height / glow.k;
         back.globalAlpha = 0.7 * rise * Math.pow(1 - k, 1.5);
@@ -894,6 +901,12 @@ export class SurgeEngine {
       const spots = group.spots;
       const share = spots.length > 2 ? 0.82 : 1;
       for (let spot = 0; spot < spots.length; spot += 2) {
+        // The second side strikes a beat after the first (a stagger).
+        const own = age - (spot >> 1) * LOCK_STAGGER_MS;
+        if (own < 0 || own >= SURGE_LOCK_MS) continue;
+        const k = own / SURGE_LOCK_MS;
+        const fall = (1 - k) * (1 - k);
+        const rise = smooth(own / 40);
         const sx = spots[spot];
         const sy = spots[spot + 1];
         // A tight bloom (small: the one large light is the completion's).
@@ -905,8 +918,9 @@ export class SurgeEngine {
         const inner = bloom * 0.45;
         front.globalAlpha = 0.4 * rise * Math.pow(1 - bloomK, 3);
         front.drawImage(this.sprites[0], sx - inner, sy - inner, inner * 2, inner * 2);
-        // The rings: water-blue, then gold a beat behind.
-        const ease = 1 - Math.pow(1 - k, 3);
+        // The rings: water-blue, then gold a beat behind. They spring out a
+        // little past their reach and settle back (the source eases out).
+        const ease = spring(k);
         const reach = 0.17 * H * share;
         front.lineWidth = 2.2 * px * (1 - k * 0.6);
         front.globalAlpha = 0.75 * rise * fall;
@@ -916,7 +930,7 @@ export class SurgeEngine {
         front.stroke();
         const k2 = clamp01(k * 1.25 - 0.1);
         if (k2 > 0) {
-          const e2 = 1 - Math.pow(1 - k2, 3);
+          const e2 = spring(k2);
           front.globalAlpha = 0.6 * (1 - k2) * (1 - k2);
           front.strokeStyle = LOCK_GOLD;
           front.beginPath();
@@ -1182,7 +1196,7 @@ export function scrollSurgeFrame(
 export function surgeLive(frame: SurgeFrame) {
   if (frame.swarm > 0.01 && frame.implode < 1) return true;
   for (let g = 0; g < frame.locks.length; g += 1)
-    if (frame.locks[g] >= 0 && frame.locks[g] < SURGE_LOCK_MS) return true;
+    if (frame.locks[g] >= 0 && frame.locks[g] < SURGE_LOCK_MS + LOCK_STAGGER_MS) return true;
   return false;
 }
 
