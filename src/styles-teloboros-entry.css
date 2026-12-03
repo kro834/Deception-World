@@ -354,11 +354,13 @@ html body .load-gate.is-teloboros-dive.is-teloboros-calls {
 .tbe-quasar[data-arrive] .tbe-half.is-r {
   animation: tbe-close-r 0.15s cubic-bezier(0.5, 0, 0.9, 0.6) backwards;
 }
+/* (The stage comes up only once the halves have met: nothing of it is ever
+   seen over the page that is leaving.) */
 .tbe-quasar[data-arrive] :is(.tbe-back, .tbe-front, .tbe-jets, .tbe-engine) {
-  animation: tbe-appear 0.14s linear 0.09s backwards;
+  animation: tbe-appear 0.12s linear 0.15s backwards;
 }
 .tbe-quasar[data-arrive] .tbe-seam {
-  animation: tbe-spark 0.42s cubic-bezier(0.3, 0, 0.2, 1) 0.1s backwards;
+  animation: tbe-spark 0.4s cubic-bezier(0.3, 0, 0.2, 1) 0.13s backwards;
 }
 
 /* ── The reveal: the jet opens the cover along its own axis. The halves
