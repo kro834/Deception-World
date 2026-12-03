@@ -314,6 +314,7 @@ const ZEUS_AVOID_PAGE_TEXT_SELECTOR = [
   ".ics-calls > li",
   // 2026-10-25 polish: its spec values and evaluation lines (390, mid-scroll).
   ".ics-specs dd",
+  ".tb-page .teloboros-specs :is(th, td)",
   ".ics-evaluation p",
   // 2026-11-16 polish: search intro, library stats, MUS saga hero, FFS copy
   ".search-intro p",
