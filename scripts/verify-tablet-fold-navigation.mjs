@@ -302,7 +302,8 @@ async function dante(page, add) {
   await indexLink.click();
   await page.waitForFunction(() => location.hash === "#dossier-index");
   await settle(page);
-  await page.locator("#dossier-index summary").click();
+  const collapsedIndex = page.locator(".dossier-chapter-index:not([open]) > summary");
+  if (await collapsedIndex.count()) await collapsedIndex.click();
   const chapters = page.locator(".dossier-contents a");
   assert.ok((await chapters.count()) >= 2, "Dante has chapter destinations");
   for (const [index, viewport] of viewports.entries()) {

@@ -278,7 +278,8 @@ const ZEUS_AVOID_TEXT_SELECTOR = [
    its frame never shows these. */
 // 2026-11-28: removed selectors whose markup is gone
 const ZEUS_AVOID_PAGE_TEXT_SELECTOR = [
-  // 2026-10-23: the 六詠 dossiers' fact values (RIDER, AUTHORITY…) on phones.
+  // Keep the dossier's introductory lines and fact values legible at rest.
+  "#dossier-profile .manager-quotes q",
   ".manager-facts dd",
   ".rxs-p14-overview :is(dt, dd)",
   ".rxs-p14-metrics article > :not(.rxs-p14-values)",
@@ -639,7 +640,7 @@ function readAvoidText(button: HTMLElement, zones: ZeusRect[], pageEnd: boolean)
    excluded) whose glyphs meet the box. Placement and paint only: where the
    button goes is unchanged. */
 const ZEUS_PROSE_SELECTOR =
-  ".dw-prose, [data-prose], p, li, dd, blockquote, figcaption";
+  ".dw-prose, [data-prose], p, li, dd, q, blockquote, figcaption";
 
 function readOverProse(button: HTMLElement, box: ZeusRect): boolean {
   if (typeof document.elementsFromPoint !== "function") return false;

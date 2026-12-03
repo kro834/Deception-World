@@ -12,7 +12,82 @@ const ready = (page) =>
   );
 const show = (locator) =>
   locator.evaluate((node) => node.scrollIntoView({ block: "center", behavior: "instant" }));
+
+async function verifyQuoteClearance() {
+  const page = await browser.newPage({
+    viewport: { width: 320, height: 720 },
+    hasTouch: true,
+    reducedMotion: "reduce",
+  });
+  const preferred = { x: 0.75, y: 0.5 };
+  try {
+    await page.addInitScript((position) => {
+      localStorage.setItem("deception-world:zeus-button-position", JSON.stringify(position));
+    }, preferred);
+    await page.goto(`${base}/characters/dante`);
+    await ready(page);
+    await page.locator(".zeus-button").waitFor({ state: "visible" });
+    await page.evaluate(() => document.fonts.ready);
+    const scrollTarget = await page.evaluate((position) => {
+      const button = document.querySelector(".zeus-button");
+      const x = innerWidth * position.x;
+      const y = innerHeight * position.y;
+      const range = document.createRange();
+      for (const quote of document.querySelectorAll("#dossier-profile .manager-quotes q")) {
+        range.selectNodeContents(quote);
+        for (const line of range.getClientRects()) {
+          if (line.width === 0 || line.left >= x || line.right <= x - button.offsetWidth / 2) continue;
+          const top = Math.round(scrollY + line.top + line.height / 2 - y);
+          if (top > 20) return top;
+        }
+      }
+      return null;
+    }, preferred);
+    assert.ok(scrollTarget !== null, "a real quote must reach the preferred button position");
+    await page.evaluate((top) => window.scrollTo({ top, behavior: "instant" }), scrollTarget);
+    await page.waitForFunction((position) => {
+      const button = document.querySelector(".zeus-button");
+      if (!button || button.dataset.scrolling || button.dataset.relocating) return false;
+      const actual = button.getBoundingClientRect();
+      const x = innerWidth * position.x;
+      const y = innerHeight * position.y;
+      const preferredBox = {
+        left: x - actual.width / 2,
+        right: x + actual.width / 2,
+        top: y - actual.height / 2,
+        bottom: y + actual.height / 2,
+      };
+      const overlaps = (box, line) =>
+        line.width > 0 && line.height > 0 &&
+        box.left < line.right && box.right > line.left &&
+        box.top < line.bottom && box.bottom > line.top;
+      const range = document.createRange();
+      const lines = Array.from(
+        document.querySelectorAll("#dossier-profile .manager-quotes q"),
+        (quote) => {
+          range.selectNodeContents(quote);
+          return Array.from(range.getClientRects());
+        },
+      ).flat();
+      return (
+        actual.width > 0 &&
+        lines.some((line) => overlaps(preferredBox, line)) &&
+        lines.every((line) => !overlaps(actual, line))
+      );
+    }, preferred, { timeout: 5000, polling: 50 });
+    assert.deepEqual(
+      await page.evaluate(() => JSON.parse(localStorage.getItem("deception-world:zeus-button-position"))),
+      preferred,
+      "moving away from a quote must preserve the user's saved position",
+    );
+    console.log(`${process.env.PW_ENGINE || "chromium"} 320: the floating button clears quote text`);
+  } finally {
+    await page.close();
+  }
+}
+
 try {
+  await verifyQuoteClearance();
   for (const viewport of [
     { width: 320, height: 740 },
     { width: 390, height: 844 },
@@ -29,7 +104,8 @@ try {
     assert.equal(await page.locator("h1 .manager-display-name").textContent(), "ダンテ／ヴァルグ");
     await page.getByRole("tab", { name: "人物資料", exact: true }).click();
     assert.equal(await page.locator('[aria-label="ヴァルグの人物録"] > div').count(), 10);
-    await page.locator("#dossier-index summary").click();
+    const collapsedIndex = page.locator(".dossier-chapter-index:not([open]) > summary");
+    if (await collapsedIndex.count()) await collapsedIndex.click();
     const contents = page.getByRole("navigation", { name: "人物資料の章" });
     for (const name of ["原圧", "界外実体", "重勢", "不退", "深紅冠", "重相復元", "存在捕食", "認知追跡"]) {
       await contents.getByRole("link", { name: new RegExp(name) }).click();
