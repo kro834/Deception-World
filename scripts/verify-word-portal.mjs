@@ -417,15 +417,20 @@ async function assertCornerRingDims(page, label, capture) {
       };
     });
   // A paragraph that passes under the ring: its middle to the ring's centre.
+  // Only one the page can scroll that far (a paragraph whose middle sits above
+  // the ring at the top of the record never reaches it).
   const under = await page.evaluate(() => {
     const b = document.querySelector(".wp-return").getBoundingClientRect();
     const cy = (b.top + b.bottom) / 2;
+    const limit = document.documentElement.scrollHeight - innerHeight;
     for (const p of document.querySelectorAll("main p")) {
       if (p.closest("header, nav, button, a[href], [role='tab']")) continue;
       if (!p.checkVisibility() || !p.textContent.trim()) continue;
       const r = p.getBoundingClientRect();
       if (r.height < 64 || r.left > b.right - 16 || r.right < b.right) continue;
-      window.scrollBy({ top: r.top + r.height / 2 - cy, behavior: "instant" });
+      const to = scrollY + r.top + r.height / 2 - cy;
+      if (to < 0 || to > limit) continue;
+      window.scrollTo({ top: to, behavior: "instant" });
       return p.textContent.trim().slice(0, 12);
     }
     return null;
