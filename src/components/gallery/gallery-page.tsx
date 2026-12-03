@@ -2168,7 +2168,7 @@ export function GalleryPage() {
               />
               {selectedDiscussionTarget && !editing && !confirmDelete && !communityBusy && (
                 <ImageDiscussion
-                  key={selected.id}
+                  key={`discussion:${selected.id}`}
                   target={selectedDiscussionTarget}
                   title={numberFor(selected)}
                   placement="viewer"
