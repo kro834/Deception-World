@@ -1,5 +1,361 @@
-// 言葉の覗き穴: the host (lazy). Batch 1, group 1: nothing yet; the names'
-// own click goes through the site's navigation.
+// 言葉の覗き穴 (word portal): the host. Loaded lazily by the gate once a page
+// has a marked name, and kept for the session in the root tree. It mounts the
+// window's layer once (a portal on <body>, hidden while closed) and hands the
+// names to the controller, which moves the layer by transform and opacity only.
+import {
+  useEffect,
+  useLayoutEffect,
+  useRef,
+  useState,
+  useSyncExternalStore,
+  type CSSProperties,
+  type MouseEvent,
+} from "react";
+import { createPortal, flushSync } from "react-dom";
+import { useRouter, useRouterState } from "@tanstack/react-router";
+import { useLoadGate } from "@/components/load-gate";
+import {
+  createWordPortalController,
+  type WordPortalController,
+} from "@/lib/word-portal-controller";
+import {
+  onWordPortalTerms,
+  setWordPortalHostReady,
+  wordPortalTerms,
+} from "@/lib/word-portal-store";
+import {
+  alignWordPortalReturn,
+  getWordPortalReturn,
+  setWordPortalReturn,
+  subscribeWordPortalReturn,
+  wordPortalHistoryIndex,
+  wordPortalReturnFrom,
+  type WordPortalReturnRecord,
+} from "@/lib/word-portal-return";
+import wordPortalCssUrl from "@/styles-word-portal.css?url";
+import { wordPortalAssets } from "./word-portal-from";
+import {
+  lightWordPortalHead,
+  loadWordPortalHead,
+  wordPortalHeadNow,
+  type WordPortalHead,
+  type WordPortalHeadTerm,
+} from "./word-portal-heads";
+
+const termOf = (el: HTMLAnchorElement): WordPortalHeadTerm => ({
+  key: el.dataset.wpTerm ?? "",
+  name: (el.textContent ?? "").trim(),
+  to: el.getAttribute("href") ?? "",
+});
+
+const decoded = new Set<string>();
+/** Warm the head's picture so the window opens on it. */
+function warm(head: WordPortalHead) {
+  const art = head.art;
+  if (!art || decoded.has(art.src)) return;
+  decoded.add(art.src);
+  const image = new Image();
+  if (art.sizes) image.sizes = art.sizes;
+  if (art.srcSet) image.srcset = art.srcSet;
+  image.src = art.src;
+  void image.decode().catch(() => undefined);
+}
+
+/** A head ready within `ms`, or none. */
+function headWithin(term: WordPortalHeadTerm, ms: number) {
+  return Promise.race([
+    loadWordPortalHead(term),
+    new Promise<undefined>((resolve) => window.setTimeout(resolve, ms)),
+  ]);
+}
+
+/** The record's opening: its numeral, picture, name, title and lines. */
+function WordPortalHeadView({ head }: { head: WordPortalHead | null }) {
+  if (!head) return null;
+  return (
+    <div
+      className={`wp-head${head.pending ? " is-pending" : ""}`}
+      style={head.tone ? ({ "--wp-tone": head.tone } as CSSProperties) : undefined}
+    >
+      <i className="wp-head-ground" />
+      <i className="wp-head-orbit is-outer" />
+      <i className="wp-head-orbit is-inner" />
+      {head.numeral ? (
+        <span className="wp-head-numeral" data-wp-block="">
+          {head.numeral}
+        </span>
+      ) : null}
+      <span className="wp-head-card">
+        {head.art ? (
+          <img
+            src={head.art.src}
+            srcSet={head.art.srcSet}
+            sizes={head.art.sizes}
+            style={{ objectPosition: head.art.pos }}
+            alt=""
+            decoding="async"
+            draggable={false}
+          />
+        ) : null}
+      </span>
+      <p className="wp-head-name" data-wp-block="">
+        {head.name}
+      </p>
+      {head.title ? (
+        <p className="wp-head-title" data-wp-block="">
+          {head.title}
+        </p>
+      ) : null}
+      {head.tag ? (
+        <p className="wp-head-tag" data-wp-block="">
+          {head.tag}
+        </p>
+      ) : null}
+      {head.quotes.length ? (
+        <div className="wp-head-quotes">
+          {head.quotes.slice(0, 3).map((quote) => (
+            <q key={quote} data-wp-block="">
+              {quote}
+            </q>
+          ))}
+        </div>
+      ) : null}
+    </div>
+  );
+}
+
+const DOCKS = ".record-return-navigation, .inquiry-navigation";
+
+/**
+ * The way back: a small ring (the glass frame around the source record's
+ * picture) at the bottom left of the record a name led to, while the reader
+ * stays on it (its own section jumps included). It leads to the sentence.
+ */
+function WordPortalReturn({
+  onUse,
+}: {
+  onUse: (record: WordPortalReturnRecord, keyboard: boolean) => void;
+}) {
+  const record = useSyncExternalStore(subscribeWordPortalReturn, getWordPortalReturn, () => null);
+  const pathname = useRouterState({ select: (state) => state.location.pathname });
+  const shown = record && pathname === record.to ? record : null;
+  const [stacked, setStacked] = useState(false);
+  useEffect(() => {
+    if (!shown) return;
+    // Above the record-return and inquiry docks, which share the corner.
+    const check = () => setStacked(Boolean(document.querySelector(DOCKS)));
+    check();
+    const observer = new MutationObserver(check);
+    observer.observe(document.body, { childList: true, subtree: true });
+    return () => observer.disconnect();
+  }, [shown]);
+  if (!shown) return null;
+  const use = (event: MouseEvent<HTMLButtonElement>) => onUse(shown, event.detail === 0);
+  return (
+    <button
+      type="button"
+      className={`wp-return${stacked ? " is-stacked" : ""}`}
+      aria-label={`${shown.label}へ戻る`}
+      data-press-skip=""
+      data-ring-chain="off"
+      onClick={use}
+    >
+      <span className="wp-return-win">
+        {shown.art ? (
+          <img
+            src={shown.art}
+            alt=""
+            width={56}
+            height={56}
+            decoding="async"
+            draggable={false}
+            style={{ objectPosition: shown.pos }}
+          />
+        ) : null}
+      </span>
+      <i className="wp-return-glass" />
+    </button>
+  );
+}
+
 export function WordPortalHost() {
-  return null;
+  const { go } = useLoadGate();
+  const router = useRouter();
+  const layerRef = useRef<HTMLDivElement>(null);
+  const controllerRef = useRef<WordPortalController | null>(null);
+  const shownKey = useRef<string | null>(null);
+  const [shown, setShown] = useState<WordPortalHead | null>(null);
+  const [layerHost, setLayerHost] = useState<HTMLElement | null>(null);
+  const goRef = useRef(go);
+  goRef.current = go;
+  const pending = useRef<WordPortalReturnRecord | null>(null);
+  const restoring = useRef<WordPortalReturnRecord | null>(null);
+  const stopAlign = useRef<(() => void) | null>(null);
+
+  useEffect(() => setLayerHost(document.body), []);
+
+  useEffect(() => {
+    const layer = layerRef.current;
+    if (!layer) return;
+    const intent = (el: HTMLAnchorElement) => {
+      const term = termOf(el);
+      if (!term.key || !term.to) return;
+      void router.preloadRoute({ to: term.to }).catch(() => undefined);
+      void loadWordPortalHead(term).then((head) => {
+        warm(head);
+        if (shownKey.current === head.key) setShown(head);
+      });
+    };
+    const controller = createWordPortalController({
+      layer,
+      onIntent: intent,
+      onShow: (el) => {
+        const term = el ? termOf(el) : null;
+        shownKey.current = term?.key ?? null;
+        // Opening measures the head at once, so it renders synchronously;
+        // closing (possibly from a router callback) need not.
+        if (!term) return setShown(null);
+        const head = wordPortalHeadNow(term.key) ?? lightWordPortalHead(term, true);
+        flushSync(() => setShown(head));
+      },
+      onGo: async (el, keyboard) => {
+        const term = termOf(el);
+        // A rider's record may be filed in a part of a shared dossier (a
+        // partner): wait briefly for its head to know where.
+        const head =
+          wordPortalHeadNow(term.key) ??
+          (term.to.startsWith("/riders/") ? await headWithin(term, 400) : undefined);
+        pending.current = wordPortalReturnFrom(el, keyboard);
+        const shownImage = layer.querySelector<HTMLImageElement>(".wp-head-card img");
+        const picture = head?.art ? shownImage?.currentSrc || head.art.src : undefined;
+        await goRef.current({
+          to: term.to,
+          hash: head?.hash,
+          assets: [...(picture ? [picture] : []), ...wordPortalAssets(term.to)],
+          focusDestination: keyboard,
+        });
+      },
+      subscribeResolved: (listener) =>
+        router.subscribe("onResolved", (event) => listener(event.toLocation.pathname)),
+    });
+    controllerRef.current = controller;
+    const scan = () => {
+      for (const el of document.querySelectorAll<HTMLAnchorElement>("a.wp-term"))
+        controller.attach(el);
+    };
+    for (const el of wordPortalTerms()) controller.attach(el);
+    scan();
+    const stopTerms = onWordPortalTerms((el, added) =>
+      added ? controller.attach(el) : controller.detach(el),
+    );
+    const stopScan = router.subscribe("onResolved", () => window.requestAnimationFrame(scan));
+    setWordPortalHostReady(true);
+    return () => {
+      setWordPortalHostReady(false);
+      stopTerms();
+      stopScan();
+      controller.destroy();
+      controllerRef.current = null;
+    };
+  }, [layerHost, router]);
+
+  // The way back: arriving at the record makes the return active; leaving the
+  // record by any other way drops it; arriving back at the source aligns the
+  // sentence.
+  useEffect(() => {
+    const stopResolved = router.subscribe("onResolved", (event) => {
+      const pathname = event.toLocation.pathname;
+      const arriving = pending.current;
+      if (arriving) {
+        pending.current = null;
+        if (pathname === arriving.to) {
+          arriving.arrivalIndex = wordPortalHistoryIndex();
+          setWordPortalReturn(arriving);
+        }
+      }
+      const back = restoring.current;
+      if (back && pathname === back.sourcePath) {
+        restoring.current = null;
+        stopAlign.current?.();
+        stopAlign.current = alignWordPortalReturn(back, () => {
+          stopAlign.current = null;
+        });
+      }
+    });
+    const stopHistory = router.history.subscribe(({ location }) => {
+      const record = getWordPortalReturn();
+      if (record && location.pathname !== record.to) setWordPortalReturn(null);
+    });
+    return () => {
+      stopResolved();
+      stopHistory();
+      stopAlign.current?.();
+    };
+  }, [router]);
+
+  const takeReturn = (record: WordPortalReturnRecord, keyboard: boolean) => {
+    setWordPortalReturn(null);
+    restoring.current = keyboard && !record.keyboard ? { ...record, keyboard } : record;
+    const index = wordPortalHistoryIndex();
+    // Back through the record's own entries (its section jumps included) to
+    // the very entry the name was read in; the router restores its place.
+    if (
+      index !== null &&
+      record.sourceIndex !== null &&
+      record.arrivalIndex !== null &&
+      index >= record.arrivalIndex &&
+      index > record.sourceIndex
+    ) {
+      router.history.go(record.sourceIndex - index);
+      return;
+    }
+    // An entry the router did not number (a native section jump): the same
+    // way back as the record's own ← link, then the sentence is aligned.
+    const search = Object.fromEntries(new URLSearchParams(record.sourceSearch));
+    void goRef.current({
+      to: record.sourcePath,
+      hash: record.anchor ?? undefined,
+      ...(Object.keys(search).length ? { search } : {}),
+      assets: [],
+    });
+  };
+
+  // The shown head arrived (or changed) while the window is open: measure it.
+  useLayoutEffect(() => {
+    controllerRef.current?.headChanged();
+  }, [shown]);
+
+  return (
+    <>
+      <link rel="stylesheet" href={wordPortalCssUrl} precedence="default" />
+      <WordPortalReturn onUse={takeReturn} />
+      {layerHost
+        ? createPortal(
+            <div
+              ref={layerRef}
+              className="wp-layer"
+              data-wp-phase="closed"
+              data-ring-chain="off"
+              aria-hidden="true"
+            >
+              <i className="wp-dim" />
+              <i className="wp-slot" />
+              <i className="wp-thread" />
+              <div className="wp-clip">
+                <div className="wp-inner">
+                  <WordPortalHeadView head={shown} />
+                </div>
+              </div>
+              <div className="wp-rim">
+                <i className="wp-rim-shade" />
+                <i className="wp-rim-glass" />
+                <i className="wp-rim-prism" />
+              </div>
+              <span className="wp-chip" />
+            </div>,
+            layerHost,
+          )
+        : null}
+    </>
+  );
 }

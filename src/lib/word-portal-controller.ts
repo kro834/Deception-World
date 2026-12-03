@@ -1,0 +1,702 @@
+// 言葉の覗き穴 (word portal): the presses, holds and the ring window. Plain DOM,
+// no React. While no window is open nothing runs: no document listener, no
+// timer, no frame loop; the only listeners hang on the marked names themselves.
+// Phone: press and hold a name still (HOLD_MS, SLOP_PX); it lifts on a thread
+// and a ring window opens above it (below it near the top); dragging outward
+// widens it; released at the commit size it goes, earlier it drops back.
+// A tap goes. Desktop: a resting pointer (DWELL_MS) opens the window beside the
+// line; the wheel widens it; a click goes; leaving or Escape closes it.
+// Keyboard: Enter opens, Enter goes, Escape (or Tab away) closes; focus stays
+// on the name. Springs are the ring system's own; reduced motion and economy
+// have no spring (every state is reached at once). Only transform and opacity
+// are written per frame, on seven elements, with no layout read.
+import { RING_SPRINGS, ringSpringStep } from "./ring-motion.js";
+import {
+  choosePlace,
+  clipSize,
+  commitSize,
+  deskStart,
+  DESK_MIN_W,
+  DWELL_MS,
+  frameAt,
+  HOLD_MS,
+  HOLE,
+  innerScale,
+  isReady,
+  KEY_L,
+  L0,
+  LEAVE_MS,
+  newFrame,
+  pull,
+  RIM_BOX,
+  SLOP_PX,
+  STILL_MS,
+  targetSize,
+  WHEEL_GAIN,
+  type Mode,
+  type Place,
+  type TermBox,
+} from "./word-portal-geometry.ts";
+
+export type WordPortalControllerOptions = {
+  layer: HTMLElement;
+  /** The reader shows intent on a name: fetch its record's head and route. */
+  onIntent: (term: HTMLAnchorElement) => void;
+  /** Render this name's head into the window now (synchronously). */
+  onShow: (term: HTMLAnchorElement | null) => void;
+  /** Go to the name's record; resolves once the navigation has been handed off. */
+  onGo: (term: HTMLAnchorElement, keyboard: boolean) => Promise<void>;
+  /** Calls back with each resolved pathname; returns the unsubscribe. */
+  subscribeResolved: (listener: (pathname: string) => void) => () => void;
+};
+
+export type WordPortalController = {
+  /** The shown head changed (it arrived): measure it again. */
+  headChanged(): void;
+  attach(term: HTMLAnchorElement): void;
+  detach(term: HTMLAnchorElement): void;
+  destroy(): void;
+};
+
+type Spring = { x: number; v: number };
+type Block = { el: Element; x0: number; y0: number; x1: number; y1: number; held: boolean };
+
+const BOUNCE = RING_SPRINGS.bounce;
+const SNAP = RING_SPRINGS.snap;
+const STAGGER_MS = 40;
+const SETTLE_X = 1e-3;
+const SETTLE_V = 1e-2;
+
+export function createWordPortalController(
+  opts: WordPortalControllerOptions,
+): WordPortalController {
+  const { layer } = opts;
+  const root = document.documentElement;
+  const q = <T extends HTMLElement>(selector: string) => layer.querySelector(selector) as T;
+  const dim = q(".wp-dim");
+  const slot = q(".wp-slot");
+  const thread = q(".wp-thread");
+  const clip = q(".wp-clip");
+  const inner = q(".wp-inner");
+  const rim = q(".wp-rim");
+  const chipEl = q(".wp-chip");
+  const live = [dim, slot, thread, clip, inner, rim, chipEl];
+
+  // ---- state (one object each, reused) ----
+  const frame = newFrame();
+  const chipS: Spring = { x: 0, v: 0 };
+  const winS: Spring = { x: 0, v: 0 };
+  let target = 0; // 1 open, 0 closed
+  let phase: "closed" | "open" | "closing" | "committing" = "closed";
+  let mode: Mode = "touch";
+  let place: Place = "up";
+  let term: HTMLAnchorElement | null = null;
+  const box: TermBox = { left: 0, top: 0, width: 0, height: 0 };
+  let W = 0;
+  let H = 0;
+  let D = 0;
+  let chipW = 0;
+  let chipH = 0;
+  let L = L0;
+  let size = 0; // desktop
+  let still = false; // reduced motion or economy: no spring
+  let openedAt = 0;
+  let raf = 0;
+  let last = 0;
+  let headW = 360;
+  let focusX = 180;
+  let focusY = 200;
+  let fx = 0;
+  let fy = 0;
+  let blocks: Block[] = [];
+  let unsubscribeResolved: (() => void) | null = null;
+  let resolveTimer = 0;
+
+  // ---- presses ----
+  let press: {
+    term: HTMLAnchorElement;
+    id: number;
+    x: number;
+    y: number;
+    at: number;
+    held: boolean;
+    moved: boolean;
+  } | null = null;
+  let holdTimer = 0;
+  let stillTimer = 0;
+  let dwellTimer = 0;
+  let dwellTerm: HTMLAnchorElement | null = null;
+  let leaveTimer = 0;
+  let suppressClickUntil = 0;
+  let enterAt = 0;
+  const attached = new WeakSet<HTMLAnchorElement>();
+  const terms = new Set<HTMLAnchorElement>();
+
+  const now = () => performance.now();
+  const calm = () =>
+    window.matchMedia("(prefers-reduced-motion: reduce)").matches ||
+    root.dataset.worldEffects === "economy";
+
+  /** The marked name under a point whose line is nearest it (hit bands overlap between lines). */
+  function nearestTerm(x: number, y: number, fallback: HTMLAnchorElement) {
+    let best = fallback;
+    let bestDistance = Infinity;
+    for (const el of document.elementsFromPoint(x, y)) {
+      if (!(el instanceof HTMLAnchorElement) || !el.classList.contains("wp-term")) continue;
+      const r = el.getBoundingClientRect();
+      const distance = Math.abs(y - (r.top + r.bottom) / 2);
+      if (distance < bestDistance) {
+        bestDistance = distance;
+        best = el;
+      }
+    }
+    return best;
+  }
+
+  // ---- frame loop ----
+  function schedule() {
+    if (!raf) raf = requestAnimationFrame(tick);
+  }
+
+  function tick(time: number) {
+    raf = 0;
+    const dt = last ? Math.min((time - last) / 1000, 1 / 30) : 1 / 60;
+    last = time;
+    let moving = false;
+    if (still) {
+      chipS.x = winS.x = target;
+      chipS.v = winS.v = 0;
+    } else {
+      const spring = target ? BOUNCE : SNAP;
+      ringSpringStep(chipS, target, spring, dt);
+      if (!target || time - openedAt >= STAGGER_MS) ringSpringStep(winS, target, spring, dt);
+      moving =
+        Math.abs(chipS.x - target) > SETTLE_X ||
+        Math.abs(chipS.v) > SETTLE_V ||
+        Math.abs(winS.x - target) > SETTLE_X ||
+        Math.abs(winS.v) > SETTLE_V ||
+        (target === 1 && time - openedAt < STAGGER_MS);
+      if (!moving) {
+        chipS.x = winS.x = target;
+        chipS.v = winS.v = 0;
+      }
+    }
+    render();
+    if (moving) schedule();
+    else {
+      last = 0;
+      if (!target && phase === "closing") finishClose();
+    }
+  }
+
+  function currentTarget() {
+    if (mode === "desk") return targetSize("desk", place, 0, size, box, W, H);
+    return targetSize(mode, place, L, 0, box, W, H);
+  }
+
+  function render() {
+    if (!term) return;
+    const t = currentTarget();
+    frameAt(
+      frame,
+      place,
+      t,
+      L,
+      mode === "desk" ? 1 : Math.min(1, chipS.x * 1.3),
+      winS.x,
+      box,
+      chipW,
+      chipH,
+      W,
+      H,
+    );
+    const d = Math.max(frame.d, 0.5);
+    const k = d / D;
+    const b = Math.max(0, Math.min(1, chipS.x));
+    const shown = Math.max(0, Math.min(1, winS.x * 4));
+    clip.style.transform = `translate3d(${frame.cx - D / 2}px,${frame.cy - D / 2}px,0) scale(${k})`;
+    clip.style.opacity = String(shown);
+    const s = innerScale(mode, t);
+    const scale = s / k;
+    inner.style.transform = `translate3d(${D / 2 - focusX * scale}px,${D / 2 - focusY * scale}px,0) scale(${scale})`;
+    const rimScale = d / HOLE / RIM_BOX;
+    rim.style.transform = `translate3d(${frame.cx - RIM_BOX / 2}px,${frame.cy - RIM_BOX / 2}px,0) scale(${rimScale})`;
+    const big =
+      mode === "desk"
+        ? Math.max(0, Math.min(1, (d - 560) / Math.max(1, commitSize(W, H, "desk") - 560)))
+        : 0;
+    rim.style.opacity = String(shown * (1 - big));
+    chipEl.style.transform = `translate3d(${frame.chipX - chipW / 2}px,${frame.chipY - chipH / 2}px,0) scale(${1 + 0.05 * b})`;
+    chipEl.style.opacity = String(Math.min(1, b * 2));
+    const dx = frame.x1 - frame.x0;
+    const dy = frame.y1 - frame.y0;
+    const length = Math.hypot(dx, dy);
+    thread.style.transform = `translate3d(${frame.x0}px,${frame.y0}px,0) rotate(${Math.atan2(dy, dx) - Math.PI / 2}rad) scaleY(${length / 100})`;
+    thread.style.opacity = String(length > 2 ? b : 0);
+    slot.style.opacity = String(b);
+    dim.style.opacity = String(Math.max(0, Math.min(1, Math.max(b, winS.x))));
+    holdBack(d / 2 / s - 6 / s, focusX, focusY);
+    layer.dataset.wpReady = isReady(t, mode, W, H) ? "true" : "false";
+  }
+
+  /** Text of the record shows only where the whole block lies inside the hole. */
+  function holdBack(radius: number, cx: number, cy: number) {
+    const r2 = radius * radius;
+    for (const block of blocks) {
+      const far = Math.max(
+        (block.x0 - cx) ** 2 + (block.y0 - cy) ** 2,
+        (block.x1 - cx) ** 2 + (block.y0 - cy) ** 2,
+        (block.x0 - cx) ** 2 + (block.y1 - cy) ** 2,
+        (block.x1 - cx) ** 2 + (block.y1 - cy) ** 2,
+      );
+      const held = far > r2;
+      if (held !== block.held) {
+        block.held = held;
+        block.el.classList.toggle("is-held", held);
+      }
+    }
+  }
+
+  function measureHead() {
+    const head = inner.firstElementChild as HTMLElement | null;
+    blocks = [];
+    if (!head) return;
+    headW = head.offsetWidth || headW;
+    const card = head.querySelector<HTMLElement>(".wp-head-card");
+    // The window centres on the face: the card's middle, a little above half.
+    focusX = card ? card.offsetLeft + card.offsetWidth / 2 : headW / 2;
+    focusY = card ? card.offsetTop + card.offsetHeight * 0.42 : head.offsetHeight * 0.3;
+    for (const el of head.querySelectorAll<HTMLElement>("[data-wp-block]")) {
+      let x = 0;
+      let y = 0;
+      for (
+        let node: HTMLElement | null = el;
+        node && node !== head;
+        node = node.offsetParent as HTMLElement | null
+      ) {
+        x += node.offsetLeft;
+        y += node.offsetTop;
+      }
+      el.classList.remove("is-held");
+      blocks.push({
+        el,
+        x0: x,
+        y0: y,
+        x1: x + el.offsetWidth,
+        y1: y + el.offsetHeight,
+        held: false,
+      });
+    }
+  }
+
+  // ---- open / close ----
+  function open(next: HTMLAnchorElement, nextMode: Mode, origin?: { x: number; y: number }) {
+    if (phase === "committing") return;
+    if (term && term !== next) finishClose();
+    cancelDwell();
+    cancelLeave();
+    term = next;
+    mode = nextMode;
+    still = calm();
+    W = window.innerWidth;
+    H = window.innerHeight;
+    const rect = next.getBoundingClientRect();
+    box.left = rect.left;
+    box.top = rect.top;
+    box.width = rect.width;
+    box.height = rect.height;
+    place = choosePlace(box, W, H, mode === "desk" ? "desk" : "touch");
+    L = mode === "key" ? KEY_L : L0;
+    size = deskStart(W, H);
+    fx = origin?.x ?? rect.left + rect.width / 2;
+    fy = origin?.y ?? rect.top + rect.height / 2;
+    D = clipSize(mode === "desk" ? "desk" : "touch", W, H);
+    headW = mode === "desk" ? 420 : 360;
+
+    next.setAttribute("data-wp-lifted", "");
+    opts.onShow(next);
+    layer.dataset.wpMode = mode === "desk" ? "desk" : "phone";
+    layer.dataset.wpPhase = "open";
+    layer.dataset.wpPlace = place;
+    layer.style.setProperty("--wp-x", `${fx}px`);
+    layer.style.setProperty("--wp-y", `${fy}px`);
+    layer.style.setProperty("--wp-head-w", `${headW}px`);
+    layer.style.setProperty(
+      "--wp-rim-turn",
+      `${place === "up" ? 180 : place === "down" ? 0 : place === "right" ? 90 : 270}deg`,
+    );
+    clip.style.width = clip.style.height = `${D}px`;
+    slot.style.width = `${rect.width}px`;
+    slot.style.height = `${rect.height}px`;
+    slot.style.transform = `translate3d(${rect.left}px,${rect.top}px,0)`;
+    const style = getComputedStyle(next);
+    chipEl.style.fontSize = style.fontSize;
+    chipEl.textContent = next.textContent;
+    chipW = chipEl.offsetWidth;
+    chipH = chipEl.offsetHeight;
+    measureHead();
+    for (const el of live) el.classList.add("is-live");
+
+    phase = "open";
+    target = 1;
+    openedAt = now();
+    if (still) {
+      chipS.x = winS.x = 1;
+      chipS.v = winS.v = 0;
+    }
+    render();
+    if (!still) schedule();
+    addOpenListeners();
+  }
+
+  function close() {
+    if (phase !== "open") return;
+    phase = "closing";
+    target = 0;
+    removeOpenListeners();
+    if (still) finishClose();
+    else schedule();
+  }
+
+  function finishClose() {
+    if (raf) cancelAnimationFrame(raf);
+    raf = 0;
+    last = 0;
+    removeOpenListeners();
+    cancelLeave();
+    if (unsubscribeResolved) unsubscribeResolved();
+    unsubscribeResolved = null;
+    window.clearTimeout(resolveTimer);
+    phase = "closed";
+    target = 0;
+    chipS.x = winS.x = chipS.v = winS.v = 0;
+    layer.dataset.wpPhase = "closed";
+    for (const el of live) el.classList.remove("is-live");
+    if (term) {
+      term.removeAttribute("data-wp-lifted");
+      term.removeAttribute("data-wp-held");
+    }
+    term = null;
+    blocks = [];
+    opts.onShow(null);
+  }
+
+  async function commit(next: HTMLAnchorElement, keyboard: boolean) {
+    if (phase === "committing") return;
+    const opened = phase === "open" && term === next;
+    if (!opened && phase !== "closed") finishClose();
+    phase = "committing";
+    if (opened) {
+      removeOpenListeners();
+      layer.dataset.wpPhase = "committing";
+    }
+    let settled = false;
+    const done = () => {
+      if (settled) return;
+      settled = true;
+      unsubscribeResolved?.();
+      unsubscribeResolved = null;
+      window.clearTimeout(resolveTimer);
+      // The window closes under the route's cover (or when the route never came).
+      if (opened) finishClose();
+      else phase = "closed";
+    };
+    const to = next.getAttribute("href") ?? "";
+    unsubscribeResolved = opts.subscribeResolved((pathname) => {
+      if (pathname === to) done();
+    });
+    resolveTimer = window.setTimeout(done, 2500);
+    try {
+      await opts.onGo(next, keyboard);
+    } catch {
+      done();
+    }
+  }
+
+  // ---- open-time listeners (added on open, removed on close) ----
+  const onKey = (event: KeyboardEvent) => {
+    if (event.key === "Escape" && phase === "open") {
+      event.preventDefault();
+      close();
+    }
+  };
+  const onScroll = () => {
+    if (phase === "open") close();
+  };
+  const onWheel = (event: WheelEvent) => {
+    if (phase !== "open" || mode !== "desk") return;
+    event.preventDefault();
+    const unit = event.deltaMode === 1 ? 16 : event.deltaMode === 2 ? H : 1;
+    size = Math.max(
+      deskStart(W, H),
+      Math.min(commitSize(W, H, "desk"), size - event.deltaY * unit * WHEEL_GAIN),
+    );
+    schedule();
+    if (isReady(currentTarget(), "desk", W, H) && term) void commit(term, false);
+  };
+  const onClipClick = (event: MouseEvent) => {
+    if (phase !== "open" || !term) return;
+    event.preventDefault();
+    void commit(term, false);
+  };
+  const onClipEnter = () => cancelLeave();
+  const onClipLeave = (event: PointerEvent) => {
+    if (event.pointerType === "mouse" && phase === "open") armLeave();
+  };
+  const onHidden = () => {
+    if (document.visibilityState === "hidden" && phase === "open") finishClose();
+  };
+  let listening = false;
+  function addOpenListeners() {
+    if (listening) return;
+    listening = true;
+    document.addEventListener("keydown", onKey);
+    document.addEventListener("visibilitychange", onHidden);
+    window.addEventListener("scroll", onScroll, { passive: true });
+    window.addEventListener("resize", onScroll, { passive: true });
+    clip.addEventListener("wheel", onWheel, { passive: false });
+    clip.addEventListener("click", onClipClick);
+    clip.addEventListener("pointerenter", onClipEnter);
+    clip.addEventListener("pointerleave", onClipLeave);
+  }
+  function removeOpenListeners() {
+    if (!listening) return;
+    listening = false;
+    document.removeEventListener("keydown", onKey);
+    document.removeEventListener("visibilitychange", onHidden);
+    window.removeEventListener("scroll", onScroll);
+    window.removeEventListener("resize", onScroll);
+    clip.removeEventListener("wheel", onWheel);
+    clip.removeEventListener("click", onClipClick);
+    clip.removeEventListener("pointerenter", onClipEnter);
+    clip.removeEventListener("pointerleave", onClipLeave);
+  }
+
+  // ---- desktop dwell and leave ----
+  const onDwellScroll = () => cancelDwell();
+  function cancelDwell() {
+    if (dwellTimer) window.clearTimeout(dwellTimer);
+    if (dwellTerm) window.removeEventListener("scroll", onDwellScroll);
+    dwellTimer = 0;
+    dwellTerm = null;
+  }
+  function armLeave() {
+    cancelLeave();
+    leaveTimer = window.setTimeout(close, LEAVE_MS);
+  }
+  function cancelLeave() {
+    if (leaveTimer) window.clearTimeout(leaveTimer);
+    leaveTimer = 0;
+  }
+
+  // ---- per-name listeners ----
+  function cancelPress() {
+    window.clearTimeout(holdTimer);
+    window.clearTimeout(stillTimer);
+    holdTimer = stillTimer = 0;
+  }
+
+  function onPointerDown(this: HTMLAnchorElement, event: PointerEvent) {
+    if (event.pointerType === "mouse" || !event.isPrimary || phase === "committing") return;
+    cancelPress();
+    const chosen = nearestTerm(event.clientX, event.clientY, this);
+    press = {
+      term: chosen,
+      id: event.pointerId,
+      x: event.clientX,
+      y: event.clientY,
+      at: now(),
+      held: false,
+      moved: false,
+    };
+    stillTimer = window.setTimeout(() => {
+      if (press && !press.moved) opts.onIntent(press.term);
+    }, STILL_MS);
+    holdTimer = window.setTimeout(() => {
+      if (!press || press.moved) return;
+      press.held = true;
+      const held = press.term;
+      held.setAttribute("data-wp-held", "");
+      // Touch already captures to the pressed element; a pen may not.
+      try {
+        this.setPointerCapture(press.id);
+      } catch {
+        /* the pointer is gone; pointercancel follows */
+      }
+      opts.onIntent(held);
+      open(held, "touch", { x: press.x, y: press.y });
+    }, HOLD_MS);
+  }
+
+  function onPointerMove(event: PointerEvent) {
+    if (!press || event.pointerId !== press.id) return;
+    if (!press.held) {
+      if (Math.hypot(event.clientX - press.x, event.clientY - press.y) > SLOP_PX) {
+        press.moved = true;
+        cancelPress();
+      }
+      return;
+    }
+    if (phase !== "open") return;
+    L = pull(place, press.x, press.y, event.clientX, event.clientY);
+    schedule();
+  }
+
+  function onPointerUp(event: PointerEvent) {
+    if (!press || event.pointerId !== press.id) return;
+    const current = press;
+    cancelPress();
+    if (current.held) {
+      press = null;
+      suppressClickUntil = now() + 600;
+      current.term.removeAttribute("data-wp-held");
+      if (phase !== "open" || term !== current.term) return;
+      if (isReady(currentTarget(), "touch", W, H)) void commit(current.term, false);
+      else close();
+      return;
+    }
+    // A tap: the click that follows goes; fetch the head for it now.
+    if (!current.moved) opts.onIntent(current.term);
+  }
+
+  function onPointerCancel(event: PointerEvent) {
+    if (!press || event.pointerId !== press.id) return;
+    const current = press;
+    press = null;
+    cancelPress();
+    current.term.removeAttribute("data-wp-held");
+    if (current.held && phase === "open" && term === current.term) close();
+  }
+
+  function onTouchMove(this: HTMLAnchorElement, event: TouchEvent) {
+    // While a name is held, the page must not scroll under the finger.
+    if (press?.held) event.preventDefault();
+  }
+
+  function onDwell() {
+    const armed = dwellTerm;
+    window.removeEventListener("scroll", onDwellScroll);
+    dwellTimer = 0;
+    dwellTerm = null;
+    if (armed && phase === "closed" && armed.isConnected) open(armed, "desk");
+  }
+
+  function onPointerMoveMouse(event: PointerEvent) {
+    if (event.pointerType !== "mouse") return;
+    if (phase !== "closed" || dwellTimer) return;
+    const armed = event.currentTarget as HTMLAnchorElement;
+    // Armed only by a real movement over the name (content scrolled under a
+    // resting pointer also fires pointerenter); any scroll disarms it.
+    dwellTerm = armed;
+    window.addEventListener("scroll", onDwellScroll, { passive: true, once: true });
+    opts.onIntent(armed);
+    dwellTimer = window.setTimeout(onDwell, DWELL_MS);
+  }
+
+  function onPointerEnter(this: HTMLAnchorElement, event: PointerEvent) {
+    if (event.pointerType === "mouse" && phase === "open" && term === this) cancelLeave();
+  }
+
+  function onPointerLeave(this: HTMLAnchorElement, event: PointerEvent) {
+    if (event.pointerType !== "mouse") return;
+    if (dwellTerm === this) cancelDwell();
+    if (phase === "open" && term === this && mode === "desk") armLeave();
+  }
+
+  function onKeyDown(this: HTMLAnchorElement, event: KeyboardEvent) {
+    if (event.key !== "Enter" || event.altKey || event.ctrlKey || event.metaKey || event.shiftKey)
+      return;
+    // Enter never also clicks: the window opens first, the second Enter goes.
+    event.preventDefault();
+    enterAt = now();
+    if (phase === "open" && term === this) void commit(this, true);
+    else if (phase !== "committing") {
+      opts.onIntent(this);
+      open(this, window.innerWidth >= DESK_MIN_W ? "desk" : "key");
+    }
+  }
+
+  function onClick(this: HTMLAnchorElement, event: MouseEvent) {
+    // Other buttons and modified clicks keep the browser's own behaviour.
+    if (event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey)
+      return;
+    event.preventDefault();
+    if (now() < suppressClickUntil || phase === "committing" || now() - enterAt < 50) return;
+    const chosen = press && now() - press.at < 1500 ? press.term : this;
+    press = null;
+    // A tap, a click, or an assistive technology's activation: go.
+    void commit(chosen, event.detail === 0);
+  }
+
+  function onFocus(this: HTMLAnchorElement) {
+    opts.onIntent(this);
+  }
+
+  function onBlur(this: HTMLAnchorElement) {
+    if (phase === "open" && term === this && mode !== "touch") close();
+  }
+
+  function onContextMenu(event: Event) {
+    event.preventDefault();
+  }
+
+  function attach(el: HTMLAnchorElement) {
+    terms.add(el);
+    if (attached.has(el)) return;
+    attached.add(el);
+    el.addEventListener("pointerdown", onPointerDown, { passive: true });
+    el.addEventListener("pointermove", onPointerMove, { passive: true });
+    el.addEventListener("pointermove", onPointerMoveMouse, { passive: true });
+    el.addEventListener("pointerup", onPointerUp, { passive: true });
+    el.addEventListener("pointercancel", onPointerCancel, { passive: true });
+    el.addEventListener("pointerenter", onPointerEnter, { passive: true });
+    el.addEventListener("pointerleave", onPointerLeave, { passive: true });
+    el.addEventListener("touchmove", onTouchMove, { passive: false });
+    el.addEventListener("keydown", onKeyDown);
+    el.addEventListener("click", onClick);
+    el.addEventListener("focus", onFocus);
+    el.addEventListener("blur", onBlur);
+    el.addEventListener("contextmenu", onContextMenu);
+  }
+
+  function detach(el: HTMLAnchorElement) {
+    terms.delete(el);
+    if (!attached.has(el)) return;
+    attached.delete(el);
+    el.removeEventListener("pointerdown", onPointerDown);
+    el.removeEventListener("pointermove", onPointerMove);
+    el.removeEventListener("pointermove", onPointerMoveMouse);
+    el.removeEventListener("pointerup", onPointerUp);
+    el.removeEventListener("pointercancel", onPointerCancel);
+    el.removeEventListener("pointerenter", onPointerEnter);
+    el.removeEventListener("pointerleave", onPointerLeave);
+    el.removeEventListener("touchmove", onTouchMove);
+    el.removeEventListener("keydown", onKeyDown);
+    el.removeEventListener("click", onClick);
+    el.removeEventListener("focus", onFocus);
+    el.removeEventListener("blur", onBlur);
+    el.removeEventListener("contextmenu", onContextMenu);
+    if (term === el && phase !== "committing") finishClose();
+    if (press?.term === el) {
+      press = null;
+      cancelPress();
+    }
+    if (dwellTerm === el) cancelDwell();
+  }
+
+  return {
+    headChanged() {
+      if (!term || phase === "closed") return;
+      measureHead();
+      render();
+    },
+    attach,
+    detach,
+    destroy() {
+      for (const el of [...terms]) detach(el);
+      cancelPress();
+      cancelDwell();
+      finishClose();
+    },
+  };
+}

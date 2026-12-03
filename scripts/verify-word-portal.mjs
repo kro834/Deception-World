@@ -3,8 +3,18 @@
 //   A  text identity of every touched surface against a baseline record
 //      (RECORD=<file> writes that record from BASE_URL; BASE_RECORD=<file>
 //      compares), plus the hairline's computed look and the hit area.
+//   B  phone (CDP touch): a scroll that starts on a name still scrolls; hold
+//      opens the window (above, or below near the top) with the page still;
+//      a drag widens it; released early it closes; released wide it goes;
+//      reduced motion and economy have no spring; tablets and a phone on its
+//      side reach the commit size.
+//   C  desktop: a resting pointer opens the window beside the line, the wheel
+//      widens it, Escape closes it; keyboard Enter / Escape / Enter-Enter, focus
+//      kept on the name; a shared dossier's partner lands on its own part.
+//   D  idle: with no window open, nothing from the portal runs.
+//   Every step checks for horizontal overflow; any console error fails.
 // Prints "word portal: ok" or exits 1.
-//   BASE_URL=http://127.0.0.1:8941 [BASE_RECORD=<json>] [RECORD=<json>] [PHASES=A]
+//   BASE_URL=http://127.0.0.1:8941 [BASE_RECORD=<json>] [RECORD=<json>] [PHASES=A,B,C,D]
 //   [CAPTURE_DIR=<dir>] PW_BROWSER_CHANNEL=chrome node scripts/verify-word-portal.mjs
 import assert from "node:assert/strict";
 import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
@@ -12,7 +22,7 @@ import { join } from "node:path";
 import { chromium } from "playwright";
 
 const base = process.env.BASE_URL || "http://127.0.0.1:8941";
-const phases = (process.env.PHASES || "A").split(",");
+const phases = (process.env.PHASES || "A,B,C,D").split(",");
 const captureDir = process.env.CAPTURE_DIR || "";
 if (captureDir) mkdirSync(captureDir, { recursive: true });
 const browser = await chromium.launch({ channel: process.env.PW_BROWSER_CHANNEL || "chrome" });
@@ -142,6 +152,47 @@ async function phaseA() {
     );
   });
 
+  // Before hydration (no script at all): the marks are in the server's HTML,
+  // the sheet is in <head>, and the words are the same.
+  await check("A before hydration", async () => {
+    const context = await browser.newContext({
+      viewport: { width: 390, height: 844 },
+      javaScriptEnabled: false,
+    });
+    const page = await context.newPage();
+    for (const surface of SURFACES) {
+      await page.goto(`${base}${surface.path}`, { waitUntil: "load" });
+      const view = await page.evaluate((selector) => {
+        for (const details of document.querySelectorAll("#ep-story details")) details.open = true;
+        return {
+          texts: [...document.querySelectorAll(selector)].map((p) => p.textContent),
+          terms: document.querySelectorAll(`${selector} a.wp-term`).length,
+          sheet: [...document.head.querySelectorAll('link[rel="stylesheet"]')].some((link) =>
+            link.getAttribute("href")?.includes("styles-word-portal"),
+          ),
+          hairline: (() => {
+            const term = document.querySelector("a.wp-term");
+            return term ? getComputedStyle(term).backgroundImage : "";
+          })(),
+        };
+      }, surface.selector);
+      const hydrated = record[`${surface.name}@390`];
+      assert.deepEqual(
+        view.texts,
+        hydrated.map((p) => p.text),
+        `${surface.name}: words before hydration`,
+      );
+      assert.equal(
+        view.terms,
+        hydrated.reduce((sum, p) => sum + p.terms, 0),
+        `${surface.name}: marks before hydration`,
+      );
+      assert.ok(view.sheet, `${surface.name}: sheet in <head>`);
+      assert.match(view.hairline, /linear-gradient/, `${surface.name}: hairline before hydration`);
+    }
+    await context.close();
+  });
+
   // The hairline's computed look, the press target and the sheet's place.
   for (const width of [390, 320]) {
     const context = await browser.newContext({
@@ -191,7 +242,636 @@ async function phaseA() {
   }
 }
 
+// ---------------------------------------------------------------- helpers
+const atPath = (path) => (url) => url.pathname === path;
+const consoleErrors = [];
+function watch(page, label) {
+  page.on("pageerror", (error) => consoleErrors.push(`${label}: ${error.message}`));
+  page.on("console", (message) => {
+    if (message.type() === "error") consoleErrors.push(`${label}: ${message.text()}`);
+  });
+}
+const shot = (page, name) =>
+  captureDir ? page.screenshot({ path: join(captureDir, `${name}.png`) }) : null;
+const state = (page) =>
+  page.evaluate(() => {
+    const layer = document.querySelector(".wp-layer");
+    const clip = layer?.querySelector(".wp-clip")?.getBoundingClientRect();
+    const chip = layer?.querySelector(".wp-chip")?.getBoundingClientRect();
+    return {
+      phase: layer?.dataset.wpPhase ?? "none",
+      place: layer?.dataset.wpPlace,
+      ready: layer?.dataset.wpReady,
+      clip: clip
+        ? { cx: (clip.left + clip.right) / 2, cy: (clip.top + clip.bottom) / 2, d: clip.width }
+        : null,
+      chip: chip
+        ? { left: chip.left, right: chip.right, top: chip.top, bottom: chip.bottom }
+        : null,
+      scrollY,
+      overflow: document.documentElement.scrollWidth - innerWidth,
+      W: innerWidth,
+      H: innerHeight,
+    };
+  });
+function assertWindow(s, label) {
+  assert.equal(s.phase, "open", `${label}: phase ${s.phase}`);
+  const { cx, cy, d } = s.clip;
+  assert.ok(
+    cy - d / 2 >= -1 && cy + d / 2 <= s.H + 1,
+    `${label}: window y ${Math.round(cy - d / 2)}..${Math.round(cy + d / 2)} of ${s.H}`,
+  );
+  assert.ok(
+    cx - d / 2 >= -1 && cx + d / 2 <= s.W + 1,
+    `${label}: window x ${Math.round(cx - d / 2)}..${Math.round(cx + d / 2)} of ${s.W}`,
+  );
+  const chipX = (s.chip.left + s.chip.right) / 2;
+  const chipY = (s.chip.top + s.chip.bottom) / 2;
+  assert.ok(
+    Math.hypot(chipX - cx, chipY - cy) >= d / 2 - 2,
+    `${label}: the window covers the name`,
+  );
+  assert.ok(
+    s.chip.left >= 0 && s.chip.right <= s.W && s.chip.top >= 0 && s.chip.bottom <= s.H,
+    `${label}: name off screen`,
+  );
+  assert.ok(s.overflow <= 0, `${label}: horizontal overflow ${s.overflow}`);
+}
+async function phoneContext(width, height, extra = {}) {
+  const context = await browser.newContext({
+    viewport: { width, height },
+    isMobile: true,
+    hasTouch: true,
+    deviceScaleFactor: 2,
+    ...extra,
+  });
+  return context;
+}
+async function economy(context) {
+  await context.addInitScript(() => {
+    try {
+      localStorage.setItem(
+        "deception-world:render-quality:v1",
+        JSON.stringify({ quality: "lightweight", revision: Date.now() }),
+      );
+    } catch {
+      /* storage blocked */
+    }
+  });
+}
+/** Put the term's middle at `fraction` of the viewport height (or at `y` px). */
+async function place(page, locator, { fraction, y }) {
+  await locator.evaluate(
+    (node, { fraction, y }) => {
+      const r = node.getBoundingClientRect();
+      window.scrollBy({
+        top: r.top + r.height / 2 - (y ?? innerHeight * fraction),
+        behavior: "instant",
+      });
+    },
+    { fraction, y },
+  );
+  await page.waitForTimeout(700);
+  return locator.boundingBox();
+}
+async function touchDriver(context, page) {
+  const cdp = await context.newCDPSession(page);
+  const send = (type, points) =>
+    cdp.send("Input.dispatchTouchEvent", {
+      type,
+      touchPoints: points.map(([x, y]) => ({ x, y, id: 1 })),
+    });
+  return {
+    start: (x, y) => send("touchStart", [[x, y]]),
+    move: (x, y) => send("touchMove", [[x, y]]),
+    end: () => send("touchEnd", []),
+  };
+}
+/** Clip widths on the first frames after the window opens, and later. */
+const springProbe = () =>
+  window.__wpProbe ??
+  (window.__wpProbe = new Promise((resolve) => {
+    const layer = document.querySelector(".wp-layer");
+    const widths = [];
+    const observer = new MutationObserver(() => {
+      if (layer.dataset.wpPhase !== "open" || widths.length) return;
+      observer.disconnect();
+      const read = () => document.querySelector(".wp-clip").getBoundingClientRect().width;
+      requestAnimationFrame(() => {
+        widths.push(read());
+        requestAnimationFrame(() => {
+          widths.push(read());
+          setTimeout(() => resolve([...widths, read()]), 700);
+        });
+      });
+    });
+    observer.observe(layer, { attributes: true, attributeFilter: ["data-wp-phase"] });
+  }));
+
+// ---------------------------------------------------------------- B: phone
+async function phaseB() {
+  for (const [W, H] of [
+    [390, 844],
+    [320, 568],
+  ]) {
+    const tag = `${W}`;
+    const context = await phoneContext(W, H);
+    const page = await context.newPage();
+    watch(page, `B ${tag}`);
+    await page.goto(`${base}/world#wa-episode-01`);
+    await ready(page);
+    const touch = await touchDriver(context, page);
+    const bell = page.locator('a.wp-term[data-wp-term="bell"]').first();
+
+    await check(`B ${tag} harness: a touch drag on plain text scrolls the page`, async () => {
+      const text = page.locator("#wa-episode-01 .wa-episode-synopsis p").nth(1);
+      const r = await place(page, text, { fraction: 0.5 });
+      const x = r.x + 6;
+      const y = r.y + r.height / 2;
+      const before = await page.evaluate(() => scrollY);
+      await touch.start(x, y);
+      for (let i = 1; i <= 6; i += 1) await touch.move(x, y - 16 * i);
+      await touch.end();
+      await page.waitForTimeout(500);
+      assert.ok(
+        Math.abs((await page.evaluate(() => scrollY)) - before) >= 40,
+        "CDP touch did not scroll",
+      );
+    });
+
+    await check(`B ${tag} a scroll that starts on a name scrolls`, async () => {
+      const r = await place(page, bell, { fraction: 0.62 });
+      const x = r.x + r.width / 2;
+      const y = r.y + r.height / 2;
+      const before = await page.evaluate(() => scrollY);
+      await touch.start(x, y);
+      for (let i = 1; i <= 5; i += 1) {
+        await touch.move(x, y - 16 * i);
+        await page.waitForTimeout(16);
+      }
+      await touch.end();
+      await page.waitForTimeout(700);
+      const s = await state(page);
+      assert.ok(Math.abs(s.scrollY - before) >= 40, `scrolled ${s.scrollY - before}`);
+      assert.equal(s.phase, "closed");
+    });
+
+    await check(`B ${tag} closed, hold, widen, release early`, async () => {
+      const r = await place(page, bell, { fraction: 0.62 });
+      await shot(page, `${tag}-closed`);
+      const x = r.x + r.width / 2;
+      const y = r.y + r.height / 2;
+      const before = await page.evaluate(() => scrollY);
+      await touch.start(x, y);
+      await page.waitForTimeout(900);
+      const held = await state(page);
+      assertWindow(held, "held");
+      assert.equal(held.place, "up");
+      assert.equal(held.scrollY, before, "the page moved under the hold");
+      assert.ok(held.clip.cy < y, "the window opens above the name");
+      await shot(page, `${tag}-held`);
+      for (let i = 1; i <= 3; i += 1) {
+        await touch.move(x, y - 14 * i);
+        await page.waitForTimeout(40);
+      }
+      await page.waitForTimeout(700);
+      const widened = await state(page);
+      assertWindow(widened, "widened");
+      assert.ok(widened.clip.d > held.clip.d + 20, `widened ${held.clip.d} → ${widened.clip.d}`);
+      assert.equal(widened.ready, "false");
+      assert.equal(widened.scrollY, before, "the page moved under the drag");
+      await shot(page, `${tag}-widened`);
+      await touch.end();
+      await page.waitForTimeout(600);
+      const closed = await state(page);
+      assert.equal(closed.phase, "closed");
+      assert.equal(await bell.getAttribute("data-wp-lifted"), null);
+      assert.ok(closed.overflow <= 0);
+    });
+
+    await check(`B ${tag} near the top the window opens below`, async () => {
+      const r = await place(page, bell, { y: 96 });
+      const x = r.x + r.width / 2;
+      const y = r.y + r.height / 2;
+      await touch.start(x, y);
+      await page.waitForTimeout(900);
+      const s = await state(page);
+      assertWindow(s, "near top");
+      assert.equal(s.place, "down");
+      assert.ok(s.clip.cy > y, "the window opens below the name");
+      await shot(page, `${tag}-near-top`);
+      await touch.end();
+      await page.waitForTimeout(600);
+      assert.equal((await state(page)).phase, "closed");
+    });
+
+    /** Hold `term`, pull it past the commit size, release: returns the name's top before. */
+    const goWide = async (term, path) => {
+      const r = await place(page, term, { fraction: 0.62 });
+      const x = r.x + r.width / 2;
+      const y = r.y + r.height / 2;
+      await touch.start(x, y);
+      await page.waitForTimeout(900);
+      for (let i = 1; i <= 8; i += 1) {
+        await touch.move(x, y - 18 * i);
+        await page.waitForTimeout(30);
+      }
+      await page.waitForTimeout(500);
+      const wide = await state(page);
+      assertWindow(wide, "wide");
+      assert.equal(wide.ready, "true");
+      assert.ok(wide.clip.d >= (W * 2) / 3 - 1, `commit at ⅔ of the width (${wide.clip.d})`);
+      await touch.end();
+      await page.waitForURL((url) => url.pathname === path, { timeout: 15000 });
+      await ready(page);
+      return r.y;
+    };
+    /** The ring is shown, ≥ 44 px, on screen and on top. */
+    const ringShown = async () => {
+      const ring = page.locator(".wp-return");
+      await ring.waitFor({ state: "visible", timeout: 10000 });
+      await page.waitForTimeout(800);
+      const box = await ring.boundingBox();
+      assert.ok(box.width >= 44 && box.height >= 44, `ring ${box.width}x${box.height}`);
+      assert.ok(
+        box.x >= 0 && box.y >= 0 && box.x + box.width <= W && box.y + box.height <= H,
+        "ring off screen",
+      );
+      const top = await page.evaluate(
+        ([x, y]) => Boolean(document.elementFromPoint(x, y)?.closest(".wp-return")),
+        [box.x + box.width / 2, box.y + box.height / 2],
+      );
+      assert.ok(top, "another control covers the ring");
+      assert.ok((await state(page)).overflow <= 0, "overflow on the record");
+      return box;
+    };
+    const takeRing = async (box, term, recorded, path) => {
+      await touch.start(box.x + box.width / 2, box.y + box.height / 2);
+      await page.waitForTimeout(50);
+      await touch.end();
+      await page.waitForURL((url) => url.pathname === path, { timeout: 15000 });
+      await ready(page);
+      await page.waitForTimeout(1500);
+      const now = await term.boundingBox();
+      assert.ok(
+        now && Math.abs(now.y - recorded) <= 4,
+        `back on the sentence: ${now?.y} vs ${recorded}`,
+      );
+    };
+
+    await check(
+      `B ${tag} released wide, it goes; the ring leads back to the sentence`,
+      async () => {
+        const recorded = await goWide(bell, "/riders/realm");
+        const box = await ringShown();
+        await shot(page, `${tag}-arrived`);
+        await takeRing(box, bell, recorded, "/world");
+        await shot(page, `${tag}-returned`);
+        assert.equal(await page.locator(".wp-return").count(), 0, "the ring stays behind");
+      },
+    );
+
+    if (W === 390) {
+      await check(`B ${tag} the ring survives the record's own section jumps`, async () => {
+        const recorded = await goWide(bell, "/riders/realm");
+        await ringShown();
+        await page.evaluate(() =>
+          document.querySelector("#dossier-reader-link-identity-records")?.click(),
+        );
+        await page.waitForTimeout(1500);
+        assert.match(page.url(), /#identity-records$/);
+        const box = await ringShown();
+        await takeRing(box, bell, recorded, "/world");
+      });
+
+      await check(`B ${tag} a name in a folded part comes back unfolded`, async () => {
+        await page.goto(`${base}/world/ep/05`);
+        await ready(page);
+        await page.evaluate(() => {
+          for (const details of document.querySelectorAll("#ep-story details")) details.open = true;
+        });
+        const yuma = page.locator('#ep-story details a.wp-term[data-wp-term="yuma"]').first();
+        const recorded = await goWide(yuma, "/riders/saga");
+        const box = await ringShown();
+        await takeRing(box, yuma, recorded, "/world/ep/05");
+        assert.equal(
+          await page.evaluate(() => document.querySelector("#ep-story details")?.open),
+          true,
+        );
+      });
+
+      await check(`B ${tag} Back to the source drops the ring`, async () => {
+        await page.goto(`${base}/world#wa-episode-01`);
+        await ready(page);
+        await goWide(bell, "/riders/realm");
+        await ringShown();
+        await page.goBack();
+        await page.waitForURL(atPath("/world"), { timeout: 15000 });
+        await ready(page);
+        await page.goForward();
+        await page.waitForURL("**/riders/realm", { timeout: 15000 });
+        await ready(page);
+        await page.waitForTimeout(800);
+        assert.equal(await page.locator(".wp-return").count(), 0, "a stale ring came back");
+      });
+    }
+    await context.close();
+  }
+
+  // A tap goes (the link works like any link on the site).
+  await check("B tap goes", async () => {
+    const context = await phoneContext(390, 844);
+    const page = await context.newPage();
+    watch(page, "B tap");
+    await page.goto(`${base}/world/ep/02`);
+    await ready(page);
+    const term = page.locator('a.wp-term[data-wp-term="reemu"]').first();
+    const r = await place(page, term, { fraction: 0.5 });
+    const touch = await touchDriver(context, page);
+    await touch.start(r.x + r.width / 2, r.y + r.height / 2);
+    await page.waitForTimeout(60);
+    await touch.end();
+    await page.waitForURL("**/managers/reemu", { timeout: 15000 });
+    await context.close();
+  });
+
+  // Reduced motion and economy: the window is at full size on its first frame.
+  for (const [label, extra, setup] of [
+    ["reduced", { reducedMotion: "reduce" }, null],
+    ["economy", {}, economy],
+    ["full", {}, null],
+  ]) {
+    await check(`B 390 ${label} motion`, async () => {
+      const context = await phoneContext(390, 844, extra);
+      if (setup) await setup(context);
+      const page = await context.newPage();
+      watch(page, `B ${label}`);
+      await page.goto(`${base}/world#wa-episode-01`);
+      await ready(page);
+      if (label === "economy")
+        assert.equal(await page.locator("html").getAttribute("data-world-effects"), "economy");
+      const bell = page.locator('a.wp-term[data-wp-term="bell"]').first();
+      const r = await place(page, bell, { fraction: 0.62 });
+      const touch = await touchDriver(context, page);
+      const probe = page.evaluate(springProbe);
+      await touch.start(r.x + r.width / 2, r.y + r.height / 2);
+      const [first, second, settled] = await probe;
+      if (label === "full")
+        assert.ok(first < settled - 10, `the window springs open (${first} → ${settled})`);
+      else
+        assert.ok(
+          Math.abs(first - settled) <= 1 && Math.abs(second - settled) <= 1,
+          `no spring (${first}, ${second}, ${settled})`,
+        );
+      if (label === "economy") {
+        const shadow = await page.evaluate(
+          () => getComputedStyle(document.querySelector(".wp-chip")).boxShadow,
+        );
+        assert.equal(shadow, "none");
+      }
+      if (label !== "full") await shot(page, `390-held-${label}`);
+      await touch.end();
+      await context.close();
+    });
+  }
+
+  // Tablets and a phone on its side: the commit size is reachable and on screen.
+  for (const [W, H] of [
+    [768, 1024],
+    [844, 390],
+  ]) {
+    await check(`B ${W}x${H} wide touch reaches commit`, async () => {
+      const context = await phoneContext(W, H);
+      const page = await context.newPage();
+      watch(page, `B ${W}x${H}`);
+      await page.goto(`${base}/world#wa-episode-01`);
+      await ready(page);
+      const bell = page.locator('a.wp-term[data-wp-term="bell"]').first();
+      const r = await place(page, bell, { fraction: 0.5 });
+      const touch = await touchDriver(context, page);
+      const x = r.x + r.width / 2;
+      const y = r.y + r.height / 2;
+      await touch.start(x, y);
+      await page.waitForTimeout(900);
+      const open = await state(page);
+      assertWindow(open, `${W}x${H} open`);
+      const [dx, dy] =
+        open.place === "up"
+          ? [0, -1]
+          : open.place === "down"
+            ? [0, 1]
+            : open.place === "right"
+              ? [1, 0]
+              : [-1, 0];
+      for (let i = 1; i <= 12; i += 1) {
+        await touch.move(x + dx * 16 * i, y + dy * 16 * i);
+        await page.waitForTimeout(30);
+      }
+      await page.waitForTimeout(600);
+      const wide = await state(page);
+      assertWindow(wide, `${W}x${H} wide`);
+      assert.equal(wide.ready, "true", `${W}x${H}: commit not reached (${wide.clip.d})`);
+      await shot(page, `${W}x${H}-wide`);
+      await touch.end();
+      await page.waitForURL("**/riders/realm", { timeout: 15000 });
+      await context.close();
+    });
+  }
+}
+
+// ---------------------------------------------------------------- C: desktop
+async function phaseC() {
+  const context = await browser.newContext({ viewport: { width: 1440, height: 900 } });
+  const page = await context.newPage();
+  watch(page, "C 1440");
+  await page.goto(`${base}/world#wa-episode-01`);
+  await ready(page);
+  const bell = page.locator('a.wp-term[data-wp-term="bell"]').first();
+  const phase = async () => (await state(page)).phase;
+
+  await check("C 1440 dwell, wheel, Escape", async () => {
+    const r = await place(page, bell, { fraction: 0.45 });
+    await shot(page, "1440-closed");
+    await page.mouse.move(r.x + 4, r.y + r.height / 2);
+    await page.mouse.move(r.x + r.width / 2, r.y + r.height / 2, { steps: 4 });
+    await page.waitForTimeout(300);
+    assert.equal(await phase(), "closed", "not before the dwell");
+    await page.waitForTimeout(900);
+    const open = await state(page);
+    assertWindow(open, "dwell");
+    assert.ok(["left", "right"].includes(open.place), `beside the line (${open.place})`);
+    await shot(page, "1440-held");
+    await page.mouse.move(open.clip.cx, open.clip.cy, { steps: 6 });
+    for (let i = 0; i < 2; i += 1) {
+      await page.mouse.wheel(0, -100);
+      await page.waitForTimeout(50);
+    }
+    await page.waitForTimeout(500);
+    const wide = await state(page);
+    assert.equal(wide.phase, "open");
+    assert.ok(wide.clip.d > open.clip.d + 40, `wheel widens (${open.clip.d} → ${wide.clip.d})`);
+    await shot(page, "1440-widened");
+    const focusBefore = await page.evaluate(() => document.activeElement?.tagName);
+    await page.keyboard.press("Escape");
+    await page.waitForTimeout(500);
+    assert.equal(await phase(), "closed");
+    assert.equal(await page.evaluate(() => document.activeElement?.tagName), focusBefore);
+    await page.mouse.move(5, 450);
+    await page.waitForTimeout(200);
+  });
+
+  await check("C 1440 a still pointer under scrolling text opens nothing", async () => {
+    const r = await place(page, bell, { fraction: 0.45 });
+    await page.mouse.move(r.x + r.width / 2, r.y + r.height / 2 + 120);
+    await page.waitForTimeout(100);
+    await page.mouse.wheel(0, 120);
+    await page.waitForTimeout(1200);
+    assert.equal(await phase(), "closed");
+  });
+
+  await check("C 1440 keyboard Enter, Escape, Enter Enter", async () => {
+    await place(page, bell, { fraction: 0.45 });
+    await bell.focus();
+    await page.keyboard.press("Enter");
+    await page.waitForTimeout(700);
+    assertWindow(await state(page), "keyboard");
+    assert.equal(await page.evaluate(() => document.activeElement?.dataset.wpTerm), "bell");
+    await page.keyboard.press("Escape");
+    await page.waitForTimeout(500);
+    assert.equal(await phase(), "closed");
+    assert.equal(
+      await page.evaluate(() => document.activeElement?.dataset.wpTerm),
+      "bell",
+      "focus returns to the name",
+    );
+    const recorded = (await bell.boundingBox()).y;
+    await page.keyboard.press("Enter");
+    await page.waitForTimeout(500);
+    await page.keyboard.press("Enter");
+    await page.waitForURL("**/riders/realm", { timeout: 15000 });
+    await ready(page);
+    const ring = page.locator(".wp-return");
+    await ring.waitFor({ state: "visible", timeout: 10000 });
+    await page.waitForTimeout(800);
+    await shot(page, "1440-arrived");
+    await ring.focus();
+    await page.keyboard.press("Enter");
+    await page.waitForURL(atPath("/world"), { timeout: 15000 });
+    await ready(page);
+    await page.waitForTimeout(1500);
+    const now = await bell.boundingBox();
+    assert.ok(Math.abs(now.y - recorded) <= 4, `back on the sentence: ${now.y} vs ${recorded}`);
+    assert.equal(
+      await page.evaluate(() => document.activeElement?.dataset.wpTerm),
+      "bell",
+      "focus back on the name",
+    );
+    await shot(page, "1440-returned");
+  });
+
+  await check("C 1440 a partner lands on its own part of the shared dossier", async () => {
+    await page.goto(`${base}/world#wa-episode-01`);
+    await ready(page);
+    const chigiri = page.locator('a.wp-term[data-wp-term="chigiri"]').first();
+    await place(page, chigiri, { fraction: 0.45 });
+    await chigiri.focus();
+    await page.keyboard.press("Enter");
+    await page.waitForTimeout(900);
+    const name = await page.evaluate(() => document.querySelector(".wp-head-name")?.textContent);
+    assert.equal(name, "無神 千桐");
+    await page.keyboard.press("Enter");
+    await page.waitForURL("**/riders/leddic#identity-records", { timeout: 15000 });
+    await ready(page);
+  });
+  await context.close();
+}
+
+// ---------------------------------------------------------------- D: idle
+async function phaseD() {
+  const context = await browser.newContext({
+    viewport: { width: 390, height: 844 },
+    isMobile: true,
+    hasTouch: true,
+  });
+  await context.addInitScript(() => {
+    const w = window;
+    w.__wpIdle = [];
+    const mine = () => /word-portal/.test(new Error().stack ?? "");
+    for (const name of ["requestAnimationFrame", "setTimeout", "setInterval"]) {
+      const original = w[name].bind(w);
+      w[name] = (...args) => {
+        if (w.__wpCount && mine()) w.__wpIdle.push(name);
+        return original(...args);
+      };
+    }
+    const add = EventTarget.prototype.addEventListener;
+    EventTarget.prototype.addEventListener = function (type, listener, options) {
+      if ((this === document || this === window) && mine())
+        w.__wpIdle.push(`${this === window ? "window" : "document"}:${type}`);
+      return add.call(this, type, listener, options);
+    };
+  });
+  const page = await context.newPage();
+  watch(page, "D idle");
+  for (const path of ["/world#wa-episode-01", "/world/ep/01", "ring"]) {
+    await check(`D idle ${path}`, async () => {
+      if (path === "ring") {
+        // A record with the way back shown, reached through a name.
+        await page.goto(`${base}/world#wa-episode-01`);
+        await ready(page);
+        const bell = page.locator('a.wp-term[data-wp-term="bell"]').first();
+        await place(page, bell, { fraction: 0.5 });
+        await bell.evaluate((node) => node.click());
+        await page.waitForURL("**/riders/realm", { timeout: 15000 });
+        await ready(page);
+        await page.locator(".wp-return").waitFor({ state: "visible", timeout: 10000 });
+      } else {
+        await page.goto(`${base}${path}`);
+        await ready(page);
+      }
+      if (path.startsWith("/world")) {
+        await page.waitForFunction(() => document.querySelector(".wp-layer"), null, {
+          timeout: 15000,
+        });
+      }
+      if (path.startsWith("/world")) {
+        // Control: the instrumentation does see the portal's own frames.
+        const term = page.locator("a.wp-term").first();
+        await place(page, term, { fraction: 0.5 });
+        await page.evaluate(() => {
+          window.__wpIdle.length = 0;
+          window.__wpCount = true;
+        });
+        await term.focus();
+        await page.keyboard.press("Enter");
+        await page.waitForTimeout(600);
+        await page.keyboard.press("Escape");
+        await page.waitForTimeout(900);
+        const seen = await page.evaluate(() => window.__wpIdle.slice());
+        assert.ok(
+          seen.includes("requestAnimationFrame") &&
+            seen.some((call) => call.startsWith("document:")),
+          `control saw ${seen.join(", ")}`,
+        );
+        await page.evaluate(() => document.activeElement?.blur());
+      }
+      await page.evaluate(() => {
+        window.__wpIdle.length = 0;
+        window.__wpCount = true;
+      });
+      await page.waitForTimeout(5000);
+      const calls = await page.evaluate(() => window.__wpIdle.slice());
+      assert.deepEqual(calls, [], `portal work while idle: ${calls.join(", ")}`);
+    });
+  }
+  await context.close();
+}
+
 if (phases.includes("A")) await phaseA();
+if (phases.includes("B")) await phaseB();
+if (phases.includes("C")) await phaseC();
+if (phases.includes("D")) await phaseD();
+await check("console", async () => assert.deepEqual(consoleErrors, []));
 await browser.close();
 if (failures.length) {
   console.error(`word portal: ${failures.length} failure(s)`);

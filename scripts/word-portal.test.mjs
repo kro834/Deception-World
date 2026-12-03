@@ -178,3 +178,194 @@ test("the dossiers' code reaches the portal only by dynamic import", () => {
   const sheet = read("src/styles-word-portal.css");
   assert.doesNotMatch(sheet, /backdrop-filter|:has\(|animation-timeline|scroll-timeline/);
 });
+
+import {
+  choosePlace,
+  clipSize,
+  commitSize,
+  deskStart,
+  frameAt,
+  isReady,
+  KEY_L,
+  L0,
+  newFrame,
+  pull,
+  targetSize,
+  touchRange,
+} from "../src/lib/word-portal-geometry.ts";
+
+const VIEWPORTS = [
+  [320, 568],
+  [375, 667],
+  [390, 844],
+  [844, 390],
+  [768, 1024],
+  [1024, 768],
+  [1180, 820],
+  [1440, 900],
+];
+const termsAt = (W, H) => {
+  const out = [];
+  for (const y of [70, 90, H * 0.3, H * 0.5, H * 0.62, H - 120, H - 50])
+    for (const [x, w] of [
+      [16, 64],
+      [W / 2 - 50, 100],
+      [W - 16 - 120, 120],
+    ])
+      out.push({ left: x, top: y - 11, width: w, height: 22 });
+  return out;
+};
+const CHIP_W_PAD = 26;
+const CHIP_H = 32;
+const inside = (f, W, H, label) => {
+  assert.ok(
+    f.cy - f.d / 2 >= 11.5 && f.cy + f.d / 2 <= H - 11.5,
+    `${label}: window y ${f.cy - f.d / 2}..${f.cy + f.d / 2} of ${H}`,
+  );
+  assert.ok(
+    f.cx - f.d / 2 >= 0 && f.cx + f.d / 2 <= W,
+    `${label}: window x ${f.cx - f.d / 2}..${f.cx + f.d / 2} of ${W}`,
+  );
+};
+const clear = (f, chipW, label) => {
+  // The lifted name sits on the window's near edge, never inside the hole.
+  assert.ok(
+    Math.hypot(f.chipX - f.cx, f.chipY - f.cy) >= f.d / 2 - 1,
+    `${label}: the window covers the name`,
+  );
+};
+
+test("touch: every viewport and every place reaches the commit size inside the screen", () => {
+  for (const [W, H] of VIEWPORTS) {
+    const { commit, dMax } = touchRange(W, H);
+    assert.ok(dMax > commit, `${W}x${H}: reach ${dMax} > commit ${commit}`);
+    assert.ok(clipSize("touch", W, H) >= dMax * 1.21, "clip holds the overshoot");
+    for (const term of termsAt(W, H)) {
+      const chipW = term.width + CHIP_W_PAD;
+      const place = choosePlace(term, W, H, "touch");
+      const label = `${W}x${H} ${place} @${Math.round(term.left)},${Math.round(term.top)}`;
+      const px = term.left + term.width / 2;
+      const py = term.top + term.height / 2;
+      // Open: the press itself, bloom settled.
+      const open = frameAt(
+        newFrame(),
+        place,
+        targetSize("touch", place, L0, 0, term, W, H),
+        L0,
+        1,
+        1,
+        term,
+        chipW,
+        CHIP_H,
+        W,
+        H,
+      );
+      inside(open, W, H, `${label} open`);
+      clear(open, chipW, `${label} open`);
+      // Some in-screen finger position reaches the commit size.
+      let reached = null;
+      for (let step = 0; step <= 400 && !reached; step += 4) {
+        const [fx, fy] =
+          place === "up"
+            ? [px, py - step]
+            : place === "down"
+              ? [px, py + step]
+              : place === "right"
+                ? [px + step, py]
+                : [px - step, py];
+        if (fx < 0 || fx > W || fy < 0 || fy > H) break;
+        const L = pull(place, px, py, fx, fy);
+        const target = targetSize("touch", place, L, 0, term, W, H);
+        if (isReady(target, "touch", W, H))
+          reached = frameAt(newFrame(), place, target, L, 1, 1, term, chipW, CHIP_H, W, H);
+      }
+      assert.ok(reached, `${label}: commit ${Math.round(commit)} never reached`);
+      inside(reached, W, H, `${label} commit`);
+      clear(reached, chipW, `${label} commit`);
+      assert.ok(
+        reached.chipX - chipW / 2 >= 0 && reached.chipX + chipW / 2 <= W,
+        `${label}: name off screen`,
+      );
+    }
+  }
+});
+
+test("phones open above or below the line; a name near the top opens below", () => {
+  for (const [W, H] of [
+    [320, 568],
+    [375, 667],
+    [390, 844],
+  ]) {
+    for (const term of termsAt(W, H))
+      assert.ok(
+        ["up", "down"].includes(choosePlace(term, W, H, "touch")),
+        "never beside on a phone",
+      );
+    assert.equal(choosePlace({ left: 40, top: 79, width: 80, height: 22 }, W, H, "touch"), "down");
+    assert.equal(
+      choosePlace({ left: 40, top: H - 80, width: 80, height: 22 }, W, H, "touch"),
+      "up",
+    );
+  }
+  // Phones held upright: two thirds of the width.
+  assert.equal(Math.round(commitSize(390, 844)), 260);
+  assert.equal(Math.round(commitSize(375, 667)), 250);
+  assert.equal(Math.round(commitSize(320, 568)), 213);
+});
+
+test("desktop and keyboard: the window opens beside the line, clear of the name, and the wheel reaches commit", () => {
+  for (const [W, H] of [
+    [1024, 768],
+    [1180, 820],
+    [1440, 900],
+  ]) {
+    for (const term of termsAt(W, H)) {
+      const chipW = term.width + CHIP_W_PAD;
+      const place = choosePlace(term, W, H, "desk");
+      const label = `${W}x${H} ${place} @${Math.round(term.left)},${Math.round(term.top)}`;
+      const open = frameAt(newFrame(), place, deskStart(W, H), 0, 1, 1, term, chipW, CHIP_H, W, H);
+      inside(open, W, H, `${label} open`);
+      clear(open, chipW, `${label} open`);
+      const commit = frameAt(
+        newFrame(),
+        place,
+        targetSize("desk", place, 0, 1e4, term, W, H),
+        0,
+        1,
+        1,
+        term,
+        chipW,
+        CHIP_H,
+        W,
+        H,
+      );
+      assert.ok(isReady(commit.target, "desk", W, H), label);
+      inside(commit, W, H, `${label} commit`);
+    }
+  }
+  // The keyboard below 900 px wide: a fixed pull above or below the line.
+  for (const [W, H] of [
+    [320, 568],
+    [390, 844],
+    [768, 1024],
+  ]) {
+    for (const term of termsAt(W, H)) {
+      const place = choosePlace(term, W, H, "key");
+      const f = frameAt(
+        newFrame(),
+        place,
+        targetSize("key", place, KEY_L, 0, term, W, H),
+        KEY_L,
+        1,
+        1,
+        term,
+        term.width + CHIP_W_PAD,
+        CHIP_H,
+        W,
+        H,
+      );
+      inside(f, W, H, `${W}x${H} key`);
+      clear(f, term.width + CHIP_W_PAD, `${W}x${H} key`);
+    }
+  }
+});
