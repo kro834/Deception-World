@@ -29,5 +29,12 @@ export function PhoneLandscapeMenu() {
   }, []);
 
   useEffect(() => refresh.current?.(), [pathname]);
-  return <link rel="stylesheet" href={phoneLandscapeCss} precedence="default" />;
+  return (
+    <link
+      rel="stylesheet"
+      href={phoneLandscapeCss}
+      media="(max-height: 500px) and (orientation: landscape)"
+      precedence="default"
+    />
+  );
 }

@@ -8,7 +8,7 @@ import {
   type ComponentType,
   type ReactNode,
 } from "react";
-import { GALLERY_CURTAIN_STICKERS } from "@/components/gallery/gallery-curtain";
+import { GALLERY_CURTAIN_STICKERS } from "@/components/gallery/gallery-curtain-stickers";
 import { scheduleGalleryStickerWarmup } from "@/lib/gallery-sticker-warmup";
 import {
   createRootRoute,
@@ -20,7 +20,6 @@ import {
 function optionalLazy<P extends object>(
   importModule: () => Promise<{ default: ComponentType<P> }>,
 ): ComponentType<P> {
-  if (typeof lazy !== "function") return (() => null) as ComponentType<P>;
   return lazy(() =>
     importModule().catch(() => ({
       default: (() => null) as ComponentType<P>,
@@ -49,7 +48,11 @@ import inquiryNavigationCss from "@/styles-inquiry-navigation.css?url";
 import interactionChoreographyCss from "@/styles-interaction-choreography.css?url";
 import { AuthProvider } from "@/lib/auth/provider";
 import { PreviewHostBridge } from "@/components/preview-host-bridge";
-import { LegacyDataRetirement } from "@/components/legacy-data-retirement";
+const LazyLegacyDataRetirement = optionalLazy<Record<string, never>>(() =>
+  import("@/components/legacy-data-retirement").then((m) => ({
+    default: m.LegacyDataRetirement,
+  })),
+);
 import { AppGuards, LoadGateProvider } from "@/components/load-gate";
 import {
   sharedZeusButtonContext,
@@ -72,9 +75,17 @@ const LazyIpadMenuMode = optionalLazy<Record<string, never>>(() =>
 );
 import { ContentProtection } from "@/components/content-protection";
 import { SkipLink } from "@/components/skip-link";
-import { LiquidGlassDefs } from "@/components/liquid-glass-defs";
+const LazyLiquidGlassDefs = optionalLazy<Record<string, never>>(() =>
+  import("@/components/liquid-glass-defs").then((m) => ({
+    default: m.LiquidGlassDefs,
+  })),
+);
 import { BUTTON_STYLE_SCRIPT, liquidGlassSheetsScript } from "@/lib/button-style.js";
-import { PhoneLandscapeMenu } from "@/components/phone-landscape-menu";
+const LazyPhoneLandscapeMenu = optionalLazy<Record<string, never>>(() =>
+  import("@/components/phone-landscape-menu").then((m) => ({
+    default: m.PhoneLandscapeMenu,
+  })),
+);
 import { RETIRED_ULTRA_MODE_SCRIPT } from "@/lib/retired-ultra-mode";
 import { REXONANCE_LAYOUT_BOOT_SCRIPT } from "@/lib/rexonance-layout-gate.js";
 import { watchOpenDialogs } from "@/lib/dialog-open-flag.js";
@@ -467,13 +478,15 @@ export const Route = createRootRoute({
       // before the first face sheet, only while the option is on, and the
       // side menu's switch loads them before it turns the glass on.
       ...(matches.some((match) => (match.routeId as string) === "/")
-        ? []
-        : [{ rel: "preconnect", href: "https://fonts.googleapis.com" }]),
-      {
-        rel: "preconnect",
-        href: "https://fonts.gstatic.com",
-        crossOrigin: "anonymous" as const,
-      },
+        ? [{ rel: "dns-prefetch", href: "https://fonts.gstatic.com" }]
+        : [
+            { rel: "preconnect", href: "https://fonts.googleapis.com" },
+            {
+              rel: "preconnect",
+              href: "https://fonts.gstatic.com",
+              crossOrigin: "anonymous" as const,
+            },
+          ]),
       // The local core sheet already contains the metric-corrected HUD face.
       // Keep both font sheets before the narrower character subsets.
       ...siteFontLinks(matches.some((match) => (match.routeId as string) === "/")).map((link) => ({
@@ -574,6 +587,84 @@ function DiscussionAfterContent({ pathname }: { pathname: string }) {
   return (
     <Suspense fallback={null}>
       <LazySiteDiscussion pathname={pathname} />
+    </Suspense>
+  );
+}
+
+const LEGACY_RETIREMENT_DONE_KEY = "dw_legacy_retirement_v1_done";
+const PHONE_LANDSCAPE_MEDIA_QUERY = "(max-height: 500px) and (orientation: landscape)";
+
+function LegacyDataRetirement() {
+  const [ready, setReady] = useState(false);
+  useEffect(() => {
+    try {
+      if (
+        window.localStorage.getItem(LEGACY_RETIREMENT_DONE_KEY) === "1" &&
+        window.sessionStorage.getItem(LEGACY_RETIREMENT_DONE_KEY) === "1"
+      ) {
+        return;
+      }
+    } catch {
+      // Storage unavailable; still allow cleanup attempt to preserve retry contract.
+    }
+    let cancelled = false;
+    const trigger = () => {
+      if (!cancelled) setReady(true);
+    };
+    if (typeof window.requestIdleCallback === "function") {
+      const id = window.requestIdleCallback(trigger, { timeout: 3000 });
+      return () => {
+        cancelled = true;
+        window.cancelIdleCallback(id);
+      };
+    }
+    const timer = window.setTimeout(trigger, 1500);
+    return () => {
+      cancelled = true;
+      window.clearTimeout(timer);
+    };
+  }, []);
+  if (!ready) return null;
+  return (
+    <Suspense fallback={null}>
+      <LazyLegacyDataRetirement />
+    </Suspense>
+  );
+}
+
+function LiquidGlassDefs() {
+  const [active, setActive] = useState(false);
+  useEffect(() => {
+    const root = document.documentElement;
+    const sync = () => setActive(root.dataset.buttonStyle === "liquid");
+    sync();
+    if (typeof MutationObserver !== "function") return undefined;
+    const observer = new MutationObserver(sync);
+    observer.observe(root, { attributes: true, attributeFilter: ["data-button-style"] });
+    return () => observer.disconnect();
+  }, []);
+  if (!active) return null;
+  return (
+    <Suspense fallback={null}>
+      <LazyLiquidGlassDefs />
+    </Suspense>
+  );
+}
+
+function PhoneLandscapeMenu() {
+  const [matched, setMatched] = useState(false);
+  useEffect(() => {
+    if (typeof window.matchMedia !== "function") return undefined;
+    const mql = window.matchMedia(PHONE_LANDSCAPE_MEDIA_QUERY);
+    const sync = () => setMatched(mql.matches);
+    sync();
+    mql.addEventListener("change", sync);
+    return () => mql.removeEventListener("change", sync);
+  }, []);
+  if (!matched) return null;
+  return (
+    <Suspense fallback={null}>
+      <LazyPhoneLandscapeMenu />
     </Suspense>
   );
 }

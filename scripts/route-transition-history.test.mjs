@@ -243,6 +243,8 @@ function mount(
       if (name === "react")
         return {
           createContext: () => ({ Provider: "provider" }),
+          lazy: (factory) => factory,
+          Suspense: ({ children }) => children,
           useRef: (current) => ({ current }),
           useCallback: (callback) => callback,
           useMemo: (callback) => callback(),

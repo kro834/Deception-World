@@ -29,11 +29,12 @@ test("the opening font snapshot preserves reviewed faces and source URLs", () =>
   assert.doesNotMatch(css, /@import|fonts\.googleapis\.com/);
 });
 
-test("the opening route reuses the root-owned local font stylesheet", () => {
+test("the opening route relies on the single root-owned local font stylesheet without duplicating it", () => {
+  const root = readFileSync(new URL("../src/routes/__root.tsx", import.meta.url), "utf8");
   const route = readFileSync(new URL("../src/routes/index.tsx", import.meta.url), "utf8");
-  assert.match(route, /import openingFontsCssUrl from "\.\.\/styles-opening-fonts\.css\?url"/);
-  assert.match(route, /rel: "stylesheet", href: openingFontsCssUrl/);
-  assert.doesNotMatch(route, /DOSSIER_HUD_FONTS_URL|fonts\.googleapis\.com/);
+  assert.match(root, /import openingFontsCss from "\.\.\/styles-opening-fonts\.css\?url"/);
+  assert.match(root, /\.\.\.siteFontLinks\(matches\.some\(\(match\) => \(match\.routeId as string\) === "\/"\)\)/);
+  assert.doesNotMatch(route, /styles-opening-fonts\.css\?url|openingFontsCssUrl|DOSSIER_HUD_FONTS_URL|fonts\.googleapis\.com/);
 });
 
 const faceBlocks = (text) => [...text.matchAll(/@font-face\s*\{([^}]+)\}/g)].map((match) => match[1]);

@@ -10,7 +10,7 @@ import {
   type PointerEvent,
 } from "react";
 import { flushSync } from "react-dom";
-import { GALLERY_CURTAIN_STICKERS } from "@/components/gallery/gallery-curtain";
+import { GALLERY_CURTAIN_STICKERS } from "@/components/gallery/gallery-curtain-stickers";
 import { Link, useRouter, useRouterState } from "@tanstack/react-router";
 import { DisplayName } from "@/components/name-text";
 import { isCastRosterOrigin } from "@/lib/dossier-origin";

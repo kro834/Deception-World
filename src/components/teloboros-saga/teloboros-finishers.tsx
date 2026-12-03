@@ -93,7 +93,23 @@ export function TeloborosFinishers({ form }: { form: TeloborosForm }) {
         <div className="tb-maneuver">
           <h3 className="tb-maneuver-name">ファイナルスピード</h3>
           <figure className="tb-tactic tb-speed-scene">
-            <BitDiagram form={form} />
+            <div className="tb-diagram-wrap">
+              <BitDiagram form={form} />
+              <ul className="tb-diagram-legend" aria-label="戦術図の凡例">
+                <li>
+                  <i className="tb-legend-dot tb-legend-dot--ring" aria-hidden="true" />
+                  光輪加速器 ×5
+                </li>
+                <li>
+                  <i className="tb-legend-dot tb-legend-dot--helix" aria-hidden="true" />
+                  水色×深紅の二重螺旋軌跡
+                </li>
+                <li>
+                  <i className="tb-legend-dot tb-legend-dot--beam" aria-hidden="true" />
+                  直列多段加速突進軸
+                </li>
+              </ul>
+            </div>
             <figcaption>
               {/* <wbr> marks the phrases: WebKit has no word-break: auto-phrase and
                   broke inside 完了 and 加速. The text itself is unchanged. */}

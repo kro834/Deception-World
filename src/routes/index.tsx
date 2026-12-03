@@ -1,15 +1,12 @@
-import { lazy, Suspense, useEffect, type ComponentType } from "react";
+import { lazy, Suspense, useEffect } from "react";
 import { createFileRoute } from "@tanstack/react-router";
 import { TitleSequence } from "@/components/cinematic/title-sequence";
 
-const CommandDeck =
-  typeof lazy === "function"
-    ? lazy(() =>
-        import("@/components/command-deck/command-deck").then((m) => ({
-          default: m.CommandDeck,
-        })),
-      )
-    : ((() => null) as unknown as ComponentType<{ onReplay?: () => void }>);
+const CommandDeck = lazy(() =>
+  import("@/components/command-deck/command-deck").then((m) => ({
+    default: m.CommandDeck,
+  })),
+);
 import {
   endDocumentEntryOpening,
   isDocumentEntryOpening,
@@ -17,7 +14,6 @@ import {
   validateCommandDeckSearch,
 } from "@/lib/command-deck-mode";
 import { OPENING_LOGO_FIRST, OPENING_LOGO_SIZES } from "@/lib/opening-logo";
-import openingFontsCssUrl from "../styles-opening-fonts.css?url";
 import openingElevationCssUrl from "../styles-opening-elevation.css?url";
 import openingCinemaCssUrl from "../styles-opening-cinema.css?url";
 import openingRefinementCssUrl from "../styles-opening-refinement.css?url";
@@ -51,15 +47,19 @@ export const Route = createFileRoute("/")({
               crossOrigin: "anonymous",
               fetchPriority: "high",
             },
-            { rel: "preload", as: "image", href: "/atmosphere-poster.jpg" },
+            {
+              rel: "preload",
+              as: "image",
+              href: "/atmosphere-poster.jpg",
+              fetchPriority: "low",
+            },
             { rel: "stylesheet", href: openingRefinementCssUrl },
             // 2026-11-23: the title in the ring language (the glass rings,
             // the prism pills, the dive's rings), before the pinned tail.
             { rel: "stylesheet", href: openingRingCssUrl },
-            // The World's HUD face (the same Michroma subset /world and the
-            // dossiers load), the title's elevation sheet, then its cinema light
-            // (the arrival, the rays, the streaks), last on this route.
-            { rel: "stylesheet", href: openingFontsCssUrl },
+            // The World's HUD face (styles-opening-fonts.css) is already
+            // supplied once by __root.tsx via siteFontLinks(true); keep the
+            // title's elevation sheet then its cinema light last on this route.
             { rel: "stylesheet", href: openingElevationCssUrl },
             { rel: "stylesheet", href: openingCinemaCssUrl },
           ],

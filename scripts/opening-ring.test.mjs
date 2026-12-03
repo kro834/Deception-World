@@ -22,7 +22,8 @@ test("the ring sheet is linked on the opening head before the pinned tail", asyn
   const links = route.slice(route.indexOf("links: ["), route.indexOf("],"));
   const order = [...links.matchAll(/href: (\w+)/g)].map((m) => m[1]);
   assert.ok(order.includes("openingRingCssUrl"));
-  assert.ok(order.indexOf("openingRingCssUrl") < order.indexOf("openingFontsCssUrl"));
+  assert.ok(order.indexOf("openingRingCssUrl") < order.indexOf("openingElevationCssUrl"));
+  assert.ok(order.indexOf("openingElevationCssUrl") < order.indexOf("openingCinemaCssUrl"));
 });
 
 const pct = (value) => `${Number((value * 100).toFixed(2))}%`;

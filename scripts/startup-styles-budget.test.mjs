@@ -16,6 +16,8 @@ const exports = {};
 runInNewContext(code, {
   exports,
   require(name) {
+    if (name === "react")
+      return { lazy: (factory) => factory, Suspense: ({ children }) => children };
     if (name === "@tanstack/react-router") return { createRootRoute: (config) => config };
     if (name === "@/lib/site-fonts") return fonts;
     if (name === "@/lib/compact-stylesheet-groups") return { compactStylesheetGroups };
