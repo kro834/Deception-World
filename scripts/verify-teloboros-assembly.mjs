@@ -116,9 +116,15 @@ for (const [name, engine, width, height] of [["chrome", chromium, 320, 568], ["w
       const fullView = await visibleFrame();
       const magnifier = stage.getByRole("button", { name: "接合を拡大" });
       // The form's change eases the edition's frame for a moment: measure the
-      // control once every running animation on the page has finished.
-      await page.evaluate(() => Promise.all(document.getAnimations().filter(a => a.effect?.getTiming().iterations !== Infinity).map(a => a.finished.catch(() => undefined))));
-      const rect = await magnifier.boundingBox();
+      // control once its box holds still (two reads 120 ms apart, up to 3 s).
+      let rect = await magnifier.boundingBox();
+      for (let i = 0; i < 25; i++) {
+        await page.waitForTimeout(120);
+        const next = await magnifier.boundingBox();
+        const still = rect && next && ["x", "y", "width", "height"].every(k => Math.abs(rect[k] - next[k]) < 0.01);
+        rect = next;
+        if (still) break;
+      }
       assert.ok(rect && rect.height >= 44 && rect.x >= 0 && rect.x + rect.width <= width);
       await magnifier.click();
       assert.equal(await slider.inputValue(), "490");
