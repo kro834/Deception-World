@@ -355,7 +355,7 @@ export function TeloborosEntrySequence({
         return;
       }
       if (!standins) {
-        raf = window.requestAnimationFrame(frame);
+        raf = window.requestAnimationFrame(tick);
         return;
       }
       const elapsed = playback.frame(now);
@@ -410,14 +410,14 @@ export function TeloborosEntrySequence({
       }
       relayed = true;
       if (t < TELOBOROS_ENTRY_END_MS) {
-        raf = window.requestAnimationFrame(frame);
+        raf = window.requestAnimationFrame(tick);
         return;
       }
       // Give the engine the last frame and a paint before uncovering (two
       // frames on, as before the layer; it draws through them).
       finishing += 1;
       if (finishing < 3) {
-        raf = window.requestAnimationFrame(frame);
+        raf = window.requestAnimationFrame(tick);
         return;
       }
       layer.dataset.playback = "complete";
@@ -426,6 +426,17 @@ export function TeloborosEntrySequence({
       surge?.fade(SURGE_FADE_MS);
       playback.complete();
     };
+    // A frame that throws (the engine's, the layer's or the stage's own
+    // code) must never leave the cover up: the entry gives way and the cover
+    // lifts onto the page at once.
+    const tick = (now: number) => {
+      try {
+        frame(now);
+      } catch {
+        raf = 0;
+        if (!disposed && active()) playback.fail();
+      }
+    };
     const visibility = () => {
       if (document.hidden) {
         playback.pause();
@@ -433,11 +444,11 @@ export function TeloborosEntrySequence({
         raf = 0;
       } else {
         playback.resume();
-        if (!raf && !completed) raf = window.requestAnimationFrame(frame);
+        if (!raf && !completed) raf = window.requestAnimationFrame(tick);
       }
     };
     document.addEventListener("visibilitychange", visibility);
-    raf = window.requestAnimationFrame(frame);
+    raf = window.requestAnimationFrame(tick);
     return () => {
       disposed = true;
       window.clearTimeout(standinTimer);

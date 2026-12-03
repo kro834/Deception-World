@@ -225,6 +225,9 @@ test("the loading screen is the compositor's: a beat writes styles once, a frame
   // (And the stage never holds the suit-up: a relay that throws drops the stage, the clock runs on.)
   assert.match(frame, /if \(relayed && stageRef\.current\) \{\s+try \{\s+stageRef\.current\.station\(station\);\s+\} catch \{\s+stageRef\.current = null;\s+\}\s+\}/);
   assert.match(sequence, /try \{\s+stage = mountStage\(layer\);\s+\} catch \{\s+stage = null;\s+\}/);
+  // And no frame that throws leaves the cover up: the entry gives way to the page.
+  assert.match(sequence, /const tick = \(now: number\) => \{\s+try \{\s+frame\(now\);\s+\} catch \{\s+raf = 0;\s+if \(!disposed && active\(\)\) playback\.fail\(\);\s+\}\s+\};/);
+  assert.ok(!sequence.includes("requestAnimationFrame(frame)"));
   const relay = frame.slice(frame.indexOf("let station = 0;"), frame.indexOf("relayed = true;"));
   for (const banned of ["=>", "querySelector", "forEach", ".map(", "[...", "style."]) assert.ok(!relay.includes(banned), banned);
   // The turning is one animation, sped on the call; the canvases are drawn ahead, once.
