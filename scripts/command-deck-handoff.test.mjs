@@ -152,7 +152,11 @@ test("each work has three directly selectable posters and names its own entrance
     for (const [index, choice] of choices.entries()) {
       assert.equal(choice.type, "button");
       assert.ok(choice.props["aria-label"].includes(String(index + 1)));
-      const preview = find(choice, (node) => node.type === "img" && node.props.alt === "");
+      const preview = find(
+        choice,
+        (node) =>
+          (node.type === "img" || node.type?.name === "CommittedImage") && node.props.alt === "",
+      );
       assert.match(preview.props.src, new RegExp(`^/work-posters/(world|dream|final)-${index + 1}-112\\.webp$`));
       assert.ok(readFileSync(new URL(`../public${preview.props.src}`, import.meta.url)).length < 12_000);
     }
