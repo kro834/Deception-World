@@ -527,6 +527,15 @@ html[data-world-effects="economy"] .wp-head [data-wp-block] {
   bottom: calc(max(16px, calc(env(safe-area-inset-bottom) + 12px)) + 64px);
 }
 
+/* In the corner it can rest over the record's words (a phone record with no
+   seat for it). It dims there so they stay legible, the site's rule for the
+   zeus button (owner 2026-11-26): word-portal-host.tsx sets data-over-text
+   from where it rests. Whole again while it is touched, hovered or focused.
+   Paint only: it keeps its place and its taps. */
+.wp-return[data-over-text="true"]:not(:hover):not(:focus-visible):not(:active) {
+  opacity: 0.58;
+}
+
 .wp-return-win {
   position: absolute;
   inset: 13.5%;
@@ -559,6 +568,7 @@ html[data-world-effects="economy"] .wp-head [data-wp-block] {
 @media (prefers-reduced-motion: no-preference) {
   html:not([data-world-effects="economy"]) .wp-return {
     animation: ring-pop-in 0.7s var(--ring-spring-bounce, cubic-bezier(0.3, 1.6, 0.42, 1)) both;
+    transition: opacity 0.2s ease;
   }
 }
 

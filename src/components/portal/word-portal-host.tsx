@@ -29,6 +29,7 @@ import {
   setWordPortalReturn,
   subscribeWordPortalReturn,
   wordPortalHistoryIndex,
+  wordPortalOverWords,
   wordPortalReturnFrom,
   wordPortalSeat,
   type WordPortalReturnRecord,
@@ -149,8 +150,8 @@ const settling = (el: Element) =>
  * picture) on the record a name led to, while the reader stays on it (its own
  * section jumps included). It sits on the record's orbit beside the open part
  * (the approved picture), so it never rests on the record's words; where the
- * record draws no orbit it keeps to the bottom left of the screen. It leads to
- * the sentence.
+ * record draws no orbit it keeps to the bottom left of the screen, and dims
+ * while it rests over the record's words there. It leads to the sentence.
  */
 function WordPortalReturn({
   onUse,
@@ -161,6 +162,8 @@ function WordPortalReturn({
   const pathname = useRouterState({ select: (state) => state.location.pathname });
   const shown = record && pathname === record.to ? record : null;
   const [stacked, setStacked] = useState(false);
+  /** In the corner, resting over the record's body text. */
+  const [overWords, setOverWords] = useState(false);
   /** undefined until measured (nothing is drawn before), null for the corner. */
   const [seat, setSeat] = useState<WordPortalSeat | null | undefined>(undefined);
   const ring = useRef<HTMLButtonElement>(null);
@@ -229,6 +232,43 @@ function WordPortalReturn({
     observer.observe(parent, { childList: true });
     return () => observer.disconnect();
   }, [shown, seat]);
+  // In the corner the ring can rest over the record's words: it dims there, as
+  // the zeus button does (owner 2026-11-26). Read at rest only: when it takes
+  // the corner (or steps above a dock), when a scroll ends, on a resize, and
+  // when a fold opens or closes under it. Never per frame.
+  useEffect(() => {
+    const el = shown && seat === null ? ring.current : null;
+    if (!el) {
+      setOverWords(false);
+      return;
+    }
+    let timer = 0;
+    const read = () => {
+      window.clearTimeout(timer);
+      timer = 0;
+      setOverWords(wordPortalOverWords(el));
+    };
+    const after = (ms: number) => () => {
+      window.clearTimeout(timer);
+      timer = window.setTimeout(read, ms);
+    };
+    const scrolled = after(140);
+    // A fold can open with its height animating: read once it has landed.
+    const folded = after(260);
+    read();
+    window.addEventListener("scroll", scrolled, { passive: true });
+    window.addEventListener("resize", scrolled, { passive: true });
+    // Where the engine reports a scroll's end, that cuts the wait short.
+    if ("onscrollend" in window) window.addEventListener("scrollend", read, { passive: true });
+    document.addEventListener("toggle", folded, true);
+    return () => {
+      window.clearTimeout(timer);
+      window.removeEventListener("scroll", scrolled);
+      window.removeEventListener("resize", scrolled);
+      window.removeEventListener("scrollend", read);
+      document.removeEventListener("toggle", folded, true);
+    };
+  }, [shown, seat, stacked]);
   if (!shown || seat === undefined) return null;
   const use = (event: MouseEvent<HTMLButtonElement>) => onUse(shown, event.detail === 0);
   const button = (
@@ -240,6 +280,7 @@ function WordPortalReturn({
       aria-label={`${shown.label}へ戻る`}
       data-press-skip=""
       data-ring-chain="off"
+      data-over-text={overWords && seat === null ? "true" : undefined}
       onClick={use}
     >
       <span className="wp-return-win">

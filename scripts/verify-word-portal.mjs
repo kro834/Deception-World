@@ -19,6 +19,9 @@
 //   shows; a window opened from the keyboard goes on a click; the focus ring is
 //   on the words; every name is a 44 px target; the way back sits clear of the
 //   record's words.
+//   Lead fixes at integration: the partner's window holds its call back; the
+//   way back, where it keeps to the screen's corner, dims over body text as
+//   the zeus button does and is whole again under a pointer.
 //   Every step checks for horizontal overflow; any console error fails.
 // Prints "word portal: ok" or exits 1.
 //   BASE_URL=http://127.0.0.1:8941 [BASE_RECORD=<json>] [RECORD=<json>] [PHASES=A,B,C,D]
@@ -364,13 +367,113 @@ const ringPlace = (page) =>
         if (q.width && q.left < b.right && q.right > b.left && q.top < b.bottom && q.bottom > b.top)
           words.push(node.nodeValue.trim().slice(0, 12));
     }
-    return { seated: ring.classList.contains("is-seated"), words: [...new Set(words)] };
+    return {
+      seated: ring.classList.contains("is-seated"),
+      words: [...new Set(words)],
+      dimmed: ring.dataset.overText === "true",
+    };
   });
 async function assertRingClear(page, label) {
   const where = await ringPlace(page);
-  if (where.seated) assert.deepEqual(where.words, [], `${label}: the ring covers words`);
+  if (where.seated) {
+    assert.deepEqual(where.words, [], `${label}: the ring covers words`);
+    assert.equal(where.dimmed, false, `${label}: a seated ring never dims`);
+  }
   else console.log(`note ${label}: no seat on this record, the ring is at the corner over [${where.words.join(", ")}]`);
   return where;
+}
+/**
+ * The way back in the screen's corner (a record with no seat for it): resting
+ * over body text it dims, as the zeus button does (owner 2026-11-26), it is
+ * whole again under a pointer, and whole where no words lie under it. Read in
+ * full motion, after its entrance.
+ */
+async function assertCornerRingDims(page, label, capture) {
+  const look = () =>
+    page.evaluate(() => {
+      const ring = document.querySelector(".wp-return");
+      return {
+        seated: ring.classList.contains("is-seated"),
+        over: ring.dataset.overText ?? null,
+        opacity: Number(getComputedStyle(ring).opacity),
+      };
+    });
+  // A paragraph that passes under the ring: its middle to the ring's centre.
+  const under = await page.evaluate(() => {
+    const b = document.querySelector(".wp-return").getBoundingClientRect();
+    const cy = (b.top + b.bottom) / 2;
+    for (const p of document.querySelectorAll("main p")) {
+      if (p.closest("header, nav, button, a[href], [role='tab']")) continue;
+      if (!p.checkVisibility() || !p.textContent.trim()) continue;
+      const r = p.getBoundingClientRect();
+      if (r.height < 64 || r.left > b.right - 16 || r.right < b.right) continue;
+      window.scrollBy({ top: r.top + r.height / 2 - cy, behavior: "instant" });
+      return p.textContent.trim().slice(0, 12);
+    }
+    return null;
+  });
+  assert.ok(under, `${label}: no paragraph passes under the corner`);
+  await page
+    .waitForFunction(
+      () => document.querySelector(".wp-return")?.dataset.overText === "true",
+      null,
+      {
+        timeout: 4000,
+      },
+    )
+    .catch(() => undefined);
+  await page.waitForTimeout(400);
+  const dimmed = await look();
+  assert.equal(dimmed.seated, false, `${label}: the ring left the corner when the record scrolled`);
+  assert.equal(dimmed.over, "true", `${label}: over 「${under}」 the ring is not marked`);
+  assert.ok(Math.abs(dimmed.opacity - 0.58) < 0.02, `${label}: dimmed to ${dimmed.opacity}`);
+  if (capture) await shot(page, capture);
+  // Whole again under a pointer, dim again when it leaves.
+  const box = await page.locator(".wp-return").boundingBox();
+  await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
+  await page.waitForTimeout(400);
+  assert.ok((await look()).opacity > 0.98, `${label}: hovered, it stays dim`);
+  await page.mouse.move(box.x + box.width / 2, 2);
+  await page.waitForTimeout(400);
+  assert.ok(
+    Math.abs((await look()).opacity - 0.58) < 0.02,
+    `${label}: dim again after the pointer`,
+  );
+  // And whole over a spot with no words: the first stretch of the record with
+  // nothing written under the corner.
+  const clear = await page.evaluate(() => {
+    const b = document.querySelector(".wp-return").getBoundingClientRect();
+    const spans = [];
+    const range = document.createRange();
+    const walker = document.createTreeWalker(document.querySelector("main"), NodeFilter.SHOW_TEXT);
+    for (let node = walker.nextNode(); node; node = walker.nextNode()) {
+      if (!node.nodeValue.trim()) continue;
+      range.selectNodeContents(node);
+      for (const q of range.getClientRects())
+        if (q.width && q.left < b.right && q.right > b.left)
+          spans.push([q.top + scrollY, q.bottom + scrollY]);
+    }
+    spans.sort((x, y) => x[0] - y[0]);
+    const limit = document.documentElement.scrollHeight - innerHeight;
+    let written = 0;
+    for (const [top, bottom] of [...spans, [Infinity, Infinity]]) {
+      const to = written + 12 - b.top;
+      if (top - written >= b.height + 24 && to >= 0 && to <= limit) {
+        window.scrollTo({ top: to, behavior: "instant" });
+        return true;
+      }
+      written = Math.max(written, bottom);
+    }
+    return false;
+  });
+  if (!clear) return console.log(`note ${label}: no stretch of the record is free of words there`);
+  await page.waitForTimeout(700);
+  const where = await ringPlace(page);
+  if (where.seated || where.words.length)
+    return console.log(`note ${label}: words still lie under it [${where.words.join(", ")}]`);
+  const whole = await look();
+  assert.equal(whole.over, null, `${label}: marked with no words under it`);
+  assert.ok(whole.opacity > 0.98, `${label}: dim (${whole.opacity}) with no words under it`);
 }
 function assertWindow(s, label) {
   assert.equal(s.phase, "open", `${label}: phase ${s.phase}`);
@@ -695,6 +798,8 @@ async function phaseB() {
         const where = await assertRingClear(page, `${tag} ${to}`);
         if (key !== "chigiri" || W >= 375) assert.ok(where.seated, "the ring has a seat");
         await shot(page, `${tag}-arrived-${key}`);
+        if (!where.seated)
+          await assertCornerRingDims(page, `${tag} ${to}`, `${tag}-corner-ring-dimmed`);
       });
     }
     await page.goto(`${base}/world#wa-episode-01`);

@@ -187,6 +187,35 @@ test("a partner's window holds the call back: the records tell it later than the
   assert.match(heads, /tag: partner\.tag,\n(?:\s+\/\/[^\n]*\n)+\s+quotes: \[\],/);
 });
 
+test("in the corner the way back dims over the zeus button's words, by the zeus button's amount", async () => {
+  const { WORD_PORTAL_PROSE_SELECTOR } = await import("../src/lib/word-portal-return.ts");
+  const zeus = read("src/components/zeus-button.tsx");
+  const ring = read("src/lib/word-portal-return.ts");
+  assert.equal(
+    WORD_PORTAL_PROSE_SELECTOR,
+    /const ZEUS_PROSE_SELECTOR =\s*"([^"]+)";/.exec(zeus)?.[1],
+    "the words that count",
+  );
+  const skipped = /prose\.closest\("([^"]+)"\)/.exec(zeus)?.[1];
+  assert.ok(skipped && ring.includes(`prose.closest("${skipped}")`), "the words that do not");
+  const dim = (sheet, control) =>
+    new RegExp(`\\.${control}\\[data-over-text="true"\\][^{]*\\{\\s*opacity: ([\\d.]+);`).exec(
+      sheet,
+    )?.[1];
+  const amount = dim(read("src/styles-chrome-elevation.css"), "zeus-button");
+  assert.ok(amount, "the zeus button's rule");
+  assert.equal(dim(read("src/styles-word-portal.css"), "wp-return"), amount);
+  // Set only in the corner, and read at rest: no frame loop in the reader.
+  const host = read("src/components/portal/word-portal-host.tsx");
+  assert.match(host, /data-over-text=\{overWords && seat === null \? "true" : undefined\}/);
+  const reader = host.slice(
+    host.indexOf("const el = shown && seat === null"),
+    host.indexOf("if (!shown || seat === undefined)"),
+  );
+  assert.ok(reader.includes("wordPortalOverWords(el)"));
+  assert.doesNotMatch(reader, /requestAnimationFrame|setInterval/);
+});
+
 import {
   choosePlace,
   clipSize,
