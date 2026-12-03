@@ -13,6 +13,8 @@ import { TELOBOROS_FORMS, TELOBOROS_PORTRAIT_SIZES, type TeloborosForm } from "@
 import { TeloborosAssembly } from "./teloboros-assembly";
 import { TeloborosArchive, TeloborosSpecs } from "./teloboros-archive";
 import { TeloborosFinishers } from "./teloboros-finishers";
+import { TeloborosForms } from "./teloboros-forms";
+import { QuasarDisk, QuasarLimb } from "./teloboros-quasar";
 import { OVERVIEW, OVERVIEW_HEADING, TELOBOROS_NAMES, TRANSFORMATION_CALL } from "./teloboros-record";
 
 const formKeys = ["max", "ultra"] as const;
@@ -104,6 +106,7 @@ function Hero({ form, choose }: { form: TeloborosForm; choose: (form: TeloborosF
           </h1>
           <p className="tb-lead">「限界なき純粋速度」と<wbr />「戦場全域の同時制御」。</p>
         </div>
+        <QuasarDisk layer="back" />
         <figure className="tb-hero-art" ref={artRef}>
           {formKeys.filter(key => key === displayed || key === form || key === leaving).map(key => {
             const source = TELOBOROS_FORMS[key];
@@ -118,6 +121,7 @@ function Hero({ form, choose }: { form: TeloborosForm; choose: (form: TeloborosF
             );
           })}
         </figure>
+        <QuasarDisk layer="front" />
         <div className="tb-hero-controls">
           <div className="tb-hero-selection">
             <div className="tb-form-pick" role="group" aria-label="表示する形態">
@@ -162,10 +166,12 @@ export function TeloborosSaga() {
           </nav>
           <SideMenuTrigger open={menuOpen} onOpenChange={setMenuOpen} />
         </div>
+        <i className="tb-trail" aria-hidden="true"><i /></i>
       </header>
       <SideMenuLayer context="teloboros" open={menuOpen} onOpenChange={setMenuOpen} />
       <Hero form={form} choose={setForm} />
       <div className="tb-reading-band">
+        <QuasarLimb dip="down" tone="night" />
         <SagaChapterMap className="tb-chapter-map tb-inner" label="エスクエーサーの章案内" chapters={chapters} />
         <section className="tb-overview tb-inner" id="overview" aria-labelledby="tb-overview-title">
           <div className="tb-overview-intro">
@@ -181,14 +187,26 @@ export function TeloborosSaga() {
             <ol lang="en">{TRANSFORMATION_CALL.map(call => <li key={call}>{call}</li>)}</ol>
           </div>
         </section>
+        <QuasarLimb dip="up" tone="night" />
       </div>
       <TeloborosAssembly form={form} onFormChange={setForm} />
-      <TeloborosSpecs form={form} />
+      <TeloborosForms form={form} onFormChange={setForm} />
+      <div className="tb-instrument-band">
+        <QuasarLimb dip="down" tone="line" />
+        <TeloborosSpecs form={form} />
+      </div>
       <TeloborosFinishers />
-      <div className="tb-reading-band"><TeloborosArchive /></div>
+      <div className="tb-reading-band">
+        <QuasarLimb dip="down" tone="night" />
+        <TeloborosArchive />
+        <QuasarLimb dip="up" tone="night" />
+      </div>
       <footer className="tb-footer tb-inner">
-        <img className="tb-footer-art" src="/teloboros-saga/armor.webp" width={1024} height={1536} alt=""
-          aria-hidden="true" loading="lazy" decoding="async" />
+        <span className="tb-footer-figure" aria-hidden="true">
+          {/* The closing figure is the chosen form too. */}
+          <img className="tb-footer-art" src={form === "ultra" ? "/teloboros-saga/ultra-armor.webp" : "/teloboros-saga/armor.webp"} width={1024} height={1536} alt=""
+            loading="lazy" decoding="async" />
+        </span>
         <GuardedLink to="/riders/saga" assets={[]} className="tb-dossier-link">
           月城悠真の人物資料へ <span aria-hidden="true">↗</span>
         </GuardedLink>

@@ -1,5 +1,7 @@
+import type { CSSProperties } from "react";
 import type { TeloborosForm } from "@/lib/teloboros-artwork";
 
+import { gauges } from "./teloboros-gauge";
 import {
   type TeloborosArchiveBlock,
   TELOBOROS_ARCHIVE_SECTIONS,
@@ -20,6 +22,14 @@ function groupBlocks(blocks: readonly TeloborosArchiveBlock[]) {
 }
 
 const SPEC_FORMS = ["max", "ultra"] as const satisfies readonly TeloborosForm[];
+
+// The table as an instrument (2026-12-03): under each pair of values a streak
+// drawn to scale from the owner's own numbers (teloboros-gauge.ts). No text is
+// added and the cells keep their whole text.
+const gaugeProps = (value: number | "open") =>
+  value === "open"
+    ? { "data-gauge": "open" }
+    : { "data-gauge": "", style: { "--tb-gauge": value } as CSSProperties };
 const SPECS_TITLE = "性能比較";
 const ARCHIVE_TITLE = "設定資料";
 
@@ -51,8 +61,8 @@ export function TeloborosSpecs({ form }: { form: TeloborosForm }) {
                     <td colSpan={2}>{row.normal}</td>
                   ) : (
                     <>
-                      <td>{row.normal}</td>
-                      <td>{row.ultra}</td>
+                      <td {...gaugeProps(gauges(row.normal, row.ultra)[0])}>{row.normal}</td>
+                      <td {...gaugeProps(gauges(row.normal, row.ultra)[1])}>{row.ultra}</td>
                     </>
                   )}
                 </tr>
