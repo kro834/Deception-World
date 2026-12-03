@@ -1153,7 +1153,7 @@ const paths: Record<string, DiscussionTarget> = {
   "/teloboros-rx-suit-20261203/undersuit.webp": "image:asset-teloboros-rx-suit-20261203--undersuit-13c88e4b0b2c8054fb3fb79a1d145100",
   "/teloboros-saga/armor-small.webp": "image:asset-teloboros-saga--armor-61e942e6f342c5a642fd8cbf4ece6447",
   "/teloboros-saga/armor.webp": "image:asset-teloboros-saga--armor-61e942e6f342c5a642fd8cbf4ece6447",
-  "/teloboros-saga/bit.webp": "image:asset-teloboros-saga--bit-f6aa5ac4f5999ba95a3d0aefe056f893",
+  "/teloboros-saga/bit.webp": "image:asset-teloboros-saga--bit-fd19c85e77e598b0253068023fc54df9",
   "/teloboros-saga/max-portrait-640.webp": "image:asset-teloboros-saga--max-portrait-6a6fdbf34a7c36fe0ed73d59be96c6d8",
   "/teloboros-saga/max-portrait.webp": "image:asset-teloboros-saga--max-portrait-6a6fdbf34a7c36fe0ed73d59be96c6d8",
   "/teloboros-saga/menu.webp": "image:asset-teloboros-saga--menu-b8cacf7a9b0182fd3bb08e0958164a0b",
