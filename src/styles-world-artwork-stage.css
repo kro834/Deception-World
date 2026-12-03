@@ -1809,26 +1809,8 @@ html[data-family="world"]:root
   }
 }
 
-/* ---------- 4b. Phones: the poster takes its own 2:3 at full width ---------- */
-@media (max-width: 719px) and (orientation: portrait) {
-  html[data-family="world"] #top.world-artwork-hero .artwork-stage__visual {
-    container-type: inline-size;
-  }
-
-  html[data-family="world"] #top.world-artwork-hero .artwork-stage__aperture {
-    height: calc((100cqi - 2 * var(--poster-mat, 10px)) * 1.5 + 2 * var(--poster-mat, 10px));
-  }
-
-  html[data-family="world"] #top.world-artwork-hero .world-poster-media {
-    --poster-mat: 10px;
-  }
-
-  /* The print fills its 2:3 mat instead of keeping its intrinsic size. */
-  html[data-family="world"] #top.world-artwork-hero .world-stage-image {
-    width: 100%;
-    height: 100%;
-  }
-}
+/* ---------- 4b. Phones: removed (12-03). The owner kept the phone-portrait
+   poster fit of 249733c8 (see the 11-26 brush-up note above), so phones keep it. */
 
 /* ---------- 4c. Phone nav: the 820 capsule, scaled down ---------- */
 html[data-family="world"]:root
