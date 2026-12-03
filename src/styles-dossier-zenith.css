@@ -4855,6 +4855,7 @@ html[data-family="dossier"]
       > .manager-pagination-index
       > .dossier-index-return {
       border-color: transparent;
+      box-shadow: none;
       background:
         linear-gradient(
             180deg,
@@ -4941,6 +4942,7 @@ html[data-family="dossier"]:not(#p3):not(#p3)
   main.manager-page.manager-page:not(.is-sovereign, .ciel-dossier-page, .dante-page)
   > .manager-pagination {
   border-top-color: transparent;
+  box-shadow: 0 20px 58px rgb(0 0 0 / 32%);
 }
 
 html[data-family="dossier"]:not(#p3):not(#p3)
@@ -5202,8 +5204,9 @@ html[data-family="dossier"]:not(#p3):not(#p3)
   letter-spacing: 0.02em;
 }
 
-/* On the split stage the lead keeps its former line box, so the card and
-   the tab bar under it stay where they were. */
+/* On the split stage the lead keeps its former line box (never under
+   1.4em), so at 1440 the card and the tab bar under it stay where they
+   were. */
 @supports (grid-template-rows: subgrid) {
   @media (min-width: 1100px) and (min-height: 540px),
     (min-width: 900px) and (min-height: 600px) and (orientation: landscape) {
@@ -5213,7 +5216,7 @@ html[data-family="dossier"]:not(#p3):not(#p3)
       #dossier-profile
       .manager-quotes
       q:first-child {
-      line-height: calc(1.6 * clamp(16px, 1.28vw, 19px));
+      line-height: max(1.4em, calc(1.6 * clamp(16px, 1.28vw, 19px)));
     }
   }
 }

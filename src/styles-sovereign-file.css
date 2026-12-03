@@ -1666,6 +1666,7 @@ main.manager-page.is-sovereign > .manager-pagination::before {
 
 html[data-family="dossier"]:not(#p3):not(#p3) main.manager-page.is-sovereign > .manager-pagination {
   border-top-color: transparent;
+  box-shadow: 0 20px 58px rgb(0 0 0 / 32%);
 }
 
 main.manager-page.is-sovereign > .manager-pagination > a {
