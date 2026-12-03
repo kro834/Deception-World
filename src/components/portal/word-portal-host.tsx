@@ -246,19 +246,29 @@ function WordPortalReturn({
       return;
     }
     let timer = 0;
+    // Until this moment the words under the ring may still be arriving.
+    let landing = 0;
     const read = () => {
       window.clearTimeout(timer);
       timer = 0;
       setOverWords(wordPortalOverWords(el));
     };
-    const after = (ms: number) => () => {
+    // One pending read. A scroll's shorter wait, or its end, never brings it
+    // ahead of a part or a fold that is still landing: the orbit scrolls to
+    // the top as it switches parts, and that read would see the gap.
+    const within = (ms: number) => {
       window.clearTimeout(timer);
-      timer = window.setTimeout(read, ms);
+      timer = window.setTimeout(read, Math.max(ms, landing - performance.now()));
     };
-    const scrolled = after(140);
+    const scrolled = () => within(140);
+    // Where the engine reports a scroll's end, that cuts the wait short.
+    const ended = () => within(0);
     // A fold can open with its height animating, and a part comes in with its
     // own entrance: read once it has landed.
-    const folded = after(260);
+    const folded = () => {
+      landing = performance.now() + 260;
+      within(260);
+    };
     read();
     // Taking the corner is often the orbit's part switch, whose words land
     // after it: read once more when they have.
@@ -268,15 +278,14 @@ function WordPortalReturn({
     if (orbit) switched.observe(orbit, { attributes: true, attributeFilter: ["data-part"] });
     window.addEventListener("scroll", scrolled, { passive: true });
     window.addEventListener("resize", scrolled, { passive: true });
-    // Where the engine reports a scroll's end, that cuts the wait short.
-    if ("onscrollend" in window) window.addEventListener("scrollend", read, { passive: true });
+    if ("onscrollend" in window) window.addEventListener("scrollend", ended, { passive: true });
     document.addEventListener("toggle", folded, true);
     return () => {
       window.clearTimeout(timer);
       switched.disconnect();
       window.removeEventListener("scroll", scrolled);
       window.removeEventListener("resize", scrolled);
-      window.removeEventListener("scrollend", read);
+      window.removeEventListener("scrollend", ended);
       document.removeEventListener("toggle", folded, true);
     };
   }, [shown, seat, stacked]);
