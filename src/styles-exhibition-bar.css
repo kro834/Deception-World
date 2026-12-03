@@ -402,3 +402,202 @@ html[data-family="gallery"] body .gallery-page.exhibition-page:not(#p2#p2#p2#p2)
     -webkit-text-fill-color: CanvasText;
   }
 }
+
+/* ---------------------------------------------------------------
+   The room (2026-12-03, P2). The 3D room is relit in
+   src/lib/exhibition-studio-renderer.ts (light and colour constants only);
+   here: the ground under it, a static vignette over the canvas, the halo
+   kept clear of every control, one segmented view switcher, and the
+   titles and numerals in the family's type.
+   --------------------------------------------------------------- */
+
+html[data-family="gallery"]
+  body
+  .gallery-page.exhibition-page:not(#p2#p2#p2#p2)
+  > main.exhibition-room.exhibition-room-curated {
+  background:
+    radial-gradient(60% 420px at 30% 0%, rgb(222 186 122 / 0.1), transparent 76%),
+    linear-gradient(180deg, #0a1220 0, #070b14 640px, #05070d 1600px);
+  background-repeat: no-repeat;
+}
+
+/* Static vignette over the canvas: the walls fall away, the frame holds. */
+html[data-family="gallery"]
+  body
+  .gallery-page.exhibition-page:not(#p2#p2#p2#p2)
+  .exhibition-room-view
+  .exhibition-studio-stage::after {
+  box-shadow:
+    inset 0 0 0 4px rgb(4 7 13 / 0.86),
+    inset 0 0 0 5px rgb(244 216 162 / 0.3),
+    inset 0 0 clamp(60px, 9vw, 140px) clamp(14px, 2.4vw, 40px) rgb(3 4 7 / 0.62);
+}
+
+/* The halo: behind the title only, never across a control. Left of the
+   title on wide screens (the entrances stand at the right); at the top
+   right on phones (the entrances stand under the title). */
+html[data-family="gallery"]
+  body
+  .gallery-page.exhibition-page:not(#p2#p2#p2#p2)
+  .exhibition-room-heading
+  > .exhibition-ring-halo {
+  top: -24px;
+  right: auto;
+  left: clamp(-140px, -7vw, -60px);
+  width: clamp(240px, 24vw, 340px);
+  margin-top: 0;
+  opacity: 0.55;
+}
+
+@media (max-width: 760px) {
+  html[data-family="gallery"]
+    body
+    .gallery-page.exhibition-page:not(#p2#p2#p2#p2)
+    .exhibition-room-heading
+    > .exhibition-ring-halo {
+    top: -24px;
+    right: -40px;
+    left: auto;
+    width: 100px;
+    margin-top: 0;
+  }
+}
+
+/* One segmented control: three views and the original, even cells
+   (four across, two by two on phones). */
+html[data-family="gallery"]
+  body
+  .gallery-page.exhibition-page:not(#p2#p2#p2#p2)
+  .exhibition-room-curated
+  .exhibition-studio-tools {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 4px;
+  max-width: 640px;
+  margin: 14px auto 0;
+  padding: 4px;
+  border: 1px solid rgb(255 255 255 / 0.09);
+  border-radius: 16px !important;
+  background: linear-gradient(180deg, rgb(15 22 36 / 0.92), rgb(7 11 20 / 0.96));
+  box-shadow:
+    inset 0 1px 0 rgb(255 255 255 / 0.06),
+    0 14px 30px -20px rgb(0 0 0 / 0.9);
+}
+
+html[data-family="gallery"]
+  body
+  .gallery-page.exhibition-page:not(#p2#p2#p2#p2)
+  .exhibition-room-curated
+  .exhibition-studio-tools
+  > [role="group"] {
+  display: contents;
+}
+
+html[data-family="gallery"]
+  body
+  .gallery-page.exhibition-page:not(#p2#p2#p2#p2)
+  .exhibition-room-curated
+  .exhibition-studio-tools
+  button {
+  width: 100%;
+  min-width: 0;
+  min-height: 44px;
+  padding: 8px 6px;
+  border: 1px solid transparent;
+  border-radius: 12px !important;
+  background: transparent;
+  box-shadow: none !important;
+  color: #d8dee8;
+  font-size: 13px;
+  font-weight: 600;
+  font-feature-settings: "palt" 1;
+  letter-spacing: 0.06em;
+  white-space: nowrap;
+}
+
+html[data-family="gallery"]
+  body
+  .gallery-page.exhibition-page:not(#p2#p2#p2#p2)
+  .exhibition-room-curated
+  .exhibition-studio-tools
+  button[aria-pressed="true"] {
+  border-color: rgb(252 232 186 / 0.7);
+  background: linear-gradient(180deg, #fbf1dc 0%, #e8cd95 55%, #c9a466 100%);
+  box-shadow:
+    inset 0 1px 0 #fff,
+    0 6px 16px -8px rgb(232 200 140 / 0.7) !important;
+  color: #11151d;
+}
+
+html[data-family="gallery"]
+  body
+  .gallery-page.exhibition-page:not(#p2#p2#p2#p2)
+  .exhibition-room-curated
+  .exhibition-studio-tools
+  button:disabled {
+  opacity: 0.5;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  html[data-family="gallery"]
+    body
+    .gallery-page.exhibition-page:not(#p2#p2#p2#p2)
+    .exhibition-room-curated
+    .exhibition-studio-tools
+    button:not([aria-pressed="true"]):enabled:hover {
+    border-color: rgb(255 255 255 / 0.14);
+    background: rgb(255 255 255 / 0.05);
+    color: #fff;
+  }
+}
+
+@media (max-width: 540px) {
+  html[data-family="gallery"]
+    body
+    .gallery-page.exhibition-page:not(#p2#p2#p2#p2)
+    .exhibition-room-curated
+    .exhibition-studio-tools {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+/* The room's other titles take the family's mincho fill. */
+html[data-family="gallery"]
+  body
+  .gallery-page.exhibition-page:not(#p2#p2#p2#p2)
+  .exhibition-room-curated
+  :is(.exhibition-shelf-heading h2, .exhibition-room-work-title h2) {
+  background-image: var(--p2-title-fill);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  -webkit-text-fill-color: transparent;
+  font-weight: 600;
+  font-feature-settings: "palt" 1, "kern" 1;
+  letter-spacing: 0.02em;
+  line-break: strict;
+  text-shadow: none;
+  text-wrap: balance;
+}
+
+@media (forced-colors: active) {
+  html[data-family="gallery"]
+    body
+    .gallery-page.exhibition-page:not(#p2#p2#p2#p2)
+    .exhibition-room-curated
+    :is(.exhibition-shelf-heading h2, .exhibition-room-work-title h2) {
+    background: none;
+    color: CanvasText;
+    -webkit-text-fill-color: CanvasText;
+  }
+
+  html[data-family="gallery"]
+    body
+    .gallery-page.exhibition-page:not(#p2#p2#p2#p2)
+    .exhibition-room-curated
+    .exhibition-studio-tools
+    button[aria-pressed="true"] {
+    background: Highlight;
+    color: HighlightText;
+  }
+}
