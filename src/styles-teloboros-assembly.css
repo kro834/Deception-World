@@ -227,7 +227,7 @@ html[data-mode="world"]:not([data-loading]):not([data-dialog-open]):not([data-ra
 /* The other still tiers (explicit economy, forced colours) are the same
    one-screen document: the finished art, every phase on its buttons. */
 .tb-assembly[data-enhanced="true"][data-reduced="true"] { min-height: 0; }
-.tb-assembly[data-enhanced="true"][data-reduced="true"] .tb-assembly__sticky { position: relative; }
+.tb-assembly[data-enhanced="true"][data-reduced="true"] .tb-assembly__sticky { position: relative; top: auto; }
 .tb-assembly[data-reduced="true"] .tb-assembly__scroll-hint { display: none; }
 @media (forced-colors: active) {
   .tb-assembly button[aria-pressed="true"] { outline: 1px solid Highlight; }
