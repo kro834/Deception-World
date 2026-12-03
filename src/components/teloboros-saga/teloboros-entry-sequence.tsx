@@ -1,17 +1,21 @@
 import { useEffect, useRef, useState } from "react";
 import type { EntryPlayback } from "@/lib/entry-playback";
-import {
-  TELOBOROS_ENTRY_ART,
-  TELOBOROS_ENTRY_BIT,
-  TELOBOROS_ENTRY_END_MS,
-  waitForTeloborosEntryArt,
-} from "@/lib/teloboros-entry";
-import {
-  ENTRY_ART_HEIGHT,
-  ENTRY_ART_WIDTH,
-  createTeloborosEntryPainter,
-} from "./teloboros-entry-formation";
+import { TELOBOROS_ENTRY_CALL_AT, teloborosEntryCallUnits, teloborosEntryProgress, TELOBOROS_ENTRY_END_MS, TELOBOROS_ENTRY_LIVE_WAIT_MS } from "@/lib/teloboros-entry";
+import { TELOBOROS_RX_DRIVER_STANDIN, TELOBOROS_RX_FIGURE, TELOBOROS_RX_SIZE, TELOBOROS_RX_UNDERSUIT } from "@/lib/teloboros-rx-suit";
+import { TRANSFORMATION_CALL } from "./teloboros-record";
 import { prepareTeloborosEntryStyle } from "./teloboros-entry-style";
+
+/* REXONANCE SAGA S-QUASAR — the entry suit-up under the route cover (owner,
+   2026-12-03: 「レクソナンスサーガの装着をエスクエーサーにも適用して。…遷移アニメ
+   ーションでは遅すぎます」). Rexonance's suit-up engine with S-Quasar's suit
+   (src/lib/teloboros-rx-engine.ts), the page's own scene, on Rexonance's suit
+   clock (src/lib/teloboros-entry.ts): the undersuit with the driver worn from
+   the first frame, the core seeded, the skin over the body under the owner's
+   five calls, the helmet, the seal and the light — マックス whole as the cover
+   lifts, about 2.5 s after the press. The calls are the owner's, without the
+   【】, one a beat. The full tier only; the gate skips it otherwise. */
+
+const CALL_LINES = TRANSFORMATION_CALL.map((call) => teloborosEntryCallUnits(call));
 
 export function TeloborosEntrySequence({
   phase,
@@ -20,128 +24,137 @@ export function TeloborosEntrySequence({
   phase: "covering" | "revealing";
   playback: EntryPlayback;
 }) {
-  const stage = useRef<HTMLDivElement>(null);
-  const canvas = useRef<HTMLCanvasElement>(null);
+  const layerRef = useRef<HTMLDivElement>(null);
+  const hostRef = useRef<HTMLDivElement>(null);
   const [styled, setStyled] = useState(false);
 
   useEffect(() => {
-    const root = stage.current;
-    const surface = canvas.current;
-    if (!root || !surface) return;
-    const controller = new AbortController();
-    const { signal } = controller;
-    const armor = new Image();
-    const bit = new Image();
-    let frameId = 0;
-    let layout: ResizeObserver | undefined;
+    const layer = layerRef.current;
+    const host = hostRef.current;
+    if (!layer || !host) return;
+    let disposed = false;
+    let dispose: (() => void) | null = null;
+    let raf = 0;
+    let shown = 0;
+    let liveAt: number | null = null;
+    let finishing = false;
     const active = () => playback.state === "preparing" || playback.state === "playing";
-    if (active()) {
-      const style = prepareTeloborosEntryStyle().then((loaded) => {
-        if (!signal.aborted && loaded) setStyled(true);
-        return loaded;
+    void prepareTeloborosEntryStyle().then((loaded) => {
+      if (!disposed && loaded) setStyled(true);
+    });
+    void import("@/lib/teloboros-rx-engine").then(
+      (engine) => {
+        if (disposed || !active()) return;
+        dispose = engine.mountTeloborosRxEngine(host, () => shown);
+      },
+      () => {
+        if (!disposed) playback.fail();
+      },
+    );
+    const lines = [...layer.querySelectorAll<HTMLElement>(".tbe-line")];
+    const chips = lines.map((line) => [...line.querySelectorAll<HTMLElement>(".tbe-chip")]);
+    const frame = (now: number) => {
+      raf = 0;
+      if (disposed || !active()) return;
+      if (host.dataset.rznLoad === "error") {
+        playback.fail();
+        return;
+      }
+      const elapsed = playback.frame(now);
+      if (elapsed === null) return;
+      if (layer.dataset.playback !== "playing") layer.dataset.playback = "playing";
+      // The suit's clock starts when the engine has drawn its first frame
+      // (the gate warms it ahead); the stand-ins hold until then. An engine
+      // that is not live in time gives way to the finished figure.
+      const live = host.dataset.rznState === "live" && host.dataset.rznDrawnAt !== undefined && !host.dataset.rznArming;
+      if (live && liveAt === null) liveAt = elapsed;
+      if (liveAt === null && elapsed >= TELOBOROS_ENTRY_LIVE_WAIT_MS) {
+        liveAt = elapsed;
+        layer.dataset.fallback = "true";
+      }
+      const t = liveAt === null ? 0 : elapsed - liveAt;
+      shown = teloborosEntryProgress(t);
+      host.dispatchEvent(new Event("rexonance:assembly-frame"));
+      let line = 0;
+      TELOBOROS_ENTRY_CALL_AT.forEach((at, index) => {
+        if (t >= at) line = index;
       });
-      void Promise.all([
-        style,
-        waitForTeloborosEntryArt(armor, TELOBOROS_ENTRY_ART, signal),
-        waitForTeloborosEntryArt(bit, TELOBOROS_ENTRY_BIT, signal),
-      ]).then(([css, armorReady, bitReady]) => {
-        if (signal.aborted || !active()) return;
-        if (!css || !armorReady || !bitReady) {
-          playback.fail();
-          return;
-        }
-        const context = surface.getContext("2d");
-        if (!context) {
-          playback.fail();
-          return;
-        }
-        const paint = createTeloborosEntryPainter(context, armor, bit);
-        let width = 0;
-        let height = 0;
-        let elapsed = 0;
-        let paintedEnd = false;
-        let scale = 1;
-        let offsetX = 0;
-        let offsetY = 0;
-
-        const draw = () => {
-          context.resetTransform();
-          context.clearRect(0, 0, surface.width, surface.height);
-          context.setTransform(scale, 0, 0, scale, offsetX, offsetY);
-          paint(elapsed);
-        };
-        const resize = () => {
-          const dpr = Math.min(window.devicePixelRatio || 1, 1.5);
-          width = surface.clientWidth;
-          height = surface.clientHeight;
-          if (!width || !height) return;
-          surface.width = Math.round(width * dpr);
-          surface.height = Math.round(height * dpr);
-          const portrait = width < 560 && height > 420;
-          const figureHeight = Math.min(height * (portrait ? 0.71 : 0.75), 660, width * 1.34);
-          const bottom = portrait
-            ? Math.max(113, Math.min(height * 0.18, 138))
-            : Math.max(56, Math.min(height * 0.13, 113));
-          scale = figureHeight / ENTRY_ART_HEIGHT * dpr;
-          offsetX = (width * dpr - ENTRY_ART_WIDTH * scale) / 2;
-          offsetY = height * dpr - ENTRY_ART_HEIGHT * scale - bottom * dpr;
-          draw();
-        };
-
-        const frame = (now: number) => {
-          if (signal.aborted || !active() || document.hidden) return;
-          if (width && height) {
-            const elapsedFrame = playback.frame(now);
-            if (elapsedFrame === null) return;
-            if (elapsedFrame === 0) root.dataset.entryMotion = "playing";
-            elapsed = elapsedFrame;
-            draw();
-            // Leave the completed artwork on a painted frame before releasing
-            // the cover. The original image has already held for 590 ms.
-            if (paintedEnd) {
-              playback.complete();
-              return;
-            }
-            paintedEnd = elapsed >= TELOBOROS_ENTRY_END_MS;
-          }
-          frameId = window.requestAnimationFrame(frame);
-        };
-
-        resize();
-        layout = new ResizeObserver(resize);
-        layout.observe(surface);
-        frameId = window.requestAnimationFrame(frame);
-      }).catch(() => {
-        if (!signal.aborted && active()) playback.fail();
+      lines.forEach((element, index) => {
+        element.dataset.cue = index === line ? "on" : index < line ? "done" : "";
+        const units = chips[index];
+        if (units.length < 2) return;
+        // The chant's units light one by one through its beat.
+        const from = TELOBOROS_ENTRY_CALL_AT[index];
+        const to = TELOBOROS_ENTRY_CALL_AT[index + 1] ?? TELOBOROS_ENTRY_END_MS;
+        const step = (to - from) / (units.length + 0.5);
+        units.forEach((unit, unitIndex) => {
+          if (t >= from + unitIndex * step) unit.dataset.cue = "on";
+          else delete unit.dataset.cue;
+        });
       });
-    }
-
+      if (t < TELOBOROS_ENTRY_END_MS) {
+        raf = window.requestAnimationFrame(frame);
+        return;
+      }
+      if (finishing) return;
+      finishing = true;
+      // Give the engine the last frame and a paint before uncovering.
+      raf = window.requestAnimationFrame(() => {
+        raf = window.requestAnimationFrame(() => {
+          if (disposed) return;
+          layer.dataset.playback = "complete";
+          playback.complete();
+        });
+      });
+    };
+    const visibility = () => {
+      if (document.hidden) {
+        playback.pause();
+        if (raf) window.cancelAnimationFrame(raf);
+        raf = 0;
+      } else {
+        playback.resume();
+        if (!raf && !finishing) raf = window.requestAnimationFrame(frame);
+      }
+    };
+    document.addEventListener("visibilitychange", visibility);
+    raf = window.requestAnimationFrame(frame);
     return () => {
-      controller.abort();
-      window.cancelAnimationFrame(frameId);
-      layout?.disconnect();
+      disposed = true;
+      if (raf) window.cancelAnimationFrame(raf);
+      document.removeEventListener("visibilitychange", visibility);
+      dispose?.();
     };
   }, [playback]);
 
   return (
     <div
-      ref={stage}
+      ref={layerRef}
       className={"tbe-entry is-" + phase}
+      data-playback="preparing"
+      data-styled={styled || undefined}
       aria-hidden="true"
       style={{ position: "absolute", inset: 0, backgroundColor: "#040b16" }}
     >
-      <canvas ref={canvas} className="tbe-art" />
-      {styled && (
-        <>
-          <div className="tbe-flow">
-            <span className="tbe-origin">自己共鳴</span>
-            <span className="tbe-bridge"><i /><small>単方向異相変換</small></span>
-            <span className="tbe-approval">APPROVE</span>
-          </div>
-          <span className="tbe-title"><b>REXONANCE SAGA S-QUASAR</b></span>
-          <span className="tbe-preparing">信号照合中</span>
-        </>
-      )}
+      <div ref={hostRef} className="tbe-engine" data-form="standard">
+        <div className="rzn-frame">
+          <img className="tbe-figure" src={TELOBOROS_RX_FIGURE} alt="" width={TELOBOROS_RX_SIZE.width} height={TELOBOROS_RX_SIZE.height} decoding="async" />
+          <img className="rzn-under" src={TELOBOROS_RX_UNDERSUIT} alt="" width={TELOBOROS_RX_SIZE.width} height={TELOBOROS_RX_SIZE.height} decoding="async" />
+          <img className="rzn-driver-standin" src={TELOBOROS_RX_DRIVER_STANDIN} alt="" width={TELOBOROS_RX_SIZE.width} height={TELOBOROS_RX_SIZE.height} decoding="async" />
+          <canvas className="rzn-canvas" width={0} height={0} />
+        </div>
+      </div>
+      <ol className="tbe-calls" lang="en">
+        {CALL_LINES.map((units, index) => (
+          <li key={index} className="tbe-line" data-chant={units.length > 1 || undefined}>
+            {units.map((unit, unitIndex) => (
+              <span key={unitIndex} className="tbe-chip">
+                {unit}
+              </span>
+            ))}
+          </li>
+        ))}
+      </ol>
     </div>
   );
 }

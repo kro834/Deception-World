@@ -1,5 +1,16 @@
-/* Loaded on entry intent. The shared gate stays fixed while this surface
-   carries the image and its 560 ms hand-over. */
+/* REXONANCE SAGA S-QUASAR — the entry suit-up under the route cover
+   (teloboros-entry-sequence.tsx). Loaded on entry intent: the gate is
+   global and the page's own sheets are not on the departure page. The
+   figure is Rexonance's suit-up engine; this sheet only places it, its
+   stand-ins and the owner's calls. Opacity and transforms only. */
+@font-face {
+  font-family: "Teloboros Display";
+  src: url("/fonts/rexonance-forge-20261016.woff2") format("woff2");
+  font-weight: 300 800;
+  font-display: swap;
+  unicode-range: U+0020-007E, U+00B7, U+00D7, U+2212;
+}
+
 html body .load-gate.is-teloboros-dive.is-teloboros-calls {
   background: transparent !important;
   animation: none !important;
@@ -14,245 +25,165 @@ html body .load-gate.is-teloboros-dive.is-teloboros-calls {
   pointer-events: none;
   color: #e9f8ff;
   background-image:
-    radial-gradient(ellipse at 50% 47%, rgb(24 71 126 / 0.35), transparent 54%),
-    radial-gradient(ellipse at 64% 87%, rgb(98 25 49 / 0.22), transparent 55%);
-}
-
-.tbe-entry::before {
-  position: absolute;
-  inset: 0;
-  content: "";
-  background:
-    repeating-linear-gradient(90deg, transparent 0 79px, rgb(134 198 232 / 0.08) 79px 80px),
-    repeating-linear-gradient(0deg, transparent 0 79px, rgb(134 198 232 / 0.08) 79px 80px);
-  mask-image: radial-gradient(ellipse at 50% 44%, black, transparent 70%);
+    radial-gradient(44% 56% at 62% 50%, rgb(40 112 200 / 0.22), transparent 70%),
+    radial-gradient(60% 40% at 30% 90%, rgb(98 52 170 / 0.16), transparent 70%),
+    linear-gradient(180deg, #030914, #040b18 70%, #02060e);
 }
 
 .tbe-entry.is-revealing {
   opacity: 0;
-  transition: opacity var(--dwc-reveal, 560ms) cubic-bezier(0.3, 0, 0.2, 1);
+  transition: opacity var(--dwc-reveal, 360ms) cubic-bezier(0.3, 0, 0.2, 1);
 }
 
-.tbe-art {
+/* The figure's box: the art's own 2 : 3, right of centre on wide screens. */
+.tbe-engine {
+  position: absolute;
+  left: 62%;
+  bottom: 4%;
+  height: 90%;
+  aspect-ratio: 2 / 3;
+  translate: -50% 0;
+}
+.tbe-engine > .rzn-frame,
+.tbe-engine :is(.rzn-under, .rzn-driver-standin, .rzn-canvas, .rzn-field, .tbe-figure) {
   position: absolute;
   inset: 0;
+  display: block;
   width: 100%;
   height: 100%;
+  margin: 0;
+  object-fit: contain;
 }
-
-.tbe-flow {
-  position: absolute;
-  z-index: 1;
-  top: max(24px, 9vh);
-  left: 50%;
-  display: flex;
-  align-items: center;
-  width: min(88vw, 511px);
-  gap: clamp(10px, 3vw, 26px);
-  translate: -50% 0;
-  opacity: 0;
-  font-family: "Zen Kaku Gothic New", "Noto Sans JP", sans-serif;
+.tbe-engine .rzn-canvas {
+  --rzn-fig-h: 1;
+  --rzn-fig-w: 1;
+  --rzn-fig-b: 0.0001;
+  --rzn-fig-x: 0.5;
+  display: none;
 }
-
-.tbe-entry[data-entry-motion="playing"] .tbe-flow {
-  animation: tbe-flow 1620ms linear both;
+.tbe-engine[data-rzn-state="live"] .rzn-canvas {
+  display: block;
 }
-
-.tbe-origin,
-.tbe-approval {
-  flex: none;
-  font-size: clamp(0.8rem, 2.1vw, 1.08rem);
-  font-weight: 700;
-  letter-spacing: 0.11em;
-  white-space: nowrap;
-}
-
-.tbe-origin {
-  color: #d4f3ff;
-  text-shadow: 0 0 24px rgb(82 177 255 / 0.5);
-}
-
-.tbe-bridge {
-  position: relative;
-  display: grid;
-  flex: 1 1 auto;
-  align-items: center;
-  min-width: 55px;
-  height: 34px;
-  color: #aac5d8;
-}
-
-.tbe-bridge::before,
-.tbe-bridge::after {
-  position: absolute;
-  content: "";
-}
-
-.tbe-bridge::before {
-  top: 15px;
-  right: 0;
-  left: 0;
-  height: 1px;
-  background: linear-gradient(90deg, #6edbff, #bdddf8 52%, #ff6a8c);
-  box-shadow: 0 0 9px rgb(94 190 255 / 0.4);
-}
-
-.tbe-bridge::after {
-  top: 11px;
-  right: 0;
-  width: 8px;
-  height: 8px;
-  border-top: 1px solid #ff95ab;
-  border-right: 1px solid #ff95ab;
-  rotate: 45deg;
-}
-
-.tbe-bridge i {
-  position: absolute;
-  z-index: 1;
-  top: 12px;
-  left: 0;
-  width: 25px;
-  height: 7px;
-  border-radius: 50%;
-  background: radial-gradient(ellipse, #effaff, rgb(147 217 255 / 0) 75%);
+.tbe-engine[data-rzn-state="live"][data-rzn-arming="under"] :is(.rzn-canvas, .rzn-field) {
   opacity: 0;
 }
-
-.tbe-bridge small {
-  position: absolute;
-  top: 23px;
-  left: 50%;
-  width: max-content;
-  translate: -50% 0;
-  font-size: clamp(0.58rem, 1.4vw, 0.7rem);
-  letter-spacing: 0.11em;
+.tbe-engine :is(.rzn-under, .rzn-driver-standin) {
+  display: none;
 }
-
-.tbe-entry[data-entry-motion="playing"] .tbe-bridge i {
-  animation: tbe-signal 610ms cubic-bezier(0.23, 0.72, 0.25, 1) 100ms both;
+.tbe-engine .rzn-under {
+  opacity: 0.3;
 }
-
-.tbe-approval {
-  color: #ffc1cd;
+.tbe-engine:is(:not([data-rzn-state="live"]), [data-rzn-arming="under"]) :is(.rzn-under, .rzn-driver-standin) {
+  display: block;
+}
+/* The finished figure: only where the engine could not join in time. */
+.tbe-figure {
   opacity: 0;
-  text-shadow: 0 0 19px rgb(255 102 140 / 0.65);
+}
+.tbe-entry[data-fallback] .tbe-figure {
+  opacity: 1;
+  transition: opacity 600ms ease;
+}
+.tbe-entry[data-fallback] .tbe-engine :is(.rzn-canvas, .rzn-field, .rzn-under, .rzn-driver-standin) {
+  display: none;
 }
 
-.tbe-entry[data-entry-motion="playing"] .tbe-approval {
-  animation: tbe-approve 390ms cubic-bezier(0.2, 1, 0.4, 1) 690ms both;
-}
-
-.tbe-title {
+/* The owner's calls, one a beat, set large at the left; each gives way to
+   the next. The chant's units light one by one. */
+.tbe-calls {
   position: absolute;
-  right: 0;
-  bottom: clamp(19px, 4vh, 46px);
-  left: 0;
-  opacity: 0;
-  text-align: center;
-  text-shadow: 0 0 19px rgb(74 147 223 / 0.58), 0 2px 8px #01040b;
-}
-
-.tbe-title b {
-  font-family: "Arial Narrow", "Helvetica Neue", sans-serif;
-  font-size: clamp(1.2rem, 3.6vw, 2.5rem);
-  font-weight: 900;
-  letter-spacing: 0.13em;
-  white-space: nowrap;
-}
-
-.tbe-entry[data-entry-motion="playing"] .tbe-title {
-  animation: tbe-title 440ms ease-out 4030ms both;
-}
-
-.tbe-preparing {
-  position: absolute;
+  left: clamp(24px, 6vw, 112px);
   top: 50%;
-  left: 50%;
-  translate: -50% -50%;
-  color: #b4d5e6;
-  font-size: 0.76rem;
-  letter-spacing: 0.18em;
+  width: min(36vw, 620px);
+  height: 0;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.tbe-line {
+  position: absolute;
+  left: 0;
+  top: 0;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 0.3em;
+  font: 640 clamp(30px, 4vw, 76px) / 1.06 "Teloboros Display", "Helvetica Neue", Arial, sans-serif;
+  letter-spacing: 0.01em;
+  opacity: 0;
+  transform: translateY(-36%);
+  transition:
+    opacity 0.22s ease,
+    transform 0.42s cubic-bezier(0.2, 0.7, 0.1, 1);
+}
+.tbe-line[data-chant] {
+  flex-direction: column;
+  font-size: clamp(28px, 3.6vw, 66px);
+}
+.tbe-line[data-cue="on"] {
+  opacity: 1;
+  transform: translateY(-50%);
+}
+.tbe-line[data-cue="done"] {
+  opacity: 0;
+  transform: translateY(-64%);
+  transition-duration: 0.14s, 0.28s;
+}
+.tbe-chip {
   white-space: nowrap;
+  overflow-wrap: anywhere;
+  color: transparent;
+  background: linear-gradient(100deg, #ffffff 8%, #a9e2ff 46%, #6fb8ff 70%, #ffdca0);
+  -webkit-background-clip: text;
+  background-clip: text;
+}
+.tbe-line[data-chant] .tbe-chip {
+  opacity: 0.22;
+  transition: opacity 0.16s ease;
+}
+.tbe-line[data-chant] .tbe-chip[data-cue] {
+  opacity: 1;
+}
+.tbe-line:last-child .tbe-chip {
+  background: linear-gradient(100deg, #ffffff, #d6c8ff 45%, #8fc8ff 70%, #ffd98f);
+  -webkit-background-clip: text;
+  background-clip: text;
 }
 
-.tbe-entry[data-entry-motion="playing"] .tbe-preparing,
-.tbe-entry.is-revealing .tbe-preparing {
-  visibility: hidden;
-}
-
-.is-teloboros-calls > .ffe-skip {
-  border-color: rgb(166 218 247 / 0.48);
-  background: rgb(7 17 32 / 0.82);
-  box-shadow: none;
-  color: #d8effc;
-}
-
-.is-teloboros-calls > .ffe-skip:focus-visible {
-  outline-color: #b3eeff;
-}
-
-@media (max-width: 559px) and (min-height: 421px) {
-  .tbe-flow {
-    top: max(26px, calc(env(safe-area-inset-top) + 12px));
+/* Phones (and any tall, narrow screen): the figure stands centred, the call
+   sits under it. */
+@media (max-width: 760px), (orientation: portrait) {
+  .tbe-engine {
+    left: 50%;
+    bottom: auto;
+    top: 5%;
+    height: min(66%, 150vw);
   }
-
-  .tbe-title {
-    bottom: max(69px, calc(env(safe-area-inset-bottom) + 62px));
+  .tbe-calls {
+    left: 16px;
+    right: 16px;
+    top: auto;
+    bottom: 15%;
+    width: auto;
+  }
+  .tbe-line {
+    left: 0;
+    right: 0;
+    justify-content: center;
+    text-align: center;
+    font-size: clamp(24px, 7vw, 60px);
+  }
+  .tbe-line:not([data-chant]) .tbe-chip {
+    white-space: normal;
+  }
+  .tbe-line[data-chant] {
+    align-items: center;
+    font-size: clamp(22px, 6.4vw, 50px);
   }
 }
 
-@media (max-height: 420px) {
-  .tbe-flow {
-    top: max(12px, env(safe-area-inset-top));
-  }
-
-  .tbe-title {
-    bottom: 17px;
-  }
-}
-
-@keyframes tbe-flow {
-  0%, 100% { opacity: 0; }
-  10%, 76% { opacity: 1; }
-}
-
-@keyframes tbe-signal {
-  0% { left: -4px; opacity: 0; }
-  18%, 85% { opacity: 1; }
-  100% { left: calc(100% - 12px); opacity: 0; }
-}
-
-@keyframes tbe-approve {
-  from { opacity: 0; transform: translateX(-5px); }
-  to { opacity: 1; transform: translateX(0); }
-}
-
-@keyframes tbe-title {
-  from { opacity: 0; transform: translateY(7px); }
-  to { opacity: 1; transform: translateY(0); }
-}
-
-/* Cosmic type (owner 2026-12-02): the entry lettering takes the same static
-   starfield and nebula fill as the page. Nothing here moves or flashes. */
-.tbe-entry {
-  --tbe-fill:
-    radial-gradient(circle at 20% 30%, #fff 0 .8px, transparent 1.7px) 0 0 / 43px 31px,
-    radial-gradient(circle at 70% 60%, #fff 0 .7px, transparent 1.5px) 13px 7px / 59px 37px,
-    radial-gradient(ellipse 42% 170% at 16% 35%, #c8f0ff 0, transparent 72%),
-    linear-gradient(100deg, #74b7f4, #8bd3ee 30%, #9692f2 62%, #cba6f4 84%, #7cc4ee);
-}
-@supports (background-clip: text) or (-webkit-background-clip: text) {
-  .tbe-origin,
-  .tbe-title b {
-    background: var(--tbe-fill);
-    -webkit-background-clip: text;
-    background-clip: text;
-    -webkit-text-fill-color: transparent;
-    text-shadow: 0 0 .5em rgb(86 170 255 / 30%), 0 0 1.1em rgb(150 96 255 / 20%);
-  }
-  .tbe-title b { padding-right: .14em; }
-}
 @media (forced-colors: active) {
-  .tbe-origin, .tbe-title b { background: none; -webkit-text-fill-color: currentcolor; text-shadow: none; }
+  .tbe-chip {
+    color: CanvasText;
+    background: none;
+  }
 }

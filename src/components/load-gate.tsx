@@ -135,11 +135,15 @@ const teloborosEntrySequence = createTransitionLayerLoader(
 );
 const TELOBOROS_ENTRY_STILL = "(prefers-reduced-motion: reduce), (forced-colors: active)";
 
+// S-Quasar's entry is Rexonance's suit-up engine (owner, 2026-12-03): its
+// chunk, its suit's pictures and the sequence warm on menu open and hover,
+// so the suit-up joins its clock at once.
 function warmTeloborosEntry() {
   void teloborosEntrySequence.load();
   void import("@/components/teloboros-saga/teloboros-entry-style")
     .then(({ prepareTeloborosEntryStyle }) => prepareTeloborosEntryStyle())
     .catch(() => undefined);
+  void import("@/lib/teloboros-rx-engine").catch(() => undefined);
   void preloadAssets(TELOBOROS_ENTRY_SOURCES, () => undefined, "high").catch(() => undefined);
 }
 
