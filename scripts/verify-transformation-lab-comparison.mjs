@@ -8,13 +8,13 @@ const url = new URL("/transformation-lab", base);
 const browser = await webkit.launch();
 const progress = "0.62";
 
-async function drawn(page, count) {
+async function drawn(page, count, at = progress) {
   await page.waitForFunction(
     ({ count, progress }) => {
       const engines = [...document.querySelectorAll(".lab-engine")];
       return engines.length === count && engines.every((e) => e.dataset.rznDrawnAt === progress);
     },
-    { count, progress },
+    { count, progress: at },
   );
 }
 
@@ -96,9 +96,25 @@ try {
         .getByRole("button", { name: "リアクター", exact: true })
         .evaluate((button) => {
           const label = document.createRange();
-          label.selectNodeContents(button);
-          const lines = label.getClientRects();
-          return lines.length === 1 && lines[0].width <= button.clientWidth;
+          const text = document.createTreeWalker(button, NodeFilter.SHOW_TEXT);
+          const rects = [];
+          // Count the text fragments, since a phrase wrapper can return the
+          // same box as its text when measuring the whole button.
+          for (let node = text.nextNode(); node; node = text.nextNode()) {
+            label.selectNodeContents(node);
+            rects.push(...label.getClientRects());
+          }
+          const [first] = rects;
+          const bounds = button.getBoundingClientRect();
+          return (
+            !!first &&
+            rects.every(
+              (rect) =>
+                Math.abs(rect.top - first.top) < 1 &&
+                rect.left >= bounds.left &&
+                rect.right <= bounds.right,
+            )
+          );
         });
       assert.ok(zoomFits, `the zoom label must fit on one line at ${width}×${height}`);
     }
@@ -107,6 +123,46 @@ try {
   console.log(
     "Passed aligned comparison, mounted canvas continuity, phone transport and landscape seek.",
   );
+
+  for (const viewport of [
+    { width: 1440, height: 900 },
+    { width: 720, height: 1300 },
+  ]) {
+    const scale = await browser.newPage({ viewport, reducedMotion: "no-preference" });
+    try {
+      await scale.goto(url + "?rider=rexonance&compare=far-from&at=1");
+      await drawn(scale, 2, "1");
+      const figures = await scale.locator(".lab-engine .rzn-canvas").evaluateAll((canvases) =>
+        canvases.map((canvas) => {
+          const { width, height } = canvas;
+          const { data } = canvas.getContext("2d").getImageData(0, 0, width, height);
+          let top = height;
+          let bottom = 0;
+          for (let y = 0; y < height; y += 1) {
+            for (let x = 0; x < width; x += 1) {
+              if (data[(y * width + x) * 4 + 3] <= 128) continue;
+              top = Math.min(top, y);
+              bottom = y + 1;
+              break;
+            }
+          }
+          const cssScale = canvas.clientHeight / height;
+          return { height: (bottom - top) * cssScale, sole: bottom * cssScale };
+        }),
+      );
+      const [rexonance, farFrom] = figures;
+      assert.ok(rexonance.height > 0 && farFrom.height > 0, "both suits must be painted");
+      for (const key of ["height", "sole"]) {
+        assert.ok(
+          Math.abs(rexonance[key] - farFrom[key]) <= 2,
+          `full-body ${key} must match at ${viewport.width}×${viewport.height}: ${JSON.stringify(figures)}`,
+        );
+      }
+    } finally {
+      await scale.close();
+    }
+  }
+  console.log("Passed full-body height and sole alignment at both aspect ratios.");
 
   const pending = await browser.newPage({ viewport: { width: 390, height: 844 }, isMobile: true });
   let release;

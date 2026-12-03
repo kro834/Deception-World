@@ -125,8 +125,11 @@ export function teloborosAssemblyConfig(): RexonanceAssemblyConfig {
     glow: TELOBOROS_RX_FACE_GLOW,
     reactorGlow: TELOBOROS_RX_REACTOR_GLOW,
     reactorRadius: 0,
-    // (The fire keeps the clean combustion's tone: its burst is water-blue,
-    // S-Quasar's own; a gold end turned it orange.)
+    // The engine's own fire kindles forest green (Rexonance's). S-Quasar's
+    // fire is its own copy (src/lib/teloboros-suit-flame.js: deep blue from
+    // the first lick, the same water-blue burst), drawn on the same phases by
+    // its surge layer (src/components/teloboros-saga/teloboros-suit-surge.ts).
+    fire: false,
     driverFront: true,
     atlas: TELOBOROS_RX_ATLAS.src,
     palette: TELOBOROS_PALETTE,

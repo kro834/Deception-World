@@ -90,7 +90,7 @@ html body .load-gate.is-teloboros-dive.is-teloboros-calls {
   opacity: 1;
   transition: opacity 600ms ease;
 }
-.tbe-entry[data-fallback] .tbe-engine :is(.rzn-canvas, .rzn-field, .rzn-under, .rzn-driver-standin) {
+.tbe-entry[data-fallback] .tbe-engine :is(.rzn-canvas, .rzn-field, .rzn-under, .rzn-driver-standin, .tbs-surge) {
   display: none;
 }
 

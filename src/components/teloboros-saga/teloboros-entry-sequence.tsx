@@ -1,9 +1,10 @@
 import { useEffect, useRef, useState } from "react";
 import type { EntryPlayback } from "@/lib/entry-playback";
-import { TELOBOROS_ENTRY_CALL_AT, teloborosEntryCallUnits, teloborosEntryProgress, TELOBOROS_ENTRY_END_MS, TELOBOROS_ENTRY_LIVE_WAIT_MS } from "@/lib/teloboros-entry";
+import { TELOBOROS_ENTRY_CALL_AT, teloborosEntryCallUnits, teloborosEntryMs, teloborosEntryProgress, TELOBOROS_ENTRY_END_MS, TELOBOROS_ENTRY_LIVE_WAIT_MS } from "@/lib/teloboros-entry";
 import { TELOBOROS_RX_DRIVER_STANDIN, TELOBOROS_RX_FIGURE, TELOBOROS_RX_SIZE, TELOBOROS_RX_UNDERSUIT } from "@/lib/teloboros-rx-suit";
 import { TRANSFORMATION_CALL } from "./teloboros-record";
 import { prepareTeloborosEntryStyle } from "./teloboros-entry-style";
+import type { TeloborosSurgeLayer } from "./teloboros-suit-surge";
 
 /* S-Quasar — the entry suit-up under the route cover (owner,
    2026-12-03: 「レクソナンスサーガの装着をエスクエーサーにも適用して。…遷移アニメ
@@ -13,7 +14,23 @@ import { prepareTeloborosEntryStyle } from "./teloboros-entry-style";
    the first frame, the core seeded, the skin over the body under the owner's
    five calls, the helmet, the seal and the light — マックス whole as the cover
    lifts, about 2.5 s after the press. The calls are the owner's, without the
-   【】, one a beat. The full tier only; the gate skips it otherwise. */
+   【】, one a beat. The full tier only; the gate skips it otherwise.
+
+   S-Quasar's surge and crescendo (teloboros-suit-surge.ts, its own copy of
+   Rexonance's) play over the engine on the same suit clock: the swarm, the
+   debris, the scans and the locks on the cascade, the charge before the
+   light and the completion on it. The cover lifts 120 ms after the light:
+   as it does, the layer's two canvases fade out on the compositor (no
+   frame of it is drawn under the reveal, where the destination renders, and
+   nothing is left half lit). */
+
+/** The layer's fade as the cover lifts (ms; the reveal is 360). */
+const SURGE_FADE_MS = 240;
+/** A layer that joins after the fire's first lick comes up over this long. */
+const SURGE_LATE_MS = 90;
+const SURGE_APPEAR_MS = 160;
+/** The surge's rise once the engine is live (ms on the suit clock). */
+const SURGE_RISE_MS = 240;
 
 const CALL_LINES = TRANSFORMATION_CALL.map((call) => teloborosEntryCallUnits(call));
 
@@ -37,7 +54,13 @@ export function TeloborosEntrySequence({
     let raf = 0;
     let shown = 0;
     let liveAt: number | null = null;
-    let finishing = false;
+    let finishing = 0;
+    let completed = false;
+    let surge: TeloborosSurgeLayer | null = null;
+    // The suit time at which the engine went live: until then only the
+    // layer's fire is drawn (the engine prepares under the cover, and the
+    // layer's canvases must not keep it waiting); the surge comes up after.
+    let surgeFrom: number | null = null;
     const active = () => playback.state === "preparing" || playback.state === "playing";
     void prepareTeloborosEntryStyle().then((loaded) => {
       if (!disposed && loaded) setStyled(true);
@@ -50,6 +73,21 @@ export function TeloborosEntrySequence({
       () => {
         if (!disposed) playback.fail();
       },
+    );
+    // The layer never holds the clock back (a touch's intent is only a
+    // moment ahead of its press, so its chunk can still be on its way when
+    // the cover is up): it is mounted on the first frame after the clock has
+    // started and its chunk is in, so its set-up overlaps the play. Nothing
+    // of it shows before the fire's first lick, 94 ms in; a layer that joins
+    // later than that comes up over a few frames (opacity, on the
+    // compositor), never as a pop.
+    let layerModule: typeof import("./teloboros-suit-surge") | null = null;
+    void import("./teloboros-suit-surge").then(
+      (made) => {
+        layerModule = made;
+      },
+      // (Without the layer the engine's own suit-up plays.)
+      () => undefined,
     );
     // The driver is worn from the first frame: the clock waits (briefly)
     // until the undersuit and the driver stand-ins are decoded.
@@ -93,7 +131,21 @@ export function TeloborosEntrySequence({
       }
       const t = liveAt === null ? Math.min(elapsed, build) : elapsed - liveAt;
       shown = teloborosEntryProgress(t);
+      if (layerModule && t > 0) {
+        surge = layerModule.mountTeloborosSurge(host, {
+          msAt: teloborosEntryMs,
+          chargeMs: 300,
+          pace: "entry",
+          // (No pixel work under the cover: the lines made on intent, or none.)
+          buildArt: false,
+        });
+        layerModule = null;
+        if (t > SURGE_LATE_MS) surge?.appear(SURGE_APPEAR_MS);
+      }
       host.dispatchEvent(new Event("rexonance:assembly-frame"));
+      if (live && surgeFrom === null) surgeFrom = t;
+      if (layer.dataset.fallback) surge?.clear();
+      else surge?.draw(shown, t, surgeFrom === null ? 0 : Math.min(1, (t - surgeFrom) / SURGE_RISE_MS));
       let line = 0;
       TELOBOROS_ENTRY_CALL_AT.forEach((at, index) => {
         if (t >= at) line = index;
@@ -115,16 +167,18 @@ export function TeloborosEntrySequence({
         raf = window.requestAnimationFrame(frame);
         return;
       }
-      if (finishing) return;
-      finishing = true;
-      // Give the engine the last frame and a paint before uncovering.
-      raf = window.requestAnimationFrame(() => {
-        raf = window.requestAnimationFrame(() => {
-          if (disposed) return;
-          layer.dataset.playback = "complete";
-          playback.complete();
-        });
-      });
+      // Give the engine the last frame and a paint before uncovering (two
+      // frames on, as before the layer; it draws through them).
+      finishing += 1;
+      if (finishing < 3) {
+        raf = window.requestAnimationFrame(frame);
+        return;
+      }
+      layer.dataset.playback = "complete";
+      completed = true;
+      // The completion's light goes out with the cover.
+      surge?.fade(SURGE_FADE_MS);
+      playback.complete();
     };
     const visibility = () => {
       if (document.hidden) {
@@ -133,7 +187,7 @@ export function TeloborosEntrySequence({
         raf = 0;
       } else {
         playback.resume();
-        if (!raf && !finishing) raf = window.requestAnimationFrame(frame);
+        if (!raf && !completed) raf = window.requestAnimationFrame(frame);
       }
     };
     document.addEventListener("visibilitychange", visibility);
@@ -143,6 +197,8 @@ export function TeloborosEntrySequence({
       window.clearTimeout(standinTimer);
       if (raf) window.cancelAnimationFrame(raf);
       document.removeEventListener("visibilitychange", visibility);
+      surge?.dispose();
+      surge = null;
       dispose?.();
     };
   }, [playback]);
@@ -158,10 +214,12 @@ export function TeloborosEntrySequence({
     >
       <div ref={hostRef} className="tbe-engine" data-form="standard">
         <div className="rzn-frame">
+          <canvas className="tbs-surge is-back" width={0} height={0} />
           <img className="tbe-figure" src={TELOBOROS_RX_FIGURE} alt="" width={TELOBOROS_RX_SIZE.width} height={TELOBOROS_RX_SIZE.height} decoding="async" />
           <img className="rzn-under" src={TELOBOROS_RX_UNDERSUIT} alt="" width={TELOBOROS_RX_SIZE.width} height={TELOBOROS_RX_SIZE.height} decoding="async" />
           <img className="rzn-driver-standin" src={TELOBOROS_RX_DRIVER_STANDIN} alt="" width={TELOBOROS_RX_SIZE.width} height={TELOBOROS_RX_SIZE.height} decoding="async" />
           <canvas className="rzn-canvas" width={0} height={0} />
+          <canvas className="tbs-surge is-front" width={0} height={0} />
         </div>
       </div>
       <ol className="tbe-calls" lang="en">

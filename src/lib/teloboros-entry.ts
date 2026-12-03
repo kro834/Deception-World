@@ -63,6 +63,18 @@ export function teloborosEntryProgress(ms: number): number {
   return TELOBOROS_ENTRY_CLOCK[TELOBOROS_ENTRY_CLOCK.length - 1][1];
 }
 
+/** The suit clock's time (ms) at which the engine reaches `progress` (the
+ * inverse of teloborosEntryProgress): the surge layer's clock in the entry. */
+export function teloborosEntryMs(progress: number): number {
+  if (!(progress > 0)) return 0;
+  for (let i = 1; i < TELOBOROS_ENTRY_CLOCK.length; i += 1) {
+    const [t1, p1] = TELOBOROS_ENTRY_CLOCK[i];
+    const [t0, p0] = TELOBOROS_ENTRY_CLOCK[i - 1];
+    if (progress <= p1) return t0 + ((t1 - t0) * (progress - p0)) / (p1 - p0);
+  }
+  return TELOBOROS_ENTRY_END_MS;
+}
+
 /** A call's units as the entry lights them: the chant splits into its
  * SA-GA！DEUS！ and BEYOND THE END！; every other call is one unit. */
 export function teloborosEntryCallUnits(call: string): readonly string[] {

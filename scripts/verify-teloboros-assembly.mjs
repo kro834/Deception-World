@@ -29,6 +29,10 @@ for (const [name, engine, width, height] of [["chrome", chromium, 320, 568], ["w
       scrollTo({ top: scrollY + section.getBoundingClientRect().top + 260, behavior: "instant" });
     });
     await page.waitForSelector("#assembly[data-render=canvas]");
+    // S-Quasar's surge and crescendo layer (its own copy of Rexonance's):
+    // everything of it is in (the crescendo, the armour's lines, the
+    // silhouette) before a frame is compared.
+    await page.waitForSelector('.tb-assembly__engine[data-tbs-surge="ready"]');
     const bar = await page.locator(".tb-nav-shell").boundingBox();
     const pin = await stage.locator(".tb-assembly__sticky").boundingBox();
     assert.ok(Math.abs(bar.y) <= 1 && Math.abs(pin.y - bar.height) <= 2, name + " sticky viewport");
@@ -87,6 +91,25 @@ for (const [name, engine, width, height] of [["chrome", chromium, 320, 568], ["w
       assert.ok(pixels, name + " the engine's frame at " + value + " settles within 40 frames");
       return createHash("sha256").update(pixels).digest("hex");
     }
+    // The layer's two canvases at a playhead: their pixels, and whether
+    // each is blank.
+    async function layerAt(value) {
+      return slider.evaluate(async (input, target) => {
+        input.value = String(target);
+        input.dispatchEvent(new Event("input", { bubbles: true }));
+        const next = () => new Promise(resolve => requestAnimationFrame(() => resolve()));
+        await next();
+        await next();
+        await next();
+        return [...input.closest("#assembly").querySelectorAll("canvas.tbs-surge")].map(canvas => {
+          const blank = document.createElement("canvas");
+          blank.width = canvas.width;
+          blank.height = canvas.height;
+          const pixels = canvas.toDataURL();
+          return { pixels, blank: pixels === blank.toDataURL(), width: canvas.width };
+        });
+      }, value);
+    }
     const completed = [];
     for (const form of ["max", "ultra"]) {
       await stage.locator('[data-assembly-form="' + form + '"]').click();
@@ -115,6 +138,22 @@ for (const [name, engine, width, height] of [["chrome", chromium, 320, 568], ["w
       const earlier = await frameAt(300);
       assert.notEqual(earlier, middle, name + " the skin has run between two phases");
       assert.equal(await frameAt(490), middle, name + " reversible suit-up (advanced again)");
+      // The layer is closed-form in the playhead too: the fire at the start
+      // (S-Quasar's own, behind and in front of the body), the surge in the
+      // build, nothing at the art-exact end; the same playhead is the same
+      // pixels after any detour.
+      const fire = await layerAt(60);
+      assert.equal(fire.length, 2, name + " the layer's two canvases");
+      assert.ok(fire.every(canvas => canvas.width > 0 && !canvas.blank), name + " S-Quasar's fire burns on both canvases");
+      const surge = await layerAt(490);
+      assert.ok(!surge[1].blank, name + " the surge plays over the build");
+      const ended = await layerAt(1000);
+      assert.ok(ended.every(canvas => canvas.blank), name + " nothing of the layer on the owner's art");
+      await layerAt(905);
+      await layerAt(300);
+      assert.deepEqual((await layerAt(490)).map(canvas => canvas.pixels), surge.map(canvas => canvas.pixels), name + " reversible surge");
+      assert.deepEqual((await layerAt(60)).map(canvas => canvas.pixels), fire.map(canvas => canvas.pixels), name + " reversible fire");
+      assert.equal(await frameAt(490), middle, name + " the engine's frame after the layer's detour");
       const fullView = await visibleFrame();
       const magnifier = stage.getByRole("button", { name: "接合を拡大" });
       // The form's change eases the edition's frame for a moment: measure the
