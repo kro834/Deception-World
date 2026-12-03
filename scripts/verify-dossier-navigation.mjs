@@ -89,6 +89,9 @@ try {
     const contents = page.locator(".dossier-contents a");
     assert.equal(await contents.count(), 3);
     assert.ok((await contents.first().textContent()).includes("世界を、勝負の盤面へ。"));
+    for (const link of await contents.all()) {
+      assert.ok((await link.boundingBox()).height >= 44, "chapter link remains a full touch target");
+    }
     for (const anchor of await page.locator(".dossier-reader-links a").all()) {
       // 2026-11-28: the touch-target floor is the owner's 44 px (COMMON.md); the
       // reading links measure 44 (desktop) to 46 (phone) since the 2026-11-22 dossier
