@@ -1652,14 +1652,14 @@ main.manager-page.is-sovereign {
 main.manager-page.is-sovereign > .manager-pagination::before {
   content: "";
   position: absolute;
-  top: -18px;
+  top: -1px;
   right: 0;
   left: 0;
-  height: 36px;
+  height: 28px;
   background:
-    linear-gradient(90deg, transparent 6%, rgb(240 207 134 / 34%) 50%, transparent 94%) 50% 50% /
+    linear-gradient(90deg, transparent 6%, rgb(240 207 134 / 34%) 50%, transparent 94%) 50% 0 /
       100% 1px no-repeat,
-    radial-gradient(50% 50% at 50% 50%, rgb(240 207 134 / 14%), transparent 100%);
+    radial-gradient(50% 100% at 50% 0%, rgb(240 207 134 / 14%), transparent 100%);
   opacity: 1;
   pointer-events: none;
 }

@@ -71,7 +71,9 @@ export function YoakeMamoriPage() {
           </header>
           <dl className="manager-facts">
             {facts.map(([label, value]) => (
-              <div key={label}>
+              // A long value (the divine name's reading, the redacted
+              // ability) takes a whole row of the phone's two-cell grid.
+              <div key={label} className={value.length > 7 ? "is-wide" : undefined}>
                 <dt>{label}</dt>
                 <dd className={value.includes("▢") ? "is-redacted" : undefined}>{value}</dd>
               </div>
