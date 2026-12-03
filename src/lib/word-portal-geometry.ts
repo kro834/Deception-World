@@ -186,10 +186,10 @@ export function targetSize(
   W: number,
   H: number,
   top = VINSET,
-  range: TouchRange = touchRange(W, H),
+  range?: TouchRange,
 ) {
   if (mode === "desk") return clamp(size, 0, commitSize(W, H, "desk"));
-  const { commit, dMax, k } = range;
+  const { commit, dMax, k } = range ?? touchRange(W, H);
   let d = Math.min(D0 + k * L, dMax);
   if (place === "up" || place === "down") {
     const mid = term.top + term.height / 2;

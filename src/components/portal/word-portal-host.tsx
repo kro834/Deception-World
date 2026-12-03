@@ -136,15 +136,13 @@ const SHARED_DOSSIERS = new Set(
   ).map((term) => term.to),
 );
 
-/** Finite motion still running in the orbit (its turn, its parts' entrance). */
+/** Short motion still running in the orbit (its turn, its parts' entrance). */
 const settling = (el: Element) =>
-  el
-    .getAnimations({ subtree: true })
-    .filter(
-      (animation) =>
-        animation.playState === "running" &&
-        Number.isFinite(Number(animation.effect?.getComputedTiming().endTime)),
-    );
+  el.getAnimations({ subtree: true }).filter((animation) => {
+    const timing = animation.effect?.getComputedTiming();
+    const left = Number(timing?.endTime) - Number(timing?.localTime ?? 0);
+    return animation.playState === "running" && Number.isFinite(left) && left <= 3000;
+  });
 
 /**
  * The way back: a small ring (the glass frame around the source record's
@@ -174,6 +172,7 @@ function WordPortalReturn({
     // Measured once the route has settled and the orbit has stopped moving;
     // again when the reader opens another part (the orbit turns) or resizes.
     const root = document.documentElement;
+    const since = performance.now();
     let frame = 0;
     let tries = 0;
     let stopped = false;
@@ -184,7 +183,12 @@ function WordPortalReturn({
     };
     const measure = () => {
       frame = 0;
-      if (root.hasAttribute("data-loading") || root.hasAttribute("data-route-scroll-settling"))
+      // The route's own settling, for up to 4 s (then measured as it is).
+      const waiting = performance.now() - since < 4000;
+      if (
+        waiting &&
+        (root.hasAttribute("data-loading") || root.hasAttribute("data-route-scroll-settling"))
+      )
         return later();
       const orbit = document.querySelector<HTMLElement>("main > .dossier-orbit");
       if (orbit !== watched) {
@@ -302,10 +306,11 @@ export function WordPortalHost() {
         // A dossier two roster names share files one of them in a part of
         // it (a partner): for those, wait for the head to know where. It is the
         // destination route's own chunk, which the navigation loads anyway, so
-        // the wait is capped only against a stalled network.
+        // the wait is capped only against a stalled network (and inside the
+        // commit's own 2.5 s fallback).
         const head =
           wordPortalHeadNow(term.key) ??
-          (SHARED_DOSSIERS.has(term.to) ? await headWithin(term, 3000) : undefined);
+          (SHARED_DOSSIERS.has(term.to) ? await headWithin(term, 2000) : undefined);
         pending.current = wordPortalReturnFrom(el, keyboard);
         const shownImage = layer.querySelector<HTMLImageElement>(".wp-head-card img");
         const picture = head?.art ? shownImage?.currentSrc || head.art.src : undefined;

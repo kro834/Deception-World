@@ -200,8 +200,7 @@ export function createWordPortalController(
   }
 
   function currentTarget() {
-    if (mode === "desk") return targetSize("desk", place, 0, size, box, W, H);
-    return targetSize(mode, place, L, 0, box, W, H, top, range);
+    return targetSize(mode, place, L, size, box, W, H, top, range);
   }
 
   function render() {
