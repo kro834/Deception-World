@@ -2095,15 +2095,12 @@ html[data-family="gallery"]
     .gallery-ring-number,
     .gallery-stage-candidates > button > span,
     .gallery-work-number,
-    .gallery-count,
     .gallery-viewer-number,
     .gallery-ring-position,
     .gallery-tour-course-number,
-    .gallery-tour-ring-node > b,
-    .gallery-tour-course-progress,
+    .gallery-tour-ring-node > span,
     .gallery-tour-position,
-    .quote-plaque-index,
-    .gallery-tour-recent-position
+    .quote-plaque-index
   ) {
   font-family: var(--p2-figures);
   font-variant-numeric: lining-nums tabular-nums;

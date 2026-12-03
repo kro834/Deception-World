@@ -819,6 +819,7 @@ html[data-family="gallery"]
   .artwork-stage
   .artwork-stage__aperture {
   box-sizing: content-box;
+  justify-self: stretch;
   width: auto;
   height: auto;
   max-height: min(68svh, 640px);
@@ -1112,6 +1113,16 @@ html[data-family="gallery"]
     height: auto;
     aspect-ratio: 1;
   }
+}
+
+/* Economy and forced colours: no blurred bleed (the mat's ink shows). */
+html[data-world-effects="economy"]
+  body
+  .gallery-page:not(#p2#p2#p2#p2)
+  .gallery-artwork-intro
+  .artwork-stage
+  .artwork-stage__aperture::before {
+  display: none;
 }
 
 @media (forced-colors: active) {

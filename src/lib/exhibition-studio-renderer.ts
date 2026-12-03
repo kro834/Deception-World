@@ -628,7 +628,7 @@ export async function createExhibitionStudio(
       fixture.position.set(x, 2.82, 0.3);
       fixture.rotation.x = -0.4;
       scene.add(fixture);
-      const spotlight = new SpotLight(0xffe7c6, 34, 5.2, 0.46, 0.62, 2);
+      const spotlight = new SpotLight(0xffe7c6, 28, 5.2, 0.56, 0.95, 2);
       spotlight.position.set(x, 2.75, 0.25);
       spotlight.target.position.set(x * 0.35, dimensions.centreHeight, 0);
       scene.add(spotlight, spotlight.target);

@@ -351,9 +351,7 @@ html[data-family="gallery"]
     .exhibition-room-work-number,
     .exhibition-room-work-number > span,
     .exhibition-room-adjacent-number,
-    .exhibition-shelf-count,
-    .exhibition-shelf-current,
-    .exhibition-shelf-caption-num,
+    .exhibition-shelf-caption-num > span,
     .exhibition-ring-page
   ) {
   font-family: var(--p2-figures);
