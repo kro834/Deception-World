@@ -17,8 +17,49 @@ type MapView = { x: number; y: number; zoom: number };
 const CENTER: MapView = { x: 0, y: 0, zoom: 1 };
 const COMPACT_PAGE_SIZE = 4;
 
+/** A label's words: the archive's name seams, the フォーム seam and hyphens.
+ * Each word keeps its trailing space, so joining them gives the title back. */
+function labelWords(title: string) {
+  return (
+    withWordBreaks(title)
+      .replace(/フォーム/gu, "​フォーム")
+      .replace(/-/g, "-​")
+      .match(/[^\s​]+\s*|\s+/gu) ?? []
+  );
+}
+
+const labelMeasure = (text: string) =>
+  Array.from(text.trimEnd()).reduce(
+    (total, letter) => total + (letter.charCodeAt(0) < 128 ? 0.62 : 1),
+    0,
+  );
+
+/** Desktop labels (2026-12-03): one line when the title fits its budget, else
+ * the two-line split at a word seam whose longer line is shortest. A title
+ * with no seam stays on one line; a word is never split. */
+function balancedLabel(title: string, perLine: number) {
+  const words = labelWords(title);
+  if (words.length < 2 || labelMeasure(title) <= perLine) return [title];
+  let best = [title];
+  let bestWidth = Infinity;
+  for (let cut = 1; cut < words.length; cut += 1) {
+    const head = words.slice(0, cut).join("");
+    const tail = words.slice(cut).join("");
+    if (!head.trim() || !tail.trim()) continue;
+    // A Latin name (DECEPTION WORLD) holds together over a shorter line.
+    const latinJoin = /[A-Za-z]\s+$/.test(head) && /^[A-Za-z]/.test(tail);
+    const width = Math.max(labelMeasure(head), labelMeasure(tail)) + (latinJoin ? 4 : 0);
+    if (width <= bestWidth) {
+      bestWidth = width;
+      best = [head.trimEnd(), tail];
+    }
+  }
+  return best;
+}
+
+/** `width` is the graph's width on a phone, or a desktop line's budget in ems. */
 function mapLabel(title: string, width: number, compact: boolean) {
-  if (!compact) return title.match(/.{1,8}/gu) ?? [];
+  if (!compact) return balancedLabel(title, width);
   const perLine = Math.max(4, Math.floor((width / 2 - 18) / 15));
   // Wrap at the same name boundaries as the archive; keep record numbers and
   // form suffixes readable at fit scale. Only oversized words need splitting.
@@ -232,6 +273,7 @@ export function WorldMap({
   const pointById = useMemo(() => new Map(points.map((p) => [p.id, p])), [points]);
   // A node's hit circle is at least 44 CSS px across at any size and zoom.
   // Where two circles overlap, a tap goes to the node whose centre is nearest.
+  const labelPx = (chosen: boolean) => (chosen ? 17 : 12.5) / unitPx;
   const hitRadius = (base: number) => Math.max(base, 22 / (unitPx * view.zoom));
   const nearestNodeId = (
     event: { clientX: number; clientY: number; detail: number; target: EventTarget },
@@ -646,13 +688,31 @@ export function WorldMap({
                       <circle className="wm-node-hit" r={hitRadius(i === 0 ? 36 : 22)} />
                       <circle className="wm-node-disc" r={i === 0 ? (compact ? 20 : 28) : 10} />
                       {renderNodeGlyph(p.kind, i === 0)}
-                      <text y={i === 0 ? (compact ? 39 : 50) : 27} textAnchor="middle">
-                        {mapLabel(p.title, graphWidth, compact).map((line, index) => (
-                          <tspan key={index} x="0" dy={index === 0 ? 0 : compact ? 17 : 15}>
-                            {line}
-                          </tspan>
-                        ))}
-                      </text>
+                      {compact ? (
+                        <text y={i === 0 ? 39 : 27} textAnchor="middle">
+                          {mapLabel(p.title, graphWidth, compact).map((line, index) => (
+                            <tspan key={index} x="0" dy={index === 0 ? 0 : 17}>
+                              {line}
+                            </tspan>
+                          ))}
+                        </text>
+                      ) : (
+                        // Desktop labels are set in screen pixels: the viewBox
+                        // scale is undone, so a ring label reads at 12.5px and
+                        // the chosen node at 17px whatever the graph's size.
+                        <text
+                          className="wm-node-label"
+                          y={(i === 0 ? 28 + 9 / unitPx : 10 + 6 / unitPx) + labelPx(i === 0) * 0.86}
+                          textAnchor="middle"
+                          style={{ fontSize: `${labelPx(i === 0).toFixed(2)}px` }}
+                        >
+                          {mapLabel(p.title, i === 0 ? 11 : 8.5, false).map((line, index) => (
+                            <tspan key={index} x="0" dy={index === 0 ? 0 : "1.22em"}>
+                              {line}
+                            </tspan>
+                          ))}
+                        </text>
+                      )}
                     </g>
                   ))}
                 </g>

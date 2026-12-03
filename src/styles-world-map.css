@@ -2122,3 +2122,40 @@
     border-color: ButtonBorder;
   }
 }
+
+/* ================================================================
+   P5 records and tools (2026-12-03): legible map labels. Desktop labels
+   are sized in screen pixels by the component (the viewBox scale is
+   undone), break only at word seams and keep to two balanced lines.
+   The chosen node steps up; ring labels sit on the muted tier.
+   ================================================================ */
+.wm-page .wm-node text.wm-node-label {
+  fill: #b9cdd2;
+  font-weight: 500;
+  letter-spacing: 0.01em;
+  font-feature-settings: "palt", "kern";
+  stroke: #040a13;
+  stroke-width: 0.34em;
+  stroke-linejoin: round;
+  paint-order: stroke;
+}
+
+.wm-page .wm-node.is-selected text.wm-node-label {
+  fill: #ffffff;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .wm-page .wm-node:hover text.wm-node-label,
+  .wm-page .wm-node:focus-visible text.wm-node-label {
+    fill: #f2fbff;
+  }
+}
+
+@media (forced-colors: active) {
+  .wm-page .wm-node text.wm-node-label {
+    fill: CanvasText;
+    stroke: Canvas;
+  }
+}
