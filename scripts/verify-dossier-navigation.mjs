@@ -89,12 +89,15 @@ try {
     const contents = page.locator(".dossier-contents a");
     assert.equal(await contents.count(), 3);
     assert.ok((await contents.first().textContent()).includes("世界を、勝負の盤面へ。"));
-    for (const anchor of await page.locator(".dossier-reader-links a").all()) {
-      // 2026-11-28: the touch-target floor is the owner's 44 px (COMMON.md); the
-      // reading links measure 44 (desktop) to 46 (phone) since the 2026-11-22 dossier
-      // restyle, so the old 48 px bar is stale.
-      assert.ok((await anchor.boundingBox()).height >= 44);
-    }
+    // The hash updates before the part's entrance settles. Require the
+    // full touch size once both index and reading links have landed.
+    await page.waitForFunction(() => {
+      const links = (selector) => Array.from(document.querySelectorAll(selector));
+      const groups = [links(".dossier-reader-links a"), links("#dossier-index .dossier-contents a")];
+      return groups.every((group) =>
+        group.length > 0 && group.every((link) => link.getBoundingClientRect().height >= 44),
+      );
+    });
     await contents.last().click();
     await page.waitForURL("**#character-section-03");
     await page.waitForTimeout(700);
