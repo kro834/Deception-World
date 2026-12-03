@@ -1,0 +1,763 @@
+import { Heart, MessageCircle } from "lucide-react";
+import { useEffect, useId, useRef, useState, type FormEvent, type KeyboardEvent } from "react";
+import { createPortal } from "react-dom";
+import { accountReturnLocation } from "@/lib/auth/account-return";
+import { getBearerToken } from "@/lib/auth/client";
+import { acquireViewportScrollLock } from "@/lib/viewport-scroll-lock";
+import {
+  DISCUSSION_BODY_MAX,
+  DISCUSSION_REASON_MAX,
+  type DiscussionModeration,
+  type DiscussionMutation,
+  type DiscussionMutationResult,
+  type DiscussionRead,
+  type DiscussionTarget,
+  type DiscussionViewer,
+} from "@/lib/discussion/contract";
+
+import { discussionAnchor } from "./discussion-anchor";
+
+type TargetChange<T> = T extends unknown ? Omit<T, "target"> : never;
+type Change = TargetChange<DiscussionMutation>;
+
+const dateFormat = new Intl.DateTimeFormat("ja", { dateStyle: "medium", timeZone: "Asia/Tokyo" });
+const moderationTime = new Intl.DateTimeFormat("ja", {
+  dateStyle: "medium",
+  timeStyle: "short",
+  timeZone: "Asia/Tokyo",
+});
+
+class DiscussionApiError extends Error {
+  constructor(
+    readonly status: number,
+    message: string,
+  ) {
+    super(message);
+  }
+}
+
+async function api<T>(
+  target: DiscussionTarget,
+  params: Record<string, string> = {},
+  change?: Change,
+  signal?: AbortSignal,
+): Promise<T> {
+  const query = new URLSearchParams({ target, ...params });
+  const bearer = getBearerToken();
+  const headers = new Headers();
+  if (bearer) headers.set("Authorization", `Bearer ${bearer}`);
+  if (change) headers.set("Content-Type", "application/json");
+  const response = await fetch(`/api/discussion?${query}`, {
+    method: change ? "POST" : "GET",
+    headers,
+    body: change ? JSON.stringify({ target, ...change }) : undefined,
+    signal,
+  });
+  if (!response.ok) {
+    const messages: Record<number, string> = {
+      400: "入力を確認してください。",
+      401: "ログインが必要です。",
+      403: "この操作を行う権限がありません。",
+      404: "対象が見つかりませんでした。",
+      409: "内容が更新されています。再読み込みしてください。",
+      429: "時間をおいて、もう一度お試しください。",
+      503: "コメント欄は現在利用できません。",
+    };
+    throw new DiscussionApiError(
+      response.status,
+      messages[response.status] ?? "通信に失敗しました。",
+    );
+  }
+  return response.json() as Promise<T>;
+}
+
+function loginHref(anchor: string, returnTo?: string) {
+  const route = new URL(
+    returnTo ? accountReturnLocation(returnTo) : window.location.href,
+    window.location.origin,
+  );
+  route.hash = anchor;
+  return `/login?${new URLSearchParams({ returnTo: route.pathname + route.search + route.hash })}`;
+}
+
+function DiscussionContent({
+  target,
+  anchor = discussionAnchor(target),
+  returnTo,
+}: {
+  target: DiscussionTarget;
+  anchor?: string;
+  returnTo?: string;
+}) {
+  const [discussion, setDiscussion] = useState<DiscussionRead | null>(null);
+  const [viewer, setViewer] = useState<DiscussionViewer | null>(null);
+  const [moderation, setModeration] = useState<DiscussionModeration | null>(null);
+  const reports = moderation?.reports;
+  const [moderating, setModerating] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const [notice, setNotice] = useState("");
+  const [error, setError] = useState("");
+  const [draft, setDraft] = useState("");
+  const [editor, setEditor] = useState<{
+    id: string;
+    action: "edit" | "report" | "delete";
+    value: string;
+  } | null>(null);
+  const [requestId, setRequestId] = useState<string | null>(null);
+  const operation = useRef<AbortController | null>(null);
+  const fieldId = useId();
+
+  useEffect(() => () => operation.current?.abort(), []);
+
+  useEffect(() => {
+    const request = new AbortController();
+    void api<DiscussionRead>(target, {}, undefined, request.signal)
+      .then((result) => {
+        if (!request.signal.aborted) setDiscussion(result);
+      })
+      .catch((failure: Error) => {
+        if (!request.signal.aborted) setError(failure.message);
+      });
+    return () => request.abort();
+  }, [target]);
+
+  useEffect(() => {
+    if (!discussion) return;
+    const request = new AbortController();
+    const ids = discussion.comments.map(({ id }) => id);
+    const batches = [ids.slice(0, 100)];
+    for (let start = 100; start < ids.length; start += 100) {
+      batches.push(ids.slice(start, start + 100));
+    }
+    void Promise.all(
+      batches.map((batch) =>
+        api<DiscussionViewer>(
+          target,
+          { view: "viewer", commentIds: batch.join(",") },
+          undefined,
+          request.signal,
+        ),
+      ),
+    )
+      .then(([first, ...rest]) => {
+        if (request.signal.aborted || !first) return;
+        setViewer({
+          ...first,
+          likedCommentIds: [
+            ...first.likedCommentIds,
+            ...rest.flatMap((item) => item.likedCommentIds),
+          ],
+          ownCommentIds: [...first.ownCommentIds, ...rest.flatMap((item) => item.ownCommentIds)],
+        });
+      })
+      .catch((failure: Error) => {
+        if (!request.signal.aborted) setError(failure.message);
+      });
+    return () => request.abort();
+  }, [target, discussion]);
+
+  const retry = () => {
+    void run(async (signal) => {
+      setDiscussion(await api<DiscussionRead>(target, {}, undefined, signal));
+    });
+  };
+
+  async function run(task: (signal: AbortSignal) => Promise<void>) {
+    if (operation.current) return;
+    const request = new AbortController();
+    operation.current = request;
+    setBusy(true);
+    setError("");
+    setNotice("");
+    try {
+      await task(request.signal);
+    } catch (failure) {
+      if (!request.signal.aborted) {
+        if (failure instanceof DiscussionApiError && failure.status === 401) {
+          setViewer({
+            signedIn: false,
+            canModerate: false,
+            liked: false,
+            likedCommentIds: [],
+            ownCommentIds: [],
+          });
+          setEditor(null);
+          setModeration(null);
+          setModerating(false);
+        }
+        setError(failure instanceof Error ? failure.message : "通信に失敗しました。");
+      }
+    } finally {
+      operation.current = null;
+      if (!request.signal.aborted) setBusy(false);
+    }
+  }
+
+  function loadMore() {
+    if (!discussion?.nextCursor) return;
+    const cursor = discussion.nextCursor;
+    void run(async (signal) => {
+      const more = await api<DiscussionRead>(target, { cursor }, undefined, signal);
+      setDiscussion((current) => {
+        if (!current || current.nextCursor !== cursor) return current;
+        const loadedIds = new Set(current.comments.map(({ id }) => id));
+        return {
+          ...more,
+          comments: [...current.comments, ...more.comments.filter(({ id }) => !loadedIds.has(id))],
+        };
+      });
+    });
+  }
+
+  function loadReports() {
+    void run(async (signal) => {
+      const result = await api<DiscussionModeration>(
+        target,
+        { view: "moderation" },
+        undefined,
+        signal,
+      );
+      setModeration(result);
+      setModerating(true);
+    });
+  }
+
+  function update(change: Change, message: string) {
+    void run(async (signal) => {
+      const result = await api<DiscussionMutationResult>(target, {}, change, signal);
+      setNotice(message);
+      setEditor(null);
+      if (change.action === "post") {
+        setDraft("");
+        setRequestId(null);
+      }
+      if (change.action === "hide" || change.action === "restore") {
+        const [updatedModeration, updatedDiscussion] = await Promise.all([
+          api<DiscussionModeration>(target, { view: "moderation" }, undefined, signal),
+          api<DiscussionRead>(target, {}, undefined, signal),
+        ]);
+        setModeration(updatedModeration);
+        setDiscussion(updatedDiscussion);
+        return;
+      }
+      if (change.action === "like") {
+        const { commentId, liked } = change;
+        if (result.likeCount !== undefined) {
+          const count = result.likeCount;
+          setDiscussion((current) => {
+            if (!current) return current;
+            if (!commentId) return { ...current, likeCount: count };
+            return {
+              ...current,
+              comments: current.comments.map((comment) =>
+                comment.id === commentId ? { ...comment, likeCount: count } : comment,
+              ),
+            };
+          });
+        }
+        setViewer((current) => {
+          if (!current) return current;
+          if (!commentId) return { ...current, liked };
+          return {
+            ...current,
+            likedCommentIds: liked
+              ? [...new Set([...current.likedCommentIds, commentId])]
+              : current.likedCommentIds.filter((id) => id !== commentId),
+          };
+        });
+      }
+      let fresh = await api<DiscussionRead>(target, {}, undefined, signal);
+      const visibleCount = discussion?.comments.length ?? 0;
+      while (fresh.nextCursor && fresh.comments.length < visibleCount) {
+        const page = await api<DiscussionRead>(
+          target,
+          { cursor: fresh.nextCursor },
+          undefined,
+          signal,
+        );
+        const seen = new Set(fresh.comments.map(({ id }) => id));
+        fresh = {
+          ...page,
+          comments: [...fresh.comments, ...page.comments.filter(({ id }) => !seen.has(id))],
+        };
+      }
+      setDiscussion(fresh);
+    });
+  }
+
+  function post(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (!draft.trim()) return;
+    const id = requestId ?? crypto.randomUUID();
+    setRequestId(id);
+    update({ action: "post", body: draft.trim(), requestId: id }, "コメントを投稿しました。");
+  }
+
+  function submitEditor(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (!editor) return;
+    const { id, action, value } = editor;
+    if (action === "delete") update({ action, commentId: id }, "コメントを削除しました。");
+    if (action === "edit" && value.trim()) {
+      update({ action, commentId: id, body: value.trim() }, "コメントを編集しました。");
+    }
+    if (action === "report" && value.trim()) {
+      update({ action, commentId: id, reason: value.trim() }, "運営に通報しました。");
+    }
+  }
+
+  return (
+    <div className="discussion-content" aria-busy={busy}>
+      {error && (
+        <p role="alert">
+          {error}{" "}
+          <button type="button" disabled={busy} onClick={retry}>
+            再読み込み
+          </button>
+        </p>
+      )}
+      <p role="status" className="discussion-status">
+        {notice || (!discussion && !error ? "コメントを読み込んでいます。" : "")}
+      </p>
+      {discussion && (
+        <>
+          <div className="discussion-actions">
+            <span>コメント {discussion.commentCount}件</span>
+            {viewer?.signedIn ? (
+              <button
+                type="button"
+                disabled={busy}
+                aria-pressed={viewer.liked}
+                onClick={() =>
+                  update({ action: "like", liked: !viewer.liked }, "いいねを更新しました。")
+                }
+              >
+                <Heart size={16} aria-hidden="true" /> いいね {discussion.likeCount}
+              </button>
+            ) : (
+              <span>いいね {discussion.likeCount}</span>
+            )}
+          </div>
+          {viewer && (
+            <p className="discussion-account">
+              <a href={loginHref(anchor, returnTo)}>
+                {viewer.signedIn ? "アカウント" : "ログインして参加"}
+              </a>
+            </p>
+          )}
+          {viewer?.signedIn && (
+            <form className="discussion-form" onSubmit={post}>
+              <label htmlFor={fieldId}>コメントを書く</label>
+              <textarea
+                id={fieldId}
+                maxLength={DISCUSSION_BODY_MAX}
+                required
+                value={draft}
+                disabled={busy}
+                onChange={(event) => {
+                  setDraft(event.target.value);
+                  setRequestId(null);
+                }}
+              />
+              <button type="submit" disabled={busy || !draft.trim()}>
+                投稿する
+              </button>
+            </form>
+          )}
+          {!!discussion.comments.length && (
+            <ol className="discussion-comments">
+              {discussion.comments.map((comment) => {
+                const own = viewer?.ownCommentIds.includes(comment.id);
+                const liked = viewer?.likedCommentIds.includes(comment.id) ?? false;
+                return (
+                  <li key={comment.id}>
+                    <header>
+                      <strong>{comment.authorName}</strong>{" "}
+                      <time dateTime={comment.createdAt}>
+                        {dateFormat.format(new Date(comment.createdAt))}
+                      </time>
+                      {comment.editedAt && "（編集済み）"}
+                    </header>
+                    <p className="discussion-body">{comment.body}</p>
+                    <div className="discussion-actions">
+                      {viewer?.signedIn ? (
+                        <button
+                          type="button"
+                          disabled={busy}
+                          aria-pressed={liked}
+                          onClick={() =>
+                            update(
+                              { action: "like", commentId: comment.id, liked: !liked },
+                              "いいねを更新しました。",
+                            )
+                          }
+                        >
+                          <Heart size={16} aria-hidden="true" /> いいね {comment.likeCount}
+                        </button>
+                      ) : (
+                        <span>いいね {comment.likeCount}</span>
+                      )}
+                      {own && (
+                        <>
+                          <button
+                            type="button"
+                            disabled={busy}
+                            onClick={() =>
+                              setEditor({ id: comment.id, action: "edit", value: comment.body })
+                            }
+                          >
+                            編集
+                          </button>
+                          <button
+                            type="button"
+                            disabled={busy}
+                            onClick={() =>
+                              setEditor({ id: comment.id, action: "delete", value: "" })
+                            }
+                          >
+                            削除
+                          </button>
+                        </>
+                      )}
+                      {viewer?.signedIn && !own && (
+                        <button
+                          type="button"
+                          disabled={busy}
+                          onClick={() => setEditor({ id: comment.id, action: "report", value: "" })}
+                        >
+                          通報
+                        </button>
+                      )}
+                    </div>
+                    {editor?.id === comment.id && (
+                      <form className="discussion-form" onSubmit={submitEditor}>
+                        {editor.action === "delete" ? (
+                          <p>このコメントを削除しますか？</p>
+                        ) : (
+                          <>
+                            <label htmlFor={`${fieldId}-edit`}>
+                              {editor.action === "edit" ? "コメントを編集" : "通報の理由"}
+                            </label>
+                            <textarea
+                              id={`${fieldId}-edit`}
+                              maxLength={
+                                editor.action === "edit"
+                                  ? DISCUSSION_BODY_MAX
+                                  : DISCUSSION_REASON_MAX
+                              }
+                              required
+                              value={editor.value}
+                              disabled={busy}
+                              onChange={(event) =>
+                                setEditor({ ...editor, value: event.target.value })
+                              }
+                            />
+                          </>
+                        )}
+                        <div className="discussion-actions">
+                          <button
+                            type="submit"
+                            disabled={busy || (editor.action !== "delete" && !editor.value.trim())}
+                          >
+                            {
+                              { edit: "保存する", delete: "削除する", report: "通報する" }[
+                                editor.action
+                              ]
+                            }
+                          </button>
+                          <button type="button" disabled={busy} onClick={() => setEditor(null)}>
+                            キャンセル
+                          </button>
+                        </div>
+                      </form>
+                    )}
+                  </li>
+                );
+              })}
+            </ol>
+          )}
+          {discussion.nextCursor && (
+            <button type="button" disabled={busy} onClick={loadMore}>
+              コメントをさらに表示
+            </button>
+          )}
+          {viewer?.canModerate && (
+            <div className="discussion-moderation">
+              <button
+                type="button"
+                disabled={busy}
+                aria-expanded={moderating}
+                onClick={() => (moderating ? setModerating(false) : loadReports())}
+              >
+                {moderating ? "通報一覧を閉じる" : "通報一覧を開く"}
+              </button>
+              {moderating &&
+                reports &&
+                (reports.length ? (
+                  <ul className="discussion-comments">
+                    {reports.map((report) => (
+                      <li key={report.id}>
+                        <p className="discussion-body">{report.body}</p>
+                        <p className="discussion-body">通報理由 {report.reason}</p>
+                        <p>
+                          通報 {report.reportCount}件 · {report.hidden ? "非表示" : "公開中"}
+                        </p>
+                        <button
+                          type="button"
+                          disabled={busy}
+                          onClick={() =>
+                            update(
+                              {
+                                action: report.hidden ? "restore" : "hide",
+                                commentId: report.commentId,
+                              },
+                              report.hidden
+                                ? "コメントを再表示しました。"
+                                : "コメントを非表示にしました。",
+                            )
+                          }
+                        >
+                          {report.hidden ? "再表示する" : "非表示にする"}
+                        </button>
+                      </li>
+                    ))}
+                  </ul>
+                ) : (
+                  <p>通報はありません。</p>
+                ))}
+              {moderating && moderation && moderation.history.length > 0 && (
+                <details className="discussion-history">
+                  <summary>運営の操作履歴</summary>
+                  <ul>
+                    {moderation.history.map((entry) => (
+                      <li key={entry.id}>
+                        <time dateTime={entry.createdAt}>
+                          {moderationTime.format(new Date(entry.createdAt))}
+                        </time>
+                        <span>{entry.hidden ? "非表示" : "再表示"}</span>
+                      </li>
+                    ))}
+                  </ul>
+                </details>
+              )}
+            </div>
+          )}
+        </>
+      )}
+    </div>
+  );
+}
+
+export function PageDiscussion({ target, title }: { target: DiscussionTarget; title: string }) {
+  const [enabled, setEnabled] = useState(false);
+  const sectionRef = useRef<HTMLElement>(null);
+  const anchor = discussionAnchor(target);
+  useEffect(() => {
+    const section = sectionRef.current;
+    if (!section) return;
+    const restore = () => {
+      if (window.location.hash === `#${anchor}`) {
+        setEnabled(true);
+        section.scrollIntoView({ block: "start" });
+        section.focus({ preventScroll: true });
+      }
+    };
+    restore();
+    window.addEventListener("hashchange", restore);
+    const observer =
+      typeof IntersectionObserver === "undefined"
+        ? null
+        : new IntersectionObserver(([entry]) => {
+            if (!entry?.isIntersecting) return;
+            setEnabled(true);
+            observer?.disconnect();
+          });
+    if (observer) observer.observe(section);
+    else setEnabled(true);
+    return () => {
+      observer?.disconnect();
+      window.removeEventListener("hashchange", restore);
+    };
+  }, [anchor]);
+
+  return (
+    <section
+      ref={sectionRef}
+      tabIndex={-1}
+      className="ep-section discussion-page"
+      data-discussion-page={target}
+      id={anchor}
+      aria-labelledby={`${anchor}-title`}
+    >
+      <h2 id={`${anchor}-title`}>{title}のコメント</h2>
+      {enabled && <DiscussionContent key={target} target={target} />}
+    </section>
+  );
+}
+
+export function clearDiscussionHash(anchor: string) {
+  if (window.location.hash !== `#${anchor}`) return;
+  const url = new URL(window.location.href);
+  url.hash = "";
+  window.history.replaceState(window.history.state, "", url);
+}
+
+export function DiscussionDialog({
+  target,
+  title,
+  anchor,
+  returnTo,
+  onClose,
+}: {
+  target: DiscussionTarget;
+  title: string;
+  anchor: string;
+  returnTo?: string;
+  onClose: () => void;
+}) {
+  const dialogRef = useRef<HTMLDialogElement>(null);
+  const closeRef = useRef<HTMLButtonElement>(null);
+  const titleId = useId();
+
+  useEffect(() => {
+    const dialog = dialogRef.current;
+    if (!dialog) return;
+    const release = acquireViewportScrollLock({ freezeBody: true });
+    dialog.showModal();
+    closeRef.current?.focus({ preventScroll: true });
+    return () => {
+      if (dialog.open) dialog.close();
+      release();
+    };
+  }, []);
+
+  const close = () => {
+    dialogRef.current?.close();
+    clearDiscussionHash(anchor);
+    onClose();
+  };
+
+  const onDialogKey = (event: KeyboardEvent<HTMLDialogElement>) => {
+    // A portal is outside the viewer's native key listener, but React still
+    // propagates events through the viewer's component tree.
+    event.stopPropagation();
+    if (event.key !== "Tab") return;
+    const controls = Array.from(
+      event.currentTarget.querySelectorAll<HTMLElement>(
+        "a[href], button:not(:disabled), textarea:not(:disabled), summary",
+      ),
+    );
+    if (!controls.length) return;
+    const active = controls.indexOf(document.activeElement as HTMLElement);
+    const next =
+      active < 0
+        ? event.shiftKey
+          ? controls.at(-1)
+          : controls[0]
+        : controls[(active + (event.shiftKey ? -1 : 1) + controls.length) % controls.length];
+    event.preventDefault();
+    next?.focus();
+  };
+
+  return createPortal(
+    <dialog
+      ref={dialogRef}
+      className="discussion-dialog"
+      data-ciel-portal="off"
+      aria-labelledby={titleId}
+      onCancel={(event) => {
+        event.preventDefault();
+        event.stopPropagation();
+        close();
+      }}
+      onKeyDown={onDialogKey}
+    >
+      <header className="discussion-dialog-head">
+        <h2 id={titleId}>{title}のコメント</h2>
+        <button type="button" ref={closeRef} onClick={close}>
+          閉じる
+        </button>
+      </header>
+      <DiscussionContent key={target} target={target} anchor={anchor} returnTo={returnTo} />
+    </dialog>,
+    document.body,
+  );
+}
+
+export function ImageDiscussion({
+  target,
+  title,
+  anchor = discussionAnchor(target),
+  returnTarget = true,
+  returnTo,
+  resume,
+  placement,
+}: {
+  target: DiscussionTarget;
+  title: string;
+  anchor?: string;
+  returnTarget?: boolean;
+  returnTo?: string;
+  resume?: () => void;
+  placement: "cover" | "still" | "gallery-card" | "viewer";
+}) {
+  const triggerRef = useRef<HTMLButtonElement>(null);
+  const [open, setOpen] = useState(false);
+
+  useEffect(() => {
+    if (!returnTarget && !resume) return;
+    let frame = 0;
+    const restore = () => {
+      window.cancelAnimationFrame(frame);
+      if (!resume && (!returnTarget || window.location.hash !== `#${anchor}`)) return;
+      // The gallery viewer opens its own native dialog in a parent effect first.
+      frame = window.requestAnimationFrame(() => {
+        if (!resume && !triggerRef.current?.closest("dialog")) {
+          triggerRef.current?.scrollIntoView({ block: "center", behavior: "instant" });
+        }
+        setOpen(true);
+        resume?.();
+      });
+    };
+    const onHashChange = () => {
+      if (window.location.hash !== `#${anchor}`) setOpen(false);
+      restore();
+    };
+    restore();
+    window.addEventListener("hashchange", onHashChange);
+    return () => {
+      window.cancelAnimationFrame(frame);
+      window.removeEventListener("hashchange", onHashChange);
+    };
+  }, [anchor, resume, returnTarget]);
+
+  return (
+    <>
+      <button
+        type="button"
+        ref={triggerRef}
+        className={`discussion-trigger discussion-trigger--${placement}`}
+        aria-haspopup="dialog"
+        aria-label={`${title}のコメントを開く`}
+        title={`${title}のコメントを開く`}
+        onClick={() => setOpen(true)}
+      >
+        <span>
+          <MessageCircle size={18} aria-hidden="true" />
+        </span>
+      </button>
+      {open && (
+        <DiscussionDialog
+          target={target}
+          title={title}
+          anchor={anchor}
+          returnTo={returnTo}
+          onClose={() => {
+            setOpen(false);
+            triggerRef.current?.focus({ preventScroll: true });
+          }}
+        />
+      )}
+    </>
+  );
+}

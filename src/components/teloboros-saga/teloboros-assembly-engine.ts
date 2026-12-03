@@ -4,6 +4,7 @@
  * function of progress, never accumulated frame state. */
 import { PLAYHEAD, ScrollPlayhead } from "../../lib/scroll-playhead.js";
 import { crossfadeImage, startUltraStars } from "./teloboros-ultra.ts";
+import type { TeloborosSurgeLayer } from "./teloboros-suit-surge.ts";
 
 // The page's short name (2026-12-03), the owner's full-width space kept.
 const RIDER_NAME = "レクソナンスサーガ　エスクエーサー";
@@ -91,7 +92,7 @@ export function assemblyPhase(progress: number) {
 // to 0.915, complete at 0.93; the chain's ウルトラ takes over by 0.975.
 export const ASSEMBLY_COMPLETE = 0.93;
 
-type Renderer = { draw: (progress: number, reduced: boolean, detail: boolean) => void; resize: () => void; invalidate: () => void; release: () => void };
+type Renderer = { draw: (progress: number, reduced: boolean, detail: boolean) => void; resize: () => void; invalidate: () => void; release: () => void; leave: (end: (completed: boolean) => void) => boolean };
 
 function cameraOffset(viewport: number, size: number, point: number) {
   return size <= viewport ? (viewport - size) / 2
@@ -128,6 +129,10 @@ function makeEngineRenderer(root: HTMLElement, onReady: (ready: boolean) => void
   let shown = 0;
   let painted = NaN;
   let dispose: (() => void) | null = null;
+  // S-Quasar's surge and crescendo (teloboros-suit-surge.ts, its own copy of
+  // Rexonance's): two canvases about the engine's, drawn at the same
+  // playhead with every frame asked of the engine.
+  let surge: TeloborosSurgeLayer | null = null;
   let released = false;
   let cssWidth = 1;
   let cssHeight = 1;
@@ -155,6 +160,29 @@ function makeEngineRenderer(root: HTMLElement, onReady: (ready: boolean) => void
         if (released) return;
         dispose = engine.mountTeloborosRxEngine(host, () => shown);
         sync();
+        void import("./teloboros-suit-surge.ts").then(
+          (layer) => {
+            if (released) return;
+            const again = () => {
+              painted = NaN;
+              sync();
+            };
+            surge = layer.mountTeloborosSurge(host, {
+              msAt: (progress) => progress * ASSEMBLY_DURATION_MS,
+              chargeMs: 720,
+              pace: "scroll",
+              buildArt: true,
+              onChange: again,
+              // The armour grows as S-Quasar's skin (the page's scene only).
+              skin: true,
+              // …and the fire's fragments return as flocks.
+              flocks: true,
+            });
+            again();
+          },
+          // (Without the layer the engine's own suit-up plays.)
+          () => undefined,
+        );
       },
       () => {
         window.clearTimeout(stalled);
@@ -178,6 +206,31 @@ function makeEngineRenderer(root: HTMLElement, onReady: (ready: boolean) => void
     cssWidth = Math.max(1, box.width);
     cssHeight = Math.max(1, box.height);
     painted = NaN;
+    surge?.resize();
+  };
+  // The owner's picture for the end (it is lazy and decoded off the main
+  // thread: shown the frame it is asked for, it paints two or three frames
+  // late). `decoded`: the source that is ready to paint.
+  const still = root.querySelector<HTMLImageElement>(".tb-assembly__still");
+  let decoded = "";
+  let decoding = "";
+  const stillDecoded = () => {
+    // (Where a picture cannot be asked to decode, it is shown as before.)
+    if (!still || typeof still.decode !== "function") return true;
+    const source = still.currentSrc || still.src;
+    if (decoded === source) return true;
+    if (decoding !== source) {
+      decoding = source;
+      still.loading = "eager";
+      const done = () => {
+        if (released || decoding !== source) return;
+        decoded = source;
+        painted = NaN;
+        sync();
+      };
+      still.decode().then(done, done);
+    }
+    return false;
   };
   const draw = (progress: number, _reduced: boolean, detail: boolean) => {
     const p = clampProgress(progress);
@@ -200,16 +253,29 @@ function makeEngineRenderer(root: HTMLElement, onReady: (ready: boolean) => void
     if (painted === p) return;
     painted = p;
     shown = p;
-    // The art-exact end: at rest at 100 % the owner's own picture is shown.
-    if (p >= 0.999) root.dataset.end = "true";
+    // The art-exact end: at rest at 100 % the owner's own picture is shown —
+    // once it is decoded. Until then the engine's own last frame stands
+    // (the hand-over never shows an empty stage); its decode is asked for
+    // ahead, as the seal closes.
+    if (p >= 0.86 && stillDecoded() && p >= 0.999) root.dataset.end = "true";
     else delete root.dataset.end;
     host.dispatchEvent(new Event("rexonance:assembly-frame"));
+    surge?.draw(p);
   };
   resize();
   return {
     draw,
     resize,
     invalidate: () => { painted = NaN; },
+    // The suit leaves (the layer's retract), where the layer can play it.
+    leave: (end) => {
+      const begun = surge?.leave((completed) => {
+        // (Whatever the leave left on the canvases: the playhead's frame again.)
+        painted = NaN;
+        end(completed);
+      });
+      return Boolean(begun);
+    },
     release() {
       released = true;
       window.clearTimeout(stalled);
@@ -219,6 +285,8 @@ function makeEngineRenderer(root: HTMLElement, onReady: (ready: boolean) => void
         if (typeof window.cancelIdleCallback === "function") window.cancelIdleCallback(idle);
         window.clearTimeout(idle);
       }
+      surge?.dispose();
+      surge = null;
       dispose?.();
       dispose = null;
       stage.style.transform = "";
@@ -387,6 +455,9 @@ export function mountTeloborosAssembly(root: HTMLElement, options: { form: Assem
         natural: { width: 1024, height: 1536 },
         target: ASSEMBLY_FORMS.ultra.src,
         core: [0.5, 0.245],
+        // The field stays in the suit-up's own column (never over the
+        // page's nav, the section's heading or its console).
+        within: root.querySelector<HTMLElement>(".tb-assembly__visual") ?? figure,
         swap: () => {
           if (stopStars === stop) stopStars = null;
           if (selected === form) applyForm(form);
@@ -420,7 +491,32 @@ export function mountTeloborosAssembly(root: HTMLElement, options: { form: Assem
   for (const button of [...phases, ...forms]) button.disabled = false;
   range.disabled = false;
   listen(range, "input", () => dispatch({ type: "seek", progress: Number(range.value) / 1000 }));
-  listen(play, "click", () => { last = 0; dispatch({ type: state.mode === "play" ? "pause" : "play" }); });
+  // 「もう一度再生」 over the finished suit: the suit leaves first (the layer's
+  // retract, about 1.6 s on its own clock: the one exception to the scene's
+  // closed form), then the play starts from the bare body. Where it cannot
+  // play (no skin, ウルトラ's art, the still tiers) the play starts at once.
+  let leaving = false;
+  const endLeaving = (completed: boolean) => {
+    leaving = false;
+    if (completed) {
+      last = 0;
+      dispatch({ type: "play" });
+    }
+    // (Released once the scene has drawn where it now is.)
+    window.requestAnimationFrame(() => {
+      if (!leaving) delete root.dataset.leaving;
+    });
+  };
+  listen(play, "click", () => {
+    if (leaving) return;
+    last = 0;
+    if (state.mode !== "play" && state.progress >= 0.999 && !state.reduced && renderer?.leave(endLeaving)) {
+      leaving = true;
+      root.dataset.leaving = "";
+      return;
+    }
+    dispatch({ type: state.mode === "play" ? "pause" : "play" });
+  });
   if (zoom) listen(zoom, "click", () => {
     if (!renderer) return;
     detail = !detail;

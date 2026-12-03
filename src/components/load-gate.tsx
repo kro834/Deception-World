@@ -65,6 +65,7 @@ import { FAR_FROM_ENTRY_LATE_MS, FAR_FROM_ENTRY_TIMINGS } from "@/lib/far-from-e
 import { createEntryPlayback, type EntryPlayback } from "@/lib/entry-playback";
 import { ILLUSIONCULUM_ENTRY_TIMINGS } from "@/lib/illusionculum-entry";
 import { TELOBOROS_ENTRY_SOURCES, TELOBOROS_ENTRY_TIMINGS } from "@/lib/teloboros-entry";
+import { TeloborosStillStage } from "@/components/teloboros-saga/teloboros-entry-still";
 
 // Keep the current navigation moving after an import failure. Retry a
 // confirmed failure under a fresh URL on the next entry because the browser
@@ -140,10 +141,20 @@ const TELOBOROS_ENTRY_STILL = "(prefers-reduced-motion: reduce), (forced-colors:
 // so the suit-up joins its clock at once.
 function warmTeloborosEntry() {
   void teloborosEntrySequence.load();
+  // The loading screen's disc and the calls' advances (2026-12-04), made
+  // ahead so the layer's mount draws and measures nothing.
+  void import("@/lib/teloboros-entry-stage")
+    .then(({ warmTeloborosEntryStage }) => warmTeloborosEntryStage())
+    .catch(() => undefined);
   void import("@/components/teloboros-saga/teloboros-entry-style")
     .then(({ prepareTeloborosEntryStyle }) => prepareTeloborosEntryStyle())
     .catch(() => undefined);
   void import("@/lib/teloboros-rx-engine").catch(() => undefined);
+  // Its surge and crescendo layer, and the armour's lines for the completion
+  // (taken from the art here, in idle time: never under the cover).
+  void import("@/components/teloboros-saga/teloboros-suit-surge")
+    .then(({ warmTeloborosSurge }) => warmTeloborosSurge())
+    .catch(() => undefined);
   void preloadAssets(TELOBOROS_ENTRY_SOURCES, () => undefined, "high").catch(() => undefined);
 }
 
@@ -2577,7 +2588,13 @@ export function LoadGateProvider({ children }: { children: ReactNode }) {
         teloborosPlayback={gate.teloborosPlayback}
         onSkip={skipDecoration}
       />
-      {gate.active && !decorationSkipped && !entryHasSkip && (
+      {/* (S-Quasar's entry keeps its own control to the end of the reveal:
+          no second, wider pill takes its place there. Its still tiers keep
+          the common control.) */}
+      {gate.active &&
+        !decorationSkipped &&
+        !entryHasSkip &&
+        !(gate.variant === "teloboros" && gate.scene?.tier === "full") && (
         <button className="route-decoration-skip" type="button" onClick={skipDecoration}>
           スキップ <kbd>Esc</kbd>
         </button>
@@ -2955,16 +2972,29 @@ function RiderRouteDive({
       ) : teloboros && teloborosPlayback ? (
         <>
           <TeloborosEntryLayer phase={phase} playback={teloborosPlayback} onSkip={onSkip} />
-          {teloborosSkippable ? (
-            <button
-              type="button"
-              className="ffe-skip"
-              onClick={onSkip}
-              aria-label="変身演出をスキップ"
-            >
-              スキップ
-            </button>
-          ) : null}
+          {/* (One control, one width: it stays through the reveal, inert,
+              and goes out with the cover's first frame — the entry's sheet
+              fades it.) */}
+          <button
+            type="button"
+            className="ffe-skip tbe-skip"
+            onClick={teloborosSkippable ? onSkip : undefined}
+            aria-label="変身演出をスキップ"
+            aria-hidden={teloborosSkippable ? undefined : true}
+            tabIndex={teloborosSkippable ? undefined : -1}
+          >
+            スキップ
+          </button>
+        </>
+      ) : variant === "teloboros" ? (
+        // S-Quasar's still tiers (reduced motion, economy): the loading
+        // screen's accretion plane, still and wordless (2026-12-04) — no
+        // code mark, no caption; the status below is for assistive
+        // technology only.
+        <>
+          <CineLayers scene={scene} />
+          <span className="archive-dive-space" aria-hidden="true" />
+          <TeloborosStillStage phase={phase} />
         </>
       ) : IllusionculumEntrySequence && illusionculumPlayback ? (
         <>
@@ -3000,7 +3030,7 @@ function RiderRouteDive({
         className="cine-dive-status rider-dive-status"
         // META UNITAS's call carries the screen: its status is for assistive
         // technology only (no caption over the scene).
-        style={metaUnitas || extreme || teloboros ? DIVE_STATUS_HIDDEN : undefined}
+        style={metaUnitas || extreme || variant === "teloboros" ? DIVE_STATUS_HIDDEN : undefined}
       >
         <small>
           {variant === "rexonance"
@@ -3069,6 +3099,9 @@ function TeloborosEntryLayer({
   onSkip?: () => void;
 }) {
   const [Sequence, setSequence] = useState(() => teloborosEntrySequence.cached);
+  // (The dark stand-in below was up first: the layer then joins without its
+  // arrival.)
+  const [late] = useState(() => !teloborosEntrySequence.cached);
   useEffect(() => {
     if (Sequence) return;
     let mounted = true;
@@ -3102,7 +3135,7 @@ function TeloborosEntryLayer({
     };
   }, [onSkip, playback]);
 
-  if (Sequence) return <Sequence phase={phase} playback={playback} />;
+  if (Sequence) return <Sequence phase={phase} playback={playback} late={late} />;
   return (
     <span
       className={"tbe-entry is-" + phase}

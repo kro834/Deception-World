@@ -512,6 +512,7 @@ function FormArchive() {
           ref={frameRef}
           key={`${archive}:${transitionGeneration}`}
           id="form-archive-frame"
+          data-discussion-archive
           data-archive-kind={archive}
           data-archive-generation={transitionGeneration}
           title={`仮面ライダー${isSaga ? "サーガ" : "レルム"} フォームアーカイブ`}

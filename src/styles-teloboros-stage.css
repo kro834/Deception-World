@@ -1,0 +1,42 @@
+/* S-Quasar's own suit-up stage (2026-12-04): the figure stands in the
+   page's accretion disk. The same disk as the cover's (teloboros-quasar.tsx:
+   seen 74 degrees from its axis, leaning -14 degrees, the water-blue ->
+   white -> violet -> crimson stream and the inner pearl rings), drawn once as
+   a static vector behind the figure and centred on the driver's core.
+   Decoration only: a pseudo-element of the visual column, no words, no
+   filter, no animation; it never paints over the figure, the controls or the
+   art-exact end frame. The box is in the art's own units (the art is 2 : 3
+   and fills the column's height; 100 units = the art's width), so the disk
+   keeps its place on the body at every width. */
+.tb-page #assembly .tb-assembly__visual::before {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  /* 108 / 150 of the art's height; the core sits 0.1 art heights above the
+     art's centre (13.9 % of this box). */
+  height: min(72%, 659px);
+  aspect-ratio: 300 / 108;
+  translate: -50% -63.9%;
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='-150 -54 300 108'%3E%3Cdefs%3E%3ClinearGradient id='s' gradientUnits='userSpaceOnUse' x1='-150' y1='0' x2='150' y2='0'%3E%3Cstop offset='0' stop-color='%236fcff2' stop-opacity='0'/%3E%3Cstop offset='0.27' stop-color='%236fcff2' stop-opacity='0.16'/%3E%3Cstop offset='0.4' stop-color='%236fcff2'/%3E%3Cstop offset='0.5' stop-color='%23eafaff'/%3E%3Cstop offset='0.63' stop-color='%23a58bff'/%3E%3Cstop offset='0.82' stop-color='%23e03a66'/%3E%3Cstop offset='1' stop-color='%23e03a66' stop-opacity='0'/%3E%3C/linearGradient%3E%3ClinearGradient id='i' gradientUnits='userSpaceOnUse' x1='-80' y1='0' x2='80' y2='0'%3E%3Cstop offset='0' stop-color='%239ce9ff'/%3E%3Cstop offset='0.42' stop-color='%23ffffff'/%3E%3Cstop offset='0.7' stop-color='%23b9a6ff'/%3E%3Cstop offset='1' stop-color='%23ef5a80'/%3E%3C/linearGradient%3E%3CradialGradient id='g'%3E%3Cstop offset='0.2' stop-color='%238fd8ff' stop-opacity='0.34'/%3E%3Cstop offset='0.62' stop-color='%237a6be0' stop-opacity='0.12'/%3E%3Cstop offset='1' stop-color='%237a6be0' stop-opacity='0'/%3E%3C/radialGradient%3E%3C/defs%3E%3Cg transform='rotate(-14)' fill='none'%3E%3Cellipse rx='112' ry='30.87' fill='url(%23g)'/%3E%3Cellipse rx='44' ry='12.13' stroke='url(%23i)' stroke-width='0.24' opacity='1'/%3E%3Cellipse rx='58' ry='15.98' stroke='url(%23i)' stroke-width='1.5' opacity='0.34'/%3E%3Cellipse rx='68' ry='18.74' stroke='url(%23s)' stroke-width='0.24' opacity='0.8'/%3E%3Cellipse rx='92' ry='25.36' stroke='url(%23s)' stroke-width='0.24' opacity='0.7'/%3E%3Cellipse rx='126' ry='34.73' stroke='url(%23s)' stroke-width='0.2' opacity='0.6'/%3E%3C/g%3E%3C/svg%3E") center / 100% 100% no-repeat;
+  opacity: .5;
+  pointer-events: none;
+  content: "";
+}
+/* ウルトラ burns at full strength, マックス a little under (as the cover). */
+.tb-page #assembly[data-form="ultra"] .tb-assembly__visual::before { opacity: .64; }
+@media (prefers-reduced-motion: no-preference) {
+  html:not([data-world-effects="economy"]) .tb-page #assembly .tb-assembly__visual::before { transition: opacity 600ms cubic-bezier(.2, .7, .2, 1); }
+}
+/* Portrait tablets: the column is taller than the art, which is then as
+   wide as the column (at most 610 px). */
+@media (min-width: 700px) and (orientation: portrait) {
+  .tb-page #assembly .tb-assembly__visual::before { width: min(300%, 1830px); height: auto; }
+}
+/* Past 1600 px the stage is a centred column that clips: the disk's far
+   (crimson) end fades out before that edge instead of being cut. */
+@media (min-width: 1601px) {
+  .tb-page #assembly .tb-assembly__visual::before {
+    -webkit-mask-image: linear-gradient(90deg, #000 60%, transparent 77%);
+    mask-image: linear-gradient(90deg, #000 60%, transparent 77%);
+  }
+}

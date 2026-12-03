@@ -75,10 +75,10 @@ test("each subset sheet is linked after the base sheet of the same faces (later 
   assert.ok(core < at('[{ rel: "stylesheet", href: fontSubsetsDisplayCss }]'));
   // The display subsets only where the display faces exist (not on the title).
   assert.match(root, /=== "\/"\)\s*\?\s*\[\]\s*:\s*\[\{ rel: "stylesheet", href: fontSubsetsDisplayCss \}\]/);
-  assert.match(
-    root,
-    /<head>[\s\S]*?pathname === "\/dream-chapter" && \([\s\S]*?<link rel="stylesheet" href=\{DREAM_FONTS_URL\} \/>\s*<link rel="stylesheet" href=\{fontSubsetsDreamCss\} \/>[\s\S]*?<\/head>/,
-  );
+  assert.match(root, /<head>[\s\S]*?pathname === "\/dream-chapter" && <DreamFontLinks \/>[\s\S]*?<\/head>/);
+  const dream = root.slice(root.indexOf("function DreamFontLinks()"), root.indexOf("function RootDocument()"));
+  assert.match(dream, /useState\(false\)[\s\S]*?useEffect\(\(\) => setHydrated\(true\)/);
+  assert.match(dream, /hydrated \? \([\s\S]*?href=\{DREAM_FONTS_URL\}[\s\S]*?<noscript>[\s\S]*?href=\{DREAM_FONTS_URL\}[\s\S]*?<\/noscript>[\s\S]*?href=\{fontSubsetsDreamCss\}/);
 });
 
 test("the subsets are cached like /assets/ (hashed names)", () => {

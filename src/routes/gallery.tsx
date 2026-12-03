@@ -18,6 +18,7 @@ import galleryControlsPolishCssUrl from "@/styles-gallery-controls-polish.css?ur
 import tabletGalleryCssUrl from "@/styles-tablet-gallery.css?url";
 import commandGalleryCssUrl from "@/styles-command-gallery.css?url";
 import ringGalleryCssUrl from "@/styles-ring-gallery.css?url";
+import discussionStyles from "@/styles-discussion.css?url";
 import { GALLERY_HERO_PRELOAD_SCRIPT } from "@/components/gallery/gallery-hero-preload";
 import { GALLERY_CURTAIN_STICKERS } from "@/components/gallery/gallery-curtain";
 
@@ -65,6 +66,7 @@ export const Route = createFileRoute("/gallery")({
         { rel: "stylesheet", href: commandGalleryCssUrl },
         // The ring system on this page (2026-11-23), after every older skin.
         { rel: "stylesheet", href: ringGalleryCssUrl },
+        { rel: "stylesheet", href: discussionStyles },
       ],
     };
   },

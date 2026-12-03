@@ -37,6 +37,20 @@
   unicode-range: U+0020-007E, U+00B7, U+00D7, U+2212;
 }
 
+/* 『 』 ！ ／ inside a Forge run (2026-12-04): the Forge face has no such
+   glyphs and they fell to a thin Zen Kaku. This alias holds only those four,
+   from the heaviest Japanese face at hand: the system's Hiragino Sans W8 or
+   W7, else the Noto Sans JP subset the site already ships. No new download. */
+@font-face {
+  font-family: "Teloboros Marks";
+  src: local("Hiragino Sans W8"), local("HiraginoSans-W8"), local("Hiragino Sans W7"), local("HiraginoSans-W7"),
+    url("/fonts/subsets/noto-sans-jp.0.4d8c5e6ce3.woff2") format("woff2");
+  font-weight: 100 900;
+  font-style: normal;
+  font-display: swap;
+  unicode-range: U+300E, U+300F, U+FF01, U+FF0F;
+}
+
 /* ---------- Tokens ---------- */
 .tb-page.tb-page {
   /* Faces (the Rexonance stacks). */
@@ -44,7 +58,7 @@
   --tbt-lede: "Hiragino Kaku Gothic ProN", "Hiragino Sans", "Yu Gothic", "Noto Sans JP", system-ui, sans-serif;
   --tbt-sans: "Noto Sans JP", "Zen Kaku Gothic New", "Hiragino Sans", "Yu Gothic", system-ui, sans-serif;
   --tbt-gothic: "Zen Kaku Gothic New", "Noto Sans JP", "Hiragino Sans", "Yu Gothic", system-ui, sans-serif;
-  --tbt-forge: "Teloboros Display", "Teloboros Display Fallback", "Zen Kaku Gothic New", "Noto Sans JP", sans-serif;
+  --tbt-forge: "Teloboros Display", "Teloboros Display Fallback", "Teloboros Marks", "Zen Kaku Gothic New", "Noto Sans JP", sans-serif;
   --tbt-etch: "Michroma", "Teloboros Etch", "Oxanium", "Noto Sans JP", sans-serif;
   --tb-latin: var(--tbt-forge);
   --tb-serif: var(--tbt-display);
@@ -89,19 +103,16 @@
   font-feature-settings: "palt" 1, "kern" 1;
   font-kerning: normal;
 }
-/* The ground: a fine starfield behind the whole page, held in the viewport
-   (one fixed layer: drawn once, never repainted while the page scrolls; the
-   sections slide over it). */
-.tb-page.tb-page::before {
-  position: fixed;
-  inset: 0;
-  z-index: -1;
+/* The ground: a fine starfield, part of the page's own background (two
+   tiles of unequal size, so the pattern does not visibly repeat). It was a
+   fixed layer; in iOS Safari that layer cost 40-60 ms frames whenever a
+   section left it uncovered (measured in the Simulator, 2026-12-04), and the
+   cover now shows the sky. The stars scroll with the page. */
+.tb-page.tb-page {
   background:
-    radial-gradient(circle at 20% 30%, rgb(255 255 255 / 62%) 0 .7px, transparent 1.4px) 0 0 / 173px 151px,
-    radial-gradient(circle at 70% 60%, rgb(200 232 255 / 48%) 0 .6px, transparent 1.3px) 41px 77px / 211px 197px,
-    radial-gradient(circle at 40% 80%, rgb(222 206 255 / 44%) 0 .8px, transparent 1.5px) 97px 23px / 263px 239px;
-  pointer-events: none;
-  content: "";
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='419' height='373' viewBox='0 0 419 373'%3E%3Ccircle cx='100.7' cy='103.1' r='0.78' fill='%23ffffff' fill-opacity='0.63'/%3E%3Ccircle cx='354.7' cy='31.8' r='0.96' fill='%23ffffff' fill-opacity='0.48'/%3E%3Ccircle cx='330.0' cy='100.9' r='0.78' fill='%23ffffff' fill-opacity='0.58'/%3E%3Ccircle cx='268.9' cy='146.4' r='0.84' fill='%23c8e8ff' fill-opacity='0.54'/%3E%3Ccircle cx='53.1' cy='273.3' r='0.99' fill='%23ffffff' fill-opacity='0.51'/%3E%3Ccircle cx='52.5' cy='214.9' r='0.63' fill='%23ffffff' fill-opacity='0.70'/%3E%3Ccircle cx='338.0' cy='271.7' r='1.08' fill='%23ffffff' fill-opacity='0.53'/%3E%3C/svg%3E") 0 0 / 419px 373px,
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='557' height='491' viewBox='0 0 557 491'%3E%3Ccircle cx='137.7' cy='446.3' r='0.94' fill='%23c8e8ff' fill-opacity='0.63'/%3E%3Ccircle cx='170.1' cy='414.3' r='0.70' fill='%23ffffff' fill-opacity='0.49'/%3E%3Ccircle cx='531.8' cy='293.2' r='1.07' fill='%23decdff' fill-opacity='0.61'/%3E%3Ccircle cx='17.6' cy='73.3' r='0.98' fill='%23ffffff' fill-opacity='0.53'/%3E%3Ccircle cx='315.5' cy='424.1' r='1.02' fill='%23ffffff' fill-opacity='0.55'/%3E%3Ccircle cx='43.4' cy='178.7' r='1.03' fill='%23c8e8ff' fill-opacity='0.43'/%3E%3Ccircle cx='213.7' cy='255.7' r='0.75' fill='%23c8e8ff' fill-opacity='0.57'/%3E%3Ccircle cx='214.5' cy='221.0' r='0.61' fill='%23ffffff' fill-opacity='0.66'/%3E%3C/svg%3E") 97px 23px / 557px 491px,
+    #070c16;
 }
 
 /* ---------- Type roles ---------- */
@@ -124,23 +135,6 @@
   background: #0b101a;
   box-shadow: inset 0 -1px 0 rgb(203 219 239 / 18%);
 }
-@media (prefers-reduced-motion: no-preference) {
-  @supports (animation-timeline: scroll(root block)) {
-    html:not([data-world-effects="economy"]) .tb-page.tb-page .tb-nav-shell::before {
-      position: absolute;
-      inset: auto 0 0;
-      height: 2px;
-      background: var(--tbt-rail);
-      transform: scaleX(0);
-      transform-origin: left;
-      pointer-events: none;
-      content: "";
-      animation: tb-reading linear both;
-      animation-timeline: scroll(root block);
-    }
-  }
-}
-@keyframes tb-reading { to { transform: scaleX(1); } }
 .tb-page.tb-page .tb-world-back {
   gap: .7em;
   color: var(--tbt-text-2);
@@ -778,10 +772,10 @@
 .tb-page.tb-page .teloboros-specs thead th:last-child { color: #e0d2ff; }
 .tb-page.tb-page .teloboros-specs thead th[aria-current] { box-shadow: inset 0 -2px currentColor; }
 .tb-page.tb-page .teloboros-specs[data-form="max"] tr > :nth-child(2):not([colspan]) {
-  background: #172b41;
+  background-color: #172b41;
 }
 .tb-page.tb-page .teloboros-specs[data-form="ultra"] tr > :nth-child(3) {
-  background: #262542;
+  background-color: #262542;
 }
 .tb-page.tb-page .teloboros-specs tbody th {
   color: #bacdda;
@@ -811,11 +805,15 @@
   color: var(--tbt-text-3);
 }
 .tb-page.tb-page .teloboros-specs__notes p { font: 400 14px/1.8 var(--tbt-sans); }
+/* Phones: the figures stay in the page's own face (they fell back to the
+   system's monospace), with tabular numerals. */
 @media (max-width: 460px) {
   .tb-page.tb-page .teloboros-specs tbody td:not([colspan]) {
-    font-family: ui-monospace, "SFMono-Regular", Menlo, monospace;
-    font-size: clamp(11px, 3.55vw, 13px);
+    font-family: var(--tbt-forge);
+    font-size: clamp(10.5px, 3.3vw, 13px);
     font-weight: 600;
+    font-variant-numeric: tabular-nums lining-nums;
+    letter-spacing: -.02em;
   }
 }
 
@@ -840,7 +838,6 @@
   padding: .85rem clamp(5px, 1.5vw, 19px);
   color: var(--tb-reading-accent);
 }
-.tb-page.tb-page .teloboros-archive__chapter summary::after { order: -1; margin-inline-start: 0; }
 .tb-page.tb-page .teloboros-archive__chapter summary:hover,
 .tb-page.tb-page .teloboros-archive__chapter[open] summary { background: rgb(32 93 131 / 8%); }
 .tb-page.tb-page .teloboros-archive__chapter summary:focus-visible {
@@ -899,11 +896,8 @@
   html:not([data-world-effects="economy"]) .tb-page.tb-page :is(.teloboros-archive__chapter, .tb-overview details)[open] > :not(summary) {
     animation: ring-expand-child var(--ring-dur-bounce, 700ms) var(--ring-spring-bounce, cubic-bezier(0.3, 1.6, 0.42, 1)) 40ms backwards;
   }
-  html:not([data-world-effects="economy"]) .tb-page.tb-page .teloboros-archive__chapter summary::after {
-    transition: transform 420ms var(--ring-spring-bounce, cubic-bezier(0.3, 1.6, 0.42, 1));
-  }
 }
-html[data-world-effects="economy"] .tb-page.tb-page .teloboros-archive__chapter summary::after { transition: none; }
+.tb-page.tb-page .teloboros-archive__chapter summary::after { transition: none; }
 
 /* ---------- Finisher ---------- */
 .tb-page.tb-page .tb-finishers {
@@ -1028,12 +1022,1471 @@ html[data-world-effects="economy"] .tb-page.tb-page .teloboros-archive__chapter 
 }
 
 @media (forced-colors: active) {
-  .tb-page.tb-page::before,
-  .tb-page.tb-page .tb-nav-shell::before,
-  .tb-page.tb-page .tb-hero-art::before,
-  .tb-page.tb-page .tb-hero-art::after { display: none; }
+  .tb-page.tb-page { background-image: none; }
   .tb-page.tb-page :is(.tb-call, .tb-assembly__console, .tb-hero-actions a) { border: 1px solid CanvasText; }
   .tb-page.tb-page .teloboros-archive__chapter { border-bottom-color: CanvasText; }
   .tb-page.tb-page .teloboros-specs thead th[aria-current] { border-bottom: 2px solid Highlight; }
   .tb-page.tb-page :is(.tb-maneuver-name, .tb-assembly h2) { background: none; -webkit-text-fill-color: currentColor; }
+}
+
+/* =====================================================================
+   Signature (2026-12-03): 降着円盤. The figure is the quasar's core.
+   One primitive, a ring seen at an angle, runs through the page: the
+   accretion disk around the unframed figure, the limb of a ring at every
+   section boundary, the chapters as bodies on an orbit, the ring line of
+   ファイナルスピード. The reading bands take the armour's white.
+   The rings are static vector; only small sprites move (transform and
+   opacity), and only while their host is on screen (data-sq-live).
+   ===================================================================== */
+.tb-page.tb-page {
+  --tb-night: #070c16;
+  --tb-sag: clamp(30px, 5.4vw, 86px);
+  --tb-stream: linear-gradient(90deg, #6fcff2, #eafaff 30%, #a58bff 58%, #e03a66);
+  --tb-stream-ink: linear-gradient(90deg, #1688c4, #5b55d6 55%, #c9204e);
+  --tb-spring: var(--ring-spring-bounce, cubic-bezier(0.3, 1.6, 0.42, 1));
+  --tb-spring-dur: var(--ring-dur-bounce, 700ms);
+}
+
+/* ---------- Cover: the figure stands unframed inside the disk ---------- */
+.tb-page.tb-page .tb-hero {
+  background:
+    linear-gradient(180deg, transparent calc(100% - 150px), var(--tb-night) calc(100% - 8px)),
+    radial-gradient(46% 62% at 64% 42%, rgb(44 110 190 / 30%), transparent 70%),
+    radial-gradient(34% 46% at 90% 64%, rgb(196 44 92 / 14%), transparent 72%),
+    linear-gradient(180deg, rgb(3 6 12 / 62%), rgb(3 6 12 / 18%));
+}
+.tb-page.tb-page .tb-hero[data-form="ultra"] {
+  background:
+    linear-gradient(180deg, transparent calc(100% - 150px), var(--tb-night) calc(100% - 8px)),
+    radial-gradient(46% 62% at 64% 42%, rgb(96 84 214 / 32%), transparent 70%),
+    radial-gradient(38% 50% at 90% 64%, rgb(214 44 98 / 20%), transparent 72%),
+    linear-gradient(180deg, rgb(3 6 12 / 62%), rgb(3 6 12 / 18%));
+}
+
+.tb-page.tb-page :is(.tb-hero-copy, .tb-hero-controls) { position: relative; z-index: 3; }
+.tb-page.tb-page .tb-hero-art {
+  z-index: 1;
+  min-height: clamp(440px, 70svh, 680px);
+  border-radius: 0;
+  background: none;
+  -webkit-mask-image: radial-gradient(ellipse 51% 53% at 51% 45%, #000 58%, transparent 99%);
+  mask-image: radial-gradient(ellipse 51% 53% at 51% 45%, #000 58%, transparent 99%);
+}
+.tb-page.tb-page .tb-hero-art::before,
+.tb-page.tb-page .tb-hero-art::after { content: none; }
+.tb-page.tb-page .tb-quasar {
+  position: relative;
+  grid-area: art;
+  place-self: stretch;
+  min-width: 0;
+  min-height: 0;
+  container-type: size;
+  pointer-events: none;
+}
+.tb-page.tb-page .tb-quasar[data-layer="back"] { z-index: 0; }
+.tb-page.tb-page .tb-quasar[data-layer="front"] { z-index: 2; }
+/* The core is the chest reactor of the portrait (52%, 31% of the art), under
+   the same cover fit and top origin as the picture itself. --u is one
+   hundredth of the drawn figure's width. */
+.tb-page.tb-page .tb-quasar__core {
+  --u: max(1cqw, .75cqh);
+  position: absolute;
+  left: calc(50cqw + max(2cqw, 1.5cqh));
+  top: max(41.33cqw, 31cqh);
+  width: 0;
+  height: 0;
+}
+.tb-page.tb-page .tb-quasar__rings {
+  position: absolute;
+  left: calc(-260 * var(--u));
+  top: calc(-260 * var(--u));
+  width: calc(520 * var(--u));
+  height: calc(520 * var(--u));
+  overflow: visible;
+}
+.tb-page.tb-page .tb-hero[data-form="ultra"] .tb-quasar__ring { stroke-opacity: 1; }
+.tb-page.tb-page .tb-hero[data-form="max"] .tb-quasar__ring { stroke-opacity: .78; }
+/* The rings as one bitmap per layer, the size of the cover, drawn once after
+   mount (teloboros-quasar.tsx); the SVG above is what the served page shows
+   until then, and stays where no canvas is to be had. */
+.tb-page.tb-page .tb-quasar__bitmap { position: absolute; display: none; pointer-events: none; }
+.tb-page.tb-page .tb-quasar[data-bitmap] > .tb-quasar__bitmap { display: block; }
+.tb-page.tb-page .tb-quasar[data-bitmap] .tb-quasar__rings { display: none; }
+/* The jet: through the core, square to the disk. */
+.tb-page.tb-page .tb-quasar__jet {
+  position: absolute;
+  left: -1px;
+  top: -160vmax;
+  width: 2px;
+  height: 320vmax;
+  background: linear-gradient(180deg,
+    transparent 34%, rgb(111 207 242 / 55%) 44%, #eafaff 49.4%, #fff 50%, #d9ccff 50.6%, rgb(165 139 255 / 55%) 55%, rgb(224 58 102 / 40%) 60%, transparent 68%);
+  transform: rotate(-14deg);
+}
+.tb-page.tb-page .tb-quasar__jet::before {
+  position: absolute;
+  left: -44px;
+  top: 40%;
+  width: 90px;
+  height: 20%;
+  background: radial-gradient(closest-side, rgb(120 210 255 / 30%), transparent);
+  content: "";
+}
+.tb-page.tb-page .tb-quasar__orbit {
+  --a: calc(var(--r) * var(--u));
+  --b: calc(var(--a) * .2756);
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 0;
+  height: 0;
+  transform: rotate(-14deg);
+}
+.tb-page.tb-page :is(.tb-quasar__x, .tb-quasar__y) { position: absolute; left: 0; top: 0; width: 0; height: 0; }
+.tb-page.tb-page .tb-quasar__x { transform: translateX(calc(var(--a) * var(--cx))); }
+.tb-page.tb-page .tb-quasar__y { transform: translateY(calc(var(--b) * var(--cy))); }
+.tb-page.tb-page .tb-quasar__bit {
+  position: absolute;
+  left: calc(var(--s) * var(--u) / -2);
+  top: calc(var(--s) * var(--u) / -2);
+  width: calc(var(--s) * var(--u));
+  height: calc(var(--s) * var(--u));
+  background: url("/teloboros-saga/bit.webp") center / contain no-repeat;
+  transform: rotate(14deg);
+}
+.tb-page.tb-page .tb-quasar[data-layer="front"] .tb-quasar__orbit:not([data-near]) .tb-quasar__bit { opacity: 0; }
+@keyframes tb-orbit-x { from { transform: translateX(calc(var(--a) * -1)); } to { transform: translateX(var(--a)); } }
+@keyframes tb-orbit-y { from { transform: translateY(calc(var(--b) * -1)); } to { transform: translateY(var(--b)); } }
+@keyframes tb-orbit-near { 0%, 50%, 100% { opacity: 0; } 3%, 47% { opacity: 1; } }
+/* The orbits are held, not removed, while the cover is off screen or the tab is
+   hidden: removing them tore fifteen layers down in one frame. */
+@media (prefers-reduced-motion: no-preference) {
+  html:not([data-site-motion-disabled], [data-world-effects="economy"]) .tb-page.tb-page .tb-quasar__x {
+    animation: tb-orbit-x calc(var(--t) / 2) cubic-bezier(.37, 0, .63, 1) calc(var(--t) * var(--p) * -1) infinite alternate paused;
+  }
+  html:not([data-site-motion-disabled], [data-world-effects="economy"]) .tb-page.tb-page .tb-quasar__y {
+    animation: tb-orbit-y calc(var(--t) / 2) cubic-bezier(.37, 0, .63, 1) calc(var(--t) * (var(--p) + .25) * -1) infinite alternate paused;
+  }
+  html:not([data-site-motion-disabled], [data-world-effects="economy"]) .tb-page.tb-page .tb-quasar[data-layer="front"] .tb-quasar__bit {
+    animation: tb-orbit-near var(--t) linear calc(var(--t) * var(--p) * -1) infinite paused;
+  }
+  html:not([data-site-motion-disabled], [data-world-effects="economy"]) .tb-page.tb-page:not([data-tb-paused]) .tb-hero[data-sq-live] :is(.tb-quasar__x, .tb-quasar__y, .tb-quasar__bit) {
+    animation-play-state: running;
+  }
+}
+/* Everything of the disk fades into the night before the cover's lower edge,
+   where the limb takes over. */
+.tb-page.tb-page .tb-hero::after {
+  position: absolute;
+  inset: auto 0 0;
+  z-index: 2;
+  height: clamp(90px, 13vw, 170px);
+  background: linear-gradient(180deg, transparent, var(--tb-night) 92%);
+  pointer-events: none;
+  content: "";
+}
+.tb-page.tb-page .tb-rider-name { font-size: clamp(33px, 15.2cqi, 102px); }
+/* Between phone and desktop the column is narrow and tall: the figure keeps a
+   squarer box (the disk scales with it), so the orbits stay clear of the title. */
+@media (min-width: 1001px) and (max-width: 1100px) and (min-height: 541px) {
+  .tb-page.tb-page :is(.tb-hero-art, .tb-quasar) { align-self: center; min-height: 0; height: clamp(330px, 47vw, 520px); }
+}
+/* Tablets (2026-12-04): the cover owns the first screen. The figure in its
+   disk takes the full width, the title block follows, and the chapters' limb
+   lands at the fold. */
+@media (min-width: 701px) and (max-width: 1000px) and (min-height: 541px) {
+  .tb-page.tb-page .tb-hero-layout {
+    grid-template: "art" auto "title" auto "controls" auto / minmax(0, 1fr);
+    row-gap: clamp(10px, 1.6svh, 22px);
+    min-height: calc(100svh - var(--tb-nav-offset) - clamp(46px, 7svh, 90px));
+    align-content: start;
+    padding-block: 8px clamp(18px, 3svh, 40px);
+  }
+  .tb-page.tb-page :is(.tb-hero-art, .tb-quasar) { align-self: stretch; min-height: 0; height: clamp(360px, 52svh, 720px); }
+  .tb-page.tb-page .tb-rider-name { font-size: clamp(48px, 12.6cqi, 96px); }
+  .tb-page.tb-page .tb-hero-controls { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px 24px; padding-top: 4px; }
+  .tb-page.tb-page .tb-hero-actions { margin-top: 0; }
+}
+.tb-page.tb-page .tb-hero-controls { border-top: 0; padding-top: clamp(8px, 1.2vw, 16px); }
+.tb-page.tb-page .tb-form-pick { padding: 3px; border-radius: 999px; background: rgb(3 8 16 / 62%); }
+.tb-page.tb-page .tb-form-pick button { border-radius: 999px; }
+@media (min-width: 701px) { .tb-page.tb-page .tb-form-pick button { padding-inline: clamp(11px, 1.3vw, 18px); } }
+.tb-page.tb-page .tb-speed::after {
+  grid-column: 1 / -1;
+  height: 2px;
+  margin-top: 5px;
+  border-radius: 2px;
+  background: var(--tb-stream);
+  content: "";
+}
+.tb-page.tb-page .tb-hero-actions a { padding-inline: clamp(14px, 1.5vw, 22px); border-radius: 999px; }
+.tb-page.tb-page .tb-hero-link { background: #f4f9fc; }
+@media (max-width: 700px) {
+  .tb-page.tb-page .tb-hero-layout { padding-block: 6px 27px; gap: clamp(8px, 2.6vw, 18px); }
+  .tb-page.tb-page .tb-hero-art { min-height: 0; height: clamp(250px, calc((100vw - 2 * var(--tb-gutter)) * .98), 470px); border-radius: 0; }
+  .tb-page.tb-page .tb-rider-name { font-size: clamp(35px, 13.4cqi, 69px); }
+}
+@media (min-width: 580px) and (max-height: 540px) and (orientation: landscape) {
+  .tb-page.tb-page .tb-hero-art { min-height: 304px; height: auto; }
+  .tb-page.tb-page .tb-rider-name { font-size: clamp(30px, 12.4cqi, 55px); }
+}
+
+/* ---------- Section boundaries: the limb of a ring ---------- */
+.tb-page.tb-page :is(.tb-reading-band, .tb-instrument-band) { position: relative; }
+/* The band's first and last rows take the neighbouring night themselves: the
+   limbs cannot reach past the band's clip, and WebKit at 3x left a hairline
+   of pearl along the chord. */
+.tb-page.tb-page .tb-reading-band {
+  background:
+    linear-gradient(var(--tb-night), var(--tb-night)) top / 100% 2px no-repeat,
+    linear-gradient(var(--tb-band-foot, var(--tb-night)), var(--tb-band-foot, var(--tb-night))) bottom / 100% 2px no-repeat,
+    radial-gradient(90% 46% at 50% 0%, #fff, transparent 74%),
+    linear-gradient(180deg, #f5f8fa, #eaf0f5 60%, #e3ebf2);
+}
+.tb-page.tb-page .tb-reading-band:has(> .tb-overview) { --tb-band-foot: #040913; }
+.tb-page.tb-page .tb-limb {
+  --limb-fill: var(--tb-night);
+  position: absolute;
+  left: 0;
+  right: 0;
+  z-index: 1;
+  display: block;
+  height: calc(var(--tb-sag) + 40px);
+  overflow: hidden;
+  pointer-events: none;
+}
+.tb-page.tb-page .tb-limb[data-dip="down"] { top: -1px; }
+.tb-page.tb-page .tb-limb[data-dip="up"] { bottom: -1px; }
+.tb-page.tb-page .tb-limb::before,
+.tb-page.tb-page .tb-limb::after {
+  position: absolute;
+  left: -12%;
+  width: 124%;
+  height: calc(2 * var(--tb-sag));
+  border-radius: 50%;
+  content: "";
+}
+.tb-page.tb-page .tb-limb[data-dip="down"]::before,
+.tb-page.tb-page .tb-limb[data-dip="down"]::after { top: calc(-1 * var(--tb-sag)); }
+.tb-page.tb-page .tb-limb[data-dip="up"]::before,
+.tb-page.tb-page .tb-limb[data-dip="up"]::after { bottom: calc(-1 * var(--tb-sag)); }
+/* The rim is a second ellipse, 2px larger, under the fill: no mask to raster. */
+.tb-page.tb-page .tb-limb::before {
+  z-index: 1;
+  background: var(--limb-fill);
+}
+.tb-page.tb-page .tb-limb::after {
+  left: calc(-12% - 2px);
+  width: calc(124% + 4px);
+  height: calc(2 * var(--tb-sag) + 4px);
+  background: var(--tb-stream);
+  box-shadow: 0 0 16px 1px rgb(52 140 226 / 50%);
+}
+.tb-page.tb-page .tb-limb[data-dip="down"]::after { top: calc(-1 * var(--tb-sag) - 2px); }
+.tb-page.tb-page .tb-limb[data-dip="up"]::after { bottom: calc(-1 * var(--tb-sag) - 2px); }
+.tb-page.tb-page .tb-limb[data-tone="line"]::after { box-shadow: 0 0 14px rgb(52 140 226 / 36%); }
+.tb-page.tb-page .tb-overview + .tb-limb { --limb-fill: #040913; }
+
+/* ---------- The chapters: five bodies on the limb's orbit ---------- */
+.tb-page.tb-page .tb-chapter-map {
+  --k1: .823;
+  --k2: .959;
+  position: relative;
+  z-index: 2;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  align-items: start;
+  padding-bottom: calc(var(--tb-sag) * .42);
+  border-bottom: 0;
+}
+.tb-page.tb-page .tb-chapter-map > a {
+  --k: 1;
+  grid-template-columns: minmax(0, 1fr);
+  justify-items: center;
+  gap: 7px;
+  min-height: 0;
+  padding: 0 2px 8px;
+  text-align: center;
+  transform: translateY(calc(var(--tb-sag) * var(--k) - 23px));
+}
+.tb-page.tb-page .tb-chapter-map > a:is(:nth-child(1), :nth-child(5)) { --k: var(--k1); }
+.tb-page.tb-page .tb-chapter-map > a:is(:nth-child(2), :nth-child(4)) { --k: var(--k2); }
+.tb-page.tb-page .tb-chapter-map > a:last-child { grid-column: auto; }
+.tb-page.tb-page .tb-chapter-map i { display: none; }
+.tb-page.tb-page .tb-chapter-map b {
+  display: grid;
+  place-items: center;
+  width: 46px;
+  height: 46px;
+  border-radius: 50%;
+  color: #17405c;
+  background: radial-gradient(circle at 34% 28%, #fff, #e8f1f7 70%);
+  box-shadow: 0 0 0 1.5px #2a79a8, 0 0 0 5px rgb(111 207 242 / 22%);
+  font-size: 13px;
+}
+.tb-page.tb-page .tb-chapter-map span { font-size: clamp(12px, .5vw + 10px, 16px); }
+@media (min-width: 1560px) { .tb-page.tb-page .tb-chapter-map { --k1: .866; --k2: .968; } }
+@media (min-width: 1800px) { .tb-page.tb-page .tb-chapter-map { --k1: .905; --k2: .977; } }
+@media (hover: hover) {
+  .tb-page.tb-page .tb-chapter-map > a:hover { background: none; }
+  .tb-page.tb-page .tb-chapter-map > a:hover b { color: #fff; background: #17405c; }
+}
+@keyframes tb-body-in { from { opacity: 0; transform: scale(.4); } to { opacity: 1; transform: scale(1); } }
+@media (prefers-reduced-motion: no-preference) {
+  html:not([data-site-motion-disabled], [data-world-effects="economy"]) .tb-page.tb-page .tb-chapter-map[data-sq-seen] b {
+    animation: tb-body-in var(--tb-spring-dur) var(--tb-spring) backwards;
+  }
+  html:not([data-site-motion-disabled], [data-world-effects="economy"]) .tb-page.tb-page .tb-chapter-map[data-sq-seen] a:nth-child(2) b { animation-delay: 70ms; }
+  html:not([data-site-motion-disabled], [data-world-effects="economy"]) .tb-page.tb-page .tb-chapter-map[data-sq-seen] a:nth-child(3) b { animation-delay: 140ms; }
+  html:not([data-site-motion-disabled], [data-world-effects="economy"]) .tb-page.tb-page .tb-chapter-map[data-sq-seen] a:nth-child(4) b { animation-delay: 210ms; }
+  html:not([data-site-motion-disabled], [data-world-effects="economy"]) .tb-page.tb-page .tb-chapter-map[data-sq-seen] a:nth-child(5) b { animation-delay: 280ms; }
+}
+.tb-page.tb-page .tb-overview { padding-block: clamp(46px, 6vw, 92px) calc(clamp(52px, 7.6vw, 112px) + var(--tb-sag)); }
+@media (forced-colors: active) {
+  .tb-page.tb-page :is(.tb-quasar, .tb-limb, .tb-trail) { display: none; }
+  .tb-page.tb-page .tb-hero::after { content: none; }
+  .tb-page.tb-page .tb-hero-art { -webkit-mask-image: none; mask-image: none; }
+}
+
+/* ---------- The bar: the chapter you are in is circled by a ring; the way
+   travelled is the water-blue and crimson double helix ---------- */
+.tb-page.tb-page .tb-chapters a[aria-current="location"]::after {
+  inset: 7px -1px;
+  height: auto;
+  /* Four border colours meet round the ring: the stream without a mask. */
+  border: 1.5px solid;
+  border-color: #eafaff #a58bff #ef5a80 #6fcff2;
+  border-radius: 50%;
+  background: none;
+  transform: rotate(-7deg);
+}
+@keyframes tb-ring-in { from { opacity: 0; transform: rotate(-7deg) scale(.55); } to { opacity: 1; transform: rotate(-7deg) scale(1); } }
+.tb-page.tb-page .tb-trail { display: none; }
+@media (prefers-reduced-motion: no-preference) {
+  html:not([data-site-motion-disabled], [data-world-effects="economy"]) .tb-page.tb-page .tb-chapters a[aria-current="location"]::after {
+    animation: tb-ring-in var(--tb-spring-dur) var(--tb-spring) backwards;
+  }
+  @supports (animation-timeline: scroll(root block)) {
+    html:not([data-site-motion-disabled], [data-world-effects="economy"]) .tb-page.tb-page .tb-trail {
+      position: absolute;
+      inset: auto 0 -3px;
+      display: block;
+      height: 7px;
+      overflow: hidden;
+      pointer-events: none;
+      transform: translateX(-100%);
+      animation: tb-trail linear both;
+      animation-timeline: scroll(root block);
+    }
+    html:not([data-site-motion-disabled], [data-world-effects="economy"]) .tb-page.tb-page .tb-trail > i {
+      position: absolute;
+      inset: 0;
+      background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 48 7'%3E%3Cg fill='none' stroke-width='1.15' stroke-linecap='round'%3E%3Cpath d='M0 3.5Q12 -1.9 24 3.5T48 3.5' stroke='%236fcff2'/%3E%3Cpath d='M0 3.5Q12 8.9 24 3.5T48 3.5' stroke='%23e03a66'/%3E%3C/g%3E%3C/svg%3E") left center / 48px 7px repeat-x;
+      transform: translateX(100%);
+      animation: tb-trail linear both;
+      animation-timeline: scroll(root block);
+    }
+  }
+}
+@keyframes tb-trail { to { transform: translateX(0); } }
+
+/* ---------- The reading bands: white crystal, inside the same disk ---------- */
+.tb-page.tb-page .tb-reading-band { overflow: clip; }
+/* One far orbit crosses each band behind the text. */
+.tb-page.tb-page .tb-reading-band::before {
+  position: absolute;
+  left: -30%;
+  top: 8%;
+  width: 160%;
+  aspect-ratio: 3.4;
+  border: 1.5px solid;
+  border-color: #1688c4 #5b55d6 #c9204e #1688c4;
+  border-radius: 50%;
+  opacity: .2;
+  transform: rotate(-14deg);
+  pointer-events: none;
+  content: "";
+}
+.tb-page.tb-page .tb-reading-band > :is(section, nav) { position: relative; }
+
+/* The call: the ignition sequence down one axis, the last call the lit core. */
+.tb-page.tb-page .tb-call {
+  padding: clamp(24px, 3.4vw, 46px) clamp(22px, 3.2vw, 44px);
+  border-radius: clamp(22px, 2.6vw, 34px);
+  border: 1.5px solid transparent;
+  background:
+    radial-gradient(110% 80% at 100% 0%, #24406f, transparent 62%) padding-box,
+    radial-gradient(90% 70% at 0% 100%, rgb(160 40 88 / 30%), transparent 64%) padding-box,
+    linear-gradient(#091224, #091224) padding-box,
+    var(--tb-stream) border-box;
+  box-shadow: 0 18px 26px -20px rgb(10 34 78 / 80%);
+}
+/* The bit rides two orbits in the card's corner. */
+.tb-page.tb-page .tb-call::after {
+  position: absolute;
+  z-index: -1;
+  right: -70px;
+  top: -16px;
+  width: 300px;
+  height: 150px;
+  background:
+    radial-gradient(closest-side, transparent calc(100% - 1.5px), rgb(169 228 248 / 55%) calc(100% - 1px), transparent) center / 100% 100% no-repeat,
+    radial-gradient(closest-side, transparent calc(100% - 1.5px), rgb(165 139 255 / 42%) calc(100% - 1px), transparent) center / 68% 68% no-repeat;
+  transform: rotate(-14deg);
+  pointer-events: none;
+  content: "";
+}
+.tb-page.tb-page .tb-call-art { inset: 14px 18px auto auto; width: min(96px, 30%); opacity: .9; }
+.tb-page.tb-page .tb-call ol { position: relative; padding-left: clamp(22px, 2.2vw, 30px); }
+.tb-page.tb-page .tb-call ol::before {
+  position: absolute;
+  left: 5px;
+  top: .8em;
+  bottom: clamp(14px, 1.5vw, 22px);
+  width: 1.5px;
+  background: linear-gradient(180deg, rgb(111 207 242 / 30%), #6fcff2 30%, #a58bff 70%, #ef5a80);
+  content: "";
+}
+.tb-page.tb-page .tb-call ol::after {
+  position: absolute;
+  left: -2px;
+  bottom: clamp(7px, .9vw, 14px);
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  background: radial-gradient(circle, #fff 0 26%, #9ce9ff 30% 44%, transparent 48%), radial-gradient(circle, transparent 60%, #ef5a80 64% 74%, transparent 78%);
+  box-shadow: 0 0 14px 2px rgb(111 207 242 / 55%);
+  content: "";
+}
+.tb-page.tb-page .tb-call li { position: relative; }
+.tb-page.tb-page .tb-call li:not(:last-child)::before {
+  position: absolute;
+  left: calc(clamp(22px, 2.2vw, 30px) * -1 + 1.5px);
+  top: .78em;
+  width: 9px;
+  height: 9px;
+  margin-top: -4.5px;
+  border: 1.5px solid #9ce9ff;
+  border-radius: 50%;
+  background: #0b1a33;
+  content: "";
+  -webkit-text-fill-color: initial;
+}
+
+/* The record: a relay network. One trunk, a node for every chapter (the open
+   one is a bit, the relay point of the record itself), a branch to every entry. */
+.tb-page.tb-page .teloboros-archive__chapters {
+  /* The trunk keeps clear of the site's pulley chain, which hangs its thread
+     and pulley 5 to 22px left of each part. */
+  --relay-pad: clamp(44px, 4vw, 58px);
+  --relay-x: 9px;
+  --relay-body: clamp(5px, 1.5vw, 19px);
+  position: relative;
+  padding-left: var(--relay-pad);
+  border-top: 0;
+}
+.tb-page.tb-page .teloboros-archive__chapters::before {
+  position: absolute;
+  left: var(--relay-x);
+  top: clamp(29px, 2.9vw, 41px);
+  bottom: clamp(29px, 2.9vw, 41px);
+  width: 1.5px;
+  margin-left: -.75px;
+  background: linear-gradient(180deg, #1688c4, #5b55d6 55%, #c9204e);
+  opacity: .55;
+  content: "";
+}
+.tb-page.tb-page .teloboros-archive__chapter { position: relative; }
+.tb-page.tb-page .teloboros-archive__chapter:first-child { border-top: 1px solid var(--tb-reading-rule); }
+.tb-page.tb-page .teloboros-archive__chapter summary { position: relative; padding-inline: var(--relay-body); }
+.tb-page.tb-page .teloboros-archive__chapter summary::after {
+  position: absolute;
+  left: calc(var(--relay-x) - var(--relay-pad));
+  top: 50%;
+  flex: none;
+  order: 0;
+  width: 13px;
+  height: 13px;
+  margin: -6.5px 0 0 -6.5px;
+  border: 1.5px solid #2a79a8;
+  border-radius: 50%;
+  background: #f5f8fa;
+  box-shadow: 0 0 0 4px rgb(245 248 250 / 90%);
+  transform: none;
+}
+.tb-page.tb-page .teloboros-archive__chapter[open] summary::after {
+  width: 30px;
+  height: 30px;
+  margin: -15px 0 0 -15px;
+  border: 0;
+  background: url("/teloboros-saga/bit.webp") center / contain no-repeat;
+  box-shadow: none;
+  transform: none;
+}
+/* Open or closed is still told at the row's end. */
+.tb-page.tb-page .teloboros-archive__chapter summary::before {
+  order: 1;
+  flex: 0 0 8px;
+  height: 8px;
+  margin-inline-start: auto;
+  border-right: 1.5px solid var(--tb-reading-accent);
+  border-bottom: 1.5px solid var(--tb-reading-accent);
+  transform: rotate(45deg) translateY(-2px);
+  content: "";
+}
+.tb-page.tb-page .teloboros-archive__chapter[open] summary::before { transform: rotate(225deg) translate(-2px, 0); }
+.tb-page.tb-page .teloboros-archive__body { padding-inline: var(--relay-body); }
+.tb-page.tb-page .teloboros-archive__entry { position: relative; }
+.tb-page.tb-page .teloboros-archive__entry::before {
+  position: absolute;
+  left: calc(var(--relay-x) - var(--relay-pad) - var(--relay-body));
+  top: calc(clamp(16px, 2.2vw, 31px) + .8em);
+  width: calc(var(--relay-pad) + var(--relay-body) - var(--relay-x) - 8px);
+  height: 7px;
+  margin-top: -3.5px;
+  background:
+    radial-gradient(circle at 3.5px 50%, #2a79a8 0 3px, transparent 3.6px),
+    linear-gradient(#2a79a8, #2a79a8) left center / 100% 1px no-repeat;
+  opacity: .6;
+  content: "";
+}
+@keyframes tb-relay-in { from { opacity: 0; transform: scale(.3) rotate(-70deg); } to { opacity: 1; transform: scale(1) rotate(0deg); } }
+@media (prefers-reduced-motion: no-preference) {
+  html:not([data-site-motion-disabled], [data-world-effects="economy"]) .tb-page.tb-page .teloboros-archive__chapter[open] summary::after {
+    animation: tb-relay-in var(--tb-spring-dur) var(--tb-spring) backwards;
+  }
+  html:not([data-site-motion-disabled], [data-world-effects="economy"]) .tb-page.tb-page .teloboros-archive__chapter summary::before {
+    transition: transform 420ms var(--tb-spring);
+  }
+}
+.tb-page.tb-page .teloboros-archive { padding-block: calc(clamp(55px, 8vw, 120px) + var(--tb-sag) * .6) calc(clamp(55px, 8vw, 120px) + var(--tb-sag)); }
+@media (max-width: 700px) {
+  .tb-page.tb-page .tb-reading-band::before { opacity: .13; }
+  .tb-page.tb-page .tb-call::after { right: -90px; }
+}
+@media (forced-colors: active) {
+  .tb-page.tb-page .tb-reading-band::before,
+  .tb-page.tb-page .teloboros-archive__chapters::before,
+  .tb-page.tb-page .teloboros-archive__entry::before,
+  .tb-page.tb-page :is(.tb-call::after, .tb-call ol::before, .tb-call ol::after) { display: none; }
+  .tb-page.tb-page .teloboros-archive__chapter summary::after { background: none; border: 1.5px solid CanvasText; }
+}
+.tb-page.tb-page .teloboros-archive__chapter[open] summary::after {
+  width: 26px;
+  height: 26px;
+  margin: -13px 0 0 -13px;
+  background:
+    url("/teloboros-saga/bit.webp") center / 78% no-repeat,
+    radial-gradient(circle, #0c1830 0 66%, transparent 68%);
+  box-shadow: 0 0 0 1.5px #2a79a8, 0 0 0 5px rgb(111 207 242 / 24%);
+}
+/* Phones keep the full reading width, and the left gutter is the pulley
+   chain's: the trunk runs down the right gutter. */
+@media (max-width: 700px) {
+  .tb-page.tb-page .teloboros-archive__chapters { --relay-pad: 0px; --relay-x: -10px; }
+  .tb-page.tb-page .teloboros-archive__chapters::before { left: auto; right: var(--relay-x); margin: 0 -.75px 0 0; }
+  .tb-page.tb-page .teloboros-archive__chapter summary::after {
+    left: auto;
+    right: var(--relay-x);
+    width: 11px;
+    height: 11px;
+    margin: -5.5px -5.5px 0 0;
+    box-shadow: 0 0 0 3px rgb(245 248 250 / 90%);
+  }
+  .tb-page.tb-page .teloboros-archive__chapter[open] summary::after { width: 20px; height: 20px; margin: -10px -10px 0 0; box-shadow: 0 0 0 1px #2a79a8; }
+  .tb-page.tb-page .teloboros-archive__entry::before {
+    left: auto;
+    right: calc(var(--relay-x) - var(--relay-body) - 3.5px);
+    width: calc(var(--relay-body) + 8px);
+    background:
+      radial-gradient(circle at calc(100% - 3.5px) 50%, #2a79a8 0 3px, transparent 3.6px),
+      linear-gradient(#2a79a8, #2a79a8) left center / 100% 1px no-repeat;
+  }
+}
+
+/* ---------- Performance: the table as an instrument of velocity ---------- */
+.tb-page.tb-page .tb-instrument-band { padding-top: calc(var(--tb-sag) * .5); }
+.tb-page.tb-page .teloboros-specs__table-scroll {
+  border-radius: clamp(18px, 2.2vw, 30px);
+  background:
+    radial-gradient(80% 60% at 100% 0%, rgb(96 84 214 / 16%), transparent 70%),
+    radial-gradient(70% 50% at 0% 100%, rgb(44 110 190 / 16%), transparent 72%),
+    #0c1524;
+  box-shadow: inset 0 0 0 1px rgb(169 228 248 / 16%);
+}
+.tb-page.tb-page .teloboros-specs thead th { background: rgb(169 228 248 / 6%); }
+.tb-page.tb-page .teloboros-specs tbody td[data-gauge]:not(:empty) {
+  --px: clamp(5px, 1.6vw, 23px);
+  padding-bottom: calc(clamp(10px, 1.5vw, 20px) + 5px);
+  -webkit-background-clip: border-box;
+  background-clip: border-box;
+  background-image: linear-gradient(90deg, #6fcff2, #eafaff), linear-gradient(rgb(255 255 255 / 11%), rgb(255 255 255 / 11%));
+  background-repeat: no-repeat;
+  background-position: var(--px) calc(100% - 9px), var(--px) calc(100% - 9.5px);
+  background-size: calc((100% - 2 * var(--px)) * var(--tb-gauge, 1)) 2px, calc(100% - 2 * var(--px)) 1px;
+}
+.tb-page.tb-page .teloboros-specs tbody td:nth-child(3)[data-gauge]:not(:empty) {
+  background-image: linear-gradient(90deg, #a58bff, #ef5a80), linear-gradient(rgb(255 255 255 / 11%), rgb(255 255 255 / 11%));
+}
+/* Beyond the scale: the streak runs off the cell. */
+.tb-page.tb-page .teloboros-specs tbody td[data-gauge="open"]:not(:empty) {
+  background-image: linear-gradient(90deg, #6fcff2, rgb(165 139 255 / 70%) 55%, transparent), none;
+  background-size: calc(100% - var(--px)) 2px, 0 0;
+}
+.tb-page.tb-page .teloboros-specs tbody td:nth-child(3)[data-gauge="open"]:not(:empty) {
+  background-image: linear-gradient(90deg, #a58bff, rgb(239 90 128 / 70%) 55%, transparent), none;
+}
+
+/* ---------- ファイナルスピード: the ring line, lit in one sweep, and the double helix beyond ---------- */
+.tb-page.tb-page .tb-finishers {
+  position: relative;
+  padding-block: calc(clamp(54px, 7.5vw, 114px) + var(--tb-sag) * .4) calc(clamp(54px, 7.5vw, 114px) + var(--tb-sag) * .2);
+  background:
+    linear-gradient(180deg, transparent calc(100% - 120px), var(--tb-night)),
+    radial-gradient(60% 46% at 62% 44%, rgb(36 80 150 / 34%), transparent 70%),
+    radial-gradient(40% 34% at 92% 30%, rgb(150 40 96 / 16%), transparent 72%);
+}
+.tb-page.tb-page .tb-diagram.tb-lineup {
+  overflow: visible;
+  border-radius: 0;
+  background: radial-gradient(closest-side at 62% 50%, rgb(60 110 200 / 24%), transparent);
+}
+.tb-page.tb-page .tb-diagram::before { opacity: .3; }
+.tb-page.tb-page .tb-helix { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
+/* Widths in the drawing's units (250 across): about 1.7px at any width. */
+.tb-page.tb-page .tb-helix path { fill: none; stroke-width: .36; stroke-linecap: round; }
+@media (max-width: 1100px) { .tb-page.tb-page .tb-helix path { stroke-width: .6; } }
+@media (max-width: 700px) { .tb-page.tb-page .tb-helix path { stroke-width: 1.1; } }
+.tb-page.tb-page .tb-beam { height: 2px; }
+.tb-page.tb-page .tb-runner {
+  position: absolute;
+  left: 0;
+  top: -6px;
+  width: 100%;
+  height: 14px;
+  opacity: 0;
+  background: radial-gradient(closest-side, #fff, rgb(156 233 255 / 80%) 40%, transparent) left center / clamp(60px, 9vw, 130px) 100% no-repeat;
+  transform: translateX(-6%);
+}
+.tb-page.tb-page .tb-accelerator {
+  width: calc(3.7% + var(--ring-index) * .74%);
+  height: calc(31% + var(--ring-index) * 6.2%);
+  border-width: clamp(1.5px, .22vw, 3px);
+  background: radial-gradient(closest-side, transparent 62%, rgb(140 190 255 / 16%));
+}
+@keyframes tb-final-run {
+  0% { opacity: 0; transform: translateX(-6%); }
+  1% { opacity: 1; transform: translateX(-4%); }
+  4.3% { transform: translateX(11%); }
+  7.9% { transform: translateX(30%); }
+  10.6% { transform: translateX(48.5%); }
+  12.6% { transform: translateX(67%); }
+  14% { opacity: 1; transform: translateX(85.5%); }
+  15.4%, 100% { opacity: 0; transform: translateX(100%); }
+}
+@keyframes tb-final-ring {
+  0%, 9%, 100% { transform: translate(-50%, -50%) rotate(12deg) scale(1); opacity: .62; }
+  1.6% { transform: translate(-50%, -50%) rotate(12deg) scale(1.2); opacity: 1; }
+  4.4% { transform: translate(-50%, -50%) rotate(12deg) scale(.97); opacity: 1; }
+  6.4% { transform: translate(-50%, -50%) rotate(12deg) scale(1.02); opacity: 1; }
+  60% { opacity: 1; }
+  78% { opacity: .62; }
+}
+@keyframes tb-final-helix { 0%, 14% { opacity: 0; } 22%, 66% { opacity: 1; } 80%, 100% { opacity: 0; } }
+@media (prefers-reduced-motion: no-preference) {
+  html:not([data-site-motion-disabled], [data-world-effects="economy"]) .tb-page.tb-page:not([data-tb-paused]) .tb-diagram[data-sq-live] .tb-runner {
+    animation: tb-final-run 7s linear infinite;
+  }
+  html:not([data-site-motion-disabled], [data-world-effects="economy"]) .tb-page.tb-page:not([data-tb-paused]) .tb-diagram[data-sq-live] .tb-accelerator {
+    animation: tb-final-ring 7s linear calc(.3s + var(--ring-index) * .19s - var(--ring-index) * var(--ring-index) * .012s) infinite both;
+  }
+  html:not([data-site-motion-disabled], [data-world-effects="economy"]) .tb-page.tb-page:not([data-tb-paused]) .tb-diagram[data-sq-live] .tb-helix {
+    animation: tb-final-helix 7s linear infinite;
+  }
+}
+
+/* ---------- Closing: the whole figure inside its disk ---------- */
+.tb-page.tb-page .tb-footer {
+  min-height: clamp(300px, 36vw, 540px);
+  overflow: hidden;
+}
+.tb-page.tb-page .tb-footer-figure {
+  position: absolute;
+  z-index: -1;
+  right: clamp(6%, 12vw, 20%);
+  top: 6%;
+  height: 94%;
+  aspect-ratio: 2 / 3;
+  pointer-events: none;
+}
+.tb-page.tb-page .tb-footer-figure::before,
+.tb-page.tb-page .tb-footer-figure::after {
+  position: absolute;
+  left: 50%;
+  top: 46%;
+  width: 250%;
+  aspect-ratio: 3.628;
+  margin: calc(250% / 3.628 / -2) 0 0 -125%;
+  background:
+    radial-gradient(closest-side, transparent calc(100% - 2.5px), #9ce9ff calc(100% - 1.5px), transparent) center / 100% 100% no-repeat,
+    radial-gradient(closest-side, transparent calc(100% - 2px), rgb(165 139 255 / 80%) calc(100% - 1px), transparent) center / 74% 74% no-repeat,
+    radial-gradient(closest-side, transparent calc(100% - 4px), rgb(239 90 128 / 60%) calc(100% - 1px), transparent) center / 52% 52% no-repeat,
+    radial-gradient(closest-side, rgb(120 200 255 / 22%), transparent) center / 64% 64% no-repeat;
+  /* The arcs thin out toward their far ends, before the column's edge. */
+  -webkit-mask-image: linear-gradient(90deg, transparent 3%, #000 24%, #000 76%, transparent 97%);
+  mask-image: linear-gradient(90deg, transparent 3%, #000 24%, #000 76%, transparent 97%);
+  transform: rotate(-14deg);
+  content: "";
+}
+.tb-page.tb-page .tb-footer-figure::before { z-index: -1; }
+.tb-page.tb-page .tb-footer-figure::after { z-index: 1; clip-path: inset(50% 0 0 0); }
+.tb-page.tb-page .tb-footer-art {
+  position: relative;
+  inset: auto;
+  z-index: 0;
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  object-position: center bottom;
+  opacity: 1;
+  -webkit-mask-image: linear-gradient(180deg, #000 78%, transparent 99%);
+  mask-image: linear-gradient(180deg, #000 78%, transparent 99%);
+  mask-composite: add;
+  -webkit-mask-composite: source-over;
+}
+@media (max-width: 700px) {
+  .tb-page.tb-page .tb-footer { padding-top: clamp(300px, 86vw, 400px); }
+  .tb-page.tb-page .tb-footer-figure { right: auto; left: 50%; top: 18px; height: clamp(270px, 78vw, 370px); margin-left: calc(clamp(270px, 78vw, 370px) / -3); }
+  .tb-page.tb-page .tb-footer-art { opacity: 1; }
+  .tb-page.tb-page .tb-footer-figure::before,
+  .tb-page.tb-page .tb-footer-figure::after {
+    -webkit-mask-image: linear-gradient(90deg, transparent 13%, #000 34%, #000 66%, transparent 87%);
+    mask-image: linear-gradient(90deg, transparent 13%, #000 34%, #000 66%, transparent 87%);
+  }
+}
+@media (forced-colors: active) {
+  .tb-page.tb-page :is(.tb-helix, .tb-runner) { display: none; }
+  .tb-page.tb-page .tb-footer-figure::before,
+  .tb-page.tb-page .tb-footer-figure::after { display: none; }
+}
+
+/* A limb settles into its curve when its section arrives (once; the cover's
+   own limb carries the chapters and stays put). */
+@keyframes tb-limb-in { from { transform: scaleY(.3); } to { transform: scaleY(1); } }
+@media (prefers-reduced-motion: no-preference) {
+  html:not([data-site-motion-disabled], [data-world-effects="economy"]) .tb-page.tb-page .tb-limb[data-sq-seen]:not(:has(+ .tb-chapter-map))::before,
+  html:not([data-site-motion-disabled], [data-world-effects="economy"]) .tb-page.tb-page .tb-limb[data-sq-seen]:not(:has(+ .tb-chapter-map))::after {
+    animation: tb-limb-in var(--tb-spring-dur) var(--tb-spring) backwards;
+  }
+}
+
+/* ---------- 形態段階: the two forms, one at a time through a 光輪 ----------
+   (owner, 2026-12-03). The lens is a ring seen face-on; the page's tilted
+   disk passes behind and before it; the selected form is the one circled.
+   The figures are the instrument again: their streaks run out to the new
+   form's values with a spring. */
+.tb-page.tb-page .tb-forms {
+  position: relative;
+  padding-block: calc(clamp(48px, 6.6vw, 100px) + var(--tb-sag) * .5) clamp(44px, 6vw, 92px);
+  overflow: clip;
+}
+.tb-page.tb-page .tb-forms__layout {
+  display: grid;
+  grid-template:
+    "title copy" auto
+    "stage copy" 1fr
+    "compare compare" auto
+    / minmax(0, .84fr) minmax(0, 1fr);
+  align-items: start;
+  gap: clamp(18px, 2.6vw, 40px) clamp(30px, 5.4vw, 88px);
+}
+.tb-page.tb-page .tb-forms h2 {
+  grid-area: title;
+  margin: 0;
+  color: var(--tbt-text-1);
+  font: 800 var(--tbt-step-5)/1.2 var(--tbt-display);
+  letter-spacing: var(--tbt-track-display);
+  font-synthesis: none;
+  -webkit-font-smoothing: antialiased;
+}
+.tb-page.tb-page .tb-forms__stage {
+  position: relative;
+  grid-area: stage;
+  justify-self: center;
+  width: min(100%, 500px);
+  aspect-ratio: 1;
+  margin: 0;
+  isolation: isolate;
+  container-type: inline-size;
+}
+/* The rim: a ring of the stream's colours under the lens (no mask). */
+.tb-page.tb-page .tb-forms__stage::before {
+  position: absolute;
+  inset: calc(9% - 2px);
+  z-index: 0;
+  border-radius: 50%;
+  background: conic-gradient(from 200deg, #6fcff2, #eafaff 22%, #a58bff 48%, #e03a66 66%, #a58bff 80%, #6fcff2);
+  box-shadow: 0 0 44px -4px rgb(72 150 236 / 46%);
+  content: "";
+}
+.tb-page.tb-page .tb-forms__stage[data-form="ultra"]::before {
+  background: conic-gradient(from 200deg, #a58bff, #eafaff 22%, #6fcff2 44%, #a58bff 62%, #e03a66 80%, #a58bff);
+  box-shadow: 0 0 48px -2px rgb(126 104 240 / 52%);
+}
+/* Two far orbits, face-on. */
+.tb-page.tb-page .tb-forms__stage::after {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  border: 1px solid rgb(169 228 248 / 24%);
+  border-radius: 50%;
+  outline: 1px solid rgb(165 139 255 / 17%);
+  outline-offset: clamp(16px, 2.6vw, 34px);
+  pointer-events: none;
+  content: "";
+}
+.tb-page.tb-page .tb-forms__lens {
+  position: absolute;
+  inset: 9%;
+  z-index: 1;
+  overflow: hidden;
+  border-radius: 50%;
+  background: #02050b;
+}
+.tb-page.tb-page .tb-forms__lens img {
+  position: absolute;
+  inset: 0;
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: center top;
+  opacity: 0;
+  transition: opacity 420ms ease;
+}
+.tb-page.tb-page .tb-forms__lens img[data-visible="true"] { opacity: 1; }
+.tb-page.tb-page .tb-forms__lens::after {
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  box-shadow: inset 0 0 0 1px rgb(234 250 255 / 30%), inset 0 -30px 46px -18px rgb(4 8 17 / 80%);
+  pointer-events: none;
+  content: "";
+}
+/* The page's tilted disk: its far half behind the lens, its near half before it. */
+.tb-page.tb-page .tb-forms__disk {
+  position: absolute;
+  left: -15%;
+  top: 56%;
+  width: 130%;
+  aspect-ratio: 3.628;
+  border: 1.5px solid;
+  border-color: #eafaff #a58bff #ef5a80 #6fcff2;
+  border-radius: 50%;
+  transform: translateY(-50%) rotate(-14deg);
+  pointer-events: none;
+}
+.tb-page.tb-page .tb-forms__disk[data-layer="back"] { z-index: 0; clip-path: inset(0 0 50% 0); opacity: .7; }
+.tb-page.tb-page .tb-forms__disk[data-layer="front"] { z-index: 2; clip-path: inset(50% 0 0 0); }
+.tb-page.tb-page .tb-forms__arm {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  z-index: 2;
+  width: 0;
+  height: 0;
+  transform: rotate(var(--tb-at));
+}
+.tb-page.tb-page .tb-forms__arm i {
+  position: absolute;
+  left: 50cqi;
+  top: 0;
+  width: clamp(18px, 6cqi, 30px);
+  height: clamp(18px, 6cqi, 30px);
+  margin: calc(clamp(18px, 6cqi, 30px) / -2);
+  background: url("/teloboros-saga/bit.webp") center / contain no-repeat;
+}
+.tb-page.tb-page .tb-forms__arm + .tb-forms__arm i { left: calc(50cqi + clamp(16px, 2.6vw, 34px)); }
+@keyframes tb-forms-lap { from { transform: rotate(var(--tb-at)); } to { transform: rotate(calc(var(--tb-at) + 360deg)); } }
+.tb-page.tb-page .tb-forms__copy { grid-area: copy; align-self: center; min-width: 0; }
+.tb-page.tb-page .tb-forms__tabs {
+  display: inline-flex;
+  gap: 2px;
+  max-width: 100%;
+  padding: 4px;
+  border-radius: 999px;
+  background: rgb(3 8 16 / 62%);
+  box-shadow: inset 0 0 0 1px rgb(193 217 242 / 23%);
+}
+.tb-page.tb-page .tb-forms__tabs button {
+  position: relative;
+  min-width: 44px;
+  min-height: 48px;
+  padding: 0 clamp(18px, 2.2vw, 30px);
+  border: 0;
+  border-radius: 999px;
+  background: none;
+  color: var(--tbt-text-2);
+  font: 700 clamp(14px, .5vw + 11px, 17px)/1.2 var(--tbt-gothic);
+  letter-spacing: .06em;
+  white-space: nowrap;
+  -webkit-tap-highlight-color: transparent;
+  touch-action: manipulation;
+}
+.tb-page.tb-page .tb-forms__tabs button[aria-selected="true"] { color: #fff; }
+/* The chosen form is the one circled (as the bar circles the chapter). */
+.tb-page.tb-page .tb-forms__tabs button[aria-selected="true"]::after {
+  position: absolute;
+  inset: 3px 2px;
+  border: 1.5px solid;
+  border-color: #eafaff #a58bff #ef5a80 #6fcff2;
+  border-radius: 50%;
+  transform: rotate(-7deg);
+  pointer-events: none;
+  content: "";
+}
+.tb-page.tb-page .tb-forms__panel { margin-top: clamp(18px, 2.4vw, 34px); }
+.tb-page.tb-page .tb-forms__panel:focus-visible { outline: 2px solid var(--tbt-ice); outline-offset: 8px; }
+.tb-page.tb-page .tb-forms__name {
+  margin: 0;
+  color: var(--tbt-text-1);
+  font: 800 clamp(21px, 1.5vw + 12px, 36px)/1.36 var(--tbt-display);
+  letter-spacing: .02em;
+  font-synthesis: none;
+}
+.tb-page.tb-page .tb-forms .tb-forms__name span { white-space: nowrap; }
+.tb-page.tb-page .tb-forms__panel p {
+  max-width: 40em;
+  margin: 1.05em 0 0;
+  color: var(--tbt-text-2);
+  font: 500 var(--tbt-step-2)/1.94 var(--tbt-lede);
+  letter-spacing: .025em;
+  line-break: strict;
+}
+.tb-page.tb-page .tb-forms__figures {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: clamp(12px, 1.6vw, 22px) clamp(18px, 2.6vw, 40px);
+  margin: clamp(22px, 2.8vw, 40px) 0 0;
+}
+.tb-page.tb-page .tb-forms__figures > div {
+  position: relative;
+  display: grid;
+  gap: 5px;
+  min-width: 0;
+  padding-bottom: 11px;
+  background: linear-gradient(rgb(255 255 255 / 12%), rgb(255 255 255 / 12%)) left bottom / 100% 1px no-repeat;
+}
+.tb-page.tb-page .tb-forms__figures > div::after {
+  position: absolute;
+  inset: auto 0 -.5px;
+  height: 2px;
+  border-radius: 2px;
+  background: linear-gradient(90deg, #6fcff2, #eafaff);
+  transform: scaleX(var(--tb-gauge));
+  transform-origin: left;
+  content: "";
+}
+.tb-page.tb-page .tb-forms[data-form="ultra"] .tb-forms__panel .tb-forms__figures > div::after { background: linear-gradient(90deg, #a58bff, #ef5a80); }
+.tb-page.tb-page .tb-forms__figures dt { color: var(--tbt-text-3); font: 700 clamp(11px, .4vw + 9px, 14px)/1.4 var(--tbt-gothic); letter-spacing: .06em; }
+.tb-page.tb-page .tb-forms__figures dd {
+  margin: 0;
+  color: #e3f6ff;
+  font: 600 clamp(15px, 1vw + 9px, 23px)/1.3 var(--tbt-forge);
+  font-variant-numeric: tabular-nums lining-nums;
+  overflow-wrap: anywhere;
+}
+.tb-page.tb-page .tb-forms[data-form="ultra"] .tb-forms__panel dd { color: #e8e0ff; }
+/* The drawer. */
+.tb-page.tb-page .tb-forms__compare {
+  grid-area: compare;
+  min-width: 0;
+  margin-top: clamp(10px, 1.6vw, 24px);
+  border-radius: clamp(18px, 2.2vw, 30px);
+  background:
+    radial-gradient(80% 120% at 100% 0%, rgb(96 84 214 / 14%), transparent 70%),
+    #0c1524;
+  box-shadow: inset 0 0 0 1px rgb(169 228 248 / 16%);
+}
+.tb-page.tb-page .tb-forms__compare summary {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  min-height: clamp(58px, 5.4vw, 76px);
+  padding-inline: clamp(16px, 2.2vw, 30px);
+  border-radius: inherit;
+  list-style: none;
+}
+.tb-page.tb-page .tb-forms__compare summary::-webkit-details-marker { display: none; }
+.tb-page.tb-page .tb-forms__compare summary strong { color: var(--tbt-text-1); font: 700 clamp(14px, .5vw + 11px, 17px)/1.4 var(--tbt-gothic); letter-spacing: .05em; }
+/* Closed, a hollow relay node; open, a bit (as in the record). */
+.tb-page.tb-page .tb-forms__compare summary::before {
+  flex: none;
+  width: 13px;
+  height: 13px;
+  border: 1.5px solid var(--tbt-ice);
+  border-radius: 50%;
+  content: "";
+}
+.tb-page.tb-page .tb-forms__compare[open] summary::before {
+  width: 26px;
+  height: 26px;
+  margin: 0 -6.5px;
+  border: 0;
+  background: url("/teloboros-saga/bit.webp") center / contain no-repeat;
+}
+.tb-page.tb-page .tb-forms__compare summary::after {
+  width: 8px;
+  height: 8px;
+  margin-inline-start: auto;
+  border-right: 1.5px solid var(--tbt-ice);
+  border-bottom: 1.5px solid var(--tbt-ice);
+  transform: rotate(45deg) translateY(-2px);
+  content: "";
+}
+.tb-page.tb-page .tb-forms__compare[open] summary::after { transform: rotate(225deg) translate(-2px, 0); }
+/* The pair: two of the page's lenses on one shared disk, their names under
+   them, and one table that sets each value beside its counterpart. While the
+   drawer is open it stands in for the panel's own values. */
+.tb-page.tb-page .tb-forms__pair {
+  position: relative;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: clamp(16px, 2.4vw, 34px) clamp(10px, 3vw, 48px);
+  padding: clamp(10px, 1.6vw, 22px) clamp(12px, 2.6vw, 40px) clamp(18px, 2.6vw, 36px);
+  isolation: isolate;
+}
+.tb-page.tb-page .tb-forms__pair::before {
+  position: absolute;
+  left: 6%;
+  top: calc(clamp(10px, 1.6vw, 22px) + min(110px, 27.5svh, 19vw));
+  z-index: -1;
+  width: 88%;
+  aspect-ratio: 6;
+  border: 1.5px solid;
+  border-color: #eafaff #a58bff #ef5a80 #6fcff2;
+  border-radius: 50%;
+  transform: translateY(-50%) rotate(-6deg);
+  pointer-events: none;
+  content: "";
+}
+.tb-page.tb-page .tb-forms__pair article {
+  display: grid;
+  justify-items: center;
+  align-content: start;
+  gap: clamp(8px, 1.1vw, 14px);
+  min-width: 0;
+  text-align: center;
+}
+.tb-page.tb-page .tb-forms__mini {
+  position: relative;
+  display: block;
+  width: min(220px, 55svh, 100%);
+  aspect-ratio: 1;
+  overflow: hidden;
+  border: 2px solid;
+  border-color: #eafaff #a58bff #ef5a80 #6fcff2;
+  border-radius: 50%;
+  background: #02050b;
+  opacity: .72;
+}
+.tb-page.tb-page .tb-forms__pair article[data-selected="true"] .tb-forms__mini { opacity: 1; box-shadow: 0 0 34px -6px rgb(72 150 236 / 60%); }
+.tb-page.tb-page .tb-forms__pair article[data-key="ultra"][data-selected="true"] .tb-forms__mini { box-shadow: 0 0 36px -4px rgb(126 104 240 / 64%); }
+.tb-page.tb-page .tb-forms__mini img { position: absolute; inset: 0; display: block; width: 100%; height: 100%; object-fit: cover; object-position: center top; }
+.tb-page.tb-page .tb-forms__pair h3 {
+  margin: 0;
+  color: var(--tbt-text-1);
+  font: 700 clamp(12px, .5vw + 10px, 16px)/1.5 var(--tbt-gothic);
+  letter-spacing: .02em;
+}
+.tb-page.tb-page .tb-forms__pair h3 span { display: inline-block; }
+.tb-page.tb-page .tb-forms__pair button {
+  min-width: 44px;
+  min-height: 44px;
+  padding: 0 clamp(16px, 1.8vw, 24px);
+  border: 0;
+  border-radius: 999px;
+  background: none;
+  box-shadow: inset 0 0 0 1px rgb(193 217 242 / 34%);
+  color: var(--tbt-text-1);
+  font: 700 13px/1.2 var(--tbt-gothic);
+  letter-spacing: .06em;
+}
+.tb-page.tb-page .tb-forms__pair button[aria-pressed="true"] { color: #102337; background: #f4f9fc; box-shadow: none; }
+.tb-page.tb-page .tb-forms__versus { grid-column: 1 / -1; display: grid; gap: clamp(8px, 1.2vw, 14px); margin: 0; }
+.tb-page.tb-page .tb-forms__versus > div {
+  display: grid;
+  grid-template-columns: minmax(5.5em, .5fr) minmax(0, 1fr) minmax(0, 1fr);
+  align-items: baseline;
+  gap: 4px clamp(10px, 3vw, 48px);
+}
+.tb-page.tb-page .tb-forms__versus dt { color: var(--tbt-text-3); font: 700 clamp(11px, .4vw + 9px, 14px)/1.4 var(--tbt-gothic); letter-spacing: .06em; }
+.tb-page.tb-page .tb-forms__versus dd {
+  position: relative;
+  margin: 0;
+  padding-bottom: 9px;
+  color: #e3f6ff;
+  background: linear-gradient(rgb(255 255 255 / 12%), rgb(255 255 255 / 12%)) left bottom / 100% 1px no-repeat;
+  font: 600 clamp(12px, 1vw + 8px, 20px)/1.3 var(--tbt-forge);
+  font-variant-numeric: tabular-nums lining-nums;
+  white-space: nowrap;
+}
+.tb-page.tb-page .tb-forms__versus dd[data-key="ultra"] { color: #e8e0ff; }
+.tb-page.tb-page .tb-forms__versus dd::after {
+  position: absolute;
+  inset: auto 0 -.5px;
+  height: 2px;
+  border-radius: 2px;
+  background: linear-gradient(90deg, #6fcff2, #eafaff);
+  transform: scaleX(var(--tb-gauge));
+  transform-origin: left;
+  content: "";
+}
+.tb-page.tb-page .tb-forms__versus dd[data-key="ultra"]::after { background: linear-gradient(90deg, #a58bff, #ef5a80); }
+.tb-page.tb-page .tb-forms__layout:has(.tb-forms__compare[open]) .tb-forms__panel .tb-forms__figures { display: none; }
+/* A value keeps its unit (0.00003s／100m never parts at the ／). */
+.tb-page.tb-page .tb-forms__figures dd { white-space: nowrap; overflow-wrap: normal; }
+@media (hover: hover) {
+  .tb-page.tb-page .tb-forms__tabs button[aria-selected="false"]:hover,
+  .tb-page.tb-page .tb-forms__pair button[aria-pressed="false"]:hover { color: #fff; background: rgb(206 228 255 / 9%); }
+  .tb-page.tb-page .tb-forms__compare summary:hover { background: rgb(169 228 248 / 5%); }
+}
+@keyframes tb-forms-word { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+@media (prefers-reduced-motion: no-preference) {
+  html:not([data-site-motion-disabled], [data-world-effects="economy"]) .tb-page.tb-page:not([data-tb-paused]) .tb-forms__stage[data-sq-live] .tb-forms__arm {
+    animation: tb-forms-lap var(--tb-lap) linear infinite;
+  }
+  html:not([data-site-motion-disabled], [data-world-effects="economy"]) .tb-page.tb-page .tb-forms__tabs button[aria-selected="true"]::after {
+    animation: tb-ring-in var(--tb-spring-dur) var(--tb-spring) backwards;
+  }
+  html:not([data-site-motion-disabled], [data-world-effects="economy"]) .tb-page.tb-page .tb-forms__panel > :is(h3, p) {
+    animation: tb-forms-word 460ms cubic-bezier(.2, .8, .2, 1) backwards;
+  }
+  html:not([data-site-motion-disabled], [data-world-effects="economy"]) .tb-page.tb-page .tb-forms__panel > p { animation-delay: 60ms; }
+  html:not([data-site-motion-disabled], [data-world-effects="economy"]) .tb-page.tb-page .tb-forms__panel .tb-forms__figures > div::after {
+    animation: tb-gauge-out var(--tb-spring-dur) var(--tb-spring) calc(120ms + var(--tb-row) * 70ms) backwards;
+  }
+  html:not([data-site-motion-disabled], [data-world-effects="economy"]) .tb-page.tb-page .tb-forms__compare[open] > :not(summary) {
+    animation: ring-expand-child var(--tb-spring-dur) var(--tb-spring) 40ms backwards;
+  }
+  html:not([data-site-motion-disabled], [data-world-effects="economy"]) .tb-page.tb-page .tb-forms__compare summary::after { transition: transform 420ms var(--tb-spring); }
+}
+@keyframes tb-gauge-out { from { transform: scaleX(0); } to { transform: scaleX(var(--tb-gauge)); } }
+@media (max-width: 860px) {
+  .tb-page.tb-page .tb-forms__layout { grid-template: "title" auto "stage" auto "copy" auto "compare" auto / minmax(0, 1fr); }
+  .tb-page.tb-page .tb-forms__stage { width: min(84%, 420px); margin-block: clamp(8px, 3vw, 26px); }
+}
+@media (forced-colors: active) {
+  .tb-page.tb-page :is(.tb-forms__disk, .tb-forms__arm) { display: none; }
+  .tb-page.tb-page .tb-forms__stage::before,
+  .tb-page.tb-page .tb-forms__stage::after { display: none; }
+  .tb-page.tb-page .tb-forms__tabs button[aria-selected="true"],
+  .tb-page.tb-page .tb-forms__pair button[aria-pressed="true"] { outline: 2px solid Highlight; }
+  .tb-page.tb-page .tb-forms__compare { border: 1px solid CanvasText; }
+}
+
+/* ---------- 性能比較, the instrument's face (2026-12-04) ----------
+   The left column holds the heading and the chosen form's 走力 at display
+   scale over a face-on 光輪; every value in the table is one family; the
+   single-value rows take the gauge's rule. */
+.tb-page.tb-page .teloboros-specs__dial {
+  position: relative;
+  display: grid;
+  place-content: center;
+  justify-items: center;
+  gap: clamp(4px, .6vw, 10px);
+  width: min(100%, 320px);
+  aspect-ratio: 1;
+  margin: clamp(18px, 2.4vw, 36px) 0 0;
+  isolation: isolate;
+  container-type: inline-size;
+  text-align: center;
+}
+/* The 光輪, face-on: a rim of the stream's colours and two far orbits. */
+.tb-page.tb-page .teloboros-specs__dial::before {
+  position: absolute;
+  inset: 7%;
+  z-index: -1;
+  border-radius: 50%;
+  background:
+    radial-gradient(closest-side, #0a1322 calc(100% - 2.5px), transparent calc(100% - 1.5px)),
+    conic-gradient(from 200deg, #6fcff2, #eafaff 22%, #a58bff 48%, #e03a66 66%, #a58bff 80%, #6fcff2);
+  box-shadow: 0 0 36px -6px rgb(72 150 236 / 44%);
+  content: "";
+}
+.tb-page.tb-page .teloboros-specs[data-form="ultra"] .teloboros-specs__dial::before {
+  background:
+    radial-gradient(closest-side, #100f24 calc(100% - 2.5px), transparent calc(100% - 1.5px)),
+    conic-gradient(from 200deg, #a58bff, #eafaff 22%, #6fcff2 44%, #a58bff 62%, #e03a66 80%, #a58bff);
+  box-shadow: 0 0 40px -4px rgb(126 104 240 / 50%);
+}
+.tb-page.tb-page .teloboros-specs__dial::after {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  border: 1px solid rgb(169 228 248 / 22%);
+  border-radius: 50%;
+  outline: 1px solid rgb(165 139 255 / 15%);
+  outline-offset: clamp(10px, 1.6vw, 22px);
+  content: "";
+}
+/* The page's tilted disk crosses the face. */
+.tb-page.tb-page .teloboros-specs__dial i {
+  position: absolute;
+  left: -12%;
+  top: 50%;
+  z-index: -1;
+  width: 124%;
+  aspect-ratio: 3.628;
+  border: 1.5px solid;
+  border-color: transparent transparent #ef5a80 #6fcff2;
+  border-radius: 50%;
+  transform: translateY(-50%) rotate(-14deg);
+}
+.tb-page.tb-page .teloboros-specs__dial span {
+  color: var(--tbt-text-3);
+  font: 700 clamp(12px, 5cqi, 16px)/1.3 var(--tbt-gothic);
+  letter-spacing: .12em;
+}
+.tb-page.tb-page .teloboros-specs__dial strong {
+  color: #e3f6ff;
+  font: 700 clamp(15px, 8cqi, 27px)/1.1 var(--tbt-forge);
+  letter-spacing: -.01em;
+  font-variant-numeric: tabular-nums lining-nums;
+  white-space: nowrap;
+}
+.tb-page.tb-page .teloboros-specs[data-form="ultra"] .teloboros-specs__dial strong { color: #e8e0ff; }
+.tb-page.tb-page .teloboros-specs tbody td[colspan] {
+  --px: clamp(5px, 1.6vw, 23px);
+  padding-bottom: calc(clamp(10px, 1.5vw, 20px) + 5px);
+  -webkit-background-clip: border-box;
+  background-clip: border-box;
+  background: linear-gradient(90deg, rgb(111 207 242 / 62%), rgb(165 139 255 / 44%) 58%, transparent) var(--px) calc(100% - 9px) / calc(100% - var(--px)) 1px no-repeat;
+  font-family: var(--tbt-forge);
+  font-weight: 600;
+}
+@media (max-width: 1099.98px) {
+  .tb-page.tb-page .teloboros-specs__header { display: flex; align-items: center; justify-content: space-between; gap: 16px; }
+  .tb-page.tb-page .teloboros-specs__dial { flex: none; width: clamp(150px, 34vw, 250px); margin: 0; }
+}
+@media (prefers-reduced-motion: no-preference) {
+  html:not([data-site-motion-disabled], [data-world-effects="economy"]) .tb-page.tb-page .teloboros-specs__dial strong {
+    animation: tb-forms-word 460ms cubic-bezier(.2, .8, .2, 1) backwards;
+  }
+}
+@media (forced-colors: active) {
+  .tb-page.tb-page .teloboros-specs__dial::before,
+  .tb-page.tb-page .teloboros-specs__dial::after,
+  .tb-page.tb-page .teloboros-specs__dial i { display: none; }
+}
+
+/* ---------- The cover's name (2026-12-04) ----------
+   エスクエーサー takes the suit's own light: water-blue through white and
+   violet into the helix's crimson at its last strokes, a star field inside
+   the glyphs and one static streak of the disk across them. ウルトラ shifts
+   the fill toward violet and deepens the crimson. The glints keep to the
+   empty corners of the block, clear of the letters. */
+.tb-page.tb-page .tb-hero .tb-rider-name {
+  background:
+    var(--tb-star-a), var(--tb-star-b), var(--tb-star-c),
+    linear-gradient(104deg, transparent 43%, rgb(255 255 255 / 62%) 48.5%, transparent 54%),
+    linear-gradient(96deg, #74cff4 0%, #c7eeff 26%, #b5a8ff 55%, #f08aa8 80%, #e03a66 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+}
+.tb-page.tb-page .tb-hero[data-form="ultra"] .tb-rider-name {
+  background:
+    var(--tb-star-a), var(--tb-star-b), var(--tb-star-c),
+    linear-gradient(104deg, transparent 43%, rgb(255 255 255 / 62%) 48.5%, transparent 54%),
+    linear-gradient(96deg, #9db2ff 0%, #e4dbff 26%, #a58bff 52%, #e9508a 80%, #c9204e 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+}
+.tb-page.tb-page .tb-hero .tb-rider-name::before {
+  background-image: var(--tb-glint-star), var(--tb-glint-star);
+  background-position: 76% 6%, 99.5% 30%;
+}
+.tb-page.tb-page .tb-hero .tb-rider-name::after {
+  background-image: var(--tb-glint-star), var(--tb-glint-star);
+  background-position: 90% 20%, 100% 99%;
+}
+
+/* ---------- Phrases in WebKit (2026-12-04) ----------
+   Safari has no word-break: auto-phrase and broke inside words (完｜了,
+   加｜速, 戦場全域の｜同時制御). Where it is missing, the display lines break
+   only at their <wbr> phrase marks. */
+@supports not (word-break: auto-phrase) {
+  .tb-page.tb-page :is(.tb-lead, .tb-tactic figcaption strong, .tb-tactic figcaption span) {
+    word-break: keep-all;
+    overflow-wrap: anywhere;
+    text-wrap: wrap;
+  }
+}
+
+@media (max-width: 420px) {
+  .tb-page.tb-page .tb-forms__pair { padding-inline: 10px; }
+  .tb-page.tb-page .tb-forms__pair h3 { font-size: 11.5px; }
+  .tb-page.tb-page .tb-forms__versus > div { grid-template: "label label" auto "max ultra" auto / minmax(0, 1fr) minmax(0, 1fr); gap: 2px 14px; }
+  .tb-page.tb-page .tb-forms__versus dt { grid-area: label; }
+  .tb-page.tb-page .tb-forms__versus dd { font-size: 12px; }
+  .tb-page.tb-page .tb-forms__figures dd { font-size: 14px; }
+}
+
+/* ---------- One heading system (2026-12-04) ----------
+   Every section heading is the same display weight and size, plain (the
+   gradient is the cover's alone), flush left, with one accent: the small
+   ring that circles the current chapter in the bar. The text is untouched. */
+.tb-page.tb-page.tb-page :is(.tb-overview h2, .tb-forms h2, .teloboros-specs__header h2, .tb-finishers h2, .teloboros-archive__header h2) {
+  position: relative;
+  width: fit-content;
+  max-width: 100%;
+  margin: 0 0 clamp(28px, 3.2vw, 48px);
+  padding: 0;
+  color: var(--tbt-text-1);
+  background: none;
+  font: 800 var(--tbt-step-5)/1.2 var(--tbt-display);
+  letter-spacing: var(--tbt-track-display);
+  font-synthesis: none;
+  -webkit-text-fill-color: currentColor;
+  text-shadow: none;
+}
+.tb-page.tb-page.tb-page :is(.tb-overview h2, .teloboros-archive__header h2) { color: var(--tb-reading-ink); }
+.tb-page.tb-page.tb-page.tb-page :is(.tb-overview h2, .tb-forms h2, .teloboros-specs__header h2, .tb-finishers h2, .teloboros-archive__header h2)::before { content: none; animation: none; }
+/* (One class more than the glints' own rule, whose :is() list counts as its
+   heaviest member: the accent must not inherit a held glint's keyframes.) */
+.tb-page.tb-page.tb-page.tb-page :is(.tb-overview h2, .tb-forms h2, .teloboros-specs__header h2, .tb-finishers h2, .teloboros-archive__header h2)::after {
+  position: absolute;
+  inset: auto auto -.36em .06em;
+  z-index: auto;
+  display: block;
+  width: 1.7em;
+  height: .46em;
+  border: 2px solid;
+  border-color: #eafaff #a58bff #ef5a80 #6fcff2;
+  border-radius: 50%;
+  background: none;
+  opacity: 1;
+  transform: rotate(-7deg);
+  animation: none;
+  will-change: auto;
+  pointer-events: none;
+  content: "";
+}
+.tb-page.tb-page.tb-page.tb-page :is(.tb-overview h2, .teloboros-archive__header h2)::after { border-color: #1688c4 #5b55d6 #c9204e #1688c4; }
+@media (min-width: 1100px) {
+  .tb-page.tb-page.tb-page :is(.teloboros-specs__header, .teloboros-archive__header) h2 { font-size: clamp(32px, 22cqi, 64px); }
+}
+/* 必殺技 is the section's heading like the others; the finisher's name is its
+   title, plain. */
+.tb-page.tb-page.tb-page .tb-maneuver-name {
+  color: var(--tbt-text-1);
+  background: none;
+  font: 800 var(--tbt-step-4)/1.3 var(--tbt-display);
+  letter-spacing: .03em;
+  -webkit-text-fill-color: currentColor;
+  text-shadow: none;
+}
+.tb-page.tb-page.tb-page .tb-assembly h2 { color: var(--tbt-text-1); background: none; -webkit-text-fill-color: currentColor; text-shadow: none; }
+
+/* ---------- 設定資料: the relay trunk runs down the right (2026-12-04) ----------
+   The left of every part belongs to the site's amber pulley chain; two rails
+   35px apart read as a mistake. The trunk, its nodes and the entries' stubs
+   are on the right at every width now (phones already had them there). */
+@media (min-width: 701px) {
+  .tb-page.tb-page .teloboros-archive__chapters { --relay-pad: clamp(30px, 3vw, 46px); --relay-x: 9px; padding-left: 0; padding-right: var(--relay-pad); }
+  .tb-page.tb-page .teloboros-archive__chapters::before { left: auto; right: var(--relay-x); margin: 0 -.75px 0 0; }
+  .tb-page.tb-page .teloboros-archive__chapter summary::after { left: auto; right: calc(var(--relay-x) - var(--relay-pad)); margin: -6.5px -6.5px 0 0; }
+  .tb-page.tb-page .teloboros-archive__chapter[open] summary::after { margin: -13px -13px 0 0; }
+  .tb-page.tb-page .teloboros-archive__entry { max-width: none; }
+  .tb-page.tb-page .teloboros-archive__entry > * { max-width: 44em; }
+  .tb-page.tb-page .teloboros-archive__entry::before {
+    left: auto;
+    right: calc(var(--relay-x) - var(--relay-pad) - var(--relay-body) - 3.5px);
+    width: calc(var(--relay-pad) + var(--relay-body) - var(--relay-x) + 14px);
+    background:
+      radial-gradient(circle at calc(100% - 3.5px) 50%, #2a79a8 0 3px, transparent 3.6px),
+      linear-gradient(#2a79a8, #2a79a8) left center / 100% 1px no-repeat;
+  }
+}
+
+/* ---------- Phones: room for the call's bit and for the site's companion (2026-12-04) ----------
+   The bit sat over the end of the first call and its orbits crossed the
+   third: on phones the art has its own band beside the card's label. The
+   chapters keep clear of the companion's corner at the right. */
+@media (max-width: 700px) {
+  .tb-page.tb-page .tb-call h3 { display: flex; align-items: center; min-height: 64px; margin-bottom: 14px; padding-right: 92px; }
+  .tb-page.tb-page .tb-call-art { inset: 20px 16px auto auto; width: 72px; }
+  .tb-page.tb-page .tb-call::after { right: -74px; top: -10px; width: 196px; height: 98px; }
+  .tb-page.tb-page .tb-chapter-map { padding-right: clamp(52px, 16vw, 72px); }
+  .tb-page.tb-page .tb-chapter-map > a:nth-child(1) { --k: .8; }
+  .tb-page.tb-page .tb-chapter-map > a:nth-child(2) { --k: .93; }
+  .tb-page.tb-page .tb-chapter-map > a:is(:nth-child(3), :nth-child(4)) { --k: .99; }
+  .tb-page.tb-page .tb-chapter-map > a:nth-child(5) { --k: .93; }
+}
+
+/* ---------- ファイナルスピード, the climax (2026-12-04) ----------
+   The ring line ends in the figure itself: the chosen form comes through the
+   last 光輪, which breaks the frame, with the impact's light behind it. No
+   grid. The figure is still; the light breathes once with each sweep. */
+.tb-page.tb-page .tb-finishers { overflow: clip; }
+.tb-page.tb-page .tb-diagram::before { content: none; }
+.tb-page.tb-page .tb-diagram.tb-lineup { margin-block: clamp(18px, 5vw, 70px) clamp(64px, 14vw, 190px); background: none; }
+.tb-page.tb-page .tb-accelerator {
+  z-index: 1;
+  width: calc(3.12% + var(--ring-index) * var(--ring-index) * .64%);
+  height: calc(26% + var(--ring-index) * var(--ring-index) * 5.3%);
+}
+.tb-page.tb-page .tb-final-impact {
+  position: absolute;
+  left: 86%;
+  top: 34%;
+  z-index: 0;
+  width: 58%;
+  aspect-ratio: 1;
+  background: radial-gradient(closest-side, rgb(234 250 255 / 46%), rgb(111 207 242 / 26%) 32%, rgb(165 139 255 / 12%) 58%, transparent);
+  opacity: .8;
+  transform: translate(-50%, -50%);
+}
+.tb-page.tb-page .tb-finishers[data-form="ultra"] .tb-final-impact {
+  background: radial-gradient(closest-side, rgb(240 232 255 / 50%), rgb(165 139 255 / 30%) 32%, rgb(224 58 102 / 15%) 58%, transparent);
+}
+.tb-page.tb-page .tb-final-figure {
+  position: absolute;
+  left: 86%;
+  top: -12%;
+  z-index: 0;
+  width: auto;
+  height: 172%;
+  aspect-ratio: 2 / 3;
+  object-fit: contain;
+  transform: translateX(-50%);
+  -webkit-mask-image: linear-gradient(180deg, #000 80%, transparent 99%);
+  mask-image: linear-gradient(180deg, #000 80%, transparent 99%);
+}
+@keyframes tb-final-impact { 0%, 13%, 100% { opacity: .62; } 16.5% { opacity: 1; } 36% { opacity: .8; } }
+@media (prefers-reduced-motion: no-preference) {
+  html:not([data-site-motion-disabled], [data-world-effects="economy"]) .tb-page.tb-page:not([data-tb-paused]) .tb-diagram[data-sq-live] .tb-final-impact {
+    animation: tb-final-impact 7s linear infinite;
+  }
+}
+@media (forced-colors: active) {
+  .tb-page.tb-page .tb-final-impact { display: none; }
+}
+
+/* ---------- Rhythm (2026-12-04) ----------
+   The values lead the form's words; the bands under the finisher's last line
+   and under the table's notes close up (the limb below already gives air). */
+.tb-page.tb-page .tb-forms__panel .tb-forms__figures { margin: clamp(16px, 2vw, 28px) 0 clamp(6px, 1vw, 14px); }
+.tb-page.tb-page .tb-finishers { padding-bottom: clamp(26px, 3.4vw, 52px); }
+.tb-page.tb-page .tb-instrument-band > .teloboros-specs { padding-bottom: clamp(34px, 4.4vw, 64px); }
+
+/* Phones: the dial takes its own row under the heading, and a figure keeps
+   its unit on one line (0.00008s／100m). */
+@media (max-width: 560px) {
+  .tb-page.tb-page .teloboros-specs__header { display: block; }
+  .tb-page.tb-page .teloboros-specs__dial { width: min(68vw, 250px); margin: 0 auto clamp(14px, 4vw, 22px); }
+}
+@media (max-width: 460px) {
+  .tb-page.tb-page .teloboros-specs tbody td:not([colspan]) { font-size: clamp(9.5px, 3.05vw, 13px); white-space: nowrap; }
+  .tb-page.tb-page .teloboros-specs tbody td[data-gauge]:not(:empty) { --px: 6px; padding-inline: 6px; }
 }

@@ -1625,6 +1625,13 @@ export function* prepareNaniteSkin(
     for (let j = 0; j < 4; j += 1) lastRim[j] = rim[j];
     return hi > 0;
   };
+  /** Each frame starts on a clear scratch (2026-12-04). `through` clears
+   * only its own box, and the scene's scaled copy of that box samples a
+   * pixel or so past its edge, so what the last frame left beside the box
+   * leaked into this one: a scrub back by one step was not the forward
+   * build's picture (at most canvas sizes). Cleared whole at the start of
+   * a frame, a progress is the same pixels however it is reached. */
+  const freshScratch = () => scratchContext.clearRect(0, 0, W, H);
   /** `source` through mask `m` over the field box [x0, y0, x1, y1], drawn
    * on `context` (figure px). */
   const through = (
@@ -1805,6 +1812,7 @@ export function* prepareNaniteSkin(
       finish(2);
       return;
     }
+    freshScratch();
     const start = now();
     const level = NANITE_SKIN.levels[governor.level];
     if (update(suit, q, level.ripple)) bands(context, suit, input.art, artSX, artSY, metal);
@@ -1850,6 +1858,7 @@ export function* prepareNaniteSkin(
     if (!front) return false;
     const liquid = liquidOf(to, true);
     if (!liquid) return false;
+    freshScratch();
     const start = now();
     const q = changeAt(front, u);
     const [fromW, fromH] = sourceSize(from);
@@ -1907,6 +1916,7 @@ export function* prepareNaniteSkin(
     finish(Infinity);
     const front = changeFront as Front | null;
     if (!front) return;
+    freshScratch();
     const start = now();
     // Sucked in: slow to leave the far ends, quick into the reactor.
     const left = 1 - u * u * (0.55 + 0.45 * u);

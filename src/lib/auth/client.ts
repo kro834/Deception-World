@@ -143,7 +143,8 @@ export async function signIn(
     errorCallbackURL,
   });
   if (error) throw new Error(error.message ?? "Sign-in failed");
-  if (data?.url) window.location.href = data.url;
+  if (!data?.url) throw new Error("Sign-in redirect is unavailable");
+  window.location.href = data.url;
 }
 
 /**
@@ -202,10 +203,8 @@ function waitForPopupToken(popup: Window): Promise<string | null> {
 
 /** Sign out of THIS app's local session, clear the preview token, then redirect. */
 export async function signOut(redirectTo = "/"): Promise<void> {
-  try {
-    await authClient.signOut();
-  } finally {
-    setBearerToken(null);
-  }
+  const { error } = await authClient.signOut();
+  if (error) throw new Error("Sign-out failed");
+  setBearerToken(null);
   window.location.href = redirectTo;
 }

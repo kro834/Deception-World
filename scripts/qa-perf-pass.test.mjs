@@ -224,10 +224,10 @@ test("the Dream Chapter's poster console asks for the same WebP copies", async (
   }
   assert.ok(webp < jpeg * 0.6, `${webp} of ${jpeg}`);
   assert.equal(
-    dream.match(/\{\.\.\.posterImage\((?:activePoster|previousPoster)\.src\)\}/g)?.length,
+    dream.match(/\{\.\.\.posterImage\((?:activePoster|previousPoster)\.src, DREAM_CONSOLE_SIZES\)\}/g)?.length,
     2,
   );
-  assert.match(dream, /createReadyPosterLoader\(preparePosterImage\)/);
+  assert.match(dream, /createReadyPosterLoader\(\(image, source\) =>\s*preparePosterImage\(image, source, DREAM_CONSOLE_SIZES\)/);
   assert.match(dream, /posterLoader\.current\.load\(DREAM_POSTERS\[index\]\.src, priority\)/);
   assert.doesNotMatch(dream, /new Image\(/, "all poster warmups share the delivery-aware loader");
   assert.doesNotMatch(dream, /\.src = DREAM_POSTERS\[/);

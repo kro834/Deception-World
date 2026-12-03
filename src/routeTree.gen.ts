@@ -30,11 +30,14 @@ import { Route as RexonanceSagaSQuasarRouteImport } from './routes/rexonance-sag
 import { Route as RidersRouteImport } from './routes/riders'
 import { Route as SagaCinemaRouteImport } from './routes/saga-cinema'
 import { Route as SearchRouteImport } from './routes/search'
+import { Route as StaffRegistrationRouteImport } from './routes/staff-registration'
 import { Route as TeloborosSagaRouteImport } from './routes/teloboros-saga'
 import { Route as TransformationLabRouteImport } from './routes/transformation-lab'
 import { Route as WorldRouteImport } from './routes/world'
 import { Route as WorldMapRouteImport } from './routes/world-map'
+import { Route as ApiDiscussionRouteImport } from './routes/api/discussion'
 import { Route as ApiExportRouteImport } from './routes/api/export'
+import { Route as ApiStaffRegistrationRouteImport } from './routes/api/staff-registration'
 import { Route as CharactersIndexRouteImport } from './routes/characters/index'
 import { Route as CharactersDanteRouteImport } from './routes/characters/dante'
 import { Route as CharactersLunaRouteImport } from './routes/characters/luna'
@@ -52,6 +55,7 @@ import { Route as RidersIdRouteImport } from './routes/riders/$id'
 import { Route as ApiAuthSplatRouteImport } from './routes/api/auth/$'
 import { Route as ApiGalleryIndexRouteImport } from './routes/api/gallery/index'
 import { Route as ApiGalleryIdRouteImport } from './routes/api/gallery/$id'
+import { Route as ApiGalleryClaimRouteImport } from './routes/api/gallery/claim'
 import { Route as ApiGalleryConfigRouteImport } from './routes/api/gallery/config'
 import { Route as ApiGalleryTitleRouteImport } from './routes/api/gallery/title'
 import { Route as ApiGalleryUploadRouteImport } from './routes/api/gallery/upload'
@@ -164,6 +168,11 @@ const SearchRoute = SearchRouteImport.update({
   path: '/search',
   getParentRoute: () => rootRouteImport,
 } as any)
+const StaffRegistrationRoute = StaffRegistrationRouteImport.update({
+  id: '/staff-registration',
+  path: '/staff-registration',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const TeloborosSagaRoute = TeloborosSagaRouteImport.update({
   id: '/teloboros-saga',
   path: '/teloboros-saga',
@@ -184,9 +193,19 @@ const WorldMapRoute = WorldMapRouteImport.update({
   path: '/world-map',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ApiDiscussionRoute = ApiDiscussionRouteImport.update({
+  id: '/api/discussion',
+  path: '/api/discussion',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ApiExportRoute = ApiExportRouteImport.update({
   id: '/api/export',
   path: '/api/export',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiStaffRegistrationRoute = ApiStaffRegistrationRouteImport.update({
+  id: '/api/staff-registration',
+  path: '/api/staff-registration',
   getParentRoute: () => rootRouteImport,
 } as any)
 const CharactersIndexRoute = CharactersIndexRouteImport.update({
@@ -274,6 +293,11 @@ const ApiGalleryIdRoute = ApiGalleryIdRouteImport.update({
   path: '/api/gallery/$id',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ApiGalleryClaimRoute = ApiGalleryClaimRouteImport.update({
+  id: '/api/gallery/claim',
+  path: '/api/gallery/claim',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ApiGalleryConfigRoute = ApiGalleryConfigRouteImport.update({
   id: '/api/gallery/config',
   path: '/api/gallery/config',
@@ -328,11 +352,14 @@ export interface FileRoutesByFullPath {
   '/riders': typeof RidersRouteWithChildren
   '/saga-cinema': typeof SagaCinemaRoute
   '/search': typeof SearchRoute
+  '/staff-registration': typeof StaffRegistrationRoute
   '/teloboros-saga': typeof TeloborosSagaRoute
   '/transformation-lab': typeof TransformationLabRoute
   '/world': typeof WorldRoute
   '/world-map': typeof WorldMapRoute
+  '/api/discussion': typeof ApiDiscussionRoute
   '/api/export': typeof ApiExportRoute
+  '/api/staff-registration': typeof ApiStaffRegistrationRoute
   '/characters/dante': typeof CharactersDanteRoute
   '/characters/luna': typeof CharactersLunaRoute
   '/characters/terra': typeof CharactersTerraRoute
@@ -349,6 +376,7 @@ export interface FileRoutesByFullPath {
   '/riders/': typeof RidersIndexRoute
   '/api/auth/$': typeof ApiAuthSplatRoute
   '/api/gallery/$id': typeof ApiGalleryIdRouteWithChildren
+  '/api/gallery/claim': typeof ApiGalleryClaimRoute
   '/api/gallery/config': typeof ApiGalleryConfigRoute
   '/api/gallery/title': typeof ApiGalleryTitleRoute
   '/api/gallery/upload': typeof ApiGalleryUploadRouteWithChildren
@@ -376,11 +404,14 @@ export interface FileRoutesByTo {
   '/rexonance-saga-s-quasar': typeof RexonanceSagaSQuasarRoute
   '/saga-cinema': typeof SagaCinemaRoute
   '/search': typeof SearchRoute
+  '/staff-registration': typeof StaffRegistrationRoute
   '/teloboros-saga': typeof TeloborosSagaRoute
   '/transformation-lab': typeof TransformationLabRoute
   '/world': typeof WorldRoute
   '/world-map': typeof WorldMapRoute
+  '/api/discussion': typeof ApiDiscussionRoute
   '/api/export': typeof ApiExportRoute
+  '/api/staff-registration': typeof ApiStaffRegistrationRoute
   '/characters/dante': typeof CharactersDanteRoute
   '/characters/luna': typeof CharactersLunaRoute
   '/characters/terra': typeof CharactersTerraRoute
@@ -397,6 +428,7 @@ export interface FileRoutesByTo {
   '/riders': typeof RidersIndexRoute
   '/api/auth/$': typeof ApiAuthSplatRoute
   '/api/gallery/$id': typeof ApiGalleryIdRouteWithChildren
+  '/api/gallery/claim': typeof ApiGalleryClaimRoute
   '/api/gallery/config': typeof ApiGalleryConfigRoute
   '/api/gallery/title': typeof ApiGalleryTitleRoute
   '/api/gallery/upload': typeof ApiGalleryUploadRouteWithChildren
@@ -428,11 +460,14 @@ export interface FileRoutesById {
   '/riders': typeof RidersRouteWithChildren
   '/saga-cinema': typeof SagaCinemaRoute
   '/search': typeof SearchRoute
+  '/staff-registration': typeof StaffRegistrationRoute
   '/teloboros-saga': typeof TeloborosSagaRoute
   '/transformation-lab': typeof TransformationLabRoute
   '/world': typeof WorldRoute
   '/world-map': typeof WorldMapRoute
+  '/api/discussion': typeof ApiDiscussionRoute
   '/api/export': typeof ApiExportRoute
+  '/api/staff-registration': typeof ApiStaffRegistrationRoute
   '/characters/dante': typeof CharactersDanteRoute
   '/characters/luna': typeof CharactersLunaRoute
   '/characters/terra': typeof CharactersTerraRoute
@@ -449,6 +484,7 @@ export interface FileRoutesById {
   '/riders/': typeof RidersIndexRoute
   '/api/auth/$': typeof ApiAuthSplatRoute
   '/api/gallery/$id': typeof ApiGalleryIdRouteWithChildren
+  '/api/gallery/claim': typeof ApiGalleryClaimRoute
   '/api/gallery/config': typeof ApiGalleryConfigRoute
   '/api/gallery/title': typeof ApiGalleryTitleRoute
   '/api/gallery/upload': typeof ApiGalleryUploadRouteWithChildren
@@ -481,11 +517,14 @@ export interface FileRouteTypes {
     | '/riders'
     | '/saga-cinema'
     | '/search'
+    | '/staff-registration'
     | '/teloboros-saga'
     | '/transformation-lab'
     | '/world'
     | '/world-map'
+    | '/api/discussion'
     | '/api/export'
+    | '/api/staff-registration'
     | '/characters/dante'
     | '/characters/luna'
     | '/characters/terra'
@@ -502,6 +541,7 @@ export interface FileRouteTypes {
     | '/riders/'
     | '/api/auth/$'
     | '/api/gallery/$id'
+    | '/api/gallery/claim'
     | '/api/gallery/config'
     | '/api/gallery/title'
     | '/api/gallery/upload'
@@ -529,11 +569,14 @@ export interface FileRouteTypes {
     | '/rexonance-saga-s-quasar'
     | '/saga-cinema'
     | '/search'
+    | '/staff-registration'
     | '/teloboros-saga'
     | '/transformation-lab'
     | '/world'
     | '/world-map'
+    | '/api/discussion'
     | '/api/export'
+    | '/api/staff-registration'
     | '/characters/dante'
     | '/characters/luna'
     | '/characters/terra'
@@ -550,6 +593,7 @@ export interface FileRouteTypes {
     | '/riders'
     | '/api/auth/$'
     | '/api/gallery/$id'
+    | '/api/gallery/claim'
     | '/api/gallery/config'
     | '/api/gallery/title'
     | '/api/gallery/upload'
@@ -580,11 +624,14 @@ export interface FileRouteTypes {
     | '/riders'
     | '/saga-cinema'
     | '/search'
+    | '/staff-registration'
     | '/teloboros-saga'
     | '/transformation-lab'
     | '/world'
     | '/world-map'
+    | '/api/discussion'
     | '/api/export'
+    | '/api/staff-registration'
     | '/characters/dante'
     | '/characters/luna'
     | '/characters/terra'
@@ -601,6 +648,7 @@ export interface FileRouteTypes {
     | '/riders/'
     | '/api/auth/$'
     | '/api/gallery/$id'
+    | '/api/gallery/claim'
     | '/api/gallery/config'
     | '/api/gallery/title'
     | '/api/gallery/upload'
@@ -632,13 +680,17 @@ export interface RootRouteChildren {
   RidersRoute: typeof RidersRouteWithChildren
   SagaCinemaRoute: typeof SagaCinemaRoute
   SearchRoute: typeof SearchRoute
+  StaffRegistrationRoute: typeof StaffRegistrationRoute
   TeloborosSagaRoute: typeof TeloborosSagaRoute
   TransformationLabRoute: typeof TransformationLabRoute
   WorldRoute: typeof WorldRoute
   WorldMapRoute: typeof WorldMapRoute
+  ApiDiscussionRoute: typeof ApiDiscussionRoute
   ApiExportRoute: typeof ApiExportRoute
+  ApiStaffRegistrationRoute: typeof ApiStaffRegistrationRoute
   ApiAuthSplatRoute: typeof ApiAuthSplatRoute
   ApiGalleryIdRoute: typeof ApiGalleryIdRouteWithChildren
+  ApiGalleryClaimRoute: typeof ApiGalleryClaimRoute
   ApiGalleryConfigRoute: typeof ApiGalleryConfigRoute
   ApiGalleryTitleRoute: typeof ApiGalleryTitleRoute
   ApiGalleryUploadRoute: typeof ApiGalleryUploadRouteWithChildren
@@ -795,6 +847,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof SearchRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/staff-registration': {
+      id: '/staff-registration'
+      path: '/staff-registration'
+      fullPath: '/staff-registration'
+      preLoaderRoute: typeof StaffRegistrationRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/teloboros-saga': {
       id: '/teloboros-saga'
       path: '/teloboros-saga'
@@ -823,11 +882,25 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof WorldMapRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/discussion': {
+      id: '/api/discussion'
+      path: '/api/discussion'
+      fullPath: '/api/discussion'
+      preLoaderRoute: typeof ApiDiscussionRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/api/export': {
       id: '/api/export'
       path: '/api/export'
       fullPath: '/api/export'
       preLoaderRoute: typeof ApiExportRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/staff-registration': {
+      id: '/api/staff-registration'
+      path: '/api/staff-registration'
+      fullPath: '/api/staff-registration'
+      preLoaderRoute: typeof ApiStaffRegistrationRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/characters/': {
@@ -947,6 +1020,13 @@ declare module '@tanstack/react-router' {
       path: '/api/gallery/$id'
       fullPath: '/api/gallery/$id'
       preLoaderRoute: typeof ApiGalleryIdRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/gallery/claim': {
+      id: '/api/gallery/claim'
+      path: '/api/gallery/claim'
+      fullPath: '/api/gallery/claim'
+      preLoaderRoute: typeof ApiGalleryClaimRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/api/gallery/config': {
@@ -1096,13 +1176,17 @@ const rootRouteChildren: RootRouteChildren = {
   RidersRoute: RidersRouteWithChildren,
   SagaCinemaRoute: SagaCinemaRoute,
   SearchRoute: SearchRoute,
+  StaffRegistrationRoute: StaffRegistrationRoute,
   TeloborosSagaRoute: TeloborosSagaRoute,
   TransformationLabRoute: TransformationLabRoute,
   WorldRoute: WorldRoute,
   WorldMapRoute: WorldMapRoute,
+  ApiDiscussionRoute: ApiDiscussionRoute,
   ApiExportRoute: ApiExportRoute,
+  ApiStaffRegistrationRoute: ApiStaffRegistrationRoute,
   ApiAuthSplatRoute: ApiAuthSplatRoute,
   ApiGalleryIdRoute: ApiGalleryIdRouteWithChildren,
+  ApiGalleryClaimRoute: ApiGalleryClaimRoute,
   ApiGalleryConfigRoute: ApiGalleryConfigRoute,
   ApiGalleryTitleRoute: ApiGalleryTitleRoute,
   ApiGalleryUploadRoute: ApiGalleryUploadRouteWithChildren,

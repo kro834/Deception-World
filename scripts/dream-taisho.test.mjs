@@ -30,25 +30,12 @@ const ruleBody = (css, selector) => {
 };
 
 test("Taisho layer loads after the Dream sheets and uses the approved Mincho faces", async () => {
-  const source = await read("src/routes/dream-chapter.tsx");
-  assert.match(source, /import dreamTaishoCssUrl from "@\/styles-dream-taisho\.css\?url";/);
   const fonts = await read("src/lib/site-fonts.ts");
   assert.match(fonts, /DREAM_FONTS_URL =\s*"https:\/\/fonts\.googleapis\.com\/css2\?family=Shippori\+Mincho\+B1:wght@500;800&family=Shippori\+Mincho:wght@400;500;700&display=swap"/);
-  const links = source.slice(source.search(/links:\s*\[/));
-  const order = [
-    "href: dreamChapterCssUrl",
-    "href: dreamFilmCssUrl",
-    "href: dreamStoryCssUrl",
-    "href: dreamTaishoCssUrl",
-    "CINEMATIC_STYLESHEET_LINK",
-  ].map((needle) => links.indexOf(needle));
-  assert.ok(
-    order.every((index) => index > 0),
-    String(order),
-  );
-  assert.deepEqual(
-    [...order].sort((a, b) => a - b),
-    order,
+  const cascade = await read("src/styles-dream-route.css");
+  assert.match(
+    cascade,
+    /@import "\.\/styles-dream-chapter\.css";\s*@import "\.\/styles-dream-film\.css";\s*@import "\.\/styles-dream-story\.css";\s*@import "\.\/styles-dream-taisho\.css";/,
   );
 });
 

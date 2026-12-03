@@ -54,6 +54,11 @@ export type UltraStarsOptions = {
   swap: () => void;
   /** Called once at the end (or when stopped early). */
   done?: () => void;
+  /** Keeps the field inside this element's box (the suit-up's visual
+   * column: no star over the page's nav, its heading or its console). The
+   * stars start within it and the canvas is clipped to it as it scrolls.
+   * Without it the field is the viewport's (the page's hero). */
+  within?: HTMLElement;
 };
 
 const clamp01 = (x: number) => (x < 0 ? 0 : x > 1 ? 1 : x);
@@ -281,10 +286,12 @@ export function playUltraStars(options: UltraStarsOptions): () => void {
       const diag = Math.hypot(vw0, vh0);
       const coreX0 = rect0.x + target.core[0] * rect0.w;
       const coreY0 = rect0.y + target.core[1] * rect0.h;
+      const bounds = options.within?.getBoundingClientRect() ?? null;
       for (let i = 0; i < count; i += 1) {
-        // Anywhere on the viewport (a little past its edges).
-        const sx = (hash(i * 1.37 + 4) * 1.2 - 0.1) * vw0;
-        const sy = (hash(i * 2.11 + 9) * 1.2 - 0.1) * vh0;
+        // Anywhere on the viewport (a little past its edges), or anywhere in
+        // the box the field is kept to.
+        const sx = bounds ? bounds.left + hash(i * 1.37 + 4) * bounds.width : (hash(i * 1.37 + 4) * 1.2 - 0.1) * vw0;
+        const sy = bounds ? bounds.top + hash(i * 2.11 + 9) * bounds.height : (hash(i * 2.11 + 9) * 1.2 - 0.1) * vh0;
         const dx = sx - coreX0;
         const dy = sy - coreY0;
         r0[i] = Math.hypot(dx, dy) / diag;
@@ -328,6 +335,7 @@ export function playUltraStars(options: UltraStarsOptions): () => void {
       let height = 0;
       let ratio = 1;
       let started = 0;
+      let clipped = "";
       const frame = (now: number) => {
         raf = 0;
         if (stopped || !canvas) return;
@@ -348,6 +356,15 @@ export function playUltraStars(options: UltraStarsOptions): () => void {
         if (!options.rect(rect)) {
           finish();
           return;
+        }
+        if (options.within) {
+          // The spirals' sweep stays inside the box too (it follows the scroll).
+          const box = options.within.getBoundingClientRect();
+          const clip = `inset(${Math.max(0, box.top).toFixed(1)}px ${Math.max(0, vw - box.right).toFixed(1)}px ${Math.max(0, vh - box.bottom).toFixed(1)}px ${Math.max(0, box.left).toFixed(1)}px)`;
+          if (clip !== clipped) {
+            clipped = clip;
+            canvas.style.clipPath = clip;
+          }
         }
         context.setTransform(ratio, 0, 0, ratio, 0, 0);
         context.globalCompositeOperation = "lighter";

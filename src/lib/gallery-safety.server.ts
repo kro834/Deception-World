@@ -1,3 +1,5 @@
+import { validGalleryPostId } from "./gallery-route-search.ts";
+
 /** Gallery input rules are enforced again on the server, independently of the browser. */
 export const GALLERY_MAX_INPUT_BYTES = 19 * 1024 * 1024;
 export const GALLERY_MAX_IMAGE_BYTES = GALLERY_MAX_INPUT_BYTES;
@@ -15,9 +17,7 @@ export class GalleryError extends Error {
   }
 }
 
-export function validGalleryPostId(id: string): boolean {
-  return /^u-[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(id);
-}
+export { validGalleryPostId };
 
 export function validGalleryArtworkId(id: string): boolean {
   return /^g(?:0[1-9]|[1-9][0-9]|10[0-9]|11[0-3])$/.test(id) || validGalleryPostId(id);

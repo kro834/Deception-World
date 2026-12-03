@@ -14,7 +14,8 @@
                   already measure this; Dream's Taisho bar keeps its 58px.
      left         the DW ring mark, --dw-header-mark across (44px; 48px from
                   720px), its glyph fitted inside the ring (Michroma, about
-                  0.6 of the diameter wide), then the page name.
+                  0.65 of the diameter wide; 0.25 of it tall, 11 px at 44,
+                  since 12-04 no type under 11 px), then the page name.
      right        at most the page's context pill and the dots trigger. The
                   trigger is the same four-cell glyph on every family.
      edge         no lit seam on the left edge (the 3px bar is gone from the
@@ -54,7 +55,7 @@ html[data-family]
   > .brand-sigil.brand-sigil.brand-sigil
   i {
   font-family: var(--dw-font-hud);
-  font-size: calc(var(--dw-header-mark) * 0.22);
+  font-size: calc(var(--dw-header-mark) * 0.25);
   font-style: normal;
   letter-spacing: 0.02em;
   line-height: 1;
@@ -92,7 +93,7 @@ html[data-family]
   clip-path: none;
   color: var(--dw-ice);
   font-family: var(--dw-font-hud);
-  font-size: calc(var(--dw-header-mark) * 0.22);
+  font-size: calc(var(--dw-header-mark) * 0.25);
   letter-spacing: 0.02em;
   line-height: 1;
 }
@@ -120,7 +121,7 @@ html[data-family="special"]
   .rxs-brand.rxs-brand::after {
   width: var(--dw-header-mark);
   font-family: var(--dw-font-hud);
-  font-size: calc(var(--dw-header-mark) * 0.22);
+  font-size: calc(var(--dw-header-mark) * 0.25);
   letter-spacing: 0.02em;
   line-height: 1;
   text-align: center;
@@ -179,7 +180,7 @@ html[data-family]
     0 6px 16px -10px #000;
   color: var(--dw-ice);
   font-family: var(--dw-font-hud);
-  font-size: calc(var(--dw-header-mark) * 0.22);
+  font-size: calc(var(--dw-header-mark) * 0.25);
   font-style: normal;
   font-weight: 400;
   letter-spacing: 0.02em;

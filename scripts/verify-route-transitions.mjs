@@ -301,6 +301,33 @@ async function audit(browser, analyser, profileName, name) {
     await showMenuRow(page, `a[href="${scenario.menu}"]`);
     target = page.locator(`#site-side-panel a[href="${scenario.menu}"]`).first();
     await target.evaluate((element) => element.scrollIntoView({ block: "center" }));
+    // 2026-12-04: the row exists as soon as its region is chosen, while the dial
+    // is still turning and the rows are still rising. The clock is frozen next,
+    // and the freeze rewinds every running animation to its first frame: the
+    // frozen frame then has the previous region's planet over the row (Final
+    // Stage, at phone size) and no tap can land. A reader taps once the entrance
+    // has ended, so wait for exactly that: every finite animation in the panel
+    // done and the row's centre hit-tests to the row. Nothing is skipped; the
+    // tap below still needs the same row to receive it.
+    await page.waitForFunction(
+      (selector) => {
+        const panel = document.getElementById("site-side-panel");
+        const row = panel?.querySelector(selector);
+        if (!panel || !row) return false;
+        const entering = panel
+          .getAnimations({ subtree: true })
+          .some(
+            (animation) =>
+              animation.playState === "running" &&
+              animation.effect?.getComputedTiming().iterations !== Infinity,
+          );
+        const box = row.getBoundingClientRect();
+        const hit = document.elementFromPoint(box.x + box.width / 2, box.y + box.height / 2);
+        return !entering && Boolean(hit && row.contains(hit));
+      },
+      `a[href="${scenario.menu}"]`,
+      { timeout: 10000 },
+    );
   } else {
     target = page.locator(scenario.target).first();
     await target.scrollIntoViewIfNeeded();

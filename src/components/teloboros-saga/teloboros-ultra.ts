@@ -24,6 +24,8 @@ export type UltraPlay = {
   natural: { readonly width: number; readonly height: number };
   target: string;
   core?: readonly [number, number];
+  /** Keeps the star field inside this element's box (the suit-up's column). */
+  within?: HTMLElement;
   swap: () => void;
 };
 
@@ -46,6 +48,7 @@ export function startUltraStars(play: UltraPlay): () => void {
         figure: play.figure,
         target: play.target,
         core: play.core,
+        within: play.within,
         rect: (out: ArtRect) => stars.fitRect(play.figure, play.natural, play.fit, play.positionY, out),
         swap,
       });

@@ -1,13 +1,15 @@
 import type { GalleryArtwork } from "./gallery-data";
+import { validGalleryPostId as isCommunityGalleryId } from "../../lib/gallery-route-search.ts";
 import type { Session, SupabaseClient } from "@supabase/supabase-js";
 
 export const COMMUNITY_GALLERY_MAX_FILE_BYTES = 19 * 1024 * 1024;
 export const COMMUNITY_GALLERY_MAX_PIXELS = 40_000_000;
 export const COMMUNITY_GALLERY_TITLE_LIMIT = 120;
 const imageTypes = new Set(["image/jpeg", "image/png", "image/webp"]);
-let authClientPromise: Promise<SupabaseClient> | undefined;
-let authConfigKey = "";
-const writeSessions = new WeakMap<SupabaseClient, Promise<Session>>();
+const galleryClients = new Map<
+  "legacy" | "staging",
+  { key: string; client: Promise<SupabaseClient> }
+>();
 
 export type GalleryCollectionArtwork = Omit<GalleryArtwork, "category"> & {
   category: GalleryArtwork["category"] | "community";
@@ -25,10 +27,15 @@ export type CommunityGalleryPost = {
   deletedAt?: string | null;
   canDelete?: boolean;
 };
+export type CommunityGalleryViewer = {
+  signedIn: boolean;
+  canEditOfficialTitles: boolean;
+};
 export type CommunityGalleryCollection = {
   posts: CommunityGalleryPost[];
   titles: CommunityGalleryTitles;
   deletedPosts?: CommunityGalleryPost[];
+  viewer: CommunityGalleryViewer;
 };
 export type CommunityGalleryConfig = {
   ready: boolean;
@@ -51,9 +58,7 @@ export function mergeCommunityGalleryTitles(
   return merged;
 }
 
-export function isCommunityGalleryId(id: string): boolean {
-  return /^u-[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(id);
-}
+export { isCommunityGalleryId };
 
 export function galleryNumberFor(
   artwork: Pick<GalleryCollectionArtwork, "id" | "communitySequence">,
@@ -253,10 +258,15 @@ export function normalizeCommunityGalleryCollection(value: unknown): CommunityGa
         isCommunityGalleryTitle(title),
     ),
   );
+  const signedIn = collection.viewer?.signedIn === true;
   return {
     posts: collection.posts.filter((post) => !post.deletedAt),
     titles,
     deletedPosts: collection.deletedPosts?.filter((post) => Boolean(post.deletedAt)),
+    viewer: {
+      signedIn,
+      canEditOfficialTitles: signedIn && collection.viewer?.canEditOfficialTitles === true,
+    },
   };
 }
 
@@ -275,6 +285,7 @@ async function galleryRequest<T>(
       ...options,
       headers,
       cache: "no-store",
+      credentials: "same-origin",
       signal: controller.signal,
     });
     const parsed: unknown = await response.json().catch(() => ({}));
@@ -313,26 +324,44 @@ async function galleryRequest<T>(
 export function readCommunityGalleryConfig(): Promise<CommunityGalleryConfig> {
   return galleryRequest("/api/gallery/config");
 }
-export async function createGalleryAuthClient(
-  config: CommunityGalleryConfig,
-): Promise<SupabaseClient> {
-  if (!config.ready || !config.url || !config.publishableKey)
+async function createGalleryClient(
+  config: CommunityGalleryConfig | null,
+  kind: "legacy" | "staging",
+) {
+  if (!config?.ready || !config.url || !config.publishableKey)
     throw new Error("共有ギャラリーの接続準備が完了していません。");
-  const key = `${config.url}\n${config.publishableKey}`;
-  if (!authClientPromise || authConfigKey !== key) {
-    authConfigKey = key;
-    authClientPromise = import("@supabase/supabase-js")
-      .then(({ createClient }) =>
-        createClient(config.url!, config.publishableKey!, {
-          auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: true },
-        }),
-      )
-      .catch((error) => {
-        authClientPromise = undefined;
-        throw error;
-      });
-  }
-  return authClientPromise;
+  const { url, publishableKey } = config;
+  const key = `${url}\n${publishableKey}`;
+  const existing = galleryClients.get(kind);
+  if (existing?.key === key) return existing.client;
+  const client = import("@supabase/supabase-js")
+    .then(({ createClient }) =>
+      createClient(url, publishableKey, {
+        auth: {
+          ...(kind === "staging" ? { storageKey: "dw-gallery-staging-session" } : {}),
+          persistSession: kind === "legacy",
+          autoRefreshToken: kind === "legacy",
+          detectSessionInUrl: false,
+        },
+      }),
+    )
+    .catch((error) => {
+      if (galleryClients.get(kind)?.client === client) galleryClients.delete(kind);
+      throw error;
+    });
+  galleryClients.set(kind, { key, client });
+  return client;
+}
+
+export function createGalleryAuthClient(config: CommunityGalleryConfig): Promise<SupabaseClient> {
+  return createGalleryClient(config, "legacy");
+}
+
+/** Signed uploads use a storage client independent of the old anonymous identity. */
+export function createGalleryStorageClient(
+  config: CommunityGalleryConfig | null,
+): Promise<SupabaseClient> {
+  return createGalleryClient(config, "staging");
 }
 
 /** Auth events win over an earlier, slower getSession result. */
@@ -361,39 +390,39 @@ export function subscribeGallerySession(
   };
 }
 
-/** Called only by an intentional edit/post action, never during gallery reads. */
-export async function ensureGalleryWriteSession(client: SupabaseClient): Promise<Session> {
-  const inFlight = writeSessions.get(client);
-  if (inFlight) return inFlight;
-  const pending = (async () => {
-    const existing = await client.auth.getSession();
-    if (existing.error)
-      throw new Error(
-        "このブラウザーの投稿管理情報を確認できませんでした。ページを再読み込みしてお試しください。",
-      );
-    if (existing.data.session) return existing.data.session;
-    const created = await client.auth.signInAnonymously();
-    if (created.error || !created.data.session)
-      throw new Error(
-        "投稿設定の準備中、または接続に失敗したため処理できませんでした。しばらくしてからお試しください。",
-      );
-    return created.data.session;
-  })();
-  writeSessions.set(client, pending);
-  try {
-    return await pending;
-  } finally {
-    if (writeSessions.get(client) === pending) writeSessions.delete(client);
-  }
+/** Only an already stored anonymous identity can supply a legacy claim token. */
+export async function readLegacyGalleryToken(client: SupabaseClient): Promise<string | null> {
+  const { data, error } = await client.auth.getSession();
+  if (error) throw new Error("以前の投稿を確認できませんでした。時間をおいてお試しください。");
+  return data.session?.user.is_anonymous === true ? data.session.access_token : null;
 }
-export async function readCommunityGallery(token?: string): Promise<CommunityGalleryCollection> {
+
+export async function claimLegacyGalleryPosts(
+  legacyToken: string,
+  token?: string,
+): Promise<number> {
+  if (!legacyToken) throw new Error("このブラウザーに以前の投稿の管理情報が見つかりません。");
+  const result = await galleryRequest<{ claimed: number }>(
+    "/api/gallery/claim",
+    { method: "POST", headers: { "X-Gallery-Legacy-Token": legacyToken } },
+    token,
+  );
+  if (!Number.isSafeInteger(result.claimed) || result.claimed < 0)
+    throw new Error("引き継ぎの結果を確認できませんでした。もう一度お試しください。");
+  return result.claimed;
+}
+
+export async function readCommunityGallery(
+  token?: string,
+  includeDeleted = Boolean(token),
+): Promise<CommunityGalleryCollection> {
   return normalizeCommunityGalleryCollection(
-    await galleryRequest(`/api/gallery${token ? "?includeDeleted=1" : ""}`, {}, token),
+    await galleryRequest(`/api/gallery${includeDeleted ? "?includeDeleted=1" : ""}`, {}, token),
   );
 }
 export async function postCommunityGalleryImage(
   file: File,
-  token: string,
+  token?: string,
   client?: SupabaseClient,
 ): Promise<{ post: CommunityGalleryPost }> {
   validateCommunityImageFile(file);
@@ -415,7 +444,7 @@ export async function postCommunityGalleryImage(
   )
     throw new Error("画像の送信先を確認できませんでした。ページを読み直してください。");
   const storageClient =
-    client ?? (await createGalleryAuthClient(await readCommunityGalleryConfig()));
+    client ?? (await createGalleryStorageClient(await readCommunityGalleryConfig()));
   const { error } = await storageClient.storage
     .from("gallery-upload-staging")
     .uploadToSignedUrl(reservation.path, reservation.token, file, {
@@ -441,7 +470,7 @@ export async function updateCommunityGalleryTitle(
   artworkId: string,
   title: string,
   expectedVersion: number,
-  token: string,
+  token?: string,
 ): Promise<CommunityGalleryTitle> {
   if (
     (!/^g(?:0[1-9]|[1-9][0-9]|10[0-9]|11[0-3])$/.test(artworkId) &&
@@ -468,12 +497,12 @@ export async function updateCommunityGalleryTitle(
     );
   return entry;
 }
-export function deleteCommunityGalleryImage(id: string, token: string): Promise<void> {
+export function deleteCommunityGalleryImage(id: string, token?: string): Promise<void> {
   if (!isCommunityGalleryId(id))
     return Promise.reject(new Error("投稿画像だけを非公開にできます。"));
   return galleryRequest(`/api/gallery/${encodeURIComponent(id)}`, { method: "DELETE" }, token);
 }
-export function restoreCommunityGalleryImage(id: string, token: string): Promise<void> {
+export function restoreCommunityGalleryImage(id: string, token?: string): Promise<void> {
   if (!isCommunityGalleryId(id)) return Promise.reject(new Error("投稿画像だけを復元できます。"));
   return galleryRequest(
     `/api/gallery/${encodeURIComponent(id)}/restore`,

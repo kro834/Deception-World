@@ -276,6 +276,7 @@ export function SearchPage({
     }
   };
 
+  const searchMode = trimmed ? "find" : "browse";
   const selectedLabel = categoryLabel(category) || "すべて";
   const total = category === "all" ? all.length : filtered.length;
   const visibleCount = options.filter((option) => option.kind === "result").length;
@@ -284,7 +285,7 @@ export function SearchPage({
     <div
       className="world search-page search-observatory"
       data-search-page="true"
-      data-search-mode={trimmed ? "find" : "browse"}
+      data-search-mode={searchMode}
     >
       <header className="search-topbar">
         <GuardedLink to="/world" assets={[]} className="search-brand">
@@ -437,7 +438,7 @@ export function SearchPage({
                 own count). Each node is a wrapper, placed by the orbit. While
                 a search is typed the ring is compact, so results stay near. */}
             <div
-              className={`search-ring ring-orbit ring-orbit-keep ring-enter${trimmed ? " is-compact" : ""}`}
+              className={`search-ring ring-orbit ring-orbit-keep${trimmed ? " is-compact" : ""}`}
               role="group"
               aria-label="資料の分類"
               style={{ "--ring-n": shownCategories.length } as CSSProperties}
@@ -449,6 +450,7 @@ export function SearchPage({
                 style={{ "--ring-p": categoryShare } as CSSProperties}
               >
                 <i />
+                <span key={category} className="search-lens-sweep" />
               </span>
               {shownCategories.map((item, index) => (
                 <span
@@ -486,6 +488,11 @@ export function SearchPage({
         <i className="ring-divider ring-enter" aria-hidden="true" />
         <section className="search-results" aria-labelledby="record-results-heading">
           <div className="search-results-heading">
+            <span
+              key={`${searchMode}:${category}`}
+              className="search-results-rule"
+              aria-hidden="true"
+            />
             <h2 id="record-results-heading" ref={resultsRef} tabIndex={-1}>
               {trimmed ? "検索結果" : "公開資料の索引"}
             </h2>

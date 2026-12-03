@@ -22,7 +22,7 @@ test("every bar's DW mark takes the shared diameter with its glyph inside the ri
     /\.brand\s*> \.brand-sigil\.brand-sigil\.brand-sigil \{[^}]*width: var\(--dw-header-mark\);[^}]*height: var\(--dw-header-mark\);/,
     /a\.search-brand\s*\)::before \{[^}]*width: var\(--dw-header-mark\);[^}]*border-radius: 50%;/,
     /\.rxs-brand\.rxs-brand::before \{[^}]*width: var\(--dw-header-mark\);[^}]*height: var\(--dw-header-mark\);/,
-    /\.rxs-brand\.rxs-brand::after \{[^}]*width: var\(--dw-header-mark\);[^}]*font-size: calc\(var\(--dw-header-mark\) \* 0\.22\);/,
+    /\.rxs-brand\.rxs-brand::after \{[^}]*width: var\(--dw-header-mark\);[^}]*font-size: calc\(var\(--dw-header-mark\) \* 0\.25\);/,
     /\.brand-mark\.brand-mark \{[^}]*width: var\(--dw-header-mark\);[^}]*border-radius: 50%;/,
   ]) {
     assert.match(rules, mark);

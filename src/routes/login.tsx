@@ -1,7 +1,215 @@
-import { createFileRoute, Navigate } from "@tanstack/react-router";
+import { createServerFn } from "@tanstack/react-start";
+import { createFileRoute } from "@tanstack/react-router";
+import { ArrowLeft, ArrowRight, LogOut } from "lucide-react";
+import { useState, type FormEvent } from "react";
+import { authClient, GROK_PROVIDERS, signIn, signOut } from "@/lib/auth/client";
+import { SITE_PASSWORD_MAX, SITE_PASSWORD_MIN } from "@/lib/auth/email-password";
+import { accountReturnLocation } from "@/lib/auth/account-return";
+import { useCurrentUserState } from "@/lib/auth/use-current-user";
+import loginStyles from "@/styles-account-login.css?url";
 
-export const Route = createFileRoute("/login")({ component: Login });
+const loadLoginMode = createServerFn({ method: "GET" }).handler(async () => {
+  const { authConfigured, localSiteAuth } = await import("@/lib/auth/server");
+  if (!authConfigured) return "unavailable" as const;
+  return localSiteAuth ? "local" as const : "broker" as const;
+});
+
+export const Route = createFileRoute("/login")({
+  validateSearch: (search: Record<string, unknown>) => ({
+    returnTo: accountReturnLocation(search.returnTo),
+    authError: search.authError === "failed" ? ("failed" as const) : undefined,
+  }),
+  loader: () => loadLoginMode(),
+  head: () => ({
+    meta: [
+      { title: "アカウント | ディセプションワールド" },
+      { name: "robots", content: "noindex" },
+    ],
+    links: [{ rel: "stylesheet", href: loginStyles }],
+  }),
+  component: Login,
+});
 
 function Login() {
-  return <Navigate to="/" replace />;
+  const { returnTo, authError } = Route.useSearch();
+  const loginMode = Route.useLoaderData();
+  const { user, isPending, sessionError, retrySession } = useCurrentUserState();
+  const [registering, setRegistering] = useState(false);
+  const [pending, setPending] = useState(false);
+  const [error, setError] = useState<string | null>(
+    authError ? "ログインが完了しませんでした。もう一度お試しください。" : null,
+  );
+  const signedIn = Boolean(user && !user.isDevFallback);
+
+  async function submit(providerId: string) {
+    setPending(true);
+    setError(null);
+    const errorSearch = new URLSearchParams({ returnTo, authError: "failed" });
+    try {
+      await signIn(providerId, {
+        callbackURL: returnTo,
+        errorCallbackURL: "/login?" + errorSearch.toString(),
+      });
+    } catch {
+      setPending(false);
+      setError("ログインが完了しませんでした。もう一度お試しください。");
+    }
+  }
+
+  async function submitCredentials(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (pending) return;
+    const form = new FormData(event.currentTarget);
+    const email = String(form.get("email") ?? "").trim();
+    const password = String(form.get("password") ?? "");
+
+    setPending(true);
+    setError(null);
+    try {
+      const { data, error: failure } = registering
+        ? await authClient.signUp.email({
+          name: String(form.get("displayName") ?? "").trim(),
+          email,
+          password,
+        })
+        : await authClient.signIn.email({ email, password });
+
+      if (failure || !data) {
+        if (failure?.status === 429) {
+          setError("試行回数の上限に達しました。少し待ってからもう一度お試しください。");
+        } else if (!registering && failure?.code === "INVALID_EMAIL_OR_PASSWORD") {
+          setError("メールアドレスまたはパスワードが正しくありません。");
+        } else {
+          setError(registering
+            ? "登録できませんでした。入力内容を確認して、もう一度お試しください。"
+            : "ログインできませんでした。もう一度お試しください。");
+        }
+        setPending(false);
+        return;
+      }
+
+      // A full navigation refreshes session-dependent server reads on the destination.
+      window.location.assign(returnTo);
+    } catch {
+      setPending(false);
+      setError("通信に失敗しました。接続を確認して、もう一度お試しください。");
+    }
+  }
+
+  async function leave() {
+    setPending(true);
+    setError(null);
+    try {
+      await signOut(returnTo);
+    } catch {
+      setPending(false);
+      setError("ログアウトが完了しませんでした。もう一度お試しください。");
+    }
+  }
+
+  return (
+    <main className="dw-account" id="main-content">
+      <div className="dw-account-card">
+        <a className="dw-account-back" href={returnTo}>
+          <ArrowLeft size={17} aria-hidden="true" /> 元のページに戻る
+        </a>
+        <h1>{signedIn ? "アカウント" : registering ? "会員登録" : "ログイン"}</h1>
+        {error && (
+          <p className="dw-account-error" role="alert">
+            {error}
+          </p>
+        )}
+        {loginMode === "unavailable" ? (
+          <p className="dw-account-status" role="status">
+            この環境ではログインを利用できません。
+          </p>
+        ) : isPending ? (
+          <p className="dw-account-status" role="status">
+            ログイン状態を確認しています。
+          </p>
+        ) : sessionError ? (
+          <div className="dw-account-actions">
+            <p className="dw-account-error" role="alert">
+              ログイン状態を確認できませんでした。
+            </p>
+            <button type="button" onClick={() => void retrySession?.()}>
+              もう一度確認する
+            </button>
+          </div>
+        ) : signedIn ? (
+          <div className="dw-account-actions">
+            <p className="dw-account-status">ログイン済み</p>
+            <button type="button" disabled={pending} onClick={() => void leave()}>
+              <span>ログアウト</span>
+              <LogOut size={18} aria-hidden="true" />
+            </button>
+          </div>
+        ) : loginMode === "local" ? (
+          <form className="dw-account-actions dw-account-form" aria-busy={pending} onSubmit={submitCredentials}>
+            {registering && (
+              <label>
+                表示名
+                <input name="displayName" autoComplete="nickname" required maxLength={80} disabled={pending} />
+              </label>
+            )}
+            <label>
+              メールアドレス
+              <input name="email" type="email" autoComplete="username" required maxLength={254} disabled={pending} />
+            </label>
+            <label>
+              パスワード{registering && `（${SITE_PASSWORD_MIN}文字以上）`}
+              <input
+                name="password"
+                type="password"
+                autoComplete={registering ? "new-password" : "current-password"}
+                minLength={registering ? SITE_PASSWORD_MIN : undefined}
+                maxLength={SITE_PASSWORD_MAX}
+                required
+                disabled={pending}
+              />
+            </label>
+            <button type="submit" disabled={pending}>
+              <span>{registering ? "登録してログイン" : "ログイン"}</span>
+              <ArrowRight size={18} aria-hidden="true" />
+            </button>
+            <button
+              className="dw-account-mode"
+              type="button"
+              disabled={pending}
+              onClick={() => {
+                setError(null);
+                setRegistering(!registering);
+              }}
+            >
+              {registering ? "ログインに戻る" : "会員登録へ"}
+            </button>
+            {pending && (
+              <p className="dw-account-status" role="status">
+                {registering ? "会員登録を処理しています。" : "ログインしています。"}
+              </p>
+            )}
+          </form>
+        ) : (
+          <div className="dw-account-actions" aria-busy={pending}>
+            {GROK_PROVIDERS.map(({ providerId, label }) => (
+              <button
+                type="button"
+                key={providerId}
+                disabled={pending}
+                onClick={() => void submit(providerId)}
+              >
+                <span>{label}でログイン</span>
+                <ArrowRight size={18} aria-hidden="true" />
+              </button>
+            ))}
+            {pending && (
+              <p className="dw-account-status" role="status">
+                ログインを待っています。
+              </p>
+            )}
+          </div>
+        )}
+      </div>
+    </main>
+  );
 }

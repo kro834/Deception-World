@@ -22,10 +22,13 @@ test("reading and exhibition paint cannot replace typography, scrolling or gestu
 });
 
 test("refinement assets are delivered by their own routes", () => {
+  const dream = read("src/routes/dream-chapter.tsx");
+  assert.match(dream, /styles-dream-route\.css\?url/);
+  assert.match(read("src/styles-dream-route.css"), /@import "\.\/styles-dream-refinement\.css";/);
+  assert.doesNotMatch(read("src/lib/world-head.ts"), /styles-dream-(?:refinement|route)\.css/);
   for (const [route, sheet] of [
     ["index", "opening-refinement"],
     ["world", "world-exhibition"],
-    ["dream-chapter", "dream-refinement"],
     ["rexonance-saga", "rexonance-edition"],
   ]) {
     assert.ok(read(`src/routes/${route}.tsx`).includes(`styles-${sheet}.css?url`));

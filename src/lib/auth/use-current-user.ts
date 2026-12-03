@@ -31,6 +31,8 @@ export type CurrentUserState = {
   user: AppUser | null;
   /** True while the session is still resolving — don't treat `user: null` as signed out yet. */
   isPending: boolean;
+  sessionError?: boolean;
+  retrySession?: () => void;
 };
 
 /**
@@ -56,7 +58,7 @@ export type CurrentUserState = {
  */
 export function useCurrentUserState(): CurrentUserState {
   if (!authEnabled) return { user: DEV_USER, isPending: false };
-  const { data, isPending } = authClient.useSession();
+  const { data, isPending, error, refetch } = authClient.useSession();
   const user = data?.user;
   return {
     user: user
@@ -69,6 +71,8 @@ export function useCurrentUserState(): CurrentUserState {
         }
       : null,
     isPending,
+    sessionError: Boolean(error),
+    retrySession: refetch,
   };
 }
 

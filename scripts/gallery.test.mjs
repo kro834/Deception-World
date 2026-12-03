@@ -30,7 +30,7 @@ const curtain = readFileSync(
 const gate = readFileSync(new URL("../src/components/load-gate.tsx", import.meta.url), "utf8");
 const css = readFileSync(new URL("../src/styles-route-transitions.css", import.meta.url), "utf8");
 
-test("exhibits start numbered and visitor edits publish versioned shared titles without a login form", () => {
+test("exhibits start numbered and authorized edits publish versioned shared titles with a login return", () => {
   assert.doesNotMatch(component, /(?:featured|work|selected)\.title/);
   assert.match(component, /className="gallery-work-number">\{numberFor\(work\)\}/);
   assert.match(
@@ -44,7 +44,11 @@ test("exhibits start numbered and visitor edits publish versioned shared titles 
     component,
     /type="(?:email|password)"|signInWithPassword|signUp\(|ログイン中|ログアウト/,
   );
-  assert.match(component, /ensureGalleryWriteSession\(client\)/);
+  assert.doesNotMatch(component, /signInAnonymously/);
+  assert.match(component, /claimLegacyGalleryPosts\(token \?\? "", writeToken\(\)\)/);
+  assert.match(component, /returnTo: "\/gallery#gallery-account"/);
+  assert.match(component, /galleryViewer\?\.canEditOfficialTitles/);
+  assert.match(component, /galleryViewer\?\.signedIn && selectedPost\?\.canDelete/);
   assert.match(component, /投稿する/);
   assert.match(component, /setPendingImages\(files\)/);
   assert.match(component, /onSubmit=/);
@@ -166,7 +170,10 @@ test("native viewer owns and releases the shared viewport lock and dismisses on 
   assert.match(component, /const release = acquireViewportScrollLock\(\{ freezeBody: true \}\)/);
   assert.match(component, /if \(dialog\.open\) dialog\.close\(\)/);
   assert.match(component, /release\(\)/);
-  assert.match(component, /router\.history\.subscribe\(\(\{ action \}\) => restore\(action\.type === "REPLACE"\)\)/);
+  assert.match(
+    component,
+    /router\.history\.subscribe\(\(\{ action \}\) => restore\(action\.type === "REPLACE"\)\)/,
+  );
   assert.match(component, /plan.kind === "none"[\s\S]*?setSelectedId\(null\)/);
 });
 

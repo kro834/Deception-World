@@ -209,12 +209,17 @@ async function testScreeningRoom(context, viewport) {
   const trigger = page.locator(".dream-screening-trigger");
   await waitForHydration(page, ".dream-screening-trigger");
   await trigger.scrollIntoViewIfNeeded();
-  // The programme and its Japanese fonts sit above this trigger. Capture the
-  // departure only after their geometry is final, so a late font swap cannot
-  // masquerade as a movement caused by the delayed screening stylesheet.
+  // Both route bundles and the Japanese fonts affect the geometry above this
+  // trigger. Wait for them before measuring any change when the screening CSS loads.
   await page.waitForFunction(() => {
-    const programmeCss = document.querySelector('link[href*="styles-dream-programme"]');
-    return Boolean(programmeCss?.sheet) && document.fonts.status === "loaded";
+    const styles = Array.from(
+      document.querySelectorAll('link[rel="stylesheet"][href*="/styles-dream-route"]'),
+    );
+    return (
+      styles.length === 2 &&
+      styles.every((link) => link.sheet) &&
+      document.fonts.status === "loaded"
+    );
   });
   await page.evaluate(async () => {
     await document.fonts.ready;
@@ -474,7 +479,9 @@ async function testRecordExplorer(context, viewport) {
   // Anchor a valid CASE/place pair from a displayed Chronicle record, then check all three predicates.
   const firstCard = page.locator(".dream-record-card").first();
   const firstMeta = await firstCard.locator(".dream-record-meta span").allInnerTexts();
-  const matchingCase = firstMeta[0].replace(/^CASE\s+/, "").trim();
+  const caseCaption = firstMeta[0].trim();
+  const matchingCase = /^CASE\s+(\S+)/.exec(caseCaption)?.[1];
+  assert.ok(matchingCase, "The record caption starts with the selectable CASE number");
   const matchingPlace = firstMeta[1].trim();
   await setFilter(page, 0, matchingCase);
   await setFilter(page, 2, matchingPlace);
@@ -490,7 +497,7 @@ async function testRecordExplorer(context, viewport) {
     const card = visibleCards.nth(index);
     assert.equal(
       (await card.locator(".dream-record-meta span").nth(0).textContent())?.trim(),
-      `CASE ${matchingCase}`,
+      caseCaption,
     );
     assert.equal(
       (await card.locator(".dream-record-meta span").nth(1).textContent())?.trim(),

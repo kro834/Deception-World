@@ -93,13 +93,9 @@ const slice = (source, from, to) => {
   return source.slice(start, end);
 };
 
-test("the extra sheet loads after the refinement sheet and before the cinematic skin", () => {
-  assert.match(route, /import dreamExtraCssUrl from "@\/styles-dream-extra\.css\?url";/);
-  const links = route.slice(route.search(/links:\s*\[/));
-  const refinement = links.indexOf("href: dreamRefinementCssUrl");
-  const extraLink = links.indexOf("href: dreamExtraCssUrl");
-  const cinematic = links.indexOf("CINEMATIC_STYLESHEET_LINK");
-  assert.ok(refinement > 0 && extraLink > refinement && cinematic > extraLink);
+test("the extra sheet loads after the refinement sheet and inside the primary Dream bundle", () => {
+  const cascade = read("src/styles-dream-route.css");
+  assert.match(cascade, /@import "\.\/styles-dream-refinement\.css";\s*@import "\.\/styles-dream-extra\.css";/);
   assert.doesNotMatch(route, /mirage|motion-edition/i);
 });
 

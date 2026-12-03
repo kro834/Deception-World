@@ -330,3 +330,63 @@ html[data-family="world"]
     outline-color: Highlight;
   }
 }
+
+/* The record dates to EP6. Desaturate the artwork, including the vacant
+   portrait for Azato, independently of the plate and its readable text. */
+#cast-roster .wa-person[data-deceased="true"] > .wa-portrait {
+  filter: grayscale(1);
+}
+
+#cast-roster .wa-roster-timeline {
+  margin: 0 0 0.85rem;
+  color: inherit;
+  font-size: 0.8125rem;
+  line-height: 1.6;
+}
+
+/* Closed portraits share four text tracks with their neighbours. Keep the
+   record and the quote on the third one; the fourth belongs to PROFILE. */
+#cast-roster .wa-person-record {
+  grid-row: 3;
+  min-width: 0;
+  align-self: start;
+}
+
+#cast-roster .wa-person-death {
+  margin-block: 0.6rem 0.35rem;
+  padding-inline-start: 0.7rem;
+  border-inline-start: 2px solid currentColor;
+  color: #dce0e8;
+  font-size: 0.875rem;
+  line-height: 1.65;
+  overflow-wrap: anywhere;
+}
+
+#cast-roster .wa-person-death p {
+  margin: 0;
+}
+
+#cast-roster .wa-person-death p + p {
+  margin-top: 0.35rem;
+}
+
+@media (max-width: 359px) {
+  #cast-roster .wa-person[data-deceased="true"] {
+    display: block;
+  }
+
+  #cast-roster .wa-person[data-deceased="true"] > .wa-portrait {
+    float: left;
+    width: 104px;
+    margin: 0 12px 6px 0;
+  }
+
+  #cast-roster .wa-person[data-deceased="true"] > .wa-person-body {
+    display: block;
+  }
+
+  #cast-roster .wa-person-record {
+    clear: both;
+    padding-top: 2px;
+  }
+}

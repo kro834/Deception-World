@@ -291,7 +291,7 @@ html[data-family="gallery"]
     .gallery-page.exhibition-page:not(#p2#p2#p2#p2)
     > header.gallery-topbar
     > a.gallery-brand {
-    font-size: 10px;
+    font-size: 11px;
     letter-spacing: 0.04em;
   }
 
@@ -301,19 +301,21 @@ html[data-family="gallery"]
     > header.gallery-topbar
     > a.gallery-brand
     > span {
-    font-size: 8.5px;
+    font-size: 11px;
     letter-spacing: 0.04em;
   }
 }
 
-@media (max-width: 389px) {
+@media (max-width: 479px) {
   html[data-family="gallery"]
     body
     .gallery-page.exhibition-page:not(#p2#p2#p2#p2)
     > header.gallery-topbar
     > a.gallery-brand {
     column-gap: 8px;
-    font-family: var(--dw-font-latin, "Oxanium", sans-serif);
+    /* Until Oxanium arrives, a narrow local face (iOS, macOS) keeps the
+       lines beside the pill instead of a wide system sans. */
+    font-family: "Oxanium", "Avenir Next Condensed", "Arial Narrow", var(--dw-font-latin, sans-serif);
     font-size: 11px;
     font-weight: 500;
     letter-spacing: 0.06em;
@@ -325,19 +327,20 @@ html[data-family="gallery"]
     > header.gallery-topbar
     > a.gallery-brand
     > span {
-    font-size: 9px;
-    letter-spacing: 0.08em;
+    font-size: 11px;
+    letter-spacing: 0.02em;
   }
 }
 
+/* 12-04: both brand lines at 11 px on phones (see styles-gallery.css). */
 @media (max-width: 359px) {
   html[data-family="gallery"] body .gallery-page.exhibition-page:not(#p2#p2#p2#p2) > header.gallery-topbar > a.gallery-brand {
-    font-size: 10.5px;
-    letter-spacing: 0.04em;
+    font-size: 11px;
+    letter-spacing: 0.02em;
   }
 
   html[data-family="gallery"] body .gallery-page.exhibition-page:not(#p2#p2#p2#p2) > header.gallery-topbar > a.gallery-brand > span {
-    letter-spacing: 0.06em;
+    letter-spacing: 0;
   }
 }
 

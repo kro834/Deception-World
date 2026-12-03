@@ -29,6 +29,10 @@ for (const [name, engine, width, height] of [["chrome", chromium, 320, 568], ["w
       scrollTo({ top: scrollY + section.getBoundingClientRect().top + 260, behavior: "instant" });
     });
     await page.waitForSelector("#assembly[data-render=canvas]");
+    // S-Quasar's surge and crescendo layer (its own copy of Rexonance's):
+    // everything of it is in (the crescendo, the armour's lines, the
+    // silhouette) before a frame is compared.
+    await page.waitForSelector('.tb-assembly__engine[data-tbs-surge="ready"]');
     const bar = await page.locator(".tb-nav-shell").boundingBox();
     const pin = await stage.locator(".tb-assembly__sticky").boundingBox();
     assert.ok(Math.abs(bar.y) <= 1 && Math.abs(pin.y - bar.height) <= 2, name + " sticky viewport");
@@ -87,7 +91,27 @@ for (const [name, engine, width, height] of [["chrome", chromium, 320, 568], ["w
       assert.ok(pixels, name + " the engine's frame at " + value + " settles within 40 frames");
       return createHash("sha256").update(pixels).digest("hex");
     }
+    // The layer's two canvases at a playhead: their pixels, and whether
+    // each is blank.
+    async function layerAt(value) {
+      return slider.evaluate(async (input, target) => {
+        input.value = String(target);
+        input.dispatchEvent(new Event("input", { bubbles: true }));
+        const next = () => new Promise(resolve => requestAnimationFrame(() => resolve()));
+        await next();
+        await next();
+        await next();
+        return [...input.closest("#assembly").querySelectorAll("canvas.tbs-surge")].map(canvas => {
+          const blank = document.createElement("canvas");
+          blank.width = canvas.width;
+          blank.height = canvas.height;
+          const pixels = canvas.toDataURL();
+          return { pixels, blank: pixels === blank.toDataURL(), width: canvas.width };
+        });
+      }, value);
+    }
     const completed = [];
+    const skinLive = new Set();
     for (const form of ["max", "ultra"]) {
       await stage.locator('[data-assembly-form="' + form + '"]').click();
       await page.waitForSelector('#assembly[data-form="' + form + '"][data-render=canvas]');
@@ -100,6 +124,12 @@ for (const [name, engine, width, height] of [["chrome", chromium, 320, 568], ["w
         end = await frameAt(1000);
       }
       // The art-exact end: at rest at 100 % the owner's own picture is what shows.
+      // (It takes over once it is decoded, and the scene's own last frame
+      // goes out over 120 ms above it: the figure is never absent.)
+      await page.waitForFunction(() => {
+        const section = document.querySelector("#assembly");
+        return section.dataset.end === "true" && getComputedStyle(section.querySelector(".tb-assembly__engine")).opacity === "0";
+      }, null, { timeout: 5000 });
       const still = await stage.locator(".tb-assembly__still").evaluate(img => ({
         src: new URL(img.currentSrc || img.src).pathname, width: img.naturalWidth, height: img.naturalHeight,
         opacity: getComputedStyle(img).opacity, ended: img.closest("#assembly").dataset.end,
@@ -115,6 +145,41 @@ for (const [name, engine, width, height] of [["chrome", chromium, 320, 568], ["w
       const earlier = await frameAt(300);
       assert.notEqual(earlier, middle, name + " the skin has run between two phases");
       assert.equal(await frameAt(490), middle, name + " reversible suit-up (advanced again)");
+      // The layer is closed-form in the playhead too: the fire at the start
+      // (S-Quasar's own, behind and in front of the body), the surge in the
+      // build, nothing at the art-exact end; the same playhead is the same
+      // pixels after any detour.
+      const fire = await layerAt(60);
+      assert.equal(fire.length, 2, name + " the layer's two canvases");
+      assert.ok(fire.every(canvas => canvas.width > 0 && !canvas.blank), name + " S-Quasar's fire burns on both canvases");
+      const surge = await layerAt(490);
+      assert.ok(!surge[1].blank, name + " the surge plays over the build");
+      // The skin (S-Quasar's copy of Rexonance's WebGL skin, round 2): where
+      // it is live it grows the armour on its own canvas and the engine's
+      // canvas stands down under it; it is gone, and the engine's canvas
+      // whole again, before the light.
+      const skinState = () => stage.locator(".tb-assembly__engine").evaluate(host => ({
+        live: host.dataset.tbsSkin ?? "",
+        classic: host.querySelector(".rzn-canvas").style.opacity,
+        backing: host.querySelector("canvas.tbs-skin")?.width ?? -1,
+      }));
+      const growing = await skinState();
+      assert.notEqual(growing.backing, -1, name + " the skin's canvas is in the frame");
+      skinLive.add(growing.live);
+      if (growing.live) {
+        assert.equal(growing.classic, "0", name + " the engine's canvas stands down under the skin");
+        assert.ok(growing.backing > 0, name + " the skin's canvas is drawn");
+      } else assert.equal(growing.classic, "", name + " without the skin the engine's own suit-up shows");
+      const ended = await layerAt(1000);
+      assert.ok(ended.every(canvas => canvas.blank), name + " nothing of the layer on the owner's art");
+      assert.equal((await skinState()).classic, "", name + " the engine's canvas is whole again at the end");
+      await layerAt(880);
+      assert.equal((await skinState()).classic, "", name + " the skin has handed back before the light");
+      await layerAt(905);
+      await layerAt(300);
+      assert.deepEqual((await layerAt(490)).map(canvas => canvas.pixels), surge.map(canvas => canvas.pixels), name + " reversible surge");
+      assert.deepEqual((await layerAt(60)).map(canvas => canvas.pixels), fire.map(canvas => canvas.pixels), name + " reversible fire");
+      assert.equal(await frameAt(490), middle, name + " the engine's frame after the layer's detour");
       const fullView = await visibleFrame();
       const magnifier = stage.getByRole("button", { name: "接合を拡大" });
       // The form's change eases the edition's frame for a moment: measure the
@@ -174,7 +239,7 @@ for (const [name, engine, width, height] of [["chrome", chromium, 320, 568], ["w
     await staticPage.mouse.click(target.x + target.width / 2, target.y + target.height / 2);
     assert.ok(await alternate.locator("img").isVisible(), name + " static alternate form");
     await staticPage.close();
-    console.log(name + " passed: pinned controls, both forms, art-exact end, close-up return, engine pixel reversal both ways, the engine's own suit, no cell atlas and static document");
+    console.log(name + " passed: pinned controls, both forms, art-exact end, close-up return, engine pixel reversal both ways, the engine's own suit, no cell atlas and static document; skin " + ([...skinLive].join("/") || "not live"));
   } finally {
     await browser.close();
   }

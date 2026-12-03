@@ -312,13 +312,15 @@ export function CastFiles() {
     <div className="wa-inner">
       <ChapterOpener no="04" />
       <AnnexHeading id="cast-roster-title" title="人物一覧" />
+      <p className="wa-roster-timeline" id="wa-roster-timeline">生死の記録は本編EP6終了時点。</p>
       <WorldCastDirectory filter={filter} onChange={setFilter} />
-      <ol className="wa-roster">
+      <ol className="wa-roster" aria-describedby="wa-roster-timeline">
         {WORLD_CAST_ROSTER.map((entry) => (
           <li key={entry.id} hidden={!matchesCastDirectoryFilter(entry, filter)}>
             <article
               className={`wa-plate wa-person is-${kindOf(entry)}`}
               aria-labelledby={`wa-person-${entry.id}`}
+              data-deceased={entry.death ? "true" : undefined}
             >
               <CastPortrait entry={entry} />
               <div className="wa-person-body">
@@ -330,7 +332,17 @@ export function CastFiles() {
                 <h3 id={`wa-person-${entry.id}`}>
                   <NameText value={entry.name} />
                 </h3>
-                {entry.line ? <AnnexQuote text={entry.line} signature /> : null}
+                {entry.death ? (
+                  <div className="wa-person-record">
+                    <div className="wa-person-death">
+                      <p>{entry.death.incident}</p>
+                      {entry.death.later && <p>{entry.death.later}</p>}
+                    </div>
+                    {entry.line && <AnnexQuote text={entry.line} signature />}
+                  </div>
+                ) : entry.line ? (
+                  <AnnexQuote text={entry.line} signature />
+                ) : null}
                 <details className="wa-profile" onToggle={keepProfileInPlace}>
                   <summary onClick={noteProfileTop}>
                     <span className="wa-sr">{entry.name}</span> <span lang="en">PROFILE</span>

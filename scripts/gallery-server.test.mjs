@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 import test from "node:test";
+import { galleryTestSession } from "./helpers/gallery-site-session.mjs";
 import { PGlite } from "@electric-sql/pglite";
 import {
   GalleryError,
@@ -21,7 +22,6 @@ import {
   sanitizeGalleryImage,
   setGalleryDeleted,
 } from "../src/lib/gallery.server.ts";
-import { completeGalleryUpload, initGalleryUpload } from "../src/lib/gallery-upload.server.ts";
 
 const userA = "12345678-1234-4123-8123-123456789abc";
 const userB = "22345678-1234-4123-8123-123456789abc";
@@ -263,6 +263,46 @@ async function withMockSupabase(fetchHandler, callback) {
   }
 }
 
+test("deployed gallery config requires site credentials and the membership schema", async (t) => {
+  const environment = {
+    VERCEL_ENV: "production",
+    VITE_AUTH_ENABLED: "true",
+    BETTER_AUTH_URL: "https://gallery.example.invalid",
+    BETTER_AUTH_SECRET: "test-only",
+    GROK_AUTH_CLIENT_ID: "test-only",
+    GROK_AUTH_CLIENT_SECRET: "test-only",
+    DISCUSSION_MODERATOR_USER_IDS: "test-operator",
+  };
+  const names = ["DATABASE_URL", ...Object.keys(environment)];
+  const saved = new Map(names.map((name) => [name, process.env[name]]));
+  t.after(() => {
+    for (const [name, value] of saved)
+      if (value === undefined) delete process.env[name];
+      else process.env[name] = value;
+  });
+  Object.assign(process.env, environment);
+  delete process.env.DATABASE_URL;
+  const paths = [];
+  await withMockSupabase(
+    async (request) => {
+      const path = new URL(request instanceof Request ? request.url : request).pathname;
+      paths.push(path);
+      if (path.endsWith("/gallery_posts")) return Response.json([]);
+      if (path.endsWith("/gallery_upload_protocol_ready")) return Response.json(true);
+      if (path.endsWith("/gallery_membership_ready"))
+        return Response.json({ code: "PGRST202" }, { status: 404 });
+      assert.fail(`Unexpected upstream request ${path}`);
+    },
+    async () => {
+      assert.deepEqual(await (await getGalleryConfig()).json(), { ready: false });
+      assert.deepEqual(paths, []);
+      process.env.DATABASE_URL = "postgres://fixture@example.invalid/test";
+      assert.deepEqual(await (await getGalleryConfig()).json(), { ready: false });
+      assert.ok(paths.some((path) => path.endsWith("/gallery_membership_ready")));
+    },
+  );
+});
+
 test("public GET retains all 1113 titles beyond the default Supabase response cap without disclosing owner IDs", async () => {
   const posts = Array.from({ length: 1000 }, (_, index) => ({
     id: `u-00000000-0000-4000-8000-${String(index + 1).padStart(12, "0")}`,
@@ -351,79 +391,51 @@ test("public GET retains all 1113 titles beyond the default Supabase response ca
   );
 });
 
-test("mutation routes reject remotely invalid and expired tokens and never trust the Grok dev-user switch", async () => {
-  let verifications = 0;
-  const jwt = (claims) =>
-    `eyJhbGciOiJIUzI1NiJ9.${Buffer.from(JSON.stringify(claims)).toString("base64url")}.forged-signature`;
-  const invalid = jwt({ sub: userA, exp: 9_999_999_999 });
-  const expired = jwt({ sub: userA, exp: 1 });
-  const anonymousToken = jwt({ sub: anonymous, exp: 9_999_999_999 });
-  const oldFlag = process.env.VITE_AUTH_ENABLED;
-  process.env.VITE_AUTH_ENABLED = "false";
-  try {
-    await withMockSupabase(
-      async (input, init) => {
-        assert.equal(new URL(String(input)).pathname, "/auth/v1/user");
-        verifications++;
-        const token = new Headers(init.headers).get("authorization").slice(7);
-        if (token === anonymousToken)
-          return Response.json({
-            id: anonymous,
-            is_anonymous: true,
-            aud: "authenticated",
-            role: "authenticated",
-            app_metadata: {},
-            user_metadata: {},
-            created_at: "2026-10-06T00:00:00.000Z",
-          });
-        return Response.json(
-          { message: token === expired ? "JWT expired" : "Invalid JWT signature", code: "bad_jwt" },
-          { status: 401 },
-        );
-      },
-      async () => {
-        for (const token of [invalid, expired]) {
-          const headers = {
-            origin: "https://gallery.example",
-            authorization: `Bearer ${token}`,
-            "content-type": "application/json",
-          };
-          const request = (method, suffix = "") =>
-            new Request(`https://gallery.example/api/gallery${suffix}`, {
-              method,
-              headers,
-              ...(method === "PATCH"
-                ? { body: JSON.stringify({ artworkId: "g01", title: "bad", expectedVersion: 0 }) }
-                : {}),
-            });
-          for (const handler of [
-            () => postGallery(request("POST")),
-            () => initGalleryUpload(request("POST", "/upload")),
-            () => completeGalleryUpload(request("POST", "/upload/complete")),
-            () => patchGalleryTitle(request("PATCH", "/title")),
-            () => setGalleryDeleted(request("DELETE", `/${postA}`), postA, true),
-            () => setGalleryDeleted(request("POST", `/${postA}/restore`), postA, false),
-          ])
-            assert.equal((await galleryRoute(handler)).status, 401);
-        }
-        const cookieOnly = new Request("https://gallery.example/api/gallery/title", {
-          method: "PATCH",
-          headers: {
-            origin: "https://gallery.example",
-            cookie: "__Host-grok-auth.session_token=untrusted-dev-user",
-          },
-        });
-        assert.equal((await galleryRoute(() => patchGalleryTitle(cookieOnly))).status, 401);
-        assert.equal(verifications, 12);
-      },
-    );
-  } finally {
-    if (oldFlag === undefined) delete process.env.VITE_AUTH_ENABLED;
-    else process.env.VITE_AUTH_ENABLED = oldFlag;
-  }
+test("protected routes reject guest, legacy-only and invalid sessions before calling Supabase Auth or mutations", async (t) => {
+  const {
+    postGallery,
+    initGalleryUpload,
+    completeGalleryUpload,
+    patchGalleryTitle,
+    setGalleryDeleted,
+    claimLegacyGallery,
+    galleryRoute,
+  } = await galleryTestSession(t);
+  let upstreamCalls = 0;
+  await withMockSupabase(
+    async () => {
+      upstreamCalls++;
+      throw new Error("Unexpected upstream write");
+    },
+    async () => {
+      for (const credential of [
+        {},
+        { authorization: "Bearer old-anonymous-verified-token" },
+        { cookie: "__Host-grok-auth.session_token=untrusted-dev-user" },
+      ]) {
+        const headers = { origin: "https://gallery.example", ...credential };
+        const req = (method) =>
+          new Request("https://gallery.example/api/gallery", { method, headers });
+        for (const handler of [
+          () => postGallery(req("POST")),
+          () => initGalleryUpload(req("POST")),
+          () => completeGalleryUpload(req("POST")),
+          () => patchGalleryTitle(req("PATCH")),
+          () => setGalleryDeleted(req("DELETE"), postA, true),
+          () => setGalleryDeleted(req("POST"), postA, false),
+          () => claimLegacyGallery(req("POST")),
+        ])
+          assert.equal((await galleryRoute(handler)).status, 401);
+      }
+    },
+  );
+  assert.equal(upstreamCalls, 0);
 });
 
-test("a remotely verified anonymous visitor can upload, edit, remove and restore without a login", async () => {
+test("a verified site moderator can upload, edit an official title, remove and restore", async (t) => {
+  const { galleryRoute, postGallery, patchGalleryTitle, setGalleryDeleted, token, memberId } = await galleryTestSession(t);
+  process.env.DISCUSSION_MODERATOR_USER_IDS = memberId;
+
   const { default: sharp } = await import("sharp");
   const image = await sharp({
     create: { width: 16, height: 24, channels: 3, background: "#9955cc" },
@@ -431,33 +443,24 @@ test("a remotely verified anonymous visitor can upload, edit, remove and restore
     .webp()
     .toBuffer();
   let pending;
-  let authChecks = 0;
   const actions = [];
   await withMockSupabase(
     async (input, init) => {
       const url = new URL(String(input));
-      if (url.pathname === "/auth/v1/user") {
-        authChecks++;
-        return Response.json({
-          id: anonymous,
-          is_anonymous: true,
-          aud: "authenticated",
-          role: "authenticated",
-          app_metadata: {},
-          user_metadata: {},
-          created_at: "2026-10-06T00:00:00.000Z",
-        });
+      if (url.pathname === "/rest/v1/rpc/gallery_member_principal") {
+        assert.equal(JSON.parse(init.body).p_member, memberId);
+        return Response.json(userA);
       }
       if (url.pathname.startsWith("/rest/v1/rpc/")) {
         const action = url.pathname.split("/").at(-1);
         const body = JSON.parse(init.body);
-        assert.equal(body.p_user, anonymous);
+        assert.equal(body.p_user, userA);
         actions.push(action);
         if (action === "gallery_reserve_upload") {
           pending = {
             id: body.p_id,
             sequence: 1,
-            owner_id: anonymous,
+            owner_id: userA,
             object_path: `${body.p_id}.webp`,
             width: body.p_width,
             height: body.p_height,
@@ -467,8 +470,10 @@ test("a remotely verified anonymous visitor can upload, edit, remove and restore
           return Response.json({ post: pending });
         }
         if (action === "gallery_complete_upload") return Response.json({ post: pending });
-        if (action === "gallery_set_title")
+        if (action === "gallery_member_set_title") {
+          assert.equal(body.p_official, true);
           return Response.json({ title: body.p_title, version: 1 });
+        }
         return Response.json({ ok: true });
       }
       if (url.pathname.startsWith("/storage/v1/object/gallery-images/"))
@@ -486,7 +491,7 @@ test("a remotely verified anonymous visitor can upload, edit, remove and restore
     async () => {
       const headers = {
         origin: "https://gallery.example",
-        authorization: "Bearer anonymous-verified-token-123456789",
+        authorization: `Bearer ${token}`,
       };
       const body = new FormData();
       body.set("file", new File([image], "image.webp", { type: "image/webp" }));
@@ -499,7 +504,7 @@ test("a remotely verified anonymous visitor can upload, edit, remove and restore
       const uploaded = await upload.json();
       assert.equal(uploaded.post.canDelete, true);
       assert.equal(Object.hasOwn(uploaded.post, "ownerId"), false);
-      assert.doesNotMatch(JSON.stringify(uploaded), new RegExp(anonymous));
+      assert.doesNotMatch(JSON.stringify(uploaded), new RegExp(userA));
       const edit = await galleryRoute(() =>
         patchGalleryTitle(
           new Request("https://gallery.example/api/gallery/title", {
@@ -531,12 +536,12 @@ test("a remotely verified anonymous visitor can upload, edit, remove and restore
           ).status,
           200,
         );
-      assert.equal(authChecks, 4);
+
       assert.deepEqual(actions, [
         "gallery_begin_upload",
         "gallery_reserve_upload",
         "gallery_complete_upload",
-        "gallery_set_title",
+        "gallery_member_set_title",
         "gallery_set_deleted",
         "gallery_set_deleted",
       ]);
@@ -544,7 +549,9 @@ test("a remotely verified anonymous visitor can upload, edit, remove and restore
   );
 });
 
-test("signed staging upload initializes with metadata only and finalizes the exact lossless image", async () => {
+test("signed staging upload initializes with metadata only and finalizes the exact lossless image", async (t) => {
+  const { galleryRoute, initGalleryUpload, completeGalleryUpload, token, memberId } = await galleryTestSession(t);
+
   const { default: sharp } = await import("sharp");
   const image = await sharp({
     create: { width: 32, height: 24, channels: 4, background: { r: 71, g: 143, b: 202, alpha: 0.4 } },
@@ -563,16 +570,10 @@ test("signed staging upload initializes with metadata only and finalizes the exa
   await withMockSupabase(
     async (input, init) => {
       const url = new URL(String(input));
-      if (url.pathname === "/auth/v1/user")
-        return Response.json({
-          id: anonymous,
-          is_anonymous: true,
-          aud: "authenticated",
-          role: "authenticated",
-          app_metadata: {},
-          user_metadata: {},
-          created_at: "2026-10-06T00:00:00.000Z",
-        });
+      if (url.pathname === "/rest/v1/rpc/gallery_member_principal") {
+        assert.equal(JSON.parse(init.body).p_member, memberId);
+        return Response.json(userA);
+      }
       if (url.pathname.startsWith("/rest/v1/rpc/")) {
         const name = url.pathname.split("/").at(-1);
         const body = JSON.parse(init.body);
@@ -594,7 +595,7 @@ test("signed staging upload initializes with metadata only and finalizes the exa
           postRow = {
             id: uploadId,
             sequence: 1,
-            owner_id: anonymous,
+            owner_id: userA,
             object_path: `${uploadId}.png`,
             width: body.p_width,
             height: body.p_height,
@@ -638,7 +639,7 @@ test("signed staging upload initializes with metadata only and finalizes the exa
     async () => {
       const headers = {
         origin: "https://gallery.example",
-        authorization: "Bearer anonymous-verified-token-123456789",
+        authorization: `Bearer ${token}`,
         "content-type": "application/json",
       };
       const initialized = await galleryRoute(() => initGalleryUpload(new Request("https://gallery.example/api/gallery/upload", {
@@ -695,7 +696,9 @@ test("signed staging upload initializes with metadata only and finalizes the exa
   );
 });
 
-test("a mismatched occupied final path rejects without deleting either object", async () => {
+test("a mismatched occupied final path rejects without deleting either object", async (t) => {
+  const { galleryRoute, completeGalleryUpload, token, memberId } = await galleryTestSession(t);
+
   const { default: sharp } = await import("sharp");
   const id = `u-${userA}`;
   const source = await sharp({
@@ -709,16 +712,10 @@ test("a mismatched occupied final path rejects without deleting either object", 
   await withMockSupabase(
     async (input, init) => {
       const url = new URL(String(input));
-      if (url.pathname === "/auth/v1/user")
-        return Response.json({
-          id: anonymous,
-          is_anonymous: true,
-          aud: "authenticated",
-          role: "authenticated",
-          app_metadata: {},
-          user_metadata: {},
-          created_at: "2026-10-06T00:00:00.000Z",
-        });
+      if (url.pathname === "/rest/v1/rpc/gallery_member_principal") {
+        assert.equal(JSON.parse(init.body).p_member, memberId);
+        return Response.json(userA);
+      }
       if (url.pathname.startsWith("/rest/v1/rpc/")) {
         const name = url.pathname.split("/").at(-1);
         actions.push(name);
@@ -749,7 +746,7 @@ test("a mismatched occupied final path rejects without deleting either object", 
           method: "POST",
           headers: {
             origin: "https://gallery.example",
-            authorization: "Bearer anonymous-verified-token-123456789",
+            authorization: `Bearer ${token}`,
             "content-type": "application/json",
           },
           body: JSON.stringify({ uploadId: id }),
@@ -1547,7 +1544,7 @@ test("lossless upload migration keeps legacy reserve RPC and adds an idempotent 
   }
 });
 
-test("every verified visitor can edit every static and posted title with audited version conflicts", async () => {
+test("historical schema: every verified visitor can edit every static and posted title with audited version conflicts", async () => {
   const db = await database();
   try {
     assert.deepEqual(
@@ -1591,7 +1588,7 @@ test("every verified visitor can edit every static and posted title with audited
   }
 });
 
-test("verified anonymous database sessions own posts and can edit all titles", async () => {
+test("historical schema: verified anonymous database sessions own posts and can edit all titles", async () => {
   const db = await database();
   try {
     assert.deepEqual(await call(db, "gallery_begin_upload", [anonymous]), { ok: true });
@@ -1812,4 +1809,318 @@ test("upload reservations enforce durable aggregate quotas and attempts before d
   } finally {
     await db.close();
   }
+});
+
+test("site session and verified original anonymous user are both required for a legacy transfer", async (t) => {
+  const { galleryRoute, claimLegacyGallery, isPublicCommunityArtwork, memberId, cookie, revoke } =
+    await galleryTestSession(t);
+  const legacy = "existing-anonymous-session-proof";
+  let claims = 0;
+  let listed = true;
+  await withMockSupabase(
+    async (input, init) => {
+      const url = new URL(String(input));
+      if (url.pathname === "/rest/v1/rpc/gallery_member_principal") {
+        assert.equal(JSON.parse(init.body).p_member, memberId);
+        return Response.json(userA);
+      }
+      if (url.pathname === "/auth/v1/user") {
+        const bearer = new Headers(init.headers).get("authorization");
+        if (bearer.endsWith("invalid-previous-gallery-proof"))
+          return Response.json({ message: "expired token" }, { status: 401 });
+        return Response.json({
+          id: anonymous,
+          is_anonymous: bearer === "Bearer " + legacy,
+          aud: "authenticated",
+          role: "authenticated",
+          app_metadata: {},
+          user_metadata: {},
+        });
+      }
+      if (url.pathname === "/rest/v1/rpc/gallery_claim_legacy") {
+        assert.deepEqual(JSON.parse(init.body), { p_user: userA, p_legacy: anonymous });
+        claims++;
+        return Response.json({ claimed: 2 });
+      }
+      assert.equal(url.pathname, "/rest/v1/gallery_posts");
+      assert.equal(url.searchParams.get("id"), "eq." + postA);
+      assert.equal(url.searchParams.get("state"), "eq.ready");
+      assert.equal(url.searchParams.get("deleted_at"), "is.null");
+      return Response.json(listed ? [{ id: postA }] : []);
+    },
+    async () => {
+      const origin = "https://gallery.example";
+      async function claim(headers) {
+        return galleryRoute(() =>
+          claimLegacyGallery(
+            new Request(origin + "/api/gallery/claim", {
+              method: "POST",
+              headers: { origin, ...headers },
+            }),
+          ),
+        );
+      }
+      assert.equal((await claim({ "x-gallery-legacy-token": legacy })).status, 401);
+      assert.equal((await claim({ cookie })).status, 401);
+      assert.equal(
+        (await claim({ cookie, "x-gallery-legacy-token": "invalid-previous-gallery-proof" }))
+          .status,
+        401,
+      );
+      assert.equal(
+        (await claim({ cookie, "x-gallery-legacy-token": "non-anonymous-gallery-proof" })).status,
+        401,
+      );
+      assert.equal(
+        (await claim({ cookie, origin: "https://other.example", "x-gallery-legacy-token": legacy }))
+          .status,
+        403,
+      );
+      const accepted = await claim({ cookie, "x-gallery-legacy-token": legacy });
+      assert.equal(accepted.status, 200, await accepted.clone().text());
+      assert.deepEqual(await accepted.json(), { claimed: 2 });
+      await revoke();
+      assert.equal((await claim({ cookie, "x-gallery-legacy-token": legacy })).status, 401);
+      assert.equal(claims, 1);
+      assert.equal(await isPublicCommunityArtwork(postA), true);
+      listed = false;
+      assert.equal(await isPublicCommunityArtwork(postA), false);
+      assert.equal(await isPublicCommunityArtwork("not-an-artwork"), false);
+    },
+  );
+});
+
+test("membership migration preserves publications and audit history, disables legacy writers, and binds an owner once", async () => {
+  const db = await database();
+  try {
+    await db.exec(titleEditingMigration);
+    await db.exec(restoreProtocolMigration);
+    await post(db, anonymous, postA);
+    await post(db, anonymous, postB);
+    await call(db, "gallery_set_deleted", [anonymous, postB, true]);
+    await call(db, "gallery_set_title", [anonymous, postA, "旧展示名", 0]);
+    const pending = "u-52345678-1234-4123-8123-123456789abc";
+    const lease = "62345678-1234-4123-8123-123456789abc";
+    await call(db, "gallery_upload_init", [anonymous, pending, "image/png"]);
+    await call(db, "gallery_upload_claim", [anonymous, pending, lease]);
+    await call(db, "gallery_upload_prepare", [
+      anonymous,
+      pending,
+      lease,
+      1,
+      1,
+      100,
+      "png",
+      "b".repeat(64),
+    ]);
+    const posts = () =>
+      db.query(
+        "select id,sequence,object_path,state,bytes,deleted_at from public.gallery_posts order by id",
+      );
+    const before = (await posts()).rows;
+    await db.exec(
+      await readFile(
+        new URL("../supabase/migrations/202612030001_gallery_membership.sql", import.meta.url),
+        "utf8",
+      ),
+    );
+    assert.deepEqual((await posts()).rows, before);
+    const [a, b] = await Promise.all(
+      ["author-A", "author-B"].map((sub) => call(db, "gallery_member_principal", [sub])),
+    );
+    assert.equal(await call(db, "gallery_member_principal", ["author-A"]), a);
+    assert.notEqual(a, b);
+    for (const [rpc, args] of [
+      ["gallery_begin_upload", [anonymous]],
+      ["gallery_reserve_upload", [anonymous, pending, 1, 1, 10]],
+      ["gallery_upload_init", [anonymous, pending, "image/png"]],
+      ["gallery_upload_claim", [anonymous, pending, lease]],
+      ["gallery_complete_upload", [anonymous, pending, false]],
+      ["gallery_upload_finish", [anonymous, pending, lease]],
+      ["gallery_upload_prepare", [anonymous, pending, lease, 1, 1, 100, "png", "b".repeat(64)]],
+      ["gallery_upload_release", [anonymous, pending, lease, false]],
+      ["gallery_set_title", [anonymous, "g01", "previous server", 0]],
+      ["gallery_set_deleted", [anonymous, postA, true]],
+      ["gallery_claim_legacy", [a, userA]],
+    ])
+      assert.deepEqual(await call(db, rpc, args), { error: "auth" }, rpc);
+    assert.deepEqual(await call(db, "gallery_member_set_title", [a, "g01", "公式", 0, false]), {
+      error: "forbidden",
+    });
+    assert.deepEqual(await call(db, "gallery_member_set_title", [a, "g01", "公式", 0, true]), {
+      title: "公式",
+      version: 1,
+    });
+    assert.deepEqual(
+      await call(db, "gallery_member_set_title", [a, postA, "運営でも編集不可", 1, true]),
+      { error: "forbidden" },
+    );
+    const contenders = await Promise.all(
+      [a, b].map((actor) => call(db, "gallery_claim_legacy", [actor, anonymous])),
+    );
+    assert.deepEqual(contenders.filter((r) => r.claimed === 2).length, 1);
+    assert.deepEqual(contenders.filter((r) => r.error === "already_claimed").length, 1);
+    const winner = contenders[0].claimed ? a : b;
+    const other = winner === a ? b : a;
+    assert.deepEqual(await call(db, "gallery_claim_legacy", [winner, anonymous]), { claimed: 0 });
+    assert.deepEqual(await call(db, "gallery_upload_claim", [winner, pending, lease]), {
+      error: "not_found",
+    });
+    assert.deepEqual((await posts()).rows, before);
+    assert.deepEqual(
+      (
+        await db.query("select edited_by from public.gallery_title_history where artwork_id=$1", [
+          postA,
+        ])
+      ).rows,
+      [{ edited_by: anonymous }],
+    );
+    assert.deepEqual(await call(db, "gallery_set_deleted", [other, postB, false]), {
+      error: "forbidden",
+    });
+    assert.deepEqual(await call(db, "gallery_set_deleted", [winner, postB, false]), { ok: true });
+    assert.deepEqual(
+      await call(db, "gallery_member_set_title", [winner, postA, "引き継いだ作品", 1, false]),
+      { title: "引き継いだ作品", version: 2 },
+    );
+    assert.deepEqual(
+      await call(db, "gallery_member_set_title", [other, postA, "同じ内容", 2, true]),
+      { error: "forbidden" },
+    );
+    for (const role of ["anon", "authenticated"]) {
+      const { rows } = await db.query(
+        `select has_table_privilege($1,'public.gallery_principals','SELECT') as read,
+        has_function_privilege($1,'public.gallery_member_principal(text)','EXECUTE') as resolve,
+        has_function_privilege($1,'public.gallery_claim_legacy(uuid,uuid)','EXECUTE') as claim,
+        has_function_privilege($1,'public.gallery_member_set_title(uuid,text,text,integer,boolean)','EXECUTE') as edit`,
+        [role],
+      );
+      assert.deepEqual(rows[0], { read: false, resolve: false, claim: false, edit: false });
+    }
+    await db.query(
+      `insert into public.gallery_posts(id,owner_id,object_path,width,height,bytes,state,deleted_at)
+      select 'u-00000000-0000-4000-8000-'||lpad(i::text,12,'0'),$1,'seed/'||i,1,1,1,'ready',now()
+      from generate_series(1,48) i`,
+      [winner],
+    );
+    assert.deepEqual(await call(db, "gallery_upload_init", [winner, "u-" + winner, "image/png"]), {
+      error: "user_quota",
+    });
+    assert.deepEqual(await call(db, "gallery_reserve_upload", [winner, "u-" + winner, 1, 1, 1]), {
+      error: "user_quota",
+    });
+    assert.ok((await call(db, "gallery_upload_init", [other, "u-" + other, "image/png"])).upload);
+  } finally {
+    await db.close();
+  }
+});
+
+test("private gallery reads return only the signed-in member's deleted posts and never disclose the ownership key", async (t) => {
+  const { galleryRoute, getGallery, memberId, token } = await galleryTestSession(t);
+  let hasPublished = true;
+  const removedId = "u-92345678-1234-4123-8123-123456789abc";
+  const row = (id, owner_id, deleted_at = null) => ({
+    id,
+    owner_id,
+    sequence: 1,
+    object_path: id + ".png",
+    width: 2,
+    height: 2,
+    created_at: "2026-01-01T00:00:00Z",
+    deleted_at,
+  });
+  await withMockSupabase(
+    async (input, init) => {
+      const url = new URL(String(input));
+      if (url.pathname === "/rest/v1/gallery_principals") {
+        assert.equal(url.searchParams.get("member_id"), "eq." + memberId);
+        return Response.json(hasPublished ? [{ id: userA }] : []);
+      }
+      if (url.pathname === "/rest/v1/gallery_posts") {
+        assert.equal(url.searchParams.get("state"), "eq.ready");
+        if (url.searchParams.get("deleted_at") === "not.is.null") {
+          assert.equal(url.searchParams.get("owner_id"), "eq." + userA);
+          return Response.json([row(removedId, userA, "2026-05-01T00:00:00Z")]);
+        }
+        assert.equal(url.searchParams.get("deleted_at"), "is.null");
+        return Response.json([row(postA, userA), row(postB, userB)]);
+      }
+      if (url.pathname === "/rest/v1/gallery_titles")
+        return Response.json([{ artwork_id: removedId, title: "削除した作品", version: 4 }]);
+      assert.equal(url.pathname, "/storage/v1/object/sign/gallery-images");
+      return Response.json(
+        JSON.parse(init.body).paths.map((path) => ({
+          path,
+          signedURL: "/object/sign/gallery-images/" + path + "?token=test",
+        })),
+      );
+    },
+    async () => {
+      async function read(includeDeleted, headers) {
+        return galleryRoute(() =>
+          getGallery(
+            new Request(
+              "https://gallery.example/api/gallery" + (includeDeleted ? "?includeDeleted=1" : ""),
+              { headers },
+            ),
+          ),
+        );
+      }
+      assert.equal((await read(true)).status, 401);
+      const visitor = await (await read(false)).json();
+      assert.deepEqual(visitor.viewer, { signedIn: false, canEditOfficialTitles: false });
+      assert.deepEqual(
+        visitor.posts.map((p) => p.canDelete),
+        [false, false],
+      );
+      assert.equal(visitor.titles[removedId], undefined);
+      process.env.DISCUSSION_MODERATOR_USER_IDS = memberId;
+      const headers = { authorization: "Bearer " + token };
+      const signed = await (await read(true, headers)).json();
+      assert.deepEqual(signed.viewer, { signedIn: true, canEditOfficialTitles: true });
+      assert.deepEqual(
+        signed.posts.map((p) => p.canDelete),
+        [true, false],
+      );
+      assert.deepEqual(
+        signed.deletedPosts.map((p) => p.id),
+        [removedId],
+      );
+      assert.equal(signed.titles[removedId].version, 4);
+      assert.ok(!JSON.stringify(signed).includes(memberId));
+      assert.ok([...signed.posts, ...signed.deletedPosts].every((p) => !("owner_id" in p)));
+      hasPublished = false;
+      const firstVisit = await (await read(true, headers)).json();
+      assert.deepEqual(firstVisit.deletedPosts, []);
+      assert.deepEqual(
+        firstVisit.posts.map((p) => p.canDelete),
+        [false, false],
+      );
+    },
+  );
+});
+
+test("disabling site auth never substitutes a development user for a gallery write", async (t) => {
+  const { galleryRoute, initGalleryUpload, token } = await galleryTestSession(t, {
+    enabled: false,
+  });
+  let upstreamCalls = 0;
+  await withMockSupabase(
+    async () => {
+      upstreamCalls++;
+      throw new Error("Unexpected upstream write");
+    },
+    async () => {
+      const response = await galleryRoute(() =>
+        initGalleryUpload(
+          new Request("https://gallery.example/api/gallery/upload", {
+            method: "POST",
+            headers: { origin: "https://gallery.example", authorization: "Bearer " + token },
+          }),
+        ),
+      );
+      assert.equal(response.status, 401);
+      assert.equal(upstreamCalls, 0);
+    },
+  );
 });

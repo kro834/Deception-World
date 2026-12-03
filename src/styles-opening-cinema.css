@@ -921,6 +921,15 @@ html[data-world-effects="economy"] .cine-stage.is-playing .cine-editorial-frame:
   );
 }
 
+/* Sweep A follows the impact bloom by a beat (1.4 s against 1.42 s). At full
+   strength its band lifted each logo cell a second time ~0.2 s after the
+   bloom had faded, so a cell turned four times inside 0.45 s (two flashes a
+   second, verify-opening-cinematic). At half strength the sweep still rakes
+   the chrome but stays under the 0.1 luminance step at every size. */
+.cine-spec-a > b {
+  opacity: 0.5;
+}
+
 .cine-spec-b > b {
   width: 40%;
   background: linear-gradient(

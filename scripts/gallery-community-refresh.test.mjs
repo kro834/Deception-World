@@ -175,7 +175,7 @@ function findEffect(node) {
   if (
     ts.isCallExpression(node) &&
     node.expression.getText(ast) === "useEffect" &&
-    node.arguments[1]?.getText(ast) === "[session?.access_token]"
+    node.arguments[0]?.getText(ast).includes("createGalleryCommunityRefresh({")
   )
     effect = node.arguments[0].getText(ast);
   ts.forEachChild(node, findEffect);
@@ -185,7 +185,13 @@ assert.ok(effect);
 const effectCode = ts.transpileModule(`exports.mount = ${effect};`, {
   compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022 },
 }).outputText;
-function mountEffect({ hidden = false, online = true } = {}) {
+function mountEffect({
+  hidden = false,
+  online = true,
+  viewing = false,
+  accountId = "current-user",
+  token = "current-token",
+} = {}) {
   class Target extends EventTarget {
     listeners = new Set();
     addEventListener(type, fn) {
@@ -206,7 +212,7 @@ function mountEffect({ hidden = false, online = true } = {}) {
     intervals = new Map(),
     communityReloadRef = { current: null },
     communityBusyRef = { current: false },
-    viewerActiveRef = { current: false };
+    viewerActiveRef = { current: viewing };
   let clock = 0;
   Object.assign(window, {
     setInterval(fn, ms) {
@@ -223,16 +229,18 @@ function mountEffect({ hidden = false, online = true } = {}) {
     window,
     document,
     navigator,
-    session: { access_token: "current-token" },
+    accountId,
+    getBearerToken: () => token,
     communityReloadRef,
     communityBusyRef,
     viewerActiveRef,
     createGalleryCommunityRefresh: (options) =>
       createGalleryCommunityRefresh({ ...options, now: () => clock }),
-    readCommunityGallery: (token) =>
-      new Promise((resolve, reject) => reads.push({ token, resolve, reject })),
+    readCommunityGallery: (token, includeDeleted) =>
+      new Promise((resolve, reject) => reads.push({ token, includeDeleted, resolve, reject })),
     setCommunityPosts: (value) => posts.push(value),
     setDeletedPosts() {},
+    setAccountPermissions() {},
     setSharedTitles() {},
     setCommunityLoaded() {},
     setCommunityLoadError: (value) => errors.push(value),
@@ -331,5 +339,20 @@ test("page automatic updates skip hidden/offline/busy/viewing; online resumes an
   assert.equal(h.reads.length, 2);
   h.resolve(1);
   assert.equal(await explicit, true);
+  h.cleanup();
+});
+
+test("an identity refresh asks for private posts even when a directly linked viewer is open", async () => {
+  const h = mountEffect({ viewing: true, token: null });
+  await flush();
+  assert.equal(h.reads.length, 1);
+  assert.equal(h.reads[0].token, undefined, "production Better Auth uses its same-origin cookie");
+  assert.equal(h.reads[0].includeDeleted, true);
+  h.resolve(0);
+  await flush();
+  h.window.dispatchEvent(new Event("focus"));
+  h.poll();
+  await flush();
+  assert.equal(h.reads.length, 1, "ordinary reads still skip automatic polling while viewing");
   h.cleanup();
 });

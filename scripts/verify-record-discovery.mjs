@@ -406,6 +406,26 @@ try {
     await showMenuRow(page, '.side-panel-links > [aria-current="location"]');
     const row = page.locator('.side-panel-links > [aria-current="location"]').first();
     await row.waitFor();
+    // Measure the settled menu, as a reader sees it. The panel bloom and the
+    // rows' spring rise (ring-orbit-row-rise, with overshoot) are still
+    // running when the row first has a box; at 568x320 the rising row sits
+    // ~6 px past the panel's bottom for those frames, then settles ~30 px
+    // inside it. Wait for every finite animation on the row, inside it and
+    // on its ancestors; the geometry check below is unchanged.
+    await row.evaluate(async (node) => {
+      const pending = [];
+      const collect = (animations) => {
+        for (const animation of animations) {
+          if (animation.effect?.getComputedTiming().endTime === Infinity) continue;
+          pending.push(animation.finished.catch(() => {}));
+        }
+      };
+      collect(node.getAnimations({ subtree: true }));
+      for (let parent = node.parentElement; parent; parent = parent.parentElement) {
+        collect(parent.getAnimations());
+      }
+      await Promise.all(pending);
+    });
     assert.ok(
       await row.evaluate((node) => {
         const rect = node.getBoundingClientRect();

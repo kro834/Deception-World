@@ -114,7 +114,7 @@ test("the section keeps the art-exact end, the close-up and the still tiers", ()
   assert.match(component, /className="rzn-under"/);
   assert.match(component, /className="rzn-driver-standin"/);
   assert.match(component, /className="rzn-canvas"/);
-  assert.match(controller, /if \(p >= 0\.999\) root\.dataset\.end = "true"/);
+  assert.match(controller, /if \(p >= 0\.86 && stillDecoded\(\) && p >= 0\.999\) root\.dataset\.end = "true"/);
   assert.match(sheet, /:not\(\[data-end\]\) \.tb-assembly__still \{ opacity: 0; \}/);
   assert.match(sheet, /\.tb-assembly__engine \{[^}]*width: min\(100cqw, 100cqh \* 2 \/ 3\); height: min\(100cqh, 100cqw \* 1\.5\)/);
   assert.equal(ASSEMBLY_FORMS.max.src, "/teloboros-saga/armor.webp");

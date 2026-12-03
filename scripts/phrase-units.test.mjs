@@ -239,6 +239,25 @@ test("fit: a unit wider than its box wraps, one that fits stays whole", () => {
   assert.deepEqual([hidden.fit.length, hidden.pending.length], [0, 1]);
 });
 
+test("fit: skipped sections are not laid out and their units are checked when visible", () => {
+  const { unit, style } = tree([{ inner: 85 }, {}], 118);
+  let visible = false;
+  unit.checkVisibility = (options) => {
+    assert.deepEqual(options, { contentVisibilityAuto: true });
+    return visible;
+  };
+  Object.defineProperty(unit, "offsetWidth", {
+    get() {
+      assert.ok(visible, "reading offsets would lay out the skipped section");
+      return 118;
+    },
+  });
+  const deferred = measureOverflow([unit], style);
+  assert.deepEqual(deferred, { fit: [], pending: [unit] });
+  visible = true;
+  assert.deepEqual(measureOverflow(deferred.pending, style), { fit: [unit], pending: [] });
+});
+
 test("fit: lines that are meant to overflow are left alone", () => {
   assert.equal(verdict([{ inner: 40, whiteSpace: "nowrap" }, {}], 118).fit.length, 0);
   assert.equal(

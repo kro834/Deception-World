@@ -3206,6 +3206,8 @@ export function mountRexonanceAssembly(runway, config, environment = window) {
     const widthShare = Number.parseFloat(style.getPropertyValue("--rzn-fig-w")) || 0.9;
     const centreX = Number.parseFloat(style.getPropertyValue("--rzn-fig-x")) || 0.5;
     const bottom = Number.parseFloat(style.getPropertyValue("--rzn-fig-b")) || 0.05;
+    // An artwork with transparent padding can anchor above its bottom edge.
+    const anchorY = Number.parseFloat(style.getPropertyValue("--rzn-fig-anchor-y")) || 1;
     measureRunway();
     const figureHeight = Math.min(cssHeight * heightShare, (cssWidth * widthShare * H) / W);
     const scale = figureHeight / H;
@@ -3213,7 +3215,7 @@ export function mountRexonanceAssembly(runway, config, environment = window) {
       ratio,
       scale: scale * ratio,
       x: (cssWidth * centreX - (W * scale) / 2) * ratio,
-      y: (cssHeight * (1 - bottom) - figureHeight) * ratio,
+      y: (cssHeight * (1 - bottom) - figureHeight * anchorY) * ratio,
     };
     return true;
   };

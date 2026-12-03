@@ -7,7 +7,7 @@ import { META_UNITAS_KEY_VISUAL, metaUnitasImage } from "./meta-unitas-saga-artw
 const META_UNITAS_RX_UNDERSUIT = "/meta-unitas-rx-suit-20261023/undersuit.webp";
 const META_UNITAS_RX_DRIVER_STANDIN = "/meta-unitas-rx-suit-20261023/driver-standin.webp";
 import { dossierImage } from "./dossier-images.ts";
-import { posterImage } from "./thumbnail-images.ts";
+import { DREAM_COVER_IMAGE, DREAM_COVER_LOGO, posterImage } from "./thumbnail-images.ts";
 
 const KNOWN_BYTES: Record<string, number> = {
   "/deception-world-poster-delivery.webp": 314382,
@@ -50,8 +50,8 @@ export const WORLD_ENTER_ASSETS = ["/deception-world-poster-delivery.webp"] as c
 
 // The Dream Chapter's hero art (poster 05) and title logo as delivered
 // (WebP copies of the supplied JPEGs, scripts/build-card-variants.mjs). The
-// dive warms these exact files, and the hero, its preload and the poster
-// console then ask for the same ones.
+// entry warm-up and hero preload select the same responsive files as the cover.
+// The full delivery URLs stay available for large screens and projection.
 export const DREAM_CHAPTER_HERO_ART = "/dream-chapter-poster-05-delivery.webp";
 export const DREAM_CHAPTER_LOGO = "/dream-chapter-logo-delivery.webp";
 
@@ -102,6 +102,8 @@ export const MANAGER_ASSETS = {
 
 // Every width set the site publishes, keyed by its canonical file.
 function responsiveImage(url: string) {
+  if (url === DREAM_CHAPTER_HERO_ART) return DREAM_COVER_IMAGE;
+  if (url === DREAM_CHAPTER_LOGO) return DREAM_COVER_LOGO;
   if (url === WORLD_ENTER_ASSETS[0]) return posterImage(url);
   if (url === FAR_FROM_SAGA_KEY_VISUAL.src) return farFromImage("middle");
   if (url === ILLUSIONCULUM_HERO.src) return illusionculumHeroImage();

@@ -29,6 +29,36 @@ disabled unless the production environment variable `APPLY_DESTRUCTIVE_MIGRATION
 is explicitly set to `1`; it also requires an existing previous deployment. Do not
 enable it as a remedy for a deployment failure.
 
+## Comments and gallery membership
+
+The Deception World production project uses site accounts. Set `SITE_AUTH_MODE=local`,
+`BETTER_AUTH_URL` to the canonical HTTPS origin, and a random `BETTER_AUTH_SECRET`
+of at least 32 characters. The Supabase integration supplies `POSTGRES_URL_NON_POOLING`
+for migrations and sessions. Site authentication and discussion data live in the
+private `dw_site_private` schema. The public gallery continues to use its existing tables.
+
+For the first operator, generate a random `OPS_ENROLLMENT_CODE` of 48–256 base64url
+characters and save it as an encrypted Production environment variable in Vercel.
+The owner signs in with their site account at `/staff-registration` and enters
+the code from the project settings. Only one account can redeem it. Once claimed,
+the operator role persists in the private database and the code can be removed.
+Ordinary registration never assigns an operator role.
+
+Deployments using broker sign-in instead need `DATABASE_URL`, `BETTER_AUTH_URL`,
+`BETTER_AUTH_SECRET`, `GROK_AUTH_CLIENT_ID`, `GROK_AUTH_CLIENT_SECRET`, and
+`DISCUSSION_MODERATOR_USER_IDS` with the authorized site account IDs.
+
+The normal build applies the additive site database migration. Before the
+membership release, apply `supabase/migrations/202612030001_gallery_membership.sql`
+to the **existing gallery Supabase project** after verifying the candidate in
+an isolated environment. Applying this migration ends anonymous gallery writes.
+Published works stay available, and signed-in readers can claim older works
+using the browser that holds their previous anonymous session.
+
+The existing candidate check for `/api/gallery/config` now also verifies the
+membership schema and persistent discussion database. Expected configuration
+failures prevent promotion without disclosing credentials.
+
 For a transient infrastructure failure, use Actions → this workflow → Run workflow
 on `main`, or re-run the failed job. A code/build failure requires a reviewed fix
 on `main`. A green workflow means both promotion and public verification passed;

@@ -80,6 +80,13 @@ const browserSuites = [
     areas: ["world"],
   },
   {
+    id: "menu-roster-redesign",
+    match: /\/(?:world-chrome|external-cinema-link|world-annex(?:-data)?|dream-chapter(?:-data)?)\.tsx?$|\/styles-(?:ring-chrome|world-cast-directory|dream-annex)\.css$/,
+    browsers: ["chrome", "webkit"],
+    localOnly: true,
+    requiresProductionBuild: true,
+  },
+  {
     id: "world-reader-journey",
     match: /(?:world-home|rider-return-state|world-artwork-stage|world-reader-journey)/,
     artifactDirEnv: "OUT_DIR",
