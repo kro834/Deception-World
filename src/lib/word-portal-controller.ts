@@ -18,7 +18,10 @@ import {
   deskStart,
   DESK_MIN_W,
   DWELL_MS,
+  FOCUS_DESK,
+  FOCUS_TOUCH,
   frameAt,
+  groundRadius,
   HOLD_MS,
   HOLE,
   innerScale,
@@ -32,6 +35,8 @@ import {
   SLOP_PX,
   STILL_MS,
   targetSize,
+  touchRange,
+  VINSET,
   WHEEL_GAIN,
   type Mode,
   type Place,
@@ -111,6 +116,9 @@ export function createWordPortalController(
   let fx = 0;
   let fy = 0;
   let blocks: Block[] = [];
+  /** The fixed top bar's bottom (read at open): the window stays under it where it can. */
+  let top = VINSET;
+  let range = touchRange(1, 1);
   let unsubscribeResolved: (() => void) | null = null;
   let resolveTimer = 0;
 
@@ -193,7 +201,7 @@ export function createWordPortalController(
 
   function currentTarget() {
     if (mode === "desk") return targetSize("desk", place, 0, size, box, W, H);
-    return targetSize(mode, place, L, 0, box, W, H);
+    return targetSize(mode, place, L, 0, box, W, H, top, range);
   }
 
   function render() {
@@ -212,6 +220,7 @@ export function createWordPortalController(
       W,
       H,
       block,
+      top,
     );
     const d = Math.max(frame.d, 0.5);
     const k = d / D;
@@ -266,14 +275,17 @@ export function createWordPortalController(
     if (!head) return;
     headW = head.offsetWidth || headW;
     const card = head.querySelector<HTMLElement>(".wp-head-card");
-    // The window centres on the face: the card's middle, a little above half.
+    // The window centres on the card's upper part: its frame's top and the
+    // record's ground above it (a desktop's opening also holds the numeral).
     focusX = card ? card.offsetLeft + card.offsetWidth / 2 : headW / 2;
-    focusY = card ? card.offsetTop + card.offsetHeight * 0.42 : head.offsetHeight * 0.3;
+    focusY = card
+      ? card.offsetTop + card.offsetHeight * (mode === "desk" ? FOCUS_DESK : FOCUS_TOUCH)
+      : head.offsetHeight * 0.3;
     // The record's ground covers exactly what the clip can show about the
     // focus at its largest (not a page-sized layer).
     const ground = head.querySelector<HTMLElement>(".wp-head-ground");
     if (ground) {
-      const r = Math.ceil(D / 2 / 0.94) + 4;
+      const r = groundRadius(mode, D);
       ground.style.left = `${focusX - r}px`;
       ground.style.top = `${focusY - r}px`;
       ground.style.width = ground.style.height = `${2 * r}px`;
@@ -303,6 +315,17 @@ export function createWordPortalController(
     }
   }
 
+  /** The bottom of a fixed bar across the top of the screen (the site header), plus a gap. */
+  function topBar(width: number, height: number) {
+    for (const el of document.elementsFromPoint(width / 2, 1)) {
+      const bar = el.closest("header");
+      if (!bar) continue;
+      const r = bar.getBoundingClientRect();
+      if (r.top <= 1 && r.bottom > 0 && r.bottom < height / 4) return Math.max(VINSET, r.bottom + 4);
+    }
+    return VINSET;
+  }
+
   // ---- open / close ----
   function open(next: HTMLAnchorElement, nextMode: Mode, origin?: { x: number; y: number }) {
     if (phase === "committing") return;
@@ -329,7 +352,9 @@ export function createWordPortalController(
           height: paragraph.height,
         }
       : box;
-    place = choosePlace(box, W, H, mode === "desk" ? "desk" : "touch", block);
+    top = topBar(W, H);
+    range = touchRange(W, H);
+    place = choosePlace(box, W, H, mode, block, top);
     L = mode === "key" ? KEY_L : L0;
     size = deskStart(W, H);
     fx = origin?.x ?? rect.left + rect.width / 2;
@@ -458,6 +483,9 @@ export function createWordPortalController(
     schedule();
     if (isReady(currentTarget(), "desk", W, H) && term) void commit(term, false);
   };
+  // A press on the window keeps focus on the name (a window opened from the
+  // keyboard closes when the name loses focus), so the click that follows goes.
+  const onClipDown = (event: MouseEvent) => event.preventDefault();
   const onClipClick = (event: MouseEvent) => {
     if (phase !== "open" || !term) return;
     event.preventDefault();
@@ -479,6 +507,7 @@ export function createWordPortalController(
     window.addEventListener("scroll", onScroll, { passive: true });
     window.addEventListener("resize", onScroll, { passive: true });
     clip.addEventListener("wheel", onWheel, { passive: false });
+    clip.addEventListener("mousedown", onClipDown);
     clip.addEventListener("click", onClipClick);
     clip.addEventListener("pointerenter", onClipEnter);
     clip.addEventListener("pointerleave", onClipLeave);
@@ -491,6 +520,7 @@ export function createWordPortalController(
     window.removeEventListener("scroll", onScroll);
     window.removeEventListener("resize", onScroll);
     clip.removeEventListener("wheel", onWheel);
+    clip.removeEventListener("mousedown", onClipDown);
     clip.removeEventListener("click", onClipClick);
     clip.removeEventListener("pointerenter", onClipEnter);
     clip.removeEventListener("pointerleave", onClipLeave);

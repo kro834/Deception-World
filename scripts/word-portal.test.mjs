@@ -186,12 +186,16 @@ import {
   deskStart,
   frameAt,
   isReady,
+  innerScale,
   KEY_L,
   L0,
+  LMAX,
   newFrame,
+  outerRadius,
   pull,
   targetSize,
   touchRange,
+  VINSET,
 } from "../src/lib/word-portal-geometry.ts";
 
 const VIEWPORTS = [
@@ -368,4 +372,66 @@ test("desktop and keyboard: the window opens beside the line, clear of the name,
       clear(f, term.width + CHIP_W_PAD, `${W}x${H} key`);
     }
   }
+});
+
+test("phones: the glass rim stays on screen, and under the top bar where the room allows", () => {
+  // REVIEW-behaviour 4 and 5: past the commit size the rim ran off both sides and
+  // over the header; the keyboard's window opened with its rim off the top.
+  const BAR = 68;
+  for (const [W, H] of [
+    [320, 568],
+    [320, 640],
+    [375, 667],
+    [390, 844],
+  ]) {
+    const { commit, dMax } = touchRange(W, H);
+    assert.ok(outerRadius(dMax) * 2 <= W - 2 * 6 + 0.5, `${W}x${H}: the widest rim fits the width`);
+    assert.ok(dMax > commit, `${W}x${H}: the window still grows a little past commit`);
+    for (const term of termsAt(W, H)) {
+      if (term.top < BAR) continue;
+      const chipW = term.width + CHIP_W_PAD;
+      const px = term.left + term.width / 2;
+      const py = term.top + term.height / 2;
+      const rimOf = (place, L, mode = "touch") => {
+        const target = targetSize(mode, place, L, 0, term, W, H, BAR);
+        const f = frameAt(newFrame(), place, target, L, 1, 1, term, chipW, CHIP_H, W, H, term, BAR);
+        const ro = outerRadius(f.d);
+        return { f, top: f.cy - ro, bottom: f.cy + ro, left: f.cx - ro, right: f.cx + ro };
+      };
+      const place = choosePlace(term, W, H, "touch", term, BAR);
+      const label = `${W}x${H} ${place} @${Math.round(term.left)},${Math.round(term.top)}`;
+      let L = L0;
+      while (L < LMAX && !isReady(targetSize("touch", place, L, 0, term, W, H, BAR), "touch", W, H))
+        L += 1;
+      for (const [moment, rim] of [
+        ["commit", rimOf(place, L)],
+        ["full pull", rimOf(place, LMAX)],
+      ]) {
+        assert.ok(rim.left >= 5.5 && rim.right <= W - 5.5, `${label} ${moment}: rim x ${rim.left}..${rim.right}`);
+        assert.ok(rim.top >= 0 && rim.bottom <= H, `${label} ${moment}: rim y ${rim.top}..${rim.bottom}`);
+        if (W === 390) assert.ok(rim.top >= BAR - 0.5, `${label} ${moment}: rim over the bar (${rim.top})`);
+        clear(rim.f, chipW, `${label} ${moment}`);
+      }
+      assert.ok(
+        isReady(targetSize("touch", place, L, 0, term, W, H, BAR), "touch", W, H),
+        `${label}: commit ${commit} not reached`,
+      );
+      const key = choosePlace(term, W, H, "key", term, BAR);
+      assert.ok(["up", "down"].includes(key), `${label}: key window beside the line`);
+      const rim = rimOf(key, KEY_L, "key");
+      assert.ok(rim.top >= 0 && rim.bottom <= H, `${label} key: rim y ${rim.top}..${rim.bottom}`);
+      if (H >= 640) assert.ok(rim.top >= BAR - 0.5, `${label} key: rim over the bar (${rim.top})`);
+    }
+  }
+});
+
+test("the window frames the record's card with room around it, as the approved pictures do", () => {
+  // REVIEW-behaviour 2: the portrait filled the phone's hole like an avatar.
+  for (const d of [170, 213, 232, 260]) {
+    const card = 210 * innerScale("touch", d);
+    assert.ok(card / d >= 0.78 && card / d <= 0.82, `touch ${d}: card ${card.toFixed(0)} of ${d}`);
+  }
+  assert.equal(innerScale("touch", 400), 1);
+  assert.ok(innerScale("desk", 418) * 210 <= 418 * 0.5, "desktop: the card about half the hole");
+  assert.ok(VINSET > 0);
 });

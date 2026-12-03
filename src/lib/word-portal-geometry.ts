@@ -56,6 +56,22 @@ const clamp = (value: number, min: number, max: number) =>
   Math.min(Math.max(value, min), Math.max(min, max));
 
 export const outerRadius = (d: number) => d / HOLE / 2;
+/** How far the glass rim reaches past the hole's edge. */
+export const rimExt = (d: number) => outerRadius(d) - d / 2;
+/** From the hole's near edge to the rim's far edge: d + rimExt(d). */
+const span = (d: number) => (d + d / HOLE) / 2;
+
+/** The head's portrait card as the head lays it out (styles-word-portal.css). */
+export const CARD_W = 210;
+/** On a touch screen the card keeps this much of the hole's width, so its
+ * frame and the record's ground around it show (the approved pictures). */
+export const CARD_FILL = 0.8;
+export const DESK_SCALE = 0.96;
+/** Where the window centres on the card, as a share of its height from its
+ * top: on a phone the card's top and the ground above it; on a desktop the
+ * file numeral beside it too. */
+export const FOCUS_TOUCH = 0.3;
+export const FOCUS_DESK = 0.22;
 
 /** A lifted name's nominal box (a 15 px name of up to nine characters). */
 const CHIP_H = 32;
@@ -76,11 +92,19 @@ export function commitSize(W: number, H: number, mode: Mode = "touch") {
   return Math.min(wide, Math.max(stackFit, sideFit));
 }
 
-/** The touch drag's range at this viewport: commitSize is always inside it. */
-export function touchRange(W: number, H: number) {
+export type TouchRange = { commit: number; dMax: number; k: number };
+
+/**
+ * The touch drag's range at this viewport: commitSize is always inside it.
+ * The gain k comes from the drag's full reach (about 90 px of pull to commit
+ * on a phone held upright); the window itself stops growing where its rim
+ * would pass the screen's sides, and never below the commit size.
+ */
+export function touchRange(W: number, H: number): TouchRange {
   const commit = commitSize(W, H, "touch");
-  const dMax = Math.min(Math.max(D0 + 1.1 * LMAX, commit * 1.18), H - 2 * VINSET, W - 2 * EDGE);
-  return { commit, dMax, k: (dMax - D0) / LMAX };
+  const reach = Math.min(Math.max(D0 + 1.1 * LMAX, commit * 1.18), H - 2 * VINSET, W - 2 * EDGE);
+  const dMax = Math.max(commit, Math.min(reach, HOLE * (W - 2 * EDGE)));
+  return { commit, dMax, k: (reach - D0) / LMAX };
 }
 
 /** The desktop window's opening size (the wheel widens it to commitSize). */
@@ -96,15 +120,22 @@ export function clipSize(mode: Mode, W: number, H: number) {
   return Math.ceil((mode === "desk" ? commitSize(W, H, "desk") : touchRange(W, H).dMax) * 1.25);
 }
 
-/** The head's scale on screen. */
+/** The head's scale on screen: on a touch screen the card keeps CARD_FILL of
+ * the hole, up to page scale. */
 export function innerScale(mode: Mode, target: number) {
-  return mode === "desk" ? 0.96 : 0.94 + 0.06 * clamp((target - 200) / 160, 0, 1);
+  return mode === "desk" ? DESK_SCALE : clamp((CARD_FILL * target) / CARD_W, 0.62, 1);
 }
+
+/** The record's ground about the focus: what a clip box `D` can show at its largest. */
+export const groundRadius = (mode: Mode, D: number) =>
+  Math.ceil(D / 2 / innerScale(mode, D / 1.25)) + 4;
 
 /**
  * Where the window opens. Above or below the line where the room on that side
  * holds the whole pull to commit size (a name near the top opens below);
  * beside the line on a desktop, and on a touch screen too short for either.
+ * The keyboard's window (a fixed size; it goes by Enter) opens above where it
+ * fits whole, rim included, under the top bar (`top`), else below.
  */
 export function choosePlace(
   term: TermBox,
@@ -112,15 +143,21 @@ export function choosePlace(
   H: number,
   mode: Mode,
   block: TermBox = term,
+  top = VINSET,
 ): Place {
   // Beside the line: on the side of the text block (desktop: the paragraph)
   // with more room, so the window leaves the sentence readable where it can.
   const side: Place = W - (block.left + block.width) >= block.left ? "right" : "left";
   if (mode === "desk") return side;
-  const { commit, k } = touchRange(W, H);
+  const { commit, dMax, k } = touchRange(W, H);
   const mid = term.top + term.height / 2;
   const up = mid - VINSET;
   const down = H - VINSET - mid;
+  if (mode === "key") {
+    const fit = MIN_LIFT + span(Math.min(D0 + k * KEY_L, dMax));
+    if (mid - Math.max(top, VINSET) >= fit) return "up";
+    if (down >= fit) return "down";
+  }
   const need = LIFT + (commit - D0) / k + commit;
   if (up >= need) return "up";
   if (down >= need) return "down";
@@ -134,7 +171,12 @@ export function pull(place: Place, px: number, py: number, fx: number, fy: numbe
   return clamp(FY + raw, L0, LMAX);
 }
 
-/** The window's settled diameter for a pull (touch and keyboard) or a size (desktop). */
+/**
+ * The window's settled diameter for a pull (touch and keyboard) or a size
+ * (desktop). Above or below the line the window and its rim stay in the room
+ * on that side (under the top bar `top`); where that room is shorter than the
+ * commit size needs, the hole alone still reaches commit.
+ */
 export function targetSize(
   mode: Mode,
   place: Place,
@@ -143,14 +185,18 @@ export function targetSize(
   term: TermBox,
   W: number,
   H: number,
+  top = VINSET,
+  range: TouchRange = touchRange(W, H),
 ) {
   if (mode === "desk") return clamp(size, 0, commitSize(W, H, "desk"));
-  const { k } = touchRange(W, H);
-  let d = D0 + k * L;
+  const { commit, dMax, k } = range;
+  let d = Math.min(D0 + k * L, dMax);
   if (place === "up" || place === "down") {
     const mid = term.top + term.height / 2;
-    const room = place === "up" ? mid - VINSET : H - VINSET - mid;
-    d = Math.min(d, room - MIN_LIFT);
+    const screen = place === "up" ? mid - VINSET : H - VINSET - mid;
+    const room = place === "up" ? mid - Math.max(top, VINSET) : screen;
+    const rimFit = ((room - MIN_LIFT) * 2 * HOLE) / (1 + HOLE);
+    d = Math.min(d, Math.max(rimFit, Math.min(screen - MIN_LIFT, commit)));
   }
   return Math.max(0, Math.min(d, H - 2 * VINSET));
 }
@@ -172,6 +218,7 @@ export function frameAt(
   W: number,
   H: number,
   block: TermBox = term,
+  top = VINSET,
 ): Frame {
   const mid = term.top + term.height / 2;
   const midX = term.left + term.width / 2;
@@ -185,8 +232,13 @@ export function frameAt(
   let cy: number;
   if (place === "up" || place === "down") {
     const s = place === "up" ? 1 : -1;
-    const room = place === "up" ? mid - VINSET : H - VINSET - mid;
-    const lift = Math.max(Math.min(LIFT + L, room - target), Math.min(MIN_LIFT, LIFT + L));
+    // The name rises with the pull while the window and its rim still fit
+    // above it (under the top bar), never less than MIN_LIFT.
+    const room = place === "up" ? mid - Math.max(top, VINSET) : H - VINSET - mid;
+    const lift = Math.max(
+      Math.min(LIFT + L, room - target - rimExt(target)),
+      Math.min(MIN_LIFT, LIFT + L),
+    );
     chipY = mid - s * lift * b;
     cy = chipY - s * half;
     cx =
@@ -212,7 +264,9 @@ export function frameAt(
     const rim = clamp(ideal, ro + EDGE, W - ro - EDGE);
     if (2 * ro <= W - 2 * EDGE && Math.abs(rim - chipX) >= half + chipW / 2 + 2) cx = rim;
     cy = mid;
-    out.x0 = chipX + (s * chipW) / 2;
+    // The thread starts past the paragraph's edge, so it never runs through
+    // the sentence (the lit slot marks where the name sat).
+    out.x0 = block === term ? edge : edge + s * 4;
     out.y0 = mid;
     out.x1 = cx - s * half;
     out.y1 = mid;

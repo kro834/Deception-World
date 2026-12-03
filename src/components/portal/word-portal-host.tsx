@@ -236,10 +236,12 @@ export function WordPortalHost() {
       onGo: async (el, keyboard) => {
         const term = termOf(el);
         // A dossier two roster names share files one of them in a part of
-        // it (a partner): for those, wait briefly for the head to know where.
+        // it (a partner): for those, wait for the head to know where. It is the
+        // destination route's own chunk, which the navigation loads anyway, so
+        // the wait is capped only against a stalled network.
         const head =
           wordPortalHeadNow(term.key) ??
-          (SHARED_DOSSIERS.has(term.to) ? await headWithin(term, 400) : undefined);
+          (SHARED_DOSSIERS.has(term.to) ? await headWithin(term, 3000) : undefined);
         pending.current = wordPortalReturnFrom(el, keyboard);
         const shownImage = layer.querySelector<HTMLImageElement>(".wp-head-card img");
         const picture = head?.art ? shownImage?.currentSrc || head.art.src : undefined;
