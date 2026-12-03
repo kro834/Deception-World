@@ -35,7 +35,9 @@ let kept: TeloborosEntryStageArt | null = null;
 /** The disc's two pictures for a ring of `radius` CSS px (cached). */
 export function teloborosEntryStageArt(view: Window, radius: number): TeloborosEntryStageArt | null {
   const side = Math.round(radius * 2 * TELOBOROS_STAGE_REACH);
-  const ratio = Math.min(2, view.devicePixelRatio || 1, 2048 / side);
+  // (The plane lies tilted and turns: one and a half device pixels a CSS
+  // pixel is past what shows, and keeps the two textures light on phones.)
+  const ratio = Math.min(1.5, view.devicePixelRatio || 1, 2048 / side);
   const key = side + "@" + ratio.toFixed(3);
   if (kept?.key === key) return kept;
   const make = () => {

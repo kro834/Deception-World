@@ -162,19 +162,24 @@ function mountStage(layer: HTMLElement) {
   // still while the page behind it is made ready).
   const knots = [...layer.querySelectorAll<HTMLElement>(".tbe-knot")].map((knot, index) => {
     const up = Boolean(knot.closest(".is-up"));
-    const far = `translateY(${up ? -100 : KNOT_RUN}%)`;
-    const near = `translateY(${up ? KNOT_RUN : -100}%)`;
+    // (Every keyframe names both properties and the rate stays 1: the
+    // compositor's in every engine.)
+    const at = (run: number) => {
+      const y = -100 + (KNOT_RUN + 100) * (up ? 1 - run : run);
+      return `translateY(${y.toFixed(1)}%)`;
+    };
     return knot.animate(
       [
-        { transform: near, opacity: 0 },
-        { opacity: 1, offset: 0.2 },
-        { opacity: 0.7, offset: 0.7 },
-        { transform: far, opacity: 0 },
+        { transform: at(0), opacity: 0 },
+        { transform: at(0.2), opacity: 1, offset: 0.2 },
+        { transform: at(0.7), opacity: 0.7, offset: 0.7 },
+        { transform: at(1), opacity: 0 },
       ],
       { duration: KNOT_MS, delay: -((index >> 1) * KNOT_MS) / 2, iterations: Infinity },
     );
   });
   let shown = -1;
+  let lapMs = FLOW_TURN_MS;
   return {
     station(index: number) {
       if (index === shown) return;
@@ -196,7 +201,15 @@ function mountStage(layer: HTMLElement) {
       for (let b = 0; b < bits.length; b += 1) {
         if (b <= now.call) bits[b].dataset.on = "";
       }
-      turning.updatePlaybackRate(TELOBOROS_ENTRY_FLOW[now.call]);
+      // The disc turns faster with the call: a shorter turn from where it
+      // is (the animation's rate stays 1, so it stays the compositor's).
+      const lap = FLOW_TURN_MS / TELOBOROS_ENTRY_FLOW[now.call];
+      if (lap !== lapMs) {
+        const phase = ((Number(turning.currentTime) || 0) % lapMs) / lapMs;
+        lapMs = lap;
+        turning.effect?.updateTiming({ duration: lap });
+        turning.currentTime = phase * lap;
+      }
     },
     dispose() {
       turning.cancel();

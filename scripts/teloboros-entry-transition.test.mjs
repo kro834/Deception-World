@@ -226,7 +226,10 @@ test("the loading screen is the compositor's: a beat writes styles once, a frame
   const relay = frame.slice(frame.indexOf("let station = 0;"), frame.indexOf("relayed = true;"));
   for (const banned of ["=>", "querySelector", "forEach", ".map(", "[...", "style."]) assert.ok(!relay.includes(banned), banned);
   // The turning is one animation, sped on the call; the canvases are drawn ahead, once.
-  assert.match(stage, /turning\.updatePlaybackRate\(TELOBOROS_ENTRY_FLOW\[now\.call\]\);/);
+  assert.match(stage, /const lap = FLOW_TURN_MS \/ TELOBOROS_ENTRY_FLOW\[now\.call\];/);
+  // (A rate other than 1, or a keyframe that leaves a property out, takes an animation off the compositor in WebKit.)
+  assert.ok(!stage.includes("updatePlaybackRate") && !stage.includes("playbackRate"));
+  assert.match(stage, /\{ transform: at\(0\.2\), opacity: 1, offset: 0\.2 \},/);
   assert.match(read("src/components/load-gate.tsx"), /import\("@\/lib\/teloboros-entry-stage"\)\s*\.then\(\(\{ warmTeloborosEntryStage \}\) => warmTeloborosEntryStage\(\)\)/);
   const art = read("src/lib/teloboros-entry-stage.ts");
   assert.match(art, /if \(kept\?\.key === key\) return kept;/);
