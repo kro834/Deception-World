@@ -380,7 +380,13 @@ test("the layer is mounted by the section's renderer and by the entry, on their 
   assert.match(entry, /if \(!standins\) \{/);
   assert.match(entry, /if \(t > SURGE_LATE_MS\) surge\?\.appear\(SURGE_APPEAR_MS\);/);
   // The armour's lines are never taken under the route cover.
-  assert.match(read("src/components/teloboros-saga/teloboros-suit-surge.ts"), /if \(document\.documentElement\.dataset\.routeCover\) return null;\s+const art = lib\.buildCrescendoArt/);
+  assert.match(read("src/components/teloboros-saga/teloboros-suit-surge.ts"), /if \(covered\(\)\) return null;\s+const art = lib\.buildCrescendoArt/);
+  // Nor is anything else of the warm-up made once the cover is up (the gate
+  // also warms on the press itself): it is left to the layer's mount.
+  const surgeLayer = read("src/components/teloboros-saga/teloboros-suit-surge.ts");
+  assert.match(surgeLayer, /const covered = \(\) => Boolean\(document\.documentElement\.dataset\.routeCover\);/);
+  assert.match(surgeLayer, /if \(covered\(\)\) return;\s+surgeKit\(\);/);
+  assert.match(surgeLayer, /if \(!covered\(\)\) prepareBodyFlame\(image, TELOBOROS_RX_SIZE, window\);/);
   assert.match(entry, /msAt: teloborosEntryMs/);
   assert.match(entry, /buildArt: false/);
   assert.match(entry, /else surge\?\.draw\(shown, t\);/);

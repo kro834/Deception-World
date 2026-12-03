@@ -218,7 +218,7 @@ function buildArt(lib: CrescendoLib, tier: CrescendoTier): Promise<CrescendoArt 
     // Never under the route cover (a touch's intent is only a moment ahead
     // of its press): the entry then plays without the lines, and the page
     // takes them once the cover has gone.
-    if (document.documentElement.dataset.routeCover) return null;
+    if (covered()) return null;
     const art = lib.buildCrescendoArt(tier, suitOf(), (context, w, h) => {
       context.drawImage(image, 0, 0, w, h);
       return true;
@@ -266,9 +266,16 @@ const drop = () => {
   }, SHARED_KEEP_MS);
 };
 
+/** Whether the route cover is up (or on its way). */
+const covered = () => Boolean(document.documentElement.dataset.routeCover);
+
 /** Ahead of an entry (the gate's intent warm-up): what the entry would
- * otherwise make under the cover — the silhouette, the crescendo's chunk and
- * the armour's lines, the fire's tables and its body field. */
+ * otherwise make — the silhouette, the crescendo's chunk and the armour's
+ * lines, both kits, the fire's tables and its body field. Only ahead: the
+ * gate also calls this on the press itself, and a touch's intent is only a
+ * moment before it, so whatever is not made by the time the cover is up is
+ * left to the layer's mount — which runs once the suit clock has started,
+ * where its work overlaps the play instead of holding the clock back. */
 export function warmTeloborosSurge() {
   if (typeof window === "undefined") return;
   // (The still tiers have no entry suit-up to warm.)
@@ -279,6 +286,7 @@ export function warmTeloborosSurge() {
   const builds: Promise<unknown>[] = [
     buildSilhouette(),
     idle().then(() => {
+      if (covered()) return;
       surgeKit();
       suitOf();
     }),
@@ -288,8 +296,9 @@ export function warmTeloborosSurge() {
       (lib) => {
         crescendoLib = lib;
         const tier = lib.crescendoTier();
-        if (tier) lib.crescendoKit();
-        return tier && tier.edge ? buildArt(lib, tier) : null;
+        if (!tier || covered()) return null;
+        lib.crescendoKit();
+        return tier.edge ? buildArt(lib, tier) : null;
       },
       () => null,
     ),
@@ -300,7 +309,7 @@ export function warmTeloborosSurge() {
   void undersuit().then(async (image) => {
     if (!image) return;
     await idle();
-    prepareBodyFlame(image, TELOBOROS_RX_SIZE, window);
+    if (!covered()) prepareBodyFlame(image, TELOBOROS_RX_SIZE, window);
   });
 }
 
