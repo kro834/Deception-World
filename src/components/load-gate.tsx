@@ -140,6 +140,11 @@ const TELOBOROS_ENTRY_STILL = "(prefers-reduced-motion: reduce), (forced-colors:
 // so the suit-up joins its clock at once.
 function warmTeloborosEntry() {
   void teloborosEntrySequence.load();
+  // The loading screen's disc and the calls' advances (2026-12-04), made
+  // ahead so the layer's mount draws and measures nothing.
+  void import("@/components/teloboros-saga/teloboros-entry-sequence")
+    .then(({ warmTeloborosEntryStage }) => warmTeloborosEntryStage())
+    .catch(() => undefined);
   void import("@/components/teloboros-saga/teloboros-entry-style")
     .then(({ prepareTeloborosEntryStyle }) => prepareTeloborosEntryStyle())
     .catch(() => undefined);
@@ -2971,6 +2976,16 @@ function RiderRouteDive({
             </button>
           ) : null}
         </>
+      ) : variant === "teloboros" ? (
+        // S-Quasar's still tiers (reduced motion, economy): the loading
+        // screen's accretion plane, still and wordless (2026-12-04) — no
+        // code mark, no caption; the status below is for assistive
+        // technology only.
+        <>
+          <CineLayers scene={scene} />
+          <span className="archive-dive-space" aria-hidden="true" />
+          <TeloborosStillStage />
+        </>
       ) : IllusionculumEntrySequence && illusionculumPlayback ? (
         <>
           <IllusionculumEntrySequence phase={phase} playback={illusionculumPlayback} />
@@ -3005,7 +3020,7 @@ function RiderRouteDive({
         className="cine-dive-status rider-dive-status"
         // META UNITAS's call carries the screen: its status is for assistive
         // technology only (no caption over the scene).
-        style={metaUnitas || extreme || teloboros ? DIVE_STATUS_HIDDEN : undefined}
+        style={metaUnitas || extreme || variant === "teloboros" ? DIVE_STATUS_HIDDEN : undefined}
       >
         <small>
           {variant === "rexonance"
@@ -3061,6 +3076,70 @@ function RiderRouteDive({
         </span>
       </span>
     </div>
+  );
+}
+
+// S-Quasar's cover on the still tiers: the rings of the accretion plane
+// (water-blue on the approaching limb, crimson on the receding one) and the
+// jet's axis, drawn once and left still. Inline: the entry's own sheet is
+// never fetched on a still tier.
+const TELOBOROS_STILL_STAGE: CSSProperties = {
+  position: "absolute",
+  inset: 0,
+  // (Above the tier's one opacity shutter, where the rider's mark stands.)
+  zIndex: 27,
+  overflow: "hidden",
+  pointerEvents: "none",
+};
+const TELOBOROS_STILL_PLANE: CSSProperties = {
+  position: "absolute",
+  left: "50%",
+  // (On the shutter's own prism line: it reads as the disc's equator.)
+  top: "calc(50% + clamp(40px, 10vh, 96px))",
+  width: "min(124vw, 118vh)",
+  aspectRatio: "1",
+  translate: "-50% -50%",
+  overflow: "visible",
+};
+const TELOBOROS_STILL_RINGS = [
+  [34, 0.5, 1],
+  [50, 0.36, 1],
+  [66, 0.32, 1],
+  [84, 0.9, 1.8],
+  [96, 0.4, 1],
+] as const;
+
+function TeloborosStillStage() {
+  return (
+    <span aria-hidden="true" style={TELOBOROS_STILL_STAGE}>
+      <svg viewBox="-100 -100 200 200" style={TELOBOROS_STILL_PLANE} fill="none" focusable="false">
+        <defs>
+          <linearGradient id="tbe-still-doppler" gradientUnits="userSpaceOnUse" x1="-100" y1="0" x2="100" y2="0">
+            <stop offset="0.04" stopColor="#39c8ff" />
+            <stop offset="0.5" stopColor="#ffffff" />
+            <stop offset="0.96" stopColor="#ff2f6e" />
+          </linearGradient>
+          <linearGradient id="tbe-still-jet" gradientUnits="userSpaceOnUse" x1="0" y1="-180" x2="0" y2="120">
+            <stop offset="0" stopColor="#5ab4ff" stopOpacity="0" />
+            <stop offset="0.45" stopColor="#dff4ff" stopOpacity="0.8" />
+            <stop offset="0.6" stopColor="#ffe3ee" stopOpacity="0.8" />
+            <stop offset="1" stopColor="#ff5082" stopOpacity="0" />
+          </linearGradient>
+        </defs>
+        <line x1="0" y1="-180" x2="0.01" y2="120" stroke="url(#tbe-still-jet)" strokeWidth="1.4" vectorEffect="non-scaling-stroke" />
+        {TELOBOROS_STILL_RINGS.map(([radius, opacity, width]) => (
+          <ellipse
+            key={radius}
+            rx={radius}
+            ry={radius * 0.36}
+            stroke="url(#tbe-still-doppler)"
+            strokeWidth={width}
+            opacity={opacity}
+            vectorEffect="non-scaling-stroke"
+          />
+        ))}
+      </svg>
+    </span>
   );
 }
 

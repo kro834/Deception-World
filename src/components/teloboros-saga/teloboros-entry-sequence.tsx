@@ -62,15 +62,14 @@ const SURGE_RISE_MS = 240;
 
 const CALL_LINES = TRANSFORMATION_CALL.map((call) => teloborosEntryCallUnits(call));
 const STATIONS = teloborosEntryStations(TRANSFORMATION_CALL);
-/** Where the figure's core and feet are in its box (the art's own). */
-const FIGURE_CORE = 0.285;
-const FIGURE_FEET = 0.955;
 /** The glyphs' height against the plane's foreshortening (1 = as on paper). */
 const TYPE_STAND = 0.84;
 /** The type's tracking, and the room a full-width ！ takes on the ring (its
  * own box is an em wide with the mark in the middle; it stands centred). */
 const TRACKING = 1.05;
 const WIDE_MARK = 0.56;
+/** The ring before the first call: a step back, on the approaching limb. */
+const RING_WAITING = { transform: `rotate(${TELOBOROS_ENTRY_RING_STEP}rad)` } as const;
 /** One turn of the disc at rest (ms); TELOBOROS_ENTRY_FLOW speeds it. */
 const FLOW_TURN_MS = 22_000;
 
@@ -87,27 +86,35 @@ function dopplerShift(across: number): string {
 const DOPPLER_BLUE = [96, 208, 255] as const;
 const DOPPLER_CRIMSON = [255, 104, 150] as const;
 
+/** The disc's pictures and the face's advances, made ahead on the entry's
+ * intent (the gate's warm-up) so the layer's mount draws and measures
+ * nothing. */
+export function warmTeloborosEntryStage() {
+  if (typeof window === "undefined") return;
+  const plane = teloborosEntryPlane({ width: window.innerWidth, height: window.innerHeight });
+  teloborosEntryStageArt(window, plane.radius);
+  teloborosEntryAdvance(window);
+}
+
 /** Places the disc, the ring of calls and the jets for this screen (once,
  * when the sheet is in), and returns the relay: `station(index)` brings a
- * station to the front. Layout is read here only, never in a frame. */
-function mountStage(layer: HTMLElement, host: HTMLElement) {
+ * station to the front. Nothing is measured: the stage follows from the
+ * screen's size (the cover fills it). */
+function mountStage(layer: HTMLElement) {
   const view = layer.ownerDocument.defaultView;
   const ring = layer.querySelector<HTMLElement>(".tbe-calls");
   const flow = layer.querySelector<HTMLElement>(".tbe-flow");
   const still = layer.querySelector<HTMLElement>(".tbe-rings");
   if (!view || !ring || !flow || !still) return null;
-  const box = host.getBoundingClientRect();
-  const frame = layer.getBoundingClientRect();
-  if (!(box.height > 40) || !(frame.width > 40)) return null;
-  const feet = box.top - frame.top + box.height * FIGURE_FEET;
-  const plane = teloborosEntryPlane(frame, feet);
+  const frame = { width: view.innerWidth, height: view.innerHeight };
+  if (!(frame.width > 40) || !(frame.height > 40)) return null;
+  const plane = teloborosEntryPlane(frame);
   const tilt = (Math.acos(plane.flat) * 180) / Math.PI;
   const art = teloborosEntryStageArt(view, plane.radius);
   const side = art?.side ?? plane.radius * 2 * TELOBOROS_STAGE_REACH;
   const set = (name: string, value: string) => layer.style.setProperty(name, value);
-  set("--tbe-cx", (box.left - frame.left + box.width / 2).toFixed(1) + "px");
-  set("--tbe-core", (box.top - frame.top + box.height * FIGURE_CORE).toFixed(1) + "px");
-  set("--tbe-feet", feet.toFixed(1) + "px");
+  set("--tbe-core", plane.core.toFixed(1) + "px");
+  set("--tbe-feet", plane.feet.toFixed(1) + "px");
   set("--tbe-side", side + "px");
   set("--tbe-tilt", tilt.toFixed(2) + "deg");
   set("--tbe-depth", plane.perspective.toFixed(0) + "px");
@@ -121,7 +128,7 @@ function mountStage(layer: HTMLElement, host: HTMLElement) {
     bit.style.transform = `rotate(${TELOBOROS_STAGE_BITS.at[index]}deg) translateX(${(plane.radius * TELOBOROS_STAGE_BITS.orbit).toFixed(1)}px)`;
   });
   const units = [...ring.querySelectorAll<HTMLElement>(".tbe-chip")];
-  const phone = frame.width <= 760 || frame.height > frame.width;
+  const phone = plane.tall;
   const stand = TYPE_STAND / plane.flat;
   let turn: readonly number[] = [];
   const lay = () => {
@@ -150,11 +157,6 @@ function mountStage(layer: HTMLElement, host: HTMLElement) {
     return exact;
   };
   let exact = lay();
-  // The first call waits on the approaching limb.
-  ring.style.transition = "none";
-  ring.style.transform = `rotate(${TELOBOROS_ENTRY_RING_STEP}rad)`;
-  void ring.offsetWidth;
-  ring.style.transition = "";
   const turning = flow.animate([{ transform: "rotate(0deg)" }, { transform: "rotate(-360deg)" }], {
     duration: FLOW_TURN_MS,
     iterations: Infinity,
@@ -220,9 +222,8 @@ export function TeloborosEntrySequence({
 
   useEffect(() => {
     const layer = layerRef.current;
-    const host = hostRef.current;
-    if (!styled || !layer || !host) return;
-    const stage = mountStage(layer, host);
+    if (!styled || !layer) return;
+    const stage = mountStage(layer);
     stageRef.current = stage;
     return () => {
       stageRef.current = null;
@@ -246,6 +247,7 @@ export function TeloborosEntrySequence({
     // layer's fire is drawn (the engine prepares under the cover, and the
     // layer's canvases must not keep it waiting); the surge comes up after.
     let surgeFrom: number | null = null;
+    let relayed = false;
     const active = () => playback.state === "preparing" || playback.state === "playing";
     void prepareTeloborosEntryStyle().then((loaded) => {
       if (disposed || !loaded) return;
@@ -339,7 +341,11 @@ export function TeloborosEntrySequence({
       for (let s = 1; s < STATIONS.length; s += 1) {
         if (t >= STATIONS[s].at) station = s;
       }
-      stageRef.current?.station(station);
+      // (From the clock's second frame: the ring's waiting place, a step
+      // back on the approaching limb, has been painted by then, so the
+      // first call swings in like the others.)
+      if (relayed) stageRef.current?.station(station);
+      relayed = true;
       if (t < TELOBOROS_ENTRY_END_MS) {
         raf = window.requestAnimationFrame(frame);
         return;
@@ -425,7 +431,7 @@ export function TeloborosEntrySequence({
           a span, so each stands on the ring). */}
       <div className="tbe-front" hidden={!styled}>
         <div className="tbe-plane">
-          <ol className="tbe-calls" lang="en">
+          <ol className="tbe-calls" lang="en" style={RING_WAITING}>
             {CALL_LINES.map((units, index) => (
               <li key={index} className="tbe-line" data-chant={units.length > 1 || undefined}>
                 {units.map((unit, unitIndex) => (

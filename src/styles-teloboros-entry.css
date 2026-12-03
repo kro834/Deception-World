@@ -49,14 +49,6 @@ html body .load-gate.is-teloboros-dive.is-teloboros-calls {
   width: calc(50% + 0.5px);
   background-color: #030814;
   background-image:
-    radial-gradient(1px 1px at 12% 18%, #cfe9ff 50%, transparent 51%),
-    radial-gradient(1px 1px at 82% 12%, #ffffff 50%, transparent 51%),
-    radial-gradient(1.5px 1.5px at 67% 33%, #b8ccdd 50%, transparent 51%),
-    radial-gradient(1px 1px at 28% 44%, #ffffff 50%, transparent 51%),
-    radial-gradient(1px 1px at 91% 55%, #ffeedd 50%, transparent 51%),
-    radial-gradient(1px 1px at 7% 71%, #ccddee 50%, transparent 51%),
-    radial-gradient(1.5px 1.5px at 40% 9%, #ffffff 50%, transparent 51%),
-    radial-gradient(1px 1px at 56% 86%, #99ccff 50%, transparent 51%),
     radial-gradient(60% 46% at 20% 64%, rgb(46 150 255 / 0.2), transparent 70%),
     radial-gradient(60% 46% at 82% 66%, rgb(214 30 86 / 0.14), transparent 70%),
     radial-gradient(42% 40% at 50% 36%, rgb(120 170 255 / 0.1), transparent 70%),

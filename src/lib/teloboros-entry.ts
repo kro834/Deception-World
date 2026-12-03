@@ -203,12 +203,31 @@ export function layoutTeloborosRing(
  * toward the screen's edge at each call (0–1), and how fast the disc turns. */
 export const TELOBOROS_ENTRY_JET = [0.16, 0.32, 0.54, 0.78, 1] as const;
 export const TELOBOROS_ENTRY_FLOW = [1, 1.5, 2.3, 3.4, 5] as const;
-/** The accretion plane for a screen: the disc's radius, its tilt (as the
- * cosine: how flat it lies) and the perspective, from the figure's box. The
- * near arc always ends inside the screen. */
-export function teloborosEntryPlane(view: { readonly width: number; readonly height: number }, feet: number) {
+/** The figure's box on the cover (fractions of the screen, as
+ * styles-teloboros-entry.css places .tbe-engine: centred, the art's 2 : 3),
+ * and where its core and feet are in it (the art's own). Phones and any
+ * portrait screen stand it a little higher. */
+export const TELOBOROS_ENTRY_FIGURE = {
+  wide: { top: 0.06, height: 0.74 },
+  tall: { top: 0.08, height: 0.64, heightOfWidth: 1.5 },
+  core: 0.285,
+  feet: 0.955,
+} as const;
+
+/** The stage for a screen, from its size alone (nothing is measured in the
+ * page): the figure's core and feet (px from the top), the disc's radius,
+ * how flat it lies (the tilt's cosine) and its perspective. The near arc
+ * always ends inside the screen. */
+export function teloborosEntryPlane(view: { readonly width: number; readonly height: number }) {
+  const tall = view.width <= 760 || view.height >= view.width;
+  const top = (tall ? TELOBOROS_ENTRY_FIGURE.tall.top : TELOBOROS_ENTRY_FIGURE.wide.top) * view.height;
+  const height = tall
+    ? Math.min(TELOBOROS_ENTRY_FIGURE.tall.height * view.height, TELOBOROS_ENTRY_FIGURE.tall.heightOfWidth * view.width)
+    : TELOBOROS_ENTRY_FIGURE.wide.height * view.height;
+  const core = top + height * TELOBOROS_ENTRY_FIGURE.core;
+  const feet = top + height * TELOBOROS_ENTRY_FIGURE.feet;
   const radius = Math.min(0.56 * view.width, 0.52 * view.height);
   const near = 1.19;
   const flat = Math.max(0.3, Math.min(0.46, (view.height * 0.945 - feet) / (radius * near)));
-  return { radius, flat, perspective: radius * 6 } as const;
+  return { tall, core, feet, radius, flat, perspective: radius * 6 } as const;
 }
