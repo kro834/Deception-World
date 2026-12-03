@@ -1846,7 +1846,7 @@ html[data-family="world"]:root
     min-height: 44px;
     padding: 0 8px;
     font-family: var(--world-latin-etch);
-    font-size: 10px;
+    font-size: 11px;
     font-weight: 400;
     line-height: 1;
     letter-spacing: 0.04em;
@@ -1861,7 +1861,7 @@ html[data-family="world"]:root
     content: counter(dw-chapter, decimal-leading-zero);
     color: rgb(122 232 255 / 62%);
     font-family: var(--world-latin-etch);
-    font-size: 8px;
+    font-size: 11px;
     letter-spacing: 0.08em;
     font-variant-numeric: tabular-nums;
   }
@@ -1873,6 +1873,23 @@ html[data-family="world"]:root
     > .world-section-nav
     > a[aria-current="location"]::before {
     color: var(--mr-ice, #c9f4ff);
+  }
+}
+
+/* 12-04: no nav type under 11 px. Michroma at 11 px needs ~197 px for the
+   three words, so up to 419 px the links give up most of their padding (they
+   stretch to fill the capsule anyway). Under 360 the capsule has ~178 px
+   inside, too narrow for Michroma at 11 px at any tracking, so the labels
+   and numerals take the stack's own second face, Oxanium. */
+@media (max-width: 419px) {
+  html[data-family="world"]:root
+    body
+    main.site-shell.film-edition.mirage-edition
+    > header.topbar
+    > .world-section-nav
+    > a {
+    padding: 0 2px;
+    letter-spacing: 0.02em;
   }
 }
 
@@ -1890,10 +1907,25 @@ html[data-family="world"]:root
     main.site-shell.film-edition.mirage-edition
     > header.topbar
     > .world-section-nav
+    > a,
+  html[data-family="world"]:root
+    body
+    main.site-shell.film-edition.mirage-edition
+    > header.topbar
+    > .world-section-nav
+    > a::before {
+    font-family: "Oxanium", "Noto Sans JP", sans-serif;
+  }
+
+  html[data-family="world"]:root
+    body
+    main.site-shell.film-edition.mirage-edition
+    > header.topbar
+    > .world-section-nav
     > a {
     padding: 0 3px;
-    font-size: 8.6px;
-    letter-spacing: 0.02em;
+    font-size: 12px;
+    letter-spacing: 0.06em;
   }
 }
 

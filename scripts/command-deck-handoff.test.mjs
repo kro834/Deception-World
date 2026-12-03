@@ -123,7 +123,11 @@ test("the three illustrated work selectors retain native destinations and name t
     assert.equal(panel.props["aria-labelledby"], tabs[scene].props.id);
     assert.deepEqual(Array.from(tabs, (tab) => tab.props.href), paths);
     for (const tab of tabs) {
-      const image = find(tab, (node) => node.type === "img");
+      // The thumbnail is a CommittedImage (an <img> whose sources attach on commit).
+      const image = find(
+        tab,
+        (node) => node.type === "img" || node.type?.name === "CommittedImage",
+      );
       assert.ok(image?.props.src, tab.props.href);
       assert.equal(image.props.alt, "", "the adjacent work name labels its thumbnail");
     }
@@ -148,7 +152,11 @@ test("each work has three directly selectable posters and names its own entrance
     for (const [index, choice] of choices.entries()) {
       assert.equal(choice.type, "button");
       assert.ok(choice.props["aria-label"].includes(String(index + 1)));
-      const preview = find(choice, (node) => node.type === "img" && node.props.alt === "");
+      const preview = find(
+        choice,
+        (node) =>
+          (node.type === "img" || node.type?.name === "CommittedImage") && node.props.alt === "",
+      );
       assert.match(preview.props.src, new RegExp(`^/work-posters/(world|dream|final)-${index + 1}-112\\.webp$`));
       assert.ok(readFileSync(new URL(`../public${preview.props.src}`, import.meta.url)).length < 12_000);
     }

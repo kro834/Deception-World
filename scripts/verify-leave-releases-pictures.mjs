@@ -30,6 +30,9 @@ const ROUTES = process.argv.slice(2).length
       "/far-from-saga",
       "/rexonance-saga",
       "/exhibition:normal",
+      // 2026-12-04: the command deck. Its first visit builds the deck twice and the thrown-away copy
+      // (never inserted) was held by its <img srcset> viewport listeners and pending pictures (275).
+      "/",
     ];
 // A released page leaves a few nodes of the World's own swap; a retained one leaves hundreds.
 const LIMIT = Number(process.env.DETACHED_LIMIT ?? 120);

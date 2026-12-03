@@ -2014,7 +2014,9 @@ html[data-family="gallery"]
 @media (max-width: 389px) {
   html[data-family="gallery"] body .gallery-page:not(#p2#p2#p2#p2) > header.gallery-topbar > a.gallery-brand {
     column-gap: 8px;
-    font-family: var(--dw-font-latin, "Oxanium", sans-serif);
+    /* Until Oxanium arrives, a narrow local face (iOS, macOS) keeps the
+       lines beside the pill instead of a wide system sans. */
+    font-family: "Oxanium", "Avenir Next Condensed", "Arial Narrow", var(--dw-font-latin, sans-serif);
     font-size: 11px;
     font-weight: 500;
     letter-spacing: 0.06em;
@@ -2026,19 +2028,30 @@ html[data-family="gallery"]
     > header.gallery-topbar
     > a.gallery-brand
     > span {
-    font-size: 9px;
-    letter-spacing: 0.08em;
+    font-size: 11px;
+    letter-spacing: 0.02em;
+  }
+
+  /* The brand shrinks to the room the pills leave, but its nowrap lines
+     could run on under the pill (4-9 px at 320 while Oxanium is not yet
+     loaded, the fallback face sets wider). Nothing paints past the brand's
+     right edge (3 px kept for the focus ring); with Oxanium nothing is cut. */
+  html[data-family="gallery"] body .gallery-page:not(#p2#p2#p2#p2) > header.gallery-topbar > a.gallery-brand {
+    clip-path: inset(-40px -3px -40px -40px);
   }
 }
 
+/* 12-04: both brand lines at 11 px on phones. Under 360 the tracking goes
+   to 0 so the longest pair (GUIDED EXHIBITIONS beside the ギャラリーへ pill)
+   still clears the pill at 320. */
 @media (max-width: 359px) {
   html[data-family="gallery"] body .gallery-page:not(#p2#p2#p2#p2) > header.gallery-topbar > a.gallery-brand {
-    font-size: 10.5px;
-    letter-spacing: 0.04em;
+    font-size: 11px;
+    letter-spacing: 0.02em;
   }
 
   html[data-family="gallery"] body .gallery-page:not(#p2#p2#p2#p2) > header.gallery-topbar > a.gallery-brand > span {
-    letter-spacing: 0.06em;
+    letter-spacing: 0;
   }
 }
 
