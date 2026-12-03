@@ -207,7 +207,7 @@ test("the wrist detector fires on a quick roll that reverses, and on nothing els
   ];
   assert.equal(feed(swing(260)), 0, "an arm swinging at 2 Hz (260°/s)");
   assert.equal(feed(swing(520)), 0, "an arm swinging at 2 Hz (520°/s), to its last pair");
-  assert.equal(feed(swing(520, 16)), 0, "two and a bit swings, then still");
+  assert.equal(feed(swing(520, 40)), 0, "two and a half swings, then still (the third cancels the pair)");
   const detector = createWristDetector();
   assert.equal(feed([...turn(0), ...turn(600)], { detector }), 1, "a second roll within the cooldown");
   assert.equal(feed(turn(0, 400, "beta"), { angle: 90 }), 1, "landscape reads beta");

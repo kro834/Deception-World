@@ -1137,6 +1137,40 @@ async function sectionMidTurn(profileName) {
   await ctx.close();
 }
 
+/** F1 on the EP cast (its group unregisters through a callback ref, not
+    the ring's layout effect): リームー's card tapped mid-turn opens her file
+    on the stored side's part. */
+async function sectionMidTurnCast(profileName) {
+  const ctx = await context(profileName);
+  const page = await open(ctx, "/world/ep/01", `mid-turn cast tap ${profileName}`);
+  await toCast(page);
+  await page.evaluate(() => document.querySelector(".ep-cast [data-turn-edge]")?.click());
+  await page.waitForTimeout(350);
+  const live = await page.evaluate(() => Boolean(document.querySelector("[data-turn-live]")));
+  const point = await page.evaluate(() => {
+    const box = document.querySelector('.ep-cast a[href="/managers/reemu"]').getBoundingClientRect();
+    return { x: box.x + box.width * 0.4, y: box.y + box.height * 0.4 };
+  });
+  if (PROFILES[profileName].phone && engine === "chromium") await page.touchscreen.tap(point.x, point.y);
+  else await page.mouse.click(point.x, point.y);
+  await page.waitForFunction(() => location.pathname === "/managers/reemu", null, { timeout: 10000 }).catch(() => {});
+  await hydrated(page);
+  await page.waitForTimeout(800);
+  const state = await page.evaluate((key) => ({
+    path: location.pathname,
+    part: document.querySelector(".dossier-orbit")?.getAttribute("data-part") ?? null,
+    side: document.documentElement.getAttribute("data-side"),
+    stored: localStorage.getItem(key),
+  }), SIDE_KEY);
+  const agrees =
+    state.path === "/managers/reemu" &&
+    (state.stored === "rider" ? state.side === "rider" && state.part === "form-records" : state.side === "human" && state.part === "dossier-profile");
+  expect(live, `mid-turn cast tap ${profileName}: the tap came mid-turn`);
+  expect(agrees, `mid-turn cast tap ${profileName}: the file opens on the stored side's part`, JSON.stringify(state));
+  await close(page);
+  await ctx.close();
+}
+
 /** Behaviour review F4: on the economy tier a sideways drag on an edge swaps
     the cast (a plain swap, nothing animates). */
 async function sectionEconomyDrag() {
@@ -1469,6 +1503,8 @@ try {
     await run("fixes", async () => {
       await sectionMidTurn("p390");
       await sectionMidTurn("d1440");
+      await sectionMidTurnCast("p390");
+      await sectionMidTurnCast("d1440");
       await sectionEconomyDrag();
       await sectionDesktopPointer();
       await sectionDossierBack();
@@ -1499,6 +1535,7 @@ try {
     });
     await run("fixes", async () => {
       await sectionMidTurn("d1440");
+      await sectionMidTurnCast("d1440");
       await sectionDossierBack();
       await sectionRim();
       for (const profile of ["p320", "p340", "p360", "p390", "p430"]) await sectionCopy(profile);
