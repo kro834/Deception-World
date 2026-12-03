@@ -35,7 +35,11 @@ if (captureDir) mkdirSync(captureDir, { recursive: true });
 const SIDE_KEY = "deception-world:cast-side:v1";
 const PROFILES = {
   p320: { width: 320, height: 640, phone: true },
+  p340: { width: 340, height: 720, phone: true },
+  p360: { width: 360, height: 740, phone: true },
+  p375: { width: 375, height: 812, phone: true },
   p390: { width: 390, height: 844, phone: true },
+  p430: { width: 430, height: 932, phone: true },
   d1440: { width: 1440, height: 900, phone: false },
 };
 
@@ -742,22 +746,44 @@ async function sectionPrehydrate() {
   }
 }
 
-async function sectionCover() {
+async function sectionCover(profileName = "p390") {
   for (const side of ["rider", "human"]) {
-    const ctx = await context("p390", { side });
-    const page = await open(ctx, "/world", `cover ${side}`);
+    const ctx = await context(profileName, { side });
+    const page = await open(ctx, "/world", `cover ${side} ${profileName}`);
     await toRing(page);
     const point = await page.evaluate(() => {
       const box = document.querySelector('.signal-array a.signal[href="/managers/reemu"]').getBoundingClientRect();
-      return { x: box.x + box.width * 0.35, y: box.y + box.height * 0.5 };
+      return { x: box.x + box.width * 0.4, y: box.y + box.height * 0.5, w: box.width };
     });
-    await page.touchscreen.tap(point.x, point.y);
+    // The lift starts from the medallion: record the cover's first frame box.
+    await page.evaluate(() => {
+      window.__liftFrames = [];
+      new MutationObserver(() => {
+        const el = document.querySelector('[style*="--art:"]');
+        const fw = el ? parseFloat(el.style.getPropertyValue("--ow") || el.style.getPropertyValue("--fw")) : NaN;
+        if (el && window.__liftFrames.length < 4) window.__liftFrames.push({ ow: parseFloat(el.style.getPropertyValue("--ow")), fw });
+      }).observe(document.body, { attributes: true, childList: true, subtree: true, attributeFilter: ["style"] });
+    });
+    if (PROFILES[profileName].phone && engine === "chromium") await page.touchscreen.tap(point.x, point.y);
+    else await page.mouse.click(point.x, point.y);
+    if (captureDir) {
+      for (let i = 0; i < 6; i += 1) {
+        await page.waitForTimeout(110);
+        await page.screenshot({ path: join(captureDir, `cover-${side}-${PROFILES[profileName].width}-${i}.png`) }).catch(() => {});
+      }
+    }
     await page.waitForURL(/\/managers\/reemu/, { timeout: 8000 }).catch(() => {});
     const lifted = await page.evaluate(() => window.__liftedArt ?? []);
+    const frames = await page.evaluate(() => window.__liftFrames ?? []);
+    const start = frames.find((f) => Number.isFinite(f.ow))?.ow;
+    if (start !== undefined)
+      // (the person's picture carries the ring's 1.025 and, under a mouse,
+      // the 1.05 hover: the lift starts from the picture as drawn, as before)
+      expect(start >= point.w - 2 && start <= point.w * 1.08 + 1, `cover ${side} ${profileName}: the lift starts at the medallion's size`, `${start} vs ${point.w}`);
     await page.waitForTimeout(1500);
     const wanted = side === "rider" ? /manager-reemu-rider/ : /manager-reemu-thumb/;
-    expect(lifted.some((art) => wanted.test(art)), `cover ${side}: the route cover lifts the face shown`, lifted.slice(0, 2).join(" "));
-    expect(!lifted.some((art) => (side === "rider" ? /manager-reemu-thumb/ : /manager-reemu-rider/).test(art)), `cover ${side}: never the hidden face`);
+    expect(lifted.some((art) => wanted.test(art)), `cover ${side} ${profileName}: the route cover lifts the face shown`, lifted.slice(0, 2).join(" "));
+    expect(!lifted.some((art) => (side === "rider" ? /manager-reemu-thumb/ : /manager-reemu-rider/).test(art)), `cover ${side} ${profileName}: never the hidden face`);
     await close(page);
     await ctx.close();
   }
@@ -983,6 +1009,69 @@ async function sectionDossierHuman() {
   await ctx.close();
 }
 
+async function sectionRiderStart(route, scope) {
+  // Opened on the rider side, the person faces were never laid out: on the
+  // first turn back their halves must still carry the face's own crop and
+  // grade (IV's 1.06, the ring's 1.025 and saturate/contrast).
+  const ctx = await context("p390", { side: "rider" });
+  const page = await open(ctx, route, `rider start ${route}`);
+  if (scope === ".signal-array") await toRing(page);
+  else await toCast(page);
+  await holdTurn(page, 0);
+  await page.waitForTimeout(150);
+  const rows = await page.evaluate((sel) =>
+    [...document.querySelectorAll(`${sel} [data-turn-card]`)].map((card) => {
+      const holder = card.closest("li, .signal");
+      const rest = holder.querySelector('[data-turn-rest="human"]') ?? holder.querySelector(":scope > img");
+      const c = getComputedStyle(rest);
+      const halves = [...holder.querySelectorAll(".is-base-l > .turn-art, .is-face-f > .turn-art")];
+      const norm = (v) => (!v || v === "none" ? "" : v);
+      return {
+        key: card.getAttribute("data-turn-card"),
+        ok: halves.length === 2 && halves.every((h) =>
+          norm(h.style.transform) === norm(c.transform) &&
+          norm(h.style.filter) === norm(c.filter) &&
+          h.style.backgroundPosition === c.objectPosition &&
+          h.style.backgroundImage.includes(rest.currentSrc)),
+        want: [norm(c.transform), norm(c.filter), c.objectPosition],
+        got: halves.map((h) => [h.style.transform, h.style.filter, h.style.backgroundPosition]),
+      };
+    }), scope);
+  for (const row of rows) expect(row.ok, `rider start ${route} ${row.key}: the person halves carry the face's crop`, JSON.stringify(row));
+  await resume(page);
+  await waitSide(page, "human");
+  await close(page);
+  await ctx.close();
+}
+
+async function sectionDossier(profileName, side, key) {
+  const ctx = await context(profileName, { side });
+  const page = await open(ctx, "/world", `dossier ${key} ${side} ${profileName}`);
+  await toRing(page);
+  const point = await page.evaluate((k) => {
+    const box = document.querySelector(`.signal-array a.signal[href="/managers/${k}"]`).getBoundingClientRect();
+    return { x: box.x + box.width / 2, y: box.y + box.height / 2 };
+  }, key);
+  if (PROFILES[profileName].phone && engine === "chromium") await page.touchscreen.tap(point.x, point.y);
+  else await page.mouse.click(point.x, point.y);
+  await page.waitForFunction((k) => location.pathname === `/managers/${k}`, key, { timeout: 10000 });
+  await hydrated(page);
+  await page.waitForTimeout(600);
+  const state = await page.evaluate(() => ({
+    part: document.querySelector(".dossier-orbit")?.getAttribute("data-part"),
+    selected: document.querySelector('.dossier-orbit [aria-selected="true"]')?.id ?? null,
+    art: document.querySelector(".dossier-orbit-art")?.getAttribute("src") ?? null,
+  }));
+  const want = side === "rider" ? "form-records" : "dossier-profile";
+  expect(state.part === want && state.selected === `dossier-orbit-tab-${want}`, `dossier ${key} ${side} ${profileName}: opens on ${want}`, JSON.stringify(state));
+  await noOverflow(page, `dossier ${key} ${side} ${profileName}`);
+  await page.evaluate(() => window.scrollTo(0, 0));
+  await page.waitForTimeout(500);
+  if (captureDir) await page.screenshot({ path: join(captureDir, `dossier-${key}-from-${side}-${PROFILES[profileName].width}${engine === "webkit" ? "-webkit" : ""}.png`) });
+  await close(page);
+  await ctx.close();
+}
+
 async function sectionPerf() {
   // A turn under a 4x slower CPU: no long task over 50 ms. Any click on the
   // site wakes phrase-fit's full re-measure 180 ms later (a long task of its
@@ -1098,10 +1187,12 @@ try {
     });
     await run("persist", sectionPersist);
     await run("prehydrate", sectionPrehydrate);
-    await run("cover", sectionCover);
+    await run("cover", async () => {
+      await sectionCover("p390");
+      await sectionCover("d1440");
+    });
     await run("geometry", async () => {
-      await sectionGeometry("p320");
-      await sectionGeometry("p390");
+      for (const profile of ["p320", "p340", "p360", "p375", "p390", "p430"]) await sectionGeometry(profile);
     });
     await run("desktop", sectionDesktop);
     await run("reduce", sectionReduce);
@@ -1109,7 +1200,15 @@ try {
     await run("crop", async () => {
       await sectionCrop("p390");
     });
-    await run("dossier", sectionDossierHuman);
+    await run("dossier", async () => {
+      await sectionDossierHuman();
+      for (const profile of ["p320", "d1440"]) for (const side of ["human", "rider"]) await sectionDossier(profile, side, "reemu");
+      await sectionDossier("p390", "rider", "lejas");
+    });
+    await run("riderstart", async () => {
+      await sectionRiderStart("/world", ".signal-array");
+      await sectionRiderStart("/world/ep/01", ".ep-cast");
+    });
     await run("perf", sectionPerf);
   } else {
     await run("drag", async () => {

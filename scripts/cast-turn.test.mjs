@@ -221,7 +221,7 @@ test("the phone 六詠 ring keeps its approved geometry; the desktop ring its sh
   assert.match(block, /width: calc\(2 \* var\(--tc-rx\)\);\n {4}height: calc\(2 \* var\(--tc-ry\)\);/);
   // Names on plates of the panel's ground; the copy in the free column.
   assert.match(block, /background: rgb\(16 10 30 \/ 0\.94\);/);
-  assert.match(block, /width: 128px;\n {4}translate: 0 -38px;/);
+  assert.match(block, /width: 128px;\n {4}translate: 0 -35\.5px;/);
   // The desktop ring is unchanged: a 660 px circle, 22.5% portraits on 38%.
   const desktop = css.slice(0, css.indexOf("/* ---------- 9. Phones:"));
   assert.match(desktop, /\.signal-array \{\n {2}position: relative;\n {2}display: block;\n {2}width: min\(660px, 100%\);\n {2}height: auto;\n {2}aspect-ratio: 1;/);
@@ -286,6 +286,7 @@ test("the turn's stylesheet: no 3D context, no filter animation, no red; reduced
 test("the route cover lifts the face a turning card shows", () => {
   const gate = read("src/components/load-gate.tsx");
   assert.match(gate, /link\?\.querySelector\("\[data-turn-card\]"\)\n\s*\? \[\.\.\.link\.querySelectorAll<HTMLImageElement>\("img"\)\]\.find\(isShownImage\)/);
+  assert.match(gate, /const rect = visibleRect\(image\.closest\("\.turn-clip"\) \?\? image\);/);
 });
 
 test("EP cast: a turning card keeps its label's text whole; the others render as before", () => {

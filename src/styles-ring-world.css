@@ -2190,7 +2190,7 @@ html[data-family="world"]:not(#r):not(#r):not(#r):not(#r):not(#r)
     > .threat-copy {
     gap: 4px;
     width: 128px;
-    translate: 0 -38px;
+    translate: 0 -35.5px;
   }
 
   html[data-family="world"]:not(#r):not(#r):not(#r):not(#r):not(#r)
@@ -2274,7 +2274,7 @@ html[data-family="world"]:not(#r):not(#r):not(#r):not(#r):not(#r)
     > .threat-copy {
     gap: 3px;
     width: 82px;
-    translate: 0 -11px;
+    translate: 0 calc(-11px - (100vw - 320px) * 0.1);
   }
 
   html[data-family="world"]:not(#r):not(#r):not(#r):not(#r):not(#r)

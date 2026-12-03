@@ -598,7 +598,6 @@ function onPointerEnd(event: PointerEvent) {
   const turn = current;
   if (!turn || !turn.dragging) return;
   const commit = event.type === "pointerup" && turn.progress > DRAG_COMMIT;
-  if (event.type === "pointerup") armWristTurn(onWrist);
   settle(turn, commit);
 }
 

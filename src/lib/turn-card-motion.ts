@@ -178,6 +178,8 @@ export function armWristTurn(onTurn: () => void) {
     try {
       answer = request.call(DeviceMotionEvent);
     } catch {
+      // Not allowed from this event: a later tap may ask.
+      asked = false;
       return;
     }
     Promise.resolve(answer).then(
@@ -192,7 +194,10 @@ export function armWristTurn(onTurn: () => void) {
           // nothing to remember it in
         }
       },
-      () => {},
+      () => {
+        // Rejected (not refused): a later tap may ask again.
+        asked = false;
+      },
     );
     return;
   }

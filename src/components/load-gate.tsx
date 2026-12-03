@@ -586,7 +586,9 @@ function pressedArt(target: Element) {
     : link?.querySelector<HTMLImageElement>("img");
   const image = rider ?? own ?? null;
   if (!image || !image.complete || image.naturalWidth === 0) return null;
-  const rect = visibleRect(image);
+  // A rider face's head crop enlarges its picture inside a round clip: the
+  // lift starts from the medallion, as the person's does.
+  const rect = visibleRect(image.closest(".turn-clip") ?? image);
   if (!rect || rect.w < 64 || rect.h < 64) return null;
   // Mostly scrolled away (a phone's rider art above the open control): the
   // picture still lifts in from there, but the ink closes onto the control.
