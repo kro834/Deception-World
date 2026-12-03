@@ -3,6 +3,7 @@ import { EpisodePage } from "@/components/world/episode-page";
 import { episodePage, isEpisodePageNo } from "@/components/world/episode-pages-data";
 import { DOSSIER_STYLESHEET_LINKS, createWorldHead } from "@/lib/world-head";
 import episodePageCssUrl from "@/styles-episode-page.css?url";
+import turnCardCssUrl from "@/styles-turn-card.css?url";
 
 // One feature page per published episode, outside the World's own layout
 // (`world_` keeps /world/ep/… from nesting under the World home route).
@@ -16,6 +17,8 @@ export const Route = createFileRoute("/world_/ep/$no")({
     const stylesheetLinks = [
       ...DOSSIER_STYLESHEET_LINKS,
       { rel: "stylesheet" as const, href: episodePageCssUrl },
+      // The cast turn (owner 2026-12-03, 手首で裏返す): the cast cards' second side.
+      { rel: "stylesheet" as const, href: turnCardCssUrl },
     ];
     if (!page) {
       return createWorldHead({

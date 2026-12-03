@@ -287,3 +287,15 @@ test("the route cover lifts the face a turning card shows", () => {
   const gate = read("src/components/load-gate.tsx");
   assert.match(gate, /link\?\.querySelector\("\[data-turn-card\]"\)\n\s*\? \[\.\.\.link\.querySelectorAll<HTMLImageElement>\("img"\)\]\.find\(isShownImage\)/);
 });
+
+test("EP cast: a turning card keeps its label's text whole; the others render as before", () => {
+  const page = read("src/components/world/episode-page.tsx");
+  // Cards without a pair keep exactly today's markup.
+  assert.match(page, /<span className="ep-cast-art">\n {8}<img\n {10}src=\{member\.src\}[\s\S]*?<\/span>\n {6}<span className="ep-cast-name">\{member\.label\}<\/span>/);
+  assert.match(page, /const pair = member\.to \? castTurn\(member\) : null;/);
+  const face = read("src/components/turn-card/turn-face.tsx");
+  // The two parts are the label split at its "/": together, the label.
+  assert.match(face, /<span data-turn-part="human">\{parts\[0\]\}<\/span>\n\s*<span data-turn-part="rider">\{parts\[1\]\}<\/span>/);
+  assert.match(face, /\) : \(\n\s*member\.label\n\s*\)\}/);
+  assert.match(read("src/routes/world_.ep.$no.tsx"), /href: episodePageCssUrl \},\n(?: {6}\/\/[^\n]*\n)* {6}\{ rel: "stylesheet" as const, href: turnCardCssUrl \},/);
+});
