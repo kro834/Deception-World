@@ -1033,7 +1033,9 @@
    Six chapter names no longer stand apart on a 320 px bar (形態段階 and
    性能比較 ran together). The sister bars' pattern: the bar keeps the chapter
    in view as a chip, the opener beside it lists every chapter below the bar.
-   The bar's height is unchanged; the targets stay 44 px. */
+   The bar's height is unchanged; the targets stay 44 px. The chip and the
+   opener are the script's (the bar's data-chapters-open is set once it runs):
+   without it the six names keep the row. */
 .tb-page.tb-page .tb-nav-bar .saga-chapter-opener { display: none; }
 @keyframes tb-chapters-drop {
   from { opacity: 0; transform: translateY(-6px) scale(.94); }
@@ -1046,7 +1048,7 @@
   to { opacity: 1; transform: none; }
 }
 @media (max-width: 339.98px) {
-  .tb-page.tb-page .tb-nav-bar .saga-chapter-opener {
+  .tb-page.tb-page .tb-nav-shell[data-chapters-open] .saga-chapter-opener {
     grid-row: 2;
     grid-column: 2;
     display: inline-grid;
@@ -1063,7 +1065,7 @@
     cursor: pointer;
     -webkit-tap-highlight-color: transparent;
   }
-  .tb-page.tb-page .tb-nav-bar .saga-chapter-opener::after {
+  .tb-page.tb-page .tb-nav-shell[data-chapters-open] .saga-chapter-opener::after {
     content: "";
     width: 7px;
     height: 7px;
@@ -1071,23 +1073,23 @@
     border-width: 0 1.5px 1.5px 0;
     transform: translateY(-2px) rotate(45deg);
   }
-  .tb-page.tb-page .tb-nav-bar .saga-chapter-opener[aria-expanded="true"]::after {
+  .tb-page.tb-page .tb-nav-shell[data-chapters-open] .saga-chapter-opener[aria-expanded="true"]::after {
     transform: translateY(2px) rotate(225deg);
   }
-  .tb-page.tb-page .tb-nav-bar .saga-chapter-opener:focus-visible { outline: 2px solid var(--tbt-ice); outline-offset: 2px; }
-  .tb-page.tb-page .tb-chapters { grid-column: 1; width: auto; justify-content: flex-start; }
+  .tb-page.tb-page .tb-nav-shell[data-chapters-open] .saga-chapter-opener:focus-visible { outline: 2px solid var(--tbt-ice); outline-offset: 2px; }
+  .tb-page.tb-page .tb-nav-shell[data-chapters-open] .tb-chapters { grid-column: 1; width: auto; justify-content: flex-start; }
   /* Closed: only the chapter in view, as a chip. */
-  .tb-page.tb-page .tb-nav-shell:not([data-chapters-open="true"]) .tb-chapters a:not([aria-current="location"]):not(:focus-visible) {
+  .tb-page.tb-page .tb-nav-shell[data-chapters-open="false"] .tb-chapters a:not([aria-current="location"]):not(:focus-visible) {
     display: none;
   }
-  .tb-page.tb-page .tb-nav-shell:not([data-chapters-open="true"]) .tb-chapters a:is([aria-current="location"], :focus-visible) {
+  .tb-page.tb-page .tb-nav-shell[data-chapters-open="false"] .tb-chapters a:is([aria-current="location"], :focus-visible) {
     flex: 0 0 auto;
     padding-inline: 18px;
     border: 1px solid rgb(181 210 232 / 42%);
     border-radius: 22px;
     color: #fff;
   }
-  .tb-page.tb-page .tb-nav-shell:not([data-chapters-open="true"]) .tb-chapters a[aria-current="location"]::after { content: none; }
+  .tb-page.tb-page .tb-nav-shell[data-chapters-open="false"] .tb-chapters a[aria-current="location"]::after { content: none; }
   /* Open: every chapter, two to a row, on a panel below the bar. */
   .tb-page.tb-page .tb-nav-shell[data-chapters-open="true"] .tb-chapters {
     position: absolute;
