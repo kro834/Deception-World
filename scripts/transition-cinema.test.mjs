@@ -133,7 +133,7 @@ test("on the still tiers the common skip goes out with the cover's exit", () => 
   assert.match(gate, /gate\.scene && gate\.scene\.tier !== "full" \? " is-still" : ""/);
   assert.match(
     gate,
-    /"--dwc-reveal":\s*gate\.rexonanceCall && gate\.scene\?\.tier !== "full" \? "0ms" : `\$\{gate\.scene\?\.reveal \?\? 180\}ms`/,
+    /"--dwc-reveal":\s*\(\(gate\.rexonanceCall \|\| gate\.farFromCall\) && gate\.scene\?\.tier !== "full"\) \|\|\s*gate\.variant === "cinema"\s*\? "0ms"\s*: `\$\{gate\.scene\?\.reveal \?\? 180\}ms`/,
   );
   const sheet = read("src/styles-route-transitions.css").replace(/\/\*[\s\S]*?\*\//g, "");
   const leaving = /opacity: 0;\s*pointer-events: none;\s*transition: opacity var\(--dwc-reveal, 180ms\) ease-out;/;
