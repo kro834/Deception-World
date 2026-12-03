@@ -44,7 +44,9 @@ const picture = (src: string, pos: string | undefined, srcSet?: string): WordPor
 
 /** The light head: the record's own picture and the name, for pages that export no head. */
 export function lightWordPortalHead(term: WordPortalHeadTerm, pending = false): WordPortalHead {
-  const art = pending ? undefined : pathArt(term.to);
+  // A character page's own picture is the person; a rider's or manager's
+  // path art is the suit, so those fall back to the name alone.
+  const art = pending || !term.to.startsWith("/characters/") ? undefined : pathArt(term.to);
   return {
     key: term.key,
     name: term.name,

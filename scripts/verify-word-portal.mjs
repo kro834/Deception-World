@@ -19,14 +19,20 @@
 import assert from "node:assert/strict";
 import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
-import { chromium } from "playwright";
+import { chromium, webkit } from "playwright";
 import { WORLD_EPISODE_NOTES } from "../src/components/world/world-annex-data.ts";
 
 const base = process.env.BASE_URL || "http://127.0.0.1:8941";
 const phases = (process.env.PHASES || "A,B,C,D").split(",");
 const captureDir = process.env.CAPTURE_DIR || "";
 if (captureDir) mkdirSync(captureDir, { recursive: true });
-const browser = await chromium.launch({ channel: process.env.PW_BROWSER_CHANNEL || "chrome" });
+// PW_ENGINE=webkit runs phase A only (B-D drive touch through Chrome's CDP).
+const engine = process.env.PW_ENGINE === "webkit" ? "webkit" : "chromium";
+const browser =
+  engine === "webkit"
+    ? await webkit.launch()
+    : await chromium.launch({ channel: process.env.PW_BROWSER_CHANNEL || "chrome" });
+if (engine === "webkit") console.log("engine: webkit (phase A only)");
 const failures = [];
 const check = async (label, work) => {
   try {
@@ -886,6 +892,52 @@ async function phaseC() {
     await shot(page, "1440-returned");
   });
 
+  await check("C 1440 every marked name opens onto its own record's head", async () => {
+    await page.goto(`${base}/world#wa-episode-01`);
+    await ready(page);
+    const keys = await page.evaluate(() => [
+      ...new Set([...document.querySelectorAll("a.wp-term")].map((term) => term.dataset.wpTerm)),
+    ]);
+    const missing = [];
+    for (const key of keys.concat("yoake")) {
+      if (key === "yoake") {
+        await page.goto(`${base}/world#wa-episode-03`);
+        await ready(page);
+      }
+      const term = page.locator(`a.wp-term[data-wp-term="${key}"]`).first();
+      await place(page, term, { fraction: 0.45 });
+      await term.focus();
+      await page.keyboard.press("Enter");
+      await page.waitForFunction(
+        () => {
+          const head = document.querySelector(".wp-head");
+          return (
+            head &&
+            !head.classList.contains("is-pending") &&
+            head.querySelector(".wp-head-card img")?.complete
+          );
+        },
+        null,
+        { timeout: 10000 },
+      );
+      const head = await page.evaluate(() => ({
+        numeral: document.querySelector(".wp-head-numeral")?.textContent ?? null,
+        name: document.querySelector(".wp-head-name")?.textContent ?? "",
+        title: document.querySelector(".wp-head-title")?.textContent ?? null,
+        img: document.querySelector(".wp-head-card img")?.getAttribute("src") ?? "",
+      }));
+      const nameOk =
+        head.name.replace(/\s+/g, "") === (await term.textContent()).replace(/\s+/g, "");
+      // 夜明護尊's page exports no head (the light head: his picture and name).
+      if (!nameOk || (key !== "yoake" && (!head.numeral || !head.title)) || !head.img)
+        missing.push(`${key}: ${JSON.stringify(head)}`);
+      await page.keyboard.press("Escape");
+      await page.waitForTimeout(400);
+    }
+    assert.deepEqual(missing, [], "a name fell back to the light head");
+    assert.equal(keys.length, 9, `EP.01 marks nine names (${keys.join(", ")})`);
+  });
+
   await check("C 1440 a partner lands on its own part of the shared dossier", async () => {
     await page.goto(`${base}/world#wa-episode-01`);
     await ready(page);
@@ -985,9 +1037,11 @@ async function phaseD() {
 }
 
 if (phases.includes("A")) await phaseA();
-if (phases.includes("B")) await phaseB();
-if (phases.includes("C")) await phaseC();
-if (phases.includes("D")) await phaseD();
+if (engine === "chromium") {
+  if (phases.includes("B")) await phaseB();
+  if (phases.includes("C")) await phaseC();
+  if (phases.includes("D")) await phaseD();
+}
 await check("console", async () => assert.deepEqual(consoleErrors, []));
 await browser.close();
 if (failures.length) {
