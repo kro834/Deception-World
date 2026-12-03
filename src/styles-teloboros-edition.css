@@ -2215,3 +2215,34 @@
   .tb-page.tb-page .teloboros-specs__dial::after,
   .tb-page.tb-page .teloboros-specs__dial i { display: none; }
 }
+
+/* ---------- The cover's name (2026-12-04) ----------
+   エスクエーサー takes the suit's own light: water-blue through white and
+   violet into the helix's crimson at its last strokes, a star field inside
+   the glyphs and one static streak of the disk across them. ウルトラ shifts
+   the fill toward violet and deepens the crimson. The glints keep to the
+   empty corners of the block, clear of the letters. */
+.tb-page.tb-page .tb-hero .tb-rider-name {
+  background:
+    var(--tb-star-a), var(--tb-star-b), var(--tb-star-c),
+    linear-gradient(104deg, transparent 43%, rgb(255 255 255 / 62%) 48.5%, transparent 54%),
+    linear-gradient(96deg, #74cff4 0%, #c7eeff 26%, #b5a8ff 55%, #f08aa8 80%, #e03a66 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+}
+.tb-page.tb-page .tb-hero[data-form="ultra"] .tb-rider-name {
+  background:
+    var(--tb-star-a), var(--tb-star-b), var(--tb-star-c),
+    linear-gradient(104deg, transparent 43%, rgb(255 255 255 / 62%) 48.5%, transparent 54%),
+    linear-gradient(96deg, #9db2ff 0%, #e4dbff 26%, #a58bff 52%, #e9508a 80%, #c9204e 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+}
+.tb-page.tb-page .tb-hero .tb-rider-name::before {
+  background-image: var(--tb-glint-star), var(--tb-glint-star);
+  background-position: 76% 6%, 99.5% 30%;
+}
+.tb-page.tb-page .tb-hero .tb-rider-name::after {
+  background-image: var(--tb-glint-star), var(--tb-glint-star);
+  background-position: 90% 20%, 100% 99%;
+}
