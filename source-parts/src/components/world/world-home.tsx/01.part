@@ -416,6 +416,9 @@ type EpisodeRecord = {
   pickups?: EpisodePickup[];
 };
 
+/** The next episode, shown after the revealed ones by its title only. */
+const SEALED_EPISODE = { no: "07", title: "RAGNAROK" } as const;
+
 const EPISODES: EpisodeRecord[] = [
   {
     no: "01",
@@ -535,3 +538,4 @@ const EPISODES: EpisodeRecord[] = [
         src: "/character-yoake-mamori.jpeg",
         pos: "50% 12%",
         alt: "夜明護尊",
+        width: 736,
