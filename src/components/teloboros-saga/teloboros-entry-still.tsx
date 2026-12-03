@@ -127,6 +127,14 @@ const TELOBOROS_STAND_IN: CSSProperties = {
     "linear-gradient(180deg, #02060f, #040a18 60%, #02050c)",
   ].join(", "),
 };
+// (Rings only: behind the stage's plane and the figure, above the halves.)
+const TELOBOROS_STAND_IN_RINGS: CSSProperties = {
+  position: "absolute",
+  inset: 0,
+  zIndex: 1,
+  overflow: "hidden",
+  pointerEvents: "none",
+};
 const TELOBOROS_STAND_IN_SVG: CSSProperties = {
   position: "absolute",
   inset: 0,
@@ -161,13 +169,15 @@ function standInRings(width: number, height: number) {
   };
 }
 
-export function TeloborosEntryStandIn() {
+/** `ground={false}`: the rings alone, over the sheet's own ground, for the
+ * one frame between the sheet's arrival and the stage's first drawn rings. */
+export function TeloborosEntryStandIn({ ground = true }: { ground?: boolean }) {
   const [view] = useState(() =>
     typeof window === "undefined" ? { width: 1440, height: 900 } : { width: window.innerWidth, height: window.innerHeight },
   );
   const [stage] = useState(() => standInRings(view.width, view.height));
   return (
-    <span aria-hidden="true" style={TELOBOROS_STAND_IN}>
+    <span aria-hidden="true" style={ground ? TELOBOROS_STAND_IN : TELOBOROS_STAND_IN_RINGS}>
       <svg viewBox={`0 0 ${view.width} ${view.height}`} preserveAspectRatio="none" style={TELOBOROS_STAND_IN_SVG} fill="none" focusable="false">
         <defs>
           <radialGradient id="tbe-stand-in-glow">
