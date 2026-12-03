@@ -89,6 +89,29 @@ async function verifyEpisodeReading(page) {
   assert.equal(await previewTabs.count(), 7);
 }
 
+async function verifyEpisodeGalleryKeyboard(page) {
+  await page.goto(new URL("/world/ep/06#ep-gallery", base).href);
+  await waitForEpisode(page, "06");
+
+  const gallery = page.locator("#ep-gallery");
+  const panel = gallery.getByRole("tabpanel");
+  const tabs = gallery.getByRole("tab");
+  await tabs.first().press("End");
+  await page.waitForFunction(() =>
+    document.querySelector("#ep-gallery [role=tab]:last-child")
+      ?.matches('[aria-selected="true"]:focus'),
+  );
+  await page.keyboard.press("Tab");
+  assert.equal(
+    await panel.getByRole("button", { name: "空を背にのコメントを開く" })
+      .evaluate((button) => button === document.activeElement),
+    true,
+  );
+  const strip = await gallery.getByRole("tablist").boundingBox();
+  const stage = await panel.boundingBox();
+  assert.ok(stage.y + stage.height <= strip.y);
+}
+
 for (const [engine, options, widths] of [
   [chromium, { channel: process.env.PW_BROWSER_CHANNEL ?? "chrome" }, [320, 1440]],
   [webkit, {}, [320, 820]],
@@ -102,6 +125,7 @@ for (const [engine, options, widths] of [
       });
       try {
         await verifyEpisodeReading(page);
+        await verifyEpisodeGalleryKeyboard(page);
         console.log(`${engine.name()} ${width}px: contents, keyboard, teaser, synopsis, Back`);
       } finally {
         await page.close();

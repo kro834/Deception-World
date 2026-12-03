@@ -836,6 +836,8 @@ export function WorldMap({
                       aria-pressed={i === 0}
                       onClick={(e) => choose(nearestNodeId(e, p.id))}
                       onKeyDown={(e) => {
+                        if (e.defaultPrevented || e.altKey || e.ctrlKey || e.metaKey || e.shiftKey)
+                          return;
                         if (e.key === "Enter" || e.key === " ") {
                           e.preventDefault();
                           choose(p.id);

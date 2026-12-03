@@ -558,6 +558,12 @@ export function GalleryPage() {
       ).filter(
         (node) =>
           node.tabIndex >= 0 &&
+          // Closed details can still report rectangles for their controls in
+          // Chromium. Focusing one fails, trapping every Tab on the summary.
+          !node.matches(
+            "details:not([open]) > :not(summary), details:not([open]) > :not(summary) *",
+          ) &&
+          !node.closest("[inert]") &&
           node.getClientRects().length > 0 &&
           getComputedStyle(node).visibility !== "hidden",
       );

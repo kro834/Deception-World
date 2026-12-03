@@ -9,6 +9,15 @@ async function verifyCompactMap(page) {
   await page.goto(base + "/world-map?node=person:yuma");
   const svg = page.locator('.wm-canvas[data-compact="true"] svg');
   await svg.waitFor();
+  // Browser and assistive shortcuts do not navigate the graph.
+  const selected = svg.locator('.wm-node[aria-pressed="true"]');
+  await selected.focus();
+  await page.keyboard.press("Control+End");
+  assert.ok(await selected.evaluate((node) => document.activeElement === node));
+  await page.keyboard.press("Shift+ArrowRight");
+  assert.ok(await selected.evaluate((node) => document.activeElement === node));
+  await page.keyboard.press("End");
+  assert.ok(await svg.locator(".wm-node").last().evaluate((node) => document.activeElement === node));
   const total = await page.locator(".wm-detail li").count();
   const next = page.getByRole("button", { name: "次の接続", exact: true });
   assert.ok(total > 4, "the selected record exercises multiple graph pages");
@@ -165,6 +174,23 @@ try {
     "lightweight",
   );
   assert.equal(await page.evaluate(() => document.documentElement.dataset.worldEffects), "economy");
+  // Modified shortcuts leave the selection alone, plain End moves it.
+  const labKeys = await browser.newPage({ viewport: { width: 320, height: 700 }, reducedMotion: "reduce" });
+  await labKeys.goto(new URL("/transformation-lab", base).href);
+  await labKeys.locator("details").first().evaluate((node) => { node.open = true; });
+  const chipRail = labKeys.locator(".lab-chips").first();
+  const chosen = chipRail.locator('button[aria-pressed="true"]');
+  const initial = await chosen.innerText();
+  await chosen.focus();
+  await labKeys.keyboard.press("Control+End");
+  assert.equal(await chipRail.locator('button[aria-pressed="true"]').innerText(), initial);
+  await labKeys.keyboard.press("Shift+ArrowRight");
+  assert.equal(await chipRail.locator('button[aria-pressed="true"]').innerText(), initial);
+  await labKeys.keyboard.press("End");
+  assert.equal(await chipRail.locator('button[aria-pressed="true"]').innerText(),
+    await chipRail.locator("button").last().innerText());
+  await labKeys.close();
+
   const reduced = await browser.newPage({
     reducedMotion: "reduce",
     viewport: { width: 390, height: 844 },
