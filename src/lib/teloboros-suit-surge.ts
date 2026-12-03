@@ -760,7 +760,7 @@ export class SurgeEngine {
     // A satellite's near cells glow (a sprite each): the bits read as
     // bodies, not dust.
     if (this.sprites.length) {
-      const glow = 6.4 * px;
+      const glow = 3.4 * px;
       front.globalAlpha = Math.min(1, presence * 0.6);
       for (let i = 0; i < live; i += 1) {
         if (this.swarm[i * 8 + 3] !== SATELLITE || (i & 1) === 0) continue;
@@ -1028,19 +1028,19 @@ function sheen() {
   if (context) {
     const band = context.createLinearGradient(0, 0, SHEEN_W, 0);
     band.addColorStop(0, `rgb(${SCAN_BAND} / 0)`);
-    band.addColorStop(0.35, `rgb(${SCAN_BAND} / 0.16)`);
-    band.addColorStop(1, `rgb(${SCAN_BAND} / 0.18)`);
+    band.addColorStop(0.35, `rgb(${SCAN_BAND} / 0.1)`);
+    band.addColorStop(1, `rgb(${SCAN_BAND} / 0.12)`);
     context.globalCompositeOperation = "lighter";
     context.fillStyle = band;
     context.fillRect(0, 0, SHEEN_W, 4);
     // The hot leading edge (the last quarter), then the gold lip.
     const edge = context.createLinearGradient(SHEEN_W * 0.72, 0, SHEEN_W, 0);
     edge.addColorStop(0, `rgb(${SCAN_EDGE} / 0)`);
-    edge.addColorStop(0.3, `rgb(${SCAN_EDGE} / 0.26)`);
-    edge.addColorStop(1, `rgb(${SCAN_EDGE} / 0.28)`);
+    edge.addColorStop(0.3, `rgb(${SCAN_EDGE} / 0.2)`);
+    edge.addColorStop(1, `rgb(${SCAN_EDGE} / 0.24)`);
     context.fillStyle = edge;
     context.fillRect(SHEEN_W * 0.72, 0, SHEEN_W * 0.28, 4);
-    context.fillStyle = `rgb(${SCAN_LIP} / 0.42)`;
+    context.fillStyle = `rgb(${SCAN_LIP} / 0.36)`;
     context.fillRect(SHEEN_W - 5, 0, 5, 4);
   }
   return canvas;
