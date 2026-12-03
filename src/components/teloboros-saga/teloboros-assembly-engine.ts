@@ -4,6 +4,7 @@
  * function of progress, never accumulated frame state. */
 import { PLAYHEAD, ScrollPlayhead } from "../../lib/scroll-playhead.js";
 import { crossfadeImage, startUltraStars } from "./teloboros-ultra.ts";
+import type { TeloborosSurgeLayer } from "./teloboros-suit-surge.ts";
 
 // The page's short name (2026-12-03), the owner's full-width space kept.
 const RIDER_NAME = "レクソナンスサーガ　エスクエーサー";
@@ -128,6 +129,10 @@ function makeEngineRenderer(root: HTMLElement, onReady: (ready: boolean) => void
   let shown = 0;
   let painted = NaN;
   let dispose: (() => void) | null = null;
+  // S-Quasar's surge and crescendo (teloboros-suit-surge.ts, its own copy of
+  // Rexonance's): two canvases about the engine's, drawn at the same
+  // playhead with every frame asked of the engine.
+  let surge: TeloborosSurgeLayer | null = null;
   let released = false;
   let cssWidth = 1;
   let cssHeight = 1;
@@ -155,6 +160,25 @@ function makeEngineRenderer(root: HTMLElement, onReady: (ready: boolean) => void
         if (released) return;
         dispose = engine.mountTeloborosRxEngine(host, () => shown);
         sync();
+        void import("./teloboros-suit-surge.ts").then(
+          (layer) => {
+            if (released) return;
+            const again = () => {
+              painted = NaN;
+              sync();
+            };
+            surge = layer.mountTeloborosSurge(host, {
+              msAt: (progress) => progress * ASSEMBLY_DURATION_MS,
+              chargeMs: 720,
+              pace: "scroll",
+              buildArt: true,
+              onChange: again,
+            });
+            again();
+          },
+          // (Without the layer the engine's own suit-up plays.)
+          () => undefined,
+        );
       },
       () => {
         window.clearTimeout(stalled);
@@ -178,6 +202,7 @@ function makeEngineRenderer(root: HTMLElement, onReady: (ready: boolean) => void
     cssWidth = Math.max(1, box.width);
     cssHeight = Math.max(1, box.height);
     painted = NaN;
+    surge?.resize();
   };
   const draw = (progress: number, _reduced: boolean, detail: boolean) => {
     const p = clampProgress(progress);
@@ -204,6 +229,7 @@ function makeEngineRenderer(root: HTMLElement, onReady: (ready: boolean) => void
     if (p >= 0.999) root.dataset.end = "true";
     else delete root.dataset.end;
     host.dispatchEvent(new Event("rexonance:assembly-frame"));
+    surge?.draw(p);
   };
   resize();
   return {
@@ -219,6 +245,8 @@ function makeEngineRenderer(root: HTMLElement, onReady: (ready: boolean) => void
         if (typeof window.cancelIdleCallback === "function") window.cancelIdleCallback(idle);
         window.clearTimeout(idle);
       }
+      surge?.dispose();
+      surge = null;
       dispose?.();
       dispose = null;
       stage.style.transform = "";

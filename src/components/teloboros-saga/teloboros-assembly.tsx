@@ -52,9 +52,13 @@ export function TeloborosAssembly({ form, onFormChange }: { form: AssemblyForm; 
                   undersuit and the driver stand in until its canvas is drawn. */}
               <div className="tb-assembly__engine" aria-hidden="true" data-form={initialForm.current === "max" ? "standard" : initialForm.current}>
                 <div className="rzn-frame">
+                  {/* S-Quasar's surge and crescendo (teloboros-suit-surge.ts): behind the figure… */}
+                  <canvas className="tbs-surge is-back" width={0} height={0} />
                   <img className="rzn-under" src={TELOBOROS_RX_UNDERSUIT} alt="" width={TELOBOROS_RX_SIZE.width} height={TELOBOROS_RX_SIZE.height} loading="lazy" decoding="async" />
                   <img className="rzn-driver-standin" src={TELOBOROS_RX_DRIVER_STANDIN} alt="" width={TELOBOROS_RX_SIZE.width} height={TELOBOROS_RX_SIZE.height} loading="lazy" decoding="async" />
                   <canvas id={`${id}-canvas`} className="rzn-canvas" width={0} height={0} />
+                  {/* …and in front of it. */}
+                  <canvas className="tbs-surge is-front" width={0} height={0} />
                 </div>
               </div>
             </div>

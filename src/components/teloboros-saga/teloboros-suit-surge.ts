@@ -1,0 +1,437 @@
+import {
+  TELOBOROS_RX_FIGURE,
+  TELOBOROS_RX_MARKS,
+  TELOBOROS_RX_SIZE,
+  TELOBOROS_RX_TILE,
+} from "../../lib/teloboros-rx-suit.ts";
+import {
+  SURGE_BEATS,
+  SURGE_GROUPS,
+  SurgeEngine,
+  createSurgeFrame,
+  scrollFits,
+  scrollLocks,
+  scrollPieceWindows,
+  scrollSurgeFrame,
+  scrollWindows,
+  surgeLive,
+  surgePieces,
+  surgeTier,
+} from "../../lib/teloboros-suit-surge.ts";
+import { REXONANCE_SCROLL_FLAME } from "../../lib/rexonance-field/field-clock.js";
+import { naniteFlameEnvelope } from "../../lib/rexonance-ignition.js";
+import {
+  drawBodyFlame,
+  drawNaniteFlame,
+  prepareBodyFlame,
+  warmNaniteFlame,
+} from "../../lib/teloboros-suit-flame.js";
+import type {
+  CrescendoArt,
+  CrescendoEngine,
+  CrescendoFrame,
+  CrescendoTier,
+} from "../../lib/teloboros-suit-crescendo.ts";
+
+/* S-QUASAR SURGE LAYER — S-Quasar's own copy of the surge parts of Rexonance's
+   layer component (owner, 2026-12-03: 「レクソナンスのアニメーションに使われて
+   いるコードや機能をコピーしてエスクエーサーに流用する」).
+
+   COPIED FROM src/components/rexonance-saga/rexonance-suit-surge.tsx AT
+   COMMIT 3a1419f6 (1283 lines): the canvases and their bleed past the
+   figure (BLEED), the crescendo's on-demand mount with its lines taken from
+   the art in idle time (mountCrescendo, paintSuit), and the scroll layer's
+   frame (the surge's frame, its draw, the crescendo's pass over the same two
+   canvases). A copy, not a share: Rexonance's file is untouched; a later fix
+   there is ported here by hand.
+
+   What is S-Quasar's:
+   - one layer for both scenes. The page's #assembly and the route entry
+     play the same engine on an exact playhead (teloboros-rx-engine.ts), so
+     this layer has no frame loop of its own: the scene that owns the
+     playhead calls `draw(progress, ms)` with each frame it asks of the
+     engine. It therefore pauses with its scene (offscreen, hidden tab), and
+     the same playhead always draws the same frame — forward, back, at rest,
+     under the close-up;
+   - the two clocks are the scene's `msAt` (the time its playhead reaches a
+     progress): the page's play length, the entry's suit clock
+     (teloboros-entry.ts: 0 / 330 / 650 / 1300, the helmet at 1890);
+   - the ignition: the engine's own fire is off for S-Quasar (`fire: false`)
+     and this layer draws S-Quasar's copy of it (teloboros-suit-flame.js) on
+     the same phases and the same closed-form clock — behind the body on the
+     back canvas, over it and on the core on the front one — in S-Quasar's
+     deep blue from its first lick;
+   - the completion's large light is held back where another is due within
+     the second: when the chain's ウルトラ follows (its gathering stars are
+     that light), and when the reader scrubs back and forth over it.
+
+   Not carried over (Rexonance's own): its WebGL skin and the skin's cells
+   and retract, the scroll swarm, the entry's seat cells and camera, the form
+   burst, the leave. S-Quasar's armour is the engine's nanite skin and its
+   change of form is the gathering stars (teloboros-ultra-stars.ts).
+
+   Decorative: aria-hidden canvases that never take input. Full motion only:
+   the still tiers never mount it. */
+
+/** The canvases bleed past the figure's box (the art's own 2 : 3). */
+const BLEED = { left: 0.4, top: 0.14, width: 1.8, height: 1.28 };
+
+type CrescendoLib = typeof import("../../lib/teloboros-suit-crescendo.ts");
+type Crescendo = { lib: CrescendoLib; engine: CrescendoEngine; frame: CrescendoFrame };
+
+/* The armour's lines for the crescendo: one set, taken from the art once in
+   idle time and shared by the entry and the page (the entry never takes
+   them under the cover: it uses a set made before, or none). Released a
+   while after the last layer using it has gone. */
+type SharedArt = { art: CrescendoArt; edge: number; users: number; release: number };
+let sharedArt: SharedArt | null = null;
+let artBuild: Promise<SharedArt | null> | null = null;
+const ART_KEEP_MS = 20_000;
+
+const picture = (source: string) =>
+  new Promise<HTMLImageElement | null>((resolve) => {
+    const image = new Image();
+    image.decoding = "async";
+    image.onload = () => resolve(image);
+    image.onerror = () => resolve(null);
+    image.src = source;
+  });
+
+const idle = () =>
+  new Promise<void>((resolve) => {
+    if (typeof window.requestIdleCallback === "function")
+      window.requestIdleCallback(() => resolve(), { timeout: 600 });
+    else window.setTimeout(resolve, 120);
+  });
+
+const suitOf = (anchors: ReadonlyArray<readonly [number, number]>) => {
+  const pieces = surgePieces();
+  const plates = new Float32Array(pieces.length * 6);
+  pieces.forEach((piece, n) => {
+    // The glint sits on the plate itself (its centre), not on its seam.
+    plates.set([piece.x + piece.w / 2, piece.y + piece.h / 2, piece.x, piece.y, piece.w, piece.h], n * 6);
+  });
+  // Each group's own plates as one region: its lines light only there.
+  const regions = SURGE_GROUPS.map((_, g) => {
+    if (typeof Path2D !== "function") return null;
+    const region = new Path2D();
+    for (const piece of pieces) {
+      if (piece.group !== g) continue;
+      for (let i = 0; i < piece.tiles.length; i += 3)
+        region.rect(piece.tiles[i], piece.tiles[i + 1], TELOBOROS_RX_TILE, TELOBOROS_RX_TILE);
+    }
+    return region;
+  });
+  return {
+    width: TELOBOROS_RX_SIZE.width,
+    height: TELOBOROS_RX_SIZE.height,
+    core: TELOBOROS_RX_MARKS.core,
+    visor: TELOBOROS_RX_MARKS.visor,
+    belt: TELOBOROS_RX_MARKS.belt,
+    anchors,
+    plates,
+    regions,
+  };
+};
+
+/** Takes the lines from the finished figure (the owner's art in the suit's
+ * frame), in idle time. One build a session at most at a time. */
+function buildSharedArt(lib: CrescendoLib, tier: CrescendoTier): Promise<SharedArt | null> {
+  if (sharedArt && sharedArt.edge === tier.edge) return Promise.resolve(sharedArt);
+  if (artBuild) return artBuild;
+  artBuild = (async () => {
+    const figure = await picture(TELOBOROS_RX_FIGURE);
+    if (!figure) return null;
+    await idle();
+    const art = lib.buildCrescendoArt(tier, suitOf([]), (context, w, h) => {
+      context.drawImage(figure, 0, 0, w, h);
+      return true;
+    });
+    if (!art) return null;
+    sharedArt = { art, edge: tier.edge, users: 0, release: 0 };
+    return sharedArt;
+  })()
+    .catch(() => null)
+    .finally(() => {
+      artBuild = null;
+    });
+  return artBuild;
+}
+
+const holdArt = (shared: SharedArt) => {
+  shared.users += 1;
+  if (shared.release) window.clearTimeout(shared.release);
+  shared.release = 0;
+};
+
+const dropArt = (shared: SharedArt) => {
+  shared.users -= 1;
+  if (shared.users > 0 || shared.release) return;
+  shared.release = window.setTimeout(() => {
+    shared.release = 0;
+    if (shared.users > 0 || sharedArt !== shared) return;
+    for (const image of [shared.art.edge, shared.art.rim])
+      if (image && "width" in image && "getContext" in image) {
+        image.width = 0;
+        image.height = 0;
+      }
+    sharedArt = null;
+  }, ART_KEEP_MS);
+};
+
+/** Ahead of an entry (the gate's intent warm-up): the crescendo's chunk and
+ * the armour's lines, so the entry has them before the cover is up. */
+export function warmTeloborosSurge() {
+  if (typeof window === "undefined") return;
+  void import("../../lib/teloboros-suit-crescendo.ts").then(
+    (lib) => {
+      const tier = lib.crescendoTier();
+      if (!tier || !tier.edge) return;
+      void buildSharedArt(lib, tier).then((shared) => {
+        if (!shared) return;
+        // Kept for the entry about to play (and released if none does).
+        holdArt(shared);
+        dropArt(shared);
+      });
+    },
+    () => undefined,
+  );
+}
+
+export type TeloborosSurgeOptions = {
+  /** The scene's clock: the time (ms) its playhead reaches a progress. */
+  msAt: (progress: number) => number;
+  /** How long before the light the charge builds (ms on that clock). */
+  chargeMs: number;
+  /** The completion's speed on that clock (teloboros-suit-crescendo.ts). */
+  pace: "entry" | "scroll";
+  /** Whether the armour's lines may be taken from the art here (never under
+   * the route cover: the entry uses a set made before, or none). */
+  buildArt: boolean;
+  /** Something of the layer arrived after its first frame (the crescendo,
+   * the lines): the scene draws its playhead again. */
+  onChange?: () => void;
+};
+
+export type TeloborosSurgeLayer = {
+  /** The layer at engine progress `q`; `ms` is the scene's clock there
+   * (default `msAt(q)`; the entry passes its own, which runs on past the
+   * end through the reveal). */
+  draw(q: number, ms?: number): void;
+  /** The figure's box changed. */
+  resize(): void;
+  clear(): void;
+  dispose(): void;
+};
+
+/** A scrub that re-enters the completion within this long of its last large
+ * light plays it without that light (the flash rule: one a second). */
+const BLOOM_GAP_MS = 1000;
+/** The completion's large light lasts this long of its own play (ms). */
+const BLOOM_MS = 1080;
+
+/** Mounts the layer on an engine host (an element holding .rzn-frame with
+ * canvas.tbs-surge.is-back before the engine's pictures and
+ * canvas.tbs-surge.is-front after its canvas). Null where it cannot draw. */
+export function mountTeloborosSurge(
+  host: HTMLElement,
+  options: TeloborosSurgeOptions,
+): TeloborosSurgeLayer | null {
+  const frameBox = host.querySelector<HTMLElement>(".rzn-frame");
+  const back = frameBox?.querySelector<HTMLCanvasElement>("canvas.tbs-surge.is-back");
+  const front = frameBox?.querySelector<HTMLCanvasElement>("canvas.tbs-surge.is-front");
+  if (!frameBox || !back || !front) return null;
+  if (typeof back.getContext !== "function" || !back.getContext("2d") || !front.getContext("2d")) return null;
+  for (const canvas of [back, front])
+    Object.assign(canvas.style, {
+      position: "absolute",
+      display: "block",
+      pointerEvents: "none",
+      left: `${-BLEED.left * 100}%`,
+      top: `${-BLEED.top * 100}%`,
+      width: `${BLEED.width * 100}%`,
+      height: `${BLEED.height * 100}%`,
+      // (The engine's own canvases are laid by their sheets; these are not
+      // theirs.)
+      maxWidth: "none",
+      opacity: "1",
+    });
+  const tier = surgeTier();
+  let engine: SurgeEngine | null = new SurgeEngine(back, front, tier);
+  const frame = createSurgeFrame();
+  // The cascade on the scene's clock.
+  const pieceWindows = scrollPieceWindows();
+  const windows = scrollWindows(pieceWindows);
+  const toMs = (values: Float32Array) => Float64Array.from(values, (at) => (at >= 0 ? options.msAt(at) : -1));
+  const lockMs = toMs(scrollLocks(pieceWindows));
+  const fitMs = toMs(scrollFits(pieceWindows));
+  const finalMs = options.msAt(SURGE_BEATS.light);
+  let crescendo: Crescendo | null = null;
+  let art: SharedArt | null = null;
+  let gone = false;
+  let size = "";
+  // The completion's large light: where the playhead last was against it,
+  // and the wall time it last showed.
+  let inBloom = false;
+  let bloomGain = 1;
+  let bloomAt = -Infinity;
+  // "ready": nothing of the layer is still on its way (the crescendo, the
+  // armour's lines, the silhouette) — the playhead's frame is final.
+  let crescendoSettled = false;
+  let figureSettled = false;
+  let pendingArt = false;
+  const arrived = () => {
+    if (gone) return;
+    host.dataset.tbsSurge = crescendoSettled && figureSettled && !pendingArt ? "ready" : "live";
+    options.onChange?.();
+  };
+  const takeArt = (shared: SharedArt | null) => {
+    pendingArt = false;
+    if (gone || !shared || !crescendo || art) return arrived();
+    art = shared;
+    holdArt(shared);
+    crescendo.engine.setArt(shared.art);
+    arrived();
+  };
+  host.dataset.tbsSurge = "live";
+  // The fire's body field, from the undersuit's own silhouette (as the
+  // engine prepared it for its own fire), once its picture is in.
+  const under = frameBox.querySelector<HTMLImageElement>("img.rzn-under");
+  const prepareFire = () => {
+    if (gone || !under?.naturalWidth) return;
+    prepareBodyFlame(under, TELOBOROS_RX_SIZE, window);
+    options.onChange?.();
+  };
+  // The armour's silhouette for the scans (the finished figure, already in
+  // the cache: the engine and the entry's warm-up fetch it).
+  void picture(TELOBOROS_RX_FIGURE).then((figure) => {
+    figureSettled = true;
+    if (!gone && engine && figure) engine.silhouette = figure;
+    arrived();
+  });
+  void warmNaniteFlame(window);
+  if (under?.complete) prepareFire();
+  else under?.addEventListener("load", prepareFire, { once: true });
+  // The crescendo's chunk, on demand; until it arrives (or if it never
+  // does) the surge plays without it.
+  void import("../../lib/teloboros-suit-crescendo.ts").then(
+    (lib) => {
+      const budget = lib.crescendoTier();
+      if (gone || !engine) return;
+      crescendoSettled = true;
+      if (!budget) return arrived();
+      crescendo = {
+        lib,
+        engine: new lib.CrescendoEngine(suitOf(engine.anchors()), budget),
+        frame: lib.createCrescendoFrame(SURGE_GROUPS.length, surgePieces().length),
+      };
+      if (!budget.edge) return arrived();
+      if (sharedArt && sharedArt.edge === budget.edge) return takeArt(sharedArt);
+      if (!options.buildArt) return arrived();
+      pendingArt = true;
+      arrived();
+      void buildSharedArt(lib, budget).then(takeArt);
+    },
+    () => {
+      crescendoSettled = true;
+      arrived();
+    },
+  );
+
+  /* -- draw passes: allocation-free from here -- */
+  const measure = () => {
+    if (size || !engine) return;
+    const width = frameBox.clientWidth;
+    const height = frameBox.clientHeight;
+    if (!width || !height) return;
+    size = "set";
+    engine.resize({
+      width: width * BLEED.width,
+      height: height * BLEED.height,
+      x: width * BLEED.left,
+      y: height * BLEED.top,
+      scale: width / TELOBOROS_RX_SIZE.width,
+    });
+  };
+  const draw = (q: number, at?: number) => {
+    if (gone || !engine) return;
+    measure();
+    if (!size) return;
+    const ms = at === undefined ? options.msAt(q) : at;
+    scrollSurgeFrame(frame, q, ms, windows, pieceWindows, lockMs);
+    const made = crescendo;
+    let pass: CrescendoFrame | null = null;
+    if (made) {
+      pass = made.lib.clockCrescendoFrame(
+        made.frame,
+        ms,
+        fitMs,
+        lockMs,
+        finalMs,
+        options.chargeMs,
+        options.pace === "entry" ? made.lib.CRESCENDO_ENTRY_PACE : made.lib.CRESCENDO_SCROLL_PACE,
+      );
+      const form = host.dataset.form;
+      if (form !== undefined && form !== "standard") {
+        // The chain's next form follows within the second, and its gathering
+        // stars are the large light: the charge eases out, no completion.
+        pass.finale = -1;
+        if (ms >= finalMs) pass.charge = 1 - made.lib.smooth((ms - finalMs) / 160);
+      } else {
+        // One large light a second, however the playhead is scrubbed.
+        const blooming = pass.finale >= 0 && pass.finale < BLOOM_MS;
+        if (blooming && !inBloom) {
+          const wall = performance.now();
+          bloomGain = wall - bloomAt < BLOOM_GAP_MS ? 0 : 1;
+          if (bloomGain) bloomAt = wall;
+        }
+        inBloom = blooming;
+        pass.bloom = bloomGain;
+      }
+    }
+    // The fire, on the engine's own phases (rexonance-resonance.js) and its
+    // playhead clock.
+    const flamePhase = (q - REXONANCE_SCROLL_FLAME.start) / REXONANCE_SCROLL_FLAME.span;
+    const flame = naniteFlameEnvelope(flamePhase);
+    if (flame <= 0 && !surgeLive(frame) && !(pass && made && made.lib.crescendoBusy(pass))) {
+      engine.clear();
+      return;
+    }
+    engine.draw(frame);
+    const layers = engine.layers();
+    if (flame > 0 && layers) {
+      const clock = q * 12;
+      drawBodyFlame(layers.back, TELOBOROS_RX_SIZE, flame, clock, 1, "back", flamePhase, 0);
+      drawNaniteFlame(layers.front, TELOBOROS_RX_MARKS.core, flame, clock, 1, 0);
+      drawBodyFlame(layers.front, TELOBOROS_RX_SIZE, flame, clock, 1, "front", flamePhase, 0);
+    }
+    if (pass && made && layers) made.engine.draw(layers, pass);
+  };
+  /* -- end of the draw passes -- */
+
+  return {
+    draw,
+    resize() {
+      size = "";
+    },
+    clear() {
+      engine?.clear();
+    },
+    dispose() {
+      if (gone) return;
+      gone = true;
+      under?.removeEventListener("load", prepareFire);
+      delete host.dataset.tbsSurge;
+      crescendo?.engine.dispose();
+      crescendo = null;
+      if (art) dropArt(art);
+      art = null;
+      engine?.dispose();
+      engine = null;
+      back.width = 0;
+      back.height = 0;
+      front.width = 0;
+      front.height = 0;
+    },
+  };
+}
