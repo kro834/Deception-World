@@ -391,7 +391,10 @@ test("the layer is mounted by the section's renderer and by the entry, on their 
   assert.match(surgeLayer, /if \(covered\(\)\) return;\s+if \(image\) prepareBodyFlame\(image, TELOBOROS_RX_SIZE, window\);\s+void warmNaniteFlame\(window\);/);
   assert.match(entry, /msAt: teloborosEntryMs/);
   assert.match(entry, /buildArt: false/);
-  assert.match(entry, /else surge\?\.draw\(shown, t\);/);
+  // Until the engine is live only the layer's fire is drawn; the surge
+  // rises after (on the suit clock).
+  assert.match(entry, /if \(live && surgeFrom === null\) surgeFrom = t;/);
+  assert.match(entry, /else surge\?\.draw\(shown, t, surgeFrom === null \? 0 : Math\.min\(1, \(t - surgeFrom\) \/ SURGE_RISE_MS\)\);/);
   // As the cover lifts the layer fades on the compositor: no frame of it is
   // drawn under the reveal, and the completion is never left half lit.
   assert.match(entry, /surge\?\.fade\(SURGE_FADE_MS\);\s+playback\.complete\(\);/);

@@ -29,6 +29,8 @@ const SURGE_FADE_MS = 240;
 /** A layer that joins after the fire's first lick comes up over this long. */
 const SURGE_LATE_MS = 90;
 const SURGE_APPEAR_MS = 160;
+/** The surge's rise once the engine is live (ms on the suit clock). */
+const SURGE_RISE_MS = 240;
 
 const CALL_LINES = TRANSFORMATION_CALL.map((call) => teloborosEntryCallUnits(call));
 
@@ -55,6 +57,10 @@ export function TeloborosEntrySequence({
     let finishing = 0;
     let completed = false;
     let surge: TeloborosSurgeLayer | null = null;
+    // The suit time at which the engine went live: until then only the
+    // layer's fire is drawn (the engine prepares under the cover, and the
+    // layer's canvases must not keep it waiting); the surge comes up after.
+    let surgeFrom: number | null = null;
     const active = () => playback.state === "preparing" || playback.state === "playing";
     void prepareTeloborosEntryStyle().then((loaded) => {
       if (!disposed && loaded) setStyled(true);
@@ -137,8 +143,9 @@ export function TeloborosEntrySequence({
         if (t > SURGE_LATE_MS) surge?.appear(SURGE_APPEAR_MS);
       }
       host.dispatchEvent(new Event("rexonance:assembly-frame"));
+      if (live && surgeFrom === null) surgeFrom = t;
       if (layer.dataset.fallback) surge?.clear();
-      else surge?.draw(shown, t);
+      else surge?.draw(shown, t, surgeFrom === null ? 0 : Math.min(1, (t - surgeFrom) / SURGE_RISE_MS));
       let line = 0;
       TELOBOROS_ENTRY_CALL_AT.forEach((at, index) => {
         if (t >= at) line = index;

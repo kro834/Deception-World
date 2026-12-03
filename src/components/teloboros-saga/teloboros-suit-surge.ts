@@ -333,8 +333,11 @@ export type TeloborosSurgeOptions = {
 
 export type TeloborosSurgeLayer = {
   /** The layer at engine progress `q`; `ms` is the scene's clock there
-   * (default `msAt(q)`; the entry passes its own suit clock). */
-  draw(q: number, ms?: number): void;
+   * (default `msAt(q)`; the entry passes its own suit clock). `presence`
+   * (0–1, default 1) is the surge's own over the engine: the entry holds it
+   * at 0 while the engine is still preparing under the cover — only the
+   * fire is drawn then — and brings it up once the engine is live. */
+  draw(q: number, ms?: number, presence?: number): void;
   /** The figure's box changed. */
   resize(): void;
   clear(): void;
@@ -479,12 +482,14 @@ export function mountTeloborosSurge(
       scale: width / TELOBOROS_RX_SIZE.width,
     });
   };
-  const draw = (q: number, at?: number) => {
+  const draw = (q: number, at?: number, presence = 1) => {
     if (gone || !engine) return;
     measure();
     if (!size) return;
     const ms = at === undefined ? options.msAt(q) : at;
     scrollSurgeFrame(frame, q, ms, windows, pieceWindows, lockMs);
+    engine.quiet = presence <= 0;
+    frame.swarm *= presence < 1 ? Math.max(0, presence) : 1;
     const made = crescendo;
     let pass: CrescendoFrame | null = null;
     if (made) {
