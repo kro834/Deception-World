@@ -20,6 +20,14 @@ export type WristDetectorOptions = {
   crossRatio?: number;
   /** Consecutive samples over the threshold that make a swing. */
   minSamples?: number;
+  /** The angle a swing must turn through over the threshold (°). */
+  minSweep?: number;
+  /** How long a swing must last over the threshold (ms). */
+  minDuration?: number;
+  /** A third swing starting this soon after the reverse one ends makes the
+      motion periodic (an arm swinging while walking), and nothing fires. The
+      turn fires once this much quiet has followed the reverse swing (ms). */
+  settle?: number;
 };
 
 export type WristDetector = {
@@ -34,21 +42,36 @@ export type WristDetector = {
   reset(): void;
 };
 
-/** Pure and allocation-free per sample (a few numbers of state). */
+/** Pure and allocation-free per sample (a few numbers of state).
+    A wrist turn is two swings of the roll, one each way: each must turn
+    through minSweep degrees for minDuration ms over the threshold (a bump or
+    a tremor does not), the first must not itself reverse an earlier swing,
+    and no third swing may follow (walking swings the arm back and forth). */
 export function createWristDetector(options: WristDetectorOptions = {}): WristDetector {
   const threshold = options.threshold ?? 220;
   const span = options.window ?? 500;
   const cooldown = options.cooldown ?? 1000;
   const crossRatio = options.crossRatio ?? 0.6;
   const minSamples = options.minSamples ?? 2;
+  const minSweep = options.minSweep ?? 30;
+  const minDuration = options.minDuration ?? 60;
+  const settle = options.settle ?? 300;
 
+  let lastTime = Number.NaN;
   let runSign = 0;
   let runCount = 0;
   let runPeak = 0;
   let runCross = 0;
   let runStart = 0;
+  let runSweep = 0;
+  let runSpan = 0;
+  // The last swing that qualified, and whether it reversed the one before.
   let swingSign = 0;
   let swingStart = Number.NEGATIVE_INFINITY;
+  let swingChained = false;
+  // A pair waiting for its quiet: the reverse swing's sign, and until when.
+  let pendingSign = 0;
+  let pendingUntil = 0;
   let quietUntil = Number.NEGATIVE_INFINITY;
 
   const clearRun = () => {
@@ -56,18 +79,36 @@ export function createWristDetector(options: WristDetectorOptions = {}): WristDe
     runCount = 0;
     runPeak = 0;
     runCross = 0;
+    runSweep = 0;
+    runSpan = 0;
   };
   const reset = () => {
     clearRun();
+    lastTime = Number.NaN;
     swingSign = 0;
     swingStart = Number.NEGATIVE_INFINITY;
+    swingChained = false;
+    pendingSign = 0;
   };
-  const qualifies = () => runCount >= minSamples && runCross < crossRatio * runPeak;
-  // A run that has ended: remember it as the first swing of a possible turn.
-  const closeRun = () => {
+  const qualifies = () =>
+    runCount >= minSamples &&
+    runCross < crossRatio * runPeak &&
+    runSweep >= minSweep &&
+    runSpan >= minDuration;
+  // A run that has ended (at `time`): a swing if it qualifies.
+  const closeRun = (time: number) => {
     if (runSign !== 0 && qualifies()) {
+      const reverses = swingSign === -runSign && runStart - swingStart <= span;
+      if (pendingSign === -runSign && runStart <= pendingUntil) {
+        // A third swing: periodic motion, not a turn.
+        pendingSign = 0;
+      } else if (reverses && !swingChained && pendingSign === 0) {
+        pendingSign = runSign;
+        pendingUntil = time + settle;
+      }
       swingSign = runSign;
       swingStart = runStart;
+      swingChained = reverses;
     }
     clearRun();
   };
@@ -75,6 +116,10 @@ export function createWristDetector(options: WristDetectorOptions = {}): WristDe
   return {
     reset,
     push(time, alpha, beta, gamma, angle) {
+      // The time this sample stands for (a gap after a pause counts as one
+      // ordinary sample, never as a long sweep).
+      const step = Number.isNaN(lastTime) ? 16 : Math.min(Math.max(time - lastTime, 0), 40);
+      lastTime = time;
       if (time < quietUntil) return false;
       const landscape = Math.abs(Math.round(angle)) % 180 === 90;
       const roll = (landscape ? beta : gamma) ?? 0;
@@ -84,18 +129,25 @@ export function createWristDetector(options: WristDetectorOptions = {}): WristDe
       const size = Math.abs(roll);
       const sign = size >= threshold ? (roll > 0 ? 1 : -1) : 0;
       if (sign !== runSign) {
-        if (runSign !== 0) closeRun();
+        if (runSign !== 0) closeRun(time);
         if (sign !== 0) {
           runSign = sign;
           runStart = time;
         }
       }
-      if (sign === 0) return false;
-      runCount += 1;
-      if (size > runPeak) runPeak = size;
-      if (cross > runCross) runCross = cross;
-      // The reverse swing fires as soon as it qualifies.
-      if (swingSign === -runSign && runStart - swingStart <= span && qualifies()) {
+      if (sign !== 0) {
+        runCount += 1;
+        runSweep += (size * step) / 1000;
+        runSpan += step;
+        if (size > runPeak) runPeak = size;
+        if (cross > runCross) runCross = cross;
+      }
+      // The pair fires once its quiet has passed with no third swing begun.
+      if (
+        pendingSign !== 0 &&
+        time >= pendingUntil &&
+        !(runSign === -pendingSign && runStart <= pendingUntil)
+      ) {
         reset();
         quietUntil = time + cooldown;
         return true;

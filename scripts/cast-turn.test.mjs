@@ -170,24 +170,48 @@ test("the wrist detector fires on a quick roll that reverses, and on nothing els
     for (const [t, a, b, g] of samples) if (detector.push(t, a, b, g, angle)) fired += 1;
     return fired;
   };
-  const roll = (start, rate, n = 3, axis = "gamma", cross = 0) =>
+  // A swing: n samples 16 ms apart (6 at 400°/s turn through 38° in 96 ms).
+  const roll = (start, rate, n = 6, axis = "gamma", cross = 0) =>
     Array.from({ length: n }, (_, i) => {
       const t = start + i * 16;
       return axis === "gamma" ? [t, cross, 0, rate] : [t, cross, rate, 0];
     });
-  assert.equal(feed([...roll(0, 300), ...roll(60, -300)]), 1, "+300 then −300 within 500 ms");
-  assert.equal(feed([...roll(0, -320), ...roll(200, 320)]), 1, "the other direction too");
+  // The quiet after a gesture (the sensor keeps reporting).
+  const still = (start, ms = 400) => Array.from({ length: Math.ceil(ms / 16) }, (_, i) => [start + i * 16, 0, 0, 0]);
+  // A wrist turned over and back: two swings, one each way, then quiet.
+  const turn = (start, rate = 400, axis = "gamma") => [
+    ...roll(start, rate, 6, axis),
+    ...roll(start + 96, -rate, 6, axis),
+    ...still(start + 192),
+  ];
+  assert.equal(feed(turn(0)), 1, "+400 then −400, each through 38° in 96 ms");
+  assert.equal(feed([...roll(0, -420), ...roll(200, 420), ...still(296)]), 1, "the other direction too");
+  assert.equal(feed([...roll(0, 400), ...roll(96, -400)]), 0, "it waits for the quiet after the reverse swing");
   // Walking: ±80°/s on every axis, for two seconds.
   const walking = Array.from({ length: 120 }, (_, i) => [i * 16, 80 * Math.sin(i / 3), 80 * Math.cos(i / 4), 80 * Math.sin(i / 2)]);
   assert.equal(feed(walking), 0, "walking");
-  assert.equal(feed(roll(0, 150, 60)), 0, "a slow tilt, sustained");
-  assert.equal(feed(roll(0, 300, 8)), 0, "a single swing");
-  assert.equal(feed([...roll(0, 300, 3, "gamma", 400), ...roll(60, -300, 3, "gamma", 400)]), 0, "mostly about another axis");
-  assert.equal(feed([...roll(0, 300), ...roll(700, -300)]), 0, "the reverse comes too late");
+  assert.equal(feed([...roll(0, 150, 60), ...still(960)]), 0, "a slow tilt, sustained");
+  assert.equal(feed([...roll(0, 300, 8), ...still(128)]), 0, "a single swing");
+  assert.equal(feed([...roll(0, 400, 6, "gamma", 700), ...roll(96, -400, 6, "gamma", 700), ...still(192)]), 0, "mostly about another axis");
+  assert.equal(feed([...roll(0, 400), ...still(96, 600), ...roll(700, -400), ...still(796)]), 0, "the reverse comes too late");
+  // The behaviour review's jolt (a bump: 250°/s each way for two samples,
+  // about 8° and 32 ms per swing), and short hard flicks.
+  assert.equal(feed([...roll(0, 250, 2), ...roll(32, -250, 2), ...still(64)]), 0, "a 64 ms jolt");
+  assert.equal(feed([...roll(0, 900, 2), ...roll(32, -900, 2), ...still(64)]), 0, "two 32 ms flicks (29° each, too brief)");
+  assert.equal(feed([...roll(0, 300, 3), ...roll(48, -300, 3), ...still(96)]), 0, "three samples at 300°/s (14° each)");
+  // The behaviour review's arm swing (2 Hz, roll peaks of 260°/s) and a
+  // stronger one that every swing qualifies in; then it stops.
+  const swing = (peak, length = 90) => [
+    ...Array.from({ length }, (_, i) => [i * 16, 30, 60 * Math.sin(i / 4), peak * Math.sin((2 * Math.PI * i * 16) / 500)]),
+    ...still(length * 16, 600),
+  ];
+  assert.equal(feed(swing(260)), 0, "an arm swinging at 2 Hz (260°/s)");
+  assert.equal(feed(swing(520)), 0, "an arm swinging at 2 Hz (520°/s), to its last pair");
+  assert.equal(feed(swing(520, 16)), 0, "two and a bit swings, then still");
   const detector = createWristDetector();
-  assert.equal(feed([...roll(0, 300), ...roll(60, -300), ...roll(300, 300), ...roll(360, -300)], { detector }), 1, "a second roll within the cooldown");
-  assert.equal(feed([...roll(0, 300, 3, "beta"), ...roll(60, -300, 3, "beta")], { angle: 90 }), 1, "landscape reads beta");
-  assert.equal(feed([...roll(0, 300, 3, "gamma"), ...roll(60, -300, 3, "gamma")], { angle: 90 }), 0, "landscape ignores gamma");
+  assert.equal(feed([...turn(0), ...turn(600)], { detector }), 1, "a second roll within the cooldown");
+  assert.equal(feed(turn(0, 400, "beta"), { angle: 90 }), 1, "landscape reads beta");
+  assert.equal(feed(turn(0, 400, "gamma"), { angle: 90 }), 0, "landscape ignores gamma");
 });
 
 test("the turn's modules stay off the heavy record modules", () => {
