@@ -34,20 +34,37 @@ export function RecordArtFrame({
   className,
   eager = false,
   slot,
+  sigil,
 }: {
   art: RecordArt;
   title: string;
   className?: string;
   eager?: boolean;
   slot?: RecordArtSlot;
+  /** A record without a picture of its own: a crop of its page's key art,
+   * set as a glass ring sigil over the plate (opt-in, /search). */
+  sigil?: { src?: string; pos?: string };
 }) {
+  const ring = !art.src && sigil?.src ? sigil : undefined;
   return (
     <span
       className={className ? `dxl-art ${className}` : "dxl-art"}
       data-edition={art.edition}
       data-plate={art.src ? undefined : "type"}
+      data-sigil={ring ? "true" : undefined}
       aria-hidden="true"
     >
+      {ring?.src ? (
+        <img
+          className="dxl-sigil"
+          {...recordImage(ring.src, slot ?? slotOf(className))}
+          alt=""
+          loading="lazy"
+          decoding="async"
+          draggable={false}
+          style={ring.pos ? { objectPosition: ring.pos } : undefined}
+        />
+      ) : null}
       {art.src ? (
         <img
           {...recordImage(art.src, slot ?? slotOf(className))}
