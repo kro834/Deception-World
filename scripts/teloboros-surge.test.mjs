@@ -386,7 +386,9 @@ test("the layer is mounted by the section's renderer and by the entry, on their 
   const surgeLayer = read("src/components/teloboros-saga/teloboros-suit-surge.ts");
   assert.match(surgeLayer, /const covered = \(\) => Boolean\(document\.documentElement\.dataset\.routeCover\);/);
   assert.match(surgeLayer, /if \(covered\(\)\) return;\s+surgeKit\(\);/);
-  assert.match(surgeLayer, /if \(!covered\(\)\) prepareBodyFlame\(image, TELOBOROS_RX_SIZE, window\);/);
+  // The fire's field is made before its tables are warmed (no throwaway
+  // field from the authored silhouette), and never under the cover.
+  assert.match(surgeLayer, /if \(covered\(\)\) return;\s+if \(image\) prepareBodyFlame\(image, TELOBOROS_RX_SIZE, window\);\s+void warmNaniteFlame\(window\);/);
   assert.match(entry, /msAt: teloborosEntryMs/);
   assert.match(entry, /buildArt: false/);
   assert.match(entry, /else surge\?\.draw\(shown, t\);/);

@@ -304,12 +304,15 @@ export function warmTeloborosSurge() {
     ),
   );
   void Promise.all(builds).then(drop, drop);
-  // The fire's tables (its noise and its glows) and its body field.
-  void warmNaniteFlame(window);
+  // The fire's body field, then its tables (its noise and its glows). In
+  // that order: warmed without a field, the fire first builds one from its
+  // authored silhouette (Rexonance's body in Rexonance's frame), only for the
+  // undersuit's to replace it.
   void undersuit().then(async (image) => {
-    if (!image) return;
     await idle();
-    if (!covered()) prepareBodyFlame(image, TELOBOROS_RX_SIZE, window);
+    if (covered()) return;
+    if (image) prepareBodyFlame(image, TELOBOROS_RX_SIZE, window);
+    void warmNaniteFlame(window);
   });
 }
 
@@ -418,6 +421,9 @@ export function mountTeloborosSurge(
   const prepareFire = (image: HTMLImageElement | null) => {
     fireSettled = true;
     if (!gone && image?.naturalWidth) prepareBodyFlame(image, TELOBOROS_RX_SIZE, window);
+    // (Its tables after its field: warmed without one, the fire builds a
+    // field from its authored silhouette first, only to be replaced.)
+    if (!gone) void warmNaniteFlame(window);
     arrived();
   };
   // The armour's silhouette for the scans: there already if it was made on
@@ -429,7 +435,6 @@ export function mountTeloborosSurge(
   };
   if (shared.silhouette) takeSilhouette(shared.silhouette);
   else void buildSilhouette().then(takeSilhouette);
-  void warmNaniteFlame(window);
   if (sharedUnder) prepareFire(sharedUnder);
   else void undersuit().then(prepareFire);
   // The crescendo's chunk, on demand; until it arrives (or if it never
