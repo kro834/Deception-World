@@ -989,17 +989,9 @@ html[data-family="world"]
     padding-inline-end: 1rem;
   }
 
-  /* Keep the first headline readable at the fold during its one-shot entrance. */
-  #story.story-section .story-heading h2[data-film-reveal] {
-    transform: none !important;
-    opacity: 1 !important;
-  }
-
-  /* This headline introduces the reading page while it is still at the fold. */
-  #story.story-section .story-heading [data-text-reveal="heading"] .tr-c {
-    animation: none;
-    color: inherit;
-  }
+  /* Design 1203: the poster now takes its full 2:3 on a phone, so the Story
+     headline no longer sits at the fold and types like every other heading
+     (the fold exemptions that held it still are gone). */
 }
 
 @media (forced-colors: active) {
@@ -1668,10 +1660,10 @@ html[data-family="world"]:root
   #top.world-artwork-hero
   .world-stage-controls
   :is(.poster-shuffle, .poster-reset, .poster-lock) {
-  flex: 0 1 auto;
+  flex: none;
   min-width: 44px;
   min-height: 44px;
-  padding-inline: 12px;
+  padding-inline: 10px;
   gap: 6px;
   border: 0;
   border-radius: 999px;
@@ -1698,7 +1690,7 @@ html[data-family="world"]:root
   font-family: var(--world-latin-display);
   font-size: 12px !important;
   font-weight: 600;
-  letter-spacing: 0.08em;
+  letter-spacing: 0.06em;
   white-space: nowrap;
 }
 
@@ -1713,7 +1705,7 @@ html[data-family="world"]:root
   display: inline-flex;
   align-items: center;
   margin-inline-start: auto;
-  padding: 0 14px 0 12px;
+  padding: 0 12px 0 10px;
   border-inline-start: 1px solid rgb(164 226 243 / 18%);
   color: #f0d8a8;
   font-family: var(--world-latin-display);
@@ -1967,7 +1959,7 @@ html[data-family="world"]:root
   body
   main.site-shell.film-edition.mirage-edition.mirage-edition
   > .world-annex:is(#cast-roster, #world-brief, #episode-notes, #glossary, #quotes):not(#dz-p1)
-  :is(.wa-plate, .wa-glossary, .wr-record-index a, .wa-locations li) {
+  :is(.wa-plate, .wa-glossary, .wr-record-index a, .wa-locations) {
   border: 1px solid transparent;
   border-radius: 20px;
   background:
@@ -1978,6 +1970,25 @@ html[data-family="world"]:root
     inset 0 1px 0 rgb(255 255 255 / 12%),
     0 30px 64px -30px rgb(0 3 10 / 95%),
     0 4px 14px -6px rgb(0 3 10 / 60%);
+}
+
+/* The world-files art is a framed print on the same edge. */
+@media (min-width: 1101px) {
+  html[data-family="world"]:root
+    body
+    main.site-shell.film-edition.mirage-edition.mirage-edition
+    > .world-annex#world-brief:not(#dz-p1)
+    .wa-brief-art {
+    border: 1px solid transparent;
+    border-radius: 20px;
+    background:
+      var(--wa-plate-fill) padding-box,
+      var(--wa-plate-edge) border-box;
+    box-shadow:
+      inset 0 1px 0 rgb(255 255 255 / 14%),
+      0 30px 64px -30px rgb(0 3 10 / 95%),
+      0 0 44px -18px rgb(var(--wa-tint-rgb) / 26%);
+  }
 }
 
 /* The episode plates clip without becoming a scroll container, so the art
@@ -2316,6 +2327,17 @@ html[data-family="world"]:root
     radial-gradient(70% 90% at 50% 100%, rgb(34 139 34 / 22%), rgb(10 96 15 / 8%) 48%, transparent 78%),
     radial-gradient(40% 60% at 50% 0%, rgb(240 207 134 / 7%), transparent 70%),
     linear-gradient(180deg, #03050a 0%, #040306 40%, #0b0303 100%);
+}
+
+/* On a phone the control spans the width; the gate stays taller there so
+   the control comes to rest above the floating Zeus button. */
+@media (max-width: 767px) {
+  html[data-family="world"]:root
+    body
+    main.site-shell.film-edition.mirage-edition.mirage-edition
+    > .rw-gate {
+    min-height: min(62svh, 560px);
+  }
 }
 
 /* The control's material: the same ember, a gold-to-green rim, a bevel of
