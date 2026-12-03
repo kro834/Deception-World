@@ -1160,6 +1160,11 @@
   content: "";
 }
 .tb-page.tb-page .tb-rider-name { font-size: clamp(33px, 15.2cqi, 102px); }
+/* Between phone and desktop the column is narrow and tall: the figure keeps a
+   squarer box (the disk scales with it), so the orbits stay clear of the title. */
+@media (min-width: 701px) and (max-width: 1100px) and (min-height: 541px) {
+  .tb-page.tb-page :is(.tb-hero-art, .tb-quasar) { align-self: center; min-height: 0; height: clamp(330px, 47vw, 520px); }
+}
 .tb-page.tb-page .tb-hero-controls { border-top: 0; padding-top: clamp(8px, 1.2vw, 16px); }
 .tb-page.tb-page .tb-form-pick { padding: 3px; border-radius: 999px; background: rgb(3 8 16 / 62%); }
 .tb-page.tb-page .tb-form-pick button { border-radius: 999px; }
@@ -1435,7 +1440,9 @@
 /* The record: a relay network. One trunk, a node for every chapter (the open
    one is a bit, the relay point of the record itself), a branch to every entry. */
 .tb-page.tb-page .teloboros-archive__chapters {
-  --relay-pad: clamp(24px, 3vw, 44px);
+  /* The trunk keeps clear of the site's pulley chain, which hangs its thread
+     and pulley 5 to 22px left of each part. */
+  --relay-pad: clamp(44px, 4vw, 58px);
   --relay-x: 9px;
   --relay-body: clamp(5px, 1.5vw, 19px);
   position: relative;
@@ -1529,20 +1536,36 @@
   .tb-page.tb-page .teloboros-archive__chapter summary::after { background: none; border: 1.5px solid CanvasText; }
 }
 .tb-page.tb-page .teloboros-archive__chapter[open] summary::after {
-  width: 34px;
-  height: 34px;
-  margin: -17px 0 0 -17px;
+  width: 26px;
+  height: 26px;
+  margin: -13px 0 0 -13px;
   background:
     url("/teloboros-saga/bit.webp") center / 78% no-repeat,
     radial-gradient(circle, #0c1830 0 66%, transparent 68%);
   box-shadow: 0 0 0 1.5px #2a79a8, 0 0 0 5px rgb(111 207 242 / 24%);
 }
-/* Phones keep the full reading width: the trunk runs in the page's own gutter. */
+/* Phones keep the full reading width, and the left gutter is the pulley
+   chain's: the trunk runs down the right gutter. */
 @media (max-width: 700px) {
   .tb-page.tb-page .teloboros-archive__chapters { --relay-pad: 0px; --relay-x: -10px; }
-  .tb-page.tb-page .teloboros-archive__chapter summary::after { width: 11px; height: 11px; margin: -5.5px 0 0 -5.5px; box-shadow: 0 0 0 3px rgb(245 248 250 / 90%); }
-  .tb-page.tb-page .teloboros-archive__chapter[open] summary::after { width: 20px; height: 20px; margin: -10px 0 0 -10px; box-shadow: 0 0 0 1px #2a79a8; }
-  .tb-page.tb-page .teloboros-archive__entry::before { width: calc(var(--relay-body) + 6px); }
+  .tb-page.tb-page .teloboros-archive__chapters::before { left: auto; right: var(--relay-x); margin: 0 -.75px 0 0; }
+  .tb-page.tb-page .teloboros-archive__chapter summary::after {
+    left: auto;
+    right: var(--relay-x);
+    width: 11px;
+    height: 11px;
+    margin: -5.5px -5.5px 0 0;
+    box-shadow: 0 0 0 3px rgb(245 248 250 / 90%);
+  }
+  .tb-page.tb-page .teloboros-archive__chapter[open] summary::after { width: 20px; height: 20px; margin: -10px -10px 0 0; box-shadow: 0 0 0 1px #2a79a8; }
+  .tb-page.tb-page .teloboros-archive__entry::before {
+    left: auto;
+    right: calc(var(--relay-x) - var(--relay-body) - 3.5px);
+    width: calc(var(--relay-body) + 8px);
+    background:
+      radial-gradient(circle at calc(100% - 3.5px) 50%, #2a79a8 0 3px, transparent 3.6px),
+      linear-gradient(#2a79a8, #2a79a8) left center / 100% 1px no-repeat;
+  }
 }
 
 /* ---------- Performance: the table as an instrument of velocity ---------- */
