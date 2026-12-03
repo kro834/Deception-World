@@ -377,7 +377,13 @@ async function sectionDrag(profileName) {
   const ctx = await context(profileName);
   const page = await open(ctx, "/world", `drag ${profileName}`);
   await toRing(page);
-  const reach = await page.evaluate(() => Math.max(120, window.innerWidth * 0.34));
+  // The engine's reach: two cards wide, a third of the screen at most.
+  const reach = await page.evaluate(() => {
+    const card = document.querySelector(".signal-array [data-turn-card]")?.closest(".signal");
+    const width = card ? card.getBoundingClientRect().width : 0;
+    const most = window.innerWidth * 0.34;
+    return Math.max(120, width > 0 ? Math.min(2 * width, most) : most);
+  });
   const edge = await edgeBox(page, 0);
   if (!edge) {
     fail(`drag ${profileName}: the ring has edges`);
@@ -919,9 +925,22 @@ async function roll(page, sequence) {
     }
   }, sequence);
 }
-const TURN_ROLL = [[0, 0, 300], [0, 0, 320], [0, 0, 300], [0, 0, -300], [0, 0, -320], [0, 0, -300], [0, 0, 0]];
+// A wrist turned over and back (each swing about 38° in 96 ms), then the
+// quiet the detector waits for (no third swing: not an arm swinging).
+const QUIET = Array.from({ length: 25 }, () => [0, 0, 0]);
+const TURN_ROLL = [
+  ...[260, 420, 520, 520, 420, 260].map((g) => [0, 0, g]),
+  ...[-260, -420, -520, -520, -420, -260].map((g) => [0, 0, g]),
+  ...QUIET,
+];
 const WALKING = Array.from({ length: 60 }, (_, i) => [80 * Math.sin(i / 3), 70 * Math.cos(i / 4), 80 * Math.sin(i / 2)]);
 const TILT = Array.from({ length: 40 }, () => [0, 0, 150]);
+// The behaviour review's jolt (a bump) and arm swing (2 Hz, 260°/s peaks).
+const JOLT = [[0, 0, 250], [0, 0, 250], [0, 0, -250], [0, 0, -250], ...QUIET];
+const ARM_SWING = [
+  ...Array.from({ length: 90 }, (_, i) => [30, 60 * Math.sin(i / 4), 260 * Math.sin((2 * Math.PI * i * 16) / 500)]),
+  ...QUIET,
+];
 
 async function sectionWrist() {
   // Android / Chrome: no permission call.
@@ -939,6 +958,10 @@ async function sectionWrist() {
     await roll(page, TILT);
     await page.waitForTimeout(1200);
     expect((await sideOf(page)).attr === "rider", "wrist: walking and a slow tilt turn nothing");
+    await roll(page, JOLT);
+    await roll(page, ARM_SWING);
+    await page.waitForTimeout(1200);
+    expect((await sideOf(page)).attr === "rider", "wrist: a jolt and an arm swinging at 2 Hz turn nothing");
     await roll(page, TURN_ROLL);
     expect((await waitSide(page, "human")) === "human", "wrist: a quick roll that reverses turns the cast (synthetic events)");
     // Off screen: the listener rests.
@@ -1068,6 +1091,239 @@ async function sectionDossier(profileName, side, key) {
   await page.evaluate(() => window.scrollTo(0, 0));
   await page.waitForTimeout(500);
   if (captureDir) await page.screenshot({ path: join(captureDir, `dossier-${key}-from-${side}-${PROFILES[profileName].width}${engine === "webkit" ? "-webkit" : ""}.png`) });
+  await close(page);
+  await ctx.close();
+}
+
+/* ------------------------------------------------ review fixes (12-04) */
+
+/** Behaviour review F1: a portrait tapped mid-turn opens its file on the side
+    the cast lands on, and the stored side agrees (before and after reload). */
+async function sectionMidTurn(profileName) {
+  const ctx = await context(profileName);
+  const page = await open(ctx, "/world", `mid-turn tap ${profileName}`);
+  await toRing(page);
+  await page.evaluate(() => document.querySelector("[data-turn-edge]")?.click());
+  await page.waitForTimeout(350);
+  const live = await page.evaluate(() => Boolean(document.querySelector("[data-turn-live]")));
+  const point = await page.evaluate(() => {
+    const box = document.querySelector('.signal-array a.signal[href="/managers/opus"]').getBoundingClientRect();
+    return { x: box.x + box.width * 0.4, y: box.y + box.height * 0.45 };
+  });
+  if (PROFILES[profileName].phone && engine === "chromium") await page.touchscreen.tap(point.x, point.y);
+  else await page.mouse.click(point.x, point.y);
+  await page.waitForFunction(() => location.pathname === "/managers/opus", null, { timeout: 10000 }).catch(() => {});
+  await hydrated(page);
+  await page.waitForTimeout(800);
+  const read = () =>
+    page.evaluate((key) => ({
+      path: location.pathname,
+      part: document.querySelector(".dossier-orbit")?.getAttribute("data-part") ?? null,
+      side: document.documentElement.getAttribute("data-side"),
+      stored: localStorage.getItem(key),
+    }), SIDE_KEY);
+  const first = await read();
+  const agrees = (state) =>
+    state.path === "/managers/opus" &&
+    (state.stored === "rider" ? state.side === "rider" && state.part === "form-records" : state.side === "human" && state.part === "dossier-profile");
+  expect(live, `mid-turn tap ${profileName}: the tap came mid-turn`);
+  expect(agrees(first), `mid-turn tap ${profileName}: the file opens on the stored side's part`, JSON.stringify(first));
+  await page.reload({ waitUntil: "load" });
+  await hydrated(page);
+  await page.waitForTimeout(600);
+  const again = await read();
+  expect(agrees(again) && again.part === first.part, `mid-turn tap ${profileName}: a reload opens the same part`, JSON.stringify(again));
+  await close(page);
+  await ctx.close();
+}
+
+/** Behaviour review F4: on the economy tier a sideways drag on an edge swaps
+    the cast (a plain swap, nothing animates). */
+async function sectionEconomyDrag() {
+  const ctx = await context("p390", { economy: true });
+  const page = await open(ctx, "/world", "economy drag p390");
+  await toRing(page);
+  const edge = await edgeBox(page, 0);
+  const before = await page.evaluate(() => window.__turnAnimates);
+  const cdp = engine === "chromium" ? await ctx.newCDPSession(page) : null;
+  if (cdp) {
+    await cdp.send("Input.dispatchTouchEvent", { type: "touchStart", touchPoints: [{ x: edge.x, y: edge.y }] });
+    for (let step = 1; step <= 8; step += 1) {
+      await cdp.send("Input.dispatchTouchEvent", { type: "touchMove", touchPoints: [{ x: edge.x - step * 18, y: edge.y + step * 0.4 }] });
+      await page.waitForTimeout(30);
+    }
+    await cdp.send("Input.dispatchTouchEvent", { type: "touchEnd", touchPoints: [] });
+  }
+  await page.waitForTimeout(400);
+  const after = await page.evaluate(() => [document.documentElement.getAttribute("data-side"), window.__turnAnimates, Boolean(document.querySelector("[data-turn-live]"))]);
+  expect(after[0] === "rider" && after[1] === before && !after[2], "economy drag p390: a sideways drag swaps the cast, nothing animates", JSON.stringify(after));
+  await close(page);
+  await ctx.close();
+}
+
+/** Code review 1: a press on an edge whose release falls outside the group
+    leaves nothing behind; a pointer moving over the cast with no button
+    turns nothing, and the next press works. Behaviour review F5: on a
+    desktop the drag follows the pointer at the card's own scale. */
+async function sectionDesktopPointer() {
+  const ctx = await context("d1440");
+  const page = await open(ctx, "/world/ep/01", "desktop pointer d1440");
+  await toCast(page);
+  const edge = await page.evaluate(() => {
+    const box = document.querySelector(".ep-cast [data-turn-edge]").getBoundingClientRect();
+    const card = document.querySelector(".ep-cast li").getBoundingClientRect();
+    return { x: box.x + box.width / 2, y: box.y + box.height / 2, cardLeft: card.left, cardWidth: card.width };
+  });
+  await page.mouse.move(edge.x, edge.y);
+  await page.mouse.down();
+  await page.mouse.move(1430, edge.y - 300, { steps: 1 });
+  await page.mouse.up();
+  await page.mouse.move(edge.cardLeft + 10, edge.y, { steps: 1 });
+  for (let step = 1; step <= 6; step += 1) {
+    await page.mouse.move(edge.cardLeft + 10 + step * 30, edge.y, { steps: 1 });
+    await page.waitForTimeout(30);
+  }
+  await page.waitForTimeout(300);
+  const stale = await page.evaluate(() => [document.documentElement.getAttribute("data-side"), Boolean(document.querySelector("[data-turn-live]"))]);
+  expect(stale[0] === "human" && !stale[1], "desktop pointer d1440: a release outside the cast leaves no drag behind", JSON.stringify(stale));
+  // The next drag: one card's width leftwards lifts the first card past
+  // upright (the reach is two cards, not a third of the screen).
+  await page.mouse.move(edge.x, edge.y);
+  await page.mouse.down();
+  for (let step = 1; step <= 8; step += 1) {
+    await page.mouse.move(edge.x - (edge.cardWidth * step) / 8, edge.y, { steps: 1 });
+    await page.waitForTimeout(30);
+  }
+  const angle = (await leafAngles(page, ".ep-cast"))[0];
+  await page.mouse.up();
+  const side = await waitSide(page, "rider");
+  expect(angle >= 90, `desktop pointer d1440: a drag of one card's width lifts the page past upright (card ${Math.round(edge.cardWidth)} px)`, `angle ${angle}`);
+  expect(side === "rider", "desktop pointer d1440: and released there it turns the cast", String(side));
+  await close(page);
+  await ctx.close();
+}
+
+/** Code review 2: on the rider side Back to the file's first entry returns
+    to 変身記録, the part it opened on. */
+async function sectionDossierBack() {
+  const ctx = await context("p390", { side: "rider" });
+  const page = await open(ctx, "/managers/reemu", "dossier back p390 rider");
+  await page.waitForTimeout(500);
+  const part = () => page.evaluate(() => document.querySelector(".dossier-orbit")?.getAttribute("data-part") ?? null);
+  const opened = await part();
+  const other = await page.evaluate(() =>
+    [...document.querySelectorAll('.dossier-orbit [role="tab"]')]
+      .map((tab) => tab.id.replace("dossier-orbit-tab-", ""))
+      .find((id) => id !== "form-records" && id !== "dossier-profile" && document.getElementById(id)),
+  );
+  await page.evaluate((id) => (location.hash = `#${id}`), other);
+  await page.waitForTimeout(700);
+  const moved = await part();
+  await page.evaluate(() => history.back());
+  await page.waitForTimeout(900);
+  const back = await part();
+  expect(opened === "form-records" && moved === other && back === "form-records", "dossier back p390 rider: Back to the first entry shows 変身記録 again", JSON.stringify({ opened, other, moved, back }));
+  await close(page);
+  await ctx.close();
+}
+
+/** Behaviour review F6: the two names never show over each other. */
+async function sectionNames() {
+  const ctx = await context("p390");
+  const page = await open(ctx, "/world", "names p390");
+  await toRing(page);
+  const worst = await page.evaluate(async () => {
+    const cards = [...document.querySelectorAll(".signal-array > .signal:has(> .turn-face)")].map((signal) => [
+      signal.querySelector(":scope > b:not(.turn-name)"),
+      signal.querySelector(":scope > b.turn-name"),
+    ]);
+    document.querySelector("[data-turn-edge]")?.click();
+    let max = 0;
+    let frames = 0;
+    const end = performance.now() + 1600;
+    await new Promise((resolve) => {
+      const tick = () => {
+        frames += 1;
+        for (const [a, b] of cards) {
+          const both = Math.min(Number(getComputedStyle(a).opacity), Number(getComputedStyle(b).opacity));
+          if (getComputedStyle(a).visibility !== "hidden" && getComputedStyle(b).visibility !== "hidden" && both > max) max = both;
+        }
+        if (performance.now() < end) requestAnimationFrame(tick);
+        else resolve();
+      };
+      requestAnimationFrame(tick);
+    });
+    return { max, frames };
+  });
+  expect(worst.max <= 0.02 && worst.frames > 20, "names p390: the person's and the rider's names never show together mid-turn", JSON.stringify(worst));
+  await waitSide(page, "rider");
+  await close(page);
+  await ctx.close();
+}
+
+/** Behaviour review F2: the rider side's gold rim on II to VI, none at rest
+    on the person side, none on ゼウス. */
+async function sectionRim() {
+  for (const side of ["human", "rider"]) {
+    const ctx = await context("p390", { side });
+    const page = await open(ctx, "/world", `rim ${side} p390`);
+    await toRing(page);
+    const rims = await page.evaluate(() => ({
+      zeus: document.querySelector('.signal-array > .signal[href="/managers/zeus"] .turn-rim, .signal-array > .signal:first-child .turn-rim') !== null,
+      opacity: [...document.querySelectorAll(".signal-array > .signal > .turn-rim")].map((rim) => getComputedStyle(rim).opacity),
+    }));
+    const want = side === "rider" ? "1" : "0";
+    expect(!rims.zeus && rims.opacity.length === 5 && rims.opacity.every((o) => o === want), `rim ${side} p390: II to VI ${side === "rider" ? "gold" : "glass"}, ゼウス glass`, JSON.stringify(rims));
+    await close(page);
+    await ctx.close();
+  }
+}
+
+/** Behaviour review F3 and F3b: the phone copy keeps the approved picture's
+    phrase lines in both engines, and at 320-360 px II's name sits between
+    the copy's first two lines, not on either's line. */
+async function sectionCopy(profileName) {
+  const ctx = await context(profileName);
+  const page = await open(ctx, "/world", `copy ${profileName}`);
+  await toRing(page);
+  const state = await page.evaluate(() => {
+    const p = document.querySelector("#manager-archive > .threat-copy > p");
+    const range = document.createRange();
+    const lines = [];
+    let top = null;
+    const walk = (node) => {
+      for (const child of node.childNodes) {
+        if (child.nodeType !== 3) {
+          walk(child);
+          continue;
+        }
+        for (let i = 0; i < child.length; i += 1) {
+          range.setStart(child, i);
+          range.setEnd(child, i + 1);
+          const box = range.getBoundingClientRect();
+          if (top === null || Math.abs(box.top - top) > 3) lines.push({ text: "", centre: (box.top + box.bottom) / 2 });
+          top = box.top;
+          lines.at(-1).text += child.data[i];
+        }
+      }
+    };
+    walk(p);
+    const name = document.querySelectorAll(".signal-array > .signal")[1].querySelector(":scope > b:not(.turn-name)");
+    range.selectNodeContents(name);
+    const box = range.getBoundingClientRect();
+    return { lines, nameCentre: (box.top + box.bottom) / 2, overflow: p.scrollWidth > p.clientWidth };
+  });
+  const width = PROFILES[profileName].width;
+  const expected =
+    width <= 360
+      ? ["最上位管理人、", "六詠。六つの", "個体記録を", "照合できます。"]
+      : ["最上位管理人、六詠。", "六つの個体記録を", "照合できます。"];
+  const lines = state.lines.map((line) => line.text);
+  expect(JSON.stringify(lines) === JSON.stringify(expected) && !state.overflow, `copy ${profileName}: the approved phrase lines`, lines.join(" / "));
+  if (width <= 360) {
+    const nearest = Math.min(...state.lines.map((line) => Math.abs(line.centre - state.nameCentre)));
+    expect(nearest >= 5, `copy ${profileName}: II's name sits between two lines of the copy`, `nearest ${nearest.toFixed(1)} px`);
+  }
   await close(page);
   await ctx.close();
 }
@@ -1210,6 +1466,16 @@ try {
       await sectionRiderStart("/world/ep/01", ".ep-cast");
     });
     await run("perf", sectionPerf);
+    await run("fixes", async () => {
+      await sectionMidTurn("p390");
+      await sectionMidTurn("d1440");
+      await sectionEconomyDrag();
+      await sectionDesktopPointer();
+      await sectionDossierBack();
+      await sectionNames();
+      await sectionRim();
+      for (const profile of ["p320", "p340", "p360", "p390", "p430"]) await sectionCopy(profile);
+    });
   } else {
     await run("drag", async () => {
       await sectionDrag("d1440");
@@ -1230,6 +1496,12 @@ try {
     await run("crop", async () => {
       await sectionCrop("p390");
       await sectionCrop("d1440");
+    });
+    await run("fixes", async () => {
+      await sectionMidTurn("d1440");
+      await sectionDossierBack();
+      await sectionRim();
+      for (const profile of ["p320", "p340", "p360", "p390", "p430"]) await sectionCopy(profile);
     });
   }
 } finally {
