@@ -2456,3 +2456,10 @@
 @media (forced-colors: active) {
   .tb-page.tb-page .tb-final-impact { display: none; }
 }
+
+/* ---------- Rhythm (2026-12-04) ----------
+   The values lead the form's words; the bands under the finisher's last line
+   and under the table's notes close up (the limb below already gives air). */
+.tb-page.tb-page .tb-forms__panel .tb-forms__figures { margin: clamp(16px, 2vw, 28px) 0 clamp(6px, 1vw, 14px); }
+.tb-page.tb-page .tb-finishers { padding-bottom: clamp(26px, 3.4vw, 52px); }
+.tb-page.tb-page .tb-instrument-band > .teloboros-specs { padding-bottom: clamp(34px, 4.4vw, 64px); }

@@ -184,8 +184,10 @@ export function TeloborosForms({ form, onFormChange }: { form: TeloborosForm; on
           </div>
           <div className="tb-forms__panel" role="tabpanel" id="tb-forms-panel" aria-labelledby={`tb-forms-tab-${form}`} tabIndex={0} key={form}>
             <h3 className="tb-forms__name"><FormName form={form} /></h3>
-            {FORM_COPY[form].paragraphs.map((paragraph) => <p key={paragraph}>{paragraph}</p>)}
+            {/* The values come before the words: ウルトラ's longer text no
+                longer pushes them under the fold. */}
             <Figures form={form} />
+            {FORM_COPY[form].paragraphs.map((paragraph) => <p key={paragraph}>{paragraph}</p>)}
           </div>
         </div>
         {/* Opt-in, as on Rexonance: the closed drawer asks for no picture. */}
