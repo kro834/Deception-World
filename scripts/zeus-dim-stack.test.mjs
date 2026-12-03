@@ -11,7 +11,7 @@ const zeus = read("src/components/zeus-button.tsx");
 const elevation = read("src/styles-chrome-elevation.css");
 
 test("the button reads whether its resting spot covers body text, once per placement", () => {
-  assert.match(zeus, /const ZEUS_PROSE_SELECTOR =\s*"\.dw-prose, \[data-prose\], p, li, dd, blockquote, figcaption";/);
+  assert.match(zeus, /const ZEUS_PROSE_SELECTOR =\s*"\.dw-prose, \[data-prose\], p, li, dd, q, blockquote, figcaption";/);
   assert.match(zeus, /function readOverProse\(button: HTMLElement, box: ZeusRect\): boolean \{/);
   // Inside the placement's move, from the spot it rests on.
   const move = zeus.slice(zeus.indexOf("const move = () => {"), zeus.indexOf("const travel = Math.hypot("));
