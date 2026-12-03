@@ -1,7 +1,9 @@
 import {
+  useCallback,
   useEffect,
   useRef,
   useState,
+  type ComponentProps,
   type CSSProperties,
   type KeyboardEvent,
   type PointerEvent,
@@ -187,6 +189,39 @@ function imageProps(art: Artwork) {
         ...posterImage(art.src),
         sizes,
       };
+}
+
+/* A picture whose sources are set only when React commits it. On the first
+   visit React builds the deck twice (the first render is interrupted and
+   thrown away, never inserted). Chrome keeps any never-inserted <img> that
+   has a srcset alive through a viewport listener on the document's media
+   query matcher, and with it the whole discarded copy (~245 nodes held for
+   the life of the document); on a slow network an eager <img> with a pending
+   request holds it too. A ref runs only for the committed copy, so the
+   thrown-away one never gets a source; the committed one gets sizes, srcset
+   and src in the order React itself sets them, in the same commit. */
+function CommittedImage({
+  src,
+  srcSet,
+  sizes,
+  imageRef,
+  ...props
+}: Omit<ComponentProps<"img">, "ref"> & { imageRef?: RefObject<HTMLImageElement | null> }) {
+  const attach = useCallback(
+    (node: HTMLImageElement | null) => {
+      if (imageRef) imageRef.current = node;
+      if (!node) return;
+      const set = (name: string, value: string | undefined) => {
+        if (value === undefined) node.removeAttribute(name);
+        else if (node.getAttribute(name) !== value) node.setAttribute(name, value);
+      };
+      set("sizes", sizes);
+      set("srcset", srcSet);
+      set("src", src);
+    },
+    [src, srcSet, sizes, imageRef],
+  );
+  return <img {...props} ref={attach} />;
 }
 
 function DeckLink({
@@ -693,7 +728,7 @@ export function CommandDeck({ onReplay }: { onReplay?: () => void }) {
                   selectScene(index);
                 }}
               >
-                <img
+                <CommittedImage
                   className="command-deck-work-cover"
                   src={`/work-posters/${item.id}-1-384.webp`}
                   srcSet={`/work-posters/${item.id}-1-112.webp 112w, /work-posters/${item.id}-1-384.webp 384w`}
@@ -725,9 +760,9 @@ export function CommandDeck({ onReplay }: { onReplay?: () => void }) {
                 </span>
                 {item.id === "world" && (
                   <span className="command-deck-logo-panel" aria-hidden="true">
-                    <img
+                    <CommittedImage
                       {...OPENING_LOGO_FIRST}
-                      ref={logoRef}
+                      imageRef={logoRef}
                       sizes="(max-width: 659px) 52px, 66px"
                       alt=""
                       width="1536"
@@ -757,6 +792,17 @@ export function CommandDeck({ onReplay }: { onReplay?: () => void }) {
               variant="home"
               className="command-deck-artwork-stage"
               artwork={{ ...artwork, ...imageProps(artwork), id: `${scene.id}-${artIndex}` }}
+              renderArtwork={(item) => (
+                <CommittedImage
+                  src={item.src}
+                  srcSet={item.srcSet}
+                  sizes={item.sizes ?? "(min-width: 960px) 65vw, 100vw"}
+                  width={item.width}
+                  height={item.height}
+                  alt={item.alt}
+                  decoding="async"
+                />
+              )}
               controls={
                 <div className="command-deck-frame-tools">
                   <div
@@ -777,7 +823,7 @@ export function CommandDeck({ onReplay }: { onReplay?: () => void }) {
                           disabled={!interactive}
                           onClick={() => selectArt(index)}
                         >
-                          <img
+                          <CommittedImage
                             src={`/work-posters/${scene.id}-${index + 1}-112.webp`}
                             alt=""
                             width={item.width}
