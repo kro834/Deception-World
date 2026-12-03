@@ -1,9 +1,23 @@
 import { useEffect, useRef, useState } from "react";
 import type { EntryPlayback } from "@/lib/entry-playback";
-import { TELOBOROS_ENTRY_CALL_AT, teloborosEntryCallUnits, teloborosEntryMs, teloborosEntryProgress, TELOBOROS_ENTRY_END_MS, TELOBOROS_ENTRY_LIVE_WAIT_MS } from "@/lib/teloboros-entry";
+import {
+  layoutTeloborosRing,
+  TELOBOROS_ENTRY_CALL_AT,
+  TELOBOROS_ENTRY_END_MS,
+  TELOBOROS_ENTRY_FLOW,
+  TELOBOROS_ENTRY_JET,
+  TELOBOROS_ENTRY_LIVE_WAIT_MS,
+  TELOBOROS_ENTRY_RING_STEP,
+  teloborosEntryCallUnits,
+  teloborosEntryMs,
+  teloborosEntryPlane,
+  teloborosEntryProgress,
+  teloborosEntryStations,
+} from "@/lib/teloboros-entry";
+import { TELOBOROS_STAGE_BITS, TELOBOROS_STAGE_REACH, teloborosEntryAdvance, teloborosEntryStageArt } from "@/lib/teloboros-entry-stage";
 import { TELOBOROS_RX_DRIVER_STANDIN, TELOBOROS_RX_FIGURE, TELOBOROS_RX_SIZE, TELOBOROS_RX_UNDERSUIT } from "@/lib/teloboros-rx-suit";
 import { TRANSFORMATION_CALL } from "./teloboros-record";
-import { prepareTeloborosEntryStyle } from "./teloboros-entry-style";
+import { prepareTeloborosEntryStyle, teloborosEntryStyleReady } from "./teloboros-entry-style";
 import type { TeloborosSurgeLayer } from "./teloboros-suit-surge";
 
 /* S-Quasar — the entry suit-up under the route cover (owner,
@@ -22,7 +36,21 @@ import type { TeloborosSurgeLayer } from "./teloboros-suit-surge";
    light and the completion on it. The cover lifts 120 ms after the light:
    as it does, the layer's two canvases fade out on the compositor (no
    frame of it is drawn under the reveal, where the destination renders, and
-   nothing is left half lit). */
+   nothing is left half lit).
+
+   The loading screen around it (owner, 2026-12-04: 「読み込み画面も…今までにない
+   デザインとアニメーションにして」) is 降着活字: the figure stands at the core of a
+   tilted accretion plane, and the owner's calls are the disc — each call
+   lies on the near arc as type set in the plane, water-blue on the limb
+   that approaches and crimson on the one that recedes, and a beat relays the
+   ring one station round, one way only (the record's 単方向 bridge and its
+   閉路環流: what circulates never stops). The charge has no number: the disc
+   turns faster with every call, one more of the five bits lights, and the
+   jet through the core lengthens until it reaches the screen's edges. The
+   cover closes on the jet's axis and opens along it. All of it is moved by
+   the compositor (transforms and opacity set once a beat; the turning, the
+   arrival and the reveal are animations), so the ring keeps turning while
+   the engine mounts and while the destination renders. Decorative, wordless. */
 
 /** The layer's fade as the cover lifts (ms; the reveal is 360). */
 const SURGE_FADE_MS = 240;
@@ -33,17 +61,226 @@ const SURGE_APPEAR_MS = 160;
 const SURGE_RISE_MS = 240;
 
 const CALL_LINES = TRANSFORMATION_CALL.map((call) => teloborosEntryCallUnits(call));
+const STATIONS = teloborosEntryStations(TRANSFORMATION_CALL);
+/** The glyphs' height against the plane's foreshortening (1 = as on paper). */
+const TYPE_STAND = 0.84;
+/** The type's tracking, and the room a full-width ！ takes on the ring (its
+ * own box is an em wide with the mark in the middle; it stands centred). */
+const TRACKING = 1.05;
+const WIDE_MARK = 0.56;
+const UNSTAGED = { visibility: "hidden" } as const;
+/** The ring before the first call: a step back, on the approaching limb. */
+const RING_WAITING = { transform: `rotate(${TELOBOROS_ENTRY_RING_STEP}rad)` } as const;
+/** A knot's run along the jet (ms), and its length in its own heights (a
+ * knot is a twelfth of the jet). */
+const KNOT_MS = 760;
+const KNOT_RUN = 1200;
+/** One turn of the disc at rest (ms); TELOBOROS_ENTRY_FLOW speeds it. */
+const FLOW_TURN_MS = 22_000;
+
+/** A glyph's colour for where it stands across its call (−1 the approaching
+ * end … 1 the receding end): white through the middle, water-blue and
+ * crimson toward the limbs. */
+function dopplerShift(across: number): string {
+  const depth = Math.min(1, Math.max(0, (Math.abs(across) - 0.3) / 0.62));
+  if (!(depth > 0)) return "";
+  const to = across < 0 ? DOPPLER_BLUE : DOPPLER_CRIMSON;
+  const mix = (channel: number) => Math.round(244 + (to[channel] - 244) * depth);
+  return `rgb(${mix(0)} ${mix(1)} ${mix(2)})`;
+}
+const DOPPLER_BLUE = [96, 208, 255] as const;
+const DOPPLER_CRIMSON = [255, 104, 150] as const;
+
+/** Places the disc, the ring of calls and the jets for this screen (once,
+ * when the sheet is in), and returns the relay: `station(index)` brings a
+ * station to the front. Nothing is measured: the stage follows from the
+ * screen's size (the cover fills it). */
+function mountStage(layer: HTMLElement) {
+  const view = layer.ownerDocument.defaultView;
+  const ring = layer.querySelector<HTMLElement>(".tbe-calls");
+  const flow = layer.querySelector<HTMLElement>(".tbe-flow");
+  const still = layer.querySelector<HTMLElement>(".tbe-rings");
+  if (!view || !ring || !flow || !still) return null;
+  const frame = { width: view.innerWidth, height: view.innerHeight };
+  if (!(frame.width > 40) || !(frame.height > 40)) return null;
+  const plane = teloborosEntryPlane(frame);
+  const tilt = (Math.acos(plane.flat) * 180) / Math.PI;
+  const art = teloborosEntryStageArt(view, plane.radius);
+  const side = art?.side ?? plane.radius * 2 * TELOBOROS_STAGE_REACH;
+  const set = (name: string, value: string) => layer.style.setProperty(name, value);
+  set("--tbe-core", plane.core.toFixed(1) + "px");
+  set("--tbe-feet", plane.feet.toFixed(1) + "px");
+  set("--tbe-side", side + "px");
+  set("--tbe-tilt", tilt.toFixed(2) + "deg");
+  set("--tbe-depth", plane.perspective.toFixed(0) + "px");
+  set("--tbe-bit", Math.max(5, plane.radius * 0.03).toFixed(1) + "px");
+  if (art) {
+    still.replaceChildren(art.rings);
+    flow.prepend(art.flow);
+  }
+  const bits = [...flow.querySelectorAll<HTMLElement>(".tbe-bit")];
+  bits.forEach((bit, index) => {
+    bit.style.transform = `rotate(${TELOBOROS_STAGE_BITS.at[index]}deg) translateX(${(plane.radius * TELOBOROS_STAGE_BITS.orbit).toFixed(1)}px)`;
+  });
+  const units = [...ring.querySelectorAll<HTMLElement>(".tbe-chip")];
+  const phone = plane.tall;
+  const stand = TYPE_STAND / plane.flat;
+  let turn: readonly number[] = [];
+  const lay = () => {
+    const { advance, exact } = teloborosEntryAdvance(view);
+    const layout = layoutTeloborosRing(STATIONS, (glyph) => (glyph === "！" ? WIDE_MARK : advance(glyph) * TRACKING), {
+      radius: plane.radius,
+      maxArc: ((phone ? 92 : 104) * Math.PI) / 180,
+      maxSize: plane.radius * (phone ? 0.19 : 0.17),
+      lead: stand * 0.8,
+    });
+    turn = layout.turn;
+    units.forEach((unit, index) => {
+      const size = layout.size[index];
+      unit.style.fontSize = size.toFixed(2) + "px";
+      const top = (layout.radius[index] - 0.8 * size * stand).toFixed(1);
+      const glyphs = unit.children;
+      for (let g = 0; g < glyphs.length; g += 1) {
+        const glyph = glyphs[g] as HTMLElement;
+        const offset = layout.glyph[index][g];
+        const across = offset / layout.half[index];
+        glyph.style.transform = `rotate(${(layout.centre[index] - offset).toFixed(4)}rad) translate(-50%, ${top}px) scale(1, ${stand.toFixed(3)})`;
+        // The approaching limb is blue-shifted, the receding one red-shifted.
+        glyph.style.color = dopplerShift(across);
+      }
+    });
+    return exact;
+  };
+  let exact = lay();
+  // (The turning and the knots are the stage's life, not its sense: where an
+  // animation cannot be made, the ring of calls still relays.)
+  const animate = (element: HTMLElement, keyframes: Keyframe[], timing: KeyframeAnimationOptions) => {
+    try {
+      return element.animate(keyframes, timing);
+    } catch {
+      return null;
+    }
+  };
+  const turning = animate(flow, [{ transform: "rotate(0deg)" }, { transform: "rotate(-360deg)" }], {
+    duration: FLOW_TURN_MS,
+    iterations: Infinity,
+  });
+  const jets = [...layer.querySelectorAll<HTMLElement>(".tbe-jet")];
+  // Knots of light run out along the jet from the core, for as long as the
+  // cover is up (small marks on the compositor: the screen never stands
+  // still while the page behind it is made ready).
+  const knots = [...layer.querySelectorAll<HTMLElement>(".tbe-knot")].map((knot, index) => {
+    const up = Boolean(knot.closest(".is-up"));
+    // (Every keyframe names both properties and the rate stays 1: the
+    // compositor's in every engine.)
+    const at = (run: number) => {
+      const y = -100 + (KNOT_RUN + 100) * (up ? 1 - run : run);
+      return `translateY(${y.toFixed(1)}%)`;
+    };
+    return animate(
+      knot,
+      [
+        { transform: at(0), opacity: 0 },
+        { transform: at(0.2), opacity: 1, offset: 0.2 },
+        { transform: at(0.7), opacity: 0.7, offset: 0.7 },
+        { transform: at(1), opacity: 0 },
+      ],
+      { duration: KNOT_MS, delay: -((index >> 1) * KNOT_MS) / 2, iterations: Infinity },
+    );
+  });
+  let shown = -1;
+  let lapMs = FLOW_TURN_MS;
+  return {
+    station(index: number) {
+      if (index === shown) return;
+      // (The face came in after the ring was laid out: once, between beats.)
+      if (!exact && teloborosEntryAdvance(view).exact) exact = lay();
+      shown = index;
+      const now = STATIONS[index];
+      ring.style.transform = `rotate(${(-turn[index]).toFixed(4)}rad)`;
+      // Only the call at the front shows: its units light one by one and
+      // stay lit, the ones to come wait dim on their rings.
+      for (let u = 0; u < units.length; u += 1) {
+        const cue = STATIONS[u].call !== now.call ? "" : u <= index ? "on" : "soon";
+        if ((units[u].dataset.cue ?? "") !== cue) units[u].dataset.cue = cue;
+      }
+      const from = now.call > 0 ? TELOBOROS_ENTRY_JET[now.call - 1] : 0;
+      const parts = CALL_LINES[now.call].length;
+      const reach = from + ((TELOBOROS_ENTRY_JET[now.call] - from) * (now.unit + 1)) / parts;
+      for (let j = 0; j < jets.length; j += 1) jets[j].style.transform = `scaleY(${reach.toFixed(3)})`;
+      for (let b = 0; b < bits.length; b += 1) {
+        if (b <= now.call) bits[b].dataset.on = "";
+      }
+      // The disc turns faster with the call: a shorter turn from where it
+      // is (the animation's rate stays 1, so it stays the compositor's).
+      const lap = FLOW_TURN_MS / TELOBOROS_ENTRY_FLOW[now.call];
+      if (turning && lap !== lapMs) {
+        const phase = ((Number(turning.currentTime) || 0) % lapMs) / lapMs;
+        lapMs = lap;
+        try {
+          turning.effect?.updateTiming({ duration: lap });
+          turning.currentTime = phase * lap;
+        } catch {
+          // (It keeps its first pace.)
+        }
+      }
+    },
+    dispose() {
+      turning?.cancel();
+      for (const knot of knots) knot?.cancel();
+      art?.rings.remove();
+      art?.flow.remove();
+    },
+  };
+}
+
+/** How long the cover waits, clear, for its sheet before it is simply dark
+ * (ms): the designed arrival needs the sheet. */
+const ARRIVAL_WAIT_MS = 140;
 
 export function TeloborosEntrySequence({
   phase,
   playback,
+  late,
 }: {
   phase: "covering" | "revealing";
   playback: EntryPlayback;
+  /** The gate's own dark stand-in was up before this layer could mount. */
+  late?: boolean;
 }) {
   const layerRef = useRef<HTMLDivElement>(null);
   const hostRef = useRef<HTMLDivElement>(null);
-  const [styled, setStyled] = useState(false);
+  // The cover's arrival is designed (the halves close on the axis) when its
+  // sheet is in — it is, when the entry was warmed on intent — or comes in
+  // within a moment; otherwise the cover is simply dark, as before, and the
+  // stage joins when the sheet does.
+  const [styled, setStyled] = useState(teloborosEntryStyleReady);
+  const [cover, setCover] = useState<"wait" | "arrive" | "plain">(() =>
+    late ? "plain" : teloborosEntryStyleReady() ? "arrive" : "wait",
+  );
+  const stageRef = useRef<ReturnType<typeof mountStage>>(null);
+
+  useEffect(() => {
+    const layer = layerRef.current;
+    if (!styled || !layer) return;
+    // The stage is decoration: one that cannot be made, or fails on a beat
+    // (below), is left out and the suit-up plays on to the page.
+    let stage: ReturnType<typeof mountStage> = null;
+    try {
+      stage = mountStage(layer);
+    } catch {
+      stage = null;
+    }
+    stageRef.current = stage;
+    return () => {
+      stageRef.current = null;
+      try {
+        stage?.dispose();
+      } catch {
+        // (Nothing of it is left to undo.)
+      }
+    };
+  }, [styled]);
 
   useEffect(() => {
     const layer = layerRef.current;
@@ -61,10 +298,20 @@ export function TeloborosEntrySequence({
     // layer's fire is drawn (the engine prepares under the cover, and the
     // layer's canvases must not keep it waiting); the surge comes up after.
     let surgeFrom: number | null = null;
+    let relayed = false;
     const active = () => playback.state === "preparing" || playback.state === "playing";
     void prepareTeloborosEntryStyle().then((loaded) => {
-      if (!disposed && loaded) setStyled(true);
+      if (disposed) return;
+      // Without its sheet the entry cannot be staged: the cover lifts onto
+      // the page at once (as when the engine's chunk fails).
+      if (!loaded) {
+        if (active()) playback.fail();
+        return;
+      }
+      setStyled(true);
+      setCover((now) => (now === "wait" ? "arrive" : now));
     });
+    const coverTimer = window.setTimeout(() => setCover((now) => (now === "wait" ? "plain" : now)), ARRIVAL_WAIT_MS);
     void import("@/lib/teloboros-rx-engine").then(
       (engine) => {
         if (disposed || !active()) return;
@@ -100,8 +347,6 @@ export function TeloborosEntrySequence({
       standins = true;
       window.clearTimeout(standinTimer);
     });
-    const lines = [...layer.querySelectorAll<HTMLElement>(".tbe-line")];
-    const chips = lines.map((line) => [...line.querySelectorAll<HTMLElement>(".tbe-chip")]);
     const frame = (now: number) => {
       raf = 0;
       if (disposed || !active()) return;
@@ -146,23 +391,24 @@ export function TeloborosEntrySequence({
       if (live && surgeFrom === null) surgeFrom = t;
       if (layer.dataset.fallback) surge?.clear();
       else surge?.draw(shown, t, surgeFrom === null ? 0 : Math.min(1, (t - surgeFrom) / SURGE_RISE_MS));
-      let line = 0;
-      TELOBOROS_ENTRY_CALL_AT.forEach((at, index) => {
-        if (t >= at) line = index;
-      });
-      lines.forEach((element, index) => {
-        element.dataset.cue = index === line ? "on" : index < line ? "done" : "";
-        const units = chips[index];
-        if (units.length < 2) return;
-        // The chant's units light one by one through its beat.
-        const from = TELOBOROS_ENTRY_CALL_AT[index];
-        const to = TELOBOROS_ENTRY_CALL_AT[index + 1] ?? TELOBOROS_ENTRY_END_MS;
-        const step = (to - from) / (units.length + 0.5);
-        units.forEach((unit, unitIndex) => {
-          if (t >= from + unitIndex * step) unit.dataset.cue = "on";
-          else delete unit.dataset.cue;
-        });
-      });
+      // The ring relays one station round on each call (the chant's units
+      // in turn through its beat): a few style writes on the beat, then the
+      // compositor's.
+      let station = 0;
+      for (let s = 1; s < STATIONS.length; s += 1) {
+        if (t >= STATIONS[s].at) station = s;
+      }
+      // (From the clock's second frame: the ring's waiting place, a step
+      // back on the approaching limb, has been painted by then, so the
+      // first call swings in like the others.)
+      if (relayed && stageRef.current) {
+        try {
+          stageRef.current.station(station);
+        } catch {
+          stageRef.current = null;
+        }
+      }
+      relayed = true;
       if (t < TELOBOROS_ENTRY_END_MS) {
         raf = window.requestAnimationFrame(frame);
         return;
@@ -195,6 +441,7 @@ export function TeloborosEntrySequence({
     return () => {
       disposed = true;
       window.clearTimeout(standinTimer);
+      window.clearTimeout(coverTimer);
       if (raf) window.cancelAnimationFrame(raf);
       document.removeEventListener("visibilitychange", visibility);
       surge?.dispose();
@@ -206,13 +453,42 @@ export function TeloborosEntrySequence({
   return (
     <div
       ref={layerRef}
-      className={"tbe-entry is-" + phase}
+      className={"tbe-entry tbe-quasar is-" + phase}
       data-playback="preparing"
       data-styled={styled || undefined}
+      data-arrive={cover === "arrive" || undefined}
       aria-hidden="true"
-      style={{ position: "absolute", inset: 0, backgroundColor: "#040b16" }}
+      style={{ position: "absolute", inset: 0, backgroundColor: styled || cover !== "plain" ? "transparent" : "#040b16" }}
     >
-      <div ref={hostRef} className="tbe-engine" data-form="standard">
+      {/* The ground, in two halves that meet on the jet's axis. */}
+      <span className="tbe-half is-l" hidden={!styled} />
+      <span className="tbe-half is-r" hidden={!styled} />
+      <span className="tbe-seam" hidden={!styled} />
+      {/* The accretion plane behind the figure: the still rings, and the
+          matter and the five bits that turn. */}
+      <div className="tbe-back" hidden={!styled}>
+        <div className="tbe-plane">
+          <span className="tbe-rings" />
+          <span className="tbe-flow">
+            {TELOBOROS_ENTRY_JET.map((_, index) => (
+              <i key={index} className="tbe-bit" />
+            ))}
+          </span>
+        </div>
+      </div>
+      <span className="tbe-jets" hidden={!styled}>
+        <i className="tbe-jet is-up">
+          <b className="tbe-knot" />
+          <b className="tbe-knot" />
+        </i>
+        <i className="tbe-jet is-down">
+          <b className="tbe-knot" />
+          <b className="tbe-knot" />
+        </i>
+      </span>
+      {/* (Until the sheet is in, the figure's pictures have no place: the
+          cover is plain.) */}
+      <div ref={hostRef} className="tbe-engine" data-form="standard" style={styled ? undefined : UNSTAGED}>
         <div className="rzn-frame">
           <canvas className="tbs-surge is-back" width={0} height={0} />
           <img className="tbe-figure" src={TELOBOROS_RX_FIGURE} alt="" width={TELOBOROS_RX_SIZE.width} height={TELOBOROS_RX_SIZE.height} decoding="async" />
@@ -222,17 +498,27 @@ export function TeloborosEntrySequence({
           <canvas className="tbs-surge is-front" width={0} height={0} />
         </div>
       </div>
-      <ol className="tbe-calls" lang="en">
-        {CALL_LINES.map((units, index) => (
-          <li key={index} className="tbe-line" data-chant={units.length > 1 || undefined}>
-            {units.map((unit, unitIndex) => (
-              <span key={unitIndex} className="tbe-chip">
-                {unit}
-              </span>
+      {/* The owner's calls, set in the plane on the disc's near arc (a glyph
+          a span, so each stands on the ring). */}
+      <div className="tbe-front" hidden={!styled}>
+        <div className="tbe-plane">
+          <ol className="tbe-calls" lang="en" style={RING_WAITING}>
+            {CALL_LINES.map((units, index) => (
+              <li key={index} className="tbe-line" data-chant={units.length > 1 || undefined}>
+                {units.map((unit, unitIndex) => (
+                  <span key={unitIndex} className="tbe-chip">
+                    {[...unit].map((glyph, glyphIndex) => (
+                      <span key={glyphIndex} className="tbe-glyph">
+                        {glyph}
+                      </span>
+                    ))}
+                  </span>
+                ))}
+              </li>
             ))}
-          </li>
-        ))}
-      </ol>
+          </ol>
+        </div>
+      </div>
     </div>
   );
 }

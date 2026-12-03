@@ -4,6 +4,7 @@ import { TELOBOROS_FORMS, TELOBOROS_PORTRAIT_SIZES } from "@/lib/teloboros-artwo
 import { WORLD_STYLESHEET_LINKS } from "@/lib/world-head";
 import teloborosCss from "@/styles-teloboros-saga.css?url";
 import assemblyCss from "@/styles-teloboros-assembly.css?url";
+import assemblyPhoneCss from "@/styles-teloboros-assembly-phone.css?url";
 import archiveCss from "@/styles-teloboros-archive.css?url";
 import finishersCss from "@/styles-teloboros-finishers.css?url";
 import editionCss from "@/styles-teloboros-edition.css?url";
@@ -26,6 +27,9 @@ export const Route = createFileRoute("/rexonance-saga-s-quasar")({
       ...WORLD_STYLESHEET_LINKS,
       { rel: "stylesheet", href: teloborosCss },
       { rel: "stylesheet", href: assemblyCss },
+      // The suit-up on phones and tablets (2026-12-04): layout and type
+      // around the engine, scoped to #assembly and to touch-size queries.
+      { rel: "stylesheet", href: assemblyPhoneCss },
       { rel: "stylesheet", href: finishersCss },
       { rel: "stylesheet", href: archiveCss },
       // The edition (2026-12-02): the Rexonance type system and materials in
