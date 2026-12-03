@@ -136,6 +136,11 @@ html body .load-gate.is-teloboros-dive.is-teloboros-calls {
   -webkit-background-clip: text;
   background-clip: text;
 }
+/* A single call wraps between its words inside the calls' column (never
+   over the figure); the chant keeps one unit a row. */
+.tbe-line:not([data-chant]) .tbe-chip {
+  white-space: normal;
+}
 .tbe-line[data-chant] .tbe-chip {
   opacity: 0.22;
   transition: opacity 0.16s ease;
