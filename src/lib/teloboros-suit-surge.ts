@@ -42,7 +42,10 @@ import {
 
    What is S-Quasar's (the rewiring):
    - the suit: TELOBOROS_RX_* (scripts/build-teloboros-rx-suit.mjs), nine
-     groups; the driver (the belt) is worn from the first frame;
+     groups; the driver (the belt) is worn from the first frame; the ribbons
+     run the body's length and have no one seat, so they are fed by the
+     debris but have no lock and no scan; the debris docks on a plate's own
+     texels;
    - the cascade: S-Quasar's armour is the nanite skin (nanite-skin.ts), one
      liquid front leaving the quasar core — chest and shoulders, waist, arms,
      legs, then the tail, bits and ribbons, the helmet last. The windows are
