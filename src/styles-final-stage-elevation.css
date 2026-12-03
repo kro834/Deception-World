@@ -2587,6 +2587,49 @@ html[data-family="special"] body #top.rxs-page.fst-page:not(#p4a):not(#p4b):not(
   }
 }
 
+/* Landscape and desktop: the closing line and the ways out keep a centre
+   column (wide enough for the one-row pills); the title is sized to that
+   column and each form stands in the space beside it, 24px clear, so the
+   forms flank the line instead of crossing it. Portrait tablets keep the
+   forms in the frame's lower corners, under the pills. */
+@media (min-width: 681px) and (orientation: landscape), (min-width: 1100px) {
+  html[data-family="special"] body #top.rxs-page.fst-page:not(#p4a):not(#p4b):not(#p4c) > .fst-footer {
+    --fst-finale-col: clamp(760px, 58vw, 880px);
+    --fst-finale-side: max(0px, min(340px, calc((100vw - var(--fst-finale-col)) / 2 - 24px)));
+  }
+
+  html[data-family="special"] body #top.rxs-page.fst-page:not(#p4a):not(#p4b):not(#p4c) > .fst-footer h2 {
+    max-inline-size: var(--fst-finale-col);
+    font-size: min(72px, 5vw, calc(var(--fst-finale-col) / 14.8));
+  }
+
+  html[data-family="special"] body #top.rxs-page.fst-page:not(#p4a):not(#p4b):not(#p4c) > .fst-footer > .fst-finale-form {
+    width: var(--fst-finale-side);
+    height: auto;
+    max-width: none;
+    max-height: min(78%, 560px);
+  }
+
+  html[data-family="special"] body #top.rxs-page.fst-page:not(#p4a):not(#p4b):not(#p4c) > .fst-footer > .fst-finale-form-a {
+    right: calc(50% + var(--fst-finale-col) / 2 + 24px);
+    left: auto;
+  }
+
+  html[data-family="special"] body #top.rxs-page.fst-page:not(#p4a):not(#p4b):not(#p4c) > .fst-footer > .fst-finale-form-b {
+    right: auto;
+    left: calc(50% + var(--fst-finale-col) / 2 + 24px);
+  }
+}
+
+/* Below 1180px wide that space is under 186px: the forms would stand as
+   slivers in the corners, so the line closes the page alone there. */
+@media (min-width: 681px) and (max-width: 1179.98px) and (orientation: landscape),
+  (min-width: 1100px) and (max-width: 1179.98px) {
+  html[data-family="special"] body #top.rxs-page.fst-page:not(#p4a):not(#p4b):not(#p4c) > .fst-footer > .fst-finale-form {
+    display: none;
+  }
+}
+
 
 /* The chapter band: the reference glass band behind each chapter heading
    (numeral, heading and action unchanged), tinted by the saga's light. It is
