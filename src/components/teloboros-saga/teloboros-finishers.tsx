@@ -1,4 +1,5 @@
 import type { CSSProperties } from "react";
+import { QuasarLimb } from "./teloboros-quasar";
 
 const rings = [
   [21, 63],
@@ -72,6 +73,7 @@ function BitDiagram() {
 export function TeloborosFinishers() {
   return (
     <section className="tb-finishers" id="finishers" aria-labelledby="tb-finishers-title">
+      <QuasarLimb dip="down" tone="line" />
       <div className="tb-inner">
         <h2 id="tb-finishers-title">必殺技</h2>
         {/* 2026-12-03: the owner's record keeps one finisher, ⬛︎ファイナルスピード. */}

@@ -1518,7 +1518,7 @@
 }
 .tb-page.tb-page .teloboros-archive { padding-block: calc(clamp(55px, 8vw, 120px) + var(--tb-sag) * .6) calc(clamp(55px, 8vw, 120px) + var(--tb-sag)); }
 @media (max-width: 700px) {
-  .tb-page.tb-page .teloboros-archive__chapters { --relay-pad: 22px; --relay-x: 7px; }
+  .tb-page.tb-page .tb-reading-band::before { opacity: .13; }
   .tb-page.tb-page .tb-call::after { right: -90px; }
 }
 @media (forced-colors: active) {
