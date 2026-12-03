@@ -83,3 +83,12 @@ test("World episode cards link to their feature page above the select layer", ()
   assert.match(css, /z-index: 7;/);
   assert.match(read("../src/styles-world-archive-tools.css"), /@import "\.\/styles-world-episode-links\.css";/);
 });
+
+test("the records rail ends with EP.07 announced by title only", () => {
+  const home = read("../src/components/world/world-home.tsx");
+  assert.match(home, /const SEALED_EPISODE = \{ no: "07", title: "RAGNAROK" \} as const;/);
+  const card = home.match(/<article\s+className="episode-card is-sealed"[\s\S]*?<\/article>/);
+  assert.ok(card, "the sealed card");
+  assert.match(card[0], /情報解禁まで、今しばらくお待ちください。/);
+  assert.doesNotMatch(card[0], /GuardedLink|<img|episode-card-select/);
+});

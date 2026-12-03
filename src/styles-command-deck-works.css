@@ -429,6 +429,11 @@ html .command-deck .command-deck-works .command-deck-art-controls button:is(:hov
   .command-deck-works .command-deck-scene-buttons > a {
     padding-inline: 3px;
   }
+  /* Owner (2026-12-03: 「320幅の崩れを直して」): the strip gives up its 132px
+     floor so the "01 / 03" count stays whole on screen. */
+  .command-deck-works .command-deck-art-controls {
+    grid-template-columns: 44px minmax(0, 1fr) 44px max-content;
+  }
 }
 
 @media (min-width: 560px) and (orientation: landscape) and (max-height: 500px) {
