@@ -198,10 +198,12 @@ function mountStage(layer: HTMLElement) {
       shown = index;
       const now = STATIONS[index];
       ring.style.transform = `rotate(${(-turn[index]).toFixed(4)}rad)`;
-      // Only the call at the front shows: its units light one by one and
-      // stay lit, the ones to come wait dim on their rings.
+      // Only the call at the front shows. In the chant the light passes
+      // from unit to unit — the others stay on their rings, dim — so the
+      // call reads whole while the type's light on the screen stays level
+      // from call to call (no cell of the screen brightens and dims with it).
       for (let u = 0; u < units.length; u += 1) {
-        const cue = STATIONS[u].call !== now.call ? "" : u <= index ? "on" : "soon";
+        const cue = STATIONS[u].call !== now.call ? "" : u === index ? "on" : "dim";
         if ((units[u].dataset.cue ?? "") !== cue) units[u].dataset.cue = cue;
       }
       const from = now.call > 0 ? TELOBOROS_ENTRY_JET[now.call - 1] : 0;

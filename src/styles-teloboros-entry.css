@@ -293,17 +293,18 @@ html body .load-gate.is-teloboros-dive.is-teloboros-calls {
   font: 760 40px / 1 "Teloboros Display", "Helvetica Neue", Arial, sans-serif;
   letter-spacing: 0;
   opacity: 0;
-  transition: opacity 0.08s linear;
+  /* One even crossfade for every change (in, out, lit, dim): the leaving
+     type gives up its light exactly as the arriving type takes it, so the
+     screen's light under the ring never dips or swells on a call. */
+  transition: opacity 0.12s linear;
   will-change: opacity;
 }
 .tbe-chip[data-cue="on"] {
   opacity: 1;
-  transition: opacity 0.11s linear 0.05s;
 }
-/* The chant's units to come wait dim on their rings. */
-.tbe-chip[data-cue="soon"] {
-  opacity: 0.26;
-  transition: opacity 0.11s linear 0.05s;
+/* The chant's other units: on their rings, dim, while the light is on one. */
+.tbe-chip[data-cue="dim"] {
+  opacity: 0.28;
 }
 .tbe-glyph {
   position: absolute;
@@ -363,6 +364,13 @@ html body .load-gate.is-teloboros-dive.is-teloboros-calls {
 /* ── The reveal: the jet opens the cover along its own axis. The halves
    part (their inner edges lit in the jet's two colours), the plane passes
    the viewer, the figure goes out with the completion's light. */
+.tbe-quasar.is-revealing {
+  /* The whole cover gives way as one (one opacity): every point of the
+     screen goes straight from the cover's light to the page's, never through
+     a dark gap between the figure leaving and the page arriving. */
+  opacity: 0;
+  transition: opacity var(--dwc-reveal, 360ms) cubic-bezier(0.45, 0, 0.9, 0.65);
+}
 .tbe-quasar.is-revealing .tbe-half {
   transition: transform var(--dwc-reveal, 360ms) cubic-bezier(0.5, 0, 0.85, 0.5);
 }
@@ -377,15 +385,8 @@ html body .load-gate.is-teloboros-dive.is-teloboros-calls {
   transition: opacity 0.08s linear;
 }
 .tbe-quasar.is-revealing :is(.tbe-back, .tbe-front) {
-  opacity: 0;
   transform: scale(1.2);
-  transition:
-    opacity 0.22s linear,
-    transform var(--dwc-reveal, 360ms) cubic-bezier(0.3, 0, 0.7, 1);
-}
-.tbe-quasar.is-revealing :is(.tbe-jets, .tbe-engine) {
-  opacity: 0;
-  transition: opacity 0.2s linear;
+  transition: transform var(--dwc-reveal, 360ms) cubic-bezier(0.3, 0, 0.7, 1);
 }
 
 /* Phones (and any tall, narrow screen): the same stage, the figure a little
