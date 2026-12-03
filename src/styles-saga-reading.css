@@ -1042,6 +1042,36 @@ html[data-family="special"] body #top.rxs-page.mus-page:not(#p4a):not(#p4b):not(
     padding-inline-end: 112px;
   }
 }
+
+/* Meta-Unitas end card: the art melts into the ink ground as the hero's
+   does (a radial alpha mask over an orange core glow, no flat rings), and
+   beside it the doors keep a left column that ends 24px before the art. */
+@media (min-width: 861px) {
+  html[data-family="special"] body #top.rxs-page.mus-page:not(#p4a):not(#p4b):not(#p4c) > .mus-footer {
+    --mus-end-art: min(44%, 520px);
+  }
+
+  html[data-family="special"] body #top.rxs-page.mus-page:not(#p4a):not(#p4b):not(#p4c) > .mus-footer > .mus-end-figure {
+    width: var(--mus-end-art);
+    opacity: 0.9;
+    -webkit-mask-image: radial-gradient(closest-side at 50% 46%, #000 58%, rgb(0 0 0 / 0.55) 80%, transparent 100%);
+    mask-image: radial-gradient(closest-side at 50% 46%, #000 58%, rgb(0 0 0 / 0.55) 80%, transparent 100%);
+  }
+
+  html[data-family="special"] body #top.rxs-page.mus-page:not(#p4a):not(#p4b):not(#p4c) > .mus-footer::before {
+    right: 0;
+    bottom: 10%;
+    width: var(--mus-end-art);
+    border-radius: 50%;
+    background: radial-gradient(closest-side at 50% 50%, rgb(255 168 80 / 0.32), rgb(255 120 40 / 0.12) 52%, transparent 100%);
+    box-shadow: none;
+    transform: none;
+  }
+
+  html[data-family="special"] body #top.rxs-page.mus-page:not(#p4a):not(#p4b):not(#p4c) > .mus-footer > .mus-end-doors {
+    max-width: calc(100% + var(--mus-gutter) - 24px - min(0.44 * (100% + 2 * var(--mus-gutter)), 520px));
+  }
+}
 /* ===== /P4 page details ===== */
 
 /* ===== P4 motion tiers ===== */
