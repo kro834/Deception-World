@@ -66,6 +66,37 @@ try {
     }
     await ctx.close();
   }
+  const reduced = await browser.newContext({
+    viewport: { width: 320, height: 700 },
+    hasTouch: true,
+    isMobile: true,
+    reducedMotion: "reduce",
+  });
+  try {
+    const page = await reduced.newPage();
+    const url = `${base}/rexonance-saga-s-quasar`;
+    await page.goto(url, { waitUntil: "domcontentloaded" });
+    const staticStage = page.locator('#assembly[data-enhanced="true"][data-reduced="true"]');
+    await staticStage.waitFor({ state: "attached" });
+    const chapterMap = page.locator(".tb-chapter-map");
+    const links = await chapterMap.locator("a").evaluateAll((nodes) =>
+      nodes.map((node) => node.getAttribute("href")),
+    );
+    assert.deepEqual(links, SITES["/rexonance-saga-s-quasar"].map((hash) => `#${hash}`));
+    await chapterMap.locator('a[href="#performance"]').click();
+    await page.waitForURL("**#performance");
+    await page.waitForFunction(() =>
+      document.querySelector('.tb-chapters a[href="#performance"][aria-current="location"]'),
+    );
+    const stageBox = await staticStage.boundingBox();
+    const consoleBox = await staticStage.locator(".tb-assembly__console").boundingBox();
+    assert.ok(
+      stageBox && consoleBox && consoleBox.y + consoleBox.height <= stageBox.y + stageBox.height + 1,
+      "the reduced-motion assembly console must stay inside its section",
+    );
+  } finally {
+    await reduced.close();
+  }
 } finally {
   await browser.close();
 }

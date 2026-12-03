@@ -197,7 +197,11 @@ html[data-mode="world"]:not([data-loading]):not([data-dialog-open]):not([data-ra
 }
 @media (prefers-reduced-motion: reduce) {
   .tb-assembly[data-enhanced="true"] { min-height: 0; }
-  .tb-assembly[data-enhanced="true"] .tb-assembly__sticky { position: relative; }
+  /* The local header offset only applies while the stage is sticky. */
+  .tb-assembly[data-enhanced="true"] .tb-assembly__sticky {
+    position: relative;
+    top: auto;
+  }
   .tb-assembly__scroll-hint { display: none; }
 }
 @media (forced-colors: active) {
