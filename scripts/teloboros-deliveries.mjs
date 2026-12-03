@@ -10,5 +10,10 @@ export const TELOBOROS_DELIVERIES = Object.freeze([
   "/teloboros-saga/ultra-armor-small.webp",
   "/teloboros-saga/menu.webp",
   "/teloboros-saga/bit.webp",
-  "/teloboros-saga/astra18-cells.webp",
+  // The suit in Rexonance's suit-up engine (scripts/build-teloboros-rx-suit.mjs).
+  "/teloboros-rx-suit-20261203/figure.webp",
+  "/teloboros-rx-suit-20261203/ultra.webp",
+  "/teloboros-rx-suit-20261203/undersuit.webp",
+  "/teloboros-rx-suit-20261203/plates.webp",
+  "/teloboros-rx-suit-20261203/driver-standin.webp",
 ]);

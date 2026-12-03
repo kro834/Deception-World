@@ -14,9 +14,14 @@ for (const [name, engine, width, height] of [["chrome", chromium, 320, 568], ["w
     const page = await browser.newPage(profile);
     const errors = [];
     page.on("pageerror", error => errors.push(error.message));
-    // The suit-up is liquid (owner, 2026-12-02): no particle cell sheet is fetched.
+    // The suit-up is Rexonance's suit-up engine with S-Quasar's suit (owner,
+    // 2026-12-03): its suit is fetched, the 12-02 particle cell sheet never is.
     const cells = [];
-    page.on("request", request => { if (/astra18-cells/.test(request.url())) cells.push(request.url()); });
+    const suit = [];
+    page.on("request", request => {
+      if (/astra18-cells/.test(request.url())) cells.push(request.url());
+      if (/\/teloboros-rx-suit-20261203\//.test(request.url())) suit.push(request.url());
+    });
     await page.goto(url, { waitUntil: "commit" });
     const stage = page.locator("#assembly[data-enhanced=true]");
     await stage.waitFor({ state: "attached" });
@@ -57,13 +62,29 @@ for (const [name, engine, width, height] of [["chrome", chromium, 320, 568], ["w
       for (let i = 0; i < a.length; i++) if (Math.abs(a[i] - b[i]) > 2) return false;
       return true;
     };
+    // The engine draws the exact moment of the playhead; a long seek may
+    // spend a few frames re-laying its budgeted work. The frame is read once
+    // it has settled (the same pixels two frames running); a frame that has
+    // not settled within 40 frames fails, and the settled frame must match
+    // exactly.
     async function frameAt(value) {
-      await slider.evaluate((input, target) => {
+      const pixels = await slider.evaluate(async (input, target) => {
         input.value = String(target);
         input.dispatchEvent(new Event("input", { bubbles: true }));
-        return new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)));
+        const canvas = input.closest("#assembly").querySelector("canvas.rzn-canvas");
+        const next = () => new Promise(resolve => requestAnimationFrame(() => resolve()));
+        await next();
+        await next();
+        let last = canvas.toDataURL();
+        for (let i = 0; i < 40; i++) {
+          await next();
+          const now = canvas.toDataURL();
+          if (now === last) return now;
+          last = now;
+        }
+        return null;
       }, value);
-      const pixels = await stage.locator("canvas").evaluate(canvas => canvas.toDataURL());
+      assert.ok(pixels, name + " the engine's frame at " + value + " settles within 40 frames");
       return createHash("sha256").update(pixels).digest("hex");
     }
     const completed = [];
@@ -72,16 +93,40 @@ for (const [name, engine, width, height] of [["chrome", chromium, 320, 568], ["w
       await page.waitForSelector('#assembly[data-form="' + form + '"][data-render=canvas]');
       const middle = await frameAt(490);
       const middleBounds = await figure.boundingBox();
-      const end = await frameAt(1000);
+      let end = await frameAt(1000);
+      // The chain's ウルトラ joins once its sheet is in: the end is drawn again then.
+      if (form === "ultra") {
+        await page.waitForSelector('.tb-assembly__engine[data-rzn-form-load="ready"]');
+        end = await frameAt(1000);
+      }
+      // The art-exact end: at rest at 100 % the owner's own picture is what shows.
+      const still = await stage.locator(".tb-assembly__still").evaluate(img => ({
+        src: new URL(img.currentSrc || img.src).pathname, width: img.naturalWidth, height: img.naturalHeight,
+        opacity: getComputedStyle(img).opacity, ended: img.closest("#assembly").dataset.end,
+        engine: getComputedStyle(img.closest("#assembly").querySelector(".tb-assembly__engine")).opacity,
+      }));
+      assert.deepEqual(still, {
+        src: form === "max" ? "/teloboros-saga/armor.webp" : "/teloboros-saga/ultra-armor.webp",
+        width: 1024, height: 1536, opacity: "1", ended: "true", engine: "0",
+      }, name + " the owner's art at the end");
       assert.deepEqual(await figure.boundingBox(), middleBounds, name + " captions keep the suit framed");
       assert.notEqual(middle, end, name + " distinct armor phases");
-      assert.equal(await frameAt(490), middle, name + " reversible liquid (rewound from the end)");
+      assert.equal(await frameAt(490), middle, name + " reversible suit-up (rewound from the end)");
       const earlier = await frameAt(300);
-      assert.notEqual(earlier, middle, name + " the liquid has run between two phases");
-      assert.equal(await frameAt(490), middle, name + " reversible liquid (advanced again)");
+      assert.notEqual(earlier, middle, name + " the skin has run between two phases");
+      assert.equal(await frameAt(490), middle, name + " reversible suit-up (advanced again)");
       const fullView = await visibleFrame();
       const magnifier = stage.getByRole("button", { name: "接合を拡大" });
-      const rect = await magnifier.boundingBox();
+      // The form's change eases the edition's frame for a moment: measure the
+      // control once its box holds still (two reads 120 ms apart, up to 3 s).
+      let rect = await magnifier.boundingBox();
+      for (let i = 0; i < 25; i++) {
+        await page.waitForTimeout(120);
+        const next = await magnifier.boundingBox();
+        const still = rect && next && ["x", "y", "width", "height"].every(k => Math.abs(rect[k] - next[k]) < 0.01);
+        rect = next;
+        if (still) break;
+      }
       assert.ok(rect && rect.height >= 44 && rect.x >= 0 && rect.x + rect.width <= width);
       await magnifier.click();
       assert.equal(await slider.inputValue(), "490");
@@ -102,7 +147,8 @@ for (const [name, engine, width, height] of [["chrome", chromium, 320, 568], ["w
     }
     assert.notEqual(completed[0], completed[1], name + " distinct approved forms");
     assert.deepEqual(errors, []);
-    assert.deepEqual(cells, [], name + " no nanite cell atlas");
+    assert.deepEqual(cells, [], name + " no 12-02 nanite cell atlas");
+    assert.ok(suit.some(request => /undersuit\.webp/.test(request)) && suit.some(request => /figure\.webp/.test(request)), name + " Rexonance's engine plays S-Quasar's suit");
     await page.close();
 
     const staticPage = await browser.newPage({ ...profile, javaScriptEnabled: false });
@@ -128,7 +174,7 @@ for (const [name, engine, width, height] of [["chrome", chromium, 320, 568], ["w
     await staticPage.mouse.click(target.x + target.width / 2, target.y + target.height / 2);
     assert.ok(await alternate.locator("img").isVisible(), name + " static alternate form");
     await staticPage.close();
-    console.log(name + " passed: pinned controls, both forms, close-up return, liquid pixel reversal both ways, no cell atlas and static document");
+    console.log(name + " passed: pinned controls, both forms, art-exact end, close-up return, engine pixel reversal both ways, the engine's own suit, no cell atlas and static document");
   } finally {
     await browser.close();
   }

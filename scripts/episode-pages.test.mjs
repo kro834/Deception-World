@@ -49,7 +49,7 @@ test("each feature page's art exists in public/", () => {
 test("the story comes from WORLD_EPISODE_NOTES, not from text written into the page", () => {
   assert.match(pages, /import \{ WORLD_EPISODE_NOTES, type WorldAnnexLine \} from "\.\/world-annex-data\.ts"/);
   assert.doesNotMatch(pages, /synopsis: \[/);
-  // EP1 to EP6 have notes. EP7 has none, so EP6's teaser keeps its title hidden.
+  // EP1 to EP6 have notes. EP7 has none: EP6's teaser shows its announced title only.
   for (const no of ["01", "02", "03", "04", "05", "06"]) assert.match(annex, new RegExp(`no: "${no}",`));
   assert.doesNotMatch(annex, /no: "07",/);
   assert.match(page, /あらすじは公開準備中です。/);
@@ -82,4 +82,13 @@ test("World episode cards link to their feature page above the select layer", ()
   const css = read("../src/styles-world-episode-links.css");
   assert.match(css, /z-index: 7;/);
   assert.match(read("../src/styles-world-archive-tools.css"), /@import "\.\/styles-world-episode-links\.css";/);
+});
+
+test("the records rail ends with EP.07 announced by title only", () => {
+  const home = read("../src/components/world/world-home.tsx");
+  assert.match(home, /const SEALED_EPISODE = \{ no: "07", title: "RAGNAROK" \} as const;/);
+  const card = home.match(/<article\s+className="episode-card is-sealed"[\s\S]*?<\/article>/);
+  assert.ok(card, "the sealed card");
+  assert.match(card[0], /情報解禁まで、今しばらくお待ちください。/);
+  assert.doesNotMatch(card[0], /GuardedLink|<img|episode-card-select/);
 });

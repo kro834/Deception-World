@@ -207,7 +207,8 @@ main.manager-page.episode-page {
 
 .episode-page .ep-hero-steps {
   display: flex;
-  gap: 10px;
+  flex-wrap: wrap;
+  gap: 8px;
   margin-top: 24px;
 }
 
@@ -230,8 +231,10 @@ main.manager-page.episode-page {
     background-color 180ms ease;
 }
 
-.episode-page .ep-step-link.is-next {
-  margin-left: auto;
+.episode-page .ep-step-link {
+  padding-inline: 12px;
+  font-size: 0.875rem;
+  letter-spacing: normal;
 }
 
 .episode-page .ep-step-link:hover,
@@ -254,6 +257,7 @@ main.manager-page.episode-page {
   width: min(1200px, 100%);
   margin: 0 auto;
   padding: clamp(36px, 6vw, 72px) var(--ep-gutter);
+  scroll-margin-top: calc(88px + env(safe-area-inset-top));
   border-top: 1px solid var(--ep-line);
 }
 

@@ -7,6 +7,7 @@ import { WORLD_ENTER_ASSETS } from "@/lib/asset-loader";
 import { mountLocalNavCurrent } from "@/lib/local-nav-current";
 import { nameWords } from "@/lib/name-breaks";
 import { mountTeloborosSparkle } from "@/lib/teloboros-sparkle";
+import { ultraStarsAllowed, useUltraStars } from "./teloboros-ultra";
 import { SPECIAL_SITE_SECTIONS } from "@/lib/special-site-sections";
 import { TELOBOROS_FORMS, TELOBOROS_PORTRAIT_SIZES, type TeloborosForm } from "@/lib/teloboros-artwork";
 import { TeloborosAssembly } from "./teloboros-assembly";
@@ -37,53 +38,103 @@ function Hero({ form, choose }: { form: TeloborosForm; choose: (form: TeloborosF
   const [displayed, setDisplayed] = useState<TeloborosForm>("max");
   const [failed, setFailed] = useState<TeloborosForm | null>(null);
   const [attempt, setAttempt] = useState(0);
+  const artRef = useRef<HTMLElement>(null);
+  const [leaving, setLeaving] = useState<TeloborosForm | null>(null);
+  const leaveTimer = useRef(0);
+  useEffect(() => () => window.clearTimeout(leaveTimer.current), []);
+  const shownRef = useRef<TeloborosForm>("max");
+  // The change into ウルトラ: the stars of the universe gather on the
+  // figure (owner, 2026-12-03); back to マックス they disperse, calmly.
+  const stars = useUltraStars();
+  const wanted = useRef<TeloborosForm>(form);
+  useEffect(() => {
+    wanted.current = form;
+    // Chosen back before the change landed: it stops, nothing swaps.
+    if (form === displayed && shownRef.current !== form) {
+      shownRef.current = form;
+      stars.stop();
+    }
+  }, [form, displayed, stars]);
+  // The new form fades in over the old one, which stays under it until then.
+  const commit = (key: TeloborosForm, from: TeloborosForm) => {
+    if (from !== key) setLeaving(from);
+    setDisplayed(key);
+    window.clearTimeout(leaveTimer.current);
+    leaveTimer.current = window.setTimeout(() => setLeaving(null), 520);
+  };
+  const show = (key: TeloborosForm) => {
+    const from = shownRef.current;
+    shownRef.current = key;
+    const figure = artRef.current;
+    if (from === key || !figure || !ultraStarsAllowed()) {
+      commit(key, from);
+      return;
+    }
+    stars.play({
+      kind: key === "ultra" ? "gather" : "disperse",
+      figure,
+      fit: "cover",
+      positionY: 0,
+      natural: { width: 1086, height: 1448 },
+      target: TELOBOROS_FORMS.ultra.portrait,
+      core: [0.52, 0.31],
+      swap: () => {
+        if (wanted.current === key) commit(key, from);
+      },
+    });
+  };
   const art = TELOBOROS_FORMS[displayed];
   return (
     <section className="tb-hero" aria-labelledby="main" data-form={displayed}>
-      <figure className="tb-hero-art">
-        {formKeys.filter(key => key === displayed || key === form).map(key => {
-          const source = TELOBOROS_FORMS[key];
-          return (
-            <img key={key + (key === form ? attempt : 0)} src={source.portrait}
-              srcSet={source.srcSet} sizes={TELOBOROS_PORTRAIT_SIZES}
-              width={1086} height={1448} decoding="async" fetchPriority="high"
-              alt={source.alt} aria-hidden={key !== displayed} data-visible={key === displayed}
-              onLoad={() => { if (key === form) { setDisplayed(key); setFailed(null); } }}
-              onError={() => { if (key === form) setFailed(key); }} />
-          );
-        })}
-      </figure>
-      <div className="tb-hero-copy">
-        <h1 id="main" tabIndex={-1}>
-          <span className="tb-ja-name">
-            <span className="tb-rider-series">{SERIES}</span>
-            <span className="tb-rider-name">
-              <span className="tb-lineage">
-                {RIDER_LINEAGE.map((word, index) => (
-                  <Fragment key={word}>{index > 0 && <wbr />}<span className="tb-name-word">{word}</span></Fragment>
-                ))}
+      <div className="tb-hero-layout tb-inner">
+        <div className="tb-hero-copy">
+          <h1 id="main" tabIndex={-1}>
+            <span className="tb-ja-name">
+              <span className="tb-rider-series">{SERIES}</span>
+              <span className="tb-rider-name">
+                <span className="tb-lineage">
+                  {RIDER_LINEAGE.map((word, index) => (
+                    <Fragment key={word}>{index > 0 && <wbr />}<span className="tb-name-word">{word}</span></Fragment>
+                  ))}
+                </span>
+                <span className="tb-form-name">{FORM_NAME}</span>
               </span>
-              <span className="tb-form-name">{FORM_NAME}</span>
             </span>
-          </span>
-          <span className="tb-wordmark" lang="en" aria-hidden="true"><span>REXONANCE SAGA</span>{" "}<i>S-QUASAR</i></span>
-        </h1>
-        <p className="tb-lead">「限界なき純粋速度」と<wbr />「戦場全域の同時制御」。</p>
-        <div className="tb-hero-selection">
-          <div className="tb-form-pick" role="group" aria-label="表示する形態">
-            {formKeys.map(key => <button key={key} type="button" aria-pressed={form === key}
-              onClick={() => choose(key)}><i aria-hidden="true" />{TELOBOROS_FORMS[key].label}</button>)}
-          </div>
-          <div className="tb-speed" aria-live="polite">
-            <span>100 m</span><strong>{art.sprint}</strong><span>秒</span>
-          </div>
+            <span className="tb-wordmark" lang="en" aria-hidden="true"><span>REXONANCE SAGA</span>{" "}<i>S-QUASAR</i></span>
+          </h1>
+          <p className="tb-lead">「限界なき純粋速度」と<wbr />「戦場全域の同時制御」。</p>
         </div>
-        {failed === form && <button className="tb-art-retry" type="button" onClick={() => {
-          setFailed(null); setAttempt(value => value + 1);
-        }}>原画を再読み込み</button>}
-        <div className="tb-hero-actions">
-          <a className="tb-hero-link" href="#assembly">ナノマシン装着を操作 <span aria-hidden="true">↓</span></a>
-          <a className="tb-hero-compare" href="#performance">性能比較 <span aria-hidden="true">↘</span></a>
+        <figure className="tb-hero-art" ref={artRef}>
+          {formKeys.filter(key => key === displayed || key === form || key === leaving).map(key => {
+            const source = TELOBOROS_FORMS[key];
+            return (
+              <img key={key + (key === form ? attempt : 0)} src={source.portrait}
+                srcSet={source.srcSet} sizes={TELOBOROS_PORTRAIT_SIZES}
+                width={1086} height={1448} decoding="async" fetchPriority="high"
+                alt={source.alt} aria-hidden={key !== displayed} data-visible={key === displayed}
+                data-leaving={key === leaving && key !== displayed ? "" : undefined}
+                onLoad={() => { if (key === form) { show(key); setFailed(null); } }}
+                onError={() => { if (key === form) setFailed(key); }} />
+            );
+          })}
+        </figure>
+        <div className="tb-hero-controls">
+          <div className="tb-hero-selection">
+            <div className="tb-form-pick" role="group" aria-label="表示する形態">
+              {formKeys.map(key => <button key={key} type="button" aria-pressed={form === key}
+                onClick={() => choose(key)}><i aria-hidden="true" />{TELOBOROS_FORMS[key].label}</button>)}
+            </div>
+            <div className="tb-speed" aria-live="polite">
+              <span>100 m</span><strong>{art.sprint}</strong><span>秒</span>
+            </div>
+          </div>
+          {failed === form && <button className="tb-art-retry" type="button" onClick={() => {
+            setFailed(null); setAttempt(value => value + 1);
+          }}>原画を再読み込み</button>}
+          <div className="tb-hero-actions">
+            <a className="tb-hero-link" href="#assembly">ナノマシン装着を操作 <span aria-hidden="true">↓</span></a>
+            <a className="tb-hero-compare" href="#performance">性能比較 <span aria-hidden="true">↘</span></a>
+          </div>
         </div>
       </div>
     </section>
@@ -114,31 +165,27 @@ export function TeloborosSaga() {
       </header>
       <SideMenuLayer context="teloboros" open={menuOpen} onOpenChange={setMenuOpen} />
       <Hero form={form} choose={setForm} />
-      <SagaChapterMap
-        className="tb-chapter-map tb-inner"
-        label="エスクエーサーの章案内"
-        chapters={chapters}
-        chapterArtwork={({ href }) => href === "#overview" && (
-          <img src="/teloboros-saga/bit.webp" width={112} height={112} alt="" loading="lazy" decoding="async" />
-        )}
-      />
-      <section className="tb-overview tb-inner" id="overview" aria-labelledby="tb-overview-title">
-        <div className="tb-overview-intro">
-          <h2 id="tb-overview-title">{OVERVIEW_HEADING}</h2>
-          <p>{OVERVIEW[0]}</p>
-          <details><summary>形態の成り立ちを読む</summary>
-            {OVERVIEW.slice(1).map(text => <p key={text}>{text}</p>)}
-          </details>
-        </div>
-        <div className="tb-call">
-          <h3>変身コール</h3>
-          <ol lang="en">{TRANSFORMATION_CALL.map(call => <li key={call}>{call}</li>)}</ol>
-        </div>
-      </section>
+      <div className="tb-reading-band">
+        <SagaChapterMap className="tb-chapter-map tb-inner" label="エスクエーサーの章案内" chapters={chapters} />
+        <section className="tb-overview tb-inner" id="overview" aria-labelledby="tb-overview-title">
+          <div className="tb-overview-intro">
+            <h2 id="tb-overview-title">{OVERVIEW_HEADING}</h2>
+            <p>{OVERVIEW[0]}</p>
+            <details><summary>形態の成り立ちを読む</summary>
+              {OVERVIEW.slice(1).map(text => <p key={text}>{text}</p>)}
+            </details>
+          </div>
+          <div className="tb-call">
+            <img className="tb-call-art" src="/teloboros-saga/bit.webp" width={112} height={112} alt="" loading="lazy" decoding="async" />
+            <h3>変身コール</h3>
+            <ol lang="en">{TRANSFORMATION_CALL.map(call => <li key={call}>{call}</li>)}</ol>
+          </div>
+        </section>
+      </div>
       <TeloborosAssembly form={form} onFormChange={setForm} />
       <TeloborosSpecs form={form} />
       <TeloborosFinishers />
-      <TeloborosArchive />
+      <div className="tb-reading-band"><TeloborosArchive /></div>
       <footer className="tb-footer tb-inner">
         <img className="tb-footer-art" src="/teloboros-saga/armor.webp" width={1024} height={1536} alt=""
           aria-hidden="true" loading="lazy" decoding="async" />

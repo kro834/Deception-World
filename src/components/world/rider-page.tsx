@@ -61,6 +61,8 @@ type RiderDossier = {
   facts: { dt: string; dd: string }[];
   sections: { no: string; kicker: string; title: string; body: string[] }[];
   forms: RiderDossierForm[];
+  /** A form announced by name only; its record stays sealed. */
+  sealedForm?: { pill: string; name: string; system: string };
   civilian: { name: string; kicker: string; body: string; cv?: string };
   partner?: {
     name: string;
@@ -1381,7 +1383,7 @@ export const RIDER_DOSSIERS: RiderDossier[] = [
         title: "ベルとは情報を共有し、悠真には敵意を演じる。",
         body: [
           "口調は冷静だが、育ちの良いフランス人らしい言葉遣いからは少し遠く、親しい相手ほど口が悪くなる。特にベルとは旧知のため容赦がない。ベル側も彼の態度には慣れており、互いに悪態を吐きながら必要な情報だけは正確に交換する。",
-          "悠真に対しては潜入任務の都合上、長期間明確な敵意を演じる。それは演技ではあるが、彼自身も悠真の危うい自己犠牲性には苛立ちを覚えており、本気で批判する。皮肉なことに、後に彼自身が悠真を庇って死亡する。",
+          "悠真に対しては潜入任務の都合上、長期間明確な敵意を演じる。それは演技ではあるが、彼自身も悠真の危うい自己犠牲性には苛立ちを覚えており、本気で批判する。英国支部ではヴァルグこそ世界を呑む脅威だと見極めて防衛戦に加わり、負傷しながらも生き延びる。",
         ],
       },
       {
@@ -1477,6 +1479,11 @@ export const RIDER_DOSSIERS: RiderDossier[] = [
         ],
       },
     ],
+    sealedForm: {
+      pill: "ラグナロク",
+      name: "サイファー　ラグナロク",
+      system: "エクスサーガドライバー × ラグナロクコア",
+    },
     civilian: {
       name: "リュシアン・ヴァレール",
       kicker: "変身者",
@@ -1800,6 +1807,14 @@ export function RiderPage({ id }: { id: string }) {
                   </b>
                 </a>
               ))}
+              {rider.sealedForm ? (
+                <a href="#form-record-sealed" className="is-sealed">
+                  <i aria-hidden="true">{String(pickupForms.length + 1).padStart(2, "0")}</i>
+                  <b>
+                    <NameText value={rider.sealedForm.pill} seams />
+                  </b>
+                </a>
+              ) : null}
             </nav>
           ) : null}
           {pickupForms.map((form, index) => (
@@ -1835,6 +1850,26 @@ export function RiderPage({ id }: { id: string }) {
               }}
             />
           ))}
+          {rider.sealedForm ? (
+            <section
+              className="dossier-sealed-form"
+              id="form-record-sealed"
+              aria-labelledby="form-record-sealed-title"
+            >
+              <p className="dossier-sealed-form-no">
+                FORM RECORD {String(pickupForms.length + 1).padStart(2, "0")}
+              </p>
+              <h3 id="form-record-sealed-title">
+                <span>仮面ライダー</span>
+                <b>{rider.sealedForm.name}</b>
+              </h3>
+              <p className="dossier-sealed-form-system">{rider.sealedForm.system}</p>
+              <p className="dossier-sealed-form-pending">情報解禁まで、今しばらくお待ちください。</p>
+              <span className="dossier-sealed-form-mark" aria-hidden="true">
+                NO SIGNAL
+              </span>
+            </section>
+          ) : null}
         </div>
       ) : null}
       {rider.special ? (

@@ -1,9 +1,9 @@
-/** A reversible, image-aligned illustration of instantaneous nanomachine formation.
- * Every visible point is a function of progress, never accumulated frame state. */
-import { createTeloborosCircuit } from "./teloboros-circuit.ts";
-import { registerArmorSeams, seamTime } from "./teloboros-armor-seams.ts";
-import { createLiquidSuit, planLiquidPlates } from "./teloboros-liquid.ts";
+/** S-Quasar's scroll suit-up (#assembly): the section's controller (scroll,
+ * seek, play, phases, close-up, forms, the still tiers) over Rexonance's
+ * suit-up engine (src/lib/teloboros-rx-engine.ts). Every visible point is a
+ * function of progress, never accumulated frame state. */
 import { PLAYHEAD, ScrollPlayhead } from "../../lib/scroll-playhead.js";
+import { crossfadeImage, startUltraStars } from "./teloboros-ultra.ts";
 
 // The page's short name (2026-12-03), the owner's full-width space kept.
 const RIDER_NAME = "レクソナンスサーガ　エスクエーサー";
@@ -15,9 +15,9 @@ export const ASSEMBLY_PHASES = [
   // 2026-12-03: the record no longer has the リアクター and アイ entries, so
   // 装甲形成 and 頭部閉鎖 quote the ASTRA-18 Ultra entry instead.
   { at: 0, label: "コア接続", detail: "『デュアルエクスコア』を装填して変身する" },
-  { at: 0.23, label: "装甲形成", detail: "第18世代・超高速戦用可変ナノマシン装甲" },
+  { at: 0.2, label: "装甲形成", detail: "第18世代・超高速戦用可変ナノマシン装甲" },
   { at: 0.5, label: "四肢締結", detail: "一つの閉じた円環回路として直結している" },
-  { at: 0.79, label: "頭部閉鎖", detail: "深紅と紫の結晶、全身を引き締める黄金の縁取り" },
+  { at: 0.76, label: "頭部閉鎖", detail: "深紅と紫の結晶、全身を引き締める黄金の縁取り" },
   { at: 1, label: "全系同期", detail: "全身装甲の形成、ビット展開、『P18』の同期を一瞬で完了" },
 ] as const;
 
@@ -25,14 +25,10 @@ export const ASSEMBLY_FORMS = {
   max: {
     label: "マックス",
     src: "/teloboros-saga/armor.webp",
-    chest: [0.52, 0.27],
-    waist: [0.5, 0.41],
   },
   ultra: {
     label: "ウルトラ",
     src: "/teloboros-saga/ultra-armor.webp",
-    chest: [0.5, 0.24],
-    waist: [0.5, 0.39],
   },
 } as const;
 export type AssemblyForm = keyof typeof ASSEMBLY_FORMS;
@@ -84,90 +80,16 @@ export function assemblyScrollProgress(top: number, height: number, viewport: nu
 }
 export function assemblyPhase(progress: number) {
   const p = clampProgress(progress);
-  return p >= 0.985 ? 4 : p >= 0.73 ? 3 : p >= 0.43 ? 2 : p >= 0.12 ? 1 : 0;
+  // On the engine's beats: the core's seed, the skin over the body, the
+  // limbs whole, the helmet and the seal, complete (ASSEMBLY_COMPLETE).
+  return p >= ASSEMBLY_COMPLETE ? 4 : p >= 0.66 ? 3 : p >= 0.4 ? 2 : p >= 0.16 ? 1 : 0;
 }
 
-type Track = readonly [number, number, number, number, number, number];
-/** The tracks follow the supplied front view; alpha remains the final silhouette.
- * This is an illustrative order, not an additional claim about the original canon. */
-const TRACKS: readonly Track[] = [
-  [0.5, 0.42, 0.055, 0.5, 0.26, 0.24],
-  [0.5, 0.26, 0.24, 0.32, 0.24, 0.31],
-  [0.5, 0.26, 0.24, 0.68, 0.24, 0.32],
-  [0.32, 0.24, 0.31, 0.27, 0.39, 0.44],
-  [0.27, 0.39, 0.44, 0.23, 0.52, 0.62],
-  [0.68, 0.24, 0.32, 0.73, 0.39, 0.46],
-  [0.73, 0.39, 0.46, 0.77, 0.52, 0.63],
-  [0.47, 0.46, 0.2, 0.39, 0.65, 0.43],
-  [0.39, 0.65, 0.43, 0.32, 0.88, 0.63],
-  [0.32, 0.88, 0.63, 0.29, 0.97, 0.72],
-  [0.53, 0.46, 0.21, 0.62, 0.65, 0.44],
-  [0.62, 0.65, 0.44, 0.68, 0.88, 0.64],
-  [0.68, 0.88, 0.64, 0.72, 0.97, 0.73],
-  [0.67, 0.57, 0.55, 0.84, 0.61, 0.64],
-  [0.84, 0.61, 0.64, 0.96, 0.55, 0.73],
-  [0.96, 0.55, 0.73, 0.86, 0.45, 0.8],
-];
-const projectedTracks = TRACKS.map(([ax, ay, at, bx, by, bt]) => {
-  const dx = bx - ax;
-  const dy = (by - ay) * 1.5;
-  return { ax, ay, at, dx, dy, dt: bt - at, invLength: 1 / (dx * dx + dy * dy) };
-});
-
-export function formationTime(x: number, y: number, form: AssemblyForm = "max") {
-  const config = ASSEMBLY_FORMS[form];
-  // The waist/chest anchors are taken from each supplied artwork, not the canvas box.
-  const offset = (config.waist[1] - 0.42) * (1 - smooth(0.5, 0.95, y));
-  const py = y - offset;
-  let time = 1;
-  let axisX = 0.5;
-  for (const track of projectedTracks) {
-    const fromX = x - track.ax;
-    const fromY = (py - track.ay) * 1.5;
-    const t = Math.max(0, Math.min(1, (fromX * track.dx + fromY * track.dy) * track.invLength));
-    const ux = fromX - track.dx * t;
-    const uy = fromY - track.dy * t;
-    const arrival = track.at + track.dt * t + Math.sqrt(ux * ux + uy * uy) * 1.3;
-    if (arrival < time) {
-      time = arrival;
-      axisX = track.ax + track.dx * t;
-    }
-  }
-  const center = Math.abs(x - 0.5);
-  const head = 0.755 + (0.18 - py) * 0.67 + (1 - smooth(0.015, 0.10, center)) * 0.077 * smooth(0.05, 0.13, py);
-  // Bound the late head closure to the helmet. The raised pauldrons and the
-  // detached Max bits share its vertical band, but follow different trajectories.
-  const chin = 0.158 + 0.033 * (1 - smooth(0.02, 0.12, center));
-  const helmet = (1 - smooth(0.091, 0.135, center)) * (1 - smooth(chin, chin + 0.03, y));
-  const ripple = Math.sin(x * 241 + Math.sin(py * 89) * 2) * Math.sin(py * 367 + x * 59) * 0.011;
-  // The front surface closes on a bias around each limb. Each side twists in the
-  // opposite direction, meeting the running enamel strands instead of a horizontal wipe.
-  const side = x < 0.5 ? -1 : 1;
-  const azimuth = Math.atan2((x - axisX) * 16, 0.7);
-  const twist = Math.sin(py * 45 + azimuth * side * 2.1) * 0.045;
-  time += twist * smooth(0.024, 0.12, Math.abs(x - 0.5) + Math.abs(y - config.waist[1]));
-  const cx = x - config.chest[0];
-  const cy = (y - config.chest[1]) * 1.5;
-  const r = Math.sqrt(cx * cx + cy * cy);
-  if (r < 0.16) {
-    const sweep = Math.sin(3 * Math.atan2(cy, cx) + r * 40);
-    const chestTime = 0.24 + r * 0.26 + sweep * 0.039 * smooth(0.012, 0.042, r);
-    time += (chestTime - time) * (1 - smooth(0.074, 0.16, r));
-  }
-  const plume = smooth(0.63, 0.73, x) * (1 - smooth(0.17, 0.245, y));
-  if (form === "max" && plume) {
-    const angle = Math.atan2((0.108 - y) / 0.12, (x - 0.765) / 0.17);
-    const turn = ((-2.45 - angle + Math.PI * 4) % (Math.PI * 2)) / (Math.PI * 2);
-    time += (0.39 + turn * 0.43 - time) * plume;
-  }
-  if (form === "max" && y < 0.125 && x < 0.37) {
-    time = (x > 0.282 ? 0.405 : 0.34) + y * 0.22 + x * 0.025;
-  }
-  return Math.max(0.055, Math.min(0.932, time + (head - time) * helmet + ripple));
-}
-export function formationCoverage(time: number, progress: number) {
-  return smooth(time - 0.014, time + 0.014, clampProgress(progress));
-}
+// The engine's beats (src/lib/rexonance-resonance.js ASSEMBLY_BEATS): the scan
+// and the core's seed to 0.16, the skin over chest, waist, arms and legs to
+// 0.62, the tail, ribbons, bits and the helmet to 0.82, the seal and the light
+// to 0.915, complete at 0.93; the chain's ウルトラ takes over by 0.975.
+export const ASSEMBLY_COMPLETE = 0.93;
 
 type Renderer = { draw: (progress: number, reduced: boolean, detail: boolean) => void; resize: () => void; invalidate: () => void; release: () => void };
 
@@ -176,169 +98,159 @@ function cameraOffset(viewport: number, size: number, point: number) {
     : Math.max(viewport - size, Math.min(0, viewport / 2 - point * size));
 }
 
-function makeRenderer(canvas: HTMLCanvasElement, image: HTMLImageElement, form: AssemblyForm): Renderer | null {
-  const ctx = canvas.getContext("2d", { alpha: true });
-  if (!ctx || !image.naturalWidth || !image.naturalHeight) return null;
-  const aspect = image.naturalHeight / image.naturalWidth;
-  const width = 320;
-  const height = Math.round(width * aspect);
-  const makeSurface = (w: number, h: number) => {
-    const el = document.createElement("canvas");
-    el.width = w;
-    el.height = h;
-    const context = el.getContext("2d", { willReadFrequently: true });
-    if (!context) throw new Error("Canvas 2D unavailable");
-    return { canvas: el, ctx: context };
-  };
-  const sample = makeSurface(width, height);
-  sample.ctx.drawImage(image, 0, 0, width, height);
-  const pixels = sample.ctx.getImageData(0, 0, width, height);
-  const times = new Float32Array(width * height);
-  const config = ASSEMBLY_FORMS[form];
-  const ultra = form === "ultra";
-  // The optional close-up follows only the part currently seating. These
-  // camera marks use progress, so returning to any frame restores its view.
-  const focus: readonly (readonly [number, number, number])[] = [
-    [0, ...config.waist], [0.13, ...config.waist], [0.26, ...config.chest],
-    [0.35, 0.35, ultra ? 0.207 : 0.22], [0.49, 0.29, 0.40],
-    [0.64, 0.38, ultra ? 0.66 : 0.69], [0.70, 0.38, 0.69],
-    [0.82, 0.5, 0.15], [0.93, 0.5, 0.14], [1, ...config.chest],
-  ];
-  const seams = registerArmorSeams(pixels.data, width, height, form, config.waist, config.chest);
-  const drawCircuit = createTeloborosCircuit(form);
-  let opaque = 0;
-  for (let i = 0; i < width * height; i++) {
-    if (!pixels.data[i * 4 + 3]) continue;
-    opaque++;
-    times[i] = seamTime(seams, i, formationTime((i % width) / width, Math.floor(i / width) / height, form));
-  }
-  if (!opaque) return null;
-  // The liquid suit-up: one Rexonance liquid front per plate, in the spiral's
-  // order (formationTime, seamTime). Its layers draw on the GPU, never read.
-  const liquid = createLiquidSuit(image, planLiquidPlates(pixels.data, width, height, times, seams), (w, h) => {
-    const el = document.createElement("canvas");
-    el.width = w;
-    el.height = h;
-    const context = el.getContext("2d");
-    if (!context) throw new Error("Canvas 2D unavailable");
-    return { canvas: el, ctx: context };
-  });
-  const nativeWidth = Math.min(900, image.naturalWidth);
-  const nativeHeight = Math.round(nativeWidth * aspect);
-  const base = makeSurface(nativeWidth, nativeHeight);
-  base.ctx.drawImage(image, 0, 0, nativeWidth, nativeHeight);
-  base.ctx.globalCompositeOperation = "source-in";
-  base.ctx.fillStyle = "#071b2a";
-  base.ctx.fillRect(0, 0, nativeWidth, nativeHeight);
-  base.ctx.globalCompositeOperation = "source-atop";
-  base.ctx.globalAlpha = 0.105;
-  base.ctx.drawImage(image, 0, 0, nativeWidth, nativeHeight);
+/** Whether full motion is allowed here (the site's terms): the still tiers
+ * (reduced motion, forced colours, explicit economy) keep the finished art. */
+export function assemblyMotionAllowed(environment: typeof globalThis = window) {
+  return !(
+    environment.matchMedia("(prefers-reduced-motion: reduce)").matches ||
+    environment.matchMedia("(forced-colors: active)").matches ||
+    environment.document.documentElement.dataset.worldEffects === "economy"
+  );
+}
+
+/** The close-up's zoom: the part currently seating, by progress (the engine's
+ * beats), so returning to any frame restores its view. */
+const CLOSE_UP = 2.4;
+const FOCUS: readonly (readonly [number, number, number])[] = [
+  [0, 0.5, 0.42], [0.16, 0.5, 0.27], [0.28, 0.5, 0.42], [0.4, 0.27, 0.45],
+  [0.52, 0.37, 0.75], [0.62, 0.5, 0.5], [0.7, 0.5, 0.14], [0.82, 0.5, 0.15],
+  [0.93, 0.5, 0.27], [1, 0.5, 0.27],
+];
+
+/** The renderer: Rexonance's suit-up engine with S-Quasar's suit
+ * (src/lib/teloboros-rx-engine.ts) on the section's exact playhead. Its chunk
+ * is fetched once motion is allowed; until its canvas is drawn the section
+ * shows the engine's own stand-ins (the undersuit, the driver worn). */
+function makeEngineRenderer(root: HTMLElement, onReady: (ready: boolean) => void): Renderer | null {
+  const host = root.querySelector<HTMLElement>(".tb-assembly__engine");
+  const stage = root.querySelector<HTMLElement>(".tb-assembly__stage");
+  if (!host || !stage) return null;
+  let shown = 0;
+  let painted = NaN;
+  let dispose: (() => void) | null = null;
+  let released = false;
   let cssWidth = 1;
   let cssHeight = 1;
-  let zoom = 1;
-  let paintedProgress = NaN;
-  let paintedReduced = false;
-  const invalidate = () => { paintedProgress = NaN; };
-  const frame = canvas.parentElement ?? canvas;
+  const sync = () => onReady(host.dataset.rznLoad === "ready" && host.dataset.rznDrawnAt !== undefined);
+  const observer = new MutationObserver(sync);
+  observer.observe(host, { attributes: true, attributeFilter: ["data-rzn-load", "data-rzn-drawn-at"] });
+  // The engine's chunk is fetched once the page is idle and never while the
+  // route cover is up (the entry's own engine is preparing under it).
+  const html = root.ownerDocument.documentElement;
+  let idle = 0;
+  let loading = false;
+  // A chunk that never answers leaves the owner's art, not the stand-ins.
+  let stalled = 0;
+  const start = () => {
+    idle = 0;
+    if (released || loading || dispose) return;
+    if (html.dataset.routeCover) return;
+    loading = true;
+    stalled = window.setTimeout(() => {
+      if (!released && !dispose) host.dataset.rznLoad = "error";
+    }, 15000);
+    void import("../../lib/teloboros-rx-engine.ts").then(
+      (engine) => {
+        window.clearTimeout(stalled);
+        if (released) return;
+        dispose = engine.mountTeloborosRxEngine(host, () => shown);
+        sync();
+      },
+      () => {
+        window.clearTimeout(stalled);
+        loading = false;
+        if (!released) host.dataset.rznLoad = "error";
+      },
+    );
+  };
+  const schedule = () => {
+    if (released || loading || dispose || idle || html.dataset.routeCover) return;
+    idle =
+      typeof window.requestIdleCallback === "function"
+        ? window.requestIdleCallback(start, { timeout: 2500 })
+        : window.setTimeout(start, 400);
+  };
+  const cover = new MutationObserver(schedule);
+  cover.observe(html, { attributes: true, attributeFilter: ["data-route-cover"] });
+  schedule();
   const resize = () => {
-    const box = frame.getBoundingClientRect();
-    if (box.width !== cssWidth || box.height !== cssHeight) invalidate();
+    const box = stage.getBoundingClientRect();
     cssWidth = Math.max(1, box.width);
     cssHeight = Math.max(1, box.height);
-    const fittedWidth = Math.min(cssWidth, cssHeight / aspect);
-    // Paint once at inspection resolution. Both camera views use the same
-    // raster, including the feathered edges of the newly attached plates.
-    zoom = Math.max(1, Math.min(2.65, image.naturalWidth / fittedWidth));
-    const w = Math.round(cssWidth * zoom);
-    const h = Math.round(cssHeight * zoom);
-    if (canvas.width !== w || canvas.height !== h) {
-      canvas.width = w;
-      canvas.height = h;
-      invalidate();
-    }
+    painted = NaN;
   };
-  const draw = (rawProgress: number, reduced: boolean, detail: boolean) => {
-    const p = clampProgress(rawProgress);
-    const fit = Math.min(cssWidth / nativeWidth, cssHeight / nativeHeight);
-    const w = nativeWidth * fit;
-    const h = nativeHeight * fit;
-    const left = (cssWidth - w) / 2;
-    const top = (cssHeight - h) / 2;
+  const draw = (progress: number, _reduced: boolean, detail: boolean) => {
+    const p = clampProgress(progress);
     if (detail) {
+      // The figure's rect in the stage (object-fit: contain, 2 : 3).
+      const h = Math.min(cssHeight, cssWidth * 1.5);
+      const w = h / 1.5;
+      const left = (cssWidth - w) / 2;
+      const top = (cssHeight - h) / 2;
       let index = 1;
-      while (index < focus.length - 1 && p > focus[index][0]) index++;
-      const [from, x0, y0] = focus[index - 1], [to, x1, y1] = focus[index];
+      while (index < FOCUS.length - 1 && p > FOCUS[index][0]) index++;
+      const [from, x0, y0] = FOCUS[index - 1], [to, x1, y1] = FOCUS[index];
       const t = smooth(from, to, p);
-      const x = cameraOffset(cssWidth, w * zoom, x0 + (x1 - x0) * t) - left * zoom;
-      const y = cameraOffset(cssHeight, h * zoom, y0 + (y1 - y0) * t) - top * zoom;
-      canvas.style.transform = `translate(${x}px, ${y}px) scale(${zoom})`;
-    } else if (canvas.style.transform) {
-      canvas.style.transform = "";
+      const x = cameraOffset(cssWidth, w * CLOSE_UP, x0 + (x1 - x0) * t) - left * CLOSE_UP;
+      const y = cameraOffset(cssHeight, h * CLOSE_UP, y0 + (y1 - y0) * t) - top * CLOSE_UP;
+      stage.style.transform = `translate(${x}px, ${y}px) scale(${CLOSE_UP})`;
+    } else if (stage.style.transform) {
+      stage.style.transform = "";
     }
-    // Inspecting an unchanged pose only moves the camera. Keep the exact
-    // frame on the backing store until position, material or size changes.
-    if (paintedProgress === p && paintedReduced === reduced) return;
-    ctx.setTransform(1, 0, 0, 1, 0, 0);
-    ctx.clearRect(0, 0, canvas.width, canvas.height);
-    ctx.setTransform(canvas.width / cssWidth, 0, 0, canvas.height / cssHeight, 0, 0);
-    ctx.save();
-    ctx.translate(left, top);
-    const moving = !reduced && p > 0 && p < 0.97;
-    if (p >= 0.97) {
-      ctx.drawImage(image, 0, 0, w, h);
-    } else {
-      ctx.drawImage(base.canvas, 0, 0, w, h);
-      if (p > 0) liquid.draw(ctx, p, reduced, w, h);
-    }
-    if (moving) drawCircuit(ctx, w, h, p, 0.80);
-    if (!reduced && p > 0.82 && p < 1) {
-      const flare = Math.sin(clampProgress((p - 0.82) / 0.18) * Math.PI);
-      const [cx, cy] = ASSEMBLY_FORMS[form].chest;
-      const glow = ctx.createRadialGradient(cx * w, cy * h, 0, cx * w, cy * h, w * 0.18);
-      glow.addColorStop(0, `rgba(222,250,255,${flare * 0.8})`);
-      glow.addColorStop(0.2, `rgba(92,199,255,${flare * 0.22})`);
-      glow.addColorStop(1, "rgba(92,199,255,0)");
-      ctx.fillStyle = glow;
-      ctx.fillRect(cx * w - w * 0.2, cy * h - w * 0.2, w * 0.4, w * 0.4);
-    }
-    ctx.restore();
-    paintedProgress = p;
-    paintedReduced = reduced;
+    if (painted === p) return;
+    painted = p;
+    shown = p;
+    // The art-exact end: at rest at 100 % the owner's own picture is shown.
+    if (p >= 0.999) root.dataset.end = "true";
+    else delete root.dataset.end;
+    host.dispatchEvent(new Event("rexonance:assembly-frame"));
   };
   resize();
-  // A replaced form gives its layers back at once (Safari caps canvas memory).
-  const release = () => {
-    liquid.release();
-    base.canvas.width = base.canvas.height = sample.canvas.width = sample.canvas.height = 0;
+  return {
+    draw,
+    resize,
+    invalidate: () => { painted = NaN; },
+    release() {
+      released = true;
+      window.clearTimeout(stalled);
+      observer.disconnect();
+      cover.disconnect();
+      if (idle) {
+        if (typeof window.cancelIdleCallback === "function") window.cancelIdleCallback(idle);
+        window.clearTimeout(idle);
+      }
+      dispose?.();
+      dispose = null;
+      stage.style.transform = "";
+      delete root.dataset.end;
+    },
   };
-  return { draw, resize, invalidate, release };
 }
 
 export function mountTeloborosAssembly(root: HTMLElement, options: { form: AssemblyForm; onFormChange: (form: AssemblyForm) => void }) {
-  const canvas = root.querySelector<HTMLCanvasElement>("canvas");
   const still = root.querySelector<HTMLImageElement>(".tb-assembly__still");
+  const host = root.querySelector<HTMLElement>(".tb-assembly__engine");
   const range = root.querySelector<HTMLInputElement>('input[type="range"]');
   const play = root.querySelector<HTMLButtonElement>("[data-assembly-play]");
   const zoom = root.querySelector<HTMLButtonElement>("[data-assembly-zoom]");
   const link = root.querySelector<HTMLButtonElement>("[data-assembly-link]");
   const output = root.querySelector<HTMLOutputElement>("output");
   const description = root.querySelector<HTMLElement>("[data-assembly-description]");
-  const status = root.querySelector<HTMLElement>("[data-assembly-status]");
   const phases = [...root.querySelectorAll<HTMLButtonElement>("[data-assembly-phase]")];
   const forms = [...root.querySelectorAll<HTMLButtonElement>("[data-assembly-form]")];
   const nav = root.closest(".tb-page")?.querySelector<HTMLElement>(".tb-nav-shell");
-  if (!canvas || !still || !range || !play || !link) return { dispose: () => {}, setForm: (_form: AssemblyForm) => {} };
+  if (!still || !host || !range || !play || !link) return { dispose: () => {}, setForm: (_form: AssemblyForm) => {} };
   const media = window.matchMedia("(prefers-reduced-motion: reduce)");
-  // Smooth as Rexonance (owner, 2026-12-02: 「レクソナンスの様な滑らかさに」):
-  // the scroll is drawn through the same playhead, a critically damped
-  // spring chasing the scroll's progress (src/lib/scroll-playhead.js), so a
-  // wheel's notch or a fling's long frame plays as a motion, not a cut.
-  // Every frame is still drawn at a progress, closed-form; the seek, play
-  // and phase buttons are direct.
+  const forced = window.matchMedia("(forced-colors: active)");
+  // Smooth as Rexonance (owner, 2026-12-02): the scroll is drawn through the
+  // same playhead, a critically damped spring chasing the scroll's progress
+  // (src/lib/scroll-playhead.js); every frame is the engine's exact moment at
+  // that progress (directProgress), so scrubbing back undoes it exactly.
   const coarse = window.matchMedia("(pointer: coarse)");
   const head = new ScrollPlayhead();
   let headStamp = 0;
-  let state: AssemblyState = { progress: 1, mode: media.matches ? "manual" : "scroll", reduced: media.matches };
+  const still0 = !assemblyMotionAllowed();
+  let state: AssemblyState = { progress: 1, mode: still0 ? "manual" : "scroll", reduced: still0 };
   let renderer: Renderer | null = null;
   let detail = false;
   let frame = 0;
@@ -346,11 +258,7 @@ export function mountTeloborosAssembly(root: HTMLElement, options: { form: Assem
   let visible = false;
   let dirty = true;
   let disposed = false;
-  let generation = 0;
   let selected: AssemblyForm = options.form;
-  let wanted: AssemblyForm = options.form;
-  let pending: HTMLImageElement | null = null;
-  let waitingTimer = 0;
   let needsResize = true;
   let topInset = 0;
   const cleanup: (() => void)[] = [];
@@ -420,15 +328,7 @@ export function mountTeloborosAssembly(root: HTMLElement, options: { form: Assem
     last = now;
     if (dirty) {
       updateUi();
-      try {
-        renderer?.draw(state.progress, state.reduced, detail);
-        if (renderer) root.dataset.render = "canvas";
-      } catch {
-        renderer = null;
-        delete root.dataset.render;
-        state = reduceAssembly(state, { type: "pause" });
-        updateUi();
-      }
+      renderer?.draw(state.progress, state.reduced, detail);
       dirty = false;
     }
     if (state.mode === "play" && renderer) schedule();
@@ -437,64 +337,84 @@ export function mountTeloborosAssembly(root: HTMLElement, options: { form: Assem
     if (state.mode === "scroll" && !head.settled) schedule();
     else headStamp = 0;
   }
-  const loadForm = (form: AssemblyForm, existing?: HTMLImageElement) => {
-    const request = ++generation;
-    wanted = form;
-    if (pending && pending !== still) { pending.onload = pending.onerror = null; }
-    window.clearTimeout(waitingTimer);
-    root.dataset.loading = "true";
-    if (status) status.textContent = "";
-    const candidate = existing ?? new Image();
-    pending = candidate;
-    const fail = () => {
-      if (disposed || request !== generation) return;
-      window.clearTimeout(waitingTimer);
-      delete root.dataset.loading;
-      wanted = selected;
-      if (status) status.textContent = "画像を読み込めませんでした。形態を選ぶと再試行できます。";
-      for (const button of forms) button.setAttribute("aria-pressed", String(button.dataset.assemblyForm === selected));
-    };
-    const commit = () => {
-      if (disposed || request !== generation || !candidate.naturalWidth) return;
-      window.clearTimeout(waitingTimer);
-      let next: Renderer | null = null;
-      try { next = makeRenderer(canvas, candidate, form); } catch { /* The existing DOM image is the non-canvas path. */ }
-      // Form changes are atomic: a late image cannot replace a newer selection.
-      if (renderer !== next) renderer?.release();
-      renderer = next;
-      selected = form;
-      root.dataset.form = form;
-      delete root.dataset.loading;
-      delete root.dataset.render;
-      still.removeAttribute("srcset");
-      still.src = candidate.currentSrc || candidate.src;
-      still.alt = RIDER_NAME + "・" + ASSEMBLY_FORMS[form].label + "の全身装甲";
-      if (status) status.textContent = "";
-      for (const button of forms) button.setAttribute("aria-pressed", String(button.dataset.assemblyForm === form));
-      pending = null;
-      dirty = needsResize = true;
+  const engineForm = (form: AssemblyForm) => (form === "max" ? "standard" : form);
+  let stopStars: (() => void) | null = null;
+  const applyForm = (form: AssemblyForm) => {
+    root.dataset.form = form;
+    host.dataset.form = engineForm(form);
+    if (still.getAttribute("src") !== ASSEMBLY_FORMS[form].src) {
+      const change = () => {
+        still.removeAttribute("srcset");
+        still.src = ASSEMBLY_FORMS[form].src;
+      };
+      // At rest on the still, the old picture fades out over the new one.
+      if (root.dataset.end || state.reduced) crossfadeImage(still, change);
+      else change();
+    }
+    still.alt = RIDER_NAME + "・" + ASSEMBLY_FORMS[form].label + "の全身装甲";
+    renderer?.invalidate();
+    dirty = true;
+    schedule();
+  };
+  // The change into ウルトラ where the finished suit is on screen (owner,
+  // 2026-12-03): the stars gather on it and the art becomes ウルトラ under
+  // them; back to マックス they disperse. Earlier in the suit-up the chosen
+  // form simply waits for its beat; the still tiers crossfade.
+  const showForm = (form: AssemblyForm, animate = false) => {
+    const from = selected;
+    selected = form;
+    for (const button of forms) button.setAttribute("aria-pressed", String(button.dataset.assemblyForm === form));
+    stopStars?.();
+    stopStars = null;
+    const figure = root.querySelector<HTMLElement>(".tb-assembly__figure");
+    if (
+      animate &&
+      figure &&
+      from !== form &&
+      renderer &&
+      !detail &&
+      visible &&
+      !state.reduced &&
+      state.progress >= 0.915 &&
+      assemblyMotionAllowed()
+    ) {
+      let stop: (() => void) | null = null;
+      stop = startUltraStars({
+        kind: form === "ultra" ? "gather" : "disperse",
+        figure,
+        fit: "contain",
+        positionY: 0.5,
+        natural: { width: 1024, height: 1536 },
+        target: ASSEMBLY_FORMS.ultra.src,
+        core: [0.5, 0.245],
+        swap: () => {
+          if (stopStars === stop) stopStars = null;
+          if (selected === form) applyForm(form);
+        },
+      });
+      stopStars = stop;
+      return;
+    }
+    applyForm(form);
+  };
+  const mountRenderer = () => {
+    if (renderer || disposed) return;
+    renderer = makeEngineRenderer(root, (ready) => {
+      if (disposed) return;
+      if (ready) root.dataset.render = "canvas";
+      else delete root.dataset.render;
+      dirty = true;
       updateUi();
       schedule();
-    };
-    if (candidate.complete && candidate.naturalWidth) commit();
-    else {
-      if (existing) {
-        const onLoad = () => { candidate.removeEventListener("load", onLoad); candidate.removeEventListener("error", onError); commit(); };
-        const onError = () => { candidate.removeEventListener("load", onLoad); candidate.removeEventListener("error", onError); fail(); };
-        candidate.addEventListener("load", onLoad);
-        candidate.addEventListener("error", onError);
-        cleanup.push(() => { candidate.removeEventListener("load", onLoad); candidate.removeEventListener("error", onError); });
-      } else {
-        candidate.onload = commit;
-        candidate.onerror = fail;
-        candidate.decoding = "async";
-        candidate.src = ASSEMBLY_FORMS[form].src;
-      }
-      waitingTimer = window.setTimeout(() => {
-        if (!disposed && request === generation && status) status.textContent = "装甲画像を読み込んでいます。";
-      }, 1800);
-    }
-    for (const button of forms) button.setAttribute("aria-pressed", String(button.dataset.assemblyForm === wanted));
+    });
+    needsResize = true;
+  };
+  const dropRenderer = () => {
+    renderer?.release();
+    renderer = null;
+    detail = false;
+    delete root.dataset.render;
+    delete root.dataset.view;
   };
   root.dataset.enhanced = "true";
   for (const button of [...phases, ...forms]) button.disabled = false;
@@ -506,6 +426,7 @@ export function mountTeloborosAssembly(root: HTMLElement, options: { form: Assem
     detail = !detail;
     root.dataset.view = detail ? "detail" : "full";
     zoom.textContent = detail ? "全身に戻す" : "接合を拡大";
+    renderer.invalidate();
     dirty = true;
     schedule();
   });
@@ -515,7 +436,7 @@ export function mountTeloborosAssembly(root: HTMLElement, options: { form: Assem
     const form = button.dataset.assemblyForm as AssemblyForm;
     if (form in ASSEMBLY_FORMS) {
       options.onFormChange(form);
-      if (form !== selected || root.dataset.loading || !renderer) loadForm(form);
+      if (form !== selected) showForm(form, true);
     }
   }));
   const visibility = () => {
@@ -537,40 +458,49 @@ export function mountTeloborosAssembly(root: HTMLElement, options: { form: Assem
   listen(document, "visibilitychange", visibility);
   listen(window, "pageshow", () => { needsResize = true; visibility(); });
   listen(window, "pagehide", stop);
-  listen(media, "change", () => { last = 0; dispatch({ type: "reduced", value: media.matches }); });
+  // The still tiers follow the preference live: the engine goes, the
+  // finished art stays (and comes back with full motion).
+  const preference = () => {
+    const still1 = !assemblyMotionAllowed();
+    if (still1) dropRenderer();
+    else mountRenderer();
+    last = 0;
+    dispatch({ type: "reduced", value: still1 });
+  };
+  listen(media, "change", preference);
+  listen(forced, "change", preference);
+  const html = new MutationObserver(() => {
+    if (!assemblyMotionAllowed() !== state.reduced) preference();
+  });
+  html.observe(document.documentElement, { attributes: true, attributeFilter: ["data-world-effects"] });
   const resizeObserver = typeof ResizeObserver === "function" ? new ResizeObserver(() => {
     needsResize = true;
     dirty = true;
     schedule();
   }) : null;
-  resizeObserver?.observe(canvas);
   resizeObserver?.observe(root);
   if (nav) resizeObserver?.observe(nav);
   measureInset();
-  loadForm(options.form, still);
+  showForm(options.form);
+  if (!state.reduced) mountRenderer();
   visibility();
   updateUi();
   const dispose = () => {
     disposed = true;
-    generation++;
+    stopStars?.();
+    stopStars = null;
     stop();
-    window.clearTimeout(waitingTimer);
-    if (pending && pending !== still) pending.onload = pending.onerror = null;
     observer?.disconnect();
     resizeObserver?.disconnect();
-    canvas.style.transform = "";
+    html.disconnect();
     cleanup.forEach((fn) => fn());
-    renderer?.release();
-    renderer = null;
+    dropRenderer();
     delete root.dataset.enhanced;
-    delete root.dataset.view;
-    delete root.dataset.render;
-    delete root.dataset.loading;
   };
   return {
     dispose,
     setForm(form: AssemblyForm) {
-      if (!disposed && form !== wanted) loadForm(form);
+      if (!disposed && form !== selected) showForm(form, true);
     },
   };
 }

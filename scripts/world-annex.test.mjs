@@ -103,6 +103,26 @@ test("world-home preserves its layout and copy outside explicitly approved edits
     / {16}\{\/\* The episode's feature page \(\/world\/ep\/NN\)[\s\S]*?\n {16}<\/GuardedLink>\n/;
   assert.equal(homeView.split(episodePageLink).length, 2, "the feature-page link, once");
   assert.match(homeView.match(episodePageLink)[0], /to=\{`\/world\/ep\/\$\{ep\.no\}`\}/);
+  // Owner (2026-12-03): EP07の題名を先に出す件で「全部」「足して」 — the
+  // records rail ends with one title-only card for EP.07 RAGNAROK (no art,
+  // story, pickup or link), its constant, and the scroll sync's clamp that
+  // keeps the selection on the revealed records. Exactly those three blocks
+  // are removed here, so every pin below still reads the page as it was;
+  // scripts/episode-pages.test.mjs covers the card itself.
+  const sealedEpisodeCard =
+    / {12}\{\/\* The next episode, announced by title only[\s\S]*?\n {12}<\/article>\n/;
+  const sealedEpisodeConst =
+    /\/\*\* The next episode, shown after the revealed ones[\s\S]*?as const;\n\n/;
+  const sealedEpisodeClamp =
+    / {6}\/\/ The sealed next-episode card sits after the records[^\n]*\n {6}best = Math\.min\(best, EPISODES\.length - 1\);\n/;
+  assert.equal(homeView.split(sealedEpisodeCard).length, 2, "the sealed EP.07 card, once");
+  assert.equal(homeView.split(sealedEpisodeConst).length, 2, "the sealed episode, once");
+  assert.equal(homeView.split(sealedEpisodeClamp).length, 2, "the selection clamp, once");
+  assert.doesNotMatch(
+    homeView.match(sealedEpisodeCard)[0],
+    /GuardedLink|<img|episode-card-select/,
+    "a title-only card: no link, art or selection",
+  );
   // Restore the approved changes before applying the historical markup pins.
   const preservedHomeView = homeView
     .replace(storyNavigation, "")
@@ -127,6 +147,9 @@ test("world-home preserves its layout and copy outside explicitly approved edits
     )
     .replace(fifthDog, "")
     .replace(episodePageLink, "")
+    .replace(sealedEpisodeCard, "")
+    .replace(sealedEpisodeConst, "")
+    .replace(sealedEpisodeClamp, "")
     // Only the first offscreen portrait's network timing changed.
     .replace(
       'loading={i === riderTab && previousRiderTab !== null ? "eager" : "lazy"}',

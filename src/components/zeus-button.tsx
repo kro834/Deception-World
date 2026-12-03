@@ -76,6 +76,11 @@ const SCROLL_REVEAL_MS = 180;
 // still sliding back, its drawn rectangle is off its resting spot, so every
 // placement reads the rectangle through untuckedRect below.
 const TUCK_SETTLE_MS = 340;
+// Owner (2026-12-03: 「320幅の崩れを直して」): under 360px no spot on a page
+// of prose is clear of its words, so a button that would rest over body text
+// rests tucked at the nearer side edge instead (the scroll tuck's 34px stays
+// on screen and keeps taking taps). A spot the reader dropped it on is theirs.
+const ZEUS_NARROW_REST_QUERY = "(max-width: 359px)";
 type ZeusDrawnRect = Pick<DOMRect, "left" | "right" | "top" | "bottom" | "width" | "height">;
 
 /* How far the tuck currently draws the button from its resting spot, read
@@ -1755,6 +1760,23 @@ function ZeusButton({
         } else if (button.dataset.overText) {
           delete button.dataset.overText;
         }
+        const restTuck =
+          overProse &&
+          !droppedHere.current &&
+          (window.matchMedia?.(ZEUS_NARROW_REST_QUERY).matches ?? false);
+        if (restTuck) {
+          const width = Math.max(1, window.innerWidth);
+          const centre = Math.max(0, Math.min(width, actual.x));
+          const side = centre >= width / 2 ? 1 : -1;
+          const style = button.style as CSSStyleDeclaration | undefined;
+          style?.setProperty?.("--zeus-tuck-x", `${(side > 0 ? width - centre : -centre).toFixed(1)}px`);
+          style?.setProperty?.("--zeus-tuck-side", String(side));
+          button.dataset.restTuck = "true";
+          tuckedUntil.current = Number.POSITIVE_INFINITY;
+        } else if (button.dataset.restTuck) {
+          delete button.dataset.restTuck;
+          if (button.dataset.scrolling !== "true") tuckedUntil.current = Date.now() + TUCK_SETTLE_MS;
+        }
         return actual;
       };
       const travel = Math.hypot(
@@ -1827,7 +1849,9 @@ function ZeusButton({
       if (scrollRevealTimer != null) window.clearTimeout(scrollRevealTimer);
       scrollRevealTimer = null;
       if (buttonRef.current) delete buttonRef.current.dataset.scrolling;
-      // The slide back is still drawn for a moment.
+      // The slide back is still drawn for a moment. A narrow screen's rest
+      // tuck (ZEUS_NARROW_REST_QUERY) stays drawn until a placement ends it.
+      if (buttonRef.current?.dataset.restTuck === "true") return;
       if (tuckedUntil.current !== 0) tuckedUntil.current = Date.now() + TUCK_SETTLE_MS;
     };
     /* Which side edge is nearer, and how far the button's centre is from it:

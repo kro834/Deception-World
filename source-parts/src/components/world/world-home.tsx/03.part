@@ -1,8 +1,3 @@
-  const [posterResetting, setPosterResetting] = useState(false);
-  const posterShuffleButton = useRef<HTMLButtonElement>(null);
-  const [locked, setLocked] = useState(false);
-  const [posterControlsFocused, setPosterControlsFocused] = useState(false);
-  const posterControlsFocusedRef = useRef(false);
   const [shuffling, setShuffling] = useState(false);
   const [ambientPaused, setAmbientPaused] = useState(
     () => typeof document !== "undefined" && (document.hidden || openingHandoffHolds()),
@@ -499,6 +494,8 @@
           best = i;
         }
       });
+      // The sealed next-episode card sits after the records but is not one.
+      best = Math.min(best, EPISODES.length - 1);
       setEpisode((cur) => (cur === best ? cur : best));
     };
     const settleScroll = () => {
@@ -535,3 +532,10 @@
       releaseProgrammaticScroll();
     };
     const endTouch = () => {
+      touching = false;
+      scheduleSettle();
+    };
+    const onScroll = () => {
+      scheduleSettle();
+      if (frame) return;
+      frame = requestAnimationFrame(syncFromScroll);

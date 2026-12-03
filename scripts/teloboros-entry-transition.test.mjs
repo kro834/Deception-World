@@ -1,199 +1,159 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import test from "node:test";
-import sharp from "sharp";
+import { ASSEMBLY_BEATS } from "../src/lib/rexonance-resonance.js";
 import {
-  TELOBOROS_ENTRY_ART,
-  TELOBOROS_ENTRY_BIT,
-  waitForTeloborosEntryArt,
+  REXONANCE_ENTRY_TIMINGS,
+  REXONANCE_SUIT_BEATS,
+  REXONANCE_SUIT_SNAP,
+} from "../src/lib/rexonance-calls.ts";
+import {
+  TELOBOROS_ENTRY_CALL_AT,
+  TELOBOROS_ENTRY_CLOCK,
+  TELOBOROS_ENTRY_END_MS,
+  TELOBOROS_ENTRY_SOURCES,
+  TELOBOROS_ENTRY_TIMINGS,
+  teloborosEntryCallUnits,
+  teloborosEntryProgress,
 } from "../src/lib/teloboros-entry.ts";
+import { TRANSFORMATION_CALL } from "../src/components/teloboros-saga/teloboros-record.ts";
+import {
+  ULTRA_BLOOM,
+  ULTRA_DISPERSE_MS,
+  ULTRA_GATHER_MS,
+  ULTRA_STAR_TONES,
+  ULTRA_SWAP_AT,
+  sampleUltraTargets,
+} from "../src/lib/teloboros-ultra-stars.ts";
 
-class DeferredImage extends EventTarget {
-  complete = false;
-  naturalWidth = 0;
-  src = "";
-  decoding = "";
-}
+const read = (path) => readFileSync(new URL(`../${path}`, import.meta.url), "utf8");
 
-test("a slow Max image keeps the entry in preparation until it loads", async () => {
-  const image = new DeferredImage();
-  const controller = new AbortController();
-  let settled = false;
-  const ready = waitForTeloborosEntryArt(image, "/teloboros-saga/armor-small.webp", controller.signal)
-    .then((value) => {
-      settled = true;
-      return value;
-    });
-  await Promise.resolve();
-  assert.equal(settled, false);
-  assert.equal(image.src, "/teloboros-saga/armor-small.webp");
-  image.complete = true;
-  image.naturalWidth = 440;
-  image.dispatchEvent(new Event("load"));
-  assert.equal(await ready, true);
-});
-
-test("a cancelled or failed image never starts the armor sequence", async () => {
-  const cancelled = new AbortController();
-  const abortedImage = new DeferredImage();
-  const pending = waitForTeloborosEntryArt(abortedImage, "/teloboros-saga/armor-small.webp", cancelled.signal);
-  cancelled.abort();
-  assert.equal(await pending, false);
-
-  const failedImage = new DeferredImage();
-  const failed = waitForTeloborosEntryArt(failedImage, "/teloboros-saga/armor-small.webp", new AbortController().signal);
-  failedImage.dispatchEvent(new Event("error"));
-  assert.equal(await failed, false);
-});
-
-test("a cached image and its load event share one decode; cancellation releases the pending wait", async () => {
-  const image = new DeferredImage();
-  const controller = new AbortController();
-  let decodes = 0;
-  let release;
-  image.complete = true;
-  image.naturalWidth = 112;
-  image.decode = () => {
-    decodes += 1;
-    return new Promise((resolve) => { release = resolve; });
-  };
-  const pending = waitForTeloborosEntryArt(image, TELOBOROS_ENTRY_BIT, controller.signal);
-  image.dispatchEvent(new Event("load"));
-  await Promise.resolve();
-  assert.equal(decodes, 1);
-  controller.abort();
-  assert.equal(await pending, false);
-  release();
-});
-
-test("an image that loaded still reports a decode failure", async () => {
-  const image = new DeferredImage();
-  image.complete = true;
-  image.naturalWidth = 480;
-  image.decode = () => { throw new Error("decode failed"); };
-  assert.equal(
-    await waitForTeloborosEntryArt(image, TELOBOROS_ENTRY_ART, new AbortController().signal),
-    false,
+// Owner (2026-12-03): 「…遷移アニメーションでは遅すぎます」.
+test("the entry suit-up runs on Rexonance's suit clock and finishes the suit", () => {
+  // The marks the Rexonance entry builds its suit on.
+  assert.deepEqual(
+    TELOBOROS_ENTRY_CALL_AT,
+    [...REXONANCE_SUIT_BEATS.slice(0, 4).map((beat) => beat.start), REXONANCE_SUIT_SNAP.helm],
   );
+  const at = (ms) => TELOBOROS_ENTRY_CLOCK.find(([t]) => t === ms)?.[1];
+  assert.equal(at(REXONANCE_SUIT_BEATS[1].start), ASSEMBLY_BEATS.scan[1]);
+  assert.equal(at(REXONANCE_SUIT_BEATS[2].start), ASSEMBLY_BEATS.motes[1]);
+  assert.equal(at(REXONANCE_SUIT_BEATS[3].start), ASSEMBLY_BEATS.deus[1]);
+  assert.equal(at(REXONANCE_SUIT_SNAP.helm), ASSEMBLY_BEATS.rexonance[1]);
+  // Monotone, closed-form, and the suit whole (the engine's completion)
+  // before the cover lifts.
+  let last = -1;
+  for (let ms = 0; ms <= TELOBOROS_ENTRY_END_MS + 200; ms += 10) {
+    const p = teloborosEntryProgress(ms);
+    assert.ok(p >= last && Number.isFinite(p), `${ms}`);
+    last = p;
+  }
+  assert.equal(teloborosEntryProgress(0), 0);
+  assert.ok(teloborosEntryProgress(TELOBOROS_ENTRY_END_MS) >= ASSEMBLY_BEATS.complete);
+});
+
+test("the whole S-Quasar cover is far shorter than before and never longer than Rexonance's", () => {
+  assert.equal(TELOBOROS_ENTRY_TIMINGS.cover, TELOBOROS_ENTRY_END_MS);
+  assert.ok(TELOBOROS_ENTRY_TIMINGS.cover + TELOBOROS_ENTRY_TIMINGS.reveal <= 2500);
+  assert.ok(
+    TELOBOROS_ENTRY_TIMINGS.cover + TELOBOROS_ENTRY_TIMINGS.reveal <
+      REXONANCE_ENTRY_TIMINGS.cover + REXONANCE_ENTRY_TIMINGS.reveal,
+  );
+  const verify = read("scripts/verify-route-transitions.mjs");
+  assert.match(verify, /"menu-s-quasar": menuDive\("\/world", "\/rexonance-saga-s-quasar#top", "\/rexonance-saga-s-quasar"\)/);
+  assert.match(verify, /const S_QUASAR_GONE_MS = 2600;/);
+});
+
+test("the calls are the owner's five S-Quasar calls, without 【】, and nothing else", () => {
+  assert.deepEqual(TRANSFORMATION_CALL, [
+    "Ultra Super QUASAR！",
+    "REXONANCE！",
+    "SUPER SPEED UP！RIDER！",
+    "SA-GA！DEUS！SA-GA！DEUS！BEYOND THE END！",
+    "S-QUASAR！",
+  ]);
+  for (const call of TRANSFORMATION_CALL) assert.equal(teloborosEntryCallUnits(call).join(""), call);
+  assert.deepEqual(teloborosEntryCallUnits(TRANSFORMATION_CALL[3]), ["SA-GA！DEUS！", "SA-GA！DEUS！", "BEYOND THE END！"]);
+  assert.equal(TELOBOROS_ENTRY_CALL_AT.length, TRANSFORMATION_CALL.length);
+  const sequence = read("src/components/teloboros-saga/teloboros-entry-sequence.tsx");
+  assert.match(sequence, /const CALL_LINES = TRANSFORMATION_CALL\.map/);
+  // No other words on the cover: the old HUD strings are gone.
+  for (const gone of ["自己共鳴", "単方向異相変換", "APPROVE", "信号照合中", "REXONANCE SAGA S-QUASAR"])
+    assert.ok(!sequence.includes(gone), gone);
 });
 
 test("the route is assigned to the single shared gate", () => {
-  const gate = readFileSync(new URL("../src/components/load-gate.tsx", import.meta.url), "utf8");
+  const gate = read("src/components/load-gate.tsx");
   assert.match(gate, /"\/rexonance-saga-s-quasar": "teloboros"/);
   assert.match(gate, /teloborosPlayback = createEntryPlayback\(\)/);
   assert.match(gate, /await clock\.wait\(teloborosPlayback\.promise\)/);
 });
 
-test("the entry renderer and stylesheet are loaded on demand", () => {
-  const gate = readFileSync(new URL("../src/components/load-gate.tsx", import.meta.url), "utf8");
-  const style = readFileSync(new URL("../src/components/teloboros-saga/teloboros-entry-style.ts", import.meta.url), "utf8");
+test("the entry renderer, its engine and stylesheet are loaded on demand and warmed on intent", () => {
+  const gate = read("src/components/load-gate.tsx");
+  const style = read("src/components/teloboros-saga/teloboros-entry-style.ts");
+  const sequence = read("src/components/teloboros-saga/teloboros-entry-sequence.tsx");
   assert.match(gate, /\(\) => import\("@\/components\/teloboros-saga\/teloboros-entry-sequence"\)/);
   assert.doesNotMatch(gate, /from "@\/components\/teloboros-saga\/teloboros-entry-sequence"/);
   assert.match(gate, /\(\s*"@\/components\/teloboros-saga\/teloboros-entry-style"\)/);
+  assert.match(gate, /void import\("@\/lib\/teloboros-rx-engine"\)/);
+  assert.match(gate, /preloadAssets\(TELOBOROS_ENTRY_SOURCES/);
   assert.match(style, /from "@\/styles-teloboros-entry\.css\?url"/);
+  assert.match(sequence, /import\("@\/lib\/teloboros-rx-engine"\)/);
+  assert.match(sequence, /mountTeloborosRxEngine\(host, \(\) => shown, window, \{ entry: true \}\)/);
+  for (const source of TELOBOROS_ENTRY_SOURCES) assert.match(source, /^\/teloboros-rx-suit-20261203\//);
 });
 
-test("formation uses the same image-aligned draw commands after a rewind and ends on the exact Max art", async (t) => {
-  const max = await sharp(
-    readFileSync(new URL("../public" + TELOBOROS_ENTRY_ART, import.meta.url)),
-  ).ensureAlpha().raw().toBuffer({ resolveWithObject: true });
-  const [width, height] = [max.info.width, max.info.height];
-  assert.deepEqual([width, height], [480, 720]);
-  const armor = { label: "max" };
-  const bit = { label: "bit" };
-  const trace = [];
-  let readbacks = 0;
-  let surfaces = 0;
+// Owner (2026-12-03): 「ウルトラへは宇宙の星々が集合する様なかっこいい壮大なエフェクトで」.
+test("the change into ウルトラ: one bloom, its length, the calm way back, S-Quasar's tones", () => {
+  assert.ok(ULTRA_GATHER_MS >= 1200 && ULTRA_GATHER_MS <= 1800);
+  assert.ok(ULTRA_DISPERSE_MS < ULTRA_GATHER_MS / 2);
+  assert.ok(ULTRA_BLOOM[0] < ULTRA_BLOOM[1] && ULTRA_BLOOM[1] < ULTRA_BLOOM[2]);
+  // One swell and one fall in the whole change: at most one flash.
+  assert.ok((ULTRA_BLOOM[2] - ULTRA_BLOOM[0]) * ULTRA_GATHER_MS <= 1000 * 0.75);
+  assert.ok(ULTRA_SWAP_AT > ULTRA_BLOOM[0] && ULTRA_SWAP_AT < ULTRA_BLOOM[1]);
+  assert.equal(ULTRA_STAR_TONES.length, 5);
+  const stars = read("src/lib/teloboros-ultra-stars.ts");
+  // A frame draws pre-rendered sprites only: no gradient, image data or new
+  // object inside it.
+  const frame = stars.slice(stars.indexOf("const frame = (now: number) => {"), stars.indexOf("raf = view.requestAnimationFrame(frame);\n    });"));
+  assert.ok(frame.length > 500);
+  for (const banned of ["createRadialGradient", "getImageData", "new ", "filter", "shadowBlur", "[]", "{ x:"])
+    assert.ok(!frame.includes(banned), banned);
+  // The same for the change drawn inside the scene (the scroll's form window):
+  // its per-frame function starts after its one-time `prepare`.
+  const scene = stars.slice(stars.indexOf("export function createUltraFormStars"));
+  const draw = scene.slice(scene.indexOf("  return (\n    context: CanvasRenderingContext2D,"));
+  assert.ok(draw.length > 500);
+  for (const banned of ["createRadialGradient", "getImageData", "new ", "filter", "shadowBlur", "[]", "{ x:", "sprites(", "{ sheet"])
+    assert.ok(!draw.includes(banned), "scene change: " + banned);
+  // It pauses (finishes) offscreen and when the page hides; the still tiers never start it.
+  assert.match(stars, /if \(!entry\.isIntersecting\) finish\(\);/);
+  assert.match(stars, /if \(doc\.hidden\) finish\(\);/);
+  const ultra = read("src/components/teloboros-saga/teloboros-ultra.ts");
+  assert.match(ultra, /prefers-reduced-motion: reduce[\s\S]*forced-colors: active[\s\S]*worldEffects === "economy"/);
+});
 
-  class TestPath {
-    points = [];
-    moveTo(x, y) { this.lineTo(x, y); }
-    lineTo(x, y) { this.points.push([x, y]); }
-    closePath() {}
+test("the stars land on the art's bright bands, a third on the core, deterministically", () => {
+  const w = 8;
+  const h = 12;
+  const rgba = new Uint8ClampedArray(w * h * 4);
+  // A bright band at row 6, the rest dim.
+  for (let i = 0; i < w * h; i += 1) {
+    const row = Math.floor(i / w);
+    const v = row === 6 ? 250 : 30;
+    rgba.set([v, v, v, 255], i * 4);
   }
-  function context(canvas, output) {
-    const alpha = [];
-    return new Proxy({
-      canvas,
-      globalAlpha: 1,
-      save() { alpha.push(this.globalAlpha); },
-      restore() { this.globalAlpha = alpha.pop(); },
-      getImageData() {
-        readbacks += 1;
-        return { data: max.data };
-      },
-      isPointInPath(path, x, y) {
-        let inside = false;
-        for (let a = 0, b = path.points.length - 1; a < path.points.length; b = a++) {
-          const [ax, ay] = path.points[a];
-          const [bx, by] = path.points[b];
-          if ((ay > y) !== (by > y) && x < (bx - ax) * (y - ay) / (by - ay) + ax) {
-            inside = !inside;
-          }
-        }
-        return inside;
-      },
-      createRadialGradient() { return { addColorStop() {} }; },
-      createLinearGradient() { return { addColorStop() {} }; },
-      drawImage(source, ...args) {
-        output?.push(["image", source.label, this.globalAlpha, ...args]);
-      },
-    }, {
-      get(target, key, receiver) {
-        return key in target
-          ? Reflect.get(target, key, receiver)
-          : (...args) => output?.push([key, ...args]);
-      },
-    });
+  const a = sampleUltraTargets(rgba, w, h, 90, [0.5, 0.25]);
+  const b = sampleUltraTargets(rgba, w, h, 90, [0.5, 0.25]);
+  assert.deepEqual([...a.x], [...b.x]);
+  let onBand = 0;
+  let onCore = 0;
+  for (let k = 0; k < 90; k += 1) {
+    assert.ok(a.x[k] >= 0.4 && a.x[k] <= 1.01 || k % 3 !== 0 || Math.abs(a.x[k] - 0.5) < 0.06);
+    if (k % 3 === 0) onCore += Math.abs(a.x[k] - 0.5) < 0.06 && Math.abs(a.y[k] - 0.25) < 0.05 ? 1 : 0;
+    else onBand += a.y[k] >= 6 / h && a.y[k] <= 7 / h ? 1 : 0;
   }
-  const document = {
-    createElement() {
-      const canvas = { label: "surface-" + ++surfaces };
-      canvas.getContext = () => context(canvas);
-      return canvas;
-    },
-  };
-  for (const [key, value] of Object.entries({ document, Path2D: TestPath })) {
-    const prior = Object.getOwnPropertyDescriptor(globalThis, key);
-    Object.defineProperty(globalThis, key, { configurable: true, value });
-    t.after(() => {
-      if (prior) Object.defineProperty(globalThis, key, prior);
-      else delete globalThis[key];
-    });
-  }
-  const { createTeloborosEntryPainter } = await import(
-    "../src/components/teloboros-saga/teloboros-entry-formation.ts"
-  );
-  const paint = createTeloborosEntryPainter(context({ width, height }, trace), armor, bit);
-  const preparedSurfaces = surfaces;
-  const frame = (ms) => {
-    trace.length = 0;
-    paint(ms);
-    return trace.slice();
-  };
-  const torso = frame(2400);
-  const limbs = frame(2850);
-  const tail = frame(3630);
-  for (const commands of [torso, limbs, tail]) {
-    const images = commands.filter(([kind]) => kind === "image");
-    assert.ok(images.some(([, label]) => label === "max"), "the art sets behind the liquid");
-    assert.ok(new Set(images.map(([, label]) => label).filter((label) => /^surface-/.test(label))).size >= 2,
-      "the undersuit and a liquid metal sheet");
-    assert.ok(commands.filter(([kind, rule]) => kind === "clip" && rule === "evenodd").length >= 2,
-      "metal and lip rings between two moments of a liquid front");
-    assert.ok(commands.filter(([kind]) => kind === "lineTo").length >= 48, "each front is a ragged lip");
-  }
-  assert.notDeepEqual(torso, limbs);
-  assert.deepEqual(frame(2400), torso, "rewinding reconstructs the same liquid fronts");
-  frame(1500);
-  assert.deepEqual(frame(2400), torso, "advancing again reconstructs the same liquid fronts");
-  assert.doesNotMatch(
-    readFileSync(new URL("../src/components/teloboros-saga/teloboros-entry-formation.ts", import.meta.url), "utf8"),
-    /teloboros-nanites|nanites\.draw/,
-    "the entry draws no nanite cells",
-  );
-  assert.deepEqual(frame(4520), [["image", "max", 1, 0, 0, 480, 720]]);
-  assert.deepEqual(frame(4900), frame(4520), "the finished art holds until the reveal");
-  assert.equal(readbacks, 1, "the frame renderer never samples image pixels");
-  assert.equal(surfaces, preparedSurfaces, "all intermediate surfaces are created before playback");
+  assert.equal(onCore, 30);
+  assert.ok(onBand > 50, `${onBand}`);
 });

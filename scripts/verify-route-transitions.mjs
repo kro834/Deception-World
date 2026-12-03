@@ -79,6 +79,8 @@ const SCENARIOS = {
   "menu-illusionculum": menuDive("/world", "/illusionculum-saga#top", "/illusionculum-saga"),
   // META UNITAS SAGA (2026-10-24): its entry call under the cover.
   "menu-meta-unitas": menuDive("/world", "/meta-unitas-saga#top", "/meta-unitas-saga"),
+  // REXONANCE SAGA S-QUASAR (2026-12-03): Rexonance's suit-up engine under the cover.
+  "menu-s-quasar": menuDive("/world", "/rexonance-saga-s-quasar#top", "/rexonance-saga-s-quasar"),
   "menu-final": menuDive("/world", "/final-stage#top", "/final-stage"),
   "menu-cinema": menuDive("/world", "/saga-cinema#top", "/saga-cinema"),
   // The dream dive back to the World (the Dream Chapter's return link): its
@@ -113,6 +115,13 @@ const EXTREME_RELEASE_MS = 4500;
 // sampled for 7 s and held to its own clock.
 const ILLUSIONCULUM_GONE_MS = 5300;
 const ILLUSIONCULUM_RELEASE_MS = 5900;
+
+// REXONANCE SAGA S-QUASAR (owner, 2026-12-03: 「遷移アニメーションでは遅すぎます」):
+// its entry suit-up runs on Rexonance's suit clock and the cover is gone about
+// 2.5 s after the press (it held 4900 ms + a 560 ms reveal before). Never
+// slower than Rexonance's own entry (REXONANCE_GONE_MS).
+const S_QUASAR_GONE_MS = 2600;
+const S_QUASAR_RELEASE_MS = 3200;
 
 const pick = (list, all) =>
   list
@@ -351,9 +360,10 @@ async function audit(browser, analyser, profileName, name) {
   // the cover leaves at about 5.2–5.5 s (measured on the 806b48b7 build), so
   // its entry is sampled for 7 s like Illusionculum's.
   const rexonanceEntry = scenario.dest === "/rexonance-saga";
+  const sQuasarEntry = scenario.dest === "/rexonance-saga-s-quasar";
   for (
     let frame = 0;
-    frame < (metaUnitasEntry ? 1440 : illusionculumEntry || rexonanceEntry ? 420 : extremeEntry ? 300 : 240);
+    frame < (metaUnitasEntry ? 1440 : illusionculumEntry || rexonanceEntry || sQuasarEntry ? 420 : extremeEntry ? 300 : 240);
     frame += 1
   ) {
     if (metaUnitasEntry) await page.waitForTimeout(STEP);
@@ -478,13 +488,13 @@ async function audit(browser, analyser, profileName, name) {
   assert.ok(
     doneAt &&
       doneAt <=
-        (scenario.dest === "/rexonance-saga" ? REXONANCE_GONE_MS : illusionculumEntry ? ILLUSIONCULUM_GONE_MS : extremeEntry ? EXTREME_GONE_MS : metaUnitasEntry ? (playbackAt ?? 0) + META_REAL_GONE_MS : GONE_BUDGET_MS),
+        (scenario.dest === "/rexonance-saga" ? REXONANCE_GONE_MS : sQuasarEntry ? Math.min(S_QUASAR_GONE_MS, REXONANCE_GONE_MS) : illusionculumEntry ? ILLUSIONCULUM_GONE_MS : extremeEntry ? EXTREME_GONE_MS : metaUnitasEntry ? (playbackAt ?? 0) + META_REAL_GONE_MS : GONE_BUDGET_MS),
     `${profileName} ${name}: the shutter is gone by ${doneAt} ms`,
   );
   assert.ok(
     releasedAt &&
       releasedAt <=
-        (scenario.dest === "/rexonance-saga" ? REXONANCE_RELEASE_MS : illusionculumEntry ? ILLUSIONCULUM_RELEASE_MS : extremeEntry ? EXTREME_RELEASE_MS : metaUnitasEntry ? (playbackAt ?? 0) + META_REAL_RELEASE_MS : RELEASE_BUDGET_MS),
+        (scenario.dest === "/rexonance-saga" ? REXONANCE_RELEASE_MS : sQuasarEntry ? Math.min(S_QUASAR_RELEASE_MS, REXONANCE_RELEASE_MS) : illusionculumEntry ? ILLUSIONCULUM_RELEASE_MS : extremeEntry ? EXTREME_RELEASE_MS : metaUnitasEntry ? (playbackAt ?? 0) + META_REAL_RELEASE_MS : RELEASE_BUDGET_MS),
     `${profileName} ${name}: the gate is released by ${releasedAt} ms`,
   );
   assert.deepEqual(errors, [], `${profileName} ${name}: page errors`);

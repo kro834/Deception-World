@@ -61,6 +61,8 @@ type RiderDossier = {
   facts: { dt: string; dd: string }[];
   sections: { no: string; kicker: string; title: string; body: string[] }[];
   forms: RiderDossierForm[];
+  /** A form announced by name only; its record stays sealed. */
+  sealedForm?: { pill: string; name: string; system: string };
   civilian: { name: string; kicker: string; body: string; cv?: string };
   partner?: {
     name: string;
@@ -402,3 +404,8 @@ export const RIDER_DOSSIERS: RiderDossier[] = [
         no: "03",
         kicker: "外見と戦闘",
         title: "生身でも、この世界で最強とされる。",
+        body: [
+          "黒く染めた髪、淡い蒼の瞳、長い耳を持ち、白いコートを好む。反射神経、空間認識、情報処理に秀で、初手の必殺技と欺瞞を織り交ぜる。",
+        ],
+      },
+    ],
