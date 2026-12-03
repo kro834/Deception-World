@@ -1257,3 +1257,405 @@ html[data-world-effects="economy"][data-family="library"] .command-records *::af
     outline-color: Highlight;
   }
 }
+
+/* ================================================================
+   P5 records and tools (2026-12-03): the reading room on the reference
+   bar. The hero's picture stands on a lit stage (an ink void under a top
+   spotlight, a floor glow and a gradient-hairline edge) instead of a
+   medallion; its actions keep one row on a desk and a deliberate grid on
+   a phone; the hero's kicker is one gold rule. The topbar's page name is
+   the shared 44px context pill and the wordmark holds one line on a
+   phone. Record cards are art-led: the portrait bleeds the card's height
+   under a gradient mask, the words and both actions stand beside it, three
+   to a row on a desk with each shelf's first card at double width.
+   The rings (kinds, cast, chain) are untouched. The ring sheet loads after
+   this one with two ids and !important, so this block carries three.
+   ================================================================ */
+html[data-family="library"] body .library-page.library-atelier:not(#p5l#p5l#p5l) {
+  --p5-glass: linear-gradient(162deg, rgb(30 50 62 / 74%), rgb(10 19 28 / 92%) 48%, rgb(6 11 18 / 96%));
+  --p5-sheen: linear-gradient(104deg, transparent 16%, rgb(224 248 255 / 7%) 32%, transparent 50%);
+  --p5-gold: #e9c98c;
+  --p5-ice: #9deafa;
+}
+
+/* Topbar: the page name as the shared 44px context pill. */
+html[data-family="library"] body .library-page.library-atelier:not(#p5l#p5l#p5l) .library-topbar-actions > span {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  padding: 0 18px !important;
+  border: 1px solid rgb(176 222 238 / 34%) !important;
+  border-radius: 999px;
+  background:
+    linear-gradient(180deg, rgb(255 255 255 / 9%), transparent 60%),
+    linear-gradient(160deg, rgb(26 44 58 / 92%), rgb(10 20 30 / 94%)) !important;
+  box-shadow:
+    inset 0 1px 0 rgb(240 252 255 / 22%),
+    0 10px 24px -14px rgb(0 0 0 / 86%) !important;
+  color: #eef8fb;
+  font-size: 13px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  font-feature-settings: "palt", "kern";
+  white-space: nowrap;
+}
+
+@media (max-width: 480px) {
+  html[data-family="library"] body .library-page.library-atelier:not(#p5l#p5l#p5l) .library-topbar-actions > span {
+    padding: 0 14px !important;
+  }
+
+  /* DECEPTION WORLD stays on one line beside the pill and the menu. */
+  html[data-family="library"] body .library-page.library-atelier:not(#p5l#p5l#p5l) > header.library-topbar > a {
+    white-space: nowrap;
+    font-size: 11px;
+    letter-spacing: 0.06em;
+  }
+}
+
+/* Typesetting: katakana headings sit closer; prose breaks strictly. */
+html[data-family="library"] body .library-page.library-atelier:not(#p5l#p5l#p5l) :is(.library-hub-heading h2, .library-browser-heading h2, #inquiry h2) {
+  letter-spacing: 0.02em !important;
+  font-feature-settings: "palt", "kern";
+  line-break: strict;
+  text-wrap: balance;
+}
+
+html[data-family="library"] body .library-page.library-atelier:not(#p5l#p5l#p5l) :is(.library-hero-lede, .library-card-description, .library-hub-heading p) {
+  line-break: strict;
+  text-wrap: pretty;
+}
+
+html[data-family="library"] body .library-page.library-atelier:not(#p5l#p5l#p5l) :is(.library-intro h1, .library-card h3, .library-card-kind, .library-jump-links > a, .library-card-actions > :is(a, button), .library-shelf-title) {
+  font-feature-settings: "palt", "kern";
+  line-break: strict;
+}
+
+html[data-family="library"] body .library-page.library-atelier:not(#p5l#p5l#p5l) .library-intro h1 {
+  letter-spacing: 0.01em;
+  text-wrap: balance;
+}
+
+/* Hero: one glass room, the copy beside a lit stage. */
+html[data-family="library"] body .library-page.library-atelier:not(#p5l#p5l#p5l) .library-hero {
+  grid-template-columns: minmax(0, 1.18fr) minmax(0, 0.82fr);
+  align-items: stretch;
+  overflow: hidden;
+}
+
+html[data-family="library"] body .library-page.library-atelier:not(#p5l#p5l#p5l) .library-intro-copy {
+  justify-content: center;
+}
+
+/* The kicker: one gold accent rule, not a pair of orphan dashes. */
+html[data-family="library"] body .library-page.library-atelier:not(#p5l#p5l#p5l) .library-intro-copy::before {
+  content: "";
+  display: block;
+  width: 56px !important;
+  height: 2px !important;
+  margin: 0 0 18px;
+  border: 0;
+  border-radius: 2px !important;
+  background: linear-gradient(90deg, var(--p5-gold), #fff1d2 58%, rgb(233 201 140 / 0%)) !important;
+  box-shadow: 0 0 16px rgb(233 201 140 / 42%);
+}
+
+html[data-family="library"] body .library-page.library-atelier:not(#p5l#p5l#p5l) .library-intro-copy::after {
+  display: none;
+}
+
+html[data-family="library"] body .library-page.library-atelier:not(#p5l#p5l#p5l) .library-hero > .library-screen {
+  justify-self: stretch;
+  align-self: stretch;
+  width: auto !important;
+  height: auto !important;
+  min-height: clamp(320px, 34vw, 460px);
+  aspect-ratio: auto !important;
+  padding: 0 !important;
+  border-radius: 26px !important;
+  background:
+    radial-gradient(ellipse 58% 16% at 50% 94%, rgb(157 234 250 / 26%), transparent 72%),
+    radial-gradient(ellipse 70% 50% at 50% 0%, rgb(255 236 200 / 12%), transparent 70%),
+    linear-gradient(180deg, #060b12 0%, #03070c 100%) !important;
+  box-shadow:
+    inset 0 0 0 1px rgb(4 8 14 / 80%),
+    0 30px 70px -34px rgb(0 0 0 / 94%) !important;
+  overflow: hidden !important;
+}
+
+/* The top spotlight cone, over the figure. */
+html[data-family="library"] body .library-page.library-atelier:not(#p5l#p5l#p5l) .library-hero > .library-screen::before {
+  inset: 0 !important;
+  z-index: 2;
+  padding: 0;
+  border-radius: 26px !important;
+  background:
+    conic-gradient(from 158deg at 50% -8%, transparent 0deg, rgb(255 238 204 / 10%) 8deg, rgb(255 246 226 / 22%) 22deg, rgb(255 238 204 / 10%) 36deg, transparent 44deg) !important;
+  -webkit-mask: linear-gradient(180deg, #000 0%, rgb(0 0 0 / 60%) 55%, transparent 92%);
+  mask: linear-gradient(180deg, #000 0%, rgb(0 0 0 / 60%) 55%, transparent 92%);
+  mix-blend-mode: screen;
+  opacity: 0.9 !important;
+}
+
+/* The plate's gradient hairline edge and the floor line. */
+html[data-family="library"] body .library-page.library-atelier:not(#p5l#p5l#p5l) .library-hero > .library-screen::after {
+  inset: 0 !important;
+  z-index: 3;
+  padding: 1px;
+  border-radius: 26px !important;
+  background: linear-gradient(170deg, rgb(255 240 214 / 70%), rgb(157 234 250 / 34%) 38%, rgb(157 234 250 / 8%) 64%, rgb(233 201 140 / 46%)) !important;
+}
+
+/* The glass-ring halo stays: a square ring set centred behind the figure,
+   inside the stage, instead of spilling past a round medallion. */
+html[data-family="library"] body .library-page.library-atelier:not(#p5l#p5l#p5l) .library-hero > .library-screen > .ring-halo {
+  inset: auto;
+  top: 46%;
+  left: 50%;
+  z-index: 0;
+  width: auto;
+  height: 90%;
+  aspect-ratio: 1;
+  transform: translate(-50%, -50%);
+  opacity: 0.85;
+}
+
+html[data-family="library"] body .library-page.library-atelier:not(#p5l#p5l#p5l) .library-hero > .library-screen > .dxl-art {
+  position: absolute !important;
+  inset: 0 6% 7% !important;
+  width: auto !important;
+  height: auto !important;
+  aspect-ratio: auto !important;
+  border-radius: 0 !important;
+  box-shadow: none !important;
+  background: none;
+  -webkit-mask-image:
+    radial-gradient(ellipse 54% 64% at 50% 44%, #000 46%, rgb(0 0 0 / 50%) 72%, transparent 96%);
+  mask-image:
+    radial-gradient(ellipse 54% 64% at 50% 44%, #000 46%, rgb(0 0 0 / 50%) 72%, transparent 96%);
+}
+
+/* The floor the figure stands on: an ellipse of light under it. */
+html[data-family="library"] body .library-page.library-atelier:not(#p5l#p5l#p5l) .library-hero > .library-screen {
+  background:
+    radial-gradient(ellipse 40% 7% at 50% 90%, rgb(200 244 255 / 42%), transparent 74%),
+    radial-gradient(ellipse 62% 18% at 50% 92%, rgb(157 234 250 / 18%), transparent 76%),
+    linear-gradient(180deg, transparent 86%, rgb(157 234 250 / 10%) 90%, transparent 91%),
+    radial-gradient(ellipse 46% 60% at 50% -4%, rgb(255 238 206 / 20%), transparent 72%),
+    linear-gradient(180deg, #070c14 0%, #03070c 100%) !important;
+}
+
+html[data-family="library"] body .library-page.library-atelier:not(#p5l#p5l#p5l) .library-hero > .library-screen > .dxl-art > img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: 50% 16%;
+  border-radius: 0;
+}
+
+/* Hero actions: one row on a desk; a deliberate grid on a phone. */
+html[data-family="library"] body .library-page.library-atelier:not(#p5l#p5l#p5l) .library-jump-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-top: clamp(20px, 2.4vw, 30px);
+}
+
+html[data-family="library"] body .library-page.library-atelier:not(#p5l#p5l#p5l) .library-jump-links > a {
+  min-height: 46px;
+  padding-inline: 18px;
+  white-space: nowrap;
+}
+
+@media (min-width: 1100px) {
+  html[data-family="library"] body .library-page.library-atelier:not(#p5l#p5l#p5l) .library-jump-links {
+    flex-wrap: nowrap;
+  }
+
+  html[data-family="library"] body .library-page.library-atelier:not(#p5l#p5l#p5l) .library-jump-links > a {
+    padding-inline: 16px;
+  }
+}
+
+@media (max-width: 1099px) {
+  html[data-family="library"] body .library-page.library-atelier:not(#p5l#p5l#p5l) .library-hero {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  html[data-family="library"] body .library-page.library-atelier:not(#p5l#p5l#p5l) .library-hero > .library-screen {
+    order: -1;
+    min-height: clamp(260px, 62vw, 420px);
+  }
+
+  html[data-family="library"] body .library-page.library-atelier:not(#p5l#p5l#p5l) .library-hero > .library-screen > .dxl-art {
+    inset: 0 0 5% !important;
+    -webkit-mask-image: radial-gradient(ellipse 72% 84% at 50% 40%, #000 56%, transparent 98%);
+    mask-image: radial-gradient(ellipse 72% 84% at 50% 40%, #000 56%, transparent 98%);
+  }
+
+  html[data-family="library"] body .library-page.library-atelier:not(#p5l#p5l#p5l) .library-jump-links {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    width: 100%;
+  }
+
+  html[data-family="library"] body .library-page.library-atelier:not(#p5l#p5l#p5l) .library-jump-links > a {
+    justify-self: stretch;
+    justify-content: center;
+    width: auto;
+    min-width: 0;
+    margin: 0;
+  }
+
+  html[data-family="library"] body .library-page.library-atelier:not(#p5l#p5l#p5l) .library-jump-links > a:first-child {
+    grid-column: 1 / -1;
+  }
+}
+
+@media (min-width: 640px) and (max-width: 1099px) {
+  html[data-family="library"] body .library-page.library-atelier:not(#p5l#p5l#p5l) .library-jump-links {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+}
+
+/* Record cards: art-led. */
+html[data-family="library"] body .library-page.library-atelier:not(#p5l#p5l#p5l) .library-grid {
+  gap: 20px;
+}
+
+html[data-family="library"] body .library-page.library-atelier:not(#p5l#p5l#p5l) .library-grid > .library-card {
+  position: relative;
+  display: grid;
+  grid-template-columns: minmax(118px, 45%) minmax(0, 1fr);
+  grid-template-rows: auto auto 1fr auto;
+  grid-template-areas: "art kind" "art title" "art text" "art actions";
+  align-content: stretch;
+  gap: 6px 14px;
+  min-height: 0;
+  padding: 0 14px 0 0;
+  overflow: hidden;
+  border-radius: 26px;
+  background: var(--p5-sheen), var(--p5-glass);
+}
+
+html[data-family="library"] body .library-page.library-atelier:not(#p5l#p5l#p5l) .library-grid > .library-card > .dxl-art {
+  grid-area: art;
+  align-self: stretch;
+  width: 100% !important;
+  height: auto !important;
+  min-height: 100%;
+  margin: 0;
+  border: 0 !important;
+  border-radius: 0 !important;
+  box-shadow: none !important;
+  -webkit-mask-image: linear-gradient(90deg, #000 58%, transparent 100%);
+  mask-image: linear-gradient(90deg, #000 58%, transparent 100%);
+}
+
+html[data-family="library"] body .library-page.library-atelier:not(#p5l#p5l#p5l) .library-grid > .library-card > .dxl-art[data-plate="type"] {
+  -webkit-mask-image: none;
+  mask-image: none;
+}
+
+html[data-family="library"] body .library-page.library-atelier:not(#p5l#p5l#p5l) .library-grid > .library-card > .dxl-art > img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+html[data-family="library"] body .library-page.library-atelier:not(#p5l#p5l#p5l) .library-grid > .library-card > .library-card-kind {
+  grid-area: kind;
+  align-self: end;
+  justify-self: stretch;
+  margin: 16px 0 0;
+}
+
+/* The title link keeps a 44px hit area without changing the line. */
+html[data-family="library"] body .library-page.library-atelier:not(#p5l#p5l#p5l) .library-grid > .library-card > h3 > a {
+  display: inline-block;
+  padding-block: 10px;
+  margin-block: -10px;
+}
+
+html[data-family="library"] body .library-page.library-atelier:not(#p5l#p5l#p5l) .library-grid > .library-card > h3 {
+  grid-area: title;
+  margin: 0;
+  font-size: clamp(18px, 1.45vw, 22px);
+  line-height: 1.4;
+  text-wrap: balance;
+}
+
+html[data-family="library"] body .library-page.library-atelier:not(#p5l#p5l#p5l) .library-grid > .library-card > .library-card-description {
+  grid-area: text;
+  margin: 0;
+  font-size: 14px;
+  line-height: 1.8;
+}
+
+html[data-family="library"] body .library-page.library-atelier:not(#p5l#p5l#p5l) .library-grid > .library-card > .library-card-actions {
+  grid-area: actions;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 8px;
+  margin: 4px 0 14px;
+  padding: 10px 0 0;
+  border-top: 1px solid rgb(176 222 238 / 16%);
+}
+
+html[data-family="library"] body .library-page.library-atelier:not(#p5l#p5l#p5l) .library-grid > .library-card > .library-card-actions > :is(a, button) {
+  justify-content: center;
+  min-height: 44px;
+  padding-inline: 14px;
+  white-space: nowrap;
+}
+
+@media (min-width: 1200px) {
+  html[data-family="library"] body .library-page.library-atelier:not(#p5l#p5l#p5l) .library-grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+
+  /* Each shelf opens on a double-width lead; a short last row closes. */
+  html[data-family="library"] body .library-page.library-atelier:not(#p5l#p5l#p5l) .library-grid > .library-card:first-child,
+  html[data-family="library"] body .library-page.library-atelier:not(#p5l#p5l#p5l) .library-grid > .library-card:nth-child(3n + 4):last-child {
+    grid-column: span 2;
+  }
+
+  html[data-family="library"] body .library-page.library-atelier:not(#p5l#p5l#p5l) .library-grid > .library-card:first-child:last-child,
+  html[data-family="library"] body .library-page.library-atelier:not(#p5l#p5l#p5l) .library-grid > .library-card:nth-child(3n + 3):last-child {
+    grid-column: 1 / -1;
+  }
+
+  html[data-family="library"] body .library-page.library-atelier:not(#p5l#p5l#p5l) .library-grid > .library-card:first-child {
+    grid-template-columns: minmax(160px, 46%) minmax(0, 1fr);
+  }
+
+  html[data-family="library"] body .library-page.library-atelier:not(#p5l#p5l#p5l) .library-grid > .library-card:first-child > h3 {
+    font-size: clamp(24px, 2vw, 30px);
+  }
+
+  html[data-family="library"] body .library-page.library-atelier:not(#p5l#p5l#p5l) .library-grid > .library-card:first-child > .library-card-description {
+    font-size: 15px;
+  }
+}
+
+@media (max-width: 559px) {
+  html[data-family="library"] body .library-page.library-atelier:not(#p5l#p5l#p5l) .library-grid > .library-card {
+    grid-template-columns: 38% minmax(0, 1fr);
+    column-gap: 14px;
+    padding-right: 14px;
+  }
+
+  html[data-family="library"] body .library-page.library-atelier:not(#p5l#p5l#p5l) .library-grid > .library-card > .library-card-actions {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+@media (forced-colors: active) {
+  html[data-family="library"] body .library-page.library-atelier:not(#p5l#p5l#p5l) .library-hero > .library-screen::before {
+    display: none;
+  }
+}

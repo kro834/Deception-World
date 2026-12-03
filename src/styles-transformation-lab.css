@@ -2228,3 +2228,224 @@ html[data-family="utility"] body .transformation-lab :is(.lab-title p, .tl-part-
     border-color: CanvasText;
   }
 }
+
+/* ================================================================
+   P5 records and tools (2026-12-03): a lit lab, paint and layout only.
+   The stage is an ink void under a top spotlight cone, with a floor glow
+   and a gradient-hairline plate edge; the inner rectangle goes and the
+   rider's name rides over the stage, so the figure fills its height. The
+   engine's box, and so the canvas's size, are unchanged: no width,
+   padding or border width changes on the stage or anything inside it.
+   The dial loses its square plate; transport, parts and speed read as one
+   control deck of segmented capsules; the title keeps the reference
+   rhythm under the bar; record prose is capped at 40em.
+   ================================================================ */
+html[data-family="utility"] body .transformation-lab:not(#p5t#p5t#p5t) .lab-title {
+  margin-top: clamp(28px, 4.4vw, 60px);
+  margin-bottom: clamp(18px, 2vw, 28px);
+}
+
+html[data-family="utility"] body .transformation-lab:not(#p5t#p5t#p5t) .lab-title h1 {
+  font-feature-settings: "palt", "kern";
+  letter-spacing: 0.02em;
+  line-break: strict;
+  text-wrap: balance;
+}
+
+html[data-family="utility"] body .transformation-lab:not(#p5t#p5t#p5t) :is(.lab-setup summary, .lab-transport button, .lab-zoom button, .lab-field-label, .lab-ring button, .lab-seek-milestone, .tl-part-record-heading) {
+  font-feature-settings: "palt", "kern";
+  line-break: strict;
+}
+
+/* The stage: an ink void, lit from above, with a floor under the figure. */
+html[data-family="utility"] body .transformation-lab:not(#p5t#p5t#p5t) .lab-stage {
+  border-color: transparent;
+  background:
+    radial-gradient(ellipse 30% 5.5% at 50% 93%, rgb(214 246 255 / 34%), transparent 74%) padding-box,
+    radial-gradient(ellipse 52% 13% at 50% 94%, rgb(var(--lab-stage-key-rgb, 121 232 255) / 18%), transparent 76%) padding-box,
+    radial-gradient(ellipse 40% 74% at 50% -6%, rgb(255 240 214 / 13%), transparent 70%) padding-box,
+    radial-gradient(ellipse 90% 60% at 50% 110%, rgb(var(--lab-stage-key-rgb, 121 232 255) / 8%), transparent 70%) padding-box,
+    linear-gradient(180deg, #050a11 0%, #03060b 58%, #04080e 100%) padding-box,
+    linear-gradient(168deg, rgb(255 240 214 / 70%), rgb(121 232 255 / 40%) 34%, rgb(121 232 255 / 10%) 62%, rgb(242 216 150 / 52%)) border-box;
+  box-shadow:
+    inset 0 1px 0 rgb(255 255 255 / 10%),
+    0 34px 80px -40px rgb(0 0 0 / 96%),
+    0 0 60px -30px rgb(var(--lab-stage-key-rgb, 121 232 255) / 30%);
+}
+
+/* The spotlight cone, painted under the engine's canvas. */
+html[data-family="utility"] body .transformation-lab:not(#p5t#p5t#p5t) .lab-stage::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  background:
+    conic-gradient(from 160deg at 50% -14%, transparent 0deg, rgb(255 242 218 / 7%) 10deg, rgb(255 248 232 / 15%) 20deg, rgb(255 242 218 / 7%) 30deg, transparent 40deg);
+  -webkit-mask-image: linear-gradient(180deg, #000 0%, rgb(0 0 0 / 70%) 60%, transparent 96%);
+  mask-image: linear-gradient(180deg, #000 0%, rgb(0 0 0 / 70%) 60%, transparent 96%);
+  pointer-events: none;
+}
+
+/* No inner rectangle. */
+html[data-family="utility"] body .transformation-lab:not(#p5t#p5t#p5t) .lab-stage::after {
+  display: none;
+}
+
+/* The rider's name rides over the stage's top edge. */
+html[data-family="utility"] body .transformation-lab:not(#p5t#p5t#p5t) .lab-stage > h2 {
+  position: absolute;
+  z-index: 3;
+  top: 0;
+  left: 0;
+  right: auto;
+  max-width: calc(100% - 32px);
+  margin: 0;
+  padding: 16px 24px 12px;
+  border: 0;
+  border-radius: 26px 0 26px 0;
+  background: radial-gradient(ellipse 100% 120% at 0% 0%, rgb(3 6 11 / 78%) 40%, transparent 100%);
+  box-shadow: none;
+  text-shadow: 0 1px 2px rgb(0 0 0 / 90%), 0 0 14px rgb(0 0 0 / 70%);
+  font-feature-settings: "palt", "kern";
+  pointer-events: none;
+}
+
+html[data-family="utility"] body .transformation-lab:not(#p5t#p5t#p5t) .lab-stage > h2::before,
+html[data-family="utility"] body .transformation-lab:not(#p5t#p5t#p5t) .lab-stage > h2::after {
+  display: none;
+}
+
+/* The dial stands on the deck itself: no square plate. */
+html[data-family="utility"] body .transformation-lab:not(#p5t#p5t#p5t) .lab-controls > .lab-ring {
+  border-color: transparent;
+  background: none;
+  box-shadow: none;
+}
+
+/* One control deck. */
+html[data-family="utility"] body .transformation-lab:not(#p5t#p5t#p5t) .lab-controls {
+  border: 1px solid rgb(150 222 244 / 24%);
+  border-radius: 30px;
+  background:
+    linear-gradient(104deg, transparent 18%, rgb(224 248 255 / 6%) 32%, transparent 48%),
+    radial-gradient(ellipse 60% 70% at 84% 50%, rgb(121 232 255 / 8%), transparent 70%),
+    linear-gradient(162deg, rgb(26 46 60 / 78%), rgb(9 18 28 / 94%) 50%, rgb(5 10 17 / 97%));
+  box-shadow:
+    inset 0 1px 0 rgb(236 250 255 / 20%),
+    inset 0 0 0 1px rgb(3 8 14 / 40%),
+    0 28px 64px -34px rgb(0 0 0 / 92%);
+}
+
+html[data-family="utility"] body .transformation-lab:not(#p5t#p5t#p5t) .lab-controls :is(.lab-transport:first-child, .lab-zoom) {
+  gap: 4px;
+  padding: 4px;
+  border: 1px solid rgb(160 226 246 / 16%);
+  border-radius: 999px;
+  background: rgb(2 7 13 / 62%);
+  box-shadow: inset 0 1px 2px rgb(0 0 0 / 50%), 0 1px 0 rgb(255 255 255 / 5%);
+}
+
+html[data-family="utility"] body .transformation-lab:not(#p5t#p5t#p5t) .lab-controls :is(.lab-transport:first-child, .lab-zoom) > button {
+  border-color: transparent;
+  border-radius: 999px;
+  background: transparent;
+  box-shadow: none;
+  color: #d6e8ef;
+}
+
+html[data-family="utility"] body .transformation-lab:not(#p5t#p5t#p5t) .lab-controls :is(.lab-transport:first-child, .lab-zoom) > button[aria-pressed="true"],
+html[data-family="utility"] body .transformation-lab:not(#p5t#p5t#p5t) .lab-controls .lab-transport:first-child > button:first-child:not(:disabled) {
+  border-color: rgb(157 234 250 / 54%);
+  background:
+    linear-gradient(180deg, rgb(255 255 255 / 16%), transparent 60%),
+    linear-gradient(160deg, rgb(46 98 120 / 92%), rgb(16 44 60 / 96%));
+  box-shadow:
+    inset 0 1px 0 rgb(240 252 255 / 40%),
+    0 0 18px -6px rgb(121 232 255 / 50%);
+  color: #ffffff;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  html[data-family="utility"] body .transformation-lab:not(#p5t#p5t#p5t) .lab-controls :is(.lab-transport:first-child, .lab-zoom) > button:not([aria-pressed="true"]):not(:disabled):hover {
+    background: rgb(157 234 250 / 10%);
+    box-shadow: inset 0 0 0 1px rgb(157 234 250 / 30%);
+  }
+}
+
+/* Narrow decks: the capsule gives its cells every pixel (リアクター stays on one line). */
+@media (max-width: 760px), (max-height: 500px) {
+  html[data-family="utility"] body .transformation-lab:not(#p5t#p5t#p5t) .lab-controls :is(.lab-transport:first-child, .lab-zoom) {
+    gap: 2px;
+    padding: 2px;
+  }
+
+  html[data-family="utility"] body .transformation-lab:not(#p5t#p5t#p5t) .lab-controls :is(.lab-transport:first-child, .lab-zoom) > button {
+    padding-inline: 2px;
+    letter-spacing: 0;
+  }
+}
+
+/* The speed track joins the deck's capsules. */
+html[data-family="utility"] body .transformation-lab:not(#p5t#p5t#p5t) .lab-transport-more .lab-chips {
+  gap: 2px;
+  padding: 3px;
+  border: 1px solid rgb(160 226 246 / 16%);
+  border-radius: 999px !important;
+  background: rgb(2 7 13 / 62%);
+  box-shadow: inset 0 1px 2px rgb(0 0 0 / 50%), 0 1px 0 rgb(255 255 255 / 5%);
+}
+
+html[data-family="utility"] body .transformation-lab:not(#p5t#p5t#p5t) .lab-transport-more .lab-chips > button {
+  border-color: transparent;
+  background: transparent;
+  box-shadow: none;
+  color: #d6e8ef;
+}
+
+html[data-family="utility"] body .transformation-lab:not(#p5t#p5t#p5t) .lab-transport-more .lab-chips > button[aria-pressed="true"] {
+  border-color: rgb(157 234 250 / 54%);
+  background:
+    linear-gradient(180deg, rgb(255 255 255 / 16%), transparent 60%),
+    linear-gradient(160deg, rgb(46 98 120 / 92%), rgb(16 44 60 / 96%));
+  box-shadow: inset 0 1px 0 rgb(240 252 255 / 40%), 0 0 18px -6px rgb(121 232 255 / 50%);
+  color: #ffffff;
+}
+
+/* Hairlines between the deck's tiers. */
+html[data-family="utility"] body .transformation-lab:not(#p5t#p5t#p5t) .lab-controls > :is(.lab-seek, .lab-zoom, .lab-transport-more) {
+  position: relative;
+}
+
+html[data-family="utility"] body .transformation-lab:not(#p5t#p5t#p5t) .lab-controls > .lab-transport-more {
+  padding-top: 12px;
+  border-top: 1px solid transparent;
+  border-image: linear-gradient(90deg, transparent, rgb(157 234 250 / 30%) 20%, rgb(242 216 150 / 30%) 80%, transparent) 1;
+}
+
+/* Records: a readable measure and the settings link as a pill. */
+html[data-family="utility"] body .transformation-lab:not(#p5t#p5t#p5t) .tl-part-record p {
+  max-width: 40em;
+  line-break: strict;
+  text-wrap: pretty;
+}
+
+html[data-family="utility"] body .transformation-lab:not(#p5t#p5t#p5t) .tl-part-record {
+  border-radius: 28px;
+}
+
+html[data-family="utility"] body .transformation-lab:not(#p5t#p5t#p5t) .tl-part-record-heading a {
+  min-height: 44px;
+  padding: 0 20px;
+  border-radius: 999px;
+  white-space: nowrap;
+}
+
+@media (forced-colors: active) {
+  html[data-family="utility"] body .transformation-lab:not(#p5t#p5t#p5t) .lab-stage {
+    border-color: CanvasText;
+  }
+
+  html[data-family="utility"] body .transformation-lab:not(#p5t#p5t#p5t) .lab-stage::before {
+    display: none;
+  }
+}
