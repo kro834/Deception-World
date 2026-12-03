@@ -7,6 +7,7 @@ import { SlideOpenControl } from "./slide-open-control";
 import { UiVectorIcon } from "./ui-vector-icon";
 import { LiquidPointerGlow } from "./liquid-rail";
 import { resetPickupScroll, settlePickupScroll } from "./pickup-scroll-reset";
+import { scrollDossierPickup } from "./dossier-pickup-keyboard";
 import { DossierTopbar } from "./world-chrome";
 import { DossierContents, DossierReader, PhrasedText } from "./dossier-reader";
 import { CharacterChapterTools } from "./character-reading-tools";
@@ -233,21 +234,25 @@ export function FormPickup({ rider: record, id }: { rider: RiderForm; id?: strin
     const cancelWhenHidden = () => {
       if (document.hidden) cancelPendingGate();
     };
-    // Escape stops the cover; a keyboard reader keeps the control it pressed.
-    const cancelOnEscape = (event: KeyboardEvent) => {
-      if (event.key !== "Escape" || !cancelPendingGate()) return;
-      event.preventDefault();
-      if (gateSource.current === "keyboard") opener.current?.focus({ preventScroll: true });
+    const cancelOnDismissKey = (event: KeyboardEvent) => {
+      if (event.key !== "Escape" && event.key !== "Tab") return;
+      if (!cancelPendingGate()) return;
+      // Tab abandons the transition but keeps its normal navigation. The
+      // cover must not open a modal later, after focus has left the launcher.
+      if (event.key === "Escape") {
+        event.preventDefault();
+        if (gateSource.current === "keyboard") opener.current?.focus({ preventScroll: true });
+      }
     };
     window.addEventListener("blur", cancelPendingGate);
     window.addEventListener("pagehide", cancelPendingGate);
-    window.addEventListener("keydown", cancelOnEscape);
+    window.addEventListener("keydown", cancelOnDismissKey);
     document.addEventListener("visibilitychange", cancelWhenHidden);
     return () => {
       stopHistory();
       window.removeEventListener("blur", cancelPendingGate);
       window.removeEventListener("pagehide", cancelPendingGate);
-      window.removeEventListener("keydown", cancelOnEscape);
+      window.removeEventListener("keydown", cancelOnDismissKey);
       document.removeEventListener("visibilitychange", cancelWhenHidden);
     };
   }, [gate, router]);
@@ -359,6 +364,11 @@ export function FormPickup({ rider: record, id }: { rider: RiderForm; id?: strin
         data-form-theme={rider.theme}
         tabIndex={-1}
         aria-label={`${riderPrefix}${record.name}`}
+        onKeyDown={(event) => {
+          if (!scrollDossierPickup(event, ".form-pickup-panel")) return;
+          cancelScrollReset.current?.();
+          cancelScrollReset.current = null;
+        }}
         onClose={resetScroll}
         onCancel={(e) => {
           e.preventDefault();

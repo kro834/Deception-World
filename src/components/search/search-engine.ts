@@ -362,6 +362,7 @@ export function parseSearchTerms(query: string): Term[] {
 
 const TITLE_TIER = 10_000;
 const ALIAS_TIER = 1_000;
+const BODY_SCORE = 100;
 
 function scoreTerm(entry: PreparedDocument, term: Term): number {
   const { title } = entry;
@@ -395,7 +396,7 @@ function scoreTerm(entry: PreparedDocument, term: Term): number {
   if (best) return best;
   // Description and body
   if (entry.description.includes(term.text)) return 200;
-  if (entry.body.includes(term.text)) return 100;
+  if (entry.body.includes(term.text)) return BODY_SCORE;
   return 0;
 }
 
@@ -448,9 +449,12 @@ function describeMatch(
   const words = terms.map((term) => term.text);
   // A name or alias hit opens the record itself; only a hit in the text
   // opens the chapter it was found in.
-  const inDescription = words.some((word) => entry.description.includes(word));
-  const bodyHit =
-    tier === "text" && !inDescription && words.length ? firstBodyHit(entry, words) : -1;
+  // With "ゼウス 儀礼化", the title already accounts for ゼウス. Locate
+  // the body-only term rather than an earlier repetition of the name.
+  const bodyWords = tier === "text"
+    ? terms.filter((term) => scoreTerm(entry, term) === BODY_SCORE).map((term) => term.text)
+    : [];
+  const bodyHit = bodyWords.length ? firstBodyHit(entry, bodyWords) : -1;
   let snippet: string;
   let hash = document.hash;
   let section: string | undefined;
@@ -463,7 +467,7 @@ function describeMatch(
     // Body text around the hit, from its own paragraph onwards.
     const paragraphStart = document.body.lastIndexOf("\n", bodyHit) + 1;
     const source = document.body.slice(paragraphStart);
-    const { at, length } = firstMatch(source, words);
+    const { at, length } = firstMatch(source, bodyWords);
     snippet = snippetAround(source, at, length);
   } else {
     const source = document.description || document.body || "";

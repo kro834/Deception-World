@@ -33,6 +33,32 @@ async function overflow(page) {
 }
 
 try {
+  // A slow first load must not let Enter follow the link behind the dialog.
+  const cold = await browser.newPage({ reducedMotion: "reduce" });
+  await ready(cold, "/library");
+  const chunk = /\/quick-search-dialog[.-][^/]*$/;
+  let release;
+  const held = new Promise((resolve) => { release = resolve; });
+  await cold.route(chunk, async (route) => {
+    await held;
+    await route.continue();
+  });
+  try {
+    await cold.locator('a[href="/world"]').first().focus();
+    const requested = cold.waitForRequest(chunk);
+    await cold.keyboard.press("/");
+    await requested;
+    await cold.keyboard.type("zeus");
+    await cold.keyboard.press("Enter");
+    assert.equal(new URL(cold.url()).pathname, "/library");
+  } finally {
+    release();
+  }
+  await cold.waitForURL((url) => url.pathname === "/search" && url.searchParams.get("q") === "zeus");
+  assert.equal(await cold.locator("#record-query").inputValue(), "zeus");
+  await cold.close();
+  report.push({ coldSubmit: true });
+
   for (const width of [320, 390, 768, 834, 1440]) {
     const page = await browser.newPage({
       viewport: { width, height: 900 },

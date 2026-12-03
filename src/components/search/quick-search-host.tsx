@@ -17,14 +17,17 @@ export function QuickSearchHost() {
   const [openPath, setOpenPath] = useState<string | null>(null);
   // Buffer keys while the lazy dialog loads. The dialog consumes the buffer once.
   const pendingRef = useRef<string | null>(null);
+  const pendingSubmitRef = useRef(false);
   const pathnameRef = useRef(pathname);
   const close = useCallback(() => {
     pendingRef.current = null;
+    pendingSubmitRef.current = false;
     setOpenPath(null);
   }, []);
   const takeSeed = useCallback(() => {
-    const seed = pendingRef.current ?? "";
+    const seed = { text: pendingRef.current ?? "", submitted: pendingSubmitRef.current };
     pendingRef.current = null;
+    pendingSubmitRef.current = false;
     return seed;
   }, []);
 
@@ -67,8 +70,15 @@ export function QuickSearchHost() {
             close();
             return;
           }
+          if (event.key === "Enter") {
+            // The old link or button still has focus until the chunk paints.
+            event.preventDefault();
+            pendingSubmitRef.current = Boolean(pendingRef.current.trim());
+            return;
+          }
           if (event.key === "Backspace" || Array.from(event.key).length === 1) {
             event.preventDefault();
+            pendingSubmitRef.current = false;
             if (event.key === "Backspace") {
               pendingRef.current = Array.from(pendingRef.current).slice(0, -1).join("");
             } else if (pendingRef.current.length + event.key.length <= QUICK_SEARCH_QUERY_LIMIT) {
