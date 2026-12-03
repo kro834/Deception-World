@@ -120,6 +120,13 @@ test("the change into ウルトラ: one bloom, its length, the calm way back, S-
   assert.ok(frame.length > 500);
   for (const banned of ["createRadialGradient", "getImageData", "new ", "filter", "shadowBlur", "[]", "{ x:"])
     assert.ok(!frame.includes(banned), banned);
+  // The same for the change drawn inside the scene (the scroll's form window):
+  // its per-frame function starts after its one-time `prepare`.
+  const scene = stars.slice(stars.indexOf("export function createUltraFormStars"));
+  const draw = scene.slice(scene.indexOf("  return (\n    context: CanvasRenderingContext2D,"));
+  assert.ok(draw.length > 500);
+  for (const banned of ["createRadialGradient", "getImageData", "new ", "filter", "shadowBlur", "[]", "{ x:", "sprites(", "{ sheet"])
+    assert.ok(!draw.includes(banned), "scene change: " + banned);
   // It pauses (finishes) offscreen and when the page hides; the still tiers never start it.
   assert.match(stars, /if \(!entry\.isIntersecting\) finish\(\);/);
   assert.match(stars, /if \(doc\.hidden\) finish\(\);/);

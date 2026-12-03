@@ -64,8 +64,9 @@ for (const [name, engine, width, height] of [["chrome", chromium, 320, 568], ["w
     };
     // The engine draws the exact moment of the playhead; a long seek may
     // spend a few frames re-laying its budgeted work. The frame is read once
-    // it has settled (the same pixels two frames running, within 40 frames),
-    // and that settled frame is what must match exactly.
+    // it has settled (the same pixels two frames running); a frame that has
+    // not settled within 40 frames fails, and the settled frame must match
+    // exactly.
     async function frameAt(value) {
       const pixels = await slider.evaluate(async (input, target) => {
         input.value = String(target);
@@ -81,8 +82,9 @@ for (const [name, engine, width, height] of [["chrome", chromium, 320, 568], ["w
           if (now === last) return now;
           last = now;
         }
-        return last;
+        return null;
       }, value);
+      assert.ok(pixels, name + " the engine's frame at " + value + " settles within 40 frames");
       return createHash("sha256").update(pixels).digest("hex");
     }
     const completed = [];

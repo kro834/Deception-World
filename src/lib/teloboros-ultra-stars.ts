@@ -443,6 +443,8 @@ export function createUltraFormStars(
   const H = size.height;
   const count = Math.round(ULTRA_STAR_COUNT * 0.6);
   let ready = false;
+  let stars: HTMLCanvasElement | null = null;
+  let glow: HTMLCanvasElement | null = null;
   const r0 = new Float32Array(count);
   const a0 = new Float32Array(count);
   const sweep = new Float32Array(count);
@@ -454,6 +456,9 @@ export function createUltraFormStars(
   const ty = new Float32Array(count);
   const prepare = (to: CanvasImageSource) => {
     ready = true;
+    const made = sprites(doc);
+    stars = made.sheet;
+    glow = made.bloom;
     const probe = doc.createElement("canvas");
     probe.width = 64;
     probe.height = 96;
@@ -498,7 +503,7 @@ export function createUltraFormStars(
   ): boolean => {
     if (toKey !== "ultra") return false;
     if (!ready) prepare(to);
-    const { sheet: stars, bloom: glow } = sprites(doc);
+    if (!stars || !glow) return false;
     const reveal = smooth(ULTRA_SWAP_AT - 0.06, ULTRA_SWAP_AT + 0.26, u);
     context.globalCompositeOperation = "source-over";
     context.globalAlpha = 1;
