@@ -487,3 +487,294 @@ html .command-deck .command-deck-works .command-deck-art-controls button:is(:hov
     border-color: Highlight;
   }
 }
+
+/* ==========================================================================
+   2026-12-03 (P6): the deck as a glass stage over the key-art air.
+   The panel is glass, the work tabs are one segmented glass track spanning
+   the row, the poster stands free in a stage cut to its own aspect (a glass
+   rim and a glow, no grey letterbox), and the chapter keys are glass pills.
+   ========================================================================== */
+.command-deck:not(#d) .command-deck-works {
+  --work-edge: rgb(222 236 246 / 0.16);
+  border-radius: 26px;
+  border-color: rgb(var(--w10-scene-primary-rgb, 122 232 255) / 0.3);
+  background:
+    radial-gradient(ellipse 70% 80% at 78% 40%, rgb(var(--w10-scene-primary-rgb, 122 232 255) / 0.1), transparent 70%),
+    linear-gradient(158deg, rgb(18 28 44 / 0.5) 0%, rgb(7 12 21 / 0.62) 60%, rgb(5 9 16 / 0.74) 100%);
+  box-shadow:
+    inset 0 1px 0 rgb(255 255 255 / 0.26),
+    inset 0 0 0 1px rgb(var(--w10-scene-secondary-rgb, 240 207 134) / 0.12),
+    0 40px 80px -36px rgb(0 0 0 / 0.95);
+}
+
+/* The work tabs: one glass track, three equal segments, art fills each. */
+.command-deck:not(#d) .command-deck-works .command-deck-scene-buttons {
+  gap: 6px;
+  width: auto;
+  margin: 8px 8px 0;
+  padding: 6px;
+  border-radius: 20px;
+  background: linear-gradient(180deg, rgb(255 255 255 / 0.06), rgb(255 255 255 / 0.015)), rgb(6 11 19 / 0.55);
+  box-shadow:
+    inset 0 1px 0 rgb(255 255 255 / 0.18),
+    inset 0 0 0 1px rgb(var(--w10-scene-primary-rgb, 122 232 255) / 0.2);
+}
+.command-deck-works .command-deck-scene-buttons::after {
+  content: none;
+}
+.command-deck:not(#d) .command-deck-works .command-deck-scene-buttons > a,
+.command-deck:not(#d) .command-deck-works .command-deck-scene-buttons > a:is(:first-child, :last-child) {
+  border: 0;
+  border-radius: 15px;
+  background: #070c13;
+}
+.command-deck:not(#d) .command-deck-works .command-deck-scene-buttons > a:not(.is-selected) {
+  box-shadow: inset 0 0 0 1px rgb(222 236 246 / 0.1);
+}
+.command-deck:not(#d) .command-deck-works .command-deck-scene-buttons > a:not(.is-selected) .command-deck-work-cover {
+  opacity: 0.62;
+}
+.command-deck-works .command-deck-work-cover {
+  width: 74%;
+  -webkit-mask-image: linear-gradient(90deg, transparent 0%, #000 42%);
+  mask-image: linear-gradient(90deg, transparent 0%, #000 42%);
+}
+.command-deck-works [data-work="final"] .command-deck-work-cover {
+  object-fit: cover;
+  object-position: 50% 50%;
+}
+.command-deck-works .command-deck-scene-buttons > a::before {
+  background: linear-gradient(90deg, rgb(7 12 19 / 0.9) 8%, rgb(7 12 19 / 0.55) 38%, transparent 78%);
+}
+.command-deck-works .command-deck-scene-buttons strong {
+  font-feature-settings: "palt", "kern";
+  letter-spacing: 0.01em;
+}
+.command-deck-works .command-deck-scene-ja {
+  font-feature-settings: "palt", "kern";
+  line-break: strict;
+  letter-spacing: 0.04em;
+}
+
+.command-deck:not(#d) .command-deck-works .command-deck-work-panel {
+  border-top: 0;
+  border-radius: 0 0 25px 25px;
+  background: none;
+}
+
+/* The title steps up and sits in the middle of its column. */
+.command-deck-works .command-deck-title h1 {
+  font-size: clamp(40px, 6.5vw, 108px);
+  line-height: 0.92;
+  font-feature-settings: "kern";
+}
+.command-deck-works .command-deck-select {
+  align-self: center;
+  gap: clamp(18px, 2vw, 30px);
+  padding-inline-start: clamp(0px, 1.6vw, 28px);
+}
+
+/* Chapter keys: glass pills in the site's pill grammar. */
+.command-deck:not(#d) .command-deck-works .command-deck-chapter-links {
+  gap: 8px;
+  max-width: 560px;
+  width: 100%;
+}
+.command-deck:not(#d) .command-deck-works .command-deck-chapter-links a {
+  min-height: 46px;
+  padding: 6px clamp(10px, 1.2vw, 18px);
+  border: 1px solid rgb(var(--w10-scene-primary-rgb, 122 232 255) / 0.3);
+  border-radius: 999px;
+  background:
+    linear-gradient(180deg, rgb(255 255 255 / 0.12), rgb(255 255 255 / 0.02) 60%),
+    rgb(8 14 24 / 0.58);
+  box-shadow:
+    inset 0 1px 0 rgb(255 255 255 / 0.3),
+    inset 0 -1px 0 rgb(var(--w10-scene-secondary-rgb, 240 207 134) / 0.18),
+    0 12px 26px -16px rgb(0 0 0 / 0.9);
+  font-feature-settings: "palt", "kern";
+  font-weight: 600;
+  letter-spacing: 0.04em;
+}
+
+/* The poster stands free: a stage cut to the poster's own aspect. */
+.command-deck-works .artwork-stage.command-deck-artwork-stage[data-format] {
+  --stage-art-height: clamp(240px, 52svh, 520px);
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+}
+.command-deck:not(#d) .command-deck-works .command-deck-artwork-stage .artwork-stage__visual {
+  /* A stable height for any poster; the poster and its switch hug each
+     other and sit in the middle of it. */
+  display: grid;
+  grid-template-rows: auto auto;
+  align-content: center;
+  justify-items: center;
+  align-items: center;
+  gap: 14px;
+  height: auto;
+  min-height: calc(var(--stage-art-height) + 64px);
+  overflow: visible;
+  border: 0;
+  border-radius: 0;
+  background: none;
+}
+.command-deck:not(#d) .command-deck-works .command-deck-artwork-stage .artwork-stage__halo {
+  inset: 4% 6% auto;
+  height: calc(var(--stage-art-height) * 0.92);
+  border-radius: 50%;
+  background: radial-gradient(
+    closest-side,
+    color-mix(in srgb, var(--deck-accent) 34%, transparent) 0%,
+    color-mix(in srgb, var(--deck-accent) 12%, transparent) 52%,
+    transparent 100%
+  );
+}
+.command-deck:not(#d) .command-deck-works .command-deck-artwork-stage .artwork-stage__aperture {
+  width: min(100%, calc(var(--stage-art-height) * var(--deck-art-ratio, 0.6667)));
+  height: auto;
+  max-height: var(--stage-art-height);
+  aspect-ratio: var(--deck-art-ratio, 0.6667);
+  overflow: hidden;
+  border-radius: 16px;
+  background: rgb(4 8 14 / 0.6);
+  box-shadow:
+    0 0 0 1px rgb(255 255 255 / 0.2),
+    0 0 0 6px rgb(255 255 255 / 0.04),
+    0 0 0 7px rgb(var(--w10-scene-primary-rgb, 122 232 255) / 0.22),
+    0 36px 70px -24px rgb(0 0 0 / 0.95),
+    0 0 90px -20px color-mix(in srgb, var(--deck-accent) 60%, transparent);
+}
+.command-deck-works .command-deck-artwork-stage .artwork-stage__aperture::after {
+  /* The glass rim: a bright top edge and a sheen over the print. */
+  content: "";
+  position: absolute;
+  z-index: 3;
+  inset: 0;
+  border-radius: inherit;
+  pointer-events: none;
+  background: linear-gradient(168deg, rgb(255 255 255 / 0.16) 0%, rgb(255 255 255 / 0.02) 26%, transparent 46%);
+  box-shadow:
+    inset 0 1px 0 rgb(255 255 255 / 0.55),
+    inset 0 0 0 1px rgb(255 255 255 / 0.16);
+}
+.command-deck-works .command-deck-artwork-stage .artwork-stage__image {
+  inset: 0;
+}
+.command-deck:not(#d) .command-deck-works .command-deck-artwork-stage .artwork-stage__image img {
+  border-radius: 0;
+  outline: 0;
+  box-shadow: none;
+}
+
+/* The picture switch: one glass pill under the poster. */
+.command-deck:not(#d) .command-deck-works .command-deck-artwork-stage .artwork-stage__controls {
+  width: 100%;
+  min-height: 0;
+}
+.command-deck:not(#d) .command-deck-works .command-deck-frame-tools {
+  display: flex;
+  justify-content: center;
+  min-height: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  box-shadow: none;
+}
+.command-deck:not(#d) .command-deck-works .command-deck-art-controls {
+  width: auto;
+  margin-inline: auto;
+  max-width: 100%;
+  padding: 3px 12px 3px 3px;
+  border-radius: 999px;
+  background:
+    linear-gradient(180deg, rgb(255 255 255 / 0.1), rgb(255 255 255 / 0.02) 60%),
+    rgb(6 11 19 / 0.62);
+  box-shadow:
+    inset 0 1px 0 rgb(255 255 255 / 0.24),
+    inset 0 0 0 1px rgb(var(--w10-scene-primary-rgb, 122 232 255) / 0.24),
+    0 14px 30px -18px rgb(0 0 0 / 0.9);
+}
+.command-deck-works .command-deck-art-strip img {
+  border-radius: 8px;
+}
+
+@media (min-width: 660px) {
+  .command-deck:not(#d) .command-deck-works .command-deck-scene-buttons > a {
+    min-height: clamp(78px, 6.6vw, 104px);
+  }
+}
+
+@media (max-width: 659px) {
+  .command-deck:not(#d) .command-deck-works {
+    border-radius: 22px;
+  }
+  .command-deck:not(#d) .command-deck-works .command-deck-scene-buttons {
+    gap: 4px;
+    margin: 5px 5px 0;
+    padding: 4px;
+    border-radius: 17px;
+  }
+  .command-deck:not(#d) .command-deck-works .command-deck-scene-buttons > a,
+  .command-deck:not(#d) .command-deck-works .command-deck-scene-buttons > a:is(:first-child, :last-child) {
+    border-radius: 13px;
+  }
+  .command-deck-works .command-deck-work-cover {
+    width: 100%;
+    -webkit-mask-image: linear-gradient(180deg, #000 30%, transparent 100%);
+    mask-image: linear-gradient(180deg, #000 30%, transparent 100%);
+  }
+  .command-deck-works .command-deck-scene-buttons > a::before {
+    background: linear-gradient(0deg, rgb(7 12 19 / 0.94) 6%, rgb(7 12 19 / 0.6) 44%, transparent 92%);
+  }
+  .command-deck-works .artwork-stage.command-deck-artwork-stage[data-format] {
+    --stage-art-height: clamp(170px, 36svh, 320px);
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .command-deck-works .command-deck-select {
+    padding-inline-start: 0;
+  }
+  .command-deck-works .command-deck-title h1 {
+    font-size: clamp(24px, 7.4vw, 40px);
+  }
+  .command-deck:not(#d) .command-deck-works .command-deck-chapter-links {
+    gap: 6px;
+  }
+  .command-deck:not(#d) .command-deck-works .command-deck-chapter-links a {
+    padding-inline: 6px;
+    letter-spacing: 0.02em;
+  }
+  .command-deck:not(#d) .command-deck-works .command-deck-art-controls {
+    padding-inline-end: 10px;
+  }
+}
+
+@media (min-width: 560px) and (orientation: landscape) and (max-height: 500px) {
+  .command-deck-works .artwork-stage.command-deck-artwork-stage[data-format] {
+    --stage-art-height: clamp(96px, 32svh, 150px);
+  }
+  .command-deck:not(#d) .command-deck-works .command-deck-scene-buttons {
+    gap: 4px;
+    margin: 4px 4px 0;
+    padding: 3px;
+  }
+  .command-deck:not(#d) .command-deck-works .command-deck-scene-buttons > a {
+    min-height: 54px;
+  }
+  .command-deck:not(#d) .command-deck-works .command-deck-artwork-stage .artwork-stage__visual {
+    gap: 6px;
+    min-height: calc(var(--stage-art-height) + 50px);
+  }
+  .command-deck:not(#d) .command-deck-works .command-deck-chapter-links a {
+    min-height: 44px;
+  }
+}
+
+@media (forced-colors: active) {
+  .command-deck-works .command-deck-artwork-stage .artwork-stage__aperture::after {
+    display: none;
+  }
+  .command-deck:not(#d) .command-deck-works .command-deck-chapter-links a {
+    border-color: ButtonText;
+    background: ButtonFace;
+  }
+}

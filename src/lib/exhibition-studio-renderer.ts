@@ -151,7 +151,9 @@ export async function createExhibitionStudio(
   let decodedSize: readonly [number, number] = [options.artworkWidth, options.artworkHeight];
   let environmentSource: "blender-studio-hdr" | "room-fallback" = "room-fallback";
   const scene = new Scene();
-  scene.background = new Color(0xe3ded3);
+  // 2026-12-03 (P2): a night-lit room. Darker warm walls and floor, so the
+  // framed original under its spotlights is the brightest thing in view.
+  scene.background = new Color(0x110e0c);
   const camera = new PerspectiveCamera(39, 1, 0.025, 40);
   const currentTarget = new Vector3();
   const dollyTargetPos = new Vector3();
@@ -431,13 +433,13 @@ export async function createExhibitionStudio(
     RectAreaLightUniformsLib.init();
     environmentInput = optionalMaps[2].status === "fulfilled" ? optionalMaps[2].value : null;
     rebuildEnvironment();
-    scene.environmentIntensity = 0.36;
+    scene.environmentIntensity = 0.14;
 
     const plasterGrain = ownTexture(surfaceGrain(512, 90, 4871));
     plasterGrain.repeat.set(10, 6);
     const plaster = ownMaterial(
       new MeshStandardMaterial({
-        color: 0xc9c3b6,
+        color: 0x5a5046,
         roughness: 0.94,
         normalMap: plasterNormal,
         normalScale: new Vector2(0.15, 0.15),
@@ -463,7 +465,7 @@ export async function createExhibitionStudio(
     stoneGrain.repeat.set(12, 12);
     const stone = ownMaterial(
       new MeshStandardMaterial({
-        color: 0x9c978a,
+        color: 0x2e2925,
         roughness: 0.58,
         bumpMap: stoneGrain,
         bumpScale: 0.0016,
@@ -480,7 +482,7 @@ export async function createExhibitionStudio(
     );
     skirting.position.set(0, 0.035, 0.009);
     scene.add(skirting);
-    const seamMaterial = ownMaterial(new MeshStandardMaterial({ color: 0x777368, roughness: 1 }));
+    const seamMaterial = ownMaterial(new MeshStandardMaterial({ color: 0x1c1916, roughness: 1 }));
     for (let x = -2; x <= 2; x++) {
       const seam = mesh(new BoxGeometry(0.0015, 0.0004, 6), seamMaterial, "stone-joint");
       seam.position.set(x, 0.0002, 3);
@@ -498,7 +500,7 @@ export async function createExhibitionStudio(
     scene.add(mount);
     const aluminium = ownMaterial(
       new MeshStandardMaterial({
-        color: 0x69706e,
+        color: 0x8a7852,
         metalness: 0.94,
         roughness: 0.38,
         normalMap,
@@ -588,12 +590,12 @@ export async function createExhibitionStudio(
     glass.castShadow = glass.receiveShadow = false;
     mount.add(glass);
 
-    scene.add(new HemisphereLight(0xf4f6ff, 0x938875, 0.68));
-    const windowLight = new RectAreaLight(0xf5f5ff, 4.0, 1.7, 2.4);
+    scene.add(new HemisphereLight(0xffeedd, 0x231d18, 0.2));
+    const windowLight = new RectAreaLight(0xffe9cf, 0.9, 1.7, 2.4);
     windowLight.position.set(-2.3, 2.4, 2.0);
     windowLight.lookAt(0, 1.3, 0);
     scene.add(windowLight);
-    const daylight = new SpotLight(0xf4f5ff, 35, 8, 1.15, 0.75, 2);
+    const daylight = new SpotLight(0xffe6c8, 10, 8, 1.15, 0.75, 2);
     daylight.name = "window-daylight-shadow";
     // This finite shadow-casting fill sits inside the window. An infinite
     // directional source would let the enclosing walls occlude the whole room.
@@ -626,7 +628,7 @@ export async function createExhibitionStudio(
       fixture.position.set(x, 2.82, 0.3);
       fixture.rotation.x = -0.4;
       scene.add(fixture);
-      const spotlight = new SpotLight(0xffeedb, 14.5, 5.2, 0.65, 0.88, 2);
+      const spotlight = new SpotLight(0xffe7c6, 28, 5.2, 0.56, 0.95, 2);
       spotlight.position.set(x, 2.75, 0.25);
       spotlight.target.position.set(x * 0.35, dimensions.centreHeight, 0);
       scene.add(spotlight, spotlight.target);

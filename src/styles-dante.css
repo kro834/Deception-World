@@ -513,8 +513,9 @@ html[data-family="dossier"]
   .manager-quotes
   q:first-child {
   color: #ffffff;
-  font-size: clamp(16px, 1.28vw, 19px);
-  font-weight: 600;
+  /* At least 1.3x the other lines (13.5px) on every width. */
+  font-size: clamp(18px, 1.28vw, 19px);
+  font-weight: 700;
   line-height: 1.54;
   text-shadow:
     0 2px 16px rgb(0 0 0 / 72%),

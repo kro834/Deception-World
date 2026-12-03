@@ -604,6 +604,12 @@ export function CommandDeck({ onReplay }: { onReplay?: () => void }) {
       </a>
       <div className="command-deck-engine" ref={rendererHost} aria-hidden="true" />
       <div className="command-deck-grain" aria-hidden="true" />
+      {/* The selected work's key art as the deck's air: a pre-baked, blurred
+          and darkened plate (public/command-deck-backdrop-20261203), chosen by
+          data-scene in CSS so only the selected work's plate is fetched. */}
+      <div key={scene.id} className="command-deck-backdrop" aria-hidden="true">
+        <span className="command-deck-backdrop-shaft" />
+      </div>
       <header className="command-deck-header">
         <DeckLink href="/" className="command-deck-brand" aria-label="Deception World トップ">
           <span className="command-deck-brand-mark" aria-hidden="true">
@@ -740,6 +746,7 @@ export function CommandDeck({ onReplay }: { onReplay?: () => void }) {
           <div
             id="command-deck-work-panel"
             className="command-deck-work-panel"
+            style={{ "--deck-art-ratio": (artwork.width / artwork.height).toFixed(4) } as CSSProperties}
             role={interactive ? "tabpanel" : "region"}
             aria-labelledby={`command-deck-tab-${scene.id}`}
             onPointerDown={startArtSwipe}

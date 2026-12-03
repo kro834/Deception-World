@@ -13,6 +13,7 @@ import { mountChapterHistoryReturn } from "@/lib/local-history-return";
 import { mountLocalNavCurrent } from "@/lib/local-nav-current";
 import { createExtremeStageSelection } from "@/lib/extreme-stage-selection.js";
 import { ExtremeImpactDefs } from "./extreme-impact-art";
+import { SagaChapterToggle } from "@/components/special/saga-chapter-header";
 
 type ExtremeStage = "middle" | "ultra";
 type ExtremeBaseline = "diluculum" | "vinculum";
@@ -617,6 +618,7 @@ export function ExtremeSaga() {
               <span aria-hidden="true">04</span> システム
             </a>
           </nav>
+          <SagaChapterToggle navId="exs-chapters" compact="(max-width: 680px)" />
           <SideMenuTrigger
             className="rxs-menu-trigger dg-control dg-focus"
             open={menuOpen}
