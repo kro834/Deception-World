@@ -938,6 +938,11 @@ html[data-family="special"] body #top.rxs-page.exs-page:not(#p4a):not(#p4b):not(
   }
 }
 
+/* Extreme: the slanted door's focus ring gives way to the pill's outline. */
+html[data-family="special"] body #top.rxs-page.exs-page:not(#p4a):not(#p4b):not(#p4c) > .rxs-footer > a:focus-visible::after {
+  content: none;
+}
+
 /* ===== /P4 closing cluster ===== */
 
 /* ===== P4 page details ===== */
