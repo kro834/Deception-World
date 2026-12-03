@@ -82,9 +82,11 @@ export function TeloborosFinishers() {
           <figure className="tb-tactic tb-speed-scene">
             <BitDiagram />
             <figcaption>
-              <strong>相手の防御や回避が完了するよりも圧倒的に速く蹴りを届ける。</strong>
+              {/* <wbr> marks the phrases: WebKit has no word-break: auto-phrase and
+                  broke inside 完了 and 加速. The text itself is unchanged. */}
+              <strong>相手の<wbr />防御や<wbr />回避が<wbr />完了するよりも<wbr />圧倒的に<wbr />速く<wbr />蹴りを<wbr />届ける。</strong>
               <span>
-                全ビットが進行方向へ超高速先行し、敵へ至る空間に複数の光輪を一列に形成する。サーガはそこを連続通過するたびに多段加速して相手との距離を一瞬でゼロにする。
+                全ビットが<wbr />進行方向へ<wbr />超高速先行し、<wbr />敵へ至る<wbr />空間に<wbr />複数の<wbr />光輪を<wbr />一列に<wbr />形成する。<wbr />サーガは<wbr />そこを<wbr />連続通過する<wbr />たびに<wbr />多段加速して<wbr />相手との<wbr />距離を<wbr />一瞬で<wbr />ゼロにする。
               </span>
             </figcaption>
           </figure>
