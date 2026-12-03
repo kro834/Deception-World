@@ -2291,6 +2291,20 @@ html[data-world-effects="economy"]
 }
 
 
+/* Final Stage: its phone numerals are the bar's own counter; they keep the
+   same half-em before the label, and step aside under 390 with the others. */
+@media (max-width: 680.98px) {
+  html[data-family="special"] body #top.rxs-page.fst-page:not(#p4a):not(#p4b):not(#p4c) > header.rxs-local-nav nav a::before {
+    margin-inline-end: 0.45em;
+  }
+}
+
+@media (max-width: 389.98px) {
+  html[data-family="special"] body #top.rxs-page.fst-page:not(#p4a):not(#p4b):not(#p4c) > header.rxs-local-nav:not([data-chapters-open="true"]) nav a::before {
+    display: none;
+  }
+}
+
 /* ===== /P4 chapter bar ===== */
 
 /* ===== P4 closing cluster (one block per saga page; only the root differs) ===== */
@@ -2562,5 +2576,32 @@ html[data-family="special"] body #top.rxs-page.fst-page:not(#p4a):not(#p4b):not(
   html[data-family="special"] body #top.rxs-page.fst-page:not(#p4a):not(#p4b):not(#p4c) > .fst-footer > .fst-finale-form-b {
     right: -8vw;
   }
+}
+
+
+/* The chapter band: the reference glass band behind each chapter heading
+   (numeral, heading and action unchanged), tinted by the saga's light. It is
+   painted as an outset border image, so the heading's box and the page's
+   layout do not move. */
+html[data-family="special"] body #top.rxs-page.fst-page:not(#p4a):not(#p4b):not(#p4c) > section > .rxs-section-heading {
+  border-image-source: linear-gradient(
+    180deg,
+    rgb(255 255 255 / 0.16) 0,
+    rgb(255 255 255 / 0.16) 1px,
+    rgb(var(--cs-key-rgb) / 0.1) 1px,
+    rgb(14 22 38 / 0.6) 40%,
+    rgb(7 12 22 / 0.72) calc(100% - 1px),
+    rgb(var(--cs-key-rgb) / 0.46) calc(100% - 1px)
+  );
+  border-image-slice: 0 fill;
+  border-image-width: 0;
+  border-image-outset: 20px 100vmax;
+  border-image-repeat: stretch;
+}
+
+html[data-family="special"] body #top.rxs-page.fst-page:not(#p4a):not(#p4b):not(#p4c) > section > .rxs-section-heading :is(h2, h3) {
+  font-feature-settings: "palt" 1, "kern" 1;
+  line-break: strict;
+  text-wrap: balance;
 }
 /* ===== /P4 page details ===== */
