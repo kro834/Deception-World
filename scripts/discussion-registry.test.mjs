@@ -29,7 +29,10 @@ test("public routes have stable discussion identities and excluded routes are re
   for (const routeFile of publicRouteFiles) {
     const path = read(`src/routes/${routeFile}`).match(/createFileRoute\("([^"]+)"\)/)?.[1];
     assert.ok(path, routeFile);
-    if (path === "/login") assert.equal(discussionPageTarget(path), null);
+    if (path === "/login" || path === "/staff-registration") {
+      assert.equal(discussionPageTarget(path), null);
+      assert.equal(await isRegisteredDiscussionTarget(`page:${path.slice(1)}`), false);
+    }
     else if (!path.includes("$")) assert.ok(discussionPageTarget(path), path);
   }
 

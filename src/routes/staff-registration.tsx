@@ -1,0 +1,123 @@
+import { createFileRoute } from "@tanstack/react-router";
+import { createServerFn } from "@tanstack/react-start";
+import { useRef, useState, type FormEvent } from "react";
+import loginStyles from "@/styles-account-login.css?url";
+
+const loadRegistration = createServerFn({ method: "GET" }).handler(async () => {
+  const { getRequest, setResponseHeader } = await import("@tanstack/react-start/server");
+  setResponseHeader("Cache-Control", "private, no-store");
+  const { operatorRegistrationState } = await import("@/lib/site-operator.server");
+  return operatorRegistrationState(getRequest());
+});
+
+export const Route = createFileRoute("/staff-registration")({
+  loader: () => loadRegistration(),
+  headers: () => ({ "Cache-Control": "private, no-store", "Referrer-Policy": "no-referrer" }),
+  head: () => ({
+    meta: [
+      { title: "スタッフ登録 | ディセプションワールド" },
+      { name: "robots", content: "noindex, nofollow" },
+    ],
+    links: [{ rel: "stylesheet", href: loginStyles }],
+  }),
+  component: StaffRegistration,
+});
+
+const endpoint = "/api/staff-registration";
+
+function StaffRegistration() {
+  const initialState = Route.useLoaderData();
+  const codeInput = useRef<HTMLInputElement>(null);
+  const [pending, setPending] = useState(false);
+  const [registered, setRegistered] = useState(false);
+  const [message, setMessage] = useState("");
+
+  async function submit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (pending || !codeInput.current) return;
+    const code = codeInput.current.value;
+    codeInput.current.value = "";
+    setPending(true);
+    setMessage("");
+    try {
+      const response = await fetch(endpoint, {
+        method: "POST",
+        credentials: "same-origin",
+        redirect: "error",
+        cache: "no-store",
+        headers: { "Content-Type": "text/plain;charset=UTF-8" },
+        body: code,
+      });
+      if (response.status === 204) {
+        setRegistered(true);
+      } else if (response.status === 401) {
+        setMessage("ログインの有効期限が切れました。再度ログインしてください。");
+      } else if (response.status === 403 || response.status === 409) {
+        setMessage("このコードは使用できません。コードと登録状況を確認してください。");
+      } else {
+        setMessage("登録できませんでした。時間をおいてお試しください。");
+      }
+    } catch {
+      setMessage("通信に失敗しました。時間をおいてお試しください。");
+    } finally {
+      setPending(false);
+    }
+  }
+
+  return (
+    <main className="dw-account">
+      <section className="dw-account-card" aria-labelledby="staff-registration-title">
+        <h1 id="staff-registration-title">スタッフ登録</h1>
+        {initialState.status === "unavailable" && (
+          <p className="dw-account-status">現在、スタッフ登録は利用できません。</p>
+        )}
+        {initialState.status === "signed-out" && (
+          <a className="dw-account-back" href="/login?returnTo=%2Fstaff-registration">
+            ログインする
+          </a>
+        )}
+        {initialState.status === "signed-in" && !registered && (
+          <form
+            className="dw-account-actions dw-account-form"
+            action={endpoint}
+            method="post"
+            autoComplete="off"
+            aria-busy={pending}
+            onSubmit={submit}
+          >
+            <p className="dw-account-status" id="staff-enrollment-account">
+              登録するアカウント {initialState.email}
+            </p>
+            <label htmlFor="staff-enrollment-code">
+              登録コード
+              <input
+                id="staff-enrollment-code"
+                type="password"
+                aria-describedby="staff-enrollment-account"
+                required
+                minLength={48}
+                maxLength={256}
+                autoComplete="off"
+                autoCapitalize="none"
+                spellCheck={false}
+                ref={codeInput}
+                disabled={pending}
+              />
+            </label>
+            <button type="submit" disabled={pending}>
+              {pending ? "登録中…" : "登録する"}
+            </button>
+          </form>
+        )}
+        <p className="dw-account-status" role="status">
+          {initialState.status === "registered" || registered ? "スタッフとして登録済みです。" : ""}
+        </p>
+        {message && (
+          <p className="dw-account-error" role="alert">
+            {message}
+          </p>
+        )}
+      </section>
+    </main>
+  );
+}

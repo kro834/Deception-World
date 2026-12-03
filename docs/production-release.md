@@ -31,9 +31,23 @@ enable it as a remedy for a deployment failure.
 
 ## Comments and gallery membership
 
-Set the persistent site `DATABASE_URL`, `BETTER_AUTH_URL`, `BETTER_AUTH_SECRET`,
-`GROK_AUTH_CLIENT_ID`, `GROK_AUTH_CLIENT_SECRET`, and a comma-separated list of
-site account IDs in `DISCUSSION_MODERATOR_USER_IDS` on the Vercel project.
+The Deception World production project uses site accounts. Set `SITE_AUTH_MODE=local`,
+`BETTER_AUTH_URL` to the canonical HTTPS origin, and a random `BETTER_AUTH_SECRET`
+of at least 32 characters. The Supabase integration supplies `POSTGRES_URL_NON_POOLING`
+for migrations and sessions. Site authentication and discussion data live in the
+private `dw_site_private` schema. The public gallery continues to use its existing tables.
+
+For the first operator, generate a random `OPS_ENROLLMENT_CODE` of 48–256 base64url
+characters and save it as an encrypted Production environment variable in Vercel.
+The owner signs in with their site account at `/staff-registration` and enters
+the code from the project settings. Only one account can redeem it. Once claimed,
+the operator role persists in the private database and the code can be removed.
+Ordinary registration never assigns an operator role.
+
+Deployments using broker sign-in instead need `DATABASE_URL`, `BETTER_AUTH_URL`,
+`BETTER_AUTH_SECRET`, `GROK_AUTH_CLIENT_ID`, `GROK_AUTH_CLIENT_SECRET`, and
+`DISCUSSION_MODERATOR_USER_IDS` with the authorized site account IDs.
+
 The normal build applies the additive site database migration. Before the
 membership release, apply `supabase/migrations/202612030001_gallery_membership.sql`
 to the **existing gallery Supabase project** after verifying the candidate in

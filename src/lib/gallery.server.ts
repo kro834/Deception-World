@@ -90,8 +90,10 @@ export async function galleryClient(): Promise<SupabaseClient> {
 
 async function galleryIdentity(request: Request) {
   if (!request.headers.has("cookie") && !request.headers.has("authorization")) return null;
-  if ((process.env.VERCEL || process.env.VERCEL_ENV) && !process.env.DATABASE_URL?.trim())
-    return null;
+  if (process.env.VERCEL || process.env.VERCEL_ENV) {
+    const { dbSource } = await import("./db");
+    if (dbSource === "pglite") return null;
+  }
   const { auth, authConfigured } = await import("./auth/server");
   if (!authConfigured) return null;
   const session = await auth.api.getSession({
@@ -99,10 +101,8 @@ async function galleryIdentity(request: Request) {
     query: { disableCookieCache: true },
   });
   if (!session?.user) return null;
-  const moderators = (process.env.DISCUSSION_MODERATOR_USER_IDS ?? "")
-    .split(",")
-    .map((id) => id.trim());
-  return { member: session.user.id, official: moderators.includes(session.user.id) };
+  const { isSiteOperator } = await import("./site-operator.server");
+  return { member: session.user.id, official: await isSiteOperator(session.user.id) };
 }
 
 /** Map a verified site account to one immutable gallery quota/ownership key. */
@@ -191,13 +191,18 @@ export async function getGalleryConfig(): Promise<Response> {
   const config = galleryEnvironment();
   if (!config) return galleryResponse({ ready: false });
   const deployed = Boolean(process.env.VERCEL || process.env.VERCEL_ENV);
+  const localMembership = env("SITE_AUTH_MODE") === "local";
   const required = [
-    "DATABASE_URL",
     "BETTER_AUTH_URL",
     "BETTER_AUTH_SECRET",
-    "GROK_AUTH_CLIENT_ID",
-    "GROK_AUTH_CLIENT_SECRET",
-    "DISCUSSION_MODERATOR_USER_IDS",
+    ...(localMembership
+      ? ["POSTGRES_URL_NON_POOLING"]
+      : [
+          "DATABASE_URL",
+          "GROK_AUTH_CLIENT_ID",
+          "GROK_AUTH_CLIENT_SECRET",
+          "DISCUSSION_MODERATOR_USER_IDS",
+        ]),
   ];
   if (
     deployed &&
@@ -214,13 +219,28 @@ export async function getGalleryConfig(): Promise<Response> {
     if (deployed) {
       const membership = await client.rpc("gallery_membership_ready");
       if (membership.error || membership.data !== true) return galleryResponse({ ready: false });
-      const { getSql } = await import("./db");
+      const { dbSource, getSql } = await import("./db");
+      if (localMembership && dbSource !== "supabase") return galleryResponse({ ready: false });
       const sql = await getSql();
       const [discussion] = await sql<{ ready: boolean }>`
-        select to_regclass('public.discussion_comments') is not null
-          and to_regclass('public.discussion_moderation_history') is not null as ready
+        select to_regclass('discussion_comments') is not null
+          and to_regclass('discussion_moderation_history') is not null as ready
       `;
       if (discussion?.ready !== true) return galleryResponse({ ready: false });
+      if (localMembership) {
+        const { SITE_SCHEMA, SITE_RUNTIME_ROLE } = await import("./site-postgres-config.mjs");
+        const [isolation] = await sql<{ ready: boolean }>`
+          select current_schema() = ${SITE_SCHEMA} and current_user = ${SITE_RUNTIME_ROLE}
+            and not has_schema_privilege('anon', current_schema(), 'USAGE')
+            and not has_schema_privilege('authenticated', current_schema(), 'USAGE')
+            and to_regclass('"user"') is not null and to_regclass('"session"') is not null as ready
+        `;
+        if (!isolation?.ready) return galleryResponse({ ready: false });
+        const { authConfigured } = await import("./auth/server");
+        const { operatorEnrollmentReady } = await import("./site-operator.server");
+        if (!authConfigured || !(await operatorEnrollmentReady()))
+          return galleryResponse({ ready: false });
+      }
     }
     return galleryResponse({
       ready: true,

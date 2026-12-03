@@ -66,9 +66,39 @@
   cursor: wait;
 }
 
-.dw-account :is(a, button):focus-visible {
+.dw-account :is(a, button, input):focus-visible {
   outline: 2px solid #9bdcff;
   outline-offset: 3px;
+}
+
+.dw-account-form label {
+  display: grid;
+  gap: 6px;
+  color: #dbe7f6;
+  font-size: 0.875rem;
+}
+
+.dw-account-form input {
+  width: 100%;
+  min-width: 0;
+  min-height: 46px;
+  padding: 10px 12px;
+  border: 1px solid #4d6482;
+  border-radius: 10px;
+  background: #0a1423;
+  color: inherit;
+  font: inherit;
+  font-size: 1rem;
+}
+
+.dw-account-form button[type="submit"] {
+  margin-top: 8px;
+}
+
+.dw-account-form .dw-account-mode {
+  justify-content: center;
+  background: transparent;
+  color: #a9cbe9;
 }
 
 .dw-account-status,

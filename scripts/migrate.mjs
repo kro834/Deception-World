@@ -14,6 +14,7 @@ import { readdir, readFile } from "node:fs/promises";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import { dirname, join } from "node:path";
 import pg from "pg";
+import { sitePostgresPoolConfig, isSitePostgresEnabled } from "../src/lib/site-postgres-config.mjs";
 
 export const DESTRUCTIVE_MIGRATIONS = new Set(["0004_retire_archive_ai.sql"]);
 
@@ -34,8 +35,51 @@ export function shouldApplyMigration(name, applyDestructiveMigrations) {
 
 const migrationsDir = join(dirname(fileURLToPath(import.meta.url)), "..", "migrations");
 
+const siteSqlDir = join(dirname(fileURLToPath(import.meta.url)), "sql");
+// Never copy archive/legacy application tables into the shared gallery project.
+const siteMigrations = ["0001_auth.sql", "0005_discussion.sql", "0006_site_operator.sql"];
+
+export async function migrateSitePostgres(client) {
+  const [initialize, permissions, ...sqlFiles] = await Promise.all([
+    readFile(join(siteSqlDir, "private-site-init.sql"), "utf8"),
+    readFile(join(siteSqlDir, "private-site-permissions.sql"), "utf8"),
+    ...siteMigrations.map((name) => readFile(join(migrationsDir, name), "utf8")),
+  ]);
+
+  await client.query("BEGIN");
+  try {
+    // The lock, private schema bootstrap, bookkeeping, and grants commit
+    // together. Concurrent deploy candidates cannot observe partial setup.
+    await client.query("SELECT pg_advisory_xact_lock(hashtextextended('deception-world:dw_site_private:migrations', 0))");
+    await client.query(initialize);
+    const result = await client.query("SELECT name FROM dw_site_private._migrations");
+    const applied = new Set(result.rows.map((row) => row.name));
+    for (const [index, name] of siteMigrations.entries()) {
+      if (applied.has(name)) continue;
+      await client.query(sqlFiles[index]);
+      await client.query("INSERT INTO dw_site_private._migrations (name) VALUES ($1)", [name]);
+    }
+    await client.query(permissions);
+    await client.query("COMMIT");
+  } catch (error) {
+    await client.query("ROLLBACK").catch(() => undefined);
+    throw error;
+  }
+}
+
 async function main() {
-  const databaseUrl = process.env.DATABASE_URL;
+  if (isSitePostgresEnabled()) {
+    const client = new pg.Client(sitePostgresPoolConfig());
+    try {
+      await client.connect();
+      await migrateSitePostgres(client);
+      console.log("[migrate] private site schema up to date.");
+    } finally {
+      await client.end();
+    }
+    return;
+  }
+  const databaseUrl = process.env.DATABASE_URL?.trim();
   if (!databaseUrl) {
     console.log(
       "[migrate] DATABASE_URL not set — skipping (the PGLite fallback migrates itself).",

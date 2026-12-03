@@ -30,12 +30,14 @@ import { Route as RexonanceSagaSQuasarRouteImport } from './routes/rexonance-sag
 import { Route as RidersRouteImport } from './routes/riders'
 import { Route as SagaCinemaRouteImport } from './routes/saga-cinema'
 import { Route as SearchRouteImport } from './routes/search'
+import { Route as StaffRegistrationRouteImport } from './routes/staff-registration'
 import { Route as TeloborosSagaRouteImport } from './routes/teloboros-saga'
 import { Route as TransformationLabRouteImport } from './routes/transformation-lab'
 import { Route as WorldRouteImport } from './routes/world'
 import { Route as WorldMapRouteImport } from './routes/world-map'
 import { Route as ApiDiscussionRouteImport } from './routes/api/discussion'
 import { Route as ApiExportRouteImport } from './routes/api/export'
+import { Route as ApiStaffRegistrationRouteImport } from './routes/api/staff-registration'
 import { Route as CharactersIndexRouteImport } from './routes/characters/index'
 import { Route as CharactersDanteRouteImport } from './routes/characters/dante'
 import { Route as CharactersLunaRouteImport } from './routes/characters/luna'
@@ -166,6 +168,11 @@ const SearchRoute = SearchRouteImport.update({
   path: '/search',
   getParentRoute: () => rootRouteImport,
 } as any)
+const StaffRegistrationRoute = StaffRegistrationRouteImport.update({
+  id: '/staff-registration',
+  path: '/staff-registration',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const TeloborosSagaRoute = TeloborosSagaRouteImport.update({
   id: '/teloboros-saga',
   path: '/teloboros-saga',
@@ -194,6 +201,11 @@ const ApiDiscussionRoute = ApiDiscussionRouteImport.update({
 const ApiExportRoute = ApiExportRouteImport.update({
   id: '/api/export',
   path: '/api/export',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiStaffRegistrationRoute = ApiStaffRegistrationRouteImport.update({
+  id: '/api/staff-registration',
+  path: '/api/staff-registration',
   getParentRoute: () => rootRouteImport,
 } as any)
 const CharactersIndexRoute = CharactersIndexRouteImport.update({
@@ -340,12 +352,14 @@ export interface FileRoutesByFullPath {
   '/riders': typeof RidersRouteWithChildren
   '/saga-cinema': typeof SagaCinemaRoute
   '/search': typeof SearchRoute
+  '/staff-registration': typeof StaffRegistrationRoute
   '/teloboros-saga': typeof TeloborosSagaRoute
   '/transformation-lab': typeof TransformationLabRoute
   '/world': typeof WorldRoute
   '/world-map': typeof WorldMapRoute
   '/api/discussion': typeof ApiDiscussionRoute
   '/api/export': typeof ApiExportRoute
+  '/api/staff-registration': typeof ApiStaffRegistrationRoute
   '/characters/dante': typeof CharactersDanteRoute
   '/characters/luna': typeof CharactersLunaRoute
   '/characters/terra': typeof CharactersTerraRoute
@@ -390,12 +404,14 @@ export interface FileRoutesByTo {
   '/rexonance-saga-s-quasar': typeof RexonanceSagaSQuasarRoute
   '/saga-cinema': typeof SagaCinemaRoute
   '/search': typeof SearchRoute
+  '/staff-registration': typeof StaffRegistrationRoute
   '/teloboros-saga': typeof TeloborosSagaRoute
   '/transformation-lab': typeof TransformationLabRoute
   '/world': typeof WorldRoute
   '/world-map': typeof WorldMapRoute
   '/api/discussion': typeof ApiDiscussionRoute
   '/api/export': typeof ApiExportRoute
+  '/api/staff-registration': typeof ApiStaffRegistrationRoute
   '/characters/dante': typeof CharactersDanteRoute
   '/characters/luna': typeof CharactersLunaRoute
   '/characters/terra': typeof CharactersTerraRoute
@@ -444,12 +460,14 @@ export interface FileRoutesById {
   '/riders': typeof RidersRouteWithChildren
   '/saga-cinema': typeof SagaCinemaRoute
   '/search': typeof SearchRoute
+  '/staff-registration': typeof StaffRegistrationRoute
   '/teloboros-saga': typeof TeloborosSagaRoute
   '/transformation-lab': typeof TransformationLabRoute
   '/world': typeof WorldRoute
   '/world-map': typeof WorldMapRoute
   '/api/discussion': typeof ApiDiscussionRoute
   '/api/export': typeof ApiExportRoute
+  '/api/staff-registration': typeof ApiStaffRegistrationRoute
   '/characters/dante': typeof CharactersDanteRoute
   '/characters/luna': typeof CharactersLunaRoute
   '/characters/terra': typeof CharactersTerraRoute
@@ -499,12 +517,14 @@ export interface FileRouteTypes {
     | '/riders'
     | '/saga-cinema'
     | '/search'
+    | '/staff-registration'
     | '/teloboros-saga'
     | '/transformation-lab'
     | '/world'
     | '/world-map'
     | '/api/discussion'
     | '/api/export'
+    | '/api/staff-registration'
     | '/characters/dante'
     | '/characters/luna'
     | '/characters/terra'
@@ -549,12 +569,14 @@ export interface FileRouteTypes {
     | '/rexonance-saga-s-quasar'
     | '/saga-cinema'
     | '/search'
+    | '/staff-registration'
     | '/teloboros-saga'
     | '/transformation-lab'
     | '/world'
     | '/world-map'
     | '/api/discussion'
     | '/api/export'
+    | '/api/staff-registration'
     | '/characters/dante'
     | '/characters/luna'
     | '/characters/terra'
@@ -602,12 +624,14 @@ export interface FileRouteTypes {
     | '/riders'
     | '/saga-cinema'
     | '/search'
+    | '/staff-registration'
     | '/teloboros-saga'
     | '/transformation-lab'
     | '/world'
     | '/world-map'
     | '/api/discussion'
     | '/api/export'
+    | '/api/staff-registration'
     | '/characters/dante'
     | '/characters/luna'
     | '/characters/terra'
@@ -656,12 +680,14 @@ export interface RootRouteChildren {
   RidersRoute: typeof RidersRouteWithChildren
   SagaCinemaRoute: typeof SagaCinemaRoute
   SearchRoute: typeof SearchRoute
+  StaffRegistrationRoute: typeof StaffRegistrationRoute
   TeloborosSagaRoute: typeof TeloborosSagaRoute
   TransformationLabRoute: typeof TransformationLabRoute
   WorldRoute: typeof WorldRoute
   WorldMapRoute: typeof WorldMapRoute
   ApiDiscussionRoute: typeof ApiDiscussionRoute
   ApiExportRoute: typeof ApiExportRoute
+  ApiStaffRegistrationRoute: typeof ApiStaffRegistrationRoute
   ApiAuthSplatRoute: typeof ApiAuthSplatRoute
   ApiGalleryIdRoute: typeof ApiGalleryIdRouteWithChildren
   ApiGalleryClaimRoute: typeof ApiGalleryClaimRoute
@@ -821,6 +847,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof SearchRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/staff-registration': {
+      id: '/staff-registration'
+      path: '/staff-registration'
+      fullPath: '/staff-registration'
+      preLoaderRoute: typeof StaffRegistrationRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/teloboros-saga': {
       id: '/teloboros-saga'
       path: '/teloboros-saga'
@@ -861,6 +894,13 @@ declare module '@tanstack/react-router' {
       path: '/api/export'
       fullPath: '/api/export'
       preLoaderRoute: typeof ApiExportRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/staff-registration': {
+      id: '/api/staff-registration'
+      path: '/api/staff-registration'
+      fullPath: '/api/staff-registration'
+      preLoaderRoute: typeof ApiStaffRegistrationRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/characters/': {
@@ -1136,12 +1176,14 @@ const rootRouteChildren: RootRouteChildren = {
   RidersRoute: RidersRouteWithChildren,
   SagaCinemaRoute: SagaCinemaRoute,
   SearchRoute: SearchRoute,
+  StaffRegistrationRoute: StaffRegistrationRoute,
   TeloborosSagaRoute: TeloborosSagaRoute,
   TransformationLabRoute: TransformationLabRoute,
   WorldRoute: WorldRoute,
   WorldMapRoute: WorldMapRoute,
   ApiDiscussionRoute: ApiDiscussionRoute,
   ApiExportRoute: ApiExportRoute,
+  ApiStaffRegistrationRoute: ApiStaffRegistrationRoute,
   ApiAuthSplatRoute: ApiAuthSplatRoute,
   ApiGalleryIdRoute: ApiGalleryIdRouteWithChildren,
   ApiGalleryClaimRoute: ApiGalleryClaimRoute,

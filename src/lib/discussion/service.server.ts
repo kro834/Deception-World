@@ -1,6 +1,7 @@
 import { randomUUID } from "node:crypto";
 import { dbSource, getSql, type Sql } from "@/lib/db";
 import { auth, authConfigured } from "@/lib/auth/server";
+import { isSiteOperator } from "@/lib/site-operator.server";
 import type { DiscussionComment, DiscussionMutationResult, DiscussionRead } from "./contract";
 import { DISCUSSION_BODY_MAX, DISCUSSION_REASON_MAX } from "./contract";
 import { discussionCommunityPostId, isRegisteredDiscussionTarget } from "./registry";
@@ -52,10 +53,7 @@ async function identity(request: Request) {
   });
   const user = session?.user;
   if (!user) return null;
-  const allowed = (process.env.DISCUSSION_MODERATOR_USER_IDS ?? "")
-    .split(",")
-    .map((item) => item.trim());
-  return { id: user.id, moderate: allowed.includes(user.id) };
+  return { id: user.id, moderate: await isSiteOperator(user.id) };
 }
 type Actor = NonNullable<Awaited<ReturnType<typeof identity>>>;
 
