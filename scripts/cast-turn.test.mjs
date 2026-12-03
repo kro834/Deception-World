@@ -299,3 +299,16 @@ test("EP cast: a turning card keeps its label's text whole; the others render as
   assert.match(face, /\) : \(\n\s*member\.label\n\s*\)\}/);
   assert.match(read("src/routes/world_.ep.$no.tsx"), /href: episodePageCssUrl \},\n(?: {6}\/\/[^\n]*\n)* {6}\{ rel: "stylesheet" as const, href: turnCardCssUrl \},/);
 });
+
+test("the 六詠 files open on the side's part from dossier-orbit alone; the reader is untouched", () => {
+  const orbit = read("src/components/world/dossier-orbit.tsx");
+  assert.match(orbit, /const sideArt = sideArtFor\(pathname\);/);
+  assert.match(orbit, /useState<string \| null>\(sideArt\)/);
+  assert.match(orbit, /<script dangerouslySetInnerHTML=\{\{ __html: DOSSIER_SIDE_PART_SCRIPT \}\} \/>/);
+  assert.match(orbit, /sideOpensForms\(/);
+  assert.match(orbit, /nav\.getAttribute\("data-part"\) === "form-records"/);
+  assert.match(orbit, /if \(quietPart\.current === part\) \{/);
+  const reader = read("src/components/world/dossier-reader.tsx");
+  assert.doesNotMatch(reader, /cast-side|CastSide|turn-card/);
+  assert.match(read("src/components/world/lejas-page.tsx"), /<DossierReader name="レジャス" forms\s*\/>/);
+});
