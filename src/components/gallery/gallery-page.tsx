@@ -1120,7 +1120,16 @@ export function GalleryPage() {
             )}
           </div>
         )}
-        <section className="gallery-intro gallery-artwork-intro" aria-labelledby="gallery-title">
+        <section
+          className="gallery-intro gallery-artwork-intro"
+          aria-labelledby="gallery-title"
+          // 2026-12-03 (P2): the stage's window takes the shown work's shape,
+          // and its small preview is the blurred bleed behind any leftover.
+          style={{
+            ["--gallery-feature-ratio" as string]: (featured.width / featured.height).toFixed(3),
+            ["--gallery-feature-bleed" as string]: `url("${featured.preview}")`,
+          }}
+        >
           <header className="gallery-screening-heading">
             {/* Ring system (2026-11-23): a halo behind the title; decorative. */}
             <i className="gallery-ring-halo ring-halo ring-bounce" aria-hidden="true" />
