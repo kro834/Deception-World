@@ -362,6 +362,12 @@ html body .load-gate.is-teloboros-dive.is-teloboros-calls {
   opacity: 0;
   transition: opacity var(--dwc-reveal, 360ms) cubic-bezier(0.4, 0, 0.8, 0.7);
 }
+/* The skip control goes out with the reveal's first frame. */
+html body .load-gate.is-revealing .tbe-skip {
+  opacity: 0 !important;
+  pointer-events: none;
+  transition: opacity 0.1s linear;
+}
 .tbe-edge {
   position: absolute;
   top: 0;

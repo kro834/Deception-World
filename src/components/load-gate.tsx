@@ -2588,7 +2588,10 @@ export function LoadGateProvider({ children }: { children: ReactNode }) {
         teloborosPlayback={gate.teloborosPlayback}
         onSkip={skipDecoration}
       />
-      {gate.active && !decorationSkipped && !entryHasSkip && (
+      {/* (S-Quasar: its entry keeps its own control to the end, and its still
+          tiers' cover is a crossfade of a fifth of a second — no second pill
+          appears, wider, to outlive the cover. Escape still skips.) */}
+      {gate.active && !decorationSkipped && !entryHasSkip && gate.variant !== "teloboros" && (
         <button className="route-decoration-skip" type="button" onClick={skipDecoration}>
           スキップ <kbd>Esc</kbd>
         </button>
@@ -2966,16 +2969,19 @@ function RiderRouteDive({
       ) : teloboros && teloborosPlayback ? (
         <>
           <TeloborosEntryLayer phase={phase} playback={teloborosPlayback} onSkip={onSkip} />
-          {teloborosSkippable ? (
-            <button
-              type="button"
-              className="ffe-skip tbe-skip"
-              onClick={onSkip}
-              aria-label="変身演出をスキップ"
-            >
-              スキップ
-            </button>
-          ) : null}
+          {/* (One control, one width: it stays through the reveal, inert,
+              and goes out with the cover's first frame — the entry's sheet
+              fades it.) */}
+          <button
+            type="button"
+            className="ffe-skip tbe-skip"
+            onClick={teloborosSkippable ? onSkip : undefined}
+            aria-label="変身演出をスキップ"
+            aria-hidden={teloborosSkippable ? undefined : true}
+            tabIndex={teloborosSkippable ? undefined : -1}
+          >
+            スキップ
+          </button>
         </>
       ) : variant === "teloboros" ? (
         // S-Quasar's still tiers (reduced motion, economy): the loading
