@@ -137,3 +137,18 @@ test("the change into ウルトラ on the suit-up keeps its stars inside the vis
   // Without the option the field is the viewport's, as before (the hero).
   assert.match(stars, /: \(hash\(i \* 1\.37 \+ 4\) \* 1\.2 - 0\.1\) \* vw0;/);
 });
+
+test("the entry's two cuts are eased on its own pace only: the fire decays, the lit art rises to the light", () => {
+  assert.match(layer, /const eased = options\.pace === "entry";/);
+  assert.match(layer, /const FIRE_TAIL_MS = 110;/);
+  assert.match(layer, /const LIT_RAMP_MS = 100;/);
+  // The fire's last whole moment, just before its burst, on the scene's own clock.
+  assert.match(layer, /const fireHoldPhase = NANITE_FIRE_PHASES\.burstStart - 0\.002;/);
+  assert.match(layer, /const fireHold = eased \? naniteFlameEnvelope\(fireHoldPhase\) : 0;/);
+  assert.match(layer, /ease\(\(ms - fireOutMs\) \/ FIRE_RISE_MS\) \*\s+\(1 - ease\(\(ms - fireOutMs - FIRE_RISE_MS \/ 2\) \/ FIRE_TAIL_MS\)\)/);
+  // The lit art over the unlit suit, only for マックス's own art, never past the light.
+  assert.match(layer, /ms >= finalMs - LIT_RAMP_MS && ms < finalMs \+ 40/);
+  assert.match(layer, /layers\.front\.drawImage\(engine\.silhouette, 0, 0, TELOBOROS_RX_SIZE\.width, TELOBOROS_RX_SIZE\.height\);/);
+  // The page's pace has neither: its fire plays its own burst and its skin lights the art as it grows.
+  assert.match(layer, /eased && \(shownForm === undefined \|\| shownForm === "standard"\)/);
+});
