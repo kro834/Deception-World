@@ -101,7 +101,8 @@
     font-size: 13px;
     line-height: 1.45;
     letter-spacing: 0;
-    /* The longest step line fits two lines from 320 px (measured). */
+    /* The longest step line fits two lines from 320 px (measured in
+       Chrome and WebKit). */
     min-height: calc(2 * 1.45em);
   }
   .tb-page #assembly[data-enhanced="true"] .tb-assembly__controls {
@@ -124,7 +125,8 @@
   .tb-page #assembly .tb-assembly__actions button[data-assembly-play]::before { margin-right: 6px; }
   .tb-page #assembly .tb-assembly__seek { grid-column: 2; grid-row: 1; min-height: 44px; }
   .tb-page #assembly .tb-assembly__seek input { height: 44px; }
-  .tb-page #assembly :is(.tb-assembly__actions button[data-assembly-link], .tb-assembly__scroll-hint) {
+  .tb-page #assembly .tb-assembly__actions button[data-assembly-link],
+  .tb-page #assembly .tb-assembly__scroll-hint {
     grid-column: 3;
     grid-row: 1;
     width: 5.6em;
@@ -140,9 +142,13 @@
     letter-spacing: .04em;
     white-space: normal;
   }
+  /* One of the two at a time (the engine's modes), neither when calm. */
   .tb-page #assembly .tb-assembly__actions button[data-assembly-link][hidden],
   .tb-page #assembly:not([data-mode="scroll"]) .tb-assembly__scroll-hint,
   .tb-page #assembly[data-reduced="true"] .tb-assembly__scroll-hint { display: none; }
+  @media (prefers-reduced-motion: reduce) {
+    .tb-page #assembly .tb-assembly__scroll-hint { display: none; }
+  }
   .tb-page #assembly .tb-assembly__status { font-size: 11px; }
 }
 /* The narrowest phones (320): the kicker's rule gives way to the form pick,
@@ -153,11 +159,15 @@
   .tb-page #assembly .tb-assembly__eyebrow::before { display: none; }
   .tb-page #assembly .tb-assembly__forms button { padding: 0 8px; }
   .tb-page #assembly .tb-assembly__phases { margin-top: 4px; }
-  .tb-page #assembly .tb-assembly__console { padding-top: 4px; }
+  .tb-page #assembly .tb-assembly__console { padding: 4px 8px 0; }
+  /* The longest step line stays on two lines in Chrome and Safari alike. */
+  .tb-page #assembly .tb-assembly__readout { gap: 6px; }
+  .tb-page #assembly .tb-assembly__percent output { font-size: 22px; }
 }
 /* Wider phones: the hint and the way back to scrolling on one line. */
 @media (min-width: 360px) and (max-width: 700px) and (orientation: portrait) {
-  .tb-page #assembly :is(.tb-assembly__actions button[data-assembly-link], .tb-assembly__scroll-hint) { width: auto; white-space: nowrap; }
+  .tb-page #assembly .tb-assembly__actions button[data-assembly-link],
+  .tb-page #assembly .tb-assembly__scroll-hint { width: auto; white-space: nowrap; }
 }
 
 /* ---------- Phones on their side ---------- */
