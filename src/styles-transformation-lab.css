@@ -637,9 +637,24 @@
   pointer-events: none;
 }
 .lab-engine {
+  --rzn-fig-h: 0.84;
+  --rzn-fig-w: 0.85;
+  --rzn-fig-b: 0.04;
   position: relative;
   height: clamp(340px, 48svh, 700px);
   overflow: hidden;
+}
+/* The standard cutouts are both 1040px tall, but their painted heights are
+   1028px (Rexonance) and 997px (Far From). Magnify Far From by 1028/997
+   and seat its sole (y=1013) on Rexonance's sole (y=1034). If width limits
+   the scale, both reserve enough room for the 693px-wide Far From cutout. */
+.lab-stage[data-rider="rexonance"] .lab-engine {
+  --rzn-fig-w: 0.799107; /* 571 / (693 × 1028 / 997) */
+}
+.lab-stage[data-rider="far-from"] .lab-engine {
+  --rzn-fig-h: 0.866118;
+  --rzn-fig-w: 1;
+  --rzn-fig-anchor-y: 0.979634; /* (1013 + (1040 − 1034) / (1028 / 997)) / 1040 */
 }
 .lab-optical-calipers {
   --caliper-focus-y: 50%;
@@ -757,9 +772,6 @@
   display: block;
   width: 100%;
   height: 100%;
-  --rzn-fig-h: 0.84;
-  --rzn-fig-w: 0.85;
-  --rzn-fig-b: 0.04;
 }
 .lab-engine[data-zoom="head"] .lab-viewport {
   transform: scale(2.8);
@@ -781,6 +793,13 @@
   bottom: 4%;
   left: 50%;
   transform: translateX(-50%);
+}
+.lab-stage:is([data-rider="rexonance"], [data-rider="far-from"]) .lab-static {
+  height: auto;
+  max-height: calc(100% * var(--rzn-fig-h));
+  max-width: calc(100% * var(--rzn-fig-w));
+  bottom: calc(100% * var(--rzn-fig-b));
+  transform: translate(-50%, calc(100% * (1 - var(--rzn-fig-anchor-y, 1))));
 }
 .lab-stage-status {
   position: absolute;
@@ -1883,7 +1902,7 @@ html[data-family="utility"] body .transformation-lab .lab-ring button {
 html[data-family="utility"] body .transformation-lab .lab-controls:not(#ring-s#ring-s#ring-s)
   :is(.lab-transport:first-child, .lab-zoom) {
   display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
+  grid-template-columns: var(--lab-control-columns, repeat(4, minmax(0, 1fr)));
   gap: 6px;
   align-items: stretch;
   margin: 0 0 10px;
@@ -2377,6 +2396,10 @@ html[data-family="utility"] body .transformation-lab:not(#p5t#p5t#p5t) .lab-cont
   html[data-family="utility"] body .transformation-lab:not(#p5t#p5t#p5t) .lab-controls :is(.lab-transport:first-child, .lab-zoom) {
     gap: 2px;
     padding: 2px;
+  }
+
+  .transformation-lab .lab-zoom {
+    --lab-control-columns: repeat(2, minmax(44px, 1fr)) minmax(max-content, 1fr) minmax(44px, 1fr);
   }
 
   html[data-family="utility"] body .transformation-lab:not(#p5t#p5t#p5t) .lab-controls :is(.lab-transport:first-child, .lab-zoom) > button {
