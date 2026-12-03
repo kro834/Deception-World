@@ -982,6 +982,23 @@ html[data-family="world"]:not(#r):not(#r):not(#r):not(#r):not(#r)
   text-align: center;
 }
 
+/* Owner (2026-12-03): 「案３と案５を実装して」 — a name sits on a plate of the
+   panel's ground, so the track (which passes through II's and VI's names)
+   reads as running behind it, as in the approved picture. */
+html[data-family="world"]:not(#r):not(#r):not(#r):not(#r):not(#r)
+  body
+  #manager-archive
+  .manager-archive-panel.is-managers
+  .signal-array
+  > .signal
+  > b {
+  top: calc(100% + 49px);
+  padding: 3px 10px 5px;
+  border-radius: 14px;
+  background: rgb(16 10 30 / 0.94);
+  box-shadow: 0 2px 10px 3px rgb(16 10 30 / 0.86);
+}
+
 html[data-family="world"]:not(#r):not(#r):not(#r):not(#r):not(#r)
   body
   #manager-archive
@@ -2048,13 +2065,30 @@ html[data-family="world"]:not(#r):not(#r):not(#r):not(#r):not(#r)
     top: calc(-12px - var(--ws-ring-item) / 2);
   }
 
+  /* Owner (2026-12-03): 「案３と案５を実装して」 (案５, 手首で裏返す) — the phone
+     ring is taller than wide, with larger portraits (the approved picture:
+     144 x 194 px radii and 110 px portraits at 390; fitted here to the
+     panel's clip). Container units, so every part follows the panel: D is
+     the portrait, RX/RY the ellipse through the portraits' centres, CY its
+     centre below the array's top. */
+  html[data-family="world"]:not(#r):not(#r):not(#r):not(#r):not(#r)
+    body
+    #manager-archive
+    .manager-archive-panel.is-managers {
+    container-type: inline-size;
+  }
+
   html[data-family="world"]:not(#r):not(#r):not(#r):not(#r):not(#r)
     body
     #manager-archive
     .manager-archive-panel.is-managers
     .signal-array {
-    --rk-ring-item: 20%;
-    --rk-ring-r: 40%;
+    --tc-d: 31.5cqw;
+    --tc-rx: 39.7cqw;
+    --tc-ry: 58.8cqw;
+    --tc-cy: calc(var(--tc-ry) + var(--tc-d) / 2 + 30px);
+    height: calc(var(--tc-cy) + var(--tc-ry) + var(--tc-d) / 2 + 84px);
+    aspect-ratio: auto;
   }
 
   html[data-family="world"]:not(#r):not(#r):not(#r):not(#r):not(#r)
@@ -2062,7 +2096,22 @@ html[data-family="world"]:not(#r):not(#r):not(#r):not(#r):not(#r)
     #manager-archive
     .manager-archive-panel.is-managers
     .signal-array::before {
-    inset: 10%;
+    inset: auto;
+    top: calc(var(--tc-cy) - var(--tc-ry));
+    left: calc(50% - var(--tc-rx));
+    width: calc(2 * var(--tc-rx));
+    height: calc(2 * var(--tc-ry));
+  }
+
+  html[data-family="world"]:not(#r):not(#r):not(#r):not(#r):not(#r)
+    body
+    #manager-archive
+    .manager-archive-panel.is-managers
+    .signal-array
+    > .signal {
+    top: calc(var(--tc-cy) + var(--ring-y) * var(--tc-ry) - var(--tc-d) / 2);
+    left: calc(50% + var(--ring-x) * var(--tc-rx) - var(--tc-d) / 2);
+    width: var(--tc-d);
   }
 
   html[data-family="world"]:not(#r):not(#r):not(#r):not(#r):not(#r)
@@ -2113,6 +2162,56 @@ html[data-family="world"]:not(#r):not(#r):not(#r):not(#r):not(#r)
     > .threat-copy
     > p {
     line-height: 1.45;
+  }
+
+  /* Owner (2026-12-03): 「案３と案５を実装して」 — in the taller ring each name
+     sits on a plate of the panel's ground, so the track never runs through
+     a name, and the copy keeps to the free column between the portraits:
+     the heading's second line and the paragraph in the band between the
+     upper and lower pairs, clear of their names and seals. The ring's
+     centre is 61px above the panel's (CY in the ring's own units). */
+  html[data-family="world"]:not(#r):not(#r):not(#r):not(#r):not(#r)
+    body
+    #manager-archive
+    .manager-archive-panel.is-managers
+    .signal-array
+    > .signal
+    > b {
+    top: calc(100% + 37px);
+    padding: 3px 8px 5px;
+    border-radius: 12px;
+    background: rgb(16 10 30 / 0.94);
+    box-shadow: 0 2px 8px 3px rgb(16 10 30 / 0.88);
+  }
+
+  html[data-family="world"]:not(#r):not(#r):not(#r):not(#r):not(#r)
+    body
+    #manager-archive:has(.manager-archive-panel.is-managers)
+    > .threat-copy {
+    gap: 4px;
+    width: 128px;
+    translate: 0 -38px;
+  }
+
+  html[data-family="world"]:not(#r):not(#r):not(#r):not(#r):not(#r)
+    body
+    #manager-archive:has(.manager-archive-panel.is-managers)
+    > .threat-copy
+    > p {
+    line-height: 1.42;
+    /* Phrase breaks where supported (the approved picture's lines); WebKit's
+       "pretty" wrapping leaves three-character lines in a column this narrow. */
+    word-break: auto-phrase;
+    text-wrap: wrap;
+  }
+
+  html[data-family="world"]:not(#r):not(#r):not(#r):not(#r):not(#r)
+    body
+    #manager-archive:has(.manager-archive-panel.is-managers)
+    > .threat-copy
+    > h3 {
+    width: max-content;
+    max-width: none;
   }
 
   html[data-family="world"]:not(#r):not(#r):not(#r):not(#r):not(#r)
@@ -2167,6 +2266,24 @@ html[data-family="world"]:not(#r):not(#r):not(#r):not(#r):not(#r)
     > .signal
     > b {
     max-width: 130%;
+  }
+
+  html[data-family="world"]:not(#r):not(#r):not(#r):not(#r):not(#r)
+    body
+    #manager-archive:has(.manager-archive-panel.is-managers)
+    > .threat-copy {
+    gap: 3px;
+    width: 82px;
+    translate: 0 -11px;
+  }
+
+  html[data-family="world"]:not(#r):not(#r):not(#r):not(#r):not(#r)
+    body
+    #manager-archive:has(.manager-archive-panel.is-managers)
+    > .threat-copy
+    > p {
+    line-height: 1.32;
+    letter-spacing: 0.02em;
   }
 
   html[data-family="world"]:not(#r):not(#r):not(#r):not(#r):not(#r)

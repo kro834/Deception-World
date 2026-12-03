@@ -202,3 +202,29 @@ test("the turn's modules stay off the heavy record modules", () => {
     assert.doesNotMatch(source, /from\s+["'][^"']*(?:rider-page|manager-stub|search-data|lejas-page|episode-pages-data)["']/, file);
   }
 });
+
+// Owner (2026-12-03): 「案３と案５を実装して」 — the approved phone 六詠 ring:
+// taller than wide, larger medallions (prototype 144 × 194 px radii and
+// 110 px medallions at 390; fitted to the live panel's clip: 104 / 131 / 194
+// px at 390, 82.5 / 104 / 154 px at 320). These pins hold those values.
+test("the phone 六詠 ring keeps its approved geometry; the desktop ring its shape", () => {
+  const css = read("src/styles-ring-world.css");
+  const phone = css.slice(css.indexOf("/* ---------- 9. Phones:"));
+  const block = phone.slice(0, phone.indexOf("\n}\n"));
+  assert.match(block, /\.manager-archive-panel\.is-managers \{\n {4}container-type: inline-size;\n {2}\}/);
+  assert.match(block, /--tc-d: 31\.5cqw;\n {4}--tc-rx: 39\.7cqw;\n {4}--tc-ry: 58\.8cqw;/);
+  assert.match(block, /--tc-cy: calc\(var\(--tc-ry\) \+ var\(--tc-d\) \/ 2 \+ 30px\);/);
+  assert.match(block, /height: calc\(var\(--tc-cy\) \+ var\(--tc-ry\) \+ var\(--tc-d\) \/ 2 \+ 84px\);\n {4}aspect-ratio: auto;/);
+  assert.match(block, /top: calc\(var\(--tc-cy\) \+ var\(--ring-y\) \* var\(--tc-ry\) - var\(--tc-d\) \/ 2\);/);
+  assert.match(block, /left: calc\(50% \+ var\(--ring-x\) \* var\(--tc-rx\) - var\(--tc-d\) \/ 2\);/);
+  // The track is the ellipse through the portraits' centres.
+  assert.match(block, /width: calc\(2 \* var\(--tc-rx\)\);\n {4}height: calc\(2 \* var\(--tc-ry\)\);/);
+  // Names on plates of the panel's ground; the copy in the free column.
+  assert.match(block, /background: rgb\(16 10 30 \/ 0\.94\);/);
+  assert.match(block, /width: 128px;\n {4}translate: 0 -38px;/);
+  // The desktop ring is unchanged: a 660 px circle, 22.5% portraits on 38%.
+  const desktop = css.slice(0, css.indexOf("/* ---------- 9. Phones:"));
+  assert.match(desktop, /\.signal-array \{\n {2}position: relative;\n {2}display: block;\n {2}width: min\(660px, 100%\);\n {2}height: auto;\n {2}aspect-ratio: 1;/);
+  assert.match(desktop, /top: calc\(50% \+ var\(--ring-y\) \* var\(--rk-ring-r, 38%\) - var\(--rk-ring-item, 22\.5%\) \/ 2\);/);
+  assert.match(desktop, /width: var\(--rk-ring-item, 22\.5%\);/);
+});
