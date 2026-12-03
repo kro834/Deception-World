@@ -186,6 +186,8 @@ export function TeloborosEntrySequence({
       } else {
         playback.resume();
         if (!raf && !completed) raf = window.requestAnimationFrame(frame);
+        // (Hidden through the layer's tail: nothing of it is left half lit.)
+        else if (completed) surge?.clear();
       }
     };
     document.addEventListener("visibilitychange", visibility);

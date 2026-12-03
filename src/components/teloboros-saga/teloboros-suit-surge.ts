@@ -3,6 +3,7 @@ import {
   TELOBOROS_RX_MARKS,
   TELOBOROS_RX_SIZE,
   TELOBOROS_RX_TILE,
+  TELOBOROS_RX_UNDERSUIT,
 } from "../../lib/teloboros-rx-suit.ts";
 import {
   SURGE_BEATS,
@@ -104,6 +105,20 @@ const idle = () =>
     else window.setTimeout(resolve, 120);
   });
 
+/* The fire's body field is taken from the undersuit's own silhouette (as the
+   engine took it for its own fire). One picture of it is shared by every
+   mount: the fire module keeps the field of the picture it was last given,
+   so a field made on intent (in idle time) is still there when the entry
+   mounts — no pixel work under the cover then. */
+let sharedUnder: HTMLImageElement | null = null;
+let underLoad: Promise<HTMLImageElement | null> | null = null;
+const undersuit = () =>
+  (underLoad ??= picture(TELOBOROS_RX_UNDERSUIT).then((image) => {
+    sharedUnder = image;
+    if (!image) underLoad = null;
+    return image;
+  }));
+
 const suitOf = (anchors: ReadonlyArray<readonly [number, number]>) => {
   const pieces = surgePieces();
   const plates = new Float32Array(pieces.length * 6);
@@ -197,8 +212,13 @@ export function warmTeloborosSurge() {
   if (typeof window === "undefined") return;
   // (The still tiers have no entry suit-up to warm.)
   if (document.documentElement.dataset.worldEffects === "economy") return;
-  // The fire's tables (no pixels of the page: its noise and its glows).
+  // The fire's tables (its noise and its glows) and its body field.
   void warmNaniteFlame(window);
+  void undersuit().then(async (image) => {
+    if (!image) return;
+    await idle();
+    prepareBodyFlame(image, TELOBOROS_RX_SIZE, window);
+  });
   void import("../../lib/teloboros-suit-crescendo.ts").then(
     (lib) => {
       const tier = lib.crescendoTier();
@@ -309,12 +329,11 @@ export function mountTeloborosSurge(
     arrived();
   };
   host.dataset.tbsSurge = "live";
-  // The fire's body field, from the undersuit's own silhouette (as the
-  // engine prepared it for its own fire), once its picture is in.
-  const under = frameBox.querySelector<HTMLImageElement>("img.rzn-under");
-  const prepareFire = () => {
-    if (gone || !under?.naturalWidth) return;
-    prepareBodyFlame(under, TELOBOROS_RX_SIZE, window);
+  // The fire's body field, from the undersuit's own silhouette: already
+  // there if it was made on intent, else made once its picture is in.
+  const prepareFire = (image: HTMLImageElement | null) => {
+    if (gone || !image?.naturalWidth) return;
+    prepareBodyFlame(image, TELOBOROS_RX_SIZE, window);
     options.onChange?.();
   };
   // The armour's silhouette for the scans (the finished figure, already in
@@ -325,8 +344,8 @@ export function mountTeloborosSurge(
     arrived();
   });
   void warmNaniteFlame(window);
-  if (under?.naturalWidth) prepareFire();
-  else under?.addEventListener("load", prepareFire, { once: true });
+  if (sharedUnder) prepareFire(sharedUnder);
+  else void undersuit().then(prepareFire);
   // The crescendo's chunk, on demand; until it arrives (or if it never
   // does) the surge plays without it.
   void import("../../lib/teloboros-suit-crescendo.ts").then(
@@ -435,7 +454,6 @@ export function mountTeloborosSurge(
     dispose() {
       if (gone) return;
       gone = true;
-      under?.removeEventListener("load", prepareFire);
       delete host.dataset.tbsSurge;
       crescendo?.engine.dispose();
       crescendo = null;
