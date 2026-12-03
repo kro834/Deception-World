@@ -1319,6 +1319,10 @@ main.exhibition-room-curated {
     column-gap: 8px;
     min-width: 0;
   }
+  html[data-family="gallery"]:not(#r) body .exhibition-page > header.gallery-topbar > a.gallery-brand,
+  html[data-family="gallery"]:not(#r) body .exhibition-page > header.gallery-topbar > a.gallery-brand span {
+    letter-spacing: 0;
+  }
   .exhibition-page .gallery-topbar-actions {
     gap: 4px;
   }
