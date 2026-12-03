@@ -4,7 +4,7 @@ import {
   galleryClient,
   galleryPosts,
   galleryResponse,
-  galleryUser,
+  galleryMember,
   rpc,
   sanitizeGalleryImage,
   type RpcResult,
@@ -61,7 +61,7 @@ export async function cleanupGalleryUploads(client: SupabaseClient): Promise<voi
 export async function initGalleryUpload(request: Request): Promise<Response> {
   requireGalleryOrigin(request);
   const client = await galleryClient();
-  const user = await galleryUser(request, client);
+  const { id: user } = await galleryMember(request, client);
   const body = await jsonBody(request);
   if (
     Object.keys(body).some((key) => !["size", "type"].includes(key)) ||
@@ -98,7 +98,7 @@ export async function initGalleryUpload(request: Request): Promise<Response> {
 export async function completeGalleryUpload(request: Request): Promise<Response> {
   requireGalleryOrigin(request);
   const client = await galleryClient();
-  const user = await galleryUser(request, client);
+  const { id: user } = await galleryMember(request, client);
   const body = await jsonBody(request);
   if (
     Object.keys(body).length !== 1 ||

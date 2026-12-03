@@ -1,0 +1,45 @@
+.archive-discussion-marks {
+  position: fixed;
+  inset: 0;
+  z-index: 18;
+  pointer-events: none;
+}
+
+.archive-discussion-mark {
+  position: absolute;
+  inset: 0 auto auto 0;
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: #f7e8c9;
+  pointer-events: auto;
+  cursor: pointer;
+}
+
+.archive-discussion-mark span {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  border: 1px solid #817157;
+  border-radius: 50%;
+  background: #151720;
+}
+
+.archive-discussion-mark span::after {
+  width: 13px;
+  height: 11px;
+  border: 1.5px solid currentColor;
+  border-radius: 44% 44% 44% 0;
+  content: "";
+}
+
+.archive-discussion-mark:focus-visible {
+  outline: 2px solid #ffd782;
+  outline-offset: -2px;
+}

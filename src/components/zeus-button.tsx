@@ -951,10 +951,12 @@ export function ZeusButtonProvider({
     let frame = 0;
     const updateTarget = () => {
       frame = 0;
-      // The scene replaces this button until a real reload. It is never a
-      // target for the ordinary floating-button portal.
+      // The Inferno scene replaces this button. Compact dialogs that own all
+      // their controls leave it on the underlying surface.
       const openDialogs = Array.from(
-        document.querySelectorAll<HTMLDialogElement>("dialog[open]:not(.ciel-inferno)"),
+        document.querySelectorAll<HTMLDialogElement>(
+          'dialog[open]:not(.ciel-inferno, [data-ciel-portal="off"])',
+        ),
       );
       setPortalTarget(openDialogs.at(-1) ?? document.body);
       setSideMenuOpen(Boolean(document.querySelector('.side-panel[data-open="true"]')));

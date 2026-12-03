@@ -3,6 +3,7 @@ import { EpisodePage } from "@/components/world/episode-page";
 import { episodePage, isEpisodePageNo } from "@/components/world/episode-pages-data";
 import { DOSSIER_STYLESHEET_LINKS, createWorldHead } from "@/lib/world-head";
 import episodePageCssUrl from "@/styles-episode-page.css?url";
+import discussionStyles from "@/styles-discussion.css?url";
 
 // One feature page per published episode, outside the World's own layout
 // (`world_` keeps /world/ep/… from nesting under the World home route).
@@ -16,6 +17,7 @@ export const Route = createFileRoute("/world_/ep/$no")({
     const stylesheetLinks = [
       ...DOSSIER_STYLESHEET_LINKS,
       { rel: "stylesheet" as const, href: episodePageCssUrl },
+      ...(params.no === "06" ? [{ rel: "stylesheet" as const, href: discussionStyles }] : []),
     ];
     if (!page) {
       return createWorldHead({

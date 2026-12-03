@@ -124,3 +124,7 @@ export function normalizeExhibitionSearch(search: Record<string, unknown>): { wo
       typeof search.work === "string" && galleryWorkIds.has(search.work) ? search.work : undefined,
   };
 }
+
+export function validGalleryPostId(id: string): boolean {
+  return /^u-[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(id);
+}

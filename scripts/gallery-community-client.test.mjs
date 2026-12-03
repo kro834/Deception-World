@@ -1,11 +1,11 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import {
+  claimLegacyGalleryPosts,
   communityPostToArtwork,
   COMMUNITY_GALLERY_TITLE_LIMIT,
   createGalleryAuthClient,
   deleteCommunityGalleryImage,
-  ensureGalleryWriteSession,
   galleryNumberFor,
   GalleryRequestError,
   isCommunityGalleryId,
@@ -15,6 +15,7 @@ import {
   prepareCommunityUpload,
   readCommunityGallery,
   readCommunityImageDimensions,
+  readLegacyGalleryToken,
   restoreCommunityGalleryImage,
   subscribeGallerySession,
   updateCommunityGalleryTitle,
@@ -366,16 +367,16 @@ test("shared titles accept every catalogue ID through 113 and discard unknown or
   );
   const fetchMock = t.mock.method(globalThis, "fetch", async (_input, init) => {
     assert.equal(init.method, "PATCH");
-    assert.equal(init.headers.get("Authorization"), "Bearer anonymous-session");
+    assert.equal(init.headers.get("Authorization"), "Bearer moderator-session");
     assert.equal(JSON.parse(init.body).artworkId, "g113");
     return Response.json(entry);
   });
   assert.deepEqual(
-    await updateCommunityGalleryTitle("g113", entry.title, 0, "anonymous-session"),
+    await updateCommunityGalleryTitle("g113", entry.title, 0, "moderator-session"),
     entry,
   );
   for (const id of unknown)
-    await assert.rejects(updateCommunityGalleryTitle(id, entry.title, 0, "anonymous-session"));
+    await assert.rejects(updateCommunityGalleryTitle(id, entry.title, 0, "moderator-session"));
   assert.equal(fetchMock.mock.callCount(), 1);
 });
 
@@ -528,54 +529,59 @@ test("read-only visitors receive no anonymous account from session observation",
   assert.equal(anonymousCalls, 0);
 });
 
-test("intentional concurrent writes create one anonymous session and reuse it afterward", async () => {
-  let current = null;
+test("legacy claim only accepts a previously stored anonymous identity", async () => {
+  let session = null;
   let anonymousCalls = 0;
-  const anonymous = {
-    access_token: "anonymous-test-token",
-    user: { id: "browser-session", is_anonymous: true },
-  };
   const client = {
     auth: {
-      getSession: async () => ({ data: { session: current }, error: null }),
+      getSession: async () => ({ data: { session }, error: null }),
       signInAnonymously: async () => {
         anonymousCalls++;
-        current = anonymous;
-        return { data: { session: anonymous }, error: null };
+        throw new Error("claim must never create an anonymous account");
       },
     },
   };
-  assert.deepEqual(
-    await Promise.all([ensureGalleryWriteSession(client), ensureGalleryWriteSession(client)]),
-    [anonymous, anonymous],
-  );
-  assert.equal(await ensureGalleryWriteSession(client), anonymous);
-  assert.equal(anonymousCalls, 1);
+  assert.equal(await readLegacyGalleryToken(client), null);
+  session = { access_token: "other-token", user: { is_anonymous: false } };
+  assert.equal(await readLegacyGalleryToken(client), null);
+  session = { access_token: "legacy-token", user: { is_anonymous: true } };
+  assert.equal(await readLegacyGalleryToken(client), "legacy-token");
+  assert.equal(anonymousCalls, 0);
 });
 
-test("existing authenticated sessions remain usable and anonymous setup failures are explicit", async () => {
-  const existing = { access_token: "existing-test-token", user: { id: "existing-user" } };
-  let anonymousCalls = 0;
-  const existingClient = {
-    auth: {
-      getSession: async () => ({ data: { session: existing }, error: null }),
-      signInAnonymously: async () => {
-        anonymousCalls++;
-      },
-    },
-  };
-  assert.equal(await ensureGalleryWriteSession(existingClient), existing);
-  assert.equal(anonymousCalls, 0);
-  const deniedClient = {
-    auth: {
-      getSession: async () => ({ data: { session: null }, error: null }),
-      signInAnonymously: async () => ({
-        data: { session: null },
-        error: new Error("anonymous disabled"),
-      }),
-    },
-  };
-  await assert.rejects(ensureGalleryWriteSession(deniedClient), /投稿設定の準備中/);
+test("explicit claim uses cookie or preview site authentication in addition to the legacy token", async (t) => {
+  const tokens = [null, "site-preview-token"];
+  const fetch = t.mock.method(globalThis, "fetch", async (path, options) => {
+    assert.equal(path, "/api/gallery/claim");
+    assert.equal(options.credentials, "same-origin");
+    assert.equal(options.method, "POST");
+    assert.equal(options.body, undefined);
+    assert.equal(options.headers.get("X-Gallery-Legacy-Token"), "legacy-token");
+    const token = tokens.shift();
+    assert.equal(options.headers.get("Authorization"), token && `Bearer ${token}`);
+    return Response.json({ claimed: token ? 0 : 2 });
+  });
+  await assert.rejects(claimLegacyGalleryPosts(""), /管理情報が見つかりません/);
+  assert.equal(await claimLegacyGalleryPosts("legacy-token"), 2);
+  assert.equal(await claimLegacyGalleryPosts("legacy-token", "site-preview-token"), 0);
+  assert.equal(fetch.mock.callCount(), 2);
+});
+
+test("moderator permissions come only from a signed-in gallery viewer response", () => {
+  const view = (viewer) =>
+    normalizeCommunityGalleryCollection({ posts: [], titles: {}, viewer }).viewer;
+  const guest = { signedIn: false, canEditOfficialTitles: false };
+  assert.deepEqual(view(), guest);
+  assert.deepEqual(view({ signedIn: false, canEditOfficialTitles: true }), guest);
+  assert.deepEqual(view({ signedIn: "true", canEditOfficialTitles: true }), guest);
+  assert.deepEqual(view({ signedIn: true, canEditOfficialTitles: false }), {
+    signedIn: true,
+    canEditOfficialTitles: false,
+  });
+  assert.deepEqual(view({ signedIn: true, canEditOfficialTitles: true }), {
+    signedIn: true,
+    canEditOfficialTitles: true,
+  });
 });
 
 test("public reads and authenticated writes use the agreed API with bearer tokens only in headers", async (t) => {
@@ -646,7 +652,12 @@ test("public reads and authenticated writes use the agreed API with bearer token
     assert.equal(call.options.headers.get("Authorization"), "Bearer test-token");
     assert.equal(call.path.includes("test-token"), false);
     assert.equal(call.options.cache, "no-store");
+    assert.equal(call.options.credentials, "same-origin");
   }
+  await readCommunityGallery(undefined, true);
+  assert.equal(calls[7].path, "/api/gallery?includeDeleted=1");
+  assert.equal(calls[7].options.headers.has("Authorization"), false);
+  assert.equal(calls[7].options.credentials, "same-origin");
 });
 
 test("title conflicts expose the latest version and malformed mutations never reach fetch", async (t) => {

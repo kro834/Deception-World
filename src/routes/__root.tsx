@@ -38,6 +38,11 @@ const LazyInquiryNavigation = optionalLazy<Record<string, never>>(() =>
     default: m.InquiryNavigation,
   })),
 );
+const LazySiteDiscussion = optionalLazy<{ pathname: string }>(() =>
+  import("@/components/discussion/site-discussion").then((m) => ({
+    default: m.SiteDiscussion,
+  })),
+);
 import { QuickSearchHost } from "@/components/search/quick-search-host";
 import inquiryNavigationCss from "@/styles-inquiry-navigation.css?url";
 import interactionChoreographyCss from "@/styles-interaction-choreography.css?url";
@@ -530,6 +535,44 @@ function DreamFontLinks() {
   );
 }
 
+function DiscussionAfterContent({ pathname }: { pathname: string }) {
+  const [ready, setReady] = useState(false);
+  useEffect(() => {
+    if (pathname === "/login") return;
+    const root = document.documentElement;
+    let timer = 0;
+    const begin = () => {
+      if (timer || document.hidden || root.hasAttribute("data-loading")) return;
+      if (pathname === "/" && !document.querySelector(".command-deck")) return;
+      timer = window.setTimeout(
+        () => {
+          timer = 0;
+          if (document.hidden || root.hasAttribute("data-loading")) return;
+          observer.disconnect();
+          setReady(true);
+        },
+        window.location.hash.startsWith("#discussion-") ? 0 : 280,
+      );
+    };
+    const observer = new MutationObserver(begin);
+    observer.observe(root, { attributeFilter: ["data-loading"] });
+    if (pathname === "/") observer.observe(document.body, { childList: true, subtree: true });
+    document.addEventListener("visibilitychange", begin);
+    begin();
+    return () => {
+      observer.disconnect();
+      window.clearTimeout(timer);
+      document.removeEventListener("visibilitychange", begin);
+    };
+  }, [pathname]);
+  if (!ready) return null;
+  return (
+    <Suspense fallback={null}>
+      <LazySiteDiscussion pathname={pathname} />
+    </Suspense>
+  );
+}
+
 function RootDocument() {
   const pathname = useRouterState({ select: (state) => state.location.pathname });
   const chrome = getViewportChrome(pathname);
@@ -554,6 +597,7 @@ function RootDocument() {
               <PressFeedback />
               <LibrarySession />
               <Outlet />
+              <DiscussionAfterContent key={pathname} pathname={pathname} />
               <InquiryNavigation />
               <DynamicGui />
               <FxMotion />

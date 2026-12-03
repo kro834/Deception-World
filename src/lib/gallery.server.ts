@@ -88,22 +88,62 @@ export async function galleryClient(): Promise<SupabaseClient> {
   return client;
 }
 
-export async function galleryUser(
-  request: Request,
-  client: SupabaseClient,
-  required = true,
-): Promise<string | null> {
-  const authorization = request.headers.get("authorization");
-  if (!authorization && !required) return null;
-  if (!authorization || !/^Bearer [A-Za-z0-9._-]{20,8192}$/.test(authorization))
-    throw new GalleryError(401, "操作の準備ができませんでした。ページを読み直してお試しください。");
-  // getUser asks Supabase Auth to verify the bearer. No decoded-JWT trust, Grok
-  // fallback or dev-user substitute may authorize a write. Verified anonymous
-  // sessions let a visitor write without a visible login flow.
-  const { data, error } = await client.auth.getUser(authorization.slice(7));
-  if (error || !data.user)
-    throw new GalleryError(401, "操作の有効期限が切れました。ページを読み直してお試しください。");
-  return data.user.id;
+async function galleryIdentity(request: Request) {
+  if (!request.headers.has("cookie") && !request.headers.has("authorization")) return null;
+  if ((process.env.VERCEL || process.env.VERCEL_ENV) && !process.env.DATABASE_URL?.trim())
+    return null;
+  const { auth, authConfigured } = await import("./auth/server");
+  if (!authConfigured) return null;
+  const session = await auth.api.getSession({
+    headers: request.headers,
+    query: { disableCookieCache: true },
+  });
+  if (!session?.user) return null;
+  const moderators = (process.env.DISCUSSION_MODERATOR_USER_IDS ?? "")
+    .split(",")
+    .map((id) => id.trim());
+  return { member: session.user.id, official: moderators.includes(session.user.id) };
+}
+
+/** Map a verified site account to one immutable gallery quota/ownership key. */
+export async function galleryMember(request: Request, client: SupabaseClient) {
+  const actor = await galleryIdentity(request);
+  if (!actor) throw new GalleryError(401, "ログインしてから操作してください。");
+  const { data, error } = await client.rpc("gallery_member_principal", { p_member: actor.member });
+  if (error || typeof data !== "string") throw new GalleryError(503, unavailableMessage);
+  return { id: data, official: actor.official };
+}
+
+export async function claimLegacyGallery(request: Request): Promise<Response> {
+  requireGalleryOrigin(request);
+  const client = await galleryClient();
+  const { id } = await galleryMember(request, client);
+  const token = request.headers.get("x-gallery-legacy-token");
+  if (!token || !/^[A-Za-z0-9._-]{20,8192}$/.test(token))
+    throw new GalleryError(401, "以前の投稿に使ったブラウザーで操作してください。");
+  const { data, error } = await client.auth.getUser(token);
+  if (error && (!error.status || error.status >= 500))
+    throw new GalleryError(503, unavailableMessage);
+  if (error || !data.user || data.user.is_anonymous !== true)
+    throw new GalleryError(401, "以前の投稿者を確認できませんでした。");
+  const result = await rpc(client, "gallery_claim_legacy", { p_user: id, p_legacy: data.user.id });
+  if (!Number.isSafeInteger(result.claimed) || Number(result.claimed) < 0)
+    throw new GalleryError(503, unavailableMessage);
+  return galleryResponse({ claimed: result.claimed });
+}
+
+export async function isPublicCommunityArtwork(id: string): Promise<boolean> {
+  if (!validGalleryPostId(id)) return false;
+  const client = await galleryClient();
+  const { data, error } = await client
+    .from("gallery_posts")
+    .select("id")
+    .eq("id", id)
+    .eq("state", "ready")
+    .is("deleted_at", null)
+    .maybeSingle();
+  if (error) throw new GalleryError(503, unavailableMessage);
+  return data?.id === id;
 }
 
 export function galleryResponse(body: unknown, status = 200): Response {
@@ -150,6 +190,20 @@ export async function galleryRoute(handler: () => Promise<Response>): Promise<Re
 export async function getGalleryConfig(): Promise<Response> {
   const config = galleryEnvironment();
   if (!config) return galleryResponse({ ready: false });
+  const deployed = Boolean(process.env.VERCEL || process.env.VERCEL_ENV);
+  const required = [
+    "DATABASE_URL",
+    "BETTER_AUTH_URL",
+    "BETTER_AUTH_SECRET",
+    "GROK_AUTH_CLIENT_ID",
+    "GROK_AUTH_CLIENT_SECRET",
+    "DISCUSSION_MODERATOR_USER_IDS",
+  ];
+  if (
+    deployed &&
+    (process.env.VITE_AUTH_ENABLED === "false" || required.some((key) => !process.env[key]?.trim()))
+  )
+    return galleryResponse({ ready: false });
   try {
     const client = await galleryClient();
     const [{ error }, protocol] = await Promise.all([
@@ -157,6 +211,17 @@ export async function getGalleryConfig(): Promise<Response> {
       client.rpc("gallery_upload_protocol_ready"),
     ]);
     if (error || protocol.error || protocol.data !== true) return galleryResponse({ ready: false });
+    if (deployed) {
+      const membership = await client.rpc("gallery_membership_ready");
+      if (membership.error || membership.data !== true) return galleryResponse({ ready: false });
+      const { getSql } = await import("./db");
+      const sql = await getSql();
+      const [discussion] = await sql<{ ready: boolean }>`
+        select to_regclass('public.discussion_comments') is not null
+          and to_regclass('public.discussion_moderation_history') is not null as ready
+      `;
+      if (discussion?.ready !== true) return galleryResponse({ ready: false });
+    }
     return galleryResponse({
       ready: true,
       url: config.url,
@@ -182,6 +247,7 @@ export type PostRow = {
 export type RpcResult = {
   error?: string;
   retry_after?: number;
+  claimed?: number;
   current?: { title: string; version: number };
   post?: PostRow;
   title?: string;
@@ -216,8 +282,9 @@ export async function rpc(
       },
       forbidden: {
         status: 403,
-        message: "投稿の削除・復元は投稿したブラウザーから行ってください。",
+        message: "この作品を変更する権限がありません。",
       },
+      already_claimed: { status: 409, message: "以前の投稿は別のアカウントに引き継がれています。" },
       not_found: {
         status: 404,
         message: "作品が見つかりませんでした。ギャラリーを読み直してください。",
@@ -230,7 +297,7 @@ export async function rpc(
       user_quota: {
         status: 413,
         message:
-          "このブラウザーの投稿は50枚・合計100MBまでです。削除した画像も復元用に保持されます。",
+          "このアカウントの投稿は50枚・合計100MBまでです。削除した画像も復元用に保持されます。",
       },
       global_quota: { status: 507, message: "共有ギャラリーの保存容量が上限に達しました。" },
       history_quota: {
@@ -321,13 +388,20 @@ async function galleryTitles(client: SupabaseClient): Promise<TitleRow[]> {
 
 export async function getGallery(request: Request): Promise<Response> {
   const client = await galleryClient();
-  const userId = await galleryUser(request, client, false);
+  const actor = await galleryIdentity(request);
+  let userId: string | null = null;
+  if (actor) {
+    const { data, error } = await client
+      .from("gallery_principals")
+      .select("id")
+      .eq("member_id", actor.member)
+      .maybeSingle();
+    if (error) throw new GalleryError(503, unavailableMessage);
+    userId = data?.id ?? null;
+  }
   const includeDeleted = new URL(request.url).searchParams.get("includeDeleted") === "1";
-  if (includeDeleted && !userId)
-    throw new GalleryError(
-      401,
-      "削除した投稿を見る準備ができませんでした。ページを読み直してください。",
-    );
+  if (includeDeleted && !actor)
+    throw new GalleryError(401, "削除した自分の投稿を見るにはログインしてください。");
   const columns = "id,sequence,owner_id,object_path,width,height,created_at,deleted_at";
   const results = await Promise.all([
     client
@@ -346,7 +420,7 @@ export async function getGallery(request: Request): Promise<Response> {
           .eq("owner_id", userId)
           .not("deleted_at", "is", null)
           .order("sequence", { ascending: true })
-          .limit(50)
+          .limit(1000)
       : Promise.resolve({ data: [], error: null }),
   ]);
   if (results[0].error || results[2].error) throw new GalleryError(503, unavailableMessage);
@@ -360,7 +434,12 @@ export async function getGallery(request: Request): Promise<Response> {
     if (row.artwork_id.startsWith("g") || visibleIds.has(row.artwork_id))
       titles[row.artwork_id] = { title: row.title, version: row.version };
   }
-  return galleryResponse({ posts, titles, ...(includeDeleted ? { deletedPosts } : {}) });
+  return galleryResponse({
+    posts,
+    titles,
+    viewer: { signedIn: !!actor, canEditOfficialTitles: actor?.official ?? false },
+    ...(includeDeleted ? { deletedPosts } : {}),
+  });
 }
 
 export async function sanitizeGalleryImage(bytes: Uint8Array, type: string) {
@@ -430,7 +509,7 @@ export async function sanitizeGalleryImage(bytes: Uint8Array, type: string) {
 export async function postGallery(request: Request): Promise<Response> {
   requireGalleryOrigin(request);
   const client = await galleryClient();
-  const userId = await galleryUser(request, client);
+  const { id: userId } = await galleryMember(request, client);
   const contentType = request.headers.get("content-type");
   if (!contentType?.startsWith("multipart/form-data;"))
     throw new GalleryError(400, "投稿する画像を選んでください。");
@@ -460,13 +539,11 @@ export async function postGallery(request: Request): Promise<Response> {
   });
   if (!reservation.post) throw new GalleryError(503, unavailableMessage);
   const path = reservation.post.object_path;
-  const { error: uploadError } = await client.storage
-    .from(BUCKET)
-    .upload(path, image.bytes, {
-      contentType: image.contentType,
-      cacheControl: "3600",
-      upsert: false,
-    });
+  const { error: uploadError } = await client.storage.from(BUCKET).upload(path, image.bytes, {
+    contentType: image.contentType,
+    cacheControl: "3600",
+    upsert: false,
+  });
   if (uploadError) {
     // A failed network response may still have saved an object. Keep its quota
     // reservation unless storage confirms removal, preventing orphan bypass.
@@ -488,7 +565,7 @@ export async function postGallery(request: Request): Promise<Response> {
 export async function patchGalleryTitle(request: Request): Promise<Response> {
   requireGalleryOrigin(request);
   const client = await galleryClient();
-  const userId = await galleryUser(request, client);
+  const { id: userId, official } = await galleryMember(request, client);
   if (!request.headers.get("content-type")?.startsWith("application/json"))
     throw new GalleryError(400, "作品名の入力を確認してください。");
   const bytes = await readGalleryBody(request, 4096);
@@ -499,7 +576,8 @@ export async function patchGalleryTitle(request: Request): Promise<Response> {
     throw new GalleryError(400, "作品名の入力を確認してください。");
   }
   const { artworkId, title, expectedVersion } = validateGalleryTitle(body);
-  const result = await rpc(client, "gallery_set_title", {
+  const result = await rpc(client, "gallery_member_set_title", {
+    p_official: official,
     p_user: userId,
     p_artwork: artworkId,
     p_title: title,
@@ -516,7 +594,7 @@ export async function setGalleryDeleted(
   requireGalleryOrigin(request);
   if (!validGalleryPostId(id)) throw new GalleryError(400, "投稿を確認できませんでした。");
   const client = await galleryClient();
-  const userId = await galleryUser(request, client);
+  const { id: userId } = await galleryMember(request, client);
   await rpc(client, "gallery_set_deleted", { p_user: userId, p_id: id, p_deleted: deleted });
   return galleryResponse({ ok: true });
 }

@@ -1,0 +1,92 @@
+.dw-account {
+  display: grid;
+  min-height: 100svh;
+  align-items: center;
+  justify-items: center;
+  padding: 28px clamp(16px, 6vw, 48px) 48px;
+  background: radial-gradient(ellipse at 50% 27%, #192d48 0%, transparent 57%), #090e18;
+  color: #eef4fc;
+}
+
+.dw-account-card {
+  width: min(100%, 28rem);
+  padding: clamp(20px, 6vw, 40px);
+  border-radius: 24px;
+  background: rgb(13 23 39 / 91%);
+}
+
+.dw-account-card h1 {
+  margin: 14px 0 24px;
+  color: inherit;
+  font-size: clamp(1.75rem, 6vw, 2.5rem);
+  line-height: 1.2;
+}
+
+.dw-account-back {
+  display: inline-flex;
+  min-height: 44px;
+  align-items: center;
+  gap: 8px;
+  color: #a9cbe9;
+  font-size: 0.875rem;
+  text-decoration: none;
+}
+
+.dw-account-back:hover {
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
+}
+
+.dw-account-actions {
+  display: grid;
+  gap: 10px;
+}
+
+.dw-account-actions button {
+  display: flex;
+  min-height: 48px;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 10px 16px;
+  border: 0;
+  border-radius: 14px;
+  background: #243751;
+  color: #f3f8ff;
+  font: inherit;
+  cursor: pointer;
+}
+
+.dw-account-actions button:hover:not(:disabled) {
+  background: #304b6e;
+}
+
+.dw-account-actions button:disabled {
+  opacity: 0.65;
+  cursor: wait;
+}
+
+.dw-account :is(a, button):focus-visible {
+  outline: 2px solid #9bdcff;
+  outline-offset: 3px;
+}
+
+.dw-account-status,
+.dw-account-error {
+  margin: 0;
+  color: #bdcadd;
+  font-size: 0.875rem;
+  line-height: 1.65;
+  overflow-wrap: anywhere;
+}
+
+.dw-account-error {
+  margin-bottom: 14px;
+  color: #ffd3c9;
+}
+
+@media (forced-colors: active) {
+  .dw-account-actions button {
+    border: 1px solid ButtonText;
+  }
+}

@@ -34,6 +34,7 @@ import { Route as TeloborosSagaRouteImport } from './routes/teloboros-saga'
 import { Route as TransformationLabRouteImport } from './routes/transformation-lab'
 import { Route as WorldRouteImport } from './routes/world'
 import { Route as WorldMapRouteImport } from './routes/world-map'
+import { Route as ApiDiscussionRouteImport } from './routes/api/discussion'
 import { Route as ApiExportRouteImport } from './routes/api/export'
 import { Route as CharactersIndexRouteImport } from './routes/characters/index'
 import { Route as CharactersDanteRouteImport } from './routes/characters/dante'
@@ -52,6 +53,7 @@ import { Route as RidersIdRouteImport } from './routes/riders/$id'
 import { Route as ApiAuthSplatRouteImport } from './routes/api/auth/$'
 import { Route as ApiGalleryIndexRouteImport } from './routes/api/gallery/index'
 import { Route as ApiGalleryIdRouteImport } from './routes/api/gallery/$id'
+import { Route as ApiGalleryClaimRouteImport } from './routes/api/gallery/claim'
 import { Route as ApiGalleryConfigRouteImport } from './routes/api/gallery/config'
 import { Route as ApiGalleryTitleRouteImport } from './routes/api/gallery/title'
 import { Route as ApiGalleryUploadRouteImport } from './routes/api/gallery/upload'
@@ -184,6 +186,11 @@ const WorldMapRoute = WorldMapRouteImport.update({
   path: '/world-map',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ApiDiscussionRoute = ApiDiscussionRouteImport.update({
+  id: '/api/discussion',
+  path: '/api/discussion',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ApiExportRoute = ApiExportRouteImport.update({
   id: '/api/export',
   path: '/api/export',
@@ -274,6 +281,11 @@ const ApiGalleryIdRoute = ApiGalleryIdRouteImport.update({
   path: '/api/gallery/$id',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ApiGalleryClaimRoute = ApiGalleryClaimRouteImport.update({
+  id: '/api/gallery/claim',
+  path: '/api/gallery/claim',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ApiGalleryConfigRoute = ApiGalleryConfigRouteImport.update({
   id: '/api/gallery/config',
   path: '/api/gallery/config',
@@ -332,6 +344,7 @@ export interface FileRoutesByFullPath {
   '/transformation-lab': typeof TransformationLabRoute
   '/world': typeof WorldRoute
   '/world-map': typeof WorldMapRoute
+  '/api/discussion': typeof ApiDiscussionRoute
   '/api/export': typeof ApiExportRoute
   '/characters/dante': typeof CharactersDanteRoute
   '/characters/luna': typeof CharactersLunaRoute
@@ -349,6 +362,7 @@ export interface FileRoutesByFullPath {
   '/riders/': typeof RidersIndexRoute
   '/api/auth/$': typeof ApiAuthSplatRoute
   '/api/gallery/$id': typeof ApiGalleryIdRouteWithChildren
+  '/api/gallery/claim': typeof ApiGalleryClaimRoute
   '/api/gallery/config': typeof ApiGalleryConfigRoute
   '/api/gallery/title': typeof ApiGalleryTitleRoute
   '/api/gallery/upload': typeof ApiGalleryUploadRouteWithChildren
@@ -380,6 +394,7 @@ export interface FileRoutesByTo {
   '/transformation-lab': typeof TransformationLabRoute
   '/world': typeof WorldRoute
   '/world-map': typeof WorldMapRoute
+  '/api/discussion': typeof ApiDiscussionRoute
   '/api/export': typeof ApiExportRoute
   '/characters/dante': typeof CharactersDanteRoute
   '/characters/luna': typeof CharactersLunaRoute
@@ -397,6 +412,7 @@ export interface FileRoutesByTo {
   '/riders': typeof RidersIndexRoute
   '/api/auth/$': typeof ApiAuthSplatRoute
   '/api/gallery/$id': typeof ApiGalleryIdRouteWithChildren
+  '/api/gallery/claim': typeof ApiGalleryClaimRoute
   '/api/gallery/config': typeof ApiGalleryConfigRoute
   '/api/gallery/title': typeof ApiGalleryTitleRoute
   '/api/gallery/upload': typeof ApiGalleryUploadRouteWithChildren
@@ -432,6 +448,7 @@ export interface FileRoutesById {
   '/transformation-lab': typeof TransformationLabRoute
   '/world': typeof WorldRoute
   '/world-map': typeof WorldMapRoute
+  '/api/discussion': typeof ApiDiscussionRoute
   '/api/export': typeof ApiExportRoute
   '/characters/dante': typeof CharactersDanteRoute
   '/characters/luna': typeof CharactersLunaRoute
@@ -449,6 +466,7 @@ export interface FileRoutesById {
   '/riders/': typeof RidersIndexRoute
   '/api/auth/$': typeof ApiAuthSplatRoute
   '/api/gallery/$id': typeof ApiGalleryIdRouteWithChildren
+  '/api/gallery/claim': typeof ApiGalleryClaimRoute
   '/api/gallery/config': typeof ApiGalleryConfigRoute
   '/api/gallery/title': typeof ApiGalleryTitleRoute
   '/api/gallery/upload': typeof ApiGalleryUploadRouteWithChildren
@@ -485,6 +503,7 @@ export interface FileRouteTypes {
     | '/transformation-lab'
     | '/world'
     | '/world-map'
+    | '/api/discussion'
     | '/api/export'
     | '/characters/dante'
     | '/characters/luna'
@@ -502,6 +521,7 @@ export interface FileRouteTypes {
     | '/riders/'
     | '/api/auth/$'
     | '/api/gallery/$id'
+    | '/api/gallery/claim'
     | '/api/gallery/config'
     | '/api/gallery/title'
     | '/api/gallery/upload'
@@ -533,6 +553,7 @@ export interface FileRouteTypes {
     | '/transformation-lab'
     | '/world'
     | '/world-map'
+    | '/api/discussion'
     | '/api/export'
     | '/characters/dante'
     | '/characters/luna'
@@ -550,6 +571,7 @@ export interface FileRouteTypes {
     | '/riders'
     | '/api/auth/$'
     | '/api/gallery/$id'
+    | '/api/gallery/claim'
     | '/api/gallery/config'
     | '/api/gallery/title'
     | '/api/gallery/upload'
@@ -584,6 +606,7 @@ export interface FileRouteTypes {
     | '/transformation-lab'
     | '/world'
     | '/world-map'
+    | '/api/discussion'
     | '/api/export'
     | '/characters/dante'
     | '/characters/luna'
@@ -601,6 +624,7 @@ export interface FileRouteTypes {
     | '/riders/'
     | '/api/auth/$'
     | '/api/gallery/$id'
+    | '/api/gallery/claim'
     | '/api/gallery/config'
     | '/api/gallery/title'
     | '/api/gallery/upload'
@@ -636,9 +660,11 @@ export interface RootRouteChildren {
   TransformationLabRoute: typeof TransformationLabRoute
   WorldRoute: typeof WorldRoute
   WorldMapRoute: typeof WorldMapRoute
+  ApiDiscussionRoute: typeof ApiDiscussionRoute
   ApiExportRoute: typeof ApiExportRoute
   ApiAuthSplatRoute: typeof ApiAuthSplatRoute
   ApiGalleryIdRoute: typeof ApiGalleryIdRouteWithChildren
+  ApiGalleryClaimRoute: typeof ApiGalleryClaimRoute
   ApiGalleryConfigRoute: typeof ApiGalleryConfigRoute
   ApiGalleryTitleRoute: typeof ApiGalleryTitleRoute
   ApiGalleryUploadRoute: typeof ApiGalleryUploadRouteWithChildren
@@ -823,6 +849,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof WorldMapRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/discussion': {
+      id: '/api/discussion'
+      path: '/api/discussion'
+      fullPath: '/api/discussion'
+      preLoaderRoute: typeof ApiDiscussionRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/api/export': {
       id: '/api/export'
       path: '/api/export'
@@ -947,6 +980,13 @@ declare module '@tanstack/react-router' {
       path: '/api/gallery/$id'
       fullPath: '/api/gallery/$id'
       preLoaderRoute: typeof ApiGalleryIdRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/gallery/claim': {
+      id: '/api/gallery/claim'
+      path: '/api/gallery/claim'
+      fullPath: '/api/gallery/claim'
+      preLoaderRoute: typeof ApiGalleryClaimRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/api/gallery/config': {
@@ -1100,9 +1140,11 @@ const rootRouteChildren: RootRouteChildren = {
   TransformationLabRoute: TransformationLabRoute,
   WorldRoute: WorldRoute,
   WorldMapRoute: WorldMapRoute,
+  ApiDiscussionRoute: ApiDiscussionRoute,
   ApiExportRoute: ApiExportRoute,
   ApiAuthSplatRoute: ApiAuthSplatRoute,
   ApiGalleryIdRoute: ApiGalleryIdRouteWithChildren,
+  ApiGalleryClaimRoute: ApiGalleryClaimRoute,
   ApiGalleryConfigRoute: ApiGalleryConfigRoute,
   ApiGalleryTitleRoute: ApiGalleryTitleRoute,
   ApiGalleryUploadRoute: ApiGalleryUploadRouteWithChildren,

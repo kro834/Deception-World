@@ -1,4 +1,6 @@
-import { useId, useState, type CSSProperties, type KeyboardEvent } from "react";
+import { ImageDiscussion, PageDiscussion } from "@/components/discussion/discussion";
+import { DISCUSSION_EPISODE_TARGET, discussionEpisodeImage } from "@/lib/discussion/contract";
+import { useEffect, useId, useState, type CSSProperties, type KeyboardEvent } from "react";
 import { GuardedLink } from "@/components/load-gate";
 import { episodeThumbnail } from "@/lib/thumbnail-images";
 import { useWorldMode } from "./use-world-mode";
@@ -26,14 +28,30 @@ function GlimpseSwitcher({
   glimpses,
   label,
   fullFrame = false,
+  discussionEnabled = false,
 }: {
   glimpses: readonly EpisodeGlimpse[];
   label: string;
   fullFrame?: boolean;
+  discussionEnabled?: boolean;
 }) {
   const [index, setIndex] = useState(0);
   const baseId = useId();
   const current = glimpses[index];
+  const imageDiscussion = discussionEnabled ? discussionEpisodeImage(current.src) : null;
+  useEffect(() => {
+    if (!discussionEnabled) return;
+    const restore = () => {
+      const targetIndex = glimpses.findIndex(({ src }) => {
+        const discussion = discussionEpisodeImage(src);
+        return discussion && window.location.hash === `#${discussion.anchor}`;
+      });
+      if (targetIndex >= 0) setIndex(targetIndex);
+    };
+    restore();
+    window.addEventListener("hashchange", restore);
+    return () => window.removeEventListener("hashchange", restore);
+  }, [discussionEnabled, glimpses]);
   const count = glimpses.length;
   const showTabs = count > 1 || !fullFrame;
   const go = (next: number) => setIndex((next + count) % count);
@@ -55,6 +73,7 @@ function GlimpseSwitcher({
     <div className="ep-glimpse">
       <div
         className="ep-glimpse-stage"
+        data-discussion-image-managed={imageDiscussion ? "true" : undefined}
         role={showTabs ? "tabpanel" : undefined}
         id={showTabs ? `${baseId}-panel` : undefined}
         aria-labelledby={showTabs ? `${baseId}-tab-${index}` : undefined}
@@ -69,7 +88,7 @@ function GlimpseSwitcher({
           loading="lazy"
           decoding="async"
         />
-        <p className="ep-glimpse-caption">
+        <p className={`ep-glimpse-caption${imageDiscussion ? " discussion-still-caption" : ""}`}>
           {showTabs ? (
             <span>
               {String(index + 1).padStart(2, "0")} / {String(count).padStart(2, "0")}
@@ -77,6 +96,14 @@ function GlimpseSwitcher({
           ) : null}
           {current.label}
         </p>
+        {imageDiscussion && (
+          <ImageDiscussion
+            key={imageDiscussion.anchor}
+            {...imageDiscussion}
+            title={current.label}
+            placement="still"
+          />
+        )}
         {count > 1 ? (
           <>
             <button
@@ -258,6 +285,7 @@ export function EpisodePage({ no }: { no: string }) {
   if (!page) return null;
   const { previous, next, upcomingNo, upcomingTitle } = episodeNeighbours(no);
   const style = { "--ep-tone": page.tone } as CSSProperties;
+  const coverDiscussion = no === "06" ? discussionEpisodeImage(page.key.src) : null;
 
   return (
     <main className="manager-page episode-page" style={style}>
@@ -275,7 +303,10 @@ export function EpisodePage({ no }: { no: string }) {
         <span className="ep-hero-watermark" aria-hidden="true">
           {page.no}
         </span>
-        <figure className="ep-hero-art">
+        <figure
+          className="ep-hero-art"
+          data-discussion-image-managed={coverDiscussion ? "true" : undefined}
+        >
           <img
             src={page.key.src}
             {...episodeThumbnail(page.key.src)}
@@ -321,6 +352,13 @@ export function EpisodePage({ no }: { no: string }) {
               次回予告
             </a>
           </nav>
+          {coverDiscussion && (
+            <ImageDiscussion
+              {...coverDiscussion}
+              title={`EP.${page.no}「${page.title}」の表紙`}
+              placement="cover"
+            />
+          )}
         </div>
       </header>
 
@@ -394,6 +432,7 @@ export function EpisodePage({ no }: { no: string }) {
             glimpses={page.stills}
             label={`EP.${page.no}の画像集`}
             fullFrame
+            discussionEnabled={no === "06"}
           />
         </section>
       ) : null}
@@ -450,6 +489,13 @@ export function EpisodePage({ no }: { no: string }) {
           </div>
         ) : null}
       </section>
+
+      {no === "06" && (
+        <PageDiscussion
+          target={DISCUSSION_EPISODE_TARGET}
+          title={`EP.${page.no}「${page.title}」`}
+        />
+      )}
 
       <footer className="ep-footer">
         {previous || next ? (

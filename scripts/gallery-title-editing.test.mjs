@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 import test from "node:test";
 import { PGlite } from "@electric-sql/pglite";
-import { galleryRoute, patchGalleryTitle } from "../src/lib/gallery.server.ts";
+import { galleryTestSession } from "./helpers/gallery-site-session.mjs";
 
 const user = "12345678-1234-4123-8123-123456789abc";
 const other = "22345678-1234-4123-8123-123456789abc";
@@ -146,7 +146,9 @@ test("same saved title retries are idempotent while different stale edits remain
   }
 });
 
-test("title API returns Retry-After for throttling and needs only auth plus mutation, not a gallery reload", async () => {
+test("title API returns Retry-After for throttling and needs only auth plus mutation, not a gallery reload", async (t) => {
+  const { galleryRoute, patchGalleryTitle, token, memberId } = await galleryTestSession(t);
+  process.env.DISCUSSION_MODERATOR_USER_IDS = memberId;
   const keys = ["SUPABASE_URL", "SUPABASE_PUBLISHABLE_KEY", "SUPABASE_SERVICE_ROLE_KEY"];
   const previous = keys.map((key) => process.env[key]);
   const originalFetch = globalThis.fetch;
@@ -160,9 +162,8 @@ test("title API returns Retry-After for throttling and needs only auth plus muta
       typeof input === "string" ? input : input instanceof URL ? input.href : input.url,
     ).pathname;
     paths.push(path);
-    if (path === "/auth/v1/user")
-      return Response.json({ id: user, aud: "authenticated", role: "authenticated" });
-    assert.equal(path, "/rest/v1/rpc/gallery_set_title");
+    if (path === "/rest/v1/rpc/gallery_member_principal") return Response.json(user);
+    assert.equal(path, "/rest/v1/rpc/gallery_member_set_title");
     return Response.json(result);
   };
   const request = () =>
@@ -170,7 +171,7 @@ test("title API returns Retry-After for throttling and needs only auth plus muta
       method: "PATCH",
       headers: {
         origin: "https://gallery.example",
-        authorization: `Bearer ${"a".repeat(30)}`,
+        authorization: `Bearer ${token}`,
         "content-type": "application/json",
       },
       body: JSON.stringify({ artworkId: "g01", title: "new title", expectedVersion: 0 }),
@@ -185,10 +186,10 @@ test("title API returns Retry-After for throttling and needs only auth plus muta
     assert.equal(saved.status, 200);
     assert.deepEqual(await saved.json(), result);
     assert.deepEqual(paths, [
-      "/auth/v1/user",
-      "/rest/v1/rpc/gallery_set_title",
-      "/auth/v1/user",
-      "/rest/v1/rpc/gallery_set_title",
+      "/rest/v1/rpc/gallery_member_principal",
+      "/rest/v1/rpc/gallery_member_set_title",
+      "/rest/v1/rpc/gallery_member_principal",
+      "/rest/v1/rpc/gallery_member_set_title",
     ]);
   } finally {
     globalThis.fetch = originalFetch;

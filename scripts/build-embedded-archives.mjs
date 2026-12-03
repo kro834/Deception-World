@@ -16,6 +16,8 @@ const zeusBridgeScript = '<script src="/archive-zeus-bridge.js?v=20261126-compar
 // Carries the reader's form and compared pair between the page URL and this
 // sandboxed frame (the page passes them in the frame's #fragment).
 const stateBridgeScript = '<script src="/archive-state-bridge.js?v=20261022-s2" defer></script>';
+const discussionBridgeAssets =
+  '<link rel="stylesheet" href="/archive-discussion.css?v=1">\n<script src="/archive-discussion.js?v=1" defer></script>';
 const nameWordAssets = '<link rel="stylesheet" href="/name-words.css?v=20261126-fit">\n<script src="/archive-name-words.generated.js?v=20261201-run" defer></script>';
 // Owner (2026-11-20): the archives without their English HUD captions (the
 // 2026-10-23 no-secondary-labels plan). Linked last, after every archive
@@ -135,9 +137,12 @@ for (const archive of archives) {
     : withNameWords.includes(labelsStylesheet)
       ? withNameWords.replace(labelsStylesheet, `${ringAssets}\n${labelsStylesheet}`)
       : withNameWords.replace("</head>", `${ringAssets}\n</head>`);
-  const withLabels = withRing.includes(labelsStylesheet)
+  const withDiscussion = withRing.includes(discussionBridgeAssets)
     ? withRing
-    : withRing.replace("</head>", `${labelsStylesheet}\n</head>`);
+    : withRing.replace("</head>", `${discussionBridgeAssets}\n</head>`);
+  const withLabels = withDiscussion.includes(labelsStylesheet)
+    ? withDiscussion
+    : withDiscussion.replace("</head>", `${labelsStylesheet}\n</head>`);
   const withReadySignal = withLabels.includes("data-archive-ready-signal")
     ? withLabels
     : withLabels.replace("</body>", `${readySignal}\n</body>`);
