@@ -105,7 +105,7 @@ function Hero({ form, choose }: { form: TeloborosForm; choose: (form: TeloborosF
             </span>
             <span className="tb-wordmark" lang="en" aria-hidden="true"><span>REXONANCE SAGA</span>{" "}<i>S-QUASAR</i></span>
           </h1>
-          <p className="tb-lead">「限界なき<wbr />純粋速度」と<wbr />「戦場全域の<wbr />同時制御」。</p>
+          <p className="tb-lead">「限界なき<wbr />純粋速度」と<wbr />「戦場全域の<wbr />{/* the closing 」。 stays with its phrase: WebKit may otherwise start a line with 。 */}<span className="tb-keep">同時制御」。</span></p>
         </div>
         <QuasarDisk layer="back" form={displayed} />
         <figure className="tb-hero-art" ref={artRef}>

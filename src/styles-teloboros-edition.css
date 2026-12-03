@@ -2423,7 +2423,11 @@
 /* ---------- Phrases in WebKit (2026-12-04) ----------
    Safari has no word-break: auto-phrase and broke inside words (完｜了,
    加｜速, 戦場全域の｜同時制御). Where it is missing, the display lines break
-   only at their <wbr> phrase marks. */
+   only at their <wbr> phrase marks. WebKit may also split a closing 。 onto a
+   line of its own (402 px: 「…同時制御」 / 。), whatever overflow-wrap says, so
+   a sentence's last phrase and its 。 are one unbreakable run, .tb-keep (the
+   characters are the same). */
+.tb-page.tb-page .tb-keep { white-space: nowrap; }
 @supports not (word-break: auto-phrase) {
   .tb-page.tb-page :is(.tb-lead, .tb-tactic figcaption strong, .tb-tactic figcaption span) {
     word-break: keep-all;
