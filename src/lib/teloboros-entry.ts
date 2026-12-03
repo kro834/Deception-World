@@ -81,3 +81,110 @@ export function teloborosEntryCallUnits(call: string): readonly string[] {
   const units = call.match(/SA-GA！DEUS！|BEYOND THE END！/g);
   return units && units.length > 1 && units.join("") === call ? units : [call];
 }
+
+/* ── The loading screen around the suit-up (owner, 2026-12-04: 「読み込み画面も…
+ * 今までにないデザインとアニメーションにして」): 降着活字. The figure stands at the
+ * core of a tilted accretion plane and the owner's calls are the disc: each
+ * call lies on the near arc as type, and a beat relays the ring one station
+ * round, one way only. Everything below is that ring's arithmetic — pure, so
+ * the tests can pin it; teloboros-entry-sequence.tsx places the glyphs. */
+
+/** A station of the ring: one call, or one unit of the chant. */
+export type TeloborosEntryStation = {
+  /** The call's index among the owner's five. */
+  readonly call: number;
+  /** The unit's index inside its call. */
+  readonly unit: number;
+  readonly text: string;
+  /** When the ring brings it to the front (ms on the suit clock). */
+  readonly at: number;
+};
+
+/** The ring's stations: a call is one station on its beat; the chant's units
+ * share its beat evenly, in order. */
+export function teloborosEntryStations(calls: readonly string[]): readonly TeloborosEntryStation[] {
+  const stations: TeloborosEntryStation[] = [];
+  calls.forEach((call, index) => {
+    const units = teloborosEntryCallUnits(call);
+    const from = TELOBOROS_ENTRY_CALL_AT[index] ?? TELOBOROS_ENTRY_END_MS;
+    const to = TELOBOROS_ENTRY_CALL_AT[index + 1] ?? TELOBOROS_ENTRY_END_MS;
+    units.forEach((text, unit) => {
+      stations.push({ call: index, unit, text, at: Math.round(from + ((to - from) * unit) / units.length) });
+    });
+  });
+  return stations;
+}
+
+/** The glyphs' advances (em) in the calls' face at its weight, measured once
+ * (Teloboros Display 760): what the ring is laid out with until the face is
+ * in and measured in the page. The full-width ！ is the platform's. */
+export const TELOBOROS_ENTRY_ADVANCE: Readonly<Record<string, number>> = {
+  " ": 0.29, "-": 0.413, "！": 1, A: 0.8, B: 0.779, C: 0.672, D: 0.788, E: 0.711, G: 0.775, H: 0.83, I: 0.356,
+  N: 0.832, O: 0.82, P: 0.746, Q: 0.82, R: 0.779, S: 0.72, T: 0.687, U: 0.8, X: 0.797, Y: 0.738,
+  a: 0.649, e: 0.636, l: 0.32, p: 0.667, r: 0.462, t: 0.462, u: 0.676,
+};
+
+export type TeloborosRingLayout = {
+  /** Each station's type size (px in the disc's plane). */
+  readonly size: readonly number[];
+  /** Each station's centre on the ribbon (radians; later stations wait
+   * further round, on the approaching side). */
+  readonly centre: readonly number[];
+  /** Each station's half span (radians). */
+  readonly half: readonly number[];
+  /** Each glyph's offset from its station's centre (radians, + toward the
+   * receding side: the reading direction on the near arc). */
+  readonly glyph: readonly (readonly number[])[];
+};
+
+/** Lays the stations on one ribbon round the ring: every station as large as
+ * its arc allows (never above `maxSize`), units of one call a word-space
+ * apart, calls further apart so a leaving call never touches the arriving one. */
+export function layoutTeloborosRing(
+  stations: readonly TeloborosEntryStation[],
+  advance: (glyph: string) => number,
+  ring: { readonly radius: number; readonly maxArc: number; readonly maxSize: number },
+): TeloborosRingLayout {
+  const size: number[] = [];
+  const centre: number[] = [];
+  const half: number[] = [];
+  const glyph: number[][] = [];
+  stations.forEach((station, index) => {
+    const glyphs = [...station.text];
+    const widths = glyphs.map((character) => advance(character));
+    const total = widths.reduce((sum, width) => sum + width, 0);
+    const type = Math.min(ring.maxSize, (ring.radius * ring.maxArc) / total);
+    const span = (total * type) / ring.radius;
+    let run = 0;
+    glyph.push(
+      widths.map((width) => {
+        const mid = run + width / 2;
+        run += width;
+        return ((mid - total / 2) * type) / ring.radius;
+      }),
+    );
+    size.push(type);
+    half.push(span / 2);
+    if (index === 0) centre.push(0);
+    else {
+      const before = stations[index - 1];
+      const gap = before.call === station.call ? (0.7 * (type + size[index - 1])) / 2 / ring.radius : 0.5;
+      centre.push(centre[index - 1] + half[index - 1] + gap + span / 2);
+    }
+  });
+  return { size, centre, half, glyph };
+}
+
+/** The charge, without a number: how far the jet reaches from the core
+ * toward the screen's edge at each call (0–1), and how fast the disc turns. */
+export const TELOBOROS_ENTRY_JET = [0.16, 0.32, 0.54, 0.78, 1] as const;
+export const TELOBOROS_ENTRY_FLOW = [1, 1.5, 2.3, 3.4, 5] as const;
+/** The accretion plane for a screen: the disc's radius, its tilt (as the
+ * cosine: how flat it lies) and the perspective, from the figure's box. The
+ * near arc always ends inside the screen. */
+export function teloborosEntryPlane(view: { readonly width: number; readonly height: number }, feet: number) {
+  const radius = Math.min(0.56 * view.width, 0.52 * view.height);
+  const near = 1.19;
+  const flat = Math.max(0.3, Math.min(0.46, (view.height * 0.945 - feet) / (radius * near)));
+  return { radius, flat, perspective: radius * 6 } as const;
+}
