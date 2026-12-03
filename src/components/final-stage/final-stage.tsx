@@ -1136,6 +1136,30 @@ export function FinalStage() {
       </section>
 
       <footer className="rxs-footer fst-footer">
+        {/* The finale: the page's two ultimate forms stand either side of
+            the closing line, lit from the gold thread (decorative, lazy). */}
+        <img
+          className="fst-finale-form fst-finale-form-a"
+          src={FAR_FROM_SAGA.stages.middle.image}
+          {...rexonanceImage(FAR_FROM_SAGA.stages.middle.image)}
+          alt=""
+          aria-hidden="true"
+          width={FAR_FROM_SAGA.stages.middle.width}
+          height={FAR_FROM_SAGA.stages.middle.height}
+          loading="lazy"
+          decoding="async"
+        />
+        <img
+          className="fst-finale-form fst-finale-form-b"
+          src={REALM_ROYAL.visuals[0].image}
+          {...royalVisualImage(REALM_ROYAL.visuals[0].image, REALM_ROYAL.visuals[0].width)}
+          alt=""
+          aria-hidden="true"
+          width={REALM_ROYAL.visuals[0].width}
+          height={REALM_ROYAL.visuals[0].height}
+          loading="lazy"
+          decoding="async"
+        />
         <div>
           <h2>ファイナルステージ、開幕。</h2>
         </div>

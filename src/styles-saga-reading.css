@@ -891,4 +891,73 @@ html[data-family="special"] body #top.rxs-page.mus-page:not(#p4a):not(#p4b):not(
   line-break: strict;
   text-wrap: balance;
 }
+
+/* Hero art in lit plates: the art's dark ground melts into the ink, and the
+   saga's colour arrives as light (static paint only). */
+html[data-family="special"] body #top.rxs-page.ics-page:not(#p4a):not(#p4b):not(#p4c) > .ics-hero {
+  background-color: #07101a;
+}
+
+html[data-family="special"] body #top.rxs-page.ics-page:not(#p4a):not(#p4b):not(#p4c) > .ics-hero > .rxs-hero-ambient {
+  background:
+    radial-gradient(52rem 40rem at 24% 46%, rgb(214 52 150 / 0.2), transparent 66%),
+    radial-gradient(40rem 34rem at 16% 70%, rgb(124 92 255 / 0.18), transparent 70%),
+    radial-gradient(46rem 30rem at 78% 30%, rgb(124 92 255 / 0.12), transparent 72%),
+    radial-gradient(38rem 30rem at 84% 86%, rgb(214 52 150 / 0.1), transparent 72%),
+    #07101a;
+}
+
+html[data-family="special"] body #top.rxs-page.ics-page:not(#p4a):not(#p4b):not(#p4c) > .ics-hero > .ics-hero-visual {
+  border: 0;
+  background:
+    radial-gradient(42% 40% at 50% 40%, rgb(255 225 163 / 0.12), transparent 70%),
+    radial-gradient(58% 54% at 50% 46%, transparent 52%, rgb(214 52 150 / 0.3) 64%, rgb(124 92 255 / 0.2) 74%, transparent 86%),
+    transparent;
+  box-shadow: none;
+}
+
+html[data-family="special"] body #top.rxs-page.ics-page:not(#p4a):not(#p4b):not(#p4c) > .ics-hero > .ics-hero-visual::before {
+  background:
+    radial-gradient(46% 50% at 50% 46%, transparent 58%, rgb(255 143 210 / 0.22) 66%, transparent 76%),
+    radial-gradient(30% 22% at 50% 96%, rgb(124 92 255 / 0.26), transparent 74%);
+}
+
+html[data-family="special"] body #top.rxs-page.ics-page:not(#p4a):not(#p4b):not(#p4c) > .ics-hero > .ics-hero-visual::after {
+  background: none;
+}
+
+html[data-family="special"] body #top.rxs-page.ics-page:not(#p4a):not(#p4b):not(#p4c) > .ics-hero .ics-hero-figure {
+  -webkit-mask-image: radial-gradient(54% 58% at 50% 44%, #000 60%, rgb(0 0 0 / 0.6) 78%, transparent 100%);
+  mask-image: radial-gradient(54% 58% at 50% 44%, #000 60%, rgb(0 0 0 / 0.6) 78%, transparent 100%);
+  filter: drop-shadow(0 0 32px rgb(214 52 150 / 0.28));
+}
+
+html[data-family="special"] body #top.rxs-page.mus-page:not(#p4a):not(#p4b):not(#p4c) > .mus-hero::before {
+  background:
+    radial-gradient(30% 40% at 28% 44%, rgb(255 150 60 / 0.34), rgb(255 118 40 / 0.12) 46%, transparent 74%),
+    radial-gradient(54% 66% at 28% 50%, rgb(255 190 120 / 0.07), transparent 72%),
+    radial-gradient(circle at 28% 46%, transparent 25%, rgb(255 204 134 / 0.1) 25.3%, transparent 26.2%),
+    radial-gradient(circle at 28% 46%, transparent 33%, rgb(55 198 192 / 0.07) 33.3%, transparent 34.2%),
+    radial-gradient(40% 54% at 80% 42%, rgb(55 198 192 / 0.08), transparent 72%),
+    #07101a;
+  -webkit-mask-image: linear-gradient(180deg, #000 82%, transparent);
+  mask-image: linear-gradient(180deg, #000 82%, transparent);
+}
+
+html[data-family="special"] body #top.rxs-page.mus-page:not(#p4a):not(#p4b):not(#p4c) > .mus-hero .mus-hero-visual::before {
+  content: "";
+  position: absolute;
+  inset: 2% 4% 10%;
+  border-radius: 50%;
+  background: radial-gradient(closest-side at 50% 36%, rgb(255 168 80 / 0.42), rgb(255 120 40 / 0.14) 52%, transparent 100%);
+  pointer-events: none;
+}
+
+html[data-family="special"] body #top.rxs-page.mus-page:not(#p4a):not(#p4b):not(#p4c) > .mus-hero .mus-hero-bands {
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+  -webkit-mask-image: radial-gradient(56% 56% at 50% 46%, #000 62%, rgb(0 0 0 / 0.55) 80%, transparent 100%);
+  mask-image: radial-gradient(56% 56% at 50% 46%, #000 62%, rgb(0 0 0 / 0.55) 80%, transparent 100%);
+}
 /* ===== /P4 page details ===== */

@@ -2410,3 +2410,157 @@ html[data-family="special"] body #top.rxs-page.fst-page:not(#p4a):not(#p4b):not(
 }
 
 /* ===== /P4 closing cluster ===== */
+
+/* ===== P4 page details ===== */
+/* Final Stage hero: an ink-navy ground with thin bright prism arcs, a bottom
+   vignette and a reflective floor (static paint; the arcs are the page's own). */
+html[data-family="special"] body #top.rxs-page.fst-page:not(#p4a):not(#p4b):not(#p4c) > .fst-hero {
+  background:
+    radial-gradient(54% 52% at 70% 40%, rgb(60 82 190 / 0.26), transparent 72%),
+    radial-gradient(40% 46% at 18% 46%, rgb(241 217 164 / 0.08), transparent 70%),
+    linear-gradient(180deg, #0b1430 0%, #08112a 46%, #07101a 78%, #04070d 100%);
+}
+
+html[data-family="special"] body #top.rxs-page.fst-page:not(#p4a):not(#p4b):not(#p4c) > .fst-hero::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background:
+    linear-gradient(180deg, transparent 58%, rgb(3 5 10 / 0.72) 100%),
+    radial-gradient(120% 70% at 50% 100%, transparent 52%, rgb(3 5 10 / 0.6) 100%);
+  pointer-events: none;
+}
+
+html[data-family="special"] body #top.rxs-page.fst-page:not(#p4a):not(#p4b):not(#p4c) > .fst-hero > .rxs-hero-ambient > i:nth-child(2) {
+  background:
+    radial-gradient(118% 106% at 14% 110%, transparent 66.3%, rgb(255 226 170 / 0.85) 66.55%, rgb(122 232 255 / 0.7) 66.85%, transparent 67.2%),
+    radial-gradient(138% 124% at 14% 110%, transparent 74.1%, rgb(122 232 255 / 0.62) 74.3%, rgb(176 150 255 / 0.5) 74.6%, transparent 74.9%),
+    radial-gradient(150% 132% at 96% 118%, transparent 71.2%, rgb(241 217 164 / 0.42) 71.35%, rgb(255 143 210 / 0.3) 71.6%, transparent 71.9%),
+    radial-gradient(118% 106% at 14% 110%, transparent 64%, rgb(122 232 255 / 0.08) 66.6%, transparent 70%);
+  filter: none;
+}
+
+html[data-family="special"] body #top.rxs-page.fst-page:not(#p4a):not(#p4b):not(#p4c) > .fst-hero > .rxs-hero-ambient > i:first-child {
+  background:
+    linear-gradient(180deg, rgb(241 217 164 / 0.22), rgb(127 230 255 / 0.06) 1px, transparent 1.5px),
+    linear-gradient(180deg, rgb(215 198 250 / 0.1), transparent 60%),
+    radial-gradient(60% 120% at 50% 0%, rgb(241 217 164 / 0.14), transparent 70%),
+    repeating-linear-gradient(90deg, rgb(170 178 220 / 0.07) 0 1px, transparent 1px 96px),
+    linear-gradient(180deg, #0a1224, #05080f);
+}
+
+html[data-family="special"] body #top.rxs-page.fst-page:not(#p4a):not(#p4b):not(#p4c) > .fst-hero h1 {
+  font-weight: 800;
+  font-feature-settings: "palt" 1, "kern" 1;
+  letter-spacing: 0.02em;
+  line-height: 1.1;
+  line-break: strict;
+}
+
+@media (max-width: 680.98px) {
+  html[data-family="special"] body #top.rxs-page.fst-page:not(#p4a):not(#p4b):not(#p4c) > .fst-hero h1 {
+    font-size: 40px;
+  }
+}
+
+/* Phones: the synopsis on the reading plate. */
+@media (max-width: 680.98px) {
+  html[data-family="special"] body #top.rxs-page.fst-page:not(#p4a):not(#p4b):not(#p4c) > #story .fst-story-layout {
+    box-sizing: border-box;
+    padding: 22px 18px 26px;
+    border: 1px solid rgb(215 198 250 / 0.22);
+    border-radius: 22px;
+    background:
+      radial-gradient(120% 60% at 0% 0%, rgb(215 198 250 / 0.1), transparent 62%),
+      radial-gradient(90% 50% at 100% 100%, rgb(241 217 164 / 0.07), transparent 66%),
+      linear-gradient(180deg, rgb(18 26 44 / 0.9), rgb(9 14 26 / 0.92));
+    box-shadow:
+      inset 0 1px 0 rgb(255 255 255 / 0.14),
+      inset 0 0 0 1px rgb(255 255 255 / 0.03),
+      0 28px 56px -30px rgb(0 0 0 / 0.92);
+  }
+}
+
+/* The form cards: the art fills each card from its top edge. */
+html[data-family="special"] body #top.rxs-page.fst-page:not(#p4a):not(#p4b):not(#p4c) > #riders .fst-pickup-visual {
+  overflow: hidden;
+  padding: 0;
+  border-radius: 18px 18px 0 0;
+}
+
+html[data-family="special"] body #top.rxs-page.fst-page:not(#p4a):not(#p4b):not(#p4c) > #riders .fst-pickup-visual > img {
+  display: block;
+  position: relative;
+  inset: auto;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  object-fit: cover;
+}
+
+/* The finale: the two forms stand either side of the closing line, lit
+   from the gold thread above it. */
+html[data-family="special"] body #top.rxs-page.fst-page:not(#p4a):not(#p4b):not(#p4c) > .fst-footer {
+  isolation: isolate;
+  overflow: hidden;
+}
+
+html[data-family="special"] body #top.rxs-page.fst-page:not(#p4a):not(#p4b):not(#p4c) > .fst-footer > .fst-finale-form {
+  position: absolute;
+  z-index: -1;
+  bottom: 0;
+  width: auto;
+  height: min(84%, 640px);
+  max-width: 25vw;
+  object-fit: contain;
+  object-position: 50% 100%;
+  pointer-events: none;
+  opacity: 0.86;
+  -webkit-mask-image: radial-gradient(50% 50% at 50% 50%, #000 50%, rgb(0 0 0 / 0.45) 76%, transparent 100%);
+  mask-image: radial-gradient(50% 50% at 50% 50%, #000 50%, rgb(0 0 0 / 0.45) 76%, transparent 100%);
+}
+
+html[data-family="special"] body #top.rxs-page.fst-page:not(#p4a):not(#p4b):not(#p4c) > .fst-footer > .fst-finale-form-a {
+  left: max(0px, calc(50% - 720px));
+}
+
+html[data-family="special"] body #top.rxs-page.fst-page:not(#p4a):not(#p4b):not(#p4c) > .fst-footer > .fst-finale-form-b {
+  right: max(0px, calc(50% - 720px));
+}
+
+html[data-family="special"] body #top.rxs-page.fst-page:not(#p4a):not(#p4b):not(#p4c) > .fst-footer > :not(.fst-finale-form) {
+  z-index: 1;
+}
+
+html[data-family="special"] body #top.rxs-page.fst-page:not(#p4a):not(#p4b):not(#p4c) > .fst-footer::before {
+  background-color: transparent;
+}
+
+html[data-family="special"] body #top.rxs-page.fst-page:not(#p4a):not(#p4b):not(#p4c) > .fst-footer {
+  background:
+    radial-gradient(34% 46% at 50% 34%, rgb(241 217 164 / 0.16), transparent 72%),
+    radial-gradient(26% 40% at 22% 64%, rgb(127 230 255 / 0.12), transparent 70%),
+    radial-gradient(26% 40% at 78% 64%, rgb(255 111 141 / 0.11), transparent 70%),
+    linear-gradient(180deg, #070c18 0%, #07101a 60%, #04070d 100%);
+}
+
+@media (max-width: 680.98px) {
+  html[data-family="special"] body #top.rxs-page.fst-page:not(#p4a):not(#p4b):not(#p4c) > .fst-footer > .fst-finale-form {
+    top: 24px;
+    bottom: auto;
+    height: auto;
+    width: 54vw;
+    max-width: none;
+    opacity: 0.6;
+  }
+
+  html[data-family="special"] body #top.rxs-page.fst-page:not(#p4a):not(#p4b):not(#p4c) > .fst-footer > .fst-finale-form-a {
+    left: -8vw;
+  }
+
+  html[data-family="special"] body #top.rxs-page.fst-page:not(#p4a):not(#p4b):not(#p4c) > .fst-footer > .fst-finale-form-b {
+    right: -8vw;
+  }
+}
+/* ===== /P4 page details ===== */
