@@ -8,13 +8,21 @@ import {
   REXONANCE_SUIT_SNAP,
 } from "../src/lib/rexonance-calls.ts";
 import {
+  layoutTeloborosRing,
+  TELOBOROS_ENTRY_ADVANCE,
   TELOBOROS_ENTRY_CALL_AT,
   TELOBOROS_ENTRY_CLOCK,
   TELOBOROS_ENTRY_END_MS,
+  TELOBOROS_ENTRY_FIGURE,
+  TELOBOROS_ENTRY_FLOW,
+  TELOBOROS_ENTRY_JET,
+  TELOBOROS_ENTRY_RING_STEP,
   TELOBOROS_ENTRY_SOURCES,
   TELOBOROS_ENTRY_TIMINGS,
   teloborosEntryCallUnits,
+  teloborosEntryPlane,
   teloborosEntryProgress,
+  teloborosEntryStations,
 } from "../src/lib/teloboros-entry.ts";
 import { TRANSFORMATION_CALL } from "../src/components/teloboros-saga/teloboros-record.ts";
 import {
@@ -102,6 +110,164 @@ test("the entry renderer, its engine and stylesheet are loaded on demand and war
   assert.match(sequence, /import\("@\/lib\/teloboros-rx-engine"\)/);
   assert.match(sequence, /mountTeloborosRxEngine\(host, \(\) => shown, window, \{ entry: true \}\)/);
   for (const source of TELOBOROS_ENTRY_SOURCES) assert.match(source, /^\/teloboros-rx-suit-20261203\//);
+});
+
+// Owner (2026-12-04): 「読み込み画面もFableを使って、今までにないデザインとアニメーションにして」.
+// 降着活字: the calls are the accretion disc; a beat relays the ring one station round.
+const STATIONS = teloborosEntryStations(TRANSFORMATION_CALL);
+const advance = (glyph) => TELOBOROS_ENTRY_ADVANCE[glyph] ?? 0.78;
+const SCREENS = [
+  [320, 568],
+  [390, 844],
+  [402, 714],
+  [844, 390],
+  [820, 1180],
+  [1440, 900],
+  [1920, 1080],
+];
+
+test("the ring's stations are the owner's five calls on their beats, the chant's units in turn", () => {
+  assert.equal(STATIONS.length, 7);
+  assert.deepEqual(
+    STATIONS.map((station) => station.call),
+    [0, 1, 2, 3, 3, 3, 4],
+  );
+  // Nothing but the owner's text, in order.
+  TRANSFORMATION_CALL.forEach((call, index) => {
+    assert.equal(
+      STATIONS.filter((station) => station.call === index)
+        .map((station) => station.text)
+        .join(""),
+      call,
+    );
+    assert.equal(STATIONS.find((station) => station.call === index).at, TELOBOROS_ENTRY_CALL_AT[index]);
+  });
+  for (let index = 1; index < STATIONS.length; index += 1) assert.ok(STATIONS[index].at > STATIONS[index - 1].at);
+  // The chant's last unit still has its share of the beat before the last call.
+  assert.ok(TELOBOROS_ENTRY_CALL_AT[4] - STATIONS[5].at >= 180);
+  // Every glyph of the calls has a recorded advance (the layout before the face is measured).
+  for (const glyph of new Set(TRANSFORMATION_CALL.join(""))) assert.ok(TELOBOROS_ENTRY_ADVANCE[glyph] > 0, glyph);
+});
+
+test("the stage follows from the screen alone and its near arc always ends inside it", () => {
+  for (const [width, height] of SCREENS) {
+    const plane = teloborosEntryPlane({ width, height });
+    assert.ok(plane.flat >= 0.3 && plane.flat <= 0.46, `${width}x${height} flat ${plane.flat}`);
+    assert.ok(plane.core > 0 && plane.core < plane.feet && plane.feet < height, `${width}x${height}`);
+    // The near arc (the calls' baseline), with the perspective's gain, is on the screen.
+    if (plane.flat > 0.3) assert.ok(plane.feet + plane.radius * plane.flat * 1.19 <= height * 0.95, `${width}x${height}`);
+    assert.equal(plane.tall, width <= 760 || height >= width);
+  }
+  // The same box the sheet gives the figure.
+  const css = read("src/styles-teloboros-entry.css");
+  const { wide, tall } = TELOBOROS_ENTRY_FIGURE;
+  assert.match(css, new RegExp(`\\.tbe-engine \\{[^}]*top: ${wide.top * 100}%;[^}]*height: ${wide.height * 100}%;`));
+  assert.match(
+    css,
+    new RegExp(
+      `@media \\(max-width: 760px\\), \\(orientation: portrait\\) \\{\\s*\\.tbe-engine \\{\\s*top: ${tall.top * 100}%;\\s*height: min\\(${tall.height * 100}%, ${tall.heightOfWidth * 100}vw\\);`,
+    ),
+  );
+});
+
+test("every call fits its arc, the chant reads whole on rings lined up inward, and the ring only turns one way", () => {
+  for (const [width, height] of SCREENS) {
+    const plane = teloborosEntryPlane({ width, height });
+    const maxArc = ((plane.tall ? 92 : 104) * Math.PI) / 180;
+    const layout = layoutTeloborosRing(STATIONS, advance, {
+      radius: plane.radius,
+      maxArc,
+      maxSize: plane.radius * (plane.tall ? 0.19 : 0.17),
+      lead: (0.84 / plane.flat) * 0.8,
+    });
+    STATIONS.forEach((station, index) => {
+      assert.ok(layout.half[index] * 2 <= maxArc + 1e-6, `${width}x${height} ${station.text}`);
+      assert.ok(layout.size[index] >= plane.radius * 0.07, `${width}x${height} ${station.text} ${layout.size[index]}`);
+      // Glyphs run in reading order, centred on the station.
+      const offsets = layout.glyph[index];
+      assert.equal(offsets.length, [...station.text].length);
+      for (let g = 1; g < offsets.length; g += 1) assert.ok(offsets[g] > offsets[g - 1]);
+      assert.ok(Math.abs(offsets[0] + offsets[offsets.length - 1]) < layout.half[index] * 0.5);
+      if (index > 0) assert.ok(layout.turn[index] > layout.turn[index - 1], "one way only");
+    });
+    // The chant: one size, three rings, the last on the calls' own.
+    assert.equal(layout.size[3], layout.size[4]);
+    assert.equal(layout.size[4], layout.size[5]);
+    assert.ok(layout.radius[3] < layout.radius[4] && layout.radius[4] < layout.radius[5]);
+    assert.equal(layout.radius[5], plane.radius);
+    assert.ok(layout.radius[3] > plane.radius * 0.45);
+    for (const index of [0, 1, 2, 6]) assert.equal(layout.radius[index], plane.radius);
+    assert.ok(Math.abs(layout.turn[1] - layout.turn[0] - TELOBOROS_ENTRY_RING_STEP) < 1e-9);
+  }
+});
+
+test("the charge has no number: the jet reaches the edge on the last call and the disc only turns faster", () => {
+  assert.equal(TELOBOROS_ENTRY_JET.length, TRANSFORMATION_CALL.length);
+  assert.equal(TELOBOROS_ENTRY_FLOW.length, TRANSFORMATION_CALL.length);
+  assert.equal(TELOBOROS_ENTRY_JET.at(-1), 1);
+  for (let index = 1; index < TELOBOROS_ENTRY_JET.length; index += 1) {
+    assert.ok(TELOBOROS_ENTRY_JET[index] > TELOBOROS_ENTRY_JET[index - 1]);
+    assert.ok(TELOBOROS_ENTRY_FLOW[index] > TELOBOROS_ENTRY_FLOW[index - 1]);
+  }
+});
+
+test("the loading screen is the compositor's: a beat writes styles once, a frame measures and allocates nothing", () => {
+  const sequence = read("src/components/teloboros-saga/teloboros-entry-sequence.tsx");
+  const stage = sequence.slice(sequence.indexOf("function mountStage("), sequence.indexOf("export function TeloborosEntrySequence"));
+  assert.ok(stage.length > 1500);
+  // Nothing is measured in the page: the stage follows from the screen's size.
+  for (const banned of ["getBoundingClientRect", "offsetWidth", "offsetHeight", "clientWidth", "getComputedStyle"])
+    assert.ok(!sequence.includes(banned), banned);
+  // The relay returns early when the station has not changed.
+  assert.match(stage, /station\(index: number\) \{\s+if \(index === shown\) return;/);
+  // The frame: one loop over the stations, one call; no closures, no queries.
+  const frame = sequence.slice(sequence.indexOf("const frame = (now: number) => {"), sequence.indexOf("const visibility = () => {"));
+  // (And the stage never holds the suit-up: a relay that throws drops the stage, the clock runs on.)
+  assert.match(frame, /if \(relayed && stageRef\.current\) \{\s+try \{\s+stageRef\.current\.station\(station\);\s+\} catch \{\s+stageRef\.current = null;\s+\}\s+\}/);
+  assert.match(sequence, /try \{\s+stage = mountStage\(layer\);\s+\} catch \{\s+stage = null;\s+\}/);
+  const relay = frame.slice(frame.indexOf("let station = 0;"), frame.indexOf("relayed = true;"));
+  for (const banned of ["=>", "querySelector", "forEach", ".map(", "[...", "style."]) assert.ok(!relay.includes(banned), banned);
+  // The turning is one animation, sped on the call; the canvases are drawn ahead, once.
+  assert.match(stage, /const lap = FLOW_TURN_MS \/ TELOBOROS_ENTRY_FLOW\[now\.call\];/);
+  // (A rate other than 1, or a keyframe that leaves a property out, takes an animation off the compositor in WebKit.)
+  assert.ok(!stage.includes("updatePlaybackRate") && !stage.includes("playbackRate"));
+  assert.match(stage, /\{ transform: at\(0\.2\), opacity: 1, offset: 0\.2 \},/);
+  assert.match(read("src/components/load-gate.tsx"), /import\("@\/lib\/teloboros-entry-stage"\)\s*\.then\(\(\{ warmTeloborosEntryStage \}\) => warmTeloborosEntryStage\(\)\)/);
+  const art = read("src/lib/teloboros-entry-stage.ts");
+  assert.match(art, /if \(kept\?\.key === key\) return kept;/);
+  assert.ok(!art.includes("requestAnimationFrame"));
+  // The sheet moves transforms and opacity only.
+  const css = read("src/styles-teloboros-entry.css");
+  for (const [, list] of css.matchAll(/transition:\s*([^;]+);/g)) {
+    for (const part of list.split(/,(?![^(]*\))/)) assert.match(part.trim(), /^(transform|opacity)\s/, part);
+  }
+  for (const [, name, body] of css.matchAll(/@keyframes ([\w-]+) \{([\s\S]*?)\n\}/g)) {
+    for (const [, property] of body.matchAll(/^\s{4}([a-z-]+):/gm)) assert.ok(["transform", "opacity"].includes(property), `${name}: ${property}`);
+  }
+  for (const banned of ["filter", "clip-path", "mask", "box-shadow", "text-shadow", "infinite"]) assert.ok(!css.includes(banned), banned);
+});
+
+test("nothing but the calls is written on the cover, and the still tiers are wordless too", () => {
+  const sequence = read("src/components/teloboros-saga/teloboros-entry-sequence.tsx");
+  const jsx = sequence.slice(sequence.lastIndexOf("  return (\n    <div"));
+  // The only text children are the calls' own glyphs.
+  assert.match(jsx, /\{\[\.\.\.unit\]\.map\(\(glyph, glyphIndex\) => \(\s+<span key=\{glyphIndex\} className="tbe-glyph">\s+\{glyph\}\s+<\/span>/);
+  assert.match(jsx, /className=\{"tbe-entry tbe-quasar is-" \+ phase\}[\s\S]*?aria-hidden="true"/);
+  for (const [, text] of jsx.replace(/\{\/\*[\s\S]*?\*\/\}/g, "").replace(/=>\s*\(/g, "").matchAll(/>([^<>{}]+)</g)) assert.equal(text.trim(), "", text);
+  const css = read("src/styles-teloboros-entry.css");
+  for (const [, content] of css.matchAll(/content:\s*([^;]+);/g)) assert.equal(content.trim(), '""');
+  // Without its sheet the decoration is not shown at all; the arrival waits only a moment for it.
+  assert.equal((jsx.match(/hidden=\{!styled\}/g) ?? []).length, 6);
+  assert.match(sequence, /const ARRIVAL_WAIT_MS = (\d+);/);
+  assert.ok(Number(sequence.match(/const ARRIVAL_WAIT_MS = (\d+);/)[1]) <= 200);
+  // Reduced motion and economy: the still plane instead of the generic dive's mark and captions.
+  const gate = read("src/components/load-gate.tsx");
+  assert.match(gate, /\) : variant === "teloboros" \? \([\s\S]{0,400}<TeloborosStillStage \/>/);
+  assert.match(gate, /style=\{metaUnitas \|\| extreme \|\| variant === "teloboros" \? DIVE_STATUS_HIDDEN : undefined\}/);
+  assert.match(gate, /import \{ TeloborosStillStage \} from "@\/components\/teloboros-saga\/teloboros-entry-still";/);
+  const still = read("src/components/teloboros-saga/teloboros-entry-still.tsx");
+  assert.match(still, /<span aria-hidden="true" style=\{TELOBOROS_STILL_STAGE\}>/);
+  assert.ok(!/<text|animate|>[^<>{}\s][^<>{}]*</.test(still));
 });
 
 // Owner (2026-12-03): 「ウルトラへは宇宙の星々が集合する様なかっこいい壮大なエフェクトで」.
