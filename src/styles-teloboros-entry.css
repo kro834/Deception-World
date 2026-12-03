@@ -348,23 +348,27 @@ html body .load-gate.is-teloboros-dive.is-teloboros-calls {
 /* (From the first frame, fastest first: most of the screen is covered
    within a few frames of the press, and the halves settle shut.) */
 .tbe-quasar[data-arrive] .tbe-half.is-l {
-  animation: tbe-close-l 0.15s cubic-bezier(0.2, 0.8, 0.2, 1) backwards;
+  animation: tbe-close-l 0.1s cubic-bezier(0.1, 0.9, 0.2, 1) backwards;
 }
 .tbe-quasar[data-arrive] .tbe-half.is-r {
-  animation: tbe-close-r 0.15s cubic-bezier(0.2, 0.8, 0.2, 1) backwards;
+  animation: tbe-close-r 0.1s cubic-bezier(0.1, 0.9, 0.2, 1) backwards;
 }
 /* The skip control shows once the cover has landed (never afloat on the
    page that is leaving). */
 .tbe-quasar[data-arrive] ~ .tbe-skip {
-  animation: tbe-appear 0.12s linear 0.16s backwards;
+  animation: tbe-appear 0.1s linear 0.1s backwards;
 }
-/* (The stage comes up only once the halves have met: nothing of it is ever
-   seen over the page that is leaving.) */
-.tbe-quasar[data-arrive] :is(.tbe-back, .tbe-front, .tbe-jets, .tbe-engine) {
-  animation: tbe-appear 0.12s linear 0.15s backwards;
+/* (The stage comes up only once the halves have met — they are shut within
+   five frames — so nothing of it is ever seen over the page that is leaving;
+   the ring of calls first, so the first call has its beat.) */
+.tbe-quasar[data-arrive] :is(.tbe-back, .tbe-jets, .tbe-engine) {
+  animation: tbe-appear 0.1s linear 0.085s backwards;
+}
+.tbe-quasar[data-arrive] .tbe-front {
+  animation: tbe-appear 0.05s linear 0.085s backwards;
 }
 .tbe-quasar[data-arrive] .tbe-seam {
-  animation: tbe-spark 0.4s cubic-bezier(0.3, 0, 0.2, 1) 0.13s backwards;
+  animation: tbe-spark 0.4s cubic-bezier(0.3, 0, 0.2, 1) 0.08s backwards;
 }
 
 /* ── The reveal: the jet opens the page. The whole cover gives way as one

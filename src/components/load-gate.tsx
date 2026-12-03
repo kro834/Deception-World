@@ -2588,10 +2588,13 @@ export function LoadGateProvider({ children }: { children: ReactNode }) {
         teloborosPlayback={gate.teloborosPlayback}
         onSkip={skipDecoration}
       />
-      {/* (S-Quasar: its entry keeps its own control to the end, and its still
-          tiers' cover is a crossfade of a fifth of a second — no second pill
-          appears, wider, to outlive the cover. Escape still skips.) */}
-      {gate.active && !decorationSkipped && !entryHasSkip && gate.variant !== "teloboros" && (
+      {/* (S-Quasar's entry keeps its own control to the end of the reveal:
+          no second, wider pill takes its place there. Its still tiers keep
+          the common control.) */}
+      {gate.active &&
+        !decorationSkipped &&
+        !entryHasSkip &&
+        !(gate.variant === "teloboros" && gate.scene?.tier === "full") && (
         <button className="route-decoration-skip" type="button" onClick={skipDecoration}>
           スキップ <kbd>Esc</kbd>
         </button>
