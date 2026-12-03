@@ -400,28 +400,14 @@ html[data-family="world"]:root
     main.site-shell.film-edition.mirage-edition
     > .world-annex
     .wa-chapter {
+    /* Design 1203: a seam that fades out at both ends and a low bloom under
+       it; no stroke at the top or the sides. */
     background:
-      var(--ws-prism) 0 100% / min(560px, 72%) 2px no-repeat,
-      linear-gradient(
-          270deg,
-          rgb(var(--sw-gold-rgb, 240 207 134) / 86%) 0%,
-          rgb(var(--sw-light-rgb) / 48%) 48%,
-          transparent 100%
-        )
-        100% 100% / min(280px, 34%) 1.5px no-repeat,
-      radial-gradient(
-          58% 100% at 18% 100%,
-          rgb(var(--sw-light-rgb) / 26%),
-          rgb(var(--ws-pink-rgb) / 18%) 46%,
-          transparent 100%
-        )
-        0 100% / min(680px, 84%) 32px no-repeat,
-      radial-gradient(
-          44% 100% at 92% 100%,
-          rgb(var(--sw-gold-rgb, 240 207 134) / 20%),
-          transparent 100%
-        )
-        100% 100% / min(320px, 40%) 22px no-repeat;
+      var(--world-prism-seam) 0 100% / 100% 1.5px no-repeat,
+      radial-gradient(46% 100% at 30% 100%, rgb(122 232 255 / 13%), transparent 100%) 0 100% /
+        100% 30px no-repeat,
+      radial-gradient(40% 100% at 72% 100%, rgb(255 120 205 / 9%), transparent 100%) 0 100% /
+        100% 24px no-repeat;
   }
 }
 

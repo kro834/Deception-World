@@ -989,17 +989,9 @@ html[data-family="world"]
     padding-inline-end: 1rem;
   }
 
-  /* Keep the first headline readable at the fold during its one-shot entrance. */
-  #story.story-section .story-heading h2[data-film-reveal] {
-    transform: none !important;
-    opacity: 1 !important;
-  }
-
-  /* This headline introduces the reading page while it is still at the fold. */
-  #story.story-section .story-heading [data-text-reveal="heading"] .tr-c {
-    animation: none;
-    color: inherit;
-  }
+  /* Design 1203: the poster now takes its full 2:3 on a phone, so the Story
+     headline no longer sits at the fold and types like every other heading
+     (the fold exemptions that held it still are gone). */
 }
 
 @media (forced-colors: active) {
@@ -1350,4 +1342,1079 @@ html[data-family="world"]
     text-shadow: none;
     border-color: ButtonBorder;
   }
+}
+
+/* ==========================================================================
+   Design 1203 (P1-world): /world at the Rexonance / S-Quasar bar.
+   Last sheet on the route, so these rules close the cascade. Paint, type and
+   plate material only: the ring numerals, the rider rail, the reveal and the
+   Rising sequence keep their geometry and timing. The pinned rules above stay
+   as written; these refine them.
+   ========================================================================== */
+
+/* ---------- Roles: one Latin voice per job ---------- */
+html[data-family="world"] main.site-shell.film-edition.mirage-edition {
+  /* Wordmarks, buttons and figures. */
+  --world-latin-display: "Oxanium", "Noto Sans JP", sans-serif;
+  /* Navigation and labels. */
+  --world-latin-etch: "Michroma", "Oxanium", "Noto Sans JP", sans-serif;
+  /* Plate material shared by the hero, the poster row and the annex. */
+  --world-plate-radius: 22px;
+  --world-plate-fill: linear-gradient(168deg, rgb(20 31 52 / 92%) 0%, rgb(9 15 29 / 96%) 58%, rgb(7 11 22 / 98%) 100%);
+  --world-plate-edge: linear-gradient(
+    132deg,
+    rgb(240 207 134 / 78%) 0%,
+    rgb(214 178 118 / 42%) 22%,
+    rgb(122 232 255 / 22%) 52%,
+    rgb(164 226 243 / 58%) 100%
+  );
+  --world-plate-sheen: inset 0 1px 0 rgb(255 255 255 / 12%);
+  --world-plate-drop: 0 28px 60px -28px rgb(1 4 12 / 92%), 0 2px 0 rgb(1 4 12 / 40%);
+  --world-prism-seam: linear-gradient(
+    90deg,
+    transparent 0%,
+    rgb(207 216 227 / 70%) 9%,
+    rgb(122 232 255 / 86%) 26%,
+    rgb(255 120 205 / 78%) 52%,
+    rgb(240 207 134 / 86%) 76%,
+    transparent 100%
+  );
+}
+
+/* Typesetting on the World's headings, navigation, buttons and labels. */
+html[data-family="world"]
+  main.site-shell.film-edition.mirage-edition
+  :is(h1, h2, h3, .topbar nav a, button, .primary-action, .text-action, .wa-no, .wa-episode-head) {
+  font-feature-settings: "palt" 1, "kern" 1;
+  line-break: strict;
+}
+
+html[data-family="world"] main.site-shell.film-edition.mirage-edition :is(h1, h2, h3) {
+  text-wrap: balance;
+}
+
+/* ---------- 1. Hero: the Japanese line leads ---------- */
+html[data-family="world"] #top.world-artwork-hero .world-stage-identity {
+  margin-bottom: clamp(14px, 1.6vw, 26px);
+  padding-top: 14px;
+}
+
+html[data-family="world"] #top.world-artwork-hero .world-stage-identity .anime-work-title > span {
+  color: #ecd6ab;
+  font-size: clamp(12px, 0.95vw, 14px);
+  letter-spacing: 0.08em;
+  font-feature-settings: "palt" 1, "kern" 1;
+}
+
+/* DECEPTION WORLD steps down to a label: the wordmark face, wide tracking. */
+html[data-family="world"] #top.world-artwork-hero .world-stage-identity .anime-work-title > b {
+  margin-top: 8px;
+  font-family: var(--world-latin-display);
+  font-size: clamp(13px, 1.1vw, 17px);
+  font-weight: 700;
+  line-height: 1.3;
+  letter-spacing: 0.32em;
+}
+
+html[data-family="world"] #top.world-artwork-hero .world-stage-copy {
+  container-type: inline-size;
+  min-width: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: none;
+  box-shadow: none;
+}
+
+/* The headline: Zen Kaku Gothic New 700, set tight, scaled to the column. The
+   nine-glyph second line (欺瞞でできている。) sets at 9em untracked (this
+   face has no proportional kana), so 100cqi / 9.08 holds it on one line
+   from 720px (86px at 1440); phones keep the 100cqi / 9.6 guard. */
+html[data-family="world"] #top.world-artwork-hero .world-stage-copy h1 {
+  margin: 0 0 clamp(22px, 2.4vw, 40px);
+  color: #f6f3ee;
+  font-family: "Zen Kaku Gothic New", "Hiragino Sans", sans-serif;
+  font-size: min(clamp(40px, 6vw, 96px), 100cqi / 9.08);
+  font-weight: 700;
+  line-height: 1.12;
+  letter-spacing: 0;
+  font-feature-settings: "palt" 1, "kern" 1;
+}
+
+html[data-family="world"] #top.world-artwork-hero .world-stage-copy h1 > span {
+  margin-bottom: 0.06em;
+}
+
+/* On the plate a tight shadow is enough to lift the type. */
+html[data-family="world"] #top.world-artwork-hero .world-stage-copy h1,
+html[data-family="world"] #top.world-artwork-hero .world-stage-copy h1 > :is(span, strong) {
+  text-shadow: 0 2px 10px rgb(3 6 14 / 50%);
+}
+
+/* 欺瞞: a prism fill on the leaf only, so the reveal and scan spans keep
+   their own paint. */
+html[data-family="world"] #top.world-artwork-hero .world-stage-copy h1 .mr-redact {
+  color: #ffe9f1;
+  background: linear-gradient(100deg, #bff2ff 0%, #7ae8ff 26%, #ff9fd6 58%, #f3d18c 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  -webkit-text-fill-color: transparent;
+  text-shadow: none;
+}
+
+html[data-family="world"] #top.world-artwork-hero .world-stage-copy h1 .mr-redact::after {
+  -webkit-text-fill-color: initial;
+  height: 3px;
+  border-radius: 2px;
+  background: linear-gradient(90deg, #7ae8ff, #ff9fd6 50%, #f0cf86);
+}
+
+/* Buttons speak the display face. */
+html[data-family="world"]
+  #top.world-artwork-hero
+  .world-stage-actions
+  :is(.primary-action, .text-action) {
+  font-family: var(--world-latin-display);
+  font-weight: 700;
+  letter-spacing: 0.16em;
+}
+
+html[data-family="world"] #top.world-artwork-hero .world-stage-actions .primary-action.ios26-glass {
+  box-shadow:
+    inset 0 1px 0 rgb(255 255 255 / 70%),
+    0 14px 34px -16px rgb(122 232 255 / 80%),
+    0 0 0 1px rgb(255 255 255 / 22%) !important;
+}
+
+/* The lead hangs its rule in the gutter, so the identity, the headline and
+   the lead's words share one left edge. */
+html[data-family="world"] #top.world-artwork-hero .world-stage-context {
+  margin-top: clamp(20px, 2.4vw, 36px);
+  border-inline-start: 0;
+  padding-inline-start: 0;
+  position: relative;
+}
+
+html[data-family="world"] #top.world-artwork-hero .world-stage-context::before {
+  position: absolute;
+  inset: 0.3em auto 0.3em calc(-1 * clamp(12px, 1.2vw, 20px));
+  width: 2px;
+  border-radius: 2px;
+  content: "";
+  background: linear-gradient(180deg, #f0cf86, rgb(122 232 255 / 70%));
+}
+
+html[data-family="world"] #top.world-artwork-hero .world-stage-lead {
+  max-width: 40em;
+  color: #d3deeb;
+  font-size: clamp(14px, 1.15vw, 17px);
+  line-height: 1.9;
+  text-wrap: pretty;
+}
+
+@media (max-width: 719px) {
+  html[data-family="world"] #top.world-artwork-hero .world-stage-identity {
+    margin-bottom: 14px;
+  }
+
+  html[data-family="world"] #top.world-artwork-hero .world-stage-copy h1 {
+    margin-bottom: 18px;
+    font-size: min(40px, 100cqi / 9.6);
+  }
+
+  /* On a phone the rule stays inside the gutter. */
+  html[data-family="world"] #top.world-artwork-hero .world-stage-context {
+    padding-inline-start: 14px;
+  }
+
+  html[data-family="world"] #top.world-artwork-hero .world-stage-context::before {
+    left: 0;
+  }
+}
+
+@media (max-height: 540px) and (orientation: landscape) {
+  html[data-family="world"] #top.world-artwork-hero .world-stage-copy h1 {
+    font-size: min(clamp(26px, 4.2vw, 40px), 100cqi / 9.6);
+  }
+}
+
+/* ---------- 3. Chapter strips: a prism seam, no frame ---------- */
+/* The strip keeps its 1px transparent border (the ring numeral's box does
+   not move); only the paint changes: no top or side strokes, no box shadow,
+   a seam that fades out at both ends and a low bloom under it. */
+html[data-family="world"]:root
+  body
+  main.site-shell.film-edition.mirage-edition
+  > section
+  > .section-index,
+html[data-family="world"]:root body main.site-shell.film-edition.mirage-edition .wa-chapter {
+  border-color: transparent;
+  /* The seam itself is painted by the slate rule in styles-world-special.css. */
+  box-shadow: none;
+}
+
+@media (forced-colors: active) {
+  html[data-family="world"] #top.world-artwork-hero .world-stage-copy h1 .mr-redact {
+    -webkit-text-fill-color: currentColor;
+    background: none;
+    filter: none;
+  }
+}
+
+/* ---------- 2. One plate for the title column ---------- */
+/* Anything framed is a plate. The identity, the headline, the actions and the
+   lead sit in one rounded plate that bleeds into the gutter and the gap, so
+   the headline's column (its container) keeps its full width. */
+html[data-family="world"]:root
+  body
+  main.site-shell.film-edition.mirage-edition
+  #top.world-artwork-hero
+  .artwork-stage__information {
+  --world-plate-bleed: clamp(12px, calc(5.4vw - 44px), 34px);
+  position: relative;
+  margin-inline: calc(-1 * var(--world-plate-bleed));
+  padding: clamp(24px, 2.6vw, 40px) var(--world-plate-bleed) clamp(26px, 2.8vw, 42px);
+  border: 1px solid transparent;
+  border-radius: 24px;
+  background:
+    radial-gradient(70% 56% at 0% 0%, rgb(240 207 134 / 9%), transparent 72%) padding-box,
+    radial-gradient(60% 70% at 100% 100%, rgb(122 232 255 / 8%), transparent 70%) padding-box,
+    linear-gradient(162deg, rgb(19 29 48 / 78%) 0%, rgb(9 15 28 / 84%) 62%, rgb(7 11 21 / 90%) 100%) padding-box,
+    var(--world-plate-edge) border-box;
+  box-shadow:
+    var(--world-plate-sheen),
+    inset 0 0 0 1px rgb(255 255 255 / 2%),
+    0 34px 70px -34px rgb(1 4 12 / 95%);
+}
+
+@media (max-width: 719px) {
+  html[data-family="world"]:root
+    body
+    main.site-shell.film-edition.mirage-edition
+    #top.world-artwork-hero
+    .artwork-stage__information {
+    --world-plate-bleed: 8px;
+    padding: 20px 16px 22px;
+    border-radius: 20px;
+  }
+
+  html[data-family="world"]:root
+    body
+    main.site-shell.film-edition.mirage-edition
+    #top.world-artwork-hero
+    .artwork-stage__information {
+    margin-inline: -4px;
+  }
+}
+
+/* ---------- 4a. Poster: a framed print, then one segmented row ---------- */
+html[data-family="world"] #top.world-artwork-hero .world-poster-media {
+  border-radius: 20px;
+}
+
+html[data-family="world"] #top.world-artwork-hero .world-poster-media::before {
+  border-radius: 14px;
+}
+
+html[data-family="world"]:root
+  body
+  main.site-shell.film-edition.mirage-edition
+  #top.world-artwork-hero
+  .world-stage-controls {
+  flex-wrap: nowrap;
+  align-items: center;
+  gap: 2px;
+  min-height: 54px;
+  margin-top: 12px;
+  padding: 4px;
+  border: 1px solid transparent;
+  border-radius: 999px;
+  background:
+    radial-gradient(80% 120% at 50% 0%, rgb(122 232 255 / 10%), transparent 70%) padding-box,
+    linear-gradient(180deg, rgb(20 31 50 / 96%), rgb(9 15 27 / 98%)) padding-box,
+    var(--world-plate-edge) border-box;
+  box-shadow:
+    var(--world-plate-sheen),
+    0 18px 40px -24px rgb(1 4 12 / 90%);
+}
+
+html[data-family="world"]:root
+  body
+  main.site-shell.film-edition.mirage-edition
+  #top.world-artwork-hero
+  .world-stage-controls
+  .world-stage-control-cluster {
+  flex: 1 1 auto;
+  flex-wrap: nowrap;
+  justify-content: flex-start;
+  gap: 2px;
+  min-width: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: none;
+  box-shadow: none;
+}
+
+html[data-family="world"]:root
+  body
+  main.site-shell.film-edition.mirage-edition
+  #top.world-artwork-hero
+  .world-stage-controls
+  :is(.poster-shuffle, .poster-reset, .poster-lock) {
+  flex: none;
+  min-width: 44px;
+  min-height: 44px;
+  padding-inline: 10px;
+  gap: 6px;
+  border: 0;
+  border-radius: 999px;
+  font-family: var(--world-latin-display);
+}
+
+html[data-family="world"]:root
+  body
+  main.site-shell.film-edition.mirage-edition
+  #top.world-artwork-hero
+  .world-stage-controls
+  .poster-shuffle {
+  background: linear-gradient(180deg, rgb(122 232 255 / 18%), rgb(122 232 255 / 8%)) !important;
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 14%), inset 0 0 0 1px rgb(122 232 255 / 22%) !important;
+}
+
+html[data-family="world"]:root
+  body
+  main.site-shell.film-edition.mirage-edition
+  #top.world-artwork-hero
+  .world-stage-controls
+  :is(.poster-shuffle, .poster-reset, .poster-lock)
+  b {
+  font-family: var(--world-latin-display);
+  font-size: 12px !important;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  white-space: nowrap;
+}
+
+html[data-family="world"]:root
+  body
+  main.site-shell.film-edition.mirage-edition
+  #top.world-artwork-hero
+  .world-stage-controls
+  output {
+  flex: none;
+  align-self: stretch;
+  display: inline-flex;
+  align-items: center;
+  margin-inline-start: auto;
+  padding: 0 12px 0 10px;
+  border-inline-start: 1px solid rgb(164 226 243 / 18%);
+  color: #f0d8a8;
+  font-family: var(--world-latin-display);
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+}
+
+/* A narrow row keeps the words and drops the two redundant glyphs. */
+@container world-poster-controls (max-width: 400px) {
+  html[data-family="world"]:root
+    body
+    main.site-shell.film-edition.mirage-edition
+    #top.world-artwork-hero
+    .world-stage-controls
+    :is(.poster-reset, .poster-lock)
+    > span[aria-hidden="true"] {
+    display: none;
+  }
+
+  html[data-family="world"]:root
+    body
+    main.site-shell.film-edition.mirage-edition
+    #top.world-artwork-hero
+    .world-stage-controls
+    :is(.poster-shuffle, .poster-reset, .poster-lock) {
+    padding-inline: 9px;
+    gap: 5px;
+  }
+
+  html[data-family="world"]:root
+    body
+    main.site-shell.film-edition.mirage-edition
+    #top.world-artwork-hero
+    .world-stage-controls
+    :is(.poster-shuffle, .poster-reset, .poster-lock)
+    b,
+  html[data-family="world"]:root
+    body
+    main.site-shell.film-edition.mirage-edition
+    #top.world-artwork-hero
+    .world-stage-controls
+    output {
+    font-size: 11px !important;
+    letter-spacing: 0.04em;
+  }
+
+  html[data-family="world"]:root
+    body
+    main.site-shell.film-edition.mirage-edition
+    #top.world-artwork-hero
+    .world-stage-controls
+    output {
+    padding: 0 10px 0 8px;
+  }
+}
+
+/* The narrowest phones keep the row as one plate in two lines (the row
+   itself is the container, so its own wrap follows the viewport). */
+@media (max-width: 359px) {
+  html[data-family="world"]:root
+    body
+    main.site-shell.film-edition.mirage-edition
+    #top.world-artwork-hero
+    .world-stage-controls {
+    flex-wrap: wrap;
+    border-radius: 26px;
+  }
+}
+
+@container world-poster-controls (max-width: 330px) {
+  html[data-family="world"]:root
+    body
+    main.site-shell.film-edition.mirage-edition
+    #top.world-artwork-hero
+    .world-stage-controls
+    .world-stage-control-cluster {
+    flex: 1 1 100%;
+    justify-content: space-between;
+  }
+
+  html[data-family="world"]:root
+    body
+    main.site-shell.film-edition.mirage-edition
+    #top.world-artwork-hero
+    .world-stage-controls
+    output {
+    min-height: 40px;
+    border-inline-start: 0;
+  }
+
+  html[data-family="world"]:root
+    body
+    main.site-shell.film-edition.mirage-edition
+    #top.world-artwork-hero
+    .world-stage-controls
+    :is(.poster-shuffle, .poster-reset, .poster-lock) {
+    flex: none;
+  }
+}
+
+/* ---------- 4b. Phones: the poster takes its own 2:3 at full width ---------- */
+@media (max-width: 719px) and (orientation: portrait) {
+  html[data-family="world"] #top.world-artwork-hero .artwork-stage__visual {
+    container-type: inline-size;
+  }
+
+  html[data-family="world"] #top.world-artwork-hero .artwork-stage__aperture {
+    height: calc((100cqi - 2 * var(--poster-mat, 10px)) * 1.5 + 2 * var(--poster-mat, 10px));
+  }
+
+  html[data-family="world"] #top.world-artwork-hero .world-poster-media {
+    --poster-mat: 10px;
+  }
+
+  /* The print fills its 2:3 mat instead of keeping its intrinsic size. */
+  html[data-family="world"] #top.world-artwork-hero .world-stage-image {
+    width: 100%;
+    height: 100%;
+  }
+}
+
+/* ---------- 4c. Phone nav: the 820 capsule, scaled down ---------- */
+html[data-family="world"]:root
+  body
+  main.site-shell.film-edition.mirage-edition
+  > header.topbar
+  > .world-section-nav {
+  border-radius: 999px;
+}
+
+@media (max-width: 760px) {
+  html[data-family="world"]:root
+    body
+    main.site-shell.film-edition.mirage-edition
+    > header.topbar
+    > .world-section-nav {
+    counter-reset: dw-chapter;
+    padding-inline: 4px;
+  }
+
+  html[data-family="world"]:root
+    body
+    main.site-shell.film-edition.mirage-edition
+    > header.topbar
+    > .world-section-nav
+    > a {
+    counter-increment: dw-chapter;
+    display: inline-flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 2px;
+    min-height: 44px;
+    padding: 0 8px;
+    font-family: var(--world-latin-etch);
+    font-size: 10px;
+    font-weight: 400;
+    line-height: 1;
+    letter-spacing: 0.04em;
+  }
+
+  html[data-family="world"]:root
+    body
+    main.site-shell.film-edition.mirage-edition
+    > header.topbar
+    > .world-section-nav
+    > a::before {
+    content: counter(dw-chapter, decimal-leading-zero);
+    color: rgb(122 232 255 / 62%);
+    font-family: var(--world-latin-etch);
+    font-size: 8px;
+    letter-spacing: 0.08em;
+    font-variant-numeric: tabular-nums;
+  }
+
+  html[data-family="world"]:root
+    body
+    main.site-shell.film-edition.mirage-edition
+    > header.topbar
+    > .world-section-nav
+    > a[aria-current="location"]::before {
+    color: var(--mr-ice, #c9f4ff);
+  }
+}
+
+@media (max-width: 359px) {
+  html[data-family="world"]:root
+    body
+    main.site-shell.film-edition.mirage-edition
+    > header.topbar
+    > .world-section-nav {
+    padding-inline: 2px;
+  }
+
+  html[data-family="world"]:root
+    body
+    main.site-shell.film-edition.mirage-edition
+    > header.topbar
+    > .world-section-nav
+    > a {
+    padding: 0 3px;
+    font-size: 8.6px;
+    letter-spacing: 0.02em;
+  }
+}
+
+@media (max-width: 760px) and (forced-colors: active) {
+  html[data-family="world"]:root
+    body
+    main.site-shell.film-edition.mirage-edition
+    > header.topbar
+    > .world-section-nav
+    > a::before {
+    content: none;
+  }
+}
+
+/* ---------- 5. Annex 04-06 on the reference card material ---------- */
+/* The annex chapters (cast files, world files, archive log, glossary,
+   quotes) keep the verdigris as their tint, pulled toward the World's navy
+   and gold, so the green is an accent and not the ground. One plate
+   material throughout, no box inside a box. The :not(#dz-p1) step lifts
+   these above the earlier section sheets' doubled-id rules; the ring
+   sheet's five-id plate rule (overflow: hidden) needs one id more. */
+html[data-family="world"]:root
+  body
+  main.site-shell.film-edition.mirage-edition.mirage-edition
+  > .world-annex:is(#cast-roster, #world-brief, #episode-notes, #glossary, #quotes):not(#dz-p1) {
+  --wa-tint-rgb: 109 223 186;
+  --wa-gold-rgb: 240 207 134;
+  --wa-ice-rgb: 164 226 243;
+  --wa-plate-edge: linear-gradient(
+    140deg,
+    rgb(226 178 112 / 80%) 0%,
+    rgb(196 160 104 / 44%) 18%,
+    rgb(var(--wa-tint-rgb) / 34%) 48%,
+    rgb(var(--wa-ice-rgb) / 62%) 100%
+  );
+  --wa-plate-fill: linear-gradient(170deg, rgb(17 30 44 / 94%) 0%, rgb(10 19 30 / 96%) 55%, rgb(7 13 22 / 98%) 100%);
+  --wa-plate-glow: radial-gradient(70% 60% at 100% 0%, rgb(var(--wa-tint-rgb) / 11%), transparent 70%);
+  background:
+    radial-gradient(56% 560px at 100% 0, rgb(var(--wa-tint-rgb) / 9%), transparent 72%),
+    radial-gradient(48% 620px at 0 46%, rgb(var(--wa-gold-rgb) / 5%), transparent 72%),
+    radial-gradient(50% 520px at 82% 100%, rgb(122 232 255 / 6%), transparent 72%),
+    linear-gradient(172deg, #0b1722 0%, #08121c 48%, #060c15 100%);
+}
+
+/* The plates. */
+html[data-family="world"]:root
+  body
+  main.site-shell.film-edition.mirage-edition.mirage-edition
+  > .world-annex:is(#cast-roster, #world-brief, #episode-notes, #glossary, #quotes):not(#dz-p1)
+  :is(.wa-plate, .wa-glossary, .wr-record-index a, .wa-locations) {
+  border: 1px solid transparent;
+  border-radius: 20px;
+  background:
+    var(--wa-plate-glow) padding-box,
+    var(--wa-plate-fill) padding-box,
+    var(--wa-plate-edge) border-box;
+  box-shadow:
+    inset 0 1px 0 rgb(255 255 255 / 12%),
+    0 30px 64px -30px rgb(0 3 10 / 95%),
+    0 4px 14px -6px rgb(0 3 10 / 60%);
+}
+
+/* The world-files art is a framed print on the same edge. */
+@media (min-width: 1101px) {
+  html[data-family="world"]:root
+    body
+    main.site-shell.film-edition.mirage-edition.mirage-edition
+    > .world-annex#world-brief:not(#dz-p1)
+    .wa-brief-art {
+    border: 1px solid transparent;
+    border-radius: 20px;
+    background:
+      var(--wa-plate-fill) padding-box,
+      var(--wa-plate-edge) border-box;
+    box-shadow:
+      inset 0 1px 0 rgb(255 255 255 / 14%),
+      0 30px 64px -30px rgb(0 3 10 / 95%),
+      0 0 44px -18px rgb(var(--wa-tint-rgb) / 26%);
+  }
+}
+
+/* The episode plates clip without becoming a scroll container, so the art
+   beside the notes stays sticky while the synopsis is read. */
+html[data-family="world"]:not(#r):not(#r):not(#r):not(#r):not(#r):not(#dz-p1)
+  body
+  main.site-shell.film-edition.mirage-edition
+  > .world-annex#episode-notes
+  .wa-plate.wa-episode {
+  overflow: clip;
+}
+
+/* Inner boxes lose their hard frame and take a soft rounded wash. */
+html[data-family="world"]:root
+  body
+  main.site-shell.film-edition.mirage-edition.mirage-edition
+  > .world-annex:is(#cast-roster, #world-brief, #episode-notes, #glossary, #quotes):not(#dz-p1)
+  :is(.wa-plate, .wa-glossary)
+  .wa-quote {
+  border: 0;
+  /* Square on the rule side, so the gold rule stays straight. */
+  border-radius: 0 14px 14px 0;
+  background:
+    linear-gradient(90deg, rgb(var(--wa-gold-rgb) / 10%), rgb(var(--wa-tint-rgb) / 4%) 60%, transparent) padding-box;
+  box-shadow: inset 2px 0 0 rgb(var(--wa-gold-rgb) / 70%);
+}
+
+html[data-family="world"]:root
+  body
+  main.site-shell.film-edition.mirage-edition.mirage-edition
+  > .world-annex#cast-roster:not(#dz-p1)
+  .wa-profile
+  > summary {
+  border: 0;
+  border-radius: 14px;
+  background: rgb(var(--wa-ice-rgb) / 6%);
+  box-shadow: inset 0 0 0 1px rgb(var(--wa-ice-rgb) / 16%);
+  font-family: var(--world-latin-etch);
+  letter-spacing: 0.12em;
+}
+
+/* Annex section numbers: the outlined chapter numeral, one step smaller. */
+html[data-family="world"]:root
+  body
+  main.site-shell.film-edition.mirage-edition.mirage-edition
+  > .world-annex:is(#cast-roster, #world-brief, #episode-notes, #glossary, #quotes):not(#dz-p1)
+  .wa-heading
+  .wa-no {
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: none;
+  box-shadow: none;
+  color: transparent;
+  -webkit-text-stroke: 1px rgb(var(--wa-ice-rgb) / 80%);
+  font-family: var(--world-latin-display);
+  font-size: clamp(30px, 3vw, 44px);
+  font-weight: 700;
+  line-height: 1;
+  letter-spacing: 0.02em;
+  text-shadow: 0 0 26px rgb(var(--wa-tint-rgb) / 26%);
+}
+
+/* Annex titles: heavy gradient titles, one step below the chapter titles. */
+html[data-family="world"]:root
+  body
+  main.site-shell.film-edition.mirage-edition.mirage-edition
+  > .world-annex:is(#cast-roster, #world-brief, #episode-notes, #glossary, #quotes):not(#dz-p1)
+  .wa-heading
+  h2 {
+  width: fit-content;
+  max-width: 100%;
+  color: #eef6f8;
+  background: linear-gradient(100deg, #ffffff 0%, #c4effa 46%, #f0cf86 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  -webkit-text-fill-color: transparent;
+  font-size: clamp(30px, 3.4vw, 50px);
+  font-weight: 800;
+  line-height: 1.18;
+  letter-spacing: 0.01em;
+  text-shadow: none;
+  filter: drop-shadow(0 3px 18px rgb(0 0 0 / 55%));
+}
+
+/* Ledes: 15-16px on a 1.9 leading. */
+html[data-family="world"]:root
+  body
+  main.site-shell.film-edition.mirage-edition.mirage-edition
+  > .world-annex:is(#cast-roster, #world-brief, #episode-notes, #glossary, #quotes):not(#dz-p1)
+  .wa-inner
+  > .wa-prose,
+html[data-family="world"]:root
+  body
+  main.site-shell.film-edition.mirage-edition.mirage-edition
+  > .world-annex#quotes:not(#dz-p1)
+  .wa-transcript-toolbar
+  p {
+  color: #d5e2ea;
+  font-size: clamp(15px, 0.4vw + 13.6px, 16px);
+  line-height: var(--dw-lh-body, 1.9);
+  text-wrap: pretty;
+}
+
+/* Glossary register: pill glass with full-gold numerals. */
+html[data-family="world"]:root
+  body
+  main.site-shell.film-edition.mirage-edition.mirage-edition
+  > .world-annex#glossary:not(#dz-p1)
+  .wa-term-index
+  a {
+  min-height: 44px;
+  padding-inline: 16px 18px;
+  border: 1px solid transparent;
+  border-radius: 999px;
+  background:
+    linear-gradient(180deg, rgb(255 255 255 / 7%), rgb(255 255 255 / 2%)) padding-box,
+    linear-gradient(180deg, rgb(15 27 40 / 92%), rgb(8 15 25 / 96%)) padding-box,
+    linear-gradient(120deg, rgb(var(--wa-gold-rgb) / 60%), rgb(var(--wa-tint-rgb) / 30%) 55%, rgb(var(--wa-ice-rgb) / 50%)) border-box;
+  box-shadow:
+    inset 0 1px 0 rgb(255 255 255 / 10%),
+    0 8px 20px -14px rgb(0 0 0 / 90%);
+  color: #f3f7fb;
+}
+
+html[data-family="world"]:root
+  body
+  main.site-shell.film-edition.mirage-edition.mirage-edition
+  > .world-annex#glossary:not(#dz-p1)
+  .wa-term-index
+  a::before {
+  color: #f0cf86;
+  opacity: 1;
+  font-family: var(--world-latin-display);
+  font-weight: 700;
+}
+
+/* The glossary entries: terms set as gradient-free, bright headings. */
+html[data-family="world"]:root
+  body
+  main.site-shell.film-edition.mirage-edition.mirage-edition
+  > .world-annex#glossary:not(#dz-p1)
+  .wa-glossary
+  dt {
+  color: #f2e2bb;
+}
+
+/* Quotes: one glass list with hairline separators (from 700px; below it
+   the rail's cards are the plates). */
+@media (max-width: 699px) {
+  html[data-family="world"]:root
+    body
+    main.site-shell.film-edition.mirage-edition.mirage-edition
+    > .world-annex#quotes:not(#dz-p1)
+    .wa-quote-band
+    > li {
+    border: 1px solid transparent !important;
+    border-radius: 20px !important;
+    background:
+      var(--wa-plate-glow) padding-box,
+      var(--wa-plate-fill) padding-box,
+      var(--wa-plate-edge) border-box !important;
+    box-shadow:
+      inset 0 1px 0 rgb(255 255 255 / 12%),
+      0 24px 50px -28px rgb(0 3 10 / 95%) !important;
+  }
+
+  html[data-family="world"]:root
+    body
+    main.site-shell.film-edition.mirage-edition.mirage-edition
+    > .world-annex#quotes:not(#dz-p1)
+    .wa-quote-controls
+    button {
+    border-radius: 999px;
+  }
+
+  /* The rail's track carries no frame of its own around the cards. */
+  html[data-family="world"]:root
+    body
+    main.site-shell.film-edition.mirage-edition.mirage-edition
+    > .world-annex#quotes:not(#dz-p1)
+    .wa-quote-band {
+    border-color: transparent;
+    background: none;
+    box-shadow: none;
+  }
+}
+
+@media (min-width: 700px) {
+html[data-family="world"]:root
+  body
+  main.site-shell.film-edition.mirage-edition.mirage-edition
+  > .world-annex#quotes:not(#dz-p1)
+  .wa-quote-band {
+  border: 1px solid transparent;
+  border-radius: 22px;
+  background:
+    var(--wa-plate-glow) padding-box,
+    var(--wa-plate-fill) padding-box,
+    var(--wa-plate-edge) border-box;
+  box-shadow:
+    inset 0 1px 0 rgb(255 255 255 / 12%),
+    0 30px 64px -30px rgb(0 3 10 / 95%);
+}
+
+html[data-family="world"]:root
+  body
+  main.site-shell.film-edition.mirage-edition.mirage-edition
+  > .world-annex#quotes:not(#dz-p1)
+  .wa-quote-band
+  > li {
+  border: 0;
+  border-radius: 0;
+  background: none;
+  box-shadow: inset 0 -1px 0 rgb(var(--wa-ice-rgb) / 12%);
+}
+}
+
+html[data-family="world"]:root
+  body
+  main.site-shell.film-edition.mirage-edition.mirage-edition
+  > .world-annex#quotes:not(#dz-p1)
+  .wa-transcript-state {
+  color: #a9c9d6;
+  font-family: var(--world-latin-etch);
+  font-size: 12px;
+  letter-spacing: 0.1em;
+}
+
+/* The transcript toolbar's button joins the pill family. */
+html[data-family="world"]:root
+  body
+  main.site-shell.film-edition.mirage-edition.mirage-edition
+  > .world-annex#quotes:not(#dz-p1)
+  .wa-transcript-toolbar
+  button {
+  border: 1px solid rgb(var(--wa-gold-rgb) / 52%);
+  border-radius: 999px;
+  background: linear-gradient(180deg, rgb(var(--wa-gold-rgb) / 14%), rgb(var(--wa-gold-rgb) / 5%));
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 12%);
+  color: #f6e7c4;
+}
+
+html[data-family="world"]:root
+  body
+  main.site-shell.film-edition.mirage-edition.mirage-edition
+  > .world-annex#quotes:not(#dz-p1)
+  .wa-quote-band
+  > li {
+  padding-inline: clamp(16px, 2vw, 28px);
+}
+
+/* Glossary entries sit on the plate itself, not on a second panel. */
+html[data-family="world"]:root
+  body
+  main.site-shell.film-edition.mirage-edition.mirage-edition
+  > .world-annex#glossary:not(#dz-p1)
+  .wa-glossary
+  > div {
+  background: none;
+}
+
+@media (forced-colors: active) {
+  html[data-family="world"]:root
+    body
+    main.site-shell.film-edition.mirage-edition.mirage-edition
+    > .world-annex:is(#cast-roster, #world-brief, #episode-notes, #glossary, #quotes):not(#dz-p1)
+    .wa-heading
+    h2 {
+    -webkit-text-fill-color: currentColor;
+    background: none;
+    filter: none;
+  }
+
+  html[data-family="world"]:root
+    body
+    main.site-shell.film-edition.mirage-edition.mirage-edition
+    > .world-annex:is(#cast-roster, #world-brief, #episode-notes, #glossary, #quotes):not(#dz-p1)
+    .wa-heading
+    .wa-no {
+    color: CanvasText;
+    -webkit-text-stroke: 0;
+  }
+}
+
+/* ---------- 7. Ending: one row over the watermark, then the gate ---------- */
+/* The watermark sits whole at the foot of the credits, with BACK TO TOP
+   centred over it; the gate follows without a dead band, its ember glow
+   reaching up into the fuse. The gate keeps its hue, its rises, its
+   timeline and its flash budget; only its height and paint change. */
+html[data-family="world"]:root
+  body
+  main.site-shell.film-edition.mirage-edition
+  > footer {
+  padding-bottom: clamp(56px, 6vw, 88px);
+}
+
+html[data-family="world"]:root
+  body
+  main.site-shell.film-edition.mirage-edition
+  > footer
+  > .ws-billing {
+  bottom: clamp(4px, 0.5vw, 8px);
+  opacity: 0.9;
+}
+
+html[data-family="world"]:root
+  body
+  main.site-shell.film-edition.mirage-edition
+  > footer
+  > a[href="#top"] {
+  position: relative;
+  z-index: 1;
+  justify-self: center;
+  margin-top: clamp(28px, 3vw, 48px);
+  padding-inline: 22px 20px;
+  border: 1px solid transparent;
+  border-radius: 999px;
+  background:
+    linear-gradient(180deg, rgb(255 255 255 / 9%), rgb(255 255 255 / 2%)) padding-box,
+    linear-gradient(180deg, rgb(30 22 18 / 94%), rgb(14 10 9 / 96%)) padding-box,
+    linear-gradient(120deg, rgb(240 207 134 / 80%), rgb(255 171 102 / 40%) 50%, rgb(122 232 255 / 50%)) border-box;
+  box-shadow:
+    inset 0 1px 0 rgb(255 255 255 / 14%),
+    0 14px 34px -18px rgb(0 0 0 / 90%);
+  font-family: var(--world-latin-display);
+}
+
+html[data-family="world"]:root
+  body
+  main.site-shell.film-edition.mirage-edition.mirage-edition
+  > .rw-gate {
+  min-height: min(40svh, 360px);
+  padding-block: 40px calc(40px + env(safe-area-inset-bottom));
+  background:
+    radial-gradient(closest-side, rgb(34 139 34 / 26%), rgb(34 139 34 / 8%) 60%, transparent) 50% 50% / min(640px, 92%) 190px no-repeat,
+    radial-gradient(70% 90% at 50% 100%, rgb(34 139 34 / 22%), rgb(10 96 15 / 8%) 48%, transparent 78%),
+    radial-gradient(40% 60% at 50% 0%, rgb(240 207 134 / 7%), transparent 70%),
+    linear-gradient(180deg, #03050a 0%, #040306 40%, #0b0303 100%);
+}
+
+/* On a phone the control spans the width; the gate stays taller there so
+   the control comes to rest above the floating Zeus button. */
+@media (max-width: 767px) {
+  html[data-family="world"]:root
+    body
+    main.site-shell.film-edition.mirage-edition.mirage-edition
+    > .rw-gate {
+    min-height: min(62svh, 560px);
+  }
+}
+
+/* The control's material: the same ember, a gold-to-green rim, a bevel of
+   light along the top and a sheen above the label band. */
+html[data-family="world"]:root
+  body
+  main.site-shell.film-edition.mirage-edition.mirage-edition
+  > .rw-gate
+  .rw-gate-button:not(:focus-visible) {
+  --rw-rim: rgb(196 210 128 / 0.72);
+}
+
+html[data-family="world"]:root
+  body
+  main.site-shell.film-edition.mirage-edition.mirage-edition
+  > .rw-gate
+  .rw-gate-button {
+  background:
+    linear-gradient(
+        to bottom right,
+        transparent calc(50% - 1px),
+        var(--rw-rim) calc(50% - 0.5px),
+        var(--rw-rim) calc(50% + var(--rw-rim-w)),
+        var(--rw-rim-in) calc(50% + var(--rw-rim-w)),
+        var(--rw-rim-in) calc(50% + var(--rw-rim-w) + var(--rw-rim-in-w)),
+        transparent calc(50% + var(--rw-rim-w) + var(--rw-rim-in-w) + 0.6px)
+      )
+      0 0 / 14px 14px no-repeat,
+    linear-gradient(
+        to top left,
+        transparent calc(50% - 1px),
+        var(--rw-rim) calc(50% - 0.5px),
+        var(--rw-rim) calc(50% + var(--rw-rim-w)),
+        var(--rw-rim-in) calc(50% + var(--rw-rim-w)),
+        var(--rw-rim-in) calc(50% + var(--rw-rim-w) + var(--rw-rim-in-w)),
+        transparent calc(50% + var(--rw-rim-w) + var(--rw-rim-in-w) + 0.6px)
+      )
+      100% 100% / 14px 14px no-repeat,
+    linear-gradient(90deg, rgb(240 207 134 / 0.9), rgb(150 200 110 / 0.8) 50%, rgb(69 184 96 / 0.9)) 0 0 / 100% 1px no-repeat,
+    linear-gradient(
+        90deg,
+        transparent 16px,
+        rgb(255 236 196 / 0.62) 30%,
+        rgb(255 236 196 / 0.62) 70%,
+        transparent calc(100% - 16px)
+      )
+      0 1px / 100% 1px no-repeat,
+    linear-gradient(180deg, rgb(255 255 255 / 0.1), transparent 26%),
+    linear-gradient(180deg, var(--rw-ember) 0%, var(--rw-ember-deep) 100%);
+}
+
+/* Inside a rounded plate nothing keeps a square hairline: the brief's
+   portrait strip, ID photo and mission slip take the inner radius. */
+html[data-family="world"]:root
+  body
+  main.site-shell.film-edition.mirage-edition.mirage-edition
+  > .world-annex#world-brief:not(#dz-p1)
+  .wa-brief
+  :is(.wa-id-photo, .wa-id-photo img, .wa-mission, .wa-mission > b, .wa-signals img, .wa-brief-portraits img) {
+  border-radius: 10px;
+}
+
+html[data-family="world"]:root
+  body
+  main.site-shell.film-edition.mirage-edition.mirage-edition
+  > .world-annex#world-brief:not(#dz-p1)
+  .wa-brief
+  .wa-mission {
+  border-radius: 14px;
+}
+
+/* The episode page link meets the 44px target on a phone. */
+html[data-family="world"]:root body main.site-shell.film-edition.mirage-edition #records .episode-page-link {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
 }
