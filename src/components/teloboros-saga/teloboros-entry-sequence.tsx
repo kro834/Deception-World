@@ -5,7 +5,7 @@ import { TELOBOROS_RX_DRIVER_STANDIN, TELOBOROS_RX_FIGURE, TELOBOROS_RX_SIZE, TE
 import { TRANSFORMATION_CALL } from "./teloboros-record";
 import { prepareTeloborosEntryStyle } from "./teloboros-entry-style";
 
-/* REXONANCE SAGA S-QUASAR — the entry suit-up under the route cover (owner,
+/* S-Quasar — the entry suit-up under the route cover (owner,
    2026-12-03: 「レクソナンスサーガの装着をエスクエーサーにも適用して。…遷移アニメ
    ーションでは遅すぎます」). Rexonance's suit-up engine with S-Quasar's suit
    (src/lib/teloboros-rx-engine.ts), the page's own scene, on Rexonance's suit

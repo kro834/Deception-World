@@ -1493,8 +1493,11 @@ export function* prepareNaniteSkin(
       const x = i % gw;
       grow(dirty, x, (i - x) / gw);
     }
-    // Ahead of the front again (a scrub back): untouched.
-    for (let k = Math.max(hi, prevLo); k < prevHi; k += 1) {
+    // Ahead of the front again (a scrub back): untouched. A jump back past
+    // the last band (a seek) also takes back what had finished between the
+    // new front and the old band (2026-12-03): a step within the band, as a
+    // scroll makes, runs exactly as before.
+    for (let k = hi; k < prevHi; k += 1) {
       const i = idx[k];
       L[i] = C[i] = G[i] = F[i] = E[i] = 0;
       const x = i % gw;

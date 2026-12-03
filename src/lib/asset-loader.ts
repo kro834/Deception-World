@@ -82,10 +82,12 @@ export const META_UNITAS_SAGA_ENTER_ASSETS = [
   META_UNITAS_KEY_VISUAL.src,
 ] as const;
 
-// The entry's first suit frame and the small Max portrait are shared with
-// the destination. Keep this warm-up separate from later assembly plates.
+// The entry's first suit frame (Rexonance's undersuit with S-Quasar's driver
+// worn, src/lib/teloboros-rx-suit.ts) and the small Max portrait are shared
+// with the destination. Keep this warm-up separate from the suit's plates.
 export const TELOBOROS_SAGA_ENTER_ASSETS = [
-  "/teloboros-saga/armor-small.webp",
+  "/teloboros-rx-suit-20261203/undersuit.webp",
+  "/teloboros-rx-suit-20261203/driver-standin.webp",
   "/teloboros-saga/max-portrait-640.webp",
 ] as const;
 

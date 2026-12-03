@@ -9,13 +9,13 @@
  * the light and the finished suit follow in 210 ms. Rexonance's blackout, its
  * face-pixel hold and its vortex hold have no S-Quasar counterpart, so the
  * whole cover is about 2.5 s from the press, never longer than Rexonance's. */
-import { REXONANCE_SUIT_BEATS, REXONANCE_SUIT_SNAP } from "./rexonance-calls";
+import { REXONANCE_SUIT_BEATS, REXONANCE_SUIT_SNAP } from "./rexonance-calls.ts";
 import {
   TELOBOROS_RX_ATLAS,
   TELOBOROS_RX_DRIVER_STANDIN,
   TELOBOROS_RX_FIGURE,
   TELOBOROS_RX_UNDERSUIT,
-} from "./teloboros-rx-suit";
+} from "./teloboros-rx-suit.ts";
 
 /** [ms on the suit clock, engine progress]. */
 export const TELOBOROS_ENTRY_CLOCK: readonly (readonly [number, number])[] = [

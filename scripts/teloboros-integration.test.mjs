@@ -64,7 +64,8 @@ test("現在の特設とページ内章はテロボロス自身のレジスト�
 
 test("最初の装着フレームとマックスだけを入場前に読み込み、メニューは軽い原画を使う", async () => {
   assert.deepEqual(TELOBOROS_SAGA_ENTER_ASSETS, [
-    "/teloboros-saga/armor-small.webp", "/teloboros-saga/max-portrait-640.webp",
+    "/teloboros-rx-suit-20261203/undersuit.webp", "/teloboros-rx-suit-20261203/driver-standin.webp",
+    "/teloboros-saga/max-portrait-640.webp",
   ]);
   for (const asset of [...TELOBOROS_SAGA_ENTER_ASSETS, "/teloboros-saga/menu.webp"])
     assert.ok(existsSync(new URL(`../public${asset}`, import.meta.url)), asset);
@@ -92,7 +93,9 @@ test("改名（2026-12-03）: 見える名前はすべて原文の名前と一�
   const gate = read("src/components/load-gate.tsx");
   assert.ok(gate.includes(`teloboros: { no: "P18", name: "REXONANCE SAGA S-QUASAR", label: "${SHORT_NAME}" }`));
   assert.ok(gate.includes(`? "${SHORT_NAME}へ到着"`));
-  assert.ok(read("src/components/teloboros-saga/teloboros-entry-sequence.tsx").includes("<b>REXONANCE SAGA S-QUASAR</b>"));
+  // 2026-12-03 (owner: the transition shows the owner's calls and no other
+  // text): the entry's cover carries the five calls only, no wordmark.
+  assert.ok(!read("src/components/teloboros-saga/teloboros-entry-sequence.tsx").includes("REXONANCE SAGA S-QUASAR"));
   const search = read("src/components/search/search-data.ts");
   assert.ok(search.includes(`title: "${FULL_NAME}",`));
   for (const file of [
