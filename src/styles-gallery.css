@@ -2026,19 +2026,22 @@ html[data-family="gallery"]
     > header.gallery-topbar
     > a.gallery-brand
     > span {
-    font-size: 9px;
-    letter-spacing: 0.08em;
+    font-size: 11px;
+    letter-spacing: 0.02em;
   }
 }
 
+/* 12-04: both brand lines at 11 px on phones. Under 360 the tracking goes
+   to 0 so the longest pair (GUIDED EXHIBITIONS beside the ギャラリーへ pill)
+   still clears the pill at 320. */
 @media (max-width: 359px) {
   html[data-family="gallery"] body .gallery-page:not(#p2#p2#p2#p2) > header.gallery-topbar > a.gallery-brand {
-    font-size: 10.5px;
-    letter-spacing: 0.04em;
+    font-size: 11px;
+    letter-spacing: 0.02em;
   }
 
   html[data-family="gallery"] body .gallery-page:not(#p2#p2#p2#p2) > header.gallery-topbar > a.gallery-brand > span {
-    letter-spacing: 0.06em;
+    letter-spacing: 0;
   }
 }
 
