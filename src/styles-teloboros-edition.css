@@ -37,6 +37,20 @@
   unicode-range: U+0020-007E, U+00B7, U+00D7, U+2212;
 }
 
+/* 『 』 ！ ／ inside a Forge run (2026-12-04): the Forge face has no such
+   glyphs and they fell to a thin Zen Kaku. This alias holds only those four,
+   from the heaviest Japanese face at hand: the system's Hiragino Sans W8 or
+   W7, else the Noto Sans JP subset the site already ships. No new download. */
+@font-face {
+  font-family: "Teloboros Marks";
+  src: local("Hiragino Sans W8"), local("HiraginoSans-W8"), local("Hiragino Sans W7"), local("HiraginoSans-W7"),
+    url("/fonts/subsets/noto-sans-jp.0.4d8c5e6ce3.woff2") format("woff2");
+  font-weight: 100 900;
+  font-style: normal;
+  font-display: swap;
+  unicode-range: U+300E, U+300F, U+FF01, U+FF0F;
+}
+
 /* ---------- Tokens ---------- */
 .tb-page.tb-page {
   /* Faces (the Rexonance stacks). */
@@ -44,7 +58,7 @@
   --tbt-lede: "Hiragino Kaku Gothic ProN", "Hiragino Sans", "Yu Gothic", "Noto Sans JP", system-ui, sans-serif;
   --tbt-sans: "Noto Sans JP", "Zen Kaku Gothic New", "Hiragino Sans", "Yu Gothic", system-ui, sans-serif;
   --tbt-gothic: "Zen Kaku Gothic New", "Noto Sans JP", "Hiragino Sans", "Yu Gothic", system-ui, sans-serif;
-  --tbt-forge: "Teloboros Display", "Teloboros Display Fallback", "Zen Kaku Gothic New", "Noto Sans JP", sans-serif;
+  --tbt-forge: "Teloboros Display", "Teloboros Display Fallback", "Teloboros Marks", "Zen Kaku Gothic New", "Noto Sans JP", sans-serif;
   --tbt-etch: "Michroma", "Teloboros Etch", "Oxanium", "Noto Sans JP", sans-serif;
   --tb-latin: var(--tbt-forge);
   --tb-serif: var(--tbt-display);
