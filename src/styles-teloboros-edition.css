@@ -218,8 +218,8 @@
   gap: 2px;
   padding: 3px;
   border-radius: 999px;
-  background: linear-gradient(180deg, rgb(255 255 255 / 4%), rgb(255 255 255 / 1.5%));
-  box-shadow: inset 0 0 0 1px rgb(169 228 248 / 16%), inset 0 1px 0 rgb(255 255 255 / 6%);
+  background: rgb(169 228 248 / 4%);
+  box-shadow: inset 0 0 0 1px rgb(169 228 248 / 12%);
 }
 .tb-page.tb-page .tb-chapters a {
   min-height: 44px;
@@ -264,11 +264,20 @@
 
 /* ---------- The hero ---------- */
 .tb-page.tb-page .tb-hero {
+  min-height: clamp(525px, 83svh, 820px);
   background:
-    radial-gradient(ellipse 60% 70% at 18% 92%, rgb(var(--tb-light) / 22%), transparent 60%),
-    radial-gradient(ellipse 46% 52% at 70% 18%, rgb(42 98 201 / 18%), transparent 70%),
-    radial-gradient(ellipse 34% 40% at 92% 86%, rgb(200 58 98 / 10%), transparent 70%),
-    linear-gradient(111deg, rgb(16 27 43 / 92%), rgb(7 12 22 / 70%) 47%, rgb(5 8 15 / 88%) 80%);
+    radial-gradient(ellipse at 80% 40%, rgb(56 91 169 / 26%), transparent 62%),
+    radial-gradient(ellipse at 24% 96%, rgb(var(--tb-light) / 18%), transparent 58%),
+    #070c16;
+}
+.tb-page.tb-page .tb-hero::before {
+  position: absolute;
+  inset: 0;
+  background:
+    linear-gradient(90deg, #070c16 10%, rgb(7 12 22 / 90%) 31%, transparent 66%),
+    linear-gradient(0deg, #070c16, transparent 21%);
+  pointer-events: none;
+  content: "";
 }
 /* The spiral ring of the ouroboros around the figure: one static drawing. */
 .tb-page.tb-page .tb-hero-art::before {
@@ -291,87 +300,59 @@
     transition: transform var(--ring-dur-bounce, 700ms) var(--ring-spring-bounce, cubic-bezier(0.3, 1.6, 0.42, 1));
   }
 }
-/* The copy on its glass plate, as Rexonance's title plate. */
+/* The series and form names share one headline, sized to its actual column. */
 .tb-page.tb-page .tb-hero-copy {
-  --tb-plate-x: clamp(26px, 3vw, 52px);
-  --tb-plate-y: clamp(28px, 3.2vw, 54px);
-  isolation: isolate;
+  z-index: 1;
+  width: min(var(--tb-measure), calc(100% - 2 * var(--tb-gutter)));
+  padding-block: clamp(46px, 6vw, 90px);
 }
-.tb-page.tb-page .tb-hero-copy::before {
-  position: absolute;
-  z-index: -1;
-  inset: calc(clamp(58px, 6vw, 104px) - var(--tb-plate-y)) auto calc(clamp(58px, 6vw, 104px) - var(--tb-plate-y)) calc(-1 * var(--tb-plate-x));
-  width: calc(47% + 2 * var(--tb-plate-x));
-  border-radius: 30px;
-  background: var(--tbt-glass);
-  box-shadow: var(--tbt-glass-shadow), inset 0 0 0 1px var(--tbt-glass-edge);
-  pointer-events: none;
-  content: "";
+.tb-page.tb-page .tb-hero h1 {
+  display: flex;
+  flex-direction: column;
+  container-type: inline-size;
 }
-.tb-page.tb-page .tb-hero-copy::after {
-  position: absolute;
-  z-index: -1;
-  top: calc(clamp(58px, 6vw, 104px) - var(--tb-plate-y));
-  left: calc(-1 * var(--tb-plate-x) + 30px);
-  width: calc(47% + 2 * var(--tb-plate-x) - 60px);
-  height: 1.5px;
-  background: var(--tbt-rail);
-  pointer-events: none;
-  content: "";
-}
-/* The name: the forged Latin above, the Japanese line below, as Rexonance
-   sets REXONANCE SAGA over its hero line (order only; the DOM is unchanged). */
-.tb-page.tb-page .tb-hero h1 { display: flex; flex-direction: column; }
 .tb-page.tb-page .tb-hero h1 .tb-wordmark {
   order: -1;
-  margin-bottom: .55em;
-  font: 800 clamp(19px, 2.1vw, 36px)/1.1 var(--tbt-forge);
-  letter-spacing: .14em;
+  margin-bottom: clamp(18px, 3vw, 36px);
+  font: 800 clamp(14px, 5.1cqi, 26px)/1.12 var(--tbt-forge);
+  letter-spacing: .12em;
 }
 .tb-page.tb-page .tb-rider-series {
   color: var(--tbt-text-2);
-  font: 700 clamp(13px, 1vw, 15px)/1.5 var(--tbt-gothic);
-  letter-spacing: .3em;
+  font: 700 clamp(12px, 2.7cqi, 15px)/1.5 var(--tbt-gothic);
+  letter-spacing: .18em;
 }
 .tb-page.tb-page .tb-rider-series::before {
-  width: clamp(28px, 2.6vw, 44px);
-  height: 2px;
-  background: linear-gradient(90deg, var(--tbt-gold), var(--tbt-water));
+  width: 26px;
+  height: 1px;
+  background: var(--tbt-gold);
 }
 .tb-page.tb-page .tb-rider-name {
-  margin: .18em 0 0 -.04em;
-  /* 2026-12-03: the name is レクソナンスサーガ\3000 エスクエーサー, twice the old
-     length. On a wide plate it sets in two lines, the owner's space between:
-     the size keeps レクソナンスサーガ (about 9.6em with its tracking) inside
-     the 47% column of the copy (saga.css), never below the old minimum. */
-  font-size: clamp(44px, min(3.3vw + 14px, min(1424px, 100vw - 2 * var(--tb-gutter)) * .47 / 9.9), 80px);
+  margin: .2em 0 0 -.035em;
+  font-size: clamp(32px, 12.5cqi, 84px);
   line-height: 1.06;
-  letter-spacing: .02em;
-  text-wrap: balance;
+  letter-spacing: .01em;
 }
-/* A line breaks between the name's words, never inside one. */
+.tb-page.tb-page .tb-lineage {
+  display: block;
+  margin-bottom: .28em;
+  color: var(--tbt-text-1);
+  font-size: .63em;
+  line-height: 1.16;
+  -webkit-text-fill-color: currentColor;
+  text-shadow: none;
+}
+.tb-page.tb-page .tb-form-name { display: block; }
 .tb-page.tb-page .tb-name-word,
 .tb-page.tb-page .tb-hero h1 .tb-wordmark > :is(span, i) { white-space: nowrap; }
-/* The wordmark's words are spaced by its own space, so a wrapped S-QUASAR
-   starts flush. */
 .tb-page.tb-page .tb-hero h1 .tb-wordmark i { margin-left: 0; }
 .tb-page.tb-page .tb-lead {
-  position: relative;
-  width: auto;
   max-width: 47%;
-  padding-left: 3em;
-  color: var(--tbt-text-1);
-  font: 500 clamp(17px, .9vw + 8px, 23px)/1.75 var(--tbt-lede);
+  width: auto;
+  margin: clamp(20px, 2.6vw, 38px) 0 clamp(18px, 2.4vw, 34px);
+  color: var(--tbt-text-2);
+  font: 500 clamp(16px, .8vw + 9px, 21px)/1.7 var(--tbt-lede);
   letter-spacing: var(--tbt-track-lede);
-}
-.tb-page.tb-page .tb-lead::before {
-  position: absolute;
-  left: 0;
-  top: .82em;
-  width: 2.2em;
-  height: 2px;
-  background: linear-gradient(90deg, var(--tbt-gold), var(--tbt-ice));
-  content: "";
 }
 /* Form pick: a glass capsule; the chosen form is a lit ring in its light. */
 .tb-page.tb-page .tb-form-pick {
@@ -411,68 +392,158 @@
   letter-spacing: -.01em;
   font-variant-numeric: tabular-nums lining-nums;
 }
-/* The way into the suit-up: Rexonance's primary pill, in gold and ice. */
-.tb-page.tb-page .tb-hero-link {
-  gap: 14px;
-  min-height: 52px;
-  padding: 0 26px 0 6px;
+.tb-page.tb-page .tb-hero-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px clamp(14px, 2vw, 27px);
+  margin-block-start: clamp(20px, 3.3vw, 45px);
+}
+.tb-page.tb-page .tb-hero-actions a {
+  display: inline-flex;
+  align-items: center;
+  gap: .75em;
+  min-height: 48px;
+  margin: 0;
   border-radius: 999px;
+  font: 700 clamp(12px, 1.25vw, 14px)/1.28 var(--tbt-gothic);
+  letter-spacing: .06em;
+  text-decoration: none;
+}
+.tb-page.tb-page .tb-hero-link {
+  padding: 0 18px 0 5px;
   background: var(--tbt-gold-face);
-  box-shadow: inset 0 1px 0 rgb(255 255 255 / 80%), inset 0 -1px 0 rgb(120 84 26 / 35%), 0 16px 34px -18px rgb(236 208 143 / 55%);
   color: #08121e;
-  font: 700 14px/1.3 var(--tbt-gothic);
-  letter-spacing: var(--tbt-track-button);
 }
 .tb-page.tb-page .tb-hero-link span {
-  width: 40px;
-  height: 40px;
+  width: 34px;
+  height: 34px;
   border: 0;
   background: #0a1422;
-  box-shadow: inset 0 0 0 1px rgb(169 228 248 / 40%);
   color: var(--tbt-ice);
 }
+.tb-page.tb-page .tb-hero-compare {
+  color: var(--tbt-ice);
+  padding: 0 4px;
+}
+.tb-page.tb-page .tb-hero-compare span { color: var(--tbt-gold); }
 @media (hover: hover) {
-  .tb-page.tb-page .tb-hero-link:hover { color: #08121e; box-shadow: inset 0 1px 0 rgb(255 255 255 / 90%), 0 0 0 1px rgb(255 248 230 / 70%), 0 18px 40px -16px rgb(236 208 143 / 75%); }
+  .tb-page.tb-page .tb-hero-link:hover { background: #fff3d4; color: #08121e; }
+  .tb-page.tb-page .tb-hero-compare:hover { color: #fff; text-decoration: underline; text-underline-offset: .3em; }
   .tb-page.tb-page .tb-form-pick button[aria-pressed="false"]:hover { color: #fff; background: rgb(169 228 248 / 9%); }
 }
 @media (min-width: 701px) and (max-width: 980px) {
+  .tb-page.tb-page .tb-hero { min-height: clamp(525px, 74svh, 740px); }
   .tb-page.tb-page .tb-lead { max-width: 48%; }
-  .tb-page.tb-page .tb-hero-copy::before { width: calc(48% + 2 * var(--tb-plate-x)); }
-  .tb-page.tb-page .tb-hero-copy::after { width: calc(48% + 2 * var(--tb-plate-x) - 60px); }
 }
 @media (max-width: 700px) {
-  .tb-page.tb-page .tb-hero-art::before { width: 128%; top: 50%; opacity: .5; }
+  .tb-page.tb-page .tb-hero { min-height: auto; }
+  .tb-page.tb-page .tb-hero::before { display: none; }
+  .tb-page.tb-page .tb-hero-art { height: clamp(246px, 90vw, 475px); }
+  .tb-page.tb-page .tb-hero-art::before { width: 120%; top: 53%; opacity: .45; }
+  .tb-page.tb-page .tb-hero-art::after { background: linear-gradient(0deg, #070c16, transparent 30%); }
   .tb-page.tb-page .tb-hero-copy {
-    --tb-plate-x: 0px;
-    margin: -46px 12px 0;
-    padding: 28px max(16px, calc(var(--tb-gutter) - 12px)) 30px;
+    margin: -12px auto 0;
+    padding: 0 0 34px;
     background: none;
   }
-  .tb-page.tb-page .tb-hero-copy::before { inset: 0; width: auto; border-radius: 26px; }
-  .tb-page.tb-page .tb-hero-copy::after { top: 0; left: 26px; width: calc(100% - 52px); }
-  .tb-page.tb-page .tb-rider-name { font-size: clamp(38px, 11.4vw, 64px); }
-  .tb-page.tb-page .tb-hero h1 .tb-wordmark { font-size: clamp(15px, 4.4vw, 22px); letter-spacing: .12em; }
-  .tb-page.tb-page .tb-lead { max-width: none; font-size: clamp(16px, 4.3vw, 19px); margin: 1.15rem 0 1.25rem; }
-  .tb-page.tb-page .tb-hero-link { margin-top: 18px; }
+  .tb-page.tb-page .tb-lead { max-width: none; margin: 1rem 0 1.12rem; }
+  .tb-page.tb-page .tb-hero-selection {
+    display: flex;
+    justify-items: normal;
+    gap: 8px 14px;
+  }
+  .tb-page.tb-page .tb-form-pick button { padding-inline: .7em; }
+  .tb-page.tb-page .tb-speed strong { font-size: clamp(22px, 5.75vw, 32px); }
+  .tb-page.tb-page .tb-hero-actions { margin-top: 15px; }
+}
+@media (max-width: 359px) {
+  .tb-page.tb-page .tb-hero-art { height: clamp(228px, 79vw, 268px); }
+  .tb-page.tb-page .tb-speed { display: grid; gap: 0 3px; }
+  .tb-page.tb-page .tb-speed span:first-child { margin: 0 0 3px; }
+  .tb-page.tb-page .tb-speed strong { font-size: 21px; }
 }
 @media (min-width: 580px) and (max-height: 540px) and (orientation: landscape) {
-  .tb-page.tb-page .tb-rider-name { font-size: clamp(30px, 4.6vw, 46px); }
-  .tb-page.tb-page .tb-lead { max-width: 48%; font-size: 14px; }
-  /* A phone on its side keeps the wide layout (saga.css): undo the
-     portrait plate and bar. */
   .tb-page.tb-page { --tb-nav-height: 52px; }
   .tb-page.tb-page .tb-chapters { align-self: center; margin-left: auto; gap: 2px; }
   .tb-page.tb-page .tb-chapters a { flex: none; padding-inline: 10px; font-size: 12px; }
-  .tb-page.tb-page .tb-hero-copy {
-    --tb-plate-y: 14px;
-    --tb-plate-x: 18px;
-    margin: 0 auto;
-    padding: 24px 0;
+  .tb-page.tb-page .tb-hero { min-height: 345px; }
+  .tb-page.tb-page .tb-hero::before { display: block; }
+  .tb-page.tb-page .tb-hero-copy { margin: 0 auto; padding: 24px 0; }
+  .tb-page.tb-page .tb-hero-art { height: auto; }
+  .tb-page.tb-page .tb-hero h1 .tb-wordmark { margin-bottom: 10px; font-size: 15px; }
+  .tb-page.tb-page .tb-lead { max-width: 48%; margin-block: 12px; font-size: 14px; }
+  .tb-page.tb-page .tb-hero-actions { gap: 4px 12px; margin-top: 10px; }
+}
+
+/* Chapter doors use the same links and order as the sticky local navigation. */
+.tb-page.tb-page .tb-chapter-map {
+  display: grid;
+  grid-template-columns: minmax(0, 1.2fr) repeat(2, minmax(0, 1fr));
+  gap: 1px;
+  border-block: 1px solid rgb(169 228 248 / 24%);
+  background: rgb(169 228 248 / 15%);
+}
+.tb-page.tb-page .tb-chapter-map > a {
+  position: relative;
+  isolation: isolate;
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: clamp(8px, 1.3vw, 18px);
+  min-width: 0;
+  min-height: 65px;
+  padding: 12px clamp(12px, 2.3vw, 27px);
+  color: var(--tbt-text-1);
+  background: #101a2a;
+  font: 700 clamp(14px, 1.15vw, 17px)/1.4 var(--tbt-gothic);
+  text-decoration: none;
+}
+.tb-page.tb-page .tb-chapter-map > a:first-child {
+  grid-row: span 2;
+  align-content: end;
+  padding-bottom: clamp(14px, 2vw, 24px);
+  background: radial-gradient(ellipse at 76% 35%, #253b62, #101c2e 73%);
+  overflow: clip;
+}
+.tb-page.tb-page .tb-chapter-map :is(b, i) {
+  color: var(--tbt-gold);
+  font: 600 clamp(14px, 1.25vw, 19px)/1 var(--tbt-forge);
+}
+.tb-page.tb-page .tb-chapter-map i { color: var(--tbt-ice); }
+.tb-page.tb-page .tb-chapter-map img {
+  position: absolute;
+  z-index: -1;
+  top: 0;
+  right: clamp(18px, 3vw, 42px);
+  width: min(112px, 40%);
+  height: auto;
+  opacity: .74;
+  pointer-events: none;
+}
+.tb-page.tb-page .tb-chapter-map > a:focus-visible { outline-offset: -3px; }
+@media (hover: hover) {
+  .tb-page.tb-page .tb-chapter-map > a:hover {
+    background-color: #203550;
+    text-decoration: underline;
+    text-underline-offset: .3em;
   }
-  .tb-page.tb-page .tb-hero-copy::before { inset: 10px auto 10px -18px; width: calc(48% + 36px); border-radius: 22px; }
-  .tb-page.tb-page .tb-hero-copy::after { top: 10px; left: 8px; width: calc(48% - 16px); }
-  .tb-page.tb-page .tb-hero h1 .tb-wordmark { margin-bottom: .35em; font-size: 15px; }
-  .tb-page.tb-page .tb-hero-link { min-height: 46px; margin-top: 8px; }
+}
+@media (max-width: 700px) {
+  .tb-page.tb-page .tb-chapter-map { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .tb-page.tb-page .tb-chapter-map > a { min-height: 54px; }
+  .tb-page.tb-page .tb-chapter-map > a:first-child {
+    grid-area: 1 / 1 / 2 / -1;
+    align-content: center;
+    min-height: 70px;
+    padding-bottom: 12px;
+  }
+  .tb-page.tb-page .tb-chapter-map img { top: -26px; right: 30px; opacity: .54; }
+}
+@media (forced-colors: active) {
+  .tb-page.tb-page .tb-hero::before { display: none; }
+  .tb-page.tb-page .tb-chapter-map > a { border: 1px solid CanvasText; }
+  .tb-page.tb-page .tb-hero-link { border: 1px solid ButtonText; }
 }
 
 /* ---------- Overview ---------- */
@@ -496,21 +567,23 @@
   letter-spacing: var(--tbt-track-button);
 }
 .tb-page.tb-page .tb-overview details[open] summary { box-shadow: inset 0 0 0 1px rgb(236 208 143 / 50%), inset 0 1px 0 rgb(255 255 255 / 10%); color: var(--tbt-gold); }
-/* The call: a glass instrument plate, the lines in the etched voice. */
+/* The transformation calls share a single left rule. */
 .tb-page.tb-page .tb-call {
   position: relative;
   margin-top: .4rem;
-  padding: clamp(26px, 2.8vw, 42px) clamp(22px, 2.8vw, 44px) clamp(28px, 3vw, 46px);
+  padding: clamp(22px, 3vw, 38px) clamp(18px, 2.8vw, 38px);
   border: 0;
-  border-radius: 26px;
-  background: var(--tbt-glass);
-  box-shadow: var(--tbt-glass-shadow), inset 0 0 0 1px var(--tbt-glass-edge);
+  border-radius: 0;
+  border-inline-start: 1px solid var(--tbt-glass-edge);
+  background: linear-gradient(90deg, rgb(17 30 49 / 84%), transparent);
+  box-shadow: none;
 }
 .tb-page.tb-page .tb-call::before {
   position: absolute;
-  inset: 0 28px auto;
-  height: 1.5px;
-  background: var(--tbt-rail);
+  inset: 0 auto auto 0;
+  width: 50px;
+  height: 1px;
+  background: var(--tbt-gold);
   content: "";
 }
 .tb-page.tb-page .tb-call h3 {
@@ -738,278 +811,208 @@
   .tb-page.tb-page .tb-assembly h2 { font-size: 39px; }
 }
 
-/* ---------- Performance and record: dark glass (supersedes the paper
-   cards and wave-13's paper bezel by override, not deletion) ---------- */
+/* ---------- Performance and record ---------- */
 .tb-page.tb-page :is(.teloboros-specs, .teloboros-archive) {
-  --tb-glint-star: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cdefs%3E%3CradialGradient id='g'%3E%3Cstop offset='0' stop-color='%23cfeaff' stop-opacity='.55'/%3E%3Cstop offset='1' stop-color='%23cfeaff' stop-opacity='0'/%3E%3C/radialGradient%3E%3C/defs%3E%3Ccircle cx='12' cy='12' r='11.5' fill='url(%23g)'/%3E%3Cpath d='M12 0l1.8 10.2L24 12l-10.2 1.8L12 24l-1.8-10.2L0 12l10.2-1.8z' fill='%23fff'/%3E%3C/svg%3E");
-  --tb-glint-size: clamp(8px, .3em, 22px);
-  --tb-aurora: 0 0 .4em rgb(86 170 255 / 28%), 0 0 1.05em rgb(150 96 255 / 20%);
-  position: relative;
-  width: min(78rem, calc(100% - 2 * var(--tb-gutter)));
-  margin-block: clamp(64px, 8vw, 128px);
-  border: 0;
-  border-radius: 30px;
-  color: var(--tbt-text-1);
-  background: var(--tbt-glass);
-  box-shadow: var(--tbt-glass-shadow), inset 0 0 0 1px var(--tbt-glass-edge);
+  width: min(var(--tb-measure), calc(100% - 2 * var(--tb-gutter)));
+  max-width: none;
+  margin-block: clamp(58px, 8vw, 122px);
+  padding: 0;
   overflow: visible;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
 }
-.tb-page.tb-page :is(.teloboros-specs, .teloboros-archive)::before {
-  position: absolute;
-  inset: 0 34px auto;
-  height: 1.5px;
-  background: var(--tbt-rail);
-  pointer-events: none;
-  content: "";
-}
-/* The spiral ring behind each chapter title. */
-.tb-page.tb-page :is(.teloboros-specs__header, .teloboros-archive__header, .tb-overview-intro, .tb-finishers .tb-inner) { position: relative; isolation: isolate; }
-.tb-page.tb-page :is(.teloboros-specs__header, .teloboros-archive__header, .tb-overview-intro, .tb-finishers .tb-inner)::before {
-  position: absolute;
-  z-index: -1;
-  top: -.9em;
-  left: -1.1em;
-  width: clamp(150px, 15vw, 260px);
-  aspect-ratio: 1;
-  background: var(--tbt-spiral) center / contain no-repeat;
-  opacity: .55;
-  transform: translate(-22%, -30%) rotate(-30deg);
-  pointer-events: none;
-  content: "";
-}
-.tb-page.tb-page .tb-finishers .tb-inner::before { top: 0; left: 0; }
-@media (max-width: 700px) {
-  .tb-page.tb-page :is(.teloboros-specs__header, .teloboros-archive__header, .tb-overview-intro, .tb-finishers .tb-inner)::before { width: 118px; }
-}
-.tb-page.tb-page .teloboros-specs { padding: clamp(28px, 4vw, 60px) clamp(18px, 4vw, 60px) clamp(28px, 3.6vw, 52px); }
 .tb-page.tb-page :is(.teloboros-specs__header, .teloboros-archive__header) {
-  margin-bottom: clamp(22px, 2.6vw, 38px);
-  padding-bottom: 0;
-  border-bottom: 0;
+  margin: 0 0 clamp(22px, 3.3vw, 48px);
+  padding: 0;
+  border: 0;
 }
 .tb-page.tb-page :is(.teloboros-specs__header, .teloboros-archive__header) h2 {
   background: var(--tb-fill);
   -webkit-background-clip: text;
   background-clip: text;
+  text-shadow: none;
 }
+.tb-page.tb-page :is(.teloboros-specs__header, .teloboros-archive__header) h2::before,
+.tb-page.tb-page :is(.teloboros-specs__header, .teloboros-archive__header) h2::after { content: none; }
 .tb-page.tb-page .teloboros-specs__table-scroll {
   border: 0;
-  border-radius: 20px;
-  background: rgb(4 9 18 / 46%);
-  box-shadow: inset 0 0 0 1px rgb(169 228 248 / 13%), inset 0 1px 0 rgb(255 255 255 / 5%);
+  border-radius: 0;
+  background: rgb(5 12 23 / 48%);
+  box-shadow: none;
   scrollbar-color: #4d6c86 transparent;
 }
 .tb-page.tb-page .teloboros-specs__table-scroll:focus-visible { outline: 2px solid var(--tbt-ice); }
-.tb-page.tb-page .teloboros-specs :is(th, td) { border-bottom: 1px solid rgb(169 228 248 / 9%); }
+.tb-page.tb-page .teloboros-specs table { table-layout: fixed; min-width: 0; }
+.tb-page.tb-page .teloboros-specs :is(th, td) {
+  padding: clamp(10px, 1.6vw, 21px) clamp(7px, 1.65vw, 25px);
+  border-bottom: 1px solid rgb(169 228 248 / 14%);
+}
 .tb-page.tb-page .teloboros-specs thead th {
-  padding-block: 1rem .85rem;
-  background: linear-gradient(180deg, rgb(169 228 248 / 9%), transparent);
+  background: rgb(169 228 248 / 5%);
   box-shadow: none;
-  border-bottom: 1px solid rgb(169 228 248 / 22%);
   color: var(--tbt-ice);
-  font: 700 13px/1.4 var(--tbt-gothic);
-  letter-spacing: var(--tbt-track-label);
+  font: 700 clamp(12px, 1.05vw, 16px)/1.5 var(--tbt-gothic);
+  overflow-wrap: anywhere;
 }
-.tb-page.tb-page .teloboros-specs thead th:last-child { color: #cfc2ff; }
-.tb-page.tb-page .teloboros-specs thead th:not(:first-child)::before {
-  display: inline-block;
-  width: .5em;
-  height: .5em;
-  margin-right: .7em;
-  transform: rotate(45deg) translateY(-.08em);
-  background: var(--tbt-water);
-  box-shadow: 0 0 8px rgb(111 207 242 / 80%);
-  content: "";
+.tb-page.tb-page .teloboros-specs thead th:first-child { width: 23%; }
+.tb-page.tb-page .teloboros-specs thead th:last-child { color: #d9d0ff; }
+.tb-page.tb-page .teloboros-specs thead th[aria-current] { box-shadow: inset 0 -2px currentColor; }
+.tb-page.tb-page .teloboros-specs[data-form="max"] tr > :nth-child(2):not([colspan]) {
+  background: rgb(111 207 242 / 9%);
 }
-.tb-page.tb-page .teloboros-specs thead th:last-child::before { background: var(--tbt-violet); box-shadow: 0 0 8px rgb(165 139 255 / 80%); }
+.tb-page.tb-page .teloboros-specs[data-form="ultra"] tr > :nth-child(3) {
+  background: rgb(165 139 255 / 11%);
+}
 .tb-page.tb-page .teloboros-specs tbody th {
   color: var(--tbt-text-3);
-  font: 700 13px/1.5 var(--tbt-gothic);
-  letter-spacing: .08em;
+  font: 700 clamp(12px, 1vw, 15px)/1.55 var(--tbt-gothic);
+  white-space: normal;
+  overflow-wrap: anywhere;
 }
-.tb-page.tb-page .teloboros-specs tbody tr:nth-child(even) { background: rgb(169 228 248 / 2.5%); }
-/* The figures in the forged face, in each form's light: plain colour, not
-   a text-clipped fill (Simulator Safari: the clipped nebula on every cell
-   cost three frames over 50 ms each time the table scrolled in). */
+/* Keep the figures legible without compositing a clipped texture in each cell. */
 .tb-page.tb-page .teloboros-specs tbody td:not(:empty) {
-  font-family: var(--tbt-forge);
-  font-weight: 600;
+  background-image: none;
   color: #cdeeff;
-  background: none;
+  font: 600 clamp(13px, 1.15vw + 4px, 19px)/1.6 var(--tbt-forge);
   -webkit-text-fill-color: currentcolor;
 }
 .tb-page.tb-page .teloboros-specs tbody td:nth-child(3) { color: #d9d0ff; }
-@media (min-width: 35.0625rem) {
-  .tb-page.tb-page .teloboros-specs tbody td { font-size: clamp(17px, .5vw + 12px, 20px); line-height: 1.55; }
-  .tb-page.tb-page .teloboros-specs tbody th { font-size: 14px; }
-  .tb-page.tb-page .teloboros-specs :is(th, td) { padding: .95rem 1.15rem; }
+.tb-page.tb-page .teloboros-specs__notes {
+  max-width: 70ch;
+  margin-top: 1.25rem;
+  color: var(--tbt-text-3);
 }
-.tb-page.tb-page .teloboros-specs__notes { margin-top: 1.25rem; color: var(--tbt-text-3); }
-.tb-page.tb-page .teloboros-specs__notes p { font: 400 13px/1.8 var(--tbt-sans); letter-spacing: .03em; }
-/* The record: ring cards that spring open. */
-.tb-page.tb-page .teloboros-archive { padding: clamp(28px, 4vw, 60px) clamp(12px, 3.4vw, 52px) clamp(18px, 3vw, 44px); }
-.tb-page.tb-page .teloboros-archive__header { margin-inline: clamp(6px, 1.4vw, 12px); padding-block: 0; }
-.tb-page.tb-page .teloboros-archive__chapters { gap: 10px; }
+.tb-page.tb-page .teloboros-specs__notes p { font: 400 14px/1.8 var(--tbt-sans); }
+
+.tb-page.tb-page .teloboros-archive__chapters { gap: 0; }
 .tb-page.tb-page .teloboros-archive__chapter,
 .tb-page.tb-page .teloboros-archive__chapter[open] {
   border: 0;
-  border-radius: 20px;
-  background: linear-gradient(180deg, rgb(24 40 62 / 52%), rgb(10 17 29 / 60%));
-  box-shadow: inset 0 0 0 1px rgb(169 228 248 / 12%), inset 0 1px 0 rgb(255 255 255 / 5%);
+  border-bottom: 1px solid rgb(169 228 248 / 16%);
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+  translate: none;
 }
-.tb-page.tb-page .teloboros-archive__chapter:hover {
-  box-shadow: inset 2px 0 0 var(--tbt-ice), inset 0 0 0 1px rgb(169 228 248 / 26%), inset 0 1px 0 rgb(255 255 255 / 7%);
+.tb-page.tb-page .teloboros-archive__chapter summary {
+  min-height: clamp(60px, 6.5vw, 84px);
+  padding: .85rem clamp(8px, 1.75vw, 24px);
+  color: var(--tbt-ice);
 }
-.tb-page.tb-page .teloboros-archive__chapter[open] {
-  background: linear-gradient(180deg, rgb(26 43 68 / 66%), rgb(9 15 27 / 72%));
-  box-shadow: inset 2px 0 0 var(--tbt-gold), inset 0 0 0 1px rgb(236 208 143 / 26%), inset 0 1px 0 rgb(255 255 255 / 7%), 0 24px 44px -30px rgb(0 0 0 / 80%);
+.tb-page.tb-page .teloboros-archive__chapter summary:hover { background: rgb(169 228 248 / 5%); }
+.tb-page.tb-page .teloboros-archive__chapter[open] summary { color: var(--tbt-gold); }
+.tb-page.tb-page .teloboros-archive__chapter summary:focus-visible {
+  outline: 2px solid var(--tbt-ice);
+  outline-offset: -2px;
 }
-.tb-page.tb-page .teloboros-archive__chapter summary { min-height: 3.75rem; padding: .85rem 1.15rem; color: var(--tbt-ice); }
-.tb-page.tb-page .teloboros-archive__chapter summary:focus-visible { outline: 2px solid var(--tbt-ice); }
 .tb-page.tb-page .teloboros-archive__chapter summary h3 {
-  font-size: clamp(16px, .7vw + 11px, 21px);
-  line-height: 1.5;
-  letter-spacing: .03em;
-  background-image: var(--tb-nebula);
+  background: none;
+  color: var(--tbt-text-1);
+  font: 700 clamp(17px, 1.05vw + 10px, 24px)/1.55 var(--tbt-gothic);
+  letter-spacing: .025em;
+  -webkit-text-fill-color: currentcolor;
 }
-.tb-page.tb-page .teloboros-archive__body { border-top: 1px solid rgb(169 228 248 / 12%); }
-.tb-page.tb-page .teloboros-archive__entry { border-bottom: 1px solid rgb(169 228 248 / 9%); }
-.tb-page.tb-page .teloboros-archive__entry h4 { color: #c4ecfb; font: 700 16px/1.7 var(--tbt-gothic); letter-spacing: .04em; }
-@media (max-width: 35rem) {
-  .tb-page.tb-page .teloboros-archive__entry h4 { font-size: 15px; letter-spacing: 0; }
+.tb-page.tb-page .teloboros-archive__body {
+  padding: 0 clamp(8px, 1.75vw, 24px) clamp(24px, 3vw, 44px);
+  border: 0;
+}
+.tb-page.tb-page .teloboros-archive__entry {
+  max-width: 42em;
+  padding-block: clamp(16px, 2.2vw, 31px);
+  border: 0;
+}
+.tb-page.tb-page .teloboros-archive__entry + .teloboros-archive__entry {
+  border-top: 1px solid rgb(169 228 248 / 12%);
+}
+.tb-page.tb-page .teloboros-archive__entry h4 {
+  color: #c4ecfb;
+  font: 700 clamp(15px, .65vw + 11px, 18px)/1.65 var(--tbt-gothic);
 }
 .tb-page.tb-page :is(.teloboros-archive__entry p, .teloboros-archive__list li) {
   color: var(--tbt-text-2);
   font-family: var(--tbt-sans);
-  font-size: 16px;
-  letter-spacing: .03em;
+  font-size: clamp(15px, .45vw + 13px, 17px);
+  letter-spacing: .02em;
 }
-.tb-page.tb-page .teloboros-archive__entry .teloboros-archive__items { color: #c4ecfb; font: 700 15px/2 var(--tbt-gothic); }
-.tb-page.tb-page .teloboros-archive__entry .teloboros-archive__call { color: var(--tbt-gold); font-family: var(--tbt-forge); font-weight: 600; letter-spacing: .04em; }
-/* On a wide screen an open chapter reads as an editorial spread, as
-   Rexonance holds its record: the entry's title in a narrow column, the
-   owner's prose at a reading measure beside it. */
-@media (min-width: 1100px) {
-  .tb-page.tb-page .teloboros-archive__body { padding-inline: clamp(24px, 3vw, 44px); }
-  .tb-page.tb-page .teloboros-archive__entry {
+.tb-page.tb-page .teloboros-archive__entry .teloboros-archive__items { color: #c4ecfb; font-weight: 700; }
+.tb-page.tb-page .teloboros-archive__entry .teloboros-archive__call {
+  color: var(--tbt-gold);
+  font-family: var(--tbt-forge);
+  font-weight: 600;
+}
+@media (min-width: 1000px) {
+  .tb-page.tb-page .teloboros-archive__entry:has(> h4) {
     display: grid;
-    grid-template-columns: minmax(220px, 21em) minmax(0, 46em);
-    column-gap: clamp(28px, 3.4vw, 56px);
+    max-width: none;
+    grid-template-columns: minmax(0, .32fr) minmax(0, 1fr);
+    column-gap: clamp(24px, 3.3vw, 52px);
     align-items: start;
   }
-  .tb-page.tb-page .teloboros-archive__entry > * { grid-column: 2; }
-  .tb-page.tb-page .teloboros-archive__entry > h4 { grid-column: 1; grid-row: 1 / span 20; margin: .45rem 0 0; }
+  .tb-page.tb-page .teloboros-archive__entry:has(> h4) > :not(h4) { grid-column: 2; max-width: 42em; }
+  .tb-page.tb-page .teloboros-archive__entry > h4 { grid-column: 1; grid-row: 1; margin: .45rem 0 0; }
+  .tb-page.tb-page .teloboros-archive__entry > h4 + * { grid-row: 1; }
 }
+/* Keep the disclosure's arrival on the same motion tier as the other Saga pages. */
 @media (prefers-reduced-motion: no-preference) {
   html:not([data-world-effects="economy"]) .tb-page.tb-page :is(.teloboros-archive__chapter, .tb-overview details)[open] > :not(summary) {
-    animation: ring-expand-child var(--ring-dur-bounce, 700ms) var(--ring-spring-bounce, cubic-bezier(0.3, 1.6, 0.42, 1)) backwards;
-    animation-delay: 40ms;
+    animation: ring-expand-child var(--ring-dur-bounce, 700ms) var(--ring-spring-bounce, cubic-bezier(0.3, 1.6, 0.42, 1)) 40ms backwards;
   }
-  html:not([data-world-effects="economy"]) .tb-page.tb-page .teloboros-archive__chapter[open] .teloboros-archive__entry {
-    animation: ring-expand-child var(--ring-dur-bounce, 700ms) var(--ring-spring-bounce, cubic-bezier(0.3, 1.6, 0.42, 1)) backwards;
-    animation-delay: calc(80ms + var(--tb-i, 0) * var(--ring-stagger, 40ms));
+  html:not([data-world-effects="economy"]) .tb-page.tb-page .teloboros-archive__chapter summary::after {
+    transition: transform 420ms var(--ring-spring-bounce, cubic-bezier(0.3, 1.6, 0.42, 1));
   }
-  .tb-page .teloboros-archive__entry:nth-child(2) { --tb-i: 1; }
-  .tb-page .teloboros-archive__entry:nth-child(3) { --tb-i: 2; }
-  .tb-page .teloboros-archive__entry:nth-child(4) { --tb-i: 3; }
-  .tb-page .teloboros-archive__entry:nth-child(5) { --tb-i: 4; }
-  .tb-page .teloboros-archive__entry:nth-child(n + 6) { --tb-i: 5; }
-  html:not([data-world-effects="economy"]) .tb-page.tb-page .teloboros-archive__chapter summary::after { transition: transform 420ms var(--ring-spring-bounce, cubic-bezier(0.3, 1.6, 0.42, 1)); }
 }
-@media (max-width: 35rem) {
-  .tb-page.tb-page :is(.teloboros-specs, .teloboros-archive) { width: calc(100% - 24px); border-radius: 24px; }
-  .tb-page.tb-page .teloboros-specs { padding-inline: 12px; }
-  .tb-page.tb-page .teloboros-specs__header, .tb-page.tb-page .teloboros-specs__notes { padding-inline: 6px; }
-  .tb-page.tb-page .teloboros-specs thead th { font-size: 11.5px; letter-spacing: .04em; }
-  .tb-page.tb-page .teloboros-specs thead th:not(:first-child)::before { margin-right: .45em; }
-  .tb-page.tb-page .teloboros-specs tbody th { font-size: 11.5px; letter-spacing: .02em; }
-  .tb-page.tb-page .teloboros-archive { padding-inline: 10px; }
-  .tb-page.tb-page :is(.teloboros-archive__entry p, .teloboros-archive__list li) { font-size: 15px; }
-}
-
-/* Economy is the reduced tier: the chevron turns without a transition. */
 html[data-world-effects="economy"] .tb-page.tb-page .teloboros-archive__chapter summary::after { transition: none; }
 
 /* ---------- Finishers ---------- */
 .tb-page.tb-page .tb-finishers {
-  background:
-    radial-gradient(ellipse 60% 70% at 12% 78%, rgb(42 98 201 / 16%), transparent 72%),
-    radial-gradient(ellipse 40% 50% at 88% 24%, rgb(165 139 255 / 10%), transparent 70%),
-    transparent;
+  padding-block: clamp(50px, 7vw, 108px);
+  background: radial-gradient(ellipse 70% 68% at 42% 48%, rgb(57 111 183 / 13%), transparent 76%);
 }
 .tb-page.tb-page .tb-maneuver-name {
-  position: relative;
-  isolation: isolate;
-  min-height: 48px;
-  margin: 0 8px 8px 0;
-  padding: 0 22px;
+  display: block;
+  min-height: 0;
+  margin: 0;
+  padding: 0;
   border: 0;
-  color: var(--tbt-text-2);
-  font: 700 clamp(13px, .4vw + 10px, 15px)/1.2 var(--tbt-gothic);
-  letter-spacing: var(--tbt-track-button);
+  background: none;
+  color: var(--tbt-text-1);
+  font: 700 var(--tbt-step-3)/1.4 var(--tbt-gothic);
+  letter-spacing: .04em;
+  white-space: normal;
+  text-shadow: none;
+  -webkit-text-fill-color: currentcolor;
 }
-/* The finisher's name is a lit ring: its own text-clipped cosmic fill is its
-   background, so the ring is drawn as light on its edge, not a fill. */
-.tb-page.tb-page .tb-maneuver-name {
-  border-image: none;
-  border-radius: 999px;
-  box-shadow: inset 0 0 0 1px rgb(169 228 248 / 62%), inset 0 0 14px -4px rgb(111 207 242 / 55%), 0 0 22px -6px rgb(111 207 242 / 70%);
+.tb-page.tb-page .tb-speed-scene {
+  grid-template-columns: minmax(0, 1fr);
+  gap: clamp(22px, 3.4vw, 48px);
+  padding-top: clamp(20px, 2.8vw, 42px);
 }
-.tb-page.tb-page .tb-speed-scene { padding-top: clamp(26px, 3vw, 46px); }
 .tb-page.tb-page .tb-diagram {
-  border-radius: 24px;
-  box-shadow: inset 0 0 0 1px rgb(169 228 248 / 16%), inset 0 1px 0 rgb(255 255 255 / 7%), 0 26px 44px -30px rgb(0 0 0 / 80%);
+  width: min(100%, 68rem);
+  margin-inline: auto;
+  border-radius: 4px;
 }
-/* Corner brackets in gold, Rexonance's frame on the art. */
-.tb-page.tb-page .tb-diagram::after {
-  position: absolute;
-  inset: 14px;
-  z-index: 2;
-  background:
-    linear-gradient(var(--tbt-gold), var(--tbt-gold)) 0 0 / 22px 1px,
-    linear-gradient(var(--tbt-gold), var(--tbt-gold)) 0 0 / 1px 22px,
-    linear-gradient(var(--tbt-gold), var(--tbt-gold)) 100% 0 / 22px 1px,
-    linear-gradient(var(--tbt-gold), var(--tbt-gold)) 100% 0 / 1px 22px,
-    linear-gradient(var(--tbt-ice), var(--tbt-ice)) 0 100% / 22px 1px,
-    linear-gradient(var(--tbt-ice), var(--tbt-ice)) 0 100% / 1px 22px,
-    linear-gradient(var(--tbt-ice), var(--tbt-ice)) 100% 100% / 22px 1px,
-    linear-gradient(var(--tbt-ice), var(--tbt-ice)) 100% 100% / 1px 22px;
-  background-repeat: no-repeat;
-  opacity: .7;
-  pointer-events: none;
-  content: "";
+.tb-page.tb-page .tb-tactic figcaption {
+  display: grid;
+  gap: clamp(10px, 1.4vw, 24px);
 }
 .tb-page.tb-page .tb-tactic figcaption strong {
-  font-size: clamp(24px, 1.4vw + 13px, 38px);
-  line-height: 1.38;
+  margin: 0;
+  font-size: var(--tbt-step-4);
+  line-height: 1.5;
   letter-spacing: .02em;
 }
 .tb-page.tb-page .tb-tactic figcaption span {
   color: var(--tbt-text-2);
   font: 500 var(--tbt-step-2)/1.95 var(--tbt-lede);
-  letter-spacing: .04em;
+  letter-spacing: .025em;
 }
-@media (max-width: 440px) {
-  .tb-page.tb-page .tb-maneuver-name { padding: 0 14px; margin-right: 6px; font-size: 13px; letter-spacing: .03em; }
-}
-@media (max-width: 375px) {
-  .tb-page.tb-page .tb-maneuver-name { padding: 0 10px; margin-right: 5px; font-size: 11.5px; letter-spacing: 0; }
-}
-
-/* A tablet sets the scene above its words, so the caption keeps a reading
-   measure instead of a narrow column. */
-@media (min-width: 761px) and (max-width: 1080px) {
-  .tb-page.tb-page .tb-speed-scene { grid-template-columns: minmax(0, 1fr); gap: 30px; }
-  .tb-page.tb-page .tb-tactic figcaption { max-width: 40em; }
-}
-/* The finisher's scene springs in, the drawing first, then the words (the
-   ring system's expansion keyframes and spring). */
-@media (prefers-reduced-motion: no-preference) {
-  html:not([data-world-effects="economy"]) .tb-page.tb-page  .tb-speed-scene > * {
-    animation: ring-expand-child var(--ring-dur-bounce, 700ms) var(--ring-spring-bounce, cubic-bezier(0.3, 1.6, 0.42, 1)) backwards;
-  }
-  html:not([data-world-effects="economy"]) .tb-page.tb-page  .tb-speed-scene > figcaption {
-    animation-delay: 70ms;
+@media (min-width: 1000px) {
+  .tb-page.tb-page .tb-tactic figcaption {
+    grid-template-columns: minmax(0, .85fr) minmax(0, 1fr);
+    gap: clamp(28px, 5vw, 72px);
   }
 }
 
@@ -1100,7 +1103,10 @@ html[data-world-effects="economy"] .tb-page.tb-page .teloboros-archive__chapter 
   .tb-page.tb-page :is(.tb-hero-copy, .tb-call, .tb-nav-shell, .teloboros-specs, .teloboros-archive, .tb-footer)::before,
   .tb-page.tb-page :is(.tb-hero-copy, .tb-nav-shell, .tb-diagram)::after,
   .tb-page.tb-page .tb-hero-art::before { display: none; }
-  .tb-page.tb-page :is(.teloboros-specs, .teloboros-archive, .tb-call, .tb-assembly__console) { border: 1px solid CanvasText; }
-  .tb-page.tb-page .tb-maneuver-name { background: none; -webkit-text-fill-color: currentcolor; outline: 2px solid Highlight; }
+  .tb-page.tb-page :is(.tb-call, .tb-assembly__console) { border: 1px solid CanvasText; }
+  .tb-page.tb-page .teloboros-archive__chapter { border-bottom-color: CanvasText; }
+  .tb-page.tb-page .teloboros-specs thead th[aria-current] { border-bottom: 2px solid Highlight; }
+  .tb-page.tb-page :is(.teloboros-specs__header, .teloboros-archive__header) h2 { background: none; -webkit-text-fill-color: currentcolor; }
+  .tb-page.tb-page .tb-maneuver-name { background: none; -webkit-text-fill-color: currentcolor; }
   .tb-page.tb-page .tb-assembly h2 { background: none; -webkit-text-fill-color: currentcolor; }
 }
