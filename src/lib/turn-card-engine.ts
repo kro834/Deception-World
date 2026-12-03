@@ -78,15 +78,17 @@ export const KF_LIT_TO: Frames = [
   { opacity: 0, offset: 0.94 },
   { opacity: 1, offset: 1 },
 ];
+/* The names share one box: the old one goes before the new one comes, so
+   the two never show over each other (either way round). */
 export const KF_NAME_FROM: Frames = [
   { opacity: 1, offset: 0 },
   { opacity: 1, offset: 0.42 },
-  { opacity: 0, offset: 0.58 },
+  { opacity: 0, offset: 0.5 },
   { opacity: 0, offset: 1 },
 ];
 export const KF_NAME_TO: Frames = [
   { opacity: 0, offset: 0 },
-  { opacity: 0, offset: 0.42 },
+  { opacity: 0, offset: 0.5 },
   { opacity: 1, offset: 0.58 },
   { opacity: 1, offset: 1 },
 ];
@@ -181,7 +183,11 @@ let drag: {
   y: number;
   edge: HTMLElement;
   from: CastSide;
+  /** The drag that turns a card all the way over (px). */
+  reach: number;
   started: boolean;
+  /** Economy: drawn sideways (no page follows), so the click is not a tap. */
+  swiped: boolean;
 } | null = null;
 let swallowClickUntil = 0;
 let finishedTurns = 0;
@@ -521,7 +527,6 @@ export function playTurn(): boolean {
 
 function startDrag(from: CastSide) {
   if (throttled()) return null;
-  if (economy()) return null;
   const cards = liveCards();
   if (!cards.length) return null;
   const turn = begin(reducedMotion() ? "fade" : "turn", other(from), cards);
@@ -542,9 +547,26 @@ function scrub(turn: Turn, progress: number) {
 const edgeOf = (target: EventTarget | null) =>
   target instanceof Element ? target.closest<HTMLElement>("[data-turn-edge]") : null;
 
+/** A drag the size of two cards turns them all the way over (a third of the
+    screen at most, 120 px at least), so the page follows the finger on a
+    desktop's small cards as on a phone's. Measured once, at the press. */
+function reachFor(edge: HTMLElement) {
+  let width = 0;
+  for (const root of groups.keys()) {
+    if (!root.contains(edge)) continue;
+    const card = root.querySelector<HTMLElement>("[data-turn-card]");
+    if (card) width = holderOf(card).getBoundingClientRect().width;
+  }
+  const most = window.innerWidth * 0.34;
+  return Math.max(120, width > 0 ? Math.min(2 * width, most) : most);
+}
+
 function onPointerDown(event: PointerEvent) {
   const edge = edgeOf(event.target);
-  if (!edge || (event.pointerType === "mouse" && event.button !== 0) || drag || current) return;
+  // A press whose release was never seen (it left the group before the drag
+  // began) gives way to the next one.
+  if (!edge || (event.pointerType === "mouse" && event.button !== 0) || drag?.started || current)
+    return;
   warmTurnCards();
   drag = {
     id: event.pointerId,
@@ -552,14 +574,24 @@ function onPointerDown(event: PointerEvent) {
     y: event.clientY,
     edge,
     from: readCastSide(),
+    reach: reachFor(edge),
     started: false,
+    swiped: false,
   };
 }
 
 function onPointerMove(event: PointerEvent) {
   if (!drag || event.pointerId !== drag.id) return;
+  if (!drag.started && event.pointerType === "mouse" && !(event.buttons & 1)) {
+    // The button came up outside the group: no drag without a button.
+    drag = null;
+    return;
+  }
   const dx = event.clientX - drag.x;
   const dy = event.clientY - drag.y;
+  // The person side's free edge is on the right (drawn leftwards), the
+  // rider side's on the left (drawn rightwards).
+  const toward = drag.from === "rider" ? dx : -dx;
   if (!drag.started) {
     const ax = Math.abs(dx);
     const ay = Math.abs(dy);
@@ -569,6 +601,16 @@ function onPointerMove(event: PointerEvent) {
       return;
     }
     if (ax <= DRAG_START_PX || ax <= ay) return;
+    if (economy()) {
+      // Economy: no page follows the finger; far enough, the cast swaps.
+      drag.swiped = true;
+      if (toward / drag.reach > DRAG_COMMIT) {
+        drag = null;
+        swallowClickUntil = now() + 600;
+        playTurn();
+      }
+      return;
+    }
     if (!startDrag(drag.from)) {
       drag = null;
       return;
@@ -582,17 +624,14 @@ function onPointerMove(event: PointerEvent) {
   }
   if (!current || !current.dragging) return;
   event.preventDefault();
-  // The person side's free edge is on the right (drawn leftwards), the
-  // rider side's on the left (drawn rightwards).
-  const toward = drag.from === "rider" ? dx : -dx;
-  const reach = Math.max(120, window.innerWidth * 0.34);
-  scrub(current, toward / reach);
+  scrub(current, toward / drag.reach);
 }
 
 function onPointerEnd(event: PointerEvent) {
   if (!drag || event.pointerId !== drag.id) return;
-  const started = drag.started;
+  const { started, swiped } = drag;
   drag = null;
+  if (swiped) swallowClickUntil = now() + 600;
   if (!started) return;
   swallowClickUntil = now() + 600;
   const turn = current;

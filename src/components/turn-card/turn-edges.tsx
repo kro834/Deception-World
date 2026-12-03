@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useSyncExternalStore } from "react";
+import { useCallback, useEffect, useLayoutEffect, useRef, useSyncExternalStore } from "react";
 import {
   getCastSideServerSnapshot,
   getCastSideSnapshot,
@@ -44,7 +44,10 @@ export function CastTurnEdge({ labelledBy, shape }: { labelledBy: string; shape:
     itself is the group. */
 export function CastTurnEdges({ group }: { group: "rikuei" }) {
   const ref = useRef<HTMLDivElement | null>(null);
-  useEffect(() => {
+  // A layout effect: leaving the page mid-turn ends the turn (and stores the
+  // side) before the next page's own layout effects read the side, so a
+  // portrait opened mid-turn opens on the side the cast lands on.
+  useLayoutEffect(() => {
     const root = ref.current?.parentElement;
     return root ? registerTurnGroup(root) : undefined;
   }, []);
