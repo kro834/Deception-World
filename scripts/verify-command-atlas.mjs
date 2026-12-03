@@ -72,6 +72,28 @@ for (const engine of engines) {
           initial.indexTargets.every((item) => item.height >= 48 && item.exists),
           "every index target exists and is touch sized",
         );
+        if (name === "world-phone") {
+          const firstTab = panel.locator("#command-atlas-tab-find");
+          const lastTab = panel.locator("#command-atlas-tab-system");
+          await panel.getByRole("tab", { selected: true }).focus();
+          await page.keyboard.press("Home");
+          assert.equal(await firstTab.getAttribute("aria-selected"), "true");
+          await page.keyboard.press("Control+End");
+          assert.equal(
+            await firstTab.getAttribute("aria-selected"),
+            "true",
+            "modified End leaves the menu selection alone",
+          );
+          assert.equal(await firstTab.evaluate((node) => node === document.activeElement), true);
+          await page.keyboard.press("End");
+          assert.equal(
+            await lastTab.getAttribute("aria-selected"),
+            "true",
+            "plain End still selects the last menu tab",
+          );
+          assert.equal(await lastTab.evaluate((node) => node === document.activeElement), true);
+          await page.keyboard.press("Home");
+        }
         if (name.startsWith("dossier")) {
           assert.ok(initial.current, "the current dossier stays marked");
           assert.ok(

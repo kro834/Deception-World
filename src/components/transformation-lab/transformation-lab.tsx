@@ -65,6 +65,8 @@ function LabChips<T extends string | number>({
             aria-pressed={key === value}
             tabIndex={key === value ? 0 : -1}
             onKeyDown={(event) => {
+              if (event.defaultPrevented || event.altKey || event.ctrlKey || event.metaKey || event.shiftKey)
+                return;
               const move = { ArrowRight: index + 1, ArrowLeft: index - 1, Home: 0, End: options.length - 1 };
               if (!(event.key in move)) return;
               event.preventDefault();

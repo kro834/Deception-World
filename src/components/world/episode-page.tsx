@@ -83,6 +83,40 @@ function GlimpseSwitcher({
 
   return (
     <div className="ep-glimpse">
+      {showTabs ? (
+        <div
+          ref={stripRef}
+          className="ep-glimpse-strip"
+          role="tablist"
+          aria-label={label}
+          onKeyDown={onKeyDown}
+        >
+          {glimpses.map((glimpse, i) => (
+            <button
+              key={`${glimpse.src}-${glimpse.label}`}
+              type="button"
+              role="tab"
+              id={`${baseId}-tab-${i}`}
+              aria-selected={i === index}
+              aria-controls={`${baseId}-panel`}
+              tabIndex={i === index ? 0 : -1}
+              className={i === index ? "is-active" : undefined}
+              onClick={() => setIndex(i)}
+            >
+              <img
+                src={glimpse.thumbnail ?? glimpse.src}
+                alt=""
+                width={glimpse.width}
+                height={glimpse.height}
+                style={{ objectPosition: glimpse.pos }}
+                loading="lazy"
+                decoding="async"
+              />
+              <span className="ep-visually-hidden">{glimpse.label}</span>
+            </button>
+          ))}
+        </div>
+      ) : null}
       <div
         className="ep-glimpse-stage"
         data-discussion-image-managed={imageDiscussion ? "true" : undefined}
@@ -137,34 +171,6 @@ function GlimpseSwitcher({
           </>
         ) : null}
       </div>
-      {showTabs ? (
-        <div ref={stripRef} className="ep-glimpse-strip" role="tablist" aria-label={label} onKeyDown={onKeyDown}>
-          {glimpses.map((glimpse, i) => (
-            <button
-              key={`${glimpse.src}-${glimpse.label}`}
-              type="button"
-              role="tab"
-              id={`${baseId}-tab-${i}`}
-              aria-selected={i === index}
-              aria-controls={`${baseId}-panel`}
-              tabIndex={i === index ? 0 : -1}
-              className={i === index ? "is-active" : undefined}
-              onClick={() => setIndex(i)}
-            >
-              <img
-                src={glimpse.thumbnail ?? glimpse.src}
-                alt=""
-                width={glimpse.width}
-                height={glimpse.height}
-                style={{ objectPosition: glimpse.pos }}
-                loading="lazy"
-                decoding="async"
-              />
-              <span className="ep-visually-hidden">{glimpse.label}</span>
-            </button>
-          ))}
-        </div>
-      ) : null}
     </div>
   );
 }
