@@ -1,3 +1,5 @@
+import type { TeloborosForm } from "@/lib/teloboros-artwork";
+
 import {
   type TeloborosArchiveBlock,
   TELOBOROS_ARCHIVE_SECTIONS,
@@ -17,12 +19,13 @@ function groupBlocks(blocks: readonly TeloborosArchiveBlock[]) {
   return groups;
 }
 
+const SPEC_FORMS = ["max", "ultra"] as const satisfies readonly TeloborosForm[];
 const SPECS_TITLE = "性能比較";
 const ARCHIVE_TITLE = "設定資料";
 
-export function TeloborosSpecs() {
+export function TeloborosSpecs({ form }: { form: TeloborosForm }) {
   return (
-    <section id="performance" className="teloboros-specs" aria-labelledby="teloboros-specs-title">
+    <section id="performance" className="teloboros-specs" data-form={form} aria-labelledby="teloboros-specs-title">
       <header className="teloboros-specs__header">
         <h2 id="teloboros-specs-title">{SPECS_TITLE}</h2>
       </header>
@@ -33,8 +36,8 @@ export function TeloborosSpecs() {
             <thead>
               <tr>
                 <th aria-hidden="true" />
-                {TELOBOROS_SPEC_HEADERS.map((header) => (
-                  <th key={header} scope="col">
+                {TELOBOROS_SPEC_HEADERS.map((header, index) => (
+                  <th key={header} scope="col" aria-current={form === SPEC_FORMS[index] ? "true" : undefined}>
                     {header}
                   </th>
                 ))}
