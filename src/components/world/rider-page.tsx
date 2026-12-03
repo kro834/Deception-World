@@ -40,7 +40,7 @@ type RiderDossierForm = {
   abilities?: { name: string; body: string; group?: string; tone?: string }[];
   arsenal?: { name: string; body: string }[];
   finishers?: { name: string; body: string }[];
-  weaponGallery?: { img: string; pos?: string; name: string; label: string }[];
+  weaponGallery?: { img: string; pos?: string; name: string; label?: string; strip?: boolean }[];
 };
 
 type RiderDossier = {
@@ -293,6 +293,14 @@ export const RIDER_DOSSIERS: RiderDossier[] = [
             pos: "50% 50%",
             name: "ユナイトエッジ　ランサーモード",
             label: "UNITE EDGE / LANCER MODE",
+          },
+          {
+            // The owner's own picture and name (2026-12-04): a panorama, so it
+            // takes its own full row at its native ratio. No EN label.
+            img: "/weapon-telsark-saber.jpeg",
+            pos: "50% 50%",
+            name: "テルサークセイバー",
+            strip: true,
           },
         ],
       },

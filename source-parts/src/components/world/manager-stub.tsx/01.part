@@ -46,7 +46,7 @@ export type RiderForm = {
   theme?: FormTheme;
   /** A second supplied visual for the record's own figure (the card keeps img). */
   recordImg?: string;
-  weaponGallery?: { img: string; pos?: string; name: string; label: string }[];
+  weaponGallery?: { img: string; pos?: string; name: string; label?: string; strip?: boolean }[];
 };
 
 type Profile = {
@@ -444,3 +444,6 @@ export function FormPickup({ rider: record, id }: { rider: RiderForm; id?: strin
                 </section>
               ) : null}
               {stats.length ? (
+                <dl className="form-pickup-stats">
+                  {stats.map((s) => (
+                    <div key={s.dt}>

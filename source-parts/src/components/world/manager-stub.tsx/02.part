@@ -1,6 +1,3 @@
-                <dl className="form-pickup-stats">
-                  {stats.map((s) => (
-                    <div key={s.dt}>
                       <dt>{s.dt}</dt>
                       <dd>
                         <NameText value={s.dd} seams />
@@ -96,31 +93,38 @@
                 <h3>共鳴武装群</h3>
               </header>
               <div className="rexonance-weapon-grid">
-                {weaponGallery.map((weapon, index) => (
-                  <figure
-                    key={weapon.name}
-                    className={index === weaponGallery.length - 1 ? "is-wide" : undefined}
-                  >
-                    <div>
-                      <img
-                        src={weapon.img}
-                        {...dossierImage(weapon.img)}
-                        alt={`${weapon.name}の武装ビジュアル`}
-                        style={{ objectPosition: weapon.pos ?? "50% 50%" }}
-                        decoding="async"
-                        loading="lazy"
-                        fetchPriority="low"
-                      />
-                    </div>
-                    <figcaption>
-                      <small>{weapon.label}</small>
-                      <b>
-                        <DisplayName value={weapon.name} />
-                      </b>
-                      <span aria-hidden="true">{String(index + 1).padStart(2, "0")}</span>
-                    </figcaption>
-                  </figure>
-                ))}
+                {weaponGallery.map((weapon, index) => {
+                  // Pictures pair up two to a row; an odd one out at the end of the
+                  // pairs takes the full row, and a panorama (strip) always does.
+                  const pairs = weaponGallery.filter((item) => !item.strip);
+                  const wide =
+                    !weapon.strip && pairs.length % 2 === 1 && weapon === pairs[pairs.length - 1];
+                  return (
+                    <figure
+                      key={weapon.name}
+                      className={weapon.strip ? "is-strip" : wide ? "is-wide" : undefined}
+                    >
+                      <div>
+                        <img
+                          src={weapon.img}
+                          {...dossierImage(weapon.img)}
+                          alt={`${weapon.name}の武装ビジュアル`}
+                          style={{ objectPosition: weapon.pos ?? "50% 50%" }}
+                          decoding="async"
+                          loading="lazy"
+                          fetchPriority="low"
+                        />
+                      </div>
+                      <figcaption className={weapon.label ? undefined : "is-plain"}>
+                        {weapon.label ? <small>{weapon.label}</small> : null}
+                        <b>
+                          <DisplayName value={weapon.name} />
+                        </b>
+                        <span aria-hidden="true">{String(index + 1).padStart(2, "0")}</span>
+                      </figcaption>
+                    </figure>
+                  );
+                })}
               </div>
             </section>
           ) : null}
@@ -443,5 +447,3 @@ export const REX_LOI: Profile = {
     quote: "道を閉ざす物だけを壊しましょう",
     overview: [
       "ヴァンダールドライバーとスペシャルコアで変身する、物理格闘戦に特化したライダー。アギトやギーツのシステムと関連性を持ち、エクスプリームサーガ・ウルトラにすら迫り得る実力を備える。",
-      "光と闇を循環させる変換炉が終焉の炎『ヒネモス』を生み、正義の志、倒した管理人から回収した力、大気や水などを再錬成して無尽蔵のエネルギーを得る。必要な攻撃へ身体を瞬時に再錬成する性能とレックスの思想から、外敵だけでなく、他の六詠の4人からも最大級の脅威とされる。",
-    ],

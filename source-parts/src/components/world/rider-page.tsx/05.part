@@ -1,3 +1,4 @@
+          <div className="rider-archive-civilian-visual">
             <img
               src={rider.civilianImg}
               srcSet={
