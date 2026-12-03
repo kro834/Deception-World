@@ -1438,11 +1438,17 @@ html[data-family="world"] #top.world-artwork-hero .world-stage-copy h1 {
   line-height: 1.12;
   letter-spacing: 0;
   font-feature-settings: "palt" 1, "kern" 1;
-  text-shadow: 0 4px 30px rgb(3 6 14 / 80%);
 }
 
 html[data-family="world"] #top.world-artwork-hero .world-stage-copy h1 > span {
   margin-bottom: 0.06em;
+}
+
+/* A tight shadow only: a wide blur is clipped to each line's composited
+   layer in WebKit and shows as a dark box on the plate. */
+html[data-family="world"] #top.world-artwork-hero .world-stage-copy h1,
+html[data-family="world"] #top.world-artwork-hero .world-stage-copy h1 > :is(span, strong) {
+  text-shadow: 0 2px 10px rgb(3 6 14 / 50%);
 }
 
 /* 欺瞞: a prism fill on the leaf only, so the reveal and scan spans keep
@@ -1454,7 +1460,13 @@ html[data-family="world"] #top.world-artwork-hero .world-stage-copy h1 .mr-redac
   background-clip: text;
   -webkit-text-fill-color: transparent;
   text-shadow: none;
-  filter: drop-shadow(0 0 18px rgb(255 120 190 / 28%));
+  /* No filter: WebKit draws a filtered gradient-clipped glyph run as a box. */
+  filter: none;
+}
+
+html[data-family="world"] #top.world-artwork-hero .world-stage-copy h1 strong,
+html[data-family="world"] #top.world-artwork-hero .world-stage-identity .anime-work-title > b {
+  filter: none;
 }
 
 html[data-family="world"] #top.world-artwork-hero .world-stage-copy h1 .mr-redact::after {
@@ -2009,7 +2021,8 @@ html[data-family="world"]:root
   :is(.wa-plate, .wa-glossary)
   .wa-quote {
   border: 0;
-  border-radius: 14px;
+  /* Square on the rule side, so the gold rule stays straight. */
+  border-radius: 0 14px 14px 0;
   background:
     linear-gradient(90deg, rgb(var(--wa-gold-rgb) / 10%), rgb(var(--wa-tint-rgb) / 4%) 60%, transparent) padding-box;
   box-shadow: inset 2px 0 0 rgb(var(--wa-gold-rgb) / 70%);
@@ -2387,4 +2400,31 @@ html[data-family="world"]:root
       0 1px / 100% 1px no-repeat,
     linear-gradient(180deg, rgb(255 255 255 / 0.1), transparent 26%),
     linear-gradient(180deg, var(--rw-ember) 0%, var(--rw-ember-deep) 100%);
+}
+
+/* Inside a rounded plate nothing keeps a square hairline: the brief's
+   portrait strip, ID photo and mission slip take the inner radius. */
+html[data-family="world"]:root
+  body
+  main.site-shell.film-edition.mirage-edition.mirage-edition
+  > .world-annex#world-brief:not(#dz-p1)
+  .wa-brief
+  :is(.wa-id-photo, .wa-id-photo img, .wa-mission, .wa-mission > b, .wa-signals img, .wa-brief-portraits img) {
+  border-radius: 10px;
+}
+
+html[data-family="world"]:root
+  body
+  main.site-shell.film-edition.mirage-edition.mirage-edition
+  > .world-annex#world-brief:not(#dz-p1)
+  .wa-brief
+  .wa-mission {
+  border-radius: 14px;
+}
+
+/* The episode page link meets the 44px target on a phone. */
+html[data-family="world"]:root body main.site-shell.film-edition.mirage-edition #records .episode-page-link {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
 }
