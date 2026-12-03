@@ -2484,14 +2484,17 @@ html:not([data-world-effects="economy"]) .ring-frame-card {
   text-wrap: pretty;
 }
 
+/* The title takes the first row and the pill the second. These rules sit
+   above the poster rows' own span rule, which would otherwise stretch the
+   title over both rows and put 本編リメイク on top of it. */
 #site-side-panel#site-side-panel#site-side-panel#site-side-panel[data-orbit-menu]
-  [data-atlas-group="stories"] .side-panel-cinema-link > span {
+  [data-atlas-group="stories"] .side-panel-links > a.side-panel-cinema-link > span {
   grid-row: 1;
   align-self: end;
 }
 
 #site-side-panel#site-side-panel#site-side-panel#site-side-panel[data-orbit-menu]
-  [data-atlas-group="stories"] .side-panel-cinema-link > i {
+  [data-atlas-group="stories"] .side-panel-links > a.side-panel-cinema-link > i {
   grid-area: 2 / 2;
   align-self: start;
   margin: 3px 0 0;
