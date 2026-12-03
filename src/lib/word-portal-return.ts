@@ -148,3 +148,107 @@ export function alignWordPortalReturn(
   frame = window.requestAnimationFrame(step);
   return stop;
 }
+
+// ---- where the ring sits on the record ----
+/** The record's own orbit of parts (the dossier's nav round the figure). */
+const SEAT_ORBIT = "main > .dossier-orbit";
+const RING = 56;
+const SEAT_GAP = 8;
+
+export type WordPortalSeat = { host: HTMLElement; left: number; top: number };
+
+const meets = (a: DOMRect, left: number, top: number, right: number, bottom: number) =>
+  a.width > 0 && a.left < right && a.right > left && a.top < bottom && a.bottom > top;
+
+/** True where the box meets none of the words drawn inside `scope`. */
+function clearOfWords(scope: Element, left: number, top: number, right: number, bottom: number) {
+  const range = document.createRange();
+  const walker = document.createTreeWalker(scope, NodeFilter.SHOW_TEXT);
+  for (let node = walker.nextNode(); node; node = walker.nextNode()) {
+    if (!node.nodeValue?.trim() || node.parentElement?.closest(".wp-return")) continue;
+    range.selectNodeContents(node);
+    for (const rect of range.getClientRects())
+      if (meets(rect, left, top, right, bottom)) return false;
+  }
+  return true;
+}
+
+/**
+ * Where a phone reading another part of the file (the figure docked beside
+ * the name, no orbit) keeps the ring: at the docked head's bottom right,
+ * where that meets none of its words or pictures. Null where it would.
+ */
+function dockedSeat(main: HTMLElement): WordPortalSeat | null {
+  const hero = main.querySelector<HTMLElement>(":scope > #dossier-profile");
+  if (!hero || !hero.getClientRects().length) return null;
+  // The ring is placed inside the record's main, which must hold it.
+  if (getComputedStyle(main).position === "static") return null;
+  const h = hero.getBoundingClientRect();
+  const right = Math.min(h.right, window.innerWidth) - 20;
+  const bottom = h.bottom - 12;
+  const left = right - RING;
+  const top = bottom - RING;
+  if (top < h.top || left < SEAT_GAP) return null;
+  if (!clearOfWords(hero, left - 2, top - 2, right + 2, bottom + 2)) return null;
+  for (const img of hero.querySelectorAll("img"))
+    if (meets(img.getBoundingClientRect(), left - 2, top - 2, right + 2, bottom + 2)) return null;
+  const m = main.getBoundingClientRect();
+  return { host: main, left: left - m.left, top: top - m.top };
+}
+
+/**
+ * Where the way back sits on the record: on the orbit of the file's parts,
+ * beside the open one along the orbit (on the approved picture, beside
+ * 人物紹介 at the orbit's foot), further along if it would meet another part or
+ * a picture; inside the orbit, so it moves with the record's hero. A phone
+ * reading another part of the file docks the figure and draws no orbit: the
+ * ring then sits in the docked head where that is clear of its words. Null
+ * where neither holds: the ring then keeps to the screen's corner.
+ */
+export function wordPortalSeat(): WordPortalSeat | null {
+  const orbit = document.querySelector<HTMLElement>(SEAT_ORBIT);
+  if (!orbit) return null;
+  if (!orbit.getClientRects().length)
+    return orbit.parentElement ? dockedSeat(orbit.parentElement) : null;
+  const tabs = [...orbit.querySelectorAll<HTMLElement>('[role="tab"]')].filter(
+    (tab) => tab.getClientRects().length > 0,
+  );
+  const open = tabs.find((tab) => tab.getAttribute("aria-selected") === "true");
+  if (tabs.length < 2 || !open) return null;
+  // The parts are spaced evenly round the figure: their centroid is its centre.
+  let cx = 0;
+  let cy = 0;
+  for (const tab of tabs) {
+    const r = tab.getBoundingClientRect();
+    cx += (r.left + r.right) / 2 / tabs.length;
+    cy += (r.top + r.bottom) / 2 / tabs.length;
+  }
+  const o = open.getBoundingClientRect();
+  const ox = (o.left + o.right) / 2;
+  const oy = (o.top + o.bottom) / 2;
+  const radius = Math.hypot(ox - cx, oy - cy);
+  if (radius < RING) return null;
+  // Along the orbit at the open part: its tangent, turning clockwise first.
+  const tx = -(oy - cy) / radius;
+  const ty = (ox - cx) / radius;
+  const avoid = [
+    ...tabs.map((tab) => tab.getBoundingClientRect()),
+    ...[...(orbit.parentElement ?? orbit).querySelectorAll("img")]
+      .filter((img) => !img.closest(".wp-return"))
+      .map((img) => img.getBoundingClientRect()),
+  ];
+  const frame = orbit.getBoundingClientRect();
+  const step = o.width / 2 + SEAT_GAP + RING / 2;
+  for (const along of [1, -1, 1.3, -1.3, 1.6, -1.6]) {
+    const x = ox + tx * step * along;
+    const y = oy + ty * step * along;
+    const left = x - RING / 2 - 2;
+    const top = y - RING / 2 - 2;
+    const right = x + RING / 2 + 2;
+    const bottom = y + RING / 2 + 2;
+    if (left < SEAT_GAP || right > window.innerWidth - SEAT_GAP) continue;
+    if (avoid.some((box) => meets(box, left, top, right, bottom))) continue;
+    return { host: orbit, left: x - RING / 2 - frame.left, top: y - RING / 2 - frame.top };
+  }
+  return null;
+}

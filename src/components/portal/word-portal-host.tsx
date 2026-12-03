@@ -30,7 +30,9 @@ import {
   subscribeWordPortalReturn,
   wordPortalHistoryIndex,
   wordPortalReturnFrom,
+  wordPortalSeat,
   type WordPortalReturnRecord,
+  type WordPortalSeat,
 } from "@/lib/word-portal-return";
 import { WORD_PORTAL_TERMS } from "@/lib/word-portal-terms";
 import wordPortalCssUrl from "@/styles-word-portal.css?url";
@@ -134,10 +136,23 @@ const SHARED_DOSSIERS = new Set(
   ).map((term) => term.to),
 );
 
+/** Finite motion still running in the orbit (its turn, its parts' entrance). */
+const settling = (el: Element) =>
+  el
+    .getAnimations({ subtree: true })
+    .filter(
+      (animation) =>
+        animation.playState === "running" &&
+        Number.isFinite(Number(animation.effect?.getComputedTiming().endTime)),
+    );
+
 /**
  * The way back: a small ring (the glass frame around the source record's
- * picture) at the bottom left of the record a name led to, while the reader
- * stays on it (its own section jumps included). It leads to the sentence.
+ * picture) on the record a name led to, while the reader stays on it (its own
+ * section jumps included). It sits on the record's orbit beside the open part
+ * (the approved picture), so it never rests on the record's words; where the
+ * record draws no orbit it keeps to the bottom left of the screen. It leads to
+ * the sentence.
  */
 function WordPortalReturn({
   onUse,
@@ -148,9 +163,56 @@ function WordPortalReturn({
   const pathname = useRouterState({ select: (state) => state.location.pathname });
   const shown = record && pathname === record.to ? record : null;
   const [stacked, setStacked] = useState(false);
+  /** undefined until measured (nothing is drawn before), null for the corner. */
+  const [seat, setSeat] = useState<WordPortalSeat | null | undefined>(undefined);
   const ring = useRef<HTMLButtonElement>(null);
   useEffect(() => {
-    const parent = shown ? ring.current?.parentElement : null;
+    if (!shown) {
+      setSeat(undefined);
+      return;
+    }
+    // Measured once the route has settled and the orbit has stopped moving;
+    // again when the reader opens another part (the orbit turns) or resizes.
+    const root = document.documentElement;
+    let frame = 0;
+    let tries = 0;
+    let stopped = false;
+    let watched: HTMLElement | null = null;
+    const turned = new MutationObserver(() => later());
+    const later = () => {
+      if (!frame && !stopped) frame = window.requestAnimationFrame(measure);
+    };
+    const measure = () => {
+      frame = 0;
+      if (root.hasAttribute("data-loading") || root.hasAttribute("data-route-scroll-settling"))
+        return later();
+      const orbit = document.querySelector<HTMLElement>("main > .dossier-orbit");
+      if (orbit !== watched) {
+        turned.disconnect();
+        watched = orbit;
+        if (orbit) turned.observe(orbit, { attributes: true, attributeFilter: ["data-part"] });
+      }
+      if (!orbit && tries++ < 30) return later();
+      const moving = orbit ? settling(orbit) : [];
+      if (moving.length) {
+        void Promise.all(moving.map((animation) => animation.finished))
+          .catch(() => undefined)
+          .then(later);
+        return;
+      }
+      setSeat(wordPortalSeat());
+    };
+    later();
+    window.addEventListener("resize", later, { passive: true });
+    return () => {
+      stopped = true;
+      window.cancelAnimationFrame(frame);
+      turned.disconnect();
+      window.removeEventListener("resize", later);
+    };
+  }, [shown]);
+  useEffect(() => {
+    const parent = shown && seat === null ? ring.current?.parentElement : null;
     if (!parent) return;
     // Above the record-return and inquiry docks, which share the corner and
     // mount beside this ring (the root's own children): watched there only.
@@ -162,14 +224,15 @@ function WordPortalReturn({
     const observer = new MutationObserver(check);
     observer.observe(parent, { childList: true });
     return () => observer.disconnect();
-  }, [shown]);
-  if (!shown) return null;
+  }, [shown, seat]);
+  if (!shown || seat === undefined) return null;
   const use = (event: MouseEvent<HTMLButtonElement>) => onUse(shown, event.detail === 0);
-  return (
+  const button = (
     <button
       ref={ring}
       type="button"
-      className={`wp-return${stacked ? " is-stacked" : ""}`}
+      className={`wp-return${seat ? " is-seated" : stacked ? " is-stacked" : ""}`}
+      style={seat ? { left: seat.left, top: seat.top } : undefined}
       aria-label={`${shown.label}へ戻る`}
       data-press-skip=""
       data-ring-chain="off"
@@ -191,6 +254,7 @@ function WordPortalReturn({
       <i className="wp-return-glass" />
     </button>
   );
+  return seat ? createPortal(button, seat.host) : button;
 }
 
 export function WordPortalHost() {

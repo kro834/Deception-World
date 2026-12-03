@@ -493,8 +493,10 @@ html[data-world-effects="economy"] .wp-head [data-wp-block] {
 
 /* ---------------------------------------------------------------- the way back */
 /* On the record a name led to: a 56 px ring, the site's glass frame around
-   the source record's picture, at the bottom left (above the record-return
-   and inquiry docks when they are there). */
+   the source record's picture. It sits on the record's orbit beside the open
+   part (.is-seated, placed by the host); where the record draws no orbit, at
+   the bottom left of the screen (above the record-return and inquiry docks
+   when they are there). */
 .wp-return {
   position: fixed;
   z-index: 69;
@@ -510,6 +512,15 @@ html[data-world-effects="economy"] .wp-head [data-wp-block] {
   cursor: pointer;
   -webkit-tap-highlight-color: transparent;
   -webkit-touch-callout: none;
+}
+
+/* Inside the orbit (a nav that takes no pointer itself), scrolling with the
+   record's hero; left and top come from the host. */
+.wp-return.is-seated {
+  position: absolute;
+  z-index: 2;
+  bottom: auto;
+  pointer-events: auto;
 }
 
 .wp-return.is-stacked {
