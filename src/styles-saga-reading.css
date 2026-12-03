@@ -1044,18 +1044,25 @@ html[data-family="special"] body #top.rxs-page.mus-page:not(#p4a):not(#p4b):not(
 }
 
 /* Meta-Unitas end card: the art melts into the ink ground as the hero's
-   does (a radial alpha mask over an orange core glow, no flat rings), and
-   beside it the doors keep a left column that ends 24px before the art. */
+   does (the hero's radial alpha mask, reaching zero at the art's edges since
+   this art is bright to its border, over an orange core glow, no flat
+   rings), and
+   beside it the doors keep a left column (two rows of two) that ends 24px
+   before the art; the art narrows on small screens so the column fits. */
 @media (min-width: 861px) {
   html[data-family="special"] body #top.rxs-page.mus-page:not(#p4a):not(#p4b):not(#p4c) > .mus-footer {
-    --mus-end-art: min(44%, 520px);
+    --mus-end-art: min(44%, 520px, calc(100% - var(--mus-gutter) - 524px));
   }
 
   html[data-family="special"] body #top.rxs-page.mus-page:not(#p4a):not(#p4b):not(#p4c) > .mus-footer > .mus-end-figure {
     width: var(--mus-end-art);
+    /* Never taller than the card, so its top edge is the mask's, not a clip. */
+    max-height: 100%;
+    object-fit: cover;
+    object-position: 50% 40%;
     opacity: 0.9;
-    -webkit-mask-image: radial-gradient(closest-side at 50% 46%, #000 58%, rgb(0 0 0 / 0.55) 80%, transparent 100%);
-    mask-image: radial-gradient(closest-side at 50% 46%, #000 58%, rgb(0 0 0 / 0.55) 80%, transparent 100%);
+    -webkit-mask-image: radial-gradient(50% 50% at 50% 48%, #000 58%, rgb(0 0 0 / 0.55) 80%, transparent 100%);
+    mask-image: radial-gradient(50% 50% at 50% 48%, #000 58%, rgb(0 0 0 / 0.55) 80%, transparent 100%);
   }
 
   html[data-family="special"] body #top.rxs-page.mus-page:not(#p4a):not(#p4b):not(#p4c) > .mus-footer::before {
@@ -1069,7 +1076,10 @@ html[data-family="special"] body #top.rxs-page.mus-page:not(#p4a):not(#p4b):not(
   }
 
   html[data-family="special"] body #top.rxs-page.mus-page:not(#p4a):not(#p4b):not(#p4c) > .mus-footer > .mus-end-doors {
-    max-width: calc(100% + var(--mus-gutter) - 24px - min(0.44 * (100% + 2 * var(--mus-gutter)), 520px));
+    max-width: calc(
+      100% + var(--mus-gutter) - 24px -
+        min(0.44 * (100% + 2 * var(--mus-gutter)), 520px, 100% + var(--mus-gutter) - 524px)
+    );
   }
 }
 /* ===== /P4 page details ===== */
@@ -1095,11 +1105,11 @@ html[data-world-effects="economy"][data-family="special"] body #top.rxs-page.mus
 }
 
 html[data-world-effects="economy"][data-family="special"] body #top.rxs-page.mus-page:not(#p4a):not(#p4b):not(#p4c) > header.rxs-local-nav .saga-chapter-toggle::after,
-html[data-world-effects="economy"][data-family="special"] body #top.rxs-page.mus-page:not(#p4a):not(#p4b):not(#p4c) > .mus-footer > .mus-end-doors > a {
+html[data-world-effects="economy"][data-family="special"] body #top.rxs-page.mus-page:not(#p4a):not(#p4b):not(#p4c) > .mus-footer > .mus-end-doors > a:not([href="#top"]) {
   transition: none;
 }
 
-html[data-world-effects="economy"][data-family="special"] body #top.rxs-page.mus-page:not(#p4a):not(#p4b):not(#p4c) > .mus-footer > .mus-end-doors > a:hover {
+html[data-world-effects="economy"][data-family="special"] body #top.rxs-page.mus-page:not(#p4a):not(#p4b):not(#p4c) > .mus-footer > .mus-end-doors > a:not([href="#top"]):hover {
   transform: none;
 }
 
@@ -1122,11 +1132,11 @@ html[data-world-effects="economy"][data-family="special"] body #top.rxs-page.mus
   }
 
   html[data-family="special"] body #top.rxs-page.mus-page:not(#p4a):not(#p4b):not(#p4c) > header.rxs-local-nav .saga-chapter-toggle::after,
-  html[data-family="special"] body #top.rxs-page.mus-page:not(#p4a):not(#p4b):not(#p4c) > .mus-footer > .mus-end-doors > a {
+  html[data-family="special"] body #top.rxs-page.mus-page:not(#p4a):not(#p4b):not(#p4c) > .mus-footer > .mus-end-doors > a:not([href="#top"]) {
     transition: none;
   }
 
-  html[data-family="special"] body #top.rxs-page.mus-page:not(#p4a):not(#p4b):not(#p4c) > .mus-footer > .mus-end-doors > a:hover {
+  html[data-family="special"] body #top.rxs-page.mus-page:not(#p4a):not(#p4b):not(#p4c) > .mus-footer > .mus-end-doors > a:not([href="#top"]):hover {
     transform: none;
   }
 }
