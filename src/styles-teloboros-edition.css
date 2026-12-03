@@ -1191,11 +1191,17 @@
 
 /* ---------- Section boundaries: the limb of a ring ---------- */
 .tb-page.tb-page :is(.tb-reading-band, .tb-instrument-band) { position: relative; }
+/* The band's first and last rows take the neighbouring night themselves: the
+   limbs cannot reach past the band's clip, and WebKit at 3x left a hairline
+   of pearl along the chord. */
 .tb-page.tb-page .tb-reading-band {
   background:
+    linear-gradient(var(--tb-night), var(--tb-night)) top / 100% 2px no-repeat,
+    linear-gradient(var(--tb-band-foot, var(--tb-night)), var(--tb-band-foot, var(--tb-night))) bottom / 100% 2px no-repeat,
     radial-gradient(90% 46% at 50% 0%, #fff, transparent 74%),
     linear-gradient(180deg, #f5f8fa, #eaf0f5 60%, #e3ebf2);
 }
+.tb-page.tb-page .tb-reading-band:has(> .tb-overview) { --tb-band-foot: #040913; }
 .tb-page.tb-page .tb-limb {
   --limb-fill: var(--tb-night);
   position: absolute;
