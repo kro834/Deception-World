@@ -130,7 +130,8 @@ test("public-posting warning and compact limits stay visible before the optional
 
 test("pending selection still requires an explicit public-post confirmation", () => {
   const start = page.indexOf("{pendingImages.length > 0 && (");
-  const end = page.indexOf("\n          {communityMessage", start);
+  // 2026-12-03 (P2): the notices moved inside the community bar's section.
+  const end = page.indexOf("{communityMessage &&", start);
   assert.ok(start >= 0 && end > start);
   const pending = page.slice(start, end);
   assert.match(pending, /すべての訪問者に公開されます/);

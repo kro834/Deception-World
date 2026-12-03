@@ -1120,7 +1120,16 @@ export function GalleryPage() {
             )}
           </div>
         )}
-        <section className="gallery-intro gallery-artwork-intro" aria-labelledby="gallery-title">
+        <section
+          className="gallery-intro gallery-artwork-intro"
+          aria-labelledby="gallery-title"
+          // 2026-12-03 (P2): the stage's window takes the shown work's shape,
+          // and its small preview is the blurred bleed behind any leftover.
+          style={{
+            ["--gallery-feature-ratio" as string]: (featured.width / featured.height).toFixed(3),
+            ["--gallery-feature-bleed" as string]: `url("${featured.preview}")`,
+          }}
+        >
           <header className="gallery-screening-heading">
             {/* Ring system (2026-11-23): a halo behind the title; decorative. */}
             <i className="gallery-ring-halo ring-halo ring-bounce" aria-hidden="true" />
@@ -1609,17 +1618,18 @@ export function GalleryPage() {
                 )}
               </div>
             </details>
+            {/* 2026-12-03 (P2): the notices read as a quiet line inside the bar. */}
+            {communityMessage && (
+              <p className="gallery-personal-message" role="status">
+                {communityMessage}
+              </p>
+            )}
+            {communityError && (
+              <p className="gallery-personal-message is-error" role="alert">
+                {communityError}
+              </p>
+            )}
           </section>
-          {communityMessage && (
-            <p className="gallery-personal-message" role="status">
-              {communityMessage}
-            </p>
-          )}
-          {communityError && (
-            <p className="gallery-personal-message is-error" role="alert">
-              {communityError}
-            </p>
-          )}
           {session && deletedPosts.length > 0 && (
             <details className="gallery-deleted-posts">
               <summary>非公開にした投稿（{deletedPosts.length}点）</summary>

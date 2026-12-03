@@ -777,3 +777,564 @@ html[data-family="gallery"] .gallery-page[data-gallery-page] .gallery-footer {
   html[data-family="gallery"] .gallery-page[data-gallery-page] .gallery-refresh,
   html[data-family="gallery"] .gallery-page[data-gallery-page] .gallery-topbar-actions > a { padding-inline: 6px; letter-spacing: 0; }
 }
+
+/* ================================================================
+   Design overhaul 2026-12-03 (P2): the featured stage.
+   The window takes the shown work's shape (--gallery-feature-ratio, set on
+   the intro by gallery-page.tsx), so the art meets its mat with no
+   letterbox; a taller work fills the leftover with a still, blurred bleed
+   of its own small preview (--gallery-feature-bleed). The information sits
+   at the top of an S-Quasar spec card: number and title on one row, the
+   two actions together. Phone thumbnails fill their tiles (cover).
+   Raised with :not(#p2#p2#p2#p2) over the older layers and the ring sheet.
+   ================================================================ */
+
+html[data-family="gallery"] body .gallery-page:not(#p2#p2#p2#p2) .gallery-artwork-intro .artwork-stage {
+  --p2-mat: clamp(8px, 0.9vw, 12px);
+  grid-template-columns: minmax(0, 1fr) minmax(300px, 0.38fr);
+  align-items: start;
+  gap: clamp(16px, 1.8vw, 26px);
+  min-height: 0;
+  padding: clamp(12px, 1.5vw, 22px);
+  border: 1px solid rgb(255 255 255 / 0.08);
+  border-top-color: rgb(252 232 186 / 0.34);
+  background:
+    radial-gradient(60% 220px at 32% 0%, rgb(236 204 140 / 0.1), transparent 76%),
+    linear-gradient(170deg, rgb(15 23 38 / 0.94) 0%, rgb(8 12 22 / 0.97) 60%, rgb(5 7 13 / 0.98) 100%);
+  box-shadow:
+    inset 0 1px 0 rgb(255 255 255 / 0.07),
+    0 30px 70px -28px rgb(0 0 0 / 0.9);
+}
+
+html[data-family="gallery"] body .gallery-page:not(#p2#p2#p2#p2) .gallery-artwork-intro .artwork-stage__visual {
+  gap: clamp(10px, 1.2vw, 16px);
+  background: none;
+}
+
+/* The window: mat, brass rim, spotlight from above, the bleed behind. */
+html[data-family="gallery"]
+  body
+  .gallery-page:not(#p2#p2#p2#p2)
+  .gallery-artwork-intro
+  .artwork-stage
+  .artwork-stage__aperture {
+  box-sizing: content-box;
+  justify-self: stretch;
+  width: auto;
+  height: auto;
+  max-height: min(68svh, 640px);
+  aspect-ratio: var(--gallery-feature-ratio, 1.5);
+  padding: var(--p2-mat);
+  overflow: hidden;
+  border-radius: 14px;
+  background:
+    radial-gradient(70% 46% at 50% 0%, rgb(255 244 222 / 0.12), transparent 76%),
+    #05070d;
+  box-shadow:
+    inset 0 0 0 1px rgb(252 232 186 / 0.55),
+    inset 0 0 0 3px #0a0e16,
+    inset 0 0 0 4px rgb(154 119 64 / 0.6),
+    inset 0 -24px 40px -20px rgb(0 0 0 / 0.7),
+    0 22px 40px -24px rgb(0 0 0 / 0.9);
+}
+
+html[data-family="gallery"]
+  body
+  .gallery-page:not(#p2#p2#p2#p2)
+  .gallery-artwork-intro
+  .artwork-stage
+  .artwork-stage__aperture::before {
+  position: absolute;
+  z-index: 0;
+  inset: -32px;
+  background: var(--gallery-feature-bleed, none) center / cover no-repeat;
+  filter: blur(26px) saturate(1.1) brightness(0.4);
+  content: "";
+  pointer-events: none;
+}
+
+html[data-family="gallery"]
+  body
+  .gallery-page:not(#p2#p2#p2#p2)
+  .gallery-artwork-intro
+  .artwork-stage
+  .artwork-stage__image {
+  inset: var(--p2-mat);
+}
+
+html[data-family="gallery"]
+  body
+  .gallery-page:not(#p2#p2#p2#p2)
+  .gallery-artwork-intro
+  .gallery-feature-open
+  img {
+  max-height: none;
+  border-radius: 4px;
+  object-fit: contain;
+}
+
+/* The thumbnail strip: art fills each tile; the number is a small chip. */
+html[data-family="gallery"] body .gallery-page:not(#p2#p2#p2#p2) .gallery-artwork-intro .gallery-stage-controls {
+  padding: 0;
+  border: 0;
+  background: none;
+  box-shadow: none;
+}
+
+html[data-family="gallery"] body .gallery-page:not(#p2#p2#p2#p2) .gallery-artwork-intro .gallery-stage-candidates {
+  gap: clamp(6px, 0.8vw, 10px);
+}
+
+html[data-family="gallery"]
+  body
+  .gallery-page:not(#p2#p2#p2#p2)
+  .gallery-artwork-intro
+  .gallery-stage-candidates
+  > button {
+  position: relative;
+  display: block;
+  height: clamp(56px, 6.4vw, 92px);
+  min-height: 48px;
+  padding: 0;
+  overflow: hidden;
+  border: 1px solid rgb(255 255 255 / 0.1);
+  border-radius: 10px !important;
+  background: #070b14;
+  box-shadow: inset 0 0 0 1px rgb(0 0 0 / 0.4);
+}
+
+html[data-family="gallery"]
+  body
+  .gallery-page:not(#p2#p2#p2#p2)
+  .gallery-artwork-intro
+  .gallery-stage-candidates
+  > button
+  > img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  padding: 0;
+  object-fit: cover;
+  opacity: 0.72;
+  transition: opacity 180ms ease;
+}
+
+html[data-family="gallery"]
+  body
+  .gallery-page:not(#p2#p2#p2#p2)
+  .gallery-artwork-intro
+  .gallery-stage-candidates
+  > button
+  > span {
+  position: absolute;
+  bottom: 5px;
+  left: 5px;
+  padding: 1px 6px;
+  border-radius: 999px;
+  background: rgb(5 7 13 / 0.78);
+  color: #f1ede3;
+  font-size: 11px;
+  line-height: 1.5;
+  letter-spacing: 0.04em;
+}
+
+html[data-family="gallery"]
+  body
+  .gallery-page:not(#p2#p2#p2#p2)
+  .gallery-artwork-intro
+  .gallery-stage-candidates
+  > button[aria-pressed="true"] {
+  border-color: #f2d9a6;
+  box-shadow:
+    inset 0 0 0 1px #f2d9a6,
+    0 0 0 2px rgb(5 7 13 / 0.9),
+    0 8px 20px -8px rgb(242 217 166 / 0.5) !important;
+}
+
+html[data-family="gallery"]
+  body
+  .gallery-page:not(#p2#p2#p2#p2)
+  .gallery-artwork-intro
+  .gallery-stage-candidates
+  > button:is([aria-pressed="true"], :hover, :focus-visible)
+  > img {
+  opacity: 1;
+}
+
+/* The information: an S-Quasar spec card anchored at the top. */
+html[data-family="gallery"]
+  body
+  .gallery-page:not(#p2#p2#p2#p2)
+  .gallery-artwork-intro
+  .artwork-stage[data-format]
+  .artwork-stage__information {
+  display: block;
+  align-self: start;
+  padding: clamp(18px, 1.8vw, 26px) clamp(18px, 1.8vw, 26px) 10px;
+  border: 1px solid rgb(255 255 255 / 0.09);
+  border-radius: 20px;
+  background:
+    linear-gradient(90deg, transparent, rgb(252 232 186 / 0.55), transparent) top / 100% 1px no-repeat,
+    radial-gradient(90% 120px at 50% 0%, rgb(236 204 140 / 0.08), transparent 80%),
+    linear-gradient(180deg, rgb(18 27 44 / 0.86), rgb(9 14 24 / 0.92));
+  box-shadow:
+    inset 0 1px 0 rgb(255 255 255 / 0.06),
+    0 18px 40px -26px rgb(0 0 0 / 0.9);
+}
+
+html[data-family="gallery"] body .gallery-page:not(#p2#p2#p2#p2) .gallery-artwork-intro .gallery-feature {
+  display: grid;
+  gap: 16px;
+  align-content: start;
+  min-height: 0;
+  height: auto;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: none;
+  box-shadow: none;
+}
+
+html[data-family="gallery"] body .gallery-page:not(#p2#p2#p2#p2) .gallery-artwork-intro .gallery-feature > figcaption {
+  display: flex !important;
+  align-items: center;
+  gap: 16px;
+  padding: 0 0 14px;
+  border-bottom: 1px solid rgb(255 255 255 / 0.08);
+  font-feature-settings: "palt" 1;
+}
+
+html[data-family="gallery"] body .gallery-page:not(#p2#p2#p2#p2) .gallery-artwork-intro .gallery-ring-number {
+  --ring-size: 64px;
+  font-family: var(--p2-figures);
+  font-size: 19px;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+}
+
+html[data-family="gallery"] body .gallery-page:not(#p2#p2#p2#p2) .gallery-artwork-intro .gallery-feature-settings {
+  display: grid;
+  grid-template-rows: none;
+  gap: 10px;
+  padding: 0;
+  border: 0;
+  box-shadow: none;
+}
+
+html[data-family="gallery"] body .gallery-page:not(#p2#p2#p2#p2) .gallery-artwork-intro .gallery-feature-personal {
+  grid-template-rows: none;
+  gap: 10px;
+}
+
+html[data-family="gallery"] body .gallery-page:not(#p2#p2#p2#p2) .gallery-artwork-intro .gallery-feature-personal p {
+  margin: 0;
+  color: #aab4c2;
+  font-size: 12.5px;
+  line-height: 1.7;
+  line-break: strict;
+}
+
+html[data-family="gallery"]
+  body
+  .gallery-page:not(#p2#p2#p2#p2)
+  .gallery-artwork-intro
+  :is(.gallery-feature-save, .gallery-feature-reset, .exhibition-room-entry) {
+  min-height: 46px;
+  border-radius: 999px !important;
+  font-feature-settings: "palt" 1;
+  letter-spacing: 0.06em;
+}
+
+html[data-family="gallery"] body .gallery-page:not(#p2#p2#p2#p2) .gallery-artwork-intro .gallery-stage-feedback {
+  height: 54px;
+  min-height: 54px;
+  max-height: 54px;
+  margin-top: -6px;
+}
+
+html[data-family="gallery"]
+  body
+  .gallery-page:not(#p2#p2#p2#p2)
+  .gallery-artwork-intro
+  .gallery-feature-personal
+  > button {
+  width: 100%;
+  justify-self: stretch;
+}
+
+/* Tablet and phone: the card follows the art. */
+@media (max-width: 900px) {
+  html[data-family="gallery"]
+    body
+    .gallery-page:not(#p2#p2#p2#p2)
+    .gallery-artwork-intro
+    .gallery-stage-candidates
+    > button {
+    height: auto;
+    aspect-ratio: 4 / 3;
+  }
+
+  html[data-family="gallery"] body .gallery-page:not(#p2#p2#p2#p2) .gallery-artwork-intro .artwork-stage {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  html[data-family="gallery"]
+    body
+    .gallery-page:not(#p2#p2#p2#p2)
+    .gallery-artwork-intro
+    .artwork-stage
+    .artwork-stage__aperture {
+    padding-block: var(--p2-mat);
+  }
+
+  html[data-family="gallery"] body .gallery-page:not(#p2#p2#p2#p2) .gallery-artwork-intro .gallery-feature-settings {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    align-items: end;
+  }
+}
+
+@media (max-width: 540px) {
+  html[data-family="gallery"] body .gallery-page:not(#p2#p2#p2#p2) .gallery-artwork-intro .artwork-stage {
+    gap: 12px;
+    padding: 10px;
+  }
+
+  html[data-family="gallery"] body .gallery-page:not(#p2#p2#p2#p2) .gallery-artwork-intro .gallery-feature-settings {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  html[data-family="gallery"]
+    body
+    .gallery-page:not(#p2#p2#p2#p2)
+    .gallery-artwork-intro
+    .gallery-stage-candidates
+    > button {
+    height: auto;
+    aspect-ratio: 1;
+  }
+}
+
+/* Economy and forced colours: no blurred bleed (the mat's ink shows). */
+html[data-world-effects="economy"]
+  body
+  .gallery-page:not(#p2#p2#p2#p2)
+  .gallery-artwork-intro
+  .artwork-stage
+  .artwork-stage__aperture::before {
+  display: none;
+}
+
+@media (forced-colors: active) {
+  html[data-family="gallery"]
+    body
+    .gallery-page:not(#p2#p2#p2#p2)
+    .gallery-artwork-intro
+    .artwork-stage
+    .artwork-stage__aperture::before {
+    display: none;
+  }
+}
+
+/* ================================================================
+   Design overhaul 2026-12-03 (P2): the collection and the close.
+   Each print hangs under a still spotlight (a warm ellipse above the
+   frame) with a contact shadow below; the frame edge is two-stop brass.
+   Paint only: the frames keep every box size, so the rows and the ring
+   chain between the cards are unchanged. The page closes on the bar of
+   みんなの展示室 with its notice as a quiet line inside, and the footer in
+   the bar's brand face with the return link as the shared pill.
+   ================================================================ */
+
+html[data-family="gallery"] body .gallery-page:not(#p2#p2#p2#p2) .gallery-work-open::before {
+  position: absolute;
+  z-index: 0;
+  top: -38px;
+  right: 6%;
+  left: 6%;
+  height: 92px;
+  background: radial-gradient(50% 50% at 50% 50%, rgb(255 242 220 / 0.12), transparent 100%);
+  content: "";
+  pointer-events: none;
+}
+
+html[data-family="gallery"] body .gallery-page:not(#p2#p2#p2#p2) .gallery-work-open::after {
+  position: absolute;
+  z-index: 0;
+  right: 5%;
+  bottom: -16px;
+  left: 5%;
+  height: 22px;
+  background: radial-gradient(50% 50% at 50% 30%, rgb(0 0 0 / 0.7), transparent 100%);
+  content: "";
+  pointer-events: none;
+}
+
+html[data-family="gallery"] body .gallery-page:not(#p2#p2#p2#p2) .gallery-work-frame {
+  z-index: 1;
+  border-color: transparent;
+  background:
+    radial-gradient(70% 40% at 50% 0%, rgb(255 242 220 / 0.07), transparent 80%) padding-box,
+    linear-gradient(180deg, #0b111d 0%, #06090f 100%) padding-box,
+    var(--p2-brass) border-box;
+  box-shadow:
+    inset 0 0 0 3px #05070d,
+    inset 0 0 0 4px rgb(214 179 115 / 0.26),
+    inset 0 12px 26px rgb(0 0 0 / 0.6),
+    0 1px 0 rgb(0 0 0 / 0.6),
+    0 22px 30px -22px rgb(0 0 0 / 0.95);
+}
+
+html[data-family="gallery"]
+  body
+  .gallery-page:not(#p2#p2#p2#p2)
+  .gallery-work-open:is(:hover, :focus-visible)
+  .gallery-work-frame {
+  border-color: transparent;
+  box-shadow:
+    inset 0 0 0 3px #05070d,
+    inset 0 0 0 4px rgb(242 217 166 / 0.5),
+    inset 0 12px 26px rgb(0 0 0 / 0.6),
+    0 1px 0 rgb(0 0 0 / 0.6),
+    0 26px 36px -22px rgb(0 0 0 / 0.95);
+}
+
+/* The collection's title takes the family's mincho fill. */
+html[data-family="gallery"] body .gallery-page:not(#p2#p2#p2#p2) .gallery-collection-heading h2 {
+  background-image: var(--p2-title-fill);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  -webkit-text-fill-color: transparent;
+  font-weight: 600;
+  font-feature-settings: "palt" 1, "kern" 1;
+  letter-spacing: 0.02em;
+  text-shadow: none;
+}
+
+/* みんなの展示室: one glass bar, its notice a muted line inside. */
+html[data-family="gallery"] body .gallery-page:not(#p2#p2#p2#p2) .gallery-account {
+  overflow: hidden;
+  padding: 0 clamp(16px, 2.2vw, 28px);
+  border: 1px solid rgb(255 255 255 / 0.09);
+  border-radius: 20px;
+  background:
+    linear-gradient(90deg, transparent, rgb(252 232 186 / 0.55), transparent) top / 100% 1px no-repeat,
+    linear-gradient(180deg, rgb(16 24 40 / 0.92), rgb(8 12 22 / 0.96));
+  box-shadow:
+    inset 0 1px 0 rgb(255 255 255 / 0.05),
+    0 24px 50px -30px rgb(0 0 0 / 0.95);
+}
+
+html[data-family="gallery"] body .gallery-page:not(#p2#p2#p2#p2) .gallery-account > .gallery-community-disclosure {
+  border: 0;
+  border-radius: 0;
+  background: none;
+  box-shadow: none;
+}
+
+html[data-family="gallery"] body .gallery-page:not(#p2#p2#p2#p2) .gallery-account > .gallery-personal-message {
+  margin: 0;
+  padding: 12px 0 14px;
+  border-top: 1px solid rgb(255 255 255 / 0.07);
+  color: #9aa6b6;
+  font-size: 12.5px;
+  line-height: 1.7;
+  line-break: strict;
+}
+
+html[data-family="gallery"]
+  body
+  .gallery-page:not(#p2#p2#p2#p2)
+  .gallery-account
+  > .gallery-personal-message.is-error {
+  color: #c6b28c;
+}
+
+/* The footer: the bar's brand face and the shared return pill. */
+html[data-family="gallery"] body .gallery-page:not(#p2#p2#p2#p2) .gallery-footer {
+  align-items: center;
+  border-top: 0;
+  background: linear-gradient(90deg, transparent, rgb(216 185 119 / 0.4), transparent) top / 100% 1px
+    no-repeat;
+}
+
+html[data-family="gallery"] body .gallery-page:not(#p2#p2#p2#p2) .gallery-footer > p {
+  color: #dcd6ca;
+  font-family: var(--dw-font-hud, "Michroma", sans-serif);
+  font-size: 11px;
+  font-variant: normal;
+  font-weight: 400;
+  letter-spacing: 0.2em;
+  line-height: 1.6;
+  text-transform: none;
+}
+
+html[data-family="gallery"] body .gallery-page:not(#p2#p2#p2#p2) .gallery-footer > p > span {
+  color: #c9ac74;
+  font-family: inherit;
+  font-size: 10px;
+  letter-spacing: 0.18em;
+}
+
+html[data-family="gallery"] body .gallery-page:not(#p2#p2#p2#p2) .gallery-footer > a {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: 10px;
+  min-height: 44px;
+  padding: 0 20px;
+  border: 1px solid rgb(252 232 186 / 0.34);
+  border-radius: 999px;
+  background: linear-gradient(180deg, rgb(22 32 52 / 0.9), rgb(9 14 24 / 0.95));
+  box-shadow:
+    inset 0 1px 0 rgb(255 255 255 / 0.1),
+    0 10px 24px -14px rgb(0 0 0 / 0.9);
+  color: #f3eee4;
+  font-size: 13px;
+  font-feature-settings: "palt" 1;
+  letter-spacing: 0.06em;
+  white-space: nowrap;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  html[data-family="gallery"] body .gallery-page:not(#p2#p2#p2#p2) .gallery-footer > a:hover {
+    border-color: rgb(252 232 186 / 0.7);
+    color: #fff;
+  }
+}
+
+/* Phone button sets: equal two-column grids. */
+@media (max-width: 540px) {
+  html[data-family="gallery"] body .gallery-page:not(#p2#p2#p2#p2) .gallery-screening-nav {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 10px;
+    width: 100%;
+  }
+
+  html[data-family="gallery"] body .gallery-page:not(#p2#p2#p2#p2) .gallery-screening-nav > a {
+    width: 100%;
+    min-width: 0;
+    margin: 0;
+    justify-content: center;
+    gap: 10px;
+  }
+
+  html[data-family="gallery"] body .gallery-page:not(#p2#p2#p2#p2) .gallery-footer {
+    gap: 18px;
+  }
+}
+
+@media (forced-colors: active) {
+  html[data-family="gallery"] body .gallery-page:not(#p2#p2#p2#p2) .gallery-work-open::before,
+  html[data-family="gallery"] body .gallery-page:not(#p2#p2#p2#p2) .gallery-work-open::after {
+    display: none;
+  }
+
+  html[data-family="gallery"] body .gallery-page:not(#p2#p2#p2#p2) .gallery-collection-heading h2 {
+    background: none;
+    color: CanvasText;
+    -webkit-text-fill-color: CanvasText;
+  }
+}
