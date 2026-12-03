@@ -1618,17 +1618,18 @@ export function GalleryPage() {
                 )}
               </div>
             </details>
+            {/* 2026-12-03 (P2): the notices read as a quiet line inside the bar. */}
+            {communityMessage && (
+              <p className="gallery-personal-message" role="status">
+                {communityMessage}
+              </p>
+            )}
+            {communityError && (
+              <p className="gallery-personal-message is-error" role="alert">
+                {communityError}
+              </p>
+            )}
           </section>
-          {communityMessage && (
-            <p className="gallery-personal-message" role="status">
-              {communityMessage}
-            </p>
-          )}
-          {communityError && (
-            <p className="gallery-personal-message is-error" role="alert">
-              {communityError}
-            </p>
-          )}
           {session && deletedPosts.length > 0 && (
             <details className="gallery-deleted-posts">
               <summary>非公開にした投稿（{deletedPosts.length}点）</summary>

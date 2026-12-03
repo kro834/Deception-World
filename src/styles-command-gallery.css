@@ -1124,3 +1124,206 @@ html[data-family="gallery"]
     display: none;
   }
 }
+
+/* ================================================================
+   Design overhaul 2026-12-03 (P2): the collection and the close.
+   Each print hangs under a still spotlight (a warm ellipse above the
+   frame) with a contact shadow below; the frame edge is two-stop brass.
+   Paint only: the frames keep every box size, so the rows and the ring
+   chain between the cards are unchanged. The page closes on the bar of
+   みんなの展示室 with its notice as a quiet line inside, and the footer in
+   the bar's brand face with the return link as the shared pill.
+   ================================================================ */
+
+html[data-family="gallery"] body .gallery-page:not(#p2#p2#p2#p2) .gallery-work-open::before {
+  position: absolute;
+  z-index: 0;
+  top: -38px;
+  right: 6%;
+  left: 6%;
+  height: 92px;
+  background: radial-gradient(50% 50% at 50% 50%, rgb(255 242 220 / 0.12), transparent 100%);
+  content: "";
+  pointer-events: none;
+}
+
+html[data-family="gallery"] body .gallery-page:not(#p2#p2#p2#p2) .gallery-work-open::after {
+  position: absolute;
+  z-index: 0;
+  right: 5%;
+  bottom: -16px;
+  left: 5%;
+  height: 22px;
+  background: radial-gradient(50% 50% at 50% 30%, rgb(0 0 0 / 0.7), transparent 100%);
+  content: "";
+  pointer-events: none;
+}
+
+html[data-family="gallery"] body .gallery-page:not(#p2#p2#p2#p2) .gallery-work-frame {
+  z-index: 1;
+  border-color: transparent;
+  background:
+    radial-gradient(70% 40% at 50% 0%, rgb(255 242 220 / 0.07), transparent 80%) padding-box,
+    linear-gradient(180deg, #0b111d 0%, #06090f 100%) padding-box,
+    var(--p2-brass) border-box;
+  box-shadow:
+    inset 0 0 0 3px #05070d,
+    inset 0 0 0 4px rgb(214 179 115 / 0.26),
+    inset 0 12px 26px rgb(0 0 0 / 0.6),
+    0 1px 0 rgb(0 0 0 / 0.6),
+    0 22px 30px -22px rgb(0 0 0 / 0.95);
+}
+
+html[data-family="gallery"]
+  body
+  .gallery-page:not(#p2#p2#p2#p2)
+  .gallery-work-open:is(:hover, :focus-visible)
+  .gallery-work-frame {
+  border-color: transparent;
+  box-shadow:
+    inset 0 0 0 3px #05070d,
+    inset 0 0 0 4px rgb(242 217 166 / 0.5),
+    inset 0 12px 26px rgb(0 0 0 / 0.6),
+    0 1px 0 rgb(0 0 0 / 0.6),
+    0 26px 36px -22px rgb(0 0 0 / 0.95);
+}
+
+/* The collection's title takes the family's mincho fill. */
+html[data-family="gallery"] body .gallery-page:not(#p2#p2#p2#p2) .gallery-collection-heading h2 {
+  background-image: var(--p2-title-fill);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  -webkit-text-fill-color: transparent;
+  font-weight: 600;
+  font-feature-settings: "palt" 1, "kern" 1;
+  letter-spacing: 0.02em;
+  text-shadow: none;
+}
+
+/* みんなの展示室: one glass bar, its notice a muted line inside. */
+html[data-family="gallery"] body .gallery-page:not(#p2#p2#p2#p2) .gallery-account {
+  overflow: hidden;
+  padding: 0 clamp(16px, 2.2vw, 28px);
+  border: 1px solid rgb(255 255 255 / 0.09);
+  border-radius: 20px;
+  background:
+    linear-gradient(90deg, transparent, rgb(252 232 186 / 0.55), transparent) top / 100% 1px no-repeat,
+    linear-gradient(180deg, rgb(16 24 40 / 0.92), rgb(8 12 22 / 0.96));
+  box-shadow:
+    inset 0 1px 0 rgb(255 255 255 / 0.05),
+    0 24px 50px -30px rgb(0 0 0 / 0.95);
+}
+
+html[data-family="gallery"] body .gallery-page:not(#p2#p2#p2#p2) .gallery-account > .gallery-community-disclosure {
+  border: 0;
+  border-radius: 0;
+  background: none;
+  box-shadow: none;
+}
+
+html[data-family="gallery"] body .gallery-page:not(#p2#p2#p2#p2) .gallery-account > .gallery-personal-message {
+  margin: 0;
+  padding: 12px 0 14px;
+  border-top: 1px solid rgb(255 255 255 / 0.07);
+  color: #9aa6b6;
+  font-size: 12.5px;
+  line-height: 1.7;
+  line-break: strict;
+}
+
+html[data-family="gallery"]
+  body
+  .gallery-page:not(#p2#p2#p2#p2)
+  .gallery-account
+  > .gallery-personal-message.is-error {
+  color: #c6b28c;
+}
+
+/* The footer: the bar's brand face and the shared return pill. */
+html[data-family="gallery"] body .gallery-page:not(#p2#p2#p2#p2) .gallery-footer {
+  align-items: center;
+  border-top: 0;
+  background: linear-gradient(90deg, transparent, rgb(216 185 119 / 0.4), transparent) top / 100% 1px
+    no-repeat;
+}
+
+html[data-family="gallery"] body .gallery-page:not(#p2#p2#p2#p2) .gallery-footer > p {
+  color: #dcd6ca;
+  font-family: var(--dw-font-hud, "Michroma", sans-serif);
+  font-size: 11px;
+  font-variant: normal;
+  font-weight: 400;
+  letter-spacing: 0.2em;
+  line-height: 1.6;
+  text-transform: none;
+}
+
+html[data-family="gallery"] body .gallery-page:not(#p2#p2#p2#p2) .gallery-footer > p > span {
+  color: #c9ac74;
+  font-family: inherit;
+  font-size: 10px;
+  letter-spacing: 0.18em;
+}
+
+html[data-family="gallery"] body .gallery-page:not(#p2#p2#p2#p2) .gallery-footer > a {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: 10px;
+  min-height: 44px;
+  padding: 0 20px;
+  border: 1px solid rgb(252 232 186 / 0.34);
+  border-radius: 999px;
+  background: linear-gradient(180deg, rgb(22 32 52 / 0.9), rgb(9 14 24 / 0.95));
+  box-shadow:
+    inset 0 1px 0 rgb(255 255 255 / 0.1),
+    0 10px 24px -14px rgb(0 0 0 / 0.9);
+  color: #f3eee4;
+  font-size: 13px;
+  font-feature-settings: "palt" 1;
+  letter-spacing: 0.06em;
+  white-space: nowrap;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  html[data-family="gallery"] body .gallery-page:not(#p2#p2#p2#p2) .gallery-footer > a:hover {
+    border-color: rgb(252 232 186 / 0.7);
+    color: #fff;
+  }
+}
+
+/* Phone button sets: equal two-column grids. */
+@media (max-width: 540px) {
+  html[data-family="gallery"] body .gallery-page:not(#p2#p2#p2#p2) .gallery-screening-nav {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 10px;
+    width: 100%;
+  }
+
+  html[data-family="gallery"] body .gallery-page:not(#p2#p2#p2#p2) .gallery-screening-nav > a {
+    width: 100%;
+    min-width: 0;
+    margin: 0;
+    justify-content: center;
+    gap: 10px;
+  }
+
+  html[data-family="gallery"] body .gallery-page:not(#p2#p2#p2#p2) .gallery-footer {
+    gap: 18px;
+  }
+}
+
+@media (forced-colors: active) {
+  html[data-family="gallery"] body .gallery-page:not(#p2#p2#p2#p2) .gallery-work-open::before,
+  html[data-family="gallery"] body .gallery-page:not(#p2#p2#p2#p2) .gallery-work-open::after {
+    display: none;
+  }
+
+  html[data-family="gallery"] body .gallery-page:not(#p2#p2#p2#p2) .gallery-collection-heading h2 {
+    background: none;
+    color: CanvasText;
+    -webkit-text-fill-color: CanvasText;
+  }
+}
