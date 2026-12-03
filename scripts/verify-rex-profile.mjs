@@ -62,6 +62,8 @@ try {
       for (const text of ["レックス・ロワ", "185.0cm", "80.1kg", "分配"]) {
         assert.ok(mainText.includes(text), `${path}: missing ${text}`);
       }
+      await page.getByRole("tab", { name: "人物資料", exact: true }).click();
+      await page.locator("#dossier-index summary").click();
       assert.equal(await page.locator(".dossier-contents a").count(), 6);
       await page.locator('.dossier-contents a[href="#character-section-06"]').click();
       await page.waitForFunction(() => location.hash === "#character-section-06");
@@ -78,6 +80,7 @@ try {
       const slug = path.split("/").at(-1);
       await distribution.screenshot({ path: `${output}/${slug}-${viewport.width}-distribution.png` });
 
+      await page.locator('.dossier-reader a[href="#form-records"]').click();
       const thumb = page.locator(".form-pickup-plus .ios-slide-open-thumb").first();
       await thumb.scrollIntoViewIfNeeded();
       await thumb.tap();

@@ -5,7 +5,7 @@ import { DisplayName } from "@/components/name-text";
 import { nameWords } from "@/lib/name-breaks";
 import { UiVectorIcon } from "./ui-vector-icon";
 import { dossierImage } from "@/lib/dossier-images";
-import { LAUNCHER_TILE_IMAGES } from "@/lib/thumbnail-images";
+import { LAUNCHER_TILE_IMAGES, portraitThumbnail } from "@/lib/thumbnail-images";
 import { CAST_ROSTER_SEARCH, isCastRosterOrigin } from "@/lib/dossier-origin";
 
 export type DossierLink = {
@@ -183,11 +183,12 @@ const NAV_PORTRAIT_SIZES = "(max-width: 560px) 100vw, (max-width: 1099px) 58vw, 
  * asset, with the same delivery candidates the next page asks for, so the
  * card's picture is the one the page then shows (sized for the card's own
  * box). Decorative (the link is named by its label). */
-function NavPortrait({ item }: { item: DossierLink }) {
+function NavPortrait({ item, compact = false }: { item: DossierLink; compact?: boolean }) {
   const src = item.assets[0];
   if (!src) return null;
-  const image = dossierImage(src);
-  if (image.sizes) image.sizes = NAV_PORTRAIT_SIZES;
+  const thumbnail = compact ? portraitThumbnail(src.split("?")[0]) : undefined;
+  const image = thumbnail?.srcSet ? thumbnail : dossierImage(src);
+  if (image.sizes) image.sizes = compact ? "60px" : NAV_PORTRAIT_SIZES;
   return (
     <span className="dossier-nav-portrait" aria-hidden="true">
       <img src={src} {...image} alt="" loading="lazy" decoding="async" />
@@ -378,7 +379,7 @@ export function DossierNav({
           assets={prev.assets}
           aria-label={`${prev.name}の資料へ`}
         >
-          <NavPortrait item={prev} />
+          <NavPortrait item={prev} compact />
           <b>
             <NameText value={prev.name} />
           </b>

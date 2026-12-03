@@ -15,6 +15,8 @@ import assert from "node:assert/strict";
 import { chromium, webkit } from "playwright";
 
 const engine = process.env.PW_ENGINE === "webkit" ? webkit : chromium;
+// macOS WebKit uses Option-Tab to include links in sequential keyboard navigation.
+const linkTab = engine === webkit && process.platform === "darwin" ? "Alt+Tab" : "Tab";
 const browser = await engine.launch(
   engine === chromium ? { channel: process.env.PW_BROWSER_CHANNEL || "chrome" } : {},
 );
@@ -166,6 +168,11 @@ async function checkEnd(page, label) {
         ) {
           problems.push(`${direction} file portrait is too faint or has no visible area`);
         }
+        if (direction === "previous" && /\d+w(?:,|$)/.test(portrait.srcset)) {
+          if (portrait.sizes !== `${Math.round(image.width)}px`) {
+            problems.push("previous portrait requests a different width from its thumbnail");
+          }
+        }
       }
     }
     if (document.documentElement.scrollWidth > innerWidth + 1) problems.push("horizontal scroll");
@@ -206,14 +213,14 @@ try {
       // roster.
       const previous = page.locator(".manager-pagination > a:first-child");
       await previous.focus();
-      await page.keyboard.press("Tab");
+      await page.keyboard.press(linkTab);
       assert.equal(
         await page.evaluate(() =>
           document.activeElement?.matches(".dossier-index-return:not(.is-world-map)"),
         ),
         true,
       );
-      await page.keyboard.press("Tab");
+      await page.keyboard.press(linkTab);
       assert.equal(
         await page.evaluate(() =>
           document.activeElement?.matches(".dossier-index-return.is-world-map"),
