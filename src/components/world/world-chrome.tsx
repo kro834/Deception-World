@@ -206,6 +206,15 @@ const COMMAND_ATLAS_SCENES: Record<string, { title: string; image: string }> = {
   "final-stage": { title: "FINAL STAGE", image: "/final-stage-logo-delivery-640.webp" },
 };
 
+// The image is decorative because its link already names the destination.
+// The caller mounts it only for the open dial region.
+function MenuPortrait({ src }: { src: string | undefined }) {
+  if (!src) return null;
+  return (
+    <img className="menu-portrait" src={src} alt="" width={96} height={72} loading="lazy" decoding="async" />
+  );
+}
+
 // The orbital navigator (2026-11-23, owner: 「m1 d1で。」). The menu's seven
 // regions are planets on one dial; the region at the focus point shows its
 // groups. A region owns one or more of the atlas groups below; every group,
@@ -623,6 +632,9 @@ export function SideMenuLayer({
   const orbitIndex =
     ((Math.round(orbitTurn) % ORBIT_REGIONS.length) + ORBIT_REGIONS.length) % ORBIT_REGIONS.length;
   const orbitRegion = ORBIT_REGIONS[orbitIndex][0];
+  const showSagaArt = isOpen && orbitRegion === "special";
+  const showStoryArt = isOpen && orbitRegion === "stories";
+  const showPersonArt = isOpen && orbitRegion === "riders";
   const turnOrbitTo = (index: number) =>
     setOrbitTurn((value) => {
       const count = ORBIT_REGIONS.length;
@@ -904,9 +916,8 @@ export function SideMenuLayer({
   }, [isOpen, pathname, fileChapters]);
   // The World header marks the chapter in view (WorldSectionNav); its row in
   // SECTIONS repeats that mark as aria-current="location", read when the menu
-  // opens (the page cannot scroll behind it). It is set on the rows directly:
-  // React never gives these /world# rows an aria-current of their own, and
-  // GuardedLink only types the "page" value.
+  // opens (the page cannot scroll behind it). When the header has no current
+  // chapter, check the reading line for sections such as #top and #re-dive.
   useLayoutEffect(() => {
     const panel = panelRef.current;
     if (!isOpen || !panel) return;
@@ -923,14 +934,27 @@ export function SideMenuLayer({
       const line = worldChapterLine(archive);
       if (top <= line && bottom > line) chapter = "#manager-archive";
     }
-    panel.querySelectorAll('.side-panel-links > a[href^="/world#"]').forEach((row) => {
+    const rows = panel.querySelectorAll<HTMLAnchorElement>(
+      '[data-side-menu-sections] .side-panel-links > a[href^="/world#"]',
+    );
+    if (!chapter && pathname === "/world") {
+      for (const row of rows) {
+        const hash = row.hash;
+        const section = document.getElementById(hash.slice(1));
+        if (!section) continue;
+        const { top, bottom } = section.getBoundingClientRect();
+        const line = worldChapterLine(section);
+        if (top <= line && bottom > line) chapter = hash;
+      }
+    }
+    rows.forEach((row) => {
       if (chapter && row.getAttribute("href") === `/world${chapter}`) {
         row.setAttribute("aria-current", "location");
       } else {
         row.removeAttribute("aria-current");
       }
     });
-  }, [isOpen]);
+  }, [isOpen, pathname, reDiveReached]);
   useLayoutEffect(() => {
     if (!isOpen || !panelRef.current || (!isSpecialSite && !menuPage)) return;
     markCurrentMenuSection(panelRef.current, pathname);
@@ -1513,7 +1537,13 @@ export function SideMenuLayer({
             ))}
           </nav>
         </div>
-        <div className="side-panel-group" data-atlas-group="find" id="command-atlas-find">
+        <div
+          className="side-panel-group"
+          data-atlas-group="find"
+          id="command-atlas-find"
+          role="tabpanel"
+          aria-labelledby="command-atlas-tab-find"
+        >
           <p>FIND A RECORD</p>
           <div className="side-panel-links dg-focus-scope">
             <MenuQuickSearch onOpen={openMenuSearch} />
@@ -1600,6 +1630,8 @@ export function SideMenuLayer({
           data-side-menu-sections
           data-atlas-group="sections"
           id="command-atlas-sections"
+          role="tabpanel"
+          aria-labelledby="command-atlas-tab-sections"
         >
           <figure className="command-atlas-scene">
             {isOpen ? <img src={atlasScene.image} alt="" decoding="async" /> : null}
@@ -1749,7 +1781,13 @@ export function SideMenuLayer({
             )}
           </div>
         </div>
-        <div className="side-panel-group" data-atlas-group="special" id="command-atlas-special">
+        <div
+          className="side-panel-group"
+          data-atlas-group="special"
+          id="command-atlas-special"
+          role="tabpanel"
+          aria-labelledby="command-atlas-tab-special"
+        >
           <p>SPECIAL</p>
           {/* The order (owner, 2026-10-23: 「ファーフロムは一番最後です。」):
               エクスプリーム, レクソナンス, イリュージョンクルム, メタ・ウニタス, テロボロス,
@@ -1763,6 +1801,7 @@ export function SideMenuLayer({
               beforeNavigate={close}
               aria-current={context === "extreme" ? "page" : undefined}
             >
+              {showSagaArt && <MenuPortrait src="/archive-media/thumbs/saga-extreme.webp" />}
               <span>
                 <DisplayName value="エクスプリームサーガ" />
               </span>
@@ -1774,6 +1813,7 @@ export function SideMenuLayer({
               beforeNavigate={close}
               aria-current={context === "rexonance" ? "page" : undefined}
             >
+              {showSagaArt && <MenuPortrait src="/archive-media/thumbs/saga-rexonance.webp" />}
               <span>
                 <DisplayName value="レクソナンスサーガ" />
               </span>
@@ -1785,6 +1825,7 @@ export function SideMenuLayer({
               beforeNavigate={close}
               aria-current={context === "illusionculum" ? "page" : undefined}
             >
+              {showSagaArt && <MenuPortrait src={COMMAND_ATLAS_SCENES["illusionculum"].image} />}
               <span>
                 <DisplayName value="イリュージョンクルムサーガ" />
               </span>
@@ -1796,6 +1837,7 @@ export function SideMenuLayer({
               beforeNavigate={close}
               aria-current={context === "meta-unitas" ? "page" : undefined}
             >
+              {showSagaArt && <MenuPortrait src={COMMAND_ATLAS_SCENES["meta-unitas"].image} />}
               <span>
                 <DisplayName value="メタ・ウニタスサーガ" />
               </span>
@@ -1807,6 +1849,7 @@ export function SideMenuLayer({
               beforeNavigate={close}
               aria-current={context === "teloboros" ? "page" : undefined}
             >
+              {showSagaArt && <MenuPortrait src={COMMAND_ATLAS_SCENES["teloboros"].image} />}
               <span>
                 <DisplayName value="レクソナンスサーガ　エスクエーサー" />
               </span>
@@ -1818,6 +1861,7 @@ export function SideMenuLayer({
               beforeNavigate={close}
               aria-current={context === "far-from" ? "page" : undefined}
             >
+              {showSagaArt && <MenuPortrait src={COMMAND_ATLAS_SCENES["far-from"].image} />}
               <span>
                 <DisplayName value="ファーフロムサーガ" />
               </span>
@@ -1828,10 +1872,18 @@ export function SideMenuLayer({
             every engine (WebKit has no auto-phrase): 映画第一作 /
             「ドリームチャプター」, ディセプション / ワールド. The names are
             unchanged, and so are the links' accessible names. */}
-        <div className="side-panel-group" data-atlas-group="stories" id="command-atlas-stories">
+        <div
+          className="side-panel-group"
+          data-atlas-group="stories"
+          id="command-atlas-stories"
+          role="tabpanel"
+          aria-labelledby="command-atlas-tab-stories"
+        >
           <p>STORIES</p>
           <div className="side-panel-links dg-focus-scope">
-            <CinemaLink beforeNavigate={close} active={context === "cinema"} />
+            <CinemaLink beforeNavigate={close} active={context === "cinema"}>
+              {showStoryArt && <MenuPortrait src="/saga-cinema-assets/menu-thumbnail-20261012.webp" />}
+            </CinemaLink>
             {context === "movie" ? (
               <>
                 <GuardedLink
@@ -1841,6 +1893,7 @@ export function SideMenuLayer({
                   beforeNavigate={close}
                   aria-current="page"
                 >
+                  {showStoryArt && <MenuPortrait src={COMMAND_ATLAS_SCENES.movie.image} />}
                   <span>
                     <span className="side-panel-phrase">映画第一作</span>
                     <wbr />
@@ -1855,6 +1908,7 @@ export function SideMenuLayer({
                   transition="dream"
                   beforeNavigate={close}
                 >
+                  {showStoryArt && <MenuPortrait src={COMMAND_ATLAS_SCENES.world.image} />}
                   <span>
                     <span className="side-panel-phrase">ディセプション</span>
                     <wbr />
@@ -1869,6 +1923,7 @@ export function SideMenuLayer({
                   assets={DREAM_CHAPTER_ENTER_ASSETS}
                   beforeNavigate={close}
                 >
+                  {showStoryArt && <MenuPortrait src={COMMAND_ATLAS_SCENES.movie.image} />}
                   <span>
                     <span className="side-panel-phrase">映画第一作</span>
                     <wbr />
@@ -1885,6 +1940,7 @@ export function SideMenuLayer({
                     assets={WORLD_ENTER_ASSETS}
                     beforeNavigate={close}
                   >
+                    {showStoryArt && <MenuPortrait src={COMMAND_ATLAS_SCENES.world.image} />}
                     <span>
                       <span className="side-panel-phrase">ディセプション</span>
                       <wbr />
@@ -1901,6 +1957,7 @@ export function SideMenuLayer({
               beforeNavigate={close}
               aria-current={context === "final-stage" ? "page" : undefined}
             >
+              {showStoryArt && <MenuPortrait src={COMMAND_ATLAS_SCENES["final-stage"].image} />}
               <span>ファイナルステージ</span>
             </GuardedLink>
           </div>
@@ -1910,6 +1967,10 @@ export function SideMenuLayer({
             className="side-panel-group side-panel-riders"
             data-atlas-group="riders"
             id="command-atlas-riders"
+            role="tabpanel"
+            aria-labelledby="command-atlas-tab-riders"
+            // The other cast columns are direct grid children in the DOM.
+            aria-owns="command-atlas-rikuei command-atlas-related command-atlas-unmanaged"
           >
             <p>RIDERS</p>
             <div className="side-panel-links dg-focus-scope">
@@ -1922,6 +1983,7 @@ export function SideMenuLayer({
                     beforeNavigate={close}
                     aria-current={pathname === r.href ? "page" : undefined}
                   >
+                    {showPersonArt && <MenuPortrait src={launcherTile(r.href)} />}
                     <span>
                       <DisplayName value={r.name} />
                     </span>
@@ -1938,8 +2000,10 @@ export function SideMenuLayer({
               className="side-panel-group side-panel-files side-panel-rikuei"
               data-atlas-group="rikuei"
               id="command-atlas-rikuei"
+              role="group"
+              aria-labelledby="command-atlas-rikuei-title"
             >
-              <p>RIKUEI</p>
+              <p id="command-atlas-rikuei-title">RIKUEI</p>
               <div className="side-panel-links dg-focus-scope">
                 {RIKUEI_NAV.map((file) => (
                   <GuardedLink
@@ -1949,9 +2013,7 @@ export function SideMenuLayer({
                     beforeNavigate={close}
                     aria-current={pathname === file.href ? "page" : undefined}
                   >
-                    {isOpen ? (
-                      <img src={launcherTile(file.href)} alt="" loading="lazy" decoding="async" />
-                    ) : null}
+                    {showPersonArt && <MenuPortrait src={launcherTile(file.href)} />}
                     <span>
                       <DisplayName value={file.name} />
                     </span>
@@ -1964,8 +2026,10 @@ export function SideMenuLayer({
               className="side-panel-group side-panel-files side-panel-related"
               data-atlas-group="related"
               id="command-atlas-related"
+              role="group"
+              aria-labelledby="command-atlas-related-title"
             >
-              <p>RELATED</p>
+              <p id="command-atlas-related-title">RELATED</p>
               <div className="side-panel-links dg-focus-scope">
                 {[
                   ...RELATED_NAV,
@@ -1978,9 +2042,7 @@ export function SideMenuLayer({
                     beforeNavigate={close}
                     aria-current={pathname === file.href ? "page" : undefined}
                   >
-                    {isOpen ? (
-                      <img src={launcherTile(file.href)} alt="" loading="lazy" decoding="async" />
-                    ) : null}
+                    {showPersonArt && <MenuPortrait src={launcherTile(file.href)} />}
                     <span>
                       <DisplayName value={file.name} />
                     </span>
@@ -1990,8 +2052,14 @@ export function SideMenuLayer({
             </div>
           </>
         </>
-        <div className="side-panel-group" data-atlas-group="unmanaged" id="command-atlas-unmanaged">
-          <p>UNMANAGED</p>
+        <div
+          className="side-panel-group"
+          data-atlas-group="unmanaged"
+          id="command-atlas-unmanaged"
+          role="group"
+          aria-labelledby="command-atlas-unmanaged-title"
+        >
+          <p id="command-atlas-unmanaged-title">UNMANAGED</p>
           <div className="side-panel-links dg-focus-scope">
             <GuardedLink
               to="/characters/dante"
@@ -1999,6 +2067,7 @@ export function SideMenuLayer({
               beforeNavigate={close}
               aria-current={pathname === "/characters/dante" ? "page" : undefined}
             >
+              {showPersonArt && <MenuPortrait src="/character-dante-thumb.webp" />}
               <span>
                 <DisplayName value="ダンテ／ヴァルグ" />
               </span>
@@ -2010,6 +2079,8 @@ export function SideMenuLayer({
           className="side-panel-group"
           data-atlas-group="information"
           id="command-atlas-information"
+          role="tabpanel"
+          aria-labelledby="command-atlas-tab-information"
         >
           <p>INFORMATION</p>
           <div className="side-panel-links dg-focus-scope">
@@ -2019,6 +2090,7 @@ export function SideMenuLayer({
               beforeNavigate={close}
               aria-current={pathname === "/gallery" ? "page" : undefined}
             >
+              {isOpen && orbitRegion === "information" && <MenuPortrait src={COMMAND_ATLAS_SCENES.gallery.image} />}
               <span>ギャラリー</span>
             </GuardedLink>
             <button
@@ -2033,7 +2105,13 @@ export function SideMenuLayer({
             </button>
           </div>
         </div>
-        <div className="side-panel-group" data-atlas-group="system" id="command-atlas-system">
+        <div
+          className="side-panel-group"
+          data-atlas-group="system"
+          id="command-atlas-system"
+          role="tabpanel"
+          aria-labelledby="command-atlas-tab-system"
+        >
           <p>SYSTEM</p>
           <div className="side-panel-links dg-focus-scope">
             <ZeusButtonToggle />

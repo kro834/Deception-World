@@ -250,3 +250,16 @@ test("the local controls expose their selected state and remain touchable on nar
   assert.match(css, /\.wa-directory-controls \{[^}]*flex-wrap: wrap/s);
   assert.match(css, /#cast-roster \.wa-roster > li\[hidden\] \{\s*display: none;/);
 });
+
+test("EP6 records distinguish the two Bells and document both later returns", () => {
+  const records = new Map(WORLD_CAST_ROSTER.filter((entry) => entry.death).map((entry) => [entry.id, entry.death]));
+  assert.deepEqual([...records.keys()].sort(), ["azato", "bell", "roa", "shuza", "terra"]);
+  for (const [id, death] of records) assert.match(death.incident, /死亡/, id);
+  assert.match(records.get("bell").incident, /本物のベル.*悠真.*死亡。.*偽物.*赤い海で消滅/);
+  assert.match(records.get("bell").later, /本物のベルは復活。.*FINAL STAGE.*再会/);
+  assert.match(records.get("roa").incident, /アラスカ.*ヴァルグ.*生命の核.*赤い海で死亡/);
+  assert.match(records.get("roa").later, /FINAL STAGE.*再会/);
+  assert.match(records.get("shuza").incident, /天守閣.*慶弥.*ダンテ/);
+  assert.match(records.get("terra").incident, /フランス本部.*弟ベル.*リームー/);
+  assert.match(records.get("azato").incident, /本編開始前.*ヴィンクルムサーガ/);
+});

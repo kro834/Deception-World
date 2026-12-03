@@ -1484,3 +1484,29 @@ html[data-world-effects="economy"]
     outline: 0;
   }
 }
+
+/* These two entries are text portraits in the programme. Put their outcome
+   next to the name so it is legible even with the profile folded. */
+.dream-page.dream-page #cast-roster .dream-roster-death {
+  margin: 0.45rem 0 0.7rem;
+  padding-inline-start: 0.65rem;
+  border-inline-start: 2px solid currentColor;
+  color: #d7d3d5;
+  font-size: 0.875rem;
+  line-height: 1.65;
+  overflow-wrap: anywhere;
+}
+
+/* Both programme layouts already reserve a track for this person's record
+   and quotation. Share it so PROFILE keeps its own keyboard/touch target. */
+.dream-page.dream-page #cast-roster .dream-roster-record {
+  min-width: 0;
+  grid-column: 1 / -1;
+  grid-row: 3;
+}
+
+@media (min-width: 761px) and (min-height: 521px) {
+  .dream-page.dream-page #cast-roster .dream-roster-record {
+    grid-area: quote;
+  }
+}

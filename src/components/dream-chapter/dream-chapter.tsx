@@ -1886,10 +1886,20 @@ export function DreamChapter() {
                 !matchesRosterFilter(entry.affiliation, rosterFilter) ? "true" : undefined
               }
             >
-              <article aria-labelledby={`dream-roster-${entry.id}`}>
+              <article
+                aria-labelledby={`dream-roster-${entry.id}`}
+                data-deceased={entry.death ? "true" : undefined}
+              >
                 <p className="dream-roster-affiliation">{entry.affiliation}</p>
                 <h3 id={`dream-roster-${entry.id}`}>{entry.name}</h3>
-                <QuoteFigure text={entry.line} />
+                {entry.death ? (
+                  <div className="dream-roster-record">
+                    <p className="dream-roster-death">{entry.death}</p>
+                    <QuoteFigure text={entry.line} />
+                  </div>
+                ) : (
+                  <QuoteFigure text={entry.line} />
+                )}
                 <button
                   type="button"
                   className="dream-roster-switch"

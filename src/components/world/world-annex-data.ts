@@ -147,6 +147,9 @@ export type WorldCastEntry = {
   role: string;
   profile: readonly { text: string; by?: string }[];
   line?: string;
+  /** The World roster follows the main story through EP6; a later work can
+   * record a different outcome for the same person. */
+  death?: { incident: string; later?: string };
   /** The existing dossier this person is filed under, if any. */
   to?: string;
 };
@@ -171,6 +174,10 @@ export const WORLD_CAST_ROSTER: readonly WorldCastEntry[] = [
     id: "bell",
     name: "ベル・アレイン",
     role: "仮面ライダーレルム",
+    death: {
+      incident: "本物のベルは本編開始前、悠真の手にかかり死亡。EP5「来訪」では、ベルの姿をした偽物が赤い海で消滅した。",
+      later: "その後、本物のベルは復活。後日譚『FINAL STAGE』で悠真と再会する。",
+    },
     profile: [
       {
         text: "悠真が死んだはずだと思っていた、仮面ライダーレルムの変身者。再会した悠真へ手を差し出し、フリートとの戦いでは自分の攻撃よりも彼を守る位置を選ぶ。アレイン家との再会を経て、管理された運命に抗うためレジェンズルーレットへ手を伸ばす。",
@@ -187,6 +194,10 @@ export const WORLD_CAST_ROSTER: readonly WorldCastEntry[] = [
     id: "roa",
     name: "ローア",
     role: "管理人・ローア",
+    death: {
+      incident: "EP5「来訪」。アラスカでヴァルグの一撃から仲間を守るために生命の核を使い果たし、退避先の赤い海で死亡。",
+      later: "後日譚『FINAL STAGE』では、帰還した悠真と再会する。",
+    },
     profile: [
       {
         text: "サーガの世界を管轄する管理人。悠真たちを自分の創作物と呼び、他者が勝手に傷つけることを許さない。自分の世界や脚本を優先してきた彼も、六詠の襲撃を前に、管理を外れたベルを未来へ送り出すために戦う。",
@@ -227,6 +238,9 @@ export const WORLD_CAST_ROSTER: readonly WorldCastEntry[] = [
     id: "shuza",
     name: "シュザ",
     role: "六詠・第三位",
+    death: {
+      incident: "EP4。異界の天守閣で慶弥の攻撃を受け、瀕死のところをダンテにディセプションガヴを奪われて死亡。",
+    },
     profile: [
       {
         text: "欲望と、そこから派生する支配を管轄する六詠第三位。柔らかな京都弁と優雅な振る舞いの奥で、相手が何を望むかを書き換え、自ら進んで従っていると思わせる。強い意志や守りたいものさえも支配の糸口とし、サーガたちを自分の主座へ引き寄せる。",
@@ -299,6 +313,9 @@ export const WORLD_CAST_ROSTER: readonly WorldCastEntry[] = [
     id: "terra",
     name: "テラ・アレイン",
     role: "誇り高きアレイン家の当主",
+    death: {
+      incident: "EP2。レルムズフランス本部で弟ベルをかばい、リームーが変身したフリート・ブーストの一撃を受けて死亡。",
+    },
     profile: [
       {
         text: "アレイン家の当主で、ベルの兄。弟の戦い方を知り尽くし、レルム・アースフォームで正面から対峙する。やがて戦闘記録をレジェンズルーレットへ送り、ローアとともにフリートを食い止めてベルの進路を守る。",
@@ -323,6 +340,9 @@ export const WORLD_CAST_ROSTER: readonly WorldCastEntry[] = [
     id: "azato",
     name: "アザト",
     role: "アルフィクトとローアの子",
+    death: {
+      incident: "本編開始前、仮面ライダーヴィンクルムサーガとの戦いで死亡。",
+    },
     profile: [
       {
         text: "アルフィクトとローアの子。ローアの許可なくサーガの世界へ介入し、その実行権を独断で掌握した。彼の不祥事を端緒にレックスの監視が始まり、サーガが管理を逸脱するまでの事態へと繋がる。",
