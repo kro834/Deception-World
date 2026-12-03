@@ -77,8 +77,12 @@ import type {
    Decorative: aria-hidden canvases that never take input. Full motion only:
    the still tiers never mount it. */
 
-/** The canvases bleed past the figure's box (the art's own 2 : 3). */
-const BLEED = { left: 0.4, top: 0.14, width: 1.8, height: 1.28 };
+/** The canvases bleed past the figure's box (the art's own 2 : 3): room for
+ * the fire's licks, the satellites, the shells. (Less than the source's
+ * entry canvases, 1.8 × 1.28: S-Quasar's fire is drawn on these two, where
+ * the engine drew its own inside the figure's box, and every pixel of
+ * bleed is fire to shade and a larger surface to composite.) */
+const BLEED = { left: 0.16, top: 0.1, width: 1.32, height: 1.18 };
 
 type CrescendoLib = typeof import("../../lib/teloboros-suit-crescendo.ts");
 type Crescendo = { lib: CrescendoLib; engine: CrescendoEngine; frame: CrescendoFrame };
@@ -379,13 +383,16 @@ export function mountTeloborosSurge(
   let bloomGain = 1;
   let bloomAt = -Infinity;
   // "ready": nothing of the layer is still on its way (the crescendo, the
-  // armour's lines, the silhouette) — the playhead's frame is final.
+  // armour's lines, the silhouette, the fire's body field) — the playhead's
+  // frame is final.
   let crescendoSettled = false;
   let figureSettled = false;
+  let fireSettled = false;
   let pendingArt = false;
   const arrived = () => {
     if (gone) return;
-    host.dataset.tbsSurge = crescendoSettled && figureSettled && !pendingArt ? "ready" : "live";
+    host.dataset.tbsSurge =
+      crescendoSettled && figureSettled && fireSettled && !pendingArt ? "ready" : "live";
     options.onChange?.();
   };
   const takeArt = (art: CrescendoArt | null) => {
@@ -397,9 +404,9 @@ export function mountTeloborosSurge(
   // The fire's body field, from the undersuit's own silhouette: already
   // there if it was made on intent, else made once its picture is in.
   const prepareFire = (image: HTMLImageElement | null) => {
-    if (gone || !image?.naturalWidth) return;
-    prepareBodyFlame(image, TELOBOROS_RX_SIZE, window);
-    options.onChange?.();
+    fireSettled = true;
+    if (!gone && image?.naturalWidth) prepareBodyFlame(image, TELOBOROS_RX_SIZE, window);
+    arrived();
   };
   // The armour's silhouette for the scans: there already if it was made on
   // intent, else once the figure is decoded (there are no scans until it is).
