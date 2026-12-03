@@ -1,6 +1,6 @@
 import { ImageDiscussion, PageDiscussion } from "@/components/discussion/discussion";
 import { DISCUSSION_EPISODE_TARGET, discussionEpisodeImage } from "@/lib/discussion/contract";
-import { useEffect, useId, useState, type CSSProperties, type KeyboardEvent } from "react";
+import { useEffect, useId, useRef, useState, type CSSProperties, type KeyboardEvent } from "react";
 import { GuardedLink } from "@/components/load-gate";
 import { episodeThumbnail } from "@/lib/thumbnail-images";
 import { useWorldMode } from "./use-world-mode";
@@ -37,6 +37,18 @@ function GlimpseSwitcher({
 }) {
   const [index, setIndex] = useState(0);
   const baseId = useId();
+  const stripRef = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const strip = stripRef.current;
+    const selected = strip?.children[index];
+    if (!strip || !selected || strip.scrollWidth <= strip.clientWidth) return;
+    const frame = strip.getBoundingClientRect();
+    const thumb = selected.getBoundingClientRect();
+    // Scroll the thumbnail rail only: scrollIntoView would also move the page
+    // away from the stage arrows the reader is currently using.
+    if (thumb.right > frame.right) strip.scrollLeft += thumb.right - frame.right;
+    else if (thumb.left < frame.left) strip.scrollLeft -= frame.left - thumb.left;
+  }, [index]);
   const current = glimpses[index];
   const imageDiscussion = discussionEnabled ? discussionEpisodeImage(current.src) : null;
   useEffect(() => {
@@ -126,7 +138,7 @@ function GlimpseSwitcher({
         ) : null}
       </div>
       {showTabs ? (
-        <div className="ep-glimpse-strip" role="tablist" aria-label={label} onKeyDown={onKeyDown}>
+        <div ref={stripRef} className="ep-glimpse-strip" role="tablist" aria-label={label} onKeyDown={onKeyDown}>
           {glimpses.map((glimpse, i) => (
             <button
               key={`${glimpse.src}-${glimpse.label}`}

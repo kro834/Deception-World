@@ -40,10 +40,25 @@ function phraseJsxRuntime(): Plugin {
   };
   const src = local("./src/");
   const phraseModules = local("./src/lib/phrase-");
+  let serve = false;
   return {
     name: "deception-world:phrase-jsx-runtime",
     enforce: "pre",
+    configResolved(config) {
+      serve = config.command === "serve";
+    },
+    transform(code, id) {
+      if (!serve) return null;
+      const path = id.replace(/^\0/, "").split("?")[0];
+      if (!path.startsWith(src) || !/\.[jt]sx$/.test(path)) return null;
+      // Vite dev externalizes React runtime imports on the server before
+      // resolveId hooks run. Give our JSX its own internal runtime specifier
+      // so server-rendered and hydrated text receive the same phrase units.
+      return { code: `/* @jsxImportSource virtual:dw-phrase */\n${code}`, map: null };
+    },
     resolveId(id, importer) {
+      if (id === "virtual:dw-phrase/jsx-runtime") return runtime["react/jsx-runtime"];
+      if (id === "virtual:dw-phrase/jsx-dev-runtime") return runtime["react/jsx-dev-runtime"];
       const target = runtime[id];
       if (!target || !importer) return null;
       const from = importer.replace(/^\0/, "").split("?")[0];
