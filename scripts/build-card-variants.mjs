@@ -5,8 +5,8 @@
 // character files' 720 px hero candidates. The sources stay as supplied; the
 // variants are drawn by Chrome like build-thumbnail-variants.mjs does
 // (createImageBitmap with high-quality resampling, then canvas WebP at the
-// dossier quality, 84), except the World print: its variants use sharp from
-// the supplied WebP master to avoid lossy re-encoding. Other outputs need the
+// dossier quality, 84). The World print and Dream programme use sharp on
+// their supplied masters. Other outputs need the
 // Chrome channel for Playwright. A source path limits the build to that set;
 // a variant's own path limits it to one file. The
 // variants and their slots are listed in src/lib/thumbnail-images.ts
@@ -17,6 +17,9 @@ import { chromium } from "playwright";
 import sharp from "sharp";
 import { DOSSIER_HERO_IMAGES } from "../src/lib/dossier-images.ts";
 import {
+  DREAM_PROGRAMME_LOGO,
+  DREAM_PROGRAMME_PRINTS,
+  DREAM_PROGRAMME_TABS,
   PORTRAIT_THUMBNAILS,
   POSTER_IMAGES,
   TITLE_LOGO_IMAGES,
@@ -25,17 +28,26 @@ import {
 const publicPath = (path) => new URL(`../public${path}`, import.meta.url);
 const QUALITY = 0.84;
 const only = process.argv[2];
+const programmeSets = [
+  DREAM_PROGRAMME_LOGO,
+  ...Object.values(DREAM_PROGRAMME_PRINTS),
+  ...DREAM_PROGRAMME_TABS,
+];
 const jobs = [];
 for (const set of [
   ...Object.values(PORTRAIT_THUMBNAILS),
   ...Object.values(POSTER_IMAGES),
   ...Object.values(TITLE_LOGO_IMAGES),
   ...Object.values(DOSSIER_HERO_IMAGES),
+  ...programmeSets,
 ]) {
+  const programme = programmeSets.includes(set);
+  if (only === "--dream-programme" && !programme) continue;
   for (const variant of set.variants) {
-    if (only && set.source !== only && variant.path !== only) continue;
+    if (only && only !== "--dream-programme" && set.source !== only && variant.path !== only) continue;
     if (variant.build)
       jobs.push({
+        useSharp: programme || set.source === "/deception-world-poster.webp",
         source: set.source,
         output: variant.path,
         width: variant.width,
@@ -44,9 +56,8 @@ for (const set of [
   }
 }
 
-// The World print's JPEG-independent WebP master is already present locally;
-// use sharp for exact, reproducible derivatives without starting Chrome.
-const browserJobs = jobs.filter((job) => job.source !== "/deception-world-poster.webp");
+// A print-only build needs no browser.
+const browserJobs = jobs.filter((job) => !job.useSharp);
 const browser = browserJobs.length
   ? await chromium.launch({ channel: process.env.PW_BROWSER_CHANNEL || "chrome" })
   : null;
@@ -54,7 +65,7 @@ const page = browser ? await browser.newPage() : null;
 for (const job of jobs) {
   const input = readFileSync(publicPath(job.source));
   let output;
-  if (job.source === "/deception-world-poster.webp") {
+  if (job.useSharp) {
     output = await sharp(input)
       .resize({ width: job.width, kernel: "lanczos3" })
       .webp({ quality: Math.round(job.quality * 100), effort: 6, smartSubsample: true })

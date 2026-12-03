@@ -12,7 +12,6 @@ const read = (path) =>
   readFileSync(new URL(`../${path}`, import.meta.url), "utf8").replaceAll("\r\n", "\n");
 const strip = (css) => css.replace(/\/\*[\s\S]*?\*\//g, "");
 const page = read("src/components/dream-chapter/dream-chapter.tsx");
-const route = read("src/routes/dream-chapter.tsx");
 const arrival = strip(read("src/styles-dream-arrival.css"));
 const annex = strip(read("src/styles-dream-annex.css"));
 const taisho = strip(read("src/styles-dream-taisho.css"));
@@ -43,13 +42,9 @@ const mediaBlock = (css, query) => {
   return bodies.join("\n");
 };
 
-test("the arrival sheet loads after the annex sheet and before the cinematic skin", () => {
-  assert.match(route, /import dreamArrivalCssUrl from "@\/styles-dream-arrival\.css\?url";/);
-  const links = route.slice(route.search(/links:\s*\[/));
-  const annexLink = links.indexOf("href: dreamAnnexCssUrl");
-  const arrivalLink = links.indexOf("href: dreamArrivalCssUrl");
-  const cinematic = links.indexOf("CINEMATIC_STYLESHEET_LINK");
-  assert.ok(annexLink > 0 && arrivalLink > annexLink && cinematic > arrivalLink);
+test("the arrival sheet loads after the annex sheet and inside the primary Dream bundle", () => {
+  const cascade = read("src/styles-dream-route.css");
+  assert.match(cascade, /@import "\.\/styles-dream-annex\.css";\s*@import "\.\/styles-dream-arrival\.css";/);
 });
 
 test("the dive's ground clears only while a full-tier shutter lifts onto this page", () => {

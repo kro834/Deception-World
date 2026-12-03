@@ -7,7 +7,6 @@ const cabinet = read("src/components/dream-chapter/dream-karakuri-cabinet.tsx");
 const desk = read("src/components/dream-chapter/dream-programme-desk.tsx");
 const lantern = read("src/components/dream-chapter/dream-stage-lantern.tsx");
 const chapter = read("src/components/dream-chapter/dream-chapter.tsx");
-const route = read("src/routes/dream-chapter.tsx");
 const flat = (source) => source.replace(/\s+/g, " ");
 const cabinetCss = flat(read("src/styles-dream-karakuri-cabinet.css"));
 const programmeCss = flat(read("src/styles-dream-karakuri-programme.css"));
@@ -77,12 +76,9 @@ test("new cabinet and reel motion stop for reduced motion and economy settings",
   );
 });
 
-test("Karakuri stylesheet loads after Zenith and before the cinematic skin", () => {
-  assert.match(route, /import dreamKarakuriCssUrl from "@\/styles-dream-karakuri\.css\?url"/);
-  assert.match(
-    route,
-    /\{ rel: "stylesheet", href: dreamZenithCssUrl \}[\s\S]*?\{ rel: "stylesheet", href: dreamKarakuriCssUrl \}[\s\S]*?CINEMATIC_STYLESHEET_LINK/,
-  );
+test("Karakuri stylesheet loads after Zenith and inside the primary Dream bundle", () => {
+  const cascade = read("src/styles-dream-route.css");
+  assert.match(cascade, /@import "\.\/styles-dream-zenith\.css";\s*@import "\.\/styles-dream-karakuri\.css";/);
 });
 
 test("口上 keeps its kinari paper under the karakuri frame (its ink is set for paper)", () => {

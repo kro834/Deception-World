@@ -1,38 +1,13 @@
-import dreamImageCinemaCssUrl from "@/styles-dream-image-cinema.css?url";
-import dreamCinemaEffectsCssUrl from "@/styles-dream-cinema-effects.css?url";
-import readingAstraCssUrl from "@/styles-reading-astra.css?url";
 import { createFileRoute } from "@tanstack/react-router";
-import ringDreamCssUrl from "@/styles-ring-dream.css?url";
 import { DreamChapter } from "@/components/dream-chapter/dream-chapter";
+import { DREAM_COVER_IMAGE, DREAM_COVER_LOGO } from "@/lib/thumbnail-images";
 import { DREAM_CHAPTER_HERO_ART, DREAM_CHAPTER_LOGO } from "@/lib/asset-loader";
 import {
   WORLD_CORE_STYLESHEET_LINKS as WORLD_STYLESHEET_LINKS,
   CINEMATIC_STYLESHEET_LINK,
 } from "@/lib/world-head";
-import dreamChapterCssUrl from "@/styles-dream-chapter.css?url";
-import dreamFilmCssUrl from "@/styles-dream-film.css?url";
-import dreamStoryCssUrl from "@/styles-dream-story.css?url";
-import dreamTaishoCssUrl from "@/styles-dream-taisho.css?url";
-import dreamElevationCssUrl from "@/styles-dream-elevation.css?url";
-import dreamAnnexCssUrl from "@/styles-dream-annex.css?url";
-import dreamArrivalCssUrl from "@/styles-dream-arrival.css?url";
-import dreamStageCssUrl from "@/styles-dream-stage.css?url";
-import dreamRefinementCssUrl from "@/styles-dream-refinement.css?url";
-import dreamExtraCssUrl from "@/styles-dream-extra.css?url";
-import dreamKinemaCssUrl from "@/styles-dream-kinema.css?url";
-import dreamReaderCssUrl from "@/styles-dream-reader.css?url";
-import dreamRecordExplorerCssUrl from "@/styles-dream-record-explorer.css?url";
-import dreamProgrammeCssUrl from "@/styles-dream-programme.css?url";
-import stageDreamCssUrl from "@/styles-stage-dream.css?url";
-import dreamLamplightCssUrl from "@/styles-dream-lamplight.css?url";
-import dreamKarakuriCssUrl from "@/styles-dream-karakuri.css?url";
-import dreamZenithCssUrl from "@/styles-dream-zenith.css?url";
-import dreamGlossarySearchCssUrl from "@/styles-dream-glossary-search.css?url";
-import dreamArchiveExploreCssUrl from "@/styles-dream-archive-explore.css?url";
-import dreamDossierGuideCssUrl from "@/styles-dream-dossier-guide.css?url";
-import dreamChapterStageCssUrl from "@/styles-dream-chapter-stage.css?url";
-import dreamGpuCssUrl from "@/styles-dream-gpu.css?url";
-import tabletReadingCssUrl from "@/styles-tablet-reading.css?url";
+import dreamRouteCssUrl from "@/styles-dream-route.css?url";
+import dreamRouteFinishCssUrl from "@/styles-dream-route-finish.css?url";
 
 export const Route = createFileRoute("/dream-chapter")({
   component: DreamChapter,
@@ -53,49 +28,24 @@ export const Route = createFileRoute("/dream-chapter")({
     ],
     links: [
       ...WORLD_STYLESHEET_LINKS,
-      { rel: "stylesheet", href: dreamChapterCssUrl },
-      { rel: "stylesheet", href: dreamFilmCssUrl },
-      { rel: "stylesheet", href: dreamStoryCssUrl },
-      { rel: "stylesheet", href: dreamTaishoCssUrl },
-      { rel: "stylesheet", href: dreamElevationCssUrl },
-      { rel: "stylesheet", href: dreamAnnexCssUrl },
-      { rel: "stylesheet", href: dreamArrivalCssUrl },
-      { rel: "stylesheet", href: dreamStageCssUrl },
-      { rel: "stylesheet", href: dreamRefinementCssUrl },
-      { rel: "stylesheet", href: dreamExtraCssUrl },
-      // The Kinema edition: the programme's finish, states and signatures.
-      { rel: "stylesheet", href: dreamKinemaCssUrl },
-      { rel: "stylesheet", href: dreamReaderCssUrl },
-      { rel: "stylesheet", href: dreamRecordExplorerCssUrl },
-      { rel: "stylesheet", href: dreamProgrammeCssUrl },
-      // STAGE: the programme in scenes (act cards, line-ups, plates, end card).
-      { rel: "stylesheet", href: stageDreamCssUrl },
-      // Lamplight: phone proscenium, reading contrast, tickets and tanzaku.
-      { rel: "stylesheet", href: dreamLamplightCssUrl },
-      // Zenith: the programme read as one desk — corrections, the reading
-      // desk, the explorer and the rooms in one idiom.
-      { rel: "stylesheet", href: dreamZenithCssUrl },
-      // Craft objects refine the programme after its shared reading surfaces.
-      { rel: "stylesheet", href: dreamKarakuriCssUrl },
-      { rel: "stylesheet", href: dreamGlossarySearchCssUrl },
-      { rel: "stylesheet", href: dreamArchiveExploreCssUrl },
-      { rel: "stylesheet", href: dreamDossierGuideCssUrl },
-      { rel: "stylesheet", href: tabletReadingCssUrl },
-      { rel: "stylesheet", href: dreamChapterStageCssUrl },
-      { rel: "stylesheet", href: readingAstraCssUrl },
-      { rel: "stylesheet", href: dreamGpuCssUrl },
+      // Keep the shared cinematic URL in its original cascade position.
+      { rel: "stylesheet", href: dreamRouteCssUrl },
       CINEMATIC_STYLESHEET_LINK,
-      { rel: "stylesheet", href: dreamImageCinemaCssUrl },
-      { rel: "stylesheet", href: dreamCinemaEffectsCssUrl },
-      // The ring system on the programme (2026-11-23): round windows, gilt
-      // ring dividers, pills, springing folds (styles-ring-dream.css).
-      { rel: "stylesheet", href: ringDreamCssUrl },
+      { rel: "stylesheet", href: dreamRouteFinishCssUrl },
       // The same files the dive warms and the hero shows.
-      { rel: "preload", as: "image", href: DREAM_CHAPTER_HERO_ART },
+      {
+        rel: "preload",
+        as: "image",
+        href: DREAM_CHAPTER_HERO_ART,
+        imageSrcSet: DREAM_COVER_IMAGE.srcSet,
+        imageSizes: DREAM_COVER_IMAGE.sizes,
+      },
       {
         rel: "preload",
         as: "image",
         href: DREAM_CHAPTER_LOGO,
+        imageSrcSet: DREAM_COVER_LOGO.srcSet,
+        imageSizes: DREAM_COVER_LOGO.sizes,
       },
     ],
   }),

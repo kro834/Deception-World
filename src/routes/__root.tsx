@@ -512,6 +512,24 @@ export const Route = createRootRoute({
   component: RootDocument,
 });
 
+// The published Japanese glyphs are served locally. Request the supplemental
+// faces after hydration so a slow external stylesheet cannot hold the cover.
+// The local sheet comes last for the same priority on direct and in-app visits.
+function DreamFontLinks() {
+  const [hydrated, setHydrated] = useState(false);
+  useEffect(() => setHydrated(true), []);
+  return (
+    <>
+      {hydrated ? (
+        <link rel="stylesheet" href={DREAM_FONTS_URL} />
+      ) : (
+        <noscript><link rel="stylesheet" href={DREAM_FONTS_URL} /></noscript>
+      )}
+      <link rel="stylesheet" href={fontSubsetsDreamCss} />
+    </>
+  );
+}
+
 function RootDocument() {
   const pathname = useRouterState({ select: (state) => state.location.pathname });
   const chrome = getViewportChrome(pathname);
@@ -520,14 +538,7 @@ function RootDocument() {
     <html lang="ja" data-viewport-chrome={chrome} data-family={family} suppressHydrationWarning>
       <head>
         <HeadContent />
-        {pathname === "/dream-chapter" && (
-          <>
-            {/* Ordinary links keep a failed supplemental font out of the router's
-                managed stylesheet promises. The local subsets have priority. */}
-            <link rel="stylesheet" href={DREAM_FONTS_URL} />
-            <link rel="stylesheet" href={fontSubsetsDreamCss} />
-          </>
-        )}
+        {pathname === "/dream-chapter" && <DreamFontLinks />}
       </head>
       <body className="antialiased">
         <SkipLink />

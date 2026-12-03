@@ -1,0 +1,26 @@
+/* Dream programme cascade before the shared cinematic edition. Vite inlines these imports. */
+@import "./styles-dream-chapter.css";
+@import "./styles-dream-film.css";
+@import "./styles-dream-story.css";
+@import "./styles-dream-taisho.css";
+@import "./styles-dream-elevation.css";
+@import "./styles-dream-annex.css";
+@import "./styles-dream-arrival.css";
+@import "./styles-dream-stage.css";
+@import "./styles-dream-refinement.css";
+@import "./styles-dream-extra.css";
+@import "./styles-dream-kinema.css";
+@import "./styles-dream-reader.css";
+@import "./styles-dream-record-explorer.css";
+@import "./styles-dream-programme.css";
+@import "./styles-stage-dream.css";
+@import "./styles-dream-lamplight.css";
+@import "./styles-dream-zenith.css";
+@import "./styles-dream-karakuri.css";
+@import "./styles-dream-glossary-search.css";
+@import "./styles-dream-archive-explore.css";
+@import "./styles-dream-dossier-guide.css";
+@import "./styles-tablet-reading.css";
+@import "./styles-dream-chapter-stage.css";
+@import "./styles-reading-astra.css";
+@import "./styles-dream-gpu.css";

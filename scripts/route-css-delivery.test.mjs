@@ -47,13 +47,17 @@ const routeSources = Object.fromEntries(
 test("route-only CSS is emitted as URLs instead of entering the root CSS graph", async () => {
   const sourceFiles = await collectSourceFiles(new URL("src/", root));
   const offenders = [];
+  const dreamStyleOwners = [];
   for (const file of sourceFiles) {
     const source = await readFile(file, "utf8");
+    const path = relative(root.pathname, file.pathname);
     if (/import\s+["'][^"']+\.css(?:\?[^"']*)?["'];?/.test(source)) {
-      offenders.push(relative(new URL(".", root).pathname, file.pathname));
+      offenders.push(path);
     }
+    if (/styles-dream-route(?:-finish)?\.css/.test(source)) dreamStyleOwners.push(path);
   }
   assert.deepEqual(offenders, []);
+  assert.deepEqual(dreamStyleOwners, ["src/routes/dream-chapter.tsx"]);
 });
 
 test("shared world styles keep base-before-addon cascade order", () => {
@@ -81,18 +85,68 @@ test("shared world styles keep base-before-addon cascade order", () => {
   }
 });
 
-test("special routes append their CSS after world base and addon styles", () => {
+test("Dream bundles keep the full route cascade on each side of the shared cinematic CSS", async () => {
   const dream = routeSources["src/routes/dream-chapter.tsx"];
+  const cssImports = (source) =>
+    [...source.matchAll(/@import "\.\/([^"\n]+\.css)";/g)].map((match) => match[1]);
+  const [before, after] = await Promise.all([
+    read("src/styles-dream-route.css"),
+    read("src/styles-dream-route-finish.css"),
+  ]);
+  assert.match(dream, /WORLD_CORE_STYLESHEET_LINKS as WORLD_STYLESHEET_LINKS/);
+  assert.deepEqual(
+    [...dream.matchAll(/import (\w+) from "@\/([^"\n]+\.css)\?url";/g)].map((match) => match.slice(1)),
+    [
+      ["dreamRouteCssUrl", "styles-dream-route.css"],
+      ["dreamRouteFinishCssUrl", "styles-dream-route-finish.css"],
+    ],
+  );
+  assert.match(
+    dream.replace(/\/\/[^\n]*/g, ""),
+    /links:\s*\[\s*\.\.\.WORLD_STYLESHEET_LINKS,\s*\{ rel: "stylesheet", href: dreamRouteCssUrl \},\s*CINEMATIC_STYLESHEET_LINK,\s*\{ rel: "stylesheet", href: dreamRouteFinishCssUrl \},/,
+  );
+  assert.equal([...dream.matchAll(/\brel:\s*"stylesheet"/g)].length, 2);
+  assert.deepEqual(cssImports(before), [
+    "styles-dream-chapter.css",
+    "styles-dream-film.css",
+    "styles-dream-story.css",
+    "styles-dream-taisho.css",
+    "styles-dream-elevation.css",
+    "styles-dream-annex.css",
+    "styles-dream-arrival.css",
+    "styles-dream-stage.css",
+    "styles-dream-refinement.css",
+    "styles-dream-extra.css",
+    "styles-dream-kinema.css",
+    "styles-dream-reader.css",
+    "styles-dream-record-explorer.css",
+    "styles-dream-programme.css",
+    "styles-stage-dream.css",
+    "styles-dream-lamplight.css",
+    "styles-dream-zenith.css",
+    "styles-dream-karakuri.css",
+    "styles-dream-glossary-search.css",
+    "styles-dream-archive-explore.css",
+    "styles-dream-dossier-guide.css",
+    "styles-tablet-reading.css",
+    "styles-dream-chapter-stage.css",
+    "styles-reading-astra.css",
+    "styles-dream-gpu.css",
+  ]);
+  assert.deepEqual(cssImports(after), [
+    "styles-dream-image-cinema.css",
+    "styles-dream-cinema-effects.css",
+    "styles-ring-dream.css",
+  ]);
+});
+
+test("special routes append their CSS after world base and addon styles", () => {
   const rexonance = routeSources["src/routes/rexonance-saga.tsx"];
   const extreme = routeSources["src/routes/extreme-saga.tsx"];
   const finalStage = routeSources["src/routes/final-stage.tsx"];
   const archive = routeSources["src/routes/form-archive.tsx"];
   const download = routeSources["src/routes/download.tsx"];
 
-  assert.ok(
-    dream.indexOf("...WORLD_STYLESHEET_LINKS") <
-      dream.indexOf('{ rel: "stylesheet", href: dreamChapterCssUrl }'),
-  );
   assert.ok(
     rexonance.indexOf("...WORLD_STYLESHEET_LINKS") <
       rexonance.indexOf('{ rel: "stylesheet", href: rexonanceSagaCssUrl }'),

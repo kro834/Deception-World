@@ -23,7 +23,6 @@ import {
 const read = (path) => readFileSync(new URL(`../${path}`, import.meta.url), "utf8");
 const data = read("src/components/dream-chapter/dream-chapter-data.ts");
 const page = read("src/components/dream-chapter/dream-chapter.tsx");
-const route = read("src/routes/dream-chapter.tsx");
 const css = read("src/styles-dream-annex.css").replace(/\/\*[\s\S]*?\*\//g, "");
 
 const EXPANSION_MARKER =
@@ -153,14 +152,8 @@ test("each annex renders as its own section, listed in the 目次", () => {
 });
 
 test("the annex sheet loads after the elevation sheet and keeps the page rules", () => {
-  const links = route.slice(route.search(/links:\s*\[/));
-  const elevation = links.indexOf("href: dreamElevationCssUrl");
-  const annex = links.indexOf("href: dreamAnnexCssUrl");
-  const cinematic = links.indexOf("CINEMATIC_STYLESHEET_LINK");
-  assert.ok(
-    elevation > 0 && annex > elevation && cinematic > annex,
-    `${elevation} ${annex} ${cinematic}`,
-  );
+  const cascade = read("src/styles-dream-route.css");
+  assert.match(cascade, /@import "\.\/styles-dream-elevation\.css";\s*@import "\.\/styles-dream-annex\.css";/);
 
   for (const size of css.matchAll(/font-size:\s*([^;]+);/g)) {
     const minimum = size[1].match(/^clamp\((\d+)px/)?.[1] ?? size[1].match(/^(\d+)px$/)?.[1];

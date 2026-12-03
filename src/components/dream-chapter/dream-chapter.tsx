@@ -24,7 +24,15 @@ import { mountFilmMotion } from "@/lib/film-motion";
 import { holdFragmentPath, mountStableFragmentNavigation } from "@/lib/stable-fragment-navigation";
 import { DisplayName } from "@/components/name-text";
 import { acquireViewportScrollLock } from "@/lib/viewport-scroll-lock.js";
-import { posterImage, preparePosterImage } from "@/lib/thumbnail-images";
+import {
+  DREAM_ACT_STILL_SIZES,
+  DREAM_CONSOLE_SIZES,
+  DREAM_COVER_IMAGE,
+  DREAM_COVER_LOGO,
+  dreamPosterTab,
+  posterImage,
+  preparePosterImage,
+} from "@/lib/thumbnail-images";
 import { createReadyPosterLoader } from "@/lib/ready-poster-loader";
 import { dossierImage } from "@/lib/dossier-images";
 import { FilmTextScan } from "@/components/cinematic/film-text-scan";
@@ -954,7 +962,7 @@ export function DreamChapter() {
   const [posterLoadFailed, setPosterLoadFailed] = useState(false);
   const [posterControlsFocused, setPosterControlsFocused] = useState(false);
   const [screeningActive, setScreeningActive] = useState(false);
-  const [posterVisible, setPosterVisible] = useState(true);
+  const [posterVisible, setPosterVisible] = useState(false);
   const [heroVisible, setHeroVisible] = useState(true);
   const [posterMotionEnabled, setPosterMotionEnabled] = useState(true);
   const [character, setCharacter] = useState<DreamCharacter | null>(null);
@@ -972,7 +980,7 @@ export function DreamChapter() {
   const dolminenceTriggerRef = useRef<HTMLButtonElement | null>(null);
   const pageRef = useRef<HTMLElement | null>(null);
   const heroRef = useRef<HTMLElement | null>(null);
-  const posterSectionRef = useRef<HTMLElement | null>(null);
+  const posterStageRef = useRef<HTMLDivElement | null>(null);
   const shuffleTimers = useRef<number[]>([]);
   const shuffleActive = useRef(false);
   const shuffleRunId = useRef(0);
@@ -983,6 +991,26 @@ export function DreamChapter() {
 
   useEffect(() => mountFilmMotion(pageRef.current), []);
   useEffect(() => mountStableFragmentNavigation(pageRef.current), []);
+
+  // These long annexes have CSS background artwork. Fetch it near the
+  // reader, including direct fragment arrivals, independently of motion.
+  useEffect(() => {
+    const plates = pageRef.current?.querySelectorAll<HTMLElement>("#cast-roster, #factions, #atlas");
+    if (!plates?.length) return;
+    if (typeof IntersectionObserver === "undefined") {
+      plates.forEach((plate) => plate.setAttribute("data-dream-art-ready", ""));
+      return;
+    }
+    const observer = new IntersectionObserver((entries) => {
+      for (const entry of entries) {
+        if (!entry.isIntersecting) continue;
+        entry.target.setAttribute("data-dream-art-ready", "");
+        observer.unobserve(entry.target);
+      }
+    }, { rootMargin: "600px 0px" });
+    plates.forEach((plate) => observer.observe(plate));
+    return () => observer.disconnect();
+  }, []);
 
   // Search links identify the existing record card. The same dialog and its
   // history dismissal/focus cleanup handle direct arrivals and revisits.
@@ -1093,7 +1121,9 @@ export function DreamChapter() {
   }, []);
 
   const loadPoster = useCallback((index: number, priority: "high" | "low" = "high") => {
-    posterLoader.current ??= createReadyPosterLoader(preparePosterImage);
+    posterLoader.current ??= createReadyPosterLoader((image, source) =>
+      preparePosterImage(image, source, DREAM_CONSOLE_SIZES),
+    );
     return posterLoader.current.load(DREAM_POSTERS[index].src, priority);
   }, []);
 
@@ -1172,12 +1202,16 @@ export function DreamChapter() {
   }, []);
 
   useEffect(() => {
-    const section = posterSectionRef.current;
-    if (!section || typeof IntersectionObserver === "undefined") return;
+    const stage = posterStageRef.current;
+    if (!stage) return;
+    if (typeof IntersectionObserver === "undefined") {
+      setPosterVisible(true);
+      return;
+    }
     const observer = new IntersectionObserver(([entry]) => setPosterVisible(entry.isIntersecting), {
-      rootMargin: "240px 0px",
+      rootMargin: "80px 0px",
     });
-    observer.observe(section);
+    observer.observe(stage);
     return () => observer.disconnect();
   }, []);
 
@@ -1461,6 +1495,7 @@ export function DreamChapter() {
             alt=""
             width={1448}
             height={1086}
+            {...DREAM_COVER_IMAGE}
             fetchPriority="high"
             decoding="async"
           />
@@ -1484,6 +1519,7 @@ export function DreamChapter() {
             alt="仮面ライダーサーガ Dream Chapter"
             width="1280"
             height="731"
+            {...DREAM_COVER_LOGO}
             fetchPriority="high"
             decoding="async"
           />
@@ -1543,7 +1579,6 @@ export function DreamChapter() {
 
       <section
         id="posters"
-        ref={posterSectionRef}
         className="dream-section dream-poster-section"
         aria-labelledby="poster-title"
       >
@@ -1552,7 +1587,7 @@ export function DreamChapter() {
             className="dream-act-still"
             aria-hidden="true"
             src={DREAM_POSTERS[9].src}
-            {...posterImage(DREAM_POSTERS[9].src)}
+            {...posterImage(DREAM_POSTERS[9].src, DREAM_ACT_STILL_SIZES)}
             alt=""
             loading="lazy"
             decoding="async"
@@ -1566,6 +1601,7 @@ export function DreamChapter() {
         </header>
 
         <div
+          ref={posterStageRef}
           className={`dream-poster-stage${posterShuffling ? " is-shuffling" : ""}`}
           data-dream-reveal
           onFocusCapture={() => setPosterControlsFocused(true)}
@@ -1579,7 +1615,7 @@ export function DreamChapter() {
             <figure className="dream-poster-previous" aria-hidden="true">
               <img
                 src={previousPoster.src}
-                {...posterImage(previousPoster.src)}
+                {...posterImage(previousPoster.src, DREAM_CONSOLE_SIZES)}
                 alt=""
                 width={previousPoster.width}
                 height={previousPoster.height}
@@ -1604,7 +1640,7 @@ export function DreamChapter() {
             <img
               key={activePoster.src}
               src={activePoster.src}
-              {...posterImage(activePoster.src)}
+              {...posterImage(activePoster.src, DREAM_CONSOLE_SIZES)}
               alt={activePoster.alt}
               width={activePoster.width}
               height={activePoster.height}
@@ -1709,6 +1745,7 @@ export function DreamChapter() {
                 <LiquidPointerGlow />
                 <img
                   src={`/dream-chapter-poster-thumb-${String(index + 1).padStart(2, "0")}.jpeg`}
+                  {...dreamPosterTab(index, poster.width / poster.height)}
                   alt=""
                   width={poster.width}
                   height={poster.height}
@@ -1788,7 +1825,7 @@ export function DreamChapter() {
             className="dream-act-still"
             aria-hidden="true"
             src={DREAM_POSTERS[3].src}
-            {...posterImage(DREAM_POSTERS[3].src)}
+            {...posterImage(DREAM_POSTERS[3].src, DREAM_ACT_STILL_SIZES)}
             alt=""
             loading="lazy"
             decoding="async"
@@ -1949,7 +1986,7 @@ export function DreamChapter() {
             className="dream-act-still"
             aria-hidden="true"
             src={DREAM_POSTERS[12].src}
-            {...posterImage(DREAM_POSTERS[12].src)}
+            {...posterImage(DREAM_POSTERS[12].src, DREAM_ACT_STILL_SIZES)}
             alt=""
             loading="lazy"
             decoding="async"
@@ -2127,7 +2164,7 @@ export function DreamChapter() {
             className="dream-act-still"
             aria-hidden="true"
             src={DREAM_POSTERS[13].src}
-            {...posterImage(DREAM_POSTERS[13].src)}
+            {...posterImage(DREAM_POSTERS[13].src, DREAM_ACT_STILL_SIZES)}
             alt=""
             loading="lazy"
             decoding="async"
