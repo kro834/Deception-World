@@ -2388,3 +2388,18 @@
       linear-gradient(#2a79a8, #2a79a8) left center / 100% 1px no-repeat;
   }
 }
+
+/* ---------- Phones: room for the call's bit and for the site's companion (2026-12-04) ----------
+   The bit sat over the end of the first call and its orbits crossed the
+   third: on phones the art has its own band beside the card's label. The
+   chapters keep clear of the companion's corner at the right. */
+@media (max-width: 700px) {
+  .tb-page.tb-page .tb-call h3 { display: flex; align-items: center; min-height: 64px; margin-bottom: 14px; padding-right: 92px; }
+  .tb-page.tb-page .tb-call-art { inset: 20px 16px auto auto; width: 72px; }
+  .tb-page.tb-page .tb-call::after { right: -64px; top: 6px; width: 220px; height: 110px; }
+  .tb-page.tb-page .tb-chapter-map { padding-right: clamp(52px, 16vw, 72px); }
+  .tb-page.tb-page .tb-chapter-map > a:nth-child(1) { --k: .8; }
+  .tb-page.tb-page .tb-chapter-map > a:nth-child(2) { --k: .93; }
+  .tb-page.tb-page .tb-chapter-map > a:is(:nth-child(3), :nth-child(4)) { --k: .99; }
+  .tb-page.tb-page .tb-chapter-map > a:nth-child(5) { --k: .93; }
+}
