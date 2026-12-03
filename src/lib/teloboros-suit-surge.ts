@@ -196,8 +196,25 @@ function groupFrames(pieces: SurgePiece[]) {
       sy += piece.y + piece.h / 2;
     }
     const n = Math.max(1, own.length);
+    const anchor = own.length ? [sx / n, sy / n] : [AXIS, H / 2];
+    // Where its lock strikes: a group with plates on both sides of the body
+    // (shoulders, arms, legs) seats on each side, not in the air between.
+    const sides = [0, 0, 0, 0, 0, 0];
+    for (const piece of own) {
+      const cx = piece.x + piece.w / 2;
+      if (Math.abs(cx - AXIS) < 60) continue;
+      const side = cx < AXIS ? 0 : 3;
+      sides[side] += cx;
+      sides[side + 1] += piece.y + piece.h / 2;
+      sides[side + 2] += 1;
+    }
+    const spots =
+      sides[2] > 0 && sides[5] > 0 && sides[2] + sides[5] === own.length
+        ? [sides[0] / sides[2], sides[1] / sides[2], sides[3] / sides[5], sides[4] / sides[5]]
+        : [anchor[0], anchor[1]];
     return {
-      anchor: own.length ? [sx / n, sy / n] : [AXIS, H / 2],
+      anchor,
+      spots,
       box: own.length ? [x0, y0, x1 - x0, y1 - y0] : [AXIS - 40, H / 2 - 40, 80, 80],
       pieces: own,
     };
@@ -844,8 +861,6 @@ export class SurgeEngine {
       const k = age / SURGE_LOCK_MS;
       const fall = (1 - k) * (1 - k);
       const group = this.groups[g];
-      const ax = group.anchor[0];
-      const ay = group.anchor[1];
       // (A lock's light comes up over its first 40 ms: nothing pops in.)
       const rise = smooth(age / 40);
       // The plates' afterglow, behind the impact.
@@ -859,47 +874,57 @@ export class SurgeEngine {
         front.drawImage(glow.canvas, glow.x, glow.y, gw, gh);
       }
       if (!this.sprites.length) continue;
-      // A tight bloom (small: the one large light is the completion's).
-      const bloomK = Math.min(1, k * 2.4);
-      const bloom = 0.075 * H * (0.6 + 0.4 * bloomK);
-      front.globalAlpha = 0.54 * rise * (1 - bloomK) * (1 - bloomK);
-      front.drawImage(this.sprites[2], ax - bloom, ay - bloom, bloom * 2, bloom * 2);
-      // Its inner spark.
-      const inner = bloom * 0.45;
-      front.globalAlpha = 0.4 * rise * Math.pow(1 - bloomK, 3);
-      front.drawImage(this.sprites[0], ax - inner, ay - inner, inner * 2, inner * 2);
-      // The rings: water-blue, then gold a beat behind.
-      const ease = 1 - Math.pow(1 - k, 3);
-      const reach = 0.17 * H;
-      front.lineWidth = 2.2 * px * (1 - k * 0.6);
-      front.globalAlpha = 0.75 * rise * fall;
-      front.strokeStyle = LOCK_RING;
-      front.beginPath();
-      front.ellipse(ax, ay, 8 + reach * ease, (8 + reach * ease) * 0.62, 0, 0, Math.PI * 2);
-      front.stroke();
-      const k2 = clamp01(k * 1.25 - 0.1);
-      if (k2 > 0) {
-        const e2 = 1 - Math.pow(1 - k2, 3);
-        front.globalAlpha = 0.6 * (1 - k2) * (1 - k2);
-        front.strokeStyle = LOCK_GOLD;
+      const spots = group.spots;
+      const share = spots.length > 2 ? 0.82 : 1;
+      for (let spot = 0; spot < spots.length; spot += 2) {
+        const sx = spots[spot];
+        const sy = spots[spot + 1];
+        // A tight bloom (small: the one large light is the completion's).
+        const bloomK = Math.min(1, k * 2.4);
+        const bloom = 0.075 * H * share * (0.6 + 0.4 * bloomK);
+        front.globalAlpha = 0.54 * rise * (1 - bloomK) * (1 - bloomK);
+        front.drawImage(this.sprites[2], sx - bloom, sy - bloom, bloom * 2, bloom * 2);
+        // Its inner spark.
+        const inner = bloom * 0.45;
+        front.globalAlpha = 0.4 * rise * Math.pow(1 - bloomK, 3);
+        front.drawImage(this.sprites[0], sx - inner, sy - inner, inner * 2, inner * 2);
+        // The rings: water-blue, then gold a beat behind.
+        const ease = 1 - Math.pow(1 - k, 3);
+        const reach = 0.17 * H * share;
+        front.lineWidth = 2.2 * px * (1 - k * 0.6);
+        front.globalAlpha = 0.75 * rise * fall;
+        front.strokeStyle = LOCK_RING;
         front.beginPath();
-        front.ellipse(ax, ay, 6 + reach * 0.7 * e2, (6 + reach * 0.7 * e2) * 0.62, 0, 0, Math.PI * 2);
+        front.ellipse(sx, sy, 8 + reach * ease, (8 + reach * ease) * 0.62, 0, 0, Math.PI * 2);
         front.stroke();
+        const k2 = clamp01(k * 1.25 - 0.1);
+        if (k2 > 0) {
+          const e2 = 1 - Math.pow(1 - k2, 3);
+          front.globalAlpha = 0.6 * (1 - k2) * (1 - k2);
+          front.strokeStyle = LOCK_GOLD;
+          front.beginPath();
+          front.ellipse(sx, sy, 6 + reach * 0.7 * e2, (6 + reach * 0.7 * e2) * 0.62, 0, 0, Math.PI * 2);
+          front.stroke();
+        }
+        // The glint: a four-point star (where the source throws spikes),
+        // long across, shorter upright, thinning as it fades.
+        const long = (14 + 0.085 * H * share * ease) * (0.85 + 0.3 * hash(g, 77 + spot));
+        const thin = (1.4 + 2.4 * (1 - k)) * Math.max(1, px);
+        front.globalAlpha = 0.8 * rise * fall;
+        front.fillStyle = LOCK_GLINT;
+        front.beginPath();
+        front.moveTo(sx - long, sy);
+        front.lineTo(sx, sy - thin);
+        front.lineTo(sx + long, sy);
+        front.lineTo(sx, sy + thin);
+        front.closePath();
+        front.moveTo(sx, sy - long * 0.7);
+        front.lineTo(sx + thin, sy);
+        front.lineTo(sx, sy + long * 0.7);
+        front.lineTo(sx - thin, sy);
+        front.closePath();
+        front.fill();
       }
-      // The glint: a star — four long points, four short between them.
-      const length = 0.07 * H * ease;
-      front.beginPath();
-      for (let i = 0; i < 8; i += 1) {
-        const angle = (i / 8) * Math.PI * 2 + g * 0.4;
-        const inner0 = 5 + length * 0.2;
-        const outer = inner0 + length * (i % 2 ? 0.42 : 1.15);
-        front.moveTo(ax + Math.cos(angle) * inner0, ay + Math.sin(angle) * inner0);
-        front.lineTo(ax + Math.cos(angle) * outer, ay + Math.sin(angle) * outer);
-      }
-      front.lineWidth = 1.3 * px;
-      front.globalAlpha = 0.7 * rise * fall;
-      front.strokeStyle = LOCK_GLINT;
-      front.stroke();
     }
     back.globalAlpha = 1;
     front.globalAlpha = 1;
