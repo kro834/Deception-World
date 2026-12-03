@@ -86,8 +86,10 @@ type Crescendo = { lib: CrescendoLib; engine: CrescendoEngine; frame: CrescendoF
 /* What every mount of the layer shares, made once — on intent and in idle
    time where it can be — and released a while after the last layer using it
    has gone:
-   - the armour's silhouette for the scans' cut: the finished figure at half
-     size in a canvas (drawing it never decodes a picture inside a frame);
+   - the armour's silhouette for the scans' cut: the finished figure,
+     decoded ahead (image.decode()), so no frame decodes it. (A half-size
+     canvas copy was tried: in the iOS Simulator, cutting to a canvas made
+     more long frames in a fling than cutting to the decoded picture.)
    - the armour's lines for the crescendo, taken from the same figure (the
      entry never takes them under the cover: it uses a set made before, or
      none);
@@ -96,7 +98,7 @@ type Crescendo = { lib: CrescendoLib; engine: CrescendoEngine; frame: CrescendoF
 type Shared = {
   users: number;
   release: number;
-  silhouette: HTMLCanvasElement | null;
+  silhouette: HTMLImageElement | null;
   art: CrescendoArt | null;
   edge: number;
 };
@@ -104,7 +106,6 @@ const shared: Shared = { users: 0, release: 0, silhouette: null, art: null, edge
 /** The crescendo's chunk, once it is in (for its kit's release). */
 let crescendoLib: CrescendoLib | null = null;
 const SHARED_KEEP_MS = 20_000;
-const SILHOUETTE_SCALE = 0.5;
 
 const picture = (source: string) =>
   new Promise<HTMLImageElement | null>((resolve) => {
@@ -193,29 +194,13 @@ const figure = () =>
     return image;
   }));
 
-let silhouetteBuild: Promise<HTMLCanvasElement | null> | null = null;
-/** The armour's silhouette, in idle time. */
-function buildSilhouette(): Promise<HTMLCanvasElement | null> {
+/** The armour's silhouette: the finished figure, decoded. */
+function buildSilhouette(): Promise<HTMLImageElement | null> {
   if (shared.silhouette) return Promise.resolve(shared.silhouette);
-  silhouetteBuild ??= (async () => {
-    const image = await figure();
-    if (!image) return null;
-    await idle();
-    if (shared.silhouette) return shared.silhouette;
-    const canvas = document.createElement("canvas");
-    canvas.width = Math.round(TELOBOROS_RX_SIZE.width * SILHOUETTE_SCALE);
-    canvas.height = Math.round(TELOBOROS_RX_SIZE.height * SILHOUETTE_SCALE);
-    const context = canvas.getContext("2d");
-    if (!context) return null;
-    context.drawImage(image, 0, 0, canvas.width, canvas.height);
-    shared.silhouette = canvas;
-    return canvas;
-  })()
-    .catch(() => null)
-    .finally(() => {
-      silhouetteBuild = null;
-    });
-  return silhouetteBuild;
+  return figure().then((image) => {
+    if (image) shared.silhouette = image;
+    return image;
+  });
 }
 
 let artBuild: Promise<CrescendoArt | null> | null = null;
@@ -270,8 +255,8 @@ const drop = () => {
     shared.release = 0;
     if (shared.users > 0) return;
     releaseArt();
-    zero(shared.silhouette);
     shared.silhouette = null;
+    figureLoad = null;
     releaseSurgeKit();
     crescendoLib?.releaseCrescendoKit();
   }, SHARED_KEEP_MS);
@@ -417,8 +402,8 @@ export function mountTeloborosSurge(
     options.onChange?.();
   };
   // The armour's silhouette for the scans: there already if it was made on
-  // intent, else made in idle time (there are no scans until it is).
-  const takeSilhouette = (silhouette: HTMLCanvasElement | null) => {
+  // intent, else once the figure is decoded (there are no scans until it is).
+  const takeSilhouette = (silhouette: HTMLImageElement | null) => {
     figureSettled = true;
     if (!gone && engine && silhouette) engine.silhouette = silhouette;
     arrived();
