@@ -62,6 +62,8 @@ const SURGE_RISE_MS = 240;
 
 const CALL_LINES = TRANSFORMATION_CALL.map((call) => teloborosEntryCallUnits(call));
 const STATIONS = teloborosEntryStations(TRANSFORMATION_CALL);
+/** The largest type on the ring, in ring radii (tall screens, wide screens). */
+const TYPE_CAP = { tall: 0.14, wide: 0.155 } as const;
 /** The glyphs' height against the plane's foreshortening (1 = as on paper). */
 const TYPE_STAND = 0.84;
 /** The type's tracking, and the room a full-width ！ takes on the ring (its
@@ -131,7 +133,10 @@ function mountStage(layer: HTMLElement) {
     const layout = layoutTeloborosRing(STATIONS, (glyph) => (glyph === "！" ? WIDE_MARK : advance(glyph) * TRACKING), {
       radius: plane.radius,
       maxArc: ((phone ? 92 : 104) * Math.PI) / 180,
-      maxSize: plane.radius * (phone ? 0.19 : 0.17),
+      // (A short call is set larger than a long one, but only a little: the
+      // type's light on the screen stays about level from call to call —
+      // well inside a tenth of any cell's range, the flash rule's measure.)
+      maxSize: plane.radius * (phone ? TYPE_CAP.tall : TYPE_CAP.wide),
       lead: stand * 0.8,
     });
     turn = layout.turn;

@@ -177,7 +177,7 @@ test("every call fits its arc, the chant reads whole on rings lined up inward, a
     const layout = layoutTeloborosRing(STATIONS, advance, {
       radius: plane.radius,
       maxArc,
-      maxSize: plane.radius * (plane.tall ? 0.19 : 0.17),
+      maxSize: plane.radius * (plane.tall ? 0.14 : 0.155),
       lead: (0.84 / plane.flat) * 0.8,
     });
     STATIONS.forEach((station, index) => {
@@ -198,6 +198,10 @@ test("every call fits its arc, the chant reads whole on rings lined up inward, a
     assert.ok(layout.radius[3] > plane.radius * 0.45);
     for (const index of [0, 1, 2, 6]) assert.equal(layout.radius[index], plane.radius);
     assert.ok(Math.abs(layout.turn[1] - layout.turn[0] - TELOBOROS_ENTRY_RING_STEP) < 1e-9);
+    // The type's light stays about level from call to call (the flash rule's cells): the largest
+    // single line is at most 1.6 times the smallest.
+    const lines = [0, 1, 2, 6].map((index) => layout.size[index]);
+    assert.ok(Math.max(...lines) / Math.min(...lines) <= 1.6, `${width}x${height} ${lines.map((v) => v.toFixed(1))}`);
   }
 });
 
@@ -259,6 +263,13 @@ test("nothing but the calls is written on the cover, and the still tiers are wor
   for (const [, text] of jsx.replace(/\{\/\*[\s\S]*?\*\/\}/g, "").replace(/=>\s*\(/g, "").matchAll(/>([^<>{}]+)</g)) assert.equal(text.trim(), "", text);
   const css = read("src/styles-teloboros-entry.css");
   for (const [, content] of css.matchAll(/content:\s*([^;]+);/g)) assert.equal(content.trim(), '""');
+  // One even crossfade for every change of the type, and the chant's light passes from unit to unit.
+  assert.match(css, /\.tbe-chip \{[^}]*transition: opacity 0\.12s linear;/);
+  assert.doesNotMatch(css, /\.tbe-chip\[data-cue[^{]*\{[^}]*transition/);
+  assert.match(sequence, /const cue = STATIONS\[u\]\.call !== now\.call \? "" : u === index \? "on" : "dim";/);
+  // The cover gives way as one opacity (no dark gap between the figure and the page).
+  assert.match(css, /\.tbe-quasar\.is-revealing \{[^}]*opacity: 0;\s+transition: opacity var\(--dwc-reveal, 360ms\)/);
+  assert.doesNotMatch(css, /is-revealing :is\([^)]*\) \{[^}]*opacity/);
   // Without its sheet the decoration is not shown at all; the arrival waits only a moment for it.
   assert.equal((jsx.match(/hidden=\{!styled\}/g) ?? []).length, 6);
   assert.match(sequence, /const ARRIVAL_WAIT_MS = (\d+);/);
