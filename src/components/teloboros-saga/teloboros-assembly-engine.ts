@@ -139,18 +139,25 @@ function makeEngineRenderer(root: HTMLElement, onReady: (ready: boolean) => void
   const html = root.ownerDocument.documentElement;
   let idle = 0;
   let loading = false;
+  // A chunk that never answers leaves the owner's art, not the stand-ins.
+  let stalled = 0;
   const start = () => {
     idle = 0;
     if (released || loading || dispose) return;
     if (html.dataset.routeCover) return;
     loading = true;
+    stalled = window.setTimeout(() => {
+      if (!released && !dispose) host.dataset.rznLoad = "error";
+    }, 15000);
     void import("../../lib/teloboros-rx-engine.ts").then(
       (engine) => {
+        window.clearTimeout(stalled);
         if (released) return;
         dispose = engine.mountTeloborosRxEngine(host, () => shown);
         sync();
       },
       () => {
+        window.clearTimeout(stalled);
         loading = false;
         if (!released) host.dataset.rznLoad = "error";
       },
@@ -205,6 +212,7 @@ function makeEngineRenderer(root: HTMLElement, onReady: (ready: boolean) => void
     invalidate: () => { painted = NaN; },
     release() {
       released = true;
+      window.clearTimeout(stalled);
       observer.disconnect();
       cover.disconnect();
       if (idle) {

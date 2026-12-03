@@ -88,10 +88,11 @@ html[data-mode="world"]:not([data-loading]):not([data-dialog-open]):not([data-ra
 @media (prefers-reduced-motion: reduce) {
   .tb-assembly__engine :is(.rzn-canvas, .rzn-field, .rzn-under, .rzn-driver-standin) { transition: none !important; }
 }
-.tb-assembly:has(.tb-assembly__engine[data-rzn-load="error"]) .tb-assembly__still { opacity: 1; }
-.tb-assembly:has(.tb-assembly__engine[data-rzn-load="error"]) .tb-assembly__engine { opacity: 0; }
 .tb-assembly[data-enhanced="true"]:not([data-reduced="true"]):not([data-end]) .tb-assembly__engine { opacity: 1; }
 .tb-assembly[data-enhanced="true"]:not([data-reduced="true"]):not([data-end]) .tb-assembly__still { opacity: 0; }
+/* An engine that could not load (or never answered): the owner's art. */
+.tb-assembly[data-enhanced="true"]:has(.tb-assembly__engine[data-rzn-load="error"]) .tb-assembly__still { opacity: 1; }
+.tb-assembly[data-enhanced="true"]:has(.tb-assembly__engine[data-rzn-load="error"]) .tb-assembly__engine { opacity: 0; }
 .tb-assembly__halo { position: absolute; left: 8%; right: 8%; top: 6%; height: 80%; border-radius: 50%; background: radial-gradient(ellipse, #102c3b6e, #0c263323 40%, transparent 68%); filter: blur(15px); pointer-events: none; }
 .tb-assembly[data-form="ultra"] .tb-assembly__halo { background: radial-gradient(ellipse, #271e3f80, #23162c22 40%, transparent 68%); }
 .tb-assembly__ground { position: absolute; bottom: 0; width: 74%; height: 8%; border-radius: 50%; background: radial-gradient(ellipse, #5595b622, transparent 70%); filter: blur(9px); pointer-events: none; }
