@@ -64,7 +64,7 @@ test("動くのは transform と opacity だけで、画面外・省電力・視
   assert.match(base, /\.tb-page:not\(\[data-tb-paused\]\) \[data-tb-live\]::after \{\s*animation-play-state: running;/);
   assert.equal(TELOBOROS_ORBIT_HOSTS, ".tb-hero, .tb-forms__stage, .tb-diagram, .tb-footer");
   assert.equal(TELOBOROS_LIMBS, ".tb-limb, .tb-chapter-map");
-  assert.doesNotMatch(signature, /will-change|filter:|backdrop-filter/);
+  assert.doesNotMatch(signature, /will-change:(?!\s*auto;)|filter:|backdrop-filter/);
 });
 
 test("性能表の計器は原文の数値から描き、セルの文字は一つの要素のまま", () => {
