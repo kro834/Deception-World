@@ -2104,3 +2104,98 @@
   .tb-page.tb-page .tb-forms__pair button[aria-pressed="true"] { outline: 2px solid Highlight; }
   .tb-page.tb-page .tb-forms__compare { border: 1px solid CanvasText; }
 }
+
+/* ---------- 性能比較, the instrument's face (2026-12-04) ----------
+   The left column holds the heading and the chosen form's 走力 at display
+   scale over a face-on 光輪; every value in the table is one family; the
+   single-value rows take the gauge's rule. */
+.tb-page.tb-page .teloboros-specs__dial {
+  position: relative;
+  display: grid;
+  place-content: center;
+  justify-items: center;
+  gap: clamp(4px, .6vw, 10px);
+  width: min(100%, 320px);
+  aspect-ratio: 1;
+  margin: clamp(18px, 2.4vw, 36px) 0 0;
+  isolation: isolate;
+  container-type: inline-size;
+  text-align: center;
+}
+/* The 光輪, face-on: a rim of the stream's colours and two far orbits. */
+.tb-page.tb-page .teloboros-specs__dial::before {
+  position: absolute;
+  inset: 7%;
+  z-index: -1;
+  border-radius: 50%;
+  background:
+    radial-gradient(closest-side, #0a1322 calc(100% - 2.5px), transparent calc(100% - 1.5px)),
+    conic-gradient(from 200deg, #6fcff2, #eafaff 22%, #a58bff 48%, #e03a66 66%, #a58bff 80%, #6fcff2);
+  box-shadow: 0 0 36px -6px rgb(72 150 236 / 44%);
+  content: "";
+}
+.tb-page.tb-page .teloboros-specs[data-form="ultra"] .teloboros-specs__dial::before {
+  background:
+    radial-gradient(closest-side, #100f24 calc(100% - 2.5px), transparent calc(100% - 1.5px)),
+    conic-gradient(from 200deg, #a58bff, #eafaff 22%, #6fcff2 44%, #a58bff 62%, #e03a66 80%, #a58bff);
+  box-shadow: 0 0 40px -4px rgb(126 104 240 / 50%);
+}
+.tb-page.tb-page .teloboros-specs__dial::after {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  border: 1px solid rgb(169 228 248 / 22%);
+  border-radius: 50%;
+  outline: 1px solid rgb(165 139 255 / 15%);
+  outline-offset: clamp(10px, 1.6vw, 22px);
+  content: "";
+}
+/* The page's tilted disk crosses the face. */
+.tb-page.tb-page .teloboros-specs__dial i {
+  position: absolute;
+  left: -12%;
+  top: 50%;
+  z-index: -1;
+  width: 124%;
+  aspect-ratio: 3.628;
+  border: 1.5px solid;
+  border-color: transparent transparent #ef5a80 #6fcff2;
+  border-radius: 50%;
+  transform: translateY(-50%) rotate(-14deg);
+}
+.tb-page.tb-page .teloboros-specs__dial span {
+  color: var(--tbt-text-3);
+  font: 700 clamp(12px, 5cqi, 16px)/1.3 var(--tbt-gothic);
+  letter-spacing: .12em;
+}
+.tb-page.tb-page .teloboros-specs__dial strong {
+  color: #e3f6ff;
+  font: 700 clamp(18px, 10.2cqi, 34px)/1.1 var(--tbt-forge);
+  letter-spacing: -.01em;
+  font-variant-numeric: tabular-nums lining-nums;
+  white-space: nowrap;
+}
+.tb-page.tb-page .teloboros-specs[data-form="ultra"] .teloboros-specs__dial strong { color: #e8e0ff; }
+.tb-page.tb-page .teloboros-specs tbody td[colspan] {
+  --px: clamp(5px, 1.6vw, 23px);
+  padding-bottom: calc(clamp(10px, 1.5vw, 20px) + 5px);
+  -webkit-background-clip: border-box;
+  background-clip: border-box;
+  background: linear-gradient(90deg, rgb(111 207 242 / 62%), rgb(165 139 255 / 44%) 58%, transparent) var(--px) calc(100% - 9px) / calc(100% - var(--px)) 1px no-repeat;
+  font-family: var(--tbt-forge);
+  font-weight: 600;
+}
+@media (max-width: 1099.98px) {
+  .tb-page.tb-page .teloboros-specs__header { display: flex; align-items: center; justify-content: space-between; gap: 16px; }
+  .tb-page.tb-page .teloboros-specs__dial { flex: none; width: clamp(150px, 34vw, 250px); margin: 0; }
+}
+@media (prefers-reduced-motion: no-preference) {
+  html:not([data-site-motion-disabled], [data-world-effects="economy"]) .tb-page.tb-page .teloboros-specs__dial strong {
+    animation: tb-forms-word 460ms cubic-bezier(.2, .8, .2, 1) backwards;
+  }
+}
+@media (forced-colors: active) {
+  .tb-page.tb-page .teloboros-specs__dial::before,
+  .tb-page.tb-page .teloboros-specs__dial::after,
+  .tb-page.tb-page .teloboros-specs__dial i { display: none; }
+}
