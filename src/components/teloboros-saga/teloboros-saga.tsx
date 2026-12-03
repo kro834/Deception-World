@@ -13,6 +13,7 @@ import { TELOBOROS_FORMS, TELOBOROS_PORTRAIT_SIZES, type TeloborosForm } from "@
 import { TeloborosAssembly } from "./teloboros-assembly";
 import { TeloborosArchive, TeloborosSpecs } from "./teloboros-archive";
 import { TeloborosFinishers } from "./teloboros-finishers";
+import { TeloborosForms } from "./teloboros-forms";
 import { QuasarDisk, QuasarLimb } from "./teloboros-quasar";
 import { OVERVIEW, OVERVIEW_HEADING, TELOBOROS_NAMES, TRANSFORMATION_CALL } from "./teloboros-record";
 
@@ -189,6 +190,7 @@ export function TeloborosSaga() {
         <QuasarLimb dip="up" tone="night" />
       </div>
       <TeloborosAssembly form={form} onFormChange={setForm} />
+      <TeloborosForms form={form} onFormChange={setForm} />
       <div className="tb-instrument-band">
         <QuasarLimb dip="down" tone="line" />
         <TeloborosSpecs form={form} />
@@ -201,7 +203,8 @@ export function TeloborosSaga() {
       </div>
       <footer className="tb-footer tb-inner">
         <span className="tb-footer-figure" aria-hidden="true">
-          <img className="tb-footer-art" src="/teloboros-saga/armor.webp" width={1024} height={1536} alt=""
+          {/* The closing figure is the chosen form too. */}
+          <img className="tb-footer-art" src={form === "ultra" ? "/teloboros-saga/ultra-armor.webp" : "/teloboros-saga/armor.webp"} width={1024} height={1536} alt=""
             loading="lazy" decoding="async" />
         </span>
         <GuardedLink to="/riders/saga" assets={[]} className="tb-dossier-link">

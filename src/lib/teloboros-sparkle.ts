@@ -7,10 +7,10 @@ export const TELOBOROS_SPARK_HOSTS = [
   ".teloboros-specs__header h2", ".teloboros-archive__header h2",
 ].join(",");
 
-/** The signature's moving parts (the hero's orbiting bits, the finisher's ring
- * line, the closing disk): `data-sq-live` while on screen. The limbs of the
+/** The signature's moving parts (the hero's orbiting bits, the forms' lens, the
+ * finisher's ring line, the closing disk): `data-sq-live` while on screen. The limbs of the
  * section boundaries get `data-sq-seen` once, when first reached. */
-export const TELOBOROS_ORBIT_HOSTS = ".tb-hero, .tb-diagram, .tb-footer";
+export const TELOBOROS_ORBIT_HOSTS = ".tb-hero, .tb-forms__stage, .tb-diagram, .tb-footer";
 export const TELOBOROS_LIMBS = ".tb-limb, .tb-chapter-map";
 
 export function mountTeloborosSparkle(root: HTMLElement): () => void {

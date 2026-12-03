@@ -6,6 +6,9 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { createRequire } from "node:module";
 import test from "node:test";
+import * as nameBreaks from "../src/lib/name-break-rules.js";
+import * as artwork from "../src/lib/teloboros-artwork.ts";
+import * as gaugeModule from "../src/components/teloboros-saga/teloboros-gauge.ts";
 import * as recordModule from "../src/components/teloboros-saga/teloboros-record.ts";
 import { TELOBOROS_LIMBS, TELOBOROS_ORBIT_HOSTS } from "../src/lib/teloboros-sparkle.ts";
 
@@ -26,7 +29,7 @@ test("円盤と境界の弧は装飾で、言葉を持たない", () => {
   assert.match(page, /<span className="tb-footer-figure" aria-hidden="true">/);
   assert.match(finishers, /<div className="tb-diagram tb-lineup" aria-hidden="true">/);
   // The stylesheet writes no words: every content is empty.
-  for (const [, value] of signature.matchAll(/content:\s*([^;]+);/g)) assert.ok(value === '""' || value === "none", value);
+  for (const [, value] of signature.matchAll(/(?<![\w-])content:\s*([^;]+);/g)) assert.ok(value === '""' || value === "none", value);
 });
 
 test("円盤は図の中心（胸の炉）に、絵と同じカバーの合わせ方で据える", () => {
@@ -50,8 +53,8 @@ test("動くのは transform と opacity だけで、画面外・省電力・視
     assert.match(rule, /html:not\(\[data-site-motion-disabled\], \[data-world-effects="economy"\]\)/, rule.slice(0, 80));
   // The loops run only while their host is on screen and the tab is visible.
   for (const [rule] of signature.matchAll(/[^{}]*\{[^{}]*\binfinite\b[^{}]*\}/g))
-    assert.match(rule, /:not\(\[data-tb-paused\]\) \.(?:tb-hero|tb-diagram)\[data-sq-live\]/, rule.slice(0, 80));
-  assert.equal(TELOBOROS_ORBIT_HOSTS, ".tb-hero, .tb-diagram, .tb-footer");
+    assert.match(rule, /:not\(\[data-tb-paused\]\) \.(?:tb-hero|tb-diagram|tb-forms__stage)\[data-sq-live\]/, rule.slice(0, 80));
+  assert.equal(TELOBOROS_ORBIT_HOSTS, ".tb-hero, .tb-forms__stage, .tb-diagram, .tb-footer");
   assert.equal(TELOBOROS_LIMBS, ".tb-limb, .tb-chapter-map");
   assert.doesNotMatch(signature, /will-change|filter:|backdrop-filter/);
 });
@@ -68,7 +71,7 @@ test("性能表の計器は原文の数値から描き、セルの文字は一�
   }).outputText;
   const module = { exports: {} };
   new Function("require", "module", "exports", source)(
-    (id) => (id === "./teloboros-record" ? { ...recordModule } : require(id)),
+    (id) => (id === "./teloboros-record" ? { ...recordModule } : id === "./teloboros-gauge" ? gaugeModule : require(id)),
     module,
     module.exports,
   );
@@ -90,4 +93,65 @@ test("性能表の計器は原文の数値から描き、セルの文字は一�
   // The single-value rows carry no gauge.
   for (const row of recordModule.TELOBOROS_SPEC_ROWS.filter((row) => row.ultra === null))
     assert.ok(html.includes(`<th scope="row">${row.label}</th><td colSpan="2">`) || html.includes(`<th scope="row">${row.label}</th><td colspan="2">`), row.label);
+});
+
+// 形態段階 (owner, 2026-12-03: a Max/Ultra switch with its explanation, as Rexonance has one).
+test("形態の切り替えは原文の形態段階だけを見せ、ページの形態と一つの状態を共有する", () => {
+  const forms = read("src/components/teloboros-saga/teloboros-forms.tsx");
+  const React = createRequire(import.meta.url)("react");
+  const { renderToStaticMarkup } = createRequire(import.meta.url)("react-dom/server");
+  const ts = createRequire(import.meta.url)("typescript");
+  const load = (source, modules) => {
+    const module = { exports: {} };
+    new Function("require", "module", "exports", ts.transpileModule(source, {
+      compilerOptions: { module: ts.ModuleKind.CommonJS, jsx: ts.JsxEmit.ReactJSX, target: ts.ScriptTarget.ES2022 },
+    }).outputText)((id) => modules[id] ?? createRequire(import.meta.url)(id), module, module.exports);
+    return module.exports;
+  };
+  const { TeloborosForms } = load(forms, {
+    "@/lib/name-breaks": nameBreaks,
+    "@/lib/teloboros-artwork": artwork,
+    "./teloboros-gauge": gaugeModule,
+    "./teloboros-record": recordModule,
+    "./teloboros-quasar": load(quasar, {}),
+    "./teloboros-ultra": { ultraStarsAllowed: () => false, useUltraStars: () => ({ play() {}, stop() {} }) },
+  });
+  const stages = recordModule.TELOBOROS_ARCHIVE_SECTIONS.find((section) => section.title === "形態段階");
+  const unescape = (text) => text.replace(/&#x27;/g, "'").replace(/&quot;/g, '"').replace(/&amp;/g, "&");
+  for (const [index, form] of ["max", "ultra"].entries()) {
+    const html = renderToStaticMarkup(React.createElement(TeloborosForms, { form, onFormChange() {} }));
+    // The chapter's own heading, the form's own name (without its 《　 　》), every paragraph whole.
+    assert.ok(html.includes(`<h2 id="tb-forms-title">${stages.heading}</h2>`));
+    const name = html.match(/<h3 class="tb-forms__name">(.*?)<\/h3>/)[1].replace(/<\/?span>|<wbr\/?>/g, "");
+    assert.equal(name, stages.entries[index].title.replace(/^《　|　》$/g, ""));
+    const paragraphs = [...html.matchAll(/<p>([^<]*)<\/p>/g)].map((match) => unescape(match[1]));
+    assert.deepEqual(paragraphs, stages.entries[index].blocks.map((block) => block.text));
+    // The figures are the rows whose values differ, as written.
+    const rows = recordModule.TELOBOROS_SPEC_ROWS.filter((row) => row.ultra !== null && row.ultra !== row.normal);
+    assert.deepEqual(rows.map((row) => row.label), ["パンチ力", "キック力", "ジャンプ力", "走力"]);
+    assert.deepEqual(
+      [...html.matchAll(/<dt>([^<]*)<\/dt><dd>([^<]*)<\/dd>/g)].map((match) => [match[1], match[2]]),
+      rows.map((row) => [row.label, form === "max" ? row.normal : row.ultra]),
+    );
+    // Tabs: one selected, one in the tab order; the panel is named by it.
+    assert.match(html, new RegExp(`role="tab" id="tb-forms-tab-${form}" aria-selected="true" aria-controls="tb-forms-panel" tabindex="0"`));
+    assert.equal([...html.matchAll(/role="tab"[^>]*tabindex="-1"/g)].length, 1);
+    assert.match(html, new RegExp(`role="tabpanel" id="tb-forms-panel" aria-labelledby="tb-forms-tab-${form}"`));
+    // Every visible string is the record's, a form's existing label, or the drawer's bar.
+    const visible = html.replace(/<[^>]+>/g, "\u0001").split("\u0001").map((text) => unescape(text)).filter((text) => text.trim());
+    const allowed = new Set([
+      stages.heading, "マックス", "ウルトラ", "二つの形態を並べて比較",
+      ...nameBreaks.nameWords(name).map((word) => word.text), ...paragraphs, ...rows.flatMap((row) => [row.label, row.normal, row.ultra]),
+    ]);
+    for (const text of visible) assert.ok(allowed.has(text), text);
+  }
+  // One form state for the whole page: the section takes the page's and gives choices back to it.
+  assert.match(page, /<TeloborosAssembly form=\{form\} onFormChange=\{setForm\} \/>\s*<TeloborosForms form=\{form\} onFormChange=\{setForm\} \/>/);
+  assert.doesNotMatch(forms, /useState<TeloborosForm>\((?!form\))/);
+  // The stars are the hero's own change, imported, with the still tiers crossfading.
+  assert.match(forms, /import \{ ultraStarsAllowed, useUltraStars \} from "\.\/teloboros-ultra";/);
+  assert.match(forms, /if \(!figure \|\| !ultraStarsAllowed\(\)\) \{\s*stars\.stop\(\);\s*setDisplayed\(form\);/);
+  assert.match(forms, /kind: form === "ultra" \? "gather" : "disperse"/);
+  // The drawer asks for no picture until it is opened.
+  assert.match(forms, /\{comparing \? \(/);
 });

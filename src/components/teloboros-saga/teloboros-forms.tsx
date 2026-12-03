@@ -1,0 +1,215 @@
+import { type CSSProperties, Fragment, type KeyboardEvent, useEffect, useRef, useState } from "react";
+import { nameWords } from "@/lib/name-breaks";
+import { TELOBOROS_FORMS, type TeloborosForm } from "@/lib/teloboros-artwork";
+import { gauges } from "./teloboros-gauge";
+import { QuasarLimb } from "./teloboros-quasar";
+import { TELOBOROS_ARCHIVE_SECTIONS, TELOBOROS_SPEC_ROWS } from "./teloboros-record";
+import { ultraStarsAllowed, useUltraStars } from "./teloboros-ultra";
+
+// 形態段階 (owner, 2026-12-03: 「レクソナンスにあったように、マックスとウルトラの
+// 切り替えと説明も追加して」): the two forms, one at a time through a 光輪, with
+// the owner's own words for each. Every string here is read from the record:
+// the chapter's heading, the two 《　…　》 names (shown without the marks,
+// as the page shows names), their paragraphs line for line, and the spec
+// values that differ between the forms. The one new string is the drawer's
+// bar, a functional label after Rexonance's 「三つの形態を並べて比較」.
+const FORM_KEYS = ["max", "ultra"] as const satisfies readonly TeloborosForm[];
+const STAGES = TELOBOROS_ARCHIVE_SECTIONS.find((section) => section.title === "形態段階");
+if (!STAGES || STAGES.entries.length !== FORM_KEYS.length || !STAGES.entries[1].title.includes("ウルトラ")) {
+  throw new Error("記録の形態段階が見つかりません。");
+}
+const STAGES_HEADING = STAGES.heading;
+const FORM_COPY = Object.fromEntries(
+  FORM_KEYS.map((key, index) => {
+    const entry = STAGES.entries[index];
+    return [
+      key,
+      {
+        title: entry.title.replace(/^《　|　》$/g, ""),
+        // Lines break only between the name's words; every character stays.
+        words: nameWords(entry.title.replace(/^《　|　》$/g, "")).map((word) => word.text),
+        paragraphs: entry.blocks.map((block) => block.text),
+      },
+    ];
+  }),
+) as Record<TeloborosForm, { title: string; words: string[]; paragraphs: string[] }>;
+/** The rows whose two values differ, with each form's length on the instrument. */
+const FORM_FIGURES = TELOBOROS_SPEC_ROWS.filter((row) => row.ultra !== null && row.ultra !== row.normal).map((row) => {
+  const scale = gauges(row.normal, row.ultra as string);
+  return {
+    label: row.label,
+    max: { value: row.normal, gauge: scale[0] },
+    ultra: { value: row.ultra as string, gauge: scale[1] },
+  };
+});
+const COMPARE_LABEL = "二つの形態を並べて比較";
+const PICK_LABEL = "表示する形態";
+const PORTRAIT = { width: 1086, height: 1448 } as const;
+
+function Figures({ form }: { form: TeloborosForm }) {
+  return (
+    <dl className="tb-forms__figures">
+      {FORM_FIGURES.map((figure, index) => (
+        <div
+          key={figure.label}
+          style={{ "--tb-gauge": figure[form].gauge === "open" ? 1 : figure[form].gauge, "--tb-row": index } as CSSProperties}
+        >
+          <dt>{figure.label}</dt>
+          <dd>{figure[form].value}</dd>
+        </div>
+      ))}
+    </dl>
+  );
+}
+
+function FormName({ form }: { form: TeloborosForm }) {
+  return (
+    <>
+      {FORM_COPY[form].words.map((word, index) => (
+        <Fragment key={word}>
+          {index > 0 && <wbr />}
+          <span>{word}</span>
+        </Fragment>
+      ))}
+    </>
+  );
+}
+
+export function TeloborosForms({ form, onFormChange }: { form: TeloborosForm; onFormChange: (form: TeloborosForm) => void }) {
+  // The picture changes under the stars (the hero's own change: the stars of
+  // the universe gather into ウルトラ, and disperse calmly back to マックス);
+  // the still tiers crossfade. The words change with the choice.
+  const [displayed, setDisplayed] = useState<TeloborosForm>(form);
+  const shown = useRef<TeloborosForm>(form);
+  const lens = useRef<HTMLSpanElement>(null);
+  const stars = useUltraStars();
+  useEffect(() => {
+    if (shown.current === form) return;
+    shown.current = form;
+    const figure = lens.current;
+    if (!figure || !ultraStarsAllowed()) {
+      stars.stop();
+      setDisplayed(form);
+      return;
+    }
+    stars.play({
+      kind: form === "ultra" ? "gather" : "disperse",
+      figure,
+      fit: "cover",
+      positionY: 0,
+      natural: PORTRAIT,
+      target: TELOBOROS_FORMS.ultra.portrait,
+      core: [0.52, 0.31],
+      swap: () => setDisplayed(form),
+    });
+  }, [form, stars]);
+
+  const tabs = useRef<Partial<Record<TeloborosForm, HTMLButtonElement | null>>>({});
+  const onKey = (event: KeyboardEvent<HTMLButtonElement>) => {
+    const step = { ArrowRight: 1, ArrowDown: 1, ArrowLeft: -1, ArrowUp: -1 }[event.key];
+    const next =
+      event.key === "Home"
+        ? FORM_KEYS[0]
+        : event.key === "End"
+          ? FORM_KEYS[FORM_KEYS.length - 1]
+          : step
+            ? FORM_KEYS[(FORM_KEYS.indexOf(form) + step + FORM_KEYS.length) % FORM_KEYS.length]
+            : null;
+    if (!next) return;
+    event.preventDefault();
+    onFormChange(next);
+    tabs.current[next]?.focus();
+  };
+  const [comparing, setComparing] = useState(false);
+  const choose = (key: TeloborosForm, byKeyboard: boolean) => {
+    onFormChange(key);
+    const tab = tabs.current[key];
+    if (!tab) return;
+    if (byKeyboard) tab.focus({ preventScroll: true });
+    lens.current?.scrollIntoView({ block: "nearest" });
+  };
+
+  return (
+    <section className="tb-forms" id="forms" data-form={form} aria-labelledby="tb-forms-title">
+      <QuasarLimb dip="down" tone="line" />
+      <div className="tb-forms__layout tb-inner">
+        <h2 id="tb-forms-title">{STAGES_HEADING}</h2>
+        <figure className="tb-forms__stage" data-form={displayed}>
+          <i className="tb-forms__disk" data-layer="back" aria-hidden="true" />
+          <span className="tb-forms__lens" ref={lens}>
+            {FORM_KEYS.map((key) => (
+              <img
+                key={key}
+                src={TELOBOROS_FORMS[key].portrait}
+                srcSet={TELOBOROS_FORMS[key].srcSet}
+                sizes="(max-width: 700px) 78vw, 440px"
+                width={PORTRAIT.width}
+                height={PORTRAIT.height}
+                alt={TELOBOROS_FORMS[key].alt}
+                aria-hidden={key !== displayed}
+                data-visible={key === displayed}
+                loading="lazy"
+                decoding="async"
+              />
+            ))}
+          </span>
+          <i className="tb-forms__disk" data-layer="front" aria-hidden="true" />
+          <span className="tb-forms__arm" style={{ "--tb-at": "-38deg", "--tb-lap": "46s" } as CSSProperties} aria-hidden="true"><i /></span>
+          <span className="tb-forms__arm" style={{ "--tb-at": "152deg", "--tb-lap": "64s" } as CSSProperties} aria-hidden="true"><i /></span>
+        </figure>
+        <div className="tb-forms__copy">
+          <div className="tb-forms__tabs" role="tablist" aria-label={PICK_LABEL}>
+            {FORM_KEYS.map((key) => (
+              <button
+                key={key}
+                ref={(node) => { tabs.current[key] = node; }}
+                type="button"
+                role="tab"
+                id={`tb-forms-tab-${key}`}
+                aria-selected={form === key}
+                aria-controls="tb-forms-panel"
+                tabIndex={form === key ? 0 : -1}
+                onClick={() => onFormChange(key)}
+                onKeyDown={onKey}
+              >
+                {TELOBOROS_FORMS[key].label}
+              </button>
+            ))}
+          </div>
+          <div className="tb-forms__panel" role="tabpanel" id="tb-forms-panel" aria-labelledby={`tb-forms-tab-${form}`} tabIndex={0} key={form}>
+            <h3 className="tb-forms__name"><FormName form={form} /></h3>
+            {FORM_COPY[form].paragraphs.map((paragraph) => <p key={paragraph}>{paragraph}</p>)}
+            <Figures form={form} />
+          </div>
+        </div>
+        {/* Opt-in, as on Rexonance: the closed drawer asks for no picture. */}
+        <details className="tb-forms__compare" onToggle={(event) => setComparing(event.currentTarget.open)}>
+          <summary><strong>{COMPARE_LABEL}</strong></summary>
+          {comparing ? (
+            <div className="tb-forms__pair" role="group" aria-label={PICK_LABEL}>
+              {FORM_KEYS.map((key) => (
+                <article key={key} data-selected={form === key} data-key={key}>
+                  <img
+                    src={TELOBOROS_FORMS[key].portrait}
+                    srcSet={TELOBOROS_FORMS[key].srcSet}
+                    sizes="(max-width: 700px) 44vw, 300px"
+                    width={PORTRAIT.width}
+                    height={PORTRAIT.height}
+                    alt={TELOBOROS_FORMS[key].alt}
+                    loading="lazy"
+                    decoding="async"
+                  />
+                  <h3><FormName form={key} /></h3>
+                  <Figures form={key} />
+                  <button type="button" aria-pressed={form === key} onClick={(event) => choose(key, event.detail === 0)}>
+                    {TELOBOROS_FORMS[key].label}
+                  </button>
+                </article>
+              ))}
+            </div>
+          ) : null}
+        </details>
+      </div>
+    </section>
+  );
+}

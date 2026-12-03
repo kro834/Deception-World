@@ -1,6 +1,7 @@
 import type { CSSProperties } from "react";
 import type { TeloborosForm } from "@/lib/teloboros-artwork";
 
+import { gauges } from "./teloboros-gauge";
 import {
   type TeloborosArchiveBlock,
   TELOBOROS_ARCHIVE_SECTIONS,
@@ -23,23 +24,8 @@ function groupBlocks(blocks: readonly TeloborosArchiveBlock[]) {
 const SPEC_FORMS = ["max", "ultra"] as const satisfies readonly TeloborosForm[];
 
 // The table as an instrument (2026-12-03): under each pair of values a streak
-// drawn to scale from the owner's own numbers, the larger of the pair the full
-// run. A time over a distance (走力, s／100m) is read as its speed. Values
-// that are not numbers (測定不能, 無制限) run off the scale. Decoration only:
-// no text is added and the cells keep their whole text.
-const leadingNumber = (text: string) => {
-  const match = text.match(/^\d+(?:\.\d+)?/);
-  return match ? Number(match[0]) : null;
-};
-function gauges(normal: string, ultra: string): readonly [number | "open", number | "open"] {
-  const a = leadingNumber(normal);
-  const b = leadingNumber(ultra);
-  if (a === null || b === null || a <= 0 || b <= 0) return ["open", "open"];
-  const pace = /s／/.test(normal);
-  const [x, y] = pace ? [1 / a, 1 / b] : [a, b];
-  const top = Math.max(x, y);
-  return [Number((x / top).toFixed(4)), Number((y / top).toFixed(4))];
-}
+// drawn to scale from the owner's own numbers (teloboros-gauge.ts). No text is
+// added and the cells keep their whole text.
 const gaugeProps = (value: number | "open") =>
   value === "open"
     ? { "data-gauge": "open" }
