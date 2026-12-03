@@ -106,8 +106,16 @@ export function innerScale(mode: Mode, target: number) {
  * holds the whole pull to commit size (a name near the top opens below);
  * beside the line on a desktop, and on a touch screen too short for either.
  */
-export function choosePlace(term: TermBox, W: number, H: number, mode: Mode): Place {
-  const side: Place = W - (term.left + term.width) >= term.left ? "right" : "left";
+export function choosePlace(
+  term: TermBox,
+  W: number,
+  H: number,
+  mode: Mode,
+  block: TermBox = term,
+): Place {
+  // Beside the line: on the side of the text block (desktop: the paragraph)
+  // with more room, so the window leaves the sentence readable where it can.
+  const side: Place = W - (block.left + block.width) >= block.left ? "right" : "left";
   if (mode === "desk") return side;
   const { commit, k } = touchRange(W, H);
   const mid = term.top + term.height / 2;
@@ -163,6 +171,7 @@ export function frameAt(
   chipH: number,
   W: number,
   H: number,
+  block: TermBox = term,
 ): Frame {
   const mid = term.top + term.height / 2;
   const midX = term.left + term.width / 2;
@@ -190,7 +199,14 @@ export function frameAt(
     out.y1 = chipY + (s * chipH) / 2;
   } else {
     const s = place === "right" ? 1 : -1;
-    const ideal = chipX + s * (chipW / 2 + GAP + ro);
+    // Just past the text block's edge (the name's own box on a touch screen).
+    const edge =
+      block === term
+        ? chipX + (s * chipW) / 2
+        : s > 0
+          ? Math.max(block.left + block.width, chipX + chipW / 2)
+          : Math.min(block.left, chipX - chipW / 2);
+    const ideal = edge + s * (GAP + ro);
     cx = clamp(ideal, half + EDGE, W - half - EDGE);
     // The whole rim in view where that keeps the window off the name.
     const rim = clamp(ideal, ro + EDGE, W - ro - EDGE);

@@ -20,6 +20,7 @@ import assert from "node:assert/strict";
 import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { chromium } from "playwright";
+import { WORLD_EPISODE_NOTES } from "../src/components/world/world-annex-data.ts";
 
 const base = process.env.BASE_URL || "http://127.0.0.1:8941";
 const phases = (process.env.PHASES || "A,B,C,D").split(",");
@@ -105,12 +106,26 @@ async function phaseA() {
   const baseline = process.env.BASE_RECORD
     ? JSON.parse(readFileSync(process.env.BASE_RECORD, "utf8"))
     : null;
+  if (!baseline)
+    console.log(
+      "A: no BASE_RECORD, the baseline comparison is skipped; the words are compared with the episode records",
+    );
+  const expected = (key) => {
+    const name = key.split("@")[0];
+    if (name === "world") return WORLD_EPISODE_NOTES.flatMap((episode) => episode.synopsis);
+    return WORLD_EPISODE_NOTES.find((episode) => `ep${episode.no}` === name)?.synopsis ?? [];
+  };
   const summary = {};
   for (const [key, paragraphs] of Object.entries(record)) {
     await check(`A ${key}`, async () => {
       assert.ok(paragraphs.length > 0, "no paragraphs");
       for (const p of paragraphs)
         assert.equal(p.text.replace(/\s+/g, ""), p.inner.replace(/\s+/g, ""));
+      assert.deepEqual(
+        paragraphs.map((p) => p.text),
+        expected(key),
+        "the words are the episode records' own",
+      );
       if (baseline) {
         const before = baseline[key];
         assert.ok(before, "no baseline view");
@@ -560,6 +575,63 @@ async function phaseB() {
         );
       });
 
+      await check(`B ${tag} a press between two marked lines takes the nearer name`, async () => {
+        await page.goto(`${base}/world#wa-episode-01`);
+        await ready(page);
+        const mamoru = page.locator('a.wp-term[data-wp-term="mamoru"]').first();
+        const james = page.locator('a.wp-term[data-wp-term="james"]').first();
+        const a = await place(page, mamoru, { fraction: 0.5 });
+        const b = await james.boundingBox();
+        const gap = b.y - a.y;
+        assert.ok(gap > 10 && gap < 44, `the names sit on consecutive lines (${gap})`);
+        const left = Math.max(a.x, b.x);
+        const right = Math.min(a.x + a.width, b.x + b.width);
+        assert.ok(right - left > 10, "the names overlap horizontally");
+        const x = (left + right) / 2;
+        const y = a.y + a.height / 2 + 10;
+        const hit = await page.evaluate(
+          ([x, y]) => document.elementFromPoint(x, y)?.closest("a.wp-term")?.dataset.wpTerm,
+          [x, y],
+        );
+        assert.equal(hit, "james", "the later name's band is on top there (the case under test)");
+        await touch.start(x, y);
+        await page.waitForTimeout(60);
+        await touch.end();
+        await page.waitForURL("**/riders/argenome", { timeout: 15000 });
+      });
+
+      // The other kinds of record head, as the owner will see them.
+      for (const [key, path] of [
+        ["rex", "/world#wa-episode-01"],
+        ["chigiri", "/world#wa-episode-01"],
+        ["james", "/world#wa-episode-01"],
+        ["yoake", "/world#wa-episode-03"],
+      ]) {
+        await check(`B ${tag} head ${key}`, async () => {
+          await page.goto(`${base}${path}`);
+          await ready(page);
+          const term = page.locator(`a.wp-term[data-wp-term="${key}"]`).first();
+          const r = await place(page, term, { fraction: 0.66 });
+          const x = r.x + r.width / 2;
+          const y = r.y + r.height / 2;
+          await touch.start(x, y);
+          await page.waitForTimeout(1200);
+          assertWindow(await state(page), `${key} held`);
+          await shot(page, `${tag}-head-${key}-held`);
+          for (let i = 1; i <= 4; i += 1) {
+            await touch.move(x, y - 15 * i);
+            await page.waitForTimeout(40);
+          }
+          await page.waitForTimeout(800);
+          const wide = await state(page);
+          assertWindow(wide, `${key} widened`);
+          assert.equal(wide.ready, "false");
+          await shot(page, `${tag}-head-${key}-widened`);
+          await touch.end();
+          await page.waitForTimeout(600);
+        });
+      }
+
       await check(`B ${tag} Back to the source drops the ring`, async () => {
         await page.goto(`${base}/world#wa-episode-01`);
         await ready(page);
@@ -718,6 +790,51 @@ async function phaseC() {
     assert.equal(await page.evaluate(() => document.activeElement?.tagName), focusBefore);
     await page.mouse.move(5, 450);
     await page.waitForTimeout(200);
+  });
+
+  const dwell = async () => {
+    const r = await place(page, bell, { fraction: 0.45 });
+    await page.mouse.move(r.x + 4, r.y + r.height / 2);
+    await page.mouse.move(r.x + r.width / 2, r.y + r.height / 2, { steps: 4 });
+    await page.waitForTimeout(1200);
+    const s = await state(page);
+    assertWindow(s, "dwell");
+    return s;
+  };
+
+  await check("C 1440 the paragraph stays readable beside the window", async () => {
+    const s = await dwell();
+    const para = await bell.evaluate((node) => node.closest("p").getBoundingClientRect().toJSON());
+    const { cx, cy, d } = s.clip;
+    const nx = Math.max(para.left, Math.min(cx, para.right));
+    const ny = Math.max(para.top, Math.min(cy, para.bottom));
+    assert.ok(Math.hypot(cx - nx, cy - ny) >= d / 2 - 1, "the window covers the paragraph");
+    await page.keyboard.press("Escape");
+    await page.waitForTimeout(500);
+    await page.mouse.move(5, 450);
+  });
+
+  await check("C 1440 a click on the window goes", async () => {
+    const s = await dwell();
+    await page.mouse.move(s.clip.cx, s.clip.cy, { steps: 6 });
+    await page.mouse.click(s.clip.cx, s.clip.cy);
+    await page.waitForURL("**/riders/realm", { timeout: 15000 });
+    await ready(page);
+    await page.goto(`${base}/world#wa-episode-01`);
+    await ready(page);
+  });
+
+  await check("C 1440 the wheel widens it to the commit size and it goes", async () => {
+    const s = await dwell();
+    await page.mouse.move(s.clip.cx, s.clip.cy, { steps: 6 });
+    for (let i = 0; i < 12 && !page.url().includes("/riders/"); i += 1) {
+      await page.mouse.wheel(0, -120);
+      await page.waitForTimeout(80);
+    }
+    await page.waitForURL("**/riders/realm", { timeout: 15000 });
+    await ready(page);
+    await page.goto(`${base}/world#wa-episode-01`);
+    await ready(page);
   });
 
   await check("C 1440 a still pointer under scrolling text opens nothing", async () => {

@@ -290,26 +290,33 @@
   text-align: left;
 }
 
+/* Sized and placed at open (the controller) to cover what the clip can show;
+   --wp-ox/--wp-oy are the head's origin inside it. */
 .wp-head-ground {
+  --wp-ox: 720px;
+  --wp-oy: 720px;
   position: absolute;
-  inset: -720px;
+  left: -720px;
+  top: -720px;
+  width: calc(100% + 1440px);
+  height: calc(100% + 1440px);
   background:
     radial-gradient(
-      150px 150px at 50% calc(720px + 218px),
+      150px 150px at calc(var(--wp-ox) + var(--wp-head-w, 360px) / 2) calc(var(--wp-oy) + 218px),
       rgb(var(--wp-tone) / 0.2),
       transparent 75%
     ),
     radial-gradient(
-      260px 120px at 50% calc(720px + 420px),
+      260px 120px at calc(var(--wp-ox) + var(--wp-head-w, 360px) / 2) calc(var(--wp-oy) + 420px),
       rgb(var(--wp-tone) / 0.24),
       transparent 80%
     ),
     linear-gradient(
       180deg,
       #0c0f18 0,
-      #0d1019 calc(720px + 380px),
-      #1d1018 calc(720px + 470px),
-      #120d14 calc(720px + 760px)
+      #0d1019 calc(var(--wp-oy) + 380px),
+      #1d1018 calc(var(--wp-oy) + 470px),
+      #120d14 calc(var(--wp-oy) + 760px)
     );
 }
 

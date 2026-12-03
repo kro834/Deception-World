@@ -32,6 +32,7 @@ import {
   wordPortalReturnFrom,
   type WordPortalReturnRecord,
 } from "@/lib/word-portal-return";
+import { WORD_PORTAL_TERMS } from "@/lib/word-portal-terms";
 import wordPortalCssUrl from "@/styles-word-portal.css?url";
 import { wordPortalAssets } from "./word-portal-from";
 import {
@@ -126,6 +127,13 @@ function WordPortalHeadView({ head }: { head: WordPortalHead | null }) {
 
 const DOCKS = ".record-return-navigation, .inquiry-navigation";
 
+/** Dossiers that more than one marked name is filed under. */
+const SHARED_DOSSIERS = new Set(
+  WORD_PORTAL_TERMS.filter(
+    (term, _, all) => all.filter((other) => other.to === term.to).length > 1,
+  ).map((term) => term.to),
+);
+
 /**
  * The way back: a small ring (the glass frame around the source record's
  * picture) at the bottom left of the record a name led to, while the reader
@@ -140,19 +148,26 @@ function WordPortalReturn({
   const pathname = useRouterState({ select: (state) => state.location.pathname });
   const shown = record && pathname === record.to ? record : null;
   const [stacked, setStacked] = useState(false);
+  const ring = useRef<HTMLButtonElement>(null);
   useEffect(() => {
-    if (!shown) return;
-    // Above the record-return and inquiry docks, which share the corner.
-    const check = () => setStacked(Boolean(document.querySelector(DOCKS)));
+    const parent = shown ? ring.current?.parentElement : null;
+    if (!parent) return;
+    // Above the record-return and inquiry docks, which share the corner and
+    // mount beside this ring (the root's own children): watched there only.
+    const check = () =>
+      setStacked(
+        [...document.querySelectorAll(DOCKS)].some((dock) => dock.getClientRects().length > 0),
+      );
     check();
     const observer = new MutationObserver(check);
-    observer.observe(document.body, { childList: true, subtree: true });
+    observer.observe(parent, { childList: true });
     return () => observer.disconnect();
   }, [shown]);
   if (!shown) return null;
   const use = (event: MouseEvent<HTMLButtonElement>) => onUse(shown, event.detail === 0);
   return (
     <button
+      ref={ring}
       type="button"
       className={`wp-return${stacked ? " is-stacked" : ""}`}
       aria-label={`${shown.label}へ戻る`}
@@ -220,11 +235,11 @@ export function WordPortalHost() {
       },
       onGo: async (el, keyboard) => {
         const term = termOf(el);
-        // A rider's record may be filed in a part of a shared dossier (a
-        // partner): wait briefly for its head to know where.
+        // A dossier two roster names share files one of them in a part of
+        // it (a partner): for those, wait briefly for the head to know where.
         const head =
           wordPortalHeadNow(term.key) ??
-          (term.to.startsWith("/riders/") ? await headWithin(term, 400) : undefined);
+          (SHARED_DOSSIERS.has(term.to) ? await headWithin(term, 400) : undefined);
         pending.current = wordPortalReturnFrom(el, keyboard);
         const shownImage = layer.querySelector<HTMLImageElement>(".wp-head-card img");
         const picture = head?.art ? shownImage?.currentSrc || head.art.src : undefined;

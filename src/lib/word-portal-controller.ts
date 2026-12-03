@@ -92,6 +92,8 @@ export function createWordPortalController(
   let place: Place = "up";
   let term: HTMLAnchorElement | null = null;
   const box: TermBox = { left: 0, top: 0, width: 0, height: 0 };
+  /** The text block the window opens beside on a desktop (the paragraph). */
+  let block: TermBox = box;
   let W = 0;
   let H = 0;
   let D = 0;
@@ -209,6 +211,7 @@ export function createWordPortalController(
       chipH,
       W,
       H,
+      block,
     );
     const d = Math.max(frame.d, 0.5);
     const k = d / D;
@@ -266,6 +269,17 @@ export function createWordPortalController(
     // The window centres on the face: the card's middle, a little above half.
     focusX = card ? card.offsetLeft + card.offsetWidth / 2 : headW / 2;
     focusY = card ? card.offsetTop + card.offsetHeight * 0.42 : head.offsetHeight * 0.3;
+    // The record's ground covers exactly what the clip can show about the
+    // focus at its largest (not a page-sized layer).
+    const ground = head.querySelector<HTMLElement>(".wp-head-ground");
+    if (ground) {
+      const r = Math.ceil(D / 2 / 0.94) + 4;
+      ground.style.left = `${focusX - r}px`;
+      ground.style.top = `${focusY - r}px`;
+      ground.style.width = ground.style.height = `${2 * r}px`;
+      ground.style.setProperty("--wp-ox", `${r - focusX}px`);
+      ground.style.setProperty("--wp-oy", `${r - focusY}px`);
+    }
     for (const el of head.querySelectorAll<HTMLElement>("[data-wp-block]")) {
       let x = 0;
       let y = 0;
@@ -305,7 +319,16 @@ export function createWordPortalController(
     box.top = rect.top;
     box.width = rect.width;
     box.height = rect.height;
-    place = choosePlace(box, W, H, mode === "desk" ? "desk" : "touch");
+    const paragraph = mode === "desk" ? next.closest("p")?.getBoundingClientRect() : undefined;
+    block = paragraph
+      ? {
+          left: paragraph.left,
+          top: paragraph.top,
+          width: paragraph.width,
+          height: paragraph.height,
+        }
+      : box;
+    place = choosePlace(box, W, H, mode === "desk" ? "desk" : "touch", block);
     L = mode === "key" ? KEY_L : L0;
     size = deskStart(W, H);
     fx = origin?.x ?? rect.left + rect.width / 2;
