@@ -20,11 +20,43 @@ function connection(a: readonly number[], b: readonly number[]): CSSProperties {
   };
 }
 
+// 水色と深紅の二重螺旋の軌跡: two strands wound round the thrust axis, wider toward the far end.
+const AXIS = [[8 * 2.5, 69], [94 * 2.5, 31]] as const;
+function strand(sign: 1 | -1) {
+  const [[x0, y0], [x1, y1]] = AXIS;
+  const length = Math.hypot(x1 - x0, y1 - y0);
+  const nx = -(y1 - y0) / length, ny = (x1 - x0) / length;
+  let path = "";
+  for (let step = 0; step <= 160; step++) {
+    const t = step / 160;
+    const swing = sign * Math.sin(t * Math.PI * 13) * (1.2 + t * 4.6);
+    path += `${step ? "L" : "M"}${(x0 + (x1 - x0) * t + nx * swing).toFixed(2)} ${(y0 + (y1 - y0) * t + ny * swing).toFixed(2)}`;
+  }
+  return path;
+}
+const STRANDS = [strand(1), strand(-1)] as const;
+
 function BitDiagram() {
   return (
     <div className="tb-diagram tb-lineup" aria-hidden="true">
       <div className="tb-diagram-field">
-        <i className="tb-beam" style={connection([8, 69], [94, 31])} />
+        <svg className="tb-helix" viewBox="0 0 250 100" preserveAspectRatio="none" focusable="false">
+          <defs>
+            <linearGradient id="tb-helix-water" x1="0" x2="1">
+              <stop offset="0" stopColor="#6fcff2" stopOpacity="0" />
+              <stop offset=".18" stopColor="#6fcff2" />
+              <stop offset="1" stopColor="#dff6ff" />
+            </linearGradient>
+            <linearGradient id="tb-helix-crimson" x1="0" x2="1">
+              <stop offset="0" stopColor="#e03a66" stopOpacity="0" />
+              <stop offset=".18" stopColor="#e03a66" />
+              <stop offset="1" stopColor="#ff7f9c" />
+            </linearGradient>
+          </defs>
+          <path d={STRANDS[0]} stroke="url(#tb-helix-water)" />
+          <path d={STRANDS[1]} stroke="url(#tb-helix-crimson)" />
+        </svg>
+        <i className="tb-beam" style={connection([8, 69], [94, 31])}><i className="tb-runner" /></i>
         {rings.map(([x, y], idx) => (
           <i
             key={x}

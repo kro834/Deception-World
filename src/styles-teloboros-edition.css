@@ -761,10 +761,10 @@
 .tb-page.tb-page .teloboros-specs thead th:last-child { color: #e0d2ff; }
 .tb-page.tb-page .teloboros-specs thead th[aria-current] { box-shadow: inset 0 -2px currentColor; }
 .tb-page.tb-page .teloboros-specs[data-form="max"] tr > :nth-child(2):not([colspan]) {
-  background: #172b41;
+  background-color: #172b41;
 }
 .tb-page.tb-page .teloboros-specs[data-form="ultra"] tr > :nth-child(3) {
-  background: #262542;
+  background-color: #262542;
 }
 .tb-page.tb-page .teloboros-specs tbody th {
   color: #bacdda;
@@ -823,7 +823,6 @@
   padding: .85rem clamp(5px, 1.5vw, 19px);
   color: var(--tb-reading-accent);
 }
-.tb-page.tb-page .teloboros-archive__chapter summary::after { order: -1; margin-inline-start: 0; }
 .tb-page.tb-page .teloboros-archive__chapter summary:hover,
 .tb-page.tb-page .teloboros-archive__chapter[open] summary { background: rgb(32 93 131 / 8%); }
 .tb-page.tb-page .teloboros-archive__chapter summary:focus-visible {
@@ -882,11 +881,8 @@
   html:not([data-world-effects="economy"]) .tb-page.tb-page :is(.teloboros-archive__chapter, .tb-overview details)[open] > :not(summary) {
     animation: ring-expand-child var(--ring-dur-bounce, 700ms) var(--ring-spring-bounce, cubic-bezier(0.3, 1.6, 0.42, 1)) 40ms backwards;
   }
-  html:not([data-world-effects="economy"]) .tb-page.tb-page .teloboros-archive__chapter summary::after {
-    transition: transform 420ms var(--ring-spring-bounce, cubic-bezier(0.3, 1.6, 0.42, 1));
-  }
 }
-html[data-world-effects="economy"] .tb-page.tb-page .teloboros-archive__chapter summary::after { transition: none; }
+.tb-page.tb-page .teloboros-archive__chapter summary::after { transition: none; }
 
 /* ---------- Finisher ---------- */
 .tb-page.tb-page .tb-finishers {
@@ -1337,3 +1333,378 @@ html[data-world-effects="economy"] .tb-page.tb-page .teloboros-archive__chapter 
   }
 }
 @keyframes tb-trail { to { transform: translateX(0); } }
+
+/* ---------- The reading bands: white crystal, inside the same disk ---------- */
+.tb-page.tb-page .tb-reading-band { overflow: clip; }
+/* One far orbit crosses each band behind the text. */
+.tb-page.tb-page .tb-reading-band::before {
+  position: absolute;
+  left: -30%;
+  top: 8%;
+  width: 160%;
+  aspect-ratio: 3.4;
+  border: 1.5px solid transparent;
+  border-radius: 50%;
+  background: var(--tb-stream-ink) border-box;
+  -webkit-mask: linear-gradient(#000 0 0) padding-box, linear-gradient(#000 0 0);
+  -webkit-mask-composite: xor;
+  mask: linear-gradient(#000 0 0) padding-box exclude, linear-gradient(#000 0 0);
+  opacity: .2;
+  transform: rotate(-14deg);
+  pointer-events: none;
+  content: "";
+}
+.tb-page.tb-page .tb-reading-band > :is(section, nav) { position: relative; }
+
+/* The call: the ignition sequence down one axis, the last call the lit core. */
+.tb-page.tb-page .tb-call {
+  padding: clamp(24px, 3.4vw, 46px) clamp(22px, 3.2vw, 44px);
+  border-radius: clamp(22px, 2.6vw, 34px);
+  background:
+    radial-gradient(110% 80% at 100% 0%, #24406f, transparent 62%),
+    radial-gradient(90% 70% at 0% 100%, rgb(160 40 88 / 30%), transparent 64%),
+    #091224;
+  box-shadow: 0 34px 54px -36px rgb(10 34 78 / 78%);
+}
+.tb-page.tb-page .tb-call::before {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  border: 1.5px solid transparent;
+  border-radius: inherit;
+  background: var(--tb-stream) border-box;
+  -webkit-mask: linear-gradient(#000 0 0) padding-box, linear-gradient(#000 0 0);
+  -webkit-mask-composite: xor;
+  mask: linear-gradient(#000 0 0) padding-box exclude, linear-gradient(#000 0 0);
+  opacity: .7;
+  pointer-events: none;
+  content: "";
+}
+/* The bit rides two orbits in the card's corner. */
+.tb-page.tb-page .tb-call::after {
+  position: absolute;
+  z-index: -1;
+  right: -70px;
+  top: -16px;
+  width: 300px;
+  height: 150px;
+  background:
+    radial-gradient(closest-side, transparent calc(100% - 1.5px), rgb(169 228 248 / 55%) calc(100% - 1px), transparent) center / 100% 100% no-repeat,
+    radial-gradient(closest-side, transparent calc(100% - 1.5px), rgb(165 139 255 / 42%) calc(100% - 1px), transparent) center / 68% 68% no-repeat;
+  transform: rotate(-14deg);
+  pointer-events: none;
+  content: "";
+}
+.tb-page.tb-page .tb-call-art { inset: 14px 18px auto auto; width: min(96px, 30%); opacity: .9; }
+.tb-page.tb-page .tb-call ol { position: relative; padding-left: clamp(22px, 2.2vw, 30px); }
+.tb-page.tb-page .tb-call ol::before {
+  position: absolute;
+  left: 5px;
+  top: .8em;
+  bottom: clamp(14px, 1.5vw, 22px);
+  width: 1.5px;
+  background: linear-gradient(180deg, rgb(111 207 242 / 30%), #6fcff2 30%, #a58bff 70%, #ef5a80);
+  content: "";
+}
+.tb-page.tb-page .tb-call ol::after {
+  position: absolute;
+  left: -2px;
+  bottom: clamp(7px, .9vw, 14px);
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  background: radial-gradient(circle, #fff 0 26%, #9ce9ff 30% 44%, transparent 48%), radial-gradient(circle, transparent 60%, #ef5a80 64% 74%, transparent 78%);
+  box-shadow: 0 0 14px 2px rgb(111 207 242 / 55%);
+  content: "";
+}
+.tb-page.tb-page .tb-call li { position: relative; }
+.tb-page.tb-page .tb-call li:not(:last-child)::before {
+  position: absolute;
+  left: calc(clamp(22px, 2.2vw, 30px) * -1 + 1.5px);
+  top: .78em;
+  width: 9px;
+  height: 9px;
+  margin-top: -4.5px;
+  border: 1.5px solid #9ce9ff;
+  border-radius: 50%;
+  background: #0b1a33;
+  content: "";
+  -webkit-text-fill-color: initial;
+}
+
+/* The record: a relay network. One trunk, a node for every chapter (the open
+   one is a bit, the relay point of the record itself), a branch to every entry. */
+.tb-page.tb-page .teloboros-archive__chapters {
+  --relay-pad: clamp(24px, 3vw, 44px);
+  --relay-x: 9px;
+  --relay-body: clamp(5px, 1.5vw, 19px);
+  position: relative;
+  padding-left: var(--relay-pad);
+  border-top: 0;
+}
+.tb-page.tb-page .teloboros-archive__chapters::before {
+  position: absolute;
+  left: var(--relay-x);
+  top: clamp(29px, 2.9vw, 41px);
+  bottom: clamp(29px, 2.9vw, 41px);
+  width: 1.5px;
+  margin-left: -.75px;
+  background: linear-gradient(180deg, #1688c4, #5b55d6 55%, #c9204e);
+  opacity: .55;
+  content: "";
+}
+.tb-page.tb-page .teloboros-archive__chapter { position: relative; }
+.tb-page.tb-page .teloboros-archive__chapter:first-child { border-top: 1px solid var(--tb-reading-rule); }
+.tb-page.tb-page .teloboros-archive__chapter summary { position: relative; padding-inline: var(--relay-body); }
+.tb-page.tb-page .teloboros-archive__chapter summary::after {
+  position: absolute;
+  left: calc(var(--relay-x) - var(--relay-pad));
+  top: 50%;
+  flex: none;
+  order: 0;
+  width: 13px;
+  height: 13px;
+  margin: -6.5px 0 0 -6.5px;
+  border: 1.5px solid #2a79a8;
+  border-radius: 50%;
+  background: #f5f8fa;
+  box-shadow: 0 0 0 4px rgb(245 248 250 / 90%);
+  transform: none;
+}
+.tb-page.tb-page .teloboros-archive__chapter[open] summary::after {
+  width: 30px;
+  height: 30px;
+  margin: -15px 0 0 -15px;
+  border: 0;
+  background: url("/teloboros-saga/bit.webp") center / contain no-repeat;
+  box-shadow: none;
+  transform: none;
+}
+/* Open or closed is still told at the row's end. */
+.tb-page.tb-page .teloboros-archive__chapter summary::before {
+  order: 1;
+  flex: 0 0 8px;
+  height: 8px;
+  margin-inline-start: auto;
+  border-right: 1.5px solid var(--tb-reading-accent);
+  border-bottom: 1.5px solid var(--tb-reading-accent);
+  transform: rotate(45deg) translateY(-2px);
+  content: "";
+}
+.tb-page.tb-page .teloboros-archive__chapter[open] summary::before { transform: rotate(225deg) translate(-2px, 0); }
+.tb-page.tb-page .teloboros-archive__body { padding-inline: var(--relay-body); }
+.tb-page.tb-page .teloboros-archive__entry { position: relative; }
+.tb-page.tb-page .teloboros-archive__entry::before {
+  position: absolute;
+  left: calc(var(--relay-x) - var(--relay-pad) - var(--relay-body));
+  top: calc(clamp(16px, 2.2vw, 31px) + .8em);
+  width: calc(var(--relay-pad) + var(--relay-body) - var(--relay-x) - 8px);
+  height: 7px;
+  margin-top: -3.5px;
+  background:
+    radial-gradient(circle at 3.5px 50%, #2a79a8 0 3px, transparent 3.6px),
+    linear-gradient(#2a79a8, #2a79a8) left center / 100% 1px no-repeat;
+  opacity: .6;
+  content: "";
+}
+@keyframes tb-relay-in { from { opacity: 0; transform: scale(.3) rotate(-70deg); } to { opacity: 1; transform: scale(1) rotate(0deg); } }
+@media (prefers-reduced-motion: no-preference) {
+  html:not([data-site-motion-disabled], [data-world-effects="economy"]) .tb-page.tb-page .teloboros-archive__chapter[open] summary::after {
+    animation: tb-relay-in var(--tb-spring-dur) var(--tb-spring) backwards;
+  }
+  html:not([data-site-motion-disabled], [data-world-effects="economy"]) .tb-page.tb-page .teloboros-archive__chapter summary::before {
+    transition: transform 420ms var(--tb-spring);
+  }
+}
+.tb-page.tb-page .teloboros-archive { padding-block: calc(clamp(55px, 8vw, 120px) + var(--tb-sag) * .6) calc(clamp(55px, 8vw, 120px) + var(--tb-sag)); }
+@media (max-width: 700px) {
+  .tb-page.tb-page .teloboros-archive__chapters { --relay-pad: 22px; --relay-x: 7px; }
+  .tb-page.tb-page .tb-call::after { right: -90px; }
+}
+@media (forced-colors: active) {
+  .tb-page.tb-page .tb-reading-band::before,
+  .tb-page.tb-page .teloboros-archive__chapters::before,
+  .tb-page.tb-page .teloboros-archive__entry::before,
+  .tb-page.tb-page :is(.tb-call::before, .tb-call::after, .tb-call ol::before, .tb-call ol::after) { display: none; }
+  .tb-page.tb-page .teloboros-archive__chapter summary::after { background: none; border: 1.5px solid CanvasText; }
+}
+.tb-page.tb-page .teloboros-archive__chapter[open] summary::after {
+  width: 34px;
+  height: 34px;
+  margin: -17px 0 0 -17px;
+  background:
+    url("/teloboros-saga/bit.webp") center / 78% no-repeat,
+    radial-gradient(circle, #0c1830 0 66%, transparent 68%);
+  box-shadow: 0 0 0 1.5px #2a79a8, 0 0 0 5px rgb(111 207 242 / 24%);
+}
+/* Phones keep the full reading width: the trunk runs in the page's own gutter. */
+@media (max-width: 700px) {
+  .tb-page.tb-page .teloboros-archive__chapters { --relay-pad: 0px; --relay-x: -10px; }
+  .tb-page.tb-page .teloboros-archive__chapter summary::after { width: 11px; height: 11px; margin: -5.5px 0 0 -5.5px; box-shadow: 0 0 0 3px rgb(245 248 250 / 90%); }
+  .tb-page.tb-page .teloboros-archive__chapter[open] summary::after { width: 20px; height: 20px; margin: -10px 0 0 -10px; box-shadow: 0 0 0 1px #2a79a8; }
+  .tb-page.tb-page .teloboros-archive__entry::before { width: calc(var(--relay-body) + 6px); }
+}
+
+/* ---------- Performance: the table as an instrument of velocity ---------- */
+.tb-page.tb-page .tb-instrument-band { padding-top: calc(var(--tb-sag) * .5); }
+.tb-page.tb-page .teloboros-specs__table-scroll {
+  border-radius: clamp(18px, 2.2vw, 30px);
+  background:
+    radial-gradient(80% 60% at 100% 0%, rgb(96 84 214 / 16%), transparent 70%),
+    radial-gradient(70% 50% at 0% 100%, rgb(44 110 190 / 16%), transparent 72%),
+    #0c1524;
+  box-shadow: inset 0 0 0 1px rgb(169 228 248 / 16%);
+}
+.tb-page.tb-page .teloboros-specs thead th { background: rgb(169 228 248 / 6%); }
+.tb-page.tb-page .teloboros-specs tbody td[data-gauge]:not(:empty) {
+  --px: clamp(5px, 1.6vw, 23px);
+  padding-bottom: calc(clamp(10px, 1.5vw, 20px) + 5px);
+  -webkit-background-clip: border-box;
+  background-clip: border-box;
+  background-image: linear-gradient(90deg, #6fcff2, #eafaff), linear-gradient(rgb(255 255 255 / 11%), rgb(255 255 255 / 11%));
+  background-repeat: no-repeat;
+  background-position: var(--px) calc(100% - 9px), var(--px) calc(100% - 9.5px);
+  background-size: calc((100% - 2 * var(--px)) * var(--tb-gauge, 1)) 2px, calc(100% - 2 * var(--px)) 1px;
+}
+.tb-page.tb-page .teloboros-specs tbody td:nth-child(3)[data-gauge]:not(:empty) {
+  background-image: linear-gradient(90deg, #a58bff, #ef5a80), linear-gradient(rgb(255 255 255 / 11%), rgb(255 255 255 / 11%));
+}
+/* Beyond the scale: the streak runs off the cell. */
+.tb-page.tb-page .teloboros-specs tbody td[data-gauge="open"]:not(:empty) {
+  background-image: linear-gradient(90deg, #6fcff2, rgb(165 139 255 / 70%) 55%, transparent), none;
+  background-size: calc(100% - var(--px)) 2px, 0 0;
+}
+.tb-page.tb-page .teloboros-specs tbody td:nth-child(3)[data-gauge="open"]:not(:empty) {
+  background-image: linear-gradient(90deg, #a58bff, rgb(239 90 128 / 70%) 55%, transparent), none;
+}
+
+/* ---------- ファイナルスピード: the ring line, lit in one sweep, and the double helix beyond ---------- */
+.tb-page.tb-page .tb-finishers {
+  position: relative;
+  padding-block: calc(clamp(54px, 7.5vw, 114px) + var(--tb-sag) * .4) calc(clamp(54px, 7.5vw, 114px) + var(--tb-sag) * .2);
+  background:
+    linear-gradient(180deg, transparent calc(100% - 120px), var(--tb-night)),
+    radial-gradient(60% 46% at 62% 44%, rgb(36 80 150 / 34%), transparent 70%),
+    radial-gradient(40% 34% at 92% 30%, rgb(150 40 96 / 16%), transparent 72%);
+}
+.tb-page.tb-page .tb-diagram.tb-lineup {
+  overflow: visible;
+  border-radius: 0;
+  background: radial-gradient(closest-side at 62% 50%, rgb(60 110 200 / 24%), transparent);
+}
+.tb-page.tb-page .tb-diagram::before { opacity: .3; }
+.tb-page.tb-page .tb-helix { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
+.tb-page.tb-page .tb-helix path { fill: none; stroke-width: 1.7px; stroke-linecap: round; vector-effect: non-scaling-stroke; }
+.tb-page.tb-page .tb-beam { height: 2px; }
+.tb-page.tb-page .tb-runner {
+  position: absolute;
+  left: 0;
+  top: -6px;
+  width: 100%;
+  height: 14px;
+  opacity: 0;
+  background: radial-gradient(closest-side, #fff, rgb(156 233 255 / 80%) 40%, transparent) left center / clamp(60px, 9vw, 130px) 100% no-repeat;
+  transform: translateX(-6%);
+}
+.tb-page.tb-page .tb-accelerator {
+  width: calc(3.7% + var(--ring-index) * .74%);
+  height: calc(31% + var(--ring-index) * 6.2%);
+  border-width: clamp(1.5px, .22vw, 3px);
+  background: radial-gradient(closest-side, transparent 62%, rgb(140 190 255 / 16%));
+}
+@keyframes tb-final-run {
+  0% { opacity: 0; transform: translateX(-6%); }
+  1% { opacity: 1; transform: translateX(-4%); }
+  4.3% { transform: translateX(11%); }
+  7.9% { transform: translateX(30%); }
+  10.6% { transform: translateX(48.5%); }
+  12.6% { transform: translateX(67%); }
+  14% { opacity: 1; transform: translateX(85.5%); }
+  15.4%, 100% { opacity: 0; transform: translateX(100%); }
+}
+@keyframes tb-final-ring {
+  0%, 9%, 100% { transform: translate(-50%, -50%) rotate(12deg) scale(1); opacity: .62; }
+  1.6% { transform: translate(-50%, -50%) rotate(12deg) scale(1.2); opacity: 1; }
+  4.4% { transform: translate(-50%, -50%) rotate(12deg) scale(.97); opacity: 1; }
+  6.4% { transform: translate(-50%, -50%) rotate(12deg) scale(1.02); opacity: 1; }
+  60% { opacity: 1; }
+  78% { opacity: .62; }
+}
+@keyframes tb-final-helix { 0%, 14% { opacity: 0; } 22%, 66% { opacity: 1; } 80%, 100% { opacity: 0; } }
+@media (prefers-reduced-motion: no-preference) {
+  html:not([data-site-motion-disabled], [data-world-effects="economy"]) .tb-page.tb-page:not([data-tb-paused]) .tb-diagram[data-sq-live] .tb-runner {
+    animation: tb-final-run 7s linear infinite;
+  }
+  html:not([data-site-motion-disabled], [data-world-effects="economy"]) .tb-page.tb-page:not([data-tb-paused]) .tb-diagram[data-sq-live] .tb-accelerator {
+    animation: tb-final-ring 7s linear calc(.3s + var(--ring-index) * .19s - var(--ring-index) * var(--ring-index) * .012s) infinite both;
+  }
+  html:not([data-site-motion-disabled], [data-world-effects="economy"]) .tb-page.tb-page:not([data-tb-paused]) .tb-diagram[data-sq-live] .tb-helix {
+    animation: tb-final-helix 7s linear infinite;
+  }
+}
+
+/* ---------- Closing: the whole figure inside its disk ---------- */
+.tb-page.tb-page .tb-footer {
+  min-height: clamp(300px, 36vw, 540px);
+  overflow: hidden;
+}
+.tb-page.tb-page .tb-footer-figure {
+  position: absolute;
+  z-index: -1;
+  right: clamp(6%, 12vw, 20%);
+  top: 6%;
+  height: 94%;
+  aspect-ratio: 2 / 3;
+  pointer-events: none;
+}
+.tb-page.tb-page .tb-footer-figure::before,
+.tb-page.tb-page .tb-footer-figure::after {
+  position: absolute;
+  left: 50%;
+  top: 46%;
+  width: 250%;
+  aspect-ratio: 3.628;
+  margin: calc(250% / 3.628 / -2) 0 0 -125%;
+  background:
+    radial-gradient(closest-side, transparent calc(100% - 2.5px), #9ce9ff calc(100% - 1.5px), transparent) center / 100% 100% no-repeat,
+    radial-gradient(closest-side, transparent calc(100% - 2px), rgb(165 139 255 / 80%) calc(100% - 1px), transparent) center / 74% 74% no-repeat,
+    radial-gradient(closest-side, transparent calc(100% - 4px), rgb(239 90 128 / 60%) calc(100% - 1px), transparent) center / 52% 52% no-repeat,
+    radial-gradient(closest-side, rgb(120 200 255 / 22%), transparent) center / 64% 64% no-repeat;
+  /* The arcs thin out toward their far ends, before the column's edge. */
+  -webkit-mask-image: linear-gradient(90deg, transparent 3%, #000 24%, #000 76%, transparent 97%);
+  mask-image: linear-gradient(90deg, transparent 3%, #000 24%, #000 76%, transparent 97%);
+  transform: rotate(-14deg);
+  content: "";
+}
+.tb-page.tb-page .tb-footer-figure::before { z-index: -1; }
+.tb-page.tb-page .tb-footer-figure::after { z-index: 1; clip-path: inset(50% 0 0 0); }
+.tb-page.tb-page .tb-footer-art {
+  position: relative;
+  inset: auto;
+  z-index: 0;
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  object-position: center bottom;
+  opacity: 1;
+  -webkit-mask-image: linear-gradient(180deg, #000 78%, transparent 99%);
+  mask-image: linear-gradient(180deg, #000 78%, transparent 99%);
+  mask-composite: add;
+  -webkit-mask-composite: source-over;
+}
+@media (max-width: 700px) {
+  .tb-page.tb-page .tb-footer { padding-top: clamp(300px, 86vw, 400px); }
+  .tb-page.tb-page .tb-footer-figure { right: auto; left: 50%; top: 18px; height: clamp(270px, 78vw, 370px); margin-left: calc(clamp(270px, 78vw, 370px) / -3); }
+  .tb-page.tb-page .tb-footer-art { opacity: 1; }
+  .tb-page.tb-page .tb-footer-figure::before,
+  .tb-page.tb-page .tb-footer-figure::after {
+    -webkit-mask-image: linear-gradient(90deg, transparent 13%, #000 34%, #000 66%, transparent 87%);
+    mask-image: linear-gradient(90deg, transparent 13%, #000 34%, #000 66%, transparent 87%);
+  }
+}
+@media (forced-colors: active) {
+  .tb-page.tb-page :is(.tb-helix, .tb-runner) { display: none; }
+  .tb-page.tb-page .tb-footer-figure::before,
+  .tb-page.tb-page .tb-footer-figure::after { display: none; }
+}

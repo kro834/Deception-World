@@ -200,8 +200,10 @@ export function TeloborosSaga() {
         <QuasarLimb dip="up" tone="night" />
       </div>
       <footer className="tb-footer tb-inner">
-        <img className="tb-footer-art" src="/teloboros-saga/armor.webp" width={1024} height={1536} alt=""
-          aria-hidden="true" loading="lazy" decoding="async" />
+        <span className="tb-footer-figure" aria-hidden="true">
+          <img className="tb-footer-art" src="/teloboros-saga/armor.webp" width={1024} height={1536} alt=""
+            loading="lazy" decoding="async" />
+        </span>
         <GuardedLink to="/riders/saga" assets={[]} className="tb-dossier-link">
           月城悠真の人物資料へ <span aria-hidden="true">↗</span>
         </GuardedLink>
