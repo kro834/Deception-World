@@ -717,3 +717,207 @@ html[data-family="dream"] main#top.dream-page.dream-page.dream-image-cinema .dre
     box-shadow: none;
   }
 }
+
+/* ==========================================================================
+   2026-12-03 (P6): the Taisho programme, refined.
+   Scope: main#top plus two ID-weight :not()s, so these rules outrank the
+   ring sheet that loads after this one (styles-ring-dream.css) without
+   editing it. The ring pill's shape is left as it is.
+   - The act bar keeps every pill 16px in from the screen edge and the
+     active label inside its pill (tracking 0.04em, max-content items).
+   - Dorminance cards follow their content; the art column widens.
+   - Card numerals in Shippori Mincho B1 800 lining figures (Cinzel for
+     the Latin codes), already loaded on this page.
+   - Phone reading prose: 0.03em tracking, 2.0 leading.
+   - The bokeh layer stays behind the plates: the reading sections stack
+     above it (z 4, under the fixed act bar at 57), so particles drift
+     only through the gaps.
+   - Plates in lacquer (deep plum, gold inner hairline, a soft top sheen),
+     the gold corner brackets kept; tags in a static lacquer red with a
+     gold edge; the closing row in the hero's plate style.
+   ========================================================================== */
+html[data-family="dream"] body main#top.dream-page.dream-image-cinema:not(#p6a):not(#p6b) {
+  --p6-lacquer:
+    radial-gradient(120% 46% at 50% 0%, rgb(255 232 196 / 0.09), transparent 62%),
+    linear-gradient(162deg, #3b1730 0%, #2a1024 38%, #1a0b18 74%, #140913 100%);
+  --p6-gilt: 214 178 108;
+}
+
+/* ---- The bokeh layer stays behind the reading plates ------------------- */
+html[data-family="dream"] body main#top.dream-page.dream-image-cinema:not(#p6a):not(#p6b)
+  > :is(.dream-section, .dream-annex, .dream-karakuri-cabinet, .dream-footer, .dream-opening-desk, .dream-screening-ended) {
+  position: relative;
+  z-index: 4;
+}
+
+/* ---- Dorminance: cards follow their content ------------------------------ */
+html[data-family="dream"] body main#top.dream-page.dream-image-cinema:not(#p6a):not(#p6b) .dream-agent-roster {
+  align-items: start;
+}
+html[data-family="dream"] body main#top.dream-page.dream-image-cinema:not(#p6a):not(#p6b) .dream-agent-roster > li {
+  align-content: start;
+}
+@media (min-width: 1100px) {
+  html[data-family="dream"] body main#top.dream-page.dream-image-cinema:not(#p6a):not(#p6b) > #factions.dream-annex {
+    grid-template-columns: minmax(0, 0.8fr) minmax(0, 2fr);
+  }
+}
+
+/* ---- Numerals in the programme's mincho ---------------------------------- */
+html[data-family="dream"] body main#top.dream-page.dream-image-cinema:not(#p6a):not(#p6b) .dream-agent-code b {
+  font-family: "Shippori Mincho B1", "Cinzel", "Shippori Mincho", serif;
+  font-weight: 800;
+  font-variant-numeric: lining-nums proportional-nums;
+  font-feature-settings: "lnum", "palt";
+  letter-spacing: 0.02em;
+}
+html[data-family="dream"] body main#top.dream-page.dream-image-cinema:not(#p6a):not(#p6b) .dream-agent-code {
+  border-color: rgb(var(--p6-gilt) / 0.7);
+  background:
+    radial-gradient(100% 70% at 50% 0%, rgb(255 236 196 / 0.22), transparent 70%),
+    linear-gradient(160deg, #8e2a26, #5c1418 70%, #3e0c12);
+  box-shadow:
+    inset 0 1px 0 rgb(255 236 200 / 0.45),
+    inset 0 0 0 1px rgb(var(--p6-gilt) / 0.55),
+    0 6px 14px -8px rgb(0 0 0 / 0.9);
+}
+
+/* ---- Plates in lacquer, the gold corner brackets kept --------------------- */
+html[data-family="dream"] body main#top.dream-page.dream-image-cinema:not(#p6a):not(#p6b) :is(.dream-agent-roster > li, .dream-faction) {
+  background:
+    linear-gradient(135deg, rgb(250 226 168), rgb(200 164 92)) 0 0 / 34px 2px no-repeat,
+    linear-gradient(135deg, rgb(250 226 168), rgb(200 164 92)) 0 0 / 2px 34px no-repeat,
+    linear-gradient(315deg, rgb(230 194 142), rgb(200 164 92)) 100% 100% / 26px 1.5px no-repeat,
+    linear-gradient(315deg, rgb(230 194 142), rgb(200 164 92)) 100% 100% / 1.5px 26px no-repeat,
+    var(--p6-lacquer);
+  border-color: rgb(var(--p6-gilt) / 0.34);
+  border-radius: 6px;
+  box-shadow:
+    inset 0 1px 0 rgb(255 240 210 / 0.3),
+    inset 0 0 0 1px rgb(var(--p6-gilt) / 0.22),
+    inset 0 0 0 4px rgb(20 9 18 / 0.5),
+    inset 0 0 0 5px rgb(var(--p6-gilt) / 0.14),
+    0 26px 56px -20px rgb(0 0 0 / 0.9);
+}
+
+html[data-family="dream"] body main#top.dream-page.dream-image-cinema:not(#p6a):not(#p6b)
+  :is(.dream-character-grid > article, .dream-dolminence-grid > article, .dream-story-case-body) {
+  background: var(--p6-lacquer);
+  box-shadow:
+    inset 0 1px 0 rgb(255 240 210 / 0.28),
+    inset 0 0 0 1px rgb(var(--p6-gilt) / 0.3),
+    0 26px 56px -24px rgb(0 0 0 / 0.9);
+}
+html[data-family="dream"] body main#top.dream-page.dream-image-cinema:not(#p6a):not(#p6b)
+  :is(.dream-character-grid > article, .dream-dolminence-grid > article) {
+  border-radius: 6px;
+}
+
+/* ---- Tags: static lacquer red with a gold edge ---------------------------- */
+html[data-family="dream"] body main#top.dream-page.dream-image-cinema:not(#p6a):not(#p6b) .dream-archive-seal {
+  border-color: rgb(var(--p6-gilt) / 0.8);
+  border-radius: 3px;
+  background:
+    linear-gradient(180deg, rgb(255 220 190 / 0.24), transparent 45%),
+    linear-gradient(160deg, #b33b2c 0%, #8b2219 56%, #651510 100%);
+  box-shadow:
+    inset 0 0 0 1px rgb(var(--p6-gilt) / 0.65),
+    0 3px 8px -4px rgb(0 0 0 / 0.8);
+  color: #fff4e2;
+  text-shadow: 0 1px 2px rgb(60 10 6 / 0.8);
+}
+
+/* ---- The closing row in the hero's plate style ----------------------------- */
+html[data-family="dream"] body main#top.dream-page.dream-image-cinema:not(#p6a):not(#p6b) .dream-footer-nav {
+  gap: 10px;
+}
+html[data-family="dream"] body main#top.dream-page.dream-image-cinema:not(#p6a):not(#p6b) .dream-footer-nav a {
+  min-height: 46px;
+  padding: 8px 18px;
+  border: 1px solid rgb(250 225 158 / 0.66);
+  border-radius: 4px;
+  background:
+    linear-gradient(90deg, transparent 10%, rgb(255 250 228 / 0.7) 50%, transparent 90%) top / 100% 1px no-repeat,
+    radial-gradient(84% 74% at 50% 0%, rgb(255 236 184 / 0.18), transparent 68%),
+    linear-gradient(138deg, #2c1838 0%, #1d0f27 52%, #120818 100%);
+  box-shadow:
+    inset 0 1px 0 rgb(255 250 226 / 0.34),
+    0 0 0 1px rgb(255 236 184 / 0.12),
+    0 12px 28px -12px rgb(0 0 0 / 0.86);
+  color: #fff6e4;
+  letter-spacing: 0.08em;
+}
+html[data-family="dream"] body main#top.dream-page.dream-image-cinema:not(#p6a):not(#p6b) .dream-footer > a {
+  border-color: #fae19e;
+  border-radius: 4px;
+  background:
+    linear-gradient(90deg, transparent 10%, rgb(255 250 228 / 0.92) 50%, transparent 90%) top / 100% 1.5px no-repeat,
+    radial-gradient(84% 74% at 50% 0%, rgb(255 236 184 / 0.44), transparent 68%),
+    radial-gradient(76% 84% at 18% 100%, rgb(255 122 82 / 0.28), transparent 72%),
+    linear-gradient(138deg, #a82d34 0%, #721924 52%, #3d0d16 100%);
+  box-shadow:
+    inset 0 1px 0 rgb(255 250 226 / 0.62),
+    inset 0 0 26px rgb(252 122 84 / 0.28),
+    0 0 0 1px rgb(255 236 184 / 0.26),
+    0 16px 38px rgb(0 0 0 / 0.72);
+  color: #fffaf0;
+  text-shadow: 0 1px 8px rgb(0 0 0 / 0.68);
+}
+html[data-family="dream"] body main#top.dream-page.dream-image-cinema:not(#p6a):not(#p6b) .dream-footer {
+  padding-block-end: max(56px, calc(env(safe-area-inset-bottom) + 40px));
+}
+
+/* ---- Phones: the act bar and the reading prose ------------------------------- */
+@media (max-width: 760px) {
+  html[data-family="dream"] body main#top.dream-page.dream-image-cinema:not(#p6a):not(#p6b) > .dream-chapter-nav {
+    grid-template-columns: repeat(4, minmax(max-content, 1fr));
+    justify-content: space-between;
+    gap: 4px;
+    padding-inline: 16px;
+  }
+  html[data-family="dream"] body main#top.dream-page.dream-image-cinema:not(#p6a):not(#p6b) > .dream-chapter-nav a {
+    min-inline-size: max-content;
+    letter-spacing: 0.04em;
+  }
+  html[data-family="dream"] body main#top.dream-page.dream-image-cinema:not(#p6a):not(#p6b)
+    :is(
+      blockquote p,
+      dd p,
+      .dream-chronicle-body p,
+      .dream-atlas-body p,
+      .dream-record-reading-body p,
+      .dream-archive-add p,
+      .dream-agent-copy p,
+      p.dream-record-excerpt,
+      p.dream-karakuri-excerpt,
+      p.dream-agent-note,
+      p.dream-faction-archive-text,
+      p.dream-archive-said,
+      p.dream-story-crossings-lead,
+      p.dream-research-lead,
+      .dream-story-intro p,
+      .dream-case-body p,
+      .dream-faction-creed li
+    ) {
+    letter-spacing: 0.03em;
+    line-height: 2;
+  }
+}
+@media (max-width: 360px) {
+  html[data-family="dream"] body main#top.dream-page.dream-image-cinema:not(#p6a):not(#p6b) > .dream-chapter-nav {
+    gap: 2px;
+  }
+  html[data-family="dream"] body main#top.dream-page.dream-image-cinema:not(#p6a):not(#p6b) > .dream-chapter-nav a {
+    padding-inline: 7px;
+    letter-spacing: 0.02em;
+  }
+}
+
+@media (forced-colors: active) {
+  html[data-family="dream"] body main#top.dream-page.dream-image-cinema:not(#p6a):not(#p6b)
+    :is(.dream-agent-roster > li, .dream-faction, .dream-archive-seal, .dream-agent-code, .dream-footer-nav a, .dream-footer > a) {
+    background: Canvas;
+    box-shadow: none;
+    border-color: CanvasText;
+  }
+}
