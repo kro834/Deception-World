@@ -5266,3 +5266,75 @@ html[data-family="dossier"]:not(#p3):not(#p3)
     "palt" 1,
     "kern" 1;
 }
+
+/* ⑧ Phones: the figures in two cells a row, label over value, as the
+   tablet sets them; an odd last cell takes the row. */
+@media (max-width: 560px) {
+  html[data-family="dossier"]:not(#p3):not(#p3):not(#p3):not(#p3)
+    body
+    main.manager-page.manager-page:not(.is-sovereign)
+    #dossier-profile
+    .manager-facts.manager-facts {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    column-gap: 16px;
+    row-gap: 0;
+  }
+
+  html[data-family="dossier"]:not(#p3):not(#p3):not(#p3):not(#p3)
+    body
+    main.manager-page.manager-page:not(.is-sovereign)
+    #dossier-profile
+    .manager-facts.manager-facts
+    > div {
+    grid-column: auto;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: auto auto;
+    align-content: start;
+    gap: 3px;
+    min-height: 0;
+    padding-block: 10px 11px;
+  }
+
+  html[data-family="dossier"]:not(#p3):not(#p3):not(#p3):not(#p3)
+    body
+    main.manager-page.manager-page:not(.is-sovereign)
+    #dossier-profile
+    .manager-facts.manager-facts
+    > div:last-child:nth-child(odd) {
+    grid-column: 1 / -1;
+  }
+
+  html[data-family="dossier"]:not(#p3):not(#p3):not(#p3):not(#p3)
+    body
+    main.manager-page.manager-page:not(.is-sovereign)
+    #dossier-profile
+    .manager-facts.manager-facts
+    > div
+    > :is(dt, dd) {
+    grid-column: 1;
+    margin: 0;
+  }
+
+  html[data-family="dossier"]:not(#p3):not(#p3):not(#p3):not(#p3)
+    body
+    main.manager-page.manager-page:not(.is-sovereign)
+    #dossier-profile
+    .manager-facts.manager-facts
+    > div
+    > dt {
+    grid-row: 1;
+    line-height: 1.3;
+  }
+
+  html[data-family="dossier"]:not(#p3):not(#p3):not(#p3):not(#p3)
+    body
+    main.manager-page.manager-page:not(.is-sovereign)
+    #dossier-profile
+    .manager-facts.manager-facts
+    > div
+    > dd {
+    grid-row: 2;
+    line-height: 1.45;
+  }
+}
