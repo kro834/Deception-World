@@ -14,6 +14,89 @@ interface Props {
   onOpenChange: (open: boolean) => void;
 }
 
+/** The chapter list's opener beside a bar's own current-chapter link (the
+ * Extreme, Far From and Final Stage bars). On a phone the bar shows the
+ * chapter in view as a chip, and this button beside it opens every chapter
+ * of the same nav below the bar. It renders no text of its own; its name is
+ * the shared "章を選ぶ". `compact` is the media query under which the list is
+ * collapsed; leaving it closes the list. */
+export function SagaChapterToggle({ navId, compact }: { navId: string; compact: string }) {
+  const toggleRef = useRef<HTMLButtonElement>(null);
+  const [expanded, setExpanded] = useState(false);
+
+  useEffect(() => {
+    const header = toggleRef.current?.closest<HTMLElement>(".rxs-local-nav");
+    if (!header) return;
+    header.dataset.chaptersOpen = String(expanded);
+  }, [expanded]);
+
+  // The bar's own nav (its sibling) carries the id the button controls.
+  useEffect(() => {
+    const header = toggleRef.current?.closest<HTMLElement>(".rxs-local-nav");
+    const nav = header?.querySelector("nav");
+    if (nav && !nav.id) nav.id = navId;
+    return () => {
+      if (header) delete header.dataset.chaptersOpen;
+    };
+  }, [navId]);
+
+  useEffect(() => {
+    if (!expanded) return;
+    const header = toggleRef.current?.closest<HTMLElement>(".rxs-local-nav");
+    const nav = header?.querySelector("nav");
+    const query = window.matchMedia(compact);
+    const inside = (target: EventTarget | null) =>
+      target instanceof Node &&
+      (Boolean(nav?.contains(target)) || Boolean(toggleRef.current?.contains(target)));
+    const close = () => setExpanded(false);
+    const outside = (event: PointerEvent) => {
+      if (!inside(event.target)) close();
+    };
+    const key = (event: KeyboardEvent) => {
+      if (event.key !== "Escape") return;
+      event.stopPropagation();
+      close();
+      toggleRef.current?.focus();
+    };
+    const leave = (event: FocusEvent) => {
+      if (event.relatedTarget && !inside(event.relatedTarget)) close();
+    };
+    const pick = (event: MouseEvent) => {
+      const link = event.target instanceof Element ? event.target.closest("a") : null;
+      if (link) close();
+    };
+    document.addEventListener("pointerdown", outside);
+    window.addEventListener("hashchange", close);
+    query.addEventListener("change", close);
+    header?.addEventListener("keydown", key);
+    header?.addEventListener("focusout", leave);
+    nav?.addEventListener("click", pick);
+    return () => {
+      document.removeEventListener("pointerdown", outside);
+      window.removeEventListener("hashchange", close);
+      query.removeEventListener("change", close);
+      header?.removeEventListener("keydown", key);
+      header?.removeEventListener("focusout", leave);
+      nav?.removeEventListener("click", pick);
+    };
+  }, [expanded, navId, compact]);
+
+  return (
+    <button
+      type="button"
+      className="saga-chapter-opener dg-control dg-focus"
+      ref={toggleRef}
+      aria-controls={navId}
+      aria-expanded={expanded}
+      aria-label="章を選ぶ"
+      onClick={(event) => {
+        event.currentTarget.focus({ preventScroll: true });
+        setExpanded(!expanded);
+      }}
+    />
+  );
+}
+
 export function SagaChapterHeader({ site, brand, open, onOpenChange }: Props) {
   const headerRef = useRef<HTMLElement>(null);
   const { go } = useLoadGate();

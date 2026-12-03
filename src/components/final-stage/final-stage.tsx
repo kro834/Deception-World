@@ -31,6 +31,7 @@ import {
   type SpecRow,
 } from "./final-stage-data";
 import { RoyalExhibitLoader } from "./royal-exhibit-loader";
+import { SagaChapterToggle } from "@/components/special/saga-chapter-header";
 
 const LOGO = "/final-stage-logo.webp";
 
@@ -605,13 +606,14 @@ export function FinalStage() {
             aria-label="ディセプションワールドへ戻る"
           >
             <span>FINAL STAGE</span>
-            <b>ファイナルステージ</b>
+            <b>ファイナル<wbr />ステージ</b>
           </GuardedLink>
           <nav aria-label="ファイナルステージ ページ内ナビゲーション">
             <a href="#story" className="dg-control dg-focus">あらすじ</a>
             <a href="#characters" className="dg-control dg-focus">人物</a>
             <a href="#riders" className="dg-control dg-focus">ライダー</a>
           </nav>
+          <SagaChapterToggle navId="fst-chapters" compact="(max-width: 680px)" />
           <SideMenuTrigger
             className="rxs-menu-trigger dg-control dg-focus"
             open={menuOpen}

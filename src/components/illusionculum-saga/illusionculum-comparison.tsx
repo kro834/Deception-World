@@ -68,7 +68,9 @@ function ComparisonTable({
   const numeric = table.head.map((_, column) => column > 0 && scale[column].some(Boolean));
   return (
     <div className="ics-table-block rxs-reveal">
-      <h3 id={`${id}-title`}>{phrase(table.title)}</h3>
+      <h3 id={`${id}-title`}>
+        <span className="ics-h3-text">{phrase(table.title)}</span>
+      </h3>
       <div className="ics-table-scroll" tabIndex={0} role="region" aria-labelledby={`${id}-title`}>
         <table className="ics-table" aria-labelledby={`${id}-title`}>
           <thead>
@@ -165,7 +167,9 @@ export function IllusionculumComparison({
       <div className="ics-evaluations">
         {sections.map((section) => (
           <article key={section.title} className="ics-evaluation rxs-reveal">
-            <h3>{phrase(section.title)}</h3>
+            <h3>
+              <span className="ics-h3-text">{phrase(section.title)}</span>
+            </h3>
             <IcLead body={section.body.map(text)} />
           </article>
         ))}
