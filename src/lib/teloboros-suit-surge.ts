@@ -1014,30 +1014,31 @@ export function releaseSurgeKit() {
   KIT = null;
 }
 
-/** A group's afterglow: its plates' texels in light, drawn once. */
+/** A group's afterglow: its plates' texels in light, drawn once — at an
+ * eighth of the figure's scale, so that drawing it back up softens it into
+ * a glow (the source blurs with a canvas filter, which Safari does not have:
+ * there the texels showed as 9 px blocks). */
 function glowOf(own: ReturnType<typeof groupFrames>[number]): SurgeGlow | null {
   if (!own.pieces.length) return null;
   const [bx, by, bw, bh] = own.box;
-  const k = 0.5;
+  const k = 0.125;
+  const margin = 16;
   const canvas = document.createElement("canvas");
-  canvas.width = Math.max(1, Math.ceil((bw + 16) * k));
-  canvas.height = Math.max(1, Math.ceil((bh + 16) * k));
+  canvas.width = Math.max(1, Math.ceil((bw + margin * 2) * k));
+  canvas.height = Math.max(1, Math.ceil((bh + margin * 2) * k));
   const context = canvas.getContext("2d");
   if (!context) return null;
   context.scale(k, k);
-  context.translate(8 - bx, 8 - by);
-  // The plates' glow, not their tile grid — the texels filled edge to
-  // edge and softened once here, at build time.
+  context.translate(margin - bx, margin - by);
   context.fillStyle = LOCK_GLOW;
   context.globalAlpha = 0.32;
-  if ("filter" in context) context.filter = "blur(2.5px)";
   context.beginPath();
   for (const piece of own.pieces) {
     const tiles = piece.tiles;
     for (let i = 0; i < tiles.length; i += 3) context.rect(tiles[i], tiles[i + 1], TILE, TILE);
   }
   context.fill();
-  return { canvas, x: bx - 8, y: by - 8, k };
+  return { canvas, x: bx - margin, y: by - margin, k };
 }
 
 const SCRATCH_A = new Float32Array(3);
