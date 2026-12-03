@@ -226,64 +226,6 @@ async function readArt(name) {
   return data;
 }
 const art = await readArt("armor.webp");
-
-// --- The matte's leftovers -----------------------------------------------------
-// The owner drew the figure on black, and scripts/build-teloboros-artwork.mjs
-// cuts it out by clearing the connected near-black fields that are at least
-// 0.15 % of the frame; a smaller one is kept as a dark detail of the armour.
-// Two pockets of the backdrop are smaller than that: the ribbon's loop at the
-// left shoulder encloses them and a feather's tip parts them, so they stayed
-// opaque black in armor.webp and showed as a black patch inside the loop while
-// the suit forms over the page's ground. They are cut here, in the suit's own
-// copy of the art (the figure, the plates and their tiles): each is flooded
-// from a seed placed inside it over the artwork matte's near-black, and its
-// rim, the antialiased step up to the ribbon, fades by its brightness. The
-// owner's armor.webp (the still at the art-exact end) is not touched.
-const BACKDROP = 19; // build-teloboros-artwork.mjs: max(r, g, b) <= 19
-const RIM = 56;
-const LEFTOVERS = [
-  { name: "shoulder-loop upper", seed: [160, 357], cleared: 1514, softened: 395 },
-  { name: "shoulder-loop lower", seed: [200, 400], cleared: 1948, softened: 353 },
-];
-{
-  const tone = (i) => Math.max(art[i * 4], art[i * 4 + 1], art[i * 4 + 2]);
-  const taken = new Uint8Array(N);
-  for (const pocket of LEFTOVERS) {
-    const [sx, sy] = pocket.seed;
-    const seed = sy * W + sx;
-    if (art[seed * 4 + 3] !== 255 || tone(seed) > BACKDROP)
-      throw new Error(`${pocket.name}: the seed is not on the black leftover any more; the art or its matte changed`);
-    const field = [seed];
-    taken[seed] = 1;
-    // The pocket itself (pass 0: the backdrop's black), then its rim (pass 1).
-    const counts = [0, 0];
-    for (let pass = 0, head = 0; pass < 2; pass += 1) {
-      const limit = pass ? RIM : BACKDROP;
-      if (pass) head = 0;
-      for (; head < field.length; head += 1) {
-        const i = field[head];
-        const x = i % W;
-        for (const j of [x > 0 ? i - 1 : -1, x + 1 < W ? i + 1 : -1, i - W, i + W]) {
-          if (j < 0 || j >= N || taken[j]) continue;
-          if (art[j * 4 + 3] < 255)
-            throw new Error(`${pocket.name}: the pocket is open to the cut-out; the art or its matte changed`);
-          if (tone(j) > limit) continue;
-          taken[j] = 1;
-          field.push(j);
-          counts[pass] += 1;
-        }
-      }
-    }
-    counts[0] += 1;
-    if (counts[0] !== pocket.cleared || counts[1] !== pocket.softened)
-      throw new Error(`${pocket.name}: cleared ${counts[0]} and softened ${counts[1]} px, expected ${pocket.cleared} and ${pocket.softened}; the art or its matte changed`);
-    for (const i of field) {
-      const keep = Math.min(1, Math.max(0, (tone(i) - BACKDROP) / (RIM - BACKDROP)));
-      art[i * 4 + 3] = Math.round(255 * keep);
-    }
-  }
-}
-
 const alpha = new Float32Array(N);
 for (let i = 0; i < N; i += 1) alpha[i] = art[i * 4 + 3] / 255;
 
