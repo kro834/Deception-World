@@ -120,10 +120,10 @@ test("形態の切り替えは原文の形態段階だけを見せ、ページ�
   const unescape = (text) => text.replace(/&#x27;/g, "'").replace(/&quot;/g, '"').replace(/&amp;/g, "&");
   for (const [index, form] of ["max", "ultra"].entries()) {
     const html = renderToStaticMarkup(React.createElement(TeloborosForms, { form, onFormChange() {} }));
-    // The chapter's own heading, the form's own name (without its 《　 　》), every paragraph whole.
+    // The chapter's own heading, the form's own name (without its 《\u3000 \u3000》), every paragraph whole.
     assert.ok(html.includes(`<h2 id="tb-forms-title">${stages.heading}</h2>`));
     const name = html.match(/<h3 class="tb-forms__name">(.*?)<\/h3>/)[1].replace(/<\/?span>|<wbr\/?>/g, "");
-    assert.equal(name, stages.entries[index].title.replace(/^《　|　》$/g, ""));
+    assert.equal(name, stages.entries[index].title.replace(/^《\u3000|\u3000》$/g, ""));
     const paragraphs = [...html.matchAll(/<p>([^<]*)<\/p>/g)].map((match) => unescape(match[1]));
     assert.deepEqual(paragraphs, stages.entries[index].blocks.map((block) => block.text));
     // The figures are the rows whose values differ, as written.

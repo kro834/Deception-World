@@ -9,7 +9,7 @@ import { ultraStarsAllowed, useUltraStars } from "./teloboros-ultra";
 // 形態段階 (owner, 2026-12-03: 「レクソナンスにあったように、マックスとウルトラの
 // 切り替えと説明も追加して」): the two forms, one at a time through a 光輪, with
 // the owner's own words for each. Every string here is read from the record:
-// the chapter's heading, the two 《　…　》 names (shown without the marks,
+// the chapter's heading, the two 《\u3000…\u3000》 names (shown without the marks,
 // as the page shows names), their paragraphs line for line, and the spec
 // values that differ between the forms. The one new string is the drawer's
 // bar, a functional label after Rexonance's 「三つの形態を並べて比較」.
@@ -25,9 +25,9 @@ const FORM_COPY = Object.fromEntries(
     return [
       key,
       {
-        title: entry.title.replace(/^《　|　》$/g, ""),
+        title: entry.title.replace(/^《\u3000|\u3000》$/g, ""),
         // Lines break only between the name's words; every character stays.
-        words: nameWords(entry.title.replace(/^《　|　》$/g, "")).map((word) => word.text),
+        words: nameWords(entry.title.replace(/^《\u3000|\u3000》$/g, "")).map((word) => word.text),
         paragraphs: entry.blocks.map((block) => block.text),
       },
     ];
