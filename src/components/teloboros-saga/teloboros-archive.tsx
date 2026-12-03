@@ -1,4 +1,5 @@
-import type { CSSProperties } from "react";
+import { type CSSProperties, Fragment } from "react";
+import { dossierImage } from "@/lib/dossier-images";
 import type { TeloborosForm } from "@/lib/teloboros-artwork";
 
 import { gauges } from "./teloboros-gauge";
@@ -34,6 +35,14 @@ const SPECS_TITLE = "性能比較";
 /** The row the page is about: a time over a distance (s／100m). */
 const SPEED_ROW = TELOBOROS_SPEC_ROWS.find((row) => row.ultra !== null && /s／/.test(row.normal));
 const ARCHIVE_TITLE = "設定資料";
+
+// The owner's pictures in the record (2026-12-04): each follows the paragraph
+// that names it, as the owner named it. The picture is the owner's file as
+// supplied; the name is its alt, and nothing is written beside it.
+const ARCHIVE_FIGURES = [
+  { name: "テルサークセイバー", src: "/weapon-telsark-saber.jpeg", width: 2172, height: 457 },
+] as const;
+const figureFor = (text: string) => ARCHIVE_FIGURES.find((figure) => text.includes(`『${figure.name}』`));
 
 export function TeloborosSpecs({ form }: { form: TeloborosForm }) {
   return (
@@ -124,7 +133,25 @@ export function TeloborosArchive() {
                         ))}
                       </ul>
                     ) : (
-                      <p key={`${section.id}-${index}-${groupIndex}`}>{group.lines[0]}</p>
+                      <Fragment key={`${section.id}-${index}-${groupIndex}`}>
+                        <p>{group.lines[0]}</p>
+                        {(() => {
+                          const figure = figureFor(group.lines[0]);
+                          return figure ? (
+                            <figure className="teloboros-archive__figure">
+                              <img
+                                src={figure.src}
+                                {...dossierImage(figure.src)}
+                                alt={figure.name}
+                                width={figure.width}
+                                height={figure.height}
+                                loading="lazy"
+                                decoding="async"
+                              />
+                            </figure>
+                          ) : null;
+                        })()}
+                      </Fragment>
                     ),
                   )}
                 </div>
