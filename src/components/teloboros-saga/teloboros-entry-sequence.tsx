@@ -243,7 +243,7 @@ function mountStage(layer: HTMLElement) {
 
 /** How long the cover waits, clear, for its sheet before it is simply dark
  * (ms): the designed arrival needs the sheet. */
-const ARRIVAL_WAIT_MS = 140;
+const ARRIVAL_WAIT_MS = 50;
 
 export function TeloborosEntrySequence({
   phase,

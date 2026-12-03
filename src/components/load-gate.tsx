@@ -2969,7 +2969,7 @@ function RiderRouteDive({
           {teloborosSkippable ? (
             <button
               type="button"
-              className="ffe-skip"
+              className="ffe-skip tbe-skip"
               onClick={onSkip}
               aria-label="変身演出をスキップ"
             >

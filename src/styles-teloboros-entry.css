@@ -348,11 +348,18 @@ html body .load-gate.is-teloboros-dive.is-teloboros-calls {
     transform: scaleY(0.02);
   }
 }
+/* (From the first frame, fastest first: most of the screen is covered
+   within a few frames of the press, and the halves settle shut.) */
 .tbe-quasar[data-arrive] .tbe-half.is-l {
-  animation: tbe-close-l 0.15s cubic-bezier(0.5, 0, 0.9, 0.6) backwards;
+  animation: tbe-close-l 0.15s cubic-bezier(0.2, 0.8, 0.2, 1) backwards;
 }
 .tbe-quasar[data-arrive] .tbe-half.is-r {
-  animation: tbe-close-r 0.15s cubic-bezier(0.5, 0, 0.9, 0.6) backwards;
+  animation: tbe-close-r 0.15s cubic-bezier(0.2, 0.8, 0.2, 1) backwards;
+}
+/* The skip control shows once the cover has landed (never afloat on the
+   page that is leaving). */
+.tbe-quasar[data-arrive] ~ .tbe-skip {
+  animation: tbe-appear 0.12s linear 0.16s backwards;
 }
 /* (The stage comes up only once the halves have met: nothing of it is ever
    seen over the page that is leaving.) */
