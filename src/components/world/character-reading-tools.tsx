@@ -41,7 +41,18 @@ export function CharacterChapterTools({
     >
       <div className="character-chapter-shortcuts">
         {previous ? <a href={`#character-section-${previous.no}`}>← 前の章</a> : null}
-        <a href="#dossier-index">章目次</a>
+        <a
+          href="#dossier-index"
+          onClick={(event) => {
+            if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+            const index = event.currentTarget.ownerDocument.querySelector<HTMLDetailsElement>(
+              "#dossier-index > .dossier-chapter-index",
+            );
+            if (index) index.open = true;
+          }}
+        >
+          章目次
+        </a>
       </div>
       {destination ? (
         <a

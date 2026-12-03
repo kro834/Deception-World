@@ -2339,87 +2339,22 @@ html[data-family="dossier"]
       margin-top: 0.14em;
     }
 
-    /* Artbook masthead watermark: on standard dossiers the numeral floats as a
-       refined foil-embossed watermark in the upper-right of the masthead while
-       h1 + .jp-atom reserve horizontal clearance (--sd-numeral-reserve) so long
-       names (リュシアン・ヴァレール, ジェームズ・スミス) never touch the numeral. */
+    /* The numeral leads the name so every character can use the reading measure. */
     html[data-family="dossier"]
-      main.manager-page.manager-page.manager-page:not(.is-sovereign):not(
-        .ciel-dossier-page
-      ):not(.dante-page)
+      main.manager-page.manager-page.manager-page:not(.is-sovereign, .ciel-dossier-page, .dante-page)
       #dossier-profile
       .dossier-identity {
-      --sd-numeral-reserve: clamp(148px, 12vw, 192px);
+      padding: 0 0 14px;
+      border-block-end: 1px solid color-mix(in srgb, var(--sd-accent) 40%, #303744);
+      background: none;
     }
 
     html[data-family="dossier"]
-      main.manager-page.manager-page.manager-page:not(.is-sovereign):not(
-        .ciel-dossier-page
-      ):not(.dante-page)
+      main.manager-page.manager-page.manager-page:not(.is-sovereign, .ciel-dossier-page, .dante-page)
       #dossier-profile
       .dossier-identity
-      > .dossier-file-numeral {
-      position: absolute;
-      z-index: 0;
-      top: -4px;
-      right: 2px;
-      left: auto;
-      margin: 0;
-      color: color-mix(in srgb, var(--sd-accent) 13%, rgb(6 11 21 / 68%));
-      font-size: clamp(58px, min(5.4vw, 9.4svh), 90px);
-      line-height: 0.84;
-      -webkit-text-stroke: 1.45px
-        color-mix(in srgb, var(--sd-foil, #f6dea1) 58%, var(--sd-accent));
-      text-shadow:
-        0 4px 18px rgb(0 0 0 / 64%),
-        0 0 34px color-mix(in srgb, var(--sd-accent) 28%, transparent);
-      transform: none;
-    }
-
-    html[data-family="dossier"]
-      main.manager-page.manager-page.manager-page:not(.is-sovereign):not(
-        .ciel-dossier-page
-      ):not(.dante-page)
-      #dossier-profile
-      .dossier-identity
-      > .dossier-file-numeral::after {
-      content: none;
-    }
-
-    html[data-family="dossier"]
-      main.manager-page.manager-page.manager-page:not(.is-sovereign):not(
-        .ciel-dossier-page
-      ):not(.dante-page)
-      #dossier-profile
-      .dossier-identity
-      > :is(h1, .manager-title) {
-      position: relative;
-      z-index: 1;
-    }
-
-    html[data-family="dossier"]
-      main.manager-page.manager-page.manager-page:not(.is-sovereign):not(
-        .ciel-dossier-page
-      ):not(.dante-page)
-      #dossier-profile
-      .dossier-identity
-      > h1 {
-      box-sizing: border-box;
-      max-width: calc(100% - var(--sd-numeral-reserve, 164px));
-    }
-
-    html[data-family="dossier"]
-      main.manager-page.manager-page.manager-page:not(.is-sovereign):not(
-        .ciel-dossier-page
-      ):not(.dante-page)
-      #dossier-profile
-      .dossier-identity
-      .manager-display-name
-      .jp-atom {
-      font-size: min(
-        1em,
-        calc((100cqi - var(--sd-numeral-reserve, 164px)) / (var(--name-len, 4) * 1.14))
-      );
+      .manager-display-name {
+      font-size: clamp(44px, 4.6vw, 76px);
     }
   }
 }
@@ -3280,7 +3215,7 @@ html[data-family="dossier"]
 
 /* ----------------------------------------------------------------
    8. Artbook Editorial Hierarchy (Wave-8 Luxury Elevation):
-      ① Sculpted Platinum-Chrome × Champagne-Gold masthead + jewel-bezel title capsule
+      ① Display name and epithet
       ② Deep jet-obsidian crystal quote plate with 3px vertical prism light blade
       ③ High-contrast magazine specification ledger (3-col for 7+ facts on desktop)
       ④ Unified obsidian-glass chapter dock with optical horizon catchlights
@@ -3341,57 +3276,23 @@ html[data-family="dossier"]
   text-shadow: 0 0 16px color-mix(in srgb, var(--sd-accent) 28%, transparent);
 }
 
-/* ① Jewel-bezel title tag (.manager-title): 1.5px platinum-gold metallic rim over jet obsidian. */
+/* The epithet reads with the name as one heading group. */
 html[data-family="dossier"]
   body
-  main.manager-page.manager-page.manager-page.manager-page.manager-page:not(.is-sovereign):not(
-    .ciel-dossier-page
-  ):not(.dante-page)
+  main.manager-page.manager-page.manager-page.manager-page.manager-page:not(.is-sovereign, .ciel-dossier-page, .dante-page)
   #dossier-profile
   .dossier-identity
   .manager-title {
-  display: inline-flex;
-  align-items: center;
-  padding: 6px 20px;
-  border: 1.5px solid transparent;
-  border-radius: 999px;
-  color: #ffffff;
-  background:
-    linear-gradient(
-        90deg,
-        transparent 8%,
-        #ffffff 30%,
-        var(--sd-accent) 56%,
-        var(--sd-foil, #f6dea1) 84%,
-        transparent 94%
-      )
-      50% 0 / 100% 1px no-repeat padding-box,
-    radial-gradient(
-        90% 145% at 14% 50%,
-        color-mix(in srgb, var(--sd-accent) 34%, transparent),
-        transparent 70%
-      )
-      padding-box,
-    linear-gradient(
-        98deg,
-        color-mix(in srgb, var(--sd-accent) 22%, #0a1426) 0%,
-        #050a14 58%,
-        #03060d 100%
-      )
-      padding-box,
-    linear-gradient(
-        130deg,
-        rgb(255 255 255 / 72%) 0%,
-        var(--sd-accent) 44%,
-        var(--sd-foil, #f6dea1) 82%,
-        color-mix(in srgb, var(--sd-accent) 54%, transparent) 100%
-      )
-      border-box;
-  box-shadow:
-    0 16px 36px rgb(0 0 0 / 62%),
-    0 0 28px -5px color-mix(in srgb, var(--sd-accent) 38%, transparent),
-    inset 0 1px 0 rgb(255 255 255 / 32%),
-    inset 0 -1px 0 color-mix(in srgb, var(--sd-foil, #f6dea1) 30%, transparent);
+  display: block;
+  margin-block-start: 7px;
+  padding: 0;
+  border: 0;
+  background: none;
+  box-shadow: none;
+  color: color-mix(in srgb, var(--sd-accent) 32%, #f4f6fb);
+  font-weight: 600;
+  letter-spacing: 0.025em;
+  text-wrap: pretty;
 }
 
 /* ② Deep jet-obsidian crystal quote plate (.manager-quotes): 3px vertical multi-stop
@@ -3782,34 +3683,7 @@ html[data-family="dossier"]
   }
 }
 
-/* ⑤ TOC jump rows, editorial chapter spreads & museum record cards (zero L-brackets). */
-html[data-family="dossier"]
-  main.manager-page.manager-page.manager-page:not(.is-sovereign)
-  #dossier-index
-  .dossier-contents
-  a {
-  padding: 12px 16px;
-  border-color: color-mix(in srgb, var(--sd-accent) 32%, rgb(255 255 255 / 13%));
-  border-left: 3px solid color-mix(in srgb, var(--sd-accent) 82%, var(--sd-foil, #f6dea1));
-  border-radius: 8px;
-  background:
-    linear-gradient(
-        90deg,
-        color-mix(in srgb, var(--sd-accent) 58%, #ffffff) 0%,
-        transparent 68%
-      )
-      0 0 / 100% 1px no-repeat,
-    radial-gradient(
-      78% 130% at 0% 50%,
-      color-mix(in srgb, var(--sd-accent) 22%, transparent),
-      transparent 70%
-    ),
-    linear-gradient(162deg, #0b1424 0%, #050912 100%);
-  box-shadow:
-    inset 0 1px 0 rgb(255 255 255 / 16%),
-    0 16px 36px rgb(0 0 0 / 54%);
-}
-
+/* Chapter spreads and record cards. */
 html[data-family="dossier"]
   body
   main.manager-page.manager-page.manager-page.manager-page.manager-page:not(.is-sovereign):not(
@@ -4767,8 +4641,8 @@ html[data-family="dossier"]
   .dossier-contents
   a {
   min-width: 0;
-  padding-inline: clamp(10px, 1.4vw, 16px);
-  grid-template-columns: 2.25em minmax(0, 1fr) 1em;
+  padding-inline: clamp(4px, 0.8vw, 10px);
+  grid-template-columns: 2ch minmax(0, 1fr) 1em;
   gap: 8px;
 }
 
@@ -4862,10 +4736,17 @@ html[data-family="dossier"]
     #dossier-index
     .dossier-contents
     a {
-    border: 1px solid var(--dossier-rule);
-    border-inline-start: 2px solid color-mix(in srgb, var(--sd-accent) 55%, #b2b9c2);
-    background: #111a27;
+    border: 0;
+    border-block-end: 1px solid var(--dossier-rule);
+    background: transparent;
     box-shadow: none;
+  }
+
+  html[data-family="dossier"]
+    main.manager-page.manager-page.manager-page:not(.is-sovereign)
+    #dossier-index .dossier-contents a[aria-current="location"] {
+    background-color: var(--dossier-paper);
+    box-shadow: inset 3px 0 var(--sd-accent);
   }
 
   html[data-family="dossier"]
@@ -4876,27 +4757,34 @@ html[data-family="dossier"]
     border-color: var(--dossier-index-ink);
     background: #202c3d;
   }
-
-  html[data-family="dossier"]
-    body
-    main.manager-page.manager-page.manager-page.manager-page.manager-page:not(.is-sovereign)
-    #dossier-profile
-    .dossier-identity
-    .manager-display-name {
-    color: var(--dossier-ink);
-    background: none;
-    -webkit-text-fill-color: currentColor;
-    filter: none;
-  }
 }
 
-@media (min-width: 1100px) and (min-height: 540px) {
+html[data-family="dossier"]
+  main.manager-page.manager-page.manager-page:not(.is-sovereign, .ciel-dossier-page, .dante-page)
+  #dossier-profile
+  .dossier-identity
+  > .dossier-file-numeral {
+  margin-block-end: 8px;
+  color: color-mix(in srgb, var(--sd-accent) 64%, #eef2f7);
+  font-size: clamp(20px, 3.2vw, 28px);
+  line-height: 1;
+  -webkit-text-stroke: 0;
+  text-shadow: none;
+}
+
+html[data-family="dossier"]
+  main.manager-page.manager-page.manager-page:not(.is-sovereign, .ciel-dossier-page, .dante-page)
+  #dossier-profile
+  .dossier-identity
+  > .dossier-file-numeral::after {
+  content: none;
+}
+
+@media (max-width: 560px) and (min-height: 501px) {
   html[data-family="dossier"]
-    main.manager-page.manager-page.manager-page:not(.is-sovereign)
+    main.manager-page:has(> .dossier-orbit[data-part="dossier-profile"]):not(.is-sovereign, .ciel-dossier-page)
     #dossier-profile
-    .dossier-identity
-    > .dossier-file-numeral {
-    margin-block-end: 12px;
-    font-size: clamp(36px, 4.4vw, 60px);
+    .manager-introduction {
+    padding-block-start: 16px;
   }
 }

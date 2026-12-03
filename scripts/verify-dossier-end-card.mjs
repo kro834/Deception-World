@@ -128,15 +128,62 @@ async function checkEnd(page, label) {
         problems.push(`numeral ends at ${numeralBox.bottom}, under the name at ${nameTop}`);
       }
     }
+    const previous = blocks.find((block) => block.matches("a:first-child"));
+    for (const [direction, card] of [
+      ["previous", previous],
+      ["next", next],
+    ]) {
+      const name = card?.querySelector(":scope > b");
+      const arrow = card?.querySelector(":scope > span:last-child");
+      if (name && arrow) {
+        const nameBox = name.getBoundingClientRect();
+        const arrowBox = arrow.getBoundingClientRect();
+        const overlapsArrow =
+          nameBox.left < arrowBox.right - 1 &&
+          arrowBox.left < nameBox.right - 1 &&
+          nameBox.top < arrowBox.bottom - 1 &&
+          arrowBox.top < nameBox.bottom - 1;
+        if (overlapsArrow) {
+          problems.push(`${direction} file name reaches into the arrow's space`);
+        }
+        if (name.scrollWidth > name.clientWidth + 1) {
+          problems.push(`${direction} file name is clipped`);
+        }
+      }
+      const portrait = card?.querySelector(":scope > .dossier-nav-portrait img");
+      if (portrait) {
+        try {
+          await portrait.decode();
+        } catch {
+          problems.push(`${direction} file portrait did not load`);
+        }
+        const image = portrait.getBoundingClientRect();
+        if (
+          image.width < 1 ||
+          image.height < 1 ||
+          portrait.naturalWidth < 1 ||
+          Number(getComputedStyle(portrait).opacity) < 0.85
+        ) {
+          problems.push(`${direction} file portrait is too faint or has no visible area`);
+        }
+      }
+    }
     if (document.documentElement.scrollWidth > innerWidth + 1) problems.push("horizontal scroll");
     return problems;
   });
   assert.deepEqual(result, [], label);
 }
 
-const files = ["/riders/realm", "/riders/saga", "/riders/cipher", "/characters/dante"];
+const files = [
+  "/riders/realm",
+  "/riders/argenome",
+  "/riders/saga",
+  "/riders/cipher",
+  "/characters/dante",
+];
 try {
   for (const viewport of [
+    { width: 320, height: 740 },
     { width: 390, height: 844 },
     { width: 834, height: 1194 },
     { width: 1280, height: 609 },
@@ -155,6 +202,24 @@ try {
       // are reachable and land where they say.
       await page.goto(`${base}/riders/realm`);
       await settle(page);
+      // Keyboard order matches the visible return/map controls before the
+      // roster.
+      const previous = page.locator(".manager-pagination > a:first-child");
+      await previous.focus();
+      await page.keyboard.press("Tab");
+      assert.equal(
+        await page.evaluate(() =>
+          document.activeElement?.matches(".dossier-index-return:not(.is-world-map)"),
+        ),
+        true,
+      );
+      await page.keyboard.press("Tab");
+      assert.equal(
+        await page.evaluate(() =>
+          document.activeElement?.matches(".dossier-index-return.is-world-map"),
+        ),
+        true,
+      );
       // 2026-11-23: the index holds two return links since the world-map
       // link joined it; this step presses the way back to the list.
       const back = page.locator(".manager-pagination .dossier-index-return:not(.is-world-map)");

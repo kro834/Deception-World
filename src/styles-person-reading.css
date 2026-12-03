@@ -6,6 +6,61 @@ html[data-family="dossier"] main:has(> #dossier-profile) > #dossier-index {
   --chapter-rule: color-mix(in srgb, var(--sd-accent) 27%, var(--sd-line));
 }
 
+/* A long file opens on its first article. The native disclosure keeps the
+   original chapter names and links reachable before the reader hydrates. */
+#dossier-index > .dossier-chapter-index {
+  margin: 0 0 clamp(16px, 2.5vw, 28px);
+  color: var(--dossier-ink, currentColor);
+}
+
+.dossier-chapter-index > summary {
+  display: grid;
+  grid-template-columns: 1fr auto 12px;
+  align-items: center;
+  gap: 12px;
+  min-height: 48px;
+  padding: 6px 8px;
+  border-block-end: 1px solid var(--dossier-rule, currentColor);
+  font: 600 1rem/1.45 var(--sd-display, sans-serif);
+  list-style: none;
+  cursor: pointer;
+}
+
+.dossier-chapter-index > summary::-webkit-details-marker {
+  display: none;
+}
+
+.dossier-chapter-index > summary small {
+  color: var(--dossier-index-ink, currentColor);
+  font: 500 0.875rem/1.5 var(--sd-body, sans-serif);
+  font-variant-numeric: tabular-nums;
+}
+
+.dossier-chapter-index > summary::after {
+  content: "";
+  justify-self: center;
+  width: 7px;
+  height: 7px;
+  border: solid currentColor;
+  border-width: 0 1.5px 1.5px 0;
+  transform: translateY(-2px) rotate(45deg);
+}
+
+.dossier-chapter-index[open] > summary::after {
+  transform: translateY(2px) rotate(225deg);
+}
+
+.dossier-chapter-index > summary:focus-visible {
+  outline: 2px solid currentColor;
+  outline-offset: 2px;
+}
+
+@media (hover: hover) {
+  .dossier-chapter-index > summary:hover {
+    background: var(--dossier-paper, transparent);
+  }
+}
+
 html[data-family="dossier"] main:has(> #dossier-profile) #dossier-index .manager-sections {
   gap: clamp(20px, 3vw, 36px);
 }

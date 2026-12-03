@@ -108,9 +108,33 @@ try {
     await page.locator('.dossier-reader a[href="#dossier-profile"]').click();
     await page.waitForURL("**#dossier-profile");
     assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1));
+
+    await page.goto(`${base}/managers/opus#dossier-index`);
+    await ready(page);
+    const index = page.locator("#dossier-index > details");
+    const summary = index.locator("summary");
+    await summary.waitFor({ state: "visible" });
+    assert.equal(await index.evaluate((el) => el.open), false);
+    assert.ok((await summary.boundingBox()).height >= 44);
+    await summary.focus();
+    await page.keyboard.press("Space");
+    const chapter = index.locator('a[href="#character-section-02"]');
+    await chapter.click();
+    await page.waitForURL("**#character-section-02");
+    await index.locator('a[href="#character-section-02"][aria-current="location"]').waitFor();
+    await summary.press("Enter");
+    assert.equal(await index.evaluate((el) => el.open), false);
+    const returnToIndex = page.locator('#character-section-02 a[href="#dossier-index"]');
+    await returnToIndex.press("Enter");
+    await page.waitForURL("**#dossier-index");
+    await chapter.waitFor({ state: "visible" });
+    assert.equal(await index.evaluate((el) => el.open), true);
+    await page.goBack();
+    await page.waitForURL("**#character-section-02");
+    await page.locator("#character-section-02 h2").waitFor({ state: "visible" });
     assert.deepEqual(errors, []);
     console.log(
-      `PASS ${viewport.width}px: related top/footer return, history, direct URL, tab switching and Lejas reading navigation`,
+      `PASS ${viewport.width}px: dossier returns, history, tab switching, short and long chapter indexes`,
     );
     await page.close();
   }

@@ -38,7 +38,7 @@ export function DossierContents({ sections }: { sections: readonly Chapter[] }) 
     };
   }, []);
 
-  return (
+  const links = (
     <nav className="dossier-contents" aria-label="人物資料の章">
       {sections.map((section) => (
         <a
@@ -59,6 +59,17 @@ export function DossierContents({ sections }: { sections: readonly Chapter[] }) 
         </a>
       ))}
     </nav>
+  );
+
+  if (sections.length <= 3) return links;
+  return (
+    <details className="dossier-chapter-index">
+      <summary>
+        <span>章目次</span>
+        <small>{`全${sections.length}章`}</small>
+      </summary>
+      {links}
+    </details>
   );
 }
 

@@ -40,6 +40,28 @@ test("contents render Japanese titles and original metadata with native chapter 
   assert.match(markup, /CHARACTER \/ PROFILE/);
 });
 
+test("short indexes expose their links and long indexes have a native chapter disclosure", () => {
+  const sections = ["01", "02", "03", "04"].map((no) => ({
+    no,
+    title: `記録${no}`,
+    kicker: `来歴${no}`,
+  }));
+  const render = (n) =>
+    renderToStaticMarkup(
+      React.createElement(exports.DossierContents, { sections: sections.slice(0, n) }),
+    );
+  assert.doesNotMatch(render(3), /<details/);
+  const long = render(4);
+  assert.match(long, /<details(?:\s[^>]*)?><summary[\s>]/);
+  assert.doesNotMatch(long, /<details[^>]*\bopen\b/);
+  assert.match(long, /章目次/);
+  assert.match(long, /全4章/);
+  for (const { no, title, kicker } of sections) {
+    assert.ok(long.includes(`href="#character-section-${no}"`));
+    assert.ok(long.includes(title) && long.includes(kicker));
+  }
+});
+
 test("contents mark just the fragment destination and follow history traversal", () => {
   const module = {};
   const readers = new Map();

@@ -1198,6 +1198,19 @@ html[data-family="dossier"]:not(#r):not(#r):not(#r):not(#r):not(#r) body main.ma
   --d1-top: var(--sd-head, 68px);
 }
 
+/* A compact cover brings the name up without shrinking the tab targets.
+   The central portrait clears the tabs at the top, bottom and sides. */
+@media (max-width: 560px) {
+  html[data-family="dossier"]:not(#r):not(#r):not(#r):not(#r):not(#r)
+    body
+    main.manager-page:has(> .dossier-orbit[data-part="dossier-profile"]):not(.is-sovereign, .ciel-dossier-page) {
+    --d1-ry: clamp(112px, 40vw - 12px, 150px);
+    --d1-fig-w: calc(var(--d1-r) * 1.42);
+    --d1-fig-h: calc(var(--d1-ry) * 2 - var(--d1-node) - 10px);
+    --d1-stage-h: calc(var(--d1-ry) * 2 + var(--d1-node) + 18px);
+  }
+}
+
 /* One part in the layout. */
 html[data-family="dossier"]:not(#r):not(#r):not(#r):not(#r):not(#r)
   body
@@ -1279,6 +1292,21 @@ html[data-family="dossier"]:not(#r):not(#r):not(#r):not(#r):not(#r)
   box-shadow:
     inset -1px 0 0 color-mix(in srgb, var(--ring-key) 30%, rgb(255 255 255 / 12%)),
     28px 0 80px rgb(0 0 0 / 64%);
+}
+
+html[data-family="dossier"]:not(#r):not(#r):not(#r):not(#r):not(#r)
+  body
+  main.manager-page:has(> .dossier-orbit):not(.is-sovereign, .ciel-dossier-page, .dante-page)
+  #dossier-profile
+  .manager-portrait-column {
+  background:
+    radial-gradient(
+      ellipse at 50% 46%,
+      color-mix(in srgb, var(--sd-accent) 26%, #101927),
+      transparent 68%
+    ),
+    #0a111c;
+  box-shadow: none;
 }
 
 html[data-family="dossier"]:not(#r):not(#r):not(#r):not(#r):not(#r)
@@ -1369,7 +1397,7 @@ html[data-family="dossier"]:not(#r):not(#r):not(#r):not(#r):not(#r)
 
 html[data-family="dossier"]:not(#r):not(#r):not(#r):not(#r):not(#r)
   body
-  main.manager-page
+  main.manager-page:is(.is-sovereign, .ciel-dossier-page)
   .dossier-orbit-stage::before {
   content: "";
   position: absolute;
@@ -1466,7 +1494,7 @@ html[data-family="dossier"]:not(#r):not(#r):not(#r):not(#r):not(#r)
 
 html[data-family="dossier"]:not(#r):not(#r):not(#r):not(#r):not(#r)
   body
-  main.manager-page
+  main.manager-page:is(.is-sovereign, .ciel-dossier-page)
   .dossier-orbit-track::after {
   inset: calc(var(--d1-node) * -0.5 - 12px);
   border: 1px solid
@@ -1711,6 +1739,13 @@ html[data-family="dossier"]:not(#r):not(#r):not(#r):not(#r):not(#r)
 
     html[data-family="dossier"]:not(#r):not(#r):not(#r):not(#r):not(#r)
       body
+      main.manager-page:has(> .dossier-orbit):not(.is-sovereign, .ciel-dossier-page) {
+      --d1-fig-w: calc(var(--d1-r) * 1.38);
+      --d1-fig-h: calc(var(--d1-r) * 1.68);
+    }
+
+    html[data-family="dossier"]:not(#r):not(#r):not(#r):not(#r):not(#r)
+      body
       main.manager-page:has(> .dossier-orbit)
       #dossier-profile
       .manager-portrait-column {
@@ -1931,14 +1966,14 @@ html[data-family="dossier"]:not(#r):not(#r):not(#r):not(#r):not(#r)
 @media (min-width: 1100px) {
   html[data-family="dossier"]:not(#r):not(#r):not(#r):not(#r):not(#r)
     body
-    main.manager-page
+    main.manager-page:is(.ciel-dossier-page, .dante-page)
     .dossier-file-numeral {
     margin-top: 36px;
   }
 
   html[data-family="dossier"]:not(#r):not(#r):not(#r):not(#r):not(#r)
     body
-    main.manager-page
+    main.manager-page:is(.ciel-dossier-page, .dante-page)
     .dossier-file-numeral::before {
     content: "";
     position: absolute;
@@ -1975,7 +2010,7 @@ html[data-family="dossier"]:not(#r):not(#r):not(#r):not(#r):not(#r)
 html[data-family="dossier"]:not(#r):not(#r):not(#r):not(#r):not(#r)
   body
   main.manager-page
-  :is(.dossier-contents > a, .form-pickup-dialog, .rider-nightmare-dialog) {
+  :is(.is-sovereign .dossier-contents > a, .form-pickup-dialog, .rider-nightmare-dialog) {
   border-radius: 22px;
 }
 
@@ -2253,7 +2288,7 @@ html[data-family="dossier"]:not(#r):not(#r):not(#r):not(#r):not(#r)
 @media (min-width: 1100px) {
   html[data-family="dossier"]:not(#r):not(#r):not(#r):not(#r):not(#r)
     body
-    main.manager-page
+    main.manager-page:is(.ciel-dossier-page, .dante-page)
     .dossier-file-numeral {
     margin-top: 52px;
   }
@@ -2287,7 +2322,7 @@ html[data-family="dossier"]:not(#r):not(#r):not(#r):not(#r):not(#r):not(#r)
 }
 
 @media (forced-colors: none) and (prefers-contrast: no-preference) {
-  /* Hollow dual concentric orbit rings: 100% clear center over the portrait. */
+  /* The orbit track stays clear across the portrait. */
   html[data-family="dossier"]:not(#r):not(#r):not(#r):not(#r):not(#r):not(#r)
     body
     main.manager-page:not(.ciel-dossier-page)
@@ -2325,7 +2360,7 @@ html[data-family="dossier"]:not(#r):not(#r):not(#r):not(#r):not(#r):not(#r)
 
   html[data-family="dossier"]:not(#r):not(#r):not(#r):not(#r):not(#r):not(#r)
     body
-    main.manager-page:not(.ciel-dossier-page)
+    main.manager-page.is-sovereign
     .dossier-orbit-track::after {
     content: "";
     inset: calc(var(--d1-node) * -0.5 - 12px);
@@ -2740,7 +2775,7 @@ html[data-family="dossier"]:not(#r):not(#r):not(#r):not(#r):not(#r)
    Wave-13: Dossier Jeweler Astrolabe & Engraved Bezel Polish
    ========================================================================== */
 
-html[data-family="dossier"]:not(#r):not(#r):not(#r):not(#r):not(#r):not(#r):not(#r) body main.manager-page #dossier-profile .manager-portrait-frame {
+html[data-family="dossier"]:not(#r):not(#r):not(#r):not(#r):not(#r):not(#r):not(#r) body main.manager-page:is(.is-sovereign, .ciel-dossier-page) #dossier-profile .manager-portrait-frame {
   border: 1px solid rgba(224, 190, 126, 0.5);
   background-color: #090d16;
   background-image:
@@ -2752,6 +2787,16 @@ html[data-family="dossier"]:not(#r):not(#r):not(#r):not(#r):not(#r):not(#r):not(
     inset 0 -18px 34px rgba(4, 7, 14, 0.74),
     0 20px 40px -14px rgba(0, 0, 0, 0.8),
     0 0 28px rgba(208, 170, 98, 0.18);
+}
+
+html[data-family="dossier"]:not(#r):not(#r):not(#r):not(#r):not(#r):not(#r):not(#r)
+  body
+  main.manager-page:not(.is-sovereign, .ciel-dossier-page)
+  #dossier-profile
+  .manager-portrait-frame {
+  border: 1px solid color-mix(in srgb, var(--sd-accent) 32%, #424a58);
+  background: #090d16;
+  box-shadow: 0 20px 36px -24px rgb(0 0 0 / 78%);
 }
 
 html[data-family="dossier"]:not(#r):not(#r):not(#r):not(#r):not(#r):not(#r):not(#r) body main.manager-page .dossier-orbit-ring > button {
