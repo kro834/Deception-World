@@ -39,7 +39,7 @@ test("dossier contents pair only when the tablet reading lane is wide enough", a
   const css = compact(await read("dossier"));
   assert.match(
     css,
-    /\.dossier-contents a \{[^}]*min-height: 64px;[^}]*padding: 12px;[^}]*border: 1px solid var\(--sd-line\);/,
+    /\.dossier-contents a \{[^}]*min-height: 48px;[^}]*padding: 7px 4px;[^}]*border-block-end: 1px solid var\(--sd-line\);/,
   );
   assert.match(
     css,
