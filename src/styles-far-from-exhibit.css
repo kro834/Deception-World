@@ -970,6 +970,9 @@ html:is([data-world-effects="economy"], [data-rzn-constrained])
 
   html[data-family="special"] body #top.rxs-page.ffs-page:not(#p4a):not(#p4b):not(#p4c) > header.rxs-local-nav[data-chapters-open="true"] nav a,
   html[data-family="special"] body #top.rxs-page.ffs-page:not(#p4a):not(#p4b):not(#p4c) > header.rxs-local-nav[data-chapters-open="true"] nav a:not([aria-current="location"]):not(:focus-visible) {
+    /* The compact bar stacks every link in one cell (only the current one
+       shows); the open list gives each its own cell. */
+    grid-area: auto;
     position: relative;
     display: flex;
     align-items: center;
