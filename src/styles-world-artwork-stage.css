@@ -1351,3 +1351,571 @@ html[data-family="world"]
     border-color: ButtonBorder;
   }
 }
+
+/* ==========================================================================
+   Design 1203 (P1-world): /world at the Rexonance / S-Quasar bar.
+   Last sheet on the route, so these rules close the cascade. Paint, type and
+   plate material only: the ring numerals, the rider rail, the reveal and the
+   Rising sequence keep their geometry and timing. The pinned rules above stay
+   as written; these refine them.
+   ========================================================================== */
+
+/* ---------- Roles: one Latin voice per job ---------- */
+html[data-family="world"] main.site-shell.film-edition.mirage-edition {
+  /* Wordmarks, buttons and figures. */
+  --world-latin-display: "Oxanium", "Noto Sans JP", sans-serif;
+  /* Navigation and labels. */
+  --world-latin-etch: "Michroma", "Oxanium", "Noto Sans JP", sans-serif;
+  /* Plate material shared by the hero, the poster row and the annex. */
+  --world-plate-radius: 22px;
+  --world-plate-fill: linear-gradient(168deg, rgb(20 31 52 / 92%) 0%, rgb(9 15 29 / 96%) 58%, rgb(7 11 22 / 98%) 100%);
+  --world-plate-edge: linear-gradient(
+    132deg,
+    rgb(240 207 134 / 78%) 0%,
+    rgb(214 178 118 / 42%) 22%,
+    rgb(122 232 255 / 22%) 52%,
+    rgb(164 226 243 / 58%) 100%
+  );
+  --world-plate-sheen: inset 0 1px 0 rgb(255 255 255 / 12%);
+  --world-plate-drop: 0 28px 60px -28px rgb(1 4 12 / 92%), 0 2px 0 rgb(1 4 12 / 40%);
+  --world-prism-seam: linear-gradient(
+    90deg,
+    transparent 0%,
+    rgb(207 216 227 / 70%) 9%,
+    rgb(122 232 255 / 86%) 26%,
+    rgb(255 120 205 / 78%) 52%,
+    rgb(240 207 134 / 86%) 76%,
+    transparent 100%
+  );
+}
+
+/* Typesetting on the World's headings, navigation, buttons and labels. */
+html[data-family="world"]
+  main.site-shell.film-edition.mirage-edition
+  :is(h1, h2, h3, .topbar nav a, button, .primary-action, .text-action, .wa-no, .wa-episode-head) {
+  font-feature-settings: "palt" 1, "kern" 1;
+  line-break: strict;
+}
+
+html[data-family="world"] main.site-shell.film-edition.mirage-edition :is(h1, h2, h3) {
+  text-wrap: balance;
+}
+
+/* ---------- 1. Hero: the Japanese line leads ---------- */
+html[data-family="world"] #top.world-artwork-hero .world-stage-identity {
+  margin-bottom: clamp(14px, 1.6vw, 26px);
+  padding-top: 14px;
+}
+
+html[data-family="world"] #top.world-artwork-hero .world-stage-identity .anime-work-title > span {
+  color: #ecd6ab;
+  font-size: clamp(12px, 0.95vw, 14px);
+  letter-spacing: 0.08em;
+  font-feature-settings: "palt" 1, "kern" 1;
+}
+
+/* DECEPTION WORLD steps down to a label: the wordmark face, wide tracking. */
+html[data-family="world"] #top.world-artwork-hero .world-stage-identity .anime-work-title > b {
+  margin-top: 8px;
+  font-family: var(--world-latin-display);
+  font-size: clamp(13px, 1.1vw, 17px);
+  font-weight: 700;
+  line-height: 1.3;
+  letter-spacing: 0.32em;
+}
+
+html[data-family="world"] #top.world-artwork-hero .world-stage-copy {
+  container-type: inline-size;
+  min-width: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: none;
+  box-shadow: none;
+}
+
+/* The headline: Zen Kaku Gothic New 700, set tight, scaled to the column. The
+   nine-glyph second line (欺瞞でできている。) sets at 9em untracked (this
+   face has no proportional kana), so 100cqi / 9.08 holds it on one line. */
+html[data-family="world"] #top.world-artwork-hero .world-stage-copy h1 {
+  margin: 0 0 clamp(22px, 2.4vw, 40px);
+  color: #f6f3ee;
+  font-family: "Zen Kaku Gothic New", "Hiragino Sans", sans-serif;
+  font-size: min(clamp(40px, 6vw, 96px), 100cqi / 9.08);
+  font-weight: 700;
+  line-height: 1.12;
+  letter-spacing: 0;
+  font-feature-settings: "palt" 1, "kern" 1;
+  text-shadow: 0 4px 30px rgb(3 6 14 / 80%);
+}
+
+html[data-family="world"] #top.world-artwork-hero .world-stage-copy h1 > span {
+  margin-bottom: 0.06em;
+}
+
+/* 欺瞞: a prism fill on the leaf only, so the reveal and scan spans keep
+   their own paint. */
+html[data-family="world"] #top.world-artwork-hero .world-stage-copy h1 .mr-redact {
+  color: #ffe9f1;
+  background: linear-gradient(100deg, #bff2ff 0%, #7ae8ff 26%, #ff9fd6 58%, #f3d18c 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  -webkit-text-fill-color: transparent;
+  text-shadow: none;
+  filter: drop-shadow(0 0 18px rgb(255 120 190 / 28%));
+}
+
+html[data-family="world"] #top.world-artwork-hero .world-stage-copy h1 .mr-redact::after {
+  -webkit-text-fill-color: initial;
+  height: 3px;
+  border-radius: 2px;
+  background: linear-gradient(90deg, #7ae8ff, #ff9fd6 50%, #f0cf86);
+}
+
+/* Buttons speak the display face. */
+html[data-family="world"]
+  #top.world-artwork-hero
+  .world-stage-actions
+  :is(.primary-action, .text-action) {
+  font-family: var(--world-latin-display);
+  font-weight: 700;
+  letter-spacing: 0.16em;
+}
+
+html[data-family="world"] #top.world-artwork-hero .world-stage-actions .primary-action.ios26-glass {
+  box-shadow:
+    inset 0 1px 0 rgb(255 255 255 / 70%),
+    0 14px 34px -16px rgb(122 232 255 / 80%),
+    0 0 0 1px rgb(255 255 255 / 22%) !important;
+}
+
+/* The lead hangs its rule in the gutter, so the identity, the headline and
+   the lead's words share one left edge. */
+html[data-family="world"] #top.world-artwork-hero .world-stage-context {
+  margin-top: clamp(20px, 2.4vw, 36px);
+  border-inline-start: 0;
+  padding-inline-start: 0;
+  position: relative;
+}
+
+html[data-family="world"] #top.world-artwork-hero .world-stage-context::before {
+  position: absolute;
+  inset: 0.3em auto 0.3em calc(-1 * clamp(12px, 1.2vw, 20px));
+  width: 2px;
+  border-radius: 2px;
+  content: "";
+  background: linear-gradient(180deg, #f0cf86, rgb(122 232 255 / 70%));
+}
+
+html[data-family="world"] #top.world-artwork-hero .world-stage-lead {
+  max-width: 40em;
+  color: #d3deeb;
+  font-size: clamp(14px, 1.15vw, 17px);
+  line-height: 1.9;
+  text-wrap: pretty;
+}
+
+@media (max-width: 719px) {
+  html[data-family="world"] #top.world-artwork-hero .world-stage-identity {
+    margin-bottom: 14px;
+  }
+
+  html[data-family="world"] #top.world-artwork-hero .world-stage-copy h1 {
+    margin-bottom: 18px;
+    font-size: min(40px, 100cqi / 9.08);
+  }
+
+  /* On a phone the rule stays inside the gutter. */
+  html[data-family="world"] #top.world-artwork-hero .world-stage-context {
+    padding-inline-start: 14px;
+  }
+
+  html[data-family="world"] #top.world-artwork-hero .world-stage-context::before {
+    left: 0;
+  }
+}
+
+@media (max-height: 540px) and (orientation: landscape) {
+  html[data-family="world"] #top.world-artwork-hero .world-stage-copy h1 {
+    font-size: min(clamp(26px, 4.2vw, 40px), 100cqi / 9.08);
+  }
+}
+
+/* ---------- 3. Chapter strips: a prism seam, no frame ---------- */
+/* The strip keeps its 1px transparent border (the ring numeral's box does
+   not move); only the paint changes: no top or side strokes, no box shadow,
+   a seam that fades out at both ends and a low bloom under it. */
+html[data-family="world"]:root
+  body
+  main.site-shell.film-edition.mirage-edition
+  > section
+  > .section-index,
+html[data-family="world"]:root body main.site-shell.film-edition.mirage-edition .wa-chapter {
+  border-color: transparent;
+  background:
+    var(--world-prism-seam) 0 100% / 100% 1.5px no-repeat,
+    radial-gradient(46% 100% at 30% 100%, rgb(122 232 255 / 13%), transparent 100%) 0 100% / 100% 30px no-repeat,
+    radial-gradient(40% 100% at 72% 100%, rgb(255 120 205 / 9%), transparent 100%) 0 100% / 100% 24px no-repeat;
+  box-shadow: none;
+}
+
+@media (forced-colors: active) {
+  html[data-family="world"] #top.world-artwork-hero .world-stage-copy h1 .mr-redact {
+    -webkit-text-fill-color: currentColor;
+    background: none;
+    filter: none;
+  }
+}
+
+/* ---------- 2. One plate for the title column ---------- */
+/* Anything framed is a plate. The identity, the headline, the actions and the
+   lead sit in one rounded plate that bleeds into the gutter and the gap, so
+   the headline's column (its container) keeps its full width. */
+html[data-family="world"]:root
+  body
+  main.site-shell.film-edition.mirage-edition
+  #top.world-artwork-hero
+  .artwork-stage__information {
+  --world-plate-bleed: clamp(12px, calc(5.4vw - 44px), 34px);
+  position: relative;
+  margin-inline: calc(-1 * var(--world-plate-bleed));
+  padding: clamp(24px, 2.6vw, 40px) var(--world-plate-bleed) clamp(26px, 2.8vw, 42px);
+  border: 1px solid transparent;
+  border-radius: 24px;
+  background:
+    radial-gradient(70% 56% at 0% 0%, rgb(240 207 134 / 9%), transparent 72%) padding-box,
+    radial-gradient(60% 70% at 100% 100%, rgb(122 232 255 / 8%), transparent 70%) padding-box,
+    linear-gradient(162deg, rgb(19 29 48 / 78%) 0%, rgb(9 15 28 / 84%) 62%, rgb(7 11 21 / 90%) 100%) padding-box,
+    var(--world-plate-edge) border-box;
+  box-shadow:
+    var(--world-plate-sheen),
+    inset 0 0 0 1px rgb(255 255 255 / 2%),
+    0 34px 70px -34px rgb(1 4 12 / 95%);
+}
+
+@media (max-width: 719px) {
+  html[data-family="world"]:root
+    body
+    main.site-shell.film-edition.mirage-edition
+    #top.world-artwork-hero
+    .artwork-stage__information {
+    --world-plate-bleed: 8px;
+    padding: 20px 16px 22px;
+    border-radius: 20px;
+  }
+
+  html[data-family="world"]:root
+    body
+    main.site-shell.film-edition.mirage-edition
+    #top.world-artwork-hero
+    .artwork-stage__information {
+    margin-inline: -4px;
+  }
+}
+
+/* ---------- 4a. Poster: a framed print, then one segmented row ---------- */
+html[data-family="world"] #top.world-artwork-hero .world-poster-media {
+  border-radius: 20px;
+}
+
+html[data-family="world"] #top.world-artwork-hero .world-poster-media::before {
+  border-radius: 14px;
+}
+
+html[data-family="world"]:root
+  body
+  main.site-shell.film-edition.mirage-edition
+  #top.world-artwork-hero
+  .world-stage-controls {
+  flex-wrap: nowrap;
+  align-items: center;
+  gap: 2px;
+  min-height: 54px;
+  margin-top: 12px;
+  padding: 4px;
+  border: 1px solid transparent;
+  border-radius: 999px;
+  background:
+    radial-gradient(80% 120% at 50% 0%, rgb(122 232 255 / 10%), transparent 70%) padding-box,
+    linear-gradient(180deg, rgb(20 31 50 / 96%), rgb(9 15 27 / 98%)) padding-box,
+    var(--world-plate-edge) border-box;
+  box-shadow:
+    var(--world-plate-sheen),
+    0 18px 40px -24px rgb(1 4 12 / 90%);
+}
+
+html[data-family="world"]:root
+  body
+  main.site-shell.film-edition.mirage-edition
+  #top.world-artwork-hero
+  .world-stage-controls
+  .world-stage-control-cluster {
+  flex: 1 1 auto;
+  flex-wrap: nowrap;
+  justify-content: flex-start;
+  gap: 2px;
+  min-width: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: none;
+  box-shadow: none;
+}
+
+html[data-family="world"]:root
+  body
+  main.site-shell.film-edition.mirage-edition
+  #top.world-artwork-hero
+  .world-stage-controls
+  :is(.poster-shuffle, .poster-reset, .poster-lock) {
+  flex: 0 1 auto;
+  min-width: 44px;
+  min-height: 44px;
+  padding-inline: 12px;
+  gap: 6px;
+  border: 0;
+  border-radius: 999px;
+  font-family: var(--world-latin-display);
+}
+
+html[data-family="world"]:root
+  body
+  main.site-shell.film-edition.mirage-edition
+  #top.world-artwork-hero
+  .world-stage-controls
+  .poster-shuffle {
+  background: linear-gradient(180deg, rgb(122 232 255 / 18%), rgb(122 232 255 / 8%)) !important;
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 14%), inset 0 0 0 1px rgb(122 232 255 / 22%) !important;
+}
+
+html[data-family="world"]:root
+  body
+  main.site-shell.film-edition.mirage-edition
+  #top.world-artwork-hero
+  .world-stage-controls
+  :is(.poster-shuffle, .poster-reset, .poster-lock)
+  b {
+  font-family: var(--world-latin-display);
+  font-size: 12px !important;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  white-space: nowrap;
+}
+
+html[data-family="world"]:root
+  body
+  main.site-shell.film-edition.mirage-edition
+  #top.world-artwork-hero
+  .world-stage-controls
+  output {
+  flex: none;
+  align-self: stretch;
+  display: inline-flex;
+  align-items: center;
+  margin-inline-start: auto;
+  padding: 0 14px 0 12px;
+  border-inline-start: 1px solid rgb(164 226 243 / 18%);
+  color: #f0d8a8;
+  font-family: var(--world-latin-display);
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+}
+
+/* A narrow row keeps the words and drops the two redundant glyphs. */
+@container world-poster-controls (max-width: 400px) {
+  html[data-family="world"]:root
+    body
+    main.site-shell.film-edition.mirage-edition
+    #top.world-artwork-hero
+    .world-stage-controls
+    :is(.poster-reset, .poster-lock)
+    > span[aria-hidden="true"] {
+    display: none;
+  }
+
+  html[data-family="world"]:root
+    body
+    main.site-shell.film-edition.mirage-edition
+    #top.world-artwork-hero
+    .world-stage-controls
+    :is(.poster-shuffle, .poster-reset, .poster-lock) {
+    padding-inline: 9px;
+    gap: 5px;
+  }
+
+  html[data-family="world"]:root
+    body
+    main.site-shell.film-edition.mirage-edition
+    #top.world-artwork-hero
+    .world-stage-controls
+    :is(.poster-shuffle, .poster-reset, .poster-lock)
+    b,
+  html[data-family="world"]:root
+    body
+    main.site-shell.film-edition.mirage-edition
+    #top.world-artwork-hero
+    .world-stage-controls
+    output {
+    font-size: 11px !important;
+    letter-spacing: 0.04em;
+  }
+
+  html[data-family="world"]:root
+    body
+    main.site-shell.film-edition.mirage-edition
+    #top.world-artwork-hero
+    .world-stage-controls
+    output {
+    padding: 0 10px 0 8px;
+  }
+}
+
+/* The narrowest phones keep the row as one plate in two lines. */
+@container world-poster-controls (max-width: 330px) {
+  html[data-family="world"]:root
+    body
+    main.site-shell.film-edition.mirage-edition
+    #top.world-artwork-hero
+    .world-stage-controls {
+    flex-wrap: wrap;
+    border-radius: 26px;
+  }
+
+  html[data-family="world"]:root
+    body
+    main.site-shell.film-edition.mirage-edition
+    #top.world-artwork-hero
+    .world-stage-controls
+    .world-stage-control-cluster {
+    flex: 1 1 100%;
+    justify-content: space-between;
+  }
+
+  html[data-family="world"]:root
+    body
+    main.site-shell.film-edition.mirage-edition
+    #top.world-artwork-hero
+    .world-stage-controls
+    output {
+    min-height: 40px;
+    border-inline-start: 0;
+  }
+}
+
+/* ---------- 4b. Phones: the poster takes its own 2:3 at full width ---------- */
+@media (max-width: 719px) and (orientation: portrait) {
+  html[data-family="world"] #top.world-artwork-hero .artwork-stage__visual {
+    container-type: inline-size;
+  }
+
+  html[data-family="world"] #top.world-artwork-hero .artwork-stage__aperture {
+    height: calc((100cqi - 2 * var(--poster-mat, 10px)) * 1.5 + 2 * var(--poster-mat, 10px));
+  }
+
+  html[data-family="world"] #top.world-artwork-hero .world-poster-media {
+    --poster-mat: 10px;
+  }
+
+  /* The print fills its 2:3 mat instead of keeping its intrinsic size. */
+  html[data-family="world"] #top.world-artwork-hero .world-stage-image {
+    width: 100%;
+    height: 100%;
+  }
+}
+
+/* ---------- 4c. Phone nav: the 820 capsule, scaled down ---------- */
+html[data-family="world"]:root
+  body
+  main.site-shell.film-edition.mirage-edition
+  > header.topbar
+  > .world-section-nav {
+  border-radius: 999px;
+}
+
+@media (max-width: 760px) {
+  html[data-family="world"]:root
+    body
+    main.site-shell.film-edition.mirage-edition
+    > header.topbar
+    > .world-section-nav {
+    counter-reset: dw-chapter;
+    padding-inline: 4px;
+  }
+
+  html[data-family="world"]:root
+    body
+    main.site-shell.film-edition.mirage-edition
+    > header.topbar
+    > .world-section-nav
+    > a {
+    counter-increment: dw-chapter;
+    display: inline-flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 2px;
+    min-height: 44px;
+    padding: 0 8px;
+    font-family: var(--world-latin-etch);
+    font-size: 10px;
+    font-weight: 400;
+    line-height: 1;
+    letter-spacing: 0.04em;
+  }
+
+  html[data-family="world"]:root
+    body
+    main.site-shell.film-edition.mirage-edition
+    > header.topbar
+    > .world-section-nav
+    > a::before {
+    content: counter(dw-chapter, decimal-leading-zero);
+    color: rgb(122 232 255 / 62%);
+    font-family: var(--world-latin-etch);
+    font-size: 8px;
+    letter-spacing: 0.08em;
+    font-variant-numeric: tabular-nums;
+  }
+
+  html[data-family="world"]:root
+    body
+    main.site-shell.film-edition.mirage-edition
+    > header.topbar
+    > .world-section-nav
+    > a[aria-current="location"]::before {
+    color: var(--mr-ice, #c9f4ff);
+  }
+}
+
+@media (max-width: 359px) {
+  html[data-family="world"]:root
+    body
+    main.site-shell.film-edition.mirage-edition
+    > header.topbar
+    > .world-section-nav {
+    padding-inline: 2px;
+  }
+
+  html[data-family="world"]:root
+    body
+    main.site-shell.film-edition.mirage-edition
+    > header.topbar
+    > .world-section-nav
+    > a {
+    padding: 0 3px;
+    font-size: 8.6px;
+    letter-spacing: 0.02em;
+  }
+}
+
+@media (max-width: 760px) and (forced-colors: active) {
+  html[data-family="world"]:root
+    body
+    main.site-shell.film-edition.mirage-edition
+    > header.topbar
+    > .world-section-nav
+    > a::before {
+    content: none;
+  }
+}
