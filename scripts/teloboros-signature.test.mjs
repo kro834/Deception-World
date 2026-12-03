@@ -1,0 +1,93 @@
+// The S-Quasar signature (2026-12-03): the disk, the limbs, the relay record
+// and the velocity instrument are decoration. They add no words, never split
+// an owner line, move only transform and opacity, and stand still in the
+// reduced tiers.
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+import { createRequire } from "node:module";
+import test from "node:test";
+import * as recordModule from "../src/components/teloboros-saga/teloboros-record.ts";
+import { TELOBOROS_LIMBS, TELOBOROS_ORBIT_HOSTS } from "../src/lib/teloboros-sparkle.ts";
+
+const read = (file) => readFileSync(new URL(`../${file}`, import.meta.url), "utf8");
+const quasar = read("src/components/teloboros-saga/teloboros-quasar.tsx");
+const page = read("src/components/teloboros-saga/teloboros-saga.tsx");
+const archive = read("src/components/teloboros-saga/teloboros-archive.tsx");
+const finishers = read("src/components/teloboros-saga/teloboros-finishers.tsx");
+const edition = read("src/styles-teloboros-edition.css");
+const signature = edition.slice(edition.indexOf("Signature (2026-12-03)"));
+
+test("円盤と境界の弧は装飾で、言葉を持たない", () => {
+  assert.match(quasar, /<div className="tb-quasar" data-layer=\{layer\} aria-hidden="true">/);
+  assert.match(quasar, /<i className="tb-limb" data-dip=\{dip\} data-tone=\{tone\} aria-hidden="true" \/>/);
+  // No JSX text node anywhere in the decoration.
+  assert.doesNotMatch(quasar.replace(/\{\/\*[\s\S]*?\*\/\}/g, ""), />\s*[^\s<>{}()][^<>{}]*</);
+  assert.match(page, /<i className="tb-trail" aria-hidden="true"><i \/><\/i>/);
+  assert.match(page, /<span className="tb-footer-figure" aria-hidden="true">/);
+  assert.match(finishers, /<div className="tb-diagram tb-lineup" aria-hidden="true">/);
+  // The stylesheet writes no words: every content is empty.
+  for (const [, value] of signature.matchAll(/content:\s*([^;]+);/g)) assert.ok(value === '""' || value === "none", value);
+});
+
+test("円盤は図の中心（胸の炉）に、絵と同じカバーの合わせ方で据える", () => {
+  assert.match(page, /<QuasarDisk layer="back" \/>\s*<figure className="tb-hero-art" ref=\{artRef\}>/);
+  assert.match(page, /<\/figure>\s*<QuasarDisk layer="front" \/>/);
+  assert.match(page, /core: \[0\.52, 0\.31\]/);
+  assert.match(signature, /left: calc\(50cqw \+ max\(2cqw, 1\.5cqh\)\);\s*top: max\(41\.33cqw, 31cqh\);/);
+  assert.match(read("src/styles-teloboros-saga.css"), /\.tb-hero-art img \{[^}]*object-fit: cover;[^}]*object-position: center top;/);
+  assert.doesNotMatch(signature, /\.tb-hero-art img/);
+});
+
+test("動くのは transform と opacity だけで、画面外・省電力・視差低減では止まる", () => {
+  const frames = [...signature.matchAll(/@keyframes [\w-]+ \{([\s\S]*?\})\s*\}/g)].map((match) => match[1]);
+  assert.ok(frames.length >= 8);
+  for (const body of frames)
+    for (const [, property] of body.matchAll(/([a-z-]+):/g)) assert.ok(["transform", "opacity"].includes(property), property);
+  // Every animation of the signature sits under no-preference and outside economy.
+  const outside = signature.replace(/@media \(prefers-reduced-motion: no-preference\) \{[\s\S]*?\n\}\n/g, "");
+  assert.doesNotMatch(outside, /\banimation:/);
+  for (const [rule] of signature.matchAll(/[^{}]*\{[^{}]*\banimation:[^{}]*\}/g))
+    assert.match(rule, /html:not\(\[data-site-motion-disabled\], \[data-world-effects="economy"\]\)/, rule.slice(0, 80));
+  // The loops run only while their host is on screen and the tab is visible.
+  for (const [rule] of signature.matchAll(/[^{}]*\{[^{}]*\binfinite\b[^{}]*\}/g))
+    assert.match(rule, /:not\(\[data-tb-paused\]\) \.(?:tb-hero|tb-diagram)\[data-sq-live\]/, rule.slice(0, 80));
+  assert.equal(TELOBOROS_ORBIT_HOSTS, ".tb-hero, .tb-diagram, .tb-footer");
+  assert.equal(TELOBOROS_LIMBS, ".tb-limb, .tb-chapter-map");
+  assert.doesNotMatch(signature, /will-change|filter:|backdrop-filter/);
+});
+
+test("性能表の計器は原文の数値から描き、セルの文字は一つの要素のまま", () => {
+  assert.match(archive, /<td \{\.\.\.gaugeProps\(gauges\(row\.normal, row\.ultra\)\[0\]\)\}>\{row\.normal\}<\/td>/);
+  assert.match(archive, /<td \{\.\.\.gaugeProps\(gauges\(row\.normal, row\.ultra\)\[1\]\)\}>\{row\.ultra\}<\/td>/);
+  const require = createRequire(import.meta.url);
+  const React = require("react");
+  const { renderToStaticMarkup } = require("react-dom/server");
+  const ts = require("typescript");
+  const source = ts.transpileModule(archive, {
+    compilerOptions: { module: ts.ModuleKind.CommonJS, jsx: ts.JsxEmit.ReactJSX, target: ts.ScriptTarget.ES2022 },
+  }).outputText;
+  const module = { exports: {} };
+  new Function("require", "module", "exports", source)(
+    (id) => (id === "./teloboros-record" ? { ...recordModule } : require(id)),
+    module,
+    module.exports,
+  );
+  const html = renderToStaticMarkup(React.createElement(module.exports.TeloborosSpecs, { form: "max" }));
+  const gauge = (label) => {
+    const row = html.match(new RegExp(`<th scope="row">${label}</th>(.*?)</tr>`))[1];
+    return [...row.matchAll(/<td([^>]*)>/g)].map(([, attrs]) =>
+      attrs.includes('data-gauge="open"') ? "open" : Number(attrs.match(/--tb-gauge:([\d.]+)/)?.[1]),
+    );
+  };
+  assert.deepEqual(gauge("パンチ力"), [0.8333, 1]);
+  assert.deepEqual(gauge("キック力"), [0.7647, 1]);
+  assert.deepEqual(gauge("ジャンプ力"), [0.6667, 1]);
+  // 0.00008s and 0.00003s over 100 m: the speeds stand 3 : 8.
+  assert.deepEqual(gauge("走力"), [0.375, 1]);
+  assert.deepEqual(gauge("身長"), [1, 1]);
+  assert.deepEqual(gauge("飛行速度"), ["open", "open"]);
+  assert.deepEqual(gauge("EMP"), ["open", "open"]);
+  // The single-value rows carry no gauge.
+  for (const row of recordModule.TELOBOROS_SPEC_ROWS.filter((row) => row.ultra === null))
+    assert.ok(html.includes(`<th scope="row">${row.label}</th><td colSpan="2">`) || html.includes(`<th scope="row">${row.label}</th><td colspan="2">`), row.label);
+});

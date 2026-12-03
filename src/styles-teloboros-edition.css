@@ -1313,9 +1313,9 @@
   @supports (animation-timeline: scroll(root block)) {
     html:not([data-site-motion-disabled], [data-world-effects="economy"]) .tb-page.tb-page .tb-trail {
       position: absolute;
-      inset: auto 0 -4px;
+      inset: auto 0 -3px;
       display: block;
-      height: 9px;
+      height: 7px;
       overflow: hidden;
       pointer-events: none;
       transform: translateX(-100%);
@@ -1325,7 +1325,7 @@
     html:not([data-site-motion-disabled], [data-world-effects="economy"]) .tb-page.tb-page .tb-trail > i {
       position: absolute;
       inset: 0;
-      background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 36 9'%3E%3Cg fill='none' stroke-width='1.3' stroke-linecap='round'%3E%3Cpath d='M0 4.5Q9 -2.5 18 4.5T36 4.5' stroke='%236fcff2'/%3E%3Cpath d='M0 4.5Q9 11.5 18 4.5T36 4.5' stroke='%23e03a66'/%3E%3C/g%3E%3C/svg%3E") left center / 36px 9px repeat-x;
+      background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 48 7'%3E%3Cg fill='none' stroke-width='1.15' stroke-linecap='round'%3E%3Cpath d='M0 3.5Q12 -1.9 24 3.5T48 3.5' stroke='%236fcff2'/%3E%3Cpath d='M0 3.5Q12 8.9 24 3.5T48 3.5' stroke='%23e03a66'/%3E%3C/g%3E%3C/svg%3E") left center / 48px 7px repeat-x;
       transform: translateX(100%);
       animation: tb-trail linear both;
       animation-timeline: scroll(root block);
@@ -1594,7 +1594,10 @@
 }
 .tb-page.tb-page .tb-diagram::before { opacity: .3; }
 .tb-page.tb-page .tb-helix { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
-.tb-page.tb-page .tb-helix path { fill: none; stroke-width: 1.7px; stroke-linecap: round; vector-effect: non-scaling-stroke; }
+/* Widths in the drawing's units (250 across): about 1.7px at any width. */
+.tb-page.tb-page .tb-helix path { fill: none; stroke-width: .36; stroke-linecap: round; }
+@media (max-width: 1100px) { .tb-page.tb-page .tb-helix path { stroke-width: .6; } }
+@media (max-width: 700px) { .tb-page.tb-page .tb-helix path { stroke-width: 1.1; } }
 .tb-page.tb-page .tb-beam { height: 2px; }
 .tb-page.tb-page .tb-runner {
   position: absolute;
@@ -1707,4 +1710,14 @@
   .tb-page.tb-page :is(.tb-helix, .tb-runner) { display: none; }
   .tb-page.tb-page .tb-footer-figure::before,
   .tb-page.tb-page .tb-footer-figure::after { display: none; }
+}
+
+/* A limb settles into its curve when its section arrives (once; the cover's
+   own limb carries the chapters and stays put). */
+@keyframes tb-limb-in { from { transform: scaleY(.3); } to { transform: scaleY(1); } }
+@media (prefers-reduced-motion: no-preference) {
+  html:not([data-site-motion-disabled], [data-world-effects="economy"]) .tb-page.tb-page .tb-limb[data-sq-seen]:not(:has(+ .tb-chapter-map))::before,
+  html:not([data-site-motion-disabled], [data-world-effects="economy"]) .tb-page.tb-page .tb-limb[data-sq-seen]:not(:has(+ .tb-chapter-map))::after {
+    animation: tb-limb-in var(--tb-spring-dur) var(--tb-spring) backwards;
+  }
 }

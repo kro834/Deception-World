@@ -42,12 +42,12 @@ function BitDiagram() {
       <div className="tb-diagram-field">
         <svg className="tb-helix" viewBox="0 0 250 100" preserveAspectRatio="none" focusable="false">
           <defs>
-            <linearGradient id="tb-helix-water" x1="0" x2="1">
+            <linearGradient id="tb-helix-water" gradientUnits="userSpaceOnUse" x1="20" y1="0" x2="235" y2="0">
               <stop offset="0" stopColor="#6fcff2" stopOpacity="0" />
               <stop offset=".18" stopColor="#6fcff2" />
               <stop offset="1" stopColor="#dff6ff" />
             </linearGradient>
-            <linearGradient id="tb-helix-crimson" x1="0" x2="1">
+            <linearGradient id="tb-helix-crimson" gradientUnits="userSpaceOnUse" x1="20" y1="0" x2="235" y2="0">
               <stop offset="0" stopColor="#e03a66" stopOpacity="0" />
               <stop offset=".18" stopColor="#e03a66" />
               <stop offset="1" stopColor="#ff7f9c" />

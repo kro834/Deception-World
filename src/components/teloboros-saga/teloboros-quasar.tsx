@@ -30,7 +30,7 @@ function Rings({ layer }: { layer: Layer }) {
     <svg className="tb-quasar__rings" viewBox="-260 -260 520 520" focusable="false">
       <defs>
         {/* The approaching side runs water-blue and bright, the receding side crimson. */}
-        <linearGradient id={id("stream")} gradientUnits="userSpaceOnUse" x1="-240" x2="240">
+        <linearGradient id={id("stream")} gradientUnits="userSpaceOnUse" x1="-240" y1="0" x2="240" y2="0">
           {/* Faint where the far rings cross the title's side, full by the figure. */}
           <stop offset="0" stopColor="#6fcff2" stopOpacity="0" />
           <stop offset=".27" stopColor="#6fcff2" stopOpacity=".16" />
@@ -40,7 +40,7 @@ function Rings({ layer }: { layer: Layer }) {
           <stop offset=".82" stopColor="#e03a66" />
           <stop offset="1" stopColor="#e03a66" stopOpacity="0" />
         </linearGradient>
-        <linearGradient id={id("inner")} gradientUnits="userSpaceOnUse" x1="-80" x2="80">
+        <linearGradient id={id("inner")} gradientUnits="userSpaceOnUse" x1="-80" y1="0" x2="80" y2="0">
           <stop offset="0" stopColor="#9ce9ff" />
           <stop offset=".42" stopColor="#ffffff" />
           <stop offset=".7" stopColor="#b9a6ff" />
@@ -64,10 +64,10 @@ function Rings({ layer }: { layer: Layer }) {
             rx={r}
             ry={r * FLAT}
             stroke={`url(#${id(index < 2 ? "inner" : "stream")})`}
-            strokeWidth={index === 1 ? 1.5 : index < 4 ? 0.55 : 0.34}
+            // In the drawing's own units (no vector-effect: WebKit then paints
+            // a user-space gradient in screen space and the rings turn one colour).
+            strokeWidth={index === 1 ? 1.5 : index < 4 ? (near ? 0.3 : 0.24) : 0.2}
             opacity={index === 1 ? 0.34 : 1 - index * 0.1}
-            vectorEffect={index === 1 ? undefined : "non-scaling-stroke"}
-            style={index === 1 ? undefined : { strokeWidth: index < 4 ? (near ? 1.6 : 1.2) : 1 }}
           />
         ))}
       </g>
