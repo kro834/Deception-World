@@ -89,19 +89,16 @@
   font-feature-settings: "palt" 1, "kern" 1;
   font-kerning: normal;
 }
-/* The ground: a fine starfield behind the whole page, held in the viewport
-   (one fixed layer: drawn once, never repainted while the page scrolls; the
-   sections slide over it). */
-.tb-page.tb-page::before {
-  position: fixed;
-  inset: 0;
-  z-index: -1;
+/* The ground: a fine starfield, part of the page's own background (two
+   tiles of unequal size, so the pattern does not visibly repeat). It was a
+   fixed layer; in iOS Safari that layer cost 40-60 ms frames whenever a
+   section left it uncovered (measured in the Simulator, 2026-12-04), and the
+   cover now shows the sky. The stars scroll with the page. */
+.tb-page.tb-page {
   background:
-    radial-gradient(circle at 20% 30%, rgb(255 255 255 / 62%) 0 .7px, transparent 1.4px) 0 0 / 173px 151px,
-    radial-gradient(circle at 70% 60%, rgb(200 232 255 / 48%) 0 .6px, transparent 1.3px) 41px 77px / 211px 197px,
-    radial-gradient(circle at 40% 80%, rgb(222 206 255 / 44%) 0 .8px, transparent 1.5px) 97px 23px / 263px 239px;
-  pointer-events: none;
-  content: "";
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='419' height='373' viewBox='0 0 419 373'%3E%3Ccircle cx='100.7' cy='103.1' r='0.78' fill='%23ffffff' fill-opacity='0.63'/%3E%3Ccircle cx='354.7' cy='31.8' r='0.96' fill='%23ffffff' fill-opacity='0.48'/%3E%3Ccircle cx='330.0' cy='100.9' r='0.78' fill='%23ffffff' fill-opacity='0.58'/%3E%3Ccircle cx='268.9' cy='146.4' r='0.84' fill='%23c8e8ff' fill-opacity='0.54'/%3E%3Ccircle cx='53.1' cy='273.3' r='0.99' fill='%23ffffff' fill-opacity='0.51'/%3E%3Ccircle cx='52.5' cy='214.9' r='0.63' fill='%23ffffff' fill-opacity='0.70'/%3E%3Ccircle cx='338.0' cy='271.7' r='1.08' fill='%23ffffff' fill-opacity='0.53'/%3E%3C/svg%3E") 0 0 / 419px 373px,
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='557' height='491' viewBox='0 0 557 491'%3E%3Ccircle cx='137.7' cy='446.3' r='0.94' fill='%23c8e8ff' fill-opacity='0.63'/%3E%3Ccircle cx='170.1' cy='414.3' r='0.70' fill='%23ffffff' fill-opacity='0.49'/%3E%3Ccircle cx='531.8' cy='293.2' r='1.07' fill='%23decdff' fill-opacity='0.61'/%3E%3Ccircle cx='17.6' cy='73.3' r='0.98' fill='%23ffffff' fill-opacity='0.53'/%3E%3Ccircle cx='315.5' cy='424.1' r='1.02' fill='%23ffffff' fill-opacity='0.55'/%3E%3Ccircle cx='43.4' cy='178.7' r='1.03' fill='%23c8e8ff' fill-opacity='0.43'/%3E%3Ccircle cx='213.7' cy='255.7' r='0.75' fill='%23c8e8ff' fill-opacity='0.57'/%3E%3Ccircle cx='214.5' cy='221.0' r='0.61' fill='%23ffffff' fill-opacity='0.66'/%3E%3C/svg%3E") 97px 23px / 557px 491px,
+    #070c16;
 }
 
 /* ---------- Type roles ---------- */
@@ -1007,7 +1004,7 @@
 }
 
 @media (forced-colors: active) {
-  .tb-page.tb-page::before { display: none; }
+  .tb-page.tb-page { background-image: none; }
   .tb-page.tb-page :is(.tb-call, .tb-assembly__console, .tb-hero-actions a) { border: 1px solid CanvasText; }
   .tb-page.tb-page .teloboros-archive__chapter { border-bottom-color: CanvasText; }
   .tb-page.tb-page .teloboros-specs thead th[aria-current] { border-bottom: 2px solid Highlight; }
@@ -1310,12 +1307,11 @@
 .tb-page.tb-page .tb-chapters a[aria-current="location"]::after {
   inset: 7px -1px;
   height: auto;
-  border: 1.5px solid transparent;
+  /* Four border colours meet round the ring: the stream without a mask. */
+  border: 1.5px solid;
+  border-color: #eafaff #a58bff #ef5a80 #6fcff2;
   border-radius: 50%;
-  background: var(--tb-stream) border-box;
-  -webkit-mask: linear-gradient(#000 0 0) padding-box, linear-gradient(#000 0 0);
-  -webkit-mask-composite: xor;
-  mask: linear-gradient(#000 0 0) padding-box exclude, linear-gradient(#000 0 0);
+  background: none;
   transform: rotate(-7deg);
 }
 @keyframes tb-ring-in { from { opacity: 0; transform: rotate(-7deg) scale(.55); } to { opacity: 1; transform: rotate(-7deg) scale(1); } }
