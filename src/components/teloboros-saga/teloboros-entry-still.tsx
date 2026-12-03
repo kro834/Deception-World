@@ -27,12 +27,15 @@ const TELOBOROS_STILL_PLANE: CSSProperties = {
   translate: "-50% -50%",
   overflow: "visible",
 };
+// [radius, opacity, stroke] in the plane's own units (200 across). Plain
+// scaling strokes: WebKit lays a gradient out in device pixels under
+// non-scaling-stroke, and the rings come out one colour.
 const TELOBOROS_STILL_RINGS = [
-  [34, 0.5, 1],
-  [50, 0.36, 1],
-  [66, 0.32, 1],
-  [84, 0.9, 1.8],
-  [96, 0.4, 1],
+  [34, 0.5, 0.3],
+  [50, 0.36, 0.3],
+  [66, 0.32, 0.3],
+  [84, 0.9, 0.55],
+  [96, 0.4, 0.3],
 ] as const;
 
 export function TeloborosStillStage() {
@@ -52,7 +55,7 @@ export function TeloborosStillStage() {
             <stop offset="1" stopColor="#ff5082" stopOpacity="0" />
           </linearGradient>
         </defs>
-        <line x1="0" y1="-180" x2="0.01" y2="120" stroke="url(#tbe-still-jet)" strokeWidth="1.4" vectorEffect="non-scaling-stroke" />
+        <rect x="-0.2" y="-180" width="0.4" height="300" fill="url(#tbe-still-jet)" />
         {TELOBOROS_STILL_RINGS.map(([radius, opacity, width]) => (
           <ellipse
             key={radius}
@@ -61,7 +64,6 @@ export function TeloborosStillStage() {
             stroke="url(#tbe-still-doppler)"
             strokeWidth={width}
             opacity={opacity}
-            vectorEffect="non-scaling-stroke"
           />
         ))}
       </svg>
