@@ -68,6 +68,7 @@ const TYPE_STAND = 0.84;
  * own box is an em wide with the mark in the middle; it stands centred). */
 const TRACKING = 1.05;
 const WIDE_MARK = 0.56;
+const UNSTAGED = { visibility: "hidden" } as const;
 /** The ring before the first call: a step back, on the approaching limb. */
 const RING_WAITING = { transform: `rotate(${TELOBOROS_ENTRY_RING_STEP}rad)` } as const;
 /** A knot's run along the jet (ms), and its length in its own heights (a
@@ -262,7 +263,13 @@ export function TeloborosEntrySequence({
     let relayed = false;
     const active = () => playback.state === "preparing" || playback.state === "playing";
     void prepareTeloborosEntryStyle().then((loaded) => {
-      if (disposed || !loaded) return;
+      if (disposed) return;
+      // Without its sheet the entry cannot be staged: the cover lifts onto
+      // the page at once (as when the engine's chunk fails).
+      if (!loaded) {
+        if (active()) playback.fail();
+        return;
+      }
       setStyled(true);
       setCover((now) => (now === "wait" ? "arrive" : now));
     });
@@ -435,7 +442,9 @@ export function TeloborosEntrySequence({
           <b className="tbe-knot" />
         </i>
       </span>
-      <div ref={hostRef} className="tbe-engine" data-form="standard">
+      {/* (Until the sheet is in, the figure's pictures have no place: the
+          cover is plain.) */}
+      <div ref={hostRef} className="tbe-engine" data-form="standard" style={styled ? undefined : UNSTAGED}>
         <div className="rzn-frame">
           <canvas className="tbs-surge is-back" width={0} height={0} />
           <img className="tbe-figure" src={TELOBOROS_RX_FIGURE} alt="" width={TELOBOROS_RX_SIZE.width} height={TELOBOROS_RX_SIZE.height} decoding="async" />
