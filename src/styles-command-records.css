@@ -1406,8 +1406,18 @@ html[data-family="library"] body .library-page.library-atelier:not(#p5l#p5l#p5l)
   background: linear-gradient(170deg, rgb(255 240 214 / 70%), rgb(157 234 250 / 34%) 38%, rgb(157 234 250 / 8%) 64%, rgb(233 201 140 / 46%)) !important;
 }
 
+/* The glass-ring halo stays: a square ring set centred behind the figure,
+   inside the stage, instead of spilling past a round medallion. */
 html[data-family="library"] body .library-page.library-atelier:not(#p5l#p5l#p5l) .library-hero > .library-screen > .ring-halo {
-  display: none;
+  inset: auto;
+  top: 46%;
+  left: 50%;
+  z-index: 0;
+  width: auto;
+  height: 90%;
+  aspect-ratio: 1;
+  transform: translate(-50%, -50%);
+  opacity: 0.85;
 }
 
 html[data-family="library"] body .library-page.library-atelier:not(#p5l#p5l#p5l) .library-hero > .library-screen > .dxl-art {
