@@ -117,8 +117,20 @@ const suitOf = (anchors: ReadonlyArray<readonly [number, number]>) => {
     const region = new Path2D();
     for (const piece of pieces) {
       if (piece.group !== g) continue;
-      for (let i = 0; i < piece.tiles.length; i += 3)
-        region.rect(piece.tiles[i], piece.tiles[i + 1], TELOBOROS_RX_TILE, TELOBOROS_RX_TILE);
+      // (Texels side by side in a row are one rect: far fewer edges to
+      // clip against, the same region.)
+      const tiles = piece.tiles;
+      for (let i = 0; i < tiles.length; ) {
+        let run = 1;
+        while (
+          i + run * 3 < tiles.length &&
+          tiles[i + run * 3 + 1] === tiles[i + 1] &&
+          tiles[i + run * 3] === tiles[i] + run * TELOBOROS_RX_TILE
+        )
+          run += 1;
+        region.rect(tiles[i], tiles[i + 1], run * TELOBOROS_RX_TILE, TELOBOROS_RX_TILE);
+        i += run * 3;
+      }
     }
     return region;
   });

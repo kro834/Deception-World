@@ -7,7 +7,7 @@ import {
   naniteKnotTime,
   naniteSkinTimeline,
 } from "./nanite-skin.ts";
-import { fitLiquidFront, liquidFrontPath, liquidProgress } from "./rexonance-liquid-front.js";
+import { fitLiquidFront, liquidProgress } from "./rexonance-liquid-front.js";
 import {
   TELOBOROS_RX_DRIVER,
   TELOBOROS_RX_MARKS,
@@ -58,7 +58,13 @@ import {
    - the motif: the swarm rides the ouroboros — one closed coil, up the body
      on one strand and down on the other, meeting at the crown and the soles
      — and the body's bands, with the bits as satellites on wide orbits; a
-     lock's spikes are a star glint; a scan ends in a gold lip, not brackets.
+     lock's spikes are a star glint; a scan ends in a gold lip, not brackets;
+   - the cost: Rexonance's surge stands down while its skin grows, S-Quasar's
+     plays through the whole build, so its two busiest passes are drawn the
+     cheap way — a plate's scan is one sheen strip laid along its fitted
+     front and cut to the armour's silhouette (the source clips each ring to
+     the plate's texels), and the dust's heads are filled points, one batch
+     a tone (the source draws a sprite a head).
 
    Not carried over: the camera's shake and the scroll's push (an S-Quasar
    suit-up never moves the body), the final lock's larger bloom and embers
@@ -302,9 +308,12 @@ export const SHARD_TONES = [
   ["rgb(120 208 255)", "rgb(212 240 255)"],
   ["rgb(196 64 112)", "rgb(236 156 184)"],
 ] as const;
-const SCAN_BAND = "rgb(104 204 255)";
-const SCAN_EDGE = "rgb(236 246 255)";
-const SCAN_LIP = "rgb(255 214 140)";
+const SCAN_BAND = "104 204 255";
+const SCAN_EDGE = "236 246 255";
+const SCAN_LIP = "255 214 140";
+const SHEEN_W = 64;
+/** The dust's heads, a tone lighter than its streaks. */
+const HEAD_CSS = ["rgb(206 236 255)", "rgb(226 208 255)", "rgb(255 240 206)"] as const;
 /** The scan's band behind its head, in the plate's along. */
 const SCAN_RUN = 0.2;
 const LOCK_GLOW = "rgb(120 196 255)";
@@ -379,25 +388,12 @@ export class SurgeEngine {
       n + 1501,
     ),
   );
-  private scanMasks = this.pieces.map((piece) => {
-    if (typeof Path2D !== "function") return null;
-    const path = new Path2D();
-    // (Texels side by side in a row are one rect: a third of the edges to
-    // clip against, the same region.)
-    const tiles = piece.tiles;
-    for (let i = 0; i < tiles.length; ) {
-      let run = 1;
-      while (
-        i + run * 3 < tiles.length &&
-        tiles[i + run * 3 + 1] === tiles[i + 1] &&
-        tiles[i + run * 3] === tiles[i] + run * TILE
-      )
-        run += 1;
-      path.rect(tiles[i], tiles[i + 1], run * TILE, TILE);
-      i += run * 3;
-    }
-    return path;
-  });
+  /** Plates that are scanned: all but those of a group with no one seat
+   * (a ribbon's box spans the body; its sheen would sweep the armour). */
+  private scanned = this.pieces.map((piece) => !NO_LOCK.includes(SURGE_GROUPS[piece.group]));
+  /** The scan's sheen across its front, tail to head: the water-blue band,
+   * the hot leading edge, the gold lip. Drawn once. */
+  private sheen: HTMLCanvasElement | null = null;
   private groups = groupFrames(surgePieces());
   /** Swarm: phase, speed, band height or satellite, path, radius, tone,
    * size, seed. */
@@ -488,6 +484,7 @@ export class SurgeEngine {
       this.shards[o + 7] = 2.2 + 3.4 * hash(i, 59);
     }
     if (typeof document !== "undefined") {
+      this.sheen = sheen();
       for (const tone of SURGE_TONES) this.sprites.push(sprite(tone));
       // The groups' afterglows, drawn once here (never in a frame).
       for (let g = 0; g < SURGE_GROUPS.length; g += 1)
@@ -745,19 +742,33 @@ export class SurgeEngine {
       }
       context.globalAlpha = 1;
     }
-    // The near cells' heads glow (every other one of the near half): star
-    // dust — the sprite's core a backing px or two, its halo faint. (The
-    // source lights every third of its nearest band; over S-Quasar's bright
-    // armour that haze did not read.) A satellite's are larger: the bits
-    // read as bodies, not dust.
-    if (!this.sprites.length) return;
-    const size = 3.2 * px;
-    front.globalAlpha = Math.min(1, presence * 0.6);
-    for (let i = 0; i < live; i += 2) {
-      const o = i * 5;
-      if (pos[o + 2] < 0.15) continue;
-      const k = this.swarm[i * 8 + 6] * size * (this.swarm[i * 8 + 3] === SATELLITE ? 2 : 1);
-      front.drawImage(this.sprites[this.swarm[i * 8 + 5]], pos[o] - k, pos[o + 1] - k, k * 2, k * 2);
+    // The near cells' heads: star dust, every other one of the near half a
+    // filled point a backing px or two wide (one batch a tone).
+    const size = 1.3 * px;
+    for (let tone = 0; tone < 3; tone += 1) {
+      front.beginPath();
+      for (let i = 0; i < live; i += 2) {
+        const o = i * 5;
+        if (pos[o + 2] < 0.15 || this.swarm[i * 8 + 5] !== tone || this.swarm[i * 8 + 3] === SATELLITE) continue;
+        const k = this.swarm[i * 8 + 6] * size;
+        front.rect(pos[o] - k / 2, pos[o + 1] - k / 2, k, k);
+      }
+      front.globalAlpha = Math.min(1, presence * 0.9);
+      front.fillStyle = HEAD_CSS[tone];
+      front.fill();
+    }
+    // A satellite's near cells glow (a sprite each): the bits read as
+    // bodies, not dust.
+    if (this.sprites.length) {
+      const glow = 6.4 * px;
+      front.globalAlpha = Math.min(1, presence * 0.6);
+      for (let i = 0; i < live; i += 1) {
+        if (this.swarm[i * 8 + 3] !== SATELLITE || (i & 1) === 0) continue;
+        const o = i * 5;
+        if (pos[o + 2] < 0.15) continue;
+        const k = this.swarm[i * 8 + 6] * glow;
+        front.drawImage(this.sprites[this.swarm[i * 8 + 5]], pos[o] - k, pos[o + 1] - k, k * 2, k * 2);
+      }
     }
     front.globalAlpha = 1;
   }
@@ -820,55 +831,31 @@ export class SurgeEngine {
     front.globalAlpha = 1;
   }
 
-  /** Piece n's scan with its head at `head` (its along): the band, the hot
-   * leading edge and the gold lip, each the ring of its front between the
-   * head and a way behind it, over the piece's own texels. (One clip to the
-   * texels and the head for the three; the source clips each ring anew.) */
-  private scanPlate(front: CanvasRenderingContext2D, n: number, head: number, fade: number) {
-    const scan = this.scanFronts[n];
-    if (!scan || liquidProgress(scan, head) <= 0 || liquidProgress(scan, head - SCAN_RUN) >= 1) return false;
-    const piece = this.pieces[n];
-    front.save();
-    const mask = this.scanMasks[n];
-    if (mask) front.clip(mask);
-    else {
-      front.beginPath();
-      for (let i = 0; i < piece.tiles.length; i += 3) front.rect(piece.tiles[i], piece.tiles[i + 1], TILE, TILE);
-      front.clip();
-    }
-    front.beginPath();
-    if (liquidFrontPath(front, scan, head, true) === 2) front.rect(piece.x - 1, piece.y - 1, piece.w + 2, piece.h + 2);
-    front.clip();
-    this.scanRing(front, n, head - SCAN_RUN, SCAN_BAND, 0.16 * fade);
-    this.scanRing(front, n, head - 0.05, SCAN_EDGE, 0.26 * fade);
-    this.scanRing(front, n, head - 0.014, SCAN_LIP, 0.4 * fade);
-    front.restore();
-    return true;
-  }
-
-  /** What of piece n its front has not yet reached at `from`, filled. */
-  private scanRing(front: CanvasRenderingContext2D, n: number, from: number, style: string, alpha: number) {
-    const scan = this.scanFronts[n];
-    if (!scan || liquidProgress(scan, from) >= 1) return;
-    const piece = this.pieces[n];
-    front.save();
-    front.beginPath();
-    if (liquidFrontPath(front, scan, from, false) === 2) front.rect(piece.x - 1, piece.y - 1, piece.w + 2, piece.h + 2);
-    front.clip();
-    front.globalAlpha = alpha;
-    front.fillStyle = style;
-    front.fillRect(piece.x, piece.y, piece.w, piece.h);
-    front.restore();
-  }
-
+  /** The construction scans: a sheen running with the liquid, plate by
+   * plate — the strip laid along the plate's fitted front, from `SCAN_RUN`
+   * behind its head to the head, across the plate's own extent. (The caller
+   * cuts the whole pass to the armour's silhouette.) */
   private drawScans(front: CanvasRenderingContext2D, frame: SurgeFrame) {
+    const strip = this.sheen;
+    if (!strip) return false;
     let any = false;
-    // A continuous sheen running with the liquid, plate by plate.
     for (let n = 0; n < this.pieces.length; n += 1) {
       const u = frame.scans[n];
-      if (u <= 0 || u >= 1) continue;
-      const fade = Math.min(1, u * 5, (1 - u) * 5);
-      if (this.scanPlate(front, n, u * 1.15, fade)) any = true;
+      if (u <= 0 || u >= 1 || !this.scanned[n]) continue;
+      const scan = this.scanFronts[n];
+      if (!scan) continue;
+      const head = u * 1.15;
+      const k1 = liquidProgress(scan, head);
+      const k0 = liquidProgress(scan, head - SCAN_RUN);
+      if (k1 <= 0 || k0 >= 1 || k1 - k0 < 0.002) continue;
+      const run = scan[3] - scan[2];
+      front.save();
+      // Along the front's normal (x) and its tangent (y).
+      front.transform(scan[0], scan[1], -scan[1], scan[0], 0, 0);
+      front.globalAlpha = Math.min(1, u * 5, (1 - u) * 5);
+      front.drawImage(strip, 0, 1, SHEEN_W, 2, scan[2] + run * k0, scan[6], run * (k1 - k0), scan[7] - scan[6]);
+      front.restore();
+      any = true;
     }
     return any;
   }
@@ -1003,6 +990,8 @@ export class SurgeEngine {
       canvas.height = 0;
     }
     this.sprites = [];
+    if (this.sheen) this.sheen.width = this.sheen.height = 0;
+    this.sheen = null;
     this.silhouette = null;
     this.surfaces = null;
     this.back = null;
@@ -1028,6 +1017,33 @@ function shardAt(p: Float32Array, o: number, u: number, out: Float32Array) {
   const q = 1 - e;
   out[0] = q * q * sx + 2 * q * e * mx + e * e * tx;
   out[1] = q * q * sy + 2 * q * e * my + e * e * ty;
+}
+
+/** The scan's sheen strip (tail at x = 0, head at its right edge). */
+function sheen() {
+  const canvas = document.createElement("canvas");
+  canvas.width = SHEEN_W;
+  canvas.height = 4;
+  const context = canvas.getContext("2d");
+  if (context) {
+    const band = context.createLinearGradient(0, 0, SHEEN_W, 0);
+    band.addColorStop(0, `rgb(${SCAN_BAND} / 0)`);
+    band.addColorStop(0.35, `rgb(${SCAN_BAND} / 0.16)`);
+    band.addColorStop(1, `rgb(${SCAN_BAND} / 0.18)`);
+    context.globalCompositeOperation = "lighter";
+    context.fillStyle = band;
+    context.fillRect(0, 0, SHEEN_W, 4);
+    // The hot leading edge (the last quarter), then the gold lip.
+    const edge = context.createLinearGradient(SHEEN_W * 0.72, 0, SHEEN_W, 0);
+    edge.addColorStop(0, `rgb(${SCAN_EDGE} / 0)`);
+    edge.addColorStop(0.3, `rgb(${SCAN_EDGE} / 0.26)`);
+    edge.addColorStop(1, `rgb(${SCAN_EDGE} / 0.28)`);
+    context.fillStyle = edge;
+    context.fillRect(SHEEN_W * 0.72, 0, SHEEN_W * 0.28, 4);
+    context.fillStyle = `rgb(${SCAN_LIP} / 0.42)`;
+    context.fillRect(SHEEN_W - 5, 0, 5, 4);
+  }
+  return canvas;
 }
 
 /** A soft round glow in a tone (32 px), drawn once. */
