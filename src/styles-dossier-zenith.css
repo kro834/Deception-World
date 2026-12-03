@@ -5271,7 +5271,7 @@ html[data-family="dossier"]:not(#p3):not(#p3)
 }
 
 /* ⑧ Phones: the figures in two cells a row, label over value, as the
-   tablet sets them; an odd last cell, or a long value marked .is-wide,
+   tablet sets them; an odd last cell, or a value wider than a cell,
    takes the row, and the cells after a wide one close up the gap. */
 @media (max-width: 560px) {
   html[data-family="dossier"]:not(#p3):not(#p3):not(#p3):not(#p3)
@@ -5306,7 +5306,19 @@ html[data-family="dossier"]:not(#p3):not(#p3)
     main.manager-page.manager-page:not(.is-sovereign)
     #dossier-profile
     .manager-facts.manager-facts
-    > :is(div:last-child:nth-child(odd), div.is-wide) {
+    > div:last-child:nth-child(odd) {
+    grid-column: 1 / -1;
+  }
+
+  /* 夜明護尊's file (the only thirteen-figure list): the divine name's
+     reading and the redacted ability are wider than a cell, so they take
+     the row. */
+  html[data-family="dossier"]:not(#p3):not(#p3):not(#p3):not(#p3)
+    body
+    main.manager-page.manager-page:not(.is-sovereign)
+    #dossier-profile
+    .manager-facts.manager-facts:has(> div:nth-child(13):last-child)
+    > div:is(:nth-child(4), :nth-child(6)) {
     grid-column: 1 / -1;
   }
 
