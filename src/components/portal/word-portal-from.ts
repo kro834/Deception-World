@@ -1,0 +1,29 @@
+// 言葉の覗き穴: where a marked name is read (for the return ring) and the files
+// its destination's route cover holds (as the site's own dossier links pass them).
+import { documentArt, pathArt } from "@/lib/record-art";
+import { RELATED_NAV, RIDER_NAV, RIKUEI_NAV } from "@/components/world/dossier-nav";
+import { WORLD_EPISODE_NOTES } from "@/components/world/world-annex-data";
+
+/** The record a name is read in: the return ring's picture and name. */
+export type WordPortalFrom = { art?: string; pos?: string; label: string };
+
+/** The source record of an episode's synopsis. */
+export function wordPortalEpisodeFrom(no: string): WordPortalFrom {
+  const note = WORLD_EPISODE_NOTES.find((item) => item.no === no);
+  const art = documentArt({ id: `world-episode-${no}`, category: "story", to: "/world" }, 0);
+  return { art: art.src, pos: art.pos, label: note ? `EP.${no} ${note.title}` : `EP.${no}` };
+}
+
+const NAV_ASSETS = new Map<string, readonly string[]>(
+  [...RIKUEI_NAV, ...RIDER_NAV, ...RELATED_NAV]
+    .filter((item) => item.href)
+    .map((item) => [item.href as string, item.assets]),
+);
+
+/** The files a dossier's route cover holds, as the site's own links pass them. */
+export function wordPortalAssets(to: string): readonly string[] {
+  const nav = NAV_ASSETS.get(to);
+  if (nav?.length) return nav;
+  const art = pathArt(to).src;
+  return art ? [art] : [];
+}

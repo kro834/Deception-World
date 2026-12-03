@@ -4,6 +4,9 @@ import { episodeThumbnail } from "@/lib/thumbnail-images";
 import { useWorldMode } from "./use-world-mode";
 import { DossierTopbar } from "./world-chrome";
 import { UiVectorIcon } from "./ui-vector-icon";
+import { WordPortalText } from "@/components/portal/word-portal-text";
+import { wordPortalEpisodeFrom, type WordPortalFrom } from "@/components/portal/word-portal-from";
+import { wordPortalRecord } from "@/lib/word-portal-text";
 import {
   EPISODE_PAGES,
   EPISODE_PLACEHOLDER_GLIMPSES,
@@ -153,15 +156,19 @@ function GlimpsePlaceholder({ no }: { no: string }) {
 /** Stories longer than this show their opening and fold the rest. */
 const STORY_OPENING = 3;
 
-function EpisodeStory({ paragraphs }: { paragraphs: readonly string[] }) {
-  const [lead, ...body] = paragraphs;
+function EpisodeStory({ paragraphs, from }: { paragraphs: readonly string[]; from: WordPortalFrom }) {
+  const portal = wordPortalRecord(paragraphs);
+  const [, ...body] = paragraphs;
+  const lead = <WordPortalText parts={portal[0]} from={from} />;
   const opening = body.slice(0, STORY_OPENING - 1);
   const rest = body.slice(STORY_OPENING - 1);
   return (
     <div className="ep-prose">
       <p className="ep-lead">{lead}</p>
-      {opening.map((paragraph) => (
-        <p key={paragraph}>{paragraph}</p>
+      {opening.map((paragraph, index) => (
+        <p key={paragraph}>
+          <WordPortalText parts={portal[1 + index]} from={from} />
+        </p>
       ))}
       {rest.length ? (
         <details className="ep-story-more">
@@ -171,8 +178,10 @@ function EpisodeStory({ paragraphs }: { paragraphs: readonly string[] }) {
             <UiVectorIcon kind="plus" size={14} />
           </summary>
           <div className="ep-prose">
-            {rest.map((paragraph) => (
-              <p key={paragraph}>{paragraph}</p>
+            {rest.map((paragraph, index) => (
+              <p key={paragraph}>
+                <WordPortalText parts={portal[STORY_OPENING + index]} from={from} />
+              </p>
             ))}
           </div>
         </details>
@@ -330,7 +339,11 @@ export function EpisodePage({ no }: { no: string }) {
           <h2 id="ep-story-title">あらすじ</h2>
         </div>
         {page.synopsis.length ? (
-          <EpisodeStory key={page.no} paragraphs={page.synopsis} />
+          <EpisodeStory
+            key={page.no}
+            paragraphs={page.synopsis}
+            from={wordPortalEpisodeFrom(page.no)}
+          />
         ) : (
           <p className="ep-pending">あらすじは公開準備中です。</p>
         )}
