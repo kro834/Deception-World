@@ -16,7 +16,7 @@ const HEAD = {
 };
 const headOf = (term) =>
   term.key === "chigiri"
-    ? "レディックの資料の相棒記録（写真・名前・肩書き・掛け声）"
+    ? "レディックの資料の相棒記録（写真・名前・肩書き・タグ）"
     : (Object.entries(HEAD).find(([prefix]) => term.to.startsWith(prefix))?.[1] ?? "");
 const landing = (term) => (term.key === "chigiri" ? `${term.to}#identity-records` : term.to);
 

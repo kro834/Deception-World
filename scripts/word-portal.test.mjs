@@ -179,6 +179,14 @@ test("the dossiers' code reaches the portal only by dynamic import", () => {
   assert.doesNotMatch(sheet, /backdrop-filter|:has\(|animation-timeline|scroll-timeline/);
 });
 
+test("a partner's window holds the call back: the records tell it later than the name", () => {
+  // 千桐's call names レディック, told of him in EP.04; his name is marked from
+  // EP.01 on. The dossier keeps the call; the window waits for the owner.
+  const heads = read("src/components/portal/word-portal-heads.ts");
+  assert.doesNotMatch(heads, /partner\.call/);
+  assert.match(heads, /tag: partner\.tag,\n(?:\s+\/\/[^\n]*\n)+\s+quotes: \[\],/);
+});
+
 import {
   choosePlace,
   clipSize,

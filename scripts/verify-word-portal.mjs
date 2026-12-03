@@ -772,6 +772,20 @@ async function phaseB() {
           await touch.start(x, y);
           await page.waitForTimeout(1200);
           assertWindow(await state(page), `${key} held`);
+          if (key === "chigiri") {
+            // The partner's own head has arrived (it alone carries a tag), and
+            // it shows no call: that names レディック, which the records tell of
+            // him only in EP.04. Held back until the owner rules.
+            await page.waitForSelector(".wp-layer .wp-head-tag", {
+              state: "attached",
+              timeout: 5000,
+            });
+            assert.equal(
+              await page.locator(".wp-layer .wp-head q").count(),
+              0,
+              "the partner's call is in the window",
+            );
+          }
           await shot(page, `${tag}-head-${key}-held`);
           for (let i = 1; i <= 4; i += 1) {
             await touch.move(x, y - 15 * i);
