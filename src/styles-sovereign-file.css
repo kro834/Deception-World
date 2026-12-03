@@ -1230,10 +1230,12 @@ main.manager-page.is-sovereign #dossier-profile .manager-facts dd {
   }
 }
 
-/* Narrow phones: stack the fact cells into a single column with pure horizontal gold hairlines. */
+/* Narrow phones (design 1203): the fact cells stay two a row, label over
+   value, as the dossiers set them, with gold hairlines between rows and a
+   fine rule between the pair; an odd last cell takes the row. */
 @media (max-width: 440px) {
   main.manager-page.is-sovereign #dossier-profile .manager-facts {
-    grid-template-columns: minmax(0, 1fr);
+    grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 
   main.manager-page.is-sovereign #dossier-profile .manager-facts > div {
@@ -1242,8 +1244,29 @@ main.manager-page.is-sovereign #dossier-profile .manager-facts dd {
     border-top: 1px solid rgb(240 207 134 / 16%);
   }
 
-  main.manager-page.is-sovereign #dossier-profile .manager-facts > div:first-child {
+  main.manager-page.is-sovereign #dossier-profile .manager-facts > div:nth-child(even) {
+    box-shadow: inset 1px 0 0 rgb(240 207 134 / 12%);
+  }
+
+  main.manager-page.is-sovereign #dossier-profile .manager-facts > div:nth-child(-n + 2) {
     border-top: 0;
+  }
+
+  main.manager-page.is-sovereign #dossier-profile .manager-facts > div:last-child:nth-child(odd) {
+    grid-column: 1 / -1;
+  }
+
+  html[data-family="dossier"]:not(#p3):not(#p3)
+    main.manager-page.is-sovereign
+    #dossier-profile
+    .manager-facts
+    > div {
+    padding: 11px 14px 10px;
+  }
+
+  main.manager-page.is-sovereign #dossier-profile .manager-facts dt {
+    margin-bottom: 3px;
+    letter-spacing: 0.1em;
   }
 }
 
@@ -1624,16 +1647,26 @@ main.manager-page.is-sovereign {
   overflow-y: visible;
 }
 
+/* The hero and the end of the file meet on a gold glow that fades at
+   both ends (design 1203), not a 1px rule. */
 main.manager-page.is-sovereign > .manager-pagination::before {
   content: "";
   position: absolute;
   top: -1px;
   right: 0;
   left: 0;
-  height: 1px;
-  background: var(--sv-prism);
-  opacity: 0.85;
+  height: 28px;
+  background:
+    linear-gradient(90deg, transparent 6%, rgb(240 207 134 / 34%) 50%, transparent 94%) 50% 0 /
+      100% 1px no-repeat,
+    radial-gradient(50% 100% at 50% 0%, rgb(240 207 134 / 14%), transparent 100%);
+  opacity: 1;
   pointer-events: none;
+}
+
+html[data-family="dossier"]:not(#p3):not(#p3) main.manager-page.is-sovereign > .manager-pagination {
+  border-top-color: transparent;
+  box-shadow: 0 20px 58px rgb(0 0 0 / 32%);
 }
 
 main.manager-page.is-sovereign > .manager-pagination > a {
