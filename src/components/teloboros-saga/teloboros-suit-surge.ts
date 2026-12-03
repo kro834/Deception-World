@@ -329,6 +329,9 @@ export type TeloborosSurgeLayer = {
   /** The layer's last frame goes out over `ms` (opacity, on the
    * compositor): the entry's cover lifting over the completion. */
   fade(ms: number): void;
+  /** The layer comes up over `ms` (opacity, on the compositor): one that
+   * joined a scene already under way. */
+  appear(ms: number): void;
   dispose(): void;
 };
 
@@ -525,6 +528,11 @@ export function mountTeloborosSurge(
     },
     clear() {
       engine?.clear();
+    },
+    appear(ms) {
+      if (gone || typeof back.animate !== "function") return;
+      for (const canvas of [back, front])
+        canvas.animate([{ opacity: 0 }, { opacity: 1 }], { duration: Math.max(0, ms), easing: "ease-out" });
     },
     fade(ms) {
       if (gone) return;

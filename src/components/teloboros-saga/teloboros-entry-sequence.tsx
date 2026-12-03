@@ -26,6 +26,9 @@ import type { TeloborosSurgeLayer } from "./teloboros-suit-surge";
 
 /** The layer's fade as the cover lifts (ms; the reveal is 360). */
 const SURGE_FADE_MS = 240;
+/** A layer that joins after the fire's first lick comes up over this long. */
+const SURGE_LATE_MS = 90;
+const SURGE_APPEAR_MS = 160;
 
 const CALL_LINES = TRANSFORMATION_CALL.map((call) => teloborosEntryCallUnits(call));
 
@@ -65,22 +68,20 @@ export function TeloborosEntrySequence({
         if (!disposed) playback.fail();
       },
     );
-    // (The fire is the layer's: the clock waits for its chunk as for the
-    // stand-ins, so the first lick is never a pop. The layer itself is
-    // mounted on the clock's second frame — nothing of it shows before the
-    // fire's first lick, 94 ms in — so its set-up overlaps the play instead
-    // of holding the clock's start back.)
-    let layerSettled = false;
+    // The layer never holds the clock back (a touch's intent is only a
+    // moment ahead of its press, so its chunk can still be on its way when
+    // the cover is up): it is mounted on the first frame after the clock has
+    // started and its chunk is in, so its set-up overlaps the play. Nothing
+    // of it shows before the fire's first lick, 94 ms in; a layer that joins
+    // later than that comes up over a few frames (opacity, on the
+    // compositor), never as a pop.
     let layerModule: typeof import("./teloboros-suit-surge") | null = null;
     void import("./teloboros-suit-surge").then(
       (made) => {
         layerModule = made;
-        layerSettled = true;
       },
       // (Without the layer the engine's own suit-up plays.)
-      () => {
-        layerSettled = true;
-      },
+      () => undefined,
     );
     // The driver is worn from the first frame: the clock waits (briefly)
     // until the undersuit and the driver stand-ins are decoded.
@@ -88,11 +89,10 @@ export function TeloborosEntrySequence({
     const pictures = [...host.querySelectorAll<HTMLImageElement>(".rzn-under, .rzn-driver-standin")];
     const standinTimer = window.setTimeout(() => {
       standins = true;
-      layerSettled = true;
     }, 1500);
     void Promise.all(pictures.map((picture) => picture.decode().catch(() => undefined))).then(() => {
-      // (The timer still caps the wait for the layer.)
       standins = true;
+      window.clearTimeout(standinTimer);
     });
     const lines = [...layer.querySelectorAll<HTMLElement>(".tbe-line")];
     const chips = lines.map((line) => [...line.querySelectorAll<HTMLElement>(".tbe-chip")]);
@@ -103,7 +103,7 @@ export function TeloborosEntrySequence({
         playback.fail();
         return;
       }
-      if (!standins || !layerSettled) {
+      if (!standins) {
         raf = window.requestAnimationFrame(frame);
         return;
       }
@@ -134,6 +134,7 @@ export function TeloborosEntrySequence({
           buildArt: false,
         });
         layerModule = null;
+        if (t > SURGE_LATE_MS) surge?.appear(SURGE_APPEAR_MS);
       }
       host.dispatchEvent(new Event("rexonance:assembly-frame"));
       if (layer.dataset.fallback) surge?.clear();
