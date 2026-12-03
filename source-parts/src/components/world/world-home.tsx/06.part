@@ -535,6 +535,7 @@
 import { dossierImage } from "@/lib/dossier-images";
 import { CastTurnFace } from "@/components/turn-card/turn-face";
 import { CastTurnEdges } from "@/components/turn-card/turn-edges";
+import { RingCopy } from "@/components/turn-card/ring-copy";
 import {
   episodeThumbnail,
   managerThumbnail,

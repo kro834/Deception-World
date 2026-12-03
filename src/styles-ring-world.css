@@ -2205,6 +2205,19 @@ html[data-family="world"]:not(#r):not(#r):not(#r):not(#r):not(#r)
     text-wrap: wrap;
   }
 
+  /* WebKit has no auto-phrase: keep-all breaks the copy only at 、 and 。
+     and at RingCopy's <wbr> seams, so iPhone gets the approved picture's
+     lines too (words kept whole). */
+  @supports not (word-break: auto-phrase) {
+    html[data-family="world"]:not(#r):not(#r):not(#r):not(#r):not(#r)
+      body
+      #manager-archive:has(.manager-archive-panel.is-managers)
+      > .threat-copy
+      > p {
+      word-break: keep-all;
+    }
+  }
+
   html[data-family="world"]:not(#r):not(#r):not(#r):not(#r):not(#r)
     body
     #manager-archive:has(.manager-archive-panel.is-managers)
@@ -2274,7 +2287,9 @@ html[data-family="world"]:not(#r):not(#r):not(#r):not(#r):not(#r)
     > .threat-copy {
     gap: 3px;
     width: 82px;
-    translate: 0 calc(-11px - (100vw - 320px) * 0.1);
+    /* II's name sits between the copy's first two lines, not on the first
+       line's baseline, so 最上位管理人、 and the name never read as one run. */
+    translate: 0 calc(-16px - (100vw - 320px) * 0.13);
   }
 
   html[data-family="world"]:not(#r):not(#r):not(#r):not(#r):not(#r)

@@ -2331,13 +2331,15 @@ export function WorldHome() {
               )}
             </h3>
             <p>
-              {managerTab === 0
-                ? "最上位管理人、六詠。六つの個体記録を照合できます。"
-                : managerTab === 1
-                  ? "六詠にも通常の管理人体系にも属さない、ダンテ／ヴァルグの人物資料を閲覧できます。"
-                  : managerTab === 2
-                    ? "物語に関わる、その他の人物資料を閲覧できます。"
-                    : "終の来訪者『犬』の個体記録を閲覧できます。"}
+              {managerTab === 0 ? (
+                <RingCopy text="最上位管理人、六詠。六つの個体記録を照合できます。" />
+              ) : managerTab === 1 ? (
+                "六詠にも通常の管理人体系にも属さない、ダンテ／ヴァルグの人物資料を閲覧できます。"
+              ) : managerTab === 2 ? (
+                "物語に関わる、その他の人物資料を閲覧できます。"
+              ) : (
+                "終の来訪者『犬』の個体記録を閲覧できます。"
+              )}
             </p>
           </div>
           <div className="signal-column">
@@ -3249,6 +3251,7 @@ export function WorldHome() {
 import { dossierImage } from "@/lib/dossier-images";
 import { CastTurnFace } from "@/components/turn-card/turn-face";
 import { CastTurnEdges } from "@/components/turn-card/turn-edges";
+import { RingCopy } from "@/components/turn-card/ring-copy";
 import {
   episodeThumbnail,
   managerThumbnail,

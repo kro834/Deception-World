@@ -72,6 +72,21 @@ test("world-home preserves its layout and copy outside explicitly approved edits
   );
   assert.equal(homeView.split(castTurnEdges).length, 2, "the ring's turn edges, once");
   assert.doesNotMatch(homeView, /CastTurnFace member="zeus"/);
+  // Owner (2026-12-03): 「案３と案５を実装して」 (案５) — the 六詠 copy keeps
+  // the approved picture's phrase lines in WebKit too: the same text, given
+  // to <RingCopy> (src/components/turn-card/ring-copy.tsx: <wbr> at its
+  // phrase seams, no new text). Exactly that ternary is restored here.
+  const ringCopy =
+    '              {managerTab === 0 ? (\n' +
+    '                <RingCopy text="最上位管理人、六詠。六つの個体記録を照合できます。" />\n' +
+    '              ) : managerTab === 1 ? (\n' +
+    '                "六詠にも通常の管理人体系にも属さない、ダンテ／ヴァルグの人物資料を閲覧できます。"\n' +
+    '              ) : managerTab === 2 ? (\n' +
+    '                "物語に関わる、その他の人物資料を閲覧できます。"\n' +
+    '              ) : (\n' +
+    '                "終の来訪者『犬』の個体記録を閲覧できます。"\n' +
+    '              )}\n';
+  assert.equal(homeView.split(ringCopy).length, 2, "the 六詠 copy through RingCopy, once");
   // Owner (2026-11-30): 「第五の"犬"シエルを追加して」 — the Dogs tab gains one
   // artwork card for the fifth Dog, after Varg's (his page was then removed
   // whole: the card opens his original form enlarged). Exactly that block is
@@ -163,6 +178,16 @@ test("world-home preserves its layout and copy outside explicitly approved edits
     .replace(fifthDog, "")
     .replace(castTurnFace, "")
     .replace(castTurnEdges, "")
+    .replace(
+      ringCopy,
+      "              {managerTab === 0\n" +
+        '                ? "最上位管理人、六詠。六つの個体記録を照合できます。"\n' +
+        "                : managerTab === 1\n" +
+        '                  ? "六詠にも通常の管理人体系にも属さない、ダンテ／ヴァルグの人物資料を閲覧できます。"\n' +
+        "                  : managerTab === 2\n" +
+        '                    ? "物語に関わる、その他の人物資料を閲覧できます。"\n' +
+        '                    : "終の来訪者『犬』の個体記録を閲覧できます。"}\n',
+    )
     .replace(episodePageLink, "")
     .replace(sealedEpisodeCard, "")
     .replace(sealedEpisodeConst, "")

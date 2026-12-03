@@ -1,4 +1,3 @@
-    () => typeof document !== "undefined" && (document.hidden || openingHandoffHolds()),
   );
   const [managerTab, setManagerTab] = useState(0);
   const previousManagerTab = useRef(0);
@@ -541,3 +540,5 @@
     grid.addEventListener("touchstart", startTouch, { passive: true });
     grid.addEventListener("touchend", endTouch, { passive: true });
     grid.addEventListener("touchcancel", endTouch, { passive: true });
+    grid.addEventListener("pointerdown", releaseProgrammaticScroll, { passive: true });
+    grid.addEventListener("wheel", releaseProgrammaticScroll, { passive: true });
