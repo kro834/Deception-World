@@ -12,7 +12,7 @@ import {
 } from "react";
 import { GuardedLink } from "@/components/load-gate";
 import { RecordArtFrame } from "@/components/library/record-art";
-import { documentArt, titleRunStyle } from "@/lib/record-art";
+import { documentArt, pathArt, titleRunStyle } from "@/lib/record-art";
 import { SideMenuLayer, SideMenuTrigger } from "@/components/world/world-chrome";
 import { useWorldMode } from "@/components/world/use-world-mode";
 import { SEARCH_CATEGORIES, SEARCH_DOCUMENTS } from "./search-data";
@@ -45,6 +45,13 @@ const CATEGORY_ORDER = SEARCH_CATEGORIES.slice(1).map((item) => item.id as strin
 
 // Each record's place in the index, used to resolve deterministic plate editions.
 const RECORD_NUMBER = new Map(SEARCH_DOCUMENTS.map((document, index) => [document.id, index + 1]));
+
+/** A record without its own picture wears a crop of its page's key art, each
+ * record at its own place in the picture, so neighbours never repeat. */
+function recordSigil(path: string, number: number) {
+  const { src } = pathArt(path);
+  return src ? { src, pos: `${(number * 37) % 100}% ${18 + ((number * 23) % 64)}%` } : undefined;
+}
 
 const categoryLabel = (id: string) => SEARCH_CATEGORIES.find((item) => item.id === id)?.label ?? "";
 
@@ -569,6 +576,7 @@ export function SearchPage({
                               art={documentArt(document, RECORD_NUMBER.get(document.id) ?? 0)}
                               title={document.title}
                               slot="peek"
+                              sigil={recordSigil(document.to, RECORD_NUMBER.get(document.id) ?? 0)}
                             />
                           ))}
                         </span>
@@ -650,7 +658,11 @@ const ResultCard = memo(function ResultCard({
       tabbable
       onOpen={onOpen}
     >
-      <RecordArtFrame art={documentArt(document, recordNo)} title={document.title} />
+      <RecordArtFrame
+        art={documentArt(document, recordNo)}
+        title={document.title}
+        sigil={recordSigil(document.to, recordNo)}
+      />
       <span className="search-result-body">
         <span className="search-result-meta">
           <span>{categoryLabel(document.category)}</span>

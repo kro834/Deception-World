@@ -2303,3 +2303,323 @@
     forced-color-adjust: none;
   }
 }
+
+/* ================================================================
+   P5 records and tools (2026-12-03): the search desk on the reference
+   bar. The shared dark glass bar; a feathered backdrop; the field across
+   the whole workbench above the dial; the hint as plain 14px reading
+   text; the query column centred on the dial; art-led result cards with a
+   featured first record per group; glass ring sigils for records that
+   have no picture of their own (a crop of their page's key art).
+   Scoped to /search; the quick-search dialog is untouched. The ring
+   sheet loads after this one, so the block carries three ids.
+   ================================================================ */
+html body .world.search-page.search-observatory:not(#p5s#p5s#p5s) {
+  --p5-glass: linear-gradient(162deg, rgb(28 52 72 / 70%), rgb(9 20 32 / 90%) 48%, rgb(5 11 20 / 95%));
+  --p5-sheen: linear-gradient(104deg, transparent 16%, rgb(220 248 255 / 7%) 32%, transparent 50%);
+}
+
+html body .world.search-page.search-observatory:not(#p5s#p5s#p5s) > header.search-topbar {
+  border-bottom: 0;
+  background:
+    linear-gradient(90deg, transparent, rgb(157 234 250 / 46%) 22%, rgb(242 207 141 / 52%) 64%, transparent) 0 100% / 100% 1px no-repeat,
+    linear-gradient(180deg, rgb(10 18 28 / 94%), rgb(6 12 21 / 90%));
+  box-shadow:
+    inset 0 1px 0 rgb(236 250 255 / 10%),
+    0 14px 34px -18px rgb(0 0 0 / 86%);
+}
+
+html body .world.search-page.search-observatory:not(#p5s#p5s#p5s) > header.search-topbar::before,
+html body .world.search-page.search-observatory:not(#p5s#p5s#p5s) > header.search-topbar::after {
+  background: none;
+  opacity: 0;
+}
+
+html body .world.search-page.search-observatory:not(#p5s#p5s#p5s) .search-brand {
+  font-feature-settings: "palt", "kern";
+}
+
+/* The backdrop melts into the page instead of ending at a hard edge. */
+html body .world.search-page.search-observatory[data-search-mode="browse"]:not(#p5s#p5s#p5s) .search-observatory-desk::before {
+  -webkit-mask-image: radial-gradient(ellipse 62% 74% at 58% 44%, #000 34%, transparent 94%);
+  mask-image: radial-gradient(ellipse 62% 74% at 58% 44%, #000 34%, transparent 94%);
+}
+
+html body .world.search-page.search-observatory:not(#p5s#p5s#p5s) .search-observatory-desk {
+  border-bottom: 0;
+}
+
+html body .world.search-page.search-observatory:not(#p5s#p5s#p5s) #search-title {
+  font-feature-settings: "palt", "kern";
+  letter-spacing: 0.02em;
+  line-break: strict;
+  text-wrap: balance;
+}
+
+html body .world.search-page.search-observatory:not(#p5s#p5s#p5s) .search-lede {
+  line-break: strict;
+  text-wrap: pretty;
+}
+
+/* The workbench: one glass panel, its field across the top. */
+html body .world.search-page.search-observatory:not(#p5s#p5s#p5s) .search-workbench {
+  border: 1px solid rgb(166 228 250 / 26%);
+  border-radius: 30px;
+  padding: clamp(18px, 2.4vw, 30px);
+  background: var(--p5-sheen), var(--p5-glass);
+  box-shadow:
+    inset 0 1px 0 rgb(240 252 255 / 22%),
+    inset 0 0 0 1px rgb(4 10 18 / 36%),
+    0 30px 70px -34px rgb(0 0 0 / 92%);
+}
+
+html body .world.search-page.search-observatory:not(#p5s#p5s#p5s) .search-workbench::before {
+  inset: -1px 32px auto;
+  border-radius: 0;
+  background: linear-gradient(90deg, transparent, #9deafa 22%, #f2cf8d 70%, transparent);
+  opacity: 0.8;
+}
+
+/* No square ring inside the round panel: the form is the panel's own surface. */
+html body .world.search-page.search-observatory:not(#p5s#p5s#p5s) .search-form {
+  margin: 0;
+  padding: 0;
+  border: 0 !important;
+  border-radius: 0;
+  outline: 0;
+  background: none !important;
+  box-shadow: none !important;
+}
+
+html body .world.search-page.search-observatory:not(#p5s#p5s#p5s) .search-form > label {
+  margin-bottom: 12px;
+  font-size: 15px;
+  font-feature-settings: "palt", "kern";
+  letter-spacing: 0.04em;
+}
+
+html body .world.search-page.search-observatory:not(#p5s#p5s#p5s) .search-input-row {
+  width: 100%;
+  min-height: 60px;
+}
+
+html body .world.search-page.search-observatory:not(#p5s#p5s#p5s) #record-query-help {
+  max-width: 44em;
+  margin: 14px 4px 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  box-shadow: none;
+  color: rgb(214 232 240 / 84%);
+  font-size: 14px;
+  line-height: 1.8;
+  line-break: strict;
+  text-wrap: pretty;
+}
+
+html body .world.search-page.search-observatory:not(#p5s#p5s#p5s) #record-query-help .search-key-hint {
+  display: block;
+  margin-top: 2px;
+  color: rgb(190 212 222 / 70%);
+  font-size: 13px;
+}
+
+html body .world.search-page.search-observatory:not(#p5s#p5s#p5s) .search-suggestions > span:first-child {
+  font-feature-settings: "palt", "kern";
+}
+
+@media (min-width: 1100px) {
+  html body .world.search-page.search-observatory:not(#p5s#p5s#p5s) .search-observatory-desk {
+    grid-template-columns: minmax(300px, 0.72fr) minmax(0, 1.28fr);
+    align-items: center;
+  }
+
+  html body .world.search-page.search-observatory:not(#p5s#p5s#p5s) .search-workbench {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    grid-template-rows: auto 1fr auto auto;
+    column-gap: clamp(18px, 2.4vw, 34px);
+    row-gap: 18px;
+    align-items: center;
+  }
+
+  html body .world.search-page.search-observatory:not(#p5s#p5s#p5s) .search-workbench > .search-form {
+    grid-column: 1 / -1;
+    grid-row: 1;
+  }
+
+  html body .world.search-page.search-observatory:not(#p5s#p5s#p5s) .search-workbench > :is(.search-suggestions, .search-recent-notice, .search-active-filter) {
+    grid-column: 1;
+    margin: 0;
+  }
+
+  html body .world.search-page.search-observatory:not(#p5s#p5s#p5s) .search-workbench > .search-suggestions {
+    grid-row: 2;
+    align-self: center;
+    align-content: center;
+  }
+
+  html body .world.search-page.search-observatory:not(#p5s#p5s#p5s) .search-workbench > .search-ring {
+    grid-column: 2;
+    grid-row: 2 / span 3;
+    align-self: center;
+    margin: 0;
+  }
+}
+
+/* Results: the group head as a glass rule; the first record of a group
+   is featured, the rest stay in rhythm around it. */
+html body .world.search-page.search-observatory:not(#p5s#p5s#p5s) #record-results-heading {
+  font-feature-settings: "palt", "kern";
+  letter-spacing: 0.02em;
+}
+
+html body .world.search-page.search-observatory:not(#p5s#p5s#p5s) .search-group-head {
+  font-feature-settings: "palt", "kern";
+}
+
+html body .world.search-page.search-observatory:not(#p5s#p5s#p5s) .search-result-grid > .search-result-card {
+  grid-template-columns: clamp(96px, 30%, 150px) minmax(0, 1fr);
+  padding: 0;
+  border-radius: 26px;
+}
+
+html body .world.search-page.search-observatory:not(#p5s#p5s#p5s) .search-result-grid > .search-result-card > .dxl-art {
+  min-height: 100%;
+  margin: 0;
+  border: 0;
+  border-radius: 0;
+  box-shadow: none;
+  -webkit-mask-image: linear-gradient(90deg, #000 62%, transparent 100%);
+  mask-image: linear-gradient(90deg, #000 62%, transparent 100%);
+}
+
+html body .world.search-page.search-observatory:not(#p5s#p5s#p5s) .search-result-grid > .search-result-card > .search-result-body {
+  padding: 18px 20px 16px 6px;
+}
+
+html body .world.search-page.search-observatory:not(#p5s#p5s#p5s) .search-result-title {
+  font-feature-settings: "palt", "kern";
+  line-break: strict;
+  text-wrap: balance;
+}
+
+html body .world.search-page.search-observatory:not(#p5s#p5s#p5s) .search-result-snippet {
+  line-break: strict;
+  text-wrap: pretty;
+}
+
+/* A record without a picture: a glass ring sigil cut from its page's art. */
+html body .world.search-page.search-observatory:not(#p5s#p5s#p5s) .dxl-art[data-sigil] {
+  background:
+    radial-gradient(circle at 50% 46%, rgb(var(--card-rim-rgb, 157 234 250) / 20%), transparent 64%),
+    linear-gradient(180deg, #0d1d2c, #050c15);
+}
+
+html body .world.search-page.search-observatory:not(#p5s#p5s#p5s) .dxl-art[data-sigil] > b {
+  display: none;
+}
+
+html body .world.search-page.search-observatory:not(#p5s#p5s#p5s) .dxl-art[data-sigil] {
+  container-type: size;
+}
+
+html body .world.search-page.search-observatory:not(#p5s#p5s#p5s) .dxl-art[data-sigil]:not(#p5s)::after {
+  display: none;
+}
+
+/* The art is drawn large behind a round window, so each record's crop
+   (its own object-position) shows a different part of the picture. */
+html body .world.search-page.search-observatory:not(#p5s#p5s#p5s) .dxl-art[data-sigil] > img.dxl-sigil {
+  inset: 50% auto auto 50%;
+  width: 250cqmin;
+  height: 250cqmin;
+  translate: -50% -50%;
+  object-fit: cover;
+  clip-path: circle(35cqmin at 50% 50%);
+  filter: saturate(1.1) contrast(1.05);
+}
+
+html body .world.search-page.search-observatory:not(#p5s#p5s#p5s) .dxl-art[data-sigil]::before {
+  position: absolute;
+  z-index: 1;
+  top: 50%;
+  left: 50%;
+  width: 70cqmin;
+  height: 70cqmin;
+  translate: -50% -50%;
+  border-radius: 50%;
+  content: "";
+  background:
+    radial-gradient(circle at 50% 22%, rgb(255 255 255 / 22%), transparent 42%),
+    radial-gradient(circle, transparent 62%, rgb(3 8 14 / 42%) 100%);
+  box-shadow:
+    inset 0 0 0 1px rgb(236 250 255 / 58%),
+    0 0 0 4px rgb(6 14 24 / 70%),
+    0 0 0 5px rgb(242 207 141 / 50%),
+    0 0 28px 6px rgb(var(--card-rim-rgb, 157 234 250) / 26%);
+  pointer-events: none;
+}
+
+@media (min-width: 770px) {
+  /* The first record is the group's lead; an odd last one closes the row. */
+  html body .world.search-page.search-observatory:not(#p5s#p5s#p5s) .search-result-grid > .search-result-card:first-child,
+  html body .world.search-page.search-observatory:not(#p5s#p5s#p5s) .search-result-grid > .search-result-card:nth-child(even of .search-result-card):not(:has(~ .search-result-card)) {
+    grid-column: 1 / -1;
+  }
+
+  html body .world.search-page.search-observatory:not(#p5s#p5s#p5s) .search-result-grid > .search-result-card:first-child {
+    grid-template-columns: minmax(180px, 38%) minmax(0, 1fr);
+    min-height: 248px;
+  }
+
+  html body .world.search-page.search-observatory:not(#p5s#p5s#p5s) .search-result-grid > .search-result-card:first-child .search-result-title {
+    font-size: clamp(22px, 2.1vw, 30px);
+    line-height: 1.32;
+  }
+
+  html body .world.search-page.search-observatory:not(#p5s#p5s#p5s) .search-result-grid > .search-result-card:first-child .search-result-snippet {
+    font-size: 15px;
+    line-height: 1.85;
+    max-width: 38em;
+  }
+
+}
+
+@media (min-width: 1200px) {
+  html body .world.search-page.search-observatory:not(#p5s#p5s#p5s) .search-result-grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+
+  html body .world.search-page.search-observatory:not(#p5s#p5s#p5s) .search-result-grid > .search-result-card:nth-child(n) {
+    grid-column: auto;
+    grid-row: auto;
+  }
+
+  html body .world.search-page.search-observatory:not(#p5s#p5s#p5s) .search-result-grid > .search-result-card:first-child {
+    grid-column: span 2;
+  }
+
+  html body .world.search-page.search-observatory:not(#p5s#p5s#p5s) .search-result-grid > .search-result-card:first-child:not(:has(~ .search-result-card)),
+  html body .world.search-page.search-observatory:not(#p5s#p5s#p5s) .search-result-grid > .search-result-card:nth-child(3n + 3 of .search-result-card):not(:has(~ .search-result-card)) {
+    grid-column: 1 / -1;
+  }
+
+  html body .world.search-page.search-observatory:not(#p5s#p5s#p5s) .search-result-grid > .search-result-card:nth-child(3n + 4 of .search-result-card):not(:has(~ .search-result-card)) {
+    grid-column: span 2;
+  }
+
+  html body .world.search-page.search-observatory:not(#p5s#p5s#p5s) .search-result-grid > :is(.search-more-option, .search-more) {
+    grid-column: 1 / -1;
+  }
+}
+
+@media (forced-colors: active) {
+  html body .world.search-page.search-observatory:not(#p5s#p5s#p5s) .dxl-art[data-sigil] > b {
+    display: block;
+  }
+
+  html body .world.search-page.search-observatory:not(#p5s#p5s#p5s) .dxl-art[data-sigil] > img.dxl-sigil {
+    display: none;
+  }
+}
