@@ -5355,3 +5355,18 @@ html[data-family="dossier"]:not(#p3):not(#p3)
     line-height: 1.45;
   }
 }
+
+/* The narrowest phones: a cell is about 123px, so a value set at 14px keeps
+   an eight-character run such as （性自認は女性。 on one line instead of
+   leaving its full stop alone on the next. */
+@media (max-width: 359px) {
+  html[data-family="dossier"]:not(#p3):not(#p3):not(#p3):not(#p3)
+    body
+    main.manager-page.manager-page:not(.is-sovereign)
+    #dossier-profile
+    .manager-facts.manager-facts
+    > div
+    > dd {
+    font-size: 14px;
+  }
+}
