@@ -2985,7 +2985,7 @@ function RiderRouteDive({
         <>
           <CineLayers scene={scene} />
           <span className="archive-dive-space" aria-hidden="true" />
-          <TeloborosStillStage />
+          <TeloborosStillStage phase={phase} />
         </>
       ) : IllusionculumEntrySequence && illusionculumPlayback ? (
         <>

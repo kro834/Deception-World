@@ -1,4 +1,4 @@
-import type { CSSProperties } from "react";
+import { useEffect, useRef, type CSSProperties } from "react";
 
 /* REXONANCE SAGA S-QUASAR — the loading screen on the still tiers (reduced
    motion, economy, forced colours; owner, 2026-12-04). The route gate
@@ -38,9 +38,37 @@ const TELOBOROS_STILL_RINGS = [
   [96, 0.4, 0.3],
 ] as const;
 
-export function TeloborosStillStage() {
+/** Under reduced motion the site's sheets stop every CSS animation, so the
+ * gate's own opacity shutter cut: dark in one frame, the page in one frame
+ * a moment later. A crossfade is not motion: here the cover comes up and
+ * gives way as economy's does, by opacity alone (one small animation on the
+ * gate, S-Quasar's still cover only). */
+function useStillCrossfade(phase: string) {
+  const ref = useRef<HTMLSpanElement>(null);
+  useEffect(() => {
+    const gate = ref.current?.closest<HTMLElement>(".load-gate");
+    if (!gate || !window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    const revealing = phase === "revealing";
+    const length = Number.parseFloat(gate.style.getPropertyValue(revealing ? "--dwc-reveal" : "--dwc-cover"));
+    let fade: Animation | null = null;
+    try {
+      fade = gate.animate([{ opacity: revealing ? 1 : 0 }, { opacity: revealing ? 0 : 1 }], {
+        duration: length > 0 ? length : revealing ? 160 : 100,
+        easing: "ease-out",
+        fill: "both",
+      });
+    } catch {
+      fade = null;
+    }
+    return () => fade?.cancel();
+  }, [phase]);
+  return ref;
+}
+
+export function TeloborosStillStage({ phase }: { phase: string }) {
+  const ref = useStillCrossfade(phase);
   return (
-    <span aria-hidden="true" style={TELOBOROS_STILL_STAGE}>
+    <span ref={ref} aria-hidden="true" style={TELOBOROS_STILL_STAGE}>
       <svg viewBox="-100 -100 200 200" style={TELOBOROS_STILL_PLANE} fill="none" focusable="false">
         <defs>
           <linearGradient id="tbe-still-doppler" gradientUnits="userSpaceOnUse" x1="-100" y1="0" x2="100" y2="0">

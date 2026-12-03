@@ -276,12 +276,15 @@ test("nothing but the calls is written on the cover, and the still tiers are wor
   assert.ok(Number(sequence.match(/const ARRIVAL_WAIT_MS = (\d+);/)[1]) <= 200);
   // Reduced motion and economy: the still plane instead of the generic dive's mark and captions.
   const gate = read("src/components/load-gate.tsx");
-  assert.match(gate, /\) : variant === "teloboros" \? \([\s\S]{0,400}<TeloborosStillStage \/>/);
+  assert.match(gate, /\) : variant === "teloboros" \? \([\s\S]{0,400}<TeloborosStillStage phase=\{phase\} \/>/);
   assert.match(gate, /style=\{metaUnitas \|\| extreme \|\| variant === "teloboros" \? DIVE_STATUS_HIDDEN : undefined\}/);
   assert.match(gate, /import \{ TeloborosStillStage \} from "@\/components\/teloboros-saga\/teloboros-entry-still";/);
   const still = read("src/components/teloboros-saga/teloboros-entry-still.tsx");
-  assert.match(still, /<span aria-hidden="true" style=\{TELOBOROS_STILL_STAGE\}>/);
-  assert.ok(!/<text|animate|>[^<>{}\s][^<>{}]*</.test(still));
+  assert.match(still, /<span ref=\{ref\} aria-hidden="true" style=\{TELOBOROS_STILL_STAGE\}>/);
+  assert.ok(!/<text|<animate|>[^<>{}\s][^<>{}]*</.test(still.slice(still.indexOf("export function TeloborosStillStage"))));
+  // Reduced motion: the cover crossfades (opacity only) instead of cutting.
+  assert.match(still, /window\.matchMedia\("\(prefers-reduced-motion: reduce\)"\)\.matches\) return;/);
+  assert.match(still, /gate\.animate\(\[\{ opacity: revealing \? 1 : 0 \}, \{ opacity: revealing \? 0 : 1 \}\]/);
 });
 
 // Owner (2026-12-03): 「ウルトラへは宇宙の星々が集合する様なかっこいい壮大なエフェクトで」.
