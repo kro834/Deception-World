@@ -1,4 +1,6 @@
 import {
+  TELOBOROS_RX_DRIVER_STANDIN,
+  TELOBOROS_RX_FACE_GLOW,
   TELOBOROS_RX_FIGURE,
   TELOBOROS_RX_MARKS,
   TELOBOROS_RX_SIZE,
@@ -36,6 +38,9 @@ import type {
   CrescendoFrame,
   CrescendoTier,
 } from "../../lib/teloboros-suit-crescendo.ts";
+import type { SkinCells, SkinField, SkinFrame, SkinRenderer } from "../../lib/teloboros-suit-skin.ts";
+import { TELOBOROS_SKIN_REACH } from "../../lib/teloboros-suit-skin-marks.ts";
+import type { TeloborosScrollSwarm } from "../../lib/teloboros-scroll-swarm.ts";
 
 /* S-QUASAR SURGE LAYER — S-Quasar's own copy of the surge parts of Rexonance's
    layer component (owner, 2026-12-03: 「レクソナンスのアニメーションに使われて
@@ -69,10 +74,21 @@ import type {
      the second: when the chain's ウルトラ follows (its gathering stars are
      that light), and when the reader scrubs back and forth over it.
 
-   Not carried over (Rexonance's own): its WebGL skin and the skin's cells
-   and retract, the scroll swarm, the entry's seat cells and camera, the form
-   burst, the leave. S-Quasar's armour is the engine's nanite skin and its
-   change of form is the gathering stars (teloboros-ultra-stars.ts).
+   Round 2 (owner, 2026-12-04; from the same source file AT COMMIT 5012090e:
+   its mountSkin and the skin's part of its scroll frame): on the page's
+   #assembly the armour grows as the skin, S-Quasar's copy of Rexonance's
+   WebGL skin (teloboros-suit-skin.ts), on a figure-sized canvas over the
+   engine's, which stands down (its opacity, never its clock) while the skin
+   grows and is whole again under it before it fades. The skin's chunk and
+   its field are fetched by the page's scene only (`skin: true`), in full
+   motion; without WebGL, or if anything is late or fails, the engine's own
+   nanite skin plays as before. While the skin is live the surge's scans,
+   swarm and locks are timed by the skin's own reach over each plate
+   (teloboros-suit-skin-marks.ts), so they meet the front they belong to.
+
+   Not carried over (Rexonance's own): the entry's seat cells and camera,
+   the form burst. S-Quasar's change of form is the gathering stars
+   (teloboros-ultra-stars.ts).
 
    Decorative: aria-hidden canvases that never take input. Full motion only:
    the still tiers never mount it. */
@@ -329,6 +345,12 @@ export type TeloborosSurgeOptions = {
   /** Something of the layer arrived after its first frame (the crescendo,
    * the lines): the scene draws its playhead again. */
   onChange?: () => void;
+  /** The armour grows as the WebGL skin (the page's scene only: its frame
+   * holds a canvas.tbs-skin after the engine's canvas). */
+  skin?: boolean;
+  /** The fire's cooled fragments return as flocks that dock along the
+   * plates' edges (teloboros-scroll-swarm.ts; the page's scene only). */
+  flocks?: boolean;
 };
 
 export type TeloborosSurgeLayer = {
@@ -347,8 +369,145 @@ export type TeloborosSurgeLayer = {
   /** The layer comes up over `ms` (opacity, on the compositor): one that
    * joined a scene already under way. */
   appear(ms: number): void;
+  /** The leave (the source's retract; the one play on a clock of its own,
+   * about 1.6 s): over the finished マックス, with the skin in hand, the
+   * build's reverse plays on the skin's canvas — the lights out, the face
+   * open, the helmet down, the armour drawn back to the core — and `end`
+   * is called with true when the bare body stands. A scene frame at
+   * another playhead calls it off (`end(false)`). False, and nothing
+   * played, where it cannot (no skin, another form's art at the end). */
+  leave(end: (completed: boolean) => void): boolean;
   dispose(): void;
 };
+
+/* -- the skin (S-Quasar's copy of the source's mountSkin) -- */
+type SkinLib = typeof import("../../lib/teloboros-suit-skin.ts");
+type Skin = {
+  lib: SkinLib;
+  renderer: SkinRenderer;
+  field: SkinField;
+  frame: SkinFrame;
+  ratio: number;
+  /** The cells the front takes in from the air (SkinCells). */
+  cells: SkinCells;
+};
+/** The surge canvases' reach about the core, as the cells' bounds. */
+const CELL_BOUNDS = new Float32Array(4);
+const cellBounds = (layers: { reachX: number; reachUp: number; reachDown: number }) => {
+  const [x, y] = TELOBOROS_RX_MARKS.core;
+  CELL_BOUNDS[0] = x - layers.reachX;
+  CELL_BOUNDS[1] = y - layers.reachUp;
+  CELL_BOUNDS[2] = x + layers.reachX;
+  CELL_BOUNDS[3] = y + layers.reachDown;
+  return CELL_BOUNDS;
+};
+/** The reactor's disc (the quasar core's own outline), figure px. */
+const REACTOR_DISC = 42;
+/** The eyes' box, from their outline. */
+const EYES = (() => {
+  const xs = TELOBOROS_RX_FACE_GLOW.map(([x]) => x);
+  const ys = TELOBOROS_RX_FACE_GLOW.map(([, y]) => y);
+  return [Math.min(...xs), Math.min(...ys), Math.max(...xs), Math.max(...ys)] as const;
+})();
+/** Loads the skin for a canvas (the page's scene: the engine's canvas also
+ * carries the undersuit and the driver, so the skin draws them itself while
+ * that canvas stands down). Returns its canceller. */
+function mountSkin(canvas: HTMLCanvasElement, ready: (skin: Skin | null) => void) {
+  let cancelled = false;
+  let renderer: SkinRenderer | null = null;
+  void (async (): Promise<Skin | null> => {
+    const lib = await import("../../lib/teloboros-suit-skin.ts");
+    const budget = lib.skinBudget();
+    if (cancelled || !budget) return null;
+    const [art, fieldPicture, under, driver] = await Promise.all([
+      figure(),
+      picture(lib.TELOBOROS_SKIN_FIELD),
+      undersuit(),
+      picture(TELOBOROS_RX_DRIVER_STANDIN),
+    ]);
+    if (cancelled || !art || !fieldPicture || !driver || !under) return null;
+    const { width, height } = TELOBOROS_RX_SIZE;
+    // The field's pixels, for the droplets' and the flocks' samples.
+    const scratch = document.createElement("canvas");
+    scratch.width = fieldPicture.naturalWidth;
+    scratch.height = fieldPicture.naturalHeight;
+    const context = scratch.getContext("2d", { willReadFrequently: true });
+    if (!context) return null;
+    context.drawImage(fieldPicture, 0, 0);
+    const pixels = context.getImageData(0, 0, scratch.width, scratch.height);
+    // A driver cell already belongs to the finished belt: no target there.
+    context.clearRect(0, 0, scratch.width, scratch.height);
+    context.drawImage(driver, 0, 0, scratch.width, scratch.height);
+    const driverMask = context.getImageData(0, 0, scratch.width, scratch.height).data;
+    for (let i = 3; i < driverMask.length; i += 4) if (driverMask[i]) pixels.data[i - 1] = 0;
+    const field = lib.skinSamples(pixels.data, scratch.width, scratch.height, budget.samples);
+    // The base carries the belt: its own silhouette shows through the shell.
+    scratch.width = art.naturalWidth;
+    scratch.height = art.naturalHeight;
+    context.drawImage(art, 0, 0);
+    context.globalCompositeOperation = "destination-out";
+    context.drawImage(driver, 0, 0, scratch.width, scratch.height);
+    const base = document.createElement("canvas");
+    base.width = width;
+    base.height = height;
+    const paint = base.getContext("2d");
+    paint?.drawImage(under, 0, 0, width, height);
+    paint?.drawImage(driver, 0, 0, width, height);
+    // A breath between the pixel work and the shader's compile.
+    await new Promise((resolve) => window.setTimeout(resolve, 0));
+    if (cancelled) return null;
+    renderer = lib.SkinRenderer.create(
+      canvas,
+      {
+        art: scratch,
+        base,
+        field: fieldPicture,
+        fieldSize: [field.w, field.h],
+        eyes: EYES,
+        reactor: [TELOBOROS_RX_MARKS.core[0], TELOBOROS_RX_MARKS.core[1], REACTOR_DISC],
+        seat: null,
+      },
+      [width, height],
+    );
+    scratch.width = scratch.height = 0;
+    base.width = base.height = 0;
+    if (!renderer) return null;
+    if (cancelled) {
+      renderer.dispose();
+      renderer = null;
+      return null;
+    }
+    return {
+      lib,
+      renderer,
+      field,
+      frame: lib.createSkinFrame(),
+      ratio: budget.ratio,
+      cells: new lib.SkinCells(
+        budget.large,
+        budget.fine,
+        lib.buildSkinCellSheet((w, h) => {
+          const sheet = document.createElement("canvas");
+          sheet.width = w;
+          sheet.height = h;
+          return sheet;
+        }),
+        width / field.w,
+        [width, height],
+      ),
+    };
+  })().then(ready, () => ready(null));
+  return () => {
+    cancelled = true;
+    renderer?.dispose();
+    renderer = null;
+  };
+}
+
+/** The flocks' flight in the scene's progress (teloboros-scroll-swarm.ts:
+ * from the fire's cooling fragments to the seal). */
+const FLOCKS_FROM = REXONANCE_SCROLL_FLAME.start;
+const FLOCKS_TO = 0.86;
 
 /** A scrub that re-enters the completion within this long of its last large
  * light plays it without that light (the flash rule: one a second). */
@@ -384,13 +543,57 @@ export function mountTeloborosSurge(
   const tier = surgeTier();
   let engine: SurgeEngine | null = new SurgeEngine(back, front, tier);
   const frame = createSurgeFrame();
-  // The cascade on the scene's clock.
-  const pieceWindows = scrollPieceWindows();
-  const windows = scrollWindows(pieceWindows);
+  // The cascade on the scene's clock: the engine's own (its nanite skin's),
+  // and, once the WebGL skin is live, that skin's reach over each plate.
   const toMs = (values: Float32Array) => Float64Array.from(values, (at) => (at >= 0 ? options.msAt(at) : -1));
-  const lockMs = toMs(scrollLocks(pieceWindows));
-  const fitMs = toMs(scrollFits(pieceWindows));
+  const timingOf = (pieceWindows: Float32Array) => ({
+    pieceWindows,
+    windows: scrollWindows(pieceWindows),
+    lockMs: toMs(scrollLocks(pieceWindows)),
+    fitMs: toMs(scrollFits(pieceWindows)),
+  });
+  const classicTiming = timingOf(scrollPieceWindows());
+  let skinTiming: typeof classicTiming | null = null;
   const finalMs = options.msAt(SURGE_BEATS.light);
+  // The skin, on demand (the page's scene, full motion).
+  const skinCanvas = options.skin ? frameBox.querySelector<HTMLCanvasElement>("canvas.tbs-skin") : null;
+  const classicLayers = options.skin
+    ? frameBox.querySelectorAll<HTMLElement>(":scope > :is(.rzn-canvas, .rzn-field)")
+    : null;
+  let skin: Skin | null = null;
+  let skinShown = false;
+  let classicShown = "";
+  const showClassic = (value: number) => {
+    const next = value >= 0.999 ? "" : value.toFixed(3);
+    if (next === classicShown || !classicLayers) return;
+    classicShown = next;
+    for (const element of classicLayers) {
+      element.style.opacity = next;
+      element.style.transition = next ? "none" : "";
+    }
+  };
+  let dropSkin = () => {};
+  // The leave in play: its frame request, its start and who asked.
+  let leaveRaf = 0;
+  let leaveFrom = 0;
+  let leaveEnd: ((completed: boolean) => void) | null = null;
+  const endLeave = (completed: boolean) => {
+    const end = leaveEnd;
+    if (!end) return;
+    leaveEnd = null;
+    if (leaveRaf) cancelAnimationFrame(leaveRaf);
+    leaveRaf = 0;
+    skin?.cells.clear();
+    end(completed);
+  };
+  // The flocks, on demand (the page's scene, full motion).
+  let flocks: TeloborosScrollSwarm | null = null;
+  let flocksSettled = !options.flocks;
+  const bindFlocks = () => {
+    if (!flocks || !skin) return;
+    const { field, lib } = skin;
+    flocks.bindSkin(field, (value, head) => lib.skinReach(lib.SKIN_SCROLL, value, head));
+  };
   let crescendo: Crescendo | null = null;
   let gone = false;
   hold();
@@ -404,13 +607,16 @@ export function mountTeloborosSurge(
   // armour's lines, the silhouette, the fire's body field) — the playhead's
   // frame is final.
   let crescendoSettled = false;
+  let skinSettled = !options.skin;
   let figureSettled = false;
   let fireSettled = false;
   let pendingArt = false;
   const arrived = () => {
     if (gone) return;
     host.dataset.tbsSurge =
-      crescendoSettled && figureSettled && fireSettled && !pendingArt ? "ready" : "live";
+      crescendoSettled && skinSettled && flocksSettled && figureSettled && fireSettled && !pendingArt
+        ? "ready"
+        : "live";
     options.onChange?.();
   };
   const takeArt = (art: CrescendoArt | null) => {
@@ -467,6 +673,54 @@ export function mountTeloborosSurge(
     },
   );
 
+  if (skinCanvas) {
+    Object.assign(skinCanvas.style, {
+      position: "absolute",
+      pointerEvents: "none",
+      left: "0",
+      top: "0",
+      width: "100%",
+      height: "100%",
+      maxWidth: "none",
+    });
+    dropSkin = mountSkin(skinCanvas, (made) => {
+      if (gone) return;
+      skinSettled = true;
+      if (!made) return arrived();
+      const { lib } = made;
+      const pieces = surgePieces();
+      const reach = new Float32Array(pieces.length * 2);
+      pieces.forEach((piece, n) => {
+        const [lo, hi, head] = TELOBOROS_SKIN_REACH[piece.id] ?? [0, 1, 0];
+        const from = lib.skinReach(lib.SKIN_SCROLL, lo, head === 1);
+        // (Set a few bands behind the lip: the plate is armour then.)
+        const to = lib.skinReach(lib.SKIN_SCROLL, hi + lib.SKIN_BAND * 3, head === 1);
+        reach[n * 2] = from;
+        reach[n * 2 + 1] = Math.max(from + 0.01, to);
+      });
+      skinTiming = timingOf(reach);
+      skin = made;
+      bindFlocks();
+      host.dataset.tbsSkin = "live";
+      arrived();
+    });
+  } else if (options.skin) skinSettled = true;
+
+  if (options.flocks)
+    void import("../../lib/teloboros-scroll-swarm.ts").then(
+      ({ TeloborosScrollSwarm }) => {
+        flocksSettled = true;
+        if (gone) return;
+        flocks = new TeloborosScrollSwarm(tier.name, surgePieces(), classicTiming.pieceWindows);
+        bindFlocks();
+        arrived();
+      },
+      () => {
+        flocksSettled = true;
+        arrived();
+      },
+    );
+
   /* -- draw passes: allocation-free from here -- */
   const measure = () => {
     if (size || !engine) return;
@@ -484,9 +738,39 @@ export function mountTeloborosSurge(
   };
   const draw = (q: number, at?: number, presence = 1) => {
     if (gone || !engine) return;
+    if (leaveEnd) {
+      // The leave holds the canvases over the finished suit; the reader's
+      // own move (a scrub, a scroll) calls it off and the scene is theirs.
+      if (q >= 0.999) return;
+      endLeave(false);
+    }
     measure();
     if (!size) return;
     const ms = at === undefined ? options.msAt(q) : at;
+    // The skin at this playhead (closed-form: it scrubs both ways; its
+    // grain's clock is the playhead's own).
+    const grown = skin && skinTiming && !skin.renderer.lost ? skin : null;
+    const growing = grown ? grown.lib.skinFrame(grown.frame, grown.lib.SKIN_SCROLL, q) : null;
+    if (grown && growing && growing.on) {
+      const width = frameBox.clientWidth;
+      grown.renderer.resize(
+        width,
+        (width * TELOBOROS_RX_SIZE.height) / TELOBOROS_RX_SIZE.width,
+        globalThis.devicePixelRatio || 1,
+        grown.ratio,
+        1,
+      );
+      grown.renderer.render(growing, ms / 1000, 1);
+      skinShown = true;
+      showClassic(growing.classic);
+    } else {
+      if (skinShown) {
+        skinShown = false;
+        skin?.renderer.clear();
+      }
+      showClassic(1);
+    }
+    const { windows, pieceWindows, lockMs, fitMs } = grown && skinTiming ? skinTiming : classicTiming;
     scrollSurgeFrame(frame, q, ms, windows, pieceWindows, lockMs);
     engine.quiet = presence <= 0;
     frame.swarm *= presence < 1 ? Math.max(0, presence) : 1;
@@ -524,12 +808,47 @@ export function mountTeloborosSurge(
     // playhead clock.
     const flamePhase = (q - REXONANCE_SCROLL_FLAME.start) / REXONANCE_SCROLL_FLAME.span;
     const flame = naniteFlameEnvelope(flamePhase);
-    if (flame <= 0 && !surgeLive(frame) && !(pass && made && made.lib.crescendoBusy(pass))) {
+    // The skin's cells gather in the air before its front starts and none is
+    // left after the light.
+    const celled =
+      grown !== null && q > grown.lib.SKIN_SCROLL.cells.from[0] - 0.01 && q < grown.lib.SKIN_SCROLL.light;
+    // (The flocks fly from the fire's cooling to the last plate's seat.)
+    const flocking = flocks !== null && q > FLOCKS_FROM && q < FLOCKS_TO;
+    if (flame <= 0 && !surgeLive(frame) && !celled && !flocking && !(pass && made && made.lib.crescendoBusy(pass))) {
       engine.clear();
       return;
     }
     engine.draw(frame);
     const layers = engine.layers();
+    if (grown && growing && celled && layers) {
+      // The cells the front takes in, then the droplets at its lip: both on
+      // the playhead's own clock (the same playhead, the same frame).
+      grown.cells.draw(
+        layers.back,
+        layers.front,
+        grown.field,
+        grown.lib.SKIN_SCROLL,
+        q,
+        ms,
+        layers.scale,
+        grown.renderer.hex,
+        cellBounds(layers),
+        1,
+        1,
+        layers.ratio,
+      );
+      if (growing.shell)
+        grown.lib.drawSkinDroplets(
+          layers.front,
+          grown.field,
+          growing,
+          TELOBOROS_RX_SIZE.width / grown.field.w,
+          ms,
+          1 / Math.max(0.05, layers.scale * layers.ratio),
+        );
+      layers.back.globalCompositeOperation = "source-over";
+      layers.front.globalCompositeOperation = "source-over";
+    }
     if (flame > 0 && layers) {
       const clock = q * 12;
       drawBodyFlame(layers.back, TELOBOROS_RX_SIZE, flame, clock, 1, "back", flamePhase, 0);
@@ -537,8 +856,68 @@ export function mountTeloborosSurge(
       drawBodyFlame(layers.front, TELOBOROS_RX_SIZE, flame, clock, 1, "front", flamePhase, 0);
     }
     if (pass && made && layers) made.engine.draw(layers, pass);
+    if (flocks && flocking && layers) {
+      flocks.draw(layers.back, layers.front, q, grown !== null, layers.scale, presence, layers.ratio);
+      layers.back.globalCompositeOperation = "source-over";
+      layers.front.globalCompositeOperation = "source-over";
+    }
   };
   /* -- end of the draw passes -- */
+
+  // The leave's own frames (the one clock of its own: wall time, about
+  // 1.6 s). Nothing is allocated in one of them either.
+  const leaveTick = (now: number) => {
+    leaveRaf = 0;
+    const grown = skin;
+    if (gone || !engine || !leaveEnd || !grown || grown.renderer.lost) return endLeave(true);
+    const ms = now - leaveFrom;
+    const leaving = grown.lib.skinRetractFrame(grown.frame, ms);
+    const width = frameBox.clientWidth;
+    grown.renderer.resize(
+      width,
+      (width * TELOBOROS_RX_SIZE.height) / TELOBOROS_RX_SIZE.width,
+      globalThis.devicePixelRatio || 1,
+      grown.ratio,
+      1,
+    );
+    grown.renderer.render(leaving, now / 1000, 1);
+    skinShown = true;
+    showClassic(0);
+    // The surge's own passes stand down; its canvases carry the cells the
+    // retract sheds and the droplets drawn back to the core.
+    engine.quiet = true;
+    engine.draw(frame);
+    const layers = engine.layers();
+    if (layers) {
+      grown.cells.draw(
+        layers.back,
+        layers.front,
+        grown.field,
+        null,
+        ms,
+        now,
+        layers.scale,
+        grown.renderer.hex,
+        cellBounds(layers),
+        1,
+        1,
+        layers.ratio,
+      );
+      if (leaving.shell)
+        grown.lib.drawSkinDroplets(
+          layers.front,
+          grown.field,
+          leaving,
+          TELOBOROS_RX_SIZE.width / grown.field.w,
+          now,
+          1 / Math.max(0.05, layers.scale * layers.ratio),
+        );
+      layers.back.globalCompositeOperation = "source-over";
+      layers.front.globalCompositeOperation = "source-over";
+    }
+    if (ms < grown.lib.SKIN_RETRACT_MS) leaveRaf = requestAnimationFrame(leaveTick);
+    else endLeave(true);
+  };
 
   return {
     draw,
@@ -553,6 +932,17 @@ export function mountTeloborosSurge(
       for (const canvas of [back, front])
         canvas.animate([{ opacity: 0 }, { opacity: 1 }], { duration: Math.max(0, ms), easing: "ease-out" });
     },
+    leave(end) {
+      const form = host.dataset.form;
+      if (gone || leaveEnd || !engine || !skin || !skinTiming || skin.renderer.lost) return false;
+      if (form !== undefined && form !== "standard") return false;
+      measure();
+      if (!size) return false;
+      leaveEnd = end;
+      leaveFrom = performance.now();
+      leaveRaf = requestAnimationFrame(leaveTick);
+      return true;
+    },
     fade(ms) {
       if (gone) return;
       back.style.transition = front.style.transition = `opacity ${Math.max(0, ms)}ms linear`;
@@ -560,10 +950,16 @@ export function mountTeloborosSurge(
     },
     dispose() {
       if (gone) return;
+      endLeave(false);
       gone = true;
       delete host.dataset.tbsSurge;
+      delete host.dataset.tbsSkin;
       crescendo?.engine.dispose();
       crescendo = null;
+      dropSkin();
+      skin = null;
+      flocks = null;
+      showClassic(1);
       engine?.dispose();
       drop();
       engine = null;

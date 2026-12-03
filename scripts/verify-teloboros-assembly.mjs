@@ -111,6 +111,7 @@ for (const [name, engine, width, height] of [["chrome", chromium, 320, 568], ["w
       }, value);
     }
     const completed = [];
+    const skinLive = new Set();
     for (const form of ["max", "ultra"]) {
       await stage.locator('[data-assembly-form="' + form + '"]').click();
       await page.waitForSelector('#assembly[data-form="' + form + '"][data-render=canvas]');
@@ -123,6 +124,12 @@ for (const [name, engine, width, height] of [["chrome", chromium, 320, 568], ["w
         end = await frameAt(1000);
       }
       // The art-exact end: at rest at 100 % the owner's own picture is what shows.
+      // (It takes over once it is decoded, and the scene's own last frame
+      // goes out over 120 ms above it: the figure is never absent.)
+      await page.waitForFunction(() => {
+        const section = document.querySelector("#assembly");
+        return section.dataset.end === "true" && getComputedStyle(section.querySelector(".tb-assembly__engine")).opacity === "0";
+      }, null, { timeout: 5000 });
       const still = await stage.locator(".tb-assembly__still").evaluate(img => ({
         src: new URL(img.currentSrc || img.src).pathname, width: img.naturalWidth, height: img.naturalHeight,
         opacity: getComputedStyle(img).opacity, ended: img.closest("#assembly").dataset.end,
@@ -147,8 +154,27 @@ for (const [name, engine, width, height] of [["chrome", chromium, 320, 568], ["w
       assert.ok(fire.every(canvas => canvas.width > 0 && !canvas.blank), name + " S-Quasar's fire burns on both canvases");
       const surge = await layerAt(490);
       assert.ok(!surge[1].blank, name + " the surge plays over the build");
+      // The skin (S-Quasar's copy of Rexonance's WebGL skin, round 2): where
+      // it is live it grows the armour on its own canvas and the engine's
+      // canvas stands down under it; it is gone, and the engine's canvas
+      // whole again, before the light.
+      const skinState = () => stage.locator(".tb-assembly__engine").evaluate(host => ({
+        live: host.dataset.tbsSkin ?? "",
+        classic: host.querySelector(".rzn-canvas").style.opacity,
+        backing: host.querySelector("canvas.tbs-skin")?.width ?? -1,
+      }));
+      const growing = await skinState();
+      assert.notEqual(growing.backing, -1, name + " the skin's canvas is in the frame");
+      skinLive.add(growing.live);
+      if (growing.live) {
+        assert.equal(growing.classic, "0", name + " the engine's canvas stands down under the skin");
+        assert.ok(growing.backing > 0, name + " the skin's canvas is drawn");
+      } else assert.equal(growing.classic, "", name + " without the skin the engine's own suit-up shows");
       const ended = await layerAt(1000);
       assert.ok(ended.every(canvas => canvas.blank), name + " nothing of the layer on the owner's art");
+      assert.equal((await skinState()).classic, "", name + " the engine's canvas is whole again at the end");
+      await layerAt(880);
+      assert.equal((await skinState()).classic, "", name + " the skin has handed back before the light");
       await layerAt(905);
       await layerAt(300);
       assert.deepEqual((await layerAt(490)).map(canvas => canvas.pixels), surge.map(canvas => canvas.pixels), name + " reversible surge");
@@ -213,7 +239,7 @@ for (const [name, engine, width, height] of [["chrome", chromium, 320, 568], ["w
     await staticPage.mouse.click(target.x + target.width / 2, target.y + target.height / 2);
     assert.ok(await alternate.locator("img").isVisible(), name + " static alternate form");
     await staticPage.close();
-    console.log(name + " passed: pinned controls, both forms, art-exact end, close-up return, engine pixel reversal both ways, the engine's own suit, no cell atlas and static document");
+    console.log(name + " passed: pinned controls, both forms, art-exact end, close-up return, engine pixel reversal both ways, the engine's own suit, no cell atlas and static document; skin " + ([...skinLive].join("/") || "not live"));
   } finally {
     await browser.close();
   }

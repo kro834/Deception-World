@@ -90,6 +90,14 @@ html[data-mode="world"]:not([data-loading]):not([data-dialog-open]):not([data-ra
 }
 .tb-assembly[data-enhanced="true"]:not([data-reduced="true"]):not([data-end]) .tb-assembly__engine { opacity: 1; }
 .tb-assembly[data-enhanced="true"]:not([data-reduced="true"]):not([data-end]) .tb-assembly__still { opacity: 0; }
+/* The hand-over at the end: the owner's picture is up at once under the
+   scene's own last frame, which goes out over a few frames — the figure is
+   never absent between the two. (Leaving the end, the scene is back at once.) */
+.tb-assembly[data-enhanced="true"][data-end]:not([data-reduced="true"]):not([data-leaving]) .tb-assembly__engine { transition: opacity 120ms linear; }
+/* The suit leaves (「もう一度再生」 over the finished suit): the scene's own box
+   shows the retract over the place of the owner's art, which stands aside. */
+.tb-assembly[data-enhanced="true"][data-leaving]:not([data-reduced="true"]) .tb-assembly__engine { opacity: 1; }
+.tb-assembly[data-enhanced="true"][data-leaving]:not([data-reduced="true"]) .tb-assembly__still { opacity: 0; }
 /* An engine that could not load (or never answered): the owner's art. */
 .tb-assembly[data-enhanced="true"]:has(.tb-assembly__engine[data-rzn-load="error"]) .tb-assembly__still { opacity: 1; }
 .tb-assembly[data-enhanced="true"]:has(.tb-assembly__engine[data-rzn-load="error"]) .tb-assembly__engine { opacity: 0; }

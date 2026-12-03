@@ -57,6 +57,8 @@ export function TeloborosAssembly({ form, onFormChange }: { form: AssemblyForm; 
                   <img className="rzn-under" src={TELOBOROS_RX_UNDERSUIT} alt="" width={TELOBOROS_RX_SIZE.width} height={TELOBOROS_RX_SIZE.height} loading="lazy" decoding="async" />
                   <img className="rzn-driver-standin" src={TELOBOROS_RX_DRIVER_STANDIN} alt="" width={TELOBOROS_RX_SIZE.width} height={TELOBOROS_RX_SIZE.height} loading="lazy" decoding="async" />
                   <canvas id={`${id}-canvas`} className="rzn-canvas" width={0} height={0} />
+                  {/* The armour grown as the skin (teloboros-suit-skin.ts), over the engine's canvas. */}
+                  <canvas className="tbs-skin" width={0} height={0} />
                   {/* …and in front of it. */}
                   <canvas className="tbs-surge is-front" width={0} height={0} />
                 </div>
