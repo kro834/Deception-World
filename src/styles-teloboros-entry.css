@@ -59,36 +59,26 @@ html body .load-gate.is-teloboros-dive.is-teloboros-calls {
   --rzn-fig-w: 1;
   --rzn-fig-b: 0.0001;
   --rzn-fig-x: 0.5;
-  display: none;
 }
-.tbe-engine[data-rzn-state="live"] .rzn-canvas {
-  display: block;
-}
-.tbe-engine[data-rzn-state="live"][data-rzn-arming="under"] :is(.rzn-canvas, .rzn-field) {
-  opacity: 0;
-}
-.tbe-engine :is(.rzn-under, .rzn-driver-standin) {
-  display: none;
-}
+/* The stand-ins (the undersuit, the driver worn) show from the first frame
+   and stay under the live canvas until it has drawn and faded in (as
+   Rexonance's hand-over, styles-rexonance-zenith.css): the driver never
+   leaves the body for a frame. */
 .tbe-engine .rzn-under {
   opacity: 0.3;
 }
-.tbe-engine:is(:not([data-rzn-state="live"]), [data-rzn-arming="under"]) :is(.rzn-under, .rzn-driver-standin) {
-  display: block;
+.tbe-engine :is(.rzn-canvas, .rzn-field) {
+  opacity: 0;
 }
-/* The hand-over (as Rexonance's, styles-rexonance-zenith.css): the live
-   canvas fades in over the stand-ins, which stay under it until it is
-   whole — the driver never leaves the body for a frame. */
-.tbe-engine[data-rzn-state="live"]:not([data-rzn-arming]) :is(.rzn-canvas, .rzn-field) {
+.tbe-engine[data-rzn-state="live"][data-rzn-drawn-at]:not([data-rzn-arming]) :is(.rzn-canvas, .rzn-field) {
+  opacity: 1;
   transition: opacity 240ms cubic-bezier(0.2, 0.7, 0.2, 1);
 }
-.tbe-engine[data-rzn-state="live"]:not([data-rzn-arming]) .rzn-under {
-  display: block;
+.tbe-engine[data-rzn-state="live"][data-rzn-drawn-at]:not([data-rzn-arming]) .rzn-under {
   opacity: 0;
   transition: opacity 240ms cubic-bezier(0.2, 0.7, 0.2, 1);
 }
-.tbe-engine[data-rzn-state="live"]:not([data-rzn-arming]) .rzn-driver-standin {
-  display: block;
+.tbe-engine[data-rzn-state="live"][data-rzn-drawn-at]:not([data-rzn-arming]) .rzn-driver-standin {
   opacity: 0;
   transition: opacity 80ms linear 160ms;
 }

@@ -77,17 +77,14 @@ html[data-mode="world"]:not([data-loading]):not([data-dialog-open]):not([data-ra
 .tb-assembly__engine > .rzn-frame { position: absolute; inset: 0; }
 .tb-assembly__engine :is(.rzn-under, .rzn-driver-standin, .rzn-canvas, .rzn-field) { position: absolute; inset: 0; display: block; width: 100%; height: 100%; }
 .tb-assembly__engine .rzn-canvas { --rzn-fig-h: 1; --rzn-fig-w: 1; --rzn-fig-b: 0.0001; --rzn-fig-x: 0.5; }
-.tb-assembly__engine :is(.rzn-under, .rzn-driver-standin) { display: none; object-fit: contain; }
+/* The stand-ins (the undersuit, the driver worn) show until the live
+   canvas has drawn and faded in over them (as Rexonance's hand-over). */
+.tb-assembly__engine :is(.rzn-under, .rzn-driver-standin) { object-fit: contain; }
 .tb-assembly__engine .rzn-under { opacity: .24; }
-.tb-assembly__engine:is(:not([data-rzn-state="live"]), [data-rzn-arming="under"]) :is(.rzn-under, .rzn-driver-standin) { display: block; }
-.tb-assembly__engine .rzn-canvas { display: none; }
-.tb-assembly__engine[data-rzn-state="live"] .rzn-canvas { display: block; }
-.tb-assembly__engine[data-rzn-state="live"][data-rzn-arming="under"] :is(.rzn-canvas, .rzn-field) { opacity: 0; }
-/* The hand-over (as Rexonance's): the live canvas fades in over the
-   stand-ins, which stay under it until it is whole. */
-.tb-assembly__engine[data-rzn-state="live"]:not([data-rzn-arming]) :is(.rzn-canvas, .rzn-field) { transition: opacity 240ms cubic-bezier(.2, .7, .2, 1); }
-.tb-assembly__engine[data-rzn-state="live"]:not([data-rzn-arming]) .rzn-under { display: block; opacity: 0; transition: opacity 240ms cubic-bezier(.2, .7, .2, 1); }
-.tb-assembly__engine[data-rzn-state="live"]:not([data-rzn-arming]) .rzn-driver-standin { display: block; opacity: 0; transition: opacity 80ms linear 160ms; }
+.tb-assembly__engine :is(.rzn-canvas, .rzn-field) { opacity: 0; }
+.tb-assembly__engine[data-rzn-state="live"][data-rzn-drawn-at]:not([data-rzn-arming]) :is(.rzn-canvas, .rzn-field) { opacity: 1; transition: opacity 240ms cubic-bezier(.2, .7, .2, 1); }
+.tb-assembly__engine[data-rzn-state="live"][data-rzn-drawn-at]:not([data-rzn-arming]) .rzn-under { opacity: 0; transition: opacity 240ms cubic-bezier(.2, .7, .2, 1); }
+.tb-assembly__engine[data-rzn-state="live"][data-rzn-drawn-at]:not([data-rzn-arming]) .rzn-driver-standin { opacity: 0; transition: opacity 80ms linear 160ms; }
 @media (prefers-reduced-motion: reduce) {
   .tb-assembly__engine :is(.rzn-canvas, .rzn-field, .rzn-under, .rzn-driver-standin) { transition: none !important; }
 }
