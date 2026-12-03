@@ -8,6 +8,7 @@ import assemblyPhoneCss from "@/styles-teloboros-assembly-phone.css?url";
 import archiveCss from "@/styles-teloboros-archive.css?url";
 import finishersCss from "@/styles-teloboros-finishers.css?url";
 import editionCss from "@/styles-teloboros-edition.css?url";
+import stageCss from "@/styles-teloboros-stage.css?url";
 
 const title = "レクソナンスサーガ　エスクエーサー｜REXONANCE SAGA S-QUASAR — Deception World";
 const description =
@@ -35,6 +36,8 @@ export const Route = createFileRoute("/rexonance-saga-s-quasar")({
       // The edition (2026-12-02): the Rexonance type system and materials in
       // Teloboros' colours. Last of the page's sheets; it wins by order.
       { rel: "stylesheet", href: editionCss },
+      // The suit-up stage's own accretion disk (2026-12-04).
+      { rel: "stylesheet", href: stageCss },
       {
         rel: "preload",
         as: "image",
