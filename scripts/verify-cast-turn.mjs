@@ -238,6 +238,16 @@ const leafAngles = (page, scope) =>
     paused at `time` ms. */
 async function holdTurn(page, time) {
   for (let attempt = 0; attempt < 2; attempt += 1) {
+    // A real edge is always on screen when it is used.
+    await page.evaluate(() => {
+      const group = document.querySelector("#manager-archive .signal-array, .ep-cast");
+      const box = group?.getBoundingClientRect();
+      // An element screenshot taller than the screen can leave the page
+      // scrolled elsewhere (seen at 320 px): bring the group back, at once.
+      if (box && (box.top < -box.height / 2 || box.top > innerHeight - 40))
+        group.scrollIntoView({ block: "center", behavior: "instant" });
+    });
+    await page.waitForTimeout(900);
     await page.evaluate(() => document.querySelector("[data-turn-edge]")?.click());
     const live = await page
       .waitForFunction(() => document.querySelector("[data-turn-live]"), null, { timeout: 2500 })
@@ -974,13 +984,17 @@ async function sectionDossierHuman() {
 }
 
 async function sectionPerf() {
-  // A turn under a 4x slower CPU: no long task over 50 ms.
+  // A turn under a 4x slower CPU: no long task over 50 ms. Any click on the
+  // site wakes phrase-fit's full re-measure 180 ms later (a long task of its
+  // own, at baseline too), so the measured turn is started by the wrist
+  // (synthetic devicemotion) once an edge has armed it.
   const ctx = await context("p390");
   const page = await open(ctx, "/world", "perf p390 (4x CPU)");
   await toRing(page);
+  await page.evaluate(() => document.querySelector("[data-turn-edge]")?.click());
+  await waitSide(page, "rider");
+  await page.waitForTimeout(2000);
   const cdp = await ctx.newCDPSession(page);
-  await page.evaluate(() => document.querySelector("[data-turn-edge]")?.dispatchEvent(new PointerEvent("pointerover", { bubbles: true })));
-  await page.waitForTimeout(800);
   await cdp.send("Emulation.setCPUThrottlingRate", { rate: 4 });
   await page.evaluate(() => {
     window.__longTasks = [];
@@ -988,11 +1002,15 @@ async function sectionPerf() {
       for (const entry of list.getEntries()) window.__longTasks.push(Math.round(entry.duration));
     }).observe({ type: "longtask" });
   });
-  await page.waitForTimeout(400);
-  await page.evaluate(() => { window.__longTasks = []; document.querySelector("[data-turn-edge]")?.click(); });
-  await waitSide(page, "rider", 5000);
+  await page.waitForTimeout(600);
+  await page.evaluate(() => (window.__longTasks = []));
+  await roll(page, TURN_ROLL);
+  await waitSide(page, "human", 6000);
+  await page.waitForTimeout(300);
   const tasks = await page.evaluate(() => window.__longTasks);
+  const side = (await sideOf(page)).attr;
   await cdp.send("Emulation.setCPUThrottlingRate", { rate: 1 });
+  expect(side === "human", "perf p390: the turn ran (wrist, 4x CPU)");
   expect(tasks.every((t) => t <= 50), "perf p390: no long task over 50 ms during a turn at 4x CPU", tasks.join(","));
   await close(page);
   await ctx.close();

@@ -245,17 +245,37 @@ function decode(image: HTMLImageElement | null) {
   return typeof image.decode === "function" ? image.decode().catch(() => {}) : Promise.resolve();
 }
 
+type Crop = { position: string; transform: string; origin: string; filter: string };
+const crops = new WeakMap<HTMLImageElement, Crop>();
+
+/** A face's crop as drawn. Only a face that is laid out has its transform
+    resolved (display: none has none), so a shown face's crop is kept for
+    the turns in which it is the hidden one. */
+function cropOf(rest: HTMLImageElement): Crop | null {
+  if (!rest.getClientRects().length) return crops.get(rest) ?? null;
+  const style = getComputedStyle(rest);
+  const crop = {
+    position: style.objectPosition,
+    transform: style.transform,
+    origin: style.transformOrigin,
+    filter: style.filter,
+  };
+  crops.set(rest, crop);
+  return crop;
+}
+
 /** Give the halves the rest face's picture, crop and zoom: the face's
     object-position is the halves' background-position (cover in both), and
     its transform (a head crop's zoom, IV's 1.06) applies about the same
-    point of a box of the same size. Read while the card is live, when both
-    faces are laid out (a face under display: none has no transform). */
+    point of a box of the same size. Returns false when the face's crop is
+    not known yet (hidden since the page opened). */
 function copyFace(rest: HTMLImageElement | null, halves: HTMLElement[]) {
-  if (!rest || !halves.length) return;
+  if (!rest || !halves.length) return true;
   // Empty until the face has loaded: never copy that into the halves.
   const source = rest.currentSrc || (rest.complete && rest.naturalWidth ? rest.src : "");
-  if (!source) return;
-  const style = getComputedStyle(rest);
+  if (!source) return true;
+  const style = cropOf(rest);
+  if (!style) return false;
   const image = `url("${source.replace(/["\\]/g, "\\$&")}")`;
   // A face whose crop the stylesheet gives the halves too (the ring's rider
   // heads) lends its picture and grade only.
@@ -267,15 +287,18 @@ function copyFace(rest: HTMLImageElement | null, halves: HTMLElement[]) {
     }
     half.style.filter = style.filter === "none" ? "" : style.filter;
     if (!ownCrop) continue;
-    half.style.backgroundPosition = style.objectPosition;
+    half.style.backgroundPosition = style.position;
     half.style.transform = style.transform === "none" ? "" : style.transform;
-    half.style.transformOrigin = style.transformOrigin;
+    half.style.transformOrigin = style.origin;
   }
+  return true;
 }
 
+/** Fill a card's halves; false if a face still needs to be laid out. */
 function fill(entry: Card) {
-  copyFace(entry.restHuman, entry.halvesHuman);
-  copyFace(entry.restRider, entry.halvesRider);
+  const human = copyFace(entry.restHuman, entry.halvesHuman);
+  const rider = copyFace(entry.restRider, entry.halvesRider);
+  return human && rider;
 }
 
 /** Load and decode both faces of a card and give its halves the same
@@ -365,9 +388,13 @@ function build(turn: Turn, paused: boolean) {
     }
   } else {
     turn.total = TURN_MS + Math.max(0, turn.cards.length - 1) * TURN_STAGGER_MS;
+    // Read every crop while the page's style is still clean (one cheap
+    // pass), then go live; a face hidden since the page opened is read once
+    // it is laid out.
+    const pending = turn.cards.filter((entry) => !fill(entry));
+    for (const entry of turn.cards) entry.holder.setAttribute("data-turn-live", "turn");
+    for (const entry of pending) fill(entry);
     turn.cards.forEach((entry, index) => {
-      entry.holder.setAttribute("data-turn-live", "turn");
-      fill(entry);
       const timing: KeyframeAnimationOptions = {
         duration: TURN_MS,
         delay: index * TURN_STAGGER_MS,
