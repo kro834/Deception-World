@@ -1200,14 +1200,8 @@ html[data-family]:not([data-family="dream"])
 
   #site-side-panel#site-side-panel#site-side-panel#site-side-panel[data-orbit-menu]
     .command-atlas-index::after {
-    left: 50%;
-    top: calc(var(--orbit-disc) * -0.61 - 14px);
-    width: 1px;
-    height: 12px;
-    margin: 0 0 0 -1px;
-    border-radius: 999px;
-    background: linear-gradient(180deg, #716f64, #ded3b7);
-    box-shadow: none;
+    /* The rows are stacked above the dial, so the side connector has no target. */
+    content: none;
   }
 
   #site-side-panel#site-side-panel#site-side-panel#site-side-panel[data-orbit-menu]
