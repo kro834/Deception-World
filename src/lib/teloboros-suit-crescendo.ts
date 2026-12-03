@@ -376,13 +376,11 @@ export class CrescendoEngine {
     this.suit = suit;
     this.tier = tier;
     this.level = CRESCENDO_LEVELS[Math.min(CRESCENDO_LEVELS.length - 1, Math.max(0, tier.level))];
-    if (typeof document !== "undefined") {
-      this.sprites = [
-        glow("240 248 255", TONES[0]),
-        glow("246 240 255", TONES[1]),
-        glow("255 246 216", TONES[2]),
-      ];
-      this.flare = streak();
+    // The sprites are the kit's (one set for every engine).
+    const kit = crescendoKit();
+    if (kit) {
+      this.sprites = kit.sprites;
+      this.flare = kit.flare;
     }
   }
 
@@ -729,18 +727,33 @@ export class CrescendoEngine {
   /* -- end of the draw passes -- */
 
   dispose() {
-    for (const canvas of this.sprites) {
-      canvas.width = 0;
-      canvas.height = 0;
-    }
+    // (The sprites are the kit's: released by its owner, releaseCrescendoKit.)
     this.sprites = [];
-    if (this.flare) {
-      this.flare.width = 0;
-      this.flare.height = 0;
-      this.flare = null;
-    }
+    this.flare = null;
     this.art = { edge: null, rim: null };
   }
+}
+
+/* The engines' sprites (the three glows, the glint's streak): the same for
+   every engine, so one set — made ahead where it can be (the layer does, on
+   the entry's intent) and released by whoever mounts the engines. */
+type CrescendoKit = { sprites: HTMLCanvasElement[]; flare: HTMLCanvasElement };
+let KIT: CrescendoKit | null = null;
+
+export function crescendoKit(): CrescendoKit | null {
+  if (KIT || typeof document === "undefined") return KIT;
+  KIT = {
+    sprites: [glow("240 248 255", TONES[0]), glow("246 240 255", TONES[1]), glow("255 246 216", TONES[2])],
+    flare: streak(),
+  };
+  return KIT;
+}
+
+export function releaseCrescendoKit() {
+  if (!KIT) return;
+  for (const canvas of KIT.sprites) canvas.width = canvas.height = 0;
+  KIT.flare.width = KIT.flare.height = 0;
+  KIT = null;
 }
 
 /** A soft round glow: a white-hot centre in `core`, a halo in `tone`. */

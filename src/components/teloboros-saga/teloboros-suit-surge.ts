@@ -10,11 +10,14 @@ import {
   SURGE_GROUPS,
   SurgeEngine,
   createSurgeFrame,
+  releaseSurgeKit,
   scrollFits,
   scrollLocks,
   scrollPieceWindows,
   scrollSurgeFrame,
   scrollWindows,
+  surgeAnchors,
+  surgeKit,
   surgeLive,
   surgePieces,
   surgeTier,
@@ -87,7 +90,9 @@ type Crescendo = { lib: CrescendoLib; engine: CrescendoEngine; frame: CrescendoF
      size in a canvas (drawing it never decodes a picture inside a frame);
    - the armour's lines for the crescendo, taken from the same figure (the
      entry never takes them under the cover: it uses a set made before, or
-     none). */
+     none);
+   - the two engines' sprites (their kits): with them made ahead, a mount
+     under the route cover creates no canvas but the layer's own two. */
 type Shared = {
   users: number;
   release: number;
@@ -96,6 +101,8 @@ type Shared = {
   edge: number;
 };
 const shared: Shared = { users: 0, release: 0, silhouette: null, art: null, edge: 0 };
+/** The crescendo's chunk, once it is in (for its kit's release). */
+let crescendoLib: CrescendoLib | null = null;
 const SHARED_KEEP_MS = 20_000;
 const SILHOUETTE_SCALE = 0.5;
 
@@ -129,7 +136,13 @@ const undersuit = () =>
     return image;
   }));
 
-const suitOf = (anchors: ReadonlyArray<readonly [number, number]>) => {
+type Suit = ReturnType<typeof makeSuit>;
+let SUIT: Suit | null = null;
+/** The crescendo's suit (the landmarks, the plates, each group's region):
+ * the same for every mount, so made once. */
+const suitOf = () => (SUIT ??= makeSuit());
+const makeSuit = () => {
+  const anchors = surgeAnchors();
   const pieces = surgePieces();
   const plates = new Float32Array(pieces.length * 6);
   pieces.forEach((piece, n) => {
@@ -213,7 +226,7 @@ function buildArt(lib: CrescendoLib, tier: CrescendoTier): Promise<CrescendoArt 
     const image = await figure();
     if (!image) return null;
     await idle();
-    const art = lib.buildCrescendoArt(tier, suitOf([]), (context, w, h) => {
+    const art = lib.buildCrescendoArt(tier, suitOf(), (context, w, h) => {
       context.drawImage(image, 0, 0, w, h);
       return true;
     });
@@ -255,6 +268,8 @@ const drop = () => {
     releaseArt();
     zero(shared.silhouette);
     shared.silhouette = null;
+    releaseSurgeKit();
+    crescendoLib?.releaseCrescendoKit();
   }, SHARED_KEEP_MS);
 };
 
@@ -268,11 +283,19 @@ export function warmTeloborosSurge() {
   if (globalThis.matchMedia?.("(prefers-reduced-motion: reduce)").matches) return;
   // Kept for the entry about to play (and released if none does).
   hold();
-  const builds: Promise<unknown>[] = [buildSilhouette()];
+  const builds: Promise<unknown>[] = [
+    buildSilhouette(),
+    idle().then(() => {
+      surgeKit();
+      suitOf();
+    }),
+  ];
   builds.push(
     import("../../lib/teloboros-suit-crescendo.ts").then(
       (lib) => {
+        crescendoLib = lib;
         const tier = lib.crescendoTier();
+        if (tier) lib.crescendoKit();
         return tier && tier.edge ? buildArt(lib, tier) : null;
       },
       () => null,
@@ -405,13 +428,14 @@ export function mountTeloborosSurge(
   // does) the surge plays without it.
   void import("../../lib/teloboros-suit-crescendo.ts").then(
     (lib) => {
+      crescendoLib = lib;
       const budget = lib.crescendoTier();
       if (gone || !engine) return;
       crescendoSettled = true;
       if (!budget) return arrived();
       crescendo = {
         lib,
-        engine: new lib.CrescendoEngine(suitOf(engine.anchors()), budget),
+        engine: new lib.CrescendoEngine(suitOf(), budget),
         frame: lib.createCrescendoFrame(SURGE_GROUPS.length, surgePieces().length),
       };
       if (!budget.edge) return arrived();

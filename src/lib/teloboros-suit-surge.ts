@@ -377,27 +377,15 @@ export class SurgeEngine {
   private ratio = 1;
   private pieces = surgePieces();
   /** Each piece's scan as a liquid front over its texels (fitted to the
-   * tiles' `along`), and its texels' outline as a Path2D where there is
-   * one — the scan sweeps as a band, no tile ever shows. */
-  private scanFronts = this.pieces.map((piece, n) =>
-    fitLiquidFront(
-      piece.tiles.length / 3,
-      (i, out) => {
-        out[0] = piece.tiles[i * 3] + TILE / 2;
-        out[1] = piece.tiles[i * 3 + 1] + TILE / 2;
-        out[2] = TILE / 2;
-        out[3] = piece.tiles[i * 3 + 2];
-      },
-      n + 1501,
-    ),
-  );
+   * tiles' `along`): the scan sweeps as a band, no tile ever shows. */
+  private scanFronts = surgeFronts();
   /** Plates that are scanned: all but those of a group with no one seat
    * (a ribbon's box spans the body; its sheen would sweep the armour). */
   private scanned = this.pieces.map((piece) => !NO_LOCK.includes(SURGE_GROUPS[piece.group]));
   /** The scan's sheen across its front, tail to head: the water-blue band,
    * the hot leading edge, the gold lip. Drawn once. */
   private sheen: HTMLCanvasElement | null = null;
-  private groups = groupFrames(surgePieces());
+  private groups = surgeGroups();
   /** Swarm: phase, speed, band height or satellite, path, radius, tone,
    * size, seed. */
   private swarm: Float32Array;
@@ -413,7 +401,7 @@ export class SurgeEngine {
   private shards: Float32Array;
   private shardCount: number;
   private sprites: HTMLCanvasElement[] = [];
-  private glows: ({ canvas: HTMLCanvasElement; x: number; y: number; k: number } | null)[] = [];
+  private glows: (SurgeGlow | null)[] = [];
   private drawn = false;
   private surfaces: SurgeLayers | null = null;
   /** The finished figure (its alpha is the armour's silhouette): the scans
@@ -486,12 +474,13 @@ export class SurgeEngine {
       this.shards[o + 6] = target[1] + (hash(i, 53) - 0.5) * TILE;
       this.shards[o + 7] = 2.2 + 3.4 * hash(i, 59);
     }
-    if (typeof document !== "undefined") {
-      this.sheen = sheen();
-      for (const tone of SURGE_TONES) this.sprites.push(sprite(tone));
-      // The groups' afterglows, drawn once here (never in a frame).
-      for (let g = 0; g < SURGE_GROUPS.length; g += 1)
-        this.glows.push(NO_LOCK.includes(SURGE_GROUPS[g]) ? null : this.glow(g));
+    // The sprites are the kit's (one set for every engine; never made in a
+    // frame, and not at a mount when the kit was made ahead).
+    const kit = surgeKit();
+    if (kit) {
+      this.sheen = kit.sheen;
+      this.sprites = kit.sprites;
+      this.glows = kit.glows;
     }
   }
 
@@ -529,7 +518,7 @@ export class SurgeEngine {
 
   /** The groups' anchors (figure px), in SURGE_GROUPS order. */
   anchors() {
-    return this.groups.map((group) => [group.anchor[0], group.anchor[1]] as const);
+    return surgeAnchors();
   }
 
   /* -- draw passes: allocation-free from here -- */
@@ -953,53 +942,102 @@ export class SurgeEngine {
 
   /* -- end of the draw passes -- */
 
-  /** A group's afterglow: its plates' texels in light, drawn once. */
-  private glow(group: number) {
-    const own = this.groups[group];
-    if (!own.pieces.length || typeof document === "undefined") return null;
-    const [bx, by, bw, bh] = own.box;
-    const k = 0.5;
-    const canvas = document.createElement("canvas");
-    canvas.width = Math.max(1, Math.ceil((bw + 16) * k));
-    canvas.height = Math.max(1, Math.ceil((bh + 16) * k));
-    const context = canvas.getContext("2d");
-    if (!context) return null;
-    context.scale(k, k);
-    context.translate(8 - bx, 8 - by);
-    // The plates' glow, not their tile grid — the texels filled edge to
-    // edge and softened once here, at build time.
-    context.fillStyle = LOCK_GLOW;
-    context.globalAlpha = 0.32;
-    if ("filter" in context) context.filter = "blur(2.5px)";
-    context.beginPath();
-    for (const piece of own.pieces) {
-      const tiles = piece.tiles;
-      for (let i = 0; i < tiles.length; i += 3) context.rect(tiles[i], tiles[i + 1], TILE, TILE);
-    }
-    context.fill();
-    return { canvas, x: bx - 8, y: by - 8, k };
-  }
-
   dispose() {
     this.clear();
-    for (const glow of this.glows) {
-      if (!glow) continue;
-      glow.canvas.width = 0;
-      glow.canvas.height = 0;
-    }
+    // (The sprites are the kit's: released by its owner, releaseSurgeKit.)
     this.glows = [];
-    for (const canvas of this.sprites) {
-      canvas.width = 0;
-      canvas.height = 0;
-    }
     this.sprites = [];
-    if (this.sheen) this.sheen.width = this.sheen.height = 0;
     this.sheen = null;
     this.silhouette = null;
     this.surfaces = null;
     this.back = null;
     this.front = null;
   }
+}
+
+/* ---------------- the kit: the engines' sprites, made once ---------------- */
+
+let FRONTS: (Float32Array | null)[] | null = null;
+/** Each plate's fitted scan front (surgePieces order), fitted once. */
+export function surgeFronts(): (Float32Array | null)[] {
+  if (FRONTS) return FRONTS;
+  FRONTS = surgePieces().map((piece, n) =>
+    fitLiquidFront(
+      piece.tiles.length / 3,
+      (i, out) => {
+        out[0] = piece.tiles[i * 3] + TILE / 2;
+        out[1] = piece.tiles[i * 3 + 1] + TILE / 2;
+        out[2] = TILE / 2;
+        out[3] = piece.tiles[i * 3 + 2];
+      },
+      n + 1501,
+    ),
+  );
+  return FRONTS;
+}
+
+type SurgeGlow = { canvas: HTMLCanvasElement; x: number; y: number; k: number };
+/** The three glows, the scan's sheen and each group's afterglow: the same
+ * for every engine, so one set. Whoever mounts engines makes it ahead where
+ * it can (the layer does, on the entry's intent, in idle time: mounting
+ * under the route cover then creates no canvas but the engine's own two)
+ * and releases it when its last engine has gone. */
+export type SurgeKit = {
+  sprites: HTMLCanvasElement[];
+  sheen: HTMLCanvasElement;
+  glows: (SurgeGlow | null)[];
+};
+let KIT: SurgeKit | null = null;
+let GROUPS: ReturnType<typeof groupFrames> | null = null;
+const surgeGroups = () => (GROUPS ??= groupFrames(surgePieces()));
+/** The groups' anchors (figure px), in SURGE_GROUPS order. */
+export const surgeAnchors = () => surgeGroups().map((group) => [group.anchor[0], group.anchor[1]] as const);
+
+export function surgeKit(): SurgeKit | null {
+  // (The plates' fits are made with it: ahead, where the kit is.)
+  surgeFronts();
+  if (KIT || typeof document === "undefined") return KIT;
+  const groups = surgeGroups();
+  KIT = {
+    sprites: SURGE_TONES.map((tone) => sprite(tone)),
+    sheen: sheen(),
+    glows: SURGE_GROUPS.map((group, g) => (NO_LOCK.includes(group) ? null : glowOf(groups[g]))),
+  };
+  return KIT;
+}
+
+export function releaseSurgeKit() {
+  if (!KIT) return;
+  for (const canvas of KIT.sprites) canvas.width = canvas.height = 0;
+  KIT.sheen.width = KIT.sheen.height = 0;
+  for (const glow of KIT.glows) if (glow) glow.canvas.width = glow.canvas.height = 0;
+  KIT = null;
+}
+
+/** A group's afterglow: its plates' texels in light, drawn once. */
+function glowOf(own: ReturnType<typeof groupFrames>[number]): SurgeGlow | null {
+  if (!own.pieces.length) return null;
+  const [bx, by, bw, bh] = own.box;
+  const k = 0.5;
+  const canvas = document.createElement("canvas");
+  canvas.width = Math.max(1, Math.ceil((bw + 16) * k));
+  canvas.height = Math.max(1, Math.ceil((bh + 16) * k));
+  const context = canvas.getContext("2d");
+  if (!context) return null;
+  context.scale(k, k);
+  context.translate(8 - bx, 8 - by);
+  // The plates' glow, not their tile grid — the texels filled edge to
+  // edge and softened once here, at build time.
+  context.fillStyle = LOCK_GLOW;
+  context.globalAlpha = 0.32;
+  if ("filter" in context) context.filter = "blur(2.5px)";
+  context.beginPath();
+  for (const piece of own.pieces) {
+    const tiles = piece.tiles;
+    for (let i = 0; i < tiles.length; i += 3) context.rect(tiles[i], tiles[i + 1], TILE, TILE);
+  }
+  context.fill();
+  return { canvas, x: bx - 8, y: by - 8, k };
 }
 
 const SCRATCH_A = new Float32Array(3);
