@@ -2159,3 +2159,314 @@
     stroke: Canvas;
   }
 }
+
+/* P5 (2026-12-03): the map index as glass cards. Each kind is one card on
+   the reading surface with its count, a head lit by the filter chips' dot,
+   rows that glow from inside instead of underlines, small portraits for
+   people and forms (the art the index pages already publish) and the
+   graph's own glyph for the other kinds. Events run by work. */
+.wm-page .wm-index {
+  --wm-glass: linear-gradient(162deg, rgb(26 48 66 / 72%), rgb(9 19 31 / 88%) 46%, rgb(5 11 20 / 94%));
+  --wm-sheen: linear-gradient(100deg, transparent 18%, rgb(214 246 255 / 7%) 34%, transparent 52%);
+}
+
+.wm-page .wm-index-heading h2 {
+  font-size: clamp(20px, 1.6vw, 24px);
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  font-feature-settings: "palt", "kern";
+  line-break: strict;
+  text-wrap: balance;
+}
+
+.wm-page .wm-index-heading {
+  border-bottom: 0;
+  background: linear-gradient(90deg, var(--wm-gold), rgb(122 232 255 / 55%) 40%, transparent 82%) 0 100% / 100% 1px no-repeat;
+  padding-bottom: 6px;
+}
+
+.wm-page .wm-index-group,
+.wm-page .wm-index-group:hover,
+.wm-page .wm-index-group:focus-within {
+  --wm-row-kind: var(--wm-kind-person);
+  position: relative;
+  border: 1px solid rgb(150 220 240 / 20%);
+  border-radius: 24px;
+  padding: 0 clamp(10px, 1.4vw, 18px) clamp(12px, 1.4vw, 18px);
+  background: var(--wm-sheen), var(--wm-glass);
+  box-shadow:
+    inset 0 1px 0 rgb(236 251 255 / 20%),
+    inset 0 0 0 1px rgb(4 10 18 / 40%),
+    0 22px 46px -26px rgb(0 0 0 / 92%);
+}
+
+.wm-page .wm-index-group:hover,
+.wm-page .wm-index-group:focus-within {
+  border-color: rgb(170 232 248 / 34%);
+}
+
+.wm-page .wm-index-group + .wm-index-group {
+  margin-top: 22px;
+}
+
+.wm-page .wm-index-group[data-kind="organization"] { --wm-row-kind: var(--wm-kind-organization); }
+.wm-page .wm-index-group[data-kind="form"] { --wm-row-kind: var(--wm-kind-form); }
+.wm-page .wm-index-group[data-kind="event"] { --wm-row-kind: var(--wm-kind-event); }
+.wm-page .wm-index-group[data-kind="chapter"] { --wm-row-kind: var(--wm-kind-chapter); }
+
+.wm-page .wm-index-group-head {
+  top: 0;
+  gap: 12px;
+  min-height: 56px;
+  margin: 0 calc(-1 * clamp(10px, 1.4vw, 18px)) 8px;
+  padding: 12px clamp(14px, 1.6vw, 22px);
+  border-bottom: 0;
+  border-radius: 23px 23px 0 0;
+  background:
+    linear-gradient(90deg, color-mix(in srgb, var(--wm-row-kind) 70%, transparent), transparent 62%) 0 100% / 100% 1px no-repeat,
+    radial-gradient(ellipse 46% 120% at 0% 0%, color-mix(in srgb, var(--wm-row-kind) 16%, transparent), transparent 70%),
+    rgb(9 20 32 / 96%);
+  color: #f3f8fa;
+  font-size: 13px;
+  font-size: 16px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  font-feature-settings: "palt", "kern";
+}
+
+.wm-page .wm-index-group-head::before {
+  content: "";
+  flex: none;
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: var(--wm-row-kind);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--wm-row-kind) 18%, transparent), 0 0 14px var(--wm-row-kind);
+}
+
+.wm-page .wm-index-group-head > span {
+  min-width: 2.6em;
+  padding: 3px 10px;
+  border: 1px solid color-mix(in srgb, var(--wm-row-kind) 42%, transparent);
+  background: color-mix(in srgb, var(--wm-row-kind) 12%, rgb(6 14 24 / 80%));
+  color: #f4fbff;
+  font-size: 13px;
+  font-weight: 700;
+}
+
+.wm-page .wm-index-grid {
+  row-gap: 6px;
+  column-gap: 8px;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 15.5rem), 1fr));
+}
+
+.wm-page .wm-index-grid > button {
+  grid-template-columns: 38px minmax(0, 1fr);
+  grid-template-areas: "sigil kind" "sigil name";
+  align-items: center;
+  column-gap: 12px;
+  row-gap: 0;
+  min-height: 56px;
+  padding: 8px 12px 8px 9px;
+  border: 0;
+  border-radius: 14px;
+  background: rgb(255 255 255 / 2.5%);
+  box-shadow: inset 0 0 0 1px rgb(180 228 244 / 6%);
+}
+
+.wm-page .wm-index-group[data-kind]:not([data-kind=""]) .wm-index-grid > button {
+  grid-template-areas: "sigil name";
+  min-height: 56px;
+}
+
+.wm-page .wm-index-grid > button > small {
+  grid-area: kind;
+  align-self: end;
+}
+
+.wm-page .wm-index-grid > button > span {
+  grid-area: name;
+  font-size: 14px;
+  line-height: 1.5;
+  font-feature-settings: "palt", "kern";
+  letter-spacing: 0.02em;
+  line-break: strict;
+}
+
+.wm-page .wm-index-grid > button > .wm-index-sigil {
+  grid-area: sigil;
+}
+
+.wm-index-sigil {
+  --sigil: var(--wm-kind-person);
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 38px;
+  height: 38px;
+  border-radius: 50%;
+  overflow: hidden;
+  background:
+    radial-gradient(circle at 50% 30%, color-mix(in srgb, var(--sigil) 26%, transparent), transparent 70%),
+    rgb(6 14 24 / 92%);
+  box-shadow:
+    inset 0 0 0 1px color-mix(in srgb, var(--sigil) 55%, transparent),
+    inset 0 1px 0 rgb(255 255 255 / 30%),
+    0 0 12px -4px var(--sigil);
+}
+
+.wm-index-sigil[data-kind="organization"] { --sigil: var(--wm-kind-organization); }
+.wm-index-sigil[data-kind="form"] { --sigil: var(--wm-kind-form); }
+.wm-index-sigil[data-kind="event"] { --sigil: var(--wm-kind-event); }
+.wm-index-sigil[data-kind="chapter"] { --sigil: var(--wm-kind-chapter); }
+
+.wm-index-sigil > img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: 50% 14%;
+  border-radius: 50%;
+}
+
+.wm-index-sigil::after {
+  content: "";
+  width: 10px;
+  height: 10px;
+  background: var(--sigil);
+  opacity: 0.92;
+}
+
+.wm-index-sigil:has(> img)::after {
+  position: absolute;
+  inset: 0;
+  width: auto;
+  height: auto;
+  border-radius: 50%;
+  background: none;
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--sigil) 60%, transparent), inset 0 -10px 14px -8px rgb(3 8 14 / 70%);
+}
+
+.wm-index-sigil[data-kind="person"]::after { border-radius: 50%; width: 8px; height: 8px; }
+.wm-index-sigil[data-kind="organization"]::after { clip-path: polygon(25% 4%, 75% 4%, 100% 50%, 75% 96%, 25% 96%, 0 50%); width: 13px; height: 12px; }
+.wm-index-sigil[data-kind="form"]::after { rotate: 45deg; width: 9px; height: 9px; border-radius: 1px; }
+.wm-index-sigil[data-kind="chapter"]::after { width: 9px; height: 11px; border-radius: 2px; }
+.wm-index-sigil[data-kind="event"]::after {
+  width: 12px;
+  height: 12px;
+  background:
+    linear-gradient(var(--sigil), var(--sigil)) 50% 50% / 1.5px 100% no-repeat,
+    linear-gradient(var(--sigil), var(--sigil)) 50% 50% / 100% 1.5px no-repeat;
+}
+
+/* Each work's events start a fresh row; alternate works sit on a tint. */
+.wm-page .wm-index-group[data-kind="event"] .wm-index-grid > button[data-work-start] {
+  grid-column-start: 1;
+}
+
+.wm-page .wm-index-group[data-kind="event"] .wm-index-grid > button {
+  min-height: 50px;
+}
+
+.wm-page .wm-index-group[data-kind="event"] .wm-index-grid > button:is([data-work$="1"], [data-work$="3"], [data-work$="5"], [data-work$="7"], [data-work$="9"]) {
+  background:
+    radial-gradient(ellipse 60% 140% at 0% 50%, rgb(142 197 255 / 14%), transparent 70%),
+    rgb(142 197 255 / 7%);
+  box-shadow: inset 0 0 0 1px rgb(142 197 255 / 24%);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .wm-page .wm-index-grid > button:not([aria-pressed="true"]):hover {
+    background:
+      radial-gradient(ellipse 70% 120% at 0% 50%, color-mix(in srgb, var(--wm-row-kind) 18%, transparent), transparent 72%),
+      rgb(255 255 255 / 4%);
+    box-shadow:
+      inset 0 0 0 1px color-mix(in srgb, var(--wm-row-kind) 42%, transparent),
+      inset 0 0 22px -6px color-mix(in srgb, var(--wm-row-kind) 40%, transparent);
+  }
+}
+
+.wm-page .wm-index-grid > button:active {
+  box-shadow:
+    inset 0 0 0 1px color-mix(in srgb, var(--wm-row-kind) 60%, transparent),
+    inset 0 0 26px -4px color-mix(in srgb, var(--wm-row-kind) 52%, transparent);
+}
+
+.wm-page .wm-index-grid > button[aria-pressed="true"] {
+  border: 0;
+  background:
+    radial-gradient(ellipse 80% 130% at 0% 50%, rgb(240 207 134 / 22%), transparent 70%),
+    linear-gradient(135deg, rgb(24 52 68 / 94%), rgb(10 26 38 / 96%));
+  box-shadow:
+    inset 0 0 0 1px rgb(240 207 134 / 62%),
+    inset 0 0 24px -6px rgb(240 207 134 / 42%),
+    0 10px 24px -12px rgb(0 0 0 / 70%);
+}
+
+/* Connections: each card's left accent takes its kind of link. */
+.wm-page .wm-detail li {
+  --wm-link: var(--wm-kind-person);
+  border: 1px solid rgb(160 222 240 / 16%);
+  border-radius: 18px;
+  background:
+    linear-gradient(90deg, color-mix(in srgb, var(--wm-link) 16%, transparent), transparent 46%),
+    linear-gradient(160deg, rgb(20 40 56 / 82%), rgb(6 13 22 / 94%));
+  box-shadow:
+    inset 3px 0 0 var(--wm-link),
+    inset 0 1px 0 rgb(240 252 255 / 14%),
+    0 12px 26px -16px rgb(0 0 0 / 82%);
+}
+
+.wm-page .wm-detail li[data-link="form"] { --wm-link: var(--wm-kind-form); }
+.wm-page .wm-detail li[data-link="belong"] { --wm-link: var(--wm-kind-organization); }
+.wm-page .wm-detail li[data-link="rikuei"] { --wm-link: #ffb36b; }
+.wm-page .wm-detail li[data-link="appear"] { --wm-link: var(--wm-kind-event); }
+.wm-page .wm-detail li[data-link="record"] { --wm-link: #6fe3c8; }
+
+.wm-page .wm-detail li small {
+  color: color-mix(in srgb, var(--wm-link) 78%, #ffffff);
+  font-feature-settings: "palt", "kern";
+  letter-spacing: 0.04em;
+}
+
+.wm-page .wm-detail li span {
+  font-size: 14px;
+  font-feature-settings: "palt", "kern";
+}
+
+@media (forced-colors: active) {
+  .wm-page .wm-index-group,
+  .wm-page .wm-index-grid > button,
+  .wm-page .wm-detail li {
+    border: 1px solid ButtonBorder;
+    box-shadow: none;
+  }
+
+  .wm-index-sigil,
+  .wm-page .wm-index-group-head::before {
+    forced-color-adjust: none;
+  }
+}
+
+.wm-page .wm-detail li > button {
+  display: grid;
+  grid-template-columns: 34px minmax(0, 1fr);
+  grid-template-areas: "sigil kind" "sigil name";
+  column-gap: 12px;
+  align-items: center;
+}
+
+.wm-page .wm-detail li > button > .wm-index-sigil {
+  grid-area: sigil;
+  width: 34px;
+  height: 34px;
+}
+
+.wm-page .wm-detail li > button > small {
+  grid-area: kind;
+}
+
+.wm-page .wm-detail li > button > span {
+  grid-area: name;
+}

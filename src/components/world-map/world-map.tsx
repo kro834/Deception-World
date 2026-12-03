@@ -2,6 +2,8 @@ import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { withWordBreaks } from "@/lib/name-breaks";
 import { SideMenuLayer, SideMenuTrigger } from "@/components/world/world-chrome";
 import { useWorldMode } from "@/components/world/use-world-mode";
+import { documentArt, pathArt } from "@/lib/record-art";
+import { recordImage } from "@/lib/record-images";
 import {
   MAP_KINDS,
   WORLD_MAP_EDGES,
@@ -10,6 +12,7 @@ import {
   mapNeighbors,
   worldMapLabHref,
   type MapKind,
+  type MapNode,
 } from "@/lib/world-map-data";
 
 type State = { q: string; kind: MapKind | "all"; node: string };
@@ -22,9 +25,9 @@ const COMPACT_PAGE_SIZE = 4;
 function labelWords(title: string) {
   return (
     withWordBreaks(title)
-      .replace(/フォーム/gu, "​フォーム")
-      .replace(/-/g, "-​")
-      .match(/[^\s​]+\s*|\s+/gu) ?? []
+      .replace(/フォーム/gu, "\u200bフォーム")
+      .replace(/-/g, "-\u200b")
+      .match(/[^\s\u200b]+\s*|\s+/gu) ?? []
   );
 }
 
@@ -83,6 +86,44 @@ function mapLabel(title: string, width: number, compact: boolean) {
     }
   }
   return [...lines, line];
+}
+
+
+/** A row's small portrait (people and forms) from the art the index pages
+ * already publish; other kinds wear the graph's own glyph instead. */
+function rowPortrait(node: MapNode) {
+  const [prefix, a, b] = node.id.split(":");
+  if (node.kind === "form" && a && b)
+    return documentArt({ id: `form-${b}`, category: "forms", to: "/form-archive", search: { archive: a, form: b } }, 0);
+  if (prefix === "dossier") return pathArt(node.href);
+  if (prefix === "dream-person")
+    return documentArt({ id: `dream-dossier-${a}`, category: "people", to: "/dream-chapter" }, 0);
+  if (prefix === "person") return documentArt({ id: `person-${a}`, category: "people", to: "/world" }, 0);
+  return undefined;
+}
+
+/** An event's work (its episode), so a work's records read as one run. */
+const workOf = (node: MapNode) => (node.kind === "event" ? node.id.split(":")[1] : undefined);
+
+/** A connection's tone, by its kind of link. */
+const LINK_TONE: Record<string, string> = {
+  変身者: "form",
+  所属: "belong",
+  六詠: "rikuei",
+  章に登場: "appear",
+  記録に登場: "appear",
+  記録に収録: "record",
+};
+
+function IndexSigil({ node }: { node: MapNode }) {
+  const art = rowPortrait(node)?.src;
+  return (
+    <i className="wm-index-sigil" data-kind={node.kind} aria-hidden="true">
+      {art ? (
+        <img {...recordImage(art, "row")} alt="" loading="lazy" decoding="async" draggable={false} />
+      ) : null}
+    </i>
+  );
 }
 
 const KIND_OPTICS: Record<MapKind, { stroke: string; hi: string }> = {
@@ -380,14 +421,19 @@ export function WorldMap({
             </h3>
           )}
           <div className="wm-index-grid">
-            {group.nodes.map((n) => (
+            {group.nodes.map((n, index) => (
               <button
                 key={n.id}
                 type="button"
                 data-kind={n.kind}
+                data-work={workOf(n)}
+                data-work-start={
+                  workOf(n) && workOf(n) !== workOf(group.nodes[index - 1] ?? n) ? "true" : undefined
+                }
                 aria-pressed={n.id === selected.id}
                 onClick={() => choose(n.id, true)}
               >
+                <IndexSigil node={n} />
                 <small>{MAP_KINDS[n.kind]}</small>
                 {/* Names break at their own seams (仮面ライダー／サイファー), not
                     wherever the column ends. Zero-width seams only: the title's
@@ -824,8 +870,9 @@ export function WorldMap({
                   (n) => n.id === (e.from === selected.id ? e.to : e.from),
                 );
                 return other ? (
-                  <li key={`${e.from}-${e.to}`} data-kind={other.kind}>
+                  <li key={`${e.from}-${e.to}`} data-kind={other.kind} data-link={LINK_TONE[e.label]}>
                     <button type="button" onClick={() => choose(other.id, true)}>
+                      <IndexSigil node={other} />
                       <small>
                         {e.label} / {MAP_KINDS[other.kind]}
                       </small>
