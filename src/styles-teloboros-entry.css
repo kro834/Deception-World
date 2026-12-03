@@ -428,6 +428,18 @@ html body .load-gate.is-revealing .tbe-skip {
   }
 }
 
+/* Narrow phones (320 to 360): the chant's last line runs to the right edge of
+   the ring's foot, so the skip pill takes less room and sits in the corner,
+   clear of it. Still 44 px tall. */
+@media (max-width: 360px) {
+  .ffe-skip.tbe-skip {
+    right: max(12px, calc(env(safe-area-inset-right) + 8px));
+    bottom: max(10px, calc(env(safe-area-inset-bottom) + 6px));
+    min-width: 92px;
+    padding: 0 12px;
+  }
+}
+
 @media (forced-colors: active) {
   .tbe-glyph {
     color: CanvasText !important;
