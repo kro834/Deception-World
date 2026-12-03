@@ -228,6 +228,9 @@ export function playUltraStars(options: UltraStarsOptions): () => void {
   const count = gather ? ULTRA_STAR_COUNT : Math.round(ULTRA_STAR_COUNT * 0.35);
   if (!gather) swap();
 
+  // An art that is not in within 900 ms (a cold cache): the change is made
+  // at once rather than late.
+  const late = view.setTimeout(finish, 900);
   const art = new Image();
   art.decoding = "async";
   art.src = options.target;
@@ -235,6 +238,7 @@ export function playUltraStars(options: UltraStarsOptions): () => void {
     .decode()
     .catch(() => undefined)
     .then(() => {
+      view.clearTimeout(late);
       if (stopped) return;
       const rect0: ArtRect = { x: 0, y: 0, w: 0, h: 0 };
       const rect: ArtRect = { x: 0, y: 0, w: 0, h: 0 };
