@@ -701,6 +701,7 @@ html:is([data-world-effects="economy"], [data-rzn-constrained])
     padding: 0 10px;
     gap: 0;
     border-radius: 999px;
+    clip-path: none;
     font-feature-settings: "palt" 1, "kern" 1;
     letter-spacing: 0.06em;
     line-height: 1;
@@ -868,6 +869,7 @@ html:is([data-world-effects="economy"], [data-rzn-constrained])
     margin: 0;
     padding: 0 12px 0 15px;
     border-radius: 22px 7px 7px 22px;
+    clip-path: none;
     font-size: 13px;
     font-feature-settings: "palt" 1, "kern" 1;
     letter-spacing: 0.04em;
@@ -982,6 +984,7 @@ html:is([data-world-effects="economy"], [data-rzn-constrained])
     pointer-events: auto;
     border-radius: 12px;
     font-size: 13px;
+    clip-path: none;
   }
 }
 

@@ -343,6 +343,7 @@
     padding: 0 10px;
     gap: 0;
     border-radius: 999px;
+    clip-path: none;
     font-feature-settings: "palt" 1, "kern" 1;
     letter-spacing: 0.06em;
     line-height: 1;
