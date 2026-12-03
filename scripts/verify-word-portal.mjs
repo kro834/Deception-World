@@ -100,6 +100,9 @@ async function phaseA() {
       await page.goto(`${base}${surface.path}`);
       await ready(page);
       await page.waitForSelector(surface.selector, { state: "attached", timeout: 30000 });
+      // Web fonts and the phrase-fit pass settle late in WebKit: read once settled.
+      await page.evaluate(() => document.fonts.ready);
+      await page.waitForTimeout(700);
       record[`${surface.name}@${width}`] = await readSurface(page, surface.selector);
     }
     await context.close();
@@ -899,7 +902,7 @@ async function phaseC() {
       ...new Set([...document.querySelectorAll("a.wp-term")].map((term) => term.dataset.wpTerm)),
     ]);
     const missing = [];
-    for (const key of keys.concat("yoake")) {
+    for (const key of keys.filter((key) => key !== "yoake").concat("yoake")) {
       if (key === "yoake") {
         await page.goto(`${base}/world#wa-episode-03`);
         await ready(page);
@@ -935,7 +938,9 @@ async function phaseC() {
       await page.waitForTimeout(400);
     }
     assert.deepEqual(missing, [], "a name fell back to the light head");
-    assert.equal(keys.length, 9, `EP.01 marks nine names (${keys.join(", ")})`);
+    // /world holds all six records: eleven of the thirteen names are marked
+    // (ルナ・アレイン and テラ・アレイン never appear by their formal names).
+    assert.equal(keys.length, 11, `marked names on /world (${keys.join(", ")})`);
   });
 
   await check("C 1440 a partner lands on its own part of the shared dossier", async () => {

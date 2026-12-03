@@ -314,7 +314,8 @@ export function createWordPortalController(
     still = calm();
     W = window.innerWidth;
     H = window.innerHeight;
-    const rect = next.getBoundingClientRect();
+    // The words' own box (the name's box is padded out to the press target).
+    const rect = (next.querySelector("dw-u") ?? next).getBoundingClientRect();
     box.left = rect.left;
     box.top = rect.top;
     box.width = rect.width;

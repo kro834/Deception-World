@@ -9,9 +9,18 @@
    The site gives every link phrase breaking (styles-future-interface.css,
    :where(a) { word-break: auto-phrase }); a name takes its sentence's own
    breaking instead, so wrapping it moves no line break. The mark is the ring
-   system's hairline at the baseline and a 5 px ring dot at its start. */
+   system's hairline at the baseline and a 5 px ring dot at its start, both
+   painted as the name's own background (no pseudo-element: WebKit keeps an
+   absolutely positioned box in a line from breaking beside it, which made a
+   story column wider than its grid track).
+   The press target is 44 px or more about the line: vertical padding on an
+   inline box neither moves the line nor widens it, and the backgrounds stay
+   on the words (content box). Never wider than the name, so it cannot reach
+   past a 320 px column. */
 .wp-term {
+  /* Positioned, so its padding is hit above the next line's words. */
   position: relative;
+  padding-block: 12px;
   word-break: inherit;
   color: inherit;
   text-decoration: none;
@@ -19,43 +28,29 @@
   -webkit-touch-callout: none;
   -webkit-tap-highlight-color: transparent;
   -webkit-user-drag: none;
-  background: linear-gradient(
-      90deg,
-      rgb(122 232 255 / 0.7),
-      rgb(var(--ring-pink-rgb, 255 95 200) / 0.6) 55%,
-      rgb(240 207 134 / 0.7)
-    )
-    0 100% / 100% 1px no-repeat;
-}
-
-.wp-term::before {
-  content: "";
-  position: absolute;
-  left: -2px;
-  bottom: -2px;
-  width: 5px;
-  height: 5px;
-  border-radius: 50%;
-  background: rgb(5 8 15);
-  box-shadow: inset 0 0 0 1px rgb(122 232 255 / 0.9);
-  pointer-events: none;
-}
-
-/* The press target: 44 px tall about the line, never wider than the name,
-   so it cannot reach past a 320 px column. */
-.wp-term::after {
-  content: "";
-  position: absolute;
-  left: 0;
-  right: 0;
-  top: 50%;
-  height: 44px;
-  margin-top: -22px;
+  background:
+    radial-gradient(
+        circle,
+        rgb(5 8 15) 0 1.3px,
+        rgb(122 232 255 / 0.9) 1.6px 2.3px,
+        transparent 2.6px
+      )
+      0 100% / 5px 5px no-repeat,
+    linear-gradient(
+        90deg,
+        rgb(122 232 255 / 0.7),
+        rgb(var(--ring-pink-rgb, 255 95 200) / 0.6) 55%,
+        rgb(240 207 134 / 0.7)
+      )
+      0 100% / 100% 1px no-repeat;
+  background-origin: content-box;
+  background-clip: content-box;
 }
 
 .wp-term:focus-visible {
   outline: 2px solid var(--mr-focus, #fff0b5);
-  outline-offset: 3px;
+  /* Around the words, not the press target's padding. */
+  outline-offset: -9px;
   border-radius: 2px;
 }
 
