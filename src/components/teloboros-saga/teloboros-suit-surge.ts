@@ -226,6 +226,10 @@ function buildArt(lib: CrescendoLib, tier: CrescendoTier): Promise<CrescendoArt 
     const image = await figure();
     if (!image) return null;
     await idle();
+    // Never under the route cover (a touch's intent is only a moment ahead
+    // of its press): the entry then plays without the lines, and the page
+    // takes them once the cover has gone.
+    if (document.documentElement.dataset.routeCover) return null;
     const art = lib.buildCrescendoArt(tier, suitOf(), (context, w, h) => {
       context.drawImage(image, 0, 0, w, h);
       return true;

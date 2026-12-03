@@ -65,20 +65,17 @@ export function TeloborosEntrySequence({
         if (!disposed) playback.fail();
       },
     );
-    // (The fire is the layer's: the clock waits for it as for the stand-ins,
-    // so the first lick is never a pop.)
+    // (The fire is the layer's: the clock waits for its chunk as for the
+    // stand-ins, so the first lick is never a pop. The layer itself is
+    // mounted on the clock's second frame — nothing of it shows before the
+    // fire's first lick, 94 ms in — so its set-up overlaps the play instead
+    // of holding the clock's start back.)
     let layerSettled = false;
+    let layerModule: typeof import("./teloboros-suit-surge") | null = null;
     void import("./teloboros-suit-surge").then(
       (made) => {
+        layerModule = made;
         layerSettled = true;
-        if (disposed || !active()) return;
-        surge = made.mountTeloborosSurge(host, {
-          msAt: teloborosEntryMs,
-          chargeMs: 300,
-          pace: "entry",
-          // (No pixel work under the cover: the lines made on intent, or none.)
-          buildArt: false,
-        });
       },
       // (Without the layer the engine's own suit-up plays.)
       () => {
@@ -128,6 +125,16 @@ export function TeloborosEntrySequence({
       }
       const t = liveAt === null ? Math.min(elapsed, build) : elapsed - liveAt;
       shown = teloborosEntryProgress(t);
+      if (layerModule && t > 0) {
+        surge = layerModule.mountTeloborosSurge(host, {
+          msAt: teloborosEntryMs,
+          chargeMs: 300,
+          pace: "entry",
+          // (No pixel work under the cover: the lines made on intent, or none.)
+          buildArt: false,
+        });
+        layerModule = null;
+      }
       host.dispatchEvent(new Event("rexonance:assembly-frame"));
       if (layer.dataset.fallback) surge?.clear();
       else surge?.draw(shown, t);

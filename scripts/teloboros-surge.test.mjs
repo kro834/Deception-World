@@ -374,6 +374,10 @@ test("the layer is mounted by the section's renderer and by the entry, on their 
   assert.ok(frame.indexOf("tbs-surge is-front") > frame.indexOf("rzn-canvas"));
   const entry = read("src/components/teloboros-saga/teloboros-entry-sequence.tsx");
   assert.match(entry, /import\("\.\/teloboros-suit-surge"\)/);
+  // Mounted on the clock's second frame: its set-up never holds the start back.
+  assert.match(entry, /if \(layerModule && t > 0\) \{\s+surge = layerModule\.mountTeloborosSurge\(host, \{/);
+  // The armour's lines are never taken under the route cover.
+  assert.match(read("src/components/teloboros-saga/teloboros-suit-surge.ts"), /if \(document\.documentElement\.dataset\.routeCover\) return null;\s+const art = lib\.buildCrescendoArt/);
   assert.match(entry, /msAt: teloborosEntryMs/);
   assert.match(entry, /buildArt: false/);
   assert.match(entry, /else surge\?\.draw\(shown, t\);/);
