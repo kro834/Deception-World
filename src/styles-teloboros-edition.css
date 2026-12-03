@@ -1232,11 +1232,11 @@
   width: calc(124% + 4px);
   height: calc(2 * var(--tb-sag) + 4px);
   background: var(--tb-stream);
-  box-shadow: 0 0 30px 1px rgb(52 140 226 / 42%);
+  box-shadow: 0 0 16px 1px rgb(52 140 226 / 50%);
 }
 .tb-page.tb-page .tb-limb[data-dip="down"]::after { top: calc(-1 * var(--tb-sag) - 2px); }
 .tb-page.tb-page .tb-limb[data-dip="up"]::after { bottom: calc(-1 * var(--tb-sag) - 2px); }
-.tb-page.tb-page .tb-limb[data-tone="line"]::after { box-shadow: 0 0 26px rgb(52 140 226 / 30%); }
+.tb-page.tb-page .tb-limb[data-tone="line"]::after { box-shadow: 0 0 14px rgb(52 140 226 / 36%); }
 .tb-page.tb-page .tb-overview + .tb-limb { --limb-fill: #040913; }
 
 /* ---------- The chapters: five bodies on the limb's orbit ---------- */
@@ -1272,7 +1272,7 @@
   border-radius: 50%;
   color: #17405c;
   background: radial-gradient(circle at 34% 28%, #fff, #e8f1f7 70%);
-  box-shadow: 0 0 0 1.5px #2a79a8, 0 0 0 5px rgb(111 207 242 / 22%), 0 8px 16px -8px rgb(14 52 92 / 60%);
+  box-shadow: 0 0 0 1.5px #2a79a8, 0 0 0 5px rgb(111 207 242 / 22%);
   font-size: 13px;
 }
 .tb-page.tb-page .tb-chapter-map span { font-size: clamp(12px, .5vw + 10px, 16px); }
@@ -1371,7 +1371,7 @@
     radial-gradient(90% 70% at 0% 100%, rgb(160 40 88 / 30%), transparent 64%) padding-box,
     linear-gradient(#091224, #091224) padding-box,
     var(--tb-stream) border-box;
-  box-shadow: 0 34px 54px -36px rgb(10 34 78 / 78%);
+  box-shadow: 0 18px 26px -20px rgb(10 34 78 / 80%);
 }
 /* The bit rides two orbits in the card's corner. */
 .tb-page.tb-page .tb-call::after {
