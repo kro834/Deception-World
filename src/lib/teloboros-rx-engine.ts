@@ -24,6 +24,7 @@ import {
   type RexonanceAssemblyConfig,
 } from "./rexonance-resonance.js";
 import { createNaniteSkinGeneration, type NaniteSkinStyle } from "./nanite-skin.ts";
+import { createUltraFormStars } from "./teloboros-ultra-stars.ts";
 import {
   TELOBOROS_RX_ATLAS,
   TELOBOROS_RX_DRIVER,
@@ -79,9 +80,23 @@ export const TELOBOROS_SKIN_STYLE: NaniteSkinStyle = Object.freeze({
 export const TELOBOROS_FORM_CHAIN = Object.freeze(["ultra"] as const);
 export const TELOBOROS_FORM_TONES = Object.freeze({ ultra: "#c9b8ff" });
 
+/** The scroll's change into ウルトラ is the stars gathering (owner,
+ * 2026-12-03: 「ウルトラへは宇宙の星々が集合する様なかっこいい壮大なエフェクトで」),
+ * drawn in the scene's own canvas (src/lib/teloboros-ultra-stars.ts). */
+let formStars: ReturnType<typeof createUltraFormStars> | null = null;
 export const teloborosSkinGeneration = createNaniteSkinGeneration({
   style: TELOBOROS_SKIN_STYLE,
   beats: ASSEMBLY_BEATS,
+  changes: {
+    form: (context, from, to, fromKey, toKey, u, tone, calm, vs, ratio) => {
+      formStars ??= createUltraFormStars(document, TELOBOROS_RX_SIZE, TELOBOROS_RX_MARKS.core);
+      void tone;
+      void calm;
+      void vs;
+      void ratio;
+      return formStars(context, from, to, fromKey, toKey, u);
+    },
+  },
 });
 
 export function teloborosAssemblyConfig(): RexonanceAssemblyConfig {
@@ -110,6 +125,9 @@ export function teloborosAssemblyConfig(): RexonanceAssemblyConfig {
     glow: TELOBOROS_RX_FACE_GLOW,
     reactorGlow: TELOBOROS_RX_REACTOR_GLOW,
     reactorRadius: 0,
+    // The fire that engulfs the undersuit burns in gold (S-Quasar's edges),
+    // not the clean combustion's green-to-ice.
+    fireTone: 1,
     driverFront: true,
     atlas: TELOBOROS_RX_ATLAS.src,
     palette: TELOBOROS_PALETTE,
@@ -130,6 +148,7 @@ export function mountTeloborosRxEngine(
   host: HTMLElement,
   progress: () => number,
   environment: typeof globalThis = window,
+  options: { entry?: boolean } = {},
 ): () => void {
   const dispose = mountRexonanceAssembly(
     host,
@@ -137,8 +156,9 @@ export function mountTeloborosRxEngine(
       ...teloborosAssemblyConfig(),
       progress,
       directProgress: true,
-      eager: true,
-      prewarm: true,
+      // Under the route cover the entry prepares in back-to-back tasks; the
+      // page's section prepares in bounded idle slices before the scroll.
+      ...(options.entry ? { eager: true } : { prewarm: true }),
     },
     environment,
   );

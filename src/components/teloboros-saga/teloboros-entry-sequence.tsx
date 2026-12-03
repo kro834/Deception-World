@@ -45,12 +45,23 @@ export function TeloborosEntrySequence({
     void import("@/lib/teloboros-rx-engine").then(
       (engine) => {
         if (disposed || !active()) return;
-        dispose = engine.mountTeloborosRxEngine(host, () => shown);
+        dispose = engine.mountTeloborosRxEngine(host, () => shown, window, { entry: true });
       },
       () => {
         if (!disposed) playback.fail();
       },
     );
+    // The driver is worn from the first frame: the clock waits (briefly)
+    // until the undersuit and the driver stand-ins are decoded.
+    let standins = false;
+    const pictures = [...host.querySelectorAll<HTMLImageElement>(".rzn-under, .rzn-driver-standin")];
+    const standinTimer = window.setTimeout(() => {
+      standins = true;
+    }, 1500);
+    void Promise.all(pictures.map((picture) => picture.decode().catch(() => undefined))).then(() => {
+      standins = true;
+      window.clearTimeout(standinTimer);
+    });
     const lines = [...layer.querySelectorAll<HTMLElement>(".tbe-line")];
     const chips = lines.map((line) => [...line.querySelectorAll<HTMLElement>(".tbe-chip")]);
     const frame = (now: number) => {
@@ -58,6 +69,10 @@ export function TeloborosEntrySequence({
       if (disposed || !active()) return;
       if (host.dataset.rznLoad === "error") {
         playback.fail();
+        return;
+      }
+      if (!standins) {
+        raf = window.requestAnimationFrame(frame);
         return;
       }
       const elapsed = playback.frame(now);
@@ -125,6 +140,7 @@ export function TeloborosEntrySequence({
     raf = window.requestAnimationFrame(frame);
     return () => {
       disposed = true;
+      window.clearTimeout(standinTimer);
       if (raf) window.cancelAnimationFrame(raf);
       document.removeEventListener("visibilitychange", visibility);
       dispose?.();

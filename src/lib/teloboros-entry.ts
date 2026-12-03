@@ -6,7 +6,7 @@
  * helmet clamping at REXONANCE_SUIT_SNAP.helm (1890) — the same marks the
  * Rexonance entry builds its suit on. The engine's beats
  * (rexonance-resonance.js ASSEMBLY_BEATS) are laid on those marks; the seal,
- * the light and the finished suit follow in 210 ms. Rexonance's blackout, its
+ * the light and the finished suit follow in 240 ms. Rexonance's blackout, its
  * face-pixel hold and its vortex hold have no S-Quasar counterpart, so the
  * whole cover is about 2.5 s from the press, never longer than Rexonance's. */
 import { REXONANCE_SUIT_BEATS, REXONANCE_SUIT_SNAP } from "./rexonance-calls.ts";
@@ -24,8 +24,10 @@ export const TELOBOROS_ENTRY_CLOCK: readonly (readonly [number, number])[] = [
   [REXONANCE_SUIT_BEATS[2].start, 0.16],
   [REXONANCE_SUIT_BEATS[3].start, 0.62],
   [REXONANCE_SUIT_SNAP.helm, 0.82],
-  [REXONANCE_SUIT_SNAP.helm + 130, 0.9],
-  [REXONANCE_SUIT_SNAP.helm + 210, 0.95],
+  [REXONANCE_SUIT_SNAP.helm + 120, 0.9],
+  // The light, the completion and the rings' last turn: the cover lifts on
+  // the finished suit itself (the engine's progress 1).
+  [REXONANCE_SUIT_SNAP.helm + 240, 1],
 ];
 export const TELOBOROS_ENTRY_END_MS = TELOBOROS_ENTRY_CLOCK[TELOBOROS_ENTRY_CLOCK.length - 1][0];
 /** The five calls, one a beat on the same clock (ms). */

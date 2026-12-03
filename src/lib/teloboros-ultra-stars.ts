@@ -423,3 +423,124 @@ export function playUltraStars(options: UltraStarsOptions): () => void {
     });
   return finish;
 }
+
+/** The same change inside the suit-up's own scene, as the scroll crosses its
+ * form window into ウルトラ (the engine's chain, `u` 0–1 over the window): the
+ * stars come in from beyond the figure along the same spirals, the bloom
+ * swells at the core, マックス gives way to ウルトラ beneath. Drawn in figure px
+ * on the scene's canvas, closed-form in `u` (scrubbing back undoes it); the
+ * landing places are read once, on the first frame of the change. */
+export function createUltraFormStars(
+  doc: Document,
+  size: { readonly width: number; readonly height: number },
+  core: readonly [number, number],
+) {
+  const W = size.width;
+  const H = size.height;
+  const count = Math.round(ULTRA_STAR_COUNT * 0.6);
+  let ready = false;
+  const r0 = new Float32Array(count);
+  const a0 = new Float32Array(count);
+  const sweep = new Float32Array(count);
+  const delay = new Float32Array(count);
+  const run = new Float32Array(count);
+  const tone = new Uint8Array(count);
+  const size0 = new Float32Array(count);
+  const tx = new Float32Array(count);
+  const ty = new Float32Array(count);
+  const prepare = (to: CanvasImageSource) => {
+    ready = true;
+    const probe = doc.createElement("canvas");
+    probe.width = 64;
+    probe.height = 96;
+    const pc = probe.getContext("2d", { willReadFrequently: true });
+    let target: { x: Float32Array; y: Float32Array } | null = null;
+    if (pc) {
+      try {
+        pc.drawImage(to, 0, 0, 64, 96);
+        target = sampleUltraTargets(pc.getImageData(0, 0, 64, 96).data, 64, 96, count, [core[0] / W, core[1] / H]);
+      } catch {
+        target = null;
+      }
+    }
+    probe.width = probe.height = 0;
+    const reach = Math.hypot(W, H) * 0.75;
+    for (let i = 0; i < count; i += 1) {
+      tx[i] = (target ? target.x[i] : 0.5 + (hash(i * 3.7) - 0.5) * 0.3) * W;
+      ty[i] = (target ? target.y[i] : 0.3 + (hash(i * 4.1) - 0.5) * 0.5) * H;
+      const a = hash(i * 1.37 + 4) * Math.PI * 2;
+      r0[i] = reach * (0.55 + hash(i * 2.11 + 9) * 0.45);
+      a0[i] = a;
+      const at = Math.atan2(ty[i] - core[1], tx[i] - core[0]);
+      let d = (((at - a) % (Math.PI * 2)) + Math.PI * 2) % (Math.PI * 2);
+      d += Math.PI * 2 * (hash(i * 4.9) < 0.5 ? 0.6 : 1) - (d > Math.PI * 1.4 ? Math.PI * 2 : 0);
+      sweep[i] = d;
+      delay[i] = 0.02 + hash(i * 6.2) * 0.22;
+      run[i] = 0.36 + hash(i * 8.8) * 0.16;
+      let pick = hash(i * 3.3 + 2);
+      let t = 0;
+      while (t < TONE_WEIGHTS.length - 1 && pick > TONE_WEIGHTS[t]) pick -= TONE_WEIGHTS[t++];
+      tone[i] = t;
+      size0[i] = 0.55 + hash(i * 5.5) ** 2 * 1.3;
+    }
+  };
+  return (
+    context: CanvasRenderingContext2D,
+    from: CanvasImageSource,
+    to: CanvasImageSource,
+    _fromKey: string,
+    toKey: string,
+    u: number,
+  ): boolean => {
+    if (toKey !== "ultra") return false;
+    if (!ready) prepare(to);
+    const { sheet: stars, bloom: glow } = sprites(doc);
+    const reveal = smooth(ULTRA_SWAP_AT - 0.06, ULTRA_SWAP_AT + 0.26, u);
+    context.globalCompositeOperation = "source-over";
+    context.globalAlpha = 1;
+    if (reveal < 1) context.drawImage(from, 0, 0, W, H);
+    if (reveal > 0) {
+      context.globalAlpha = reveal;
+      context.drawImage(to, 0, 0, W, H);
+    }
+    context.globalCompositeOperation = "lighter";
+    const field = smooth(0, 0.08, u) * (1 - smooth(0.9, 1, u));
+    const scale = W * 0.026;
+    for (let i = 0; i < count; i += 1) {
+      const e = clamp01((u - delay[i]) / run[i]);
+      const sz = scale * size0[i];
+      const sprite = tone[i] * SPRITE;
+      if (e >= 1) {
+        const after = clamp01((u - delay[i] - run[i]) / 0.2);
+        const a = (1 - after) * field;
+        if (a <= 0.01) continue;
+        context.globalAlpha = a;
+        const g = sz * (1.4 - after * 0.8);
+        context.drawImage(stars, sprite, 0, SPRITE, SPRITE, tx[i] - g / 2, ty[i] - g / 2, g, g);
+        continue;
+      }
+      for (let k = 2; k >= 0; k -= 1) {
+        const ek = Math.max(0, e - k * 0.05);
+        const q = ek * ek * (3 - 2 * ek);
+        const rr = r0[i] * (1 - q);
+        const th = a0[i] + sweep[i] * q;
+        const x = core[0] + Math.cos(th) * rr + (tx[i] - core[0]) * q;
+        const y = core[1] + Math.sin(th) * rr + (ty[i] - core[1]) * q;
+        const a = field * (k === 0 ? 0.9 : k === 1 ? 0.42 : 0.18) * (e > 0 ? 1 : 0.5);
+        if (a <= 0.01) continue;
+        const g = sz * (k === 0 ? 1 : 0.8 - k * 0.15) * (1 + (1 - q) * 0.6);
+        context.globalAlpha = a;
+        context.drawImage(stars, sprite, 0, SPRITE, SPRITE, x - g / 2, y - g / 2, g, g);
+      }
+    }
+    const b = smooth(ULTRA_BLOOM[0], ULTRA_BLOOM[1], u) * (1 - smooth(ULTRA_BLOOM[1], ULTRA_BLOOM[2], u)) * 0.8;
+    if (b > 0.01) {
+      const g = W * (0.7 + 0.5 * smooth(ULTRA_BLOOM[0], ULTRA_BLOOM[2], u));
+      context.globalAlpha = b;
+      context.drawImage(glow, core[0] - g / 2, core[1] - g / 2, g, g);
+    }
+    context.globalAlpha = 1;
+    context.globalCompositeOperation = "source-over";
+    return true;
+  };
+}

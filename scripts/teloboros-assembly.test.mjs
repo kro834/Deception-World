@@ -10,6 +10,7 @@ import {
   ASSEMBLY_PHASES,
   assemblyPhase,
   assemblyScrollProgress,
+  mountTeloborosAssembly,
   reduceAssembly,
 } from "../src/components/teloboros-saga/teloboros-assembly-engine.ts";
 import {
@@ -181,3 +182,295 @@ test("reduced motion starts complete and still permits every manually chosen pha
   }
 });
 
+
+// The controller, over a fake document (ported from the 12-02 tests to the
+// engine renderer): the engine itself is never fetched here (idle never
+// comes), its readiness is played through the host's data attributes.
+class Node {
+  constructor() {
+    this.listeners = new Map();
+    this.attributes = new Map();
+    this.dataset = {};
+    this.style = { setProperty() {}, transform: "" };
+    this.value = "1000";
+    this.textContent = "";
+    this.disabled = true;
+    this.hidden = false;
+    this.src = "";
+    this.events = [];
+    this.box = { top: 0, bottom: 2400, height: 2400, width: 1200 };
+  }
+  addEventListener(type, handler) {
+    if (!this.listeners.has(type)) this.listeners.set(type, new Set());
+    this.listeners.get(type).add(handler);
+  }
+  removeEventListener(type, handler) { this.listeners.get(type)?.delete(handler); }
+  dispatchEvent(event) { this.events.push(event.type); this.fire(event.type); return true; }
+  fire(type) { for (const fn of [...(this.listeners.get(type) ?? [])]) fn({ target: this }); }
+  setAttribute(name, value) { this.attributes.set(name, value); }
+  getAttribute(name) { return name === "src" ? this.src : this.attributes.get(name) ?? null; }
+  removeAttribute(name) { this.attributes.delete(name); }
+  getBoundingClientRect() { return this.box; }
+}
+
+function environment({ reduced = false, covered = false } = {}) {
+  const original = new Map();
+  const install = (name, value) => {
+    original.set(name, Object.getOwnPropertyDescriptor(globalThis, name));
+    Object.defineProperty(globalThis, name, { configurable: true, writable: true, value });
+  };
+  const root = new Node();
+  const still = new Node();
+  still.src = ASSEMBLY_FORMS.max.src;
+  still.complete = true;
+  still.naturalWidth = 1024;
+  const host = new Node();
+  const stage = new Node();
+  stage.box = { top: 0, left: 0, bottom: 750, height: 750, width: 500 };
+  const range = new Node();
+  const play = new Node();
+  const zoom = new Node();
+  const link = new Node();
+  const output = new Node();
+  const description = new Node();
+  const figure = new Node();
+  const phases = ASSEMBLY_PHASES.map((_, i) => { const n = new Node(); n.dataset.assemblyPhase = String(i); return n; });
+  const forms = ["max", "ultra"].map((form) => { const n = new Node(); n.dataset.assemblyForm = form; return n; });
+  const nodes = new Map([[".tb-assembly__still", still], [".tb-assembly__engine", host], [".tb-assembly__stage", stage], [".tb-assembly__figure", figure], ['input[type="range"]', range], ["[data-assembly-play]", play], ["[data-assembly-link]", link], ["output", output], ["[data-assembly-description]", description], ["[data-assembly-zoom]", zoom]]);
+  root.querySelector = (selector) => nodes.get(selector) ?? null;
+  root.querySelectorAll = (selector) => selector === "[data-assembly-phase]" ? phases : forms;
+  root.closest = () => null;
+  const html = new Node();
+  if (covered) html.dataset.routeCover = "covering";
+  const doc = new Node();
+  doc.hidden = false;
+  doc.documentElement = html;
+  root.ownerDocument = doc;
+  const frames = new Map();
+  const idle = new Map();
+  let sequence = 0;
+  const media = new Node();
+  media.matches = reduced;
+  const win = new Node();
+  Object.assign(win, {
+    innerHeight: 800,
+    devicePixelRatio: 1,
+    document: doc,
+    matchMedia: (query) => (query.includes("reduced-motion") ? media : Object.assign(new Node(), { matches: false })),
+    requestAnimationFrame: (callback) => { const id = ++sequence; frames.set(id, callback); return id; },
+    cancelAnimationFrame: (id) => frames.delete(id),
+    requestIdleCallback: (callback) => { const id = ++sequence; idle.set(id, callback); return id; },
+    cancelIdleCallback: (id) => idle.delete(id),
+    setTimeout: () => ++sequence,
+    clearTimeout: () => {},
+  });
+  const observers = [];
+  class Observer {
+    constructor(callback) { this.callback = callback; observers.push(this); }
+    observe(target) { this.target = target; }
+    disconnect() { this.disconnected = true; }
+    emit(isIntersecting) { this.callback([{ isIntersecting }]); }
+  }
+  install("window", win);
+  install("document", doc);
+  install("IntersectionObserver", Observer);
+  install("ResizeObserver", Observer);
+  install("MutationObserver", Observer);
+  const changes = [];
+  const controller = mountTeloborosAssembly(root, { form: "max", onFormChange: (form) => changes.push(form) });
+  const mutate = (target) => observers.filter((o) => o.target === target).forEach((o) => o.callback([]));
+  return {
+    root, host, stage, still, range, play, zoom, link, output, description, phases, forms, frames, idle, media, win, doc, html, observers, controller, changes, mutate,
+    frame(now = 16) { const queued = [...frames.values()]; frames.clear(); queued.forEach((fn) => fn(now)); },
+    ready() { host.dataset.rznLoad = "ready"; host.dataset.rznDrawnAt = "0"; mutate(host); },
+    restore() {
+      controller.dispose();
+      for (const [name, descriptor] of original) {
+        if (descriptor) Object.defineProperty(globalThis, name, descriptor);
+        else delete globalThis[name];
+      }
+    },
+  };
+}
+
+test("the engine is fetched only once the page is idle, and never under the route cover", () => {
+  const env = environment({ covered: true });
+  try {
+    assert.equal(env.idle.size, 0, "no preparation while the cover is up");
+    delete env.html.dataset.routeCover;
+    env.mutate(env.html);
+    assert.equal(env.idle.size, 1, "the idle request follows the cover's exit");
+    assert.equal(env.root.dataset.render, undefined, "the stand-ins show until the engine has drawn");
+    env.ready();
+    assert.equal(env.root.dataset.render, "canvas");
+  } finally { env.restore(); }
+});
+
+test("a scroll step plays through the Rexonance playhead and settles exactly on the scroll", () => {
+  const env = environment();
+  try {
+    env.root.box.top = -512;
+    env.frame(16);
+    assert.equal(env.range.value, "320", "the first frame snaps to the scroll");
+    assert.equal(env.frames.size, 0);
+    env.root.box.top = -560;
+    env.win.fire("scroll");
+    env.frame(32);
+    const eased = Number(env.range.value);
+    assert.ok(eased > 320 && eased < 340, "a notch plays as a motion, not a cut: " + eased);
+    assert.equal(env.frames.size, 1, "the playhead follows on");
+    let now = 32;
+    for (let guard = 0; env.frames.size && guard < 120; guard++) env.frame(now += 16);
+    assert.equal(env.range.value, "350", "and lands on the scroll itself");
+    assert.equal(env.frames.size, 0, "settled: no perpetual frame");
+    env.range.value = "700";
+    env.range.fire("input");
+    env.frame(now += 16);
+    assert.equal(env.range.value, "700");
+  } finally { env.restore(); }
+});
+
+test("each drawn moment asks the engine for one frame at that playhead; the close-up moves only the stage", () => {
+  const env = environment();
+  try {
+    env.ready();
+    env.root.box.top = -512;
+    env.frame();
+    const asked = env.host.events.filter((type) => type === "rexonance:assembly-frame").length;
+    assert.ok(asked >= 1);
+    for (const view of ["detail", "full"]) {
+      env.zoom.fire("click");
+      env.frame();
+      assert.equal(env.root.dataset.view, view);
+      assert.equal(Boolean(env.stage.style.transform), view === "detail");
+      assert.equal(env.root.dataset.mode, "scroll");
+    }
+    assert.equal(env.stage.style.transform, "", "the full view returns to identity");
+    // The same pose under the camera is not redrawn; a resize redraws it.
+    const settled = env.host.events.length;
+    env.frame();
+    assert.equal(env.host.events.length, settled);
+    env.win.fire("resize");
+    env.frame();
+    assert.ok(env.host.events.length > settled);
+  } finally { env.restore(); }
+});
+
+test("idle, invisible and background states schedule no animation; resume preserves playback", () => {
+  const env = environment();
+  try {
+    env.ready();
+    env.frame();
+    assert.equal(env.frames.size, 0, "a paused illustration has no perpetual RAF");
+    env.range.value = "400";
+    env.range.fire("input");
+    env.frame(30);
+    assert.equal(env.range.value, "400");
+    env.root.box.top = -1500;
+    env.win.fire("scroll");
+    env.frame(40);
+    assert.equal(env.range.value, "400", "scroll must not overwrite the slider");
+    env.play.fire("click");
+    env.frame(100);
+    env.frame(116);
+    const beforeHidden = env.range.value;
+    env.doc.hidden = true;
+    env.doc.fire("visibilitychange");
+    assert.equal(env.frames.size, 0);
+    env.frame(100000);
+    assert.equal(env.range.value, beforeHidden);
+    env.doc.hidden = false;
+    env.doc.fire("visibilitychange");
+    env.frame(110000);
+    assert.equal(env.range.value, beforeHidden, "first resumed frame has zero elapsed time");
+    env.frame(110016);
+    assert.ok(Number(env.range.value) > Number(beforeHidden));
+    env.observers.find((o) => o.target === env.root && o.emit).emit(false);
+    assert.equal(env.frames.size, 0);
+    env.observers.find((o) => o.target === env.root && o.emit).emit(true);
+    env.frame(120000);
+    assert.equal(env.root.dataset.mode, "play");
+    env.controller.dispose();
+    assert.equal(env.frames.size, 0);
+    assert.ok(env.observers.every((observer) => observer.disconnected));
+  } finally { env.restore(); }
+});
+
+test("a form chosen mid-assembly waits for its beat: the engine's form and the still change, the pose stays", () => {
+  const env = environment();
+  try {
+    env.ready();
+    env.frame();
+    env.range.value = "620";
+    env.range.fire("input");
+    env.frame(32);
+    env.forms[1].fire("click");
+    assert.deepEqual(env.changes, ["ultra"]);
+    assert.equal(env.root.dataset.form, "ultra");
+    assert.equal(env.host.dataset.form, "ultra");
+    assert.equal(env.still.src, ASSEMBLY_FORMS.ultra.src);
+    assert.equal(env.forms[1].attributes.get("aria-pressed"), "true");
+    assert.equal(env.range.value, "620");
+    env.controller.setForm("max");
+    assert.equal(env.host.dataset.form, "standard", "マックス is the engine's base figure");
+    assert.equal(env.still.src, ASSEMBLY_FORMS.max.src);
+    assert.equal(env.range.value, "620");
+  } finally { env.restore(); }
+});
+
+test("at 100 % the owner's own picture is the end; the change into ウルトラ there always lands", async () => {
+  const env = environment();
+  try {
+    env.ready();
+    env.observers.find((o) => o.target === env.root && o.emit).emit(true);
+    env.range.value = "1000";
+    env.range.fire("input");
+    env.frame();
+    assert.equal(env.root.dataset.end, "true");
+    // The stars' chunk cannot load here: the change is made all the same.
+    env.forms[1].fire("click");
+    for (let i = 0; i < 5; i++) await new Promise((resolve) => setImmediate(resolve));
+    assert.equal(env.root.dataset.form, "ultra");
+    assert.equal(env.still.src, ASSEMBLY_FORMS.ultra.src);
+    env.range.value = "500";
+    env.range.fire("input");
+    env.frame(32);
+    assert.equal(env.root.dataset.end, undefined);
+  } finally { env.restore(); }
+});
+
+test("an engine that fails leaves the complete artwork and usable phase controls", () => {
+  const env = environment();
+  try {
+    env.host.dataset.rznLoad = "error";
+    env.mutate(env.host);
+    env.frame();
+    assert.equal(env.root.dataset.render, undefined);
+    assert.equal(env.still.src, ASSEMBLY_FORMS.max.src);
+    for (const [i, button] of env.phases.entries()) {
+      assert.equal(button.disabled, false);
+      button.fire("click");
+      env.frame(32 + i * 16);
+      assert.equal(env.description.textContent, ASSEMBLY_PHASES[i].detail);
+    }
+  } finally { env.restore(); }
+});
+
+test("reduced motion mounts complete, never fetches the engine, supports still phase inspection and never autoplays", () => {
+  const env = environment({ reduced: true });
+  try {
+    env.frame();
+    assert.equal(env.idle.size, 0, "the still tiers never prepare the engine");
+    assert.equal(env.range.value, "1000");
+    assert.equal(env.play.disabled, true);
+    assert.equal(env.root.dataset.reduced, "true");
+    env.phases[2].fire("click");
+    env.frame(32);
+    assert.equal(env.range.value, "500");
+    assert.equal(env.frames.size, 0);
+    env.root.box.top = -1400;
+    env.win.fire("scroll");
+    assert.equal(env.frames.size, 0);
+    assert.equal(env.range.value, "500");
+  } finally { env.restore(); }
+});

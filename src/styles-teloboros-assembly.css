@@ -83,6 +83,14 @@ html[data-mode="world"]:not([data-loading]):not([data-dialog-open]):not([data-ra
 .tb-assembly__engine .rzn-canvas { display: none; }
 .tb-assembly__engine[data-rzn-state="live"] .rzn-canvas { display: block; }
 .tb-assembly__engine[data-rzn-state="live"][data-rzn-arming="under"] :is(.rzn-canvas, .rzn-field) { opacity: 0; }
+/* The hand-over (as Rexonance's): the live canvas fades in over the
+   stand-ins, which stay under it until it is whole. */
+.tb-assembly__engine[data-rzn-state="live"]:not([data-rzn-arming]) :is(.rzn-canvas, .rzn-field) { transition: opacity 240ms cubic-bezier(.2, .7, .2, 1); }
+.tb-assembly__engine[data-rzn-state="live"]:not([data-rzn-arming]) .rzn-under { display: block; opacity: 0; transition: opacity 240ms cubic-bezier(.2, .7, .2, 1); }
+.tb-assembly__engine[data-rzn-state="live"]:not([data-rzn-arming]) .rzn-driver-standin { display: block; opacity: 0; transition: opacity 80ms linear 160ms; }
+@media (prefers-reduced-motion: reduce) {
+  .tb-assembly__engine :is(.rzn-canvas, .rzn-field, .rzn-under, .rzn-driver-standin) { transition: none !important; }
+}
 .tb-assembly:has(.tb-assembly__engine[data-rzn-load="error"]) .tb-assembly__still { opacity: 1; }
 .tb-assembly:has(.tb-assembly__engine[data-rzn-load="error"]) .tb-assembly__engine { opacity: 0; }
 .tb-assembly[data-enhanced="true"]:not([data-reduced="true"]):not([data-end]) .tb-assembly__engine { opacity: 1; }

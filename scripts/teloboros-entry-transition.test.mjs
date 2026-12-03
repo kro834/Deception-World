@@ -100,7 +100,7 @@ test("the entry renderer, its engine and stylesheet are loaded on demand and war
   assert.match(gate, /preloadAssets\(TELOBOROS_ENTRY_SOURCES/);
   assert.match(style, /from "@\/styles-teloboros-entry\.css\?url"/);
   assert.match(sequence, /import\("@\/lib\/teloboros-rx-engine"\)/);
-  assert.match(sequence, /mountTeloborosRxEngine\(host, \(\) => shown\)/);
+  assert.match(sequence, /mountTeloborosRxEngine\(host, \(\) => shown, window, \{ entry: true \}\)/);
   for (const source of TELOBOROS_ENTRY_SOURCES) assert.match(source, /^\/teloboros-rx-suit-20261203\//);
 });
 

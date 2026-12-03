@@ -76,6 +76,22 @@ html body .load-gate.is-teloboros-dive.is-teloboros-calls {
 .tbe-engine:is(:not([data-rzn-state="live"]), [data-rzn-arming="under"]) :is(.rzn-under, .rzn-driver-standin) {
   display: block;
 }
+/* The hand-over (as Rexonance's, styles-rexonance-zenith.css): the live
+   canvas fades in over the stand-ins, which stay under it until it is
+   whole — the driver never leaves the body for a frame. */
+.tbe-engine[data-rzn-state="live"]:not([data-rzn-arming]) :is(.rzn-canvas, .rzn-field) {
+  transition: opacity 240ms cubic-bezier(0.2, 0.7, 0.2, 1);
+}
+.tbe-engine[data-rzn-state="live"]:not([data-rzn-arming]) .rzn-under {
+  display: block;
+  opacity: 0;
+  transition: opacity 240ms cubic-bezier(0.2, 0.7, 0.2, 1);
+}
+.tbe-engine[data-rzn-state="live"]:not([data-rzn-arming]) .rzn-driver-standin {
+  display: block;
+  opacity: 0;
+  transition: opacity 80ms linear 160ms;
+}
 /* The finished figure: only where the engine could not join in time. */
 .tbe-figure {
   opacity: 0;

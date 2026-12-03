@@ -134,14 +134,38 @@ function makeEngineRenderer(root: HTMLElement, onReady: (ready: boolean) => void
   const sync = () => onReady(host.dataset.rznLoad === "ready" && host.dataset.rznDrawnAt !== undefined);
   const observer = new MutationObserver(sync);
   observer.observe(host, { attributes: true, attributeFilter: ["data-rzn-load", "data-rzn-drawn-at"] });
-  void import("../../lib/teloboros-rx-engine.ts").then(
-    (engine) => {
-      if (released) return;
-      dispose = engine.mountTeloborosRxEngine(host, () => shown);
-      sync();
-    },
-    () => onReady(false),
-  );
+  // The engine's chunk is fetched once the page is idle and never while the
+  // route cover is up (the entry's own engine is preparing under it).
+  const html = root.ownerDocument.documentElement;
+  let idle = 0;
+  let loading = false;
+  const start = () => {
+    idle = 0;
+    if (released || loading || dispose) return;
+    if (html.dataset.routeCover) return;
+    loading = true;
+    void import("../../lib/teloboros-rx-engine.ts").then(
+      (engine) => {
+        if (released) return;
+        dispose = engine.mountTeloborosRxEngine(host, () => shown);
+        sync();
+      },
+      () => {
+        loading = false;
+        if (!released) host.dataset.rznLoad = "error";
+      },
+    );
+  };
+  const schedule = () => {
+    if (released || loading || dispose || idle || html.dataset.routeCover) return;
+    idle =
+      typeof window.requestIdleCallback === "function"
+        ? window.requestIdleCallback(start, { timeout: 2500 })
+        : window.setTimeout(start, 400);
+  };
+  const cover = new MutationObserver(schedule);
+  cover.observe(html, { attributes: true, attributeFilter: ["data-route-cover"] });
+  schedule();
   const resize = () => {
     const box = stage.getBoundingClientRect();
     cssWidth = Math.max(1, box.width);
@@ -182,6 +206,11 @@ function makeEngineRenderer(root: HTMLElement, onReady: (ready: boolean) => void
     release() {
       released = true;
       observer.disconnect();
+      cover.disconnect();
+      if (idle) {
+        if (typeof window.cancelIdleCallback === "function") window.cancelIdleCallback(idle);
+        window.clearTimeout(idle);
+      }
       dispose?.();
       dispose = null;
       stage.style.transform = "";
