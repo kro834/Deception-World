@@ -40,8 +40,9 @@ html body .load-gate.is-teloboros-dive.is-teloboros-calls {
   transition: opacity var(--dwc-reveal, 360ms) cubic-bezier(0.3, 0, 0.2, 1);
 }
 
-/* ── The ground: two halves that meet on the jet's axis. One sky across
-   both (each half shows its side of a picture twice its width). */
+/* ── The ground: two halves that close on the jet's axis as the cover
+   arrives. One sky across both (each half shows its side of a picture twice
+   its width). */
 .tbe-half {
   position: absolute;
   top: 0;
@@ -65,25 +66,6 @@ html body .load-gate.is-teloboros-dive.is-teloboros-calls {
   right: 0;
   background-position: 100% 0;
 }
-/* The halves' inner edges: the jet, parted in its two colours as the cover
-   opens. */
-.tbe-half::after {
-  content: "";
-  position: absolute;
-  top: 0;
-  bottom: 0;
-  width: 26px;
-  opacity: 0;
-}
-.tbe-half.is-l::after {
-  right: 0;
-  background: linear-gradient(90deg, transparent, rgb(80 190 255 / 0.4) 86%, #dff4ff);
-}
-.tbe-half.is-r::after {
-  left: 0;
-  background: linear-gradient(270deg, transparent, rgb(255 70 130 / 0.36) 86%, #ffe3ee);
-}
-
 /* The closing's spark on the axis, drawn down into the core. */
 .tbe-seam {
   position: absolute;
@@ -370,28 +352,42 @@ html body .load-gate.is-teloboros-dive.is-teloboros-calls {
   animation: tbe-spark 0.4s cubic-bezier(0.3, 0, 0.2, 1) 0.13s backwards;
 }
 
-/* ── The reveal: the jet opens the cover along its own axis. The halves
-   part (their inner edges lit in the jet's two colours), the plane passes
-   the viewer, the figure goes out with the completion's light. */
+/* ── The reveal: the jet opens the page. The whole cover gives way as one
+   (one opacity: every point of the screen goes straight from the cover's
+   light to the page's — no slab, no ghost of the figure over the page, no
+   dark gap), while the jet parts into its two colours and the two fronts of
+   light run out from the axis to the screen's edges; the plane passes the
+   viewer. */
 .tbe-quasar.is-revealing {
-  /* The whole cover gives way as one (one opacity): every point of the
-     screen goes straight from the cover's light to the page's, never through
-     a dark gap between the figure leaving and the page arriving. */
   opacity: 0;
-  transition: opacity var(--dwc-reveal, 360ms) cubic-bezier(0.45, 0, 0.9, 0.65);
+  transition: opacity var(--dwc-reveal, 360ms) cubic-bezier(0.4, 0, 0.8, 0.7);
 }
-.tbe-quasar.is-revealing .tbe-half {
-  transition: transform var(--dwc-reveal, 360ms) cubic-bezier(0.5, 0, 0.85, 0.5);
+.tbe-edge {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: calc(var(--tbe-cx, 50%) - 15px);
+  width: 30px;
+  opacity: 0;
+  will-change: transform, opacity;
 }
-.tbe-quasar.is-revealing .tbe-half.is-l {
-  transform: translate3d(-101%, 0, 0);
+.tbe-edge.is-l {
+  background: linear-gradient(90deg, #dff4ff, rgb(80 190 255 / 0.42) 12%, transparent);
 }
-.tbe-quasar.is-revealing .tbe-half.is-r {
-  transform: translate3d(101%, 0, 0);
+.tbe-edge.is-r {
+  background: linear-gradient(270deg, #ffe3ee, rgb(255 70 130 / 0.38) 12%, transparent);
 }
-.tbe-quasar.is-revealing .tbe-half::after {
+.tbe-quasar.is-revealing .tbe-edge {
   opacity: 1;
-  transition: opacity 0.08s linear;
+  transition:
+    transform var(--dwc-reveal, 360ms) cubic-bezier(0.3, 0, 0.6, 1),
+    opacity 0.05s linear;
+}
+.tbe-quasar.is-revealing .tbe-edge.is-l {
+  transform: translate3d(-52vw, 0, 0);
+}
+.tbe-quasar.is-revealing .tbe-edge.is-r {
+  transform: translate3d(52vw, 0, 0);
 }
 .tbe-quasar.is-revealing :is(.tbe-back, .tbe-front) {
   transform: scale(1.2);

@@ -270,6 +270,9 @@ test("nothing but the calls is written on the cover, and the still tiers are wor
   // The cover gives way as one opacity (no dark gap between the figure and the page).
   assert.match(css, /\.tbe-quasar\.is-revealing \{[^}]*opacity: 0;\s+transition: opacity var\(--dwc-reveal, 360ms\)/);
   assert.doesNotMatch(css, /is-revealing :is\([^)]*\) \{[^}]*opacity/);
+  // Nothing slides off as a slab: the halves only close (the arrival); two thin fronts of light run out.
+  assert.doesNotMatch(css, /is-revealing \.tbe-half/);
+  assert.match(css, /\.tbe-quasar\.is-revealing \.tbe-edge\.is-l \{\s+transform: translate3d\(-52vw, 0, 0\);/);
   // Without its sheet the decoration is not shown at all; the arrival waits only a moment for it.
   assert.equal((jsx.match(/hidden=\{!styled\}/g) ?? []).length, 6);
   assert.match(sequence, /const ARRIVAL_WAIT_MS = (\d+);/);

@@ -503,6 +503,10 @@ export function TeloborosEntrySequence({
           <b className="tbe-knot" />
           <b className="tbe-knot" />
         </i>
+        {/* The two fronts of light that run out from the axis as the cover
+            gives way. */}
+        <i className="tbe-edge is-l" />
+        <i className="tbe-edge is-r" />
       </span>
       {/* (Until the sheet is in, the figure's pictures have no place: the
           cover is plain.) */}
