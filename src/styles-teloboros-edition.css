@@ -2400,7 +2400,7 @@
 @media (max-width: 700px) {
   .tb-page.tb-page .tb-call h3 { display: flex; align-items: center; min-height: 64px; margin-bottom: 14px; padding-right: 92px; }
   .tb-page.tb-page .tb-call-art { inset: 20px 16px auto auto; width: 72px; }
-  .tb-page.tb-page .tb-call::after { right: -64px; top: 6px; width: 220px; height: 110px; }
+  .tb-page.tb-page .tb-call::after { right: -74px; top: -10px; width: 196px; height: 98px; }
   .tb-page.tb-page .tb-chapter-map { padding-right: clamp(52px, 16vw, 72px); }
   .tb-page.tb-page .tb-chapter-map > a:nth-child(1) { --k: .8; }
   .tb-page.tb-page .tb-chapter-map > a:nth-child(2) { --k: .93; }
