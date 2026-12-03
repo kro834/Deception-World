@@ -645,8 +645,10 @@
     text-align: start;
   }
   .saga-cinema.saga-cinema:not(#p6a):not(#p6b):not(#p6c) .site-header .brand-name {
-    white-space: nowrap;
-    letter-spacing: 0.1em;
+    display: block;
+    font-size: 11px;
+    line-height: 1.35;
+    letter-spacing: 0.08em;
   }
   .saga-cinema.saga-cinema:not(#p6a):not(#p6b):not(#p6c) .hero-backdrop::after {
     background:

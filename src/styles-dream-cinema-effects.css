@@ -896,7 +896,7 @@ html[data-family="dream"] body main#top.dream-page.dream-image-cinema:not(#p6a):
       p.dream-story-crossings-lead,
       p.dream-research-lead,
       .dream-story-intro p,
-      .dream-case-body p,
+      .dream-story-case-body p,
       .dream-faction-creed li
     ) {
     letter-spacing: 0.03em;
