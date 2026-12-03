@@ -22,16 +22,17 @@ test("テロボロスの章は実際のページ順と同じ目的地を持つ",
   assert.equal(SPECIAL_SITE_PATHS.teloboros, "/rexonance-saga-s-quasar");
   assert.equal(SPECIAL_SITE_TITLES.teloboros, SHORT_NAME);
   assert.deepEqual(SPECIAL_SITE_SECTIONS.teloboros.map(([id, label]) => [id, label]), [
-    ["top", "トップ"], ["overview", "概要"], ["assembly", "装着"],
+    ["top", "トップ"], ["overview", "概要"], ["assembly", "装着"], ["forms", "形態段階"],
     ["performance", "性能比較"], ["finishers", "必殺技"], ["record", "設定資料"],
   ]);
   const page = read("src/components/teloboros-saga/teloboros-saga.tsx");
   const pageOrder = [
-    'id="top"', 'id="overview"', "<TeloborosAssembly", "<TeloborosSpecs", "<TeloborosFinishers", "<TeloborosArchive",
+    'id="top"', 'id="overview"', "<TeloborosAssembly", "<TeloborosForms", "<TeloborosSpecs", "<TeloborosFinishers", "<TeloborosArchive",
   ].map((marker) => page.indexOf(marker));
   assert.ok(pageOrder.every((index, at) => index >= 0 && (at === 0 || index > pageOrder[at - 1])));
   const chapters = {
     assembly: "teloboros-assembly",
+    forms: "teloboros-forms",
     performance: "teloboros-archive",
     finishers: "teloboros-finishers",
     record: "teloboros-archive",

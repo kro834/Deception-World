@@ -35,6 +35,7 @@ export const SPECIAL_SITE_SECTIONS: Record<SpecialSiteId, readonly SpecialSiteSe
     ["top", "トップ", "TOP"],
     ["overview", "概要", "OVERVIEW"],
     ["assembly", "装着", "ASSEMBLY"],
+    ["forms", "形態段階", "FORMS"],
     ["performance", "性能比較", "PERFORMANCE"],
     ["finishers", "必殺技", "FINISHER"],
     ["record", "設定資料", "RECORD"],

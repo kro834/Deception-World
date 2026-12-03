@@ -66,22 +66,63 @@ try {
     await page.waitForTimeout(2000);
     await page.evaluate(() => scrollTo(0, 1200));
     await page.waitForTimeout(900);
-    const r = await page.evaluate(() => ({
-      links: [...document.querySelectorAll(".tb-chapters a")].map((link) => {
-        const box = link.getBoundingClientRect();
-        return { text: link.textContent, w: Math.round(box.width), h: Math.round(box.height), left: box.left, right: box.right };
-      }),
+    const read = () => page.evaluate(() => ({
+      links: [...document.querySelectorAll(".tb-chapters a")]
+        .filter((link) => link.getClientRects().length > 0)
+        .map((link) => {
+          const box = link.getBoundingClientRect();
+          const range = document.createRange();
+          range.selectNodeContents(link);
+          const text = range.getBoundingClientRect();
+          return { text: link.textContent, w: Math.round(box.width), h: Math.round(box.height), left: box.left, right: box.right, bottom: box.bottom, textLeft: text.left, textRight: text.right };
+        }),
       menu: (() => {
         const box = document.querySelector(".tb-nav-bar .side-panel-trigger").getBoundingClientRect();
         return Math.round(Math.min(box.width, box.height));
       })(),
+      opener: (() => {
+        const button = document.querySelector(".tb-nav-bar .saga-chapter-opener");
+        const box = button.getBoundingClientRect();
+        return { shown: button.getClientRects().length > 0, w: Math.round(box.width), h: Math.round(box.height) };
+      })(),
+      bar: Math.round(document.querySelector(".tb-nav-shell").getBoundingClientRect().height),
       overflow: document.documentElement.scrollWidth - innerWidth,
     }));
+    const r = await read();
     const tag = `/rexonance-saga-s-quasar ${width}`;
+    // 2026-12-04: six chapters (形態段階 added). From 340 px all six stand on
+    // the bar; under it the bar shows the chapter in view and an opener lists them.
+    if (width >= 340) {
+      if (r.links.length !== 6) failures.push(`${tag}: ${r.links.length} chapter links on the bar, not 6`);
+      if (r.opener.shown) failures.push(`${tag}: the chapter opener shows on a bar that fits all six`);
+    } else {
+      if (!r.opener.shown || r.opener.w < 44 || r.opener.h < 44) failures.push(`${tag}: chapter opener ${r.opener.w}x${r.opener.h}px`);
+      if (r.links.length !== 1) failures.push(`${tag}: ${r.links.length} chapter links on the closed bar, not the one in view`);
+      await page.locator(".tb-nav-bar .saga-chapter-opener").click();
+      await page.waitForTimeout(900);
+      const open = await read();
+      if (open.links.length !== 6) failures.push(`${tag}: the opened list shows ${open.links.length} chapters, not 6`);
+      if (open.bar !== r.bar) failures.push(`${tag}: the bar grew from ${r.bar}px to ${open.bar}px when opened`);
+      if (open.overflow > 1) failures.push(`${tag}: sideways overflow ${open.overflow}px when opened`);
+      for (const link of open.links) {
+        if (link.w < 44 || link.h < 44) failures.push(`${tag}: opened ${link.text} ${link.w}x${link.h}px`);
+        if (link.left < 0 || link.right > width + 1) failures.push(`${tag}: opened ${link.text} outside the screen`);
+      }
+      const current = await page.locator('.tb-chapters a[aria-current="location"]').count();
+      if (current !== 1) failures.push(`${tag}: ${current} chapters marked current in the opened list`);
+      await page.keyboard.press("Escape");
+      await page.waitForTimeout(500);
+      const closed = await read();
+      if (closed.links.length !== 1) failures.push(`${tag}: Escape did not close the chapter list`);
+    }
     for (const link of r.links) {
       if (link.w < 44 || link.h < 44) failures.push(`${tag}: ${link.text} ${link.w}x${link.h}px`);
       if (link.left < 0 || link.right > width + 1) failures.push(`${tag}: ${link.text} outside the bar`);
     }
+    // The names must stand apart (at 320 with six links 形態段階 and 性能比較 ran together).
+    for (let at = 1; at < r.links.length; at += 1)
+      if (r.links[at].textLeft - r.links[at - 1].textRight < 4)
+        failures.push(`${tag}: ${r.links[at - 1].text} and ${r.links[at].text} run together`);
     if (r.menu < 44) failures.push(`${tag}: menu button ${r.menu}px`);
     if (r.overflow > 1) failures.push(`${tag}: sideways overflow ${r.overflow}px`);
     await ctx.close();

@@ -202,6 +202,7 @@ test("every destination is an existing public route with its actual heading anch
     "/rexonance-saga-s-quasar":
       read("src/components/teloboros-saga/teloboros-saga.tsx") +
       read("src/components/teloboros-saga/teloboros-assembly.tsx") +
+      read("src/components/teloboros-saga/teloboros-forms.tsx") +
       read("src/components/teloboros-saga/teloboros-finishers.tsx") +
       read("src/components/teloboros-saga/teloboros-archive.tsx"),
     "/form-archive": read("src/routes/form-archive.tsx"),
@@ -307,7 +308,7 @@ test("Teloboros search includes the full owner record and the shared chapter des
       SEARCH_DOCUMENTS.filter((entry) => entry.id.startsWith("site-teloboros-")),
       (entry) => [entry.to, entry.hash],
     ),
-    ["overview", "assembly", "performance", "finishers", "record"].map((hash) => ["/rexonance-saga-s-quasar", hash]),
+    ["overview", "assembly", "forms", "performance", "finishers", "record"].map((hash) => ["/rexonance-saga-s-quasar", hash]),
   );
 });
 
