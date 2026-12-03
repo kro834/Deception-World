@@ -3,6 +3,7 @@
  * suit-up engine (src/lib/teloboros-rx-engine.ts). Every visible point is a
  * function of progress, never accumulated frame state. */
 import { PLAYHEAD, ScrollPlayhead } from "../../lib/scroll-playhead.js";
+import { crossfadeImage, startUltraStars } from "./teloboros-ultra.ts";
 
 // The page's short name (2026-12-03), the owner's full-width space kept.
 const RIDER_NAME = "レクソナンスサーガ　エスクエーサー";
@@ -300,19 +301,64 @@ export function mountTeloborosAssembly(root: HTMLElement, options: { form: Assem
     else headStamp = 0;
   }
   const engineForm = (form: AssemblyForm) => (form === "max" ? "standard" : form);
-  const showForm = (form: AssemblyForm) => {
-    selected = form;
+  let stopStars: (() => void) | null = null;
+  const applyForm = (form: AssemblyForm) => {
     root.dataset.form = form;
     host.dataset.form = engineForm(form);
     if (still.getAttribute("src") !== ASSEMBLY_FORMS[form].src) {
-      still.removeAttribute("srcset");
-      still.src = ASSEMBLY_FORMS[form].src;
+      const change = () => {
+        still.removeAttribute("srcset");
+        still.src = ASSEMBLY_FORMS[form].src;
+      };
+      // At rest on the still, the old picture fades out over the new one.
+      if (root.dataset.end || state.reduced) crossfadeImage(still, change);
+      else change();
     }
     still.alt = RIDER_NAME + "・" + ASSEMBLY_FORMS[form].label + "の全身装甲";
-    for (const button of forms) button.setAttribute("aria-pressed", String(button.dataset.assemblyForm === form));
     renderer?.invalidate();
     dirty = true;
     schedule();
+  };
+  // The change into ウルトラ where the finished suit is on screen (owner,
+  // 2026-12-03): the stars gather on it and the art becomes ウルトラ under
+  // them; back to マックス they disperse. Earlier in the suit-up the chosen
+  // form simply waits for its beat; the still tiers crossfade.
+  const showForm = (form: AssemblyForm, animate = false) => {
+    const from = selected;
+    selected = form;
+    for (const button of forms) button.setAttribute("aria-pressed", String(button.dataset.assemblyForm === form));
+    stopStars?.();
+    stopStars = null;
+    const figure = root.querySelector<HTMLElement>(".tb-assembly__figure");
+    if (
+      animate &&
+      figure &&
+      from !== form &&
+      renderer &&
+      !detail &&
+      visible &&
+      !state.reduced &&
+      state.progress >= 0.915 &&
+      assemblyMotionAllowed()
+    ) {
+      let stop: (() => void) | null = null;
+      stop = startUltraStars({
+        kind: form === "ultra" ? "gather" : "disperse",
+        figure,
+        fit: "contain",
+        positionY: 0.5,
+        natural: { width: 1024, height: 1536 },
+        target: ASSEMBLY_FORMS.ultra.src,
+        core: [0.5, 0.245],
+        swap: () => {
+          if (stopStars === stop) stopStars = null;
+          if (selected === form) applyForm(form);
+        },
+      });
+      stopStars = stop;
+      return;
+    }
+    applyForm(form);
   };
   const mountRenderer = () => {
     if (renderer || disposed) return;
@@ -353,7 +399,7 @@ export function mountTeloborosAssembly(root: HTMLElement, options: { form: Assem
     const form = button.dataset.assemblyForm as AssemblyForm;
     if (form in ASSEMBLY_FORMS) {
       options.onFormChange(form);
-      if (form !== selected) showForm(form);
+      if (form !== selected) showForm(form, true);
     }
   }));
   const visibility = () => {
@@ -404,6 +450,8 @@ export function mountTeloborosAssembly(root: HTMLElement, options: { form: Assem
   updateUi();
   const dispose = () => {
     disposed = true;
+    stopStars?.();
+    stopStars = null;
     stop();
     observer?.disconnect();
     resizeObserver?.disconnect();
@@ -415,7 +463,7 @@ export function mountTeloborosAssembly(root: HTMLElement, options: { form: Assem
   return {
     dispose,
     setForm(form: AssemblyForm) {
-      if (!disposed && form !== selected) showForm(form);
+      if (!disposed && form !== selected) showForm(form, true);
     },
   };
 }
