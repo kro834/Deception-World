@@ -14,6 +14,9 @@ interface Props {
   onOpenChange: (open: boolean) => void;
 }
 
+/** The bars the opener may sit in: the shared local bar, and S-Quasar's own. */
+const CHAPTER_BAR = ".rxs-local-nav, .tb-nav-shell";
+
 /** The chapter list's opener beside a bar's own current-chapter link (the
  * Extreme, Far From and Final Stage bars). On a phone the bar shows the
  * chapter in view as a chip, and this button beside it opens every chapter
@@ -25,14 +28,14 @@ export function SagaChapterToggle({ navId, compact }: { navId: string; compact: 
   const [expanded, setExpanded] = useState(false);
 
   useEffect(() => {
-    const header = toggleRef.current?.closest<HTMLElement>(".rxs-local-nav");
+    const header = toggleRef.current?.closest<HTMLElement>(CHAPTER_BAR);
     if (!header) return;
     header.dataset.chaptersOpen = String(expanded);
   }, [expanded]);
 
   // The bar's own nav (its sibling) carries the id the button controls.
   useEffect(() => {
-    const header = toggleRef.current?.closest<HTMLElement>(".rxs-local-nav");
+    const header = toggleRef.current?.closest<HTMLElement>(CHAPTER_BAR);
     const nav = header?.querySelector("nav");
     if (nav && !nav.id) nav.id = navId;
     return () => {
@@ -42,7 +45,7 @@ export function SagaChapterToggle({ navId, compact }: { navId: string; compact: 
 
   useEffect(() => {
     if (!expanded) return;
-    const header = toggleRef.current?.closest<HTMLElement>(".rxs-local-nav");
+    const header = toggleRef.current?.closest<HTMLElement>(CHAPTER_BAR);
     const nav = header?.querySelector("nav");
     const query = window.matchMedia(compact);
     const inside = (target: EventTarget | null) =>

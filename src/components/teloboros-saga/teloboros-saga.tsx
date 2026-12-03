@@ -1,5 +1,6 @@
 import { Fragment, useEffect, useRef, useState } from "react";
 import { GuardedLink } from "@/components/load-gate";
+import { SagaChapterToggle } from "@/components/special/saga-chapter-header";
 import { SagaChapterMap } from "@/components/special/saga-chapter-map";
 import { SideMenuLayer, SideMenuTrigger } from "@/components/world/world-chrome";
 import { useWorldMode } from "@/components/world/use-world-mode";
@@ -164,6 +165,9 @@ export function TeloborosSaga() {
               <a href={href} key={href}>{label}</a>
             ))}
           </nav>
+          {/* Under 340 px six chapter names no longer stand apart: the bar then
+              shows the chapter in view and this opens the list (the sister bars' pattern). */}
+          <SagaChapterToggle navId="tb-chapters" compact="(max-width: 339.98px)" />
           <SideMenuTrigger open={menuOpen} onOpenChange={setMenuOpen} />
         </div>
         <i className="tb-trail" aria-hidden="true"><i /></i>
