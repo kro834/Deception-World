@@ -152,7 +152,16 @@ function mountStage(layer: HTMLElement) {
     return exact;
   };
   let exact = lay();
-  const turning = flow.animate([{ transform: "rotate(0deg)" }, { transform: "rotate(-360deg)" }], {
+  // (The turning and the knots are the stage's life, not its sense: where an
+  // animation cannot be made, the ring of calls still relays.)
+  const animate = (element: HTMLElement, keyframes: Keyframe[], timing: KeyframeAnimationOptions) => {
+    try {
+      return element.animate(keyframes, timing);
+    } catch {
+      return null;
+    }
+  };
+  const turning = animate(flow, [{ transform: "rotate(0deg)" }, { transform: "rotate(-360deg)" }], {
     duration: FLOW_TURN_MS,
     iterations: Infinity,
   });
@@ -168,7 +177,8 @@ function mountStage(layer: HTMLElement) {
       const y = -100 + (KNOT_RUN + 100) * (up ? 1 - run : run);
       return `translateY(${y.toFixed(1)}%)`;
     };
-    return knot.animate(
+    return animate(
+      knot,
       [
         { transform: at(0), opacity: 0 },
         { transform: at(0.2), opacity: 1, offset: 0.2 },
@@ -204,16 +214,20 @@ function mountStage(layer: HTMLElement) {
       // The disc turns faster with the call: a shorter turn from where it
       // is (the animation's rate stays 1, so it stays the compositor's).
       const lap = FLOW_TURN_MS / TELOBOROS_ENTRY_FLOW[now.call];
-      if (lap !== lapMs) {
+      if (turning && lap !== lapMs) {
         const phase = ((Number(turning.currentTime) || 0) % lapMs) / lapMs;
         lapMs = lap;
-        turning.effect?.updateTiming({ duration: lap });
-        turning.currentTime = phase * lap;
+        try {
+          turning.effect?.updateTiming({ duration: lap });
+          turning.currentTime = phase * lap;
+        } catch {
+          // (It keeps its first pace.)
+        }
       }
     },
     dispose() {
-      turning.cancel();
-      for (const knot of knots) knot.cancel();
+      turning?.cancel();
+      for (const knot of knots) knot?.cancel();
       art?.rings.remove();
       art?.flow.remove();
     },
@@ -249,11 +263,22 @@ export function TeloborosEntrySequence({
   useEffect(() => {
     const layer = layerRef.current;
     if (!styled || !layer) return;
-    const stage = mountStage(layer);
+    // The stage is decoration: one that cannot be made, or fails on a beat
+    // (below), is left out and the suit-up plays on to the page.
+    let stage: ReturnType<typeof mountStage> = null;
+    try {
+      stage = mountStage(layer);
+    } catch {
+      stage = null;
+    }
     stageRef.current = stage;
     return () => {
       stageRef.current = null;
-      stage?.dispose();
+      try {
+        stage?.dispose();
+      } catch {
+        // (Nothing of it is left to undo.)
+      }
     };
   }, [styled]);
 
@@ -376,7 +401,13 @@ export function TeloborosEntrySequence({
       // (From the clock's second frame: the ring's waiting place, a step
       // back on the approaching limb, has been painted by then, so the
       // first call swings in like the others.)
-      if (relayed) stageRef.current?.station(station);
+      if (relayed && stageRef.current) {
+        try {
+          stageRef.current.station(station);
+        } catch {
+          stageRef.current = null;
+        }
+      }
       relayed = true;
       if (t < TELOBOROS_ENTRY_END_MS) {
         raf = window.requestAnimationFrame(frame);

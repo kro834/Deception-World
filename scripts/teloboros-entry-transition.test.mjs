@@ -222,7 +222,9 @@ test("the loading screen is the compositor's: a beat writes styles once, a frame
   assert.match(stage, /station\(index: number\) \{\s+if \(index === shown\) return;/);
   // The frame: one loop over the stations, one call; no closures, no queries.
   const frame = sequence.slice(sequence.indexOf("const frame = (now: number) => {"), sequence.indexOf("const visibility = () => {"));
-  assert.match(frame, /if \(relayed\) stageRef\.current\?\.station\(station\);/);
+  // (And the stage never holds the suit-up: a relay that throws drops the stage, the clock runs on.)
+  assert.match(frame, /if \(relayed && stageRef\.current\) \{\s+try \{\s+stageRef\.current\.station\(station\);\s+\} catch \{\s+stageRef\.current = null;\s+\}\s+\}/);
+  assert.match(sequence, /try \{\s+stage = mountStage\(layer\);\s+\} catch \{\s+stage = null;\s+\}/);
   const relay = frame.slice(frame.indexOf("let station = 0;"), frame.indexOf("relayed = true;"));
   for (const banned of ["=>", "querySelector", "forEach", ".map(", "[...", "style."]) assert.ok(!relay.includes(banned), banned);
   // The turning is one animation, sped on the call; the canvases are drawn ahead, once.
@@ -262,7 +264,8 @@ test("nothing but the calls is written on the cover, and the still tiers are wor
   const gate = read("src/components/load-gate.tsx");
   assert.match(gate, /\) : variant === "teloboros" \? \([\s\S]{0,400}<TeloborosStillStage \/>/);
   assert.match(gate, /style=\{metaUnitas \|\| extreme \|\| variant === "teloboros" \? DIVE_STATUS_HIDDEN : undefined\}/);
-  const still = gate.slice(gate.indexOf("function TeloborosStillStage()"), gate.indexOf("function TeloborosEntryLayer("));
+  assert.match(gate, /import \{ TeloborosStillStage \} from "@\/components\/teloboros-saga\/teloboros-entry-still";/);
+  const still = read("src/components/teloboros-saga/teloboros-entry-still.tsx");
   assert.match(still, /<span aria-hidden="true" style=\{TELOBOROS_STILL_STAGE\}>/);
   assert.ok(!/<text|animate|>[^<>{}\s][^<>{}]*</.test(still));
 });
