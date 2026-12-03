@@ -1088,6 +1088,12 @@
 }
 .tb-page.tb-page .tb-hero[data-form="ultra"] .tb-quasar__ring { stroke-opacity: 1; }
 .tb-page.tb-page .tb-hero[data-form="max"] .tb-quasar__ring { stroke-opacity: .78; }
+/* The rings as one bitmap per layer, the size of the cover, drawn once after
+   mount (teloboros-quasar.tsx); the SVG above is what the served page shows
+   until then, and stays where no canvas is to be had. */
+.tb-page.tb-page .tb-quasar__bitmap { position: absolute; display: none; pointer-events: none; }
+.tb-page.tb-page .tb-quasar[data-bitmap] > .tb-quasar__bitmap { display: block; }
+.tb-page.tb-page .tb-quasar[data-bitmap] .tb-quasar__rings { display: none; }
 /* The jet: through the core, square to the disk. */
 .tb-page.tb-page .tb-quasar__jet {
   position: absolute;

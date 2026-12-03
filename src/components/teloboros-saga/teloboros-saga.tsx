@@ -106,7 +106,7 @@ function Hero({ form, choose }: { form: TeloborosForm; choose: (form: TeloborosF
           </h1>
           <p className="tb-lead">「限界なき純粋速度」と<wbr />「戦場全域の同時制御」。</p>
         </div>
-        <QuasarDisk layer="back" />
+        <QuasarDisk layer="back" form={displayed} />
         <figure className="tb-hero-art" ref={artRef}>
           {formKeys.filter(key => key === displayed || key === form || key === leaving).map(key => {
             const source = TELOBOROS_FORMS[key];
@@ -121,7 +121,7 @@ function Hero({ form, choose }: { form: TeloborosForm; choose: (form: TeloborosF
             );
           })}
         </figure>
-        <QuasarDisk layer="front" />
+        <QuasarDisk layer="front" form={displayed} />
         <div className="tb-hero-controls">
           <div className="tb-hero-selection">
             <div className="tb-form-pick" role="group" aria-label="表示する形態">

@@ -33,8 +33,8 @@ test("円盤と境界の弧は装飾で、言葉を持たない", () => {
 });
 
 test("円盤は図の中心（胸の炉）に、絵と同じカバーの合わせ方で据える", () => {
-  assert.match(page, /<QuasarDisk layer="back" \/>\s*<figure className="tb-hero-art" ref=\{artRef\}>/);
-  assert.match(page, /<\/figure>\s*<QuasarDisk layer="front" \/>/);
+  assert.match(page, /<QuasarDisk layer="back" form=\{displayed\} \/>\s*<figure className="tb-hero-art" ref=\{artRef\}>/);
+  assert.match(page, /<\/figure>\s*<QuasarDisk layer="front" form=\{displayed\} \/>/);
   assert.match(page, /core: \[0\.52, 0\.31\]/);
   assert.match(signature, /left: calc\(50cqw \+ max\(2cqw, 1\.5cqh\)\);\s*top: max\(41\.33cqw, 31cqh\);/);
   assert.match(read("src/styles-teloboros-saga.css"), /\.tb-hero-art img \{[^}]*object-fit: cover;[^}]*object-position: center top;/);
@@ -154,4 +154,58 @@ test("形態の切り替えは原文の形態段階だけを見せ、ページ�
   assert.match(forms, /kind: form === "ultra" \? "gather" : "disperse"/);
   // The drawer asks for no picture until it is opened.
   assert.match(forms, /\{comparing \? \(/);
+});
+
+// The cover's rings are painted once to a bitmap (2026-12-04: two large SVGs cost WebKit a
+// long frame whenever they came back into its tile cache); the SVG stays as the served picture.
+test("円盤の輪はカバーの大きさのビットマップに一度だけ描き、SVGと同じ絵になる", () => {
+  const ts = createRequire(import.meta.url)("typescript");
+  const module = { exports: {} };
+  new Function("require", "module", "exports", ts.transpileModule(quasar, {
+    compilerOptions: { module: ts.ModuleKind.CommonJS, jsx: ts.JsxEmit.ReactJSX, target: ts.ScriptTarget.ES2022 },
+  }).outputText)(createRequire(import.meta.url), module, module.exports);
+  const { paintQuasarDisk, quasarCore, QuasarDisk } = module.exports;
+  // The stylesheet's own sums: width-bound (phone, desktop) and height-bound (a narrow, tall column).
+  assert.deepEqual(quasarCore(350, 343), { x: 350 / 2 + 350 * 0.02, y: 350 * 1.3333 * 0.31, unit: 3.5 });
+  const tall = quasarCore(380, 710);
+  assert.ok(Math.abs(tall.x - (190 + 0.02 * 532.5)) < 1e-9 && Math.abs(tall.y - 0.31 * 710) < 1e-9 && Math.abs(tall.unit - 5.325) < 1e-9);
+  const calls = [];
+  const gradient = () => ({ stops: [], addColorStop(offset, colour) { this.stops.push([offset, colour]); } });
+  const context = new Proxy({ alpha: [], widths: [], styles: [] }, {
+    get(target, key) {
+      if (key in target) return target[key];
+      if (key === "createLinearGradient" || key === "createRadialGradient") return (...args) => { const g = gradient(); calls.push([key, args, g]); return g; };
+      return (...args) => { calls.push([key, args]); };
+    },
+    set(target, key, value) {
+      if (key === "globalAlpha") target.alpha.push(value);
+      if (key === "lineWidth") target.widths.push(value);
+      if (key === "strokeStyle" || key === "fillStyle") target.styles.push(value);
+      return true;
+    },
+  });
+  paintQuasarDisk(context, "front", [600, 300], 6.5, 0.78);
+  const arcs = calls.filter(([name]) => name === "ellipse").map(([, args]) => args);
+  // Seven rings, the near halves only (0 to pi), flattened to the disk's tilt.
+  assert.deepEqual(arcs.map((args) => args[2]), [44, 58, 68, 92, 126, 172, 232]);
+  assert.ok(arcs.every((args) => Math.abs(args[3] / args[2] - 0.2756) < 1e-9 && args[5] === 0 && args[6] === Math.PI));
+  assert.equal(calls.filter(([name]) => name === "arc").length, 0, "the glow belongs to the far layer");
+  assert.deepEqual(context.widths, [0.3, 1.5, 0.3, 0.3, 0.2, 0.2, 0.2]);
+  assert.deepEqual(context.alpha.map((value) => Number(value.toFixed(4))), [1, 0.34, 0.8, 0.7, 0.6, 0.5, 0.4].map((value) => Number((value * 0.78).toFixed(4))));
+  assert.deepEqual(calls.find(([name]) => name === "rotate")[1], [(-14 * Math.PI) / 180]);
+  const [, streamArgs, stream] = calls.find(([name, args]) => name === "createLinearGradient" && args[2] === 240);
+  assert.deepEqual(streamArgs, [-240, 0, 240, 0]);
+  assert.deepEqual(stream.stops.map(([offset]) => offset), [0, 0.27, 0.4, 0.5, 0.63, 0.82, 1]);
+  calls.length = 0;
+  paintQuasarDisk(context, "back", [600, 300], 6.5, 1);
+  assert.equal(calls.filter(([name]) => name === "arc").length, 1);
+  assert.ok(calls.filter(([name]) => name === "ellipse").every(([, args]) => args[5] === Math.PI && args[6] === Math.PI * 2));
+  // The served markup keeps the SVG (same stops, same rings) beside the empty canvas.
+  const React = createRequire(import.meta.url)("react");
+  const { renderToStaticMarkup } = createRequire(import.meta.url)("react-dom/server");
+  const html = renderToStaticMarkup(React.createElement(QuasarDisk, { layer: "front", form: "max" }));
+  assert.match(html, /<canvas class="tb-quasar__bitmap"><\/canvas>/);
+  assert.equal([...html.matchAll(/<ellipse class="tb-quasar__ring"/g)].length, 7);
+  assert.match(html, /<stop offset="0.27" stop-color="rgb\(111 207 242\)" stop-opacity="0.16"><\/stop>/);
+  assert.match(signature, /\.tb-quasar\[data-bitmap\] \.tb-quasar__rings \{ display: none; \}/);
 });
