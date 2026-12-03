@@ -488,14 +488,24 @@
   0%, 100% { opacity: .85; transform: translate3d(.12em, .04em, 0) scale(1); }
   50% { opacity: .2; transform: translate3d(-.2em, -.04em, 0) scale(.88); }
 }
+/* The glints are held, not removed, while their host is off screen or the tab
+   is hidden (2026-12-04): taking the animation away tore the glint's layer
+   down and repainted the clipped lettering under it, a 40-60 ms frame in iOS
+   Safari each time a title crossed the screen's edge. */
 @media (prefers-reduced-motion: no-preference) {
-  html:not([data-site-motion-disabled], [data-world-effects="economy"]) .tb-page:not([data-tb-paused]) [data-tb-live]::before {
-    animation: tb-glint-a 7.4s ease-in-out infinite;
+  html:not([data-site-motion-disabled], [data-world-effects="economy"]) .tb-page :is(.tb-rider-name, .tb-wordmark, .tb-speed strong, .tb-overview h2, .tb-finishers h2,
+    .tb-call li:last-child, .tb-tactic figcaption strong)::before {
+    animation: tb-glint-a 7.4s ease-in-out infinite paused;
     will-change: transform, opacity;
   }
-  html:not([data-site-motion-disabled], [data-world-effects="economy"]) .tb-page:not([data-tb-paused]) [data-tb-live]::after {
-    animation: tb-glint-b 9.2s ease-in-out -3.1s infinite;
+  html:not([data-site-motion-disabled], [data-world-effects="economy"]) .tb-page :is(.tb-rider-name, .tb-wordmark, .tb-speed strong, .tb-overview h2, .tb-finishers h2,
+    .tb-call li:last-child, .tb-tactic figcaption strong)::after {
+    animation: tb-glint-b 9.2s ease-in-out -3.1s infinite paused;
     will-change: transform, opacity;
+  }
+  html:not([data-site-motion-disabled], [data-world-effects="economy"]) .tb-page:not([data-tb-paused]) [data-tb-live]::before,
+  html:not([data-site-motion-disabled], [data-world-effects="economy"]) .tb-page:not([data-tb-paused]) [data-tb-live]::after {
+    animation-play-state: running;
   }
 }
 @media (forced-colors: active) {

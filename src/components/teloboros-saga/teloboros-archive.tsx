@@ -1,5 +1,7 @@
+import type { CSSProperties } from "react";
 import type { TeloborosForm } from "@/lib/teloboros-artwork";
 
+import { gauges } from "./teloboros-gauge";
 import {
   type TeloborosArchiveBlock,
   TELOBOROS_ARCHIVE_SECTIONS,
@@ -20,7 +22,17 @@ function groupBlocks(blocks: readonly TeloborosArchiveBlock[]) {
 }
 
 const SPEC_FORMS = ["max", "ultra"] as const satisfies readonly TeloborosForm[];
+
+// The table as an instrument (2026-12-03): under each pair of values a streak
+// drawn to scale from the owner's own numbers (teloboros-gauge.ts). No text is
+// added and the cells keep their whole text.
+const gaugeProps = (value: number | "open") =>
+  value === "open"
+    ? { "data-gauge": "open" }
+    : { "data-gauge": "", style: { "--tb-gauge": value } as CSSProperties };
 const SPECS_TITLE = "性能比較";
+/** The row the page is about: a time over a distance (s／100m). */
+const SPEED_ROW = TELOBOROS_SPEC_ROWS.find((row) => row.ultra !== null && /s／/.test(row.normal));
 const ARCHIVE_TITLE = "設定資料";
 
 export function TeloborosSpecs({ form }: { form: TeloborosForm }) {
@@ -28,6 +40,16 @@ export function TeloborosSpecs({ form }: { form: TeloborosForm }) {
     <section id="performance" className="teloboros-specs" data-form={form} aria-labelledby="teloboros-specs-title">
       <header className="teloboros-specs__header">
         <h2 id="teloboros-specs-title">{SPECS_TITLE}</h2>
+        {/* The instrument's face: the chosen form's 走力, the record's own
+            label and value at display scale over a face-on 光輪. A second
+            showing of the table's cell, so it is kept from assistive tech. */}
+        {SPEED_ROW ? (
+          <p className="teloboros-specs__dial" aria-hidden="true">
+            <i />
+            <span>{SPEED_ROW.label}</span>
+            <strong key={form}>{form === "ultra" ? SPEED_ROW.ultra : SPEED_ROW.normal}</strong>
+          </p>
+        ) : null}
       </header>
       <figure className="teloboros-specs__figure">
         <div className="teloboros-specs__table-scroll" tabIndex={0}>
@@ -51,8 +73,8 @@ export function TeloborosSpecs({ form }: { form: TeloborosForm }) {
                     <td colSpan={2}>{row.normal}</td>
                   ) : (
                     <>
-                      <td>{row.normal}</td>
-                      <td>{row.ultra}</td>
+                      <td {...gaugeProps(gauges(row.normal, row.ultra)[0])}>{row.normal}</td>
+                      <td {...gaugeProps(gauges(row.normal, row.ultra)[1])}>{row.ultra}</td>
                     </>
                   )}
                 </tr>
