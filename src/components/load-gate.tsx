@@ -144,6 +144,11 @@ function warmTeloborosEntry() {
     .then(({ prepareTeloborosEntryStyle }) => prepareTeloborosEntryStyle())
     .catch(() => undefined);
   void import("@/lib/teloboros-rx-engine").catch(() => undefined);
+  // Its surge and crescendo layer, and the armour's lines for the completion
+  // (taken from the art here, in idle time: never under the cover).
+  void import("@/components/teloboros-saga/teloboros-suit-surge")
+    .then(({ warmTeloborosSurge }) => warmTeloborosSurge())
+    .catch(() => undefined);
   void preloadAssets(TELOBOROS_ENTRY_SOURCES, () => undefined, "high").catch(() => undefined);
 }
 
