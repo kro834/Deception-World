@@ -1996,7 +1996,7 @@ html[data-family="gallery"]
 
 @media (max-width: 700px) {
   html[data-family="gallery"] body .gallery-page:not(#p2#p2#p2#p2) > header.gallery-topbar > a.gallery-brand {
-    font-size: 10px;
+    font-size: 11px;
     letter-spacing: 0.04em;
   }
 
@@ -2006,12 +2006,15 @@ html[data-family="gallery"]
     > header.gallery-topbar
     > a.gallery-brand
     > span {
-    font-size: 8.5px;
+    font-size: 11px;
     letter-spacing: 0.04em;
   }
 }
 
-@media (max-width: 389px) {
+/* 12-04: 11 px on both lines from 390 to 700. Michroma is too wide beside
+   the pill on /gallery-tours below 480, so up to 479 the narrow face (as
+   under 390) carries both lines; from 480 Michroma at 11 px fits. */
+@media (max-width: 479px) {
   html[data-family="gallery"] body .gallery-page:not(#p2#p2#p2#p2) > header.gallery-topbar > a.gallery-brand {
     column-gap: 8px;
     /* Until Oxanium arrives, a narrow local face (iOS, macOS) keeps the
