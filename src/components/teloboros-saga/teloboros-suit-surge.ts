@@ -183,6 +183,8 @@ const dropArt = (shared: SharedArt) => {
  * the armour's lines, so the entry has them before the cover is up. */
 export function warmTeloborosSurge() {
   if (typeof window === "undefined") return;
+  // (The still tiers have no entry suit-up to warm.)
+  if (document.documentElement.dataset.worldEffects === "economy") return;
   void import("../../lib/teloboros-suit-crescendo.ts").then(
     (lib) => {
       const tier = lib.crescendoTier();
@@ -310,7 +312,7 @@ export function mountTeloborosSurge(
     arrived();
   });
   void warmNaniteFlame(window);
-  if (under?.complete) prepareFire();
+  if (under?.naturalWidth) prepareFire();
   else under?.addEventListener("load", prepareFire, { once: true });
   // The crescendo's chunk, on demand; until it arrives (or if it never
   // does) the surge plays without it.

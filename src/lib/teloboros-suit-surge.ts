@@ -305,6 +305,8 @@ export const SHARD_TONES = [
 const SCAN_BAND = "rgb(104 204 255)";
 const SCAN_EDGE = "rgb(236 246 255)";
 const SCAN_LIP = "rgb(255 214 140)";
+/** The scan's band behind its head, in the plate's along. */
+const SCAN_RUN = 0.2;
 const LOCK_GLOW = "rgb(120 196 255)";
 const LOCK_RING = "rgb(132 214 255)";
 const LOCK_GOLD = "rgb(255 214 140)";
@@ -372,7 +374,20 @@ export class SurgeEngine {
   private scanMasks = this.pieces.map((piece) => {
     if (typeof Path2D !== "function") return null;
     const path = new Path2D();
-    for (let i = 0; i < piece.tiles.length; i += 3) path.rect(piece.tiles[i], piece.tiles[i + 1], TILE, TILE);
+    // (Texels side by side in a row are one rect: a third of the edges to
+    // clip against, the same region.)
+    const tiles = piece.tiles;
+    for (let i = 0; i < tiles.length; ) {
+      let run = 1;
+      while (
+        i + run * 3 < tiles.length &&
+        tiles[i + run * 3 + 1] === tiles[i + 1] &&
+        tiles[i + run * 3] === tiles[i] + run * TILE
+      )
+        run += 1;
+      path.rect(tiles[i], tiles[i + 1], run * TILE, TILE);
+      i += run * 3;
+    }
     return path;
   });
   private groups = groupFrames(surgePieces());
@@ -797,17 +812,13 @@ export class SurgeEngine {
     front.globalAlpha = 1;
   }
 
-  /** Fills piece n's scan ring between `from` and `to` (its along). */
-  private scanBand(
-    front: CanvasRenderingContext2D,
-    n: number,
-    to: number,
-    from: number,
-    style: string,
-    alpha: number,
-  ) {
+  /** Piece n's scan with its head at `head` (its along): the band, the hot
+   * leading edge and the gold lip, each the ring of its front between the
+   * head and a way behind it, over the piece's own texels. (One clip to the
+   * texels and the head for the three; the source clips each ring anew.) */
+  private scanPlate(front: CanvasRenderingContext2D, n: number, head: number, fade: number) {
     const scan = this.scanFronts[n];
-    if (!scan || liquidProgress(scan, to) <= 0 || liquidProgress(scan, from) >= 1) return;
+    if (!scan || liquidProgress(scan, head) <= 0 || liquidProgress(scan, head - SCAN_RUN) >= 1) return false;
     const piece = this.pieces[n];
     front.save();
     const mask = this.scanMasks[n];
@@ -818,8 +829,21 @@ export class SurgeEngine {
       front.clip();
     }
     front.beginPath();
-    if (liquidFrontPath(front, scan, to, true) === 2) front.rect(piece.x - 1, piece.y - 1, piece.w + 2, piece.h + 2);
+    if (liquidFrontPath(front, scan, head, true) === 2) front.rect(piece.x - 1, piece.y - 1, piece.w + 2, piece.h + 2);
     front.clip();
+    this.scanRing(front, n, head - SCAN_RUN, SCAN_BAND, 0.16 * fade);
+    this.scanRing(front, n, head - 0.05, SCAN_EDGE, 0.26 * fade);
+    this.scanRing(front, n, head - 0.014, SCAN_LIP, 0.4 * fade);
+    front.restore();
+    return true;
+  }
+
+  /** What of piece n its front has not yet reached at `from`, filled. */
+  private scanRing(front: CanvasRenderingContext2D, n: number, from: number, style: string, alpha: number) {
+    const scan = this.scanFronts[n];
+    if (!scan || liquidProgress(scan, from) >= 1) return;
+    const piece = this.pieces[n];
+    front.save();
     front.beginPath();
     if (liquidFrontPath(front, scan, from, false) === 2) front.rect(piece.x - 1, piece.y - 1, piece.w + 2, piece.h + 2);
     front.clip();
@@ -830,20 +854,13 @@ export class SurgeEngine {
   }
 
   private drawScans(front: CanvasRenderingContext2D, frame: SurgeFrame) {
-    const band = 0.2;
     let any = false;
-    // The band, the hot leading edge, then the gold lip: the ring of the
-    // piece's scan front between its head and `band` behind, over the
-    // piece's own texels — a continuous sheen running with the liquid.
+    // A continuous sheen running with the liquid, plate by plate.
     for (let n = 0; n < this.pieces.length; n += 1) {
       const u = frame.scans[n];
       if (u <= 0 || u >= 1) continue;
       const fade = Math.min(1, u * 5, (1 - u) * 5);
-      const head = u * 1.15;
-      this.scanBand(front, n, head, head - band, SCAN_BAND, 0.16 * fade);
-      this.scanBand(front, n, head, head - 0.05, SCAN_EDGE, 0.26 * fade);
-      this.scanBand(front, n, head, head - 0.014, SCAN_LIP, 0.4 * fade);
-      any = true;
+      if (this.scanPlate(front, n, u * 1.15, fade)) any = true;
     }
     return any;
   }
