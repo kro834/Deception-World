@@ -1068,7 +1068,8 @@ async function phaseB() {
     await touch.start(r.x + r.width / 2, r.y + r.height / 2);
     await page.waitForTimeout(60);
     await touch.end();
-    await page.waitForURL("**/managers/reemu", { timeout: 15000 });
+    // A manager lands on its person part (lead ruling): the address carries #dossier-profile.
+    await page.waitForURL("**/managers/reemu#dossier-profile", { timeout: 15000 });
     await context.close();
   });
 
