@@ -416,6 +416,9 @@ type EpisodeRecord = {
   pickups?: EpisodePickup[];
 };
 
+/** The next episode, shown after the revealed ones by its title only. */
+const SEALED_EPISODE = { no: "07", title: "RAGNAROK" } as const;
+
 const EPISODES: EpisodeRecord[] = [
   {
     no: "01",
@@ -1574,6 +1577,8 @@ export function WorldHome() {
           best = i;
         }
       });
+      // The sealed next-episode card sits after the records but is not one.
+      best = Math.min(best, EPISODES.length - 1);
       setEpisode((cur) => (cur === best ? cur : best));
     };
     const settleScroll = () => {
@@ -2971,6 +2976,25 @@ export function WorldHome() {
                 </GuardedLink>
               </article>
             ))}
+            {/* The next episode, announced by title only: no art, story or link. */}
+            <article
+              className="episode-card is-sealed"
+              aria-label={`EP.${SEALED_EPISODE.no} ${SEALED_EPISODE.title}（情報解禁前）`}
+            >
+              <div className="episode-card-surface">
+                <div className="episode-thumbnail">
+                  <div className="episode-sealed-frame" aria-hidden="true">
+                    NO SIGNAL
+                  </div>
+                  <span aria-hidden="true">EP.{SEALED_EPISODE.no}</span>
+                  <i aria-hidden="true" />
+                </div>
+                <div className="episode-card-copy">
+                  <h4>{SEALED_EPISODE.title}</h4>
+                  <p className="episode-sealed-note">情報解禁まで、今しばらくお待ちください。</p>
+                </div>
+              </div>
+            </article>
           </div>
         </section>
       </section>

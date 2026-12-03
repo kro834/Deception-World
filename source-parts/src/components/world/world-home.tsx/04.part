@@ -1,10 +1,3 @@
-      touching = false;
-      scheduleSettle();
-    };
-    const onScroll = () => {
-      scheduleSettle();
-      if (frame) return;
-      frame = requestAnimationFrame(syncFromScroll);
     };
     grid.addEventListener("touchstart", startTouch, { passive: true });
     grid.addEventListener("touchend", endTouch, { passive: true });
@@ -536,3 +529,14 @@
                           fill="none"
                           stroke="currentColor"
                           strokeWidth="1.8"
+                        />
+                      </svg>
+                    )}
+                  </span>
+                  <b className="world-stage-state-label" aria-hidden="true">
+                    <span data-inactive={locked || undefined}>自動切替</span>
+                    <span data-inactive={!locked || undefined}>固定中</span>
+                  </b>
+                </button>
+              </div>
+              <output
