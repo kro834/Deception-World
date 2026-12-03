@@ -3,6 +3,9 @@ import { DISCUSSION_EPISODE_TARGET, discussionEpisodeImage } from "@/lib/discuss
 import { useEffect, useId, useState, type CSSProperties, type KeyboardEvent } from "react";
 import { GuardedLink } from "@/components/load-gate";
 import { episodeThumbnail } from "@/lib/thumbnail-images";
+import { castTurn, type CastPair } from "@/lib/cast-side-pairs";
+import { CastTurnCard } from "@/components/turn-card/turn-face";
+import { CastTurnEdge, useTurnGroup } from "@/components/turn-card/turn-edges";
 import { useWorldMode } from "./use-world-mode";
 import { DossierTopbar } from "./world-chrome";
 import { UiVectorIcon } from "./ui-vector-icon";
@@ -281,9 +284,12 @@ function episodeHeroSizes({ width, height }: EpisodePageData["key"]): string {
 
 export function EpisodePage({ no }: { no: string }) {
   useWorldMode();
+  const castId = useId();
+  const castGroup = useTurnGroup<HTMLUListElement>();
   const page = episodePage(no);
   if (!page) return null;
   const { previous, next, upcomingNo, upcomingTitle } = episodeNeighbours(no);
+  const castTurns = page.cast.some((member) => member.to && castTurn(member));
   const style = { "--ep-tone": page.tone } as CSSProperties;
   const coverDiscussion = no === "06" ? discussionEpisodeImage(page.key.src) : null;
 
@@ -395,23 +401,31 @@ export function EpisodePage({ no }: { no: string }) {
           ) : null}
           <div className="ep-guide-block">
             <h3>登場キャラクター</h3>
-            <ul className="ep-cast">
-              {page.cast.map((member) => (
-                <li key={`${member.label}-${member.src}`}>
-                  {member.to ? (
-                    <GuardedLink
-                      to={member.to}
-                      hash={member.hash}
-                      assets={member.assets ?? [member.src]}
-                      aria-label={`${member.label}の資料を開く`}
-                    >
+            {/* The cast turn (owner 2026-12-03, 手首で裏返す): a card whose
+                label names both sides turns over to the rider on its lit
+                edge; the list is the turning group. */}
+            <ul className="ep-cast" ref={castTurns ? castGroup : undefined}>
+              {page.cast.map((member, index) => {
+                const pair = member.to ? castTurn(member) : null;
+                const nameId = `${castId}-${index}`;
+                return (
+                  <li key={`${member.label}-${member.src}`}>
+                    {member.to ? (
+                      <GuardedLink
+                        to={member.to}
+                        hash={member.hash}
+                        assets={member.assets ?? [member.src]}
+                        aria-label={`${member.label}の資料を開く`}
+                      >
+                        <CastCard member={member} pair={pair} nameId={nameId} />
+                      </GuardedLink>
+                    ) : (
                       <CastCard member={member} />
-                    </GuardedLink>
-                  ) : (
-                    <CastCard member={member} />
-                  )}
-                </li>
-              ))}
+                    )}
+                    {pair ? <CastTurnEdge labelledBy={nameId} shape="rect" /> : null}
+                  </li>
+                );
+              })}
             </ul>
           </div>
         </div>
@@ -514,7 +528,36 @@ export function EpisodePage({ no }: { no: string }) {
   );
 }
 
-function CastCard({ member }: { member: EpisodeGlimpse }) {
+function CastCard({
+  member,
+  pair,
+  nameId,
+}: {
+  member: EpisodeGlimpse;
+  pair?: CastPair | null;
+  nameId?: string;
+}) {
+  if (pair && nameId) {
+    return (
+      <CastTurnCard
+        member={member}
+        pair={pair}
+        nameId={nameId}
+        rider={
+          <img
+            data-turn-rest="rider"
+            src={member.src}
+            alt=""
+            width={member.width}
+            height={member.height}
+            style={{ objectPosition: member.pos }}
+            loading="lazy"
+            decoding="async"
+          />
+        }
+      />
+    );
+  }
   return (
     <>
       <span className="ep-cast-art">

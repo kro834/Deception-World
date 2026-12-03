@@ -2331,13 +2331,15 @@ export function WorldHome() {
               )}
             </h3>
             <p>
-              {managerTab === 0
-                ? "最上位管理人、六詠。六つの個体記録を照合できます。"
-                : managerTab === 1
-                  ? "六詠にも通常の管理人体系にも属さない、ダンテ／ヴァルグの人物資料を閲覧できます。"
-                  : managerTab === 2
-                    ? "物語に関わる、その他の人物資料を閲覧できます。"
-                    : "終の来訪者『犬』の個体記録を閲覧できます。"}
+              {managerTab === 0 ? (
+                <RingCopy text="最上位管理人、六詠。六つの個体記録を照合できます。" />
+              ) : managerTab === 1 ? (
+                "六詠にも通常の管理人体系にも属さない、ダンテ／ヴァルグの人物資料を閲覧できます。"
+              ) : managerTab === 2 ? (
+                "物語に関わる、その他の人物資料を閲覧できます。"
+              ) : (
+                "終の来訪者『犬』の個体記録を閲覧できます。"
+              )}
             </p>
           </div>
           <div className="signal-column">
@@ -2401,6 +2403,7 @@ export function WorldHome() {
                     <span>II</span>
                     <i />
                     <b>レックス・ロワ</b>
+                    <CastTurnFace member="rex-loi" />
                   </GuardedLink>
                   <GuardedLink
                     className="signal has-visual is-accessible"
@@ -2422,6 +2425,7 @@ export function WorldHome() {
                     <span>III</span>
                     <i />
                     <b>シュザ</b>
+                    <CastTurnFace member="shuza" />
                   </GuardedLink>
                   <GuardedLink
                     className="signal has-visual is-accessible lejas-signal"
@@ -2443,6 +2447,7 @@ export function WorldHome() {
                     <span>IV</span>
                     <i />
                     <b>レジャス</b>
+                    <CastTurnFace member="lejas" />
                   </GuardedLink>
                   <GuardedLink
                     className="signal has-visual is-accessible is-face-safe"
@@ -2464,6 +2469,7 @@ export function WorldHome() {
                     <span>V</span>
                     <i />
                     <b>オパス</b>
+                    <CastTurnFace member="opus" />
                   </GuardedLink>
                   <GuardedLink
                     className="signal has-visual is-accessible"
@@ -2485,7 +2491,9 @@ export function WorldHome() {
                     <span>VI</span>
                     <i />
                     <b>リームー</b>
+                    <CastTurnFace member="reemu" />
                   </GuardedLink>
+                  <CastTurnEdges group="rikuei" />
                 </div>
               </div>
             ) : managerTab === 1 ? (
@@ -3241,6 +3249,9 @@ export function WorldHome() {
   );
 }
 import { dossierImage } from "@/lib/dossier-images";
+import { CastTurnFace } from "@/components/turn-card/turn-face";
+import { CastTurnEdges } from "@/components/turn-card/turn-edges";
+import { RingCopy } from "@/components/turn-card/ring-copy";
 import {
   episodeThumbnail,
   managerThumbnail,
