@@ -53,7 +53,17 @@ export type WordPortalControllerOptions = {
   onGo: (term: HTMLAnchorElement, keyboard: boolean) => Promise<void>;
   /** Calls back with each resolved pathname; returns the unsubscribe. */
   subscribeResolved: (listener: (pathname: string) => void) => () => void;
+  /** The name's destination pathname (from its term, never from its href). */
+  pathOf: (term: HTMLAnchorElement) => string | null;
 };
+
+/**
+ * The discussion UI (comments, likes, image marks): never a place for a mark.
+ * No host renders one there (PLAN-B2 §5.4); this keeps "no window" true even
+ * if one ever did.
+ */
+export const WORD_PORTAL_NEVER =
+  "[data-discussion-page], .site-discussion, .discussion-dialog, .discussion-mark-layer";
 
 export type WordPortalController = {
   /** The shown head changed (it arrived): measure it again. */
@@ -64,7 +74,15 @@ export type WordPortalController = {
 };
 
 type Spring = { x: number; v: number };
-type Block = { el: Element; x0: number; y0: number; x1: number; y1: number; held: boolean };
+/** A block of the record's text: how far its farthest corner lies from the
+ * window's centre (squared, head px), and the scale its type needs to be
+ * 12 px or more on screen. */
+type Block = { el: Element; far2: number; minScale: number; held: boolean };
+
+/** No text on screen under this size: it waits until the window is wide enough. */
+const MIN_TEXT_PX = 12;
+/** A same-page go: the window's fade (styles-word-portal.css .wp-layer.is-leaving). */
+const FADE_MS = 240;
 
 const BOUNCE = RING_SPRINGS.bounce;
 const SNAP = RING_SPRINGS.snap;
@@ -121,6 +139,7 @@ export function createWordPortalController(
   let range = touchRange(1, 1);
   let unsubscribeResolved: (() => void) | null = null;
   let resolveTimer = 0;
+  let fadeTimer = 0;
 
   // ---- presses ----
   let press: {
@@ -246,21 +265,16 @@ export function createWordPortalController(
     thread.style.opacity = String(length > 2 ? b : 0);
     slot.style.opacity = String(b);
     dim.style.opacity = String(Math.max(0, Math.min(1, Math.max(b, winS.x))));
-    holdBack(d / 2 / s - 6 / s, focusX, focusY);
+    holdBack(d / 2 / s - 6 / s, s);
     layer.dataset.wpReady = isReady(t, mode, W, H) ? "true" : "false";
   }
 
-  /** Text of the record shows only where the whole block lies inside the hole. */
-  function holdBack(radius: number, cx: number, cy: number) {
+  /** Text of the record shows only where the whole block lies inside the hole,
+   * at a readable size. */
+  function holdBack(radius: number, scale: number) {
     const r2 = radius * radius;
     for (const block of blocks) {
-      const far = Math.max(
-        (block.x0 - cx) ** 2 + (block.y0 - cy) ** 2,
-        (block.x1 - cx) ** 2 + (block.y0 - cy) ** 2,
-        (block.x0 - cx) ** 2 + (block.y1 - cy) ** 2,
-        (block.x1 - cx) ** 2 + (block.y1 - cy) ** 2,
-      );
-      const held = far > r2;
+      const held = block.far2 > r2 || scale < block.minScale;
       if (held !== block.held) {
         block.held = held;
         block.el.classList.toggle("is-held", held);
@@ -276,10 +290,14 @@ export function createWordPortalController(
     const card = head.querySelector<HTMLElement>(".wp-head-card");
     // The window centres on the card's upper part: its frame's top and the
     // record's ground above it (a desktop's opening also holds the numeral).
+    // A plate (a record without a picture) centres on its own focus mark.
+    const mark = head.querySelector<HTMLElement>("[data-wp-focus]");
     focusX = card ? card.offsetLeft + card.offsetWidth / 2 : headW / 2;
-    focusY = card
-      ? card.offsetTop + card.offsetHeight * (mode === "desk" ? FOCUS_DESK : FOCUS_TOUCH)
-      : head.offsetHeight * 0.3;
+    focusY = mark
+      ? mark.offsetTop
+      : card
+        ? card.offsetTop + card.offsetHeight * (mode === "desk" ? FOCUS_DESK : FOCUS_TOUCH)
+        : head.offsetHeight * 0.3;
     // The record's ground covers exactly what the clip can show about the
     // focus at its largest (not a page-sized layer).
     const ground = head.querySelector<HTMLElement>(".wp-head-ground");
@@ -291,26 +309,25 @@ export function createWordPortalController(
       ground.style.setProperty("--wp-ox", `${r - focusX}px`);
       ground.style.setProperty("--wp-oy", `${r - focusY}px`);
     }
+    // Each block's words in the head's own (layout) px: the boxes of its
+    // lines, not of the block (a sentence set in the round is narrower than
+    // its column), read once at open through the head's current scale.
+    const at = head.getBoundingClientRect();
+    const unit = at.width / (head.offsetWidth || 1) || 1;
+    const words = document.createRange();
     for (const el of head.querySelectorAll<HTMLElement>("[data-wp-block]")) {
-      let x = 0;
-      let y = 0;
-      for (
-        let node: HTMLElement | null = el;
-        node && node !== head;
-        node = node.offsetParent as HTMLElement | null
-      ) {
-        x += node.offsetLeft;
-        y += node.offsetTop;
-      }
       el.classList.remove("is-held");
-      blocks.push({
-        el,
-        x0: x,
-        y0: y,
-        x1: x + el.offsetWidth,
-        y1: y + el.offsetHeight,
-        held: false,
-      });
+      let far2 = 0;
+      words.selectNodeContents(el);
+      for (const r of words.getClientRects()) {
+        const x0 = (r.left - at.left) / unit - focusX;
+        const x1 = (r.right - at.left) / unit - focusX;
+        const y0 = (r.top - at.top) / unit - focusY;
+        const y1 = (r.bottom - at.top) / unit - focusY;
+        far2 = Math.max(far2, Math.max(x0 * x0, x1 * x1) + Math.max(y0 * y0, y1 * y1));
+      }
+      const size = parseFloat(getComputedStyle(el).fontSize);
+      blocks.push({ el, far2, minScale: size > 0 ? MIN_TEXT_PX / size : 0, held: false });
     }
   }
 
@@ -410,6 +427,9 @@ export function createWordPortalController(
     if (raf) cancelAnimationFrame(raf);
     raf = 0;
     last = 0;
+    window.clearTimeout(fadeTimer);
+    fadeTimer = 0;
+    layer.classList.remove("is-leaving");
     removeOpenListeners();
     cancelLeave();
     if (unsubscribeResolved) unsubscribeResolved();
@@ -439,6 +459,10 @@ export function createWordPortalController(
       layer.dataset.wpPhase = "committing";
     }
     let settled = false;
+    const to = opts.pathOf(next);
+    // A jump within this page has no route cover: the window gives way to the
+    // entry it showed by fading out over it (opacity only).
+    const samePage = to === window.location.pathname;
     const done = () => {
       if (settled) return;
       settled = true;
@@ -446,10 +470,12 @@ export function createWordPortalController(
       unsubscribeResolved = null;
       window.clearTimeout(resolveTimer);
       // The window closes under the route's cover (or when the route never came).
-      if (opened) finishClose();
-      else phase = "closed";
+      if (!opened) phase = "closed";
+      else if (samePage && !still) {
+        layer.classList.add("is-leaving");
+        fadeTimer = window.setTimeout(finishClose, FADE_MS);
+      } else finishClose();
     };
-    const to = next.getAttribute("href") ?? "";
     unsubscribeResolved = opts.subscribeResolved((pathname) => {
       if (pathname === to) done();
     });
@@ -694,6 +720,7 @@ export function createWordPortalController(
   }
 
   function attach(el: HTMLAnchorElement) {
+    if (el.closest(WORD_PORTAL_NEVER)) return;
     terms.add(el);
     if (attached.has(el)) return;
     attached.add(el);

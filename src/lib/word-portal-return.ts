@@ -54,16 +54,16 @@ export function wordPortalLayoutTop(el: HTMLElement): number {
   return top;
 }
 
-/** The return record for a name about to go. */
+/** The return record for a name about to go to `to` (its term's pathname). */
 export function wordPortalReturnFrom(
   term: HTMLAnchorElement,
   keyboard: boolean,
+  to: string,
 ): WordPortalReturnRecord {
   const key = term.dataset.wpTerm ?? "";
   const same = [
     ...document.querySelectorAll<HTMLAnchorElement>(`a.wp-term[data-wp-term="${key}"]`),
   ];
-  const href = term.getAttribute("href") ?? "";
   return {
     sourceIndex: wordPortalHistoryIndex(),
     sourcePath: window.location.pathname,
@@ -77,7 +77,7 @@ export function wordPortalReturnFrom(
     art: term.dataset.wpArt,
     pos: term.dataset.wpPos,
     label: term.dataset.wpFrom ?? "",
-    to: href.split("#")[0],
+    to,
     arrivalIndex: null,
   };
 }

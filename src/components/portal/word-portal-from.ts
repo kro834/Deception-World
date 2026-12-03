@@ -3,6 +3,7 @@
 import { documentArt, pathArt } from "@/lib/record-art";
 import { RELATED_NAV, RIDER_NAV, RIKUEI_NAV } from "@/components/world/dossier-nav";
 import { WORLD_EPISODE_NOTES } from "@/components/world/world-annex-data";
+import type { WordPortalTerm } from "@/lib/word-portal-terms";
 
 /** The record a name is read in: the return ring's picture and name. */
 export type WordPortalFrom = { art?: string; pos?: string; label: string };
@@ -20,10 +21,15 @@ const NAV_ASSETS = new Map<string, readonly string[]>(
     .map((item) => [item.href as string, item.assets]),
 );
 
-/** The files a dossier's route cover holds, as the site's own links pass them. */
-export function wordPortalAssets(to: string): readonly string[] {
-  const nav = NAV_ASSETS.get(to);
+/**
+ * The files the destination's route cover holds: a dossier's as the site's
+ * own links pass them; /world's key art for a place or a term; a form's
+ * archive thumbnail.
+ */
+export function wordPortalAssets(term: WordPortalTerm): readonly string[] {
+  if (term.kind === "form") return term.thumb ? [term.thumb.src] : [];
+  const nav = term.kind === "person" ? NAV_ASSETS.get(term.to) : undefined;
   if (nav?.length) return nav;
-  const art = pathArt(to).src;
+  const art = pathArt(term.to).src;
   return art ? [art] : [];
 }

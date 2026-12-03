@@ -34,7 +34,7 @@ import {
   type WordPortalReturnRecord,
   type WordPortalSeat,
 } from "@/lib/word-portal-return";
-import { WORD_PORTAL_TERMS } from "@/lib/word-portal-terms";
+import { WORD_PORTAL_TERM_BY_KEY, WORD_PORTAL_TERMS } from "@/lib/word-portal-terms";
 import wordPortalCssUrl from "@/styles-word-portal.css?url";
 import { wordPortalAssets } from "./word-portal-from";
 import {
@@ -45,11 +45,14 @@ import {
   type WordPortalHeadTerm,
 } from "./word-portal-heads";
 
-const termOf = (el: HTMLAnchorElement): WordPortalHeadTerm => ({
-  key: el.dataset.wpTerm ?? "",
-  name: (el.textContent ?? "").trim(),
-  to: el.getAttribute("href") ?? "",
-});
+/** The marked name's term, from the table by its key (never from its href). */
+const termOf = (el: HTMLAnchorElement): WordPortalHeadTerm | null =>
+  WORD_PORTAL_TERM_BY_KEY.get(el.dataset.wpTerm ?? "") ?? null;
+
+/** A record's text as its sentences (each held back until the window holds it whole). */
+function sentences(text: string): string[] {
+  return text.match(/[^。！？]+(?:[。！？]+[」』）]*)?|[。！？」』）]+/g) ?? [text];
+}
 
 const decoded = new Set<string>();
 /** Warm the head's picture so the window opens on it. */
@@ -72,13 +75,31 @@ function headWithin(term: WordPortalHeadTerm, ms: number) {
   ]);
 }
 
+/**
+ * A plate's type size from its name's advance (record-art's plate run: a
+ * full-width letter 1 em, a Latin letter about 0.62) in the plate's 148 px
+ * line, letter-spaced 0.04 em: one line up to five ems; beyond, two balanced
+ * lines, sized for the longer (a phrase cut can leave one letter more there).
+ */
+function plateSize(name: string) {
+  let em = 0;
+  for (const letter of name) em += letter.charCodeAt(0) < 0x250 ? 0.62 : 1;
+  const line = em <= 5 ? em : Math.ceil(em / 2) + 1;
+  const size = Math.min(em <= 5 ? 30 : 22, 148 / (line * 1.04));
+  return `${Math.floor(size * 2) / 2}px`;
+}
+
 /** The record's opening: its numeral, picture, name, title and lines. */
 function WordPortalHeadView({ head }: { head: WordPortalHead | null }) {
   if (!head) return null;
+  const style = {
+    ...(head.tone ? { "--wp-tone": head.tone } : {}),
+    ...(head.plate ? { "--wp-plate-size": plateSize(head.name) } : {}),
+  } as CSSProperties;
   return (
     <div
-      className={`wp-head${head.pending ? " is-pending" : ""}`}
-      style={head.tone ? ({ "--wp-tone": head.tone } as CSSProperties) : undefined}
+      className={`wp-head${head.pending ? " is-pending" : ""}${head.plate ? " is-plate" : ""}`}
+      style={style}
     >
       <i className="wp-head-ground" />
       <i className="wp-head-orbit is-outer" />
@@ -100,10 +121,26 @@ function WordPortalHeadView({ head }: { head: WordPortalHead | null }) {
             draggable={false}
           />
         ) : null}
+        {head.plate ? <b className="wp-head-plate">{head.name}</b> : null}
       </span>
-      <p className="wp-head-name" data-wp-block="">
-        {head.name}
-      </p>
+      {head.plate ? <i className="wp-head-focus" data-wp-focus="" /> : null}
+      {head.plate ? null : (
+        <p className="wp-head-name" data-wp-block="">
+          {head.name}
+        </p>
+      )}
+      {head.text ? (
+        <p className="wp-head-text">
+          {/* On a phone the text is set in the round of the window. */}
+          <i className="wp-head-round is-left" />
+          <i className="wp-head-round is-right" />
+          {sentences(head.text).map((sentence, index) => (
+            <span key={index} data-wp-block="">
+              {sentence}
+            </span>
+          ))}
+        </p>
+      ) : null}
       {head.title ? (
         <p className="wp-head-title" data-wp-block="">
           {head.title}
@@ -159,7 +196,14 @@ function WordPortalReturn({
 }) {
   const record = useSyncExternalStore(subscribeWordPortalReturn, getWordPortalReturn, () => null);
   const pathname = useRouterState({ select: (state) => state.location.pathname });
-  const shown = record && pathname === record.to ? record : null;
+  // A jump within the page (/world → /world#…) keeps the ring on its arrival
+  // entry only: the whole page is the record there.
+  const shown =
+    record &&
+    pathname === record.to &&
+    (record.to !== record.sourcePath || record.arrivalIndex !== null)
+      ? record
+      : null;
   const [stacked, setStacked] = useState(false);
   /** undefined until measured (nothing is drawn before), null for the corner. */
   const [seat, setSeat] = useState<WordPortalSeat | null | undefined>(undefined);
@@ -282,8 +326,10 @@ export function WordPortalHost() {
     if (!layer) return;
     const intent = (el: HTMLAnchorElement) => {
       const term = termOf(el);
-      if (!term.key || !term.to) return;
-      void router.preloadRoute({ to: term.to }).catch(() => undefined);
+      if (!term) return;
+      void router
+        .preloadRoute({ to: term.to, ...(term.search ? { search: term.search } : {}) })
+        .catch(() => undefined);
       void loadWordPortalHead(term).then((head) => {
         warm(head);
         if (shownKey.current === head.key) setShown(head);
@@ -298,31 +344,37 @@ export function WordPortalHost() {
         // Opening measures the head at once, so it renders synchronously;
         // closing (possibly from a router callback) need not.
         if (!term) return setShown(null);
-        const head = wordPortalHeadNow(term.key) ?? lightWordPortalHead(term, true);
+        const head = wordPortalHeadNow(term) ?? lightWordPortalHead(term, true);
         flushSync(() => setShown(head));
       },
       onGo: async (el, keyboard) => {
         const term = termOf(el);
+        if (!term) return;
         // A dossier two roster names share files one of them in a part of
         // it (a partner): for those, wait for the head to know where. It is the
         // destination route's own chunk, which the navigation loads anyway, so
         // the wait is capped only against a stalled network (and inside the
         // commit's own 2.5 s fallback).
         const head =
-          wordPortalHeadNow(term.key) ??
-          (SHARED_DOSSIERS.has(term.to) ? await headWithin(term, 2000) : undefined);
-        pending.current = wordPortalReturnFrom(el, keyboard);
+          wordPortalHeadNow(term) ??
+          (term.kind === "person" && SHARED_DOSSIERS.has(term.to)
+            ? await headWithin(term, 2000)
+            : undefined);
+        pending.current = wordPortalReturnFrom(el, keyboard, term.to);
         const shownImage = layer.querySelector<HTMLImageElement>(".wp-head-card img");
         const picture = head?.art ? shownImage?.currentSrc || head.art.src : undefined;
         await goRef.current({
           to: term.to,
-          hash: head?.hash,
-          assets: [...(picture ? [picture] : []), ...wordPortalAssets(term.to)],
+          // A partner's part of a shared dossier comes from the head.
+          hash: term.hash ?? head?.hash,
+          ...(term.search ? { search: term.search } : {}),
+          assets: [...(picture ? [picture] : []), ...wordPortalAssets(term)],
           focusDestination: keyboard,
         });
       },
       subscribeResolved: (listener) =>
         router.subscribe("onResolved", (event) => listener(event.toLocation.pathname)),
+      pathOf: (el) => termOf(el)?.to ?? null,
     });
     controllerRef.current = controller;
     const scan = () => {
@@ -370,7 +422,16 @@ export function WordPortalHost() {
     });
     const stopHistory = router.history.subscribe(({ location }) => {
       const record = getWordPortalReturn();
-      if (record && location.pathname !== record.to) setWordPortalReturn(null);
+      if (!record) return;
+      if (location.pathname !== record.to) return setWordPortalReturn(null);
+      // On the same page the record is the whole page: the ring lives on the
+      // arrival entry only, so a Back to the source, a later push or a
+      // Forward elsewhere drops it (and an unnumbered arrival, any change).
+      if (
+        record.to === record.sourcePath &&
+        (record.arrivalIndex === null || wordPortalHistoryIndex() !== record.arrivalIndex)
+      )
+        setWordPortalReturn(null);
     });
     return () => {
       stopResolved();

@@ -1,12 +1,34 @@
 // 言葉の覗き穴 (word portal): the names in running text that open a window onto
-// that person's record. Derived from the cast roster's own `to` ("The existing
-// dossier this person is filed under", world-annex-data.ts), formal names only;
-// no hand-copied table. The dossier pattern is also the spoiler guard: it
-// admits only /riders, /managers and /characters pages, so the Dream Chapter
-// shield, the sealed EP.07 record and every in-page fragment stay out.
-import { WORLD_CAST_ROSTER } from "../components/world/world-annex-data.ts";
+// their record. Every table is derived from the site's own data, spelled
+// exactly as the data spells it; no hand-copied table.
+// - People (batch 1): the cast roster's own `to` ("The existing dossier this
+//   person is filed under", world-annex-data.ts), formal names only. The
+//   dossier pattern is also the spoiler guard: it admits only /riders,
+//   /managers and /characters pages, so the Dream Chapter shield, the sealed
+//   EP.07 record and every in-page fragment stay out.
+// - Places and glossary terms (batch 2): /world's 舞台 and 用語集 entries, at the
+//   anchors the record context and the site search already link
+//   (#wa-location-…, #wa-term-…).
+// `to` is always a pathname; the href is written from the whole term
+// (wordPortalHref) and never read back.
+import {
+  WORLD_CAST_ROSTER,
+  WORLD_GLOSSARY,
+  WORLD_LOCATIONS,
+} from "../components/world/world-annex-data.ts";
 
-export type WordPortalTerm = { key: string; name: string; to: string; hash?: string };
+export type WordPortalKind = "person" | "place" | "term" | "form";
+export type WordPortalTerm = {
+  kind: WordPortalKind;
+  key: string;
+  name: string;
+  /** A pathname, never with a query or a hash. */
+  to: string;
+  hash?: string;
+  search?: Readonly<Record<string, string>>;
+  /** A form's own picture: the archive's thumbnail, as /search shows it. */
+  thumb?: { src: string; pos: string };
+};
 
 /** The dossier routes a roster `to` may name (the set world-annex.test allows). */
 export const WORD_PORTAL_DOSSIER = /^\/(?:riders|managers|characters)\/[\w-]+$/;
@@ -16,10 +38,49 @@ const publicName = (name: string) => !/[?？]{2}|未公開|非公開/.test(name)
 
 export const WORD_PORTAL_TERMS: readonly WordPortalTerm[] = WORLD_CAST_ROSTER.flatMap((entry) =>
   entry.to && WORD_PORTAL_DOSSIER.test(entry.to) && publicName(entry.name)
-    ? [{ key: entry.id, name: entry.name, to: entry.to }]
+    ? [{ kind: "person" as const, key: entry.id, name: entry.name, to: entry.to }]
     : [],
 );
 
+/** /world 舞台: each place's own entry (world-annex.tsx `wa-location-${place.name}`). */
+export const WORD_PORTAL_PLACES: readonly WordPortalTerm[] = WORLD_LOCATIONS.filter((place) =>
+  publicName(place.name),
+).map((place) => ({
+  kind: "place",
+  key: `place:${place.name}`,
+  name: place.name,
+  to: "/world",
+  hash: `wa-location-${place.name}`,
+}));
+
+/** /world 用語集: each term's own entry (world-annex.tsx `wa-term-${entry.term}`). */
+export const WORD_PORTAL_GLOSSARY: readonly WordPortalTerm[] = WORLD_GLOSSARY.filter((entry) =>
+  publicName(entry.term),
+).map((entry) => ({
+  kind: "term",
+  key: `term:${entry.term}`,
+  name: entry.term,
+  to: "/world",
+  hash: `wa-term-${entry.term}`,
+}));
+
+/** Every table, people first. */
+export const WORD_PORTAL_ALL: readonly WordPortalTerm[] = [
+  ...WORD_PORTAL_TERMS,
+  ...WORD_PORTAL_PLACES,
+  ...WORD_PORTAL_GLOSSARY,
+];
+
 export const WORD_PORTAL_TERM_BY_NAME: ReadonlyMap<string, WordPortalTerm> = new Map(
-  WORD_PORTAL_TERMS.map((term) => [term.name, term]),
+  WORD_PORTAL_ALL.map((term) => [term.name, term]),
 );
+
+export const WORD_PORTAL_TERM_BY_KEY: ReadonlyMap<string, WordPortalTerm> = new Map(
+  WORD_PORTAL_ALL.map((term) => [term.key, term]),
+);
+
+/** The destination as a link: the pathname, its query, its fragment (the site search's own shape). */
+export function wordPortalHref(term: WordPortalTerm): string {
+  const query = term.search ? new URLSearchParams(term.search).toString() : "";
+  return `${term.to}${query ? `?${query}` : ""}${term.hash ? `#${term.hash}` : ""}`;
+}

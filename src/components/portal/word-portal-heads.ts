@@ -3,8 +3,12 @@
 // never text written for the window. The dossiers' modules are loaded only
 // here, by dynamic import, on the reader's intent (they are the destination
 // route's own chunks, which the route preload fetches anyway).
+// A place or a glossary term has no picture: its window is the site's plate
+// for a record without one (its name set as type), then its own text (batch 2).
 import { dossierImage } from "@/lib/dossier-images";
 import { pathArt } from "@/lib/record-art";
+import type { WordPortalTerm } from "@/lib/word-portal-terms";
+import { WORLD_GLOSSARY, WORLD_LOCATIONS } from "@/components/world/world-annex-data";
 
 export type WordPortalHeadArt = { src: string; srcSet?: string; sizes?: string; pos: string };
 export type WordPortalHead = {
@@ -22,8 +26,27 @@ export type WordPortalHead = {
   tone?: string;
   /** True for the stand-in shown while the record's head is still loading. */
   pending?: boolean;
+  /** A record without a picture: the name is set as the card's plate. */
+  plate?: true;
+  /** The record's own text, word for word (a place's text, a term's first paragraph). */
+  text?: string;
 };
-export type WordPortalHeadTerm = { key: string; name: string; to: string };
+export type WordPortalHeadTerm = WordPortalTerm;
+
+/** /world's own light: the world edition's tint (styles-stage.css --dx-edition-rgb). */
+const WORLD_TONE = "122 232 255";
+
+/** A place's or a glossary term's plate and text: /world's own data, at once. */
+function plateHead(term: WordPortalHeadTerm): WordPortalHead | undefined {
+  const text =
+    term.kind === "place"
+      ? WORLD_LOCATIONS.find((place) => place.name === term.name)?.text
+      : term.kind === "term"
+        ? WORLD_GLOSSARY.find((entry) => entry.term === term.name)?.body[0]
+        : undefined;
+  if (!text) return undefined;
+  return { key: term.key, name: term.name, plate: true, text, quotes: [], tone: WORLD_TONE };
+}
 
 const bare = (value: string) => value.replace(/\s+/g, "");
 const rgb = (hex?: string) => {
@@ -57,6 +80,7 @@ export function lightWordPortalHead(term: WordPortalHeadTerm, pending = false): 
 }
 
 async function readHead(term: WordPortalHeadTerm): Promise<WordPortalHead> {
+  if (term.kind !== "person") return plateHead(term) ?? lightWordPortalHead(term);
   const [, section, id] = term.to.split("/");
   if (section === "riders") {
     const { RIDER_DOSSIERS } = await import("@/components/world/rider-page");
@@ -125,5 +149,11 @@ export function loadWordPortalHead(term: WordPortalHeadTerm): Promise<WordPortal
   return head;
 }
 
-/** The head if it has already arrived. */
-export const wordPortalHeadNow = (key: string) => settled.get(key);
+/** The head if it has already arrived (a plate is there at once). */
+export function wordPortalHeadNow(term: WordPortalHeadTerm): WordPortalHead | undefined {
+  const head = settled.get(term.key);
+  if (head || term.kind === "person") return head;
+  const plate = plateHead(term);
+  if (plate) settled.set(term.key, plate);
+  return plate;
+}

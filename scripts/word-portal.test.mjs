@@ -66,8 +66,12 @@ test("each episode record marks the first whole-unit mention of each name", () =
   let total = 0;
   for (const episode of WORLD_EPISODE_NOTES) {
     const marks = [];
+    // Batch 2 adds places and terms to the same records (R1): the people's own
+    // marks are unchanged.
     wordPortalRecord(episode.synopsis).forEach((parts, index) =>
-      parts.marks.forEach((term) => term && marks.push(`${term.name} ${index + 1}`)),
+      parts.marks.forEach(
+        (term) => term?.kind === "person" && marks.push(`${term.name} ${index + 1}`),
+      ),
     );
     assert.equal(marks.join("|"), FIXTURE[episode.no], `EP.${episode.no}`);
     total += marks.length;
@@ -85,7 +89,7 @@ const stubTerm = (term, unit, index) =>
     index,
   );
 const unwrap = (html) =>
-  html.replace(/<a class="wp-term" data-wp-term="[\w-]+">(<dw-u>[^<]*<\/dw-u>)<\/a>/g, "$1");
+  html.replace(/<a class="wp-term" data-wp-term="[^"]+">(<dw-u>[^<]*<\/dw-u>)<\/a>/g, "$1");
 const plain = (html) => html.replace(/<[^>]+>/g, "");
 
 test("the owner's words render byte-identically, units and all", () => {
@@ -432,4 +436,241 @@ test("the window frames the record's card with room around it, as the approved p
   assert.equal(innerScale("touch", 400), 1);
   assert.ok(innerScale("desk", 418) * 210 <= 418 * 0.5, "desktop: the card about half the hole");
   assert.ok(VINSET > 0);
+});
+
+// ---------------------------------------------------------------- batch 2
+// Places, glossary terms (and forms) as destinations; the records' rules
+// (PLAN-B2 §2, §4, §5.4, §7.1). The per-kind fixtures equal
+// notes/in-portal/term-map-b2.md; the builder's fixture is the authority.
+import {
+  WORLD_GLOSSARY as B2_GLOSSARY,
+  WORLD_LOCATIONS as B2_LOCATIONS,
+} from "../src/components/world/world-annex-data.ts";
+import {
+  WORD_PORTAL_ALL,
+  WORD_PORTAL_GLOSSARY,
+  WORD_PORTAL_PLACES,
+  WORD_PORTAL_TERM_BY_KEY,
+  wordPortalHref,
+} from "../src/lib/word-portal-terms.ts";
+import { wordPortalCap, WORD_PORTAL_FIRST_EPISODE } from "../src/lib/word-portal-text.ts";
+
+/** Places and terms on the synopsis surfaces (both /world and /world/ep/NN). */
+const B2_FIXTURE = {
+  place: {
+    "01": "碧栄 1",
+    "02": "コンビニ 1",
+    "03": "コンビニ 1|神聖なる間 1|天守閣 2|碧栄 4",
+    "04": "碧栄 1|天守閣 6",
+    "05": "天守閣 1",
+    "06": "",
+  },
+  term: {
+    "01": "",
+    "02": "レジェンズルーレット 2",
+    "03": "管理権限 3|マキャベルゴアナイトメア 3|脚本 7",
+    "04": "ネクストピース 1|反管理権限 4|管理権限 8|ナイトメア 9",
+    "05": "ナイトメア 2|マキャベルゴアナイトメア 4|反管理権限 5|管理権限 11",
+    "06": "反管理権限 3",
+  },
+};
+/** A record's marks of one kind in reading order: "name ¶n". */
+const kindMarks = (record, kind) => {
+  const out = [];
+  record.forEach((parts, index) =>
+    parts.marks.forEach((term) => term?.kind === kind && out.push(`${term.name} ${index + 1}`)),
+  );
+  return out;
+};
+
+test("b2 (a2): places and glossary terms are /world's own entries, at their anchors", () => {
+  assert.deepEqual(
+    WORD_PORTAL_PLACES.map((term) => [term.kind, term.key, term.name, term.to, term.hash]),
+    B2_LOCATIONS.map((place) => [
+      "place",
+      `place:${place.name}`,
+      place.name,
+      "/world",
+      `wa-location-${place.name}`,
+    ]),
+  );
+  assert.deepEqual(
+    WORD_PORTAL_GLOSSARY.map((term) => [term.kind, term.key, term.name, term.to, term.hash]),
+    B2_GLOSSARY.map((entry) => [
+      "term",
+      `term:${entry.term}`,
+      entry.term,
+      "/world",
+      `wa-term-${entry.term}`,
+    ]),
+  );
+  // The anchors are the ones the page renders and the record context links.
+  const annex = read("src/components/world/world-annex.tsx");
+  assert.match(annex, /id=\{`wa-location-\$\{place\.name\}`\}/);
+  assert.match(annex, /id=\{`wa-term-\$\{entry\.term\}`\}/);
+});
+
+test("b2 (b2): the synopsis records mark places and terms as the term map says", () => {
+  for (const episode of WORLD_EPISODE_NOTES) {
+    const record = wordPortalRecord(episode.synopsis);
+    for (const kind of ["place", "term"])
+      assert.equal(
+        kindMarks(record, kind).join("|"),
+        B2_FIXTURE[kind][episode.no],
+        `EP.${episode.no} ${kind}`,
+      );
+  }
+  const count = (kind) =>
+    WORLD_EPISODE_NOTES.reduce(
+      (sum, episode) => sum + kindMarks(wordPortalRecord(episode.synopsis), kind).length,
+      0,
+    );
+  assert.equal(count("person"), 24);
+  assert.equal(count("place"), 9);
+  assert.equal(count("term"), 13);
+});
+
+test("b2 (f): no paragraph carries more than one mark per 42 characters", () => {
+  for (const episode of WORLD_EPISODE_NOTES)
+    for (const parts of wordPortalRecord(episode.synopsis)) {
+      const marks = parts.marks.filter(Boolean).length;
+      assert.ok(
+        marks <= wordPortalCap(parts.text),
+        `EP.${episode.no} ${parts.text.slice(0, 12)}: ${marks} marks`,
+      );
+    }
+  assert.equal(wordPortalCap("あ".repeat(41)), 1);
+  assert.equal(wordPortalCap("あ".repeat(169)), 4);
+  // EP.01 ¶2 (159 characters) already holds three people: 脚本 waits, and
+  // EP.01 has no later mention of it.
+  const ep01 = wordPortalRecord(WORLD_EPISODE_NOTES[0].synopsis);
+  assert.ok(!ep01.some((parts) => parts.marks.some((term) => term?.name === "脚本")));
+});
+
+test("b2 (g1): the spoiler gate holds where the pages call it", () => {
+  assert.equal(WORD_PORTAL_FIRST_EPISODE.get("term:ネクストピース"), "04");
+  const ep03 = WORLD_EPISODE_NOTES.find((episode) => episode.no === "03");
+  const ep04 = WORLD_EPISODE_NOTES.find((episode) => episode.no === "04");
+  // R6: ¶9 does hold ネクストピース as a whole unit, so the gate is what removes it.
+  const units = splitPhraseUnits(ep03.synopsis[8], PROSE_CAP).filter((_, i) => i % 2);
+  assert.ok(units.includes("ネクストピース"), "EP.03 ¶9 cuts ネクストピース whole");
+  // Called exactly as the call sites call it: the note's own array, no options.
+  const keys = (record) => record.flatMap((parts) => parts.marks.filter(Boolean).map((t) => t.key));
+  assert.ok(!keys(wordPortalRecord(ep03.synopsis)).includes("term:ネクストピース"));
+  assert.equal(kindMarks(wordPortalRecord(ep04.synopsis), "term")[0], "ネクストピース 1");
+});
+
+test("b2 (g2): the call sites pass each note's own synopsis array", () => {
+  const annex = read("src/components/world/world-annex.tsx");
+  assert.match(
+    annex,
+    /WORLD_EPISODE_NOTES\.map\(\(episode\)[\s\S]*?const portal = wordPortalRecord\(episode\.synopsis\);/,
+  );
+  const page = read("src/components/world/episode-page.tsx");
+  assert.match(page, /paragraphs=\{page\.synopsis\}/);
+  assert.match(page, /const portal = wordPortalRecord\(paragraphs\);/);
+  // Node cannot import episode-pages-data.ts (@/ imports): its line is pinned as text.
+  assert.match(read("src/components/world/episode-pages-data.ts"), /synopsis: note\?\.synopsis \?\? \[\],/);
+});
+
+test("b2 (g3): any other array marks people only (fails closed)", () => {
+  const ep03 = WORLD_EPISODE_NOTES.find((episode) => episode.no === "03");
+  const copy = wordPortalRecord([...ep03.synopsis]);
+  const kinds = new Set(copy.flatMap((parts) => parts.marks.filter(Boolean).map((t) => t.kind)));
+  assert.deepEqual([...kinds], ["person"]);
+});
+
+test("b2 (h): one table per name; keys are plain", () => {
+  const names = WORD_PORTAL_ALL.map((term) => term.name);
+  assert.equal(new Set(names).size, names.length, "a name in two tables");
+  for (const term of WORD_PORTAL_ALL) {
+    assert.doesNotMatch(term.key, /["\\]/, term.key);
+    assert.equal(WORD_PORTAL_TERM_BY_KEY.get(term.key), term);
+  }
+  for (const term of WORD_PORTAL_TERMS) {
+    assert.equal(term.kind, "person");
+    assert.ok(WORLD_CAST_ROSTER.some((entry) => entry.id === term.key));
+  }
+});
+
+test("b2 (j): the href is written from the term and never read back", () => {
+  const files = [
+    ...readdirSync(new URL("../src/components/portal/", import.meta.url)).map(
+      (name) => `src/components/portal/${name}`,
+    ),
+    ...readdirSync(new URL("../src/lib/", import.meta.url))
+      .filter((name) => name.startsWith("word-portal"))
+      .map((name) => `src/lib/${name}`),
+  ];
+  for (const file of files) {
+    const source = read(file);
+    assert.doesNotMatch(source, /getAttribute\("href"\)/, file);
+    assert.doesNotMatch(source, /\.split\("#"\)/, file);
+  }
+  for (const term of WORD_PORTAL_ALL) {
+    const url = new URL(wordPortalHref(term), "https://example.test");
+    assert.equal(decodeURIComponent(url.pathname), term.to, term.key);
+    assert.deepEqual(Object.fromEntries(url.searchParams), term.search ?? {}, term.key);
+    assert.equal(decodeURIComponent(url.hash), term.hash ? `#${term.hash}` : "", term.key);
+  }
+});
+
+test("b2 (k): the discussion UI and visitors' words are never a surface", () => {
+  const walk = (dir) =>
+    readdirSync(new URL(`../${dir}/`, import.meta.url), { withFileTypes: true }).flatMap((entry) =>
+      entry.isDirectory() ? walk(`${dir}/${entry.name}`) : [`${dir}/${entry.name}`],
+    );
+  // (k1) nothing of the discussion, the gallery or the archive's comments knows the portal.
+  const discussion = [
+    ...walk("src/components/discussion"),
+    ...walk("src/lib/discussion"),
+    ...walk("src/components/gallery"),
+    "public/archive-discussion.js",
+    "public/archive-discussion.css",
+  ];
+  for (const file of discussion)
+    assert.doesNotMatch(
+      read(file),
+      /word-portal|WordPortal|data-wp-|\bwp-(?:term|layer|return|head)\b/,
+      file,
+    );
+  // (k2) marks are rendered only by the named hosts, from owner data.
+  const hosts = new Set([
+    "src/components/world/world-annex.tsx",
+    "src/components/world/episode-page.tsx",
+    "src/components/world/manager-stub.tsx",
+    "src/components/world/yoake-mamori-page.tsx",
+    "src/components/world/dante-page.tsx",
+  ]);
+  for (const file of walk("src")) {
+    if (!/\.tsx?$/.test(file) || file.startsWith("src/components/portal/")) continue;
+    const source = read(file);
+    if (!source.includes("<WordPortalText")) continue;
+    assert.ok(hosts.has(file), `${file} renders WordPortalText`);
+    for (const [, parts] of source.matchAll(/<WordPortalText\s+parts=\{([\s\S]*?)\}\s+from=/g))
+      assert.match(
+        parts,
+        /^(?:portal\[.+\]|wordPortalRecord\(next\.synopsis\)\[0\]|wordPortalPart\(.+\)|wordPortalDossierPart\(.+\))$/,
+        `${file}: parts={${parts}}`,
+      );
+  }
+  // (k3) the sheet reaches only the portal's own elements (R2): the leftmost
+  // compound of every selector, after an optional html… prefix, is a .wp- class.
+  const sheet = read("src/styles-word-portal.css").replace(/\/\*[\s\S]*?\*\//g, "");
+  const selectors = [];
+  for (const [, prelude] of sheet.matchAll(/([^{}]+)\{/g)) {
+    const text = prelude.trim();
+    if (!text || text.startsWith("@") || /^(?:from|to|\d+%)/.test(text)) continue;
+    selectors.push(...text.split(/,(?![^()]*\))/).map((one) => one.trim()));
+  }
+  assert.ok(selectors.length > 50, `${selectors.length} selectors`);
+  for (const selector of selectors) {
+    const rest = selector.replace(/^html(?:\[[^\]]*\]|:not\([^)]*\))*\s+/, "");
+    const first = rest.split(/\s+|\s*>\s*|\s*\+\s*|\s*~\s*/)[0];
+    const entries = /^:is\(/.test(first)
+      ? first.slice(4, -1).split(",").map((entry) => entry.trim())
+      : [first];
+    for (const entry of entries)
+      assert.match(entry, /^\.wp-/, `selector "${selector}" reaches past the portal`);
+  }
 });
