@@ -36,8 +36,9 @@ export const TELOBOROS_ENTRY_CALL_AT = [
   REXONANCE_SUIT_BEATS[3].start,
   REXONANCE_SUIT_SNAP.helm,
 ] as const;
-/** The engine prepared ahead (menu open, hover) is live at once; one that is
- * not live this long after the first frame gives way to the finished figure. */
+/** The clock runs from the first frame and holds at the build's mark (the
+ * chant) until the engine, prepared ahead on menu open or hover, is live; one
+ * not live this long after that mark gives way to the finished figure. */
 export const TELOBOROS_ENTRY_LIVE_WAIT_MS = 1200;
 /** The cover's floor and the reveal (load-gate.tsx; the playback holds it). */
 export const TELOBOROS_ENTRY_TIMINGS = { cover: TELOBOROS_ENTRY_END_MS, reveal: 360 } as const;

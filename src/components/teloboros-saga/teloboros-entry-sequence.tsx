@@ -63,16 +63,20 @@ export function TeloborosEntrySequence({
       const elapsed = playback.frame(now);
       if (elapsed === null) return;
       if (layer.dataset.playback !== "playing") layer.dataset.playback = "playing";
-      // The suit's clock starts when the engine has drawn its first frame
-      // (the gate warms it ahead); the stand-ins hold until then. An engine
-      // that is not live in time gives way to the finished figure.
+      // The suit's clock runs from the first frame: the scan and the core's
+      // seed play over the stand-ins (the undersuit, the driver worn) while
+      // the engine, warmed ahead by the gate, joins. The build itself (from
+      // the chant) never starts without it: the clock holds there until the
+      // engine is live, and an engine that is not live in time gives way to
+      // the finished figure.
       const live = host.dataset.rznState === "live" && host.dataset.rznDrawnAt !== undefined && !host.dataset.rznArming;
-      if (live && liveAt === null) liveAt = elapsed;
-      if (liveAt === null && elapsed >= TELOBOROS_ENTRY_LIVE_WAIT_MS) {
-        liveAt = elapsed;
+      const build = TELOBOROS_ENTRY_CALL_AT[2];
+      if (live && liveAt === null) liveAt = Math.max(0, elapsed - build);
+      if (liveAt === null && elapsed - build >= TELOBOROS_ENTRY_LIVE_WAIT_MS) {
+        liveAt = elapsed - build;
         layer.dataset.fallback = "true";
       }
-      const t = liveAt === null ? 0 : elapsed - liveAt;
+      const t = liveAt === null ? Math.min(elapsed, build) : elapsed - liveAt;
       shown = teloborosEntryProgress(t);
       host.dispatchEvent(new Event("rexonance:assembly-frame"));
       let line = 0;
