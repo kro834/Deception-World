@@ -823,6 +823,25 @@ async function phaseB() {
         await shot(page, `${tag}-arrived-${key}`);
         if (!where.seated)
           await assertCornerRingDims(page, `${tag} ${to}`, `${tag}-corner-ring-dimmed`);
+        if (key === "rex" && W < 375) {
+          // Another part opened from the orbit sends the ring to the corner
+          // with no scroll, and that part's words arrive after it: they dim
+          // it too (found at integration: it stayed whole over them).
+          await page.evaluate(() =>
+            document.getElementById("dossier-orbit-tab-dossier-index")?.click(),
+          );
+          await page.waitForTimeout(1200);
+          const part = await ringPlace(page);
+          const opacity = await page.evaluate(() =>
+            Number(getComputedStyle(document.querySelector(".wp-return")).opacity),
+          );
+          if (part.seated) console.log(`note ${tag} ${to} 関連記録: the ring kept a seat`);
+          else if (part.words.length) {
+            assert.equal(part.dimmed, true, `${tag} ${to} 関連記録: whole over [${part.words.slice(0, 3)}]`);
+            assert.ok(Math.abs(opacity - 0.58) < 0.02, `${tag} ${to} 関連記録: opacity ${opacity}`);
+            await shot(page, `${tag}-corner-ring-dimmed-after-part`);
+          } else assert.equal(part.dimmed, false, `${tag} ${to} 関連記録: dim with no words under it`);
+        }
       });
     }
     await page.goto(`${base}/world#wa-episode-01`);

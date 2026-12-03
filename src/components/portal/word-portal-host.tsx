@@ -235,8 +235,10 @@ function WordPortalReturn({
   }, [shown, seat]);
   // In the corner the ring can rest over the record's words: it dims there, as
   // the zeus button does (owner 2026-11-26). Read at rest only: when it takes
-  // the corner (or steps above a dock), when a scroll ends, on a resize, and
-  // when a fold opens or closes under it. Never per frame.
+  // the corner (or steps above a dock) and again once the record has settled
+  // under it, when a scroll ends, on a resize, when a fold opens or closes
+  // under it, and when the reader opens another part (the part's words arrive
+  // without a scroll). Never per frame.
   useEffect(() => {
     const el = shown && seat === null ? ring.current : null;
     if (!el) {
@@ -254,9 +256,16 @@ function WordPortalReturn({
       timer = window.setTimeout(read, ms);
     };
     const scrolled = after(140);
-    // A fold can open with its height animating: read once it has landed.
+    // A fold can open with its height animating, and a part comes in with its
+    // own entrance: read once it has landed.
     const folded = after(260);
     read();
+    // Taking the corner is often the orbit's part switch, whose words land
+    // after it: read once more when they have.
+    folded();
+    const orbit = document.querySelector<HTMLElement>("main nav.dossier-orbit");
+    const switched = new MutationObserver(folded);
+    if (orbit) switched.observe(orbit, { attributes: true, attributeFilter: ["data-part"] });
     window.addEventListener("scroll", scrolled, { passive: true });
     window.addEventListener("resize", scrolled, { passive: true });
     // Where the engine reports a scroll's end, that cuts the wait short.
@@ -264,6 +273,7 @@ function WordPortalReturn({
     document.addEventListener("toggle", folded, true);
     return () => {
       window.clearTimeout(timer);
+      switched.disconnect();
       window.removeEventListener("scroll", scrolled);
       window.removeEventListener("resize", scrolled);
       window.removeEventListener("scrollend", read);
