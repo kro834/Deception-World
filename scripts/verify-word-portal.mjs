@@ -12,6 +12,13 @@
 //      widens it, Escape closes it; keyboard Enter / Escape / Enter-Enter, focus
 //      kept on the name; a shared dossier's partner lands on its own part.
 //   D  idle: with no window open, nothing from the portal runs.
+//   Fixes after review (REVIEW-code.md, REVIEW-behaviour.md): the glass rim
+//   stays on screen (under the top bar where the room allows) past the commit
+//   size and for the keyboard's window; the window frames the card with room
+//   round it; the desktop thread stays out of the sentence and the numeral
+//   shows; a window opened from the keyboard goes on a click; the focus ring is
+//   on the words; every name is a 44 px target; the way back sits clear of the
+//   record's words.
 //   Every step checks for horizontal overflow; any console error fails.
 // Prints "word portal: ok" or exits 1.
 //   BASE_URL=http://127.0.0.1:8941 [BASE_RECORD=<json>] [RECORD=<json>] [PHASES=A,B,C,D]
@@ -261,6 +268,15 @@ async function phaseA() {
         assert.ok(look.sheet, "sheet in <head>");
         assert.ok(look.overflow <= 0, `horizontal overflow ${look.overflow}`);
       });
+      await check(`A every name is a 44 px target ${path}@${width}`, async () => {
+        const small = await page.evaluate(() =>
+          [...document.querySelectorAll("a.wp-term")]
+            .map((node) => [node.textContent, node.getBoundingClientRect()])
+            .filter(([, r]) => r.width > 0 && (r.width < 44 || r.height < 44))
+            .map(([name, r]) => `${name} ${r.width.toFixed(1)}x${r.height.toFixed(1)}`),
+        );
+        assert.deepEqual(small, []);
+      });
     }
     await context.close();
   }
@@ -282,7 +298,26 @@ const state = (page) =>
     const layer = document.querySelector(".wp-layer");
     const clip = layer?.querySelector(".wp-clip")?.getBoundingClientRect();
     const chip = layer?.querySelector(".wp-chip")?.getBoundingClientRect();
+    const box = (selector) => {
+      const r = layer?.querySelector(selector)?.getBoundingClientRect();
+      return r ? { left: r.left, top: r.top, right: r.right, bottom: r.bottom, width: r.width } : null;
+    };
+    let bar = 0;
+    for (const el of document.elementsFromPoint(innerWidth / 2, 1)) {
+      const header = el.closest("header");
+      const r = header?.getBoundingClientRect();
+      if (r && r.top <= 1 && r.bottom < innerHeight / 4) {
+        bar = r.bottom;
+        break;
+      }
+    }
+    const numeral = layer?.querySelector(".wp-head-numeral");
     return {
+      rim: box(".wp-rim"),
+      card: box(".wp-head-card"),
+      thread: box(".wp-thread"),
+      numeralShown: numeral ? !numeral.classList.contains("is-held") : null,
+      bar,
       phase: layer?.dataset.wpPhase ?? "none",
       place: layer?.dataset.wpPlace,
       ready: layer?.dataset.wpReady,
@@ -298,6 +333,45 @@ const state = (page) =>
       H: innerHeight,
     };
   });
+/** The glass rim on screen, and under the top bar when asked. */
+function assertRim(s, label, underBar) {
+  const { left, top, right, bottom } = s.rim;
+  assert.ok(
+    left >= -0.5 && right <= s.W + 0.5,
+    `${label}: rim x ${Math.round(left)}..${Math.round(right)} of ${s.W}`,
+  );
+  assert.ok(
+    top >= -0.5 && bottom <= s.H + 0.5,
+    `${label}: rim y ${Math.round(top)}..${Math.round(bottom)} of ${s.H}`,
+  );
+  if (underBar)
+    assert.ok(top >= s.bar - 0.5, `${label}: rim over the top bar (${Math.round(top)} < ${s.bar})`);
+}
+/** The way back: seated on the record, and clear of every word drawn there. */
+const ringPlace = (page) =>
+  page.evaluate(() => {
+    const ring = document.querySelector(".wp-return");
+    const b = ring.getBoundingClientRect();
+    const words = [];
+    const range = document.createRange();
+    const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
+    for (let node = walker.nextNode(); node; node = walker.nextNode()) {
+      if (!node.nodeValue.trim() || ring.contains(node) || node.parentElement.closest(".wp-layer"))
+        continue;
+      if (getComputedStyle(node.parentElement).visibility === "hidden") continue;
+      range.selectNodeContents(node);
+      for (const q of range.getClientRects())
+        if (q.width && q.left < b.right && q.right > b.left && q.top < b.bottom && q.bottom > b.top)
+          words.push(node.nodeValue.trim().slice(0, 12));
+    }
+    return { seated: ring.classList.contains("is-seated"), words: [...new Set(words)] };
+  });
+async function assertRingClear(page, label) {
+  const where = await ringPlace(page);
+  if (where.seated) assert.deepEqual(where.words, [], `${label}: the ring covers words`);
+  else console.log(`note ${label}: no seat on this record, the ring is at the corner over [${where.words.join(", ")}]`);
+  return where;
+}
 function assertWindow(s, label) {
   assert.equal(s.phase, "open", `${label}: phase ${s.phase}`);
   const { cx, cy, d } = s.clip;
@@ -453,6 +527,10 @@ async function phaseB() {
       assert.equal(held.place, "up");
       assert.equal(held.scrollY, before, "the page moved under the hold");
       assert.ok(held.clip.cy < y, "the window opens above the name");
+      assertRim(held, "held", W === 390);
+      // The approved pictures: the card with its frame and the ground round it.
+      const share = held.card.width / held.clip.d;
+      assert.ok(share >= 0.7 && share <= 0.9, `the card fills ${share.toFixed(2)} of the hole`);
       await shot(page, `${tag}-held`);
       for (let i = 1; i <= 3; i += 1) {
         await touch.move(x, y - 14 * i);
@@ -464,6 +542,7 @@ async function phaseB() {
       assert.ok(widened.clip.d > held.clip.d + 20, `widened ${held.clip.d} → ${widened.clip.d}`);
       assert.equal(widened.ready, "false");
       assert.equal(widened.scrollY, before, "the page moved under the drag");
+      assertRim(widened, "widened", W === 390);
       await shot(page, `${tag}-widened`);
       await touch.end();
       await page.waitForTimeout(600);
@@ -486,6 +565,47 @@ async function phaseB() {
       await shot(page, `${tag}-near-top`);
       await touch.end();
       await page.waitForTimeout(600);
+      assert.equal((await state(page)).phase, "closed");
+    });
+
+    await check(`B ${tag} pulled past the commit size, the rim stays on screen`, async () => {
+      const r = await place(page, bell, { fraction: 0.62 });
+      const x = r.x + r.width / 2;
+      const y = r.y + r.height / 2;
+      await touch.start(x, y);
+      await page.waitForTimeout(900);
+      for (let i = 1; i <= 12; i += 1) {
+        await touch.move(x, y - 20 * i);
+        await page.waitForTimeout(30);
+      }
+      await page.waitForTimeout(800);
+      const far = await state(page);
+      assertWindow(far, "far");
+      assert.equal(far.ready, "true");
+      assertRim(far, "far", W === 390);
+      await shot(page, `${tag}-pulled-far`);
+      for (let i = 11; i >= 0; i -= 1) {
+        await touch.move(x, y - 20 * i);
+        await page.waitForTimeout(30);
+      }
+      await page.waitForTimeout(700);
+      assert.equal((await state(page)).ready, "false");
+      await touch.end();
+      await page.waitForTimeout(600);
+      assert.equal((await state(page)).phase, "closed");
+    });
+
+    await check(`B ${tag} the keyboard's window opens with its rim on screen`, async () => {
+      await place(page, bell, { fraction: 0.5 });
+      await bell.focus();
+      await page.keyboard.press("Enter");
+      await page.waitForTimeout(900);
+      const s = await state(page);
+      assertWindow(s, "key");
+      assertRim(s, "key", H >= 640);
+      await shot(page, `${tag}-key-open`);
+      await page.keyboard.press("Escape");
+      await page.waitForTimeout(500);
       assert.equal((await state(page)).phase, "closed");
     });
 
@@ -548,12 +668,37 @@ async function phaseB() {
       async () => {
         const recorded = await goWide(bell, "/riders/realm");
         const box = await ringShown();
+        assert.ok((await assertRingClear(page, `${tag} realm`)).seated, "the ring sits on the orbit");
         await shot(page, `${tag}-arrived`);
         await takeRing(box, bell, recorded, "/world");
         await shot(page, `${tag}-returned`);
         assert.equal(await page.locator(".wp-return").count(), 0, "the ring stays behind");
       },
     );
+
+    for (const [key, path, to] of [
+      ["rex", "/world#wa-episode-01", "/managers/rex-loi"],
+      ["yoake", "/world#wa-episode-03", "/characters/yoake-mamori"],
+      ["chigiri", "/world#wa-episode-01", "/riders/leddic"],
+    ]) {
+      await check(`B ${tag} the way back sits clear of the words on ${to}`, async () => {
+        await page.goto(`${base}${path}`);
+        await ready(page);
+        const term = page.locator(`a.wp-term[data-wp-term="${key}"]`).first();
+        const r = await place(page, term, { fraction: 0.5 });
+        await touch.start(r.x + r.width / 2, r.y + r.height / 2);
+        await page.waitForTimeout(60);
+        await touch.end();
+        await page.waitForURL((url) => url.pathname === to, { timeout: 15000 });
+        await ready(page);
+        await ringShown();
+        const where = await assertRingClear(page, `${tag} ${to}`);
+        if (key !== "chigiri" || W >= 375) assert.ok(where.seated, "the ring has a seat");
+        await shot(page, `${tag}-arrived-${key}`);
+      });
+    }
+    await page.goto(`${base}/world#wa-episode-01`);
+    await ready(page);
 
     if (W === 390) {
       await check(`B ${tag} the ring survives the record's own section jumps`, async () => {
@@ -565,6 +710,7 @@ async function phaseB() {
         await page.waitForTimeout(1500);
         assert.match(page.url(), /#identity-records$/);
         const box = await ringShown();
+        await assertRingClear(page, `${tag} realm#identity-records`);
         await takeRing(box, bell, recorded, "/world");
       });
 
@@ -658,6 +804,55 @@ async function phaseB() {
     }
     await context.close();
   }
+
+  // A short phone (320x640, REVIEW-behaviour 5): the keyboard's window and a
+  // hold pulled past commit keep the rim on screen.
+  await check("B 320x640 keyboard and a long pull keep the rim on screen", async () => {
+    const context = await phoneContext(320, 640);
+    const page = await context.newPage();
+    watch(page, "B 320x640");
+    for (const path of ["/world#wa-episode-01", "/world/ep/01"]) {
+      await page.goto(`${base}${path}`);
+      await ready(page);
+      const key = path.includes("/ep/") ? "yuma" : "bell";
+      const term = page.locator(`a.wp-term[data-wp-term="${key}"]`).first();
+      await place(page, term, { fraction: 0.5 });
+      await term.focus();
+      await page.keyboard.press("Enter");
+      await page.waitForTimeout(900);
+      const s = await state(page);
+      assertWindow(s, `${path} key`);
+      assertRim(s, `${path} key`, true);
+      await shot(page, `320x640-key-${key}`);
+      await page.keyboard.press("Escape");
+      await page.waitForTimeout(500);
+    }
+    const touch = await touchDriver(context, page);
+    const bell = page.locator('a.wp-term[data-wp-term="bell"]').first();
+    await page.goto(`${base}/world#wa-episode-01`);
+    await ready(page);
+    const r = await place(page, bell, { fraction: 0.5 });
+    const x = r.x + r.width / 2;
+    const y = r.y + r.height / 2;
+    await touch.start(x, y);
+    await page.waitForTimeout(900);
+    for (let i = 1; i <= 12; i += 1) {
+      await touch.move(x, y - 20 * i);
+      await page.waitForTimeout(30);
+    }
+    await page.waitForTimeout(800);
+    const far = await state(page);
+    assertWindow(far, "320x640 far");
+    assert.equal(far.ready, "true");
+    assertRim(far, "320x640 far", false);
+    for (let i = 11; i >= 0; i -= 1) {
+      await touch.move(x, y - 20 * i);
+      await page.waitForTimeout(30);
+    }
+    await page.waitForTimeout(700);
+    await touch.end();
+    await context.close();
+  });
 
   // A tap goes (the link works like any link on the site).
   await check("B tap goes", async () => {
@@ -781,6 +976,13 @@ async function phaseC() {
     const open = await state(page);
     assertWindow(open, "dwell");
     assert.ok(["left", "right"].includes(open.place), `beside the line (${open.place})`);
+    // The thread runs from the paragraph's edge, never through the sentence.
+    const para = await bell.evaluate((node) => node.closest("p").getBoundingClientRect().toJSON());
+    assert.ok(
+      open.thread.right <= para.left + 1 || open.thread.left >= para.right - 1,
+      `the thread crosses the paragraph (${Math.round(open.thread.left)}..${Math.round(open.thread.right)} vs ${Math.round(para.left)}..${Math.round(para.right)})`,
+    );
+    assert.equal(open.numeralShown, true, "the record's numeral shows at the opening size");
     await shot(page, "1440-held");
     await page.mouse.move(open.clip.cx, open.clip.cy, { steps: 6 });
     for (let i = 0; i < 2; i += 1) {
@@ -879,6 +1081,7 @@ async function phaseC() {
     const ring = page.locator(".wp-return");
     await ring.waitFor({ state: "visible", timeout: 10000 });
     await page.waitForTimeout(800);
+    assert.ok((await assertRingClear(page, "1440 realm")).seated, "the ring sits on the orbit");
     await shot(page, "1440-arrived");
     await ring.focus();
     await page.keyboard.press("Enter");
@@ -893,6 +1096,59 @@ async function phaseC() {
       "focus back on the name",
     );
     await shot(page, "1440-returned");
+  });
+
+  await check("C 1440 a window opened from the keyboard goes on a click", async () => {
+    await page.goto(`${base}/world/ep/01`);
+    await ready(page);
+    const yuma = page.locator('a.wp-term[data-wp-term="yuma"]').first();
+    await place(page, yuma, { fraction: 0.45 });
+    await yuma.focus();
+    await page.keyboard.press("Enter");
+    await page.waitForTimeout(800);
+    const s = await state(page);
+    assertWindow(s, "ep01 keyboard");
+    const para = await yuma.evaluate((node) => node.closest("p").getBoundingClientRect().toJSON());
+    assert.ok(
+      s.thread.right <= para.left + 1 || s.thread.left >= para.right - 1,
+      "the thread crosses the paragraph",
+    );
+    await shot(page, "1440-ep01-open");
+    await page.mouse.move(s.clip.cx, s.clip.cy, { steps: 6 });
+    await page.mouse.click(s.clip.cx, s.clip.cy);
+    await page.waitForURL("**/riders/saga", { timeout: 15000 });
+    await ready(page);
+  });
+
+  await check("C 1440 the focus ring is drawn on the words", async () => {
+    for (const path of ["/world/ep/01", "/world#wa-episode-01"]) {
+      await page.goto(`${base}${path}`);
+      await ready(page);
+      const yuma = page.locator('a.wp-term[data-wp-term="yuma"]').first();
+      await place(page, yuma, { fraction: 0.45 });
+      // Reach the name with Tab (a keyboard focus is :focus-visible).
+      await yuma.evaluate((node) => {
+        const all = [...document.querySelectorAll("a[href],button,[tabindex]")].filter(
+          (el) => el.tabIndex >= 0 && el.getClientRects().length,
+        );
+        all[all.indexOf(node) - 1]?.focus();
+      });
+      await page.keyboard.press("Tab");
+      await page.waitForTimeout(400);
+      const ring = await yuma.evaluate((node) => ({
+        focused: document.activeElement === node && node.matches(":focus-visible"),
+        name: getComputedStyle(node).outlineStyle,
+        shadow: getComputedStyle(node).boxShadow,
+        words: getComputedStyle(node.querySelector("dw-u")).outlineStyle,
+      }));
+      assert.deepEqual(
+        ring,
+        { focused: true, name: "none", shadow: "none", words: "solid" },
+        `${path}: ${JSON.stringify(ring)}`,
+      );
+    }
+    await page.goto(`${base}/world#wa-episode-01`);
+    await ready(page);
   });
 
   await check("C 1440 every marked name opens onto its own record's head", async () => {
