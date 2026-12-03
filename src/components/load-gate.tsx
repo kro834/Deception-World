@@ -2593,11 +2593,28 @@ export function LoadGateProvider({ children }: { children: ReactNode }) {
       {/* (S-Quasar's entry keeps its own control to the end of the reveal:
           no second, wider pill takes its place there. Its still tiers keep
           the common control.) */}
+      {/* (On the still tiers the control goes out with the cover's own exit,
+          from the reveal's first frame and never longer: the same opacity
+          fade, or the same cut — styles-route-transitions.css. Escape still
+          skips.) */}
       {gate.active &&
         !decorationSkipped &&
         !entryHasSkip &&
         !(gate.variant === "teloboros" && gate.scene?.tier === "full") && (
-        <button className="route-decoration-skip" type="button" onClick={skipDecoration}>
+        <button
+          className={`route-decoration-skip${gate.phase === "revealing" ? " is-leaving" : ""}${
+            gate.scene && gate.scene.tier !== "full" ? " is-still" : ""
+          }`}
+          style={
+            {
+              // (Rexonance's still call leaves in one frame: so does the control.)
+              "--dwc-reveal":
+                gate.rexonanceCall && gate.scene?.tier !== "full" ? "0ms" : `${gate.scene?.reveal ?? 180}ms`,
+            } as CSSProperties
+          }
+          type="button"
+          onClick={skipDecoration}
+        >
           スキップ <kbd>Esc</kbd>
         </button>
       )}
