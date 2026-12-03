@@ -333,6 +333,18 @@ test("nothing is allocated in a frame, and nothing runs on wall time or frame ti
     assert.doesNotMatch(code, /(=|return|\() *\[[^\]]/, path);
     assert.doesNotMatch(code, /(=|return) *\{ *\w+[:,]/, path);
   }
+  // The surge plays through the whole build (Rexonance's stands down under
+  // its skin), so its frame has no clip path at all: a scan is one sheen
+  // strip along the plate's front, cut to the armour's silhouette in one
+  // draw; the dust's heads are filled in a batch a tone.
+  const surge = read("src/lib/teloboros-suit-surge.ts");
+  const frame = surge
+    .slice(surge.indexOf("/* -- draw passes: allocation-free from here -- */"), surge.indexOf("/* -- end of the draw passes -- */"))
+    .replace(/\/\*[\s\S]*?\*\/|\/\/.*$/gm, "");
+  assert.doesNotMatch(frame, /\.clip\(/);
+  assert.match(frame, /front\.globalCompositeOperation = "destination-in";\s+front\.drawImage\(this\.silhouette, 0, 0, W, H\);/);
+  assert.match(frame, /front\.drawImage\(strip, 0, 1, SHEEN_W, 2,/);
+  assert.equal(frame.match(/drawImage\(this\.sprites\[/g).length, 3, "sprites: a lock's bloom and spark, a satellite's glow");
   // The engines read no clock of their own and have no frame governor.
   for (const path of ["src/lib/teloboros-suit-surge.ts", "src/lib/teloboros-suit-crescendo.ts"]) {
     const code = read(path).replace(/\/\*[\s\S]*?\*\/|\/\/.*$/gm, "");
