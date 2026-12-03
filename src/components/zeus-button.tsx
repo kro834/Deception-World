@@ -362,7 +362,7 @@ const ZEUS_AVOID_PAGE_TEXT_SELECTOR = [
    the button steps aside in place (fades out) instead of resting on them, and
    comes back at the next settle that finds a clear spot (2026-10-21 sweep F05).
    Elsewhere it keeps the least-covering spot, as before. */
-const ZEUS_PARK_PAGE_SELECTOR = ".rxs-page, .form-archive-page, .wm-page";
+const ZEUS_PARK_PAGE_SELECTOR = ".rxs-page, .tb-page, .form-archive-page, .wm-page";
 /* Art the button keeps off as it keeps off words (2026-10-21 sweep F05): the
    key visual pinned beside Rexonance's chapters. Its drawn box, cut to the
    screen, counts as covered words, so a step (the far side's above all) does
@@ -1706,9 +1706,9 @@ function ZeusButton({
         return;
       }
       entranceSince.current = null;
-      // Crowded on the Rexonance page or Form Archive: step aside in place rather than rest
-      // on its words (ZEUS_PARK_PAGE_SELECTOR). Keyboard focus, its own
-      // return, a dock and a dialog keep it in view.
+      // Dense records can fill every candidate spot. Step aside until the
+      // next clear placement. Focus, its own return, a dock and a dialog
+      // keep it in view.
       if (
         report.crowded &&
         !dock &&
