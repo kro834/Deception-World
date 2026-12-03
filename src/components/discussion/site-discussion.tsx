@@ -162,9 +162,12 @@ function PictureMarks({
           y + TOUCH_SIZE > window.innerHeight
         )
           return null;
+        // The cast turn's edge (data-turn-edge) is the picture's own rim, not
+        // a cover over it: its strip reaches the mark's centre on a wider
+        // picture (レジャス at 1440), and the mark above it still takes the tap.
         const top = document
           .elementsFromPoint(x + TOUCH_SIZE / 2, y + TOUCH_SIZE / 2)
-          .find((candidate) => !host.contains(candidate));
+          .find((candidate) => !host.contains(candidate) && !candidate.matches("[data-turn-edge]"));
         if (!top || (top !== image && !top.contains(image))) return null;
         const style = window.getComputedStyle(image);
         if (style.visibility !== "visible" || Number(style.opacity) < 0.6) return null;
