@@ -2,7 +2,7 @@
 // public/teloboros-saga/armor.webp and ultra-armor.webp — do not edit by hand.
 // Figure coordinates are delivery pixels of the 693 x 1040 figure (the
 // owner's whole 1024 x 1536 frame).
-// 5 files, 771324 bytes (figure.webp 233294, ultra.webp 203630, undersuit.webp 47262, plates.webp 260468, driver-standin.webp 26670).
+// 5 files, 774326 bytes (figure.webp 234878, ultra.webp 203630, undersuit.webp 47262, plates.webp 261886, driver-standin.webp 26670).
 
 export const TELOBOROS_RX_SIZE = { width: 693, height: 1040 } as const;
 
@@ -74,7 +74,7 @@ export type TeloborosRxPiece = {
    * row-major over its box, LSB-first bitmask, base64). */
   readonly tiles: string;
 };
-/** The nanite micro-tile, in delivery px (5444 tiles in all). */
+/** The nanite micro-tile, in delivery px (5433 tiles in all). */
 export const TELOBOROS_RX_TILE = 9;
 /** The plates' atlas (art only). */
 export const TELOBOROS_RX_ATLAS = {
@@ -146,7 +146,7 @@ export const TELOBOROS_RX_PIECES: readonly TeloborosRxPiece[] = [
     w: 194,
     h: 182,
     seat: [197, 328],
-    tiles: "gA8A/gfA/x/w/3/+/9////f///3/f///3///9//////////////v///z/3/4/w/8/wH4fwD4AwAIAA==",
+    tiles: "gA8A/gfA/x/w/3/+/9////f///3/f///n///9/////////8////P///j/3/4/w/8/wH4fwD4AwAIAA==",
     ax: 0,
     ay: 1260,
   },
@@ -331,7 +331,7 @@ export const TELOBOROS_RX_PIECES: readonly TeloborosRxPiece[] = [
     h: 1006,
     seat: [173.5, 2],
     tiles:
-      "AAAACAAAAAwAAAAGAAAAAAAAAAAAACAAAAAQAAAAGAAAAAwAAAAGAAAAAwAAgAEAAIABAADAAAAAYAAAACAAAH4AAAM+HOABBgB4AAAAHgAAgA8AAOADAADwAQAA+AAAAH4AAAA/AACAHwAAwA8AAOAHAADgDwAA8A8AAPAPAADwHwAA+A8AAP4AAIB/AADAPwAA8AcAAPwDAAD+AACAfwAAwD8BAOCPAADwRwAA+CMAAPwBAAD+AAAA/wAAgH8AAIB/AACAfwAAgH8AAIA/AACAHwAAgA8AAOAHAAD4AwAA/AEAAP8AAMA/AADgDwAA+AcAAPwBBwB+AAAAPwADgB/AAcAf8ADgD3wA8A8/APjHHwD89wcA3P8DAM7/AACHfwAAxz8AAPMfAID/BgCAfwcAgJ8DAMDHAQDgwwAA8AEAAPgAAAB8AAAAPgAAAB8AAIAfAADADwAA4A8AAOAPAADwBwAA8AcAALAHAAC4AwAAOAAAABgAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAACAAAA=",
+      "AAAACAAAAAwAAAAGAAAAAAAAAAAAACAAAAAQAAAAGAAAAAwAAAAGAAAAAwAAgAEAAIABAADAAAAAYAAAACAAAH4AAAM+HOABBgB4AAAAHgAAgA8AAOADAADwAQAA+AAAAD4AAAAPAACABwAAwA8AAOAHAADgBwAA8A8AAPAPAADwHwAA+A8AAP4AAIB/AADAPwAA8AcAAPwDAAD+AACAfwAAwD8BAOCPAADwRwAA+CMAAPwBAAD+AAAA/wAAgH8AAIB/AACAfwAAgH8AAIA/AACAHwAAgA8AAOAHAAD4AwAA/AEAAP8AAMA/AADgDwAA+AcAAPwBBwB+AAAAPwADgB/AAcAf8ADgD3wA8A8/APjHHwD89wcA3P8DAM7/AACHfwAAxz8AAPMfAID/BgCAfwcAgJ8DAMDHAQDgwwAA8AEAAPgAAAB8AAAAPgAAAB8AAIAfAADADwAA4A8AAOAPAADwBwAA8AcAALAHAAC4AwAAOAAAABgAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAACAAAA=",
     ax: 0,
     ay: 0,
   },
