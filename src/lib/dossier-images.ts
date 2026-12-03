@@ -63,6 +63,9 @@ export const dossierImageSources = [
   "/weapon-axis-raker-mark-vii-arcs.jpeg",
   "/weapon-axis-raker-mark-vii-launcher.jpeg",
   "/weapon-unite-edge-lancer.jpeg",
+  // The owner's 『テルサークセイバー』 (2026-12-04, 228 KB as supplied): the
+  // S-Quasar record and the Rexonance armaments, delivered the same way.
+  "/weapon-telsark-saber.jpeg",
 ] as const;
 const sources = new Set<string>(dossierImageSources);
 // レジャス's page draws its own two-layer hero (lejas-page.tsx, a 72 KB WebP):

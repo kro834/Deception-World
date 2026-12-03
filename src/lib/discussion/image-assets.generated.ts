@@ -1169,6 +1169,8 @@ const paths: Record<string, DiscussionTarget> = {
   "/weapon-realm-slayer-mark-vi.jpeg": "image:asset-weapon-realm-slayer-mark-vi-a481f41163a828c948d7af713cd35443",
   "/weapon-realm-slayer-mark-xiv-delivery.webp": "image:asset-weapon-realm-slayer-mark-xiv-2e24dbcf363bbd64a588568c93e323d5",
   "/weapon-realm-slayer-mark-xiv.jpeg": "image:asset-weapon-realm-slayer-mark-xiv-2e24dbcf363bbd64a588568c93e323d5",
+  "/weapon-telsark-saber-delivery.webp": "image:asset-weapon-telsark-saber-412479a341d37f8e50bc9c30a7b2d140",
+  "/weapon-telsark-saber.jpeg": "image:asset-weapon-telsark-saber-412479a341d37f8e50bc9c30a7b2d140",
   "/weapon-unite-edge-lancer-delivery.webp": "image:asset-weapon-unite-edge-lancer-8750056e6b32aa55d954ea67f5c33de8",
   "/weapon-unite-edge-lancer.jpeg": "image:asset-weapon-unite-edge-lancer-8750056e6b32aa55d954ea67f5c33de8",
   "/work-posters/dream-1-112.webp": "image:gallery-g111",
