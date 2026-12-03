@@ -4969,7 +4969,8 @@ html[data-family="dossier"]:not(#p3):not(#p3)
       50% 100% at 50% 0%,
       color-mix(in srgb, var(--sd-accent) 16%, transparent),
       transparent 100%
-    );
+    ),
+    linear-gradient(color-mix(in srgb, var(--sd-accent) 9%, #0b1220) 0 0) 0 0 / 100% 1px no-repeat;
   opacity: 1;
   pointer-events: none;
 }
