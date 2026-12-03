@@ -1,3 +1,5 @@
+export const QUICK_SEARCH_QUERY_LIMIT = 120;
+
 /** When "/" or Ctrl/⌘+K may open the quick search. Pure, for the root host. */
 export type ShortcutEvent = {
   key: string;
@@ -37,9 +39,9 @@ export function isTypingTarget(target: EventTarget | null): boolean {
  * menu all keep the page's own keys. */
 export function quickSearchBlocked(doc: Document, pathname: string): boolean {
   if (pathname === "/") return true;
-  const root = doc.documentElement;
-  if (root.hasAttribute("data-dialog-open") || root.hasAttribute("data-loading")) return true;
+  if (doc.documentElement.hasAttribute("data-loading")) return true;
   if (doc.querySelector('#site-side-panel[data-open="true"]')) return true;
+  // The root's styling flag can lag a native close by one microtask.
   return Boolean(
     doc.querySelector(
       'dialog[open], [role="dialog"][aria-modal="true"]:not([aria-hidden="true"]):not(#site-side-panel)',

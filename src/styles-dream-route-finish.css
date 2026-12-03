@@ -1,0 +1,4 @@
+/* Dream-specific overrides after the shared cinematic edition. */
+@import "./styles-dream-image-cinema.css";
+@import "./styles-dream-cinema-effects.css";
+@import "./styles-ring-dream.css";

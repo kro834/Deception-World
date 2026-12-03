@@ -14,8 +14,9 @@ test("cinematic skin follows each feature's own stylesheet", async () => {
     const source = await read(`src/routes/${route}.tsx`);
     const links = source.slice(source.search(/(?:stylesheetLinks|links):\s*\[/));
     if (route === "dream-chapter") {
-      assert.ok(links.indexOf("CINEMATIC_STYLESHEET_LINK") < links.indexOf("dreamImageCinemaCssUrl"));
-      assert.ok(links.indexOf("dreamImageCinemaCssUrl") < links.indexOf("dreamCinemaEffectsCssUrl"));
+      assert.match(links, /CINEMATIC_STYLESHEET_LINK,\s*\{ rel: "stylesheet", href: dreamRouteFinishCssUrl \}/);
+      const finish = await read("src/styles-dream-route-finish.css");
+      assert.match(finish, /@import "\.\/styles-dream-image-cinema\.css";\s*@import "\.\/styles-dream-cinema-effects\.css";/);
       continue;
     }
     assert.ok(

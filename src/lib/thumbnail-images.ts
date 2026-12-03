@@ -272,9 +272,8 @@ const POSTER_SOURCES: readonly (readonly [string, number])[] = [
   ["/poster-card-32-20260825.jpeg", 1122],
   ["/poster-card-33.jpeg", 1122],
   // The Dream Chapter's poster console turns the same way (15 JPEGs of
-  // 190-700 KB). Poster 05 is also the page's hero and a warmed route asset:
-  // the hero, its preload, the dive's warm-up and the console all ask for its
-  // one WebP (DREAM_CHAPTER_HERO_ART in asset-loader.ts).
+  // 190-700 KB). Poster 05's full zoom image also serves as the fallback
+  // for the responsive cover and its preload.
   ["/dream-chapter-poster-01.jpeg", 1126],
   ["/dream-chapter-poster-02.jpeg", 1024],
   ["/dream-chapter-poster-03.jpeg", 1448],
@@ -322,9 +321,7 @@ export const POSTER_IMAGES: Record<string, ImageSet> = {
   },
 };
 
-// The Dream Chapter's title logo: 1280 px as supplied, for a 220-480 px slot
-// (480 on portrait tablets, 420 on desktops). One WebP at twice the widest
-// slot; the hero and the dive's warm-up ask for it (DREAM_CHAPTER_LOGO).
+// The largest delivered logo is the fallback for the programme's width set.
 export const TITLE_LOGO_IMAGES: Record<string, ImageSet> = {
   "/dream-chapter-logo.jpeg": {
     source: "/dream-chapter-logo.jpeg",
@@ -332,7 +329,87 @@ export const TITLE_LOGO_IMAGES: Record<string, ImageSet> = {
   },
 };
 
-export function posterImage(source: string) {
+// Width sets are used by the Dream programme only. The screening room keeps
+// the full delivery image for zoom. New files are derived from the supplied
+// masters by scripts/build-card-variants.mjs.
+const dreamPrint = (number: string, width: number, steps: number[]): ImageSet => {
+  const stem = `/dream-chapter-poster-${number}`;
+  return {
+    source: `${stem}.jpeg`,
+    variants: [
+      { path: `/dream-chapter-poster-thumb-${number}.jpeg`, width: 320 },
+      ...steps.map((step) => ({ path: `${stem}-${step}.webp`, width: step, build: true })),
+      { path: `${stem}-delivery.webp`, width },
+    ],
+  };
+};
+
+export const DREAM_PROGRAMME_PRINTS: Record<string, ImageSet> = {
+  "/dream-chapter-poster-01.jpeg": {
+    source: "/dream-chapter-poster-01.jpeg",
+    variants: [
+      { path: "/dream-chapter-poster-thumb-01-480.webp", width: 480 },
+      { path: "/dream-chapter-poster-thumb-01-720.webp", width: 720 },
+      { path: "/dream-chapter-poster-01-delivery.webp", width: 1126 },
+    ],
+  },
+  "/dream-chapter-poster-04.jpeg": dreamPrint("04", 1448, [768]),
+  "/dream-chapter-poster-05.jpeg": {
+    source: "/dream-chapter-poster-05.jpeg",
+    variants: [
+      { path: "/work-posters/dream-1-384.webp", width: 384 },
+      { path: "/dream-chapter-poster-05-768.webp", width: 768, build: true },
+      { path: "/dream-chapter-poster-05-1088.webp", width: 1088, build: true },
+      { path: "/dream-chapter-poster-05-delivery.webp", width: 1448 },
+    ],
+  },
+  "/dream-chapter-poster-10.jpeg": dreamPrint("10", 1280, [768]),
+  "/dream-chapter-poster-13.jpeg": dreamPrint("13", 1280, [768]),
+  "/dream-chapter-poster-14.jpeg": dreamPrint("14", 1280, [768]),
+};
+export const DREAM_PROGRAMME_LOGO: ImageSet = {
+  source: "/dream-chapter-logo.jpeg",
+  variants: [
+    ...[256, 480, 640].map((width) => ({ path: `/dream-chapter-logo-${width}.webp`, width, build: true })),
+    { path: "/dream-chapter-logo-delivery.webp", width: 960 },
+  ],
+};
+export const DREAM_PROGRAMME_TABS: ImageSet[] = Array.from({ length: 15 }, (_, index) => {
+  const number = String(index + 1).padStart(2, "0");
+  const stem = `/dream-chapter-poster-thumb-${number}`;
+  return {
+    source: `/dream-chapter-poster-${number}.jpeg`,
+    variants: [
+      { path: `${stem}-192.webp`, width: 192, build: true },
+      { path: `${stem}.jpeg`, width: number === "09" ? 256 : 320 },
+    ],
+  };
+});
+
+// Cover and preload sizes match the 4:3 printed spread and the painted
+// logo (its outer box is wider than its ink on compact and tablet layouts).
+export const DREAM_COVER_IMAGE = {
+  srcSet: srcSet(DREAM_PROGRAMME_PRINTS["/dream-chapter-poster-05.jpeg"]),
+  sizes: "(min-width: 1488px) 784px, (min-width: 801px) 52.7vw, (min-width: 373px) 91.4vw, calc(100vw - 32px)",
+};
+export const DREAM_COVER_LOGO = {
+  srcSet: srcSet(DREAM_PROGRAMME_LOGO),
+  sizes: "(max-width: 360px) 137px, (max-width: 560px) 190px, (max-width: 800px) 242px, (max-width: 1100px) 210px, 305px",
+};
+
+// Account for the height of the shallow, cover-cropped still on phones.
+// The projection room omits sizes and retains its full-size zoom image.
+export const DREAM_ACT_STILL_SIZES = "(max-width: 560px) max(205px, 42vw), min(51vw, 748px)";
+export const DREAM_CONSOLE_SIZES = "(max-width: 560px) calc(100vw - 48px), min(75vw, 72vh, 960px)";
+
+export function dreamPosterTab(index: number, aspect: number) {
+  const set = DREAM_PROGRAMME_TABS[index];
+  return { srcSet: srcSet(set), sizes: `${Math.ceil(100 * Math.max(1, aspect))}px` };
+}
+
+export function posterImage(source: string, sizes?: string) {
+  const print = sizes && DREAM_PROGRAMME_PRINTS[source];
+  if (print) return { src: print.variants.at(-1)!.path, srcSet: srcSet(print), sizes };
   const set = POSTER_IMAGES[source];
   if (source === "/deception-world-poster-delivery.webp") {
     // The print's CSS width at each title-stage layout (styles-stage-world
@@ -357,8 +434,9 @@ export function posterImage(source: string) {
 export function preparePosterImage(
   image: HTMLImageElement,
   source: string,
+  sizes?: string,
 ) {
-  const choice = posterImage(source);
+  const choice = posterImage(source, sizes);
   if (choice.sizes) image.sizes = choice.sizes;
   if (choice.srcSet) image.srcset = choice.srcSet;
   image.src = choice.src ?? source;
@@ -376,8 +454,9 @@ const managerSizes = (aspect: number) => {
   return `(max-width: 359px) ${slot(82.1, 62)}, (max-width: 559px) ${slot(50.9, 33)}, (max-width: 860px) ${slot(46.6, 9)}, (max-width: 1365px) ${slot(22.1, 2)}, ${Math.ceil(298 * k)}px`;
 };
 
-const srcSet = (set: ImageSet) =>
-  set.variants.map((variant) => `${variant.path} ${variant.width}w`).join(", ");
+function srcSet(set: ImageSet) {
+  return set.variants.map((variant) => `${variant.path} ${variant.width}w`).join(", ");
+}
 
 export function episodeThumbnail(source: string) {
   const set = EPISODE_THUMBNAILS[source];

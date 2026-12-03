@@ -16,7 +16,6 @@ import test from "node:test";
 const read = (path) =>
   readFileSync(new URL(`../${path}`, import.meta.url), "utf8").replaceAll("\r\n", "\n");
 const strip = (css) => css.replace(/\/\*[\s\S]*?\*\//g, "");
-const route = read("src/routes/dream-chapter.tsx");
 const css = strip(read("src/styles-dream-kinema.css"));
 
 const flat = (text) =>
@@ -88,13 +87,9 @@ const FULL_GATE =
 const REDUCED = "@media (prefers-reduced-motion: no-preference)";
 const SUPPORTS = "@supports (animation-timeline: --kn-leaf) and (animation-range: entry 0% entry 100%)";
 
-test("the Kinema sheet loads after the extra sheet and before the cinematic skin, on Dream only", () => {
-  assert.match(route, /import dreamKinemaCssUrl from "@\/styles-dream-kinema\.css\?url";/);
-  const links = route.slice(route.search(/links:\s*\[/));
-  const extra = links.indexOf("href: dreamExtraCssUrl");
-  const kinema = links.indexOf("href: dreamKinemaCssUrl");
-  const cinematic = links.indexOf("CINEMATIC_STYLESHEET_LINK");
-  assert.ok(extra > 0 && kinema > extra && cinematic > kinema, `${extra} ${kinema} ${cinematic}`);
+test("the Kinema sheet loads after the extra sheet and inside the primary Dream bundle, on Dream only", () => {
+  const cascade = read("src/styles-dream-route.css");
+  assert.match(cascade, /@import "\.\/styles-dream-extra\.css";\s*@import "\.\/styles-dream-kinema\.css";/);
   for (const path of [
     "src/lib/world-head.ts",
     "src/routes/__root.tsx",
