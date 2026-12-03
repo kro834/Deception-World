@@ -127,12 +127,6 @@ export const TELOBOROS_ENTRY_ADVANCE: Readonly<Record<string, number>> = {
 export type TeloborosRingLayout = {
   /** Each station's type size (px in the disc's plane). */
   readonly size: readonly number[];
-  /** The ring's turn that brings each station to the front (radians: a
-   * call a step further round than the one before, the chant's units a tick
-   * apart around their call's). */
-  readonly turn: readonly number[];
-  /** Where each station's type stands on the ribbon (radians). */
-  readonly centre: readonly number[];
   /** The radius of each station's baseline (px): the chant's units are lines
    * on rings lined up inward, the last on the calls' ring itself. */
   readonly radius: readonly number[];
@@ -143,24 +137,22 @@ export type TeloborosRingLayout = {
   readonly glyph: readonly (readonly number[])[];
 };
 
-/** How far the ring turns from one call to the next (radians), and the
- * chant's tick from one unit to the next. */
+/** Where a station waits before its beat: this far round the ring on the
+ * approaching limb (radians; the sheet's .tbe-chip). On its beat it swings
+ * to the front; the call before it falls in toward the core. */
 export const TELOBOROS_ENTRY_RING_STEP = 1.15;
-export const TELOBOROS_ENTRY_RING_TICK = 0.05;
 
 /** Lays the stations on the ring. A call is one line on the calls' ring, as
  * large as its arc allows (never above `maxSize`); the chant is its units
  * as lines on rings lined up inward (`lead` apart, in type sizes), one size
- * for all of them, so the call reads whole. Only the call at the front is
- * ever shown, so the calls stand a fixed step apart round the ribbon. */
+ * for all of them, so the call reads whole. Every station is laid out at the
+ * front: the sheet turns it to its waiting place and back. */
 export function layoutTeloborosRing(
   stations: readonly TeloborosEntryStation[],
   advance: (glyph: string) => number,
   ring: { readonly radius: number; readonly maxArc: number; readonly maxSize: number; readonly lead: number },
 ): TeloborosRingLayout {
   const size: number[] = [];
-  const turn: number[] = [];
-  const centre: number[] = [];
   const radius: number[] = [];
   const half: number[] = [];
   const glyph: number[][] = [];
@@ -193,10 +185,8 @@ export function layoutTeloborosRing(
     size.push(type);
     radius.push(at);
     half.push((totals[index] * type) / at / 2);
-    centre.push(station.call * TELOBOROS_ENTRY_RING_STEP);
-    turn.push(station.call * TELOBOROS_ENTRY_RING_STEP + (station.unit - (lines.length - 1) / 2) * TELOBOROS_ENTRY_RING_TICK);
   });
-  return { size, turn, centre, radius, half, glyph };
+  return { size, radius, half, glyph };
 }
 
 /** The charge, without a number: how far the jet reaches from the core

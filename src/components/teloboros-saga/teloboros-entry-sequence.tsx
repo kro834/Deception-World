@@ -7,7 +7,6 @@ import {
   TELOBOROS_ENTRY_FLOW,
   TELOBOROS_ENTRY_JET,
   TELOBOROS_ENTRY_LIVE_WAIT_MS,
-  TELOBOROS_ENTRY_RING_STEP,
   teloborosEntryCallUnits,
   teloborosEntryMs,
   teloborosEntryPlane,
@@ -71,8 +70,6 @@ const TYPE_STAND = 0.84;
 const TRACKING = 1.05;
 const WIDE_MARK = 0.56;
 const UNSTAGED = { visibility: "hidden" } as const;
-/** The ring before the first call: a step back, on the approaching limb. */
-const RING_WAITING = { transform: `rotate(${TELOBOROS_ENTRY_RING_STEP}rad)` } as const;
 /** A knot's run along the jet (ms), and its length in its own heights (a
  * knot is a twelfth of the jet). */
 const KNOT_MS = 760;
@@ -127,7 +124,6 @@ function mountStage(layer: HTMLElement) {
   const units = [...ring.querySelectorAll<HTMLElement>(".tbe-chip")];
   const phone = plane.tall;
   const stand = TYPE_STAND / plane.flat;
-  let turn: readonly number[] = [];
   const lay = () => {
     const { advance, exact } = teloborosEntryAdvance(view);
     const layout = layoutTeloborosRing(STATIONS, (glyph) => (glyph === "！" ? WIDE_MARK : advance(glyph) * TRACKING), {
@@ -137,9 +133,8 @@ function mountStage(layer: HTMLElement) {
       // type's light on the screen stays about level from call to call —
       // well inside a tenth of any cell's range, the flash rule's measure.)
       maxSize: plane.radius * (phone ? TYPE_CAP.tall : TYPE_CAP.wide),
-      lead: stand * 0.8,
+      lead: stand * 0.94,
     });
-    turn = layout.turn;
     units.forEach((unit, index) => {
       const size = layout.size[index];
       unit.style.fontSize = size.toFixed(2) + "px";
@@ -149,7 +144,7 @@ function mountStage(layer: HTMLElement) {
         const glyph = glyphs[g] as HTMLElement;
         const offset = layout.glyph[index][g];
         const across = offset / layout.half[index];
-        glyph.style.transform = `rotate(${(layout.centre[index] - offset).toFixed(4)}rad) translate(-50%, ${top}px) scale(1, ${stand.toFixed(3)})`;
+        glyph.style.transform = `rotate(${(-offset).toFixed(4)}rad) translate(-50%, ${top}px) scale(1, ${stand.toFixed(3)})`;
         // The approaching limb is blue-shifted, the receding one red-shifted.
         glyph.style.color = dopplerShift(across);
       }
@@ -202,13 +197,14 @@ function mountStage(layer: HTMLElement) {
       if (!exact && teloborosEntryAdvance(view).exact) exact = lay();
       shown = index;
       const now = STATIONS[index];
-      ring.style.transform = `rotate(${(-turn[index]).toFixed(4)}rad)`;
-      // Only the call at the front shows. In the chant the light passes
-      // from unit to unit — the others stay on their rings, dim — so the
-      // call reads whole while the type's light on the screen stays level
-      // from call to call (no cell of the screen brightens and dims with it).
+      // The relay: the station swings in from the approaching limb as the
+      // call before it falls in toward the core (the type is what the
+      // quasar burns); only the call at the front shows. The chant's units
+      // come in one by one, each as it lights, and the earlier ones stay on
+      // their rings, dim, so the call reads whole. The sheet moves them.
       for (let u = 0; u < units.length; u += 1) {
-        const cue = STATIONS[u].call !== now.call ? "" : u === index ? "on" : "dim";
+        const call = STATIONS[u].call;
+        const cue = call < now.call ? "gone" : call > now.call || u > index ? "" : u === index ? "on" : "dim";
         if ((units[u].dataset.cue ?? "") !== cue) units[u].dataset.cue = cue;
       }
       const from = now.call > 0 ? TELOBOROS_ENTRY_JET[now.call - 1] : 0;
@@ -405,9 +401,9 @@ export function TeloborosEntrySequence({
       for (let s = 1; s < STATIONS.length; s += 1) {
         if (t >= STATIONS[s].at) station = s;
       }
-      // (From the clock's second frame: the ring's waiting place, a step
-      // back on the approaching limb, has been painted by then, so the
-      // first call swings in like the others.)
+      // (From the clock's second frame: the stations' waiting place on the
+      // approaching limb has been painted by then, so the first call swings
+      // in like the others.)
       if (relayed && stageRef.current) {
         try {
           stageRef.current.station(station);
@@ -524,7 +520,7 @@ export function TeloborosEntrySequence({
           a span, so each stands on the ring). */}
       <div className="tbe-front" hidden={!styled}>
         <div className="tbe-plane">
-          <ol className="tbe-calls" lang="en" style={RING_WAITING}>
+          <ol className="tbe-calls" lang="en">
             {CALL_LINES.map((units, index) => (
               <li key={index} className="tbe-line" data-chant={units.length > 1 || undefined}>
                 {units.map((unit, unitIndex) => (

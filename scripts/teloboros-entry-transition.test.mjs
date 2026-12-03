@@ -178,7 +178,7 @@ test("every call fits its arc, the chant reads whole on rings lined up inward, a
       radius: plane.radius,
       maxArc,
       maxSize: plane.radius * (plane.tall ? 0.14 : 0.155),
-      lead: (0.84 / plane.flat) * 0.8,
+      lead: (0.84 / plane.flat) * 0.94,
     });
     STATIONS.forEach((station, index) => {
       assert.ok(layout.half[index] * 2 <= maxArc + 1e-6, `${width}x${height} ${station.text}`);
@@ -188,16 +188,16 @@ test("every call fits its arc, the chant reads whole on rings lined up inward, a
       assert.equal(offsets.length, [...station.text].length);
       for (let g = 1; g < offsets.length; g += 1) assert.ok(offsets[g] > offsets[g - 1]);
       assert.ok(Math.abs(offsets[0] + offsets[offsets.length - 1]) < layout.half[index] * 0.5);
-      if (index > 0) assert.ok(layout.turn[index] > layout.turn[index - 1], "one way only");
     });
     // The chant: one size, three rings, the last on the calls' own.
     assert.equal(layout.size[3], layout.size[4]);
     assert.equal(layout.size[4], layout.size[5]);
     assert.ok(layout.radius[3] < layout.radius[4] && layout.radius[4] < layout.radius[5]);
     assert.equal(layout.radius[5], plane.radius);
-    assert.ok(layout.radius[3] > plane.radius * 0.45);
+    assert.ok(layout.radius[3] > plane.radius * 0.4);
     for (const index of [0, 1, 2, 6]) assert.equal(layout.radius[index], plane.radius);
-    assert.ok(Math.abs(layout.turn[1] - layout.turn[0] - TELOBOROS_ENTRY_RING_STEP) < 1e-9);
+    // (Every station is laid out at the front; the sheet turns it to its waiting place, one way only.)
+    assert.match(read("src/styles-teloboros-entry.css"), new RegExp(`\\.tbe-chip \\{[^}]*transform: rotate\\(${TELOBOROS_ENTRY_RING_STEP}rad\\);`));
     // The type's light stays about level from call to call (the flash rule's cells): the largest
     // single line is at most 1.6 times the smallest.
     const lines = [0, 1, 2, 6].map((index) => layout.size[index]);
@@ -264,9 +264,10 @@ test("nothing but the calls is written on the cover, and the still tiers are wor
   const css = read("src/styles-teloboros-entry.css");
   for (const [, content] of css.matchAll(/content:\s*([^;]+);/g)) assert.equal(content.trim(), '""');
   // One even crossfade for every change of the type, and the chant's light passes from unit to unit.
-  assert.match(css, /\.tbe-chip \{[^}]*transition: opacity 0\.12s linear;/);
-  assert.doesNotMatch(css, /\.tbe-chip\[data-cue[^{]*\{[^}]*transition/);
-  assert.match(sequence, /const cue = STATIONS\[u\]\.call !== now\.call \? "" : u === index \? "on" : "dim";/);
+  for (const [, list] of css.matchAll(/\.tbe-chip[^{]*\{[^}]*transition:\s*([^;]+);/g)) assert.match(list, /opacity 0\.0[78]s linear( 0\.02s)?$/);
+  assert.match(sequence, /const cue = call < now\.call \? "gone" : call > now\.call \|\| u > index \? "" : u === index \? "on" : "dim";/);
+  // A leaving call falls in toward the core (it never crosses the screen's edge still lit).
+  assert.match(css, /\.tbe-chip\[data-cue="gone"\] \{\s+transform: scale\(0\.76\);/);
   // The cover gives way as one opacity (no dark gap between the figure and the page).
   assert.match(css, /\.tbe-quasar\.is-revealing \{[^}]*opacity: 0;\s+transition: opacity var\(--dwc-reveal, 360ms\)/);
   assert.doesNotMatch(css, /is-revealing :is\([^)]*\) \{[^}]*opacity/);
