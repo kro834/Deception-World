@@ -216,7 +216,7 @@ test("the completion fits both clocks: over before the owner's art on the page, 
   assert.equal(crescendoBusy(at(1)), false);
   assert.ok(pageMs(0.99 - SURGE_BEATS.light) * CRESCENDO_SCROLL_PACE >= CRESCENDO_FINALE_MS);
   // The entry: the bloom starts on the light (2010 ms) and is past its peak
-  // when the cover starts to lift; the layer plays it out through the reveal.
+  // when the cover starts to lift; the layer fades out with the cover.
   const light = teloborosEntryMs(SURGE_BEATS.light);
   const entry = (ms) => clockCrescendoFrame(frame, ms, fits, locks, light, 300, CRESCENDO_ENTRY_PACE);
   assert.equal(entry(light - 1).finale, -1);
@@ -377,9 +377,11 @@ test("the layer is mounted by the section's renderer and by the entry, on their 
   assert.match(entry, /msAt: teloborosEntryMs/);
   assert.match(entry, /buildArt: false/);
   assert.match(entry, /else surge\?\.draw\(shown, t\);/);
-  // The layer plays the completion on through the reveal, then stops.
-  assert.match(entry, /surge\?\.draw\(1, t\);/);
-  assert.match(entry, /t > TELOBOROS_ENTRY_END_MS \+ SURGE_TAIL_MS/);
+  // As the cover lifts the layer fades on the compositor: no frame of it is
+  // drawn under the reveal, and the completion is never left half lit.
+  assert.match(entry, /surge\?\.fade\(SURGE_FADE_MS\);\s+playback\.complete\(\);/);
+  assert.doesNotMatch(entry, /surge\?\.draw\(1,/);
+  assert.match(read("src/components/teloboros-saga/teloboros-suit-surge.ts"), /back\.style\.opacity = front\.style\.opacity = "0";/);
   assert.ok(entry.indexOf("tbs-surge is-back") < entry.indexOf('className="rzn-under"'));
   assert.ok(entry.indexOf("tbs-surge is-front") > entry.indexOf('className="rzn-canvas"'));
   // Warmed on intent with the engine: the lines are never taken under the cover.

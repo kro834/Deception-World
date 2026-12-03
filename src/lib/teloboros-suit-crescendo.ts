@@ -186,8 +186,8 @@ export function createCrescendoFrame(groups: number, plates: number): CrescendoF
 }
 
 /** The completion runs faster than its own 1600 ms on both clocks: the
- * entry's cover lifts 120 ms after the light (the layer plays on through
- * the reveal), and the page's scene ends on the owner's art at 100 %. */
+ * entry's cover lifts 120 ms after the light (the layer fades out with
+ * it), and the page's scene ends on the owner's art at 100 %. */
 export const CRESCENDO_ENTRY_PACE = 1.45;
 export const CRESCENDO_SCROLL_PACE = 1.6;
 

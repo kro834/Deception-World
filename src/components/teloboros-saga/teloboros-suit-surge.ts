@@ -251,12 +251,14 @@ export type TeloborosSurgeOptions = {
 
 export type TeloborosSurgeLayer = {
   /** The layer at engine progress `q`; `ms` is the scene's clock there
-   * (default `msAt(q)`; the entry passes its own, which runs on past the
-   * end through the reveal). */
+   * (default `msAt(q)`; the entry passes its own suit clock). */
   draw(q: number, ms?: number): void;
   /** The figure's box changed. */
   resize(): void;
   clear(): void;
+  /** The layer's last frame goes out over `ms` (opacity, on the
+   * compositor): the entry's cover lifting over the completion. */
+  fade(ms: number): void;
   dispose(): void;
 };
 
@@ -450,6 +452,11 @@ export function mountTeloborosSurge(
     },
     clear() {
       engine?.clear();
+    },
+    fade(ms) {
+      if (gone) return;
+      back.style.transition = front.style.transition = `opacity ${Math.max(0, ms)}ms linear`;
+      back.style.opacity = front.style.opacity = "0";
     },
     dispose() {
       if (gone) return;

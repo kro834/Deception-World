@@ -19,12 +19,13 @@ import type { TeloborosSurgeLayer } from "./teloboros-suit-surge";
    S-Quasar's surge and crescendo (teloboros-suit-surge.ts, its own copy of
    Rexonance's) play over the engine on the same suit clock: the swarm, the
    debris, the scans and the locks on the cascade, the charge before the
-   light and the completion on it. The cover lifts 120 ms after the light,
-   so the layer plays the completion on through the reveal (it fades with
-   the cover; it never freezes half lit). */
+   light and the completion on it. The cover lifts 120 ms after the light:
+   as it does, the layer's two canvases fade out on the compositor (no
+   frame of it is drawn under the reveal, where the destination renders, and
+   nothing is left half lit). */
 
-/** The layer plays on this long after the suit is whole (the reveal). */
-const SURGE_TAIL_MS = 900;
+/** The layer's fade as the cover lifts (ms; the reveal is 360). */
+const SURGE_FADE_MS = 240;
 
 const CALL_LINES = TRANSFORMATION_CALL.map((call) => teloborosEntryCallUnits(call));
 
@@ -50,8 +51,6 @@ export function TeloborosEntrySequence({
     let liveAt: number | null = null;
     let finishing = 0;
     let completed = false;
-    // The suit clock against the frame clock (now − t), for the layer's tail.
-    let clockBase = 0;
     let surge: TeloborosSurgeLayer | null = null;
     const active = () => playback.state === "preparing" || playback.state === "playing";
     void prepareTeloborosEntryStyle().then((loaded) => {
@@ -102,19 +101,7 @@ export function TeloborosEntrySequence({
     const chips = lines.map((line) => [...line.querySelectorAll<HTMLElement>(".tbe-chip")]);
     const frame = (now: number) => {
       raf = 0;
-      if (disposed) return;
-      if (completed) {
-        // The suit is whole and the cover is lifting: only the layer plays on.
-        const t = now - clockBase;
-        if (t > TELOBOROS_ENTRY_END_MS + SURGE_TAIL_MS || layer.dataset.fallback) {
-          surge?.clear();
-          return;
-        }
-        surge?.draw(1, t);
-        raf = window.requestAnimationFrame(frame);
-        return;
-      }
-      if (!active()) return;
+      if (disposed || !active()) return;
       if (host.dataset.rznLoad === "error") {
         playback.fail();
         return;
@@ -141,7 +128,6 @@ export function TeloborosEntrySequence({
       }
       const t = liveAt === null ? Math.min(elapsed, build) : elapsed - liveAt;
       shown = teloborosEntryProgress(t);
-      clockBase = now - t;
       host.dispatchEvent(new Event("rexonance:assembly-frame"));
       if (layer.dataset.fallback) surge?.clear();
       else surge?.draw(shown, t);
@@ -175,8 +161,9 @@ export function TeloborosEntrySequence({
       }
       layer.dataset.playback = "complete";
       completed = true;
+      // The completion's light goes out with the cover.
+      surge?.fade(SURGE_FADE_MS);
       playback.complete();
-      raf = window.requestAnimationFrame(frame);
     };
     const visibility = () => {
       if (document.hidden) {
@@ -186,8 +173,6 @@ export function TeloborosEntrySequence({
       } else {
         playback.resume();
         if (!raf && !completed) raf = window.requestAnimationFrame(frame);
-        // (Hidden through the layer's tail: nothing of it is left half lit.)
-        else if (completed) surge?.clear();
       }
     };
     document.addEventListener("visibilitychange", visibility);
