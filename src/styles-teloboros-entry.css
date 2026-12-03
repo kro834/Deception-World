@@ -1,8 +1,14 @@
-/* REXONANCE SAGA S-QUASAR — the entry suit-up under the route cover
-   (teloboros-entry-sequence.tsx). Loaded on entry intent: the gate is
-   global and the page's own sheets are not on the departure page. The
-   figure is Rexonance's suit-up engine; this sheet only places it, its
-   stand-ins and the owner's calls. Opacity and transforms only. */
+/* REXONANCE SAGA S-QUASAR — the loading screen: the entry suit-up under the
+   route cover (teloboros-entry-sequence.tsx). Loaded on entry intent: the
+   gate is global and the page's own sheets are not on the departure page.
+
+   降着活字 (owner, 2026-12-04): the figure — Rexonance's suit-up engine,
+   untouched — stands at the core of a tilted accretion plane, and the
+   owner's calls are the disc: type set in the plane on its near arc, relayed
+   one station round on each call. The jet through the core is the charge;
+   the cover closes on the jet's axis and opens along it. Transforms and
+   opacity only; every loop is thin line work (no cell of the screen changes
+   its light by turning). */
 @font-face {
   font-family: "Teloboros Display";
   src: url("/fonts/rexonance-forge-20261016.woff2") format("woff2");
@@ -24,23 +30,173 @@ html body .load-gate.is-teloboros-dive.is-teloboros-calls {
   isolation: isolate;
   pointer-events: none;
   color: #e9f8ff;
-  background-image:
-    radial-gradient(44% 56% at 62% 50%, rgb(40 112 200 / 0.22), transparent 70%),
-    radial-gradient(60% 40% at 30% 90%, rgb(98 52 170 / 0.16), transparent 70%),
-    linear-gradient(180deg, #030914, #040b18 70%, #02060e);
 }
-
-.tbe-entry.is-revealing {
+/* The gate's own stand-in (the sequence's chunk still on its way). */
+.tbe-entry:not(.tbe-quasar) {
+  background-image: linear-gradient(180deg, #02060f, #040a18 60%, #02050c);
+}
+.tbe-entry:not(.tbe-quasar).is-revealing {
   opacity: 0;
   transition: opacity var(--dwc-reveal, 360ms) cubic-bezier(0.3, 0, 0.2, 1);
 }
 
-/* The figure's box: the art's own 2 : 3, right of centre on wide screens. */
+/* ── The ground: two halves that close on the jet's axis as the cover
+   arrives. One sky across both (each half shows its side of a picture twice
+   its width). */
+.tbe-half {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: calc(50% + 0.5px);
+  background-color: #030814;
+  background-image:
+    radial-gradient(60% 46% at 20% 64%, rgb(46 150 255 / 0.2), transparent 70%),
+    radial-gradient(60% 46% at 82% 66%, rgb(214 30 86 / 0.14), transparent 70%),
+    radial-gradient(42% 40% at 50% 36%, rgb(120 170 255 / 0.1), transparent 70%),
+    linear-gradient(180deg, #02060f, #040a18 60%, #02050c);
+  background-size: 200% 100%;
+  background-repeat: no-repeat;
+  will-change: transform;
+}
+.tbe-half.is-l {
+  left: 0;
+  background-position: 0 0;
+}
+.tbe-half.is-r {
+  right: 0;
+  background-position: 100% 0;
+}
+/* The closing's spark on the axis, drawn down into the core. */
+.tbe-seam {
+  position: absolute;
+  left: calc(var(--tbe-cx, 50%) - 1px);
+  top: 0;
+  bottom: 0;
+  width: 2px;
+  opacity: 0;
+  background: linear-gradient(180deg, transparent, #bfe9ff 30%, #ffffff 50%, #ffc4d8 70%, transparent);
+  transform-origin: 50% var(--tbe-core, 34%);
+}
+
+/* ── The accretion plane. .tbe-back lies behind the figure, .tbe-front (the
+   calls) before it; both are the same plane. */
+.tbe-back,
+.tbe-front,
+.tbe-jets {
+  position: absolute;
+  inset: 0;
+  transform-origin: var(--tbe-cx, 50%) var(--tbe-feet, 70%);
+}
+.tbe-back {
+  z-index: 1;
+}
+.tbe-jets {
+  z-index: 2;
+}
+.tbe-front {
+  z-index: 4;
+}
+.tbe-plane {
+  position: absolute;
+  left: calc(var(--tbe-cx, 50%) - var(--tbe-side, 0px) / 2);
+  top: calc(var(--tbe-feet, 70%) - var(--tbe-side, 0px) / 2);
+  width: var(--tbe-side, 0px);
+  height: var(--tbe-side, 0px);
+  transform: perspective(var(--tbe-depth, 1400px)) rotateX(var(--tbe-tilt, 66deg));
+}
+.tbe-rings,
+.tbe-flow,
+.tbe-plane canvas {
+  position: absolute;
+  inset: 0;
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+.tbe-flow {
+  will-change: transform;
+}
+/* The five bits on their orbit: one more lights with each call. */
+.tbe-bit {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 0;
+  height: 0;
+}
+.tbe-bit::after {
+  content: "";
+  position: absolute;
+  left: calc(var(--tbe-bit, 6px) * -1);
+  top: calc(var(--tbe-bit, 6px) * -1);
+  width: calc(var(--tbe-bit, 6px) * 2);
+  height: calc(var(--tbe-bit, 6px) * 2);
+  border-radius: 50%;
+  background: radial-gradient(circle, #ffffff 34%, rgb(140 215 255 / 0.7) 46%, transparent 72%);
+  opacity: 0.34;
+  transform: scale(0.46);
+  transition:
+    transform 0.42s cubic-bezier(0.2, 1.7, 0.3, 1),
+    opacity 0.16s linear;
+}
+.tbe-bit[data-on]::after {
+  opacity: 1;
+  transform: scale(1);
+}
+
+/* ── The jet through the core: the charge. It grows steadily through
+   every call (the sequence sets each call's reach and its length in time;
+   the growth is linear, the lower jet a moment after the upper) and reaches
+   the screen's edges on the last. A bright core in a soft sheath. */
+.tbe-jet {
+  position: absolute;
+  left: calc(var(--tbe-cx, 50%) - 18px);
+  width: 36px;
+  transform: scaleY(0);
+  transition: transform 0.3s linear;
+  will-change: transform;
+}
+.tbe-jet.is-up {
+  top: 0;
+  height: var(--tbe-core, 34%);
+  transform-origin: 50% 100%;
+  background:
+    linear-gradient(0deg, #ffffff, #c4ecff 46%, #8ad6ff) 50% 0 / 3px 100% no-repeat,
+    linear-gradient(90deg, transparent, rgb(110 200 255 / 0.2) 34%, rgb(150 220 255 / 0.42) 50%, rgb(110 200 255 / 0.2) 66%, transparent) 50% 0 / 36px
+      100% no-repeat;
+}
+.tbe-jet.is-down {
+  top: var(--tbe-core, 34%);
+  bottom: 0;
+  transform-origin: 50% 0;
+  transition-delay: 0.05s;
+  background:
+    linear-gradient(180deg, #ffffff, #ffd0de 46%, #ff9bb9) 50% 0 / 3px 100% no-repeat,
+    linear-gradient(90deg, transparent, rgb(255 110 160 / 0.18) 34%, rgb(255 150 185 / 0.38) 50%, rgb(255 110 160 / 0.18) 66%, transparent) 50% 0 / 36px
+      100% no-repeat;
+}
+
+/* Knots of light running out along the jet (moved by the sequence). */
+.tbe-knot {
+  position: absolute;
+  left: calc(50% - 3.5px);
+  top: 0;
+  width: 7px;
+  height: 8.333%;
+  border-radius: 4px;
+  opacity: 0;
+  background: linear-gradient(180deg, transparent, #ffffff 50%, transparent);
+  will-change: transform, opacity;
+}
+
+/* ── The figure: the art's own 2 : 3, centred on the axis, the disc at its
+   feet. */
 .tbe-engine {
   position: absolute;
-  left: 62%;
-  bottom: 4%;
-  height: 90%;
+  z-index: 3;
+  left: 50%;
+  top: 6%;
+  height: 74%;
   aspect-ratio: 2 / 3;
   translate: -50% 0;
 }
@@ -94,107 +250,186 @@ html body .load-gate.is-teloboros-dive.is-teloboros-calls {
   display: none;
 }
 
-/* The owner's calls, one a beat, set large at the left; each gives way to
-   the next. The chant's units light one by one. */
+/* ── The owner's calls: the ring of type. A .tbe-chip is one station's
+   type, laid out at the front of the ring; a .tbe-glyph stands on the ring,
+   its head toward the core, stretched against the plane's foreshortening.
+   The relay: a station waits a step round on the approaching limb, swings
+   to the front on its beat (a spring's overshoot) and, on the next call,
+   falls in toward the core — it never leaves by the screen's edge. */
 .tbe-calls {
   position: absolute;
-  left: clamp(24px, 6vw, 112px);
+  left: 50%;
   top: 50%;
-  width: min(36vw, 620px);
+  width: 0;
   height: 0;
   margin: 0;
   padding: 0;
   list-style: none;
 }
 .tbe-line {
+  display: contents;
+}
+.tbe-chip {
   position: absolute;
   left: 0;
   top: 0;
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0 0.3em;
-  font: 640 clamp(30px, 4vw, 76px) / 1.06 "Teloboros Display", "Helvetica Neue", Arial, sans-serif;
-  letter-spacing: 0.01em;
+  width: 0;
+  height: 0;
+  font: 760 40px / 1 "Teloboros Display", "Helvetica Neue", Arial, sans-serif;
+  letter-spacing: 0;
   opacity: 0;
-  transform: translateY(-36%);
+  transform: rotate(1.15rad);
+  /* One short crossfade for every change (in, out, lit, dim): the leaving
+     type gives up its light as the arriving type takes it, so the screen's
+     light under the ring never swells on a call and dips by no more than a
+     few frames' worth of one line. */
   transition:
-    opacity 0.22s ease,
-    transform 0.42s cubic-bezier(0.2, 0.7, 0.1, 1);
+    transform 0.4s cubic-bezier(0.2, 1.3, 0.3, 1),
+    opacity 0.08s linear 0.02s;
+  will-change: transform, opacity;
 }
-.tbe-line[data-chant] {
-  flex-direction: column;
-  font-size: clamp(28px, 3.6vw, 66px);
-}
-.tbe-line[data-cue="on"] {
+.tbe-chip[data-cue="on"] {
   opacity: 1;
-  transform: translateY(-50%);
+  transform: none;
 }
-.tbe-line[data-cue="done"] {
-  opacity: 0;
-  transform: translateY(-64%);
-  transition-duration: 0.14s, 0.28s;
+/* The chant's earlier units: on their rings, dim, while the light is on one. */
+.tbe-chip[data-cue="dim"] {
+  opacity: 0.28;
+  transform: none;
 }
-.tbe-chip {
-  white-space: nowrap;
-  overflow-wrap: anywhere;
-  color: transparent;
-  background: linear-gradient(100deg, #ffffff 8%, #a9e2ff 46%, #6fb8ff 70%, #ffdca0);
-  -webkit-background-clip: text;
-  background-clip: text;
+.tbe-chip[data-cue="gone"] {
+  transform: scale(0.76);
+  transition:
+    transform 0.3s cubic-bezier(0.2, 0.6, 0.4, 1),
+    opacity 0.07s linear;
 }
-/* A single call wraps between its words inside the calls' column (never
-   over the figure); the chant keeps one unit a row. */
-.tbe-line:not([data-chant]) .tbe-chip {
-  white-space: normal;
-}
-.tbe-line[data-chant] .tbe-chip {
-  opacity: 0.22;
-  transition: opacity 0.16s ease;
-}
-.tbe-line[data-chant] .tbe-chip[data-cue] {
-  opacity: 1;
-}
-.tbe-line:last-child .tbe-chip {
-  background: linear-gradient(100deg, #ffffff, #d6c8ff 45%, #8fc8ff 70%, #ffd98f);
-  -webkit-background-clip: text;
-  background-clip: text;
+.tbe-glyph {
+  position: absolute;
+  left: 0;
+  top: 0;
+  display: block;
+  white-space: pre;
+  color: #f4fbff;
+  transform-origin: 0 0;
 }
 
-/* Phones (and any tall, narrow screen): the figure stands centred, the call
-   sits under it. */
+/* ── The arrival (only when the sheet was in before the press): the halves
+   close on the axis, the spark on the seam is drawn into the core, and the
+   stage comes up behind it. */
+@keyframes tbe-close-l {
+  from {
+    transform: translate3d(-101%, 0, 0);
+  }
+}
+@keyframes tbe-close-r {
+  from {
+    transform: translate3d(101%, 0, 0);
+  }
+}
+@keyframes tbe-appear {
+  from {
+    opacity: 0;
+  }
+}
+@keyframes tbe-spark {
+  0% {
+    opacity: 0;
+    transform: scaleY(1);
+  }
+  30% {
+    opacity: 0.9;
+    transform: scaleY(1);
+  }
+  100% {
+    opacity: 0;
+    transform: scaleY(0.02);
+  }
+}
+/* (From the first frame, fastest first: most of the screen is covered
+   within a few frames of the press, and the halves settle shut.) */
+.tbe-quasar[data-arrive] .tbe-half.is-l {
+  animation: tbe-close-l 0.1s cubic-bezier(0.1, 0.9, 0.2, 1) backwards;
+}
+.tbe-quasar[data-arrive] .tbe-half.is-r {
+  animation: tbe-close-r 0.1s cubic-bezier(0.1, 0.9, 0.2, 1) backwards;
+}
+/* The skip control shows once the cover has landed (never afloat on the
+   page that is leaving). */
+.tbe-quasar[data-arrive] ~ .tbe-skip {
+  animation: tbe-appear 0.1s linear 0.1s backwards;
+}
+/* (The stage comes up only once the halves have met — they are shut within
+   five frames — so nothing of it is ever seen over the page that is leaving;
+   the ring of calls first, so the first call has its beat.) */
+.tbe-quasar[data-arrive] :is(.tbe-back, .tbe-jets, .tbe-engine) {
+  animation: tbe-appear 0.1s linear 0.085s backwards;
+}
+.tbe-quasar[data-arrive] .tbe-front {
+  animation: tbe-appear 0.05s linear 0.085s backwards;
+}
+.tbe-quasar[data-arrive] .tbe-seam {
+  animation: tbe-spark 0.4s cubic-bezier(0.3, 0, 0.2, 1) 0.08s backwards;
+}
+
+/* ── The reveal: the jet opens the page. The whole cover gives way as one
+   (one opacity: every point of the screen goes straight from the cover's
+   light to the page's — no slab, no ghost of the figure over the page, no
+   dark gap), while the jet parts into its two colours and the two fronts of
+   light run out from the axis to the screen's edges; the plane passes the
+   viewer. */
+.tbe-quasar.is-revealing {
+  opacity: 0;
+  transition: opacity var(--dwc-reveal, 360ms) cubic-bezier(0.4, 0, 0.8, 0.7);
+}
+/* The skip control goes out with the reveal's first frame. */
+html body .load-gate.is-revealing .tbe-skip {
+  opacity: 0 !important;
+  pointer-events: none;
+  transition: opacity 0.1s linear;
+}
+.tbe-edge {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: calc(var(--tbe-cx, 50%) - 15px);
+  width: 30px;
+  opacity: 0;
+  will-change: transform, opacity;
+}
+.tbe-edge.is-l {
+  background: linear-gradient(90deg, #dff4ff, rgb(80 190 255 / 0.42) 12%, transparent);
+}
+.tbe-edge.is-r {
+  background: linear-gradient(270deg, #ffe3ee, rgb(255 70 130 / 0.38) 12%, transparent);
+}
+.tbe-quasar.is-revealing .tbe-edge {
+  opacity: 1;
+  transition:
+    transform var(--dwc-reveal, 360ms) cubic-bezier(0.3, 0, 0.6, 1),
+    opacity 0.05s linear;
+}
+.tbe-quasar.is-revealing .tbe-edge.is-l {
+  transform: translate3d(-52vw, 0, 0);
+}
+.tbe-quasar.is-revealing .tbe-edge.is-r {
+  transform: translate3d(52vw, 0, 0);
+}
+.tbe-quasar.is-revealing :is(.tbe-back, .tbe-front) {
+  transform: scale(1.2);
+  transition: transform var(--dwc-reveal, 360ms) cubic-bezier(0.3, 0, 0.7, 1);
+}
+
+/* Phones (and any tall, narrow screen): the same stage, the figure a little
+   higher so the near arc and its call clear the screen's foot. */
 @media (max-width: 760px), (orientation: portrait) {
   .tbe-engine {
-    left: 50%;
-    bottom: auto;
-    top: 5%;
-    height: min(66%, 150vw);
-  }
-  .tbe-calls {
-    left: 16px;
-    right: 16px;
-    top: auto;
-    bottom: 15%;
-    width: auto;
-  }
-  .tbe-line {
-    left: 0;
-    right: 0;
-    justify-content: center;
-    text-align: center;
-    font-size: clamp(24px, 7vw, 60px);
-  }
-  .tbe-line:not([data-chant]) .tbe-chip {
-    white-space: normal;
-  }
-  .tbe-line[data-chant] {
-    align-items: center;
-    font-size: clamp(22px, 6.4vw, 50px);
+    top: 8%;
+    height: min(64%, 150vw);
   }
 }
 
 @media (forced-colors: active) {
-  .tbe-chip {
-    color: CanvasText;
-    background: none;
+  .tbe-glyph {
+    color: CanvasText !important;
   }
 }
