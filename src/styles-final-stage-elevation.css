@@ -2601,6 +2601,9 @@ html[data-family="special"] body #top.rxs-page.fst-page:not(#p4a):not(#p4b):not(
   html[data-family="special"] body #top.rxs-page.fst-page:not(#p4a):not(#p4b):not(#p4c) > .fst-footer h2 {
     max-inline-size: var(--fst-finale-col);
     font-size: min(72px, 5vw, calc(var(--fst-finale-col) / 14.8));
+    /* The line box keeps the full-size title's height, so the closing
+       board and the route-home lamp above it do not move. */
+    line-height: calc(min(72px, 5vw) * 1.2);
   }
 
   html[data-family="special"] body #top.rxs-page.fst-page:not(#p4a):not(#p4b):not(#p4c) > .fst-footer > .fst-finale-form {
