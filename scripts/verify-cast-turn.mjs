@@ -517,6 +517,9 @@ async function sectionPixel(profileName, scope, route, name) {
   // The layer at 0° equals the person's rest face; at 180° the rider's.
   const ctx = await context(profileName);
   const page = await open(ctx, route, `pixel ${name} ${profileName}`);
+  // The site's picture-comment marks (main, 2026-12-03) sit in their own
+  // layer over large pictures; this check compares the turn's own pixels.
+  await page.addStyleTag({ content: ".discussion-mark-layer { visibility: hidden !important; }" });
   if (scope === ".signal-array") await toRing(page);
   else await toCast(page);
   const boxes = await faceBoxes(page, scope);
