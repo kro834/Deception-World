@@ -112,7 +112,7 @@ function mountStage(layer: HTMLElement) {
   set("--tbe-side", side + "px");
   set("--tbe-tilt", tilt.toFixed(2) + "deg");
   set("--tbe-depth", plane.perspective.toFixed(0) + "px");
-  set("--tbe-bit", Math.max(5, plane.radius * 0.03).toFixed(1) + "px");
+  set("--tbe-bit", Math.max(9, plane.radius * 0.05).toFixed(1) + "px");
   if (art) {
     still.replaceChildren(art.rings);
     flow.prepend(art.flow);
@@ -210,7 +210,12 @@ function mountStage(layer: HTMLElement) {
       const from = now.call > 0 ? TELOBOROS_ENTRY_JET[now.call - 1] : 0;
       const parts = CALL_LINES[now.call].length;
       const reach = from + ((TELOBOROS_ENTRY_JET[now.call] - from) * (now.unit + 1)) / parts;
-      for (let j = 0; j < jets.length; j += 1) jets[j].style.transform = `scaleY(${reach.toFixed(3)})`;
+      // (Its growth takes the whole of the station's time: steady, never a step.)
+      const span = (STATIONS[index + 1]?.at ?? TELOBOROS_ENTRY_END_MS) - now.at;
+      for (let j = 0; j < jets.length; j += 1) {
+        jets[j].style.transitionDuration = span + "ms";
+        jets[j].style.transform = `scaleY(${reach.toFixed(3)})`;
+      }
       for (let b = 0; b < bits.length; b += 1) {
         if (b <= now.call) bits[b].dataset.on = "";
       }

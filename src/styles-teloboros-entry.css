@@ -133,8 +133,8 @@ html body .load-gate.is-teloboros-dive.is-teloboros-calls {
   height: calc(var(--tbe-bit, 6px) * 2);
   border-radius: 50%;
   background: radial-gradient(circle, #ffffff 34%, rgb(140 215 255 / 0.7) 46%, transparent 72%);
-  opacity: 0.2;
-  transform: scale(0.42);
+  opacity: 0.34;
+  transform: scale(0.46);
   transition:
     transform 0.42s cubic-bezier(0.2, 1.7, 0.3, 1),
     opacity 0.16s linear;
@@ -144,15 +144,16 @@ html body .load-gate.is-teloboros-dive.is-teloboros-calls {
   transform: scale(1);
 }
 
-/* ── The jet through the core: the charge. It lengthens with each call
-   (a spring, the lower one a moment after the upper) and reaches the
-   screen's edges on the last. */
+/* ── The jet through the core: the charge. It grows steadily through
+   every call (the sequence sets each call's reach and its length in time;
+   the growth is linear, the lower jet a moment after the upper) and reaches
+   the screen's edges on the last. A bright core in a soft sheath. */
 .tbe-jet {
   position: absolute;
-  left: calc(var(--tbe-cx, 50%) - 11px);
-  width: 22px;
+  left: calc(var(--tbe-cx, 50%) - 18px);
+  width: 36px;
   transform: scaleY(0);
-  transition: transform 0.46s cubic-bezier(0.2, 1.36, 0.3, 1);
+  transition: transform 0.3s linear;
   will-change: transform;
 }
 .tbe-jet.is-up {
@@ -160,8 +161,9 @@ html body .load-gate.is-teloboros-dive.is-teloboros-calls {
   height: var(--tbe-core, 34%);
   transform-origin: 50% 100%;
   background:
-    linear-gradient(0deg, #ffffff, #a8e2ff 40%, rgb(90 180 255 / 0.5)) 50% 0 / 2px 100% no-repeat,
-    linear-gradient(90deg, transparent, rgb(110 200 255 / 0.26) 50%, transparent) 50% 0 / 22px 100% no-repeat;
+    linear-gradient(0deg, #ffffff, #c4ecff 46%, #8ad6ff) 50% 0 / 3px 100% no-repeat,
+    linear-gradient(90deg, transparent, rgb(110 200 255 / 0.2) 34%, rgb(150 220 255 / 0.42) 50%, rgb(110 200 255 / 0.2) 66%, transparent) 50% 0 / 36px
+      100% no-repeat;
 }
 .tbe-jet.is-down {
   top: var(--tbe-core, 34%);
@@ -169,18 +171,19 @@ html body .load-gate.is-teloboros-dive.is-teloboros-calls {
   transform-origin: 50% 0;
   transition-delay: 0.05s;
   background:
-    linear-gradient(180deg, #ffffff, #ffb6cc 40%, rgb(255 80 130 / 0.5)) 50% 0 / 2px 100% no-repeat,
-    linear-gradient(90deg, transparent, rgb(255 110 160 / 0.22) 50%, transparent) 50% 0 / 22px 100% no-repeat;
+    linear-gradient(180deg, #ffffff, #ffd0de 46%, #ff9bb9) 50% 0 / 3px 100% no-repeat,
+    linear-gradient(90deg, transparent, rgb(255 110 160 / 0.18) 34%, rgb(255 150 185 / 0.38) 50%, rgb(255 110 160 / 0.18) 66%, transparent) 50% 0 / 36px
+      100% no-repeat;
 }
 
 /* Knots of light running out along the jet (moved by the sequence). */
 .tbe-knot {
   position: absolute;
-  left: calc(50% - 1.5px);
+  left: calc(50% - 3.5px);
   top: 0;
-  width: 3px;
+  width: 7px;
   height: 8.333%;
-  border-radius: 2px;
+  border-radius: 4px;
   opacity: 0;
   background: linear-gradient(180deg, transparent, #ffffff 50%, transparent);
   will-change: transform, opacity;
