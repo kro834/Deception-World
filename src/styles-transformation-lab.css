@@ -2370,6 +2370,19 @@ html[data-family="utility"] body .transformation-lab:not(#p5t#p5t#p5t) .lab-cont
   }
 }
 
+/* Narrow decks: the capsule gives its cells every pixel (リアクター stays on one line). */
+@media (max-width: 760px), (max-height: 500px) {
+  html[data-family="utility"] body .transformation-lab:not(#p5t#p5t#p5t) .lab-controls :is(.lab-transport:first-child, .lab-zoom) {
+    gap: 2px;
+    padding: 2px;
+  }
+
+  html[data-family="utility"] body .transformation-lab:not(#p5t#p5t#p5t) .lab-controls :is(.lab-transport:first-child, .lab-zoom) > button {
+    padding-inline: 2px;
+    letter-spacing: 0;
+  }
+}
+
 /* The speed track joins the deck's capsules. */
 html[data-family="utility"] body .transformation-lab:not(#p5t#p5t#p5t) .lab-transport-more .lab-chips {
   gap: 2px;

@@ -1314,7 +1314,7 @@ html[data-family="library"] body .library-page.library-atelier:not(#p5l#p5l#p5l)
 }
 
 /* Typesetting: katakana headings sit closer; prose breaks strictly. */
-html[data-family="library"] body .library-page.library-atelier:not(#p5l#p5l#p5l) :is(.library-hub-heading h2, .library-browser-heading h2, .library-discovery h2, #inquiry h2) {
+html[data-family="library"] body .library-page.library-atelier:not(#p5l#p5l#p5l) :is(.library-hub-heading h2, .library-browser-heading h2, #inquiry h2) {
   letter-spacing: 0.02em !important;
   font-feature-settings: "palt", "kern";
   line-break: strict;
@@ -1542,6 +1542,11 @@ html[data-family="library"] body .library-page.library-atelier:not(#p5l#p5l#p5l)
   box-shadow: none !important;
   -webkit-mask-image: linear-gradient(90deg, #000 58%, transparent 100%);
   mask-image: linear-gradient(90deg, #000 58%, transparent 100%);
+}
+
+html[data-family="library"] body .library-page.library-atelier:not(#p5l#p5l#p5l) .library-grid > .library-card > .dxl-art[data-plate="type"] {
+  -webkit-mask-image: none;
+  mask-image: none;
 }
 
 html[data-family="library"] body .library-page.library-atelier:not(#p5l#p5l#p5l) .library-grid > .library-card > .dxl-art > img {

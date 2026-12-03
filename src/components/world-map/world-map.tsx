@@ -16,6 +16,12 @@ import {
 } from "@/lib/world-map-data";
 
 type State = { q: string; kind: MapKind | "all"; node: string };
+type LabelPlace = {
+  x: number;
+  y: number;
+  anchor: "start" | "end" | "middle" | "above" | "below";
+  lines: string[];
+};
 type MapView = { x: number; y: number; zoom: number };
 const CENTER: MapView = { x: 0, y: 0, zoom: 1 };
 const COMPACT_PAGE_SIZE = 4;
@@ -88,17 +94,20 @@ function mapLabel(title: string, width: number, compact: boolean) {
   return [...lines, line];
 }
 
-
 /** A row's small portrait (people and forms) from the art the index pages
  * already publish; other kinds wear the graph's own glyph instead. */
 function rowPortrait(node: MapNode) {
   const [prefix, a, b] = node.id.split(":");
   if (node.kind === "form" && a && b)
-    return documentArt({ id: `form-${b}`, category: "forms", to: "/form-archive", search: { archive: a, form: b } }, 0);
+    return documentArt(
+      { id: `form-${b}`, category: "forms", to: "/form-archive", search: { archive: a, form: b } },
+      0,
+    );
   if (prefix === "dossier") return pathArt(node.href);
   if (prefix === "dream-person")
     return documentArt({ id: `dream-dossier-${a}`, category: "people", to: "/dream-chapter" }, 0);
-  if (prefix === "person") return documentArt({ id: `person-${a}`, category: "people", to: "/world" }, 0);
+  if (prefix === "person")
+    return documentArt({ id: `person-${a}`, category: "people", to: "/world" }, 0);
   return undefined;
 }
 
@@ -120,7 +129,13 @@ function IndexSigil({ node }: { node: MapNode }) {
   return (
     <i className="wm-index-sigil" data-kind={node.kind} aria-hidden="true">
       {art ? (
-        <img {...recordImage(art, "row")} alt="" loading="lazy" decoding="async" draggable={false} />
+        <img
+          {...recordImage(art, "row")}
+          alt=""
+          loading="lazy"
+          decoding="async"
+          draggable={false}
+        />
       ) : null}
     </i>
   );
@@ -314,7 +329,113 @@ export function WorldMap({
   const pointById = useMemo(() => new Map(points.map((p) => [p.id, p])), [points]);
   // A node's hit circle is at least 44 CSS px across at any size and zoom.
   // Where two circles overlap, a tap goes to the node whose centre is nearest.
-  const labelPx = (chosen: boolean) => (chosen ? 17 : 12.5) / unitPx;
+  const labelPx = (chosen: boolean) => (chosen ? 17 : 12.25) / unitPx;
+  // Desktop labels are placed, not just hung under their node: each ring
+  // label tries the side facing away from the centre first, then the other
+  // sides and a narrower two-line setting, and takes the first place where
+  // its node and words stay clear of every other node and label. Node
+  // positions never move.
+  const labelPlan = (() => {
+    if (compact) return new Map<string, LabelPlace>();
+    type Box = { l: number; t: number; r: number; b: number };
+    const overlap = (p: Box, q: Box) =>
+      Math.max(0, Math.min(p.r, q.r) - Math.max(p.l, q.l)) *
+      Math.max(0, Math.min(p.b, q.b) - Math.max(p.t, q.t));
+    const disc = (x: number, y: number, chosen: boolean): Box => {
+      const r = chosen ? 28 : 10;
+      return { l: x - r, t: y - r, r: x + r, b: y + r };
+    };
+    const plan = new Map<string, LabelPlace>();
+    const placed = new Map<string, Box>();
+    const pending = new Map(points.map((p, i) => [p.id, disc(p.x, p.y, i === 0)]));
+    const placeOne = (p: (typeof points)[number], i: number) => {
+      const chosen = i === 0;
+      const font = labelPx(chosen);
+      const step = font * 1.22;
+      const gap = (chosen ? 28 : 10) + (chosen ? 9 : 6) / unitPx;
+      const own = disc(p.x, p.y, chosen);
+      pending.delete(p.id);
+      const settings = chosen
+        ? [mapLabel(p.title, 11, false)]
+        : [mapLabel(p.title, 8.5, false), mapLabel(p.title, 5, false)];
+      const length = Math.hypot(p.x, p.y * 1.35) || 1;
+      const across = p.x / length;
+      const sides: LabelPlace["anchor"][] = chosen
+        ? ["middle"]
+        : Math.abs(across) >= 0.5
+          ? [
+              across > 0 ? "start" : "end",
+              p.y > 0 ? "below" : "above",
+              p.y > 0 ? "above" : "below",
+              across > 0 ? "end" : "start",
+            ]
+          : [
+              p.y > 0 ? "below" : "above",
+              across >= 0 ? "start" : "end",
+              across >= 0 ? "end" : "start",
+              p.y > 0 ? "above" : "below",
+            ];
+      let best: { place: LabelPlace; cost: number; box: Box } | undefined;
+      for (const lines of settings) {
+        const width = Math.max(...lines.map(labelMeasure)) * font * 1.06;
+        const height = (lines.length - 1) * step + font * 1.45;
+        const shifts = [0, -0.62, 0.62];
+        const tries: [LabelPlace["anchor"], number][] = sides.flatMap((side) =>
+          side === "start" || side === "end"
+            ? shifts.map((shift): [LabelPlace["anchor"], number] => [side, shift])
+            : [
+                [side, 0],
+                [side, -0.5],
+                [side, 0.5],
+              ],
+        );
+        for (const [side, shift] of tries) {
+          const below = side === "middle" || side === "below";
+          const y = below
+            ? gap + font * 0.86
+            : side === "above"
+              ? -gap - (lines.length - 1) * step - font * 0.22
+              : font * 0.34 - ((lines.length - 1) * step) / 2 + shift * (height + 12);
+          const x =
+            side === "start"
+              ? gap
+              : side === "end"
+                ? -gap
+                : below || side === "above"
+                  ? shift * width
+                  : 0;
+          const left = side === "start" ? x : side === "end" ? x - width : x - width / 2;
+          const text = {
+            l: p.x + left,
+            t: p.y + y - font * 1.12,
+            r: p.x + left + width,
+            b: p.y + y - font * 1.12 + height,
+          };
+          const pad = 4 / unitPx;
+          const box = {
+            l: Math.min(own.l, text.l) - pad,
+            t: Math.min(own.t, text.t) - pad,
+            r: Math.max(own.r, text.r) + pad,
+            b: Math.max(own.b, text.b) + pad,
+          };
+          let cost = 0;
+          for (const [id, other] of placed) if (id !== p.id) cost += overlap(box, other);
+          for (const other of pending.values()) cost += overlap(box, other);
+          if (!best || cost < best.cost) best = { place: { x, y, anchor: side, lines }, cost, box };
+          if (cost === 0) break;
+        }
+        if (best?.cost === 0) break;
+      }
+      if (best) {
+        plan.set(p.id, best.place);
+        placed.set(p.id, best.box);
+      }
+    };
+    points.forEach(placeOne);
+    // Then each ring label looks again with every other label in place.
+    for (let round = 0; round < 3; round += 1) points.forEach((p, i) => i > 0 && placeOne(p, i));
+    return plan;
+  })();
   const hitRadius = (base: number) => Math.max(base, 22 / (unitPx * view.zoom));
   const nearestNodeId = (
     event: { clientX: number; clientY: number; detail: number; target: EventTarget },
@@ -428,7 +549,9 @@ export function WorldMap({
                 data-kind={n.kind}
                 data-work={workOf(n)}
                 data-work-start={
-                  workOf(n) && workOf(n) !== workOf(group.nodes[index - 1] ?? n) ? "true" : undefined
+                  workOf(n) && workOf(n) !== workOf(group.nodes[index - 1] ?? n)
+                    ? "true"
+                    : undefined
                 }
                 aria-pressed={n.id === selected.id}
                 onClick={() => choose(n.id, true)}
@@ -744,20 +867,34 @@ export function WorldMap({
                         </text>
                       ) : (
                         // Desktop labels are set in screen pixels: the viewBox
-                        // scale is undone, so a ring label reads at 12.5px and
+                        // scale is undone, so a ring label reads at 12.25px and
                         // the chosen node at 17px whatever the graph's size.
-                        <text
-                          className="wm-node-label"
-                          y={(i === 0 ? 28 + 9 / unitPx : 10 + 6 / unitPx) + labelPx(i === 0) * 0.86}
-                          textAnchor="middle"
-                          style={{ fontSize: `${labelPx(i === 0).toFixed(2)}px` }}
-                        >
-                          {mapLabel(p.title, i === 0 ? 11 : 8.5, false).map((line, index) => (
-                            <tspan key={index} x="0" dy={index === 0 ? 0 : "1.22em"}>
-                              {line}
-                            </tspan>
-                          ))}
-                        </text>
+                        (() => {
+                          const place = labelPlan.get(p.id) ?? {
+                            x: 0,
+                            y: 0,
+                            anchor: "middle" as const,
+                            lines: [p.title],
+                          };
+                          return (
+                            <text
+                              className="wm-node-label"
+                              y={place.y}
+                              textAnchor={
+                                place.anchor === "start" || place.anchor === "end"
+                                  ? place.anchor
+                                  : "middle"
+                              }
+                              style={{ fontSize: `${labelPx(i === 0).toFixed(2)}px` }}
+                            >
+                              {place.lines.map((line, index) => (
+                                <tspan key={index} x={place.x} dy={index === 0 ? 0 : "1.22em"}>
+                                  {line}
+                                </tspan>
+                              ))}
+                            </text>
+                          );
+                        })()
                       )}
                     </g>
                   ))}
@@ -870,7 +1007,11 @@ export function WorldMap({
                   (n) => n.id === (e.from === selected.id ? e.to : e.from),
                 );
                 return other ? (
-                  <li key={`${e.from}-${e.to}`} data-kind={other.kind} data-link={LINK_TONE[e.label]}>
+                  <li
+                    key={`${e.from}-${e.to}`}
+                    data-kind={other.kind}
+                    data-link={LINK_TONE[e.label]}
+                  >
                     <button type="button" onClick={() => choose(other.id, true)}>
                       <IndexSigil node={other} />
                       <small>

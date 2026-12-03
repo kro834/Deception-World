@@ -2418,8 +2418,6 @@ html body .world.search-page.search-observatory:not(#p5s#p5s#p5s) #record-query-
 }
 
 html body .world.search-page.search-observatory:not(#p5s#p5s#p5s) #record-query-help .search-key-hint {
-  display: block;
-  margin-top: 2px;
   color: rgb(190 212 222 / 70%);
   font-size: 13px;
 }
@@ -2494,6 +2492,12 @@ html body .world.search-page.search-observatory:not(#p5s#p5s#p5s) .search-result
   mask-image: linear-gradient(90deg, #000 62%, transparent 100%);
 }
 
+/* A typographic plate keeps its words whole: no fade across it. */
+html body .world.search-page.search-observatory:not(#p5s#p5s#p5s) .search-result-grid > .search-result-card > .dxl-art[data-plate="type"]:not([data-sigil]) {
+  -webkit-mask-image: none;
+  mask-image: none;
+}
+
 html body .world.search-page.search-observatory:not(#p5s#p5s#p5s) .search-result-grid > .search-result-card > .search-result-body {
   padding: 18px 20px 16px 6px;
 }
@@ -2562,23 +2566,24 @@ html body .world.search-page.search-observatory:not(#p5s#p5s#p5s) .dxl-art[data-
 }
 
 @media (min-width: 770px) {
-  /* The first record is the group's lead; an odd last one closes the row. */
-  html body .world.search-page.search-observatory:not(#p5s#p5s#p5s) .search-result-grid > .search-result-card:first-child,
-  html body .world.search-page.search-observatory:not(#p5s#p5s#p5s) .search-result-grid > .search-result-card:nth-child(even of .search-result-card):not(:has(~ .search-result-card)) {
+  /* While browsing, the first record is the group's lead and an odd last
+     one closes the row. A typed search keeps its answers at one size. */
+  html body .world.search-page.search-observatory[data-search-mode="browse"]:not(#p5s#p5s#p5s) .search-result-grid > .search-result-card:first-child,
+  html body .world.search-page.search-observatory[data-search-mode="browse"]:not(#p5s#p5s#p5s) .search-result-grid > .search-result-card:nth-child(even of .search-result-card):not(:has(~ .search-result-card)) {
     grid-column: 1 / -1;
   }
 
-  html body .world.search-page.search-observatory:not(#p5s#p5s#p5s) .search-result-grid > .search-result-card:first-child {
+  html body .world.search-page.search-observatory[data-search-mode="browse"]:not(#p5s#p5s#p5s) .search-result-grid > .search-result-card:first-child {
     grid-template-columns: minmax(180px, 38%) minmax(0, 1fr);
     min-height: 248px;
   }
 
-  html body .world.search-page.search-observatory:not(#p5s#p5s#p5s) .search-result-grid > .search-result-card:first-child .search-result-title {
+  html body .world.search-page.search-observatory[data-search-mode="browse"]:not(#p5s#p5s#p5s) .search-result-grid > .search-result-card:first-child .search-result-title {
     font-size: clamp(22px, 2.1vw, 30px);
     line-height: 1.32;
   }
 
-  html body .world.search-page.search-observatory:not(#p5s#p5s#p5s) .search-result-grid > .search-result-card:first-child .search-result-snippet {
+  html body .world.search-page.search-observatory[data-search-mode="browse"]:not(#p5s#p5s#p5s) .search-result-grid > .search-result-card:first-child .search-result-snippet {
     font-size: 15px;
     line-height: 1.85;
     max-width: 38em;
@@ -2587,25 +2592,25 @@ html body .world.search-page.search-observatory:not(#p5s#p5s#p5s) .dxl-art[data-
 }
 
 @media (min-width: 1200px) {
-  html body .world.search-page.search-observatory:not(#p5s#p5s#p5s) .search-result-grid {
+  html body .world.search-page.search-observatory[data-search-mode="browse"]:not(#p5s#p5s#p5s) .search-result-grid {
     grid-template-columns: repeat(3, minmax(0, 1fr));
   }
 
-  html body .world.search-page.search-observatory:not(#p5s#p5s#p5s) .search-result-grid > .search-result-card:nth-child(n) {
+  html body .world.search-page.search-observatory[data-search-mode="browse"]:not(#p5s#p5s#p5s) .search-result-grid > .search-result-card:nth-child(n) {
     grid-column: auto;
     grid-row: auto;
   }
 
-  html body .world.search-page.search-observatory:not(#p5s#p5s#p5s) .search-result-grid > .search-result-card:first-child {
+  html body .world.search-page.search-observatory[data-search-mode="browse"]:not(#p5s#p5s#p5s) .search-result-grid > .search-result-card:first-child {
     grid-column: span 2;
   }
 
-  html body .world.search-page.search-observatory:not(#p5s#p5s#p5s) .search-result-grid > .search-result-card:first-child:not(:has(~ .search-result-card)),
-  html body .world.search-page.search-observatory:not(#p5s#p5s#p5s) .search-result-grid > .search-result-card:nth-child(3n + 3 of .search-result-card):not(:has(~ .search-result-card)) {
+  html body .world.search-page.search-observatory[data-search-mode="browse"]:not(#p5s#p5s#p5s) .search-result-grid > .search-result-card:first-child:not(:has(~ .search-result-card)),
+  html body .world.search-page.search-observatory[data-search-mode="browse"]:not(#p5s#p5s#p5s) .search-result-grid > .search-result-card:nth-child(3n + 3 of .search-result-card):not(:has(~ .search-result-card)) {
     grid-column: 1 / -1;
   }
 
-  html body .world.search-page.search-observatory:not(#p5s#p5s#p5s) .search-result-grid > .search-result-card:nth-child(3n + 4 of .search-result-card):not(:has(~ .search-result-card)) {
+  html body .world.search-page.search-observatory[data-search-mode="browse"]:not(#p5s#p5s#p5s) .search-result-grid > .search-result-card:nth-child(3n + 4 of .search-result-card):not(:has(~ .search-result-card)) {
     grid-column: span 2;
   }
 
@@ -2621,5 +2626,13 @@ html body .world.search-page.search-observatory:not(#p5s#p5s#p5s) .dxl-art[data-
 
   html body .world.search-page.search-observatory:not(#p5s#p5s#p5s) .dxl-art[data-sigil] > img.dxl-sigil {
     display: none;
+  }
+}
+
+/* Phones: the placeholder fits the field; typed words keep 16px. */
+@media (max-width: 600px) {
+  html body .world.search-page.search-observatory:not(#p5s#p5s#p5s) #record-query::placeholder {
+    font-size: 13px;
+    letter-spacing: 0;
   }
 }
