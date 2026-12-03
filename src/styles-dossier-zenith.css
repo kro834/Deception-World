@@ -5121,3 +5121,148 @@ html[data-family="dossier"]:not(#p3):not(#p3)
     }
   }
 }
+
+/* ⑦ Type in the reading column. Short set lines (names, tabs, labels,
+   the quotes' opening brackets) take proportional kana and kerning; the
+   quotes' own text keeps full-width setting. */
+html[data-family="dossier"]:not(#p3):not(#p3)
+  body
+  main.manager-page.manager-page:not(.is-sovereign)
+  #dossier-profile
+  .dossier-identity
+  .manager-display-name {
+  font-feature-settings:
+    "palt" 1,
+    "kern" 1;
+  letter-spacing: 0;
+}
+
+html[data-family="dossier"]:not(#p3):not(#p3)
+  body
+  main.manager-page.manager-page:not(.is-sovereign)
+  > .manager-pagination
+  > a
+  > b {
+  font-feature-settings:
+    "palt" 1,
+    "kern" 1;
+  letter-spacing: 0.01em;
+}
+
+html[data-family="dossier"]:not(#p3):not(#p3)
+  body
+  main.manager-page.manager-page:not(.is-sovereign)
+  #dossier-profile
+  .manager-facts
+  dd {
+  font-feature-settings:
+    "palt" 1,
+    "kern" 1,
+    "tnum" 1,
+    "lnum" 1;
+  letter-spacing: 0.02em;
+}
+
+/* The lead quote is set apart by size and weight; every line shares one
+   text edge (the opening bracket's blank half is closed up). */
+html[data-family="dossier"]:not(#p3):not(#p3)
+  body
+  main.manager-page.manager-page:not(.is-sovereign, .ciel-dossier-page, .dante-page)
+  #dossier-profile
+  .manager-quotes
+  q {
+  line-break: strict;
+  text-wrap: pretty;
+  text-indent: 0;
+}
+
+html[data-family="dossier"]:not(#p3):not(#p3)
+  body
+  main.manager-page.manager-page:not(.is-sovereign, .ciel-dossier-page, .dante-page)
+  #dossier-profile
+  .manager-quotes
+  q:first-child::before {
+  font-family:
+    "Noto Sans JP", "Hiragino Kaku Gothic ProN", "Hiragino Sans", "Yu Gothic UI", sans-serif;
+  font-weight: 600;
+  line-height: 1;
+}
+
+html[data-family="dossier"]:not(#p3):not(#p3)
+  body
+  main.manager-page.manager-page:not(.is-sovereign, .ciel-dossier-page, .dante-page)
+  #dossier-profile
+  .manager-quotes
+  q:first-child {
+  font-size: 20px;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+}
+
+/* On the split stage the lead keeps its former line box, so the card and
+   the tab bar under it stay where they were. */
+@supports (grid-template-rows: subgrid) {
+  @media (min-width: 1100px) and (min-height: 540px),
+    (min-width: 900px) and (min-height: 600px) and (orientation: landscape) {
+    html[data-family="dossier"]:not(#p3):not(#p3)
+      body
+      main.manager-page.manager-page:not(.is-sovereign, .ciel-dossier-page, .dante-page)
+      #dossier-profile
+      .manager-quotes
+      q:first-child {
+      line-height: calc(1.6 * clamp(16px, 1.28vw, 19px));
+    }
+  }
+}
+
+html[data-family="dossier"]:not(#p3):not(#p3)
+  body
+  main.manager-page.manager-page:not(.is-sovereign, .ciel-dossier-page, .dante-page)
+  #dossier-profile
+  .manager-quotes
+  q:not(:first-child) {
+  font-size: 15px;
+  font-weight: 500;
+}
+
+/* The reading tabs: 14-15px, tracked open, the current part a weight
+   above the rest. */
+html[data-family="dossier"]:not(#p3):not(#p3)
+  body
+  main.manager-page.manager-page
+  > .dossier-reader
+  .dossier-reader-links
+  > a {
+  font-size: clamp(14px, 1.02vw, 15px);
+  font-weight: 500;
+  letter-spacing: 0.06em;
+  font-feature-settings:
+    "palt" 1,
+    "kern" 1;
+}
+
+html[data-family="dossier"]:not(#p3):not(#p3)
+  body
+  main.manager-page.manager-page
+  > .dossier-reader
+  .dossier-reader-links
+  > a[aria-current] {
+  font-weight: 700;
+}
+
+/* One spec-label face per language: Latin labels in Oxanium (it keeps
+   OCCUPATION and NATIONALITY whole in a narrow cell), Japanese labels in
+   the dossier's Zen Kaku (Oxanium has no kana, so they fall to it). */
+html[data-family="dossier"]:not(#p3):not(#p3)
+  body
+  main.manager-page.manager-page
+  #dossier-profile
+  .manager-facts
+  dt {
+  font-family:
+    "Oxanium", "Zen Kaku Gothic New", "Hiragino Kaku Gothic ProN", "Yu Gothic UI", sans-serif;
+  font-weight: 600;
+  font-feature-settings:
+    "palt" 1,
+    "kern" 1;
+}
