@@ -2313,3 +2313,57 @@
   .tb-page.tb-page .tb-forms__versus dd { font-size: 12px; }
   .tb-page.tb-page .tb-forms__figures dd { font-size: 14px; }
 }
+
+/* ---------- One heading system (2026-12-04) ----------
+   Every section heading is the same display weight and size, plain (the
+   gradient is the cover's alone), flush left, with one accent: the small
+   ring that circles the current chapter in the bar. The text is untouched. */
+.tb-page.tb-page.tb-page :is(.tb-overview h2, .tb-forms h2, .teloboros-specs__header h2, .tb-finishers h2, .teloboros-archive__header h2) {
+  position: relative;
+  width: fit-content;
+  max-width: 100%;
+  margin: 0 0 clamp(28px, 3.2vw, 48px);
+  padding: 0;
+  color: var(--tbt-text-1);
+  background: none;
+  font: 800 var(--tbt-step-5)/1.2 var(--tbt-display);
+  letter-spacing: var(--tbt-track-display);
+  font-synthesis: none;
+  -webkit-text-fill-color: currentColor;
+  text-shadow: none;
+}
+.tb-page.tb-page.tb-page :is(.tb-overview h2, .teloboros-archive__header h2) { color: var(--tb-reading-ink); }
+.tb-page.tb-page.tb-page :is(.tb-overview h2, .tb-forms h2, .teloboros-specs__header h2, .tb-finishers h2, .teloboros-archive__header h2)::before { content: none; }
+.tb-page.tb-page.tb-page :is(.tb-overview h2, .tb-forms h2, .teloboros-specs__header h2, .tb-finishers h2, .teloboros-archive__header h2)::after {
+  position: absolute;
+  inset: auto auto -.36em .06em;
+  z-index: auto;
+  display: block;
+  width: 1.7em;
+  height: .46em;
+  border: 1.5px solid;
+  border-color: #eafaff #a58bff #ef5a80 #6fcff2;
+  border-radius: 50%;
+  background: none;
+  opacity: 1;
+  transform: rotate(-7deg);
+  animation: none;
+  will-change: auto;
+  pointer-events: none;
+  content: "";
+}
+.tb-page.tb-page.tb-page :is(.tb-overview h2, .teloboros-archive__header h2)::after { border-color: #1688c4 #5b55d6 #c9204e #1688c4; }
+@media (min-width: 1100px) {
+  .tb-page.tb-page.tb-page :is(.teloboros-specs__header, .teloboros-archive__header) h2 { font-size: clamp(32px, 22cqi, 64px); }
+}
+/* 必殺技 is the section's heading like the others; the finisher's name is its
+   title, plain. */
+.tb-page.tb-page.tb-page .tb-maneuver-name {
+  color: var(--tbt-text-1);
+  background: none;
+  font: 800 var(--tbt-step-4)/1.3 var(--tbt-display);
+  letter-spacing: .03em;
+  -webkit-text-fill-color: currentColor;
+  text-shadow: none;
+}
+.tb-page.tb-page.tb-page .tb-assembly h2 { color: var(--tbt-text-1); background: none; -webkit-text-fill-color: currentColor; text-shadow: none; }
