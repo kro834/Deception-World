@@ -42,7 +42,7 @@ type RiderDossierForm = {
   abilities?: { name: string; body: string; group?: string; tone?: string }[];
   arsenal?: { name: string; body: string }[];
   finishers?: { name: string; body: string }[];
-  weaponGallery?: { img: string; pos?: string; name: string; label?: string; strip?: boolean }[];
+  weaponGallery?: { img: string; pos?: string; name: string; label?: string; wide?: boolean; strip?: boolean }[];
 };
 
 type RiderDossier = {
@@ -295,6 +295,18 @@ export const RIDER_DOSSIERS: RiderDossier[] = [
             pos: "50% 50%",
             name: "ユナイトエッジ　ランサーモード",
             label: "UNITE EDGE / LANCER MODE",
+            wide: true,
+          },
+          {
+            // The owner's own pictures and names (2026-12-04). No EN label.
+            img: "/weapon-unite-edge-mk2-3-sword.png",
+            pos: "50% 50%",
+            name: "ユナイトエッジ・マークⅡ＆Ⅲ　ソードモード",
+          },
+          {
+            img: "/weapon-unite-edge-mk2-3-lancer.png",
+            pos: "50% 50%",
+            name: "ユナイトエッジ・マークⅡ＆Ⅲ　ランサーモード",
           },
           {
             // The owner's own picture and name (2026-12-04): a panorama, so it
@@ -403,12 +415,3 @@ export const RIDER_DOSSIERS: RiderDossier[] = [
         ],
       },
       {
-        no: "02",
-        kicker: "人物と判断基準",
-        title: "軽口を絶やさず、共存できるかを見極める。",
-        body: [
-          "明るく親しみやすく、冗談や軽口で場を動かす一方、意思と理性を不可逆的に失った災害は、過去の善性にかかわらず排除する。外見や出自に惑わされず、共存できるかどうかで判断する。",
-        ],
-      },
-      {
-        no: "03",
