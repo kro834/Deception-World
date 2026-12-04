@@ -1510,7 +1510,7 @@ export function DreamChapter() {
           </span>
         </div>
         <div className="dream-hero-copy">
-          <h1 id="dream-title" className="dream-visually-hidden">
+          <h1 id="dream-title" className="dream-visually-hidden" tabIndex={-1} data-skip-native-target="">
             仮面ライダーサーガ Dream Chapter
           </h1>
           <img

@@ -260,7 +260,7 @@ function mount(initial = {}, savedState = {}) {
       if (name === "@/lib/record-return-state")
         return { captureRecordReturn: (value) => captures.push(value), recordReturnCardId: cardId };
       if (name === "./library-store")
-        return { useLibraryStore: () => store, toggleBookmark: (id) => toggles.push(id) };
+        return { useLibraryStore: () => store, setBookmark: (id) => toggles.push(id) };
       if (name === "./library-hub") return { LibraryHub: Symbol("Hub") };
       if (name === "./library-inquiry") return { LibraryInquiry: Symbol("Inquiry") };
       if (name === "./record-art") return { RecordArtFrame: Symbol("Art") };

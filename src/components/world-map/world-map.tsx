@@ -603,7 +603,7 @@ export function WorldMap({
         </header>
         <div className="wm-intro">
           <div>
-            <h1 id="world-map-title">
+            <h1 id="world-map-title" tabIndex={-1} data-skip-native-target="">
               世界関係図<span>記録の、その先へ。</span>
             </h1>
           </div>

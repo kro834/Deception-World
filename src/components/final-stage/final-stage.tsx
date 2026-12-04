@@ -652,7 +652,7 @@ export function FinalStage() {
             supplied logo is the Latin mark; the title and the lead are the
             copy (no eyebrow, no Latin duplicate in the title). */}
         <div className="rxs-hero-copy">
-          <h1 id="fst-title">
+          <h1 id="fst-title" tabIndex={-1} data-skip-native-target="">
             ファイナル
             <br />
             ステージ

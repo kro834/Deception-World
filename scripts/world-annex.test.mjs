@@ -153,12 +153,24 @@ test("world-home preserves its layout and copy outside explicitly approved edits
     /GuardedLink|<img|episode-card-select/,
     "a title-only card: no link, art or selection",
   );
+  // Ignore only the SSR skip fallback's new attributes on the existing hero
+  // target. The actual fallback and focusability are pinned in skip-link-fallback.test.mjs.
+  const nativeSkipHero = [
+    '      <section',
+    '        ref={openingHeroRef}',
+    '        className="hero world-artwork-hero"',
+    '        id="top" tabIndex={-1} data-skip-native-target=""',
+    '        data-performance-region',
+    '      >',
+  ].join("\n");
+  assert.equal(homeView.split(nativeSkipHero).length, 2, "the World hero skip target, once");
   // Restore the approved changes before applying the historical markup pins.
   // The poster readout now docks its image discussion outside the print.
   // Compare the original counter (including all its attributes and content).
   const dockedReadout = /<div className="world-stage-readout">\s*(<output[\s\S]*?<\/output>)\s*<PosterDiscussionSlot \/>\s*<\/div>/;
   assert.equal(homeView.split(dockedReadout).length, 3, "one docked counter");
   const preservedHomeView = homeView
+    .replace(nativeSkipHero, nativeSkipHero.replace(' tabIndex={-1} data-skip-native-target=""', ""))
     .replace(dockedReadout, (_match, counter) => counter.replaceAll("\n  ", "\n"))
     .replace('data-failed={brokenPosterKey === frame.key || undefined}', "")
     .replace(storyNavigation, "")

@@ -1998,7 +1998,7 @@ export function WorldHome() {
       <section
         ref={openingHeroRef}
         className="hero world-artwork-hero"
-        id="top"
+        id="top" tabIndex={-1} data-skip-native-target=""
         data-performance-region
       >
         <div ref={openingBackdropRef} className="world-artwork-light" aria-hidden="true" />

@@ -21,7 +21,7 @@ import {
   clearLibraryAll,
   clearLibraryBookmarks,
   clearLibraryRecent,
-  toggleBookmark,
+  setBookmark,
 } from "./library-store";
 import { RecordArtFrame } from "./record-art";
 
@@ -255,7 +255,7 @@ export function LibraryHub({
                             ...bookmarks.slice(0, index).reverse(),
                           ].map((item) => item.id),
                         };
-                        toggleBookmark(entry.id);
+                        setBookmark(entry.id, false);
                       }}
                     >
                       解除

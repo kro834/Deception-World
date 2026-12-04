@@ -1250,7 +1250,7 @@ export function GalleryPage() {
             {/* Ring system (2026-11-23): a halo behind the title; decorative. */}
             <i className="gallery-ring-halo ring-halo ring-bounce" aria-hidden="true" />
             <div className="gallery-intro-copy">
-              <h1 id="gallery-title">
+              <h1 id="gallery-title" tabIndex={-1} data-skip-native-target="">
                 <span className="gallery-title-opening">光と影の、</span>
                 <span>展示室。</span>
               </h1>

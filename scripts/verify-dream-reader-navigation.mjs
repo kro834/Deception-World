@@ -41,6 +41,34 @@ async function current(page, no) {
   assert.equal(await selected.getAttribute("href"), `#dream-case-${no}`);
 }
 
+async function checkChapterHistoryFocus(page) {
+  const index = ".dream-reader-index a[href='#dream-case-4']";
+  const next = "#dream-case-4 .dream-reader-pagination a[href='#dream-case-5']";
+  const focused = (selector) =>
+    page.waitForFunction((value) => document.activeElement?.matches(value), selector);
+  await page.goto("about:blank");
+  await page.goto(`${base}/dream-chapter#dream-chapter-index`, { waitUntil: "domcontentloaded" });
+  await page.waitForFunction(() => document.querySelector(".dream-reading-entry button")?.disabled === false);
+  await page.locator(index).press("Enter");
+  await focused("#dream-case-4 > summary");
+  await page.locator(next).press("Enter");
+  await focused("#dream-case-5 > summary");
+  await page.goBack();
+  await page.waitForURL("**#dream-case-4");
+  await focused(next);
+  await page.goBack();
+  await page.waitForURL("**#dream-chapter-index");
+  await focused(index);
+  await page.goForward();
+  await page.waitForURL("**#dream-case-4");
+  await focused("#dream-case-4 > summary");
+  await landed(page, "dream-case-4");
+  await page.goForward();
+  await page.waitForURL("**#dream-case-5");
+  await focused("#dream-case-5 > summary");
+  await landed(page, "dream-case-5");
+}
+
 async function checkCaseFiveNoteReturn(page) {
   const note = "#dream-case-note-5";
   const chronicle = "#dream-chronicle-case-5";
@@ -279,7 +307,10 @@ try {
     );
     assert.equal(await search.inputValue(), query);
     assert.equal(await caseFilter.inputValue(), caseNo);
-    if (viewport.width === 320) await checkCaseFiveNoteReturn(page);
+    if (viewport.width === 320) {
+      await checkCaseFiveNoteReturn(page);
+      await checkChapterHistoryFocus(page);
+    }
     assert.deepEqual(errors, []);
     console.log(
       `${viewport.width}×${viewport.height}: chapter links, keyboard, related records and history passed`,

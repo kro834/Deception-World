@@ -25,32 +25,53 @@
       .replace(/\s+/g, " ")
       .trim();
 
-  const readNumber = (value, label) => {
+  const rateableText = (value) => {
     const text = normalize(value).replaceAll(",", "");
-    if (!text || UNRATED_VALUE.test(text)) return null;
+    if (!text || UNRATED_VALUE.test(text)) return "";
     // Mode switches and bounded ranges do not have one fixed value. Reading
     // only the first endpoint can announce a winner that reverses in another
     // declared mode (for example 3,000 ⇄ 60,000 TOPS against 50,000 TOPS).
-    if (/[⇄↔]/.test(text) || /\d[\d.]*\s*[–—-]\s*\d/.test(text)) return null;
+    if (/[⇄↔]/.test(text) || /\d[\d.]*\s*[–—-]\s*\d/.test(text)) return "";
+    return text;
+  };
+
+  const readNumber = (value) => {
+    const text = rateableText(value);
+    if (!text) return null;
     if (/無制限/.test(text)) return Number.POSITIVE_INFINITY;
-    if (/演算/.test(label)) {
-      const operation = text.match(/(-?\d+(?:\.\d+)?)\s*([YZEPTG])?OPS/i);
-      if (operation) {
-        const prefix = (operation[2] || "T").trim().toUpperCase();
-        return Number(operation[1]) * (UNIT_SCALE[prefix] ?? 1);
-      }
-    }
     const match = text.match(/-?\d+(?:\.\d+)?/);
     return match ? Number(match[0]) : null;
   };
 
+  const readCompute = (value) => {
+    const text = rateableText(value);
+    if (!text || /\d\s*[〜~]\s*\d|[≤≦]|以下/.test(text)) return null;
+    if (/無制限/.test(text)) return { number: Number.POSITIVE_INFINITY, direction: 1 };
+    // The archive prints the lower-bound mark on either side of the unit:
+    // 50000〜YOPS and 50,000TOPS〜. Never compare a unitless number as TOPS.
+    const operation = text.match(
+      /(?:([≥≧])\s*)?(-?\d+(?:\.\d+)?)\s*([〜~])?\s*([YZEPTG])OPS\b(?:\s*([〜~]|以上))?/i,
+    );
+    if (!operation) return null;
+    const [, minimumPrefix, amount, minimumInfix, unit, minimumSuffix] = operation;
+    return {
+      number: Number(amount) * UNIT_SCALE[unit.toUpperCase()],
+      direction: 1,
+      minimum: Boolean(minimumPrefix || minimumInfix || minimumSuffix),
+    };
+  };
+
   const metricVector = (label, value) => {
+    if (label === "演算" || label === "演算2") {
+      const compute = readCompute(value);
+      return compute ? [compute] : null;
+    }
     if (HIGHER_IS_BETTER.test(label)) {
-      const number = readNumber(value, label);
+      const number = readNumber(value);
       return number === null ? null : [{ number, direction: 1 }];
     }
     if (LOWER_IS_BETTER.test(label)) {
-      const number = readNumber(value, label);
+      const number = readNumber(value);
       return number === null ? null : [{ number, direction: -1 }];
     }
     const directions = COMPOSITES.get(label);
@@ -60,7 +81,7 @@
     // to the two-value punch / kick model by silently dropping the last leg.
     if (parts.length !== directions.length) return null;
     const vector = directions.map((direction, index) => ({
-      number: readNumber(parts[index], label),
+      number: readNumber(parts[index]),
       direction,
     }));
     return vector.some((entry) => entry.number === null) ? null : vector;
@@ -76,9 +97,16 @@
 
   const compareVectors = (left, right) => {
     if (!left || !right || left.length !== right.length) return null;
-    const orders = left.map((entry, index) =>
-      scalarOrder(entry.number, right[index].number) * entry.direction,
-    );
+    const orders = left.map((entry, index) => {
+      const other = right[index];
+      const order = scalarOrder(entry.number, other.number);
+      // A floor above an exact number proves a lead; a matching floor is
+      // not a tie, and two floors never establish a winner.
+      if (entry.minimum && (other.minimum || order <= 0)) return null;
+      if (other.minimum && order >= 0) return null;
+      return order * entry.direction;
+    });
+    if (orders.includes(null)) return null;
     if (orders.every((order) => order === 0)) return 0;
     if (orders.every((order) => order >= 0)) return 1;
     if (orders.every((order) => order <= 0)) return -1;

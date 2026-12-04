@@ -377,7 +377,7 @@ export function EpisodePage({ no }: { no: string }) {
           <p className="ep-kicker">
             DECEPTION WORLD <span aria-hidden="true">/</span> EPISODE {page.no}
           </p>
-          <h1>
+          <h1 id="episode-title" tabIndex={-1} data-skip-native-target="">
             <span className="ep-hero-no">EP.{page.no}</span>
             <span className="ep-hero-title">
               <EpisodeTitle page={page} />

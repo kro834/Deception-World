@@ -96,22 +96,31 @@ export function TeloborosArchive() {
   const containerRef = useRef<HTMLDivElement>(null);
   const [allExpanded, setAllExpanded] = useState(false);
 
-  const toggleAll = (expand: boolean) => {
-    const root = containerRef.current;
-    if (!root) return;
-    root.querySelectorAll<HTMLDetailsElement>("details.teloboros-archive__chapter").forEach((el) => {
-      el.open = expand;
-    });
+  const getChapters = () => Array.from(
+    containerRef.current?.querySelectorAll<HTMLDetailsElement>("details.teloboros-archive__chapter") ?? [],
+  );
+  const syncExpanded = () => {
+    const chapters = getChapters();
+    setAllExpanded(chapters.length > 0 && chapters.every((chapter) => chapter.open));
+  };
+  const toggleAll = () => {
+    const chapters = getChapters();
+    if (!chapters.length) return;
+    // Native toggles can still be queued when the bulk control is pressed.
+    const expand = !chapters.every((chapter) => chapter.open);
+    for (const chapter of chapters) chapter.open = expand;
     setAllExpanded(expand);
   };
 
-  const jumpToChapter = (chapterId: string) => {
+  const jumpToChapter = (chapterId: string, byKeyboard: boolean) => {
     const root = containerRef.current;
     if (!root) return;
     const target = root.querySelector<HTMLDetailsElement>(`details[data-chapter-id="${chapterId}"]`);
     if (!target) return;
     target.open = true;
-    target.scrollIntoView({ behavior: "smooth", block: "start" });
+    if (byKeyboard) target.querySelector<HTMLElement>("summary")?.focus({ preventScroll: true });
+    const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    target.scrollIntoView({ behavior: reduceMotion ? "instant" : "smooth", block: "start" });
   };
 
   return (
@@ -122,7 +131,7 @@ export function TeloborosArchive() {
           <button
             type="button"
             className="teloboros-archive__toggle-all"
-            onClick={() => toggleAll(!allExpanded)}
+            onClick={toggleAll}
           >
             {allExpanded ? "全8章を折りたたむ" : "全8章をすべて開く"}
           </button>
@@ -134,7 +143,7 @@ export function TeloborosArchive() {
             key={section.id}
             type="button"
             className="teloboros-archive__chip"
-            onClick={() => jumpToChapter(section.id)}
+            onClick={(event) => jumpToChapter(section.id, event.detail === 0)}
           >
             <span lang="en">0{idx + 1}</span>
             <span>{section.title}</span>
@@ -143,7 +152,7 @@ export function TeloborosArchive() {
       </nav>
       <div className="teloboros-archive__chapters" ref={containerRef}>
         {TELOBOROS_ARCHIVE_SECTIONS.map((section, idx) => (
-          <details className="teloboros-archive__chapter" key={section.id} data-chapter-id={section.id}>
+          <details className="teloboros-archive__chapter" key={section.id} data-chapter-id={section.id} onToggle={syncExpanded}>
             <summary>
               <span className="teloboros-archive__chapter-num" lang="en" aria-hidden="true">
                 0{idx + 1}

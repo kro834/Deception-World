@@ -54,14 +54,30 @@ async function api<T>(
   if (signal?.aborted) abort();
   signal?.addEventListener("abort", abort, { once: true });
   const timer = change ? undefined : window.setTimeout(abort, 20_000);
-  let response: Response;
   try {
-    response = await fetch(`/api/discussion?${query}`, {
+    const response = await fetch(`/api/discussion?${query}`, {
       method: change ? "POST" : "GET",
       headers,
       body: change ? JSON.stringify({ target, ...change }) : undefined,
       signal: request.signal,
     });
+    if (!response.ok) {
+      const messages: Record<number, string> = {
+        400: "入力を確認してください。",
+        401: "ログインが必要です。",
+        403: "この操作を行う権限がありません。",
+        404: "対象が見つかりませんでした。",
+        409: "内容が更新されています。再読み込みしてください。",
+        429: "時間をおいて、もう一度お試しください。",
+        503: "コメント欄は現在利用できません。",
+      };
+      throw new DiscussionApiError(
+        response.status,
+        messages[response.status] ?? "通信に失敗しました。",
+      );
+    }
+    // Keep the read deadline and caller's abort signal through the response body.
+    return (await response.json()) as T;
   } catch (failure) {
     if (request.signal.aborted && !signal?.aborted)
       throw new DiscussionApiError(408, "通信に失敗しました。");
@@ -70,22 +86,6 @@ async function api<T>(
     window.clearTimeout(timer);
     signal?.removeEventListener("abort", abort);
   }
-  if (!response.ok) {
-    const messages: Record<number, string> = {
-      400: "入力を確認してください。",
-      401: "ログインが必要です。",
-      403: "この操作を行う権限がありません。",
-      404: "対象が見つかりませんでした。",
-      409: "内容が更新されています。再読み込みしてください。",
-      429: "時間をおいて、もう一度お試しください。",
-      503: "コメント欄は現在利用できません。",
-    };
-    throw new DiscussionApiError(
-      response.status,
-      messages[response.status] ?? "通信に失敗しました。",
-    );
-  }
-  return response.json() as Promise<T>;
 }
 
 function loginHref(anchor: string, returnTo?: string) {
@@ -108,12 +108,16 @@ function DiscussionContent({
 }) {
   const [discussion, setDiscussion] = useState<DiscussionRead | null>(null);
   const [viewer, setViewer] = useState<DiscussionViewer | null>(null);
+  const [viewerFailedFor, setViewerFailedFor] = useState<DiscussionRead | null>(null);
+  const [viewerRetry, setViewerRetry] = useState(0);
+  const [viewerRetrying, setViewerRetrying] = useState(false);
   const [moderation, setModeration] = useState<DiscussionModeration | null>(null);
   const reports = moderation?.reports;
   const [moderating, setModerating] = useState(false);
   const [busy, setBusy] = useState(false);
   const [notice, setNotice] = useState("");
   const [error, setError] = useState("");
+  const [moreIssue, setMoreIssue] = useState<{ cursor: string; message: string } | null>(null);
   const [draft, setDraft] = useState("");
   const [editor, setEditor] = useState<{
     id: string;
@@ -122,9 +126,37 @@ function DiscussionContent({
   } | null>(null);
   const [requestId, setRequestId] = useState<string | null>(null);
   const operation = useRef<AbortController | null>(null);
+  const moreButton = useRef<HTMLButtonElement>(null);
+  const commentsList = useRef<HTMLOListElement>(null);
+  const finalPageFocus = useRef<number | null>(null);
+  const viewerRetryButton = useRef<HTMLButtonElement>(null);
+  const accountLink = useRef<HTMLAnchorElement>(null);
+  const restoreAccountFocus = useRef(false);
   const fieldId = useId();
 
   useEffect(() => () => operation.current?.abort(), []);
+
+  useEffect(() => {
+    const firstAdded = finalPageFocus.current;
+    const list = commentsList.current;
+    if (firstAdded === null || discussion?.nextCursor || !list) return;
+    finalPageFocus.current = null;
+    // Only recover focus lost by removing More, not focus a reader moved elsewhere.
+    const active = document.activeElement;
+    if (active !== document.body && active !== list.closest("dialog")) return;
+    const next = list.children.item(firstAdded) ?? list.lastElementChild;
+    if (next instanceof HTMLElement) next.focus({ preventScroll: true });
+  }, [discussion]);
+
+  useEffect(() => {
+    if (!viewer || !restoreAccountFocus.current) return;
+    restoreAccountFocus.current = false;
+    const link = accountLink.current;
+    const active = document.activeElement;
+    if (link && (active === document.body || active === link.closest("dialog"))) {
+      link.focus({ preventScroll: true });
+    }
+  }, [viewer]);
 
   useEffect(() => {
     const request = new AbortController();
@@ -158,6 +190,10 @@ function DiscussionContent({
     )
       .then(([first, ...rest]) => {
         if (request.signal.aborted || !first) return;
+        if (viewerRetryButton.current && document.activeElement === viewerRetryButton.current) {
+          restoreAccountFocus.current = true;
+        }
+        setViewerFailedFor(null);
         setViewer({
           ...first,
           likedCommentIds: [
@@ -167,19 +203,33 @@ function DiscussionContent({
           ownCommentIds: [...first.ownCommentIds, ...rest.flatMap((item) => item.ownCommentIds)],
         });
       })
-      .catch((failure: Error) => {
-        if (!request.signal.aborted) setError(failure.message);
+      .catch(() => {
+        // Participation details can fail without invalidating the public list.
+        if (!request.signal.aborted) setViewerFailedFor(discussion);
+      })
+      .finally(() => {
+        if (!request.signal.aborted) setViewerRetrying(false);
       });
     return () => request.abort();
-  }, [target, discussion]);
+  }, [target, discussion, viewerRetry]);
+
+  const retryViewer = () => {
+    if (viewerRetrying) return;
+    setViewerRetrying(true);
+    setViewerRetry((attempt) => attempt + 1);
+  };
 
   const retry = () => {
+    setMoreIssue(null);
     void run(async (signal) => {
       setDiscussion(await api<DiscussionRead>(target, {}, undefined, signal));
     });
   };
 
-  async function run(task: (signal: AbortSignal) => Promise<void>) {
+  async function run(
+    task: (signal: AbortSignal) => Promise<void>,
+    showError: (message: string) => void = setError,
+  ) {
     if (operation.current) return;
     const request = new AbortController();
     operation.current = request;
@@ -202,7 +252,7 @@ function DiscussionContent({
           setModeration(null);
           setModerating(false);
         }
-        setError(failure instanceof Error ? failure.message : "通信に失敗しました。");
+        showError(failure instanceof Error ? failure.message : "通信に失敗しました。");
       }
     } finally {
       operation.current = null;
@@ -211,10 +261,15 @@ function DiscussionContent({
   }
 
   function loadMore() {
-    if (!discussion?.nextCursor) return;
+    if (!discussion?.nextCursor || operation.current) return;
     const cursor = discussion.nextCursor;
+    setMoreIssue(null);
     void run(async (signal) => {
       const more = await api<DiscussionRead>(target, { cursor }, undefined, signal);
+      if (signal.aborted) return;
+      if (!more.nextCursor && moreButton.current && document.activeElement === moreButton.current) {
+        finalPageFocus.current = discussion.comments.length;
+      }
       setDiscussion((current) => {
         if (!current || current.nextCursor !== cursor) return current;
         const loadedIds = new Set(current.comments.map(({ id }) => id));
@@ -223,7 +278,7 @@ function DiscussionContent({
           comments: [...current.comments, ...more.comments.filter(({ id }) => !loadedIds.has(id))],
         };
       });
-    });
+    }, (message) => setMoreIssue({ cursor, message }));
   }
 
   function loadReports() {
@@ -323,6 +378,9 @@ function DiscussionContent({
     }
   }
 
+  const pageError = moreIssue?.cursor === discussion?.nextCursor ? moreIssue?.message : undefined;
+  const showViewerError = Boolean(viewerFailedFor && viewerFailedFor === discussion && !error && !pageError && !busy);
+
   return (
     <div className="discussion-content" aria-busy={busy}>
       {error && (
@@ -330,6 +388,19 @@ function DiscussionContent({
           {error}{" "}
           <button type="button" disabled={busy} onClick={retry}>
             再読み込み
+          </button>
+        </p>
+      )}
+      {showViewerError && (
+        <p role="alert">
+          参加状態を確認できませんでした。{" "}
+          <button
+            ref={viewerRetryButton}
+            type="button"
+            aria-disabled={viewerRetrying}
+            onClick={retryViewer}
+          >
+            参加状態を再確認
           </button>
         </p>
       )}
@@ -357,7 +428,7 @@ function DiscussionContent({
           </div>
           {viewer && (
             <p className="discussion-account">
-              <a href={loginHref(anchor, returnTo)}>
+              <a ref={accountLink} href={loginHref(anchor, returnTo)}>
                 {viewer.signedIn ? "アカウント" : "ログインして参加"}
               </a>
             </p>
@@ -382,12 +453,12 @@ function DiscussionContent({
             </form>
           )}
           {!!discussion.comments.length && (
-            <ol className="discussion-comments">
+            <ol ref={commentsList} className="discussion-comments">
               {discussion.comments.map((comment) => {
                 const own = viewer?.ownCommentIds.includes(comment.id);
                 const liked = viewer?.likedCommentIds.includes(comment.id) ?? false;
                 return (
-                  <li key={comment.id}>
+                  <li key={comment.id} tabIndex={-1}>
                     <header>
                       <strong>{comment.authorName}</strong>{" "}
                       <time dateTime={comment.createdAt}>
@@ -494,9 +565,12 @@ function DiscussionContent({
             </ol>
           )}
           {discussion.nextCursor && (
-            <button type="button" disabled={busy} onClick={loadMore}>
-              コメントをさらに表示
-            </button>
+            <div>
+              {pageError && <p role="alert">{pageError}</p>}
+              <button ref={moreButton} type="button" aria-disabled={busy} onClick={loadMore}>
+                {pageError ? "再読み込み" : "コメントをさらに表示"}
+              </button>
+            </div>
           )}
           {viewer?.canModerate && (
             <div className="discussion-moderation">

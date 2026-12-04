@@ -39,7 +39,7 @@ import {
   type LibraryBrowseSelection,
 } from "@/lib/library-browse-state";
 import { filterLibraryBrowse } from "@/lib/library-browse-filter";
-import { toggleBookmark, useLibraryStore } from "./library-store";
+import { setBookmark, useLibraryStore } from "./library-store";
 import { LibraryHub } from "./library-hub";
 import { RecordArtFrame } from "./record-art";
 import { ScreeningEndedBadge, isScreeningEnded } from "@/components/screening-ended";
@@ -78,7 +78,7 @@ function EntryCard({
   bookmarked: boolean;
   ready: boolean;
   beforeOpen: (entry: LibraryEntry) => Promise<(() => RecordReturnContext | null) | undefined>;
-  onBookmark: (id: string) => void;
+  onBookmark: (id: string, active: boolean) => void;
 }) {
   const { go } = useLoadGate();
   const cast = CAST_BY_PATH.get(entry.path);
@@ -155,7 +155,7 @@ function EntryCard({
           disabled={!ready}
           aria-pressed={bookmarked}
           aria-label={`${entry.title}のしおり${bookmarked ? "を解除" : "を保存"}`}
-          onClick={() => onBookmark(entry.id)}
+          onClick={() => onBookmark(entry.id, !bookmarked)}
         >
           {bookmarked ? "保存済み ✓" : "しおり ＋"}
         </button>
@@ -430,7 +430,7 @@ export function LibraryPage({
     openSequenceRef.current += 1;
     void writeBrowse({ ...selection(), scope: next }, false).catch(() => undefined);
   };
-  const onBookmark = (id: string) => {
+  const onBookmark = (id: string, active: boolean) => {
     bookmarkScrollCommitRef.current = true;
     if (scope === "saved") {
       const index = visible.findIndex((entry) => entry.id === id);
@@ -441,7 +441,7 @@ export function LibraryPage({
         ),
       };
     }
-    toggleBookmark(id);
+    setBookmark(id, active);
   };
   useEffect(() => {
     const pending = bookmarkFocusRef.current;
@@ -488,7 +488,7 @@ export function LibraryPage({
             <SideMenuTrigger open={menuOpen} onOpenChange={setMenuOpen} />
           </div>
         </header>
-        <main id="library-main" className="dg-focus-scope">
+        <main id="library-main" className="dg-focus-scope" tabIndex={-1} data-skip-native-target="">
           <section className="library-intro library-hero">
             <div className="library-intro-copy">
               <h1>

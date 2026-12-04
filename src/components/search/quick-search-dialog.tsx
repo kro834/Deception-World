@@ -308,6 +308,8 @@ export default function QuickSearchDialog({
       );
     } else if (event.key === "Enter") {
       event.preventDefault();
+      // The same key held through an IME commit is not a new search.
+      if (event.repeat) return;
       if (query !== trimmed) {
         // The selected option can still belong to the prior query during a deferred render.
         if (query && searchDocuments(SEARCH_DOCUMENTS, query).length) openAllResults(query, true);
