@@ -2271,7 +2271,7 @@ async function phaseE() {
       assert.equal((await state(page)).phase, "closed");
     }
   });
-  await check("E 1440 a form's window keeps its caption, inside the hole", async () => {
+  await check("E 1440 a form's window: a wide card, its caption, centred", async () => {
     const term = page
       .locator('#wa-episode-03 a.wp-term[data-wp-term="form:saga-vinculum"]')
       .first();
@@ -2287,7 +2287,12 @@ async function phaseE() {
       const n = words.getBoundingClientRect();
       const cx = (clip.left + clip.right) / 2;
       const cy = (clip.top + clip.bottom) / 2;
+      const card = document.querySelector(".wp-layer .wp-head-card").getBoundingClientRect();
       return {
+        // A person card's width (210 head px at 0.96); the block (the card
+        // and the caption) on the hole's centre.
+        wide: Math.abs(card.width - 201.6) <= 1,
+        centred: Math.abs((card.top + n.bottom) / 2 - cy) <= 1.5,
         caption: getComputedStyle(name).display,
         text: name.textContent,
         inside:
@@ -2302,7 +2307,13 @@ async function phaseE() {
           clip.width / 2,
       };
     });
-    assert.deepEqual(view, { caption: "block", text: "ヴィンクルムサーガ", inside: true });
+    assert.deepEqual(view, {
+      wide: true,
+      centred: true,
+      caption: "block",
+      text: "ヴィンクルムサーガ",
+      inside: true,
+    });
     await page.keyboard.press("Escape");
     await page.waitForTimeout(500);
   });

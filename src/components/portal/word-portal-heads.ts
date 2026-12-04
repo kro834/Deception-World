@@ -8,6 +8,7 @@
 import { dossierImage } from "@/lib/dossier-images";
 import { pathArt } from "@/lib/record-art";
 import { wordPortalRouteHash, type WordPortalTerm } from "@/lib/word-portal-terms";
+import { FORM_RECORD_IMAGES } from "@/lib/record-form-images";
 import { WORLD_GLOSSARY, WORLD_LOCATIONS } from "@/components/world/world-annex-data";
 
 export type WordPortalHeadArt = { src: string; srcSet?: string; sizes?: string; pos: string };
@@ -41,17 +42,33 @@ const WORLD_TONE = "122 232 255";
 /** A place's or a glossary term's plate and text, or a form's archive picture
  * and name: the site's own data, at once. */
 function plateHead(term: WordPortalHeadTerm): WordPortalHead | undefined {
-  if (term.kind === "form")
-    return term.thumb
-      ? {
-          key: term.key,
-          name: term.name,
-          form: true,
-          art: { src: term.thumb.src, pos: term.thumb.pos },
-          quotes: [],
-          tone: WORLD_TONE,
-        }
-      : undefined;
+  if (term.kind === "form") {
+    if (!term.thumb) return undefined;
+    // A desktop's form card is a person card's width (202 px): the catalogue's
+    // own larger rendition where it has one, for a sharp card at DPR 2. A
+    // phone's card (120 px) keeps the archive's 240 px thumbnail at any
+    // density, as before (the 80 px slot picks it up to DPR 3).
+    const large = FORM_RECORD_IMAGES[term.key.replace(/^form:/, "")]?.variants.find(
+      (variant) => variant.width >= 404,
+    );
+    return {
+      key: term.key,
+      name: term.name,
+      form: true,
+      art: {
+        src: term.thumb.src,
+        pos: term.thumb.pos,
+        ...(large
+          ? {
+              srcSet: `${term.thumb.src} 240w, ${large.path} ${large.width}w`,
+              sizes: "(min-width: 900px) 202px, 80px",
+            }
+          : {}),
+      },
+      quotes: [],
+      tone: WORLD_TONE,
+    };
+  }
   const text =
     term.kind === "place"
       ? WORLD_LOCATIONS.find((place) => place.name === term.name)?.text

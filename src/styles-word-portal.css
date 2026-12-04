@@ -651,6 +651,25 @@
   display: none;
 }
 
+/* A desktop's form card is a person card's width (210 head px, 202 on
+   screen), at the thumbnail's own 3:4; the caption under it; the window's
+   centre is the block's middle (108 to 388, then the 10 px gap and the 25 px
+   caption: 265), the orbit round the card. */
+.wp-layer[data-wp-mode="desk"] .wp-head.is-form .wp-head-card {
+  width: 210px;
+  height: 280px;
+}
+
+.wp-layer[data-wp-mode="desk"] .wp-head.is-form :is(.wp-head-focus, .wp-head-orbit) {
+  top: 265px;
+}
+
+.wp-layer[data-wp-mode="desk"] .wp-head.is-form .wp-head-orbit.is-inner {
+  width: 392px;
+  height: 392px;
+  margin: -196px 0 0 -196px;
+}
+
 /* Positioned, so it is drawn over the record's ground. */
 .wp-head-form {
   position: relative;
