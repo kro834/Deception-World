@@ -1,7 +1,7 @@
 import { forwardRef, memo, useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { startTransition } from "react";
 import { animateSelectionArrival } from "@/lib/selection-arrival.js";
-import { useRouterState } from "@tanstack/react-router";
+import { useRouter, useRouterState } from "@tanstack/react-router";
 import { bootLiquidGlassAfterPaint, scheduleLiquidGlassBoot } from "@/lib/liquid/boot-after-paint";
 import { MANAGER_ASSETS, WORLD_ENTER_ASSETS } from "@/lib/asset-loader";
 import { GuardedLink, useLoadGate } from "@/components/load-gate";
@@ -549,3 +549,8 @@ const EPISODES: EpisodeRecord[] = [
   },
   {
     no: "04",
+    title: "癒えぬ傷を負った者共",
+    src: "/episode-04-kill.jpeg",
+    pos: "50% 16%",
+    alt: "黒い衣装の人物が崩壊した街に立つEP4のサムネイル",
+    pickups: [

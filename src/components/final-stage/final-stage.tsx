@@ -505,6 +505,12 @@ export function FinalStage() {
     return bindRail(rail, RR_FORM_ORDER, setForm);
   }, []);
 
+  // The ring's portraits choose a person without touching the rail: move the
+  // rail's lens after React commits aria-selected (the Rexonance page's F57).
+  useEffect(() => {
+    castTabsRef.current?.dispatchEvent(new Event("liquidrelayout"));
+  }, [castIndex]);
+
   // A swap is opaque from its first frame (styles-final-stage-lamplight.css),
   // so the next portrait or stage art must already be decoded when a tab is
   // chosen, or the figure's ground shows for a frame and reads as a flash.
@@ -885,6 +891,12 @@ export function FinalStage() {
               to="/far-from-saga"
               hash="top"
               assets={FAR_FROM_SAGA_ENTER_ASSETS}
+              // The modal record sits in the top layer, over the load cover
+              // and the door's call: close it first, as the World's pickups do.
+              beforeNavigate={() => {
+                const record = document.getElementById("far-from-saga-pickup");
+                if (record instanceof HTMLDialogElement && record.open) record.close();
+              }}
               aria-label="ファーフロムサーガの特設サイトを開く"
             >
               <span>特設サイトを開く</span>

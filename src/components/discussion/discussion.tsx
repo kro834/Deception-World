@@ -773,13 +773,25 @@ export function DiscussionDialog({
       ),
     );
     if (!controls.length) return;
-    const active = controls.indexOf(document.activeElement as HTMLElement);
-    const next =
+    const focused = document.activeElement;
+    const active = controls.indexOf(focused as HTMLElement);
+    let next =
       active < 0
         ? event.shiftKey
           ? controls.at(-1)
           : controls[0]
         : controls[(active + (event.shiftKey ? -1 : 1) + controls.length) % controls.length];
+    // Focus inside the dialog on something that is not one of the controls
+    // (a comment, which takes focus after an edit) moves on from where it
+    // is, as the browser's own order would: the next control after it, or
+    // the last one before it (wrapping round).
+    if (active < 0 && focused && focused !== event.currentTarget && event.currentTarget.contains(focused)) {
+      const after = controls.findIndex(
+        (control) => focused.compareDocumentPosition(control) & Node.DOCUMENT_POSITION_FOLLOWING,
+      );
+      const at = after < 0 ? controls.length : after;
+      next = event.shiftKey ? (controls[at - 1] ?? controls.at(-1)) : (controls[at] ?? controls[0]);
+    }
     event.preventDefault();
     next?.focus();
   };
