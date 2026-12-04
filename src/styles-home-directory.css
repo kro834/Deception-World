@@ -199,6 +199,10 @@
   grid-template: minmax(0, 1fr) / minmax(0, 1fr);
   aspect-ratio: 16 / 10;
   min-height: 150px;
+  /* With the ratio and the 150px floor a tile took 240px whatever its
+     column, so under ~800px the three ran into each other (8px at the iPad
+     mini's 744, 32px on a sideways iPhone SE) and the last one past the row. */
+  justify-self: stretch;
   border: 0;
   border-radius: 20px;
   background: #070c13;
