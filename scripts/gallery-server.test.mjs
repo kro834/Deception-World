@@ -14,6 +14,8 @@ import {
 } from "../src/lib/gallery-safety.server.ts";
 import {
   galleryEnvironment,
+  galleryClient,
+  galleryPosts,
   galleryRoute,
   getGalleryConfig,
   getGallery,
@@ -375,7 +377,7 @@ test("public GET retains all 1113 titles beyond the default Supabase response ca
         getGallery(new Request("https://gallery.example/api/gallery")),
       );
       assert.equal(reread.status, 200);
-      assert.equal(signRequests, 1);
+      assert.equal(signRequests, 2, "one 1000-path batch each for originals and delivery images; reread reuses all URLs");
       const actualNow = Date.now;
       try {
         Date.now = () => actualNow() + 15 * 60 * 1000 + 1;
@@ -383,12 +385,41 @@ test("public GET retains all 1113 titles beyond the default Supabase response ca
           getGallery(new Request("https://gallery.example/api/gallery")),
         );
         assert.equal(refreshed.status, 200);
-        assert.equal(signRequests, 2);
+        assert.equal(signRequests, 4, "all signed URL batches refresh after expiry");
       } finally {
         Date.now = actualNow;
       }
     },
   );
+});
+
+test("slow optional Storage signatures share one network deadline and preserve signed originals", async () => {
+  const rows = Array.from({length: 205}, (_, i) => ({
+    object_path: `slow-signature-${i}.png`, width: 2200, height: 1100,
+  }));
+  const optionalSignals = [];
+  await withMockSupabase(async (_url, init) => {
+    const {paths} = JSON.parse(init.body);
+    if (paths[0].startsWith("delivery-v1/")) {
+      optionalSignals.push(init.signal);
+      return new Promise((_resolve, reject) => {
+        // An abort signal's timer is unref'd. Keep this simulated socket alive.
+        const timer = setTimeout(() => reject(Error("deadline missing")), 8000);
+        init.signal.addEventListener("abort", () => {
+          clearTimeout(timer);
+          reject(init.signal.reason);
+        }, {once: true});
+      });
+    }
+    return Response.json(paths.map(path => ({path, signedURL: `/object/sign/gallery-images/${path}?token=fixture`, error: null})));
+  }, async () => {
+    const result = await galleryPosts(await galleryClient(), rows, null);
+    assert.equal(optionalSignals.length, 2);
+    assert.equal(optionalSignals[0], optionalSignals[1]);
+    assert.ok(optionalSignals.every(signal => signal.aborted));
+    assert.equal(result.length, rows.length);
+    assert.ok(result.every(post => post.url && post.variants.length === 0));
+  });
 });
 
 test("protected routes reject guest, legacy-only and invalid sessions before calling Supabase Auth or mutations", async (t) => {
@@ -562,6 +593,7 @@ test("signed staging upload initializes with metadata only and finalizes the exa
   let postRow;
   let signedPath;
   let finalBytes;
+  let derivativeBytes;
   let finishedUpload = false;
   let stageDownloads = 0;
   let prepareCalls = 0;
@@ -622,6 +654,11 @@ test("signed staging upload initializes with metadata only and finalizes the exa
         stageDownloads++;
         return new Response(image, { headers: { "content-type": "image/png" } });
       }
+      if (url.pathname === `/storage/v1/object/gallery-images/delivery-v1/${uploadId}.png/32.webp`) {
+        assert.equal(finishedUpload, true);
+        derivativeBytes = Buffer.from(await new Response(init.body).arrayBuffer());
+        return Response.json({ Key: "delivery" });
+      }
       if (url.pathname === `/storage/v1/object/gallery-images/${uploadId}.png`) {
         finalBytes = Buffer.from(await new Response(init.body).arrayBuffer());
         return Response.json({ Key: `${uploadId}.png` });
@@ -665,6 +702,8 @@ test("signed staging upload initializes with metadata only and finalizes the exa
       assert.equal(completed.status, 201, await completed.clone().text());
       const result = await completed.json();
       assert.equal(result.post.url, `https://gallery-test.supabase.co/storage/v1/object/sign/gallery-images/${body.uploadId}.png?token=final-test`);
+      assert.deepEqual(result.post.variants.map(({width}) => width), [32]);
+      assert.equal((await sharp(derivativeBytes).metadata()).format, "webp");
       assert.equal(result.post.width, 32);
       assert.equal(result.post.height, 24);
       assert.equal(postRow.object_path, `${body.uploadId}.png`);

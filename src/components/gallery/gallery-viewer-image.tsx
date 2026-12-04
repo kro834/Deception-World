@@ -38,10 +38,12 @@ export function GalleryViewerImage({
   work,
   navigationDisabled,
   onMove,
+  onRefreshSignedSource,
 }: {
   work: GalleryCollectionArtwork;
   navigationDisabled: boolean;
   onMove: (step: number) => void;
+  onRefreshSignedSource?: () => Promise<boolean> | undefined;
 }) {
   const [fullStatus, setFullStatus] = useState<GalleryImageLoadStatus>("loading");
   const [mediumStatus, setMediumStatus] = useState<GalleryImageLoadStatus>("loading");
@@ -54,11 +56,20 @@ export function GalleryViewerImage({
   const [detailViewport, setDetailViewport] = useState<GalleryImageViewport | null>(null);
   const [nativeReady, setNativeReady] = useState(() => galleryNativeIsReady(work.full));
   const [detailFull, setDetailFull] = useState(false);
+  const [failedCommunityFits, setFailedCommunityFits] = useState<string[]>([]);
+  const isCommunity = work.category === "community";
   const fitSourceRef = useRef(work.medium);
+  const fittedCommunitySource = isCommunity
+    ? (work.communityVariants
+        ?.slice()
+        .reverse()
+        .find(({ url }) => !failedCommunityFits.includes(url))?.url ?? work.full)
+    : work.medium;
   const useFullDetail = useCallback(() => setDetailFull(true), []);
-  const zoomSource = nativeReady
-    ? work.full
-    : galleryZoomSource(work, fitWidth ?? work.width, pixelRatio);
+  const zoomSource =
+    isCommunity || nativeReady
+      ? work.full
+      : galleryZoomSource(work, fitWidth ?? work.width, pixelRatio);
   const tiled =
     work.id === GALLERY_DETAIL.id && zoomSource === work.full && !nativeReady && !detailFull;
   const imageRef = useRef<HTMLImageElement>(null);
@@ -66,11 +77,15 @@ export function GalleryViewerImage({
   const zoomRef = useRef<HTMLButtonElement>(null);
   const retryRef = useRef<HTMLButtonElement>(null);
   const retryFocusRef = useRef(false);
+  const refreshedAfterFailureRef = useRef(false);
   const viewportRef = useRef<HTMLDivElement>(null);
   const viewingPositionRef = useRef<GalleryImageViewport | null>(null);
   const wasZoomedRef = useRef(false);
   const touchRef = useRef<{ x: number; y: number; at: number } | null>(null);
-  const hasSeparateMedium = work.medium !== work.full;
+  const fallbackSource = isCommunity && zoomed ? fitSourceRef.current : work.medium;
+  const hasSeparateMedium = isCommunity
+    ? zoomed && fallbackSource !== work.full
+    : fallbackSource !== work.full;
   // Zoom is only enabled after the fitted candidate loaded. Reuse its exact URL
   // while detail loads; reserve the standard image for actual failure/retry.
   const holdFittedFrame =
@@ -89,10 +104,10 @@ export function GalleryViewerImage({
     mediumStatus,
     zoomed,
     work.preview,
-    work.medium,
+    isCommunity ? fittedCommunitySource : work.medium,
   );
   const zoomTarget = tiled ? fitSourceRef.current : zoomSource;
-  const activeSource = zoomed ? zoomTarget : work.medium;
+  const activeSource = zoomed ? zoomTarget : fittedCommunitySource;
   const source = fitWidth ? galleryImageRetrySource(activeSource, attempt) : undefined;
   const responsiveSources = (work.fullSrcSet ?? work.srcSet)
     .split(",")
@@ -102,7 +117,7 @@ export function GalleryViewerImage({
       return `${galleryImageRetrySource(path, attempt)} ${descriptor}`;
     })
     .join(", ");
-  const mediumSource = galleryImageRetrySource(work.medium, mediumAttempt);
+  const mediumSource = galleryImageRetrySource(fallbackSource, mediumAttempt);
 
   const retry = () => {
     // Both error controls disappear during a retry. Keep keyboard focus inside
@@ -110,6 +125,10 @@ export function GalleryViewerImage({
     retryFocusRef.current = true;
     viewportRef.current?.focus({ preventScroll: true });
     setFullStatus("loading");
+    if (isCommunity) {
+      setFailedCommunityFits([]);
+      void onRefreshSignedSource?.();
+    }
     setAttempt((current) => current + 1);
     if (mediumStatus === "error") {
       setMediumStatus("loading");
@@ -365,7 +384,7 @@ export function GalleryViewerImage({
             data-ready={fullStatus === "ready"}
             ref={imageRef}
             src={source}
-            srcSet={zoomed || !fitWidth ? undefined : responsiveSources}
+            srcSet={isCommunity || zoomed || !fitWidth ? undefined : responsiveSources}
             sizes={
               zoomed
                 ? undefined
@@ -384,9 +403,21 @@ export function GalleryViewerImage({
               setFullStatus("ready");
               const loaded = event.currentTarget.currentSrc;
               if (!zoomed) fitSourceRef.current = loaded || work.medium;
-              if (rememberGalleryNativeLoad(work.full, loaded)) setNativeReady(true);
+              if (!isCommunity && rememberGalleryNativeLoad(work.full, loaded))
+                setNativeReady(true);
             }}
-            onError={() => setFullStatus("error")}
+            onError={() => {
+              if (isCommunity && !zoomed && activeSource !== work.full) {
+                setFullStatus("loading");
+                setFailedCommunityFits((failed) => [...failed, activeSource]);
+              } else {
+                setFullStatus("error");
+                if (isCommunity && !refreshedAfterFailureRef.current) {
+                  refreshedAfterFailureRef.current = true;
+                  void onRefreshSignedSource?.();
+                }
+              }
+            }}
           />
           {zoomed && tiled && detailViewport && (
             <GalleryDetailTiles viewport={detailViewport} onFallback={useFullDetail} />
@@ -420,7 +451,7 @@ export function GalleryViewerImage({
             <button type="button" className="gallery-viewer-close" ref={retryRef} onClick={retry}>
               再読み込み
             </button>
-            <a href={work.medium} target="_blank" rel="noreferrer">
+            <a href={isCommunity ? work.full : work.medium} target="_blank" rel="noreferrer">
               画像を別のタブで開く
             </a>
           </div>

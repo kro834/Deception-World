@@ -184,7 +184,10 @@ test("viewer exposes dialog names, keyboard dismissal, live position, and image 
   assert.match(component, /aria-labelledby=\{selected \? "gallery-viewer-title" : undefined\}/);
   assert.match(component, /onCancel=\{/);
   assert.match(component, /aria-live="polite"/);
-  assert.match(viewerImage, /onError=\{\(\) => setFullStatus\("error"\)\}/);
+  assert.match(
+    viewerImage,
+    /onError=\{\(\) => \{\s*if \(isCommunity && !zoomed && activeSource !== work\.full\) \{[\s\S]*?setFailedCommunityFits\([\s\S]*?\} else \{\s*setFullStatus\("error"\)/,
+  );
   assert.match(viewerImage, /work\.medium/);
   assert.match(viewerImage, /再読み込み/);
   assert.match(viewerImage, /2倍で鑑賞/);

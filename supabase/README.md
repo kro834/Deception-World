@@ -135,3 +135,14 @@ Run `node --test scripts/gallery-server.test.mjs scripts/gallery-title-editing.t
 version history, ownership, quotas and request validation with an isolated
 Postgres-compatible database. These tests do not establish live Supabase/Vercel
 provisioning; verify anonymous session creation and the shared flow after configuration.
+
+### 既存のギャラリー投稿に配信用画像を用意する
+
+サーバー用の Supabase 環境変数を設定した管理端末で、Node.js 24 を使って次のコマンドを実行します。新規投稿時は同じ派生画像を自動生成します。Vercel では確定直後に生成を開始し、350ms を超える場合は `waitUntil` で続行します。停止・障害で生成が途切れた場合も原本を表示でき、下記の手順で派生画像を再作成できます。
+
+```sh
+node scripts/backfill-gallery-variants.mjs --after=0 --limit=25
+node scripts/backfill-gallery-variants.mjs --after=0 --limit=25 --apply
+```
+
+先頭のコマンドは対象の確認だけを行います。`--apply` を付けると確定済みの原本を読み、未作成の WebP を非公開の `gallery-images/delivery-v1/` に保存します。出力の `nextAfter` を次の `--after` に指定し、`examined` が 0 になるまで進めます。`failedSequences` がある場合は同じ範囲を再実行できます。復元用の削除済み投稿も対象です。公開・削除状態と原本には変更を加えません。派生画像は原本・一時予約の上限とは別に管理する配信用キャッシュです。各作品の派生画像の合計は原本サイズ（下限 4 KiB、上限 2 MiB）までです。全作品合計では、500 MiB の原本に最大 1000 件分の下限を加えた 504 MiB 未満に収まります。サイズ制限で候補を省略した作品は `--apply` の `budgetLimited` に記録されます。この場合は同じ範囲を再実行せず次のページに進めます。掲載後は各画像の署名付き URL で配信し、欠落した候補は最大 60 秒後に再照会します。

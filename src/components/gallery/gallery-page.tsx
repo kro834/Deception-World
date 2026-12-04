@@ -58,6 +58,7 @@ import {
 import { filterGalleryArtworks } from "./gallery-discovery";
 import { GalleryCurtain } from "./gallery-curtain";
 import { GalleryViewerImage } from "./gallery-viewer-image";
+import { GalleryCommunityImage } from "./gallery-community-image";
 import { availableGalleryDeck, shuffleGalleryDeck } from "./gallery-shuffle";
 import { GalleryShareControl } from "./gallery-share-control";
 import { GallerySearchControls } from "./gallery-search-controls";
@@ -1307,7 +1308,25 @@ export function GalleryPage() {
                         onClick={() => previewArtwork(item.id)}
                         aria-label={`${numberFor(item)}をプレビュー`}
                       >
-                        <img src={item.preview} alt="" width={64} height={64} loading="lazy" decoding="async" />
+                        {item.category === "community" ? (
+                          <GalleryCommunityImage
+                            work={item}
+                            alt=""
+                            width={64}
+                            height={64}
+                            loading="lazy"
+                            decoding="async"
+                          />
+                        ) : (
+                          <img
+                            src={item.preview}
+                            alt=""
+                            width={64}
+                            height={64}
+                            loading="lazy"
+                            decoding="async"
+                          />
+                        )}
                         <span>{numberFor(item)}</span>
                       </button>
                     );
@@ -1321,21 +1340,33 @@ export function GalleryPage() {
                 print.id === featured.id && imageSelectionReady && !waitingForFeaturedPost
                   ? discussionGalleryTarget(print.id)
                   : null;
-              const image = (
-                <img
-                  src={print.medium}
-                  srcSet={print.fullSrcSet ?? print.srcSet}
-                  sizes={galleryStageSizes(print.width, print.height)}
-                  alt={print.alt}
-                  width={print.width}
-                  height={print.height}
-                  fetchPriority={print.id === featured.id ? "high" : "low"}
-                  decoding="async"
-                  onLoad={(event) =>
-                    rememberGalleryNativeLoad(print.full, event.currentTarget.currentSrc)
-                  }
-                />
-              );
+              const image =
+                print.category === "community" ? (
+                  <GalleryCommunityImage
+                    work={print}
+                    responsive
+                    sizes={galleryStageSizes(print.width, print.height)}
+                    alt={print.alt}
+                    width={print.width}
+                    height={print.height}
+                    fetchPriority={print.id === featured.id ? "high" : "low"}
+                    decoding="async"
+                  />
+                ) : (
+                  <img
+                    src={print.medium}
+                    srcSet={print.fullSrcSet ?? print.srcSet}
+                    sizes={galleryStageSizes(print.width, print.height)}
+                    alt={print.alt}
+                    width={print.width}
+                    height={print.height}
+                    fetchPriority={print.id === featured.id ? "high" : "low"}
+                    decoding="async"
+                    onLoad={(event) =>
+                      rememberGalleryNativeLoad(print.full, event.currentTarget.currentSrc)
+                    }
+                  />
+                );
               return (
                 <>
                   <a
@@ -1606,16 +1637,29 @@ export function GalleryPage() {
                   aria-controls="gallery-viewer"
                 >
                   <span className="gallery-work-frame">
-                    <img
-                      src={work.thumb}
-                      srcSet={work.srcSet}
-                      {...galleryGridImage(display.preferences.density, work.width, work.height)}
-                      alt={work.alt}
-                      width={work.width}
-                      height={work.height}
-                      loading="lazy"
-                      decoding="async"
-                    />
+                    {work.category === "community" ? (
+                      <GalleryCommunityImage
+                        work={work}
+                        responsive
+                        {...galleryGridImage(display.preferences.density, work.width, work.height)}
+                        alt={work.alt}
+                        width={work.width}
+                        height={work.height}
+                        loading="lazy"
+                        decoding="async"
+                      />
+                    ) : (
+                      <img
+                        src={work.thumb}
+                        srcSet={work.srcSet}
+                        {...galleryGridImage(display.preferences.density, work.width, work.height)}
+                        alt={work.alt}
+                        width={work.width}
+                        height={work.height}
+                        loading="lazy"
+                        decoding="async"
+                      />
+                    )}
                   </span>
                   <span className="gallery-work-hint" aria-hidden="true">
                     {/* Owner (2026-11-26): a magnifier replaces the visible 拡大して鑑賞;
@@ -2191,6 +2235,7 @@ export function GalleryPage() {
                   editing || confirmDelete || communityBusy || viewerWorks.length < 2
                 }
                 onMove={moveWork}
+                onRefreshSignedSource={() => communityReloadRef.current?.()}
               />
               {selectedDiscussionTarget && !editing && !confirmDelete && !communityBusy && (
                 <ImageDiscussion
