@@ -1391,7 +1391,7 @@ function ZeusButton({
   const avoidCriticalControls = useCallback(
     (
       preferred: { x: number; y: number },
-      report?: { entrance: number; crowded: boolean },
+      report?: { entrance: number; crowded: boolean; waits: boolean },
       docked = false,
     ) => {
       const button = buttonRef.current;
@@ -1544,7 +1544,7 @@ function ZeusButton({
       );
       const words = droppedHere.current ? [] : readAvoidText(button, wordZones, pageEnd);
       // Words still arriving under these spots: look again once they rest.
-      if (report && !droppedHere.current && !button.closest("dialog")) {
+      if (report?.waits && !droppedHere.current && !button.closest("dialog")) {
         report.entrance = readEntrance(button, wordZones);
       }
       const coveredWords = (candidateRect: ZeusRect, room = ZEUS_TEXT_GAP) =>
@@ -1679,7 +1679,10 @@ function ZeusButton({
         viewport.offsetTop + next.y * viewport.height,
         bounds,
       );
-      const report = { entrance: 0, crowded: false };
+      // Only a hand-off waits for words still arriving (below), so only a
+      // hand-off looks for them: an arrival, a resize or a resume places at
+      // once and does not walk the page's animations for nothing.
+      const report = { entrance: 0, crowded: false, waits: relocate && !dock };
       // A sheet's dock, until the reader moves the button there (a drop
       // saves a new position object; the portal remounts it per surface).
       // The band is kept free for it, so it is not searched: the rows that
