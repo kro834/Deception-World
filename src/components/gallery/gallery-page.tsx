@@ -1297,7 +1297,7 @@ export function GalleryPage() {
                         onClick={() => previewArtwork(item.id)}
                         aria-label={`${numberFor(item)}をプレビュー`}
                       >
-                        <img src={item.preview} alt="" width={64} height={64} loading="lazy" />
+                        <img src={item.preview} alt="" width={64} height={64} loading="lazy" decoding="async" />
                         <span>{numberFor(item)}</span>
                       </button>
                     );
