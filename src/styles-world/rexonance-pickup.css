@@ -671,8 +671,33 @@
   }
 }
 
-.rexonance-weapon-grid figure.is-wide {
+.rexonance-weapon-grid figure.is-wide,
+.rexonance-weapon-grid figure.is-strip {
   grid-column: 1 / -1;
+}
+
+/* A panorama (the テルサークセイバー photo, 2172 x 457) takes a full row at its
+   own ratio: no letterbox, no crop, and the box is reserved before it loads. */
+.rexonance-weapon-grid figure.is-strip {
+  contain-intrinsic-size: 960px 262px;
+}
+
+.rexonance-weapon-grid figure.is-strip > div {
+  min-height: 0;
+  aspect-ratio: 2172 / 457;
+}
+
+.rexonance-weapon-grid figure.is-strip img {
+  min-height: 0;
+  aspect-ratio: 2172 / 457;
+  object-fit: cover;
+}
+
+/* A caption with no EN line (the owner's name only) centres its name on the
+   same line as the counter. */
+.rexonance-weapon-grid figcaption.is-plain b {
+  grid-row: 1 / 3;
+  align-self: center;
 }
 
 .rexonance-weapon-grid figure > div {
@@ -1350,7 +1375,8 @@
     grid-template-columns: 1fr;
   }
 
-  .rexonance-weapon-grid figure.is-wide {
+  .rexonance-weapon-grid figure.is-wide,
+  .rexonance-weapon-grid figure.is-strip {
     grid-column: auto;
   }
 

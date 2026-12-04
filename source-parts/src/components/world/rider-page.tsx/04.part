@@ -1,3 +1,6 @@
+            tone: "#3f8cff",
+            body: "カスタムアーマーに水を吸収・貯蔵し、高水圧のレーザーや弾丸として射出するほか、優れた防水機能を発揮する。また、カスタムゲイムラインを風力へ変換することで、周囲の空気を軽度に操作することも可能。",
+          },
           {
             name: "マシーナリー",
             group: "テクノロム（文明技術）",
@@ -409,5 +412,3 @@ export function RiderPage({ id }: { id: string }) {
           <div className="rider-archive-civilian-visual">
             <img
               src={rider.civilianImg}
-              srcSet={
-                rider.id === "over-zeztz"

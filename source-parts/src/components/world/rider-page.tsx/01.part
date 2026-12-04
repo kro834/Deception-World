@@ -41,7 +41,7 @@ type RiderDossierForm = {
   abilities?: { name: string; body: string; group?: string; tone?: string }[];
   arsenal?: { name: string; body: string }[];
   finishers?: { name: string; body: string }[];
-  weaponGallery?: { img: string; pos?: string; name: string; label: string }[];
+  weaponGallery?: { img: string; pos?: string; name: string; label?: string; strip?: boolean }[];
 };
 
 type RiderDossier = {
@@ -295,6 +295,14 @@ export const RIDER_DOSSIERS: RiderDossier[] = [
             name: "ユナイトエッジ　ランサーモード",
             label: "UNITE EDGE / LANCER MODE",
           },
+          {
+            // The owner's own picture and name (2026-12-04): a panorama, so it
+            // takes its own full row at its native ratio. No EN label.
+            img: "/weapon-telsark-saber.jpeg",
+            pos: "50% 50%",
+            name: "テルサークセイバー",
+            strip: true,
+          },
         ],
       },
     ],
@@ -404,9 +412,3 @@ export const RIDER_DOSSIERS: RiderDossier[] = [
       {
         no: "03",
         kicker: "外見と戦闘",
-        title: "生身でも、この世界で最強とされる。",
-        body: [
-          "黒く染めた髪、淡い蒼の瞳、長い耳を持ち、白いコートを好む。反射神経、空間認識、情報処理に秀で、初手の必殺技と欺瞞を織り交ぜる。",
-        ],
-      },
-    ],

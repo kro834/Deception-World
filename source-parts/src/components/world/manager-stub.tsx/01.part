@@ -47,7 +47,7 @@ export type RiderForm = {
   theme?: FormTheme;
   /** A second supplied visual for the record's own figure (the card keeps img). */
   recordImg?: string;
-  weaponGallery?: { img: string; pos?: string; name: string; label: string }[];
+  weaponGallery?: { img: string; pos?: string; name: string; label?: string; strip?: boolean }[];
 };
 
 type Profile = {
@@ -449,3 +449,6 @@ export function FormPickup({ rider: record, id }: { rider: RiderForm; id?: strin
                   className={`form-pickup-overview${
                     overview.length === 1 && [...overview[0]].length <= 12 ? " is-motto" : ""
                   }`}
+                  aria-label="フォーム概要"
+                >
+                  <div>

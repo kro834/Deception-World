@@ -49,6 +49,7 @@ const assets = [
   "weapon-axis-raker-mark-vii-arcs.jpeg",
   "weapon-axis-raker-mark-vii-launcher.jpeg",
   "weapon-unite-edge-lancer.jpeg",
+  "weapon-telsark-saber.jpeg",
 ];
 
 test("Saga keeps Extreme and Rexonance as two dedicated pickup records", () => {
@@ -82,9 +83,26 @@ test("all supplied Rexonance and linked-armament assets are present and mapped",
     "アクシスレイカー・マークⅦ　アークスモード",
     "アクシスレイカー・マークⅦ　ランチャーモード",
     "ユナイトエッジ　ランサーモード",
+    "テルサークセイバー",
   ]) {
     assert.ok(riderPage.includes(label), label);
   }
+});
+
+test("the テルサークセイバー entry is the sixth, carries no EN label, and the gallery renders a label only when given", () => {
+  const saber = riderPage.match(/\{[^{}]*weapon-telsark-saber\.jpeg[^{}]*\}/u)?.[0] ?? "";
+  assert.match(saber, /name: "テルサークセイバー"/);
+  assert.match(saber, /strip: true/);
+  assert.doesNotMatch(saber, /label:/);
+  assert.ok(
+    riderPage.indexOf("weapon-unite-edge-lancer.jpeg") < riderPage.indexOf("weapon-telsark-saber.jpeg"),
+    "the saber follows the five siblings",
+  );
+  for (const source of [riderPage, pickup]) {
+    assert.match(source, /label\?: string/);
+  }
+  assert.match(pickup, /weapon\.label \? <small>\{weapon\.label\}<\/small> : null/);
+  assert.match(styles, /\.rexonance-weapon-grid figure\.is-strip > div \{[^}]*aspect-ratio: 2172 \/ 457/);
 });
 
 test("Eight Riders uses the supplied Rexonance portrait for Saga", () => {

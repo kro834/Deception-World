@@ -47,7 +47,7 @@ export type RiderForm = {
   theme?: FormTheme;
   /** A second supplied visual for the record's own figure (the card keeps img). */
   recordImg?: string;
-  weaponGallery?: { img: string; pos?: string; name: string; label: string }[];
+  weaponGallery?: { img: string; pos?: string; name: string; label?: string; strip?: boolean }[];
 };
 
 type Profile = {
@@ -557,31 +557,38 @@ export function FormPickup({ rider: record, id }: { rider: RiderForm; id?: strin
                 <h3>共鳴武装群</h3>
               </header>
               <div className="rexonance-weapon-grid">
-                {weaponGallery.map((weapon, index) => (
-                  <figure
-                    key={weapon.name}
-                    className={index === weaponGallery.length - 1 ? "is-wide" : undefined}
-                  >
-                    <div>
-                      <img
-                        src={weapon.img}
-                        {...dossierImage(weapon.img)}
-                        alt={`${weapon.name}の武装ビジュアル`}
-                        style={{ objectPosition: weapon.pos ?? "50% 50%" }}
-                        decoding="async"
-                        loading="lazy"
-                        fetchPriority="low"
-                      />
-                    </div>
-                    <figcaption>
-                      <small>{weapon.label}</small>
-                      <b>
-                        <DisplayName value={weapon.name} />
-                      </b>
-                      <span aria-hidden="true">{String(index + 1).padStart(2, "0")}</span>
-                    </figcaption>
-                  </figure>
-                ))}
+                {weaponGallery.map((weapon, index) => {
+                  // Pictures pair up two to a row; an odd one out at the end of the
+                  // pairs takes the full row, and a panorama (strip) always does.
+                  const pairs = weaponGallery.filter((item) => !item.strip);
+                  const wide =
+                    !weapon.strip && pairs.length % 2 === 1 && weapon === pairs[pairs.length - 1];
+                  return (
+                    <figure
+                      key={weapon.name}
+                      className={weapon.strip ? "is-strip" : wide ? "is-wide" : undefined}
+                    >
+                      <div>
+                        <img
+                          src={weapon.img}
+                          {...dossierImage(weapon.img)}
+                          alt={`${weapon.name}の武装ビジュアル`}
+                          style={{ objectPosition: weapon.pos ?? "50% 50%" }}
+                          decoding="async"
+                          loading="lazy"
+                          fetchPriority="low"
+                        />
+                      </div>
+                      <figcaption className={weapon.label ? undefined : "is-plain"}>
+                        {weapon.label ? <small>{weapon.label}</small> : null}
+                        <b>
+                          <DisplayName value={weapon.name} />
+                        </b>
+                        <span aria-hidden="true">{String(index + 1).padStart(2, "0")}</span>
+                      </figcaption>
+                    </figure>
+                  );
+                })}
               </div>
             </section>
           ) : null}

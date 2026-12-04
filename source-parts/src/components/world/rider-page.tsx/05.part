@@ -1,3 +1,5 @@
+              srcSet={
+                rider.id === "over-zeztz"
                   ? "/character-james-20260829.webp"
                   : dossierImage(rider.civilianImg).srcSet
               }
