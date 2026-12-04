@@ -76,8 +76,16 @@ for (let y = 0; y < MASK_H; y++) {
     // Both tips belong to the physical crown. Seat them with the visor so a
     // radial texture front cannot leave isolated arcs above the helmet.
     const crown = (1 - smooth(0.11, 0.155, dx)) * (1 - smooth(0.11, 0.175, fy));
-    const center = mix(mix(0.3 + 0.39 * Math.min(1, reach), 0.49, peripheral), 0.55, crown);
-    const radius = mix(mix(0.095, 0.037, peripheral), 0.032, crown);
+    const shoulder = (1 - smooth(0.043, 0.104, Math.abs(fy - 0.211))) * smooth(0.065, 0.12, dx);
+    const belt = (1 - smooth(0.02, 0.046, Math.abs(fy - 0.4))) * (1 - smooth(0.145, 0.2, dx));
+    // Light crosses the shoulder fan along the blade and the belt along its
+    // bezel. The short local blend leaves one readable plate at a time.
+    const bodyTime = mix(0.3 + 0.39 * Math.min(1, reach), 0.49, peripheral);
+    const shoulderTime = mix(bodyTime, 0.365 + 0.13 * smooth(0.15, 0.42, dx), shoulder);
+    const beltTime = mix(shoulderTime, 0.36 + 0.105 * smooth(0.015, 0.153, dx), belt);
+    const center = mix(beltTime, 0.55, crown);
+    const bodyRadius = mix(0.073, 0.034, peripheral);
+    const radius = mix(mix(mix(bodyRadius, 0.032, shoulder), 0.028, belt), 0.03, crown);
     const index = y * MASK_W + x;
     starts[index] = center - radius;
     spans[index] = 1 / (2 * radius);
@@ -136,20 +144,76 @@ function add(tri: Tri) {
     last,
   });
 }
+// A shoulder socket is circular even while the blades around it pivot.
+// Keep a small ring of material tied to its moving centre. The visor and
+// the belt's reactor have their own supports by the same registration.
+type Socket = { radius: number; scaleX: number; scaleY: number };
+const sockets = new Map<number, Socket>([
+  [4 * columns + 3, { radius: 46, scaleX: 0.91, scaleY: 0.91 }],
+  [4 * columns + 7, { radius: 46, scaleX: 0.91, scaleY: 0.91 }],
+  [2 * columns + 5, { radius: 36, scaleX: 0.94, scaleY: 1.02 }],
+  [7 * columns + 5, { radius: 38, scaleX: 1.22, scaleY: 0.79 }],
+]);
+const supports = new Map<number, number>();
+const gridVertices = maxPoints.length;
+function support(center: number, neighbour: number, socket: Socket) {
+  const key = center * gridVertices + neighbour;
+  const found = supports.get(key);
+  if (found !== undefined) return found;
+  const [x, y] = maxPoints[center];
+  const dx = maxPoints[neighbour][0] - x;
+  const dy = maxPoints[neighbour][1] - y;
+  const ratio = Math.min(0.56, socket.radius / Math.hypot(dx, dy));
+  const i = maxPoints.length;
+  maxPoints.push([x + dx * ratio, y + dy * ratio]);
+  ultraPoints.push([
+    ultraPoints[center][0] + dx * ratio * socket.scaleX,
+    ultraPoints[center][1] + dy * ratio * socket.scaleY,
+  ]);
+  temporal.push(temporal[center]);
+  sweepX.push(sweepX[center]);
+  sweepY.push(sweepY[center]);
+  supports.set(key, i);
+  return i;
+}
+function register(triangle: Tri) {
+  const index = triangle.findIndex((i) => sockets.has(i));
+  if (index < 0) {
+    add(triangle);
+    return;
+  }
+  const center = triangle[index];
+  const left = triangle[(index + 1) % 3],
+    right = triangle[(index + 2) % 3];
+  const socket = sockets.get(center)!;
+  const a = support(center, left, socket),
+    b = support(center, right, socket);
+  add([center, a, b]);
+  add([a, left, right]);
+  add([a, right, b]);
+}
 for (let row = 0; row < rows.length - 1; row++) {
   for (let col = 0; col < columns - 1; col++) {
     const i = row * columns + col;
     // Mirror diagonals at the spine so that a pair of blades unfolds together.
     if (col < columns / 2 - 0.5) {
-      add([i, i + 1, i + columns + 1]);
-      add([i, i + columns + 1, i + columns]);
+      register([i, i + 1, i + columns + 1]);
+      register([i, i + columns + 1, i + columns]);
     } else {
-      add([i, i + 1, i + columns]);
-      add([i + 1, i + columns + 1, i + columns]);
+      register([i, i + 1, i + columns]);
+      register([i + 1, i + columns + 1, i + columns]);
     }
   }
 }
 
+// The freestanding tails have different numbers of loops in the two paintings.
+// Keep each source's native curve as it retracts; forcing separate loop tips
+// onto the same mesh creates hooks and needles when the Ultra texture lands.
+function bannerWeight([x, y]: Point) {
+  return smooth(0.18, 0.32, Math.abs(x / WIDTH - 0.5)) * smooth(0.24, 0.37, y / HEIGHT);
+}
+const maxBanners = maxPoints.map(bannerWeight);
+const ultraBanners = ultraPoints.map(bannerWeight);
 // These two detached bits and the loop of the tail belong to Max. The lower
 // boundary of the tail follows the shoulder's actual foreground occlusion.
 const ornaments: readonly {
@@ -233,8 +297,10 @@ export function createTeloborosArmorMorph(doc: Document) {
   if (!first || !second || !clean || !opacity) return null;
   const pixels = opacity.createImageData(MASK_W, MASK_H);
 
-  const xs = new Float64Array(maxPoints.length);
-  const ys = new Float64Array(maxPoints.length);
+  const maxX = new Float64Array(maxPoints.length);
+  const maxY = new Float64Array(maxPoints.length);
+  const ultraX = new Float64Array(maxPoints.length);
+  const ultraY = new Float64Array(maxPoints.length);
 
   let cached: CanvasImageSource | null = null;
 
@@ -261,6 +327,8 @@ export function createTeloborosArmorMorph(doc: Document) {
     progress: number,
   ) {
     const incomingSide = kind === "ultra";
+    const xs = incomingSide ? ultraX : maxX,
+      ys = incomingSide ? ultraY : maxY;
     for (const face of faces) {
       if (incomingSide ? progress < face.first : progress >= face.last) continue;
       const [a, b, c] = face.tri;
@@ -327,7 +395,7 @@ export function createTeloborosArmorMorph(doc: Document) {
       first.clearRect(0, 0, w, h);
       second.clearRect(0, 0, w, h);
       const tuck = smooth(0.22, 0.49, progress) * (1 - smooth(0.49, 0.76, progress));
-      for (let i = 0; i < xs.length; i++) {
+      for (let i = 0; i < maxX.length; i++) {
         const p = smooth(temporal[i] - 0.21, temporal[i] + 0.16, progress);
         const swing = 4 * p * (1 - p);
         const x0 = maxPoints[i][0];
@@ -335,8 +403,14 @@ export function createTeloborosArmorMorph(doc: Document) {
         const free = smooth(0.21, 0.42, Math.abs(x0 / WIDTH - 0.5)) * smooth(420, 690, y0);
         const tuckX = Math.sign(512 - x0) * 84 * free * tuck;
         const tuckY = -52 * free * tuck * smooth(500, 1350, y0);
-        xs[i] = ((mix(x0, ultraPoints[i][0], p) + sweepX[i] * swing + tuckX) * w) / WIDTH;
-        ys[i] = ((mix(y0, ultraPoints[i][1], p) + sweepY[i] * swing + tuckY) * h) / HEIGHT;
+        const x = mix(x0, ultraPoints[i][0], p) + sweepX[i] * swing + tuckX;
+        const y = mix(y0, ultraPoints[i][1], p) + sweepY[i] * swing + tuckY;
+        const fold = Math.sign(512 - x0) * 32 * tuck;
+        const lift = -30 * smooth(0.3, 0.91, y0 / HEIGHT) * tuck;
+        maxX[i] = (mix(x, x0 + fold, maxBanners[i]) * w) / WIDTH;
+        maxY[i] = (mix(y, y0 + lift, maxBanners[i]) * h) / HEIGHT;
+        ultraX[i] = (mix(x, ultraPoints[i][0] + fold, ultraBanners[i]) * w) / WIDTH;
+        ultraY[i] = (mix(y, ultraPoints[i][1] + lift, ultraBanners[i]) * h) / HEIGHT;
       }
       for (const { outline, pivot, seat, end, turn } of ornaments) {
         const p = smooth(0.045, end, progress);

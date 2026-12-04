@@ -277,7 +277,7 @@ class Node {
   getBoundingClientRect() { return this.box; }
 }
 
-function environment({ reduced = false, covered = false } = {}) {
+function environment({ reduced = false, covered = false, decodeStill } = {}) {
   const original = new Map();
   const install = (name, value) => {
     original.set(name, Object.getOwnPropertyDescriptor(globalThis, name));
@@ -288,6 +288,7 @@ function environment({ reduced = false, covered = false } = {}) {
   still.src = ASSEMBLY_FORMS.max.src;
   still.complete = true;
   still.naturalWidth = 1024;
+  still.decode = decodeStill;
   const host = new Node();
   const stage = new Node();
   stage.box = { top: 0, left: 0, bottom: 750, height: 750, width: 500 };
@@ -519,6 +520,21 @@ test("an engine that fails leaves the complete artwork and usable phase controls
       env.frame(32 + i * 16);
       assert.equal(env.description.textContent, ASSEMBLY_PHASES[i].detail);
     }
+  } finally { env.restore(); }
+});
+
+test("an exact still that fails to decode cannot hide the finished engine canvas", async () => {
+  const env = environment({ decodeStill: () => Promise.reject(new Error("Unavailable original")) });
+  try {
+    env.ready();
+    env.range.value = "1000";
+    env.range.fire("input");
+    env.frame();
+    await new Promise(resolve => setImmediate(resolve));
+    env.frame();
+    assert.equal(env.root.dataset.end, undefined);
+    assert.equal(env.root.dataset.render, "canvas");
+    assert.equal(env.range.value, "1000");
   } finally { env.restore(); }
 });
 

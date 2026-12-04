@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type CSSProperties } from "react";
+import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties } from "react";
 import type { TeloborosForm } from "@/lib/teloboros-artwork";
 import { TeloborosFormPlayhead } from "@/lib/teloboros-form-playhead";
 import { PORTRAIT, type PortraitSources } from "./use-teloboros-portrait-armor";
@@ -21,7 +21,7 @@ export function PortraitArmor({ form, from, sources, onSettle }: {
   const [readiness, setReadiness] = useState<"loading" | "ready" | "failed">("loading");
 
   useEffect(() => {
-    const images = overlay.current?.querySelectorAll<HTMLImageElement>('[data-part="chest"] img');
+    const images = overlay.current?.querySelectorAll<HTMLImageElement>(".tb-portrait-armor__anchor");
     if (!images?.length) return;
     let stale = false;
     void Promise.all(Array.from(images, (image) => image.decode())).then(
@@ -31,7 +31,7 @@ export function PortraitArmor({ form, from, sources, onSettle }: {
     return () => { stale = true; };
   }, [sources]);
 
-  useEffect(() => {
+  useLayoutEffect(() => {
     const node = overlay.current;
     if (!node || readiness === "loading") return;
     if (readiness === "failed") {

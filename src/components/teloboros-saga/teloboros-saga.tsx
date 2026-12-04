@@ -45,8 +45,8 @@ const FORM_NAME = RIDER_NAME_WORDS.at(-1);
 
 function Hero({ form, choose }: { form: TeloborosForm; choose: (form: TeloborosForm) => void }) {
   const [failed, setFailed] = useState<TeloborosForm | null>(null);
-  const [attempt, setAttempt] = useState(0);
-  const { stage: artRef, portraits, displayed, activeAssembly, settleArmor } = usePortraitArmor<HTMLElement>(form, attempt);
+  const [attempts, setAttempts] = useState({ max: 0, ultra: 0 });
+  const { stage: artRef, portraits, displayed, activeAssembly, settleArmor } = usePortraitArmor<HTMLElement>(form, attempts[form]);
   // The initial portrait can fail before React attaches the error handler.
   useEffect(() => {
     const image = portraits.current.max;
@@ -75,10 +75,10 @@ function Hero({ form, choose }: { form: TeloborosForm; choose: (form: TeloborosF
         </div>
         <QuasarDisk layer="back" form={displayed} />
         <figure className="tb-hero-art" ref={artRef}>
-          {formKeys.filter(key => key === displayed || key === form).map(key => {
+          {formKeys.filter(key => activeAssembly || key === displayed || key === form).map(key => {
             const source = TELOBOROS_FORMS[key];
             return (
-              <img key={key + (key === form ? attempt : 0)} src={source.portrait}
+              <img key={key + attempts[key]} src={source.portrait}
                 ref={node => { portraits.current[key] = node; }}
                 srcSet={source.srcSet} sizes={TELOBOROS_PORTRAIT_SIZES}
                 width={PORTRAIT.width} height={PORTRAIT.height} decoding="async" fetchPriority="high"
@@ -107,7 +107,7 @@ function Hero({ form, choose }: { form: TeloborosForm; choose: (form: TeloborosF
               event.currentTarget.parentElement
                 ?.querySelector<HTMLButtonElement>('.tb-form-pick [aria-pressed="true"]')
                 ?.focus({ preventScroll: true });
-            setFailed(null); setAttempt(value => value + 1);
+            setFailed(null); setAttempts((previous) => ({ ...previous, [form]: previous[form] + 1 }));
           }}>原画を再読み込み</button>}
           <div className="tb-hero-actions">
             <a className="tb-hero-link" href="#assembly">ナノマシン装着を操作 <span aria-hidden="true">↓</span></a>

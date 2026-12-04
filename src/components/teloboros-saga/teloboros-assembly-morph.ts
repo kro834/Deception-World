@@ -141,6 +141,7 @@ export function createAssemblyMorph(stage: HTMLElement, sources: Record<Assembly
   };
 
   return {
+    get active() { return current !== null || canvas !== null; },
     warm: () => { void warm().catch(() => undefined); },
     switchTo,
     settle,

@@ -123,7 +123,8 @@ test("the hand-over at 100 %: the owner's picture takes over once decoded, under
   const page = read("src/components/teloboros-saga/teloboros-assembly-engine.ts");
   const sheet = read("src/styles-teloboros-assembly.css");
   assert.match(page, /still\.loading = "eager";/);
-  assert.match(page, /still\.decode\(\)\.then\(done, done\);/);
+  assert.match(page, /if \(ready\) decoded = source;/);
+  assert.match(page, /still\.decode\(\)\.then\(\(\) => done\(true\), \(\) => done\(false\)\);/);
   assert.match(page, /if \(p >= 0\.86 && stillDecoded\(\) && p >= 0\.999\) root\.dataset\.end = "true";\s+else delete root\.dataset\.end;/);
   assert.match(sheet, /\[data-end\]:not\(\[data-reduced="true"\]\):not\(\[data-leaving\]\) \.tb-assembly__engine \{ transition: opacity 120ms linear; \}/);
 });

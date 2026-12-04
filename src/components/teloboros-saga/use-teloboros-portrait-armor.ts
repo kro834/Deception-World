@@ -1,5 +1,5 @@
-import { useCallback, useEffect, useRef, useState } from "react";
-import { TELOBOROS_FORMS, type TeloborosForm } from "@/lib/teloboros-artwork";
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
+import type { TeloborosForm } from "@/lib/teloboros-artwork";
 import { startUltraStars, ultraStarsAllowed } from "./teloboros-ultra";
 
 export const PORTRAIT = { width: 1086, height: 1448 } as const;
@@ -10,20 +10,30 @@ export function usePortraitArmor<Stage extends HTMLElement>(form: TeloborosForm,
   const [activeAssembly, setActiveAssembly] = useState<PortraitSources | null>(null);
   const [unavailable, setUnavailable] = useState<TeloborosForm | null>(null);
   const shown = useRef<TeloborosForm>(form);
+  const wanted = useRef<TeloborosForm>(form);
   const active = useRef(false);
+  const stopWatching = useRef<(() => void) | null>(null);
+  const stopStars = useRef<(() => void) | null>(null);
   const stage = useRef<Stage>(null);
   const portraits = useRef<Partial<Record<TeloborosForm, HTMLImageElement | null>>>({});
 
+  useLayoutEffect(() => { wanted.current = form; }, [form]);
+  useEffect(() => () => stopStars.current?.(), []);
+
   const settleArmor = useCallback((target: TeloborosForm) => {
+    if (wanted.current !== target) return;
     shown.current = target;
     active.current = false;
+    stopWatching.current?.();
+    stopWatching.current = null;
+    stopStars.current?.();
+    stopStars.current = null;
     setDisplayed(target);
     setActiveAssembly(null);
   }, []);
 
   useEffect(() => {
     let cancelled = false;
-    let stopStars: (() => void) | undefined;
     setUnavailable(null);
 
     const figure = stage.current;
@@ -33,29 +43,43 @@ export function usePortraitArmor<Stage extends HTMLElement>(form: TeloborosForm,
     const canAnimatePortrait = () => {
       if (document.hidden || !ultraStarsAllowed()) return false;
       const bounds = figure.getBoundingClientRect();
-      return bounds.bottom > 0 && bounds.top < window.innerHeight;
+      return bounds.width > 0 && bounds.height > 0 && bounds.bottom > 0 && bounds.top < window.innerHeight;
     };
-    const playStars = (target: string) => {
-      stopStars = startUltraStars({
-        kind: form === "ultra" ? "gather" : "disperse",
-        figure,
-        fit: "cover",
-        positionY: 0,
-        natural: PORTRAIT,
-        target,
-        core: [0.52, 0.31],
-        swap: () => undefined,
+    const watchMotion = () => {
+      const settleWhenMotionStops = () => {
+        if (!cancelled && active.current && !canAnimatePortrait()) settleArmor(form);
+      };
+      const media = [matchMedia("(prefers-reduced-motion: reduce)"), matchMedia("(forced-colors: active)")];
+      media.forEach((query) => query.addEventListener("change", settleWhenMotionStops));
+      document.addEventListener("visibilitychange", settleWhenMotionStops);
+
+      const settings = new MutationObserver(settleWhenMotionStops);
+      settings.observe(document.documentElement, {
+        attributes: true,
+        attributeFilter: ["data-world-effects", "data-site-motion-disabled"],
       });
+      const viewport = new IntersectionObserver(([entry]) => {
+        if (!entry.isIntersecting && !cancelled && active.current) settleArmor(form);
+      });
+      viewport.observe(figure);
+      return () => {
+        media.forEach((query) => query.removeEventListener("change", settleWhenMotionStops));
+        document.removeEventListener("visibilitychange", settleWhenMotionStops);
+        settings.disconnect();
+        viewport.disconnect();
+      };
     };
 
     if (active.current) {
-      if (canAnimatePortrait()) playStars(portraits.current.ultra?.currentSrc || TELOBOROS_FORMS.ultra.portrait);
+      // The same star field finishes during a retarget, so rapid toggles only
+      // reverse the plates and do not light the portrait again.
+      if (canAnimatePortrait()) stopWatching.current = watchMotion();
       else settleArmor(form);
     } else {
       // Wait for the responsive candidate before replacing any part of the portrait.
       void portrait.decode().then(
         () => {
-          if (cancelled) return;
+          if (cancelled || wanted.current !== form) return;
           const max = portraits.current.max?.currentSrc;
           const ultra = portraits.current.ultra?.currentSrc;
           if (!canAnimatePortrait() || !max || !ultra) {
@@ -64,10 +88,20 @@ export function usePortraitArmor<Stage extends HTMLElement>(form: TeloborosForm,
           }
           active.current = true;
           setActiveAssembly({ max, ultra });
-          playStars(ultra);
+          stopWatching.current = watchMotion();
+          stopStars.current = startUltraStars({
+            kind: form === "ultra" ? "gather" : "disperse",
+            figure,
+            fit: "cover",
+            positionY: 0,
+            natural: PORTRAIT,
+            target: ultra,
+            core: [0.52, 0.31],
+            swap: () => undefined,
+          });
         },
         () => {
-          if (cancelled) return;
+          if (cancelled || wanted.current !== form) return;
           if (portrait.complete && portrait.naturalWidth > 0) settleArmor(form);
           else setUnavailable(form);
         },
@@ -75,7 +109,8 @@ export function usePortraitArmor<Stage extends HTMLElement>(form: TeloborosForm,
     }
     return () => {
       cancelled = true;
-      stopStars?.();
+      stopWatching.current?.();
+      stopWatching.current = null;
     };
   }, [form, attempt, settleArmor]);
 

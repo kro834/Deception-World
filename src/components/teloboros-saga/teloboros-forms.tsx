@@ -83,9 +83,9 @@ function FormName({ form }: { form: TeloborosForm }) {
 }
 
 export function TeloborosForms({ form, onFormChange }: { form: TeloborosForm; onFormChange: (form: TeloborosForm) => void }) {
-  const [attempt, setAttempt] = useState(0);
+  const [attempts, setAttempts] = useState({ max: 0, ultra: 0 });
   const { stage: lens, portraits, displayed, activeAssembly, settleArmor, unavailable } =
-    usePortraitArmor<HTMLSpanElement>(form, attempt);
+    usePortraitArmor<HTMLSpanElement>(form, attempts[form]);
 
   const tabs = useRef<Partial<Record<TeloborosForm, HTMLButtonElement | null>>>({});
   const choose = (key: TeloborosForm, byKeyboard: boolean) => {
@@ -120,7 +120,7 @@ export function TeloborosForms({ form, onFormChange }: { form: TeloborosForm; on
           <span className="tb-forms__lens" ref={lens}>
             {FORM_KEYS.map((key) => (
               <img
-                key={key + (key === form ? attempt : 0)}
+                key={key + attempts[key]}
                 ref={(node) => { portraits.current[key] = node; }}
                 src={TELOBOROS_FORMS[key].portrait}
                 srcSet={TELOBOROS_FORMS[key].srcSet}
@@ -162,7 +162,7 @@ export function TeloborosForms({ form, onFormChange }: { form: TeloborosForm; on
           {unavailable === form && (
             <button type="button" className="tb-art-retry" onClick={(event) => {
               if (document.activeElement === event.currentTarget) tabs.current[form]?.focus({ preventScroll: true });
-              setAttempt(value => value + 1);
+              setAttempts((previous) => ({ ...previous, [form]: previous[form] + 1 }));
             }}>原画を再読み込み</button>
           )}
           <div className="tb-forms__panel" role="tabpanel" id="tb-forms-panel" aria-labelledby={`tb-forms-tab-${form}`} tabIndex={0} key={form}>

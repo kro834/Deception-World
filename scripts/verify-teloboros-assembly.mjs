@@ -250,6 +250,13 @@ for (const [name, engine, width, height] of [["chrome", chromium, 320, 568], ["w
     await changeCanvas.waitFor({ state: "detached" });
     assert.equal(await stage.getAttribute("data-form"), "ultra", name + " a reversed switch lands on the last choice");
     await reversingCanvas.dispose();
+    await stage.locator('[data-assembly-form="max"]').press("Enter");
+    await changeCanvas.waitFor({ state: "visible" });
+    await page.emulateMedia({ reducedMotion: "reduce" });
+    await page.waitForSelector('#assembly[data-reduced="true"][data-form="max"]');
+    await changeCanvas.waitFor({ state: "detached" });
+    assert.equal(await stage.locator(".tb-assembly__still").getAttribute("src"), "/teloboros-saga/armor.webp", name + " changing the motion preference settles on the intended artwork");
+    await page.emulateMedia({ reducedMotion: "no-preference" });
     const formTabs = page.locator(".tb-forms__tabs");
     const maxTab = formTabs.getByRole("tab", { name: "マックス", exact: true });
     const ultraTab = formTabs.getByRole("tab", { name: "ウルトラ", exact: true });
@@ -290,7 +297,7 @@ for (const [name, engine, width, height] of [["chrome", chromium, 320, 568], ["w
     await staticPage.mouse.click(target.x + target.width / 2, target.y + target.height / 2);
     assert.ok(await alternate.locator("img").isVisible(), name + " static alternate form");
     await staticPage.close();
-    console.log(name + " passed: pinned controls, both forms, art-exact end, close-up return, engine pixel reversal both ways, the engine's own suit, no cell atlas and static document; skin " + ([...skinLive].join("/") || "not live"));
+    console.log(name + " passed: pinned controls, manual morph and reversal, live reduced motion, art-exact end, close-up return, scroll pixel reversal, no cell atlas and static document; skin " + ([...skinLive].join("/") || "not live"));
   } finally {
     await browser.close();
   }

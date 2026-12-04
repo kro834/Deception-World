@@ -214,18 +214,20 @@ function makeEngineRenderer(root: HTMLElement, onReady: (ready: boolean) => void
   const stillDecoded = () => {
     // (Where a picture cannot be asked to decode, it is shown as before.)
     if (!still || typeof still.decode !== "function") return true;
-    const source = still.currentSrc || still.src;
+    const source = still.src;
     if (decoded === source) return true;
     if (decoding !== source) {
       decoding = source;
       still.loading = "eager";
-      const done = () => {
-        if (released || decoding !== source) return;
-        decoded = source;
+      const done = (ready: boolean) => {
+        if (released || decoding !== source || still.src !== source) return;
+        if (ready) decoded = source;
         painted = NaN;
         sync();
       };
-      still.decode().then(done, done);
+      // Keep the engine visible if the high-resolution drawing fails. A
+      // stale decode from a previous choice must never hide the live suit.
+      void still.decode().then(() => done(true), () => done(false));
     }
     return false;
   };
@@ -378,7 +380,7 @@ export function mountTeloborosAssembly(root: HTMLElement, options: { form: Assem
   };
   const dispatch = (action: AssemblyAction) => {
     state = reduceAssembly(state, action);
-    if (state.progress < 0.975 || state.reduced) morph.settle();
+    if (morph.active && (state.progress < 0.975 || state.reduced)) morph.settle();
     dirty = true;
     updateUi();
     schedule();
@@ -395,7 +397,7 @@ export function mountTeloborosAssembly(root: HTMLElement, options: { form: Assem
       const next = reduceAssembly(state, { type: "scroll", progress: shown });
       dirty ||= next.progress !== state.progress;
       state = next;
-      if (state.progress < 0.975) morph.settle();
+      if (morph.active && state.progress < 0.975) morph.settle();
     } else if (state.mode === "play" && renderer) {
       state = reduceAssembly(state, { type: "tick", elapsed: last ? now - last : 0 });
       dirty = true;
@@ -565,7 +567,7 @@ export function mountTeloborosAssembly(root: HTMLElement, options: { form: Assem
   warmObserver?.observe(figure);
   listen(window, "scroll", () => {
     if (!observer) visibility();
-    if (!figureVisible()) morph.settle();
+    if (morph.active && !figureVisible()) morph.settle();
     if (state.mode === "scroll") { dirty = true; schedule(); }
   });
   listen(window, "resize", () => { needsResize = true; head.reset(); visibility(); });
