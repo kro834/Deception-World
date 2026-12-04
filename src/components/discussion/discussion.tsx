@@ -47,12 +47,29 @@ async function api<T>(
   const headers = new Headers();
   if (bearer) headers.set("Authorization", `Bearer ${bearer}`);
   if (change) headers.set("Content-Type", "application/json");
-  const response = await fetch(`/api/discussion?${query}`, {
-    method: change ? "POST" : "GET",
-    headers,
-    body: change ? JSON.stringify({ target, ...change }) : undefined,
-    signal,
-  });
+  // A stalled read must not leave the comments loading for good. A change is
+  // never cut short: it may still land, and a retry would post it twice.
+  const request = new AbortController();
+  const abort = () => request.abort();
+  if (signal?.aborted) abort();
+  signal?.addEventListener("abort", abort, { once: true });
+  const timer = change ? undefined : window.setTimeout(abort, 20_000);
+  let response: Response;
+  try {
+    response = await fetch(`/api/discussion?${query}`, {
+      method: change ? "POST" : "GET",
+      headers,
+      body: change ? JSON.stringify({ target, ...change }) : undefined,
+      signal: request.signal,
+    });
+  } catch (failure) {
+    if (request.signal.aborted && !signal?.aborted)
+      throw new DiscussionApiError(408, "通信に失敗しました。");
+    throw failure;
+  } finally {
+    window.clearTimeout(timer);
+    signal?.removeEventListener("abort", abort);
+  }
   if (!response.ok) {
     const messages: Record<number, string> = {
       400: "入力を確認してください。",

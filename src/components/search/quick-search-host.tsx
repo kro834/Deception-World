@@ -1,12 +1,26 @@
 import { lazy, Suspense, useCallback, useEffect, useRef, useState } from "react";
 import { useRouterState } from "@tanstack/react-router";
-import { loadQuickSearch, QUICK_SEARCH_OPEN_EVENT } from "./quick-search-events";
+import {
+  loadQuickSearch as importQuickSearch,
+  QUICK_SEARCH_OPEN_EVENT,
+} from "./quick-search-events";
 import {
   isQuickSearchShortcut,
   isTypingTarget,
   QUICK_SEARCH_QUERY_LIMIT,
   quickSearchBlocked,
 } from "./quick-search-shortcut";
+
+// A failed chunk closes the overlay again: no boundary sits between this
+// host and the root route's, whose error page would replace the whole page.
+function QuickSearchUnavailable({ open, onClose }: { open: boolean; onClose: () => void }) {
+  useEffect(() => {
+    if (open) onClose();
+  }, [open, onClose]);
+  return <></>;
+}
+const loadQuickSearch = () =>
+  importQuickSearch().catch(() => ({ default: QuickSearchUnavailable }));
 
 // The overlay and its index load on first use, never with a route.
 const QuickSearchDialog = lazy(loadQuickSearch);
