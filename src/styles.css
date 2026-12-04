@@ -441,7 +441,7 @@ html[data-android-renderer] .form-archive-switcher.liquid-swipe-tabs > button {
      finished evaluating. Promote the document scroller from the first DOM
      frame so iOS does not latch the initial gesture to the title screen's
      overflow lock. */
-  body:has(.site-shell, .manager-page, .rider-archive-page) {
+  body:has(.site-shell, .manager-page, .rider-archive-page, .dw-account) {
     height: auto;
     min-height: 100%;
     overflow-x: hidden;

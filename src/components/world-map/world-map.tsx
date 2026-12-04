@@ -1,6 +1,7 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { withWordBreaks } from "@/lib/name-breaks";
 import { SideMenuLayer, SideMenuTrigger } from "@/components/world/world-chrome";
+import { GuardedLink } from "@/components/load-gate";
 import { useWorldMode } from "@/components/world/use-world-mode";
 import { documentArt, pathArt } from "@/lib/record-art";
 import { recordImage } from "@/lib/record-images";
@@ -590,13 +591,13 @@ export function WorldMap({
       <SideMenuLayer open={menuOpen} onOpenChange={setMenuOpen} />
       <main id="world-map-main" className="world wm-page">
         <header className="wm-header">
-          <a href="/world" className="wm-back">
+          <GuardedLink to="/world" assets={[]} className="wm-back">
             ← WORLD
-          </a>
+          </GuardedLink>
           <div className="wm-header-actions">
-            <a href="/transformation-lab" className="wm-lab-link">
+            <GuardedLink to="/transformation-lab" assets={[]} className="wm-lab-link">
               変身ラボ ↗
-            </a>
+            </GuardedLink>
             <SideMenuTrigger open={menuOpen} onOpenChange={setMenuOpen} />
           </div>
         </header>
@@ -1052,7 +1053,9 @@ export function WorldMap({
           <p>
             接続は公開資料で確認できるもののみを掲載。登場記録は所属・敵対・因果関係を意味しません。
           </p>
-          <a href="/library">資料室 ↗</a>
+          <GuardedLink to="/library" assets={[]}>
+            資料室 ↗
+          </GuardedLink>
         </footer>
       </main>
     </>
