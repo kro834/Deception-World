@@ -51,6 +51,9 @@ function fixture() {
     blocked: false,
     trigger: true,
     blurs: 0,
+    attributes: new Map(),
+    setAttribute(name, value) { this.attributes.set(name, value); },
+    removeAttribute(name) { this.attributes.delete(name); },
     matches(selector) {
       assert.equal(selector, ".side-panel-trigger");
       return this.trigger;
@@ -102,6 +105,7 @@ function triggerFixture(f, props = {}) {
   let cursor = 0,
     layouts = [],
     passives = [],
+    layoutCleanups = [],
     cleanups = [];
   const exports = {};
   runInNewContext(compiled, {
@@ -152,7 +156,10 @@ function triggerFixture(f, props = {}) {
     microtasks,
     render,
     layout() {
-      layouts.forEach((run) => run());
+      layoutCleanups = layouts.map((run) => run()).filter(Boolean);
+    },
+    layoutCleanup() {
+      layoutCleanups.forEach((run) => run());
     },
     passive() {
       cleanups = passives.map((run) => run()).filter(Boolean);
@@ -172,6 +179,17 @@ function triggerFixture(f, props = {}) {
     },
   };
 }
+
+test("scroll progress registers only after the trigger is hydrated", () => {
+  const f = fixture();
+  const trigger = triggerFixture(f);
+  assert.equal(trigger.render().props["data-ring-scroll"], undefined);
+  assert.equal(f.opener.attributes.has("data-ring-scroll"), false);
+  trigger.layout();
+  assert.equal(f.opener.attributes.get("data-ring-scroll"), "");
+  trigger.layoutCleanup();
+  assert.equal(f.opener.attributes.has("data-ring-scroll"), false);
+});
 
 test("SSR head bootstrap is self-contained, idempotent, and inert without a window", () => {
   assert.equal(installSideMenuEarlyInput(), null);

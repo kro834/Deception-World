@@ -24,7 +24,7 @@ test("poster autoplay and speculative loading pause while controls have focus", 
   assert.match(autoplay, /if \(canAdvance\(\)\) warm = loadPoster/);
   assert.match(
     autoplay,
-    /if \(ready && canAdvance\(\)\) await goPoster\(nextIndex, \{ canShow: canAdvance \}\)/,
+    /if \(!canAdvance\(\)\) return;\s*const shown = ready && \(await goPoster\(nextIndex, \{ canShow: canAdvance \}\)\)/,
   );
   assert.match(autoplay, /shuffling,\s*posterControlsFocused,/);
   assert.match(

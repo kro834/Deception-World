@@ -136,7 +136,8 @@ export function ringSpringStep(state, target, { stiffness, damping }, dt) {
 const READY = "data-ring-ready";
 const IN = "data-ring-in";
 const ENTER = ".ring-enter";
-const SCROLL = "[data-ring-scroll]";
+const SCROLL_ATTR = "data-ring-scroll";
+const SCROLL = `[${SCROLL_ATTR}]`;
 const BOUNCE = "ring-bounce";
 const BOUNCE_SELECTOR = `.${BOUNCE}`;
 const SAFETY_MS = 2500;
@@ -1309,6 +1310,12 @@ export function watchRingMotion(doc = document) {
   const mo = new view.MutationObserver((records) => {
     let ring = false;
     for (const record of records) {
+      if (record.type === "attributes") {
+        // A late-hydrating menu registers progress after its button commits.
+        if (record.attributeName === SCROLL_ATTR) ring = true;
+        else queueLinkScan();
+        continue;
+      }
       // The thread layer is the helper's own.
       if (linkLayer && (record.target === linkLayer || linkLayer.contains(record.target))) continue;
       for (const node of record.addedNodes) {
@@ -1340,7 +1347,12 @@ export function watchRingMotion(doc = document) {
   observeEnters(body);
   view.addEventListener("scroll", onScroll, { passive: true });
   view.addEventListener("resize", onScroll, { passive: true });
-  mo.observe(body, { childList: true, subtree: true });
+  mo.observe(body, {
+    childList: true,
+    subtree: true,
+    attributes: true,
+    attributeFilter: ["data-ring-chain", SCROLL_ATTR],
+  });
   doc.addEventListener("visibilitychange", onVisibility);
   onVisibility();
   if (doc.readyState === "complete") scheduleCover();

@@ -331,6 +331,14 @@ export function SideMenuTrigger({
   const earlyInputRef = useRef<SideMenuEarlyInput | null>(null);
   useLayoutEffect(() => {
     const opener = triggerRef.current;
+    if (!opener) return;
+    // The document-level watcher can start while this route's server HTML
+    // is still dehydrated. Register the ring only after React claims it.
+    opener.setAttribute("data-ring-scroll", "");
+    return () => opener.removeAttribute("data-ring-scroll");
+  }, []);
+  useLayoutEffect(() => {
+    const opener = triggerRef.current;
     if (opener && onOpenChange) earlyInputRef.current ??= claimSideMenuEarlyInput(opener);
   }, [onOpenChange]);
   useEffect(() => {
@@ -363,9 +371,6 @@ export function SideMenuTrigger({
       ref={triggerRef}
       className={`side-panel-trigger ios26-glass${className ? ` ${className}` : ""}`}
       data-liquid-pointer="true"
-      // The ring system: the trigger's ring is the page's scroll progress
-      // (src/lib/ring-motion.js writes --ring-p on it).
-      data-ring-scroll=""
       type="button"
       aria-expanded={open ?? false}
       aria-controls="site-side-panel"

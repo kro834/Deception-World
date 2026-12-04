@@ -332,7 +332,6 @@ test("the depth boot: textless planes, condensation from the logo's own art, fin
     "op-fire-light",
     "op-spec-plane",
     "op-spec",
-    "op-rule-in",
     "op-deck-in",
   ]) {
     assert.ok(frames[name], name);
@@ -346,6 +345,7 @@ test("the depth boot: textless planes, condensation from the logo's own art, fin
     "op-sweep",
     "op-sweep-b",
     "op-stream",
+    "op-rule-in",
   ]) {
     assert.ok(!frames[gone], `${gone} was cut`);
   }
@@ -353,7 +353,7 @@ test("the depth boot: textless planes, condensation from the logo's own art, fin
   // grid stands; the boots that are gone end on opacity 0.
   assert.match(frames["op-floor-in"], /to \{\s*opacity: var\(--op-floor-rest\);/);
   assert.match(frames["op-grid-travel"], /to \{\s*transform: translate3d\(0, 0, 0\);/);
-  for (const name of ["op-boot", "op-fire-light", "op-spec-plane", "op-rule-in"]) {
+  for (const name of ["op-boot", "op-fire-light", "op-spec-plane"]) {
     assert.match(frames[name], /100% \{\s*opacity: 0;/, name);
   }
   assert.match(frames["op-deck-in"], /to \{\s*opacity: 1;\s*transform: translate3d\(0, 0, 0\);/);
@@ -385,20 +385,16 @@ test("the depth boot: textless planes, condensation from the logo's own art, fin
   // The fire light rises with the burn and is gone before the title holds.
   assert.match(css, /\.cine-stage\.is-playing \.cine-fire-light \{\s*animation: op-fire-light 3\.2s cubic-bezier\([^)]*\) 2\.7s both;/);
   assert.ok(2.7 >= OPENING_BURN.start && 2.7 + 3.2 <= 7.2);
-  // The row rises in once the title holds; the hairline draws under it and
-  // the plates stay above it.
+  // The actions rise in once the title holds. The retired underline no
+  // longer competes with the titles, art shelves or focus rings.
   assert.match(
     css,
     /\.cine-stage\.is-complete \.cine-replay-slot > \.cine-btn \{\s*animation: op-deck-in 0\.7s/,
   );
-  assert.match(
-    css,
-    /\.cine-stage\.is-complete \.cine-replay-slot::after \{\s*animation: op-rule-in 1\.1s/,
-  );
+  assert.doesNotMatch(css, /\.cine-replay-slot::after/);
   assert.match(rest(".cine-replay-slot > .cine-btn"), /z-index: 1;/);
   // The idle hint leaves at once when the sequence starts.
   assert.match(rest(".cine-stage.is-playing .cine-enter-hint"), /transition: opacity 0\.18s ease;/);
   const forced = css.slice(css.indexOf("@media (forced-colors: active)"));
-  assert.match(forced, /\.cine-replay-slot::after \{\s*display: none;/);
   assert.match(forced, /\.cine-spec \{\s*display: none;/);
 });

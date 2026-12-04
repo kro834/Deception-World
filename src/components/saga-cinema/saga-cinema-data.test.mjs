@@ -9,7 +9,32 @@ const compiled = ts.transpileModule(source, {
   compilerOptions: { module: ts.ModuleKind.CommonJS },
 }).outputText;
 
-function fixture({ decoded = true, width = 853, legacy = false } = {}) {
+function fakeClock() {
+  let nextId = 0;
+  const scheduled = new Map();
+  const cleared = [];
+  return {
+    scheduled,
+    cleared,
+    setTimeout(callback, delay) {
+      const id = ++nextId;
+      scheduled.set(id, { callback, delay });
+      return id;
+    },
+    clearTimeout(id) {
+      cleared.push(id);
+      scheduled.delete(id);
+    },
+    fire(id) {
+      const timer = scheduled.get(id);
+      assert.ok(timer, `timer ${id} should be scheduled`);
+      scheduled.delete(id);
+      timer.callback();
+    },
+  };
+}
+
+function fixture({ decoded = true, width = 853, legacy = false, stalled = false, clock = fakeClock() } = {}) {
   const images = [];
   class Image {
     constructor() {
@@ -22,12 +47,20 @@ function fixture({ decoded = true, width = 853, legacy = false } = {}) {
       if (legacy) queueMicrotask(() => (decoded ? this.onload() : this.onerror()));
     }
     decode() {
+      if (stalled) return new Promise(() => {});
       return decoded ? Promise.resolve() : Promise.reject(new Error("Offline"));
     }
   }
   const exports = {};
-  runInNewContext(compiled, { exports, Image, Promise, queueMicrotask });
-  return { ...exports, images };
+  runInNewContext(compiled, {
+    exports,
+    Image,
+    Promise,
+    queueMicrotask,
+    setTimeout: clock.setTimeout,
+    clearTimeout: clock.clearTimeout,
+  });
+  return { ...exports, images, clock };
 }
 
 test("chapter wrapping stays valid across either end and large repeated navigation", () => {
@@ -82,14 +115,41 @@ test("poster readiness requires decoded pixels and reports failed or empty image
   const loaded = fixture();
   await loaded.loadCinemaPoster(2);
   assert.equal(loaded.images[0].source, "/saga-cinema-assets/chapter-3.jpg");
-  await assert.rejects(fixture({ decoded: false }).loadCinemaPoster(0), /Offline/);
-  await assert.rejects(fixture({ width: 0 }).loadCinemaPoster(0), /Poster unavailable/);
+  assert.equal(loaded.clock.scheduled.size, 0);
+  assert.deepEqual(loaded.clock.cleared, [1]);
+
+  const failed = fixture({ decoded: false });
+  await assert.rejects(failed.loadCinemaPoster(0), /Offline/);
+  assert.equal(failed.clock.scheduled.size, 0);
+  assert.deepEqual(failed.clock.cleared, [1]);
+
+  const empty = fixture({ width: 0 });
+  await assert.rejects(empty.loadCinemaPoster(0), /Poster unavailable/);
+  assert.equal(empty.clock.scheduled.size, 0);
+  assert.deepEqual(empty.clock.cleared, [1]);
 });
 
 test("browsers without decode use native image load/error events", async () => {
-  await fixture({ legacy: true }).loadCinemaPoster(1);
-  await assert.rejects(
-    fixture({ legacy: true, decoded: false }).loadCinemaPoster(1),
-    /Poster unavailable/,
-  );
+  const loaded = fixture({ legacy: true });
+  await loaded.loadCinemaPoster(1);
+  assert.equal(loaded.clock.scheduled.size, 0);
+  assert.deepEqual(loaded.clock.cleared, [1]);
+
+  const failed = fixture({ legacy: true, decoded: false });
+  await assert.rejects(failed.loadCinemaPoster(1), /Poster unavailable/);
+  assert.equal(failed.clock.scheduled.size, 0);
+  assert.deepEqual(failed.clock.cleared, [1]);
+});
+
+test("a stalled poster expires, clears its source and releases its deadline", async () => {
+  const stalled = fixture({ stalled: true });
+  const pending = stalled.loadCinemaPoster(0);
+  const [[timerId, timer]] = stalled.clock.scheduled;
+  assert.equal(timer.delay, 10000);
+
+  stalled.clock.fire(timerId);
+  await assert.rejects(pending, /Poster unavailable/);
+  assert.equal(stalled.images[0].source, "");
+  assert.equal(stalled.clock.scheduled.size, 0);
+  assert.deepEqual(stalled.clock.cleared, [timerId]);
 });

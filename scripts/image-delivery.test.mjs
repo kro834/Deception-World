@@ -128,7 +128,7 @@ test("World preload, first poster and transition warmup use the same image selec
   assert.match(route, /href: poster\.src/);
   assert.match(route, /imageSrcSet: poster\.srcSet/);
   assert.match(route, /imageSizes: poster\.sizes/);
-  const frames = readSource("../src/components/world/use-world-poster-frames.ts");
+  const frames = readSource("../src/components/artwork-stage/use-decoded-artwork-frames.ts");
   assert.match(frames, /current: \{ index: 0, key: 0 \}/);
   assert.match(home, /const POSTERS = \[\s*\{\s*src: "\/deception-world-poster-delivery\.webp"/);
   assert.match(

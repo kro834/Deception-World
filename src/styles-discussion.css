@@ -316,3 +316,19 @@
 .discussion-floating-mark[hidden] {
   display: none;
 }
+
+.discussion-poster-mark.discussion-trigger {
+  color: #d4e9f2;
+  border-radius: 9px;
+}
+.discussion-poster-mark.discussion-trigger span {
+  background: transparent;
+  border: 0;
+}
+@media (hover: hover) {
+  .discussion-poster-mark:hover { background: rgb(194 229 249 / 10%); }
+}
+
+html:is([data-loading], [data-side-menu-open], [data-dialog-open]) .discussion-poster-mark {
+  visibility: hidden;
+}

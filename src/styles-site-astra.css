@@ -213,33 +213,6 @@
       0 16px 36px -14px rgb(0 0 0 / 76%);
   }
 
-  html[data-family="opening"] body .cine-stage .cine-btn {
-    min-height: 48px;
-    padding-inline: clamp(22px, 4vw, 44px);
-    font-size: clamp(12px, 1.15vw, 15px);
-    letter-spacing: 0.13em;
-  }
-
-  html[data-family="opening"] body .cine-stage .cine-btn-primary {
-    border-color: #ead9b0;
-    background: linear-gradient(120deg, #f6efe2, #cce8ec);
-    color: #0b1720;
-    box-shadow:
-      inset 0 1.5px 0 #fff,
-      inset 0 -1px 0 rgb(11 23 32 / 22%),
-      0 12px 34px rgb(0 0 0 / 38%),
-      0 0 22px rgb(214 190 132 / 22%);
-  }
-
-  html[data-family="opening"] body .cine-stage .cine-btn-secondary {
-    border-color: #798c9a;
-    background: linear-gradient(180deg, #13212f 0%, #0c151f 100%);
-    color: #eaf1f5;
-    box-shadow:
-      inset 0 1px 0 rgb(244 236 224 / 18%),
-      0 10px 26px rgb(0 0 0 / 44%);
-  }
-
   @media (min-width: 761px) {
     html[data-family] body #site-side-panel.side-panel .side-panel-riders .side-panel-links {
       grid-template-columns: repeat(4, minmax(0, 1fr));
@@ -271,11 +244,6 @@
       > span {
       font-size: 14px;
     }
-
-    html[data-family="opening"] body .cine-stage .cine-replay-slot {
-      gap: 10px;
-      padding-inline: 16px;
-    }
   }
 
   @media (hover: hover) and (pointer: fine) {
@@ -286,22 +254,6 @@
         inset 0 0 0 1px rgb(214 190 132 / 22%),
         0 18px 40px -12px rgb(0 0 0 / 78%),
         0 0 22px -6px rgb(214 190 132 / 24%);
-    }
-  }
-
-  /* 361-419px portrait (iPhone SE and mini, iPhone 15 Pro): the Astra
-     padding and tracking above outweigh the opening's phone fit
-     (styles-opening-elevation.css), so ENTER THE WORLD ran past its plate's
-     right edge on the SE and broke in two (ENTER THE / WORLD) on the 15 Pro.
-     The phone fit is restated at this weight: one line, inside the plate. */
-  @media (min-width: 361px) and (max-width: 419px) and (orientation: portrait) {
-    html[data-family="opening"] body .cine-stage .cine-btn {
-      padding-inline: 0.8rem;
-    }
-
-    html[data-family="opening"] body .cine-stage .cine-btn-primary {
-      letter-spacing: 0.08em;
-      white-space: nowrap;
     }
   }
 }

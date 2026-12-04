@@ -1,3 +1,5 @@
+              </div>
+              <div className="world-column-summary-stack">
                 {COLUMNS.map((item, index) => (
                   <div
                     key={item.no}

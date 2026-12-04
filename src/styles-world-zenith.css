@@ -2100,69 +2100,30 @@ html[data-family="world"]:root:not(#z):not(#z):not(#z):not(#z):not(#z)
 }
 
 @media (forced-colors: none) {
-  /* 1. Hero Poster Portal — overrides styles-ring-world flat grey fallback with
-     deep obsidian x concentric celestial prism nebula & specular double rim */
+  /* The print catches the light; the surrounding projection stays in shadow. */
   html[data-family="world"]:root:not(#z):not(#z):not(#z):not(#z):not(#z)
     body
     main.site-shell.film-edition.mirage-edition
     #top.world-artwork-hero
     .world-poster-media {
-    border-color: rgb(168 236 255 / 0.54);
+    --poster-mat: 5px;
+    border: 0;
+    border-radius: 4px;
     background:
-      linear-gradient(
-          90deg,
-          transparent 5%,
-          rgb(122 232 255 / 0.86) 24%,
-          rgb(255 255 255 / 0.96) 50%,
-          rgb(240 207 134 / 0.86) 76%,
-          transparent 95%
-        )
-        0 0 / 100% 1.5px no-repeat,
-      linear-gradient(
-          90deg,
-          transparent 8%,
-          rgb(240 207 134 / 0.64) 28%,
-          rgb(255 92 200 / 0.7) 52%,
-          rgb(122 232 255 / 0.68) 76%,
-          transparent 92%
-        )
-        0 100% / 100% 1px no-repeat,
-      radial-gradient(
-        ellipse 52% 66% at 50% 48%,
-        rgb(122 232 255 / 0.36) 0%,
-        rgb(88 158 255 / 0.16) 44%,
-        transparent 76%
-      ),
-      radial-gradient(
-        ellipse 66% 74% at 52% 54%,
-        rgb(255 92 200 / 0.24) 0%,
-        rgb(142 88 246 / 0.12) 50%,
-        transparent 80%
-      ),
-      radial-gradient(ellipse 56% 36% at 50% 10%, rgb(240 207 134 / 0.24) 0%, transparent 72%),
-      linear-gradient(165deg, #040a16 0%, #071326 48%, #02050c 100%);
-    box-shadow:
-      inset 0 1px 0 rgb(255 255 255 / 0.48),
-      inset 0 -1px 0 rgb(240 207 134 / 0.34),
-      inset 0 0 42px rgb(122 232 255 / 0.14),
-      0 28px 48px -16px rgb(0 0 0 / 0.94),
-      0 0 44px -10px rgb(122 232 255 / 0.32);
+      radial-gradient(ellipse 70% 19% at 58% 101%, color-mix(in srgb, var(--print-right) 38%, transparent), transparent 78%),
+      radial-gradient(ellipse 68% 86% at 0% 49%, color-mix(in srgb, var(--print-left) 32%, transparent), transparent 88%),
+      radial-gradient(ellipse 52% 100% at 98% 28%, color-mix(in srgb, var(--print-right) 21%, transparent), transparent 94%),
+      linear-gradient(115deg, #0a1120, #050812 56%, #101b2b);
+    box-shadow: 0 24px 42px -28px #000;
   }
-
   html[data-family="world"]:root:not(#z):not(#z):not(#z):not(#z):not(#z)
     body
     main.site-shell.film-edition.mirage-edition
     #top.world-artwork-hero
     .world-poster-media::before {
-    background:
-      radial-gradient(
-        ellipse 52% 60% at 50% 48%,
-        rgb(255 255 255 / 0.1) 0%,
-        rgb(122 232 255 / 0.14) 44%,
-        transparent 74%
-      ),
-      radial-gradient(ellipse 64% 34% at 50% 0%, rgb(204 244 255 / 0.22) 0%, transparent 66%),
-      radial-gradient(ellipse 64% 34% at 50% 100%, rgb(240 207 134 / 0.18) 0%, transparent 68%);
+    inset: 0;
+    opacity: 1;
+    background: linear-gradient(116deg, transparent 10%, rgb(172 215 255 / 5%) 32%, transparent 50%);
   }
 
   /* 2. Rikuei Ring (#manager-archive) — celestial astrolabe ring & rank medallions */

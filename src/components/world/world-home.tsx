@@ -25,13 +25,14 @@ import { WorldAnnexRecords, WorldAnnexRiders } from "./world-annex-sections";
 import { createViewportResizeFilter } from "@/lib/viewport-resize";
 import { createReadyPosterLoader } from "@/lib/ready-poster-loader";
 import { warmWorldSwaps } from "./world-swap-warmups";
-import { useWorldPosterFrames } from "./use-world-poster-frames";
+import { useDecodedArtworkFrames } from "@/components/artwork-stage/use-decoded-artwork-frames";
 import { useDialogHistoryDismiss } from "./use-dialog-history-dismiss";
 import { WorldAtmosphere } from "./world-atmosphere";
 import { WORLD_COLUMNS } from "./world-columns-data";
 import { MysteryColumnProse } from "./mystery-column-prose";
 import { WorldExploration } from "./world-exploration";
 import { ArtworkStage } from "@/components/artwork-stage/artwork-stage";
+import { PosterDiscussionSlot } from "@/components/artwork-stage/poster-discussion-slot";
 import { WorldChapterRail, WorldContents, WorldSpecialDoors } from "./world-special";
 
 const POSTERS = [
@@ -1071,10 +1072,11 @@ export function WorldHome() {
     cancel: cancelPosterFrame,
     load: decodePosterFrame,
     settle: settlePosterFrame,
-  } = useWorldPosterFrames();
+  } = useDecodedArtworkFrames();
   const poster = posterFrames.current.index;
   const prevPoster = posterFrames.previous?.index ?? null;
   const [posterFailure, setPosterFailure] = useState<number | null>(null);
+  const [brokenPosterKey, setBrokenPosterKey] = useState<number | null>(null);
   const posterRestoring = useRef(false);
   const [posterResetting, setPosterResetting] = useState(false);
   const posterShuffleButton = useRef<HTMLButtonElement>(null);
@@ -1126,6 +1128,7 @@ export function WorldHome() {
   const shuffleTimers = useRef<number[]>([]);
   const shuffleActive = useRef(false);
   const shuffleRunId = useRef(0);
+  const [posterInteraction, setPosterInteraction] = useState(0);
   const posterLoader = useRef<ReturnType<typeof createReadyPosterLoader> | null>(null);
   const episodeProgrammatic = useRef(false);
   const riderTabRef = useRef(riderTab);
@@ -1140,7 +1143,7 @@ export function WorldHome() {
   }, []);
 
   const cancelPosterShuffle = useCallback(() => {
-    shuffleRunId.current += 1;
+    setPosterInteraction(++shuffleRunId.current);
     shuffleTimers.current.forEach((timer) => window.clearTimeout(timer));
     shuffleTimers.current = [];
     shuffleActive.current = false;
@@ -1396,9 +1399,11 @@ export function WorldHome() {
 
     let cancelled = false;
     let decoding = false;
-    const nextIndex = (poster + 1) % POSTERS.length;
+    let nextIndex = (poster + 1) % POSTERS.length;
+    const runId = shuffleRunId.current;
     const canAdvance = () =>
       !cancelled &&
+      shuffleRunId.current === runId &&
       !shuffleActive.current &&
       !posterRestoring.current &&
       !posterControlsFocusedRef.current &&
@@ -1424,7 +1429,13 @@ export function WorldHome() {
       try {
         const ready = warm ? await warm : true;
         warm = undefined;
-        if (ready && canAdvance()) await goPoster(nextIndex, { canShow: canAdvance });
+        if (!canAdvance()) return;
+        const shown = ready && (await goPoster(nextIndex, { canShow: canAdvance }));
+        if (!shown && canAdvance()) {
+          // Leave a failed image in the collection, but continue rotating.
+          nextIndex = (nextIndex + 1) % POSTERS.length;
+          if (nextIndex === poster) nextIndex = (nextIndex + 1) % POSTERS.length;
+        }
       } catch {
         // An automatic advance may fail. Keep the current poster for the next beat.
       } finally {
@@ -1451,6 +1462,7 @@ export function WorldHome() {
     posterControlsFocused,
     posterResetting,
     posterFailure,
+    posterInteraction,
   ]);
 
   useEffect(() => {
@@ -1679,7 +1691,7 @@ export function WorldHome() {
       cancelPickupGlass.current?.();
     };
   }, []);
-  // The first print (INITIAL_FRAMES: poster 0) is in the server HTML. If it
+  // The first print is in the server HTML. If it
   // fails before hydration, React attaches onError too late to hear it and
   // the stage keeps a broken image instead of offering 再試行; read the
   // element once instead (a fast cache or network error on Safari settles
@@ -1688,7 +1700,10 @@ export function WorldHome() {
     const image = shellRef.current?.querySelector<HTMLImageElement>(
       '#poster-stage .world-stage-image[data-layer="current"]',
     );
-    if (image?.complete && image.naturalWidth === 0 && image.currentSrc) setPosterFailure(0);
+    if (image?.complete && image.naturalWidth === 0 && image.getAttribute("src")) {
+      setBrokenPosterKey(0);
+      setPosterFailure(0);
+    }
   }, []);
   const current = POSTERS[poster];
   const rider = RIDERS[riderTab];
@@ -1701,7 +1716,9 @@ export function WorldHome() {
     const retryControl = retry ? document.activeElement : null;
     if (!retry) setPosterFailure(null);
     setPosterResetting(true);
-    const ready = await goPoster(next, { retry: retry && next === poster });
+    const ready = await goPoster(next, {
+      retry: retry || (next === poster && brokenPosterKey === posterFrames.current.key),
+    });
     if (shuffleRunId.current !== runId) return;
     if (ready && retryControl && retryControl === document.activeElement) {
       posterShuffleButton.current?.focus({ preventScroll: true });
@@ -2016,6 +2033,7 @@ export function WorldHome() {
                         className={`world-stage-image world-stage-image-${layer}`}
                         data-layer={layer}
                         key={frame.key}
+                        data-failed={brokenPosterKey === frame.key || undefined}
                         src={art.src}
                         width={art.width}
                         height={art.height}
@@ -2027,14 +2045,19 @@ export function WorldHome() {
                             : "low"
                         }
                         decoding="async"
-                        onLoad={
-                          staged
-                            ? (event) => void decodePosterFrame(frame, event.currentTarget)
-                            : undefined
-                        }
+                        onLoad={(event) => {
+                          if (staged) void decodePosterFrame(frame, event.currentTarget);
+                          else if (active && brokenPosterKey === frame.key) {
+                            setBrokenPosterKey(null);
+                            setPosterFailure((failed) => (failed === frame.index ? null : failed));
+                          }
+                        }}
                         onError={() => {
                           if (staged) settlePosterFrame(frame, false);
-                          else if (active) setPosterFailure(frame.index);
+                          else if (active) {
+                            setBrokenPosterKey(frame.key);
+                            setPosterFailure(frame.index);
+                          }
                         }}
                       />
                     );
@@ -2163,14 +2186,17 @@ export function WorldHome() {
                   </b>
                 </button>
               </div>
-              <output
-                aria-label="表示中のポスター"
-                aria-live={locked || posterControlsFocused ? "polite" : "off"}
-                aria-atomic="true"
-                aria-busy={shuffling || posterResetting}
-              >
-                {String(poster + 1).padStart(2, "0")} / {String(POSTERS.length).padStart(2, "0")}
-              </output>
+              <div className="world-stage-readout">
+                <output
+                  aria-label="表示中のポスター"
+                  aria-live={locked || posterControlsFocused ? "polite" : "off"}
+                  aria-atomic="true"
+                  aria-busy={shuffling || posterResetting}
+                >
+                  {String(poster + 1).padStart(2, "0")} / {String(POSTERS.length).padStart(2, "0")}
+                </output>
+                <PosterDiscussionSlot />
+              </div>
               {posterFailure !== null && (
                 <div className="world-poster-recovery">
                   <span role="status">画像を読み込めませんでした。</span>

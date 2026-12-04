@@ -1,4 +1,5 @@
-import { useEffect, useRef, useState, type ReactNode } from "react";
+import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
+import { POSTER_PROJECTION } from "./poster-projection";
 
 export type StageArtwork = {
   id: string;
@@ -110,6 +111,7 @@ export function ArtworkStage({
         decoding="async"
       />
     );
+  const projection = variant !== "gallery" && POSTER_PROJECTION[artwork.src];
   const landscape = (artwork.width ?? 1) > (artwork.height ?? 1);
   const details = children && (
     <div ref={information} className="artwork-stage__information">
@@ -119,6 +121,10 @@ export function ArtworkStage({
   return (
     <section
       className={`artwork-stage artwork-stage--${variant} ${className}`}
+      style={projection ? ({
+        "--print-left": projection[0],
+        "--print-right": projection[1],
+      } as CSSProperties) : undefined}
       data-artwork-id={artwork.id}
       data-format={landscape ? "landscape" : "portrait"}
       data-moving={!!frames.previous}

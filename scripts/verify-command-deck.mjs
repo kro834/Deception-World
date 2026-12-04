@@ -17,7 +17,21 @@ const works = {
   final: ["/final-stage", ["story", "characters", "riders"]],
 };
 
-async function checkWork(page, name, cycleArt) {
+async function waitForArtwork(page, name, index) {
+  const panel = page.getByRole("tabpanel");
+  const image = panel.locator(
+    `[data-artwork-id="${name}-${index}"] .artwork-stage__image--current:not([aria-hidden]) img`,
+  );
+  await image.waitFor();
+  await image.evaluate((node) => node.decode());
+  const count = panel.locator(".command-deck-art-controls b");
+  assert.equal(await count.textContent(), String(index + 1).padStart(2, "0"));
+  const choices = panel.getByRole("group", { name: "ポスターを選ぶ" }).getByRole("button");
+  assert.equal(await choices.nth(index).getAttribute("aria-pressed"), "true");
+  return image;
+}
+
+async function checkWorkLinks(page, name) {
   const [path, chapters] = works[name];
   const selected = page.getByRole("tab", { selected: true });
   await selected.locator(".command-deck-work-cover").evaluate((image) => image.decode());
@@ -31,25 +45,26 @@ async function checkWork(page, name, cycleArt) {
       .evaluateAll((links) => links.map((link) => link.getAttribute("href"))),
     chapters.map((hash) => path + "#" + hash),
   );
+  return panel;
+}
+
+async function checkWork(page, name, cycleArt) {
+  const panel = await checkWorkLinks(page, name);
   const choices = panel.getByRole("group", { name: "ポスターを選ぶ" }).getByRole("button");
   assert.equal(await choices.count(), 3);
-  assert.equal(await choices.first().getAttribute("aria-pressed"), "true");
+  await waitForArtwork(page, name, 0);
   if (!cycleArt) return;
   await choices.nth(2).tap();
-  assert.equal(await panel.locator(".command-deck-art-controls b").textContent(), "03");
+  await waitForArtwork(page, name, 2);
   await choices.first().tap();
   for (let n = 0; n < 3; n++) {
+    const image = await waitForArtwork(page, name, n);
     const choice = choices.nth(n);
-    assert.equal(await choice.getAttribute("aria-pressed"), "true");
     assert.ok(await choice.evaluate((button) => {
       const { width, height } = button.getBoundingClientRect();
       return width >= 44 && height >= 44;
     }), `${name} poster ${n + 1}: the thumbnail has a full-size touch target`);
     assert.match(await choice.locator("img").getAttribute("src"), /-112\.webp$/);
-    const image = panel.locator(
-      `[data-artwork-id="${name}-${n}"] .artwork-stage__image--current img`,
-    );
-    await image.evaluate((image) => image.decode());
     await panel.locator('[data-moving="false"]').waitFor();
     assert.ok(
       await image.evaluate((image) => {
@@ -77,7 +92,7 @@ async function checkWork(page, name, cycleArt) {
     );
     await next.tap();
   }
-  assert.equal(await panel.locator(".command-deck-art-controls b").textContent(), "01");
+  await waitForArtwork(page, name, 0);
 }
 
 async function checkNativePosterSwipe(page) {
@@ -97,16 +112,108 @@ async function checkNativePosterSwipe(page) {
       await session.send("Input.dispatchTouchEvent", { type: "touchEnd", touchPoints: [] });
     };
     await swipe(-80, 4);
-    await page.locator('[data-artwork-id="world-1"]').waitFor();
+    await waitForArtwork(page, "world", 1);
     const scrollTop = await page.evaluate(() => window.scrollY);
     await swipe(3, -75);
     await page.waitForFunction((previous) => window.scrollY > previous, scrollTop);
     assert.equal(await page.locator(".command-deck-art-controls b").textContent(), "02");
     await page.getByRole("group", { name: "ポスターを選ぶ" }).getByRole("button").first().tap();
+    await waitForArtwork(page, "world", 0);
     await page.evaluate(() => window.scrollTo({ top: 0, behavior: "instant" }));
   } finally {
     await session.detach();
   }
+}
+
+function holdUntilReleased(page, pattern, { fail = false } = {}) {
+  let release;
+  const gate = new Promise((resolve) => { release = resolve; });
+  let finish;
+  const handled = new Promise((resolve) => { finish = resolve; });
+  const armed = page.route(pattern, async (route) => {
+    await gate;
+    try {
+      if (fail) await route.abort("failed");
+      else await route.continue();
+    } catch {
+      // The superseded hidden image can be removed before its request resumes.
+    } finally {
+      finish();
+    }
+  }, { times: 1 });
+  return { armed, release, handled };
+}
+
+async function checkArtworkRecovery(page) {
+  await page.goto(new URL("/?view=works", base).href);
+  const choices = page.getByRole("group", { name: "ポスターを選ぶ" }).getByRole("button");
+  const recovery = page.locator(".command-deck-poster-recovery");
+  await waitForArtwork(page, "world", 0);
+
+  const failingPrint = /\/poster-card-16-delivery\.webp(?:\?|$)/;
+  const slow = holdUntilReleased(page, failingPrint, { fail: true });
+  await slow.armed;
+  const slowRequest = page.waitForRequest(failingPrint);
+  await choices.nth(1).click();
+  await slowRequest;
+  try {
+    await page.locator(".command-deck-art-strip button[data-pending]").waitFor();
+    await waitForArtwork(page, "world", 0);
+    assert.equal(await choices.nth(1).getAttribute("aria-pressed"), "false");
+    assert.equal(await page.locator(".command-deck-art-count").getAttribute("aria-busy"), "true");
+  } finally {
+    slow.release();
+  }
+  await slow.handled;
+  await recovery.waitFor();
+  await waitForArtwork(page, "world", 0);
+  const retry = recovery.getByRole("button", { name: "再試行" });
+  await retry.focus();
+  await page.keyboard.press("Enter");
+  await waitForArtwork(page, "world", 1);
+  await recovery.waitFor({ state: "detached" });
+  assert.ok(await choices.nth(1).evaluate((choice) => choice === document.activeElement));
+
+  const deferredPrint = /\/poster-card-17-delivery\.webp(?:\?|$)/;
+  const late = holdUntilReleased(page, deferredPrint);
+  await late.armed;
+  const lateRequest = page.waitForRequest(deferredPrint);
+  await choices.nth(2).click();
+  await lateRequest;
+  try {
+    await page.locator(".command-deck-art-strip button[data-pending]").waitFor();
+    await choices.first().click();
+    await waitForArtwork(page, "world", 0);
+  } finally {
+    late.release();
+  }
+  await late.handled;
+  await page.evaluate(() => new Promise((resolve) => {
+    requestAnimationFrame(() => requestAnimationFrame(resolve));
+  }));
+  await waitForArtwork(page, "world", 0);
+  await recovery.waitFor({ state: "detached" });
+
+  const dreamPrint = /\/dream-chapter-poster-05-delivery\.webp(?:\?|$)/;
+  const unavailable = holdUntilReleased(page, dreamPrint, { fail: true });
+  await unavailable.armed;
+  const dreamRequest = page.waitForRequest(dreamPrint);
+  await page.getByRole("tab", { name: /Dream/ }).click();
+  await dreamRequest;
+  try {
+    const panel = await checkWorkLinks(page, "dream");
+    assert.equal(await panel.locator(".artwork-stage__image--current:visible img").count(), 0);
+    assert.equal(await panel.locator(".command-deck-art-count b").textContent(), "–");
+  } finally {
+    unavailable.release();
+  }
+  await unavailable.handled;
+  await recovery.waitFor();
+  const dream = await checkWorkLinks(page, "dream");
+  assert.equal(await dream.locator(".artwork-stage__image--current:visible img").count(), 0);
+  await page.reload();
+  await checkWorkLinks(page, "dream");
+  await waitForArtwork(page, "dream", 0);
 }
 
 for (const engine of engines) {
@@ -177,10 +284,10 @@ for (const engine of engines) {
         assert.equal(new URL(page.url()).pathname, "/", "scene selection remains on the deck");
         await checkWork(page, "dream", cycleArt);
         await page.getByRole("button", { name: "次のビジュアル" }).click();
-        assert.equal(await page.locator(".command-deck-art-controls b").textContent(), "02");
+        await waitForArtwork(page, "dream", 1);
         await page.locator('.command-deck-scene-buttons a[href="/final-stage"]').click();
         await page.locator('.command-deck[data-scene="final"]').waitFor();
-        assert.equal(await page.locator(".command-deck-art-controls b").textContent(), "01");
+        await waitForArtwork(page, "final", 0);
         assert.equal(
           await page.locator(".command-deck-enter").getAttribute("href"),
           "/final-stage",
@@ -199,6 +306,22 @@ for (const engine of engines) {
       } finally {
         await context.close();
       }
+    }
+
+    const artworkContext = await browser.newContext({
+      viewport: { width: 390, height: 844 },
+      hasTouch: true,
+      reducedMotion: "reduce",
+    });
+    try {
+      const page = await artworkContext.newPage();
+      const errors = [];
+      page.on("pageerror", (error) => errors.push(error.message));
+      await checkArtworkRecovery(page);
+      assert.deepEqual(errors, []);
+      results.push({ engine, flow: "poster-delay-failure-retry-latest-choice-and-reload", pass: true });
+    } finally {
+      await artworkContext.close();
     }
 
     const noScript = await browser.newContext({

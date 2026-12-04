@@ -24,10 +24,39 @@ function find(tree, predicate) {
   return null;
 }
 
+function testPosterFrames(index = 0) {
+  const frames = { current: { index, key: 0 }, previous: null, pending: null };
+  let key = 0;
+  let finish;
+  const settle = (frame, ready) => {
+    if (!frame || frame !== frames.pending) return;
+    frames.pending = null;
+    if (ready) {
+      frames.previous = frames.current;
+      frames.current = frame;
+    }
+    finish(ready);
+  };
+  return {
+    frames,
+    show(next, { retry } = {}) {
+      settle(frames.pending, false);
+      if (next === frames.current.index && !retry) return Promise.resolve(true);
+      frames.pending = { index: next, key: ++key };
+      return new Promise((resolve) => { finish = resolve; });
+    },
+    load: (frame) => settle(frame, true),
+    settle,
+  };
+}
+
 function runtime({ reduced = false, economy = false, scene = 0, viewport, measured } = {}) {
   const paint = deferred(), route = deferred(), cleanups = [], starts = [], navigations = [], warmups = [], cancellations = [];
   const saved = [], backgroundImages = [];
-  let allow = true, failure = false, warmThrows = false, stateIndex = 0;
+  const values = [], refs = [];
+  const posterFrames = testPosterFrames(3 * scene);
+  let allow = true, failure = false, warmThrows = false, stateIndex, refIndex, effectIndex;
+  let tree;
   const jsx = (type, props) => ({ type, props });
   const gate = {
     beginOpeningHandoff(value) { starts.push(value); return allow; },
@@ -40,9 +69,21 @@ function runtime({ reduced = false, economy = false, scene = 0, viewport, measur
     document: { documentElement: { dataset: economy ? { worldEffects: "economy" } : {} }, dispatchEvent: (event) => { cancellations.push(event.type); } },
     require(name) {
       if (name === "react") return {
-        useRef: (current) => ({ current }),
-        useState(initial) { return [stateIndex++ === 0 ? scene : initial, () => {}]; },
-        useEffect(effect) { const cleanup = effect(); if (cleanup) cleanups.push(cleanup); },
+        useRef: (current) => (refs[refIndex++] ??= { current }),
+        useState(initial) {
+          const index = stateIndex++;
+          if (!(index in values)) values[index] = index === 0 ? scene : initial;
+          return [
+            values[index],
+            (value) => { values[index] = typeof value === "function" ? value(values[index]) : value; },
+          ];
+        },
+        useCallback: (fn) => fn,
+        useEffect(effect) {
+          const index = effectIndex++;
+          if (index in cleanups) return;
+          cleanups[index] = effect();
+        },
       };
       if (name === "react/jsx-runtime") return { jsx, jsxs: jsx };
       if (name === "@/components/load-gate") return { GuardedLink() {}, useLoadGate: () => gate };
@@ -61,12 +102,25 @@ function runtime({ reduced = false, economy = false, scene = 0, viewport, measur
         saveDeckSelection: (_, selection) => saved.push(selection),
       };
       if (name === "@/components/artwork-stage/artwork-stage") return { ArtworkStage() {} };
+      if (name === "@/components/artwork-stage/poster-discussion-slot") {
+        return { PosterDiscussionSlot() {} };
+      }
+      if (name === "@/components/artwork-stage/use-decoded-artwork-frames") {
+        return { useDecodedArtworkFrames: () => posterFrames };
+      }
       if (name === "@/components/screening-ended") return { ScreeningEndedBadge() {}, isScreeningEnded: () => false };
       if (name === "lucide-react") return {};
       throw new Error(`Unexpected dependency ${name}`);
     },
   });
-  const tree = exports.CommandDeck({});
+  const render = () => {
+    stateIndex = 0;
+    refIndex = 0;
+    effectIndex = 0;
+    tree = exports.CommandDeck({});
+    return tree;
+  };
+  render();
   const entry = find(tree, (node) => node.type?.name === "DeckWorldEntry");
   const logoRect = measured ?? { left: 650, top: 220, width: 250, height: 167 };
   if (entry) entry.props.logoRef.current = {
@@ -74,9 +128,11 @@ function runtime({ reduced = false, economy = false, scene = 0, viewport, measur
   };
   const anchor = entry?.type(entry.props);
   return {
-    tree, anchor, entry, starts, navigations, warmups, paint, route, logoRect, cancellations, saved, backgroundImages,
+    get tree() { return tree; },
+    render, posterFrames, anchor, entry, starts, navigations, warmups,
+    paint, route, logoRect, cancellations, saved, backgroundImages,
     set allow(value) { allow = value; }, set failure(value) { failure = value; }, set warmThrows(value) { warmThrows = value; },
-    unmount() { cleanups.forEach((cleanup) => cleanup()); },
+    unmount() { cleanups.forEach((cleanup) => cleanup?.()); },
     click(extra = {}) {
       const event = { defaultPrevented: false, button: 0, detail: 1, currentTarget: { blur() {} },
         preventDefault() { this.defaultPrevented = true; }, stopPropagation() {}, ...extra };
@@ -168,9 +224,10 @@ test("each work has three directly selectable posters and names its own entrance
   }
 });
 
-test("poster swipes accept deliberate horizontal touches and leave vertical gestures to the page", () => {
-  const ui = runtime({ scene: 1 });
-  const panel = find(ui.tree, (node) => node.props?.id === "command-deck-work-panel");
+test("poster swipes accept deliberate horizontal touches and leave vertical gestures to the page", async () => {
+  const ui = runtime();
+  const findPanel = () => find(ui.render(), (node) => node.props?.id === "command-deck-work-panel");
+  let panel = findPanel();
   const pointer = (x, y, extra = {}) => ({
     isPrimary: true, pointerType: "touch", pointerId: 9, clientX: x, clientY: y,
     target: { closest: (selector) => selector === ".artwork-stage__aperture" }, ...extra,
@@ -180,8 +237,16 @@ test("poster swipes accept deliberate horizontal touches and leave vertical gest
     panel.props.onPointerUp(end);
   };
   swipe(pointer(120, 120), pointer(65, 120));
+  assert.equal(ui.posterFrames.frames.pending.index, 1);
+  ui.posterFrames.settle(ui.posterFrames.frames.pending, true);
+  await flush();
+  panel = findPanel();
   swipe(pointer(120, 120), pointer(175, 120));
-  assert.deepEqual(ui.saved.map((selection) => [selection.scene, selection.artwork]), [[1, 1], [1, 2]]);
+  assert.equal(ui.posterFrames.frames.pending.index, 0);
+  ui.posterFrames.settle(ui.posterFrames.frames.pending, true);
+  await flush();
+  panel = findPanel();
+  assert.deepEqual(ui.saved.map((selection) => [selection.scene, selection.artwork]), [[0, 1], [0, 0]]);
   swipe(pointer(120, 120), pointer(92, 120));
   swipe(pointer(120, 120), pointer(70, 180));
   swipe(pointer(120, 120, { pointerType: "mouse" }), pointer(35, 120));
@@ -195,6 +260,8 @@ test("poster swipes accept deliberate horizontal touches and leave vertical gest
   assert.equal(ui.saved.length, 2);
   const strip = find(find(ui.tree, (node) => node.props?.variant === "home").props.controls, (node) => node.props?.className === "command-deck-art-strip");
   strip.props.children[2].props.onClick();
+  ui.posterFrames.settle(ui.posterFrames.frames.pending, true);
+  await flush();
   assert.equal(ui.saved.at(-1).artwork, 2);
   ui.unmount();
 });
@@ -307,7 +374,11 @@ function deckPauseRuntime() {
     exports, document, Image: class {},
     window: { matchMedia: () => motion, setTimeout: (callback) => callbacks.push(callback), clearTimeout() {} },
     require(name) {
-      if (name === "react") return { useRef: (current) => ({ current }), useState: (value) => [value, () => {}], useEffect: (effect) => effects.push(effect) };
+      if (name === "react") return { useRef: (current) => ({ current }), useState: (value) => [value, () => {}], useEffect: (effect) => effects.push(effect), useCallback: (fn) => fn };
+      if (name === "@/components/artwork-stage/use-decoded-artwork-frames") {
+        const posterFrames = testPosterFrames();
+        return { useDecodedArtworkFrames: () => posterFrames };
+      }
       if (name === "react/jsx-runtime") return { jsx, jsxs: jsx };
       if (name === "@/lib/command-deck-renderer") return { mountCommandDeckRenderer: () => renderer("gpu") };
       if (name === "@/lib/command-deck-html-canvas") return { mountCommandDeckHtmlCanvas: () => renderer("html") };
@@ -371,4 +442,112 @@ test("CSS fallback HUD and logo share one ring centre for desktop, visible iPad 
     assert.equal(hudRect.height, hudRect.width);
     ui.paint.resolve(); ui.route.resolve(); await flush(); ui.unmount();
   }
+});
+
+function artworkControls(ui) {
+  const stage = find(ui.render(), (node) => node.props?.variant === "home");
+  const roles = stage.props.controls;
+  return {
+    stage,
+    choices: find(roles, (node) => node.props?.className === "command-deck-art-strip").props.children,
+    number: find(roles, (node) => node.type === "b").props.children,
+    pending: find(stage.props.media, (node) => node.props?.className === "artwork-stage__image artwork-stage__image--pending"),
+    current: find(stage.props.media, (node) => node.props?.className === "artwork-stage__image artwork-stage__image--current"),
+    shown: find(stage.props.media, (node) =>
+      node.props?.className === "artwork-stage__image artwork-stage__image--current" &&
+      !node.props["aria-hidden"]),
+    recovery: find(roles, (node) => node.props?.className === "command-deck-poster-recovery"),
+  };
+}
+
+test("the initial full image stays behind its matching preview until it loads", () => {
+  const ui = runtime();
+  const art = artworkControls(ui);
+  assert.equal(art.shown, null);
+  const preview = find(art.stage.props.media, (node) => node.props?.className === "command-deck-poster-placeholder");
+  assert.match(preview.props.style.backgroundImage, /world-1-112/);
+  art.current.props.children.props.onLoad({ currentTarget: {} });
+  assert.ok(artworkControls(ui).shown);
+  assert.equal(find(artworkControls(ui).stage.props.media, (node) => node.props?.className === "command-deck-poster-placeholder"), null);
+  ui.unmount();
+});
+
+test("a slow or failed poster keeps the decoded print, thumbnail and count aligned", async () => {
+  const ui = runtime();
+  artworkControls(ui).current.props.children.props.onLoad({ currentTarget: {} });
+  artworkControls(ui).choices[1].props.onClick();
+  const waiting = artworkControls(ui);
+  assert.ok(waiting.shown);
+  assert.ok(waiting.pending.props["aria-hidden"]);
+  assert.equal(waiting.choices[0].props["aria-pressed"], true);
+  assert.equal(waiting.choices[1].props["data-pending"], true);
+  assert.equal(waiting.number, "01");
+  assert.deepEqual(ui.saved, []);
+  waiting.pending.props.children.props.onError();
+  await flush();
+
+  const failed = artworkControls(ui);
+  assert.equal(failed.number, "01");
+  assert.equal(failed.choices[0].props["aria-pressed"], true);
+  assert.ok(failed.recovery);
+  failed.recovery.props.children[1].props.onClick();
+  const retry = artworkControls(ui);
+  retry.pending.props.children.props.onLoad({ currentTarget: {} });
+  await flush();
+
+  const recovered = artworkControls(ui);
+  assert.equal(recovered.number, "02");
+  assert.equal(recovered.choices[1].props["aria-pressed"], true);
+  assert.equal(recovered.recovery, null);
+  assert.equal(ui.saved.at(-1).artwork, 1);
+  ui.unmount();
+});
+
+test("new work links are immediately usable and a failed print cannot show the previous work", async () => {
+  const ui = runtime();
+  const tabs = find(ui.render(), (node) => node.props?.className === "command-deck-scene-buttons");
+  tabs.props.children[1].props.onClick({
+    button: 0,
+    preventDefault() {},
+  });
+  const waiting = artworkControls(ui);
+  const chapterLinks = find(waiting.stage, (node) => node.props?.className === "command-deck-chapter-links");
+  assert.deepEqual(Array.from(chapterLinks.props.children, (node) => node.props.href), [
+    "/dream-chapter#cases",
+    "/dream-chapter#characters",
+    "/dream-chapter#posters",
+  ]);
+  assert.equal(waiting.shown, null);
+  assert.equal(waiting.number, "–");
+  assert.equal(ui.saved.at(-1).scene, 1);
+  waiting.pending.props.children.props.onError();
+  await flush();
+
+  const failed = artworkControls(ui);
+  assert.ok(find(failed.stage, (node) => node.props?.href === "/dream-chapter"));
+  assert.equal(failed.shown, null);
+  assert.ok(failed.recovery);
+  failed.recovery.props.children[1].props.onClick();
+  artworkControls(ui).pending.props.children.props.onLoad({ currentTarget: {} });
+  await flush();
+  assert.equal(artworkControls(ui).number, "01");
+  assert.match(artworkControls(ui).shown.props.children.props.src, /dream-chapter-poster-05/);
+  ui.unmount();
+});
+
+test("late poster completion cannot overwrite a newer thumbnail choice", async () => {
+  const ui = runtime();
+  artworkControls(ui).choices[1].props.onClick();
+  const stale = artworkControls(ui).pending;
+  artworkControls(ui).choices[2].props.onClick();
+  const latest = artworkControls(ui).pending;
+  stale.props.children.props.onLoad({ currentTarget: {} });
+  await flush();
+  assert.equal(artworkControls(ui).number, "01");
+  assert.deepEqual(ui.saved, []);
+  latest.props.children.props.onLoad({ currentTarget: {} });
+  await flush();
+  assert.equal(artworkControls(ui).number, "03");
+  assert.equal(ui.saved.at(-1).artwork, 2);
+  ui.unmount();
 });

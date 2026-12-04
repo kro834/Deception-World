@@ -117,8 +117,8 @@ void main() {
   first.b = mix(first.b, sampleTop(uFirst, luv + haze - fx).b, fringeA * 0.8);
   float fl = lum(first);
   float scorch = fall(0.13, 0.0, d) * uHeat * (1.0 - uCool);
-  first.rgb = mix(first.rgb, SCORCH * fl * 1.34, scorch * 0.78);
-  first.rgb *= 1.0 - 0.42 * fall(0.034, 0.0, d) * uHeat * (1.0 - uCool);
+  first.rgb = mix(first.rgb, SCORCH * fl * 1.34, scorch * 0.60);
+  first.rgb *= 1.0 - 0.27 * fall(0.034, 0.0, d) * uHeat * (1.0 - uCool);
 
   // ---- Behind: the traced logo, green-hot, then a prism sheen, settling to
   // its own colours (no ash phase: the one logo is never lost to char).
@@ -132,7 +132,7 @@ void main() {
     vec3(0.96, 0.5, 0.88),
     smoothstep(0.48, 0.92, luv.x)
   );
-  fin.rgb = mix(fin.rgb, FOREST * fn * 1.32, hot * 0.82);
+  fin.rgb = mix(fin.rgb, FOREST * fn * 1.32, hot * 0.56);
   fin.rgb += prismTint * fn * sheen * 0.34;
   fin.rgb = min(fin.rgb, vec3(1.0));
 
@@ -192,9 +192,13 @@ void main() {
   // traces (they show through it), with a little soot in its body.
   vec4 outC = col;
   outC = vec4(vec3(0.012, 0.01, 0.01) * smokeA, smokeA) + outC * (1.0 - smokeA);
-  outC.rgb = outC.rgb * (1.0 - fireA * 0.32) + fire * fireA;
+  // Keep the bright type readable through the front instead of lighting the
+  // lettering and the surrounding air with the same strength.
+  float glyph = smoothstep(0.14, 0.65, lum(col));
+  float fireOnGlyph = fireA * mix(1.0, 0.4, glyph);
+  outC.rgb = outC.rgb * (1.0 - fireA * mix(0.32, 0.12, glyph)) + fire * fireOnGlyph;
   outC.a = max(outC.a, fireA * 0.62);
-  outC.rgb += RIM * (rim * 1.42 + flare * 0.8) + SPARK * embers * 1.58 + spill;
+  outC.rgb += RIM * (rim * 1.42 + flare * 0.58) + SPARK * embers * 1.58 + spill;
   float flakeA = clamp(flakes, 0.0, 1.0) * 0.8;
   vec3 flakeC = vec3(0.0375, 0.072, 0.0838) + SPARK * fall(0.13, 0.0, -d) * 0.58;
   outC = vec4(flakeC * flakeA, flakeA) + outC * (1.0 - flakeA);

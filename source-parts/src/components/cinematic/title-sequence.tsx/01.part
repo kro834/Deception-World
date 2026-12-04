@@ -997,7 +997,11 @@ export function TitleSequence() {
         e.preventDefault();
         keyboardFocusRef.current = true;
         skip();
-      } else if (phase === "complete" && letter === "r") {
+      } else if (
+        phase === "complete" &&
+        letter === "r" &&
+        !window.matchMedia("(prefers-reduced-motion: reduce)").matches
+      ) {
         keyboardFocusRef.current = true;
         replay();
       } else if (phase === "complete" && e.key === "Enter" && !isInteractive) {
@@ -1034,25 +1038,49 @@ export function TitleSequence() {
         isWorldTransitioning ? "leaving" : phase === "complete" ? "ready" : "pending"
       }
     >
-      <Link
-        ref={workIndexRef}
-        to="/"
-        search={{ view: "works" }}
-        preload={false}
-        className="cine-work-index"
-        hidden={isWorldTransitioning}
-      >
-        <img
-          className="cine-work-index-art"
-          src="/opening-work-index.webp"
-          width={48}
-          height={36}
-          alt=""
-          decoding="async"
-          fetchPriority="low"
-        />
-        <span>作品を選ぶ</span>
-      </Link>
+      <div className="cine-toolbar" hidden={isWorldTransitioning}>
+        <Link
+          ref={workIndexRef}
+          to="/"
+          search={{ view: "works" }}
+          preload={false}
+          className="cine-work-index"
+        >
+          <img
+            className="cine-work-index-art"
+            src="/opening-work-index.webp"
+            width={48}
+            height={36}
+            alt=""
+            decoding="async"
+            fetchPriority="low"
+          />
+          <span>作品を選ぶ</span>
+        </Link>
+        <button
+          ref={skipRef}
+          type="button"
+          className="cine-ghost cine-skip"
+          disabled={phase !== "playing"}
+          // Once the title holds, SKIP has faded out of the picture: screen
+          // readers no longer meet a dead スキップ ahead of ENTER THE WORLD.
+          aria-hidden={phase === "complete" || phase === "diving" ? true : undefined}
+          onClick={(e) => {
+            // detail 0: pressed with Enter or Space, not a pointer.
+            keyboardFocusRef.current = e.detail === 0;
+            skip();
+          }}
+          aria-label="オープニングをスキップ"
+          aria-keyshortcuts="Escape Enter Space S"
+        >
+          <SkipForward className="size-4" aria-hidden="true" />
+          <span>スキップ</span>
+          <kbd aria-hidden="true">ESC</kbd>
+        </button>
+        <div className="cine-progress" aria-hidden="true">
+          <span />
+        </div>
+      </div>
       <div className="cine-camera" aria-hidden="true">
         <video
           key={`atm-${replayKey}`}
@@ -1146,39 +1174,9 @@ export function TitleSequence() {
       <div className="cine-grain" />
       <div className="cine-letterbox top" />
       <div className="cine-letterbox bottom" />
-      <div className="cine-progress" aria-hidden="true">
-        <span />
-        <i />
-        <i />
-        <i />
-        <i />
-      </div>
-      {/* Owner (2026-11-20): no sequence code, signal cue or "Opening" hint.
-          The progress rule and the logo's arrival show where the opening is. */}
-
-      <button
-        ref={skipRef}
-        type="button"
-        className="cine-ghost cine-skip"
-        disabled={phase !== "playing"}
-        // Once the title holds, SKIP has faded out of the picture: screen
-        // readers no longer meet a dead スキップ ahead of ENTER THE WORLD.
-        aria-hidden={phase === "complete" || phase === "diving" ? true : undefined}
-        onClick={(e) => {
-          // detail 0: pressed with Enter or Space, not a pointer.
-          keyboardFocusRef.current = e.detail === 0;
-          skip();
-        }}
-        aria-label="オープニングをスキップ"
-        aria-keyshortcuts="Escape Enter Space S"
-      >
-        <SkipForward className="size-4" aria-hidden="true" />
-        <span>スキップ</span>
-        <kbd>ESC</kbd>
-      </button>
 
       <div
-        className="cine-chrome cine-replay-slot absolute inset-x-0 flex justify-center gap-3"
+        className="cine-chrome cine-replay-slot"
         aria-hidden={phase !== "complete"}
       >
         {phase === "complete" && !audit && (
@@ -1238,7 +1236,7 @@ export function TitleSequence() {
           aria-keyshortcuts="R"
         >
           <span className="inline-flex items-center gap-2">
-            <RotateCcw className="size-3.5" />
+            <RotateCcw className="size-3.5" aria-hidden="true" />
             もう一度
           </span>
         </button>
