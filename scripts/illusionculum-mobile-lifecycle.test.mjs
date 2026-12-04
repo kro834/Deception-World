@@ -32,7 +32,7 @@ function fixture({ mobile = true, reduced = false, cover = false, load } = {}) {
   const document = new EventTarget();
   document.hidden = false;
   document.documentElement = { dataset: cover ? { routeCover: "active" } : {} };
-  const host = { ownerDocument: document, dataset: {} };
+  const host = Object.assign(new EventTarget(), { ownerDocument: document, dataset: {} });
   const idle = new Map();
   const intersections = [];
   const mutations = [];
@@ -296,4 +296,22 @@ test("cancelled desktop preparation remains usable after Back or skip releases t
   f.cover(true); finish(); await settled(); assert.equal(f.mounts, 0);
   f.cover(false); await f.flush(); finish(); await settled();
   assert.equal(f.mounts, 1); f.dispose(); assert.equal(f.releases, 1);
+});
+
+test("a failed import is retried by the guide's 素材を再読み込み", async () => {
+  let fail = true;
+  const f = fixture({
+    load: (module) =>
+      fail ? Promise.reject(new Error("test load failure")) : Promise.resolve(module),
+  });
+  f.near(true);
+  await f.flush();
+  assert.equal(f.host.dataset.rznLoad, "error");
+  fail = false;
+  f.host.dispatchEvent(new Event("rexonance:assembly-retry"));
+  assert.equal(f.host.dataset.rznLoad, "waiting");
+  await settled();
+  assert.equal(f.loads, 2);
+  assert.equal(f.mounts, 1);
+  f.dispose();
 });

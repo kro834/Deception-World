@@ -1,7 +1,7 @@
 import { forwardRef, memo, useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { startTransition } from "react";
 import { animateSelectionArrival } from "@/lib/selection-arrival.js";
-import { useRouterState } from "@tanstack/react-router";
+import { useRouter, useRouterState } from "@tanstack/react-router";
 import { bootLiquidGlassAfterPaint, scheduleLiquidGlassBoot } from "@/lib/liquid/boot-after-paint";
 import { MANAGER_ASSETS, WORLD_ENTER_ASSETS } from "@/lib/asset-loader";
 import { GuardedLink, useLoadGate } from "@/components/load-gate";
@@ -684,6 +684,14 @@ function bindRail(el: HTMLElement | null, onIndex: (i: number) => void) {
   return () => el.removeEventListener("railselect", handler);
 }
 
+// The archive's return anchors, in the order of its tabs.
+const MANAGER_ARCHIVE_HASHES = [
+  "manager-archive",
+  "manager-archive-unmanaged",
+  "manager-archive-other",
+  "manager-archive-dogs",
+];
+
 function syncRail(rail: HTMLElement | null, index: number) {
   if (!rail || rail.dataset.liquidDragging === "true") return;
   rail.querySelectorAll<HTMLElement>('button[role="tab"]').forEach((tab, i) => {
@@ -1059,6 +1067,7 @@ function openingHandoffHolds() {
 export function WorldHome() {
   useWorldMode();
   const { go, notifyOpeningDestination } = useLoadGate();
+  const router = useRouter();
   const locationHash = useRouterState({ select: (state) => state.location.hash });
   const shellRef = useRef<HTMLDivElement>(null);
   const openingBrandRef = useRef<HTMLAnchorElement>(null);
@@ -1206,6 +1215,29 @@ export function WorldHome() {
       window.removeEventListener("pageshow", onPageShow);
     };
   }, [cancelPosterShuffle, goPoster, locationHash]);
+
+  // The side menu's 六詠 row, the manager files' return links and the guides
+  // land on #manager-archive: that is the 六詠 classification, even when
+  // another tab was showing.
+  useLayoutEffect(() => {
+    if (locationHash !== "manager-archive") return;
+    setManagerTab(0);
+    syncRail(managerRail.current, 0);
+  }, [locationHash]);
+
+  // A same-href load (the menu row tapped again after switching tabs) keeps
+  // the hash, so the hash effects never hear it; the router still does.
+  useEffect(
+    () =>
+      router.subscribe("onBeforeNavigate", ({ toLocation }) => {
+        if (toLocation.pathname !== "/world") return;
+        const index = MANAGER_ARCHIVE_HASHES.indexOf(toLocation.hash.replace(/^#/, ""));
+        if (index < 0) return;
+        setManagerTab(index);
+        syncRail(managerRail.current, index);
+      }),
+    [router],
+  );
 
   useLayoutEffect(() => {
     if (locationHash !== "manager-archive-other") return;

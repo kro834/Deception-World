@@ -85,7 +85,13 @@ export function mountMetaUnitasAssembly(
       (module) => {
         loading = false;
         if (disposed || !canStart()) return;
-        dispose = module.mountMetaUnitasAssemblyEngine(host, environment);
+        try {
+          dispose = module.mountMetaUnitasAssemblyEngine(host, environment);
+        } catch (error) {
+          // Never a silent dead end: reported, and retried as a failed import.
+          console.error("[meta-unitas suit-up] the engine could not be mounted", error);
+          host.dataset.rznLoad = "error";
+        }
       },
       () => {
         loading = false;
@@ -133,6 +139,15 @@ export function mountMetaUnitasAssembly(
       ? new environment.MutationObserver(sync)
       : null;
   observer?.observe(html, { attributes: true, attributeFilter: ["data-world-effects", "data-route-cover"] });
+  // Before the engine is mounted, the guide's 再読み込み and the auto movie's
+  // retry are this module's: a failed chunk import is tried again (the
+  // mounted engine answers the same event itself).
+  const onRetry = () => {
+    if (disposed || dispose || loading || host.dataset.rznLoad !== "error") return;
+    host.dataset.rznLoad = "waiting";
+    start();
+  };
+  host.addEventListener?.("rexonance:assembly-retry", onRetry);
   reduced.addEventListener?.("change", sync);
   forced.addEventListener?.("change", sync);
   sync();
@@ -140,6 +155,7 @@ export function mountMetaUnitasAssembly(
     disposed = true;
     cancelIdle();
     observer?.disconnect();
+    host.removeEventListener?.("rexonance:assembly-retry", onRetry);
     reduced.removeEventListener?.("change", sync);
     forced.removeEventListener?.("change", sync);
     stop();

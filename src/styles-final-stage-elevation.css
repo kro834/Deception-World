@@ -577,6 +577,12 @@ html[data-mode="world"][data-family="special"]:has(.fst-page) {
   scroll-margin-top: calc(var(--rxs-local-nav-reserve) + 20px - var(--fst-section-padding));
 }
 
+/* The two rider records are fragment targets too (the menu's chapters and
+   Far From's way back), with no section padding over their cards. */
+.fst-page .fst-pickup {
+  scroll-margin-top: calc(var(--rxs-local-nav-reserve) + 20px);
+}
+
 /* ================================================================
    Story
    ================================================================ */
