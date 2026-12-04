@@ -15,6 +15,10 @@ on:
         description: Write missing WebP variants (off means read-only)
         type: boolean
         default: false
+      inspect_deployment:
+        description: Read the build log of an earlier backfill deployment instead of running a batch
+        type: string
+        default: ""
 
 permissions:
   contents: read
@@ -47,11 +51,32 @@ jobs:
           GALLERY_AFTER: ${{ inputs.after }}
           GALLERY_LIMIT: ${{ inputs.limit }}
           GALLERY_APPLY: ${{ inputs.apply }}
+          GALLERY_INSPECT_DEPLOYMENT: ${{ inputs.inspect_deployment }}
         run: |
           set -euo pipefail
           : "${VERCEL_TOKEN:?Missing VERCEL_TOKEN}"
           : "${VERCEL_ORG_ID:?Missing VERCEL_ORG_ID}"
           : "${VERCEL_PROJECT_ID:?Missing VERCEL_PROJECT_ID}"
+          inspect_batch() {
+            if [[ ! "$1" =~ ^(https://)?deception-world-[a-z0-9-]+\.vercel\.app$ ]]; then
+              echo "::error::Invalid gallery backfill deployment hostname."
+              return 1
+            fi
+            # Publish the numeric batch report in Actions, rather than expose
+            # the environment or other unrelated lines from the build log.
+            local report
+            report="$(vercel inspect "$1" --logs --token "$VERCEL_TOKEN" 2>&1 |
+              sed -n 's/^[^{]*\({"examined":[0-9].*"nextAfter":[0-9][0-9]*}\).*$/\1/p' | tail -1)"
+            if [[ -z "$report" ]]; then
+              echo "::error::The Vercel build log did not contain a gallery backfill report."
+              return 1
+            fi
+            printf '%s\n' "$report"
+          }
+          if [[ -n "$GALLERY_INSPECT_DEPLOYMENT" ]]; then
+            inspect_batch "$GALLERY_INSPECT_DEPLOYMENT"
+            exit
+          fi
           stage="$(mktemp -d)"
           trap 'rm -rf -- "$stage"' EXIT
           mkdir -p "$stage/scripts" "$stage/src/lib"
@@ -76,5 +101,10 @@ jobs:
           # Use the project's production environment during the build. This
           # isolated deployment is never assigned to the live site.
           cd "$stage"
-          vercel deploy --prod --skip-domain --force --logs --yes --token "$VERCEL_TOKEN" \
-            --meta "galleryBackfillRun=$GITHUB_RUN_ID"
+          result=0
+          deployment="$(vercel deploy --prod --skip-domain --force --yes --token "$VERCEL_TOKEN" \
+            --meta "galleryBackfillRun=$GITHUB_RUN_ID")" || result=$?
+          if [[ -n "$deployment" ]]; then
+            inspect_batch "$deployment" || result=1
+          fi
+          exit "$result"
