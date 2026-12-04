@@ -25,6 +25,8 @@
 //   Batch 2 (PLAN-B2): A also covers the /world registers, the episode teasers
 //   and the dossiers' sections, counts marks per kind, checks the spoiler gate
 //   on the served pages and the short names' 44 px targets.
+//   A (both engines) also: a name the page scrolls under a resting pointer
+//   opens nothing, and the reader's own move then opens it.
 //   E  a place's or a term's window: its plate and its own text only, each
 //      sentence whole inside the hole at 12 px or more, in reading order.
 //   F  go and return for the new destinations (same page on /world, across
@@ -50,6 +52,7 @@ import {
 } from "../src/components/world/world-annex-data.ts";
 import {
   commitSize,
+  DWELL_MS,
   PLATE_AIR,
   PLATE_INSET,
   plateRoom,
@@ -694,6 +697,93 @@ async function phaseA() {
     }
     await context.close();
   }
+
+  // A name the page scrolls under a resting pointer opens nothing: the reader
+  // did not point at it. WebKit sends a move of its own at the resting place
+  // about 85 ms after a scroll ends, and the window opened by itself 0.6 s
+  // later (2026-12-04; Chrome sends no move there). The reader's own move
+  // onto the name still opens it. The windows' code arrives after the page
+  // (the gate loads it once a page has a name): with `held`, the pointer
+  // comes to rest before it does, and is as much at rest.
+  const HOST = /\/assets\/word-portal-host-[^/]+\.js$/;
+  const NAME = ':is(#episode-notes, #ep-story) a.wp-term[data-wp-term="bell"]';
+  const restingPointer = async (label, held) => {
+    // A context of its own: a host chunk the engine has cached is not held.
+    const context = await browser.newContext({ viewport: { width: 1440, height: 900 } });
+    let release = () => {};
+    try {
+      const page = await context.newPage();
+      if (held) {
+        const gate = new Promise((resolve) => (release = resolve));
+        await context.route(HOST, async (route) => {
+          await gate;
+          await route.continue();
+        });
+      }
+      const bell = page.locator(NAME).first();
+      const phase = async () => (await state(page)).phase;
+      const centre = () =>
+        bell.evaluate((node) => {
+          const r = node.getBoundingClientRect();
+          return r.top + r.height / 2;
+        });
+      await page.goto(`${base}/world#wa-episode-01`);
+      await ready(page);
+      if (!held) await page.waitForSelector(".wp-layer", { state: "attached", timeout: 30000 });
+      // The pointer comes to rest above the name, off every name.
+      const r = await place(page, bell, { fraction: 0.55 });
+      const x = r.x + r.width / 2;
+      const y = await page.evaluate(
+        ([x, y]) =>
+          [120, 96, 144, 168, 72]
+            .map((up) => y - up)
+            .find((at) => !document.elementFromPoint(x, at)?.closest("a.wp-term")),
+        [x, r.y + r.height / 2],
+      );
+      assert.ok(y, `${label}: no place off the names above the name`);
+      await page.mouse.move(x - 40, y - 8);
+      await page.mouse.move(x, y, { steps: 3 });
+      if (held) {
+        assert.equal(
+          await page.locator(".wp-layer").count(),
+          0,
+          `${label}: the windows' code is held back`,
+        );
+        release();
+        await page.waitForSelector(".wp-layer", { state: "attached", timeout: 30000 });
+      }
+      await page.waitForTimeout(400);
+      // The name comes under it: the wheel, then what is left of the way.
+      const from = await page.evaluate(() => scrollY);
+      await page.mouse.wheel(0, Math.round((await centre()) - y));
+      await page.waitForFunction((from) => scrollY !== from, from, { timeout: 5000 });
+      await page.waitForTimeout(400);
+      const left = (await centre()) - y;
+      if (Math.abs(left) > 2)
+        await page.evaluate((top) => window.scrollBy({ top, behavior: "instant" }), left);
+      await page.waitForTimeout(DWELL_MS + 900);
+      assert.equal(await phase(), "closed", `${label}: the window opened by itself`);
+      assert.ok(
+        await page.evaluate(
+          ([x, y, name]) => document.elementFromPoint(x, y)?.closest("a.wp-term")?.matches(name),
+          [x, y, NAME],
+        ),
+        `${label}: the name is not under the pointer`,
+      );
+      await page.mouse.move(x + 3, y, { steps: 2 });
+      await page.waitForTimeout(DWELL_MS + 700);
+      assert.equal(await phase(), "open", `${label}: the reader's own move opens it`);
+    } finally {
+      release();
+      await context.close();
+    }
+  };
+  await check("A a name scrolled under a resting pointer stays closed", () =>
+    restingPointer("scrolled under", false),
+  );
+  await check("A a pointer that last moved before the windows loaded opens nothing", () =>
+    restingPointer("moved before the windows loaded", true),
+  );
 }
 
 // ---------------------------------------------------------------- helpers
@@ -1837,15 +1927,6 @@ async function phaseC() {
     await ready(page);
     await page.goto(`${base}/world#wa-episode-01`);
     await ready(page);
-  });
-
-  await check("C 1440 a still pointer under scrolling text opens nothing", async () => {
-    const r = await place(page, bell, { fraction: 0.45 });
-    await page.mouse.move(r.x + r.width / 2, r.y + r.height / 2 + 120);
-    await page.waitForTimeout(100);
-    await page.mouse.wheel(0, 120);
-    await page.waitForTimeout(1200);
-    assert.equal(await phase(), "closed");
   });
 
   await check("C 1440 keyboard Enter, Escape, Enter Enter", async () => {

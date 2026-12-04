@@ -743,6 +743,22 @@ export function createWordPortalController(
   }
 
   // ---- desktop dwell and leave ----
+  // The mouse's last place in the view. When the page scrolls under a resting
+  // pointer an engine may send a move of its own (WebKit, about 85 ms after
+  // the scroll ends): that move arrives at the very place of the one before
+  // it. The reader's own movement never does. This code arrives after the
+  // page, so the first move it sees only tells the place: the pointer may
+  // have come to rest there before.
+  let mouseX = Number.NaN;
+  let mouseY = Number.NaN;
+  let mouseMoved = false;
+  const onMouseTrack = (event: PointerEvent) => {
+    if (event.pointerType !== "mouse") return;
+    mouseMoved = !Number.isNaN(mouseX) && (event.clientX !== mouseX || event.clientY !== mouseY);
+    mouseX = event.clientX;
+    mouseY = event.clientY;
+  };
+  window.addEventListener("pointermove", onMouseTrack, { passive: true, capture: true });
   const onDwellScroll = () => cancelDwell();
   function cancelDwell() {
     if (dwellTimer) window.clearTimeout(dwellTimer);
@@ -854,9 +870,11 @@ export function createWordPortalController(
   function onPointerMoveMouse(event: PointerEvent) {
     if (event.pointerType !== "mouse") return;
     if (phase !== "closed" || dwellTimer) return;
+    // Armed only by a real movement over the name: content scrolled under a
+    // resting pointer fires pointerenter, and in WebKit a move at the place
+    // the pointer already rests (onMouseTrack). Any scroll disarms it.
+    if (!mouseMoved) return;
     const armed = event.currentTarget as HTMLAnchorElement;
-    // Armed only by a real movement over the name (content scrolled under a
-    // resting pointer also fires pointerenter); any scroll disarms it.
     dwellTerm = armed;
     window.addEventListener("scroll", onDwellScroll, { passive: true, once: true });
     opts.onIntent(armed);
@@ -964,6 +982,7 @@ export function createWordPortalController(
     attach,
     detach,
     destroy() {
+      window.removeEventListener("pointermove", onMouseTrack, true);
       for (const el of [...terms]) detach(el);
       cancelPress();
       cancelDwell();
