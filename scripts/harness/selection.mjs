@@ -85,6 +85,15 @@ const browserSuites = [
     browsers: ["chrome", "webkit"],
   },
   {
+    id: "iphone-edge-menu",
+    match: /\/(?:side-menu-edge-swipe(?:\.test)?|verify-iphone-edge-menu)\.[cm]?[jt]s$/,
+    browsers: ["chromium", "webkit"],
+    requiresProductionBuild: true,
+    artifactDirEnv: "ARTIFACT_DIR",
+    localOnly: true,
+    timeoutMs: 600000,
+  },
+  {
     id: "menu-roster-redesign",
     match: /\/(?:world-chrome|external-cinema-link|world-annex(?:-data)?|dream-chapter(?:-data)?)\.tsx?$|\/styles-(?:ring-chrome|world-cast-directory|dream-annex)\.css$/,
     browsers: ["chrome", "webkit"],

@@ -1,0 +1,396 @@
+import assert from "node:assert/strict";
+import { chromium, webkit, devices } from "playwright";
+import { mkdir } from "node:fs/promises";
+
+// Chromium CDP touch input is browser-generated; WebKit is layout/interaction
+// emulation. Neither substitutes for a physical iPhone Safari test.
+const base = process.env.BASE_URL || "http://127.0.0.1:4578";
+const artifacts = process.env.ARTIFACT_DIR || "/tmp/iphone-edge-menu-qa";
+await mkdir(artifacts, { recursive: true });
+const results = [];
+async function check(name, fn) {
+  try {
+    await fn();
+    results.push({ name, status: "pass" });
+    console.error("PASS", name);
+  } catch (error) {
+    results.push({ name, status: "fail", error: error.message });
+    console.error("FAIL", name, error.message.split("\n")[0]);
+  }
+}
+async function ready(page) {
+  await page.goto(new URL("/world", base).href, { waitUntil: "domcontentloaded" });
+  await page.waitForFunction(
+    () =>
+      !document.querySelector(".load-gate") &&
+      !document.documentElement.hasAttribute("data-loading"),
+    null,
+    { timeout: 30000 },
+  );
+  await page.waitForTimeout(1200);
+}
+async function open(page) {
+  await page.locator(".side-panel-trigger:visible").first().click();
+  await page.waitForFunction(
+    () => document.querySelector("#site-side-panel")?.dataset.open === "true",
+  );
+  await page.waitForTimeout(1100);
+}
+async function closed(page) {
+  await page.waitForFunction(
+    () => document.querySelector("#site-side-panel")?.dataset.open === "false",
+    null,
+    { timeout: 3000 },
+  );
+}
+async function touch(client, x1, y1, x2, y2) {
+  await client.send("Input.dispatchTouchEvent", {
+    type: "touchStart",
+    touchPoints: [{ x: x1, y: y1 }],
+  });
+  for (let i = 1; i <= 12; i++) {
+    await client.send("Input.dispatchTouchEvent", {
+      type: "touchMove",
+      touchPoints: [{ x: x1 + ((x2 - x1) * i) / 12, y: y1 + ((y2 - y1) * i) / 12 }],
+    });
+    await new Promise((resolve) => setTimeout(resolve, 18));
+  }
+  await client.send("Input.dispatchTouchEvent", { type: "touchEnd", touchPoints: [] });
+}
+const browsers = [
+  ["chromium", chromium, { ...devices["iPhone 13"], defaultBrowserType: undefined }],
+  ["webkit", webkit, { ...devices["iPhone 13"] }],
+];
+for (const [engine, type, device] of browsers) {
+  if (process.env.QA_ENGINE && process.env.QA_ENGINE !== engine) continue;
+  let browser;
+  try {
+    browser = await type.launch(
+      engine === "chromium"
+        ? { channel: process.env.PW_BROWSER_CHANNEL || "chrome", headless: true }
+        : { headless: true },
+    );
+  } catch (e) {
+    results.push({ name: engine + " launch", status: "fail", error: e.message });
+    continue;
+  }
+  for (const viewport of [
+    { name: "320", width: 320, height: 700 },
+    { name: "390", width: 390, height: 844 },
+    { name: "landscape", width: 844, height: 390 },
+    { name: "short-landscape", width: 568, height: 320 },
+    { name: "ipad", width: 1024, height: 768 },
+    { name: "desktop", width: 1440, height: 900 },
+  ]) {
+    if (process.env.QA_VIEWPORTS && !process.env.QA_VIEWPORTS.split(",").includes(viewport.name))
+      continue;
+    const mobile = ["320", "390", "landscape", "short-landscape"].includes(viewport.name);
+    const context = await browser.newContext(
+      mobile
+        ? { ...device, viewport: { width: viewport.width, height: viewport.height } }
+        : {
+            viewport: { width: viewport.width, height: viewport.height },
+            hasTouch: viewport.name === "ipad",
+          },
+    );
+    const page = await context.newPage();
+    page.setDefaultTimeout(10000);
+    const prefix = `${engine}/${viewport.name}`;
+    try {
+      await ready(page);
+      await check(prefix + " trigger, focus and layout", async () => {
+        await open(page);
+        await page.waitForFunction(() =>
+          document.querySelector("#site-side-panel")?.contains(document.activeElement),
+        );
+        const state = await page.evaluate(() => ({
+          overflow: document.documentElement.scrollWidth - innerWidth,
+          locked: document.documentElement.dataset.sideMenuOpen,
+          panel: document.querySelector("#site-side-panel").getBoundingClientRect().toJSON(),
+          vw: innerWidth,
+        }));
+        assert.ok(state.overflow <= 1, JSON.stringify(state));
+        assert.equal(state.locked, "true");
+        assert.ok(
+          state.panel.left >= -1 && state.panel.right <= state.vw + 1,
+          JSON.stringify(state),
+        );
+        await page.screenshot({ path: `${artifacts}/${engine}-${viewport.name}-open.png` });
+      });
+      await check(prefix + " heading and first item geometry", async () => {
+        const geometry = await page.evaluate(() => {
+          const rect = (selector) =>
+            document.querySelector(selector)?.getBoundingClientRect().toJSON();
+          return {
+            heading: rect(".command-atlas-heading"),
+            scene: rect("#command-atlas-sections .command-atlas-scene"),
+            close: rect(".side-panel-close"),
+            title: rect("#command-atlas-sections figcaption"),
+          };
+        });
+        const { heading, scene, close, title } = geometry;
+        if (viewport.name === "320" || viewport.name === "390")
+          assert.ok(scene.top - heading.bottom < 100, JSON.stringify(geometry));
+        if (viewport.name === "landscape" || viewport.name === "short-landscape") {
+          const overlapX = Math.min(close.right, title.right) - Math.max(close.left, title.left);
+          const overlapY = Math.min(close.bottom, title.bottom) - Math.max(close.top, title.top);
+          assert.ok(overlapX <= 0 || overlapY <= 0, JSON.stringify(geometry));
+          assert.ok(
+            title.right <= viewport.width + 1 && title.left >= -1,
+            JSON.stringify(geometry),
+          );
+        }
+      });
+      await check(prefix + " every menu region exposes its destinations", async () => {
+        for (const tab of await page.locator(".command-atlas-index [role=tab]").all()) {
+          await tab.click();
+          const id = await tab.getAttribute("aria-controls");
+          await page.waitForTimeout(viewport.name === "320" ? 1100 : 350);
+          if (viewport.name === "320") {
+            const overlaps = await page.evaluate(() => {
+              const items = [
+                ...document.querySelectorAll(".command-atlas-index [role=tab]"),
+                document.querySelector(".side-panel-search-dock .side-panel-quick-search"),
+              ];
+              return items.flatMap((a, i) =>
+                items.slice(i + 1).flatMap((b) => {
+                  const x = a.getBoundingClientRect(),
+                    y = b.getBoundingClientRect();
+                  return Math.min(x.right, y.right) - Math.max(x.left, y.left) > 0.1 &&
+                    Math.min(x.bottom, y.bottom) - Math.max(x.top, y.top) > 0.1
+                    ? [[a.textContent.trim(), b.textContent.trim()]]
+                    : [];
+                }),
+              );
+            });
+            assert.deepEqual(
+              overlaps,
+              [],
+              `overlapping target rectangles: ${JSON.stringify(overlaps)}`,
+            );
+          }
+          if (
+            viewport.name === "390" &&
+            ["command-atlas-sections", "command-atlas-find"].includes(id)
+          )
+            await page.screenshot({ path: `${artifacts}/${engine}-390-${id}.png` });
+          if (
+            viewport.name === "390" &&
+            ["command-atlas-sections", "command-atlas-find"].includes(id)
+          ) {
+            const sizes = await page.locator("#" + id).evaluate((group) => {
+              const container = group.querySelector(".side-panel-links").getBoundingClientRect();
+              const selector =
+                group.id === "command-atlas-sections"
+                  ? ".side-panel-links > a"
+                  : ".command-atlas-record";
+              return {
+                container: container.toJSON(),
+                items: [...group.querySelectorAll(selector)]
+                  .filter((el) => el.getClientRects().length)
+                  .map((el) => ({
+                    box: el.getBoundingClientRect().toJSON(),
+                    image: el.querySelector("img")?.getBoundingClientRect().toJSON(),
+                    label: el.querySelector("span")?.getBoundingClientRect().toJSON(),
+                  })),
+              };
+            });
+            const expected = id === "command-atlas-sections" ? 5 : 4;
+            assert.equal(sizes.items.length, expected, JSON.stringify(sizes));
+            if (id === "command-atlas-sections") {
+              for (const { box } of sizes.items)
+                assert.ok(box.width >= sizes.container.width * 0.9, JSON.stringify(sizes));
+            } else {
+              const boxes = sizes.items.map((item) => item.box);
+              assert.ok(
+                Math.abs(boxes[0].top - boxes[1].top) < 3 &&
+                  Math.abs(boxes[2].top - boxes[3].top) < 3 &&
+                  boxes[2].top > boxes[0].bottom &&
+                  boxes[0].right <= boxes[1].left + 1,
+                JSON.stringify(sizes),
+              );
+              for (const { box, image, label } of sizes.items) {
+                assert.ok(
+                  image &&
+                    label &&
+                    image.width >= box.width * 0.8 &&
+                    label.top >= image.bottom - 2 &&
+                    label.bottom <= box.bottom + 1,
+                  JSON.stringify(sizes),
+                );
+              }
+            }
+          }
+          const region = page.locator("#" + id);
+          assert.ok((await region.locator("a,button,input").count()) > 0, id);
+          const links = region.locator("a[href]:visible");
+          if (await links.count()) {
+            const last = links.last();
+            await last.scrollIntoViewIfNeeded();
+            await last.click({ trial: true });
+          }
+        }
+      });
+      if (viewport.name === "short-landscape")
+        await check(prefix + " search and selected label fit", async () => {
+          await page.locator("#command-atlas-tab-sections").click();
+          await page.waitForTimeout(1100);
+          const geometry = await page.evaluate(() => {
+            const search = document.querySelector(
+              ".side-panel-search-dock .side-panel-quick-search",
+            );
+            const label = search.querySelector("span");
+            const selected = document.querySelector("#command-atlas-tab-sections > span");
+            const range = document.createRange();
+            range.selectNodeContents(selected);
+            return {
+              button: search.getBoundingClientRect().toJSON(),
+              label: label.getBoundingClientRect().toJSON(),
+              textHeight: range.getBoundingClientRect().height,
+              fontSize: parseFloat(getComputedStyle(selected).fontSize),
+            };
+          });
+          assert.ok(
+            geometry.label.left >= geometry.button.left - 1 &&
+              geometry.label.right <= geometry.button.right + 1,
+            JSON.stringify(geometry),
+          );
+          assert.ok(geometry.textHeight <= geometry.fontSize * 1.6, JSON.stringify(geometry));
+        });
+      await check(prefix + " central search is independently clickable", async () => {
+        const search = page.locator(".side-panel-search-dock .side-panel-quick-search");
+        await search.click({ trial: true });
+      });
+      await check(prefix + " Escape closes and releases lock", async () => {
+        await page.keyboard.press("Escape");
+        await closed(page);
+        await page.waitForTimeout(300);
+        assert.notEqual(
+          await page.evaluate(() => document.documentElement.dataset.sideMenuOpen),
+          "true",
+        );
+      });
+      if (engine === "webkit" && mobile) {
+        await check(prefix + " synthetic TouchEvent edge swipe opens", async () => {
+          await page.evaluate(
+            async ({ width, height }) => {
+              const target = document.elementFromPoint(width - 2, height / 2);
+              const send = (type, x) => {
+                const touch = document.createTouch(window, target, 1, x, height / 2, x, height / 2);
+                const changed = document.createTouchList(touch);
+                const active = type === "touchend" ? document.createTouchList() : changed;
+                target.dispatchEvent(
+                  new TouchEvent(type, {
+                    bubbles: true,
+                    cancelable: true,
+                    touches: active,
+                    targetTouches: active,
+                    changedTouches: changed,
+                  }),
+                );
+              };
+              send("touchstart", width - 2);
+              send("touchmove", width - 30);
+              send("touchmove", width - 100);
+              send("touchend", width - 180);
+            },
+            { width: viewport.width, height: viewport.height },
+          );
+          await page.waitForFunction(
+            () => document.querySelector("#site-side-panel")?.dataset.open === "true",
+            null,
+            { timeout: 3000 },
+          );
+          await page.keyboard.press("Escape");
+          await closed(page);
+        });
+      }
+      if (engine === "chromium" && mobile) {
+        const client = await context.newCDPSession(page);
+        await check(prefix + " edge swipe opens", async () => {
+          await touch(
+            client,
+            viewport.width - 2,
+            Math.round(viewport.height * 0.5),
+            viewport.width - 200,
+            Math.round(viewport.height * 0.5),
+          );
+          await page.waitForFunction(
+            () => document.querySelector("#site-side-panel")?.dataset.open === "true",
+            null,
+            { timeout: 3000 },
+          );
+        });
+        await check(prefix + " swipe closes", async () => {
+          if ((await page.locator("#site-side-panel").getAttribute("data-open")) !== "true")
+            await open(page);
+          const box = await page.locator("#site-side-panel").boundingBox();
+          await touch(
+            client,
+            viewport.name.includes("landscape")
+              ? viewport.width * 0.55
+              : box.x + Math.min(box.width - 10, 80),
+            viewport.name.includes("landscape") ? viewport.height * 0.9 : viewport.height * 0.68,
+            viewport.name.includes("landscape")
+              ? viewport.width - 4
+              : Math.min(viewport.width - 4, box.x + 260),
+            viewport.name.includes("landscape") ? viewport.height * 0.9 : viewport.height * 0.68,
+          );
+          await closed(page);
+        });
+        await check(prefix + " horizontal tabs remain actionable", async () => {
+          await page.goto(new URL("/world", base).href, { waitUntil: "domcontentloaded" });
+          const rail = page.locator(".manager-archive-tabs");
+          await rail.scrollIntoViewIfNeeded();
+          const tabs = rail.locator("button[role=tab]");
+          const railBox = await rail.boundingBox();
+          assert.ok(railBox);
+          await touch(
+            client,
+            railBox.x + railBox.width * 0.8,
+            railBox.y + railBox.height / 2,
+            railBox.x + railBox.width * 0.25,
+            railBox.y + railBox.height / 2,
+          );
+          assert.equal(await page.locator("#site-side-panel").getAttribute("data-open"), "false");
+          await tabs.nth(1).click();
+          await page.waitForFunction(
+            () =>
+              document
+                .querySelectorAll(".manager-archive-tabs button[role=tab]")[1]
+                ?.getAttribute("aria-selected") === "true",
+          );
+          assert.equal(await page.locator("#site-side-panel").getAttribute("data-open"), "false");
+        });
+        await check(prefix + " browser Back closes menu and releases lock", async () => {
+          await page.goto(new URL("/world#story", base).href, { waitUntil: "domcontentloaded" });
+          await page.evaluate(() => history.pushState({}, "", "#riders"));
+          await open(page);
+          await page.goBack();
+          await closed(page);
+          await page.waitForTimeout(200);
+          assert.notEqual(
+            await page.evaluate(() => document.documentElement.dataset.sideMenuOpen),
+            "true",
+          );
+        });
+        await check(prefix + " vertical edge gesture does not open", async () => {
+          await touch(
+            client,
+            viewport.width - 3,
+            viewport.height * 0.35,
+            viewport.width - 5,
+            viewport.height * 0.7,
+          );
+          await closed(page);
+        });
+      }
+    } catch (e) {
+      results.push({ name: prefix + " setup", status: "fail", error: e.message });
+    }
+    await context.close();
+  }
+  await browser.close();
+}
+console.log(JSON.stringify(results, null, 2));
+if (results.some((result) => result.status === "fail")) process.exitCode = 1;

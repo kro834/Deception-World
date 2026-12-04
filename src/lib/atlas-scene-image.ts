@@ -1,4 +1,4 @@
-// The command atlas's scene is a square cropped with object-fit: cover.
+// The command atlas shows a 64px square, or a wider cover on tall phones.
 // A landscape needs enough pixels for its height as well as its width.
 // Each ladder is made of uncropped, already-published copies of one artwork;
 // leave unrelated atlas/launcher art and the navigation warmups unchanged.
@@ -64,7 +64,9 @@ export function atlasSceneImage(src: string): { src: string; sizes?: string; src
   if (!badge) return { src };
   return {
     src,
-    sizes: `${badge.slot}px`,
+    // The cover is just under half the panel. Account for the source width
+    // needed to cover its 128px maximum height without enlarging the badge.
+    sizes: `(pointer: coarse) and (orientation: portrait) and (max-width: 600px) and (min-height: 640px) max(calc(48vw - 15px), calc(${badge.slot / 64} * clamp(96px, 13dvh, 128px))), ${badge.slot}px`,
     srcSet: badge.steps.map(([file, width]) => `${file} ${width}w`).join(", "),
   };
 }

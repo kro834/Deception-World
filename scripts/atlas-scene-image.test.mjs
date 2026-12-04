@@ -22,7 +22,10 @@ test("atlas candidates preserve the original picture, crop, high-DPI ceiling and
     assert.equal(image.src, src);
     assert.ok(provenance[src]);
     const target = Math.ceil(64 * Math.max(1, original.width / original.height));
-    assert.equal(image.sizes, `${target}px`);
+    assert.equal(
+      image.sizes,
+      `(pointer: coarse) and (orientation: portrait) and (max-width: 600px) and (min-height: 640px) max(calc(48vw - 15px), calc(${target / 64} * clamp(96px, 13dvh, 128px))), ${target}px`,
+    );
     let previous = 0;
     for (const candidate of image.srcSet.split(", ")) {
       const [path, width] = candidate.split(" ");

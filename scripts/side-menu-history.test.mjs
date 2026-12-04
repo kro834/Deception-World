@@ -1,4 +1,5 @@
 import * as menuPageContext from "../src/lib/menu-page-context.ts";
+import { watchSideMenuEdgeSwipe } from "../src/lib/side-menu-edge-swipe.ts";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { runInNewContext } from "node:vm";
@@ -17,6 +18,7 @@ function mount({ open = true, announcementOpen = false } = {}) {
     stateChanges = [];
   let stateIndex = 0;
   const win = new EventTarget();
+  win.navigator = { userAgent: "Desktop" };
   win.sessionStorage = { getItem: () => null };
   win.requestAnimationFrame = () => 1;
   win.cancelAnimationFrame = () => {};
@@ -60,6 +62,8 @@ function mount({ open = true, announcementOpen = false } = {}) {
         return { RIDER_NAV: [], RIKUEI_NAV: [], RELATED_NAV: [] };
       // Owner (2026-10-27): exercise the real extracted menu helper in this fixture.
       if (name === "@/lib/menu-page-context") return menuPageContext;
+      if (name === "@/lib/side-menu-edge-swipe")
+        return { watchSideMenuEdgeSwipe: (open) => watchSideMenuEdgeSwipe(open, win, {}) };
       if (name === "@/lib/thumbnail-images") return { launcherTile: () => ({}) };
       return {};
     },

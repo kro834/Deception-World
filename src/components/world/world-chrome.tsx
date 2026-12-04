@@ -31,6 +31,7 @@ import { prefetchMetaUnitasEntry } from "@/lib/meta-unitas-entry-gate";
 import { ZeusButtonToggle } from "@/components/zeus-button-toggle";
 import { acquireViewportScrollLock } from "@/lib/viewport-scroll-lock.js";
 import { makeOrbitWheelHandler } from "@/lib/orbit-wheel.js";
+import { watchSideMenuEdgeSwipe } from "@/lib/side-menu-edge-swipe";
 import { watchSideMenuSwipeLifecycle } from "@/lib/side-menu-swipe-lifecycle.js";
 import { RELATED_NAV, RIDER_NAV, RIKUEI_NAV } from "./dossier-nav";
 import { launcherTile } from "@/lib/thumbnail-images";
@@ -210,7 +211,7 @@ const COMMAND_ATLAS_SCENES: Record<string, { title: string; image: string }> = {
   "final-stage": { title: "FINAL STAGE", image: "/final-stage-logo-delivery-640.webp" },
 };
 
-// This badge is a 64px crop; the atlas's other art windows have their own sizes.
+// The mobile cover and the circular badge use the same published artwork.
 function AtlasSceneBadge({ src }: { src: string }) {
   return <img {...atlasSceneImage(src)} alt="" decoding="async" />;
 }
@@ -250,7 +251,9 @@ const ORBIT_DRAG_SLOP_DEG = 4;
 const ORBIT_HUG_MIN_GAP_PX = 96;
 const ORBIT_HUG_MAX_PX = 96;
 // The side layout's media query (styles-ring-chrome.css, section 3).
-const ORBIT_SIDE_LAYOUT = "(min-width: 1020px), (min-width: 640px) and (max-height: 560px)";
+const ORBIT_SIDE_LAYOUT =
+  "(min-width: 1020px), (min-width: 640px) and (max-height: 560px), " +
+  "(pointer: coarse) and (orientation: landscape) and (min-width: 540px) and (max-height: 560px)";
 
 // Test doubles of `window` have no matchMedia; the menu then lays out as if
 // the query did not match.
@@ -816,6 +819,19 @@ export function SideMenuLayer({
       panel?.removeAttribute?.("data-orbit-snap");
     };
   }, [isOpen, pathname]);
+  // A newly selected phone directory starts at its first row. Opening the
+  // menu still restores the reader's own row in the initial region.
+  useLayoutEffect(() => {
+    const panel = panelRef.current;
+    if (
+      isOpen &&
+      panel &&
+      orbitMedia("(pointer: coarse) and (max-width: 600px) and (orientation: portrait)") &&
+      !panel.hasAttribute("data-orbit-snap")
+    ) {
+      panel.scrollTop = 0;
+    }
+  }, [isOpen, orbitRegion]);
   // 2026-11-28 (owner): no first-open nudge either; the dial turns only when the reader turns it.
   // Desktop: each row of the region in view hugs the dial's curve. Measured
   // once per region (and on resize), written as one custom property per row;
@@ -1020,6 +1036,17 @@ export function SideMenuLayer({
     window.addEventListener(SIDE_MENU_OPEN_INPUT_EVENT, rememberInput);
     return () => window.removeEventListener(SIDE_MENU_OPEN_INPUT_EVENT, rememberInput);
   }, []);
+
+  useEffect(() => {
+    if (!controlled || isOpen || announcementOpen || !onOpenChange) return;
+    return watchSideMenuEdgeSwipe(() => {
+      sideMenuRestoreFocusRef.current = false;
+      sideMenuOpenerRef.current = document.querySelector<HTMLButtonElement>(
+        '.side-panel-trigger[aria-controls="site-side-panel"]',
+      );
+      onOpenChange(true);
+    });
+  }, [announcementOpen, controlled, isOpen, onOpenChange, pathname, locationHash]);
 
   useEffect(() => {
     if (!controlled || !isOpen) return;
@@ -1689,7 +1716,7 @@ export function SideMenuLayer({
           aria-labelledby="command-atlas-tab-sections"
         >
           <figure className="command-atlas-scene">
-            {isOpen ? <AtlasSceneBadge src={atlasScene.image} /> : null}
+            {isOpen && orbitRegion === "sections" ? <AtlasSceneBadge src={atlasScene.image} /> : null}
             <figcaption>{atlasScene.title}</figcaption>
           </figure>
           <p>このページ</p>
