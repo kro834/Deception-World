@@ -142,13 +142,16 @@ export const PLATE_INSET = 2;
  * size where it fits, and leaves it only below that size: a hand resting on
  * the threshold never moves the block back and forth. */
 export const PLATE_GROW = 6;
+/** A plate keeps this much air (head px) to the rim at the size its window
+ * settles at: a centred block whose plate would come nearer sits lower. */
+export const PLATE_AIR = 9;
 
 /** The plate's card about the window's focus (head px): its top and bottom,
  * half its width, its corner radius. */
 export type PlateCard = { top: number; bottom: number; half: number; radius: number };
 /** For each count n of leading sentences (0: the plate alone): the shift
- * (head px, down) that puts the block's middle on the focus, and the radius
- * (head px) about the focus its sentences and its plate need there. */
+ * (head px, down) the block is drawn at, and the radius (head px) about the
+ * focus its sentences and its plate need with the block's middle on the focus. */
 export type PlateFit = { shift: number[]; text: number[]; plate: number[] };
 
 /**
@@ -157,16 +160,33 @@ export type PlateFit = { shift: number[]; text: number[]; plate: number[] };
  * its two ends, its top and its bottom (head px, block unshifted). For every
  * count the block (the plate, then that many sentences) is centred on the
  * focus, the window's centre: from the plate's top to the last line's bottom
- * (it is centred across already).
+ * (it is centred across already), and what a window holds is counted on that
+ * centred block.
+ *
+ * `room` is the hole's radius about the focus (head px) at the size the
+ * window settles at. Where the centred block would bring the plate's corners
+ * nearer the rim than PLATE_AIR there (碧栄 on a phone: six lines under the
+ * plate), the block is drawn lower, by just enough: never past where its text
+ * would be nearer the rim than its plate, and never so low that a sentence
+ * the centred block holds would pass the text's own margin (at any scale
+ * from `minScale` up, the lowered text needs less room than the centred
+ * plate did). The plate alone stays the centre.
  */
-export function plateFit(card: PlateCard, sentences: ArrayLike<number>[]): PlateFit {
+export function plateFit(
+  card: PlateCard,
+  sentences: ArrayLike<number>[],
+  room = Infinity,
+  minScale = 1,
+): PlateFit {
   const fit: PlateFit = { shift: [], text: [], plate: [] };
   const r = Math.min(card.radius, card.half, (card.bottom - card.top) / 2);
-  for (let n = 0; n <= sentences.length; n += 1) {
-    let bottom = card.bottom;
-    for (let k = 0; k < n; k += 1)
-      for (let i = 2; i < sentences[k].length; i += 3) bottom = Math.max(bottom, sentences[k][i]);
-    const shift = -(card.top + bottom) / 2;
+  // The plate's farthest point is on one of its corners' arcs.
+  const plateAt = (shift: number) =>
+    Math.hypot(
+      card.half - r,
+      Math.max(Math.abs(card.top + r + shift), Math.abs(card.bottom - r + shift)),
+    ) + r;
+  const textAt = (n: number, shift: number) => {
     let need = 0;
     for (let k = 0; k < n; k += 1) {
       const lines = sentences[k];
@@ -176,14 +196,34 @@ export function plateFit(card: PlateCard, sentences: ArrayLike<number>[]): Plate
           lines[i] + Math.max((lines[i + 1] + shift) ** 2, (lines[i + 2] + shift) ** 2),
         );
     }
-    // The plate's farthest point is on one of its corners' arcs.
-    const dy = Math.max(Math.abs(card.top + r + shift), Math.abs(card.bottom - r + shift));
+    return Math.sqrt(need);
+  };
+  for (let n = 0; n <= sentences.length; n += 1) {
+    let bottom = card.bottom;
+    for (let k = 0; k < n; k += 1)
+      for (let i = 2; i < sentences[k].length; i += 3) bottom = Math.max(bottom, sentences[k][i]);
+    const centred = -(card.top + bottom) / 2;
+    const plate = plateAt(centred);
+    let shift = centred;
+    if (n > 0 && room - plate < PLATE_AIR) {
+      const most = plate - (TEXT_INSET - PLATE_INSET) / minScale;
+      for (let lower = 0.25; lower <= 2 * PLATE_AIR; lower += 0.25) {
+        const plateLow = plateAt(centred + lower);
+        const textLow = textAt(n, centred + lower);
+        if (textLow > plateLow || textLow > most) break;
+        shift = centred + lower;
+        if (room - plateLow >= PLATE_AIR) break;
+      }
+    }
     fit.shift.push(shift);
-    fit.text.push(Math.sqrt(need));
-    fit.plate.push(Math.hypot(card.half - r, dy) + r);
+    fit.text.push(textAt(n, centred));
+    fit.plate.push(plate);
   }
   return fit;
 }
+
+/** The hole's radius about the focus (head px) in a window `d` across. */
+export const plateRoom = (mode: Mode, d: number) => d / 2 / innerScale(mode, d);
 
 /** The most leading sentences a window `d` across holds whole, at 12 px or
  * more, with the block centred and its plate inside the hole too. */

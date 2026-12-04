@@ -376,12 +376,15 @@ import {
   LMAX,
   newFrame,
   outerRadius,
+  PLATE_AIR,
   PLATE_GROW,
   plateCount,
   plateFit,
   plateFits,
+  plateRoom,
   pull,
   targetSize,
+  TEXT_INSET,
   touchRange,
   VINSET,
 } from "../src/lib/word-portal-geometry.ts";
@@ -753,6 +756,78 @@ test("a plate window: the plate and the sentences that show are one block, centr
   // does not show, however much room its text has.
   const tall = [Float64Array.of(10 ** 2, -24, 160)];
   assert.equal(plateFits(plateFit(PLATE_CARD, tall), "touch", 276, 0.8), 0);
+});
+
+test("a plate window: a block whose plate would touch the rim sits lower, by just enough", () => {
+  // The plate's farthest point (a corner's arc) and the text's, with the block at `shift`.
+  const plateAt = (shift) =>
+    Math.hypot(
+      PLATE_CARD.half - PLATE_CARD.radius,
+      Math.max(
+        Math.abs(PLATE_CARD.top + PLATE_CARD.radius + shift),
+        Math.abs(PLATE_CARD.bottom - PLATE_CARD.radius + shift),
+      ),
+    ) + PLATE_CARD.radius;
+  const lineFar = (lines, shift) => {
+    let far = 0;
+    for (let i = 0; i < lines.length; i += 3)
+      far = Math.max(
+        far,
+        Math.sqrt(lines[i] + Math.max((lines[i + 1] + shift) ** 2, (lines[i + 2] + shift) ** 2)),
+      );
+    return far;
+  };
+  for (const [W, H] of [
+    [390, 844],
+    [320, 640],
+    [375, 667],
+  ]) {
+    const { commit, dMax } = touchRange(W, H);
+    const room = plateRoom("touch", commit);
+    const centred = plateFit(PLATE_CARD, PLATE_LINES_HEKIEI);
+    const fit = plateFit(PLATE_CARD, PLATE_LINES_HEKIEI, room, 0.8);
+    // What a window holds is counted on the centred block, as before.
+    assert.deepEqual(fit.text, centred.text, `${W}: the text's need changed`);
+    assert.deepEqual(fit.plate, centred.plate, `${W}: the plate's need changed`);
+    // The plate alone, and 碧栄 with one sentence, have air: still centred.
+    assert.equal(fit.shift[0], centred.shift[0]);
+    assert.equal(fit.shift[1], centred.shift[1]);
+    // 碧栄 whole: centred, its plate's corners are 3.4 px from the rim.
+    assert.ok(room - plateAt(centred.shift[2]) < 4, `${W}: the centred plate has air already`);
+    const lower = fit.shift[2] - centred.shift[2];
+    assert.ok(lower > 0 && lower <= 2 * PLATE_AIR, `${W}: lowered ${lower}`);
+    const plateGap = room - plateAt(fit.shift[2]);
+    assert.ok(
+      plateGap >= PLATE_AIR && plateGap < PLATE_AIR + 0.5,
+      `${W}: the plate's air is ${plateGap.toFixed(2)}`,
+    );
+    const textGap =
+      room - Math.max(...PLATE_LINES_HEKIEI.map((lines) => lineFar(lines, fit.shift[2])));
+    assert.ok(textGap >= plateGap, `${W}: the text is nearer the rim than the plate`);
+    // Wherever a count holds, from the first sentence to the full pull, every
+    // counted sentence lies whole inside the hole where the block is drawn.
+    for (let size = 170; size <= dMax; size += 0.5) {
+      const n = plateFits(fit, "touch", size, 0.8);
+      assert.equal(n, plateFits(centred, "touch", size, 0.8), `${W} ${size}: the count changed`);
+      const hole = (size / 2 - TEXT_INSET) / innerScale("touch", size);
+      for (let k = 0; k < n; k += 1)
+        assert.ok(
+          lineFar(PLATE_LINES_HEKIEI[k], fit.shift[n]) <= hole,
+          `${W} ${size}: sentence ${k + 1} of ${n} passes the text's margin`,
+        );
+    }
+    // A block with air (天守閣) is the centred one, to the number.
+    assert.deepEqual(
+      plateFit(PLATE_CARD, PLATE_LINES, room, 0.8),
+      plateFit(PLATE_CARD, PLATE_LINES),
+      `${W}: 天守閣 moved`,
+    );
+  }
+  // A desktop's window is far wider than any block: nothing is lowered there.
+  assert.deepEqual(
+    plateFit(PLATE_CARD, PLATE_LINES_HEKIEI, plateRoom("desk", 418), 0.8),
+    plateFit(PLATE_CARD, PLATE_LINES_HEKIEI),
+  );
 });
 
 // ---------------------------------------------------------------- batch 2
