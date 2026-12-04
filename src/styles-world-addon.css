@@ -820,7 +820,10 @@ br.tab-br {
     grid-column: 2;
     grid-row: 1;
     grid-template-columns: repeat(3, minmax(0, 1fr));
-    width: min(100%, 340px);
+    /* The nav is now the capsule row (styles-world-artwork-stage.css); a
+       340px cap left its three links 23px out of the capsule at each end
+       on a sideways phone (844x390, 60px at 915x412). */
+    width: auto;
     gap: 2px;
     padding-top: 0;
     border-top: 0;
