@@ -38,7 +38,8 @@ function StaffRegistration() {
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (pending || !codeInput.current) return;
-    const code = codeInput.current.value;
+    // A pasted code often carries a trailing space; the code itself never does.
+    const code = codeInput.current.value.trim();
     codeInput.current.value = "";
     setPending(true);
     setMessage("");

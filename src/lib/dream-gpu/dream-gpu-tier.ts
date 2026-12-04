@@ -53,9 +53,13 @@ export function useDreamGpuTier(): DreamGpuTier {
   const [tier, setTier] = useState<DreamGpuTier>("C");
   useEffect(() => {
     let alive = true;
+    // Only the latest check may land: an earlier one still waiting on the
+    // adapter must not restore a GPU tier after economy turned on.
+    let latest = 0;
     const update = () => {
+      const check = ++latest;
       void detectDreamGpuTier().then((next) => {
-        if (alive) setTier(next);
+        if (alive && check === latest) setTier(next);
       });
     };
     // Wait for the page to settle so the GPU work never competes with the first paint.

@@ -278,8 +278,11 @@ export function GalleryViewerImage({
         }}
         onTouchStart={(event) => {
           const touch = event.touches[0];
+          // A page the reader has pinch-zoomed is panned, not swiped: a
+          // one-finger move there must not switch to another artwork.
+          const pinched = (window.visualViewport?.scale ?? 1) > 1.01;
           touchRef.current =
-            !zoomed && !navigationDisabled && event.touches.length === 1
+            !zoomed && !navigationDisabled && !pinched && event.touches.length === 1
               ? { x: touch.clientX, y: touch.clientY, at: event.timeStamp }
               : null;
         }}

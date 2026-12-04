@@ -19,15 +19,21 @@ function browserPersonalStorage(): Storage | undefined {
 export function useGalleryPersonalPreferences(artworkIds: readonly string[]) {
   const [preferences, setPreferences] = useState(createGalleryPersonalPreferences);
   const currentRef = useRef(preferences);
+  const loadedRef = useRef(false);
 
   useEffect(() => {
     const load = (key: string | null = null) => {
-      const next = readGalleryPersonalPreferences(
+      const read = readGalleryPersonalPreferences(
         browserPersonalStorage(),
         currentRef.current,
         artworkIds,
         key,
       );
+      // The first read restores the saved choice; it is not a change to announce.
+      const next = loadedRef.current
+        ? read
+        : { ...read, featureStatus: currentRef.current.featureStatus };
+      loadedRef.current = true;
       currentRef.current = next;
       setPreferences(next);
     };

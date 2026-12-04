@@ -18,6 +18,9 @@ const legacyImageRedirects = Object.fromEntries(
       source,
     ]),
     ["/app-icon.png", "/__grok/icon-512.png"],
+    // Browsers and crawlers ask for /favicon.ico on their own; the site's
+    // icon is a PNG (the head links /favicon.png and /favicon-32.png).
+    ["/favicon.ico", "/favicon.png"],
     ["/manager-lejas-face.jpeg", "/manager-lejas-portrait.jpeg"],
     ["/poster-card-32.jpeg", "/poster-card-32-20260825.jpeg"],
     ["/rider-cipher-thumbnail.jpeg", "/rider-cipher-thumbnail-20260825.jpeg"],
