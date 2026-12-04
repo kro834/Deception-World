@@ -96,15 +96,24 @@ function onStorage(event: StorageEvent) {
   if (event.key === RECENT_SEARCH_KEY || event.key === null) read();
 }
 
+// A page restored from the back/forward cache missed other tabs' storage events.
+function onPageShow(event: PageTransitionEvent) {
+  if (event.persisted) read();
+}
+
 function subscribe(listener: () => void) {
   listeners.add(listener);
   if (listeners.size === 1) {
     read();
     window.addEventListener("storage", onStorage);
+    window.addEventListener("pageshow", onPageShow);
   }
   return () => {
     listeners.delete(listener);
-    if (!listeners.size) window.removeEventListener("storage", onStorage);
+    if (!listeners.size) {
+      window.removeEventListener("storage", onStorage);
+      window.removeEventListener("pageshow", onPageShow);
+    }
   };
 }
 

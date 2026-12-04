@@ -161,6 +161,12 @@ export function GalleryTourTheatre({
     setPlaybackNotice("メニューを開いたため、自動送りを停止しました。");
   }, [suspended, playing]);
 
+  // A run started again from an earlier stop (reached by Back after an ending)
+  // has not ended yet: it must not arrive at the last stop already finished.
+  useEffect(() => {
+    if (playing) setCompleted(false);
+  }, [playing]);
+
   useEffect(() => {
     if (
       !imageReady ||
