@@ -843,6 +843,8 @@ export function DiscussionDialog({
     // propagates events through the viewer's component tree.
     event.stopPropagation();
     if (event.key !== "Tab") return;
+    // Tab while the IME is converting picks a candidate; it must not move focus.
+    if (event.nativeEvent.isComposing || event.nativeEvent.keyCode === 229) return;
     const controls = Array.from(
       event.currentTarget.querySelectorAll<HTMLElement>(
         "a[href], button:not(:disabled), textarea:not(:disabled), summary",

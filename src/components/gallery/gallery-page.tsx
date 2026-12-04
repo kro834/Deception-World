@@ -547,6 +547,8 @@ export function GalleryPage() {
     dialog.focus({ preventScroll: true });
     const cycleFocus = (event: KeyboardEvent) => {
       if (event.key !== "Tab") return;
+      // Tab while the IME is converting (the title field) picks a candidate.
+      if (event.isComposing || event.keyCode === 229) return;
       restoreFocusRef.current = true;
       // Listen on the DOM dialog: the shared world button is portalled here
       // from a different React tree, so its events do not bubble through JSX.
