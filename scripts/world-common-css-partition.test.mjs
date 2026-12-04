@@ -100,3 +100,18 @@ test("dossiers and every rider reuse the same common URL, while only the matchin
   );
   assert.match(read("src/routes/managers/zeus.tsx"), /\.\.\.SOVEREIGN_STYLESHEET_LINKS/);
 });
+
+test("Gallery keeps the World shell, menu and transition sheets in canonical order", () => {
+  const common = imports(read("src/styles-world-common.css"));
+  const gallery = imports(read("src/styles-world-gallery.css"));
+  const sceneOnly = new Set(
+    ["04", "05", "07", "10", "15", "16", "17", "20-shared", "32", "33"].map(
+      (part) => `./styles-world/${part}.css`,
+    ),
+  );
+  assert.deepEqual(
+    gallery,
+    common.filter((part) => !sceneOnly.has(part)),
+  );
+  assert.deepEqual(head.WORLD_SHARED_FINISH_LINKS, head.WORLD_CORE_STYLESHEET_LINKS.slice(1));
+});

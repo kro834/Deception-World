@@ -5,11 +5,16 @@ import test from "node:test";
 const read = (path) => readFile(new URL(`../${path}`, import.meta.url), "utf8");
 const css = (await read("src/styles-gallery-present.css")).replace(/\/\*[\s\S]*?\*\//g, "");
 
-test("the present sheet is last on the gallery route only", async () => {
+test("the presentation overrides follow refinement on the gallery route only", async () => {
   const route = await read("src/routes/gallery.tsx");
   const links = route.slice(route.indexOf("stylesheetLinks: ["));
+  const foundation = await read("src/styles-gallery-foundation.css");
+  const finish = await read("src/styles-gallery-finish.css");
+  assert.match(foundation, /@import "\.\/styles-gallery-refinement\.css";/);
+  assert.ok(finish.trimEnd().endsWith('@import "./styles-gallery-present.css";'));
+  assert.ok(links.includes("href: galleryFoundationCssUrl"));
   assert.ok(
-    links.indexOf("href: galleryPresentCssUrl") > links.indexOf("href: galleryRefinementCssUrl"),
+    links.indexOf("href: galleryFinishCssUrl") > links.indexOf("href: galleryFoundationCssUrl"),
   );
   for (const path of [
     "src/routes/gallery-tours.tsx",
@@ -17,7 +22,7 @@ test("the present sheet is last on the gallery route only", async () => {
     "src/routes/dream-chapter.tsx",
     "src/lib/world-head.ts",
   ]) {
-    assert.doesNotMatch(await read(path), /gallery-present|galleryPresent/);
+    assert.doesNotMatch(await read(path), /gallery-present|galleryPresent|styles-gallery-finish/);
   }
 });
 

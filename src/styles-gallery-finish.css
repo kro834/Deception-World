@@ -1,0 +1,5 @@
+/* Keep the route's later overrides after the optional viewer sheet. */
+@import "./styles-gallery-curation.css";
+@import "./styles-gallery-controls-polish.css";
+@import "./styles-gallery-selection-motion.css";
+@import "./styles-gallery-present.css";

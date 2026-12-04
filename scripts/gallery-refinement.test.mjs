@@ -9,6 +9,7 @@ import ts from "typescript";
 
 const read = (path) => readFileSync(new URL(`../${path}`, import.meta.url), "utf8");
 const page = read("src/components/gallery/gallery-page.tsx");
+const viewerStyleSource = read("src/components/gallery/gallery-viewer-style.ts");
 const search = read("src/components/gallery/gallery-search-controls.tsx");
 const route = read("src/routes/gallery.tsx");
 const baseCss = read("src/styles-gallery.css");
@@ -17,6 +18,10 @@ const displayCss = read("src/styles-gallery-display.css");
 const shuffleCss = read("src/styles-gallery-shuffle.css");
 const refinementCss = read("src/styles-gallery-refinement.css");
 const stageCss = read("src/styles-gallery-artwork-stage.css");
+const foundationCss = read("src/styles-gallery-foundation.css");
+const finishCss = read("src/styles-gallery-finish.css");
+const stageBundleCss = read("src/styles-gallery-stage.css");
+const viewerCss = read("src/styles-gallery-viewer.css");
 
 const searchExports = {};
 runInNewContext(
@@ -182,10 +187,8 @@ test("new controls retain 44px targets and reduced-motion, economy, forced-color
   assert.match(rule(baseCss, ".gallery-search input"), /min-height:\s*46px;/);
   assert.match(rule(baseCss, ".gallery-filters button"), /min-height:\s*44px;/);
   assert.match(rule(displayCss, ".gallery-display-choice"), /min-height:\s*44px;/);
-  assert.match(
-    rule(shuffleCss, ".gallery-shuffle-start,\n.gallery-shuffle-end button"),
-    /min-height:\s*44px;/,
-  );
+  assert.match(rule(shuffleCss, ".gallery-shuffle-start"), /min-height:\s*44px;/);
+  assert.match(rule(viewerCss, ".gallery-shuffle-end button"), /min-height:\s*44px;/);
   assert.match(
     refinementCss,
     /@media \(prefers-reduced-motion: reduce\)[\s\S]*?\.gallery-page \.gallery-work-hint\s*\{\s*transition:\s*none;/,
@@ -201,23 +204,181 @@ test("new controls retain 44px targets and reduced-motion, economy, forced-color
   assert.match(searchCss, /\.gallery-search-clear:focus-visible\s*\{[^}]*outline:\s*2px/);
 });
 
-test("refinement stylesheet stays above the present exhibition layer", () => {
-  assert.match(
-    route,
-    /import galleryRefinementCssUrl from "@\/styles-gallery-refinement\.css\?url"/,
-  );
-  assert.match(route, /import galleryPresentCssUrl from "@\/styles-gallery-present\.css\?url"/);
+test("the direct gallery response delivers its complete initial stylesheet before user action", () => {
   const links = route.slice(
     route.indexOf("stylesheetLinks: ["),
     route.indexOf("\n      ],", route.indexOf("stylesheetLinks: [")),
   );
-  const refinement = links.indexOf("href: galleryRefinementCssUrl");
-  const present = links.indexOf("href: galleryPresentCssUrl");
-  assert.ok(refinement > 0 && present > refinement, `${refinement} ${present}`);
-  assert.ok(links.indexOf("href: artworkStageCss") > present);
-  assert.ok(links.indexOf("href: galleryArtworkStageCss") > links.indexOf("href: artworkStageCss"));
+  assert.deepEqual(
+    [...links.matchAll(/\{ rel: "stylesheet", href: (\w+) \}/g)].map((match) => match[1]),
+    [
+      "galleryWorldCssUrl",
+      "galleryCssUrl",
+      "galleryFoundationCssUrl",
+      "galleryFinishCssUrl",
+      "artworkStageCss",
+      "galleryStageCssUrl",
+      "ringGalleryCssUrl",
+      "discussionStyles",
+    ],
+  );
+  assert.doesNotMatch(route, /styles-gallery-viewer\.css|styles-exhibition-studio\.css/);
+  assert.match(
+    route,
+    /import galleryFoundationCssUrl from "@\/styles-gallery-foundation\.css\?url"/,
+  );
+  assert.match(route, /import galleryFinishCssUrl from "@\/styles-gallery-finish\.css\?url"/);
+  assert.match(route, /import galleryStageCssUrl from "@\/styles-gallery-stage\.css\?url"/);
+  const imports = (stylesheet) =>
+    [...stylesheet.matchAll(/@import "\.\/(.+\.css)";/g)].map((match) => match[1]);
+  const foundation = imports(foundationCss);
+  const finish = imports(finishCss);
+  const stage = imports(stageBundleCss);
+  assert.deepEqual(foundation, [
+    "styles-gallery-search.css",
+    "styles-gallery-display.css",
+    "styles-gallery-sharing.css",
+    "styles-gallery-shuffle.css",
+    "styles-gallery-image-fallback.css",
+    "styles-gallery-refinement.css",
+  ]);
+  assert.deepEqual(finish, [
+    "styles-gallery-curation.css",
+    "styles-gallery-controls-polish.css",
+    "styles-gallery-selection-motion.css",
+    "styles-gallery-present.css",
+  ]);
+  assert.deepEqual(stage, ["styles-gallery-artwork-stage.css", "styles-command-gallery.css"]);
+  const initialCss = [
+    "styles-gallery.css",
+    ...foundation,
+    ...finish,
+    "styles-artwork-stage.css",
+    ...stage,
+    "styles-ring-gallery.css",
+  ]
+    .map((file) => read(`src/${file}`))
+    .join("\n");
+  for (const selector of [
+    /\.gallery-share-control\s*\{/,
+    /\.gallery-shuffle-end\s*\{/,
+    /\.gallery-viewer\[data-gallery-background="warm"\] \.gallery-image-viewport\s*\{/,
+    /\.gallery-viewer-number\s*\{[^}]*display: inline-flex;/,
+    /\.gallery-title-editor\s*\{[^}]*grid;/,
+  ]) {
+    assert.doesNotMatch(initialCss, selector);
+    assert.match(viewerCss, selector);
+  }
+  assert.match(initialCss, /\.gallery-link-notice\s*\{[^}]*padding: 18px 24px;/);
+  assert.match(baseCss, /\.gallery-arrival\s*\{/);
+  assert.match(baseCss, /\.gallery-curtain-panel/);
+  assert.match(baseCss, /\.gallery-feature-open\s*\{/);
+  assert.match(baseCss, /\.gallery-feature-open img\s*\{/);
+  assert.match(baseCss, /\.gallery-grid\s*\{/);
+  assert.match(shuffleCss, /\.gallery-shuffle-start\s*\{[^}]*min-height:\s*44px;/);
+  assert.match(page, /data-gallery-page="true"/);
+  assert.match(page, /className="gallery-arrival"/);
+  assert.match(page, /className="gallery-browse-panel"/);
+  assert.match(
+    page,
+    /readGalleryArtworkLink\(router\.history\.location\.href\)\.kind === "artwork"[\s\S]*?prepareGalleryViewerStyle\(\)/,
+  );
+  const openSession = page.slice(
+    page.indexOf("const openViewingSession ="),
+    page.indexOf("const openWork =", page.indexOf("const openViewingSession =")),
+  );
+  assert.match(
+    openSession,
+    /const pendingStyle = prepareGalleryViewerStyle\(\);\s*if \(pendingStyle\) \{[\s\S]*?await pendingStyle;[\s\S]*?router\.history\.location !== location[\s\S]*?\}\n[\s\S]*?setSelectedId\(work\.id\)/,
+  );
+  assert.match(
+    page,
+    /const pendingStyle = viewerStylesSettled \? null : prepareGalleryViewerStyle\(\);\s*if \(pendingStyle\) \{[\s\S]*?void pendingStyle\.then\(\(\) => \{[\s\S]*?restore\(replacing, true\)/,
+  );
+  assert.match(
+    viewerStyleSource,
+    /import viewerStylesheet from "@\/styles-gallery-viewer\.css\?url&no-inline"/,
+  );
+  assert.match(
+    viewerStyleSource,
+    /markLoaded = \(\) => finish\(true\);\s*link\.onload = markLoaded/,
+  );
+  assert.match(viewerStyleSource, /document\.head\.insertBefore\(link, finishLink \?\? null\)/);
+  assert.match(viewerCss, /@import "\.\/styles-tablet-gallery\.css"/);
+  assert.match(viewerCss, /\.gallery-shuffle-end button\s*\{/);
   assert.match(refinementCss, /@media \(max-width: 700px\)/);
   assert.match(refinementCss, /@media \(max-width: 390px\)/);
+});
+
+test("the viewer stylesheet shares an in-flight load, keeps its cascade on reentry, and retries failures", async () => {
+  const nodes = [];
+  const finishHref = "/assets/styles-gallery-finish.css";
+  const viewerHref = "/assets/styles-gallery-viewer.css";
+  function createLink(href) {
+    return {
+      href,
+      getAttribute: () => href,
+      get isConnected() {
+        return nodes.includes(this);
+      },
+      get nextElementSibling() {
+        return nodes[nodes.indexOf(this) + 1] ?? null;
+      },
+      remove() {
+        const index = nodes.indexOf(this);
+        if (index >= 0) nodes.splice(index, 1);
+      },
+    };
+  }
+  const finish = createLink(finishHref);
+  nodes.push(finish);
+  const exports = {};
+  runInNewContext(
+    ts.transpileModule(viewerStyleSource, {
+      compilerOptions: { module: ts.ModuleKind.CommonJS },
+    }).outputText,
+    {
+      exports,
+      require: (name) => ({ default: name.includes("-finish.css") ? finishHref : viewerHref }),
+      window: { setTimeout, clearTimeout },
+      document: {
+        createElement: () => createLink(),
+        head: {
+          querySelectorAll: () => nodes,
+          insertBefore(link, reference) {
+            link.remove();
+            nodes.splice(reference ? nodes.indexOf(reference) : nodes.length, 0, link);
+          },
+        },
+      },
+    },
+  );
+  const prepare = exports.prepareGalleryViewerStyle;
+  const failing = prepare();
+  assert.equal(prepare(), failing);
+  assert.equal(nodes[0].href, viewerHref);
+  nodes[0].onerror();
+  await failing;
+  assert.deepEqual(nodes, [finish]);
+
+  const retrying = prepare();
+  assert.notEqual(retrying, failing);
+  const loaded = nodes[0];
+  loaded.onload();
+  await retrying;
+  assert.equal(prepare(), null);
+
+  const newFinish = createLink(finishHref);
+  const intermediateStylesheet = createLink("/assets/another-route.css");
+  finish.remove();
+  nodes.push(intermediateStylesheet, newFinish);
+  const repositioning = prepare();
+  assert.ok(repositioning);
+  assert.equal(prepare(), repositioning);
+  assert.deepEqual(nodes, [intermediateStylesheet, loaded, newFinish]);
+  loaded.onload();
+  await repositioning;
+  assert.equal(prepare(), null);
 });
 
 test("hero entrances share one responsive navigation without changing their destinations", () => {

@@ -133,8 +133,11 @@ test("gallery route loads the World mode and its route-scoped stylesheet", () =>
   assert.match(route, /createFileRoute\("\/gallery"\)/);
   assert.match(route, /component: GalleryPage/);
   assert.match(route, /createWorldHead\(/);
-  assert.match(route, /WORLD_CORE_STYLESHEET_LINKS/);
-  assert.match(route, /galleryCssUrl/);
+  assert.match(route, /import galleryWorldCssUrl from "@\/styles-world-gallery\.css\?url"/);
+  assert.match(
+    route,
+    /stylesheetLinks:\s*\[\s*\{ rel: "stylesheet", href: galleryWorldCssUrl \},\s*\.\.\.WORLD_SHARED_FINISH_LINKS,\s*\{ rel: "stylesheet", href: galleryCssUrl \},\s*\{ rel: "stylesheet", href: galleryFoundationCssUrl \},\s*\{ rel: "stylesheet", href: galleryFinishCssUrl \}/,
+  );
   assert.match(component, /useWorldMode\(\)/);
 });
 

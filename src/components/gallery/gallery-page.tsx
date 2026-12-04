@@ -59,6 +59,7 @@ import { filterGalleryArtworks } from "./gallery-discovery";
 import { GalleryCurtain } from "./gallery-curtain";
 import { GalleryViewerImage } from "./gallery-viewer-image";
 import { GalleryCommunityImage } from "./gallery-community-image";
+import { prepareGalleryViewerStyle } from "./gallery-viewer-style";
 import { availableGalleryDeck, shuffleGalleryDeck } from "./gallery-shuffle";
 import { GalleryShareControl } from "./gallery-share-control";
 import { GallerySearchControls } from "./gallery-search-controls";
@@ -151,6 +152,13 @@ export function GalleryPage() {
   const [order, setOrder] = useState<"number" | "newest">("number");
   const [favoritesOnly, setFavoritesOnly] = useState(false);
   const [selectedId, setSelectedId] = useState<string | null>(null);
+  const viewerIntentRef = useRef(0);
+  useEffect(() => {
+    // Use the entrance curtain to fetch a directly linked viewer's styles.
+    if (readGalleryArtworkLink(router.history.location.href).kind === "artwork") {
+      void prepareGalleryViewerStyle();
+    }
+  }, [router]);
   const [resumeDiscussion, setResumeDiscussion] = useState<string | null>(null);
   const [discussionHash, setDiscussionHash] = useState("");
   useEffect(() => {
@@ -711,8 +719,9 @@ export function GalleryPage() {
   ]);
 
   useEffect(() => {
+    let active = true;
     let previous = router.history.location;
-    const restore = (replacing = false) => {
+    const restore = (replacing = false, viewerStylesSettled = false) => {
       const from = previous;
       const here = router.history.location;
       previous = here;
@@ -780,6 +789,18 @@ export function GalleryPage() {
       // A restored community artwork may arrive after hydration. Retrying must
       // not reset an already open viewer or its in-progress title editor.
       if (plan.cleanHref === null && keepOpen(record.id)) return;
+      const pendingStyle = viewerStylesSettled ? null : prepareGalleryViewerStyle();
+      if (pendingStyle) {
+        // Preserve the requested URL until the dialog can paint. Waiting,
+        // missing and invalid links already have their own styled status above.
+        const intent = viewerIntentRef.current;
+        void pendingStyle.then(() => {
+          if (active && router.history.location === here && viewerIntentRef.current === intent) {
+            restore(replacing, true);
+          }
+        });
+        return;
+      }
       restoreFocusRef.current = false;
       const sequence = record.ids
         .map((id) => allArtworksRef.current.find((work) => work.id === id))
@@ -829,7 +850,11 @@ export function GalleryPage() {
       setSelectedId(record.id);
     };
     restore();
-    return router.history.subscribe(({ action }) => restore(action.type === "REPLACE"));
+    const unsubscribe = router.history.subscribe(({ action }) => restore(action.type === "REPLACE"));
+    return () => {
+      active = false;
+      unsubscribe();
+    };
   }, [router, communityLoaded, communityLoadError, arriving]);
 
   useEffect(
@@ -840,7 +865,7 @@ export function GalleryPage() {
     [],
   );
 
-  const openViewingSession = (
+  const openViewingSession = async (
     opener: HTMLElement,
     keyboard: boolean,
     sequence: GalleryCollectionArtwork[],
@@ -848,6 +873,17 @@ export function GalleryPage() {
     work = sequence[0],
   ) => {
     if (!work) return;
+    const intent = ++viewerIntentRef.current;
+    const pendingStyle = prepareGalleryViewerStyle();
+    if (pendingStyle) {
+      const location = router.history.location;
+      await pendingStyle;
+      if (
+        viewerIntentRef.current !== intent ||
+        router.history.location !== location ||
+        !opener.isConnected
+      ) return;
+    }
     finishReturnRef.current?.();
     const here = router.history.location;
     if (readGalleryArtworkLink(here.href).kind !== "none") {
@@ -885,7 +921,7 @@ export function GalleryPage() {
     event.preventDefault();
     const sequence = galleryViewerSequence(allArtworks, works, work);
     // Opening a card keeps its position in the ordinary circular sequence.
-    openViewingSession(event.currentTarget, event.detail === 0, sequence, "normal", work);
+    void openViewingSession(event.currentTarget, event.detail === 0, sequence, "normal", work);
   };
   const refreshNow = async () => {
     if (refreshing) return;
@@ -1600,7 +1636,7 @@ export function GalleryPage() {
                 className="gallery-shuffle-start"
                 disabled={works.length === 0}
                 onClick={(event) =>
-                  openViewingSession(
+                  void openViewingSession(
                     event.currentTarget,
                     event.detail === 0,
                     shuffleGalleryDeck(works),

@@ -1,0 +1,7 @@
+/* Keep the route's original stylesheet order through the base controls. */
+@import "./styles-gallery-search.css";
+@import "./styles-gallery-display.css";
+@import "./styles-gallery-sharing.css";
+@import "./styles-gallery-shuffle.css";
+@import "./styles-gallery-image-fallback.css";
+@import "./styles-gallery-refinement.css";
