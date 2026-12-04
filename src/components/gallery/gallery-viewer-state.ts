@@ -1,3 +1,8 @@
+import { GALLERY_PUBLIC_POST_LIMIT } from "../../lib/gallery-limits.ts";
+import { GALLERY_ARTWORKS } from "./gallery-data.ts";
+
+const galleryViewerDeckLimit = GALLERY_PUBLIC_POST_LIMIT + GALLERY_ARTWORKS.length;
+
 export type GalleryReadingPosition = { top: number; left: number };
 export type GalleryViewerMode = "normal" | "shuffle";
 export type GalleryViewerOpener =
@@ -160,7 +165,7 @@ export function readGalleryViewerRecord(value: unknown): GalleryViewerRecord | n
     typeof record.id !== "string" ||
     !Array.isArray(record.ids) ||
     !record.ids.length ||
-    record.ids.length > 1000 ||
+    record.ids.length > galleryViewerDeckLimit ||
     !record.ids.every((id) => typeof id === "string") ||
     !record.ids.includes(record.id) ||
     (record.mode !== undefined && record.mode !== "normal" && record.mode !== "shuffle") ||
