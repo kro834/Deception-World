@@ -48,7 +48,14 @@ export type RiderForm = {
   theme?: FormTheme;
   /** A second supplied visual for the record's own figure (the card keeps img). */
   recordImg?: string;
-  weaponGallery?: { img: string; pos?: string; name: string; label?: string; strip?: boolean }[];
+  weaponGallery?: {
+    img: string;
+    pos?: string;
+    name: string;
+    label?: string;
+    wide?: boolean;
+    strip?: boolean;
+  }[];
 };
 
 type Profile = {
@@ -560,11 +567,9 @@ export function FormPickup({ rider: record, id }: { rider: RiderForm; id?: strin
               </header>
               <div className="rexonance-weapon-grid">
                 {weaponGallery.map((weapon, index) => {
-                  // Pictures pair up two to a row; an odd one out at the end of the
-                  // pairs takes the full row, and a panorama (strip) always does.
-                  const pairs = weaponGallery.filter((item) => !item.strip);
-                  const wide =
-                    !weapon.strip && pairs.length % 2 === 1 && weapon === pairs[pairs.length - 1];
+                  // Pictures pair up two to a row; a picture marked wide, and a
+                  // panorama (strip), each take the full row.
+                  const wide = weapon.wide === true;
                   return (
                     <figure
                       key={weapon.name}
@@ -584,7 +589,7 @@ export function FormPickup({ rider: record, id }: { rider: RiderForm; id?: strin
                       <figcaption className={weapon.label ? undefined : "is-plain"}>
                         {weapon.label ? <small>{weapon.label}</small> : null}
                         <b>
-                          <DisplayName value={weapon.name} />
+                          <WeaponName value={weapon.name} />
                         </b>
                         <span aria-hidden="true">{String(index + 1).padStart(2, "0")}</span>
                       </figcaption>
@@ -618,6 +623,29 @@ export function FormPickup({ rider: record, id }: { rider: RiderForm; id?: strin
           )
         : null}
     </section>
+  );
+}
+
+/** The weapon's name as the owner wrote it. A numeral pair like マークⅡ＆Ⅲ never
+ *  splits across lines; the text itself is unchanged. */
+function WeaponName({ value }: { value: string }) {
+  const parts = value.split(/(マークⅡ＆Ⅲ)/u);
+  if (parts.length === 1) return <DisplayName value={value} />;
+  return (
+    <>
+      {parts.map((part, index) =>
+        part === "マークⅡ＆Ⅲ" ? (
+          <span key={index} className="name-pair">
+            {part}
+          </span>
+        ) : part ? (
+          <Fragment key={index}>
+            {index > 0 ? <wbr /> : null}
+            <DisplayName value={part} />
+          </Fragment>
+        ) : null,
+      )}
+    </>
   );
 }
 
