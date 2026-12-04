@@ -59,11 +59,13 @@ export function nextChapter(entry: LibraryEntry): LibraryEntry | undefined {
   return match ? byId.get(`dream-case-${Number(match[1]) + 1}`) : undefined;
 }
 
-/** The last record opened, to pick up from. */
+/** The last available record opened, to pick up from. */
 export function continueReading(
   saved: LibrarySaved,
 ): { entry: LibraryEntry; at: number; next?: LibraryEntry } | undefined {
-  const latest = [...saved.recent].sort((first, second) => second.at - first.at)[0];
+  const latest = [...saved.recent]
+    .sort((first, second) => second.at - first.at)
+    .find(({ id }) => byId.has(id));
   const entry = latest && byId.get(latest.id);
   return entry ? { entry, at: latest.at, next: nextChapter(entry) } : undefined;
 }
@@ -74,11 +76,16 @@ export function buildLibraryExport(saved: LibrarySaved, searches: readonly strin
     format: "deception-world-library",
     version: 1,
     exportedAt: new Date(now).toISOString(),
-    bookmarks: saved.bookmarks.map((id) => ({
-      id,
-      title: byId.get(id)?.title ?? id,
-      path: byId.get(id)?.path ?? "",
-    })),
+    bookmarks: saved.bookmarks.map((id) => {
+      const entry = byId.get(id);
+      return {
+        id,
+        title: entry?.title ?? id,
+        path: entry?.path ?? "",
+        // Keep the v1 pathname and add a direct link for in-page records.
+        ...(entry?.hash ? { href: `${entry.path}#${entry.hash}` } : {}),
+      };
+    }),
     recent: saved.recent.map(({ id, at }) => ({
       id,
       title: byId.get(id)?.title ?? id,

@@ -2,17 +2,25 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { resolve, dirname } from "node:path";
+import { defaultParseSearch, defaultStringifySearch } from "@tanstack/router-core";
 import ts from "../node_modules/typescript/lib/typescript.js";
 const cache = new Map();
-function load(path) {
+function load(path, imports = {}) {
   path = resolve(path);
   if (cache.has(path)) return cache.get(path);
   const js = ts.transpileModule(readFileSync(path, "utf8"), {
-    compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022 },
+    compilerOptions: {
+      module: ts.ModuleKind.CommonJS,
+      target: ts.ScriptTarget.ES2022,
+      jsx: ts.JsxEmit.ReactJSX,
+    },
   }).outputText;
   const module = { exports: {} };
   new Function("require", "module", "exports", js)(
-    (name) => load(resolve(dirname(path), name.endsWith(".ts") ? name : `${name}.ts`)),
+    (name) =>
+      Object.hasOwn(imports, name)
+        ? imports[name]
+        : load(resolve(dirname(path), name.endsWith(".ts") ? name : `${name}.ts`)),
     module,
     module.exports,
   );
@@ -71,6 +79,29 @@ test("search, kind filters and invalid shared URLs are deterministic", () => {
     "person:bell",
   );
 });
+test("plain numeric World Map URLs retain their event search without accepting duplicate values", () => {
+  const { Route } = load("src/routes/world-map.tsx", {
+    "@tanstack/react-router": { createFileRoute: () => (options) => options },
+    "react/jsx-runtime": {},
+    "@/components/world-map/world-map": {},
+    "@/lib/world-map-data": graph,
+    "@/lib/world-head": {},
+    "@/styles-world-map.css?url": "",
+    "@/styles-ring-archive.css?url": "",
+  });
+  const lookup = (url) => Route.validateSearch(defaultParseSearch(url));
+  const selection = { q: "6", kind: "event", node: "chapter:06", view: "list" };
+  const raw = lookup("?q=6&kind=event&node=chapter%3A06&view=list");
+  assert.deepEqual(raw, lookup(defaultStringifySearch(selection)));
+  const { q, kind, node } = graph.validateMapSearch(raw);
+  assert.deepEqual({ q, kind, node, view: raw.view }, selection);
+  const matches = graph.filterMapNodes(q, kind);
+  assert.ok(matches.length > 0 && matches.length < graph.filterMapNodes("", kind).length);
+  assert.equal(lookup("?q=0").q, "0");
+  for (const url of ["?q=6&q=7", "?q=%5B6%5D", "?q=%7B%22k%22%3A6%7D", "?q=true", "?q=1e999"])
+    assert.equal(lookup(url).q, undefined, url);
+});
+
 test("canonical dossier paths preserve identities and shared dossiers do not pick an arbitrary person", () => {
   assert.equal(graph.worldMapHrefForDossier("/managers/rex-loi"), "/world-map?node=person%3Arex");
   assert.equal(graph.worldMapHrefForDossier("/managers/zeus"), "/world-map?node=dossier%3Azeus");

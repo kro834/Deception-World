@@ -10,6 +10,9 @@ export type LibrarySaved = {
 };
 export const emptyLibrarySaved = (): LibrarySaved => ({ version: 1, bookmarks: [], recent: [] });
 const knownIds = new Set(LIBRARY_ENTRIES.map((entry) => entry.id));
+// Already saved by earlier versions, but not available as a current record.
+const retiredIds = new Set(["ciel"]);
+const isSavedRecord = (id: string) => knownIds.has(id) || retiredIds.has(id);
 export function parseLibrarySaved(raw: string | null): LibrarySaved {
   if (raw === null) return emptyLibrarySaved();
   if (raw.length > 32000) throw new Error("資料室の保存データが大きすぎます。");
@@ -20,14 +23,14 @@ export function parseLibrarySaved(raw: string | null): LibrarySaved {
     throw new Error("資料室の保存形式に対応していません。");
   if (record.bookmarks.length > BOOKMARK_LIMIT || record.recent.length > RECENT_LIMIT)
     throw new Error("資料室の保存件数が上限を超えています。");
-  if (!record.bookmarks.every((id) => typeof id === "string" && knownIds.has(id)))
+  if (!record.bookmarks.every((id) => typeof id === "string" && isSavedRecord(id)))
     throw new Error("しおりに不明な資料が含まれています。");
   const recent: LibrarySaved["recent"] = [];
   for (const item of record.recent) {
     if (
       !item ||
       typeof item !== "object" ||
-      !knownIds.has(item.id) ||
+      !isSavedRecord(item.id) ||
       typeof item.at !== "number" ||
       !Number.isSafeInteger(item.at) ||
       item.at < 0
@@ -50,9 +53,13 @@ export function toggleLibraryBookmark(saved: LibrarySaved, id: string): LibraryS
 }
 export function addLibraryVisit(saved: LibrarySaved, id: string, at: number): LibrarySaved {
   if (!knownIds.has(id)) return saved;
+  const recent = [{ id, at }, ...saved.recent.filter((entry) => entry.id !== id)];
+  // An unrelated visit must not drop a retired record at the history limit.
+  const retired = recent.filter((entry) => retiredIds.has(entry.id)).length;
+  let currentSlots = RECENT_LIMIT - retired;
   return {
     ...saved,
-    recent: [{ id, at }, ...saved.recent.filter((entry) => entry.id !== id)].slice(0, RECENT_LIMIT),
+    recent: recent.filter((entry) => retiredIds.has(entry.id) || currentSlots-- > 0),
   };
 }
 

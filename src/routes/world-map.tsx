@@ -8,13 +8,22 @@ type MapRequest = { q?: string; kind?: string; node?: string; source?: string; v
 
 export const Route = createFileRoute("/world-map")({
   // Only the map view needs the graph to resolve aliases and decide which node exists.
-  validateSearch: (input: Record<string, unknown>): MapRequest => ({
-    q: typeof input.q === "string" ? input.q.slice(0, 120) : undefined,
-    kind: typeof input.kind === "string" ? input.kind : undefined,
-    node: typeof input.node === "string" ? input.node : undefined,
-    source: typeof input.source === "string" ? input.source : undefined,
-    view: input.view === "list" ? "list" : undefined,
-  }),
+  validateSearch: (input: Record<string, unknown>): MapRequest => {
+    const { q } = input;
+    // The router parses a plain numeric query parameter as a number.
+    return {
+      q:
+        typeof q === "string"
+          ? q.slice(0, 120)
+          : typeof q === "number" && Number.isFinite(q)
+            ? String(q)
+            : undefined,
+      kind: typeof input.kind === "string" ? input.kind : undefined,
+      node: typeof input.node === "string" ? input.node : undefined,
+      source: typeof input.source === "string" ? input.source : undefined,
+      view: input.view === "list" ? "list" : undefined,
+    };
+  },
   component: WorldMapRoute,
   head: () =>
     createWorldHead({
