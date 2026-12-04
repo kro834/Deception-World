@@ -253,7 +253,12 @@
 
 .site-discussion {
   box-sizing: border-box;
-  width: min(66rem, calc(100% - 2rem));
+  /* A sideways iPhone keeps 59px at each side for the island: the comments
+     clear it like the page above them (they began 16px in, under it). */
+  width: min(
+    66rem,
+    calc(100% - 2 * max(1rem, env(safe-area-inset-left, 0px), env(safe-area-inset-right, 0px)))
+  );
   margin-inline: auto;
   padding-block: 1.5rem max(3rem, env(safe-area-inset-bottom));
   color: #f3f1ec;

@@ -299,7 +299,12 @@ function FarFromEntryNanites({
       frame = 0;
       const box = host.current;
       const meter = box?.closest(".rx-call-sequence")?.querySelector(".rx-call-meter > i");
-      if (!box || !meter) return;
+      if (!box) return;
+      if (!meter || typeof meter.getAnimations !== "function") {
+        // No clock to play on: the finished figure stands, never an empty build.
+        report.current("whole");
+        return;
+      }
       const clock = () => {
         const animation = meter.getAnimations()[0];
         if (!animation) return null;
@@ -330,16 +335,27 @@ function FarFromEntryNanites({
       const coarse = usesTouchBudget(
         globalThis.matchMedia?.("(pointer: coarse), (any-pointer: coarse)").matches,
       );
-      engine = createFarFromEntryEngine({
-        box,
-        coarse,
-        sources,
-        clock,
-        onFinish: () => report.current("finished"),
-      });
-      if (engine.start(now)) report.current("canvas");
-      else {
+      // A start or a frame that throws (a context lost, a source let go)
+      // must not leave the build empty for the rest of the call: the
+      // finished figure stands, as when the engine cannot draw.
+      try {
+        engine = createFarFromEntryEngine({
+          box,
+          coarse,
+          sources,
+          clock,
+          onFinish: () => report.current("finished"),
+          onError: () => report.current("whole"),
+        });
+        if (engine.start(now)) report.current("canvas");
+        else {
+          engine = null;
+          report.current("whole");
+        }
+      } catch {
+        engine?.stop();
         engine = null;
+        box.replaceChildren();
         report.current("whole");
       }
     };

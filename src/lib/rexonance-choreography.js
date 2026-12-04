@@ -537,8 +537,15 @@ export function mountRexonanceChoreography(page, environment = globalThis) {
   // it is lit), as a share of the whole scroll: the fill reaches the tick
   // as the chapter is named. Measured once the chapters stand and again
   // when the page changes size; never per frame.
+  // Under the side menu or a dialog the page's scroll is locked and its
+  // measures are not the reader's: the ticks wait, and are placed once the
+  // overlay closes (a turn or a resize under it would leave them stale).
+  const overlaid = () => root.matches("[data-side-menu-open], [data-dialog-open]");
+  let placeWaiting = false;
   const place = () => {
-    if (disposed || root.matches("[data-side-menu-open], [data-dialog-open]")) return;
+    if (disposed) return;
+    placeWaiting = overlaid();
+    if (placeWaiting) return;
     const view = environment.innerHeight || 800;
     const max = root.scrollHeight - view;
     if (max <= 0) return;
@@ -622,8 +629,14 @@ export function mountRexonanceChoreography(page, environment = globalThis) {
       dropFlares();
     }
   };
-  const effects = new environment.MutationObserver(syncPreference);
-  effects.observe(root, { attributes: true, attributeFilter: ["data-world-effects"] });
+  const effects = new environment.MutationObserver(() => {
+    syncPreference();
+    if (placeWaiting && !overlaid()) placeSoon();
+  });
+  effects.observe(root, {
+    attributes: true,
+    attributeFilter: ["data-world-effects", "data-side-menu-open", "data-dialog-open"],
+  });
   media.addEventListener?.("change", syncPreference);
   document.addEventListener("visibilitychange", syncVisibility);
 

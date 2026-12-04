@@ -63,7 +63,7 @@ export function YoakeMamoriPage() {
             <span className="dossier-file-numeral" aria-hidden="true">
               05
             </span>
-            <h1>
+            <h1 id="main" tabIndex={-1} data-skip-native-target="">
               <small>よあけまもりのみこと</small>
               <span className="manager-display-name">夜明護尊</span>
             </h1>

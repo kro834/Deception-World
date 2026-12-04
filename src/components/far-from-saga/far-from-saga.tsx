@@ -542,7 +542,7 @@ export function FarFromSaga() {
             stage holds the figure alone (no slate, no read-outs: the spec
             table below is the record). */}
         <div className="rxs-hero-copy">
-          <h1 id="ffs-title">
+          <h1 id="ffs-title" tabIndex={-1} data-skip-native-target="">
             <DisplayName value={FAR_FROM_SAGA.name} />
           </h1>
           <p className="rxs-hero-lede">

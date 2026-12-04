@@ -70,7 +70,7 @@ test("the story comes from WORLD_EPISODE_NOTES, not from text written into the p
   assert.match(page, /情報解禁まで、今しばらくお待ちください。/);
   // Long stories open with their lead and fold the rest behind a disclosure.
   assert.match(page, /<p className="ep-lead">\{lead\}<\/p>/);
-  assert.match(page, /<details className="ep-story-more">/);
+  assert.match(page, /<details className="ep-story-more" open=\{openAtArrival \|\| undefined\}>/);
 });
 
 test("the next-episode teaser switches stills and the last page holds empty frames", () => {

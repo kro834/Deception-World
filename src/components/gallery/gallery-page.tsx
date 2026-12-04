@@ -1094,7 +1094,9 @@ export function GalleryPage() {
     try {
       await deleteCommunityGalleryImage(work.id, writeToken());
       closeViewer();
-      await communityReloadRef.current?.();
+      // A failed reload must not leave the hidden work on show until the next one.
+      if (!(await communityReloadRef.current?.()))
+        setCommunityPosts((current) => current.filter((post) => post.id !== work.id));
       if (communityReloadRef.current)
         setCommunityMessage(
           `${numberFor(work)}を非公開にしました。「非公開にした投稿」から復元できます。`,
@@ -1113,7 +1115,9 @@ export function GalleryPage() {
     setCommunityError("");
     try {
       await restoreCommunityGalleryImage(post.id, writeToken());
-      await communityReloadRef.current?.();
+      // A failed reload must not keep offering a restore that is already done.
+      if (!(await communityReloadRef.current?.()))
+        setDeletedPosts((current) => current.filter((item) => item.id !== post.id));
       setCommunityMessage(`${numberFor(communityPostToArtwork(post))}を公開展示に戻しました。`);
     } catch (error) {
       setCommunityError(error instanceof Error ? error.message : "投稿を復元できませんでした。");

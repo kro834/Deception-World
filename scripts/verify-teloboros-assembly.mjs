@@ -211,6 +211,18 @@ for (const [name, engine, width, height] of [["chrome", chromium, 320, 568], ["w
       completed.push(end);
     }
     assert.notEqual(completed[0], completed[1], name + " distinct approved forms");
+    const formTabs = page.locator(".tb-forms__tabs");
+    const maxTab = formTabs.getByRole("tab", { name: "マックス", exact: true });
+    const ultraTab = formTabs.getByRole("tab", { name: "ウルトラ", exact: true });
+    await maxTab.click();
+    for (const key of ["Control+End", "Shift+ArrowRight"]) {
+      await maxTab.press(key);
+      assert.equal(await maxTab.getAttribute("aria-selected"), "true", name + " leaves " + key + " to the reader");
+    }
+    await maxTab.press("End");
+    assert.equal(await ultraTab.getAttribute("aria-selected"), "true", name + " plain End selects Ultra");
+    await ultraTab.press("Home");
+    assert.equal(await maxTab.getAttribute("aria-selected"), "true", name + " plain Home selects Max");
     assert.deepEqual(errors, []);
     assert.deepEqual(cells, [], name + " no 12-02 nanite cell atlas");
     assert.ok(suit.some(request => /undersuit\.webp/.test(request)) && suit.some(request => /figure\.webp/.test(request)), name + " Rexonance's engine plays S-Quasar's suit");

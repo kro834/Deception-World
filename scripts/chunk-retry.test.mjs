@@ -5,6 +5,8 @@ import {
   CHUNK_RETRY_DELAYS,
   failedChunkUrl,
   importWithRetry,
+  keepRetriedImport,
+  loaderChunkExport,
   loaderChunkUrl,
 } from "../src/lib/chunk-retry.js";
 import { mountFarFromAssembly } from "../src/lib/far-from-assembly.ts";
@@ -332,5 +334,121 @@ test("FAR FROM's engine that throws as it mounts is no silent dead end: the runw
     dispose();
   } finally {
     console.error = error;
+  }
+});
+
+test("a kept loader reuses the module a retry brought: later calls meet no failed URL, no backoff, no further download", async () => {
+  const time = clock();
+  let loads = 0;
+  const imported = [];
+  const module = { ok: true };
+  const load = keepRetriedImport(() => {
+    loads += 1;
+    return Promise.reject(chromiumError());
+  });
+  const options = {
+    ...time,
+    importUrl: (url) => {
+      imported.push(url);
+      return Promise.resolve(module);
+    },
+  };
+  const first = load(options);
+  await flush();
+  await time.run(CHUNK_RETRY_DELAYS[0]);
+  assert.equal(await first, module);
+  assert.deepEqual([loads, imported.length], [1, 1]);
+  // The next run (a rider switch): the kept module, at once.
+  assert.equal(await load(options), module);
+  assert.equal(await load({ ...options, isCancelled: () => true }), module);
+  assert.deepEqual([loads, imported.length], [1, 1]);
+  assert.equal(time.pending(), 0);
+});
+
+test("a kept loader that never failed keeps nothing: each call is the plain import; a failure that ran out is tried again", async () => {
+  let loads = 0;
+  const load = keepRetriedImport(() => {
+    loads += 1;
+    return Promise.resolve({ n: loads });
+  });
+  assert.deepEqual(await load(), { n: 1 });
+  assert.deepEqual(await load(), { n: 2 });
+  const time = clock();
+  let tries = 0;
+  const errors = [];
+  const broken = keepRetriedImport(() => {
+    tries += 1;
+    return Promise.reject(new TypeError("Importing a module script failed."));
+  });
+  const options = { ...time, attempts: 1, base: "", onError: (error, attempt) => errors.push(attempt) };
+  await assert.rejects(broken(options));
+  await assert.rejects(broken(options));
+  assert.equal(tries, 2);
+  assert.deepEqual(errors, [1, 1], "the caller's onError still hears every failure");
+});
+
+test("a loader that takes one export of a shared chunk gets the same export from the fresh URL, never the chunk's namespace", async () => {
+  const base = "http://127.0.0.1:8591/assets/transformation-lab-DqclWkre.js";
+  const chunk = "http://127.0.0.1:8591/assets/rexonance-resonance-COVF3jFh.js";
+  const module = { mountRexonanceAssembly() {} };
+  // The bundler's shape (rolldown): the module is the chunk's export `a`.
+  const bundled = new Function(
+    "o",
+    "return ()=>o(()=>import(`./rexonance-resonance-COVF3jFh.js`).then(e=>e.a),[])",
+  )((inner) => inner());
+  assert.equal(loaderChunkExport(bundled), "a");
+  assert.equal(loaderChunkExport(() => import("./chunk-A.js")), null);
+  assert.equal(loaderChunkExport(() => import("./chunk-A.js").then((n) => n.default.x)), null);
+  assert.equal(
+    loaderChunkExport(() => Promise.all([import("./a.js").then((n) => n.a), import("./b.js")])),
+    null,
+  );
+  const run = async (load, error, exports) => {
+    const time = clock();
+    const imported = [];
+    const result = importWithRetry(load, {
+      ...time,
+      base,
+      importUrl: (url) => {
+        imported.push(url);
+        return Promise.resolve(exports);
+      },
+    });
+    await flush();
+    await time.run(CHUNK_RETRY_DELAYS[0]);
+    return [await result, imported];
+  };
+  // Safari names no URL: the loader's own chunk, and its export.
+  const loader = new Function(
+    "reject",
+    "return ()=>reject(import(`./rexonance-resonance-COVF3jFh.js`).then(e=>e.a))",
+  )((pending) => {
+    pending.catch(() => undefined);
+    return Promise.reject(new TypeError("Importing a module script failed."));
+  });
+  {
+    const [value, imported] = await run(loader, null, { a: module, b: {} });
+    assert.equal(value, module);
+    assert.ok(imported[0].startsWith(`${chunk}?retry=1-`));
+  }
+  // A chunk without that export (not the shape expected): handed over as it is.
+  {
+    const other = { b: 1 };
+    const [value] = await run(loader, null, other);
+    assert.equal(value, other);
+  }
+  // A failure that names another URL (not the loader's chunk): no export is taken.
+  {
+    const elsewhere = new Function(
+      "reject",
+      "return ()=>reject(import(`./rexonance-resonance-COVF3jFh.js`).then(e=>e.a))",
+    )((pending) => {
+      pending.catch(() => undefined);
+      return Promise.reject(chromiumError());
+    });
+    const whole = { a: module };
+    const [value, imported] = await run(elsewhere, null, whole);
+    assert.equal(value, whole);
+    assert.ok(imported[0].startsWith(`${URL_}?retry=1-`));
   }
 });

@@ -1,7 +1,7 @@
 import { createServerFn } from "@tanstack/react-start";
 import { createFileRoute } from "@tanstack/react-router";
 import { ArrowLeft, ArrowRight, LogOut } from "lucide-react";
-import { useEffect, useState, useSyncExternalStore, type FormEvent } from "react";
+import { useEffect, useRef, useState, useSyncExternalStore, type FormEvent } from "react";
 import { authClient, GROK_PROVIDERS, signIn, signOut } from "@/lib/auth/client";
 import { SITE_PASSWORD_MAX, SITE_PASSWORD_MIN } from "@/lib/auth/email-password";
 import { accountReturnLocation } from "@/lib/auth/account-return";
@@ -50,6 +50,22 @@ function Login() {
     authError ? "ログインが完了しませんでした。もう一度お試しください。" : null,
   );
   const signedIn = Boolean(!isPending && user && !user.isDevFallback);
+  // Disabling the control that sent a request drops its focus to the page;
+  // when the request fails (or Back restores the page), give it back.
+  const focusAfterPending = useRef<HTMLElement | null>(null);
+  const rememberFocus = () => {
+    focusAfterPending.current =
+      document.activeElement instanceof HTMLElement ? document.activeElement : null;
+  };
+  useEffect(() => {
+    if (pending) return;
+    const target = focusAfterPending.current;
+    focusAfterPending.current = null;
+    const active = document.activeElement;
+    if (target?.isConnected && (!active || active === document.body)) {
+      target.focus({ preventScroll: true });
+    }
+  }, [pending]);
 
   // Back from the sign-in provider (or from where a sign-out went) restores
   // this page from the back/forward cache with the redirect still pending.
@@ -62,6 +78,7 @@ function Login() {
   }, []);
 
   async function submit(providerId: string) {
+    rememberFocus();
     setPending(true);
     setError(null);
     const errorSearch = new URLSearchParams({ returnTo, authError: "failed" });
@@ -83,6 +100,7 @@ function Login() {
     const email = String(form.get("email") ?? "").trim();
     const password = String(form.get("password") ?? "");
 
+    rememberFocus();
     setPending(true);
     setError(null);
     try {
@@ -119,6 +137,7 @@ function Login() {
   }
 
   async function leave() {
+    rememberFocus();
     setPending(true);
     setError(null);
     try {
@@ -130,7 +149,7 @@ function Login() {
   }
 
   return (
-    <main className="dw-account" id="main-content">
+    <main className="dw-account" id="main-content" tabIndex={-1} data-skip-native-target="">
       <div className="dw-account-card">
         <a className="dw-account-back" href={returnTo}>
           <ArrowLeft size={17} aria-hidden="true" /> 元のページに戻る

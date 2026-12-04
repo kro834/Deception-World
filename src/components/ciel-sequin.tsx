@@ -6,6 +6,24 @@ import styles from "@/styles-ciel-sequin.css?url";
 type Renderer = ReturnType<typeof createCielSequinRenderer>;
 type State = "loading" | "webgl" | "fallback" | "unavailable";
 
+// An optional engine's chunk. A failed fetch stays failed in the browser's
+// module map, so the next try's plain import would fail again without a
+// request: after a failure the chunk is taken through chunk-retry (once more
+// at once under a fresh URL, and the module it brings is kept).
+const ENGINE_RETRY = { attempts: 2, delays: [0], timeoutMs: 0 } as const;
+function retriedEngine<T>(load: () => Promise<T>) {
+  let retried: ((options?: typeof ENGINE_RETRY) => Promise<T>) | null = null;
+  return (): Promise<T> =>
+    retried
+      ? retried(ENGINE_RETRY)
+      : load().catch(async () => {
+          const { keepRetriedImport } = await import("@/lib/chunk-retry.js");
+          retried ??= keepRetriedImport(load);
+          return retried(ENGINE_RETRY);
+        });
+}
+const loadSequinRenderer = retriedEngine(() => import("@/lib/ciel-sequin-renderer"));
+
 /** A new surface inside the burned document's existing modal, never a route. */
 export default function CielSequin() {
   const root = useRef<HTMLElement>(null);
@@ -67,7 +85,7 @@ export default function CielSequin() {
       renderer.current = null;
       setState("loading");
       try {
-        const { createCielSequinRenderer } = await import("@/lib/ciel-sequin-renderer");
+        const { createCielSequinRenderer } = await loadSequinRenderer();
         if (disposed || token !== generation) return;
         renderer.current = createCielSequinRenderer({
           canvas: field,

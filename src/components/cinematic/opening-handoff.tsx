@@ -82,7 +82,13 @@ const SETTLE_EASING = "cubic-bezier(0.16, 1, 0.3, 1)";
 
 type DiveEngine = typeof import("./opening-dive");
 let diveEngine: Promise<DiveEngine> | null = null;
-const loadDiveEngine = () => (diveEngine ??= import("./opening-dive"));
+// A failed load is not kept: the next entry asks again (this dive falls
+// back to its CSS storyboard meanwhile).
+const loadDiveEngine = () =>
+  (diveEngine ??= import("./opening-dive").catch((error: unknown) => {
+    diveEngine = null;
+    throw error;
+  }));
 
 type OpeningDiveTestHook = {
   readonly tier: string;

@@ -1,6 +1,7 @@
 import { Heart, MessageCircle } from "lucide-react";
 import { useEffect, useId, useRef, useState, type FormEvent, type KeyboardEvent } from "react";
 import { createPortal } from "react-dom";
+import { useRouter } from "@tanstack/react-router";
 import { accountReturnLocation } from "@/lib/auth/account-return";
 import { getBearerToken } from "@/lib/auth/client";
 import { acquireViewportScrollLock } from "@/lib/viewport-scroll-lock";
@@ -136,6 +137,11 @@ function DiscussionContent({
   const viewerRetryButton = useRef<HTMLButtonElement>(null);
   const accountLink = useRef<HTMLAnchorElement>(null);
   const restoreAccountFocus = useRef(false);
+  const content = useRef<HTMLDivElement>(null);
+  const errorRetryButton = useRef<HTMLButtonElement>(null);
+  const busyFocus = useRef<{ element: HTMLElement; retry: boolean; keyboard: boolean } | null>(
+    null,
+  );
   const fieldId = useId();
 
   useEffect(() => () => operation.current?.abort(), []);
@@ -175,6 +181,29 @@ function DiscussionContent({
       link.focus({ preventScroll: true });
     }
   }, [viewer]);
+
+  useEffect(() => {
+    const previous = busyFocus.current;
+    const root = content.current;
+    if (!previous || busy) return;
+    busyFocus.current = null;
+    // A control disabled while busy dropped focus to the page: give it back
+    // (or, for a keyboard user, to its form's field when the submit stays
+    // disabled after a post: a tap must not reopen the on-screen keyboard),
+    // or to the new reload button when a reload failed again. Focus moved on
+    // by the effects above (a closed editor, the last page) is left alone.
+    const active = document.activeElement;
+    if (!root || (active !== document.body && active !== root.closest("dialog"))) return;
+    const { element, retry, keyboard } = previous;
+    const field = keyboard ? element.closest("form")?.querySelector("textarea") : null;
+    const next = [element, field, retry ? errorRetryButton.current : null].find(
+      (candidate): candidate is HTMLElement =>
+        candidate instanceof HTMLElement &&
+        candidate.isConnected &&
+        !(candidate as HTMLButtonElement | HTMLTextAreaElement).disabled,
+    );
+    next?.focus({ preventScroll: true });
+  }, [busy]);
 
   useEffect(() => {
     const request = new AbortController();
@@ -244,10 +273,31 @@ function DiscussionContent({
     setViewerRetry((attempt) => attempt + 1);
   };
 
+  // Re-read from the top as far as the reader had paged, so a refresh after a
+  // change or a failure does not drop the pages they had opened.
+  async function readLoaded(signal: AbortSignal, loaded: number) {
+    let fresh = await api<DiscussionRead>(target, {}, undefined, signal);
+    while (fresh.nextCursor && fresh.comments.length < loaded) {
+      const page = await api<DiscussionRead>(
+        target,
+        { cursor: fresh.nextCursor },
+        undefined,
+        signal,
+      );
+      const seen = new Set(fresh.comments.map(({ id }) => id));
+      fresh = {
+        ...page,
+        comments: [...fresh.comments, ...page.comments.filter(({ id }) => !seen.has(id))],
+      };
+    }
+    return fresh;
+  }
+
   const retry = () => {
     setMoreIssue(null);
+    const loaded = discussion?.comments.length ?? 0;
     void run(async (signal) => {
-      setDiscussion(await api<DiscussionRead>(target, {}, undefined, signal));
+      setDiscussion(await readLoaded(signal, loaded));
     });
   };
 
@@ -258,6 +308,19 @@ function DiscussionContent({
     if (operation.current) return;
     const request = new AbortController();
     operation.current = request;
+    const focused = document.activeElement;
+    let keyboard = false;
+    try {
+      // (An engine without :focus-visible throws on the selector: thrown here,
+      // it would leave this operation claimed and every control dead.)
+      keyboard = Boolean(focused?.matches(":focus-visible"));
+    } catch {
+      keyboard = false;
+    }
+    busyFocus.current =
+      focused instanceof HTMLElement && content.current?.contains(focused)
+        ? { element: focused, retry: focused === errorRetryButton.current, keyboard }
+        : null;
     setBusy(true);
     setError("");
     setNotice("");
@@ -266,6 +329,8 @@ function DiscussionContent({
     } catch (failure) {
       if (!request.signal.aborted) {
         if (failure instanceof DiscussionApiError && failure.status === 401) {
+          // The signed-in controls go with the session: land on the login link.
+          restoreAccountFocus.current = true;
           setViewer({
             signedIn: false,
             canModerate: false,
@@ -325,7 +390,12 @@ function DiscussionContent({
       setNotice(message);
       if (change.action === "edit" || change.action === "delete" || change.action === "report")
         closeEditorFocus(change.commentId);
-      setEditor(null);
+      // Only the change made from an editor (or one that took its comment
+      // away) closes it: a like or a new post keeps another unsaved edit.
+      if (change.action !== "post" && change.action !== "like") {
+        const { commentId } = change;
+        setEditor((current) => (current?.id === commentId ? null : current));
+      }
       if (change.action === "post") {
         setDraft("");
         setRequestId(null);
@@ -333,7 +403,7 @@ function DiscussionContent({
       if (change.action === "hide" || change.action === "restore") {
         const [updatedModeration, updatedDiscussion] = await Promise.all([
           api<DiscussionModeration>(target, { view: "moderation" }, undefined, signal),
-          api<DiscussionRead>(target, {}, undefined, signal),
+          readLoaded(signal, discussion?.comments.length ?? 0),
         ]);
         setModeration(updatedModeration);
         setDiscussion(updatedDiscussion);
@@ -365,28 +435,15 @@ function DiscussionContent({
           };
         });
       }
-      let fresh = await api<DiscussionRead>(target, {}, undefined, signal);
-      const visibleCount = discussion?.comments.length ?? 0;
-      while (fresh.nextCursor && fresh.comments.length < visibleCount) {
-        const page = await api<DiscussionRead>(
-          target,
-          { cursor: fresh.nextCursor },
-          undefined,
-          signal,
-        );
-        const seen = new Set(fresh.comments.map(({ id }) => id));
-        fresh = {
-          ...page,
-          comments: [...fresh.comments, ...page.comments.filter(({ id }) => !seen.has(id))],
-        };
-      }
-      setDiscussion(fresh);
+      setDiscussion(await readLoaded(signal, discussion?.comments.length ?? 0));
     });
   }
 
   function post(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (!draft.trim()) return;
+    // A second submit before the first re-render must not replace the
+    // request id the pending post went out with (a retry would post twice).
+    if (!draft.trim() || operation.current) return;
     const id = requestId ?? crypto.randomUUID();
     setRequestId(id);
     update({ action: "post", body: draft.trim(), requestId: id }, "コメントを投稿しました。");
@@ -409,11 +466,11 @@ function DiscussionContent({
   const showViewerError = Boolean(viewerFailedFor && viewerFailedFor === discussion && !error && !pageError && !busy);
 
   return (
-    <div className="discussion-content" aria-busy={busy}>
+    <div ref={content} className="discussion-content" aria-busy={busy}>
       {error && (
         <p role="alert">
           {error}{" "}
-          <button type="button" disabled={busy} onClick={retry}>
+          <button ref={errorRetryButton} type="button" disabled={busy} onClick={retry}>
             再読み込み
           </button>
         </p>
@@ -738,10 +795,14 @@ export function DiscussionDialog({
   title: string;
   anchor: string;
   returnTo?: string;
-  onClose: () => void;
+  /** restoreFocus is false when browser history (Back/Forward) closed it. */
+  onClose: (restoreFocus?: boolean) => void;
 }) {
+  const router = useRouter();
   const dialogRef = useRef<HTMLDialogElement>(null);
   const closeRef = useRef<HTMLButtonElement>(null);
+  const onCloseRef = useRef(onClose);
+  onCloseRef.current = onClose;
   const titleId = useId();
 
   useEffect(() => {
@@ -750,11 +811,26 @@ export function DiscussionDialog({
     const release = acquireViewportScrollLock({ freezeBody: true });
     dialog.showModal();
     closeRef.current?.focus({ preventScroll: true });
+    // The root and an episode page stay mounted across Back/Forward, which
+    // would leave this dialog (and its frozen page offset) over the restored
+    // page. History owns the destination: release the old offset first, keep
+    // its hash, and return no focus to the departed opener.
+    const stopHistory = router.history.subscribe(({ action }) => {
+      if (action.type !== "BACK" && action.type !== "FORWARD" && action.type !== "GO") return;
+      if (!dialog.open) return;
+      const focused = document.activeElement;
+      const hadFocus = focused instanceof Node && dialog.contains(focused);
+      dialog.close();
+      release();
+      if (hadFocus && document.activeElement instanceof HTMLElement) document.activeElement.blur();
+      onCloseRef.current(false);
+    });
     return () => {
+      stopHistory();
       if (dialog.open) dialog.close();
       release();
     };
-  }, []);
+  }, [router]);
 
   const close = () => {
     dialogRef.current?.close();
@@ -889,9 +965,9 @@ export function ImageDiscussion({
           title={title}
           anchor={anchor}
           returnTo={returnTo}
-          onClose={() => {
+          onClose={(restoreFocus = true) => {
             setOpen(false);
-            triggerRef.current?.focus({ preventScroll: true });
+            if (restoreFocus) triggerRef.current?.focus({ preventScroll: true });
           }}
         />
       )}

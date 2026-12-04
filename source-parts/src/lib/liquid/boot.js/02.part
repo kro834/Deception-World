@@ -1,4 +1,3 @@
-      this.velocity.x *= fade; this.velocity.y *= fade;
       const glide = 1 - fade, s = this.targetGeometry || this.geometry;
       const tx = s.x + s.width / 2, ty = s.y + s.height / 2;
       this.pointer = { x: this.pointer.x + (tx - this.pointer.x) * glide, y: this.pointer.y + (ty - this.pointer.y) * glide };
@@ -289,3 +288,5 @@ function initRail(root) {
       const preview = nearestTab(px, py, geos);
       gesture.raw = preview;
       setContact(preview);
+      const g = geos[preview];
+      const tab = tabs()[preview];

@@ -988,6 +988,7 @@ export function DreamChapter() {
   const shuffleActive = useRef(false);
   const shuffleRunId = useRef(0);
   const posterSelectionId = useRef(0);
+  const pendingPosterIndex = useRef<number | null>(null);
   const posterLoader = useRef<ReturnType<typeof createReadyPosterLoader> | null>(null);
   const activePoster = DREAM_POSTERS[posterIndex];
   const previousPoster = previousPosterIndex == null ? null : DREAM_POSTERS[previousPosterIndex];
@@ -1114,6 +1115,7 @@ export function DreamChapter() {
 
   const cancelShuffle = useCallback(() => {
     posterSelectionId.current += 1;
+    pendingPosterIndex.current = null;
     setPosterLoading(false);
     setPosterLoadFailed(false);
     shuffleRunId.current += 1;
@@ -1238,10 +1240,12 @@ export function DreamChapter() {
     (next: number) => {
       const wrapped = ((next % DREAM_POSTERS.length) + DREAM_POSTERS.length) % DREAM_POSTERS.length;
       const selection = ++posterSelectionId.current;
+      pendingPosterIndex.current = wrapped;
       setPosterLoading(true);
       setPosterLoadFailed(false);
       void loadPoster(wrapped).then((ready) => {
         if (selection !== posterSelectionId.current) return;
+        pendingPosterIndex.current = null;
         if (ready) commitPoster(wrapped);
         setPosterLoadFailed(!ready);
         setPosterLoading(false);
@@ -1249,6 +1253,13 @@ export function DreamChapter() {
     },
     [commitPoster, loadPoster],
   );
+  // Arrow presses compose while the previous picture is decoding. Never swap
+  // out the visible picture before the final requested one is ready.
+  const stepPoster = (delta: number) => {
+    const from = pendingPosterIndex.current ?? posterIndex;
+    cancelShuffle();
+    selectPoster(from + delta);
+  };
 
   useEffect(() => {
     if (
@@ -1331,12 +1342,14 @@ export function DreamChapter() {
   useEffect(() => {
     if (
       !posterVisible ||
-      !posterMotionEnabled ||
+      (!posterMotionEnabled && shuffleActive.current) ||
       menuOpen ||
       screeningActive ||
       character != null ||
       dolminenceRecord != null
     ) {
+      // Reduced motion stops an animated shuffle, not a manual selection
+      // started as the desk first scrolls into view.
       cancelShuffle();
     }
   }, [
@@ -1684,8 +1697,7 @@ export function DreamChapter() {
                   type="button"
                   aria-label="前のポスターを表示"
                   onClick={(event) => {
-                    cancelShuffle();
-                    selectPoster((posterIndex - 1 + DREAM_POSTERS.length) % DREAM_POSTERS.length);
+                    stepPoster(-1);
                     if (event.detail !== 0) event.currentTarget.blur();
                   }}
                 >
@@ -1695,8 +1707,7 @@ export function DreamChapter() {
                   type="button"
                   aria-label="次のポスターを表示"
                   onClick={(event) => {
-                    cancelShuffle();
-                    selectPoster((posterIndex + 1) % DREAM_POSTERS.length);
+                    stepPoster(1);
                     if (event.detail !== 0) event.currentTarget.blur();
                   }}
                 >
@@ -1724,6 +1735,8 @@ export function DreamChapter() {
                   if (event.detail !== 0) event.currentTarget.blur();
                 }}
                 onKeyDown={(event) => {
+                  // Alt/Ctrl/Cmd + arrows belong to the browser (Back, Forward).
+                  if (event.altKey || event.ctrlKey || event.metaKey) return;
                   const last = DREAM_POSTERS.length - 1;
                   const next =
                     event.key === "Home"
@@ -2402,6 +2415,10 @@ export function DreamChapter() {
         onClose={closeCharacter}
         onSelect={setCharacter}
         onSelectDolminence={(nextRecord) => {
+          // The file changed kind inside the dialog: closing it still returns
+          // to the card this visit opened from, not a stale earlier opener.
+          dolminenceTriggerRef.current = characterTriggerRef.current;
+          setDolminenceOpenedByKeyboard(characterOpenedByKeyboard);
           setCharacter(null);
           setDolminenceRecord(nextRecord);
         }}
@@ -2413,6 +2430,8 @@ export function DreamChapter() {
         onClose={closeDolminenceRecord}
         onSelect={setDolminenceRecord}
         onSelectCharacter={(nextCharacter) => {
+          characterTriggerRef.current = dolminenceTriggerRef.current;
+          setCharacterOpenedByKeyboard(dolminenceOpenedByKeyboard);
           setDolminenceRecord(null);
           setCharacter(nextCharacter);
         }}

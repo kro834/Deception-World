@@ -1,4 +1,3 @@
-      {
         label: "仮面ライダーファルス",
         src: "/manager-lejas-rider.jpeg",
         pos: "50% 8%",
@@ -555,3 +554,4 @@ export function WorldHome() {
   const [columnTab, setColumnTab] = useState(0);
   const [riderTab, setRiderTab] = useState(0);
   const [previousRiderTab, setPreviousRiderTab] = useState<number | null>(null);
+  const [episode, setEpisode] = useState(0);

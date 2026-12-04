@@ -1,5 +1,6 @@
 import { AssemblyComparisonLink } from "@/components/special/assembly-comparison-link";
 import { Fragment, memo, useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
+import { useRouterState } from "@tanstack/react-router";
 import { RexonanceCallSequence } from "./rexonance-call-sequence";
 import { RexonanceAperture } from "./rexonance-aperture";
 import { AssemblyMovie } from "./rexonance-assembly-movie";
@@ -1475,6 +1476,16 @@ export function RexonanceSaga() {
   );
   const lower = step >= 3;
   const pendingChapter = useRef<string | null>(null);
+  // A chapter link that goes through the router (the side menu's, the
+  // site search's) moves the URL by pushState: no click on an in-page
+  // anchor, no hashchange. It needs the whole page too, or its section is
+  // not there yet to scroll to.
+  const routeHash = useRouterState({ select: (state) => state.location.hash });
+  useEffect(() => {
+    if (lower || !routeHash || routeHash === "top") return;
+    pendingChapter.current = `#${routeHash}`;
+    setStep(3);
+  }, [lower, routeHash]);
   useEffect(() => {
     if (!lower || !pendingChapter.current) return;
     const hash = pendingChapter.current;
@@ -2002,7 +2013,7 @@ export function RexonanceSaga() {
           <i />
         </div>
         <div className="rxs-hero-copy">
-          <h1 id="rxs-title">
+          <h1 id="rxs-title" tabIndex={-1} data-skip-native-target="">
             <span lang="en">REXONANCE SAGA</span>
             究極が
             <br />

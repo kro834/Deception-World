@@ -17,12 +17,19 @@ export type LibraryBrowseSearch = {
   guide?: InquiryGuideId;
 };
 
+/** The first LIBRARY_QUERY_LIMIT UTF-16 units, without splitting a surrogate
+ * pair (a lone half is written back to the URL as U+FFFD and matches nothing). */
+function clipQuery(value: string): string {
+  const clipped = value.slice(0, LIBRARY_QUERY_LIMIT);
+  return /[\uD800-\uDBFF]$/.test(clipped) ? clipped.slice(0, -1) : clipped;
+}
+
 /** Compact, shareable URL state. Personal bookmark IDs never enter the URL. */
 export function validateLibraryBrowseSearch(search: Record<string, unknown>): LibraryBrowseSearch {
   const query = search.q;
   const q =
     query === null || ["string", "number", "boolean"].includes(typeof query)
-      ? String(query).slice(0, LIBRARY_QUERY_LIMIT).trim()
+      ? clipQuery(String(query)).trim()
       : "";
   const kind =
     typeof search.kind === "string" && KNOWN_KINDS.includes(search.kind as LibraryKind)

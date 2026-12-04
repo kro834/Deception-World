@@ -6,7 +6,7 @@ import {
   type LabZoom,
 } from "@/lib/transformation-lab-state.js";
 import { loadLabConfig } from "@/lib/transformation-lab-engine";
-import { importWithRetry } from "@/lib/chunk-retry.js";
+import { keepRetriedImport } from "@/lib/chunk-retry.js";
 
 // Capture the rendered layers only when a selection changes. The retained frame
 // shares the normal viewport transform, including a newly selected camera zoom.
@@ -39,6 +39,12 @@ function retainFrame(runway: HTMLElement, target: HTMLCanvasElement) {
   }
   return true;
 }
+
+// The assembly engine every rider's stage mounts. The module a retry brought
+// is kept (chunk-retry): after one failed chunk every later run (each rider
+// switch) would meet the failed URL again, wait out the backoff and download
+// the engine under one more fresh URL.
+const loadLabAssembly = keepRetriedImport(() => import("@/lib/rexonance-resonance.js"));
 
 export function LabStage({
   rider,
@@ -125,7 +131,7 @@ export function LabStage({
     const isCancelled = () => cancelled;
     void Promise.all([
       loadLabConfig(rider, isCancelled),
-      importWithRetry(() => import("@/lib/rexonance-resonance.js"), { isCancelled }),
+      loadLabAssembly({ isCancelled }),
     ])
       .then(([config, engine]) => {
         if (cancelled) return;

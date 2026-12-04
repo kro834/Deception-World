@@ -1267,6 +1267,19 @@ html[data-family="gallery"] body .gallery-page[data-gallery-page] .gallery-favor
   white-space: nowrap;
 }
 
+/* On a 320px phone some tiles are 121-135px wide, and the favourite pill is
+   held to its caption's width clear of the magnifier: its label ran 2-9px past
+   the pill's edge. Under 360px it sits tighter, and on a narrower tile still the
+   heart goes above the word instead of running out of the pill. */
+@media (max-width: 359px) {
+  html[data-family="gallery"] body .gallery-page[data-gallery-page] .gallery-favorite-toggle:not(#ring-x#ring-x) {
+    padding-inline: 4px;
+    letter-spacing: 0;
+    white-space: normal;
+    word-break: keep-all;
+  }
+}
+
 /* Body copy in the gallery reads at 14px (it sat at 12px), flush. */
 html[data-family="gallery"]
   body

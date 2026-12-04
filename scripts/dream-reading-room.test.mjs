@@ -3,6 +3,7 @@ import test from "node:test";
 import { readFileSync } from "node:fs";
 import { createRequire } from "node:module";
 import { Script, createContext } from "node:vm";
+import { selectDreamQuoteRange } from "../src/components/dream-chapter/dream-quote-range.ts";
 import React from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import ts from "typescript";
@@ -42,6 +43,7 @@ function loadRoom(localStorage) {
           DREAM_READER_DEFAULTS: { size: "standard", spacing: "standard", bookmark: null },
           validateDreamReaderState,
         };
+      if (specifier === "./dream-quote-range") return { selectDreamQuoteRange };
       if (specifier === "./dream-chapter-data") return { DREAM_CASES, DREAM_CHARACTERS };
       if (specifier.endsWith(".css")) return {};
       return require(specifier);

@@ -255,7 +255,13 @@ export function DossierOrbit({
   live.current = { part, parts, onPart };
   useEffect(() => {
     let clickFrame = 0;
+    // Back/Forward to another page fires popstate here before the router
+    // unmounts this file (a rider's own key, or another route): that hash is
+    // the next page's, so this file must not change part or scroll for it.
+    const pagePath = () => window.location.pathname.replace(/\/+$/, "");
+    const path = pagePath();
     const follow = (hash: string, focus = false) => {
+      if (pagePath() !== path) return;
       const { part: now, parts: list, onPart: choose } = live.current;
       let id: string;
       try {
@@ -316,6 +322,10 @@ export function DossierOrbit({
   }, []);
 
   const onKeyDown = (event: KeyboardEvent<HTMLDivElement>) => {
+    // Alt+Arrow is the browser's Back/Forward and Ctrl/Cmd/Shift+Arrow or
+    // Home/End belong to the browser or assistive tech: leave them alone.
+    if (event.defaultPrevented || event.altKey || event.ctrlKey || event.metaKey || event.shiftKey)
+      return;
     const next =
       event.key === "ArrowRight" || event.key === "ArrowDown"
         ? (index + 1) % count

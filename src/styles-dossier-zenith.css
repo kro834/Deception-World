@@ -366,6 +366,36 @@ html[data-family="dossier"]
   }
 }
 
+/* A sheet with long rows (リュシアン's ラグナロク names its processors, its
+   supply line and its armour in full, 2026-12-04): in a third or a half of
+   the strip those values broke inside their words (』 and 甲 alone on a
+   line at 320px). A long row takes the strip's whole width, and so does
+   every row after it, so no cell is left empty; the six short figures
+   before them stay three a row on a wide screen (four would leave two cells
+   open). The record's own sheet does the same (section 3). */
+html[data-family="dossier"]
+  main.manager-page.manager-page.manager-page
+  .form-pickup-record
+  .form-pickup-spec
+  > div[data-wide]:nth-child(n):nth-child(n):nth-child(n),
+html[data-family="dossier"]
+  main.manager-page.manager-page.manager-page
+  .form-pickup-record
+  .form-pickup-spec
+  > div[data-wide]
+  ~ div:nth-child(n):nth-child(n):nth-child(n) {
+  grid-column: 1 / -1;
+}
+
+@media (min-width: 1500px) {
+  html[data-family="dossier"]
+    main.manager-page.manager-page.manager-page
+    .form-pickup-record
+    .form-pickup-spec:has(> div[data-wide]):has(> div:nth-child(8)) {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+
 /* The split stage holds the card's words beside the art (sticky): on a
    short landscape screen the strip would push them past the stage, so it
    waits for the record (HOLD + SLIDE), where it is whole. */
@@ -1464,6 +1494,34 @@ html[data-family="dossier"]
     .form-pickup-stats:has(> div:nth-child(8))
     > div:last-child:nth-child(4n + 3) {
     grid-column: span 2;
+  }
+}
+
+/* A sheet with long rows (リュシアン's ラグナロク names its processors, its
+   supply line and its armour in full, 2026-12-04): a long row takes the
+   sheet's whole width, and so does every row after it, so no cell is left
+   empty. Its short figures stay three a row on a wide record (six close two
+   rows; four a row would leave two cells open). */
+html[data-family="dossier"]
+  main.manager-page.manager-page.manager-page
+  .form-pickup-dialog.form-pickup-dialog:not(.is-rexonance-dialog, .fst-pickup-dialog)
+  .form-pickup-stats
+  > div[data-wide]:nth-child(n):nth-child(n):nth-child(n),
+html[data-family="dossier"]
+  main.manager-page.manager-page.manager-page
+  .form-pickup-dialog.form-pickup-dialog:not(.is-rexonance-dialog, .fst-pickup-dialog)
+  .form-pickup-stats
+  > div[data-wide]
+  ~ div:nth-child(n):nth-child(n):nth-child(n) {
+  grid-column: 1 / -1;
+}
+
+@media (min-width: 1280px) {
+  html[data-family="dossier"]
+    main.manager-page.manager-page.manager-page
+    .form-pickup-dialog.form-pickup-dialog:not(.is-rexonance-dialog, .fst-pickup-dialog)
+    .form-pickup-stats:has(> div[data-wide]):has(> div:nth-child(8)) {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
   }
 }
 

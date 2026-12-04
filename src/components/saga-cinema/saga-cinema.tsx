@@ -906,8 +906,10 @@ export function SagaCinema() {
             className="gallery-stage"
             id="gallery-stage"
             onTouchStart={(event) => {
+              // A pinch-zoomed page is panned, not swiped: a one-finger move
+              // there must not switch to another visual.
               touchRef.current =
-                event.touches.length === 1
+                event.touches.length === 1 && (window.visualViewport?.scale ?? 1) <= 1.01
                   ? { x: event.touches[0].clientX, y: event.touches[0].clientY }
                   : null;
             }}

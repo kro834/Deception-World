@@ -371,8 +371,9 @@ function SiteDiscussion({ pathname }: { pathname: string }) {
         <DiscussionDialog
           key={active.anchor}
           {...active}
-          onClose={() => {
+          onClose={(restoreFocus = true) => {
             setActive(null);
+            if (!restoreFocus) return;
             window.requestAnimationFrame(() => {
               window.requestAnimationFrame(() => {
                 const previous = trigger.current;

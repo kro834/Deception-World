@@ -35,15 +35,23 @@ function readStorage() {
 function onStorage(event: StorageEvent) {
   if (event.key === LIBRARY_STORAGE_KEY || event.key === null) readStorage();
 }
+// A page restored from the back/forward cache missed other tabs' storage events.
+function onPageShow(event: PageTransitionEvent) {
+  if (event.persisted) readStorage();
+}
 function subscribe(listener: () => void) {
   listeners.add(listener);
   if (listeners.size === 1) {
     readStorage();
     window.addEventListener("storage", onStorage);
+    window.addEventListener("pageshow", onPageShow);
   }
   return () => {
     listeners.delete(listener);
-    if (!listeners.size) window.removeEventListener("storage", onStorage);
+    if (!listeners.size) {
+      window.removeEventListener("storage", onStorage);
+      window.removeEventListener("pageshow", onPageShow);
+    }
   };
 }
 export function useLibraryStore() {

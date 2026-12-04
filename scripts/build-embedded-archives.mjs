@@ -9,7 +9,7 @@ const root = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 const mediaDirectory = resolve(root, "public/archive-media");
 const stabilityStylesheet =
   '<link rel="stylesheet" href="/archive-mobile-stability.css?v=20261009-r51">';
-const stabilityScript = '<script src="/archive-scroll-stability.js?v=20260930-r48" defer></script>';
+const stabilityScript = '<script src="/archive-scroll-stability.js?v=20261204-ready" defer></script>';
 // Reports the archive's titles and controls to the page, so the
 // floating Zeus button keeps off them inside this sandboxed frame too.
 const zeusBridgeScript = '<script src="/archive-zeus-bridge.js?v=20261126-compare" defer></script>';

@@ -1534,6 +1534,16 @@
   }
 }
 
+/* At 320 the back pill, 変身ラボ and the menu ran 2.5px past one row: the
+   two actions dropped under the back pill (the menu onto the hairline) and
+   jumped there again when the menu mounted. Tighter gaps keep one row. */
+@media (max-width: 359px) {
+  .wm-header,
+  .wm-header-actions {
+    column-gap: 8px;
+  }
+}
+
 @media (prefers-contrast: more), (prefers-reduced-transparency: reduce) {
   .wm-intro h1 {
     filter: none;
@@ -2469,4 +2479,27 @@
 
 .wm-page .wm-detail li > button > span {
   grid-area: name;
+}
+
+/* Long names in the narrow detail column ran under 出典 (イリュージョン
+   クルムサーガ by 80px at 820, 57px at 1180): a name breaks between its
+   protected words, as WebKit already breaks it, and where one word and the
+   arrow still do not fit side by side the arrow takes the next line. */
+.wm-page .wm-detail li > button {
+  container-type: inline-size;
+}
+
+.wm-page .wm-detail li > button > span {
+  word-break: normal;
+}
+
+@container (max-width: 155px) {
+  .wm-page .wm-detail li > button > span {
+    flex-wrap: wrap;
+  }
+
+  .wm-page .wm-detail li > button > span > b {
+    margin-left: auto;
+    padding-left: 10px;
+  }
 }

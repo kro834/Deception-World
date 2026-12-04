@@ -63,6 +63,11 @@ test("library browse URLs are compact, bounded, allowlisted and preserve the gui
     {},
   );
   assert.equal(browse.validateLibraryBrowseSearch({ q: "a".repeat(200) }).q.length, 160);
+  // The cut never leaves half of a surrogate pair (it would come back as U+FFFD).
+  assert.equal(
+    browse.validateLibraryBrowseSearch({ q: `${"a".repeat(159)}\u{1F600}` }).q,
+    "a".repeat(159),
+  );
   assert.equal(browse.validateLibraryBrowseSearch({ kind: "__proto__" }).kind, undefined);
   assert.equal(browse.validateLibraryBrowseSearch({ kind: "toString" }).kind, undefined);
   assert.equal(
@@ -592,6 +597,22 @@ test("IME never debounces or submits a confirming Enter; finished text writes on
   form.props.onSubmit({ preventDefault() {} });
   assert.equal(h.writes.length, 0, "Safari's immediately following submit is not a search action");
   h.time(1100);
+  h.attachResults();
+  const pressEnter = (repeat) => {
+    let prevented = false;
+    h.field().props.onKeyDown({
+      key: "Enter",
+      repeat,
+      nativeEvent: {},
+      preventDefault: () => { prevented = true; },
+    });
+    if (!prevented) form.props.onSubmit({ preventDefault() {} });
+    return prevented;
+  };
+  assert.equal(pressEnter(true), true, "a held confirmation is not a second search");
+  assert.deepEqual(h.focused, [], "a held confirmation does not take focus from the field");
+  assert.equal(pressEnter(false), false, "a subsequent distinct Enter submits");
+  assert.equal(h.focused.at(-1)?.id, "results");
   h.flush();
   assert.equal(h.writes.length, 1);
   assert.equal(h.writes[0].selection.q, "シエル");

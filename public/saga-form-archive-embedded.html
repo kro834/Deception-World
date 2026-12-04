@@ -311,13 +311,13 @@ svg {
 }
 </style>
 <link rel="stylesheet" href="/rexonance-archive-update.css?v=20261006-reading">
-<link rel="stylesheet" href="/archive-comparison-modern.css?v=20261125-spec">
+<link rel="stylesheet" href="/archive-comparison-modern.css?v=20261204-fit320">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Michroma&display=swap&text=ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789%2F-.%3A%2B%23%25%26%C2%B7%7C%3C%3E%20" media="print" onload="this.media='all'">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Oxanium:wght@500;600;700&display=swap" media="print" onload="this.media='all'">
 <link rel="stylesheet" href="/archive-command.css?v=20261027-command1">
 <link rel="stylesheet" href="/archive-mobile-stability.css?v=20261009-r51">
-<script src="/archive-scroll-stability.js?v=20260930-r48" defer></script>
+<script src="/archive-scroll-stability.js?v=20261204-ready" defer></script>
 <script src="/archive-zeus-bridge.js?v=20261126-compare" defer></script>
 <script src="/archive-state-bridge.js?v=20261204-commit" defer></script>
 <link rel="stylesheet" href="/name-words.css?v=20261126-fit">
@@ -5893,13 +5893,19 @@ document.addEventListener('DOMContentLoaded', () => {
   revealTargets.forEach(target => target.classList.add('v6s-reveal-target'));
   if ('IntersectionObserver' in window && !reducedMotion.matches) {
     root.classList.add('v6s-reveal-capable');
+    // A section reveals once 8% of it is in view. A section over about
+    // twelve views tall (the Realm comparison on a phone or iPad, 9,000 to
+    // 24,000px) can never show 8% of itself and stayed at opacity .01, so
+    // such a section reveals as it comes into view instead.
     const revealObserver = new IntersectionObserver(entries => {
       entries.forEach(entry => {
         if (!entry.isIntersecting) return;
+        const view = entry.rootBounds ? entry.rootBounds.height : window.innerHeight;
+        if (entry.intersectionRatio < 0.08 && entry.boundingClientRect.height * 0.08 < view * 0.9) return;
         entry.target.classList.add('is-v6s-revealed');
         revealObserver.unobserve(entry.target);
       });
-    }, { rootMargin: '0px 0px -8% 0px', threshold: 0.08 });
+    }, { rootMargin: '0px 0px -8% 0px', threshold: [0, 0.02, 0.04, 0.08] });
     revealTargets.forEach(target => revealObserver.observe(target));
   } else {
     revealTargets.forEach(target => target.classList.add('is-v6s-revealed'));

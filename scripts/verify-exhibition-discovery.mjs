@@ -213,6 +213,28 @@ try {
   );
   await shelf.screenshot({ path: `${output}/exhibition-stage-return.png` });
 
+  const rotated = await newPage();
+  await rotated.goto(`${base}/exhibition`, { waitUntil: "networkidle" });
+  const origin = rotated.locator(".exhibition-shelf-work").nth(7);
+  await origin.evaluate((button) => {
+    window.scrollBy({ top: button.getBoundingClientRect().top - 635, behavior: "instant" });
+    button.focus({ preventScroll: true });
+  });
+  await rotated.keyboard.press("Enter");
+  await rotated.waitForURL((url) => url.searchParams.get("work") === "g08");
+  await rotated.getByRole("link", { name: /展示室へ戻る/ }).click();
+  await rotated.setViewportSize({ width: 844, height: 390 });
+  await rotated.getByRole("link", { name: "画像から選ぶ ↓", exact: true }).press("Enter");
+  await rotated.waitForFunction(() => {
+    const tile = document.activeElement;
+    if (!tile?.matches('.exhibition-shelf-work[aria-pressed="true"]')) return false;
+    const rect = tile.getBoundingClientRect();
+    const bar = document.querySelector(".gallery-topbar").getBoundingClientRect();
+    return Math.min(rect.bottom, innerHeight) - Math.max(0, rect.top, bar.bottom) >= 44;
+  });
+  record("return to the selected shelf work remains visible after the phone rotates");
+
+
   const tours = await newPage();
   await tours.goto(`${base}/gallery-tours`);
   await tours.waitForLoadState("networkidle");

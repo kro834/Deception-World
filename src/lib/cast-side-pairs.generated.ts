@@ -185,6 +185,9 @@ export const CAST_SIDE_RIDERS = {
       },
       {
         "img": "/rider-cipher-blacksite.jpeg"
+      },
+      {
+        "img": "/rider-cipher-ragnarok.jpeg"
       }
     ],
     "route": "/riders/cipher"

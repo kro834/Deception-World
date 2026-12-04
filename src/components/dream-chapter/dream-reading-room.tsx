@@ -6,6 +6,7 @@ import {
   DREAM_READER_STORAGE_KEY,
   validateDreamReaderState,
 } from "@/lib/dream-reader-state.js";
+import { selectDreamQuoteRange } from "./dream-quote-range";
 import { DREAM_CASES, DREAM_CHARACTERS } from "./dream-chapter-data";
 
 export type DreamPersonTarget = { id: string; paragraphId: string; start?: number; end?: number };
@@ -334,27 +335,13 @@ export function DreamReadingRoom({ trigger, onClose, personTarget, resume }: Pro
         paragraph.focus({ preventScroll: true });
         readingViewport.current?.remember();
         referenceOrigin.current = scroller.getBoundingClientRect().top + 24;
-        const text = paragraph.firstChild;
         const { start, end } = personTarget;
-        if (
-          text?.nodeType === Node.TEXT_NODE &&
-          start !== undefined &&
-          end !== undefined &&
-          start >= 0 &&
-          end > start &&
-          end <= (text.textContent?.length ?? 0)
-        ) {
-          const range = document.createRange();
-          range.setStart(text, start);
-          range.setEnd(text, end);
-          const selection = window.getSelection();
-          selection?.removeAllRanges();
-          selection?.addRange(range);
-        }
+        if (start !== undefined && end !== undefined)
+          selectDreamQuoteRange(paragraph, cielIntroduction, start, end);
       });
     });
     return () => cancelAnimationFrame(frame);
-  }, [personTarget, chapter, referenceOpen]);
+  }, [personTarget, chapter, referenceOpen, cielIntroduction]);
   const close = useCallback(() => {
     if (closing.current) return;
     closing.current = true;
@@ -503,9 +490,19 @@ export function DreamReadingRoom({ trigger, onClose, personTarget, resume }: Pro
         if (!stops.length) return;
         // WebKit's system keyboard preference can skip buttons after the
         // focusable reading pane. Keep the complete visible control order.
-        const current = stops.indexOf(document.activeElement as HTMLElement);
-        const next =
-          current < 0 ? 0 : (current + (event.shiftKey ? -1 : 1) + stops.length) % stops.length;
+        const active = document.activeElement;
+        const current = stops.indexOf(active as HTMLElement);
+        let next = (current + (event.shiftKey ? -1 : 1) + stops.length) % stops.length;
+        if (current < 0) {
+          // Focus rests on a chapter heading or paragraph (a page turn, a
+          // paragraph jump): continue from its place, not from the Close button.
+          const follows = (node: HTMLElement) =>
+            !active || Boolean(active.compareDocumentPosition(node) & Node.DOCUMENT_POSITION_FOLLOWING);
+          const after = stops.findIndex(follows);
+          next = event.shiftKey
+            ? (after < 0 ? stops.length : after || stops.length) - 1
+            : Math.max(after, 0);
+        }
         event.preventDefault();
         stops[next].focus();
       }}

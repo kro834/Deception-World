@@ -10,7 +10,10 @@ type SlideOpenControlProps = {
   expanded?: boolean;
   label?: string;
   opensDialog?: boolean;
-  onOpen: (source: "keyboard" | "pointer") => void;
+  /** A launcher that leaves the page may return its navigation's promise: if
+   * it settles with the reader still here (a delayed or refused route), the
+   * thumb comes back so the control can be used again. */
+  onOpen: (source: "keyboard" | "pointer") => void | Promise<unknown>;
 };
 
 const OPEN_THRESHOLD = 0.4;
@@ -75,6 +78,8 @@ export function SlideOpenControl({
   const lensState = useRef<LensState>("off");
   const lensPressAt = useRef(0);
   const completingRef = useRef(false);
+  const completion = useRef(0);
+  const mounted = useRef(true);
   const suppressFocusRing = useRef(false);
   // A press that starts on the label or arrows rather than the thumb. The
   // browser's own click then decides whether it was a tap, so page panning
@@ -167,7 +172,9 @@ export function SlideOpenControl({
   }, [clearTimers, setLens]);
 
   useEffect(() => {
+    mounted.current = true;
     return () => {
+      mounted.current = false;
       clearTimers();
       clearLensTimers();
     };
@@ -307,6 +314,7 @@ export function SlideOpenControl({
     if (completingRef.current) return;
     const metrics = getMetrics();
     completingRef.current = true;
+    const run = ++completion.current;
     const completedOffset = metrics?.distance ?? travel.current;
     const button = internalButtonRef.current;
     if (button) {
@@ -340,13 +348,23 @@ export function SlideOpenControl({
     activateTimer.current = window.setTimeout(
       () => {
         activateTimer.current = null;
-        onOpen(source);
+        const from = opensDialog ? "" : window.location.pathname;
+        const opened = onOpen(source);
         // A route transition can spend a short time preloading before the
         // current page unmounts. Keep the thumb at the completed edge during
         // that interval so it never appears to spring back before navigation.
         // Dialog launchers stay on the same page, so reset them only after the
         // modal has had a frame to cover the control.
         if (opensDialog) resetFrame.current = window.requestAnimationFrame(reset);
+        else if (opened) {
+          // A route that never left (its chunk stalled, or another transition
+          // was busy) must not leave the control parked and refusing presses.
+          const settle = () => {
+            if (!mounted.current || completion.current !== run || !completingRef.current) return;
+            if (window.location.pathname === from) reset();
+          };
+          void Promise.resolve(opened).then(settle, settle);
+        }
       },
       reducedMotion ? 0 : COMPLETE_ANIMATION_MS,
     );

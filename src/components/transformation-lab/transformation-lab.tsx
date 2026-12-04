@@ -91,9 +91,6 @@ const LAB_SPEED_OPTIONS = [0.25, 0.5, 1, 1.5, 2].map((speed) => [speed, `${speed
 export function TransformationLab() {
   useWorldMode();
   const [menuOpen, setMenuOpen] = useState(false);
-  useEffect(() => {
-    if (menuOpen) setPlaying(false);
-  }, [menuOpen]);
   const [state, setState] = useState<LabState>(() => parseLabState(""));
   const [hydrated, setHydrated] = useState(false);
   const [playing, setPlaying] = useState(false);
@@ -146,14 +143,45 @@ export function TransformationLab() {
   useEffect(() => () => leave.cancel(), [leave]);
   // One write per seek input flooded WebKit's history (see createLabUrlWriter).
   const urlWriter = useRef<ReturnType<typeof createLabUrlWriter> | null>(null);
+  // The router moves the address as soon as a link or Back/Forward starts,
+  // while the lab stays mounted until the next page has loaded. A write (or
+  // a restore) in that wait would put the lab's query on the other page's
+  // address, or read that page's query as the lab's.
+  const labPath = useRef<string | null>(null);
+  const atLab = useCallback(
+    () =>
+      labPath.current === null ||
+      location.pathname.replace(/\/+$/, "") === labPath.current.replace(/\/+$/, ""),
+    [],
+  );
   // A visit with no moment asked for (no `at`, no comparison) opens on the
   // suit-up itself, played once when its pictures are ready — never under
   // reduced motion or on an economy device, and never after the reader's hand.
   const opening = useRef(false);
+  const changeMenuOpen = useCallback((open: boolean) => {
+    if (open) {
+      // The stage may still be loading, or finishing a suit's exit before
+      // replay. Opening the menu dismisses both, not just the running clock.
+      opening.current = false;
+      stopPlayback.current?.();
+      leave.cancel();
+      setPlaying(false);
+    }
+    setMenuOpen(open);
+  }, [leave]);
   useEffect(() => {
     const writer = createLabUrlWriter(window.history);
+    labPath.current = location.pathname;
     urlWriter.current = writer;
     const restore = () => {
+      if (!atLab()) {
+        // Back/Forward to another page: stop here, keep the lab as it stands.
+        writer.cancel();
+        leave.cancel();
+        opening.current = false;
+        setPlaying(false);
+        return;
+      }
       writer.cancel();
       leave.cancel();
       setState(parseLabState(location.search));
@@ -173,6 +201,7 @@ export function TransformationLab() {
     // Save even the last scrub before an immediate reload or a client-side link.
     // Capture the departing entry while the address still belongs to the lab.
     const saveMoment = () => {
+      if (!atLab()) return;
       const url = new URL(location.href);
       url.search = labSearch(current.current);
       writer.write(url.href);
@@ -202,13 +231,13 @@ export function TransformationLab() {
       writer.cancel();
       urlWriter.current = null;
     };
-  }, [leave]);
+  }, [leave, atLab]);
   useEffect(() => {
-    if (!hydrated || playing) return;
+    if (!hydrated || playing || !atLab()) return;
     const url = new URL(location.href);
     url.search = labSearch(state);
     urlWriter.current?.write(url.href);
-  }, [state, hydrated, playing]);
+  }, [state, hydrated, playing, atLab]);
   useEffect(() => {
     if (!playing || !ready) return;
     let frame = 0;
@@ -330,7 +359,7 @@ export function TransformationLab() {
 
   return (
     <>
-      <SideMenuLayer open={menuOpen} onOpenChange={setMenuOpen} />
+      <SideMenuLayer open={menuOpen} onOpenChange={changeMenuOpen} />
       <main
         id="lab-main"
         className="world transformation-lab"
@@ -343,7 +372,7 @@ export function TransformationLab() {
             <GuardedLink to="/world" assets={[]}>
               DECEPTION WORLD
             </GuardedLink>
-            <SideMenuTrigger open={menuOpen} onOpenChange={setMenuOpen} />
+            <SideMenuTrigger open={menuOpen} onOpenChange={changeMenuOpen} />
           </div>
           <div className="lab-title">
             <h1 id="lab-title" tabIndex={-1} data-skip-native-target="">変身・フォーム研究室</h1>

@@ -1414,7 +1414,10 @@ html[data-family="world"]:root
     z-index: -1;
     display: block;
     color: transparent;
-    font: 700 clamp(72px, 15vw, 260px) / 1 var(--sw-mono);
+    /* Under 390px the 72px floor ran DECEPTION past the right edge
+       (DECEPTIO at 320, its N cut at 375). Under 412px the floor follows
+       the width, so the watermark sits whole where it sits from 412px up. */
+    font: 700 clamp(min(72px, 17.5vw), 15vw, 260px) / 1 var(--sw-mono);
     letter-spacing: -0.02em;
     text-align: center;
     white-space: nowrap;

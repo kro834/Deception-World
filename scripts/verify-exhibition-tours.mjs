@@ -284,6 +284,48 @@ try {
   });
   assert.equal(await reduced.locator(".exhibition-studio-canvas").count(), 0);
   record("reduced motion renders original without studio canvas");
+  const originalPath = "/gallery/g02-1024.webp";
+  const attempts = [];
+  await reduced.route(
+    (url) => url.pathname === originalPath,
+    (route) => {
+      const attempt = new URL(route.request().url()).searchParams.get("exhibition-retry");
+      attempts.push(attempt);
+      return attempt === "2" ? route.continue() : route.abort("failed");
+    },
+  );
+  const choose = reduced.getByRole("combobox", { name: "展示する原画" });
+  const retryOriginal = reduced.getByRole("button", { name: "原画を再読み込み", exact: true });
+  await choose.selectOption("g02");
+  await retryOriginal.waitFor();
+  for (const attempt of [1, 2]) {
+    await retryOriginal.focus();
+    await reduced.keyboard.press("Enter");
+    await reduced.waitForFunction((n) => {
+      const image = document.querySelector(".exhibition-room-source");
+      return (
+        image?.complete &&
+        image.currentSrc.endsWith(`?exhibition-retry=${n}`) &&
+        (n === 1 ? image.naturalWidth === 0 : image.naturalWidth === 1024)
+      );
+    }, attempt);
+  }
+  await reduced.waitForFunction(() => document.activeElement?.id === "exhibition-current-work");
+  assert.deepEqual(attempts, [null, "1", "2"], "no automatic retry loop or lower-quality fallback");
+  assert.equal(await retryOriginal.count(), 0);
+  assert.equal(
+    await reduced.getByRole("link", { name: "原画を別のタブで開く ↗" }).getAttribute("href"),
+    originalPath,
+  );
+  await choose.selectOption("g19");
+  await reduced.waitForFunction(() => {
+    const image = document.querySelector(".exhibition-room-source");
+    return image?.complete && image.naturalWidth > 0 && image.currentSrc.endsWith("/g19-1672.webp");
+  });
+  record(
+    "failed native original can retry twice without reloading or losing keyboard focus; next work resets",
+  );
+
   assert.deepEqual(results.errors, [], "Unexpected page errors");
 } catch (error) {
   results.failure = error.stack;

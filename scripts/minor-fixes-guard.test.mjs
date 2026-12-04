@@ -80,3 +80,10 @@ test("small regressions stay fixed", () => {
   assert.match(read("src/routes/api/auth/$.ts"), /request\.method === "HEAD"/);
   assert.equal(read("src/lib/db.ts").match(/pool\.on\("error"/g)?.length, 2);
 });
+
+test("a rider file remounts per rider and its tab keys leave modified arrows alone", () => {
+  assert.match(read("src/routes/riders/$id.tsx"), /<RiderPage key=\{id\} id=\{id\} \/>/);
+  const modified = /altKey \|\| [a-z]+\.ctrlKey \|\| [a-z]+\.metaKey \|\| [a-z]+\.shiftKey\) *\n? *return/;
+  assert.match(read("src/components/world/dossier-orbit.tsx"), modified);
+  assert.match(read("src/lib/liquid/boot.js"), modified);
+});

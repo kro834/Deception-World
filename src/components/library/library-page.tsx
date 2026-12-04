@@ -702,7 +702,9 @@ export function LibraryPage({
                         composingRef.current ||
                         event.nativeEvent.isComposing ||
                         event.nativeEvent.keyCode === 229;
-                      if (event.key === "Enter" && composingKey) event.preventDefault();
+                      // A key held past compositionend is still the original IME
+                      // confirmation. Only a new Enter press submits the form.
+                      if (event.key === "Enter" && (composingKey || event.repeat)) event.preventDefault();
                       // Escape clears the words (as on /search); an empty field
                       // leaves Escape to the page.
                       if (event.key === "Escape" && !composingKey && draft) {

@@ -45,8 +45,14 @@ const compile = (file) =>
 const compiledDialog = compile("quick-search-dialog");
 const compiledPage = compile("search-page");
 
-function searchFixture(fullPage = false) {
+function searchFixture(fullPage = false, { runEffects = false } = {}) {
   const states = [];
+  const effectDeps = [];
+  let effectIndex = 0;
+  const memos = [];
+  let memoIndex = 0;
+  let recentList = [];
+  let changed = false;
   const refs = [];
   const frames = [];
   const events = [];
@@ -83,15 +89,34 @@ function searchFixture(fullPage = false) {
             return [
               states[index],
               (value) => {
-                states[index] = typeof value === "function" ? value(states[index]) : value;
+                const next = typeof value === "function" ? value(states[index]) : value;
+                if (!Object.is(next, states[index])) changed = true;
+                states[index] = next;
               },
             ];
           },
           useRef: (current) => (refs[refIndex++] ??= { current }),
-          useMemo: (calculate) => calculate(),
+          useMemo(calculate, deps) {
+            const index = memoIndex++;
+            const previous = memos[index];
+            if (
+              runEffects &&
+              previous &&
+              deps.every((value, at) => Object.is(value, previous.deps[at]))
+            )
+              return previous.value;
+            memos[index] = { deps, value: calculate() };
+            return memos[index].value;
+          },
           useDeferredValue: (value) => deferredQuery ?? value,
           useEffect(callback, deps) {
             if (fullPage && !deps) effects.push(callback);
+            const index = effectIndex++;
+            if (!runEffects || !deps) return;
+            const previous = effectDeps[index];
+            if (previous && deps.every((value, at) => Object.is(value, previous[at]))) return;
+            effectDeps[index] = deps;
+            effects.push(callback);
           },
           useCallback: (callback) => callback,
           useId: () => "search",
@@ -120,7 +145,11 @@ function searchFixture(fullPage = false) {
         };
       if (name === "./search-recent")
         return {
-          useRecentSearches: () => [],
+          useRecentSearches: () => recentList,
+          clearRecentSearches: () => {
+            recentList = [];
+            return true;
+          },
           rememberSearch: (query) => events.push(["remember", query]),
         };
       if (name === "./search-ui-helpers") return searchHelpers;
@@ -148,7 +177,7 @@ function searchFixture(fullPage = false) {
     },
   });
   function render() {
-    stateIndex = refIndex = 0;
+    stateIndex = refIndex = effectIndex = memoIndex = 0;
     tree = fullPage
       ? exports.SearchPage({
           query,
@@ -165,7 +194,10 @@ function searchFixture(fullPage = false) {
           takeSeed: () => ({ text: "", submitted: false }),
           onClose: () => events.push(["close"]),
         });
+    changed = false;
     for (const effect of effects.splice(0)) effect();
+    // An effect that set state renders again, as React would.
+    if (runEffects && changed) render();
   }
   function find(predicate) {
     function visit(node) {
@@ -201,6 +233,10 @@ function searchFixture(fullPage = false) {
     press,
     advance(ms) {
       now += ms;
+    },
+    setRecent(list) {
+      recentList = list;
+      render();
     },
     startComposition() {
       find((node) => node.type === "input").props.onCompositionStart();
@@ -324,6 +360,32 @@ test("a held IME confirmation Enter cannot submit; a fresh Enter uses the commit
   assert.equal(dialog.events.at(-1)[1].search.q, "ゼウス");
 });
 
+test("the search page does not submit a held IME confirmation; the next Enter submits", () => {
+  const page = searchFixture(true);
+  page.startComposition();
+  page.type("しえる");
+  page.press("Enter", { isComposing: true });
+  page.endComposition("シエル");
+  page.advance(350);
+  assert.equal(page.press("Enter", { repeat: true }), true);
+  assert.deepEqual(page.events, []);
+  assert.equal(page.press("Enter"), false);
+  assert.deepEqual(page.events, [["remember", "シエル"], ["query", "シエル"]]);
+});
+
+test("leaving a fresh full-search draft through a route link first commits the field", () => {
+  for (const className of ["search-brand", "search-library-door", "search-map-link"]) {
+    const page = searchFixture(true);
+    page.type("六詠", "ゼウス");
+    const link = page.find((node) => node.props?.className === className);
+    if (className === "search-map-link") assert.equal(link.props.search.q, "六詠");
+    link.props.beforeNavigate();
+    assert.deepEqual(page.events, [["query", "六詠"]]);
+    link.props.beforeNavigate();
+    assert.deepEqual(page.events, [["query", "六詠"]], "one replace per draft");
+  }
+});
+
 test("Enter uses the current query when the highlighted result belongs to the previous query", () => {
   const dialog = quickSearchFixture();
   dialog.type("ゼウス");
@@ -393,6 +455,22 @@ test("full search submits the current draft while the previously selected result
   assert.equal(fromKeyboard, true);
   assert.equal(source.cardId, "rider");
   assert.equal(source.search.q, "ライダー");
+});
+
+test("a highlight does not move onto another option when the history list changes", () => {
+  const dialog = searchFixture(false, { runEffects: true });
+  dialog.setRecent(["ゼウス", "六詠"]);
+  const input = () => dialog.find((node) => node.type === "input");
+  dialog.press("ArrowDown");
+  dialog.press("ArrowDown");
+  assert.equal(input().props["aria-activedescendant"], "qs-recent-1");
+  // Cleared here (or in another tab): the second row is now a page link.
+  dialog.click((node) => node.type === "button" && node.props.children === "検索履歴を消す");
+  dialog.setRecent([]);
+  assert.equal(input().props["aria-activedescendant"], undefined);
+  dialog.press("Enter");
+  assert.deepEqual(dialog.events, []);
+  assert.equal(dialog.frames.length, 0);
 });
 
 test('"/" and Ctrl/⌘+K open it; other keys, IME and repeats do not', () => {

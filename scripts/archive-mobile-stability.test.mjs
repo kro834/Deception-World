@@ -34,14 +34,14 @@ test("the app uses memory-safe embedded archives and recreates the iframe when s
   // before the labels sheet, which re-versions them again (ring1).
   // 2026-11-23: bumped with the archive motion profile change (phones equal PC).
   // The state bridge now posts committed choices before an immediate reload.
-  assert.match(route, /saga-form-archive-embedded\.html\?v=20261204-state/);
-  assert.match(route, /realm-form-archive-embedded\.html\?v=20261204-state/);
+  assert.match(route, /saga-form-archive-embedded\.html\?v=20261204-state-ready/);
+  assert.match(route, /realm-form-archive-embedded\.html\?v=20261204-state-ready/);
   assert.match(route, /<iframe[\s\S]*?key=\{`\$\{archive\}:\$\{transitionGeneration\}`\}/);
   assert.doesNotMatch(route, /-standalone\.html/);
   // A history step to another form of the same archive reopens it (reopen).
   assert.match(
     route,
-    /if \(!loaded \|\| \(next === activeTransitionRef\.current\.archive && !reopen\)\) return/,
+    /\(!loaded && !archiveLoadFailed\) \|\|\s*\(next === activeTransitionRef\.current\.archive && !reopen\)/,
   );
   assert.doesNotMatch(route, /setTimeout\(\(\) => setLoaded\(true\), 1800\)/);
   assert.match(route, /saga-archive:ready/);
@@ -51,19 +51,21 @@ test("archive readiness is owned by the current child frame and transition gener
   assert.match(route, /const \[clientReady, setClientReady\] = useState\(false\)/);
   assert.match(route, /useEffect\(\(\) => \{\s*setClientReady\(true\);\s*\}, \[\]\)/);
   assert.match(route, /useEffect\(\(\) => \{\s*if \(!clientReady\) return;/);
-  assert.match(route, /\}, \[archive, clientReady, transitionGeneration\]\)/);
+  assert.match(route, /\}, \[archive, clientReady, releaseArchive, transitionGeneration\]\)/);
   assert.match(route, /\{clientReady \? \(\s*<iframe/);
-  assert.match(route, /activeTransition\.archive !== expectedArchive/);
-  assert.match(route, /activeTransition\.generation !== expectedGeneration/);
-  assert.match(route, /frameRef\.current !== expectedFrame/);
+  assert.match(route, /active\.archive !== expected\.archive/);
+  assert.match(route, /active\.generation !== expected\.generation/);
+  assert.match(route, /frameRef\.current !== frame/);
   assert.match(route, /event\.source !== expectedWindow/);
-  assert.match(
-    route,
-    /event\.source === null &&[\s\S]*?loadedFrameTransition\?\.archive === expectedArchive &&[\s\S]*?loadedFrameTransition\.generation === expectedGeneration;[\s\S]*?if \(shouldUseOpaqueWebKitFallback\) return/,
-  );
+  assert.match(route, /new MessageChannel\(\)/);
+  assert.match(route, /channel\.port1\.onmessage/);
+  assert.match(route, /channel \? \[channel\.port2\] : \[\]/);
+  assert.match(scrollStability, /notifyReady\(event\.ports\?\.\[0\]\)/);
   assert.match(route, /fallback\.generation !== activeTransition\.generation/);
   assert.match(route, /fallback\.frame !== frame/);
-  assert.match(route, /setLoaded\(true\);[\s\S]*?ARCHIVE_READY_FAILSAFE_MS/);
+  assert.match(route, /setArchiveLoadFailed\(true\);\s*}\s*}, ARCHIVE_READY_TIMEOUT_MS\)/);
+  assert.match(route, /selectArchive\(archive, knownStateRef\.current, true\)/);
+  assert.match(route, /inert=\{!loaded \? true : undefined\}/);
   assert.match(route, /data-archive-generation=\{transitionGeneration\}/);
   assert.match(route, /loadedFrameTransitionRef\.current = activeTransition/);
   assert.match(route, /loadedFrameTransitionRef\.current = null/);
@@ -81,7 +83,7 @@ test("embedded archives externalize base64 images and load the mobile stability 
     assert.match(html, /archive-mobile-stability\.css/);
     // r51: phone table columns and the in-flow 閉じる (rx6).
     assert.match(html, /archive-mobile-stability\.css\?v=20261009-r51/);
-    assert.match(html, /archive-scroll-stability\.js\?v=20260930-r48/);
+    assert.match(html, /archive-scroll-stability\.js\?v=20261204-ready/);
     assert.match(html, /data-archive-ready-signal/);
     assert.match(html, /saga-archive:ready/);
     assert.ok(statSync(file).size < 1_000_000, `${file.pathname} should stay below 1 MB`);

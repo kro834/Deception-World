@@ -1215,6 +1215,85 @@ html[data-mode="world"]
   font-size: clamp(19px, 1.7vw, 23px);
 }
 
+/* A record told in chapters (リュシアン's ラグナロク, 2026-12-04): a chapter's
+   title is a rule across the tiles, and each of its entries is a plate of
+   the record's whole width, since an entry runs to several hundred
+   characters. The entry's own name is set as any power's name is. Over Zeztz
+   Custom's four attribute groups keep their own face
+   (styles-form-signature.css, loaded for the themed forms). */
+html[data-mode="world"]
+  .form-pickup:not([data-form-theme])
+  .form-pickup-dialog.form-pickup-dialog:not(.is-rexonance-dialog, .fst-pickup-dialog)
+  .form-pickup-sections
+  > section.is-ability
+  > h3.form-pickup-group {
+  grid-column: 1 / -1;
+  margin: 26px 0 2px;
+  padding: 3px 0 3px 14px;
+  border-left: 4px solid var(--group-tone, var(--pc-lock));
+  color: color-mix(in srgb, var(--group-tone, var(--pc-lock)) 72%, #ffffff);
+  font-size: clamp(19px, 1.7vw, 22px);
+  letter-spacing: 0.08em;
+  text-shadow: 0 0 14px color-mix(in srgb, var(--group-tone, var(--pc-lock)) 42%, transparent);
+}
+
+html[data-mode="world"]
+  .form-pickup:not([data-form-theme])
+  .form-pickup-dialog.form-pickup-dialog:not(.is-rexonance-dialog, .fst-pickup-dialog)
+  .form-pickup-sections
+  > section.is-ability
+  > h3.form-pickup-group:first-child {
+  margin-top: 2px;
+}
+
+html[data-mode="world"]
+  .form-pickup:not([data-form-theme])
+  .form-pickup-dialog.form-pickup-dialog:not(.is-rexonance-dialog, .fst-pickup-dialog)
+  .form-pickup-sections
+  > section.is-ability
+  > .is-grouped {
+  grid-column: 1 / -1;
+}
+
+html[data-mode="world"]
+  .form-pickup:not([data-form-theme])
+  .form-pickup-dialog.form-pickup-dialog:not(.is-rexonance-dialog, .fst-pickup-dialog)
+  .form-pickup-sections
+  > section.is-ability
+  > .is-grouped
+  > h4 {
+  margin: 0 0 8px;
+  color: color-mix(in srgb, var(--pc-lock) 28%, #ffffff);
+  font-family: var(--pc-display);
+  font-size: clamp(17px, 1.45vw, 19px);
+  font-weight: 700;
+  line-height: 1.48;
+  letter-spacing: 0.03em;
+  overflow-wrap: anywhere;
+}
+
+/* The heading's own parenthesis (4系統耐ビザンチン障害分散合意機構) is its
+   gloss: a line of its own under the name, small enough to stay whole on a
+   phone. */
+html[data-mode="world"]
+  .form-pickup:not([data-form-theme])
+  .form-pickup-dialog.form-pickup-dialog:not(.is-rexonance-dialog, .fst-pickup-dialog)
+  .form-pickup-sections
+  > section.is-ability
+  > .is-grouped
+  > h4
+  > .form-pickup-note {
+  display: block;
+  margin-top: 3px;
+  color: color-mix(in srgb, var(--pc-lock) 22%, var(--pc-text-2));
+  font-size: 13px;
+  font-weight: 500;
+  line-height: 1.55;
+  letter-spacing: 0.02em;
+  word-break: keep-all;
+  overflow-wrap: anywhere;
+}
+
 @media (max-width: 760px) {
   html[data-mode="world"]
     .form-pickup-dialog.form-pickup-dialog:not(.is-rexonance-dialog, .fst-pickup-dialog)

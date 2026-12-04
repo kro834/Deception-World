@@ -112,7 +112,8 @@ export function teloborosEntryStageArt(view: Window, radius: number): TeloborosE
 }
 
 let measured: ((glyph: string) => number) | null = null;
-const FACE = '760 100px "Teloboros Display"';
+const FAMILY = "Teloboros Display";
+const FACE = `760 100px "${FAMILY}"`;
 
 /** A glyph's advance (em) in the calls' face: measured in the page once the
  * face is in (the full-width ！ comes from the platform's own face), the
@@ -122,7 +123,15 @@ export function teloborosEntryAdvance(view: Window): { readonly advance: (glyph:
   const table = (glyph: string) => TELOBOROS_ENTRY_ADVANCE[glyph] ?? 0.78;
   let ready = false;
   try {
-    ready = Boolean(view.document.fonts?.check(FACE));
+    // check() also answers true where no face of the family is declared yet
+    // (on intent from another page the entry's sheet can still be on its
+    // way): the fallback's widths would then be kept as exact for good.
+    const fonts = view.document.fonts;
+    let declared = false;
+    fonts?.forEach((face) => {
+      if (face.family.replace(/^["']|["']$/g, "") === FAMILY) declared = true;
+    });
+    ready = declared && Boolean(fonts?.check(FACE));
   } catch {
     ready = false;
   }

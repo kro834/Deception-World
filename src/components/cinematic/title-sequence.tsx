@@ -46,13 +46,25 @@ import type { BurnRun, BurnStats } from "./opening-burn";
 const SEQUENCE_MS = 7200;
 
 // The burn and dive engines are loaded with import() in idle time, so the
-// title's first paint does not carry WebGL code.
+// title's first paint does not carry WebGL code. A failed load is not kept:
+// もう一度 or the next entry asks again, instead of the CSS fallbacks for the
+// rest of the visit.
 type BurnEngine = typeof import("./opening-burn");
 type DiveEngine = typeof import("./opening-dive");
 let burnEngine: Promise<BurnEngine> | null = null;
 let diveEngine: Promise<DiveEngine> | null = null;
-const loadBurnEngine = () => (burnEngine ??= import("./opening-burn"));
-const loadDiveEngine = () => (diveEngine ??= import("./opening-dive"));
+const loadBurnEngine = () =>
+  (burnEngine ??= import("./opening-burn").catch((error: unknown) => {
+    burnEngine = null;
+    throw error;
+  }));
+// The dive's module is shared with the handoff layer (opening-handoff.tsx),
+// which runs what this title prepares: both import it under the same URL.
+const loadDiveEngine = () =>
+  (diveEngine ??= import("./opening-dive").catch((error: unknown) => {
+    diveEngine = null;
+    throw error;
+  }));
 
 // Most taps last longer than this, and a flick usually cancels the pointer
 // sooner; a quicker tap primes at pointerup (as RISING THE WORLD does).

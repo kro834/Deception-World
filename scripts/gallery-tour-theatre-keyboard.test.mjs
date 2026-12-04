@@ -12,7 +12,14 @@ const source = readFileSync(
   "utf8",
 );
 
-function mount(index, suspended = false, ready = false, playing = false, saveData = false) {
+function mount(
+  index,
+  suspended = false,
+  ready = false,
+  playing = false,
+  saveData = false,
+  imageError = false,
+) {
   const effects = [];
   const changes = [];
   const refs = [];
@@ -46,7 +53,9 @@ function mount(index, suspended = false, ready = false, playing = false, saveDat
                   ? { id: tour.stops[index].artworkId, status: "ready" }
                   : current === 1
                     ? playing
-                    : value,
+                    : imageError && value === "loading"
+                      ? "error"
+                      : value,
                 (next) => updates.push([current, next]),
               ];
             },
@@ -84,7 +93,13 @@ function mount(index, suspended = false, ready = false, playing = false, saveDat
     visit(node.props?.children);
   }
   visit(tree);
-  return { nodes, changes, refs, effects, requests, updates, timers, tour };
+  const renderFrame = () => {
+    const frame = nodes.find((node) => node.type?.name === "TourArtwork");
+    const previous = nodes.length;
+    visit(frame.type(frame.props));
+    return nodes.slice(previous);
+  };
+  return { nodes, changes, refs, effects, requests, updates, timers, tour, renderFrame };
 }
 
 function key(key, extra = {}) {
@@ -178,7 +193,9 @@ test("manual viewing leaves adjacent full images unrequested until a work is sel
   prefetch();
   assert.deepEqual(view.requests, []);
 
-  const thumbnails = view.nodes.filter((node) => node.props?.className === "gallery-tour-thumbnail");
+  const thumbnails = view.nodes.filter(
+    (node) => node.props?.className === "gallery-tour-thumbnail",
+  );
   assert.deepEqual(
     thumbnails.map((node) => node.props.children[0].props.src),
     view.tour.stops.map((stop) => data.getTourArtwork(stop.artworkId).preview),
@@ -236,4 +253,27 @@ test("image failure stops playback and a successful retry does not restart it", 
   frame.props.onStatus("ready");
   assert.equal(view.updates.filter(([state]) => state === 1).length, 0);
   assert.equal(view.updates.at(-1)[1].status, "ready");
+});
+
+test("removing the tour retry button leaves keyboard focus on this artwork without scrolling", () => {
+  for (const focused of [true, false]) {
+    const view = mount(0, false, false, false, false, true);
+    const retry = view.renderFrame().find((node) => node.props?.children === "再読み込み");
+    let moved = 0;
+    const button = {
+      ownerDocument: {},
+      closest(selector) {
+        assert.equal(selector, "#gallery-tour-stage");
+        return {
+          focus(options) {
+            assert.equal(options.preventScroll, true);
+            moved++;
+          },
+        };
+      },
+    };
+    button.ownerDocument.activeElement = focused ? button : {};
+    retry.props.onClick({ currentTarget: button });
+    assert.equal(moved, focused ? 1 : 0);
+  }
 });

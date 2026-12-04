@@ -2016,6 +2016,16 @@ html[data-rzn-constrained] .saga-cinema.saga-cinema [data-reveal] {
   }
 }
 
+/* A chapter plate's ring is drawn inside the plate: the reel clips its
+   plates (overflow: hidden, the rounded bezel) and each plate's neighbour
+   covers the ring's far sides, so on the phone's two-by-two reel the ring
+   drawn outside the plate was never seen. Important because the HUD ring's
+   lock-in animation (styles-dynamic-gui.css, fill both) holds the offset
+   at 3px over any plain declaration; its colour still locks in. */
+.saga-cinema.saga-cinema .chapter-reel button:focus-visible {
+  outline-offset: -5px !important;
+}
+
 /* 2026-11-29: the header and footer brand links were 17-35px tall on a phone
    (touch targets are at least 44px). The link keeps its look and now reaches
    the minimum height. */

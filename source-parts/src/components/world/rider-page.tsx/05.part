@@ -1,3 +1,4 @@
+        aria-label={rider.partner ? "変身前記録と相棒記録" : "変身前記録"}
       >
         <figure className="rider-archive-civilian">
           <div className="rider-archive-civilian-visual">
@@ -159,7 +160,12 @@
                   <i aria-hidden="true">{String(index + 1).padStart(2, "0")}</i>
                   <b>
                     <NameText
-                      value={(samePickupName ? form.sub : undefined) ?? form.displayName ?? form.name}
+                      value={
+                        form.pill ??
+                        (samePickupName ? form.sub : undefined) ??
+                        form.displayName ??
+                        form.name
+                      }
                       seams
                     />
                   </b>
@@ -195,16 +201,19 @@
                 arsenal: form.arsenal,
                 finishers: form.finishers,
                 weaponGallery: form.weaponGallery,
+                // A form with its own looks shows them; the first record
+                // shows every look of the file.
                 extraForms:
-                  rider.id === "saga"
+                  form.gallery ??
+                  (rider.id === "saga"
                     ? form.theme === "rexonance"
                       ? undefined
                       : rider.forms.filter(
                           (candidate) => !candidate.featuredPickup || candidate === form,
                         )
                     : index === 0
-                      ? rider.forms
-                      : undefined,
+                      ? rider.forms.flatMap((candidate) => candidate.gallery ?? [candidate])
+                      : undefined),
               }}
             />
           ))}

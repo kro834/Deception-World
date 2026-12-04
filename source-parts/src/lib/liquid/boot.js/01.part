@@ -289,3 +289,4 @@ class GlassRenderer {
       // Exponential release: ~150ms to the shader's transparent cutoff.
       const fade = Math.exp(-elapsed / 42);
       this.phase *= fade; this.phaseVelocity = 0;
+      this.velocity.x *= fade; this.velocity.y *= fade;

@@ -1,0 +1,102 @@
+import assert from "node:assert/strict";
+import test from "node:test";
+import { applyResearchEdit, commitResearchEdit } from "../src/lib/dream-research-mutation.ts";
+import { DREAM_RESEARCH_KEY } from "../src/lib/dream-research-store.js";
+const quotes = ["a", "b"].map((id) => ({ id, caseNo: "0", paragraph: 1, text: id }));
+const thought = (id, text) => ({ id, quoteIds: ["a", "b"], thought: text });
+const original = thought("original", "old");
+const data = () => ({ version: 1, quotes: [...quotes], notes: [original] });
+const save = (note, prior = null) => ({ kind: "saveNote", note, original: prior });
+
+test("stale tab additions merge with latest, even on engines without Web Locks", async () => {
+  let serialized = JSON.stringify(data());
+  const storage = () => ({
+    getItem: (k) => (assert.equal(k, DREAM_RESEARCH_KEY), serialized),
+    setItem: (_k, v) => {
+      serialized = v;
+    },
+  });
+  for (const id of ["tab1", "tab2"])
+    assert.equal((await commitResearchEdit(save(thought(id, id)), storage)).error, undefined);
+  assert.deepEqual(
+    JSON.parse(serialized).notes.map((n) => n.id),
+    ["original", "tab1", "tab2"],
+  );
+});
+test("reread and write both run inside the shared origin lock", async () => {
+  let locked = false;
+  const locks = {
+    async request(name, fn) {
+      assert.equal(name, DREAM_RESEARCH_KEY);
+      locked = true;
+      try {
+        return fn();
+      } finally {
+        locked = false;
+      }
+    },
+  };
+  const read = () => ({
+    getItem() {
+      assert.equal(locked, true);
+      return JSON.stringify(data());
+    },
+    setItem() {
+      assert.equal(locked, true);
+    },
+  });
+  assert.equal(
+    (await commitResearchEdit(save(thought("new", "new")), read, locks)).error,
+    undefined,
+  );
+});
+test("stale updates and deletes cannot overwrite another tab's revised thought", () => {
+  const newer = thought("original", "updated by the other tab");
+  const current = { ...data(), notes: [newer] };
+  const result = applyResearchEdit(current, save(thought("original", "from this tab"), original));
+  assert.equal(result.data, current);
+  assert.ok(result.error);
+  assert.equal(result.preserveAsNew, true);
+  assert.equal(applyResearchEdit(current, { kind: "deleteNote", original }).data, current);
+  assert.ok(applyResearchEdit(current, { kind: "deleteNote", original }).error);
+});
+test("deleted notes and references are not resurrected", () => {
+  const deleted = { ...data(), notes: [] };
+  assert.equal(
+    applyResearchEdit(deleted, save(thought("original", "edit"), original)).preserveAsNew,
+    true,
+  );
+  const noQuote = { ...deleted, quotes: [quotes[0]] };
+  assert.equal(applyResearchEdit(noQuote, save(thought("new", "orphan"))).data, noQuote);
+  assert.ok(applyResearchEdit(noQuote, save(thought("new", "orphan"))).error);
+});
+test("deduplicate simultaneous quote additions and apply limits to current storage", () => {
+  assert.ok(
+    applyResearchEdit(data(), { kind: "addQuote", quote: { ...quotes[1], id: "copy" } }).error,
+  );
+  const full = { ...data(), notes: Array.from({ length: 100 }, (_, i) => thought(String(i), "x")) };
+  assert.ok(applyResearchEdit(full, save(thought("new", "too many"))).error);
+  const remove = applyResearchEdit(data(), { kind: "deleteQuote", id: "a" }).data;
+  assert.deepEqual(remove.notes, []);
+  assert.deepEqual(remove.quotes, [quotes[1]]);
+});
+test("do not discard malformed data or falsely report success when writes fail", async () => {
+  const edit = save(thought("new", "draft"));
+  let writes = 0;
+  const corrupt = await commitResearchEdit(edit, () => ({
+    getItem: () => "{",
+    setItem() {
+      writes++;
+    },
+  }));
+  assert.ok(corrupt.error);
+  assert.equal(writes, 0);
+  const denied = await commitResearchEdit(edit, () => ({
+    getItem: () => JSON.stringify(data()),
+    setItem() {
+      throw Error("denied");
+    },
+  }));
+  assert.ok(denied.error);
+  assert.deepEqual(denied.data, data());
+});

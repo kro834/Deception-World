@@ -10,6 +10,13 @@ import {
   rexonanceEntryHeading,
   rexonanceSection,
 } from "../src/lib/rexonance-profile.ts";
+import {
+  CIPHER_RAGNAROK_CALLS,
+  CIPHER_RAGNAROK_CHAPTERS,
+  CIPHER_RAGNAROK_STATS,
+  cipherRagnarokRecord,
+  cipherRagnarokSection,
+} from "../src/lib/cipher-ragnarok-profile.ts";
 
 const root = fileURLToPath(new URL("../", import.meta.url));
 const read = (path) => readFileSync(resolve(root, path), "utf8");
@@ -120,6 +127,11 @@ test("published manager and rider excerpts and names remain source accurate", ()
     rexonanceSection,
     rexonanceEntries,
     rexonanceEntryHeading,
+    CIPHER_RAGNAROK_CALLS,
+    CIPHER_RAGNAROK_CHAPTERS,
+    CIPHER_RAGNAROK_STATS,
+    cipherRagnarokRecord,
+    cipherRagnarokSection,
   });
   assert.equal(riders.length, 8);
   for (const rider of riders) {

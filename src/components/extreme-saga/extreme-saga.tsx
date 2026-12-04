@@ -653,7 +653,7 @@ export function ExtremeSaga() {
         </div>
         <div className="rxs-hero-copy">
           <p>THE SUPREME ARRIVAL OF SA-GA</p>
-          <h1 id="exs-title">
+          <h1 id="exs-title" tabIndex={-1} data-skip-native-target="">
             <span>EXTREME SAGA</span>
             殴り合い、
             <br />

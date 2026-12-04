@@ -7,12 +7,23 @@ import {
   type ReactNode,
 } from "react";
 import { useDreamGpuTier, type DreamGpuTier } from "@/lib/dream-gpu/dream-gpu-tier";
+import { keepRetriedImport } from "@/lib/chunk-retry.js";
 
 type Engine = typeof import("@/lib/dream-gpu/dream-gpu-engine.js");
 // The engine is fetched only once a GPU tier is confirmed.
-const loadEngine = (): Promise<Engine> => import("@/lib/dream-gpu/dream-gpu-engine.js");
+// (After a failed fetch a later run or mount takes it through chunk-retry:
+// the failure stays in the browser's module map, so a plain import would
+// fail again without a request.)
+const ENGINE_RETRY = { attempts: 2, delays: [0], timeoutMs: 0 } as const;
+const loadEngineChunk = keepRetriedImport(
+  (): Promise<Engine> => import("@/lib/dream-gpu/dream-gpu-engine.js"),
+);
+const loadEngine = () => loadEngineChunk(ENGINE_RETRY);
 
 type Gui = typeof import("@/lib/dream-gpu/dream-gui-physics.js");
+// Never under a fresh URL: the engine imports this module too and reads the
+// `gui` state it shares, so a second copy would move the controls on springs
+// the shaders never see (for the rest of the session, once kept).
 const loadGui = (): Promise<Gui> => import("@/lib/dream-gpu/dream-gui-physics.js");
 
 const deskRect = () =>

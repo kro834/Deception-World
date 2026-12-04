@@ -38,7 +38,7 @@ function DownloadPage() {
         <i>DW</i>
       </span>
       <p>EXPORT</p>
-      <h1 id="export-heading">Deception World</h1>
+      <h1 id="export-heading" tabIndex={-1} data-skip-native-target="">Deception World</h1>
       <b>SOURCE CODE / MAIN</b>
       <a
         className="export-page-btn dg-control"

@@ -291,7 +291,7 @@ export function MetaUnitasSaga() {
       <section className="mus-hero" aria-labelledby="mus-title">
         <HeroVisual />
         <div className="mus-hero-copy">
-          <h1 id="mus-title">
+          <h1 id="mus-title" tabIndex={-1} data-skip-native-target="">
             <span className="mus-hero-rider">仮面ライダー</span>
             <span className="mus-hero-name">{heldName(riderName.replace(/^仮面ライダー/, ""))}</span>
           </h1>

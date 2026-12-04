@@ -35,7 +35,12 @@ type OpeningHandoffLayerComponent = ComponentType<{
 }>;
 
 import { preloadAssets, warmedSource } from "@/lib/asset-loader";
-import { failedChunkUrl, importWithRetry, loaderChunkUrl } from "@/lib/chunk-retry.js";
+import {
+  failedChunkUrl,
+  importWithRetry,
+  loaderChunkExport,
+  loaderChunkUrl,
+} from "@/lib/chunk-retry.js";
 import { guardedHref, type GuardedSearch } from "@/lib/guarded-href";
 import { createTransitionDecorationClock } from "@/lib/transition-decoration-clock";
 import { preloadRouteWithDeadline } from "@/lib/route-warmup-deadline";
@@ -115,6 +120,27 @@ import { TeloborosStillStage } from "@/components/teloboros-saga/teloboros-entry
 // (The full tier's stand-in, while the entry's chunk is on its way.)
 import { TeloborosEntryStandIn } from "@/components/teloboros-saga/teloboros-entry-still";
 
+// A chunk under a fresh URL, with the export its bundled loader takes from
+// it (`import("./chunk.js").then((n) => n.a)`) taken the same way, so a retry
+// hands back the module and not the chunk's namespace.
+function importChunkExport<M>(href: string, name: string | null): Promise<M> {
+  const chunk = import(/* @vite-ignore */ href) as Promise<Record<string, unknown>>;
+  return chunk.then((module) => (name && name in Object(module) ? module[name] : module) as M);
+}
+
+// The same for a layer's selector: the retry inside createTransitionLayerLoader
+// imports the chunk itself, so where the loader takes one export of a shared
+// chunk, the layer is selected from that export.
+function selectLoaderLayer<M, T>(importLayer: () => Promise<M>, selectLayer: (module: M) => T) {
+  return (module: M): T => {
+    const layer = selectLayer(module);
+    if (layer) return layer;
+    const name = loaderChunkExport(importLayer);
+    const inner = name && module && name in Object(module) ? (module as Record<string, M>)[name] : null;
+    return inner ? selectLayer(inner) : layer;
+  };
+}
+
 // Keep the current navigation moving after an import failure. Retry a
 // confirmed failure under a fresh URL on the next entry because the browser
 // can retain the rejection in its module map.
@@ -167,17 +193,29 @@ function createTransitionLayerLoader<M, T>(
   };
 }
 
-const openingHandoffLayer = createTransitionLayerLoader(
+function createRetriedTransitionLayerLoader<M, T>(
+  importLayer: () => Promise<M>,
+  selectLayer: (module: M) => T,
+  deadlineMs: number,
+) {
+  return createTransitionLayerLoader(
+    importLayer,
+    selectLoaderLayer(importLayer, selectLayer),
+    deadlineMs,
+  );
+}
+
+const openingHandoffLayer = createRetriedTransitionLayerLoader(
   () => import("@/components/cinematic/opening-handoff"),
   (module) => module.OpeningHandoffLayer,
   3000,
 );
-const illusionculumEntrySequence = createTransitionLayerLoader(
+const illusionculumEntrySequence = createRetriedTransitionLayerLoader(
   () => import("@/components/illusionculum-saga/illusionculum-entry-sequence"),
   (module) => module.IllusionculumEntrySequence,
   1800,
 );
-const teloborosEntrySequence = createTransitionLayerLoader(
+const teloborosEntrySequence = createRetriedTransitionLayerLoader(
   () => import("@/components/teloboros-saga/teloboros-entry-sequence"),
   (module) => module.TeloborosEntrySequence,
   4800,
@@ -230,7 +268,10 @@ let extremeEntryFailed = false;
 const loadExtremeEntrySequence = (): ReturnType<typeof importExtremeEntrySequence> => {
   const href = extremeEntryRetryHref;
   const load = href
-    ? (import(/* @vite-ignore */ href) as ReturnType<typeof importExtremeEntrySequence>)
+    ? importChunkExport<Awaited<ReturnType<typeof importExtremeEntrySequence>>>(
+        href,
+        loaderChunkExport(importExtremeEntrySequence),
+      )
     : importExtremeEntrySequence();
   return load.catch((error: unknown) => {
     extremeEntryFailed = true;

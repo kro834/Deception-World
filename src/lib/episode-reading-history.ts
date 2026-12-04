@@ -1,0 +1,22 @@
+// Ephemeral reading state belongs to one browser history entry, not to every
+// visit to an episode. Never put a reader's selections into the shareable URL.
+type ReadingPosition = { storyOpen: boolean; galleryIndex: number; previewIndex: number };
+
+export function createEpisodeReadingHistory(limit = 64) {
+  const visits = new Map<string, ReadingPosition & { episode: string }>();
+  return {
+    save(episode: string, key: string | undefined, position: ReadingPosition) {
+      if (!key) return;
+      visits.delete(key);
+      if (!position.storyOpen && !position.galleryIndex && !position.previewIndex) return;
+      visits.set(key, { episode, ...position });
+      if (visits.size > limit) visits.delete(visits.keys().next().value!);
+    },
+    read(episode: string, key?: string) {
+      const saved = key ? visits.get(key) : undefined;
+      return saved?.episode === episode ? saved : undefined;
+    },
+  };
+}
+
+export const episodeReadingHistory = createEpisodeReadingHistory();

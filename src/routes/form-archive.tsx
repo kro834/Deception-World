@@ -82,7 +82,8 @@ export const Route = createFileRoute("/form-archive")({
   }),
 });
 
-const ARCHIVE_READY_FAILSAFE_MS = 900;
+const ARCHIVE_READY_TIMEOUT_MS = 6_000;
+const ARCHIVE_LOAD_TIMEOUT_MS = 12_000;
 
 type ArchiveTransition = {
   archive: ArchiveKind;
@@ -92,7 +93,14 @@ type ArchiveTransition = {
 type ArchiveReadyFallback = ArchiveTransition & {
   frame: HTMLIFrameElement;
   timer: number;
+  port: MessagePort | null;
 };
+
+function disposeArchiveReadyFallback(fallback: ArchiveReadyFallback | null) {
+  if (!fallback) return;
+  window.clearTimeout(fallback.timer);
+  fallback.port?.close();
+}
 
 function ArchiveCrest({ kind }: { kind: ArchiveKind }) {
   if (kind === "saga") {
@@ -177,6 +185,7 @@ function FormArchive() {
   const [transitionGeneration, setTransitionGeneration] = useState(0);
   const [menuOpen, setMenuOpen] = useState(false);
   const [loaded, setLoaded] = useState(false);
+  const [archiveLoadFailed, setArchiveLoadFailed] = useState(false);
   const [clientReady, setClientReady] = useState(false);
   const switcherRef = useRef<HTMLDivElement | null>(null);
   const toolbarRef = useRef<HTMLElement | null>(null);
@@ -188,19 +197,44 @@ function FormArchive() {
   });
   const loadedFrameTransitionRef = useRef<ArchiveTransition | null>(null);
   const readyFallbackRef = useRef<ArchiveReadyFallback | null>(null);
+  const readyTransitionRef = useRef<ArchiveTransition | null>(null);
   const restoreSwitcherFocusRef = useRef<ArchiveTransition | null>(null);
   const selectArchiveRef = useRef<
     (next: ArchiveKind, nextState?: ArchiveFrameState, reopen?: boolean) => void
   >(() => {});
   const isSaga = archive === "saga";
   const archiveDocument = isSaga
-    ? "/saga-form-archive-embedded.html?v=20261204-state"
-    : "/realm-form-archive-embedded.html?v=20261204-state";
+    ? "/saga-form-archive-embedded.html?v=20261204-state-ready"
+    : "/realm-form-archive-embedded.html?v=20261204-state-ready";
 
   // An SSR iframe can finish before hydration and lose its one-shot load
   // event. Mount it only after React can own that event and its ready fallback.
   useEffect(() => {
     setClientReady(true);
+  }, []);
+
+  const releaseArchive = useCallback((frame: HTMLIFrameElement, expected: ArchiveTransition) => {
+    const active = activeTransitionRef.current;
+    const loaded = loadedFrameTransitionRef.current;
+    if (
+      active.archive !== expected.archive ||
+      active.generation !== expected.generation ||
+      loaded?.archive !== expected.archive ||
+      loaded.generation !== expected.generation ||
+      frameRef.current !== frame ||
+      frame.dataset.archiveKind !== expected.archive ||
+      frame.dataset.archiveGeneration !== String(expected.generation)
+    ) {
+      return;
+    }
+    readyTransitionRef.current = expected;
+    const fallback = readyFallbackRef.current;
+    if (fallback?.frame === frame && fallback.generation === expected.generation) {
+      disposeArchiveReadyFallback(fallback);
+      readyFallbackRef.current = null;
+    }
+    setArchiveLoadFailed(false);
+    setLoaded(true);
   }, []);
 
   useEffect(() => {
@@ -209,89 +243,71 @@ function FormArchive() {
     const expectedGeneration = transitionGeneration;
     const expectedFrame = frameRef.current;
 
-    const releaseIfCurrent = () => {
-      const activeTransition = activeTransitionRef.current;
-      const loadedFrameTransition = loadedFrameTransitionRef.current;
+    const timeout = window.setTimeout(() => {
+      const active = activeTransitionRef.current;
       if (
-        activeTransition.archive !== expectedArchive ||
-        activeTransition.generation !== expectedGeneration ||
-        loadedFrameTransition?.archive !== expectedArchive ||
-        loadedFrameTransition.generation !== expectedGeneration ||
-        frameRef.current !== expectedFrame ||
-        expectedFrame?.dataset.archiveKind !== expectedArchive ||
-        expectedFrame.dataset.archiveGeneration !== String(expectedGeneration)
+        active.archive === expectedArchive &&
+        active.generation === expectedGeneration &&
+        readyTransitionRef.current?.generation !== expectedGeneration &&
+        frameRef.current === expectedFrame
       ) {
-        return;
+        setArchiveLoadFailed(true);
       }
-
-      const fallback = readyFallbackRef.current;
-      if (
-        fallback?.archive === expectedArchive &&
-        fallback.generation === expectedGeneration &&
-        fallback.frame === expectedFrame
-      ) {
-        window.clearTimeout(fallback.timer);
-        readyFallbackRef.current = null;
-      }
-      setLoaded(true);
-    };
-
+    }, ARCHIVE_LOAD_TIMEOUT_MS);
     const markArchiveReady = (event: MessageEvent) => {
       if (event.data?.type !== "saga-archive:ready" || event.data?.kind !== expectedArchive) {
         return;
       }
 
+      // Some opaque WebKit frames report source=null. Do not accept those
+      // global messages: the current iframe can answer on its private port.
       const expectedWindow = expectedFrame?.contentWindow ?? null;
-      const loadedFrameTransition = loadedFrameTransitionRef.current;
-      // Sandboxed archive documents have an opaque origin. A few WebKit and
-      // embedded WebView versions consequently expose MessageEvent.source as
-      // null. Never trust that source-less message directly: the generation-
-      // bound fallback installed by the current iframe's load event owns that
-      // compatibility path, so a queued message from an old iframe cannot
-      // release a newer transition.
-      const shouldUseOpaqueWebKitFallback =
-        event.source === null &&
-        (event.origin === "null" || event.origin === "") &&
-        loadedFrameTransition?.archive === expectedArchive &&
-        loadedFrameTransition.generation === expectedGeneration;
-      if (shouldUseOpaqueWebKitFallback) return;
-      if (expectedWindow === null || event.source !== expectedWindow) return;
-
-      releaseIfCurrent();
+      if (!expectedFrame || expectedWindow === null || event.source !== expectedWindow) return;
+      releaseArchive(expectedFrame, { archive: expectedArchive, generation: expectedGeneration });
     };
     window.addEventListener("message", markArchiveReady);
     return () => {
       window.removeEventListener("message", markArchiveReady);
+      window.clearTimeout(timeout);
       const fallback = readyFallbackRef.current;
       if (
         fallback?.archive === expectedArchive &&
         fallback.generation === expectedGeneration &&
         fallback.frame === expectedFrame
       ) {
-        window.clearTimeout(fallback.timer);
+        disposeArchiveReadyFallback(fallback);
         readyFallbackRef.current = null;
       }
     };
-  }, [archive, clientReady, transitionGeneration]);
+  }, [archive, clientReady, releaseArchive, transitionGeneration]);
 
   const selectArchive = useCallback(
     (next: ArchiveKind, nextState: ArchiveFrameState = {}, reopen = false) => {
       // Let WebKit release the current iframe document before another archive is
       // requested. Rapid Saga/Realm toggles during onLoad can otherwise overlap
       // two image-heavy document constructions on iPhone and iPad.
-      if (!loaded || (next === activeTransitionRef.current.archive && !reopen)) return;
+      if (
+        (!loaded && !archiveLoadFailed) ||
+        (next === activeTransitionRef.current.archive && !reopen)
+      ) {
+        return;
+      }
       archiveHistoryBudget.cancel();
       const generation = transitionGenerationRef.current + 1;
       transitionGenerationRef.current = generation;
       activeTransitionRef.current = { archive: next, generation };
-      restoreSwitcherFocusRef.current = switcherRef.current?.contains(document.activeElement)
-        ? activeTransitionRef.current
-        : null;
+      const activeElement = document.activeElement;
+      restoreSwitcherFocusRef.current =
+        switcherRef.current?.contains(activeElement) ||
+        activeElement?.matches(".form-archive-retry")
+          ? activeTransitionRef.current
+          : null;
       loadedFrameTransitionRef.current = null;
-      const fallback = readyFallbackRef.current;
-      if (fallback) window.clearTimeout(fallback.timer);
+      disposeArchiveReadyFallback(readyFallbackRef.current);
       readyFallbackRef.current = null;
+      readyTransitionRef.current = null;
       setLoaded(false);
+      setArchiveLoadFailed(false);
       knownStateRef.current = nextState;
       setFrameState(nextState);
       setTransitionGeneration(generation);
@@ -313,7 +329,7 @@ function FormArchive() {
         });
       }
     },
-    [loaded, navigate, requestedArchive],
+    [archiveLoadFailed, loaded, navigate, requestedArchive],
   );
 
   useEffect(() => {
@@ -457,8 +473,13 @@ function FormArchive() {
     // frame reports ready, then LINKED (styles-form-archive.css).
     <main
       className="form-archive-page command-archive dg-focus-scope"
+      id="form-archive-main"
+      aria-label="フォームアーカイブ"
+      tabIndex={-1}
+      data-skip-native-target=""
       data-archive-kind={archive}
       data-archive-ready={loaded ? "true" : "false"}
+      data-archive-error={archiveLoadFailed ? "true" : undefined}
     >
       <header className="form-archive-toolbar" aria-label="フォームアーカイブ操作" ref={toolbarRef}>
         <div
@@ -466,8 +487,8 @@ function FormArchive() {
           id="archive-switcher"
           className="form-archive-switcher liquid-swipe-tabs ios26-glass"
           role="tablist"
-          aria-busy={!loaded}
-          inert={!loaded ? true : undefined}
+          aria-busy={!loaded && !archiveLoadFailed}
+          inert={!loaded && !archiveLoadFailed ? true : undefined}
           aria-label="フォームアーカイブを切り替え。タップ、長押し、または左右へのスライドで選択できます"
           style={{
             ["--liquid-current-accent" as string]: isSaga
@@ -520,14 +541,28 @@ function FormArchive() {
       <SideMenuLayer context="archive" open={menuOpen} onOpenChange={setMenuOpen} />
       <div
         className={`form-archive-frame-status${loaded ? " is-loaded" : ""}`}
-        role="status"
-        aria-live="polite"
       >
         <i aria-hidden="true">
           <ArchiveCrest kind={archive} />
         </i>
-        <span>{isSaga ? "SAGA" : "REALM"} ARCHIVE</span>
-        <small aria-hidden="true">FORM INDEX // LINKING</small>
+        <span role="status">
+          {archiveLoadFailed
+            ? "フォームアーカイブを読み込めませんでした"
+            : isSaga
+              ? "SAGA ARCHIVE"
+              : "REALM ARCHIVE"}
+        </span>
+        {archiveLoadFailed ? (
+          <button
+            type="button"
+            className="form-archive-retry dg-control"
+            onClick={() => selectArchive(archive, knownStateRef.current, true)}
+          >
+            アーカイブを再読み込み
+          </button>
+        ) : (
+          <small aria-hidden="true">FORM INDEX // LINKING</small>
+        )}
       </div>
       {clientReady ? (
         <iframe
@@ -543,6 +578,7 @@ function FormArchive() {
           referrerPolicy="no-referrer"
           loading="eager"
           scrolling="yes"
+          inert={!loaded ? true : undefined}
           onLoad={(event) => {
             const frame = event.currentTarget;
             const activeTransition = activeTransitionRef.current;
@@ -555,8 +591,8 @@ function FormArchive() {
             }
 
             loadedFrameTransitionRef.current = activeTransition;
-            const previousFallback = readyFallbackRef.current;
-            if (previousFallback) window.clearTimeout(previousFallback.timer);
+            disposeArchiveReadyFallback(readyFallbackRef.current);
+            const channel = typeof MessageChannel === "function" ? new MessageChannel() : null;
             const timer = window.setTimeout(() => {
               const fallback = readyFallbackRef.current;
               const currentTransition = activeTransitionRef.current;
@@ -572,17 +608,41 @@ function FormArchive() {
                 return;
               }
 
+              // An iframe's load event also fires for 404/503 and offline
+              // error documents. It can never prove the archive is usable.
+              disposeArchiveReadyFallback(fallback);
               readyFallbackRef.current = null;
-              setLoaded(true);
-            }, ARCHIVE_READY_FAILSAFE_MS);
-            readyFallbackRef.current = { ...activeTransition, frame, timer };
+              if (readyTransitionRef.current?.generation !== activeTransition.generation) {
+                setArchiveLoadFailed(true);
+              }
+            }, ARCHIVE_READY_TIMEOUT_MS);
+            readyFallbackRef.current = {
+              ...activeTransition,
+              frame,
+              timer,
+              port: channel?.port1 ?? null,
+            };
+            if (channel) {
+              channel.port1.onmessage = (event: MessageEvent) => {
+                if (
+                  event.data?.type === "saga-archive:ready" &&
+                  event.data?.kind === activeTransition.archive
+                ) {
+                  releaseArchive(frame, activeTransition);
+                }
+              };
+            }
 
             // A newly created WebKit iframe can restore an inline scroll lock
             // from the archive controller before its first paint. Ask the loaded
             // document to clear transient UI, then request a fresh child-owned
             // ready signal. Loading the document alone is not archive readiness.
             frame.contentWindow?.postMessage({ type: "saga-archive:close-transients" }, "*");
-            frame.contentWindow?.postMessage({ type: "saga-archive:status-request" }, "*");
+            frame.contentWindow?.postMessage(
+              { type: "saga-archive:status-request" },
+              "*",
+              channel ? [channel.port2] : [],
+            );
           }}
         />
       ) : null}

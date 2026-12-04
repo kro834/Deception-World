@@ -1,4 +1,5 @@
 import { useEffect, useRef, type CSSProperties } from "react";
+import { importWithRetry } from "@/lib/chunk-retry.js";
 import { META_UNITAS_CALL_LINES } from "@/lib/meta-unitas-assembly";
 import { mountMetaUnitasBoost } from "@/lib/meta-unitas-boost";
 import {
@@ -165,7 +166,15 @@ export function MetaUnitasEntrySequence({
     // The nanite boost (meta-unitas-boost.ts): the swarm streams in from
     // the first frame, then follows the engine's beats.
     const disposeBoost = mountMetaUnitasBoost(runway, window, { entry: true });
-    void import("@/lib/meta-unitas-rx-engine")
+    // A failed engine chunk stays failed under its URL (a prefetch that
+    // dropped, or an earlier entry): retried under a fresh one, briefly; the
+    // playback's watchdog still bounds the cover (chunk-retry.js).
+    void importWithRetry(() => import("@/lib/meta-unitas-rx-engine"), {
+      attempts: 3,
+      delays: [250, 900],
+      timeoutMs: 8000,
+      isCancelled: () => disposed || settled(),
+    })
       .then((module) => {
         if (disposed || settled()) return;
         dispose = module.mountMetaUnitasAssemblyEngine(runway, window, { eager: true });
