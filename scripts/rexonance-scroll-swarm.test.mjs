@@ -137,3 +137,19 @@ test("a coarse scroll still catches both cheeks before the inner visor at the lo
   );
   assert.ok(cheeks >= 0 && visor > cheeks, "the two sides seat on the cheeks and then close inward");
 });
+
+
+test("the visor flocks keep travelling through cheek contact on either clock", () => {
+  const swarm = new RexonanceScrollSwarm("low", pieces, windows);
+  bind(swarm);
+  for (const clock of ["classic", "skin"]) {
+    const [cheek, , visor] = swarm.groups;
+    const gap = visor[clock] - cheek[clock];
+    assert.ok(gap > 0 && gap <= 0.01201);
+    const sample = (q) => {
+      draw(swarm, q, clock === "skin", 0.17);
+      return Array.from(swarm.screen.slice(2 * 12 * 3, 2 * 12 * 3 + 2));
+    };
+    assert.notDeepEqual(sample(cheek[clock]), sample(cheek[clock] + gap / 2));
+  }
+});

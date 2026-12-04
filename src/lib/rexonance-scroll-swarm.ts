@@ -179,9 +179,12 @@ export class RexonanceScrollSwarm {
     const [leftCheek, rightCheek, leftVisor, rightVisor] = this.groups;
     if (!rightVisor?.face) return;
     const close = Math.max(leftVisor[clock], rightVisor[clock]);
-    const cheek = Math.min(leftCheek[clock], rightCheek[clock], close - 0.035);
+    const cheekToVisor = 0.012;
+    const cheek = Math.min(leftCheek[clock], rightCheek[clock], close - cheekToVisor);
     leftCheek[clock] = rightCheek[clock] = cheek;
-    leftVisor[clock] = rightVisor[clock] = close;
+    // Follow the cheek contact immediately, even when the atlas assigns
+    // the visor a much later plate window.
+    leftVisor[clock] = rightVisor[clock] = cheek + cheekToVisor;
   }
 
   /** Sample the same signed body/head front as the skin. Resolve once after
@@ -238,7 +241,9 @@ export class RexonanceScrollSwarm {
       const capture = Math.min(0.195, (land - group.birth) * 0.72);
       // Seat just ahead of the surface and let it take over at the same
       // mark. The hold follows scroll progress in both directions.
-      const lead = Math.min(0.026, capture * 0.4);
+      // The visor stream must arrive with its metal; an early dock freezes
+      // both cheeks in place while the bridge is still uncovered.
+      const lead = group.face ? 0 : Math.min(0.026, capture * 0.4);
       const dock = ease(1 - (land - lead - q) / (capture - lead));
       const facetAngle = group.seamAngle * dock;
       group.facetCos = Math.cos(facetAngle);
