@@ -25,7 +25,8 @@ test("Saga and Realm archives load one shared modern comparison layer", () => {
       "utf8",
     );
     // The spec rows now preserve A/B reading order at every viewport size.
-    assert.match(html, /archive-comparison-modern\.css\?v=20261125-spec/);
+    // 2026-12-04: bumped with the under-390px card type that keeps words whole.
+    assert.match(html, /archive-comparison-modern\.css\?v=20261204-fit320/);
     assert.ok(html.includes("/archive-comparison-modern.js?v=20261201-fit"), "shared analyzer URL stays stable");
   }
 });
@@ -42,6 +43,42 @@ test("the comparison keeps two readable iPhone columns with stronger type", () =
   assert.match(comparisonCss, /@media \(max-width: 390px\)/);
   assert.match(comparisonCss, /font-size: max\(12\.5px, 0\.78rem\) !important/);
   assert.match(comparisonCss, /font-variant-numeric: tabular-nums lining-nums/);
+});
+
+function mediaBlock(css, query) {
+  const start = css.indexOf(`@media (${query}) {`);
+  assert.notEqual(start, -1, `${query} block exists`);
+  let depth = 0;
+  for (let index = css.indexOf("{", start); index < css.length; index += 1) {
+    if (css[index] === "{") depth += 1;
+    if (css[index] === "}" && (depth -= 1) === 0) return css.slice(start, index + 1);
+  }
+  throw new Error(`${query} block is not closed`);
+}
+
+test("under 390px the compare cards keep their spec values and Realm headings whole", () => {
+  // archive-command.css sets every .spec-value to 18px with this selector; the
+  // card rule adds .compare-form-card so it outranks that rule on a phone.
+  const commandCss = readFileSync(new URL("../public/archive-command.css", import.meta.url), "utf8");
+  const commandSpec =
+    "html[data-embedded-archive][data-archive-kind] :is(#saga-forms-performance-v5, #edition-panel-realm #realm--saga-forms-performance-v5)[id]";
+  assert.ok(commandCss.includes(`${commandSpec} .spec-value`));
+  const cardSpec = /html\[data-embedded-archive\]\[data-archive-kind\]\s+:is\(#saga-forms-performance-v5, #edition-panel-realm #realm--saga-forms-performance-v5\)\[id\]\s+\.compare-form-card\s+\.spec-value \{\s*font-size: (\d+)px !important;/;
+  const under390 = mediaBlock(comparisonCss, "max-width: 389px");
+  assert.equal(under390.match(cardSpec)?.[1], "15");
+  const under360 = mediaBlock(comparisonCss, "max-width: 359px");
+  assert.equal(under360.match(cardSpec)?.[1], "14");
+  assert.match(under360, /\.compare-form-card\s+\.spec-item \{\s*padding-inline: 9px !important;/);
+  assert.match(under360, /\[id\$="saga-form-compare-ios"\] \.compare-side \{\s*padding: 0\.22rem !important;/);
+  assert.match(under360, /\[id\$="saga-form-compare-ios"\] \.compare-form-card \{\s*padding: 0\.26rem !important;/);
+  assert.match(
+    under360,
+    /#edition-panel-realm #realm--saga-form-compare-ios \.compare-form-card \.ability-panel h4:not\(\.realm-ability-heading\) \{\s*font-size: 1\.0625rem;/,
+  );
+  assert.match(
+    under360,
+    /#edition-panel-realm #realm--saga-form-compare-ios \.compare-form-card \.ability-layout > div \{\s*padding-inline: 0\.5rem;/,
+  );
 });
 
 test("catalog metrics identify the leading side and respect lower running times", () => {
