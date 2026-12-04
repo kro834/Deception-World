@@ -163,14 +163,15 @@
 }
 
 /** The weapon's name as the owner wrote it. A numeral pair like マークⅡ＆Ⅲ never
- *  splits across lines; the text itself is unchanged. */
+ *  splits across lines, and the full-width space after it stays on its line, so
+ *  a wrapped mode name never starts with that space. The text is unchanged. */
 function WeaponName({ value }: { value: string }) {
-  const parts = value.split(/(マークⅡ＆Ⅲ)/u);
+  const parts = value.split(/(マークⅡ＆Ⅲ　?)/u);
   if (parts.length === 1) return <DisplayName value={value} />;
   return (
     <>
       {parts.map((part, index) =>
-        part === "マークⅡ＆Ⅲ" ? (
+        part.startsWith("マークⅡ＆Ⅲ") ? (
           <span key={index} className="name-pair">
             {part}
           </span>
@@ -461,4 +462,3 @@ export const REX_LOI: Profile = {
       body: [
         "光と闇の神性を用いて、生身で行使する能力。管理権限が届く範囲にある物質や力を捉え、衝撃、熱、神性による攻撃を、どの対象へどれだけ作用させるか割り振る。光で所在や性質、内部構造、力の流れを明らかにした物質は、移動や他の物体への侵入後も追跡でき、相手が取り込んだ空気や武装の内部を循環する力も分配先にできる。",
         "空気へ打ち込んだ拳の衝撃を、相手の体内にある空気へ割り当てれば、外側の装甲や結界を通過せず、内側で打撃を成立させられる。神性を帯びた衝撃が周囲の身体へ伝わるため、外装を傷つけずに内部へ致命傷を与えることもある。一撃を複数の対象へ薄く広げたり一点へ集中させたりでき、既に内部へ力を割り当てていれば、拳の軌道を避けるだけでは防ぎ切れない。",
-        "自身や周囲が受けた攻撃も別の場所へ分け、後の反撃に利用できる。斬撃の衝撃を床や武器へ逃がし、次の接触で相手へまとめて戻すなど、受け止める動作から反撃を準備する。ただし力の総量は増えず、対象へ割り当てた力と他へ逃がした力の合計は、元の攻撃が持つ力の範囲に収まる。",
