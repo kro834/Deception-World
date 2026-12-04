@@ -10,6 +10,7 @@ import * as nameBreaks from "../src/lib/name-break-rules.js";
 import * as artwork from "../src/lib/teloboros-artwork.ts";
 import * as gaugeModule from "../src/components/teloboros-saga/teloboros-gauge.ts";
 import * as recordModule from "../src/components/teloboros-saga/teloboros-record.ts";
+import * as portraitPlayhead from "../src/lib/teloboros-form-playhead.ts";
 import { TELOBOROS_LIMBS, TELOBOROS_ORBIT_HOSTS } from "../src/lib/teloboros-sparkle.ts";
 
 const read = (file) => readFileSync(new URL(`../${file}`, import.meta.url), "utf8");
@@ -137,6 +138,7 @@ test("形態の切り替えは原文の形態段階だけを見せ、ページ�
     "./teloboros-quasar": load(quasar, {}),
     "./use-teloboros-portrait-armor": sharedPortraitHook,
     "./teloboros-portrait-armor": load(portraitArmor, {
+      "@/lib/teloboros-form-playhead": portraitPlayhead,
       "@/lib/teloboros-artwork": artwork,
       "./use-teloboros-portrait-armor": sharedPortraitHook,
     }),
@@ -180,9 +182,9 @@ test("形態の切り替えは原文の形態段階だけを見せ、ページ�
   assert.doesNotMatch(forms, /useState<TeloborosForm>\((?!form\))/);
   // Both views share the same assembly. The still tiers settle the portrait
   // directly and the stars gather and disperse around the moving plates.
-  for (const view of [page, forms]) assert.match(view, /activeAssembly && <PortraitArmor form=\{activeAssembly\.form\}/);
+  for (const view of [page, forms]) assert.match(view, /activeAssembly && <PortraitArmor form=\{form\} from=\{displayed\} sources=\{activeAssembly\}/);
   assert.match(portraitHook, /useState<TeloborosForm>\(form\)/);
-  assert.match(portraitHook, /if \(!canAnimatePortrait\(\)\) \{\s*finish\(\);\s*return;/);
+  assert.match(portraitHook, /if \(!canAnimatePortrait\(\) \|\| !max \|\| !ultra\) \{\s*settleArmor\(form\);\s*return;/);
   assert.match(portraitHook, /document\.hidden \|\| !ultraStarsAllowed\(\)/);
   assert.match(portraitHook, /kind: form === "ultra" \? "gather" : "disperse"/);
   assert.match(portraitHook, /cancelled = true;\s*stopStars\?\.\(\)/);

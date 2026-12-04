@@ -240,6 +240,16 @@ for (const [name, engine, width, height] of [["chrome", chromium, 320, 568], ["w
       assert.equal(await stage.getAttribute("data-form"), form, name + " the manual switch commits its exact end");
       assert.equal(await slider.inputValue(), "1000", name + " the switch retains the assembly playhead");
     }
+    await stage.locator('[data-assembly-form="max"]').press("Enter");
+    await changeCanvas.waitFor({ state: "visible" });
+    const reversingCanvas = await changeCanvas.elementHandle();
+    await page.waitForTimeout(195);
+    await stage.locator('[data-assembly-form="ultra"]').press("Enter");
+    await page.waitForSelector('.tb-assembly__stage[data-armor-morph="ultra"] .tb-assembly__morph');
+    assert.ok(await reversingCanvas.evaluate(canvas => canvas === document.querySelector("canvas.tb-assembly__morph")), name + " rapid reversal keeps the intermediate armor canvas");
+    await changeCanvas.waitFor({ state: "detached" });
+    assert.equal(await stage.getAttribute("data-form"), "ultra", name + " a reversed switch lands on the last choice");
+    await reversingCanvas.dispose();
     const formTabs = page.locator(".tb-forms__tabs");
     const maxTab = formTabs.getByRole("tab", { name: "マックス", exact: true });
     const ultraTab = formTabs.getByRole("tab", { name: "ウルトラ", exact: true });

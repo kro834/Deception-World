@@ -87,7 +87,7 @@ function Hero({ form, choose }: { form: TeloborosForm; choose: (form: TeloborosF
                 onError={() => { if (key === form) setFailed(key); }} />
             );
           })}
-          {activeAssembly && <PortraitArmor form={activeAssembly.form} src={activeAssembly.src} onSettle={settleArmor} />}
+          {activeAssembly && <PortraitArmor form={form} from={displayed} sources={activeAssembly} onSettle={settleArmor} />}
         </figure>
         <QuasarDisk layer="front" form={displayed} />
         <div className="tb-hero-controls">

@@ -449,8 +449,8 @@ export function mountTeloborosAssembly(root: HTMLElement, options: { form: Assem
       assemblyMotionAllowed()
     ) {
       morph.switchTo(displayed, form, {
-        start: () => {
-          if (detail) return;
+        start: (fresh) => {
+          if (detail || !fresh) return;
           stopStars = startUltraStars({
             kind: form === "ultra" ? "gather" : "disperse",
             figure,
@@ -557,6 +557,12 @@ export function mountTeloborosAssembly(root: HTMLElement, options: { form: Assem
     if (visible) { dirty = true; schedule(); } else { morph.settle(); stop(); }
   }) : null;
   observer?.observe(root);
+  const warmObserver = typeof IntersectionObserver === "function" ? new IntersectionObserver(([entry], active) => {
+    if (!entry.isIntersecting || !assemblyMotionAllowed()) return;
+    morph.warm();
+    active.disconnect();
+  }, { rootMargin: "160px 0px" }) : null;
+  warmObserver?.observe(figure);
   listen(window, "scroll", () => {
     if (!observer) visibility();
     if (!figureVisible()) morph.settle();
@@ -599,6 +605,7 @@ export function mountTeloborosAssembly(root: HTMLElement, options: { form: Assem
     cancelStars();
     stop();
     observer?.disconnect();
+    warmObserver?.disconnect();
     resizeObserver?.disconnect();
     html.disconnect();
     cleanup.forEach((fn) => fn());

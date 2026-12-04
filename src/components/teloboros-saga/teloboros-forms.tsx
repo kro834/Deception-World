@@ -134,7 +134,7 @@ export function TeloborosForms({ form, onFormChange }: { form: TeloborosForm; on
                 decoding="async"
               />
             ))}
-            {activeAssembly && <PortraitArmor form={activeAssembly.form} src={activeAssembly.src} onSettle={settleArmor} />}
+            {activeAssembly && <PortraitArmor form={form} from={displayed} sources={activeAssembly} onSettle={settleArmor} />}
           </span>
           <i className="tb-forms__disk" data-layer="front" aria-hidden="true" />
           <span className="tb-forms__arm" style={{ "--tb-at": "-38deg", "--tb-lap": "46s" } as CSSProperties} aria-hidden="true"><i /></span>

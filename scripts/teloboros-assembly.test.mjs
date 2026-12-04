@@ -5,6 +5,7 @@ import sharp from "sharp";
 import { ASSEMBLY_BEATS } from "../src/lib/rexonance-resonance.js";
 import { NANITE_SKIN_GROUP_BEAT } from "../src/lib/nanite-skin.ts";
 import { createTeloborosArmorMorph } from "../src/lib/teloboros-armor-morph.ts";
+import { TeloborosFormPlayhead } from "../src/lib/teloboros-form-playhead.ts";
 import {
   ASSEMBLY_COMPLETE,
   ASSEMBLY_FORMS,
@@ -34,12 +35,30 @@ import {
 const read = (path) => readFileSync(new URL(`../${path}`, import.meta.url), "utf8");
 const publicFile = (path) => new URL(`../public${path}`, import.meta.url);
 
+test("changing direction keeps the visible armor position and brakes before reversing", () => {
+  const head = new TeloborosFormPlayhead();
+  for (let i = 0; i < 18; i++) head.follow(1, 16);
+  const halfway = head.progress;
+  assert.ok(halfway > 0.35 && halfway < 0.75);
+  assert.equal(head.follow(0, 0), halfway, "a new choice does not snap the armor");
+  assert.ok(head.follow(0, 8) > halfway, "the previous movement brakes instead of instantly reversing");
+  for (let i = 0; i < 12; i++) head.follow(0, 16);
+  assert.ok(head.progress < halfway);
+  for (let i = 0; i < 100; i++) head.follow(0, 16);
+  assert.equal(head.progress, 0);
+  assert.ok(head.settled);
+  head.snap(0);
+  assert.ok(head.follow(1, 9000) < 0.1, "a background or delayed frame cannot skip the shape change");
+});
+
 test("the full-body form change warps each part and draws the exact originals at either end", () => {
   const scratch = [];
   const makeContext = () => ({
     transforms: [], save() {}, restore() {}, beginPath() {}, moveTo() {}, lineTo() {}, closePath() {},
     clip() {}, drawImage() {}, clearRect() {}, fillRect() {},
     createLinearGradient() { return { addColorStop() {} }; },
+    createImageData(width, height) { return { data: new Uint8ClampedArray(width * height * 4), width, height }; },
+    putImageData() {},
     setTransform(...matrix) { this.transforms.push(matrix); },
   });
   const morph = createTeloborosArmorMorph({

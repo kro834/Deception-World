@@ -1,9 +1,9 @@
 import type { AssemblyForm } from "./teloboros-assembly-engine.ts";
 import type { createTeloborosArmorMorph } from "../../lib/teloboros-armor-morph.ts";
+import { TeloborosFormPlayhead } from "../../lib/teloboros-form-playhead.ts";
 
-const DURATION = { max: 980, ultra: 1500 };
 const READY_LIMIT = 1200;
-type Callbacks = { start: () => void; finish: () => void };
+type Callbacks = { start: (fresh: boolean) => void; finish: () => void };
 
 /** Lives only with the assembly scene and only allocates canvases on demand. */
 export function createAssemblyMorph(stage: HTMLElement, sources: Record<AssemblyForm, string>) {
@@ -11,13 +11,15 @@ export function createAssemblyMorph(stage: HTMLElement, sources: Record<Assembly
   const view = doc.defaultView ?? window;
   type Art = Awaited<ReturnType<typeof load>>;
   let loading: Promise<Art> | null = null;
+  let art: Art | null = null;
   let renderer: ReturnType<typeof createTeloborosArmorMorph> = null;
   let canvas: HTMLCanvasElement | null = null;
   let context: CanvasRenderingContext2D | null = null;
   let serial = 0;
   let frame = 0;
   let timeout = 0;
-  let amount = 0;
+  const playhead = new TeloborosFormPlayhead();
+  let lastPaint = 0;
   let current: Callbacks | null = null;
 
   async function image(src: string) {
@@ -36,10 +38,13 @@ export function createAssemblyMorph(stage: HTMLElement, sources: Record<Assembly
   }
 
   const warm = () => {
-    loading ??= load().catch((error: unknown) => {
-      loading = null;
-      throw error;
-    });
+    loading ??= load().then(
+      (assets) => {
+        if (loading) art = assets;
+        return assets;
+      },
+      (error: unknown) => { loading = null; throw error; },
+    );
     return loading;
   };
 
@@ -55,6 +60,7 @@ export function createAssemblyMorph(stage: HTMLElement, sources: Record<Assembly
     canvas = context = null;
     renderer?.dispose();
     renderer = null;
+    lastPaint = 0;
     delete stage.dataset.armorMorph;
   };
 
@@ -73,16 +79,16 @@ export function createAssemblyMorph(stage: HTMLElement, sources: Record<Assembly
   };
 
   const switchTo = (from: AssemblyForm, to: AssemblyForm, callbacks: Callbacks) => {
-    if (!canvas) amount = from === "ultra" ? 1 : 0;
+    if (!canvas) playhead.snap(from === "ultra" ? 1 : 0);
     const request = ++serial;
     clear();
     current = callbacks;
     const target = to === "ultra" ? 1 : 0;
-    if (amount === target) { settle(); return; }
-    timeout = view.setTimeout(settle, READY_LIMIT);
-    void warm().then(({ create, max, ultra }) => {
+    if (playhead.follow(target, 0) === target && playhead.settled) { settle(); return; }
+    const start = ({ create, max, ultra }: Art) => {
       if (request !== serial) return;
       clear();
+      const fresh = !canvas;
       if (!canvas) {
         canvas = doc.createElement("canvas");
         canvas.className = "tb-assembly__morph";
@@ -92,14 +98,10 @@ export function createAssemblyMorph(stage: HTMLElement, sources: Record<Assembly
         if (!context || !renderer) { settle(); return; }
         stage.append(canvas);
       }
-      const initial = amount;
-      const duration = DURATION[to] * Math.abs(target - initial);
-      let start: number | null = null;
       const paint = (now: number) => {
         if (request !== serial || !canvas || !context || !renderer) return;
-        start ??= now;
-        const t = Math.min(1, (now - start) / duration);
-        amount = initial + (target - initial) * t;
+        const amount = playhead.follow(target, lastPaint ? now - lastPaint : 0);
+        lastPaint = now;
         const w = Math.min(stage.clientWidth, stage.clientHeight * 2 / 3);
         const h = w * 1.5;
         if (w < 1) { settle(); return; }
@@ -113,7 +115,7 @@ export function createAssemblyMorph(stage: HTMLElement, sources: Record<Assembly
         context.clearRect(0, 0, width, height);
         renderer.draw(context, max, ultra, width, height, amount);
         stage.dataset.armorMorph = to;
-        if (t < 1) frame = view.requestAnimationFrame(paint);
+        if (!playhead.settled) frame = view.requestAnimationFrame(paint);
         else {
           // Let the exact finished artwork replace the canvas on its own paint.
           current = null;
@@ -128,15 +130,20 @@ export function createAssemblyMorph(stage: HTMLElement, sources: Record<Assembly
           });
         }
       };
-      callbacks.start();
+      callbacks.start(fresh);
       frame = view.requestAnimationFrame(paint);
-    }, () => { if (request === serial) settle(); });
+    };
+    if (art) start(art);
+    else {
+      timeout = view.setTimeout(settle, READY_LIMIT);
+      void warm().then(start, () => { if (request === serial) settle(); });
+    }
   };
 
   return {
     warm: () => { void warm().catch(() => undefined); },
     switchTo,
     settle,
-    dispose: () => { cancel(); loading = null; },
+    dispose: () => { cancel(); loading = null; art = null; },
   };
 }
