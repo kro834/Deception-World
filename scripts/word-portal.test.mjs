@@ -218,6 +218,13 @@ test("in the corner the way back dims over the zeus button's words, by the zeus 
   );
   assert.ok(reader.includes("wordPortalOverWords(el)"));
   assert.doesNotMatch(reader, /requestAnimationFrame|setInterval/);
+  // A tab switch inside the record (a /world register's rail) brings words
+  // under it with no scroll: read once they land, as for the orbit's part.
+  assert.match(
+    reader,
+    /const tabbed = new MutationObserver\(folded\);\s*if \(main\)\s*tabbed\.observe\(main, \{ subtree: true, attributes: true, attributeFilter: \["aria-selected"\] \}\);/,
+  );
+  assert.match(reader, /tabbed\.disconnect\(\);/);
 });
 
 test("on the form archive the corner ring dims over the frame and keeps off what the frame reports", async () => {

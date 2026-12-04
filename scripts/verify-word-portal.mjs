@@ -2274,6 +2274,79 @@ async function phaseF() {
     assert.equal(await page.locator(".wp-return").count(), 0, "the ring outlived Back");
   });
 
+  // A tab switch on /world puts a panel's words under the corner ring, or
+  // takes them away, with no scroll (integration review 2026-12-04, finding 2):
+  // the ring reads again. The manager archive's rail, its panel just under
+  // the ring: 管理外, then back to the first tab.
+  const tabSwitch = async (p, t, label) => {
+    const tap = async (x, y) => {
+      await t.start(x, y);
+      await p.waitForTimeout(50);
+      await t.end();
+    };
+    await fresh(p, `${base}/world#episode-notes`);
+    await ready(p);
+    const term = p.locator('#wa-episode-01 a.wp-term[data-wp-term="place:碧栄"]').first();
+    const r = await place(p, term, { fraction: 0.5 });
+    await tap(r.x + r.width / 2, r.y + r.height / 2);
+    await p.waitForURL((url) => decodeURIComponent(url.hash) === "#wa-location-碧栄", { timeout: 15000 });
+    await ready(p);
+    await p.locator(".wp-return").waitFor({ state: "visible", timeout: 10000 });
+    await p.waitForTimeout(1200);
+    await p.evaluate(() => {
+      const rail = document.querySelector('main [role="tablist"].manager-archive-tabs');
+      const ring = document.querySelector(".wp-return").getBoundingClientRect();
+      window.scrollBy({ top: rail.getBoundingClientRect().bottom - (ring.top - 40), behavior: "instant" });
+    });
+    await p.waitForTimeout(1000);
+    const tabs = p.locator('main [role="tablist"].manager-archive-tabs [role="tab"]');
+    const read = async (step) => {
+      const where = await ringPlace(p);
+      const scrollY = await p.evaluate(() => Math.round(scrollY));
+      assert.equal(where.seated, false, `${label} ${step}: the ring took a seat on /world`);
+      if (where.core.length)
+        assert.equal(where.dimmed, true, `${label} ${step}: whole over 「${where.core.join("」「")}」`);
+      if (!where.prose.length) assert.equal(where.dimmed, false, `${label} ${step}: dim over no words`);
+      return { ...where, scrollY };
+    };
+    const before = await read("before");
+    for (const [index, step] of [
+      [1, "管理外"],
+      [0, "back"],
+    ]) {
+      // 管理外 by a tap. Its panel moves the rail below the screen, so the way
+      // back to the first tab is its activation (the same selection change).
+      if (step === "back") await tabs.nth(index).evaluate((tab) => tab.click());
+      else {
+        const b = await tabs.nth(index).boundingBox();
+        await tap(b.x + b.width / 2, b.y + b.height / 2);
+      }
+      await p.waitForTimeout(1500);
+      assert.equal(await tabs.nth(index).getAttribute("aria-selected"), "true", `${label}: ${step} not selected`);
+      const now = await read(step);
+      console.log(
+        `${label} ${step}: scrollY ${before.scrollY} → ${now.scrollY}, core [${now.core.join(", ")}], ${now.dimmed ? "dimmed" : "whole"}`,
+      );
+      // The cases under test: the panel's words arrive under the ring, then leave.
+      if (step === "管理外")
+        assert.ok(now.core.length > 0, `${label}: the panel's words did not come under the ring`);
+      else assert.deepEqual(now.prose, [], `${label}: words stayed under the ring after the first tab came back`);
+    }
+  };
+  await check("F7 /world at 390: a tab switch under the corner ring reads it again", async () => {
+    await tabSwitch(page, touch, "F7 390");
+  });
+  await check("F7 /world at 320: a tab switch under the corner ring reads it again", async () => {
+    const small = await phoneContext(320, 640);
+    try {
+      const p = await small.newPage();
+      watch(p, "F7 320");
+      await tabSwitch(p, await touchDriver(small, p), "F7 320");
+    } finally {
+      await small.close();
+    }
+  });
+
   await check("F2 /world/ep/03: a place goes to /world with the world shutter, and back", async () => {
     await fresh(page, `${base}/world/ep/03`);
     await ready(page);

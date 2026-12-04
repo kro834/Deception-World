@@ -332,7 +332,7 @@ function WordPortalReturn({
   // the zeus button does (owner 2026-11-26). Read at rest only: when it takes
   // the corner (or steps above a dock) and again once the record has settled
   // under it, when a scroll ends, on a resize, when a fold opens or closes
-  // under it, and when the reader opens another part (the part's words arrive
+  // under it, and when the reader opens another part or tab (the words arrive
   // without a scroll). Never per frame.
   useEffect(() => {
     const el = shown && seat === null ? ring.current : null;
@@ -371,6 +371,12 @@ function WordPortalReturn({
     const orbit = document.querySelector<HTMLElement>("main nav.dossier-orbit");
     const switched = new MutationObserver(folded);
     if (orbit) switched.observe(orbit, { attributes: true, attributeFilter: ["data-part"] });
+    // A tab inside the record (a rail of /world's registers) puts its panel's
+    // words under the ring, or takes them away, without a scroll.
+    const main = document.querySelector<HTMLElement>("main");
+    const tabbed = new MutationObserver(folded);
+    if (main)
+      tabbed.observe(main, { subtree: true, attributes: true, attributeFilter: ["aria-selected"] });
     window.addEventListener("scroll", scrolled, { passive: true });
     window.addEventListener("resize", scrolled, { passive: true });
     if ("onscrollend" in window) window.addEventListener("scrollend", ended, { passive: true });
@@ -378,6 +384,7 @@ function WordPortalReturn({
     return () => {
       window.clearTimeout(timer);
       switched.disconnect();
+      tabbed.disconnect();
       window.removeEventListener("scroll", scrolled);
       window.removeEventListener("resize", scrolled);
       window.removeEventListener("scrollend", ended);
