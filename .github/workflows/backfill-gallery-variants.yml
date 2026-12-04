@@ -76,5 +76,5 @@ jobs:
           # Use the project's production environment during the build. This
           # isolated deployment is never assigned to the live site.
           cd "$stage"
-          vercel deploy --prod --skip-domain --force --yes --token "$VERCEL_TOKEN" \
+          vercel deploy --prod --skip-domain --force --logs --yes --token "$VERCEL_TOKEN" \
             --meta "galleryBackfillRun=$GITHUB_RUN_ID"
