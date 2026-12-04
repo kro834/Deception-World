@@ -219,23 +219,57 @@ function ExtremeEntryUnavailable({ playback }: { playback: EntryPlayback }) {
 }
 // Fetched on the link's intent too, so its pilot light is up from the cover's
 // first frame rather than after the chunk arrives.
-const loadExtremeEntrySequence = () => import("@/components/extreme-saga/extreme-entry-sequence");
-const LazyExtremeEntrySequence = lazy<
-  ComponentType<{ phase: "covering" | "revealing"; playback: EntryPlayback }>
->(() =>
-  loadExtremeEntrySequence().then(
-    (m) => ({ default: m.ExtremeEntrySequence }),
-    () => ({ default: ExtremeEntryUnavailable }),
-  ),
-);
+// A failed fetch is tried again on the next entry, under a fresh URL (the
+// browser can keep the rejection in its module map), as the other entries'
+// layers are: React.lazy keeps its first outcome, so one dropped connection
+// would otherwise fail every later entry of the session at once.
+const importExtremeEntrySequence = () =>
+  import("@/components/extreme-saga/extreme-entry-sequence");
+let extremeEntryRetryHref: string | null = null;
+let extremeEntryFailed = false;
+const loadExtremeEntrySequence = (): ReturnType<typeof importExtremeEntrySequence> => {
+  const href = extremeEntryRetryHref;
+  const load = href
+    ? (import(/* @vite-ignore */ href) as ReturnType<typeof importExtremeEntrySequence>)
+    : importExtremeEntrySequence();
+  return load.catch((error: unknown) => {
+    extremeEntryFailed = true;
+    const chunk = loaderChunkUrl(importExtremeEntrySequence) ?? failedChunkUrl(error);
+    if (chunk && extremeEntryRetryHref === href) {
+      const url = new URL(chunk);
+      url.searchParams.set("retry", Date.now().toString(36));
+      extremeEntryRetryHref = url.href;
+    }
+    throw error;
+  });
+};
+type ExtremeEntryLayer = ComponentType<{ phase: "covering" | "revealing"; playback: EntryPlayback }>;
+const createLazyExtremeEntrySequence = () =>
+  lazy<ExtremeEntryLayer>(() =>
+    loadExtremeEntrySequence().then(
+      (m) => ({ default: m.ExtremeEntrySequence }),
+      () => ({ default: ExtremeEntryUnavailable }),
+    ),
+  );
+let LazyExtremeEntrySequence = createLazyExtremeEntrySequence();
+// Read once per entry (the layer mounts with each cover), so a retry never
+// starts inside the entry whose chunk just failed.
+function currentLazyExtremeEntrySequence() {
+  if (extremeEntryFailed) {
+    extremeEntryFailed = false;
+    LazyExtremeEntrySequence = createLazyExtremeEntrySequence();
+  }
+  return LazyExtremeEntrySequence;
+}
 
 function ExtremeEntrySequence(props: {
   phase: "covering" | "revealing";
   playback: EntryPlayback;
 }) {
+  const [Layer] = useState(currentLazyExtremeEntrySequence);
   return (
     <Suspense fallback={null}>
-      <LazyExtremeEntrySequence {...props} />
+      <Layer {...props} />
     </Suspense>
   );
 }
@@ -2131,8 +2165,13 @@ export function LoadGateProvider({ children }: { children: ReactNode }) {
             if (rexonanceCoverCancel.current === preparation.cancel)
               rexonanceCoverCancel.current = null;
             if (!isCurrent()) return;
-            metaUnitasPlayback = createMetaUnitasEntryPlayback();
-            rexonanceCoverCancel.current = metaUnitasPlayback.cancel;
+            // Without its call (a late or failed chunk) the plain dive plays:
+            // a playback nothing renders would hold the cover until its 20 s
+            // watchdog and then report the route as delayed.
+            if (metaUnitasCall) {
+              metaUnitasPlayback = createMetaUnitasEntryPlayback();
+              rexonanceCoverCancel.current = metaUnitasPlayback.cancel;
+            }
           }
           const needsIllusionculumSequence = diveVariant === "illusionculum" && tier === "full";
           if (needsIllusionculumSequence) {

@@ -509,7 +509,7 @@ test("a verified site moderator can upload, edit an official title, remove and r
         patchGalleryTitle(
           new Request("https://gallery.example/api/gallery/title", {
             method: "PATCH",
-            headers: { ...headers, "content-type": "application/json" },
+            headers: { ...headers, "content-type": "Application/JSON; charset=UTF-8" },
             body: JSON.stringify({
               artworkId: "g113",
               title: "来訪者の作品名",

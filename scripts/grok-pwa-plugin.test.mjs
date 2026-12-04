@@ -198,6 +198,8 @@ test("detects install query", () => {
   assert.equal(isInstallQuery("/?install=1&platform=android"), false);
   assert.equal(isInstallQuery("/?install=0&platform=ios"), false);
   assert.equal(isInstallQuery("/"), false);
+  // A "?" inside the query keeps the rest of the query.
+  assert.equal(isInstallQuery("/world?q=a?b&install=1&platform=ios"), true);
 });
 
 test("filters non-document paths", () => {
@@ -211,6 +213,10 @@ test("filters non-document paths", () => {
 test("strips install params from the app link", () => {
   assert.equal(stripInstallParams("/?install=1&platform=ios"), "/");
   assert.equal(stripInstallParams("/app?install=1&platform=ios&tab=2"), "/app?tab=2");
+  assert.equal(stripInstallParams("/world?q=a?b&install=1&platform=ios"), "/world?q=a%3Fb");
+  // The app link stays on this host.
+  assert.equal(stripInstallParams("//evil.example/x?install=1&platform=ios"), "/evil.example/x");
+  assert.equal(stripInstallParams("/\\evil.example?install=1&platform=ios"), "/evil.example");
 });
 
 test("names the install page from host slug", () => {

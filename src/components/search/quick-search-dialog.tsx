@@ -123,6 +123,8 @@ export default function QuickSearchDialog({
     releaseScrollRef.current = acquireViewportScrollLock();
     setComposing(false);
     setActive(-1);
+    // A history notice belongs to the visit that cleared it, not to a reopen.
+    setRecentNotice("");
     compositionEndedRef.current = -Infinity;
     const { text: seed, submitted } = takeSeed();
     inputRef.current?.focus({ preventScroll: true });
