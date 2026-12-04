@@ -347,7 +347,7 @@ function releaseDecodeSlot() {
   }
 }
 
-function isConstrainedConnection(): boolean {
+export function isConstrainedConnection(): boolean {
   if (typeof navigator === "undefined") return false;
   if (navigator.onLine === false) return true;
   const connection = (

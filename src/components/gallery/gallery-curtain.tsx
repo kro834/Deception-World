@@ -45,7 +45,6 @@ export function GalleryCurtain({
                   // an empty spot that fills in a moment later.
                   decoding="sync"
                   loading="eager"
-                  fetchPriority="high"
                   draggable={false}
                   style={
                     {

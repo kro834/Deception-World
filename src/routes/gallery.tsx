@@ -10,7 +10,6 @@ import galleryStageCssUrl from "@/styles-gallery-stage.css?url";
 import ringGalleryCssUrl from "@/styles-ring-gallery.css?url";
 import discussionStyles from "@/styles-discussion.css?url";
 import { GALLERY_HERO_PRELOAD_SCRIPT } from "@/components/gallery/gallery-hero-preload";
-import { GALLERY_CURTAIN_STICKERS } from "@/components/gallery/gallery-curtain-stickers";
 
 export const Route = createFileRoute("/gallery")({
   component: GalleryPage,
@@ -35,18 +34,12 @@ export const Route = createFileRoute("/gallery")({
       // The preload decision belongs to the HTML parser. A client navigation
       // can render its image immediately and must not put the catalogue in the
       // shared router bundle just to construct this script.
-      scripts: import.meta.env.SSR ? [{ children: GALLERY_HERO_PRELOAD_SCRIPT }] : [],
+      scripts: import.meta.env.SSR
+        ? [
+            { id: "gallery-early-artwork", children: GALLERY_HERO_PRELOAD_SCRIPT },
+          ]
+        : [],
       meta: [...(head.meta ?? []), { name: "theme-color", content: "#07080c" }],
-      links: [
-        ...(head.links ?? []),
-        // A direct visit opens on the curtain: its stickers load with the page.
-        ...GALLERY_CURTAIN_STICKERS.map((href) => ({
-          rel: "preload",
-          as: "image",
-          type: "image/webp",
-          href,
-        })),
-      ],
     };
   },
 });

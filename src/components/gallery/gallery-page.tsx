@@ -87,6 +87,7 @@ import {
   type GalleryViewerOpener,
 } from "./gallery-viewer-state";
 import { GALLERY_TITLES_KEY, readGalleryTitles, type GalleryTitles } from "./gallery-titles";
+import { GalleryEntryPrint } from "./gallery-entry-print";
 import { galleryStageSizes, rememberGalleryNativeLoad } from "./gallery-image-delivery";
 import { galleryGridImage } from "./gallery-grid-image";
 import { createGalleryCommunityRefresh } from "./gallery-community-refresh";
@@ -125,7 +126,14 @@ export function GalleryPage() {
     String((router.history.location.state as { __TSR_key?: string }).__TSR_key ?? "gallery"),
   );
   const [previewId, setPreviewId] = useState<string | null>(null);
-  useEffect(() => {
+  const [entryPrint] = useState(() =>
+    typeof window === "undefined" ? undefined : window.__galleryEntryPrint,
+  );
+  useLayoutEffect(() => {
+    if (entryPrint && window.__galleryEntryPrint === entryPrint) delete window.__galleryEntryPrint;
+  }, [entryPrint]);
+  const [firstPrintSettled, setFirstPrintSettled] = useState(false);
+  useLayoutEffect(() => {
     setPreviewId(readGalleryStagePreview(stageEntry.current));
   }, []);
   const previewArtwork = (id: string) => {
@@ -236,6 +244,7 @@ export function GalleryPage() {
   const allArtworkIds = useMemo(() => allArtworks.map((work) => work.id), [allArtworks]);
   const {
     favorites,
+    featureResolved,
     featuredId,
     favoriteStatus,
     favoriteError,
@@ -244,9 +253,6 @@ export function GalleryPage() {
     changeFavorite: updateFavorite,
     changeFeature: updateFeature,
   } = useGalleryPersonalPreferences(allArtworkIds);
-  // Resolve browser-local selection before issuing the first hero image request.
-  const [imageSelectionReady, setImageSelectionReady] = useState(false);
-  useEffect(() => setImageSelectionReady(true), []);
   const works = useMemo(() => {
     const filtered = filterGalleryArtworks(allArtworks, {
       category,
@@ -314,8 +320,8 @@ export function GalleryPage() {
     isCommunityGalleryId(featuredId ?? "") &&
     !allArtworks.some((work) => work.id === featuredId) &&
     !communityLoaded &&
-    !communityLoadError &&
-    !(communityConfigChecked && !communityReady);
+    !communityLoadError;
+  const featureReady = featureResolved && !waitingForFeaturedPost;
   const selectedPost = communityPosts.find((post) => post.id === selectedId);
   const galleryViewer =
     accountId && accountPermissions?.accountId === accountId ? accountPermissions.viewer : null;
@@ -470,7 +476,11 @@ export function GalleryPage() {
     window.addEventListener("online", onFocus);
     document.addEventListener("visibilitychange", onVisibility);
     // An identity change must refresh even while a directly linked viewer is open.
-    if (!document.hidden && navigator.onLine !== false) void updates.refresh("poll");
+    if (navigator.onLine === false) {
+      setCommunityLoadError("ギャラリーの通信に失敗しました。時間をおいてお試しください。");
+    } else if (!document.hidden) {
+      void updates.refresh("poll");
+    }
     return () => {
       updates.dispose();
       communityReloadRef.current = null;
@@ -1297,7 +1307,9 @@ export function GalleryPage() {
           // and its small preview is the blurred bleed behind any leftover.
           style={{
             ["--gallery-feature-ratio" as string]: (featured.width / featured.height).toFixed(3),
-            ["--gallery-feature-bleed" as string]: `url("${featured.preview}")`,
+            ["--gallery-feature-bleed" as string]: featureReady && firstPrintSettled
+              ? `url("${featured.preview}")`
+              : undefined,
           }}
         >
           <header className="gallery-screening-heading">
@@ -1330,7 +1342,11 @@ export function GalleryPage() {
               alt: featured.alt,
             }}
             controls={
-              <div className="gallery-stage-controls">
+              <div
+                className="gallery-stage-controls"
+                inert={!featureReady}
+                style={{ visibility: featureReady ? undefined : "hidden" }}
+              >
                 <div
                   className="gallery-stage-candidates"
                   role="group"
@@ -1351,7 +1367,7 @@ export function GalleryPage() {
                         onClick={() => previewArtwork(item.id)}
                         aria-label={`${numberFor(item)}をプレビュー`}
                       >
-                        {item.category === "community" ? (
+                        {firstPrintSettled && item.category === "community" ? (
                           <GalleryCommunityImage
                             work={item}
                             alt=""
@@ -1362,7 +1378,7 @@ export function GalleryPage() {
                           />
                         ) : (
                           <img
-                            src={item.preview}
+                            src={firstPrintSettled ? item.preview : undefined}
                             alt=""
                             width={64}
                             height={64}
@@ -1380,58 +1396,67 @@ export function GalleryPage() {
             renderArtwork={(artwork) => {
               const print = allArtworks.find((work) => work.id === artwork.id) ?? featured;
               const target =
-                print.id === featured.id && imageSelectionReady && !waitingForFeaturedPost
-                  ? discussionGalleryTarget(print.id)
-                  : null;
-              const image =
-                print.category === "community" ? (
-                  <GalleryCommunityImage
-                    work={print}
-                    responsive
-                    sizes={galleryStageSizes(print.width, print.height)}
-                    alt={print.alt}
-                    width={print.width}
-                    height={print.height}
-                    fetchPriority={print.id === featured.id ? "high" : "low"}
-                    decoding="async"
-                  />
-                ) : (
-                  <img
-                    src={print.medium}
-                    srcSet={print.fullSrcSet ?? print.srcSet}
-                    sizes={galleryStageSizes(print.width, print.height)}
-                    alt={print.alt}
-                    width={print.width}
-                    height={print.height}
-                    fetchPriority={print.id === featured.id ? "high" : "low"}
-                    decoding="async"
-                    onLoad={(event) =>
-                      rememberGalleryNativeLoad(print.full, event.currentTarget.currentSrc)
-                    }
-                  />
-                );
+                print.id === featured.id && featureReady ? discussionGalleryTarget(print.id) : null;
+              const image = featureReady && entryPrint?.id === print.id ? (
+                <GalleryEntryPrint
+                  image={entryPrint.image}
+                  alt={print.alt}
+                  full={print.full}
+                  onSettled={setFirstPrintSettled}
+                />
+              ) : print.category === "community" ? (
+                <GalleryCommunityImage
+                  work={print}
+                  responsive
+                  sizes={galleryStageSizes(print.width, print.height)}
+                  alt={print.alt}
+                  width={print.width}
+                  height={print.height}
+                  fetchPriority={print.id === featured.id ? "high" : "low"}
+                  decoding="async"
+                  onLoad={() => setFirstPrintSettled(true)}
+                  onError={() => setFirstPrintSettled(true)}
+                />
+              ) : (
+                <img
+                  src={print.medium}
+                  srcSet={print.fullSrcSet ?? print.srcSet}
+                  sizes={galleryStageSizes(print.width, print.height)}
+                  alt={print.alt}
+                  width={print.width}
+                  height={print.height}
+                  fetchPriority={print.id === featured.id ? "high" : "low"}
+                  decoding="async"
+                  onLoad={(event) => {
+                    rememberGalleryNativeLoad(print.full, event.currentTarget.currentSrc);
+                    setFirstPrintSettled(true);
+                  }}
+                  onError={() => setFirstPrintSettled(true)}
+                />
+              );
+              const link = (
+                <a
+                  className="gallery-feature-open"
+                  data-gallery-feature-id={print.id}
+                  href={print.full}
+                  onClick={(event) => openWork(event, print)}
+                  style={{
+                    ["--gallery-feature-ratio" as string]: (print.width / print.height).toFixed(
+                      3,
+                    ),
+                    ["--gallery-ar" as string]: (print.width / print.height).toFixed(3),
+                  }}
+                  aria-haspopup="dialog"
+                  aria-controls="gallery-viewer"
+                  aria-label={`${numberFor(print)}を拡大して鑑賞`}
+                >
+                  {image}
+                </a>
+              );
+              if (!featureReady) return featureResolved ? null : <noscript>{link}</noscript>;
               return (
                 <>
-                  <a
-                    className="gallery-feature-open"
-                    href={print.full}
-                    onClick={(event) => openWork(event, print)}
-                    style={{
-                      ["--gallery-feature-ratio" as string]: (print.width / print.height).toFixed(
-                        3,
-                      ),
-                      ["--gallery-ar" as string]: (print.width / print.height).toFixed(3),
-                    }}
-                    aria-haspopup="dialog"
-                    aria-controls="gallery-viewer"
-                    aria-label={`${numberFor(print)}を拡大して鑑賞`}
-                  >
-                    {!imageSelectionReady ? (
-                      <noscript>{image}</noscript>
-                    ) : waitingForFeaturedPost ? null : (
-                      image
-                    )}
-                  </a>
+                  {link}
                   {target && (
                     <ImageDiscussion
                       target={target}
@@ -1447,7 +1472,9 @@ export function GalleryPage() {
           >
             <figure
               className="gallery-feature"
+              inert={!featureReady}
               style={{
+                visibility: featureReady ? undefined : "hidden",
                 ["--gallery-feature-ratio" as string]: (featured.width / featured.height).toFixed(
                   3,
                 ),

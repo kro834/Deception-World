@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useLayoutEffect, useRef, useState } from "react";
 import { GALLERY_FAVORITES_KEY } from "./gallery-discovery";
 import { GALLERY_FEATURE_KEY } from "./gallery-feature";
 import {
@@ -18,10 +18,11 @@ function browserPersonalStorage(): Storage | undefined {
 
 export function useGalleryPersonalPreferences(artworkIds: readonly string[]) {
   const [preferences, setPreferences] = useState(createGalleryPersonalPreferences);
+  const [featureResolved, setFeatureResolved] = useState(false);
   const currentRef = useRef(preferences);
   const loadedRef = useRef(false);
 
-  useEffect(() => {
+  useLayoutEffect(() => {
     const load = (key: string | null = null) => {
       const read = readGalleryPersonalPreferences(
         browserPersonalStorage(),
@@ -38,6 +39,7 @@ export function useGalleryPersonalPreferences(artworkIds: readonly string[]) {
       setPreferences(next);
     };
     load();
+    setFeatureResolved(true);
     const onStorage = (event: StorageEvent) => {
       if (
         event.key !== null &&
@@ -83,6 +85,7 @@ export function useGalleryPersonalPreferences(artworkIds: readonly string[]) {
   );
 
   return {
+    featureResolved,
     favorites: preferences.favorites,
     featuredId: preferences.featuredId,
     favoriteStatus: preferences.favoriteStatus,

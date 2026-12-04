@@ -137,10 +137,12 @@ test("gallery defers the browser-local hero choice, preserves no-JS artwork, and
     new URL("../src/components/gallery/gallery-viewer-image.tsx", import.meta.url),
     "utf8",
   );
-  assert.match(
-    page,
-    /!imageSelectionReady[\s\S]*?<noscript>\{image\}<\/noscript>[\s\S]*?waitingForFeaturedPost \? null/,
-  );
+  assert.match(page, /const featureReady = featureResolved && !waitingForFeaturedPost/);
+  assert.match(page, /if \(!featureReady\) return featureResolved \? null : <noscript>\{link\}<\/noscript>/);
+  assert.match(page, /className="gallery-feature-open"[\s\S]*?href=\{print\.full\}[\s\S]*?\{image\}/);
+  assert.match(page, /"--gallery-feature-bleed" as string\]: featureReady && firstPrintSettled\s*\?/);
+  assert.match(page, /src=\{firstPrintSettled \? item\.preview : undefined\}/);
+  assert.match(page, /onError=\{\(\) => setFirstPrintSettled\(true\)\}/);
   assert.doesNotMatch(viewer, /new Image\(|neighbor\.full/);
   assert.match(viewer, /zoomed && tiled && detailViewport/);
   assert.match(viewer, /galleryImageRetrySource\(path, attempt\)/);
