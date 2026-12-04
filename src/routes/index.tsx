@@ -1,9 +1,12 @@
 import { lazy, Suspense, useEffect } from "react";
 import { createFileRoute } from "@tanstack/react-router";
 import { TitleSequence } from "@/components/cinematic/title-sequence";
+import { importWithRetry } from "@/lib/chunk-retry.js";
 
+// A chunk that fails once (a release rolling over, a dropped connection) is
+// fetched again instead of sending the home page to the error screen.
 const CommandDeck = lazy(() =>
-  import("@/components/command-deck/command-deck").then((m) => ({
+  importWithRetry(() => import("@/components/command-deck/command-deck")).then((m) => ({
     default: m.CommandDeck,
   })),
 );

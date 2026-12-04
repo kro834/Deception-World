@@ -209,7 +209,8 @@
   width: 17px;
   height: 17px;
 }
-.rr-exhibit .rr-exhibit-compare:is([aria-expanded="true"], [aria-pressed="true"]) {
+.rr-exhibit .rr-exhibit-compare:is([aria-expanded="true"], [aria-pressed="true"]),
+.rr-exhibit[data-coronation="true"] .rr-exhibit-coronate-trigger {
   border-color: var(--rr-tint-edge);
   background: linear-gradient(
     180deg,

@@ -5,6 +5,8 @@ import { redeemOperatorEnrollment } from "@/lib/site-operator.server";
 export const Route = createFileRoute("/api/staff-registration")({
   server: {
     handlers: {
+      // Any other method gets 405, not the page shell.
+      ANY: () => methodNotAllowed("POST"),
       GET: () => methodNotAllowed("POST"),
       POST: ({ request }) => redeemOperatorEnrollment(request),
     },

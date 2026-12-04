@@ -1,5 +1,6 @@
 import { randomUUID } from "node:crypto";
 import type { SupabaseClient } from "@supabase/supabase-js";
+import { GALLERY_PUBLIC_POST_LIMIT } from "./gallery-limits.ts";
 import {
   GalleryError,
   GALLERY_MAX_IMAGE_BYTES,
@@ -430,7 +431,7 @@ export async function getGallery(request: Request): Promise<Response> {
       .eq("state", "ready")
       .is("deleted_at", null)
       .order("sequence", { ascending: true })
-      .limit(1000),
+      .limit(GALLERY_PUBLIC_POST_LIMIT),
     galleryTitles(client),
     includeDeleted && userId
       ? client
