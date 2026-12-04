@@ -895,7 +895,7 @@
      two-column grid. Left to auto-placement it took the reading column and
      pushed the chapters into the 0.29fr column (182px at 1440). The index stays
      under the heading; the chapters keep the reading column, beside both. */
-  .tb-page.tb-page .teloboros-archive { grid-template-rows: auto 1fr; }
+  .tb-page.tb-page .teloboros-archive { grid-template-rows: auto 1fr; row-gap: 0; }
   .tb-page.tb-page .teloboros-archive > .teloboros-archive__header { grid-column: 1; grid-row: 1; }
   .tb-page.tb-page .teloboros-archive > .teloboros-archive__index { grid-column: 1; grid-row: 2; margin-inline: 0; }
   .tb-page.tb-page .teloboros-archive > .teloboros-archive__chapters { grid-column: 2; grid-row: 1 / span 2; }
