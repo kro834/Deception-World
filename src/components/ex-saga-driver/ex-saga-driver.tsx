@@ -567,23 +567,22 @@ export function ExSagaDriverPage() {
                     <p className="exd-eval-desc">{task.methodology}</p>
 
                     <div className="exd-bars">
-                      {[
+                      {([
                         ["Gen-03 旧型", task.scores.gen3, "gen3"],
                         ["01 素の展開", task.scores.base, "base"],
                         ["02 デュアルエクス", task.scores.dualEx, "dual"],
                         ["03 レクソナンス", task.scores.rexonance, "rex"],
-                      ].map(([label, score, series]) => {
-                        const s = score as { pct: number; label: string };
+                      ] as const).map(([label, score, series]) => {
                         return (
-                          <div key={String(series)} className="exd-bar-row">
+                          <div key={series} className="exd-bar-row">
                             <span className="exd-bar-name">{label}</span>
                             <div className="exd-bar-track" aria-hidden="true">
                               <div
                                 className={`exd-bar-fill is-${series}`}
-                                style={{ width: `${s.pct}%` }}
+                                style={{ width: `${score.pct}%` }}
                               />
                             </div>
-                            <strong className="exd-bar-val">{s.label}</strong>
+                            <strong className="exd-bar-val">{score.label}</strong>
                           </div>
                         );
                       })}
