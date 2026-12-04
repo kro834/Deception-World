@@ -632,6 +632,17 @@
   top: 216px;
 }
 
+/* On a phone the chip beside the rim already carries the form's name, as it
+   does a person's: no caption there, and the card is the window's centre
+   (its middle, 108 + 160 / 2), the orbit with it. A desktop keeps the caption. */
+.wp-layer[data-wp-mode="phone"] .wp-head.is-form :is(.wp-head-focus, .wp-head-orbit) {
+  top: 188px;
+}
+
+.wp-layer[data-wp-mode="phone"] .wp-head-form {
+  display: none;
+}
+
 /* Positioned, so it is drawn over the record's ground. */
 .wp-head-form {
   position: relative;

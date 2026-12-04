@@ -2130,6 +2130,38 @@ async function phaseE() {
       assert.equal((await state(page)).phase, "closed");
     }
   });
+  await check("E 1440 a form's window keeps its caption, inside the hole", async () => {
+    const term = page.locator('#wa-episode-03 a.wp-term[data-wp-term="form:saga-vinculum"]').first();
+    await place(page, term, { fraction: 0.45 });
+    await term.focus();
+    await page.keyboard.press("Enter");
+    await page.waitForTimeout(900);
+    const view = await page.evaluate(() => {
+      const clip = document.querySelector(".wp-layer .wp-clip").getBoundingClientRect();
+      const name = document.querySelector(".wp-layer .wp-head-form");
+      const words = document.createRange();
+      words.selectNodeContents(name);
+      const n = words.getBoundingClientRect();
+      const cx = (clip.left + clip.right) / 2;
+      const cy = (clip.top + clip.bottom) / 2;
+      return {
+        caption: getComputedStyle(name).display,
+        text: name.textContent,
+        inside:
+          Math.max(
+            ...[
+              [n.left, n.top],
+              [n.right, n.top],
+              [n.left, n.bottom],
+              [n.right, n.bottom],
+            ].map(([px, py]) => Math.hypot(px - cx, py - cy)),
+          ) <= clip.width / 2,
+      };
+    });
+    assert.deepEqual(view, { caption: "block", text: "ヴィンクルムサーガ", inside: true });
+    await page.keyboard.press("Escape");
+    await page.waitForTimeout(500);
+  });
   await context.close();
   console.log(`E text shown at the commit size (characters): ${JSON.stringify(report)}`);
 
@@ -2151,45 +2183,52 @@ async function phaseE() {
       const y = r.y + r.height / 2;
       await touch.start(x, y);
       await page2.waitForTimeout(900);
+      // On a phone the chip carries the name: no caption, and the card (its
+      // rounded box) is the window's centre, inside the hole, with the orbit.
       const read = () =>
         page2.evaluate(() => {
           const layer = document.querySelector(".wp-layer");
           const head = layer.querySelector(".wp-head");
           const img = head.querySelector(".wp-head-card img");
-          const card = head.querySelector(".wp-head-card").getBoundingClientRect();
+          const cardEl = head.querySelector(".wp-head-card");
+          const card = cardEl.getBoundingClientRect();
           const clip = layer.querySelector(".wp-clip").getBoundingClientRect();
-          const name = head.querySelector(".wp-head-form");
+          const orbit = head.querySelector(".wp-head-orbit.is-inner").getBoundingClientRect();
           const k = head.getBoundingClientRect().width / head.offsetWidth;
-          // The name's own words (its line box spans the head).
-          const words = document.createRange();
-          words.selectNodeContents(name);
-          const n = words.getBoundingClientRect();
           const cx = (clip.left + clip.right) / 2;
           const cy = (clip.top + clip.bottom) / 2;
+          const r = parseFloat(getComputedStyle(cardEl).borderTopLeftRadius) * k;
+          const arc = Math.hypot(card.width / 2 - r, Math.max(Math.abs(card.top + r - cy), Math.abs(card.bottom - r - cy)));
           return {
             form: head.classList.contains("is-form"),
             src: img?.getAttribute("src"),
             loaded: Boolean(img?.complete && img.naturalWidth),
             all: head.textContent,
+            caption: getComputedStyle(head.querySelector(".wp-head-form")).display,
             share: card.width / clip.width,
-            namePx: parseFloat(getComputedStyle(name).fontSize) * k,
-            nameInside: Math.max(
-              ...[
-                [n.left, n.top],
-                [n.right, n.top],
-                [n.left, n.bottom],
-                [n.right, n.bottom],
-              ].map(([px, py]) => Math.hypot(px - cx, py - cy)),
-            ) <= clip.width / 2,
+            off: Math.max(
+              Math.abs((card.left + card.right) / 2 - cx),
+              Math.abs((card.top + card.bottom) / 2 - cy),
+            ),
+            orbitOff: Math.max(
+              Math.abs((orbit.left + orbit.right) / 2 - cx),
+              Math.abs((orbit.top + orbit.bottom) / 2 - cy),
+            ),
+            room: clip.width / 2 - (arc + r),
           };
         });
+      const assertForm = (view, label) => {
+        assert.ok(view.form, `${label}: not a form head`);
+        assert.equal(view.src, "/archive-media/thumbs/saga-vinculum.webp");
+        assert.equal(view.all, "ヴィンクルムサーガ", `${label}: nothing but the form's name is in the head`);
+        assert.equal(view.caption, "none", `${label}: the caption shows beside the chip`);
+        assert.ok(view.share <= 0.6, `${label}: the card fills ${view.share.toFixed(2)} of the window (≤ 0.6)`);
+        assert.ok(view.off <= 1, `${label}: the card is ${view.off.toFixed(1)} px off the window's centre`);
+        assert.ok(view.orbitOff <= 1, `${label}: the orbit is ${view.orbitOff.toFixed(1)} px off the window's centre`);
+        assert.ok(view.room >= 0, `${label}: the card passes the rim (${view.room.toFixed(1)} px)`);
+      };
       const held = await read();
-      assert.ok(held.form, "not a form head");
-      assert.equal(held.src, "/archive-media/thumbs/saga-vinculum.webp");
-      assert.equal(held.all, "ヴィンクルムサーガ", "nothing but the form's name is printed");
-      assert.ok(held.share <= 0.6, `the card fills ${held.share.toFixed(2)} of the window (≤ 0.6)`);
-      assert.ok(held.namePx >= 12, `the name at ${held.namePx.toFixed(1)} px`);
-      assert.ok(held.nameInside, "the name passes the rim");
+      assertForm(held, `${W} held`);
       await shot(page2, `${W}-form-held`);
       for (let i = 1; i <= 8; i += 1) {
         await touch.move(x, y - 18 * i);
@@ -2198,8 +2237,7 @@ async function phaseE() {
       await page2.waitForTimeout(600);
       const wide = await read();
       assert.ok(wide.loaded, "the thumbnail did not load");
-      assert.ok(wide.share <= 0.6, `wide: the card fills ${wide.share.toFixed(2)} of the window`);
-      assert.ok(wide.nameInside, "wide: the name passes the rim");
+      assertForm(wide, `${W} wide`);
       await shot(page2, `${W}-form-wide`);
       await touch.move(x, y);
       await page2.waitForTimeout(500);
