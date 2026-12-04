@@ -76,4 +76,5 @@ test("small regressions stay fixed", () => {
     read("vite.config.ts"),
     /"\/gallery": \{\s*headers: \{ "cache-control": "private, no-cache" \}/,
   );
+  assert.match(read("server/middleware/grok-pwa.ts"), /method === "HEAD" && isManifest/);
 });
