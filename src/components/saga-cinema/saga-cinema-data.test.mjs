@@ -141,15 +141,15 @@ test("browsers without decode use native image load/error events", async () => {
   assert.deepEqual(failed.clock.cleared, [1]);
 });
 
-test("a stalled poster expires, clears its source and releases its deadline", async () => {
+test("a slow poster releases its deadline and can continue loading for the next visit", async () => {
   const stalled = fixture({ stalled: true });
   const pending = stalled.loadCinemaPoster(0);
   const [[timerId, timer]] = stalled.clock.scheduled;
-  assert.equal(timer.delay, 10000);
+  assert.equal(timer.delay, 20000);
 
   stalled.clock.fire(timerId);
   await assert.rejects(pending, /Poster unavailable/);
-  assert.equal(stalled.images[0].source, "");
+  assert.equal(stalled.images[0].source, stalled.SAGA_CINEMA_FILMS[0].image);
   assert.equal(stalled.clock.scheduled.size, 0);
   assert.deepEqual(stalled.clock.cleared, [timerId]);
 });
