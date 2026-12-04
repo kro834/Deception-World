@@ -69,6 +69,8 @@ const prefetchRestricted = () => {
   const connection = (navigator as Navigator & { connection?: Connection }).connection;
   return connection?.saveData || ["slow-2g", "2g"].includes(connection?.effectiveType || "");
 };
+const onFarFromPage = () =>
+  typeof location !== "undefined" && /^\/far-from-saga\/?$/.test(location.pathname);
 /** The still tiers: the call rests on the finished figure under accessibility
  * or explicit economy settings. Save-Data gates prefetch below. */
 export function isFarFromEntryStill() {
@@ -108,6 +110,9 @@ export function warmFarFromEntry(priority: Priority = "high"): Promise<boolean> 
  * sequence's chunk and the images start now, so the tap finds them. */
 export function prefetchFarFromEntry(priority: Priority = "high"): Promise<boolean> {
   if (prefetchRestricted()) return Promise.resolve(false);
+  // Not on the page itself (a menu link to it): no entry plays there, and
+  // the decoded images would be held beside the page's own engines.
+  if (onFarFromPage()) return Promise.resolve(false);
   if (isFarFromEntryStill()) return Promise.resolve(false);
   const chunk = prepareFarFromTransition.prefetch();
   const images = warmFarFromEntry(priority);

@@ -317,6 +317,17 @@ export function WorldMap({
     next: MapView;
     inverse: DOMMatrix;
   } | null>(null);
+  // A pan belongs to one mounted graph and one chosen node. When the graph
+  // unmounts mid-pan (the list view, Back/Forward) its pointerup never
+  // arrives, and a pan left open here would make every later one be ignored.
+  const viewTransform = `translate(${view.x} ${view.y}) scale(${view.zoom})`;
+  const settledTransform = useRef(viewTransform);
+  settledTransform.current = viewTransform;
+  useLayoutEffect(() => {
+    if (!drag.current) return;
+    drag.current = null;
+    plot.current?.setAttribute("transform", settledTransform.current);
+  }, [listView, selected.id]);
 
   const totalNeighbors = nodes.length - 1;
   const orbitTracks =
