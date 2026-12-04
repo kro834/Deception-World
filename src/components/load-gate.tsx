@@ -2607,9 +2607,14 @@ export function LoadGateProvider({ children }: { children: ReactNode }) {
           }`}
           style={
             {
-              // (Rexonance's still call leaves in one frame: so does the control.)
+              // (Where the still cover leaves in one frame, so does the control:
+              // Rexonance's and Far From's still calls, and the cinema's curtain.
+              // The value is read only on the still tiers.)
               "--dwc-reveal":
-                gate.rexonanceCall && gate.scene?.tier !== "full" ? "0ms" : `${gate.scene?.reveal ?? 180}ms`,
+                ((gate.rexonanceCall || gate.farFromCall) && gate.scene?.tier !== "full") ||
+                gate.variant === "cinema"
+                  ? "0ms"
+                  : `${gate.scene?.reveal ?? 180}ms`,
             } as CSSProperties
           }
           type="button"
