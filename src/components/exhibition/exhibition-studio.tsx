@@ -196,7 +196,8 @@ function StudioView({
     });
     resize.observe(host);
     const intersection = new IntersectionObserver((entries) => {
-      visible = entries.some((entry) => entry.isIntersecting);
+      // Several queued records can arrive at once; only the newest is current.
+      visible = entries[entries.length - 1]?.isIntersecting ?? visible;
       sync();
     });
     intersection.observe(host);
@@ -226,7 +227,10 @@ function StudioView({
   };
   const ready = phase === "ready" && !original;
   const unavailable = phase === "error" || phase === "unsupported" || phase === "context-lost";
-  const retry = () => {
+  const retry = (button?: HTMLButtonElement) => {
+    // The button gives way to the loading note: keep keyboard focus in the room.
+    if (button && document.activeElement === button)
+      button.closest<HTMLElement>('[tabindex="-1"]')?.focus({ preventScroll: true });
     setPhase("loading");
     originalRef.current = false;
     setOriginal(false);
@@ -318,7 +322,7 @@ function StudioView({
       {unavailable ? (
         <p className="exhibition-studio-notice" role="status">
           3D表示を利用できないため、原画を表示しています。
-          <button type="button" onClick={retry}>
+          <button type="button" onClick={(event) => retry(event?.currentTarget)}>
             3D表示を再試行
           </button>
         </p>

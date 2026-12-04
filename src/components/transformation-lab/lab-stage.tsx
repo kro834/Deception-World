@@ -74,10 +74,24 @@ export function LabStage({
   const [fallback, setFallback] = useState<Record<string, string>>({});
   const formLabel = LAB_FORMS[rider].find(([key]) => key === form)?.[1];
   const needsForm = form !== "standard" && progress > 0.915;
+  // The stage itself going (the page left, a comparison side closed): no held
+  // frame will ever show, so none is painted (a fresh figure-sized bitmap on
+  // every leave), and the last one is released as the engine releases its own
+  // sheets. (Declared first: on unmount its cleanup runs before the one below.)
+  const unmounting = useRef(false);
+  useLayoutEffect(() => {
+    unmounting.current = false;
+    const canvas = retained.current;
+    return () => {
+      unmounting.current = true;
+      if (canvas) canvas.width = canvas.height = 0;
+    };
+  }, []);
   useLayoutEffect(() => {
     const runway = host.current;
     const canvas = retained.current;
     return () => {
+      if (unmounting.current) return;
       if (!runway || !canvas || runway.dataset.rznLoad !== "ready" || !runway.dataset.rznDrawnAt)
         return;
       if (needsForm && runway.dataset.rznFormLoad !== "ready") return;
