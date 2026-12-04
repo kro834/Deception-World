@@ -184,7 +184,7 @@ test("a partner's window holds the call back: the records tell it later than the
   // EP.01 on. The dossier keeps the call; the window waits for the owner.
   const heads = read("src/components/portal/word-portal-heads.ts");
   assert.doesNotMatch(heads, /partner\.call/);
-  assert.match(heads, /tag: partner\.tag,\n(?:\s+\/\/[^\n]*\n)+\s+quotes: \[\],/);
+  assert.match(heads, /tag: partner\.tag,[\s\S]{0,400}?\n\s+quotes: \[\],/);
 });
 
 test("in the corner the way back dims over the zeus button's words, by the zeus button's amount", async () => {

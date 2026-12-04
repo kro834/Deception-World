@@ -31,6 +31,7 @@ import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { chromium, webkit } from "playwright";
 import { WORLD_EPISODE_NOTES } from "../src/components/world/world-annex-data.ts";
+import { WORD_PORTAL_PROSE_SELECTOR } from "../src/lib/word-portal-return.ts";
 
 const base = process.env.BASE_URL || "http://127.0.0.1:8941";
 const phases = (process.env.PHASES || "A,B,C,D").split(",");
@@ -61,8 +62,18 @@ if (process.env.CAST_SIDE === "rider") {
   };
   console.log("cast side: rider");
 }
+// The words that count under the way-back ring, as its own reader names them
+// (body text; not headings, labels or controls).
+const NOT_PROSE = /prose\.closest\("([^"]+)"\)/.exec(
+  readFileSync(new URL("../src/lib/word-portal-return.ts", import.meta.url), "utf8"),
+)?.[1];
+assert.ok(NOT_PROSE, "the ring's reader names the words that do not count");
 const failures = [];
+// CHECKS=<regexp> runs only the checks whose label matches (for a check that
+// starts from its own address).
+const onlyChecks = process.env.CHECKS ? new RegExp(process.env.CHECKS) : null;
 const check = async (label, work) => {
+  if (onlyChecks && !onlyChecks.test(label)) return;
   try {
     await work();
   } catch (error) {
@@ -368,29 +379,63 @@ function assertRim(s, label, underBar) {
   if (underBar)
     assert.ok(top >= s.bar - 0.5, `${label}: rim over the top bar (${Math.round(top)} < ${s.bar})`);
 }
-/** The way back: seated on the record, and clear of every word drawn there. */
+/**
+ * The way back: seated on the record, and clear of every word drawn there
+ * (`words`). In the corner it dims over body text only: `prose` is the body
+ * text under its box, by the rule its own reader uses, and `core` the part of
+ * that under its middle half (text at the rim alone may or may not count).
+ */
 const ringPlace = (page) =>
-  page.evaluate(() => {
-    const ring = document.querySelector(".wp-return");
-    const b = ring.getBoundingClientRect();
-    const words = [];
-    const range = document.createRange();
-    const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
-    for (let node = walker.nextNode(); node; node = walker.nextNode()) {
-      if (!node.nodeValue.trim() || ring.contains(node) || node.parentElement.closest(".wp-layer"))
-        continue;
-      if (getComputedStyle(node.parentElement).visibility === "hidden") continue;
-      range.selectNodeContents(node);
-      for (const q of range.getClientRects())
-        if (q.width && q.left < b.right && q.right > b.left && q.top < b.bottom && q.bottom > b.top)
-          words.push(node.nodeValue.trim().slice(0, 12));
-    }
-    return {
-      seated: ring.classList.contains("is-seated"),
-      words: [...new Set(words)],
-      dimmed: ring.dataset.overText === "true",
-    };
-  });
+  page.evaluate(
+    ([PROSE, SKIPPED]) => {
+      const ring = document.querySelector(".wp-return");
+      const b = ring.getBoundingClientRect();
+      const mid = {
+        left: b.left + b.width / 4,
+        right: b.right - b.width / 4,
+        top: b.top + b.height / 4,
+        bottom: b.bottom - b.height / 4,
+      };
+      const meets = (q, box) =>
+        q.width &&
+        q.left < box.right &&
+        q.right > box.left &&
+        q.top < box.bottom &&
+        q.bottom > box.top;
+      const words = [];
+      const prose = [];
+      const core = [];
+      const range = document.createRange();
+      const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
+      for (let node = walker.nextNode(); node; node = walker.nextNode()) {
+        if (
+          !node.nodeValue.trim() ||
+          ring.contains(node) ||
+          node.parentElement.closest(".wp-layer")
+        )
+          continue;
+        if (getComputedStyle(node.parentElement).visibility === "hidden") continue;
+        const body = node.parentElement.closest(PROSE);
+        const counts = Boolean(body && !body.closest(SKIPPED) && body.checkVisibility());
+        const text = node.nodeValue.trim().slice(0, 12);
+        range.selectNodeContents(node);
+        for (const q of range.getClientRects()) {
+          if (!meets(q, b)) continue;
+          words.push(text);
+          if (counts) prose.push(text);
+          if (counts && meets(q, mid)) core.push(text);
+        }
+      }
+      return {
+        seated: ring.classList.contains("is-seated"),
+        words: [...new Set(words)],
+        prose: [...new Set(prose)],
+        core: [...new Set(core)],
+        dimmed: ring.dataset.overText === "true",
+      };
+    },
+    [WORD_PORTAL_PROSE_SELECTOR, NOT_PROSE],
+  );
 async function assertRingClear(page, label) {
   const where = await ringPlace(page);
   if (where.seated) {
@@ -489,14 +534,73 @@ async function assertCornerRingDims(page, label, capture) {
     }
     return false;
   });
-  if (!clear) return console.log(`note ${label}: no stretch of the record is free of words there`);
+  assert.ok(clear, `${label}: no stretch of the record is free of words under the corner`);
   await page.waitForTimeout(700);
   const where = await ringPlace(page);
-  if (where.seated || where.words.length)
-    return console.log(`note ${label}: words still lie under it [${where.words.join(", ")}]`);
+  assert.equal(where.seated, false, `${label}: the ring took a seat over the wordless stretch`);
+  assert.deepEqual(where.prose, [], `${label}: body text still lies under the ring`);
   const whole = await look();
   assert.equal(whole.over, null, `${label}: marked with no words under it`);
   assert.ok(whole.opacity > 0.98, `${label}: dim (${whole.opacity}) with no words under it`);
+}
+/**
+ * A part opened while the record is scrolled, the ring in the corner before
+ * and after: the orbit scrolls to the top as it switches, and the part's words
+ * land after that scroll has ended. The ring's read waits for them (review
+ * 2026-12-04: the scroll's shorter wait replaced it, and the ring stayed whole
+ * over the words until the next scroll). A stand-in paragraph lands under the
+ * ring 200 ms after the switch, with no scroll of its own.
+ */
+async function assertLandingRead(page, label) {
+  const start = await page.evaluate(() => {
+    const ring = document.querySelector(".wp-return");
+    // Another part of the file that is not its opening one (the person part
+    // draws the orbit, where the ring has a seat).
+    const tab = [...document.querySelectorAll('main nav.dossier-orbit [role="tab"]')].find(
+      (item) =>
+        item.getAttribute("aria-selected") !== "true" &&
+        item.getAttribute("aria-controls") !== "dossier-profile",
+    );
+    if (!tab) return { tab: false };
+    const b = ring.getBoundingClientRect();
+    const state = {
+      tab: tab.getAttribute("aria-controls"),
+      seated: ring.classList.contains("is-seated"),
+      scrollY: Math.round(scrollY),
+    };
+    tab.click();
+    setTimeout(() => {
+      const p = document.createElement("p");
+      p.id = "wp-verify-landing";
+      p.textContent = "・・・";
+      p.style.cssText = `position:fixed;left:${b.left}px;top:${b.top}px;width:${b.width}px;height:${b.height}px;line-height:${b.height}px;margin:0;text-align:center;`;
+      document.querySelector("main").append(p);
+    }, 200);
+    return state;
+  });
+  assert.ok(start.tab, `${label}: no other part to open from the orbit`);
+  assert.equal(start.seated, false, `${label}: the ring is seated before the part opens`);
+  assert.ok(start.scrollY > 0, `${label}: the record is not scrolled (the case under test)`);
+  await page.waitForTimeout(1300);
+  const end = await page.evaluate(() => {
+    const ring = document.querySelector(".wp-return");
+    const stand = document.getElementById("wp-verify-landing");
+    const state = {
+      stand: Boolean(stand),
+      seated: ring.classList.contains("is-seated"),
+      over: ring.dataset.overText ?? null,
+      scrollY: Math.round(scrollY),
+    };
+    stand?.remove();
+    return state;
+  });
+  assert.ok(end.stand, `${label}: the stand-in paragraph never landed`);
+  assert.equal(end.seated, false, `${label}: the ring took a seat on ${start.tab}`);
+  assert.equal(
+    end.over,
+    "true",
+    `${label}: whole over words that landed after the part's scroll (scrolled ${start.scrollY} → ${end.scrollY})`,
+  );
 }
 function assertWindow(s, label) {
   assert.equal(s.phase, "open", `${label}: phase ${s.phase}`);
@@ -821,26 +925,41 @@ async function phaseB() {
         const where = await assertRingClear(page, `${tag} ${to}`);
         if (key !== "chigiri" || W >= 375) assert.ok(where.seated, "the ring has a seat");
         await shot(page, `${tag}-arrived-${key}`);
-        if (!where.seated)
+        if (!where.seated) {
           await assertCornerRingDims(page, `${tag} ${to}`, `${tag}-corner-ring-dimmed`);
+          await assertLandingRead(page, `${tag} ${to}`);
+        }
         if (key === "rex" && W < 375) {
-          // Another part opened from the orbit sends the ring to the corner
-          // with no scroll, and that part's words arrive after it: they dim
-          // it too (found at integration: it stayed whole over them).
+          // 人物資料 opened from the orbit sends the ring to the corner with no
+          // scroll, and that part's words arrive after it: they dim it too
+          // (found at integration: it stayed whole over them).
           await page.evaluate(() =>
-            document.getElementById("dossier-orbit-tab-dossier-index")?.click(),
+            document.getElementById("dossier-orbit-tab-dossier-index").click(),
           );
           await page.waitForTimeout(1200);
           const part = await ringPlace(page);
           const opacity = await page.evaluate(() =>
             Number(getComputedStyle(document.querySelector(".wp-return")).opacity),
           );
-          if (part.seated) console.log(`note ${tag} ${to} 関連記録: the ring kept a seat`);
-          else if (part.words.length) {
-            assert.equal(part.dimmed, true, `${tag} ${to} 関連記録: whole over [${part.words.slice(0, 3)}]`);
-            assert.ok(Math.abs(opacity - 0.58) < 0.02, `${tag} ${to} 関連記録: opacity ${opacity}`);
+          assert.equal(part.seated, false, `${tag} ${to} 人物資料: the ring kept its seat`);
+          if (part.core.length) {
+            assert.equal(
+              part.dimmed,
+              true,
+              `${tag} ${to} 人物資料: whole over [${part.core.slice(0, 3)}]`,
+            );
+            assert.ok(Math.abs(opacity - 0.58) < 0.02, `${tag} ${to} 人物資料: opacity ${opacity}`);
             await shot(page, `${tag}-corner-ring-dimmed-after-part`);
-          } else assert.equal(part.dimmed, false, `${tag} ${to} 関連記録: dim with no words under it`);
+          } else if (!part.prose.length)
+            assert.equal(
+              part.dimmed,
+              false,
+              `${tag} ${to} 人物資料: dim with no body text under it`,
+            );
+          else
+            console.log(
+              `note ${tag} ${to} 人物資料: body text at the ring's rim only [${part.prose.slice(0, 3)}]`,
+            );
         }
       });
     }
@@ -904,7 +1023,7 @@ async function phaseB() {
           await ready(slow);
           // From here on, the record's module (its head) comes 1.5 s late.
           let held = 0;
-          await slow.route(/manager-stub[^/]*\.js(?:$|\?)/, async (route) => {
+          await slow.route(/manager-stub[^/]*\.(?:js|tsx)(?:$|\?)/, async (route) => {
             held += 1;
             await new Promise((resolve) => setTimeout(resolve, 1500));
             await route.continue();

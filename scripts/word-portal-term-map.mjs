@@ -18,7 +18,14 @@ const headOf = (term) =>
   term.key === "chigiri"
     ? "レディックの資料の相棒記録（写真・名前・肩書き・タグ）"
     : (Object.entries(HEAD).find(([prefix]) => term.to.startsWith(prefix))?.[1] ?? "");
-const landing = (term) => (term.key === "chigiri" ? `${term.to}#identity-records` : term.to);
+// Where a go lands, as word-portal-heads.ts sends it: a partner is filed under
+// 関連記録, and a 六詠 file opens on its person part (wordPortalRouteHash).
+const landing = (term) =>
+  term.key === "chigiri"
+    ? `${term.to}#identity-records`
+    : term.to.startsWith("/managers/")
+      ? `${term.to}#dossier-profile`
+      : term.to;
 
 const marks = new Map(WORD_PORTAL_TERMS.map((term) => [term.key, []]));
 const loose = [];
