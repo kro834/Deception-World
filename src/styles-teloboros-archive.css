@@ -138,6 +138,9 @@
   border: 1px solid rgb(11 32 48 / 16%);
   border-radius: 0.9rem;
   min-width: 0;
+  /* The chapter index scrolls a chapter to the top: clear the sticky bar
+     (the page's section[id] rule does not reach these <details>). */
+  scroll-margin-top: calc(var(--tb-nav-offset, 0px) + 12px);
 }
 
 .teloboros-archive__chapter[open] {
@@ -496,6 +499,69 @@
 }
 @media (forced-colors: active) {
   .teloboros-archive__figure::before { display: none; }
+}
+
+/* The two modes of one weapon, 『ユナイトエッジ・マークⅡ＆Ⅲ（ソード／ランサーモード）』
+   (2026-12-04): one figure under the list line that names it. Side by side
+   they are one slice of the disk, the same limb across both 3:2 pictures and
+   the same stream on its rim; the 2px between them lets the rim's light
+   through, a jet square to the disk. On phones they stack, a slice each, so
+   neither weapon shrinks to a thumbnail. Measured on the files: nothing of
+   either weapon falls outside the arcs, and the ends fade only over the
+   pictures' own empty edge. The saber above keeps its own rules. */
+.teloboros-archive__figure.is-pair {
+  --tb-figure-ends: linear-gradient(90deg, transparent, #000 0.7%, #000 99.3%, transparent);
+  aspect-ratio: auto;
+  /* The record's prose follows this one: the same air below as above. */
+  margin-bottom: clamp(16px, 2.4vw, 30px);
+}
+.teloboros-archive__pair {
+  position: relative;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 2px;
+  clip-path: var(--tb-figure-arc);
+  -webkit-mask-image: var(--tb-figure-ends);
+  mask-image: var(--tb-figure-ends);
+}
+.teloboros-archive__lens {
+  position: relative;
+  display: block;
+  min-width: 0;
+  aspect-ratio: 3 / 2;
+}
+.teloboros-archive__figure.is-pair img {
+  background: linear-gradient(180deg, #050409, #151419);
+  clip-path: none;
+  -webkit-mask-image: none;
+  mask-image: none;
+}
+@media (max-width: 700px) {
+  .teloboros-archive__figure.is-pair::before { content: none; }
+  .teloboros-archive__pair {
+    grid-template-columns: minmax(0, 1fr);
+    gap: clamp(14px, 4vw, 22px);
+    clip-path: none;
+    -webkit-mask-image: none;
+    mask-image: none;
+  }
+  .teloboros-archive__lens::before {
+    position: absolute;
+    inset: -2px 0;
+    background: var(--tb-stream, linear-gradient(90deg, #6fcff2, #eafaff 30%, #a58bff 58%, #e03a66));
+    clip-path: var(--tb-figure-arc);
+    -webkit-mask-image: var(--tb-figure-rim-ends);
+    mask-image: var(--tb-figure-rim-ends);
+    content: "";
+  }
+  .teloboros-archive__figure.is-pair img {
+    clip-path: var(--tb-figure-arc);
+    -webkit-mask-image: var(--tb-figure-ends);
+    mask-image: var(--tb-figure-ends);
+  }
+}
+@media (forced-colors: active) {
+  .teloboros-archive__lens::before { display: none; }
 }
 
 /* S-Quasar Archive Chapter Index & Expand-All Controls */

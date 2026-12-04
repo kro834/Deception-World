@@ -10,8 +10,9 @@ export type LibrarySaved = {
 };
 export const emptyLibrarySaved = (): LibrarySaved => ({ version: 1, bookmarks: [], recent: [] });
 const knownIds = new Set(LIBRARY_ENTRIES.map((entry) => entry.id));
-// Already saved by earlier versions, but not available as a current record.
-const retiredIds = new Set(["ciel"]);
+// Already saved by earlier versions, but not available as a current record
+// (dogs-archive: the DOGS archive page, removed 2026-11-23).
+const retiredIds = new Set(["ciel", "dogs-archive"]);
 const isSavedRecord = (id: string) => knownIds.has(id) || retiredIds.has(id);
 export function parseLibrarySaved(raw: string | null): LibrarySaved {
   if (raw === null) return emptyLibrarySaved();

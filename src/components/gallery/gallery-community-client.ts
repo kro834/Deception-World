@@ -182,7 +182,14 @@ export function readCommunityImageDimensions(
 /** Preserve original bytes; decoding and reversible optimization happen on the server. */
 export async function prepareCommunityUpload(file: File): Promise<File> {
   validateCommunityImageFile(file);
-  readCommunityImageDimensions(new Uint8Array(await file.arrayBuffer()), file.type);
+  let bytes: ArrayBuffer;
+  try {
+    bytes = await file.arrayBuffer();
+  } catch {
+    // The chosen file was moved, deleted or changed after it was selected.
+    throw new Error("画像を読み込めませんでした。もう一度選び直してください。");
+  }
+  readCommunityImageDimensions(new Uint8Array(bytes), file.type);
   const extension = file.type === "image/jpeg" ? "jpg" : file.type.slice(6);
   return new File([file], `gallery-upload.${extension}`, { type: file.type });
 }
@@ -315,7 +322,12 @@ async function galleryRequest<T>(
         "通信がタイムアウトしました。投稿・編集の結果をページの再読み込みで確認してください。",
         408,
       );
-    throw error;
+    if (error instanceof GalleryRequestError) throw error;
+    // Offline: not the browser's own English "Failed to fetch" / "Load failed".
+    throw new GalleryRequestError(
+      "ギャラリーの通信に失敗しました。時間をおいてお試しください。",
+      0,
+    );
   } finally {
     globalThis.clearTimeout(timer);
   }
@@ -345,9 +357,10 @@ async function createGalleryClient(
         },
       }),
     )
-    .catch((error) => {
+    .catch(() => {
       if (galleryClients.get(kind)?.client === client) galleryClients.delete(kind);
-      throw error;
+      // A failed chunk load reports the browser's own English message.
+      throw new Error("共有ギャラリーの接続に失敗しました。ページを再読み込みしてお試しください。");
     });
   galleryClients.set(kind, { key, client });
   return client;

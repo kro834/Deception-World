@@ -1,13 +1,3 @@
-                    key={item.no}
-                    className={`world-column-summary-pane world-column-stack-item${index === columnTab ? " is-active" : ""}`}
-                    aria-hidden={index !== columnTab}
-                  >
-                    <p>{item.body}</p>
-                  </div>
-                ))}
-              </div>
-              <SlideOpenControl
-                ariaControls="world-column-pickup"
                 ariaLabel="世界観コラムのピックアップを開く"
                 buttonRef={pickupBtnRef}
                 className="world-column-slide-open"
@@ -342,8 +332,16 @@
         className="episode-pickup-dialog"
         tabIndex={-1}
         aria-labelledby="episode-pickup-title"
+        onKeyDown={(event) => {
+          if (!scrollDossierPickup(event, ".episode-pickup-panel")) return;
+          cancelEpisodePickupScrollReset.current?.();
+          cancelEpisodePickupScrollReset.current = null;
+        }}
         onClose={() => {
           const dialog = episodePickupDialogRef.current;
+          // Native close is queued. A previous close must not clear the
+          // episode that has been opened again in the meantime.
+          if (dialog?.open) return;
           if (dialog) resetPickupScroll(dialog, [".episode-pickup-panel"]);
           setEpisodePickup(null);
           if (!episodePickupOpenedByKeyboard.current) {
@@ -449,6 +447,11 @@
         className="world-column-dialog"
         tabIndex={-1}
         aria-labelledby="world-column-pickup-title"
+        onKeyDown={(event) => {
+          if (!scrollDossierPickup(event, ".world-column-dialog-card")) return;
+          cancelColumnPickupScrollReset.current?.();
+          cancelColumnPickupScrollReset.current = null;
+        }}
         onClose={() => {
           const dialog = pickupDialogRef.current;
           // Native close is queued. A previous close must not clear the

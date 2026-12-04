@@ -35,7 +35,7 @@ type OpeningHandoffLayerComponent = ComponentType<{
 }>;
 
 import { preloadAssets, warmedSource } from "@/lib/asset-loader";
-import { failedChunkUrl, loaderChunkUrl } from "@/lib/chunk-retry.js";
+import { failedChunkUrl, importWithRetry, loaderChunkUrl } from "@/lib/chunk-retry.js";
 import { guardedHref, type GuardedSearch } from "@/lib/guarded-href";
 import { createTransitionDecorationClock } from "@/lib/transition-decoration-clock";
 import { preloadRouteWithDeadline } from "@/lib/route-warmup-deadline";
@@ -60,9 +60,31 @@ import {
   suspendRexonancePreparationForIllusionculum,
   warmRexonanceSuit,
 } from "@/lib/rexonance-suit-warmup";
-function optionalLazy<P extends object>(
-  importModule: () => Promise<{ default: ComponentType<P> }>,
+// An optional part's chunk is fetched again after a failure (a release
+// rolling over, a dropped connection) before the part settles for an empty
+// stand-in: React.lazy keeps its first outcome for the whole session, so a
+// single failed fetch would otherwise leave the part empty until a reload.
+// The component is picked after the import because a retry imports the
+// chunk itself under a fresh URL, without the import's own `.then`. Where
+// the bundle reaches the module through a namespace the chunk exports
+// (`.then((m) => m.n)`), the part is found inside it; a part found nowhere
+// is the empty stand-in.
+function optionalLazy<M, P extends object>(
+  loadChunk: () => Promise<M>,
+  pick: (module: M) => ComponentType<P> | undefined,
 ): ComponentType<P> {
+  const pickPart = (module: M) => {
+    const part =
+      pick(module) ??
+      Object.values(module as object)
+        .filter((value): value is M => !!value && typeof value === "object")
+        .map(pick)
+        .find(Boolean);
+    if (!part) throw new Error("optional part missing from its chunk");
+    return part;
+  };
+  const importModule = () =>
+    importWithRetry(loadChunk).then((module) => ({ default: pickPart(module) }));
   return lazy(() =>
     importModule().catch(() => ({
       default: (() => null) as ComponentType<P>,
@@ -70,10 +92,9 @@ function optionalLazy<P extends object>(
   );
 }
 
-const LazyGalleryCurtain = optionalLazy<{ phase: "covering" | "revealing"; calm?: boolean }>(() =>
-  import("@/components/gallery/gallery-curtain").then((m) => ({
-    default: m.GalleryCurtain,
-  })),
+const LazyGalleryCurtain = optionalLazy(
+  () => import("@/components/gallery/gallery-curtain"),
+  (m): ComponentType<{ phase: "covering" | "revealing"; calm?: boolean }> => m.GalleryCurtain,
 );
 
 function GalleryCurtain(props: { phase: "covering" | "revealing"; calm?: boolean }) {
@@ -189,13 +210,23 @@ function warmTeloborosEntry() {
 // the same cover, on a playback like ILLUSIONCULUM's. Only the light layer
 // is in the gate's chunk; its engine and art load when it mounts.
 import { EXTREME_ENTRY_TIMINGS } from "@/lib/extreme-entry";
-const LazyExtremeEntrySequence = optionalLazy<{
-  phase: "covering" | "revealing";
-  playback: EntryPlayback;
-}>(() =>
-  import("@/components/extreme-saga/extreme-entry-sequence").then((m) => ({
-    default: m.ExtremeEntrySequence,
-  })),
+// A chunk that fails to load must release the gate's playback at once, as the
+// sequence does when its engine fails; an empty layer would hold navigation
+// until the playback's 20 s watchdog.
+function ExtremeEntryUnavailable({ playback }: { playback: EntryPlayback }) {
+  useEffect(() => playback.fail(), [playback]);
+  return null;
+}
+// Fetched on the link's intent too, so its pilot light is up from the cover's
+// first frame rather than after the chunk arrives.
+const loadExtremeEntrySequence = () => import("@/components/extreme-saga/extreme-entry-sequence");
+const LazyExtremeEntrySequence = lazy<
+  ComponentType<{ phase: "covering" | "revealing"; playback: EntryPlayback }>
+>(() =>
+  loadExtremeEntrySequence().then(
+    (m) => ({ default: m.ExtremeEntrySequence }),
+    () => ({ default: ExtremeEntryUnavailable }),
+  ),
 );
 
 function ExtremeEntrySequence(props: {
@@ -911,16 +942,21 @@ function dockGeometry(scene: CineScene) {
 // cleared from the top on the same clock, and the seam between the two is
 // the plate's own prism edge. Timing is read from the plate's animation;
 // without one, the file dissolves over the page.
+let releaseDockScroll: (() => void) | null = null;
 function handOverDockedFile(scene: CineScene) {
   const dock = dockGeometry(scene);
   const file = document.querySelector<HTMLElement>(".load-gate.has-cine > .dwc-carry > i");
   if (!dock || !file) return;
   // Docked on a page the reader may already scroll: the file lets go at once.
-  window.addEventListener(
-    "scroll",
-    () => file.animate([{ opacity: 0 }], { duration: 140, easing: "ease-out", fill: "forwards" }),
-    { once: true, passive: true },
-  );
+  // Only the latest hand-over listens: one the reader never scrolled after is
+  // dropped, so the listeners (and their detached files) do not pile up.
+  releaseDockScroll?.();
+  const letGo = () => {
+    releaseDockScroll = null;
+    file.animate([{ opacity: 0 }], { duration: 140, easing: "ease-out", fill: "forwards" });
+  };
+  window.addEventListener("scroll", letGo, { once: true, passive: true });
+  releaseDockScroll = () => window.removeEventListener("scroll", letGo);
   const image = document.querySelector("main .manager-portrait-frame > img");
   const plate = image?.getAnimations().find((animation) => {
     const effect = animation.effect;
@@ -3566,6 +3602,7 @@ export function GuardedLink({
     // FAR FROM's call chunk and images, the same way (never on a still tier).
     if (to === "/far-from-saga") prefetchFarFromEntry();
     if (to === "/meta-unitas-saga") prefetchMetaUnitasEntry?.();
+    if (to === "/extreme-saga") void loadExtremeEntrySequence().catch(() => undefined);
     if (to === "/rexonance-saga-s-quasar" && window.location.pathname !== to) {
       const connection = (navigator as Navigator & {
         connection?: { saveData?: boolean; effectiveType?: string };
