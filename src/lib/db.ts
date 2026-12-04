@@ -115,7 +115,13 @@ export function getPgPool(): Promise<import("pg").Pool> {
       });
       return pool;
     }
-    return new Pool({ connectionString: databaseUrl });
+    const pool = new Pool({ connectionString: databaseUrl });
+    // An idle client dropped by the server (e.g. Neon suspending) emits on the
+    // pool; with no listener Node throws it and the whole function crashes.
+    pool.on("error", (error: NodeJS.ErrnoException) => {
+      console.error("[db] Idle Postgres connection failed", error.code);
+    });
+    return pool;
   })().catch((error) => {
     globalRef.__pgPoolPromise__ = undefined;
     throw error;

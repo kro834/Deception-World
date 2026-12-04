@@ -11,6 +11,7 @@
  */
 
 import { META_UNITAS_SAGA } from "../components/meta-unitas-saga/meta-unitas-data.ts";
+import { importWithRetry } from "./chunk-retry.js";
 
 /** The calls' chips: the chant splits into its four SA-GA！EX！ (the last
  * keeps its own ！！！) and the last call into its four META UNITAS！; every
@@ -67,6 +68,9 @@ export function mountMetaUnitasAssembly(
   const load = options.load ?? (() => import("./meta-unitas-rx-engine"));
   let disposed = false;
   let loading = false;
+  // After a failed import, the chunk is fetched afresh (chunk-retry): a failed
+  // chunk stays failed under its URL, so a plain retry would only reject again.
+  let failed = false;
   let dispose: (() => void) | null = null;
   let idleId = 0;
   let idleTimer: ReturnType<typeof setTimeout> | 0 = 0;
@@ -81,7 +85,7 @@ export function mountMetaUnitasAssembly(
   const start = () => {
     if (disposed || dispose || loading || !canStart()) return;
     loading = true;
-    load().then(
+    (failed ? importWithRetry(load, { isCancelled: () => disposed }) : load()).then(
       (module) => {
         loading = false;
         if (disposed || !canStart()) return;
@@ -95,6 +99,7 @@ export function mountMetaUnitasAssembly(
       },
       () => {
         loading = false;
+        failed = true;
         if (!disposed && canStart()) host.dataset.rznLoad = "error";
       },
     );

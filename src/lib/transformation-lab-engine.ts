@@ -1,15 +1,25 @@
 import type { LabRider } from "./transformation-lab-state.js";
 import type { RexonanceAssemblyConfig } from "./rexonance-resonance.js";
+import { importWithRetry } from "./chunk-retry.js";
 
-export async function loadLabConfig(rider: LabRider): Promise<RexonanceAssemblyConfig> {
+/* Each engine chunk loads through importWithRetry: a failed chunk stays failed
+   under its URL in the browser's module map, so the stage's 再読み込み could
+   never load it again with a plain import() (see chunk-retry.js). */
+export async function loadLabConfig(
+  rider: LabRider,
+  isCancelled?: () => boolean,
+): Promise<RexonanceAssemblyConfig> {
+  const options = { isCancelled };
   switch (rider) {
     case "far-from":
-      return (await import("./far-from-assembly-engine")).farFromAssemblyConfig();
+      return (
+        await importWithRetry(() => import("./far-from-assembly-engine"), options)
+      ).farFromAssemblyConfig();
     case "illusionculum": {
       const [engine, accents, suit] = await Promise.all([
-        import("./illusionculum-assembly-engine"),
-        import("./illusionculum-scroll-accents"),
-        import("./illusionculum-suit"),
+        importWithRetry(() => import("./illusionculum-assembly-engine"), options),
+        importWithRetry(() => import("./illusionculum-scroll-accents"), options),
+        importWithRetry(() => import("./illusionculum-suit"), options),
       ]);
       const config = engine.illusionculumAssemblyConfig();
       const compact = window.matchMedia("(any-pointer: coarse), (max-width: 767px)").matches;
@@ -23,8 +33,12 @@ export async function loadLabConfig(rider: LabRider): Promise<RexonanceAssemblyC
       return config;
     }
     case "meta-unitas":
-      return (await import("./meta-unitas-rx-engine")).metaUnitasAssemblyConfig();
+      return (
+        await importWithRetry(() => import("./meta-unitas-rx-engine"), options)
+      ).metaUnitasAssemblyConfig();
     default:
-      return (await import("./transformation-lab-rexonance")).rexonanceLabConfig();
+      return (
+        await importWithRetry(() => import("./transformation-lab-rexonance"), options)
+      ).rexonanceLabConfig();
   }
 }

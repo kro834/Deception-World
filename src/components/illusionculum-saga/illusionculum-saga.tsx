@@ -529,7 +529,9 @@ export function IllusionculumSaga() {
                 alt={`${active.name}${form === "more" || form === "ultraMore" ? "（リアクター・モア展開）" : ""}`}
                 width={activeArt.width}
                 height={activeArt.height}
-                loading={form === "standard" || ignition?.stage === form ? "eager" : "lazy"}
+                // 04 FORMS is far below the hero, and its standard file is not
+                // the hero's (hero-*.webp): eager would fetch a second copy at load.
+                loading={ignition?.stage === form ? "eager" : "lazy"}
                 decoding="async"
               />
               <i className="ics-form-scan" aria-hidden="true" />

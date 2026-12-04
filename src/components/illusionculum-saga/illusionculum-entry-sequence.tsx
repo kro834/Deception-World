@@ -125,7 +125,15 @@ function useEngineClock(
         frame(now);
       } catch {
         raf = 0;
-        if (!disposed) playback.fail();
+        if (disposed) return;
+        playback.fail();
+        // No next frame comes to release the engine, as a settled one would.
+        try {
+          dispose?.();
+        } catch {
+          // (Its own cleanup failed; the unmount tries nothing further.)
+        }
+        dispose = null;
       }
     };
     raf = window.requestAnimationFrame(tick);

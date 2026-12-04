@@ -16,9 +16,14 @@ function lazyWatch(load: () => Promise<(doc: Document) => () => void>) {
   return (doc: Document) => {
     let stopped = false;
     let cleanup: (() => void) | undefined;
-    void load().then((watch) => {
-      if (!stopped) cleanup = watch(doc);
-    });
+    void load().then(
+      (watch) => {
+        if (!stopped) cleanup = watch(doc);
+      },
+      () => {
+        /* A chunk that fails to load leaves the glass without this layer. */
+      },
+    );
     return () => {
       stopped = true;
       cleanup?.();
