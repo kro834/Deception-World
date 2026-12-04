@@ -24,6 +24,9 @@ export type WordPortalReturnRecord = {
   /** The destination's pathname, and its entry's router index once arrived. */
   to: string;
   arrivalIndex: number | null;
+  /** The tab's history length on arrival: entries added since that the router
+   * did not number (a link inside the archive's frame) show as a difference. */
+  arrivalLength: number | null;
 };
 
 let active: WordPortalReturnRecord | null = null;
@@ -79,6 +82,7 @@ export function wordPortalReturnFrom(
     label: term.dataset.wpFrom ?? "",
     to,
     arrivalIndex: null,
+    arrivalLength: null,
   };
 }
 

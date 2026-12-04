@@ -2171,6 +2171,80 @@ async function fresh(page, url) {
   await page.goto("about:blank");
   await page.goto(url);
 }
+/** The top document's history: its length and the router's index. */
+const historyAt = (p) =>
+  p.evaluate(() => ({ length: history.length, index: history.state?.__TSR_index ?? null }));
+/** Tap the archive frame's own link to `href` (a fragment of the frame), at its
+ * middle-left; scrolled into the frame's view first (a scroll adds no entry). */
+async function tapFrameLink(p, tap, frameEl, href) {
+  const frame = await (await frameEl.elementHandle()).contentFrame();
+  const find = (href) => {
+    const links = [...document.querySelectorAll(`a[href="${href}"]`)].filter((a) => a.getClientRects().length);
+    const shown = (a) => {
+      const q = a.getBoundingClientRect();
+      return q.top > 4 && q.bottom < innerHeight - 4;
+    };
+    let el = links.find(shown);
+    if (!el && links[0]) {
+      links[0].scrollIntoView({ block: "center", behavior: "instant" });
+      el = links[0];
+    }
+    if (!el) return null;
+    const q = el.getBoundingClientRect();
+    return [q.left, q.top, q.right, q.bottom];
+  };
+  assert.ok(await frame.evaluate(find, href), `no link to ${href} in the archive frame`);
+  await p.waitForTimeout(300);
+  const q = await frame.evaluate(find, href);
+  const f = await frameEl.boundingBox();
+  await tap(q[0] + f.x + Math.min(14, (q[2] - q[0]) / 2), (q[1] + q[3]) / 2 + f.y);
+  await p.waitForTimeout(1500);
+  assert.equal(decodeURIComponent(new URL(frame.url()).hash), href, `the frame did not go to ${href}`);
+}
+/** Go from the name to the archive by a tap; resolves once the ring is shown. */
+async function goToArchive(p, tap, term) {
+  const r = await term.boundingBox();
+  await tap(r.x + r.width / 2, r.y + r.height / 2);
+  await p.waitForURL((url) => url.pathname === "/form-archive", { timeout: 20000 });
+  await p.waitForFunction(() => document.querySelector("iframe")?.dataset.archiveKind === "saga", null, {
+    timeout: 30000,
+  });
+  const frameEl = p.locator('iframe[data-archive-kind="saga"]');
+  const frame = await (await frameEl.elementHandle()).contentFrame();
+  await frame.waitForFunction(() => document.querySelector('[data-controller-ready="true"], .v6s-ready'), null, {
+    timeout: 30000,
+  });
+  await p.locator(".wp-return").waitFor({ state: "visible", timeout: 10000 });
+  await p.waitForTimeout(2500);
+  return { frameEl, y: r.y };
+}
+/**
+ * Take the ring back from the archive to the sentence on /world: the source
+ * path, the sentence where it was (|Δ| ≤ 4), no ring left. `byHistory`: the
+ * step back through history (the source's own entry: its router index, and
+ * the history's length as it was); otherwise the record's own way back (a new
+ * entry; follow-up 2026-12-04: after a link inside the frame).
+ */
+async function ringBackFromArchive(p, tap, term, { recorded, sourceIndex, byHistory, label }) {
+  const before = await historyAt(p);
+  const ring = await p.locator(".wp-return").boundingBox();
+  await tap(ring.x + ring.width / 2, ring.y + ring.height / 2);
+  await p.waitForURL((url) => url.pathname === "/world", { timeout: 15000 });
+  await ready(p);
+  await p.waitForTimeout(1500);
+  const now = await term.boundingBox();
+  assert.ok(now && Math.abs(now.y - recorded) <= 4, `${label}: back on the sentence: ${now?.y} vs ${recorded}`);
+  assert.equal(await p.locator(".wp-return").count(), 0, `${label}: a ring stayed on the source page`);
+  const after = await historyAt(p);
+  console.log(
+    `${label}: history ${before.length}@${before.index} → ${after.length}@${after.index} (source ${sourceIndex})`,
+  );
+  if (byHistory) {
+    assert.equal(after.index, sourceIndex, `${label}: not back on the source's own entry`);
+    assert.equal(after.length, before.length, `${label}: the way back added an entry`);
+  } else assert.ok(after.index > before.index, `${label}: not the record's own way back`);
+  return now;
+}
 async function phaseF() {
   const W = 390;
   const H = 844;
@@ -2496,6 +2570,7 @@ async function phaseF() {
     await fresh(page, `${base}/world#episode-notes`);
     await ready(page);
     const term = page.locator('#wa-episode-03 a.wp-term[data-wp-term="form:saga-vinculum"]').first();
+    const source = await historyAt(page);
     const recorded = await goWide(term);
     // A cross-document go first warms the destination: time the close from the URL change.
     await page.evaluate(() => {
@@ -2568,15 +2643,44 @@ async function phaseF() {
     }, box);
     assert.deepEqual(onPage, [], `the ring covers an archive control on the page: ${onPage.join(", ")}`);
     await shot(page, "390-arrived-form");
-    await touch.start(box.x + box.width / 2, box.y + box.height / 2);
-    await page.waitForTimeout(50);
-    await touch.end();
-    await page.waitForURL((url) => url.pathname === "/world", { timeout: 15000 });
-    await ready(page);
-    await page.waitForTimeout(1500);
-    const now = await term.boundingBox();
-    assert.ok(now && Math.abs(now.y - recorded) <= 4, `back on the sentence: ${now?.y} vs ${recorded}`);
+    // Back by history, to the source's own entry.
+    const tap = async (x, y) => {
+      await touch.start(x, y);
+      await page.waitForTimeout(50);
+      await touch.end();
+    };
+    await ringBackFromArchive(page, tap, term, {
+      recorded,
+      sourceIndex: source.index,
+      byHistory: true,
+      label: "F3 390",
+    });
   });
+  // A link inside the archive's frame is a history entry the router does not
+  // number (follow-up 2026-12-04): after one, or two, the ring still leads
+  // back to the sentence, by the record's own way.
+  for (const links of [["#form-selector"], ["#form-selector", "#saga-ratio-title-v5"]]) {
+    await check(`F3 390: ${links.length === 1 ? "one link" : "two links"} inside the frame, then the ring leads back`, async () => {
+      const tap = async (x, y) => {
+        await touch.start(x, y);
+        await page.waitForTimeout(50);
+        await touch.end();
+      };
+      await fresh(page, `${base}/world#episode-notes`);
+      await ready(page);
+      const term = page.locator('#wa-episode-03 a.wp-term[data-wp-term="form:saga-vinculum"]').first();
+      await place(page, term, { fraction: 0.5 });
+      const source = await historyAt(page);
+      const { frameEl, y } = await goToArchive(page, tap, term);
+      for (const href of links) await tapFrameLink(page, tap, frameEl, href);
+      await ringBackFromArchive(page, tap, term, {
+        recorded: y,
+        sourceIndex: source.index,
+        byHistory: false,
+        label: `F3 390 after ${links.join(", ")}`,
+      });
+    });
+  }
   await context.close();
   // Below about 386 px the archive's toolbar has no room for the ring
   // (integration review 2026-12-04, finding 1): it keeps to the corner over the
@@ -2608,6 +2712,7 @@ async function phaseF() {
         await ready(p);
         const term = p.locator('#wa-episode-03 a.wp-term[data-wp-term="form:saga-vinculum"]').first();
         const r = await place(p, term, { fraction: 0.5 });
+        const source = await historyAt(p);
         await tap(r.x + r.width / 2, r.y + r.height / 2);
         await p.waitForURL((url) => url.pathname === "/form-archive" && url.searchParams.get("form") === "vinculum", {
           timeout: 20000,
@@ -2728,17 +2833,16 @@ async function phaseF() {
         const meets = await p.evaluate(([x, y]) => document.elementFromPoint(x, y)?.id ?? null, leftEnd);
         assert.equal(meets, "form-archive-frame", `F3 ${w}: a tap at 「フォームを選択」's left end meets ${meets}`);
         await shot(p, `${w}-archive-select-at-corner`);
-        // The ring leads back to the sentence. (Taken before any navigation
-        // inside the frame: a fragment link there is a history entry of its own,
-        // which the ring's history step does not count; see FIX-integration.md.)
-        const ringBox = await p.locator(".wp-return").boundingBox();
-        await tap(ringBox.x + ringBox.width / 2, ringBox.y + ringBox.height / 2);
-        await p.waitForURL((url) => url.pathname === "/world", { timeout: 15000 });
-        await ready(p);
-        await p.waitForTimeout(1500);
-        const now = await term.boundingBox();
-        assert.ok(now && Math.abs(now.y - r.y) <= 4, `F3 ${w}: back on the sentence: ${now?.y} vs ${r.y}`);
+        // The ring leads back to the sentence, by history (no link was taken
+        // inside the frame: a frame scroll adds no entry).
+        const now = await ringBackFromArchive(p, tap, term, {
+          recorded: r.y,
+          sourceIndex: source.index,
+          byHistory: true,
+          label: `F3 ${w}`,
+        });
         // Again, and a tap at 「フォームを選択」's left end opens the form selector.
+        const again = await historyAt(p);
         await tap(now.x + now.width / 2, now.y + now.height / 2);
         await p.waitForURL((url) => url.pathname === "/form-archive", { timeout: 20000 });
         await p.waitForFunction(() => document.querySelector("iframe")?.dataset.archiveKind === "saga", null, {
@@ -2764,6 +2868,28 @@ async function phaseF() {
           opened.hash === "#form-selector" && opened.top !== null && opened.top < 160,
           `F3 ${w}: 「フォームを選択」 did not open the form selector (${JSON.stringify(opened)})`,
         );
+        if (w === 375) {
+          // That link is a history entry the router does not number: the ring
+          // still leads back to the sentence, by the record's own way
+          // (follow-up 2026-12-04).
+          const back = await ringBackFromArchive(p, tap, term, {
+            recorded: now.y,
+            sourceIndex: again.index,
+            byHistory: false,
+            label: `F3 ${w} after #form-selector`,
+          });
+          await shot(p, `${w}-returned-after-frame-link`);
+          // And a go from the same name with no link inside the frame returns
+          // by history again.
+          const third = await historyAt(p);
+          await goToArchive(p, tap, term);
+          await ringBackFromArchive(p, tap, term, {
+            recorded: back.y,
+            sourceIndex: third.index,
+            byHistory: true,
+            label: `F3 ${w} again, no link inside the frame`,
+          });
+        }
       } finally {
         await narrow.close();
       }

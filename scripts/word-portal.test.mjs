@@ -231,6 +231,35 @@ test("in the corner the way back dims over the zeus button's words, by the zeus 
   assert.match(reader, /tabbed\.disconnect\(\);/);
 });
 
+test("the way back steps through history only over the entries the router numbered", () => {
+  // A link inside the archive's frame adds a history entry the router does
+  // not number; a step back would be spent on it (follow-up 2026-12-04).
+  const host = read("src/components/portal/word-portal-host.tsx");
+  assert.match(
+    host,
+    /arriving\.arrivalIndex = wordPortalHistoryIndex\(\);\s*arriving\.arrivalLength = window\.history\.length;/,
+  );
+  const take = host.slice(
+    host.indexOf("const takeReturn"),
+    host.indexOf("// The shown head arrived"),
+  );
+  assert.match(
+    take,
+    /record\.arrivalLength === null \|\|[\s\S]*?window\.history\.length - record\.arrivalLength === index - record\.arrivalIndex\)/,
+  );
+  assert.match(
+    take,
+    /if \(\s*counted &&[\s\S]*?router\.history\.go\(record\.sourceIndex - index\);/,
+  );
+  // Otherwise the record's own way back; no timer, no page named.
+  assert.match(
+    take,
+    /void goRef\.current\(\{\s*to: record\.sourcePath,\s*hash: record\.anchor \?\? undefined,/,
+  );
+  assert.doesNotMatch(take, /setTimeout|requestAnimationFrame|form-archive/);
+  assert.match(read("src/lib/word-portal-return.ts"), /arrivalIndex: null,\s*arrivalLength: null,/);
+});
+
 test("on the form archive the corner ring dims over the frame and keeps off what the frame reports", async () => {
   const {
     WORD_PORTAL_ARCHIVE_FRAME,

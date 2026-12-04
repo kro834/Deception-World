@@ -542,6 +542,7 @@ export function WordPortalHost() {
         pending.current = null;
         if (pathname === arriving.to) {
           arriving.arrivalIndex = wordPortalHistoryIndex();
+          arriving.arrivalLength = window.history.length;
           setWordPortalReturn(arriving);
         }
       }
@@ -578,9 +579,19 @@ export function WordPortalHost() {
     setWordPortalReturn(null);
     restoring.current = keyboard && !record.keyboard ? { ...record, keyboard } : record;
     const index = wordPortalHistoryIndex();
+    // A link inside a frame (the archive's own anchors) adds an entry to the
+    // tab's history that the router does not number, and a step back would be
+    // spent on it. The step is taken only while the history holds exactly the
+    // entries the router numbered since the arrival.
+    const counted =
+      record.arrivalLength === null ||
+      (index !== null &&
+        record.arrivalIndex !== null &&
+        window.history.length - record.arrivalLength === index - record.arrivalIndex);
     // Back through the record's own entries (its section jumps included) to
     // the very entry the name was read in; the router restores its place.
     if (
+      counted &&
       index !== null &&
       record.sourceIndex !== null &&
       record.arrivalIndex !== null &&
@@ -590,8 +601,9 @@ export function WordPortalHost() {
       router.history.go(record.sourceIndex - index);
       return;
     }
-    // An entry the router did not number (a native section jump): the same
-    // way back as the record's own ← link, then the sentence is aligned.
+    // An entry the router did not number (a native section jump, a frame's
+    // link): the same way back as the record's own ← link, then the sentence
+    // is aligned.
     const search = Object.fromEntries(new URLSearchParams(record.sourceSearch));
     void goRef.current({
       to: record.sourcePath,
