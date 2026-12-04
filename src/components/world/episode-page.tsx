@@ -267,6 +267,8 @@ function NeighbourCard({
       <span className="ep-neighbour-art">
         <img
           src={page.key.src}
+          {...episodeThumbnail(page.key.src)}
+          sizes="(max-width: 1200px) 50vw, 600px"
           alt=""
           width={page.key.width}
           height={page.key.height}

@@ -8,6 +8,7 @@ import {
   sideOpensForms,
 } from "@/lib/cast-side";
 import { sideArtFor } from "@/lib/cast-side-pairs";
+import { dossierImage, formPickupImage } from "@/lib/dossier-images";
 
 /* The exploded-view dossier (分解図, owner 2026-11-23: 「m1 d1で。」).
    The file's parts (人物紹介, 関連記録, 人物資料, 変身記録) orbit the figure
@@ -85,7 +86,17 @@ export function DossierOrbit({
   const openingPart = useRef(PROFILE_PART);
   // The form art the figure changes to for 変身記録 (the first record's own
   // picture, read from the page once it is there).
-  const [formArt, setFormArt] = useState<string | null>(sideArt);
+  // The first form record's picture, with the candidates the card itself
+  // offers, so the orbit reuses the card's lighter file instead of the JPEG.
+  // A 六詠 file's side art starts with the same candidates as that card
+  // (manager-stub.tsx), so the server's markup does not ask for the JPEG.
+  const [formArt, setFormArt] = useState<{
+    src: string;
+    srcSet?: string;
+    sizes?: string;
+  } | null>(() =>
+    sideArt ? { src: sideArt, ...dossierImage(sideArt), ...formPickupImage(sideArt) } : null,
+  );
   const pendingTarget = useRef<{ id: string; focus: boolean } | null>(null);
   const pendingKeyboardTab = useRef<string | null>(null);
 
@@ -123,7 +134,16 @@ export function DossierOrbit({
     const art = document.querySelector<HTMLImageElement>(
       "#form-records .form-pickup-visual img, #form-records img",
     );
-    setFormArt(art?.getAttribute("src") ?? null);
+    const src = art?.getAttribute("src");
+    setFormArt(
+      src
+        ? {
+            src,
+            srcSet: art?.getAttribute("srcset") ?? undefined,
+            sizes: art?.getAttribute("sizes") ?? undefined,
+          }
+        : null,
+    );
   }, []);
 
   // A part change puts its reading at the top: the stage parts begin at the
@@ -344,7 +364,9 @@ export function DossierOrbit({
         {formArt ? (
           <img
             className="dossier-orbit-art"
-            src={formArt}
+            src={formArt.src}
+            srcSet={formArt.srcSet}
+            sizes={formArt.sizes}
             alt=""
             loading="lazy"
             decoding="async"

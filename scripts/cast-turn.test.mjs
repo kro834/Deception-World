@@ -20,6 +20,7 @@ import {
   DOSSIER_SIDE_PART_SCRIPT,
   sideOpensForms,
 } from "../src/lib/cast-side.ts";
+import { dossierImage } from "../src/lib/dossier-images.ts";
 import { createWristDetector } from "../src/lib/turn-card-motion.ts";
 
 /* The cast turn (手首で裏返す), owner 2026-12-03: 「案３と案５を実装して」 (案５).
@@ -343,7 +344,22 @@ test("EP cast: a turning card keeps its label's text whole; the others render as
 test("the 六詠 files open on the side's part from dossier-orbit alone; the reader is untouched", () => {
   const orbit = read("src/components/world/dossier-orbit.tsx");
   assert.match(orbit, /const sideArt = sideArtFor\(pathname\);/);
-  assert.match(orbit, /useState<string \| null>\(sideArt\)/);
+  // The figure's side art starts with the candidates the record card offers
+  // (manager-stub.tsx), so the server's markup asks for the lighter file too.
+  assert.match(
+    orbit,
+    /\} \| null>\(\(\) =>\n\s+sideArt \? \{ src: sideArt, \.\.\.dossierImage\(sideArt\), \.\.\.formPickupImage\(sideArt\) \} : null,\n\s+\);/,
+  );
+  assert.match(orbit, /src=\{formArt\.src\}\n\s+srcSet=\{formArt\.srcSet\}\n\s+sizes=\{formArt\.sizes\}/);
+  assert.match(
+    read("src/components/world/manager-stub.tsx"),
+    /src=\{rider\.img\}\n\s+\{\.\.\.dossierImage\(rider\.img\)\}\n\s+\{\.\.\.formPickupImage\(rider\.img\)\}/,
+  );
+  for (const key of CAST_SIDE_RING_ORDER) {
+    const art = CAST_SIDE_MANAGERS[key].riderImg;
+    const light = dossierImage(art).srcSet;
+    assert.ok(light && publicFile(light), `${key}: the side art has a lighter file (${light})`);
+  }
   assert.match(orbit, /<script dangerouslySetInnerHTML=\{\{ __html: DOSSIER_SIDE_PART_SCRIPT \}\} \/>/);
   assert.match(orbit, /sideOpensForms\(/);
   assert.match(orbit, /nav\.getAttribute\("data-part"\) === "form-records"/);
