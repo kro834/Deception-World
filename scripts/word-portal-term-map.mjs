@@ -5,7 +5,9 @@
 // portal's own rules (word-portal-terms.ts, word-portal-text.ts); the notes on
 // what is not marked are this script's.
 //   node scripts/word-portal-term-map.mjs [--out=<path>]
-import { writeFileSync } from "node:fs";
+import { readFileSync, writeFileSync } from "node:fs";
+import { runInNewContext } from "node:vm";
+import ts from "typescript";
 import {
   WORLD_BRIEF,
   WORLD_CAST_ROSTER,
@@ -13,7 +15,37 @@ import {
   WORLD_GLOSSARY,
   WORLD_LOCATIONS,
 } from "../src/components/world/world-annex-data.ts";
-import { wordPortalPart } from "../src/lib/word-portal-records.ts";
+import { wordPortalDossierPart, wordPortalPart } from "../src/lib/word-portal-records.ts";
+
+/** A dossier module's own data: TSX transpiled, every import read as nothing. */
+function dossierData(path) {
+  const nothing = new Proxy(function () {}, {
+    get: (_, key) => (key === Symbol.toPrimitive ? () => "" : nothing),
+    apply: () => nothing,
+    construct: () => nothing,
+  });
+  const exports = {};
+  runInNewContext(
+    ts.transpileModule(readFileSync(new URL(`../${path}`, import.meta.url), "utf8"), {
+      compilerOptions: { module: ts.ModuleKind.CommonJS, jsx: ts.JsxEmit.ReactJSX },
+    }).outputText,
+    { exports, require: () => nothing },
+  );
+  return exports;
+}
+const STUB = dossierData("src/components/world/manager-stub.tsx");
+const DOSSIERS = [
+  ["/managers/rex-loi", STUB.REX_LOI],
+  ["/managers/shuza", STUB.SHUZA],
+  ["/managers/reemu", STUB.REEMU],
+  ["/managers/opus", STUB.OPUS],
+  ["/managers/zeus", STUB.ZEUS],
+  [
+    "/characters/yoake-mamori",
+    { sections: dossierData("src/components/world/yoake-mamori-data.ts").YOAKE_MAMORI_SECTIONS },
+  ],
+  ["/characters/dante", { sections: dossierData("src/components/world/dante-data.ts").DANTE_SECTIONS }],
+];
 import { WORD_PORTAL_ALL, wordPortalHref } from "../src/lib/word-portal-terms.ts";
 import { wordPortalRecord } from "../src/lib/word-portal-text.ts";
 import {
@@ -57,6 +89,15 @@ const SURFACES = [
     ]),
   },
   {
+    name: "/world/ep/01〜05 の次回予告",
+    records: entries(
+      WORLD_EPISODE_NOTES.slice(0, -1).map((episode, index) => [
+        `/world/ep/${episode.no} の次回予告`,
+        [wordPortalRecord(WORLD_EPISODE_NOTES[index + 1].synopsis)[0]],
+      ]),
+    ),
+  },
+  {
     name: "用語集",
     records: entries(
       WORLD_GLOSSARY.map((entry) => [
@@ -78,6 +119,17 @@ const SURFACES = [
     name: "舞台",
     records: entries(
       WORLD_LOCATIONS.map((place) => [`舞台「${place.name}」`, [wordPortalPart("locations", place.text)]]),
+    ),
+  },
+  {
+    name: "資料の本文",
+    records: entries(
+      DOSSIERS.map(([path, profile]) => [
+        `${path} の資料本文`,
+        profile.sections.flatMap((section) =>
+          section.body.map((paragraph) => wordPortalDossierPart(profile.sections, path, paragraph)),
+        ),
+      ]),
     ),
   },
   {
@@ -141,7 +193,7 @@ const lines = [
     ([name, count]) => `| ${name} | ${count}${name.includes("同じ位置") ? "（各）" : ""} |`,
   ),
   "",
-  "| 種類 | 印の数（/world の分: エピソードの記録と各一覧） |",
+  "| 種類 | 印の数（/world/ep/01〜06 のあらすじの分は数えない） |",
   "|---|---|",
   ...Object.entries(kinds).map(([kind, count]) => `| ${KIND[kind]} | ${count} |`),
   "",

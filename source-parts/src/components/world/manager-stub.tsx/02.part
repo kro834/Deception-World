@@ -314,7 +314,12 @@ function ManagerDossier({ profile }: { profile: Profile }) {
               </div>
               <div className="manager-copy-body">
                 {s.body.map((p) => (
-                  <p key={p.slice(0, 24)}>{p}</p>
+                  <p key={p.slice(0, 24)}>
+                    <WordPortalText
+                      parts={wordPortalDossierPart(profile.sections, `/managers/${profile.id}`, p)}
+                      from={wordPortalDossierFrom(`/managers/${profile.id}`, `${profile.name}の資料`)}
+                    />
+                  </p>
                 ))}
               </div>
               {profile.sections.length > 1 || profile.rider ? (
@@ -442,6 +447,3 @@ export const REX_LOI: Profile = {
     calls: ["RIDE IN！", "SPECIAL！", "ROLLOUT！", "Astra Barn！", "VANDAL！"],
     quote: "道を閉ざす物だけを壊しましょう",
     overview: [
-      "ヴァンダールドライバーとスペシャルコアで変身する、物理格闘戦に特化したライダー。アギトやギーツのシステムと関連性を持ち、エクスプリームサーガ・ウルトラにすら迫り得る実力を備える。",
-      "光と闇を循環させる変換炉が終焉の炎『ヒネモス』を生み、正義の志、倒した管理人から回収した力、大気や水などを再錬成して無尽蔵のエネルギーを得る。必要な攻撃へ身体を瞬時に再錬成する性能とレックスの思想から、外敵だけでなく、他の六詠の4人からも最大級の脅威とされる。",
-    ],

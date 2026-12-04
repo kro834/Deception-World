@@ -81,8 +81,17 @@
   outline: none;
 }
 
+/* A dossier underlines its own section links in its accent
+   (main.manager-page.manager-page:not(.is-sovereign) .manager-copy-section a,
+   styles-dossier-*.css); a marked name there keeps the prose's colour and the
+   hairline, as on every other page (batch 2). */
+.wp-term.wp-term.wp-term.wp-term.wp-term {
+  color: inherit;
+  text-decoration: none;
+}
+
 @media (forced-colors: active) {
-  .wp-term {
+  .wp-term.wp-term.wp-term.wp-term.wp-term {
     text-decoration: underline 1px;
   }
 }

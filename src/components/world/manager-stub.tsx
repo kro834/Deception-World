@@ -15,6 +15,9 @@ import { dossierImage, formPickupImage } from "@/lib/dossier-images";
 import { useDialogHistoryDismiss } from "./use-dialog-history-dismiss";
 import { FormSignature } from "./form-signature";
 import { FormArrival, FormGate } from "./form-signature-gate";
+import { WordPortalText } from "@/components/portal/word-portal-text";
+import { wordPortalDossierFrom } from "@/components/portal/word-portal-from";
+import { wordPortalDossierPart } from "@/lib/word-portal-records";
 import {
   formGate,
   measureGateScene,
@@ -760,7 +763,12 @@ function ManagerDossier({ profile }: { profile: Profile }) {
               </div>
               <div className="manager-copy-body">
                 {s.body.map((p) => (
-                  <p key={p.slice(0, 24)}>{p}</p>
+                  <p key={p.slice(0, 24)}>
+                    <WordPortalText
+                      parts={wordPortalDossierPart(profile.sections, `/managers/${profile.id}`, p)}
+                      from={wordPortalDossierFrom(`/managers/${profile.id}`, `${profile.name}の資料`)}
+                    />
+                  </p>
                 ))}
               </div>
               {profile.sections.length > 1 || profile.rider ? (

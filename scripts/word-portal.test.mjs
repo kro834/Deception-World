@@ -866,3 +866,89 @@ test("b4: each teaser prints the next record's ¶1 with that record's ¶1 marks"
     /<p className="ep-next-teaser">\s*<WordPortalText\s+parts=\{wordPortalRecord\(next\.synopsis\)\[0\]\}\s+from=\{wordPortalEpisodeFrom\(page\.no\)\}\s*\/>\s*<\/p>/,
   );
 });
+
+// ---------------------------------------------------------------- batch 2: dossiers (B6)
+import { runInNewContext as runB6 } from "node:vm";
+import ts from "typescript";
+import { wordPortalDossierPart } from "../src/lib/word-portal-records.ts";
+
+/** A dossier module's own data in node: TSX transpiled, every import read as nothing. */
+function dossierData(path) {
+  const nothing = new Proxy(function () {}, {
+    get: (_, key) => (key === Symbol.toPrimitive ? () => "" : nothing),
+    apply: () => nothing,
+    construct: () => nothing,
+  });
+  const exports = {};
+  runB6(
+    ts.transpileModule(read(path), {
+      compilerOptions: { module: ts.ModuleKind.CommonJS, jsx: ts.JsxEmit.ReactJSX },
+    }).outputText,
+    { exports, require: () => nothing },
+  );
+  return exports;
+}
+
+test("b6: each dossier page is one record (never its own person), as the term map says", () => {
+  const stub = dossierData("src/components/world/manager-stub.tsx");
+  const pages = [
+    ["/managers/rex-loi", stub.REX_LOI.sections, "ローア|管理権限|反管理権限"],
+    ["/managers/shuza", stub.SHUZA.sections, "管理権限|《主座》|《欲糸》"],
+    ["/managers/reemu", stub.REEMU.sections, "ディルクルムサーガ"],
+    ["/managers/opus", stub.OPUS.sections, "シュザ"],
+    // R4: wrapped, no mark.
+    ["/managers/zeus", stub.ZEUS.sections, ""],
+    [
+      "/characters/yoake-mamori",
+      dossierData("src/components/world/yoake-mamori-data.ts").YOAKE_MAMORI_SECTIONS,
+      "シュザ",
+    ],
+    ["/characters/dante", dossierData("src/components/world/dante-data.ts").DANTE_SECTIONS, "管理権限|シュザ"],
+  ];
+  const kinds = { person: 0, place: 0, term: 0, form: 0 };
+  for (const [path, sections, expected] of pages) {
+    assert.ok(Array.isArray(sections) && sections.length, `${path}: sections`);
+    const paragraphs = sections.flatMap((section) => section.body);
+    assert.equal(new Set(paragraphs).size, paragraphs.length, `${path}: a paragraph twice`);
+    const marks = paragraphs.flatMap((paragraph) =>
+      wordPortalDossierPart(sections, path, paragraph).marks.filter(Boolean),
+    );
+    // Reading order of the marks (kinds are given in priority, so sort by place).
+    const ordered = paragraphs.flatMap((paragraph) => {
+      const parts = wordPortalDossierPart(sections, path, paragraph);
+      return parts.marks.map((term) => term?.name).filter(Boolean);
+    });
+    assert.equal(ordered.join("|"), expected, path);
+    for (const term of marks) {
+      kinds[term.kind] += 1;
+      assert.notEqual(term.to, path, `${path} marks its own person`);
+    }
+    for (const paragraph of paragraphs) {
+      const before = renderToStaticMarkup(phraseElement(jsx, "p", { children: paragraph }));
+      const after = renderToStaticMarkup(
+        phraseElement(jsx, "p", {
+          children: wordPortalNodes(wordPortalDossierPart(sections, path, paragraph), stubTerm),
+        }),
+      );
+      assert.equal(unwrap(after), before, `${path} ${paragraph.slice(0, 12)}`);
+    }
+  }
+  assert.deepEqual(kinds, { person: 4, place: 0, term: 6, form: 1 });
+});
+
+test("b6: the dossiers render through WordPortalText with their own top bar's label", () => {
+  const stub = read("src/components/world/manager-stub.tsx");
+  assert.match(stub, /fileLabel=\{`\$\{profile\.name\}の資料`\}/);
+  assert.match(
+    stub,
+    /parts=\{wordPortalDossierPart\(profile\.sections, `\/managers\/\$\{profile\.id\}`, p\)\}\s+from=\{wordPortalDossierFrom\(`\/managers\/\$\{profile\.id\}`, `\$\{profile\.name\}の資料`\)\}/,
+  );
+  const yoake = read("src/components/world/yoake-mamori-page.tsx");
+  assert.match(yoake, /fileLabel="夜明護尊の資料"/);
+  assert.match(yoake, /wordPortalDossierFrom\("\/characters\/yoake-mamori", "夜明護尊の資料"\)/);
+  const dante = read("src/components/world/dante-page.tsx");
+  assert.match(dante, /fileLabel="ダンテ／ヴァルグの資料"/);
+  assert.match(dante, /wordPortalDossierFrom\("\/characters\/dante", "ダンテ／ヴァルグの資料"\)/);
+  // /riders/* (one shared renderer, read by idea 5's generator) is not a host.
+  assert.doesNotMatch(read("src/components/world/rider-page.tsx"), /WordPortal/);
+});

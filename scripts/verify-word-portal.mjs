@@ -263,6 +263,25 @@ async function phaseA() {
     );
     assert.deepEqual(marks, { glossary: 5, brief: 3, locations: 5, death: 3, profile: 9 });
   });
+  // The dossiers' sections (B6): rex-loi 3, shuza 3, reemu 1 (a form), opus 1,
+  // zeus 0, yoake-mamori 1, dante 2 = 11.
+  await check("A marks (dossiers)", async () => {
+    const marks = Object.fromEntries(
+      ["rex-loi", "shuza", "reemu", "opus", "zeus", "yoake-mamori", "dante"].map((id) => [
+        id,
+        summary[`dossier-${id}@390`]?.terms,
+      ]),
+    );
+    assert.deepEqual(marks, {
+      "rex-loi": 3,
+      shuza: 3,
+      reemu: 1,
+      opus: 1,
+      zeus: 0,
+      "yoake-mamori": 1,
+      dante: 2,
+    });
+  });
   // The teasers (B4): 12 marks, people 6, places 5, terms 1 — the one term is
   // ネクストピース on /world/ep/03, which prints EP.04 ¶1.
   await check("A marks (teasers)", async () => {
@@ -281,10 +300,11 @@ async function phaseA() {
   // Every mark on every surface is drawn as the batch 1 mark (hairline, the
   // prose's colour, no underline) and is what a press at its middle meets
   // (nothing lies over it: a card's own link, a floating control).
-  const MARK_PAGES = [...new Set(SURFACES.map((surface) => surface.path.split("#")[0]))].filter(
-    // The dossiers' sections are marked from B6.
-    (path) => !/^\/(?:managers|characters)\//.test(path),
-  );
+  // /managers/zeus is wrapped and holds no mark (R4).
+  // A dossier opens on 人物紹介; its sections are the 人物資料 part (#dossier-index).
+  const MARK_PAGES = [...new Set(SURFACES.map((surface) => surface.path.split("#")[0]))]
+    .filter((path) => path !== "/managers/zeus")
+    .map((path) => (/^\/(?:managers|characters)\//.test(path) ? `${path}#dossier-index` : path));
   for (const width of [320, 390, 1440]) {
     const context = await browser.newContext({
       viewport: { width, height: width === 1440 ? 900 : 844 },
@@ -2013,6 +2033,29 @@ async function phaseF() {
     assert.ok(now && Math.abs(now.y - recorded) <= 4, `back on the teaser: ${now?.y} vs ${recorded}`);
   });
 
+  await check("F6 a dossier's section: a person goes to their record, and back to the section", async () => {
+    await fresh(page, `${base}/managers/rex-loi#dossier-index`);
+    await ready(page);
+    const term = page.locator('.manager-copy-body a.wp-term[data-wp-term="roa"]').first();
+    await term.evaluate((node) => node.scrollIntoView({ block: "center", behavior: "instant" }));
+    await page.waitForTimeout(800);
+    const recorded = await goWide(term);
+    await page.waitForURL((url) => url.pathname === "/riders/lore", { timeout: 20000 });
+    await ready(page);
+    const box = await ringCheck("F6");
+    await touch.start(box.x + box.width / 2, box.y + box.height / 2);
+    await page.waitForTimeout(50);
+    await touch.end();
+    await page.waitForURL(
+      (url) => url.pathname === "/managers/rex-loi" && url.hash === "#dossier-index",
+      { timeout: 15000 },
+    );
+    await ready(page);
+    await page.waitForTimeout(1500);
+    const now = await term.boundingBox();
+    assert.ok(now && Math.abs(now.y - recorded) <= 4, `back on the section: ${now?.y} vs ${recorded}`);
+  });
+
   await check("F3 a form goes to the archive opened on it, and the ring leads back", async () => {
     await fresh(page, `${base}/world#episode-notes`);
     await ready(page);
@@ -2126,7 +2169,19 @@ async function densest(page, selector, band) {
 }
 const DENSITY = [
   { name: "world synopsis", path: "/world#episode-notes", selector: ".wa-episode-synopsis", limit: [10, 8] },
-  // Batch 2, B3/B4: measured at 390 and 320 (progress.md), then pinned.
+  // Batch 2, B3/B4/B6: measured at 390 and 320 (progress.md), then pinned.
+  ...["rex-loi", "shuza", "reemu", "opus"].map((id) => ({
+    name: `dossier ${id}`,
+    path: `/managers/${id}#dossier-index`,
+    selector: ".manager-sections",
+    limit: [3, 3],
+  })),
+  ...["yoake-mamori", "dante"].map((id) => ({
+    name: `dossier ${id}`,
+    path: `/characters/${id}#dossier-index`,
+    selector: ".manager-sections",
+    limit: [3, 3],
+  })),
   ...["01", "02", "03", "04"].map((no) => ({
     name: `teaser${no}`,
     path: `/world/ep/${no}`,

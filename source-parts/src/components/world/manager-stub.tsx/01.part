@@ -15,6 +15,9 @@ import { dossierImage, formPickupImage } from "@/lib/dossier-images";
 import { useDialogHistoryDismiss } from "./use-dialog-history-dismiss";
 import { FormSignature } from "./form-signature";
 import { FormArrival, FormGate } from "./form-signature-gate";
+import { WordPortalText } from "@/components/portal/word-portal-text";
+import { wordPortalDossierFrom } from "@/components/portal/word-portal-from";
+import { wordPortalDossierPart } from "@/lib/word-portal-records";
 import {
   formGate,
   measureGateScene,
