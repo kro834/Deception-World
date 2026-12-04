@@ -91,13 +91,15 @@ const original = [
   "../styles-control-optics.css?url",
 ];
 
-const bundleFiles = ["opening-platform", "opening-interface", "site-chrome"];
+const bundleFiles = ["opening-platform", "opening-interface", "inner-interface", "site-chrome"];
 const bundleMembers = (file) =>
   Array.from(read(file).matchAll(/@import "\.\/(.*?)";/g), (match) => match[1]);
 const bundles = Object.fromEntries(bundleFiles.map((name) => [
   `../styles-${name}.css?url`,
   bundleMembers(`src/styles-${name}.css`).map((name) =>
-    name === "styles-interaction-choreography.css" ? `@/${name}?url` : `../${name}?url`,
+    name === "styles-interaction-choreography.css" || name === "styles-inquiry-navigation.css"
+      ? `@/${name}?url`
+      : `../${name}?url`,
   ),
 ]));
 const expand = (hrefs) => hrefs.flatMap((href) => bundles[href] ?? [href]);
@@ -114,7 +116,7 @@ test("non-opening pages share fewer requests with the same CSS cascade and local
   ]) {
     const actual = styles(route);
     assert.deepEqual(expand(actual), original, route);
-    assert.equal(actual.length, original.length - 11, route);
+    assert.equal(actual.length, original.length - 24, route);
     assert.ok(actual.every((href) => !href.includes("fonts.googleapis.com")), route);
   }
 });

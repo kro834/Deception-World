@@ -71,8 +71,19 @@ export function GalleryViewerImage({
   const wasZoomedRef = useRef(false);
   const touchRef = useRef<{ x: number; y: number; at: number } | null>(null);
   const hasSeparateMedium = work.medium !== work.full;
+  // Zoom is only enabled after the fitted candidate loaded. Reuse its exact URL
+  // while detail loads; reserve the standard image for actual failure/retry.
+  const holdFittedFrame =
+    hasSeparateMedium &&
+    zoomed &&
+    attempt === 0 &&
+    (fullStatus === "loading" || (fullStatus === "error" && mediumStatus === "loading"));
   const { showingMedium, waitingForMedium, imageUnavailable, busy, canZoom } =
-    galleryImagePresentation(fullStatus, mediumStatus, hasSeparateMedium);
+    galleryImagePresentation(
+      fullStatus,
+      holdFittedFrame && fullStatus === "loading" ? "ready" : mediumStatus,
+      hasSeparateMedium,
+    );
   const showThumbnail = galleryImageThumbnailVisible(
     fullStatus,
     mediumStatus,
@@ -80,7 +91,8 @@ export function GalleryViewerImage({
     work.preview,
     work.medium,
   );
-  const activeSource = zoomed ? (tiled ? fitSourceRef.current : zoomSource) : work.medium;
+  const zoomTarget = tiled ? fitSourceRef.current : zoomSource;
+  const activeSource = zoomed ? zoomTarget : work.medium;
   const source = fitWidth ? galleryImageRetrySource(activeSource, attempt) : undefined;
   const responsiveSources = (work.fullSrcSet ?? work.srcSet)
     .split(",")
@@ -219,6 +231,9 @@ export function GalleryViewerImage({
           disabled={!canZoom && !zoomed}
           aria-pressed={zoomed}
           onClick={() => {
+            // A changed source remounts the image. Keep the fitted frame from
+            // the first zoom paint rather than waiting for the post-paint effect.
+            if (!zoomed && zoomTarget !== activeSource) setFullStatus("loading");
             setZoomed((current) => !current);
           }}
         >
@@ -310,23 +325,37 @@ export function GalleryViewerImage({
               onError={() => setThumbnailReady(false)}
             />
           )}
-          {hasSeparateMedium && fullStatus !== "ready" && (zoomed || fullStatus === "error") && (
+          {holdFittedFrame && (
             <img
-              key={mediumSource}
-              ref={mediumRef}
               className="gallery-image-preview"
-              data-ready={mediumStatus === "ready"}
-              src={mediumSource}
-              alt={showingMedium ? work.alt : ""}
-              aria-hidden={!showingMedium}
+              data-ready="true"
+              src={fitSourceRef.current}
+              alt={work.alt}
               width={work.width}
               height={work.height}
               decoding="async"
               draggable={false}
-              onLoad={() => setMediumStatus("ready")}
-              onError={() => setMediumStatus("error")}
             />
           )}
+          {hasSeparateMedium &&
+            fullStatus !== "ready" &&
+            (fullStatus === "error" || (zoomed && !holdFittedFrame)) && (
+              <img
+                key={mediumSource}
+                ref={mediumRef}
+                className="gallery-image-preview"
+                data-ready={mediumStatus === "ready"}
+                src={mediumSource}
+                alt={showingMedium ? work.alt : ""}
+                aria-hidden={!showingMedium}
+                width={work.width}
+                height={work.height}
+                decoding="async"
+                draggable={false}
+                onLoad={() => setMediumStatus("ready")}
+                onError={() => setMediumStatus("error")}
+              />
+            )}
           <img
             key={source}
             className="gallery-image-full"

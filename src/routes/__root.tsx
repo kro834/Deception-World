@@ -119,6 +119,7 @@ import fontSubsetsDisplayCss from "../styles-font-subsets-display.css?url";
 import fontSubsetsDreamCss from "../styles-font-subsets-dream.css?url";
 import controlOpticsCss from "../styles-control-optics.css?url";
 import openingInterfaceCss from "../styles-opening-interface.css?url";
+import innerInterfaceCss from "../styles-inner-interface.css?url";
 import siteChromeCss from "../styles-site-chrome.css?url";
 import { compactStylesheetGroups } from "@/lib/compact-stylesheet-groups";
 import rexonanceCallsCss from "../styles-rexonance-calls.css?url";
@@ -527,6 +528,14 @@ export const Route = createRootRoute({
             ] },
           ]
         : [
+            // Continuous run before the independently warmed stage shell.
+            // Its compiled sheet keeps the original cascade and image URLs.
+            { href: innerInterfaceCss, members: [
+              routeTransitionsCss, frostedControlsCss, futureInterfaceCss, nameWordsCss,
+              pickupVisibilityCss, pressFeedbackCss, chromeElevationCss, transitionCinemaCss,
+              rexonanceCallsCss, farFromEntryCss, illusionculumEntryCss, viewportChromeCss,
+              inquiryNavigationCss, stageCss,
+            ] },
             // Starts after stageShellCss so the opening can still warm just the
             // destination shell, without fetching the rest of its styles.
             { href: siteChromeCss, members: [

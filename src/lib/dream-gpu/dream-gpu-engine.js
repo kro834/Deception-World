@@ -845,7 +845,7 @@ function makeTheatre() {
   let outSince = -1e9;
   let visible = false;
   let firstEntrance = true;
-  const io = new IntersectionObserver(
+  const io = typeof IntersectionObserver === "undefined" ? null : new IntersectionObserver(
     (entries) => {
       for (const en of entries) {
         const now = performance.now();
@@ -861,6 +861,21 @@ function makeTheatre() {
     },
     { threshold: [0, 0.25, 0.5] },
   );
+  // Keep the tight, live 40/80px bounds below for rendering. Outside a wider
+  // lead-in neither pass needs synchronous layout on every animation frame.
+  // In Tier A observe the real canvas box, not its drawable fallback child.
+  let proximityTarget = null;
+  let far = false;
+  const proximity = typeof IntersectionObserver === "undefined" ? null : new IntersectionObserver(
+    (entries) => {
+      for (const entry of entries) {
+        if (entry.target === proximityTarget) far = !entry.isIntersecting;
+      }
+    },
+    { rootMargin: "160px 0px" },
+  );
+  const deskIsFar = (canvas = null) =>
+    far && proximityTarget?.isConnected && (!canvas || proximityTarget === canvas);
   // transitions
   const trans = { at: -1e9, kind: 1, dir: 1, el: null };
   const listeners = new Set();
@@ -915,12 +930,16 @@ function makeTheatre() {
     const desk = document.querySelector(DESK);
     if (desk === observed) return;
     if (observed) {
-      io.unobserve(observed);
+      io?.unobserve(observed);
       mo.disconnect();
     }
+    if (proximityTarget) proximity?.unobserve(proximityTarget);
     observed = desk;
+    proximityTarget = desk?.closest("canvas.dream-gpu-desk") ?? desk;
+    far = false; // use live bounds until the replacement's first observation
     if (!desk) return;
-    io.observe(desk);
+    proximity?.observe(proximityTarget);
+    io?.observe(desk);
     mo.observe(desk, { childList: true, subtree: true });
     refresh();
   };
@@ -936,6 +955,7 @@ function makeTheatre() {
   return {
     items,
     listeners,
+    deskIsFar,
     step(dt) {
       const k = 1 - Math.exp(-dt * 9);
       for (const it of items) {
@@ -974,7 +994,8 @@ function makeTheatre() {
     },
     dispose() {
       clearInterval(watch);
-      io.disconnect();
+      io?.disconnect();
+      proximity?.disconnect();
       mo.disconnect();
       stageMo.disconnect();
       clearTimeout(moTimer);
@@ -1113,7 +1134,7 @@ export async function startLamplightOverlay(canvas, { getDeskRect, signal } = {}
       canvas.width = w;
       canvas.height = h;
     }
-    const r = getDeskRect?.();
+    const r = th.deskIsFar() ? null : getDeskRect?.();
     const deskVisible = r && r.bottom > -80 && r.top < innerHeight + 80;
     u.set([w, h, t - start, s, pointer.state.x, pointer.state.y, pointer.state.click, pointer.state.energy]);
     if (deskVisible) u.set([r.left * s, r.top * s, r.width * s, r.height * s], 8);
@@ -1341,6 +1362,9 @@ export async function startDeskStage(canvas, element, { onFail } = {}) {
     if (!start) start = firstAt = t;
     pointer.step(dt, t);
     th.step(dt);
+    // Never gate initial capture / its fallback timeout or stop the overlay.
+    // Capture events and resize invalidations stay live while the desk is away.
+    if (captured && th.deskIsFar(canvas)) return;
     try {
       canvas.updateElementGeometry?.(element);
     } catch {

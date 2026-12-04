@@ -332,17 +332,31 @@ export const TITLE_LOGO_IMAGES: Record<string, ImageSet> = {
 // Width sets are used by the Dream programme only. The screening room keeps
 // the full delivery image for zoom. New files are derived from the supplied
 // masters by scripts/build-card-variants.mjs.
-const dreamPrint = (number: string, width: number, steps: number[]): ImageSet => {
+const dreamPrint = (number: string, width: number, steps: number[] = []): ImageSet => {
   const stem = `/dream-chapter-poster-${number}`;
   return {
     source: `${stem}.jpeg`,
     variants: [
-      { path: `/dream-chapter-poster-thumb-${number}.jpeg`, width: 320 },
+      { path: `/dream-chapter-poster-thumb-${number}.jpeg`, width: number === "09" ? 256 : 320 },
       ...steps.map((step) => ({ path: `${stem}-${step}.webp`, width: step, build: true })),
       { path: `${stem}-delivery.webp`, width },
     ],
   };
 };
+
+// The Gallery already delivers these same uncropped illustrations. Reuse its
+// verified reprints rather than storing or encoding the artwork a second time.
+// The last candidate stays the exact file used in the full-resolution viewer.
+function galleryDreamPrint(number: string, width: number, gallery: string, steps: number[]): ImageSet {
+  const set = dreamPrint(number, width);
+  return {
+    source: set.source,
+    variants: [
+      ...steps.map((step) => ({ path: `/gallery/${gallery}-${step}.webp`, width: step })),
+      set.variants.at(-1)!,
+    ],
+  };
+}
 
 export const DREAM_PROGRAMME_PRINTS: Record<string, ImageSet> = {
   "/dream-chapter-poster-01.jpeg": {
@@ -353,6 +367,8 @@ export const DREAM_PROGRAMME_PRINTS: Record<string, ImageSet> = {
       { path: "/dream-chapter-poster-01-delivery.webp", width: 1126 },
     ],
   },
+  "/dream-chapter-poster-02.jpeg": galleryDreamPrint("02", 1024, "g48", [288, 480, 853]),
+  "/dream-chapter-poster-03.jpeg": galleryDreamPrint("03", 1448, "g54", [288, 480, 900, 1280]),
   "/dream-chapter-poster-04.jpeg": dreamPrint("04", 1448, [768]),
   "/dream-chapter-poster-05.jpeg": {
     source: "/dream-chapter-poster-05.jpeg",
@@ -363,9 +379,17 @@ export const DREAM_PROGRAMME_PRINTS: Record<string, ImageSet> = {
       { path: "/dream-chapter-poster-05-delivery.webp", width: 1448 },
     ],
   },
+  "/dream-chapter-poster-06.jpeg": galleryDreamPrint("06", 1086, "g64", [288, 480, 900, 960]),
+  // g61-853 has a slightly different aspect ratio; keep the original at that density.
+  "/dream-chapter-poster-07.jpeg": galleryDreamPrint("07", 1024, "g61", [288, 480]),
+  "/dream-chapter-poster-08.jpeg": dreamPrint("08", 1086),
+  "/dream-chapter-poster-09.jpeg": dreamPrint("09", 1024),
   "/dream-chapter-poster-10.jpeg": dreamPrint("10", 1280, [768]),
+  "/dream-chapter-poster-11.jpeg": dreamPrint("11", 1280),
+  "/dream-chapter-poster-12.jpeg": dreamPrint("12", 1254),
   "/dream-chapter-poster-13.jpeg": dreamPrint("13", 1280, [768]),
   "/dream-chapter-poster-14.jpeg": dreamPrint("14", 1280, [768]),
+  "/dream-chapter-poster-15.jpeg": dreamPrint("15", 1280),
 };
 export const DREAM_PROGRAMME_LOGO: ImageSet = {
   source: "/dream-chapter-logo.jpeg",

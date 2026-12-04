@@ -32,6 +32,7 @@ import { acquireViewportScrollLock } from "@/lib/viewport-scroll-lock.js";
 import { watchSideMenuSwipeLifecycle } from "@/lib/side-menu-swipe-lifecycle.js";
 import { RELATED_NAV, RIDER_NAV, RIKUEI_NAV } from "./dossier-nav";
 import { launcherTile } from "@/lib/thumbnail-images";
+import { atlasSceneImage } from "@/lib/atlas-scene-image";
 import { LiquidPointerGlow } from "./liquid-rail";
 import { UiVectorIcon } from "./ui-vector-icon";
 import { worldChapterLine } from "./world-chapter-marker";
@@ -206,6 +207,11 @@ const COMMAND_ATLAS_SCENES: Record<string, { title: string; image: string }> = {
   teloboros: { title: "REXONANCE SAGA S-QUASAR", image: "/teloboros-saga/menu.webp" },
   "final-stage": { title: "FINAL STAGE", image: "/final-stage-logo-delivery-640.webp" },
 };
+
+// This badge is a 64px crop; the atlas's other art windows have their own sizes.
+function AtlasSceneBadge({ src }: { src: string }) {
+  return <img {...atlasSceneImage(src)} alt="" decoding="async" />;
+}
 
 // The image is decorative because its link already names the destination.
 // The caller mounts it only for the open dial region.
@@ -1651,7 +1657,7 @@ export function SideMenuLayer({
           aria-labelledby="command-atlas-tab-sections"
         >
           <figure className="command-atlas-scene">
-            {isOpen ? <img src={atlasScene.image} alt="" decoding="async" /> : null}
+            {isOpen ? <AtlasSceneBadge src={atlasScene.image} /> : null}
             <figcaption>{atlasScene.title}</figcaption>
           </figure>
           <p>このページ</p>

@@ -112,3 +112,23 @@ test("a distinct existing thumbnail fills the fit-view gap while the display ima
     /className="gallery-image-preview"\s+data-ready=\{thumbnailReady\}\s+src=\{work\.preview\}[\s\S]*?aria-hidden="true"[\s\S]*?onLoad=\{\(\) => setThumbnailReady\(true\)\}/,
   );
 });
+
+test("zoom reuses the last successful fit while reserving the standard request for recovery", () => {
+  const source = readFileSync(
+    new URL("../src/components/gallery/gallery-viewer-image.tsx", import.meta.url),
+    "utf8",
+  );
+  // Preserve the browser-selected URL of the successful fit, not
+  // just the fitted <img>'s medium fallback src attribute.
+  assert.match(source, /if \(!zoomed\) fitSourceRef\.current = loaded \|\| work\.medium/);
+  assert.match(source, /if \(!zoomed && zoomTarget !== activeSource\) setFullStatus\("loading"\)/);
+  assert.match(
+    source,
+    /const holdFittedFrame =[\s\S]*?zoomed &&\s*attempt === 0 &&\s*\(fullStatus === "loading" \|\| \(fullStatus === "error" && mediumStatus === "loading"\)\)/,
+  );
+  assert.match(source, /\{holdFittedFrame && \(\s*<img[\s\S]*?src=\{fitSourceRef\.current\}/);
+  assert.match(
+    source,
+    /\(fullStatus === "error" \|\| \(zoomed && !holdFittedFrame\)\) && \([\s\S]*?src=\{mediumSource\}/,
+  );
+});

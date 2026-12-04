@@ -1,4 +1,5 @@
 import { useId, useRef, useState, type CSSProperties } from "react";
+import { autoSizedImageRef } from "@/lib/auto-sized-image";
 import { GALLERY_ARTWORKS } from "@/components/gallery/gallery-data";
 import {
   exhibitionBrowsePage,
@@ -7,6 +8,10 @@ import {
 } from "./exhibition-artwork-browse";
 
 const PAGE_SIZE = 12;
+// Only the shelf is responsive. Keep the formerly fixed 480px thumbnail as
+// the high-DPI ceiling; the original opening and the 3D texture stay separate.
+const SHELF_SIZES = "auto, (max-width: 620px) 50vw, (max-width: 950px) 34vw, 25vw";
+const shelfImageRef = autoSizedImageRef(SHELF_SIZES);
 
 function ArtworkFormatFrame({ width, height }: { width: number; height: number }) {
   const ratio = width / height;
@@ -183,7 +188,10 @@ export function ExhibitionArtworkBrowser({
               >
                 <span className="exhibition-shelf-image">
                   <img
+                    ref={shelfImageRef}
                     src={artwork.thumb}
+                    srcSet={`${artwork.preview} 288w, ${artwork.thumb} 480w`}
+                    sizes={SHELF_SIZES}
                     width={artwork.width}
                     height={artwork.height}
                     alt=""
