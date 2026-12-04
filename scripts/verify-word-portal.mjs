@@ -165,6 +165,13 @@ async function readSurface(page, selector) {
   await page.evaluate(async (selector) => {
     for (const details of document.querySelectorAll("#ep-story details, details.wa-profile"))
       details.open = true;
+    // A glossary card the reader has seen skips its paint once it is off
+    // screen (styles-world-common.css: content-visibility: auto while the
+    // page has no :target), and innerText of a skipped card is "" in both
+    // engines. The read wants every card's words wherever the page stands,
+    // so the cards take the sheet's own switch (2026-12-04: a WebKit record
+    // at 320 read the two cards seen on arrival as empty).
+    for (const card of document.querySelectorAll(".wa-glossary > div")) card.dataset.cv = "off";
     await document.fonts.ready;
     await new Promise((resolve) => {
       let last = "";
