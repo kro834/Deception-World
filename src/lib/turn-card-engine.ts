@@ -106,6 +106,15 @@ export const KF_PART_LIT: Frames = [
   { opacity: 1, offset: 0.58 },
   { opacity: 1, offset: 1 },
 ];
+/* The 六詠 ring's track lights behind the pages: a stretch of it once the
+   portrait at its far end has stood up (and goes dark, on the way back,
+   just before that portrait stands up again). */
+export const KF_TRACK_LIT: Frames = [
+  { opacity: 0, offset: 0 },
+  { opacity: 0, offset: 0.5 },
+  { opacity: 1, offset: 0.62 },
+  { opacity: 1, offset: 1 },
+];
 /* Reduced motion: the two faces cross-fade, no 3D. */
 export const KF_FADE_OUT: Frames = [{ opacity: 1 }, { opacity: 0 }];
 export const KF_FADE_IN: Frames = [{ opacity: 0 }, { opacity: 1 }];
@@ -124,6 +133,7 @@ export const TURN_KEYFRAMES = {
   KF_NAME_TO,
   KF_PART_DIM,
   KF_PART_LIT,
+  KF_TRACK_LIT,
   KF_FADE_OUT,
   KF_FADE_IN,
 };
@@ -361,6 +371,24 @@ export function warmTurnCards() {
   }
 }
 
+/** The lit track's stretches in a turn's groups, each with the place in the
+    turn of the portrait it follows. A stretch whose portrait is not in the
+    turn (off screen) is left out: like that portrait, it changes with the
+    side, at the end. */
+function trackSegments(turn: Turn) {
+  const out: [HTMLElement, number][] = [];
+  for (const root of turn.roots) {
+    for (const segment of root.querySelectorAll<HTMLElement>("[data-turn-seg]")) {
+      const key = segment.dataset.turnSeg;
+      const index = turn.cards.findIndex(
+        (entry) => entry.card.dataset.turnCard === key && root.contains(entry.holder),
+      );
+      if (index >= 0) out.push([segment, index]);
+    }
+  }
+  return out;
+}
+
 function animate(
   list: Animation[],
   element: Element | null,
@@ -396,6 +424,9 @@ function build(turn: Turn, paused: boolean) {
         animate(list, forward ? entry.nameRider : entry.nameHuman, KF_FADE_IN, timing);
       }
     }
+    for (const [segment] of trackSegments(turn)) {
+      animate(list, segment, forward ? KF_FADE_IN : KF_FADE_OUT, timing);
+    }
   } else {
     turn.total = TURN_MS + Math.max(0, turn.cards.length - 1) * TURN_STAGGER_MS;
     // Read every crop while the page's style is still clean (one cheap
@@ -404,15 +435,16 @@ function build(turn: Turn, paused: boolean) {
     const pending = turn.cards.filter((entry) => !fill(entry));
     for (const entry of turn.cards) entry.holder.setAttribute("data-turn-live", "turn");
     for (const entry of pending) fill(entry);
+    const timingAt = (index: number): KeyframeAnimationOptions => ({
+      duration: TURN_MS,
+      delay: index * TURN_STAGGER_MS,
+      endDelay: (turn.cards.length - 1 - index) * TURN_STAGGER_MS,
+      easing: TURN_EASING,
+      fill: "both",
+      direction: forward ? "normal" : "reverse",
+    });
     turn.cards.forEach((entry, index) => {
-      const timing: KeyframeAnimationOptions = {
-        duration: TURN_MS,
-        delay: index * TURN_STAGGER_MS,
-        endDelay: (turn.cards.length - 1 - index) * TURN_STAGGER_MS,
-        easing: TURN_EASING,
-        fill: "both",
-        direction: forward ? "normal" : "reverse",
-      };
+      const timing = timingAt(index);
       animate(list, entry.leaf, KF_LEAF, timing);
       animate(list, entry.faceFront, KF_FACE_FRONT, timing);
       animate(list, entry.faceBack, KF_FACE_BACK, timing);
@@ -431,6 +463,9 @@ function build(turn: Turn, paused: boolean) {
         animate(list, entry.nameRider, KF_NAME_TO, timing);
       }
     });
+    for (const [segment, index] of trackSegments(turn)) {
+      animate(list, segment, KF_TRACK_LIT, timingAt(index));
+    }
   }
   if (paused) for (const animation of list) animation.pause();
 }

@@ -372,3 +372,140 @@ test("the 六詠 files open on the side's part from dossier-orbit alone; the rea
   assert.doesNotMatch(reader, /cast-side|CastSide|turn-card/);
   assert.match(read("src/components/world/lejas-page.tsx"), /<DossierReader name="レジャス" forms\s*\/>/);
 });
+
+// Owner (2026-12-03): 「案３と案５を実装して」 (案５) — the approved picture's lit
+// track (the prototype's ring-rider.png): on the rider side the 六詠 ring's
+// own track is lit; a turn lights it from I, one stretch after another.
+test("the 六詠 ring's lit track: six arcs on the ring's own track, opacity only, under the portraits", async () => {
+  const { TURN_TRACK_SEGMENTS, TURN_TRACK_STOPS, turnTrackPoint } = await import("../src/lib/turn-track.ts");
+  const near = (a, b, label) => assert.ok(Math.abs(a - b) < 0.02, `${label}: ${a} vs ${b}`);
+
+  // A stretch ends at the next portrait and takes its timing; the last
+  // (VI → I) takes VI's.
+  assert.deepEqual(
+    TURN_TRACK_SEGMENTS.map((segment) => segment.card),
+    [...CAST_SIDE_RING_ORDER, CAST_SIDE_RING_ORDER.at(-1)],
+  );
+  // The portraits' places are the ring sheet's own.
+  const ring = read("src/styles-ring-world.css");
+  const places = [...ring.matchAll(/\.signal-array\n {2}> :nth-child\((\d)\) \{\n {2}--ring-x: (-?[\d.]+);\n {2}--ring-y: (-?[\d.]+);\n\}/g)];
+  assert.deepEqual(places.map((m) => m[1]), ["2", "3", "4", "5", "6"]);
+  for (const [, child, x, y] of places) {
+    const point = turnTrackPoint(Number(child) - 1);
+    near(point.x, Number(x), `portrait ${child} x`);
+    near(point.y, Number(y), `portrait ${child} y`);
+  }
+
+  TURN_TRACK_SEGMENTS.forEach((segment, k) => {
+    // From the stretch's own box back to the track's box (percent of it).
+    const x = (percent) => segment.left + (percent / 100) * segment.width;
+    const y = (percent) => segment.top + (percent / 100) * segment.height;
+    // Its ellipse is the track's (centre 50 50, radii 50 50) …
+    near(x(segment.cx), 50, `${k}: cx`);
+    near(y(segment.cy), 50, `${k}: cy`);
+    near((segment.rx / 100) * segment.width, 50, `${k}: rx`);
+    near((segment.ry / 100) * segment.height, 50, `${k}: ry`);
+    // … and its gradient runs between the track's corners: one gradient.
+    near(x(segment.x1), 0, `${k}: x1`);
+    near(y(segment.y1), 0, `${k}: y1`);
+    near(x(segment.x2), 100, `${k}: x2`);
+    near(y(segment.y2), 100, `${k}: y2`);
+    // The box holds its own 60° of the track and nothing of the rest.
+    for (let degree = 0; degree < 360; degree += 1) {
+      const angle = (degree * Math.PI) / 180;
+      const px = 50 + 50 * Math.sin(angle);
+      const py = 50 - 50 * Math.cos(angle);
+      const inside =
+        px > segment.left - 0.02 &&
+        px < segment.left + segment.width + 0.02 &&
+        py > segment.top - 0.02 &&
+        py < segment.top + segment.height + 0.02;
+      // I (0°) is also the end of the last stretch.
+      const own = (degree >= k * 60 && degree <= (k + 1) * 60) || (k === 5 && degree === 0);
+      assert.equal(inside, own, `stretch ${k} at ${degree}°`);
+    }
+  });
+  // Where two neighbours part: one straight line through their joint, up and
+  // down through I and IV, level through the other four. The box has no room
+  // for the glow on those two sides.
+  assert.deepEqual(
+    TURN_TRACK_SEGMENTS.map((segment) => segment.meets.join("+")),
+    ["left+bottom", "top+bottom", "top+left", "right+top", "bottom+top", "bottom+right"],
+  );
+  // So every point of the track's band (the line and its glow: within 5.5 px
+  // of a ring of 104 px at the least, under 5.5% of the radius) lies in one
+  // stretch's box and in no other: nothing shows twice, nothing is left out.
+  // In the track's own percent, where the ellipse is a circle of radius 50;
+  // the pad is 7 px of that smallest ring (3.4), and of the widest (1.4).
+  for (const pad of [3.4, 1.4]) {
+    const boxes = TURN_TRACK_SEGMENTS.map((segment) => {
+      const room = (side) => (segment.meets.includes(side) ? 0 : pad);
+      return {
+        x0: segment.left - room("left"),
+        x1: segment.left + segment.width + room("right"),
+        y0: segment.top - room("top"),
+        y1: segment.top + segment.height + room("bottom"),
+      };
+    });
+    for (let step = 0; step < 1440; step += 1) {
+      // A quarter of a degree, kept off the lines themselves.
+      const angle = ((step + 0.37) * Math.PI) / 720;
+      for (const radius of [50 - 2.7 * (pad / 3.4), 50, 50 + 2.7 * (pad / 3.4)]) {
+        const px = 50 + radius * Math.sin(angle);
+        const py = 50 - radius * Math.cos(angle);
+        const holders = boxes.filter((box) => px > box.x0 && px < box.x1 && py > box.y0 && py < box.y1).length;
+        assert.equal(holders, 1, `the band at ${((step + 0.37) / 4).toFixed(2)}°, radius ${radius.toFixed(1)}, pad ${pad}`);
+      }
+    }
+  }
+  // Nothing red, and the picture's four stops.
+  assert.deepEqual(
+    TURN_TRACK_STOPS.map((stop) => `${stop.offset} ${stop.color}`),
+    ["0 #fff3c8", "0.35 #f0d78a", "0.7 #9fe6ff", "1 #ff8fd8"],
+  );
+
+  // Markup: before the edges, hidden from assistive technology, no text, no
+  // viewBox (WebKit paints a gradient stroke's last stop only under
+  // non-scaling-stroke) and no filter.
+  const edges = read("src/components/turn-card/turn-edges.tsx");
+  assert.match(edges, /<div className="turn-track" aria-hidden="true">/);
+  assert.match(edges, /<CastTurnTrack group=\{group\} \/>\n {6}<div className="turn-edges" data-turn-edges=\{group\} ref=\{ref\}>/);
+  assert.match(edges, /className="turn-track-seg"\n\s+data-turn-seg=\{segment\.card\}/);
+  assert.match(edges, /gradientUnits="userSpaceOnUse"/);
+  assert.match(edges, /\[`--turn-track-pad-\$\{segment\.meets\[0\]\}` as string\]: "0px",\n\s+\[`--turn-track-pad-\$\{segment\.meets\[1\]\}` as string\]: "0px",/);
+  assert.doesNotMatch(edges, /vectorEffect|viewBox|filter|<text|<title/);
+
+  // Engine: a stretch lights only once its portrait has stood up, follows
+  // that portrait's place in the turn, and fades with the faces under
+  // reduced motion. A stretch whose portrait is not in the turn is left out.
+  const engine = read("src/lib/turn-card-engine.ts");
+  assert.match(
+    engine,
+    /export const KF_TRACK_LIT: Frames = \[\n {2}\{ opacity: 0, offset: 0 \},\n {2}\{ opacity: 0, offset: 0\.5 \},\n {2}\{ opacity: 1, offset: 0\.62 \},\n {2}\{ opacity: 1, offset: 1 \},\n\];/,
+  );
+  assert.match(engine, /animate\(list, segment, KF_TRACK_LIT, timingAt\(index\)\);/);
+  assert.match(engine, /animate\(list, segment, forward \? KF_FADE_IN : KF_FADE_OUT, timing\);/);
+  assert.match(engine, /if \(index >= 0\) out\.push\(\[segment, index\]\);/);
+
+  // Stylesheet: the ring alone keeps the two layers below its portraits (the
+  // re-dive section shares .signal-array); the track's line stays where it
+  // is; the side picks the rest state; nothing here blurs, moves or flashes.
+  const css = read("src/styles-turn-card.css").replace(/\/\*[\s\S]*?\*\//g, "");
+  assert.equal(css.match(/isolation:/g)?.length, 1);
+  const track = css.slice(css.indexOf("#manager-archive .manager-archive-panel.is-managers .signal-array {\n  isolation"));
+  assert.match(track, /^#manager-archive \.manager-archive-panel\.is-managers \.signal-array \{\n {2}isolation: isolate;\n\}/);
+  assert.match(track, /\.signal-array::before \{\n {2}z-index: -2;\n\}/);
+  assert.match(track, /\.signal-array > \.turn-track \{\n {2}position: absolute;\n {2}z-index: -1;\n {2}inset: calc\(12% \+ 0\.75px\);\n {2}margin: 0;\n {2}pointer-events: none;\n\}/);
+  assert.match(track, /top: calc\(var\(--tc-cy\) - var\(--tc-ry\) \+ 0\.75px\);\n {4}left: calc\(50% - var\(--tc-rx\) \+ 0\.75px\);\n {4}width: calc\(2 \* var\(--tc-rx\) - 1\.5px\);\n {4}height: calc\(2 \* var\(--tc-ry\) - 1\.5px\);/);
+  assert.match(track, /\.turn-track-seg \{[^}]*overflow: hidden;\n {2}opacity: 0;\n\}/);
+  assert.match(track, /html\[data-side="rider"\] \.turn-track-seg \{\n {2}opacity: 1;\n\}/);
+  assert.match(track, /\.turn-track-seg \{\n {2}--turn-track-pad: 7px;\n {2}--turn-track-pad-top: var\(--turn-track-pad\);\n {2}--turn-track-pad-right: var\(--turn-track-pad\);\n {2}--turn-track-pad-bottom: var\(--turn-track-pad\);\n {2}--turn-track-pad-left: var\(--turn-track-pad\);/);
+  assert.match(track, /top: calc\(var\(--turn-track-top\) - var\(--turn-track-pad-top\)\);\n {2}left: calc\(var\(--turn-track-left\) - var\(--turn-track-pad-left\)\);\n {2}width: calc\(var\(--turn-track-width\) \+ var\(--turn-track-pad-left\) \+ var\(--turn-track-pad-right\)\);\n {2}height: calc\(var\(--turn-track-height\) \+ var\(--turn-track-pad-top\) \+ var\(--turn-track-pad-bottom\)\);/);
+  assert.match(track, /\.turn-track-seg > svg \{\n {2}position: absolute;\n {2}top: var\(--turn-track-pad-top\);\n {2}left: var\(--turn-track-pad-left\);\n {2}display: block;\n {2}width: calc\(100% - var\(--turn-track-pad-left\) - var\(--turn-track-pad-right\)\);\n {2}height: calc\(100% - var\(--turn-track-pad-top\) - var\(--turn-track-pad-bottom\)\);\n {2}overflow: visible;\n\}/);
+  assert.doesNotMatch(track, /filter|blur|transition|animation|box-shadow|vector-effect|clip-path|mask/);
+  // The glow fits the pad that the stretch's box adds round its arc.
+  const pad = Number(track.match(/--turn-track-pad: (\d+)px;/)[1]);
+  const widths = [...track.matchAll(/stroke-width: ([\d.]+)px;/g)].map((m) => Number(m[1]));
+  assert.deepEqual(widths, [11, 7.5, 4.6, 1.8]);
+  assert.ok(Math.max(...widths) / 2 + 1 <= pad);
+});

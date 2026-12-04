@@ -18,9 +18,19 @@
  * shape, reduced motion and economy, the wrist detector with synthetic
  * devicemotion events (iOS permission refused and granted), WebKit's round
  * crop mid-turn, and the site's picture-comment marks on the ring (every
- * person's picture marked beside its edge, none on the phone ring). Fails on
- * any console error and on horizontal overflow. The wrist is not verified on
- * a real phone here.
+ * person's picture marked beside its edge, none on the phone ring), and
+ * the 六詠 ring's lit track ("arc": the six arcs on the track's own line,
+ * lit on the rider side only, painted under the portraits, seals and name
+ * plates, lighting from I as each portrait stands up, opacity only; two
+ * neighbouring arcs end on one line through their joint, so no pixel of the
+ * track is lit twice and none is left out). Fails on any console error and
+ * on horizontal overflow. The wrist is not verified on a real phone here.
+ *
+ *   BASE_REF_URL=http://127.0.0.1:8971 … also compares the ring with another
+ *   build's (main's): the person side must be the same picture, and the
+ *   rider side may differ along the track only ("arc" section). Chrome
+ *   draws a face in one of two ways from load to load of one build; a
+ *   difference of that kind alone asks for another pair of loads.
  */
 import { mkdirSync } from "node:fs";
 import { join } from "node:path";
@@ -28,6 +38,7 @@ import { chromium, webkit } from "playwright";
 import sharp from "sharp";
 
 const base = (process.env.BASE_URL || "http://127.0.0.1:8943").replace(/\/$/, "");
+const refBase = (process.env.BASE_REF_URL || "").replace(/\/$/, "");
 const engine = process.env.PW_ENGINE === "webkit" ? "webkit" : "chromium";
 const captureDir = process.env.CAPTURE_DIR || "";
 const only = (process.env.CAST_TURN_SECTIONS || "").split(",").filter(Boolean);
@@ -82,7 +93,7 @@ function INIT({ side, economy, permission }) {
   } catch {
     /* storage blocked */
   }
-  const TURN = "[data-turn-card], .turn-3d, .turn-lit, .turn-name, [data-turn-part], [data-turn-rest]";
+  const TURN = "[data-turn-card], .turn-3d, .turn-lit, .turn-name, [data-turn-part], [data-turn-rest], .turn-track-seg";
   window.__turnAnimates = 0;
   const animate = Element.prototype.animate;
   Element.prototype.animate = function (frames, options) {
@@ -138,7 +149,7 @@ async function context(profileName, options = {}) {
   return ctx;
 }
 
-async function open(ctx, route, label, { blockScripts = false } = {}) {
+async function open(ctx, route, label, { blockScripts = false, origin = base } = {}) {
   const page = await ctx.newPage();
   const errors = [];
   page.on("console", (message) => {
@@ -153,7 +164,7 @@ async function open(ctx, route, label, { blockScripts = false } = {}) {
   page.__errors = errors;
   page.__label = label;
   if (blockScripts) await page.route(/\/assets\/.*\.js(\?.*)?$/, (r) => r.abort());
-  await page.goto(base + route, { waitUntil: "load" });
+  await page.goto(origin + route, { waitUntil: "load" });
   if (!blockScripts) await hydrated(page);
   return page;
 }
@@ -210,7 +221,7 @@ const turnAnimations = (page) =>
         if (animation instanceof CSSAnimation || animation instanceof CSSTransition) return false;
         return (
           target instanceof Element &&
-          (target.closest(".turn-3d, .turn-lit, [data-turn-part], [data-turn-rest], .turn-name") ||
+          (target.closest(".turn-3d, .turn-lit, [data-turn-part], [data-turn-rest], .turn-name, .turn-track-seg") ||
             target.matches(".signal-array > .signal > img, .signal-array > .signal > b"))
         );
       }).length,
@@ -274,11 +285,11 @@ async function holdTurn(page, time) {
 }
 
 // The engine's WAAPI animations (not the page's CSS animations, some of
-// which are scroll-driven).
+// which are scroll-driven): a live card's parts and the ring's lit track.
 const seek = (page, time) =>
   page.evaluate((t) => {
     const isTurn = (a, el) =>
-      el instanceof Element && el.closest("[data-turn-live]") && !(a instanceof CSSAnimation) && !(a instanceof CSSTransition);
+      el instanceof Element && el.closest("[data-turn-live], .turn-track-seg") && !(a instanceof CSSAnimation) && !(a instanceof CSSTransition);
     for (const animation of document.getAnimations()) {
       const target = animation.effect?.target;
       if (isTurn(animation, target)) {
@@ -291,7 +302,7 @@ const seek = (page, time) =>
 const resume = (page) =>
   page.evaluate(() => {
     const isTurn = (a, el) =>
-      el instanceof Element && el.closest("[data-turn-live]") && !(a instanceof CSSAnimation) && !(a instanceof CSSTransition);
+      el instanceof Element && el.closest("[data-turn-live], .turn-track-seg") && !(a instanceof CSSAnimation) && !(a instanceof CSSTransition);
     for (const animation of document.getAnimations()) {
       const target = animation.effect?.target;
       if (isTurn(animation, target)) animation.play();
@@ -500,9 +511,10 @@ async function sectionActivate(profileName) {
   await page.waitForTimeout(1700);
   const side = (await sideOf(page)).attr;
   const made = (await page.evaluate(() => window.__turnAnimates)) - start;
-  const perTurn = await page.evaluate(() => document.querySelectorAll(".signal-array [data-turn-card]").length);
+  // Eleven per card at most, and one per stretch of the ring's lit track.
+  const perTurn = await page.evaluate(() => document.querySelectorAll(".signal-array [data-turn-card]").length * 11 + document.querySelectorAll(".signal-array .turn-track-seg").length);
   expect(side === expected, `activate ${profileName}: a second press within a second does nothing`, `side ${side}`);
-  expect(made > 0 && made <= perTurn * 11, `activate ${profileName}: one turn's animations only`, `made ${made}`);
+  expect(made > 0 && made <= perTurn, `activate ${profileName}: one turn's animations only`, `made ${made}`);
   const pressed = await page.evaluate(() => [...document.querySelectorAll("[data-turn-edge]")].map((e) => e.getAttribute("aria-pressed")));
   expect(pressed.every((p) => p === String(expected === "rider")), `activate ${profileName}: the edges report the side`, pressed.join(","));
   const names = await page.evaluate(() =>
@@ -537,7 +549,7 @@ async function sectionPixel(profileName, scope, route, name) {
   await holdTurn(page, 0);
   await page.waitForTimeout(250);
   const atZero = await Promise.all(boxes.map((box) => clip(page, box)));
-  const total = await page.evaluate(() => Math.max(...document.getAnimations().filter((a) => !(a instanceof CSSAnimation) && !(a instanceof CSSTransition) && a.effect?.target?.closest?.("[data-turn-live]")).map((a) => a.effect.getComputedTiming().endTime)));
+  const total = await page.evaluate(() => Math.max(...document.getAnimations().filter((a) => !(a instanceof CSSAnimation) && !(a instanceof CSSTransition) && a.effect?.target?.closest?.("[data-turn-live], .turn-track-seg")).map((a) => a.effect.getComputedTiming().endTime)));
   await seek(page, total);
   await page.waitForTimeout(250);
   const atEnd = await Promise.all(boxes.map((box) => clip(page, box)));
@@ -611,7 +623,7 @@ async function sectionFlash(profileName) {
     return { x: Math.round(b.x), y: Math.round(top), width: Math.round(b.width), height: Math.round(Math.min(b.bottom, innerHeight) - top) };
   });
   await holdTurn(page, 0);
-  const total = await page.evaluate(() => Math.max(...document.getAnimations().filter((a) => !(a instanceof CSSAnimation) && !(a instanceof CSSTransition) && a.effect?.target?.closest?.("[data-turn-live]")).map((a) => a.effect.getComputedTiming().endTime)));
+  const total = await page.evaluate(() => Math.max(...document.getAnimations().filter((a) => !(a instanceof CSSAnimation) && !(a instanceof CSSTransition) && a.effect?.target?.closest?.("[data-turn-live], .turn-track-seg")).map((a) => a.effect.getComputedTiming().endTime)));
   const frames = [];
   for (let t = 0; t <= total; t += 1000 / 30) {
     await seek(page, t);
@@ -917,7 +929,7 @@ async function sectionReduce() {
   await page.evaluate(() => document.querySelector("[data-turn-edge]")?.click());
   await page.waitForFunction(() => document.querySelector("[data-turn-live]"), null, { timeout: 3000 }).catch(() => {});
   const animations = await page.evaluate(() =>
-    document.getAnimations().filter((a) => !(a instanceof CSSAnimation) && !(a instanceof CSSTransition) && a.effect?.target?.closest?.("[data-turn-live]")).map((a) => ({
+    document.getAnimations().filter((a) => !(a instanceof CSSAnimation) && !(a instanceof CSSTransition) && a.effect?.target?.closest?.("[data-turn-live], .turn-track-seg")).map((a) => ({
       props: [...new Set(a.effect.getKeyframes().flatMap((k) => Object.keys(k).filter((p) => !["offset", "easing", "composite", "computedOffset"].includes(p))))],
       duration: a.effect.getComputedTiming().duration,
     })),
@@ -1606,6 +1618,499 @@ async function sectionMarks(profileName, marked) {
   await ctx.close();
 }
 
+/* ------------------------------------------------ the ring's lit track */
+/* Owner (2026-12-03): 「案３と案５を実装して」 (案５; the approved picture is the
+   prototype's ring-rider.png): on the rider side the 六詠 ring's own track
+   is lit, and a turn lights it from I as each portrait stands up. */
+const RING = "#manager-archive .manager-archive-panel.is-managers .signal-array";
+
+/** The lit track as laid out (page px): the ring's own track box, each
+    stretch's box, opacity, ellipse and gradient ends, and where the
+    portraits, their seals and their name plates are. */
+const trackLayout = (page) =>
+  page.evaluate((sel) => {
+    const array = document.querySelector(sel);
+    const rect = (el) => {
+      const b = el.getBoundingClientRect();
+      return { x: b.x, y: b.y, w: b.width, h: b.height };
+    };
+    const a = rect(array);
+    const before = getComputedStyle(array, "::before");
+    const holder = array.querySelector(":scope > .turn-track");
+    const part = (el, name) => parseFloat(el.getAttribute(name)) / 100;
+    const shown = (el) => getComputedStyle(el).visibility !== "hidden" && Number(getComputedStyle(el).opacity) > 0;
+    return {
+      array: a,
+      isolation: getComputedStyle(array).isolation,
+      track: {
+        x: a.x + parseFloat(before.left),
+        y: a.y + parseFloat(before.top),
+        w: parseFloat(before.width),
+        h: parseFloat(before.height),
+        line: parseFloat(before.borderTopWidth),
+        z: before.zIndex,
+      },
+      order: [...array.children].map((child) => child.className.split(" ")[0]),
+      holder: holder
+        ? { z: getComputedStyle(holder).zIndex, hidden: holder.getAttribute("aria-hidden"), text: holder.textContent, events: getComputedStyle(holder).pointerEvents }
+        : null,
+      segments: [...(holder?.children ?? [])].map((seg) => {
+        const svg = seg.querySelector("svg");
+        const s = rect(svg);
+        const ellipses = [...svg.querySelectorAll("ellipse")];
+        const gradient = svg.querySelector("linearGradient");
+        return {
+          card: seg.getAttribute("data-turn-seg"),
+          opacity: getComputedStyle(seg).opacity,
+          filter: getComputedStyle(seg).filter,
+          box: rect(seg),
+          cx: s.x + part(ellipses[0], "cx") * s.w,
+          cy: s.y + part(ellipses[0], "cy") * s.h,
+          rx: part(ellipses[0], "rx") * s.w,
+          ry: part(ellipses[0], "ry") * s.h,
+          x1: s.x + part(gradient, "x1") * s.w,
+          y1: s.y + part(gradient, "y1") * s.h,
+          x2: s.x + part(gradient, "x2") * s.w,
+          y2: s.y + part(gradient, "y2") * s.h,
+          painted: ellipses.length === 4 && ellipses.every((e) => getComputedStyle(e).stroke.includes(`#${gradient.id}`) && getComputedStyle(e).fill === "none"),
+          widest: Math.max(...ellipses.map((e) => parseFloat(getComputedStyle(e).strokeWidth))),
+          // The room round the arc on each side of the stretch's box
+          // (top, right, bottom, left).
+          pads: [s.y - rect(seg).y, rect(seg).x + rect(seg).w - s.x - s.w, rect(seg).y + rect(seg).h - s.y - s.h, s.x - rect(seg).x].map((v) => Math.round(v * 100) / 100),
+        };
+      }),
+      ids: [...array.querySelectorAll(".turn-track linearGradient")].map((g) => g.id),
+      portraits: [...array.querySelectorAll(":scope > .signal")].map(rect),
+      seals: [...array.querySelectorAll(":scope > .signal > span")].filter(shown).map(rect),
+      plates: [...array.querySelectorAll(":scope > .signal > b")].filter(shown).map(rect),
+    };
+  }, RING);
+
+/** A capture as raw pixels. */
+async function raw(buffer) {
+  const { data, info } = await sharp(buffer).removeAlpha().raw().toBuffer({ resolveWithObject: true });
+  return { data, width: info.width, height: info.height };
+}
+
+/** The pixels of two captures of one region that differ (any channel by
+    more than `limit` of 255), as [x, y, by how much] triples; null if the
+    sizes differ. */
+async function changedPixels(a, b, limit = 8) {
+  const [p, q] = await Promise.all([raw(a), raw(b)]);
+  if (p.width !== q.width || p.height !== q.height) return null;
+  const out = [];
+  for (let i = 0, n = 0; i < p.data.length; i += 3, n += 1) {
+    const by = Math.max(Math.abs(p.data[i] - q.data[i]), Math.abs(p.data[i + 1] - q.data[i + 1]), Math.abs(p.data[i + 2] - q.data[i + 2]));
+    if (by > limit) out.push([n % p.width, Math.floor(n / p.width), by]);
+  }
+  return out;
+}
+
+const still = (page, selector) => page.locator(selector).screenshot({ animations: "disabled" });
+
+async function sectionArcRest(profileName, side) {
+  const label = `arc rest ${side} ${profileName}`;
+  const ctx = await context(profileName, { side });
+  const page = await open(ctx, "/world", label);
+  await toRing(page);
+  const layout = await trackLayout(page);
+  const { track, segments } = layout;
+  expect(layout.order.join() === "signal,signal,signal,signal,signal,signal,turn-track,turn-edges", `${label}: the track comes after the six portraits, before the edges`, layout.order.join());
+  expect(layout.holder?.hidden === "true" && layout.holder.text === "" && layout.holder.events === "none", `${label}: no text, hidden from assistive technology, takes no pointer`, JSON.stringify(layout.holder));
+  expect(layout.isolation === "isolate" && track.z === "-2" && layout.holder?.z === "-1", `${label}: the ring keeps the line (-2) and the arcs (-1) below its portraits`, `${layout.isolation} ${track.z} ${layout.holder?.z}`);
+  expect(segments.length === 6 && new Set(layout.ids).size === 6, `${label}: six stretches, each with a gradient of its own`, `${segments.length} / ${layout.ids.join(" ")}`);
+  expect(segments.map((seg) => seg.card).join() === "rex-loi,shuza,lejas,opus,reemu,reemu", `${label}: each stretch follows the portrait at its far end`, segments.map((seg) => seg.card).join());
+  const wanted = side === "rider" ? "1" : "0";
+  expect(segments.every((seg) => seg.opacity === wanted), `${label}: ${side === "rider" ? "all six lit" : "none lit"}`, segments.map((seg) => seg.opacity).join());
+  expect(segments.every((seg) => seg.painted && seg.filter === "none"), `${label}: four strokes in the gradient, no fill, no filter`);
+  // On the track's own line: the ring's ellipse, half the line inside its
+  // box (the line is 1 to 1.5 px wide by the screen's density).
+  const centre = { x: track.x + track.w / 2, y: track.y + track.h / 2 };
+  const off = segments.map((seg) =>
+    Math.max(
+      Math.abs(seg.cx - centre.x),
+      Math.abs(seg.cy - centre.y),
+      Math.abs(seg.rx - (track.w / 2 - 0.75)),
+      Math.abs(seg.ry - (track.h / 2 - 0.75)),
+    ),
+  );
+  expect(Math.max(...off) < 0.3, `${label}: every arc lies on the track's line`, off.map((v) => v.toFixed(2)).join(" "));
+  expect(track.line >= 1 && track.line <= 1.5, `${label}: the track's line is as it was`, `${track.line}px`);
+  // One gradient: every stretch's runs between the track's corners.
+  const ends = segments.map((seg) =>
+    Math.max(Math.abs(seg.x1 - track.x), Math.abs(seg.y1 - track.y), Math.abs(seg.x2 - (track.x + track.w)), Math.abs(seg.y2 - (track.y + track.h))),
+  );
+  expect(Math.max(...ends) < 1.2, `${label}: the six arcs share one gradient`, ends.map((v) => v.toFixed(2)).join(" "));
+  // A stretch's box is the size of its own arc and glow, not of the ring:
+  // while the six fade they hold about a tenth of six ring-sized layers.
+  const ringArea = track.w * track.h;
+  const areas = segments.map((seg) => (seg.box.w * seg.box.h) / ringArea);
+  expect(Math.max(...areas) < 0.2 && areas.reduce((sum, v) => sum + v, 0) < 0.85, `${label}: the stretches' boxes are their arcs' size`, areas.map((v) => v.toFixed(3)).join(" "));
+  // Room for the glow on the two sides the arc runs along; none on the two
+  // where the stretch meets a neighbour.
+  expect(
+    segments.every((seg) => seg.pads.filter((pad) => pad === 0).length === 2 && seg.pads.every((pad) => pad === 0 || seg.widest / 2 + 1 <= pad)),
+    `${label}: the glow fits inside its stretch's box, which ends at its two joints`,
+    segments.map((seg) => `${seg.widest}/${seg.pads.join(",")}`).join(" "),
+  );
+
+  // Painted under the portraits, their seals and their name plates: hiding
+  // the track changes no pixel of a portrait, and inside a seal or a plate
+  // nothing by more than a plate lets through (a name's plate is the
+  // panel's ground at 0.94, so the line under it shows at 6%, as the plain
+  // track does; an arc painted over one would change it by 100 and more).
+  // On the rider side it changes the picture along the track.
+  const scale = PROFILES[profileName].phone ? 2 : 1;
+  const withTrack = await still(page, RING);
+  const hide = await page.addStyleTag({ content: ".turn-track { visibility: hidden !important; }" });
+  const without = await still(page, RING);
+  await hide.evaluate((node) => node.remove());
+  const changed = await changedPixels(withTrack, without);
+  const strong = await changedPixels(withTrack, without, 40);
+  if (!changed || !strong) {
+    fail(`${label}: two captures of the ring have one size`);
+  } else {
+    const at = (rect) => ({ x: (rect.x - layout.array.x) * scale, y: (rect.y - layout.array.y) * scale, w: rect.w * scale, h: rect.h * scale });
+    const disc = (b) => ({ x: b.x + b.w / 2, y: b.y + b.h / 2, r: b.w / 2 - 2 });
+    const within = (list, discs) => list.filter(([x, y]) => discs.some((d) => (x - d.x) ** 2 + (y - d.y) ** 2 < d.r ** 2)).length;
+    // A plate's ends are round (14 px): its middle, clear of them.
+    const plates = layout.plates.map(at).map((b) => ({ x0: b.x + 14 * scale, x1: b.x + b.w - 14 * scale, y0: b.y + 2, y1: b.y + b.h - 2 }));
+    const onPortrait = within(changed, layout.portraits.map(at).map(disc));
+    const onSeal = within(strong, layout.seals.map(at).map(disc));
+    const onPlate = strong.filter(([x, y]) => plates.some((b) => x > b.x0 && x < b.x1 && y > b.y0 && y < b.y1)).length;
+    expect(onPortrait === 0 && onSeal === 0 && onPlate === 0, `${label}: the track never paints over a portrait, a seal or a name plate`, `${onPortrait} / ${onSeal} / ${onPlate} px`);
+    if (side === "rider") expect(changed.length > 300 * scale, `${label}: the lit track shows between the portraits`, `${changed.length} px`);
+    else expect(changed.length === 0, `${label}: on the person side the track paints nothing`, `${changed.length} px`);
+  }
+  await noOverflow(page, label);
+  if (side === "rider") await shot(page, "#manager-archive", `arc-rider-${profileName}`);
+  await close(page);
+  await ctx.close();
+}
+
+/** One step of a held turn: the five leaves' angles and the six stretches'
+    opacity. */
+const arcSample = async (page, time) => {
+  await seek(page, time);
+  const angles = await leafAngles(page, ".signal-array");
+  const lit = await page.evaluate(() => [...document.querySelectorAll(".turn-track-seg")].map((seg) => Number(getComputedStyle(seg).opacity)));
+  return { time, angles, lit };
+};
+
+async function sectionArcTurn(profileName) {
+  const label = `arc turn ${profileName}`;
+  const ctx = await context(profileName);
+  const page = await open(ctx, "/world", label);
+  await toRing(page);
+  for (const to of ["rider", "human"]) {
+    await holdTurn(page, 0);
+    const timing = await page.evaluate(() => {
+      const own = (el) => document.getAnimations().find((a) => !(a instanceof CSSAnimation) && !(a instanceof CSSTransition) && a.effect?.target === el);
+      const read = (a) => {
+        const t = a.effect.getTiming();
+        return [t.delay, t.endDelay, t.duration, t.easing, t.direction, t.fill].join("|");
+      };
+      return {
+        total: Math.max(...document.getAnimations().filter((a) => !(a instanceof CSSAnimation) && !(a instanceof CSSTransition) && a.effect?.target?.closest?.("[data-turn-live], .turn-track-seg")).map((a) => a.effect.getComputedTiming().endTime)),
+        segments: [...document.querySelectorAll(".turn-track-seg")].map((seg) => {
+          const a = own(seg);
+          const leaf = document.querySelector(`.signal-array [data-turn-card="${seg.dataset.turnSeg}"]`)?.closest(".signal")?.querySelector(".turn-leaf");
+          const b = leaf ? own(leaf) : null;
+          return {
+            props: a ? [...new Set(a.effect.getKeyframes().flatMap((k) => Object.keys(k).filter((p) => !["offset", "easing", "composite", "computedOffset"].includes(p))))].join() : "none",
+            same: Boolean(a && b && read(a) === read(b)),
+          };
+        }),
+      };
+    });
+    expect(timing.segments.length === 6 && timing.segments.every((seg) => seg.props === "opacity"), `${label} → ${to}: the six stretches animate opacity only`, timing.segments.map((seg) => seg.props).join(" "));
+    expect(timing.segments.every((seg) => seg.same), `${label} → ${to}: each stretch keeps its portrait's time`);
+    const samples = [];
+    for (let time = 0; time <= timing.total + 1; time += 20) samples.push(await arcSample(page, time));
+    const first = samples[0];
+    const last = samples.at(-1);
+    const from = to === "rider" ? 0 : 1;
+    expect(first.lit.every((v) => v === from) && last.lit.every((v) => v === 1 - from), `${label} → ${to}: from ${from ? "all lit" : "none lit"} to ${from ? "none" : "all"}`, `${first.lit.join()} → ${last.lit.join()}`);
+    // A stretch is dark whenever its portrait stands short of upright (the
+    // person's side of 90°), on the way there and on the way back.
+    const early = samples.filter((sample) => sample.lit.some((v, k) => v > 0 && sample.angles[Math.min(k, 4)] < 90));
+    expect(early.length === 0, `${label} → ${to}: no stretch is lit while its portrait is short of upright`, JSON.stringify(early[0] ?? null));
+    const steady = samples.every((sample, i) => i === 0 || sample.lit.every((v, k) => (to === "rider" ? v >= samples[i - 1].lit[k] : v <= samples[i - 1].lit[k])));
+    expect(steady, `${label} → ${to}: each stretch changes once, one way`);
+    // From I round the ring: I → II first, V → VI and VI → I together last.
+    const half = [0, 1, 2, 3, 4, 5].map((k) => samples.find((sample) => (to === "rider" ? sample.lit[k] >= 0.5 : sample.lit[k] < 0.5))?.time ?? -1);
+    expect(half.every((time) => time >= 0) && half[0] < half[1] && half[1] < half[2] && half[2] < half[3] && half[3] < half[4] && half[4] === half[5], `${label} → ${to}: the stretches change in order from I`, half.join(" "));
+    if (to === "rider") {
+      await seek(page, half[2] + 10);
+      await page.waitForTimeout(150);
+      await shot(page, "#manager-archive", `arc-turn-${profileName}`);
+    }
+    await resume(page);
+    expect((await waitSide(page, to)) === to, `${label} → ${to}: the side changes`);
+    const rest = await page.evaluate(() => [...document.querySelectorAll(".turn-track-seg")].map((seg) => getComputedStyle(seg).opacity));
+    expect(rest.every((v) => v === (to === "rider" ? "1" : "0")) && (await turnAnimations(page)) === 0, `${label} → ${to}: at rest the side's track, no animation left`, rest.join());
+    await page.waitForTimeout(1100);
+  }
+  await close(page);
+  await ctx.close();
+}
+
+/** A ring half off the screen: a stretch whose portrait is not in the turn
+    is not animated, and shows the side's state at the end like the rest. */
+async function sectionArcPartial() {
+  const label = "arc partial d1440";
+  const ctx = await context("d1440");
+  const page = await open(ctx, "/world", label);
+  await toRing(page);
+  await page.evaluate((sel) => {
+    const array = document.querySelector(sel);
+    const third = array.querySelectorAll(":scope > .signal")[2].getBoundingClientRect();
+    // III, IV and V below the screen's bottom edge; I, II and VI on screen.
+    window.scrollBy({ top: third.top - innerHeight - 12, behavior: "instant" });
+  }, RING);
+  await page.waitForTimeout(700);
+  await page.evaluate(() => document.querySelector("[data-turn-edge]")?.click());
+  const live = await page.waitForFunction(() => document.querySelector("[data-turn-live]"), null, { timeout: 2500 }).then(() => true, () => false);
+  const state = await page.evaluate(() => ({
+    cards: document.querySelectorAll(".signal-array > .signal[data-turn-live]").length,
+    moving: [...document.querySelectorAll(".turn-track-seg")].map((seg) => document.getAnimations().some((a) => a.effect?.target === seg)),
+  }));
+  expect(live && state.cards === 2 && state.moving.join() === "true,false,false,false,true,true", `${label}: only the stretches of the portraits on screen (II, VI) move`, JSON.stringify(state));
+  expect((await waitSide(page, "rider")) === "rider", `${label}: the side changes`);
+  const rest = await page.evaluate(() => [...document.querySelectorAll(".turn-track-seg")].map((seg) => getComputedStyle(seg).opacity));
+  expect(rest.every((v) => v === "1") && (await turnAnimations(page)) === 0, `${label}: all six lit at the end, no animation left`, rest.join());
+  await close(page);
+  await ctx.close();
+}
+
+/** The track bare (no portrait, no words over it). Two neighbours end on
+    one line through their joint; lit one at a time, no pixel is lit by two
+    stretches and none of the whole track is left out; each reaches both of
+    its joints; and with all six lit a joint is no brighter than the track on
+    either side of it (two stretches showing at once would be: the glow
+    doubles). */
+async function sectionArcJoints(profileName) {
+  const label = `arc joints ${profileName}`;
+  const ctx = await context(profileName, { side: "rider" });
+  const page = await open(ctx, "/world", label);
+  await toRing(page);
+  await page.addStyleTag({ content: `${RING} > .signal, ${RING} > .signal *, #manager-archive .threat-copy { visibility: hidden !important; }` });
+  const layout = await trackLayout(page);
+  const scale = PROFILES[profileName].phone ? 2 : 1;
+  const centre = { x: (layout.track.x + layout.track.w / 2 - layout.array.x) * scale, y: (layout.track.y + layout.track.h / 2 - layout.array.y) * scale };
+  const radius = { x: (layout.track.w / 2) * scale, y: (layout.track.h / 2) * scale };
+  const joint = (k) => ({ x: centre.x + radius.x * Math.sin((k * Math.PI) / 3), y: centre.y - radius.y * Math.cos((k * Math.PI) / 3) });
+
+  // Layout: where each stretch's box ends on the side it shares, in page px.
+  const { edges, holder } = await page.evaluate((sel) => {
+    const own = document.querySelector(`${sel} > .turn-track`).getBoundingClientRect();
+    return {
+      holder: { x: own.x, y: own.y, w: own.width, h: own.height },
+      edges: [...document.querySelectorAll(`${sel} .turn-track-seg`)].map((seg) => {
+        const box = seg.getBoundingClientRect();
+        return {
+          at: { top: box.top, right: box.right, bottom: box.bottom, left: box.left },
+          meets: ["top", "right", "bottom", "left"].filter((side) => seg.style.getPropertyValue(`--turn-track-pad-${side}`) === "0px"),
+        };
+      }),
+    };
+  }, RING);
+  expect(edges.map((edge) => [...edge.meets].sort().join("+")).join() === "bottom+left,bottom+top,left+top,right+top,bottom+top,bottom+right", `${label}: each stretch has no pad on the two sides where it meets a neighbour`, edges.map((edge) => edge.meets.join("+")).join());
+  // Joint k lies between stretch k - 1 and stretch k: I and IV part them left
+  // and right of the track's middle, the other four above and below.
+  const parted = Array.from({ length: 6 }, (_, k) => {
+    const before = edges[(k + 5) % 6].at;
+    const after = edges[k].at;
+    const place = { x: holder.x + holder.w / 2 + (holder.w / 2) * Math.sin((k * Math.PI) / 3), y: holder.y + holder.h / 2 - (holder.h / 2) * Math.cos((k * Math.PI) / 3) };
+    if (k === 0) return [before.right, after.left, place.x];
+    if (k === 3) return [before.left, after.right, place.x];
+    return k < 3 ? [before.bottom, after.top, place.y] : [before.top, after.bottom, place.y];
+  });
+  expect(parted.every(([a, b, at]) => Math.abs(a - b) < 0.04 && Math.abs(a - at) < 0.08), `${label}: two neighbours end on one line through their joint`, parted.map((row) => row.map((v) => v.toFixed(2)).join("/")).join(" "));
+
+  const show = (only) =>
+    page.evaluate(
+      ([sel, which]) => {
+        document.querySelectorAll(`${sel} .turn-track-seg`).forEach((seg, index) => {
+          seg.style.visibility = which === "all" || which === index ? "" : "hidden";
+        });
+      },
+      [RING, only],
+    );
+  // The first capture may scroll the ring into place: take one before the
+  // ones that are compared.
+  await show(-1);
+  await still(page, RING);
+  const none = await still(page, RING);
+  const width = (await raw(none)).width;
+  const lit = [];
+  for (let k = 0; k < 6; k += 1) {
+    await show(k);
+    const pixels = await changedPixels(none, await still(page, RING), 3);
+    lit.push(new Set((pixels ?? []).map(([x, y]) => y * width + x)));
+    const near = (place) => Math.min(...(pixels ?? []).map(([x, y]) => Math.hypot(x + 0.5 - place.x, y + 0.5 - place.y)), Infinity);
+    const reach = [near(joint(k)), near(joint(k + 1))];
+    expect(lit[k].size > 100 * scale && reach.every((d) => d <= 2 * scale), `${label}: stretch ${k + 1} reaches both of its joints`, `${lit[k].size} px lit, ${reach.map((d) => d.toFixed(1)).join(" / ")} px from the joints`);
+  }
+  // A device pixel of edge where two boxes meet, across the 11 px glow.
+  const edge = 14 * scale;
+  const shared = Array.from({ length: 6 }, (_, k) => Array.from({ length: 6 }, (_, other) => (other > k ? [...lit[k]].filter((n) => lit[other].has(n)).length : 0)));
+  const neighbours = shared.flatMap((row, k) => row.filter((_, other) => other > k && (other === k + 1 || (k === 0 && other === 5))));
+  const strangers = shared.flatMap((row, k) => row.filter((_, other) => other > k + 1 && !(k === 0 && other === 5)));
+  expect(neighbours.every((count) => count <= edge) && strangers.every((count) => count === 0), `${label}: no pixel of the track is lit by two stretches`, `neighbours ${neighbours.join(" ")}, others ${strangers.join(" ")}`);
+  await show("all");
+  const all = await changedPixels(none, await still(page, RING), 3);
+  const missing = (all ?? []).filter(([x, y]) => !lit.some((set) => set.has(y * width + x))).length;
+  expect(all?.length > 600 * scale && missing <= edge * 6, `${label}: the six stretches leave out nothing of the whole track`, `${missing} of ${all?.length} px`);
+  // How much light lies within 6 px of the track's point at an angle.
+  const whole = await changedPixels(none, await still(page, RING), 0);
+  const light = (degree) => {
+    const angle = (degree * Math.PI) / 180;
+    const px = centre.x + radius.x * Math.sin(angle);
+    const py = centre.y - radius.y * Math.cos(angle);
+    const reach = (6 * scale) ** 2;
+    return whole.reduce((sum, [x, y, by]) => ((x + 0.5 - px) ** 2 + (y + 0.5 - py) ** 2 <= reach ? sum + by : sum), 0);
+  };
+  const joints = Array.from({ length: 6 }, (_, k) => {
+    const at = light(k * 60);
+    const beside = (light(k * 60 - 5) + light(k * 60 + 5)) / 2;
+    return beside ? at / beside : 0;
+  });
+  expect(joints.every((ratio) => ratio > 0.93 && ratio < 1.07), `${label}: no joint is brighter or dimmer than the track beside it`, joints.map((ratio) => ratio.toFixed(3)).join(" "));
+  console.log(`note ${label}: pixels lit by two neighbours ${neighbours.join(" ")}; left out ${missing}; light at the six joints against the track 5° to either side: ${joints.map((ratio) => ratio.toFixed(3)).join(" ")}`);
+  await close(page);
+  await ctx.close();
+}
+
+/** The ring's panel as a still, with where its track and its six faces are
+    (capture px). */
+async function ringStill(origin, profileName, options) {
+  const ctx = await context(profileName, options);
+  const page = await open(ctx, "/world", `arc compare ${profileName}`, { origin });
+  await toRing(page);
+  const scale = PROFILES[profileName].phone ? 2 : 1;
+  const place = await page.evaluate((sel) => {
+    const panel = document.querySelector("#manager-archive").getBoundingClientRect();
+    const array = document.querySelector(sel);
+    const a = array.getBoundingClientRect();
+    const before = getComputedStyle(array, "::before");
+    return {
+      x: a.x + parseFloat(before.left) - panel.x,
+      y: a.y + parseFloat(before.top) - panel.y,
+      w: parseFloat(before.width),
+      h: parseFloat(before.height),
+      faces: [...array.querySelectorAll(":scope > .signal")].map((signal) => {
+        const r = (signal.querySelector(".turn-face.is-disc") ?? signal.querySelector("img")).getBoundingClientRect();
+        return { x: r.x + r.width / 2 - panel.x, y: r.y + r.height / 2 - panel.y, r: Math.max(r.width, r.height) / 2 };
+      }),
+    };
+  }, RING);
+  const buffer = await still(page, "#manager-archive");
+  const errors = page.__errors.length;
+  await page.close();
+  await ctx.close();
+  return {
+    buffer,
+    errors,
+    scale,
+    track: { x: place.x * scale, y: place.y * scale, w: place.w * scale, h: place.h * scale },
+    faces: place.faces.map((face) => ({ x: face.x * scale, y: face.y * scale, r: face.r * scale })),
+  };
+}
+
+/* Chrome draws a ring face in one of two ways from one load to the next, in
+   one and the same build (measured on main's own build at 1440: over half of
+   a face's pixels by 1 or 2 of 255, a few hundred by more, none by more than
+   17; which faces, and whether any, changes with the load; the face's rim
+   and glow are drawn with it, and a few of their pixels change by up to 5).
+   A difference of that kind, small and inside a face or its rim's glow (a
+   quarter of its radius further out), says nothing about the builds: the
+   comparison asks for another pair of loads. Any other difference fails at
+   once. */
+const FACE_NOISE_LIMIT = 24;
+const FACE_NOISE_REACH = 1.25;
+const FACE_NOISE_ROUNDS = 3;
+const inFace = ([x, y], faces) => faces.some((face) => (x - face.x) ** 2 + (y - face.y) ** 2 <= (face.r * FACE_NOISE_REACH) ** 2);
+const faceNoise = (pixels, faces) => pixels.every((pixel) => pixel[2] <= FACE_NOISE_LIMIT && inFace(pixel, faces));
+/** What counts against a pair, in words: how many pixels, the largest
+    difference, and how many lie outside every face. */
+const against = (pixels, faces) =>
+  pixels.length ? `${pixels.length} px, by ${Math.max(...pixels.map((pixel) => pixel[2]))} of 255 at most, ${pixels.filter((pixel) => !inFace(pixel, faces)).length} outside the faces` : "0 px";
+
+/** Looks for a load of each build whose stills agree: `judge(ref, mine)`
+    gives the pixels that count against the pair. Returns the last verdict
+    with how many pairs it took; more loads are taken only while what counts
+    against every pair so far is a face's own noise. */
+async function agreeingPair(takeRef, takeMine, judge) {
+  const refs = [await takeRef()];
+  const mines = [await takeMine()];
+  let pairs = 0;
+  let verdict = null;
+  const tried = new Set();
+  for (let round = 0; round < FACE_NOISE_ROUNDS; round += 1) {
+    if (round) {
+      refs.push(await takeRef());
+      mines.push(await takeMine());
+    }
+    for (let r = 0; r < refs.length; r += 1) {
+      for (let m = 0; m < mines.length; m += 1) {
+        if (tried.has(`${r}:${m}`)) continue;
+        tried.add(`${r}:${m}`);
+        pairs += 1;
+        verdict = { ...(await judge(refs[r], mines[m])), ref: refs[r], mine: mines[m] };
+        const noise = verdict.against && verdict.against.length > 0 && faceNoise(verdict.against, mines[m].faces);
+        if (!noise) return { ...verdict, pairs, errors: [...refs, ...mines].reduce((sum, shot) => sum + shot.errors, 0) };
+      }
+    }
+  }
+  return { ...verdict, pairs, errors: [...refs, ...mines].reduce((sum, shot) => sum + shot.errors, 0) };
+}
+
+/** With BASE_REF_URL (main's build): the person side is the same picture,
+    and the rider side differs along the track only. */
+async function sectionArcCompare(profileName, options = {}) {
+  const mode = options.reduce ? " reduce" : options.economy ? " economy" : "";
+  const label = `arc compare ${profileName}${mode}`;
+  const tag = `arc-compare-${profileName}${mode.trim() ? `-${mode.trim()}` : ""}`;
+  const take = (origin, side) => () => ringStill(origin, profileName, { ...options, side });
+  const loads = (count) => (count > 1 ? `, at pair ${count} of loads (a face's own raster differed between loads before that)` : "");
+
+  const human = await agreeingPair(take(refBase, "human"), take(base, "human"), async (ref, mine) => ({ against: await changedPixels(ref.buffer, mine.buffer, 2) }));
+  if (!human.against) fail(`${label}: the two builds' rings have one size`);
+  else expect(human.against.length === 0, `${label}: the person side is the other build's picture`, against(human.against, human.mine.faces));
+  console.log(`note ${label}: person side ${human.against?.length ?? "?"} px differ from the other build${loads(human.pairs)}`);
+
+  const rider = await agreeingPair(take(refBase, "rider"), take(base, "rider"), async (ref, mine) => {
+    const changed = await changedPixels(ref.buffer, mine.buffer, 2);
+    if (!changed) return { against: null, changed };
+    // Within 9 px of the track's line (the glow's pad and a pixel of edge).
+    const { track, scale } = mine;
+    const points = Array.from({ length: 1440 }, (_, i) => {
+      const angle = (i * Math.PI) / 720;
+      return [track.x + track.w / 2 + (track.w / 2) * Math.sin(angle), track.y + track.h / 2 - (track.h / 2) * Math.cos(angle)];
+    });
+    const reach = (9 * scale) ** 2;
+    return { changed, against: changed.filter(([x, y]) => !points.some(([px, py]) => (x - px) ** 2 + (y - py) ** 2 < reach)) };
+  });
+  if (!rider.against) {
+    fail(`${label}: the two builds' rider rings have one size`);
+  } else {
+    const stray = rider.against.length;
+    if (stray && captureDir) {
+      // Where: the stray pixels in white on the darkened capture.
+      const { width, height } = await sharp(rider.mine.buffer).metadata();
+      const mask = Buffer.alloc(width * height * 4);
+      for (const [x, y] of rider.against) mask.fill(255, (y * width + x) * 4, (y * width + x) * 4 + 4);
+      await sharp(rider.mine.buffer).modulate({ brightness: 0.45 }).composite([{ input: mask, raw: { width, height, channels: 4 } }]).toFile(join(captureDir, `${tag}-stray.png`));
+      await sharp(rider.ref.buffer).toFile(join(captureDir, `${tag}-ref.png`));
+      await sharp(rider.mine.buffer).toFile(join(captureDir, `${tag}-mine.png`));
+    }
+    expect(rider.changed.length > 300 * rider.mine.scale && stray === 0, `${label}: the rider side differs along the track only`, `${rider.changed.length} px differ; away from the track: ${against(rider.against, rider.mine.faces)}`);
+    console.log(`note ${label}: rider side ${rider.changed.length} px differ, ${stray} of them away from the track${loads(rider.pairs)}`);
+  }
+  expect(human.errors + rider.errors === 0, `${label}: no console error`);
+}
+
 const run = async (name, fn) => {
   if (!want(name)) return;
   try {
@@ -1680,6 +2185,19 @@ try {
       await sectionRim();
       for (const profile of ["p320", "p340", "p360", "p390", "p430"]) await sectionCopy(profile);
     });
+    await run("arc", async () => {
+      for (const profile of ["p320", "p390", "t768", "d1440"]) for (const side of ["human", "rider"]) await sectionArcRest(profile, side);
+      for (const profile of ["p320", "p390", "d1440"]) await sectionArcJoints(profile);
+      for (const profile of ["p320", "p390", "d1440"]) await sectionArcTurn(profile);
+      await sectionArcPartial();
+      if (refBase) {
+        for (const profile of ["p320", "p390", "t768", "d1440"]) await sectionArcCompare(profile);
+        for (const profile of ["p390", "d1440"]) {
+          await sectionArcCompare(profile, { reduce: true });
+          await sectionArcCompare(profile, { economy: true });
+        }
+      }
+    });
   } else {
     await run("drag", async () => {
       await sectionDrag("d1440");
@@ -1711,6 +2229,15 @@ try {
       await sectionDossierBack();
       await sectionRim();
       for (const profile of ["p320", "p340", "p360", "p390", "p430"]) await sectionCopy(profile);
+    });
+    await run("arc", async () => {
+      for (const profile of ["p320", "p390", "d1440"]) for (const side of ["human", "rider"]) await sectionArcRest(profile, side);
+      for (const profile of ["p390", "d1440"]) await sectionArcJoints(profile);
+      for (const profile of ["p320", "p390", "d1440"]) await sectionArcTurn(profile);
+      if (refBase) {
+        for (const profile of ["p320", "p390", "d1440"]) await sectionArcCompare(profile);
+        await sectionArcCompare("p390", { reduce: true });
+      }
     });
   }
 } finally {

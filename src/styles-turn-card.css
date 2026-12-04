@@ -854,3 +854,105 @@ html[data-side="rider"] .episode-page .ep-cast li > .turn-edge {
 html[data-world-effects="economy"] .turn-3d {
   display: none !important;
 }
+
+/* ---------- 5. The 六詠 ring's lit track (/world) ---------- */
+/* Owner (2026-12-03): 「案３と案５を実装して」 (案５; the approved picture is the
+   prototype's ring-rider.png). On the rider side the ring's own track is
+   lit: cream gold at I, turning to ice and pink toward the lower right. On
+   the person side it is the plain track, as before. During a turn the
+   engine lights it from I, one stretch after another, as each portrait
+   stands up (opacity only; src/lib/turn-track.ts has the arcs).
+
+   The arcs lie on the track's own line (the ring sheet's ::before: a 1.5 px
+   border inside its box, so the arcs' box is that box less half the line),
+   and they run behind the portraits, their seals and their name plates. The
+   six portraits come before this element in the ring, so it sits one layer
+   below them, and the track's line one below that. The ring keeps those two
+   layers to itself (isolation), whatever stands behind the panel. Nothing
+   else of the ring changes its place or its paint. */
+#manager-archive .manager-archive-panel.is-managers .signal-array {
+  isolation: isolate;
+}
+
+#manager-archive .manager-archive-panel.is-managers .signal-array::before {
+  z-index: -2;
+}
+
+#manager-archive .manager-archive-panel.is-managers .signal-array > .turn-track {
+  position: absolute;
+  z-index: -1;
+  inset: calc(12% + 0.75px);
+  margin: 0;
+  pointer-events: none;
+}
+
+/* Phones: the taller ring's own box (styles-ring-world.css). */
+@media (max-width: 560px) {
+  #manager-archive .manager-archive-panel.is-managers .signal-array > .turn-track {
+    inset: auto;
+    top: calc(var(--tc-cy) - var(--tc-ry) + 0.75px);
+    left: calc(50% - var(--tc-rx) + 0.75px);
+    width: calc(2 * var(--tc-rx) - 1.5px);
+    height: calc(2 * var(--tc-ry) - 1.5px);
+  }
+}
+
+/* One stretch: a box the size of its own arc, with room for the glow (the
+   pad) on the sides where the arc runs along the box. On the two sides where
+   it meets a neighbour the markup sets the pad to 0: both boxes end on one
+   line through the joint, and nothing of the track shows twice. The box
+   clips the rest of the ellipse away. */
+.turn-track-seg {
+  --turn-track-pad: 7px;
+  --turn-track-pad-top: var(--turn-track-pad);
+  --turn-track-pad-right: var(--turn-track-pad);
+  --turn-track-pad-bottom: var(--turn-track-pad);
+  --turn-track-pad-left: var(--turn-track-pad);
+  position: absolute;
+  top: calc(var(--turn-track-top) - var(--turn-track-pad-top));
+  left: calc(var(--turn-track-left) - var(--turn-track-pad-left));
+  width: calc(var(--turn-track-width) + var(--turn-track-pad-left) + var(--turn-track-pad-right));
+  height: calc(var(--turn-track-height) + var(--turn-track-pad-top) + var(--turn-track-pad-bottom));
+  overflow: hidden;
+  opacity: 0;
+}
+
+html[data-side="rider"] .turn-track-seg {
+  opacity: 1;
+}
+
+.turn-track-seg > svg {
+  position: absolute;
+  top: var(--turn-track-pad-top);
+  left: var(--turn-track-pad-left);
+  display: block;
+  width: calc(100% - var(--turn-track-pad-left) - var(--turn-track-pad-right));
+  height: calc(100% - var(--turn-track-pad-top) - var(--turn-track-pad-bottom));
+  overflow: visible;
+}
+
+/* The fine line and its glow: the same arc drawn wider and fainter three
+   times (no blur). The widest is 11 px: 5.5 px to each side of the line,
+   inside the 7 px pad. */
+.turn-track-seg ellipse {
+  fill: none;
+}
+
+.turn-track-seg .is-halo-far {
+  stroke-width: 11px;
+  stroke-opacity: 0.05;
+}
+
+.turn-track-seg .is-halo-mid {
+  stroke-width: 7.5px;
+  stroke-opacity: 0.09;
+}
+
+.turn-track-seg .is-halo-near {
+  stroke-width: 4.6px;
+  stroke-opacity: 0.16;
+}
+
+.turn-track-seg .is-core {
+  stroke-width: 1.8px;
+}
