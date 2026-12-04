@@ -1530,6 +1530,24 @@ async function phaseB() {
       }
       if (label !== "full") await shot(page, `390-held-${label}`);
       await touch.end();
+      if (label === "economy") {
+        // A plate's and a form's card lose their drop shadow too (their own
+        // rules outrank the economy one); the tone edge stays as an outline.
+        await page.waitForTimeout(600);
+        for (const key of ["place:碧栄", "form:saga-vinculum"]) {
+          const mark = page.locator(`#episode-notes a.wp-term[data-wp-term="${key}"]`).first();
+          const m = await place(page, mark, { fraction: 0.62 });
+          await touch.start(m.x + m.width / 2, m.y + m.height / 2);
+          await page.waitForTimeout(900);
+          const card = await page.evaluate(() => {
+            const cs = getComputedStyle(document.querySelector(".wp-layer .wp-head-card"));
+            return { shadow: cs.boxShadow, outline: cs.outlineStyle };
+          });
+          assert.deepEqual(card, { shadow: "none", outline: "solid" }, `economy ${key} card`);
+          await touch.end();
+          await page.waitForTimeout(600);
+        }
+      }
       await context.close();
     });
   }

@@ -668,6 +668,14 @@ html[data-world-effects="economy"] :is(.wp-chip, .wp-thread, .wp-head-card) {
   box-shadow: none;
 }
 
+/* A plate's and a form's card (their own rules are more specific than the
+   line above): no drop shadow either; their tone edge stays as an outline,
+   as the chip's does. */
+html[data-world-effects="economy"] .wp-head:is(.is-plate, .is-form) .wp-head-card {
+  box-shadow: none;
+  outline: 1.5px solid rgb(var(--wp-tone) / 0.55);
+}
+
 html[data-world-effects="economy"] .wp-chip {
   outline: 1px solid rgb(198 246 229 / 0.6);
 }
