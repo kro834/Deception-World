@@ -22,13 +22,21 @@ interface Props {
  * collapsed; leaving it closes the list. */
 export function SagaChapterToggle({ navId, compact }: { navId: string; compact: string }) {
   const toggleRef = useRef<HTMLButtonElement>(null);
+  const keyboardOpening = useRef(false);
   const [expanded, setExpanded] = useState(false);
 
   useEffect(() => {
-    const header = toggleRef.current?.closest<HTMLElement>(".rxs-local-nav");
+    const toggle = toggleRef.current;
+    const header = toggle?.closest<HTMLElement>(".rxs-local-nav");
     if (!header) return;
     header.dataset.chaptersOpen = String(expanded);
-  }, [expanded]);
+    const shouldFocus = keyboardOpening.current;
+    keyboardOpening.current = false;
+    if (expanded && shouldFocus && document.activeElement === toggle && window.matchMedia(compact).matches) {
+      // The list precedes its opener in the DOM; otherwise Tab leaves the list before entering it.
+      header.querySelector<HTMLAnchorElement>("nav a[href]")?.focus({ preventScroll: true });
+    }
+  }, [compact, expanded]);
 
   // The bar's own nav (its sibling) carries the id the button controls.
   useEffect(() => {
@@ -90,6 +98,7 @@ export function SagaChapterToggle({ navId, compact }: { navId: string; compact: 
       aria-expanded={expanded}
       aria-label="章を選ぶ"
       onClick={(event) => {
+        keyboardOpening.current = !expanded && event.detail === 0;
         event.currentTarget.focus({ preventScroll: true });
         setExpanded(!expanded);
       }}

@@ -13,8 +13,9 @@ const annex = read("../src/components/world/world-annex-data.ts");
 
 function records(source, start) {
   const body = source.slice(source.indexOf(start));
-  return [...body.matchAll(/\n {4}no: "(\d\d)",\n {4}title: "([^"]+)",[\s\S]*?\n {4,6}src: "([^"]+)",/g)]
-    .map((match) => ({ no: match[1], title: match[2], src: match[3] }));
+  return [
+    ...body.matchAll(/\n {4}no: "(\d\d)",\n {4}title: "([^"]+)",[\s\S]*?\n {4,6}src: "([^"]+)",/g),
+  ].map((match) => ({ no: match[1], title: match[2], src: match[3] }));
 }
 
 function labels(source, start, no) {
@@ -40,6 +41,15 @@ test("every World episode card has a feature page with the same title and key ar
   }
 });
 
+test("the episode route's entry-bundle head data matches the feature pages", () => {
+  const route = read("../src/routes/world_.ep.$no.tsx");
+  const meta = read("../src/lib/episode-route-meta.ts");
+  // beforeLoad/head ship in the entry bundle on every page; keep the story out.
+  assert.doesNotMatch(route, /episode-pages-data|world-annex-data/);
+  assert.doesNotMatch(meta, /import /);
+  assert.deepEqual(records(meta, "EPISODE_ROUTE_META"), records(pages, "EPISODE_PAGE_RECORDS"));
+});
+
 test("each feature page's art exists in public/", () => {
   for (const [, src] of pages.matchAll(/(?:src|thumbnail): "(\/[^"]+)"/g)) {
     assert.ok(existsSync(new URL(`../public${src}`, import.meta.url)), src);
@@ -47,10 +57,14 @@ test("each feature page's art exists in public/", () => {
 });
 
 test("the story comes from WORLD_EPISODE_NOTES, not from text written into the page", () => {
-  assert.match(pages, /import \{ WORLD_EPISODE_NOTES, type WorldAnnexLine \} from "\.\/world-annex-data\.ts"/);
+  assert.match(
+    pages,
+    /import \{ WORLD_EPISODE_NOTES, type WorldAnnexLine \} from "\.\/world-annex-data\.ts"/,
+  );
   assert.doesNotMatch(pages, /synopsis: \[/);
   // EP1 to EP6 have notes. EP7 has none: EP6's teaser shows its announced title only.
-  for (const no of ["01", "02", "03", "04", "05", "06"]) assert.match(annex, new RegExp(`no: "${no}",`));
+  for (const no of ["01", "02", "03", "04", "05", "06"])
+    assert.match(annex, new RegExp(`no: "${no}",`));
   assert.doesNotMatch(annex, /no: "07",/);
   assert.match(page, /あらすじは公開準備中です。/);
   assert.match(page, /情報解禁まで、今しばらくお待ちください。/);
@@ -81,7 +95,10 @@ test("World episode cards link to their feature page above the select layer", ()
   assert.match(home, /className="episode-page-link"/);
   const css = read("../src/styles-world-episode-links.css");
   assert.match(css, /z-index: 7;/);
-  assert.match(read("../src/styles-world-archive-tools.css"), /@import "\.\/styles-world-episode-links\.css";/);
+  assert.match(
+    read("../src/styles-world-archive-tools.css"),
+    /@import "\.\/styles-world-episode-links\.css";/,
+  );
 });
 
 test("the records rail ends with EP.07 announced by title only", () => {

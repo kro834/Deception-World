@@ -15,7 +15,7 @@ const compiled = ts.transpileModule(
   { compilerOptions: { module: ts.ModuleKind.CommonJS, jsx: ts.JsxEmit.ReactJSX } },
 ).outputText;
 
-function mount({ index = 0, ready = true, playing = false, nextTour = true } = {}) {
+function mount({ index = 0, ready = true, playing = false, nextTour = true, stage = null } = {}) {
   const tour = data.GALLERY_TOURS[0];
   const state = [];
   const changes = [];
@@ -25,6 +25,7 @@ function mount({ index = 0, ready = true, playing = false, nextTour = true } = {
   let exits = 0;
   runInNewContext(compiled, {
     exports,
+    document: { getElementById: (id) => (id === "gallery-tour-stage" ? stage : null) },
     require(name) {
       if (name === "./tour-data") return data;
       if (name !== "react") return require(name);
@@ -147,4 +148,19 @@ test("the next tour is offered only after the final artwork is ready and require
   const fallback = mount({ index, nextTour: false });
   fallback.render().find("gallery-tour-ending-exit").props.onClick();
   assert.equal(fallback.exits(), 1);
+});
+
+test("replaying from the ending focuses the first work and brings its stage into view", () => {
+  const events = [];
+  const index = data.GALLERY_TOURS[0].stops.length - 1;
+  const view = mount({
+    index,
+    stage: {
+      focus: (options) => events.push(["focus", options.preventScroll]),
+      scrollIntoView: (options) => events.push(["scroll", options.block, options.behavior]),
+    },
+  });
+  view.render().nodes.find((node) => node.props.children === "最初の作品をもう一度").props.onClick();
+  assert.deepEqual(view.changes, [0]);
+  assert.deepEqual(events, [["focus", true], ["scroll", "start", "instant"]]);
 });

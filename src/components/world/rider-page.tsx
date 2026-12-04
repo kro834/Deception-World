@@ -20,6 +20,7 @@ import { SlideOpenControl } from "./slide-open-control";
 import { UiVectorIcon } from "./ui-vector-icon";
 import { LiquidPointerGlow } from "./liquid-rail";
 import { resetPickupScroll, settlePickupScroll } from "./pickup-scroll-reset";
+import { scrollDossierPickup } from "./dossier-pickup-keyboard";
 import { DossierTopbar } from "./world-chrome";
 import type { FormTheme } from "./form-signature-state";
 
@@ -1972,6 +1973,11 @@ export function RiderPage({ id }: { id: string }) {
           className="rider-nightmare-dialog dg-focus-scope"
           tabIndex={-1}
           aria-label={rider.nightmare.name}
+          onKeyDown={(event) => {
+            if (!scrollDossierPickup(event, ".rider-nightmare-dialog-panel")) return;
+            cancelNightmareScrollReset.current?.();
+            cancelNightmareScrollReset.current = null;
+          }}
           onClose={resetNightmareScroll}
           onCancel={(e) => {
             e.preventDefault();

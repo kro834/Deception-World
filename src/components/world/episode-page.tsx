@@ -3,6 +3,7 @@ import { DISCUSSION_EPISODE_TARGET, discussionEpisodeImage } from "@/lib/discuss
 import { useEffect, useId, useRef, useState, type CSSProperties, type KeyboardEvent } from "react";
 import { GuardedLink } from "@/components/load-gate";
 import { episodeThumbnail } from "@/lib/thumbnail-images";
+import { dossierImage } from "@/lib/dossier-images";
 import { castTurn, type CastPair } from "@/lib/cast-side-pairs";
 import { CastTurnCard } from "@/components/turn-card/turn-face";
 import { CastTurnEdge, useTurnGroup } from "@/components/turn-card/turn-edges";
@@ -22,6 +23,15 @@ import {
   type EpisodeGlimpse,
   type EpisodePage as EpisodePageData,
 } from "./episode-pages-data";
+
+// Story stills and cast portraits ship as full JPEGs with a lighter
+// "-delivery.webp" copy beside them. Offer that copy as a single-candidate
+// srcSet (src stays the JPEG, which the discussion layer reads), and skip the
+// hero art whose size list is tuned for the full-width figure.
+function lightStill(source: string): { srcSet?: string } {
+  const image = dossierImage(source);
+  return image.sizes ? {} : { srcSet: image.srcSet };
+}
 
 function EpisodeTitle({ page }: { page: EpisodePageData }) {
   return <span lang={page.titleLang}>{page.title}</span>;
@@ -111,6 +121,7 @@ function GlimpseSwitcher({
             >
               <img
                 src={glimpse.thumbnail ?? glimpse.src}
+                {...(glimpse.thumbnail ? {} : lightStill(glimpse.src))}
                 alt=""
                 width={glimpse.width}
                 height={glimpse.height}
@@ -133,6 +144,7 @@ function GlimpseSwitcher({
         <img
           key={current.src}
           src={current.src}
+          {...lightStill(current.src)}
           alt={current.alt}
           width={current.width}
           height={current.height}
@@ -594,6 +606,7 @@ function CastCard({
       <span className="ep-cast-art">
         <img
           src={member.src}
+          {...lightStill(member.src)}
           alt=""
           width={member.width}
           height={member.height}

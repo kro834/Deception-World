@@ -35,8 +35,13 @@ test("the route validates form and pair ids and keeps them in its own URL", () =
   assert.match(keep, /data\?\.type !== ARCHIVE_STATE_MESSAGE/);
   assert.match(keep, /event\.source === null \|\| event\.source !== frame\.contentWindow/);
   assert.match(keep, /data\.kind !== activeTransitionRef\.current\.archive/);
+  assert.match(keep, /frame\.dataset\.archiveGeneration !== String\(generation\)/);
+  assert.match(keep, /archiveHistoryBudget\.schedule/);
+  assert.match(keep, /activeTransitionRef\.current\.generation !== generation/);
+  assert.match(keep, /window\.history\.state\?\.__TSR_index !== entryIndex/);
   assert.match(keep, /replace: true,\s*resetScroll: false/);
   assert.match(route, /window\.removeEventListener\("message", keepArchiveState\)/);
+  assert.match(route, /window\.removeEventListener\("message", keepArchiveState\);\s*archiveHistoryBudget\.cancel\(\);/);
   // The other archive's ids are not this one's.
   assert.match(
     route,
@@ -154,6 +159,7 @@ function bridgeHarness({
   document.querySelectorAll = () => chips;
   const posted = [];
   const timers = [];
+  const microtasks = [];
   const window = {
     location: { hash },
     setTimeout: (callback) => timers.push(callback) && timers.length,
@@ -169,6 +175,7 @@ function bridgeHarness({
     window,
     document,
     URLSearchParams,
+    queueMicrotask: (callback) => microtasks.push(callback),
     Event: class {
       constructor(type) {
         this.type = type;
@@ -178,10 +185,17 @@ function bridgeHarness({
     HTMLInputElement: FakeInput,
   });
   vm.runInContext(bridge, context);
-  const flush = () => {
-    while (timers.length) timers.shift()();
+  const flushMicrotasks = () => {
+    while (microtasks.length) microtasks.shift()();
   };
-  return { document, elements, compare, posted, flush, chips };
+  const flush = () => {
+    flushMicrotasks();
+    while (timers.length) {
+      timers.shift()();
+      flushMicrotasks();
+    }
+  };
+  return { document, elements, compare, posted, flush, flushMicrotasks, chips };
 }
 
 test("the bridge hands a requested form and pair to the archive before it starts", () => {
@@ -265,6 +279,35 @@ test("later choices are reported to the page with the archive kind", () => {
       { kind: "realm", form: null, pair: "multi.rock" },
     ],
   );
+});
+
+test("committed form and comparison choices are posted before timers or animation frames", () => {
+  const { document, elements, compare, posted, flush, flushMicrotasks } = bridgeHarness({
+    selected: "vertex",
+    hash: "#form=vertex",
+  });
+  flush();
+  document.dispatchEvent({
+    type: "archive:formchange",
+    detail: { formId: "rock", isDefault: false },
+  });
+  flushMicrotasks();
+  assert.equal(posted.at(-1)?.form, "rock", "a quick reload must not lose the visible form");
+
+  const slider = Object.assign(new FakeInput(), { type: "range" });
+  elements.get("saga-compare-select-b").value = "vertex";
+  compare.dispatchEvent({ type: "input", target: slider });
+  flushMicrotasks();
+  assert.equal(posted.length, 1, "scrubbing should not write a history state on every input");
+  compare.dispatchEvent({ type: "change", target: slider });
+  flushMicrotasks();
+  assert.equal(posted.at(-1)?.compare, "multi.vertex", "a committed pair must not await a frame");
+
+  elements.get("saga-compare-select-a").value = "vertex";
+  elements.get("saga-compare-select-b").value = "multi";
+  compare.dispatchEvent({ type: "click" });
+  flushMicrotasks();
+  assert.equal(posted.at(-1)?.compare, "vertex.multi", "swap reports both values together");
 });
 
 test("a standalone archive reads a fragment but never posts", () => {

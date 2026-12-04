@@ -145,6 +145,27 @@ try {
     return result;
   });
   assert.deepEqual(overlaps, [], "default graph labels overlap");
+  await page.setViewportSize({ width: 1014, height: 768 });
+  const edgeLabels = page.locator(".wm-canvas[data-compact=false] svg");
+  await page.waitForFunction(() => {
+    const label = document.querySelector(".wm-canvas[data-compact=false] .wm-node:not(.is-selected) text");
+    const matrix = label?.getScreenCTM();
+    if (!matrix) return false;
+    // Wait for the label placement to use the new SVG dimensions.
+    return Math.abs(parseFloat(getComputedStyle(label).fontSize) * matrix.a - 12.25) < 0.1;
+  });
+  const clipped = await edgeLabels.evaluate((svg) => {
+    const bounds = svg.getBoundingClientRect();
+    return Array.from(svg.querySelectorAll(".wm-node text")).flatMap((label) => {
+      const text = label.getBoundingClientRect();
+      return text.left < bounds.left - 1 || text.right > bounds.right + 1 ||
+        text.top < bounds.top - 1 || text.bottom > bounds.bottom + 1
+        ? [label.closest(".wm-node")?.getAttribute("aria-label")]
+        : [];
+    });
+  });
+  assert.deepEqual(clipped, [], "world-map labels must not clip at the narrow desktop breakpoint");
+  await page.setViewportSize({ width: 1440, height: 900 });
   await page.goto(`${base}/world-map?source=${encodeURIComponent("/managers/zeus")}`);
   await page.waitForTimeout(1500);
   assert.equal(await page.locator("aside.wm-detail h2").innerText(), "ゼウス");

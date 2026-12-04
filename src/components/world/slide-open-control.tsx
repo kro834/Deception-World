@@ -196,6 +196,12 @@ export function SlideOpenControl({
     const cancelWhenHidden = () => {
       if (document.hidden) cancelOnBlur();
     };
+    const resetAfterHistoryTraversal = () => {
+      // Same-page Back/Forward keeps the launcher mounted. Reset both a
+      // delayed open and the frame after an open: history can close the modal
+      // before that frame runs, and the launcher must accept the next press.
+      if (completingRef.current) reset();
+    };
     let viewportWidth = window.innerWidth;
     const cancelAfterViewportChange = () => {
       if (window.innerWidth === viewportWidth) return;
@@ -208,6 +214,7 @@ export function SlideOpenControl({
     window.addEventListener("pointercancel", cancelDanglingDrag);
     window.addEventListener("blur", cancelOnBlur);
     window.addEventListener("pagehide", cancelOnBlur);
+    window.addEventListener("popstate", resetAfterHistoryTraversal);
     window.addEventListener("orientationchange", cancelOnBlur);
     window.addEventListener("resize", cancelAfterViewportChange);
     document.addEventListener("visibilitychange", cancelWhenHidden);
@@ -216,6 +223,7 @@ export function SlideOpenControl({
       window.removeEventListener("pointercancel", cancelDanglingDrag);
       window.removeEventListener("blur", cancelOnBlur);
       window.removeEventListener("pagehide", cancelOnBlur);
+      window.removeEventListener("popstate", resetAfterHistoryTraversal);
       window.removeEventListener("orientationchange", cancelOnBlur);
       window.removeEventListener("resize", cancelAfterViewportChange);
       document.removeEventListener("visibilitychange", cancelWhenHidden);
