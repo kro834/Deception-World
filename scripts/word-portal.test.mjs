@@ -1186,3 +1186,61 @@ test("the archive's corner ring holds its place, and a move is a glide, not an e
     "no glide outside that block",
   );
 });
+
+test("the archive's toolbar seat does not count the ring pinned in it", async () => {
+  // Code review 2026-12-04, finding 1 (review-code/seat-flip.mjs): each re-measure
+  // found the pinned ring as "the next control" and sent it to the corner.
+  const { wordPortalSeat } = await import("../src/lib/word-portal-return.ts");
+  const rect = (left, top, width, height) => ({
+    left,
+    top,
+    width,
+    height,
+    right: left + width,
+    bottom: top + height,
+  });
+  const saved = { window: globalThis.window, document: globalThis.document };
+  try {
+    for (const [W, size] of [
+      [390, 44],
+      [412, 56],
+    ]) {
+      const bar = { getClientRects: () => [1], getBoundingClientRect: () => rect(0, 0, W, 64) };
+      const switcher = { getBoundingClientRect: () => rect(12, 10, 220, 44) };
+      const menu = {
+        closest: () => null,
+        getBoundingClientRect: () => rect(232 + 57 + (W - 390), 10, 44, 44),
+      };
+      bar.querySelector = (sel) => (sel === ".form-archive-switcher" ? switcher : null);
+      let ring = null;
+      globalThis.window = { innerWidth: W, innerHeight: 844 };
+      globalThis.document = {
+        querySelector: (sel) =>
+          sel === "main > .dossier-orbit"
+            ? null
+            : sel.includes("form-archive-toolbar")
+              ? bar
+              : null,
+        querySelectorAll: (sel) =>
+          sel === "button, a[href]" ? [menu, ...(ring ? [ring] : [])] : [],
+      };
+      const seats = [];
+      for (let measure = 0; measure < 4; measure += 1) {
+        const seat = wordPortalSeat();
+        seats.push(seat ? (seat.size ?? 56) : null);
+        // React renders the ring where the seat says: pinned in the bar, or the corner.
+        ring = {
+          closest: (sel) => (sel === ".wp-return" ? ring : null),
+          getBoundingClientRect: () =>
+            seat
+              ? rect(seat.left, seat.top, seat.size ?? 56, seat.size ?? 56)
+              : rect(12, 772, 56, 56),
+        };
+      }
+      assert.deepEqual(seats, [size, size, size, size], `${W}: ${seats.join(", ")}`);
+    }
+  } finally {
+    globalThis.window = saved.window;
+    globalThis.document = saved.document;
+  }
+});

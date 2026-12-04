@@ -231,6 +231,8 @@ function archiveSeat(): WordPortalSeat | null {
   // The next control on the bar's row to the switcher's right (the site menu).
   let end = Math.min(b.right, window.innerWidth);
   for (const el of document.querySelectorAll("button, a[href]")) {
+    // The ring pinned here is a button too: it is not the next control.
+    if (el.closest(".wp-return")) continue;
     const r = el.getBoundingClientRect();
     if (r.width && r.top < b.bottom && r.bottom > b.top && r.left >= switcher.right - 1)
       end = Math.min(end, r.left);

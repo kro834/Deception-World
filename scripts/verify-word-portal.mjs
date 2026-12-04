@@ -2643,6 +2643,15 @@ async function phaseF() {
     }, box);
     assert.deepEqual(onPage, [], `the ring covers an archive control on the page: ${onPage.join(", ")}`);
     await shot(page, "390-arrived-form");
+    // The seat holds through resizes (an Android keyboard opening and
+    // closing): the pinned ring is not the bar's next control (code review
+    // 2026-12-04, finding 1: every re-measure flipped it to the corner).
+    for (const height of [620, 844, 620, 844]) {
+      await page.setViewportSize({ width: W, height });
+      await page.waitForTimeout(1200);
+      const cls = await page.evaluate(() => document.querySelector(".wp-return")?.className ?? null);
+      assert.equal(cls, "wp-return is-pinned", `F3 390: at 390×${height} the ring left the toolbar seat (${cls})`);
+    }
     // Back by history, to the source's own entry.
     const tap = async (x, y) => {
       await touch.start(x, y);
