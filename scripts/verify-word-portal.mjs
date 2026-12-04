@@ -252,6 +252,16 @@ async function phaseA() {
       if (/^ep\d/.test(key)) for (const kind in eps) eps[kind] += row.kinds[kind];
     assert.deepEqual(eps, SYNOPSIS_MARKS, "/world/ep/01-06");
   });
+  // The /world registers (B3): 用語集 5, 世界と組織 3, 舞台 5, 人物一覧 12 (death 3 + profiles 9).
+  await check("A marks (registers)", async () => {
+    const marks = Object.fromEntries(
+      ["glossary", "brief", "locations", "death", "profile"].map((name) => [
+        name,
+        summary[`${name}@390`]?.terms,
+      ]),
+    );
+    assert.deepEqual(marks, { glossary: 5, brief: 3, locations: 5, death: 3, profile: 9 });
+  });
 
   // The spoiler gate on the served pages (PLAN-B2 §2.6): ネクストピース is not
   // marked in EP.03's record, before hydration and after.
@@ -390,6 +400,8 @@ async function phaseA() {
       // both edges, overlapping no other name's target, no overflow.
       await check(`A short names' targets ${path}@${width}`, async () => {
         const bad = await page.evaluate(() => {
+          // The roster's profiles open (their names are targets too).
+          for (const details of document.querySelectorAll("details.wa-profile")) details.open = true;
           const out = [];
           const targets = [...document.querySelectorAll("a.wp-term")].filter(
             (node) => node.getClientRects().length,
@@ -428,7 +440,7 @@ async function phaseA() {
           if (document.documentElement.scrollWidth > innerWidth) out.push("horizontal overflow");
           return out;
         });
-        assert.deepEqual(bad, []);
+        assert.deepEqual(bad, [], bad.join(" | "));
       });
     }
     await context.close();
@@ -1689,6 +1701,12 @@ const watchCover = (page) =>
       if (document.documentElement.hasAttribute("data-route-cover")) window.__wpCover = true;
     }).observe(document.documentElement, { attributes: true, attributeFilter: ["data-route-cover"] });
   });
+/** A full load (a hash-only goto would stay in the document, where the page's
+ * own hash alignment holds the anchor against a scripted scroll). */
+async function fresh(page, url) {
+  await page.goto("about:blank");
+  await page.goto(url);
+}
 async function phaseF() {
   const W = 390;
   const H = 844;
@@ -1708,7 +1726,12 @@ async function phaseF() {
       await page.waitForTimeout(30);
     }
     await page.waitForTimeout(500);
-    assert.equal((await state(page)).ready, "true", "not at the commit size");
+    const pulled = await state(page);
+    assert.equal(
+      pulled.ready,
+      "true",
+      `not at the commit size (${pulled.phase} ${pulled.place} d ${Math.round(pulled.clip?.d ?? 0)}, name at y ${Math.round(y)})`,
+    );
     await page.evaluate(() => {
       const layer = document.querySelector(".wp-layer");
       const t0 = performance.now();
@@ -1756,7 +1779,7 @@ async function phaseF() {
   };
 
   await check("F1 /world: a place goes within the page, and the ring leads back", async () => {
-    await page.goto(`${base}/world#episode-notes`);
+    await fresh(page, `${base}/world#episode-notes`);
     await ready(page);
     const term = page.locator('#wa-episode-01 a.wp-term[data-wp-term="place:碧栄"]').first();
     const r = await place(page, term, { fraction: 0.62 });
@@ -1794,7 +1817,7 @@ async function phaseF() {
   });
 
   await check("F2 /world/ep/03: a place goes to /world with the world shutter, and back", async () => {
-    await page.goto(`${base}/world/ep/03`);
+    await fresh(page, `${base}/world/ep/03`);
     await ready(page);
     const term = page.locator('#ep-story a.wp-term[data-wp-term="place:天守閣"]').first();
     await watchCover(page);
@@ -1819,8 +1842,65 @@ async function phaseF() {
     const now = await term.boundingBox();
     assert.ok(now && Math.abs(now.y - recorded) <= 4, `back on the sentence: ${now?.y} vs ${recorded}`);
   });
+  await check("F4 用語集: a person in a glossary entry goes to the dossier, and back to that entry", async () => {
+    await fresh(page, `${base}/world#glossary`);
+    await ready(page);
+    const term = page.locator('#wa-term-管理権限 a.wp-term[data-wp-term="roa"]').first();
+    const recorded = await goWide(term);
+    await page.waitForURL((url) => url.pathname === "/riders/lore", { timeout: 20000 });
+    await ready(page);
+    const box = await ringCheck("F4");
+    await touch.start(box.x + box.width / 2, box.y + box.height / 2);
+    await page.waitForTimeout(50);
+    await touch.end();
+    await page.waitForURL((url) => url.pathname === "/world", { timeout: 15000 });
+    await ready(page);
+    await page.waitForTimeout(1500);
+    const now = await term.boundingBox();
+    assert.ok(now && Math.abs(now.y - recorded) <= 4, `back on the entry: ${now?.y} vs ${recorded}`);
+  });
+
+  await check("F4b 用語集: a place inside a card that may skip its content, there and back", async () => {
+    await fresh(page, `${base}/world#glossary`);
+    await ready(page);
+    const card = page.locator('[id="wa-term-夢への扉"]');
+    const term = card.locator('a.wp-term[data-wp-term="place:天守閣"]').first();
+    await term.evaluate((node) => node.scrollIntoView({ block: "center", behavior: "instant" }));
+    await page.waitForTimeout(500);
+    const visibility = await card.evaluate((node) => getComputedStyle(node).contentVisibility);
+    console.log(`F4b the 夢への扉 card's content-visibility before the hold: ${visibility}`);
+    const recorded = await goWide(term);
+    await page.waitForURL((url) => decodeURIComponent(url.hash) === "#wa-location-天守閣", { timeout: 15000 });
+    await ready(page);
+    const box = await ringCheck("F4b");
+    await takeRing(box, term, recorded, "#glossary");
+  });
+
+  await check("F the window closes with a roster profile folded under it", async () => {
+    await fresh(page, `${base}/world#cast-roster`);
+    await ready(page);
+    const details = page.locator("details.wa-profile", {
+      has: page.locator('a.wp-term[data-wp-term="term:脚本"]'),
+    });
+    await details.evaluate((node) => (node.open = true));
+    await page.waitForTimeout(400);
+    const term = details.locator('a.wp-term[data-wp-term="term:脚本"]');
+    const r = await place(page, term, { fraction: 0.62 });
+    await touch.start(r.x + r.width / 2, r.y + r.height / 2);
+    await page.waitForTimeout(900);
+    assert.equal((await state(page)).phase, "open", "the hold did not open");
+    await details.evaluate((node) => (node.open = false));
+    await page.waitForTimeout(300);
+    await touch.end();
+    await page.waitForTimeout(600);
+    const after = await state(page);
+    assert.equal(after.phase, "closed", "the window stayed open");
+    assert.equal(await term.getAttribute("data-wp-lifted"), null, "the name stayed lifted");
+    assert.equal(new URL(page.url()).pathname, "/world", "it went");
+  });
+
   await check("F3 a form goes to the archive opened on it, and the ring leads back", async () => {
-    await page.goto(`${base}/world#episode-notes`);
+    await fresh(page, `${base}/world#episode-notes`);
     await ready(page);
     const term = page.locator('#wa-episode-03 a.wp-term[data-wp-term="form:saga-vinculum"]').first();
     const recorded = await goWide(term);
@@ -1932,6 +2012,11 @@ async function densest(page, selector, band) {
 }
 const DENSITY = [
   { name: "world synopsis", path: "/world#episode-notes", selector: ".wa-episode-synopsis", limit: [10, 8] },
+  // Batch 2, B3: measured at 390 and 320 (progress.md), then pinned.
+  { name: "glossary", path: "/world#glossary", selector: ".wa-glossary", limit: [2, 2] },
+  { name: "brief", path: "/world#world-brief", selector: ".wa-brief-grid", limit: [2, 2] },
+  { name: "locations", path: "/world#world-brief", selector: ".wa-locations", limit: [5, 4] },
+  { name: "roster", path: "/world#cast-roster", selector: ".wa-roster", limit: [4, 3] },
   ...["01", "02", "03", "04", "05", "06"].map((no) => ({
     name: `ep${no} synopsis`,
     path: `/world/ep/${no}`,

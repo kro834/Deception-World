@@ -12,8 +12,9 @@ import { mountQuoteTranscript } from "@/lib/quote-transcript.js";
 import { WorldBriefArt } from "./world-brief-art";
 import { WorldEpisodeIndex, WorldRecordContext } from "./world-record-context.tsx";
 import { WordPortalText } from "@/components/portal/word-portal-text";
-import { wordPortalEpisodeFrom } from "@/components/portal/word-portal-from";
+import { WORD_PORTAL_ANNEX_FROM, wordPortalEpisodeFrom } from "@/components/portal/word-portal-from";
 import { wordPortalRecord } from "@/lib/word-portal-text";
+import { wordPortalPart } from "@/lib/word-portal-records";
 import { WorldCastDirectory } from "./world-cast-directory";
 import { useWorldCastDirectory } from "./use-world-cast-directory";
 import { matchesCastDirectoryFilter } from "./world-cast-directory-model";
@@ -335,8 +336,20 @@ export function CastFiles() {
                 {entry.death ? (
                   <div className="wa-person-record">
                     <div className="wa-person-death">
-                      <p>{entry.death.incident}</p>
-                      {entry.death.later && <p>{entry.death.later}</p>}
+                      <p>
+                        <WordPortalText
+                          parts={wordPortalPart("cast", entry.death.incident, entry.id)}
+                          from={WORD_PORTAL_ANNEX_FROM.cast}
+                        />
+                      </p>
+                      {entry.death.later && (
+                        <p>
+                          <WordPortalText
+                            parts={wordPortalPart("cast", entry.death.later, entry.id)}
+                            from={WORD_PORTAL_ANNEX_FROM.cast}
+                          />
+                        </p>
+                      )}
                     </div>
                     {entry.line && <AnnexQuote text={entry.line} signature />}
                   </div>
@@ -353,7 +366,10 @@ export function CastFiles() {
                         <AnnexQuote key={item.text} text={item.text} by={item.by} />
                       ) : (
                         <p key={item.text} className="wa-prose">
-                          {item.text}
+                          <WordPortalText
+                            parts={wordPortalPart("cast", item.text, entry.id)}
+                            from={WORD_PORTAL_ANNEX_FROM.cast}
+                          />
                         </p>
                       ),
                     )}
@@ -428,7 +444,10 @@ export function WorldFiles() {
                 ) : null}
                 {entry.body.map((paragraph) => (
                   <p key={paragraph} className="wa-prose">
-                    {paragraph}
+                    <WordPortalText
+                      parts={wordPortalPart("brief", paragraph)}
+                      from={WORD_PORTAL_ANNEX_FROM.brief}
+                    />
                   </p>
                 ))}
                 {entry.mission ? (
@@ -475,7 +494,12 @@ export function WorldFiles() {
                     {pad(index + 1)}
                   </span>
                   <b>{place.name}</b>
-                  <p>{place.text}</p>
+                  <p>
+                    <WordPortalText
+                      parts={wordPortalPart("locations", place.text)}
+                      from={WORD_PORTAL_ANNEX_FROM.locations}
+                    />
+                  </p>
                 </li>
               ))}
             </ol>
@@ -846,7 +870,10 @@ export function Glossary() {
             <dd>
               {entry.body.map((paragraph) => (
                 <p key={paragraph} className="wa-prose">
-                  {paragraph}
+                  <WordPortalText
+                    parts={wordPortalPart("glossary", paragraph)}
+                    from={WORD_PORTAL_ANNEX_FROM.glossary}
+                  />
                 </p>
               ))}
               <Lines lines={entry.said} />

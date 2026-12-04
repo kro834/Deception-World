@@ -51,11 +51,13 @@
 }
 
 /* A name narrower than three ems (碧栄, 脚本; batch 2) widens its target to
-   44 px about its own middle by the same padding, given back by the margin:
-   the line and every glyph stay where they were. --wp-em is the name's
-   advance in ems (word-portal-text.tsx). */
+   44 px or more about its own middle by the same padding, given back by the
+   margin: the line and every glyph stay where they were. --wp-em is the
+   name's advance in ems (word-portal-text.tsx); some prose sets its letters
+   tighter than 1 em (the roster's profiles: about 0.84), so the padding
+   counts 0.8 em a letter. */
 .wp-term[data-wp-short] {
-  --wp-pad: max(1px, calc(22px - var(--wp-em, 2) * 0.5em));
+  --wp-pad: max(1px, calc(22px - var(--wp-em, 2) * 0.4em));
   padding-inline: var(--wp-pad);
   margin-inline: calc(-1 * var(--wp-pad));
 }

@@ -15,6 +15,26 @@ export function wordPortalEpisodeFrom(no: string): WordPortalFrom {
   return { art: art.src, pos: art.pos, label: note ? `EP.${no} ${note.title}` : `EP.${no}` };
 }
 
+const WORLD_ART = pathArt("/world");
+const annex = (label: string): WordPortalFrom => ({
+  art: WORLD_ART.src,
+  pos: WORLD_ART.pos,
+  label,
+});
+/** The /world registers a name is read in: /world's own picture and the block's own heading. */
+export const WORD_PORTAL_ANNEX_FROM = {
+  glossary: annex("用語集"),
+  brief: annex("世界と組織"),
+  locations: annex("舞台"),
+  cast: annex("人物一覧"),
+} as const;
+
+/** A dossier page a name is read in: its picture and its top bar's own label. */
+export function wordPortalDossierFrom(path: string, label: string): WordPortalFrom {
+  const art = pathArt(path);
+  return { art: art.src, pos: art.pos, label };
+}
+
 const NAV_ASSETS = new Map<string, readonly string[]>(
   [...RIKUEI_NAV, ...RIDER_NAV, ...RELATED_NAV]
     .filter((item) => item.href)

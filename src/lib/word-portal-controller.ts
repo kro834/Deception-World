@@ -523,12 +523,23 @@ export function createWordPortalController(
   const onHidden = () => {
     if (document.visibilityState === "hidden" && phase === "open") finishClose();
   };
+  // A name in a folded part (a roster profile) whose part closes under the
+  // window: the window closes with it, and the press it came from is spent.
+  const onToggle = (event: Event) => {
+    const part = event.target;
+    if (phase !== "open" || !term || !(part instanceof HTMLDetailsElement)) return;
+    if (part.open || !part.contains(term)) return;
+    press = null;
+    cancelPress();
+    finishClose();
+  };
   let listening = false;
   function addOpenListeners() {
     if (listening) return;
     listening = true;
     document.addEventListener("keydown", onKey);
     document.addEventListener("visibilitychange", onHidden);
+    document.addEventListener("toggle", onToggle, true);
     window.addEventListener("scroll", onScroll, { passive: true });
     window.addEventListener("resize", onScroll, { passive: true });
     clip.addEventListener("wheel", onWheel, { passive: false });
@@ -542,6 +553,7 @@ export function createWordPortalController(
     listening = false;
     document.removeEventListener("keydown", onKey);
     document.removeEventListener("visibilitychange", onHidden);
+    document.removeEventListener("toggle", onToggle, true);
     window.removeEventListener("scroll", onScroll);
     window.removeEventListener("resize", onScroll);
     clip.removeEventListener("wheel", onWheel);

@@ -732,3 +732,105 @@ test("b2 forms: ヴィンクルムサーガ at EP.03 ¶2; forms never move anoth
   for (const episode of WORLD_EPISODE_NOTES.filter((e) => e.no === "04" || e.no === "05"))
     assert.ok(!kindMarks(wordPortalRecord(episode.synopsis), "form").length);
 });
+
+// ---------------------------------------------------------------- batch 2: /world registers (B3)
+import { WORLD_BRIEF as B3_BRIEF } from "../src/components/world/world-annex-data.ts";
+import { wordPortalPart, wordPortalRegisterText } from "../src/lib/word-portal-records.ts";
+
+/** term-map-b2.md: 用語集 5, 世界と組織 3, 舞台 5, 人物一覧 12 (one of them a form). */
+const B3_FIXTURE = {
+  glossary: "管理権限:ローア|管理外の存在:リームー|反管理権限:悠真の夢|朱雅管:シュザ|夢への扉:天守閣",
+  brief: "rikuei:ローア|code:ジェームズ・スミス|code:碧栄",
+  locations: "レルムズフランス本部:レジェンズルーレット|コンビニ:ローア|神聖なる間:リームー|天守閣:シュザ|悠真の夢:マキャベルゴアナイトメア",
+};
+
+test("b3: each /world register is one record, marked as the term map says", () => {
+  const glossary = B2_GLOSSARY.flatMap((entry) =>
+    entry.body.flatMap((paragraph) =>
+      wordPortalPart("glossary", paragraph).marks.filter(Boolean).map((t) => `${entry.term}:${t.name}`),
+    ),
+  );
+  assert.equal(glossary.join("|"), B3_FIXTURE.glossary);
+  const brief = B3_BRIEF.flatMap((entry) =>
+    entry.body.flatMap((paragraph) =>
+      wordPortalPart("brief", paragraph).marks.filter(Boolean).map((t) => `${entry.id}:${t.name}`),
+    ),
+  );
+  assert.equal(brief.join("|"), B3_FIXTURE.brief);
+  const locations = B2_LOCATIONS.flatMap((place) =>
+    wordPortalPart("locations", place.text).marks.filter(Boolean).map((t) => `${place.name}:${t.name}`),
+  );
+  assert.equal(locations.join("|"), B3_FIXTURE.locations);
+  // Same block: no term is marked in 用語集, no place in 舞台.
+  assert.ok(!glossary.some((mark) => WORD_PORTAL_GLOSSARY.some((t) => mark.endsWith(`:${t.name}`))));
+  assert.ok(!locations.some((mark) => WORD_PORTAL_PLACES.some((t) => mark.endsWith(`:${t.name}`))));
+});
+
+/** The roster: one person, one record (death record, then the profile's own texts). */
+const B3_CAST = {
+  yuma: "碧栄",
+  bell: "レジェンズルーレット",
+  roa: "脚本|管理権限",
+  shuza: "天守閣",
+  terra: "リームー|レジェンズルーレット|ローア",
+  yoake: "シュザ|天守閣",
+  azato: "ヴィンクルムサーガ|ローア",
+};
+
+test("b3: each person of the roster is one record (self: never the entry's own dossier)", () => {
+  const kinds = { person: 0, place: 0, term: 0, form: 0 };
+  for (const entry of WORLD_CAST_ROSTER) {
+    const paragraphs = wordPortalRegisterText("cast", entry.id);
+    assert.equal(new Set(paragraphs).size, paragraphs.length, `${entry.id}: a paragraph twice`);
+    const marks = paragraphs.flatMap((paragraph) =>
+      wordPortalPart("cast", paragraph, entry.id).marks.filter(Boolean),
+    );
+    assert.equal(marks.map((t) => t.name).join("|"), B3_CAST[entry.id] ?? "", entry.id);
+    for (const term of marks) {
+      kinds[term.kind] += 1;
+      assert.notEqual(term.to, entry.to, `${entry.id}: marks its own dossier`);
+    }
+  }
+  assert.deepEqual(kinds, { person: 4, place: 3, term: 4, form: 1 });
+  // 在原華火's profile names 無神千桐, filed under the same dossier: not marked.
+  const hanabi = wordPortalRegisterText("cast", "hanabi");
+  assert.ok(hanabi.some((paragraph) => paragraph.includes("無神千桐")));
+});
+
+test("b3: the registers' paragraphs are unique and render byte-identically", () => {
+  const registers = [
+    ["glossary", undefined, "wa-prose"],
+    ["brief", undefined, "wa-prose"],
+    ["locations", undefined, undefined],
+    ...WORLD_CAST_ROSTER.map((entry) => ["cast", entry.id, "wa-prose"]),
+  ];
+  let checked = 0;
+  for (const [register, owner, className] of registers) {
+    const paragraphs = wordPortalRegisterText(register, owner);
+    assert.equal(new Set(paragraphs).size, paragraphs.length, `${register}: a paragraph twice`);
+    for (const paragraph of paragraphs) {
+      const before = renderToStaticMarkup(phraseElement(jsx, "p", { className, children: paragraph }));
+      const after = renderToStaticMarkup(
+        phraseElement(jsx, "p", {
+          className,
+          children: wordPortalNodes(wordPortalPart(register, paragraph, owner), stubTerm),
+        }),
+      );
+      assert.equal(unwrap(after), before, `${register} ${paragraph.slice(0, 12)}`);
+      checked += 1;
+    }
+  }
+  assert.ok(checked > 40, `${checked} paragraphs`);
+  // Only children were swapped in world-annex.tsx (§6.1): no new arrow or comparison.
+  const annex = read("src/components/world/world-annex.tsx");
+  for (const call of [
+    'wordPortalPart("glossary", paragraph)',
+    'wordPortalPart("brief", paragraph)',
+    'wordPortalPart("locations", place.text)',
+    'wordPortalPart("cast", entry.death.incident, entry.id)',
+    'wordPortalPart("cast", entry.death.later, entry.id)',
+    'wordPortalPart("cast", item.text, entry.id)',
+  ])
+    assert.ok(annex.includes(call), call);
+  assert.match(annex, /<p className="wa-roster-timeline" id="wa-roster-timeline">生死の記録は本編EP6終了時点。<\/p>/);
+});

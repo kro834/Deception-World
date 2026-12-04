@@ -6,7 +6,14 @@
 // what is not marked are this script's.
 //   node scripts/word-portal-term-map.mjs [--out=<path>]
 import { writeFileSync } from "node:fs";
-import { WORLD_EPISODE_NOTES } from "../src/components/world/world-annex-data.ts";
+import {
+  WORLD_BRIEF,
+  WORLD_CAST_ROSTER,
+  WORLD_EPISODE_NOTES,
+  WORLD_GLOSSARY,
+  WORLD_LOCATIONS,
+} from "../src/components/world/world-annex-data.ts";
+import { wordPortalPart } from "../src/lib/word-portal-records.ts";
 import { WORD_PORTAL_ALL, wordPortalHref } from "../src/lib/word-portal-terms.ts";
 import { wordPortalRecord } from "../src/lib/word-portal-text.ts";
 import {
@@ -37,7 +44,10 @@ const headOf = (term) => {
 const landing = (term) =>
   term.key === "chigiri" ? `${term.to}#identity-records` : wordPortalHref(term);
 
-/** Every surface the portal marks: [label of the record, its paragraphs' parts]. */
+/** A register's entries as [label, parts of its paragraphs] (the label names the entry, not a paragraph). */
+const entries = (list) => list.map(([label, parts]) => [label, parts, true]);
+
+/** Every surface the portal marks: [label of the record, its paragraphs' parts, one label per entry]. */
 const SURFACES = [
   {
     name: "/world のエピソードの記録と /world/ep/01〜06 のあらすじ（同じ位置）",
@@ -46,17 +56,63 @@ const SURFACES = [
       wordPortalRecord(episode.synopsis),
     ]),
   },
+  {
+    name: "用語集",
+    records: entries(
+      WORLD_GLOSSARY.map((entry) => [
+        `用語集「${entry.term}」`,
+        entry.body.map((paragraph) => wordPortalPart("glossary", paragraph)),
+      ]),
+    ),
+  },
+  {
+    name: "世界と組織",
+    records: entries(
+      WORLD_BRIEF.map((entry) => [
+        `世界と組織「${entry.name}」`,
+        entry.body.map((paragraph) => wordPortalPart("brief", paragraph)),
+      ]),
+    ),
+  },
+  {
+    name: "舞台",
+    records: entries(
+      WORLD_LOCATIONS.map((place) => [`舞台「${place.name}」`, [wordPortalPart("locations", place.text)]]),
+    ),
+  },
+  {
+    name: "人物一覧",
+    records: entries(
+      WORLD_CAST_ROSTER.flatMap((entry) => [
+        [
+          `人物一覧「${entry.name}」の生死の記録`,
+          entry.death
+            ? [entry.death.incident, ...(entry.death.later ? [entry.death.later] : [])].map((text) =>
+                wordPortalPart("cast", text, entry.id),
+              )
+            : [],
+        ],
+        [
+          `人物一覧「${entry.name}」のプロフィール`,
+          entry.profile
+            .filter((item) => !item.by)
+            .map((item) => wordPortalPart("cast", item.text, entry.id)),
+        ],
+      ]),
+    ),
+  },
 ];
 
 const marks = new Map(WORD_PORTAL_ALL.map((term) => [term.key, []]));
 const counts = new Map(SURFACES.map((surface) => [surface.name, 0]));
 const kinds = { person: 0, place: 0, term: 0, form: 0 };
 for (const surface of SURFACES)
-  for (const [label, record] of surface.records)
+  for (const [label, record, entry] of surface.records)
     record.forEach((parts, index) =>
       parts.marks.forEach((term) => {
         if (!term) return;
-        marks.get(term.key).push(`${label} ¶${index + 1}`);
+        const where = entry ? label : `${label} ¶${index + 1}`;
+        if (!marks.get(term.key).includes(where)) marks.get(term.key).push(where);
         counts.set(surface.name, counts.get(surface.name) + 1);
         kinds[term.kind] += 1;
       }),
@@ -81,9 +137,11 @@ const lines = [
   "",
   "| 本文 | 印の数 |",
   "|---|---|",
-  ...[...counts].map(([name, count]) => `| ${name} | ${count}（各） |`),
+  ...[...counts].map(
+    ([name, count]) => `| ${name} | ${count}${name.includes("同じ位置") ? "（各）" : ""} |`,
+  ),
   "",
-  "| 種類 | 印の数（/world の記録の分） |",
+  "| 種類 | 印の数（/world の分: エピソードの記録と各一覧） |",
   "|---|---|",
   ...Object.entries(kinds).map(([kind, count]) => `| ${KIND[kind]} | ${count} |`),
   "",
