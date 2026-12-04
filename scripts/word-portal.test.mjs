@@ -12,7 +12,11 @@ import {
   WORLD_CAST_ROSTER,
   WORLD_EPISODE_NOTES,
 } from "../src/components/world/world-annex-data.ts";
-import { WORD_PORTAL_DOSSIER, WORD_PORTAL_TERMS } from "../src/lib/word-portal-terms.ts";
+import {
+  WORD_PORTAL_DOSSIER,
+  WORD_PORTAL_TERMS,
+  wordPortalRouteHash,
+} from "../src/lib/word-portal-terms.ts";
 import { wordPortalNodes, wordPortalRecord } from "../src/lib/word-portal-text.ts";
 
 const read = (path) => readFileSync(new URL(`../${path}`, import.meta.url), "utf8");
@@ -735,8 +739,23 @@ test("b2 (j): the href is written from the term and never read back", () => {
     const url = new URL(wordPortalHref(term), "https://example.test");
     assert.equal(decodeURIComponent(url.pathname), term.to, term.key);
     assert.deepEqual(Object.fromEntries(url.searchParams), term.search ?? {}, term.key);
-    assert.equal(decodeURIComponent(url.hash), term.hash ? `#${term.hash}` : "", term.key);
+    // The part the window goes to: a place's, a term's or a form's own
+    // anchor; a 六詠 file's person part, from the address (as goDirect and
+    // the host go; review 2026-12-04, finding 3).
+    const hash = term.hash ?? wordPortalRouteHash(term.to);
+    assert.equal(decodeURIComponent(url.hash), hash ? `#${hash}` : "", term.key);
   }
+  assert.equal(
+    wordPortalHref(WORD_PORTAL_ALL.find((term) => term.key === "rex")),
+    "/managers/rex-loi#dossier-profile",
+  );
+  // The eager text chunk reads the part from the terms, not from the heads.
+  const text = read("src/components/portal/word-portal-text.tsx");
+  assert.doesNotMatch(text, /from "\.\/word-portal-heads"/);
+  assert.match(
+    read("src/components/portal/word-portal-heads.ts"),
+    /import \{ wordPortalRouteHash,/,
+  );
 });
 
 test("b2 (k): the discussion UI and visitors' words are never a surface", () => {

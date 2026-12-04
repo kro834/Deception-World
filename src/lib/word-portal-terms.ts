@@ -95,8 +95,18 @@ export const WORD_PORTAL_TERM_BY_KEY: ReadonlyMap<string, WordPortalTerm> = new 
   WORD_PORTAL_ALL.map((term) => [term.key, term]),
 );
 
-/** The destination as a link: the pathname, its query, its fragment (the site search's own shape). */
+/** The part a manager's record opens on when the portal goes there: the person
+    the window showed, on either side (lead ruling, 2026-12-04: on the rider
+    side a 六詠 file opens on 変身記録 by itself). Known from the address, so a
+    go never waits for the head to know it, and the link carries it too. */
+export const wordPortalRouteHash = (to: string) =>
+  to.startsWith("/managers/") ? "dossier-profile" : undefined;
+
+/** The destination as a link: the pathname, its query, its fragment (the site
+ * search's own shape); a person's part where the address names it, so a link
+ * opened in a new tab lands where the window goes. */
 export function wordPortalHref(term: WordPortalTerm): string {
   const query = term.search ? new URLSearchParams(term.search).toString() : "";
-  return `${term.to}${query ? `?${query}` : ""}${term.hash ? `#${term.hash}` : ""}`;
+  const hash = term.hash ?? wordPortalRouteHash(term.to);
+  return `${term.to}${query ? `?${query}` : ""}${hash ? `#${hash}` : ""}`;
 }

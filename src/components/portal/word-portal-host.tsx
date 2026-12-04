@@ -39,14 +39,17 @@ import {
   type WordPortalReturnRecord,
   type WordPortalSeat,
 } from "@/lib/word-portal-return";
-import { WORD_PORTAL_TERM_BY_KEY, WORD_PORTAL_TERMS } from "@/lib/word-portal-terms";
+import {
+  WORD_PORTAL_TERM_BY_KEY,
+  WORD_PORTAL_TERMS,
+  wordPortalRouteHash,
+} from "@/lib/word-portal-terms";
 import wordPortalCssUrl from "@/styles-word-portal.css?url";
 import { wordPortalAssets } from "./word-portal-from";
 import {
   lightWordPortalHead,
   loadWordPortalHead,
   wordPortalHeadNow,
-  wordPortalRouteHash,
   type WordPortalHead,
   type WordPortalHeadTerm,
 } from "./word-portal-heads";

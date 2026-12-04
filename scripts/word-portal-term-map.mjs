@@ -73,14 +73,11 @@ const headOf = (term) => {
   return Object.entries(HEAD).find(([prefix]) => term.to.startsWith(prefix))?.[1] ?? "";
 };
 // Where a go lands, as word-portal-heads.ts sends it: a partner is filed under
-// 関連記録, a 六詠 file opens on its person part (wordPortalRouteHash); a place,
-// a term or a form at its own anchor (wordPortalHref).
+// 関連記録 (known to the loaded head only); everything else where its link
+// reads (wordPortalHref: a 六詠 file on its person part, a place, a term or a
+// form at its own anchor).
 const landing = (term) =>
-  term.key === "chigiri"
-    ? `${term.to}#identity-records`
-    : term.kind === "person" && term.to.startsWith("/managers/")
-      ? `${term.to}#dossier-profile`
-      : wordPortalHref(term);
+  term.key === "chigiri" ? `${term.to}#identity-records` : wordPortalHref(term);
 
 /** A register's entries as [label, parts of its paragraphs] (the label names the entry, not a paragraph). */
 const entries = (list) => list.map(([label, parts]) => [label, parts, true]);
