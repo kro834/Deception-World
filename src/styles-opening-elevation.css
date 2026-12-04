@@ -1196,48 +1196,6 @@
   }
 }
 
-/* The film gate: a prism hairline and thirds ticks on each bar ------------------
-   Both pseudo layers stay inside the bar box (the bars keep their #000, their
-   z-index and their bar-in transform; the ornament rides with them). */
-.cine-letterbox::before,
-.cine-letterbox::after {
-  content: "";
-  position: absolute;
-  right: var(--cine-inset-x);
-  left: var(--cine-inset-x);
-  pointer-events: none;
-}
-
-.cine-letterbox::after {
-  height: 1px;
-  background: var(--op-prism);
-  opacity: 0.32;
-  transform-origin: 0 50%;
-}
-
-.cine-letterbox::before {
-  height: 6px;
-  opacity: 0.5;
-  background:
-    repeating-linear-gradient(
-      90deg,
-      color-mix(in srgb, var(--op-ice) 45%, transparent) 0 1px,
-      transparent 1px 33.333%
-    ),
-    linear-gradient(color-mix(in srgb, var(--op-ice) 45%, transparent) 0 0) right / 1px 100%
-      no-repeat;
-}
-
-.cine-letterbox.top::before,
-.cine-letterbox.top::after {
-  bottom: 0;
-}
-
-.cine-letterbox.bottom::before,
-.cine-letterbox.bottom::after {
-  top: 0;
-}
-
 /* Portrait: the dial circles the logo, the stack lifts, the row balances ------
    Scoped to portrait so the landscape --cine-lift rule in styles.css is not
    doubled. */
@@ -1595,10 +1553,6 @@
     animation: op-bracket-lock 0.9s cubic-bezier(0.16, 1, 0.3, 1) 1.05s both;
   }
 
-  html:not([data-world-effects="economy"]) .cine-stage.is-playing .cine-letterbox::after {
-    animation: op-hairline-in 0.8s cubic-bezier(0.16, 1, 0.3, 1) 0.5s both;
-  }
-
   html:not([data-world-effects="economy"]) .cine-stage.is-playing .cine-sequence-meta span::before {
     animation: op-tick-in 0.4s ease 0.6s both;
   }
@@ -1622,17 +1576,6 @@
   to {
     opacity: 0.75;
     transform: scale(1);
-  }
-}
-
-@keyframes op-hairline-in {
-  from {
-    opacity: 0;
-    transform: scaleX(0.2);
-  }
-  to {
-    opacity: 0.32;
-    transform: scaleX(1);
   }
 }
 
@@ -1768,8 +1711,6 @@ html[data-world-effects="economy"] .cine-stage.is-complete .cine-editorial-word 
   .cine-editorial-frame > i,
   .cine-editorial-frame::before,
   .cine-editorial-frame::after,
-  .cine-letterbox::before,
-  .cine-letterbox::after,
   .cine-logo-glow,
   .cine-logo-echo,
   .cine-btn::before,
@@ -1978,18 +1919,6 @@ html[data-world-effects="economy"] .cine-stage.is-complete .cine-editorial-word 
     0 16px 36px -18px rgb(4 14 28 / 0.78);
 }
 
-.cine-stage .cine-editorial-frame-top {
-  box-shadow:
-    0 1px 0 rgb(168 234 255 / 0.34),
-    0 8px 24px -10px rgb(86 212 255 / 0.28);
-}
-
-.cine-stage .cine-editorial-frame-bottom {
-  box-shadow:
-    0 -1px 0 rgb(240 207 134 / 0.32),
-    0 -8px 24px -10px rgb(240 207 134 / 0.24);
-}
-
 @media (prefers-reduced-motion: no-preference) {
   html:not([data-world-effects="economy"]) .cine-stage.is-complete .cine-aperture {
     animation: op-w13-aperture-crown 820ms cubic-bezier(0.22, 1, 0.36, 1) backwards;
@@ -2024,17 +1953,13 @@ html[data-world-effects="economy"] .cine-stage.is-complete .cine-editorial-word 
 
 @media (forced-colors: active) {
   .cine-stage .cine-aperture,
-  .cine-stage .cine-hud-reticle,
-  .cine-stage .cine-editorial-frame-top,
-  .cine-stage .cine-editorial-frame-bottom {
+  .cine-stage .cine-hud-reticle {
     box-shadow: none;
   }
 }
 
-/* Owner (2026-12-03: 「320幅の崩れを直して」): on phones under 360px the
-   final card's caption stays on one line under the logo instead of wrapping
-   up into it, and ENTER THE WORLD keeps to one line. The flame and the logo
-   are untouched. */
+/* Owner (2026-12-03: 「320幅の崩れを直して」): keep the caption on one line
+   under the logo on phones under 360px. */
 @media (max-width: 359px) and (orientation: portrait) {
   .cine-stage .cine-title-caption:not(#opr) {
     --op-caption-track: 0.04em;
@@ -2042,12 +1967,6 @@ html[data-world-effects="economy"] .cine-stage.is-complete .cine-editorial-word 
     gap: 10px;
     font-size: 12px;
     letter-spacing: 0.05em;
-    white-space: nowrap;
-  }
-  .cine-stage .cine-replay-slot > .cine-btn.cine-btn-primary:not(#opr) {
-    letter-spacing: 0.14em;
-  }
-  .cine-stage .cine-replay-slot > .cine-btn.cine-btn-primary:not(#opr) > span {
     white-space: nowrap;
   }
 }

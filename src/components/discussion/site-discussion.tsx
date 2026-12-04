@@ -1,5 +1,6 @@
 import { MessageCircle } from "lucide-react";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
+import { createPortal } from "react-dom";
 import type { DiscussionTarget } from "@/lib/discussion/contract";
 import {
   discussionImageTarget,
@@ -17,14 +18,18 @@ const NO_MARK = [
   "[aria-hidden='true']",
   "[hidden]",
   "[inert]",
+  ".world-stage-image[data-failed]",
+  ".world-stage-image:not([data-layer='current'])",
   "nav",
   "[role='tab']",
   "dialog",
 ].join(", ");
 const TOUCH_SIZE = 44;
+const POSTER_DOCK_READY = "data-poster-discussion-ready";
 
 interface Picture {
   image: HTMLImageElement;
+  dock: HTMLElement | null;
   target: DiscussionTarget;
   title: string;
   anchor: string;
@@ -72,12 +77,18 @@ function useSitePictures(pathname: string) {
       const counts = new Map<DiscussionTarget, number>();
       const next = images.flatMap((image, index) => {
         const target = targets[index];
-        if (!target || !image.isConnected) return [];
+        if (!target || !image.isConnected || image.closest(NO_MARK)) return [];
         const occurrence = (counts.get(target) ?? 0) + 1;
         counts.set(target, occurrence);
+        const dock =
+          image.closest(".artwork-stage__aperture")
+            ?.closest(".artwork-stage__visual")
+            ?.querySelector<HTMLElement>("[data-poster-discussion-slot]") ?? null;
+        if (dock && !dock.hasAttribute(POSTER_DOCK_READY)) return [];
         return [
           {
             image,
+            dock,
             target,
             title: titleOf(image),
             anchor: `${IMAGE_ANCHOR}${target.slice("image:".length)}~${occurrence}`,
@@ -90,6 +101,7 @@ function useSitePictures(pathname: string) {
           (picture, index) =>
             picture.image === next[index].image &&
             picture.anchor === next[index].anchor &&
+            picture.dock === next[index].dock &&
             picture.title === next[index].title,
         )
           ? previous
@@ -105,7 +117,7 @@ function useSitePictures(pathname: string) {
       if (
         records.some((record) =>
           record.type === "attributes"
-            ? containsImage(record.target)
+            ? record.attributeName === POSTER_DOCK_READY || containsImage(record.target)
             : Array.from(record.addedNodes).some(containsImage) ||
               Array.from(record.removedNodes).some(containsImage),
         )
@@ -116,7 +128,9 @@ function useSitePictures(pathname: string) {
       subtree: true,
       childList: true,
       attributes: true,
-      attributeFilter: ["src", "srcset", "alt", "hidden", "aria-hidden", "inert"],
+      attributeFilter: [
+        "src", "srcset", "alt", "hidden", "aria-hidden", "inert", "data-failed", POSTER_DOCK_READY,
+      ],
     });
     schedule();
     return () => {
@@ -136,9 +150,10 @@ function PictureMarks({
   open: (picture: Picture, trigger: HTMLButtonElement) => void;
 }) {
   const layer = useRef<HTMLDivElement>(null);
+  const floating = useMemo(() => pictures.filter((picture) => !picture.dock), [pictures]);
   useEffect(() => {
     const host = layer.current;
-    if (!host || !pictures.length) return;
+    if (!host || !floating.length) return;
     const buttons = Array.from(host.querySelectorAll<HTMLButtonElement>("button"));
     const nearby = new Set<Element>();
     let frame = 0;
@@ -149,7 +164,7 @@ function PictureMarks({
         "[data-loading], [data-side-menu-open], [data-dialog-open]",
       );
       // Read geometry for the visible images before writing any styles.
-      const positions = pictures.map(({ image }) => {
+      const positions = floating.map(({ image }) => {
         if (blocked || !nearby.has(image) || image.closest(NO_MARK)) return null;
         const box = image.getBoundingClientRect();
         if (box.width < 108 || box.height < 72) return null;
@@ -198,7 +213,7 @@ function PictureMarks({
             }
             schedule();
           });
-    pictures.forEach(({ image }) => {
+    floating.forEach(({ image }) => {
       if (intersection) intersection.observe(image);
       else nearby.add(image);
     });
@@ -219,30 +234,43 @@ function PictureMarks({
       chrome.disconnect();
       for (const event of events) window.removeEventListener(event, schedule, true);
     };
-  }, [pictures]);
+  }, [floating]);
+
+  function mark(picture: Picture) {
+    return (
+      <button
+        className={`discussion-trigger ${picture.dock ? "discussion-poster-mark" : "discussion-floating-mark"}`}
+        key={picture.anchor}
+        type="button"
+        hidden={!picture.dock}
+        aria-haspopup="dialog"
+        aria-label={`${picture.title}のコメントを開く`}
+        onClick={(event) => {
+          if (picture.image.isConnected && !picture.image.closest(NO_MARK)) {
+            open(picture, event.currentTarget);
+          }
+        }}
+      >
+        <span>
+          <MessageCircle size={18} aria-hidden="true" />
+        </span>
+      </button>
+    );
+  }
 
   return (
-    <div className="discussion-mark-layer" ref={layer}>
-      {pictures.map((picture) => (
-        <button
-          className="discussion-trigger discussion-floating-mark"
-          key={picture.anchor}
-          type="button"
-          hidden
-          aria-haspopup="dialog"
-          aria-label={`${picture.title}のコメントを開く`}
-          onClick={(event) => open(picture, event.currentTarget)}
-        >
-          <span>
-            <MessageCircle size={18} aria-hidden="true" />
-          </span>
-        </button>
-      ))}
-    </div>
+    <>
+      <div className="discussion-mark-layer" ref={layer}>{floating.map(mark)}</div>
+      {pictures.map((picture) =>
+        picture.dock?.hasAttribute(POSTER_DOCK_READY)
+          ? createPortal(mark(picture), picture.dock, picture.anchor)
+          : null,
+      )}
+    </>
   );
 }
 
-type OpenPicture = Omit<Picture, "image">;
+type OpenPicture = Omit<Picture, "image" | "dock">;
 
 function SiteDiscussion({ pathname }: { pathname: string }) {
   const target = discussionPageTarget(pathname);

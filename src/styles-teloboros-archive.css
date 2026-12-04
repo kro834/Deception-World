@@ -496,4 +496,104 @@
 }
 @media (forced-colors: active) {
   .teloboros-archive__figure::before { display: none; }
+
+/* S-Quasar Archive Chapter Index & Expand-All Controls */
+.teloboros-archive__header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem 1rem;
+}
+
+.teloboros-archive__toggle-all {
+  appearance: none;
+  min-height: 2.5rem;
+  padding: 0.45rem 0.95rem;
+  border: 1px solid rgb(11 32 48 / 28%);
+  border-radius: 999px;
+  background: rgb(255 255 255 / 62%);
+  color: var(--teloboros-ink);
+  font-size: 0.85rem;
+  font-weight: 650;
+  cursor: pointer;
+}
+
+.teloboros-archive__toggle-all:hover {
+  background: #c9e7ee;
+  border-color: rgb(24 88 122 / 52%);
+}
+
+.teloboros-archive__toggle-all:focus-visible,
+.teloboros-archive__chip:focus-visible {
+  outline: 3px solid #386c85;
+  outline-offset: 2px;
+}
+
+.teloboros-archive__index {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.45rem;
+  margin: 0 clamp(0.5rem, 2vw, 1.25rem) 1.1rem;
+}
+
+.teloboros-archive__chip {
+  appearance: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  min-height: 2.25rem;
+  padding: 0.35rem 0.75rem;
+  border: 1px solid rgb(11 32 48 / 22%);
+  border-radius: 999px;
+  background: rgb(255 255 255 / 54%);
+  color: var(--teloboros-ink);
+  font-size: 0.82rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.teloboros-archive__chip:hover {
+  background: #c9e7ee;
+  border-color: rgb(24 88 122 / 48%);
+}
+
+.teloboros-archive__chip > span:first-child {
+  font-variant-numeric: tabular-nums;
+  color: var(--teloboros-muted-ink);
+  font-weight: 700;
+}
+
+.teloboros-archive__chapter-num {
+  flex: none;
+  font-variant-numeric: tabular-nums;
+  font-size: 0.82rem;
+  font-weight: 700;
+  color: var(--teloboros-muted-ink);
+}
+
+.teloboros-archive__chapter-count {
+  flex: none;
+  margin-inline-start: auto;
+  padding: 0.15rem 0.55rem;
+  border-radius: 999px;
+  background: rgb(11 32 48 / 8%);
+  color: var(--teloboros-muted-ink);
+  font-size: 0.78rem;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.teloboros-archive__chapter summary::after {
+  margin-inline-start: 0.25rem;
+}
+
+@media (forced-colors: active) {
+  .teloboros-archive__toggle-all,
+  .teloboros-archive__chip,
+  .teloboros-archive__chapter-count {
+    background: Canvas;
+    color: CanvasText;
+    border-color: ButtonBorder;
+  }
 }

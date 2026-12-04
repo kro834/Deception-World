@@ -1,3 +1,10 @@
+                  aria-atomic="true"
+                  aria-busy={shuffling || posterResetting}
+                >
+                  {String(poster + 1).padStart(2, "0")} / {String(POSTERS.length).padStart(2, "0")}
+                </output>
+                <PosterDiscussionSlot />
+              </div>
               {posterFailure !== null && (
                 <div className="world-poster-recovery">
                   <span role="status">画像を読み込めませんでした。</span>
@@ -539,5 +546,3 @@
                     {item.title}
                   </h3>
                 ))}
-              </div>
-              <div className="world-column-summary-stack">

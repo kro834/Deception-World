@@ -50,7 +50,7 @@
     html:not([data-route-restoring]):not(:has(:target))
       .site-shell
       .wa-glossary
-      > div[data-reading-measured="true"]:not(:focus-within) {
+      > div[data-reading-measured="true"]:not(:focus-within):not([data-cv="off"]) {
       content-visibility: auto;
       contain-intrinsic-block-size: auto var(--reading-block-size);
     }

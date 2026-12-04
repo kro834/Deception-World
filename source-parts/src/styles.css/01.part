@@ -441,7 +441,7 @@ html[data-android-renderer] .form-archive-switcher.liquid-swipe-tabs > button {
      finished evaluating. Promote the document scroller from the first DOM
      frame so iOS does not latch the initial gesture to the title screen's
      overflow lock. */
-  body:has(.site-shell, .manager-page, .rider-archive-page) {
+  body:has(.site-shell, .manager-page, .rider-archive-page, .dw-account) {
     height: auto;
     min-height: 100%;
     overflow-x: hidden;
@@ -1742,10 +1742,10 @@ html[data-android-renderer] .form-archive-switcher.liquid-swipe-tabs > button {
   transform: translate3d(0, -106%, 0);
 }
 
-/* The prism logo glows ember-hot where it has just been uncovered, then cools. */
+/* A translucent heat tint keeps the original lettering legible as it cools. */
 .cine-burn-hot {
   filter: sepia(1) saturate(4.2) hue-rotate(72deg) brightness(1.08);
-  opacity: 0.9;
+  opacity: 0.52;
 }
 
 .cine-burn-flame {
@@ -1921,7 +1921,7 @@ html[data-android-renderer] .form-archive-switcher.liquid-swipe-tabs > button {
 @keyframes cine-burn-cool {
   0%,
   40% {
-    opacity: 0.85;
+    opacity: 0.52;
   }
   100% {
     opacity: 0;
@@ -1939,11 +1939,9 @@ html[data-android-renderer] .form-archive-switcher.liquid-swipe-tabs > button {
   0% {
     opacity: 0;
   }
-  16% {
-    opacity: 0.95;
-  }
+  16%,
   52% {
-    opacity: 0.95;
+    opacity: 0.78;
   }
   74%,
   100% {

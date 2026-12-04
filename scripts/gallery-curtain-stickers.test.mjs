@@ -7,11 +7,12 @@ import test from "node:test";
    the menu's gallery link, survive the calm tier and leave forced colours. */
 const read = (path) => readFileSync(new URL(`../${path}`, import.meta.url), "utf8");
 const curtain = read("src/components/gallery/gallery-curtain.tsx");
+const stickersData = read("src/components/gallery/gallery-curtain-stickers.ts");
 const css = read("src/styles-route-transitions.css");
 const chrome = read("src/components/world/world-chrome.tsx");
 
 test("nine stickers, five on the left panel and four on the right, all shipped", () => {
-  const entries = [...curtain.matchAll(/\{ src: "(sticker-\d\d)", side: "(left|right)"/g)];
+  const entries = [...stickersData.matchAll(/\{ src: "(sticker-\d\d)", side: "(left|right)"/g)];
   assert.equal(entries.length, 9);
   assert.equal(entries.filter(([, , side]) => side === "left").length, 5);
   for (const [, name] of entries) {
@@ -20,6 +21,7 @@ test("nine stickers, five on the left panel and four on the right, all shipped",
       name,
     );
   }
+  assert.match(curtain, /from "\.\/gallery-curtain-stickers"/);
 });
 
 test("the stickers ride the cloth and are decorative", () => {
@@ -44,7 +46,8 @@ test("placed by translate/rotate, so the calm tier's transform reset keeps them;
 });
 
 test("the menu's gallery link warms the stickers before the curtain closes", () => {
-  assert.match(curtain, /export const GALLERY_CURTAIN_STICKERS/);
+  assert.match(stickersData, /export const GALLERY_CURTAIN_STICKERS/);
+  assert.match(curtain, /export \{ GALLERY_CURTAIN_STICKERS \}/);
   assert.match(chrome, /to="\/gallery"\s+assets=\{GALLERY_CURTAIN_STICKERS\}/);
 });
 

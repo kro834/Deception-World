@@ -59,6 +59,16 @@
   backface-visibility: hidden;
 }
 
+/* Broad light from the projection's cool and warm sides gives the filmed
+   atmosphere depth. The narrow beams and the logo can carry the highlights. */
+.cine-stage .cine-light-field {
+  inset: 0;
+  background:
+    radial-gradient(ellipse 52% 46% at 24% 59%, rgb(28 112 198 / 0.32), transparent 78%),
+    radial-gradient(ellipse 43% 46% at 77% 38%, rgb(107 60 166 / 0.28), transparent 83%),
+    radial-gradient(ellipse 32% 18% at 56% 78%, rgb(67 156 174 / 0.22), transparent 100%);
+}
+
 /* The pre-roll strike: the first light, a soft ice pool that opens before
    the gold line grows and is gone before the logo shows. Peak alpha stays
    under the flash audit's cell threshold. */
@@ -782,16 +792,16 @@ html[data-world-effects="economy"] .cine-stage.is-playing .cine-editorial-frame:
      2.7-5.9   the trace: the forest-green fire light warms the stage behind
                the lockup and cools as the front leaves
      6.1-7.0   the second (gold) specular sweep: the prism lock
-     complete  the row rises in on a hairline that draws under it
+     complete  the stills and entry controls rise into place
    Same rules as the light above: opacity, transform and clip-path only, every
    boot finite, gated twice, rest values on every still state. */
 .cine-stage {
-  --op-floor-rest: 0.5;
+  --op-floor-rest: 0.44;
 }
 
 @media (orientation: portrait) {
   .cine-stage {
-    --op-floor-rest: 0.4;
+    --op-floor-rest: 0.34;
   }
 }
 
@@ -828,9 +838,17 @@ html[data-world-effects="economy"] .cine-stage.is-playing .cine-editorial-frame:
 .cine-holo-floor > b {
   inset: -100% 0 0 0;
   background:
-    repeating-linear-gradient(180deg, rgb(122 232 255 / 0.42) 0 1px, transparent 1px 44px),
-    repeating-linear-gradient(90deg, rgb(122 232 255 / 0.28) 0 1px, transparent 1px 64px),
-    linear-gradient(180deg, transparent 0, rgb(74 137 214 / 0.08) 100%);
+    linear-gradient(
+      90deg,
+      transparent 42%,
+      rgb(76 177 242 / 0.13) 48%,
+      rgb(154 230 246 / 0.22) 50%,
+      rgb(107 93 211 / 0.13) 52%,
+      transparent 58%
+    ),
+    repeating-linear-gradient(180deg, rgb(152 212 242 / 0.24) 0 1px, transparent 1px 62px),
+    repeating-linear-gradient(90deg, rgb(122 232 255 / 0.22) 0 1px, transparent 1px 92px),
+    radial-gradient(ellipse 49% 39% at 50% 95%, rgb(51 145 196 / 0.23), transparent);
 }
 
 @media (orientation: portrait) {
@@ -948,44 +966,11 @@ html[data-world-effects="economy"] .cine-stage.is-playing .cine-editorial-frame:
   display: none;
 }
 
-/* The ENTER THE WORLD row: a hairline draws under the plates as they rise. */
-.cine-replay-slot::after {
-  content: "";
-  position: absolute;
-  inset: auto 12% -12px;
-  z-index: 0;
-  height: 1px;
-  pointer-events: none;
-  opacity: 0;
-  transform: scaleX(0.1);
-  background: linear-gradient(
-    90deg,
-    transparent,
-    rgb(122 232 255 / 0.7) 30%,
-    rgb(240 207 134 / 0.9) 50%,
-    rgb(122 232 255 / 0.7) 70%,
-    transparent
-  );
-}
-
-/* The row's plates stay above the hairline. */
 .cine-replay-slot > .cine-btn {
   z-index: 1;
 }
 
-/* 3D luminous control plates: ENTER THE WORLD, replay and SKIP -------------- */
-.cine-letterbox.top {
-  box-shadow:
-    inset 0 -1px 0 rgb(122 232 255 / 0.34),
-    0 6px 28px -4px rgb(122 232 255 / 0.22);
-}
-
-.cine-letterbox.bottom {
-  box-shadow:
-    inset 0 1px 0 rgb(240 207 134 / 0.32),
-    0 -6px 28px -4px rgb(240 207 134 / 0.2);
-}
-
+/* Control plates */
 .cine-btn-primary {
   border-color: rgb(248 220 152 / 0.84);
   text-shadow:
@@ -1166,10 +1151,6 @@ html[data-world-effects="economy"] .cine-stage.is-playing .cine-holo-floor {
     animation: op-spec 0.9s cubic-bezier(0.4, 0, 0.2, 1) 6.1s both;
   }
 
-  html:not([data-world-effects="economy"]) .cine-stage.is-complete .cine-replay-slot::after {
-    animation: op-rule-in 1.1s cubic-bezier(0.16, 1, 0.3, 1) 0.1s both;
-  }
-
   html:not([data-world-effects="economy"]) .cine-stage.is-complete .cine-replay-slot > .cine-btn {
     animation: op-deck-in 0.7s cubic-bezier(0.16, 1, 0.3, 1) both;
   }
@@ -1264,21 +1245,6 @@ html[data-world-effects="economy"] .cine-stage.is-playing .cine-holo-floor {
   }
 }
 
-@keyframes op-rule-in {
-  0% {
-    opacity: 0;
-    transform: scaleX(0.1);
-  }
-  40% {
-    opacity: 1;
-    transform: scaleX(1);
-  }
-  100% {
-    opacity: 0;
-    transform: scaleX(1.06);
-  }
-}
-
 @keyframes op-deck-in {
   from {
     opacity: 0;
@@ -1300,10 +1266,6 @@ html[data-world-effects="economy"] .cine-stage.is-playing .cine-holo-floor {
     display: none;
   }
 
-  .cine-replay-slot::after {
-    display: none;
-  }
-
   .cine-letterbox.top,
   .cine-letterbox.bottom,
   .cine-btn-primary,
@@ -1315,15 +1277,7 @@ html[data-world-effects="economy"] .cine-stage.is-playing .cine-holo-floor {
   }
 }
 
-/* Wave-12: Anamorphic Depth Planes & Letterbox Aperture Settle */
-.cine-stage .cine-letterbox.top {
-  border-bottom: 1px solid rgb(168 228 248 / 0.22);
-}
-
-.cine-stage .cine-letterbox.bottom {
-  border-top: 1px solid rgb(240 207 134 / 0.2);
-}
-
+/* Depth planes and letterbox settle */
 @media (prefers-reduced-motion: no-preference) {
   html:not([data-world-effects="economy"]) .cine-stage.is-playing .cine-cinema-back {
     animation: op-w12-depth-plane-back 2600ms cubic-bezier(0.22, 1, 0.36, 1) 80ms backwards;
@@ -1423,17 +1377,15 @@ html[data-world-effects="economy"] .cine-stage.is-playing .cine-holo-floor {
     opacity: 1;
   }
 }
-/* ==========================================================================
-   Wave-13: Anamorphic Letterbox Prism Seams & Finale Stage Settle
-   ========================================================================== */
-.cine-stage .cine-letterbox.top {
-  border-bottom: 1px solid rgb(156 232 255 / 0.42);
-  box-shadow: 0 10px 28px -12px rgb(86 212 255 / 0.34);
-}
+/* The projection fades into the upper and lower bars. */
+@media (forced-colors: none) {
+  .cine-stage .cine-letterbox.top {
+    background: linear-gradient(180deg, #010306 60%, transparent);
+  }
 
-.cine-stage .cine-letterbox.bottom {
-  border-top: 1px solid rgb(240 207 134 / 0.4);
-  box-shadow: 0 -10px 28px -12px rgb(240 207 134 / 0.28);
+  .cine-stage .cine-letterbox.bottom {
+    background: linear-gradient(0deg, #010306 58%, transparent);
+  }
 }
 
 @media (prefers-reduced-motion: no-preference) {
@@ -1465,12 +1417,5 @@ html[data-world-effects="economy"] .cine-stage.is-playing .cine-holo-floor {
   100% {
     opacity: 1;
     translate: 0 0;
-  }
-}
-
-@media (forced-colors: active) {
-  .cine-stage .cine-letterbox.top,
-  .cine-stage .cine-letterbox.bottom {
-    box-shadow: none;
   }
 }

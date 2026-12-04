@@ -18,6 +18,7 @@ type Particle = {
   // Its own curl-noise offset, so no two particles share a path.
   nx: number;
   ny: number;
+  depth: number;
   r: number;
   a: number;
   phase: number;
@@ -55,6 +56,13 @@ const smooth = (a: number, b: number, value: number) => {
   const t = clamp01((value - a) / (b - a));
   return t * t * (3 - 2 * t);
 };
+
+// The camera reaches the silhouette exactly at lock, then travels through
+// the released dust as the second logo develops. No new emitters or clock.
+function cameraTravel(time: number) {
+  return -0.26 * (1 - smooth(ASSEMBLE.start, ASSEMBLE.end, time))
+    + 0.56 * smooth(LOCK.at, 4.65, time);
+}
 
 // A seeded generator: the same dust on every replay and on every audit frame.
 function mulberry32(seed: number) {
@@ -182,6 +190,7 @@ function seed(
       delay: random() * 0.45,
       nx: random() * 40,
       ny: random() * 40,
+      depth: 0.1 + 0.85 * ((index * 0.61803398875) % 1),
       r: random() * 1.5 + 0.4,
       a: 0.18 + random() * 0.58,
       phase: random() * Math.PI * 2,
@@ -393,7 +402,16 @@ export function Particles({
       const glow = gather || burst > 0;
       ctx.globalCompositeOperation = glow ? "lighter" : "source-over";
       ctx.lineCap = "round";
+      const travel = assembling ? cameraTravel(t) : 0;
+      const previousTravel = assembling ? cameraTravel(t - STEP) : 0;
+      const cx = flash ? flash.box.left + flash.box.width / 2 : w / 2;
+      const cy = flash ? flash.box.top + flash.box.height / 2 : h / 2;
       for (const p of particles) {
+        const scale = 1 / (1 - travel * p.depth);
+        const x = cx + (p.x - cx) * scale;
+        const y = cy + (p.y - cy) * scale;
+        if (x < -12 || x > w + 12 || y < -12 || y > h + 12) continue;
+        const radius = p.r * Math.sqrt(scale);
         const rgb = TONE_RGB[p.tone];
         let alpha: number;
         if (gather) {
@@ -406,35 +424,36 @@ export function Particles({
           alpha = p.a * (0.78 + 0.22 * Math.sin(p.phase * 1.4));
         }
         // Comet-like velocity stretch: elongated tail fading along the motion vector.
-        const dx = p.x - p.px;
-        const dy = p.y - p.py;
+        const lastScale = 1 / (1 - previousTravel * p.depth);
+        const dx = x - (cx + (p.px - cx) * lastScale);
+        const dy = y - (cy + (p.py - cy) * lastScale);
         const speed = Math.hypot(dx, dy);
         if (glow && speed > 0.8) {
           const tail = Math.min(3.2, 1 + speed * 0.35);
           // Soft outer comet tail
           ctx.strokeStyle = `rgba(${rgb}, ${(alpha * 0.42).toFixed(3)})`;
-          ctx.lineWidth = Math.max(0.5, p.r * 1.3);
+          ctx.lineWidth = Math.max(0.5, radius * 1.3);
           ctx.beginPath();
-          ctx.moveTo(p.x - dx * tail, p.y - dy * tail);
-          ctx.lineTo(p.x, p.y);
+          ctx.moveTo(x - dx * tail, y - dy * tail);
+          ctx.lineTo(x, y);
           ctx.stroke();
           // Bright concentrated comet core
           ctx.strokeStyle = `rgba(255, 255, 255, ${(alpha * 0.72).toFixed(3)})`;
-          ctx.lineWidth = Math.max(0.4, p.r * 0.65);
+          ctx.lineWidth = Math.max(0.4, radius * 0.65);
           ctx.beginPath();
-          ctx.moveTo(p.x - dx * (tail * 0.45), p.y - dy * (tail * 0.45));
-          ctx.lineTo(p.x, p.y);
+          ctx.moveTo(x - dx * (tail * 0.45), y - dy * (tail * 0.45));
+          ctx.lineTo(x, y);
           ctx.stroke();
         }
         if (!glow && p.r > 1.25) {
           ctx.beginPath();
           ctx.fillStyle = `rgba(${rgb}, ${(alpha * 0.22).toFixed(3)})`;
-          ctx.arc(p.x, p.y, p.r * 2.6, 0, Math.PI * 2);
+          ctx.arc(x, y, radius * 2.6, 0, Math.PI * 2);
           ctx.fill();
         }
         ctx.beginPath();
         ctx.fillStyle = `rgba(${rgb}, ${alpha.toFixed(3)})`;
-        ctx.arc(p.x, p.y, p.r * (gather ? 1.3 : 1), 0, Math.PI * 2);
+        ctx.arc(x, y, radius * (gather ? 1.3 : 1), 0, Math.PI * 2);
         ctx.fill();
       }
       // The lock: the logo's own light flashes once and a forest x ice shockwave

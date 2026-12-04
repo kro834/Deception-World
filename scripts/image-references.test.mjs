@@ -160,17 +160,17 @@ test("legacy redirect sources are not referenced by live code", () => {
 test("the World's server-rendered first print still reports a failure that settled before hydration", () => {
   const read = (path) => readFileSync(join(root, path), "utf8");
   const home = read("src/components/world/world-home.tsx");
-  const frames = read("src/components/world/use-world-poster-frames.ts");
+  const frames = read("src/components/artwork-stage/use-decoded-artwork-frames.ts");
   // The server HTML always holds poster 0 as the current layer.
   assert.match(frames, /current: \{ index: 0, key: 0 \}/);
   // React only hears an onError fired after hydration, so the element is read once on mount.
   assert.match(
     home,
-    /useEffect\(\(\) => \{\s*const image = shellRef\.current\?\.querySelector<HTMLImageElement>\(\s*'#poster-stage \.world-stage-image\[data-layer="current"\]',\s*\);\s*if \(image\?\.complete && image\.naturalWidth === 0 && image\.currentSrc\) setPosterFailure\(0\);\s*\}, \[\]\);/,
+    /useEffect\(\(\) => \{\s*const image = shellRef\.current\?\.querySelector<HTMLImageElement>\(\s*'#poster-stage \.world-stage-image\[data-layer="current"\]',\s*\);\s*if \(image\?\.complete && image\.naturalWidth === 0 && image\.getAttribute\("src"\)\) \{\s*setBrokenPosterKey\(0\);\s*setPosterFailure\(0\);\s*\}\s*\}, \[\]\);/,
   );
   assert.match(home, /id="poster-stage"/);
   assert.match(home, /data-layer=\{layer\}/);
-  // The shared stage (gallery, command deck) settles the same way on mount.
+  // The gallery’s shared stage settles the same way on mount.
   const stage = read("src/components/artwork-stage/artwork-stage.tsx");
   assert.match(
     stage,

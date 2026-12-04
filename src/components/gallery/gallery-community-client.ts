@@ -445,12 +445,23 @@ export async function postCommunityGalleryImage(
     throw new Error("画像の送信先を確認できませんでした。ページを読み直してください。");
   const storageClient =
     client ?? (await createGalleryStorageClient(await readCommunityGalleryConfig()));
-  const { error } = await storageClient.storage
-    .from("gallery-upload-staging")
-    .uploadToSignedUrl(reservation.path, reservation.token, file, {
-      contentType: file.type,
-      upsert: false,
-    });
+  // The storage client takes no signal: a stalled upload is given up on here.
+  let stalled: ReturnType<typeof setTimeout> | undefined;
+  const { error } = await Promise.race([
+    storageClient.storage
+      .from("gallery-upload-staging")
+      .uploadToSignedUrl(reservation.path, reservation.token, file, {
+        contentType: file.type,
+        upsert: false,
+      }),
+    new Promise<{ error: Error }>((resolve) => {
+      // 120 s plus the time the file needs at about 256 kbit/s (32 bytes per ms).
+      stalled = globalThis.setTimeout(
+        () => resolve({ error: new Error("stalled") }),
+        120_000 + file.size / 32,
+      );
+    }),
+  ]).finally(() => globalThis.clearTimeout(stalled));
   if (error) throw new Error("画像の送信に失敗しました。接続を確認してお試しください。");
   const result = await galleryRequest<{ post: CommunityGalleryPost }>(
     "/api/gallery/upload/complete",

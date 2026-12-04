@@ -29,6 +29,8 @@ import {
 import { readLocalHistoryReturn, rememberLocalHistoryReturn } from "@/lib/local-history-return";
 import { readDeckSelection, saveDeckSelection } from "@/lib/command-deck-selection";
 import { ArtworkStage } from "@/components/artwork-stage/artwork-stage";
+import { PosterDiscussionSlot } from "@/components/artwork-stage/poster-discussion-slot";
+import { useDecodedArtworkFrames } from "@/components/artwork-stage/use-decoded-artwork-frames";
 import { OPENING_LOGO_FIRST } from "@/lib/opening-logo";
 import { launcherTile, posterImage } from "@/lib/thumbnail-images";
 import { rexonanceImage } from "@/lib/rexonance-images";
@@ -144,6 +146,13 @@ const SCENES = [
     ] satisfies Artwork[],
   },
 ] as const;
+
+const DECK_ARTWORK = SCENES.flatMap((scene, sceneIndex) =>
+  scene.artwork.map((artwork, artIndex) => ({ artwork, artIndex, sceneIndex })),
+);
+
+const deckArtworkIndex = (sceneIndex: number, artIndex: number) =>
+  DECK_ARTWORK.findIndex((item) => item.sceneIndex === sceneIndex && item.artIndex === artIndex);
 
 const RIDERS = [
   ["saga", "サーガ"],
@@ -466,7 +475,6 @@ function RiderShelf({ children }: { children: ReactNode }) {
 /** All navigation and artwork are server-rendered; the canvas layers only add light and depth. */
 export function CommandDeck({ onReplay }: { onReplay?: () => void }) {
   const [sceneIndex, setSceneIndex] = useState(0);
-  const [artIndex, setArtIndex] = useState(0);
   const [interactive, setInteractive] = useState(false);
   const swipe = useRef<{ pointerId: number; x: number; y: number } | null>(null);
   const rootRef = useRef<HTMLDivElement>(null);
@@ -476,8 +484,56 @@ export function CommandDeck({ onReplay }: { onReplay?: () => void }) {
   const renderer = useRef<Renderer | null>(null);
   const htmlCanvas = useRef<HtmlCanvas | null>(null);
   const currentScene = useRef(0);
+  const requestedArtwork = useRef(0);
+  const artworkRequest = useRef(0);
+  const activeArtworkRef = useRef<HTMLImageElement>(null);
+  const artworkChoicesRef = useRef<HTMLDivElement>(null);
+  const { frames, show, load, settle } = useDecodedArtworkFrames();
+  const [posterFailure, setPosterFailure] = useState<number | null>(null);
+  const [brokenArtworkKey, setBrokenArtworkKey] = useState<number | null>(null);
+  const [firstArtworkReady, setFirstArtworkReady] = useState(false);
   const scene = SCENES[sceneIndex];
-  const artwork = scene.artwork[artIndex];
+  const activeFrame = frames.current;
+  const shown = DECK_ARTWORK[activeFrame.index];
+  const artIndex =
+    shown.sceneIndex === sceneIndex && brokenArtworkKey !== frames.current.key
+      ? shown.artIndex
+      : null;
+  const artwork = scene.artwork[artIndex ?? 0];
+  const pending = frames.pending ? DECK_ARTWORK[frames.pending.index] : null;
+
+  const waitingForLead = activeFrame.key === 0 && artIndex !== null && !firstArtworkReady;
+  const previewIndex = artIndex ?? pending?.artIndex ?? (posterFailure === null ? 0 : DECK_ARTWORK[posterFailure].artIndex);
+
+  const rememberSelection = useCallback((selectedScene: number, selectedArtwork: number) => {
+    try {
+      saveDeckSelection(window.sessionStorage, { scene: selectedScene, artwork: selectedArtwork });
+    } catch {
+      /* Storage may be blocked by browser policy. */
+    }
+  }, []);
+
+  const requestArtwork = useCallback(async (
+    selectedScene: number,
+    selectedArtwork: number,
+    retry = false,
+  ) => {
+    const next = deckArtworkIndex(selectedScene, selectedArtwork);
+    const requestId = ++artworkRequest.current;
+    const retryControl = retry ? document.activeElement : null;
+    requestedArtwork.current = next;
+    if (!retry) setPosterFailure(null);
+    const ready = await show(next, { retry });
+    if (artworkRequest.current !== requestId) return;
+    setPosterFailure(ready ? null : next);
+    if (!ready) return;
+    rememberSelection(selectedScene, selectedArtwork);
+    if (retryControl && retryControl === document.activeElement) {
+      artworkChoicesRef.current?.querySelectorAll("button")[selectedArtwork]?.focus({
+        preventScroll: true,
+      });
+    }
+  }, [rememberSelection, show]);
 
   useEffect(() => {
     setInteractive(true);
@@ -489,20 +545,27 @@ export function CommandDeck({ onReplay }: { onReplay?: () => void }) {
       if (saved) {
         currentScene.current = saved.scene;
         setSceneIndex(saved.scene);
-        setArtIndex(saved.artwork);
+        if (saved.scene !== 0 || saved.artwork !== 0) {
+          void requestArtwork(saved.scene, saved.artwork);
+        }
       }
     } catch {
       /* Storage is optional; keep the first available artwork. */
     }
-  }, []);
+    return () => {
+      artworkRequest.current += 1;
+    };
+  }, [requestArtwork]);
 
-  const rememberSelection = (selectedScene: number, selectedArtwork: number) => {
-    try {
-      saveDeckSelection(window.sessionStorage, { scene: selectedScene, artwork: selectedArtwork });
-    } catch {
-      /* Storage may be blocked by browser policy. */
+  useEffect(() => {
+    const image = activeArtworkRef.current;
+    if (activeFrame.key === 0 && image?.complete && image.naturalWidth > 0) {
+      setFirstArtworkReady(true);
+    } else if (image?.complete && image.naturalWidth === 0 && image.getAttribute("src")) {
+      setBrokenArtworkKey(activeFrame.key);
+      setPosterFailure((failed) => failed ?? activeFrame.index);
     }
-  };
+  }, [activeFrame]);
 
   useEffect(() => {
     const root = rootRef.current;
@@ -583,12 +646,14 @@ export function CommandDeck({ onReplay }: { onReplay?: () => void }) {
   }, []);
 
   const selectScene = (index: number) => {
-    if (index === sceneIndex) return;
+    if (index === currentScene.current) return;
     swipe.current = null;
     currentScene.current = index;
     setSceneIndex(index);
-    setArtIndex(0);
     rememberSelection(index, 0);
+    const retry = frames.current.index === deckArtworkIndex(index, 0) &&
+      brokenArtworkKey === frames.current.key;
+    void requestArtwork(index, 0, retry);
     const next = SCENES[index];
     renderer.current?.setScene(index);
     renderer.current?.pulse();
@@ -600,13 +665,20 @@ export function CommandDeck({ onReplay }: { onReplay?: () => void }) {
   };
   const selectArt = (next: number) => {
     swipe.current = null;
-    if (next === artIndex) return;
-    setArtIndex(next);
-    rememberSelection(sceneIndex, next);
+    const index = deckArtworkIndex(currentScene.current, next);
+    if (
+      index === frames.pending?.index ||
+      (!pending && next === artIndex && posterFailure === null)
+    ) return;
+    const retry = index === frames.current.index && brokenArtworkKey === frames.current.key;
+    void requestArtwork(currentScene.current, next, retry);
     renderer.current?.pulse();
   };
-  const turnArt = (direction: number) =>
-    selectArt((artIndex + direction + scene.artwork.length) % scene.artwork.length);
+  const turnArt = (direction: number) => {
+    const total = SCENES[currentScene.current].artwork.length;
+    const requested = DECK_ARTWORK[requestedArtwork.current].artIndex;
+    selectArt((requested + direction + total) % total);
+  };
   const startArtSwipe = (event: PointerEvent<HTMLDivElement>) => {
     swipe.current = null;
     if (!event.isPrimary || (event.pointerType !== "touch" && event.pointerType !== "pen")) return;
@@ -799,18 +871,64 @@ export function CommandDeck({ onReplay }: { onReplay?: () => void }) {
             <ArtworkStage
               variant="home"
               className="command-deck-artwork-stage"
-              artwork={{ ...artwork, ...imageProps(artwork), id: `${scene.id}-${artIndex}` }}
-              renderArtwork={(item) => (
-                <CommittedImage
-                  src={item.src}
-                  srcSet={item.srcSet}
-                  sizes={item.sizes ?? "(min-width: 960px) 65vw, 100vw"}
-                  width={item.width}
-                  height={item.height}
-                  alt={item.alt}
-                  decoding="async"
-                />
-              )}
+              artwork={{ ...artwork, id: `${scene.id}-${artIndex ?? 0}` }}
+              media={
+                <>
+                  {[frames.previous, frames.current, frames.pending].map((frame) => {
+                    if (!frame) return null;
+                    const item = DECK_ARTWORK[frame.index];
+                    const inScene = item.sceneIndex === sceneIndex;
+                    const staged = frame === frames.pending;
+                    const active = frame === frames.current;
+                    const broken = brokenArtworkKey === frame.key;
+                    const waiting = active && frame.key === 0 && !firstArtworkReady;
+                    const layer = staged ? "pending" : active ? "current" : "out";
+                    return (
+                      <div
+                        key={frame.key}
+                        className={`artwork-stage__image artwork-stage__image--${layer}`}
+                        data-failed={broken || undefined}
+                        aria-hidden={!active || !inScene || broken || waiting || undefined}
+                        inert={!active || !inScene}
+                        style={staged || !inScene || broken || waiting ? { visibility: "hidden" } : undefined}
+                      >
+                        <CommittedImage
+                          {...imageProps(item.artwork)}
+                          imageRef={active && inScene ? activeArtworkRef : undefined}
+                          width={item.artwork.width}
+                          height={item.artwork.height}
+                          alt={active ? item.artwork.alt : ""}
+                          decoding="async"
+                          onLoad={(event) => {
+                            if (active && frame.key === 0) setFirstArtworkReady(true);
+                            if (staged) void load(frame, event.currentTarget);
+                            else if (active && broken) {
+                              setBrokenArtworkKey(null);
+                              setPosterFailure((failed) => (failed === frame.index ? null : failed));
+                            }
+                          }}
+                          onError={() => {
+                            if (staged) settle(frame, false);
+                            else if (active) {
+                              setBrokenArtworkKey(frame.key);
+                              if (inScene) setPosterFailure((failed) => failed ?? frame.index);
+                            }
+                          }}
+                        />
+                      </div>
+                    );
+                  })}
+                  {(waitingForLead || artIndex === null) && (
+                    <div
+                      className="command-deck-poster-placeholder"
+                      aria-hidden="true"
+                      style={{ backgroundImage: `url("/work-posters/${scene.id}-${previewIndex + 1}-112.webp")` }}
+                    >
+                      {(waitingForLead || pending) && <span>読み込み中…</span>}
+                    </div>
+                  )}
+                </>
+              }
               controls={
                 <div className="command-deck-frame-tools">
                   <div
@@ -821,13 +939,19 @@ export function CommandDeck({ onReplay }: { onReplay?: () => void }) {
                     <button type="button" disabled={!interactive} onClick={() => turnArt(-1)} aria-label="前のビジュアル">
                       <ChevronLeft size={20} aria-hidden="true" />
                     </button>
-                    <div className="command-deck-art-strip" role="group" aria-label="ポスターを選ぶ">
+                    <div
+                      ref={artworkChoicesRef}
+                      className="command-deck-art-strip"
+                      role="group"
+                      aria-label="ポスターを選ぶ"
+                    >
                       {scene.artwork.map((item, index) => (
                         <button
                           type="button"
                           key={item.src}
                           aria-label={`${index + 1}枚目、${item.alt}`}
                           aria-pressed={artIndex === index}
+                          data-pending={pending?.artIndex === index || undefined}
                           disabled={!interactive}
                           onClick={() => selectArt(index)}
                         >
@@ -844,14 +968,36 @@ export function CommandDeck({ onReplay }: { onReplay?: () => void }) {
                     <button type="button" disabled={!interactive} onClick={() => turnArt(1)} aria-label="次のビジュアル">
                       <ChevronRight size={20} aria-hidden="true" />
                     </button>
-                    <span className="command-deck-art-count" aria-live="polite" aria-atomic="true">
-                      <b>{String(artIndex + 1).padStart(2, "0")}</b>
+                    <span
+                      className="command-deck-art-count"
+                      aria-live="polite"
+                      aria-atomic="true"
+                      aria-busy={pending !== null}
+                    >
+                      <b>{artIndex == null ? "–" : String(artIndex + 1).padStart(2, "0")}</b>
                       <span aria-hidden="true">/</span>
                       <span className="command-deck-sr">枚目、全</span>
                       {String(scene.artwork.length).padStart(2, "0")}
                       <span className="command-deck-sr">枚</span>
                     </span>
+                    <PosterDiscussionSlot />
                   </div>
+                  {posterFailure !== null && DECK_ARTWORK[posterFailure].sceneIndex === sceneIndex && (
+                    <div className="command-deck-poster-recovery">
+                      <span role="status">画像を読み込めませんでした。</span>
+                      <button
+                        type="button"
+                        aria-disabled={pending !== null}
+                        onClick={() => {
+                          if (!pending) {
+                            void requestArtwork(sceneIndex, DECK_ARTWORK[posterFailure].artIndex, true);
+                          }
+                        }}
+                      >
+                        {pending ? "読み込み中" : "再試行"}
+                      </button>
+                    </div>
+                  )}
                 </div>
               }
             >
@@ -889,7 +1035,7 @@ export function CommandDeck({ onReplay }: { onReplay?: () => void }) {
           </div>
         </section>
 
-        <div className="home-directory">
+        <div className="home-directory" data-ring-chain={interactive ? undefined : "off"}>
         {/* The amber pulley-and-thread chain lifts the heading, then each
             card in turn (ring-motion.js, DESIGN.md section 10; 2026-11-23). */}
         <section className="command-deck-discover" aria-labelledby="command-deck-discover-title">

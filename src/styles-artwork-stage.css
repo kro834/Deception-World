@@ -1,6 +1,8 @@
 /* The outer stage is dimensioned by viewport, never by the selected image. */
 .artwork-stage {
   --stage-duration: 560ms;
+  --print-left: var(--deck-accent, #82aed7);
+  --print-right: #9a9acb;
   --stage-art-height: clamp(360px, 65svh, 780px);
   --stage-rim: rgb(164 236 255 / 52%);
   --stage-rim-inner: rgb(236 252 255 / 26%);
@@ -466,4 +468,13 @@ html[data-world-effects="economy"] .artwork-stage .artwork-stage__frame-bevel {
     border-color: CanvasText;
     box-shadow: none;
   }
+}
+
+/* Reserve the physical key before the lazy discussion registry is ready. */
+.poster-discussion-slot {
+  display: grid;
+  flex: 0 0 44px;
+  place-items: center;
+  inline-size: 44px;
+  block-size: 44px;
 }

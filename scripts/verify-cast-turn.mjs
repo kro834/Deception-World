@@ -742,6 +742,14 @@ async function sectionPrehydrate() {
       const offSide = riderFaces.filter((r) => r.route === "/world" || r.route === "/world/ep/01");
       expect(offSide.length === 0, "prehydrate human: the cards' rider faces are never fetched on the person side", offSide.slice(0, 3).map((r) => r.url).join(" "));
     }
+    if (side === "rider") {
+      // The EP cast's rider faces ask for their lighter copy, as the other
+      // cast cards do (EP.01: フリート and アルゲノム, both with a copy).
+      const cast = requested.filter((r) => r.route === "/world/ep/01").map((r) => new URL(r.url).pathname);
+      const full = cast.filter((path) => /^\/(manager-reemu-rider|rider-profile-argenome)\.jpeg$/.test(path));
+      const light = cast.filter((path) => /^\/(manager-reemu-rider|rider-profile-argenome)-delivery\.webp$/.test(path));
+      expect(full.length === 0 && light.length === 2, "prehydrate rider /world/ep/01: the cast's rider faces ask for the lighter files only", [...full, ...light].join(" "));
+    }
     // The file's figure is the orbit's own art, which a file loads for 変身記録
     // on either side: it asks for the record card's lighter file, not the JPEG.
     const figure = riderFaces.filter((r) => r.route === "/managers/reemu").map((r) => new URL(r.url).pathname);

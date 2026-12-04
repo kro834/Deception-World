@@ -176,6 +176,7 @@ test("poster autoplay pauses for overlays, decodes the next image and preserves 
     return ++timerId;
   };
   const focused = { current: false };
+  const shuffleRunId = { current: 0 };
   runInNewContext(outputText, {
     useEffect: (callback) => {
       cleanup = callback();
@@ -195,8 +196,10 @@ test("poster autoplay pauses for overlays, decodes the next image and preserves 
     episodePickup: null,
     shuffling: false,
     shuffleActive: { current: false },
+    shuffleRunId,
+    posterInteraction: 0,
     poster: 0,
-    POSTERS: [0, 1],
+    POSTERS: [0, 1, 2],
     document: { hidden: false, querySelector: (selector) => selector === "dialog[open]" && dialog },
     navigator: {},
     loadPoster: (next, priority) => {
@@ -207,6 +210,7 @@ test("poster autoplay pauses for overlays, decodes the next image and preserves 
     },
     goPoster: async (next, { canShow }) => {
       calls.push(["show", next, canShow]);
+      return true;
     },
     window: {
       setTimeout: queueTimer,
@@ -241,16 +245,12 @@ test("poster autoplay pauses for overlays, decodes the next image and preserves 
   await failed;
   assert.equal(calls.length, 1, "a failed warmup cannot replace the decoded frame");
 
-  timers.get(2400)();
-  const next = timers.get(5200)();
-  settleWarmup(true);
-  await next;
+  await timers.get(5200)();
   assert.deepEqual(
     calls.map(([action, index]) => [action, index]),
     [
       ["warm", 1],
-      ["warm", 1],
-      ["show", 1],
+      ["show", 2],
     ],
   );
   const canShow = calls.at(-1)[2];
@@ -258,6 +258,13 @@ test("poster autoplay pauses for overlays, decodes the next image and preserves 
   focused.current = true;
   assert.equal(canShow(), false, "focus acquired during mounted decode blocks the commit");
   focused.current = false;
+  timers.get(2400)();
+  const pending = timers.get(5200)();
+  shuffleRunId.current += 1;
+  settleWarmup(true);
+  await pending;
+  assert.equal(canShow(), false, "manual interaction invalidates a staged autoplay result");
+  assert.equal(calls.filter(([action]) => action === "show").length, 1, "late warmup cannot supersede manual interaction");
   cleanup();
   assert.equal(timers.size, 0);
   assert.equal(canShow(), false, "cleanup also invalidates pending decode completion");

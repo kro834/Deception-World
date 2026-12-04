@@ -154,7 +154,13 @@ test("world-home preserves its layout and copy outside explicitly approved edits
     "a title-only card: no link, art or selection",
   );
   // Restore the approved changes before applying the historical markup pins.
+  // The poster readout now docks its image discussion outside the print.
+  // Compare the original counter (including all its attributes and content).
+  const dockedReadout = /<div className="world-stage-readout">\s*(<output[\s\S]*?<\/output>)\s*<PosterDiscussionSlot \/>\s*<\/div>/;
+  assert.equal(homeView.split(dockedReadout).length, 3, "one docked counter");
   const preservedHomeView = homeView
+    .replace(dockedReadout, (_match, counter) => counter.replaceAll("\n  ", "\n"))
+    .replace('data-failed={brokenPosterKey === frame.key || undefined}', "")
     .replace(storyNavigation, "")
     .replace(
       '      <section className="story-section" id="story">',

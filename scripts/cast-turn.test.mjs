@@ -334,6 +334,10 @@ test("EP cast: a turning card keeps its label's text whole; the others render as
   // Cards without a pair keep exactly today's markup.
   assert.match(page, /<span className="ep-cast-art">\n {8}<img\n {10}src=\{member\.src\}[\s\S]*?<\/span>\n {6}<span className="ep-cast-name">\{member\.label\}<\/span>/);
   assert.match(page, /const pair = member\.to \? castTurn\(member\) : null;/);
+  // A turning card's rider face is the same picture with the same lighter
+  // copy (the turn's halves take the face's currentSrc, so they follow it).
+  assert.match(page, /data-turn-rest="rider"\n\s+src=\{member\.src\}\n\s+\{\.\.\.lightStill\(member\.src\)\}/);
+  assert.match(read("src/lib/turn-card-engine.ts"), /const source = rest\.currentSrc \|\| \(rest\.complete && rest\.naturalWidth \? rest\.src : ""\);/);
   const face = read("src/components/turn-card/turn-face.tsx");
   // The two parts are the label split at its "/": together, the label.
   assert.match(face, /<span data-turn-part="human">\{parts\[0\]\}<\/span>\n\s*<span data-turn-part="rider">\{parts\[1\]\}<\/span>/);

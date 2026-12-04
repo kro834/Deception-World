@@ -599,14 +599,13 @@ html .command-deck .command-deck-works .command-deck-art-controls button:is(:hov
 
 /* The poster stands free: a stage cut to the poster's own aspect. */
 .command-deck-works .artwork-stage.command-deck-artwork-stage[data-format] {
-  --stage-art-height: clamp(240px, 52svh, 520px);
+  --stage-art-height: clamp(240px, 56svh, 570px);
   grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
 }
 .command-deck:not(#d) .command-deck-works .command-deck-artwork-stage .artwork-stage__visual {
-  /* A stable height for any poster; the poster and its switch hug each
-     other and sit in the middle of it. */
+  /* Reserve the same projection bay for portrait and landscape prints. */
   display: grid;
-  grid-template-rows: auto auto;
+  grid-template-rows: var(--stage-art-height) auto;
   align-content: center;
   justify-items: center;
   align-items: center;
@@ -619,15 +618,13 @@ html .command-deck .command-deck-works .command-deck-art-controls button:is(:hov
   background: none;
 }
 .command-deck:not(#d) .command-deck-works .command-deck-artwork-stage .artwork-stage__halo {
-  inset: 4% 6% auto;
-  height: calc(var(--stage-art-height) * 0.92);
-  border-radius: 50%;
-  background: radial-gradient(
-    closest-side,
-    color-mix(in srgb, var(--deck-accent) 34%, transparent) 0%,
-    color-mix(in srgb, var(--deck-accent) 12%, transparent) 52%,
-    transparent 100%
-  );
+  inset: 0 0 auto;
+  height: var(--stage-art-height);
+  background:
+    radial-gradient(ellipse 45% 8% at 50% 99%, color-mix(in srgb, var(--print-right) 48%, transparent), transparent 84%),
+    radial-gradient(ellipse 48% 80% at 20% 52%, color-mix(in srgb, var(--print-left) 22%, transparent), transparent),
+    radial-gradient(ellipse 54% 64% at 83% 24%, color-mix(in srgb, var(--print-right) 24%, transparent), transparent),
+    linear-gradient(110deg, transparent 30%, rgb(185 224 255 / 5%) 47%, transparent 60%);
 }
 .command-deck:not(#d) .command-deck-works .command-deck-artwork-stage .artwork-stage__aperture {
   width: min(100%, calc(var(--stage-art-height) * var(--deck-art-ratio, 0.6667)));
@@ -635,27 +632,9 @@ html .command-deck .command-deck-works .command-deck-art-controls button:is(:hov
   max-height: var(--stage-art-height);
   aspect-ratio: var(--deck-art-ratio, 0.6667);
   overflow: hidden;
-  border-radius: 16px;
-  background: rgb(4 8 14 / 0.6);
-  box-shadow:
-    0 0 0 1px rgb(255 255 255 / 0.2),
-    0 0 0 6px rgb(255 255 255 / 0.04),
-    0 0 0 7px rgb(var(--w10-scene-primary-rgb, 122 232 255) / 0.22),
-    0 36px 70px -24px rgb(0 0 0 / 0.95),
-    0 0 90px -20px color-mix(in srgb, var(--deck-accent) 60%, transparent);
-}
-.command-deck-works .command-deck-artwork-stage .artwork-stage__aperture::after {
-  /* The glass rim: a bright top edge and a sheen over the print. */
-  content: "";
-  position: absolute;
-  z-index: 3;
-  inset: 0;
-  border-radius: inherit;
-  pointer-events: none;
-  background: linear-gradient(168deg, rgb(255 255 255 / 0.16) 0%, rgb(255 255 255 / 0.02) 26%, transparent 46%);
-  box-shadow:
-    inset 0 1px 0 rgb(255 255 255 / 0.55),
-    inset 0 0 0 1px rgb(255 255 255 / 0.16);
+  border-radius: 3px;
+  background: #080c15;
+  box-shadow: 0 0 0 1px rgb(213 237 255 / 25%), 0 14px 36px -12px rgb(0 0 0 / 78%);
 }
 .command-deck-works .command-deck-artwork-stage .artwork-stage__image {
   inset: 0;
@@ -672,8 +651,9 @@ html .command-deck .command-deck-works .command-deck-art-controls button:is(:hov
   min-height: 0;
 }
 .command-deck:not(#d) .command-deck-works .command-deck-frame-tools {
-  display: flex;
-  justify-content: center;
+  display: grid;
+  justify-items: center;
+  container-type: inline-size;
   min-height: 0;
   padding: 0;
   border: 0;
@@ -684,15 +664,13 @@ html .command-deck .command-deck-works .command-deck-art-controls button:is(:hov
   width: auto;
   margin-inline: auto;
   max-width: 100%;
-  padding: 3px 12px 3px 3px;
-  border-radius: 999px;
-  background:
-    linear-gradient(180deg, rgb(255 255 255 / 0.1), rgb(255 255 255 / 0.02) 60%),
-    rgb(6 11 19 / 0.62);
-  box-shadow:
-    inset 0 1px 0 rgb(255 255 255 / 0.24),
-    inset 0 0 0 1px rgb(var(--w10-scene-primary-rgb, 122 232 255) / 0.24),
-    0 14px 30px -18px rgb(0 0 0 / 0.9);
+  grid-template-columns: 44px minmax(132px, 186px) 44px max-content 44px;
+  gap: 2px;
+  align-items: center;
+  padding: 3px;
+  border-radius: 14px;
+  background: linear-gradient(125deg, rgb(28 42 55 / 92%), rgb(10 17 27 / 96%));
+  box-shadow: inset 0 1px 0 rgb(229 245 255 / 19%), 0 15px 30px -20px #000;
 }
 .command-deck-works .command-deck-art-strip img {
   border-radius: 8px;
@@ -727,7 +705,7 @@ html .command-deck .command-deck-works .command-deck-art-controls button:is(:hov
     background: linear-gradient(0deg, rgb(7 12 19 / 0.94) 6%, rgb(7 12 19 / 0.6) 44%, transparent 92%);
   }
   .command-deck-works .artwork-stage.command-deck-artwork-stage[data-format] {
-    --stage-art-height: clamp(170px, 36svh, 320px);
+    --stage-art-height: clamp(168px, min(44svh, calc(100svh - 383px)), 390px);
     grid-template-columns: minmax(0, 1fr);
   }
   .command-deck-works .command-deck-select {
@@ -744,7 +722,7 @@ html .command-deck .command-deck-works .command-deck-art-controls button:is(:hov
     letter-spacing: 0.02em;
   }
   .command-deck:not(#d) .command-deck-works .command-deck-art-controls {
-    padding-inline-end: 10px;
+    padding-inline-end: 3px;
   }
 }
 
@@ -777,4 +755,73 @@ html .command-deck .command-deck-works .command-deck-art-controls button:is(:hov
     border-color: ButtonText;
     background: ButtonFace;
   }
+}
+
+
+/* A short, narrow deck keeps full-size touch keys, with the index and
+   discussion together below the filmstrip. Loading never shifts either row. */
+@container (max-width: 316px) {
+  .command-deck:not(#d) .command-deck-works .command-deck-art-controls {
+    width: 100%;
+    grid-template-columns: 44px minmax(132px, 1fr) 44px;
+    gap: 0;
+    padding-inline: 4px;
+  }
+  .command-deck-works .command-deck-art-count { grid-column: 2; justify-self: center; }
+  .command-deck-works .poster-discussion-slot { grid-column: 3; }
+}
+
+.command-deck-works .command-deck-art-strip button[data-pending] img {
+  outline: 1px dashed currentColor;
+  outline-offset: -3px;
+}
+.command-deck-poster-placeholder {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: end center;
+  padding: 10px;
+  pointer-events: none;
+  background-position: center;
+  background-repeat: no-repeat;
+  background-size: contain;
+}
+.command-deck-poster-placeholder > span {
+  padding: 4px 10px;
+  border-radius: 4px;
+  background: #09121deb;
+  color: #eef6fd;
+  font-size: 0.78rem;
+}
+.command-deck-poster-recovery {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 0 12px;
+  color: #ecf2f9;
+  font-size: 0.82rem;
+}
+.command-deck-poster-recovery button {
+  min-block-size: 44px;
+  padding-inline: 10px;
+  color: inherit;
+  text-decoration: underline;
+}
+
+
+@media (max-width: 359px) and (orientation: portrait) {
+  .command-deck-works .artwork-stage.command-deck-artwork-stage[data-format] {
+    --stage-art-height: clamp(145px, min(37svh, calc(100svh - 432px)), 325px);
+  }
+}
+@media (prefers-reduced-motion: no-preference) and (forced-colors: none) {
+  html:not([data-world-effects="economy"]) .command-deck-works
+    .artwork-stage[data-moving="true"] .artwork-stage__halo {
+    animation: work-projection-arrival 480ms cubic-bezier(.16,.76,.24,1) both;
+  }
+}
+@keyframes work-projection-arrival {
+  from { opacity: .32; transform: translateY(7px) scaleX(.92); }
+  to { opacity: 1; transform: none; }
 }

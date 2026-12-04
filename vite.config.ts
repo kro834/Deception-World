@@ -238,6 +238,83 @@ export default defineConfig(({ command }) => ({
               // エスクエーサー and moved to a new address (owner); the old one
               // forwards for good. The browser keeps the #hash across it.
               "/teloboros-saga": { redirect: { to: "/rexonance-saga-s-quasar", status: 308 } },
+              // Tier 1: Date-stamped immutable static asset directories.
+              "/illusionculum-saga-20261023/**": {
+                headers: { "cache-control": "public, max-age=31536000, immutable" },
+              },
+              "/far-from-saga-20261022/**": {
+                headers: { "cache-control": "public, max-age=31536000, immutable" },
+              },
+              "/far-from-ultra-20261022/**": {
+                headers: { "cache-control": "public, max-age=31536000, immutable" },
+              },
+              "/meta-unitas-saga-20261023/**": {
+                headers: { "cache-control": "public, max-age=31536000, immutable" },
+              },
+              "/illusionculum-suit-20261023/**": {
+                headers: { "cache-control": "public, max-age=31536000, immutable" },
+              },
+              "/far-from-suit-20261023/**": {
+                headers: { "cache-control": "public, max-age=31536000, immutable" },
+              },
+              "/far-from-suit-20261022/**": {
+                headers: { "cache-control": "public, max-age=31536000, immutable" },
+              },
+              "/meta-unitas-rx-suit-20261023/**": {
+                headers: { "cache-control": "public, max-age=31536000, immutable" },
+              },
+              "/ciel-inferno-20261019/**": {
+                headers: { "cache-control": "public, max-age=31536000, immutable" },
+              },
+              "/far-from-entry-20261022/**": {
+                headers: { "cache-control": "public, max-age=31536000, immutable" },
+              },
+              "/teloboros-rx-suit-20261203/**": {
+                headers: { "cache-control": "public, max-age=31536000, immutable" },
+              },
+              "/teloboros-skin-20261204/**": {
+                headers: { "cache-control": "public, max-age=31536000, immutable" },
+              },
+              "/rexonance-suit-20261016/**": {
+                headers: { "cache-control": "public, max-age=31536000, immutable" },
+              },
+              "/rexonance-forms-20261011/**": {
+                headers: { "cache-control": "public, max-age=31536000, immutable" },
+              },
+              "/rexonance-suit-20261023/**": {
+                headers: { "cache-control": "public, max-age=31536000, immutable" },
+              },
+              "/ring-glass-20261123/**": {
+                headers: { "cache-control": "public, max-age=31536000, immutable" },
+              },
+              // Tier 2: Long-lived static media directories with SWR.
+              "/gallery/**": {
+                headers: { "cache-control": "public, max-age=604800, stale-while-revalidate=2592000" },
+              },
+              "/episodes/**": {
+                headers: { "cache-control": "public, max-age=604800, stale-while-revalidate=2592000" },
+              },
+              "/archive-media/**": {
+                headers: { "cache-control": "public, max-age=604800, stale-while-revalidate=2592000" },
+              },
+              "/fonts/**": {
+                headers: { "cache-control": "public, max-age=604800, stale-while-revalidate=2592000" },
+              },
+              "/record-art/**": {
+                headers: { "cache-control": "public, max-age=604800, stale-while-revalidate=2592000" },
+              },
+              "/exhibition-studio/**": {
+                headers: { "cache-control": "public, max-age=604800, stale-while-revalidate=2592000" },
+              },
+              "/teloboros-saga/**": {
+                headers: { "cache-control": "public, max-age=604800, stale-while-revalidate=2592000" },
+              },
+              "/saga-cinema-assets/**": {
+                headers: { "cache-control": "public, max-age=604800, stale-while-revalidate=2592000" },
+              },
+              "/rain-city-materials/**": {
+                headers: { "cache-control": "public, max-age=604800, stale-while-revalidate=2592000" },
+              },
               "/fonts/subsets/**": {
                 headers: { "cache-control": "public, max-age=31536000, immutable" },
               },

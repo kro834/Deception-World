@@ -11,8 +11,9 @@ export function LibraryVisitTracker({ pathname, hash = "" }: { pathname: string;
   return null;
 }
 export function LibraryCurrentButton({ pathname, hash = "" }: { pathname: string; hash?: string }) {
-  const entry = findLibraryLocation(pathname, hash);
   const { saved, ready, error } = useLibraryStore();
+  // The server never sees the fragment: hydrate as the page, then follow it.
+  const entry = findLibraryLocation(pathname, ready ? hash : "");
   if (!entry) return null;
   const active = saved.bookmarks.includes(entry.id);
   return (

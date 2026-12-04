@@ -20,7 +20,7 @@ import commandGalleryCssUrl from "@/styles-command-gallery.css?url";
 import ringGalleryCssUrl from "@/styles-ring-gallery.css?url";
 import discussionStyles from "@/styles-discussion.css?url";
 import { GALLERY_HERO_PRELOAD_SCRIPT } from "@/components/gallery/gallery-hero-preload";
-import { GALLERY_CURTAIN_STICKERS } from "@/components/gallery/gallery-curtain";
+import { GALLERY_CURTAIN_STICKERS } from "@/components/gallery/gallery-curtain-stickers";
 
 export const Route = createFileRoute("/gallery")({
   component: GalleryPage,

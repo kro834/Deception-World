@@ -216,7 +216,13 @@ function GlimpsePlaceholder({ no }: { no: string }) {
 /** Stories longer than this show their opening and fold the rest. */
 const STORY_OPENING = 3;
 
-function EpisodeStory({ paragraphs, from }: { paragraphs: readonly string[]; from: WordPortalFrom }) {
+function EpisodeStory({
+  paragraphs,
+  from,
+}: {
+  paragraphs: readonly string[];
+  from: WordPortalFrom;
+}) {
   const portal = wordPortalRecord(paragraphs);
   const [, ...body] = paragraphs;
   const lead = <WordPortalText parts={portal[0]} from={from} />;
@@ -592,6 +598,7 @@ function CastCard({
           <img
             data-turn-rest="rider"
             src={member.src}
+            {...lightStill(member.src)}
             alt=""
             width={member.width}
             height={member.height}

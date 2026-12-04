@@ -1,6 +1,8 @@
 import { readRiderReturn, riderNavigationState } from "./world/rider-return-state";
 import {
   createContext,
+  lazy,
+  Suspense,
   useCallback,
   useContext,
   useEffect,
@@ -11,6 +13,7 @@ import {
   type ComponentType,
   type CSSProperties,
   type MouseEvent,
+  type PointerEvent as ReactPointerEvent,
   type ReactNode,
 } from "react";
 import {
@@ -57,7 +60,29 @@ import {
   suspendRexonancePreparationForIllusionculum,
   warmRexonanceSuit,
 } from "@/lib/rexonance-suit-warmup";
-import { GalleryCurtain } from "@/components/gallery/gallery-curtain";
+function optionalLazy<P extends object>(
+  importModule: () => Promise<{ default: ComponentType<P> }>,
+): ComponentType<P> {
+  return lazy(() =>
+    importModule().catch(() => ({
+      default: (() => null) as ComponentType<P>,
+    })),
+  );
+}
+
+const LazyGalleryCurtain = optionalLazy<{ phase: "covering" | "revealing"; calm?: boolean }>(() =>
+  import("@/components/gallery/gallery-curtain").then((m) => ({
+    default: m.GalleryCurtain,
+  })),
+);
+
+function GalleryCurtain(props: { phase: "covering" | "revealing"; calm?: boolean }) {
+  return (
+    <Suspense fallback={<div className={`load-gate gallery-curtain is-${props.phase}`} aria-hidden="true" />}>
+      <LazyGalleryCurtain {...props} />
+    </Suspense>
+  );
+}
 // FAR FROM SAGA's entry (owner, 2026-10-22): the gate plays its call the
 // way it plays Rexonance's, through one light module (the sequence's chunk
 // and the warm-up are its dynamic imports).
@@ -164,7 +189,25 @@ function warmTeloborosEntry() {
 // the same cover, on a playback like ILLUSIONCULUM's. Only the light layer
 // is in the gate's chunk; its engine and art load when it mounts.
 import { EXTREME_ENTRY_TIMINGS } from "@/lib/extreme-entry";
-import { ExtremeEntrySequence } from "@/components/extreme-saga/extreme-entry-sequence";
+const LazyExtremeEntrySequence = optionalLazy<{
+  phase: "covering" | "revealing";
+  playback: EntryPlayback;
+}>(() =>
+  import("@/components/extreme-saga/extreme-entry-sequence").then((m) => ({
+    default: m.ExtremeEntrySequence,
+  })),
+);
+
+function ExtremeEntrySequence(props: {
+  phase: "covering" | "revealing";
+  playback: EntryPlayback;
+}) {
+  return (
+    <Suspense fallback={null}>
+      <LazyExtremeEntrySequence {...props} />
+    </Suspense>
+  );
+}
 import {
   afterFarFromEntry,
   prefetchFarFromEntry,
@@ -3502,7 +3545,17 @@ export function GuardedLink({
     };
   }, [to]);
 
-  const preloadDestination = useCallback(() => {
+  const preloadedAssetPriority = useRef<"low" | "high" | null>(null);
+  const hoverTimer = useRef<number | null>(null);
+  const clearHoverTimer = useCallback(() => {
+    if (hoverTimer.current !== null) {
+      window.clearTimeout(hoverTimer.current);
+      hoverTimer.current = null;
+    }
+  }, []);
+  useEffect(() => clearHoverTimer, [clearHoverTimer]);
+
+  const preloadWithPriority = useCallback((priority: "low" | "high") => {
     // rx12: the Rexonance call's suit-up pieces decode on intent.
     // Actual hover/focus/touch owns this warm-up. go() may suspend
     // speculative work, but must not abort the visitor's intended call.
@@ -3540,19 +3593,50 @@ export function GuardedLink({
       });
     }
     const assetKey = assets.join("\n");
-    if (!assetKey || preloadedAssetKey.current === assetKey) return;
+    if (!assetKey) return;
+    // Allow high-priority touch intent to promote even if a prior low-priority
+    // preload ran or was skipped under Save-Data / 2G.
+    if (
+      preloadedAssetKey.current === assetKey &&
+      (preloadedAssetPriority.current === "high" || priority === "low")
+    ) {
+      return;
+    }
     preloadedAssetKey.current = assetKey;
+    preloadedAssetPriority.current = priority;
     after(() => {
-      void preloadAssets(assets, () => undefined).catch(() => {
-        if (preloadedAssetKey.current === assetKey) preloadedAssetKey.current = null;
+      void preloadAssets(assets, () => undefined, priority).catch(() => {
+        if (preloadedAssetKey.current === assetKey && preloadedAssetPriority.current === priority) {
+          preloadedAssetKey.current = null;
+          preloadedAssetPriority.current = null;
+        }
       });
     });
   }, [assets, router, to]);
+
+  const preloadDestination = useCallback(() => {
+    clearHoverTimer();
+    preloadWithPriority("high");
+  }, [clearHoverTimer, preloadWithPriority]);
+
+  const handlePointerEnter = useCallback(
+    (e: ReactPointerEvent<HTMLAnchorElement>) => {
+      if (e.pointerType === "touch") return;
+      clearHoverTimer();
+      hoverTimer.current = window.setTimeout(() => {
+        hoverTimer.current = null;
+        preloadWithPriority("low");
+      }, 85);
+    },
+    [clearHoverTimer, preloadWithPriority],
+  );
+  const handleFocus = useCallback(() => preloadWithPriority("low"), [preloadWithPriority]);
 
   const onClick = (e: MouseEvent<HTMLAnchorElement>) => {
     if (e.defaultPrevented || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) {
       return;
     }
+    clearHoverTimer();
     e.preventDefault();
     e.stopPropagation();
     if (e.detail !== 0) e.currentTarget?.blur?.();
@@ -3567,8 +3651,9 @@ export function GuardedLink({
       href={href}
       className={className}
       style={style}
-      onPointerEnter={preloadDestination}
-      onFocus={preloadDestination}
+      onPointerEnter={handlePointerEnter}
+      onPointerLeave={clearHoverTimer}
+      onFocus={handleFocus}
       onTouchStart={preloadDestination}
       onClick={onClick}
       {...rest}

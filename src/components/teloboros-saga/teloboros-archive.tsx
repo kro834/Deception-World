@@ -1,4 +1,4 @@
-import { type CSSProperties, Fragment } from "react";
+import { Fragment, useRef, useState, type CSSProperties } from "react";
 import { dossierImage } from "@/lib/dossier-images";
 import type { TeloborosForm } from "@/lib/teloboros-artwork";
 
@@ -102,16 +102,63 @@ export function TeloborosSpecs({ form }: { form: TeloborosForm }) {
 }
 
 export function TeloborosArchive() {
+  const containerRef = useRef<HTMLDivElement>(null);
+  const [allExpanded, setAllExpanded] = useState(false);
+
+  const toggleAll = (expand: boolean) => {
+    const root = containerRef.current;
+    if (!root) return;
+    root.querySelectorAll<HTMLDetailsElement>("details.teloboros-archive__chapter").forEach((el) => {
+      el.open = expand;
+    });
+    setAllExpanded(expand);
+  };
+
+  const jumpToChapter = (chapterId: string) => {
+    const root = containerRef.current;
+    if (!root) return;
+    const target = root.querySelector<HTMLDetailsElement>(`details[data-chapter-id="${chapterId}"]`);
+    if (!target) return;
+    target.open = true;
+    target.scrollIntoView({ behavior: "smooth", block: "start" });
+  };
+
   return (
     <section id="record" className="teloboros-archive" aria-labelledby="teloboros-record-title">
       <header className="teloboros-archive__header">
         <h2 id="teloboros-record-title">{ARCHIVE_TITLE}</h2>
+        <div className="teloboros-archive__actions">
+          <button
+            type="button"
+            className="teloboros-archive__toggle-all"
+            onClick={() => toggleAll(!allExpanded)}
+          >
+            {allExpanded ? "全8章を折りたたむ" : "全8章をすべて開く"}
+          </button>
+        </div>
       </header>
-      <div className="teloboros-archive__chapters">
-        {TELOBOROS_ARCHIVE_SECTIONS.map((section) => (
-          <details className="teloboros-archive__chapter" key={section.id}>
+      <nav className="teloboros-archive__index" aria-label="設定資料の章目次">
+        {TELOBOROS_ARCHIVE_SECTIONS.map((section, idx) => (
+          <button
+            key={section.id}
+            type="button"
+            className="teloboros-archive__chip"
+            onClick={() => jumpToChapter(section.id)}
+          >
+            <span lang="en">0{idx + 1}</span>
+            <span>{section.title}</span>
+          </button>
+        ))}
+      </nav>
+      <div className="teloboros-archive__chapters" ref={containerRef}>
+        {TELOBOROS_ARCHIVE_SECTIONS.map((section, idx) => (
+          <details className="teloboros-archive__chapter" key={section.id} data-chapter-id={section.id}>
             <summary>
+              <span className="teloboros-archive__chapter-num" lang="en" aria-hidden="true">
+                0{idx + 1}
+              </span>
               <h3>{section.heading}</h3>
+              <span className="teloboros-archive__chapter-count">{section.entries.length}項目</span>
             </summary>
             <div className="teloboros-archive__body">
               {section.entries.map((entry, index) => (

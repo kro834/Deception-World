@@ -1,38 +1,60 @@
-/* The work selector belongs to the upper letterbox. Its target is present
-   throughout the title while the lower deck changes from SKIP to ENTER. */
-.cine-stage > .cine-work-index:not([hidden]) {
-  --work-target: 48px;
+/* The works picker and skip share the front edge of the projection. Keep
+   the controls in one safe-area-aware row regardless of the logo's size. */
+.cine-toolbar {
+  --toolbar-target: 44px;
   position: absolute;
-  z-index: 30;
-  top: calc(env(safe-area-inset-top, 0px) + max(5px, (var(--cine-bar) - var(--work-target)) / 2));
-  left: max(var(--cine-inset-x), calc(env(safe-area-inset-left, 0px) + 8px));
+  z-index: 31;
+  inset-inline: max(14px, var(--cine-inset-x), env(safe-area-inset-left, 0px) + 10px)
+    max(14px, var(--cine-inset-x), env(safe-area-inset-right, 0px) + 10px);
+  top: calc(env(safe-area-inset-top, 0px) + max(6px, (var(--cine-bar) - var(--toolbar-target)) / 2));
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  pointer-events: none;
+}
+
+.cine-toolbar[hidden] {
+  display: none;
+}
+
+.cine-stage .cine-toolbar > :is(.cine-work-index, .cine-skip) {
+  position: relative;
+  inset: auto;
   display: inline-flex;
   box-sizing: border-box;
   align-items: center;
-  gap: 9px;
-  max-width: calc(100% - 2 * var(--cine-inset-x));
-  min-height: var(--work-target);
-  padding: 4px 14px 4px 6px;
-  border: 1px solid #89999c;
-  border-radius: 8px;
-  color: #faf6e9;
-  background: linear-gradient(150deg, #323d42, #17232b 54%, #101920);
-  box-shadow: inset 0 1px 0 rgb(255 255 255 / 14%), 0 3px 9px rgb(0 0 0 / 40%);
-  font: 600 0.875rem/1.35 var(--font-sans);
-  letter-spacing: 0.035em;
+  gap: 8px;
+  min-width: 44px;
+  min-height: var(--toolbar-target);
+  padding: 4px 12px;
+  border: 1px solid #7d8d97;
+  border-radius: 999px;
+  color: #f6f3eb;
+  background: #101922;
+  box-shadow: none;
+  font: 600 0.875rem/1.2 var(--font-sans);
+  letter-spacing: 0;
   text-decoration: none;
+  white-space: nowrap;
   touch-action: manipulation;
+}
+
+.cine-stage .cine-toolbar > .cine-work-index {
+  padding-inline-start: 5px;
+  pointer-events: auto;
 }
 
 .cine-work-index-art {
   display: block;
   flex: none;
-  width: 48px;
-  height: 36px;
+  width: 40px;
+  height: 30px;
   object-fit: contain;
 }
 
-.cine-work-index::after {
+.cine-work-index::after,
+.cine-work-shortcut-caption::after {
   content: "";
   flex: none;
   width: 6px;
@@ -43,228 +65,273 @@
   transform: rotate(45deg);
 }
 
-.cine-stage > .cine-work-index:focus-visible {
-  outline: 3px solid var(--op-focus);
-  outline-offset: 2px;
+.cine-stage .cine-toolbar .cine-skip kbd {
+  min-width: 28px;
+  min-height: 21px;
+  padding-inline: 4px;
+  border: 1px solid #687a88;
+  border-radius: 4px;
+  color: #c4d8e4;
+  background: transparent;
+  box-shadow: none;
+  font: 600 0.75rem/1 var(--font-sans);
+  letter-spacing: 0;
 }
 
+.cine-stage:not(.is-playing) .cine-toolbar > .cine-skip {
+  visibility: hidden;
+}
+
+.cine-stage .cine-toolbar .cine-progress {
+  inset: auto 0 -6px;
+  height: 2px;
+  border-radius: 1px;
+  background: rgb(191 218 234 / 24%);
+  opacity: 0.8;
+}
+
+.cine-stage:not(.is-playing) .cine-toolbar .cine-progress {
+  visibility: hidden;
+}
+
+.cine-stage .cine-toolbar .cine-progress > span {
+  border-radius: inherit;
+  box-shadow: none;
+}
+
+@media (max-width: 420px), (pointer: coarse) {
+  .cine-stage .cine-toolbar .cine-skip kbd {
+    display: none;
+  }
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .cine-stage .cine-toolbar > :is(.cine-work-index, .cine-skip:not(:disabled)):hover {
+    border-color: var(--op-gold);
+    color: #fff;
+    background: #1d2932;
+    box-shadow: none;
+  }
+}
+
+.cine-stage .cine-toolbar > :is(.cine-work-index, .cine-skip):focus-visible,
+.cine-work-shortcut:focus-visible {
+  outline: 3px solid var(--op-focus);
+  outline-offset: 3px;
+}
+
+/* The two stills form a shelf above the action row. Reserve that space from
+   the first frame so the film and the world-entry handoff use one lockup. */
 .cine-work-shortcuts {
   display: none;
 }
 
-/* The short links share the entry deck's bottom edge, including when the
-   two buttons form separate rows. The title, its rings and the beam reserve
-   this space from the start of a normal showing, so skipping to the end
-   uses the same composition. The frame-audit clock keeps its own layout. */
 @media (orientation: portrait) and (min-height: 560px), (min-width: 840px) and (min-height: 700px) {
   .cine-stage[data-work-shortcuts] {
-    --work-art-height-gain: clamp(16px, 3svh, 28px);
-    --work-card-height: calc(clamp(60px, 10svh, 100px) + var(--work-art-height-gain));
-    --work-row-gap: clamp(9px, 1.3svh, 14px);
-    --work-deck-bottom: max(9vh, 64px);
-    --work-button-height: var(--dw-btn-h-hero, 52px);
-    --work-title-lift: calc(clamp(24px, 7svh, 66px) + var(--work-art-height-gain) / 2);
-    --work-title-center: calc(var(--work-title-lift) + var(--work-short-rise, 0px));
+    --work-card-height: clamp(80px, 14svh, 136px);
+    --work-row-gap: clamp(10px, 1.45svh, 14px);
+    --work-title-lift: clamp(28px, 6svh, 58px);
     --work-clearance: calc(
-      var(--work-deck-bottom) + var(--work-button-height) + var(--work-card-height) + 2 * var(--work-row-gap)
+      var(--cine-deck-bottom) + var(--dw-btn-h-hero) + var(--work-card-height) +
+        2 * var(--work-row-gap)
     );
   }
 
   .cine-stage[data-work-shortcuts] .cine-stack {
-    bottom: calc(2 * var(--work-title-center));
+    bottom: calc(2 * var(--work-title-lift));
   }
 
   .cine-stage[data-work-shortcuts] .cine-title-lockup {
-    max-width: calc((100dvh - 2 * (var(--work-clearance) - var(--work-title-center))) * 1.5 / var(--work-caption-factor, 1));
+    max-width: calc(
+      (100dvh - 2 * (var(--work-clearance) - var(--work-title-lift))) * 1.5 /
+        var(--work-caption-factor, 1)
+    );
   }
 
   .cine-stage[data-work-shortcuts] :is(
     .cine-hud, .cine-line, .cine-aperture, .cine-orbit, .cine-impact-bloom,
     .cine-flare, .cine-halo, .cine-rays, .cine-strike, .cine-streak, .cine-fire-light
   ) {
-    translate: 0 calc(-1 * var(--work-title-center));
+    translate: 0 calc(-1 * var(--work-title-lift));
   }
 
   .cine-stage[data-work-shortcuts] .cine-work-shortcuts {
     position: absolute;
-    bottom: calc(100% + var(--work-row-gap));
-    left: 50%;
+    inset: auto 0 calc(100% + var(--work-row-gap));
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: clamp(6px, 1.4vw, 14px);
-    width: min(560px, calc(100% - 2 * max(16px, var(--cine-inset-x))));
+    gap: var(--cine-deck-gap);
     height: var(--work-card-height);
-    transform: translateX(-50%);
   }
+}
 
-  .cine-work-shortcut {
+.cine-work-shortcut {
+  --work-accent: #f0cf86;
+  display: grid;
+  grid-template-rows: minmax(0, 1fr) auto;
+  min-width: 0;
+  min-height: 44px;
+  overflow: hidden;
+  border: 1px solid #48535d;
+  border-radius: 7px;
+  background: #111923;
+  color: #fff8eb;
+  text-decoration: none;
+  pointer-events: auto;
+  touch-action: manipulation;
+}
+
+.cine-work-shortcut-final {
+  --work-accent: #a3e5f4;
+}
+
+.cine-work-shortcut-art {
+  position: relative;
+  display: grid;
+  place-items: center;
+  grid-template: minmax(0, 1fr) / minmax(0, 1fr);
+  overflow: hidden;
+  background: #080b10;
+}
+
+.cine-work-shortcut-art::after {
+  content: "";
+  position: absolute;
+  inset: 65% 0 0;
+  pointer-events: none;
+  background: linear-gradient(transparent, #111923);
+}
+
+.cine-work-shortcut-art img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: 50% 30%;
+}
+
+.cine-work-shortcut-final .cine-work-shortcut-art {
+  background: #000;
+}
+
+.cine-work-shortcut-final img {
+  /* The logo has black matte outside the lettering; show the whole mark. */
+  height: 130%;
+  object-fit: contain;
+  object-position: center;
+}
+
+.cine-work-shortcut-caption {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  min-width: 0;
+  min-height: 30px;
+  padding: 4px clamp(5px, 1.3vw, 14px);
+}
+
+.cine-work-shortcut-caption::after {
+  margin-inline-start: auto;
+  color: var(--work-accent);
+}
+
+.cine-work-shortcut-title {
+  font: 700 clamp(0.875rem, 0.82rem + 0.35vw, 1.0625rem)/1.35 var(--font-sans);
+  color: inherit;
+  white-space: nowrap;
+}
+
+.cine-work-shortcut .screening-ended-badge {
+  flex: none;
+  margin: 0 0 0 auto;
+  padding: 0 4px;
+  border-color: #b29788;
+  color: #ffdfd0;
+  background: #261a1b;
+  font-size: 0.75rem;
+  line-height: 1.35;
+  letter-spacing: 0;
+}
+
+.cine-work-shortcut:active {
+  background: #253442;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .cine-work-shortcut:hover {
+    border-color: var(--work-accent);
+    background: #1b2734;
+    color: #fff;
+  }
+}
+
+/* Side by side with the projection, the work stills fit on a landscape
+   phone without taking space from either the title caption or the actions. */
+@media (orientation: landscape) and (min-width: 568px) and (min-height: 300px) and (max-height: 560px) {
+  .cine-stage[data-work-shortcuts] .cine-work-shortcuts {
+    position: absolute;
+    right: 0;
+    bottom: 0;
     display: grid;
-    grid-template-rows: minmax(0, 1fr) auto;
-    min-width: 0;
-    overflow: hidden;
-    border: 1px solid #74818b;
-    border-radius: 8px;
-    background: #141c25;
-    color: #fff9f0;
-    text-decoration: none;
-    pointer-events: auto;
-    touch-action: manipulation;
-  }
-
-  .cine-work-shortcut-art {
-    display: grid;
-    place-items: center;
-    grid-template: minmax(0, 1fr) / minmax(0, 1fr);
-    overflow: hidden;
-  }
-
-  .cine-work-shortcut-art img {
-    display: block;
-    width: 100%;
-    height: 100%;
-    pointer-events: none;
-    object-fit: cover;
-    object-position: 50% 25%;
-  }
-
-  .cine-work-shortcut-final .cine-work-shortcut-art {
-    background: #000;
-  }
-
-  .cine-work-shortcut-final img {
-    /* The source has black matte above and below the lettering. */
-    height: 126%;
-    object-fit: contain;
-    object-position: center;
+    grid-template-rows: repeat(2, minmax(0, 1fr));
+    gap: 8px;
+    width: var(--work-side-width);
+    height: clamp(158px, 48svh, 234px);
   }
 
   .cine-work-shortcut-caption {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 4px;
-    min-width: 0;
-    padding: 4px clamp(6px, 1.2vw, 14px);
-    border-top: 1px solid #404d59;
-    background: #141c25;
+    padding-inline: 5px;
+  }
+
+  .cine-work-shortcut-caption::after {
+    display: none;
   }
 
   .cine-work-shortcut-title {
-    font: 700 clamp(0.875rem, 0.75rem + 0.6vw, 1rem)/1.35 var(--font-sans);
-  }
-
-  .cine-work-shortcut .screening-ended-badge {
-    flex: none;
-    margin: 0;
-    padding: 0 4px;
-    border-color: #d4a99b;
-    color: #ffddd0;
-    background: #2b1c1a;
-    font-size: 0.75rem;
-    line-height: 1.35;
-    letter-spacing: 0;
-  }
-
-  .cine-work-shortcut:focus-visible {
-    outline: 3px solid var(--op-focus);
-    outline-offset: 2px;
-  }
-
-  .cine-work-shortcut:active .cine-work-shortcut-caption {
-    background: #2b3740;
+    font-size: 0.875rem;
   }
 }
 
 @media (max-width: 700px) and (orientation: portrait) {
   .cine-stage[data-work-shortcuts] {
-    --work-deck-bottom: max(10vh, 72px);
-    /* The caption in styles-opening-elevation sits 7% below the artwork.
-       Its lower edge is 57% of the picture height from the image centre. */
-    --work-caption-factor: 1.14;
+    /* These captions are below the art's own box. */
+    --work-caption-factor: 1.16;
   }
 }
 
 @media (max-width: 360px) and (orientation: portrait) {
   .cine-stage[data-work-shortcuts] {
-    --work-deck-bottom: max(8vh, 56px);
-    --work-button-height: calc(2 * var(--dw-btn-h-hero, 52px) + 12px);
-    --work-title-lift: calc(clamp(48px, 11svh, 68px) + var(--work-art-height-gain));
-  }
-}
-
-@media (max-width: 360px) and (orientation: portrait) and (prefers-reduced-motion: reduce) {
-  .cine-stage[data-work-shortcuts] {
-    --work-button-height: var(--dw-btn-h-hero, 52px);
-  }
-}
-
-@media (max-width: 360px) and (min-height: 701px) and (orientation: portrait) {
-  .cine-stage[data-work-shortcuts] {
-    /* The wrapped phone caption hangs 18% below the artwork at this size. */
     --work-caption-factor: 1.36;
   }
-}
 
-/* On an SE-sized screen the caption hangs below the logo's own box.
-   Raise the projection together and keep the artwork at its chosen size. */
-@media (orientation: portrait) and (min-height: 560px) and (max-height: 620px) {
-  .cine-stage[data-work-shortcuts] {
-    --work-short-rise: 15px;
-  }
-}
-
-@media (hover: hover) and (pointer: fine) {
-  .cine-stage > .cine-work-index:not([hidden]):hover {
-    border-color: var(--op-gold);
-    background: linear-gradient(150deg, #404a4e, #24323a 54%, #1c252b);
+  .cine-work-shortcut-caption::after {
+    display: none;
   }
 
-  .cine-work-shortcut:hover {
-    border-color: var(--op-gold);
-    color: #fff;
-  }
-
-  .cine-work-shortcut:hover .cine-work-shortcut-caption {
-    background: #26313a;
-  }
-}
-
-@media (max-width: 700px), (max-height: 500px) {
-  .cine-stage > .cine-work-index:not([hidden]) {
-    --work-target: 44px;
-    gap: 7px;
-    padding-inline: 4px 11px;
-  }
-
-  .cine-work-index-art {
-    width: 42px;
-    height: 31.5px;
+  .cine-work-shortcut-title {
+    font-size: 0.875rem;
   }
 }
 
 @media (forced-colors: active) {
-  .cine-stage > .cine-work-index:not([hidden]),
+  .cine-stage .cine-toolbar > :is(.cine-work-index, .cine-skip),
   .cine-stage .cine-work-shortcut {
     forced-color-adjust: auto;
-    border-color: LinkText;
-    color: LinkText;
-    background: Canvas;
-    box-shadow: none;
-  }
-
-  .cine-work-index::after {
-    color: LinkText;
-  }
-
-  .cine-work-shortcut-caption,
-  .cine-work-shortcut-title,
-  .cine-work-shortcut .screening-ended-badge {
-    color: LinkText;
+    border-color: ButtonText;
+    color: ButtonText;
     background: Canvas;
   }
 
-  .cine-stage > .cine-work-index:focus-visible,
+  .cine-stage .cine-toolbar .cine-progress {
+    visibility: hidden;
+  }
+
+  .cine-stage .cine-toolbar > :is(.cine-work-index, .cine-skip):focus-visible,
   .cine-work-shortcut:focus-visible {
     outline-color: Highlight;
+  }
+
+  .cine-work-shortcut-art::after {
+    display: none;
   }
 }
