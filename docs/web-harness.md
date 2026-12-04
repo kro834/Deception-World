@@ -33,6 +33,26 @@ Options:
 
 `plan` prints the proposed changes and checks as JSON. `run` builds a local production preview when needed, executes the selected checks, and writes JSON/HTML reports. `compare` builds or uses baseline and candidate previews, alternates their measurement order, and records screenshots and metric reports to help control ordering effects. `--base-ref` selects candidate changes; the comparison baseline is selected independently by `--baseline-ref` or defaults to `origin/main`. Review the report's target, revision, selected checks, and status before using it as evidence.
 
+## Gallery entry measurements
+
+Build the baseline and candidate in separate checkouts. Serve each with `scripts/preview-production.mjs` and its own `PREVIEW_PORT`. For each preview, start a separate loopback HTTP/2 fixture with a temporary local TLS key and certificate. For example, this connects HTTPS port 8853 to a preview on port 8851.
+
+```sh
+node scripts/gallery-entry-network.mjs 8851 8853 /path/to/local-key.pem /path/to/local-cert.pem
+```
+
+Run each build separately. The fixture shares 5 Mbps among all responses, adds an 80 ms request-to-response delay and allows normal HTTP caching. Each WebKit sample starts in a fresh 390 × 844 touch context. The revisit sets a different top work using the viewer. The internal route enters through the World menu.
+
+```sh
+BASE_URL=https://127.0.0.1:8853 OUTPUT=/tmp/gallery-before-paint COUNT=5 TAP_DELAY=650 node scripts/verify-gallery-entry-performance.mjs
+node scripts/analyze-gallery-entry-performance.mjs /tmp/gallery-before-paint
+BASE_URL=https://127.0.0.1:8853 OUTPUT=/tmp/gallery-before-touch COUNT=5 TAP_DELAY=0 node scripts/verify-gallery-entry-performance.mjs
+BASE_URL=https://127.0.0.1:8853 OUTPUT=/tmp/gallery-before-decode COUNT=5 TAP_DELAY=650 DECODE_CONFIRM=1 node scripts/verify-gallery-entry-performance.mjs
+node scripts/summarize-gallery-entry-assets.mjs /tmp/gallery-before-decode
+```
+
+Use distinct directories for the candidate. Report the first matching pre-input video frame, the correct viewer after a single touch, and the resource order from the trial JSON. Keep missing frames in the record. The additional decode run calls `img.decode()` after load and can affect scheduling. For a passive native Chrome trace across both builds, run `scripts/gallery-entry-trace.mjs` with local comma-separated `BASE_URLS` and an `OUTPUT` directory. `scripts/verify-gallery-entry-regression.mjs` exercises the four layout widths, JavaScript-free artwork and browser Back.
+
 ## Automatic runs
 
 Run the harness locally before publication. The separate GitHub Actions integration adds PR comparisons and comparisons against the currently published commit. Check the workflow files in your checkout for activation. The production release follows [production-release.md](production-release.md).

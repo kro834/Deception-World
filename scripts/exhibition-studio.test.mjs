@@ -1134,11 +1134,11 @@ test("component retains fallback and route cleanup contracts while the heavyweig
 test("the regular gallery keeps its original enlargement link without a room or mode-readiness wrapper", () => {
   const source = read("src/components/gallery/gallery-page.tsx");
   assert.doesNotMatch(source, /ExhibitionStudio|useUltraArtworkReady|data-ultra-artwork-ready/);
-  assert.match(
-    source,
-    /<a\s+className="gallery-feature-open"\s+href=\{print\.full\}\s+onClick=\{\(event\) => openWork\(event, print\)\}/,
-  );
-  assert.match(source, /aria-haspopup="dialog"\s+aria-controls="gallery-viewer"/);
+  const link = source.match(/<a\s+className="gallery-feature-open"[\s\S]*?<\/a>/)?.[0];
+  assert.ok(link, "the featured work is a native enlargement link");
+  assert.match(link, /href=\{print\.full\}/);
+  assert.match(link, /onClick=\{\(event\) => openWork\(event, print\)\}/);
+  assert.match(link, /aria-haspopup="dialog"\s+aria-controls="gallery-viewer"/);
   assert.match(source, /src=\{print\.medium\}\s+srcSet=\{print\.fullSrcSet \?\? print\.srcSet\}/);
   assert.match(source, /width=\{print\.width\}\s+height=\{print\.height\}/);
   assert.match(source, /to="\/exhibition"\s+search=\{\{ work: featured\.id \}\}/);
