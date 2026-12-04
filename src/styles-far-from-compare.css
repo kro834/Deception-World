@@ -2169,6 +2169,15 @@
   width: 34%;
 }
 
+/* 2026-12-04: below 375px an equal third of the figures left 「Standard」
+   (53px in Oxanium) 41px, and it ran 3–12px into the P14 column; its column
+   takes what the two short figure columns spare (P14, 63.75 still fit). */
+@media (max-width: 374px) {
+  .ffs-page .ffs-p16-table thead th:nth-child(2) {
+    width: 28%;
+  }
+}
+
 .ffs-page .ffs-p16-table td {
   font-family: var(--fft-mono);
 }
