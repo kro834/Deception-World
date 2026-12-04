@@ -246,7 +246,10 @@ const headFront = (u: number) => {
   const k = clamp01(u);
   const rise = smooth(k) * 0.72 + k * 0.28;
   const sweep = smooth((k - 0.18) / 0.5);
-  return SKIN_WHOLE * (rise + (1 - rise) * 0.72 * sweep);
+  const front = SKIN_WHOLE * (rise + (1 - rise) * 0.72 * sweep);
+  // Carry the cheek fronts across the bridge before the final metal settles.
+  const bridge = clamp01((front - 0.92) / (SKIN_WHOLE - 0.92));
+  return front + 0.09 * bridge * (1 - bridge);
 };
 
 export type SkinTimeline = {

@@ -3,6 +3,7 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import test from "node:test";
+import { TELOBOROS_RX_SIZE } from "../src/lib/teloboros-rx-suit.ts";
 import { TeloborosScrollSwarm } from "../src/lib/teloboros-scroll-swarm.ts";
 import { scrollPieceWindows, surgePieces } from "../src/lib/teloboros-suit-surge.ts";
 
@@ -73,4 +74,22 @@ test("only the page's scene asks for the flocks, on demand", () => {
   assert.match(layer, /^import type \{ TeloborosScrollSwarm \} from "\.\.\/\.\.\/lib\/teloboros-scroll-swarm\.ts";$/m);
   assert.match(read("src/components/teloboros-saga/teloboros-assembly-engine.ts"), /flocks: true,/);
   assert.ok(!/flocks:\s*true/.test(read("src/components/teloboros-saga/teloboros-entry-sequence.tsx")), "the entry never asks for the flocks");
+});
+
+test("the visor flocks keep moving between cheek contact and central closure", () => {
+  const swarm = new TeloborosScrollSwarm("low", surgePieces(), scrollPieceWindows());
+  // Sample each facial target on the head surface, with the inner pair later.
+  const samples = Float32Array.from(swarm.groups.slice(0, 4).flatMap((g, i) =>
+    [g.targetX, g.targetY, i < 2 ? 0.70 : 0.76, 0, 0, 0]));
+  swarm.bindSkin({ w: TELOBOROS_RX_SIZE.width, h: TELOBOROS_RX_SIZE.height, samples, bodySamples: 0, headSamples: 4 }, value => value);
+  for (const clock of ["classic", "skin"]) {
+    const [cheek, , visor] = swarm.groups;
+    const gap = visor[clock] - cheek[clock];
+    assert.ok(gap > 0 && gap <= 0.01201);
+    const position = q => {
+      drawn(swarm, q, clock === "skin");
+      return Array.from(swarm.screen.slice(72, 74));
+    };
+    assert.notDeepEqual(position(cheek[clock]), position(cheek[clock] + gap / 2));
+  }
 });
