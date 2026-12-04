@@ -945,6 +945,14 @@ export function ZeusButtonProvider({
       setEnabledState(true);
     }
     setPosition(readPosition());
+    // A switch flipped or a spot chosen in another tab applies here too.
+    const onStorage = (event: StorageEvent) => {
+      if (event.key === null || event.key === ENABLED_KEY)
+        setEnabledState(event.newValue !== "false");
+      if (event.key === null || event.key === POSITION_KEY) setPosition(readPosition());
+    };
+    window.addEventListener("storage", onStorage);
+    return () => window.removeEventListener("storage", onStorage);
   }, []);
 
   useEffect(() => {

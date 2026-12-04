@@ -70,6 +70,8 @@ export function RecordArtFrame({
           {...recordImage(art.src, slot ?? slotOf(className))}
           alt=""
           loading={eager ? "eager" : "lazy"}
+          // The one eager frame is /library's hero picture, above the fold.
+          fetchPriority={eager ? "high" : undefined}
           decoding="async"
           draggable={false}
           style={art.pos ? { objectPosition: art.pos } : undefined}

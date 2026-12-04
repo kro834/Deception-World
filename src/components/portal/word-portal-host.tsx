@@ -335,20 +335,24 @@ export function WordPortalHost() {
   const pending = useRef<WordPortalReturnRecord | null>(null);
   const restoring = useRef<WordPortalReturnRecord | null>(null);
   const stopAlign = useRef<(() => void) | null>(null);
+  /** The source page the running alignment belongs to. */
+  const aligning = useRef<string | null>(null);
 
   useEffect(() => setLayerHost(document.body), []);
 
   useEffect(() => {
     const layer = layerRef.current;
     if (!layer) return;
-    const intent = (el: HTMLAnchorElement) => {
-      const term = termOf(el);
-      if (!term.key || !term.to) return;
-      void router.preloadRoute({ to: term.to }).catch(() => undefined);
+    const follow = (term: WordPortalHeadTerm) =>
       void loadWordPortalHead(term).then((head) => {
         warm(head);
         if (shownKey.current === head.key) setShown(head);
       });
+    const intent = (el: HTMLAnchorElement) => {
+      const term = termOf(el);
+      if (!term.key || !term.to) return;
+      void router.preloadRoute({ to: term.to }).catch(() => undefined);
+      follow(term);
     };
     const controller = createWordPortalController({
       layer,
@@ -361,6 +365,10 @@ export function WordPortalHost() {
         if (!term) return setShown(null);
         const head = wordPortalHeadNow(term.key) ?? lightWordPortalHead(term, true);
         flushSync(() => setShown(head));
+        // A failed read is not kept: one that failed between the intent and
+        // the window (a desk dwell) is read again here, so the pending card
+        // gives way to the head or the light one.
+        if (head.pending && term.key && term.to) follow(term);
       },
       onGo: async (el, keyboard) => {
         const term = termOf(el);
@@ -420,18 +428,28 @@ export function WordPortalHost() {
           setWordPortalReturn(arriving);
         }
       }
+      // The way back is over once the router lands anywhere but the record
+      // it leaves: on the source it aligns the sentence; overtaken by another
+      // navigation (or never taken, a failed load) it is dropped, so a later
+      // visit to the source by any other way is not aligned.
       const back = restoring.current;
-      if (back && pathname === back.sourcePath) {
+      if (back && (pathname === back.sourcePath || pathname !== back.to)) {
         restoring.current = null;
-        stopAlign.current?.();
-        stopAlign.current = alignWordPortalReturn(back, () => {
-          stopAlign.current = null;
-        });
+        if (pathname === back.sourcePath) {
+          stopAlign.current?.();
+          aligning.current = back.sourcePath;
+          stopAlign.current = alignWordPortalReturn(back, () => {
+            stopAlign.current = null;
+          });
+        }
       }
     });
     const stopHistory = router.history.subscribe(({ location }) => {
       const record = getWordPortalReturn();
       if (record && location.pathname !== record.to) setWordPortalReturn(null);
+      // Leaving the source (a keyboard link, back or forward) ends its
+      // alignment: it would scroll and focus the next page's same name.
+      if (stopAlign.current && location.pathname !== aligning.current) stopAlign.current();
     });
     return () => {
       stopResolved();

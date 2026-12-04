@@ -1,6 +1,4 @@
 import { usesTouchBudget } from "./rendering-profile.js";
-import { drawFarFromFormCombustion } from "./far-from-form-combustion.ts";
-import { warmFarFromFireMask } from "./far-from-flame-field.ts";
 import { releasePendingImage } from "./release-pending-images.js";
 import { warmFarFromFormPlumes } from "./far-from-form-plumes.ts";
 import type { FarFromStageKey } from "./far-from-saga-artwork.ts";
@@ -9,6 +7,20 @@ import { farFromUltraSrc } from "./far-from-ultra-art.ts";
 
 export const FAR_FROM_FORM_IGNITION_MS = 1850;
 const SUITS = { middle: FAR_FROM_SUIT_FIGURE, ...FAR_FROM_SUIT_FORMS, ultra: farFromUltraSrc("body", 768) };
+
+type FireModules = [typeof import("./far-from-form-combustion.ts"), typeof import("./far-from-flame-field.ts")];
+let fireModules: Promise<FireModules> | undefined;
+/** The fire and its masks (about 140 KB compressed) stay off the page's first
+ * load. The suit-up engine's idle import (far-from-assembly.ts) brings the
+ * same chunk under the same motion terms, so a switch normally finds it here;
+ * otherwise the switch loads it while its two cutouts decode. */
+function loadFireModules() {
+  fireModules ??= Promise.all([import("./far-from-form-combustion.ts"), import("./far-from-flame-field.ts")]);
+  fireModules.catch(() => {
+    fireModules = undefined;
+  });
+  return fireModules;
+}
 
 export function farFromCompletedSuit(stage: FarFromStageKey) {
   return stage === "ultra" ? farFromUltraSrc("interface", 768) : SUITS[stage];
@@ -77,7 +89,12 @@ export function mountFarFromFormIgnition(
     // (Owner, 2026-11-23: touch screens in high quality draw the desktop fire.)
     const coarse = usesTouchBudget(window.matchMedia("(pointer: coarse)").matches);
     const releasePlumes = warmFarFromFormPlumes();
-    const prepare = () => warmFarFromFireMask(previous);
+    let drawFarFromFormCombustion: FireModules[0]["drawFarFromFormCombustion"] = () => {};
+    const prepare = () => {
+      loadFireModules().then(([, field]) => {
+        if (!disposed) field.warmFarFromFireMask(previous);
+      }, () => {});
+    };
     const idle = typeof window.requestIdleCallback === "function";
     const warmHandle = idle ? window.requestIdleCallback(prepare) : window.setTimeout(prepare, 0);
     const from = new Image();
@@ -133,8 +150,9 @@ export function mountFarFromFormIgnition(
       releasePendingImage(from);
       releasePendingImage(to);
     };
-    Promise.all([from.decode(), to.decode()]).then(() => {
+    Promise.all([from.decode(), to.decode()]).then(loadFireModules).then(([combustion]) => {
       if (disposed || animationEnded) return;
+      drawFarFromFormCombustion = combustion.drawFarFromFormCombustion;
       window.clearTimeout(deadline);
       frame = window.requestAnimationFrame(tick);
     }, finishMotion);

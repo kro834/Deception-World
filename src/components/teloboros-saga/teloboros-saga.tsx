@@ -45,6 +45,13 @@ function Hero({ form, choose }: { form: TeloborosForm; choose: (form: TeloborosF
   const [leaving, setLeaving] = useState<TeloborosForm | null>(null);
   const leaveTimer = useRef(0);
   useEffect(() => () => window.clearTimeout(leaveTimer.current), []);
+  // マックス's portrait is in the server HTML. If it fails before hydration,
+  // React attaches onError too late to hear it and the hero keeps a broken
+  // image with no retry; read the element once instead.
+  useEffect(() => {
+    const image = artRef.current?.querySelector<HTMLImageElement>("img");
+    if (image?.complete && image.naturalWidth === 0 && image.getAttribute("src")) setFailed("max");
+  }, []);
   const shownRef = useRef<TeloborosForm>("max");
   // The change into ウルトラ: the stars of the universe gather on the
   // figure (owner, 2026-12-03); back to マックス they disperse, calmly.

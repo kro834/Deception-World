@@ -21,7 +21,9 @@ runInNewContext(
               return Promise.resolve();
             },
           }
-        : { ILLUSIONCULUM_SAGA: { calls: [] } },
+        : path.includes("chunk-retry")
+          ? { importWithRetry: (load) => load() }
+          : { ILLUSIONCULUM_SAGA: { calls: [] } },
   },
 );
 const { mountIllusionculumAssembly } = exports;

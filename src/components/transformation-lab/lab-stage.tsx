@@ -6,6 +6,7 @@ import {
   type LabZoom,
 } from "@/lib/transformation-lab-state.js";
 import { loadLabConfig } from "@/lib/transformation-lab-engine";
+import { importWithRetry } from "@/lib/chunk-retry.js";
 
 // Capture the rendered layers only when a selection changes. The retained frame
 // shares the normal viewport transform, including a newly selected camera zoom.
@@ -119,7 +120,13 @@ export function LabStage({
       attributes: true,
       attributeFilter: ["data-rzn-load", "data-rzn-form-load", "data-rzn-drawn-at", "data-form"],
     });
-    void Promise.all([loadLabConfig(rider), import("@/lib/rexonance-resonance.js")])
+    // A failed chunk only loads again under a fresh URL (chunk-retry), so the
+    // 再読み込み below can recover from a dropped connection.
+    const isCancelled = () => cancelled;
+    void Promise.all([
+      loadLabConfig(rider, isCancelled),
+      importWithRetry(() => import("@/lib/rexonance-resonance.js"), { isCancelled }),
+    ])
       .then(([config, engine]) => {
         if (cancelled) return;
         const figures: Record<string, string> = { standard: config.figure };

@@ -2,9 +2,18 @@ import { createFileRoute } from "@tanstack/react-router";
 import { methodNotAllowed } from "@/lib/method-not-allowed";
 import { auth, authConfigured, localSiteAuth } from "@/lib/auth/server";
 
-function handleAuth(request: Request) {
+async function handleAuth(request: Request) {
   if (localSiteAuth && !authConfigured) {
     return Response.json({ code: "AUTH_UNAVAILABLE" }, { status: 503 });
+  }
+  // HEAD reaches the GET handler, but Better Auth only routes GET (HEAD got 404).
+  if (request.method === "HEAD") {
+    const response = await auth.handler(new Request(request, { method: "GET" }));
+    return new Response(null, {
+      status: response.status,
+      statusText: response.statusText,
+      headers: response.headers,
+    });
   }
   return auth.handler(request);
 }
