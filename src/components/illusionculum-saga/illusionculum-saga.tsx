@@ -359,7 +359,7 @@ export function IllusionculumSaga() {
           <i />
         </div>
         <div className="rxs-hero-copy">
-          <h1 id="ics-title">
+          <h1 id="ics-title" tabIndex={-1} data-skip-native-target="">
             {/* The owner's two names, unchanged: the prefix set small over
                 the name, ウルトラ in its crimson (the words stay one text). */}
             <span className="ics-title-name">

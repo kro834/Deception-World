@@ -83,7 +83,7 @@ function StaffRegistration() {
   return (
     <main className="dw-account">
       <section className="dw-account-card" aria-labelledby="staff-registration-title">
-        <h1 id="staff-registration-title">スタッフ登録</h1>
+        <h1 id="staff-registration-title" tabIndex={-1} data-skip-native-target="">スタッフ登録</h1>
         {initialState.status === "unavailable" && (
           <p className="dw-account-status">現在、スタッフ登録は利用できません。</p>
         )}

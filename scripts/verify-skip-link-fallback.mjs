@@ -5,7 +5,17 @@ import { chromium } from "playwright";
 const base = new URL(process.env.BASE_URL || "http://127.0.0.1:8082");
 assert.equal(base.hostname, "127.0.0.1", "skip link verification requires a loopback build");
 const targets = [
+  ["/download", "export-heading"],
+  ["/form-archive", "form-archive-main"],
+  ["/login", "main-content"],
+  ["/search", "search-title"],
+  ["/staff-registration", "staff-registration-title"],
   ["/dream-chapter", "dream-title"],
+  ["/rexonance-saga", "rxs-title"],
+  ["/extreme-saga", "exs-title"],
+  ["/far-from-saga", "ffs-title"],
+  ["/illusionculum-saga", "ics-title"],
+  ["/meta-unitas-saga", "mus-title"],
   ["/final-stage", "fst-title"],
   ["/gallery", "gallery-title"],
   ["/library", "library-main"],

@@ -149,7 +149,7 @@ function Login() {
   }
 
   return (
-    <main className="dw-account" id="main-content">
+    <main className="dw-account" id="main-content" tabIndex={-1} data-skip-native-target="">
       <div className="dw-account-card">
         <a className="dw-account-back" href={returnTo}>
           <ArrowLeft size={17} aria-hidden="true" /> 元のページに戻る

@@ -60,7 +60,11 @@ function TourArtwork({
           <button
             className="gallery-tour-theatre-button"
             type="button"
-            onClick={() => {
+            onClick={(event) => {
+              const button = event.currentTarget;
+              // The error control unmounts during a retry. Keep a keyboard reader on this work.
+              if (button.ownerDocument.activeElement === button)
+                button.closest<HTMLElement>("#gallery-tour-stage")?.focus({ preventScroll: true });
               updateStatus("loading");
               setAttempt((current) => current + 1);
             }}

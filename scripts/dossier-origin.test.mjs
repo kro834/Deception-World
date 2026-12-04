@@ -86,3 +86,13 @@ test("guarded navigation keeps the origin in native links, retry links and every
     /void go\(\{ to, hash, search, assets, transition, focusDestination: e\.detail === 0 \}\)/,
   );
 });
+
+test("the side menu's real dossier chapter URL preserves the roster origin in a new tab", () => {
+  const chrome = read("src/components/world/world-chrome.tsx");
+  assert.match(chrome, /dossierSearch=\{fromCastRoster \? CAST_ROSTER_SEARCH : undefined\}/);
+  assert.match(chrome, /fileChapters\.map\([\s\S]*?<GuardedLink\s+key=\{id\}\s+to=\{pathname\}\s+hash=\{id\}\s+search=\{dossierSearch\}/);
+  assert.match(chrome, /row\.pathname !== pathname \|\| !row\.hash/);
+  assert.match(chrome, /row\.hash === current/);
+  assert.equal(guardedHref("/riders/saga", "dossier-index", CAST_ROSTER_SEARCH), "/riders/saga?from=cast-roster#dossier-index");
+  assert.equal(guardedHref("/riders/saga", "dossier-index"), "/riders/saga#dossier-index");
+});

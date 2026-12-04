@@ -52,8 +52,26 @@ test("library metadata links to published routes and existing dream chapters", (
   assert.equal(final.title, "ファイナルステージ");
   assert.ok(searchLibrary("ファーフロムサーガ").includes(final));
 });
+test("the people shelf finds the published rider dossiers by their civilian identities", () => {
+  const names = [
+    ["シエル", "saga"], ["月城 悠真", "saga"], ["ベル・アレイン", "realm"],
+    ["ローア", "lore"], ["レックス・ロワ", "vandal"], ["在原華火", "leddic"],
+    ["紅城真守", "argenome"], ["ジェームズ・スミス", "over-zeztz"],
+    ["リュシアン・ヴァレール", "cipher"],
+  ];
+  for (const [name, id] of names) {
+    assert.ok(
+      searchLibrary(name, "person").some((entry) => entry.path === `/riders/${id}`),
+      name,
+    );
+  }
+  // The shelf's own example, and the other confirmed Leddic partner.
+  assert.deepEqual(searchLibrary("しえる", "person").map((entry) => entry.path), ["/riders/saga"]);
+  assert.ok(searchLibrary("無神 千桐", "person").some((entry) => entry.path === "/riders/leddic"));
+  assert.ok(searchLibrary("リュシアン  ヴァレール", "person").some((entry) => entry.path === "/riders/cipher"));
+});
 test("search accepts Japanese script, full width Latin, punctuation, and multiple terms", () => {
-  // シエル's page was removed on 2026-11-30: no entry names him or his path.
+  // The retired standalone page is never a result, even for current dossier aliases.
   assert.equal(searchLibrary("しえる").some((entry) => entry.id === "ciel"), false);
   assert.ok(LIBRARY_ENTRIES.every((entry) => entry.id !== "ciel" && entry.path !== "/characters/ciel"));
   assert.ok(searchLibrary("ＳＡＧＡ", "person").some((entry) => entry.id === "saga"));

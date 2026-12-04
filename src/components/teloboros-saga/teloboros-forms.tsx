@@ -112,6 +112,7 @@ export function TeloborosForms({ form, onFormChange }: { form: TeloborosForm; on
 
   const tabs = useRef<Partial<Record<TeloborosForm, HTMLButtonElement | null>>>({});
   const onKey = (event: KeyboardEvent<HTMLButtonElement>) => {
+    if (event.defaultPrevented || event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
     const step = { ArrowRight: 1, ArrowDown: 1, ArrowLeft: -1, ArrowUp: -1 }[event.key];
     const next =
       event.key === "Home"

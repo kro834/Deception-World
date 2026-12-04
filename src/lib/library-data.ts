@@ -27,17 +27,27 @@ const person = (id: string, title: string, path: string, aliases: string[] = [])
 // Navigation metadata only: no story prose or large page modules are bundled here.
 export const LIBRARY_ENTRIES: readonly LibraryEntry[] = [
   ...SITE_PAGE_ENTRIES.map((entry): LibraryEntry => ({ ...entry, kind: "page" })),
-  person("saga", "仮面ライダーサーガ", "/riders/saga", ["saga", "サーガ"]),
-  person("realm", "仮面ライダーレルム", "/riders/realm", ["realm", "レルム"]),
+  // Current rider dossiers double as character files. Search their published
+  // civilian names without creating another shelf record or retired route.
+  person("saga", "仮面ライダーサーガ", "/riders/saga", [
+    "saga", "サーガ", "シエル", "月城悠真", "Yuma Tsukishiro",
+  ]),
+  person("realm", "仮面ライダーレルム", "/riders/realm", ["realm", "レルム", "ベル・アレイン", "Bell Alain"]),
   person("lore", "仮面ライダーローア", "/riders/lore", ["lore", "ローア"]),
-  person("vandal", "仮面ライダーヴァンダール", "/riders/vandal", ["vandal", "ヴァンダール"]),
-  person("leddic", "仮面ライダーレディック", "/riders/leddic", ["leddic", "レディック"]),
-  person("argenome", "仮面ライダーアルゲノム", "/riders/argenome", ["argenome", "アルゲノム"]),
+  person("vandal", "仮面ライダーヴァンダール", "/riders/vandal", ["vandal", "ヴァンダール", "レックス・ロワ"]),
+  person("leddic", "仮面ライダーレディック", "/riders/leddic", [
+    "leddic", "レディック", "在原華火", "無神千桐", "Hanaka Arihara",
+  ]),
+  person("argenome", "仮面ライダーアルゲノム", "/riders/argenome", ["argenome", "アルゲノム", "紅城真守"]),
   person("over-zeztz", "仮面ライダーオーバーゼッツ", "/riders/over-zeztz", [
     "over zeztz",
     "オーバーゼッツ",
+    "ジェームズ・スミス",
+    "James Smith",
   ]),
-  person("cipher", "仮面ライダーサイファー", "/riders/cipher", ["cipher", "サイファー"]),
+  person("cipher", "仮面ライダーサイファー", "/riders/cipher", [
+    "cipher", "サイファー", "リュシアン・ヴァレール", "Lucien Valère",
+  ]),
   person("zeus", "ゼウス", "/managers/zeus", ["zeus", "六詠"]),
   person("rex-loi", "レックス・ロワ", "/managers/rex-loi", ["rex loi", "レックスロワ", "六詠"]),
   person("shuza", "シュザ", "/managers/shuza", ["shuza", "六詠"]),

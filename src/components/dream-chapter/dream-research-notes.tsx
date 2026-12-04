@@ -1,23 +1,23 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
+import { commitResearchEdit, type ResearchEdit } from "@/lib/dream-research-mutation";
 import { DREAM_CASES } from "./dream-chapter-data";
+import { selectDreamQuoteRange } from "./dream-quote-range";
 import { DREAM_RESEARCH_SOURCES } from "./dream-research-sources";
 import {
   emptyResearch,
   readResearch,
-  writeResearch,
-  removeResearchQuote,
+  DREAM_RESEARCH_KEY,
   createResearchAnchor,
   resolveResearchQuote,
   type ResearchData,
   type ResearchQuote,
+  type ResearchNote,
 } from "@/lib/dream-research-store.js";
 
 type Passage = Omit<ResearchQuote, "id">;
 const sourceLabel = (q: Passage) =>
-  q.source
-    ? `${q.source.title}・${q.paragraph}段落目`
-    : `CASE ${q.caseNo}・${q.paragraph}段落目`;
+  q.source ? `${q.source.title}・${q.paragraph}段落目` : `CASE ${q.caseNo}・${q.paragraph}段落目`;
 const newId = () =>
   globalThis.crypto?.randomUUID?.() ?? `${Date.now()}-${Math.random().toString(36).slice(2)}`;
 
@@ -68,15 +68,32 @@ export function DreamResearchNotes() {
   const [portalTarget, setPortalTarget] = useState<Element | null>(null);
   const [pair, setPair] = useState<string[]>(["", ""]);
   const [thought, setThought] = useState("");
-  const [editing, setEditing] = useState<string | null>(null);
+  const [editing, setEditing] = useState<ResearchNote | null>(null);
+  const pendingSave = useRef(false);
+  const [saving, setSaving] = useState(false);
+  const applyLatest = (latest: ResearchData) => {
+    setData(latest);
+    setPair((prior) => prior.map((id) => (latest.quotes.some((q) => q.id === id) ? id : "")));
+  };
   useEffect(() => {
-    try {
-      const saved = readResearch(localStorage, DREAM_CASES);
-      setData(saved.data);
-      setStatus(saved.error);
-    } catch {
-      setStatus("このブラウザーでは保存記録を利用できません。");
-    }
+    const refresh = () => {
+      try {
+        const saved = readResearch(localStorage, DREAM_CASES);
+        applyLatest(saved.data);
+        if (saved.error) setStatus(saved.error);
+      } catch {
+        setStatus("このブラウザーでは保存記録を利用できません。");
+      }
+    };
+    const onStorage = (event: StorageEvent) => {
+      if (
+        (event.key === DREAM_RESEARCH_KEY || event.key === null) &&
+        event.storageArea === localStorage
+      )
+        refresh();
+    };
+    refresh();
+    window.addEventListener("storage", onStorage);
     setReady(true);
     const select = () => {
       const selection = window.getSelection();
@@ -87,61 +104,37 @@ export function DreamResearchNotes() {
       setPortalTarget(element?.closest("dialog[open]") ?? null);
     };
     document.addEventListener("selectionchange", select);
-    return () => document.removeEventListener("selectionchange", select);
+    return () => {
+      document.removeEventListener("selectionchange", select);
+      window.removeEventListener("storage", onStorage);
+    };
   }, []);
   useEffect(() => {
     if (!notice) return;
     const timer = window.setTimeout(() => setNotice(""), 7000);
     return () => window.clearTimeout(timer);
   }, [notice]);
-  const persist = (next: ResearchData, message: string, announce = false) => {
-    let saved = false;
+  const persist = async (edit: ResearchEdit, message: string, announce = false) => {
+    if (pendingSave.current) return false;
+    pendingSave.current = true;
+    setSaving(true);
     try {
-      saved = writeResearch(localStorage, next);
-    } catch {
-      /* Storage access itself can be blocked. */
+      const result = await commitResearchEdit(edit, () => localStorage, navigator.locks);
+      if (result.data) applyLatest(result.data);
+      if (result.preserveAsNew) setEditing(null);
+      setStatus(result.error || message);
+      if (announce) setNotice(result.error || message);
+      return !result.error;
+    } finally {
+      pendingSave.current = false;
+      setSaving(false);
     }
-    if (!saved) {
-      const error =
-        "端末に保存できませんでした。入力内容を残しています。空き容量や保存設定をご確認ください。";
-      setStatus(error);
-      if (announce) setNotice(error);
-      return false;
-    }
-    setData(next);
-    setStatus(message);
-    if (announce) setNotice(message);
-    return true;
   };
-  const saveQuote = () => {
+  const saveQuote = async () => {
     if (!passage) return;
-    if (data.quotes.length >= 100) {
-      setStatus("引用は100件まで保存できます。不要な引用を削除してください。");
-      setNotice("引用は100件まで保存できます。不要な引用を削除してください。");
-      return;
-    }
-    if (
-      data.quotes.some(
-        (q) =>
-          (q.source?.kind ?? "case") === (passage.source?.kind ?? "case") &&
-          (q.source?.id ?? q.caseNo) === (passage.source?.id ?? passage.caseNo) &&
-          q.paragraph === passage.paragraph &&
-          q.text === passage.text &&
-          q.anchor?.prefix === passage.anchor?.prefix &&
-          q.anchor?.suffix === passage.anchor?.suffix,
-      )
-    ) {
-      setStatus("この一節は保存済みです。");
-      setNotice("この一節は保存済みです。");
-      return;
-    }
     const quote = { ...passage, id: newId() };
     if (
-      persist(
-        { ...data, quotes: [...data.quotes, quote] },
-        "出典とともに引用を端末へ保存しました。",
-        true,
-      )
+      await persist({ kind: "addQuote", quote }, "出典とともに引用を端末へ保存しました。", true)
     ) {
       setPair((previous) =>
         previous.includes("")
@@ -150,15 +143,16 @@ export function DreamResearchNotes() {
       );
     }
   };
-  const jump = (q: ResearchQuote) => {
+  const jump = (q: ResearchQuote, opener: HTMLButtonElement) => {
     const resolved = resolveResearchQuote(q, DREAM_RESEARCH_SOURCES);
     if (resolved.status !== "resolved") {
       setStatus("現在の本文では引用位置を一意に確認できません。当時の引用と出典を表示しています。");
       return;
     }
     if (resolved.source.kind === "person") {
-      window.dispatchEvent(
+      opener.dispatchEvent(
         new CustomEvent("dream-research-open-source", {
+          bubbles: true,
           detail: {
             kind: "person",
             id: resolved.source.id,
@@ -179,15 +173,7 @@ export function DreamResearchNotes() {
       if (parent instanceof HTMLDetailsElement) parent.open = true;
     target.scrollIntoView({ block: "center", behavior: "instant" });
     target.focus({ preventScroll: true });
-    const node = target.firstChild;
-    if (node instanceof Text && node.data === resolved.paragraph.text) {
-      const range = document.createRange();
-      range.setStart(node, resolved.start);
-      range.setEnd(node, resolved.end);
-      const selection = window.getSelection();
-      selection?.removeAllRanges();
-      selection?.addRange(range);
-    }
+    selectDreamQuoteRange(target, resolved.paragraph.text, resolved.start, resolved.end);
     history.replaceState(history.state, "", `#${target.id}`);
   };
   const renderQuote = (q: ResearchQuote) => {
@@ -197,7 +183,11 @@ export function DreamResearchNotes() {
         <blockquote>{q.text}</blockquote>
         <p className="dream-research-source">保存時の出典：{sourceLabel(q)}</p>
         {resolved.status === "resolved" ? (
-          <button type="button" className="dream-research-jump" onClick={() => jump(q)}>
+          <button
+            type="button"
+            className="dream-research-jump"
+            onClick={(event) => jump(q, event.currentTarget)}
+          >
             出典の引用箇所へ戻る
           </button>
         ) : (
@@ -254,16 +244,15 @@ export function DreamResearchNotes() {
                 <button
                   type="button"
                   className="dream-research-delete"
-                  onClick={() => {
+                  disabled={saving}
+                  onClick={async () => {
                     if (
-                      persist(
-                        removeResearchQuote(data, q.id),
+                      await persist(
+                        { kind: "deleteQuote", id: q.id },
                         "引用と、それを使った考察を削除しました。",
                       )
                     ) {
-                      setPair(pair.map((id) => (id === q.id ? "" : id)));
-                      if (data.notes.find((n) => n.id === editing)?.quoteIds.includes(q.id))
-                        setEditing(null);
+                      if (editing?.quoteIds.includes(q.id)) setEditing(null);
                     }
                   }}
                 >
@@ -282,6 +271,7 @@ export function DreamResearchNotes() {
                 <label htmlFor={`dream-research-quote-${slot}`}>引用 {slot + 1}</label>
                 <select
                   id={`dream-research-quote-${slot}`}
+                  disabled={saving}
                   value={pair[slot]}
                   onChange={(e) => setPair(pair.map((id, i) => (i === slot ? e.target.value : id)))}
                 >
@@ -303,6 +293,7 @@ export function DreamResearchNotes() {
         <textarea
           id="dream-research-thought"
           rows={5}
+          readOnly={saving}
           maxLength={8000}
           value={thought}
           onChange={(e) => setThought(e.target.value)}
@@ -311,21 +302,18 @@ export function DreamResearchNotes() {
           <button
             type="button"
             className="dream-research-submit"
-            disabled={!ready || !thought.trim() || !pair[0] || !pair[1] || pair[0] === pair[1]}
-            onClick={() => {
-              if (!editing && data.notes.length >= 100) {
-                setStatus("考察は100件まで保存できます。");
-                return;
-              }
-              const note = { id: editing ?? newId(), quoteIds: [...pair], thought: thought.trim() };
+            disabled={
+              saving || !ready || !thought.trim() || !pair[0] || !pair[1] || pair[0] === pair[1]
+            }
+            onClick={async () => {
+              const note = {
+                id: editing?.id ?? newId(),
+                quoteIds: [...pair],
+                thought: thought.trim(),
+              };
               if (
-                persist(
-                  {
-                    ...data,
-                    notes: editing
-                      ? data.notes.map((n) => (n.id === editing ? note : n))
-                      : [...data.notes, note],
-                  },
+                await persist(
+                  { kind: "saveNote", note, original: editing },
                   "二つの引用と考察を端末へ保存しました。",
                 )
               ) {
@@ -339,6 +327,7 @@ export function DreamResearchNotes() {
           {editing && (
             <button
               type="button"
+              disabled={saving}
               onClick={() => {
                 setEditing(null);
                 setThought("");
@@ -372,9 +361,10 @@ export function DreamResearchNotes() {
                 <a
                   href="#dream-research-thought"
                   onClick={() => {
+                    if (pendingSave.current) return;
                     setPair([...n.quoteIds]);
                     setThought(n.thought);
-                    setEditing(n.id);
+                    setEditing(n);
                   }}
                 >
                   この考察を再訪・編集
@@ -382,13 +372,14 @@ export function DreamResearchNotes() {
                 <button
                   type="button"
                   className="dream-research-delete"
-                  onClick={() => {
+                  disabled={saving}
+                  onClick={async () => {
                     if (
-                      persist(
-                        { ...data, notes: data.notes.filter((note) => note.id !== n.id) },
+                      (await persist(
+                        { kind: "deleteNote", original: n },
                         "考察を削除しました。",
-                      ) &&
-                      editing === n.id
+                      )) &&
+                      editing?.id === n.id
                     ) {
                       setEditing(null);
                       setThought("");
@@ -424,6 +415,7 @@ export function DreamResearchNotes() {
               <button
                 type="button"
                 onPointerDown={(event) => event.preventDefault()}
+                disabled={saving}
                 onClick={saveQuote}
               >
                 選択した一節を保存

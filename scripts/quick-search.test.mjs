@@ -360,6 +360,32 @@ test("a held IME confirmation Enter cannot submit; a fresh Enter uses the commit
   assert.equal(dialog.events.at(-1)[1].search.q, "ゼウス");
 });
 
+test("the search page does not submit a held IME confirmation; the next Enter submits", () => {
+  const page = searchFixture(true);
+  page.startComposition();
+  page.type("しえる");
+  page.press("Enter", { isComposing: true });
+  page.endComposition("シエル");
+  page.advance(350);
+  assert.equal(page.press("Enter", { repeat: true }), true);
+  assert.deepEqual(page.events, []);
+  assert.equal(page.press("Enter"), false);
+  assert.deepEqual(page.events, [["remember", "シエル"], ["query", "シエル"]]);
+});
+
+test("leaving a fresh full-search draft through a route link first commits the field", () => {
+  for (const className of ["search-brand", "search-library-door", "search-map-link"]) {
+    const page = searchFixture(true);
+    page.type("六詠", "ゼウス");
+    const link = page.find((node) => node.props?.className === className);
+    if (className === "search-map-link") assert.equal(link.props.search.q, "六詠");
+    link.props.beforeNavigate();
+    assert.deepEqual(page.events, [["query", "六詠"]]);
+    link.props.beforeNavigate();
+    assert.deepEqual(page.events, [["query", "六詠"]], "one replace per draft");
+  }
+});
+
 test("Enter uses the current query when the highlighted result belongs to the previous query", () => {
   const dialog = quickSearchFixture();
   dialog.type("ゼウス");

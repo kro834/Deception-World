@@ -15,6 +15,7 @@ export function DreamReadingLauncher() {
   const [failed, setFailed] = useState(false);
   const [ready, setReady] = useState(false);
   const trigger = useRef<HTMLButtonElement>(null);
+  const opener = useRef<HTMLButtonElement | null>(null);
   const roomPosition = useRef<DreamRoomPosition | null>(null);
   const generation = useRef(0);
   const pending = useRef(false);
@@ -35,7 +36,8 @@ export function DreamReadingLauncher() {
       }),
     [router],
   );
-  const enter = async (target: DreamPersonTarget | null = null) => {
+  const enter = async (target: DreamPersonTarget | null = null, source = trigger.current) => {
+    opener.current = source;
     setPersonTarget(target);
     const request = ++generation.current;
     pending.current = true;
@@ -60,7 +62,10 @@ export function DreamReadingLauncher() {
       const target = (event as CustomEvent<DreamPersonTarget>).detail;
       if (target?.id !== "ciel" || target.paragraphId !== "dream-person-ciel-section-2-paragraph-1")
         return;
-      void enter(target);
+      void enter(
+        target,
+        event.target instanceof HTMLButtonElement ? event.target : trigger.current,
+      );
     };
     window.addEventListener("dream-research-open-source", jump);
     return () => {
@@ -89,7 +94,7 @@ export function DreamReadingLauncher() {
       {open && Room
         ? createPortal(
             <Room
-              trigger={trigger.current}
+              trigger={opener.current}
               onClose={(position) => {
                 if (position) roomPosition.current = position;
                 setOpen(false);

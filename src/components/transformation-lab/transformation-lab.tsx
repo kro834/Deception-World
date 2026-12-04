@@ -91,9 +91,6 @@ const LAB_SPEED_OPTIONS = [0.25, 0.5, 1, 1.5, 2].map((speed) => [speed, `${speed
 export function TransformationLab() {
   useWorldMode();
   const [menuOpen, setMenuOpen] = useState(false);
-  useEffect(() => {
-    if (menuOpen) setPlaying(false);
-  }, [menuOpen]);
   const [state, setState] = useState<LabState>(() => parseLabState(""));
   const [hydrated, setHydrated] = useState(false);
   const [playing, setPlaying] = useState(false);
@@ -150,6 +147,17 @@ export function TransformationLab() {
   // suit-up itself, played once when its pictures are ready — never under
   // reduced motion or on an economy device, and never after the reader's hand.
   const opening = useRef(false);
+  const changeMenuOpen = useCallback((open: boolean) => {
+    if (open) {
+      // The stage may still be loading, or finishing a suit's exit before
+      // replay. Opening the menu dismisses both, not just the running clock.
+      opening.current = false;
+      stopPlayback.current?.();
+      leave.cancel();
+      setPlaying(false);
+    }
+    setMenuOpen(open);
+  }, [leave]);
   useEffect(() => {
     const writer = createLabUrlWriter(window.history);
     urlWriter.current = writer;
@@ -330,7 +338,7 @@ export function TransformationLab() {
 
   return (
     <>
-      <SideMenuLayer open={menuOpen} onOpenChange={setMenuOpen} />
+      <SideMenuLayer open={menuOpen} onOpenChange={changeMenuOpen} />
       <main
         id="lab-main"
         className="world transformation-lab"
@@ -343,7 +351,7 @@ export function TransformationLab() {
             <GuardedLink to="/world" assets={[]}>
               DECEPTION WORLD
             </GuardedLink>
-            <SideMenuTrigger open={menuOpen} onOpenChange={setMenuOpen} />
+            <SideMenuTrigger open={menuOpen} onOpenChange={changeMenuOpen} />
           </div>
           <div className="lab-title">
             <h1 id="lab-title" tabIndex={-1} data-skip-native-target="">変身・フォーム研究室</h1>

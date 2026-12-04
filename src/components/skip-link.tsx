@@ -8,10 +8,20 @@ const EMBED_MARK_MS = 2400;
 // Native fragment targets before the click handler hydrates. The handler
 // still chooses the visible reading heading and preserves the current hash.
 const SSR_SKIP_IDS: Readonly<Record<string, string>> = {
+  "/download": "export-heading",
   "/dream-chapter": "dream-title",
+  "/extreme-saga": "exs-title",
+  "/far-from-saga": "ffs-title",
   "/final-stage": "fst-title",
+  "/form-archive": "form-archive-main",
   "/gallery": "gallery-title",
+  "/illusionculum-saga": "ics-title",
   "/library": "library-main",
+  "/login": "main-content",
+  "/meta-unitas-saga": "mus-title",
+  "/rexonance-saga": "rxs-title",
+  "/search": "search-title",
+  "/staff-registration": "staff-registration-title",
   "/transformation-lab": "lab-title",
   "/world": "top",
   "/world-map": "world-map-title",
@@ -27,7 +37,7 @@ function skipTarget() {
     Array.from(document.querySelectorAll<HTMLElement>("main h1")).find(shown) ??
     Array.from(document.querySelectorAll<HTMLElement>("h1")).find(shown) ??
     // A page without a heading (the form archive) reads in its embedded document.
-    Array.from(document.querySelectorAll<HTMLElement>("main iframe[title]")).find(shown) ??
+    Array.from(document.querySelectorAll<HTMLElement>("main iframe[title]:not([inert])")).find(shown) ??
     document.querySelector<HTMLElement>("main");
   // Hidden markers are not a place to read; their section is.
   const hidden = target?.closest<HTMLElement>('[aria-hidden="true"]');
@@ -49,8 +59,7 @@ function skipMark(target: HTMLElement) {
 }
 
 function skipToContent(event: MouseEvent<HTMLAnchorElement>) {
-  // No element carries id="main": the target is found at the click, and the
-  // URL keeps its own hash.
+  // After hydration choose the visible content without changing the current hash.
   event.preventDefault();
   const target = skipTarget();
   if (!target) return;

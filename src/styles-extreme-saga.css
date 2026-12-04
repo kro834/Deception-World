@@ -663,7 +663,7 @@
     font-variant-numeric: tabular-nums lining-nums;
   }
 
-  html[data-family="special"] body #top.rxs-page.exs-page:not(#p4a):not(#p4b):not(#p4c) > header.rxs-local-nav nav:not(:has(a:is([aria-current="location"], :focus-visible))) {
+  html[data-family="special"] body #top.rxs-page.exs-page:not(#p4a):not(#p4b):not(#p4c) > header.rxs-local-nav:not([data-chapters-open="true"]) nav:not(:has(a:is([aria-current="location"], :focus-visible))) {
     display: none;
   }
 

@@ -2013,7 +2013,7 @@ export function RexonanceSaga() {
           <i />
         </div>
         <div className="rxs-hero-copy">
-          <h1 id="rxs-title">
+          <h1 id="rxs-title" tabIndex={-1} data-skip-native-target="">
             <span lang="en">REXONANCE SAGA</span>
             究極が
             <br />

@@ -1,4 +1,4 @@
-import { createFileRoute } from "@tanstack/react-router";
+import { createFileRoute, useRouter } from "@tanstack/react-router";
 import { WorldMap } from "@/components/world-map/world-map";
 import { clipMapQuery, validateMapSearch } from "@/lib/world-map-data";
 import { createWorldHead, WORLD_CORE_STYLESHEET_LINKS } from "@/lib/world-head";
@@ -41,11 +41,24 @@ function WorldMapRoute() {
   const request = Route.useSearch();
   const search = validateMapSearch(request);
   const navigate = Route.useNavigate();
+  const router = useRouter();
   return (
     <WorldMap
       {...search}
       listView={request.view === "list"}
-      onChange={(patch) =>
+      onChange={(patch) => {
+        if (patch.q === undefined) {
+          // Re-selecting a record may refocus its details or centre the graph.
+          // It is not a new visit. Keep the original short/shared URL, and
+          // consult the latest history entry even between two quick taps.
+          const raw = router.options.parseSearch(router.history.location.search);
+          const active = validateMapSearch(raw);
+          if (
+            (patch.node === undefined || patch.node === active.node) &&
+            (patch.kind === undefined || patch.kind === active.kind) &&
+            (!("view" in patch) || patch.view === (raw.view === "list" ? "list" : undefined))
+          ) return;
+        }
         void navigate({
           search: (previous) => ({
             ...validateMapSearch(previous),
@@ -54,8 +67,8 @@ function WorldMapRoute() {
           }),
           replace: Boolean(patch.q !== undefined),
           resetScroll: false,
-        })
-      }
+        });
+      }}
     />
   );
 }

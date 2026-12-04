@@ -30,6 +30,18 @@ function load(path, imports = {}) {
 const graph = load("src/lib/world-map-data.ts");
 const sources = load("src/components/world/world-annex-data.ts");
 const forms = load("src/components/search/form-archive-index.ts");
+// Capture navigation requests from the actual route; the logical history
+// URL can move before React has rendered the next set of selected controls.
+const mapRouter = { options: { parseSearch: defaultParseSearch }, history: { location: { search: "" } } };
+const { Route: mapRoute } = load("src/routes/world-map.tsx", {
+  "@tanstack/react-router": { createFileRoute: () => (options) => options, useRouter: () => mapRouter },
+  "react/jsx-runtime": { jsx: (_type, props) => ({ props }) },
+  "@/components/world-map/world-map": {},
+  "@/lib/world-map-data": graph,
+  "@/lib/world-head": {},
+  "@/styles-world-map.css?url": "",
+  "@/styles-ring-archive.css?url": "",
+});
 test("world map identities are unique, public and edges resolve to distinct nodes", () => {
   const ids = graph.WORLD_MAP_NODES.map((n) => n.id);
   assert.equal(new Set(ids).size, ids.length);
@@ -85,16 +97,7 @@ test("a long shared query is cut without splitting a surrogate pair", () => {
   assert.equal(graph.validateMapSearch({ q: `${"a".repeat(118)}\u{1F600}b` }).q.length, 120);
 });
 test("plain numeric World Map URLs retain their event search without accepting duplicate values", () => {
-  const { Route } = load("src/routes/world-map.tsx", {
-    "@tanstack/react-router": { createFileRoute: () => (options) => options },
-    "react/jsx-runtime": {},
-    "@/components/world-map/world-map": {},
-    "@/lib/world-map-data": graph,
-    "@/lib/world-head": {},
-    "@/styles-world-map.css?url": "",
-    "@/styles-ring-archive.css?url": "",
-  });
-  const lookup = (url) => Route.validateSearch(defaultParseSearch(url));
+  const lookup = (url) => mapRoute.validateSearch(defaultParseSearch(url));
   const selection = { q: "6", kind: "event", node: "chapter:06", view: "list" };
   const raw = lookup("?q=6&kind=event&node=chapter%3A06&view=list");
   assert.deepEqual(raw, lookup(defaultStringifySearch(selection)));
@@ -105,6 +108,39 @@ test("plain numeric World Map URLs retain their event search without accepting d
   assert.equal(lookup("?q=0").q, "0");
   for (const url of ["?q=6&q=7", "?q=%5B6%5D", "?q=%7B%22k%22%3A6%7D", "?q=true", "?q=1e999"])
     assert.equal(lookup(url).q, undefined, url);
+});
+
+test("reselecting a World Map control never adds a phantom Back entry at a short or shared URL", () => {
+  const requests = [];
+  mapRoute.useNavigate = () => (options) => requests.push(options);
+  const visit = (raw) => {
+    mapRouter.history.location.search = raw;
+    const rendered = mapRoute.validateSearch(defaultParseSearch(raw));
+    mapRoute.useSearch = () => rendered;
+    return mapRoute.component().props.onChange;
+  };
+  let change = visit("");
+  change({ node: "person:yuma" });
+  change({ kind: "all" });
+  change({ view: undefined });
+  change = visit("?view=list&node=person%3Abell");
+  change({ view: "list" });
+  change({ node: "person:bell" });
+  change = visit("?source=%2Fmanagers%2Fzeus");
+  change({ node: "dossier:zeus" });
+  assert.equal(requests.length, 0, "do not rewrite defaults, query ordering, aliases or history");
+
+  change({ view: "list" });
+  assert.equal(requests.length, 1);
+  assert.equal(requests[0].replace, false);
+  const next = requests[0].search({ source: "/managers/zeus" });
+  assert.deepEqual(next, { q: "", kind: "all", node: "dossier:zeus", view: "list" });
+  mapRouter.history.location.search = defaultStringifySearch(next);
+  change({ view: undefined }); // still running the earlier rendered callback
+  assert.equal(requests.length, 2, "rapidly returning to the graph is a real change");
+  change({ q: "6" });
+  assert.equal(requests.length, 3);
+  assert.equal(requests[2].replace, true, "typing keeps its replace-only editing history");
 });
 
 test("canonical dossier paths preserve identities and shared dossiers do not pick an arbitrary person", () => {

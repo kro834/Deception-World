@@ -6,6 +6,7 @@ import {
   DREAM_READER_STORAGE_KEY,
   validateDreamReaderState,
 } from "@/lib/dream-reader-state.js";
+import { selectDreamQuoteRange } from "./dream-quote-range";
 import { DREAM_CASES, DREAM_CHARACTERS } from "./dream-chapter-data";
 
 export type DreamPersonTarget = { id: string; paragraphId: string; start?: number; end?: number };
@@ -334,27 +335,13 @@ export function DreamReadingRoom({ trigger, onClose, personTarget, resume }: Pro
         paragraph.focus({ preventScroll: true });
         readingViewport.current?.remember();
         referenceOrigin.current = scroller.getBoundingClientRect().top + 24;
-        const text = paragraph.firstChild;
         const { start, end } = personTarget;
-        if (
-          text?.nodeType === Node.TEXT_NODE &&
-          start !== undefined &&
-          end !== undefined &&
-          start >= 0 &&
-          end > start &&
-          end <= (text.textContent?.length ?? 0)
-        ) {
-          const range = document.createRange();
-          range.setStart(text, start);
-          range.setEnd(text, end);
-          const selection = window.getSelection();
-          selection?.removeAllRanges();
-          selection?.addRange(range);
-        }
+        if (start !== undefined && end !== undefined)
+          selectDreamQuoteRange(paragraph, cielIntroduction, start, end);
       });
     });
     return () => cancelAnimationFrame(frame);
-  }, [personTarget, chapter, referenceOpen]);
+  }, [personTarget, chapter, referenceOpen, cielIntroduction]);
   const close = useCallback(() => {
     if (closing.current) return;
     closing.current = true;

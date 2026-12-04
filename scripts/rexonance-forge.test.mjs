@@ -343,7 +343,7 @@ test("text keeps its 12px floor and generated text is silent or the wordmark's o
       assert.match(value, new RegExp(`max\\(12px, ${match.replace(".", "\\.")}\\)`), value);
     }
   }
-  const title = page.match(/<h1 id="rxs-title">\s*<span(?:\s[^>]*)?>([^<]+)<\/span>/)?.[1];
+  const title = page.match(/<h1 id="rxs-title" tabIndex=\{-1\} data-skip-native-target="">\s*<span(?:\s[^>]*)?>([^<]+)<\/span>/)?.[1];
   assert.equal(title, "REXONANCE SAGA");
   for (const [, value] of css.matchAll(/(?<![\w-])content:\s*([^;]+);/g)) {
     assert.ok(
@@ -600,7 +600,7 @@ test("the ghost is silent, last in the hero copy, and nine letters of the name",
   const copy = page.slice(page.indexOf('<div className="rxs-hero-copy">'));
   // Owner (2026-10-23): 不要なセカンダリラベルを削除（レイアウトで説明）: the hero's
   // eyebrow went; the title leads the copy.
-  assert.match(copy, /^<div className="rxs-hero-copy">\s*<h1 id="rxs-title">/);
+  assert.match(copy, /^<div className="rxs-hero-copy">\s*<h1 id="rxs-title" tabIndex=\{-1\} data-skip-native-target="">/);
   // (PHASE LOCK, the trinity's caption, went too: the rings and their numerals say it.)
   assert.doesNotMatch(page, /rzn-tri-lock|PHASE LOCK/);
   for (const name of [

@@ -32,6 +32,7 @@ export function DreamScreeningRoom({ initialIndex, trigger, onClose }: DreamScre
   const loaderRef = useRef<ReturnType<typeof createReadyPosterLoader> | null>(null);
   const selectionRef = useRef<ReturnType<typeof createScreeningSelection> | null>(null);
   const currentIndexRef = useRef(firstIndex);
+  const pendingIndexRef = useRef<number | null>(null);
   const onCloseRef = useRef(onClose);
   const closingRef = useRef(false);
   onCloseRef.current = onClose;
@@ -50,7 +51,8 @@ export function DreamScreeningRoom({ initialIndex, trigger, onClose }: DreamScre
         imageViewportRef.current?.scrollTo({ top: 0, left: 0, behavior: "instant" });
       },
       (state: "loading" | "ready" | "error", next: number) => {
-        setRequestedIndex(state === "loading" ? next : null);
+        pendingIndexRef.current = state === "loading" ? next : null;
+        setRequestedIndex(pendingIndexRef.current);
         setFailedIndex(state === "error" ? next : null);
       },
       DREAM_POSTERS.length,
@@ -68,6 +70,7 @@ export function DreamScreeningRoom({ initialIndex, trigger, onClose }: DreamScre
   const select = useCallback((next: number) => {
     void selectionRef.current?.select(next);
   }, []);
+  const step = (delta: number) => select((pendingIndexRef.current ?? currentIndexRef.current) + delta);
 
   useEffect(() => {
     const dialog = dialogRef.current;
@@ -203,7 +206,7 @@ export function DreamScreeningRoom({ initialIndex, trigger, onClose }: DreamScre
     }
     if (event.key === "ArrowLeft" || event.key === "ArrowRight") {
       event.preventDefault();
-      select(currentIndexRef.current + (event.key === "ArrowRight" ? 1 : -1));
+      step(event.key === "ArrowRight" ? 1 : -1);
     }
   };
 
@@ -251,7 +254,7 @@ export function DreamScreeningRoom({ initialIndex, trigger, onClose }: DreamScre
             type="button"
             className="dream-screening-arrow"
             aria-label="前のポスター"
-            onClick={() => select(currentIndexRef.current - 1)}
+            onClick={() => step(-1)}
           >
             <span aria-hidden="true">←</span>
           </button>
@@ -286,7 +289,7 @@ export function DreamScreeningRoom({ initialIndex, trigger, onClose }: DreamScre
             type="button"
             className="dream-screening-arrow"
             aria-label="次のポスター"
-            onClick={() => select(currentIndexRef.current + 1)}
+            onClick={() => step(1)}
           >
             <span aria-hidden="true">→</span>
           </button>

@@ -84,11 +84,12 @@ test("the skip link marks where reading starts, for keyboard use only", () => {
     skip,
     /function skipMark\(target: HTMLElement\)[\s\S]*?box\.width > 8 && box\.height > 8/,
   );
-  // A page without a heading reads in its embedded document, whose frame is
-  // shown briefly while focus stays inside it.
+  // A page without a heading reads in its usable embedded document, whose
+  // frame is shown briefly while focus stays inside it. While that frame
+  // is inert (loading or failed), its main landmark still receives focus.
   assert.match(
     skip,
-    /querySelectorAll<HTMLElement>\("main iframe\[title\]"\)\)\.find\(shown\) \?\?\s*document\.querySelector<HTMLElement>\("main"\);/,
+    /querySelectorAll<HTMLElement>\("main iframe\[title\]:not\(\[inert\]\)"\)\)\.find\(shown\) \?\?\s*document\.querySelector<HTMLElement>\("main"\);/,
   );
   assert.match(skip, /target instanceof HTMLIFrameElement/);
   // Route arrivals keep their unmarked reading position.

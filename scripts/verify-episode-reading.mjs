@@ -87,6 +87,15 @@ async function verifyEpisodeReading(page) {
   await waitForEpisode(page, "03");
   assert.equal(new URL(page.url()).hash, "#ep-next");
   assert.equal(await previewTabs.count(), 7);
+  assert.equal(await synopsis.evaluate((node) => node.open), true);
+  assert.equal(await galleryTabs.last().getAttribute("aria-selected"), "true");
+  assert.equal(await previewTabs.last().getAttribute("aria-selected"), "true");
+  // A newly opened copy of exactly the same URL remains a fresh visit.
+  await page.goto(new URL("/world/ep/03#ep-next", base).href, { waitUntil: "commit" });
+  await page.reload({ waitUntil: "domcontentloaded" });
+  await waitForEpisode(page, "03");
+  assert.equal(await synopsis.evaluate((node) => node.open), false);
+  assert.equal(await previewTabs.first().getAttribute("aria-selected"), "true");
 }
 
 async function verifyEpisodeGalleryKeyboard(page) {

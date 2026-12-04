@@ -101,3 +101,58 @@ test("copying live freezes the pending rendered moment, link and confirmation to
   stop();
   assert.equal(stopPlayback.current, null);
 });
+
+test("opening the site menu dismisses late opening playback, deferred replay and the active clock", () => {
+  const byName = (name) => findBody(source, (node) =>
+    ts.isVariableDeclaration(node) && node.name.getText(source) === name ? node.initializer : null);
+  const changeMenu = byName("changeMenuOpen");
+  assert.ok(changeMenu && ts.isCallExpression(changeMenu), "use the lab's real menu callback");
+  for (const control of ["SideMenuLayer", "SideMenuTrigger"]) {
+    const element = findBody(source, (node) => ts.isJsxSelfClosingElement(node)
+      && node.tagName.getText(source) === control ? node : null);
+    assert.ok(element?.attributes.properties.some((attribute) => ts.isJsxAttribute(attribute)
+      && attribute.name.getText(source) === "onOpenChange"
+      && attribute.initializer?.getText(source) === "{changeMenuOpen}"), control);
+  }
+  const whenReady = findBody(source, (node) =>
+    ts.isCallExpression(node) && node.expression.getText(source) === "useEffect"
+      && node.arguments[0]?.getText(source).includes("!ready || !opening.current")
+      ? node.arguments[0] : null);
+  const state = parseLabState("");
+  const menus = [], playing = [];
+  let deferred, stops = 0;
+  const scope = {
+    ready: true, playing: false, direction: 1, state,
+    document: { hidden: false }, current: { current: state }, opening: { current: true },
+    stopPlayback: { current: () => { stops += 1; } },
+    leave: { cancel: () => { deferred = undefined; } },
+    leaveThen: (restart) => { deferred = restart; return true; },
+    setState: (update) => Object.assign(state, update(state)),
+    setPlaying: (next) => playing.push(next), setMenuOpen: (next) => menus.push(next),
+  };
+  const menu = evaluate(changeMenu.arguments[0], scope);
+  const ready = evaluate(whenReady, scope);
+  const play = evaluate(byName("play"), scope);
+
+  menu(true);    // reader opened the menu before the first images were ready
+  ready();       // they finish decoding with the menu still open
+  menu(false);   // closing alone must not resume the dismissed autoplay
+  ready();
+  assert.deepEqual(playing, [false]);
+  assert.deepEqual(menus, [true, false]);
+  assert.equal(stops, 1);
+
+  state.progress = 1;
+  play();        // from the finished suit: wait for the stage's exit
+  assert.equal(typeof deferred, "function");
+  menu(true);
+  assert.equal(deferred, undefined, "a late stage exit must not restart playback");
+  menu(false);
+  assert.deepEqual(playing, [false, false]);
+  assert.equal(stops, 2);
+  assert.equal(state.progress, 1);
+
+  state.progress = 0.6;
+  play();
+  assert.equal(playing.at(-1), true, "a new explicit play is still honored");
+});

@@ -65,7 +65,7 @@ export function DantePage() {
             </span>
             {/* Sized to its line (the dossier's --name-len rule): set whole,
                 it ran past the column's edge at 1440px. */}
-            <h1>
+            <h1 id="main" tabIndex={-1} data-skip-native-target="">
               <span
                 className="manager-display-name"
                 style={{ ["--name-len" as string]: [..."ダンテ／ヴァルグ"].length }}

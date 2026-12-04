@@ -1630,7 +1630,7 @@ export function RiderPage({ id }: { id: string }) {
             <span className="dossier-file-numeral" aria-hidden="true">
               {rider.no}
             </span>
-            <h1>
+            <h1 id="main" tabIndex={-1} data-skip-native-target="">
               <span
                 className="manager-display-name"
                 style={{ ["--name-len" as string]: [...rider.civilian.name].length }}

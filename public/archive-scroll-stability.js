@@ -54,15 +54,18 @@
   };
   const archiveRoots = () =>
     [...document.querySelectorAll(rootSelector)].filter(isActiveArchiveRoot);
-  const notifyReady = () => {
+  const notifyReady = (port) => {
     if (window.parent === window) return;
-    window.parent.postMessage(
-      {
-        type: "saga-archive:ready",
-        kind: document.documentElement.dataset.archiveKind,
-      },
-      "*",
-    );
+    const message = {
+      type: "saga-archive:ready",
+      kind: document.documentElement.dataset.archiveKind,
+    };
+    if (port && typeof port.postMessage === "function") {
+      port.postMessage(message);
+      port.close();
+    } else {
+      window.parent.postMessage(message, "*");
+    }
   };
 
   const selectorState = (root) => {
@@ -182,7 +185,7 @@
       forceResetTransientUi();
       window.requestAnimationFrame(notifyReady);
     } else if (event.data?.type === "saga-archive:status-request") {
-      notifyReady();
+      notifyReady(event.ports?.[0]);
     }
   });
   document.addEventListener("visibilitychange", () => {

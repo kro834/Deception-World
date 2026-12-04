@@ -1,6 +1,6 @@
-import { useRef, type CSSProperties } from "react";
+import { useCallback, useRef, useState, type CSSProperties } from "react";
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { GALLERY_ARTWORKS } from "@/components/gallery/gallery-data";
+import { GALLERY_ARTWORKS, type GalleryArtwork } from "@/components/gallery/gallery-data";
 import { ExhibitionBar } from "@/components/exhibition/exhibition-bar";
 import { ExhibitionStudio } from "@/components/exhibition/exhibition-studio";
 import { ExhibitionArtworkBrowser } from "@/components/exhibition/exhibition-artwork-browser";
@@ -30,6 +30,80 @@ export const Route = createFileRoute("/exhibition")({
       ],
     }),
 });
+
+/** Keep original-image recovery available even when reduced motion disables the studio.
+ * A failed HTML image and a failed 3D texture are independent requests. */
+function ExhibitionArtworkView({
+  artwork,
+  number,
+  ready,
+}: {
+  artwork: GalleryArtwork;
+  number: string;
+  ready: boolean;
+}) {
+  const [attempt, setAttempt] = useState(0);
+  const [state, setState] = useState<"normal" | "error" | "retrying">("normal");
+  const retryRef = useRef<HTMLButtonElement>(null);
+  const settleOriginal = useCallback((loaded: boolean) => {
+    const retry = retryRef.current;
+    if (loaded && retry && document.activeElement === retry) {
+      retry.closest<HTMLElement>("#exhibition-current-work")?.focus({ preventScroll: true });
+    }
+    setState(loaded ? "normal" : "error");
+  }, []);
+  const inspectOriginal = useCallback(
+    (image: HTMLImageElement | null) => {
+      // A deep-linked SSR image can finish (including a failure) before hydration.
+      if (image?.complete) settleOriginal(image.naturalWidth > 0);
+    },
+    [settleOriginal],
+  );
+  const source = attempt ? `${artwork.full}?exhibition-retry=${attempt}` : artwork.full;
+  return (
+    <div className="exhibition-room-view" aria-label={`${number}の立体展示`}>
+      <ExhibitionStudio
+        immersive
+        initialView="room"
+        showEnlargeHint={false}
+        artworkUrl={artwork.full}
+        artworkWidth={artwork.width}
+        artworkHeight={artwork.height}
+        artworkReady={ready}
+      >
+        <img
+          key={attempt}
+          ref={inspectOriginal}
+          className="exhibition-room-source"
+          src={source}
+          width={artwork.width}
+          height={artwork.height}
+          alt={artwork.alt}
+          decoding="async"
+          onLoad={() => settleOriginal(true)}
+          onError={() => settleOriginal(false)}
+        />
+      </ExhibitionStudio>
+      {state !== "normal" && (
+        <p className="exhibition-studio-notice" role="status">
+          {state === "retrying" ? "原画を再読み込みしています。" : "原画を読み込めませんでした。"}
+          <button
+            ref={retryRef}
+            type="button"
+            aria-disabled={state === "retrying"}
+            onClick={() => {
+              if (state !== "error") return;
+              setState("retrying");
+              setAttempt((current) => current + 1);
+            }}
+          >
+            原画を再読み込み
+          </button>
+        </p>
+      )}
+    </div>
+  );
+}
 
 function ExhibitionRoom() {
   const { work } = Route.useSearch();
@@ -72,26 +146,7 @@ function ExhibitionRoom() {
           tabIndex={-1}
           aria-labelledby="exhibition-current-title"
         >
-          <div className="exhibition-room-view" aria-label={`${number}の立体展示`}>
-            <ExhibitionStudio
-              immersive
-              initialView="room"
-              showEnlargeHint={false}
-              artworkUrl={artwork.full}
-              artworkWidth={artwork.width}
-              artworkHeight={artwork.height}
-              artworkReady={ready}
-            >
-              <img
-                className="exhibition-room-source"
-                src={artwork.full}
-                width={artwork.width}
-                height={artwork.height}
-                alt={artwork.alt}
-                decoding="async"
-              />
-            </ExhibitionStudio>
-          </div>
+          <ExhibitionArtworkView key={artwork.id} artwork={artwork} number={number} ready={ready} />
           <div className="exhibition-room-work-heading">
             <div className="exhibition-room-work-title" aria-live="polite" aria-atomic="true">
               {/* Ring system (2026-11-23): the number's ring is lit by its place
@@ -142,8 +197,20 @@ function ExhibitionRoom() {
                   origin.button.focus({ preventScroll: true });
                   // The exhibit can resize above the shelf when a new work comes in.
                   // Return to the same thumbnail at its previous viewport position.
+                  const bounds = origin.button.getBoundingClientRect();
+                  const bar = origin.button
+                    .closest(".exhibition-page")
+                    ?.querySelector(".gallery-topbar");
+                  const top = Math.max(0, bar?.getBoundingClientRect().bottom ?? 0);
+                  const visible =
+                    Math.min(innerHeight, origin.top + bounds.height) - Math.max(top, origin.top);
+                  // A rotated or resized viewport may no longer contain the old position.
+                  const target =
+                    visible >= Math.min(44, bounds.height, innerHeight - top)
+                      ? origin.top
+                      : Math.max(top, Math.min(origin.top, innerHeight - bounds.height));
                   window.scrollBy({
-                    top: origin.button.getBoundingClientRect().top - origin.top,
+                    top: bounds.top - target,
                     behavior: "instant",
                   });
                 }}

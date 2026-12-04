@@ -61,9 +61,10 @@ test("every rider, form and character name is held whole or at its own seams", (
   assert.ok(names.length > 100, String(names.length));
   for (const name of names) {
     const parts = splitPhraseUnits(name, PROSE_CAP);
-    // What is left between units is a separator or a Latin word (which a
-    // browser never splits), never part of a Japanese name.
-    assert.match(plain(parts, name), /^[\sA-Za-z0-9.・／/]*$/u, name);
+    // Between units, a Latin word (including accents such as in Valère)
+    // already wraps as one word in the browser. No Japanese name characters
+    // may be left unprotected.
+    assert.match(plain(parts, name), /^(?:[\s0-9.・／/]|\p{Script=Latin}\p{M}*)*$/u, name);
   }
   for (const [name, expected] of [
     ["仮面ライダーレクソナンスサーガ", ["仮面ライダー", "レクソナンスサーガ"]],

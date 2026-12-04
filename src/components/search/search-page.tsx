@@ -251,6 +251,12 @@ export function SearchPage({
   };
 
   const onKeyDown = (event: KeyboardEvent<HTMLInputElement>) => {
+    // Holding the IME's confirmation key must not become a second form
+    // submission after compositionend (or activate a highlighted result).
+    if (event.key === "Enter" && event.repeat) {
+      event.preventDefault();
+      return;
+    }
     const native = event.nativeEvent;
     if (isSearchCompositionKey(native, composing, compositionEndedRef.current, performance.now())) {
       if (event.key === "Enter" || event.key === "Escape") event.preventDefault();
@@ -288,7 +294,7 @@ export function SearchPage({
       data-search-mode={searchMode}
     >
       <header className="search-topbar">
-        <GuardedLink to="/world" assets={[]} className="search-brand">
+        <GuardedLink to="/world" assets={[]} className="search-brand" beforeNavigate={flushQuery}>
           DECEPTION WORLD<span>全文検索</span>
         </GuardedLink>
         <SideMenuTrigger open={menuOpen} onOpenChange={setMenuOpen} />
@@ -297,11 +303,11 @@ export function SearchPage({
         <div className="search-observatory-desk">
           <section className="search-intro" aria-labelledby="search-title">
             <div>
-              <h1 id="search-title">記録の先へ。</h1>
+              <h1 id="search-title" tabIndex={-1} data-skip-native-target="">記録の先へ。</h1>
               <p className="search-lede">
                 名前から、物語から、気になる言葉から。散らばる記録をつなぎ、読みたい場所へ。
               </p>
-              <GuardedLink to="/library" assets={[]} className="search-library-door">
+              <GuardedLink to="/library" assets={[]} className="search-library-door" beforeNavigate={flushQuery}>
                 <span>
                   資料室へ<span>しおり・最近読んだ資料</span>
                 </span>
@@ -502,8 +508,9 @@ export function SearchPage({
             <GuardedLink
               className="search-map-link"
               to="/world-map"
-              search={{ q: trimmed, view: "list" }}
+              search={{ q: draft.trim(), view: "list" }}
               assets={[]}
+              beforeNavigate={flushQuery}
             >
               関係図で探す <span aria-hidden="true">↗</span>
             </GuardedLink>

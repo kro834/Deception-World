@@ -1,6 +1,8 @@
 import { ImageDiscussion, PageDiscussion } from "@/components/discussion/discussion";
 import { DISCUSSION_EPISODE_TARGET, discussionEpisodeImage } from "@/lib/discussion/contract";
 import { useEffect, useId, useRef, useState, type CSSProperties, type KeyboardEvent } from "react";
+import { useRouter } from "@tanstack/react-router";
+import { episodeReadingHistory } from "@/lib/episode-reading-history";
 import { GuardedLink } from "@/components/load-gate";
 import { episodeThumbnail } from "@/lib/thumbnail-images";
 import { dossierImage } from "@/lib/dossier-images";
@@ -45,13 +47,15 @@ function GlimpseSwitcher({
   label,
   fullFrame = false,
   discussionEnabled = false,
+  initialIndex = 0,
 }: {
   glimpses: readonly EpisodeGlimpse[];
   label: string;
   fullFrame?: boolean;
   discussionEnabled?: boolean;
+  initialIndex?: number;
 }) {
-  const [index, setIndex] = useState(0);
+  const [index, setIndex] = useState(() => glimpses[initialIndex] ? initialIndex : 0);
   const baseId = useId();
   const stripRef = useRef<HTMLDivElement>(null);
   useEffect(() => {
@@ -223,10 +227,13 @@ const STORY_OPENING = 3;
 function EpisodeStory({
   paragraphs,
   from,
+  initiallyOpen,
 }: {
   paragraphs: readonly string[];
   from: WordPortalFrom;
+  initiallyOpen: boolean;
 }) {
+  const [openAtArrival] = useState(initiallyOpen);
   const portal = wordPortalRecord(paragraphs);
   const [, ...body] = paragraphs;
   const lead = <WordPortalText parts={portal[0]} from={from} />;
@@ -241,7 +248,7 @@ function EpisodeStory({
         </p>
       ))}
       {rest.length ? (
-        <details className="ep-story-more">
+        <details className="ep-story-more" open={openAtArrival || undefined}>
           <summary>
             <span className="ep-story-more-open">続きを読む</span>
             <span className="ep-story-more-close">閉じる</span>
@@ -337,6 +344,23 @@ export function EpisodePage({ no }: { no: string }) {
   useWorldMode();
   const castId = useId();
   const castGroup = useTurnGroup<HTMLUListElement>();
+  const mainRef = useRef<HTMLElement>(null);
+  const router = useRouter();
+  const saved = episodeReadingHistory.read(no, router.history.location.state.__TSR_key);
+  useEffect(() => router.subscribe("onBeforeNavigate", ({ fromLocation, toLocation }) => {
+    const root = mainRef.current;
+    if (!root || fromLocation?.pathname !== episodePagePath(no) ||
+        toLocation.pathname === fromLocation.pathname) return;
+    const currentStill = (id: string) => {
+      const tabs = root.querySelectorAll(`#${id} [role="tab"]`);
+      return Math.max(0, [...tabs].findIndex((tab) => tab.getAttribute("aria-selected") === "true"));
+    };
+    episodeReadingHistory.save(no, fromLocation.state.__TSR_key, {
+      storyOpen: root.querySelector<HTMLDetailsElement>(".ep-story-more")?.open === true,
+      galleryIndex: currentStill("ep-gallery"),
+      previewIndex: currentStill("ep-next"),
+    });
+  }), [no, router]);
   const page = episodePage(no);
   if (!page) return null;
   const { previous, next, upcomingNo, upcomingTitle } = episodeNeighbours(no);
@@ -345,7 +369,7 @@ export function EpisodePage({ no }: { no: string }) {
   const coverDiscussion = no === "06" ? discussionEpisodeImage(page.key.src) : null;
 
   return (
-    <main className="manager-page episode-page" style={style}>
+    <main ref={mainRef} className="manager-page episode-page" style={style}>
       <div className="manager-ambient" aria-hidden="true">
         <div className="manager-grid" />
         <div className="manager-glow" />
@@ -432,6 +456,7 @@ export function EpisodePage({ no }: { no: string }) {
           <EpisodeStory
             key={page.no}
             paragraphs={page.synopsis}
+            initiallyOpen={saved?.storyOpen ?? false}
             from={wordPortalEpisodeFrom(page.no)}
           />
         ) : (
@@ -503,6 +528,7 @@ export function EpisodePage({ no }: { no: string }) {
           <GlimpseSwitcher
             key={page.no}
             glimpses={page.stills}
+            initialIndex={saved?.galleryIndex}
             label={`EP.${page.no}の画像集`}
             fullFrame
             discussionEnabled={no === "06"}
@@ -544,6 +570,7 @@ export function EpisodePage({ no }: { no: string }) {
             <GlimpseSwitcher
               key={next.no}
               glimpses={episodeGlimpses(next)}
+              initialIndex={saved?.previewIndex}
               label={`EP.${next.no}のチラ見せ画像`}
             />
           </div>

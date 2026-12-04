@@ -203,7 +203,7 @@ export function RelatedPage({ id }: { id: "terra" | "luna" }) {
             <span className="dossier-file-numeral" aria-hidden="true">
               {person.code}
             </span>
-            <h1>
+            <h1 id="main" tabIndex={-1} data-skip-native-target="">
               <span
                 className="manager-display-name"
                 style={{ ["--name-len" as string]: [...person.name].length }}

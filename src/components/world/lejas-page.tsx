@@ -155,7 +155,7 @@ export function LejasPage() {
             <span className="dossier-file-numeral" data-numerals="roman" aria-hidden="true">
               IV
             </span>
-            <h1>
+            <h1 id="main" tabIndex={-1} data-skip-native-target="">
               <span className="manager-display-name">レジャス</span>
             </h1>
             <p className="manager-title"># 真実だけで破滅を組み上げる盤面の管理人</p>

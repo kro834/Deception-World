@@ -13,7 +13,7 @@ import { flushSync } from "react-dom";
 import { GALLERY_CURTAIN_STICKERS } from "@/components/gallery/gallery-curtain-stickers";
 import { Link, useRouter, useRouterState } from "@tanstack/react-router";
 import { DisplayName } from "@/components/name-text";
-import { isCastRosterOrigin } from "@/lib/dossier-origin";
+import { CAST_ROSTER_SEARCH, isCastRosterOrigin } from "@/lib/dossier-origin";
 import {
   DREAM_CHAPTER_ENTER_ASSETS,
   EXTREME_SAGA_ENTER_ASSETS,
@@ -29,6 +29,7 @@ import { GuardedLink } from "@/components/load-gate";
 import { prefetchMetaUnitasEntry } from "@/lib/meta-unitas-entry-gate";
 import { ZeusButtonToggle } from "@/components/zeus-button-toggle";
 import { acquireViewportScrollLock } from "@/lib/viewport-scroll-lock.js";
+import { makeOrbitWheelHandler } from "@/lib/orbit-wheel.js";
 import { watchSideMenuSwipeLifecycle } from "@/lib/side-menu-swipe-lifecycle.js";
 import { RELATED_NAV, RIDER_NAV, RIKUEI_NAV } from "./dossier-nav";
 import { launcherTile } from "@/lib/thumbnail-images";
@@ -243,7 +244,6 @@ const ORBIT_REGION_OF_GROUP: Record<string, string> = {
 const ORBIT_STEP_DEG = 360 / ORBIT_REGIONS.length;
 // A drag turns the dial once the pointer has swept this far round it.
 const ORBIT_DRAG_SLOP_DEG = 4;
-const ORBIT_WHEEL_LOCK_MS = 160;
 // Side layout: rows hug the circle through their column's edge, never
 // closer to the planets than this, and never pulled in further than MAX.
 const ORBIT_HUG_MIN_GAP_PX = 96;
@@ -436,7 +436,11 @@ export function DossierTopbar({
 
   return (
     <>
-      <SideMenuLayer open={menuOpen} onOpenChange={setMenuOpen} />
+      <SideMenuLayer
+        open={menuOpen}
+        onOpenChange={setMenuOpen}
+        dossierSearch={fromCastRoster ? CAST_ROSTER_SEARCH : undefined}
+      />
       <header className="manager-topbar">
         <GuardedLink
           to="/world"
@@ -560,10 +564,12 @@ function MenuQuickSearch({
 
 export function SideMenuLayer({
   context = "world",
+  dossierSearch,
   open,
   onOpenChange,
 }: {
   context?: "world" | "archive" | "movie" | "cinema" | "gallery" | SpecialSiteId;
+  dossierSearch?: typeof CAST_ROSTER_SEARCH;
   open?: boolean;
   onOpenChange?: (open: boolean) => void;
 } = {}) {
@@ -640,7 +646,6 @@ export function SideMenuLayer({
     rotation: number;
     moved: boolean;
   } | null>(null);
-  const orbitWheelLockRef = useRef(0);
   const orbitIndex =
     ((Math.round(orbitTurn) % ORBIT_REGIONS.length) + ORBIT_REGIONS.length) % ORBIT_REGIONS.length;
   const orbitRegion = ORBIT_REGIONS[orbitIndex][0];
@@ -761,14 +766,10 @@ export function SideMenuLayer({
     const dial = orbitDialRef.current;
     if (!dial || !isOpen) return;
     // The wheel over the dial turns it one detent at a time.
-    const onWheel = (event: WheelEvent) => {
-      event.preventDefault();
-      const now = performance.now();
-      if (orbitPointerRef.current || now < orbitWheelLockRef.current || Math.abs(event.deltaY) < 8)
-        return;
-      orbitWheelLockRef.current = now + ORBIT_WHEEL_LOCK_MS;
-      setOrbitTurn((value) => Math.round(value) + Math.sign(event.deltaY));
-    };
+    const onWheel = makeOrbitWheelHandler(
+      () => orbitPointerRef.current !== null,
+      (step) => setOrbitTurn((value) => Math.round(value) + step),
+    );
     dial.addEventListener("wheel", onWheel, { passive: false });
     const stopWatching = watchSideMenuSwipeLifecycle(() => finishOrbitDrag(false));
     return () => {
@@ -926,14 +927,14 @@ export function SideMenuLayer({
     const current = panel.ownerDocument
       .querySelector('main.manager-page .dossier-reader-links > a[aria-current="location"]')
       ?.getAttribute("href");
-    panel.querySelectorAll(".side-panel-links > a").forEach((row) => {
-      if (!row.getAttribute("href")?.startsWith(`${pathname}#`)) return;
-      if (row.getAttribute("href") === `${pathname}${current}`) {
-        row.setAttribute("aria-current", "location");
-      } else {
-        row.removeAttribute("aria-current");
-      }
-    });
+    const chapterRows = panel.querySelectorAll<HTMLAnchorElement>(
+      "[data-side-menu-sections] .side-panel-links > a",
+    );
+    for (const row of chapterRows) {
+      if (row.pathname !== pathname || !row.hash) continue;
+      if (row.hash === current) row.setAttribute("aria-current", "location");
+      else row.removeAttribute("aria-current");
+    }
   }, [isOpen, pathname, fileChapters]);
   // The World header marks the chapter in view (WorldSectionNav); its row in
   // SECTIONS repeats that mark as aria-current="location", read when the menu
@@ -1677,7 +1678,14 @@ export function SideMenuLayer({
             ) : context === "world" && fileChapters.length > 0 ? (
               <>
                 {fileChapters.map(({ id, label }) => (
-                  <GuardedLink key={id} to={pathname} hash={id} assets={[]} beforeNavigate={close}>
+                  <GuardedLink
+                    key={id}
+                    to={pathname}
+                    hash={id}
+                    search={dossierSearch}
+                    assets={[]}
+                    beforeNavigate={close}
+                  >
                     <span>{label}</span>
                   </GuardedLink>
                 ))}
