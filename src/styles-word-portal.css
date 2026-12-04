@@ -97,8 +97,9 @@
 }
 
 /* The name while its window is open: the words step out of the sentence and
-   leave their slot (the hairline stays; the layer draws the lit slot). */
-.wp-term[data-wp-lifted] {
+   leave their slot (the hairline stays; the layer draws the lit slot). As
+   specific as the dossier rule above, which keeps the prose's colour. */
+.wp-term.wp-term.wp-term.wp-term.wp-term[data-wp-lifted] {
   color: transparent;
 }
 

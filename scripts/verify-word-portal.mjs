@@ -2024,6 +2024,12 @@ async function phaseE() {
         await page.waitForTimeout(900);
         const held = await plateView(page);
         assert.equal(held.phase, "open", `${key}: held`);
+        // The name has stepped out of its sentence: its slot is empty.
+        assert.equal(
+          await term.evaluate((node) => node.hasAttribute("data-wp-lifted") && getComputedStyle(node).color),
+          "rgba(0, 0, 0, 0)",
+          `${key}: the lifted name still drawn in its sentence`,
+        );
         assertPlate(held, key, `${W} ${key} held`);
         if (key === "place:碧栄" || key === "term:反管理権限") await shot(page, `${W}-plate-${key.replace(":", "-")}-held`);
         for (let i = 1; i <= 8; i += 1) {
@@ -2384,6 +2390,18 @@ async function phaseF() {
     const term = page.locator('.manager-copy-body a.wp-term[data-wp-term="roa"]').first();
     await term.evaluate((node) => node.scrollIntoView({ block: "center", behavior: "instant" }));
     await page.waitForTimeout(800);
+    // Held on a dossier (whose own link rule keeps the prose's colour), the
+    // name still leaves its slot.
+    const at = await term.boundingBox();
+    await touch.start(at.x + at.width / 2, at.y + at.height / 2);
+    await page.waitForTimeout(900);
+    assert.equal(
+      await term.evaluate((node) => node.hasAttribute("data-wp-lifted") && getComputedStyle(node).color),
+      "rgba(0, 0, 0, 0)",
+      "the lifted name still drawn in the dossier's sentence",
+    );
+    await touch.end();
+    await page.waitForTimeout(700);
     const recorded = await goWide(term);
     await page.waitForURL((url) => url.pathname === "/riders/lore", { timeout: 20000 });
     await ready(page);
