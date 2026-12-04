@@ -1,0 +1,577 @@
+/* 言葉の覗き穴 (word portal), 2026-12-03 — owner: 「案３と案５を実装して」.
+   A marked name in running text and the ring window that opens onto that
+   person's record. Loaded only through <link precedence> by the names and the
+   host (no root head link). Only transform and opacity move; no backdrop or
+   filter; nothing animates while no window is open. */
+
+/* ---------------------------------------------------------------- the name */
+/* Inline, no spacing: the line breaks stay where the phrase units put them.
+   The site gives every link phrase breaking (styles-future-interface.css,
+   :where(a) { word-break: auto-phrase }); a name takes its sentence's own
+   breaking instead, so wrapping it moves no line break. The mark is the ring
+   system's hairline at the baseline and a 5 px ring dot at its start, both
+   painted as the name's own background (no pseudo-element: WebKit keeps an
+   absolutely positioned box in a line from breaking beside it, which made a
+   story column wider than its grid track).
+   The press target is 44 px or more about the line: vertical padding on an
+   inline box neither moves the line nor widens it, and the backgrounds stay
+   on the words (content box). 1 px each side, given back by a negative
+   margin, so the shortest name (ローア) is a 44 px target too without moving a
+   glyph; it cannot reach past a 320 px column. */
+.wp-term {
+  /* Positioned, so its padding is hit above the next line's words. */
+  position: relative;
+  padding-block: 12px;
+  padding-inline: 1px;
+  margin-inline: -1px;
+  word-break: inherit;
+  color: inherit;
+  text-decoration: none;
+  cursor: pointer;
+  -webkit-touch-callout: none;
+  -webkit-tap-highlight-color: transparent;
+  -webkit-user-drag: none;
+  background:
+    radial-gradient(
+        circle,
+        rgb(5 8 15) 0 1.3px,
+        rgb(122 232 255 / 0.9) 1.6px 2.3px,
+        transparent 2.6px
+      )
+      0 100% / 5px 5px no-repeat,
+    linear-gradient(
+        90deg,
+        rgb(122 232 255 / 0.7),
+        rgb(var(--ring-pink-rgb, 255 95 200) / 0.6) 55%,
+        rgb(240 207 134 / 0.7)
+      )
+      0 100% / 100% 1px no-repeat;
+  background-origin: content-box;
+  background-clip: content-box;
+}
+
+/* The focus ring is drawn on the words, not round the press target's padding
+   (the pages' own link rings, the episode page's and the HUD scope's, would
+   box the whole 45 px target); none while the name is lifted out. */
+.wp-term.wp-term.wp-term:focus-visible {
+  outline: none;
+  box-shadow: none;
+  animation: none;
+}
+
+.wp-term.wp-term.wp-term:focus-visible > dw-u {
+  outline: 2px solid var(--mr-focus, #fff0b5);
+  outline-offset: 2px;
+  border-radius: 2px;
+}
+
+.wp-term.wp-term.wp-term[data-wp-lifted]:focus-visible > dw-u {
+  outline: none;
+}
+
+@media (forced-colors: active) {
+  .wp-term {
+    text-decoration: underline 1px;
+  }
+}
+
+/* The name while its window is open: the words step out of the sentence and
+   leave their slot (the hairline stays; the layer draws the lit slot). */
+.wp-term[data-wp-lifted] {
+  color: transparent;
+}
+
+/* ---------------------------------------------------------------- the layer */
+/* Above the page and the chrome, below every route cover (2147482000+).
+   Closed: not rendered at all, so its pictures are not fetched. */
+.wp-layer {
+  position: fixed;
+  inset: 0;
+  z-index: 2147480000;
+  overflow: hidden;
+  contain: strict;
+  pointer-events: none;
+  -webkit-user-select: none;
+  user-select: none;
+}
+
+.wp-layer[data-wp-phase="closed"] {
+  display: none;
+}
+
+.wp-layer > * {
+  position: absolute;
+  left: 0;
+  top: 0;
+  opacity: 0;
+}
+
+.wp-layer .is-live {
+  will-change: transform, opacity;
+}
+
+/* The page sinks back around the name (opacity only moves). */
+.wp-dim {
+  z-index: 0;
+  width: 100%;
+  height: 100%;
+  background: radial-gradient(
+    circle at var(--wp-x, 50%) var(--wp-y, 50%),
+    rgb(2 6 10 / 0.2) 0 34px,
+    rgb(2 6 10 / 0.62) 150px,
+    rgb(2 6 10 / 0.84) 420px
+  );
+}
+
+/* The empty slot the name left in its sentence: the hairline, lit. */
+.wp-slot {
+  z-index: 1;
+  border-radius: 3px;
+}
+
+.wp-slot::before,
+.wp-slot::after {
+  content: "";
+  position: absolute;
+}
+
+.wp-slot::before {
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 1.5px;
+  border-radius: 1px;
+  background: linear-gradient(
+    90deg,
+    rgb(122 232 255 / 0.95),
+    rgb(var(--ring-pink-rgb, 255 95 200) / 0.9) 55%,
+    rgb(240 207 134 / 0.95)
+  );
+  box-shadow: 0 0 8px rgb(122 232 255 / 0.45);
+}
+
+.wp-slot::after {
+  left: 50%;
+  bottom: -3px;
+  width: 7px;
+  height: 7px;
+  margin-left: -3.5px;
+  border-radius: 50%;
+  background: rgb(5 8 15);
+  box-shadow:
+    inset 0 0 0 1.5px #c6f6e5,
+    0 0 8px rgb(122 232 255 / 0.8);
+}
+
+/* The thread: a 100 px hairline, scaled to its length and turned. */
+.wp-thread {
+  z-index: 2;
+  width: 1.5px;
+  height: 100px;
+  margin-left: -0.75px;
+  border-radius: 1px;
+  transform-origin: 50% 0;
+  background: linear-gradient(
+    180deg,
+    #c6f6e5,
+    #7ae8ff 30%,
+    var(--ring-pink, #ff5fc8) 70%,
+    var(--ring-gold, #f0cf86)
+  );
+  box-shadow: 0 0 6px rgb(122 232 255 / 0.55);
+}
+
+/* The round window (a fixed box, scaled), the record counter-scaled inside. */
+.wp-clip {
+  z-index: 3;
+  overflow: hidden;
+  border-radius: 50%;
+  transform-origin: 50% 50%;
+  background: #120a14;
+  isolation: isolate;
+  -webkit-mask-image: radial-gradient(#000, #000);
+}
+
+.wp-layer[data-wp-mode="desk"][data-wp-phase="open"] .wp-clip {
+  pointer-events: auto;
+  cursor: pointer;
+}
+
+.wp-inner {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: var(--wp-head-w, 360px);
+  transform-origin: 0 0;
+}
+
+/* The rim: the site's glass ring frame (its hole is 73 % of the box), turned
+   so its notch faces the name, with the ring prism at the window's edge. */
+.wp-rim {
+  z-index: 4;
+  width: 300px;
+  height: 300px;
+  transform-origin: 50% 50%;
+}
+
+.wp-rim > i {
+  position: absolute;
+  border-radius: 50%;
+}
+
+.wp-rim-shade {
+  inset: 13.5%;
+  background: radial-gradient(
+    closest-side,
+    transparent 80%,
+    rgb(0 0 0 / 0.24) 92%,
+    rgb(0 0 0 / 0.6) 100%
+  );
+}
+
+.wp-rim-glass {
+  inset: 0;
+  background: url("/ring-glass-20261123/frame.webp") center / 100% 100% no-repeat;
+  transform: rotate(var(--wp-rim-turn, 180deg));
+}
+
+.wp-rim-prism {
+  inset: 13.5%;
+  padding: 1.4px;
+  background: var(--ring-prism);
+  -webkit-mask:
+    linear-gradient(#000 0 0) content-box,
+    linear-gradient(#000 0 0);
+  -webkit-mask-composite: xor;
+  mask:
+    linear-gradient(#000 0 0) content-box exclude,
+    linear-gradient(#000 0 0);
+}
+
+/* The lifted name: its own words on a small ring plate, above the window. */
+.wp-chip {
+  z-index: 5;
+  padding: 4px 13px 5px;
+  border-radius: 999px;
+  white-space: nowrap;
+  transform-origin: 50% 50%;
+  color: #fff;
+  font-family: var(--font-sans, "Noto Sans JP", sans-serif);
+  font-weight: 600;
+  line-height: 1.5;
+  letter-spacing: 0.02em;
+  background: radial-gradient(120% 140% at 50% 0%, rgb(36 58 54 / 0.98), rgb(6 12 11 / 0.98));
+  box-shadow:
+    0 0 0 1px rgb(198 246 229 / 0.6),
+    0 0 0 3px rgb(5 10 9 / 0.7),
+    0 10px 26px rgb(0 0 0 / 0.7),
+    0 0 22px rgb(122 232 255 / 0.3);
+}
+
+.wp-chip::after {
+  content: "";
+  position: absolute;
+  left: 13px;
+  right: 13px;
+  bottom: 4px;
+  height: 1px;
+  background: linear-gradient(
+    90deg,
+    #7ae8ff,
+    var(--ring-pink, #ff5fc8) 55%,
+    var(--ring-gold, #f0cf86)
+  );
+}
+
+/* ---------------------------------------------------------------- the record's head */
+/* The dossier's own opening (#dossier-profile) as it lays out on a phone: the
+   outlined file numeral, the portrait on its orbit, the name, its # title and
+   lines. Laid out at a fixed reference width (360 px, desktop 420 px) and
+   scaled as a whole; the ground runs far past it, so a wide window never
+   meets its edge. The tone is the dossier's own colour. */
+.wp-head {
+  --wp-tone: 241 74 96;
+  position: relative;
+  display: flow-root;
+  width: var(--wp-head-w, 360px);
+  padding: 0 0 40px;
+  color: #fff;
+  font-family: var(--font-sans, "Noto Sans JP", sans-serif);
+  text-align: left;
+}
+
+/* Sized and placed at open (the controller) to cover what the clip can show;
+   --wp-ox/--wp-oy are the head's origin inside it. */
+.wp-head-ground {
+  --wp-ox: 720px;
+  --wp-oy: 720px;
+  position: absolute;
+  left: -720px;
+  top: -720px;
+  width: calc(100% + 1440px);
+  height: calc(100% + 1440px);
+  background:
+    radial-gradient(
+      150px 150px at calc(var(--wp-ox) + var(--wp-head-w, 360px) / 2) calc(var(--wp-oy) + 218px),
+      rgb(var(--wp-tone) / 0.2),
+      transparent 75%
+    ),
+    radial-gradient(
+      260px 120px at calc(var(--wp-ox) + var(--wp-head-w, 360px) / 2) calc(var(--wp-oy) + 420px),
+      rgb(var(--wp-tone) / 0.24),
+      transparent 80%
+    ),
+    linear-gradient(
+      180deg,
+      #0c0f18 0,
+      #0d1019 calc(var(--wp-oy) + 380px),
+      #1d1018 calc(var(--wp-oy) + 470px),
+      #120d14 calc(var(--wp-oy) + 760px)
+    );
+}
+
+.wp-head-orbit {
+  position: absolute;
+  left: 50%;
+  top: 218px;
+  border-radius: 50%;
+}
+
+.wp-head-orbit.is-inner {
+  width: 292px;
+  height: 292px;
+  margin: -146px 0 0 -146px;
+  box-shadow: inset 0 0 0 1px rgb(var(--wp-tone) / 0.55);
+}
+
+.wp-head-orbit.is-outer {
+  width: 520px;
+  height: 520px;
+  margin: -260px 0 0 -260px;
+  box-shadow: inset 0 0 0 1px rgb(240 190 160 / 0.16);
+}
+
+.wp-head-numeral {
+  position: absolute;
+  left: 20px;
+  top: 78px;
+  font-size: 40px;
+  font-weight: 400;
+  line-height: 1;
+  letter-spacing: 0.04em;
+  color: transparent;
+  -webkit-text-stroke: 1px rgb(var(--wp-tone));
+}
+
+.wp-head-card {
+  position: relative;
+  display: block;
+  width: 210px;
+  height: 216px;
+  margin: 110px auto 0;
+  overflow: hidden;
+  border-radius: 22px;
+  background: #ece8ee;
+  box-shadow:
+    0 0 0 1.5px rgb(var(--wp-tone) / 0.7),
+    0 18px 40px rgb(0 0 0 / 0.5);
+}
+
+.wp-head.is-pending .wp-head-card {
+  background: rgb(var(--wp-tone) / 0.14);
+}
+
+.wp-head-card img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.wp-head-card::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(0deg, rgb(20 14 20 / 0.78), transparent 26%);
+}
+
+.wp-head-name {
+  margin: 82px 20px 0;
+  font-family: "Zen Kaku Gothic New", var(--font-sans, "Noto Sans JP", sans-serif);
+  font-size: 34px;
+  font-weight: 800;
+  line-height: 1.25;
+  letter-spacing: 0.04em;
+  color: #fde9ef;
+  text-shadow: 2px 2px 0 rgb(var(--wp-tone) / 0.6);
+}
+
+.wp-head-title,
+.wp-head-tag {
+  display: inline-block;
+  margin: 10px 0 0 20px;
+  color: rgb(var(--wp-tone));
+  font-size: 15px;
+  font-weight: 700;
+  line-height: 1.5;
+}
+
+.wp-head-tag {
+  margin-left: 12px;
+}
+
+.wp-head-quotes {
+  display: grid;
+  margin: 24px 20px 0;
+  padding: 4px 16px;
+  border: 1px solid rgb(255 255 255 / 0.12);
+  border-left: 3px solid #c9a24e;
+  border-radius: 0 16px 16px 0;
+  background: rgb(10 8 14 / 0.72);
+}
+
+.wp-head-quotes q {
+  display: block;
+  padding: 10px 0;
+  font-size: 14px;
+  font-weight: 700;
+  line-height: 1.5;
+}
+
+.wp-head-quotes q + q {
+  border-top: 1px solid rgb(var(--wp-tone) / 0.4);
+}
+
+/* Text the rim would cut is held back until the window holds it whole. */
+.wp-head [data-wp-block] {
+  transition: opacity 0.16s ease;
+}
+
+.wp-head [data-wp-block].is-held {
+  opacity: 0;
+}
+
+/* ---------------------------------------------------------------- economy */
+/* The site's only reduced tier: no glows or shadows, a flat dim, no prism. */
+html[data-world-effects="economy"] .wp-dim {
+  background: rgb(2 6 10 / 0.66);
+}
+
+html[data-world-effects="economy"] :is(.wp-chip, .wp-thread, .wp-head-card) {
+  box-shadow: none;
+}
+
+html[data-world-effects="economy"] .wp-chip {
+  outline: 1px solid rgb(198 246 229 / 0.6);
+}
+
+html[data-world-effects="economy"] .wp-slot::before {
+  box-shadow: none;
+}
+
+html[data-world-effects="economy"] .wp-slot::after {
+  box-shadow: inset 0 0 0 1.5px #c6f6e5;
+}
+
+html[data-world-effects="economy"] :is(.wp-rim-prism, .wp-rim-shade) {
+  display: none;
+}
+
+html[data-world-effects="economy"] .wp-head-numeral {
+  text-shadow: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .wp-head [data-wp-block] {
+    transition: none;
+  }
+}
+
+html[data-world-effects="economy"] .wp-head [data-wp-block] {
+  transition: none;
+}
+
+/* ---------------------------------------------------------------- the way back */
+/* On the record a name led to: a 56 px ring, the site's glass frame around
+   the source record's picture. It sits on the record's orbit beside the open
+   part (.is-seated, placed by the host); where the record draws no orbit, at
+   the bottom left of the screen (above the record-return and inquiry docks
+   when they are there). */
+.wp-return {
+  position: fixed;
+  z-index: 69;
+  left: max(12px, env(safe-area-inset-left));
+  bottom: max(16px, calc(env(safe-area-inset-bottom) + 12px));
+  width: 56px;
+  height: 56px;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: none;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+  -webkit-touch-callout: none;
+}
+
+/* Inside the orbit (a nav that takes no pointer itself), scrolling with the
+   record's hero; left and top come from the host. */
+.wp-return.is-seated {
+  position: absolute;
+  z-index: 2;
+  bottom: auto;
+  pointer-events: auto;
+}
+
+.wp-return.is-stacked {
+  bottom: calc(max(16px, calc(env(safe-area-inset-bottom) + 12px)) + 64px);
+}
+
+/* In the corner it can rest over the record's words (a phone record with no
+   seat for it). It dims there so they stay legible, the site's rule for the
+   zeus button (owner 2026-11-26): word-portal-host.tsx sets data-over-text
+   from where it rests. Whole again while it is touched, hovered or focused.
+   Paint only: it keeps its place and its taps. */
+.wp-return[data-over-text="true"]:not(:hover):not(:focus-visible):not(:active) {
+  opacity: 0.58;
+}
+
+.wp-return-win {
+  position: absolute;
+  inset: 13.5%;
+  overflow: hidden;
+  border-radius: 50%;
+  background: #0c1016;
+}
+
+.wp-return-win img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.wp-return-glass {
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  background: url("/ring-glass-20261123/frame.webp") center / 100% 100% no-repeat;
+  box-shadow: 0 8px 22px rgb(0 0 0 / 0.5);
+  pointer-events: none;
+}
+
+.wp-return:focus-visible {
+  outline: 2px solid var(--mr-focus, #fff0b5);
+  outline-offset: 3px;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  html:not([data-world-effects="economy"]) .wp-return {
+    animation: ring-pop-in 0.7s var(--ring-spring-bounce, cubic-bezier(0.3, 1.6, 0.42, 1)) both;
+    transition: opacity 0.2s ease;
+  }
+}
+
+html[data-world-effects="economy"] .wp-return-glass {
+  box-shadow: none;
+}

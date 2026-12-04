@@ -162,12 +162,19 @@ function PictureMarks({
           y + TOUCH_SIZE > window.innerHeight
         )
           return null;
+        // The cast turn's edge (data-turn-edge) is the picture's own rim, not
+        // a cover over it: its strip reaches the mark's centre on a wider
+        // picture (レジャス at 1440), and the mark above it still takes the tap.
         const top = document
           .elementsFromPoint(x + TOUCH_SIZE / 2, y + TOUCH_SIZE / 2)
-          .find((candidate) => !host.contains(candidate));
+          .find((candidate) => !host.contains(candidate) && !candidate.matches("[data-turn-edge]"));
         if (!top || (top !== image && !top.contains(image))) return null;
         const style = window.getComputedStyle(image);
         if (style.visibility !== "visible" || Number(style.opacity) < 0.6) return null;
+        // A layout keeps a group of pictures unmarked where they sit at the
+        // size marks begin at, so that not just some of them carry one
+        // (--discussion-mark: none; the 六詠 ring on a phone).
+        if (style.getPropertyValue("--discussion-mark").trim() === "none") return null;
         return { x, y };
       });
       buttons.forEach((button, index) => {
@@ -198,7 +205,9 @@ function PictureMarks({
     const chrome = new MutationObserver(schedule);
     chrome.observe(document.documentElement, {
       attributes: true,
-      attributeFilter: ["data-loading", "data-side-menu-open", "data-dialog-open"],
+      // data-side: a finished cast turn swaps which faces are shown
+      // (html[data-side], the cast turn), with no scroll to re-measure on.
+      attributeFilter: ["data-loading", "data-side-menu-open", "data-dialog-open", "data-side"],
     });
     const events = ["scroll", "resize", "load", "transitionend"] as const;
     for (const event of events)

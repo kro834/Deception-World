@@ -44,6 +44,7 @@ const LazySiteDiscussion = optionalLazy<{ pathname: string }>(() =>
   })),
 );
 import { QuickSearchHost } from "@/components/search/quick-search-host";
+import { WordPortalGate } from "@/components/portal/word-portal-gate";
 import inquiryNavigationCss from "@/styles-inquiry-navigation.css?url";
 import interactionChoreographyCss from "@/styles-interaction-choreography.css?url";
 import { AuthProvider } from "@/lib/auth/provider";
@@ -85,6 +86,7 @@ import { watchPhraseFit } from "@/lib/phrase-fit.js";
 import { releasePendingImages } from "@/lib/release-pending-images.js";
 import { startPerfHud } from "@/lib/perf-hud-gate.js";
 import { SIDE_MENU_EARLY_INPUT_SCRIPT } from "@/lib/side-menu-early-input.js";
+import { CAST_SIDE_SCRIPT } from "@/lib/cast-side";
 import androidPerformanceCss from "../styles-android-performance.css?url";
 import ios18PerformanceCss from "../styles-ios18-performance.css?url";
 import ios27EnhancementsCss from "../styles-ios27-enhancements.css?url";
@@ -349,6 +351,9 @@ export const Route = createRootRoute({
       { children: DEVICE_PROFILE_SCRIPT },
       { children: RETIRED_ULTRA_MODE_SCRIPT },
       { children: BUTTON_STYLE_SCRIPT },
+      // The cast turn (owner 2026-12-03): the chosen side, before the first
+      // paint, so every page shows it as a still.
+      { children: CAST_SIDE_SCRIPT },
       // Owner (2026-11-20): the glass's three sheets are linked by this
       // script only while the option is on (see the links below).
       {
@@ -606,6 +611,7 @@ function RootDocument() {
               <ReleaseRemovedPages />
               <PerfHudGate />
               <QuickSearchHost />
+              <WordPortalGate />
               <GalleryStickerWarmup />
               <IpadMenuMode />
               <PhoneLandscapeMenu />

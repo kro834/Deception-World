@@ -1,6 +1,7 @@
 import {
   useCallback,
   useEffect,
+  useLayoutEffect,
   useRef,
   useState,
   type ComponentProps,
@@ -388,17 +389,24 @@ function DeckWorldEntry({
   );
 }
 
+const RIDER_SHELF_KEY = "dw-home-rider-shelf";
+
 /** Preserve the rider shelf on a dossier round trip within the same tab. */
 function RiderShelf({ children }: { children: ReactNode }) {
   const router = useRouter();
   const shelf = useRef<HTMLDetailsElement>(null);
+  // Reopen before the first paint, so the shelf doesn't paint closed and then
+  // push the page down (and Back's scroll restore lands on the full layout).
+  useLayoutEffect(() => {
+    const element = shelf.current;
+    if (!element) return;
+    try {
+      if (window.sessionStorage.getItem(RIDER_SHELF_KEY) === "open") element.open = true;
+    } catch { /* Native disclosure also works with storage disabled. */ }
+  }, []);
   useEffect(() => {
     const element = shelf.current;
     if (!element) return;
-    const key = "dw-home-rider-shelf";
-    try {
-      if (window.sessionStorage.getItem(key) === "open") element.open = true;
-    } catch { /* Native disclosure also works with storage disabled. */ }
     const restoreOrigin = () => {
       const previous = readLocalHistoryReturn()?.value;
       if (!previous) return;
@@ -416,7 +424,7 @@ function RiderShelf({ children }: { children: ReactNode }) {
     });
     const remember = () => {
       try {
-        window.sessionStorage.setItem(key, element.open ? "open" : "closed");
+        window.sessionStorage.setItem(RIDER_SHELF_KEY, element.open ? "open" : "closed");
       } catch { /* Storage is optional. */ }
     };
     element.addEventListener("toggle", remember);

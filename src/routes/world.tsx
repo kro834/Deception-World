@@ -38,6 +38,7 @@ import worldSpecialCssUrl from "@/styles-world-special.css?url";
 import tabletWorldCssUrl from "@/styles-tablet-world.css?url";
 import commandDirectoryCssUrl from "@/styles-command-directory.css?url";
 import ringWorldCssUrl from "@/styles-ring-world.css?url";
+import turnCardCssUrl from "@/styles-turn-card.css?url";
 import { MIRAGE_BOOT_GATE_SCRIPT } from "@/lib/mirage-boot-gate";
 
 export const Route = createFileRoute("/world")({
@@ -87,6 +88,8 @@ export const Route = createFileRoute("/world")({
         // The ring system on the World (the rider ring around the portrait):
         // its own elements and tokens, ahead of the last sheet.
         { rel: "stylesheet", href: ringWorldCssUrl },
+        // The cast turn (owner 2026-12-03, 手首で裏返す): the ring's second side.
+        { rel: "stylesheet", href: turnCardCssUrl },
         { rel: "stylesheet", href: worldMirageCssUrl },
         { rel: "stylesheet", href: artworkStageCssUrl },
         { rel: "stylesheet", href: worldArtworkStageCssUrl },
@@ -122,6 +125,7 @@ export const Route = createFileRoute("/world")({
               worldAstraCssUrl,
               commandDirectoryCssUrl,
               ringWorldCssUrl,
+              turnCardCssUrl,
             ],
           },
         ]),

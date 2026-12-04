@@ -579,16 +579,29 @@ function visibleRect(element: Element | null | undefined): CineRect | null {
   return { x: box.left, y: box.top, w: box.width, h: box.height };
 }
 
+function isShownImage(image: HTMLImageElement) {
+  if (!image.getClientRects().length) return false;
+  const style = getComputedStyle(image);
+  return style.visibility !== "hidden" && style.opacity !== "0";
+}
+
 // The rider panel's open control lifts the rider's art; a card lifts its own
 // picture; anything else closes onto the control itself.
 function pressedArt(target: Element) {
   const rider = target
     .closest(".rider-detail")
     ?.querySelector<HTMLImageElement>(".rider-visual img.is-on");
-  const own = target.closest("a[href], button")?.querySelector<HTMLImageElement>("img");
+  const link = target.closest("a[href], button");
+  // A card that turns over (the cast turn, owner 2026-12-03) holds both of
+  // its faces: it lifts the one the visitor sees.
+  const own = link?.querySelector("[data-turn-card]")
+    ? [...link.querySelectorAll<HTMLImageElement>("img")].find(isShownImage)
+    : link?.querySelector<HTMLImageElement>("img");
   const image = rider ?? own ?? null;
   if (!image || !image.complete || image.naturalWidth === 0) return null;
-  const rect = visibleRect(image);
+  // A rider face's head crop enlarges its picture inside a round clip: the
+  // lift starts from the medallion, as the person's does.
+  const rect = visibleRect(image.closest(".turn-clip") ?? image);
   if (!rect || rect.w < 64 || rect.h < 64) return null;
   // Mostly scrolled away (a phone's rider art above the open control): the
   // picture still lifts in from there, but the ink closes onto the control.
