@@ -25,6 +25,13 @@ const extraDossiers = LIBRARY_ENTRIES.filter(
     !Object.hasOwn(DOSSIER_PERSON_ALIASES, p.path) &&
     !WORLD_CAST_ROSTER.some((w) => w.to === p.path),
 );
+// A single published dossier can cover several people with different jobs.
+const sharedDossierTitles = new Map(
+  LIBRARY_ENTRIES.filter(
+    (entry) =>
+      entry.kind === "person" && WORLD_CAST_ROSTER.filter((p) => p.to === entry.path).length > 1,
+  ).map((entry) => [entry.path, entry.title]),
+);
 const dreamPeople = [
   ...DREAM_CHARACTERS.map((p) => ({
     id: p.id,
@@ -54,6 +61,7 @@ export type MapNode = {
   href: string;
   subtitle: string;
   excerpt?: string;
+  dossierTitle?: string;
 };
 export type MapEdge = { from: string; to: string; label: string; evidence: string };
 const publicName = (name: string) => !/[?？]{2}|未公開|非公開/.test(name);
@@ -96,6 +104,7 @@ export const WORLD_MAP_NODES: readonly MapNode[] = [
     title: p.name,
     kind: "person" as const,
     subtitle: p.role,
+    dossierTitle: p.to ? sharedDossierTitles.get(p.to) : undefined,
     href: `/world#wa-person-${p.id}`,
   })),
   ...WORLD_BRIEF.map((p) => ({
@@ -207,7 +216,7 @@ export function filterMapNodes(query: string, kind: string) {
   return WORLD_MAP_NODES.filter((node) => {
     if (kind !== "all" && node.kind !== kind) return false;
     if (terms.length === 0) return true;
-    const record = `${node.title} ${node.subtitle} ${node.excerpt ?? ""}`
+    const record = `${node.title} ${node.subtitle} ${node.excerpt ?? ""} ${node.dossierTitle ?? ""}`
       .normalize("NFKC")
       .toLocaleLowerCase();
     return terms.every((term) => record.includes(term));
@@ -243,12 +252,15 @@ export function validateMapSearch(search: Record<string, unknown>) {
 }
 
 /** Resolve only exact canonical dossier paths. Multiple people share Leddic's
- * dossier; return a role search there instead of silently choosing one person. */
+ * dossier; search the shared title there instead of silently choosing one person. */
 export function worldMapHrefForDossier(path: string): string | undefined {
   const requested = path.split(/[?#]/)[0].replace(/\/$/, "");
   const clean = DOSSIER_PERSON_ALIASES[requested] ?? requested;
   const roster = WORLD_CAST_ROSTER.filter((p) => p.to === clean);
-  if (roster.length > 1) return `/world-map?kind=person&q=${encodeURIComponent(roster[0].role)}`;
+  if (roster.length > 1) {
+    const title = sharedDossierTitles.get(clean);
+    return title ? `/world-map?kind=person&q=${encodeURIComponent(title)}` : "/world-map?kind=person";
+  }
   if (roster.length === 1) return `/world-map?node=${encodeURIComponent(`person:${roster[0].id}`)}`;
   const dossier = extraDossiers.find((p) => p.path === clean);
   return dossier ? `/world-map?node=${encodeURIComponent(`dossier:${dossier.id}`)}` : undefined;
