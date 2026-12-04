@@ -1,5 +1,3 @@
-  {
-    no: "04",
     title: "癒えぬ傷を負った者共",
     src: "/episode-04-kill.jpeg",
     pos: "50% 16%",
@@ -547,3 +545,7 @@ export function WorldHome() {
     if (previous === managerTab) return;
     return animateSelectionArrival(
       shellRef.current?.querySelector<HTMLElement>(".manager-archive-panel") ?? null,
+      managerTab > previous ? 1 : -1,
+    );
+  }, [managerTab]);
+  const [columnTab, setColumnTab] = useState(0);

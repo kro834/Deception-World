@@ -81,7 +81,10 @@ async function api<T>(
   } catch (failure) {
     if (request.signal.aborted && !signal?.aborted)
       throw new DiscussionApiError(408, "通信に失敗しました。");
-    throw failure;
+    // An offline fetch or an unreadable body must not show the browser's own
+    // English message ("Failed to fetch", a JSON parser error) to the reader.
+    if (failure instanceof DiscussionApiError || signal?.aborted) throw failure;
+    throw new DiscussionApiError(0, "通信に失敗しました。");
   } finally {
     window.clearTimeout(timer);
     signal?.removeEventListener("abort", abort);

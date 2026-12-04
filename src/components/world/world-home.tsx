@@ -12,6 +12,7 @@ import { RELATED_NAV, RIDER_NAV, NameText } from "./dossier-nav";
 import { SlideOpenControl } from "./slide-open-control";
 import { UiVectorIcon } from "./ui-vector-icon";
 import { resetPickupScroll, settlePickupScroll } from "./pickup-scroll-reset";
+import { scrollDossierPickup } from "./dossier-pickup-keyboard";
 import { captureRiderReturn, readRiderReturn, restoreRiderControl } from "./rider-return-state";
 import { mountFilmMotion } from "@/lib/film-motion";
 import { FilmTextScan } from "@/components/cinematic/film-text-scan";
@@ -3086,8 +3087,16 @@ export function WorldHome() {
         className="episode-pickup-dialog"
         tabIndex={-1}
         aria-labelledby="episode-pickup-title"
+        onKeyDown={(event) => {
+          if (!scrollDossierPickup(event, ".episode-pickup-panel")) return;
+          cancelEpisodePickupScrollReset.current?.();
+          cancelEpisodePickupScrollReset.current = null;
+        }}
         onClose={() => {
           const dialog = episodePickupDialogRef.current;
+          // Native close is queued. A previous close must not clear the
+          // episode that has been opened again in the meantime.
+          if (dialog?.open) return;
           if (dialog) resetPickupScroll(dialog, [".episode-pickup-panel"]);
           setEpisodePickup(null);
           if (!episodePickupOpenedByKeyboard.current) {
@@ -3193,6 +3202,11 @@ export function WorldHome() {
         className="world-column-dialog"
         tabIndex={-1}
         aria-labelledby="world-column-pickup-title"
+        onKeyDown={(event) => {
+          if (!scrollDossierPickup(event, ".world-column-dialog-card")) return;
+          cancelColumnPickupScrollReset.current?.();
+          cancelColumnPickupScrollReset.current = null;
+        }}
         onClose={() => {
           const dialog = pickupDialogRef.current;
           // Native close is queued. A previous close must not clear the

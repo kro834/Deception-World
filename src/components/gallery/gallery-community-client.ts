@@ -315,7 +315,12 @@ async function galleryRequest<T>(
         "通信がタイムアウトしました。投稿・編集の結果をページの再読み込みで確認してください。",
         408,
       );
-    throw error;
+    if (error instanceof GalleryRequestError) throw error;
+    // Offline: not the browser's own English "Failed to fetch" / "Load failed".
+    throw new GalleryRequestError(
+      "ギャラリーの通信に失敗しました。時間をおいてお試しください。",
+      0,
+    );
   } finally {
     globalThis.clearTimeout(timer);
   }
