@@ -1,3 +1,13 @@
+                    {overview.map((paragraph) => (
+                      <p key={paragraph.slice(0, 32)}>{paragraph}</p>
+                    ))}
+                  </div>
+                </section>
+              ) : null}
+              {stats.length ? (
+                <dl className="form-pickup-stats">
+                  {stats.map((s) => (
+                    <div key={s.dt}>
                       <dt>{s.dt}</dt>
                       <dd>
                         <NameText value={s.dd} seams />
@@ -442,8 +452,3 @@ export const REX_LOI: Profile = {
     img: "/rider-vandal-20260826.jpeg",
     pos: "50% 8%",
     system: "ヴァンダールドライバー × スペシャルコア",
-    name: "ヴァンダール",
-    calls: ["RIDE IN！", "SPECIAL！", "ROLLOUT！", "Astra Barn！", "VANDAL！"],
-    quote: "道を閉ざす物だけを壊しましょう",
-    overview: [
-      "ヴァンダールドライバーとスペシャルコアで変身する、物理格闘戦に特化したライダー。アギトやギーツのシステムと関連性を持ち、エクスプリームサーガ・ウルトラにすら迫り得る実力を備える。",

@@ -58,17 +58,35 @@ export function readCinemaViewHash(hash: string) {
   return index < 0 ? null : { view: match[1] as "film" | "poster", index };
 }
 
+// A stalled request neither loads nor errors; without a deadline the hero
+// rotation would wait on it for good with no notice.
+const POSTER_DEADLINE_MS = 10000;
+
 export async function loadCinemaPoster(index: number) {
   const image = new Image();
-  if (typeof image.decode === "function") {
-    image.src = SAGA_CINEMA_FILMS[index].image;
-    await image.decode();
-    if (!image.naturalWidth) throw new Error("Poster unavailable");
-    return;
-  }
-  await new Promise<void>((resolve, reject) => {
-    image.onload = () => resolve();
-    image.onerror = () => reject(new Error("Poster unavailable"));
-    image.src = SAGA_CINEMA_FILMS[index].image;
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  const deadline = new Promise<never>((_, reject) => {
+    timer = setTimeout(() => {
+      image.src = "";
+      reject(new Error("Poster unavailable"));
+    }, POSTER_DEADLINE_MS);
   });
+  try {
+    if (typeof image.decode === "function") {
+      image.src = SAGA_CINEMA_FILMS[index].image;
+      await Promise.race([image.decode(), deadline]);
+      if (!image.naturalWidth) throw new Error("Poster unavailable");
+      return;
+    }
+    await Promise.race([
+      new Promise<void>((resolve, reject) => {
+        image.onload = () => resolve();
+        image.onerror = () => reject(new Error("Poster unavailable"));
+        image.src = SAGA_CINEMA_FILMS[index].image;
+      }),
+      deadline,
+    ]);
+  } finally {
+    clearTimeout(timer);
+  }
 }

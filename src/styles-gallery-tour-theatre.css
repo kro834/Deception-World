@@ -234,6 +234,7 @@ html[data-family="gallery"]
   position: relative;
   min-width: 0;
   overflow: hidden;
+  scroll-margin-block-start: calc(var(--gallery-bar) + env(safe-area-inset-top, 0px) + 12px);
   background:
     radial-gradient(
       ellipse 64% 34% at 50% -2%,

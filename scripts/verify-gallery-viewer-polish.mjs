@@ -42,6 +42,22 @@ for (const engine of ["chromium", "webkit"]) {
       await page.waitForFunction(() =>
         document.querySelector('.gallery-image-full[data-ready="true"]'),
       );
+      // A closed disclosure can expose rectangles for descendants the browser
+      // refuses to focus. Check actual sequential keyboard navigation both ways.
+      const toolsSummary = dialog.locator(".gallery-viewer-tools:not([open]) > summary");
+      await toolsSummary.focus();
+      await page.keyboard.press("Tab");
+      assert.ok(
+        await dialog
+          .locator(".gallery-image-toolbar button")
+          .evaluate((node) => node === document.activeElement),
+        "closed artwork settings trapped forward Tab",
+      );
+      await page.keyboard.press("Shift+Tab");
+      assert.ok(
+        await toolsSummary.evaluate((node) => node === document.activeElement),
+        "closed artwork settings trapped reverse Tab",
+      );
       // Wait for the dialog entrance to settle before measuring touch targets.
       await page.getByRole("button", { name: "2倍で鑑賞", exact: true }).click({ trial: true });
       // 2026-11-28: the fitted viewer shows the artwork's display-size source

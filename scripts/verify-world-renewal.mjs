@@ -9,6 +9,15 @@ async function verifyCompactMap(page) {
   await page.goto(base + "/world-map?node=person:yuma");
   const svg = page.locator('.wm-canvas[data-compact="true"] svg');
   await svg.waitFor();
+  // Browser and assistive shortcuts do not navigate the graph.
+  const selected = svg.locator('.wm-node[aria-pressed="true"]');
+  await selected.focus();
+  await page.keyboard.press("Control+End");
+  assert.ok(await selected.evaluate((node) => document.activeElement === node));
+  await page.keyboard.press("Shift+ArrowRight");
+  assert.ok(await selected.evaluate((node) => document.activeElement === node));
+  await page.keyboard.press("End");
+  assert.ok(await svg.locator(".wm-node").last().evaluate((node) => document.activeElement === node));
   const total = await page.locator(".wm-detail li").count();
   const next = page.getByRole("button", { name: "次の接続", exact: true });
   assert.ok(total > 4, "the selected record exercises multiple graph pages");
@@ -136,6 +145,27 @@ try {
     return result;
   });
   assert.deepEqual(overlaps, [], "default graph labels overlap");
+  await page.setViewportSize({ width: 1014, height: 768 });
+  const edgeLabels = page.locator(".wm-canvas[data-compact=false] svg");
+  await page.waitForFunction(() => {
+    const label = document.querySelector(".wm-canvas[data-compact=false] .wm-node:not(.is-selected) text");
+    const matrix = label?.getScreenCTM();
+    if (!matrix) return false;
+    // Wait for the label placement to use the new SVG dimensions.
+    return Math.abs(parseFloat(getComputedStyle(label).fontSize) * matrix.a - 12.25) < 0.1;
+  });
+  const clipped = await edgeLabels.evaluate((svg) => {
+    const bounds = svg.getBoundingClientRect();
+    return Array.from(svg.querySelectorAll(".wm-node text")).flatMap((label) => {
+      const text = label.getBoundingClientRect();
+      return text.left < bounds.left - 1 || text.right > bounds.right + 1 ||
+        text.top < bounds.top - 1 || text.bottom > bounds.bottom + 1
+        ? [label.closest(".wm-node")?.getAttribute("aria-label")]
+        : [];
+    });
+  });
+  assert.deepEqual(clipped, [], "world-map labels must not clip at the narrow desktop breakpoint");
+  await page.setViewportSize({ width: 1440, height: 900 });
   await page.goto(`${base}/world-map?source=${encodeURIComponent("/managers/zeus")}`);
   await page.waitForTimeout(1500);
   assert.equal(await page.locator("aside.wm-detail h2").innerText(), "ゼウス");
@@ -165,6 +195,23 @@ try {
     "lightweight",
   );
   assert.equal(await page.evaluate(() => document.documentElement.dataset.worldEffects), "economy");
+  // Modified shortcuts leave the selection alone, plain End moves it.
+  const labKeys = await browser.newPage({ viewport: { width: 320, height: 700 }, reducedMotion: "reduce" });
+  await labKeys.goto(new URL("/transformation-lab", base).href);
+  await labKeys.locator("details").first().evaluate((node) => { node.open = true; });
+  const chipRail = labKeys.locator(".lab-chips").first();
+  const chosen = chipRail.locator('button[aria-pressed="true"]');
+  const initial = await chosen.innerText();
+  await chosen.focus();
+  await labKeys.keyboard.press("Control+End");
+  assert.equal(await chipRail.locator('button[aria-pressed="true"]').innerText(), initial);
+  await labKeys.keyboard.press("Shift+ArrowRight");
+  assert.equal(await chipRail.locator('button[aria-pressed="true"]').innerText(), initial);
+  await labKeys.keyboard.press("End");
+  assert.equal(await chipRail.locator('button[aria-pressed="true"]').innerText(),
+    await chipRail.locator("button").last().innerText());
+  await labKeys.close();
+
   const reduced = await browser.newPage({
     reducedMotion: "reduce",
     viewport: { width: 390, height: 844 },

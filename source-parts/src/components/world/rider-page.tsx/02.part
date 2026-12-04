@@ -411,3 +411,4 @@
             { dt: "WEIGHT", dd: "99.8kg" },
             { dt: "PUNCH", dd: "2t" },
             { dt: "KICK", dd: "15t" },
+            { dt: "JUMP", dd: "58.3m" },

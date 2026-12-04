@@ -161,7 +161,7 @@ function searchFixture(fullPage = false) {
       : exports.default({
           open: true,
           pathname: "/world",
-          takeSeed: () => "",
+          takeSeed: () => ({ text: "", submitted: false }),
           onClose: () => events.push(["close"]),
         });
     for (const effect of effects.splice(0)) effect();
@@ -581,6 +581,6 @@ test("keys typed while the overlay first loads are kept and seeded into the fiel
   assert.match(host, /pendingRef\.current \+= event\.key/);
   assert.match(host, /!event\.isComposing/);
   assert.match(host, /takeSeed=\{takeSeed\}/);
-  assert.match(dialog, /const seed = takeSeed\(\);/);
+  assert.match(dialog, /const \{ text: seed, submitted \} = takeSeed\(\);/);
   assert.match(dialog, /if \(seed\) setDraft\(seed\);/);
 });

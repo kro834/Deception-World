@@ -1,8 +1,9 @@
 import { ImageDiscussion, PageDiscussion } from "@/components/discussion/discussion";
 import { DISCUSSION_EPISODE_TARGET, discussionEpisodeImage } from "@/lib/discussion/contract";
-import { useEffect, useId, useState, type CSSProperties, type KeyboardEvent } from "react";
+import { useEffect, useId, useRef, useState, type CSSProperties, type KeyboardEvent } from "react";
 import { GuardedLink } from "@/components/load-gate";
 import { episodeThumbnail } from "@/lib/thumbnail-images";
+import { dossierImage } from "@/lib/dossier-images";
 import { useWorldMode } from "./use-world-mode";
 import { DossierTopbar } from "./world-chrome";
 import { UiVectorIcon } from "./ui-vector-icon";
@@ -16,6 +17,15 @@ import {
   type EpisodeGlimpse,
   type EpisodePage as EpisodePageData,
 } from "./episode-pages-data";
+
+// Story stills and cast portraits ship as full JPEGs with a lighter
+// "-delivery.webp" copy beside them. Offer that copy as a single-candidate
+// srcSet (src stays the JPEG, which the discussion layer reads), and skip the
+// hero art whose size list is tuned for the full-width figure.
+function lightStill(source: string): { srcSet?: string } {
+  const image = dossierImage(source);
+  return image.sizes ? {} : { srcSet: image.srcSet };
+}
 
 function EpisodeTitle({ page }: { page: EpisodePageData }) {
   return <span lang={page.titleLang}>{page.title}</span>;
@@ -37,6 +47,18 @@ function GlimpseSwitcher({
 }) {
   const [index, setIndex] = useState(0);
   const baseId = useId();
+  const stripRef = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const strip = stripRef.current;
+    const selected = strip?.children[index];
+    if (!strip || !selected || strip.scrollWidth <= strip.clientWidth) return;
+    const frame = strip.getBoundingClientRect();
+    const thumb = selected.getBoundingClientRect();
+    // Scroll the thumbnail rail only: scrollIntoView would also move the page
+    // away from the stage arrows the reader is currently using.
+    if (thumb.right > frame.right) strip.scrollLeft += thumb.right - frame.right;
+    else if (thumb.left < frame.left) strip.scrollLeft -= frame.left - thumb.left;
+  }, [index]);
   const current = glimpses[index];
   const imageDiscussion = discussionEnabled ? discussionEpisodeImage(current.src) : null;
   useEffect(() => {
@@ -71,6 +93,41 @@ function GlimpseSwitcher({
 
   return (
     <div className="ep-glimpse">
+      {showTabs ? (
+        <div
+          ref={stripRef}
+          className="ep-glimpse-strip"
+          role="tablist"
+          aria-label={label}
+          onKeyDown={onKeyDown}
+        >
+          {glimpses.map((glimpse, i) => (
+            <button
+              key={`${glimpse.src}-${glimpse.label}`}
+              type="button"
+              role="tab"
+              id={`${baseId}-tab-${i}`}
+              aria-selected={i === index}
+              aria-controls={`${baseId}-panel`}
+              tabIndex={i === index ? 0 : -1}
+              className={i === index ? "is-active" : undefined}
+              onClick={() => setIndex(i)}
+            >
+              <img
+                src={glimpse.thumbnail ?? glimpse.src}
+                {...(glimpse.thumbnail ? {} : lightStill(glimpse.src))}
+                alt=""
+                width={glimpse.width}
+                height={glimpse.height}
+                style={{ objectPosition: glimpse.pos }}
+                loading="lazy"
+                decoding="async"
+              />
+              <span className="ep-visually-hidden">{glimpse.label}</span>
+            </button>
+          ))}
+        </div>
+      ) : null}
       <div
         className="ep-glimpse-stage"
         data-discussion-image-managed={imageDiscussion ? "true" : undefined}
@@ -81,6 +138,7 @@ function GlimpseSwitcher({
         <img
           key={current.src}
           src={current.src}
+          {...lightStill(current.src)}
           alt={current.alt}
           width={current.width}
           height={current.height}
@@ -125,34 +183,6 @@ function GlimpseSwitcher({
           </>
         ) : null}
       </div>
-      {showTabs ? (
-        <div className="ep-glimpse-strip" role="tablist" aria-label={label} onKeyDown={onKeyDown}>
-          {glimpses.map((glimpse, i) => (
-            <button
-              key={`${glimpse.src}-${glimpse.label}`}
-              type="button"
-              role="tab"
-              id={`${baseId}-tab-${i}`}
-              aria-selected={i === index}
-              aria-controls={`${baseId}-panel`}
-              tabIndex={i === index ? 0 : -1}
-              className={i === index ? "is-active" : undefined}
-              onClick={() => setIndex(i)}
-            >
-              <img
-                src={glimpse.thumbnail ?? glimpse.src}
-                alt=""
-                width={glimpse.width}
-                height={glimpse.height}
-                style={{ objectPosition: glimpse.pos }}
-                loading="lazy"
-                decoding="async"
-              />
-              <span className="ep-visually-hidden">{glimpse.label}</span>
-            </button>
-          ))}
-        </div>
-      ) : null}
     </div>
   );
 }
@@ -225,6 +255,8 @@ function NeighbourCard({
       <span className="ep-neighbour-art">
         <img
           src={page.key.src}
+          {...episodeThumbnail(page.key.src)}
+          sizes="(max-width: 1200px) 50vw, 600px"
           alt=""
           width={page.key.width}
           height={page.key.height}
@@ -520,6 +552,7 @@ function CastCard({ member }: { member: EpisodeGlimpse }) {
       <span className="ep-cast-art">
         <img
           src={member.src}
+          {...lightStill(member.src)}
           alt=""
           width={member.width}
           height={member.height}

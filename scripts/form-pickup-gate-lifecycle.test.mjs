@@ -241,6 +241,25 @@ for (const { theme, cap, calmCap } of THEMES) {
     ui.unmount();
   });
 
+  test(`${theme}: Tab can leave a pending cover without opening the record later`, () => {
+    for (const shiftKey of [false, true]) {
+      const ui = mount(theme);
+      ui.open("keyboard");
+      const tab = new Event("keydown", { cancelable: true });
+      Object.defineProperties(tab, {
+        key: { value: "Tab" },
+        shiftKey: { value: shiftKey },
+      });
+      ui.win.dispatchEvent(tab);
+      assert.equal(tab.defaultPrevented, false, "preserve ordinary focus navigation");
+      assert.equal(ui.gateStates.at(-1), false);
+      assert.equal(ui.opener.focused, 0);
+      ui.flushTimers();
+      assert.equal(ui.dialog.open, false);
+      ui.unmount();
+    }
+  });
+
   test(`${theme}: a second press during the cover is ignored (one record, one cover)`, () => {
     const ui = mount(theme);
     ui.open();

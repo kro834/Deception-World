@@ -718,6 +718,15 @@ export function SideMenuLayer({
     event.stopPropagation();
   };
   const onOrbitKeyDown = (event: KeyboardEvent<HTMLElement>) => {
+    if (
+      event.defaultPrevented ||
+      event.nativeEvent.isComposing ||
+      event.altKey ||
+      event.ctrlKey ||
+      event.metaKey ||
+      event.shiftKey
+    )
+      return;
     const count = ORBIT_REGIONS.length;
     const next =
       event.key === "ArrowRight" || event.key === "ArrowDown"

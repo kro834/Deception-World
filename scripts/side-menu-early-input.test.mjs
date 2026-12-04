@@ -466,3 +466,20 @@ test("the bootstrap adds no timers, resource requests, storage, CSS, or layout r
   assert.match(menuSource, /useLayoutEffect\([\s\S]*?claimSideMenuEarlyInput/);
   assert.match(menuSource, /useEffect\([\s\S]*?queueMicrotask\(/);
 });
+
+test("switching away and returning before hydration drops only the stale menu tap", () => {
+  const f = fixture();
+  installSideMenuEarlyInput(f.win);
+  f.nativeClick();
+  f.win.document.hidden = true;
+  f.win.dispatchEvent({ type: "visibilitychange" });
+  f.win.document.hidden = false;
+  f.win.dispatchEvent({ type: "visibilitychange" });
+  const ui = triggerFixture(f);
+  ui.layout();
+  ui.passive();
+  ui.flush();
+  assert.deepEqual(ui.changes, []);
+  ui.click();
+  assert.deepEqual(ui.changes, [true]);
+});

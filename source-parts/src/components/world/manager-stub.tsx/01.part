@@ -7,6 +7,7 @@ import { SlideOpenControl } from "./slide-open-control";
 import { UiVectorIcon } from "./ui-vector-icon";
 import { LiquidPointerGlow } from "./liquid-rail";
 import { resetPickupScroll, settlePickupScroll } from "./pickup-scroll-reset";
+import { scrollDossierPickup } from "./dossier-pickup-keyboard";
 import { DossierTopbar } from "./world-chrome";
 import { DossierContents, DossierReader, PhrasedText } from "./dossier-reader";
 import { CharacterChapterTools } from "./character-reading-tools";
@@ -165,6 +166,11 @@ export function FormPickup({ rider: record, id }: { rider: RiderForm; id?: strin
     preload.decoding = "async";
     preload.fetchPriority = "high";
     // The card's own candidate: the record then shows the warmed file.
+    // The forms whose record shows a lighter -delivery.webp copy warm that
+    // copy; the Rexonance pickup's own candidates below take precedence.
+    const light = dossierImage(rider.img);
+    if (light.sizes) preload.sizes = light.sizes;
+    if (light.srcSet) preload.srcset = light.srcSet;
     const { srcSet, sizes } = formPickupImage(rider.img);
     if (sizes) preload.sizes = sizes;
     if (srcSet) preload.srcset = srcSet;
@@ -233,21 +239,25 @@ export function FormPickup({ rider: record, id }: { rider: RiderForm; id?: strin
     const cancelWhenHidden = () => {
       if (document.hidden) cancelPendingGate();
     };
-    // Escape stops the cover; a keyboard reader keeps the control it pressed.
-    const cancelOnEscape = (event: KeyboardEvent) => {
-      if (event.key !== "Escape" || !cancelPendingGate()) return;
-      event.preventDefault();
-      if (gateSource.current === "keyboard") opener.current?.focus({ preventScroll: true });
+    const cancelOnDismissKey = (event: KeyboardEvent) => {
+      if (event.key !== "Escape" && event.key !== "Tab") return;
+      if (!cancelPendingGate()) return;
+      // Tab abandons the transition but keeps its normal navigation. The
+      // cover must not open a modal later, after focus has left the launcher.
+      if (event.key === "Escape") {
+        event.preventDefault();
+        if (gateSource.current === "keyboard") opener.current?.focus({ preventScroll: true });
+      }
     };
     window.addEventListener("blur", cancelPendingGate);
     window.addEventListener("pagehide", cancelPendingGate);
-    window.addEventListener("keydown", cancelOnEscape);
+    window.addEventListener("keydown", cancelOnDismissKey);
     document.addEventListener("visibilitychange", cancelWhenHidden);
     return () => {
       stopHistory();
       window.removeEventListener("blur", cancelPendingGate);
       window.removeEventListener("pagehide", cancelPendingGate);
-      window.removeEventListener("keydown", cancelOnEscape);
+      window.removeEventListener("keydown", cancelOnDismissKey);
       document.removeEventListener("visibilitychange", cancelWhenHidden);
     };
   }, [gate, router]);
@@ -359,6 +369,11 @@ export function FormPickup({ rider: record, id }: { rider: RiderForm; id?: strin
         data-form-theme={rider.theme}
         tabIndex={-1}
         aria-label={`${riderPrefix}${record.name}`}
+        onKeyDown={(event) => {
+          if (!scrollDossierPickup(event, ".form-pickup-panel")) return;
+          cancelScrollReset.current?.();
+          cancelScrollReset.current = null;
+        }}
         onClose={resetScroll}
         onCancel={(e) => {
           e.preventDefault();
@@ -437,13 +452,3 @@ export function FormPickup({ rider: record, id }: { rider: RiderForm; id?: strin
                   aria-label="フォーム概要"
                 >
                   <div>
-                    {overview.map((paragraph) => (
-                      <p key={paragraph.slice(0, 32)}>{paragraph}</p>
-                    ))}
-                  </div>
-                </section>
-              ) : null}
-              {stats.length ? (
-                <dl className="form-pickup-stats">
-                  {stats.map((s) => (
-                    <div key={s.dt}>
