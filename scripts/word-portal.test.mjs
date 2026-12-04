@@ -12,7 +12,11 @@ import {
   WORLD_CAST_ROSTER,
   WORLD_EPISODE_NOTES,
 } from "../src/components/world/world-annex-data.ts";
-import { WORD_PORTAL_DOSSIER, WORD_PORTAL_TERMS } from "../src/lib/word-portal-terms.ts";
+import {
+  WORD_PORTAL_DOSSIER,
+  WORD_PORTAL_TERMS,
+  wordPortalRouteHash,
+} from "../src/lib/word-portal-terms.ts";
 import { wordPortalNodes, wordPortalRecord } from "../src/lib/word-portal-text.ts";
 
 const read = (path) => readFileSync(new URL(`../${path}`, import.meta.url), "utf8");
@@ -218,6 +222,93 @@ test("in the corner the way back dims over the zeus button's words, by the zeus 
   );
   assert.ok(reader.includes("wordPortalOverWords(el)"));
   assert.doesNotMatch(reader, /requestAnimationFrame|setInterval/);
+  // A tab switch inside the record (a /world register's rail) brings words
+  // under it with no scroll: read once they land, as for the orbit's part.
+  assert.match(
+    reader,
+    /const tabbed = new MutationObserver\(folded\);\s*if \(main\)\s*tabbed\.observe\(main, \{ subtree: true, attributes: true, attributeFilter: \["aria-selected"\] \}\);/,
+  );
+  assert.match(reader, /tabbed\.disconnect\(\);/);
+});
+
+test("on the form archive the corner ring dims over the frame and keeps off what the frame reports", async () => {
+  const {
+    WORD_PORTAL_ARCHIVE_FRAME,
+    WORD_PORTAL_FRAME_AVOID,
+    WORD_PORTAL_FRAME_AVOID_REQUEST,
+    wordPortalFrameReport,
+    wordPortalLowestClear,
+  } = await import("../src/lib/word-portal-return.ts");
+  const zeus = read("src/components/zeus-button.tsx");
+  const bridge = read("public/archive-zeus-bridge.js");
+  const ring = read("src/lib/word-portal-return.ts");
+  // The zeus button's message, read the way it reads it (that module is the
+  // button's own chunk, so the reader is not imported from it).
+  assert.equal(WORD_PORTAL_FRAME_AVOID, /const FRAME_AVOID_MESSAGE = "([^"]+)";/.exec(zeus)?.[1]);
+  assert.match(
+    ring,
+    new RegExp(`const FRAME_AVOID_MAX = ${/const FRAME_AVOID_MAX = (\d+);/.exec(zeus)?.[1]};`),
+  );
+  assert.ok(
+    bridge.includes(`event.data?.type === "${WORD_PORTAL_FRAME_AVOID_REQUEST}"`),
+    "the frame answers when asked",
+  );
+  assert.equal(WORD_PORTAL_ARCHIVE_FRAME, "main.form-archive-page > iframe");
+  assert.match(
+    read("src/routes/form-archive.tsx"),
+    /<main\n\s+className="form-archive-page[\s\S]*?<iframe\n/,
+  );
+  // Over the frame the ring counts as over words.
+  assert.match(ring, /if \(element\.matches\(WORD_PORTAL_ARCHIVE_FRAME\)\) return true;/);
+  // Reports are validated: another message is none; bad boxes are dropped.
+  assert.equal(wordPortalFrameReport({ type: "other", words: [[0, 0, 1, 1]] }), null);
+  assert.equal(wordPortalFrameReport(null), null);
+  assert.deepEqual(
+    wordPortalFrameReport({
+      type: WORD_PORTAL_FRAME_AVOID,
+      words: [
+        [1, 2, 3, 4],
+        [1, 2, 3],
+        [1, 2, Infinity, 4],
+        ["1", 2, 3, 4],
+      ],
+      controls: [[5, 6, 7, 8]],
+    }),
+    [
+      { left: 1, top: 2, right: 3, bottom: 4 },
+      { left: 5, top: 6, right: 7, bottom: 8 },
+    ],
+  );
+  // The lowest clear spot above the corner, along its edge, never above the floor.
+  const box = (left, top, right, bottom) => ({ left, top, right, bottom });
+  // A 56 px ring at x 12, y 740 (375×812), the toolbar's foot at 64 (+8).
+  const at = (avoid) => wordPortalLowestClear(12, 740, 56, 56, 72, avoid);
+  assert.equal(at([]), 740, "a clear corner keeps the corner");
+  assert.equal(at([box(200, 700, 300, 800)]), 740, "a box off its edge does not move it");
+  assert.equal(
+    at([box(46, 768, 100, 784)]),
+    768 - 8 - 56,
+    "a label under it: just above, 8 px clear",
+  );
+  assert.equal(
+    at([box(46, 768, 100, 784), box(27, 640, 300, 730)]),
+    640 - 8 - 56,
+    "and above the next box when the first spot meets it",
+  );
+  assert.equal(at([box(0, 60, 375, 800)]), null, "no clear spot: none (the corner)");
+  assert.equal(at([box(46, 768, 100, 784), box(0, 60, 375, 700)]), null, "never above the floor");
+  // The host reads it at rest: no frame loop or timer, and nothing left behind.
+  const host = read("src/components/portal/word-portal-host.tsx");
+  const reader = host.slice(
+    host.indexOf("const onReport"),
+    host.indexOf("const placed = useRef(lift)"),
+  );
+  assert.match(reader, /event\.source !== frame\.contentWindow/);
+  assert.match(reader, /window\.removeEventListener\("message", onReport\);/);
+  assert.match(reader, /window\.removeEventListener\("resize", ask\);/);
+  assert.doesNotMatch(reader, /requestAnimationFrame|setInterval|setTimeout/);
+  // It moves by transform only (the corner's own place is kept).
+  assert.match(host, /\? \{ translate: `0 \$\{-lift\}px` \}/);
 });
 
 import {
@@ -648,8 +739,23 @@ test("b2 (j): the href is written from the term and never read back", () => {
     const url = new URL(wordPortalHref(term), "https://example.test");
     assert.equal(decodeURIComponent(url.pathname), term.to, term.key);
     assert.deepEqual(Object.fromEntries(url.searchParams), term.search ?? {}, term.key);
-    assert.equal(decodeURIComponent(url.hash), term.hash ? `#${term.hash}` : "", term.key);
+    // The part the window goes to: a place's, a term's or a form's own
+    // anchor; a 六詠 file's person part, from the address (as goDirect and
+    // the host go; review 2026-12-04, finding 3).
+    const hash = term.hash ?? wordPortalRouteHash(term.to);
+    assert.equal(decodeURIComponent(url.hash), hash ? `#${hash}` : "", term.key);
   }
+  assert.equal(
+    wordPortalHref(WORD_PORTAL_ALL.find((term) => term.key === "rex")),
+    "/managers/rex-loi#dossier-profile",
+  );
+  // The eager text chunk reads the part from the terms, not from the heads.
+  const text = read("src/components/portal/word-portal-text.tsx");
+  assert.doesNotMatch(text, /from "\.\/word-portal-heads"/);
+  assert.match(
+    read("src/components/portal/word-portal-heads.ts"),
+    /import \{ wordPortalRouteHash,/,
+  );
 });
 
 test("b2 (k): the discussion UI and visitors' words are never a surface", () => {

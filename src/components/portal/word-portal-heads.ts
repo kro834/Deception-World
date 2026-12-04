@@ -7,7 +7,7 @@
 // for a record without one (its name set as type), then its own text (batch 2).
 import { dossierImage } from "@/lib/dossier-images";
 import { pathArt } from "@/lib/record-art";
-import type { WordPortalTerm } from "@/lib/word-portal-terms";
+import { wordPortalRouteHash, type WordPortalTerm } from "@/lib/word-portal-terms";
 import { WORLD_GLOSSARY, WORLD_LOCATIONS } from "@/components/world/world-annex-data";
 
 export type WordPortalHeadArt = { src: string; srcSet?: string; sizes?: string; pos: string };
@@ -61,13 +61,6 @@ function plateHead(term: WordPortalHeadTerm): WordPortalHead | undefined {
   if (!text) return undefined;
   return { key: term.key, name: term.name, plate: true, text, quotes: [], tone: WORLD_TONE };
 }
-
-/** The part a manager's record opens on when the portal goes there: the person
-    the window showed, on either side (lead ruling, 2026-12-04: on the rider
-    side a 六詠 file opens on 変身記録 by itself). Known from the address, so a
-    go never waits for the head to know it. */
-export const wordPortalRouteHash = (to: string) =>
-  to.startsWith("/managers/") ? "dossier-profile" : undefined;
 
 const bare = (value: string) => value.replace(/\s+/g, "");
 const rgb = (hex?: string) => {
