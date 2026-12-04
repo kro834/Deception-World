@@ -84,7 +84,32 @@ for (const engine of engines) {
           const card = cards.nth(i);
           await card.scrollIntoViewIfNeeded();
           for (const open of [false, true]) {
-            if (open) await card.locator("summary").click();
+            if (open) {
+              // A press schedules the phrase fit about 180 ms later
+              // (phrase-fit.js). That pass can re-wrap the card opened before
+              // this one and move this card's switch from under the pointer
+              // between the press and its release: the click then lands on
+              // the card and nothing opens (WebKit, 2026-12-04: アザト's
+              // PROFILE stayed closed about once in seven runs). A reader
+              // presses a card at rest, so wait until this one is.
+              await card.evaluate(
+                (el) =>
+                  new Promise((resolve) => {
+                    let last = "";
+                    let same = 0;
+                    const tick = () => {
+                      const box = el.querySelector("summary").getBoundingClientRect();
+                      const now = `${box.left.toFixed(1)},${box.top.toFixed(1)}`;
+                      same = now === last ? same + 1 : 0;
+                      last = now;
+                      if (same >= 15) resolve();
+                      else requestAnimationFrame(tick);
+                    };
+                    requestAnimationFrame(tick);
+                  }),
+              );
+              await card.locator("summary").click();
+            }
             const bounds = await card.evaluate((el) => {
               const note = el.querySelector(".wa-person-death").getBoundingClientRect();
               const summary = el.querySelector("summary").getBoundingClientRect();
