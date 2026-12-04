@@ -63,21 +63,22 @@
 }
 
 /* The focus ring is drawn on the words, not round the press target's padding
-   (the pages' own link rings, the episode page's and the HUD scope's, would
-   box the whole 45 px target); none while the name is lifted out. */
-.wp-term.wp-term.wp-term:focus-visible {
+   (the pages' own link rings, the episode page's, the HUD scope's and the
+   dossier's (0,5,2), would box the whole 45 px target); none while the name
+   is lifted out. As specific as the colour rule below, (0,6,0). */
+.wp-term.wp-term.wp-term.wp-term.wp-term:focus-visible {
   outline: none;
   box-shadow: none;
   animation: none;
 }
 
-.wp-term.wp-term.wp-term:focus-visible > dw-u {
+.wp-term.wp-term.wp-term.wp-term.wp-term:focus-visible > dw-u {
   outline: 2px solid var(--mr-focus, #fff0b5);
   outline-offset: 2px;
   border-radius: 2px;
 }
 
-.wp-term.wp-term.wp-term[data-wp-lifted]:focus-visible > dw-u {
+.wp-term.wp-term.wp-term.wp-term.wp-term[data-wp-lifted]:focus-visible > dw-u {
   outline: none;
 }
 

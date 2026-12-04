@@ -1788,6 +1788,43 @@ async function phaseC() {
         `${path}: ${JSON.stringify(ring)}`,
       );
     }
+    // A dossier's own link ring (0,5,2) and the HUD scope's focus animation
+    // must not box the name either, focused or lifted (REVIEW-code 2).
+    await page.goto(`${base}/managers/rex-loi`);
+    await ready(page);
+    await page.evaluate(() => document.getElementById("dossier-orbit-tab-dossier-index").click());
+    await page.waitForTimeout(1500);
+    const roa = page.locator('a.wp-term[data-wp-term="roa"]').first();
+    await roa.evaluate((node) => node.scrollIntoView({ block: "center" }));
+    await page.waitForTimeout(500);
+    for (let i = 0; i < 80 && !(await roa.evaluate((node) => document.activeElement === node)); i += 1)
+      await page.keyboard.press("Tab");
+    // Read after the HUD scope's focus animation would have ended.
+    await page.waitForTimeout(1200);
+    const words = () =>
+      roa.evaluate((node) => ({
+        focused: document.activeElement === node && node.matches(":focus-visible"),
+        lifted: node.hasAttribute("data-wp-lifted"),
+        name: getComputedStyle(node).outlineStyle,
+        shadow: getComputedStyle(node).boxShadow,
+        words: getComputedStyle(node.querySelector("dw-u")).outlineStyle,
+      }));
+    const focused = await words();
+    assert.deepEqual(
+      focused,
+      { focused: true, lifted: false, name: "none", shadow: "none", words: "solid" },
+      `rex-loi 人物資料: ${JSON.stringify(focused)}`,
+    );
+    await page.keyboard.press("Enter");
+    await page.waitForTimeout(900);
+    const lifted = await words();
+    assert.deepEqual(
+      lifted,
+      { focused: true, lifted: true, name: "none", shadow: "none", words: "none" },
+      `rex-loi 人物資料 lifted: ${JSON.stringify(lifted)}`,
+    );
+    await page.keyboard.press("Escape");
+    await page.waitForTimeout(400);
     await page.goto(`${base}/world#wa-episode-01`);
     await ready(page);
   });
