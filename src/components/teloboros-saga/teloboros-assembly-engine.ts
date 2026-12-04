@@ -92,6 +92,17 @@ export function assemblyPhase(progress: number) {
 // 0.62, the tail, ribbons, bits and the helmet to 0.82, the seal and the light
 // to 0.915, complete at 0.93; the chain's ウルトラ takes over by 0.975.
 export const ASSEMBLY_COMPLETE = 0.93;
+const ULTRA_UPGRADE_BEGIN = 0.874;
+const ULTRA_UPGRADE_END = 0.975;
+
+/** Keep the suit-up's first nine seconds intact. The final seal leads into
+ * a visible, roughly one-second upgrade on the same reversible timeline. */
+export function assemblyEngineProgress(progress: number, form: AssemblyForm) {
+  const p = clampProgress(progress);
+  if (form !== "ultra" || p <= 0.82 || p >= ULTRA_UPGRADE_END) return p;
+  if (p < ULTRA_UPGRADE_BEGIN) return 0.82 + (p - 0.82) * (0.915 - 0.82) / (ULTRA_UPGRADE_BEGIN - 0.82);
+  return 0.915 + (p - ULTRA_UPGRADE_BEGIN) * (0.975 - 0.915) / (ULTRA_UPGRADE_END - ULTRA_UPGRADE_BEGIN);
+}
 
 type Renderer = { draw: (progress: number, reduced: boolean, detail: boolean) => void; resize: () => void; invalidate: () => void; release: () => void; leave: (end: (completed: boolean) => void) => boolean };
 
@@ -233,6 +244,7 @@ function makeEngineRenderer(root: HTMLElement, onReady: (ready: boolean) => void
   };
   const draw = (progress: number, _reduced: boolean, detail: boolean) => {
     const p = clampProgress(progress);
+    const animationProgress = assemblyEngineProgress(p, root.dataset.form === "ultra" ? "ultra" : "max");
     if (detail) {
       // The figure's rect in the stage (object-fit: contain, 2 : 3).
       const h = Math.min(cssHeight, cssWidth * 1.5);
@@ -251,7 +263,7 @@ function makeEngineRenderer(root: HTMLElement, onReady: (ready: boolean) => void
     }
     if (painted === p) return;
     painted = p;
-    shown = p;
+    shown = animationProgress;
     // The art-exact end: at rest at 100 % the owner's own picture is shown —
     // once it is decoded. Until then the engine's own last frame stands
     // (the hand-over never shows an empty stage); its decode is asked for
@@ -259,7 +271,7 @@ function makeEngineRenderer(root: HTMLElement, onReady: (ready: boolean) => void
     if (p >= 0.86 && stillDecoded() && p >= 0.999) root.dataset.end = "true";
     else delete root.dataset.end;
     host.dispatchEvent(new Event("rexonance:assembly-frame"));
-    surge?.draw(p);
+    surge?.draw(animationProgress);
   };
   resize();
   return {

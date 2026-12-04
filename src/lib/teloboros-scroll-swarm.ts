@@ -6,7 +6,7 @@
    - the seams. Rexonance's plates carry authored seams; S-Quasar's are cut
      by body regions, so a plate's contour is taken here from its own
      micro-tiles (the tiles on its edge, in order round its middle);
-   - one helmet plate: no pairs reserved for the cheeks and the visor;
+   - four paired seats sampled in the single helmet plate for the cheeks and visor;
    - its tones: water-blue, violet and star white (no pink);
    - its marks (the quasar core's disc and the visor are kept clear).
    The fire's fragments, the hash and the scene's clock are the shared ones.
@@ -134,40 +134,41 @@ export class TeloborosScrollSwarm {
     const helmet = pieces
       .map((piece, i) => (piece.id.startsWith("helmet") ? i : -1))
       .filter((i) => i >= 0);
-    // (One helmet plate: no family is reserved for a cheek or the visor.)
-    const jaw = -1;
-    const visor = -1;
     const pose = new Float64Array(6);
     for (let g = 0; g < groups; g++) {
-      // Reserve the first four families for a pair at each of the cheeks
-      // and the inner visor. Both sides survive the mobile budget governor.
-      const face = jaw >= 0 && visor >= 0 && g < 4;
+      const face = helmet.length > 0 && g < 4;
+      const cheek = g < 2;
       const side = g % 2 === 0 ? -1 : 1;
       const p = face
-        ? (g < 2 ? jaw : visor)
+        ? helmet[0]
         : g % 7 === 0 && helmet.length
           ? helmet[(g / 7) % helmet.length]
           : Math.floor(naniteHash(g, 71) * pieces.length);
       const piece = pieces[p];
       const loop = contours[p];
-      const points = loop ? loop.length / 2 : 0;
-      const seam = points > 0 && (face || g % 5 !== 0);
-      let index = Math.floor(naniteHash(g, 7) * points);
-      if (face && seam) {
-        const aimX = eyeX + side * (p === jaw ? 43 : 9);
-        const aimY = eyeY + (p === jaw ? 38 : 15);
+      const points = loop.length / 2;
+      const seam = !face && points > 0 && g % 5 !== 0;
+      const index = Math.floor(naniteHash(g, 7) * points);
+      let tx = seam ? loop[index * 2] : piece.seat[0];
+      let ty = seam ? loop[index * 2 + 1] : piece.seat[1];
+      if (face) {
+        // Use an occupied tile near the keyed face landmark. The outer
+        // silhouette alone cannot locate the visor inside this helmet plate.
+        const aimX = eyeX + side * (cheek ? 34 : 13);
+        const aimY = eyeY + (cheek ? 28 : 8);
         let nearest = Infinity;
-        for (let j = 0; j < points; j++) {
-          const distance = (loop[j * 2] - aimX) ** 2 + (loop[j * 2 + 1] - aimY) ** 2;
+        for (let j = 0; j < piece.tiles.length; j += 3) {
+          const x = piece.tiles[j] + TELOBOROS_RX_TILE / 2;
+          const y = piece.tiles[j + 1] + TELOBOROS_RX_TILE / 2;
+          const distance = (x - aimX) ** 2 + (y - aimY) ** 2;
           if (distance >= nearest) continue;
           nearest = distance;
-          index = j;
+          tx = x;
+          ty = y;
         }
       }
-      const tx = seam ? loop[index * 2] : piece.seat[0];
-      const ty = seam ? loop[index * 2 + 1] : piece.seat[1];
       const next = (index + 1) % points;
-      const angle = seam ? Math.atan2(loop[next * 2 + 1] - ty, loop[next * 2] - tx) : 0;
+      const angle = seam ? Math.atan2(loop[next * 2 + 1] - ty, loop[next * 2] - tx) : face && cheek ? side * .7 : 0;
       // Align the long edge without turning the packet through a half circle.
       const seamAngle = angle > Math.PI / 2 ? angle - Math.PI : angle < -Math.PI / 2 ? angle + Math.PI : angle;
       const seed = (((g * 79) % NANITE_FIRE_FRAGMENTS) + 0.5) / NANITE_FIRE_FRAGMENTS;
@@ -181,8 +182,8 @@ export class TeloborosScrollSwarm {
         else high = phase;
       }
       fireFragmentPose(seed, high, pose);
-      const classic =
-        windows[p * 2] + (windows[p * 2 + 1] - windows[p * 2]) * (0.25 + 0.72 * naniteHash(g, 9));
+      const seating = face ? (cheek ? .53 : .67) : 0.25 + 0.72 * naniteHash(g, 9);
+      const classic = windows[p * 2] + (windows[p * 2 + 1] - windows[p * 2]) * seating;
       this.groups.push({
         head: piece.id.startsWith("helmet"),
         face,
@@ -232,7 +233,7 @@ export class TeloborosScrollSwarm {
     const [leftCheek, rightCheek, leftVisor, rightVisor] = this.groups;
     if (!rightVisor?.face) return;
     const close = Math.max(leftVisor[clock], rightVisor[clock]);
-    const cheek = Math.min(leftCheek[clock], rightCheek[clock], close - 0.035);
+    const cheek = Math.max(close - 0.028, Math.min(leftCheek[clock], rightCheek[clock], close - 0.016));
     leftCheek[clock] = rightCheek[clock] = cheek;
     leftVisor[clock] = rightVisor[clock] = close;
   }
@@ -314,7 +315,7 @@ export class TeloborosScrollSwarm {
       const gateX = group.face
         ? eyeX + group.side * 49
         : group.targetX + group.side * (78 + 50 * group.drift);
-      const gateY = group.face ? eyeY + 39 : group.targetY + 96 * cos;
+      const gateY = group.face ? group.targetY + 17 : group.targetY + 96 * cos;
       for (let i = first; i < first + perFamily; i++) {
         const a = i * grainStride,
           b = i * facetStride;

@@ -481,7 +481,10 @@ export function drawSkinDroplets(
       // It leaves the lip, leads it, and is drawn back in.
       // (Receding, it runs the other way: back toward the reactor.)
       const lead = way * Math.sin(Math.PI * Math.min(1, life * 1.15)) * (7 + 13 * seed);
-      const sway = Math.sin(now * 0.006 + seed * 40) * 2.2;
+      // The neighbouring grains fan apart in the air, then coalesce at
+      // their registered sample. Free-running sway used to survive contact.
+      const envelope = Math.sin(Math.PI * life);
+      const sway = Math.sin(now * 0.006 + seed * 40) * 2.2 * (way > 0 ? envelope : 1);
       const x = s[o] * cell + s[o + 3] * lead - s[o + 4] * sway;
       const y = s[o + 1] * cell + s[o + 4] * lead + s[o + 3] * sway;
       // (Round: squares read as confetti in a close look. Nano pass,
@@ -561,7 +564,8 @@ export const cellEase = (p: number) => {
 /* The sheet: the plates (128 px, four rims), the absorb flash (64 px), a
    micro-cell (32 px) and the specks (24 px: three tones, eight turns of the
    hexagon's 60 degrees). */
-const SHEET = { width: 512, height: 264, plate: 128, flash: 64, micro: 32, speck: 24, turns: 8 };
+const CARRIER_Y = 264;
+const SHEET = { width: 512, height: CARRIER_Y + 128, plate: 128, flash: 64, micro: 32, speck: 24, turns: 8 };
 /** The sheet's layout, for a form change's own cells (Rexonance's). */
 export const SKIN_CELL_SHEET = SHEET;
 const PLATE_R = 58;
@@ -619,6 +623,34 @@ export function buildSkinCellSheet(
       [1, `rgb(${CELL_RIMS[tone]} / 0)`],
     ]);
   }
+  // Advancing matter has a compact, reflective head and a drawn-out
+  // wake of smaller condensates. Bake each tint once; the flight rotates
+  // this one stamp along its velocity without adding a draw per grain.
+  for (let tone = 0; tone < CELL_RIMS.length; tone++) {
+    const x = tone * SHEET.plate + SHEET.plate / 2;
+    context.save();
+    context.translate(x, CARRIER_Y + SHEET.plate / 2);
+    context.scale(1, 0.62);
+    spot(-10, 0, 39, [
+      [0, "rgba(110,156,185,.58)"], [0.43, "rgba(61,95,130,.34)"], [1, "rgba(38,62,85,0)"],
+    ]);
+    for (let n = 0; n < 5; n++) {
+      const rx = -16 - n * 7;
+      const ry = Math.sin(n * 2.1 + tone) * (5 + n * 2.2);
+      spot(rx, ry, 7.5 - 0.7 * n, [
+        [0, "rgba(198,227,239,.72)"], [0.38, "rgba(87,142,170,.55)"], [1, "rgba(42,74,108,0)"],
+      ]);
+    }
+    spot(9, 0, 29, [
+      [0, "rgba(143,170,192,.94)"], [0.40, "rgba(76,102,131,.91)"],
+      [0.74, "rgba(32,54,83,.7)"], [1, "rgba(31,48,72,0)"],
+    ]);
+    spot(13, -7, 12, [
+      [0, "rgba(232,248,255,.92)"], [0.42, `rgb(${CELL_RIMS[tone]} / 0.55)`],
+      [1, "rgba(160,205,224,0)"],
+    ]);
+    context.restore();
+  }
   // The flash: a soft round ring of light.
   spot(SHEET.flash / 2, SHEET.plate + SHEET.flash / 2, FLASH_R * 1.25, [
     [0, "rgb(226 246 255 / 0)"],
@@ -675,7 +707,7 @@ export function skinRetractReach(field: number, head = false) {
 
 const hash3 = (a: number, b: number, c: number) => hash2(a * 7 + c * 131, b * 13 + c * 31 + 7);
 const SLOT = 10;
-const MEMO = 8;
+const MEMO = 10;
 const POSE = 8;
 /** A cell's pose: x, y, width, alpha, turn, tilt, its absorption (-1 in
  * flight, else 0 → 1), its flight's share. */
@@ -856,6 +888,8 @@ export class SkinCells {
       memo[m + 1] = samples[at] * cell;
       memo[m + 2] = samples[at + 1] * cell;
       this.origin(i, 0, memo[m + 1], memo[m + 2], true, m);
+      memo[m + 8] = samples[at + 3];
+      memo[m + 9] = samples[at + 4];
       // (They form together and hang in the air before they close.)
       memo[m + 5] = land - (clock.fine[0] + clock.fine[1]) * 0.62;
       memo[m + 6] = land;
@@ -880,6 +914,20 @@ export class SkinCells {
       memo[m + 1] = samples[at] * cell;
       memo[m + 2] = samples[at + 1] * cell;
       this.origin(i, key, memo[m + 1], memo[m + 2], false, m);
+      // The last guide points along the painted plate's baked travel field.
+      // The same clock that brings the sheet here brings the carrier here.
+      memo[m + 8] = samples[at + 3];
+      memo[m + 9] = samples[at + 4];
+      if (!big && i % 3 !== 0) {
+        // Most grains are carried by broad currents beside the shoulder,
+        // waist and shin. Keep some diffuse ambient matter between them.
+        const level = Math.floor(clamp01(memo[m + 2] / this.height) * 3);
+        const side = memo[m + 1] < this.width * 0.5 ? -1 : 1;
+        const portX = this.width * (0.5 + side * (0.43 + 0.09 * s[o + 1]));
+        const portY = this.height * (0.22 + 0.27 * Math.min(2, level) + 0.12 * (s[o + 3] - 0.5));
+        memo[m + 3] += (portX - memo[m + 3]) * 0.72;
+        memo[m + 4] += (portY - memo[m + 4]) * 0.72;
+      }
       // …and landing when the lip is in fact due at that very cell.
       const due = skinReach(timeline, samples[at + 2], head) - CELL_LEAD * absorb;
       memo[m + 5] = start;
@@ -971,24 +1019,49 @@ export class SkinCells {
       alpha = (1 - smooth(u)) * (u > 0.7 ? flicker : 1);
     }
     if (alpha <= 0.004) return false;
-    const left = 1 - cellEase(p);
+    const guided = timeline !== null;
+    // Brake into contact. Previously the quartic accelerated right up to
+    // impact, then held still on the very next sample.
+    const travel = guided ? smooth(p) : cellEase(p);
+    const left = 1 - travel;
     let sx = memo[m + 3];
     let sy = memo[m + 4];
     if (bounds) {
-      // From the canvas's edge at the farthest (it fades in from there).
       sx = Math.min(bounds[2] + 30, Math.max(bounds[0] - 30, sx));
       sy = Math.min(bounds[3] + 30, Math.max(bounds[1] - 30, sy));
     }
-    // Bank across the current in mid-flight, then roll flat into the socket.
-    // The clock owns the geometry, including when the movie is paused or scrubbed.
+    const tx = memo[m + 1], ty = memo[m + 2];
     const bank = 4 * p * (1 - p);
-    const turn = s[o + 4] * left * (1 + 0.42 * bank);
-    const cos = Math.cos(turn);
-    const sin = Math.sin(turn);
-    const dx = (sx - memo[m + 1]) * left;
-    const dy = (sy - memo[m + 2]) * left;
-    out[0] = memo[m + 1] + dx * cos - dy * sin;
-    out[1] = memo[m + 2] + dx * sin + dy * cos;
+    let heading = left > 0 ? s[o + 5] * left * left : 0;
+    if (guided) {
+      const dx = tx - sx, dy = ty - sy;
+      const bend = s[o + 4] * (big ? 0.36 : 0.48);
+      const capture = Math.min(big ? 60 : 76, 0.39 * Math.hypot(dx, dy));
+      // The Bézier's airborne guide curves across the current. Its last
+      // guide sits upstream on the surface, so the carrier turns to join
+      // its local flow before coming to rest, with continuous velocity.
+      const k1 = 3 * left * left * travel, k2 = 3 * left * travel * travel;
+      out[0] = tx - left * left * left * dx
+        + k1 * (-0.62 * dx - bend * dy) - k2 * capture * memo[m + 8];
+      out[1] = ty - left * left * left * dy
+        + k1 * (-0.62 * dy + bend * dx) - k2 * capture * memo[m + 9];
+      if (big) {
+        // Evaluate the derivative in curve space even when clock speed at
+        // landing is zero, so the last liquid stamp keeps its orientation.
+        const gx = capture * memo[m + 8], gy = capture * memo[m + 9];
+        const vx = left * left * (0.38 * dx - bend * dy) +
+          2 * left * travel * (0.62 * dx + bend * dy - gx) + travel * travel * gx;
+        const vy = left * left * (0.38 * dy + bend * dx) +
+          2 * left * travel * (0.62 * dy - bend * dx - gy) + travel * travel * gy;
+        heading = Math.atan2(vy, vx);
+      }
+    } else {
+      const turn = s[o + 4] * left * (1 + 0.42 * bank);
+      const cos = Math.cos(turn), sin = Math.sin(turn);
+      const dx = (sx - tx) * left, dy = (sy - ty) * left;
+      out[0] = tx + dx * cos - dy * sin;
+      out[1] = ty + dx * sin + dy * cos;
+    }
     const range = big ? SKIN_CELL_SIZE.large : SKIN_CELL_SIZE.fine;
     const least = (big ? SKIN_CELL_SIZE.largeMin : SKIN_CELL_SIZE.fineMin) / Math.max(0.05, scale);
     // (Most are small; the wave's specks are the larger ones.)
@@ -1007,7 +1080,7 @@ export class SkinCells {
       if (alpha <= 0.004) return false;
     }
     out[3] = alpha * (big ? 1 : 0.72 + 0.28 * Math.sin(now * 0.009 + phase * 7));
-    out[4] = left > 0 ? s[o + 5] * left * left : 0;
+    out[4] = heading;
     out[5] = 1 - left * (0.42 + 0.39 * bank) * (0.4 + 0.6 * s[o + 1]);
     out[6] = k;
     out[7] = p;
@@ -1098,7 +1171,7 @@ export class SkinCells {
       context.drawImage(
         clasps ?? sheet,
         this.slots[i * SLOT + 6] * plate,
-        frameAt * plate,
+        !clasps && timeline ? CARRIER_Y : frameAt * plate,
         plate,
         plate,
         -width / 2,
@@ -1405,7 +1478,15 @@ void main() {
   float s2 = texture2D(uGrain, vec2(along, dot(gp, vec2(0.8660254, 0.5))) * (1.0 / ${GRAIN_SIZE}.0) + vec2(0.29, 0.83)).r;
   float finger = 0.2 * (vnoise(p * 0.045) - 0.5) + 0.13 * (vnoise(p * 0.12 + 7.3) - 0.5)
     + 0.09 * o1 + 0.06 * o0;
-  float deposit = a + finger * (1.0 - smoothstep(0.5, 1.8, a));
+  // Feed along the painted veins first, then close the interstices. The
+  // additional film is local to the growing shell. Keep the visor, core
+  // and the already worn driver on their established timing.
+  float driver = (1.0 - smoothstep(0.15, 0.175, abs(vUv.x - 0.5)))
+    * (1.0 - smoothstep(0.034, 0.048, abs(vUv.y - 0.41)));
+  float filmBody = (1.0 - crown) * (1.0 - step(BAND, uFront.z)) * (1.0 - driver)
+    * smoothstep(uCore.z, uCore.z * 1.5, distance(p, uCore.xy));
+  float channel = smoothstep(0.12, 0.78, fld.g);
+  float deposit = a + (finger + 0.38 * filmBody * channel) * (1.0 - smoothstep(0.5, 1.8, a));
   // How far one backing pixel moves the deposit: the lip is never sharper
   // than that (a sub-pixel front, not a stair of texels).
 #ifdef DERIV
@@ -1510,6 +1591,13 @@ void main() {
   fibre += ICE * 0.1 * fld.g;
   vec3 metal = mix(chrome, fibre, smoothstep(0.8, 1.5, a));
   metal *= 1.0 + 0.3 * grain * settle;
+  // A raised liquid ridge catches light immediately behind the feed. The
+  // same material compacts into the darker seam before its paint arrives.
+  float ridgeAge = a + 0.38 * channel;
+  float pressure = smoothstep(0.10, 0.44, ridgeAge) * (1.0 - smoothstep(0.5, 1.18, ridgeAge));
+  float packing = smoothstep(0.65, 1.22, ridgeAge) * (1.0 - smoothstep(1.4, 2.5, ridgeAge));
+  metal += filmBody * channel * pressure * mix(ICE, vec3(0.84, 0.87, 0.93), 0.48) * 0.34;
+  metal *= 1.0 - 0.27 * packing * channel * filmBody;
   // Setting: the sheet takes the art's colour continuously where the
   // density wave reaches it (no unit pops in), the 1 px grain fading last.
   float k = (a - 2.4) / 2.5;

@@ -142,11 +142,12 @@ for (const [name, engine, width, height] of [["chrome", chromium, 320, 568], ["w
       assert.deepEqual(await figure.boundingBox(), middleBounds, name + " captions keep the suit framed");
       assert.notEqual(middle, end, name + " distinct armor phases");
       if (form === "ultra") {
-        const reforming = await frameAt(943);
-        assert.notEqual(await frameAt(961), reforming, name + " the Ultra plates move through the form window");
-        assert.equal(await frameAt(943), reforming, name + " rewinding restores the same partially transformed armor");
-        await frameAt(925);
-        assert.equal(await frameAt(943), reforming, name + " advancing restores the same partially transformed armor");
+        const checkpoints = [874, 900, 923, 950, 975];
+        const forward = [];
+        for (const point of checkpoints) forward.push(await frameAt(point));
+        assert.equal(new Set(forward).size, checkpoints.length, name + " the Ultra plates have distinct stages through the one-second window");
+        for (let i = checkpoints.length - 2; i >= 0; i--)
+          assert.equal(await frameAt(checkpoints[i]), forward[i], name + " rewinding restores the Ultra plate stage at " + checkpoints[i]);
       }
       assert.equal(await frameAt(490), middle, name + " reversible suit-up (rewound from the end)");
       const earlier = await frameAt(300);

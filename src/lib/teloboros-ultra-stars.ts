@@ -561,9 +561,11 @@ export function createUltraFormStars(
         context.drawImage(stars, sprite, 0, SPRITE, SPRITE, x - g / 2, y - g / 2, g, g);
       }
     }
-    const b = smooth(ULTRA_BLOOM[0], ULTRA_BLOOM[1], u) * (1 - smooth(ULTRA_BLOOM[1], ULTRA_BLOOM[2], u)) * 0.8;
+    // Keep the armor outline legible during the upgrade. The glow follows
+    // the chest reactor without whitening the shoulder and waist plates.
+    const b = smooth(ULTRA_BLOOM[0], ULTRA_BLOOM[1], u) * (1 - smooth(ULTRA_BLOOM[1], ULTRA_BLOOM[2], u)) * 0.34;
     if (b > 0.01) {
-      const g = W * (0.7 + 0.5 * smooth(ULTRA_BLOOM[0], ULTRA_BLOOM[2], u));
+      const g = W * (0.28 + 0.18 * smooth(ULTRA_BLOOM[0], ULTRA_BLOOM[2], u));
       context.globalAlpha = b;
       context.drawImage(glow, core[0] - g / 2, core[1] - g / 2, g, g);
     }

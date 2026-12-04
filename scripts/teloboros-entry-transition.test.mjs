@@ -22,6 +22,7 @@ import {
   TELOBOROS_STAGE_RINGS,
   teloborosEntryCallUnits,
   teloborosEntryPlane,
+  teloborosEntryMs,
   teloborosEntryProgress,
   teloborosEntryStations,
 } from "../src/lib/teloboros-entry.ts";
@@ -59,6 +60,25 @@ test("the entry suit-up runs on Rexonance's suit clock and finishes the suit", (
   }
   assert.equal(teloborosEntryProgress(0), 0);
   assert.ok(teloborosEntryProgress(TELOBOROS_ENTRY_END_MS) >= ASSEMBLY_BEATS.complete);
+});
+
+test("the head closes continuously before the original clamp call", () => {
+  const first = teloborosEntryMs(0.68);
+  const seated = teloborosEntryMs(0.793);
+  assert.ok(seated - first >= 160 && seated - first <= 190);
+  assert.ok(REXONANCE_SUIT_SNAP.helm - seated >= 145);
+  for (let progress = 0.68; progress <= 0.79; progress += 0.01) {
+    assert.ok(Math.abs(teloborosEntryProgress(teloborosEntryMs(progress)) - progress) < 1e-12);
+  }
+});
+
+test("the entry never starts from an undersuit whose finished driver is missing", () => {
+  const entry = read("src/components/teloboros-saga/teloboros-entry-sequence.tsx");
+  const stylesheet = read("src/styles-teloboros-entry.css");
+  assert.match(entry, /Promise\.all\(pictures\.map\(\(picture\) => picture\.decode\(\)\)\)/);
+  assert.match(entry, /pictures\.length !== 2 \|\| pictures\.some\(\(picture\) => picture\.naturalWidth === 0\)/);
+  assert.match(entry, /if \(!standins && !live\) \{\s*if \(standinDeadline\) playback\.fail\(\);/);
+  assert.match(stylesheet, /:not\(\[data-standins-ready\]\) :is\(\.rzn-under, \.rzn-driver-standin\) \{\s*visibility: hidden;/);
 });
 
 test("the whole S-Quasar cover is far shorter than before and never longer than Rexonance's", () => {

@@ -10,6 +10,7 @@ import {
   ASSEMBLY_COMPLETE,
   ASSEMBLY_FORMS,
   ASSEMBLY_PHASES,
+  assemblyEngineProgress,
   assemblyPhase,
   assemblyScrollProgress,
   mountTeloborosAssembly,
@@ -34,6 +35,21 @@ import {
 
 const read = (path) => readFileSync(new URL(`../${path}`, import.meta.url), "utf8");
 const publicFile = (path) => new URL(`../public${path}`, import.meta.url);
+
+test("the final Ultra armor upgrade gets more time without moving any of the Max or initial formation beats", () => {
+  let previous = -1;
+  for (let i = 0; i <= 1000; i++) {
+    const point = i / 1000;
+    assert.equal(assemblyEngineProgress(point, "max"), point);
+    const ultra = assemblyEngineProgress(point, "ultra");
+    assert.ok(ultra >= previous);
+    if (point <= 0.82 || point >= 0.975) assert.equal(ultra, point);
+    previous = ultra;
+  }
+  assert.equal(assemblyEngineProgress(0.874, "ultra"), ASSEMBLY_BEATS.form[0]);
+  assert.equal(assemblyEngineProgress(0.975, "ultra"), ASSEMBLY_BEATS.form[1]);
+  assert.ok((0.975 - 0.874) * 11500 > 1100);
+});
 
 test("changing direction keeps the visible armor position and brakes before reversing", () => {
   const head = new TeloborosFormPlayhead();

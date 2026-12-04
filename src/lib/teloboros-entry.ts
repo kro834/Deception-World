@@ -23,6 +23,10 @@ export const TELOBOROS_ENTRY_CLOCK: readonly (readonly [number, number])[] = [
   [REXONANCE_SUIT_BEATS[1].start, 0.07],
   [REXONANCE_SUIT_BEATS[2].start, 0.16],
   [REXONANCE_SUIT_BEATS[3].start, 0.62],
+  // Give the last exposed facial area one short, continuous seat while the
+  // ribbons are still turning. Keep the response and final clamp on their calls.
+  [REXONANCE_SUIT_SNAP.helm - 330, 0.68],
+  [REXONANCE_SUIT_SNAP.helm - 156, 0.793],
   [REXONANCE_SUIT_SNAP.helm, 0.82],
   [REXONANCE_SUIT_SNAP.helm + 120, 0.9],
   // The light, the completion and the rings' last turn: the cover lifts on

@@ -6,6 +6,8 @@ import { readFileSync } from "node:fs";
 import test from "node:test";
 import {
   SKIN_SCROLL,
+  SKIN_CELL_POSE,
+  SkinCells,
   SKIN_WHOLE,
   TELOBOROS_SKIN_FIELD,
   createSkinFrame,
@@ -75,6 +77,38 @@ test("the skin is a closed form of the playhead and stands aside at both ends", 
   assert.equal(skinFrame(a, SKIN_SCROLL, 0.88).shell, false);
   assert.equal(skinFrame(a, SKIN_SCROLL, 0.916).on, false);
   assert.equal(skinFrame(a, SKIN_SCROLL, 1).on, false);
+});
+
+test("a carrier captures the local surface current, brakes and keeps its heading at contact", () => {
+  const count = 128;
+  for (const [gx, gy] of [[1, 0], [0, 1]]) {
+    const samples = new Float32Array(count * 6);
+    for (let i = 0; i < count; i++) samples.set([70, 110, i / (count - 1), gx, gy, 0.5], i * 6);
+    const field = { w: 231, h: 347, samples, bodySamples: count, headSamples: 0 };
+    const cells = new SkinCells(1, 0, null, 3, [693, 1040]);
+    const pose = (q) => {
+      const out = new Float32Array(SKIN_CELL_POSE);
+      return cells.poseAt(out, 0, false, field, SKIN_SCROLL, q, q * 11500, 1) ? out : null;
+    };
+    let checked = false;
+    for (let t = 0.18; t < 0.59; t += 0.002) {
+      const a = pose(t), b = pose(t + 0.001);
+      if (!a || !b || a[7] < 0.32 || b[7] > 0.6) continue;
+      const duration = 0.001 / (b[7] - a[7]);
+      const land = t + (1 - a[7]) * duration;
+      const read = (p) => pose(land - (1 - p) * duration);
+      const mid = read(0.5), next = read(0.51), late = read(0.99), docked = read(1.001);
+      const dx = docked[0] - late[0], dy = docked[1] - late[1];
+      assert.ok(Math.hypot(dx, dy) < 0.1 * Math.hypot(next[0] - mid[0], next[1] - mid[1]), "decelerates before contact");
+      assert.ok(dx * gx + dy * gy > 0 && Math.abs(dx * gy - dy * gx) < 0.12 * Math.hypot(dx, dy), "approaches along the local field");
+      assert.ok(Math.abs(docked[4] - Math.atan2(gy, gx)) < 0.001, "arrives aligned");
+      pose(0.81);
+      assert.deepEqual(read(0.99), late, "backward seek reconstructs the same flight");
+      checked = true;
+      break;
+    }
+    assert.ok(checked, "sampled an actual body flight");
+  }
 });
 
 test("S-Quasar's tones: no pink in the lip's light", () => {

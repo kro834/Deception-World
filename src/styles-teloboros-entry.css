@@ -220,6 +220,9 @@ html body .load-gate.is-teloboros-dive.is-teloboros-calls {
    and stay under the live canvas until it has drawn and faded in (as
    Rexonance's hand-over, styles-rexonance-zenith.css): the driver never
    leaves the body for a frame. */
+.tbe-engine:not([data-standins-ready]) :is(.rzn-under, .rzn-driver-standin) {
+  visibility: hidden;
+}
 .tbe-engine .rzn-under {
   opacity: 0.3;
 }

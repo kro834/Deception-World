@@ -352,14 +352,22 @@ export function TeloborosEntrySequence({
     // The driver is worn from the first frame: the clock waits (briefly)
     // until the undersuit and the driver stand-ins are decoded.
     let standins = false;
+    let standinDeadline = false;
     const pictures = [...host.querySelectorAll<HTMLImageElement>(".rzn-under, .rzn-driver-standin")];
     const standinTimer = window.setTimeout(() => {
-      standins = true;
+      standinDeadline = true;
     }, 1500);
-    void Promise.all(pictures.map((picture) => picture.decode().catch(() => undefined))).then(() => {
-      standins = true;
-      window.clearTimeout(standinTimer);
-    });
+    void Promise.all(pictures.map((picture) => picture.decode())).then(
+      () => {
+        if (disposed || pictures.length !== 2 || pictures.some((picture) => picture.naturalWidth === 0)) return;
+        standins = true;
+        host.dataset.standinsReady = "";
+        window.clearTimeout(standinTimer);
+      },
+      // The engine may still reach its own complete first frame. An absent
+      // driver must not let the separate undersuit begin playing on its own.
+      () => undefined,
+    );
     const frame = (now: number) => {
       raf = 0;
       if (disposed || !active()) return;
@@ -367,8 +375,10 @@ export function TeloborosEntrySequence({
         playback.fail();
         return;
       }
-      if (!standins) {
-        raf = window.requestAnimationFrame(tick);
+      const live = host.dataset.rznState === "live" && host.dataset.rznDrawnAt !== undefined && !host.dataset.rznArming;
+      if (!standins && !live) {
+        if (standinDeadline) playback.fail();
+        else raf = window.requestAnimationFrame(tick);
         return;
       }
       const elapsed = playback.frame(now);
@@ -380,7 +390,6 @@ export function TeloborosEntrySequence({
       // the chant) never starts without it: the clock holds there until the
       // engine is live, and an engine that is not live in time gives way to
       // the finished figure.
-      const live = host.dataset.rznState === "live" && host.dataset.rznDrawnAt !== undefined && !host.dataset.rznArming;
       const build = TELOBOROS_ENTRY_CALL_AT[2];
       if (live && liveAt === null) liveAt = Math.max(0, elapsed - build);
       if (liveAt === null && elapsed - build >= TELOBOROS_ENTRY_LIVE_WAIT_MS) {

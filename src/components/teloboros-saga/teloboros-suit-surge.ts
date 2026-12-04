@@ -546,6 +546,7 @@ export function mountTeloborosSurge(
   const back = frameBox?.querySelector<HTMLCanvasElement>("canvas.tbs-surge.is-back");
   const front = frameBox?.querySelector<HTMLCanvasElement>("canvas.tbs-surge.is-front");
   if (!frameBox || !back || !front) return null;
+  const driverPicture = frameBox.querySelector<HTMLImageElement>(".rzn-driver-standin");
   if (typeof back.getContext !== "function" || !back.getContext("2d") || !front.getContext("2d")) return null;
   for (const canvas of [back, front])
     Object.assign(canvas.style, {
@@ -925,6 +926,15 @@ export function mountTeloborosSurge(
     if (flocks && flocking && layers) {
       flocks.draw(layers.back, layers.front, q, grown !== null, layers.scale, presence, layers.ratio);
       layers.back.globalCompositeOperation = "source-over";
+      layers.front.globalCompositeOperation = "source-over";
+    }
+    // The same finished driver's alpha is a holdout in the foreground
+    // effects. The visible belt stays anchored even under the flame front.
+    if (layers && q < SURGE_BEATS.light && driverPicture?.complete && driverPicture.naturalWidth > 0) {
+      layers.front.globalCompositeOperation = "destination-out";
+      layers.front.globalAlpha = .86;
+      layers.front.drawImage(driverPicture, 0, 0, TELOBOROS_RX_SIZE.width, TELOBOROS_RX_SIZE.height);
+      layers.front.globalAlpha = 1;
       layers.front.globalCompositeOperation = "source-over";
     }
   };
