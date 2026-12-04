@@ -93,6 +93,7 @@ try {
     { width: 390, height: 844 },
     { width: 1024, height: 768 },
     { width: 1280, height: 960 },
+    { width: 1440, height: 900 },
   ]) {
     const page = await browser.newPage({ viewport, hasTouch: true });
     page.setDefaultTimeout(15000);
@@ -103,7 +104,7 @@ try {
     assert.match(await page.title(), /ダンテ/);
     assert.equal(await page.locator("h1 .manager-display-name").textContent(), "ダンテ／ヴァルグ");
     await page.getByRole("tab", { name: "人物資料", exact: true }).click();
-    assert.equal(await page.locator('[aria-label="ヴァルグの人物録"] > div').count(), 10);
+    assert.equal(await page.locator('[aria-label="ヴァルグの人物録"] > div').count(), 11);
     const collapsedIndex = page.locator(".dossier-chapter-index:not([open]) > summary");
     if (await collapsedIndex.count()) await collapsedIndex.click();
     const contents = page.getByRole("navigation", { name: "人物資料の章" });
@@ -113,9 +114,23 @@ try {
       await heading.waitFor({ state: "visible" });
       assert.equal(await heading.count(), 1);
     }
-    assert.equal(await page.locator(".manager-copy-section").count(), 17);
+    assert.equal(await page.locator(".manager-copy-section").count(), 20);
+    assert.equal(await page.locator('#character-section-17 .character-chapter-next').getAttribute("href"), "#character-section-18");
+    for (const [current, next] of [["18", "19"], ["19", "20"]]) {
+      assert.equal(await page.locator(`#character-section-${current} .character-chapter-next`).getAttribute("href"), `#character-section-${next}`);
+    }
+    await contents.getByRole("link", { name: /満腹のヴァルグ/ }).click();
+    const sated = page.locator("#character-section-18 .varg-portrait img");
+    await sated.scrollIntoViewIfNeeded();
+    await sated.evaluate((image) => image.decode());
+    assert.ok(await sated.evaluate((image) => image.naturalWidth > 0 && image.currentSrc.includes("character-varg-sated-20261205")));
+    assert.ok(await sated.evaluate((image) => {
+      const rect = image.getBoundingClientRect();
+      return rect.width > 0 && rect.width <= 640.5 && Math.abs(rect.width / rect.height - 1086 / 1448) < 0.01;
+    }), "sated portrait must retain its aspect ratio within the 640px limit");
+    assert.equal(await page.locator('#character-section-18 .varg-portrait a[href="/character-varg-sated-20261205-original.webp"]').count(), 1);
     await contents.getByRole("link", { name: /第二の犬・ヴァルグ/ }).click();
-    const varg = page.locator(".varg-portrait img");
+    const varg = page.locator("#character-section-04 .varg-portrait img");
     await show(varg);
     await varg.evaluate((img) => img.decode());
     // Width-descriptor srcsets report density-corrected naturalWidth, not file pixels.
@@ -140,7 +155,7 @@ try {
     });
     const portrait = page.locator(".manager-portrait-frame img");
     assert.ok(await portrait.evaluate((image) => image.complete && image.naturalWidth > 0));
-    const forms = page.locator('#character-section-17 a[href="#form-records"]');
+    const forms = page.locator('#character-section-20 a[href="#form-records"]');
     await show(forms);
     await forms.click();
     for (const [index, name] of ["ポラリス", "エニグマ"].entries()) {

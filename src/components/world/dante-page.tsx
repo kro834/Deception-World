@@ -135,6 +135,7 @@ export function DantePage() {
                       第二の犬・ヴァルグ ／ 本来形態
                       <br />
                       <a href="/character-varg-20261021-original.webp">原寸画像を見る</a>
+                      <a href="#character-section-18">満腹のヴァルグを見る</a>
                     </figcaption>
                   </figure>
                 ) : null}
@@ -149,6 +150,25 @@ export function DantePage() {
                       </div>
                     ))}
                   </dl>
+                ) : null}
+                {section.no === "18" ? (
+                  <figure className="varg-portrait">
+                    <img
+                      src="/character-varg-sated-20261205-720.webp"
+                      srcSet="/character-varg-sated-20261205-360.webp 360w, /character-varg-sated-20261205-720.webp 720w, /character-varg-sated-20261205.webp 1086w"
+                      sizes="(max-width: 760px) calc(100vw - 40px), 640px"
+                      width={1086}
+                      height={1448}
+                      alt="満腹のヴァルグ。漆黒の巨躯から深紅の棘が伸び、頭上に光輪と赤く輝く球体が浮かぶ。"
+                      loading="lazy"
+                      decoding="async"
+                    />
+                    <figcaption>
+                      第二の“犬” ヴァルグ ／ 満腹時
+                      <br />
+                      <a href="/character-varg-sated-20261205-original.webp">原寸画像を見る</a>
+                    </figcaption>
+                  </figure>
                 ) : null}
                 {section.body.map((body) => (
                   <p key={body}>

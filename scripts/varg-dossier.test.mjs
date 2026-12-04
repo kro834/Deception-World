@@ -17,8 +17,8 @@ test("second Dog is merged with Dante without replacing the host or rider record
   assert.equal(VARG_FACTS.find((x) => x.dt === "性別").dd, "不詳");
   assert.equal(DANTE_FACTS.find((x) => x.dt === "性別").dd, "男性");
   assert.equal(DANTE_FORMS.length, 2);
-  assert.equal(DANTE_SECTIONS.length, 17);
-  assert.equal(new Set(DANTE_SECTIONS.map((x) => x.no)).size, 17);
+  assert.equal(DANTE_SECTIONS.length, 20);
+  assert.equal(new Set(DANTE_SECTIONS.map((x) => x.no)).size, 20);
   assert.deepEqual(DANTE_SECTIONS.slice(3), VARG_SECTIONS);
 });
 
@@ -85,4 +85,24 @@ test("supplied Varg artwork is distinct from the host, responsive and not croppe
     read("src/styles-dante.css"),
     /\.varg-portrait img[\s\S]*?height: auto;\s*object-fit: contain;/,
   );
+});
+
+test("sated Varg has his own portrait, measurements and two distinct powers", () => {
+  const facts = Object.fromEntries(VARG_FACTS.map(({ dt, dd }) => [dt, dd]));
+  assert.equal(facts["身長（満腹時）"], "244.6cm");
+  assert.equal(facts["体重（満腹時）"], "589.4Kg");
+  assert.equal(facts["特異性"], "原圧、滅界、亡界");
+  const section = (no) => VARG_SECTIONS.find((entry) => entry.no === no);
+  assert.match(section("09").body.join(""), /2京7833億7450万9921回/);
+  assert.equal(section("18").title, "満腹のヴァルグ");
+  assert.match(section("19").body.join(""), /『マスターピース』の捕食/);
+  assert.match(section("20").body.join(""), /白い虚無の断面/);
+  const page = read("src/components/world/dante-page.tsx");
+  assert.match(page, /href="#character-section-18"/);
+  for (const suffix of ["-360", "-720", "", "-original"]) {
+    const path = `/character-varg-sated-20261205${suffix}.webp`;
+    assert.ok(page.includes(path), path);
+    const bytes = readFileSync(new URL(`../public${path}`, import.meta.url));
+    assert.equal(bytes.subarray(8, 12).toString(), "WEBP");
+  }
 });

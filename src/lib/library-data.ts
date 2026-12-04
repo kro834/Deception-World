@@ -56,7 +56,7 @@ export const LIBRARY_ENTRIES: readonly LibraryEntry[] = [
   person("reemu", "リームー", "/managers/reemu", ["reemu", "六詠"]),
   person("terra", "テラ・アレイン", "/characters/terra", ["terra", "テラアレイン"]),
   person("luna", "ルナ・アレイン", "/characters/luna", ["luna", "ルナアレイン"]),
-  person("dante", "ダンテ／ヴァルグ", "/characters/dante", ["dante", "無管理", "ヴァルグ", "varg", "第二の犬", "原圧"]),
+  person("dante", "ダンテ／ヴァルグ", "/characters/dante", ["dante", "無管理", "ヴァルグ", "varg", "第二の犬", "原圧", "満腹のヴァルグ", "亡界", "滅界", "赤い星雲"]),
   person("yoake-mamori", "夜明護尊", "/characters/yoake-mamori", ["yoake mamori"]),
   ...DREAM_CHAPTERS.map(({ title, no }): LibraryEntry => ({
     id: `dream-case-${no}`,

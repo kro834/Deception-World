@@ -10,7 +10,7 @@ export const Route = createFileRoute("/characters/dante")({
     createWorldHead({
       title: "ダンテ／ヴァルグ｜第二の犬・人物資料｜Deception World",
       description:
-        "第二の犬・ヴァルグと宿主ダンテの統合人物録。原圧をはじめとする8つの能力、外見・性格・戦闘記録と、仮面ライダールーラーのポラリス／エニグマ両モード。",
+        "第二の犬・ヴァルグと宿主ダンテの統合人物録。ヴァルグの原圧、満腹時の姿と権能「亡界」「滅界」、仮面ライダールーラーのポラリス／エニグマ両モード。",
       image: "/character-dante.webp",
       stylesheetLinks: [
         ...DOSSIER_STYLESHEET_LINKS,
