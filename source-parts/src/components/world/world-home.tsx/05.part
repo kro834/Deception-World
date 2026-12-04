@@ -1,3 +1,5 @@
+                  aria-live={locked || posterControlsFocused ? "polite" : "off"}
+                  aria-atomic="true"
                   aria-busy={shuffling || posterResetting}
                 >
                   {String(poster + 1).padStart(2, "0")} / {String(POSTERS.length).padStart(2, "0")}
@@ -553,4 +555,3 @@
                     className={`world-column-summary-pane world-column-stack-item${index === columnTab ? " is-active" : ""}`}
                     aria-hidden={index !== columnTab}
                   >
-                    <p>{item.body}</p>

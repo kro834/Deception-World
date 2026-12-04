@@ -255,7 +255,13 @@ export function DossierOrbit({
   live.current = { part, parts, onPart };
   useEffect(() => {
     let clickFrame = 0;
+    // Back/Forward to another page fires popstate here before the router
+    // unmounts this file (a rider's own key, or another route): that hash is
+    // the next page's, so this file must not change part or scroll for it.
+    const pagePath = () => window.location.pathname.replace(/\/+$/, "");
+    const path = pagePath();
     const follow = (hash: string, focus = false) => {
+      if (pagePath() !== path) return;
       const { part: now, parts: list, onPart: choose } = live.current;
       let id: string;
       try {

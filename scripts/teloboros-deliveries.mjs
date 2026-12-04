@@ -10,6 +10,11 @@ export const TELOBOROS_DELIVERIES = Object.freeze([
   "/teloboros-saga/ultra-armor-small.webp",
   "/teloboros-saga/menu.webp",
   "/teloboros-saga/bit.webp",
+  // レルム and サイファー as エスクエーサー (scripts/build-teloboros-trio.mjs).
+  "/teloboros-saga/realm-s-quasar.webp",
+  "/teloboros-saga/realm-s-quasar-640.webp",
+  "/teloboros-saga/cipher-s-quasar.webp",
+  "/teloboros-saga/cipher-s-quasar-640.webp",
   // The suit in Rexonance's suit-up engine (scripts/build-teloboros-rx-suit.mjs).
   "/teloboros-rx-suit-20261203/figure.webp",
   "/teloboros-rx-suit-20261203/ultra.webp",

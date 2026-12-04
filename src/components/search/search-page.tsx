@@ -219,6 +219,19 @@ export function SearchPage({
     resultsRef.current?.scrollIntoView({ block: "start", behavior: "instant" });
   };
 
+  // The last "show more" removes its own button: hand focus to the first
+  // record it added instead of dropping it on the page.
+  const revealedFromRef = useRef(-1);
+  useEffect(() => {
+    const from = revealedFromRef.current;
+    // Other renders can come first; wait for the URL's larger count.
+    if (from < 0 || shown <= from) return;
+    revealedFromRef.current = -1;
+    if (shown < filtered.length) return;
+    const option = options[from];
+    if (option) document.getElementById(option.id)?.focus();
+  }, [filtered.length, options, shown]);
+
   const open = useCallback(
     (result: SearchResult, fromKeyboard: boolean) => {
       // A visible card can still belong to the previous draft. Its saved return
@@ -481,7 +494,14 @@ export function SearchPage({
                 <button
                   type="button"
                   aria-label={`${selectedLabel}の絞り込みを解除`}
-                  onClick={() => onCategoryChange("all")}
+                  onClick={(event) => {
+                    // This button leaves with the filter; keep focus on the ring.
+                    event.currentTarget
+                      .closest(".search-workbench")
+                      ?.querySelector<HTMLElement>('[data-category-id="all"]')
+                      ?.focus({ preventScroll: true });
+                    onCategoryChange("all");
+                  }}
                 >
                   {selectedLabel}
                   <span aria-hidden="true">×</span>
@@ -614,7 +634,10 @@ export function SearchPage({
             <button
               type="button"
               className="search-more"
-              onClick={() => onShownChange(shown + PAGE_SIZE)}
+              onClick={() => {
+                revealedFromRef.current = shown;
+                onShownChange(shown + PAGE_SIZE);
+              }}
             >
               さらに {Math.min(PAGE_SIZE, filtered.length - shown)} 件を表示
               <span>
@@ -632,7 +655,11 @@ export function SearchPage({
               )}
               suggestions={suggestions}
               onSuggest={setQuery}
-              onCategory={onCategoryChange}
+              onCategory={(id) => {
+                // The empty state (and the pressed button) leaves with the change.
+                onCategoryChange(id);
+                focusResults();
+              }}
               onClearCategory={() => {
                 onCategoryChange("all");
                 focusResults();

@@ -201,8 +201,16 @@ export function GalleryToursPage({
         );
       }
     };
+    // A page restored from the back/forward cache missed storage events from other tabs.
+    const restored = (event: PageTransitionEvent) => {
+      if (event.persisted) read();
+    };
     window.addEventListener("storage", sync);
-    return () => window.removeEventListener("storage", sync);
+    window.addEventListener("pageshow", restored);
+    return () => {
+      window.removeEventListener("storage", sync);
+      window.removeEventListener("pageshow", restored);
+    };
   }, []);
 
   useEffect(() => {

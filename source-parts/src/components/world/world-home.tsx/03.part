@@ -1,4 +1,3 @@
-  const [episode, setEpisode] = useState(0);
   const [episodePickup, setEpisodePickup] = useState<number | null>(null);
   const [pickupOpen, setPickupOpen] = useState(false);
   const [sideMenuOpen, setSideMenuOpen] = useState(false);
@@ -546,11 +545,13 @@
       window.clearTimeout(settleTimer);
       releaseProgrammaticScroll();
     };
-    const endTouch = () => {
-      touching = false;
-      scheduleSettle();
+    const endTouch = (event: TouchEvent) => {
+      // Lifting one of two fingers is not a release: the other still holds
+      // the rail, and an alignment now would scroll under it.
+      touching = Array.from(event.touches).some(
+        (touch) => touch.target instanceof Node && grid.contains(touch.target),
+      );
+      if (!touching) scheduleSettle();
     };
     const onScroll = () => {
       scheduleSettle();
-      if (frame) return;
-      frame = requestAnimationFrame(syncFromScroll);

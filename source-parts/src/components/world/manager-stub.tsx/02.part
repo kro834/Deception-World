@@ -1,3 +1,22 @@
+                style={{ objectPosition: rider.recordImg ? "50% 30%" : rider.pos }}
+                decoding="async"
+                // The record's own figure waits like every other: the gate's
+                // warm-up (open) fetches the Rexonance file at high priority
+                // when the record is asked for, not against the hero at load.
+                loading="lazy"
+                fetchPriority="auto"
+              />
+            </figure>
+            <div>
+              {overview.length ? (
+                <section
+                  className={`form-pickup-overview${
+                    overview.length === 1 && [...overview[0]].length <= 12 ? " is-motto" : ""
+                  }`}
+                  aria-label="フォーム概要"
+                >
+                  <div>
+                    {overview.map((paragraph) => (
                       <p key={paragraph.slice(0, 32)}>{paragraph}</p>
                     ))}
                   </div>
@@ -6,7 +25,7 @@
               {stats.length ? (
                 <dl className="form-pickup-stats">
                   {stats.map((s) => (
-                    <div key={s.dt}>
+                    <div key={s.dt} data-wide={s.wide ? "true" : undefined}>
                       <dt>{s.dt}</dt>
                       <dd>
                         <NameText value={s.dd} seams />
@@ -19,7 +38,7 @@
                 {abilities.length ? (
                   <section className="is-ability" aria-label="能力">
                     {abilities.map((a, i) => (
-                      <Fragment key={a.name}>
+                      <Fragment key={`${a.group ?? ""}/${a.name}`}>
                         {a.group && a.group !== abilities[i - 1]?.group ? (
                           <h3
                             className="form-pickup-group"
@@ -32,13 +51,21 @@
                           className={a.group ? "is-grouped" : undefined}
                           style={a.tone ? ({ "--group-tone": a.tone } as CSSProperties) : undefined}
                         >
-                          {a.group ? (
+                          {/* A group's opening text has no name of its own
+                              (its heading is the group's). */}
+                          {!a.name ? null : a.group ? (
                             <h4>
-                              <DisplayName value={a.name} />
+                              <EntryName value={a.name} />
+                              {a.note ? (
+                                <small className="form-pickup-note">（{a.note}）</small>
+                              ) : null}
                             </h4>
                           ) : (
                             <h3>
                               <DisplayName value={a.name} />
+                              {a.note ? (
+                                <small className="form-pickup-note">（{a.note}）</small>
+                              ) : null}
                             </h3>
                           )}
                           <p>{a.body}</p>
@@ -451,17 +478,3 @@ export const REX_LOI: Profile = {
       ],
     },
     {
-      no: "05",
-      kicker: "祈りと神体",
-      title: "世界を管理する前に、自らの力を問い直す。",
-      body: [
-        "休息と覚醒を行い、目覚めると必ず祈りを捧げる。それは他の神へ救済を求める行為ではなく、世界の根源的な秩序と自らの責任を確かめる儀式である。自分を裁定する上位者を持たないからこそ、力を振るう前にその正当性を自問する。",
-        "『秩序』は装備でも変異でもなく神体の一部で、巨大な捕食口が物質、エネルギー、権能、管理構造を呑み込み分解する。口と牙は強力な猛毒も分泌する。普段は祭服の背面へ収められ、戦闘や権限行使の際に展開される。",
-        "尾の肉質は柔らかくしなやかで、腰の動きに合わせて揺れ、ときには本人の意思と無関係に喜びなどの感情を表す。高い弾性と衝撃吸収性によって自他を包むエアバッグとなり、休息時には本人公認の抱き枕としても働く。",
-      ],
-    },
-    {
-      no: "06",
-      kicker: "神性による能力",
-      title: "分配",
-      body: [

@@ -96,6 +96,8 @@ function restrictedSpeculation() {
 }
 export function prefetchMetaUnitasEntry() {
   if (restrictedSpeculation()) return;
+  // Not on the page itself (a menu link to it): no entry plays there.
+  if (typeof location !== "undefined" && /^\/meta-unitas-saga\/?$/.test(location.pathname)) return;
   void fetchModule();
   void import("./meta-unitas-rx-engine.ts").catch(() => {});
   void warmMetaUnitasEntry();

@@ -36,6 +36,16 @@ function ChapterBody({ name, reader }: { name: Chapter; reader: ReturnType<typeo
   return <Content />;
 }
 
+const SCROLL_KEYS = new Set([
+  "ArrowDown",
+  "ArrowUp",
+  "PageDown",
+  "PageUp",
+  "Home",
+  "End",
+  " ",
+]);
+
 function annexHash(hash: string) {
   try {
     const id = decodeURIComponent(hash.replace(/^#/, ""));
@@ -105,6 +115,14 @@ export const WorldAnnexRecords = memo(function WorldAnnexRecords() {
     const cancelAnchor = () => {
       pendingAnchor.current = null;
     };
+    // A reader who scrolls on with the keyboard while the chunk loads has left
+    // the anchor too, like a wheel or a swipe.
+    const cancelAnchorByKey = (event: KeyboardEvent) => {
+      if (event.altKey || event.ctrlKey || event.metaKey || !SCROLL_KEYS.has(event.key)) return;
+      const target = event.target instanceof Element ? event.target : null;
+      if (target?.closest("input, textarea, select, [contenteditable]")) return;
+      cancelAnchor();
+    };
     // The finale, the RISING gate and the footer are watched too: a reader who
     // arrives at the foot of the page without passing the annex (a jump, or the
     // End key) would otherwise leave with the chunk never requested, and Back
@@ -124,6 +142,7 @@ export const WorldAnnexRecords = memo(function WorldAnnexRecords() {
     window.addEventListener("popstate", routeIntent);
     window.addEventListener("wheel", cancelAnchor, { passive: true });
     window.addEventListener("touchmove", cancelAnchor, { passive: true });
+    window.addEventListener("keydown", cancelAnchorByKey, true);
     return () => {
       active = false;
       observer?.disconnect();
@@ -132,6 +151,7 @@ export const WorldAnnexRecords = memo(function WorldAnnexRecords() {
       window.removeEventListener("popstate", routeIntent);
       window.removeEventListener("wheel", cancelAnchor);
       window.removeEventListener("touchmove", cancelAnchor);
+      window.removeEventListener("keydown", cancelAnchorByKey, true);
     };
   }, [reader, router]);
   useLayoutEffect(() => {

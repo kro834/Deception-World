@@ -11,7 +11,7 @@ const compiled = ts.transpileModule(
   },
 ).outputText;
 
-function mount() {
+function mount({ opensDialog, onOpen: open } = {}) {
   const effects = [];
   const timers = new Map();
   const frames = new Map();
@@ -32,6 +32,7 @@ function mount() {
     },
     cancelAnimationFrame: (id) => frames.delete(id),
     matchMedia: () => ({ matches: false }),
+    location: { pathname: "/world" },
   });
   const exports = {};
   runInNewContext(compiled, {
@@ -57,8 +58,10 @@ function mount() {
   });
   const element = exports.SlideOpenControl({
     ariaLabel: "open",
-    onOpen: () => {
+    opensDialog,
+    onOpen: (source) => {
       opened += 1;
+      return open?.(source, win);
     },
   });
   const button = {
@@ -330,4 +333,37 @@ test("a label tap with natural jitter still opens once (mouse and touch)", () =>
     assert.equal(ui.opened(), 1, type);
     ui.unmount();
   }
+});
+
+test("a route launcher whose navigation settles without leaving comes back for the next press", async () => {
+  let finish;
+  const ui = mount({ opensDialog: false, onOpen: () => new Promise((done) => (finish = done)) });
+  ui.click();
+  ui.flush();
+  assert.equal(ui.opened(), 1);
+  // Still loading: the thumb stays at the completed edge.
+  await Promise.resolve();
+  assert.equal(ui.button.dataset.completing, "true");
+  finish();
+  await new Promise((done) => setImmediate(done));
+  assert.equal(ui.button.dataset.completing, "false");
+  ui.click();
+  ui.flush();
+  assert.equal(ui.opened(), 2);
+  ui.unmount();
+});
+
+test("a route launcher that left the page stays at the completed edge", async () => {
+  const ui = mount({
+    opensDialog: false,
+    onOpen: (_source, win) => {
+      win.location.pathname = "/riders/realm";
+      return Promise.resolve();
+    },
+  });
+  ui.click();
+  ui.flush();
+  await new Promise((done) => setImmediate(done));
+  assert.equal(ui.button.dataset.completing, "true");
+  ui.unmount();
 });

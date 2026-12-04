@@ -104,6 +104,7 @@ export function SagaCinema() {
   const timersRef = useRef(new Set<ReturnType<typeof setTimeout>>());
   const toastTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const touchRef = useRef<{ x: number; y: number } | null>(null);
+  const sharingRef = useRef(false);
   const [heroIndex, setHeroIndex] = useState(3);
   const [heroChanging, setHeroChanging] = useState(false);
   const [detailIndex, setDetailIndex] = useState(0);
@@ -356,6 +357,10 @@ export function SagaCinema() {
       selectGallery(galleryIndex + (dx < 0 ? 1 : -1));
   };
   const shareSite = async () => {
+    // A second press while the share sheet is open rejects with
+    // InvalidStateError, which would show the copy-failure toast.
+    if (sharingRef.current) return;
+    sharingRef.current = true;
     const data = {
       title: SAGA_CINEMA_TITLE,
       url: new URL("/saga-cinema", window.location.origin).href,
@@ -369,6 +374,8 @@ export function SagaCinema() {
     } catch (error) {
       if (!(error instanceof Error) || error.name !== "AbortError")
         showToast("アドレスバーからURLをコピーできます");
+    } finally {
+      sharingRef.current = false;
     }
   };
 
@@ -906,8 +913,10 @@ export function SagaCinema() {
             className="gallery-stage"
             id="gallery-stage"
             onTouchStart={(event) => {
+              // A pinch-zoomed page is panned, not swiped: a one-finger move
+              // there must not switch to another visual.
               touchRef.current =
-                event.touches.length === 1
+                event.touches.length === 1 && (window.visualViewport?.scale ?? 1) <= 1.01
                   ? { x: event.touches[0].clientX, y: event.touches[0].clientY }
                   : null;
             }}

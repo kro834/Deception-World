@@ -275,3 +275,24 @@ test("explicit graph selection wins over the original dossier source on subseque
     "person:bell",
   );
 });
+
+test("a shared dossier lists every public person filed there without selecting one by their job", () => {
+  const dossier = "/riders/leddic";
+  const members = sources.WORLD_CAST_ROSTER.filter((p) => p.to === dossier);
+  const { q, kind, node } = graph.validateMapSearch({ source: dossier });
+  const ids = (query, category) => graph.filterMapNodes(query, category).map((n) => n.id);
+  const both = members.map((p) => `person:${p.id}`);
+  assert.deepEqual(both, ["person:hanabi", "person:chigiri"]);
+  assert.equal(kind, "person");
+  assert.deepEqual(ids(q, kind), both, "the real dossier source must find both Leddic users");
+  assert.ok(!both.includes(node), "the shared source must not single out either person");
+  assert.deepEqual(ids("レディック", "person"), both);
+  for (const person of members) {
+    const id = `person:${person.id}`;
+    assert.deepEqual(ids(person.name, kind), [id]);
+    assert.deepEqual(ids(person.role, kind), [id]);
+    assert.deepEqual(ids(`レディック ${person.name}`, kind), [id]);
+    assert.equal(graph.WORLD_MAP_NODES.find((n) => n.id === id).subtitle, person.role);
+  }
+  assert.deepEqual(ids(q, "organization"), []);
+});

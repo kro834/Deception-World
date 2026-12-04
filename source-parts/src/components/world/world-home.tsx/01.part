@@ -554,3 +554,4 @@ const EPISODES: EpisodeRecord[] = [
     pos: "50% 16%",
     alt: "黒い衣装の人物が崩壊した街に立つEP4のサムネイル",
     pickups: [
+      {

@@ -309,13 +309,17 @@ function DiscussionContent({
     const request = new AbortController();
     operation.current = request;
     const focused = document.activeElement;
+    let keyboard = false;
+    try {
+      // (An engine without :focus-visible throws on the selector: thrown here,
+      // it would leave this operation claimed and every control dead.)
+      keyboard = Boolean(focused?.matches(":focus-visible"));
+    } catch {
+      keyboard = false;
+    }
     busyFocus.current =
       focused instanceof HTMLElement && content.current?.contains(focused)
-        ? {
-            element: focused,
-            retry: focused === errorRetryButton.current,
-            keyboard: focused.matches(":focus-visible"),
-          }
+        ? { element: focused, retry: focused === errorRetryButton.current, keyboard }
         : null;
     setBusy(true);
     setError("");

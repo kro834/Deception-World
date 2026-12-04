@@ -1,8 +1,22 @@
 import { useEffect, useRef, type CSSProperties } from "react";
 import { GuardedLink } from "@/components/load-gate";
-import { FINAL_STAGE_ENTER_ASSETS } from "@/lib/asset-loader";
+import { FINAL_STAGE_ENTER_ASSETS, TELOBOROS_SAGA_ENTER_ASSETS } from "@/lib/asset-loader";
 import { dossierImage } from "@/lib/dossier-images";
 import { REXONANCE_CALLS } from "@/lib/rexonance-calls";
+import {
+  TELOBOROS_FORMS,
+  TELOBOROS_TRIO,
+  TELOBOROS_TRIO_ID,
+  TELOBOROS_TRIO_LINE,
+  TELOBOROS_TRIO_SIZE,
+} from "@/lib/teloboros-artwork";
+import {
+  CIPHER_RAGNAROK_CALLS,
+  CIPHER_RAGNAROK_CHAPTERS,
+  CIPHER_RAGNAROK_STATS,
+  cipherRagnarokRecord,
+  cipherRagnarokSection,
+} from "@/lib/cipher-ragnarok-profile";
 import {
   rexonanceEntries,
   rexonanceEntryHeading,
@@ -32,17 +46,22 @@ type RiderDossierForm = {
   name: string;
   displayName?: string;
   sub?: string;
+  /** The form switcher's own short label, when it is not the name. */
+  pill?: string;
   calls: string[];
   quote?: string;
   overview?: string[];
   featuredPickup?: boolean;
   theme?: FormTheme;
   recordImg?: string;
-  stats?: { dt: string; dd: string }[];
-  abilities?: { name: string; body: string; group?: string; tone?: string }[];
+  stats?: { dt: string; dd: string; wide?: boolean }[];
+  abilities?: { name: string; note?: string; body: string; group?: string; tone?: string }[];
   arsenal?: { name: string; body: string }[];
   finishers?: { name: string; body: string }[];
   weaponGallery?: { img: string; pos?: string; name: string; label?: string; wide?: boolean; strip?: boolean }[];
+  /** A form with more than one picture: the looks its record's gallery shows
+      (they also stand for the form in the first record's gallery). */
+  gallery?: { img: string; pos: string; name: string; sub?: string }[];
 };
 
 type RiderDossier = {
@@ -415,3 +434,6 @@ export const RIDER_DOSSIERS: RiderDossier[] = [
         ],
       },
       {
+        no: "02",
+        kicker: "人物と判断基準",
+        title: "軽口を絶やさず、共存できるかを見極める。",
