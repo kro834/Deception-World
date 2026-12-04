@@ -4,10 +4,13 @@ import { resolve } from "node:path";
 import test from "node:test";
 import {
   EX_SAGA_COMPATIBLE_CORES,
+  EX_SAGA_CONTEXT_RETENTION,
   EX_SAGA_DRIVER_RELEASE,
   EX_SAGA_DRIVER_STATES,
   EX_SAGA_DRIVER_STATE_ORDER,
+  EX_SAGA_EFFORT_TIERS,
   EX_SAGA_EVALUATIONS,
+  EX_SAGA_RESEARCH_QUOTES,
   EX_SAGA_SYSTEM_CARD,
 } from "../src/components/ex-saga-driver/ex-saga-driver-data.ts";
 import { getMenuPageContext } from "../src/lib/menu-page-context.ts";
@@ -17,7 +20,7 @@ import { discussionPageTarget } from "../src/lib/discussion/registry.ts";
 const root = resolve(import.meta.dirname, "..");
 const read = (path) => readFileSync(resolve(root, path), "utf8");
 
-test("EX-SD11 data defines the three canonical hardware states and self-resonance trace", () => {
+test("EX-SD11 data defines the three canonical hardware states, effort tiers, and self-resonance trace", () => {
   assert.deepEqual(EX_SAGA_DRIVER_STATE_ORDER, ["base", "dual-ex", "rexonance"]);
   assert.equal(EX_SAGA_DRIVER_RELEASE.modelId, "EX-SD11");
   assert.equal(EX_SAGA_DRIVER_STATES.base.tabTitle, "素の展開状態");
@@ -30,7 +33,15 @@ test("EX-SD11 data defines the three canonical hardware states and self-resonanc
   assert.match(EX_SAGA_DRIVER_STATES.rexonance.systemCall, /Ultra DEUS/);
   assert.match(EX_SAGA_DRIVER_STATES.rexonance.systemCall, /REXONANCE DEUS/);
   assert.equal(EX_SAGA_EVALUATIONS.length, 4);
+  assert.deepEqual(
+    EX_SAGA_EFFORT_TIERS.map((tier) => tier.level),
+    ["low", "medium", "high", "xhigh", "max"],
+  );
+  assert.ok(EX_SAGA_RESEARCH_QUOTES.length >= 2);
+  assert.match(EX_SAGA_CONTEXT_RETENTION.title, /Cross-Window Fixed-Point Notes/);
   assert.equal(EX_SAGA_COMPATIBLE_CORES.length, 8);
+  assert.equal(EX_SAGA_SYSTEM_CARD.containmentHighlight.legacyValue, "48.0%");
+  assert.equal(EX_SAGA_SYSTEM_CARD.containmentHighlight.flagshipValue, "0.0%");
   assert.ok(EX_SAGA_SYSTEM_CARD.preparednessRows.length >= 4);
 });
 
@@ -52,11 +63,14 @@ test("/ex-saga-driver is wired into side menu, page registry, and discussion reg
   }
 });
 
-test("styles-ex-saga-driver.css honors motion, hover, font-size, and performance budgets", () => {
+test("styles-ex-saga-driver.css honors luxury monograph typography, motion, and performance budgets", () => {
   const css = read("src/styles-ex-saga-driver.css");
   assert.doesNotMatch(css, /\binfinite\b/);
   assert.doesNotMatch(css, /\bbackdrop-filter\b/);
+  assert.doesNotMatch(css, /filter:\s*blur/i);
   assert.doesNotMatch(css, /\bwill-change\b/);
+  assert.match(css, /--exd-font-serif:/);
+  assert.match(css, /@media\s*\(forced-colors:\s*active\)/);
   for (const [, px] of css.matchAll(/font-size:\s*(\d+(?:\.\d+)?)px/g)) {
     assert.ok(Number(px) >= 12, `font-size ${px}px >= 12px`);
   }

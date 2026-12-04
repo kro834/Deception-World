@@ -18,6 +18,8 @@
  * callers crossfade there).
  */
 
+import { createTeloborosArmorMorph } from "./teloboros-armor-morph.ts";
+
 export const ULTRA_GATHER_MS = 1500;
 export const ULTRA_DISPERSE_MS = 480;
 /** Where, in the gather, the art beneath becomes ウルトラ. */
@@ -456,6 +458,7 @@ export function createUltraFormStars(
   size: { readonly width: number; readonly height: number },
   core: readonly [number, number],
 ) {
+  const armor = createTeloborosArmorMorph(doc);
   const W = size.width;
   const H = size.height;
   const count = Math.round(ULTRA_STAR_COUNT * 0.6);
@@ -510,7 +513,7 @@ export function createUltraFormStars(
       size0[i] = 0.55 + hash(i * 5.5) ** 2 * 1.3;
     }
   };
-  return (
+  const draw = (
     context: CanvasRenderingContext2D,
     from: CanvasImageSource,
     to: CanvasImageSource,
@@ -519,16 +522,15 @@ export function createUltraFormStars(
     u: number,
   ): boolean => {
     if (toKey !== "ultra") return false;
+    if (!armor) return false;
     if (!ready) prepare(to);
     if (!stars || !glow) return false;
-    const reveal = smooth(ULTRA_SWAP_AT - 0.06, ULTRA_SWAP_AT + 0.26, u);
+    // The parent scene has already drawn the completed Max. Remove its old
+    // silhouette before the plates move, including where Ultra is transparent.
     context.globalCompositeOperation = "source-over";
     context.globalAlpha = 1;
-    if (reveal < 1) context.drawImage(from, 0, 0, W, H);
-    if (reveal > 0) {
-      context.globalAlpha = reveal;
-      context.drawImage(to, 0, 0, W, H);
-    }
+    context.clearRect(0, 0, W, H);
+    armor.draw(context, from, to, W, H, smooth(0.08, 0.94, u));
     context.globalCompositeOperation = "lighter";
     const field = smooth(0, 0.08, u) * (1 - smooth(0.9, 1, u));
     const scale = W * 0.026;
@@ -568,5 +570,13 @@ export function createUltraFormStars(
     context.globalAlpha = 1;
     context.globalCompositeOperation = "source-over";
     return true;
+  };
+  return {
+    draw,
+    dispose() {
+      armor?.dispose();
+      // The sprite atlas and bloom are also used by the page-level stars.
+      stars = glow = null;
+    },
   };
 }

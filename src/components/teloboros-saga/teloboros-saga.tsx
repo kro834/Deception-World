@@ -8,7 +8,8 @@ import { WORLD_ENTER_ASSETS } from "@/lib/asset-loader";
 import { mountLocalNavCurrent } from "@/lib/local-nav-current";
 import { nameWords } from "@/lib/name-breaks";
 import { mountTeloborosSparkle } from "@/lib/teloboros-sparkle";
-import { ultraStarsAllowed, useUltraStars } from "./teloboros-ultra";
+import { PortraitArmor } from "./teloboros-portrait-armor";
+import { PORTRAIT, usePortraitArmor } from "./use-teloboros-portrait-armor";
 import { SPECIAL_SITE_SECTIONS } from "@/lib/special-site-sections";
 import { TELOBOROS_FORMS, TELOBOROS_PORTRAIT_SIZES, TELOBOROS_TRIO_ID, type TeloborosForm } from "@/lib/teloboros-artwork";
 import { TeloborosAssembly } from "./teloboros-assembly";
@@ -43,66 +44,14 @@ const RIDER_LINEAGE = RIDER_NAME_WORDS.slice(0, -1);
 const FORM_NAME = RIDER_NAME_WORDS.at(-1);
 
 function Hero({ form, choose }: { form: TeloborosForm; choose: (form: TeloborosForm) => void }) {
-  const [displayed, setDisplayed] = useState<TeloborosForm>("max");
   const [failed, setFailed] = useState<TeloborosForm | null>(null);
   const [attempt, setAttempt] = useState(0);
-  const artRef = useRef<HTMLElement>(null);
-  const [leaving, setLeaving] = useState<TeloborosForm | null>(null);
-  const leaveTimer = useRef(0);
-  useEffect(() => () => window.clearTimeout(leaveTimer.current), []);
-  // マックス's portrait is in the server HTML. If it fails before hydration,
-  // React attaches onError too late to hear it and the hero keeps a broken
-  // image with no retry; read the element once instead.
+  const { stage: artRef, portraits, displayed, activeAssembly, settleArmor } = usePortraitArmor<HTMLElement>(form, attempt);
+  // The initial portrait can fail before React attaches the error handler.
   useEffect(() => {
-    const image = artRef.current?.querySelector<HTMLImageElement>("img");
+    const image = portraits.current.max;
     if (image?.complete && image.naturalWidth === 0 && image.getAttribute("src")) setFailed("max");
-  }, []);
-  const shownRef = useRef<TeloborosForm>("max");
-  // The change into ウルトラ: the stars of the universe gather on the
-  // figure (owner, 2026-12-03); back to マックス they disperse, calmly.
-  const stars = useUltraStars();
-  const wanted = useRef<TeloborosForm>(form);
-  useEffect(() => {
-    wanted.current = form;
-    // Chosen back before the change landed: it stops, nothing swaps.
-    if (form === displayed && shownRef.current !== form) {
-      shownRef.current = form;
-      stars.stop();
-    } else if (form !== displayed && form === leaving && shownRef.current !== form) {
-      // Chosen back while the old picture is still fading out: that <img>
-      // stays mounted and loaded, so no load event will come to show it.
-      show(form);
-    }
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- `show` reads refs only
-  }, [form, displayed, leaving, stars]);
-  // The new form fades in over the old one, which stays under it until then.
-  const commit = (key: TeloborosForm, from: TeloborosForm) => {
-    if (from !== key) setLeaving(from);
-    setDisplayed(key);
-    window.clearTimeout(leaveTimer.current);
-    leaveTimer.current = window.setTimeout(() => setLeaving(null), 520);
-  };
-  const show = (key: TeloborosForm) => {
-    const from = shownRef.current;
-    shownRef.current = key;
-    const figure = artRef.current;
-    if (from === key || !figure || !ultraStarsAllowed()) {
-      commit(key, from);
-      return;
-    }
-    stars.play({
-      kind: key === "ultra" ? "gather" : "disperse",
-      figure,
-      fit: "cover",
-      positionY: 0,
-      natural: { width: 1086, height: 1448 },
-      target: TELOBOROS_FORMS.ultra.portrait,
-      core: [0.52, 0.31],
-      swap: () => {
-        if (wanted.current === key) commit(key, from);
-      },
-    });
-  };
+  }, [portraits]);
   const art = TELOBOROS_FORMS[displayed];
   return (
     <section className="tb-hero" aria-labelledby="main" data-form={displayed}>
@@ -126,18 +75,19 @@ function Hero({ form, choose }: { form: TeloborosForm; choose: (form: TeloborosF
         </div>
         <QuasarDisk layer="back" form={displayed} />
         <figure className="tb-hero-art" ref={artRef}>
-          {formKeys.filter(key => key === displayed || key === form || key === leaving).map(key => {
+          {formKeys.filter(key => key === displayed || key === form).map(key => {
             const source = TELOBOROS_FORMS[key];
             return (
               <img key={key + (key === form ? attempt : 0)} src={source.portrait}
+                ref={node => { portraits.current[key] = node; }}
                 srcSet={source.srcSet} sizes={TELOBOROS_PORTRAIT_SIZES}
-                width={1086} height={1448} decoding="async" fetchPriority="high"
+                width={PORTRAIT.width} height={PORTRAIT.height} decoding="async" fetchPriority="high"
                 alt={source.alt} aria-hidden={key !== displayed} data-visible={key === displayed}
-                data-leaving={key === leaving && key !== displayed ? "" : undefined}
-                onLoad={() => { if (key === form) { show(key); setFailed(null); } }}
+                onLoad={() => { if (key === form) setFailed(null); }}
                 onError={() => { if (key === form) setFailed(key); }} />
             );
           })}
+          {activeAssembly && <PortraitArmor form={activeAssembly.form} src={activeAssembly.src} onSettle={settleArmor} />}
         </figure>
         <QuasarDisk layer="front" form={displayed} />
         <div className="tb-hero-controls">

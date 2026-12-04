@@ -128,11 +128,6 @@
   opacity: 0;
 }
 .tb-hero-art img[data-visible="true"] { opacity: 1; }
-/* The forms crossfade (under the stars of the change into ウルトラ; alone, and
-   quiet, in the still tiers). */
-.tb-hero-art img { transition: opacity 420ms ease; }
-.tb-hero-art img[data-visible="true"] { z-index: 1; }
-.tb-hero-art img[data-leaving] { opacity: 1; transition: none; }
 .tb-hero-art::after {
   position: absolute;
   inset: 0;

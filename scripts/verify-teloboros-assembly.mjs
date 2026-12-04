@@ -141,6 +141,13 @@ for (const [name, engine, width, height] of [["chrome", chromium, 320, 568], ["w
       }, name + " the owner's art at the end");
       assert.deepEqual(await figure.boundingBox(), middleBounds, name + " captions keep the suit framed");
       assert.notEqual(middle, end, name + " distinct armor phases");
+      if (form === "ultra") {
+        const reforming = await frameAt(943);
+        assert.notEqual(await frameAt(961), reforming, name + " the Ultra plates move through the form window");
+        assert.equal(await frameAt(943), reforming, name + " rewinding restores the same partially transformed armor");
+        await frameAt(925);
+        assert.equal(await frameAt(943), reforming, name + " advancing restores the same partially transformed armor");
+      }
       assert.equal(await frameAt(490), middle, name + " reversible suit-up (rewound from the end)");
       const earlier = await frameAt(300);
       assert.notEqual(earlier, middle, name + " the skin has run between two phases");
@@ -211,6 +218,28 @@ for (const [name, engine, width, height] of [["chrome", chromium, 320, 568], ["w
       completed.push(end);
     }
     assert.notEqual(completed[0], completed[1], name + " distinct approved forms");
+    await frameAt(1000);
+    const changeCanvas = stage.locator(".tb-assembly__morph");
+    for (const form of ["max", "ultra"]) {
+      await stage.locator(`[data-assembly-form="${form}"]`).click();
+      await changeCanvas.waitFor({ state: "visible" });
+      const pixels = await changeCanvas.evaluate(canvas => new Promise(resolve => {
+        let start;
+        let first;
+        function collect(now) {
+          start ??= now;
+          if (!canvas.isConnected) { resolve(null); return; }
+          if (!first && now - start >= 175) first = canvas.toDataURL();
+          if (first && now - start >= 425) { resolve([first, canvas.toDataURL()]); return; }
+          requestAnimationFrame(collect);
+        }
+        requestAnimationFrame(collect);
+      }));
+      assert.ok(pixels && pixels[0] !== pixels[1], name + " shape changes between two frames of the manual " + form + " switch");
+      await changeCanvas.waitFor({ state: "detached" });
+      assert.equal(await stage.getAttribute("data-form"), form, name + " the manual switch commits its exact end");
+      assert.equal(await slider.inputValue(), "1000", name + " the switch retains the assembly playhead");
+    }
     const formTabs = page.locator(".tb-forms__tabs");
     const maxTab = formTabs.getByRole("tab", { name: "マックス", exact: true });
     const ultraTab = formTabs.getByRole("tab", { name: "ウルトラ", exact: true });

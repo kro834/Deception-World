@@ -83,19 +83,29 @@ export const TELOBOROS_FORM_TONES = Object.freeze({ ultra: "#c9b8ff" });
 /** The scroll's change into ウルトラ is the stars gathering (owner,
  * 2026-12-03: 「ウルトラへは宇宙の星々が集合する様なかっこいい壮大なエフェクトで」),
  * drawn in the scene's own canvas (src/lib/teloboros-ultra-stars.ts). */
-let formStars: ReturnType<typeof createUltraFormStars> | null = null;
-export const teloborosSkinGeneration = createNaniteSkinGeneration({
+const baseSkinGeneration = createNaniteSkinGeneration({
   style: TELOBOROS_SKIN_STYLE,
   beats: ASSEMBLY_BEATS,
-  changes: {
-    form: (context, from, to, fromKey, toKey, u, tone, calm, vs, ratio) => {
-      formStars ??= createUltraFormStars(document, TELOBOROS_RX_SIZE, TELOBOROS_RX_MARKS.core);
-      void tone;
-      void calm;
-      void vs;
-      void ratio;
-      return formStars(context, from, to, fromKey, toKey, u);
-    },
+});
+
+export const teloborosSkinGeneration = Object.freeze({
+  overlay: false as const,
+  *prepare(input: Parameters<typeof baseSkinGeneration.prepare>[0]) {
+    const layer = yield* baseSkinGeneration.prepare(input);
+    if (!layer) return null;
+    let change: ReturnType<typeof createUltraFormStars> | null = null;
+    const releaseSkin = layer.release;
+    layer.form = (context, from, to, fromKey, toKey, u) => {
+      if (toKey !== "ultra") return false;
+      change ??= createUltraFormStars(input.document, input.size, input.core);
+      return change.draw(context, from, to, fromKey, toKey, u);
+    };
+    layer.release = () => {
+      change?.dispose();
+      change = null;
+      releaseSkin();
+    };
+    return layer;
   },
 });
 

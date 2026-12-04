@@ -1,10 +1,11 @@
-import { type CSSProperties, Fragment, type KeyboardEvent, useEffect, useRef, useState } from "react";
+import { type CSSProperties, Fragment, type KeyboardEvent, useRef, useState } from "react";
 import { nameWords } from "@/lib/name-breaks";
 import { TELOBOROS_FORMS, type TeloborosForm } from "@/lib/teloboros-artwork";
 import { gauges } from "./teloboros-gauge";
 import { QuasarLimb } from "./teloboros-quasar";
 import { TELOBOROS_ARCHIVE_SECTIONS, TELOBOROS_SPEC_ROWS } from "./teloboros-record";
-import { ultraStarsAllowed, useUltraStars } from "./teloboros-ultra";
+import { PortraitArmor } from "./teloboros-portrait-armor";
+import { PORTRAIT, usePortraitArmor } from "./use-teloboros-portrait-armor";
 
 // 形態段階 (owner, 2026-12-03: 「レクソナンスにあったように、マックスとウルトラの
 // 切り替えと説明も追加して」): the two forms, one at a time through a 光輪, with
@@ -50,7 +51,7 @@ const FORM_FIGURES = TELOBOROS_SPEC_ROWS.filter((row) => row.ultra !== null && r
 });
 const COMPARE_LABEL = "二つの形態を並べて比較";
 const PICK_LABEL = "表示する形態";
-const PORTRAIT = { width: 1086, height: 1448 } as const;
+const STAGE_SIZES = "(max-width: 700px) 78vw, 440px";
 
 function Figures({ form }: { form: TeloborosForm }) {
   return (
@@ -82,35 +83,16 @@ function FormName({ form }: { form: TeloborosForm }) {
 }
 
 export function TeloborosForms({ form, onFormChange }: { form: TeloborosForm; onFormChange: (form: TeloborosForm) => void }) {
-  // The picture changes under the stars (the hero's own change: the stars of
-  // the universe gather into ウルトラ, and disperse calmly back to マックス);
-  // the still tiers crossfade. The words change with the choice.
-  const [displayed, setDisplayed] = useState<TeloborosForm>(form);
-  const shown = useRef<TeloborosForm>(form);
-  const lens = useRef<HTMLSpanElement>(null);
-  const stars = useUltraStars();
-  useEffect(() => {
-    if (shown.current === form) return;
-    shown.current = form;
-    const figure = lens.current;
-    if (!figure || !ultraStarsAllowed()) {
-      stars.stop();
-      setDisplayed(form);
-      return;
-    }
-    stars.play({
-      kind: form === "ultra" ? "gather" : "disperse",
-      figure,
-      fit: "cover",
-      positionY: 0,
-      natural: PORTRAIT,
-      target: TELOBOROS_FORMS.ultra.portrait,
-      core: [0.52, 0.31],
-      swap: () => setDisplayed(form),
-    });
-  }, [form, stars]);
+  const [attempt, setAttempt] = useState(0);
+  const { stage: lens, portraits, displayed, activeAssembly, settleArmor, unavailable } =
+    usePortraitArmor<HTMLSpanElement>(form, attempt);
 
   const tabs = useRef<Partial<Record<TeloborosForm, HTMLButtonElement | null>>>({});
+  const choose = (key: TeloborosForm, byKeyboard: boolean) => {
+    if (byKeyboard) tabs.current[key]?.focus({ preventScroll: true });
+    lens.current?.scrollIntoView({ block: "nearest", behavior: "instant" });
+    onFormChange(key);
+  };
   const onKey = (event: KeyboardEvent<HTMLButtonElement>) => {
     if (event.defaultPrevented || event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
     const step = { ArrowRight: 1, ArrowDown: 1, ArrowLeft: -1, ArrowUp: -1 }[event.key];
@@ -124,17 +106,9 @@ export function TeloborosForms({ form, onFormChange }: { form: TeloborosForm; on
             : null;
     if (!next) return;
     event.preventDefault();
-    onFormChange(next);
-    tabs.current[next]?.focus();
+    choose(next, true);
   };
   const [comparing, setComparing] = useState(false);
-  const choose = (key: TeloborosForm, byKeyboard: boolean) => {
-    onFormChange(key);
-    const tab = tabs.current[key];
-    if (!tab) return;
-    if (byKeyboard) tab.focus({ preventScroll: true });
-    lens.current?.scrollIntoView({ block: "nearest" });
-  };
 
   return (
     <section className="tb-forms" id="forms" data-form={form} aria-labelledby="tb-forms-title">
@@ -146,10 +120,11 @@ export function TeloborosForms({ form, onFormChange }: { form: TeloborosForm; on
           <span className="tb-forms__lens" ref={lens}>
             {FORM_KEYS.map((key) => (
               <img
-                key={key}
+                key={key + (key === form ? attempt : 0)}
+                ref={(node) => { portraits.current[key] = node; }}
                 src={TELOBOROS_FORMS[key].portrait}
                 srcSet={TELOBOROS_FORMS[key].srcSet}
-                sizes="(max-width: 700px) 78vw, 440px"
+                sizes={STAGE_SIZES}
                 width={PORTRAIT.width}
                 height={PORTRAIT.height}
                 alt={TELOBOROS_FORMS[key].alt}
@@ -159,6 +134,7 @@ export function TeloborosForms({ form, onFormChange }: { form: TeloborosForm; on
                 decoding="async"
               />
             ))}
+            {activeAssembly && <PortraitArmor form={activeAssembly.form} src={activeAssembly.src} onSettle={settleArmor} />}
           </span>
           <i className="tb-forms__disk" data-layer="front" aria-hidden="true" />
           <span className="tb-forms__arm" style={{ "--tb-at": "-38deg", "--tb-lap": "46s" } as CSSProperties} aria-hidden="true"><i /></span>
@@ -176,13 +152,19 @@ export function TeloborosForms({ form, onFormChange }: { form: TeloborosForm; on
                 aria-selected={form === key}
                 aria-controls="tb-forms-panel"
                 tabIndex={form === key ? 0 : -1}
-                onClick={() => onFormChange(key)}
+                onClick={() => choose(key, false)}
                 onKeyDown={onKey}
               >
                 {TELOBOROS_FORMS[key].label}
               </button>
             ))}
           </div>
+          {unavailable === form && (
+            <button type="button" className="tb-art-retry" onClick={(event) => {
+              if (document.activeElement === event.currentTarget) tabs.current[form]?.focus({ preventScroll: true });
+              setAttempt(value => value + 1);
+            }}>原画を再読み込み</button>
+          )}
           <div className="tb-forms__panel" role="tabpanel" id="tb-forms-panel" aria-labelledby={`tb-forms-tab-${form}`} tabIndex={0} key={form}>
             <h3 className="tb-forms__name"><FormName form={form} /></h3>
             {/* The values come before the words: ウルトラ's longer text no

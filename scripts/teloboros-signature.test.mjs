@@ -15,6 +15,8 @@ import { TELOBOROS_LIMBS, TELOBOROS_ORBIT_HOSTS } from "../src/lib/teloboros-spa
 const read = (file) => readFileSync(new URL(`../${file}`, import.meta.url), "utf8");
 const quasar = read("src/components/teloboros-saga/teloboros-quasar.tsx");
 const page = read("src/components/teloboros-saga/teloboros-saga.tsx");
+const portraitHook = read("src/components/teloboros-saga/use-teloboros-portrait-armor.ts");
+const portraitArmor = read("src/components/teloboros-saga/teloboros-portrait-armor.tsx");
 const archive = read("src/components/teloboros-saga/teloboros-archive.tsx");
 const finishers = read("src/components/teloboros-saga/teloboros-finishers.tsx");
 const edition = read("src/styles-teloboros-edition.css");
@@ -35,7 +37,7 @@ test("円盤と境界の弧は装飾で、言葉を持たない", () => {
 test("円盤は図の中心（胸の炉）に、絵と同じカバーの合わせ方で据える", () => {
   assert.match(page, /<QuasarDisk layer="back" form=\{displayed\} \/>\s*<figure className="tb-hero-art" ref=\{artRef\}>/);
   assert.match(page, /<\/figure>\s*<QuasarDisk layer="front" form=\{displayed\} \/>/);
-  assert.match(page, /core: \[0\.52, 0\.31\]/);
+  assert.match(portraitHook, /core: \[0\.52, 0\.31\]/);
   assert.match(signature, /left: calc\(50cqw \+ max\(2cqw, 1\.5cqh\)\);\s*top: max\(41\.33cqw, 31cqh\);/);
   assert.match(read("src/styles-teloboros-saga.css"), /\.tb-hero-art img \{[^}]*object-fit: cover;[^}]*object-position: center top;/);
   assert.doesNotMatch(signature, /\.tb-hero-art img/);
@@ -123,13 +125,21 @@ test("形態の切り替えは原文の形態段階だけを見せ、ページ�
     }).outputText)((id) => modules[id] ?? createRequire(import.meta.url)(id), module, module.exports);
     return module.exports;
   };
+  const sharedPortraitHook = load(portraitHook, {
+    "@/lib/teloboros-artwork": artwork,
+    "./teloboros-ultra": { ultraStarsAllowed: () => false, startUltraStars: () => () => {} },
+  });
   const { TeloborosForms } = load(forms, {
     "@/lib/name-breaks": nameBreaks,
     "@/lib/teloboros-artwork": artwork,
     "./teloboros-gauge": gaugeModule,
     "./teloboros-record": recordModule,
     "./teloboros-quasar": load(quasar, {}),
-    "./teloboros-ultra": { ultraStarsAllowed: () => false, useUltraStars: () => ({ play() {}, stop() {} }) },
+    "./use-teloboros-portrait-armor": sharedPortraitHook,
+    "./teloboros-portrait-armor": load(portraitArmor, {
+      "@/lib/teloboros-artwork": artwork,
+      "./use-teloboros-portrait-armor": sharedPortraitHook,
+    }),
   });
   const stages = recordModule.TELOBOROS_ARCHIVE_SECTIONS.find((section) => section.title === "形態段階");
   const unescape = (text) => text.replace(/&#x27;/g, "'").replace(/&quot;/g, '"').replace(/&amp;/g, "&");
@@ -168,10 +178,15 @@ test("形態の切り替えは原文の形態段階だけを見せ、ページ�
   // One form state for the whole page: the section takes the page's and gives choices back to it.
   assert.match(page, /<TeloborosAssembly form=\{form\} onFormChange=\{setForm\} \/>\s*<TeloborosForms form=\{form\} onFormChange=\{setForm\} \/>/);
   assert.doesNotMatch(forms, /useState<TeloborosForm>\((?!form\))/);
-  // The stars are the hero's own change, imported, with the still tiers crossfading.
-  assert.match(forms, /import \{ ultraStarsAllowed, useUltraStars \} from "\.\/teloboros-ultra";/);
-  assert.match(forms, /if \(!figure \|\| !ultraStarsAllowed\(\)\) \{\s*stars\.stop\(\);\s*setDisplayed\(form\);/);
-  assert.match(forms, /kind: form === "ultra" \? "gather" : "disperse"/);
+  // Both views share the same assembly. The still tiers settle the portrait
+  // directly and the stars gather and disperse around the moving plates.
+  for (const view of [page, forms]) assert.match(view, /activeAssembly && <PortraitArmor form=\{activeAssembly\.form\}/);
+  assert.match(portraitHook, /useState<TeloborosForm>\(form\)/);
+  assert.match(portraitHook, /if \(!canAnimatePortrait\(\)\) \{\s*finish\(\);\s*return;/);
+  assert.match(portraitHook, /document\.hidden \|\| !ultraStarsAllowed\(\)/);
+  assert.match(portraitHook, /kind: form === "ultra" \? "gather" : "disperse"/);
+  assert.match(portraitHook, /cancelled = true;\s*stopStars\?\.\(\)/);
+  assert.match(portraitArmor, /\["chest", "left-shoulder", "right-shoulder", "helmet", "lower"\]/);
   for (const form of ["max", "ultra"]) {
     const html = renderToStaticMarkup(React.createElement(TeloborosForms, { form, onFormChange() {} }));
     const words = [...html.match(/<h3 class="tb-forms__name">(.*?)<\/h3>/)[1].matchAll(/<span>([^<]*)<\/span>/g)].map((match) => match[1]);

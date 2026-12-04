@@ -1,3 +1,4 @@
+import { ExSagaDriverEntry } from "./ex-saga-driver/ex-saga-driver-entry";
 import { readRiderReturn, riderNavigationState } from "./world/rider-return-state";
 import { isShownElement } from "./skip-link";
 import {
@@ -344,6 +345,7 @@ type RiderDiveVariant =
   | "lore"
   | "vandal"
   | "dream"
+  | "ex-saga-driver"
   | "rexonance"
   | "extreme"
   | "far-from"
@@ -440,6 +442,7 @@ const RIDER_DIVE_ROUTES = {
   "/riders/realm": "realm",
   "/riders/lore": "lore",
   "/riders/vandal": "vandal",
+  "/ex-saga-driver": "ex-saga-driver",
   "/rexonance-saga": "rexonance",
   "/extreme-saga": "extreme",
   "/far-from-saga": "far-from",
@@ -472,6 +475,7 @@ const RIDER_DIVE_TIMINGS: Record<RiderDiveVariant, { cover: number; reveal: numb
   lore: { cover: 360, reveal: 460 },
   vandal: { cover: 360, reveal: 460 },
   dream: { cover: 450, reveal: 540 },
+  "ex-saga-driver": { cover: 960, reveal: 320 },
   rexonance: REXONANCE_ENTRY_TIMINGS,
   extreme: EXTREME_ENTRY_TIMINGS,
   "far-from": FAR_FROM_ENTRY_TIMINGS,
@@ -500,6 +504,7 @@ const RIDER_DIVE_META: Record<RiderDiveVariant, { no: string; name: string; labe
   lore: { no: "03", name: "LORE", label: "ローア" },
   vandal: { no: "04", name: "VANDAL", label: "ヴァンダール" },
   dream: { no: "I", name: "DREAM CHAPTER", label: "ドリームチャプター" },
+  "ex-saga-driver": { no: "EX", name: "EX-SAGA DRIVER", label: "エクスサーガドライバー" },
   rexonance: { no: "P14", name: "REXONANCE", label: "レクソナンスサーガ" },
   extreme: { no: "EX", name: "EXTREME", label: "エクスプリームサーガ" },
   "far-from": { no: "FF", name: "FAR FROM", label: "ファーフロムサーガ" },
@@ -1895,6 +1900,7 @@ export function LoadGateProvider({ children }: { children: ReactNode }) {
         const isCinemaTransition = changesDocument && to === "/saga-cinema";
         const isArchiveTransition =
           changesDocument &&
+          to !== "/ex-saga-driver" &&
           to !== "/rexonance-saga" &&
           to !== "/rexonance-saga-s-quasar" &&
           (pathname === "/form-archive" || to === "/form-archive");
@@ -2279,6 +2285,7 @@ export function LoadGateProvider({ children }: { children: ReactNode }) {
             to,
             callOnly:
               Boolean(rexonanceCall) || Boolean(farFromCall) ||
+              diveVariant === "ex-saga-driver" ||
               Boolean(metaUnitasCall) ||
               Boolean(teloborosPlayback),
           });
@@ -2363,6 +2370,7 @@ export function LoadGateProvider({ children }: { children: ReactNode }) {
             // Mobile Safari may coalesce the state update with route/module work.
             // Paint both cinematic entries before loading their route chunk.
             if (
+              diveVariant === "ex-saga-driver" ||
               diveVariant === "dream" ||
               diveVariant === "rexonance" ||
               diveVariant === "far-from" ||
@@ -2375,6 +2383,7 @@ export function LoadGateProvider({ children }: { children: ReactNode }) {
               if (!isCurrent()) return;
               // Rexonance's call runs from the first painted frame, not
               // from the click (which may have included a long layout task).
+              if (diveVariant === "ex-saga-driver") startedAt = performance.now();
               if (diveVariant === "rexonance") startedAt = performance.now();
               if (diveVariant === "far-from") startedAt = performance.now();
               if (diveVariant === "illusionculum") startedAt = performance.now();
@@ -2874,6 +2883,20 @@ function LoadOverlay({
   onSkip?: () => void;
 }) {
   if (!active) return null;
+  if (variant === "ex-saga-driver") {
+    return (
+      <div
+        className={`load-gate is-ex-saga-driver-dive is-${phase}`}
+        style={sceneStyle(scene)}
+        role="status"
+        aria-live="polite"
+        aria-busy={phase === "covering"}
+        aria-label={RIDER_DIVE_META[variant].label}
+      >
+        <ExSagaDriverEntry phase={phase} tier={scene?.tier ?? "reduced"} />
+      </div>
+    );
+  }
   if (variant === "gallery") return <GalleryCurtain phase={phase} />;
   if (variant === "cinema") {
     return (

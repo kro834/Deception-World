@@ -131,7 +131,8 @@ test("the hand-over at 100 %: the owner's picture takes over once decoded, under
 test("the change into ウルトラ on the suit-up keeps its stars inside the visual column", () => {
   const page = read("src/components/teloboros-saga/teloboros-assembly-engine.ts");
   const stars = read("src/lib/teloboros-ultra-stars.ts");
-  assert.match(page, /within: root\.querySelector<HTMLElement>\("\.tb-assembly__visual"\) \?\? figure,/);
+  assert.match(page, /const visual = root\.querySelector<HTMLElement>\("\.tb-assembly__visual"\);/);
+  assert.match(page, /within: visual \?\? figure,/);
   assert.match(stars, /const bounds = options\.within\?\.getBoundingClientRect\(\) \?\? null;/);
   assert.match(stars, /canvas\.style\.clipPath = clip;/);
   // Without the option the field is the viewport's, as before (the hero).
