@@ -176,6 +176,13 @@ function WordPortalHeadView({ head }: { head: WordPortalHead | null }) {
 
 const DOCKS = ".record-return-navigation, .inquiry-navigation";
 
+/** The archive frame's bottom dock (.mobile-dock) slides in when a jump or a
+ * scroll takes the frame's hero out of view: a 320 ms transform transition in
+ * both archives' own styles, started by an IntersectionObserver. The frame
+ * reports a jump about 90 ms after it settles, so a request this long after
+ * that report reads the dock at rest. */
+const FRAME_DOCK_SETTLED_MS = 320 + 80;
+
 /** Dossiers that more than one marked name is filed under. */
 const SHARED_DOSSIERS = new Set(
   WORD_PORTAL_TERMS.filter(
@@ -299,22 +306,48 @@ function WordPortalReturn({
       return;
     }
     const frameNow = () => document.querySelector<HTMLIFrameElement>(WORD_PORTAL_ARCHIVE_FRAME);
+    // The next report answers the ring's own request (it asks no further).
+    let asked = false;
+    // One pending request after a report that moved the ring or the words.
+    let settle = 0;
+    let lastLift: number | null = null;
+    let lastBoxes = "";
+    const ask = () => {
+      asked = true;
+      frameNow()?.contentWindow?.postMessage({ type: WORD_PORTAL_FRAME_AVOID_REQUEST }, "*");
+    };
     const onReport = (event: MessageEvent) => {
       const frame = frameNow();
       if (!frame || !event.source || event.source !== frame.contentWindow) return;
       const reported = wordPortalFrameReport(event.data);
-      if (!reported || el.matches(":active")) return;
+      if (!reported) return;
+      const answer = asked;
+      asked = false;
+      window.clearTimeout(settle);
+      settle = 0;
+      if (el.matches(":active")) return;
       const next = Math.round(wordPortalArchiveLift(el, frame, reported));
       setLift((now) => (Math.abs(now - next) < 2 ? now : next));
       // The frame's words moved under it (or the frame arrived): read again.
       setOverWords(wordPortalOverWords(el));
+      const boxes = JSON.stringify(reported);
+      const changed = lastLift === null || Math.abs(lastLift - next) >= 2 || boxes !== lastBoxes;
+      lastLift = next;
+      lastBoxes = boxes;
+      // The frame reports once a jump has settled, but its bottom dock is
+      // still sliding in then (the archive's own entrance, after the jump
+      // takes the hero out of view): ask again once that is over.
+      if (changed && !answer)
+        settle = window.setTimeout(() => {
+          settle = 0;
+          ask();
+        }, FRAME_DOCK_SETTLED_MS);
     };
-    const ask = () =>
-      frameNow()?.contentWindow?.postMessage({ type: WORD_PORTAL_FRAME_AVOID_REQUEST }, "*");
     window.addEventListener("message", onReport);
     window.addEventListener("resize", ask, { passive: true });
     ask();
     return () => {
+      window.clearTimeout(settle);
       window.removeEventListener("message", onReport);
       window.removeEventListener("resize", ask);
     };

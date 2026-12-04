@@ -326,16 +326,39 @@ test("on the form archive the corner ring dims over the frame and keeps off what
   );
   assert.equal(at([box(0, 60, 375, 800)]), null, "no clear spot: none (the corner)");
   assert.equal(at([box(46, 768, 100, 784), box(0, 60, 375, 700)]), null, "never above the floor");
-  // The host reads it at rest: no frame loop or timer, and nothing left behind.
+  // The host reads it at rest: no frame loop, and nothing left behind.
   const host = read("src/components/portal/word-portal-host.tsx");
   const reader = host.slice(
-    host.indexOf("const onReport"),
+    host.indexOf("let asked = false;"),
     host.indexOf("const placed = useRef(lift)"),
   );
   assert.match(reader, /event\.source !== frame\.contentWindow/);
   assert.match(reader, /window\.removeEventListener\("message", onReport\);/);
   assert.match(reader, /window\.removeEventListener\("resize", ask\);/);
-  assert.doesNotMatch(reader, /requestAnimationFrame|setInterval|setTimeout/);
+  assert.doesNotMatch(reader, /requestAnimationFrame|setInterval/);
+  // One more request once the archive's dock has slid in (fix A, 12-04): a
+  // single one-shot timer, replaced by the next report and cleared with the
+  // ring, set only after a report that moved the ring or the words, never by
+  // the answer to the ring's own request (no loop).
+  assert.equal(reader.match(/window\.setTimeout\(/g)?.length, 1);
+  assert.match(reader, /const answer = asked;\s*asked = false;\s*window\.clearTimeout\(settle\);/);
+  assert.match(reader, /if \(changed && !answer\)\s*settle = window\.setTimeout\(/);
+  assert.match(reader, /return \(\) => \{\s*window\.clearTimeout\(settle\);/);
+  assert.match(reader, /const ask = \(\) => \{\s*asked = true;/);
+  // Its delay is the dock's own entrance (320 ms in both archives) and a margin.
+  assert.match(host, /const FRAME_DOCK_SETTLED_MS = 320 \+ 80;/);
+  for (const [kind, script] of [
+    ["saga", "public/saga-form-archive-embedded.html"],
+    ["realm", "public/realm-archive-motion.js"],
+  ]) {
+    const html = read(`public/${kind}-form-archive-embedded.html`);
+    assert.match(
+      html,
+      /\.mobile-dock \{[^}]*transition: opacity 240ms ease, transform 320ms var\(--ease-out\)/,
+      kind,
+    );
+    assert.match(read(script), /root\.classList\.toggle\('dock-ready', !visible\)/, kind);
+  }
   // It moves by transform only (the corner's own place is kept).
   assert.match(host, /\? \{ translate: `0 \$\{-lift\}px` \}/);
 });

@@ -2895,6 +2895,107 @@ async function phaseF() {
       }
     });
   }
+  // The archive's bottom dock (← 前のフォーム, the form-name pill, →) slides in
+  // after a jump past the hero, after the frame has reported the jump (fix A,
+  // 2026-12-04): once at rest the corner ring is on none of its buttons, and a
+  // tap on the middle of ← stays on the archive. After 「フォームを選択」 at
+  // three sizes, and after an instant 900 px frame scroll at 375×812. Other
+  // controls under the ring (a form card, the search field: ruled, the frame
+  // reports glyphs, not hit areas) are logged, not failed.
+  for (const [w, h, how] of [
+    [360, 740, "select"],
+    [375, 812, "select"],
+    [384, 832, "select"],
+    [375, 812, "scroll900"],
+  ]) {
+    const what = how === "select" ? "「フォームを選択」" : "an instant 900 px frame scroll";
+    await check(`F3 dock ${w}×${h}: after ${what} the ring rests off the archive's dock`, async () => {
+      const ctx = await phoneContext(w, h);
+      try {
+        const p = await ctx.newPage();
+        watch(p, `F3 dock ${w}`);
+        const t = await touchDriver(ctx, p);
+        const tap = async (x, y) => {
+          await t.start(x, y);
+          await p.waitForTimeout(50);
+          await t.end();
+        };
+        await p.goto(`${base}/world#episode-notes`);
+        await ready(p);
+        const term = p.locator('#wa-episode-03 a.wp-term[data-wp-term="form:saga-vinculum"]').first();
+        await place(p, term, { fraction: 0.5 });
+        const { frameEl } = await goToArchive(p, tap, term);
+        const frame = await (await frameEl.elementHandle()).contentFrame();
+        const f = await frameEl.boundingBox();
+        if (how === "select") {
+          // Brought to the middle the way a reader scrolls to it, tapped right of the ring.
+          await frame.evaluate(() =>
+            [...document.querySelectorAll("a.hero-action")]
+              .find((a) => /フォームを選択/.test(a.textContent))
+              .scrollIntoView({ block: "center" }),
+          );
+          await p.waitForTimeout(1800);
+          const q = await frame.evaluate(() => {
+            const r = [...document.querySelectorAll("a.hero-action")]
+              .find((a) => /フォームを選択/.test(a.textContent))
+              .getBoundingClientRect();
+            return [r.left + r.width * 0.6, r.top + r.height / 2];
+          });
+          await tap(q[0] + f.x, q[1] + f.y);
+        } else
+          await frame.evaluate(() => {
+            document.scrollingElement.scrollTop += 900;
+          });
+        await p.waitForTimeout(2000);
+        const ring = await p.locator(".wp-return").boundingBox();
+        const at = await frame.evaluate(
+          ({ b, f }) => {
+            const overlap = (q) => {
+              const w = Math.min(q.right + f.x, b.x + b.width) - Math.max(q.left + f.x, b.x);
+              const h =
+                Math.min(Math.min(q.bottom, innerHeight) + f.y, b.y + b.height) - Math.max(Math.max(q.top, 0) + f.y, b.y);
+              return w > 0 && h > 0 ? Math.round(h) : 0;
+            };
+            const dock = [...document.querySelectorAll(".mobile-dock button")]
+              .filter((n) => n.getClientRects().length)
+              .map((n) => {
+                const q = n.getBoundingClientRect();
+                return {
+                  label: (n.getAttribute("aria-label") || n.textContent || "").trim().replace(/\s+/g, " "),
+                  middle: [(q.left + q.right) / 2 + f.x, (q.top + q.bottom) / 2 + f.y],
+                  overlap: overlap(q),
+                };
+              });
+            const others = [];
+            for (const n of document.querySelectorAll("button, a[href], input, label, [role='button'], [role='radio']")) {
+              if (n.closest(".mobile-dock")) continue;
+              const q = n.getBoundingClientRect();
+              if (q.width < 2 || q.height < 2 || q.bottom <= 0 || q.top >= innerHeight) continue;
+              const o = overlap(q);
+              if (o)
+                others.push(
+                  `${(n.getAttribute("aria-label") || n.textContent || n.getAttribute("placeholder") || n.tagName).trim().replace(/\s+/g, " ").slice(0, 16)} (${o} px)`,
+                );
+            }
+            return { dock, others: [...new Set(others)] };
+          },
+          { b: ring, f },
+        );
+        console.log(
+          `F3 dock ${w}×${h} ${how}: ring ${[ring.x, ring.y, ring.x + ring.width, ring.y + ring.height].map(Math.round)}; dock ${at.dock.map((d) => `${d.label} ${d.overlap} px`).join(" · ")}${at.others.length ? `; also under it (ruled): ${at.others.join(", ")}` : ""}`,
+        );
+        if (how === "select") await shot(p, `${w}-dock-after-select`);
+        assert.equal(at.dock.length, 3, `F3 dock ${w}: the dock is not shown (${at.dock.length} buttons)`);
+        for (const d of at.dock) assert.equal(d.overlap, 0, `F3 dock ${w}: the ring rests on 「${d.label}」 (${d.overlap} px)`);
+        const previous = at.dock.find((d) => /前/.test(d.label)) ?? at.dock[0];
+        await tap(...previous.middle);
+        await p.waitForTimeout(1500);
+        assert.equal(new URL(p.url()).pathname, "/form-archive", `F3 dock ${w}: a tap on ← left the archive`);
+      } finally {
+        await ctx.close();
+      }
+    });
+  }
 }
 
 // ---------------------------------------------------------------- G: density
