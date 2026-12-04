@@ -166,6 +166,11 @@ export function FormPickup({ rider: record, id }: { rider: RiderForm; id?: strin
     preload.decoding = "async";
     preload.fetchPriority = "high";
     // The card's own candidate: the record then shows the warmed file.
+    // The forms whose record shows a lighter -delivery.webp copy warm that
+    // copy; the Rexonance pickup's own candidates below take precedence.
+    const light = dossierImage(rider.img);
+    if (light.sizes) preload.sizes = light.sizes;
+    if (light.srcSet) preload.srcset = light.srcSet;
     const { srcSet, sizes } = formPickupImage(rider.img);
     if (sizes) preload.sizes = sizes;
     if (srcSet) preload.srcset = srcSet;

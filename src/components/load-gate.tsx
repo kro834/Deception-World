@@ -3187,7 +3187,10 @@ function warmSagaDiveFire() {
     image.decoding = "async";
     image.src = SAGA_DIVE_FIRE;
     sagaDiveFire = image;
-    image.decode().catch(() => undefined);
+    // A failed load (an offline blip) may be tried again on the next warm-up.
+    image.decode().catch(() => {
+      if (sagaDiveFire === image) sagaDiveFire = null;
+    });
   } catch {
     /* Skipped: see above. */
   }
