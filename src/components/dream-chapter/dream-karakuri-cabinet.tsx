@@ -26,6 +26,8 @@ export function DreamKarakuriCabinet() {
   };
 
   const moveChapter = (event: KeyboardEvent<HTMLButtonElement>, index: number) => {
+    // Alt/Ctrl/Cmd + arrows belong to the browser (Back, Forward).
+    if (event.altKey || event.ctrlKey || event.metaKey) return;
     const last = DREAM_CASES.length - 1;
     const target =
       event.key === "ArrowRight" || event.key === "ArrowDown"

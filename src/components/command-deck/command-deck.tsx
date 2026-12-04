@@ -186,6 +186,25 @@ type HtmlCanvas = ReturnType<
   (typeof import("@/lib/command-deck-html-canvas"))["mountCommandDeckHtmlCanvas"]
 >;
 
+// An optional engine's chunk. A failed fetch stays failed in the browser's
+// module map, so the next mount's plain import would fail again without a
+// request: after a failure the chunk is taken through chunk-retry (once more
+// at once under a fresh URL, and the module it brings is kept).
+const ENGINE_RETRY = { attempts: 2, delays: [0], timeoutMs: 0 } as const;
+function retriedEngine<T>(load: () => Promise<T>) {
+  let retried: ((options?: typeof ENGINE_RETRY) => Promise<T>) | null = null;
+  return (): Promise<T> =>
+    retried
+      ? retried(ENGINE_RETRY)
+      : load().catch(async () => {
+          const { keepRetriedImport } = await import("@/lib/chunk-retry.js");
+          retried ??= keepRetriedImport(load);
+          return retried(ENGINE_RETRY);
+        });
+}
+const loadDeckRenderer = retriedEngine(() => import("@/lib/command-deck-renderer"));
+const loadDeckHtmlCanvas = retriedEngine(() => import("@/lib/command-deck-html-canvas"));
+
 function imageProps(art: Artwork) {
   const sizes = "(min-width: 1260px) 580px, (min-width: 660px) 46vw, 90vw";
   return art.kind === "final"
@@ -622,8 +641,8 @@ export function CommandDeck({ onReplay }: { onReplay?: () => void }) {
     const mount = async () => {
       const economy = document.documentElement.dataset.worldEffects === "economy";
       const [renderModule, htmlModule] = await Promise.allSettled([
-        import("@/lib/command-deck-renderer"),
-        import("@/lib/command-deck-html-canvas"),
+        loadDeckRenderer(),
+        loadDeckHtmlCanvas(),
       ]);
       if (disposed) return;
       const activeScene = SCENES[currentScene.current];

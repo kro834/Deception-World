@@ -281,7 +281,7 @@ export function DreamScreeningRoom({ initialIndex, trigger, onClose }: DreamScre
               />
             ) : (
               <p className="dream-screening-placeholder">
-                {failedIndex === firstIndex ? "画像を読み込めませんでした" : "画像を読み込み中"}
+                {failedIndex != null ? "画像を読み込めませんでした" : "画像を読み込み中"}
               </p>
             )}
           </div>

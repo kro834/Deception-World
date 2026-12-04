@@ -137,6 +137,11 @@ function DiscussionContent({
   const viewerRetryButton = useRef<HTMLButtonElement>(null);
   const accountLink = useRef<HTMLAnchorElement>(null);
   const restoreAccountFocus = useRef(false);
+  const content = useRef<HTMLDivElement>(null);
+  const errorRetryButton = useRef<HTMLButtonElement>(null);
+  const busyFocus = useRef<{ element: HTMLElement; retry: boolean; keyboard: boolean } | null>(
+    null,
+  );
   const fieldId = useId();
 
   useEffect(() => () => operation.current?.abort(), []);
@@ -176,6 +181,29 @@ function DiscussionContent({
       link.focus({ preventScroll: true });
     }
   }, [viewer]);
+
+  useEffect(() => {
+    const previous = busyFocus.current;
+    const root = content.current;
+    if (!previous || busy) return;
+    busyFocus.current = null;
+    // A control disabled while busy dropped focus to the page: give it back
+    // (or, for a keyboard user, to its form's field when the submit stays
+    // disabled after a post: a tap must not reopen the on-screen keyboard),
+    // or to the new reload button when a reload failed again. Focus moved on
+    // by the effects above (a closed editor, the last page) is left alone.
+    const active = document.activeElement;
+    if (!root || (active !== document.body && active !== root.closest("dialog"))) return;
+    const { element, retry, keyboard } = previous;
+    const field = keyboard ? element.closest("form")?.querySelector("textarea") : null;
+    const next = [element, field, retry ? errorRetryButton.current : null].find(
+      (candidate): candidate is HTMLElement =>
+        candidate instanceof HTMLElement &&
+        candidate.isConnected &&
+        !(candidate as HTMLButtonElement | HTMLTextAreaElement).disabled,
+    );
+    next?.focus({ preventScroll: true });
+  }, [busy]);
 
   useEffect(() => {
     const request = new AbortController();
@@ -245,10 +273,31 @@ function DiscussionContent({
     setViewerRetry((attempt) => attempt + 1);
   };
 
+  // Re-read from the top as far as the reader had paged, so a refresh after a
+  // change or a failure does not drop the pages they had opened.
+  async function readLoaded(signal: AbortSignal, loaded: number) {
+    let fresh = await api<DiscussionRead>(target, {}, undefined, signal);
+    while (fresh.nextCursor && fresh.comments.length < loaded) {
+      const page = await api<DiscussionRead>(
+        target,
+        { cursor: fresh.nextCursor },
+        undefined,
+        signal,
+      );
+      const seen = new Set(fresh.comments.map(({ id }) => id));
+      fresh = {
+        ...page,
+        comments: [...fresh.comments, ...page.comments.filter(({ id }) => !seen.has(id))],
+      };
+    }
+    return fresh;
+  }
+
   const retry = () => {
     setMoreIssue(null);
+    const loaded = discussion?.comments.length ?? 0;
     void run(async (signal) => {
-      setDiscussion(await api<DiscussionRead>(target, {}, undefined, signal));
+      setDiscussion(await readLoaded(signal, loaded));
     });
   };
 
@@ -259,6 +308,15 @@ function DiscussionContent({
     if (operation.current) return;
     const request = new AbortController();
     operation.current = request;
+    const focused = document.activeElement;
+    busyFocus.current =
+      focused instanceof HTMLElement && content.current?.contains(focused)
+        ? {
+            element: focused,
+            retry: focused === errorRetryButton.current,
+            keyboard: focused.matches(":focus-visible"),
+          }
+        : null;
     setBusy(true);
     setError("");
     setNotice("");
@@ -267,6 +325,8 @@ function DiscussionContent({
     } catch (failure) {
       if (!request.signal.aborted) {
         if (failure instanceof DiscussionApiError && failure.status === 401) {
+          // The signed-in controls go with the session: land on the login link.
+          restoreAccountFocus.current = true;
           setViewer({
             signedIn: false,
             canModerate: false,
@@ -326,7 +386,12 @@ function DiscussionContent({
       setNotice(message);
       if (change.action === "edit" || change.action === "delete" || change.action === "report")
         closeEditorFocus(change.commentId);
-      setEditor(null);
+      // Only the change made from an editor (or one that took its comment
+      // away) closes it: a like or a new post keeps another unsaved edit.
+      if (change.action !== "post" && change.action !== "like") {
+        const { commentId } = change;
+        setEditor((current) => (current?.id === commentId ? null : current));
+      }
       if (change.action === "post") {
         setDraft("");
         setRequestId(null);
@@ -334,7 +399,7 @@ function DiscussionContent({
       if (change.action === "hide" || change.action === "restore") {
         const [updatedModeration, updatedDiscussion] = await Promise.all([
           api<DiscussionModeration>(target, { view: "moderation" }, undefined, signal),
-          api<DiscussionRead>(target, {}, undefined, signal),
+          readLoaded(signal, discussion?.comments.length ?? 0),
         ]);
         setModeration(updatedModeration);
         setDiscussion(updatedDiscussion);
@@ -366,28 +431,15 @@ function DiscussionContent({
           };
         });
       }
-      let fresh = await api<DiscussionRead>(target, {}, undefined, signal);
-      const visibleCount = discussion?.comments.length ?? 0;
-      while (fresh.nextCursor && fresh.comments.length < visibleCount) {
-        const page = await api<DiscussionRead>(
-          target,
-          { cursor: fresh.nextCursor },
-          undefined,
-          signal,
-        );
-        const seen = new Set(fresh.comments.map(({ id }) => id));
-        fresh = {
-          ...page,
-          comments: [...fresh.comments, ...page.comments.filter(({ id }) => !seen.has(id))],
-        };
-      }
-      setDiscussion(fresh);
+      setDiscussion(await readLoaded(signal, discussion?.comments.length ?? 0));
     });
   }
 
   function post(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (!draft.trim()) return;
+    // A second submit before the first re-render must not replace the
+    // request id the pending post went out with (a retry would post twice).
+    if (!draft.trim() || operation.current) return;
     const id = requestId ?? crypto.randomUUID();
     setRequestId(id);
     update({ action: "post", body: draft.trim(), requestId: id }, "コメントを投稿しました。");
@@ -410,11 +462,11 @@ function DiscussionContent({
   const showViewerError = Boolean(viewerFailedFor && viewerFailedFor === discussion && !error && !pageError && !busy);
 
   return (
-    <div className="discussion-content" aria-busy={busy}>
+    <div ref={content} className="discussion-content" aria-busy={busy}>
       {error && (
         <p role="alert">
           {error}{" "}
-          <button type="button" disabled={busy} onClick={retry}>
+          <button ref={errorRetryButton} type="button" disabled={busy} onClick={retry}>
             再読み込み
           </button>
         </p>

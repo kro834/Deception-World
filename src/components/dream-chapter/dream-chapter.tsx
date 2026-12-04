@@ -1735,6 +1735,8 @@ export function DreamChapter() {
                   if (event.detail !== 0) event.currentTarget.blur();
                 }}
                 onKeyDown={(event) => {
+                  // Alt/Ctrl/Cmd + arrows belong to the browser (Back, Forward).
+                  if (event.altKey || event.ctrlKey || event.metaKey) return;
                   const last = DREAM_POSTERS.length - 1;
                   const next =
                     event.key === "Home"
@@ -2413,6 +2415,10 @@ export function DreamChapter() {
         onClose={closeCharacter}
         onSelect={setCharacter}
         onSelectDolminence={(nextRecord) => {
+          // The file changed kind inside the dialog: closing it still returns
+          // to the card this visit opened from, not a stale earlier opener.
+          dolminenceTriggerRef.current = characterTriggerRef.current;
+          setDolminenceOpenedByKeyboard(characterOpenedByKeyboard);
           setCharacter(null);
           setDolminenceRecord(nextRecord);
         }}
@@ -2424,6 +2430,8 @@ export function DreamChapter() {
         onClose={closeDolminenceRecord}
         onSelect={setDolminenceRecord}
         onSelectCharacter={(nextCharacter) => {
+          characterTriggerRef.current = dolminenceTriggerRef.current;
+          setCharacterOpenedByKeyboard(dolminenceOpenedByKeyboard);
           setDolminenceRecord(null);
           setCharacter(nextCharacter);
         }}

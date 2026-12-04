@@ -63,6 +63,11 @@ test("library browse URLs are compact, bounded, allowlisted and preserve the gui
     {},
   );
   assert.equal(browse.validateLibraryBrowseSearch({ q: "a".repeat(200) }).q.length, 160);
+  // The cut never leaves half of a surrogate pair (it would come back as U+FFFD).
+  assert.equal(
+    browse.validateLibraryBrowseSearch({ q: `${"a".repeat(159)}\u{1F600}` }).q,
+    "a".repeat(159),
+  );
   assert.equal(browse.validateLibraryBrowseSearch({ kind: "__proto__" }).kind, undefined);
   assert.equal(browse.validateLibraryBrowseSearch({ kind: "toString" }).kind, undefined);
   assert.equal(

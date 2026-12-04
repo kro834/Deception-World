@@ -490,9 +490,19 @@ export function DreamReadingRoom({ trigger, onClose, personTarget, resume }: Pro
         if (!stops.length) return;
         // WebKit's system keyboard preference can skip buttons after the
         // focusable reading pane. Keep the complete visible control order.
-        const current = stops.indexOf(document.activeElement as HTMLElement);
-        const next =
-          current < 0 ? 0 : (current + (event.shiftKey ? -1 : 1) + stops.length) % stops.length;
+        const active = document.activeElement;
+        const current = stops.indexOf(active as HTMLElement);
+        let next = (current + (event.shiftKey ? -1 : 1) + stops.length) % stops.length;
+        if (current < 0) {
+          // Focus rests on a chapter heading or paragraph (a page turn, a
+          // paragraph jump): continue from its place, not from the Close button.
+          const follows = (node: HTMLElement) =>
+            !active || Boolean(active.compareDocumentPosition(node) & Node.DOCUMENT_POSITION_FOLLOWING);
+          const after = stops.findIndex(follows);
+          next = event.shiftKey
+            ? (after < 0 ? stops.length : after || stops.length) - 1
+            : Math.max(after, 0);
+        }
         event.preventDefault();
         stops[next].focus();
       }}

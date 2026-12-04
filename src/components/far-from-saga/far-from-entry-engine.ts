@@ -121,6 +121,9 @@ export type FarFromEntryEngineOptions = {
   /** The entry clock (ms), or null once the overlay's covering animation is gone. */
   readonly clock: () => number | null;
   readonly onFinish: () => void;
+  /** A frame threw: the engine has stopped and cleared its canvases (the
+   * sequence then stands the finished figure). */
+  readonly onError?: () => void;
 };
 export type FarFromEntryEngine = {
   /** Starts drawing from entry time `now` (ms); false if it cannot (the
@@ -258,6 +261,7 @@ export function createFarFromEntryEngine({
   sources,
   clock,
   onFinish,
+  onError,
 }: FarFromEntryEngineOptions): FarFromEntryEngine {
   let frame = 0;
   let finished = false;
@@ -1520,13 +1524,22 @@ export function createFarFromEntryEngine({
     const tick = () => {
       frame = 0;
       if (cancelled) return;
-      const t = clock();
-      if (t === null || t >= end) {
-        finish(t === null ? "finished:no-clock" : `finished:${Math.round(t)}`);
+      try {
+        const t = clock();
+        if (t === null || t >= end) {
+          finish(t === null ? "finished:no-clock" : `finished:${Math.round(t)}`);
+          return;
+        }
+        prepareSkin(t < FAR_FROM_ENTRY_FIRE_IGNITE ? SKIN_SLICE.scan : SKIN_SLICE.fire);
+        draw(t);
+      } catch {
+        // A frame that throws must never leave a half-built suit frozen
+        // under the calls: the engine stops and the finished figure stands.
+        cancelled = true;
+        stopDraw();
+        onError?.();
         return;
       }
-      prepareSkin(t < FAR_FROM_ENTRY_FIRE_IGNITE ? SKIN_SLICE.scan : SKIN_SLICE.fire);
-      draw(t);
       frame = globalThis.requestAnimationFrame(tick);
     };
     box.dataset.engineStart = `${Math.round(now)}`;
