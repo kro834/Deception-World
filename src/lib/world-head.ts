@@ -1,4 +1,5 @@
 import worldCommonCssUrl from "@/styles-world-common.css?url";
+import galleryWorldCssUrl from "@/styles-world-gallery.css?url";
 import sovereignDetailCssUrl from "@/styles-world/20-dossier.css?url";
 import partnerDetailCssUrl from "@/styles-world/26.css?url";
 import worldAddonCssUrl from "@/styles-world-addon.css?url";
@@ -111,6 +112,50 @@ export const DOSSIER_STYLESHEET_LINKS: RouteStylesheetLink[] = [
   DOSSIER_ZENITH_STYLESHEET_LINK,
 ];
 
+// A stylesheet stays in the document after its route is left, and a new one
+// is appended after every sheet already there. Two arrivals would therefore
+// put a foundation after the shared finish sheets that must outweigh it:
+// the Gallery after a World page (its World foundation is a subset of the
+// World sheet), and a World page after a direct Gallery visit. Server
+// responses and first loads are untouched: the list is returned as written.
+function settleWorldFoundation(links: RouteStylesheetLink[]): RouteStylesheetLink[] {
+  if (typeof document === "undefined") return links;
+  const loaded = Array.from(
+    document.querySelectorAll<HTMLLinkElement>('link[rel="stylesheet"]'),
+  );
+  const hrefOf = (link: HTMLLinkElement) => link.getAttribute("href");
+  if (loaded.some((link) => hrefOf(link) === worldCommonCssUrl)) {
+    // The whole World sheet is already in its place, ahead of the finish
+    // sheets: the Gallery reuses it instead of appending its subset.
+    return links.map((link) =>
+      link.href === galleryWorldCssUrl ? WORLD_BASE_STYLESHEET_LINK : link,
+    );
+  }
+  const foundation = links.find(
+    (link) => link.href === worldCommonCssUrl || link.href === galleryWorldCssUrl,
+  );
+  if (!foundation || loaded.some((link) => hrefOf(link) === foundation.href)) return links;
+  const finish = new Set(WORLD_SHARED_FINISH_LINKS.map((link) => link.href));
+  const follower = loaded.find((link) => finish.has(hrefOf(link) ?? ""));
+  if (!follower?.parentNode) return links;
+  // A finish sheet is already here without this foundation (a World page
+  // after a direct Gallery visit). It takes its direct-load place ahead of
+  // that sheet, after any foundation already there; React
+  // adopts a stylesheet link it finds under the same href and, through the
+  // promise below (its own convention for a sheet in flight), still holds
+  // the new page until the sheet has arrived.
+  const sheet = document.createElement("link") as HTMLLinkElement & { _p?: Promise<unknown> };
+  sheet.rel = "stylesheet";
+  sheet.setAttribute("data-precedence", "default");
+  sheet._p = new Promise((resolve) => {
+    sheet.addEventListener("load", resolve, { once: true });
+    sheet.addEventListener("error", resolve, { once: true });
+  });
+  sheet.setAttribute("href", foundation.href);
+  follower.parentNode.insertBefore(sheet, follower);
+  return links;
+}
+
 type WorldHeadInput = {
   title: string;
   description: string;
@@ -122,8 +167,10 @@ export function createWorldHead({
   title,
   description,
   image,
-  stylesheetLinks = WORLD_STYLESHEET_LINKS,
+  stylesheetLinks: writtenLinks = WORLD_STYLESHEET_LINKS,
 }: WorldHeadInput) {
+  // The written order is kept; only an arrival from the other family is settled.
+  const stylesheetLinks = settleWorldFoundation(writtenLinks);
   return {
     meta: [
       { title },
@@ -156,11 +203,12 @@ export function isRiderRouteId(id: string): id is RiderRouteId {
 export function createRiderHead(id: string) {
   const rider = isRiderRouteId(id) ? RIDER_ROUTE_META[id] : null;
   if (!rider) {
-    // Only an unknown id reaches here, and its route throws notFound().
+    // Only an unknown id reaches here, and its route throws notFound(): the
+    // 404 brings its own sheet, so no dossier sheet is linked or preloaded.
     return createWorldHead({
       title: "記録が見つかりません｜Deception World",
       description: "Deception Worldのライダー資料アーカイブ。",
-      stylesheetLinks: DOSSIER_STYLESHEET_LINKS,
+      stylesheetLinks: [],
     });
   }
   const dossierLinks =

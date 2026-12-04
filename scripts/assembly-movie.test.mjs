@@ -440,6 +440,45 @@ test("the reader's own input pauses the movie and hands the scroll back: wheel, 
     assert.ok(MOVIE_SCROLL_KEYS.has(key), key);
 });
 
+test("a key that is not the page's scroll keeps the movie playing: shortcuts, a field's own keys, Space on a button", () => {
+  // An element outside the control, as the page's own (`closest` answers
+  // for the selectors that name its kind).
+  const outside = (...kinds) => ({
+    parent: null,
+    closest: (selector) => (kinds.some((kind) => selector.split(", ").includes(kind)) ? {} : null),
+  });
+  const press = (t, key, target, modifiers = {}) =>
+    t.windowListeners.get("keydown")?.({ type: "keydown", key, target, ...modifiers });
+  const t = environment();
+  const dispose = mountAssemblyMovie(t.control, t.runway, t.env);
+  t.play.fire("click");
+  for (let k = 0; k < 20; k += 1) t.tick();
+  const button = outside("button");
+  const field = outside("input");
+  for (const [name, act] of [
+    ["Ctrl+End", () => press(t, "End", t.runway, { ctrlKey: true })],
+    ["⌘+ArrowDown", () => press(t, "ArrowDown", t.runway, { metaKey: true })],
+    ["Alt+ArrowUp", () => press(t, "ArrowUp", t.runway, { altKey: true })],
+    ["Space on a button", () => press(t, " ", button)],
+    ["Space in a field", () => press(t, " ", field)],
+    ["End in a field", () => press(t, "End", field)],
+    ["ArrowDown in a list", () => press(t, "ArrowDown", outside("select"))],
+    ["Space in a text area", () => press(t, " ", outside("textarea"))],
+  ]) {
+    act();
+    assert.equal(t.control.dataset.state, "playing", name);
+  }
+  // The page's own scroll keys still pause it: Shift+Space, and an arrow
+  // with a button focused (the button takes only Space; the page scrolls).
+  press(t, " ", t.runway, { shiftKey: true });
+  assert.equal(t.control.dataset.state, "paused");
+  t.play.fire("click");
+  assert.equal(t.control.dataset.state, "playing");
+  press(t, "ArrowDown", button);
+  assert.equal(t.control.dataset.state, "paused");
+  dispose();
+});
+
 test("input on the control itself is not a scroll: keys and touches inside it, and its own scrolls, keep the movie playing", () => {
   const t = environment();
   const dispose = mountAssemblyMovie(t.control, t.runway, t.env);
@@ -1121,6 +1160,40 @@ test("a failed preparation is retried while 再生 waits, with a backoff; when t
     dispose();
   }));
 
+test("再読み込み pressed offline waits for the network: the page is not traded for the browser's error page", () =>
+  withTimers(() => {
+    const t = environment({ load: "error" });
+    let reloads = 0;
+    t.env.location = { reload: () => (reloads += 1) };
+    t.env.navigator = { onLine: false };
+    const online = () => t.windowListeners.get("online");
+    const dispose = mountAssemblyMovie(t.control, t.runway, t.env);
+    t.observers[0].callback([{ isIntersecting: true }]);
+    t.runway.addEventListener(MOVIE_RETRY_EVENT, () => {
+      t.setLoad("loading");
+      t.setLoad("error");
+    });
+    t.play.fire("click");
+    for (const delay of MOVIE_LOAD_RETRY_DELAYS) mock.timers.tick(delay);
+    assert.equal(t.control.dataset.state, "error");
+    t.play.fire("click");
+    t.restart.fire("click");
+    assert.equal(reloads, 0, "offline: no reload yet");
+    assert.equal(t.play.textContent, MOVIE_PLAY_LABELS.retry, "the wording stays");
+    assert.equal(typeof online(), "function", "it waits for the network");
+    t.env.navigator = { onLine: true };
+    online()();
+    assert.equal(reloads, 1, "one reload once the network is back");
+    assert.equal(online(), undefined);
+    // A wait still open when the control goes is dropped with it.
+    t.env.navigator = { onLine: false };
+    t.play.fire("click");
+    assert.equal(typeof online(), "function");
+    dispose();
+    assert.equal(online(), undefined);
+    assert.equal(reloads, 1);
+  }));
+
 test("a scene that recovers by itself after the retries ran out (the network back) reads 再生 again, and plays", () =>
   withTimers(() => {
     const t = environment({ load: "error" });
@@ -1390,7 +1463,9 @@ test("the control's chunk: retried, imported early on approach or intent, never 
   // controller's own show rule) it reads 再読み込み, and a press reloads the
   // page; the rest of the control stays disabled; a later mount takes over.
   assert.match(source, /showFallback\(\);\s*timer = window\.setTimeout\(start, ASSEMBLY_MOVIE_RETRY_LATER_MS\);/);
-  assert.match(source, /const reload = \(\) => window\.location\.reload\(\);/);
+  // (Offline, the press waits for the network: reload-when-online.ts.)
+  assert.match(source, /const onlineReload = createOnlineReload\(\);\s*const reload = onlineReload\.request;/);
+  assert.match(source, /observer\.disconnect\(\);\s*onlineReload\.cancel\(\);/);
   assert.match(source, /for \(const button of buttons\) button\.disabled = !actions\.includes\(button\);/);
   assert.match(source, /fallback\?\.\(\);\s*delete control\.dataset\.failed;\s*try \{\s*dispose = module\.mountAssemblyMovie\(control, runway\);/);
   // A controller that throws as it mounts is no controller: the same 再読み込み.

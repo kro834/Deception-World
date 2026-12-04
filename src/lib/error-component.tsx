@@ -17,6 +17,10 @@ export function AppErrorComponent() {
   return (
     <main
       ref={cueZeus}
+      // The skip link's fallback before hydration (#main), as on other pages.
+      id="main"
+      tabIndex={-1}
+      data-skip-native-target=""
       className="app-load-error flex min-h-dvh items-center justify-center bg-void px-6 text-center text-fg"
       aria-labelledby="load-error-heading"
       aria-describedby="load-error-description"
@@ -52,6 +56,9 @@ export function NotFoundComponent() {
   return (
     <main
       ref={cueZeus}
+      id="main"
+      tabIndex={-1}
+      data-skip-native-target=""
       className="app-not-found"
       aria-labelledby="not-found-heading"
       aria-describedby="not-found-description"

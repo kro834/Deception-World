@@ -2,6 +2,7 @@ import { useEffect, useRef, type CSSProperties } from "react";
 import { GuardedLink } from "@/components/load-gate";
 import { FINAL_STAGE_ENTER_ASSETS, TELOBOROS_SAGA_ENTER_ASSETS } from "@/lib/asset-loader";
 import { dossierImage } from "@/lib/dossier-images";
+import { useImageRecovery } from "@/lib/image-recovery";
 import { REXONANCE_CALLS } from "@/lib/rexonance-calls";
 import {
   TELOBOROS_FORMS,
@@ -1611,6 +1612,9 @@ export function RiderPage({ id }: { id: string }) {
   useWorldMode();
   const rider = RIDER_DOSSIERS.find((r) => r.id === id) ?? RIDER_DOSSIERS[0];
   const nightmareRef = useRef<HTMLDialogElement>(null);
+  // Hero, form pictures, cards and pickups ask once more after a failed load.
+  const pageRef = useRef<HTMLElement>(null);
+  useImageRecovery(pageRef);
   const cancelNightmareScrollReset = useRef<(() => void) | null>(null);
   useEffect(
     () => () => {
@@ -1670,6 +1674,7 @@ export function RiderPage({ id }: { id: string }) {
     );
   return (
     <main
+      ref={pageRef}
       className="manager-page rider-dossier-page dg-focus-scope"
       data-rider={rider.id}
       style={{

@@ -28,7 +28,7 @@ const unavailable = () =>
 
 async function jsonBody(request: Request): Promise<Record<string, unknown>> {
   if (!request.headers.get("content-type")?.toLowerCase().startsWith("application/json"))
-    throw new GalleryError(400, "画像の投稿情報を確認してください。");
+    throw new GalleryError(415, "画像の投稿情報を確認してください。");
   const bytes = await readGalleryBody(request, 1024);
   try {
     const body: unknown = JSON.parse(new TextDecoder().decode(bytes));

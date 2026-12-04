@@ -83,7 +83,11 @@ export const Route = createFileRoute("/form-archive")({
 });
 
 const ARCHIVE_READY_TIMEOUT_MS = 6_000;
+// Until the frame's `load`: how long a document that has shown no sign of
+// life may take, and how much longer one whose scripts already answered may
+// spend on its images. After `load`, ARCHIVE_READY_TIMEOUT_MS takes over.
 const ARCHIVE_LOAD_TIMEOUT_MS = 12_000;
+const ARCHIVE_SLOW_LOAD_TIMEOUT_MS = 30_000;
 
 type ArchiveTransition = {
   archive: ArchiveKind;
@@ -198,6 +202,7 @@ function FormArchive() {
   const loadedFrameTransitionRef = useRef<ArchiveTransition | null>(null);
   const readyFallbackRef = useRef<ArchiveReadyFallback | null>(null);
   const readyTransitionRef = useRef<ArchiveTransition | null>(null);
+  const loadWatchdogRef = useRef<number | null>(null);
   const restoreSwitcherFocusRef = useRef<ArchiveTransition | null>(null);
   const selectArchiveRef = useRef<
     (next: ArchiveKind, nextState?: ArchiveFrameState, reopen?: boolean) => void
@@ -243,17 +248,27 @@ function FormArchive() {
     const expectedGeneration = transitionGeneration;
     const expectedFrame = frameRef.current;
 
-    const timeout = window.setTimeout(() => {
-      const active = activeTransitionRef.current;
-      if (
-        active.archive === expectedArchive &&
-        active.generation === expectedGeneration &&
-        readyTransitionRef.current?.generation !== expectedGeneration &&
-        frameRef.current === expectedFrame
-      ) {
-        setArchiveLoadFailed(true);
-      }
-    }, ARCHIVE_LOAD_TIMEOUT_MS);
+    // This watchdog only covers a document that never reaches `load`. The
+    // frame's onLoad clears it: from there the ready handshake has its own
+    // timer, so a slow document is not reported failed while it still loads.
+    const watchLoad = (allowance: number) => {
+      if (loadWatchdogRef.current !== null) window.clearTimeout(loadWatchdogRef.current);
+      loadWatchdogRef.current = window.setTimeout(() => {
+        loadWatchdogRef.current = null;
+        const active = activeTransitionRef.current;
+        if (
+          active.archive === expectedArchive &&
+          active.generation === expectedGeneration &&
+          loadedFrameTransitionRef.current?.generation !== expectedGeneration &&
+          readyTransitionRef.current?.generation !== expectedGeneration &&
+          frameRef.current === expectedFrame
+        ) {
+          setArchiveLoadFailed(true);
+        }
+      }, allowance);
+    };
+    watchLoad(ARCHIVE_LOAD_TIMEOUT_MS);
+    let answeredBeforeLoad = false;
     const markArchiveReady = (event: MessageEvent) => {
       if (event.data?.type !== "saga-archive:ready" || event.data?.kind !== expectedArchive) {
         return;
@@ -263,12 +278,23 @@ function FormArchive() {
       // global messages: the current iframe can answer on its private port.
       const expectedWindow = expectedFrame?.contentWindow ?? null;
       if (!expectedFrame || expectedWindow === null || event.source !== expectedWindow) return;
+      // The archive's scripts answered before `load`: the document arrived
+      // and is still fetching its images. Allow that longer, once.
+      if (
+        !answeredBeforeLoad &&
+        loadWatchdogRef.current !== null &&
+        loadedFrameTransitionRef.current?.generation !== expectedGeneration
+      ) {
+        answeredBeforeLoad = true;
+        watchLoad(ARCHIVE_SLOW_LOAD_TIMEOUT_MS);
+      }
       releaseArchive(expectedFrame, { archive: expectedArchive, generation: expectedGeneration });
     };
     window.addEventListener("message", markArchiveReady);
     return () => {
       window.removeEventListener("message", markArchiveReady);
-      window.clearTimeout(timeout);
+      if (loadWatchdogRef.current !== null) window.clearTimeout(loadWatchdogRef.current);
+      loadWatchdogRef.current = null;
       const fallback = readyFallbackRef.current;
       if (
         fallback?.archive === expectedArchive &&
@@ -339,8 +365,10 @@ function FormArchive() {
   // A same-page history traversal may request another archive, form or pair
   // while a frame is loading. Let that frame settle before replacing it, just
   // as for taps. The frame's own reports are already known and change nothing.
+  // After the failure notice there is no frame to wait for: the new target
+  // is opened at once, as the retry button would.
   useEffect(() => {
-    if (!loaded || reportsInFlightRef.current > 0) return;
+    if ((!loaded && !archiveLoadFailed) || reportsInFlightRef.current > 0) return;
     const known = knownStateRef.current;
     const archiveChanged = requestedArchive !== activeTransitionRef.current.archive;
     const recordChanged = requestedForm !== known.form || requestedCompare !== known.compare;
@@ -351,7 +379,7 @@ function FormArchive() {
         !archiveChanged,
       );
     }
-  }, [loaded, requestedArchive, requestedForm, requestedCompare]);
+  }, [archiveLoadFailed, loaded, requestedArchive, requestedForm, requestedCompare]);
 
   // The current frame reports the reader's form and pair; this entry's URL
   // keeps them (replaced, like the archive switch, so Back keeps its meaning).
@@ -591,6 +619,8 @@ function FormArchive() {
             }
 
             loadedFrameTransitionRef.current = activeTransition;
+            if (loadWatchdogRef.current !== null) window.clearTimeout(loadWatchdogRef.current);
+            loadWatchdogRef.current = null;
             disposeArchiveReadyFallback(readyFallbackRef.current);
             const channel = typeof MessageChannel === "function" ? new MessageChannel() : null;
             const timer = window.setTimeout(() => {

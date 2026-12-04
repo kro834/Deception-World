@@ -15,6 +15,15 @@ export const Route = createFileRoute("/world_/ep/$no")({
   component: EpisodeRoute,
   head: ({ params }) => {
     const page = episodeRouteMeta(params.no);
+    if (!page) {
+      // An unknown number renders the 404 (beforeLoad's notFound), which
+      // brings its own sheet: no dossier or episode sheet is linked or preloaded.
+      return createWorldHead({
+        title: "記録が見つかりません｜Deception World",
+        description: "Deception Worldのエピソード特設ページ。",
+        stylesheetLinks: [],
+      });
+    }
     const stylesheetLinks = [
       ...DOSSIER_STYLESHEET_LINKS,
       { rel: "stylesheet" as const, href: episodePageCssUrl },
@@ -22,13 +31,6 @@ export const Route = createFileRoute("/world_/ep/$no")({
       { rel: "stylesheet" as const, href: turnCardCssUrl },
       ...(params.no === "06" ? [{ rel: "stylesheet" as const, href: discussionStyles }] : []),
     ];
-    if (!page) {
-      return createWorldHead({
-        title: "記録が見つかりません｜Deception World",
-        description: "Deception Worldのエピソード特設ページ。",
-        stylesheetLinks,
-      });
-    }
     return createWorldHead({
       title: `EP.${page.no}「${page.title}」｜Deception World`,
       description: `Deception World EP.${page.no}「${page.title}」のあらすじ、解説、次回予告。`,

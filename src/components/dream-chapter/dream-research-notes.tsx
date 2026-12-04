@@ -92,8 +92,13 @@ export function DreamResearchNotes() {
       )
         refresh();
     };
+    // A page restored from the back/forward cache received no storage events.
+    const onPageShow = (event: PageTransitionEvent) => {
+      if (event.persisted) refresh();
+    };
     refresh();
     window.addEventListener("storage", onStorage);
+    window.addEventListener("pageshow", onPageShow);
     setReady(true);
     const select = () => {
       const selection = window.getSelection();
@@ -107,6 +112,7 @@ export function DreamResearchNotes() {
     return () => {
       document.removeEventListener("selectionchange", select);
       window.removeEventListener("storage", onStorage);
+      window.removeEventListener("pageshow", onPageShow);
     };
   }, []);
   useEffect(() => {

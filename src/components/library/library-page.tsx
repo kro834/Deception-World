@@ -588,6 +588,7 @@ export function LibraryPage({
             saved={saved}
             ready={ready}
             error={error}
+            onInPageJump={quietFlush}
             onBrowseSaved={() => {
               changeScope("saved");
               window.requestAnimationFrame(() => {
@@ -938,6 +939,7 @@ export function LibraryPage({
                 .then(() => onGuideChange(id))
                 .catch(() => undefined);
             }}
+            onInPageJump={quietFlush}
           />
           <i className="ring-divider ring-enter" aria-hidden="true" />
           {/* Ring system (2026-11-23): the eight riders on one orbit around

@@ -128,13 +128,9 @@ export function galleryImagePanPosition(
   };
 }
 
-export function galleryImageRetrySource(source: string, attempt: number): string {
-  if (!attempt) return source;
-  const hash = source.indexOf("#");
-  const url = hash < 0 ? source : source.slice(0, hash);
-  const fragment = hash < 0 ? "" : source.slice(hash);
-  return `${url}${url.includes("?") ? "&" : "?"}retry=${attempt}${fragment}`;
-}
+// The cache-busting retry mark now also serves the dossier, episode and
+// exhibition pictures (src/lib/image-recovery.ts).
+export { imageRetrySource as galleryImageRetrySource } from "../../lib/image-recovery.ts";
 
 /** Document layout, excluding the frozen body's offset and entrance transforms. */
 export function galleryLayoutTop(element: HTMLElement): number {

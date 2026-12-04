@@ -142,6 +142,11 @@ test("dossier form hashes bypass the delayed top reset after route arrival", () 
   assert.equal(shouldReset("/managers/lejas", "form-records", true, false), false);
   assert.equal(shouldReset("/riders/over-zeztz", "form-record-2", true, false), false);
   assert.equal(shouldReset("/riders/leddic", "#partner-form-3", true, false), false);
+  assert.equal(shouldReset("/riders/over-zeztz", "#form-record-sealed", true, false), false);
+  assert.equal(
+    shouldReset("/characters/yoake-mamori", "character-related-records", true, false),
+    false,
+  );
   assert.equal(shouldReset("/characters/dante", "", true, false), true);
   assert.equal(shouldReset("/characters/dante", "unknown-form", true, false), true);
   assert.equal(shouldReset("/characters/dante", "", true, true), false);

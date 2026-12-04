@@ -123,7 +123,12 @@ export const RIDER_NAV: DossierLink[] = [
     id: "cipher",
     name: "サイファー",
     href: "/riders/cipher",
-    assets: ["/civilian-cipher.jpeg", "/rider-cipher.jpeg", "/rider-cipher-blacksite.jpeg"],
+    assets: [
+      "/civilian-cipher.jpeg",
+      "/rider-cipher.jpeg",
+      "/rider-cipher-blacksite.jpeg",
+      "/rider-cipher-ragnarok.jpeg",
+    ],
     kicker: "RIDER 08",
   },
 ];

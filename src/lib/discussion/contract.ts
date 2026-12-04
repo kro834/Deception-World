@@ -1,6 +1,15 @@
 export const DISCUSSION_BODY_MAX = 1_000;
 export const DISCUSSION_REASON_MAX = 300;
 
+// Text made only of white space and characters that draw nothing (zero-width
+// spaces and joiners, the word joiner, a byte-order mark, a soft hyphen,
+// variation selectors...) shows as a blank comment: the form and the server
+// both take it as empty.
+const BLANK_DISCUSSION_TEXT = /^[\s\p{Default_Ignorable_Code_Point}]*$/u;
+export function isBlankDiscussionText(value: string) {
+  return BLANK_DISCUSSION_TEXT.test(value);
+}
+
 export const DISCUSSION_EPISODE_TARGET = "page:world-ep-06";
 export const DISCUSSION_GALLERY_TARGET = "image:gallery-g68";
 export const DISCUSSION_GALLERY_WORK_ID = "g68";

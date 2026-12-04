@@ -100,3 +100,35 @@ test("do not discard malformed data or falsely report success when writes fail",
   assert.ok(denied.error);
   assert.deepEqual(denied.data, data());
 });
+test("one unreadable entry neither blocks later edits nor is discarded by them", async () => {
+  const bad = { id: "bad", caseNo: "0", paragraph: 0, text: "kept as stored" };
+  const orphan = { id: "orphan", quoteIds: ["bad", "a"], thought: "kept too" };
+  let serialized = JSON.stringify({
+    version: 1,
+    quotes: [bad, ...quotes],
+    notes: [orphan, original],
+  });
+  const storage = () => ({
+    getItem: () => serialized,
+    setItem: (_k, v) => {
+      serialized = v;
+    },
+  });
+  const saved = await commitResearchEdit(save(thought("new", "new")), storage);
+  assert.equal(saved.error, undefined);
+  assert.deepEqual(
+    saved.data.notes.map((n) => n.id),
+    ["original", "new"],
+  );
+  const removed = await commitResearchEdit({ kind: "deleteQuote", id: "b" }, storage);
+  assert.equal(removed.error, undefined);
+  assert.deepEqual(removed.data, { version: 1, quotes: [quotes[0]], notes: [] });
+  const stored = JSON.parse(serialized);
+  assert.deepEqual(stored.quotes, [quotes[0], bad]);
+  assert.deepEqual(stored.notes, [orphan]);
+  // A value of another shape is still never rewritten.
+  serialized = JSON.stringify({ version: 2, quotes: [], notes: [] });
+  const before = serialized;
+  assert.ok((await commitResearchEdit(save(thought("x", "x")), storage)).error);
+  assert.equal(serialized, before);
+});

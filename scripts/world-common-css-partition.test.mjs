@@ -80,7 +80,11 @@ test("dossiers and every rider reuse the same common URL, while only the matchin
   assert.equal(head.WORLD_CORE_STYLESHEET_LINKS[0], common);
   assert.equal(head.DOSSIER_STYLESHEET_LINKS[0], common);
   assert.deepEqual(head.DOSSIER_STYLESHEET_LINKS.slice(0, 4), head.WORLD_CORE_STYLESHEET_LINKS);
-  for (const id of [...Object.keys(head.RIDER_ROUTE_META), "missing"]) {
+  assert.ok(
+    !head.createRiderHead("missing").links.some(({ rel }) => rel === "stylesheet"),
+    "an unknown rider is a 404 and loads no dossier sheets",
+  );
+  for (const id of Object.keys(head.RIDER_ROUTE_META)) {
     const links = head.createRiderHead(id).links;
     assert.equal(links[0], common, id);
     assert.equal(
@@ -114,4 +118,72 @@ test("Gallery keeps the World shell, menu and transition sheets in canonical ord
     common.filter((part) => !sceneOnly.has(part)),
   );
   assert.deepEqual(head.WORLD_SHARED_FINISH_LINKS, head.WORLD_CORE_STYLESHEET_LINKS.slice(1));
+});
+
+test("a foundation arriving after the shared finish sheets takes its direct-load place", () => {
+  const common = head.WORLD_BASE_STYLESHEET_LINK.href;
+  const subset = "@/styles-world-gallery.css?url";
+  const finish = head.WORLD_SHARED_FINISH_LINKS.map(({ href }) => href);
+  const galleryLinks = [{ rel: "stylesheet", href: subset }, ...head.WORLD_SHARED_FINISH_LINKS];
+  const linksOf = (stylesheetLinks) =>
+    head.createWorldHead({ title: "", description: "", stylesheetLinks }).links;
+  assert.equal(linksOf(galleryLinks), galleryLinks, "the server response keeps the written list");
+
+  const documentWith = (hrefs) => {
+    const parent = { nodes: [] };
+    const node = (href) => {
+      const attributes = { href };
+      return {
+        parentNode: null,
+        getAttribute: (name) => attributes[name] ?? null,
+        setAttribute: (name, value) => (attributes[name] = value),
+        addEventListener() {},
+      };
+    };
+    parent.insertBefore = (child, before) => {
+      child.parentNode = parent;
+      parent.nodes.splice(parent.nodes.indexOf(before), 0, child);
+    };
+    parent.nodes = hrefs.map((href) => Object.assign(node(href), { parentNode: parent }));
+    return {
+      querySelectorAll: () => [...parent.nodes],
+      createElement: () => node(null),
+      order: () => parent.nodes.map((link) => link.getAttribute("href")),
+    };
+  };
+  const within = (document, run) => {
+    globalThis.document = document;
+    try {
+      return run();
+    } finally {
+      delete globalThis.document;
+    }
+  };
+
+  // The Gallery after a World page reuses the World sheet where it stands.
+  const afterWorld = documentWith(["root", common, ...finish, "world"]);
+  assert.deepEqual(
+    within(afterWorld, () => linksOf(galleryLinks)).map(({ href }) => href),
+    [common, ...finish],
+  );
+  assert.deepEqual(afterWorld.order(), ["root", common, ...finish, "world"]);
+
+  // A World page after a direct Gallery visit: the World sheet goes ahead of
+  // the finish sheets, after the Gallery subset it completes.
+  const afterGallery = documentWith(["root", subset, ...finish, "gallery"]);
+  assert.equal(
+    within(afterGallery, () => linksOf(head.WORLD_STYLESHEET_LINKS)),
+    head.WORLD_STYLESHEET_LINKS,
+  );
+  assert.deepEqual(afterGallery.order(), ["root", subset, common, ...finish, "gallery"]);
+  const placed = afterGallery.querySelectorAll()[2];
+  assert.equal(placed.getAttribute("data-precedence"), "default");
+  assert.equal(typeof placed._p?.then, "function", "the page still waits for the sheet");
+
+  // Direct loads and arrivals from other pages are left to React's own order.
+  for (const hrefs of [["root", common, ...finish], ["root", "library"]]) {
+    const untouched = documentWith(hrefs);
+    within(untouched, () => linksOf(head.WORLD_STYLESHEET_LINKS));
+    assert.deepEqual(untouched.order(), hrefs);
+  }
 });

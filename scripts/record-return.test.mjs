@@ -517,6 +517,46 @@ test("the return component schedules the active lifetime and binds effects to ca
   assert.equal(h.state.getRecordReturn(), null);
 });
 
+test("a new visit to the source list ends the journey; only Back or the return link restores", () => {
+  const reading = { ...context(), phase: "reading" };
+  assert.equal(
+    state.advanceRecordReturn(reading, sourceLocation, now + 1, false, false).context,
+    null,
+  );
+  assert.equal(
+    state.advanceRecordReturn(reading, sourceLocation, now + 1, false, false).restore,
+    undefined,
+  );
+  assert.ok(state.advanceRecordReturn(reading, sourceLocation, now + 1, false, true).restore);
+  // The return link itself adds a history entry and still restores the card.
+  assert.equal(
+    state.advanceRecordReturn(
+      { ...reading, phase: "returning" },
+      sourceLocation,
+      now + 1,
+      false,
+      false,
+    ).restore.scroll,
+    true,
+  );
+  const at = (location, index) => ({ ...location, state: { __TSR_index: index } });
+  // Menu link from the record (entry 4) to the list as a new entry (5).
+  const pushed = openingHarness();
+  pushed.state.captureRecordReturn(input);
+  pushed.state.reconcileRecordReturn(at(sourceLocation, 3));
+  pushed.state.reconcileRecordReturn(at(input.target, 4));
+  assert.equal(pushed.state.getRecordReturn().phase, "reading");
+  assert.equal(pushed.state.reconcileRecordReturn(at(sourceLocation, 5)), undefined);
+  assert.equal(pushed.state.getRecordReturn(), null);
+  // Back from the record (entry 4) to the list's own entry (3).
+  const back = openingHarness();
+  back.state.captureRecordReturn(input);
+  back.state.reconcileRecordReturn(at(sourceLocation, 3));
+  back.state.reconcileRecordReturn(at(input.target, 4));
+  assert.equal(back.state.reconcileRecordReturn(at(sourceLocation, 3)).scroll, false);
+  assert.equal(back.state.getRecordReturn().phase, "source");
+});
+
 test("session parsing rejects malformed and expired data, retaining safe reload state", () => {
   const reading = { ...context(), phase: "reading" };
   assert.deepEqual(state.parseRecordReturn(JSON.stringify(reading), now + 20), reading);

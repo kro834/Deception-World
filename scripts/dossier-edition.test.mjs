@@ -43,7 +43,9 @@ test("every dossier route but the sovereign file loads the dossier sheets", asyn
   // Both rider heads retain the shared sheets. Only the two signature forms
   // append their route-specific presentation, after that common cascade.
   const rider = head.slice(head.indexOf("export function createRiderHead"));
-  assert.match(rider, /stylesheetLinks: DOSSIER_STYLESHEET_LINKS/);
+  assert.match(rider, /: DOSSIER_STYLESHEET_LINKS;/);
+  // An unknown id renders the 404, which links no dossier sheet.
+  assert.match(rider, /if \(!rider\) \{[\s\S]*?stylesheetLinks: \[\],[\s\S]*?\}\s*const dossierLinks/);
   assert.match(
     rider,
     /id === "over-zeztz" \|\| id === "leddic"\s*\? \[\.\.\.dossierLinks, \{ rel: "stylesheet", href: formSignatureCssUrl \}\]\s*:\s*dossierLinks/,

@@ -10,6 +10,7 @@ import ts from "typescript";
 import * as data from "../src/components/gallery/gallery-data.ts";
 import * as browse from "../src/components/exhibition/exhibition-artwork-browse.ts";
 import * as sizing from "../src/lib/auto-sized-image.ts";
+import * as recovery from "../src/lib/image-recovery.ts";
 
 const source = readFileSync(
   new URL("../src/components/exhibition/exhibition-artwork-browser.tsx", import.meta.url),
@@ -24,6 +25,7 @@ const modules = {
   "@/components/gallery/gallery-data": data,
   "./exhibition-artwork-browse": browse,
   "@/lib/auto-sized-image": sizing,
+  "@/lib/image-recovery": recovery,
 };
 const exports = {};
 runInNewContext(compiled, { exports, require: (name) => modules[name] });

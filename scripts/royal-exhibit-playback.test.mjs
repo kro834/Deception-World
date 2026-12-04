@@ -37,6 +37,8 @@ function exhibitFixture() {
     "./royal-exhibit.css?url": "/fixture.css",
     "./final-stage-data": data,
     "./royal-exhibit-data": geometry,
+    // The lens image recovery is an effect, like useLayoutEffect above.
+    "@/lib/image-recovery": { useImageRecovery() {} },
   };
   const load = (name) => {
     const output = ts.transpileModule(sources[name], {

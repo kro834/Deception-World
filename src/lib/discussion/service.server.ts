@@ -3,13 +3,15 @@ import { dbSource, getSql, type Sql } from "@/lib/db";
 import { auth, authConfigured } from "@/lib/auth/server";
 import { isSiteOperator } from "@/lib/site-operator.server";
 import type { DiscussionComment, DiscussionMutationResult, DiscussionRead } from "./contract";
-import { DISCUSSION_BODY_MAX, DISCUSSION_REASON_MAX } from "./contract";
+import { DISCUSSION_BODY_MAX, DISCUSSION_REASON_MAX, isBlankDiscussionText } from "./contract";
 import { discussionCommunityPostId, isRegisteredDiscussionTarget } from "./registry";
 
 class HttpError extends Error {
   constructor(
     readonly status: number,
     message: string,
+    // Seconds until a refused write may be tried again (Retry-After on a 429).
+    readonly retryAfterSeconds?: number,
   ) {
     super(message);
   }
@@ -41,7 +43,8 @@ async function requirePublicArtwork(id: string | null) {
 function trimmed(value: unknown, max: number): string {
   if (typeof value !== "string") invalid("入力を確認してください。");
   const result = value.trim();
-  if (!result || result.length > max || result.includes("\0"))
+  // Only zero-width or other invisible characters is as empty as nothing.
+  if (isBlankDiscussionText(result) || result.length > max || result.includes("\0"))
     invalid("入力の長さまたは形式を確認してください。");
   return result;
 }
@@ -151,7 +154,13 @@ async function limitWrites(sql: Sql, userId: string) {
     minute_start=case when r.minute_start <= now()-interval '1 minute' then now() else r.minute_start end,
     attempts=case when r.minute_start <= now()-interval '1 minute' then 1 else r.attempts+1 end
     where r.minute_start <= now()-interval '1 minute' or r.attempts<30 returning attempts`;
-  if (!rows.length) throw new HttpError(429, "少し時間をおいてから再度お試しください。");
+  if (rows.length) return;
+  // Refused: the caller may try again once this user's minute is over.
+  const [limit] = await sql<{ retry_after: number }>`select
+    ceil(extract(epoch from (minute_start + interval '1 minute' - now())))::int as retry_after
+    from discussion_rate_limits where user_id=${userId}`;
+  const retryAfter = Math.min(60, Math.max(1, Number(limit?.retry_after) || 60));
+  throw new HttpError(429, "少し時間をおいてから再度お試しください。", retryAfter);
 }
 
 async function mutate(sql: Sql, actor: Actor, input: Record<string, unknown>, target: string) {
@@ -274,9 +283,14 @@ export async function discussionResponse(request: Request) {
     return Response.json(payload, { headers });
   } catch (error) {
     const status = error instanceof HttpError ? error.status : 503;
+    const retryAfter = error instanceof HttpError ? error.retryAfterSeconds : undefined;
     return Response.json(
       { error: error instanceof HttpError ? error.message : "議論を読み書きできません。" },
-      { status, headers },
+      {
+        status,
+        headers:
+          retryAfter === undefined ? headers : { ...headers, "Retry-After": String(retryAfter) },
+      },
     );
   }
 }

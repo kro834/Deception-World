@@ -4,6 +4,7 @@ import { REXONANCE_SITE_ARTWORK } from "./rexonance-site-artwork.ts";
 import { FAR_FROM_SAGA_KEY_VISUAL, farFromImage } from "./far-from-saga-artwork.ts";
 import { ILLUSIONCULUM_ENTRY_CUTOUT, ILLUSIONCULUM_HERO, illusionculumCutoutImage, illusionculumHeroImage } from "./illusionculum-saga-artwork.ts";
 import { META_UNITAS_KEY_VISUAL, metaUnitasImage } from "./meta-unitas-saga-artwork.ts";
+import { TELOBOROS_FORMS, TELOBOROS_PORTRAIT_SIZES } from "./teloboros-artwork.ts";
 const META_UNITAS_RX_UNDERSUIT = "/meta-unitas-rx-suit-20261023/undersuit.webp";
 const META_UNITAS_RX_DRIVER_STANDIN = "/meta-unitas-rx-suit-20261023/driver-standin.webp";
 import { dossierImage } from "./dossier-images.ts";
@@ -83,12 +84,14 @@ export const META_UNITAS_SAGA_ENTER_ASSETS = [
 ] as const;
 
 // The entry's first suit frame (Rexonance's undersuit with S-Quasar's driver
-// worn, src/lib/teloboros-rx-suit.ts) and the small Max portrait are shared
-// with the destination. Keep this warm-up separate from the suit's plates.
+// worn, src/lib/teloboros-rx-suit.ts) and the Max portrait are shared with
+// the destination. The portrait warms through the hero's own srcset and
+// sizes (responsiveImage below), so it fetches the file the hero paints.
+// Keep this warm-up separate from the suit's plates.
 export const TELOBOROS_SAGA_ENTER_ASSETS = [
   "/teloboros-rx-suit-20261203/undersuit.webp",
   "/teloboros-rx-suit-20261203/driver-standin.webp",
-  "/teloboros-saga/max-portrait-640.webp",
+  TELOBOROS_FORMS.max.portrait,
 ] as const;
 
 export const MANAGER_ASSETS = {
@@ -109,6 +112,8 @@ function responsiveImage(url: string) {
   if (url === ILLUSIONCULUM_HERO.src) return illusionculumHeroImage();
   if (url === ILLUSIONCULUM_ENTRY_CUTOUT.src) return illusionculumCutoutImage("standard");
   if (url === META_UNITAS_KEY_VISUAL.src) return metaUnitasImage("middle");
+  if (url === TELOBOROS_FORMS.max.portrait)
+    return { srcSet: TELOBOROS_FORMS.max.srcSet, sizes: TELOBOROS_PORTRAIT_SIZES };
   return { ...dossierImage(url), ...rexonanceImage(url) };
 }
 

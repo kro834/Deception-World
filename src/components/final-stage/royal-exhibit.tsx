@@ -3,6 +3,7 @@ import { REALM_ROYAL, RR_FORM_ORDER, type RrFormKey } from "./final-stage-data";
 import { cropFor, PARTS, PLATES, type Part } from "./royal-exhibit-data";
 import { RoyalExhibitEffects } from "./royal-exhibit-effects";
 import exhibitCss from "./royal-exhibit.css?url";
+import { useImageRecovery } from "@/lib/image-recovery";
 
 const partKeys = Object.keys(PARTS) as Part[];
 type ImageSet = (source: string, width: number) => { srcSet?: string; sizes?: string };
@@ -187,6 +188,9 @@ export default function RoyalExhibit({
   // A form change ends the playback, even when the outside form rail caused it.
   if (demonstrationForm !== null && !demonstration) setDemonstrationForm(null);
   const exhibitRef = useRef<HTMLElement>(null);
+  // A lens picture that fails asks once more for the candidate it picked.
+  const lensesRef = useRef<HTMLDivElement>(null);
+  useImageRecovery(lensesRef);
   const readingTop = useRef<number | null>(null);
   const alternatives = RR_FORM_ORDER.filter((key) => key !== form);
   const other = reference === form ? alternatives[0] : reference;
@@ -316,6 +320,7 @@ export default function RoyalExhibit({
             ))}
           </div>
           <div
+            ref={lensesRef}
             className={compare ? "rr-exhibit-lenses is-compare" : "rr-exhibit-lenses"}
             data-comparing={compare}
           >

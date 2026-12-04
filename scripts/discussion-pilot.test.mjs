@@ -199,6 +199,43 @@ test("real sessions enforce public discussion, ownership, idempotency and modera
     assert.equal((await request()).commentCount, 0);
     await request({ actor: moderator, change: { action: "restore", commentId }, status: 404 });
 
+    // Only zero-width or invisible characters is as empty as no text.
+    const empty = await request({
+      actor: author,
+      change: { action: "post", requestId: randomUUID(), body: "  " },
+      status: 400,
+    });
+    for (const body of ["​", "‌‍", "⁠﻿", " ​\n"]) {
+      const invisible = await request({
+        actor: author,
+        change: { action: "post", requestId: randomUUID(), body },
+        status: 400,
+      });
+      assert.equal(invisible.error, empty.error);
+    }
+
+    // A refused write names the real rest of the user's minute.
+    let limited;
+    for (let attempt = 0; attempt < 40 && !limited; attempt += 1) {
+      const response = await discussionResponse(
+        new Request(new URL("/api/discussion", origin), {
+          method: "POST",
+          headers: {
+            origin,
+            "content-type": "application/json",
+            authorization: "Bearer " + reader.token,
+          },
+          body: JSON.stringify({ target: episode, action: "like", liked: true }),
+        }),
+      );
+      if (response.status === 429) limited = response;
+      else assert.equal(response.status, 200);
+    }
+    assert.ok(limited, "the write limit answers 429");
+    const retryAfter = Number(limited.headers.get("retry-after"));
+    assert.ok(Number.isInteger(retryAfter) && retryAfter >= 1 && retryAfter <= 60, String(retryAfter));
+    assert.equal((await limited.json()).error, "少し時間をおいてから再度お試しください。");
+
     await internalAdapter.deleteSession(author.token);
     await request({ actor: author, change: post, status: 401 });
   } finally {

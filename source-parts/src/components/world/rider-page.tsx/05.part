@@ -1,3 +1,4 @@
+        id="identity-records"
         aria-label={rider.partner ? "変身前記録と相棒記録" : "変身前記録"}
       >
         <figure className="rider-archive-civilian">

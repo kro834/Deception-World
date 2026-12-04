@@ -9,9 +9,12 @@ import { RecordArtFrame } from "./record-art";
 export function LibraryInquiry({
   guide,
   onGuideChange,
+  onInPageJump,
 }: {
   guide?: string;
   onGuideChange: (id: string) => void;
+  /** Lets the page keep pending typing before the in-page jump moves away. */
+  onInPageJump?: () => void;
 }) {
   const selected = getInquiryGuide(guide);
   return (
@@ -60,7 +63,7 @@ export function LibraryInquiry({
         ))}
       </div>
       {selected ? (
-        <a className="inquiry-guide-jump" href="#inquiry-guide-title">
+        <a className="inquiry-guide-jump" href="#inquiry-guide-title" onClick={onInPageJump}>
           選んだ問いの案内へ <span aria-hidden="true">↓</span>
         </a>
       ) : null}

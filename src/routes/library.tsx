@@ -63,11 +63,13 @@ function LibraryRoute() {
       onGuideChange={(id) => {
         const next = getInquiryGuide(id);
         if (next || id === "")
-          void navigate({
-            search: (previous) => ({ ...previous, guide: next?.id }),
-            hash: true,
-            resetScroll: false,
-          });
+          void Promise.resolve(
+            navigate({
+              search: (previous) => ({ ...previous, guide: next?.id }),
+              hash: true,
+              resetScroll: false,
+            }),
+          ).catch(() => undefined);
       }}
     />
   );

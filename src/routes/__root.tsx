@@ -72,7 +72,7 @@ const LazyLegacyDataRetirement = optionalLazy(
   () => import("@/components/legacy-data-retirement"),
   (m): ComponentType<Record<string, never>> => m.LegacyDataRetirement,
 );
-import { AppGuards, LoadGateProvider } from "@/components/load-gate";
+import { AppGuards as RouteAppGuards, LoadGateProvider } from "@/components/load-gate";
 import {
   sharedZeusButtonContext,
   ZEUS_BUTTON_ENABLED_KEY,
@@ -179,50 +179,80 @@ const xBanner = host
   ? `https://og.grok.me/v1/banner.png?host=${encodeURIComponent(host)}&title=${encodeURIComponent(APP_NAME)}&color=000000`
   : undefined;
 
+/* A root part that only watches the document (or keeps the reader's place)
+   and draws nothing. An error thrown in one of its effects would otherwise
+   reach the root route's own boundary, whose error page replaces the whole
+   document; behind OptionalPartBoundary that part alone stops, as a missing
+   optional chunk does, and the page stays. These parts live for the whole
+   document (their effects run once), so a dropped one stays off until the
+   next load rather than retrying on the next page: one that failed halfway
+   could otherwise attach its listeners twice. */
+function droppable(Part: ComponentType<Record<string, never>>) {
+  function DroppablePart() {
+    return (
+      <OptionalPartBoundary>
+        <Part />
+      </OptionalPartBoundary>
+    );
+  }
+  return DroppablePart;
+}
+
+/* The route scroll guards (src/components/load-gate.tsx AppGuards) place the
+   reader on arrival, reload and Back/Forward. Nothing on the page depends on
+   them to show: without them the router's own scroll restoration and the
+   browser's defaults apply. So a failure there drops them, not the page. The
+   cleanups of their effects that had started run as they unmount, which lets
+   go of the document flags they hold (data-route-restoring,
+   data-route-scroll-settling). They are not retried on the next page: they
+   read the document's reload position once, on their first render, and a
+   remount would take a later page for that reload. */
+const AppGuards = droppable(RouteAppGuards);
+
 /* html[data-dialog-open] stands in for :has(dialog[open]) in the World
    sheets' motion gates (src/lib/dialog-open-flag.js). */
-function DialogOpenFlag() {
+const DialogOpenFlag = droppable(function DialogOpenFlag() {
   useEffect(() => watchOpenDialogs(), []);
   return null;
-}
+});
 
 /* html[data-press-ready] + [data-press]: one press response on every control
    (src/lib/press-feedback.js, src/styles-press-feedback.css). */
-function PressFeedback() {
+const PressFeedback = droppable(function PressFeedback() {
   useEffect(() => watchPresses(), []);
   return null;
-}
+});
 
 /* html[data-dg-ready] + .dg-reveal[data-dg-seen] / --dg-progress: the shared
    dynamic GUI kit (src/lib/dynamic-gui.js, src/styles-dynamic-gui.css). */
-function DynamicGui() {
+const DynamicGui = droppable(function DynamicGui() {
   useEffect(() => watchDynamicGui(), []);
   return null;
-}
+});
 
 /* The gallery curtain's stickers, fetched and decoded on idle so they are on
    the cloth from the curtain's first frame (src/lib/gallery-sticker-warmup.ts). */
 /* html[data-fx-ready] + [data-fx-hover]: the desktop tilt and magnet on a
    spring (src/lib/fx-motion.js, src/styles-fx-motion.css). */
-function FxMotion() {
+const FxMotion = droppable(function FxMotion() {
   useEffect(() => watchFxMotion(), []);
   return null;
-}
+});
 
 /* html[data-ring-ready] + .ring-enter[data-ring-in] / --ring-p / --ring-kick:
    the ring system's arrivals, scroll progress and scroll-linked bounce
    (src/lib/ring-motion.js, src/styles-ring.css). */
-function RingMotion() {
+const RingMotion = droppable(function RingMotion() {
   useEffect(() => watchRingMotion(), []);
   return null;
-}
+});
 
 /* dw-u[data-dw-fit]: a protected phrase unit wider than its own box may wrap
    (src/lib/phrase-fit.js, src/styles-name-words.css). */
-function PhraseFit() {
+const PhraseFit = droppable(function PhraseFit() {
   useEffect(() => watchPhraseFit(), []);
   return null;
-}
+});
 
 /* Leaving a page releases it (audit #31, src/lib/release-pending-images.js): an
    <img> of a page that has gone and is still downloading (a slow or stalled
@@ -231,7 +261,7 @@ function PhraseFit() {
    is a child of <body>, so its removal is seen here and its unfinished
    pictures are ended; a node that is back in the document by then (moved, not
    removed) is left alone. */
-function ReleaseRemovedPages() {
+const ReleaseRemovedPages = droppable(function ReleaseRemovedPages() {
   useEffect(() => {
     if (typeof MutationObserver !== "function") return undefined;
     const observer = new MutationObserver((records) => {
@@ -247,19 +277,19 @@ function ReleaseRemovedPages() {
     return () => observer.disconnect();
   }, []);
   return null;
-}
+});
 
 /* ?perf=1: the on-device performance overlay, fetched only when on
    (src/lib/perf-hud-gate.js; src/lib/perf-hud.ts is a dynamic import). */
-function PerfHudGate() {
+const PerfHudGate = droppable(function PerfHudGate() {
   useEffect(() => startPerfHud(), []);
   return null;
-}
+});
 
-function GalleryStickerWarmup() {
+const GalleryStickerWarmup = droppable(function GalleryStickerWarmup() {
   useEffect(() => scheduleGalleryStickerWarmup(GALLERY_CURTAIN_STICKERS), []);
   return null;
-}
+});
 
 function LibrarySession() {
   const location = useRouterState({ select: (state) => state.location });

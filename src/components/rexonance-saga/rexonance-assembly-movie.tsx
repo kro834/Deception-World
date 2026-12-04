@@ -1,5 +1,6 @@
 import { useEffect, useId, useRef, type RefObject } from "react";
 import { importWithRetry } from "@/lib/chunk-retry.js";
+import { createOnlineReload } from "@/lib/reload-when-online";
 
 /* The auto transformation movie's control (owner, 2026-10-23: 「自動変身
    ムービーも速度調整機能付きでつけて。レクソナンスにもこの機能は実装。」),
@@ -91,7 +92,9 @@ export function AssemblyMovie({
       const buttons = [...control.querySelectorAll<HTMLButtonElement>("button")];
       const actions = buttons.filter((button) => /rzn-movie-(play|mini)/.test(button.className));
       const seek = control.querySelector<HTMLInputElement>(".rzn-movie-seek input");
-      const reload = () => window.location.reload();
+      // (Offline, the reload waits for the network: reload-when-online.ts.)
+      const onlineReload = createOnlineReload();
+      const reload = onlineReload.request;
       const observer = new IntersectionObserver(
         ([entry]) => {
           const box = entry.boundingClientRect;
@@ -119,6 +122,7 @@ export function AssemblyMovie({
       fallback = () => {
         fallback = null;
         observer.disconnect();
+        onlineReload.cancel();
         for (const button of actions) button.removeEventListener("click", reload);
         for (const button of buttons) button.disabled = true;
         label("再生");

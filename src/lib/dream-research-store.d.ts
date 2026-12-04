@@ -41,6 +41,11 @@ export function readResearch(
   storage: Pick<Storage, "getItem">,
   cases?: readonly { no: string; paragraphs: readonly string[] }[],
 ): { data: ResearchData; error: string };
+export function readResearchForEdit(
+  storage: Pick<Storage, "getItem">,
+):
+  | { fatal: true; data: ResearchData; error: string }
+  | { fatal: false; data: ResearchData; preserve: (next: ResearchData) => ResearchData };
 export function writeResearch(storage: Pick<Storage, "setItem">, data: ResearchData): boolean;
 export function removeResearchQuote(data: ResearchData, id: string): ResearchData;
 export function createResearchAnchor(

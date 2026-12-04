@@ -6,6 +6,7 @@ import { episodeReadingHistory } from "@/lib/episode-reading-history";
 import { GuardedLink } from "@/components/load-gate";
 import { episodeThumbnail } from "@/lib/thumbnail-images";
 import { dossierImage } from "@/lib/dossier-images";
+import { useImageRecovery } from "@/lib/image-recovery";
 import { castTurn, type CastPair } from "@/lib/cast-side-pairs";
 import { CastTurnCard } from "@/components/turn-card/turn-face";
 import { CastTurnEdge, useTurnGroup } from "@/components/turn-card/turn-edges";
@@ -345,6 +346,8 @@ export function EpisodePage({ no }: { no: string }) {
   const castId = useId();
   const castGroup = useTurnGroup<HTMLUListElement>();
   const mainRef = useRef<HTMLElement>(null);
+  // The cover and the previous/next pictures ask once more after a failed load.
+  useImageRecovery(mainRef, ".ep-hero-art img, .ep-neighbour-art img");
   const router = useRouter();
   const saved = episodeReadingHistory.read(no, router.history.location.state.__TSR_key);
   useEffect(() => router.subscribe("onBeforeNavigate", ({ fromLocation, toLocation }) => {

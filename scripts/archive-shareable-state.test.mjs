@@ -48,7 +48,20 @@ test("the route validates form and pair ids and keeps them in its own URL", () =
     /archive: next === "realm" \? next : undefined,\s*form: undefined,\s*compare: undefined,/,
   );
   // History traversal to another record reopens the frame; its own reports do not.
-  assert.match(route, /if \(!loaded \|\| reportsInFlightRef\.current > 0\) return;/);
+  // After the failure notice the traversal is applied too (no frame to wait for).
+  assert.match(
+    route,
+    /if \(\(!loaded && !archiveLoadFailed\) \|\| reportsInFlightRef\.current > 0\) return;/,
+  );
+  assert.match(
+    route,
+    /\}, \[archiveLoadFailed, loaded, requestedArchive, requestedForm, requestedCompare\]\);/,
+  );
+  // The pre-load watchdog ends at the frame's load: the ready handshake has its own timer.
+  assert.match(
+    route,
+    /loadedFrameTransitionRef\.current = activeTransition;\s*if \(loadWatchdogRef\.current !== null\) window\.clearTimeout\(loadWatchdogRef\.current\);/,
+  );
   assert.match(route, /requestedForm !== known\.form \|\| requestedCompare !== known\.compare/);
 });
 

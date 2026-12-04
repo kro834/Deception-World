@@ -49,8 +49,13 @@ test("special type is small, local, licensed, and loaded on only the two rider r
   assert.ok(total < 12_000, `local subsets are ${total} bytes`);
   // オーバーゼッツ カスタム's mechanical face (2026-10-24): two more subsets.
   let custom = 0;
-  for (const face of ["custom-mech-latin", "custom-mech-jp"]) {
-    const bytes = readFileSync(new URL(`../public/fonts/${face}-20261024.woff2`, import.meta.url));
+  // The kana and kanji subset was re-cut on 2026-12-04 (ノ and the attribute kanji).
+  for (const [face, file] of [
+    ["custom-mech-latin", "custom-mech-latin-20261024"],
+    ["custom-mech-jp", "custom-mech-jp-20261204"],
+  ]) {
+    const bytes = readFileSync(new URL(`../public/fonts/${file}.woff2`, import.meta.url));
+    assert.ok(css.includes(`url("/fonts/${file}.woff2")`), `${file} is the linked file`);
     assert.equal(bytes.subarray(0, 4).toString(), "wOF2");
     custom += bytes.length;
     assert.match(read(`public/fonts/${face}-OFL.txt`), /SIL OPEN FONT LICENSE/);

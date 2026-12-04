@@ -8,6 +8,14 @@ const read = (path) => readFileSync(new URL(`../${path}`, import.meta.url), "utf
 const compile = ts.transpileModule(read("src/components/skip-link.tsx"), {
   compilerOptions: { module: ts.ModuleKind.CommonJS, jsx: ts.JsxEmit.ReactJSX },
 }).outputText;
+// The skip link reads the episode route's own published-number check.
+const episodeMeta = {};
+runInNewContext(
+  ts.transpileModule(read("src/lib/episode-route-meta.ts"), {
+    compilerOptions: { module: ts.ModuleKind.CommonJS },
+  }).outputText,
+  { exports: episodeMeta },
+);
 
 function skipFor(pathname, globals = {}) {
   const exports = {};
@@ -17,6 +25,7 @@ function skipFor(pathname, globals = {}) {
     require(name) {
       if (name === "@tanstack/react-router")
         return { useRouterState: ({ select }) => select({ location: { pathname } }) };
+      if (name === "@/lib/episode-route-meta") return episodeMeta;
       if (name === "react/jsx-runtime")
         return { jsx: (type, props) => ({ type, props }) };
       throw new Error(`Unexpected dependency: ${name}`);
@@ -65,6 +74,19 @@ test("the SSR skip link resolves real, focusable content across affected route l
   assert.equal(skipFor("/"), null);
   assert.equal(skipFor("/gallery-tours").props.href, "#main");
   assert.equal(skipFor("/world/ep/99").props.href, "#main");
+  // Every published episode, not a fixed range, takes the episode heading.
+  for (const { no } of episodeMeta.EPISODE_ROUTE_META) {
+    assert.equal(skipFor(`/world/ep/${no}`).props.href, "#episode-title", no);
+  }
+
+  // The 404 and load-error pages are where "#main" lands for unknown paths.
+  const errorPages = read("src/lib/error-component.tsx").match(/<main\b[^>]*>/g) ?? [];
+  assert.equal(errorPages.length, 2);
+  for (const tag of errorPages) {
+    assert.match(tag, /id="main"/);
+    assert.match(tag, /tabIndex=\{-1\}/);
+    assert.match(tag, /data-skip-native-target/);
+  }
 });
 
 test("native scroll clearance and focus paint only apply to the active fragment", () => {

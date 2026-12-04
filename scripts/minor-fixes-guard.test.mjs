@@ -102,3 +102,57 @@ test("a 404 from the function names its own revalidating Cache-Control", async (
   const found = new Response("ok");
   assert.equal(await middleware(event, () => found), found);
 });
+
+test("an unknown /api/ address answers a small JSON 404, not the page", async () => {
+  const { default: middleware } = await import("../server/middleware/api-not-found.ts");
+  const page = () =>
+    new Response("<!DOCTYPE html><html></html>", {
+      status: 404,
+      headers: { "content-type": "text/html; charset=utf-8", "cache-control": "public" },
+    });
+  for (const method of ["GET", "POST", "DELETE"]) {
+    const event = { url: new URL("https://site.test/api/nope"), req: { method, headers: new Headers() } };
+    const missing = await middleware(event, page);
+    assert.equal(missing.status, 404);
+    assert.equal(missing.headers.get("cache-control"), "no-store");
+    assert.match(missing.headers.get("content-type"), /^application\/json/);
+    assert.deepEqual(await missing.json(), { error: "not_found" });
+  }
+  const head = { url: new URL("https://site.test/api/nope"), req: { method: "HEAD", headers: new Headers() } };
+  assert.equal(await (await middleware(head, page)).text(), "");
+  // A page's 404 and an API route's own 404 stay as they are.
+  const pageEvent = { url: new URL("https://site.test/nope"), req: { method: "GET", headers: new Headers() } };
+  const pageMissing = page();
+  assert.equal(await middleware(pageEvent, () => pageMissing), pageMissing);
+  const own = Response.json({ error: "作品が見つかりませんでした。" }, { status: 404 });
+  const apiEvent = { url: new URL("https://site.test/api/gallery/x"), req: { method: "DELETE", headers: new Headers() } };
+  assert.equal(await middleware(apiEvent, () => own), own);
+});
+
+test("a discussion comment of only invisible characters is empty on both sides", async () => {
+  const { isBlankDiscussionText } = await import("../src/lib/discussion/contract.ts");
+  for (const blank of ["", "  ", "​", "‌‍", "⁠﻿", " ​\n­ "])
+    assert.equal(isBlankDiscussionText(blank), true, JSON.stringify(blank));
+  for (const text of ["a", "​あ", "👍", "👨‍👩"])
+    assert.equal(isBlankDiscussionText(text), false, text);
+  assert.match(read("src/lib/discussion/service.server.ts"), /isBlankDiscussionText\(result\)/);
+  assert.match(read("src/components/discussion/discussion.tsx"), /if \(isBlankDiscussionText\(draft\) \|\| operation\.current\) return;/);
+});
+
+test("the root's always-on parts step aside alone when they throw", () => {
+  const root = read("src/routes/__root.tsx");
+  assert.match(root, /const AppGuards = droppable\(RouteAppGuards\);/);
+  for (const part of [
+    "DialogOpenFlag",
+    "PressFeedback",
+    "DynamicGui",
+    "FxMotion",
+    "RingMotion",
+    "PhraseFit",
+    "ReleaseRemovedPages",
+    "PerfHudGate",
+    "GalleryStickerWarmup",
+  ])
+    assert.match(root, new RegExp(`const ${part} = droppable\\(function ${part}\\(\\)`), part);
+  assert.match(root, /<OptionalPartBoundary>\s*<Part \/>\s*<\/OptionalPartBoundary>/);
+});
