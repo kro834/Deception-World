@@ -71,6 +71,10 @@ export function mountMetaUnitasAssembly(
   // After a failed import, the chunk is fetched afresh (chunk-retry): a failed
   // chunk stays failed under its URL, so a plain retry would only reject again.
   let failed = false;
+  // The module a retry brought: a restart mounts it again; importing afresh
+  // would download the chunk under a new URL each time (the failed URL
+  // rejects again first).
+  let loaded: Awaited<ReturnType<typeof load>> | null = null;
   let dispose: (() => void) | null = null;
   let idleId = 0;
   let idleTimer: ReturnType<typeof setTimeout> | 0 = 0;
@@ -85,9 +89,16 @@ export function mountMetaUnitasAssembly(
   const start = () => {
     if (disposed || dispose || loading || !canStart()) return;
     loading = true;
-    (failed ? importWithRetry(load, { isCancelled: () => disposed }) : load()).then(
+    const retrying = failed;
+    (loaded
+      ? Promise.resolve(loaded)
+      : retrying
+        ? importWithRetry(load, { isCancelled: () => disposed })
+        : load()
+    ).then(
       (module) => {
         loading = false;
+        if (retrying) loaded = module;
         if (disposed || !canStart()) return;
         try {
           dispose = module.mountMetaUnitasAssemblyEngine(host, environment);

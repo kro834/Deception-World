@@ -316,6 +316,10 @@ export function DossierOrbit({
   }, []);
 
   const onKeyDown = (event: KeyboardEvent<HTMLDivElement>) => {
+    // Alt+Arrow is the browser's Back/Forward and Ctrl/Cmd/Shift+Arrow or
+    // Home/End belong to the browser or assistive tech: leave them alone.
+    if (event.defaultPrevented || event.altKey || event.ctrlKey || event.metaKey || event.shiftKey)
+      return;
     const next =
       event.key === "ArrowRight" || event.key === "ArrowDown"
         ? (index + 1) % count

@@ -80,6 +80,10 @@ export function mountIllusionculumAssembly(
   // After a failed import, the chunk is fetched afresh (chunk-retry): a failed
   // chunk stays failed under its URL, so a plain retry would only reject again.
   let failed = false;
+  // The module a retry brought: a restart (a compact page shown again) mounts
+  // it again; importing afresh would download the chunk under a new URL on
+  // every resume (the failed URL rejects again first).
+  let loaded: Awaited<ReturnType<typeof load>> | null = null;
   let warmed = false;
   let dispose: (() => void) | null = null;
   let idleId = 0;
@@ -96,10 +100,14 @@ export function mountIllusionculumAssembly(
   const start = () => {
     if (disposed || dispose || loading || !canStart()) return;
     loading = true;
+    const retrying = failed;
     void Promise.resolve()
-      .then(() => (failed ? importWithRetry(load, { isCancelled: () => disposed }) : load()))
+      .then(
+        () => loaded ?? (retrying ? importWithRetry(load, { isCancelled: () => disposed }) : load()),
+      )
       .then((module) => {
         loading = false;
+        if (retrying) loaded = module;
         if (disposed || !canStart()) return;
         dispose = module.mountIllusionculumAssemblyEngine(host, environment);
       })

@@ -235,6 +235,10 @@ export default function QuickSearchDialog({
     setActive(-1);
     if (listRef.current) listRef.current.scrollTop = 0;
   }, [query]);
+  // The highlight is an index: when the list changes under the same query
+  // (history cleared here or in another tab), it no longer names the option
+  // that was picked, so Enter must not open whatever now sits there.
+  useEffect(() => setActive(-1), [options]);
   const visibleCount = options.filter((option) => option.kind === "result").length;
   const activeOption = query === trimmed && active >= 0 ? options[active] : undefined;
   useEffect(() => {

@@ -1,6 +1,7 @@
 import { Heart, MessageCircle } from "lucide-react";
 import { useEffect, useId, useRef, useState, type FormEvent, type KeyboardEvent } from "react";
 import { createPortal } from "react-dom";
+import { useRouter } from "@tanstack/react-router";
 import { accountReturnLocation } from "@/lib/auth/account-return";
 import { getBearerToken } from "@/lib/auth/client";
 import { acquireViewportScrollLock } from "@/lib/viewport-scroll-lock";
@@ -738,10 +739,14 @@ export function DiscussionDialog({
   title: string;
   anchor: string;
   returnTo?: string;
-  onClose: () => void;
+  /** restoreFocus is false when browser history (Back/Forward) closed it. */
+  onClose: (restoreFocus?: boolean) => void;
 }) {
+  const router = useRouter();
   const dialogRef = useRef<HTMLDialogElement>(null);
   const closeRef = useRef<HTMLButtonElement>(null);
+  const onCloseRef = useRef(onClose);
+  onCloseRef.current = onClose;
   const titleId = useId();
 
   useEffect(() => {
@@ -750,11 +755,26 @@ export function DiscussionDialog({
     const release = acquireViewportScrollLock({ freezeBody: true });
     dialog.showModal();
     closeRef.current?.focus({ preventScroll: true });
+    // The root and an episode page stay mounted across Back/Forward, which
+    // would leave this dialog (and its frozen page offset) over the restored
+    // page. History owns the destination: release the old offset first, keep
+    // its hash, and return no focus to the departed opener.
+    const stopHistory = router.history.subscribe(({ action }) => {
+      if (action.type !== "BACK" && action.type !== "FORWARD" && action.type !== "GO") return;
+      if (!dialog.open) return;
+      const focused = document.activeElement;
+      const hadFocus = focused instanceof Node && dialog.contains(focused);
+      dialog.close();
+      release();
+      if (hadFocus && document.activeElement instanceof HTMLElement) document.activeElement.blur();
+      onCloseRef.current(false);
+    });
     return () => {
+      stopHistory();
       if (dialog.open) dialog.close();
       release();
     };
-  }, []);
+  }, [router]);
 
   const close = () => {
     dialogRef.current?.close();
@@ -889,9 +909,9 @@ export function ImageDiscussion({
           title={title}
           anchor={anchor}
           returnTo={returnTo}
-          onClose={() => {
+          onClose={(restoreFocus = true) => {
             setOpen(false);
-            triggerRef.current?.focus({ preventScroll: true });
+            if (restoreFocus) triggerRef.current?.focus({ preventScroll: true });
           }}
         />
       )}

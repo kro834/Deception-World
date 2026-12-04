@@ -254,27 +254,40 @@ export function mountMetaUnitasAssemblyEngine(
         environment,
       })
     : null;
-  const dispose = mountRexonanceAssembly(
-    runway,
-    {
-      ...metaUnitasAssemblyConfig(),
-      // The page's runway burns into ウルトラ when the selector flips on a
-      // finished frame; the entry (data-form "standard") has no such change.
-      ...(options.eager ? null : { formShift: metaUnitasFormShiftKit }),
-      // The scroll's canvases move by the boost's camera alone (FAR FROM's
-      // round-2 camera rode the shared accents and fought it, frame by frame).
-      ...(director ? null : { accents: farFromStillAccents }),
-      eager: options.eager,
-      progress: director?.progress,
-    },
-    environment,
-  );
-  // The page's scroll suit-up rides the nanite boost (meta-unitas-boost.ts);
-  // the entry (eager) mounts its own from its first frame.
-  const disposeBoost = options.eager ? null : mountMetaUnitasBoost(runway, environment);
+  // A step that throws leaves nothing mounted behind it: the caller reports
+  // the failure and may mount again on the same runway (its retry).
+  let dispose: (() => void) | null = null;
+  let disposeBoost: (() => void) | null = null;
+  try {
+    dispose = mountRexonanceAssembly(
+      runway,
+      {
+        ...metaUnitasAssemblyConfig(),
+        // The page's runway burns into ウルトラ when the selector flips on a
+        // finished frame; the entry (data-form "standard") has no such change.
+        ...(options.eager ? null : { formShift: metaUnitasFormShiftKit }),
+        // The scroll's canvases move by the boost's camera alone (FAR FROM's
+        // round-2 camera rode the shared accents and fought it, frame by frame).
+        ...(director ? null : { accents: farFromStillAccents }),
+        eager: options.eager,
+        progress: director?.progress,
+      },
+      environment,
+    );
+    // The page's scroll suit-up rides the nanite boost (meta-unitas-boost.ts);
+    // the entry (eager) mounts its own from its first frame.
+    disposeBoost = options.eager ? null : mountMetaUnitasBoost(runway, environment);
+  } catch (error) {
+    try {
+      dispose?.();
+    } finally {
+      director?.dispose();
+    }
+    throw error;
+  }
   return () => {
     disposeBoost?.();
-    dispose();
+    dispose?.();
     director?.dispose();
   };
 }

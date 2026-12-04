@@ -909,6 +909,9 @@ function initRail(root) {
   }));
 
   on(root, 'keydown', (e) => {
+    // Alt+Arrow is the browser's Back/Forward and Ctrl/Cmd/Shift+Arrow or
+    // Home/End belong to the browser or assistive tech: leave them alone.
+    if (e.defaultPrevented || e.altKey || e.ctrlKey || e.metaKey || e.shiftKey) return;
     const tab = e.target.closest('button[role="tab"]');
     if (!tab || !root.contains(tab)) return;
     const list = tabs();

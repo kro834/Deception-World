@@ -14,5 +14,8 @@ export const Route = createFileRoute("/riders/$id")({
 
 function RiderRoute() {
   const { id } = Route.useParams();
-  return <RiderPage id={id} />;
+  // The router keeps this route's component mounted when only $id changes.
+  // A new rider is a new file: its reader part, orbit art and dialogs start
+  // over, as they do between the separate character and 六詠 routes.
+  return <RiderPage key={id} id={id} />;
 }

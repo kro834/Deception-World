@@ -1,6 +1,6 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { createServerFn } from "@tanstack/react-start";
-import { useRef, useState, type FormEvent } from "react";
+import { useEffect, useRef, useState, type FormEvent } from "react";
 import loginStyles from "@/styles-account-login.css?url";
 
 const loadRegistration = createServerFn({ method: "GET" }).handler(async () => {
@@ -34,6 +34,17 @@ function StaffRegistration() {
   const [pending, setPending] = useState(false);
   const [registered, setRegistered] = useState(false);
   const [message, setMessage] = useState("");
+  // The disabled field drops its focus to the page; after a failed attempt
+  // (the field is emptied for a fresh code), put the reader back in it.
+  const refocusCode = useRef(false);
+  useEffect(() => {
+    if (pending || !refocusCode.current) return;
+    refocusCode.current = false;
+    const active = document.activeElement;
+    if (!registered && (!active || active === document.body)) {
+      codeInput.current?.focus({ preventScroll: true });
+    }
+  }, [pending, registered]);
 
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -41,6 +52,7 @@ function StaffRegistration() {
     // A pasted code often carries a trailing space; the code itself never does.
     const code = codeInput.current.value.trim();
     codeInput.current.value = "";
+    refocusCode.current = true;
     setPending(true);
     setMessage("");
     try {
