@@ -12,6 +12,13 @@ Subset text: 犭フォームレディックけものへん狂猛狩
 (Yuji Syuku 3.002 has no glyph for 犭, U+72AD, so the subset holds the other
 characters only; checked again against the upstream font on 2026-12-04.)
 
+kemonohen-brush-20261204.woff2: a Modified Version of the file above, under the
+same license (kemonohen-brush-OFL.txt). It adds one glyph, 犭 (U+72AD), cut
+from the radical of the subset's own 狂 (U+72C2), widened 1.25x and centred;
+the version string notes the change. Made with
+scripts/font-subsets/kemonohen-radical.py. The stylesheet links this file; the
+2026-10-18 file stays for pages cached with the earlier sheet.
+
 Subsets delivered by the Google Fonts CSS2 text API on 2026-10-18 with
 display=swap and a modern browser User-Agent. No full font or third-party
 font request is needed by the deployed site. Original name/copyright tables

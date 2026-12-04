@@ -1,5 +1,5 @@
 /* Only the Over-Zeztz and Leddic routes link this sheet. These OFL display
-   subsets total 10.4 kB; body text and controls retain the reading face. */
+   subsets total 10.6 kB; body text and controls retain the reading face. */
 @font-face {
   font-family: "Explom Display";
   src: url("/fonts/explom-display-20261018.woff2") format("woff2");
@@ -10,7 +10,7 @@
 
 @font-face {
   font-family: "Kemonohen Brush";
-  src: url("/fonts/kemonohen-brush-20261018.woff2") format("woff2");
+  src: url("/fonts/kemonohen-brush-20261204.woff2") format("woff2");
   font-style: normal;
   font-weight: 400;
   font-display: swap;
