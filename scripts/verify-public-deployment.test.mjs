@@ -744,7 +744,10 @@ test("new release identity requires shared gallery readiness and preserves artwo
   });
   assert.equal(written.sharedGallery, true);
   for (const path of [...NANITE_FORGE_DELIVERIES, ...TELOBOROS_DELIVERIES])
-    assert.ok(written.assets.some((asset) => asset.path === path), path);
+    assert.ok(
+      written.assets.some((asset) => asset.path === path),
+      path,
+    );
   assert.equal(written.sha, SHA);
   assert.equal(written.artworks, 113);
   assert.ok(written.assets.some((asset) => asset.path === "/gallery/g79-1672.webp"));
@@ -897,6 +900,34 @@ test("shared-gallery gate rejects malformed, unavailable or private public data"
     assert.equal((await sharedGalleryReport(failure)).report.ok, false);
 });
 
+test("shared-gallery gate accepts only matching signed variants and retains legacy fallback", async () => {
+  const collection = galleryCollection();
+  const post = collection.posts[0];
+  const url = (width) =>
+    `https://gallery.supabase.co/storage/v1/object/sign/gallery-images/delivery-v1/${POST_ID}.webp/${width}.webp?token=variant-token`;
+  const small = { width: 288, url: url(288) };
+  const medium = { width: 480, url: url(480) };
+  for (const variants of [undefined, [], [small, medium], [medium]]) {
+    post.variants = variants;
+    assert.equal((await sharedGalleryReport({ collection })).report.ok, true);
+  }
+  for (const variants of [
+    [medium, small],
+    [small, small],
+    [{ ...small, objectPath: "private" }],
+    [{ ...small, width: 200, url: url(200) }],
+    [{ ...small, url: medium.url }],
+    [{ ...small, url: post.url }],
+    [{ ...small, url: url(288).replace("gallery.supabase.co", "other.example") }],
+    [{ ...small, url: url(288).replace(POST_ID, "different-post") }],
+    [{ ...small, url: url(288).split("?")[0] }],
+    null,
+  ]) {
+    post.variants = variants;
+    assert.equal((await sharedGalleryReport({ collection })).report.ok, false);
+  }
+});
+
 test("shared-gallery gate accepts exact 40 MP originals without a 2400px edge cap", async () => {
   const valid = galleryCollection();
   const post = valid.posts[0];
@@ -948,7 +979,12 @@ test("shared-gallery gate accepts all 113 static titles together with the 1000-p
 test("renewal verifies both new routes and exact Blender asset paths with delivered hashes", async () => {
   assert.ok(PUBLIC_SMOKE_ROUTES.includes("/world-map"));
   assert.ok(PUBLIC_SMOKE_ROUTES.includes("/transformation-lab"));
-  const materialNames = ["rexonance.webp", "far-from.webp", "illusionculum.webp", "provenance.json"];
+  const materialNames = [
+    "rexonance.webp",
+    "far-from.webp",
+    "illusionculum.webp",
+    "provenance.json",
+  ];
   const paths = [
     ...materialNames.map((name) => `/nanite-surface-20261031/${name}`),
     ...[...materialNames, "rexonance-clasps.webp"].map((name) => `/nanite-forge-20261118/${name}`),

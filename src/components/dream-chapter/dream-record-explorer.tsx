@@ -1,4 +1,4 @@
-import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useMemo, useRef, useState, type MouseEvent } from "react";
 import {
   DREAM_CAST_ROSTER,
   DREAM_CHARACTERS,
@@ -66,7 +66,14 @@ export function DreamRecordExplorer() {
   const savedViewRef = useRef<HTMLButtonElement>(null);
   const resultCountRef = useRef<HTMLParagraphElement>(null);
   const saveButtons = useRef(new Map<number, HTMLButtonElement>());
-  const pendingFocus = useRef<number | "collection" | "results" | null>(null);
+  const pendingFocus = useRef<number | "collection" | "results" | { title: number } | null>(
+    null,
+  );
+  // A control that removes itself (a condition chip, an empty-state button)
+  // hands keyboard focus to the result count instead of dropping it on the page.
+  const keepKeyboardFocus = (event: MouseEvent<HTMLElement>) => {
+    if (event.detail === 0) pendingFocus.current = "results";
+  };
   useEffect(() => {
     const current = createDreamRecordCollection(DREAM_RECORD_IDS, window);
     collectionRef.current = current;
@@ -122,6 +129,12 @@ export function DreamRecordExplorer() {
     if (target === "results") {
       resultCountRef.current?.focus({ preventScroll: true });
       resultCountRef.current?.scrollIntoView({ block: "start", behavior: "instant" });
+    } else if (typeof target === "object") {
+      saveButtons.current
+        .get(target.title)
+        ?.closest(".dream-record-card")
+        ?.querySelector<HTMLElement>(".dream-record-title-link")
+        ?.focus();
     } else {
       const element = typeof target === "number" ? saveButtons.current.get(target) : null;
       const destination = element ?? savedViewRef.current;
@@ -359,7 +372,10 @@ export function DreamRecordExplorer() {
               <li key={filter.key}>
                 <button
                   type="button"
-                  onClick={() => updateFilter(filter.key, "")}
+                  onClick={(event) => {
+                    keepKeyboardFocus(event);
+                    updateFilter(filter.key, "");
+                  }}
                   aria-label={`${filter.label}「${filter.value}」の条件を外す`}
                 >
                   <span>{filter.label}</span>
@@ -532,7 +548,8 @@ export function DreamRecordExplorer() {
             {savedOnly ? (
               <button
                 type="button"
-                onClick={() => {
+                onClick={(event) => {
+                  keepKeyboardFocus(event);
                   setSavedOnly(false);
                   setVisibleCount(PAGE_SIZE);
                 }}
@@ -542,15 +559,34 @@ export function DreamRecordExplorer() {
             ) : null}
             {hasQuery && hasFacets ? (
               <>
-                <button type="button" onClick={() => updateFilter("query", "")}>
+                <button
+                  type="button"
+                  onClick={(event) => {
+                    keepKeyboardFocus(event);
+                    updateFilter("query", "");
+                  }}
+                >
                   キーワードを外す
                 </button>
-                <button type="button" onClick={clearFacets}>
+                <button
+                  type="button"
+                  onClick={(event) => {
+                    keepKeyboardFocus(event);
+                    clearFacets();
+                  }}
+                >
                   章・人物・舞台を外す
                 </button>
               </>
             ) : null}
-            <button type="button" onClick={clearFilters} disabled={!hasFilters}>
+            <button
+              type="button"
+              onClick={(event) => {
+                keepKeyboardFocus(event);
+                clearFilters();
+              }}
+              disabled={!hasFilters}
+            >
               条件をクリア
             </button>
           </div>
@@ -561,7 +597,14 @@ export function DreamRecordExplorer() {
         <button
           className="dream-record-more"
           type="button"
-          onClick={() => setVisibleCount((count) => Math.min(results.length, count + PAGE_SIZE))}
+          onClick={(event) => {
+            // The last page removes this button: keyboard focus continues on
+            // the first record it added.
+            const first = results[visibleResults.length];
+            if (event.detail === 0 && first && visibleResults.length + PAGE_SIZE >= results.length)
+              pendingFocus.current = { title: first.no };
+            setVisibleCount((count) => Math.min(results.length, count + PAGE_SIZE));
+          }}
         >
           続きを表示（残り{results.length - visibleResults.length}件）
         </button>

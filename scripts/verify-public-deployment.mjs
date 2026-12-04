@@ -4,6 +4,7 @@ import { pathToFileURL } from "node:url";
 import { createHash } from "node:crypto";
 import { execFile } from "node:child_process";
 import { promisify } from "node:util";
+import { galleryVariantPath, galleryVariantWidths } from "../src/lib/gallery-variants.server.ts";
 
 const runFile = promisify(execFile);
 const MAX_GALLERY_IMAGE_PIXELS = 40_000_000;
@@ -171,6 +172,7 @@ function validPublicGalleryCollection(collection, storageOrigin) {
     "width",
     "height",
     "url",
+    "variants",
     "createdAt",
     "deletedAt",
     "canDelete",
@@ -211,6 +213,33 @@ function validPublicGalleryCollection(collection, storageOrigin) {
         !image.searchParams.get("token")
       )
         return false;
+      if (post.variants !== undefined) {
+        const widths = galleryVariantWidths(post.width, post.height);
+        if (!Array.isArray(post.variants) || post.variants.length > widths.length) return false;
+        let previousWidth = 0;
+        const root = "/storage/v1/object/sign/gallery-images/";
+        const objectPath = image.pathname.slice(root.length);
+        for (const variant of post.variants) {
+          if (
+            !object(variant) ||
+            Object.keys(variant).some((key) => key !== "url" && key !== "width") ||
+            typeof variant.url !== "string" ||
+            !widths.includes(variant.width) ||
+            variant.width <= previousWidth
+          )
+            return false;
+          const derivative = new URL(variant.url);
+          if (
+            derivative.origin !== storageOrigin ||
+            derivative.username ||
+            derivative.password ||
+            derivative.pathname !== root + galleryVariantPath(objectPath, variant.width) ||
+            !derivative.searchParams.get("token")
+          )
+            return false;
+          previousWidth = variant.width;
+        }
+      }
     } catch {
       return false;
     }
