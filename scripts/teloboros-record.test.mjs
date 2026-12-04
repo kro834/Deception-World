@@ -181,19 +181,30 @@ test("記録の8章、機構・器官・機動・形態・能力・武装・必�
   assert.match(archiveComponent, /<ul className="teloboros-archive__list"/);
 });
 
-test("『テルサークセイバー』 follows the paragraph that names it, with no words of its own", () => {
-  // Owner 2026-12-04: the picture is the owner's file; its name is its alt.
+test("the owner's weapon pictures follow the line that names them, with no words of their own", () => {
+  // Owner 2026-12-04: the pictures are the owner's files; the alt is the
+  // owner's name, with the mode where the owner names two.
   assert.match(
     archiveComponent,
-    /\{ name: "テルサークセイバー", src: "\/weapon-telsark-saber\.jpeg", width: 2172, height: 457 \}/,
+    /name: "テルサークセイバー",\s*pictures: \[\{ src: "\/weapon-telsark-saber\.jpeg", width: 2172, height: 457, alt: "テルサークセイバー" \}\]/,
   );
+  assert.match(archiveComponent, /name: "ユナイトエッジ・マークⅡ＆Ⅲ（ソード／ランサーモード）"/);
+  for (const [mode, file] of [["ソードモード", "sword"], ["ランサーモード", "lancer"]]) {
+    assert.match(
+      archiveComponent,
+      new RegExp(`src: "/weapon-unite-edge-mk2-3-${file}\\.png",\\s*width: 1536,\\s*height: 1024,\\s*alt: "ユナイトエッジ・マークⅡ＆Ⅲ\\\\u3000${mode}"`),
+    );
+  }
   assert.match(archiveComponent, /text\.includes\(`『\$\{figure\.name\}』`\)/);
-  assert.match(archiveComponent, /alt=\{figure\.name\}/);
+  assert.match(archiveComponent, /<ArchiveFigure text=\{entry\.items\.join\("／"\)\} \/>/);
+  assert.match(archiveComponent, /<ArchiveFigure text=\{group\.lines\[0\]\} \/>/);
+  assert.match(archiveComponent, /alt=\{picture\.alt\}/);
   assert.match(archiveComponent, /loading="lazy"/);
-  const figure = archiveComponent.match(/<figure className="teloboros-archive__figure">[\s\S]*?<\/figure>/)?.[0] ?? "";
-  assert.match(figure, /<img/);
-  assert.doesNotMatch(figure, /figcaption|<span|<small/);
+  for (const figure of archiveComponent.match(/<figure className="teloboros-archive__figure[^"]*">[\s\S]*?<\/figure>/g) ?? []) {
+    assert.doesNotMatch(figure, /figcaption|<small|<p|<b>/);
+  }
   assert.match(archiveStyles, /\.teloboros-archive__figure \{[\s\S]*?aspect-ratio: 2172 \/ 457;/);
+  assert.match(archiveStyles, /\.teloboros-archive__lens \{[\s\S]*?aspect-ratio: 3 \/ 2;/);
 });
 
 test("記録はネット取得に依存せず、紙色と濃いインクで読む", () => {

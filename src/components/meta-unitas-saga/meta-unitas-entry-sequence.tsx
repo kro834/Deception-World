@@ -225,7 +225,7 @@ export function MetaUnitasEntrySequence({
       if (elapsed < end || finishing) {
         // Past the clock without the engine: hold the last beat under the
         // cover (never cut short) until it joins or the watchdog fails.
-        if (!finishing) raf = window.requestAnimationFrame(frame);
+        if (!finishing) raf = window.requestAnimationFrame(tick);
         return;
       }
       finishing = true;
@@ -238,7 +238,18 @@ export function MetaUnitasEntrySequence({
         });
       });
     };
-    raf = window.requestAnimationFrame(frame);
+    // A frame that throws (the engine's scroll listeners run inside it)
+    // must never hold the cover until the watchdog: the entry gives way and
+    // the cover lifts at once (as the S-Quasar entry does).
+    const tick = (now: number) => {
+      try {
+        frame(now);
+      } catch {
+        raf = 0;
+        if (!disposed) playback.fail();
+      }
+    };
+    raf = window.requestAnimationFrame(tick);
     return () => {
       disposed = true;
       if (raf) window.cancelAnimationFrame(raf);

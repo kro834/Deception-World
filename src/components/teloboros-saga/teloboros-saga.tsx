@@ -56,8 +56,13 @@ function Hero({ form, choose }: { form: TeloborosForm; choose: (form: TeloborosF
     if (form === displayed && shownRef.current !== form) {
       shownRef.current = form;
       stars.stop();
+    } else if (form !== displayed && form === leaving && shownRef.current !== form) {
+      // Chosen back while the old picture is still fading out: that <img>
+      // stays mounted and loaded, so no load event will come to show it.
+      show(form);
     }
-  }, [form, displayed, stars]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- `show` reads refs only
+  }, [form, displayed, leaving, stars]);
   // The new form fades in over the old one, which stays under it until then.
   const commit = (key: TeloborosForm, from: TeloborosForm) => {
     if (from !== key) setLeaving(from);
@@ -133,7 +138,13 @@ function Hero({ form, choose }: { form: TeloborosForm; choose: (form: TeloborosF
               <span>100 m</span><strong>{art.sprint}</strong><span>秒</span>
             </div>
           </div>
-          {failed === form && <button className="tb-art-retry" type="button" onClick={() => {
+          {failed === form && <button className="tb-art-retry" type="button" onClick={(event) => {
+            // The retry leaves with the failure: keep a keyboard reader's focus
+            // on the form it retried, not on the page body.
+            if (document.activeElement === event.currentTarget)
+              event.currentTarget.parentElement
+                ?.querySelector<HTMLButtonElement>('.tb-form-pick [aria-pressed="true"]')
+                ?.focus({ preventScroll: true });
             setFailed(null); setAttempt(value => value + 1);
           }}>原画を再読み込み</button>}
           <div className="tb-hero-actions">

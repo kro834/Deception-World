@@ -89,7 +89,9 @@ export function buildLibraryExport(saved: LibrarySaved, searches: readonly strin
     recent: saved.recent.map(({ id, at }) => ({
       id,
       title: byId.get(id)?.title ?? id,
-      openedAt: new Date(at).toISOString(),
+      // Stored times are safe integers, which reach past Date's range; such a
+      // time must not stop the whole export (toISOString would throw).
+      openedAt: Number.isNaN(new Date(at).getTime()) ? null : new Date(at).toISOString(),
     })),
     searches: [...searches],
   };

@@ -416,6 +416,9 @@ export function SuitNanites({ onReady }: { onReady: (rich: boolean) => void }) {
         });
         const sheet = moteSheet(atlas);
         if (!atlasWork || !source || !sheet || !settled || !flight) {
+          // The field's chunk is still on its way (nothing is made yet): it
+          // must not build its WebGL layer into a box emptied here.
+          fieldDone = true;
           box.replaceChildren();
           return;
         }

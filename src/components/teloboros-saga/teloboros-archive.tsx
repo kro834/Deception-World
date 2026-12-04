@@ -36,13 +36,75 @@ const SPECS_TITLE = "性能比較";
 const SPEED_ROW = TELOBOROS_SPEC_ROWS.find((row) => row.ultra !== null && /s／/.test(row.normal));
 const ARCHIVE_TITLE = "設定資料";
 
-// The owner's pictures in the record (2026-12-04): each follows the paragraph
-// that names it, as the owner named it. The picture is the owner's file as
-// supplied; the name is its alt, and nothing is written beside it.
-const ARCHIVE_FIGURES = [
-  { name: "テルサークセイバー", src: "/weapon-telsark-saber.jpeg", width: 2172, height: 457 },
-] as const;
+// The owner's pictures in the record (2026-12-04): each follows the line that
+// names it, as the owner named it. The pictures are the owner's files as
+// supplied; the alt is the owner's name (with the mode, where the owner names
+// two), and nothing is written beside them.
+type ArchivePicture = { src: string; width: number; height: number; alt: string };
+const ARCHIVE_FIGURES: readonly { name: string; pictures: readonly ArchivePicture[] }[] = [
+  {
+    name: "テルサークセイバー",
+    pictures: [{ src: "/weapon-telsark-saber.jpeg", width: 2172, height: 457, alt: "テルサークセイバー" }],
+  },
+  {
+    name: "ユナイトエッジ・マークⅡ＆Ⅲ（ソード／ランサーモード）",
+    pictures: [
+      {
+        src: "/weapon-unite-edge-mk2-3-sword.png",
+        width: 1536,
+        height: 1024,
+        alt: "ユナイトエッジ・マークⅡ＆Ⅲ\u3000ソードモード",
+      },
+      {
+        src: "/weapon-unite-edge-mk2-3-lancer.png",
+        width: 1536,
+        height: 1024,
+        alt: "ユナイトエッジ・マークⅡ＆Ⅲ\u3000ランサーモード",
+      },
+    ],
+  },
+];
 const figureFor = (text: string) => ARCHIVE_FIGURES.find((figure) => text.includes(`『${figure.name}』`));
+
+function ArchivePictureImage({ picture }: { picture: ArchivePicture }) {
+  return (
+    <img
+      src={picture.src}
+      {...dossierImage(picture.src)}
+      alt={picture.alt}
+      width={picture.width}
+      height={picture.height}
+      loading="lazy"
+      decoding="async"
+    />
+  );
+}
+
+// One picture is a slice of the disk on its own; the two modes of one weapon
+// share one figure: a single slice across both on wider screens, a slice each
+// when they stack on phones (styles-teloboros-archive.css).
+function ArchiveFigure({ text }: { text: string }) {
+  const figure = figureFor(text);
+  if (!figure) return null;
+  if (figure.pictures.length === 1) {
+    return (
+      <figure className="teloboros-archive__figure">
+        <ArchivePictureImage picture={figure.pictures[0]} />
+      </figure>
+    );
+  }
+  return (
+    <figure className="teloboros-archive__figure is-pair">
+      <span className="teloboros-archive__pair">
+        {figure.pictures.map((picture) => (
+          <span className="teloboros-archive__lens" key={picture.src}>
+            <ArchivePictureImage picture={picture} />
+          </span>
+        ))}
+      </span>
+    </figure>
+  );
+}
 
 export function TeloborosSpecs({ form }: { form: TeloborosForm }) {
   return (
@@ -174,7 +236,10 @@ export function TeloborosArchive() {
                 <div className="teloboros-archive__entry" key={`${section.id}-${index}`}>
                   {entry.title ? <h4>{entry.title}</h4> : null}
                   {entry.items ? (
-                    <p className="teloboros-archive__items">{entry.items.join("／")}</p>
+                    <>
+                      <p className="teloboros-archive__items">{entry.items.join("／")}</p>
+                      <ArchiveFigure text={entry.items.join("／")} />
+                    </>
                   ) : null}
                   {entry.calls.map((call) => (
                     <p className="teloboros-archive__call" key={call}>
@@ -191,22 +256,7 @@ export function TeloborosArchive() {
                     ) : (
                       <Fragment key={`${section.id}-${index}-${groupIndex}`}>
                         <p>{group.lines[0]}</p>
-                        {(() => {
-                          const figure = figureFor(group.lines[0]);
-                          return figure ? (
-                            <figure className="teloboros-archive__figure">
-                              <img
-                                src={figure.src}
-                                {...dossierImage(figure.src)}
-                                alt={figure.name}
-                                width={figure.width}
-                                height={figure.height}
-                                loading="lazy"
-                                decoding="async"
-                              />
-                            </figure>
-                          ) : null;
-                        })()}
+                        <ArchiveFigure text={group.lines[0]} />
                       </Fragment>
                     ),
                   )}

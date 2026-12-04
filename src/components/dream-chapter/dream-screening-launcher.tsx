@@ -3,6 +3,7 @@ import { createPortal } from "react-dom";
 import { useRouter } from "@tanstack/react-router";
 import type { DreamScreeningRoom } from "./dream-screening-room";
 import { prepareScreeningStyle } from "./dream-screening-style";
+import { importWithRetry } from "@/lib/chunk-retry.js";
 
 type ScreeningRoom = typeof DreamScreeningRoom;
 
@@ -54,8 +55,12 @@ export function DreamScreeningLauncher({
     setLoading(true);
     setFailed(false);
     try {
+      // A failed chunk stays failed under its URL, so a plain import() on
+      // the next press would only reject again: fetch it afresh instead.
       const [module] = await Promise.all([
-        import("./dream-screening-room"),
+        importWithRetry(() => import("./dream-screening-room"), {
+          isCancelled: () => request !== generation.current,
+        }),
         prepareScreeningStyle(),
       ]);
       if (request !== generation.current) return;

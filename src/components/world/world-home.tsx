@@ -1,7 +1,7 @@
 import { forwardRef, memo, useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { startTransition } from "react";
 import { animateSelectionArrival } from "@/lib/selection-arrival.js";
-import { useRouterState } from "@tanstack/react-router";
+import { useRouter, useRouterState } from "@tanstack/react-router";
 import { bootLiquidGlassAfterPaint, scheduleLiquidGlassBoot } from "@/lib/liquid/boot-after-paint";
 import { MANAGER_ASSETS, WORLD_ENTER_ASSETS } from "@/lib/asset-loader";
 import { GuardedLink, useLoadGate } from "@/components/load-gate";
@@ -12,6 +12,7 @@ import { RELATED_NAV, RIDER_NAV, NameText } from "./dossier-nav";
 import { SlideOpenControl } from "./slide-open-control";
 import { UiVectorIcon } from "./ui-vector-icon";
 import { resetPickupScroll, settlePickupScroll } from "./pickup-scroll-reset";
+import { scrollDossierPickup } from "./dossier-pickup-keyboard";
 import { captureRiderReturn, readRiderReturn, restoreRiderControl } from "./rider-return-state";
 import { mountFilmMotion } from "@/lib/film-motion";
 import { FilmTextScan } from "@/components/cinematic/film-text-scan";
@@ -683,6 +684,14 @@ function bindRail(el: HTMLElement | null, onIndex: (i: number) => void) {
   return () => el.removeEventListener("railselect", handler);
 }
 
+// The archive's return anchors, in the order of its tabs.
+const MANAGER_ARCHIVE_HASHES = [
+  "manager-archive",
+  "manager-archive-unmanaged",
+  "manager-archive-other",
+  "manager-archive-dogs",
+];
+
 function syncRail(rail: HTMLElement | null, index: number) {
   if (!rail || rail.dataset.liquidDragging === "true") return;
   rail.querySelectorAll<HTMLElement>('button[role="tab"]').forEach((tab, i) => {
@@ -1058,6 +1067,7 @@ function openingHandoffHolds() {
 export function WorldHome() {
   useWorldMode();
   const { go, notifyOpeningDestination } = useLoadGate();
+  const router = useRouter();
   const locationHash = useRouterState({ select: (state) => state.location.hash });
   const shellRef = useRef<HTMLDivElement>(null);
   const openingBrandRef = useRef<HTMLAnchorElement>(null);
@@ -1205,6 +1215,29 @@ export function WorldHome() {
       window.removeEventListener("pageshow", onPageShow);
     };
   }, [cancelPosterShuffle, goPoster, locationHash]);
+
+  // The side menu's 六詠 row, the manager files' return links and the guides
+  // land on #manager-archive: that is the 六詠 classification, even when
+  // another tab was showing.
+  useLayoutEffect(() => {
+    if (locationHash !== "manager-archive") return;
+    setManagerTab(0);
+    syncRail(managerRail.current, 0);
+  }, [locationHash]);
+
+  // A same-href load (the menu row tapped again after switching tabs) keeps
+  // the hash, so the hash effects never hear it; the router still does.
+  useEffect(
+    () =>
+      router.subscribe("onBeforeNavigate", ({ toLocation }) => {
+        if (toLocation.pathname !== "/world") return;
+        const index = MANAGER_ARCHIVE_HASHES.indexOf(toLocation.hash.replace(/^#/, ""));
+        if (index < 0) return;
+        setManagerTab(index);
+        syncRail(managerRail.current, index);
+      }),
+    [router],
+  );
 
   useLayoutEffect(() => {
     if (locationHash !== "manager-archive-other") return;
@@ -3086,8 +3119,16 @@ export function WorldHome() {
         className="episode-pickup-dialog"
         tabIndex={-1}
         aria-labelledby="episode-pickup-title"
+        onKeyDown={(event) => {
+          if (!scrollDossierPickup(event, ".episode-pickup-panel")) return;
+          cancelEpisodePickupScrollReset.current?.();
+          cancelEpisodePickupScrollReset.current = null;
+        }}
         onClose={() => {
           const dialog = episodePickupDialogRef.current;
+          // Native close is queued. A previous close must not clear the
+          // episode that has been opened again in the meantime.
+          if (dialog?.open) return;
           if (dialog) resetPickupScroll(dialog, [".episode-pickup-panel"]);
           setEpisodePickup(null);
           if (!episodePickupOpenedByKeyboard.current) {
@@ -3193,6 +3234,11 @@ export function WorldHome() {
         className="world-column-dialog"
         tabIndex={-1}
         aria-labelledby="world-column-pickup-title"
+        onKeyDown={(event) => {
+          if (!scrollDossierPickup(event, ".world-column-dialog-card")) return;
+          cancelColumnPickupScrollReset.current?.();
+          cancelColumnPickupScrollReset.current = null;
+        }}
         onClose={() => {
           const dialog = pickupDialogRef.current;
           // Native close is queued. A previous close must not clear the

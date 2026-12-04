@@ -1,3 +1,13 @@
+    };
+    grid.addEventListener("touchstart", startTouch, { passive: true });
+    grid.addEventListener("touchend", endTouch, { passive: true });
+    grid.addEventListener("touchcancel", endTouch, { passive: true });
+    grid.addEventListener("pointerdown", releaseProgrammaticScroll, { passive: true });
+    grid.addEventListener("wheel", releaseProgrammaticScroll, { passive: true });
+    grid.addEventListener("scroll", onScroll, { passive: true });
+    grid.addEventListener("scrollend", settleScroll);
+    return () => {
+      if (frame) cancelAnimationFrame(frame);
       window.clearTimeout(settleTimer);
       grid.removeEventListener("touchstart", startTouch);
       grid.removeEventListener("touchend", endTouch);
@@ -545,5 +555,3 @@
                   aria-label="表示中のポスター"
                   aria-live={locked || posterControlsFocused ? "polite" : "off"}
                   aria-atomic="true"
-                  aria-busy={shuffling || posterResetting}
-                >

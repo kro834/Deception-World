@@ -9,6 +9,9 @@ test("coerces primitive query values and rejects arrays and objects", () => {
   assert.equal(validateSearchState({ q: ["invalid"] }).q, undefined);
   assert.equal(validateSearchState({ q: { text: "invalid" } }).q, undefined);
   assert.equal(validateSearchState({ q: "x".repeat(130) }).q, "x".repeat(120));
+  // The cut never leaves half of a surrogate pair (it would come back as U+FFFD).
+  assert.equal(validateSearchState({ q: `${"x".repeat(119)}𠮷` }).q, "x".repeat(119));
+  assert.equal(validateSearchState({ q: `${"x".repeat(118)}𠮷y` }).q, `${"x".repeat(118)}𠮷`);
 });
 
 test("keeps only recognized categories and lets the page default unknown values to all", () => {

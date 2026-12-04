@@ -81,7 +81,10 @@ async function api<T>(
   } catch (failure) {
     if (request.signal.aborted && !signal?.aborted)
       throw new DiscussionApiError(408, "通信に失敗しました。");
-    throw failure;
+    // An offline fetch or an unreadable body must not show the browser's own
+    // English message ("Failed to fetch", a JSON parser error) to the reader.
+    if (failure instanceof DiscussionApiError || signal?.aborted) throw failure;
+    throw new DiscussionApiError(0, "通信に失敗しました。");
   } finally {
     window.clearTimeout(timer);
     signal?.removeEventListener("abort", abort);
@@ -129,6 +132,7 @@ function DiscussionContent({
   const moreButton = useRef<HTMLButtonElement>(null);
   const commentsList = useRef<HTMLOListElement>(null);
   const finalPageFocus = useRef<number | null>(null);
+  const editorFocus = useRef<{ id: string; index: number } | null>(null);
   const viewerRetryButton = useRef<HTMLButtonElement>(null);
   const accountLink = useRef<HTMLAnchorElement>(null);
   const restoreAccountFocus = useRef(false);
@@ -147,6 +151,20 @@ function DiscussionContent({
     const next = list.children.item(firstAdded) ?? list.lastElementChild;
     if (next instanceof HTMLElement) next.focus({ preventScroll: true });
   }, [discussion]);
+
+  useEffect(() => {
+    const closed = editorFocus.current;
+    const list = commentsList.current;
+    if (!closed || editor || busy) return;
+    editorFocus.current = null;
+    // The closed editor took its focused control with it (or the comment
+    // itself went): land on that comment, or the one now in its place.
+    const active = document.activeElement;
+    if (!list || (active !== document.body && active !== list.closest("dialog"))) return;
+    const at = discussion?.comments.findIndex(({ id }) => id === closed.id) ?? -1;
+    const next = list.children.item(at >= 0 ? at : closed.index) ?? list.lastElementChild;
+    if (next instanceof HTMLElement) next.focus({ preventScroll: true });
+  }, [editor, busy, discussion]);
 
   useEffect(() => {
     if (!viewer || !restoreAccountFocus.current) return;
@@ -212,6 +230,13 @@ function DiscussionContent({
       });
     return () => request.abort();
   }, [target, discussion, viewerRetry]);
+
+  const closeEditorFocus = (id: string) => {
+    editorFocus.current = {
+      id,
+      index: discussion?.comments.findIndex((comment) => comment.id === id) ?? -1,
+    };
+  };
 
   const retryViewer = () => {
     if (viewerRetrying) return;
@@ -298,6 +323,8 @@ function DiscussionContent({
     void run(async (signal) => {
       const result = await api<DiscussionMutationResult>(target, {}, change, signal);
       setNotice(message);
+      if (change.action === "edit" || change.action === "delete" || change.action === "report")
+        closeEditorFocus(change.commentId);
       setEditor(null);
       if (change.action === "post") {
         setDraft("");
@@ -553,7 +580,14 @@ function DiscussionContent({
                               ]
                             }
                           </button>
-                          <button type="button" disabled={busy} onClick={() => setEditor(null)}>
+                          <button
+                            type="button"
+                            disabled={busy}
+                            onClick={() => {
+                              closeEditorFocus(comment.id);
+                              setEditor(null);
+                            }}
+                          >
                             キャンセル
                           </button>
                         </div>
@@ -739,13 +773,25 @@ export function DiscussionDialog({
       ),
     );
     if (!controls.length) return;
-    const active = controls.indexOf(document.activeElement as HTMLElement);
-    const next =
+    const focused = document.activeElement;
+    const active = controls.indexOf(focused as HTMLElement);
+    let next =
       active < 0
         ? event.shiftKey
           ? controls.at(-1)
           : controls[0]
         : controls[(active + (event.shiftKey ? -1 : 1) + controls.length) % controls.length];
+    // Focus inside the dialog on something that is not one of the controls
+    // (a comment, which takes focus after an edit) moves on from where it
+    // is, as the browser's own order would: the next control after it, or
+    // the last one before it (wrapping round).
+    if (active < 0 && focused && focused !== event.currentTarget && event.currentTarget.contains(focused)) {
+      const after = controls.findIndex(
+        (control) => focused.compareDocumentPosition(control) & Node.DOCUMENT_POSITION_FOLLOWING,
+      );
+      const at = after < 0 ? controls.length : after;
+      next = event.shiftKey ? (controls[at - 1] ?? controls.at(-1)) : (controls[at] ?? controls[0]);
+    }
     event.preventDefault();
     next?.focus();
   };

@@ -31,7 +31,9 @@ function load(path, dependencies = {}, globals = {}) {
         ? dependencies[name]
         : name === "three"
           ? three
-          : require(name),
+          : name === "@/lib/chunk-retry.js"
+            ? { importWithRetry: (loadChunk) => loadChunk() }
+            : require(name),
     ...globals,
   });
   vm.runInContext(compiled(path), context, { filename: path });

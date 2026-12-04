@@ -433,7 +433,9 @@ export function mountRexonanceChoreography(page, environment = globalThis) {
   };
 
   const prepare = () => {
-    if (disposed) return;
+    // (Reduced motion or economy turned on while the faces loaded: settleAll
+    // already ran, and nothing is armed or played after it.)
+    if (disposed || media.matches || root.dataset.worldEffects === "economy") return;
     const { calls, titles } = split();
     for (const { node, boxes } of calls) {
       const by = node.dataset.rxkSplit;

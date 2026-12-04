@@ -49,6 +49,8 @@ const assets = [
   "weapon-axis-raker-mark-vii-arcs.jpeg",
   "weapon-axis-raker-mark-vii-launcher.jpeg",
   "weapon-unite-edge-lancer.jpeg",
+  "weapon-unite-edge-mk2-3-sword.png",
+  "weapon-unite-edge-mk2-3-lancer.png",
   "weapon-telsark-saber.jpeg",
 ];
 
@@ -83,20 +85,42 @@ test("all supplied Rexonance and linked-armament assets are present and mapped",
     "アクシスレイカー・マークⅦ　アークスモード",
     "アクシスレイカー・マークⅦ　ランチャーモード",
     "ユナイトエッジ　ランサーモード",
+    "ユナイトエッジ・マークⅡ＆Ⅲ　ソードモード",
+    "ユナイトエッジ・マークⅡ＆Ⅲ　ランサーモード",
     "テルサークセイバー",
   ]) {
     assert.ok(riderPage.includes(label), label);
   }
 });
 
-test("the テルサークセイバー entry is the sixth, carries no EN label, and the gallery renders a label only when given", () => {
+test("ユナイトエッジ・マークⅡ＆Ⅲ sword and lancer modes follow ユナイトエッジ, with no EN label", () => {
+  const order = [
+    "weapon-unite-edge-lancer.jpeg",
+    "weapon-unite-edge-mk2-3-sword.png",
+    "weapon-unite-edge-mk2-3-lancer.png",
+    "weapon-telsark-saber.jpeg",
+  ].map((asset) => riderPage.indexOf(asset));
+  assert.deepEqual(order, [...order].sort((a, b) => a - b));
+  assert.ok(order.every((index) => index > 0));
+  for (const [asset, name] of [
+    ["weapon-unite-edge-mk2-3-sword.png", "ユナイトエッジ・マークⅡ＆Ⅲ　ソードモード"],
+    ["weapon-unite-edge-mk2-3-lancer.png", "ユナイトエッジ・マークⅡ＆Ⅲ　ランサーモード"],
+  ]) {
+    const entry = riderPage.match(new RegExp(`\\{[^{}]*${asset.replace(".", "\\.")}[^{}]*\\}`, "u"))?.[0] ?? "";
+    assert.ok(entry.includes(`name: "${name}"`), name);
+    assert.doesNotMatch(entry, /label:/);
+  }
+  assert.match(riderPage, /weapon-unite-edge-lancer\.jpeg[\s\S]*?label: "UNITE EDGE \/ LANCER MODE",\s*wide: true/);
+});
+
+test("the テルサークセイバー entry is the eighth and last, carries no EN label, and the gallery renders a label only when given", () => {
   const saber = riderPage.match(/\{[^{}]*weapon-telsark-saber\.jpeg[^{}]*\}/u)?.[0] ?? "";
   assert.match(saber, /name: "テルサークセイバー"/);
   assert.match(saber, /strip: true/);
   assert.doesNotMatch(saber, /label:/);
   assert.ok(
-    riderPage.indexOf("weapon-unite-edge-lancer.jpeg") < riderPage.indexOf("weapon-telsark-saber.jpeg"),
-    "the saber follows the five siblings",
+    riderPage.indexOf("weapon-unite-edge-mk2-3-lancer.png") < riderPage.indexOf("weapon-telsark-saber.jpeg"),
+    "the saber follows the seven others",
   );
   for (const source of [riderPage, pickup]) {
     assert.match(source, /label\?: string/);

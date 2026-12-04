@@ -42,7 +42,7 @@ type RiderDossierForm = {
   abilities?: { name: string; body: string; group?: string; tone?: string }[];
   arsenal?: { name: string; body: string }[];
   finishers?: { name: string; body: string }[];
-  weaponGallery?: { img: string; pos?: string; name: string; label?: string; strip?: boolean }[];
+  weaponGallery?: { img: string; pos?: string; name: string; label?: string; wide?: boolean; strip?: boolean }[];
 };
 
 type RiderDossier = {
@@ -295,6 +295,18 @@ export const RIDER_DOSSIERS: RiderDossier[] = [
             pos: "50% 50%",
             name: "ユナイトエッジ　ランサーモード",
             label: "UNITE EDGE / LANCER MODE",
+            wide: true,
+          },
+          {
+            // The owner's own pictures and names (2026-12-04). No EN label.
+            img: "/weapon-unite-edge-mk2-3-sword.png",
+            pos: "50% 50%",
+            name: "ユナイトエッジ・マークⅡ＆Ⅲ　ソードモード",
+          },
+          {
+            img: "/weapon-unite-edge-mk2-3-lancer.png",
+            pos: "50% 50%",
+            name: "ユナイトエッジ・マークⅡ＆Ⅲ　ランサーモード",
           },
           {
             // The owner's own picture and name (2026-12-04): a panorama, so it
