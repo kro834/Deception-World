@@ -153,6 +153,57 @@ export function alignWordPortalReturn(
   return stop;
 }
 
+/**
+ * After a keyboard go to an entry (a place's or a term's on /world, the
+ * archive's switcher), focus that entry once the route has settled and it
+ * can take focus, as a go within the page already does: across pages the
+ * route's own focus can land on the page's heading while the entry is not
+ * drawn yet, or on the body while the archive's switcher is still inert
+ * (behaviour review 2026-12-04, finding 2). Frame by frame for up to 4 s,
+ * until focus has held for a few frames; any input from the reader stops it.
+ */
+export function focusWordPortalArrival(hash: string): () => void {
+  const root = document.documentElement;
+  const started = performance.now();
+  let frame = 0;
+  let held = 0;
+  let stopped = false;
+  const stop = () => {
+    if (stopped) return;
+    stopped = true;
+    window.cancelAnimationFrame(frame);
+    for (const type of TAKE_OVER) document.removeEventListener(type, stop, true);
+    document.removeEventListener("keydown", stop, true);
+  };
+  for (const type of TAKE_OVER)
+    document.addEventListener(type, stop, { capture: true, passive: true });
+  document.addEventListener("keydown", stop, true);
+  const step = () => {
+    frame = 0;
+    if (stopped) return;
+    if (performance.now() - started > 4000) return stop();
+    frame = window.requestAnimationFrame(step);
+    if (root.hasAttribute("data-loading") || root.hasAttribute("data-route-scroll-settling"))
+      return;
+    const entry = document.getElementById(hash);
+    if (!entry || entry.closest("[inert]") || !entry.getClientRects().length) return;
+    const active = document.activeElement;
+    if (active && entry.contains(active)) {
+      if ((held += 1) >= 6) stop();
+      return;
+    }
+    held = 0;
+    if (!entry.matches("a[href],button,input,select,textarea,summary,[tabindex]")) {
+      // Focusable for this arrival only (as the site's own route focus).
+      entry.tabIndex = -1;
+      entry.addEventListener("blur", () => entry.removeAttribute("tabindex"), { once: true });
+    }
+    entry.focus({ preventScroll: true });
+  };
+  frame = window.requestAnimationFrame(step);
+  return stop;
+}
+
 // ---- where the ring sits on the record ----
 /** The record's own orbit of parts (the dossier's nav round the figure). */
 const SEAT_ORBIT = "main > .dossier-orbit";
@@ -231,6 +282,8 @@ function archiveSeat(): WordPortalSeat | null {
   // The next control on the bar's row to the switcher's right (the site menu).
   let end = Math.min(b.right, window.innerWidth);
   for (const el of document.querySelectorAll("button, a[href]")) {
+    // The ring pinned here is a button too: it is not the next control.
+    if (el.closest(".wp-return")) continue;
     const r = el.getBoundingClientRect();
     if (r.width && r.top < b.bottom && r.bottom > b.top && r.left >= switcher.right - 1)
       end = Math.min(end, r.left);
@@ -424,8 +477,7 @@ export function wordPortalLowestClear(
 ): number | null {
   const right = left + width;
   const near = avoid.filter((box) => box.left - gap < right && box.right + gap > left);
-  const clear = (at: number) =>
-    !near.some((box) => box.top - gap < at + height && box.bottom + gap > at);
+  const clear = (at: number) => wordPortalClearAt(left, at, width, height, near, gap);
   // The ring rests either where it is or with its foot just above a box.
   const spots = [top, ...near.map((box) => box.top - gap - height)]
     .filter((at) => at <= top && at >= floor)
@@ -433,19 +485,44 @@ export function wordPortalLowestClear(
   return spots.find(clear) ?? null;
 }
 
+/** True where a box `width` by `height` at `left`, `at` keeps `gap` off every box. Pure. */
+export function wordPortalClearAt(
+  left: number,
+  at: number,
+  width: number,
+  height: number,
+  avoid: readonly WordPortalBox[],
+  gap: number,
+): boolean {
+  return !avoid.some(
+    (box) =>
+      box.left - gap < left + width &&
+      box.right + gap > left &&
+      box.top - gap < at + height &&
+      box.bottom + gap > at,
+  );
+}
+
+/** A spot the ring holds while no box comes this close (review 2026-12-04:
+ * it re-placed, and replayed its entrance, on every report). */
+const HOLD_GAP = 2;
+
 /** The page's own controls a ring could hide (pressable where they are drawn). */
 const PAGE_CONTROLS =
   "button, a[href], input, select, textarea, summary, [role='button'], [role='tab']";
 
 /**
- * How far the corner ring rises on the form archive: 0 where its corner is
- * clear (or where no spot is), else up to the lowest clear spot above it.
- * `reported` are the frame's boxes in its own viewport. One read, at rest.
+ * How far the corner ring rises on the form archive. It keeps its `current`
+ * rise while no reported box or page control comes within 2 px of it; else
+ * it takes the lowest clear spot from the corner up (8 px clear), or the
+ * corner where no spot is. `reported` are the frame's boxes in its own
+ * viewport. One read, at rest.
  */
 export function wordPortalArchiveLift(
   ring: HTMLElement,
   frame: HTMLIFrameElement,
   reported: readonly WordPortalBox[],
+  current = 0,
 ): number {
   const bar = document.querySelector(".form-archive-page .form-archive-toolbar");
   if (!bar) return 0;
@@ -485,6 +562,9 @@ export function wordPortalArchiveLift(
       .find((element) => element !== ring && !ring.contains(element));
     if (hit && (hit === control || control.contains(hit))) avoid.push(r);
   }
+  const held = top - current;
+  if (held >= floor && wordPortalClearAt(left, held, width, height, avoid, HOLD_GAP))
+    return current;
   const spot = wordPortalLowestClear(left, top, width, height, floor, avoid);
   return spot === null ? 0 : top - spot;
 }

@@ -330,7 +330,7 @@ test("on the form archive the corner ring dims over the frame and keeps off what
   const host = read("src/components/portal/word-portal-host.tsx");
   const reader = host.slice(
     host.indexOf("let asked = false;"),
-    host.indexOf("const placed = useRef(lift)"),
+    host.indexOf("// In the corner the ring can rest over the record's words"),
   );
   assert.match(reader, /event\.source !== frame\.contentWindow/);
   assert.match(reader, /window\.removeEventListener\("message", onReport\);/);
@@ -1283,4 +1283,130 @@ test("b6: the dossiers render through WordPortalText with their own top bar's la
   assert.match(dante, /wordPortalDossierFrom\("\/characters\/dante", "ダンテ／ヴァルグの資料"\)/);
   // /riders/* (one shared renderer, read by idea 5's generator) is not a host.
   assert.doesNotMatch(read("src/components/world/rider-page.tsx"), /WordPortal/);
+});
+
+test("the archive's corner ring holds its place, and a move is a glide, not an entrance", async () => {
+  // Behaviour review 2026-12-04, finding 1: it re-placed on every report and
+  // replayed its entrance each time.
+  const { wordPortalClearAt } = await import("../src/lib/word-portal-return.ts");
+  const box = (left, top, right, bottom) => ({ left, top, right, bottom });
+  // A 56 px ring at x 12, y 700: a box 3 px below its foot leaves it be; 1 px does not.
+  assert.equal(wordPortalClearAt(12, 700, 56, 56, [box(20, 759, 90, 780)], 2), true);
+  assert.equal(wordPortalClearAt(12, 700, 56, 56, [box(20, 757, 90, 780)], 2), false);
+  assert.equal(wordPortalClearAt(12, 700, 56, 56, [box(80, 700, 200, 756)], 2), true);
+  const ring = read("src/lib/word-portal-return.ts");
+  assert.match(ring, /const HOLD_GAP = 2;/);
+  assert.match(
+    ring,
+    /const held = top - current;\s*if \(held >= floor && wordPortalClearAt\(left, held, width, height, avoid, HOLD_GAP\)\)\s*return current;/,
+  );
+  const host = read("src/components/portal/word-portal-host.tsx");
+  assert.match(host, /wordPortalArchiveLift\(el, frame, reported, lifted\.current\)/);
+  // The dock's second request follows a change of the reported boxes, not a move.
+  assert.match(host, /const changed = boxes !== lastBoxes;/);
+  // The entrance is never replayed from script.
+  assert.doesNotMatch(host, /ring-pop-in|getAnimations\(\)[\s\S]{0,80}\.play\(\)/);
+  // The glide: translate only, in the full-motion block, the zeus button's glide.
+  const sheet = read("src/styles-word-portal.css");
+  const motion =
+    /@media \(prefers-reduced-motion: no-preference\) \{\s*html:not\(\[data-world-effects="economy"\]\) \.wp-return \{([^}]*)\}/.exec(
+      sheet,
+    )?.[1];
+  assert.ok(motion?.includes("translate 0.22s cubic-bezier(0.16, 1, 0.32, 1)"), "the ring's glide");
+  assert.match(
+    read("src/styles-chrome-elevation.css"),
+    /\.zeus-button\[data-relocating="true"\] \{\s*transition: translate 0\.22s cubic-bezier\(0\.16, 1, 0\.32, 1\);/,
+  );
+  assert.equal(
+    sheet.match(/\.wp-return[^{]*\{[^}]*translate [\d.]+s/g)?.length,
+    1,
+    "no glide outside that block",
+  );
+});
+
+test("the archive's toolbar seat does not count the ring pinned in it", async () => {
+  // Code review 2026-12-04, finding 1 (review-code/seat-flip.mjs): each re-measure
+  // found the pinned ring as "the next control" and sent it to the corner.
+  const { wordPortalSeat } = await import("../src/lib/word-portal-return.ts");
+  const rect = (left, top, width, height) => ({
+    left,
+    top,
+    width,
+    height,
+    right: left + width,
+    bottom: top + height,
+  });
+  const saved = { window: globalThis.window, document: globalThis.document };
+  try {
+    for (const [W, size] of [
+      [390, 44],
+      [412, 56],
+    ]) {
+      const bar = { getClientRects: () => [1], getBoundingClientRect: () => rect(0, 0, W, 64) };
+      const switcher = { getBoundingClientRect: () => rect(12, 10, 220, 44) };
+      const menu = {
+        closest: () => null,
+        getBoundingClientRect: () => rect(232 + 57 + (W - 390), 10, 44, 44),
+      };
+      bar.querySelector = (sel) => (sel === ".form-archive-switcher" ? switcher : null);
+      let ring = null;
+      globalThis.window = { innerWidth: W, innerHeight: 844 };
+      globalThis.document = {
+        querySelector: (sel) =>
+          sel === "main > .dossier-orbit"
+            ? null
+            : sel.includes("form-archive-toolbar")
+              ? bar
+              : null,
+        querySelectorAll: (sel) =>
+          sel === "button, a[href]" ? [menu, ...(ring ? [ring] : [])] : [],
+      };
+      const seats = [];
+      for (let measure = 0; measure < 4; measure += 1) {
+        const seat = wordPortalSeat();
+        seats.push(seat ? (seat.size ?? 56) : null);
+        // React renders the ring where the seat says: pinned in the bar, or the corner.
+        ring = {
+          closest: (sel) => (sel === ".wp-return" ? ring : null),
+          getBoundingClientRect: () =>
+            seat
+              ? rect(seat.left, seat.top, seat.size ?? 56, seat.size ?? 56)
+              : rect(12, 772, 56, 56),
+        };
+      }
+      assert.deepEqual(seats, [size, size, size, size], `${W}: ${seats.join(", ")}`);
+    }
+  } finally {
+    globalThis.window = saved.window;
+    globalThis.document = saved.document;
+  }
+});
+
+test("a keyboard go lands focus on the entry it went to", () => {
+  // Behaviour review 2026-12-04, finding 2: across pages focus stayed on
+  // /world's heading (off screen), and on the archive's body.
+  const ring = read("src/lib/word-portal-return.ts");
+  const focus = ring.slice(
+    ring.indexOf("export function focusWordPortalArrival"),
+    ring.indexOf("// ---- where the ring sits on the record ----"),
+  );
+  assert.match(
+    focus,
+    /if \(!entry \|\| entry\.closest\("\[inert\]"\) \|\| !entry\.getClientRects\(\)\.length\) return;/,
+  );
+  assert.match(focus, /entry\.tabIndex = -1;/);
+  assert.match(focus, /entry\.focus\(\{ preventScroll: true \}\);/);
+  assert.match(focus, /performance\.now\(\) - started > 4000\) return stop\(\);/);
+  assert.match(focus, /document\.addEventListener\("keydown", stop, true\);/);
+  const host = read("src/components/portal/word-portal-host.tsx");
+  // Keyboard goes only, to a term's own entry; pointer and touch goes are unchanged.
+  assert.match(host, /arrivalFocus\.current = keyboard && term\.hash \? term\.hash : null;/);
+  assert.match(
+    host,
+    /if \(entry\) \{\s*stopFocus\.current\?\.\(\);\s*stopFocus\.current = focusWordPortalArrival\(entry\);/,
+  );
+  assert.match(
+    host,
+    /stopAlign\.current\?\.\(\);\s*stopFocus\.current\?\.\(\);\s*\};\s*\}, \[router\]\);/,
+  );
 });

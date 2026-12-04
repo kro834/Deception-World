@@ -1947,6 +1947,83 @@ async function phaseC() {
     await ready(page);
   });
   await context.close();
+
+  // A keyboard go to an entry on another page lands focus on that entry, as
+  // a go within the page does, and the archive's switcher on a form's go
+  // (behaviour review 2026-12-04, finding 2: /world's heading, off screen;
+  // the archive's body). The way back by keyboard returns focus to the name.
+  const KEY_GOES = [
+    ["/world/ep/01", '#ep-story a.wp-term[data-wp-term="place:碧栄"]', "/world", "wa-location-碧栄"],
+    ["/managers/shuza#dossier-index", 'a.wp-term[data-wp-term="term:《欲糸》"]', "/world", "wa-term-《欲糸》"],
+    ["/world#episode-notes", '#wa-episode-03 a.wp-term[data-wp-term="form:saga-vinculum"]', "/form-archive", "archive-switcher"],
+  ];
+  for (const [w, h] of [
+    [1440, 900],
+    [390, 844],
+  ]) {
+    for (const [start, sel, to, entry] of KEY_GOES) {
+      await check(`C ${w} a keyboard go from ${start} focuses #${entry}, and the way back the name`, async () => {
+        const ctx = w > 900 ? await browser.newContext({ viewport: { width: w, height: h } }) : await phoneContext(w, h);
+        try {
+          const p = await ctx.newPage();
+          watch(p, `C ${w} keys`);
+          await p.goto(`${base}${start}`);
+          await ready(p);
+          await p.waitForTimeout(600);
+          const mark = p.locator(sel).first();
+          await place(p, mark, { fraction: 0.5 });
+          // Keyboard modality: from the control before it, Tab.
+          await mark.focus();
+          await p.keyboard.press("Shift+Tab");
+          await p.keyboard.press("Tab");
+          // Let the page settle from the focus move (a hold waits for a still page).
+          await p.waitForTimeout(400);
+          await p.keyboard.press("Enter");
+          // The window opens (and its head lands) before the second Enter goes.
+          await p.waitForFunction(() => document.querySelector(".wp-layer")?.dataset.wpPhase === "open", null, {
+            timeout: 5000,
+          });
+          await p.waitForTimeout(700);
+          await p.keyboard.press("Enter");
+          await p.waitForURL((url) => url.pathname === to, { timeout: 20000 });
+          await ready(p);
+          if (to === "/form-archive")
+            await p.waitForFunction(
+              () => document.querySelector("#archive-switcher")?.getAttribute("aria-busy") === "false",
+              null,
+              { timeout: 30000 },
+            );
+          await p.waitForTimeout(1500);
+          const focus = await p.evaluate((id) => {
+            const el = document.getElementById(id);
+            const a = document.activeElement;
+            const r = el?.getBoundingClientRect();
+            return {
+              onEntry: Boolean(el && a && el.contains(a)),
+              active: a ? `${a.tagName}#${a.id}` : null,
+              inView: Boolean(r && r.bottom > 0 && r.top < innerHeight),
+            };
+          }, entry);
+          console.log(`C ${w} key go ${start} → #${entry}: focus ${focus.active}`);
+          assert.ok(focus.onEntry, `focus is on ${focus.active}, not #${entry}`);
+          assert.ok(focus.inView, `#${entry} is not in view`);
+          // The way back by keyboard (the ring activated from the keyboard).
+          await p.locator(".wp-return").focus();
+          await p.keyboard.press("Enter");
+          await p.waitForURL((url) => url.pathname === new URL(`${base}${start}`).pathname, { timeout: 15000 });
+          await ready(p);
+          await p.waitForTimeout(1500);
+          assert.equal(
+            await mark.evaluate((a) => document.activeElement === a),
+            true,
+            "the way back did not return focus to the name",
+          );
+        } finally {
+          await ctx.close();
+        }
+      });
+    }
+  }
 }
 
 // ---------------------------------------------------------------- D: idle
@@ -2936,6 +3013,15 @@ async function phaseF() {
     }, box);
     assert.deepEqual(onPage, [], `the ring covers an archive control on the page: ${onPage.join(", ")}`);
     await shot(page, "390-arrived-form");
+    // The seat holds through resizes (an Android keyboard opening and
+    // closing): the pinned ring is not the bar's next control (code review
+    // 2026-12-04, finding 1: every re-measure flipped it to the corner).
+    for (const height of [620, 844, 620, 844]) {
+      await page.setViewportSize({ width: W, height });
+      await page.waitForTimeout(1200);
+      const cls = await page.evaluate(() => document.querySelector(".wp-return")?.className ?? null);
+      assert.equal(cls, "wp-return is-pinned", `F3 390: at 390×${height} the ring left the toolbar seat (${cls})`);
+    }
     // Back by history, to the source's own entry.
     const tap = async (x, y) => {
       await touch.start(x, y);
@@ -2991,6 +3077,16 @@ async function phaseF() {
         window.addEventListener("message", (event) => {
           if (event.data?.type === "deception-world:frame-avoid") window.__wpFrameReports.push(event.data);
         });
+        // The ring's entrances (behaviour review 2026-12-04, finding 1).
+        window.__wpEntrances = 0;
+        document.addEventListener(
+          "animationstart",
+          (event) => {
+            if (event.animationName === "ring-pop-in" && event.target.classList?.contains("wp-return"))
+              window.__wpEntrances += 1;
+          },
+          true,
+        );
       });
       try {
         const p = await narrow.newPage();
@@ -3102,6 +3198,22 @@ async function phaseF() {
         );
         assert.deepEqual(inFrame, [], `F3 ${w}: the ring covers an archive control in the frame: ${inFrame.join(", ")}`);
         await shot(p, `${w}-arrived-form`);
+        if (w === 375) {
+          // A reader scrolls the archive with pauses: the ring's entrance
+          // played once, on arrival; it moves only where a control came
+          // under it, and at rest it is on no reported box.
+          const frameNow = await (await frameEl.elementHandle()).contentFrame();
+          const lifts = [];
+          for (const dy of [250, 250, 250, -750]) {
+            await frameNow.evaluate((dy) => window.scrollBy({ top: dy, behavior: "smooth" }), dy);
+            await p.waitForTimeout(1600);
+            lifts.push(await p.evaluate(() => document.querySelector(".wp-return").style.translate || "0"));
+          }
+          const entrances = await p.evaluate(() => window.__wpEntrances);
+          console.log(`F3 ${w}×${h} reading: ${entrances} entrance(s); lifts ${lifts.join(" → ")}`);
+          assert.equal(entrances, 1, `F3 ${w}: the ring's entrance played ${entrances} times`);
+          assertRests(await rests(`F3 ${w} after a read with pauses`));
+        }
         // 「フォームを選択」 brought to the corner's height, where the ring sat.
         const select = (f) =>
           f.evaluate(() => {
