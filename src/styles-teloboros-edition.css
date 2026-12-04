@@ -2620,10 +2620,18 @@
    After the chapter of the form's stages: the owner's sentence, and the two
    pictures that came with it, whole (2:3, no crop). Each picture is the link
    to its rider's file; the rider's name under it is that link's label. No
-   heading of its own, no chapter in the bar, nothing that moves. */
+   heading of its own and no chapter in the bar.
+
+   The composition is the cover's in small: the words on the left, the
+   wearers on the right before the quasar's disk. The disk is the page's own
+   (the stream's colours, the page's slant), three rings and the core's
+   light, its centre at the height of the two drivers. It stays behind the
+   pictures: nothing is drawn over the owner's art. All of it is still; only
+   a pointer's hover lifts a picture. */
 .tb-page.tb-page .tb-trio {
   position: relative;
   padding-block: clamp(8px, 1.6vw, 24px) clamp(52px, 6.8vw, 104px);
+  overflow: clip;
 }
 .tb-page.tb-page .tb-trio__layout {
   display: grid;
@@ -2632,20 +2640,55 @@
   gap: clamp(22px, 3vw, 40px) clamp(30px, 5.4vw, 88px);
 }
 .tb-page.tb-page .tb-trio__line {
+  position: relative;
+  z-index: 1;
   margin: 0;
   color: var(--tbt-text-1);
-  /* The heading step's ceiling; under it the size follows the width, so a
-     320 px phone still holds the sentence on two lines. */
-  font: 800 clamp(20px, 6.4vw, 34px)/1.5 var(--tbt-display);
+  /* Between the form's name and a chapter's heading. The second line is
+     12.1em wide and the column never narrower, so the break after the second
+     particle holds at every width of the two-column layout. */
+  font: 800 clamp(26px, 2.7vw, 40px)/1.5 var(--tbt-display);
   letter-spacing: var(--tbt-track-display);
   font-synthesis: none;
   -webkit-font-smoothing: antialiased;
 }
 .tb-page.tb-page .tb-trio__line span { display: inline-block; }
+.tb-page.tb-page .tb-trio__stage {
+  --tb-trio-gap: clamp(12px, 2.2vw, 30px);
+  position: relative;
+  isolation: isolate;
+  container-type: inline-size;
+}
+.tb-page.tb-page .tb-trio__disk,
+.tb-page.tb-page .tb-trio__disk::before,
+.tb-page.tb-page .tb-trio__disk::after {
+  position: absolute;
+  border: 1px solid;
+  border-color: #eafaff #a58bff #ef5a80 #6fcff2;
+  border-radius: 50%;
+  pointer-events: none;
+}
+.tb-page.tb-page .tb-trio__disk {
+  left: 50%;
+  /* The drivers sit 56% down the pictures (2:3, two to the stage's width). */
+  top: calc((100cqi - var(--tb-trio-gap)) * .42);
+  z-index: -1;
+  width: 176cqi;
+  aspect-ratio: 3.628;
+  margin: calc(176cqi / 3.628 / -2) 0 0 -88cqi;
+  border-color: rgb(234 250 255 / 54%) rgb(165 139 255 / 54%) rgb(239 90 128 / 54%) rgb(111 207 242 / 54%);
+  background: radial-gradient(closest-side, rgb(120 200 255 / 20%), transparent) center / 64% 64% no-repeat;
+  /* The rings thin out toward their far ends. */
+  -webkit-mask-image: linear-gradient(90deg, transparent 2%, #000 22%, #000 78%, transparent 98%);
+  mask-image: linear-gradient(90deg, transparent 2%, #000 22%, #000 78%, transparent 98%);
+  transform: rotate(-14deg);
+}
+.tb-page.tb-page .tb-trio__disk::before { inset: 13%; opacity: .8; content: ""; }
+.tb-page.tb-page .tb-trio__disk::after { inset: 24%; border-width: 1.5px; content: ""; }
 .tb-page.tb-page .tb-trio__pair {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: clamp(12px, 2.2vw, 30px);
+  gap: var(--tb-trio-gap);
   margin: 0;
   padding: 0;
   list-style: none;
@@ -2663,7 +2706,7 @@
   padding: 1.5px;
   border-radius: clamp(10px, 1.2vw, 16px);
   background: linear-gradient(158deg, #6fcff2, #eafaff 20%, #a58bff 52%, #e03a66 78%, #6fcff2);
-  box-shadow: 0 0 44px -10px rgb(72 150 236 / 46%), 0 26px 44px -30px rgb(0 0 0 / 80%);
+  box-shadow: 0 26px 44px -30px rgb(0 0 0 / 80%);
 }
 .tb-page.tb-page .tb-trio__art img {
   display: block;
@@ -2696,9 +2739,20 @@
 @media (hover: hover) and (pointer: fine) {
   .tb-page.tb-page .tb-trio__rider:hover .tb-trio__name b { color: var(--tbt-ice); }
 }
+@media (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) {
+  html:not([data-site-motion-disabled], [data-world-effects="economy"]) .tb-page.tb-page .tb-trio__art {
+    transition: transform var(--tb-spring-dur) var(--tb-spring);
+  }
+  html:not([data-site-motion-disabled], [data-world-effects="economy"]) .tb-page.tb-page .tb-trio__rider:hover .tb-trio__art {
+    transform: translateY(-6px);
+  }
+}
 @media (max-width: 860px) {
   .tb-page.tb-page .tb-trio__layout { grid-template-columns: minmax(0, 1fr); }
+  /* The size follows the width, so a 320 px phone still holds two lines. */
+  .tb-page.tb-page .tb-trio__line { font-size: clamp(20px, 6.4vw, 34px); }
 }
 @media (forced-colors: active) {
   .tb-page.tb-page .tb-trio__art { background: CanvasText; box-shadow: none; }
+  .tb-page.tb-page .tb-trio__disk { display: none; }
 }
