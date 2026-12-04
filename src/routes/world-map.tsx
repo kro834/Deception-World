@@ -1,6 +1,6 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { WorldMap } from "@/components/world-map/world-map";
-import { validateMapSearch } from "@/lib/world-map-data";
+import { clipMapQuery, validateMapSearch } from "@/lib/world-map-data";
 import { createWorldHead, WORLD_CORE_STYLESHEET_LINKS } from "@/lib/world-head";
 import css from "@/styles-world-map.css?url";
 import ringArchiveCss from "@/styles-ring-archive.css?url";
@@ -14,7 +14,7 @@ export const Route = createFileRoute("/world-map")({
     return {
       q:
         typeof q === "string"
-          ? q.slice(0, 120)
+          ? clipMapQuery(q)
           : typeof q === "number" && Number.isFinite(q)
             ? String(q)
             : undefined,

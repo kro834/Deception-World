@@ -79,6 +79,11 @@ test("search, kind filters and invalid shared URLs are deterministic", () => {
     "person:bell",
   );
 });
+test("a long shared query is cut without splitting a surrogate pair", () => {
+  const cut = graph.validateMapSearch({ q: `${"a".repeat(119)}\u{1F600}b` }).q;
+  assert.equal(cut, "a".repeat(119));
+  assert.equal(graph.validateMapSearch({ q: `${"a".repeat(118)}\u{1F600}b` }).q.length, 120);
+});
 test("plain numeric World Map URLs retain their event search without accepting duplicate values", () => {
   const { Route } = load("src/routes/world-map.tsx", {
     "@tanstack/react-router": { createFileRoute: () => (options) => options },

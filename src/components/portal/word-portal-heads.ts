@@ -3,6 +3,7 @@
 // never text written for the window. The dossiers' modules are loaded only
 // here, by dynamic import, on the reader's intent (they are the destination
 // route's own chunks, which the route preload fetches anyway).
+import { keepRetriedImport } from "@/lib/chunk-retry.js";
 import { dossierImage } from "@/lib/dossier-images";
 import { pathArt } from "@/lib/record-art";
 
@@ -64,10 +65,19 @@ export function lightWordPortalHead(term: WordPortalHeadTerm, pending = false): 
   };
 }
 
+// A dropped chunk stays failed under its URL in the browser's module map, so
+// the "read again on the next intent" below only works through chunk-retry
+// (a fresh URL); one quick retry, then the light head (no deadline: a slow
+// chunk is waited for, as before). The module a retry brought is kept for
+// the other names' heads.
+const HEAD_RETRY = { attempts: 2, delays: [400], timeoutMs: 0 } as const;
+const riderDossiers = keepRetriedImport(() => import("@/components/world/rider-page"));
+const managerProfiles = keepRetriedImport(() => import("@/components/world/manager-stub"));
+
 async function readHead(term: WordPortalHeadTerm): Promise<WordPortalHead> {
   const [, section, id] = term.to.split("/");
   if (section === "riders") {
-    const { RIDER_DOSSIERS } = await import("@/components/world/rider-page");
+    const { RIDER_DOSSIERS } = await riderDossiers(HEAD_RETRY);
     const rider = RIDER_DOSSIERS.find((entry) => entry.id === id);
     if (rider && bare(rider.civilian.name) === bare(term.name))
       return {
@@ -102,7 +112,7 @@ async function readHead(term: WordPortalHeadTerm): Promise<WordPortalHead> {
       };
   }
   if (section === "managers") {
-    const { REX_LOI, REEMU, SHUZA } = await import("@/components/world/manager-stub");
+    const { REX_LOI, REEMU, SHUZA } = await managerProfiles(HEAD_RETRY);
     const profile = [REX_LOI, REEMU, SHUZA].find((entry) => entry.id === id);
     if (profile && bare(profile.name) === bare(term.name))
       return {

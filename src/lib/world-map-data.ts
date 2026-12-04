@@ -213,6 +213,12 @@ export function filterMapNodes(query: string, kind: string) {
     return terms.every((term) => record.includes(term));
   });
 }
+/** The first 120 UTF-16 units, without splitting a surrogate pair (a lone
+ * half is written back to the URL as U+FFFD and then matches nothing). */
+export function clipMapQuery(value: string) {
+  const clipped = value.slice(0, 120);
+  return /[\uD800-\uDBFF]$/.test(clipped) ? clipped.slice(0, -1) : clipped;
+}
 export function validateMapSearch(search: Record<string, unknown>) {
   // Resolve a dossier at this route boundary, so shared navigation never imports
   // the graph's story datasets into every dossier bundle.
@@ -224,7 +230,7 @@ export function validateMapSearch(search: Record<string, unknown>) {
     }
   }
   return {
-    q: typeof search.q === "string" ? search.q.slice(0, 120) : "",
+    q: typeof search.q === "string" ? clipMapQuery(search.q) : "",
     kind:
       typeof search.kind === "string" && Object.hasOwn(MAP_KINDS, search.kind)
         ? (search.kind as MapKind)

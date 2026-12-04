@@ -706,3 +706,55 @@ test("a timed out mutation asks visitors to verify the result rather than claimi
       /再読み込みで確認/.test(error.message),
   );
 });
+
+test("a re-signed image address does not replace one that is still valid", async () => {
+  const { createCommunityGalleryUrlKeeper } =
+    await import("../src/components/gallery/gallery-community-client.ts");
+  let clock = 1_000;
+  const keep = createCommunityGalleryUrlKeeper(() => clock);
+  const id = "u-11111111-2222-4333-8444-555555555555";
+  const post = (token, path = "a.webp") => ({
+    id,
+    sequence: 1,
+    width: 10,
+    height: 10,
+    url: `https://gallery.supabase.co/storage/v1/object/sign/gallery-images/${path}?token=${token}`,
+    createdAt: "2026-01-01T00:00:00Z",
+  });
+  const first = post("one");
+  assert.equal(keep([first])[0], first);
+  clock += 29 * 60 * 1000;
+  assert.equal(keep([post("two")])[0].url, first.url);
+  // A different file is never shown through the earlier address.
+  assert.equal(keep([post("three", "b.webp")])[0].url, post("three", "b.webp").url);
+  clock += 30 * 60 * 1000;
+  assert.equal(keep([post("four", "b.webp")])[0].url, post("four", "b.webp").url);
+  // A post that left the list starts again, and a clock set back is not trusted.
+  keep([]);
+  assert.equal(keep([post("five", "b.webp")])[0].url, post("five", "b.webp").url);
+  clock -= 5_000;
+  assert.equal(keep([post("six", "b.webp")])[0].url, post("six", "b.webp").url);
+});
+
+test("a member read refused as signed out falls back to the public listing", async (t) => {
+  const paths = [];
+  let status = 401;
+  t.mock.method(globalThis, "fetch", async (path) => {
+    paths.push(String(path));
+    const member = String(path).includes("includeDeleted");
+    return new Response(
+      JSON.stringify(
+        member
+          ? { error: "削除した自分の投稿を見るにはログインしてください。" }
+          : { posts: [], titles: {}, viewer: { signedIn: false, canEditOfficialTitles: false } },
+      ),
+      { status: member ? status : 200, headers: { "Content-Type": "application/json" } },
+    );
+  });
+  const collection = await readCommunityGallery(undefined, true);
+  assert.deepEqual(paths, ["/api/gallery?includeDeleted=1", "/api/gallery"]);
+  assert.equal(collection.viewer.signedIn, false);
+  status = 503;
+  await assert.rejects(readCommunityGallery(undefined, true), (error) => error.status === 503);
+  assert.equal(paths.length, 3, "other failures are not retried as a public read");
+});

@@ -1,6 +1,7 @@
 import type { GalleryArtwork } from "./gallery-data";
 import { validGalleryPostId as isCommunityGalleryId } from "../../lib/gallery-route-search.ts";
 import type { Session, SupabaseClient } from "@supabase/supabase-js";
+import { keepRetriedImport } from "../../lib/chunk-retry.js";
 
 export const COMMUNITY_GALLERY_MAX_FILE_BYTES = 19 * 1024 * 1024;
 export const COMMUNITY_GALLERY_MAX_PIXELS = 40_000_000;
@@ -336,6 +337,11 @@ async function galleryRequest<T>(
 export function readCommunityGalleryConfig(): Promise<CommunityGalleryConfig> {
   return galleryRequest("/api/gallery/config");
 }
+// A failed chunk stays failed under its URL in the browser's module map: the
+// next attempt (the failed client is dropped below) only loads it through
+// chunk-retry, under a fresh URL. One quick retry, no deadline.
+const loadSupabase = keepRetriedImport(() => import("@supabase/supabase-js"));
+const SUPABASE_RETRY = { attempts: 2, delays: [400], timeoutMs: 0 } as const;
 async function createGalleryClient(
   config: CommunityGalleryConfig | null,
   kind: "legacy" | "staging",
@@ -346,7 +352,7 @@ async function createGalleryClient(
   const key = `${url}\n${publishableKey}`;
   const existing = galleryClients.get(kind);
   if (existing?.key === key) return existing.client;
-  const client = import("@supabase/supabase-js")
+  const client = loadSupabase(SUPABASE_RETRY)
     .then(({ createClient }) =>
       createClient(url, publishableKey, {
         auth: {
@@ -425,13 +431,54 @@ export async function claimLegacyGalleryPosts(
   return result.claimed;
 }
 
+// The server signs every image address for an hour and can sign a new one on
+// any read (its own reuse lasts 15 minutes and is not shared between server
+// instances). A new address is a new download for the browser, so a 30-second
+// refresh could fetch every shown original again. Keep the first address of a
+// post for 30 minutes: it was valid for at least 45 when it arrived.
+const COMMUNITY_GALLERY_URL_REUSE_MS = 30 * 60 * 1000;
+export function createCommunityGalleryUrlKeeper(now: () => number = Date.now) {
+  let kept = new Map<string, { url: string; at: number }>();
+  const file = (url: string) => url.split(/[?#]/)[0];
+  return (posts: CommunityGalleryPost[]): CommunityGalleryPost[] => {
+    const time = now();
+    const next = new Map<string, { url: string; at: number }>();
+    const result = posts.map((post) => {
+      const previous = kept.get(post.id);
+      const entry =
+        previous &&
+        time >= previous.at &&
+        time - previous.at < COMMUNITY_GALLERY_URL_REUSE_MS &&
+        file(previous.url) === file(post.url)
+          ? previous
+          : { url: post.url, at: time };
+      next.set(post.id, entry);
+      return entry.url === post.url ? post : { ...post, url: entry.url };
+    });
+    kept = next;
+    return result;
+  };
+}
+const keepCommunityGalleryUrls = createCommunityGalleryUrlKeeper();
+
 export async function readCommunityGallery(
   token?: string,
   includeDeleted = Boolean(token),
 ): Promise<CommunityGalleryCollection> {
-  return normalizeCommunityGalleryCollection(
-    await galleryRequest(`/api/gallery${includeDeleted ? "?includeDeleted=1" : ""}`, {}, token),
-  );
+  const read = (deleted: boolean) =>
+    galleryRequest(`/api/gallery${deleted ? "?includeDeleted=1" : ""}`, {}, token);
+  let body: unknown;
+  try {
+    body = await read(includeDeleted);
+  } catch (error) {
+    // The session ended (another tab, expiry) before this page noticed. The
+    // public works must still load; the answer then reports a signed-out viewer.
+    if (!includeDeleted || !(error instanceof GalleryRequestError) || error.status !== 401)
+      throw error;
+    body = await read(false);
+  }
+  const collection = normalizeCommunityGalleryCollection(body);
+  return { ...collection, posts: keepCommunityGalleryUrls(collection.posts) };
 }
 export async function postCommunityGalleryImage(
   file: File,

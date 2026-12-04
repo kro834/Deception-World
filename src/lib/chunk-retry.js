@@ -54,6 +54,27 @@ export function loaderChunkUrl(load, base = import.meta.url) {
   }
 }
 
+/** The export a bundled loader takes from its chunk, if it takes one: the
+ * bundler files some modules inside a shared chunk and hands the module out
+ * as one of the chunk's exports (`() => import("./chunk-HASH.js").then((n) =>
+ * n.a)`). A retry under a fresh URL imports the chunk itself, so it must take
+ * the same export, or the caller would get the chunk's namespace in the
+ * module's place. Null unless the loader names exactly one chunk and takes
+ * one export of it. */
+export function loaderChunkExport(load) {
+  let source = "";
+  try {
+    source = Function.prototype.toString.call(load);
+  } catch {
+    return null;
+  }
+  if ([...source.matchAll(/\bimport\(/g)].length !== 1) return null;
+  const match = source.match(
+    /\bimport\(\s*(["'`])[^"'`$]+\1\s*\)\s*\.then\(\s*\(?\s*([\w$]+)\s*\)?\s*=>\s*\2\.([\w$]+)\s*\)/,
+  );
+  return match ? match[3] : null;
+}
+
 /**
  * @template T
  * @param {() => Promise<T>} load
@@ -119,7 +140,17 @@ export function importWithRetry(load, options = {}) {
       };
       let pending;
       try {
-        pending = nextUrl ? importUrl(nextUrl) : load();
+        if (nextUrl) {
+          // The loader's own chunk under a fresh URL: the export the loader
+          // takes from it (loaderChunkExport), as the loader would.
+          const name =
+            chunkUrl === loaderChunkUrl(load, options.base) ? loaderChunkExport(load) : null;
+          pending = name
+            ? Promise.resolve(importUrl(nextUrl)).then((module) =>
+                module && name in Object(module) ? module[name] : module,
+              )
+            : importUrl(nextUrl);
+        } else pending = load();
       } catch (error) {
         pending = Promise.reject(error);
       }
@@ -139,4 +170,36 @@ export function importWithRetry(load, options = {}) {
     };
     attempt(0);
   });
+}
+
+/** A loader that keeps the module a retry brought. After a real chunk
+ * failure the chunk's own URL stays failed in the module map, so every later
+ * `importWithRetry(load)` would go through the fast reject, the backoff and
+ * a download under yet another fresh URL; the kept module answers those
+ * instead. Until a try has failed nothing is kept and each call is a plain
+ * `importWithRetry(load, options)` (the browser's module map answers a
+ * loaded chunk by itself).
+ *
+ * @template T
+ * @param {() => Promise<T>} load
+ * @returns {(options?: Parameters<typeof importWithRetry>[1]) => Promise<T>}
+ */
+export function keepRetriedImport(load) {
+  let failed = false;
+  /** @type {{ module: T } | null} */
+  let kept = null;
+  return (options = {}) => {
+    if (kept) return Promise.resolve(kept.module);
+    return importWithRetry(load, {
+      ...options,
+      onError: (error, attempt) => {
+        failed = true;
+        options.onError?.(error, attempt);
+      },
+    }).then((module) => {
+      // (Two calls in flight after a failure: the first module to land is the one kept.)
+      if (failed) kept ??= { module };
+      return kept ? kept.module : module;
+    });
+  };
 }

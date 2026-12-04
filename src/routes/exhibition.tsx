@@ -35,6 +35,8 @@ function ExhibitionRoom() {
   const { work } = Route.useSearch();
   const navigate = Route.useNavigate();
   const shelfReturnRef = useRef<{ button: HTMLButtonElement; top: number } | null>(null);
+  const previousRef = useRef<HTMLButtonElement>(null);
+  const nextRef = useRef<HTMLButtonElement>(null);
   const ready = useExhibitionArtworkReady();
   const index = Math.max(
     0,
@@ -153,9 +155,16 @@ function ExhibitionRoom() {
           <nav className="exhibition-room-adjacent" aria-label="展示する作品">
             <button
               type="button"
+              ref={previousRef}
               className="dg-control"
               disabled={index === 0}
-              onClick={() => select(GALLERY_ARTWORKS[index - 1].id)}
+              onClick={(event) => {
+                // The first work disables this button; keep keyboard focus on
+                // the pair instead of letting it fall to the document.
+                if (index === 1 && event.currentTarget === document.activeElement)
+                  nextRef.current?.focus();
+                select(GALLERY_ARTWORKS[index - 1].id);
+              }}
             >
               <span>← 前の作品</span>
               <span>{GALLERY_ARTWORKS[index - 1]?.title ?? "最初の作品です"}</span>
@@ -165,9 +174,17 @@ function ExhibitionRoom() {
             </span>
             <button
               type="button"
+              ref={nextRef}
               className="dg-control"
               disabled={index === GALLERY_ARTWORKS.length - 1}
-              onClick={() => select(GALLERY_ARTWORKS[index + 1].id)}
+              onClick={(event) => {
+                if (
+                  index === GALLERY_ARTWORKS.length - 2 &&
+                  event.currentTarget === document.activeElement
+                )
+                  previousRef.current?.focus();
+                select(GALLERY_ARTWORKS[index + 1].id);
+              }}
             >
               <span>次の作品 →</span>
               <span>{GALLERY_ARTWORKS[index + 1]?.title ?? "最後の作品です"}</span>
