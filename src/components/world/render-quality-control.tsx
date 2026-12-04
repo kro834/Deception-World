@@ -15,6 +15,8 @@ export function RenderQualityControl() {
   }, []);
 
   const choose = (next: RenderQuality) => {
+    // The choice already in force (shown and saved) needs no save or reload.
+    if (next === quality && readRenderQuality() === next) return;
     if (saveRenderQuality(next)) {
       setQuality(next);
       setError("");

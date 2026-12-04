@@ -56,7 +56,12 @@ export function RoyalExhibitLoader(props: ComponentProps<Exhibit>) {
         {failed ? (
           <button
             type="button"
-            onClick={() => {
+            onClick={(event) => {
+              // The button gives way to the loading note: keep focus in the exhibit.
+              if (document.activeElement === event.currentTarget)
+                event.currentTarget
+                  .closest<HTMLElement>('[role="region"][tabindex="-1"]')
+                  ?.focus({ preventScroll: true });
               setFailed(false);
               setAttempt((previous) => previous + 1);
             }}

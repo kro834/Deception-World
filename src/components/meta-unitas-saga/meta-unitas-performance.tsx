@@ -142,7 +142,11 @@ export function MetaUnitasPerformance({
             aria-labelledby={`mus-compare-${chapters.indexOf(chapter)}`}
           >
             <h3 id={`mus-compare-${chapters.indexOf(chapter)}`} className="rxs-reveal">
-              {jp(chapter.title)}
+              {/* One flex item beside the marker: jp()'s phrase spans and
+                  their <wbr>s were items of their own, which spaced
+                  「統合演算・」 from 「加速機構比較」 by two gaps and, with
+                  nowhere to wrap, pushed the column past a 320px screen. */}
+              <span>{jp(chapter.title)}</span>
             </h3>
             <ComparisonTable chapter={chapter} />
             {chapter.body.length ? (

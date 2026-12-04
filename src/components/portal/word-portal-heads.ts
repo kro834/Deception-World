@@ -122,16 +122,23 @@ async function readHead(term: WordPortalHeadTerm): Promise<WordPortalHead> {
 const heads = new Map<string, Promise<WordPortalHead>>();
 const settled = new Map<string, WordPortalHead>();
 
-/** The record's head (cached per name). A failed load falls back to the light head, silently. */
+/** The record's head (cached per name). A failed load falls back to the light head, silently,
+    and is not kept: a dropped chunk is read again on the next intent (a partner's head also
+    carries the part of the dossier the go opens on). */
 export function loadWordPortalHead(term: WordPortalHeadTerm): Promise<WordPortalHead> {
   let head = heads.get(term.key);
   if (!head) {
-    head = readHead(term)
-      .catch(() => lightWordPortalHead(term))
-      .then((value) => {
+    const loading: Promise<WordPortalHead> = readHead(term).then(
+      (value) => {
         settled.set(term.key, value);
         return value;
-      });
+      },
+      () => {
+        if (heads.get(term.key) === loading) heads.delete(term.key);
+        return lightWordPortalHead(term);
+      },
+    );
+    head = loading;
     heads.set(term.key, head);
   }
   return head;

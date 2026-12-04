@@ -34,6 +34,9 @@ function linkLandingSheet(href: string | undefined) {
   link.rel = "stylesheet";
   link.href = href;
   link.setAttribute("data-record-landing-sheet", "true");
+  // A sheet that failed to load leaves, so the next opened hit links it again
+  // (otherwise the failed link would keep the ring unstyled all session).
+  link.addEventListener("error", () => link.remove(), { once: true });
   head.append(link);
 }
 

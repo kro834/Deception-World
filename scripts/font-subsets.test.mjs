@@ -45,6 +45,23 @@ test("each subset sheet names files that exist, with the descriptors of the face
   assert.ok(total < 5_000_000, `subsets total ${total} bytes`);
 });
 
+test("a subset file named anywhere in src/ exists (a re-cut renames the files)", () => {
+  // S-Quasar's "Teloboros Marks" alias (src/styles-teloboros-edition.css) borrows the Noto subset that
+  // carries 『 』 ！ ／. The 2026-12-04 re-cut renamed that file and the alias pointed at a 404.
+  const named = [];
+  const walk = (dir) => {
+    for (const entry of readdirSync(dir, { withFileTypes: true })) {
+      const path = new URL(entry.name + (entry.isDirectory() ? "/" : ""), dir);
+      if (entry.isDirectory()) walk(path);
+      else if (/\.(?:css|[cm]?[jt]sx?)$/.test(entry.name))
+        for (const [ref] of readFileSync(path, "utf8").matchAll(/\/fonts\/subsets\/[\w.-]+/g)) named.push([entry.name, ref]);
+    }
+  };
+  walk(new URL("../src/", import.meta.url));
+  assert.ok(named.some(([file]) => file === "styles-teloboros-edition.css"));
+  for (const [file, ref] of named) assert.ok(existsSync(new URL(`../public${ref}`, import.meta.url)), `${file} names ${ref}`);
+});
+
 test("Zen Kaku's subsets keep the display sheet's metric overrides; Noto keeps none", () => {
   const display = faces(read("src/styles-site-display-fonts.css"));
   const zen = FACES.filter((face) => face.family === "Zen Kaku Gothic New");

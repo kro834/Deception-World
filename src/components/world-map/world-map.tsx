@@ -208,13 +208,43 @@ export function WorldMap({
   useWorldMode();
   const [menuOpen, setMenuOpen] = useState(false);
   const searchInput = useRef<HTMLInputElement>(null);
+  // The field shows its own draft: ?q= arrives only after the router's async
+  // navigation, and a controlled value that lags its keystrokes is reset by
+  // React (the caret jumps, and an IME conversion in progress is broken). A
+  // conversion in progress reaches ?q= once, when it is confirmed.
+  const [draft, setDraft] = useState(q);
+  const pendingQueries = useRef<string[]>([]);
+  const composingQuery = useRef(false);
+  const writeQuery = (value: string) => {
+    setDraft(value);
+    if (composingQuery.current) return;
+    const pending = pendingQueries.current;
+    if ((pending.length ? pending[pending.length - 1] : q) === value) return;
+    pending.push(value);
+    onChange({ q: value });
+  };
+  useEffect(() => {
+    // Our own writes land in order; anything else (Back/Forward, a link) is shown.
+    const pending = pendingQueries.current;
+    const at = pending.indexOf(q);
+    if (at >= 0) {
+      pending.splice(0, at + 1);
+      return;
+    }
+    pending.length = 0;
+    setDraft(q);
+  }, [q]);
   const restoredInitialQuery = useRef(false);
   useEffect(() => {
     if (restoredInitialQuery.current) return;
     restoredInitialQuery.current = true;
     // Safari can retain text typed into the server-rendered field before React attaches.
     const value = searchInput.current?.value;
-    if (value != null && value !== q) onChange({ q: value });
+    if (value != null && value !== q) {
+      setDraft(value);
+      pendingQueries.current.push(value);
+      onChange({ q: value });
+    }
   }, [onChange, q]);
   const svgRef = useRef<SVGSVGElement>(null);
   const plot = useRef<SVGGElement>(null);
@@ -620,19 +650,27 @@ export function WorldMap({
               <input
                 ref={searchInput}
                 type="search"
-                value={q}
+                value={draft}
                 maxLength={120}
-                onChange={(e) => onChange({ q: e.target.value })}
+                onChange={(e) => writeQuery(e.target.value)}
+                onCompositionStart={() => {
+                  composingQuery.current = true;
+                }}
+                onCompositionEnd={(e) => {
+                  composingQuery.current = false;
+                  writeQuery(e.currentTarget.value);
+                }}
                 placeholder="人物・形態・章を探す"
               />
             </label>
-            {q ? (
+            {draft ? (
               <button
                 type="button"
                 className="wm-search-clear"
                 aria-label="検索語をクリア"
                 onClick={() => {
-                  onChange({ q: "" });
+                  composingQuery.current = false;
+                  writeQuery("");
                   searchInput.current?.focus();
                 }}
               >

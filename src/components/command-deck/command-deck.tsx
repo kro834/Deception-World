@@ -400,6 +400,27 @@ function DeckWorldEntry({
 
 const RIDER_SHELF_KEY = "dw-home-rider-shelf";
 
+// The title and the dashboard replace each other on "/". A switch made from
+// the keyboard (the title's 作品を選ぶ, the deck's オープニング) removes the
+// focused control with its view, so the arriving view takes focus instead of
+// <body>. The title (title-sequence.tsx) shares this key; whichever view
+// mounts next clears it.
+const VIEW_FOCUS_KEY = "dw-home-view-focus";
+function noteKeyboardViewSwitch(to: "title" | "dashboard") {
+  try {
+    window.sessionStorage.setItem(VIEW_FOCUS_KEY, to);
+  } catch { /* Focus then stays where the browser leaves it. */ }
+}
+function takeKeyboardViewSwitch(view: "title" | "dashboard") {
+  try {
+    const requested = window.sessionStorage.getItem(VIEW_FOCUS_KEY) === view;
+    window.sessionStorage.removeItem(VIEW_FOCUS_KEY);
+    return requested;
+  } catch {
+    return false;
+  }
+}
+
 /** Preserve the rider shelf on a dossier round trip within the same tab. */
 function RiderShelf({ children }: { children: ReactNode }) {
   const router = useRouter();
@@ -537,6 +558,12 @@ export function CommandDeck({ onReplay }: { onReplay?: () => void }) {
 
   useEffect(() => {
     setInteractive(true);
+    // Arrived from the title's 作品を選ぶ by keyboard: its link is gone.
+    if (takeKeyboardViewSwitch("dashboard")) {
+      rootRef.current
+        ?.querySelector<HTMLElement>("#command-deck-main")
+        ?.focus({ preventScroll: true });
+    }
     try {
       const saved = readDeckSelection(
         window.sessionStorage,
@@ -683,6 +710,8 @@ export function CommandDeck({ onReplay }: { onReplay?: () => void }) {
     swipe.current = null;
     if (!event.isPrimary || (event.pointerType !== "touch" && event.pointerType !== "pen")) return;
     if (!(event.target as Element).closest(".artwork-stage__aperture")) return;
+    // Pinch-zoomed by the reader: a one-finger move pans, it does not turn the art.
+    if ((window.visualViewport?.scale ?? 1) > 1.01) return;
     swipe.current = { pointerId: event.pointerId, x: event.clientX, y: event.clientY };
   };
   const finishArtSwipe = (event: PointerEvent<HTMLDivElement>) => {
@@ -761,6 +790,7 @@ export function CommandDeck({ onReplay }: { onReplay?: () => void }) {
               )
                 return;
               event.preventDefault();
+              if (event.detail === 0) noteKeyboardViewSwitch("title");
               onReplay();
             }}
           >

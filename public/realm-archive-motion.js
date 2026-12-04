@@ -1312,13 +1312,19 @@ document.addEventListener('DOMContentLoaded', () => {
   revealTargets.forEach(target => target.classList.add('v6s-reveal-target'));
   if ('IntersectionObserver' in window && !reducedMotion.matches) {
     root.classList.add('v6s-reveal-capable');
+    // A section reveals once 8% of it is in view. A section over about
+    // twelve views tall (the Realm comparison on a phone or iPad, 9,000 to
+    // 24,000px) can never show 8% of itself and stayed at opacity .01, so
+    // such a section reveals as it comes into view instead.
     const revealObserver = new IntersectionObserver(entries => {
       entries.forEach(entry => {
         if (!entry.isIntersecting) return;
+        const view = entry.rootBounds ? entry.rootBounds.height : window.innerHeight;
+        if (entry.intersectionRatio < 0.08 && entry.boundingClientRect.height * 0.08 < view * 0.9) return;
         entry.target.classList.add('is-v6s-revealed');
         revealObserver.unobserve(entry.target);
       });
-    }, { rootMargin: '0px 0px -8% 0px', threshold: 0.08 });
+    }, { rootMargin: '0px 0px -8% 0px', threshold: [0, 0.02, 0.04, 0.08] });
     revealTargets.forEach(target => revealObserver.observe(target));
   } else {
     revealTargets.forEach(target => target.classList.add('is-v6s-revealed'));

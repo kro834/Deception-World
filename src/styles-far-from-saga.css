@@ -170,11 +170,15 @@ html:has(.rxs-page.ffs-page) {
   scroll-behavior: auto;
 }
 
+/* The bar's height before its observer measures it: 77px, and 65px
+   wherever the stage shell's lane is 64px (760px and below; at 681-760px
+   the 77px reserve dropped the hero 12px once the bar was measured). The
+   bar holds the safe area at every width. */
 .rxs-page.rxs-page.ffs-page {
-  --rxs-local-nav-reserve: 77px;
+  --rxs-local-nav-reserve: calc(77px + env(safe-area-inset-top, 0px));
 }
 
-@media (max-width: 680px) {
+@media (max-width: 760px) {
   .rxs-page.rxs-page.ffs-page {
     --rxs-local-nav-reserve: calc(65px + env(safe-area-inset-top, 0px));
   }
@@ -1231,11 +1235,12 @@ html:has(.rxs-page.ffs-page) {
 }
 
 /* ---------- Phrases of the record ---------- */
-/* A phrase with 「／」 (ミドル／ハイ／…, FARFROM DRIVE／多重供給接続) and a
+/* A phrase with 「／」 (ミドル／ハイ／…, FARFROM DRIVE ／ 多重供給接続) and a
    call (FAR FROM！FAR FROM！…) break only between their units — after a
-   slash, after a 「！」 — never before a 「／」 and never inside a name or
-   a unit with a space in it (far-from-phrase.tsx sets each unit as one run;
-   word-break: keep-all alone still let a line open with 「／」). */
+   slash, after a 「！」 — never before a 「／」 and never inside a word or
+   a call unit with a space in it (far-from-phrase.tsx sets each unit as one
+   run, a slash phrase's words as runs of their own; word-break: keep-all
+   alone still let a line open with 「／」). */
 .ffs-page .ffs-phrase-unit {
   white-space: nowrap;
 }

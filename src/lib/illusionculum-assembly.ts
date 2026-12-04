@@ -20,6 +20,7 @@
 import { ILLUSIONCULUM_SAGA } from "../components/illusionculum-saga/illusionculum-data.ts";
 import type { IllusionculumFormKey } from "./illusionculum-saga-artwork.ts";
 import { preloadIllusionculumAssembly } from "./illusionculum-preload.ts";
+import { importWithRetry } from "./chunk-retry.js";
 
 /** The call on the runway, one line per call (the owner's four, verbatim),
  * on the engine's beats: 【Ultra VINCULUM！】 with the scan,【REXONANCE！】 with
@@ -76,6 +77,9 @@ export function mountIllusionculumAssembly(
   const load = options.load ?? (() => import("./illusionculum-assembly-engine"));
   let disposed = false;
   let loading = false;
+  // After a failed import, the chunk is fetched afresh (chunk-retry): a failed
+  // chunk stays failed under its URL, so a plain retry would only reject again.
+  let failed = false;
   let warmed = false;
   let dispose: (() => void) | null = null;
   let idleId = 0;
@@ -93,7 +97,7 @@ export function mountIllusionculumAssembly(
     if (disposed || dispose || loading || !canStart()) return;
     loading = true;
     void Promise.resolve()
-      .then(load)
+      .then(() => (failed ? importWithRetry(load, { isCancelled: () => disposed }) : load()))
       .then((module) => {
         loading = false;
         if (disposed || !canStart()) return;
@@ -101,6 +105,7 @@ export function mountIllusionculumAssembly(
       })
       .catch(() => {
         loading = false;
+        failed = true;
         if (!disposed && canStart()) host.dataset.rznLoad = "error";
       });
   };
@@ -164,6 +169,15 @@ export function mountIllusionculumAssembly(
     pageHidden = false;
     sync();
   };
+  // Before the engine is mounted, the guide's 素材を再読み込み and the auto
+  // movie's retry are this module's: a failed chunk import is tried again
+  // (the mounted engine answers the same event itself).
+  const onRetry = () => {
+    if (disposed || dispose || loading || host.dataset.rznLoad !== "error") return;
+    host.dataset.rznLoad = "waiting";
+    start();
+  };
+  host.addEventListener?.("rexonance:assembly-retry", onRetry);
   environment.addEventListener("pagehide", onPageHide);
   environment.addEventListener("pageshow", onPageShow);
   document.addEventListener("visibilitychange", sync);
@@ -175,6 +189,7 @@ export function mountIllusionculumAssembly(
     disposed = true;
     cancelIdle();
     observer?.disconnect();
+    host.removeEventListener?.("rexonance:assembly-retry", onRetry);
     environment.removeEventListener("pagehide", onPageHide);
     environment.removeEventListener("pageshow", onPageShow);
     document.removeEventListener("visibilitychange", sync);

@@ -99,7 +99,7 @@ function useEngineClock(
       // No elapsed time is consumed by decoding or preparation. The gate
       // waits for complete (or the playback's bounded failure/explicit skip).
       if (runway.dataset.rznLoad !== "ready") {
-        raf = window.requestAnimationFrame(frame);
+        raf = window.requestAnimationFrame(tick);
         return;
       }
       const elapsed = playback.frame(now);
@@ -115,9 +115,28 @@ function useEngineClock(
       runway.dispatchEvent(new Event("rexonance:assembly-frame"));
       const end = ILLUSIONCULUM_ENTRY_CLOCK[ILLUSIONCULUM_ENTRY_CLOCK.length - 1][0];
       if (elapsed >= end + ILLUSIONCULUM_ENTRY_HOLD_MS) playback.complete();
-      else raf = window.requestAnimationFrame(frame);
+      else raf = window.requestAnimationFrame(tick);
     };
-    raf = window.requestAnimationFrame(frame);
+    // A frame that throws (the engine's progress hook or the decorations')
+    // must never hold the cover until the watchdog: the entry gives way and
+    // the cover lifts at once (as the S-Quasar entry does).
+    const tick = (now: number) => {
+      try {
+        frame(now);
+      } catch {
+        raf = 0;
+        if (disposed) return;
+        playback.fail();
+        // No next frame comes to release the engine, as a settled one would.
+        try {
+          dispose?.();
+        } catch {
+          // (Its own cleanup failed; the unmount tries nothing further.)
+        }
+        dispose = null;
+      }
+    };
+    raf = window.requestAnimationFrame(tick);
     return () => {
       disposed = true;
       if (raf) window.cancelAnimationFrame(raf);

@@ -141,6 +141,21 @@
 }
 
 /* ---------- Local bar ---------- */
+/* The bar's height is reserved before the page measures it (the measure
+   still follows text zoom and unusual safe areas), as on the sibling
+   specials: 76px on the wide bar, 64px on the compact one. Without it the
+   shared fallback (62px, 58px on phones) dropped the hero 14px on tablets
+   and desktops, 6px on phones, once the bar was measured. */
+.rxs-page.rxs-page.ics-page {
+  --rxs-local-nav-reserve: calc(76px + env(safe-area-inset-top, 0px));
+}
+
+@media (max-width: 760px) {
+  .rxs-page.rxs-page.ics-page {
+    --rxs-local-nav-reserve: calc(64px + env(safe-area-inset-top, 0px));
+  }
+}
+
 .rxs-page.rxs-page.ics-page .rxs-local-nav {
   border-bottom-color: rgb(233 184 102 / 16%);
   background: rgb(3 4 12 / 82%);

@@ -602,6 +602,53 @@
   }
 }
 
+/* Phones under 390px: each compare card is half the phone. The archive's
+   18px spec values (archive-command.css, which outranks the 12.5px value
+   above) broke 0.6s, 100m and the Latin names mid-word, and on a 320px phone
+   the Realm cards' Latin headings (WEAPONS, FINISHERS, Paranormal, Neural
+   Resonancer, ROULETTE) ran 9-17px out of their column. Same words, tighter
+   card padding and type, so each word holds its own line. */
+@media (max-width: 389px) {
+  html[data-embedded-archive][data-archive-kind]
+    :is(#saga-forms-performance-v5, #edition-panel-realm #realm--saga-forms-performance-v5)[id]
+    .compare-form-card
+    .spec-value {
+    font-size: 15px !important;
+  }
+}
+
+@media (max-width: 359px) {
+  [id$="saga-form-compare-ios"] .compare-side {
+    padding: 0.22rem !important;
+  }
+
+  [id$="saga-form-compare-ios"] .compare-form-card {
+    padding: 0.26rem !important;
+  }
+
+  html[data-embedded-archive][data-archive-kind]
+    :is(#saga-forms-performance-v5, #edition-panel-realm #realm--saga-forms-performance-v5)[id]
+    .compare-form-card
+    .spec-item {
+    padding-inline: 9px !important;
+  }
+
+  html[data-embedded-archive][data-archive-kind]
+    :is(#saga-forms-performance-v5, #edition-panel-realm #realm--saga-forms-performance-v5)[id]
+    .compare-form-card
+    .spec-value {
+    font-size: 14px !important;
+  }
+
+  #edition-panel-realm #realm--saga-form-compare-ios .compare-form-card .ability-layout > div {
+    padding-inline: 0.5rem;
+  }
+
+  #edition-panel-realm #realm--saga-form-compare-ios .compare-form-card .ability-panel h4:not(.realm-ability-heading) {
+    font-size: 1.0625rem;
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   [id$="saga-form-compare-ios"] .compare-form-card .spec-item {
     transition: none !important;

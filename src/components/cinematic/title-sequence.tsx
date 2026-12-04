@@ -121,6 +121,28 @@ function consumeTitleReload() {
   }
 }
 
+// The title and the dashboard replace each other on "/". A switch made from
+// the keyboard removes the focused control with its view, so the arriving
+// view takes focus instead of <body> (the dashboard, command-deck.tsx, shares
+// this key; whichever view mounts next clears it).
+const VIEW_FOCUS_KEY = "dw-home-view-focus";
+function noteKeyboardViewSwitch(to: "title" | "dashboard") {
+  try {
+    window.sessionStorage.setItem(VIEW_FOCUS_KEY, to);
+  } catch {
+    // Focus then stays where the browser leaves it.
+  }
+}
+function takeKeyboardViewSwitch(view: "title" | "dashboard") {
+  try {
+    const requested = window.sessionStorage.getItem(VIEW_FOCUS_KEY) === view;
+    window.sessionStorage.removeItem(VIEW_FOCUS_KEY);
+    return requested;
+  } catch {
+    return false;
+  }
+}
+
 const openingAuditRequested = () =>
   typeof window !== "undefined" && new URLSearchParams(window.location.search).has("opening-audit");
 
@@ -411,6 +433,12 @@ export function TitleSequence() {
   const { beginOpeningHandoff, go } = useLoadGate();
   const router = useRouter();
   phaseRef.current = phase;
+
+  useEffect(() => {
+    // Arrived from the deck's オープニング by keyboard: its link is gone, so
+    // SKIP (or ENTER THE WORLD) takes focus as the title starts.
+    if (takeKeyboardViewSwitch("title")) keyboardFocusRef.current = true;
+  }, []);
 
   useEffect(() => {
     const entry = router.history.location.state.__TSR_key;
@@ -1045,6 +1073,11 @@ export function TitleSequence() {
           search={{ view: "works" }}
           preload={false}
           className="cine-work-index"
+          onClick={(e) => {
+            if (e.detail === 0 && !e.metaKey && !e.ctrlKey && !e.shiftKey && !e.altKey) {
+              noteKeyboardViewSwitch("dashboard");
+            }
+          }}
         >
           <img
             className="cine-work-index-art"

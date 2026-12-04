@@ -3,6 +3,7 @@ import type {
   ExhibitionStudio as StudioRenderer,
   ExhibitionStudioView,
 } from "@/lib/exhibition-studio-renderer";
+import { importWithRetry } from "@/lib/chunk-retry.js";
 
 interface ExhibitionStudioProps {
   artworkUrl: string;
@@ -149,7 +150,11 @@ function StudioView({
       }
       if (pending || failed) return;
       pending = true;
-      void import("@/lib/exhibition-studio-renderer")
+      // A failed chunk stays failed under its URL, so even the explicit retry
+      // below could never load it again without a fresh URL (chunk-retry).
+      void importWithRetry(() => import("@/lib/exhibition-studio-renderer"), {
+        isCancelled: () => disposed,
+      })
         .then(async ({ createExhibitionStudio }) => {
           if (!allowed()) return;
           const candidate = await createExhibitionStudio(canvas, {

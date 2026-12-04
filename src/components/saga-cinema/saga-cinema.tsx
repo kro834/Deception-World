@@ -41,6 +41,12 @@ function useNativeDialog(ref: RefObject<HTMLDialogElement | null>, open: boolean
   }, [ref, open]);
 }
 
+// Alt/Cmd + arrow is the browser's own Back/Forward (and text navigation);
+// the film and poster arrows leave it alone.
+function hasNavigationModifier(event: KeyboardEvent<HTMLElement>) {
+  return event.altKey || event.ctrlKey || event.metaKey;
+}
+
 function WorldReturn({
   className,
   beforeNavigate,
@@ -91,6 +97,7 @@ export function SagaCinema() {
   const selectionRef = useRef(0);
   const requestedHeroRef = useRef(3);
   const committedHeroRef = useRef(3);
+  const autoSelectionRef = useRef(-1);
   const galleryFromDetailRef = useRef(false);
   const viewOriginRef = useRef({ hash: "", fromLink: false });
   const releaseScrollLockRef = useRef<(() => void) | null>(null);
@@ -239,6 +246,7 @@ export function SagaCinema() {
       const selection = ++selectionRef.current;
       requestedHeroRef.current = index;
       if (manual) setAutomatic(false);
+      else autoSelectionRef.current = selection;
       try {
         await loadCinemaPoster(index);
       } catch {
@@ -268,6 +276,18 @@ export function SagaCinema() {
     [calm, showToast],
   );
 
+  // Pausing (a dialog or the menu opens, the page hides, the hero scrolls away,
+  // or the rotation is switched off) also drops an automatic change that is
+  // still loading; otherwise it would land unseen behind the pause.
+  useLayoutEffect(() => {
+    if (autoRunning) return;
+    if (autoSelectionRef.current !== selectionRef.current) return;
+    if (requestedHeroRef.current === committedHeroRef.current) return;
+    selectionRef.current += 1;
+    requestedHeroRef.current = committedHeroRef.current;
+    setHeroChanging(false);
+  }, [autoRunning]);
+
   useEffect(() => {
     if (!autoRunning) return;
     const timer = setTimeout(() => {
@@ -278,6 +298,7 @@ export function SagaCinema() {
 
   const chapterKeyboard = (event: KeyboardEvent<HTMLDivElement>) => {
     if (event.key !== "ArrowLeft" && event.key !== "ArrowRight") return;
+    if (hasNavigationModifier(event)) return;
     event.preventDefault();
     const index = cinemaWrap(requestedHeroRef.current + (event.key === "ArrowRight" ? 1 : -1));
     void selectHero(index, true);
@@ -464,7 +485,12 @@ export function SagaCinema() {
                       ＋
                     </span>
                   </button>
-                  <div className="poster-caption" aria-live="polite" aria-atomic="true">
+                  {/* Automatic changes stay silent; a reader's own choice is announced. */}
+                  <div
+                    className="poster-caption"
+                    aria-live={automatic ? "off" : "polite"}
+                    aria-atomic="true"
+                  >
                     <span id="hero-chapter">{hero.part}</span>
                     <span id="hero-title">{hero.title}</span>
                   </div>
@@ -744,6 +770,7 @@ export function SagaCinema() {
             dismissDetail();
           }}
           onKeyDown={(event) => {
+            if (hasNavigationModifier(event)) return;
             if (event.key === "ArrowLeft" || event.key === "ArrowRight") {
               event.preventDefault();
               changeDetail(detailIndex + (event.key === "ArrowRight" ? 1 : -1));
@@ -854,6 +881,7 @@ export function SagaCinema() {
             dismissGallery();
           }}
           onKeyDown={(event) => {
+            if (hasNavigationModifier(event)) return;
             if (event.key === "ArrowLeft" || event.key === "ArrowRight") {
               event.preventDefault();
               event.stopPropagation();

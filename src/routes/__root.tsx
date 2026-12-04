@@ -17,9 +17,32 @@ import {
   Scripts,
   useRouterState,
 } from "@tanstack/react-router";
-function optionalLazy<P extends object>(
-  importModule: () => Promise<{ default: ComponentType<P> }>,
+import { importWithRetry } from "@/lib/chunk-retry.js";
+// An optional part's chunk is fetched again after a failure (a release
+// rolling over, a dropped connection) before the part settles for an empty
+// stand-in: React.lazy keeps its first outcome for the whole session, so a
+// single failed fetch would otherwise leave the part empty until a reload.
+// The component is picked after the import because a retry imports the
+// chunk itself under a fresh URL, without the import's own `.then`. Where
+// the bundle reaches the module through a namespace the chunk exports
+// (`.then((m) => m.n)`), the part is found inside it; a part found nowhere
+// is the empty stand-in.
+function optionalLazy<M, P extends object>(
+  loadChunk: () => Promise<M>,
+  pick: (module: M) => ComponentType<P> | undefined,
 ): ComponentType<P> {
+  const pickPart = (module: M) => {
+    const part =
+      pick(module) ??
+      Object.values(module as object)
+        .filter((value): value is M => !!value && typeof value === "object")
+        .map(pick)
+        .find(Boolean);
+    if (!part) throw new Error("optional part missing from its chunk");
+    return part;
+  };
+  const importModule = () =>
+    importWithRetry(loadChunk).then((module) => ({ default: pickPart(module) }));
   return lazy(() =>
     importModule().catch(() => ({
       default: (() => null) as ComponentType<P>,
@@ -27,20 +50,17 @@ function optionalLazy<P extends object>(
   );
 }
 
-const LibraryVisitTracker = optionalLazy<{ pathname: string; hash?: string }>(() =>
-  import("@/components/library/library-controls").then((m) => ({
-    default: m.LibraryVisitTracker,
-  })),
+const LibraryVisitTracker = optionalLazy(
+  () => import("@/components/library/library-controls"),
+  (m): ComponentType<{ pathname: string; hash?: string }> => m.LibraryVisitTracker,
 );
-const LazyInquiryNavigation = optionalLazy<Record<string, never>>(() =>
-  import("@/components/library/inquiry-navigation").then((m) => ({
-    default: m.InquiryNavigation,
-  })),
+const LazyInquiryNavigation = optionalLazy(
+  () => import("@/components/library/inquiry-navigation"),
+  (m): ComponentType<Record<string, never>> => m.InquiryNavigation,
 );
-const LazySiteDiscussion = optionalLazy<{ pathname: string }>(() =>
-  import("@/components/discussion/site-discussion").then((m) => ({
-    default: m.SiteDiscussion,
-  })),
+const LazySiteDiscussion = optionalLazy(
+  () => import("@/components/discussion/site-discussion"),
+  (m): ComponentType<{ pathname: string }> => m.SiteDiscussion,
 );
 import { QuickSearchHost } from "@/components/search/quick-search-host";
 import { WordPortalGate } from "@/components/portal/word-portal-gate";
@@ -48,10 +68,9 @@ import inquiryNavigationCss from "@/styles-inquiry-navigation.css?url";
 import interactionChoreographyCss from "@/styles-interaction-choreography.css?url";
 import { AuthProvider } from "@/lib/auth/provider";
 import { PreviewHostBridge } from "@/components/preview-host-bridge";
-const LazyLegacyDataRetirement = optionalLazy<Record<string, never>>(() =>
-  import("@/components/legacy-data-retirement").then((m) => ({
-    default: m.LegacyDataRetirement,
-  })),
+const LazyLegacyDataRetirement = optionalLazy(
+  () => import("@/components/legacy-data-retirement"),
+  (m): ComponentType<Record<string, never>> => m.LegacyDataRetirement,
 );
 import { AppGuards, LoadGateProvider } from "@/components/load-gate";
 import {
@@ -60,31 +79,29 @@ import {
   type ZeusButtonSettings,
 } from "@/lib/zeus-button-context";
 
-const LazyZeusButtonHost = optionalLazy<{
-  children: ReactNode;
-  externalSettings?: ZeusButtonSettings;
-}>(() =>
-  import("@/components/zeus-button").then((m) => ({
-    default: m.ZeusButtonProvider,
-  })),
+const LazyZeusButtonHost = optionalLazy(
+  () => import("@/components/zeus-button"),
+  (m): ComponentType<{ children: ReactNode; externalSettings?: ZeusButtonSettings }> =>
+    m.ZeusButtonProvider,
 );
-const LazyIpadMenuMode = optionalLazy<Record<string, never>>(() =>
-  import("@/components/ipad-menu-mode").then((m) => ({
-    default: m.IpadMenuMode,
-  })),
+const LazyIpadMenuMode = optionalLazy(
+  () => import("@/components/ipad-menu-mode"),
+  (m): ComponentType<Record<string, never>> => m.IpadMenuMode,
 );
 import { ContentProtection } from "@/components/content-protection";
 import { SkipLink } from "@/components/skip-link";
-const LazyLiquidGlassDefs = optionalLazy<Record<string, never>>(() =>
-  import("@/components/liquid-glass-defs").then((m) => ({
-    default: m.LiquidGlassDefs,
-  })),
+const LazyLiquidGlassDefs = optionalLazy(
+  () => import("@/components/liquid-glass-defs"),
+  (m): ComponentType<Record<string, never>> => m.LiquidGlassDefs,
 );
-import { BUTTON_STYLE_SCRIPT, liquidGlassSheetsScript } from "@/lib/button-style.js";
-const LazyPhoneLandscapeMenu = optionalLazy<Record<string, never>>(() =>
-  import("@/components/phone-landscape-menu").then((m) => ({
-    default: m.PhoneLandscapeMenu,
-  })),
+import {
+  BUTTON_STYLE_SCRIPT,
+  liquidGlassSheetsScript,
+  subscribeButtonStyle,
+} from "@/lib/button-style.js";
+const LazyPhoneLandscapeMenu = optionalLazy(
+  () => import("@/components/phone-landscape-menu"),
+  (m): ComponentType<Record<string, never>> => m.PhoneLandscapeMenu,
 );
 import { RETIRED_ULTRA_MODE_SCRIPT } from "@/lib/retired-ultra-mode";
 import { REXONANCE_LAYOUT_BOOT_SCRIPT } from "@/lib/rexonance-layout-gate.js";
@@ -282,6 +299,13 @@ function ZeusButtonProvider({ children }: { children: ReactNode }) {
     } catch {
       setEnabledState(true);
     }
+    // The switch flipped in another tab applies here too.
+    const onStorage = (event: StorageEvent) => {
+      if (event.key !== null && event.key !== ZEUS_BUTTON_ENABLED_KEY) return;
+      setEnabledState(event.newValue !== "false");
+    };
+    window.addEventListener("storage", onStorage);
+    return () => window.removeEventListener("storage", onStorage);
   }, []);
   const setEnabled = useCallback((next: boolean) => {
     setEnabledState(next);
@@ -572,14 +596,27 @@ function DiscussionAfterContent({ pathname }: { pathname: string }) {
     if (pathname === "/login") return;
     const root = document.documentElement;
     let timer = 0;
+    let shown = false;
     const begin = () => {
-      if (timer || document.hidden || root.hasAttribute("data-loading")) return;
-      if (pathname === "/" && !document.querySelector(".command-deck")) return;
+      // "/" swaps the dashboard and the title in place (the deck's オープニング,
+      // Back to the title): the page's comments belong to the dashboard only.
+      if (pathname === "/" && !document.querySelector(".command-deck")) {
+        window.clearTimeout(timer);
+        timer = 0;
+        if (shown) {
+          shown = false;
+          setReady(false);
+        }
+        return;
+      }
+      if (shown || timer || document.hidden || root.hasAttribute("data-loading")) return;
       timer = window.setTimeout(
         () => {
           timer = 0;
           if (document.hidden || root.hasAttribute("data-loading")) return;
-          observer.disconnect();
+          // "/" keeps watching for the title taking the dashboard's place.
+          if (pathname !== "/") observer.disconnect();
+          shown = true;
           setReady(true);
         },
         window.location.hash.startsWith("#discussion-") ? 0 : 280,
@@ -651,10 +688,16 @@ function LiquidGlassDefs() {
     const root = document.documentElement;
     const sync = () => setActive(root.dataset.buttonStyle === "liquid");
     sync();
-    if (typeof MutationObserver !== "function") return undefined;
+    // Another tab's switch is applied on every route, not only where the side
+    // menu's own switch is mounted (it subscribes the same way).
+    const unsubscribe = subscribeButtonStyle(sync);
+    if (typeof MutationObserver !== "function") return unsubscribe;
     const observer = new MutationObserver(sync);
     observer.observe(root, { attributes: true, attributeFilter: ["data-button-style"] });
-    return () => observer.disconnect();
+    return () => {
+      observer.disconnect();
+      unsubscribe();
+    };
   }, []);
   if (!active) return null;
   return (

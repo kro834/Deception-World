@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import test from "node:test";
+import vm from "node:vm";
 import { createRealmArchiveMotion } from "./build-realm-archive-motion.mjs";
 
 const sagaArchive = readFileSync(
@@ -43,7 +44,55 @@ test("Realm archive loads its normalized motion controller in both deliverables"
     // r51: the controller now opens on a requested form (rx6).
     // Owner (2026-10-21): r52 releases the lightbox's closing fill, so a second opening shows its art.
     // 2026-11-23: bumped with the archive motion profile change (phones equal PC).
-    assert.match(html, /<script src="\/realm-archive-motion\.js\?v=20261123-phone1" defer><\/script>/);
+    // 2026-12-04: bumped with the section reveal that also works for sections
+    // too tall to ever show 8% of themselves (the Realm comparison on a phone).
+    assert.match(html, /<script src="\/realm-archive-motion\.js\?v=20261204-reveal" defer><\/script>/);
+  }
+});
+
+test("a section too tall to ever show 8% of itself still reveals in both archives", () => {
+  const sagaEmbedded = readFileSync(
+    new URL("../public/saga-form-archive-embedded.html", import.meta.url),
+    "utf8",
+  );
+  for (const controller of [sagaArchive, sagaEmbedded, realmMotion]) {
+    const match = controller.match(
+      /const revealObserver = new IntersectionObserver\((entries => \{[\s\S]*?\n\s*\}), (\{ rootMargin: '0px 0px -8% 0px', threshold: \[[^\]]*\] \})\);/,
+    );
+    assert.ok(match, "the section reveal observer is present");
+    const options = vm.runInNewContext(`(${match[2]})`);
+    assert.ok(Array.from(options.threshold).includes(0), "a threshold at 0 reports a section as it enters");
+    const unobserved = [];
+    const callback = vm.runInNewContext(`(${match[1]})`, {
+      revealObserver: { unobserve: (target) => unobserved.push(target) },
+      window: { innerHeight: 640 },
+    });
+    const section = (height) => {
+      const classes = new Set();
+      return { classList: { add: (name) => classes.add(name) }, classes, height };
+    };
+    // A 640px phone view less the observer's -8% bottom margin.
+    const entry = (target, ratio, isIntersecting = true) => ({
+      target,
+      isIntersecting,
+      intersectionRatio: ratio,
+      boundingClientRect: { height: target.height },
+      rootBounds: { height: 588.8 },
+    });
+    const ordinary = section(900);
+    callback([entry(ordinary, 0.04)]);
+    assert.equal(ordinary.classes.has("is-v6s-revealed"), false, "an ordinary section waits until 8% is in view");
+    callback([entry(ordinary, 0.08)]);
+    assert.equal(ordinary.classes.has("is-v6s-revealed"), true);
+    // The Realm comparison measured 24,174px tall on a 320px phone and could show
+    // at most 2.4% of itself, so it stayed at opacity .01 before.
+    const realmComparison = section(24174);
+    callback([entry(realmComparison, 0.0243)]);
+    assert.equal(realmComparison.classes.has("is-v6s-revealed"), true, "the tall comparison reveals as it enters");
+    const below = section(24174);
+    callback([entry(below, 0, false)]);
+    assert.equal(below.classes.has("is-v6s-revealed"), false, "nothing reveals before it enters");
+    assert.deepEqual(unobserved, [ordinary, realmComparison]);
   }
 });
 

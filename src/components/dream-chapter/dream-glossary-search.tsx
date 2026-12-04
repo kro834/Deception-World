@@ -106,7 +106,15 @@ export function DreamGlossarySearch() {
               value={query}
               onChange={(event) => setQuery(event.target.value)}
               onKeyDown={(event) => {
-                if (event.key !== "Escape" || event.nativeEvent.isComposing || !query) return;
+                // Safari delivers the Escape that cancels a conversion after
+                // compositionend, as keyCode 229: it must not clear the field.
+                if (
+                  event.key !== "Escape" ||
+                  event.nativeEvent.isComposing ||
+                  event.nativeEvent.keyCode === 229 ||
+                  !query
+                )
+                  return;
                 event.preventDefault();
                 event.stopPropagation();
                 clear();
