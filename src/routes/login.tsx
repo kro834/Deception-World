@@ -100,8 +100,8 @@ function Login() {
         return;
       }
 
-      // A full navigation refreshes session-dependent server reads on the destination.
-      window.location.assign(returnTo);
+      // Refresh session-dependent server reads without leaving the completed login in Back history.
+      window.location.replace(returnTo);
     } catch {
       setPending(false);
       setError("通信に失敗しました。接続を確認して、もう一度お試しください。");
