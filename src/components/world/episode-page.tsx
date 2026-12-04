@@ -85,6 +85,10 @@ function GlimpseSwitcher({
   const go = (next: number) => setIndex((next + count) % count);
 
   const onKeyDown = (event: KeyboardEvent<HTMLDivElement>) => {
+    // Alt+Arrow is the browser's Back/Forward and Ctrl/Cmd/Shift+Arrow or
+    // Home/End belong to the browser or assistive tech: leave them alone.
+    if (event.defaultPrevented || event.altKey || event.ctrlKey || event.metaKey || event.shiftKey)
+      return;
     let next: number | null = null;
     if (event.key === "ArrowRight") next = index + 1;
     else if (event.key === "ArrowLeft") next = index - 1;

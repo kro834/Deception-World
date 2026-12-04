@@ -77,4 +77,6 @@ test("small regressions stay fixed", () => {
     /"\/gallery": \{\s*headers: \{ "cache-control": "private, no-cache" \}/,
   );
   assert.match(read("server/middleware/grok-pwa.ts"), /method === "HEAD" && isManifest/);
+  assert.match(read("src/routes/api/auth/$.ts"), /request\.method === "HEAD"/);
+  assert.equal(read("src/lib/db.ts").match(/pool\.on\("error"/g)?.length, 2);
 });

@@ -1,7 +1,7 @@
 import { lazy, Suspense, useCallback, useEffect, useRef, useState } from "react";
 import { useRouterState } from "@tanstack/react-router";
 import {
-  loadQuickSearch as importQuickSearch,
+  loadQuickSearchForOpen as importQuickSearch,
   QUICK_SEARCH_OPEN_EVENT,
 } from "./quick-search-events";
 import {

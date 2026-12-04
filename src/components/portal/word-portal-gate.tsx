@@ -2,6 +2,7 @@
 // site's navigation and loads the host only once a page has a marked name.
 import { lazy, Suspense, useEffect, useSyncExternalStore, type ReactNode } from "react";
 import { useLoadGate } from "@/components/load-gate";
+import { importWithRetry } from "@/lib/chunk-retry.js";
 import {
   getServerWordPortalWanted,
   getWordPortalWanted,
@@ -12,9 +13,11 @@ import {
 
 const None = (): ReactNode => null;
 const LazyHost = lazy(() =>
-  import("./word-portal-host")
+  // Retried like the shell's other optional parts (a dropped fetch would
+  // otherwise leave the session without windows); while it loads, and if it
+  // never does, the names stay plain links (they still go).
+  importWithRetry(() => import("./word-portal-host"))
     .then((module): { default: () => ReactNode } => ({ default: module.WordPortalHost }))
-    // A failed chunk leaves the names as plain links (they still go).
     .catch(() => ({ default: None })),
 );
 

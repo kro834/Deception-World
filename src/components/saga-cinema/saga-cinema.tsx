@@ -97,6 +97,7 @@ export function SagaCinema() {
   const selectionRef = useRef(0);
   const requestedHeroRef = useRef(3);
   const committedHeroRef = useRef(3);
+  const autoSelectionRef = useRef(-1);
   const galleryFromDetailRef = useRef(false);
   const viewOriginRef = useRef({ hash: "", fromLink: false });
   const releaseScrollLockRef = useRef<(() => void) | null>(null);
@@ -245,6 +246,7 @@ export function SagaCinema() {
       const selection = ++selectionRef.current;
       requestedHeroRef.current = index;
       if (manual) setAutomatic(false);
+      else autoSelectionRef.current = selection;
       try {
         await loadCinemaPoster(index);
       } catch {
@@ -273,6 +275,18 @@ export function SagaCinema() {
     },
     [calm, showToast],
   );
+
+  // Pausing (a dialog or the menu opens, the page hides, the hero scrolls away,
+  // or the rotation is switched off) also drops an automatic change that is
+  // still loading; otherwise it would land unseen behind the pause.
+  useLayoutEffect(() => {
+    if (autoRunning) return;
+    if (autoSelectionRef.current !== selectionRef.current) return;
+    if (requestedHeroRef.current === committedHeroRef.current) return;
+    selectionRef.current += 1;
+    requestedHeroRef.current = committedHeroRef.current;
+    setHeroChanging(false);
+  }, [autoRunning]);
 
   useEffect(() => {
     if (!autoRunning) return;
