@@ -12,6 +12,7 @@ import { RELATED_NAV, RIDER_NAV, NameText } from "./dossier-nav";
 import { SlideOpenControl } from "./slide-open-control";
 import { UiVectorIcon } from "./ui-vector-icon";
 import { resetPickupScroll, settlePickupScroll } from "./pickup-scroll-reset";
+import { scrollDossierPickup } from "./dossier-pickup-keyboard";
 import { captureRiderReturn, readRiderReturn, restoreRiderControl } from "./rider-return-state";
 import { mountFilmMotion } from "@/lib/film-motion";
 import { FilmTextScan } from "@/components/cinematic/film-text-scan";
@@ -546,3 +547,5 @@ const EPISODES: EpisodeRecord[] = [
       },
     ],
   },
+  {
+    no: "04",

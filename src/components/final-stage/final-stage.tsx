@@ -2,6 +2,7 @@ import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "re
 import { GuardedLink } from "@/components/load-gate";
 import { LiquidLens, LiquidPointerGlow } from "@/components/world/liquid-rail";
 import { resetPickupScroll, settlePickupScroll } from "@/components/world/pickup-scroll-reset";
+import { scrollDossierPickup } from "@/components/world/dossier-pickup-keyboard";
 import { SlideOpenControl } from "@/components/world/slide-open-control";
 import { UiVectorIcon } from "@/components/world/ui-vector-icon";
 import { SideMenuLayer, SideMenuTrigger } from "@/components/world/world-chrome";
@@ -271,6 +272,11 @@ function RiderPickup({
         className="form-pickup-dialog fst-pickup-dialog"
         tabIndex={-1}
         aria-label={`仮面ライダー${name}`}
+        onKeyDown={(event) => {
+          if (!scrollDossierPickup(event, ".fst-pickup-panel")) return;
+          cancelScrollReset.current?.();
+          cancelScrollReset.current = null;
+        }}
         onClose={() => {
           if (!dlg.current?.open) onOpenChange?.(false);
           resetScroll();

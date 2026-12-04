@@ -189,13 +189,23 @@ function warmTeloborosEntry() {
 // the same cover, on a playback like ILLUSIONCULUM's. Only the light layer
 // is in the gate's chunk; its engine and art load when it mounts.
 import { EXTREME_ENTRY_TIMINGS } from "@/lib/extreme-entry";
-const LazyExtremeEntrySequence = optionalLazy<{
-  phase: "covering" | "revealing";
-  playback: EntryPlayback;
-}>(() =>
-  import("@/components/extreme-saga/extreme-entry-sequence").then((m) => ({
-    default: m.ExtremeEntrySequence,
-  })),
+// A chunk that fails to load must release the gate's playback at once, as the
+// sequence does when its engine fails; an empty layer would hold navigation
+// until the playback's 20 s watchdog.
+function ExtremeEntryUnavailable({ playback }: { playback: EntryPlayback }) {
+  useEffect(() => playback.fail(), [playback]);
+  return null;
+}
+// Fetched on the link's intent too, so its pilot light is up from the cover's
+// first frame rather than after the chunk arrives.
+const loadExtremeEntrySequence = () => import("@/components/extreme-saga/extreme-entry-sequence");
+const LazyExtremeEntrySequence = lazy<
+  ComponentType<{ phase: "covering" | "revealing"; playback: EntryPlayback }>
+>(() =>
+  loadExtremeEntrySequence().then(
+    (m) => ({ default: m.ExtremeEntrySequence }),
+    () => ({ default: ExtremeEntryUnavailable }),
+  ),
 );
 
 function ExtremeEntrySequence(props: {
@@ -3566,6 +3576,7 @@ export function GuardedLink({
     // FAR FROM's call chunk and images, the same way (never on a still tier).
     if (to === "/far-from-saga") prefetchFarFromEntry();
     if (to === "/meta-unitas-saga") prefetchMetaUnitasEntry?.();
+    if (to === "/extreme-saga") void loadExtremeEntrySequence().catch(() => undefined);
     if (to === "/rexonance-saga-s-quasar" && window.location.pathname !== to) {
       const connection = (navigator as Navigator & {
         connection?: { saveData?: boolean; effectiveType?: string };

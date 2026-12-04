@@ -12,6 +12,9 @@ const loadRegistration = createServerFn({ method: "GET" }).handler(async () => {
 
 export const Route = createFileRoute("/staff-registration")({
   loader: () => loadRegistration(),
+  // Per-account state that changes on this page (and on sign-in): never serve
+  // it from the router's 30 s default cache on a return visit.
+  staleTime: 0,
   headers: () => ({ "Cache-Control": "private, no-store", "Referrer-Policy": "no-referrer" }),
   head: () => ({
     meta: [

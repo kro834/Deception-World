@@ -693,6 +693,10 @@
   object-fit: cover;
 }
 
+.rexonance-weapon-grid figcaption b .name-pair {
+  white-space: nowrap;
+}
+
 /* A caption with no EN line (the owner's name only) centres its name on the
    same line as the counter. */
 .rexonance-weapon-grid figcaption.is-plain b {
