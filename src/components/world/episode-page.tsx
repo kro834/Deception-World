@@ -360,7 +360,11 @@ export function EpisodePage({ no }: { no: string }) {
           className="ep-hero-art"
           data-discussion-image-managed={coverDiscussion ? "true" : undefined}
         >
+          {/* Keyed: the page stays mounted from one episode to the next, and
+              an <img> keeps painting its old picture until the new one loads,
+              so the last episode's cover sat under the new title meanwhile. */}
           <img
+            key={page.key.src}
             src={page.key.src}
             {...episodeThumbnail(page.key.src)}
             sizes={episodeHeroSizes(page.key)}
@@ -565,8 +569,12 @@ export function EpisodePage({ no }: { no: string }) {
       <footer className="ep-footer">
         {previous || next ? (
           <nav className="ep-neighbours" aria-label="前後のエピソード">
-            {previous ? <NeighbourCard page={previous} direction="previous" /> : <span />}
-            {next ? <NeighbourCard page={next} direction="next" /> : <span />}
+            {previous ? (
+              <NeighbourCard key={previous.no} page={previous} direction="previous" />
+            ) : (
+              <span />
+            )}
+            {next ? <NeighbourCard key={next.no} page={next} direction="next" /> : <span />}
           </nav>
         ) : null}
         <EpisodeNav no={page.no} />

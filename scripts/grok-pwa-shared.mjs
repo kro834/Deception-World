@@ -98,8 +98,15 @@ export function resolvePublicHost(hostHeader) {
   return publicAppHost(hostHeader) || publicAppHost(process.env?.VITE_PUBLIC_HOSTNAME);
 }
 
+/** The path and the whole query of a URL (a "?" inside the query stays in it). */
+function splitPathAndQuery(url) {
+  const value = String(url ?? "");
+  const at = value.indexOf("?");
+  return at === -1 ? [value, ""] : [value.slice(0, at), value.slice(at + 1)];
+}
+
 export function isInstallQuery(url) {
-  const query = String(url ?? "").split("?", 2)[1] ?? "";
+  const query = splitPathAndQuery(url)[1];
   const params = new URLSearchParams(query);
   const install = params.get("install");
   const platform = (params.get("platform") ?? "").toLowerCase();
@@ -125,7 +132,12 @@ export function acceptsHtml(accept) {
 
 /** The same URL without the install-tutorial params (used as the app link). */
 export function stripInstallParams(url) {
-  const [path = "/", query = ""] = String(url ?? "/").split("?", 2);
+  const [rawPath, query] = splitPathAndQuery(url ?? "/");
+  // A path that starts "//" (or "/\\") would make the app link point at
+  // another host; it is kept on this one.
+  const path = /^[/\\]{2}/.test(rawPath)
+    ? `/${rawPath.replace(/^[/\\]+/, "")}`
+    : rawPath || "/";
   const params = new URLSearchParams(query);
   params.delete("install");
   params.delete("platform");
