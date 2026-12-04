@@ -1,4 +1,4 @@
-import { Suspense, memo, use, useEffect, useLayoutEffect, useRef, useState } from "react";
+import { Suspense, memo, use, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { useRouter } from "@tanstack/react-router";
 import { importWithRetry } from "@/lib/chunk-retry.js";
 
@@ -175,6 +175,46 @@ export const WorldAnnexRecords = memo(function WorldAnnexRecords() {
       <ChapterBody name={name} reader={reader} />
     </Suspense>
   );
+  // The chapters keep their element identity when only `failed` changes: an
+  // update reaching a boundary still dehydrated (server HTML waiting for the
+  // chunk) switches it to client rendering, so a failed load would swap the
+  // server-rendered chapters for their one-line fallbacks under the reader.
+  // `ready` still re-renders them, so a pending anchor lands in that commit.
+  const chapters = useMemo(
+    () => (
+      <>
+        <section
+          id="cast-roster"
+          className="world-annex is-chapter"
+          aria-labelledby="cast-roster-title"
+        >
+          {body("CastFiles", "cast-roster-title", "人物一覧")}
+        </section>
+        <section
+          id="world-brief"
+          className="world-annex is-chapter"
+          aria-labelledby="world-brief-title"
+        >
+          {body("WorldFiles", "world-brief-title", "世界と組織")}
+        </section>
+        <section
+          id="episode-notes"
+          className="world-annex is-chapter"
+          aria-labelledby="episode-notes-title"
+        >
+          {body("EpisodeNotes", "episode-notes-title", "エピソードの記録")}
+        </section>
+        <section id="glossary" className="world-annex" aria-labelledby="glossary-title">
+          {body("Glossary", "glossary-title", "用語集")}
+        </section>
+        <section id="quotes" className="world-annex wa-quotes" aria-labelledby="quotes-title">
+          {body("Quotes", "quotes-title", "名台詞")}
+        </section>
+      </>
+    ),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [reader, ready],
+  );
   return (
     <>
       <nav className="wa-contents" aria-labelledby="wa-contents-title">
@@ -202,33 +242,7 @@ export const WorldAnnexRecords = memo(function WorldAnnexRecords() {
           </button>
         </p>
       )}
-      <section
-        id="cast-roster"
-        className="world-annex is-chapter"
-        aria-labelledby="cast-roster-title"
-      >
-        {body("CastFiles", "cast-roster-title", "人物一覧")}
-      </section>
-      <section
-        id="world-brief"
-        className="world-annex is-chapter"
-        aria-labelledby="world-brief-title"
-      >
-        {body("WorldFiles", "world-brief-title", "世界と組織")}
-      </section>
-      <section
-        id="episode-notes"
-        className="world-annex is-chapter"
-        aria-labelledby="episode-notes-title"
-      >
-        {body("EpisodeNotes", "episode-notes-title", "エピソードの記録")}
-      </section>
-      <section id="glossary" className="world-annex" aria-labelledby="glossary-title">
-        {body("Glossary", "glossary-title", "用語集")}
-      </section>
-      <section id="quotes" className="world-annex wa-quotes" aria-labelledby="quotes-title">
-        {body("Quotes", "quotes-title", "名台詞")}
-      </section>
+      {chapters}
     </>
   );
 });

@@ -37,9 +37,13 @@ function downloadExport(saved: LibrarySaved) {
   // exportedAt is UTC; name the file by the visitor's own date (YYYY-MM-DD).
   link.download = `deception-world-library-${new Date(data.exportedAt).toLocaleDateString("sv-SE")}.json`;
   document.body.append(link);
-  link.click();
-  link.remove();
-  window.setTimeout(() => URL.revokeObjectURL(url), 1000);
+  try {
+    link.click();
+  } finally {
+    // A refused start (the caller reports it) must not leave the link or URL behind.
+    link.remove();
+    window.setTimeout(() => URL.revokeObjectURL(url), 1000);
+  }
 }
 
 /** The reader's own shelf: where they left off, saved records, history, searches. */
