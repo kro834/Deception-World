@@ -4,6 +4,7 @@
 export type WordPortalGo = (opts: {
   to: string;
   hash?: string;
+  search?: Readonly<Record<string, string>>;
   assets?: readonly string[];
   focusDestination?: boolean;
 }) => Promise<void>;

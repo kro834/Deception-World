@@ -554,7 +554,12 @@ export function EpisodePage({ no }: { no: string }) {
                 <EpisodeTitle page={next} />
               </h3>
               {next.synopsis.length ? (
-                <p className="ep-next-teaser">{next.synopsis[0]}</p>
+                <p className="ep-next-teaser">
+                  <WordPortalText
+                    parts={wordPortalRecord(next.synopsis)[0]}
+                    from={wordPortalEpisodeFrom(page.no)}
+                  />
+                </p>
               ) : (
                 <p className="ep-pending">あらすじは公開準備中です。</p>
               )}

@@ -5,6 +5,9 @@ import { DossierContents, DossierReader, PhrasedText } from "./dossier-reader";
 import { FormPickup } from "./manager-stub";
 import { VARG_FACTS, VARG_SECTIONS } from "./varg-data";
 import { CharacterChapterTools, CharacterRelatedRecords } from "./character-reading-tools";
+import { WordPortalText } from "@/components/portal/word-portal-text";
+import { wordPortalDossierFrom } from "@/components/portal/word-portal-from";
+import { wordPortalDossierPart } from "@/lib/word-portal-records";
 import {
   DANTE_FACTS,
   DANTE_FORMS,
@@ -148,7 +151,12 @@ export function DantePage() {
                   </dl>
                 ) : null}
                 {section.body.map((body) => (
-                  <p key={body}>{body}</p>
+                  <p key={body}>
+                    <WordPortalText
+                      parts={wordPortalDossierPart(DANTE_SECTIONS, "/characters/dante", body)}
+                      from={wordPortalDossierFrom("/characters/dante", "ダンテ／ヴァルグの資料")}
+                    />
+                  </p>
                 ))}
               </div>
               <CharacterChapterTools

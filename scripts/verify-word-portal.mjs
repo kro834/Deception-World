@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// 言葉の覗き穴 (word portal), batch 1: the browser check.
+// 言葉の覗き穴 (word portal), batches 1 and 2: the browser check.
 //   A  text identity of every touched surface against a baseline record
 //      (RECORD=<file> writes that record from BASE_URL; BASE_RECORD=<file>
 //      compares), plus the hairline's computed look and the hit area.
@@ -22,19 +22,36 @@
 //   Lead fixes at integration: the partner's window holds its call back; the
 //   way back, where it keeps to the screen's corner, dims over body text as
 //   the zeus button does and is whole again under a pointer.
+//   Batch 2 (PLAN-B2): A also covers the /world registers, the episode teasers
+//   and the dossiers' sections, counts marks per kind, checks the spoiler gate
+//   on the served pages and the short names' 44 px targets.
+//   E  a place's or a term's window: its plate and its own text only, each
+//      sentence whole inside the hole at 12 px or more, in reading order.
+//   F  go and return for the new destinations (same page on /world, across
+//      pages from /world/ep/NN; forms to the archive).
+//   G  density: the most marks in one screen of each surface.
+//   H  the discussion UI: no mark, no window and no restyle inside it
+//      (comments stubbed, never posted).
 //   Every step checks for horizontal overflow; any console error fails.
 // Prints "word portal: ok" or exits 1.
-//   BASE_URL=http://127.0.0.1:8941 [BASE_RECORD=<json>] [RECORD=<json>] [PHASES=A,B,C,D]
+//   BASE_URL=http://127.0.0.1:8941 [BASE_RECORD=<json>] [RECORD=<json>]
+//   [BASE_H=<json>] [RECORD_H=<json>] [PHASES=A,B,C,D,E,F,G,H]
 //   [CAPTURE_DIR=<dir>] [CAST_SIDE=rider] PW_BROWSER_CHANNEL=chrome node scripts/verify-word-portal.mjs
 import assert from "node:assert/strict";
 import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { chromium, webkit } from "playwright";
-import { WORLD_EPISODE_NOTES } from "../src/components/world/world-annex-data.ts";
+import {
+  WORLD_BRIEF,
+  WORLD_CAST_ROSTER,
+  WORLD_EPISODE_NOTES,
+  WORLD_GLOSSARY,
+  WORLD_LOCATIONS,
+} from "../src/components/world/world-annex-data.ts";
 import { WORD_PORTAL_PROSE_SELECTOR } from "../src/lib/word-portal-return.ts";
 
 const base = process.env.BASE_URL || "http://127.0.0.1:8941";
-const phases = (process.env.PHASES || "A,B,C,D").split(",");
+const phases = (process.env.PHASES || "A,B,C,D,E,F,G,H").split(",");
 const captureDir = process.env.CAPTURE_DIR || "";
 if (captureDir) mkdirSync(captureDir, { recursive: true });
 // PW_ENGINE=webkit runs phase A only (B-D drive touch through Chrome's CDP).
@@ -101,12 +118,38 @@ const SURFACES = [
     path: `/world/ep/${no}`,
     selector: "#ep-story p",
   })),
+  // Batch 2: the /world annex registers, the episode teasers and the dossiers'
+  // sections (ids and the surfaces' own classes only: never .ep-section or main p).
+  { name: "glossary", path: "/world#glossary", selector: ".wa-glossary dd > p.wa-prose" },
+  { name: "brief", path: "/world#world-brief", selector: ".wa-brief .wa-prose" },
+  { name: "locations", path: "/world#world-brief", selector: ".wa-locations li > p" },
+  { name: "death", path: "/world#cast-roster", selector: ".wa-person-death > p" },
+  { name: "profile", path: "/world#cast-roster", selector: ".wa-profile-body > p.wa-prose" },
+  ...["01", "02", "03", "04", "05"].map((no) => ({
+    name: `teaser${no}`,
+    path: `/world/ep/${no}`,
+    selector: "#ep-next .ep-next-teaser",
+  })),
+  ...[
+    "/managers/rex-loi",
+    "/managers/shuza",
+    "/managers/reemu",
+    "/managers/opus",
+    "/managers/zeus",
+    "/characters/yoake-mamori",
+    "/characters/dante",
+  ].map((path) => ({
+    name: `dossier-${path.split("/")[2]}`,
+    path,
+    selector: ".manager-copy-body > p",
+  })),
 ];
 
 /** Per paragraph: its text, its markup without the name links, and where each unit sits. */
 async function readSurface(page, selector) {
   return page.evaluate((selector) => {
-    for (const details of document.querySelectorAll("#ep-story details")) details.open = true;
+    for (const details of document.querySelectorAll("#ep-story details, details.wa-profile"))
+      details.open = true;
     return [...document.querySelectorAll(selector)].map((p) => {
       const clone = p.cloneNode(true);
       for (const a of clone.querySelectorAll("a.wp-term")) a.replaceWith(...a.childNodes);
@@ -121,10 +164,22 @@ async function readSurface(page, selector) {
           return [Math.round((r.left - box.left) * 2) / 2, Math.round((r.top - box.top) * 2) / 2];
         }),
         terms: p.querySelectorAll("a.wp-term").length,
+        kinds: [...p.querySelectorAll("a.wp-term")].map((a) =>
+          a.dataset.wpTerm.includes(":") ? a.dataset.wpTerm.split(":")[0] : "person",
+        ),
+        keys: [...p.querySelectorAll("a.wp-term")].map((a) => a.dataset.wpTerm),
       };
     });
   }, selector);
 }
+
+/** The marks each synopsis surface carries per kind (term-map-b2.md). */
+const SYNOPSIS_MARKS = { person: 24, place: 9, term: 13, form: 1 };
+const kindCount = (paragraphs) => {
+  const out = { person: 0, place: 0, term: 0, form: 0 };
+  for (const p of paragraphs) for (const kind of p.kinds) out[kind] += 1;
+  return out;
+};
 
 async function phaseA() {
   const record = {};
@@ -161,6 +216,23 @@ async function phaseA() {
   const expected = (key) => {
     const name = key.split("@")[0];
     if (name === "world") return WORLD_EPISODE_NOTES.flatMap((episode) => episode.synopsis);
+    if (name === "glossary") return WORLD_GLOSSARY.flatMap((entry) => entry.body);
+    if (name === "brief") return WORLD_BRIEF.flatMap((entry) => entry.body);
+    if (name === "locations") return WORLD_LOCATIONS.map((place) => place.text);
+    if (name === "death")
+      return WORLD_CAST_ROSTER.flatMap((entry) =>
+        entry.death ? [entry.death.incident, entry.death.later].filter(Boolean) : [],
+      );
+    if (name === "profile")
+      return WORLD_CAST_ROSTER.flatMap((entry) =>
+        entry.profile.filter((item) => !item.by).map((item) => item.text),
+      );
+    if (name.startsWith("teaser")) {
+      const index = WORLD_EPISODE_NOTES.findIndex((episode) => `teaser${episode.no}` === name);
+      return [WORLD_EPISODE_NOTES[index + 1].synopsis[0]];
+    }
+    // The dossiers' sections are compared with the baseline record only.
+    if (name.startsWith("dossier-")) return null;
     return WORLD_EPISODE_NOTES.find((episode) => `ep${episode.no}` === name)?.synopsis ?? [];
   };
   const summary = {};
@@ -169,11 +241,8 @@ async function phaseA() {
       assert.ok(paragraphs.length > 0, "no paragraphs");
       for (const p of paragraphs)
         assert.equal(p.text.replace(/\s+/g, ""), p.inner.replace(/\s+/g, ""));
-      assert.deepEqual(
-        paragraphs.map((p) => p.text),
-        expected(key),
-        "the words are the episode records' own",
-      );
+      const words = expected(key);
+      if (words) assert.deepEqual(paragraphs.map((p) => p.text), words, "the words are the records' own");
       if (baseline) {
         const before = baseline[key];
         assert.ok(before, "no baseline view");
@@ -196,6 +265,7 @@ async function phaseA() {
       summary[key] = {
         paragraphs: paragraphs.length,
         terms: paragraphs.reduce((sum, p) => sum + p.terms, 0),
+        kinds: kindCount(paragraphs),
         identical: Boolean(baseline),
       };
     });
@@ -208,11 +278,164 @@ async function phaseA() {
     writeFileSync(join(captureDir, "text-identity.json"), JSON.stringify(summary, null, 1));
   const totals = Object.entries(summary).filter(([key]) => key.endsWith("@390"));
   await check("A marks", async () => {
-    assert.equal(summary["world@390"]?.terms, 24);
-    assert.equal(
-      totals.filter(([key]) => key.startsWith("ep")).reduce((sum, [, row]) => sum + row.terms, 0),
-      24,
+    // Per kind (R1): batch 1's 24 people, and batch 2's places, terms and forms.
+    assert.deepEqual(summary["world@390"]?.kinds, SYNOPSIS_MARKS, "world@390");
+    const eps = { person: 0, place: 0, term: 0, form: 0 };
+    for (const [key, row] of totals)
+      if (/^ep\d/.test(key)) for (const kind in eps) eps[kind] += row.kinds[kind];
+    assert.deepEqual(eps, SYNOPSIS_MARKS, "/world/ep/01-06");
+  });
+  // The /world registers (B3): 用語集 5, 世界と組織 3, 舞台 5, 人物一覧 12 (death 3 + profiles 9).
+  await check("A marks (registers)", async () => {
+    const marks = Object.fromEntries(
+      ["glossary", "brief", "locations", "death", "profile"].map((name) => [
+        name,
+        summary[`${name}@390`]?.terms,
+      ]),
     );
+    assert.deepEqual(marks, { glossary: 5, brief: 3, locations: 5, death: 3, profile: 9 });
+  });
+  // The dossiers' sections (B6): rex-loi 3, shuza 3, reemu 1 (a form), opus 1,
+  // zeus 0, yoake-mamori 1, dante 2 = 11.
+  await check("A marks (dossiers)", async () => {
+    const marks = Object.fromEntries(
+      ["rex-loi", "shuza", "reemu", "opus", "zeus", "yoake-mamori", "dante"].map((id) => [
+        id,
+        summary[`dossier-${id}@390`]?.terms,
+      ]),
+    );
+    assert.deepEqual(marks, {
+      "rex-loi": 3,
+      shuza: 3,
+      reemu: 1,
+      opus: 1,
+      zeus: 0,
+      "yoake-mamori": 1,
+      dante: 2,
+    });
+  });
+  // The teasers (B4): 12 marks, people 6, places 5, terms 1 — the one term is
+  // ネクストピース on /world/ep/03, which prints EP.04 ¶1.
+  await check("A marks (teasers)", async () => {
+    const kinds = { person: 0, place: 0, term: 0, form: 0 };
+    for (const no of ["01", "02", "03", "04", "05"])
+      for (const kind of Object.keys(kinds)) kinds[kind] += summary[`teaser${no}@390`].kinds[kind];
+    assert.deepEqual(kinds, { person: 6, place: 5, term: 1, form: 0 });
+    const keys = record["teaser03@390"].flatMap((p) => p.keys);
+    assert.deepEqual(
+      keys.filter((key) => key === "term:ネクストピース"),
+      ["term:ネクストピース"],
+      "/world/ep/03's teaser",
+    );
+  });
+
+  // Every mark on every surface is drawn as the batch 1 mark (hairline, the
+  // prose's colour, no underline) and is what a press at its middle meets
+  // (nothing lies over it: a card's own link, a floating control).
+  // /managers/zeus is wrapped and holds no mark (R4).
+  // A dossier opens on 人物紹介; its sections are the 人物資料 part (#dossier-index).
+  const MARK_PAGES = [...new Set(SURFACES.map((surface) => surface.path.split("#")[0]))]
+    .filter((path) => path !== "/managers/zeus")
+    .map((path) => (/^\/(?:managers|characters)\//.test(path) ? `${path}#dossier-index` : path));
+  for (const width of [320, 390, 1440]) {
+    const context = await browser.newContext({
+      viewport: { width, height: width === 1440 ? 900 : 844 },
+      ...(width < 900 ? { isMobile: true, hasTouch: true, deviceScaleFactor: 2 } : {}),
+    });
+    const page = await context.newPage();
+    for (const path of MARK_PAGES) {
+      await check(`A every mark drawn and hit ${path}@${width}`, async () => {
+        await page.goto(`${base}${path}`);
+        await ready(page);
+        const bad = await page.evaluate(() => {
+          for (const details of document.querySelectorAll("#ep-story details, details.wa-profile"))
+            details.open = true;
+          const out = [];
+          let seen = 0;
+          for (const node of document.querySelectorAll("a.wp-term")) {
+            const words = node.querySelector("dw-u");
+            if (!words?.getClientRects().length) continue;
+            seen += 1;
+            const style = getComputedStyle(node);
+            const prose = getComputedStyle(node.closest("p"));
+            const name = node.textContent;
+            if (!/linear-gradient/.test(style.backgroundImage)) out.push(`${name}: no hairline`);
+            if (style.color !== prose.color) out.push(`${name}: colour ${style.color} ≠ ${prose.color}`);
+            if (style.textDecorationLine !== "none") out.push(`${name}: underlined`);
+            words.scrollIntoView({ block: "center", behavior: "instant" });
+            const r = words.getClientRects()[0];
+            const hit = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2);
+            if (hit?.closest("a.wp-term") !== node)
+              out.push(`${name}: a press meets ${hit ? `${hit.tagName}.${String(hit.className).slice(0, 24)}` : "nothing"}`);
+          }
+          return { out, seen };
+        });
+        assert.ok(bad.seen > 0, "no marks");
+        assert.deepEqual(bad.out, [], bad.out.join(" | "));
+      });
+    }
+    await context.close();
+  }
+
+  // WebKit: the plate's text is set in the round (shape-outside with a
+  // gradient), its first line right under the plate.
+  if (engine === "webkit")
+    await check("A WebKit: the plate's text is set in the round", async () => {
+      const context = await browser.newContext({ viewport: { width: 390, height: 844 } });
+      const page = await context.newPage();
+      await page.goto(`${base}/world#episode-notes`);
+      await ready(page);
+      const term = page.locator('#wa-episode-01 a.wp-term[data-wp-term="place:碧栄"]').first();
+      await term.evaluate((node) => node.scrollIntoView({ block: "center", behavior: "instant" }));
+      await page.waitForTimeout(400);
+      await term.focus();
+      await page.keyboard.press("Enter");
+      await page.waitForTimeout(900);
+      const view = await page.evaluate(() => {
+        const head = document.querySelector(".wp-layer .wp-head");
+        const k = head.getBoundingClientRect().width / head.offsetWidth;
+        const card = head.querySelector(".wp-head-card").getBoundingClientRect();
+        const range = document.createRange();
+        range.selectNodeContents(head.querySelector(".wp-head-text [data-wp-block]"));
+        const lines = [...range.getClientRects()];
+        return {
+          gap: (lines[0].top - card.bottom) / k,
+          widths: lines.map((line) => Math.round(line.width / k)),
+        };
+      });
+      assert.ok(view.gap >= 0 && view.gap <= 24, `the text starts ${view.gap.toFixed(1)} px under the plate`);
+      await page.keyboard.press("Escape");
+      await context.close();
+    });
+
+  // The spoiler gate on the served pages (PLAN-B2 §2.6): ネクストピース is not
+  // marked in EP.03's record, before hydration and after.
+  await check("A the spoiler gate on the pages", async () => {
+    for (const javaScriptEnabled of [false, true]) {
+      const context = await browser.newContext({
+        viewport: { width: 390, height: 844 },
+        javaScriptEnabled,
+      });
+      const page = await context.newPage();
+      for (const [path, scope] of [
+        ["/world#episode-notes", "#wa-episode-03"],
+        ["/world/ep/03", "#ep-story"],
+      ]) {
+        await page.goto(`${base}${path}`, { waitUntil: "load" });
+        if (javaScriptEnabled) await ready(page);
+        const found = await page.evaluate(
+          (scope) => ({
+            gated: document.querySelectorAll(`${scope} a.wp-term[data-wp-term="term:ネクストピース"]`)
+              .length,
+            words: (document.querySelector(scope)?.textContent ?? "").includes("ネクストピース"),
+          }),
+          scope,
+        );
+        assert.ok(found.words, `${path}: the record names ネクストピース`);
+        assert.equal(found.gated, 0, `${path} (js ${javaScriptEnabled}): ネクストピース is marked`);
+      }
+      await context.close();
+    }
   });
 
   // Before hydration (no script at all): the marks are in the server's HTML,
@@ -250,8 +473,11 @@ async function phaseA() {
         hydrated.reduce((sum, p) => sum + p.terms, 0),
         `${surface.name}: marks before hydration`,
       );
-      assert.ok(view.sheet, `${surface.name}: sheet in <head>`);
-      assert.match(view.hairline, /linear-gradient/, `${surface.name}: hairline before hydration`);
+      // A page with no mark (/managers/zeus; /world/ep/05's teaser) has neither (R4).
+      if (view.terms) {
+        assert.ok(view.sheet, `${surface.name}: sheet in <head>`);
+        assert.match(view.hairline, /linear-gradient/, `${surface.name}: hairline before hydration`);
+      }
     }
     await context.close();
   });
@@ -265,10 +491,15 @@ async function phaseA() {
       deviceScaleFactor: 2,
     });
     const page = await context.newPage();
-    for (const path of ["/world#wa-episode-01", "/world/ep/01"]) {
+    for (const path of ["/world#wa-episode-01", "/world/ep/01", "/world/ep/03"]) {
       await page.goto(`${base}${path}`);
       await ready(page);
-      const term = page.locator('a.wp-term[data-wp-term="bell"]').first();
+      await page.evaluate(() => {
+        for (const details of document.querySelectorAll("#ep-story details")) details.open = true;
+      });
+      const term = page
+        .locator(':is(#episode-notes, #ep-story) a.wp-term:is([data-wp-term="bell"], [data-wp-term="roa"])')
+        .first();
       await term.evaluate((node) => node.scrollIntoView({ block: "center", behavior: "instant" }));
       await page.waitForTimeout(300);
       await check(`A look ${path}@${width}`, async () => {
@@ -308,6 +539,53 @@ async function phaseA() {
             .map(([name, r]) => `${name} ${r.width.toFixed(1)}x${r.height.toFixed(1)}`),
         );
         assert.deepEqual(small, []);
+      });
+      // A name narrower than 44 px (碧栄, 脚本) widens its target about its
+      // middle (PLAN-B2 §14 risk 3): inside its column's padding box, hit at
+      // both edges, overlapping no other name's target, no overflow.
+      await check(`A short names' targets ${path}@${width}`, async () => {
+        const bad = await page.evaluate(() => {
+          // The roster's profiles open (their names are targets too).
+          for (const details of document.querySelectorAll("details.wa-profile")) details.open = true;
+          const out = [];
+          const targets = [...document.querySelectorAll("a.wp-term")].filter(
+            (node) => node.getClientRects().length,
+          );
+          for (const node of targets.filter((n) => n.hasAttribute("data-wp-short"))) {
+            const rects = [...node.getClientRects()];
+            const r = rects[0];
+            // The column's padding box: the record's section (its gutter is
+            // the section's padding), and the screen.
+            const column = node.closest("section, article").getBoundingClientRect();
+            if (r.width < 44) out.push(`${node.textContent} ${r.width.toFixed(1)} wide`);
+            if (
+              r.left < Math.max(0, column.left) - 0.5 ||
+              r.right > Math.min(innerWidth, column.right) + 0.5
+            )
+              out.push(`${node.textContent} leaves its column (${r.left.toFixed(1)}..${r.right.toFixed(1)})`);
+            node.scrollIntoView({ block: "center", behavior: "instant" });
+            const q = node.getClientRects()[0];
+            const y = q.top + q.height / 2;
+            for (const x of [q.left + 1, q.right - 1])
+              if (document.elementFromPoint(x, y)?.closest("a.wp-term") !== node)
+                out.push(`${node.textContent} not hit at x ${x.toFixed(0)}`);
+            for (const other of targets) {
+              if (other === node) continue;
+              // On the same line (the lines' 44 px bands overlap by design;
+              // the nearer line's name takes the press).
+              for (const o of other.getClientRects())
+                if (
+                  Math.abs(o.top + o.height / 2 - y) < 4 &&
+                  o.left < q.right - 0.5 &&
+                  o.right > q.left + 0.5
+                )
+                  out.push(`${node.textContent} overlaps ${other.textContent}`);
+            }
+          }
+          if (document.documentElement.scrollWidth > innerWidth) out.push("horizontal overflow");
+          return out;
+        });
+        assert.deepEqual(bad, [], bad.join(" | "));
       });
     }
     await context.close();
@@ -709,7 +987,7 @@ async function phaseB() {
     await page.goto(`${base}/world#wa-episode-01`);
     await ready(page);
     const touch = await touchDriver(context, page);
-    const bell = page.locator('a.wp-term[data-wp-term="bell"]').first();
+    const bell = page.locator(':is(#episode-notes, #ep-story) a.wp-term[data-wp-term="bell"]').first();
 
     await check(`B ${tag} harness: a touch drag on plain text scrolls the page`, async () => {
       const text = page.locator("#wa-episode-01 .wa-episode-synopsis p").nth(1);
@@ -914,7 +1192,7 @@ async function phaseB() {
       await check(`B ${tag} the way back sits clear of the words on ${to}`, async () => {
         await page.goto(`${base}${path}`);
         await ready(page);
-        const term = page.locator(`a.wp-term[data-wp-term="${key}"]`).first();
+        const term = page.locator(`:is(#episode-notes, #ep-story) a.wp-term[data-wp-term="${key}"]`).first();
         const r = await place(page, term, { fraction: 0.5 });
         await touch.start(r.x + r.width / 2, r.y + r.height / 2);
         await page.waitForTimeout(60);
@@ -1063,8 +1341,8 @@ async function phaseB() {
       await check(`B ${tag} a press between two marked lines takes the nearer name`, async () => {
         await page.goto(`${base}/world#wa-episode-01`);
         await ready(page);
-        const mamoru = page.locator('a.wp-term[data-wp-term="mamoru"]').first();
-        const james = page.locator('a.wp-term[data-wp-term="james"]').first();
+        const mamoru = page.locator(':is(#episode-notes, #ep-story) a.wp-term[data-wp-term="mamoru"]').first();
+        const james = page.locator(':is(#episode-notes, #ep-story) a.wp-term[data-wp-term="james"]').first();
         const a = await place(page, mamoru, { fraction: 0.5 });
         const b = await james.boundingBox();
         const gap = b.y - a.y;
@@ -1095,7 +1373,7 @@ async function phaseB() {
         await check(`B ${tag} head ${key}`, async () => {
           await page.goto(`${base}${path}`);
           await ready(page);
-          const term = page.locator(`a.wp-term[data-wp-term="${key}"]`).first();
+          const term = page.locator(`:is(#episode-notes, #ep-story) a.wp-term[data-wp-term="${key}"]`).first();
           const r = await place(page, term, { fraction: 0.66 });
           const x = r.x + r.width / 2;
           const y = r.y + r.height / 2;
@@ -1159,7 +1437,7 @@ async function phaseB() {
       await page.goto(`${base}${path}`);
       await ready(page);
       const key = path.includes("/ep/") ? "yuma" : "bell";
-      const term = page.locator(`a.wp-term[data-wp-term="${key}"]`).first();
+      const term = page.locator(`:is(#episode-notes, #ep-story) a.wp-term[data-wp-term="${key}"]`).first();
       await place(page, term, { fraction: 0.5 });
       await term.focus();
       await page.keyboard.press("Enter");
@@ -1172,7 +1450,7 @@ async function phaseB() {
       await page.waitForTimeout(500);
     }
     const touch = await touchDriver(context, page);
-    const bell = page.locator('a.wp-term[data-wp-term="bell"]').first();
+    const bell = page.locator(':is(#episode-notes, #ep-story) a.wp-term[data-wp-term="bell"]').first();
     await page.goto(`${base}/world#wa-episode-01`);
     await ready(page);
     const r = await place(page, bell, { fraction: 0.5 });
@@ -1205,7 +1483,7 @@ async function phaseB() {
     watch(page, "B tap");
     await page.goto(`${base}/world/ep/02`);
     await ready(page);
-    const term = page.locator('a.wp-term[data-wp-term="reemu"]').first();
+    const term = page.locator(':is(#episode-notes, #ep-story) a.wp-term[data-wp-term="reemu"]').first();
     const r = await place(page, term, { fraction: 0.5 });
     const touch = await touchDriver(context, page);
     await touch.start(r.x + r.width / 2, r.y + r.height / 2);
@@ -1231,7 +1509,7 @@ async function phaseB() {
       await ready(page);
       if (label === "economy")
         assert.equal(await page.locator("html").getAttribute("data-world-effects"), "economy");
-      const bell = page.locator('a.wp-term[data-wp-term="bell"]').first();
+      const bell = page.locator(':is(#episode-notes, #ep-story) a.wp-term[data-wp-term="bell"]').first();
       const r = await place(page, bell, { fraction: 0.62 });
       const touch = await touchDriver(context, page);
       const probe = page.evaluate(springProbe);
@@ -1252,6 +1530,24 @@ async function phaseB() {
       }
       if (label !== "full") await shot(page, `390-held-${label}`);
       await touch.end();
+      if (label === "economy") {
+        // A plate's and a form's card lose their drop shadow too (their own
+        // rules outrank the economy one); the tone edge stays as an outline.
+        await page.waitForTimeout(600);
+        for (const key of ["place:碧栄", "form:saga-vinculum"]) {
+          const mark = page.locator(`#episode-notes a.wp-term[data-wp-term="${key}"]`).first();
+          const m = await place(page, mark, { fraction: 0.62 });
+          await touch.start(m.x + m.width / 2, m.y + m.height / 2);
+          await page.waitForTimeout(900);
+          const card = await page.evaluate(() => {
+            const cs = getComputedStyle(document.querySelector(".wp-layer .wp-head-card"));
+            return { shadow: cs.boxShadow, outline: cs.outlineStyle };
+          });
+          assert.deepEqual(card, { shadow: "none", outline: "solid" }, `economy ${key} card`);
+          await touch.end();
+          await page.waitForTimeout(600);
+        }
+      }
       await context.close();
     });
   }
@@ -1267,7 +1563,7 @@ async function phaseB() {
       watch(page, `B ${W}x${H}`);
       await page.goto(`${base}/world#wa-episode-01`);
       await ready(page);
-      const bell = page.locator('a.wp-term[data-wp-term="bell"]').first();
+      const bell = page.locator(':is(#episode-notes, #ep-story) a.wp-term[data-wp-term="bell"]').first();
       const r = await place(page, bell, { fraction: 0.5 });
       const touch = await touchDriver(context, page);
       const x = r.x + r.width / 2;
@@ -1307,8 +1603,54 @@ async function phaseC() {
   watch(page, "C 1440");
   await page.goto(`${base}/world#wa-episode-01`);
   await ready(page);
-  const bell = page.locator('a.wp-term[data-wp-term="bell"]').first();
+  const bell = page.locator(':is(#episode-notes, #ep-story) a.wp-term[data-wp-term="bell"]').first();
   const phase = async () => (await state(page)).phase;
+  /** The rim's opening (the glass frame's, at its top unturned) faces where
+   * the thread meets the window, on either side of the line (REVIEW-behaviour 7). */
+  const assertOpeningFacesThread = async (label) => {
+    const facing = await page.evaluate(() => {
+      const layer = document.querySelector(".wp-layer");
+      const clip = layer.querySelector(".wp-clip").getBoundingClientRect();
+      const thread = layer.querySelector(".wp-thread").getBoundingClientRect();
+      const turn = new DOMMatrix(getComputedStyle(layer.querySelector(".wp-rim-glass")).transform);
+      // The opening's direction after the turn: (sin θ, −cos θ) on screen.
+      const [ox, oy] = [turn.b, -turn.a];
+      const tx = (thread.left + thread.right) / 2 - (clip.left + clip.right) / 2;
+      const ty = (thread.top + thread.bottom) / 2 - (clip.top + clip.bottom) / 2;
+      return { place: layer.dataset.wpPlace, dot: (ox * tx + oy * ty) / Math.hypot(tx, ty) };
+    });
+    assert.ok(
+      facing.dot > 0.9,
+      `${label}: the rim's opening faces away from the thread (${JSON.stringify(facing)})`,
+    );
+    return facing.place;
+  };
+
+  await check("C 1440 the rim's opening faces the name on both sides of the line", async () => {
+    const sides = [];
+    for (const [path, key] of [
+      ["/world/ep/01", "bell"],
+      ["/world#episode-notes", "place:碧栄"],
+    ]) {
+      await page.goto(`${base}${path}`);
+      await ready(page);
+      const term = page
+        .locator(`:is(#episode-notes, #ep-story) a.wp-term[data-wp-term="${key}"]`)
+        .first();
+      const r = await place(page, term, { fraction: 0.5 });
+      await page.mouse.move(r.x + 4, r.y + r.height / 2);
+      await page.mouse.move(r.x + Math.min(r.width / 2, 20), r.y + r.height / 2, { steps: 4 });
+      await page.waitForTimeout(1300);
+      assertWindow(await state(page), `${path} ${key}`);
+      sides.push(await assertOpeningFacesThread(`${path} ${key}`));
+      await shot(page, `1440-rim-${sides.at(-1)}`);
+      await page.mouse.move(5, 450, { steps: 3 });
+      await page.waitForTimeout(800);
+    }
+    assert.deepEqual(sides.sort(), ["left", "right"], "both sides of the line");
+    await page.goto(`${base}/world#wa-episode-01`);
+    await ready(page);
+  });
 
   await check("C 1440 dwell, wheel, Escape", async () => {
     const r = await place(page, bell, { fraction: 0.45 });
@@ -1446,7 +1788,7 @@ async function phaseC() {
   await check("C 1440 a window opened from the keyboard goes on a click", async () => {
     await page.goto(`${base}/world/ep/01`);
     await ready(page);
-    const yuma = page.locator('a.wp-term[data-wp-term="yuma"]').first();
+    const yuma = page.locator(':is(#episode-notes, #ep-story) a.wp-term[data-wp-term="yuma"]').first();
     await place(page, yuma, { fraction: 0.45 });
     await yuma.focus();
     await page.keyboard.press("Enter");
@@ -1469,7 +1811,7 @@ async function phaseC() {
     for (const path of ["/world/ep/01", "/world#wa-episode-01"]) {
       await page.goto(`${base}${path}`);
       await ready(page);
-      const yuma = page.locator('a.wp-term[data-wp-term="yuma"]').first();
+      const yuma = page.locator(':is(#episode-notes, #ep-story) a.wp-term[data-wp-term="yuma"]').first();
       await place(page, yuma, { fraction: 0.45 });
       // Reach the name with Tab (a keyboard focus is :focus-visible).
       await yuma.evaluate((node) => {
@@ -1492,6 +1834,47 @@ async function phaseC() {
         `${path}: ${JSON.stringify(ring)}`,
       );
     }
+    // A dossier's own link ring (0,5,2) and the HUD scope's focus animation
+    // must not box the name either, focused or lifted (REVIEW-code 2).
+    await page.goto(`${base}/managers/rex-loi`);
+    await ready(page);
+    await page.evaluate(() => document.getElementById("dossier-orbit-tab-dossier-index").click());
+    await page.waitForTimeout(1500);
+    const roa = page.locator('a.wp-term[data-wp-term="roa"]').first();
+    await roa.evaluate((node) => node.scrollIntoView({ block: "center" }));
+    await page.waitForTimeout(500);
+    for (
+      let i = 0;
+      i < 80 && !(await roa.evaluate((node) => document.activeElement === node));
+      i += 1
+    )
+      await page.keyboard.press("Tab");
+    // Read after the HUD scope's focus animation would have ended.
+    await page.waitForTimeout(1200);
+    const words = () =>
+      roa.evaluate((node) => ({
+        focused: document.activeElement === node && node.matches(":focus-visible"),
+        lifted: node.hasAttribute("data-wp-lifted"),
+        name: getComputedStyle(node).outlineStyle,
+        shadow: getComputedStyle(node).boxShadow,
+        words: getComputedStyle(node.querySelector("dw-u")).outlineStyle,
+      }));
+    const focused = await words();
+    assert.deepEqual(
+      focused,
+      { focused: true, lifted: false, name: "none", shadow: "none", words: "solid" },
+      `rex-loi 人物資料: ${JSON.stringify(focused)}`,
+    );
+    await page.keyboard.press("Enter");
+    await page.waitForTimeout(900);
+    const lifted = await words();
+    assert.deepEqual(
+      lifted,
+      { focused: true, lifted: true, name: "none", shadow: "none", words: "none" },
+      `rex-loi 人物資料 lifted: ${JSON.stringify(lifted)}`,
+    );
+    await page.keyboard.press("Escape");
+    await page.waitForTimeout(400);
     await page.goto(`${base}/world#wa-episode-01`);
     await ready(page);
   });
@@ -1499,8 +1882,13 @@ async function phaseC() {
   await check("C 1440 every marked name opens onto its own record's head", async () => {
     await page.goto(`${base}/world#wa-episode-01`);
     await ready(page);
+    // People only (R7): a place's or a term's window is a plate (phase E).
     const keys = await page.evaluate(() => [
-      ...new Set([...document.querySelectorAll("a.wp-term")].map((term) => term.dataset.wpTerm)),
+      ...new Set(
+        [...document.querySelectorAll("#episode-notes a.wp-term")]
+          .map((term) => term.dataset.wpTerm)
+          .filter((key) => !key.includes(":")),
+      ),
     ]);
     const missing = [];
     for (const key of keys.filter((key) => key !== "yoake").concat("yoake")) {
@@ -1508,7 +1896,7 @@ async function phaseC() {
         await page.goto(`${base}/world#wa-episode-03`);
         await ready(page);
       }
-      const term = page.locator(`a.wp-term[data-wp-term="${key}"]`).first();
+      const term = page.locator(`:is(#episode-notes, #ep-story) a.wp-term[data-wp-term="${key}"]`).first();
       await place(page, term, { fraction: 0.45 });
       await term.focus();
       await page.keyboard.press("Enter");
@@ -1547,7 +1935,7 @@ async function phaseC() {
   await check("C 1440 a partner lands on its own part of the shared dossier", async () => {
     await page.goto(`${base}/world#wa-episode-01`);
     await ready(page);
-    const chigiri = page.locator('a.wp-term[data-wp-term="chigiri"]').first();
+    const chigiri = page.locator(':is(#episode-notes, #ep-story) a.wp-term[data-wp-term="chigiri"]').first();
     await place(page, chigiri, { fraction: 0.45 });
     await chigiri.focus();
     await page.keyboard.press("Enter");
@@ -1559,6 +1947,83 @@ async function phaseC() {
     await ready(page);
   });
   await context.close();
+
+  // A keyboard go to an entry on another page lands focus on that entry, as
+  // a go within the page does, and the archive's switcher on a form's go
+  // (behaviour review 2026-12-04, finding 2: /world's heading, off screen;
+  // the archive's body). The way back by keyboard returns focus to the name.
+  const KEY_GOES = [
+    ["/world/ep/01", '#ep-story a.wp-term[data-wp-term="place:碧栄"]', "/world", "wa-location-碧栄"],
+    ["/managers/shuza#dossier-index", 'a.wp-term[data-wp-term="term:《欲糸》"]', "/world", "wa-term-《欲糸》"],
+    ["/world#episode-notes", '#wa-episode-03 a.wp-term[data-wp-term="form:saga-vinculum"]', "/form-archive", "archive-switcher"],
+  ];
+  for (const [w, h] of [
+    [1440, 900],
+    [390, 844],
+  ]) {
+    for (const [start, sel, to, entry] of KEY_GOES) {
+      await check(`C ${w} a keyboard go from ${start} focuses #${entry}, and the way back the name`, async () => {
+        const ctx = w > 900 ? await browser.newContext({ viewport: { width: w, height: h } }) : await phoneContext(w, h);
+        try {
+          const p = await ctx.newPage();
+          watch(p, `C ${w} keys`);
+          await p.goto(`${base}${start}`);
+          await ready(p);
+          await p.waitForTimeout(600);
+          const mark = p.locator(sel).first();
+          await place(p, mark, { fraction: 0.5 });
+          // Keyboard modality: from the control before it, Tab.
+          await mark.focus();
+          await p.keyboard.press("Shift+Tab");
+          await p.keyboard.press("Tab");
+          // Let the page settle from the focus move (a hold waits for a still page).
+          await p.waitForTimeout(400);
+          await p.keyboard.press("Enter");
+          // The window opens (and its head lands) before the second Enter goes.
+          await p.waitForFunction(() => document.querySelector(".wp-layer")?.dataset.wpPhase === "open", null, {
+            timeout: 5000,
+          });
+          await p.waitForTimeout(700);
+          await p.keyboard.press("Enter");
+          await p.waitForURL((url) => url.pathname === to, { timeout: 20000 });
+          await ready(p);
+          if (to === "/form-archive")
+            await p.waitForFunction(
+              () => document.querySelector("#archive-switcher")?.getAttribute("aria-busy") === "false",
+              null,
+              { timeout: 30000 },
+            );
+          await p.waitForTimeout(1500);
+          const focus = await p.evaluate((id) => {
+            const el = document.getElementById(id);
+            const a = document.activeElement;
+            const r = el?.getBoundingClientRect();
+            return {
+              onEntry: Boolean(el && a && el.contains(a)),
+              active: a ? `${a.tagName}#${a.id}` : null,
+              inView: Boolean(r && r.bottom > 0 && r.top < innerHeight),
+            };
+          }, entry);
+          console.log(`C ${w} key go ${start} → #${entry}: focus ${focus.active}`);
+          assert.ok(focus.onEntry, `focus is on ${focus.active}, not #${entry}`);
+          assert.ok(focus.inView, `#${entry} is not in view`);
+          // The way back by keyboard (the ring activated from the keyboard).
+          await p.locator(".wp-return").focus();
+          await p.keyboard.press("Enter");
+          await p.waitForURL((url) => url.pathname === new URL(`${base}${start}`).pathname, { timeout: 15000 });
+          await ready(p);
+          await p.waitForTimeout(1500);
+          assert.equal(
+            await mark.evaluate((a) => document.activeElement === a),
+            true,
+            "the way back did not return focus to the name",
+          );
+        } finally {
+          await ctx.close();
+        }
+      });
+    }
+  }
 }
 
 // ---------------------------------------------------------------- D: idle
@@ -1594,7 +2059,7 @@ async function phaseD() {
         // A record with the way back shown, reached through a name.
         await page.goto(`${base}/world#wa-episode-01`);
         await ready(page);
-        const bell = page.locator('a.wp-term[data-wp-term="bell"]').first();
+        const bell = page.locator(':is(#episode-notes, #ep-story) a.wp-term[data-wp-term="bell"]').first();
         await place(page, bell, { fraction: 0.5 });
         await bell.evaluate((node) => node.click());
         await page.waitForURL("**/riders/realm", { timeout: 15000 });
@@ -1611,7 +2076,8 @@ async function phaseD() {
       }
       if (path.startsWith("/world")) {
         // Control: the instrumentation does see the portal's own frames.
-        const term = page.locator("a.wp-term").first();
+        // The episode records' first mark (R7: not a mark of another register).
+        const term = page.locator(":is(#episode-notes, #ep-story) a.wp-term").first();
         await place(page, term, { fraction: 0.5 });
         await page.evaluate(() => {
           window.__wpIdle.length = 0;
@@ -1642,13 +2108,1543 @@ async function phaseD() {
   await context.close();
 }
 
+// ---------------------------------------------------------------- E: a plate's window
+// Batch 2 (PLAN-B2 §8): a place's or a term's window prints only the entry's
+// own name (its plate) and its own text; a sentence shows only whole inside
+// the hole and at 12 px or more, in reading order.
+const ENTRY_TEXT = new Map([
+  ...WORLD_LOCATIONS.map((place) => [`place:${place.name}`, [place.name, place.text]]),
+  ...WORLD_GLOSSARY.map((entry) => [`term:${entry.term}`, [entry.term, entry.body[0]]]),
+]);
+const plateView = (page) =>
+  page.evaluate(() => {
+    const layer = document.querySelector(".wp-layer");
+    const head = layer.querySelector(".wp-head");
+    const clip = layer.querySelector(".wp-clip").getBoundingClientRect();
+    const cx = (clip.left + clip.right) / 2;
+    const cy = (clip.top + clip.bottom) / 2;
+    const k = head.getBoundingClientRect().width / head.offsetWidth;
+    const range = document.createRange();
+    const spans = [...head.querySelectorAll(".wp-head-text [data-wp-block]")].map((span) => {
+      range.selectNodeContents(span);
+      const far = Math.max(
+        0,
+        ...[...range.getClientRects()].flatMap((r) =>
+          [
+            [r.left, r.top],
+            [r.right, r.top],
+            [r.left, r.bottom],
+            [r.right, r.bottom],
+          ].map(([x, y]) => Math.hypot(x - cx, y - cy)),
+        ),
+      );
+      return {
+        text: span.textContent,
+        shown: getComputedStyle(span).opacity === "1" && !span.classList.contains("is-held"),
+        far,
+        bottom: Math.max(-Infinity, ...[...range.getClientRects()].map((r) => r.bottom - cy)),
+        px: parseFloat(getComputedStyle(span).fontSize) * k,
+      };
+    });
+    const plate = head.querySelector(".wp-head-plate");
+    const cardEl = head.querySelector(".wp-head-card");
+    const card = cardEl.getBoundingClientRect();
+    // The plate's farthest point from the hole's centre: on a corner's arc.
+    const r = parseFloat(getComputedStyle(cardEl).borderTopLeftRadius) * k;
+    const arcX = Math.max(Math.abs(card.left + r - cx), Math.abs(card.right - r - cx));
+    const arcY = Math.max(Math.abs(card.top + r - cy), Math.abs(card.bottom - r - cy));
+    return {
+      // The plate's card about the hole's centre (screen px).
+      card: {
+        dx: (card.left + card.right) / 2 - cx,
+        top: card.top - cy,
+        bottom: card.bottom - cy,
+        far: Math.hypot(arcX, arcY) + r,
+      },
+      phase: layer.dataset.wpPhase,
+      plain: head.classList.contains("is-plate"),
+      all: head.textContent,
+      plate: plate?.textContent ?? null,
+      platePx: plate ? parseFloat(getComputedStyle(plate).fontSize) * k : 0,
+      text: head.querySelector(".wp-head-text")?.textContent ?? null,
+      radius: clip.width / 2,
+      spans,
+    };
+  });
+function assertPlate(view, key, label) {
+  const [name, text] = ENTRY_TEXT.get(key);
+  assert.ok(view.plain, `${label}: not a plate head`);
+  assert.equal(view.plate, name, `${label}: the plate`);
+  assert.equal(view.text, text, `${label}: the entry's own text`);
+  assert.equal(view.all, name + text, `${label}: nothing else is printed`);
+  assert.ok(view.platePx >= 12, `${label}: plate type ${view.platePx.toFixed(1)} px`);
+  let after = false;
+  for (const span of view.spans) {
+    if (!span.shown) after = true;
+    else {
+      assert.ok(!after, `${label}: a sentence shows after a held one`);
+      assert.ok(span.far <= view.radius + 0.5, `${label}: "${span.text.slice(0, 8)}" passes the rim`);
+      assert.ok(span.px >= 12 - 0.05, `${label}: "${span.text.slice(0, 8)}" at ${span.px.toFixed(1)} px`);
+    }
+  }
+  const shown = view.spans.filter((span) => span.shown).map((span) => span.text).join("");
+  // While no sentence shows, the plate alone is the window's centre; with
+  // sentences, the block (the plate's top to the last shown line's bottom) is.
+  const bottom = Math.max(
+    view.card.bottom,
+    ...view.spans.filter((span) => span.shown).map((span) => span.bottom),
+  );
+  const off = Math.max(Math.abs(view.card.dx), Math.abs(view.card.top + bottom) / 2);
+  assert.ok(off <= 1, `${label}: the block is ${off.toFixed(1)} px off the window's centre`);
+  // The plate never leaves the hole (centring can lift it to the rim).
+  assert.ok(
+    view.card.far <= view.radius - 1,
+    `${label}: the plate reaches ${view.card.far.toFixed(1)} px of a ${view.radius.toFixed(1)} px hole`,
+  );
+  return { shown: shown.length, total: text.length };
+}
+async function phaseE() {
+  const report = {};
+  for (const [W, H] of [
+    [390, 844],
+    [320, 568],
+  ]) {
+    const context = await phoneContext(W, H);
+    const page = await context.newPage();
+    watch(page, `E ${W}`);
+    await page.goto(`${base}/world#episode-notes`);
+    await ready(page);
+    const touch = await touchDriver(context, page);
+    const keys = await page.evaluate(() => [
+      ...new Set(
+        [...document.querySelectorAll("#episode-notes a.wp-term")]
+          .map((term) => term.dataset.wpTerm)
+          .filter((key) => key.startsWith("place:") || key.startsWith("term:")),
+      ),
+    ]);
+    await check(`E ${W} the plates on /world`, async () => {
+      assert.equal(keys.length, 11, `places and terms marked on /world: ${keys.join(", ")}`);
+      for (const key of keys) {
+        const term = page.locator(`#episode-notes a.wp-term[data-wp-term="${key}"]`).first();
+        const r = await place(page, term, { fraction: 0.62 });
+        const x = r.x + r.width / 2;
+        const y = r.y + r.height / 2;
+        await touch.start(x, y);
+        await page.waitForTimeout(900);
+        const held = await plateView(page);
+        assert.equal(held.phase, "open", `${key}: held`);
+        // The name has stepped out of its sentence: its slot is empty.
+        assert.equal(
+          await term.evaluate((node) => node.hasAttribute("data-wp-lifted") && getComputedStyle(node).color),
+          "rgba(0, 0, 0, 0)",
+          `${key}: the lifted name still drawn in its sentence`,
+        );
+        assertPlate(held, key, `${W} ${key} held`);
+        if (key === "place:碧栄" || key === "term:反管理権限") await shot(page, `${W}-plate-${key.replace(":", "-")}-held`);
+        for (let i = 1; i <= 8; i += 1) {
+          await touch.move(x, y - 18 * i);
+          await page.waitForTimeout(30);
+        }
+        await page.waitForTimeout(600);
+        const wide = await plateView(page);
+        const shown = assertPlate(wide, key, `${W} ${key} wide`);
+        assert.ok(shown.shown > 0, `${W} ${key}: no sentence shows at the commit size`);
+        report[`${W} ${key}`] = `${shown.shown}/${shown.total}`;
+        if (key === "place:碧栄" || key === "term:反管理権限") await shot(page, `${W}-plate-${key.replace(":", "-")}-wide`);
+        // Back below the commit size, then let go: it closes and stays.
+        await touch.move(x, y);
+        await page.waitForTimeout(500);
+        await touch.end();
+        await page.waitForTimeout(600);
+        assert.equal((await state(page)).phase, "closed", `${key}: closed`);
+        assert.ok(page.url().includes("#episode-notes"), `${key}: went (${page.url()})`);
+      }
+    });
+    // What shows only grows while the window widens, never shuttles with a
+    // finger resting on the threshold, and drops only past where it grew.
+    await check(`E ${W} a plate's sentences never shuttle`, async () => {
+      for (const key of ["place:碧栄", "place:天守閣"]) {
+        const term = page.locator(`#episode-notes a.wp-term[data-wp-term="${key}"]`).first();
+        const r = await place(page, term, { fraction: 0.62 });
+        const x = r.x + r.width / 2;
+        const y = r.y + r.height / 2;
+        await touch.start(x, y);
+        await page.waitForTimeout(900);
+        await page.evaluate(() => {
+          const head = document.querySelector(".wp-layer .wp-head");
+          const spans = [...head.querySelectorAll(".wp-head-text [data-wp-block]")];
+          window.__wpSweep = { step: "held", log: [] };
+          new MutationObserver(() =>
+            window.__wpSweep.log.push([
+              window.__wpSweep.step,
+              spans.filter((span) => !span.classList.contains("is-held")).length,
+            ]),
+          ).observe(head, { subtree: true, attributes: true, attributeFilter: ["class"] });
+        });
+        const step = async (label, i, wait = 220) => {
+          await page.evaluate((label) => (window.__wpSweep.step = label), label);
+          await touch.move(x, y - 2 * i);
+          await page.waitForTimeout(wait);
+        };
+        const log = () => page.evaluate(() => window.__wpSweep.log);
+        const shownNow = async () => (await log()).at(-1)?.[1] ?? 0;
+        let grew = 0;
+        for (let i = 1; i <= 100 && !grew; i += 1) {
+          await step("widen", i);
+          if ((await shownNow()) > 0) grew = i;
+        }
+        assert.ok(grew, `${key}: no sentence showed`);
+        const before = (await log()).length;
+        for (let i = 0; i < 10; i += 1) await step("rest", grew - (i % 2), 100);
+        const resting = (await log()).slice(before);
+        assert.deepEqual(resting, [], `${key}: what shows changed at rest on the threshold`);
+        let fell = null;
+        for (let i = grew; i >= 0; i -= 1) {
+          await step("narrow", i);
+          if (fell === null && (await shownNow()) === 0) fell = i;
+        }
+        const all = await log();
+        const series = (phase) => all.filter(([label]) => label === phase).map(([, n]) => n);
+        const widen = series("widen");
+        const narrow = series("narrow");
+        assert.ok(
+          widen.every((n, i) => !i || n >= widen[i - 1]),
+          `${key}: fell while widening ${widen}`,
+        );
+        assert.ok(
+          narrow.every((n, i) => !i || n <= narrow[i - 1]),
+          `${key}: rose while narrowing ${narrow}`,
+        );
+        assert.ok(
+          fell !== null && fell <= grew - 2,
+          `${key}: grew at step ${grew}, fell at ${fell}`,
+        );
+        report[`${W} ${key} sweep`] = `grew at ${2 * grew} px, fell at ${2 * fell} px`;
+        await touch.end();
+        await page.waitForTimeout(700);
+      }
+    });
+    // A dossier's term (shuza, 人物資料): its first line is set nearly full
+    // width, and centring the block must not cost it its first sentence.
+    await check(`E ${W} a dossier's plate keeps its first sentence`, async () => {
+      await page.goto(`${base}/managers/shuza#dossier-index`);
+      await ready(page);
+      await page.waitForTimeout(800);
+      const key = "term:《主座》";
+      const term = page
+        .locator(`a.wp-term[data-wp-term="${key}"]`)
+        .filter({ visible: true })
+        .first();
+      const r = await place(page, term, { fraction: 0.62 });
+      const x = r.x + r.width / 2;
+      const y = r.y + r.height / 2;
+      await touch.start(x, y);
+      await page.waitForTimeout(900);
+      for (let i = 1; i <= 8; i += 1) {
+        await touch.move(x, y - 18 * i);
+        await page.waitForTimeout(30);
+      }
+      await page.waitForTimeout(600);
+      const shown = assertPlate(await plateView(page), key, `${W} ${key} wide`);
+      assert.ok(shown.shown > 0, `${W} ${key}: no sentence shows at the commit size`);
+      report[`${W} ${key}`] = `${shown.shown}/${shown.total}`;
+      await touch.move(x, y);
+      await page.waitForTimeout(500);
+      await touch.end();
+      await page.waitForTimeout(600);
+    });
+    await context.close();
+  }
+  // Desktop: the window opens beside the paragraph; its column is wide.
+  const context = await browser.newContext({ viewport: { width: 1440, height: 900 } });
+  const page = await context.newPage();
+  watch(page, "E 1440");
+  await page.goto(`${base}/world#episode-notes`);
+  await ready(page);
+  await check("E 1440 the plates on /world (keyboard)", async () => {
+    for (const key of ["place:碧栄", "term:反管理権限", "term:マキャベルゴアナイトメア"]) {
+      const term = page.locator(`#episode-notes a.wp-term[data-wp-term="${key}"]`).first();
+      await place(page, term, { fraction: 0.45 });
+      await term.focus();
+      await page.keyboard.press("Enter");
+      await page.waitForTimeout(900);
+      const view = await plateView(page);
+      const shown = assertPlate(view, key, `1440 ${key}`);
+      report[`1440 ${key}`] = `${shown.shown}/${shown.total}`;
+      if (key === "term:反管理権限") await shot(page, "1440-plate-term-反管理権限");
+      await page.keyboard.press("Escape");
+      await page.waitForTimeout(500);
+      assert.equal((await state(page)).phase, "closed");
+    }
+  });
+  await check("E 1440 a form's window: a wide card, its caption, centred", async () => {
+    const term = page
+      .locator('#wa-episode-03 a.wp-term[data-wp-term="form:saga-vinculum"]')
+      .first();
+    await place(page, term, { fraction: 0.45 });
+    await term.focus();
+    await page.keyboard.press("Enter");
+    await page.waitForTimeout(900);
+    const view = await page.evaluate(() => {
+      const clip = document.querySelector(".wp-layer .wp-clip").getBoundingClientRect();
+      const name = document.querySelector(".wp-layer .wp-head-form");
+      const words = document.createRange();
+      words.selectNodeContents(name);
+      const n = words.getBoundingClientRect();
+      const cx = (clip.left + clip.right) / 2;
+      const cy = (clip.top + clip.bottom) / 2;
+      const card = document.querySelector(".wp-layer .wp-head-card").getBoundingClientRect();
+      return {
+        // A person card's width (210 head px at 0.96); the block (the card
+        // and the caption) on the hole's centre.
+        wide: Math.abs(card.width - 201.6) <= 1,
+        centred: Math.abs((card.top + n.bottom) / 2 - cy) <= 1.5,
+        caption: getComputedStyle(name).display,
+        text: name.textContent,
+        inside:
+          Math.max(
+            ...[
+              [n.left, n.top],
+              [n.right, n.top],
+              [n.left, n.bottom],
+              [n.right, n.bottom],
+            ].map(([px, py]) => Math.hypot(px - cx, py - cy)),
+          ) <=
+          clip.width / 2,
+      };
+    });
+    assert.deepEqual(view, {
+      wide: true,
+      centred: true,
+      caption: "block",
+      text: "ヴィンクルムサーガ",
+      inside: true,
+    });
+    await page.keyboard.press("Escape");
+    await page.waitForTimeout(500);
+  });
+  await context.close();
+  console.log(`E text shown at the commit size (characters): ${JSON.stringify(report)}`);
+
+  // A form's window: the archive's own thumbnail and the form's name, nothing else.
+  for (const [W, H] of [
+    [390, 844],
+    [320, 568],
+  ]) {
+    const phone = await phoneContext(W, H);
+    const page2 = await phone.newPage();
+    watch(page2, `E form ${W}`);
+    await page2.goto(`${base}/world#episode-notes`);
+    await ready(page2);
+    const touch = await touchDriver(phone, page2);
+    await check(`E ${W} a form's window`, async () => {
+      const term = page2.locator('#wa-episode-03 a.wp-term[data-wp-term="form:saga-vinculum"]').first();
+      const r = await place(page2, term, { fraction: 0.62 });
+      const x = r.x + r.width / 2;
+      const y = r.y + r.height / 2;
+      await touch.start(x, y);
+      await page2.waitForTimeout(900);
+      // On a phone the chip carries the name: no caption, and the card (its
+      // rounded box) is the window's centre, inside the hole, with the orbit.
+      const read = () =>
+        page2.evaluate(() => {
+          const layer = document.querySelector(".wp-layer");
+          const head = layer.querySelector(".wp-head");
+          const img = head.querySelector(".wp-head-card img");
+          const cardEl = head.querySelector(".wp-head-card");
+          const card = cardEl.getBoundingClientRect();
+          const clip = layer.querySelector(".wp-clip").getBoundingClientRect();
+          const orbit = head.querySelector(".wp-head-orbit.is-inner").getBoundingClientRect();
+          const k = head.getBoundingClientRect().width / head.offsetWidth;
+          const cx = (clip.left + clip.right) / 2;
+          const cy = (clip.top + clip.bottom) / 2;
+          const r = parseFloat(getComputedStyle(cardEl).borderTopLeftRadius) * k;
+          const arc = Math.hypot(
+            card.width / 2 - r,
+            Math.max(Math.abs(card.top + r - cy), Math.abs(card.bottom - r - cy)),
+          );
+          return {
+            form: head.classList.contains("is-form"),
+            src: img?.getAttribute("src"),
+            loaded: Boolean(img?.complete && img.naturalWidth),
+            all: head.textContent,
+            caption: getComputedStyle(head.querySelector(".wp-head-form")).display,
+            share: card.width / clip.width,
+            off: Math.max(
+              Math.abs((card.left + card.right) / 2 - cx),
+              Math.abs((card.top + card.bottom) / 2 - cy),
+            ),
+            orbitOff: Math.max(
+              Math.abs((orbit.left + orbit.right) / 2 - cx),
+              Math.abs((orbit.top + orbit.bottom) / 2 - cy),
+            ),
+            room: clip.width / 2 - (arc + r),
+          };
+        });
+      const assertForm = (view, label) => {
+        assert.ok(view.form, `${label}: not a form head`);
+        assert.equal(view.src, "/archive-media/thumbs/saga-vinculum.webp");
+        assert.equal(
+          view.all,
+          "ヴィンクルムサーガ",
+          `${label}: nothing but the form's name is in the head`,
+        );
+        assert.equal(view.caption, "none", `${label}: the caption shows beside the chip`);
+        assert.ok(
+          view.share <= 0.6,
+          `${label}: the card fills ${view.share.toFixed(2)} of the window (≤ 0.6)`,
+        );
+        assert.ok(
+          view.off <= 1,
+          `${label}: the card is ${view.off.toFixed(1)} px off the window's centre`,
+        );
+        assert.ok(
+          view.orbitOff <= 1,
+          `${label}: the orbit is ${view.orbitOff.toFixed(1)} px off the window's centre`,
+        );
+        assert.ok(view.room >= 0, `${label}: the card passes the rim (${view.room.toFixed(1)} px)`);
+      };
+      const held = await read();
+      assertForm(held, `${W} held`);
+      await shot(page2, `${W}-form-held`);
+      for (let i = 1; i <= 8; i += 1) {
+        await touch.move(x, y - 18 * i);
+        await page2.waitForTimeout(30);
+      }
+      await page2.waitForTimeout(600);
+      const wide = await read();
+      assert.ok(wide.loaded, "the thumbnail did not load");
+      assertForm(wide, `${W} wide`);
+      await shot(page2, `${W}-form-wide`);
+      await touch.move(x, y);
+      await page2.waitForTimeout(500);
+      await touch.end();
+      await page2.waitForTimeout(600);
+      assert.equal((await state(page2)).phase, "closed");
+    });
+    await phone.close();
+  }
+}
+
+// ---------------------------------------------------------------- F: go and return (batch 2)
+/** Watch html[data-route-cover] from now on (a covered route change sets it). */
+const watchCover = (page) =>
+  page.evaluate(() => {
+    window.__wpCover = false;
+    new MutationObserver(() => {
+      if (document.documentElement.hasAttribute("data-route-cover")) window.__wpCover = true;
+    }).observe(document.documentElement, { attributes: true, attributeFilter: ["data-route-cover"] });
+  });
+/** A full load (a hash-only goto would stay in the document, where the page's
+ * own hash alignment holds the anchor against a scripted scroll). */
+async function fresh(page, url) {
+  await page.goto("about:blank");
+  await page.goto(url);
+}
+/** The top document's history: its length and the router's index. */
+const historyAt = (p) =>
+  p.evaluate(() => ({ length: history.length, index: history.state?.__TSR_index ?? null }));
+/** Tap the archive frame's own link to `href` (a fragment of the frame), at its
+ * middle-left; scrolled into the frame's view first (a scroll adds no entry). */
+async function tapFrameLink(p, tap, frameEl, href) {
+  const frame = await (await frameEl.elementHandle()).contentFrame();
+  const find = (href) => {
+    const links = [...document.querySelectorAll(`a[href="${href}"]`)].filter((a) => a.getClientRects().length);
+    const shown = (a) => {
+      const q = a.getBoundingClientRect();
+      return q.top > 4 && q.bottom < innerHeight - 4;
+    };
+    let el = links.find(shown);
+    if (!el && links[0]) {
+      links[0].scrollIntoView({ block: "center", behavior: "instant" });
+      el = links[0];
+    }
+    if (!el) return null;
+    const q = el.getBoundingClientRect();
+    return [q.left, q.top, q.right, q.bottom];
+  };
+  assert.ok(await frame.evaluate(find, href), `no link to ${href} in the archive frame`);
+  await p.waitForTimeout(300);
+  const q = await frame.evaluate(find, href);
+  const f = await frameEl.boundingBox();
+  await tap(q[0] + f.x + Math.min(14, (q[2] - q[0]) / 2), (q[1] + q[3]) / 2 + f.y);
+  await p.waitForTimeout(1500);
+  assert.equal(decodeURIComponent(new URL(frame.url()).hash), href, `the frame did not go to ${href}`);
+}
+/** Go from the name to the archive by a tap; resolves once the ring is shown. */
+async function goToArchive(p, tap, term) {
+  const r = await term.boundingBox();
+  await tap(r.x + r.width / 2, r.y + r.height / 2);
+  await p.waitForURL((url) => url.pathname === "/form-archive", { timeout: 20000 });
+  await p.waitForFunction(() => document.querySelector("iframe")?.dataset.archiveKind === "saga", null, {
+    timeout: 30000,
+  });
+  const frameEl = p.locator('iframe[data-archive-kind="saga"]');
+  const frame = await (await frameEl.elementHandle()).contentFrame();
+  await frame.waitForFunction(() => document.querySelector('[data-controller-ready="true"], .v6s-ready'), null, {
+    timeout: 30000,
+  });
+  await p.locator(".wp-return").waitFor({ state: "visible", timeout: 10000 });
+  await p.waitForTimeout(2500);
+  return { frameEl, y: r.y };
+}
+/**
+ * Take the ring back from the archive to the sentence on /world: the source
+ * path, the sentence where it was (|Δ| ≤ 4), no ring left. `byHistory`: the
+ * step back through history (the source's own entry: its router index, and
+ * the history's length as it was); otherwise the record's own way back (a new
+ * entry; follow-up 2026-12-04: after a link inside the frame).
+ */
+async function ringBackFromArchive(p, tap, term, { recorded, sourceIndex, byHistory, label }) {
+  const before = await historyAt(p);
+  const ring = await p.locator(".wp-return").boundingBox();
+  await tap(ring.x + ring.width / 2, ring.y + ring.height / 2);
+  await p.waitForURL((url) => url.pathname === "/world", { timeout: 15000 });
+  await ready(p);
+  await p.waitForTimeout(1500);
+  const now = await term.boundingBox();
+  assert.ok(now && Math.abs(now.y - recorded) <= 4, `${label}: back on the sentence: ${now?.y} vs ${recorded}`);
+  assert.equal(await p.locator(".wp-return").count(), 0, `${label}: a ring stayed on the source page`);
+  const after = await historyAt(p);
+  console.log(
+    `${label}: history ${before.length}@${before.index} → ${after.length}@${after.index} (source ${sourceIndex})`,
+  );
+  if (byHistory) {
+    assert.equal(after.index, sourceIndex, `${label}: not back on the source's own entry`);
+    assert.equal(after.length, before.length, `${label}: the way back added an entry`);
+  } else assert.ok(after.index > before.index, `${label}: not the record's own way back`);
+  return now;
+}
+async function phaseF() {
+  const W = 390;
+  const H = 844;
+  const context = await phoneContext(W, H);
+  const page = await context.newPage();
+  watch(page, "F");
+  const touch = await touchDriver(context, page);
+  /** Hold, pull past the commit size, let go: the name's top before, and the commit's time. */
+  const goWide = async (term) => {
+    const r = await place(page, term, { fraction: 0.62 });
+    const x = r.x + r.width / 2;
+    const y = r.y + r.height / 2;
+    await touch.start(x, y);
+    await page.waitForTimeout(900);
+    for (let i = 1; i <= 8; i += 1) {
+      await touch.move(x, y - 18 * i);
+      await page.waitForTimeout(30);
+    }
+    await page.waitForTimeout(500);
+    const pulled = await state(page);
+    assert.equal(
+      pulled.ready,
+      "true",
+      `not at the commit size (${pulled.phase} ${pulled.place} d ${Math.round(pulled.clip?.d ?? 0)}, name at y ${Math.round(y)})`,
+    );
+    await page.evaluate(() => {
+      const layer = document.querySelector(".wp-layer");
+      const t0 = performance.now();
+      window.__wpClosed = new Promise((resolve) => {
+        const tick = () =>
+          layer.dataset.wpPhase === "closed"
+            ? resolve(performance.now() - t0)
+            : requestAnimationFrame(tick);
+        requestAnimationFrame(tick);
+      });
+    });
+    await touch.end();
+    return r.y;
+  };
+  const ringCheck = async (label) => {
+    const ring = page.locator(".wp-return");
+    await ring.waitFor({ state: "visible", timeout: 10000 });
+    await page.waitForTimeout(600);
+    const box = await ring.boundingBox();
+    assert.ok(box.width >= 44 && box.height >= 44, `${label}: ring ${box.width}x${box.height}`);
+    assert.ok(box.x >= 0 && box.y >= 0 && box.x + box.width <= W && box.y + box.height <= H, `${label}: ring off screen`);
+    const covered = await page.evaluate((b) => {
+      const hits = [];
+      for (const el of document.querySelectorAll(".discussion-trigger, .discussion-floating-mark")) {
+        const r = el.getBoundingClientRect();
+        if (r.width && r.left < b.x + b.width && r.right > b.x && r.top < b.y + b.height && r.bottom > b.y)
+          hits.push(el.className);
+      }
+      return hits;
+    }, box);
+    assert.deepEqual(covered, [], `${label}: the ring covers a discussion control`);
+    return box;
+  };
+  const takeRing = async (box, term, recorded, hash) => {
+    await touch.start(box.x + box.width / 2, box.y + box.height / 2);
+    await page.waitForTimeout(50);
+    await touch.end();
+    // R7: a same-page return changes only the hash.
+    await page.waitForURL((url) => decodeURIComponent(url.hash) === hash, { timeout: 15000 });
+    await ready(page);
+    await page.waitForTimeout(1500);
+    const now = await term.boundingBox();
+    assert.ok(now && Math.abs(now.y - recorded) <= 4, `back on the sentence: ${now?.y} vs ${recorded}`);
+    assert.equal(await page.locator(".wp-return").count(), 0, "the ring stays after the return");
+  };
+
+  await check("F1 /world: a place goes within the page, and the ring leads back", async () => {
+    await fresh(page, `${base}/world#episode-notes`);
+    await ready(page);
+    const term = page.locator('#wa-episode-01 a.wp-term[data-wp-term="place:碧栄"]').first();
+    const r = await place(page, term, { fraction: 0.62 });
+    await touch.start(r.x + r.width / 2, r.y + r.height / 2);
+    await page.waitForTimeout(900);
+    const held = await plateView(page);
+    assertPlate(held, "place:碧栄", "F1 held");
+    await touch.end();
+    await page.waitForTimeout(600);
+    await watchCover(page);
+    const recorded = await goWide(term);
+    await page.waitForURL((url) => decodeURIComponent(url.hash) === "#wa-location-碧栄", { timeout: 15000 });
+    const closedIn = await page.evaluate(() => window.__wpClosed);
+    assert.ok(closedIn <= 1500, `the window closed ${Math.round(closedIn)} ms after the commit`);
+    await ready(page);
+    await page.waitForTimeout(400);
+    const landed = await page.evaluate(() => ({
+      cover: window.__wpCover,
+      top: document.getElementById("wa-location-碧栄").getBoundingClientRect().top,
+    }));
+    assert.equal(landed.cover, false, "a route cover played for a jump within the page");
+    assert.ok(landed.top >= 0 && landed.top < H / 2, `the entry is not in view (${landed.top})`);
+    const box = await ringCheck("F1");
+    await shot(page, "390-arrived-place");
+    await takeRing(box, term, recorded, "#episode-notes");
+    await shot(page, "390-returned-place");
+    // Again, and the browser's Back instead of the ring: the ring is gone.
+    await goWide(term);
+    await page.waitForURL((url) => decodeURIComponent(url.hash) === "#wa-location-碧栄", { timeout: 15000 });
+    await ringCheck("F1 again");
+    await page.goBack();
+    await page.waitForURL((url) => url.hash === "#episode-notes", { timeout: 15000 });
+    await page.waitForTimeout(1200);
+    assert.equal(await page.locator(".wp-return").count(), 0, "the ring outlived Back");
+  });
+
+  // A tab switch on /world puts a panel's words under the corner ring, or
+  // takes them away, with no scroll (integration review 2026-12-04, finding 2):
+  // the ring reads again. The manager archive's rail, its panel just under
+  // the ring: 管理外, then back to the first tab.
+  const tabSwitch = async (p, t, label) => {
+    const tap = async (x, y) => {
+      await t.start(x, y);
+      await p.waitForTimeout(50);
+      await t.end();
+    };
+    await fresh(p, `${base}/world#episode-notes`);
+    await ready(p);
+    const term = p.locator('#wa-episode-01 a.wp-term[data-wp-term="place:碧栄"]').first();
+    const r = await place(p, term, { fraction: 0.5 });
+    await tap(r.x + r.width / 2, r.y + r.height / 2);
+    await p.waitForURL((url) => decodeURIComponent(url.hash) === "#wa-location-碧栄", { timeout: 15000 });
+    await ready(p);
+    await p.locator(".wp-return").waitFor({ state: "visible", timeout: 10000 });
+    await p.waitForTimeout(1200);
+    await p.evaluate(() => {
+      const rail = document.querySelector('main [role="tablist"].manager-archive-tabs');
+      const ring = document.querySelector(".wp-return").getBoundingClientRect();
+      window.scrollBy({ top: rail.getBoundingClientRect().bottom - (ring.top - 40), behavior: "instant" });
+    });
+    await p.waitForTimeout(1000);
+    const tabs = p.locator('main [role="tablist"].manager-archive-tabs [role="tab"]');
+    const read = async (step) => {
+      const where = await ringPlace(p);
+      const scrollY = await p.evaluate(() => Math.round(scrollY));
+      assert.equal(where.seated, false, `${label} ${step}: the ring took a seat on /world`);
+      if (where.core.length)
+        assert.equal(where.dimmed, true, `${label} ${step}: whole over 「${where.core.join("」「")}」`);
+      if (!where.prose.length) assert.equal(where.dimmed, false, `${label} ${step}: dim over no words`);
+      return { ...where, scrollY };
+    };
+    const before = await read("before");
+    for (const [index, step] of [
+      [1, "管理外"],
+      [0, "back"],
+    ]) {
+      // 管理外 by a tap. Its panel moves the rail below the screen, so the way
+      // back to the first tab is its activation (the same selection change).
+      if (step === "back") await tabs.nth(index).evaluate((tab) => tab.click());
+      else {
+        const b = await tabs.nth(index).boundingBox();
+        await tap(b.x + b.width / 2, b.y + b.height / 2);
+      }
+      await p.waitForTimeout(1500);
+      assert.equal(await tabs.nth(index).getAttribute("aria-selected"), "true", `${label}: ${step} not selected`);
+      const now = await read(step);
+      console.log(
+        `${label} ${step}: scrollY ${before.scrollY} → ${now.scrollY}, core [${now.core.join(", ")}], ${now.dimmed ? "dimmed" : "whole"}`,
+      );
+      // The cases under test: the panel's words arrive under the ring, then leave.
+      if (step === "管理外")
+        assert.ok(now.core.length > 0, `${label}: the panel's words did not come under the ring`);
+      else assert.deepEqual(now.prose, [], `${label}: words stayed under the ring after the first tab came back`);
+    }
+  };
+  await check("F7 /world at 390: a tab switch under the corner ring reads it again", async () => {
+    await tabSwitch(page, touch, "F7 390");
+  });
+  await check("F7 /world at 320: a tab switch under the corner ring reads it again", async () => {
+    const small = await phoneContext(320, 640);
+    try {
+      const p = await small.newPage();
+      watch(p, "F7 320");
+      await tabSwitch(p, await touchDriver(small, p), "F7 320");
+    } finally {
+      await small.close();
+    }
+  });
+
+  await check("F2 /world/ep/03: a place goes to /world with the world shutter, and back", async () => {
+    await fresh(page, `${base}/world/ep/03`);
+    await ready(page);
+    const term = page.locator('#ep-story a.wp-term[data-wp-term="place:天守閣"]').first();
+    await watchCover(page);
+    const recorded = await goWide(term);
+    await page.waitForURL(
+      (url) => url.pathname === "/world" && decodeURIComponent(url.hash) === "#wa-location-天守閣",
+      { timeout: 15000 },
+    );
+    await ready(page);
+    await page.waitForTimeout(600);
+    const landed = await page.evaluate(() => ({
+      top: document.getElementById("wa-location-天守閣")?.getBoundingClientRect().top ?? null,
+    }));
+    assert.ok(landed.top !== null && landed.top >= 0 && landed.top < H, `the entry is not in view (${landed.top})`);
+    const box = await ringCheck("F2");
+    await touch.start(box.x + box.width / 2, box.y + box.height / 2);
+    await page.waitForTimeout(50);
+    await touch.end();
+    await page.waitForURL((url) => url.pathname === "/world/ep/03", { timeout: 15000 });
+    await ready(page);
+    await page.waitForTimeout(1500);
+    const now = await term.boundingBox();
+    assert.ok(now && Math.abs(now.y - recorded) <= 4, `back on the sentence: ${now?.y} vs ${recorded}`);
+  });
+  await check("F4 用語集: a person in a glossary entry goes to the dossier, and back to that entry", async () => {
+    await fresh(page, `${base}/world#glossary`);
+    await ready(page);
+    const term = page.locator('#wa-term-管理権限 a.wp-term[data-wp-term="roa"]').first();
+    const recorded = await goWide(term);
+    await page.waitForURL((url) => url.pathname === "/riders/lore", { timeout: 20000 });
+    await ready(page);
+    const box = await ringCheck("F4");
+    await touch.start(box.x + box.width / 2, box.y + box.height / 2);
+    await page.waitForTimeout(50);
+    await touch.end();
+    await page.waitForURL((url) => url.pathname === "/world", { timeout: 15000 });
+    await ready(page);
+    await page.waitForTimeout(1500);
+    const now = await term.boundingBox();
+    assert.ok(now && Math.abs(now.y - recorded) <= 4, `back on the entry: ${now?.y} vs ${recorded}`);
+  });
+
+  await check("F4b 用語集: a place inside a card that may skip its content, there and back", async () => {
+    await fresh(page, `${base}/world#glossary`);
+    await ready(page);
+    const card = page.locator('[id="wa-term-夢への扉"]');
+    const term = card.locator('a.wp-term[data-wp-term="place:天守閣"]').first();
+    await term.evaluate((node) => node.scrollIntoView({ block: "center", behavior: "instant" }));
+    await page.waitForTimeout(500);
+    const visibility = await card.evaluate((node) => getComputedStyle(node).contentVisibility);
+    console.log(`F4b the 夢への扉 card's content-visibility before the hold: ${visibility}`);
+    const recorded = await goWide(term);
+    await page.waitForURL((url) => decodeURIComponent(url.hash) === "#wa-location-天守閣", { timeout: 15000 });
+    await ready(page);
+    const box = await ringCheck("F4b");
+    await takeRing(box, term, recorded, "#glossary");
+  });
+
+  await check("F the window closes with a roster profile folded under it", async () => {
+    await fresh(page, `${base}/world#cast-roster`);
+    await ready(page);
+    const details = page.locator("details.wa-profile", {
+      has: page.locator('a.wp-term[data-wp-term="term:脚本"]'),
+    });
+    await details.evaluate((node) => (node.open = true));
+    await page.waitForTimeout(400);
+    const term = details.locator('a.wp-term[data-wp-term="term:脚本"]');
+    const r = await place(page, term, { fraction: 0.62 });
+    await touch.start(r.x + r.width / 2, r.y + r.height / 2);
+    await page.waitForTimeout(900);
+    assert.equal((await state(page)).phase, "open", "the hold did not open");
+    await details.evaluate((node) => (node.open = false));
+    await page.waitForTimeout(300);
+    await touch.end();
+    await page.waitForTimeout(600);
+    const after = await state(page);
+    assert.equal(after.phase, "closed", "the window stayed open");
+    assert.equal(await term.getAttribute("data-wp-lifted"), null, "the name stayed lifted");
+    assert.equal(new URL(page.url()).pathname, "/world", "it went");
+  });
+
+  await check("F5 /world/ep/02's teaser: a place goes to /world, and back", async () => {
+    await fresh(page, `${base}/world/ep/02`);
+    await ready(page);
+    const term = page.locator('#ep-next .ep-next-teaser a.wp-term[data-wp-term="place:神聖なる間"]');
+    const recorded = await goWide(term);
+    await page.waitForURL(
+      (url) => url.pathname === "/world" && decodeURIComponent(url.hash) === "#wa-location-神聖なる間",
+      { timeout: 20000 },
+    );
+    await ready(page);
+    const box = await ringCheck("F5");
+    await touch.start(box.x + box.width / 2, box.y + box.height / 2);
+    await page.waitForTimeout(50);
+    await touch.end();
+    await page.waitForURL((url) => url.pathname === "/world/ep/02", { timeout: 15000 });
+    await ready(page);
+    await page.waitForTimeout(1500);
+    const now = await term.boundingBox();
+    assert.ok(now && Math.abs(now.y - recorded) <= 4, `back on the teaser: ${now?.y} vs ${recorded}`);
+  });
+
+  await check("F6 a dossier's section: a person goes to their record, and back to the section", async () => {
+    await fresh(page, `${base}/managers/rex-loi#dossier-index`);
+    await ready(page);
+    const term = page.locator('.manager-copy-body a.wp-term[data-wp-term="roa"]').first();
+    await term.evaluate((node) => node.scrollIntoView({ block: "center", behavior: "instant" }));
+    await page.waitForTimeout(800);
+    // Held on a dossier (whose own link rule keeps the prose's colour), the
+    // name still leaves its slot.
+    const at = await term.boundingBox();
+    await touch.start(at.x + at.width / 2, at.y + at.height / 2);
+    await page.waitForTimeout(900);
+    assert.equal(
+      await term.evaluate((node) => node.hasAttribute("data-wp-lifted") && getComputedStyle(node).color),
+      "rgba(0, 0, 0, 0)",
+      "the lifted name still drawn in the dossier's sentence",
+    );
+    await touch.end();
+    await page.waitForTimeout(700);
+    const recorded = await goWide(term);
+    await page.waitForURL((url) => url.pathname === "/riders/lore", { timeout: 20000 });
+    await ready(page);
+    const box = await ringCheck("F6");
+    await touch.start(box.x + box.width / 2, box.y + box.height / 2);
+    await page.waitForTimeout(50);
+    await touch.end();
+    await page.waitForURL(
+      (url) => url.pathname === "/managers/rex-loi" && url.hash === "#dossier-index",
+      { timeout: 15000 },
+    );
+    await ready(page);
+    await page.waitForTimeout(1500);
+    const now = await term.boundingBox();
+    assert.ok(now && Math.abs(now.y - recorded) <= 4, `back on the section: ${now?.y} vs ${recorded}`);
+  });
+
+  await check("F3 a form goes to the archive opened on it, and the ring leads back", async () => {
+    await fresh(page, `${base}/world#episode-notes`);
+    await ready(page);
+    const term = page.locator('#wa-episode-03 a.wp-term[data-wp-term="form:saga-vinculum"]').first();
+    const source = await historyAt(page);
+    const recorded = await goWide(term);
+    // A cross-document go first warms the destination: time the close from the URL change.
+    await page.evaluate(() => {
+      const layer = document.querySelector(".wp-layer");
+      window.__wpLeft = new Promise((resolve) => {
+        let at = 0;
+        const tick = () => {
+          const now = performance.now();
+          if (!at && location.pathname === "/form-archive") at = now;
+          if (at && layer.dataset.wpPhase === "closed") return resolve(now - at);
+          requestAnimationFrame(tick);
+        };
+        requestAnimationFrame(tick);
+      });
+    });
+    await page.waitForURL(
+      (url) =>
+        url.pathname === "/form-archive" &&
+        url.searchParams.get("form") === "vinculum" &&
+        url.hash === "#archive-switcher",
+      { timeout: 20000 },
+    );
+    const closedAfter = await page.evaluate(() => window.__wpLeft);
+    assert.ok(closedAfter <= 500, `the window closed ${Math.round(closedAfter)} ms after the URL changed`);
+    await page.waitForFunction(
+      () =>
+        document.querySelector("#archive-switcher")?.getAttribute("aria-busy") === "false" &&
+        document.querySelector("iframe")?.dataset.archiveKind === "saga",
+      null,
+      { timeout: 30000 },
+    );
+    const frame = await (await page.locator('iframe[data-archive-kind="saga"]').elementHandle()).contentFrame();
+    await frame.waitForFunction(() => document.querySelector('[data-controller-ready="true"], .v6s-ready'), null, {
+      timeout: 30000,
+    });
+    const open = await frame.evaluate(
+      () => document.querySelector('.form-chip[aria-checked="true"]')?.dataset.formId,
+    );
+    assert.equal(open, "vinculum", "the archive opened on another form");
+    const box = await ringCheck("F3");
+    await shot(page, "390-arrived-form");
+    // The ring meets no archive control, inside the frame or on the page.
+    const frameBox = await page.locator('iframe[data-archive-kind="saga"]').boundingBox();
+    const inFrame = await frame.evaluate(
+      ({ b, f }) => {
+        const hits = [];
+        for (const el of document.querySelectorAll(
+          "button, a[href], input, select, [role='button'], [role='tab'], .archive-discussion-mark",
+        )) {
+          const r = el.getBoundingClientRect();
+          if (!r.width || !r.height) continue;
+          const left = r.left + f.x;
+          const top = r.top + f.y;
+          if (left < b.x + b.width && left + r.width > b.x && top < b.y + b.height && top + r.height > b.y)
+            hits.push(el.className || el.tagName);
+        }
+        return hits;
+      },
+      { b: box, f: frameBox },
+    );
+    assert.deepEqual(inFrame, [], `the ring covers an archive control in the frame: ${inFrame.join(", ")}`);
+    const onPage = await page.evaluate((b) => {
+      const hits = [];
+      for (const el of document.querySelectorAll("#archive-switcher button, #archive-switcher a, main button")) {
+        const r = el.getBoundingClientRect();
+        if (r.width && r.left < b.x + b.width && r.right > b.x && r.top < b.y + b.height && r.bottom > b.y)
+          hits.push(el.className || el.tagName);
+      }
+      return hits;
+    }, box);
+    assert.deepEqual(onPage, [], `the ring covers an archive control on the page: ${onPage.join(", ")}`);
+    await shot(page, "390-arrived-form");
+    // The seat holds through resizes (an Android keyboard opening and
+    // closing): the pinned ring is not the bar's next control (code review
+    // 2026-12-04, finding 1: every re-measure flipped it to the corner).
+    for (const height of [620, 844, 620, 844]) {
+      await page.setViewportSize({ width: W, height });
+      await page.waitForTimeout(1200);
+      const cls = await page.evaluate(() => document.querySelector(".wp-return")?.className ?? null);
+      assert.equal(cls, "wp-return is-pinned", `F3 390: at 390×${height} the ring left the toolbar seat (${cls})`);
+    }
+    // Back by history, to the source's own entry.
+    const tap = async (x, y) => {
+      await touch.start(x, y);
+      await page.waitForTimeout(50);
+      await touch.end();
+    };
+    await ringBackFromArchive(page, tap, term, {
+      recorded,
+      sourceIndex: source.index,
+      byHistory: true,
+      label: "F3 390",
+    });
+  });
+  // A link inside the archive's frame is a history entry the router does not
+  // number (follow-up 2026-12-04): after one, or two, the ring still leads
+  // back to the sentence, by the record's own way.
+  for (const links of [["#form-selector"], ["#form-selector", "#saga-ratio-title-v5"]]) {
+    await check(`F3 390: ${links.length === 1 ? "one link" : "two links"} inside the frame, then the ring leads back`, async () => {
+      const tap = async (x, y) => {
+        await touch.start(x, y);
+        await page.waitForTimeout(50);
+        await touch.end();
+      };
+      await fresh(page, `${base}/world#episode-notes`);
+      await ready(page);
+      const term = page.locator('#wa-episode-03 a.wp-term[data-wp-term="form:saga-vinculum"]').first();
+      await place(page, term, { fraction: 0.5 });
+      const source = await historyAt(page);
+      const { frameEl, y } = await goToArchive(page, tap, term);
+      for (const href of links) await tapFrameLink(page, tap, frameEl, href);
+      await ringBackFromArchive(page, tap, term, {
+        recorded: y,
+        sourceIndex: source.index,
+        byHistory: false,
+        label: `F3 390 after ${links.join(", ")}`,
+      });
+    });
+  }
+  await context.close();
+  // Below about 386 px the archive's toolbar has no room for the ring
+  // (integration review 2026-12-04, finding 1): it keeps to the corner over the
+  // frame, dimmed, and off what the frame reports (its titles and control
+  // labels) and off the page's controls; the archive's own 「フォームを選択」
+  // takes a tap at its left end, brought to the corner where the ring sat.
+  for (const [w, h] of [
+    [375, 812],
+    [320, 640],
+  ]) {
+    await check(`F3 ${w}×${h}: the corner ring on the archive dims, keeps off its controls, and leads back`, async () => {
+      const narrow = await phoneContext(w, h);
+      await narrow.addInitScript(() => {
+        window.__wpFrameReports = [];
+        window.addEventListener("message", (event) => {
+          if (event.data?.type === "deception-world:frame-avoid") window.__wpFrameReports.push(event.data);
+        });
+        // The ring's entrances (behaviour review 2026-12-04, finding 1).
+        window.__wpEntrances = 0;
+        document.addEventListener(
+          "animationstart",
+          (event) => {
+            if (event.animationName === "ring-pop-in" && event.target.classList?.contains("wp-return"))
+              window.__wpEntrances += 1;
+          },
+          true,
+        );
+      });
+      try {
+        const p = await narrow.newPage();
+        watch(p, `F3 ${w}`);
+        const t = await touchDriver(narrow, p);
+        const tap = async (x, y) => {
+          await t.start(x, y);
+          await p.waitForTimeout(50);
+          await t.end();
+        };
+        await p.goto(`${base}/world#episode-notes`);
+        await ready(p);
+        const term = p.locator('#wa-episode-03 a.wp-term[data-wp-term="form:saga-vinculum"]').first();
+        const r = await place(p, term, { fraction: 0.5 });
+        const source = await historyAt(p);
+        await tap(r.x + r.width / 2, r.y + r.height / 2);
+        await p.waitForURL((url) => url.pathname === "/form-archive" && url.searchParams.get("form") === "vinculum", {
+          timeout: 20000,
+        });
+        await p.waitForFunction(
+          () =>
+            document.querySelector("#archive-switcher")?.getAttribute("aria-busy") === "false" &&
+            document.querySelector("iframe")?.dataset.archiveKind === "saga",
+          null,
+          { timeout: 30000 },
+        );
+        const frameEl = p.locator('iframe[data-archive-kind="saga"]');
+        const frame = await (await frameEl.elementHandle()).contentFrame();
+        await frame.waitForFunction(() => document.querySelector('[data-controller-ready="true"], .v6s-ready'), null, {
+          timeout: 30000,
+        });
+        await p.locator(".wp-return").waitFor({ state: "visible", timeout: 10000 });
+        await p.waitForTimeout(2500);
+        /** Where the ring rests against the frame's last report and the page's controls. */
+        const rests = (label) =>
+          p.evaluate((label) => {
+            const ring = document.querySelector(".wp-return");
+            const b = ring.getBoundingClientRect();
+            const f = document.querySelector("main.form-archive-page > iframe");
+            const fr = f.getBoundingClientRect();
+            const fx = fr.left + f.clientLeft;
+            const fy = fr.top + f.clientTop;
+            const meets = (q) => q.left < b.right && q.right > b.left && q.top < b.bottom && q.bottom > b.top;
+            const last = window.__wpFrameReports.at(-1);
+            const reported = [...(last?.words ?? []), ...(last?.controls ?? [])]
+              .map(([left, top, right, bottom]) => ({
+                left: Math.max(fx, left + fx),
+                top: Math.max(fy, top + fy),
+                right: Math.min(fx + f.clientWidth, right + fx),
+                bottom: Math.min(fy + f.clientHeight, bottom + fy),
+              }))
+              .filter((q) => q.right > q.left && q.bottom > q.top && meets(q))
+              .map((q) => [q.left, q.top, q.right, q.bottom].map(Math.round).join(","));
+            const controls = [];
+            for (const el of document.querySelectorAll(
+              "button, a[href], input, select, textarea, summary, [role='button'], [role='tab']",
+            )) {
+              if (el === ring || ring.contains(el)) continue;
+              const q = el.getBoundingClientRect();
+              if (!q.width || !q.height || !meets(q)) continue;
+              const hit = document
+                .elementsFromPoint((q.left + q.right) / 2, (q.top + q.bottom) / 2)
+                .find((e) => e !== ring && !ring.contains(e));
+              if (hit && (hit === el || el.contains(hit))) controls.push(el.className || el.tagName);
+            }
+            return {
+              label,
+              cls: ring.className,
+              box: [b.left, b.top, b.right, b.bottom].map(Math.round),
+              reports: window.__wpFrameReports.length,
+              reported,
+              controls,
+              over: ring.dataset.overText ?? null,
+              opacity: Number(getComputedStyle(ring).opacity),
+            };
+          }, label);
+        const assertRests = (where) => {
+          assert.ok(where.reports > 0, `${where.label}: the frame never reported`);
+          assert.equal(where.cls, "wp-return", `${where.label}: the ring left the corner (${where.cls})`);
+          assert.deepEqual(where.reported, [], `${where.label}: the ring rests on the frame's reported boxes`);
+          assert.deepEqual(where.controls, [], `${where.label}: the ring covers a page control`);
+          assert.equal(where.over, "true", `${where.label}: over the frame the ring is not marked`);
+          assert.ok(Math.abs(where.opacity - 0.58) < 0.02, `${where.label}: dimmed to ${where.opacity}`);
+          assert.ok(where.box[1] >= 64 && where.box[3] <= h, `${where.label}: ring at ${where.box}`);
+        };
+        const arrived = await rests(`F3 ${w} arrived`);
+        console.log(`F3 ${w}×${h} arrived: ring ${arrived.box} (${arrived.reports} reports)`);
+        assertRests(arrived);
+        // On arrival it meets no control drawn in the frame either.
+        const box = await p.locator(".wp-return").boundingBox();
+        const fb = await frameEl.boundingBox();
+        const inFrame = await frame.evaluate(
+          ({ b, f }) => {
+            const hits = [];
+            for (const el of document.querySelectorAll(
+              "button, a[href], input, select, [role='button'], [role='tab'], .archive-discussion-mark",
+            )) {
+              const q = el.getBoundingClientRect();
+              // Kept for screen readers only (a 1 px box): not a place to press.
+              if (q.width < 2 || q.height < 2) continue;
+              const left = q.left + f.x;
+              const top = q.top + f.y;
+              if (left < b.x + b.width && left + q.width > b.x && top < b.y + b.height && top + q.height > b.y)
+                hits.push(el.className || el.tagName);
+            }
+            return hits;
+          },
+          { b: box, f: fb },
+        );
+        assert.deepEqual(inFrame, [], `F3 ${w}: the ring covers an archive control in the frame: ${inFrame.join(", ")}`);
+        await shot(p, `${w}-arrived-form`);
+        if (w === 375) {
+          // A reader scrolls the archive with pauses: the ring's entrance
+          // played once, on arrival; it moves only where a control came
+          // under it, and at rest it is on no reported box.
+          const frameNow = await (await frameEl.elementHandle()).contentFrame();
+          const lifts = [];
+          for (const dy of [250, 250, 250, -750]) {
+            await frameNow.evaluate((dy) => window.scrollBy({ top: dy, behavior: "smooth" }), dy);
+            await p.waitForTimeout(1600);
+            lifts.push(await p.evaluate(() => document.querySelector(".wp-return").style.translate || "0"));
+          }
+          const entrances = await p.evaluate(() => window.__wpEntrances);
+          console.log(`F3 ${w}×${h} reading: ${entrances} entrance(s); lifts ${lifts.join(" → ")}`);
+          assert.equal(entrances, 1, `F3 ${w}: the ring's entrance played ${entrances} times`);
+          assertRests(await rests(`F3 ${w} after a read with pauses`));
+        }
+        // 「フォームを選択」 brought to the corner's height, where the ring sat.
+        const select = (f) =>
+          f.evaluate(() => {
+            const el = [...document.querySelectorAll("a.hero-action")].find((a) => /フォームを選択/.test(a.textContent));
+            const q = el.getBoundingClientRect();
+            return [q.left, q.top, q.right, q.bottom];
+          });
+        const toCorner = async (f, fe) => {
+          const fbox = await fe.boundingBox();
+          const before = await select(f);
+          await f.evaluate((dy) => {
+            document.scrollingElement.scrollTop = Math.max(0, document.scrollingElement.scrollTop + dy);
+          }, (before[1] + before[3]) / 2 + fbox.y - (h - 44));
+          await p.waitForTimeout(1500);
+          const button = await select(f);
+          return [button[0] + fbox.x + 14, (button[1] + button[3]) / 2 + fbox.y];
+        };
+        const leftEnd = await toCorner(frame, frameEl);
+        const cornered = await rests(`F3 ${w} with 「フォームを選択」 at the corner`);
+        console.log(`F3 ${w}×${h} 「フォームを選択」 at the corner: ring ${cornered.box}`);
+        assertRests(cornered);
+        const meets = await p.evaluate(([x, y]) => document.elementFromPoint(x, y)?.id ?? null, leftEnd);
+        assert.equal(meets, "form-archive-frame", `F3 ${w}: a tap at 「フォームを選択」's left end meets ${meets}`);
+        await shot(p, `${w}-archive-select-at-corner`);
+        // The ring leads back to the sentence, by history (no link was taken
+        // inside the frame: a frame scroll adds no entry).
+        const now = await ringBackFromArchive(p, tap, term, {
+          recorded: r.y,
+          sourceIndex: source.index,
+          byHistory: true,
+          label: `F3 ${w}`,
+        });
+        // Again, and a tap at 「フォームを選択」's left end opens the form selector.
+        const again = await historyAt(p);
+        await tap(now.x + now.width / 2, now.y + now.height / 2);
+        await p.waitForURL((url) => url.pathname === "/form-archive", { timeout: 20000 });
+        await p.waitForFunction(() => document.querySelector("iframe")?.dataset.archiveKind === "saga", null, {
+          timeout: 30000,
+        });
+        const frameEl2 = p.locator('iframe[data-archive-kind="saga"]');
+        const frame2 = await (await frameEl2.elementHandle()).contentFrame();
+        await frame2.waitForFunction(() => document.querySelector('[data-controller-ready="true"], .v6s-ready'), null, {
+          timeout: 30000,
+        });
+        await p.locator(".wp-return").waitFor({ state: "visible", timeout: 10000 });
+        await p.waitForTimeout(2500);
+        const leftEnd2 = await toCorner(frame2, frameEl2);
+        assertRests(await rests(`F3 ${w} again, 「フォームを選択」 at the corner`));
+        await tap(...leftEnd2);
+        await p.waitForTimeout(1500);
+        const opened = await frame2.evaluate(() => ({
+          hash: location.hash,
+          top: document.getElementById("form-selector")?.getBoundingClientRect().top ?? null,
+        }));
+        assert.equal(new URL(p.url()).pathname, "/form-archive", `F3 ${w}: the tap on 「フォームを選択」 left the archive`);
+        assert.ok(
+          opened.hash === "#form-selector" && opened.top !== null && opened.top < 160,
+          `F3 ${w}: 「フォームを選択」 did not open the form selector (${JSON.stringify(opened)})`,
+        );
+        if (w === 375) {
+          // That link is a history entry the router does not number: the ring
+          // still leads back to the sentence, by the record's own way
+          // (follow-up 2026-12-04).
+          const back = await ringBackFromArchive(p, tap, term, {
+            recorded: now.y,
+            sourceIndex: again.index,
+            byHistory: false,
+            label: `F3 ${w} after #form-selector`,
+          });
+          await shot(p, `${w}-returned-after-frame-link`);
+          // And a go from the same name with no link inside the frame returns
+          // by history again.
+          const third = await historyAt(p);
+          await goToArchive(p, tap, term);
+          await ringBackFromArchive(p, tap, term, {
+            recorded: back.y,
+            sourceIndex: third.index,
+            byHistory: true,
+            label: `F3 ${w} again, no link inside the frame`,
+          });
+        }
+      } finally {
+        await narrow.close();
+      }
+    });
+  }
+  // The archive's bottom dock (← 前のフォーム, the form-name pill, →) slides in
+  // after a jump past the hero, after the frame has reported the jump (fix A,
+  // 2026-12-04): once at rest the corner ring is on none of its buttons, and a
+  // tap on the middle of ← stays on the archive. After 「フォームを選択」 at
+  // three sizes, and after an instant 900 px frame scroll at 375×812. Other
+  // controls under the ring (a form card, the search field: ruled, the frame
+  // reports glyphs, not hit areas) are logged, not failed.
+  for (const [w, h, how] of [
+    [360, 740, "select"],
+    [375, 812, "select"],
+    [384, 832, "select"],
+    [375, 812, "scroll900"],
+  ]) {
+    const what = how === "select" ? "「フォームを選択」" : "an instant 900 px frame scroll";
+    await check(`F3 dock ${w}×${h}: after ${what} the ring rests off the archive's dock`, async () => {
+      const ctx = await phoneContext(w, h);
+      try {
+        const p = await ctx.newPage();
+        watch(p, `F3 dock ${w}`);
+        const t = await touchDriver(ctx, p);
+        const tap = async (x, y) => {
+          await t.start(x, y);
+          await p.waitForTimeout(50);
+          await t.end();
+        };
+        await p.goto(`${base}/world#episode-notes`);
+        await ready(p);
+        const term = p.locator('#wa-episode-03 a.wp-term[data-wp-term="form:saga-vinculum"]').first();
+        await place(p, term, { fraction: 0.5 });
+        const { frameEl } = await goToArchive(p, tap, term);
+        const frame = await (await frameEl.elementHandle()).contentFrame();
+        const f = await frameEl.boundingBox();
+        if (how === "select") {
+          // Brought to the middle the way a reader scrolls to it, tapped right of the ring.
+          await frame.evaluate(() =>
+            [...document.querySelectorAll("a.hero-action")]
+              .find((a) => /フォームを選択/.test(a.textContent))
+              .scrollIntoView({ block: "center" }),
+          );
+          await p.waitForTimeout(1800);
+          const q = await frame.evaluate(() => {
+            const r = [...document.querySelectorAll("a.hero-action")]
+              .find((a) => /フォームを選択/.test(a.textContent))
+              .getBoundingClientRect();
+            return [r.left + r.width * 0.6, r.top + r.height / 2];
+          });
+          await tap(q[0] + f.x, q[1] + f.y);
+        } else
+          await frame.evaluate(() => {
+            document.scrollingElement.scrollTop += 900;
+          });
+        await p.waitForTimeout(2000);
+        const ring = await p.locator(".wp-return").boundingBox();
+        const at = await frame.evaluate(
+          ({ b, f }) => {
+            const overlap = (q) => {
+              const w = Math.min(q.right + f.x, b.x + b.width) - Math.max(q.left + f.x, b.x);
+              const h =
+                Math.min(Math.min(q.bottom, innerHeight) + f.y, b.y + b.height) - Math.max(Math.max(q.top, 0) + f.y, b.y);
+              return w > 0 && h > 0 ? Math.round(h) : 0;
+            };
+            const dock = [...document.querySelectorAll(".mobile-dock button")]
+              .filter((n) => n.getClientRects().length)
+              .map((n) => {
+                const q = n.getBoundingClientRect();
+                return {
+                  label: (n.getAttribute("aria-label") || n.textContent || "").trim().replace(/\s+/g, " "),
+                  middle: [(q.left + q.right) / 2 + f.x, (q.top + q.bottom) / 2 + f.y],
+                  overlap: overlap(q),
+                };
+              });
+            const others = [];
+            for (const n of document.querySelectorAll("button, a[href], input, label, [role='button'], [role='radio']")) {
+              if (n.closest(".mobile-dock")) continue;
+              const q = n.getBoundingClientRect();
+              if (q.width < 2 || q.height < 2 || q.bottom <= 0 || q.top >= innerHeight) continue;
+              const o = overlap(q);
+              if (o)
+                others.push(
+                  `${(n.getAttribute("aria-label") || n.textContent || n.getAttribute("placeholder") || n.tagName).trim().replace(/\s+/g, " ").slice(0, 16)} (${o} px)`,
+                );
+            }
+            return { dock, others: [...new Set(others)] };
+          },
+          { b: ring, f },
+        );
+        console.log(
+          `F3 dock ${w}×${h} ${how}: ring ${[ring.x, ring.y, ring.x + ring.width, ring.y + ring.height].map(Math.round)}; dock ${at.dock.map((d) => `${d.label} ${d.overlap} px`).join(" · ")}${at.others.length ? `; also under it (ruled): ${at.others.join(", ")}` : ""}`,
+        );
+        if (how === "select") await shot(p, `${w}-dock-after-select`);
+        assert.equal(at.dock.length, 3, `F3 dock ${w}: the dock is not shown (${at.dock.length} buttons)`);
+        for (const d of at.dock) assert.equal(d.overlap, 0, `F3 dock ${w}: the ring rests on 「${d.label}」 (${d.overlap} px)`);
+        const previous = at.dock.find((d) => /前/.test(d.label)) ?? at.dock[0];
+        await tap(...previous.middle);
+        await p.waitForTimeout(1500);
+        assert.equal(new URL(p.url()).pathname, "/form-archive", `F3 dock ${w}: a tap on ← left the archive`);
+      } finally {
+        await ctx.close();
+      }
+    });
+  }
+}
+
+// ---------------------------------------------------------------- G: density
+// PLAN-B2 §4.3: no screen of a synopsis column holds more than 10 marks at 390,
+// 8 at 320 (the densest measured screens).
+async function densest(page, selector, band) {
+  return page.evaluate(
+    ({ selector, band }) => {
+      for (const details of document.querySelectorAll("#ep-story details, details.wa-profile"))
+        details.open = true;
+      const tops = [...document.querySelectorAll(`${selector} a.wp-term`)]
+        .map((a) => a.getBoundingClientRect())
+        .filter((r) => r.width)
+        .map((r) => r.top + scrollY)
+        .sort((a, b) => a - b);
+      let most = 0;
+      for (let i = 0, j = 0; i < tops.length; i += 1) {
+        while (tops[i] - tops[j] > band) j += 1;
+        most = Math.max(most, i - j + 1);
+      }
+      return { most, marks: tops.length };
+    },
+    { selector, band },
+  );
+}
+const DENSITY = [
+  { name: "world synopsis", path: "/world#episode-notes", selector: ".wa-episode-synopsis", limit: [10, 8] },
+  // Batch 2, B3/B4/B6: measured at 390 and 320 (progress.md), then pinned.
+  ...["rex-loi", "shuza", "reemu", "opus"].map((id) => ({
+    name: `dossier ${id}`,
+    path: `/managers/${id}#dossier-index`,
+    selector: ".manager-sections",
+    limit: [3, 3],
+  })),
+  ...["yoake-mamori", "dante"].map((id) => ({
+    name: `dossier ${id}`,
+    path: `/characters/${id}#dossier-index`,
+    selector: ".manager-sections",
+    limit: [3, 3],
+  })),
+  ...["01", "02", "03", "04"].map((no) => ({
+    name: `teaser${no}`,
+    path: `/world/ep/${no}`,
+    selector: "#ep-next .ep-next-teaser",
+    limit: [4, 4],
+  })),
+  { name: "glossary", path: "/world#glossary", selector: ".wa-glossary", limit: [2, 2] },
+  { name: "brief", path: "/world#world-brief", selector: ".wa-brief-grid", limit: [2, 2] },
+  { name: "locations", path: "/world#world-brief", selector: ".wa-locations", limit: [5, 4] },
+  { name: "roster", path: "/world#cast-roster", selector: ".wa-roster", limit: [4, 3] },
+  ...["01", "02", "03", "04", "05", "06"].map((no) => ({
+    name: `ep${no} synopsis`,
+    path: `/world/ep/${no}`,
+    selector: "#ep-story .ep-prose",
+    limit: [10, 8],
+  })),
+];
+async function phaseG() {
+  const measured = {};
+  for (const [W, H, i] of [
+    [390, 844, 0],
+    [320, 568, 1],
+  ]) {
+    const context = await phoneContext(W, H);
+    const page = await context.newPage();
+    watch(page, `G ${W}`);
+    for (const surface of DENSITY) {
+      await check(`G ${surface.name}@${W}`, async () => {
+        await page.goto(`${base}${surface.path}`);
+        await ready(page);
+        const { most, marks } = await densest(page, surface.selector, H);
+        measured[`${surface.name}@${W}`] = `${most} of ${marks}`;
+        assert.ok(marks > 0, "no marks");
+        assert.ok(most <= surface.limit[i], `${most} marks in one ${H} px screen (limit ${surface.limit[i]})`);
+      });
+    }
+    await context.close();
+  }
+  console.log(`G densest screen: ${JSON.stringify(measured)}`);
+}
+
+// ---------------------------------------------------------------- H: the discussion UI
+// Batch 2 (PLAN §5.4): no mark, window or restyle inside the comments, and a
+// visitor's words are never a surface. The comments are stubbed (never posted):
+// a comment whose author and body hold names the portal marks elsewhere.
+const STUB_TEXT = "碧栄でローアが管理権限を使い、ヴィンクルムサーガが現れた";
+async function stubDiscussion(context) {
+  await context.route("**/api/discussion?**", (route) => {
+    const request = route.request();
+    if (request.method() !== "GET") return route.abort();
+    const view = new URL(request.url()).searchParams.get("view");
+    const body =
+      view === "viewer"
+        ? { signedIn: false, canModerate: false, liked: false, likedCommentIds: [], ownCommentIds: [] }
+        : {
+            commentCount: 1,
+            likeCount: 0,
+            nextCursor: null,
+            comments: [
+              {
+                id: "wp-stub-1",
+                authorName: "碧栄のローア",
+                body: STUB_TEXT,
+                createdAt: "2026-12-04T00:00:00.000Z",
+                editedAt: null,
+                likeCount: 0,
+              },
+            ],
+          };
+    return route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify(body) });
+  });
+}
+const NEVER = "[data-discussion-page], .site-discussion, .discussion-dialog, .discussion-mark-layer";
+const DISCUSSION_LOOK = [
+  ".discussion-page h2",
+  ".discussion-status",
+  ".discussion-body",
+  ".discussion-trigger",
+  ".discussion-floating-mark",
+];
+async function discussionLook(page) {
+  return page.evaluate((selectors) => {
+    const out = {};
+    for (const selector of selectors) {
+      const el = document.querySelector(selector);
+      if (!el) {
+        out[selector] = null;
+        continue;
+      }
+      const style = getComputedStyle(el);
+      const r = el.getBoundingClientRect();
+      out[selector] = {
+        font: style.font,
+        color: style.color,
+        decoration: style.textDecorationLine,
+        wordBreak: style.wordBreak,
+        lineHeight: style.lineHeight,
+        box: [Math.round(r.width), Math.round(r.height)],
+      };
+    }
+    return out;
+  }, DISCUSSION_LOOK);
+}
+async function phaseH() {
+  const { wordPortalRecord } = await import("../src/lib/word-portal-text.ts");
+  const ep06 = WORLD_EPISODE_NOTES.find((episode) => episode.no === "06");
+  const ep06Marks = wordPortalRecord(ep06.synopsis).reduce(
+    (sum, parts) => sum + parts.marks.filter(Boolean).length,
+    0,
+  );
+  const looks = {};
+  for (const width of [390, 1440]) {
+    const phone = width < 900;
+    const context = phone
+      ? await phoneContext(390, 844)
+      : await browser.newContext({ viewport: { width: 1440, height: 900 } });
+    await stubDiscussion(context);
+    const page = await context.newPage();
+    watch(page, `H ${width}`);
+    for (const path of ["/world/ep/06", "/world"]) {
+      await check(`H ${path}@${width}`, async () => {
+        await page.goto(`${base}${path}`);
+        await ready(page);
+        const section = page.locator(path === "/world" ? "footer.site-discussion" : "#discussion-world-ep-06");
+        await section.scrollIntoViewIfNeeded();
+        await page.locator(`${path === "/world" ? "footer.site-discussion" : "#discussion-world-ep-06"} .discussion-content`).waitFor({ timeout: 20000 });
+        await page.locator(".discussion-body", { hasText: STUB_TEXT }).first().waitFor({ timeout: 20000 });
+        await page.waitForTimeout(400);
+        looks[`${path}@${width}`] = await discussionLook(page);
+        if (process.env.RECORD_H) return;
+        const view = await page.evaluate((never) => {
+          const terms = [...document.querySelectorAll("a.wp-term")];
+          return {
+            inside: terms.filter((a) => a.closest(never)).length,
+            outsideStory: terms.filter((a) => !a.closest("#ep-story")).length,
+            total: terms.length,
+          };
+        }, NEVER);
+        assert.equal(view.inside, 0, "a mark inside the discussion UI");
+        if (path === "/world/ep/06") {
+          assert.equal(view.outsideStory, 0, "a mark outside #ep-story on /world/ep/06");
+          assert.equal(view.total, ep06Marks, "EP.06's marks");
+        }
+        // Presses and resting pointers on the discussion open nothing.
+        const targets = [
+          page.locator(".discussion-body", { hasText: STUB_TEXT }).first(),
+          page.locator(`${path === "/world" ? "footer.site-discussion" : "#discussion-world-ep-06"} h2`).first(),
+        ];
+        const trigger = page
+          .locator(".discussion-trigger:visible, .discussion-floating-mark:visible")
+          .first();
+        if (await trigger.count()) targets.push(trigger);
+        const touch = phone ? await touchDriver(context, page) : null;
+        for (const target of targets) {
+          await target.scrollIntoViewIfNeeded({ timeout: 5000 });
+          await page.waitForTimeout(300);
+          const r = await target.boundingBox();
+          if (!r) continue;
+          const x = r.x + Math.min(r.width / 2, 40);
+          const y = r.y + r.height / 2;
+          if (touch) {
+            await touch.start(x, y);
+            await page.waitForTimeout(900);
+            const phase = await page.evaluate(() => document.querySelector(".wp-layer")?.dataset.wpPhase ?? "none");
+            await touch.end();
+            // The page has marks, so the host is there: "none" would prove nothing.
+            assert.equal(phase, "closed", `a hold on the discussion (${phase})`);
+          } else {
+            await page.mouse.move(x - 4, y);
+            await page.mouse.move(x, y, { steps: 3 });
+            await page.waitForTimeout(1000);
+            const phase = await page.evaluate(() => document.querySelector(".wp-layer")?.dataset.wpPhase ?? "none");
+            assert.equal(phase, "closed", `a resting pointer on the discussion (${phase})`);
+          }
+          // Close a dialog a trigger may have opened.
+          await page.keyboard.press("Escape");
+        }
+        if (process.env.BASE_H) {
+          const before = JSON.parse(readFileSync(process.env.BASE_H, "utf8"))[`${path}@${width}`];
+          assert.deepEqual(looks[`${path}@${width}`], before, "the discussion's computed look");
+        }
+      });
+    }
+    await context.close();
+  }
+  if (process.env.RECORD_H) {
+    writeFileSync(process.env.RECORD_H, JSON.stringify(looks, null, 1));
+    console.log(`recorded the discussion's look → ${process.env.RECORD_H}`);
+  }
+}
+
 if (phases.includes("A")) await phaseA();
 if (engine === "chromium") {
   if (phases.includes("B")) await phaseB();
   if (phases.includes("C")) await phaseC();
   if (phases.includes("D")) await phaseD();
+  if (phases.includes("E")) await phaseE();
+  if (phases.includes("F")) await phaseF();
+  if (phases.includes("G")) await phaseG();
+  if (phases.includes("H")) await phaseH();
 }
-await check("console", async () => assert.deepEqual(consoleErrors, []));
+await check("console", async () =>
+  assert.deepEqual(consoleErrors, [], `console errors: ${consoleErrors.join(" | ").slice(0, 800)}`),
+);
 await browser.close();
 if (failures.length) {
   console.error(`word portal: ${failures.length} failure(s)`);

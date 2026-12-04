@@ -349,7 +349,12 @@ function ManagerDossier({ profile }: { profile: Profile }) {
               </div>
               <div className="manager-copy-body">
                 {s.body.map((p) => (
-                  <p key={p.slice(0, 24)}>{p}</p>
+                  <p key={p.slice(0, 24)}>
+                    <WordPortalText
+                      parts={wordPortalDossierPart(profile.sections, `/managers/${profile.id}`, p)}
+                      from={wordPortalDossierFrom(`/managers/${profile.id}`, `${profile.name}の資料`)}
+                    />
+                  </p>
                 ))}
               </div>
               {profile.sections.length > 1 || profile.rider ? (
@@ -460,5 +465,3 @@ export const REX_LOI: Profile = {
       kicker: "神性による能力",
       title: "分配",
       body: [
-        "光と闇の神性を用いて、生身で行使する能力。管理権限が届く範囲にある物質や力を捉え、衝撃、熱、神性による攻撃を、どの対象へどれだけ作用させるか割り振る。光で所在や性質、内部構造、力の流れを明らかにした物質は、移動や他の物体への侵入後も追跡でき、相手が取り込んだ空気や武装の内部を循環する力も分配先にできる。",
-        "空気へ打ち込んだ拳の衝撃を、相手の体内にある空気へ割り当てれば、外側の装甲や結界を通過せず、内側で打撃を成立させられる。神性を帯びた衝撃が周囲の身体へ伝わるため、外装を傷つけずに内部へ致命傷を与えることもある。一撃を複数の対象へ薄く広げたり一点へ集中させたりでき、既に内部へ力を割り当てていれば、拳の軌道を避けるだけでは防ぎ切れない。",

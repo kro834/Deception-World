@@ -4,6 +4,9 @@ import { DossierTopbar } from "./world-chrome";
 import { YOAKE_MAMORI_SECTIONS } from "./yoake-mamori-data";
 import { dossierImage } from "@/lib/dossier-images";
 import { CharacterChapterTools, CharacterRelatedRecords } from "./character-reading-tools";
+import { WordPortalText } from "@/components/portal/word-portal-text";
+import { wordPortalDossierFrom } from "@/components/portal/word-portal-from";
+import { wordPortalDossierPart } from "@/lib/word-portal-records";
 
 const facts = [
   ["名前", "▢▢▢　▢▢"],
@@ -100,7 +103,12 @@ export function YoakeMamoriPage() {
               </div>
               <div className="manager-copy-body">
                 {section.body.map((paragraph) => (
-                  <p key={paragraph}>{paragraph}</p>
+                  <p key={paragraph}>
+                    <WordPortalText
+                      parts={wordPortalDossierPart(sections, "/characters/yoake-mamori", paragraph)}
+                      from={wordPortalDossierFrom("/characters/yoake-mamori", "夜明護尊の資料")}
+                    />
+                  </p>
                 ))}
               </div>
               <CharacterChapterTools

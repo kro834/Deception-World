@@ -25,9 +25,14 @@ import {
 } from "@/lib/word-portal-store";
 import {
   alignWordPortalReturn,
+  focusWordPortalArrival,
   getWordPortalReturn,
   setWordPortalReturn,
   subscribeWordPortalReturn,
+  WORD_PORTAL_ARCHIVE_FRAME,
+  WORD_PORTAL_FRAME_AVOID_REQUEST,
+  wordPortalArchiveLift,
+  wordPortalFrameReport,
   wordPortalHistoryIndex,
   wordPortalOverWords,
   wordPortalReturnFrom,
@@ -35,23 +40,29 @@ import {
   type WordPortalReturnRecord,
   type WordPortalSeat,
 } from "@/lib/word-portal-return";
-import { WORD_PORTAL_TERMS } from "@/lib/word-portal-terms";
+import {
+  WORD_PORTAL_TERM_BY_KEY,
+  WORD_PORTAL_TERMS,
+  wordPortalRouteHash,
+} from "@/lib/word-portal-terms";
 import wordPortalCssUrl from "@/styles-word-portal.css?url";
 import { wordPortalAssets } from "./word-portal-from";
 import {
   lightWordPortalHead,
   loadWordPortalHead,
   wordPortalHeadNow,
-  wordPortalRouteHash,
   type WordPortalHead,
   type WordPortalHeadTerm,
 } from "./word-portal-heads";
 
-const termOf = (el: HTMLAnchorElement): WordPortalHeadTerm => ({
-  key: el.dataset.wpTerm ?? "",
-  name: (el.textContent ?? "").trim(),
-  to: el.getAttribute("href") ?? "",
-});
+/** The marked name's term, from the table by its key (never from its href). */
+const termOf = (el: HTMLAnchorElement): WordPortalHeadTerm | null =>
+  WORD_PORTAL_TERM_BY_KEY.get(el.dataset.wpTerm ?? "") ?? null;
+
+/** A record's text as its sentences (each held back until the window holds it whole). */
+function sentences(text: string): string[] {
+  return text.match(/[^。！？]+(?:[。！？]+[」』）]*)?|[。！？」』）]+/g) ?? [text];
+}
 
 const decoded = new Set<string>();
 /** Warm the head's picture so the window opens on it. */
@@ -74,13 +85,31 @@ function headWithin(term: WordPortalHeadTerm, ms: number) {
   ]);
 }
 
+/**
+ * A plate's type size from its name's advance (record-art's plate run: a
+ * full-width letter 1 em, a Latin letter about 0.62) in the plate's 148 px
+ * line, letter-spaced 0.04 em: one line up to five ems; beyond, two balanced
+ * lines, sized for the longer (a phrase cut can leave one letter more there).
+ */
+function plateSize(name: string) {
+  let em = 0;
+  for (const letter of name) em += letter.charCodeAt(0) < 0x250 ? 0.62 : 1;
+  const line = em <= 5 ? em : Math.ceil(em / 2) + 1;
+  const size = Math.min(em <= 5 ? 30 : 22, 148 / (line * 1.04));
+  return `${Math.floor(size * 2) / 2}px`;
+}
+
 /** The record's opening: its numeral, picture, name, title and lines. */
 function WordPortalHeadView({ head }: { head: WordPortalHead | null }) {
   if (!head) return null;
+  const style = {
+    ...(head.tone ? { "--wp-tone": head.tone } : {}),
+    ...(head.plate ? { "--wp-plate-size": plateSize(head.name) } : {}),
+  } as CSSProperties;
   return (
     <div
-      className={`wp-head${head.pending ? " is-pending" : ""}`}
-      style={head.tone ? ({ "--wp-tone": head.tone } as CSSProperties) : undefined}
+      className={`wp-head${head.pending ? " is-pending" : ""}${head.plate ? " is-plate" : ""}${head.form ? " is-form" : ""}`}
+      style={style}
     >
       <i className="wp-head-ground" />
       <i className="wp-head-orbit is-outer" />
@@ -102,10 +131,27 @@ function WordPortalHeadView({ head }: { head: WordPortalHead | null }) {
             draggable={false}
           />
         ) : null}
+        {head.plate ? <b className="wp-head-plate">{head.name}</b> : null}
       </span>
-      <p className="wp-head-name" data-wp-block="">
-        {head.name}
-      </p>
+      {head.plate || head.form ? <i className="wp-head-focus" data-wp-focus="" /> : null}
+      {head.form ? <p className="wp-head-form">{head.name}</p> : null}
+      {head.plate || head.form ? null : (
+        <p className="wp-head-name" data-wp-block="">
+          {head.name}
+        </p>
+      )}
+      {head.text ? (
+        <p className="wp-head-text">
+          {/* On a phone the text is set in the round of the window. */}
+          <i className="wp-head-round is-left" />
+          <i className="wp-head-round is-right" />
+          {sentences(head.text).map((sentence, index) => (
+            <span key={index} data-wp-block="">
+              {sentence}
+            </span>
+          ))}
+        </p>
+      ) : null}
       {head.title ? (
         <p className="wp-head-title" data-wp-block="">
           {head.title}
@@ -130,6 +176,13 @@ function WordPortalHeadView({ head }: { head: WordPortalHead | null }) {
 }
 
 const DOCKS = ".record-return-navigation, .inquiry-navigation";
+
+/** The archive frame's bottom dock (.mobile-dock) slides in when a jump or a
+ * scroll takes the frame's hero out of view: a 320 ms transform transition in
+ * both archives' own styles, started by an IntersectionObserver. The frame
+ * reports a jump about 90 ms after it settles, so a request this long after
+ * that report reads the dock at rest. */
+const FRAME_DOCK_SETTLED_MS = 320 + 80;
 
 /** Dossiers that more than one marked name is filed under. */
 const SHARED_DOSSIERS = new Set(
@@ -161,12 +214,22 @@ function WordPortalReturn({
 }) {
   const record = useSyncExternalStore(subscribeWordPortalReturn, getWordPortalReturn, () => null);
   const pathname = useRouterState({ select: (state) => state.location.pathname });
-  const shown = record && pathname === record.to ? record : null;
+  // A jump within the page (/world → /world#…) keeps the ring on its arrival
+  // entry only: the whole page is the record there.
+  const shown =
+    record &&
+    pathname === record.to &&
+    (record.to !== record.sourcePath || record.arrivalIndex !== null)
+      ? record
+      : null;
   const [stacked, setStacked] = useState(false);
   /** In the corner, resting over the record's body text. */
   const [overWords, setOverWords] = useState(false);
   /** undefined until measured (nothing is drawn before), null for the corner. */
   const [seat, setSeat] = useState<WordPortalSeat | null | undefined>(undefined);
+  /** In the form archive's corner: how far it rises off the frame's controls. */
+  const [lift, setLift] = useState(0);
+  const lifted = useRef(0);
   const ring = useRef<HTMLButtonElement>(null);
   useEffect(() => {
     if (!shown) {
@@ -233,11 +296,74 @@ function WordPortalReturn({
     observer.observe(parent, { childList: true });
     return () => observer.disconnect();
   }, [shown, seat]);
+  // In the form archive's corner the ring rests over the frame, which reports
+  // where its titles and controls are (the message the zeus button reads).
+  // It keeps off them and off the page's controls: on each report (asked for
+  // once here, and again on a resize), never per frame, never under a press.
+  useEffect(() => {
+    const el = shown && seat === null ? ring.current : null;
+    const page = el?.ownerDocument.querySelector<HTMLElement>("main.form-archive-page");
+    if (!el || !page) {
+      lifted.current = 0;
+      setLift(0);
+      return;
+    }
+    const frameNow = () => document.querySelector<HTMLIFrameElement>(WORD_PORTAL_ARCHIVE_FRAME);
+    // The next report answers the ring's own request (it asks no further).
+    let asked = false;
+    // One pending request after a report whose words or controls changed.
+    let settle = 0;
+    let lastBoxes = "";
+    const ask = () => {
+      asked = true;
+      frameNow()?.contentWindow?.postMessage({ type: WORD_PORTAL_FRAME_AVOID_REQUEST }, "*");
+    };
+    const onReport = (event: MessageEvent) => {
+      const frame = frameNow();
+      if (!frame || !event.source || event.source !== frame.contentWindow) return;
+      const reported = wordPortalFrameReport(event.data);
+      if (!reported) return;
+      const answer = asked;
+      asked = false;
+      window.clearTimeout(settle);
+      settle = 0;
+      if (el.matches(":active")) return;
+      // It holds its place while that stays clear; it moves only when a
+      // report puts a box under it.
+      const next = Math.round(wordPortalArchiveLift(el, frame, reported, lifted.current));
+      if (Math.abs(next - lifted.current) >= 2) {
+        lifted.current = next;
+        setLift(next);
+      }
+      // The frame's words moved under it (or the frame arrived): read again.
+      setOverWords(wordPortalOverWords(el));
+      const boxes = JSON.stringify(reported);
+      // A ring that holds still must still learn where the dock comes to rest.
+      const changed = boxes !== lastBoxes;
+      lastBoxes = boxes;
+      // The frame reports once a jump has settled, but its bottom dock is
+      // still sliding in then (the archive's own entrance, after the jump
+      // takes the hero out of view): ask again once that is over.
+      if (changed && !answer)
+        settle = window.setTimeout(() => {
+          settle = 0;
+          ask();
+        }, FRAME_DOCK_SETTLED_MS);
+    };
+    window.addEventListener("message", onReport);
+    window.addEventListener("resize", ask, { passive: true });
+    ask();
+    return () => {
+      window.clearTimeout(settle);
+      window.removeEventListener("message", onReport);
+      window.removeEventListener("resize", ask);
+    };
+  }, [shown, seat]);
   // In the corner the ring can rest over the record's words: it dims there, as
   // the zeus button does (owner 2026-11-26). Read at rest only: when it takes
   // the corner (or steps above a dock) and again once the record has settled
   // under it, when a scroll ends, on a resize, when a fold opens or closes
-  // under it, and when the reader opens another part (the part's words arrive
+  // under it, and when the reader opens another part or tab (the words arrive
   // without a scroll). Never per frame.
   useEffect(() => {
     const el = shown && seat === null ? ring.current : null;
@@ -276,6 +402,12 @@ function WordPortalReturn({
     const orbit = document.querySelector<HTMLElement>("main nav.dossier-orbit");
     const switched = new MutationObserver(folded);
     if (orbit) switched.observe(orbit, { attributes: true, attributeFilter: ["data-part"] });
+    // A tab inside the record (a rail of /world's registers) puts its panel's
+    // words under the ring, or takes them away, without a scroll.
+    const main = document.querySelector<HTMLElement>("main");
+    const tabbed = new MutationObserver(folded);
+    if (main)
+      tabbed.observe(main, { subtree: true, attributes: true, attributeFilter: ["aria-selected"] });
     window.addEventListener("scroll", scrolled, { passive: true });
     window.addEventListener("resize", scrolled, { passive: true });
     if ("onscrollend" in window) window.addEventListener("scrollend", ended, { passive: true });
@@ -283,20 +415,31 @@ function WordPortalReturn({
     return () => {
       window.clearTimeout(timer);
       switched.disconnect();
+      tabbed.disconnect();
       window.removeEventListener("scroll", scrolled);
       window.removeEventListener("resize", scrolled);
       window.removeEventListener("scrollend", ended);
       document.removeEventListener("toggle", folded, true);
     };
-  }, [shown, seat, stacked]);
+  }, [shown, seat, stacked, lift]);
   if (!shown || seat === undefined) return null;
   const use = (event: MouseEvent<HTMLButtonElement>) => onUse(shown, event.detail === 0);
   const button = (
     <button
       ref={ring}
       type="button"
-      className={`wp-return${seat ? " is-seated" : stacked ? " is-stacked" : ""}`}
-      style={seat ? { left: seat.left, top: seat.top } : undefined}
+      className={`wp-return${seat ? (seat.host ? " is-seated" : " is-pinned") : stacked ? " is-stacked" : ""}`}
+      style={
+        seat
+          ? {
+              left: seat.left,
+              top: seat.top,
+              ...(seat.size ? { width: seat.size, height: seat.size } : {}),
+            }
+          : lift
+            ? { translate: `0 ${-lift}px` }
+            : undefined
+      }
       aria-label={`${shown.label}へ戻る`}
       data-press-skip=""
       data-ring-chain="off"
@@ -319,7 +462,7 @@ function WordPortalReturn({
       <i className="wp-return-glass" />
     </button>
   );
-  return seat ? createPortal(button, seat.host) : button;
+  return seat?.host ? createPortal(button, seat.host) : button;
 }
 
 export function WordPortalHost() {
@@ -333,6 +476,9 @@ export function WordPortalHost() {
   const goRef = useRef(go);
   goRef.current = go;
   const pending = useRef<WordPortalReturnRecord | null>(null);
+  /** A keyboard go's entry, focused on arrival. */
+  const arrivalFocus = useRef<string | null>(null);
+  const stopFocus = useRef<(() => void) | null>(null);
   const restoring = useRef<WordPortalReturnRecord | null>(null);
   const stopAlign = useRef<(() => void) | null>(null);
   /** The source page the running alignment belongs to. */
@@ -350,8 +496,10 @@ export function WordPortalHost() {
       });
     const intent = (el: HTMLAnchorElement) => {
       const term = termOf(el);
-      if (!term.key || !term.to) return;
-      void router.preloadRoute({ to: term.to }).catch(() => undefined);
+      if (!term) return;
+      void router
+        .preloadRoute({ to: term.to, ...(term.search ? { search: term.search } : {}) })
+        .catch(() => undefined);
       follow(term);
     };
     const controller = createWordPortalController({
@@ -363,7 +511,7 @@ export function WordPortalHost() {
         // Opening measures the head at once, so it renders synchronously;
         // closing (possibly from a router callback) need not.
         if (!term) return setShown(null);
-        const head = wordPortalHeadNow(term.key) ?? lightWordPortalHead(term, true);
+        const head = wordPortalHeadNow(term) ?? lightWordPortalHead(term, true);
         flushSync(() => setShown(head));
         // A failed read is not kept: one that failed between the intent and
         // the window (a desk dwell) is read again here, so the pending card
@@ -372,26 +520,37 @@ export function WordPortalHost() {
       },
       onGo: async (el, keyboard) => {
         const term = termOf(el);
+        if (!term) return;
         // A dossier two roster names share files one of them in a part of
         // it (a partner): for those, wait for the head to know where. It is the
         // destination route's own chunk, which the navigation loads anyway, so
         // the wait is capped only against a stalled network (and inside the
         // commit's own 2.5 s fallback).
         const head =
-          wordPortalHeadNow(term.key) ??
-          (SHARED_DOSSIERS.has(term.to) ? await headWithin(term, 2000) : undefined);
-        pending.current = wordPortalReturnFrom(el, keyboard);
+          wordPortalHeadNow(term) ??
+          (term.kind === "person" && SHARED_DOSSIERS.has(term.to)
+            ? await headWithin(term, 2000)
+            : undefined);
+        pending.current = wordPortalReturnFrom(el, keyboard, term.to);
+        // A keyboard go to a place's, a term's or a form's own entry lands
+        // focus on it (a person's dossier focuses its own heading).
+        arrivalFocus.current = keyboard && term.hash ? term.hash : null;
         const shownImage = layer.querySelector<HTMLImageElement>(".wp-head-card img");
         const picture = head?.art ? shownImage?.currentSrc || head.art.src : undefined;
         await goRef.current({
           to: term.to,
-          hash: head ? head.hash : wordPortalRouteHash(term.to),
-          assets: [...(picture ? [picture] : []), ...wordPortalAssets(term.to)],
+          // A place's, a term's or a form's own anchor; a person's part of the
+          // dossier from the head (a partner's part, a 六詠 file's person part),
+          // or from the address while the head is still on its way.
+          hash: term.hash ?? (head ? head.hash : wordPortalRouteHash(term.to)),
+          ...(term.search ? { search: term.search } : {}),
+          assets: [...(picture ? [picture] : []), ...wordPortalAssets(term)],
           focusDestination: keyboard,
         });
       },
       subscribeResolved: (listener) =>
         router.subscribe("onResolved", (event) => listener(event.toLocation.pathname)),
+      pathOf: (el) => termOf(el)?.to ?? null,
     });
     controllerRef.current = controller;
     const scan = () => {
@@ -423,9 +582,16 @@ export function WordPortalHost() {
       const arriving = pending.current;
       if (arriving) {
         pending.current = null;
+        const entry = arrivalFocus.current;
+        arrivalFocus.current = null;
         if (pathname === arriving.to) {
           arriving.arrivalIndex = wordPortalHistoryIndex();
+          arriving.arrivalLength = window.history.length;
           setWordPortalReturn(arriving);
+          if (entry) {
+            stopFocus.current?.();
+            stopFocus.current = focusWordPortalArrival(entry);
+          }
         }
       }
       // The way back is over once the router lands anywhere but the record
@@ -445,16 +611,26 @@ export function WordPortalHost() {
       }
     });
     const stopHistory = router.history.subscribe(({ location }) => {
-      const record = getWordPortalReturn();
-      if (record && location.pathname !== record.to) setWordPortalReturn(null);
       // Leaving the source (a keyboard link, back or forward) ends its
       // alignment: it would scroll and focus the next page's same name.
       if (stopAlign.current && location.pathname !== aligning.current) stopAlign.current();
+      const record = getWordPortalReturn();
+      if (!record) return;
+      if (location.pathname !== record.to) return setWordPortalReturn(null);
+      // On the same page the record is the whole page: the ring lives on the
+      // arrival entry only, so a Back to the source, a later push or a
+      // Forward elsewhere drops it (and an unnumbered arrival, any change).
+      if (
+        record.to === record.sourcePath &&
+        (record.arrivalIndex === null || wordPortalHistoryIndex() !== record.arrivalIndex)
+      )
+        setWordPortalReturn(null);
     });
     return () => {
       stopResolved();
       stopHistory();
       stopAlign.current?.();
+      stopFocus.current?.();
     };
   }, [router]);
 
@@ -462,9 +638,19 @@ export function WordPortalHost() {
     setWordPortalReturn(null);
     restoring.current = keyboard && !record.keyboard ? { ...record, keyboard } : record;
     const index = wordPortalHistoryIndex();
+    // A link inside a frame (the archive's own anchors) adds an entry to the
+    // tab's history that the router does not number, and a step back would be
+    // spent on it. The step is taken only while the history holds exactly the
+    // entries the router numbered since the arrival.
+    const counted =
+      record.arrivalLength === null ||
+      (index !== null &&
+        record.arrivalIndex !== null &&
+        window.history.length - record.arrivalLength === index - record.arrivalIndex);
     // Back through the record's own entries (its section jumps included) to
     // the very entry the name was read in; the router restores its place.
     if (
+      counted &&
       index !== null &&
       record.sourceIndex !== null &&
       record.arrivalIndex !== null &&
@@ -474,8 +660,9 @@ export function WordPortalHost() {
       router.history.go(record.sourceIndex - index);
       return;
     }
-    // An entry the router did not number (a native section jump): the same
-    // way back as the record's own ← link, then the sentence is aligned.
+    // An entry the router did not number (a native section jump, a frame's
+    // link): the same way back as the record's own ← link, then the sentence
+    // is aligned.
     const search = Object.fromEntries(new URLSearchParams(record.sourceSearch));
     void goRef.current({
       to: record.sourcePath,

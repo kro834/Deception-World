@@ -1,89 +1,220 @@
 #!/usr/bin/env node
-// 言葉の覗き穴: print the name → record table batch 1 marks, for the owner to
-// confirm. Everything is read from the site's own data (word-portal-terms.ts,
-// the episode records); the notes on what is not linked are this script's.
+// 言葉の覗き穴: print the name → record table the portal marks, for the owner
+// to confirm (batch 1: people; batch 2: places, glossary terms, forms, and the
+// other surfaces). Everything is read from the site's own data and the
+// portal's own rules (word-portal-terms.ts, word-portal-text.ts); the notes on
+// what is not marked are this script's.
 //   node scripts/word-portal-term-map.mjs [--out=<path>]
-import { writeFileSync } from "node:fs";
-import { PROSE_CAP, splitPhraseUnits } from "../src/lib/phrase-units.js";
-import { WORLD_EPISODE_NOTES } from "../src/components/world/world-annex-data.ts";
-import { WORD_PORTAL_TERMS } from "../src/lib/word-portal-terms.ts";
-import { wordPortalRecord } from "../src/lib/word-portal-text.ts";
+import { readFileSync, writeFileSync } from "node:fs";
+import { runInNewContext } from "node:vm";
+import ts from "typescript";
+import {
+  WORLD_BRIEF,
+  WORLD_CAST_ROSTER,
+  WORLD_EPISODE_NOTES,
+  WORLD_GLOSSARY,
+  WORLD_LOCATIONS,
+} from "../src/components/world/world-annex-data.ts";
+import { wordPortalDossierPart, wordPortalPart } from "../src/lib/word-portal-records.ts";
 
+/** A dossier module's own data: TSX transpiled, every import read as nothing. */
+function dossierData(path) {
+  const nothing = new Proxy(function () {}, {
+    get: (_, key) => (key === Symbol.toPrimitive ? () => "" : nothing),
+    apply: () => nothing,
+    construct: () => nothing,
+  });
+  const exports = {};
+  runInNewContext(
+    ts.transpileModule(readFileSync(new URL(`../${path}`, import.meta.url), "utf8"), {
+      compilerOptions: { module: ts.ModuleKind.CommonJS, jsx: ts.JsxEmit.ReactJSX },
+    }).outputText,
+    { exports, require: () => nothing },
+  );
+  return exports;
+}
+const STUB = dossierData("src/components/world/manager-stub.tsx");
+const DOSSIERS = [
+  ["/managers/rex-loi", STUB.REX_LOI],
+  ["/managers/shuza", STUB.SHUZA],
+  ["/managers/reemu", STUB.REEMU],
+  ["/managers/opus", STUB.OPUS],
+  ["/managers/zeus", STUB.ZEUS],
+  [
+    "/characters/yoake-mamori",
+    { sections: dossierData("src/components/world/yoake-mamori-data.ts").YOAKE_MAMORI_SECTIONS },
+  ],
+  ["/characters/dante", { sections: dossierData("src/components/world/dante-data.ts").DANTE_SECTIONS }],
+];
+import { WORD_PORTAL_ALL, wordPortalHref } from "../src/lib/word-portal-terms.ts";
+import { wordPortalRecord } from "../src/lib/word-portal-text.ts";
+import {
+  WORD_PORTAL_FORMS_EXCLUDED,
+  WORD_PORTAL_FORMS_UNREACHABLE,
+} from "../src/lib/word-portal-forms.generated.ts";
+
+const KIND = { person: "人物", place: "場所", term: "用語", form: "フォーム" };
+const SOURCE = {
+  person: (term) => `WORLD_CAST_ROSTER「${term.key}」.to`,
+  place: (term) => `WORLD_LOCATIONS「${term.name}」`,
+  term: (term) => `WORLD_GLOSSARY「${term.name}」`,
+  form: (term) => `FORM_ARCHIVE_FORMS「${term.key.split("-").slice(1).join("-")}」`,
+};
 const HEAD = {
   "/riders/": "ライダー資料の人物資料（変身前の写真・名前・# 二つ名・台詞）",
   "/managers/": "六詠資料の人物資料（写真・名前・# 肩書き・台詞）",
   "/characters/": "人物ページの写真と名前（軽い見出し）",
 };
-const headOf = (term) =>
-  term.key === "chigiri"
-    ? "レディックの資料の相棒記録（写真・名前・肩書き・タグ）"
-    : (Object.entries(HEAD).find(([prefix]) => term.to.startsWith(prefix))?.[1] ?? "");
+const headOf = (term) => {
+  if (term.kind === "place") return "名前の札（文字だけ）と、舞台の欄の説明文";
+  if (term.kind === "term") return "用語の札（文字だけ）と、用語集の本文の最初の段落";
+  if (term.kind === "form") return "フォームアーカイブのサムネイル写真とフォーム名";
+  if (term.key === "chigiri") return "レディックの資料の相棒記録（写真・名前・肩書き・タグ）";
+  return Object.entries(HEAD).find(([prefix]) => term.to.startsWith(prefix))?.[1] ?? "";
+};
 // Where a go lands, as word-portal-heads.ts sends it: a partner is filed under
-// 関連記録, and a 六詠 file opens on its person part (wordPortalRouteHash).
+// 関連記録 (known to the loaded head only); everything else where its link
+// reads (wordPortalHref: a 六詠 file on its person part, a place, a term or a
+// form at its own anchor).
 const landing = (term) =>
-  term.key === "chigiri"
-    ? `${term.to}#identity-records`
-    : term.to.startsWith("/managers/")
-      ? `${term.to}#dossier-profile`
-      : term.to;
+  term.key === "chigiri" ? `${term.to}#identity-records` : wordPortalHref(term);
 
-const marks = new Map(WORD_PORTAL_TERMS.map((term) => [term.key, []]));
-const loose = [];
-for (const episode of WORLD_EPISODE_NOTES) {
-  wordPortalRecord(episode.synopsis).forEach((parts, index) => {
-    parts.marks.forEach(
-      (term) => term && marks.get(term.key).push(`EP.${episode.no} ¶${index + 1}`),
+/** A register's entries as [label, parts of its paragraphs] (the label names the entry, not a paragraph). */
+const entries = (list) => list.map(([label, parts]) => [label, parts, true]);
+
+/** Every surface the portal marks: [label of the record, its paragraphs' parts, one label per entry]. */
+const SURFACES = [
+  {
+    name: "/world のエピソードの記録と /world/ep/01〜06 のあらすじ（同じ位置）",
+    records: WORLD_EPISODE_NOTES.map((episode) => [
+      `EP.${episode.no}`,
+      wordPortalRecord(episode.synopsis),
+    ]),
+  },
+  {
+    name: "/world/ep/01〜05 の次回予告",
+    records: entries(
+      WORLD_EPISODE_NOTES.slice(0, -1).map((episode, index) => [
+        `/world/ep/${episode.no} の次回予告`,
+        [wordPortalRecord(WORLD_EPISODE_NOTES[index + 1].synopsis)[0]],
+      ]),
+    ),
+  },
+  {
+    name: "用語集",
+    records: entries(
+      WORLD_GLOSSARY.map((entry) => [
+        `用語集「${entry.term}」`,
+        entry.body.map((paragraph) => wordPortalPart("glossary", paragraph)),
+      ]),
+    ),
+  },
+  {
+    name: "世界と組織",
+    records: entries(
+      WORLD_BRIEF.map((entry) => [
+        `世界と組織「${entry.name}」`,
+        entry.body.map((paragraph) => wordPortalPart("brief", paragraph)),
+      ]),
+    ),
+  },
+  {
+    name: "舞台",
+    records: entries(
+      WORLD_LOCATIONS.map((place) => [`舞台「${place.name}」`, [wordPortalPart("locations", place.text)]]),
+    ),
+  },
+  {
+    name: "資料の本文",
+    records: entries(
+      DOSSIERS.map(([path, profile]) => [
+        `${path} の資料本文`,
+        profile.sections.flatMap((section) =>
+          section.body.map((paragraph) => wordPortalDossierPart(profile.sections, path, paragraph)),
+        ),
+      ]),
+    ),
+  },
+  {
+    name: "人物一覧",
+    records: entries(
+      WORLD_CAST_ROSTER.flatMap((entry) => [
+        [
+          `人物一覧「${entry.name}」の生死の記録`,
+          entry.death
+            ? [entry.death.incident, ...(entry.death.later ? [entry.death.later] : [])].map((text) =>
+                wordPortalPart("cast", text, entry.id),
+              )
+            : [],
+        ],
+        [
+          `人物一覧「${entry.name}」のプロフィール`,
+          entry.profile
+            .filter((item) => !item.by)
+            .map((item) => wordPortalPart("cast", item.text, entry.id)),
+        ],
+      ]),
+    ),
+  },
+];
+
+const marks = new Map(WORD_PORTAL_ALL.map((term) => [term.key, []]));
+const counts = new Map(SURFACES.map((surface) => [surface.name, 0]));
+const kinds = { person: 0, place: 0, term: 0, form: 0 };
+for (const surface of SURFACES)
+  for (const [label, record, entry] of surface.records)
+    record.forEach((parts, index) =>
+      parts.marks.forEach((term) => {
+        if (!term) return;
+        const where = entry ? label : `${label} ¶${index + 1}`;
+        if (!marks.get(term.key).includes(where)) marks.get(term.key).push(where);
+        counts.set(surface.name, counts.get(surface.name) + 1);
+        kinds[term.kind] += 1;
+      }),
     );
-  });
-  episode.synopsis.forEach((paragraph, index) => {
-    const units = splitPhraseUnits(paragraph, PROSE_CAP) ?? [];
-    for (const term of WORD_PORTAL_TERMS) {
-      if (!paragraph.includes(term.name)) continue;
-      const whole = units.some((unit, i) => i % 2 && unit === term.name);
-      if (!whole) {
-        const holder = units.find((unit, i) => i % 2 && unit.includes(term.name)) ?? "（単位外）";
-        loose.push(
-          `${term.name}: EP.${episode.no} ¶${index + 1} は「${holder}」の一部（ひとまとまりの語ではない）`,
-        );
-      }
-    }
-  });
-}
 
 const lines = [
-  "# 言葉の覗き穴 — 名前と行き先の対応表（バッチ1）",
+  "# 言葉の覗き穴 — 名前と行き先の対応表（コードから生成）",
   "",
-  "生成: `node scripts/word-portal-term-map.mjs`。元データ: 人物一覧（WORLD_CAST_ROSTER）の各人物の `to`（その人物の既存の個別資料）。",
-  "対象の本文: /world のエピソードの記録（EP.01〜06 のあらすじ）と /world/ep/01〜06 のあらすじ。各エピソードで最初に出てくる正式名だけに印を付けます。",
+  "生成: `node scripts/word-portal-term-map.mjs`。元データ: 人物一覧（WORLD_CAST_ROSTER）の `to`、舞台（WORLD_LOCATIONS）、用語集（WORLD_GLOSSARY）、フォームアーカイブの一覧（FORM_ARCHIVE_FORMS、行き先が一つのものだけ）。",
+  "各記録で最初に出てくる、データと同じ書き方のひとまとまりの語にだけ印を付けます。",
   "",
   "## 印を付ける名前",
   "",
-  "| 名前 | 行き先 | 出典 | 覗き穴に映るもの | 印の位置 |",
-  "|---|---|---|---|---|",
-  ...WORD_PORTAL_TERMS.map(
+  "| 種類 | 名前 | 行き先 | 出典 | 覗き穴に映るもの | 印の位置 |",
+  "|---|---|---|---|---|---|",
+  ...WORD_PORTAL_ALL.filter((term) => marks.get(term.key).length).map(
     (term) =>
-      `| ${term.name} | ${landing(term)} | WORLD_CAST_ROSTER「${term.key}」.to | ${headOf(term)} | ${marks.get(term.key).join("、") || "（あらすじに正式名なし）"} |`,
+      `| ${KIND[term.kind]} | ${term.name} | ${landing(term)} | ${SOURCE[term.kind](term)} | ${headOf(term)} | ${marks.get(term.key).join("、")} |`,
   ),
   "",
-  `合計 ${[...marks.values()].reduce((sum, list) => sum + list.length, 0)} か所（/world と /world/ep/NN で同じ位置）。`,
+  "## 数",
   "",
-  "## 印を付けないもの",
+  "| 本文 | 印の数 |",
+  "|---|---|",
+  ...[...counts].map(
+    ([name, count]) => `| ${name} | ${count}${name.includes("同じ位置") ? "（各）" : ""} |`,
+  ),
   "",
-  "- ゼウス（EP.03）: 人物一覧に載っていません。文中の「ゼウス」が誰を指すかは持ち主の確認が必要です。",
-  "- ダンテ、ヴァルグ: ライブラリの別名には検索語が混ざっていて、同一人物の対応表ではありません。",
-  "- シエル: 自分の個別資料がありません（EP.05 の明かし）。",
-  "- 略称（悠真、ベル、千桐、華火、真守、ジェームズ、レックス、テラ、ルナ）: 同一人物と定めた既存の表がありません。",
-  "- アザト: 個別資料がありません。",
-  "- ルナ・アレイン、テラ・アレイン: あらすじに正式名が出てきません。",
-  ...loose.map((line) => `- ${line}`),
-  "- EP.07（封印中）、夢の章の伏せた記録: 印も覗き穴も出しません（行き先は人物の個別資料だけ）。",
+  "| 種類 | 印の数（/world/ep/01〜06 のあらすじの分は数えない） |",
+  "|---|---|",
+  ...Object.entries(kinds).map(([kind, count]) => `| ${KIND[kind]} | ${count} |`),
   "",
-  "## 持ち主に確認したいこと",
+  "## 行き先が二つあるフォーム名（決まるまで印を付けません）",
   "",
-  "1. 無神千桐はレディックの資料の中にいます。覗き穴には相棒記録の写真が映り、押すと `/riders/leddic#identity-records`（既存の見出し）に着きます。資料の先頭ではありません。",
-  "2. 夜明護尊のページは見出し部分を書き出していないため、覗き穴には写真と名前だけが映ります（バッチ2で揃えます）。",
-  "3. 本文で決まっていなかった操作: 短く触れただけ（タップ）、マウスのクリック、支援技術からの操作は、そのまま行き先へ移動します。",
-  "4. /riders/saga の見出しは変身前の名前「月城 悠真」です。『シエル ／ 月城悠真』の表記は覗き穴に出しません。",
+  ...WORD_PORTAL_FORMS_EXCLUDED.map(
+    (form) => `- ${form.name}: フォームアーカイブのほかに ${form.competing.join("、")}`,
+  ),
+  "",
+  "## ひとまとまりの語にならないフォーム名（空白を含むため一致しません）",
+  "",
+  ...WORD_PORTAL_FORMS_UNREACHABLE.map((name) => `- ${name}`),
+  "",
+  "## 印のない名前（表にあり、この本文には出てこないもの）",
+  "",
+  ...WORD_PORTAL_ALL.filter((term) => !marks.get(term.key).length).map(
+    (term) => `- ${KIND[term.kind]}: ${term.name}`,
+  ),
   "",
 ];
 
