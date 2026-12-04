@@ -325,6 +325,10 @@ export const Route = createRootRoute({
           : APP_NAME,
       },
       { name: "description", content: "仮面ライダーサーガ Deception World — 映画オープニング" },
+      // A missing record is not a page of its own; keep it out of search results.
+      ...(matches.some((match) => match.status === "notFound" || match._notFound)
+        ? [{ name: "robots", content: "noindex" }]
+        : []),
       // Keep native Home Screen chrome in the router-owned, initial head.
       // A manifest alone enables installation, but the Apple status-bar
       // contract also needs its capable flag; do not rely on late injection.
