@@ -16,9 +16,11 @@
  * the off side never fetched, the route cover lifting the face shown, the
  * phone ring's geometry at 320 and 390 on both sides, the desktop ring's
  * shape, reduced motion and economy, the wrist detector with synthetic
- * devicemotion events (iOS permission refused and granted), and WebKit's
- * round crop mid-turn. Fails on any console error and on horizontal
- * overflow. The wrist is not verified on a real phone here.
+ * devicemotion events (iOS permission refused and granted), WebKit's round
+ * crop mid-turn, and the site's picture-comment marks on the ring (every
+ * person's picture marked beside its edge, none on the phone ring). Fails on
+ * any console error and on horizontal overflow. The wrist is not verified on
+ * a real phone here.
  */
 import { mkdirSync } from "node:fs";
 import { join } from "node:path";
@@ -40,6 +42,7 @@ const PROFILES = {
   p375: { width: 375, height: 812, phone: true },
   p390: { width: 390, height: 844, phone: true },
   p430: { width: 430, height: 932, phone: true },
+  t768: { width: 768, height: 1024, phone: false },
   d1440: { width: 1440, height: 900, phone: false },
 };
 
@@ -1447,6 +1450,143 @@ async function sectionCrop(profileName) {
 
 /* ---------------------------------------------------------------- run */
 
+/**
+ * The site's picture-comment marks (main, 2026-12-03) on the ring. A turn
+ * edge is the picture's own rim: every person's picture keeps its mark, as on
+ * main (found at integration: at 1440 the edge of IV reached the centre of
+ * レジャス's mark, which never showed), a tap on the mark lands on the mark,
+ * and the rim above it still turns. The rider side shows no turned person's
+ * mark, and turned back they return. The phone ring's pictures sit at the
+ * size where marks begin (レジャス alone crossed it at 390): `marked` false
+ * expects none there, on either side.
+ */
+async function sectionMarks(profileName, marked) {
+  const ctx = await context(profileName);
+  const page = await open(ctx, "/world", `marks ${profileName}`);
+  await toRing(page);
+  const CARDS = "#manager-archive .signal-array > .signal";
+  // One card at a time, brought to the middle of the screen: the marks sit
+  // only on pictures that are on screen.
+  const read = async () => {
+    const count = await page.evaluate((sel) => document.querySelectorAll(sel).length, CARDS);
+    const rows = [];
+    for (let index = 0; index < count; index += 1) {
+      await page.evaluate(
+        ([sel, i]) =>
+          document
+            .querySelectorAll(sel)
+            [i].scrollIntoView({ block: "center", behavior: "instant" }),
+        [CARDS, index],
+      );
+      await page.waitForTimeout(650);
+      rows.push(
+        await page.evaluate(
+          ([sel, i]) => {
+            const card = document.querySelectorAll(sel)[i];
+            const picture = card.querySelector(":scope > img");
+            const name = picture?.alt.slice(0, 5) ?? "";
+            const mark = [...document.querySelectorAll(".discussion-floating-mark")].find(
+              (button) => button.getAttribute("aria-label") === `${picture?.alt}のコメントを開く`,
+            );
+            if (!mark || mark.hidden) return { name, shown: false, known: Boolean(mark) };
+            const m = mark.getBoundingClientRect();
+            const on = (x, y) => {
+              const top = document.elementFromPoint(x, y);
+              return mark.contains(top)
+                ? "mark"
+                : top?.closest("[data-turn-edge]")
+                  ? "edge"
+                  : "other";
+            };
+            const taps = [
+              on(m.left + 22, m.top + 22),
+              on(m.left + 5, m.top + 22),
+              on(m.right - 5, m.top + 22),
+              on(m.left + 22, m.top + 5),
+              on(m.left + 22, m.bottom - 5),
+            ];
+            // This card's edge: the strip beside its picture, read a quarter
+            // of the way down, clear of the mark at the picture's foot.
+            const box = picture.getBoundingClientRect();
+            const edge = [...document.querySelectorAll("#manager-archive [data-turn-edge]")]
+              .map((strip) => strip.getBoundingClientRect())
+              .find(
+                (strip) =>
+                  strip.top < box.bottom &&
+                  strip.bottom > box.top &&
+                  strip.left < box.right + 30 &&
+                  strip.right > box.left - 30,
+              );
+            return {
+              name,
+              shown: true,
+              known: true,
+              taps: taps.every((hit) => hit === "mark") ? "mark" : taps.join(","),
+              rim: edge ? on(edge.left + edge.width / 2, edge.top + edge.height / 4) : null,
+            };
+          },
+          [CARDS, index],
+        ),
+      );
+    }
+    return rows;
+  };
+  const names = (rows) => rows.map((row) => `${row.name}${row.shown ? "+" : "-"}`).join(" ");
+  const turn = async (side) => {
+    await toRing(page);
+    await page.evaluate(() => document.querySelector("#manager-archive [data-turn-edge]")?.click());
+    return waitSide(page, side, 8000);
+  };
+  const label = `marks ${profileName}`;
+  const human = await read();
+  expect(
+    human.length === 6 && human.every((row) => row.known),
+    `${label}: six ring pictures, each with a thread`,
+    names(human),
+  );
+  if (marked) {
+    expect(
+      human.every((row) => row.shown),
+      `${label}: every person's picture carries its mark, as on main`,
+      names(human),
+    );
+    expect(
+      human.every((row) => !row.shown || row.taps === "mark"),
+      `${label}: a tap on a mark lands on the mark`,
+      human.map((row) => `${row.name}:${row.taps}`).join(" "),
+    );
+    const rims = human.filter((row) => row.shown && row.rim !== null);
+    expect(
+      rims.length === 5 && rims.every((row) => row.rim === "edge"),
+      `${label}: the rim above a mark still turns (II to VI)`,
+      human.map((row) => `${row.name}:${row.rim}`).join(" "),
+    );
+  } else {
+    expect(
+      human.every((row) => !row.shown),
+      `${label}: no mark on the phone ring`,
+      names(human),
+    );
+  }
+  expect((await turn("rider")) === "rider", `${label}: turned to the rider side`);
+  const rider = await read();
+  expect(
+    rider.slice(1).every((row) => !row.shown) && rider[0]?.shown === Boolean(marked),
+    `${label}: rider side, no turned person's mark${marked ? " (ゼウス keeps his)" : ""}`,
+    names(rider),
+  );
+  expect((await turn("human")) === "human", `${label}: turned back`);
+  const again = await read();
+  expect(
+    names(again) === names(human),
+    `${label}: turned back, the marks as before`,
+    `${names(again)} vs ${names(human)}`,
+  );
+  await noOverflow(page, label);
+  await close(page);
+  await ctx.close();
+}
+
 const run = async (name, fn) => {
   if (!want(name)) return;
   try {
@@ -1503,6 +1643,12 @@ try {
       await sectionRiderStart("/world/ep/01", ".ep-cast");
     });
     await run("perf", sectionPerf);
+    await run("marks", async () => {
+      await sectionMarks("d1440", true);
+      await sectionMarks("t768", true);
+      await sectionMarks("p390", false);
+      await sectionMarks("p430", false);
+    });
     await run("fixes", async () => {
       await sectionMidTurn("p390");
       await sectionMidTurn("d1440");
@@ -1535,6 +1681,10 @@ try {
     await run("crop", async () => {
       await sectionCrop("p390");
       await sectionCrop("d1440");
+    });
+    await run("marks", async () => {
+      await sectionMarks("d1440", true);
+      await sectionMarks("p390", false);
     });
     await run("fixes", async () => {
       await sectionMidTurn("d1440");

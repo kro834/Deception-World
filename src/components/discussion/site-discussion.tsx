@@ -171,6 +171,10 @@ function PictureMarks({
         if (!top || (top !== image && !top.contains(image))) return null;
         const style = window.getComputedStyle(image);
         if (style.visibility !== "visible" || Number(style.opacity) < 0.6) return null;
+        // A layout keeps a group of pictures unmarked where they sit at the
+        // size marks begin at, so that not just some of them carry one
+        // (--discussion-mark: none; the 六詠 ring on a phone).
+        if (style.getPropertyValue("--discussion-mark").trim() === "none") return null;
         return { x, y };
       });
       buttons.forEach((button, index) => {

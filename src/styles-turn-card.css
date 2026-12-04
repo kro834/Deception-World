@@ -688,6 +688,16 @@ html[data-family="world"][data-side="rider"]:not(#r):not(#r):not(#r):not(#r):not
   }
 }
 
+/* The phone ring's pictures sit at the size where the site's picture-comment
+   marks begin (108 px): レジャス alone crossed it at 390, four of six at 402.
+   None of them carries a mark here, as on the ring main draws on a phone; the
+   threads stay in 画像のコメント. Read by site-discussion.tsx. */
+@media (max-width: 560px) {
+  #manager-archive .manager-archive-panel.is-managers .signal-array > .signal > img {
+    --discussion-mark: none;
+  }
+}
+
 /* The rider face arrives with the person's (Mirage's scroll-led
    materialize on .signal > img), and lifts with it under a fine pointer. */
 @supports (animation-timeline: view()) and (animation-range: entry 0% entry 100%) {

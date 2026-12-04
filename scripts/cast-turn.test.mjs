@@ -307,6 +307,21 @@ test("the turn's stylesheet: no 3D context, no filter animation, no red; reduced
   assert.match(world, /ringWorldCssUrl,\n {14}turnCardCssUrl,\n {12}\],/);
 });
 
+test("the site's picture marks: a turn edge is the picture's rim, and the phone ring carries none", () => {
+  const marks = read("src/components/discussion/site-discussion.tsx");
+  // The edge's strip reaches a mark's centre on a wider picture (レジャス at
+  // 1440): the mark's own cover test passes over it.
+  assert.match(marks, /!candidate\.matches\("\[data-turn-edge\]"\)/);
+  assert.match(read("src/components/turn-card/turn-edges.tsx"), /data-turn-edge=""/);
+  // The phone ring's pictures sit at the size marks begin at; the sheet
+  // keeps all of them unmarked through the property the marks read.
+  assert.match(marks, /getPropertyValue\("--discussion-mark"\)\.trim\(\) === "none"/);
+  assert.match(
+    read("src/styles-turn-card.css"),
+    /@media \(max-width: 560px\) \{\s*#manager-archive [^{]*\.signal-array > \.signal > img \{\s*--discussion-mark: none;/,
+  );
+});
+
 test("the route cover lifts the face a turning card shows", () => {
   const gate = read("src/components/load-gate.tsx");
   assert.match(gate, /link\?\.querySelector\("\[data-turn-card\]"\)\n\s*\? \[\.\.\.link\.querySelectorAll<HTMLImageElement>\("img"\)\]\.find\(isShownImage\)/);
