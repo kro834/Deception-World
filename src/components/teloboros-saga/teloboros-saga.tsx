@@ -10,7 +10,7 @@ import { nameWords } from "@/lib/name-breaks";
 import { mountTeloborosSparkle } from "@/lib/teloboros-sparkle";
 import { ultraStarsAllowed, useUltraStars } from "./teloboros-ultra";
 import { SPECIAL_SITE_SECTIONS } from "@/lib/special-site-sections";
-import { TELOBOROS_FORMS, TELOBOROS_PORTRAIT_SIZES, type TeloborosForm } from "@/lib/teloboros-artwork";
+import { TELOBOROS_FORMS, TELOBOROS_PORTRAIT_SIZES, TELOBOROS_TRIO_ID, type TeloborosForm } from "@/lib/teloboros-artwork";
 import { TeloborosAssembly } from "./teloboros-assembly";
 import { TeloborosArchive, TeloborosSpecs } from "./teloboros-archive";
 import { TeloborosFinishers } from "./teloboros-finishers";
@@ -26,6 +26,10 @@ const chapters = sections.map(([id, label], index) => ({
   label,
   number: String(index + 1).padStart(2, "0"),
 }));
+// The forms chapter runs on through the block that follows it (the two other
+// wearers, 2026-12-04): the bar keeps that chapter circled there, instead of
+// circling none (the shared rule of local-nav-current.ts).
+const CHAPTER_THROUGH: Partial<Record<string, string>> = { "#forms": TELOBOROS_TRIO_ID };
 
 // The name as the owner wrote it in the record's first 《\u3000…\u3000》 line
 // (2026-12-03), its full-width space kept.
@@ -181,7 +185,7 @@ export function TeloborosSaga() {
             aria-label="ディセプションワールドへ戻る"><span aria-hidden="true">←</span> Deception World</GuardedLink>
           <nav ref={nav} className="tb-chapters" aria-label={RIDER_NAME + "の章"}>
             {chapters.map(({ href, label }) => (
-              <a href={href} key={href}>{label}</a>
+              <a href={href} key={href} data-local-nav-through={CHAPTER_THROUGH[href]}>{label}</a>
             ))}
           </nav>
           {/* Under 340 px six chapter names no longer stand apart: the bar then

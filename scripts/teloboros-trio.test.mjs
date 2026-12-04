@@ -62,6 +62,9 @@ test("the block follows 形態段階, is not a chapter, and carries nothing of t
   assert.equal(SPECIAL_SITE_SECTIONS.teloboros.length, 7);
   assert.ok(SPECIAL_SITE_SECTIONS.teloboros.every(([id]) => id !== TELOBOROS_TRIO_ID));
   assert.match(block, /<section className="tb-trio" id=\{TELOBOROS_TRIO_ID\} aria-labelledby="tb-trio-line">/);
+  // The bar keeps the forms chapter circled through the block (it circled none).
+  assert.match(page, /const CHAPTER_THROUGH: Partial<Record<string, string>> = \{ "#forms": TELOBOROS_TRIO_ID \};/);
+  assert.match(page, /<a href=\{href\} key=\{href\} data-local-nav-through=\{CHAPTER_THROUGH\[href\]\}>\{label\}<\/a>/);
   // No picker, readout, table, finisher, bit or record text in the block.
   assert.doesNotMatch(block, /teloboros-record|TELOBOROS_FORMS|TELOBOROS_SPEC|sprint|bit\.webp|aria-pressed|role="tab"/);
   // And the two riders are in none of the page's own instruments.
