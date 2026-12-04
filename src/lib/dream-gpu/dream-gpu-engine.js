@@ -1077,9 +1077,10 @@ function fullscreenPass(device, encoder, view, pipeline, bind) {
 
 /** Tier A + B: the viewport lamplight. Abort ends ownership of the canvas.
  * @param {HTMLCanvasElement} canvas
- * @param {{ getDeskRect?: () => DOMRect | null, signal?: AbortSignal }} options
+ * A lost device (driver reset, GPU process crash) ends the run and calls `onLost`.
+ * @param {{ getDeskRect?: () => DOMRect | null, signal?: AbortSignal, onLost?: () => void }} options
  */
-export async function startLamplightOverlay(canvas, { getDeskRect, signal } = {}) {
+export async function startLamplightOverlay(canvas, { getDeskRect, signal, onLost } = {}) {
   if (signal?.aborted) return;
   const device = await getDevice();
   // The effect may have been replaced while the adapter/device was starting.
@@ -1175,12 +1176,24 @@ export async function startLamplightOverlay(canvas, { getDeskRect, signal } = {}
     device.destroy();
   };
   signal?.addEventListener("abort", dispose, { once: true });
+  // Every call on a lost device is a silent no-op: stop drawing and let the owner start again.
+  device.lost?.then((info) => {
+    if (disposed || info?.reason === "destroyed") return;
+    dispose();
+    onLost?.();
+  });
   return dispose;
 }
 
 /** Tier A: HTML-in-Canvas. `canvas` has the layoutsubtree attribute and `element` is its child. */
 export async function startDeskStage(canvas, element, { onFail } = {}) {
   const device = await getDevice();
+  let stopped = false;
+  // A lost device draws nothing more, and the desk inside the canvas would stay
+  // blank: hand it back to the plain page.
+  device.lost?.then((info) => {
+    if (!stopped && info?.reason !== "destroyed") onFail?.(info);
+  });
   const queue = device.queue;
   if (typeof queue.drawElementImageToTexture !== "function")
     throw new Error("no drawElementImageToTexture");
@@ -1417,6 +1430,7 @@ export async function startDeskStage(canvas, element, { onFail } = {}) {
     queue.submit([enc.finish()]);
   });
   return () => {
+    stopped = true;
     stopLoop();
     pointer.dispose();
     release();

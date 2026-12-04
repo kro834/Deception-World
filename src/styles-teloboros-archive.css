@@ -138,6 +138,9 @@
   border: 1px solid rgb(11 32 48 / 16%);
   border-radius: 0.9rem;
   min-width: 0;
+  /* The chapter index scrolls a chapter to the top: clear the sticky bar
+     (the page's section[id] rule does not reach these <details>). */
+  scroll-margin-top: calc(var(--tb-nav-offset, 0px) + 12px);
 }
 
 .teloboros-archive__chapter[open] {
