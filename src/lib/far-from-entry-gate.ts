@@ -140,7 +140,9 @@ type IdleWindow = Window & {
  * once the main thread is idle; skip constrained connections and still tiers.
  * Returns the cancel. */
 export function prefetchFarFromEntryWhenIdle(delayMs = 0, priority: Priority = "low") {
-  if (typeof window === "undefined" || prefetchRestricted() || isFarFromEntryStill()) return () => {};
+  // Not on the page itself (as prefetchFarFromEntry): no entry plays there.
+  if (typeof window === "undefined" || prefetchRestricted() || onFarFromPage()) return () => {};
+  if (isFarFromEntryStill()) return () => {};
   void prepareFarFromTransition.prefetch();
   const idle = window as IdleWindow;
   let handle = 0;

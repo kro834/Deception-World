@@ -9,6 +9,8 @@ kemonohen-brush-20261018.woff2: Yuji Syuku, regular.
 Upstream: https://github.com/google/fonts/tree/main/ofl/yujisyuku
 License: kemonohen-brush-OFL.txt (SIL Open Font License 1.1).
 Subset text: 犭フォームレディックけものへん狂猛狩
+(Yuji Syuku 3.002 has no glyph for 犭, U+72AD, so the subset holds the other
+characters only; checked again against the upstream font on 2026-12-04.)
 
 Subsets delivered by the Google Fonts CSS2 text API on 2026-10-18 with
 display=swap and a modern browser User-Agent. No full font or third-party
@@ -26,4 +28,12 @@ custom-mech-jp-20261024.woff2: M PLUS 1 Code, Bold (700).
 Upstream: https://github.com/google/fonts/tree/main/ofl/mplus1code
 License: custom-mech-jp-OFL.txt (SIL Open Font License 1.1).
 Subset text: the form's names (カタカナ, 仮面, ・, ー) and CUSTOMOVERZEZTZ.
+
+custom-mech-jp-20261204.woff2: the same face and weight, re-cut on 2026-12-04
+by the Google Fonts CSS2 text API with every character of the 2026-10-24
+subset plus the ones the form's headings set that it lacked:
+ウェォノビョワ 体作元力技操文明次神精能術身 (the API adds ヒピヴヷ for the
+combining marks). The stylesheet links this file; the 2026-10-24 file stays
+for pages cached with the earlier sheet.
+
 "Custom Mech" is a CSS alias; name tables are preserved.

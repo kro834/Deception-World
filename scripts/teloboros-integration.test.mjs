@@ -66,8 +66,12 @@ test("現在の特設とページ内章はテロボロス自身のレジスト�
 test("最初の装着フレームとマックスだけを入場前に読み込み、メニューは軽い原画を使う", async () => {
   assert.deepEqual(TELOBOROS_SAGA_ENTER_ASSETS, [
     "/teloboros-rx-suit-20261203/undersuit.webp", "/teloboros-rx-suit-20261203/driver-standin.webp",
-    "/teloboros-saga/max-portrait-640.webp",
+    "/teloboros-saga/max-portrait.webp",
   ]);
+  // The portrait warms through the hero's own srcset and sizes, so it picks
+  // the same file the hero paints (640w on narrow screens, 1086w elsewhere).
+  assert.match(read("src/lib/asset-loader.ts"),
+    /url === TELOBOROS_FORMS\.max\.portrait\)\s*return \{ srcSet: TELOBOROS_FORMS\.max\.srcSet, sizes: TELOBOROS_PORTRAIT_SIZES \}/);
   for (const asset of [...TELOBOROS_SAGA_ENTER_ASSETS, "/teloboros-saga/menu.webp"])
     assert.ok(existsSync(new URL(`../public${asset}`, import.meta.url)), asset);
   const image = await sharp(readFileSync(new URL("../public/teloboros-saga/menu.webp", import.meta.url))).metadata();
@@ -122,6 +126,8 @@ test("旧アドレス /teloboros-saga は新しいページへ恒久的に転送
   const stub = read("src/routes/teloboros-saga.tsx");
   assert.match(stub, /createFileRoute\("\/teloboros-saga"\)/);
   assert.match(stub, /throw redirect\(\{\s*to: "\/rexonance-saga-s-quasar",\s*hash: location\.hash \|\| undefined,\s*replace: true,\s*statusCode: 308,/);
+  // Like the server's 308, the in-app redirect keeps the query string.
+  assert.match(stub, /statusCode: 308,\s*search: location\.search,/);
   assert.doesNotMatch(stub, /component:/);
   // The Rexonance page's own checks match its address exactly, not this one.
   for (const file of ["src/lib/rexonance-suit-warmup.ts", "src/components/rexonance-saga/rexonance-suit-extras.ts"])

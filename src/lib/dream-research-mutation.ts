@@ -1,6 +1,6 @@
 import {
   DREAM_RESEARCH_KEY,
-  readResearch,
+  readResearchForEdit,
   removeResearchQuote,
   writeResearch,
   type ResearchData,
@@ -102,11 +102,15 @@ export async function commitResearchEdit(
 ): Promise<EditResult> {
   const apply = () => {
     const storage = getStorage();
-    const latest = readResearch(storage, []);
-    if (latest.error) return { error: latest.error };
+    const latest = readResearchForEdit(storage);
+    if (latest.fatal) return { error: latest.error };
     const next = applyResearchEdit(latest.data, edit);
     if (next.error || !next.data) return next;
-    return writeResearch(storage, next.data) ? next : { data: latest.data, error: failure };
+    // Entries this version cannot show stay in storage untouched: one bad
+    // entry must neither block every later save nor be discarded by one.
+    return writeResearch(storage, latest.preserve(next.data))
+      ? next
+      : { data: latest.data, error: failure };
   };
   try {
     return locks ? await locks.request(DREAM_RESEARCH_KEY, apply) : apply();

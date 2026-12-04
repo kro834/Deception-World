@@ -1,5 +1,6 @@
 import type { MouseEvent } from "react";
 import { useRouterState } from "@tanstack/react-router";
+import { isEpisodePageNo } from "@/lib/episode-route-meta";
 
 // The tallest sticky header (the World and dossier bars) ends at 76 px.
 const HEADER_CLEARANCE = 96;
@@ -31,8 +32,12 @@ const SSR_SKIP_IDS: Readonly<Record<string, string>> = {
    parks on (load-gate focusRouteDestination), so a skip and an arrival land
    in the same place. A heading only one layout shows (display: none in the
    other) is passed over. */
+export function isShownElement(element: HTMLElement) {
+  return element.getClientRects().length > 0;
+}
+
 function skipTarget() {
-  const shown = (element: HTMLElement) => element.getClientRects().length > 0;
+  const shown = isShownElement;
   let target =
     Array.from(document.querySelectorAll<HTMLElement>("main h1")).find(shown) ??
     Array.from(document.querySelectorAll<HTMLElement>("h1")).find(shown) ??
@@ -113,8 +118,11 @@ function skipToContent(event: MouseEvent<HTMLAnchorElement>) {
 export function SkipLink() {
   const pathname = useRouterState({ select: (state) => state.location.pathname });
   if (pathname === "/") return null;
+  // The episode route's own number check, so a newly published episode
+  // needs no change here; an unknown number renders the 404 (#main).
+  const episodeNo = /^\/world\/ep\/([^/]+)$/.exec(pathname)?.[1];
   const fallbackId = SSR_SKIP_IDS[pathname] ??
-    (/^\/world\/ep\/0[1-6]$/.test(pathname) ? "episode-title" : "main");
+    (episodeNo !== undefined && isEpisodePageNo(episodeNo) ? "episode-title" : "main");
   return (
     <a className="dw-skip-link" href={`#${fallbackId}`} onClick={skipToContent}>
       本文へスキップ

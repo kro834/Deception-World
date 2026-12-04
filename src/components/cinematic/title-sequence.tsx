@@ -74,12 +74,19 @@ const loadBurnEngine = () =>
     throw error;
   }));
 // The dive's module is shared with the handoff layer (opening-handoff.tsx),
-// which runs what this title prepares: both import it under the same URL.
+// which runs what this title prepares: both import it under the same URL,
+// and after a failed fetch both take the one module the shared retried
+// loader keeps (opening-dive-retry.ts: a fresh URL, one instance for both).
 const loadDiveEngine = () =>
-  (diveEngine ??= import("./opening-dive").catch((error: unknown) => {
-    diveEngine = null;
-    throw error;
-  }));
+  (diveEngine ??= import("./opening-dive")
+    .catch(async (): Promise<DiveEngine> => {
+      const { retryOpeningDive } = await import("./opening-dive-retry");
+      return retryOpeningDive();
+    })
+    .catch((error: unknown) => {
+      diveEngine = null;
+      throw error;
+    }));
 
 // Most taps last longer than this, and a flick usually cancels the pointer
 // sooner; a quicker tap primes at pointerup (as RISING THE WORLD does).
@@ -488,8 +495,18 @@ export function TitleSequence() {
         toLocation.href !== target ||
         toLocation.state.__TSR_index !== fromLocation.state.__TSR_index + 1
       ) return;
+      // Only the newest departure can still be returned to with focus: a
+      // marker for an entry that is never revisited would otherwise stay.
+      workIndexReturnEntries.clear();
       workIndexReturnEntries.add(entry);
       try {
+        const stale: string[] = [];
+        for (let index = 0; index < window.sessionStorage.length; index++) {
+          const key = window.sessionStorage.key(index);
+          if (key?.startsWith("dw-opening-work-index-return-") && key !== storageKey)
+            stale.push(key);
+        }
+        for (const key of stale) window.sessionStorage.removeItem(key);
         window.sessionStorage.setItem(storageKey, "1");
       } catch {
         // The in-memory entry covers this document.

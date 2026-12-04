@@ -1,4 +1,5 @@
 import { readRiderReturn, riderNavigationState } from "./world/rider-return-state";
+import { isShownElement } from "./skip-link";
 import {
   createContext,
   lazy,
@@ -1170,7 +1171,7 @@ function dispatchOpeningHandoffState(active: boolean) {
 const DETAIL_ROUTE = /^\/(?:riders|managers|characters)\//;
 // The dossier reader's and contents' in-page links.
 const DOSSIER_SECTION_LINK =
-  /^#(?:character-section-[\w-]+|dossier-profile|dossier-index|identity-records|form-records|form-record-\d+|partner-form-\d+|ruler-enigma|ruler-polaris)$/;
+  /^#(?:character-section-[\w-]+|character-related-records|dossier-profile|dossier-index|identity-records|form-records|form-record-(?:\d+|sealed)|partner-form-\d+|ruler-enigma|ruler-polaris)$/;
 const SCROLL_KEYS = new Set([
   "ArrowDown",
   "ArrowLeft",
@@ -1278,8 +1279,10 @@ function focusRouteDestination(hash?: string) {
   if (returningToRiderControl(hash)) return;
   let target =
     (hash && hash !== "top" ? document.getElementById(hash) : null) ??
-    document.querySelector<HTMLElement>("main h1") ??
-    document.querySelector<HTMLElement>("h1") ??
+    // The same shown-heading check as the skip link (skipTarget): a heading
+    // only one layout shows (display: none in the other) is passed over.
+    Array.from(document.querySelectorAll<HTMLElement>("main h1")).find(isShownElement) ??
+    Array.from(document.querySelectorAll<HTMLElement>("h1")).find(isShownElement) ??
     document.querySelector<HTMLElement>("main");
   // Return anchors are hidden markers; their section is the destination.
   const hidden = target?.closest<HTMLElement>('[aria-hidden="true"]');

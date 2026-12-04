@@ -621,7 +621,11 @@ export async function postGallery(request: Request): Promise<Response> {
   const client = await galleryClient();
   const { id: userId } = await galleryMember(request, client);
   const contentType = request.headers.get("content-type");
-  if (!contentType?.toLowerCase().startsWith("multipart/form-data;"))
+  // Another kind of body is 415, as the discussion and staff registration
+  // answer it; a multipart body without its boundary is malformed (400).
+  if (contentType?.split(";")[0].trim().toLowerCase() !== "multipart/form-data")
+    throw new GalleryError(415, "投稿する画像を選んでください。");
+  if (!contentType.toLowerCase().startsWith("multipart/form-data;"))
     throw new GalleryError(400, "投稿する画像を選んでください。");
   await rpc(client, "gallery_begin_upload", { p_user: userId });
   const body = await readGalleryBody(request, GALLERY_MAX_REQUEST_BYTES);
@@ -678,7 +682,7 @@ export async function patchGalleryTitle(request: Request): Promise<Response> {
   const client = await galleryClient();
   const { id: userId, official } = await galleryMember(request, client);
   if (!request.headers.get("content-type")?.toLowerCase().startsWith("application/json"))
-    throw new GalleryError(400, "作品名の入力を確認してください。");
+    throw new GalleryError(415, "作品名の入力を確認してください。");
   const bytes = await readGalleryBody(request, 4096);
   let body: unknown;
   try {

@@ -554,11 +554,45 @@ export function EntrySurge() {
       shaken = false;
       suit.style.translate = "";
     };
+    // A frame that throws (a lost canvas, a bad frame of the skin's) must
+    // not leave the figure blank: the skin holds the classic engine's
+    // canvases at opacity 0 while it grows. Reported, the classic engine
+    // whole again, and this layer over for the call (it is decorative).
+    const fail = (error: unknown) => {
+      console.error("[surge] the entry's suit surge stopped", error);
+      engaged = false;
+      try {
+        skin?.renderer.clear();
+        skin?.cells.clear();
+        engine.clear();
+      } catch {
+        // (The canvases keep their last frame: the classic suit is under it.)
+      }
+      if (classic) {
+        classicShown = "";
+        classic.style.opacity = "";
+        delete classic.dataset.standby;
+      }
+      delete suit.dataset.skin;
+      try {
+        rest();
+      } catch {
+        suit.style.translate = "";
+      }
+    };
     const tick = (now: number) => {
       raf = 0;
+      try {
+        if (step(now)) raf = requestAnimationFrame(tick);
+      } catch (error) {
+        fail(error);
+      }
+    };
+    /** One frame; false once the surge is over. */
+    const step = (now: number) => {
       if (sequence.dataset.phase !== "covering") {
         rest();
-        return;
+        return false;
       }
       const animation = meter.getAnimations()[0];
       const elapsed = animation ? Number(animation.currentTime) : NaN;
@@ -665,10 +699,10 @@ export function EntrySurge() {
         henshin.frame(t, x, y);
         if (t > final + 1400) {
           henshin.rest();
-          return;
+          return false;
         }
       }
-      raf = requestAnimationFrame(tick);
+      return true;
     };
     raf = requestAnimationFrame(tick);
     return () => {
@@ -906,11 +940,44 @@ export function mountScrollSurge(runway: HTMLElement, options: ScrollSurgeOption
       shown = -1;
       lastQ = -1;
     };
+    // A frame that throws must not leave the figure blank: this layer holds
+    // the scene's canvases at opacity 0 under the skin (and the engine told
+    // to draw nothing). Reported, the scene's own canvases whole again and
+    // drawing, and this layer over until it is mounted anew (decorative).
+    let broken = false;
+    const fail = (error: unknown) => {
+      console.error("[surge] the scroll's suit surge stopped", error);
+      broken = true;
+      try {
+        stop();
+      } catch {
+        // (Whatever could not be cleared: the restore below does not need it.)
+      }
+      raf = 0;
+      releaseFade();
+      delete runway.dataset.rznBurst;
+      classicShown = "";
+      for (const element of classicLayers()) {
+        element.style.opacity = "";
+        element.style.transition = "";
+      }
+      flagSkin(false);
+      flagCovered(false);
+      runway.dispatchEvent(new Event("rexonance:assembly-redraw"));
+    };
     const tick = (now: number) => {
       raf = 0;
+      try {
+        if (step(now)) raf = requestAnimationFrame(tick);
+      } catch (error) {
+        fail(error);
+      }
+    };
+    /** One frame; false when the scene is not live (stopped). */
+    const step = (now: number) => {
       if (!live()) {
         stop();
-        return;
+        return false;
       }
       if (!engine) {
         const tier = surgeTier();
@@ -1163,10 +1230,10 @@ export function mountScrollSurge(runway: HTMLElement, options: ScrollSurgeOption
           );
         }
       }
-      raf = requestAnimationFrame(tick);
+      return true;
     };
     const wake = () => {
-      if (!raf && live()) raf = requestAnimationFrame(tick);
+      if (!raf && !broken && live()) raf = requestAnimationFrame(tick);
     };
     // The suit is asked to leave (the replay link, the movie's play from the
     // start, the lab's replay). Over the finished standard suit, with the

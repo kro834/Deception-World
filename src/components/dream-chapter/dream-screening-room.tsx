@@ -337,7 +337,15 @@ export function DreamScreeningRoom({ initialIndex, trigger, onClose }: DreamScre
             <button
               type="button"
               className="dream-screening-retry"
-              onClick={() => select(failedIndex)}
+              onClick={(event) => {
+                // This button gives way to the loading note: keyboard focus
+                // continues on the picture's own entry in the list.
+                if (document.activeElement === event.currentTarget)
+                  filmstripRef.current
+                    ?.querySelector<HTMLElement>(`[data-poster-index="${failedIndex}"]`)
+                    ?.focus({ preventScroll: true });
+                select(failedIndex);
+              }}
             >
               再試行
             </button>

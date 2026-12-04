@@ -52,11 +52,14 @@ export function LibraryHub({
   ready,
   error = "",
   onBrowseSaved,
+  onInPageJump,
 }: {
   saved: LibrarySaved;
   ready: boolean;
   error?: string;
   onBrowseSaved?: () => void;
+  /** Lets the page keep pending typing before an in-page link moves away. */
+  onInPageJump?: () => void;
 }) {
   const searches = useRecentSearches();
   const [now, setNow] = useState<number | null>(null);
@@ -166,13 +169,13 @@ export function LibraryHub({
       </header>
       {ready && now !== null && !visibleEmpty ? (
         <nav className="library-shelf-overview" aria-label="マイライブラリー内の移動">
-          <a href="#library-shelf-title">
+          <a href="#library-shelf-title" onClick={onInPageJump}>
             しおり <b>{bookmarks.length}</b>
           </a>
-          <a href="#library-history-title">
+          <a href="#library-history-title" onClick={onInPageJump}>
             閲覧履歴 <b>{recentCount}</b>
           </a>
-          <a href="#library-searches-title">
+          <a href="#library-searches-title" onClick={onInPageJump}>
             最近の検索 <b>{searches.length}</b>
           </a>
         </nav>
@@ -229,7 +232,7 @@ export function LibraryHub({
                     ? "保存データを確認できないため、続きから読む資料を表示できません。"
                     : "人物資料や章のページを開くと、ここから続きを読めます。"}
                 </p>
-                <a href="#library-browser">
+                <a href="#library-browser" onClick={onInPageJump}>
                   資料を探す <span aria-hidden="true">↗</span>
                 </a>
               </div>

@@ -42,15 +42,25 @@ export function DreamReadingArchive() {
   const [query, setQuery] = useState("");
   const [storageMessage, setStorageMessage] = useState("");
   useEffect(() => {
-    try {
-      const raw = localStorage.getItem(DREAM_READING_ARCHIVE_KEY);
-      const restored = parseArchiveProgress(raw, maximum);
-      setProgress(restored);
-      if (raw && JSON.stringify(restored) !== raw)
-        setStorageMessage("保存された範囲を読み取れなかったため、未指定に戻しました。");
-    } catch {
-      setStorageMessage("この環境では範囲を保存できません。この画面では指定できます。");
-    }
+    const read = () => {
+      try {
+        const raw = localStorage.getItem(DREAM_READING_ARCHIVE_KEY);
+        const restored = parseArchiveProgress(raw, maximum);
+        setProgress(restored);
+        if (raw && JSON.stringify(restored) !== raw)
+          setStorageMessage("保存された範囲を読み取れなかったため、未指定に戻しました。");
+      } catch {
+        setStorageMessage("この環境では範囲を保存できません。この画面では指定できます。");
+      }
+    };
+    read();
+    // A page restored from the back/forward cache may hold a range that
+    // another page has since changed.
+    const onPageShow = (event: PageTransitionEvent) => {
+      if (event.persisted) read();
+    };
+    window.addEventListener("pageshow", onPageShow);
+    return () => window.removeEventListener("pageshow", onPageShow);
   }, []);
   const choose = (value: number) => {
     setProgress(value);

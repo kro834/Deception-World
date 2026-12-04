@@ -550,10 +550,13 @@ function CharacterDialog({
   const router = useRouter();
   const dialogRef = useRef<HTMLDialogElement>(null);
   const closeRef = useRef<HTMLButtonElement>(null);
+  // Set when the close came from following a link inside the dossier.
+  const linkDismissed = useRef(false);
 
   useEffect(() => {
     const dialog = dialogRef.current;
     if (!dialog || !character) return;
+    linkDismissed.current = false;
     if (!dialog.open) dialog.showModal();
     const unlockViewport = lockDreamViewport();
     const stopSettling = settlePickupScroll(
@@ -586,7 +589,10 @@ function CharacterDialog({
       stopSettling();
       if (dialog.open) dialog.close();
       unlockViewport();
-      if (openedByKeyboard && !historyDismissed) {
+      if (linkDismissed.current) {
+        // The link's destination now owns the focus position: handing focus
+        // back to the opening card would take it away from there.
+      } else if (openedByKeyboard && !historyDismissed) {
         window.requestAnimationFrame(() => trigger?.focus({ preventScroll: true }));
       } else {
         trigger?.blur();
@@ -633,7 +639,10 @@ function CharacterDialog({
           character={character}
           onSelect={onSelect}
           onSelectDolminence={onSelectDolminence}
-          onClose={onClose}
+          onClose={() => {
+            linkDismissed.current = true;
+            onClose();
+          }}
         />
       </div>
     </dialog>
@@ -864,10 +873,13 @@ function DolminenceDialog({
   const router = useRouter();
   const dialogRef = useRef<HTMLDialogElement>(null);
   const closeRef = useRef<HTMLButtonElement>(null);
+  // Set when the close came from following a link inside the dossier.
+  const linkDismissed = useRef(false);
 
   useEffect(() => {
     const dialog = dialogRef.current;
     if (!dialog || !record) return;
+    linkDismissed.current = false;
     if (!dialog.open) dialog.showModal();
     const unlockViewport = lockDreamViewport();
     const stopSettling = settlePickupScroll(
@@ -899,7 +911,10 @@ function DolminenceDialog({
       stopSettling();
       if (dialog.open) dialog.close();
       unlockViewport();
-      if (openedByKeyboard && !historyDismissed) {
+      if (linkDismissed.current) {
+        // The link's destination now owns the focus position: handing focus
+        // back to the opening card would take it away from there.
+      } else if (openedByKeyboard && !historyDismissed) {
         window.requestAnimationFrame(() => trigger?.focus({ preventScroll: true }));
       } else {
         trigger?.blur();
@@ -946,7 +961,10 @@ function DolminenceDialog({
           record={record}
           onSelect={onSelect}
           onSelectCharacter={onSelectCharacter}
-          onClose={onClose}
+          onClose={() => {
+            linkDismissed.current = true;
+            onClose();
+          }}
         />
       </div>
     </dialog>

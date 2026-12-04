@@ -2,6 +2,7 @@ import { useEffect, useRef, type CSSProperties } from "react";
 import { GuardedLink } from "@/components/load-gate";
 import { FINAL_STAGE_ENTER_ASSETS, TELOBOROS_SAGA_ENTER_ASSETS } from "@/lib/asset-loader";
 import { dossierImage } from "@/lib/dossier-images";
+import { useImageRecovery } from "@/lib/image-recovery";
 import { REXONANCE_CALLS } from "@/lib/rexonance-calls";
 import {
   TELOBOROS_FORMS,

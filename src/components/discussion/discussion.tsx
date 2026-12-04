@@ -8,6 +8,7 @@ import { acquireViewportScrollLock } from "@/lib/viewport-scroll-lock";
 import {
   DISCUSSION_BODY_MAX,
   DISCUSSION_REASON_MAX,
+  isBlankDiscussionText,
   type DiscussionModeration,
   type DiscussionMutation,
   type DiscussionMutationResult,
@@ -443,7 +444,7 @@ function DiscussionContent({
     event.preventDefault();
     // A second submit before the first re-render must not replace the
     // request id the pending post went out with (a retry would post twice).
-    if (!draft.trim() || operation.current) return;
+    if (isBlankDiscussionText(draft) || operation.current) return;
     const id = requestId ?? crypto.randomUUID();
     setRequestId(id);
     update({ action: "post", body: draft.trim(), requestId: id }, "コメントを投稿しました。");
@@ -454,10 +455,10 @@ function DiscussionContent({
     if (!editor) return;
     const { id, action, value } = editor;
     if (action === "delete") update({ action, commentId: id }, "コメントを削除しました。");
-    if (action === "edit" && value.trim()) {
+    if (action === "edit" && !isBlankDiscussionText(value)) {
       update({ action, commentId: id, body: value.trim() }, "コメントを編集しました。");
     }
-    if (action === "report" && value.trim()) {
+    if (action === "report" && !isBlankDiscussionText(value)) {
       update({ action, commentId: id, reason: value.trim() }, "運営に通報しました。");
     }
   }
@@ -531,7 +532,7 @@ function DiscussionContent({
                   setRequestId(null);
                 }}
               />
-              <button type="submit" disabled={busy || !draft.trim()}>
+              <button type="submit" disabled={busy || isBlankDiscussionText(draft)}>
                 投稿する
               </button>
             </form>
@@ -629,7 +630,7 @@ function DiscussionContent({
                         <div className="discussion-actions">
                           <button
                             type="submit"
-                            disabled={busy || (editor.action !== "delete" && !editor.value.trim())}
+                            disabled={busy || (editor.action !== "delete" && isBlankDiscussionText(editor.value))}
                           >
                             {
                               { edit: "保存する", delete: "削除する", report: "通報する" }[

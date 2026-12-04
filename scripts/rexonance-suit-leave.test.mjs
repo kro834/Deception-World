@@ -553,3 +553,20 @@ test("the lab's replays over the finished suit: 最初へ, 再生 from the end, 
   assert.match(lab, /writer\.cancel\(\);\s*leave\.cancel\(\);\s*setState\(parseLabState\(location\.search\)\);/);
   assert.match(lab, /useEffect\(\(\) => \(\) => leave\.cancel\(\), \[leave\]\);/);
 });
+
+test("a surge frame that throws restores the classic canvases and stops the layer (never a blank figure)", () => {
+  const surge = read("src/components/rexonance-saga/rexonance-suit-surge.tsx");
+  // Both clocks: the frame runs inside a try, and schedules the next only if it returned.
+  assert.equal(
+    surge.match(/try \{\s*if \(step\(now\)\) raf = requestAnimationFrame\(tick\);\s*\} catch \(error\) \{\s*fail\(error\);\s*\}/g)?.length,
+    2,
+  );
+  // The entry: the nanite engine's canvas whole again, no skin flag.
+  assert.match(surge, /classic\.style\.opacity = "";\s*delete classic\.dataset\.standby;\s*\}\s*delete suit\.dataset\.skin;/);
+  // The scroll: the scene's canvases whole and drawing again, and no restart.
+  assert.match(
+    surge,
+    /for \(const element of classicLayers\(\)\) \{\s*element\.style\.opacity = "";\s*element\.style\.transition = "";\s*\}\s*flagSkin\(false\);\s*flagCovered\(false\);/,
+  );
+  assert.match(surge, /if \(!raf && !broken && live\(\)\) raf = requestAnimationFrame\(tick\);/);
+});

@@ -215,13 +215,19 @@ export function MetaUnitasSaga() {
     };
   }, [selectStage]);
 
-  // ウルトラ's key visual, decoded in idle time once #stages is near.
+  // ウルトラ's key visual, decoded in idle time once #stages is near. The
+  // panel's lazy images choose with `sizes="auto, …"`, i.e. by the laid-out
+  // width of the panel's art (the same box for either form). A detached Image
+  // cannot use auto, so give it that width: it picks the file the panel paints.
   useEffect(() => {
     const target = document.getElementById("stages");
     if (!target) return;
-    return warmRexonanceStages(target, [META_UNITAS_ARTWORK.ultra.src], () =>
-      metaUnitasImage("ultra"),
-    );
+    return warmRexonanceStages(target, [META_UNITAS_ARTWORK.ultra.src], () => {
+      const image = metaUnitasImage("ultra");
+      const art = stageArtRef.current;
+      const width = art ? Number.parseFloat(window.getComputedStyle(art).width) : 0;
+      return width > 0 ? { ...image, sizes: `${width}px` } : image;
+    });
   }, []);
 
   // #stages' rail (tap, long-press, drag, arrow keys: the liquid rail).

@@ -50,6 +50,7 @@
  */
 
 import { advanceFarFromPlayback, FAR_FROM_FORM_WINDOW } from "./far-from-form-playback.ts";
+import { createOnlineReload } from "./reload-when-online.ts";
 
 /** The movie's base length at 1× (ms): the suit-up's twelve beats at a pace
  * the eye can follow — the fire about 3 s, each armour group about 3 s,
@@ -86,6 +87,13 @@ export const MOVIE_SCROLL_KEYS: ReadonlySet<string> = new Set([
   " ",
   "Spacebar",
 ]);
+/** Elements that take the scroll keys for themselves (outside the control):
+ * a press there is not the reader scrolling the page. */
+const MOVIE_KEY_FIELDS =
+  'input, textarea, select, [contenteditable]:not([contenteditable="false"]), [role="textbox"], [role="searchbox"], [role="combobox"], [role="listbox"], [role="option"], [role="slider"], [role="spinbutton"], [role="radio"], [role="tab"], [role="menuitem"]';
+/** Elements Space presses (their arrows still scroll the page). */
+const MOVIE_KEY_BUTTONS = 'button, summary, [role="button"], [role="checkbox"], [role="switch"]';
+
 /** How long (ms) the opened sheet waits, untouched, before it closes. */
 export const MOVIE_IDLE_COLLAPSE_MS = 4000;
 /** The figure's picture: height over width (the canvas and the stills). */
@@ -152,6 +160,7 @@ type MovieEnvironment = Pick<
   clearInterval?: (id: never) => void;
   document: Document;
   location?: Pick<Location, "reload">;
+  navigator?: Pick<Navigator, "onLine">;
   IntersectionObserver?: typeof IntersectionObserver;
   MutationObserver?: typeof MutationObserver;
 };
@@ -536,10 +545,11 @@ export function mountAssemblyMovie(
     clearQueue();
     if (state === "loading") setState("idle");
   }
-  /** 再読み込み (the retries ran out): a fresh document, at the same place. */
-  const reloadPage = () => {
-    (environment.location ?? globalThis.location)?.reload();
-  };
+  /** 再読み込み (the retries ran out): a fresh document, at the same place.
+   * Offline, a reload would only put the browser's error page in this one's
+   * place: it waits for the network (reload-when-online.ts). */
+  const onlineReload = createOnlineReload(environment);
+  const reloadPage = onlineReload.request;
   const onPlay = () => {
     // A choice made in the sheet closes it (the pill's own 再生 has none open).
     collapse(true);
@@ -710,6 +720,17 @@ export function mountAssemblyMovie(
 
   /* ---------------- the reader's own input ---------------- */
   const outside = (event: Event) => !control.contains(event.target as Node | null);
+  /** A scroll key that is the page's: not a shortcut (Ctrl, ⌘ or Alt held),
+   * and not a key the focused element takes for itself — a field's own
+   * (typing, a slider's or a list's arrows), or Space pressing a button. */
+  const scrollsThePage = (event: KeyboardEvent) => {
+    if (event.ctrlKey || event.metaKey || event.altKey) return false;
+    const target = event.target as Element | null;
+    if (typeof target?.closest !== "function") return true;
+    if (target.closest(MOVIE_KEY_FIELDS)) return false;
+    const space = event.key === " " || event.key === "Spacebar";
+    return !(space && target.closest(MOVIE_KEY_BUTTONS));
+  };
   /** The reader's own scroll: the movie's turn is over. */
   const yieldToReader = () => {
     // (A play waiting for the page's own leave is dropped with it.)
@@ -754,7 +775,8 @@ export function mountAssemblyMovie(
     if (
       (state === "playing" || state === "loading") &&
       outside(event) &&
-      MOVIE_SCROLL_KEYS.has(event.key)
+      MOVIE_SCROLL_KEYS.has(event.key) &&
+      scrollsThePage(event)
     )
       yieldToReader();
   };
@@ -1024,6 +1046,7 @@ export function mountAssemblyMovie(
     environment.removeEventListener("touchcancel", onTouchEnd);
     environment.removeEventListener("orientationchange", onResize);
     environment.removeEventListener("keydown", onKey);
+    onlineReload.cancel();
     environment.removeEventListener("pagehide", onPageHide);
     environment.removeEventListener("pageshow", onPageShow);
     document.removeEventListener("visibilitychange", onVisibility);

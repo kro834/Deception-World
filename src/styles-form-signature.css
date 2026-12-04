@@ -18,8 +18,11 @@
 
 /* オーバーゼッツ カスタム (owner, 2026-10-24: 「メカメカしいフォント」).
    Orbitron ExtraBold for the Latin and figures, M PLUS 1 Code Bold for the
-   kana: Google Fonts text= subsets of the form's own names, 7.3 kB in all
-   (fonts/custom-mech-*-OFL.txt). */
+   kana: Google Fonts text= subsets of the form's own names, 9.8 kB in all
+   (fonts/custom-mech-*-OFL.txt). The kana and kanji subset was re-cut on
+   2026-12-04 with the characters its headings set that the first cut left
+   out (ノ in テクノロム, the attribute names' kanji), under a new name: the
+   font files are cached as immutable. */
 @font-face {
   font-family: "Custom Mech";
   src: url("/fonts/custom-mech-latin-20261024.woff2") format("woff2");
@@ -31,7 +34,7 @@
 
 @font-face {
   font-family: "Custom Mech";
-  src: url("/fonts/custom-mech-jp-20261024.woff2") format("woff2");
+  src: url("/fonts/custom-mech-jp-20261204.woff2") format("woff2");
   font-style: normal;
   font-weight: 400 900;
   font-display: swap;

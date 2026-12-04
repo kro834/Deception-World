@@ -270,3 +270,20 @@ test("only existing words appear in the opening and its handoff", async () => {
     );
   }
 });
+
+test("the title and the handoff take the dive engine from one shared retried loader after a failed fetch", async () => {
+  const [title, handoff, retry] = await Promise.all([
+    read("src/components/cinematic/title-sequence.tsx"),
+    read("src/components/cinematic/opening-handoff.tsx"),
+    read("src/components/cinematic/opening-dive-retry.ts"),
+  ]);
+  // A failed fetch stays failed under its URL: the plain import is tried
+  // first (the module map's one instance), then the shared loader's.
+  for (const source of [title, handoff])
+    assert.match(
+      source,
+      /diveEngine \?\?= import\("\.\/opening-dive"\)\s*\.catch\(async \(\): Promise<DiveEngine> => \{\s*const \{ retryOpeningDive \} = await import\("\.\/opening-dive-retry"\);\s*return retryOpeningDive\(\);\s*\}\)\s*\.catch\(\(error: unknown\) => \{\s*diveEngine = null;\s*throw error;/,
+    );
+  assert.match(retry, /const retried = keepRetriedImport\(\(\) => import\("\.\/opening-dive"\)\);/);
+  assert.match(retry, /export const retryOpeningDive = \(\) => retried\(DIVE_RETRY\);/);
+});

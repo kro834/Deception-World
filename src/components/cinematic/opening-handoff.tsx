@@ -83,12 +83,20 @@ const SETTLE_EASING = "cubic-bezier(0.16, 1, 0.3, 1)";
 type DiveEngine = typeof import("./opening-dive");
 let diveEngine: Promise<DiveEngine> | null = null;
 // A failed load is not kept: the next entry asks again (this dive falls
-// back to its CSS storyboard meanwhile).
+// back to its CSS storyboard meanwhile). A fetch that failed stays failed
+// under its URL, so after a failure the module comes from the retried loader
+// the title shares (opening-dive-retry.ts): the same instance the title
+// prepared, or the one a fresh URL brings.
 const loadDiveEngine = () =>
-  (diveEngine ??= import("./opening-dive").catch((error: unknown) => {
-    diveEngine = null;
-    throw error;
-  }));
+  (diveEngine ??= import("./opening-dive")
+    .catch(async (): Promise<DiveEngine> => {
+      const { retryOpeningDive } = await import("./opening-dive-retry");
+      return retryOpeningDive();
+    })
+    .catch((error: unknown) => {
+      diveEngine = null;
+      throw error;
+    }));
 
 type OpeningDiveTestHook = {
   readonly tier: string;

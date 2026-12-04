@@ -11,6 +11,8 @@ export type RecordReturnLocation = {
   pathname: string;
   search?: Record<string, unknown>;
   hash?: string;
+  /** The router's history state: its entry index tells Back from a new visit. */
+  state?: unknown;
 };
 export type RecordReturnSource = {
   pathname: "/search" | "/library";
@@ -216,6 +218,7 @@ export function advanceRecordReturn(
   location: RecordReturnLocation,
   now = Date.now(),
   opening = false,
+  traversal = true,
 ): {
   context: RecordReturnContext | null;
   restore?: { source: RecordReturnSource; scroll: boolean };
@@ -235,6 +238,9 @@ export function advanceRecordReturn(
     return { context };
   if (matchesRecordReturnSource(context.source, location)) {
     if (context.phase === "source") return { context };
+    // A new visit to the same list (a menu link, a typed address) is not a
+    // return: only Back/Forward or the return link itself restores the card.
+    if (context.phase === "reading" && !traversal) return { context: null };
     return {
       context: { ...context, phase: "source" },
       restore: { source: context.source, scroll: context.phase === "returning" },
@@ -343,8 +349,40 @@ export function clearRecordReturn() {
 export function beginRecordReturn() {
   if (snapshot?.phase === "reading") publish({ ...snapshot, phase: "returning" });
 }
+// The history entry index of the last reconciled location in this document.
+let lastEntryIndex: number | undefined;
+let reconciled = false;
+
+/** Whether this arrival moved through existing history instead of adding to it. */
+function arrivedByTraversal(location: RecordReturnLocation) {
+  const index = object(location.state) ? location.state.__TSR_index : undefined;
+  const previous = lastEntryIndex;
+  const first = !reconciled;
+  reconciled = true;
+  lastEntryIndex = typeof index === "number" ? index : undefined;
+  if (first) {
+    // A document load: Back from another document, or a new visit.
+    try {
+      const entry = performance.getEntriesByType("navigation")[0] as
+        PerformanceNavigationTiming | undefined;
+      return entry ? entry.type === "back_forward" : true;
+    } catch {
+      return true;
+    }
+  }
+  // Unknown positions keep the earlier behaviour (treated as a return).
+  if (typeof index !== "number" || previous === undefined) return true;
+  return index < previous;
+}
+
 export function reconcileRecordReturn(location: RecordReturnLocation) {
-  const result = advanceRecordReturn(snapshot, location, Date.now(), opening?.context === snapshot);
+  const result = advanceRecordReturn(
+    snapshot,
+    location,
+    Date.now(),
+    opening?.context === snapshot,
+    arrivedByTraversal(location),
+  );
   publish(result.context);
   return result.restore;
 }

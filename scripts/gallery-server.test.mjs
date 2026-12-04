@@ -551,6 +551,36 @@ test("a verified site moderator can upload, edit an official title, remove and r
       );
       assert.equal(edit.status, 200);
       assert.deepEqual(await edit.json(), { title: "来訪者の作品名", version: 1 });
+      // Another kind of body is 415, as the discussion answers it, with the
+      // route's own error message.
+      for (const [write, message] of [
+        [
+          () =>
+            patchGalleryTitle(
+              new Request("https://gallery.example/api/gallery/title", {
+                method: "PATCH",
+                headers: { ...headers, "content-type": "text/plain" },
+                body: "{}",
+              }),
+            ),
+          "作品名の入力を確認してください。",
+        ],
+        [
+          () =>
+            postGallery(
+              new Request("https://gallery.example/api/gallery", {
+                method: "POST",
+                headers: { ...headers, "content-type": "application/json" },
+                body: "{}",
+              }),
+            ),
+          "投稿する画像を選んでください。",
+        ],
+      ]) {
+        const refused = await galleryRoute(write);
+        assert.equal(refused.status, 415);
+        assert.deepEqual(await refused.json(), { error: message });
+      }
       for (const deleted of [true, false])
         assert.equal(
           (
@@ -679,6 +709,13 @@ test("signed staging upload initializes with metadata only and finalizes the exa
         authorization: `Bearer ${token}`,
         "content-type": "application/json",
       };
+      const wrongType = await galleryRoute(() => initGalleryUpload(new Request("https://gallery.example/api/gallery/upload", {
+        method: "POST",
+        headers: { ...headers, "content-type": "text/plain" },
+        body: JSON.stringify({ size: image.byteLength, type: "image/png" }),
+      })));
+      assert.equal(wrongType.status, 415);
+      assert.deepEqual(await wrongType.json(), { error: "画像の投稿情報を確認してください。" });
       const initialized = await galleryRoute(() => initGalleryUpload(new Request("https://gallery.example/api/gallery/upload", {
         method: "POST",
         headers,

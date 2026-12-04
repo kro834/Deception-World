@@ -1,42 +1,48 @@
 export const DREAM_RESEARCH_KEY = "dream-research-notes-v1";
 export const emptyResearch = () => ({ version: 1, quotes: [], notes: [] });
 
-export function validateResearch(value, _cases = []) {
+export function validateResearch(value, _cases = [], rejected) {
   if (!value || value.version !== 1 || !Array.isArray(value.quotes) || !Array.isArray(value.notes))
     return emptyResearch();
   const ids = new Set();
+  // Entries that are not shown are reported to the caller that asked for
+  // them, so a later write can keep them in storage exactly as they are.
+  rejected?.quotes.push(...value.quotes.slice(100));
+  rejected?.notes.push(...value.notes.slice(100));
+  const quoteOk = (q) => {
+    if (
+      !q ||
+      typeof q.id !== "string" ||
+      !q.id ||
+      ids.has(q.id) ||
+      typeof q.text !== "string" ||
+      !q.text.trim() ||
+      q.text.length > 4000
+    )
+      return false;
+    // Saved text is a historical snapshot. Current content only controls navigation,
+    // never whether a quote or its associated thoughts survive a reload.
+    const legacy = typeof q.caseNo === "string" && q.caseNo.length > 0;
+    if (!Number.isInteger(q.paragraph) || q.paragraph < 1 || (!legacy && !validSource(q.source)))
+      return false;
+    if (q.source !== undefined && !validSource(q.source)) return false;
+    if (
+      q.anchor !== undefined &&
+      (!q.anchor ||
+        q.anchor.exact !== q.text ||
+        typeof q.anchor.prefix !== "string" ||
+        typeof q.anchor.suffix !== "string" ||
+        q.anchor.prefix.length > 128 ||
+        q.anchor.suffix.length > 128)
+    )
+      return false;
+    ids.add(q.id);
+    return true;
+  };
+  const keep = (list, entry, ok) => ok || (list?.push(entry), false);
   const quotes = value.quotes
     .slice(0, 100)
-    .filter((q) => {
-      if (
-        !q ||
-        typeof q.id !== "string" ||
-        !q.id ||
-        ids.has(q.id) ||
-        typeof q.text !== "string" ||
-        !q.text.trim() ||
-        q.text.length > 4000
-      )
-        return false;
-      // Saved text is a historical snapshot. Current content only controls navigation,
-      // never whether a quote or its associated thoughts survive a reload.
-      const legacy = typeof q.caseNo === "string" && q.caseNo.length > 0;
-      if (!Number.isInteger(q.paragraph) || q.paragraph < 1 || (!legacy && !validSource(q.source)))
-        return false;
-      if (q.source !== undefined && !validSource(q.source)) return false;
-      if (
-        q.anchor !== undefined &&
-        (!q.anchor ||
-          q.anchor.exact !== q.text ||
-          typeof q.anchor.prefix !== "string" ||
-          typeof q.anchor.suffix !== "string" ||
-          q.anchor.prefix.length > 128 ||
-          q.anchor.suffix.length > 128)
-      )
-        return false;
-      ids.add(q.id);
-      return true;
-    })
+    .filter((q) => keep(rejected?.quotes, q, quoteOk(q)))
     .map(({ id, caseNo, paragraph, text, source, anchor }) => ({
       id,
       ...(typeof caseNo === "string" ? { caseNo } : {}),
@@ -57,26 +63,27 @@ export function validateResearch(value, _cases = []) {
         : {}),
     }));
   const noteIds = new Set();
+  const noteOk = (n) => {
+    if (
+      !n ||
+      typeof n.id !== "string" ||
+      !n.id ||
+      noteIds.has(n.id) ||
+      typeof n.thought !== "string" ||
+      !n.thought.trim() ||
+      n.thought.length > 8000 ||
+      !Array.isArray(n.quoteIds) ||
+      n.quoteIds.length !== 2 ||
+      n.quoteIds[0] === n.quoteIds[1] ||
+      !n.quoteIds.every((id) => ids.has(id))
+    )
+      return false;
+    noteIds.add(n.id);
+    return true;
+  };
   const notes = value.notes
     .slice(0, 100)
-    .filter((n) => {
-      if (
-        !n ||
-        typeof n.id !== "string" ||
-        !n.id ||
-        noteIds.has(n.id) ||
-        typeof n.thought !== "string" ||
-        !n.thought.trim() ||
-        n.thought.length > 8000 ||
-        !Array.isArray(n.quoteIds) ||
-        n.quoteIds.length !== 2 ||
-        n.quoteIds[0] === n.quoteIds[1] ||
-        !n.quoteIds.every((id) => ids.has(id))
-      )
-        return false;
-      noteIds.add(n.id);
-      return true;
-    })
+    .filter((n) => keep(rejected?.notes, n, noteOk(n)))
     .map(({ id, thought, quoteIds }) => ({ id, thought, quoteIds }));
   return { version: 1, quotes, notes };
 }
@@ -105,6 +112,45 @@ export function readResearch(storage, cases) {
       error: "記録を読み込めませんでした。ブラウザーの保存設定をご確認ください。",
     };
   }
+}
+
+/** Read for a write. `fatal` means storage holds nothing this version can
+ * safely rewrite (unreadable, unparseable or another shape): never overwrite
+ * it. Otherwise `preserve` rebuilds the stored value around edited data while
+ * keeping every entry that could not be shown. */
+export function readResearchForEdit(storage) {
+  const fatal = {
+    fatal: true,
+    data: emptyResearch(),
+    error: "記録を読み込めませんでした。ブラウザーの保存設定をご確認ください。",
+  };
+  let value;
+  try {
+    const raw = storage.getItem(DREAM_RESEARCH_KEY);
+    if (raw === null) return { fatal: false, data: emptyResearch(), preserve: (data) => data };
+    value = JSON.parse(raw);
+  } catch {
+    return fatal;
+  }
+  if (!value || value.version !== 1 || !Array.isArray(value.quotes) || !Array.isArray(value.notes))
+    return {
+      ...fatal,
+      error: "保存内容の一部を読み込めませんでした。確認できる記録だけを表示しています。",
+    };
+  const rejected = { quotes: [], notes: [] };
+  const data = validateResearch(value, [], rejected);
+  return {
+    fatal: false,
+    data,
+    preserve: (next) =>
+      rejected.quotes.length || rejected.notes.length
+        ? {
+            ...next,
+            quotes: [...next.quotes, ...rejected.quotes],
+            notes: [...next.notes, ...rejected.notes],
+          }
+        : next,
+  };
 }
 
 export function writeResearch(storage, data) {

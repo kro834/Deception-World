@@ -1,5 +1,6 @@
 import { useId, useRef, useState, type CSSProperties } from "react";
 import { autoSizedImageRef } from "@/lib/auto-sized-image";
+import { useImageRecovery } from "@/lib/image-recovery";
 import { GALLERY_ARTWORKS } from "@/components/gallery/gallery-data";
 import {
   exhibitionBrowsePage,
@@ -78,6 +79,9 @@ export function ExhibitionArtworkBrowser({
   const [requestedPage, setPage] = useState(() => Math.floor(currentIndex / PAGE_SIZE));
   const searchInputId = useId();
   const headingRef = useRef<HTMLHeadingElement>(null);
+  // A lazy thumbnail that fails asks once more for the candidate it picked.
+  const shelfRef = useRef<HTMLElement>(null);
+  useImageRecovery(shelfRef);
   const searchRef = useRef<HTMLInputElement>(null);
   const matches = findExhibitionArtworks(GALLERY_ARTWORKS, query, format);
   const { count, page, start, end } = exhibitionBrowsePage(
@@ -98,7 +102,7 @@ export function ExhibitionArtworkBrowser({
   };
 
   return (
-    <section className="exhibition-shelf" aria-labelledby="exhibition-shelf-heading">
+    <section ref={shelfRef} className="exhibition-shelf" aria-labelledby="exhibition-shelf-heading">
       <div className="exhibition-shelf-heading">
         <div>
           <h2 id="exhibition-shelf-heading" ref={headingRef} tabIndex={-1}>
