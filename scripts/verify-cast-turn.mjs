@@ -453,6 +453,29 @@ async function sectionDrag(profileName) {
   expect(partial < 175 && partial > 100, `drag ${profileName}: a short drag lifts II partway`, `angle ${partial}`);
   expect(after.attr === "rider" && after.stored === "rider", `drag ${profileName}: released below 0.28 falls back`, JSON.stringify(after));
   expect((await turnAnimations(page)) === 0, `drag ${profileName}: no animation left after falling back`);
+
+  // Carried all the way over by hand: the release has nothing left to play
+  // (play() on an animation resting at its end would start the turn over).
+  await page.waitForTimeout(300);
+  const whole = await edgeBox(page, 0);
+  await down(whole.x, whole.y);
+  for (let step = 1; step <= 8; step += 1) {
+    await move(whole.x + (reach * 1.15 * step) / 8, whole.y);
+    await page.waitForTimeout(40);
+  }
+  const carried = (await leafAngles(page, ".signal-array")).at(-1);
+  await up();
+  await page.waitForTimeout(120);
+  const done = await page.evaluate(() => ({
+    side: document.documentElement.getAttribute("data-side"),
+    live: document.querySelectorAll("[data-turn-live]").length,
+  }));
+  expect(carried <= 1, `drag ${profileName}: a drag over the whole reach lays every leaf flat`, `VI at ${carried}`);
+  expect(
+    done.side !== "rider" && done.live === 0 && (await turnAnimations(page)) === 0,
+    `drag ${profileName}: released after a whole turn by hand, nothing plays again`,
+    JSON.stringify(done),
+  );
   await close(page);
   await ctx.close();
 }

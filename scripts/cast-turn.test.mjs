@@ -509,3 +509,14 @@ test("the 六詠 ring's lit track: six arcs on the ring's own track, opacity onl
   assert.deepEqual(widths, [11, 7.5, 4.6, 1.8]);
   assert.ok(Math.max(...widths) / 2 + 1 <= pad);
 });
+
+test("a drag carried all the way ends at the release: nothing is played again", () => {
+  // play() on an animation resting at its end starts it over from the other end.
+  const engine = read("src/lib/turn-card-engine.ts");
+  const settle = engine.slice(engine.indexOf("function settle("), engine.indexOf("function begin("));
+  assert.match(
+    settle,
+    /if \(!turn\.animations\.length \|\| \(commit \? turn\.progress >= 1 : turn\.progress <= 0\)\) \{\s*finish\(turn, commit\);\s*return;/,
+  );
+  assert.ok(settle.indexOf("finish(turn, commit);") < settle.indexOf("animation.play()"));
+});

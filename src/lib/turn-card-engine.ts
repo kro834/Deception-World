@@ -493,7 +493,9 @@ function settle(turn: Turn, commit: boolean) {
   turn.settling = true;
   turn.committing = commit;
   turn.dragging = false;
-  if (!turn.animations.length) {
+  // A drag carried all the way (or all the way back) has nothing left to
+  // play: play() on an animation resting at its end starts it over.
+  if (!turn.animations.length || (commit ? turn.progress >= 1 : turn.progress <= 0)) {
     finish(turn, commit);
     return;
   }
