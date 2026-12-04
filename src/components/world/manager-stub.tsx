@@ -630,7 +630,7 @@ export function FormPickup({ rider: record, id }: { rider: RiderForm; id?: strin
  *  splits across lines, and the full-width space after it stays on its line, so
  *  a wrapped mode name never starts with that space. The text is unchanged. */
 function WeaponName({ value }: { value: string }) {
-  const parts = value.split(/(マークⅡ＆Ⅲ　?)/u);
+  const parts = value.split(/(マークⅡ＆Ⅲ\u3000?)/u);
   if (parts.length === 1) return <DisplayName value={value} />;
   return (
     <>
