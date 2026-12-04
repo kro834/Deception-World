@@ -3,7 +3,8 @@
  * suit-up engine (src/lib/teloboros-rx-engine.ts). Every visible point is a
  * function of progress, never accumulated frame state. */
 import { PLAYHEAD, ScrollPlayhead } from "../../lib/scroll-playhead.js";
-import { crossfadeImage, startUltraStars } from "./teloboros-ultra.ts";
+import { startUltraStars, ultraStarsAllowed } from "./teloboros-ultra.ts";
+import { createAssemblyMorph } from "./teloboros-assembly-morph.ts";
 import type { TeloborosSurgeLayer } from "./teloboros-suit-surge.ts";
 
 // The page's short name (2026-12-03), the owner's full-width space kept.
@@ -102,11 +103,7 @@ function cameraOffset(viewport: number, size: number, point: number) {
 /** Whether full motion is allowed here (the site's terms): the still tiers
  * (reduced motion, forced colours, explicit economy) keep the finished art. */
 export function assemblyMotionAllowed(environment: typeof globalThis = window) {
-  return !(
-    environment.matchMedia("(prefers-reduced-motion: reduce)").matches ||
-    environment.matchMedia("(forced-colors: active)").matches ||
-    environment.document.documentElement.dataset.worldEffects === "economy"
-  );
+  return ultraStarsAllowed(environment);
 }
 
 /** The close-up's zoom: the part currently seating, by progress (the engine's
@@ -301,6 +298,9 @@ function makeEngineRenderer(root: HTMLElement, onReady: (ready: boolean) => void
 export function mountTeloborosAssembly(root: HTMLElement, options: { form: AssemblyForm; onFormChange: (form: AssemblyForm) => void }) {
   const still = root.querySelector<HTMLImageElement>(".tb-assembly__still");
   const host = root.querySelector<HTMLElement>(".tb-assembly__engine");
+  const stage = root.querySelector<HTMLElement>(".tb-assembly__stage");
+  const figure = root.querySelector<HTMLElement>(".tb-assembly__figure");
+  const visual = root.querySelector<HTMLElement>(".tb-assembly__visual");
   const range = root.querySelector<HTMLInputElement>('input[type="range"]');
   const play = root.querySelector<HTMLButtonElement>("[data-assembly-play]");
   const zoom = root.querySelector<HTMLButtonElement>("[data-assembly-zoom]");
@@ -310,7 +310,8 @@ export function mountTeloborosAssembly(root: HTMLElement, options: { form: Assem
   const phases = [...root.querySelectorAll<HTMLButtonElement>("[data-assembly-phase]")];
   const forms = [...root.querySelectorAll<HTMLButtonElement>("[data-assembly-form]")];
   const nav = root.closest(".tb-page")?.querySelector<HTMLElement>(".tb-nav-shell");
-  if (!still || !host || !range || !play || !link) return { dispose: () => {}, setForm: (_form: AssemblyForm) => {} };
+  if (!still || !host || !stage || !figure || !range || !play || !link) return { dispose: () => {}, setForm: (_form: AssemblyForm) => {} };
+  const morph = createAssemblyMorph(stage, { max: ASSEMBLY_FORMS.max.src, ultra: ASSEMBLY_FORMS.ultra.src });
   const media = window.matchMedia("(prefers-reduced-motion: reduce)");
   const forced = window.matchMedia("(forced-colors: active)");
   // Smooth as Rexonance (owner, 2026-12-02): the scroll is drawn through the
@@ -330,6 +331,7 @@ export function mountTeloborosAssembly(root: HTMLElement, options: { form: Assem
   let dirty = true;
   let disposed = false;
   let selected: AssemblyForm = options.form;
+  let displayed: AssemblyForm = options.form;
   let needsResize = true;
   let topInset = 0;
   const cleanup: (() => void)[] = [];
@@ -376,6 +378,7 @@ export function mountTeloborosAssembly(root: HTMLElement, options: { form: Assem
   };
   const dispatch = (action: AssemblyAction) => {
     state = reduceAssembly(state, action);
+    if (state.progress < 0.975 || state.reduced) morph.settle();
     dirty = true;
     updateUi();
     schedule();
@@ -392,6 +395,7 @@ export function mountTeloborosAssembly(root: HTMLElement, options: { form: Assem
       const next = reduceAssembly(state, { type: "scroll", progress: shown });
       dirty ||= next.progress !== state.progress;
       state = next;
+      if (state.progress < 0.975) morph.settle();
     } else if (state.mode === "play" && renderer) {
       state = reduceAssembly(state, { type: "tick", elapsed: last ? now - last : 0 });
       dirty = true;
@@ -410,65 +414,63 @@ export function mountTeloborosAssembly(root: HTMLElement, options: { form: Assem
   }
   const engineForm = (form: AssemblyForm) => (form === "max" ? "standard" : form);
   let stopStars: (() => void) | null = null;
+  const cancelStars = () => {
+    stopStars?.();
+    stopStars = null;
+  };
   const applyForm = (form: AssemblyForm) => {
+    displayed = form;
     root.dataset.form = form;
     host.dataset.form = engineForm(form);
     if (still.getAttribute("src") !== ASSEMBLY_FORMS[form].src) {
-      const change = () => {
-        still.removeAttribute("srcset");
-        still.src = ASSEMBLY_FORMS[form].src;
-      };
-      // At rest on the still, the old picture fades out over the new one.
-      if (root.dataset.end || state.reduced) crossfadeImage(still, change);
-      else change();
+      still.removeAttribute("srcset");
+      still.src = ASSEMBLY_FORMS[form].src;
     }
     still.alt = RIDER_NAME + "・" + ASSEMBLY_FORMS[form].label + "の全身装甲";
     renderer?.invalidate();
     dirty = true;
     schedule();
   };
-  // The change into ウルトラ where the finished suit is on screen (owner,
-  // 2026-12-03): the stars gather on it and the art becomes ウルトラ under
-  // them; back to マックス they disperse. Earlier in the suit-up the chosen
-  // form simply waits for its beat; the still tiers crossfade.
+  const figureVisible = () => {
+    const box = figure.getBoundingClientRect();
+    return box.bottom > topInset && box.top < window.innerHeight;
+  };
+  // The manual switch morphs the completed suit, including in the close-up.
+  // Earlier in the suit-up, the scroll renderer shows the chosen form at its beat.
   const showForm = (form: AssemblyForm, animate = false) => {
-    const from = selected;
     selected = form;
     for (const button of forms) button.setAttribute("aria-pressed", String(button.dataset.assemblyForm === form));
-    stopStars?.();
-    stopStars = null;
-    const figure = root.querySelector<HTMLElement>(".tb-assembly__figure");
+    cancelStars();
     if (
       animate &&
-      figure &&
-      from !== form &&
-      renderer &&
-      !detail &&
-      visible &&
-      !state.reduced &&
-      state.progress >= 0.915 &&
+      !leaving &&
+      figureVisible() &&
+      state.progress >= 0.975 &&
       assemblyMotionAllowed()
     ) {
-      let stop: (() => void) | null = null;
-      stop = startUltraStars({
-        kind: form === "ultra" ? "gather" : "disperse",
-        figure,
-        fit: "contain",
-        positionY: 0.5,
-        natural: { width: 1024, height: 1536 },
-        target: ASSEMBLY_FORMS.ultra.src,
-        core: [0.5, 0.245],
-        // The field stays in the suit-up's own column (never over the
-        // page's nav, the section's heading or its console).
-        within: root.querySelector<HTMLElement>(".tb-assembly__visual") ?? figure,
-        swap: () => {
-          if (stopStars === stop) stopStars = null;
+      morph.switchTo(displayed, form, {
+        start: () => {
+          if (detail) return;
+          stopStars = startUltraStars({
+            kind: form === "ultra" ? "gather" : "disperse",
+            figure,
+            fit: "contain",
+            positionY: 0.5,
+            natural: { width: 1024, height: 1536 },
+            target: ASSEMBLY_FORMS.ultra.src,
+            core: [0.507, 0.243],
+            within: visual ?? figure,
+            swap: () => undefined,
+          });
+        },
+        finish: () => {
+          cancelStars();
           if (selected === form) applyForm(form);
         },
       });
-      stopStars = stop;
       return;
     }
+    morph.settle();
     applyForm(form);
   };
   const mountRenderer = () => {
@@ -512,6 +514,7 @@ export function mountTeloborosAssembly(root: HTMLElement, options: { form: Assem
   };
   listen(play, "click", () => {
     if (leaving) return;
+    morph.settle();
     last = 0;
     if (state.mode !== "play" && state.progress >= 0.999 && !state.reduced && renderer?.leave(endLeaving)) {
       leaving = true;
@@ -538,25 +541,31 @@ export function mountTeloborosAssembly(root: HTMLElement, options: { form: Assem
       if (form !== selected) showForm(form, true);
     }
   }));
+  forms.forEach((button) => {
+    const warm = () => { if (assemblyMotionAllowed()) morph.warm(); };
+    listen(button, "pointerenter", warm);
+    listen(button, "focus", warm);
+  });
   const visibility = () => {
     const box = root.getBoundingClientRect();
     visible = box.bottom > topInset && box.top < window.innerHeight;
-    if (!visible || document.hidden) stop();
+    if (!visible || document.hidden) { morph.settle(); stop(); }
     else { dirty = true; schedule(); }
   };
   const observer = typeof IntersectionObserver === "function" ? new IntersectionObserver(([entry]) => {
     visible = entry.isIntersecting;
-    if (visible) { dirty = true; schedule(); } else stop();
+    if (visible) { dirty = true; schedule(); } else { morph.settle(); stop(); }
   }) : null;
   observer?.observe(root);
   listen(window, "scroll", () => {
     if (!observer) visibility();
+    if (!figureVisible()) morph.settle();
     if (state.mode === "scroll") { dirty = true; schedule(); }
   });
   listen(window, "resize", () => { needsResize = true; head.reset(); visibility(); });
   listen(document, "visibilitychange", visibility);
   listen(window, "pageshow", () => { needsResize = true; visibility(); });
-  listen(window, "pagehide", stop);
+  listen(window, "pagehide", () => { morph.settle(); stop(); });
   // The still tiers follow the preference live: the engine goes, the
   // finished art stays (and comes back with full motion).
   const preference = () => {
@@ -571,7 +580,7 @@ export function mountTeloborosAssembly(root: HTMLElement, options: { form: Assem
   const html = new MutationObserver(() => {
     if (!assemblyMotionAllowed() !== state.reduced) preference();
   });
-  html.observe(document.documentElement, { attributes: true, attributeFilter: ["data-world-effects"] });
+  html.observe(document.documentElement, { attributes: true, attributeFilter: ["data-world-effects", "data-site-motion-disabled"] });
   const resizeObserver = typeof ResizeObserver === "function" ? new ResizeObserver(() => {
     needsResize = true;
     dirty = true;
@@ -586,8 +595,8 @@ export function mountTeloborosAssembly(root: HTMLElement, options: { form: Assem
   updateUi();
   const dispose = () => {
     disposed = true;
-    stopStars?.();
-    stopStars = null;
+    morph.dispose();
+    cancelStars();
     stop();
     observer?.disconnect();
     resizeObserver?.disconnect();

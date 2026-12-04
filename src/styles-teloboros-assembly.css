@@ -74,6 +74,8 @@ html[data-mode="world"]:not([data-loading]):not([data-dialog-open]):not([data-ra
 .tb-assembly__stage { position: absolute; inset: 0; transform-origin: 0 0; container-type: size; }
 .tb-assembly__still { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; opacity: 1; }
 .tb-assembly__engine { position: absolute; left: 50%; top: 50%; width: min(100cqw, 100cqh * 2 / 3); height: min(100cqh, 100cqw * 1.5); translate: -50% -50%; pointer-events: none; opacity: 0; }
+.tb-assembly__morph { position: absolute; left: 50%; top: 50%; width: min(100cqw, 100cqh * 2 / 3); height: min(100cqh, 100cqw * 1.5); translate: -50% -50%; pointer-events: none; }
+.tb-assembly__stage[data-armor-morph] > :is(.tb-assembly__still, .tb-assembly__engine) { visibility: hidden; }
 .tb-assembly__engine > .rzn-frame { position: absolute; inset: 0; }
 .tb-assembly__engine :is(.rzn-under, .rzn-driver-standin, .rzn-canvas, .rzn-field) { position: absolute; inset: 0; display: block; width: 100%; height: 100%; }
 .tb-assembly__engine .rzn-canvas { --rzn-fig-h: 1; --rzn-fig-w: 1; --rzn-fig-b: 0.0001; --rzn-fig-x: 0.5; }

@@ -331,7 +331,7 @@ test("the change into ウルトラ: one bloom, its length, the calm way back, S-
   // The same for the change drawn inside the scene (the scroll's form window):
   // its per-frame function starts after its one-time `prepare`.
   const scene = stars.slice(stars.indexOf("export function createUltraFormStars"));
-  const draw = scene.slice(scene.indexOf("  return (\n    context: CanvasRenderingContext2D,"));
+  const draw = scene.slice(scene.indexOf("  const draw = (\n    context: CanvasRenderingContext2D,"), scene.indexOf("  return {\n    draw,"));
   assert.ok(draw.length > 500);
   for (const banned of ["createRadialGradient", "getImageData", "new ", "filter", "shadowBlur", "[]", "{ x:", "sprites(", "{ sheet"])
     assert.ok(!draw.includes(banned), "scene change: " + banned);

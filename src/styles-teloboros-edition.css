@@ -221,6 +221,86 @@
   background: #060a12;
   mask-image: none;
 }
+/* Keep each clip on the same coordinates of the source portrait across both
+   cover crops. The chest locks first, then the shoulders and visor. */
+.tb-portrait-armor {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  container-type: size;
+  pointer-events: none;
+}
+.tb-portrait-armor__cover {
+  position: absolute;
+  top: 0;
+  left: 50%;
+  width: max(100cqw, 75cqh);
+  height: max(133.333333cqw, 100cqh);
+  transform: translateX(-50%);
+}
+.tb-page.tb-page .tb-portrait-armor__piece {
+  animation: tb-forms-seat-armor 460ms cubic-bezier(.2, .74, .29, 1) var(--tb-armor-delay) both;
+}
+.tb-portrait-armor__piece[data-part="chest"] {
+  --tb-armor-delay: 0ms;
+  --tb-armor-offset: translateY(3.75%) scale(.77);
+  clip-path: polygon(43% 23.25%, 60% 23.25%, 68% 33%, 70% 49.5%, 60% 54%, 39% 54%, 31% 48%, 34% 33.75%);
+  transform-origin: 54% 30.75%;
+}
+.tb-portrait-armor__piece[data-part="left-shoulder"] {
+  --tb-armor-delay: 108ms;
+  --tb-armor-offset: translate(-16%, -8%) rotate(-12deg);
+  clip-path: polygon(0 0, 39% 0, 38% 20.25%, 43% 23.25%, 34% 33.75%, 31% 48%, 0 52.5%);
+  transform-origin: 34% 28.5%;
+}
+.tb-portrait-armor__piece[data-part="right-shoulder"] {
+  --tb-armor-delay: 148ms;
+  --tb-armor-offset: translate(16%, -7%) rotate(12deg);
+  clip-path: polygon(63% 0, 100% 0, 100% 52.5%, 70% 49.5%, 68% 33%, 60% 23.25%, 64% 19.5%);
+  transform-origin: 72% 29.25%;
+}
+.tb-portrait-armor__piece[data-part="helmet"] {
+  --tb-armor-delay: 220ms;
+  --tb-armor-offset: translateY(-12%) scale(1.09);
+  clip-path: polygon(39% 0, 63% 0, 64% 19.5%, 60% 23.25%, 43% 23.25%, 38% 20.25%);
+  transform-origin: 51% 16.5%;
+}
+.tb-portrait-armor__piece[data-part="lower"] {
+  --tb-armor-delay: 202ms;
+  --tb-armor-offset: translateY(9.75%);
+  clip-path: polygon(0 52.5%, 31% 48%, 39% 54%, 60% 54%, 70% 49.5%, 100% 52.5%, 100% 100%, 0 100%);
+}
+.tb-portrait-armor[data-target="max"] .tb-portrait-armor__piece[data-part="helmet"] {
+  --tb-armor-delay: 0ms;
+  --tb-armor-offset: translateY(7.5%) scale(.90);
+}
+.tb-portrait-armor[data-target="max"] .tb-portrait-armor__piece[data-part="left-shoulder"] {
+  --tb-armor-offset: translate(10%, 4%) rotate(9deg);
+}
+.tb-portrait-armor[data-target="max"] .tb-portrait-armor__piece[data-part="right-shoulder"] {
+  --tb-armor-offset: translate(-10%, 4%) rotate(-9deg);
+}
+.tb-portrait-armor[data-target="max"] .tb-portrait-armor__piece[data-part="chest"] {
+  --tb-armor-delay: 200ms;
+  --tb-armor-offset: scale(1.12);
+}
+.tb-page.tb-page .tb-portrait-armor__finish {
+  animation: tb-forms-seat-portrait 110ms linear 680ms both;
+}
+@keyframes tb-forms-seat-armor {
+  from { opacity: 0; transform: var(--tb-armor-offset); }
+  30% { opacity: 1; }
+  to { opacity: 1; transform: none; }
+}
+@keyframes tb-forms-seat-portrait {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+@media (prefers-reduced-motion: reduce), (forced-colors: active) {
+  .tb-page.tb-page .tb-portrait-armor__piece { animation-duration: 1ms; animation-delay: 0ms; }
+  .tb-page.tb-page .tb-portrait-armor__finish { animation-duration: 1ms; animation-delay: 0ms; }
+}
+
 /* The portrait keeps the same cover fit and top origin as the star transition. */
 .tb-page.tb-page .tb-hero-art::before {
   position: absolute;
@@ -1970,6 +2050,7 @@
   z-index: 1;
   overflow: hidden;
   border-radius: 50%;
+  scroll-margin-block-start: calc(var(--tb-nav-offset, 0px) + 12px);
   background: #02050b;
 }
 .tb-page.tb-page .tb-forms__lens img {
@@ -1981,9 +2062,9 @@
   object-fit: cover;
   object-position: center top;
   opacity: 0;
-  transition: opacity 420ms ease;
 }
 .tb-page.tb-page .tb-forms__lens img[data-visible="true"] { opacity: 1; }
+
 .tb-page.tb-page .tb-forms__lens::after {
   position: absolute;
   inset: 0;

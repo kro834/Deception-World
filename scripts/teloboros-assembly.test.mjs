@@ -4,6 +4,7 @@ import { existsSync, readFileSync } from "node:fs";
 import sharp from "sharp";
 import { ASSEMBLY_BEATS } from "../src/lib/rexonance-resonance.js";
 import { NANITE_SKIN_GROUP_BEAT } from "../src/lib/nanite-skin.ts";
+import { createTeloborosArmorMorph } from "../src/lib/teloboros-armor-morph.ts";
 import {
   ASSEMBLY_COMPLETE,
   ASSEMBLY_FORMS,
@@ -32,6 +33,47 @@ import {
 
 const read = (path) => readFileSync(new URL(`../${path}`, import.meta.url), "utf8");
 const publicFile = (path) => new URL(`../public${path}`, import.meta.url);
+
+test("the full-body form change warps each part and draws the exact originals at either end", () => {
+  const scratch = [];
+  const makeContext = () => ({
+    transforms: [], save() {}, restore() {}, beginPath() {}, moveTo() {}, lineTo() {}, closePath() {},
+    clip() {}, drawImage() {}, clearRect() {}, fillRect() {},
+    createLinearGradient() { return { addColorStop() {} }; },
+    setTransform(...matrix) { this.transforms.push(matrix); },
+  });
+  const morph = createTeloborosArmorMorph({
+    createElement() {
+      const context = makeContext();
+      const canvas = { width: 0, height: 0, getContext: () => context };
+      scratch.push([canvas, context]);
+      return canvas;
+    },
+  });
+  const painted = [];
+  const output = { drawImage: (...args) => painted.push(args) };
+  const max = { id: "max" };
+  const ultra = { id: "ultra" };
+  morph.draw(output, max, ultra, 390, 585, 0);
+  morph.draw(output, max, ultra, 390, 585, 1);
+  assert.deepEqual(painted, [[max, 0, 0, 390, 585], [ultra, 0, 0, 390, 585]]);
+
+  const draw = (position) => {
+    for (const [, brush] of scratch) brush.transforms.length = 0;
+    morph.draw(output, max, ultra, 390, 585, position);
+    return scratch.map(([, brush]) => [...brush.transforms]);
+  };
+  const halfway = draw(0.44);
+  const later = draw(0.7);
+  assert.notDeepEqual(later, halfway);
+  assert.deepEqual(draw(0.44), halfway, "scrubbing back repeats the same mesh");
+  for (const [matrices, secondSource] of [[halfway[0], halfway[1]], [later[0], later[1]]]) {
+    assert.ok(new Set(matrices.map(String)).size > 20, "one global scale cannot pass for local armor movement");
+    assert.ok([...matrices, ...secondSource].every(([a, b, c, d]) => a * d - b * c > 0), "no fold or collapse");
+  }
+  morph.dispose();
+  assert.ok(scratch.every(([canvas]) => canvas.width === 0 && canvas.height === 0));
+});
 
 // Owner (2026-12-03): 「レクソナンスサーガの装着をエスクエーサーにも適用して」.
 test("the suit-up is Rexonance's engine with S-Quasar's suit, on an exact playhead", () => {
@@ -123,7 +165,9 @@ test("the section keeps the art-exact end, the close-up and the still tiers", ()
   assert.match(controller, /stage\.style\.transform = `translate\(\$\{x\}px, \$\{y\}px\) scale\(\$\{CLOSE_UP\}\)`/);
   assert.match(controller, /stage\.style\.transform = "";/);
   // The still tiers never fetch the engine: reduced motion, forced colours, economy.
-  assert.match(controller, /prefers-reduced-motion: reduce[\s\S]*forced-colors: active[\s\S]*worldEffects === "economy"/);
+  assert.match(controller, /return ultraStarsAllowed\(environment\);/);
+  const preferences = read("src/components/teloboros-saga/teloboros-ultra.ts");
+  assert.match(preferences, /prefers-reduced-motion: reduce[\s\S]*forced-colors: active[\s\S]*worldEffects === "economy"[\s\S]*data-site-motion-disabled/);
   assert.match(controller, /if \(!state\.reduced\) mountRenderer\(\);/);
 });
 
@@ -208,6 +252,7 @@ class Node {
   dispatchEvent(event) { this.events.push(event.type); this.fire(event.type); return true; }
   fire(type) { for (const fn of [...(this.listeners.get(type) ?? [])]) fn({ target: this }); }
   setAttribute(name, value) { this.attributes.set(name, value); }
+  hasAttribute(name) { return this.attributes.has(name); }
   getAttribute(name) { return name === "src" ? this.src : this.attributes.get(name) ?? null; }
   removeAttribute(name) { this.attributes.delete(name); }
   getBoundingClientRect() { return this.box; }
@@ -246,6 +291,8 @@ function environment({ reduced = false, covered = false } = {}) {
   doc.hidden = false;
   doc.documentElement = html;
   root.ownerDocument = doc;
+  stage.ownerDocument = doc;
+  doc.createElement = () => ({ decode: () => Promise.reject(new Error("Image unavailable")) });
   const frames = new Map();
   const idle = new Map();
   let sequence = 0;
@@ -427,7 +474,7 @@ test("at 100 % the owner's own picture is the end; the change into ウルトラ 
     env.range.fire("input");
     env.frame();
     assert.equal(env.root.dataset.end, "true");
-    // The stars' chunk cannot load here: the change is made all the same.
+    // The transition preload fails in this environment: the exact still is still selected.
     env.forms[1].fire("click");
     for (let i = 0; i < 5; i++) await new Promise((resolve) => setImmediate(resolve));
     assert.equal(env.root.dataset.form, "ultra");
