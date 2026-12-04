@@ -56,8 +56,13 @@ function Hero({ form, choose }: { form: TeloborosForm; choose: (form: TeloborosF
     if (form === displayed && shownRef.current !== form) {
       shownRef.current = form;
       stars.stop();
+    } else if (form !== displayed && form === leaving && shownRef.current !== form) {
+      // Chosen back while the old picture is still fading out: that <img>
+      // stays mounted and loaded, so no load event will come to show it.
+      show(form);
     }
-  }, [form, displayed, stars]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- `show` reads refs only
+  }, [form, displayed, leaving, stars]);
   // The new form fades in over the old one, which stays under it until then.
   const commit = (key: TeloborosForm, from: TeloborosForm) => {
     if (from !== key) setLeaving(from);

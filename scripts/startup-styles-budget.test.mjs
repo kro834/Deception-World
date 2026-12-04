@@ -214,6 +214,11 @@ function runGlassScript(children, hrefs, { liquid }) {
   const head = {
     insertBefore(node, before) {
       links.splice(before ? links.indexOf(before) : links.length, 0, node);
+      node.parentNode = head;
+    },
+    removeChild(node) {
+      links.splice(links.indexOf(node), 1);
+      node.parentNode = null;
     },
   };
   for (const link of links) link.parentNode = head;
@@ -232,10 +237,16 @@ function runGlassScript(children, hrefs, { liquid }) {
           attributes,
           setAttribute: (name, value) => (attributes[name] = value),
           getAttribute: (name) => (name === "href" ? node.href : attributes[name]),
-          addEventListener: (type, listener) => (listeners[type] = listener),
+          addEventListener: (type, listener) =>
+            type === "error"
+              ? (listeners.error ??= []).push(listener)
+              : (listeners[type] = listener),
           load() {
             node.sheet = {};
             listeners.load?.();
+          },
+          fail() {
+            for (const listener of listeners.error ?? []) listener();
           },
         };
         made.push(node);
@@ -306,4 +317,24 @@ test("the switch links the sheets once and turns the glass on only when all thre
   const source = read("src/lib/button-style.js");
   assert.match(source, /load\(\(\) => \{\s*settled = true;\s*turnOn\(\);/);
   assert.match(source, /if \(wantedButtonStyle !== "liquid"\) return;/);
+});
+
+test("a glass sheet that failed to load is linked again, in its place, by the next switch", () => {
+  const [children] = glassScript("/world");
+  const page = runGlassScript(children, styles("/world"), { liquid: true });
+  assert.equal(page.made.length, 3);
+  page.made[0].load();
+  page.made[2].load();
+  page.made[1].fail();
+  assert.ok(!page.links.includes(page.made[1]), "the failed link leaves");
+  let done = 0;
+  page.load(() => (done += 1));
+  assert.equal(page.made.length, 4);
+  assert.equal(page.made[3].href, GLASS_SHEETS[1]);
+  const order = page.links.map((link) => link.href);
+  const first = order.indexOf(GLASS_SHEETS[0]);
+  assert.deepEqual(order.slice(first, first + 3), GLASS_SHEETS);
+  assert.equal(done, 0);
+  page.made[3].load();
+  assert.equal(done, 1);
 });

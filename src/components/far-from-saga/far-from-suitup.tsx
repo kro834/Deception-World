@@ -134,6 +134,18 @@ function FarFromAssemblyGuide({ runwayRef }: { runwayRef: RefObject<HTMLDivEleme
     });
     return () => observer.disconnect();
   }, [runwayRef]);
+  // The retry button leaves with the error: keep a keyboard reader's focus
+  // in the chapter (the form chosen after the runway), not on the page.
+  const retryFocus = useRef(false);
+  useEffect(() => {
+    if (load === "error" || !retryFocus.current) return;
+    retryFocus.current = false;
+    if (document.activeElement && document.activeElement !== document.body) return;
+    runwayRef.current
+      ?.closest("section")
+      ?.querySelector<HTMLElement>('[role="tab"][aria-selected="true"]')
+      ?.focus({ preventScroll: true });
+  }, [load, runwayRef]);
   const status = assemblyStatus(load, scene.motion);
   // Owner (2026-10-23): no secondary labels. The runway shows its own state
   // (the undersuit while it prepares, the scroll's armour after); the status
@@ -171,7 +183,10 @@ function FarFromAssemblyGuide({ runwayRef }: { runwayRef: RefObject<HTMLDivEleme
         <div className="ffs-assembly-controls">
           <button
             type="button"
-            onClick={() => runwayRef.current?.dispatchEvent(new Event("rexonance:assembly-retry"))}
+            onClick={(event) => {
+              retryFocus.current = document.activeElement === event.currentTarget;
+              runwayRef.current?.dispatchEvent(new Event("rexonance:assembly-retry"));
+            }}
           >
             素材を再読み込み
           </button>

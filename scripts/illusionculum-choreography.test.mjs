@@ -340,3 +340,14 @@ test("failed, static and cancelled entries release the renderer instead of jumpi
     assert.equal(clock.disposed, 1);
   }
 });
+
+test("a frame that throws releases the cover at once through the playback's fail path", async () => {
+  const clock = await mountEntryClock({ ready: "ready" });
+  clock.runway.dispatchEvent = () => {
+    throw new Error("engine frame failed");
+  };
+  clock.step(1000);
+  assert.equal(clock.playback.state, "unavailable");
+  assert.equal(clock.queue.size, 0);
+  clock.cleanup();
+});
