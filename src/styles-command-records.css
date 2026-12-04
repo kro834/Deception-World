@@ -1313,6 +1313,16 @@ html[data-family="library"] body .library-page.library-atelier:not(#p5l#p5l#p5l)
   }
 }
 
+/* Owner (2026-12-03: 「320幅の崩れを直して」): the 資料室 pill keeps clear of the
+   logo. Under 360px one line of DECEPTION WORLD is wider than the room beside
+   the pill and the menu (it ran 62px under the pill on a 320px phone), so the
+   wordmark breaks between its two words there, as the search page's does. */
+@media (max-width: 359px) {
+  html[data-family="library"] body .library-page.library-atelier:not(#p5l#p5l#p5l) > header.library-topbar > a {
+    white-space: normal;
+  }
+}
+
 /* Typesetting: katakana headings sit closer; prose breaks strictly. */
 html[data-family="library"] body .library-page.library-atelier:not(#p5l#p5l#p5l) :is(.library-hub-heading h2, .library-browser-heading h2, #inquiry h2) {
   letter-spacing: 0.02em !important;
