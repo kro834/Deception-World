@@ -1485,3 +1485,23 @@ test("a keyboard go lands focus on the entry it went to", () => {
     /stopAlign\.current\?\.\(\);\s*stopFocus\.current\?\.\(\);\s*\};\s*\}, \[router\]\);/,
   );
 });
+
+test("a roster card's marked name stays above the card's press area", () => {
+  // Final review 2026-12-04, S3: on a wide desktop the card's 4:5 press area
+  // for its file (z-index 3) reaches past the portrait onto the text, and
+  // 天守閣 on シュザ's card took no hover or press.
+  const strip = (css) => css.replace(/\/\*[\s\S]*?\*\//g, "");
+  const areas = strip(read("src/styles-world-annex.css")).match(
+    /\.wa-person \.wa-open::after\s*\{[^}]*\}/g,
+  );
+  assert.ok(areas?.length, "the card's press area");
+  const over = Math.max(...areas.map((rule) => Number(rule.match(/z-index:\s*(\d+)/)?.[1] ?? 0)));
+  assert.ok(over > 0, "the press area is layered");
+  const sheet = strip(read("src/styles-word-portal.css"));
+  const name = sheet.match(/\n\.wp-term:where\(\.wa-person \*\)\s*\{\s*z-index:\s*(\d+);\s*\}/);
+  assert.ok(name, "the roster rule");
+  assert.ok(Number(name[1]) > over, `the name (${name[1]}) is above the press area (${over})`);
+  // Positioned, or the z-index would do nothing; and under the window's layer.
+  assert.match(sheet, /\n\.wp-term\s*\{[^}]*position:\s*relative;/);
+  assert.ok(Number(name[1]) < 2147480000);
+});

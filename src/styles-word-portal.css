@@ -62,6 +62,17 @@
   margin-inline: calc(-1 * var(--wp-pad));
 }
 
+/* A roster card lays the press area for its file over the face
+   (.wa-person .wa-open::after, styles-world-annex.css: a 4:5 box, z-index 3).
+   On a wide desktop the portrait is shorter than that box, so the box reaches
+   onto the card's first lines of text; a marked name there stays above it and
+   takes its own hover and press (final review 2026-12-04, S3: 天守閣 on
+   シュザ's card from 1280 px on). Written from the name, so this sheet's
+   selectors all begin at the portal's own elements. */
+.wp-term:where(.wa-person *) {
+  z-index: 4;
+}
+
 /* The focus ring is drawn on the words, not round the press target's padding
    (the pages' own link rings, the episode page's, the HUD scope's and the
    dossier's (0,5,2), would box the whole 45 px target); none while the name

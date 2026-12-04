@@ -626,6 +626,74 @@ async function phaseA() {
     }
     await context.close();
   }
+
+  // A name takes the press where it is drawn, in the state a reader meets
+  // first (the roster's folds closed): nothing of the page lies over its
+  // words. Final review 2026-12-04, S3: a roster card's press area for its
+  // file (a 4:5 box over the face) reached onto 天守閣 on シュザ's card from
+  // 1280 px on, and the name took no hover or press.
+  for (const [width, height] of [
+    [1440, 900],
+    [1280, 800],
+    [390, 844],
+  ]) {
+    const context = await browser.newContext(
+      width < 900
+        ? { viewport: { width, height }, isMobile: true, hasTouch: true, deviceScaleFactor: 2 }
+        : { viewport: { width, height } },
+    );
+    const page = await context.newPage();
+    for (const path of ["/world", "/world/ep/01", "/world/ep/03"]) {
+      await page.goto(`${base}${path}`);
+      await ready(page);
+      await page.waitForSelector("a.wp-term", { state: "attached", timeout: 30000 });
+      await page.waitForTimeout(600);
+      await check(`A every drawn name takes the press ${path}@${width}`, async () => {
+        const result = await page.evaluate(async () => {
+          const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+          const misses = (node) => {
+            const out = [];
+            const range = document.createRange();
+            range.selectNodeContents(node);
+            for (const r of range.getClientRects()) {
+              if (r.width < 1) continue;
+              for (const f of [0.15, 0.5, 0.85]) {
+                const hit = document.elementFromPoint(r.left + r.width * f, r.top + r.height / 2);
+                if (hit && node.contains(hit)) continue;
+                out.push(
+                  `${node.textContent} under ${hit ? `${hit.tagName.toLowerCase()}.${String(hit.className?.baseVal ?? hit.className).slice(0, 24)}` : "nothing"}`,
+                );
+              }
+            }
+            return out;
+          };
+          const under = [];
+          let names = 0;
+          for (const node of document.querySelectorAll("a.wp-term")) {
+            // Drawn: not in a closed fold (its boxes exist there, unpainted).
+            if (!node.getClientRects().length || node.closest("details:not([open])")) continue;
+            if (node.checkVisibility && !node.checkVisibility({ checkVisibilityCSS: true }))
+              continue;
+            names += 1;
+            node.scrollIntoView({ block: "center", behavior: "instant" });
+            let bad = misses(node);
+            // A reveal or the page's own chrome may still be moving after the
+            // jump: a miss counts only if it stays for a second.
+            for (let n = 0; bad.length && n < 10; n += 1) {
+              await sleep(100);
+              bad = misses(node);
+            }
+            under.push(...bad);
+          }
+          window.scrollTo({ top: 0, behavior: "instant" });
+          return { names, under: [...new Set(under)] };
+        });
+        assert.ok(result.names > 0, "no drawn name");
+        assert.deepEqual(result.under, []);
+      });
+    }
+    await context.close();
+  }
 }
 
 // ---------------------------------------------------------------- helpers
