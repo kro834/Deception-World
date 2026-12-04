@@ -48,6 +48,13 @@ import {
   WORLD_GLOSSARY,
   WORLD_LOCATIONS,
 } from "../src/components/world/world-annex-data.ts";
+import {
+  commitSize,
+  PLATE_AIR,
+  PLATE_INSET,
+  plateRoom,
+  TEXT_INSET,
+} from "../src/lib/word-portal-geometry.ts";
 import { WORD_PORTAL_PROSE_SELECTOR } from "../src/lib/word-portal-return.ts";
 
 const base = process.env.BASE_URL || "http://127.0.0.1:8941";
@@ -2189,7 +2196,13 @@ const plateView = (page) =>
         top: card.top - cy,
         bottom: card.bottom - cy,
         far: Math.hypot(arcX, arcY) + r,
+        arcX,
+        r,
       },
+      scale: k,
+      mode: layer.dataset.wpMode,
+      W: innerWidth,
+      H: innerHeight,
       phase: layer.dataset.wpPhase,
       plain: head.classList.contains("is-plate"),
       all: head.textContent,
@@ -2216,15 +2229,63 @@ function assertPlate(view, key, label) {
       assert.ok(span.px >= 12 - 0.05, `${label}: "${span.text.slice(0, 8)}" at ${span.px.toFixed(1)} px`);
     }
   }
-  const shown = view.spans.filter((span) => span.shown).map((span) => span.text).join("");
+  const spans = view.spans.filter((span) => span.shown);
+  const shown = spans.map((span) => span.text).join("");
   // While no sentence shows, the plate alone is the window's centre; with
   // sentences, the block (the plate's top to the last shown line's bottom) is.
-  const bottom = Math.max(
-    view.card.bottom,
-    ...view.spans.filter((span) => span.shown).map((span) => span.bottom),
+  const bottom = Math.max(view.card.bottom, ...spans.map((span) => span.bottom));
+  const lower = (view.card.top + bottom) / 2;
+  assert.ok(
+    Math.abs(view.card.dx) <= 1,
+    `${label}: the block is ${view.card.dx.toFixed(1)} px off the window's centre across`,
   );
-  const off = Math.max(Math.abs(view.card.dx), Math.abs(view.card.top + bottom) / 2);
-  assert.ok(off <= 1, `${label}: the block is ${off.toFixed(1)} px off the window's centre`);
+  // The one exception (plateFit): a centred block whose plate's corners would
+  // be nearer the rim than PLATE_AIR at the size the window settles at sits
+  // lower, by no more than that air needs, and never until its text is nearer
+  // the rim than its plate. In head px, in the hole of that size: a finger's
+  // window at its commit size (so the full pull is judged there too), a
+  // keyboard's and a desktop's at their own.
+  const head = (px) => px / view.scale;
+  const room =
+    view.mode === "desk"
+      ? head(view.radius)
+      : Math.min(plateRoom("touch", commitSize(view.W, view.H, "touch")), head(view.radius));
+  const centredGap =
+    room -
+    head(
+      Math.hypot(
+        view.card.arcX,
+        Math.max(
+          Math.abs(view.card.top + view.card.r - lower),
+          Math.abs(view.card.bottom - view.card.r - lower),
+        ),
+      ) + view.card.r,
+    );
+  if (!spans.length || centredGap >= PLATE_AIR - 0.5)
+    assert.ok(
+      Math.abs(lower) <= 1,
+      `${label}: the block is ${Math.abs(lower).toFixed(1)} px off the window's centre`,
+    );
+  else {
+    const plateGap = room - head(view.card.far);
+    const textGap = room - head(Math.max(...spans.map((span) => span.far)));
+    // Where the lowering stops short of the air: at the balance, or where the
+    // text would need the room the centred plate had (at the 12 px floor's scale, 0.8).
+    const stop = Math.max(plateGap, centredGap + (TEXT_INSET - PLATE_INSET) / 0.8);
+    assert.ok(lower >= -1, `${label}: the block sits ${(-lower).toFixed(1)} px above the centre`);
+    assert.ok(
+      plateGap <= PLATE_AIR + 1,
+      `${label}: lowered past the plate's air (${plateGap.toFixed(1)} of ${PLATE_AIR} head px)`,
+    );
+    assert.ok(
+      textGap >= plateGap - 1,
+      `${label}: lowered until its text (${textGap.toFixed(1)}) is nearer the rim than its plate (${plateGap.toFixed(1)})`,
+    );
+    assert.ok(
+      plateGap >= PLATE_AIR - 1 || textGap <= stop + 1,
+      `${label}: the plate's corners are ${plateGap.toFixed(1)} head px from the rim (centred ${centredGap.toFixed(1)}), with ${textGap.toFixed(1)} under the text`,
+    );
+  }
   // The plate never leaves the hole (centring can lift it to the rim).
   assert.ok(
     view.card.far <= view.radius - 1,

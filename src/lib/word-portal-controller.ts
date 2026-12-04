@@ -33,6 +33,7 @@ import {
   plateCount,
   plateFit,
   plateFits,
+  plateRoom,
   PLATE_GROW,
   pull,
   RIM_BOX,
@@ -445,20 +446,23 @@ export function createWordPortalController(
       const size = parseFloat(getComputedStyle(text).fontSize);
       const minScale = size > 0 ? MIN_TEXT_PX / size : 0;
       text.removeAttribute("data-wp-round");
+      // The size this window settles at (a finger's: the commit size): there
+      // a plate that would touch the rim gets its air (plateFit).
+      const at = mode === "touch" ? commitAt : currentTarget();
+      const room = plateRoom(mode, at);
       let lines = read();
-      let fit = plateFit(plateCard, lines);
+      let fit = plateFit(plateCard, lines, room, minScale);
       // On a phone the text is set in the round about the old focus; with the
       // block centred, a first line set nearly full width can pass the hole
       // on a narrow phone (《主座》 at 320). Where the window's size holds fewer
       // sentences than the head has, the round is tried a little narrower,
       // once, and kept only if it holds more.
       if (mode !== "desk") {
-        const at = mode === "touch" ? commitAt : currentTarget();
         const most = plateFits(fit, mode, at, minScale);
         if (most < els.length) {
           text.dataset.wpRound = "narrow";
           const narrow = read();
-          const narrowFit = plateFit(plateCard, narrow);
+          const narrowFit = plateFit(plateCard, narrow, room, minScale);
           if (plateFits(narrowFit, mode, at, minScale) > most) {
             lines = narrow;
             fit = narrowFit;
