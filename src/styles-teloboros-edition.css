@@ -2615,3 +2615,90 @@
   .tb-page.tb-page .teloboros-specs tbody td:not([colspan]) { font-size: clamp(9.5px, 3.05vw, 13px); white-space: nowrap; }
   .tb-page.tb-page .teloboros-specs tbody td[data-gauge]:not(:empty) { --px: 6px; padding-inline: 6px; }
 }
+
+/* ---------- The form is not the page's rider's alone (owner, 2026-12-04) ----------
+   After the chapter of the form's stages: the owner's sentence, and the two
+   pictures that came with it, whole (2:3, no crop). Each picture is the link
+   to its rider's file; the rider's name under it is that link's label. No
+   heading of its own, no chapter in the bar, nothing that moves. */
+.tb-page.tb-page .tb-trio {
+  position: relative;
+  padding-block: clamp(8px, 1.6vw, 24px) clamp(52px, 6.8vw, 104px);
+}
+.tb-page.tb-page .tb-trio__layout {
+  display: grid;
+  grid-template-columns: minmax(0, .84fr) minmax(0, 1fr);
+  align-items: center;
+  gap: clamp(22px, 3vw, 40px) clamp(30px, 5.4vw, 88px);
+}
+.tb-page.tb-page .tb-trio__line {
+  margin: 0;
+  color: var(--tbt-text-1);
+  /* The heading step's ceiling; under it the size follows the width, so a
+     320 px phone still holds the sentence on two lines. */
+  font: 800 clamp(20px, 6.4vw, 34px)/1.5 var(--tbt-display);
+  letter-spacing: var(--tbt-track-display);
+  font-synthesis: none;
+  -webkit-font-smoothing: antialiased;
+}
+.tb-page.tb-page .tb-trio__line span { display: inline-block; }
+.tb-page.tb-page .tb-trio__pair {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: clamp(12px, 2.2vw, 30px);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.tb-page.tb-page .tb-trio__rider {
+  display: block;
+  color: var(--tbt-text-1);
+  text-decoration: none;
+  border-radius: clamp(10px, 1.2vw, 16px);
+}
+.tb-page.tb-page .tb-trio__rider:focus-visible { outline: 2px solid var(--tbt-ice); outline-offset: 6px; }
+/* The rim: the stream's colours around the picture (the lens' own rim, no mask). */
+.tb-page.tb-page .tb-trio__art {
+  display: block;
+  padding: 1.5px;
+  border-radius: clamp(10px, 1.2vw, 16px);
+  background: linear-gradient(158deg, #6fcff2, #eafaff 20%, #a58bff 52%, #e03a66 78%, #6fcff2);
+  box-shadow: 0 0 44px -10px rgb(72 150 236 / 46%), 0 26px 44px -30px rgb(0 0 0 / 80%);
+}
+.tb-page.tb-page .tb-trio__art img {
+  display: block;
+  width: 100%;
+  height: auto;
+  aspect-ratio: 2 / 3;
+  border-radius: calc(clamp(10px, 1.2vw, 16px) - 1.5px);
+  background: #02050b;
+  object-fit: cover;
+}
+/* The name as the cover sets it: the series, small, over the rider's name. */
+.tb-page.tb-page .tb-trio__name {
+  display: grid;
+  gap: 2px;
+  padding-top: clamp(10px, 1.2vw, 16px);
+}
+.tb-page.tb-page .tb-trio__name span {
+  color: var(--tbt-text-3);
+  font: 700 clamp(10.5px, .3vw + 9.6px, 13px)/1.4 var(--tbt-gothic);
+  letter-spacing: .14em;
+}
+.tb-page.tb-page .tb-trio__name b {
+  color: var(--tbt-text-1);
+  font: 800 clamp(17px, 1vw + 13.6px, 28px)/1.3 var(--tbt-display);
+  letter-spacing: var(--tbt-track-display);
+  font-synthesis: none;
+  white-space: nowrap;
+}
+.tb-page.tb-page .tb-trio__name i { color: var(--tbt-gold); font: 400 .72em/1 var(--tbt-gothic); }
+@media (hover: hover) and (pointer: fine) {
+  .tb-page.tb-page .tb-trio__rider:hover .tb-trio__name b { color: var(--tbt-ice); }
+}
+@media (max-width: 860px) {
+  .tb-page.tb-page .tb-trio__layout { grid-template-columns: minmax(0, 1fr); }
+}
+@media (forced-colors: active) {
+  .tb-page.tb-page .tb-trio__art { background: CanvasText; box-shadow: none; }
+}

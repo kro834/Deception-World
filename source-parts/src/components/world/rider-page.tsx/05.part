@@ -1,3 +1,6 @@
+        <figure className="rider-archive-civilian">
+          <div className="rider-archive-civilian-visual">
+            <img
               src={rider.civilianImg}
               srcSet={
                 rider.id === "over-zeztz"
@@ -268,6 +271,15 @@
               </GuardedLink>
             </div>
           </article>
+          {sQuasar ? <SQuasarCard entry={sQuasar} /> : null}
+        </section>
+      ) : sQuasar ? (
+        <section
+          className="rider-special-site"
+          id="special-site"
+          aria-labelledby="rider-s-quasar-title"
+        >
+          <SQuasarCard entry={sQuasar} />
         </section>
       ) : null}
       {rider.partner && partnerForms.length ? (

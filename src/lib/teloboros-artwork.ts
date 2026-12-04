@@ -21,3 +21,28 @@ export const TELOBOROS_FORMS = {
     sprint: "0.00003",
   },
 } as const;
+
+// The form is not the page's rider's alone (owner, 2026-12-04): the owner's
+// own sentence, and the two pictures that came with it
+// (scripts/build-teloboros-trio.mjs). The names are the riders' existing
+// names. Nothing of the page's record belongs to these two.
+export const TELOBOROS_TRIO_LINE = "レルムとサイファーもエスクエーサーになれる。";
+export const TELOBOROS_TRIO_SIZE = { width: 1024, height: 1536 } as const;
+export const TELOBOROS_TRIO = [
+  {
+    id: "realm",
+    name: "仮面ライダーレルム",
+    to: "/riders/realm",
+    portrait: base + "realm-s-quasar.webp",
+    srcSet: base + "realm-s-quasar-640.webp 640w, " + base + "realm-s-quasar.webp 1024w",
+    alt: "紺と銀の装甲に金の縁、反った角の上に光輪を浮かべ、マントを広げたレルム",
+  },
+  {
+    id: "cipher",
+    name: "仮面ライダーサイファー",
+    to: "/riders/cipher",
+    portrait: base + "cipher-s-quasar.webp",
+    srcSet: base + "cipher-s-quasar-640.webp 640w, " + base + "cipher-s-quasar.webp 1024w",
+    alt: "紺と白の装甲に金の縁、額に目を持ち、両肩の後ろに大きな円筒を構えたサイファー",
+  },
+] as const;

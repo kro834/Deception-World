@@ -1,8 +1,14 @@
 import { useEffect, useRef, type CSSProperties } from "react";
 import { GuardedLink } from "@/components/load-gate";
-import { FINAL_STAGE_ENTER_ASSETS } from "@/lib/asset-loader";
+import { FINAL_STAGE_ENTER_ASSETS, TELOBOROS_SAGA_ENTER_ASSETS } from "@/lib/asset-loader";
 import { dossierImage } from "@/lib/dossier-images";
 import { REXONANCE_CALLS } from "@/lib/rexonance-calls";
+import {
+  TELOBOROS_FORMS,
+  TELOBOROS_TRIO,
+  TELOBOROS_TRIO_LINE,
+  TELOBOROS_TRIO_SIZE,
+} from "@/lib/teloboros-artwork";
 import {
   rexonanceEntries,
   rexonanceEntryHeading,
@@ -415,3 +421,9 @@ export const RIDER_DOSSIERS: RiderDossier[] = [
         ],
       },
       {
+        no: "02",
+        kicker: "人物と判断基準",
+        title: "軽口を絶やさず、共存できるかを見極める。",
+        body: [
+          "明るく親しみやすく、冗談や軽口で場を動かす一方、意思と理性を不可逆的に失った災害は、過去の善性にかかわらず排除する。外見や出自に惑わされず、共存できるかどうかで判断する。",
+        ],

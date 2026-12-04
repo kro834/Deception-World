@@ -899,6 +899,9 @@ export const SEARCH_DOCUMENTS: readonly SearchCatalogueDocument[] = [
       "TELOBOROS",
       "テロボロスビット",
       "ファイナルスピード",
+      // The form is these two riders' to take too (owner, 2026-12-04).
+      "レルム",
+      "サイファー",
     ],
     aliases: ["rexonance saga s-quasar", "レクソナンスサーガ　エスクエーサー", "teloboros saga", "テロボロスサーガ", "テロボロス"],
     to: "/rexonance-saga-s-quasar",

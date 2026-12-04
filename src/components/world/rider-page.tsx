@@ -1,8 +1,14 @@
 import { useEffect, useRef, type CSSProperties } from "react";
 import { GuardedLink } from "@/components/load-gate";
-import { FINAL_STAGE_ENTER_ASSETS } from "@/lib/asset-loader";
+import { FINAL_STAGE_ENTER_ASSETS, TELOBOROS_SAGA_ENTER_ASSETS } from "@/lib/asset-loader";
 import { dossierImage } from "@/lib/dossier-images";
 import { REXONANCE_CALLS } from "@/lib/rexonance-calls";
+import {
+  TELOBOROS_FORMS,
+  TELOBOROS_TRIO,
+  TELOBOROS_TRIO_LINE,
+  TELOBOROS_TRIO_SIZE,
+} from "@/lib/teloboros-artwork";
 import {
   rexonanceEntries,
   rexonanceEntryHeading,
@@ -1515,6 +1521,50 @@ export const RIDER_DOSSIERS: RiderDossier[] = [
   },
 ];
 
+// The form this rider can take too (owner, 2026-12-04): the rider's own
+// picture leads to the form's page. One card, the same on both files, in the
+// special-site card's markup; it sits in #special-site, the part the file's
+// orbit already knows. The title is the form's name alone.
+type SQuasarEntry = (typeof TELOBOROS_TRIO)[number];
+function SQuasarCard({ entry }: { entry: SQuasarEntry }) {
+  return (
+    <article className="rider-special-site-card rider-s-quasar-card">
+      <div className="rider-special-site-visual">
+        <img
+          src={entry.portrait}
+          srcSet={entry.srcSet}
+          sizes="(min-width: 1100px) 520px, 100vw"
+          alt={entry.alt}
+          style={{ objectPosition: "50% 0%" }}
+          width={TELOBOROS_TRIO_SIZE.width}
+          height={TELOBOROS_TRIO_SIZE.height}
+          loading="lazy"
+          decoding="async"
+          fetchPriority="low"
+        />
+      </div>
+      <div className="rider-special-site-copy">
+        <h2 id="rider-s-quasar-title">
+          <b>
+            <DisplayName value="エスクエーサー" />
+          </b>
+        </h2>
+        <q>{TELOBOROS_TRIO_LINE}</q>
+        <GuardedLink
+          to="/rexonance-saga-s-quasar"
+          hash="top"
+          assets={TELOBOROS_SAGA_ENTER_ASSETS}
+          className="rider-special-site-link"
+          aria-label={`${TELOBOROS_FORMS.max.name}の特設サイトを開く`}
+        >
+          <span>特設サイトへ</span>
+          <i aria-hidden="true">↗</i>
+        </GuardedLink>
+      </div>
+    </article>
+  );
+}
+
 export function RiderPage({ id }: { id: string }) {
   useWorldMode();
   const rider = RIDER_DOSSIERS.find((r) => r.id === id) ?? RIDER_DOSSIERS[0];
@@ -1568,6 +1618,7 @@ export function RiderPage({ id }: { id: string }) {
             : primaryForm
               ? [primaryForm]
               : [];
+  const sQuasar = TELOBOROS_TRIO.find((entry) => entry.id === rider.id);
   const samePickupName =
     pickupForms.length > 1 &&
     pickupForms.every(
@@ -1936,6 +1987,15 @@ export function RiderPage({ id }: { id: string }) {
               </GuardedLink>
             </div>
           </article>
+          {sQuasar ? <SQuasarCard entry={sQuasar} /> : null}
+        </section>
+      ) : sQuasar ? (
+        <section
+          className="rider-special-site"
+          id="special-site"
+          aria-labelledby="rider-s-quasar-title"
+        >
+          <SQuasarCard entry={sQuasar} />
         </section>
       ) : null}
       {rider.partner && partnerForms.length ? (

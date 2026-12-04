@@ -1,35 +1,5 @@
           },
           {
-            name: "ストリーム",
-            group: "テクノロム（文明技術）",
-            tone: "#3f8cff",
-            body: "カスタムアーマーに水を吸収・貯蔵し、高水圧のレーザーや弾丸として射出するほか、優れた防水機能を発揮する。また、カスタムゲイムラインを風力へ変換することで、周囲の空気を軽度に操作することも可能。",
-          },
-          {
-            name: "マシーナリー",
-            group: "テクノロム（文明技術）",
-            tone: "#3f8cff",
-            body: "手甲およびドローンから複数のワイヤーを射出し、対象や周囲の構造物に接続する。ワイヤーを高速で巻き取ることで、対象への急速接近や立体的な高速移動を可能にするほか、敵に巻き付けて拘束することもできる。また、カスタムゲイムによって構築されたナノマシンを用いて、クロウアーム型追加武装「カスタムクロウ」を生成し、鋭い爪を備えた機械腕による攻撃や捕縛を可能にする。さらに、前腕部・両肩部・大腿部に搭載された発射機構から追尾式小型ミサイルやフレアを射出し、遠距離攻撃や敵の追尾・誘導への対抗を行う。",
-          },
-          {
-            name: "プロジェクション",
-            group: "テクノロム（文明技術）",
-            tone: "#3f8cff",
-            body: "カスタムアーマーの両肩から小型ドローンを展開し、実体を持たない仮想投影体「ダミープロジェクター」を生成する。オーバーゼッツ カスタムの姿を投影することで敵の視覚を欺き、位置や攻撃対象を錯乱させる。さらに、展開した小型ドローンにはワイヤーおよび小型ミサイルの発射機能も備わっており、投影による撹乱と並行して、敵への急速接近や遠距離攻撃を行うことが可能。",
-          },
-          {
-            name: "リカバリー",
-            group: "エスプリム（精神力）",
-            tone: "#35d46a",
-            body: "ナノマシンを含有したミスト「RM77」をカスタムアームから射出し、武器や建造物、装甲の損傷を修復する。さらに、生物の傷を治癒することも可能。",
-          },
-          {
-            name: "バリア",
-            group: "エスプリム（精神力）",
-            tone: "#35d46a",
-            body: "追加武装「エクスディフェンダー」を構築・生成し、10基の盾を自身を取り囲むように展開する。あらゆる方向からの攻撃を防ぐ強固な防御障壁を形成し、外部からの脅威から自身や周囲の対象を守る。",
-          },
-          {
             name: "ワンダー",
             group: "パラダイム（次元操作）",
             tone: "#a45cff",
@@ -264,6 +234,50 @@
   },
 ];
 
+// The form this rider can take too (owner, 2026-12-04): the rider's own
+// picture leads to the form's page. One card, the same on both files, in the
+// special-site card's markup; it sits in #special-site, the part the file's
+// orbit already knows. The title is the form's name alone.
+type SQuasarEntry = (typeof TELOBOROS_TRIO)[number];
+function SQuasarCard({ entry }: { entry: SQuasarEntry }) {
+  return (
+    <article className="rider-special-site-card rider-s-quasar-card">
+      <div className="rider-special-site-visual">
+        <img
+          src={entry.portrait}
+          srcSet={entry.srcSet}
+          sizes="(min-width: 1100px) 520px, 100vw"
+          alt={entry.alt}
+          style={{ objectPosition: "50% 0%" }}
+          width={TELOBOROS_TRIO_SIZE.width}
+          height={TELOBOROS_TRIO_SIZE.height}
+          loading="lazy"
+          decoding="async"
+          fetchPriority="low"
+        />
+      </div>
+      <div className="rider-special-site-copy">
+        <h2 id="rider-s-quasar-title">
+          <b>
+            <DisplayName value="エスクエーサー" />
+          </b>
+        </h2>
+        <q>{TELOBOROS_TRIO_LINE}</q>
+        <GuardedLink
+          to="/rexonance-saga-s-quasar"
+          hash="top"
+          assets={TELOBOROS_SAGA_ENTER_ASSETS}
+          className="rider-special-site-link"
+          aria-label={`${TELOBOROS_FORMS.max.name}の特設サイトを開く`}
+        >
+          <span>特設サイトへ</span>
+          <i aria-hidden="true">↗</i>
+        </GuardedLink>
+      </div>
+    </article>
+  );
+}
+
 export function RiderPage({ id }: { id: string }) {
   useWorldMode();
   const rider = RIDER_DOSSIERS.find((r) => r.id === id) ?? RIDER_DOSSIERS[0];
@@ -317,6 +331,7 @@ export function RiderPage({ id }: { id: string }) {
             : primaryForm
               ? [primaryForm]
               : [];
+  const sQuasar = TELOBOROS_TRIO.find((entry) => entry.id === rider.id);
   const samePickupName =
     pickupForms.length > 1 &&
     pickupForms.every(
@@ -412,6 +427,3 @@ export function RiderPage({ id }: { id: string }) {
         id="identity-records"
         aria-label={rider.partner ? "変身前記録と相棒記録" : "変身前記録"}
       >
-        <figure className="rider-archive-civilian">
-          <div className="rider-archive-civilian-visual">
-            <img

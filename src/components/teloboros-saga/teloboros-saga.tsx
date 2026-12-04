@@ -15,6 +15,7 @@ import { TeloborosAssembly } from "./teloboros-assembly";
 import { TeloborosArchive, TeloborosSpecs } from "./teloboros-archive";
 import { TeloborosFinishers } from "./teloboros-finishers";
 import { TeloborosForms } from "./teloboros-forms";
+import { TeloborosTrio } from "./teloboros-trio";
 import { QuasarDisk, QuasarLimb } from "./teloboros-quasar";
 import { OVERVIEW, OVERVIEW_HEADING, TELOBOROS_NAMES, TRANSFORMATION_CALL } from "./teloboros-record";
 
@@ -213,6 +214,7 @@ export function TeloborosSaga() {
       </div>
       <TeloborosAssembly form={form} onFormChange={setForm} />
       <TeloborosForms form={form} onFormChange={setForm} />
+      <TeloborosTrio />
       <div className="tb-instrument-band">
         <QuasarLimb dip="down" tone="line" />
         <TeloborosSpecs form={form} />
