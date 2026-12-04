@@ -891,6 +891,13 @@
     font-size: clamp(32px, 22cqi, 60px);
     letter-spacing: .028em;
   }
+  /* The record's chapter index (main 9edf3ea4) is a third child of this
+     two-column grid. Left to auto-placement it took the reading column and
+     pushed the chapters into the 0.29fr column (182px at 1440). The index stays
+     under the heading; the chapters keep the reading column, beside both. */
+  .tb-page.tb-page .teloboros-archive > .teloboros-archive__header { grid-column: 1; grid-row: 1; }
+  .tb-page.tb-page .teloboros-archive > .teloboros-archive__index { grid-column: 1; grid-row: 2; margin-inline: 0; }
+  .tb-page.tb-page .teloboros-archive > .teloboros-archive__chapters { grid-column: 2; grid-row: 1 / span 2; }
 }
 @media (prefers-reduced-motion: no-preference) {
   html:not([data-world-effects="economy"]) .tb-page.tb-page :is(.teloboros-archive__chapter, .tb-overview details)[open] > :not(summary) {
