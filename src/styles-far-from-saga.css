@@ -170,11 +170,15 @@ html:has(.rxs-page.ffs-page) {
   scroll-behavior: auto;
 }
 
+/* The bar's height before its observer measures it: 77px, and 65px
+   wherever the stage shell's lane is 64px (760px and below; at 681-760px
+   the 77px reserve dropped the hero 12px once the bar was measured). The
+   bar holds the safe area at every width. */
 .rxs-page.rxs-page.ffs-page {
-  --rxs-local-nav-reserve: 77px;
+  --rxs-local-nav-reserve: calc(77px + env(safe-area-inset-top, 0px));
 }
 
-@media (max-width: 680px) {
+@media (max-width: 760px) {
   .rxs-page.rxs-page.ffs-page {
     --rxs-local-nav-reserve: calc(65px + env(safe-area-inset-top, 0px));
   }

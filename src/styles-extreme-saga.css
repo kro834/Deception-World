@@ -8,8 +8,9 @@
 /* The bar's height is reserved before the page measures it (the measure
    still follows text zoom and unusual safe areas), so the hero does not
    drop under the bar after the first paint: 77px with the links in the
-   bar, 65px on the one-row tablet bar, 97px with the phone's chapter row
-   under the brand (styles-extreme-editorial.css). */
+   bar, 65px on the one-row tablet and phone bars. The phone's chapter row
+   under the brand (97px) became the one 64px row on 2026-12-03, and the
+   reserve kept for it lifted the hero 32px once the bar was measured. */
 .rxs-page.rxs-page.exs-page {
   --rxs-local-nav-reserve: calc(77px + env(safe-area-inset-top, 0px));
 }
@@ -17,12 +18,6 @@
 @media (max-width: 760px) {
   .rxs-page.rxs-page.exs-page {
     --rxs-local-nav-reserve: calc(65px + env(safe-area-inset-top, 0px));
-  }
-}
-
-@media (max-width: 680px) {
-  .rxs-page.rxs-page.exs-page {
-    --rxs-local-nav-reserve: calc(97px + env(safe-area-inset-top, 0px));
   }
 }
 
@@ -551,6 +546,17 @@
     min-height: 64px;
     height: auto;
     padding-block: 8px;
+  }
+}
+
+/* The safe area once: above the phone row the stage shell's lane
+   (styles-stage-shell.css) pads it, and the bar's own padding
+   (styles-extreme-editorial.css) added it again, so under a top inset the
+   bar stood one inset taller than its reserve and the hero dropped by that
+   much after the first paint. */
+@media (min-width: 681px) {
+  html[data-family="special"] body #top.rxs-page.exs-page:not(#p4a):not(#p4b):not(#p4c) > header.rxs-local-nav {
+    padding-top: 0;
   }
 }
 

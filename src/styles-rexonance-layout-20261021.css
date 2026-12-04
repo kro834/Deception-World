@@ -1462,9 +1462,22 @@ html[data-family="special"]
   }
 }
 
-@media (max-width: 700px) {
+/* The bar is 65px wherever the stage shell's lane is 64px (760px and
+   below); at 701-760px the 77px reserve dropped the hero 12px once the bar
+   was measured. */
+@media (max-width: 760px) {
   html[data-family="special"] body .rxs-page.rxs-page.rxs-page.rxs-rexonance-page {
     --rxs-local-nav-reserve: calc(65px + env(safe-area-inset-top, 0px));
+  }
+}
+
+/* The safe area once: the stage shell's lane (styles-stage-shell.css) pads
+   it, and the phone bar's own padding (styles-rexonance-saga.css) added it
+   again, so under a top inset the bar stood one inset taller than its
+   reserve and the hero dropped by that much after the first paint. */
+@media (max-width: 680px) {
+  html[data-family="special"] body .rxs-page.rxs-page.rxs-page.rxs-rexonance-page > header.rxs-local-nav {
+    padding-top: 0;
   }
 }
 
