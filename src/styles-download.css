@@ -49,11 +49,9 @@
   position: relative;
   isolation: isolate;
   box-sizing: border-box;
-  /* body is the site's overflow lock: the page is its own scroller. */
-  height: 100dvh;
-  min-height: 0;
-  overflow-y: auto;
-  overscroll-behavior: contain;
+  /* The document scrolls (below): the poster fills the screen and the
+     page's comments follow it. */
+  min-height: 100svh;
   display: grid;
   grid-template-columns: min(100%, 460px);
   grid-template-rows: var(--dl-art) repeat(8, auto);
@@ -76,6 +74,24 @@
 html:has(main.export-page),
 body:has(main.export-page) {
   background-color: #04080f;
+}
+
+/* The document scrolls here, as on the long-form pages. The page was its
+   own scroller under the site's body lock (styles.css), so the comments
+   that follow it (page:download) sat below the locked screen and could not
+   be scrolled to. The loading and rail locks keep theirs. The comments
+   paint over the poster's fixed ground, not under it. */
+html:not([data-loading]):not([data-rail-lock]) body:has(main.export-page) {
+  height: auto;
+  min-height: 100%;
+  overflow-x: clip;
+  overflow-y: auto;
+  overscroll-behavior-y: auto;
+  touch-action: pan-y pinch-zoom;
+}
+
+body:has(main.export-page) > .site-discussion {
+  isolation: isolate;
 }
 
 /* Fixed grid ground: out of flow, so it is not a grid item. */
