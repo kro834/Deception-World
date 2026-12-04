@@ -778,10 +778,17 @@ html[data-world-effects="economy"] .wp-head [data-wp-block] {
   outline-offset: 3px;
 }
 
+/* Its entrance plays once, when it first appears on the record. Where the
+   form archive's frame moves a control under it, it glides to its new spot
+   (transform only) the way the zeus button glides onto an edge
+   (styles-chrome-elevation.css: translate 0.22s, the same curve); reduced
+   motion and the economy tier move it at once. */
 @media (prefers-reduced-motion: no-preference) {
   html:not([data-world-effects="economy"]) .wp-return {
     animation: ring-pop-in 0.7s var(--ring-spring-bounce, cubic-bezier(0.3, 1.6, 0.42, 1)) both;
-    transition: opacity 0.2s ease;
+    transition:
+      opacity 0.2s ease,
+      translate 0.22s cubic-bezier(0.16, 1, 0.32, 1);
   }
 }
 

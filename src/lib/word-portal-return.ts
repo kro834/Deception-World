@@ -424,8 +424,7 @@ export function wordPortalLowestClear(
 ): number | null {
   const right = left + width;
   const near = avoid.filter((box) => box.left - gap < right && box.right + gap > left);
-  const clear = (at: number) =>
-    !near.some((box) => box.top - gap < at + height && box.bottom + gap > at);
+  const clear = (at: number) => wordPortalClearAt(left, at, width, height, near, gap);
   // The ring rests either where it is or with its foot just above a box.
   const spots = [top, ...near.map((box) => box.top - gap - height)]
     .filter((at) => at <= top && at >= floor)
@@ -433,19 +432,44 @@ export function wordPortalLowestClear(
   return spots.find(clear) ?? null;
 }
 
+/** True where a box `width` by `height` at `left`, `at` keeps `gap` off every box. Pure. */
+export function wordPortalClearAt(
+  left: number,
+  at: number,
+  width: number,
+  height: number,
+  avoid: readonly WordPortalBox[],
+  gap: number,
+): boolean {
+  return !avoid.some(
+    (box) =>
+      box.left - gap < left + width &&
+      box.right + gap > left &&
+      box.top - gap < at + height &&
+      box.bottom + gap > at,
+  );
+}
+
+/** A spot the ring holds while no box comes this close (review 2026-12-04:
+ * it re-placed, and replayed its entrance, on every report). */
+const HOLD_GAP = 2;
+
 /** The page's own controls a ring could hide (pressable where they are drawn). */
 const PAGE_CONTROLS =
   "button, a[href], input, select, textarea, summary, [role='button'], [role='tab']";
 
 /**
- * How far the corner ring rises on the form archive: 0 where its corner is
- * clear (or where no spot is), else up to the lowest clear spot above it.
- * `reported` are the frame's boxes in its own viewport. One read, at rest.
+ * How far the corner ring rises on the form archive. It keeps its `current`
+ * rise while no reported box or page control comes within 2 px of it; else
+ * it takes the lowest clear spot from the corner up (8 px clear), or the
+ * corner where no spot is. `reported` are the frame's boxes in its own
+ * viewport. One read, at rest.
  */
 export function wordPortalArchiveLift(
   ring: HTMLElement,
   frame: HTMLIFrameElement,
   reported: readonly WordPortalBox[],
+  current = 0,
 ): number {
   const bar = document.querySelector(".form-archive-page .form-archive-toolbar");
   if (!bar) return 0;
@@ -485,6 +509,9 @@ export function wordPortalArchiveLift(
       .find((element) => element !== ring && !ring.contains(element));
     if (hit && (hit === control || control.contains(hit))) avoid.push(r);
   }
+  const held = top - current;
+  if (held >= floor && wordPortalClearAt(left, held, width, height, avoid, HOLD_GAP))
+    return current;
   const spot = wordPortalLowestClear(left, top, width, height, floor, avoid);
   return spot === null ? 0 : top - spot;
 }

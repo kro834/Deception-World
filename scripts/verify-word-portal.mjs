@@ -2698,6 +2698,16 @@ async function phaseF() {
         window.addEventListener("message", (event) => {
           if (event.data?.type === "deception-world:frame-avoid") window.__wpFrameReports.push(event.data);
         });
+        // The ring's entrances (behaviour review 2026-12-04, finding 1).
+        window.__wpEntrances = 0;
+        document.addEventListener(
+          "animationstart",
+          (event) => {
+            if (event.animationName === "ring-pop-in" && event.target.classList?.contains("wp-return"))
+              window.__wpEntrances += 1;
+          },
+          true,
+        );
       });
       try {
         const p = await narrow.newPage();
@@ -2809,6 +2819,22 @@ async function phaseF() {
         );
         assert.deepEqual(inFrame, [], `F3 ${w}: the ring covers an archive control in the frame: ${inFrame.join(", ")}`);
         await shot(p, `${w}-arrived-form`);
+        if (w === 375) {
+          // A reader scrolls the archive with pauses: the ring's entrance
+          // played once, on arrival; it moves only where a control came
+          // under it, and at rest it is on no reported box.
+          const frameNow = await (await frameEl.elementHandle()).contentFrame();
+          const lifts = [];
+          for (const dy of [250, 250, 250, -750]) {
+            await frameNow.evaluate((dy) => window.scrollBy({ top: dy, behavior: "smooth" }), dy);
+            await p.waitForTimeout(1600);
+            lifts.push(await p.evaluate(() => document.querySelector(".wp-return").style.translate || "0"));
+          }
+          const entrances = await p.evaluate(() => window.__wpEntrances);
+          console.log(`F3 ${w}×${h} reading: ${entrances} entrance(s); lifts ${lifts.join(" → ")}`);
+          assert.equal(entrances, 1, `F3 ${w}: the ring's entrance played ${entrances} times`);
+          assertRests(await rests(`F3 ${w} after a read with pauses`));
+        }
         // 「フォームを選択」 brought to the corner's height, where the ring sat.
         const select = (f) =>
           f.evaluate(() => {

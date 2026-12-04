@@ -330,7 +330,7 @@ test("on the form archive the corner ring dims over the frame and keeps off what
   const host = read("src/components/portal/word-portal-host.tsx");
   const reader = host.slice(
     host.indexOf("let asked = false;"),
-    host.indexOf("const placed = useRef(lift)"),
+    host.indexOf("// In the corner the ring can rest over the record's words"),
   );
   assert.match(reader, /event\.source !== frame\.contentWindow/);
   assert.match(reader, /window\.removeEventListener\("message", onReport\);/);
@@ -1146,4 +1146,43 @@ test("b6: the dossiers render through WordPortalText with their own top bar's la
   assert.match(dante, /wordPortalDossierFrom\("\/characters\/dante", "ダンテ／ヴァルグの資料"\)/);
   // /riders/* (one shared renderer, read by idea 5's generator) is not a host.
   assert.doesNotMatch(read("src/components/world/rider-page.tsx"), /WordPortal/);
+});
+
+test("the archive's corner ring holds its place, and a move is a glide, not an entrance", async () => {
+  // Behaviour review 2026-12-04, finding 1: it re-placed on every report and
+  // replayed its entrance each time.
+  const { wordPortalClearAt } = await import("../src/lib/word-portal-return.ts");
+  const box = (left, top, right, bottom) => ({ left, top, right, bottom });
+  // A 56 px ring at x 12, y 700: a box 3 px below its foot leaves it be; 1 px does not.
+  assert.equal(wordPortalClearAt(12, 700, 56, 56, [box(20, 759, 90, 780)], 2), true);
+  assert.equal(wordPortalClearAt(12, 700, 56, 56, [box(20, 757, 90, 780)], 2), false);
+  assert.equal(wordPortalClearAt(12, 700, 56, 56, [box(80, 700, 200, 756)], 2), true);
+  const ring = read("src/lib/word-portal-return.ts");
+  assert.match(ring, /const HOLD_GAP = 2;/);
+  assert.match(
+    ring,
+    /const held = top - current;\s*if \(held >= floor && wordPortalClearAt\(left, held, width, height, avoid, HOLD_GAP\)\)\s*return current;/,
+  );
+  const host = read("src/components/portal/word-portal-host.tsx");
+  assert.match(host, /wordPortalArchiveLift\(el, frame, reported, lifted\.current\)/);
+  // The dock's second request follows a change of the reported boxes, not a move.
+  assert.match(host, /const changed = boxes !== lastBoxes;/);
+  // The entrance is never replayed from script.
+  assert.doesNotMatch(host, /ring-pop-in|getAnimations\(\)[\s\S]{0,80}\.play\(\)/);
+  // The glide: translate only, in the full-motion block, the zeus button's glide.
+  const sheet = read("src/styles-word-portal.css");
+  const motion =
+    /@media \(prefers-reduced-motion: no-preference\) \{\s*html:not\(\[data-world-effects="economy"\]\) \.wp-return \{([^}]*)\}/.exec(
+      sheet,
+    )?.[1];
+  assert.ok(motion?.includes("translate 0.22s cubic-bezier(0.16, 1, 0.32, 1)"), "the ring's glide");
+  assert.match(
+    read("src/styles-chrome-elevation.css"),
+    /\.zeus-button\[data-relocating="true"\] \{\s*transition: translate 0\.22s cubic-bezier\(0\.16, 1, 0\.32, 1\);/,
+  );
+  assert.equal(
+    sheet.match(/\.wp-return[^{]*\{[^}]*translate [\d.]+s/g)?.length,
+    1,
+    "no glide outside that block",
+  );
 });

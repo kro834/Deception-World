@@ -228,6 +228,7 @@ function WordPortalReturn({
   const [seat, setSeat] = useState<WordPortalSeat | null | undefined>(undefined);
   /** In the form archive's corner: how far it rises off the frame's controls. */
   const [lift, setLift] = useState(0);
+  const lifted = useRef(0);
   const ring = useRef<HTMLButtonElement>(null);
   useEffect(() => {
     if (!shown) {
@@ -302,15 +303,15 @@ function WordPortalReturn({
     const el = shown && seat === null ? ring.current : null;
     const page = el?.ownerDocument.querySelector<HTMLElement>("main.form-archive-page");
     if (!el || !page) {
+      lifted.current = 0;
       setLift(0);
       return;
     }
     const frameNow = () => document.querySelector<HTMLIFrameElement>(WORD_PORTAL_ARCHIVE_FRAME);
     // The next report answers the ring's own request (it asks no further).
     let asked = false;
-    // One pending request after a report that moved the ring or the words.
+    // One pending request after a report whose words or controls changed.
     let settle = 0;
-    let lastLift: number | null = null;
     let lastBoxes = "";
     const ask = () => {
       asked = true;
@@ -326,13 +327,18 @@ function WordPortalReturn({
       window.clearTimeout(settle);
       settle = 0;
       if (el.matches(":active")) return;
-      const next = Math.round(wordPortalArchiveLift(el, frame, reported));
-      setLift((now) => (Math.abs(now - next) < 2 ? now : next));
+      // It holds its place while that stays clear; it moves only when a
+      // report puts a box under it.
+      const next = Math.round(wordPortalArchiveLift(el, frame, reported, lifted.current));
+      if (Math.abs(next - lifted.current) >= 2) {
+        lifted.current = next;
+        setLift(next);
+      }
       // The frame's words moved under it (or the frame arrived): read again.
       setOverWords(wordPortalOverWords(el));
       const boxes = JSON.stringify(reported);
-      const changed = lastLift === null || Math.abs(lastLift - next) >= 2 || boxes !== lastBoxes;
-      lastLift = next;
+      // A ring that holds still must still learn where the dock comes to rest.
+      const changed = boxes !== lastBoxes;
       lastBoxes = boxes;
       // The frame reports once a jump has settled, but its bottom dock is
       // still sliding in then (the archive's own entrance, after the jump
@@ -352,18 +358,6 @@ function WordPortalReturn({
       window.removeEventListener("resize", ask);
     };
   }, [shown, seat]);
-  // A move between places is the ring's own entrance at the new one, as when
-  // it takes another seat (transform and opacity; none under reduced motion
-  // or the economy tier, where it moves at once). Not over one still playing.
-  const placed = useRef(lift);
-  useLayoutEffect(() => {
-    if (placed.current === lift) return;
-    placed.current = lift;
-    const pop = ring.current
-      ?.getAnimations()
-      .find((animation) => (animation as CSSAnimation).animationName === "ring-pop-in");
-    if (pop && pop.playState === "finished") pop.play();
-  }, [lift]);
   // In the corner the ring can rest over the record's words: it dims there, as
   // the zeus button does (owner 2026-11-26). Read at rest only: when it takes
   // the corner (or steps above a dock) and again once the record has settled
