@@ -260,7 +260,7 @@ function mount(initial = {}, savedState = {}) {
       if (name === "@/lib/record-return-state")
         return { captureRecordReturn: (value) => captures.push(value), recordReturnCardId: cardId };
       if (name === "./library-store")
-        return { useLibraryStore: () => store, toggleBookmark: (id) => toggles.push(id) };
+        return { useLibraryStore: () => store, setBookmark: (id) => toggles.push(id) };
       if (name === "./library-hub") return { LibraryHub: Symbol("Hub") };
       if (name === "./library-inquiry") return { LibraryInquiry: Symbol("Inquiry") };
       if (name === "./record-art") return { RecordArtFrame: Symbol("Art") };
@@ -795,4 +795,42 @@ test("library navigation preserves guide and hash while canonicalizing filter wr
     { q: "サーガ", kind: "person", scope: "saved", guide: "forms" },
   );
   assert.equal(calls[1].hash, true);
+});
+
+test("full-text departure waits for pending shelf query; modifier clicks stay native", async () => {
+  const h = mount({ guide: undefined });
+  h.input("シエル");
+  const wrapper = nodes(
+    h.tree(),
+    (n) =>
+      n.type === "span" &&
+      n.props?.onClickCapture &&
+      nodes(n, (x) => x.props?.to === "/search").length,
+  )[0];
+  const link = { focus() {} };
+  let prevented = 0;
+  const event = {
+    button: 0,
+    detail: 1,
+    target: { closest: () => link },
+    currentTarget: { contains: () => true },
+    preventDefault: () => prevented++,
+    stopPropagation() {},
+  };
+  wrapper.props.onClickCapture({ ...event, ctrlKey: true });
+  assert.equal(prevented, 0);
+  assert.equal(h.writes.length, 0);
+  let resolve;
+  h.holdWrites(
+    new Promise((done) => {
+      resolve = done;
+    }),
+  );
+  wrapper.props.onClickCapture(event);
+  assert.equal(prevented, 1);
+  assert.equal(h.writes[0].selection.q, "シエル");
+  assert.equal(h.departures.length, 0);
+  resolve();
+  await new Promise((done) => setImmediate(done));
+  assert.equal(h.departures[0].to, "/search");
 });

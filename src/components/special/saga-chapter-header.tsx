@@ -14,6 +14,9 @@ interface Props {
   onOpenChange: (open: boolean) => void;
 }
 
+/** The bars the opener may sit in: the shared local bar, and S-Quasar's own. */
+const CHAPTER_BAR = ".rxs-local-nav, .tb-nav-shell";
+
 /** The chapter list's opener beside a bar's own current-chapter link (the
  * Extreme, Far From and Final Stage bars). On a phone the bar shows the
  * chapter in view as a chip, and this button beside it opens every chapter
@@ -22,17 +25,25 @@ interface Props {
  * collapsed; leaving it closes the list. */
 export function SagaChapterToggle({ navId, compact }: { navId: string; compact: string }) {
   const toggleRef = useRef<HTMLButtonElement>(null);
+  const keyboardOpening = useRef(false);
   const [expanded, setExpanded] = useState(false);
 
   useEffect(() => {
-    const header = toggleRef.current?.closest<HTMLElement>(".rxs-local-nav");
+    const toggle = toggleRef.current;
+    const header = toggle?.closest<HTMLElement>(CHAPTER_BAR);
     if (!header) return;
     header.dataset.chaptersOpen = String(expanded);
-  }, [expanded]);
+    const shouldFocus = keyboardOpening.current;
+    keyboardOpening.current = false;
+    if (expanded && shouldFocus && document.activeElement === toggle && window.matchMedia(compact).matches) {
+      // The list precedes its opener in the DOM; otherwise Tab leaves the list before entering it.
+      header.querySelector<HTMLAnchorElement>("nav a[href]")?.focus({ preventScroll: true });
+    }
+  }, [compact, expanded]);
 
   // The bar's own nav (its sibling) carries the id the button controls.
   useEffect(() => {
-    const header = toggleRef.current?.closest<HTMLElement>(".rxs-local-nav");
+    const header = toggleRef.current?.closest<HTMLElement>(CHAPTER_BAR);
     const nav = header?.querySelector("nav");
     if (nav && !nav.id) nav.id = navId;
     return () => {
@@ -42,7 +53,7 @@ export function SagaChapterToggle({ navId, compact }: { navId: string; compact: 
 
   useEffect(() => {
     if (!expanded) return;
-    const header = toggleRef.current?.closest<HTMLElement>(".rxs-local-nav");
+    const header = toggleRef.current?.closest<HTMLElement>(CHAPTER_BAR);
     const nav = header?.querySelector("nav");
     const query = window.matchMedia(compact);
     const inside = (target: EventTarget | null) =>
@@ -90,6 +101,7 @@ export function SagaChapterToggle({ navId, compact }: { navId: string; compact: 
       aria-expanded={expanded}
       aria-label="章を選ぶ"
       onClick={(event) => {
+        keyboardOpening.current = !expanded && event.detail === 0;
         event.currentTarget.focus({ preventScroll: true });
         setExpanded(!expanded);
       }}

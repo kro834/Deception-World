@@ -15,6 +15,7 @@ import {
   useMemo,
   useRef,
   useState,
+  useSyncExternalStore,
   type CSSProperties,
   type MouseEvent,
 } from "react";
@@ -99,11 +100,20 @@ function revealGalleryControl(control: HTMLElement | null) {
 const visitedGalleryEntries = new Set<string>();
 const galleryLoginHref = `/login?${new URLSearchParams({ returnTo: "/gallery#gallery-account" })}`;
 
+// The browser's session cache may already have resolved while React is
+// hydrating this route. Keep account UI in the server's neutral state for
+// that render, then read the real session without re-creating the gallery.
+const subscribeToHydration = () => () => {};
+const isClientSnapshot = () => true;
+const isServerSnapshot = () => false;
+
 export function GalleryPage() {
   useWorldMode();
   const router = useRouter();
   const display = useGalleryDisplayPreferences();
-  const { user, isPending: accountLoading } = useCurrentUserState();
+  const { user, isPending } = useCurrentUserState();
+  const accountLoading =
+    !useSyncExternalStore(subscribeToHydration, isClientSnapshot, isServerSnapshot) || isPending;
   const accountId = !accountLoading && user && !user.isDevFallback ? user.id : null;
   const accountIdRef = useRef(accountId);
   useLayoutEffect(() => {
@@ -548,6 +558,12 @@ export function GalleryPage() {
       ).filter(
         (node) =>
           node.tabIndex >= 0 &&
+          // Closed details can still report rectangles for their controls in
+          // Chromium. Focusing one fails, trapping every Tab on the summary.
+          !node.matches(
+            "details:not([open]) > :not(summary), details:not([open]) > :not(summary) *",
+          ) &&
+          !node.closest("[inert]") &&
           node.getClientRects().length > 0 &&
           getComputedStyle(node).visibility !== "hidden",
       );
@@ -1234,7 +1250,7 @@ export function GalleryPage() {
             {/* Ring system (2026-11-23): a halo behind the title; decorative. */}
             <i className="gallery-ring-halo ring-halo ring-bounce" aria-hidden="true" />
             <div className="gallery-intro-copy">
-              <h1 id="gallery-title">
+              <h1 id="gallery-title" tabIndex={-1} data-skip-native-target="">
                 <span className="gallery-title-opening">光と影の、</span>
                 <span>展示室。</span>
               </h1>
@@ -1281,7 +1297,7 @@ export function GalleryPage() {
                         onClick={() => previewArtwork(item.id)}
                         aria-label={`${numberFor(item)}をプレビュー`}
                       >
-                        <img src={item.preview} alt="" width={64} height={64} loading="lazy" />
+                        <img src={item.preview} alt="" width={64} height={64} loading="lazy" decoding="async" />
                         <span>{numberFor(item)}</span>
                       </button>
                     );

@@ -221,3 +221,20 @@ export function teloborosEntryPlane(view: { readonly width: number; readonly hei
   const flat = Math.max(0.3, Math.min(0.46, (view.height * 0.945 - feet) / (radius * near)));
   return { tall, core, feet, radius, flat, perspective: radius * 6 } as const;
 }
+
+/** How far the loading screen's accretion plane reaches beyond the calls'
+ * ring, and its still rings ([radius in ring radii, line width px, alpha]),
+ * water-blue on the approaching limb and crimson on the receding one
+ * (teloboros-entry-stage.ts draws them; the gate's stand-in draws the same
+ * rings while the entry's chunk and sheet are still on their way). */
+export const TELOBOROS_STAGE_REACH = 1.44;
+export const TELOBOROS_STAGE_RINGS = [
+  [0.42, 1, 0.5],
+  [0.6, 1, 0.34],
+  [0.8, 1, 0.3],
+  [1.035, 2, 0.92],
+  [1.17, 1, 0.42],
+  [1.34, 1, 0.26],
+] as const;
+export const TELOBOROS_STAGE_BLUE = "#39c8ff";
+export const TELOBOROS_STAGE_CRIMSON = "#ff2f6e";

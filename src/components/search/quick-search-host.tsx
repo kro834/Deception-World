@@ -1,6 +1,9 @@
 import { lazy, Suspense, useCallback, useEffect, useRef, useState } from "react";
 import { useRouterState } from "@tanstack/react-router";
-import { loadQuickSearch, QUICK_SEARCH_OPEN_EVENT } from "./quick-search-events";
+import {
+  loadQuickSearch as importQuickSearch,
+  QUICK_SEARCH_OPEN_EVENT,
+} from "./quick-search-events";
 import {
   isQuickSearchShortcut,
   isTypingTarget,
@@ -8,8 +11,22 @@ import {
   quickSearchBlocked,
 } from "./quick-search-shortcut";
 
+// A failed chunk closes the overlay again: no boundary sits between this
+// host and the root route's, whose error page would replace the whole page.
+function QuickSearchUnavailable({ open, onClose }: { open: boolean; onClose: () => void }) {
+  useEffect(() => {
+    if (open) onClose();
+  }, [open, onClose]);
+  return <></>;
+}
+const loadQuickSearch = (): ReturnType<typeof importQuickSearch> =>
+  importQuickSearch().catch(() => {
+    QuickSearchDialog = lazy(loadQuickSearch); // the next open tries again
+    return { default: QuickSearchUnavailable as never };
+  });
+
 // The overlay and its index load on first use, never with a route.
-const QuickSearchDialog = lazy(loadQuickSearch);
+let QuickSearchDialog = lazy(loadQuickSearch);
 
 export function QuickSearchHost() {
   const pathname = useRouterState({ select: (state) => state.location.pathname });
@@ -17,14 +34,17 @@ export function QuickSearchHost() {
   const [openPath, setOpenPath] = useState<string | null>(null);
   // Buffer keys while the lazy dialog loads. The dialog consumes the buffer once.
   const pendingRef = useRef<string | null>(null);
+  const pendingSubmitRef = useRef(false);
   const pathnameRef = useRef(pathname);
   const close = useCallback(() => {
     pendingRef.current = null;
+    pendingSubmitRef.current = false;
     setOpenPath(null);
   }, []);
   const takeSeed = useCallback(() => {
-    const seed = pendingRef.current ?? "";
+    const seed = { text: pendingRef.current ?? "", submitted: pendingSubmitRef.current };
     pendingRef.current = null;
+    pendingSubmitRef.current = false;
     return seed;
   }, []);
 
@@ -67,8 +87,15 @@ export function QuickSearchHost() {
             close();
             return;
           }
+          if (event.key === "Enter") {
+            // The old link or button still has focus until the chunk paints.
+            event.preventDefault();
+            pendingSubmitRef.current = Boolean(pendingRef.current.trim());
+            return;
+          }
           if (event.key === "Backspace" || Array.from(event.key).length === 1) {
             event.preventDefault();
+            pendingSubmitRef.current = false;
             if (event.key === "Backspace") {
               pendingRef.current = Array.from(pendingRef.current).slice(0, -1).join("");
             } else if (pendingRef.current.length + event.key.length <= QUICK_SEARCH_QUERY_LIMIT) {

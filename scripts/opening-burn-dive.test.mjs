@@ -244,9 +244,9 @@ test("only existing words appear in the opening and its handoff", async () => {
       "DECEPTION",
       "WORLD",
       "THE WORLD IS MADE OF DECEPTION.",
+      "ESC",
       "THE SECOND SAGA",
       "DECEPTION WORLD",
-      "ESC",
       "ENTER THE WORLD",
     ],
   );

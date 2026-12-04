@@ -20,6 +20,7 @@ function fixture(t) {
     "route-error-recovery",
     "route-warmup-deadline",
     "world-section-nav",
+    "episode-reading",
     "archive-history-navigation",
     "gallery-controls-focus",
     "dream-chapter-stage",
@@ -55,6 +56,27 @@ test("a Gallery edit selects existing area and direct source tests only", (t) =>
   ]);
   assert.deepEqual(plan.checks[2].browsers, ["chrome", "webkit"]);
   assert.equal(plan.checks[2].artifactDirEnv, "OUTPUT_DIR");
+});
+
+test("episode source, styles, and verifier changes select the reading browser check", (t) => {
+  const { root } = fixture(t);
+  for (const path of [
+    "src/components/world/episode-page.tsx",
+    "src/components/world/episode-pages-data.ts",
+    "src/styles-episode-page.css",
+    "scripts/verify-episode-reading.mjs",
+  ]) {
+    const plan = planChecks({ root, files: [path] });
+    const check = plan.checks.find(({ id }) => id === "verify-episode-reading");
+    assert.ok(check, path);
+    assert.deepEqual(check.args, ["scripts/verify-episode-reading.mjs"]);
+    assert.deepEqual(check.browsers, ["chrome", "webkit"]);
+    assert.equal(check.baseUrlEnv, "BASE_URL");
+    assert.equal(check.env.PW_BROWSER_CHANNEL, "chrome");
+    assert.ok(!plan.warnings.some((warning) => warning.includes("no harness adapter")));
+  }
+  const unrelated = planChecks({ root, files: ["src/components/gallery/gallery-page.tsx"] });
+  assert.ok(!unrelated.checks.some(({ id }) => id === "verify-episode-reading"));
 });
 
 test("source parts and generated paths plan the same checks and deduplicate pairs", (t) => {

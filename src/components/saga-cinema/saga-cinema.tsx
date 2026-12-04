@@ -30,6 +30,7 @@ import {
   readCinemaViewHash,
 } from "./saga-cinema-data";
 import { useCinemaMotion, useCinemaPreferences } from "./use-cinema-motion";
+import { noteBackdropPress, pressBeganOnBackdrop } from "@/lib/backdrop-press";
 
 function useNativeDialog(ref: RefObject<HTMLDialogElement | null>, open: boolean) {
   useLayoutEffect(() => {
@@ -748,8 +749,9 @@ export function SagaCinema() {
               changeDetail(detailIndex + (event.key === "ArrowRight" ? 1 : -1));
             }
           }}
+          onPointerDown={noteBackdropPress}
           onClick={(event) => {
-            if (event.target !== event.currentTarget) return;
+            if (event.target !== event.currentTarget || !pressBeganOnBackdrop(event)) return;
             const bounds = event.currentTarget.getBoundingClientRect();
             if (
               event.clientX < bounds.left ||

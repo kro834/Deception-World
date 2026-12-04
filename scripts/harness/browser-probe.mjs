@@ -6,6 +6,7 @@ import { performance } from "node:perf_hooks";
 import { requestAllowed } from "./browser-policy.mjs";
 import { observeBrowserConditions } from "./comparison-conditions.mjs";
 import { sampleFrames } from "./frame-sampling.mjs";
+import { settleVisibleArtwork } from "./settle-visible-artwork.mjs";
 
 const options = {};
 for (let i = 2; i < process.argv.length; i += 2) {
@@ -246,39 +247,7 @@ if (playwright)
                   null,
                   { timeout },
                 );
-                run.settle = await page.evaluate(async () => {
-                  const bounded = (p, ms) =>
-                    Promise.race([
-                      p.then(
-                        () => true,
-                        () => false,
-                      ),
-                      new Promise((resolve) => setTimeout(() => resolve(false), ms)),
-                    ]);
-                  const fonts = document.fonts ? await bounded(document.fonts.ready, 5000) : null;
-                  const visible = [...document.images].filter((img) => {
-                    const r = img.getBoundingClientRect();
-                    return (
-                      r.width &&
-                      r.height &&
-                      r.bottom > 0 &&
-                      r.right > 0 &&
-                      r.top < innerHeight &&
-                      r.left < innerWidth
-                    );
-                  });
-                  const images = await bounded(
-                    Promise.all(visible.map((img) => img.decode().catch(() => {}))),
-                    5000,
-                  );
-                  return {
-                    fontsReady: fonts,
-                    visibleImagesSettled: images,
-                    visibleImageCount: visible.length,
-                    visibleImageFailures: visible.filter((img) => img.complete && !img.naturalWidth)
-                      .length,
-                  };
-                });
+                run.settle = await page.evaluate(settleVisibleArtwork);
                 // rAF and observer recording precede screenshots, which can distort frame time.
                 run.conditions = await page.evaluate(observeBrowserConditions);
                 const frame = await page.evaluate(sampleFrames);

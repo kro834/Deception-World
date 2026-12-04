@@ -44,5 +44,11 @@ export function getRouter() {
     // Restore Back/Forward positions in one jump. A smooth restore is
     // cancelled by the first layout shift of the returning page.
     scrollRestorationBehavior: "instant",
+    // Keep global speculative preloading off (protects initial-load budget on `/`),
+    // while keeping visited and explicitly preloaded routes warm for instant Back/Forward.
+    defaultPreload: false,
+    defaultStaleTime: 30_000,
+    defaultPreloadStaleTime: 60_000,
+    defaultGcTime: 10 * 60_000,
   });
 }

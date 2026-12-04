@@ -891,6 +891,14 @@
     font-size: clamp(32px, 22cqi, 60px);
     letter-spacing: .028em;
   }
+  /* The record's chapter index (main 9edf3ea4) is a third child of this
+     two-column grid. Left to auto-placement it took the reading column and
+     pushed the chapters into the 0.29fr column (182px at 1440). The index stays
+     under the heading; the chapters keep the reading column, beside both. */
+  .tb-page.tb-page .teloboros-archive { grid-template-rows: auto 1fr; row-gap: 0; }
+  .tb-page.tb-page .teloboros-archive > .teloboros-archive__header { grid-column: 1; grid-row: 1; }
+  .tb-page.tb-page .teloboros-archive > .teloboros-archive__index { grid-column: 1; grid-row: 2; margin-inline: 0; }
+  .tb-page.tb-page .teloboros-archive > .teloboros-archive__chapters { grid-column: 2; grid-row: 1 / span 2; }
 }
 @media (prefers-reduced-motion: no-preference) {
   html:not([data-world-effects="economy"]) .tb-page.tb-page :is(.teloboros-archive__chapter, .tb-overview details)[open] > :not(summary) {
@@ -1027,6 +1035,112 @@
   .tb-page.tb-page .teloboros-archive__chapter { border-bottom-color: CanvasText; }
   .tb-page.tb-page .teloboros-specs thead th[aria-current] { border-bottom: 2px solid Highlight; }
   .tb-page.tb-page :is(.tb-maneuver-name, .tb-assembly h2) { background: none; -webkit-text-fill-color: currentColor; }
+}
+
+/* ---------- The bar under 340 px (2026-12-04) ----------
+   Six chapter names no longer stand apart on a 320 px bar (形態段階 and
+   性能比較 ran together). The sister bars' pattern: the bar keeps the chapter
+   in view as a chip, the opener beside it lists every chapter below the bar.
+   The bar's height is unchanged; the targets stay 44 px. The chip and the
+   opener are the script's (the bar's data-chapters-open is set once it runs):
+   without it the six names keep the row. */
+.tb-page.tb-page .tb-nav-bar .saga-chapter-opener { display: none; }
+@keyframes tb-chapters-drop {
+  from { opacity: 0; transform: translateY(-6px) scale(.94); }
+  60% { opacity: 1; transform: translateY(1px) scale(1.015); }
+  to { opacity: 1; transform: none; }
+}
+@keyframes tb-chapters-item {
+  from { opacity: 0; transform: translateY(-4px); }
+  60% { opacity: 1; transform: translateY(1px); }
+  to { opacity: 1; transform: none; }
+}
+@media (max-width: 339.98px) {
+  .tb-page.tb-page .tb-nav-shell[data-chapters-open] .saga-chapter-opener {
+    grid-row: 2;
+    grid-column: 2;
+    display: inline-grid;
+    place-items: center;
+    box-sizing: border-box;
+    width: 44px;
+    height: 44px;
+    margin: 0;
+    padding: 0;
+    border: 1px solid rgb(181 210 232 / 42%);
+    border-radius: 22px;
+    color: var(--tbt-ice);
+    background: rgb(184 213 242 / 8%);
+    cursor: pointer;
+    -webkit-tap-highlight-color: transparent;
+  }
+  .tb-page.tb-page .tb-nav-shell[data-chapters-open] .saga-chapter-opener::after {
+    content: "";
+    width: 7px;
+    height: 7px;
+    border: solid currentColor;
+    border-width: 0 1.5px 1.5px 0;
+    transform: translateY(-2px) rotate(45deg);
+  }
+  .tb-page.tb-page .tb-nav-shell[data-chapters-open] .saga-chapter-opener[aria-expanded="true"]::after {
+    transform: translateY(2px) rotate(225deg);
+  }
+  .tb-page.tb-page .tb-nav-shell[data-chapters-open] .saga-chapter-opener:focus-visible { outline: 2px solid var(--tbt-ice); outline-offset: 2px; }
+  .tb-page.tb-page .tb-nav-shell[data-chapters-open] .tb-chapters { grid-column: 1; width: auto; justify-content: flex-start; }
+  /* Closed: only the chapter in view, as a chip. */
+  .tb-page.tb-page .tb-nav-shell[data-chapters-open="false"] .tb-chapters a:not([aria-current="location"]):not(:focus-visible) {
+    display: none;
+  }
+  .tb-page.tb-page .tb-nav-shell[data-chapters-open="false"] .tb-chapters a:is([aria-current="location"], :focus-visible) {
+    flex: 0 0 auto;
+    padding-inline: 18px;
+    border: 1px solid rgb(181 210 232 / 42%);
+    border-radius: 22px;
+    color: #fff;
+  }
+  .tb-page.tb-page .tb-nav-shell[data-chapters-open="false"] .tb-chapters a[aria-current="location"]::after { content: none; }
+  /* Open: every chapter, two to a row, on a panel below the bar. */
+  .tb-page.tb-page .tb-nav-shell[data-chapters-open="true"] .tb-chapters {
+    position: absolute;
+    inset: calc(100% + 6px) 8px auto 8px;
+    z-index: 5;
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 4px;
+    width: auto;
+    max-height: calc(100dvh - var(--tb-nav-height) - 12px);
+    padding: 8px;
+    overflow: auto;
+    border: 1px solid rgb(181 210 232 / 34%);
+    border-radius: 20px;
+    background: #0b101a;
+    box-shadow: 0 24px 48px -16px rgb(0 0 0 / 86%);
+    transform-origin: 85% 0;
+  }
+  .tb-page.tb-page .tb-nav-shell[data-chapters-open="true"] .tb-chapters a {
+    justify-content: flex-start;
+    min-height: 44px;
+    padding-inline: 14px;
+    border-radius: 12px;
+    font-size: 14px;
+    letter-spacing: .06em;
+  }
+  .tb-page.tb-page .tb-nav-shell[data-chapters-open="true"] .tb-chapters a[aria-current="location"] {
+    background: rgb(184 213 242 / 12%);
+  }
+  .tb-page.tb-page .tb-nav-shell[data-chapters-open="true"] .tb-chapters a[aria-current="location"]::after { content: none; }
+}
+@media (max-width: 339.98px) and (prefers-reduced-motion: no-preference) {
+  html:not([data-site-motion-disabled], [data-world-effects="economy"]) .tb-page.tb-page .tb-nav-shell[data-chapters-open="true"] .tb-chapters {
+    animation: tb-chapters-drop .36s cubic-bezier(.34, 1.56, .64, 1) both;
+  }
+  html:not([data-site-motion-disabled], [data-world-effects="economy"]) .tb-page.tb-page .tb-nav-shell[data-chapters-open="true"] .tb-chapters a {
+    animation: tb-chapters-item .4s cubic-bezier(.34, 1.56, .64, 1) both;
+  }
+  html:not([data-site-motion-disabled], [data-world-effects="economy"]) .tb-page.tb-page .tb-nav-shell[data-chapters-open="true"] .tb-chapters a:nth-child(2) { animation-delay: 30ms; }
+  html:not([data-site-motion-disabled], [data-world-effects="economy"]) .tb-page.tb-page .tb-nav-shell[data-chapters-open="true"] .tb-chapters a:nth-child(3) { animation-delay: 60ms; }
+  html:not([data-site-motion-disabled], [data-world-effects="economy"]) .tb-page.tb-page .tb-nav-shell[data-chapters-open="true"] .tb-chapters a:nth-child(4) { animation-delay: 90ms; }
+  html:not([data-site-motion-disabled], [data-world-effects="economy"]) .tb-page.tb-page .tb-nav-shell[data-chapters-open="true"] .tb-chapters a:nth-child(5) { animation-delay: 120ms; }
+  html:not([data-site-motion-disabled], [data-world-effects="economy"]) .tb-page.tb-page .tb-nav-shell[data-chapters-open="true"] .tb-chapters a:nth-child(6) { animation-delay: 150ms; }
 }
 
 /* =====================================================================
@@ -1287,13 +1401,16 @@
 .tb-page.tb-page .tb-limb[data-tone="line"]::after { box-shadow: 0 0 14px rgb(52 140 226 / 36%); }
 .tb-page.tb-page .tb-overview + .tb-limb { --limb-fill: #040913; }
 
-/* ---------- The chapters: five bodies on the limb's orbit ---------- */
+/* ---------- The chapters: six bodies on the limb's orbit ----------
+   (2026-12-04: 形態段階 joined the list; the sag factors are the same orbit
+   sampled at six column centres: k = 1 - c x², c = .277 / .209 / .148.) */
 .tb-page.tb-page .tb-chapter-map {
-  --k1: .823;
-  --k2: .959;
+  --k1: .808;
+  --k2: .931;
+  --k3: .992;
   position: relative;
   z-index: 2;
-  grid-template-columns: repeat(5, minmax(0, 1fr));
+  grid-template-columns: repeat(6, minmax(0, 1fr));
   align-items: start;
   padding-bottom: calc(var(--tb-sag) * .42);
   border-bottom: 0;
@@ -1308,8 +1425,9 @@
   text-align: center;
   transform: translateY(calc(var(--tb-sag) * var(--k) - 23px));
 }
-.tb-page.tb-page .tb-chapter-map > a:is(:nth-child(1), :nth-child(5)) { --k: var(--k1); }
-.tb-page.tb-page .tb-chapter-map > a:is(:nth-child(2), :nth-child(4)) { --k: var(--k2); }
+.tb-page.tb-page .tb-chapter-map > a:is(:nth-child(1), :nth-child(6)) { --k: var(--k1); }
+.tb-page.tb-page .tb-chapter-map > a:is(:nth-child(2), :nth-child(5)) { --k: var(--k2); }
+.tb-page.tb-page .tb-chapter-map > a:is(:nth-child(3), :nth-child(4)) { --k: var(--k3); }
 .tb-page.tb-page .tb-chapter-map > a:last-child { grid-column: auto; }
 .tb-page.tb-page .tb-chapter-map i { display: none; }
 .tb-page.tb-page .tb-chapter-map b {
@@ -1324,8 +1442,8 @@
   font-size: 13px;
 }
 .tb-page.tb-page .tb-chapter-map span { font-size: clamp(12px, .5vw + 10px, 16px); }
-@media (min-width: 1560px) { .tb-page.tb-page .tb-chapter-map { --k1: .866; --k2: .968; } }
-@media (min-width: 1800px) { .tb-page.tb-page .tb-chapter-map { --k1: .905; --k2: .977; } }
+@media (min-width: 1560px) { .tb-page.tb-page .tb-chapter-map { --k1: .855; --k2: .948; --k3: .994; } }
+@media (min-width: 1800px) { .tb-page.tb-page .tb-chapter-map { --k1: .897; --k2: .963; --k3: .996; } }
 @media (hover: hover) {
   .tb-page.tb-page .tb-chapter-map > a:hover { background: none; }
   .tb-page.tb-page .tb-chapter-map > a:hover b { color: #fff; background: #17405c; }
@@ -1339,6 +1457,7 @@
   html:not([data-site-motion-disabled], [data-world-effects="economy"]) .tb-page.tb-page .tb-chapter-map[data-sq-seen] a:nth-child(3) b { animation-delay: 140ms; }
   html:not([data-site-motion-disabled], [data-world-effects="economy"]) .tb-page.tb-page .tb-chapter-map[data-sq-seen] a:nth-child(4) b { animation-delay: 210ms; }
   html:not([data-site-motion-disabled], [data-world-effects="economy"]) .tb-page.tb-page .tb-chapter-map[data-sq-seen] a:nth-child(5) b { animation-delay: 280ms; }
+  html:not([data-site-motion-disabled], [data-world-effects="economy"]) .tb-page.tb-page .tb-chapter-map[data-sq-seen] a:nth-child(6) b { animation-delay: 350ms; }
 }
 .tb-page.tb-page .tb-overview { padding-block: clamp(46px, 6vw, 92px) calc(clamp(52px, 7.6vw, 112px) + var(--tb-sag)); }
 @media (forced-colors: active) {
@@ -2314,7 +2433,11 @@
 /* ---------- Phrases in WebKit (2026-12-04) ----------
    Safari has no word-break: auto-phrase and broke inside words (完｜了,
    加｜速, 戦場全域の｜同時制御). Where it is missing, the display lines break
-   only at their <wbr> phrase marks. */
+   only at their <wbr> phrase marks. WebKit may also split a closing 。 onto a
+   line of its own (402 px: 「…同時制御」 / 。), whatever overflow-wrap says, so
+   a sentence's last phrase and its 。 are one unbreakable run, .tb-keep (the
+   characters are the same). */
+.tb-page.tb-page .tb-keep { white-space: nowrap; }
 @supports not (word-break: auto-phrase) {
   .tb-page.tb-page :is(.tb-lead, .tb-tactic figcaption strong, .tb-tactic figcaption span) {
     word-break: keep-all;
@@ -2418,10 +2541,12 @@
   .tb-page.tb-page .tb-call-art { inset: 20px 16px auto auto; width: 72px; }
   .tb-page.tb-page .tb-call::after { right: -74px; top: -10px; width: 196px; height: 98px; }
   .tb-page.tb-page .tb-chapter-map { padding-right: clamp(52px, 16vw, 72px); }
-  .tb-page.tb-page .tb-chapter-map > a:nth-child(1) { --k: .8; }
-  .tb-page.tb-page .tb-chapter-map > a:nth-child(2) { --k: .93; }
-  .tb-page.tb-page .tb-chapter-map > a:is(:nth-child(3), :nth-child(4)) { --k: .99; }
-  .tb-page.tb-page .tb-chapter-map > a:nth-child(5) { --k: .93; }
+  /* Six chapters (形態段階 joined): three bodies a row, so each name keeps a
+     column wide enough for four characters beside the companion's corner. The
+     first row follows the orbit, the second stands level under it. */
+  .tb-page.tb-page .tb-chapter-map { grid-template-columns: repeat(3, minmax(0, 1fr)); row-gap: 14px; }
+  .tb-page.tb-page .tb-chapter-map > a { --k: 1; }
+  .tb-page.tb-page .tb-chapter-map > a:is(:nth-child(1), :nth-child(3)) { --k: .88; }
 }
 
 /* ---------- ファイナルスピード, the climax (2026-12-04) ----------

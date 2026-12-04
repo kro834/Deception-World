@@ -26,7 +26,7 @@ test("Saga and Realm archives load one shared modern comparison layer", () => {
     );
     // The spec rows now preserve A/B reading order at every viewport size.
     assert.match(html, /archive-comparison-modern\.css\?v=20261125-spec/);
-    assert.match(html, /archive-comparison-modern\.js\?v=20261201-fit/);
+    assert.ok(html.includes("/archive-comparison-modern.js?v=20261201-fit"), "shared analyzer URL stays stable");
   }
 });
 
@@ -81,6 +81,20 @@ test("mode-dependent and ranged catalog values never turn their first endpoint i
     ),
     null,
   );
+});
+
+test("compute floors retain their units and only rank when they prove a strict lead", () => {
+  const integral = "50,000TOPS / 100Core（URANUS）";
+  const metaUnitas = "50000〜YOPS／∞Core『KHAOS DeuX』";
+  const illusionculum = "50000YOPS／∞Core『KHAOS DeuX』";
+  assert.equal(metricComparison("演算", integral, metaUnitas), -1);
+  assert.equal(metricComparison("演算", metaUnitas, integral), 1);
+  assert.equal(metricComparison("演算", illusionculum, metaUnitas), null);
+  assert.equal(metricComparison("演算", metaUnitas, "60000〜YOPS／∞Core"), null);
+  assert.equal(metricComparison("演算", metaUnitas, "60000YOPS"), null);
+  assert.equal(metricComparison("演算2", "50,000TOPS〜 / 200Core", "9,000TOPS"), 1);
+  assert.equal(metricComparison("演算", "50,000 / 100Core", integral), null);
+  assert.equal(metricComparison("演算", "50,000〜60,000YOPS", illusionculum), null);
 });
 
 test("composite comparisons preserve every declared value, including both kick legs", () => {

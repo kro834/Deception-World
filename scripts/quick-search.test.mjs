@@ -54,6 +54,7 @@ function searchFixture(fullPage = false) {
   let stateIndex = 0;
   let refIndex = 0;
   let tree;
+  let now = 1000;
   let query = "";
   let deferredQuery;
   const exports = {};
@@ -65,7 +66,7 @@ function searchFixture(fullPage = false) {
   ]);
   runInNewContext(fullPage ? compiledPage : compiledDialog, {
     exports,
-    performance: { now: () => 1000 },
+    performance: { now: () => now },
     URLSearchParams,
     document: { getElementById: () => null },
     window: {
@@ -161,7 +162,7 @@ function searchFixture(fullPage = false) {
       : exports.default({
           open: true,
           pathname: "/world",
-          takeSeed: () => "",
+          takeSeed: () => ({ text: "", submitted: false }),
           onClose: () => events.push(["close"]),
         });
     for (const effect of effects.splice(0)) effect();
@@ -181,6 +182,7 @@ function searchFixture(fullPage = false) {
     let prevented = false;
     find((node) => node.type === "input").props.onKeyDown({
       key,
+      repeat: Boolean(native.repeat),
       nativeEvent: { key, ...native },
       preventDefault: () => {
         prevented = true;
@@ -189,6 +191,7 @@ function searchFixture(fullPage = false) {
     if (fullPage && key === "Enter" && !prevented)
       find((node) => node.type === "form").props.onSubmit({ preventDefault() {} });
     render();
+    return prevented;
   }
   render();
   return {
@@ -196,6 +199,17 @@ function searchFixture(fullPage = false) {
     frames,
     find,
     press,
+    advance(ms) {
+      now += ms;
+    },
+    startComposition() {
+      find((node) => node.type === "input").props.onCompositionStart();
+      render();
+    },
+    endComposition(value) {
+      find((node) => node.type === "input").props.onCompositionEnd({ currentTarget: { value } });
+      render();
+    },
     type(query, deferred) {
       deferredQuery = deferred;
       find((node) => node.type === "input").props.onChange({ target: { value: query } });
@@ -289,6 +303,25 @@ test("IME confirmation and Enter without results do not launch all-results navig
   dialog.press("Enter");
   assert.deepEqual(dialog.events, []);
   assert.equal(dialog.frames.length, 0);
+});
+
+test("a held IME confirmation Enter cannot submit; a fresh Enter uses the committed query", () => {
+  const dialog = quickSearchFixture();
+  dialog.startComposition();
+  dialog.type("ぜうす");
+  dialog.press("Enter", { isComposing: true });
+  dialog.endComposition("ゼウス");
+  dialog.advance(350);
+
+  assert.equal(dialog.press("Enter", { repeat: true }), true);
+  assert.deepEqual(dialog.events, []);
+  assert.equal(dialog.frames.length, 0);
+  assert.equal(dialog.find((node) => node.type === "input").props.value, "ゼウス");
+
+  dialog.press("Enter");
+  assert.deepEqual(dialog.events, [["remember", "ゼウス"], ["close"]]);
+  dialog.flushFrame();
+  assert.equal(dialog.events.at(-1)[1].search.q, "ゼウス");
 });
 
 test("Enter uses the current query when the highlighted result belongs to the previous query", () => {
@@ -581,6 +614,6 @@ test("keys typed while the overlay first loads are kept and seeded into the fiel
   assert.match(host, /pendingRef\.current \+= event\.key/);
   assert.match(host, /!event\.isComposing/);
   assert.match(host, /takeSeed=\{takeSeed\}/);
-  assert.match(dialog, /const seed = takeSeed\(\);/);
+  assert.match(dialog, /const \{ text: seed, submitted \} = takeSeed\(\);/);
   assert.match(dialog, /if \(seed\) setDraft\(seed\);/);
 });

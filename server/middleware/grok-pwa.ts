@@ -65,13 +65,16 @@ export default async function grokPwaMiddleware(
   next: () => unknown | Promise<unknown>,
 ): Promise<unknown> {
   const method = (event.req.method ?? "GET").toUpperCase();
-  if (method !== "GET") return next();
-
   const path = event.url.pathname;
+  const isManifest = path === "/__grok/manifest.webmanifest" || path === "/__grok/manifest.json";
+  // HEAD on the manifest answers like GET without a body (it used to fall
+  // through to the router's 404).
+  if (method !== "GET" && !(method === "HEAD" && isManifest)) return next();
+
   const urlWithQuery = path + event.url.search;
 
-  if (path === "/__grok/manifest.webmanifest" || path === "/__grok/manifest.json") {
-    return new Response(renderWebManifest(requestHost(event)), {
+  if (isManifest) {
+    return new Response(method === "HEAD" ? null : renderWebManifest(requestHost(event)), {
       headers: {
         "content-type": "application/manifest+json; charset=utf-8",
         "cache-control": "no-cache",

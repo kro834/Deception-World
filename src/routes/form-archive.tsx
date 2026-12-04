@@ -6,6 +6,7 @@ import { SideMenuLayer, SideMenuTrigger } from "@/components/world/world-chrome"
 import { LiquidLens, LiquidPointerGlow } from "@/components/world/liquid-rail";
 import { useWorldMode } from "@/components/world/use-world-mode";
 import { initRail } from "@/lib/liquid/boot.js";
+import { createArchiveHistoryBudget } from "@/lib/archive-history-budget";
 import { WORLD_STYLESHEET_LINKS } from "@/lib/world-head";
 import formArchiveCssUrl from "@/styles-form-archive.css?url";
 import commandArchiveCssUrl from "@/styles-command-archive.css?url";
@@ -18,6 +19,9 @@ type ArchiveKind = "saga" | "realm";
 // The sandboxed archive cannot read the page URL: the frame receives them in
 // its #fragment and reports each choice (public/archive-state-bridge.js).
 const ARCHIVE_STATE_MESSAGE = "deception-world:archive-state";
+// WebKit's push/replace quota belongs to the document, not the iframe or
+// React mount. The budget leaves headroom even under the older 100/30s limit.
+const archiveHistoryBudget = createArchiveHistoryBudget();
 // The ring system (2026-11-23): this page does not scroll, the frame does.
 // The frame reports its scroll progress (public/archive-ring.js) and the
 // topbar's progress ring follows it (--ring-archive-p, mapped onto the
@@ -190,8 +194,8 @@ function FormArchive() {
   >(() => {});
   const isSaga = archive === "saga";
   const archiveDocument = isSaga
-    ? "/saga-form-archive-embedded.html?v=20261126-nav"
-    : "/realm-form-archive-embedded.html?v=20261126-nav";
+    ? "/saga-form-archive-embedded.html?v=20261204-state"
+    : "/realm-form-archive-embedded.html?v=20261204-state";
 
   // An SSR iframe can finish before hydration and lose its one-shot load
   // event. Mount it only after React can own that event and its ready fallback.
@@ -276,6 +280,7 @@ function FormArchive() {
       // requested. Rapid Saga/Realm toggles during onLoad can otherwise overlap
       // two image-heavy document constructions on iPhone and iPad.
       if (!loaded || (next === activeTransitionRef.current.archive && !reopen)) return;
+      archiveHistoryBudget.cancel();
       const generation = transitionGenerationRef.current + 1;
       transitionGenerationRef.current = generation;
       activeTransitionRef.current = { archive: next, generation };
@@ -346,21 +351,38 @@ function FormArchive() {
       const frame = frameRef.current;
       if (!frame || event.source === null || event.source !== frame.contentWindow) return;
       if (data.kind !== activeTransitionRef.current.archive) return;
+      const generation = activeTransitionRef.current.generation;
+      if (frame.dataset.archiveGeneration !== String(generation)) return;
+      const entryIndex = window.history.state?.__TSR_index;
       const form = archiveFormId(data.form);
       const compare = archiveComparePair(data.compare);
-      knownStateRef.current = { form, compare };
-      reportsInFlightRef.current += 1;
-      void navigate({
-        search: (previous) => ({ ...previous, form, compare }),
-        hash: true,
-        replace: true,
-        resetScroll: false,
-      }).finally(() => {
-        reportsInFlightRef.current -= 1;
+      archiveHistoryBudget.schedule(() => {
+        // A delayed repeat must never replace a newer frame's history entry.
+        if (
+          frameRef.current !== frame ||
+          activeTransitionRef.current.generation !== generation ||
+          window.history.state?.__TSR_index !== entryIndex ||
+          !/^\/form-archive\/?$/.test(window.location.pathname)
+        ) {
+          return;
+        }
+        knownStateRef.current = { form, compare };
+        reportsInFlightRef.current += 1;
+        void navigate({
+          search: (previous) => ({ ...previous, form, compare }),
+          hash: true,
+          replace: true,
+          resetScroll: false,
+        }).finally(() => {
+          reportsInFlightRef.current -= 1;
+        });
       });
     };
     window.addEventListener("message", keepArchiveState);
-    return () => window.removeEventListener("message", keepArchiveState);
+    return () => {
+      window.removeEventListener("message", keepArchiveState);
+      archiveHistoryBudget.cancel();
+    };
   }, [navigate]);
 
   // The current frame's scroll progress lights the topbar's ring. Written on

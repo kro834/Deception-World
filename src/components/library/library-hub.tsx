@@ -21,7 +21,7 @@ import {
   clearLibraryAll,
   clearLibraryBookmarks,
   clearLibraryRecent,
-  toggleBookmark,
+  setBookmark,
 } from "./library-store";
 import { RecordArtFrame } from "./record-art";
 
@@ -34,7 +34,8 @@ function downloadExport(saved: LibrarySaved) {
   const url = URL.createObjectURL(blob);
   const link = document.createElement("a");
   link.href = url;
-  link.download = `deception-world-library-${data.exportedAt.slice(0, 10)}.json`;
+  // exportedAt is UTC; name the file by the visitor's own date (YYYY-MM-DD).
+  link.download = `deception-world-library-${new Date(data.exportedAt).toLocaleDateString("sv-SE")}.json`;
   document.body.append(link);
   link.click();
   link.remove();
@@ -72,7 +73,10 @@ export function LibraryHub({
   const groups = now === null ? [] : groupVisits(saved.recent, now);
   const bookmarks = saved.bookmarks.flatMap((id) => byId.get(id) ?? []);
   const shownBookmarks = expanded ? bookmarks : bookmarks.slice(0, SAVED_PREVIEW_LIMIT);
-  const empty = !saved.recent.length && !bookmarks.length && !searches.length;
+  const recentCount = groups.reduce((total, group) => total + group.visits.length, 0);
+  const visibleEmpty = !recentCount && !bookmarks.length && !searches.length;
+  const empty = !saved.recent.length && !saved.bookmarks.length && !searches.length;
+  const hasUnavailable = saved.recent.length > recentCount || saved.bookmarks.length > bookmarks.length;
 
   useLayoutEffect(() => {
     if (confirming) {
@@ -150,13 +154,13 @@ export function LibraryHub({
         </h2>
         <p>しおり・閲覧履歴・検索履歴は、このブラウザーにだけ保存されます。</p>
       </header>
-      {ready && now !== null && !empty ? (
+      {ready && now !== null && !visibleEmpty ? (
         <nav className="library-shelf-overview" aria-label="マイライブラリー内の移動">
           <a href="#library-shelf-title">
             しおり <b>{bookmarks.length}</b>
           </a>
           <a href="#library-history-title">
-            閲覧履歴 <b>{saved.recent.length}</b>
+            閲覧履歴 <b>{recentCount}</b>
           </a>
           <a href="#library-searches-title">
             最近の検索 <b>{searches.length}</b>
@@ -255,7 +259,7 @@ export function LibraryHub({
                             ...bookmarks.slice(0, index).reverse(),
                           ].map((item) => item.id),
                         };
-                        toggleBookmark(entry.id);
+                        setBookmark(entry.id, false);
                       }}
                     >
                       解除
@@ -323,7 +327,7 @@ export function LibraryHub({
           <section className="library-history" aria-labelledby="library-history-title">
             <div className="library-hub-subhead">
               <h3 id="library-history-title">閲覧履歴</h3>
-              <b aria-hidden="true">{saved.recent.length}</b>
+              <b aria-hidden="true">{recentCount}</b>
             </div>
             {groups.length ? (
               <div
@@ -357,7 +361,11 @@ export function LibraryHub({
               </div>
             ) : (
               <p className="library-hub-empty">
-                {error ? "閲覧履歴を確認できません。" : "閲覧履歴はまだありません。"}
+                {error
+                  ? "閲覧履歴を確認できません。"
+                  : saved.recent.length
+                    ? "表示できる閲覧履歴はありません。"
+                    : "閲覧履歴はまだありません。"}
               </p>
             )}
             <p className="library-hub-note">
@@ -421,6 +429,9 @@ export function LibraryHub({
 
           <div className="library-data-controls">
             <p>保存データ</p>
+            {hasUnavailable ? (
+              <p className="library-hub-note">公開を終了した資料は表示されませんが、保存データには残っています。</p>
+            ) : null}
             <button
               type="button"
               disabled={empty}

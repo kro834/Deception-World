@@ -13,6 +13,48 @@ const browser = await (engine === "webkit"
 const out = process.env.OUT_DIR || join(tmpdir(), "world-reader-journey");
 await mkdir(out, { recursive: true });
 const report = { engine, version: browser.version(), checks: [] };
+
+async function measureAssemblyFigures(page) {
+  const feature = page.locator(".world-assembly-feature");
+  await feature.scrollIntoViewIfNeeded();
+  return feature.locator(".world-assembly-scene img").evaluateAll(async (images) =>
+    Promise.all(
+      images.map(async (img) => {
+        await img.decode();
+        const canvas = document.createElement("canvas");
+        const { naturalWidth: width, naturalHeight: height } = img;
+        canvas.width = width;
+        canvas.height = height;
+        const ctx = canvas.getContext("2d");
+        ctx.drawImage(img, 0, 0);
+        const { data } = ctx.getImageData(0, 0, width, height);
+        let top = height;
+        let sole = 0;
+        for (let y = 0; y < height; y += 1) {
+          for (let x = 0; x < width; x += 1) {
+            if (data[(y * width + x) * 4 + 3] < 128) continue;
+            top = Math.min(top, y);
+            sole = y + 1;
+            break;
+          }
+        }
+        const frame = img.getBoundingClientRect();
+        const card = img.parentElement.getBoundingClientRect();
+        const scale = frame.height / height;
+        return {
+          height: (sole - top) * scale,
+          sole: frame.top - card.top + sole * scale,
+          fits:
+            frame.left >= card.left - 1 &&
+            frame.right <= card.right + 1 &&
+            frame.top >= card.top - 1 &&
+            frame.bottom <= card.bottom + 1,
+        };
+      }),
+    ),
+  );
+}
+
 try {
   for (const [name, width, height, touch] of [
     ["small", 320, 700, true],
@@ -68,7 +110,19 @@ try {
       );
     }
     await page.screenshot({ path: `${out}/${engine}-${name}.png` });
-    report.checks.push({ name, ...geometry });
+    const figures = await measureAssemblyFigures(page);
+    assert.equal(figures.length, 2, `${name}: assembly entrance must show both figures`);
+    assert.ok(
+      figures.every((figure) => figure.fits && figure.height > 0),
+      `${name}: cropped figure`,
+    );
+    for (const key of ["height", "sole"]) {
+      assert.ok(
+        Math.abs(figures[0][key] - figures[1][key]) <= 1.5,
+        `${name}: assembly entrance ${key} mismatch: ${JSON.stringify(figures)}`,
+      );
+    }
+    report.checks.push({ name, ...geometry, figures });
     await context.close();
   }
   const context = await browser.newContext({

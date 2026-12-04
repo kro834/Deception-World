@@ -1,7 +1,7 @@
 import { createServerFn } from "@tanstack/react-start";
 import { createFileRoute } from "@tanstack/react-router";
 import { ArrowLeft, ArrowRight, LogOut } from "lucide-react";
-import { useState, type FormEvent } from "react";
+import { useEffect, useState, useSyncExternalStore, type FormEvent } from "react";
 import { authClient, GROK_PROVIDERS, signIn, signOut } from "@/lib/auth/client";
 import { SITE_PASSWORD_MAX, SITE_PASSWORD_MIN } from "@/lib/auth/email-password";
 import { accountReturnLocation } from "@/lib/auth/account-return";
@@ -11,7 +11,7 @@ import loginStyles from "@/styles-account-login.css?url";
 const loadLoginMode = createServerFn({ method: "GET" }).handler(async () => {
   const { authConfigured, localSiteAuth } = await import("@/lib/auth/server");
   if (!authConfigured) return "unavailable" as const;
-  return localSiteAuth ? "local" as const : "broker" as const;
+  return localSiteAuth ? ("local" as const) : ("broker" as const);
 });
 
 export const Route = createFileRoute("/login")({
@@ -30,16 +30,36 @@ export const Route = createFileRoute("/login")({
   component: Login,
 });
 
+// As on the gallery: the browser's session cache may already have resolved
+// while this route hydrates. Keep the server's neutral "checking" state for
+// that first render so the markup matches, then show the real session.
+const subscribeToHydration = () => () => {};
+const isClientSnapshot = () => true;
+const isServerSnapshot = () => false;
+
 function Login() {
   const { returnTo, authError } = Route.useSearch();
   const loginMode = Route.useLoaderData();
-  const { user, isPending, sessionError, retrySession } = useCurrentUserState();
+  const { user, isPending: sessionPending, sessionError, retrySession } = useCurrentUserState();
+  const isPending =
+    !useSyncExternalStore(subscribeToHydration, isClientSnapshot, isServerSnapshot) ||
+    sessionPending;
   const [registering, setRegistering] = useState(false);
   const [pending, setPending] = useState(false);
   const [error, setError] = useState<string | null>(
     authError ? "ログインが完了しませんでした。もう一度お試しください。" : null,
   );
-  const signedIn = Boolean(user && !user.isDevFallback);
+  const signedIn = Boolean(!isPending && user && !user.isDevFallback);
+
+  // Back from the sign-in provider (or from where a sign-out went) restores
+  // this page from the back/forward cache with the redirect still pending.
+  useEffect(() => {
+    const onPageShow = (event: PageTransitionEvent) => {
+      if (event.persisted) setPending(false);
+    };
+    window.addEventListener("pageshow", onPageShow);
+    return () => window.removeEventListener("pageshow", onPageShow);
+  }, []);
 
   async function submit(providerId: string) {
     setPending(true);
@@ -68,10 +88,10 @@ function Login() {
     try {
       const { data, error: failure } = registering
         ? await authClient.signUp.email({
-          name: String(form.get("displayName") ?? "").trim(),
-          email,
-          password,
-        })
+            name: String(form.get("displayName") ?? "").trim(),
+            email,
+            password,
+          })
         : await authClient.signIn.email({ email, password });
 
       if (failure || !data) {
@@ -80,16 +100,18 @@ function Login() {
         } else if (!registering && failure?.code === "INVALID_EMAIL_OR_PASSWORD") {
           setError("メールアドレスまたはパスワードが正しくありません。");
         } else {
-          setError(registering
-            ? "登録できませんでした。入力内容を確認して、もう一度お試しください。"
-            : "ログインできませんでした。もう一度お試しください。");
+          setError(
+            registering
+              ? "登録できませんでした。入力内容を確認して、もう一度お試しください。"
+              : "ログインできませんでした。もう一度お試しください。",
+          );
         }
         setPending(false);
         return;
       }
 
-      // A full navigation refreshes session-dependent server reads on the destination.
-      window.location.assign(returnTo);
+      // Refresh session-dependent server reads without leaving the completed login in Back history.
+      window.location.replace(returnTo);
     } catch {
       setPending(false);
       setError("通信に失敗しました。接続を確認して、もう一度お試しください。");
@@ -145,16 +167,33 @@ function Login() {
             </button>
           </div>
         ) : loginMode === "local" ? (
-          <form className="dw-account-actions dw-account-form" aria-busy={pending} onSubmit={submitCredentials}>
+          <form
+            className="dw-account-actions dw-account-form"
+            aria-busy={pending}
+            onSubmit={submitCredentials}
+          >
             {registering && (
               <label>
                 表示名
-                <input name="displayName" autoComplete="nickname" required maxLength={80} disabled={pending} />
+                <input
+                  name="displayName"
+                  autoComplete="nickname"
+                  required
+                  maxLength={80}
+                  disabled={pending}
+                />
               </label>
             )}
             <label>
               メールアドレス
-              <input name="email" type="email" autoComplete="username" required maxLength={254} disabled={pending} />
+              <input
+                name="email"
+                type="email"
+                autoComplete="username"
+                required
+                maxLength={254}
+                disabled={pending}
+              />
             </label>
             <label>
               パスワード{registering && `（${SITE_PASSWORD_MIN}文字以上）`}

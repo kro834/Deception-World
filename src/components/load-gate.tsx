@@ -1,6 +1,8 @@
 import { readRiderReturn, riderNavigationState } from "./world/rider-return-state";
 import {
   createContext,
+  lazy,
+  Suspense,
   useCallback,
   useContext,
   useEffect,
@@ -11,6 +13,7 @@ import {
   type ComponentType,
   type CSSProperties,
   type MouseEvent,
+  type PointerEvent as ReactPointerEvent,
   type ReactNode,
 } from "react";
 import {
@@ -57,7 +60,29 @@ import {
   suspendRexonancePreparationForIllusionculum,
   warmRexonanceSuit,
 } from "@/lib/rexonance-suit-warmup";
-import { GalleryCurtain } from "@/components/gallery/gallery-curtain";
+function optionalLazy<P extends object>(
+  importModule: () => Promise<{ default: ComponentType<P> }>,
+): ComponentType<P> {
+  return lazy(() =>
+    importModule().catch(() => ({
+      default: (() => null) as ComponentType<P>,
+    })),
+  );
+}
+
+const LazyGalleryCurtain = optionalLazy<{ phase: "covering" | "revealing"; calm?: boolean }>(() =>
+  import("@/components/gallery/gallery-curtain").then((m) => ({
+    default: m.GalleryCurtain,
+  })),
+);
+
+function GalleryCurtain(props: { phase: "covering" | "revealing"; calm?: boolean }) {
+  return (
+    <Suspense fallback={<div className={`load-gate gallery-curtain is-${props.phase}`} aria-hidden="true" />}>
+      <LazyGalleryCurtain {...props} />
+    </Suspense>
+  );
+}
 // FAR FROM SAGA's entry (owner, 2026-10-22): the gate plays its call the
 // way it plays Rexonance's, through one light module (the sequence's chunk
 // and the warm-up are its dynamic imports).
@@ -66,6 +91,8 @@ import { createEntryPlayback, type EntryPlayback } from "@/lib/entry-playback";
 import { ILLUSIONCULUM_ENTRY_TIMINGS } from "@/lib/illusionculum-entry";
 import { TELOBOROS_ENTRY_SOURCES, TELOBOROS_ENTRY_TIMINGS } from "@/lib/teloboros-entry";
 import { TeloborosStillStage } from "@/components/teloboros-saga/teloboros-entry-still";
+// (The full tier's stand-in, while the entry's chunk is on its way.)
+import { TeloborosEntryStandIn } from "@/components/teloboros-saga/teloboros-entry-still";
 
 // Keep the current navigation moving after an import failure. Retry a
 // confirmed failure under a fresh URL on the next entry because the browser
@@ -162,7 +189,25 @@ function warmTeloborosEntry() {
 // the same cover, on a playback like ILLUSIONCULUM's. Only the light layer
 // is in the gate's chunk; its engine and art load when it mounts.
 import { EXTREME_ENTRY_TIMINGS } from "@/lib/extreme-entry";
-import { ExtremeEntrySequence } from "@/components/extreme-saga/extreme-entry-sequence";
+const LazyExtremeEntrySequence = optionalLazy<{
+  phase: "covering" | "revealing";
+  playback: EntryPlayback;
+}>(() =>
+  import("@/components/extreme-saga/extreme-entry-sequence").then((m) => ({
+    default: m.ExtremeEntrySequence,
+  })),
+);
+
+function ExtremeEntrySequence(props: {
+  phase: "covering" | "revealing";
+  playback: EntryPlayback;
+}) {
+  return (
+    <Suspense fallback={null}>
+      <LazyExtremeEntrySequence {...props} />
+    </Suspense>
+  );
+}
 import {
   afterFarFromEntry,
   prefetchFarFromEntry,
@@ -577,16 +622,29 @@ function visibleRect(element: Element | null | undefined): CineRect | null {
   return { x: box.left, y: box.top, w: box.width, h: box.height };
 }
 
+function isShownImage(image: HTMLImageElement) {
+  if (!image.getClientRects().length) return false;
+  const style = getComputedStyle(image);
+  return style.visibility !== "hidden" && style.opacity !== "0";
+}
+
 // The rider panel's open control lifts the rider's art; a card lifts its own
 // picture; anything else closes onto the control itself.
 function pressedArt(target: Element) {
   const rider = target
     .closest(".rider-detail")
     ?.querySelector<HTMLImageElement>(".rider-visual img.is-on");
-  const own = target.closest("a[href], button")?.querySelector<HTMLImageElement>("img");
+  const link = target.closest("a[href], button");
+  // A card that turns over (the cast turn, owner 2026-12-03) holds both of
+  // its faces: it lifts the one the visitor sees.
+  const own = link?.querySelector("[data-turn-card]")
+    ? [...link.querySelectorAll<HTMLImageElement>("img")].find(isShownImage)
+    : link?.querySelector<HTMLImageElement>("img");
   const image = rider ?? own ?? null;
   if (!image || !image.complete || image.naturalWidth === 0) return null;
-  const rect = visibleRect(image);
+  // A rider face's head crop enlarges its picture inside a round clip: the
+  // lift starts from the medallion, as the person's does.
+  const rect = visibleRect(image.closest(".turn-clip") ?? image);
   if (!rect || rect.w < 64 || rect.h < 64) return null;
   // Mostly scrolled away (a phone's rider art above the open control): the
   // picture still lifts in from there, but the ink closes onto the control.
@@ -2591,11 +2649,33 @@ export function LoadGateProvider({ children }: { children: ReactNode }) {
       {/* (S-Quasar's entry keeps its own control to the end of the reveal:
           no second, wider pill takes its place there. Its still tiers keep
           the common control.) */}
+      {/* (On the still tiers the control goes out with the cover's own exit,
+          from the reveal's first frame and never longer: the same opacity
+          fade, or the same cut — styles-route-transitions.css. Escape still
+          skips.) */}
       {gate.active &&
         !decorationSkipped &&
         !entryHasSkip &&
         !(gate.variant === "teloboros" && gate.scene?.tier === "full") && (
-        <button className="route-decoration-skip" type="button" onClick={skipDecoration}>
+        <button
+          className={`route-decoration-skip${gate.phase === "revealing" ? " is-leaving" : ""}${
+            gate.scene && gate.scene.tier !== "full" ? " is-still" : ""
+          }`}
+          style={
+            {
+              // (Where the still cover leaves in one frame, so does the control:
+              // Rexonance's and Far From's still calls, and the cinema's curtain.
+              // The value is read only on the still tiers.)
+              "--dwc-reveal":
+                ((gate.rexonanceCall || gate.farFromCall) && gate.scene?.tier !== "full") ||
+                gate.variant === "cinema"
+                  ? "0ms"
+                  : `${gate.scene?.reveal ?? 180}ms`,
+            } as CSSProperties
+          }
+          type="button"
+          onClick={skipDecoration}
+        >
           スキップ <kbd>Esc</kbd>
         </button>
       )}
@@ -3136,12 +3216,16 @@ function TeloborosEntryLayer({
   }, [onSkip, playback]);
 
   if (Sequence) return <Sequence phase={phase} playback={playback} late={late} />;
+  // (A first visit: the sequence's chunk is still on its way. The stand-in
+  // is the loading screen's ground and still rings, never a flat frame.)
   return (
     <span
       className={"tbe-entry is-" + phase}
       aria-hidden="true"
       style={{ position: "absolute", inset: 0, backgroundColor: "#040b16" }}
-    />
+    >
+      <TeloborosEntryStandIn />
+    </span>
   );
 }
 
@@ -3187,7 +3271,10 @@ function warmSagaDiveFire() {
     image.decoding = "async";
     image.src = SAGA_DIVE_FIRE;
     sagaDiveFire = image;
-    image.decode().catch(() => undefined);
+    // A failed load (an offline blip) may be tried again on the next warm-up.
+    image.decode().catch(() => {
+      if (sagaDiveFire === image) sagaDiveFire = null;
+    });
   } catch {
     /* Skipped: see above. */
   }
@@ -3458,7 +3545,17 @@ export function GuardedLink({
     };
   }, [to]);
 
-  const preloadDestination = useCallback(() => {
+  const preloadedAssetPriority = useRef<"low" | "high" | null>(null);
+  const hoverTimer = useRef<number | null>(null);
+  const clearHoverTimer = useCallback(() => {
+    if (hoverTimer.current !== null) {
+      window.clearTimeout(hoverTimer.current);
+      hoverTimer.current = null;
+    }
+  }, []);
+  useEffect(() => clearHoverTimer, [clearHoverTimer]);
+
+  const preloadWithPriority = useCallback((priority: "low" | "high") => {
     // rx12: the Rexonance call's suit-up pieces decode on intent.
     // Actual hover/focus/touch owns this warm-up. go() may suspend
     // speculative work, but must not abort the visitor's intended call.
@@ -3496,19 +3593,50 @@ export function GuardedLink({
       });
     }
     const assetKey = assets.join("\n");
-    if (!assetKey || preloadedAssetKey.current === assetKey) return;
+    if (!assetKey) return;
+    // Allow high-priority touch intent to promote even if a prior low-priority
+    // preload ran or was skipped under Save-Data / 2G.
+    if (
+      preloadedAssetKey.current === assetKey &&
+      (preloadedAssetPriority.current === "high" || priority === "low")
+    ) {
+      return;
+    }
     preloadedAssetKey.current = assetKey;
+    preloadedAssetPriority.current = priority;
     after(() => {
-      void preloadAssets(assets, () => undefined).catch(() => {
-        if (preloadedAssetKey.current === assetKey) preloadedAssetKey.current = null;
+      void preloadAssets(assets, () => undefined, priority).catch(() => {
+        if (preloadedAssetKey.current === assetKey && preloadedAssetPriority.current === priority) {
+          preloadedAssetKey.current = null;
+          preloadedAssetPriority.current = null;
+        }
       });
     });
   }, [assets, router, to]);
+
+  const preloadDestination = useCallback(() => {
+    clearHoverTimer();
+    preloadWithPriority("high");
+  }, [clearHoverTimer, preloadWithPriority]);
+
+  const handlePointerEnter = useCallback(
+    (e: ReactPointerEvent<HTMLAnchorElement>) => {
+      if (e.pointerType === "touch") return;
+      clearHoverTimer();
+      hoverTimer.current = window.setTimeout(() => {
+        hoverTimer.current = null;
+        preloadWithPriority("low");
+      }, 85);
+    },
+    [clearHoverTimer, preloadWithPriority],
+  );
+  const handleFocus = useCallback(() => preloadWithPriority("low"), [preloadWithPriority]);
 
   const onClick = (e: MouseEvent<HTMLAnchorElement>) => {
     if (e.defaultPrevented || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) {
       return;
     }
+    clearHoverTimer();
     e.preventDefault();
     e.stopPropagation();
     if (e.detail !== 0) e.currentTarget?.blur?.();
@@ -3523,8 +3651,9 @@ export function GuardedLink({
       href={href}
       className={className}
       style={style}
-      onPointerEnter={preloadDestination}
-      onFocus={preloadDestination}
+      onPointerEnter={handlePointerEnter}
+      onPointerLeave={clearHoverTimer}
+      onFocus={handleFocus}
       onTouchStart={preloadDestination}
       onClick={onClick}
       {...rest}

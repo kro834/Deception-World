@@ -1,5 +1,14 @@
 import { useEffect, useLayoutEffect, useRef, useState, type KeyboardEvent } from "react";
+import { useRouterState } from "@tanstack/react-router";
 import { DOSSIER_ARCHIVE_SOURCE_SELECTOR } from "@/lib/dossier-origin";
+import {
+  CAST_SIDE_ATTRIBUTE,
+  DOSSIER_SIDE_PART_SCRIPT,
+  orbitShortWay,
+  sideOpensForms,
+} from "@/lib/cast-side";
+import { sideArtFor } from "@/lib/cast-side-pairs";
+import { dossierImage, formPickupImage } from "@/lib/dossier-images";
 
 /* The exploded-view dossier (分解図, owner 2026-11-23: 「m1 d1で。」).
    The file's parts (人物紹介, 関連記録, 人物資料, 変身記録) orbit the figure
@@ -65,9 +74,29 @@ export function DossierOrbit({
   );
   // Unbounded, so the orbit always turns the short way round.
   const [turn, setTurn] = useState(index);
+  // The cast turn (owner 2026-12-03, 手首で裏返す): on the rider side a 六詠
+  // file opens on 変身記録, its figure the file's own rider record. The art
+  // is known from the address, so it is in the server's markup.
+  const pathname = useRouterState({ select: (state) => state.location.pathname });
+  const sideArt = sideArtFor(pathname);
+  const navRef = useRef<HTMLElement | null>(null);
+  const quietPart = useRef<string | null>(null);
+  // The part this page opened on without an anchor (人物紹介, or 変身記録 on
+  // the rider side): Back to the page's first entry returns there.
+  const openingPart = useRef(PROFILE_PART);
   // The form art the figure changes to for 変身記録 (the first record's own
   // picture, read from the page once it is there).
-  const [formArt, setFormArt] = useState<string | null>(null);
+  // The first form record's picture, with the candidates the card itself
+  // offers, so the orbit reuses the card's lighter file instead of the JPEG.
+  // A 六詠 file's side art starts with the same candidates as that card
+  // (manager-stub.tsx), so the server's markup does not ask for the JPEG.
+  const [formArt, setFormArt] = useState<{
+    src: string;
+    srcSet?: string;
+    sizes?: string;
+  } | null>(() =>
+    sideArt ? { src: sideArt, ...dossierImage(sideArt), ...formPickupImage(sideArt) } : null,
+  );
   const pendingTarget = useRef<{ id: string; focus: boolean } | null>(null);
   const pendingKeyboardTab = useRef<string | null>(null);
 
@@ -105,7 +134,16 @@ export function DossierOrbit({
     const art = document.querySelector<HTMLImageElement>(
       "#form-records .form-pickup-visual img, #form-records img",
     );
-    setFormArt(art?.getAttribute("src") ?? null);
+    const src = art?.getAttribute("src");
+    setFormArt(
+      src
+        ? {
+            src,
+            srcSet: art?.getAttribute("srcset") ?? undefined,
+            sizes: art?.getAttribute("sizes") ?? undefined,
+          }
+        : null,
+    );
   }, []);
 
   // A part change puts its reading at the top: the stage parts begin at the
@@ -129,6 +167,11 @@ export function DossierOrbit({
           .querySelector<HTMLElement>(DOSSIER_ARCHIVE_SOURCE_SELECTOR)
           ?.focus({ preventScroll: true });
       }
+      return;
+    }
+    // The part the side opened on stays where the file begins.
+    if (quietPart.current === part) {
+      quietPart.current = null;
       return;
     }
     const keyboardTab = pendingKeyboardTab.current;
@@ -174,6 +217,37 @@ export function DossierOrbit({
     didMount.current = true;
   }, []);
 
+  // The side's first part (after the effect above, before the first paint
+  // of a client navigation). The parse-time script may already have opened
+  // 変身記録 on the server's markup: adopt what it did; otherwise decide with
+  // the same predicate. Anchors and the archive's return always win.
+  useLayoutEffect(() => {
+    const nav = navRef.current;
+    if (!nav || !sideArt) return;
+    const formsAt = parts.findIndex((item) => item.id === "form-records");
+    if (formsAt < 0 || part !== PROFILE_PART) return;
+    const root = document.documentElement;
+    const returning =
+      root.dataset.routeRestoring === "true" &&
+      typeof window.history.state?.dossierArchiveReturn === "boolean";
+    const opened =
+      nav.getAttribute("data-part") === "form-records" ||
+      sideOpensForms(
+        root.getAttribute(CAST_SIDE_ATTRIBUTE),
+        window.location.hash,
+        part,
+        true,
+        returning,
+      );
+    if (!opened) return;
+    quietPart.current = "form-records";
+    openingPart.current = "form-records";
+    setTurn(orbitShortWay(formsAt, count));
+    onPart("form-records");
+    // Once, on mount: later choices are the visitor's.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
   // Anchors keep working: a hash inside a part that is out of the layout
   // brings that part in first (deep links, the menu's page sections, the
   // chapter list, the form pills, the reading bar).
@@ -185,7 +259,7 @@ export function DossierOrbit({
       const { part: now, parts: list, onPart: choose } = live.current;
       let id: string;
       try {
-        id = decodeURIComponent(hash.slice(1)) || PROFILE_PART;
+        id = decodeURIComponent(hash.slice(1)) || openingPart.current;
       } catch {
         return;
       }
@@ -272,8 +346,9 @@ export function DossierOrbit({
     onPart(id);
   };
 
-  return (
+  const nav = (
     <nav
+      ref={navRef}
       className="dossier-orbit"
       data-part={part}
       data-count={count}
@@ -282,11 +357,21 @@ export function DossierOrbit({
         ["--d1-turn" as string]: turn,
         ["--d1-step" as string]: `${360 / count}deg`,
       }}
+      suppressHydrationWarning={sideArt ? true : undefined}
     >
       <div className="dossier-orbit-stage">
         <i className="dossier-orbit-track" aria-hidden="true" />
         {formArt ? (
-          <img className="dossier-orbit-art" src={formArt} alt="" loading="lazy" decoding="async" />
+          <img
+            className="dossier-orbit-art"
+            src={formArt.src}
+            srcSet={formArt.srcSet}
+            sizes={formArt.sizes}
+            alt=""
+            loading="lazy"
+            decoding="async"
+            fetchPriority="low"
+          />
         ) : null}
         <div
           className="dossier-orbit-ring"
@@ -312,5 +397,13 @@ export function DossierOrbit({
         </div>
       </div>
     </nav>
+  );
+  return sideArt ? (
+    <>
+      {nav}
+      <script dangerouslySetInnerHTML={{ __html: DOSSIER_SIDE_PART_SCRIPT }} />
+    </>
+  ) : (
+    nav
   );
 }

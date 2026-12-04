@@ -146,6 +146,16 @@ html[data-button-style="liquid"] {
   --lg-fill-alpha: 0.3;
 }
 
+/* Safari before 17.2 has no linear() easing, and a transition that names one
+   is dropped whole there: these curves keep the glass moving. */
+@supports not (transition-timing-function: linear(0, 1)) {
+  html[data-button-style="liquid"] {
+    --lg-spring: cubic-bezier(0.34, 1.36, 0.64, 1);
+    --lg-snappy: cubic-bezier(0.3, 1.15, 0.5, 1);
+    --lg-smooth: cubic-bezier(0.25, 0.8, 0.3, 1);
+  }
+}
+
 /* No lens (WebKit, Gecko): the rim's gathered light stands in a little more
    for the bending the backdrop cannot show. */
 html[data-button-style="liquid"]:not([data-liquid-lens]) {

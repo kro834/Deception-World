@@ -25,13 +25,14 @@ import { WorldAnnexRecords, WorldAnnexRiders } from "./world-annex-sections";
 import { createViewportResizeFilter } from "@/lib/viewport-resize";
 import { createReadyPosterLoader } from "@/lib/ready-poster-loader";
 import { warmWorldSwaps } from "./world-swap-warmups";
-import { useWorldPosterFrames } from "./use-world-poster-frames";
+import { useDecodedArtworkFrames } from "@/components/artwork-stage/use-decoded-artwork-frames";
 import { useDialogHistoryDismiss } from "./use-dialog-history-dismiss";
 import { WorldAtmosphere } from "./world-atmosphere";
 import { WORLD_COLUMNS } from "./world-columns-data";
 import { MysteryColumnProse } from "./mystery-column-prose";
 import { WorldExploration } from "./world-exploration";
 import { ArtworkStage } from "@/components/artwork-stage/artwork-stage";
+import { PosterDiscussionSlot } from "@/components/artwork-stage/poster-discussion-slot";
 import { WorldChapterRail, WorldContents, WorldSpecialDoors } from "./world-special";
 
 const POSTERS = [
@@ -539,3 +540,9 @@ const EPISODES: EpisodeRecord[] = [
         pos: "50% 12%",
         alt: "夜明護尊",
         width: 736,
+        height: 976,
+        to: "/characters/yoake-mamori",
+        assets: ["/character-yoake-mamori.jpeg"],
+      },
+    ],
+  },

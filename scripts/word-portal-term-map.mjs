@@ -69,12 +69,18 @@ const headOf = (term) => {
   if (term.kind === "place") return "名前の札（文字だけ）と、舞台の欄の説明文";
   if (term.kind === "term") return "用語の札（文字だけ）と、用語集の本文の最初の段落";
   if (term.kind === "form") return "フォームアーカイブのサムネイル写真とフォーム名";
-  if (term.key === "chigiri") return "レディックの資料の相棒記録（写真・名前・肩書き・掛け声）";
+  if (term.key === "chigiri") return "レディックの資料の相棒記録（写真・名前・肩書き・タグ）";
   return Object.entries(HEAD).find(([prefix]) => term.to.startsWith(prefix))?.[1] ?? "";
 };
-// The partner's part of the shared dossier comes from its head (batch 1).
+// Where a go lands, as word-portal-heads.ts sends it: a partner is filed under
+// 関連記録, a 六詠 file opens on its person part (wordPortalRouteHash); a place,
+// a term or a form at its own anchor (wordPortalHref).
 const landing = (term) =>
-  term.key === "chigiri" ? `${term.to}#identity-records` : wordPortalHref(term);
+  term.key === "chigiri"
+    ? `${term.to}#identity-records`
+    : term.kind === "person" && term.to.startsWith("/managers/")
+      ? `${term.to}#dossier-profile`
+      : wordPortalHref(term);
 
 /** A register's entries as [label, parts of its paragraphs] (the label names the entry, not a paragraph). */
 const entries = (list) => list.map(([label, parts]) => [label, parts, true]);

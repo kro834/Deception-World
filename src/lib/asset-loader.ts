@@ -313,6 +313,56 @@ async function pullOne(
   }
 }
 
+const MAX_CONCURRENT_DECODES_DEFAULT = 4;
+const MAX_CONCURRENT_DECODES_LOW = 2;
+
+let activeGlobalDecodes = 0;
+const decodeWaiters: Array<{ limit: number; wake: () => void }> = [];
+
+function acquireDecodeSlot(priority: AssetPriority): Promise<void> | null {
+  const limit = priority === "low" ? MAX_CONCURRENT_DECODES_LOW : MAX_CONCURRENT_DECODES_DEFAULT;
+  if (activeGlobalDecodes < limit) {
+    activeGlobalDecodes += 1;
+    return null;
+  }
+  return new Promise<void>((resolve) => {
+    decodeWaiters.push({
+      limit,
+      wake: () => {
+        activeGlobalDecodes += 1;
+        resolve();
+      },
+    });
+  });
+}
+
+function releaseDecodeSlot() {
+  activeGlobalDecodes = Math.max(0, activeGlobalDecodes - 1);
+  for (let i = 0; i < decodeWaiters.length; i += 1) {
+    if (activeGlobalDecodes < decodeWaiters[i].limit) {
+      const [next] = decodeWaiters.splice(i, 1);
+      next.wake();
+      return;
+    }
+  }
+}
+
+function isConstrainedConnection(): boolean {
+  if (typeof navigator === "undefined") return false;
+  if (navigator.onLine === false) return true;
+  const connection = (
+    navigator as Navigator & {
+      connection?: { saveData?: boolean; effectiveType?: string };
+    }
+  ).connection;
+  if (!connection) return false;
+  return Boolean(
+    connection.saveData ||
+      connection.effectiveType === "slow-2g" ||
+      connection.effectiveType === "2g",
+  );
+}
+
 export async function preloadAssets(
   urls: readonly string[],
   onProgress: (percent: number) => void,
@@ -326,11 +376,27 @@ export async function preloadAssets(
     onProgress(100);
     return;
   }
+  if (priority === "low" && isConstrainedConnection()) {
+    onProgress(100);
+    return;
+  }
   const received = unique.map(() => 0);
   const totals = unique.map((u) => KNOWN_BYTES[assetKey(u)] ?? 400000);
   onProgress(0);
   await Promise.all(
-    unique.map((url, i) => pullOne(url, i, received, totals, onProgress, priority)),
+    unique.map(async (url, i) => {
+      if (assetReady(url) || inFlight.has(url)) {
+        await pullOne(url, i, received, totals, onProgress, priority);
+        return;
+      }
+      const waitSlot = acquireDecodeSlot(priority);
+      if (waitSlot) await waitSlot;
+      try {
+        await pullOne(url, i, received, totals, onProgress, priority);
+      } finally {
+        releaseDecodeSlot();
+      }
+    }),
   );
   onProgress(100);
 }

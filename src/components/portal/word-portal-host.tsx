@@ -29,6 +29,7 @@ import {
   setWordPortalReturn,
   subscribeWordPortalReturn,
   wordPortalHistoryIndex,
+  wordPortalOverWords,
   wordPortalReturnFrom,
   wordPortalSeat,
   type WordPortalReturnRecord,
@@ -41,6 +42,7 @@ import {
   lightWordPortalHead,
   loadWordPortalHead,
   wordPortalHeadNow,
+  wordPortalRouteHash,
   type WordPortalHead,
   type WordPortalHeadTerm,
 } from "./word-portal-heads";
@@ -187,8 +189,8 @@ const settling = (el: Element) =>
  * picture) on the record a name led to, while the reader stays on it (its own
  * section jumps included). It sits on the record's orbit beside the open part
  * (the approved picture), so it never rests on the record's words; where the
- * record draws no orbit it keeps to the bottom left of the screen. It leads to
- * the sentence.
+ * record draws no orbit it keeps to the bottom left of the screen, and dims
+ * while it rests over the record's words there. It leads to the sentence.
  */
 function WordPortalReturn({
   onUse,
@@ -206,6 +208,8 @@ function WordPortalReturn({
       ? record
       : null;
   const [stacked, setStacked] = useState(false);
+  /** In the corner, resting over the record's body text. */
+  const [overWords, setOverWords] = useState(false);
   /** undefined until measured (nothing is drawn before), null for the corner. */
   const [seat, setSeat] = useState<WordPortalSeat | null | undefined>(undefined);
   const ring = useRef<HTMLButtonElement>(null);
@@ -274,6 +278,62 @@ function WordPortalReturn({
     observer.observe(parent, { childList: true });
     return () => observer.disconnect();
   }, [shown, seat]);
+  // In the corner the ring can rest over the record's words: it dims there, as
+  // the zeus button does (owner 2026-11-26). Read at rest only: when it takes
+  // the corner (or steps above a dock) and again once the record has settled
+  // under it, when a scroll ends, on a resize, when a fold opens or closes
+  // under it, and when the reader opens another part (the part's words arrive
+  // without a scroll). Never per frame.
+  useEffect(() => {
+    const el = shown && seat === null ? ring.current : null;
+    if (!el) {
+      setOverWords(false);
+      return;
+    }
+    let timer = 0;
+    // Until this moment the words under the ring may still be arriving.
+    let landing = 0;
+    const read = () => {
+      window.clearTimeout(timer);
+      timer = 0;
+      setOverWords(wordPortalOverWords(el));
+    };
+    // One pending read. A scroll's shorter wait, or its end, never brings it
+    // ahead of a part or a fold that is still landing: the orbit scrolls to
+    // the top as it switches parts, and that read would see the gap.
+    const within = (ms: number) => {
+      window.clearTimeout(timer);
+      timer = window.setTimeout(read, Math.max(ms, landing - performance.now()));
+    };
+    const scrolled = () => within(140);
+    // Where the engine reports a scroll's end, that cuts the wait short.
+    const ended = () => within(0);
+    // A fold can open with its height animating, and a part comes in with its
+    // own entrance: read once it has landed.
+    const folded = () => {
+      landing = performance.now() + 260;
+      within(260);
+    };
+    read();
+    // Taking the corner is often the orbit's part switch, whose words land
+    // after it: read once more when they have.
+    folded();
+    const orbit = document.querySelector<HTMLElement>("main nav.dossier-orbit");
+    const switched = new MutationObserver(folded);
+    if (orbit) switched.observe(orbit, { attributes: true, attributeFilter: ["data-part"] });
+    window.addEventListener("scroll", scrolled, { passive: true });
+    window.addEventListener("resize", scrolled, { passive: true });
+    if ("onscrollend" in window) window.addEventListener("scrollend", ended, { passive: true });
+    document.addEventListener("toggle", folded, true);
+    return () => {
+      window.clearTimeout(timer);
+      switched.disconnect();
+      window.removeEventListener("scroll", scrolled);
+      window.removeEventListener("resize", scrolled);
+      window.removeEventListener("scrollend", ended);
+      document.removeEventListener("toggle", folded, true);
+    };
+  }, [shown, seat, stacked]);
   if (!shown || seat === undefined) return null;
   const use = (event: MouseEvent<HTMLButtonElement>) => onUse(shown, event.detail === 0);
   const button = (
@@ -293,6 +353,7 @@ function WordPortalReturn({
       aria-label={`${shown.label}へ戻る`}
       data-press-skip=""
       data-ring-chain="off"
+      data-over-text={overWords && seat === null ? "true" : undefined}
       onClick={use}
     >
       <span className="wp-return-win">
@@ -374,8 +435,10 @@ export function WordPortalHost() {
         const picture = head?.art ? shownImage?.currentSrc || head.art.src : undefined;
         await goRef.current({
           to: term.to,
-          // A partner's part of a shared dossier comes from the head.
-          hash: term.hash ?? head?.hash,
+          // A place's, a term's or a form's own anchor; a person's part of the
+          // dossier from the head (a partner's part, a 六詠 file's person part),
+          // or from the address while the head is still on its way.
+          hash: term.hash ?? (head ? head.hash : wordPortalRouteHash(term.to)),
           ...(term.search ? { search: term.search } : {}),
           assets: [...(picture ? [picture] : []), ...wordPortalAssets(term)],
           focusDestination: keyboard,

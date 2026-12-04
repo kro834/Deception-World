@@ -35,7 +35,11 @@ const page = read("src/components/extreme-saga/extreme-saga.tsx");
 test("the gate plays the suit-up on the extreme dive, full tier only, held by its playback", () => {
   assert.match(
     gate,
-    /import \{ ExtremeEntrySequence \} from "@\/components\/extreme-saga\/extreme-entry-sequence"/,
+    /import\("@\/components\/extreme-saga\/extreme-entry-sequence"\)/,
+  );
+  assert.doesNotMatch(
+    gate,
+    /import\s*\{[^}]*ExtremeEntrySequence[^}]*\}\s*from\s*"@\/components\/extreme-saga\/extreme-entry-sequence"/,
   );
   assert.match(
     gate,

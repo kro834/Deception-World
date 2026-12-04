@@ -40,10 +40,25 @@ function phraseJsxRuntime(): Plugin {
   };
   const src = local("./src/");
   const phraseModules = local("./src/lib/phrase-");
+  let serve = false;
   return {
     name: "deception-world:phrase-jsx-runtime",
     enforce: "pre",
+    configResolved(config) {
+      serve = config.command === "serve";
+    },
+    transform(code, id) {
+      if (!serve) return null;
+      const path = id.replace(/^\0/, "").split("?")[0];
+      if (!path.startsWith(src) || !/\.[jt]sx$/.test(path)) return null;
+      // Vite dev externalizes React runtime imports on the server before
+      // resolveId hooks run. Give our JSX its own internal runtime specifier
+      // so server-rendered and hydrated text receive the same phrase units.
+      return { code: `/* @jsxImportSource virtual:dw-phrase */\n${code}`, map: null };
+    },
     resolveId(id, importer) {
+      if (id === "virtual:dw-phrase/jsx-runtime") return runtime["react/jsx-runtime"];
+      if (id === "virtual:dw-phrase/jsx-dev-runtime") return runtime["react/jsx-dev-runtime"];
       const target = runtime[id];
       if (!target || !importer) return null;
       const from = importer.replace(/^\0/, "").split("?")[0];
@@ -223,6 +238,88 @@ export default defineConfig(({ command }) => ({
               // エスクエーサー and moved to a new address (owner); the old one
               // forwards for good. The browser keeps the #hash across it.
               "/teloboros-saga": { redirect: { to: "/rexonance-saga-s-quasar", status: 308 } },
+              // Tier 1: Date-stamped immutable static asset directories.
+              "/illusionculum-saga-20261023/**": {
+                headers: { "cache-control": "public, max-age=31536000, immutable" },
+              },
+              "/far-from-saga-20261022/**": {
+                headers: { "cache-control": "public, max-age=31536000, immutable" },
+              },
+              "/far-from-ultra-20261022/**": {
+                headers: { "cache-control": "public, max-age=31536000, immutable" },
+              },
+              "/meta-unitas-saga-20261023/**": {
+                headers: { "cache-control": "public, max-age=31536000, immutable" },
+              },
+              "/illusionculum-suit-20261023/**": {
+                headers: { "cache-control": "public, max-age=31536000, immutable" },
+              },
+              "/far-from-suit-20261023/**": {
+                headers: { "cache-control": "public, max-age=31536000, immutable" },
+              },
+              "/far-from-suit-20261022/**": {
+                headers: { "cache-control": "public, max-age=31536000, immutable" },
+              },
+              "/meta-unitas-rx-suit-20261023/**": {
+                headers: { "cache-control": "public, max-age=31536000, immutable" },
+              },
+              "/ciel-inferno-20261019/**": {
+                headers: { "cache-control": "public, max-age=31536000, immutable" },
+              },
+              "/far-from-entry-20261022/**": {
+                headers: { "cache-control": "public, max-age=31536000, immutable" },
+              },
+              "/teloboros-rx-suit-20261203/**": {
+                headers: { "cache-control": "public, max-age=31536000, immutable" },
+              },
+              "/teloboros-skin-20261204/**": {
+                headers: { "cache-control": "public, max-age=31536000, immutable" },
+              },
+              "/rexonance-suit-20261016/**": {
+                headers: { "cache-control": "public, max-age=31536000, immutable" },
+              },
+              "/rexonance-forms-20261011/**": {
+                headers: { "cache-control": "public, max-age=31536000, immutable" },
+              },
+              "/rexonance-suit-20261023/**": {
+                headers: { "cache-control": "public, max-age=31536000, immutable" },
+              },
+              "/ring-glass-20261123/**": {
+                headers: { "cache-control": "public, max-age=31536000, immutable" },
+              },
+              // Tier 2: Long-lived static media directories with SWR.
+              // "/gallery/**" also matches the /gallery page itself, which must
+              // be fetched fresh after a release (and is never shared-cached).
+              "/gallery": {
+                headers: { "cache-control": "private, no-cache" },
+              },
+              "/gallery/**": {
+                headers: { "cache-control": "public, max-age=604800, stale-while-revalidate=2592000" },
+              },
+              "/episodes/**": {
+                headers: { "cache-control": "public, max-age=604800, stale-while-revalidate=2592000" },
+              },
+              "/archive-media/**": {
+                headers: { "cache-control": "public, max-age=604800, stale-while-revalidate=2592000" },
+              },
+              "/fonts/**": {
+                headers: { "cache-control": "public, max-age=604800, stale-while-revalidate=2592000" },
+              },
+              "/record-art/**": {
+                headers: { "cache-control": "public, max-age=604800, stale-while-revalidate=2592000" },
+              },
+              "/exhibition-studio/**": {
+                headers: { "cache-control": "public, max-age=604800, stale-while-revalidate=2592000" },
+              },
+              "/teloboros-saga/**": {
+                headers: { "cache-control": "public, max-age=604800, stale-while-revalidate=2592000" },
+              },
+              "/saga-cinema-assets/**": {
+                headers: { "cache-control": "public, max-age=604800, stale-while-revalidate=2592000" },
+              },
+              "/rain-city-materials/**": {
+                headers: { "cache-control": "public, max-age=604800, stale-while-revalidate=2592000" },
+              },
               "/fonts/subsets/**": {
                 headers: { "cache-control": "public, max-age=31536000, immutable" },
               },

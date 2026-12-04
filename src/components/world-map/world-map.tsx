@@ -1,6 +1,7 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { withWordBreaks } from "@/lib/name-breaks";
 import { SideMenuLayer, SideMenuTrigger } from "@/components/world/world-chrome";
+import { GuardedLink } from "@/components/load-gate";
 import { useWorldMode } from "@/components/world/use-world-mode";
 import { documentArt, pathArt } from "@/lib/record-art";
 import { recordImage } from "@/lib/record-images";
@@ -338,6 +339,10 @@ export function WorldMap({
   const labelPlan = (() => {
     if (compact) return new Map<string, LabelPlace>();
     type Box = { l: number; t: number; r: number; b: number };
+    // Use the visible SVG bounds, including any space around its centered viewBox.
+    const halfWidth = size.width / unitPx / 2;
+    const halfHeight = size.height / unitPx / 2;
+    const viewport = { l: -halfWidth, t: -halfHeight, r: halfWidth, b: halfHeight };
     const overlap = (p: Box, q: Box) =>
       Math.max(0, Math.min(p.r, q.r) - Math.max(p.l, q.l)) *
       Math.max(0, Math.min(p.b, q.b) - Math.max(p.t, q.t));
@@ -375,7 +380,7 @@ export function WorldMap({
               across >= 0 ? "end" : "start",
               p.y > 0 ? "above" : "below",
             ];
-      let best: { place: LabelPlace; cost: number; box: Box } | undefined;
+      let best: { place: LabelPlace; clipping: number; cost: number; box: Box } | undefined;
       for (const lines of settings) {
         const width = Math.max(...lines.map(labelMeasure)) * font * 1.06;
         const height = (lines.length - 1) * step + font * 1.45;
@@ -412,6 +417,15 @@ export function WorldMap({
             b: p.y + y - font * 1.12 + height,
           };
           const pad = 4 / unitPx;
+          const paintedText = {
+            l: text.l - pad,
+            t: text.t - pad,
+            r: text.r + pad,
+            b: text.b + pad,
+          };
+          const clipping =
+            (paintedText.r - paintedText.l) * (paintedText.b - paintedText.t) -
+            overlap(paintedText, viewport);
           const box = {
             l: Math.min(own.l, text.l) - pad,
             t: Math.min(own.t, text.t) - pad,
@@ -421,10 +435,11 @@ export function WorldMap({
           let cost = 0;
           for (const [id, other] of placed) if (id !== p.id) cost += overlap(box, other);
           for (const other of pending.values()) cost += overlap(box, other);
-          if (!best || cost < best.cost) best = { place: { x, y, anchor: side, lines }, cost, box };
-          if (cost === 0) break;
+          if (!best || clipping < best.clipping || (clipping === best.clipping && cost < best.cost))
+            best = { place: { x, y, anchor: side, lines }, clipping, cost, box };
+          if (clipping === 0 && cost === 0) break;
         }
-        if (best?.cost === 0) break;
+        if (best?.clipping === 0 && best.cost === 0) break;
       }
       if (best) {
         plan.set(p.id, best.place);
@@ -576,19 +591,19 @@ export function WorldMap({
       <SideMenuLayer open={menuOpen} onOpenChange={setMenuOpen} />
       <main id="world-map-main" className="world wm-page">
         <header className="wm-header">
-          <a href="/world" className="wm-back">
+          <GuardedLink to="/world" assets={[]} className="wm-back">
             ← WORLD
-          </a>
+          </GuardedLink>
           <div className="wm-header-actions">
-            <a href="/transformation-lab" className="wm-lab-link">
+            <GuardedLink to="/transformation-lab" assets={[]} className="wm-lab-link">
               変身ラボ ↗
-            </a>
+            </GuardedLink>
             <SideMenuTrigger open={menuOpen} onOpenChange={setMenuOpen} />
           </div>
         </header>
         <div className="wm-intro">
           <div>
-            <h1 id="world-map-title">
+            <h1 id="world-map-title" tabIndex={-1} data-skip-native-target="">
               世界関係図<span>記録の、その先へ。</span>
             </h1>
           </div>
@@ -836,6 +851,8 @@ export function WorldMap({
                       aria-pressed={i === 0}
                       onClick={(e) => choose(nearestNodeId(e, p.id))}
                       onKeyDown={(e) => {
+                        if (e.defaultPrevented || e.altKey || e.ctrlKey || e.metaKey || e.shiftKey)
+                          return;
                         if (e.key === "Enter" || e.key === " ") {
                           e.preventDefault();
                           choose(p.id);
@@ -1036,7 +1053,9 @@ export function WorldMap({
           <p>
             接続は公開資料で確認できるもののみを掲載。登場記録は所属・敵対・因果関係を意味しません。
           </p>
-          <a href="/library">資料室 ↗</a>
+          <GuardedLink to="/library" assets={[]}>
+            資料室 ↗
+          </GuardedLink>
         </footer>
       </main>
     </>

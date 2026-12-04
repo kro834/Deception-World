@@ -182,7 +182,10 @@ export default function RoyalExhibit({
   const [compare, setCompare] = useState(false);
   const [reference, setReference] = useState<RrFormKey>("wrath");
   const [cue, setCue] = useState(0);
-  const [demonstration, setDemonstration] = useState(false);
+  const [demonstrationForm, setDemonstrationForm] = useState<RrFormKey | null>(null);
+  const demonstration = demonstrationForm === form;
+  // A form change ends the playback, even when the outside form rail caused it.
+  if (demonstrationForm !== null && !demonstration) setDemonstrationForm(null);
   const exhibitRef = useRef<HTMLElement>(null);
   const readingTop = useRef<number | null>(null);
   const alternatives = RR_FORM_ORDER.filter((key) => key !== form);
@@ -192,7 +195,7 @@ export default function RoyalExhibit({
   const mark = PLATES[form][part];
   const choose = (next: Part) => {
     setPart(next);
-    setDemonstration(false);
+    setDemonstrationForm(null);
     setCue((counter) => counter + 1);
   };
 
@@ -237,9 +240,8 @@ export default function RoyalExhibit({
           <button
             type="button"
             className="rr-exhibit-compare rr-exhibit-coronate-trigger"
-            aria-pressed={demonstration}
             onClick={() => {
-              setDemonstration(true);
+              setDemonstrationForm(form);
               setCue((counter) => counter + 1);
             }}
           >

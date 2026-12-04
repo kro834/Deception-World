@@ -65,6 +65,8 @@ function LabChips<T extends string | number>({
             aria-pressed={key === value}
             tabIndex={key === value ? 0 : -1}
             onKeyDown={(event) => {
+              if (event.defaultPrevented || event.altKey || event.ctrlKey || event.metaKey || event.shiftKey)
+                return;
               const move = { ArrowRight: index + 1, ArrowLeft: index - 1, Home: 0, End: options.length - 1 };
               if (!(event.key in move)) return;
               event.preventDefault();
@@ -108,6 +110,7 @@ export function TransformationLab() {
   const ready = pairedStages ? firstReady && secondReady : leadSlot === 0 ? firstReady : secondReady;
   const [copyResult, setCopyResult] = useState<{ state: LabState; ok: boolean } | null>(null);
   const copyRequest = useRef(0);
+  const stopPlayback = useRef<(() => void) | null>(null);
   const copied = copyResult?.state === state && copyResult.ok;
   const copyFailed = copyResult?.state === state && !copyResult.ok;
   const current = useRef(state);
@@ -245,10 +248,15 @@ export function TransformationLab() {
       }
       frame = requestAnimationFrame(tick);
     };
-    frame = requestAnimationFrame(tick);
-    return () => {
+    const stop = () => {
       stopped = true;
       cancelAnimationFrame(frame);
+    };
+    stopPlayback.current = stop;
+    frame = requestAnimationFrame(tick);
+    return () => {
+      stop();
+      if (stopPlayback.current === stop) stopPlayback.current = null;
     };
   }, [playing, ready, direction, state.compare, leaveThen]);
   useEffect(() => {
@@ -299,16 +307,22 @@ export function TransformationLab() {
   };
   const copy = async () => {
     opening.current = false;
+    stopPlayback.current?.();
+    leave.cancel();
+    // A frame can update current before React commits it. Freeze that one
+    // moment for the paused stage, the link and the copy confirmation.
+    const snapshot = current.current;
     setPlaying(false);
+    setState(snapshot);
     const request = ++copyRequest.current;
     setCopyResult(null);
     const url = new URL(location.href);
-    url.search = labSearch(state);
+    url.search = labSearch(snapshot);
     try {
       await navigator.clipboard.writeText(url.href);
-      if (request === copyRequest.current) setCopyResult({ state, ok: true });
+      if (request === copyRequest.current) setCopyResult({ state: snapshot, ok: true });
     } catch {
-      if (request === copyRequest.current) setCopyResult({ state, ok: false });
+      if (request === copyRequest.current) setCopyResult({ state: snapshot, ok: false });
     }
   };
   const currentBeat = labBeatAt(state.progress);
@@ -332,7 +346,7 @@ export function TransformationLab() {
             <SideMenuTrigger open={menuOpen} onOpenChange={setMenuOpen} />
           </div>
           <div className="lab-title">
-            <h1>変身・フォーム研究室</h1>
+            <h1 id="lab-title" tabIndex={-1} data-skip-native-target="">変身・フォーム研究室</h1>
             <p>変身の一瞬を、手元で確かめる。</p>
           </div>
         </header>

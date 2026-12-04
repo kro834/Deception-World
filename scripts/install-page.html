@@ -23,18 +23,10 @@
         var isiPad = /iPad/.test(ua) || (/Macintosh/.test(ua) && touch > 1);
         var isiPhone = /iPhone|iPod/.test(ua);
         var isIOS = isiPhone || isiPad;
-        var isAndroid = /Android/i.test(ua);
-        var isAndroidPhone = isAndroid && /Mobile/i.test(ua);
-        var isAndroidTablet = isAndroid && !/Mobile/i.test(ua);
-        var minSide = Math.min(screen.width || 0, screen.height || 0);
-        var maxSide = Math.max(screen.width || 0, screen.height || 0);
 
-        var type = "desktop";
-        if (isiPhone) type = "phone";
-        else if (isiPad || isAndroidTablet) type = "tablet";
-        else if (isAndroidPhone) type = "phone";
-        else if (touch > 0 && minSide > 0 && minSide <= 500) type = "phone";
-        else if (touch > 0 && minSide > 500 && maxSide <= 1400) type = "tablet";
+        // This guide is for iOS. Other phones and tablets use the fallback
+        // rather than being shown controls their browser may not have.
+        var type = isiPhone ? "phone" : isiPad ? "tablet" : "desktop";
 
         var iosMajor = null;
         var osToken = null;
@@ -99,20 +91,20 @@
           <div class="steps">
             <p class="step step-tap step-ios27">
               <span class="muted">Tap</span>
-              <span class="glass glass--icon" aria-hidden="true">
-                <img src="/__grok/install/assets/homescreen/glass-puzzle.svg" width="24" height="24" alt="" />
+              <span class="glass glass--icon">
+                <img src="/__grok/install/assets/homescreen/glass-puzzle.svg" width="24" height="24" alt="Page Menu" />
               </span>
               <span class="muted loc loc-phone">in the bottom bar, then</span>
               <span class="muted loc loc-ipad">in the tool bar, then</span>
-              <span class="glass glass--icon" aria-hidden="true">
-                <img src="/__grok/install/assets/homescreen/glass-share.svg" width="24" height="24" alt="" />
+              <span class="glass glass--icon">
+                <img src="/__grok/install/assets/homescreen/glass-share.svg" width="24" height="24" alt="Share" />
               </span>
             </p>
 
             <p class="step step-tap step-ios-legacy">
               <span class="muted">Tap</span>
-              <span class="glass glass--icon" aria-hidden="true">
-                <img src="/__grok/install/assets/homescreen/glass-share.svg" width="24" height="24" alt="" />
+              <span class="glass glass--icon">
+                <img src="/__grok/install/assets/homescreen/glass-share.svg" width="24" height="24" alt="Share" />
               </span>
               <span class="muted loc loc-phone">in the bottom bar</span>
               <span class="muted loc loc-ipad">in the tool bar</span>
@@ -132,6 +124,7 @@
               </span>
             </p>
           </div>
+          <a class="install-open-mobile" href="{{APP_URL}}">Open {{APP_NAME}}</a>
         </section>
       </main>
 
@@ -145,5 +138,20 @@
         </section>
       </main>
     </div>
+    <script>
+      (function () {
+        // Fragments stay in the browser, so the server-rendered links cannot
+        // include a section from the original address.
+        var exits = document.querySelectorAll(".install-open-mobile, .desktop-open");
+        function retainSection() {
+          var section = window.location.hash;
+          for (var i = 0; i < exits.length; i++) {
+            if (exits[i].hash !== section) exits[i].hash = section;
+          }
+        }
+        retainSection();
+        window.addEventListener("hashchange", retainSection);
+      })();
+    </script>
   </body>
 </html>

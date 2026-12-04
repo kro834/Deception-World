@@ -51,6 +51,9 @@ function fixture() {
     blocked: false,
     trigger: true,
     blurs: 0,
+    attributes: new Map(),
+    setAttribute(name, value) { this.attributes.set(name, value); },
+    removeAttribute(name) { this.attributes.delete(name); },
     matches(selector) {
       assert.equal(selector, ".side-panel-trigger");
       return this.trigger;
@@ -102,6 +105,7 @@ function triggerFixture(f, props = {}) {
   let cursor = 0,
     layouts = [],
     passives = [],
+    layoutCleanups = [],
     cleanups = [];
   const exports = {};
   runInNewContext(compiled, {
@@ -152,7 +156,10 @@ function triggerFixture(f, props = {}) {
     microtasks,
     render,
     layout() {
-      layouts.forEach((run) => run());
+      layoutCleanups = layouts.map((run) => run()).filter(Boolean);
+    },
+    layoutCleanup() {
+      layoutCleanups.forEach((run) => run());
     },
     passive() {
       cleanups = passives.map((run) => run()).filter(Boolean);
@@ -172,6 +179,17 @@ function triggerFixture(f, props = {}) {
     },
   };
 }
+
+test("scroll progress registers only after the trigger is hydrated", () => {
+  const f = fixture();
+  const trigger = triggerFixture(f);
+  assert.equal(trigger.render().props["data-ring-scroll"], undefined);
+  assert.equal(f.opener.attributes.has("data-ring-scroll"), false);
+  trigger.layout();
+  assert.equal(f.opener.attributes.get("data-ring-scroll"), "");
+  trigger.layoutCleanup();
+  assert.equal(f.opener.attributes.has("data-ring-scroll"), false);
+});
 
 test("SSR head bootstrap is self-contained, idempotent, and inert without a window", () => {
   assert.equal(installSideMenuEarlyInput(), null);
@@ -465,4 +483,21 @@ test("the bootstrap adds no timers, resource requests, storage, CSS, or layout r
   assert.match(root, /scripts:\s*\[[\s\S]*?\{ children: SIDE_MENU_EARLY_INPUT_SCRIPT \}/);
   assert.match(menuSource, /useLayoutEffect\([\s\S]*?claimSideMenuEarlyInput/);
   assert.match(menuSource, /useEffect\([\s\S]*?queueMicrotask\(/);
+});
+
+test("switching away and returning before hydration drops only the stale menu tap", () => {
+  const f = fixture();
+  installSideMenuEarlyInput(f.win);
+  f.nativeClick();
+  f.win.document.hidden = true;
+  f.win.dispatchEvent({ type: "visibilitychange" });
+  f.win.document.hidden = false;
+  f.win.dispatchEvent({ type: "visibilitychange" });
+  const ui = triggerFixture(f);
+  ui.layout();
+  ui.passive();
+  ui.flush();
+  assert.deepEqual(ui.changes, []);
+  ui.click();
+  assert.deepEqual(ui.changes, [true]);
 });

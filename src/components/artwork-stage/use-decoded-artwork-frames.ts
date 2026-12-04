@@ -7,12 +7,6 @@ type PosterFrames = {
   pending: PosterFrame | null;
 };
 
-const INITIAL_FRAMES: PosterFrames = {
-  current: { index: 0, key: 0 },
-  previous: null,
-  pending: null,
-};
-
 type PosterRequest = {
   frame: PosterFrame;
   timeout: number;
@@ -21,9 +15,13 @@ type PosterRequest = {
 };
 
 /** Keep the actual decoded element mounted when it moves into view. */
-export function useWorldPosterFrames() {
-  const [frames, setFrames] = useState(INITIAL_FRAMES);
-  const current = useRef(INITIAL_FRAMES.current);
+export function useDecodedArtworkFrames() {
+  const [frames, setFrames] = useState<PosterFrames>({
+    current: { index: 0, key: 0 },
+    previous: null,
+    pending: null,
+  });
+  const current = useRef(frames.current);
   const sequence = useRef(0);
   const request = useRef<PosterRequest | null>(null);
 

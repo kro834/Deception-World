@@ -93,13 +93,29 @@ export function TeloborosFinishers({ form }: { form: TeloborosForm }) {
         <div className="tb-maneuver">
           <h3 className="tb-maneuver-name">ファイナルスピード</h3>
           <figure className="tb-tactic tb-speed-scene">
-            <BitDiagram form={form} />
+            <div className="tb-diagram-wrap">
+              <BitDiagram form={form} />
+              <ul className="tb-diagram-legend" aria-label="戦術図の凡例">
+                <li>
+                  <i className="tb-legend-dot tb-legend-dot--ring" aria-hidden="true" />
+                  光輪加速器 ×5
+                </li>
+                <li>
+                  <i className="tb-legend-dot tb-legend-dot--helix" aria-hidden="true" />
+                  水色×深紅の二重螺旋軌跡
+                </li>
+                <li>
+                  <i className="tb-legend-dot tb-legend-dot--beam" aria-hidden="true" />
+                  直列多段加速突進軸
+                </li>
+              </ul>
+            </div>
             <figcaption>
               {/* <wbr> marks the phrases: WebKit has no word-break: auto-phrase and
                   broke inside 完了 and 加速. The text itself is unchanged. */}
-              <strong>相手の<wbr />防御や<wbr />回避が<wbr />完了するよりも<wbr />圧倒的に<wbr />速く<wbr />蹴りを<wbr />届ける。</strong>
+              <strong>相手の<wbr />防御や<wbr />回避が<wbr />完了するよりも<wbr />圧倒的に<wbr />速く<wbr />蹴りを<wbr /><span className="tb-keep">届ける。</span></strong>
               <span>
-                全ビットが<wbr />進行方向へ<wbr />超高速先行し、<wbr />敵へ至る<wbr />空間に<wbr />複数の<wbr />光輪を<wbr />一列に<wbr />形成する。<wbr />サーガは<wbr />そこを<wbr />連続通過する<wbr />たびに<wbr />多段加速して<wbr />相手との<wbr />距離を<wbr />一瞬で<wbr />ゼロにする。
+                全ビットが<wbr />進行方向へ<wbr />超高速先行し、<wbr />敵へ至る<wbr />空間に<wbr />複数の<wbr />光輪を<wbr />一列に<wbr /><span className="tb-keep">形成する。</span><wbr />サーガは<wbr />そこを<wbr />連続通過する<wbr />たびに<wbr />多段加速して<wbr />相手との<wbr />距離を<wbr />一瞬で<wbr /><span className="tb-keep">ゼロにする。</span>
               </span>
             </figcaption>
           </figure>

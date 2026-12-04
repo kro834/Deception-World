@@ -124,6 +124,32 @@ test("economy and reduced motion get one opacity shutter and no travelling layer
   );
 });
 
+// Motion critique #6 (2026-12-04): on the still tiers the common skip control
+// went out only with the gate, 300–450 ms after the cover had gone. It now
+// goes out with the cover's own exit: the same fade, from the reveal's first
+// frame, never longer.
+test("on the still tiers the common skip goes out with the cover's exit", () => {
+  assert.match(gate, /className=\{`route-decoration-skip\$\{gate\.phase === "revealing" \? " is-leaving" : ""\}/);
+  assert.match(gate, /gate\.scene && gate\.scene\.tier !== "full" \? " is-still" : ""/);
+  assert.match(
+    gate,
+    /"--dwc-reveal":\s*\(\(gate\.rexonanceCall \|\| gate\.farFromCall\) && gate\.scene\?\.tier !== "full"\) \|\|\s*gate\.variant === "cinema"\s*\? "0ms"\s*: `\$\{gate\.scene\?\.reveal \?\? 180\}ms`/,
+  );
+  const sheet = read("src/styles-route-transitions.css").replace(/\/\*[\s\S]*?\*\//g, "");
+  const leaving = /opacity: 0;\s*pointer-events: none;\s*transition: opacity var\(--dwc-reveal, 180ms\) ease-out;/;
+  assert.match(
+    sheet,
+    new RegExp(
+      String.raw`html\[data-world-effects="economy"\] \.route-decoration-skip\.is-leaving,\s*\.route-decoration-skip\.is-still\.is-leaving \{\s*` +
+        leaving.source,
+    ),
+  );
+  assert.match(
+    sheet,
+    new RegExp(String.raw`@media \(prefers-reduced-motion: reduce\) \{\s*\.route-decoration-skip\.is-leaving \{\s*` + leaving.source),
+  );
+});
+
 test("the route covers never bloom: the white cores, exit light and loops are retired", () => {
   assert.match(
     css,

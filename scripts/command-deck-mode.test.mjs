@@ -39,6 +39,8 @@ test("dashboard head does not preload the opening; replay head retains its exact
   runInNewContext(code, {
     exports,
     require(name) {
+      if (name === "react")
+        return { lazy: (factory) => factory, Suspense: ({ children }) => children };
       if (name === "@tanstack/react-router") return { createFileRoute: () => (config) => config };
       if (name === "@/lib/command-deck-mode") return mode;
       if (name === "@/lib/opening-logo")

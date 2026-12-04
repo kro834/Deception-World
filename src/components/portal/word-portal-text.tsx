@@ -5,6 +5,7 @@
 // plain click on a name goes through the site's own navigation.
 import type { CSSProperties, MouseEvent } from "react";
 import { wordPortalAssets, type WordPortalFrom } from "./word-portal-from";
+import { wordPortalRouteHash } from "./word-portal-heads";
 import { wordPortalNodes, type WordPortalParts } from "@/lib/word-portal-text";
 import {
   WORD_PORTAL_TERM_BY_KEY,
@@ -25,7 +26,8 @@ function goDirect(event: MouseEvent<HTMLAnchorElement>) {
   event.preventDefault();
   void go({
     to: term.to,
-    hash: term.hash,
+    // As the host goes (a 六詠 file opens on its person part, lead ruling 2026-12-04).
+    hash: term.hash ?? wordPortalRouteHash(term.to),
     search: term.search,
     assets: wordPortalAssets(term),
     focusDestination: event.detail === 0,

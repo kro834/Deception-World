@@ -79,7 +79,14 @@ test("性能表の計器は原文の数値から描き、セルの文字は一�
   }).outputText;
   const module = { exports: {} };
   new Function("require", "module", "exports", source)(
-    (id) => (id === "./teloboros-record" ? { ...recordModule } : id === "./teloboros-gauge" ? gaugeModule : require(id)),
+    (id) =>
+      id === "./teloboros-record"
+        ? { ...recordModule }
+        : id === "./teloboros-gauge"
+          ? gaugeModule
+          : id === "@/lib/dossier-images"
+            ? { dossierImage: () => ({}) } // the record's pictures; the table does not use it
+            : require(id),
     module,
     module.exports,
   );

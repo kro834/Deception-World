@@ -17,6 +17,7 @@ import { TELOBOROS_STAGE_BITS, TELOBOROS_STAGE_REACH, teloborosEntryAdvance, tel
 import { TELOBOROS_RX_DRIVER_STANDIN, TELOBOROS_RX_FIGURE, TELOBOROS_RX_SIZE, TELOBOROS_RX_UNDERSUIT } from "@/lib/teloboros-rx-suit";
 import { TRANSFORMATION_CALL } from "./teloboros-record";
 import { prepareTeloborosEntryStyle, teloborosEntryStyleReady } from "./teloboros-entry-style";
+import { TeloborosEntryStandIn } from "./teloboros-entry-still";
 import type { TeloborosSurgeLayer } from "./teloboros-suit-surge";
 
 /* S-Quasar — the entry suit-up under the route cover (owner,
@@ -267,6 +268,9 @@ export function TeloborosEntrySequence({
     late ? "plain" : teloborosEntryStyleReady() ? "arrive" : "wait",
   );
   const stageRef = useRef<ReturnType<typeof mountStage>>(null);
+  // Whether the stage has drawn its rings (the plain cover's stand-in keeps
+  // its rings up until then, so no frame goes without them).
+  const [staged, setStaged] = useState(false);
 
   useEffect(() => {
     const layer = layerRef.current;
@@ -280,6 +284,7 @@ export function TeloborosEntrySequence({
       stage = null;
     }
     stageRef.current = stage;
+    setStaged(true);
     return () => {
       stageRef.current = null;
       try {
@@ -479,6 +484,10 @@ export function TeloborosEntrySequence({
       aria-hidden="true"
       style={{ position: "absolute", inset: 0, backgroundColor: styled || cover !== "plain" ? "transparent" : "#040b16" }}
     >
+      {/* (Until the sheet is in, the plain cover shows the ground and the
+          still rings where the stage will draw them, never a flat frame.) */}
+      {!styled && cover === "plain" ? <TeloborosEntryStandIn /> : null}
+      {styled && !staged && cover === "plain" ? <TeloborosEntryStandIn ground={false} /> : null}
       {/* The ground, in two halves that meet on the jet's axis. */}
       <span className="tbe-half is-l" hidden={!styled} />
       <span className="tbe-half is-r" hidden={!styled} />

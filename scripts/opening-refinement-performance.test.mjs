@@ -493,6 +493,18 @@ test("opening shortcuts leave handled, composing, edited and modified keystrokes
   ui.unmount();
 });
 
+test("reduced motion keeps the settled title when its replay shortcut is pressed", () => {
+  const ui = entryRuntime({ runEffects: true });
+  ui.runtime.matchMedia = (query) => ({ matches: query === "(prefers-reduced-motion: reduce)" });
+  ui.render();
+  assert.equal(ui.state[0], "complete");
+  ui.render();
+  assert.equal(ui.key("r").defaultPrevented, false);
+  assert.equal(ui.state[0], "complete");
+  assert.equal(ui.state[2], 0, "a replay was not requested");
+  ui.unmount();
+});
+
 test("the delayed start preserves the hidden entrance until the score completes", () => {
   const ui = entryRuntime({ runEffects: true });
   ui.render();

@@ -62,6 +62,13 @@ function plateHead(term: WordPortalHeadTerm): WordPortalHead | undefined {
   return { key: term.key, name: term.name, plate: true, text, quotes: [], tone: WORLD_TONE };
 }
 
+/** The part a manager's record opens on when the portal goes there: the person
+    the window showed, on either side (lead ruling, 2026-12-04: on the rider
+    side a 六詠 file opens on 変身記録 by itself). Known from the address, so a
+    go never waits for the head to know it. */
+export const wordPortalRouteHash = (to: string) =>
+  to.startsWith("/managers/") ? "dossier-profile" : undefined;
+
 const bare = (value: string) => value.replace(/\s+/g, "");
 const rgb = (hex?: string) => {
   const match = /^#?([0-9a-f]{6})$/i.exec(hex ?? "");
@@ -89,6 +96,7 @@ export function lightWordPortalHead(term: WordPortalHeadTerm, pending = false): 
     name: term.name,
     quotes: [],
     pending,
+    hash: wordPortalRouteHash(term.to),
     art: art?.src ? { src: art.src, pos: art.pos ?? "50% 12%" } : undefined,
   };
 }
@@ -123,7 +131,10 @@ async function readHead(term: WordPortalHeadTerm): Promise<WordPortalHead> {
         name: partner.name,
         title: partner.kicker,
         tag: partner.tag,
-        quotes: [partner.call],
+        // The partner's call stays on the dossier: 千桐's names レディック, which
+        // the records tell of him only in EP.04, and his name is marked from
+        // EP.01 on. Held back from the window until the owner rules.
+        quotes: [],
         hash: "identity-records",
         tone: rgb(rider.tone),
       };
@@ -139,6 +150,7 @@ async function readHead(term: WordPortalHeadTerm): Promise<WordPortalHead> {
         name: profile.name,
         title: `# ${profile.title}`,
         quotes: profile.quotes,
+        hash: wordPortalRouteHash(term.to),
         tone: rgb(profile.accent),
       };
   }

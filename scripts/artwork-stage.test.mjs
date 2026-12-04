@@ -4,19 +4,21 @@ import { runInNewContext } from "node:vm";
 import test from "node:test";
 import ts from "typescript";
 
-const code = ts.transpileModule(
-  readFileSync(
-    new URL("../src/components/artwork-stage/artwork-stage.tsx", import.meta.url),
-    "utf8",
-  ),
-  {
-    compilerOptions: {
-      module: ts.ModuleKind.CommonJS,
-      target: ts.ScriptTarget.ES2022,
-      jsx: ts.JsxEmit.ReactJSX,
+function compileStageFile(name) {
+  return ts.transpileModule(
+    readFileSync(new URL(`../src/components/artwork-stage/${name}`, import.meta.url), "utf8"),
+    {
+      compilerOptions: {
+        module: ts.ModuleKind.CommonJS,
+        target: ts.ScriptTarget.ES2022,
+        jsx: ts.JsxEmit.ReactJSX,
+      },
     },
-  },
-).outputText;
+  ).outputText;
+}
+const code = compileStageFile("artwork-stage.tsx");
+const projection = {};
+runInNewContext(compileStageFile("poster-projection.ts"), { exports: projection });
 const art = (id) => ({ id, src: `/${id}.webp`, width: 600, height: 900, alt: id });
 function harness({ reduced = false, economy = false, media } = {}) {
   const state = [],
@@ -47,36 +49,38 @@ function harness({ reduced = false, economy = false, media } = {}) {
       },
       clearTimeout: (id) => timers.delete(id),
     },
-    require: (name) =>
-      name === "react/jsx-runtime"
-        ? { jsx, jsxs: jsx }
-        : {
-            useState(initial) {
-              const at = index++;
-              if (!(at in state)) state[at] = initial;
-              return [
-                state[at],
-                (value) => {
-                  const next = typeof value === "function" ? value(state[at]) : value;
-                  if (next !== state[at]) {
-                    state[at] = next;
-                    dirty = true;
-                  }
-                },
-              ];
+    require: (name) => {
+      if (name === "./poster-projection") return projection;
+      if (name === "react/jsx-runtime") return { jsx, jsxs: jsx };
+      assert.equal(name, "react", `Unregistered ArtworkStage import: ${name}`);
+      return {
+        useState(initial) {
+          const at = index++;
+          if (!(at in state)) state[at] = initial;
+          return [
+            state[at],
+            (value) => {
+              const next = typeof value === "function" ? value(state[at]) : value;
+              if (next !== state[at]) {
+                state[at] = next;
+                dirty = true;
+              }
             },
-            useRef(initial) {
-              const at = index++;
-              if (!(at in state)) state[at] = { current: initial };
-              return state[at];
-            },
-            useEffect(fn, deps) {
-              const at = index++;
-              const previous = effects[at];
-              if (!previous || deps.some((value, i) => value !== previous.deps[i]))
-                effects[at] = { fn, deps, pending: true, cleanup: previous?.cleanup };
-            },
-          },
+          ];
+        },
+        useRef(initial) {
+          const at = index++;
+          if (!(at in state)) state[at] = { current: initial };
+          return state[at];
+        },
+        useEffect(fn, deps) {
+          const at = index++;
+          const previous = effects[at];
+          if (!previous || deps.some((value, i) => value !== previous.deps[i]))
+            effects[at] = { fn, deps, pending: true, cleanup: previous?.cleanup };
+        },
+      };
+    },
   });
   const nodes = (node) =>
     !node || typeof node !== "object"

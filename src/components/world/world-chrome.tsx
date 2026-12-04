@@ -10,7 +10,7 @@ import {
   type PointerEvent,
 } from "react";
 import { flushSync } from "react-dom";
-import { GALLERY_CURTAIN_STICKERS } from "@/components/gallery/gallery-curtain";
+import { GALLERY_CURTAIN_STICKERS } from "@/components/gallery/gallery-curtain-stickers";
 import { Link, useRouter, useRouterState } from "@tanstack/react-router";
 import { DisplayName } from "@/components/name-text";
 import { isCastRosterOrigin } from "@/lib/dossier-origin";
@@ -53,6 +53,7 @@ import { RenderQualityControl } from "./render-quality-control";
 import { ButtonStyleToggle } from "@/components/button-style-toggle";
 import { CinemaLink } from "./external-cinema-link";
 import { ScreeningEndedBadge } from "@/components/screening-ended";
+import { noteBackdropPress, pressBeganOnBackdrop } from "@/lib/backdrop-press";
 import {
   claimSideMenuEarlyInput,
   isSideMenuEarlyInputValid,
@@ -331,6 +332,14 @@ export function SideMenuTrigger({
   const earlyInputRef = useRef<SideMenuEarlyInput | null>(null);
   useLayoutEffect(() => {
     const opener = triggerRef.current;
+    if (!opener) return;
+    // The document-level watcher can start while this route's server HTML
+    // is still dehydrated. Register the ring only after React claims it.
+    opener.setAttribute("data-ring-scroll", "");
+    return () => opener.removeAttribute("data-ring-scroll");
+  }, []);
+  useLayoutEffect(() => {
+    const opener = triggerRef.current;
     if (opener && onOpenChange) earlyInputRef.current ??= claimSideMenuEarlyInput(opener);
   }, [onOpenChange]);
   useEffect(() => {
@@ -363,9 +372,6 @@ export function SideMenuTrigger({
       ref={triggerRef}
       className={`side-panel-trigger ios26-glass${className ? ` ${className}` : ""}`}
       data-liquid-pointer="true"
-      // The ring system: the trigger's ring is the page's scroll progress
-      // (src/lib/ring-motion.js writes --ring-p on it).
-      data-ring-scroll=""
       type="button"
       aria-expanded={open ?? false}
       aria-controls="site-side-panel"
@@ -718,6 +724,15 @@ export function SideMenuLayer({
     event.stopPropagation();
   };
   const onOrbitKeyDown = (event: KeyboardEvent<HTMLElement>) => {
+    if (
+      event.defaultPrevented ||
+      event.nativeEvent.isComposing ||
+      event.altKey ||
+      event.ctrlKey ||
+      event.metaKey ||
+      event.shiftKey
+    )
+      return;
     const count = ORBIT_REGIONS.length;
     const next =
       event.key === "ArrowRight" || event.key === "ArrowDown"
@@ -1283,7 +1298,9 @@ export function SideMenuLayer({
   };
 
   const onAnnouncementBackdrop = (event: MouseEvent<HTMLDialogElement>) => {
-    if (event.target === event.currentTarget) closeAnnouncement(false);
+    if (event.target === event.currentTarget && pressBeganOnBackdrop(event)) {
+      closeAnnouncement(false);
+    }
   };
 
   // Swipe right to close (SIDE_MENU_SWIPE_*). Only the finger moves the
@@ -2150,6 +2167,7 @@ export function SideMenuLayer({
         className="site-announcement-dialog"
         aria-labelledby="site-announcement-hub-title"
         tabIndex={-1}
+        onPointerDown={noteBackdropPress}
         onClick={onAnnouncementBackdrop}
         onCancel={(event) => {
           event.preventDefault();

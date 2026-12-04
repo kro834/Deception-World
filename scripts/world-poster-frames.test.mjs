@@ -6,7 +6,7 @@ import ts from "typescript";
 
 const { outputText } = ts.transpileModule(
   readFileSync(
-    new URL("../src/components/world/use-world-poster-frames.ts", import.meta.url),
+    new URL("../src/components/artwork-stage/use-decoded-artwork-frames.ts", import.meta.url),
     "utf8",
   ),
   { compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022 } },
@@ -48,7 +48,7 @@ function mount() {
   });
   const render = () => {
     position = 0;
-    return exports.useWorldPosterFrames();
+    return exports.useDecodedArtworkFrames();
   };
   return { render, timers, dispose: () => effects[0]() };
 }
@@ -136,6 +136,28 @@ test("the loader rechecks page and selection state before committing a decoded p
   await decode;
   assert.equal(await result, false);
   assert.strictEqual(stage.render().frames.current, initial.frames.current);
+});
+
+test("a responsive candidate change during decode waits for the new candidate", async () => {
+  const stage = mount();
+  const initial = stage.render();
+  const result = initial.show(5);
+  const frame = stage.render().frames.pending;
+  const landscape = loadedImage();
+  const firstDecode = initial.load(frame, landscape.image);
+  landscape.image.currentSrc = "/print-portrait.webp";
+  landscape.resolve();
+  await firstDecode;
+  assert.strictEqual(stage.render().frames.pending, frame);
+  assert.strictEqual(stage.render().frames.current, initial.frames.current);
+
+  const portrait = loadedImage();
+  portrait.image.currentSrc = landscape.image.currentSrc;
+  const nextDecode = initial.load(frame, portrait.image);
+  portrait.resolve();
+  await nextDecode;
+  assert.equal(await result, true);
+  assert.strictEqual(stage.render().frames.current, frame);
 });
 
 test("a stalled mounted image times out and unmount settles in-flight work", async () => {

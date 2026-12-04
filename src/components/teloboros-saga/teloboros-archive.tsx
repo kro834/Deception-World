@@ -1,4 +1,5 @@
-import type { CSSProperties } from "react";
+import { Fragment, useRef, useState, type CSSProperties } from "react";
+import { dossierImage } from "@/lib/dossier-images";
 import type { TeloborosForm } from "@/lib/teloboros-artwork";
 
 import { gauges } from "./teloboros-gauge";
@@ -34,6 +35,14 @@ const SPECS_TITLE = "性能比較";
 /** The row the page is about: a time over a distance (s／100m). */
 const SPEED_ROW = TELOBOROS_SPEC_ROWS.find((row) => row.ultra !== null && /s／/.test(row.normal));
 const ARCHIVE_TITLE = "設定資料";
+
+// The owner's pictures in the record (2026-12-04): each follows the paragraph
+// that names it, as the owner named it. The picture is the owner's file as
+// supplied; the name is its alt, and nothing is written beside it.
+const ARCHIVE_FIGURES = [
+  { name: "テルサークセイバー", src: "/weapon-telsark-saber.jpeg", width: 2172, height: 457 },
+] as const;
+const figureFor = (text: string) => ARCHIVE_FIGURES.find((figure) => text.includes(`『${figure.name}』`));
 
 export function TeloborosSpecs({ form }: { form: TeloborosForm }) {
   return (
@@ -93,16 +102,72 @@ export function TeloborosSpecs({ form }: { form: TeloborosForm }) {
 }
 
 export function TeloborosArchive() {
+  const containerRef = useRef<HTMLDivElement>(null);
+  const [allExpanded, setAllExpanded] = useState(false);
+
+  const getChapters = () => Array.from(
+    containerRef.current?.querySelectorAll<HTMLDetailsElement>("details.teloboros-archive__chapter") ?? [],
+  );
+  const syncExpanded = () => {
+    const chapters = getChapters();
+    setAllExpanded(chapters.length > 0 && chapters.every((chapter) => chapter.open));
+  };
+  const toggleAll = () => {
+    const chapters = getChapters();
+    if (!chapters.length) return;
+    // Native toggles can still be queued when the bulk control is pressed.
+    const expand = !chapters.every((chapter) => chapter.open);
+    for (const chapter of chapters) chapter.open = expand;
+    setAllExpanded(expand);
+  };
+
+  const jumpToChapter = (chapterId: string, byKeyboard: boolean) => {
+    const root = containerRef.current;
+    if (!root) return;
+    const target = root.querySelector<HTMLDetailsElement>(`details[data-chapter-id="${chapterId}"]`);
+    if (!target) return;
+    target.open = true;
+    if (byKeyboard) target.querySelector<HTMLElement>("summary")?.focus({ preventScroll: true });
+    const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    target.scrollIntoView({ behavior: reduceMotion ? "instant" : "smooth", block: "start" });
+  };
+
   return (
     <section id="record" className="teloboros-archive" aria-labelledby="teloboros-record-title">
       <header className="teloboros-archive__header">
         <h2 id="teloboros-record-title">{ARCHIVE_TITLE}</h2>
+        <div className="teloboros-archive__actions">
+          <button
+            type="button"
+            className="teloboros-archive__toggle-all"
+            onClick={toggleAll}
+          >
+            {allExpanded ? "全8章を折りたたむ" : "全8章をすべて開く"}
+          </button>
+        </div>
       </header>
-      <div className="teloboros-archive__chapters">
-        {TELOBOROS_ARCHIVE_SECTIONS.map((section) => (
-          <details className="teloboros-archive__chapter" key={section.id}>
+      <nav className="teloboros-archive__index" aria-label="設定資料の章目次">
+        {TELOBOROS_ARCHIVE_SECTIONS.map((section, idx) => (
+          <button
+            key={section.id}
+            type="button"
+            className="teloboros-archive__chip"
+            onClick={(event) => jumpToChapter(section.id, event.detail === 0)}
+          >
+            <span lang="en">0{idx + 1}</span>
+            <span>{section.title}</span>
+          </button>
+        ))}
+      </nav>
+      <div className="teloboros-archive__chapters" ref={containerRef}>
+        {TELOBOROS_ARCHIVE_SECTIONS.map((section, idx) => (
+          <details className="teloboros-archive__chapter" key={section.id} data-chapter-id={section.id} onToggle={syncExpanded}>
             <summary>
+              <span className="teloboros-archive__chapter-num" lang="en" aria-hidden="true">
+                0{idx + 1}
+              </span>
               <h3>{section.heading}</h3>
+              <span className="teloboros-archive__chapter-count">{section.entries.length}項目</span>
             </summary>
             <div className="teloboros-archive__body">
               {section.entries.map((entry, index) => (
@@ -124,7 +189,25 @@ export function TeloborosArchive() {
                         ))}
                       </ul>
                     ) : (
-                      <p key={`${section.id}-${index}-${groupIndex}`}>{group.lines[0]}</p>
+                      <Fragment key={`${section.id}-${index}-${groupIndex}`}>
+                        <p>{group.lines[0]}</p>
+                        {(() => {
+                          const figure = figureFor(group.lines[0]);
+                          return figure ? (
+                            <figure className="teloboros-archive__figure">
+                              <img
+                                src={figure.src}
+                                {...dossierImage(figure.src)}
+                                alt={figure.name}
+                                width={figure.width}
+                                height={figure.height}
+                                loading="lazy"
+                                decoding="async"
+                              />
+                            </figure>
+                          ) : null;
+                        })()}
+                      </Fragment>
                     ),
                   )}
                 </div>

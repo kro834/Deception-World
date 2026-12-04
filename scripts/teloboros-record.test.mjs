@@ -181,6 +181,21 @@ test("記録の8章、機構・器官・機動・形態・能力・武装・必�
   assert.match(archiveComponent, /<ul className="teloboros-archive__list"/);
 });
 
+test("『テルサークセイバー』 follows the paragraph that names it, with no words of its own", () => {
+  // Owner 2026-12-04: the picture is the owner's file; its name is its alt.
+  assert.match(
+    archiveComponent,
+    /\{ name: "テルサークセイバー", src: "\/weapon-telsark-saber\.jpeg", width: 2172, height: 457 \}/,
+  );
+  assert.match(archiveComponent, /text\.includes\(`『\$\{figure\.name\}』`\)/);
+  assert.match(archiveComponent, /alt=\{figure\.name\}/);
+  assert.match(archiveComponent, /loading="lazy"/);
+  const figure = archiveComponent.match(/<figure className="teloboros-archive__figure">[\s\S]*?<\/figure>/)?.[0] ?? "";
+  assert.match(figure, /<img/);
+  assert.doesNotMatch(figure, /figcaption|<span|<small/);
+  assert.match(archiveStyles, /\.teloboros-archive__figure \{[\s\S]*?aspect-ratio: 2172 \/ 457;/);
+});
+
 test("記録はネット取得に依存せず、紙色と濃いインクで読む", () => {
   const record = readFileSync(
     new URL("../src/components/teloboros-saga/teloboros-record.ts", import.meta.url),

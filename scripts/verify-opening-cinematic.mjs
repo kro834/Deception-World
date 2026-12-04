@@ -129,6 +129,25 @@ async function openTitle(browser, name, { audit = false, init = [], reducedMotio
   return { context, page, errors };
 }
 
+// Holds the installed clock where it stands. clock.install() leaves the clock
+// running on real time, so a target read from the page a few ms ago
+// (Date.now() + 5) is already in the past when pauseAt arrives on a loaded
+// machine ("clock.pauseAt: Cannot fast-forward to the past", about 1 in 40).
+// The target is therefore read again, further ahead, until the clock has not
+// passed it; the pause still lands within a fraction of a second.
+async function holdClock(page) {
+  let lead = 5;
+  for (let attempt = 0; ; attempt += 1) {
+    try {
+      await page.clock.pauseAt(await page.evaluate((ahead) => Date.now() + ahead, lead));
+      return;
+    } catch (error) {
+      if (attempt >= 3 || !String(error.message).includes("Cannot fast-forward to the past")) throw error;
+      lead *= 4;
+    }
+  }
+}
+
 const contexts = (page) =>
   page.evaluate(() =>
     (window.__glContexts ?? []).map(({ kind, context }) => ({
@@ -897,7 +916,7 @@ async function auditDiveFlashes(browser, name, tier) {
     assert.equal(actual, tier, `${name}: dive audit tier`);
     // Timers are held while the frames are sought, so LoadGate's covered
     // fail-safe cannot change the route in the middle of the audit.
-    await page.clock.pauseAt(await page.evaluate(() => Date.now() + 5));
+    await holdClock(page);
     const keyframes = new Set(
       [0, 0.2, 0.4, 0.6, 0.8, 0.9, 0.95, 1.05, 1.2, 1.44].map((t) => Math.round(t * FPS)),
     );

@@ -454,3 +454,147 @@
     border-color: ButtonBorder;
   }
 }
+
+/* ---------- The owner's pictures in the record (2026-12-04) ----------
+   『テルサークセイバー』 under the paragraph that names it: not a card but a
+   slice of the page's disk. Its top and bottom are the limb of one ellipse
+   twice the picture's width (the same arc the section limbs draw), with the
+   stream on its rim, a 2px larger ellipse under the picture as .tb-limb does;
+   the ends run out into the pearl over the photo's own empty margin. Only the
+   studio grey of the four corners and a few pixels of the clear stands' feet
+   fall outside the arc. No border, radius or shadow; no motion. The slot
+   keeps the photo's ratio and grey before the lazy file arrives. */
+.teloboros-archive__figure {
+  --tb-figure-arc: ellipse(100% 50% at 50% 50%);
+  --tb-figure-ends: linear-gradient(90deg, transparent, #000 2.2%, #000 97.6%, transparent);
+  /* The rim fades in only where the picture is whole, so it never tints the
+     picture's fading ends from behind. */
+  --tb-figure-rim-ends: linear-gradient(90deg, transparent 2.2%, #000 7%, #000 93%, transparent 97.6%);
+  position: relative;
+  margin: clamp(18px, 2.6vw, 34px) 0 2px;
+  aspect-ratio: 2172 / 457;
+}
+.tb-page.tb-page .teloboros-archive__entry > .teloboros-archive__figure { max-width: none; }
+.teloboros-archive__figure::before {
+  position: absolute;
+  inset: -2px 0;
+  background: var(--tb-stream, linear-gradient(90deg, #6fcff2, #eafaff 30%, #a58bff 58%, #e03a66));
+  clip-path: var(--tb-figure-arc);
+  -webkit-mask-image: var(--tb-figure-rim-ends);
+  mask-image: var(--tb-figure-rim-ends);
+  content: "";
+}
+.teloboros-archive__figure img {
+  position: relative;
+  display: block;
+  width: 100%;
+  height: 100%;
+  background: linear-gradient(180deg, #222023, #2e2d30 50%, #4c464e);
+  clip-path: var(--tb-figure-arc);
+  -webkit-mask-image: var(--tb-figure-ends);
+  mask-image: var(--tb-figure-ends);
+}
+@media (forced-colors: active) {
+  .teloboros-archive__figure::before { display: none; }
+}
+
+/* S-Quasar Archive Chapter Index & Expand-All Controls */
+.teloboros-archive__header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem 1rem;
+}
+
+.teloboros-archive__toggle-all {
+  appearance: none;
+  min-height: 2.5rem;
+  padding: 0.45rem 0.95rem;
+  border: 1px solid rgb(11 32 48 / 28%);
+  border-radius: 999px;
+  background: rgb(255 255 255 / 62%);
+  color: var(--teloboros-ink);
+  font-size: 0.85rem;
+  font-weight: 650;
+  cursor: pointer;
+}
+
+.teloboros-archive__toggle-all:hover {
+  background: #c9e7ee;
+  border-color: rgb(24 88 122 / 52%);
+}
+
+.teloboros-archive__toggle-all:focus-visible,
+.teloboros-archive__chip:focus-visible {
+  outline: 3px solid #386c85;
+  outline-offset: 2px;
+}
+
+.teloboros-archive__index {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.45rem;
+  margin: 0 clamp(0.5rem, 2vw, 1.25rem) 1.1rem;
+}
+
+.teloboros-archive__chip {
+  appearance: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  min-height: 2.25rem;
+  padding: 0.35rem 0.75rem;
+  border: 1px solid rgb(11 32 48 / 22%);
+  border-radius: 999px;
+  background: rgb(255 255 255 / 54%);
+  color: var(--teloboros-ink);
+  font-size: 0.82rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.teloboros-archive__chip:hover {
+  background: #c9e7ee;
+  border-color: rgb(24 88 122 / 48%);
+}
+
+.teloboros-archive__chip > span:first-child {
+  font-variant-numeric: tabular-nums;
+  color: var(--teloboros-muted-ink);
+  font-weight: 700;
+}
+
+.teloboros-archive__chapter-num {
+  flex: none;
+  font-variant-numeric: tabular-nums;
+  font-size: 0.82rem;
+  font-weight: 700;
+  color: var(--teloboros-muted-ink);
+}
+
+.teloboros-archive__chapter-count {
+  flex: none;
+  margin-inline-start: auto;
+  padding: 0.15rem 0.55rem;
+  border-radius: 999px;
+  background: rgb(11 32 48 / 8%);
+  color: var(--teloboros-muted-ink);
+  font-size: 0.78rem;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.teloboros-archive__chapter summary::after {
+  margin-inline-start: 0.25rem;
+}
+
+@media (forced-colors: active) {
+  .teloboros-archive__toggle-all,
+  .teloboros-archive__chip,
+  .teloboros-archive__chapter-count {
+    background: Canvas;
+    color: CanvasText;
+    border-color: ButtonBorder;
+  }
+}

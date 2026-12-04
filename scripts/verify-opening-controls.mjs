@@ -20,6 +20,7 @@ mkdirSync(outputDir, { recursive: true });
 const profiles = [
   { name: "320x568", viewport: { width: 320, height: 568 } },
   { name: "320x844", viewport: { width: 320, height: 844 } },
+  { name: "568x320", viewport: { width: 568, height: 320 } },
   { name: "667x375", viewport: { width: 667, height: 375 } },
 ];
 
@@ -138,14 +139,12 @@ async function checkWorkIndexReturn() {
   }
 }
 
-async function checkShortcuts(page, profile, expectVisible) {
+async function checkShortcuts(page, profile) {
   const nav = page.locator(".cine-work-shortcuts");
-  if (!expectVisible) {
-    assert.equal(await nav.isVisible(), false, `${profile.name}: short landscape keeps the index link`);
-    return;
-  }
+  const sideShelf = profile.viewport.width >= 568 &&
+    profile.viewport.width > profile.viewport.height && profile.viewport.height <= 560;
   await nav.waitFor({ state: "visible" });
-  const state = await nav.evaluate(async (element) => {
+  const state = await nav.evaluate(async (element, side) => {
     const images = [...element.querySelectorAll("img")];
     await Promise.all(images.map((image) => image.decode()));
     const rect = element.getBoundingClientRect();
@@ -171,11 +170,12 @@ async function checkShortcuts(page, profile, expectVisible) {
     });
     return {
       links,
-      titleGap: rect.top - Math.max(title.bottom, caption.bottom),
-      entryGap: entry.top - rect.bottom,
+      titleGap: side ? rect.left - Math.max(title.right, caption.right) :
+        rect.top - Math.max(title.bottom, caption.bottom),
+      entryGap: side ? rect.left - entry.right : entry.top - rect.bottom,
       withinViewport: rect.left >= 0 && rect.top >= 0 && rect.right <= innerWidth && rect.bottom <= innerHeight,
     };
-  });
+  }, sideShelf);
   const detail = `${profile.name}: ${JSON.stringify(state)}`;
   assert.deepEqual(state.links.map(({ path }) => path), ["/dream-chapter", "/final-stage"], detail);
   assert.ok(state.withinViewport && state.titleGap >= 4 && state.entryGap >= 4, detail);
@@ -185,9 +185,7 @@ async function checkShortcuts(page, profile, expectVisible) {
 }
 
 async function checkPlayingGeometry(page, profileName) {
-  // The title's controls settle into place over the first ~500ms (the gap between SKIP and the
-  // planned ENTER grows by about 4px at 667x375 on main and on the 11-29 baseline alike), so
-  // measure once two samples 200ms apart agree instead of in the first frame.
+  // Measure again after the toolbar's first paint has settled.
   await page.waitForFunction(
     () => {
       const gap = () =>
@@ -214,6 +212,9 @@ async function checkPlayingGeometry(page, profileName) {
     };
     return {
       skip: rect(".cine-skip"),
+      works: rect(".cine-work-index"),
+      progress: rect(".cine-progress"),
+      progressMarkerCount: document.querySelector(".cine-progress").childElementCount,
       entry: rect(".cine-btn-primary"),
       viewport: { width: innerWidth, height: innerHeight },
       scrollWidth: document.documentElement.scrollWidth,
@@ -228,6 +229,16 @@ async function checkPlayingGeometry(page, profileName) {
     geometry.skip.top >= 0 && geometry.skip.bottom <= geometry.viewport.height,
     `${profileName}: SKIP is vertically inside viewport (${JSON.stringify(geometry.skip)})`,
   );
+  const { progress, skip, works } = geometry;
+  assert.ok(
+    skip.width >= 44 && skip.height >= 44 && Math.abs(skip.top - works.top) <= 1,
+    `${profileName}: the two toolbar targets share a row (${JSON.stringify({ skip, works })})`,
+  );
+  assert.ok(
+    progress.width >= 44 && geometry.progressMarkerCount === 1 &&
+      progress.top - Math.max(skip.bottom, works.bottom) >= 1,
+    `${profileName}: one progress rule clears the toolbar targets`,
+  );
   assert.ok(
     gap >= 11.5,
     `${profileName}: SKIP to planned ENTER gap is ${gap.toFixed(2)}px, expected 12px`,
@@ -237,6 +248,28 @@ async function checkPlayingGeometry(page, profileName) {
     `${profileName}: page overflows horizontally (${geometry.scrollWidth}px > ${geometry.viewport.width}px)`,
   );
   return { gap, skip: geometry.skip, entry: geometry.entry };
+}
+
+async function checkActionRow(page, profileName, reducedMotion = false) {
+  const data = await page.locator(".cine-replay-slot").evaluate((row) => {
+    const enter = row.querySelector(".cine-btn-primary");
+    const replay = row.querySelector(".cine-btn-secondary");
+    const entry = enter.getBoundingClientRect();
+    const label = enter.querySelector("span").getBoundingClientRect();
+    const again = replay.getBoundingClientRect();
+    return {
+      fitsLabel: label.left >= entry.left + 6 && label.right <= entry.right - 6,
+      entryHeight: entry.height,
+      replayHeight: again.height,
+      sameRow: Math.abs(entry.top - again.top) <= 1 && again.left >= entry.right + 4,
+      withinViewport: entry.left >= 0 && entry.bottom <= innerHeight &&
+        (again.height === 0 || (again.right <= innerWidth && again.bottom <= innerHeight)),
+    };
+  });
+  const detail = `${profileName}: ${JSON.stringify(data)}`;
+  assert.ok(data.fitsLabel && data.withinViewport && data.entryHeight >= 44, detail);
+  if (reducedMotion) assert.equal(data.replayHeight, 0, detail);
+  else assert.ok(data.sameRow && data.replayHeight >= 44, detail);
 }
 
 async function waitForWorld(page) {
@@ -267,12 +300,11 @@ async function checkNormalControls(profile) {
     await page.locator(".cine-stage.is-complete").waitFor({ timeout: 3000 });
     await expectFocus(page, ".cine-btn-primary", `${profile.name}: Escape moves focus to ENTER`);
     await checkWorkIndex(page, profile.name);
-    await checkShortcuts(page, profile, profile.viewport.height >= 560);
+    await checkShortcuts(page, profile);
 
-    await page.waitForTimeout(650);
-    if (profile.viewport.height >= 560) {
-      await page.screenshot({ path: join(outputDir, `${engine}-${profile.name}-settled.png`) });
-    }
+    await page.waitForTimeout(750);
+    await checkActionRow(page, profile.name);
+    await page.screenshot({ path: join(outputDir, `${engine}-${profile.name}-settled.png`) });
     await page.keyboard.press("r");
     await page.locator(".cine-stage.is-playing").waitFor({ timeout: 3000 });
     await expectFocus(page, ".cine-skip", `${profile.name}: R replay moves focus to SKIP`);
@@ -308,7 +340,10 @@ async function checkReducedMotion(profile) {
     await checkWorkIndex(page, profile.name);
     const enter = page.getByRole("button", { name: enterName, exact: true });
     await enter.waitFor({ state: "visible" });
-    const shelf = await checkShortcuts(page, profile, profile.viewport.height >= 560);
+    const shelf = await checkShortcuts(page, profile);
+    await checkActionRow(page, profile.name, true);
+    await page.keyboard.press("r");
+    assert.equal(await page.locator(".cine-stage.is-complete").count(), 1);
     assert.equal(await enter.isEnabled(), true, `${profile.name}: reduced-motion entry is enabled`);
     assert.equal(
       await page.locator(".cine-stage").evaluate((stage) => stage.classList.contains("is-complete")),
@@ -331,6 +366,7 @@ async function checkShortcutDestinations() {
   const profiles = [
     { name: "390x844", viewport: { width: 390, height: 844 }, to: "/dream-chapter" },
     { name: "700x700", viewport: { width: 700, height: 700 }, to: "/final-stage" },
+    { name: "1024x768", viewport: { width: 1024, height: 768 }, to: "/dream-chapter" },
     { name: "1440x900", viewport: { width: 1440, height: 900 }, to: "/final-stage" },
   ];
   for (const profile of profiles) {
@@ -339,7 +375,7 @@ async function checkShortcutDestinations() {
     try {
       await page.goto(home);
       await checkWorkIndex(page, profile.name);
-      const shelf = await checkShortcuts(page, profile, true);
+      const shelf = await checkShortcuts(page, profile);
       await page.screenshot({ path: join(outputDir, `${engine}-${profile.name}-works.png`) });
       await page.locator(`.cine-work-shortcuts a[href="${profile.to}"]`).click();
       await page.waitForURL((url) => url.pathname === profile.to, { timeout: 15000 });

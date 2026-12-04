@@ -2127,6 +2127,22 @@ html :is(main, iframe)[data-skip-mark="true"][data-skip-mark] {
   outline-offset: -4px;
 }
 
+/* Before the app loads, native fragment navigation supplies focus instead.
+   Only the actual fragment target needs room below the sticky header. */
+html [data-skip-native-target]:target {
+  scroll-margin-block-start: 96px;
+}
+
+html [data-skip-native-target]:target:focus-visible,
+html .dream-hero-copy:has(> #dream-title[data-skip-native-target]:target:focus-visible) {
+  outline: 2px solid rgb(255 240 181 / 80%);
+  outline-offset: 8px;
+}
+
+html :is(main, section)[data-skip-native-target]:target:focus-visible {
+  outline-offset: -4px;
+}
+
 @media (max-width: 640px) {
   [data-opening-handoff-root] {
     --opening-handoff-blue: 110 229 255;
@@ -2137,6 +2153,26 @@ html :is(main, iframe)[data-skip-mark="true"][data-skip-mark] {
     width: 62%;
     font-size: 7px;
     letter-spacing: 0.16em;
+  }
+}
+
+/* The still tiers (economy, reduced motion): the cover leaves by one opacity
+   fade, and the skip goes out with it, from the reveal's first frame and no
+   longer than it (--dwc-reveal is the cover's own). It never outlives the
+   cover. Escape still skips. (Specific enough to hold over .route-decoration-skip
+   below; kept above the opening hand-off's reduced-motion contract, which is
+   the sheet's last.) */
+html[data-world-effects="economy"] .route-decoration-skip.is-leaving,
+.route-decoration-skip.is-still.is-leaving {
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity var(--dwc-reveal, 180ms) ease-out;
+}
+@media (prefers-reduced-motion: reduce) {
+  .route-decoration-skip.is-leaving {
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity var(--dwc-reveal, 180ms) ease-out;
   }
 }
 

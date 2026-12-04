@@ -19,6 +19,7 @@ import {
   TELOBOROS_ENTRY_RING_STEP,
   TELOBOROS_ENTRY_SOURCES,
   TELOBOROS_ENTRY_TIMINGS,
+  TELOBOROS_STAGE_RINGS,
   teloborosEntryCallUnits,
   teloborosEntryPlane,
   teloborosEntryProgress,
@@ -289,6 +290,26 @@ test("nothing but the calls is written on the cover, and the still tiers are wor
   // Reduced motion: the cover crossfades (opacity only) instead of cutting.
   assert.match(still, /window\.matchMedia\("\(prefers-reduced-motion: reduce\)"\)\.matches\) return;/);
   assert.match(still, /gate\.animate\(\[\{ opacity: revealing \? 1 : 0 \}, \{ opacity: revealing \? 0 : 1 \}\]/);
+});
+
+// 2026-12-04: on a first visit (a cold cache, the CDN's latency) the entry's
+// chunk and sheet were still on their way when the cover came up, and the
+// cover stood flat and empty (verify-route-transitions, prod 53f9aabe). The
+// cover's own ground and the stage's still rings stand in, inline, until they are in.
+test("a first visit's cover is never flat: the ground and the still rings stand in", () => {
+  const gate = read("src/components/load-gate.tsx");
+  const layer = gate.slice(gate.indexOf("function TeloborosEntryLayer("));
+  assert.match(layer, /if \(Sequence\) return <Sequence phase=\{phase\} playback=\{playback\} late=\{late\} \/>;[\s\S]{0,400}<TeloborosEntryStandIn \/>/);
+  const sequence = read("src/components/teloboros-saga/teloboros-entry-sequence.tsx");
+  assert.match(sequence, /\{!styled && cover === "plain" \? <TeloborosEntryStandIn \/> : null\}/);
+  const still = read("src/components/teloboros-saga/teloboros-entry-still.tsx");
+  const standIn = still.slice(still.indexOf("const TELOBOROS_STAND_IN"));
+  // The same plane and rings as the stage (one list, in the gate's own chunk), drawn once, nothing fetched or moving.
+  assert.match(still, /teloborosEntryPlane,\n\} from "@\/lib\/teloboros-entry";/);
+  assert.match(standIn, /TELOBOROS_STAGE_RINGS\.map/);
+  assert.match(read("src/lib/teloboros-entry-stage.ts"), /TELOBOROS_STAGE_RINGS as RINGS,/);
+  assert.ok(!/url\(\/|src=|<image|<animate|requestAnimationFrame|<text|>[^<>{}\s][^<>{}]*</.test(standIn));
+  assert.deepEqual(TELOBOROS_STAGE_RINGS.map(([at]) => at), [0.42, 0.6, 0.8, 1.035, 1.17, 1.34]);
 });
 
 // Owner (2026-12-03): 「ウルトラへは宇宙の星々が集合する様なかっこいい壮大なエフェクトで」.

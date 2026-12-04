@@ -7,6 +7,7 @@ import { fileURLToPath } from "node:url";
 import { runInNewContext } from "node:vm";
 import test from "node:test";
 import ts from "typescript";
+import { searchDocuments } from "../src/components/search/search-engine.ts";
 import { buildFormIndexSource, extractArchiveForms } from "./build-search-form-index.mjs";
 import {
   rexonanceEntries,
@@ -67,6 +68,20 @@ const finalStage = loadData("src/components/final-stage/final-stage-data.ts");
 // Values from vm contexts compare by structure, not by realm.
 const plain = (value) => (value === undefined ? undefined : JSON.parse(JSON.stringify(value)));
 const chapters = (sections) => plain(sections.map(({ no, title }) => ({ no, title })));
+
+test("a dossier name or summary term does not hide a more specific body match", () => {
+  for (const [query, id, chapter, bodyTerm] of [
+    ["ゼウス 儀礼化", "manager-zeus", "02", "儀礼化"],
+    ["六詠 儀礼化", "manager-zeus", "02", "儀礼化"],
+    ["秩序 毒牙", "manager-rex-loi", "04", "毒牙"],
+  ]) {
+    const hit = searchDocuments(SEARCH_DOCUMENTS, query).find((r) => r.document.id === id);
+    assert.ok(hit, query);
+    assert.equal(hit.hash, `character-section-${chapter}`, query);
+    assert.ok(hit.snippet.includes(bodyTerm), query);
+    assert.ok(hit.snippetRanges.some(([a, b]) => hit.snippet.slice(a, b) === bodyTerm), query);
+  }
+});
 
 test("every rider, manager and character dossier route has a record", () => {
   for (const file of readdirSync(resolve(root, "src/routes/managers"))) {

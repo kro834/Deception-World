@@ -418,6 +418,59 @@ try {
     await context.close();
   }
 
+  // ---- S-Quasar's chapters in the menu (2026-12-04: 形態段階 joined the list) ----
+  for (const [width, height, touch] of [
+    [1440, 900, false],
+    [390, 844, true],
+    [320, 700, true],
+  ]) {
+    const context = await browser.newContext({
+      viewport: { width, height },
+      hasTouch: touch,
+      isMobile: touch,
+    });
+    const page = await context.newPage();
+    await page.goto(`${base}/rexonance-saga-s-quasar`, { waitUntil: "networkidle" });
+    await settle(page, 1500);
+    await openMenu(page);
+    await page.evaluate(() => document.getElementById("command-atlas-tab-sections").click());
+    await settle(page, 700);
+    const rows = await page.evaluate(() =>
+      [...document.querySelectorAll('#command-atlas-sections a[href*="rexonance-saga-s-quasar#"]')].map(
+        (link) => {
+          const box = link.getBoundingClientRect();
+          return [link.textContent.trim(), link.getAttribute("href").split("#")[1], Math.round(box.height)];
+        },
+      ),
+    );
+    check(
+      `${width}: S-Quasar lists its seven chapters, 形態段階 between 装着 and 性能比較`,
+      JSON.stringify(rows.map(([label, hash]) => [label, hash])) ===
+        JSON.stringify([
+          ["トップ", "top"],
+          ["概要", "overview"],
+          ["装着", "assembly"],
+          ["形態段階", "forms"],
+          ["性能比較", "performance"],
+          ["必殺技", "finishers"],
+          ["設定資料", "record"],
+        ]),
+      JSON.stringify(rows),
+    );
+    check(`${width}: every S-Quasar chapter row is a 44px target`, rows.every(([, , height]) => height >= 44), rows.map((row) => row[2]).join());
+    await page.locator('#command-atlas-sections a[href$="#forms"]').click();
+    await page.waitForURL(/#forms$/);
+    await settle(page, 1200);
+    const landed = await page.evaluate(() => {
+      const heading = document.querySelector("#forms h2").getBoundingClientRect();
+      const bar = document.querySelector(".tb-nav-shell").getBoundingClientRect();
+      return heading.top >= bar.bottom - 1 && heading.top < innerHeight;
+    });
+    check(`${width}: the menu's 形態段階 lands on its heading below the bar`, landed);
+    check(`${width}: S-Quasar menu: no sideways overflow`, (await overflow(page)) <= 0);
+    await context.close();
+  }
+
   // ---- Reduced motion: no motion ----
   {
     const context = await browser.newContext({

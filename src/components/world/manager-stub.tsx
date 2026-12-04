@@ -7,6 +7,7 @@ import { SlideOpenControl } from "./slide-open-control";
 import { UiVectorIcon } from "./ui-vector-icon";
 import { LiquidPointerGlow } from "./liquid-rail";
 import { resetPickupScroll, settlePickupScroll } from "./pickup-scroll-reset";
+import { scrollDossierPickup } from "./dossier-pickup-keyboard";
 import { DossierTopbar } from "./world-chrome";
 import { DossierContents, DossierReader, PhrasedText } from "./dossier-reader";
 import { CharacterChapterTools } from "./character-reading-tools";
@@ -15,6 +16,7 @@ import { dossierImage, formPickupImage } from "@/lib/dossier-images";
 import { useDialogHistoryDismiss } from "./use-dialog-history-dismiss";
 import { FormSignature } from "./form-signature";
 import { FormArrival, FormGate } from "./form-signature-gate";
+import { noteBackdropPress, pressBeganOnBackdrop } from "@/lib/backdrop-press";
 import { WordPortalText } from "@/components/portal/word-portal-text";
 import { wordPortalDossierFrom } from "@/components/portal/word-portal-from";
 import { wordPortalDossierPart } from "@/lib/word-portal-records";
@@ -49,7 +51,7 @@ export type RiderForm = {
   theme?: FormTheme;
   /** A second supplied visual for the record's own figure (the card keeps img). */
   recordImg?: string;
-  weaponGallery?: { img: string; pos?: string; name: string; label: string }[];
+  weaponGallery?: { img: string; pos?: string; name: string; label?: string; strip?: boolean }[];
 };
 
 type Profile = {
@@ -168,6 +170,11 @@ export function FormPickup({ rider: record, id }: { rider: RiderForm; id?: strin
     preload.decoding = "async";
     preload.fetchPriority = "high";
     // The card's own candidate: the record then shows the warmed file.
+    // The forms whose record shows a lighter -delivery.webp copy warm that
+    // copy; the Rexonance pickup's own candidates below take precedence.
+    const light = dossierImage(rider.img);
+    if (light.sizes) preload.sizes = light.sizes;
+    if (light.srcSet) preload.srcset = light.srcSet;
     const { srcSet, sizes } = formPickupImage(rider.img);
     if (sizes) preload.sizes = sizes;
     if (srcSet) preload.srcset = srcSet;
@@ -236,21 +243,25 @@ export function FormPickup({ rider: record, id }: { rider: RiderForm; id?: strin
     const cancelWhenHidden = () => {
       if (document.hidden) cancelPendingGate();
     };
-    // Escape stops the cover; a keyboard reader keeps the control it pressed.
-    const cancelOnEscape = (event: KeyboardEvent) => {
-      if (event.key !== "Escape" || !cancelPendingGate()) return;
-      event.preventDefault();
-      if (gateSource.current === "keyboard") opener.current?.focus({ preventScroll: true });
+    const cancelOnDismissKey = (event: KeyboardEvent) => {
+      if (event.key !== "Escape" && event.key !== "Tab") return;
+      if (!cancelPendingGate()) return;
+      // Tab abandons the transition but keeps its normal navigation. The
+      // cover must not open a modal later, after focus has left the launcher.
+      if (event.key === "Escape") {
+        event.preventDefault();
+        if (gateSource.current === "keyboard") opener.current?.focus({ preventScroll: true });
+      }
     };
     window.addEventListener("blur", cancelPendingGate);
     window.addEventListener("pagehide", cancelPendingGate);
-    window.addEventListener("keydown", cancelOnEscape);
+    window.addEventListener("keydown", cancelOnDismissKey);
     document.addEventListener("visibilitychange", cancelWhenHidden);
     return () => {
       stopHistory();
       window.removeEventListener("blur", cancelPendingGate);
       window.removeEventListener("pagehide", cancelPendingGate);
-      window.removeEventListener("keydown", cancelOnEscape);
+      window.removeEventListener("keydown", cancelOnDismissKey);
       document.removeEventListener("visibilitychange", cancelWhenHidden);
     };
   }, [gate, router]);
@@ -362,13 +373,19 @@ export function FormPickup({ rider: record, id }: { rider: RiderForm; id?: strin
         data-form-theme={rider.theme}
         tabIndex={-1}
         aria-label={`${riderPrefix}${record.name}`}
+        onKeyDown={(event) => {
+          if (!scrollDossierPickup(event, ".form-pickup-panel")) return;
+          cancelScrollReset.current?.();
+          cancelScrollReset.current = null;
+        }}
         onClose={resetScroll}
         onCancel={(e) => {
           e.preventDefault();
           close();
         }}
+        onPointerDown={noteBackdropPress}
         onClick={(e) => {
-          if (e.target === dlg.current) close();
+          if (e.target === dlg.current && pressBeganOnBackdrop(e)) close();
         }}
       >
         <button
@@ -545,31 +562,38 @@ export function FormPickup({ rider: record, id }: { rider: RiderForm; id?: strin
                 <h3>共鳴武装群</h3>
               </header>
               <div className="rexonance-weapon-grid">
-                {weaponGallery.map((weapon, index) => (
-                  <figure
-                    key={weapon.name}
-                    className={index === weaponGallery.length - 1 ? "is-wide" : undefined}
-                  >
-                    <div>
-                      <img
-                        src={weapon.img}
-                        {...dossierImage(weapon.img)}
-                        alt={`${weapon.name}の武装ビジュアル`}
-                        style={{ objectPosition: weapon.pos ?? "50% 50%" }}
-                        decoding="async"
-                        loading="lazy"
-                        fetchPriority="low"
-                      />
-                    </div>
-                    <figcaption>
-                      <small>{weapon.label}</small>
-                      <b>
-                        <DisplayName value={weapon.name} />
-                      </b>
-                      <span aria-hidden="true">{String(index + 1).padStart(2, "0")}</span>
-                    </figcaption>
-                  </figure>
-                ))}
+                {weaponGallery.map((weapon, index) => {
+                  // Pictures pair up two to a row; an odd one out at the end of the
+                  // pairs takes the full row, and a panorama (strip) always does.
+                  const pairs = weaponGallery.filter((item) => !item.strip);
+                  const wide =
+                    !weapon.strip && pairs.length % 2 === 1 && weapon === pairs[pairs.length - 1];
+                  return (
+                    <figure
+                      key={weapon.name}
+                      className={weapon.strip ? "is-strip" : wide ? "is-wide" : undefined}
+                    >
+                      <div>
+                        <img
+                          src={weapon.img}
+                          {...dossierImage(weapon.img)}
+                          alt={`${weapon.name}の武装ビジュアル`}
+                          style={{ objectPosition: weapon.pos ?? "50% 50%" }}
+                          decoding="async"
+                          loading="lazy"
+                          fetchPriority="low"
+                        />
+                      </div>
+                      <figcaption className={weapon.label ? undefined : "is-plain"}>
+                        {weapon.label ? <small>{weapon.label}</small> : null}
+                        <b>
+                          <DisplayName value={weapon.name} />
+                        </b>
+                        <span aria-hidden="true">{String(index + 1).padStart(2, "0")}</span>
+                      </figcaption>
+                    </figure>
+                  );
+                })}
               </div>
             </section>
           ) : null}

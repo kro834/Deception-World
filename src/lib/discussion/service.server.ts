@@ -268,7 +268,9 @@ export async function discussionResponse(request: Request) {
   try {
     if (dbSource === "pglite" && (process.env.VERCEL || process.env.VERCEL_ENV))
       throw new HttpError(503, "議論の保存先を利用できません。");
-    const payload = request.method === "GET" ? await read(request) : await write(request);
+    // HEAD is a read too (the GET handler answers it).
+    const reading = request.method === "GET" || request.method === "HEAD";
+    const payload = reading ? await read(request) : await write(request);
     return Response.json(payload, { headers });
   } catch (error) {
     const status = error instanceof HttpError ? error.status : 503;

@@ -23,6 +23,9 @@ export function installSideMenuEarlyInput(environment = globalThis.window) {
   const clear = () => {
     pending = null;
   };
+  const onVisibility = () => {
+    if (environment.document.hidden) clear();
+  };
   const capture = (event) => {
     if (
       !event.isTrusted ||
@@ -51,6 +54,7 @@ export function installSideMenuEarlyInput(environment = globalThis.window) {
     if (!capturing) return;
     capturing = false;
     environment.removeEventListener("click", capture, true);
+    environment.removeEventListener("visibilitychange", onVisibility, true);
     environment.removeEventListener("popstate", clear);
     environment.removeEventListener("pagehide", dispose);
   };
@@ -71,6 +75,7 @@ export function installSideMenuEarlyInput(environment = globalThis.window) {
   };
   environment[key] = owner;
   environment.addEventListener("click", capture, true);
+  environment.addEventListener("visibilitychange", onVisibility, true);
   environment.addEventListener("popstate", clear);
   environment.addEventListener("pagehide", dispose);
   return owner;

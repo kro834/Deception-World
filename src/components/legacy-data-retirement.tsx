@@ -7,30 +7,60 @@ const LEGACY_AI_STORAGE_KEYS = [
   "deception-world:archive-models:v2",
 ] as const;
 
+export const LEGACY_RETIREMENT_DONE_KEY = "dw_legacy_retirement_v1_done";
+
+function markRetired() {
+  try {
+    window.localStorage.setItem(LEGACY_RETIREMENT_DONE_KEY, "1");
+  } catch {
+    // Storage can be unavailable in private browsing.
+  }
+  try {
+    window.sessionStorage.setItem(LEGACY_RETIREMENT_DONE_KEY, "1");
+  } catch {
+    // Storage can be unavailable in private browsing.
+  }
+}
+
 /**
- * Removes browser data left by the retired chat feature. This deliberately
- * runs on every visit for one release cycle so devices that skipped an
- * intermediate deployment are cleaned as soon as they return.
+ * Removes browser data left by the retired chat feature. Always attempts
+ * IndexedDB deletion independently of Web Storage availability, and records
+ * completion only when both storage cleanup and IDB deletion confirm success
+ * (or when IndexedDB is unsupported), preserving retries on any failure.
  */
 export function LegacyDataRetirement() {
   useEffect(() => {
+    let storageOk = true;
     for (const key of LEGACY_AI_STORAGE_KEYS) {
       try {
         window.localStorage.removeItem(key);
       } catch {
-        // Storage can be unavailable in private browsing.
+        storageOk = false;
       }
       try {
         window.sessionStorage.removeItem(key);
       } catch {
-        // Storage can be unavailable in private browsing.
+        storageOk = false;
       }
     }
 
     try {
-      window.indexedDB?.deleteDatabase("deception-world-ai");
+      const idb = window.indexedDB;
+      if (!idb || typeof idb.deleteDatabase !== "function") {
+        if (storageOk) markRetired();
+        return;
+      }
+      const request = idb.deleteDatabase("deception-world-ai");
+      if (!request) {
+        if (storageOk) markRetired();
+        return;
+      }
+      request.onsuccess = () => {
+        if (storageOk) markRetired();
+      };
+      // Leave unmarked on error or blocked so the next visit retries cleanup.
     } catch {
-      // An unavailable or already-removed database requires no recovery.
+      // Leave unmarked on exception so the next visit retries cleanup.
     }
   }, []);
 

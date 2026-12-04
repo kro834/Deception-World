@@ -1,6 +1,3 @@
-            <img
-              src={rider.civilianImg}
-              srcSet={
                 rider.id === "over-zeztz"
                   ? "/character-james-20260829.webp"
                   : dossierImage(rider.civilianImg).srcSet
@@ -327,13 +324,19 @@
           className="rider-nightmare-dialog dg-focus-scope"
           tabIndex={-1}
           aria-label={rider.nightmare.name}
+          onKeyDown={(event) => {
+            if (!scrollDossierPickup(event, ".rider-nightmare-dialog-panel")) return;
+            cancelNightmareScrollReset.current?.();
+            cancelNightmareScrollReset.current = null;
+          }}
           onClose={resetNightmareScroll}
           onCancel={(e) => {
             e.preventDefault();
             closeNightmare();
           }}
+          onPointerDown={noteBackdropPress}
           onClick={(e) => {
-            if (e.target === nightmareRef.current) closeNightmare();
+            if (e.target === nightmareRef.current && pressBeganOnBackdrop(e)) closeNightmare();
           }}
         >
           <div className="rider-nightmare-dialog-panel">

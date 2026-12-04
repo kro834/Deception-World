@@ -93,7 +93,7 @@ test("a keyboard skip hands focus on, and a held key presses once", () => {
   );
   assert.match(
     title,
-    /phase === "complete" && letter === "r"\) \{\s*keyboardFocusRef\.current = true;/,
+    /phase === "complete" &&\s*letter === "r" &&\s*!window\.matchMedia\("\(prefers-reduced-motion: reduce\)"\)\.matches\s*\) \{\s*keyboardFocusRef\.current = true;/,
   );
 });
 

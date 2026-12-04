@@ -1,4 +1,5 @@
 import { createFileRoute } from "@tanstack/react-router";
+import { methodNotAllowed } from "@/lib/method-not-allowed";
 import { auth, authConfigured, localSiteAuth } from "@/lib/auth/server";
 
 function handleAuth(request: Request) {
@@ -11,6 +12,8 @@ function handleAuth(request: Request) {
 export const Route = createFileRoute("/api/auth/$")({
   server: {
     handlers: {
+      // Any other method gets 405, not the page shell.
+      ANY: () => methodNotAllowed("GET, POST"),
       GET: ({ request }) => handleAuth(request),
       POST: ({ request }) => handleAuth(request),
     },

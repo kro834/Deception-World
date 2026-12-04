@@ -144,6 +144,66 @@
 /* Cosmic type: the finisher's name and the figure's line take the starfield
    fill (saga.css). */
 .tb-maneuver-name { border-image: linear-gradient(90deg, #a9e4f8, #b9a6ff 60%, #a9e4f8) 1; }
+
+.tb-diagram-wrap {
+  min-width: 0;
+  display: grid;
+  gap: 0.75rem;
+}
+
+.tb-diagram-legend {
+  list-style: none;
+  margin: 0;
+  padding: 0.55rem 0.8rem;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.45rem 1.1rem;
+  border: 1px solid rgb(169 228 248 / 22%);
+  border-radius: 0.65rem;
+  background: rgb(11 22 36 / 72%);
+  color: #cfe0ea;
+  font-size: 12px;
+  line-height: 1.5;
+}
+
+.tb-diagram-legend li {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+}
+
+.tb-legend-dot {
+  display: inline-block;
+  width: 0.65rem;
+  height: 0.65rem;
+  border-radius: 999px;
+  flex: none;
+}
+
+.tb-legend-dot--ring {
+  border: 2px solid #d7efff;
+  background: transparent;
+}
+
+.tb-legend-dot--helix {
+  background: linear-gradient(135deg, #6fcff2 0% 50%, #e03a66 50% 100%);
+}
+
+.tb-legend-dot--beam {
+  height: 0.22rem;
+  width: 1rem;
+  border-radius: 999px;
+  background: linear-gradient(90deg, #70b7d8, #dff6ff, #8bcedf);
+}
+
 @media (forced-colors: active) {
   .tb-maneuver-name { border-image: none; }
+  .tb-diagram-legend {
+    border-color: CanvasText;
+    background: Canvas;
+    color: CanvasText;
+  }
+  .tb-legend-dot--ring { border-color: CanvasText; }
+  .tb-legend-dot--helix,
+  .tb-legend-dot--beam { background: CanvasText; }
 }

@@ -1,15 +1,3 @@
-  const [shuffling, setShuffling] = useState(false);
-  const [ambientPaused, setAmbientPaused] = useState(
-    () => typeof document !== "undefined" && (document.hidden || openingHandoffHolds()),
-  );
-  const [managerTab, setManagerTab] = useState(0);
-  const previousManagerTab = useRef(0);
-  useLayoutEffect(() => {
-    const previous = previousManagerTab.current;
-    previousManagerTab.current = managerTab;
-    if (previous === managerTab) return;
-    return animateSelectionArrival(
-      shellRef.current?.querySelector<HTMLElement>(".manager-archive-panel") ?? null,
       managerTab > previous ? 1 : -1,
     );
   }, [managerTab]);
@@ -43,6 +31,7 @@
   const shuffleTimers = useRef<number[]>([]);
   const shuffleActive = useRef(false);
   const shuffleRunId = useRef(0);
+  const [posterInteraction, setPosterInteraction] = useState(0);
   const posterLoader = useRef<ReturnType<typeof createReadyPosterLoader> | null>(null);
   const episodeProgrammatic = useRef(false);
   const riderTabRef = useRef(riderTab);
@@ -57,7 +46,7 @@
   }, []);
 
   const cancelPosterShuffle = useCallback(() => {
-    shuffleRunId.current += 1;
+    setPosterInteraction(++shuffleRunId.current);
     shuffleTimers.current.forEach((timer) => window.clearTimeout(timer));
     shuffleTimers.current = [];
     shuffleActive.current = false;
@@ -313,9 +302,11 @@
 
     let cancelled = false;
     let decoding = false;
-    const nextIndex = (poster + 1) % POSTERS.length;
+    let nextIndex = (poster + 1) % POSTERS.length;
+    const runId = shuffleRunId.current;
     const canAdvance = () =>
       !cancelled &&
+      shuffleRunId.current === runId &&
       !shuffleActive.current &&
       !posterRestoring.current &&
       !posterControlsFocusedRef.current &&
@@ -341,7 +332,13 @@
       try {
         const ready = warm ? await warm : true;
         warm = undefined;
-        if (ready && canAdvance()) await goPoster(nextIndex, { canShow: canAdvance });
+        if (!canAdvance()) return;
+        const shown = ready && (await goPoster(nextIndex, { canShow: canAdvance }));
+        if (!shown && canAdvance()) {
+          // Leave a failed image in the collection, but continue rotating.
+          nextIndex = (nextIndex + 1) % POSTERS.length;
+          if (nextIndex === poster) nextIndex = (nextIndex + 1) % POSTERS.length;
+        }
       } catch {
         // An automatic advance may fail. Keep the current poster for the next beat.
       } finally {
@@ -368,6 +365,7 @@
     posterControlsFocused,
     posterResetting,
     posterFailure,
+    posterInteraction,
   ]);
 
   useEffect(() => {
@@ -539,3 +537,13 @@
       scheduleSettle();
       if (frame) return;
       frame = requestAnimationFrame(syncFromScroll);
+    };
+    grid.addEventListener("touchstart", startTouch, { passive: true });
+    grid.addEventListener("touchend", endTouch, { passive: true });
+    grid.addEventListener("touchcancel", endTouch, { passive: true });
+    grid.addEventListener("pointerdown", releaseProgrammaticScroll, { passive: true });
+    grid.addEventListener("wheel", releaseProgrammaticScroll, { passive: true });
+    grid.addEventListener("scroll", onScroll, { passive: true });
+    grid.addEventListener("scrollend", settleScroll);
+    return () => {
+      if (frame) cancelAnimationFrame(frame);

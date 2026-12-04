@@ -15,7 +15,6 @@
 
   const STATE_MESSAGE = "deception-world:archive-state";
   const ID = /^[a-z0-9-]{1,40}$/;
-  const REPORT_DELAY_MS = 220;
   const html = document.documentElement;
   const kind = html.dataset.archiveKind || "";
 
@@ -85,14 +84,16 @@
   };
 
   const state = { form: null, compare: null };
-  let timer = 0;
-  const post = () => {
-    timer = 0;
-    window.parent.postMessage({ type: STATE_MESSAGE, kind, ...state }, "*");
-  };
-  const schedule = (delay = REPORT_DELAY_MS) => {
-    if (timer) window.clearTimeout(timer);
-    timer = window.setTimeout(post, delay);
+  let reportQueued = false;
+  const schedule = () => {
+    if (reportQueued) return;
+    reportQueued = true;
+    // Coalesce changes from this action, not from later actions. The reader
+    // can reload or leave immediately after a click, destroying this frame.
+    queueMicrotask(() => {
+      reportQueued = false;
+      window.parent.postMessage({ type: STATE_MESSAGE, kind, ...state }, "*");
+    });
   };
 
   document.addEventListener("archive:formchange", (event) => {
@@ -104,20 +105,23 @@
     schedule();
   });
 
-  let pairFrame = 0;
-  const readPair = () => {
-    if (restoring || pairFrame) return;
-    // Both controllers commit a choice within the frame after its event.
-    pairFrame = window.requestAnimationFrame(() => {
-      pairFrame = window.requestAnimationFrame(() => {
-        pairFrame = 0;
-        const pair = currentPair();
-        const next = !pair || pair === defaultPair() ? null : pair;
-        if (next === state.compare) return;
-        state.compare = next;
-        schedule();
-      });
-    });
+  const readPair = (event) => {
+    if (restoring) return;
+    // Both controllers handle their target before the event bubbles here.
+    // The Saga slider updates its preview on animation frames but commits
+    // synchronously on change. Do not turn every scrub frame into a URL write.
+    if (
+      event.type === "input" &&
+      event.target instanceof HTMLInputElement &&
+      event.target.type === "range"
+    ) {
+      return;
+    }
+    const pair = currentPair();
+    const next = !pair || pair === defaultPair() ? null : pair;
+    if (next === state.compare) return;
+    state.compare = next;
+    schedule();
   };
 
   // Once the controllers have opened the archive, say what it really shows.
@@ -130,10 +134,10 @@
     const pair = currentPair();
     state.compare = restoredPair && pair && pair !== defaultPair() ? pair : null;
     const requested = { form: requestedForm || null, compare: params.get("compare") || null };
-    if (requested.form !== state.form || requested.compare !== state.compare) schedule(0);
+    if (requested.form !== state.form || requested.compare !== state.compare) schedule();
     if (compare) {
       for (const type of ["input", "change", "click"]) {
-        compare.addEventListener(type, readPair, true);
+        compare.addEventListener(type, readPair);
       }
     }
   };

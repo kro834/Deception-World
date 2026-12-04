@@ -1,6 +1,3 @@
-              <div className="world-column-summary-stack">
-                {COLUMNS.map((item, index) => (
-                  <div
                     key={item.no}
                     className={`world-column-summary-pane world-column-stack-item${index === columnTab ? " is-active" : ""}`}
                     aria-hidden={index !== columnTab}
@@ -379,8 +376,10 @@
           event.preventDefault();
           closeEpisodePickup();
         }}
+        onPointerDown={noteBackdropPress}
         onClick={(event) => {
-          if (event.target === episodePickupDialogRef.current) closeEpisodePickup();
+          if (event.target === episodePickupDialogRef.current && pressBeganOnBackdrop(event))
+            closeEpisodePickup();
         }}
       >
         <button
@@ -452,6 +451,9 @@
         aria-labelledby="world-column-pickup-title"
         onClose={() => {
           const dialog = pickupDialogRef.current;
+          // Native close is queued. A previous close must not clear the
+          // current viewer's Escape timer after it has been opened again.
+          if (dialog?.open) return;
           if (pickupCloseTimer.current != null) {
             window.clearTimeout(pickupCloseTimer.current);
             pickupCloseTimer.current = null;
@@ -464,8 +466,9 @@
           e.preventDefault();
           closePickup();
         }}
+        onPointerDown={noteBackdropPress}
         onClick={(e) => {
-          if (e.target === pickupDialogRef.current) closePickup();
+          if (e.target === pickupDialogRef.current && pressBeganOnBackdrop(e)) closePickup();
         }}
       >
         <button
@@ -534,6 +537,10 @@
   );
 }
 import { dossierImage } from "@/lib/dossier-images";
+import { CastTurnFace } from "@/components/turn-card/turn-face";
+import { CastTurnEdges } from "@/components/turn-card/turn-edges";
+import { noteBackdropPress, pressBeganOnBackdrop } from "@/lib/backdrop-press";
+import { RingCopy } from "@/components/turn-card/ring-copy";
 import {
   episodeThumbnail,
   managerThumbnail,

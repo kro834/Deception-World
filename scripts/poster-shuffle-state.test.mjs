@@ -48,6 +48,7 @@ function harness({ reducedMotion = true, random = 0, deferPresentation = false }
     setShuffling: (value) => busy.push(value),
     setLocked: () => {},
     setPosterResetting: () => {},
+    setPosterInteraction: () => {},
     cancelPosterFrame: () => {},
     setPosterFailure: (value) => failures.push(value),
     goPoster: async (value, { canShow } = {}) => {

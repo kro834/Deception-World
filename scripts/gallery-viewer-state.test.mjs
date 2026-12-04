@@ -1,6 +1,13 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { readFileSync } from "node:fs";
+import { createMemoryHistory } from "@tanstack/history";
+import { GALLERY_PUBLIC_POST_LIMIT } from "../src/lib/gallery-limits.ts";
+import { GALLERY_ARTWORKS } from "../src/components/gallery/gallery-data.ts";
+import {
+  galleryArtworkHref,
+  planGalleryArtworkEntry,
+} from "../src/components/gallery/gallery-artwork-link.ts";
 import {
   galleryAdjacentId,
   galleryLayoutTop,
@@ -70,7 +77,7 @@ test("Back/Forward records validate all fields and tolerate old boolean entries 
     { ...record, ids: [1] },
     { ...record, position: { top: NaN, left: 0 } },
     { ...record, position: { top: -1, left: 0 } },
-    { ...record, ids: Array(1001).fill("b") },
+    { ...record, ids: Array(GALLERY_PUBLIC_POST_LIMIT + GALLERY_ARTWORKS.length + 1).fill("b") },
     { ...record, mode: "automatic" },
   ]) {
     assert.equal(readGalleryViewerRecord(value), null);
@@ -79,6 +86,51 @@ test("Back/Forward records validate all fields and tolerate old boolean entries 
     ...record,
     ids: ["a", "b"],
     mode: "shuffle",
+  });
+});
+
+test("a full public listing plus the catalogue keeps viewer movement and history in sync", () => {
+  const catalogueIds = GALLERY_ARTWORKS.map(({ id }) => id);
+  const postIds = Array.from(
+    { length: GALLERY_PUBLIC_POST_LIMIT },
+    (_, index) => `u-12345678-1234-4234-9234-${String(index).padStart(12, "0")}`,
+  );
+  const availableIds = [...catalogueIds, ...postIds];
+  const lastCatalogueId = catalogueIds.at(-1);
+  const href = galleryArtworkHref("/gallery", lastCatalogueId);
+  const history = createMemoryHistory({ initialEntries: ["/gallery", href] });
+  const record = {
+    id: lastCatalogueId,
+    ids: availableIds,
+    position: { top: 8240.5, left: 0 },
+    opener: { kind: "grid", artworkId: lastCatalogueId },
+  };
+  history.replace(href, { galleryViewer: record });
+
+  const saved = readGalleryViewerRecord(history.location.state.galleryViewer);
+  assert.deepEqual(saved, record);
+  const next = galleryAdjacentId(saved.ids, saved.id, 1);
+  assert.equal(next, postIds[0]);
+  history.replace(galleryArtworkHref(history.location.href, next), {
+    galleryViewer: { ...saved, id: next },
+  });
+  assert.equal(history.length, 2);
+  assert.equal(history.location.href, `/gallery?work=${postIds[0]}`);
+
+  history.back();
+  assert.equal(history.location.href, "/gallery");
+  history.forward();
+  const restored = planGalleryArtworkEntry({
+    href: history.location.href,
+    viewerState: structuredClone(history.location.state.galleryViewer),
+    availableIds,
+    communityLoaded: true,
+    communityFailed: false,
+  });
+  assert.deepEqual(restored, {
+    kind: "open",
+    record: { ...record, id: postIds[0] },
+    cleanHref: null,
   });
 });
 

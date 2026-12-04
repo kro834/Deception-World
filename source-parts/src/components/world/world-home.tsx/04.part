@@ -1,13 +1,3 @@
-    };
-    grid.addEventListener("touchstart", startTouch, { passive: true });
-    grid.addEventListener("touchend", endTouch, { passive: true });
-    grid.addEventListener("touchcancel", endTouch, { passive: true });
-    grid.addEventListener("pointerdown", releaseProgrammaticScroll, { passive: true });
-    grid.addEventListener("wheel", releaseProgrammaticScroll, { passive: true });
-    grid.addEventListener("scroll", onScroll, { passive: true });
-    grid.addEventListener("scrollend", settleScroll);
-    return () => {
-      if (frame) cancelAnimationFrame(frame);
       window.clearTimeout(settleTimer);
       grid.removeEventListener("touchstart", startTouch);
       grid.removeEventListener("touchend", endTouch);
@@ -55,7 +45,7 @@
       cancelPickupGlass.current?.();
     };
   }, []);
-  // The first print (INITIAL_FRAMES: poster 0) is in the server HTML. If it
+  // The first print is in the server HTML. If it
   // fails before hydration, React attaches onError too late to hear it and
   // the stage keeps a broken image instead of offering 再試行; read the
   // element once instead (a fast cache or network error on Safari settles
@@ -64,7 +54,10 @@
     const image = shellRef.current?.querySelector<HTMLImageElement>(
       '#poster-stage .world-stage-image[data-layer="current"]',
     );
-    if (image?.complete && image.naturalWidth === 0 && image.currentSrc) setPosterFailure(0);
+    if (image?.complete && image.naturalWidth === 0 && image.getAttribute("src")) {
+      setBrokenPosterKey(0);
+      setPosterFailure(0);
+    }
   }, []);
   const current = POSTERS[poster];
   const rider = RIDERS[riderTab];
@@ -77,7 +70,9 @@
     const retryControl = retry ? document.activeElement : null;
     if (!retry) setPosterFailure(null);
     setPosterResetting(true);
-    const ready = await goPoster(next, { retry: retry && next === poster });
+    const ready = await goPoster(next, {
+      retry: retry || (next === poster && brokenPosterKey === posterFrames.current.key),
+    });
     if (shuffleRunId.current !== runId) return;
     if (ready && retryControl && retryControl === document.activeElement) {
       posterShuffleButton.current?.focus({ preventScroll: true });
@@ -357,7 +352,7 @@
       <section
         ref={openingHeroRef}
         className="hero world-artwork-hero"
-        id="top"
+        id="top" tabIndex={-1} data-skip-native-target=""
         data-performance-region
       >
         <div ref={openingBackdropRef} className="world-artwork-light" aria-hidden="true" />
@@ -392,6 +387,7 @@
                         className={`world-stage-image world-stage-image-${layer}`}
                         data-layer={layer}
                         key={frame.key}
+                        data-failed={brokenPosterKey === frame.key || undefined}
                         src={art.src}
                         width={art.width}
                         height={art.height}
@@ -403,14 +399,19 @@
                             : "low"
                         }
                         decoding="async"
-                        onLoad={
-                          staged
-                            ? (event) => void decodePosterFrame(frame, event.currentTarget)
-                            : undefined
-                        }
+                        onLoad={(event) => {
+                          if (staged) void decodePosterFrame(frame, event.currentTarget);
+                          else if (active && brokenPosterKey === frame.key) {
+                            setBrokenPosterKey(null);
+                            setPosterFailure((failed) => (failed === frame.index ? null : failed));
+                          }
+                        }}
                         onError={() => {
                           if (staged) settlePosterFrame(frame, false);
-                          else if (active) setPosterFailure(frame.index);
+                          else if (active) {
+                            setBrokenPosterKey(frame.key);
+                            setPosterFailure(frame.index);
+                          }
                         }}
                       />
                     );
@@ -539,4 +540,10 @@
                   </b>
                 </button>
               </div>
-              <output
+              <div className="world-stage-readout">
+                <output
+                  aria-label="表示中のポスター"
+                  aria-live={locked || posterControlsFocused ? "polite" : "off"}
+                  aria-atomic="true"
+                  aria-busy={shuffling || posterResetting}
+                >

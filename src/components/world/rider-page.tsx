@@ -20,7 +20,9 @@ import { SlideOpenControl } from "./slide-open-control";
 import { UiVectorIcon } from "./ui-vector-icon";
 import { LiquidPointerGlow } from "./liquid-rail";
 import { resetPickupScroll, settlePickupScroll } from "./pickup-scroll-reset";
+import { scrollDossierPickup } from "./dossier-pickup-keyboard";
 import { DossierTopbar } from "./world-chrome";
+import { noteBackdropPress, pressBeganOnBackdrop } from "@/lib/backdrop-press";
 import type { FormTheme } from "./form-signature-state";
 
 type RiderDossierForm = {
@@ -40,7 +42,7 @@ type RiderDossierForm = {
   abilities?: { name: string; body: string; group?: string; tone?: string }[];
   arsenal?: { name: string; body: string }[];
   finishers?: { name: string; body: string }[];
-  weaponGallery?: { img: string; pos?: string; name: string; label: string }[];
+  weaponGallery?: { img: string; pos?: string; name: string; label?: string; strip?: boolean }[];
 };
 
 type RiderDossier = {
@@ -293,6 +295,14 @@ export const RIDER_DOSSIERS: RiderDossier[] = [
             pos: "50% 50%",
             name: "ユナイトエッジ　ランサーモード",
             label: "UNITE EDGE / LANCER MODE",
+          },
+          {
+            // The owner's own picture and name (2026-12-04): a panorama, so it
+            // takes its own full row at its native ratio. No EN label.
+            img: "/weapon-telsark-saber.jpeg",
+            pos: "50% 50%",
+            name: "テルサークセイバー",
+            strip: true,
           },
         ],
       },
@@ -1972,13 +1982,19 @@ export function RiderPage({ id }: { id: string }) {
           className="rider-nightmare-dialog dg-focus-scope"
           tabIndex={-1}
           aria-label={rider.nightmare.name}
+          onKeyDown={(event) => {
+            if (!scrollDossierPickup(event, ".rider-nightmare-dialog-panel")) return;
+            cancelNightmareScrollReset.current?.();
+            cancelNightmareScrollReset.current = null;
+          }}
           onClose={resetNightmareScroll}
           onCancel={(e) => {
             e.preventDefault();
             closeNightmare();
           }}
+          onPointerDown={noteBackdropPress}
           onClick={(e) => {
-            if (e.target === nightmareRef.current) closeNightmare();
+            if (e.target === nightmareRef.current && pressBeganOnBackdrop(e)) closeNightmare();
           }}
         >
           <div className="rider-nightmare-dialog-panel">

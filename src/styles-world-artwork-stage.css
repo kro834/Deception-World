@@ -152,10 +152,8 @@ html[data-family="world"]:root
   max-width: 100%;
   max-height: 100%;
   margin: auto;
-  outline: 1px solid rgb(226 235 246 / 40%);
-  box-shadow:
-    0 0 0 4px rgb(3 8 14 / 80%),
-    0 20px 48px rgb(0 0 0 / 68%);
+  outline: 1px solid rgb(226 235 246 / 18%);
+  box-shadow: 0 12px 24px -10px rgb(0 0 0 / 75%);
   object-fit: contain;
   object-position: center;
 }
@@ -618,6 +616,7 @@ html[data-world-effects="economy"]
 
 .world-assembly-scenes {
   display: grid;
+  container-type: inline-size;
   flex: 1;
   grid-template-columns: repeat(2, minmax(0, 1fr));
   min-height: clamp(218px, 27vw, 400px);
@@ -657,14 +656,29 @@ html[data-world-effects="economy"]
 }
 
 .world-assembly-scene img {
+  /* Match the painted height of the 1028px Rexonance silhouette. The shared
+     width limit uses Far From's wider 693px cutout so both figures fit. */
+  --scene-reference-height: min(
+    90%,
+    calc((48cqw - 1px) * 1040 * 997 / (693 * 1028)),
+    calc(388px * 1040 / 571)
+  );
   position: absolute;
-  top: 5%;
+  bottom: 5%;
   left: 50%;
-  width: min(86%, 388px);
+  width: auto;
   max-width: none;
-  height: auto;
+  height: var(--scene-reference-height);
   transform: translateX(-50%);
+  transform-origin: 50% calc(1034 * 100% / 1040);
   filter: drop-shadow(0 18px 23px rgb(0 0 0 / 74%));
+}
+
+.world-assembly-scene + .world-assembly-scene img {
+  height: calc(var(--scene-reference-height) * 1028 / 997);
+  /* Account for the transparent pixels below each figure's soles. */
+  transform: translate(-50%, calc((27 - 6 * 997 / 1028) * 100% / 1040));
+  transform-origin: 50% calc(1013 * 100% / 1040);
 }
 
 .world-assembly-scene span {
@@ -793,7 +807,7 @@ html[data-world-effects="economy"]
   }
 
   html:not([data-world-effects="economy"])
-    :is(.world-exploration-card, .world-assembly-scene):hover
+    :is(.world-exploration-card:hover, .world-assembly-scenes:hover .world-assembly-scene)
     img {
     scale: 1.035;
   }
@@ -812,10 +826,6 @@ html[data-world-effects="economy"]
 @media (max-width: 580px) {
   .world-assembly-scenes {
     min-height: clamp(176px, 54vw, 255px);
-  }
-
-  .world-assembly-scene img {
-    width: min(93%, 264px);
   }
 
   .world-exploration-index {
@@ -901,7 +911,7 @@ html[data-family="world"]
 
   #top.world-artwork-hero .artwork-stage.world-poster-stage {
     --stage-art-height: clamp(224px, calc(39svh - 42px), 358px);
-    gap: 10px;
+    gap: 6px;
   }
 
   #top.world-artwork-hero .world-stage-identity {
@@ -2431,4 +2441,79 @@ html[data-family="world"]:root body main.site-shell.film-edition.mirage-edition 
   display: inline-flex;
   align-items: center;
   min-height: 44px;
+}
+
+#top.world-artwork-hero .world-stage-image[data-failed] {
+  visibility: hidden;
+}
+
+#top.world-artwork-hero .world-stage-controls:has(.world-poster-recovery) {
+  flex-wrap: wrap;
+}
+#top.world-artwork-hero .world-poster-recovery {
+  flex-basis: 100%;
+}
+
+/* Let the track wrap as a unit if the three action keys and the two
+   readout keys cannot share one line, including in a landscape split. */
+html[data-family="world"]:root body main.site-shell.film-edition.mirage-edition
+  #top.world-artwork-hero .world-stage-controls {
+  flex-wrap: wrap;
+  border-radius: 16px;
+}
+html[data-family="world"]:root body main.site-shell.film-edition.mirage-edition
+  #top.world-artwork-hero .world-stage-controls .world-stage-control-cluster {
+  flex: 1 0 max-content;
+}
+@container world-poster-controls (max-width: 490px) {
+  html[data-family="world"]:root body main.site-shell.film-edition.mirage-edition
+    #top.world-artwork-hero .world-stage-controls .world-stage-control-cluster {
+    flex: 0 0 max-content;
+  }
+  html[data-family="world"]:root body main.site-shell.film-edition.mirage-edition
+    #top.world-artwork-hero .world-stage-controls :is(.poster-shuffle, .poster-reset, .poster-lock) {
+    padding-inline: 3px;
+  }
+  html[data-family="world"]:root body main.site-shell.film-edition.mirage-edition
+    #top.world-artwork-hero .world-stage-controls :is(.poster-shuffle, .poster-reset, .poster-lock) > span[aria-hidden="true"] {
+    display: none;
+  }
+  html[data-family="world"]:root body main.site-shell.film-edition.mirage-edition
+    #top.world-artwork-hero .world-stage-controls output {
+    padding-inline: 5px;
+  }
+}
+@container world-poster-controls (max-width: 330px) {
+  html[data-family="world"]:root body main.site-shell.film-edition.mirage-edition
+    #top.world-artwork-hero .world-stage-controls .world-stage-control-cluster {
+    flex-basis: 100%;
+  }
+}
+
+#top.world-artwork-hero .world-stage-readout {
+  display: flex;
+  flex: none;
+  align-items: center;
+  margin-inline-start: auto;
+}
+
+@media (max-width: 719px) and (orientation: portrait) {
+  html[data-family="world"]:root body main.site-shell.film-edition.mirage-edition
+    #top.world-artwork-hero .artwork-stage__information {
+    padding-block: 14px 18px;
+  }
+  html[data-family="world"] #top.world-artwork-hero .world-stage-identity {
+    padding-top: 6px;
+    margin-bottom: 10px;
+  }
+  html[data-family="world"] #top.world-artwork-hero .world-stage-copy h1 {
+    margin-bottom: 12px;
+  }
+  html[data-family="world"] #top.world-artwork-hero .world-stage-context {
+    margin-top: 14px;
+  }
+  html[data-family="world"]:root body main.site-shell.film-edition.mirage-edition
+    #top.world-artwork-hero .world-stage-controls {
+    margin-top: 6px;
+  }
 }

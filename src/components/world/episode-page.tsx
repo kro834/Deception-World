@@ -1,8 +1,12 @@
 import { ImageDiscussion, PageDiscussion } from "@/components/discussion/discussion";
 import { DISCUSSION_EPISODE_TARGET, discussionEpisodeImage } from "@/lib/discussion/contract";
-import { useEffect, useId, useState, type CSSProperties, type KeyboardEvent } from "react";
+import { useEffect, useId, useRef, useState, type CSSProperties, type KeyboardEvent } from "react";
 import { GuardedLink } from "@/components/load-gate";
 import { episodeThumbnail } from "@/lib/thumbnail-images";
+import { dossierImage } from "@/lib/dossier-images";
+import { castTurn, type CastPair } from "@/lib/cast-side-pairs";
+import { CastTurnCard } from "@/components/turn-card/turn-face";
+import { CastTurnEdge, useTurnGroup } from "@/components/turn-card/turn-edges";
 import { useWorldMode } from "./use-world-mode";
 import { DossierTopbar } from "./world-chrome";
 import { UiVectorIcon } from "./ui-vector-icon";
@@ -19,6 +23,15 @@ import {
   type EpisodeGlimpse,
   type EpisodePage as EpisodePageData,
 } from "./episode-pages-data";
+
+// Story stills and cast portraits ship as full JPEGs with a lighter
+// "-delivery.webp" copy beside them. Offer that copy as a single-candidate
+// srcSet (src stays the JPEG, which the discussion layer reads), and skip the
+// hero art whose size list is tuned for the full-width figure.
+function lightStill(source: string): { srcSet?: string } {
+  const image = dossierImage(source);
+  return image.sizes ? {} : { srcSet: image.srcSet };
+}
 
 function EpisodeTitle({ page }: { page: EpisodePageData }) {
   return <span lang={page.titleLang}>{page.title}</span>;
@@ -40,6 +53,18 @@ function GlimpseSwitcher({
 }) {
   const [index, setIndex] = useState(0);
   const baseId = useId();
+  const stripRef = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const strip = stripRef.current;
+    const selected = strip?.children[index];
+    if (!strip || !selected || strip.scrollWidth <= strip.clientWidth) return;
+    const frame = strip.getBoundingClientRect();
+    const thumb = selected.getBoundingClientRect();
+    // Scroll the thumbnail rail only: scrollIntoView would also move the page
+    // away from the stage arrows the reader is currently using.
+    if (thumb.right > frame.right) strip.scrollLeft += thumb.right - frame.right;
+    else if (thumb.left < frame.left) strip.scrollLeft -= frame.left - thumb.left;
+  }, [index]);
   const current = glimpses[index];
   const imageDiscussion = discussionEnabled ? discussionEpisodeImage(current.src) : null;
   useEffect(() => {
@@ -74,6 +99,41 @@ function GlimpseSwitcher({
 
   return (
     <div className="ep-glimpse">
+      {showTabs ? (
+        <div
+          ref={stripRef}
+          className="ep-glimpse-strip"
+          role="tablist"
+          aria-label={label}
+          onKeyDown={onKeyDown}
+        >
+          {glimpses.map((glimpse, i) => (
+            <button
+              key={`${glimpse.src}-${glimpse.label}`}
+              type="button"
+              role="tab"
+              id={`${baseId}-tab-${i}`}
+              aria-selected={i === index}
+              aria-controls={`${baseId}-panel`}
+              tabIndex={i === index ? 0 : -1}
+              className={i === index ? "is-active" : undefined}
+              onClick={() => setIndex(i)}
+            >
+              <img
+                src={glimpse.thumbnail ?? glimpse.src}
+                {...(glimpse.thumbnail ? {} : lightStill(glimpse.src))}
+                alt=""
+                width={glimpse.width}
+                height={glimpse.height}
+                style={{ objectPosition: glimpse.pos }}
+                loading="lazy"
+                decoding="async"
+              />
+              <span className="ep-visually-hidden">{glimpse.label}</span>
+            </button>
+          ))}
+        </div>
+      ) : null}
       <div
         className="ep-glimpse-stage"
         data-discussion-image-managed={imageDiscussion ? "true" : undefined}
@@ -84,6 +144,7 @@ function GlimpseSwitcher({
         <img
           key={current.src}
           src={current.src}
+          {...lightStill(current.src)}
           alt={current.alt}
           width={current.width}
           height={current.height}
@@ -128,34 +189,6 @@ function GlimpseSwitcher({
           </>
         ) : null}
       </div>
-      {showTabs ? (
-        <div className="ep-glimpse-strip" role="tablist" aria-label={label} onKeyDown={onKeyDown}>
-          {glimpses.map((glimpse, i) => (
-            <button
-              key={`${glimpse.src}-${glimpse.label}`}
-              type="button"
-              role="tab"
-              id={`${baseId}-tab-${i}`}
-              aria-selected={i === index}
-              aria-controls={`${baseId}-panel`}
-              tabIndex={i === index ? 0 : -1}
-              className={i === index ? "is-active" : undefined}
-              onClick={() => setIndex(i)}
-            >
-              <img
-                src={glimpse.thumbnail ?? glimpse.src}
-                alt=""
-                width={glimpse.width}
-                height={glimpse.height}
-                style={{ objectPosition: glimpse.pos }}
-                loading="lazy"
-                decoding="async"
-              />
-              <span className="ep-visually-hidden">{glimpse.label}</span>
-            </button>
-          ))}
-        </div>
-      ) : null}
     </div>
   );
 }
@@ -183,7 +216,13 @@ function GlimpsePlaceholder({ no }: { no: string }) {
 /** Stories longer than this show their opening and fold the rest. */
 const STORY_OPENING = 3;
 
-function EpisodeStory({ paragraphs, from }: { paragraphs: readonly string[]; from: WordPortalFrom }) {
+function EpisodeStory({
+  paragraphs,
+  from,
+}: {
+  paragraphs: readonly string[];
+  from: WordPortalFrom;
+}) {
   const portal = wordPortalRecord(paragraphs);
   const [, ...body] = paragraphs;
   const lead = <WordPortalText parts={portal[0]} from={from} />;
@@ -234,6 +273,8 @@ function NeighbourCard({
       <span className="ep-neighbour-art">
         <img
           src={page.key.src}
+          {...episodeThumbnail(page.key.src)}
+          sizes="(max-width: 1200px) 50vw, 600px"
           alt=""
           width={page.key.width}
           height={page.key.height}
@@ -290,9 +331,12 @@ function episodeHeroSizes({ width, height }: EpisodePageData["key"]): string {
 
 export function EpisodePage({ no }: { no: string }) {
   useWorldMode();
+  const castId = useId();
+  const castGroup = useTurnGroup<HTMLUListElement>();
   const page = episodePage(no);
   if (!page) return null;
   const { previous, next, upcomingNo, upcomingTitle } = episodeNeighbours(no);
+  const castTurns = page.cast.some((member) => member.to && castTurn(member));
   const style = { "--ep-tone": page.tone } as CSSProperties;
   const coverDiscussion = no === "06" ? discussionEpisodeImage(page.key.src) : null;
 
@@ -333,7 +377,7 @@ export function EpisodePage({ no }: { no: string }) {
           <p className="ep-kicker">
             DECEPTION WORLD <span aria-hidden="true">/</span> EPISODE {page.no}
           </p>
-          <h1>
+          <h1 id="episode-title" tabIndex={-1} data-skip-native-target="">
             <span className="ep-hero-no">EP.{page.no}</span>
             <span className="ep-hero-title">
               <EpisodeTitle page={page} />
@@ -408,23 +452,31 @@ export function EpisodePage({ no }: { no: string }) {
           ) : null}
           <div className="ep-guide-block">
             <h3>登場キャラクター</h3>
-            <ul className="ep-cast">
-              {page.cast.map((member) => (
-                <li key={`${member.label}-${member.src}`}>
-                  {member.to ? (
-                    <GuardedLink
-                      to={member.to}
-                      hash={member.hash}
-                      assets={member.assets ?? [member.src]}
-                      aria-label={`${member.label}の資料を開く`}
-                    >
+            {/* The cast turn (owner 2026-12-03, 手首で裏返す): a card whose
+                label names both sides turns over to the rider on its lit
+                edge; the list is the turning group. */}
+            <ul className="ep-cast" ref={castTurns ? castGroup : undefined}>
+              {page.cast.map((member, index) => {
+                const pair = member.to ? castTurn(member) : null;
+                const nameId = `${castId}-${index}`;
+                return (
+                  <li key={`${member.label}-${member.src}`}>
+                    {member.to ? (
+                      <GuardedLink
+                        to={member.to}
+                        hash={member.hash}
+                        assets={member.assets ?? [member.src]}
+                        aria-label={`${member.label}の資料を開く`}
+                      >
+                        <CastCard member={member} pair={pair} nameId={nameId} />
+                      </GuardedLink>
+                    ) : (
                       <CastCard member={member} />
-                    </GuardedLink>
-                  ) : (
-                    <CastCard member={member} />
-                  )}
-                </li>
-              ))}
+                    )}
+                    {pair ? <CastTurnEdge labelledBy={nameId} shape="rect" /> : null}
+                  </li>
+                );
+              })}
             </ul>
           </div>
         </div>
@@ -532,12 +584,43 @@ export function EpisodePage({ no }: { no: string }) {
   );
 }
 
-function CastCard({ member }: { member: EpisodeGlimpse }) {
+function CastCard({
+  member,
+  pair,
+  nameId,
+}: {
+  member: EpisodeGlimpse;
+  pair?: CastPair | null;
+  nameId?: string;
+}) {
+  if (pair && nameId) {
+    return (
+      <CastTurnCard
+        member={member}
+        pair={pair}
+        nameId={nameId}
+        rider={
+          <img
+            data-turn-rest="rider"
+            src={member.src}
+            {...lightStill(member.src)}
+            alt=""
+            width={member.width}
+            height={member.height}
+            style={{ objectPosition: member.pos }}
+            loading="lazy"
+            decoding="async"
+          />
+        }
+      />
+    );
+  }
   return (
     <>
       <span className="ep-cast-art">
         <img
           src={member.src}
+          {...lightStill(member.src)}
           alt=""
           width={member.width}
           height={member.height}

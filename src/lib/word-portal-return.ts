@@ -298,3 +298,61 @@ export function wordPortalSeat(): WordPortalSeat | null {
   }
   return null;
 }
+
+// ---- the ring in the screen's corner, over the record's words ----
+/* The site's rule for a control that floats over a page (the zeus button,
+   owner 2026-11-26): resting over body text (a paragraph, a list, a quote) it
+   dims, so the words under it stay legible. The same words count here: this
+   selector and the exclusions below are zeus-button.tsx's ZEUS_PROSE_SELECTOR
+   and readOverProse (scripts/word-portal.test.mjs keeps them in step; that
+   module is the button's own chunk, so the rule is not imported from it). */
+export const WORD_PORTAL_PROSE_SELECTOR =
+  ".dw-prose, [data-prose], p, li, dd, q, blockquote, figcaption";
+
+/**
+ * True where the ring rests over body text: a few hit tests inside its box,
+ * then the glyphs of the prose found under them. One read, for a ring at rest.
+ */
+export function wordPortalOverWords(ring: HTMLElement): boolean {
+  if (typeof document.elementsFromPoint !== "function") return false;
+  // Its resting box: the drawn centre (its entrance only scales it) and its
+  // laid-out size.
+  const drawnBox = ring.getBoundingClientRect();
+  const width = ring.offsetWidth;
+  const height = ring.offsetHeight;
+  if (width <= 0 || height <= 0) return false;
+  const cx = (drawnBox.left + drawnBox.right) / 2;
+  const cy = (drawnBox.top + drawnBox.bottom) / 2;
+  const left = cx - width / 2;
+  const top = cy - height / 2;
+  const right = cx + width / 2;
+  const bottom = cy + height / 2;
+  const points: Array<[number, number]> = [
+    [cx, cy],
+    [cx - width * 0.3, cy],
+    [cx + width * 0.3, cy],
+    [cx, cy - height * 0.3],
+    [cx, cy + height * 0.3],
+  ];
+  const seen = new Set<Element>();
+  const range = document.createRange();
+  for (const [x, y] of points) {
+    if (x < 0 || y < 0 || x > window.innerWidth || y > window.innerHeight) continue;
+    for (const element of document.elementsFromPoint(x, y)) {
+      if (element === ring || ring.contains(element)) continue;
+      const prose = element.closest(WORD_PORTAL_PROSE_SELECTOR);
+      if (!prose || seen.has(prose)) continue;
+      seen.add(prose);
+      if (prose.closest("header, nav, button, a[href], [role='tab']")) continue;
+      if (typeof prose.checkVisibility === "function" && !prose.checkVisibility()) continue;
+      const walker = document.createTreeWalker(prose, NodeFilter.SHOW_TEXT);
+      for (let node = walker.nextNode(); node; node = walker.nextNode()) {
+        if (!node.nodeValue?.trim()) continue;
+        range.selectNodeContents(node);
+        for (const rect of range.getClientRects())
+          if (rect.height > 0 && meets(rect, left, top, right, bottom)) return true;
+      }
+    }
+  }
+  return false;
+}
