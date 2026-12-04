@@ -20,6 +20,17 @@ const MENU_PAGE_SECTIONS: Record<string, MenuPageContext> = {
     image: "/rider-saga-rexonance-thumbnail-20260827.jpeg",
     sections: [["lab-main", "変身・フォーム研究室", "LAB"]],
   },
+  "/ex-saga-driver": {
+    title: "エクスサーガドライバー",
+    image: "/ex-saga-driver-20261204/menu-thumb.webp",
+    sections: [
+      ["top", "モデル概要", "00"],
+      ["states", "三段階コア装填機構", "01"],
+      ["evaluations", "世代間ベンチマーク", "02"],
+      ["architecture", "二半球構造・対応コア", "03"],
+      ["system-card", "System Card", "04"],
+    ],
+  },
   "/search": {
     title: "資料検索",
     image: "/episode-03-deception-world-delivery-600.webp",

@@ -15,6 +15,7 @@ export const PUBLIC_DOCUMENT_PATHS = new Set([
   "/illusionculum-saga",
   "/meta-unitas-saga",
   "/rexonance-saga-s-quasar",
+  "/ex-saga-driver",
 ]);
 
 export const PUBLIC_DOCUMENT_CDN_CONTROL = "max-age=60, stale-while-revalidate=300";
