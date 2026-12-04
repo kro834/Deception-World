@@ -138,6 +138,8 @@ provisioning; verify anonymous session creation and the shared flow after config
 
 ### 既存のギャラリー投稿に配信用画像を用意する
 
+本番で実行する場合は、GitHub Actions の「Backfill community gallery image variants」を main から手動実行できます。初回は `apply` をオフにして対象を確認し、書き込むときだけオンにします。処理は Vercel の本番環境変数を使う非公開準備用ビルドで実行され、公開先には割り当てられません。
+
 サーバー用の Supabase 環境変数を設定した管理端末で、Node.js 24 を使って次のコマンドを実行します。新規投稿時は同じ派生画像を自動生成します。Vercel では確定直後に生成を開始し、350ms を超える場合は `waitUntil` で続行します。停止・障害で生成が途切れた場合も原本を表示でき、下記の手順で派生画像を再作成できます。
 
 ```sh

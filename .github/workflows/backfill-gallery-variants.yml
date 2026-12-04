@@ -1,0 +1,80 @@
+name: Backfill community gallery image variants
+
+on:
+  workflow_dispatch:
+    inputs:
+      after:
+        description: Process posts with sequence numbers after this value
+        type: number
+        default: 0
+      limit:
+        description: Number of posts to scan (1–100)
+        type: number
+        default: 25
+      apply:
+        description: Write missing WebP variants (off means read-only)
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+concurrency:
+  group: deception-world-gallery-variant-backfill
+  cancel-in-progress: false
+
+jobs:
+  backfill:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    environment: production
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - name: Install the release pipeline's pinned Vercel CLI
+        run: npm install --global vercel@59.10.0 --ignore-scripts
+      - name: Run a bounded batch inside Vercel
+        shell: bash
+        env:
+          VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
+          VERCEL_ORG_ID: ${{ secrets.VERCEL_ORG_ID }}
+          VERCEL_PROJECT_ID: ${{ secrets.VERCEL_PROJECT_ID }}
+          GALLERY_AFTER: ${{ inputs.after }}
+          GALLERY_LIMIT: ${{ inputs.limit }}
+          GALLERY_APPLY: ${{ inputs.apply }}
+        run: |
+          set -euo pipefail
+          : "${VERCEL_TOKEN:?Missing VERCEL_TOKEN}"
+          : "${VERCEL_ORG_ID:?Missing VERCEL_ORG_ID}"
+          : "${VERCEL_PROJECT_ID:?Missing VERCEL_PROJECT_ID}"
+          stage="$(mktemp -d)"
+          trap 'rm -rf -- "$stage"' EXIT
+          mkdir -p "$stage/scripts" "$stage/src/lib"
+          cp package.json package-lock.json "$stage/"
+          cp scripts/backfill-gallery-variants.mjs "$stage/scripts/"
+          cp src/lib/gallery{,-variants,-safety}.server.ts src/lib/gallery-{limits,route-search}.ts "$stage/src/lib/"
+          node --input-type=module - "$stage/vercel.json" <<'NODE'
+          import { writeFileSync } from "node:fs";
+          const { GALLERY_AFTER: after, GALLERY_LIMIT: limit, GALLERY_APPLY: apply } = process.env;
+          if (!/^\d{1,16}$/.test(after) || !Number.isSafeInteger(Number(after)) ||
+              !/^(?:[1-9]\d?|100)$/.test(limit) || !["true", "false"].includes(apply)) {
+            throw new Error("Invalid gallery backfill inputs");
+          }
+          const command = `node scripts/backfill-gallery-variants.mjs --after=${after} --limit=${limit}${apply === "true" ? " --apply" : ""}`;
+          writeFileSync(process.argv[2], JSON.stringify({
+            framework: null,
+            installCommand: "npm ci --ignore-scripts",
+            buildCommand: `${command} && mkdir -p out && touch out/index.html`,
+            outputDirectory: "out",
+          }));
+          NODE
+          # Use the project's production environment during the build. This
+          # isolated deployment is never assigned to the live site.
+          cd "$stage"
+          vercel deploy --prod --skip-domain --force --yes --token "$VERCEL_TOKEN" \
+            --meta "galleryBackfillRun=$GITHUB_RUN_ID"
