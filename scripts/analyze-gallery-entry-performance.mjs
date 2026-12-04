@@ -10,13 +10,17 @@ const results = [];
 for (const file of files) {
   const path = join(dir, file),
     row = JSON.parse(await readFile(path, "utf8"));
+  delete row.pixels;
+  delete row.pixelError;
   try {
     const expectedId = row.scenario === "revisit" ? "g02" : "g03";
     const imagePath = resolve("public/gallery", `${expectedId}-480.webp`);
     row.expectedArtworkId = expectedId;
-    row.viewerMatchesExpected = row.viewerImage
-      ? new URL(row.viewerImage).pathname.includes(`/${expectedId}-`)
-      : false;
+    row.viewerMatchesExpected = Boolean(
+      row.viewer &&
+      row.viewerImage &&
+      new URL(row.viewerImage).pathname.startsWith(`/gallery/${expectedId}-`),
+    );
     row.pixels = await analyzeGalleryEntryVideo({
       videoPath: row.video,
       clock: row.pixelClock,
@@ -34,7 +38,7 @@ for (const file of files) {
   results.push({
     scenario: row.scenario,
     run: row.run,
-    viewer: row.viewer,
+    viewer: row.viewerMatchesExpected,
     setup: row.setup,
     candidateMs: row.tap?.t - row.measureOrigin,
     pixels: row.pixels,
@@ -43,3 +47,40 @@ for (const file of files) {
   console.log(JSON.stringify(results.at(-1)));
 }
 await writeFile(join(dir, "pixel-summary.json"), JSON.stringify(results, null, 2));
+const csv = [
+  [
+    "scenario",
+    "run",
+    "candidate_ms",
+    "first_visible_ms",
+    "uncertainty_ms",
+    "default_flash_observed",
+    "correct_viewer_open",
+    "error",
+  ],
+  ...results.map((r) => [
+    r.scenario,
+    r.run,
+    r.candidateMs,
+    r.pixels?.preInput?.expected?.first?.entryMs,
+    r.pixels?.preInput?.expected?.first?.uncertaintyMs,
+    !!r.pixels?.preInput?.default,
+    r.viewer,
+    r.error,
+  ]),
+];
+await writeFile(
+  join(dir, "pixel-summary.csv"),
+  csv
+    .map((row) => row.map((value) => `"${String(value ?? "").replaceAll('"', '""')}"`).join(","))
+    .join("\n") + "\n",
+);
+if (
+  !results.length ||
+  results.some(
+    (row) =>
+      row.error || !row.viewer || !row.pixels?.preInput.expected || row.pixels.preInput.default,
+  )
+) {
+  process.exitCode = 1;
+}
