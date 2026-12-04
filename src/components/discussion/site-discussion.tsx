@@ -350,7 +350,9 @@ function SiteDiscussion({ pathname }: { pathname: string }) {
       <PictureMarks pictures={pictures} open={open} />
       {(!nativePage || pictures.length > 0) && (
         <footer className="site-discussion">
-          {!nativePage && <PageDiscussion target={target} title={pageTitle()} />}
+          {/* Keyed: this footer stays mounted from page to page, and the comments
+              of the next page must again wait until they are scrolled near. */}
+          {!nativePage && <PageDiscussion key={target} target={target} title={pageTitle()} />}
           {pictures.length > 0 && (
             <details className="discussion-picture-index" ref={index}>
               <summary>画像のコメント</summary>

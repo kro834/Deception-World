@@ -932,7 +932,14 @@ export function GalleryPage() {
       } catch {
         // The shared titles below do not need this browser's storage.
       }
-      const ok = (await communityReloadRef.current?.()) ?? false;
+      const reload = communityReloadRef.current;
+      let ok = (await communityReloadRef.current?.()) ?? false;
+      // A sign-in or sign-out during the read replaced the reader and dropped
+      // this read: report the new reader's read, not a failure (and nothing
+      // once the page has gone).
+      const current = communityReloadRef.current;
+      if (!current) return;
+      if (!ok && current !== reload) ok = await current();
       const time = new Date().toLocaleTimeString("ja-JP", { hour: "2-digit", minute: "2-digit" });
       setRefreshedAt(ok ? `${time} 更新` : "更新できませんでした");
       if (ok) {

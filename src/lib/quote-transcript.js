@@ -1,6 +1,10 @@
-const segmenter = new Intl.Segmenter("ja", { granularity: "grapheme" });
+// Engines without Intl.Segmenter (Firefox before 125) split by code point:
+// constructing it at load would throw and take the whole annex chunk with it.
+const segmenter =
+  typeof Intl.Segmenter === "function" ? new Intl.Segmenter("ja", { granularity: "grapheme" }) : null;
 
 export function transcriptGraphemes(text) {
+  if (!segmenter) return Array.from(text);
   return Array.from(segmenter.segment(text), ({ segment }) => segment);
 }
 
