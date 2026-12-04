@@ -496,6 +496,7 @@
 }
 @media (forced-colors: active) {
   .teloboros-archive__figure::before { display: none; }
+}
 
 /* S-Quasar Archive Chapter Index & Expand-All Controls */
 .teloboros-archive__header {
