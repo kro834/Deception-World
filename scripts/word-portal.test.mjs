@@ -1244,3 +1244,32 @@ test("the archive's toolbar seat does not count the ring pinned in it", async ()
     globalThis.document = saved.document;
   }
 });
+
+test("a keyboard go lands focus on the entry it went to", () => {
+  // Behaviour review 2026-12-04, finding 2: across pages focus stayed on
+  // /world's heading (off screen), and on the archive's body.
+  const ring = read("src/lib/word-portal-return.ts");
+  const focus = ring.slice(
+    ring.indexOf("export function focusWordPortalArrival"),
+    ring.indexOf("// ---- where the ring sits on the record ----"),
+  );
+  assert.match(
+    focus,
+    /if \(!entry \|\| entry\.closest\("\[inert\]"\) \|\| !entry\.getClientRects\(\)\.length\) return;/,
+  );
+  assert.match(focus, /entry\.tabIndex = -1;/);
+  assert.match(focus, /entry\.focus\(\{ preventScroll: true \}\);/);
+  assert.match(focus, /performance\.now\(\) - started > 4000\) return stop\(\);/);
+  assert.match(focus, /document\.addEventListener\("keydown", stop, true\);/);
+  const host = read("src/components/portal/word-portal-host.tsx");
+  // Keyboard goes only, to a term's own entry; pointer and touch goes are unchanged.
+  assert.match(host, /arrivalFocus\.current = keyboard && term\.hash \? term\.hash : null;/);
+  assert.match(
+    host,
+    /if \(entry\) \{\s*stopFocus\.current\?\.\(\);\s*stopFocus\.current = focusWordPortalArrival\(entry\);/,
+  );
+  assert.match(
+    host,
+    /stopAlign\.current\?\.\(\);\s*stopFocus\.current\?\.\(\);\s*\};\s*\}, \[router\]\);/,
+  );
+});

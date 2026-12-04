@@ -25,6 +25,7 @@ import {
 } from "@/lib/word-portal-store";
 import {
   alignWordPortalReturn,
+  focusWordPortalArrival,
   getWordPortalReturn,
   setWordPortalReturn,
   subscribeWordPortalReturn,
@@ -475,6 +476,9 @@ export function WordPortalHost() {
   const goRef = useRef(go);
   goRef.current = go;
   const pending = useRef<WordPortalReturnRecord | null>(null);
+  /** A keyboard go's entry, focused on arrival. */
+  const arrivalFocus = useRef<string | null>(null);
+  const stopFocus = useRef<(() => void) | null>(null);
   const restoring = useRef<WordPortalReturnRecord | null>(null);
   const stopAlign = useRef<(() => void) | null>(null);
 
@@ -520,6 +524,9 @@ export function WordPortalHost() {
             ? await headWithin(term, 2000)
             : undefined);
         pending.current = wordPortalReturnFrom(el, keyboard, term.to);
+        // A keyboard go to a place's, a term's or a form's own entry lands
+        // focus on it (a person's dossier focuses its own heading).
+        arrivalFocus.current = keyboard && term.hash ? term.hash : null;
         const shownImage = layer.querySelector<HTMLImageElement>(".wp-head-card img");
         const picture = head?.art ? shownImage?.currentSrc || head.art.src : undefined;
         await goRef.current({
@@ -567,10 +574,16 @@ export function WordPortalHost() {
       const arriving = pending.current;
       if (arriving) {
         pending.current = null;
+        const entry = arrivalFocus.current;
+        arrivalFocus.current = null;
         if (pathname === arriving.to) {
           arriving.arrivalIndex = wordPortalHistoryIndex();
           arriving.arrivalLength = window.history.length;
           setWordPortalReturn(arriving);
+          if (entry) {
+            stopFocus.current?.();
+            stopFocus.current = focusWordPortalArrival(entry);
+          }
         }
       }
       const back = restoring.current;
@@ -599,6 +612,7 @@ export function WordPortalHost() {
       stopResolved();
       stopHistory();
       stopAlign.current?.();
+      stopFocus.current?.();
     };
   }, [router]);
 

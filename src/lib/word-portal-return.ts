@@ -153,6 +153,57 @@ export function alignWordPortalReturn(
   return stop;
 }
 
+/**
+ * After a keyboard go to an entry (a place's or a term's on /world, the
+ * archive's switcher), focus that entry once the route has settled and it
+ * can take focus, as a go within the page already does: across pages the
+ * route's own focus can land on the page's heading while the entry is not
+ * drawn yet, or on the body while the archive's switcher is still inert
+ * (behaviour review 2026-12-04, finding 2). Frame by frame for up to 4 s,
+ * until focus has held for a few frames; any input from the reader stops it.
+ */
+export function focusWordPortalArrival(hash: string): () => void {
+  const root = document.documentElement;
+  const started = performance.now();
+  let frame = 0;
+  let held = 0;
+  let stopped = false;
+  const stop = () => {
+    if (stopped) return;
+    stopped = true;
+    window.cancelAnimationFrame(frame);
+    for (const type of TAKE_OVER) document.removeEventListener(type, stop, true);
+    document.removeEventListener("keydown", stop, true);
+  };
+  for (const type of TAKE_OVER)
+    document.addEventListener(type, stop, { capture: true, passive: true });
+  document.addEventListener("keydown", stop, true);
+  const step = () => {
+    frame = 0;
+    if (stopped) return;
+    if (performance.now() - started > 4000) return stop();
+    frame = window.requestAnimationFrame(step);
+    if (root.hasAttribute("data-loading") || root.hasAttribute("data-route-scroll-settling"))
+      return;
+    const entry = document.getElementById(hash);
+    if (!entry || entry.closest("[inert]") || !entry.getClientRects().length) return;
+    const active = document.activeElement;
+    if (active && entry.contains(active)) {
+      if ((held += 1) >= 6) stop();
+      return;
+    }
+    held = 0;
+    if (!entry.matches("a[href],button,input,select,textarea,summary,[tabindex]")) {
+      // Focusable for this arrival only (as the site's own route focus).
+      entry.tabIndex = -1;
+      entry.addEventListener("blur", () => entry.removeAttribute("tabindex"), { once: true });
+    }
+    entry.focus({ preventScroll: true });
+  };
+  frame = window.requestAnimationFrame(step);
+  return stop;
+}
+
 // ---- where the ring sits on the record ----
 /** The record's own orbit of parts (the dossier's nav round the figure). */
 const SEAT_ORBIT = "main > .dossier-orbit";

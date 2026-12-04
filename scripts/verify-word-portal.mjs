@@ -1842,6 +1842,83 @@ async function phaseC() {
     await ready(page);
   });
   await context.close();
+
+  // A keyboard go to an entry on another page lands focus on that entry, as
+  // a go within the page does, and the archive's switcher on a form's go
+  // (behaviour review 2026-12-04, finding 2: /world's heading, off screen;
+  // the archive's body). The way back by keyboard returns focus to the name.
+  const KEY_GOES = [
+    ["/world/ep/01", '#ep-story a.wp-term[data-wp-term="place:碧栄"]', "/world", "wa-location-碧栄"],
+    ["/managers/shuza#dossier-index", 'a.wp-term[data-wp-term="term:《欲糸》"]', "/world", "wa-term-《欲糸》"],
+    ["/world#episode-notes", '#wa-episode-03 a.wp-term[data-wp-term="form:saga-vinculum"]', "/form-archive", "archive-switcher"],
+  ];
+  for (const [w, h] of [
+    [1440, 900],
+    [390, 844],
+  ]) {
+    for (const [start, sel, to, entry] of KEY_GOES) {
+      await check(`C ${w} a keyboard go from ${start} focuses #${entry}, and the way back the name`, async () => {
+        const ctx = w > 900 ? await browser.newContext({ viewport: { width: w, height: h } }) : await phoneContext(w, h);
+        try {
+          const p = await ctx.newPage();
+          watch(p, `C ${w} keys`);
+          await p.goto(`${base}${start}`);
+          await ready(p);
+          await p.waitForTimeout(600);
+          const mark = p.locator(sel).first();
+          await place(p, mark, { fraction: 0.5 });
+          // Keyboard modality: from the control before it, Tab.
+          await mark.focus();
+          await p.keyboard.press("Shift+Tab");
+          await p.keyboard.press("Tab");
+          // Let the page settle from the focus move (a hold waits for a still page).
+          await p.waitForTimeout(400);
+          await p.keyboard.press("Enter");
+          // The window opens (and its head lands) before the second Enter goes.
+          await p.waitForFunction(() => document.querySelector(".wp-layer")?.dataset.wpPhase === "open", null, {
+            timeout: 5000,
+          });
+          await p.waitForTimeout(700);
+          await p.keyboard.press("Enter");
+          await p.waitForURL((url) => url.pathname === to, { timeout: 20000 });
+          await ready(p);
+          if (to === "/form-archive")
+            await p.waitForFunction(
+              () => document.querySelector("#archive-switcher")?.getAttribute("aria-busy") === "false",
+              null,
+              { timeout: 30000 },
+            );
+          await p.waitForTimeout(1500);
+          const focus = await p.evaluate((id) => {
+            const el = document.getElementById(id);
+            const a = document.activeElement;
+            const r = el?.getBoundingClientRect();
+            return {
+              onEntry: Boolean(el && a && el.contains(a)),
+              active: a ? `${a.tagName}#${a.id}` : null,
+              inView: Boolean(r && r.bottom > 0 && r.top < innerHeight),
+            };
+          }, entry);
+          console.log(`C ${w} key go ${start} → #${entry}: focus ${focus.active}`);
+          assert.ok(focus.onEntry, `focus is on ${focus.active}, not #${entry}`);
+          assert.ok(focus.inView, `#${entry} is not in view`);
+          // The way back by keyboard (the ring activated from the keyboard).
+          await p.locator(".wp-return").focus();
+          await p.keyboard.press("Enter");
+          await p.waitForURL((url) => url.pathname === new URL(`${base}${start}`).pathname, { timeout: 15000 });
+          await ready(p);
+          await p.waitForTimeout(1500);
+          assert.equal(
+            await mark.evaluate((a) => document.activeElement === a),
+            true,
+            "the way back did not return focus to the name",
+          );
+        } finally {
+          await ctx.close();
+        }
+      });
+    }
+  }
 }
 
 // ---------------------------------------------------------------- D: idle
