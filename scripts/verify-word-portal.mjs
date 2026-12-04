@@ -2056,14 +2056,25 @@ const plateView = (page) =>
         text: span.textContent,
         shown: getComputedStyle(span).opacity === "1" && !span.classList.contains("is-held"),
         far,
+        bottom: Math.max(-Infinity, ...[...range.getClientRects()].map((r) => r.bottom - cy)),
         px: parseFloat(getComputedStyle(span).fontSize) * k,
       };
     });
     const plate = head.querySelector(".wp-head-plate");
-    const card = head.querySelector(".wp-head-card").getBoundingClientRect();
+    const cardEl = head.querySelector(".wp-head-card");
+    const card = cardEl.getBoundingClientRect();
+    // The plate's farthest point from the hole's centre: on a corner's arc.
+    const r = parseFloat(getComputedStyle(cardEl).borderTopLeftRadius) * k;
+    const arcX = Math.max(Math.abs(card.left + r - cx), Math.abs(card.right - r - cx));
+    const arcY = Math.max(Math.abs(card.top + r - cy), Math.abs(card.bottom - r - cy));
     return {
       // The plate's card about the hole's centre (screen px).
-      card: { dx: (card.left + card.right) / 2 - cx, top: card.top - cy, bottom: card.bottom - cy },
+      card: {
+        dx: (card.left + card.right) / 2 - cx,
+        top: card.top - cy,
+        bottom: card.bottom - cy,
+        far: Math.hypot(arcX, arcY) + r,
+      },
       phase: layer.dataset.wpPhase,
       plain: head.classList.contains("is-plate"),
       all: head.textContent,
@@ -2091,11 +2102,16 @@ function assertPlate(view, key, label) {
     }
   }
   const shown = view.spans.filter((span) => span.shown).map((span) => span.text).join("");
-  // While no sentence shows, the plate alone is the window's centre.
-  if (!shown) {
-    const off = Math.max(Math.abs(view.card.dx), Math.abs(view.card.top + view.card.bottom) / 2);
-    assert.ok(off <= 1, `${label}: the plate alone is ${off.toFixed(1)} px off the window's centre`);
-  }
+  // While no sentence shows, the plate alone is the window's centre; with
+  // sentences, the block (the plate's top to the last shown line's bottom) is.
+  const bottom = Math.max(view.card.bottom, ...view.spans.filter((span) => span.shown).map((span) => span.bottom));
+  const off = Math.max(Math.abs(view.card.dx), Math.abs(view.card.top + bottom) / 2);
+  assert.ok(off <= 1, `${label}: the block is ${off.toFixed(1)} px off the window's centre`);
+  // The plate never leaves the hole (centring can lift it to the rim).
+  assert.ok(
+    view.card.far <= view.radius - 1,
+    `${label}: the plate reaches ${view.card.far.toFixed(1)} px of a ${view.radius.toFixed(1)} px hole`,
+  );
   return { shown: shown.length, total: text.length };
 }
 async function phaseE() {
@@ -2153,6 +2169,61 @@ async function phaseE() {
         await page.waitForTimeout(600);
         assert.equal((await state(page)).phase, "closed", `${key}: closed`);
         assert.ok(page.url().includes("#episode-notes"), `${key}: went (${page.url()})`);
+      }
+    });
+    // What shows only grows while the window widens, never shuttles with a
+    // finger resting on the threshold, and drops only past where it grew.
+    await check(`E ${W} a plate's sentences never shuttle`, async () => {
+      for (const key of ["place:碧栄", "place:天守閣"]) {
+        const term = page.locator(`#episode-notes a.wp-term[data-wp-term="${key}"]`).first();
+        const r = await place(page, term, { fraction: 0.62 });
+        const x = r.x + r.width / 2;
+        const y = r.y + r.height / 2;
+        await touch.start(x, y);
+        await page.waitForTimeout(900);
+        await page.evaluate(() => {
+          const head = document.querySelector(".wp-layer .wp-head");
+          const spans = [...head.querySelectorAll(".wp-head-text [data-wp-block]")];
+          window.__wpSweep = { step: "held", log: [] };
+          new MutationObserver(() =>
+            window.__wpSweep.log.push([
+              window.__wpSweep.step,
+              spans.filter((span) => !span.classList.contains("is-held")).length,
+            ]),
+          ).observe(head, { subtree: true, attributes: true, attributeFilter: ["class"] });
+        });
+        const step = async (label, i, wait = 220) => {
+          await page.evaluate((label) => (window.__wpSweep.step = label), label);
+          await touch.move(x, y - 2 * i);
+          await page.waitForTimeout(wait);
+        };
+        const log = () => page.evaluate(() => window.__wpSweep.log);
+        const shownNow = async () => (await log()).at(-1)?.[1] ?? 0;
+        let grew = 0;
+        for (let i = 1; i <= 100 && !grew; i += 1) {
+          await step("widen", i);
+          if ((await shownNow()) > 0) grew = i;
+        }
+        assert.ok(grew, `${key}: no sentence showed`);
+        const before = (await log()).length;
+        for (let i = 0; i < 10; i += 1) await step("rest", grew - (i % 2), 100);
+        const resting = (await log()).slice(before);
+        assert.deepEqual(resting, [], `${key}: what shows changed at rest on the threshold`);
+        let fell = null;
+        for (let i = grew; i >= 0; i -= 1) {
+          await step("narrow", i);
+          if (fell === null && (await shownNow()) === 0) fell = i;
+        }
+        const all = await log();
+        const series = (phase) => all.filter(([label]) => label === phase).map(([, n]) => n);
+        const widen = series("widen");
+        const narrow = series("narrow");
+        assert.ok(widen.every((n, i) => !i || n >= widen[i - 1]), `${key}: fell while widening ${widen}`);
+        assert.ok(narrow.every((n, i) => !i || n <= narrow[i - 1]), `${key}: rose while narrowing ${narrow}`);
+        assert.ok(fell !== null && fell <= grew - 2, `${key}: grew at step ${grew}, fell at ${fell}`);
+        report[`${W} ${key} sweep`] = `grew at ${2 * grew} px, fell at ${2 * fell} px`;
+        await touch.end();
+        await page.waitForTimeout(700);
       }
     });
     await context.close();

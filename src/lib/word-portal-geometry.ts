@@ -134,6 +134,10 @@ export function innerScale(mode: Mode, target: number) {
 
 /** A sentence stays this far inside the hole (screen px), as before. */
 export const TEXT_INSET = 6;
+/** The plate's rounded corners stay this far inside the hole (screen px): at
+ * the 6 px of the text, 碧栄's plate (the longest whole entry) would push its
+ * second sentence out at every phone commit size. */
+export const PLATE_INSET = 2;
 /** A finger's window joins a sentence only this much (window px) past the
  * size where it fits, and leaves it only below that size: a hand resting on
  * the threshold never moves the block back and forth. */
@@ -143,36 +147,54 @@ export const PLATE_GROW = 6;
  * half its width, its corner radius. */
 export type PlateCard = { top: number; bottom: number; half: number; radius: number };
 /** For each count n of leading sentences (0: the plate alone): the shift
- * (head px, down) that puts the block where it shows, and the radius (head
- * px) about the focus its sentences need. */
-export type PlateFit = { shift: number[]; text: number[] };
+ * (head px, down) that puts the block's middle on the focus, and the radius
+ * (head px) about the focus its sentences and its plate need there. */
+export type PlateFit = { shift: number[]; text: number[]; plate: number[] };
 
 /**
  * A plate head's table from its laid-out sizes. `sentences` holds, per
  * sentence, one triple per line box about the focus: the larger squared x of
- * its two ends, its top and its bottom (head px, block unshifted). While no
- * sentence shows, the plate alone is the window's centre; with one or more
- * the block sits where the head lays it out.
+ * its two ends, its top and its bottom (head px, block unshifted). For every
+ * count the block (the plate, then that many sentences) is centred on the
+ * focus, the window's centre: from the plate's top to the last line's bottom
+ * (it is centred across already).
  */
 export function plateFit(card: PlateCard, sentences: ArrayLike<number>[]): PlateFit {
-  const fit: PlateFit = { shift: [-(card.top + card.bottom) / 2], text: [0] };
-  let need = 0;
-  for (const lines of sentences) {
-    for (let i = 0; i < lines.length; i += 3)
-      need = Math.max(need, lines[i] + Math.max(lines[i + 1] ** 2, lines[i + 2] ** 2));
-    fit.shift.push(0);
+  const fit: PlateFit = { shift: [], text: [], plate: [] };
+  const r = Math.min(card.radius, card.half, (card.bottom - card.top) / 2);
+  for (let n = 0; n <= sentences.length; n += 1) {
+    let bottom = card.bottom;
+    for (let k = 0; k < n; k += 1)
+      for (let i = 2; i < sentences[k].length; i += 3) bottom = Math.max(bottom, sentences[k][i]);
+    const shift = -(card.top + bottom) / 2;
+    let need = 0;
+    for (let k = 0; k < n; k += 1) {
+      const lines = sentences[k];
+      for (let i = 0; i < lines.length; i += 3)
+        need = Math.max(
+          need,
+          lines[i] + Math.max((lines[i + 1] + shift) ** 2, (lines[i + 2] + shift) ** 2),
+        );
+    }
+    // The plate's farthest point is on one of its corners' arcs.
+    const dy = Math.max(Math.abs(card.top + r + shift), Math.abs(card.bottom - r + shift));
+    fit.shift.push(shift);
     fit.text.push(Math.sqrt(need));
+    fit.plate.push(Math.hypot(card.half - r, dy) + r);
   }
   return fit;
 }
 
-/** The most leading sentences a window `d` across holds whole, at 12 px or more. */
+/** The most leading sentences a window `d` across holds whole, at 12 px or
+ * more, with the block centred and its plate inside the hole too. */
 export function plateFits(fit: PlateFit, mode: Mode, d: number, minScale: number) {
   const s = innerScale(mode, d);
   if (s < minScale - 1e-9) return 0;
   const text = (d / 2 - TEXT_INSET) / s;
+  const plate = (d / 2 - PLATE_INSET) / s;
   let most = 0;
-  for (let n = 1; n < fit.shift.length; n += 1) if (fit.text[n] <= text) most = n;
+  for (let n = 1; n < fit.shift.length; n += 1)
+    if (fit.text[n] <= text && fit.plate[n] <= plate) most = n;
   return most;
 }
 

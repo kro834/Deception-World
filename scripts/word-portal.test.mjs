@@ -623,12 +623,20 @@ test("the window frames the record's card with room around it, as the approved p
 });
 
 // A plate head as styles-word-portal.css lays it out on a phone (head px about
-// the focus at 224): the plate 124..190, 168 wide, 16 px corners; 天守閣's two
-// sentences as Chrome sets them (line boxes: max x², top, bottom).
+// the focus at 224): the plate 124..190, 168 wide, 16 px corners; 天守閣's and
+// 碧栄's sentences as Chrome set them on the batch 2 build (line boxes: max x²,
+// top, bottom; notes/in-portal-b2/look/probes/fit-table-before.json).
 const PLATE_CARD = { top: 124 - 224, bottom: 190 - 224, half: 84, radius: 16 };
 const PLATE_LINES = [
-  Float64Array.of(116 ** 2, -24, -2.3, 53.5 ** 2, -1.5, 20.2),
-  Float64Array.of(116 ** 2, 21, 43.3, 108 ** 2, 43.5, 65.8, 99 ** 2, 66, 88.3, 61 ** 2, 88.5, 110.8),
+  Float64Array.of(99.5 ** 2, -24, -3, 68.6 ** 2, -1.5, 19.5),
+  Float64Array.of(
+    ...[91.8 ** 2, 21, 42, 76.1 ** 2, 43.5, 64.5, 68.9 ** 2, 66, 87],
+    ...[38.3 ** 2, 88.5, 109.5, 68.4 ** 2, 126, 147],
+  ),
+];
+const PLATE_LINES_HEKIEI = [
+  Float64Array.of(91.8 ** 2, -24, -3, 61.2 ** 2, -24, -3, 45.9 ** 2, -1.5, 19.5),
+  Float64Array.of(99.4 ** 2, 21, 42, 91.4 ** 2, 43.5, 64.5, 76.2 ** 2, 66, 87, 30.6 ** 2, 88.5, 109.5),
 ];
 /** The counts a finger's window shows as it widens, rests on the threshold and narrows. */
 function plateSweep(fit, W, H) {
@@ -681,6 +689,43 @@ test("a plate window: the plate alone is the centre until a sentence shows (item
     const band = Math.min(PLATE_GROW, sweep.commit - 0.5 - 210);
     assert.ok(dropAt <= sweep.grewAt - band + 0.5, `${W}: grew at ${sweep.grewAt}, fell at ${dropAt}`);
   }
+});
+
+test("a plate window: the plate and the sentences that show are one block, centred (item 6)", () => {
+  for (const lines of [PLATE_LINES, PLATE_LINES_HEKIEI]) {
+    const fit = plateFit(PLATE_CARD, lines);
+    for (let n = 0; n <= lines.length; n += 1) {
+      // From the plate's top to the last shown line's bottom, about the focus.
+      let bottom = PLATE_CARD.bottom;
+      for (let k = 0; k < n; k += 1)
+        for (let i = 2; i < lines[k].length; i += 3) bottom = Math.max(bottom, lines[k][i]);
+      assert.ok(Math.abs(PLATE_CARD.top + bottom + 2 * fit.shift[n]) < 1e-9, `${n}: not centred`);
+    }
+    // The plate alone is the plate's middle on the focus (item 5 kept).
+    assert.equal(fit.shift[0], 67);
+  }
+  // A phone's commit size and its full pull show what they did before the
+  // block was centred, never fewer: 天守閣 1 of 2, 碧栄 2 of 2 (its plate's
+  // corners kept 2 px inside the hole; at the text's 6 px it would lose one).
+  for (const [W, H] of [
+    [390, 844],
+    [320, 640],
+    [375, 667],
+  ]) {
+    for (const size of [commitSize(W, H, "touch"), touchRange(W, H).dMax]) {
+      assert.equal(plateFits(plateFit(PLATE_CARD, PLATE_LINES), "touch", size, 0.8), 1, `${W} 天守閣 ${size}`);
+      assert.equal(plateFits(plateFit(PLATE_CARD, PLATE_LINES_HEKIEI), "touch", size, 0.8), 2, `${W} 碧栄 ${size}`);
+    }
+    // 碧栄 joins both sentences at once and never shuttles at the threshold.
+    const sweep = plateSweep(plateFit(PLATE_CARD, PLATE_LINES_HEKIEI), W, H);
+    assert.equal(new Set(sweep.jitter).size, 1, `${W} 碧栄: the count shuttles at the threshold`);
+    for (let i = 1; i < sweep.widen.length; i += 1)
+      assert.ok(sweep.widen[i][1] >= sweep.widen[i - 1][1], `${W} 碧栄: fell while widening`);
+  }
+  // The plate is guarded too: a block whose plate would leave by the top
+  // does not show, however much room its text has.
+  const tall = [Float64Array.of(10 ** 2, -24, 160)];
+  assert.equal(plateFits(plateFit(PLATE_CARD, tall), "touch", 276, 0.8), 0);
 });
 
 // ---------------------------------------------------------------- batch 2
