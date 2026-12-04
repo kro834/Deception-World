@@ -556,3 +556,21 @@ test("hidden-page rail release stays idle until visibility resumes", () => {
   assert.equal(ui.controlScans(), before + 1);
   ui.unmount();
 });
+
+test("only a hand-off looks for words still arriving: an arrival places without the walk", () => {
+  let looks = 0;
+  const ui = mount({
+    control: HOME_CONTROL,
+    animations: () => {
+      looks += 1;
+      return [];
+    },
+  });
+  // The arrival placement has run (mount flushes its frames) and moved nothing.
+  assert.deepEqual(round(ui.center()), { x: 312, y: 675 });
+  assert.equal(looks, 0, "an arrival never waits on an entrance, so it does not look for one");
+  ui.settle();
+  assert.equal(looks, 1, "a settle hands off, and looks once");
+  assert.equal(ui.button.dataset.relocating, "fade-out", "and still steps off the control");
+  ui.unmount();
+});
