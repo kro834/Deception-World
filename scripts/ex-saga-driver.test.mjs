@@ -45,6 +45,40 @@ test("EX-SD11 data defines the three canonical hardware states, effort tiers, an
   assert.ok(EX_SAGA_SYSTEM_CARD.preparednessRows.length >= 4);
 });
 
+test("responsive heading phrases and appendix labels preserve the original copy exactly", () => {
+  assert.equal(
+    EX_SAGA_DRIVER_RELEASE.title.join(""),
+    "Ex-Saga Driver: A disciplined architecture for terminal phase control",
+  );
+  assert.equal(
+    EX_SAGA_DRIVER_RELEASE.jpTitle.join(""),
+    "エクスサーガドライバー —『終焉』を境界証明へ変える第11世代起動基盤",
+  );
+  assert.equal(
+    EX_SAGA_SYSTEM_CARD.title.join(""),
+    "System Card — Preparedness『Critical』認定と対象外侵食ゼロの証明",
+  );
+  assert.deepEqual(
+    EX_SAGA_EVALUATIONS.map((evaluation) => evaluation.title.join("")),
+    [
+      "高密度位相干渉下における境界証明・対象分離完遂率",
+      "未知の位相法則空間に対する《可能態》探索・収束精度",
+      "位相窓 1,000 回飽和後の十九年間・人間的記憶索引保持率",
+      "極限『終焉』干渉試行における指定対象外への余波漏出率",
+    ],
+  );
+  assert.deepEqual(
+    EX_SAGA_SYSTEM_CARD.appendixRows.map((row) => row.evaluation + row.evaluationGloss),
+    [
+      "Phase-Boundary 1.0（境界証明・対象分離完遂率）",
+      "KHAOS-Branch Tier 4（未知位相法則への初回収束率）",
+      "Fixed-Point Recall（1,000窓飽和後の十九年記憶保持率）",
+      "Out-of-Target Leakage（極限干渉時の対象外漏出率）",
+      "100m Tactical Deliberation（実測戦術収束時間）",
+    ],
+  );
+});
+
 test("/ex-saga-driver is wired into side menu, page registry, and discussion registry", () => {
   const chrome = read("src/components/world/world-chrome.tsx");
   const findSection = chrome.slice(

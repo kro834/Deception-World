@@ -1,4 +1,4 @@
-import { type CSSProperties, type KeyboardEvent, useId, useRef, useState } from "react";
+import { Fragment, type CSSProperties, type KeyboardEvent, useId, useRef, useState } from "react";
 import { GuardedLink } from "@/components/load-gate";
 import { useWorldMode } from "@/components/world/use-world-mode";
 import { SideMenuLayer, SideMenuTrigger } from "@/components/world/world-chrome";
@@ -68,6 +68,18 @@ const NAV_SECTIONS = [
   ["architecture", "Architecture"],
   ["system-card", "Safety"],
 ] as const;
+
+function HeadingPhrases({ phrases }: { phrases: readonly string[] }) {
+  return phrases.map((phrase) => {
+    const text = phrase.trimEnd();
+    return (
+      <Fragment key={phrase}>
+        <span className="exd-heading-phrase">{text}</span>
+        {phrase.slice(text.length)}
+      </Fragment>
+    );
+  });
+}
 
 function ExSagaAstraEmblem() {
   return (
@@ -297,14 +309,16 @@ export function ExSagaDriverPage() {
               <div className="exd-hero-lockup">
                 <p className="exd-release-line">
                   <span>{EX_SAGA_DRIVER_RELEASE.dateLabel}</span>
-                  <span className="exd-dot" aria-hidden="true">
+                  <span className="exd-dot exd-release-divider" aria-hidden="true">
                     ·
                   </span>
-                  <span>{EX_SAGA_DRIVER_RELEASE.eyebrow}</span>
-                  <span className="exd-dot" aria-hidden="true">
-                    ·
+                  <span className="exd-release-model">
+                    <span>{EX_SAGA_DRIVER_RELEASE.eyebrow}</span>
+                    <span className="exd-dot" aria-hidden="true">
+                      ·
+                    </span>
+                    <span>{EX_SAGA_DRIVER_RELEASE.modelId}</span>
                   </span>
-                  <span>{EX_SAGA_DRIVER_RELEASE.modelId}</span>
                 </p>
 
                 <div className="exd-lockup-row" aria-hidden="true">
@@ -318,10 +332,10 @@ export function ExSagaDriverPage() {
                 </div>
 
                 <h1 className="exd-hero-title">
-                  {EX_SAGA_DRIVER_RELEASE.title}
+                  <HeadingPhrases phrases={EX_SAGA_DRIVER_RELEASE.title} />
                 </h1>
                 <p className="exd-hero-subtitle">
-                  {EX_SAGA_DRIVER_RELEASE.jpTitle}
+                  <HeadingPhrases phrases={EX_SAGA_DRIVER_RELEASE.jpTitle} />
                 </p>
                 <p className="exd-hero-lede">{EX_SAGA_DRIVER_RELEASE.lede}</p>
 
@@ -381,7 +395,8 @@ export function ExSagaDriverPage() {
             <div className="exd-narrow">
               <span className="exd-kicker">Hardware States</span>
               <h2 id={`${baseId}-states-heading`} className="exd-h2">
-                三段階の機構遷移と《自己共鳴》の成立
+                <span className="exd-heading-phrase">三段階の機構遷移と</span>
+                <span className="exd-heading-phrase">《自己共鳴》の成立</span>
               </h2>
               <p className="exd-section-lead">
                 同一光学軸で撮影・記録された3つの装填形態です。余分な装飾を排した実機プロポーションの変遷とともに、内部で進行するミリ秒未満の二半球合議を確認できます。
@@ -623,7 +638,9 @@ export function ExSagaDriverPage() {
                     <div className="exd-state-editorial">
                       <div className="exd-state-title-col">
                         <span className="exd-plate-id">{activeState.tierBadge}</span>
-                        <h3 className="exd-state-h3">{activeState.tabTitle}</h3>
+                        <h3 className="exd-state-h3">
+                          <HeadingPhrases phrases={activeState.tabTitle.split(/(?<=＆)|(?=装填時$)/u)} />
+                        </h3>
                         <p className="exd-state-en">{activeState.enTitle}</p>
                       </div>
                       <div className="exd-state-copy-col">
@@ -710,7 +727,8 @@ export function ExSagaDriverPage() {
             <div className="exd-narrow">
               <span className="exd-kicker">Evaluations</span>
               <h2 id={`${baseId}-evals-heading`} className="exd-h2">
-                実測ベンチマークと世代間比較
+                <span className="exd-heading-phrase">実測ベンチマークと</span>
+                <span className="exd-heading-phrase">世代間比較</span>
               </h2>
               <p className="exd-section-lead">
                 隔離検証環境における代表4指標の実測データです。EX-SD11 は単一炉心の第3世代機と比べ、演算収束精度を引き上げながら対象外への余波漏出をゼロへ収束させています。
@@ -759,7 +777,9 @@ export function ExSagaDriverPage() {
                 >
                   <div className="exd-eval-header">
                     <div>
-                      <h3 className="exd-eval-h3">{activeEval.title}</h3>
+                      <h3 className="exd-eval-h3">
+                        <HeadingPhrases phrases={activeEval.title} />
+                      </h3>
                       <p className="exd-eval-desc">{activeEval.methodology}</p>
                     </div>
                     <span className="exd-eval-unit">{activeEval.unitLabel}</span>
@@ -820,7 +840,8 @@ export function ExSagaDriverPage() {
             <div className="exd-narrow">
               <span className="exd-kicker">Architecture &amp; Scaling</span>
               <h2 id={`${baseId}-arch-heading`} className="exd-h2">
-                双半球合議と 5 段階エフォート配分
+                <span className="exd-heading-phrase">双半球合議と</span>{" "}
+                <span className="exd-heading-phrase">5 段階エフォート配分</span>
               </h2>
               <div className="exd-prose">
                 <p>
@@ -882,7 +903,9 @@ export function ExSagaDriverPage() {
 
               <div className="exd-retention-block">
                 <span className="exd-kicker">{EX_SAGA_CONTEXT_RETENTION.eyebrow}</span>
-                <h3 className="exd-h3">{EX_SAGA_CONTEXT_RETENTION.title}</h3>
+                <h3 className="exd-h3">
+                  <HeadingPhrases phrases={EX_SAGA_CONTEXT_RETENTION.title.split(/(?<= — )/u)} />
+                </h3>
                 <div className="exd-prose">
                   <p>{EX_SAGA_CONTEXT_RETENTION.lead}</p>
                   <p>{EX_SAGA_CONTEXT_RETENTION.body}</p>
@@ -896,7 +919,9 @@ export function ExSagaDriverPage() {
                   <div>
                     <span className="exd-kicker">Compatible Cores</span>
                     <h3 className="exd-catalogue-title">
-                      対応コア・派生アーキテクチャ総覧（全 8 系統）
+                      <span className="exd-heading-phrase">対応コア・</span>
+                      <span className="exd-heading-phrase">派生アーキテクチャ総覧</span>
+                      <span className="exd-heading-phrase">（全 8 系統）</span>
                     </h3>
                   </div>
                   <span className="exd-catalogue-sub">
@@ -959,7 +984,7 @@ export function ExSagaDriverPage() {
                 {EX_SAGA_SYSTEM_CARD.classification} · {EX_SAGA_SYSTEM_CARD.docId}
               </span>
               <h2 id={`${baseId}-syscard-heading`} className="exd-h2">
-                {EX_SAGA_SYSTEM_CARD.title}
+                <HeadingPhrases phrases={EX_SAGA_SYSTEM_CARD.title} />
               </h2>
               <p className="exd-section-lead">{EX_SAGA_SYSTEM_CARD.subtitle}</p>
 
@@ -1006,14 +1031,15 @@ export function ExSagaDriverPage() {
               <div className="exd-table-block">
                 <div className="exd-table-caption-row">
                   <h3 className="exd-table-title">
-                    Table 1 — Preparedness &amp; Containment Safeguards
+                    <span className="exd-heading-phrase">Table 1 —</span>{" "}
+                    <span className="exd-heading-phrase">Preparedness &amp; Containment Safeguards</span>
                   </h3>
                   <span className="exd-table-meta">
                     Fable Dream Labs Independent Audit
                   </span>
                 </div>
                 <div className="exd-table-scroll">
-                  <table className="exd-table">
+                  <table className="exd-table exd-table-safeguards">
                     <thead>
                       <tr>
                         <th scope="col">評価領域</th>
@@ -1046,7 +1072,8 @@ export function ExSagaDriverPage() {
               <div className="exd-table-block">
                 <div className="exd-table-caption-row">
                   <h3 className="exd-table-title">
-                    Table 2 — Generational Quantitative Summary
+                    <span className="exd-heading-phrase">Table 2 —</span>{" "}
+                    <span className="exd-heading-phrase">Generational Quantitative Summary</span>
                   </h3>
                   <span className="exd-table-meta">
                     All figures verified under SA-GA OS 5.5
@@ -1069,7 +1096,12 @@ export function ExSagaDriverPage() {
                     <tbody>
                       {EX_SAGA_SYSTEM_CARD.appendixRows.map((row) => (
                         <tr key={row.evaluation}>
-                          <th scope="row">{row.evaluation}</th>
+                          <th scope="row">
+                            {row.evaluation}
+                            <span className="exd-th-sub">
+                              {row.evaluationGloss}
+                            </span>
+                          </th>
                           <td>{row.metricUnit}</td>
                           <td>{row.gen3}</td>
                           <td>{row.sd11Base}</td>
@@ -1105,7 +1137,10 @@ export function ExSagaDriverPage() {
 
                 <div>
                   <span className="exd-kicker">Physical Governance</span>
-                  <h3 className="exd-h3">リベレーター三段階物理決裁規約</h3>
+                  <h3 className="exd-h3">
+                    <span className="exd-heading-phrase">リベレーター</span>
+                    <span className="exd-heading-phrase">三段階物理決裁規約</span>
+                  </h3>
                   <ol className="exd-ledger-list is-ordered">
                     {EX_SAGA_SYSTEM_CARD.liberatorSteps.map((step) => (
                       <li key={step.stepCode} className="exd-ledger-item">
