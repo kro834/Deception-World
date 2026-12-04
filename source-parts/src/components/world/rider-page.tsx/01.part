@@ -4,6 +4,13 @@ import { FINAL_STAGE_ENTER_ASSETS } from "@/lib/asset-loader";
 import { dossierImage } from "@/lib/dossier-images";
 import { REXONANCE_CALLS } from "@/lib/rexonance-calls";
 import {
+  CIPHER_RAGNAROK_CALLS,
+  CIPHER_RAGNAROK_CHAPTERS,
+  CIPHER_RAGNAROK_STATS,
+  cipherRagnarokRecord,
+  cipherRagnarokSection,
+} from "@/lib/cipher-ragnarok-profile";
+import {
   rexonanceEntries,
   rexonanceEntryHeading,
   rexonanceSection,
@@ -32,17 +39,22 @@ type RiderDossierForm = {
   name: string;
   displayName?: string;
   sub?: string;
+  /** The form switcher's own short label, when it is not the name. */
+  pill?: string;
   calls: string[];
   quote?: string;
   overview?: string[];
   featuredPickup?: boolean;
   theme?: FormTheme;
   recordImg?: string;
-  stats?: { dt: string; dd: string }[];
-  abilities?: { name: string; body: string; group?: string; tone?: string }[];
+  stats?: { dt: string; dd: string; wide?: boolean }[];
+  abilities?: { name: string; note?: string; body: string; group?: string; tone?: string }[];
   arsenal?: { name: string; body: string }[];
   finishers?: { name: string; body: string }[];
   weaponGallery?: { img: string; pos?: string; name: string; label?: string; wide?: boolean; strip?: boolean }[];
+  /** A form with more than one picture: the looks its record's gallery shows
+      (they also stand for the form in the first record's gallery). */
+  gallery?: { img: string; pos: string; name: string; sub?: string }[];
 };
 
 type RiderDossier = {
@@ -412,6 +424,3 @@ export const RIDER_DOSSIERS: RiderDossier[] = [
         body: [
           "ベル・アレインは、検体災害と高危険度異常存在へ対抗するREALMSの元日本支部リーダー。創設者ソル・アレインと英国人の母の息子で、レルムズドライバー唯一の完全適合者である。",
           "自ら前線へ出ながら戦況、人員、被害予測、敵の進路を同時管理する。出生や来歴の全貌は組織内でも不明。",
-        ],
-      },
-      {

@@ -12,6 +12,8 @@ import { DossierTopbar } from "./world-chrome";
 import { DossierContents, DossierReader, PhrasedText } from "./dossier-reader";
 import { CharacterChapterTools } from "./character-reading-tools";
 import { DisplayName } from "@/components/name-text";
+import { nameWords } from "@/lib/name-breaks";
+import { compoundSeams, isPhrase } from "@/lib/compound-seams";
 import { dossierImage, formPickupImage } from "@/lib/dossier-images";
 import { useDialogHistoryDismiss } from "./use-dialog-history-dismiss";
 import { FormSignature } from "./form-signature";
@@ -39,9 +41,11 @@ export type RiderForm = {
   calls: string[];
   quote?: string;
   overview?: string[];
-  stats?: { dt: string; dd: string }[];
-  /** group/tone render a coloured attribute heading before each new group. */
-  abilities?: { name: string; body: string; group?: string; tone?: string }[];
+  /** wide: a long value (a system named in full) takes the sheet's whole row. */
+  stats?: { dt: string; dd: string; wide?: boolean }[];
+  /** group/tone render a coloured attribute heading before each new group;
+      note is the heading's own parenthesis, set under the name. */
+  abilities?: { name: string; note?: string; body: string; group?: string; tone?: string }[];
   arsenal?: { name: string; body: string }[];
   finishers?: { name: string; body: string }[];
   extraForms?: { img: string; pos: string; name: string; sub?: string; theme?: FormTheme }[];
@@ -73,6 +77,34 @@ type Profile = {
   rider?: RiderForm;
   sovereign?: boolean;
 };
+
+/** A grouped entry's heading. A name keeps its seams and its phrase units,
+    as DisplayName draws it (a one-word name is that markup exactly); a long
+    compound also wraps at its own joints
+    (マスターピース / 固形金属 / ハイブリッド装甲) and a name that reads as a
+    phrase between its phrases (最強形態群を / 凌駕する基礎諸元), where WebKit's
+    keep-all finds no break and would cut it at the column's edge
+    (…ハイブリッド装 / 甲). */
+function EntryName({ value }: { value: string }) {
+  return (
+    <>
+      {nameWords(value).map((word, index) => (
+        <Fragment key={`${index}-${word.text}`}>
+          {index > 0 ? <wbr /> : null}
+          <span className={`name-word${word.protected ? " name-word--protected" : ""}`}>
+            {isPhrase(word.text) ? (
+              <PhrasedText text={word.text} />
+            ) : (
+              compoundSeams(word.text).flatMap((piece, at) =>
+                at ? [<wbr key={`joint-${at}`} />, piece] : [piece],
+              )
+            )}
+          </span>
+        </Fragment>
+      ))}
+    </>
+  );
+}
 
 export function FormPickup({ rider: record, id }: { rider: RiderForm; id?: string }) {
   const router = useRouter();
@@ -358,7 +390,7 @@ export function FormPickup({ rider: record, id }: { rider: RiderForm; id?: strin
               <div className="form-pickup-record-spec">
                 <dl className="form-pickup-spec" aria-label="スペック">
                   {stats.map((s) => (
-                    <div key={s.dt}>
+                    <div key={s.dt} data-wide={s.wide ? "true" : undefined}>
                       <dt>{s.dt}</dt>
                       <dd>
                         <NameText value={s.dd} seams />
@@ -470,7 +502,7 @@ export function FormPickup({ rider: record, id }: { rider: RiderForm; id?: strin
               {stats.length ? (
                 <dl className="form-pickup-stats">
                   {stats.map((s) => (
-                    <div key={s.dt}>
+                    <div key={s.dt} data-wide={s.wide ? "true" : undefined}>
                       <dt>{s.dt}</dt>
                       <dd>
                         <NameText value={s.dd} seams />
@@ -483,7 +515,7 @@ export function FormPickup({ rider: record, id }: { rider: RiderForm; id?: strin
                 {abilities.length ? (
                   <section className="is-ability" aria-label="能力">
                     {abilities.map((a, i) => (
-                      <Fragment key={a.name}>
+                      <Fragment key={`${a.group ?? ""}/${a.name}`}>
                         {a.group && a.group !== abilities[i - 1]?.group ? (
                           <h3
                             className="form-pickup-group"
@@ -496,13 +528,21 @@ export function FormPickup({ rider: record, id }: { rider: RiderForm; id?: strin
                           className={a.group ? "is-grouped" : undefined}
                           style={a.tone ? ({ "--group-tone": a.tone } as CSSProperties) : undefined}
                         >
-                          {a.group ? (
+                          {/* A group's opening text has no name of its own
+                              (its heading is the group's). */}
+                          {!a.name ? null : a.group ? (
                             <h4>
-                              <DisplayName value={a.name} />
+                              <EntryName value={a.name} />
+                              {a.note ? (
+                                <small className="form-pickup-note">（{a.note}）</small>
+                              ) : null}
                             </h4>
                           ) : (
                             <h3>
                               <DisplayName value={a.name} />
+                              {a.note ? (
+                                <small className="form-pickup-note">（{a.note}）</small>
+                              ) : null}
                             </h3>
                           )}
                           <p>{a.body}</p>

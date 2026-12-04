@@ -1,19 +1,3 @@
-          },
-          {
-            name: "ストリーム",
-            group: "テクノロム（文明技術）",
-            tone: "#3f8cff",
-            body: "カスタムアーマーに水を吸収・貯蔵し、高水圧のレーザーや弾丸として射出するほか、優れた防水機能を発揮する。また、カスタムゲイムラインを風力へ変換することで、周囲の空気を軽度に操作することも可能。",
-          },
-          {
-            name: "マシーナリー",
-            group: "テクノロム（文明技術）",
-            tone: "#3f8cff",
-            body: "手甲およびドローンから複数のワイヤーを射出し、対象や周囲の構造物に接続する。ワイヤーを高速で巻き取ることで、対象への急速接近や立体的な高速移動を可能にするほか、敵に巻き付けて拘束することもできる。また、カスタムゲイムによって構築されたナノマシンを用いて、クロウアーム型追加武装「カスタムクロウ」を生成し、鋭い爪を備えた機械腕による攻撃や捕縛を可能にする。さらに、前腕部・両肩部・大腿部に搭載された発射機構から追尾式小型ミサイルやフレアを射出し、遠距離攻撃や敵の追尾・誘導への対抗を行う。",
-          },
-          {
-            name: "プロジェクション",
-            group: "テクノロム（文明技術）",
             tone: "#3f8cff",
             body: "カスタムアーマーの両肩から小型ドローンを展開し、実体を持たない仮想投影体「ダミープロジェクター」を生成する。オーバーゼッツ カスタムの姿を投影することで敵の視覚を欺き、位置や攻撃対象を錯乱させる。さらに、展開した小型ドローンにはワイヤーおよび小型ミサイルの発射機能も備わっており、投影による撹乱と並行して、敵への急速接近や遠距離攻撃を行うことが可能。",
           },
@@ -249,12 +233,40 @@
           },
         ],
       },
+      {
+        // The owner's record of 2026-12-04 with its two pictures
+        // (src/lib/cipher-ragnarok-profile.ts holds the text as supplied): the
+        // call, the spec table and every chapter are read from it, in the
+        // owner's order, each chapter under its own title. The pill keeps the
+        // label the form had while its record was sealed.
+        img: "/rider-cipher-ragnarok.jpeg",
+        pos: "50% 6%",
+        system: "エクスサーガドライバー × ラグナロクコア",
+        name: "サイファー　ラグナロク",
+        pill: "ラグナロク",
+        calls: CIPHER_RAGNAROK_CALLS,
+        overview: cipherRagnarokSection("概要"),
+        stats: CIPHER_RAGNAROK_STATS,
+        abilities: CIPHER_RAGNAROK_CHAPTERS.flatMap((chapter) =>
+          cipherRagnarokRecord(chapter).map((entry) => ({
+            ...entry,
+            group: chapter,
+            tone: "var(--rider-tone)",
+          })),
+        ),
+        finishers: cipherRagnarokRecord("必殺技"),
+        // The owner's two titles (《 》), without the 仮面ライダー every name
+        // here leaves to its prefix.
+        gallery: [
+          { img: "/rider-cipher-ragnarok.jpeg", pos: "50% 6%", name: "サイファー　ラグナロク" },
+          {
+            img: "/rider-cipher-ragnarok-gun-unified.jpeg",
+            pos: "50% 6%",
+            name: "サイファー　ラグナロク・ガン・ユニファイド",
+          },
+        ],
+      },
     ],
-    sealedForm: {
-      pill: "ラグナロク",
-      name: "サイファー　ラグナロク",
-      system: "エクスサーガドライバー × ラグナロクコア",
-    },
     civilian: {
       name: "リュシアン・ヴァレール",
       kicker: "変身者",
@@ -413,5 +425,3 @@ export function RiderPage({ id }: { id: string }) {
         aria-label={rider.partner ? "変身前記録と相棒記録" : "変身前記録"}
       >
         <figure className="rider-archive-civilian">
-          <div className="rider-archive-civilian-visual">
-            <img

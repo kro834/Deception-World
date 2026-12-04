@@ -34,6 +34,11 @@ export const dossierImageSources = [
   "/rider-leddic-kemonohen-9237.jpeg",
   "/rider-cipher.jpeg",
   "/rider-cipher-blacksite.jpeg",
+  // The owner's two pictures of サイファー ラグナロク and its ガン・ユニファイド
+  // (2026-12-04; 23-24 MB PNGs at 4096 x 6144 as supplied), kept at
+  // 1280 x 1920: the record's figure is 356 px wide on a phone, 1068 px at 3x.
+  "/rider-cipher-ragnarok.jpeg",
+  "/rider-cipher-ragnarok-gun-unified.jpeg",
   "/rider-vandal-20260826.jpeg",
   // The 六詠 riders' and Realm's Earth/Moon form pickups (their files, the
   // World's episode pickups and their warm-ups): 451-761 KB as supplied.

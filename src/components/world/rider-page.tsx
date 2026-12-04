@@ -4,6 +4,13 @@ import { FINAL_STAGE_ENTER_ASSETS } from "@/lib/asset-loader";
 import { dossierImage } from "@/lib/dossier-images";
 import { REXONANCE_CALLS } from "@/lib/rexonance-calls";
 import {
+  CIPHER_RAGNAROK_CALLS,
+  CIPHER_RAGNAROK_CHAPTERS,
+  CIPHER_RAGNAROK_STATS,
+  cipherRagnarokRecord,
+  cipherRagnarokSection,
+} from "@/lib/cipher-ragnarok-profile";
+import {
   rexonanceEntries,
   rexonanceEntryHeading,
   rexonanceSection,
@@ -32,17 +39,22 @@ type RiderDossierForm = {
   name: string;
   displayName?: string;
   sub?: string;
+  /** The form switcher's own short label, when it is not the name. */
+  pill?: string;
   calls: string[];
   quote?: string;
   overview?: string[];
   featuredPickup?: boolean;
   theme?: FormTheme;
   recordImg?: string;
-  stats?: { dt: string; dd: string }[];
-  abilities?: { name: string; body: string; group?: string; tone?: string }[];
+  stats?: { dt: string; dd: string; wide?: boolean }[];
+  abilities?: { name: string; note?: string; body: string; group?: string; tone?: string }[];
   arsenal?: { name: string; body: string }[];
   finishers?: { name: string; body: string }[];
   weaponGallery?: { img: string; pos?: string; name: string; label?: string; wide?: boolean; strip?: boolean }[];
+  /** A form with more than one picture: the looks its record's gallery shows
+      (they also stand for the form in the first record's gallery). */
+  gallery?: { img: string; pos: string; name: string; sub?: string }[];
 };
 
 type RiderDossier = {
@@ -1500,12 +1512,40 @@ export const RIDER_DOSSIERS: RiderDossier[] = [
           },
         ],
       },
+      {
+        // The owner's record of 2026-12-04 with its two pictures
+        // (src/lib/cipher-ragnarok-profile.ts holds the text as supplied): the
+        // call, the spec table and every chapter are read from it, in the
+        // owner's order, each chapter under its own title. The pill keeps the
+        // label the form had while its record was sealed.
+        img: "/rider-cipher-ragnarok.jpeg",
+        pos: "50% 6%",
+        system: "エクスサーガドライバー × ラグナロクコア",
+        name: "サイファー　ラグナロク",
+        pill: "ラグナロク",
+        calls: CIPHER_RAGNAROK_CALLS,
+        overview: cipherRagnarokSection("概要"),
+        stats: CIPHER_RAGNAROK_STATS,
+        abilities: CIPHER_RAGNAROK_CHAPTERS.flatMap((chapter) =>
+          cipherRagnarokRecord(chapter).map((entry) => ({
+            ...entry,
+            group: chapter,
+            tone: "var(--rider-tone)",
+          })),
+        ),
+        finishers: cipherRagnarokRecord("必殺技"),
+        // The owner's two titles (《 》), without the 仮面ライダー every name
+        // here leaves to its prefix.
+        gallery: [
+          { img: "/rider-cipher-ragnarok.jpeg", pos: "50% 6%", name: "サイファー　ラグナロク" },
+          {
+            img: "/rider-cipher-ragnarok-gun-unified.jpeg",
+            pos: "50% 6%",
+            name: "サイファー　ラグナロク・ガン・ユニファイド",
+          },
+        ],
+      },
     ],
-    sealedForm: {
-      pill: "ラグナロク",
-      name: "サイファー　ラグナロク",
-      system: "エクスサーガドライバー × ラグナロクコア",
-    },
     civilian: {
       name: "リュシアン・ヴァレール",
       kicker: "変身者",
@@ -1823,7 +1863,12 @@ export function RiderPage({ id }: { id: string }) {
                   <i aria-hidden="true">{String(index + 1).padStart(2, "0")}</i>
                   <b>
                     <NameText
-                      value={(samePickupName ? form.sub : undefined) ?? form.displayName ?? form.name}
+                      value={
+                        form.pill ??
+                        (samePickupName ? form.sub : undefined) ??
+                        form.displayName ??
+                        form.name
+                      }
                       seams
                     />
                   </b>
@@ -1859,16 +1904,19 @@ export function RiderPage({ id }: { id: string }) {
                 arsenal: form.arsenal,
                 finishers: form.finishers,
                 weaponGallery: form.weaponGallery,
+                // A form with its own looks shows them; the first record
+                // shows every look of the file.
                 extraForms:
-                  rider.id === "saga"
+                  form.gallery ??
+                  (rider.id === "saga"
                     ? form.theme === "rexonance"
                       ? undefined
                       : rider.forms.filter(
                           (candidate) => !candidate.featuredPickup || candidate === form,
                         )
                     : index === 0
-                      ? rider.forms
-                      : undefined,
+                      ? rider.forms.flatMap((candidate) => candidate.gallery ?? [candidate])
+                      : undefined),
               }}
             />
           ))}

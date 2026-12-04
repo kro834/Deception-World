@@ -14,6 +14,13 @@ import {
   rexonanceEntryHeading,
   rexonanceSection,
 } from "../src/lib/rexonance-profile.ts";
+import {
+  CIPHER_RAGNAROK_CALLS,
+  CIPHER_RAGNAROK_CHAPTERS,
+  CIPHER_RAGNAROK_STATS,
+  cipherRagnarokRecord,
+  cipherRagnarokSection,
+} from "../src/lib/cipher-ragnarok-profile.ts";
 
 const root = fileURLToPath(new URL("../", import.meta.url));
 const read = (path) => readFileSync(resolve(root, path), "utf8");
@@ -102,6 +109,11 @@ test("every rider, manager and character dossier route has a record", () => {
     rexonanceSection,
     rexonanceEntries,
     rexonanceEntryHeading,
+    CIPHER_RAGNAROK_CALLS,
+    CIPHER_RAGNAROK_CHAPTERS,
+    CIPHER_RAGNAROK_STATS,
+    cipherRagnarokRecord,
+    cipherRagnarokSection,
   });
   for (const rider of riders) {
     const document = byId.get(`rider-${rider.id}`);
