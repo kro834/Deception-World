@@ -1269,6 +1269,29 @@ test("a hidden page holds the movie and resumes it on return; the page leaving a
   dispose();
 });
 
+test("a scene released while the page was hidden: the movie waits for it on return and continues from where it was", () =>
+  withTimers(() => {
+    const t = environment();
+    const dispose = mountAssemblyMovie(t.control, t.runway, t.env);
+    t.observers[0].callback([{ isIntersecting: true }]);
+    t.restart.fire("click");
+    for (let k = 0; k < 60; k += 1) t.tick();
+    const held = t.progress();
+    t.document.hidden = true;
+    t.documentListeners.get("visibilitychange")();
+    // (A phone's engine is disposed with the hidden page.)
+    t.setLoad("waiting");
+    assert.equal(t.control.dataset.state, "paused");
+    t.document.hidden = false;
+    t.documentListeners.get("visibilitychange")();
+    assert.equal(t.control.dataset.state, "loading", "waiting for the scene, not dropped");
+    t.setLoad("ready");
+    assert.equal(t.control.dataset.state, "playing", "resumed once the scene is back");
+    t.tick();
+    assert.ok(Math.abs(t.progress() - held) < 0.002);
+    dispose();
+  }));
+
 test("a tap on the page is not a scroll (the movie plays on); a drag is; a resize's settling scrolls are not the reader's", () =>
   withTimers(() => {
     const t = environment();

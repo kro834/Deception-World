@@ -291,11 +291,14 @@ canvas{display:block;width:120px;height:24px;margin-top:3px}
     } catch {
       /* fall through */
     }
-    // The textarea lives in the light DOM: the site's copy guard lets editable
-    // targets through, and iOS needs a real selection.
+    // The textarea lives in the light DOM, and iOS needs a real selection.
+    // Being read-only it is no editable target, so the site's copy guard
+    // cancels this copy event; with its data set, the cancelled copy still
+    // writes the report instead of an empty clipboard.
     const ta = document.createElement("textarea");
     ta.value = text;
     ta.setAttribute("readonly", "");
+    ta.addEventListener("copy", (event) => event.clipboardData?.setData("text/plain", text));
     ta.style.cssText = "position:fixed;top:0;left:0;width:1px;height:1px;opacity:0;font-size:16px;";
     document.body.appendChild(ta);
     ta.focus({ preventScroll: true });
@@ -396,6 +399,7 @@ canvas{display:block;width:120px;height:24px;margin-top:3px}
   (window as unknown as { __dwPerfHud?: () => void }).__dwPerfHud = () => {
     cancelAnimationFrame(raf);
     clearInterval(interval);
+    clearTimeout(flashTimer);
     document.removeEventListener("visibilitychange", onVisibility);
     ltObserver?.disconnect();
     host.remove();

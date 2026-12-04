@@ -104,7 +104,6 @@ export function SagaCinema() {
   const timersRef = useRef(new Set<ReturnType<typeof setTimeout>>());
   const toastTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const touchRef = useRef<{ x: number; y: number } | null>(null);
-  const sharingRef = useRef(false);
   const [heroIndex, setHeroIndex] = useState(3);
   const [heroChanging, setHeroChanging] = useState(false);
   const [detailIndex, setDetailIndex] = useState(0);
@@ -357,10 +356,6 @@ export function SagaCinema() {
       selectGallery(galleryIndex + (dx < 0 ? 1 : -1));
   };
   const shareSite = async () => {
-    // A second press while the share sheet is open rejects with
-    // InvalidStateError, which would show the copy-failure toast.
-    if (sharingRef.current) return;
-    sharingRef.current = true;
     const data = {
       title: SAGA_CINEMA_TITLE,
       url: new URL("/saga-cinema", window.location.origin).href,
@@ -372,10 +367,14 @@ export function SagaCinema() {
         showToast("サイトのURLをコピーしました");
       }
     } catch (error) {
-      if (!(error instanceof Error) || error.name !== "AbortError")
+      // A second press while the share sheet is open rejects with
+      // InvalidStateError: that sheet is the answer, not a failure. (No lock
+      // here: a share promise that never settles would leave the button dead.)
+      if (
+        !(error instanceof Error) ||
+        (error.name !== "AbortError" && error.name !== "InvalidStateError")
+      )
         showToast("アドレスバーからURLをコピーできます");
-    } finally {
-      sharingRef.current = false;
     }
   };
 

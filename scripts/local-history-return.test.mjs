@@ -72,6 +72,23 @@ test("Final Stage reads Rex Loi on return to the matching characters entry only"
   assert.equal(readLocalHistoryReturn(environment), null, "another URL cannot reuse the selection");
 });
 
+test("a remembered cast is retired when the entry is left for anything but that file", () => {
+  const { rememberLocalHistoryReturn, readLocalHistoryReturn, retireLocalHistoryReturn } =
+    loadHelper();
+  const { environment, enter } = historyWindow();
+  const source = "/final-stage#characters";
+  const keep = (to) => (id) => id === "rex-loi" && to === "/managers/rex-loi";
+  enter(source, "cast");
+  rememberLocalHistoryReturn({ value: "rex-loi" }, environment);
+  retireLocalHistoryReturn("cast", keep("/managers/rex-loi"));
+  assert.equal(readLocalHistoryReturn(environment)?.value, "rex-loi", "Forward to the file keeps it");
+  retireLocalHistoryReturn(undefined, keep("/world"));
+  retireLocalHistoryReturn("another-entry", keep("/world"));
+  assert.equal(readLocalHistoryReturn(environment)?.value, "rex-loi");
+  retireLocalHistoryReturn("cast", keep("/world"));
+  assert.equal(readLocalHistoryReturn(environment), null, "a later Back starts from the saved place");
+});
+
 function chapterIndex() {
   const { mountChapterHistoryReturn } = loadHelper();
   const browser = historyWindow();

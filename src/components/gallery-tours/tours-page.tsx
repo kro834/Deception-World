@@ -62,7 +62,9 @@ function TourShareLink({ tourId, workId }: { tourId: string; workId: string }) {
 
   return (
     <div className="gallery-tour-sharing">
-      <button type="button" onClick={() => void copyLink()} disabled={copying}>
+      {/* aria-disabled, not disabled: a disabled button drops keyboard focus
+          to the page while the copy settles. copyLink ignores repeat presses. */}
+      <button type="button" onClick={() => void copyLink()} aria-disabled={copying || undefined}>
         {copying ? "コピー中" : "この場面のリンクをコピー"}
       </button>
       <span role="status">{message}</span>
