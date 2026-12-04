@@ -111,7 +111,7 @@ export function GalleryTourTheatre({
   const [imageState, setImageState] = useState<{ id: string; status: ArtworkStatus } | null>(null);
   const [playing, setPlaying] = useState(false);
   const [intervalSeconds, setIntervalSeconds] = useState(12);
-  const [completed, setCompleted] = useState(false);
+  const [finished, setCompleted] = useState(false);
   const [pageVisible, setPageVisible] = useState(true);
   const [playbackNotice, setPlaybackNotice] = useState("");
   const [focused, setFocused] = useState(false);
@@ -123,6 +123,8 @@ export function GalleryTourTheatre({
   const status = imageState?.id === artworkId ? imageState.status : "loading";
   const imageReady = status === "ready";
   const lastStop = index === tour.stops.length - 1;
+  // History can move to another stop of this tour without a selection; only the last stop is an ending.
+  const completed = finished && lastStop;
   const nextArtwork = !lastStop ? getTourArtwork(tour.stops[index + 1].artworkId) : undefined;
   const nextSource = nextArtwork?.full;
   const nextTourCover = nextTour ? getTourArtwork(nextTour.coverId) : undefined;

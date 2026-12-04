@@ -1514,10 +1514,15 @@ function ZeusButton({
         top: candidate.y - rect.height / 2,
         bottom: candidate.y + rect.height / 2,
       }));
-      // Where it is shown now, when that is a step away from home.
+      // Where it is shown now, when that is a step away from home. A step
+      // the viewport no longer holds (a rotation or a keyboard that came as
+      // a minor resize) is not kept: the spot is chosen again in view.
       const away = stepAway.current;
+      const shownClamped = clampZeusCenter(shown.x, shown.y, bounds);
+      const shownInView =
+        Math.abs(shownClamped.x - shown.x) <= 1 && Math.abs(shownClamped.y - shown.y) <= 1;
       const shownRect =
-        away && Math.hypot(shown.x - preferred.x, shown.y - preferred.y) > 1
+        away && shownInView && Math.hypot(shown.x - preferred.x, shown.y - preferred.y) > 1
           ? {
               left: rect.left,
               right: rect.right,

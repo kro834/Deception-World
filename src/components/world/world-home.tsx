@@ -1659,9 +1659,13 @@ export function WorldHome() {
       window.clearTimeout(settleTimer);
       releaseProgrammaticScroll();
     };
-    const endTouch = () => {
-      touching = false;
-      scheduleSettle();
+    const endTouch = (event: TouchEvent) => {
+      // Lifting one of two fingers is not a release: the other still holds
+      // the rail, and an alignment now would scroll under it.
+      touching = Array.from(event.touches).some(
+        (touch) => touch.target instanceof Node && grid.contains(touch.target),
+      );
+      if (!touching) scheduleSettle();
     };
     const onScroll = () => {
       scheduleSettle();
@@ -2892,7 +2896,7 @@ export function WorldHome() {
                         Math.max(1, viewport?.height ?? window.innerHeight)
                       : undefined,
                   });
-                  void go({
+                  return go({
                     to: `/riders/${rider.id}`,
                     assets: RIDER_NAV.find((n) => n.id === rider.id)?.assets ?? [rider.img],
                     focusDestination: source === "keyboard",

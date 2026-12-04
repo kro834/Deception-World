@@ -1,3 +1,4 @@
+                    <p>{item.body}</p>
                   </div>
                 ))}
               </div>
@@ -110,7 +111,7 @@
                         Math.max(1, viewport?.height ?? window.innerHeight)
                       : undefined,
                   });
-                  void go({
+                  return go({
                     to: `/riders/${rider.id}`,
                     assets: RIDER_NAV.find((n) => n.id === rider.id)?.assets ?? [rider.img],
                     focusDestination: source === "keyboard",

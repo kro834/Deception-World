@@ -83,6 +83,13 @@ test("a clear step stays put until meaningful scrolling or a real obstruction", 
   assert.doesNotMatch(zeus, /ZEUS_STEP_RECHECK_MS|clearSettles/);
 });
 
+test("a step the viewport no longer holds is not kept after a rotation", () => {
+  // The first resize a page sees only sets the filter's baseline, so a
+  // rotation can arrive as a minor resize that keeps stepAway.
+  assert.match(zeus, /const shownClamped = clampZeusCenter\(shown\.x, shown\.y, bounds\);/);
+  assert.match(zeus, /away && shownInView && Math\.hypot\(shown\.x - preferred\.x/);
+});
+
 test("a page-wide flip waits for the third step up; edge docks clamp on the resting size", () => {
   assert.match(zeus, /const ZEUS_FLIP_MAX_PX = 480;/);
   assert.match(

@@ -21,10 +21,10 @@ const loadEngineChunk = keepRetriedImport(
 const loadEngine = () => loadEngineChunk(ENGINE_RETRY);
 
 type Gui = typeof import("@/lib/dream-gpu/dream-gui-physics.js");
-const loadGuiChunk = keepRetriedImport(
-  (): Promise<Gui> => import("@/lib/dream-gpu/dream-gui-physics.js"),
-);
-const loadGui = () => loadGuiChunk(ENGINE_RETRY);
+// Never under a fresh URL: the engine imports this module too and reads the
+// `gui` state it shares, so a second copy would move the controls on springs
+// the shaders never see (for the rest of the session, once kept).
+const loadGui = (): Promise<Gui> => import("@/lib/dream-gpu/dream-gui-physics.js");
 
 const deskRect = () =>
   document.querySelector(".dream-programme-desk")?.getBoundingClientRect() ?? null;
