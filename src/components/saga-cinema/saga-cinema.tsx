@@ -41,6 +41,12 @@ function useNativeDialog(ref: RefObject<HTMLDialogElement | null>, open: boolean
   }, [ref, open]);
 }
 
+// Alt/Cmd + arrow is the browser's own Back/Forward (and text navigation);
+// the film and poster arrows leave it alone.
+function hasNavigationModifier(event: KeyboardEvent<HTMLElement>) {
+  return event.altKey || event.ctrlKey || event.metaKey;
+}
+
 function WorldReturn({
   className,
   beforeNavigate,
@@ -278,6 +284,7 @@ export function SagaCinema() {
 
   const chapterKeyboard = (event: KeyboardEvent<HTMLDivElement>) => {
     if (event.key !== "ArrowLeft" && event.key !== "ArrowRight") return;
+    if (hasNavigationModifier(event)) return;
     event.preventDefault();
     const index = cinemaWrap(requestedHeroRef.current + (event.key === "ArrowRight" ? 1 : -1));
     void selectHero(index, true);
@@ -749,6 +756,7 @@ export function SagaCinema() {
             dismissDetail();
           }}
           onKeyDown={(event) => {
+            if (hasNavigationModifier(event)) return;
             if (event.key === "ArrowLeft" || event.key === "ArrowRight") {
               event.preventDefault();
               changeDetail(detailIndex + (event.key === "ArrowRight" ? 1 : -1));
@@ -859,6 +867,7 @@ export function SagaCinema() {
             dismissGallery();
           }}
           onKeyDown={(event) => {
+            if (hasNavigationModifier(event)) return;
             if (event.key === "ArrowLeft" || event.key === "ArrowRight") {
               event.preventDefault();
               event.stopPropagation();

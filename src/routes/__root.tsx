@@ -94,7 +94,11 @@ const LazyLiquidGlassDefs = optionalLazy(
   () => import("@/components/liquid-glass-defs"),
   (m): ComponentType<Record<string, never>> => m.LiquidGlassDefs,
 );
-import { BUTTON_STYLE_SCRIPT, liquidGlassSheetsScript } from "@/lib/button-style.js";
+import {
+  BUTTON_STYLE_SCRIPT,
+  liquidGlassSheetsScript,
+  subscribeButtonStyle,
+} from "@/lib/button-style.js";
 const LazyPhoneLandscapeMenu = optionalLazy(
   () => import("@/components/phone-landscape-menu"),
   (m): ComponentType<Record<string, never>> => m.PhoneLandscapeMenu,
@@ -295,6 +299,13 @@ function ZeusButtonProvider({ children }: { children: ReactNode }) {
     } catch {
       setEnabledState(true);
     }
+    // The switch flipped in another tab applies here too.
+    const onStorage = (event: StorageEvent) => {
+      if (event.key !== null && event.key !== ZEUS_BUTTON_ENABLED_KEY) return;
+      setEnabledState(event.newValue !== "false");
+    };
+    window.addEventListener("storage", onStorage);
+    return () => window.removeEventListener("storage", onStorage);
   }, []);
   const setEnabled = useCallback((next: boolean) => {
     setEnabledState(next);
@@ -585,14 +596,27 @@ function DiscussionAfterContent({ pathname }: { pathname: string }) {
     if (pathname === "/login") return;
     const root = document.documentElement;
     let timer = 0;
+    let shown = false;
     const begin = () => {
-      if (timer || document.hidden || root.hasAttribute("data-loading")) return;
-      if (pathname === "/" && !document.querySelector(".command-deck")) return;
+      // "/" swaps the dashboard and the title in place (the deck's オープニング,
+      // Back to the title): the page's comments belong to the dashboard only.
+      if (pathname === "/" && !document.querySelector(".command-deck")) {
+        window.clearTimeout(timer);
+        timer = 0;
+        if (shown) {
+          shown = false;
+          setReady(false);
+        }
+        return;
+      }
+      if (shown || timer || document.hidden || root.hasAttribute("data-loading")) return;
       timer = window.setTimeout(
         () => {
           timer = 0;
           if (document.hidden || root.hasAttribute("data-loading")) return;
-          observer.disconnect();
+          // "/" keeps watching for the title taking the dashboard's place.
+          if (pathname !== "/") observer.disconnect();
+          shown = true;
           setReady(true);
         },
         window.location.hash.startsWith("#discussion-") ? 0 : 280,
@@ -664,10 +688,16 @@ function LiquidGlassDefs() {
     const root = document.documentElement;
     const sync = () => setActive(root.dataset.buttonStyle === "liquid");
     sync();
-    if (typeof MutationObserver !== "function") return undefined;
+    // Another tab's switch is applied on every route, not only where the side
+    // menu's own switch is mounted (it subscribes the same way).
+    const unsubscribe = subscribeButtonStyle(sync);
+    if (typeof MutationObserver !== "function") return unsubscribe;
     const observer = new MutationObserver(sync);
     observer.observe(root, { attributes: true, attributeFilter: ["data-button-style"] });
-    return () => observer.disconnect();
+    return () => {
+      observer.disconnect();
+      unsubscribe();
+    };
   }, []);
   if (!active) return null;
   return (
