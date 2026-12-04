@@ -129,7 +129,11 @@ export function mountDreamChapterNavigation(root, onChange, environment = window
     const crossLink = leavesFragment && link.closest(
       ".dream-reader-backlinks, .dream-reader-related, .dream-chapter-companion",
     );
-    const departureRect = entry || crossLink ? link.getBoundingClientRect() : null;
+    // Keyboard reading moves focus into the new chapter (or the index).
+    // Keep its opener for Back, without taking focus from touch visitors.
+    const keyboardChapter = leavesFragment && event.detail === 0 &&
+      Boolean(link.closest(".dream-reader-index, .dream-reader-pagination"));
+    const departureRect = entry || crossLink || keyboardChapter ? link.getBoundingClientRect() : null;
     const departureTop =
       departureRect && departureRect.bottom > 0 && departureRect.top < environment.innerHeight
         ? departureRect.top
@@ -141,8 +145,9 @@ export function mountDreamChapterNavigation(root, onChange, environment = window
         fromKey: entryKey(),
         to: hash,
         toKey: undefined,
-        link: location && (entry || crossLink) ? link : null,
+        link: location && (entry || crossLink || keyboardChapter) ? link : null,
         align: Boolean(entry),
+        keyboardChapter,
         departureTop,
       });
       forwardLinks.length = 0;
@@ -200,7 +205,7 @@ export function mountDreamChapterNavigation(root, onChange, environment = window
         const forward = steps[0];
         backLinks.push(...steps.reverse());
         if (forward.link && location) {
-          focusLocation(location, hash, hash.startsWith("#dream-chronicle-"));
+          focusLocation(location, hash, forward.keyboardChapter || hash.startsWith("#dream-chronicle-"));
           return;
         }
       } else {

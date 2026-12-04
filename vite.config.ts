@@ -288,6 +288,11 @@ export default defineConfig(({ command }) => ({
                 headers: { "cache-control": "public, max-age=31536000, immutable" },
               },
               // Tier 2: Long-lived static media directories with SWR.
+              // "/gallery/**" also matches the /gallery page itself, which must
+              // be fetched fresh after a release (and is never shared-cached).
+              "/gallery": {
+                headers: { "cache-control": "private, no-cache" },
+              },
               "/gallery/**": {
                 headers: { "cache-control": "public, max-age=604800, stale-while-revalidate=2592000" },
               },

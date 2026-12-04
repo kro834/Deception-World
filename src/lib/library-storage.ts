@@ -37,13 +37,16 @@ export function parseLibrarySaved(raw: string | null): LibrarySaved {
   }
   return { version: 1, bookmarks: [...new Set(record.bookmarks as string[])], recent };
 }
-export function toggleLibraryBookmark(saved: LibrarySaved, id: string): LibrarySaved {
+export function setLibraryBookmark(saved: LibrarySaved, id: string, active: boolean): LibrarySaved {
   if (!knownIds.has(id)) throw new Error("この資料は保存できません。");
-  if (saved.bookmarks.includes(id))
-    return { ...saved, bookmarks: saved.bookmarks.filter((value) => value !== id) };
+  if (saved.bookmarks.includes(id) === active) return saved;
+  if (!active) return { ...saved, bookmarks: saved.bookmarks.filter((value) => value !== id) };
   if (saved.bookmarks.length >= BOOKMARK_LIMIT)
     throw new Error(`しおりは${BOOKMARK_LIMIT}件までです。不要なしおりを解除してください。`);
   return { ...saved, bookmarks: [...saved.bookmarks, id] };
+}
+export function toggleLibraryBookmark(saved: LibrarySaved, id: string): LibrarySaved {
+  return setLibraryBookmark(saved, id, !saved.bookmarks.includes(id));
 }
 export function addLibraryVisit(saved: LibrarySaved, id: string, at: number): LibrarySaved {
   if (!knownIds.has(id)) return saved;
@@ -57,7 +60,8 @@ export function writeLibrarySaved(
   storage: Pick<Storage, "getItem" | "setItem">,
   action: (saved: LibrarySaved) => LibrarySaved,
 ): LibrarySaved {
-  const saved = action(parseLibrarySaved(storage.getItem(LIBRARY_STORAGE_KEY)));
-  storage.setItem(LIBRARY_STORAGE_KEY, JSON.stringify(saved));
+  const previous = parseLibrarySaved(storage.getItem(LIBRARY_STORAGE_KEY));
+  const saved = action(previous);
+  if (saved !== previous) storage.setItem(LIBRARY_STORAGE_KEY, JSON.stringify(saved));
   return saved;
 }

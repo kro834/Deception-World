@@ -123,8 +123,8 @@ function harness({
         };
       if (name === "./library-store")
         return {
-          toggleBookmark(id) {
-            if (librarySucceeds) props.saved = storage.toggleLibraryBookmark(props.saved, id);
+          setBookmark(id, active) {
+            if (librarySucceeds) props.saved = storage.setLibraryBookmark(props.saved, id, active);
             else props.error = "保存できませんでした。";
           },
           clearLibraryAll() {
@@ -313,7 +313,7 @@ test("inquiry choices expose their disclosure state and a focusable guide destin
   );
 });
 
-test("library clear APIs report write refusal and keep the last successful saved snapshot", () => {
+function mountStore() {
   const exported = {};
   let value = JSON.stringify({
     version: 1,
@@ -321,6 +321,7 @@ test("library clear APIs report write refusal and keep the last successful saved
     recent: [{ id: sampleIds[0], at: 1 }],
   });
   let refused = false;
+  let writes = 0;
   runInNewContext(compile("src/components/library/library-store.ts"), {
     exports: exported,
     window: {
@@ -329,6 +330,7 @@ test("library clear APIs report write refusal and keep the last successful saved
         setItem: (_key, next) => {
           if (refused) throw new Error("blocked");
           value = next;
+          writes++;
         },
       },
       addEventListener() {},
@@ -346,14 +348,60 @@ test("library clear APIs report write refusal and keep the last successful saved
       throw new Error(name);
     },
   });
-  const before = value;
-  refused = true;
+  return {
+    api: exported,
+    read: () => value,
+    get writes() {
+      return writes;
+    },
+    stageLaterTabChange: (bookmarks) => {
+      value = JSON.stringify({ ...JSON.parse(value), bookmarks });
+    },
+    refuseWrites: (block) => {
+      refused = block;
+    },
+  };
+}
+
+test("library clear APIs report write refusal and keep the last successful saved snapshot", () => {
+  const h = mountStore();
+  const before = h.read();
+  h.refuseWrites(true);
   for (const method of ["clearLibraryAll", "clearLibraryBookmarks", "clearLibraryRecent"]) {
-    assert.equal(exported[method](), false);
-    assert.equal(value, before);
-    assert.equal(exported.useLibraryStore().saved.bookmarks.length, 1);
+    assert.equal(h.api[method](), false);
+    assert.equal(h.read(), before);
+    assert.equal(h.api.useLibraryStore().saved.bookmarks.length, 1);
   }
-  refused = false;
-  assert.equal(exported.clearLibraryAll(), true);
-  assert.deepEqual(JSON.parse(value), storage.emptyLibrarySaved());
+  h.refuseWrites(false);
+  assert.equal(h.api.clearLibraryAll(), true);
+  assert.deepEqual(JSON.parse(h.read()), storage.emptyLibrarySaved());
+});
+
+test("stale bookmark actions honor the rendered intent and do not write a matching state", () => {
+  const h = mountStore();
+  const [target, unrelated] = sampleIds;
+  assert.deepEqual(h.api.useLibraryStore().saved.bookmarks, [target]);
+  h.stageLaterTabChange([unrelated]); // Storage event has not reached this tab yet.
+  h.refuseWrites(true);
+  h.api.setBookmark(target, false);
+  assert.equal(h.writes, 0);
+  assert.deepEqual(JSON.parse(h.read()).bookmarks, [unrelated]);
+  assert.deepEqual(h.api.useLibraryStore().saved.bookmarks, [unrelated]);
+  assert.equal(h.api.useLibraryStore().error, "");
+
+  h.stageLaterTabChange([unrelated, target]);
+  h.api.setBookmark(target, true);
+  assert.equal(h.writes, 0);
+  assert.deepEqual(JSON.parse(h.read()).bookmarks, [unrelated, target]);
+  assert.equal(h.api.useLibraryStore().error, "");
+
+  h.api.setBookmark(target, false);
+  assert.equal(h.writes, 0);
+  assert.match(h.api.useLibraryStore().error, /保存できませんでした/);
+  assert.deepEqual(h.api.useLibraryStore().saved.bookmarks, [unrelated, target]);
+  h.refuseWrites(false);
+  h.api.setBookmark(target, false);
+  assert.equal(h.writes, 1);
+  assert.deepEqual(JSON.parse(h.read()).bookmarks, [unrelated]);
+  assert.equal(h.api.useLibraryStore().error, "");
 });

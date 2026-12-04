@@ -332,7 +332,7 @@ function visit(h, hash, key) {
   h.historyListeners.get("hashchange")();
 }
 
-function followCrossLink(h, href, key, sourceClass = ".dream-reader-backlinks") {
+function followCrossLink(h, href, key, sourceClass = ".dream-reader-backlinks", detail = 0) {
   const link = {
     isLink: true,
     focused: 0,
@@ -348,11 +348,53 @@ function followCrossLink(h, href, key, sourceClass = ".dream-reader-backlinks") 
     },
     scrollIntoView: () => assert.fail("Back must keep the restored reading position"),
   };
-  h.click(href, { target: { closest: () => link }, detail: 0 });
+  h.click(href, { target: { closest: () => link }, detail });
   visit(h, href, key);
   h.flush();
   return link;
 }
+
+test("keyboard chapter history returns to the index and pagination openers", () => {
+  const index = "#dream-chapter-index";
+  const case4 = "#dream-case-4";
+  const case5 = "#dream-case-5";
+  const h = setup(index);
+  visit(h, index, "index");
+  const indexLink = followCrossLink(h, case4, "case4", ".dream-reader-index");
+  const nextLink = followCrossLink(h, case5, "case5", ".dream-reader-pagination");
+
+  visit(h, case4, "case4");
+  h.flush();
+  assert.equal(nextLink.focused, 1);
+  visit(h, index, "index");
+  h.flush();
+  assert.equal(indexLink.focused, 1);
+
+  const beforeForward = h.focus();
+  visit(h, case4, "case4");
+  h.flush();
+  visit(h, case5, "case5");
+  h.flush();
+  assert.equal(h.focus(), beforeForward + 2);
+  assert.deepEqual(h.landings, [case4.slice(1), case5.slice(1)]);
+  h.cleanup();
+});
+
+test("touch chapter history does not assign keyboard-only focus", () => {
+  const index = "#dream-chapter-index";
+  const case4 = "#dream-case-4";
+  const h = setup(index);
+  visit(h, index, "index");
+  const indexLink = followCrossLink(h, case4, "case4", ".dream-reader-index", 1);
+  visit(h, index, "index");
+  h.flush();
+  visit(h, case4, "case4");
+  h.flush();
+  assert.equal(indexLink.focused, 0);
+  assert.equal(h.focus(), 0);
+  assert.deepEqual(h.landings, []);
+  h.cleanup();
+});
 
 test("Case 5 reciprocal links restore the exact opener on each Back and the destination on Forward", () => {
   const h = setup(note5);

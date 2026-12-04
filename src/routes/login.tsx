@@ -1,7 +1,7 @@
 import { createServerFn } from "@tanstack/react-start";
 import { createFileRoute } from "@tanstack/react-router";
 import { ArrowLeft, ArrowRight, LogOut } from "lucide-react";
-import { useState, useSyncExternalStore, type FormEvent } from "react";
+import { useEffect, useState, useSyncExternalStore, type FormEvent } from "react";
 import { authClient, GROK_PROVIDERS, signIn, signOut } from "@/lib/auth/client";
 import { SITE_PASSWORD_MAX, SITE_PASSWORD_MIN } from "@/lib/auth/email-password";
 import { accountReturnLocation } from "@/lib/auth/account-return";
@@ -50,6 +50,16 @@ function Login() {
     authError ? "ログインが完了しませんでした。もう一度お試しください。" : null,
   );
   const signedIn = Boolean(!isPending && user && !user.isDevFallback);
+
+  // Back from the sign-in provider (or from where a sign-out went) restores
+  // this page from the back/forward cache with the redirect still pending.
+  useEffect(() => {
+    const onPageShow = (event: PageTransitionEvent) => {
+      if (event.persisted) setPending(false);
+    };
+    window.addEventListener("pageshow", onPageShow);
+    return () => window.removeEventListener("pageshow", onPageShow);
+  }, []);
 
   async function submit(providerId: string) {
     setPending(true);

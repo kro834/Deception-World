@@ -1998,7 +1998,7 @@ export function WorldHome() {
       <section
         ref={openingHeroRef}
         className="hero world-artwork-hero"
-        id="top"
+        id="top" tabIndex={-1} data-skip-native-target=""
         data-performance-region
       >
         <div ref={openingBackdropRef} className="world-artwork-light" aria-hidden="true" />
@@ -3120,8 +3120,10 @@ export function WorldHome() {
           event.preventDefault();
           closeEpisodePickup();
         }}
+        onPointerDown={noteBackdropPress}
         onClick={(event) => {
-          if (event.target === episodePickupDialogRef.current) closeEpisodePickup();
+          if (event.target === episodePickupDialogRef.current && pressBeganOnBackdrop(event))
+            closeEpisodePickup();
         }}
       >
         <button
@@ -3208,8 +3210,9 @@ export function WorldHome() {
           e.preventDefault();
           closePickup();
         }}
+        onPointerDown={noteBackdropPress}
         onClick={(e) => {
-          if (e.target === pickupDialogRef.current) closePickup();
+          if (e.target === pickupDialogRef.current && pressBeganOnBackdrop(e)) closePickup();
         }}
       >
         <button
@@ -3280,6 +3283,7 @@ export function WorldHome() {
 import { dossierImage } from "@/lib/dossier-images";
 import { CastTurnFace } from "@/components/turn-card/turn-face";
 import { CastTurnEdges } from "@/components/turn-card/turn-edges";
+import { noteBackdropPress, pressBeganOnBackdrop } from "@/lib/backdrop-press";
 import { RingCopy } from "@/components/turn-card/ring-copy";
 import {
   episodeThumbnail,

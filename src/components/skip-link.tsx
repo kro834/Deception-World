@@ -5,6 +5,18 @@ import { useRouterState } from "@tanstack/react-router";
 const HEADER_CLEARANCE = 96;
 const EMBED_MARK_MS = 2400;
 
+// Native fragment targets before the click handler hydrates. The handler
+// still chooses the visible reading heading and preserves the current hash.
+const SSR_SKIP_IDS: Readonly<Record<string, string>> = {
+  "/dream-chapter": "dream-title",
+  "/final-stage": "fst-title",
+  "/gallery": "gallery-title",
+  "/library": "library-main",
+  "/transformation-lab": "lab-title",
+  "/world": "top",
+  "/world-map": "world-map-title",
+};
+
 /* The page's own heading: the reading position a keyboard route arrival
    parks on (load-gate focusRouteDestination), so a skip and an arrival land
    in the same place. A heading only one layout shows (display: none in the
@@ -92,8 +104,10 @@ function skipToContent(event: MouseEvent<HTMLAnchorElement>) {
 export function SkipLink() {
   const pathname = useRouterState({ select: (state) => state.location.pathname });
   if (pathname === "/") return null;
+  const fallbackId = SSR_SKIP_IDS[pathname] ??
+    (/^\/world\/ep\/0[1-6]$/.test(pathname) ? "episode-title" : "main");
   return (
-    <a className="dw-skip-link" href="#main" onClick={skipToContent}>
+    <a className="dw-skip-link" href={`#${fallbackId}`} onClick={skipToContent}>
       本文へスキップ
     </a>
   );

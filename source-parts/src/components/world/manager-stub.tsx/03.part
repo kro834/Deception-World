@@ -1,3 +1,4 @@
+    system: "ヴァンダールドライバー × スペシャルコア",
     name: "ヴァンダール",
     calls: ["RIDE IN！", "SPECIAL！", "ROLLOUT！", "Astra Barn！", "VANDAL！"],
     quote: "道を閉ざす物だけを壊しましょう",

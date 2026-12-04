@@ -21,7 +21,7 @@ import {
   clearLibraryAll,
   clearLibraryBookmarks,
   clearLibraryRecent,
-  toggleBookmark,
+  setBookmark,
 } from "./library-store";
 import { RecordArtFrame } from "./record-art";
 
@@ -34,7 +34,8 @@ function downloadExport(saved: LibrarySaved) {
   const url = URL.createObjectURL(blob);
   const link = document.createElement("a");
   link.href = url;
-  link.download = `deception-world-library-${data.exportedAt.slice(0, 10)}.json`;
+  // exportedAt is UTC; name the file by the visitor's own date (YYYY-MM-DD).
+  link.download = `deception-world-library-${new Date(data.exportedAt).toLocaleDateString("sv-SE")}.json`;
   document.body.append(link);
   link.click();
   link.remove();
@@ -255,7 +256,7 @@ export function LibraryHub({
                             ...bookmarks.slice(0, index).reverse(),
                           ].map((item) => item.id),
                         };
-                        toggleBookmark(entry.id);
+                        setBookmark(entry.id, false);
                       }}
                     >
                       解除

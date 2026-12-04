@@ -22,6 +22,7 @@ import { LiquidPointerGlow } from "./liquid-rail";
 import { resetPickupScroll, settlePickupScroll } from "./pickup-scroll-reset";
 import { scrollDossierPickup } from "./dossier-pickup-keyboard";
 import { DossierTopbar } from "./world-chrome";
+import { noteBackdropPress, pressBeganOnBackdrop } from "@/lib/backdrop-press";
 import type { FormTheme } from "./form-signature-state";
 
 type RiderDossierForm = {
@@ -411,4 +412,3 @@ export const RIDER_DOSSIERS: RiderDossier[] = [
       },
       {
         no: "03",
-        kicker: "外見と戦闘",

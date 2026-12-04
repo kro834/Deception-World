@@ -1,5 +1,3 @@
-    return () => {
-      if (frame) cancelAnimationFrame(frame);
       window.clearTimeout(settleTimer);
       grid.removeEventListener("touchstart", startTouch);
       grid.removeEventListener("touchend", endTouch);
@@ -354,7 +352,7 @@
       <section
         ref={openingHeroRef}
         className="hero world-artwork-hero"
-        id="top"
+        id="top" tabIndex={-1} data-skip-native-target=""
         data-performance-region
       >
         <div ref={openingBackdropRef} className="world-artwork-light" aria-hidden="true" />
@@ -546,3 +544,6 @@
                 <output
                   aria-label="表示中のポスター"
                   aria-live={locked || posterControlsFocused ? "polite" : "off"}
+                  aria-atomic="true"
+                  aria-busy={shuffling || posterResetting}
+                >

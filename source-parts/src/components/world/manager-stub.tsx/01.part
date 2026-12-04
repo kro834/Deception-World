@@ -16,6 +16,7 @@ import { dossierImage, formPickupImage } from "@/lib/dossier-images";
 import { useDialogHistoryDismiss } from "./use-dialog-history-dismiss";
 import { FormSignature } from "./form-signature";
 import { FormArrival, FormGate } from "./form-signature-gate";
+import { noteBackdropPress, pressBeganOnBackdrop } from "@/lib/backdrop-press";
 import {
   formGate,
   measureGateScene,
@@ -379,8 +380,9 @@ export function FormPickup({ rider: record, id }: { rider: RiderForm; id?: strin
           e.preventDefault();
           close();
         }}
+        onPointerDown={noteBackdropPress}
         onClick={(e) => {
-          if (e.target === dlg.current) close();
+          if (e.target === dlg.current && pressBeganOnBackdrop(e)) close();
         }}
       >
         <button
@@ -450,5 +452,3 @@ export function FormPickup({ rider: record, id }: { rider: RiderForm; id?: strin
                     overview.length === 1 && [...overview[0]].length <= 12 ? " is-motto" : ""
                   }`}
                   aria-label="フォーム概要"
-                >
-                  <div>

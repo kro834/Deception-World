@@ -288,7 +288,8 @@ html.device-desktop .content-desktop {
   text-wrap: balance;
 }
 
-.desktop-open {
+.desktop-open,
+.install-open-mobile {
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -303,7 +304,8 @@ html.device-desktop .content-desktop {
   text-decoration: none;
 }
 
-.desktop-open:hover {
+.desktop-open:hover,
+.install-open-mobile:hover {
   background: rgba(255, 255, 255, 0.16);
 }
 

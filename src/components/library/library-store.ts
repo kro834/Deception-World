@@ -4,7 +4,7 @@ import {
   emptyLibrarySaved,
   LIBRARY_STORAGE_KEY,
   parseLibrarySaved,
-  toggleLibraryBookmark,
+  setLibraryBookmark,
   writeLibrarySaved,
   type LibrarySaved,
 } from "@/lib/library-storage";
@@ -71,8 +71,8 @@ function update(action: (saved: LibrarySaved) => LibrarySaved) {
     return false;
   }
 }
-export function toggleBookmark(id: string) {
-  update((saved) => toggleLibraryBookmark(saved, id));
+export function setBookmark(id: string, active: boolean) {
+  update((saved) => setLibraryBookmark(saved, id, active));
 }
 export function recordLibraryVisit(id: string) {
   update((saved) => addLibraryVisit(saved, id, Date.now()));

@@ -546,3 +546,4 @@ export function WorldHome() {
     previousManagerTab.current = managerTab;
     if (previous === managerTab) return;
     return animateSelectionArrival(
+      shellRef.current?.querySelector<HTMLElement>(".manager-archive-panel") ?? null,

@@ -83,6 +83,7 @@ import { DreamCinemaEffects } from "./dream-cinema-effects";
 import { DreamStageLantern } from "./dream-stage-lantern";
 import { DreamGlossarySearch } from "./dream-glossary-search";
 import { DreamDossierGuide } from "./dream-dossier-guide";
+import { noteBackdropPress, pressBeganOnBackdrop } from "@/lib/backdrop-press";
 import {
   DreamChapterCompanion,
   DreamStoryBacklinks,
@@ -606,8 +607,9 @@ function CharacterDialog({
         event.preventDefault();
         onClose();
       }}
+      onPointerDown={noteBackdropPress}
       onClick={(event: MouseEvent<HTMLDialogElement>) => {
-        if (event.target === event.currentTarget) onClose();
+        if (event.target === event.currentTarget && pressBeganOnBackdrop(event)) onClose();
       }}
     >
       <div className="dream-dossier-shell">
@@ -918,8 +920,9 @@ function DolminenceDialog({
         event.preventDefault();
         onClose();
       }}
+      onPointerDown={noteBackdropPress}
       onClick={(event: MouseEvent<HTMLDialogElement>) => {
-        if (event.target === event.currentTarget) onClose();
+        if (event.target === event.currentTarget && pressBeganOnBackdrop(event)) onClose();
       }}
     >
       <div className="dream-dossier-shell" style={{ ["--dream-accent" as string]: record.accent }}>
@@ -1510,7 +1513,7 @@ export function DreamChapter() {
           </span>
         </div>
         <div className="dream-hero-copy">
-          <h1 id="dream-title" className="dream-visually-hidden">
+          <h1 id="dream-title" className="dream-visually-hidden" tabIndex={-1} data-skip-native-target="">
             仮面ライダーサーガ Dream Chapter
           </h1>
           <img

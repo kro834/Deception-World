@@ -1365,6 +1365,15 @@ export function watchRingMotion(doc = document) {
   view.addEventListener("beforeprint", releaseAllLinks);
   view.addEventListener("resize", onLinkLayout, { passive: true });
   view.addEventListener("scrollend", sweepHeld, { passive: true });
+  // Safari has no scrollend: a short pause in the scroll stands in for it.
+  const noScrollEnd = !("onscrollend" in view);
+  let scrollPause = 0;
+  const pauseSweep = () => {
+    if (!held.size) return;
+    view.clearTimeout(scrollPause);
+    scrollPause = view.setTimeout(sweepHeld, 150);
+  };
+  if (noScrollEnd) view.addEventListener("scroll", pauseSweep, { passive: true });
   calm.addEventListener?.("change", releaseAllLinks);
   if (doc.body) linkSizes?.observe(doc.body);
   scanLinks();
@@ -1391,6 +1400,8 @@ export function watchRingMotion(doc = document) {
     view.removeEventListener("beforeprint", releaseAllLinks);
     view.removeEventListener("resize", onLinkLayout);
     view.removeEventListener("scrollend", sweepHeld);
+    if (noScrollEnd) view.removeEventListener("scroll", pauseSweep);
+    view.clearTimeout(scrollPause);
     calm.removeEventListener?.("change", releaseAllLinks);
     linkSizes?.disconnect();
     for (const rec of linkRoots) {
