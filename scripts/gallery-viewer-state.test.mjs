@@ -149,6 +149,7 @@ function returnHarness() {
   const log = [];
   let rendered;
   let timeout;
+  let frame;
   const finish = settleGalleryViewerReturn({
     subscribeRendered(done) {
       log.push("subscribe");
@@ -160,6 +161,14 @@ function returnHarness() {
       timeout = done;
       return () => log.push("cancel");
     },
+    scheduleFrame(done) {
+      log.push("schedule frame");
+      frame = done;
+      return () => {
+        log.push("cancel frame");
+        frame = undefined;
+      };
+    },
     leaveEntry() {
       log.push("back");
     },
@@ -167,19 +176,33 @@ function returnHarness() {
       log.push("release");
     },
   });
-  return { log, finish, rendered: () => rendered(), timeout: () => timeout() };
+  return {
+    log,
+    finish,
+    rendered: () => rendered(),
+    timeout: () => timeout(),
+    frame: () => frame?.(),
+  };
 }
 
 test("close observes the router before Back, retains the lock, and releases exactly once", () => {
   const harness = returnHarness();
   assert.deepEqual(harness.log, ["subscribe", "schedule", "back"]);
   harness.rendered();
+  harness.rendered();
+  assert.deepEqual(harness.log, ["subscribe", "schedule", "back", "schedule frame"]);
+  harness.frame();
+  assert.equal(harness.log.includes("release"), false);
+  harness.frame();
   assert.deepEqual(harness.log, [
     "subscribe",
     "schedule",
     "back",
+    "schedule frame",
+    "schedule frame",
     "unsubscribe",
     "cancel",
+    "cancel frame",
     "release",
   ]);
   harness.timeout();
@@ -190,7 +213,9 @@ test("close observes the router before Back, retains the lock, and releases exac
 test("fallback and reopening/unmount cancel old restoration before a new session owns the page", () => {
   for (const action of ["timeout", "finish"]) {
     const harness = returnHarness();
+    harness.rendered();
     harness[action]();
+    harness.frame();
     harness.rendered();
     assert.equal(harness.log.filter((item) => item === "release").length, 1);
   }

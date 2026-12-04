@@ -1,4 +1,5 @@
 import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react";
+import { useRouter } from "@tanstack/react-router";
 import { GuardedLink } from "@/components/load-gate";
 import { LiquidLens, LiquidPointerGlow } from "@/components/world/liquid-rail";
 import { resetPickupScroll, settlePickupScroll } from "@/components/world/pickup-scroll-reset";
@@ -13,7 +14,11 @@ import { dossierImage } from "@/lib/dossier-images";
 import { DisplayName } from "@/components/name-text";
 import { rexonanceImage } from "@/lib/rexonance-images";
 import { FORM_RECORD_IMAGES } from "@/lib/record-form-images";
-import { readLocalHistoryReturn, rememberLocalHistoryReturn } from "@/lib/local-history-return";
+import {
+  readLocalHistoryReturn,
+  rememberLocalHistoryReturn,
+  retireLocalHistoryReturn,
+} from "@/lib/local-history-return";
 import { mountLocalNavCurrent } from "@/lib/local-nav-current";
 import { warmRexonanceStages } from "@/lib/warm-rexonance-stages";
 import { prefetchFarFromEntryWhenIdle } from "@/lib/far-from-entry-gate";
@@ -421,6 +426,21 @@ export function FinalStage() {
   const activeForm = REALM_ROYAL.forms[form];
   const activeVisual = REALM_ROYAL.visuals[RR_FORM_ORDER.indexOf(form)];
 
+  // The remembered person is for the return from their file only. Leaving
+  // this entry any other way (or after a cancelled opening) retires it, so a
+  // later Back keeps the place the reader really left.
+  const router = useRouter();
+  useEffect(
+    () =>
+      router.subscribe("onBeforeNavigate", ({ fromLocation, toLocation }) => {
+        if (fromLocation?.pathname.replace(/\/+$/, "") !== "/final-stage") return;
+        retireLocalHistoryReturn(fromLocation.state.__TSR_key, (id) =>
+          CAST.some((person) => person.id === id && person.to === toLocation.pathname),
+        );
+      }),
+    [router],
+  );
+
   useLayoutEffect(() => {
     if (returningCastIndex < 0) return;
     // The router restores the scroll position after the page mounts. On a
@@ -622,7 +642,7 @@ export function FinalStage() {
             <span>FINAL STAGE</span>
             <b>ファイナル<wbr />ステージ</b>
           </GuardedLink>
-          <nav aria-label="ファイナルステージ ページ内ナビゲーション">
+          <nav id="fst-chapters" aria-label="ファイナルステージ ページ内ナビゲーション">
             <a href="#story" className="dg-control dg-focus">あらすじ</a>
             <a href="#characters" className="dg-control dg-focus">人物</a>
             <a href="#riders" className="dg-control dg-focus">ライダー</a>

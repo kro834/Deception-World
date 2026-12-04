@@ -1,4 +1,10 @@
+import {
+  galleryVariantPath,
+  galleryVariantWidths,
+  storeGalleryVariants,
+} from "./gallery-variants.server.ts";
 import { randomUUID } from "node:crypto";
+import { AsyncLocalStorage } from "node:async_hooks";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { GALLERY_PUBLIC_POST_LIMIT } from "./gallery-limits.ts";
 import {
@@ -69,6 +75,9 @@ export function galleryEnvironment() {
   return { url: url.replace(/\/$/, ""), publishableKey, serviceKey };
 }
 
+// The Storage SDK has no per-call signal on batch signing. Scope optional
+// reads to their request's deadline without changing the shared client's state.
+const galleryFetchDeadline = new AsyncLocalStorage<AbortSignal>();
 let clientCache: { url: string; key: string; client: SupabaseClient } | undefined;
 export async function galleryClient(): Promise<SupabaseClient> {
   if (typeof window !== "undefined")
@@ -81,8 +90,11 @@ export async function galleryClient(): Promise<SupabaseClient> {
   const client = createClient(config.url, config.serviceKey, {
     auth: { persistSession: false, autoRefreshToken: false, detectSessionInUrl: false },
     global: {
-      fetch: (input, init) =>
-        fetch(input, { ...init, signal: init?.signal ?? AbortSignal.timeout(15_000) }),
+      fetch: (input, init) => {
+        const deadline = galleryFetchDeadline.getStore() ?? AbortSignal.timeout(15_000);
+        const signal = init?.signal ? AbortSignal.any([init.signal, deadline]) : deadline;
+        return fetch(input, { ...init, signal });
+      },
     },
   });
   clientCache = { url: config.url, key: config.serviceKey, client };
@@ -332,43 +344,120 @@ export async function rpc(
   return result;
 }
 
-const signedUrlCache = new Map<string, { url: string; expiresAt: number }>();
+const signedUrlCache = new Map<string, { url: string | null; expiresAt: number }>();
 const SIGNED_URL_CACHE_MS = 15 * 60 * 1000;
-const SIGNED_URL_CACHE_MAX = 1000;
-export async function galleryPosts(client: SupabaseClient, rows: PostRow[], userId: string | null) {
-  if (!rows.length) return [];
+const SIGNED_URL_CACHE_MAX = 10000;
+const SIGN_BATCH_SIZE = 1000;
+
+export async function prepareGalleryPostVariants(
+  client: SupabaseClient,
+  row: PostRow,
+  bytes: Uint8Array,
+) {
+  const namespace = galleryEnvironment()?.url ?? "";
+  const work = storeGalleryVariants(client, row, bytes)
+    .then(() => {
+      for (const width of galleryVariantWidths(row.width, row.height))
+        signedUrlCache.delete(`${namespace}/${galleryVariantPath(row.object_path, width)}`);
+    })
+    .catch(() => undefined);
+  if (process.env.VERCEL === "1") {
+    // The original already committed. Keep the encoder alive after the response;
+    // a fast conversion can still supply candidates with the upload confirmation.
+    try {
+      const { waitUntil } = await import("@vercel/functions");
+      waitUntil(work);
+    } catch {
+      return;
+    }
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    try {
+      await Promise.race([
+        work,
+        new Promise<void>((resolve) => {
+          timer = setTimeout(resolve, 350);
+        }),
+      ]);
+    } finally {
+      clearTimeout(timer);
+    }
+  } else {
+    await work;
+  }
+}
+
+async function signedGalleryPaths(client: SupabaseClient, paths: string[], optional: boolean) {
   const now = Date.now();
   const namespace = galleryEnvironment()?.url ?? "";
   const key = (path: string) => `${namespace}/${path}`;
-  for (const [path, cached] of signedUrlCache)
-    if (cached.expiresAt <= now) signedUrlCache.delete(path);
   const urls = new Map<string, string>();
   const missing: string[] = [];
-  for (const row of rows) {
-    const cached = signedUrlCache.get(key(row.object_path));
-    if (cached) urls.set(row.object_path, cached.url);
-    else missing.push(row.object_path);
+  for (const path of paths) {
+    const cached = signedUrlCache.get(key(path));
+    if (cached && cached.expiresAt > now) {
+      if (cached.url) urls.set(path, cached.url);
+    } else missing.push(path);
   }
-  if (missing.length) {
-    const { data, error } = await client.storage.from(BUCKET).createSignedUrls(missing, 3600);
-    if (error || !data || data.some((item) => !item.signedUrl || item.error))
-      throw new GalleryError(503, "投稿画像を読み込めませんでした。時間をおいてお試しください。");
-    for (const item of data) {
-      if (!item.path || !item.signedUrl) throw new GalleryError(503, unavailableMessage);
-      urls.set(item.path, item.signedUrl);
-      const cacheKey = key(item.path);
-      signedUrlCache.delete(cacheKey);
-      while (signedUrlCache.size >= SIGNED_URL_CACHE_MAX) {
-        const oldest = signedUrlCache.keys().next().value;
-        if (oldest === undefined) break;
-        signedUrlCache.delete(oldest);
+  const deadline = optional && missing.length ? AbortSignal.timeout(3000) : undefined;
+  // The 1000-post quota and five variant widths bound this to five parallel
+  // optional batches. An upstream outage costs one deadline across all batches.
+  async function signBatch(batch: string[]) {
+    try {
+      const sign = () => client.storage.from(BUCKET).createSignedUrls(batch, 3600);
+      const { data, error } = await (deadline ? galleryFetchDeadline.run(deadline, sign) : sign());
+      if (error || !data) throw new Error("signing failed");
+      for (const item of data) {
+        if (!item.path) continue;
+        const url = !item.error && item.signedUrl ? item.signedUrl : null;
+        if (url) urls.set(item.path, url);
+        // A missing optional object may appear shortly through upload completion or backfill.
+        if (!url && !optional) continue;
+        const cacheKey = key(item.path);
+        signedUrlCache.delete(cacheKey);
+        if (signedUrlCache.size >= SIGNED_URL_CACHE_MAX)
+          signedUrlCache.delete(signedUrlCache.keys().next().value!);
+        signedUrlCache.set(cacheKey, {
+          url,
+          expiresAt: now + (url ? SIGNED_URL_CACHE_MS : 60_000),
+        });
       }
-      signedUrlCache.set(cacheKey, { url: item.signedUrl, expiresAt: now + SIGNED_URL_CACHE_MS });
+    } catch {
+      if (!optional) throw new GalleryError(503, unavailableMessage);
     }
   }
-  if (rows.some((row) => !urls.get(row.object_path)))
+  const batches = [];
+  for (let offset = 0; offset < missing.length; offset += SIGN_BATCH_SIZE)
+    batches.push(signBatch(missing.slice(offset, offset + SIGN_BATCH_SIZE)));
+  await Promise.all(batches);
+  if (!optional && paths.some((path) => !urls.has(path)))
     throw new GalleryError(503, "投稿画像を読み込めませんでした。時間をおいてお試しください。");
-  return rows.map((row) => ({
+  return urls;
+}
+
+export async function galleryPosts(client: SupabaseClient, rows: PostRow[], userId: string | null) {
+  const candidates = rows.map((row) =>
+    galleryVariantWidths(row.width, row.height).map((width) => ({
+      width,
+      path: galleryVariantPath(row.object_path, width),
+    })),
+  );
+  const [urls, variantUrls] = await Promise.all([
+    signedGalleryPaths(
+      client,
+      rows.map((row) => row.object_path),
+      false,
+    ),
+    signedGalleryPaths(
+      client,
+      candidates.flat().map((item) => item.path),
+      true,
+    ),
+  ]);
+  return rows.map((row, index) => ({
+    variants: candidates[index].flatMap(({ width, path }) => {
+      const url = variantUrls.get(path);
+      return url ? [{ width, url }] : [];
+    }),
     id: row.id,
     sequence: Number(row.sequence),
     width: row.width,
@@ -579,6 +668,7 @@ export async function postGallery(request: Request): Promise<Response> {
     p_abort: false,
   });
   if (!completed.post) throw new GalleryError(503, unavailableMessage);
+  await prepareGalleryPostVariants(client, completed.post, image.bytes);
   const [post] = await galleryPosts(client, [completed.post], userId);
   return galleryResponse({ post }, 201);
 }

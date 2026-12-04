@@ -235,20 +235,36 @@ export function gallerySwipeStep(
 export function settleGalleryViewerReturn(options: {
   subscribeRendered: (done: () => void) => () => void;
   schedule: (done: () => void) => () => void;
+  scheduleFrame?: (done: () => void) => () => void;
   leaveEntry: () => void;
   finish: () => void;
 }) {
+  const scheduleFrame =
+    options.scheduleFrame ??
+    ((done) => {
+      const frame = window.requestAnimationFrame(done);
+      return () => window.cancelAnimationFrame(frame);
+    });
   let settled = false;
   let unsubscribe = () => {};
   let cancel = () => {};
+  let cancelFrame: (() => void) | undefined;
   const finish = () => {
     if (settled) return;
     settled = true;
     unsubscribe();
     cancel();
+    cancelFrame?.();
     options.finish();
   };
-  unsubscribe = options.subscribeRendered(finish);
+  unsubscribe = options.subscribeRendered(() => {
+    if (settled || cancelFrame) return;
+    // WebKit can restore the frozen page's zero offset after the router's
+    // commit. Keep its fixed position until the browser has painted that frame.
+    cancelFrame = scheduleFrame(() => {
+      cancelFrame = scheduleFrame(finish);
+    });
+  });
   cancel = options.schedule(finish);
   options.leaveEntry();
   return finish;

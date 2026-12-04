@@ -1,4 +1,17 @@
 /* Small, artwork-first refinements layered over the established gallery skin. */
+
+/* The link to the exhibition studio is part of the gallery stage. */
+.exhibition-room-entry {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  margin-top: 18px;
+  padding-block: 10px;
+  font-size: 13px;
+  color: #e4c998;
+  text-decoration: underline;
+  text-underline-offset: 6px;
+}
 .gallery-page .gallery-intro-description {
   font-size: clamp(14px, 1.2vw, 16px);
   line-height: 1.95;
@@ -67,9 +80,7 @@
   outline-offset: 4px;
 }
 
-.gallery-page .gallery-search,
-.gallery-page .gallery-image-toolbar,
-.gallery-page .gallery-viewer-tools summary span {
+.gallery-page .gallery-search {
   font-size: 12px;
 }
 
@@ -386,37 +397,13 @@
   box-shadow: 0 28px 84px rgb(0 0 0 / 0.56);
 }
 
-.gallery-page .gallery-viewer-shell {
-  border-radius: inherit;
-}
-
-.gallery-page .gallery-viewer-header,
-.gallery-page .gallery-viewer-footer {
-  gap: 14px;
-}
-
-.gallery-page .gallery-viewer-close,
-.gallery-page .gallery-viewer-footer button,
-.gallery-page .gallery-title-editor input {
+.gallery-page .gallery-viewer-close {
   border-radius: 3px;
-}
-
-.gallery-page .gallery-viewer-close,
-.gallery-page .gallery-viewer-footer button {
   box-shadow: 0 3px 10px rgb(0 0 0 / 0.24);
 }
 
-.gallery-page .gallery-viewer-tools summary {
-  display: list-item;
-  min-height: 44px;
-  padding-block: 12px;
-  border-radius: 3px;
-  text-underline-offset: 4px;
-}
-
 @media (hover: hover) and (pointer: fine) {
-  .gallery-page .gallery-viewer-close:hover,
-  .gallery-page .gallery-viewer-footer button:hover {
+  .gallery-page .gallery-viewer-close:hover {
     box-shadow: 0 6px 16px rgb(0 0 0 / 0.32);
   }
 }
@@ -666,17 +653,6 @@ html[data-family="gallery"]
 
 html[data-family="gallery"]
   #gallery-top.world.gallery-page[data-gallery-page]
-  .gallery-close-primary {
-  border-color: rgb(248 222 172 / 0.7);
-  border-top-color: #fff6de;
-  background:
-    radial-gradient(ellipse 85% 90% at 50% 0%, rgb(250 226 176 / 0.28), transparent 70%),
-    linear-gradient(180deg, #26364d 0%, #121c2c 100%);
-  color: #fffcf4;
-}
-
-html[data-family="gallery"]
-  #gallery-top.world.gallery-page[data-gallery-page]
   .gallery-viewer-close[aria-pressed="true"] {
   border-color: #fae6be;
   background: linear-gradient(180deg, #fffdf6 0%, #f2d9a4 52%, #cfa968 100%);
@@ -849,7 +825,6 @@ html[data-family="gallery"]
 @media (prefers-reduced-motion: reduce) {
   .gallery-page .gallery-personal-add,
   .gallery-page .gallery-viewer-close,
-  .gallery-page .gallery-viewer-footer button,
   .gallery-page .gallery-work-hint {
     transition: none;
   }
@@ -921,7 +896,6 @@ html[data-family="gallery"]
 
 html[data-world-effects="economy"] .gallery-page .gallery-viewer,
 html[data-world-effects="economy"] .gallery-page .gallery-viewer-close,
-html[data-world-effects="economy"] .gallery-page .gallery-viewer-footer button,
 html[data-world-effects="economy"]
   #gallery-top.world.gallery-page[data-gallery-page]
   :is(

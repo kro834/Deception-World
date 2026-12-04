@@ -1,0 +1,3 @@
+/* Gallery-specific artwork stage overlays, after the shared stage. */
+@import "./styles-gallery-artwork-stage.css";
+@import "./styles-command-gallery.css";

@@ -385,10 +385,6 @@ html[data-family="gallery"]
   .gallery-shuffle-start,
 html[data-family="gallery"]
   .gallery-page[data-gallery-page][data-gallery-page][data-gallery-page]
-  .gallery-shuffle-end
-  button,
-html[data-family="gallery"]
-  .gallery-page[data-gallery-page][data-gallery-page][data-gallery-page]
   .gallery-display-choice,
 html[data-family="gallery"]
   .gallery-page[data-gallery-page][data-gallery-page][data-gallery-page]
@@ -412,15 +408,7 @@ html[data-family="gallery"]
 html[data-family="gallery"]
   .gallery-page[data-gallery-page][data-gallery-page][data-gallery-page]
   .gallery-order
-  select,
-html[data-family="gallery"]
-  .gallery-page[data-gallery-page][data-gallery-page][data-gallery-page]
-  .gallery-share-url
-  input,
-html[data-family="gallery"]
-  .gallery-page[data-gallery-page][data-gallery-page][data-gallery-page]
-  .gallery-title-editor
-  input {
+  select {
   border: 1px solid rgb(216 198 164 / 26%);
   border-radius: 2px;
   background-color: #080d15;
@@ -716,27 +704,6 @@ html[data-family="gallery"]
   box-shadow: inset 0 1px 0 rgb(255 252 244 / 22%);
   color: #fbf8f1;
   font-family: "Hiragino Sans", "Yu Gothic", "Noto Sans JP", system-ui, sans-serif;
-}
-
-html[data-family="gallery"]
-  .gallery-page[data-gallery-page][data-gallery-page][data-gallery-page]
-  .gallery-viewer {
-  border-color: rgb(246 220 168 / 58%);
-  border-radius: 2px;
-  background:
-    radial-gradient(ellipse 72% 46% at 50% -4%, rgb(252 228 178 / 18%), transparent 66%),
-    #060a12;
-  box-shadow:
-    inset 0 1px 0 rgb(255 253 246 / 34%),
-    inset 0 0 0 1px rgb(158 232 250 / 20%),
-    0 36px 90px rgb(0 0 0 / 86%);
-}
-
-html[data-family="gallery"]
-  .gallery-page[data-gallery-page][data-gallery-page][data-gallery-page]
-  :is(.gallery-viewer-header, .gallery-viewer-footer) {
-  border-color: rgb(240 214 164 / 36%);
-  background: linear-gradient(180deg, #101928, #070c15);
 }
 
 @media (hover: hover) and (pointer: fine) {

@@ -183,7 +183,7 @@ export function TeloborosSaga() {
         <div className="tb-nav-bar">
           <GuardedLink className="tb-world-back" to="/world" hash="top" assets={WORLD_ENTER_ASSETS}
             aria-label="ディセプションワールドへ戻る"><span aria-hidden="true">←</span> Deception World</GuardedLink>
-          <nav ref={nav} className="tb-chapters" aria-label={RIDER_NAME + "の章"}>
+          <nav ref={nav} id="tb-chapters" className="tb-chapters" aria-label={RIDER_NAME + "の章"}>
             {chapters.map(({ href, label }) => (
               <a href={href} key={href} data-local-nav-through={CHAPTER_THROUGH[href]}>{label}</a>
             ))}

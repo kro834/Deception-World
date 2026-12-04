@@ -169,6 +169,17 @@ export function DossierOrbit({
       }
       return;
     }
+    // The archive link's marker outlives a cancelled or failed opening. Once
+    // the reader turns to another part it no longer says where they left.
+    if (didMount.current && part !== "form-records" && typeof returning === "boolean") {
+      const state = { ...window.history.state };
+      delete state.dossierArchiveReturn;
+      try {
+        History.prototype.replaceState.call(window.history, state, "");
+      } catch {
+        // The marker then stays, as before.
+      }
+    }
     // The part the side opened on stays where the file begins.
     if (quietPart.current === part) {
       quietPart.current = null;

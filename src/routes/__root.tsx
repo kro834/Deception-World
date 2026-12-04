@@ -89,6 +89,7 @@ const LazyIpadMenuMode = optionalLazy(
   (m): ComponentType<Record<string, never>> => m.IpadMenuMode,
 );
 import { ContentProtection } from "@/components/content-protection";
+import { OptionalPartBoundary } from "@/components/optional-part-boundary";
 import { SkipLink } from "@/components/skip-link";
 const LazyLiquidGlassDefs = optionalLazy(
   () => import("@/components/liquid-glass-defs"),
@@ -264,9 +265,11 @@ function LibrarySession() {
   const location = useRouterState({ select: (state) => state.location });
   if (location.pathname === "/") return null;
   return (
-    <Suspense fallback={null}>
-      <LibraryVisitTracker pathname={location.pathname} hash={location.hash} />
-    </Suspense>
+    <OptionalPartBoundary resetKey={location.pathname}>
+      <Suspense fallback={null}>
+        <LibraryVisitTracker pathname={location.pathname} hash={location.hash} />
+      </Suspense>
+    </OptionalPartBoundary>
   );
 }
 
@@ -274,9 +277,11 @@ function InquiryNavigation() {
   const pathname = useRouterState({ select: (state) => state.location.pathname });
   if (pathname === "/") return null;
   return (
-    <Suspense fallback={null}>
-      <LazyInquiryNavigation />
-    </Suspense>
+    <OptionalPartBoundary resetKey={pathname}>
+      <Suspense fallback={null}>
+        <LazyInquiryNavigation />
+      </Suspense>
+    </OptionalPartBoundary>
   );
 }
 
@@ -284,9 +289,11 @@ function IpadMenuMode() {
   const pathname = useRouterState({ select: (state) => state.location.pathname });
   if (pathname === "/") return null;
   return (
-    <Suspense fallback={null}>
-      <LazyIpadMenuMode />
-    </Suspense>
+    <OptionalPartBoundary resetKey={pathname}>
+      <Suspense fallback={null}>
+        <LazyIpadMenuMode />
+      </Suspense>
+    </OptionalPartBoundary>
   );
 }
 
@@ -321,9 +328,11 @@ function ZeusButtonProvider({ children }: { children: ReactNode }) {
     <>
       {children}
       {pathname !== "/" && (
-        <Suspense fallback={null}>
-          <LazyZeusButtonHost externalSettings={settings}>{null}</LazyZeusButtonHost>
-        </Suspense>
+        <OptionalPartBoundary resetKey={pathname}>
+          <Suspense fallback={null}>
+            <LazyZeusButtonHost externalSettings={settings}>{null}</LazyZeusButtonHost>
+          </Suspense>
+        </OptionalPartBoundary>
       )}
     </>
   );
@@ -635,9 +644,11 @@ function DiscussionAfterContent({ pathname }: { pathname: string }) {
   }, [pathname]);
   if (!ready) return null;
   return (
-    <Suspense fallback={null}>
-      <LazySiteDiscussion pathname={pathname} />
-    </Suspense>
+    <OptionalPartBoundary>
+      <Suspense fallback={null}>
+        <LazySiteDiscussion pathname={pathname} />
+      </Suspense>
+    </OptionalPartBoundary>
   );
 }
 
@@ -676,9 +687,11 @@ function LegacyDataRetirement() {
   }, []);
   if (!ready) return null;
   return (
-    <Suspense fallback={null}>
-      <LazyLegacyDataRetirement />
-    </Suspense>
+    <OptionalPartBoundary>
+      <Suspense fallback={null}>
+        <LazyLegacyDataRetirement />
+      </Suspense>
+    </OptionalPartBoundary>
   );
 }
 
@@ -701,9 +714,11 @@ function LiquidGlassDefs() {
   }, []);
   if (!active) return null;
   return (
-    <Suspense fallback={null}>
-      <LazyLiquidGlassDefs />
-    </Suspense>
+    <OptionalPartBoundary>
+      <Suspense fallback={null}>
+        <LazyLiquidGlassDefs />
+      </Suspense>
+    </OptionalPartBoundary>
   );
 }
 
@@ -719,9 +734,11 @@ function PhoneLandscapeMenu() {
   }, []);
   if (!matched) return null;
   return (
-    <Suspense fallback={null}>
-      <LazyPhoneLandscapeMenu />
-    </Suspense>
+    <OptionalPartBoundary>
+      <Suspense fallback={null}>
+        <LazyPhoneLandscapeMenu />
+      </Suspense>
+    </OptionalPartBoundary>
   );
 }
 
@@ -757,8 +774,10 @@ function RootDocument() {
               <PhraseFit />
               <ReleaseRemovedPages />
               <PerfHudGate />
-              <QuickSearchHost />
-              <WordPortalGate />
+              <OptionalPartBoundary resetKey={pathname}>
+                <QuickSearchHost />
+                <WordPortalGate />
+              </OptionalPartBoundary>
               <GalleryStickerWarmup />
               <IpadMenuMode />
               <PhoneLandscapeMenu />

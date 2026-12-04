@@ -87,3 +87,18 @@ test("a rider file remounts per rider and its tab keys leave modified arrows alo
   assert.match(read("src/components/world/dossier-orbit.tsx"), modified);
   assert.match(read("src/lib/liquid/boot.js"), modified);
 });
+
+test("a 404 from the function names its own revalidating Cache-Control", async () => {
+  // The CDN's path rules (/assets/** immutable, /gallery/** a week) also
+  // match a missing file's path; only the function's own header overrides.
+  const { default: middleware } = await import("../server/middleware/missing-response-cache.ts");
+  const event = { url: new URL("https://site.test/assets/gone.js"), req: { method: "GET", headers: new Headers() } };
+  const missing = await middleware(event, () => new Response("gone", { status: 404 }));
+  assert.equal(missing.status, 404);
+  assert.equal(missing.headers.get("cache-control"), "public, max-age=0, must-revalidate");
+  assert.equal(await missing.text(), "gone");
+  const own = new Response(null, { status: 404, headers: { "cache-control": "no-store" } });
+  assert.equal(await middleware(event, () => own), own);
+  const found = new Response("ok");
+  assert.equal(await middleware(event, () => found), found);
+});

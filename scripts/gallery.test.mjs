@@ -133,8 +133,11 @@ test("gallery route loads the World mode and its route-scoped stylesheet", () =>
   assert.match(route, /createFileRoute\("\/gallery"\)/);
   assert.match(route, /component: GalleryPage/);
   assert.match(route, /createWorldHead\(/);
-  assert.match(route, /WORLD_CORE_STYLESHEET_LINKS/);
-  assert.match(route, /galleryCssUrl/);
+  assert.match(route, /import galleryWorldCssUrl from "@\/styles-world-gallery\.css\?url"/);
+  assert.match(
+    route,
+    /stylesheetLinks:\s*\[\s*\{ rel: "stylesheet", href: galleryWorldCssUrl \},\s*\.\.\.WORLD_SHARED_FINISH_LINKS,\s*\{ rel: "stylesheet", href: galleryCssUrl \},\s*\{ rel: "stylesheet", href: galleryFoundationCssUrl \},\s*\{ rel: "stylesheet", href: galleryFinishCssUrl \}/,
+  );
   assert.match(component, /useWorldMode\(\)/);
 });
 
@@ -184,7 +187,10 @@ test("viewer exposes dialog names, keyboard dismissal, live position, and image 
   assert.match(component, /aria-labelledby=\{selected \? "gallery-viewer-title" : undefined\}/);
   assert.match(component, /onCancel=\{/);
   assert.match(component, /aria-live="polite"/);
-  assert.match(viewerImage, /onError=\{\(\) => setFullStatus\("error"\)\}/);
+  assert.match(
+    viewerImage,
+    /onError=\{\(\) => \{\s*if \(isCommunity && !zoomed && activeSource !== work\.full\) \{[\s\S]*?setFailedCommunityFits\([\s\S]*?\} else \{\s*setFullStatus\("error"\)/,
+  );
   assert.match(viewerImage, /work\.medium/);
   assert.match(viewerImage, /再読み込み/);
   assert.match(viewerImage, /2倍で鑑賞/);

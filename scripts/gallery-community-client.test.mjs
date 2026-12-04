@@ -736,6 +736,61 @@ test("a re-signed image address does not replace one that is still valid", async
   assert.equal(keep([post("six", "b.webp")])[0].url, post("six", "b.webp").url);
 });
 
+test("upload artwork separates original and responsive delivery while old posts retain their URL", () => {
+  const original = "/original.png?token=one";
+  const card = "/card.webp?token=one";
+  const display = "/display.webp?token=one";
+  const uploaded = { ...post, width: 2400, url: original };
+  const work = communityPostToArtwork({
+    ...uploaded,
+    variants: [
+      { width: 1800, url: display },
+      { width: 288, url: card },
+      { width: 1800, url: "javascript:alert(1)" },
+      { width: 900, url: "//other.example/card.webp" },
+      { width: 900, url: "/image,invalid.webp" },
+      { width: 1200, url: original },
+      { width: 3000, url: "/oversized.webp" },
+    ],
+  });
+  assert.equal(work.preview, card);
+  assert.equal(work.thumb, card);
+  assert.equal(work.medium, display);
+  assert.equal(work.full, original);
+  assert.equal(work.srcSet, `${card} 288w, ${display} 1800w`);
+
+  const legacy = communityPostToArtwork(uploaded);
+  assert.equal(legacy.thumb, original);
+  assert.equal(legacy.medium, original);
+  assert.equal(legacy.full, original);
+  assert.equal(legacy.srcSet, "");
+});
+
+test("signed derivative URLs rotate together with the original and react to changed assets", async () => {
+  const { createCommunityGalleryUrlKeeper } =
+    await import("../src/components/gallery/gallery-community-client.ts");
+  let clock = 1_000;
+  const keep = createCommunityGalleryUrlKeeper(() => clock);
+  const signed = (token, display = "display.webp") => ({
+    ...post,
+    width: 2400,
+    url: `/original.png?token=${token}`,
+    variants: [
+      { width: 288, url: `/card.webp?token=${token}` },
+      { width: 1800, url: `/${display}?token=${token}` },
+    ],
+  });
+  const first = signed("one");
+  assert.deepEqual(keep([first]), [first]);
+  clock += 29 * 60 * 1000;
+  assert.deepEqual(keep([signed("two")]), [first]);
+  clock += 60 * 1000;
+  const third = signed("three");
+  assert.deepEqual(keep([third]), [third]);
+  const changed = signed("four", "display-new.webp");
+  assert.deepEqual(keep([changed]), [changed]);
+});
+
 test("a member read refused as signed out falls back to the public listing", async (t) => {
   const paths = [];
   let status = 401;

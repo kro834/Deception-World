@@ -2,6 +2,7 @@ import { createHash, randomUUID } from "node:crypto";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import {
   galleryClient,
+  prepareGalleryPostVariants,
   galleryPosts,
   galleryResponse,
   galleryMember,
@@ -166,6 +167,7 @@ export async function completeGalleryUpload(request: Request): Promise<Response>
       p_lease: lease,
     })) as UploadResult;
     if (!completed.post) throw unavailable();
+    if (!completed.ready) await prepareGalleryPostVariants(client, completed.post, image.bytes);
     const [post] = await galleryPosts(client, [completed.post], user);
     return galleryResponse({ post }, completed.ready ? 200 : 201);
   } catch (error) {

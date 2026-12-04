@@ -115,7 +115,10 @@ export function getPgPool(): Promise<import("pg").Pool> {
       });
       return pool;
     }
-    const pool = new Pool({ connectionString: databaseUrl });
+    // Bound the wait for a connection (as the site Postgres pool does): with no
+    // limit, an unreachable or exhausted database leaves every request pending
+    // until the platform kills the function instead of answering 503.
+    const pool = new Pool({ connectionString: databaseUrl, connectionTimeoutMillis: 10_000 });
     // An idle client dropped by the server (e.g. Neon suspending) emits on the
     // pool; with no listener Node throws it and the whole function crashes.
     pool.on("error", (error: NodeJS.ErrnoException) => {

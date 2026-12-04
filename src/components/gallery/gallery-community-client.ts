@@ -15,15 +15,18 @@ const galleryClients = new Map<
 export type GalleryCollectionArtwork = Omit<GalleryArtwork, "category"> & {
   category: GalleryArtwork["category"] | "community";
   communitySequence?: number;
+  communityVariants?: readonly CommunityGalleryImageVariant[];
 };
 export type CommunityGalleryTitle = { title: string; version: number };
 export type CommunityGalleryTitles = Record<string, CommunityGalleryTitle>;
+export type CommunityGalleryImageVariant = { width: number; url: string };
 export type CommunityGalleryPost = {
   id: string;
   sequence: number;
   width: number;
   height: number;
   url: string;
+  variants?: CommunityGalleryImageVariant[];
   createdAt: string;
   deletedAt?: string | null;
   canDelete?: boolean;
@@ -244,6 +247,26 @@ export function isCommunityGalleryPost(value: unknown): value is CommunityGaller
   );
 }
 
+function normalizeCommunityGalleryVariants(
+  post: CommunityGalleryPost,
+): CommunityGalleryImageVariant[] {
+  if (!Array.isArray(post.variants)) return [];
+  const variants = new Map<number, CommunityGalleryImageVariant>();
+  for (const variant of post.variants) {
+    if (
+      variant &&
+      Number.isSafeInteger(variant.width) &&
+      variant.width > 0 &&
+      variant.width <= post.width &&
+      typeof variant.url === "string" &&
+      /^(?:https?:\/\/|\/(?!\/))[^,\s]+$/.test(variant.url) &&
+      variant.url !== post.url
+    )
+      variants.set(variant.width, { width: variant.width, url: variant.url });
+  }
+  return [...variants.values()].sort((a, b) => a.width - b.width);
+}
+
 export function normalizeCommunityGalleryCollection(value: unknown): CommunityGalleryCollection {
   if (!value || typeof value !== "object")
     throw new Error("共有ギャラリーの応答を確認できませんでした。");
@@ -431,29 +454,34 @@ export async function claimLegacyGalleryPosts(
   return result.claimed;
 }
 
-// The server signs every image address for an hour and can sign a new one on
-// any read (its own reuse lasts 15 minutes and is not shared between server
-// instances). A new address is a new download for the browser, so a 30-second
-// refresh could fetch every shown original again. Keep the first address of a
-// post for 30 minutes: it was valid for at least 45 when it arrived.
+// A server instance reuses its one-hour signatures for 15 minutes. Keeping
+// the whole set of addresses for 30 minutes avoids redownloading shown images
+// on every collection refresh, with at least 15 minutes before expiry.
 const COMMUNITY_GALLERY_URL_REUSE_MS = 30 * 60 * 1000;
 export function createCommunityGalleryUrlKeeper(now: () => number = Date.now) {
-  let kept = new Map<string, { url: string; at: number }>();
+  type ImageUrls = Pick<CommunityGalleryPost, "url" | "variants">;
+  let kept = new Map<string, { images: ImageUrls; at: number }>();
   const file = (url: string) => url.split(/[?#]/)[0];
+  const files = ({ url, variants }: ImageUrls) =>
+    JSON.stringify([file(url), variants?.map((item) => [item.width, file(item.url)])]);
   return (posts: CommunityGalleryPost[]): CommunityGalleryPost[] => {
     const time = now();
-    const next = new Map<string, { url: string; at: number }>();
+    const next = new Map<string, { images: ImageUrls; at: number }>();
     const result = posts.map((post) => {
       const previous = kept.get(post.id);
+      const variants = normalizeCommunityGalleryVariants(post);
+      const images = { url: post.url, variants: variants.length ? variants : undefined };
       const entry =
         previous &&
         time >= previous.at &&
         time - previous.at < COMMUNITY_GALLERY_URL_REUSE_MS &&
-        file(previous.url) === file(post.url)
+        files(previous.images) === files(images)
           ? previous
-          : { url: post.url, at: time };
+          : { images, at: time };
       next.set(post.id, entry);
-      return entry.url === post.url ? post : { ...post, url: entry.url };
+      return entry.images.url === post.url && !post.variants && !entry.images.variants
+        ? post
+        : { ...post, ...entry.images };
     });
     kept = next;
     return result;
@@ -582,6 +610,8 @@ export function restoreCommunityGalleryImage(id: string, token?: string): Promis
   );
 }
 export function communityPostToArtwork(post: CommunityGalleryPost): GalleryCollectionArtwork {
+  const variants = normalizeCommunityGalleryVariants(post);
+  const thumb = variants[0]?.url ?? post.url;
   return {
     id: post.id,
     communitySequence: post.sequence,
@@ -590,10 +620,11 @@ export function communityPostToArtwork(post: CommunityGalleryPost): GalleryColle
     category: "community",
     width: post.width,
     height: post.height,
-    preview: post.url,
-    thumb: post.url,
-    medium: post.url,
+    preview: thumb,
+    thumb,
+    medium: variants.at(-1)?.url ?? post.url,
     full: post.url,
-    srcSet: "",
+    srcSet: variants.map(({ url, width }) => `${url} ${width}w`).join(", "),
+    communityVariants: variants,
   };
 }

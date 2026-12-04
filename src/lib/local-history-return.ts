@@ -22,6 +22,15 @@ export function readLocalHistoryReturn(environment: Window | undefined = globalT
   return entry?.href === environment.location.href ? entry : null;
 }
 
+/** Retire the selection of one history entry (by its router key) unless it
+ * still belongs to where the reader is going. A ticket kept after leaving by
+ * any other way would be applied to a later, unrelated return. */
+export function retireLocalHistoryReturn(key: unknown, keep?: (value: string) => boolean) {
+  if (typeof key !== "string") return;
+  const entry = sources.get(key);
+  if (entry && !keep?.(entry.value)) sources.delete(key);
+}
+
 export function mountChapterHistoryReturn(
   index: HTMLElement | null,
   bar: HTMLElement | null,

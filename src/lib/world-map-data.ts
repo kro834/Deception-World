@@ -212,13 +212,16 @@ export function mapNeighbors(id: string) {
   );
 }
 export function filterMapNodes(query: string, kind: string) {
-  const terms = query.normalize("NFKC").toLocaleLowerCase().trim().split(/\s+/).filter(Boolean);
+  // A fixed locale: the server's and the reader's default locales differ, and
+  // a Turkish or Lithuanian one lowers "I" differently, so the hydrated list
+  // would not match the server's.
+  const terms = query.normalize("NFKC").toLocaleLowerCase("ja").trim().split(/\s+/).filter(Boolean);
   return WORLD_MAP_NODES.filter((node) => {
     if (kind !== "all" && node.kind !== kind) return false;
     if (terms.length === 0) return true;
     const record = `${node.title} ${node.subtitle} ${node.excerpt ?? ""} ${node.dossierTitle ?? ""}`
       .normalize("NFKC")
-      .toLocaleLowerCase();
+      .toLocaleLowerCase("ja");
     return terms.every((term) => record.includes(term));
   });
 }

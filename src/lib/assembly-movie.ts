@@ -813,7 +813,12 @@ export function mountAssemblyMovie(
   const resume = () => {
     if (!resumeOnShow || disposed) return;
     resumeOnShow = false;
-    if (state === "paused" && shown) start(progress);
+    if (state !== "paused" || !shown) return;
+    // The scene may have gone while the page was hidden (a phone's engine
+    // is released there and prepared again on return): the movie waits for
+    // it and continues from where it was, as mid-movie (syncLoad).
+    if (ready()) start(progress);
+    else request(progress);
   };
   const onVisibility = () => {
     if (document.hidden) {

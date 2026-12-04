@@ -58,6 +58,8 @@ import {
 import { filterGalleryArtworks } from "./gallery-discovery";
 import { GalleryCurtain } from "./gallery-curtain";
 import { GalleryViewerImage } from "./gallery-viewer-image";
+import { GalleryCommunityImage } from "./gallery-community-image";
+import { prepareGalleryViewerStyle } from "./gallery-viewer-style";
 import { availableGalleryDeck, shuffleGalleryDeck } from "./gallery-shuffle";
 import { GalleryShareControl } from "./gallery-share-control";
 import { GallerySearchControls } from "./gallery-search-controls";
@@ -150,6 +152,13 @@ export function GalleryPage() {
   const [order, setOrder] = useState<"number" | "newest">("number");
   const [favoritesOnly, setFavoritesOnly] = useState(false);
   const [selectedId, setSelectedId] = useState<string | null>(null);
+  const viewerIntentRef = useRef(0);
+  useEffect(() => {
+    // Use the entrance curtain to fetch a directly linked viewer's styles.
+    if (readGalleryArtworkLink(router.history.location.href).kind === "artwork") {
+      void prepareGalleryViewerStyle();
+    }
+  }, [router]);
   const [resumeDiscussion, setResumeDiscussion] = useState<string | null>(null);
   const [discussionHash, setDiscussionHash] = useState("");
   useEffect(() => {
@@ -547,6 +556,8 @@ export function GalleryPage() {
     dialog.focus({ preventScroll: true });
     const cycleFocus = (event: KeyboardEvent) => {
       if (event.key !== "Tab") return;
+      // Tab while the IME is converting (the title field) picks a candidate.
+      if (event.isComposing || event.keyCode === 229) return;
       restoreFocusRef.current = true;
       // Listen on the DOM dialog: the shared world button is portalled here
       // from a different React tree, so its events do not bubble through JSX.
@@ -708,8 +719,9 @@ export function GalleryPage() {
   ]);
 
   useEffect(() => {
+    let active = true;
     let previous = router.history.location;
-    const restore = (replacing = false) => {
+    const restore = (replacing = false, viewerStylesSettled = false) => {
       const from = previous;
       const here = router.history.location;
       previous = here;
@@ -777,6 +789,18 @@ export function GalleryPage() {
       // A restored community artwork may arrive after hydration. Retrying must
       // not reset an already open viewer or its in-progress title editor.
       if (plan.cleanHref === null && keepOpen(record.id)) return;
+      const pendingStyle = viewerStylesSettled ? null : prepareGalleryViewerStyle();
+      if (pendingStyle) {
+        // Preserve the requested URL until the dialog can paint. Waiting,
+        // missing and invalid links already have their own styled status above.
+        const intent = viewerIntentRef.current;
+        void pendingStyle.then(() => {
+          if (active && router.history.location === here && viewerIntentRef.current === intent) {
+            restore(replacing, true);
+          }
+        });
+        return;
+      }
       restoreFocusRef.current = false;
       const sequence = record.ids
         .map((id) => allArtworksRef.current.find((work) => work.id === id))
@@ -826,7 +850,11 @@ export function GalleryPage() {
       setSelectedId(record.id);
     };
     restore();
-    return router.history.subscribe(({ action }) => restore(action.type === "REPLACE"));
+    const unsubscribe = router.history.subscribe(({ action }) => restore(action.type === "REPLACE"));
+    return () => {
+      active = false;
+      unsubscribe();
+    };
   }, [router, communityLoaded, communityLoadError, arriving]);
 
   useEffect(
@@ -837,7 +865,7 @@ export function GalleryPage() {
     [],
   );
 
-  const openViewingSession = (
+  const openViewingSession = async (
     opener: HTMLElement,
     keyboard: boolean,
     sequence: GalleryCollectionArtwork[],
@@ -845,6 +873,17 @@ export function GalleryPage() {
     work = sequence[0],
   ) => {
     if (!work) return;
+    const intent = ++viewerIntentRef.current;
+    const pendingStyle = prepareGalleryViewerStyle();
+    if (pendingStyle) {
+      const location = router.history.location;
+      await pendingStyle;
+      if (
+        viewerIntentRef.current !== intent ||
+        router.history.location !== location ||
+        !opener.isConnected
+      ) return;
+    }
     finishReturnRef.current?.();
     const here = router.history.location;
     if (readGalleryArtworkLink(here.href).kind !== "none") {
@@ -882,7 +921,7 @@ export function GalleryPage() {
     event.preventDefault();
     const sequence = galleryViewerSequence(allArtworks, works, work);
     // Opening a card keeps its position in the ordinary circular sequence.
-    openViewingSession(event.currentTarget, event.detail === 0, sequence, "normal", work);
+    void openViewingSession(event.currentTarget, event.detail === 0, sequence, "normal", work);
   };
   const refreshNow = async () => {
     if (refreshing) return;
@@ -893,7 +932,14 @@ export function GalleryPage() {
       } catch {
         // The shared titles below do not need this browser's storage.
       }
-      const ok = (await communityReloadRef.current?.()) ?? false;
+      const reload = communityReloadRef.current;
+      let ok = (await communityReloadRef.current?.()) ?? false;
+      // A sign-in or sign-out during the read replaced the reader and dropped
+      // this read: report the new reader's read, not a failure (and nothing
+      // once the page has gone).
+      const current = communityReloadRef.current;
+      if (!current) return;
+      if (!ok && current !== reload) ok = await current();
       const time = new Date().toLocaleTimeString("ja-JP", { hour: "2-digit", minute: "2-digit" });
       setRefreshedAt(ok ? `${time} 更新` : "更新できませんでした");
       if (ok) {
@@ -1305,7 +1351,25 @@ export function GalleryPage() {
                         onClick={() => previewArtwork(item.id)}
                         aria-label={`${numberFor(item)}をプレビュー`}
                       >
-                        <img src={item.preview} alt="" width={64} height={64} loading="lazy" decoding="async" />
+                        {item.category === "community" ? (
+                          <GalleryCommunityImage
+                            work={item}
+                            alt=""
+                            width={64}
+                            height={64}
+                            loading="lazy"
+                            decoding="async"
+                          />
+                        ) : (
+                          <img
+                            src={item.preview}
+                            alt=""
+                            width={64}
+                            height={64}
+                            loading="lazy"
+                            decoding="async"
+                          />
+                        )}
                         <span>{numberFor(item)}</span>
                       </button>
                     );
@@ -1319,21 +1383,33 @@ export function GalleryPage() {
                 print.id === featured.id && imageSelectionReady && !waitingForFeaturedPost
                   ? discussionGalleryTarget(print.id)
                   : null;
-              const image = (
-                <img
-                  src={print.medium}
-                  srcSet={print.fullSrcSet ?? print.srcSet}
-                  sizes={galleryStageSizes(print.width, print.height)}
-                  alt={print.alt}
-                  width={print.width}
-                  height={print.height}
-                  fetchPriority={print.id === featured.id ? "high" : "low"}
-                  decoding="async"
-                  onLoad={(event) =>
-                    rememberGalleryNativeLoad(print.full, event.currentTarget.currentSrc)
-                  }
-                />
-              );
+              const image =
+                print.category === "community" ? (
+                  <GalleryCommunityImage
+                    work={print}
+                    responsive
+                    sizes={galleryStageSizes(print.width, print.height)}
+                    alt={print.alt}
+                    width={print.width}
+                    height={print.height}
+                    fetchPriority={print.id === featured.id ? "high" : "low"}
+                    decoding="async"
+                  />
+                ) : (
+                  <img
+                    src={print.medium}
+                    srcSet={print.fullSrcSet ?? print.srcSet}
+                    sizes={galleryStageSizes(print.width, print.height)}
+                    alt={print.alt}
+                    width={print.width}
+                    height={print.height}
+                    fetchPriority={print.id === featured.id ? "high" : "low"}
+                    decoding="async"
+                    onLoad={(event) =>
+                      rememberGalleryNativeLoad(print.full, event.currentTarget.currentSrc)
+                    }
+                  />
+                );
               return (
                 <>
                   <a
@@ -1567,7 +1643,7 @@ export function GalleryPage() {
                 className="gallery-shuffle-start"
                 disabled={works.length === 0}
                 onClick={(event) =>
-                  openViewingSession(
+                  void openViewingSession(
                     event.currentTarget,
                     event.detail === 0,
                     shuffleGalleryDeck(works),
@@ -1604,16 +1680,29 @@ export function GalleryPage() {
                   aria-controls="gallery-viewer"
                 >
                   <span className="gallery-work-frame">
-                    <img
-                      src={work.thumb}
-                      srcSet={work.srcSet}
-                      {...galleryGridImage(display.preferences.density, work.width, work.height)}
-                      alt={work.alt}
-                      width={work.width}
-                      height={work.height}
-                      loading="lazy"
-                      decoding="async"
-                    />
+                    {work.category === "community" ? (
+                      <GalleryCommunityImage
+                        work={work}
+                        responsive
+                        {...galleryGridImage(display.preferences.density, work.width, work.height)}
+                        alt={work.alt}
+                        width={work.width}
+                        height={work.height}
+                        loading="lazy"
+                        decoding="async"
+                      />
+                    ) : (
+                      <img
+                        src={work.thumb}
+                        srcSet={work.srcSet}
+                        {...galleryGridImage(display.preferences.density, work.width, work.height)}
+                        alt={work.alt}
+                        width={work.width}
+                        height={work.height}
+                        loading="lazy"
+                        decoding="async"
+                      />
+                    )}
                   </span>
                   <span className="gallery-work-hint" aria-hidden="true">
                     {/* Owner (2026-11-26): a magnifier replaces the visible 拡大して鑑賞;
@@ -2189,6 +2278,7 @@ export function GalleryPage() {
                   editing || confirmDelete || communityBusy || viewerWorks.length < 2
                 }
                 onMove={moveWork}
+                onRefreshSignedSource={() => communityReloadRef.current?.()}
               />
               {selectedDiscussionTarget && !editing && !confirmDelete && !communityBusy && (
                 <ImageDiscussion

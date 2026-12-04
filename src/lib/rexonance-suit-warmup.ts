@@ -567,14 +567,37 @@ export function scheduleRexonancePagePreload(preload: () => Promise<unknown>, de
     // Only the destination hero is needed for arrival. MAX / ULTRA warm
     // sequentially near their rail in rexonance-saga.tsx; fetching them on
     // every unrelated page wasted 939,704 bytes even without a visit.
-    for (const source of [REXONANCE_SITE_ARTWORK.standard]) {
-      const image = new Image();
-      image.decoding = "async";
-      image.fetchPriority = "low";
-      image.src = source;
-      held.push(image);
-      void image.decode?.().catch(() => undefined);
-    }
+    // The hero paints a srcset candidate (rexonanceImage); warm that same
+    // file, not the canonical original, which no candidate list contains.
+    // (A dynamic import: the module is already in the gate's graph, so it
+    // costs no request, and this module's own imports stay as they were.)
+    void import("./rexonance-images.ts").then(
+      ({ rexonanceImage }) => {
+        for (const source of [REXONANCE_SITE_ARTWORK.standard]) {
+          const image = new Image();
+          image.decoding = "async";
+          image.fetchPriority = "low";
+          const { srcSet, sizes } = rexonanceImage(source);
+          if (srcSet) {
+            if (sizes) image.sizes = sizes;
+            image.srcset = srcSet;
+          }
+          image.src = source;
+          held.push(image);
+          void image.decode?.().then(
+            () => {
+              // Pin the decoded candidate (as asset-loader does), so the held
+              // image does not select again on a later resize.
+              if (image.currentSrc) image.src = image.currentSrc;
+              image.removeAttribute("srcset");
+              image.removeAttribute("sizes");
+            },
+            () => undefined,
+          );
+        }
+      },
+      () => undefined,
+    );
   };
   // Owner (2026-10-11, "load it in a bigger way"): no fixed wait of its own —
   // it follows the suit's warm-up straight on (it shares that warm-up, which

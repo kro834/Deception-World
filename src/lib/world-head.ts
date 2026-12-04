@@ -40,6 +40,9 @@ export const WORLD_CORE_STYLESHEET_LINKS: RouteStylesheetLink[] = [
   { rel: "stylesheet", href: dossierReaderCssUrl },
 ];
 
+// Gallery substitutes only the World foundation and shares the later URLs.
+export const WORLD_SHARED_FINISH_LINKS = WORLD_CORE_STYLESHEET_LINKS.slice(1);
+
 export const CINEMATIC_STYLESHEET_LINK: RouteStylesheetLink = {
   rel: "stylesheet",
   href: cinematicEditionCssUrl,

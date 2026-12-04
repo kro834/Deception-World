@@ -1,0 +1,24 @@
+/* World foundations used by the Gallery shell, side menu, liquid controls and
+   outgoing transitions. Keep the source order; dossier and World-only scenes
+   stay in styles-world-common.css on their owning routes. */
+@import "./styles-world/01.css";
+@import "./styles-world/02.css";
+@import "./styles-world/03.css";
+@import "./styles-world/06.css";
+@import "./styles-world/08.css";
+@import "./styles-world/09.css";
+@import "./styles-world/11.css";
+@import "./styles-world/12.css";
+@import "./styles-world/13.css";
+@import "./styles-world/14.css";
+@import "./styles-world/18.css";
+@import "./styles-world/19.css";
+@import "./styles-world/21.css";
+@import "./styles-world/22.css";
+@import "./styles-world/23.css";
+@import "./styles-world/24.css";
+@import "./styles-world/25.css";
+@import "./styles-world/28.css";
+@import "./styles-world/29.css";
+@import "./styles-world/30.css";
+@import "./styles-world/31.css";

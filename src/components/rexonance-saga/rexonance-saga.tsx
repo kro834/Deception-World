@@ -1520,6 +1520,8 @@ export function RexonanceSaga() {
       if (
         !hash ||
         hash === "#top" ||
+        // 本文へスキップ keeps the current hash (skip-link.tsx); it is not a chapter.
+        link?.classList.contains("dw-skip-link") ||
         event.defaultPrevented ||
         event.button !== 0 ||
         event.metaKey ||

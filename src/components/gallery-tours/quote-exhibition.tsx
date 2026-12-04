@@ -49,18 +49,25 @@ export function QuoteExhibition() {
             ?.focus({ preventScroll: true });
         }
         returnToLine = undefined;
+        release();
       });
     });
-    const stop = () => {
+    const inputs = ["pointerdown", "keydown", "wheel", "touchstart"] as const;
+    // Used once: a listener left behind would later discard the ticket of
+    // the next source link while its page is still loading.
+    const release = () => {
+      for (const type of inputs) window.removeEventListener(type, stop, true);
+    };
+    function stop() {
       cancelAnimationFrame(frame);
       returnToLine = undefined;
-    };
-    const inputs = ["pointerdown", "keydown", "wheel", "touchstart"] as const;
+      release();
+    }
     for (const type of inputs)
       window.addEventListener(type, stop, { once: true, capture: true, passive: true });
     return () => {
       cancelAnimationFrame(frame);
-      for (const type of inputs) window.removeEventListener(type, stop, true);
+      release();
     };
   }, [quote]);
 
