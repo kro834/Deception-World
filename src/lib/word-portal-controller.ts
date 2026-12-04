@@ -386,9 +386,11 @@ export function createWordPortalController(
     layer.style.setProperty("--wp-x", `${fx}px`);
     layer.style.setProperty("--wp-y", `${fy}px`);
     layer.style.setProperty("--wp-head-w", `${headW}px`);
+    // The rim's opening faces the name, where the thread comes in (the glass
+    // frame's opening is at its top unturned).
     layer.style.setProperty(
       "--wp-rim-turn",
-      `${place === "up" ? 180 : place === "down" ? 0 : place === "right" ? 90 : 270}deg`,
+      `${place === "up" ? 180 : place === "down" ? 0 : place === "right" ? 270 : 90}deg`,
     );
     clip.style.width = clip.style.height = `${D}px`;
     slot.style.width = `${rect.width}px`;

@@ -1605,6 +1605,47 @@ async function phaseC() {
   await ready(page);
   const bell = page.locator(':is(#episode-notes, #ep-story) a.wp-term[data-wp-term="bell"]').first();
   const phase = async () => (await state(page)).phase;
+  /** The rim's opening (the glass frame's, at its top unturned) faces where
+   * the thread meets the window, on either side of the line (REVIEW-behaviour 7). */
+  const assertOpeningFacesThread = async (label) => {
+    const facing = await page.evaluate(() => {
+      const layer = document.querySelector(".wp-layer");
+      const clip = layer.querySelector(".wp-clip").getBoundingClientRect();
+      const thread = layer.querySelector(".wp-thread").getBoundingClientRect();
+      const turn = new DOMMatrix(getComputedStyle(layer.querySelector(".wp-rim-glass")).transform);
+      // The opening's direction after the turn: (sin θ, −cos θ) on screen.
+      const [ox, oy] = [turn.b, -turn.a];
+      const tx = (thread.left + thread.right) / 2 - (clip.left + clip.right) / 2;
+      const ty = (thread.top + thread.bottom) / 2 - (clip.top + clip.bottom) / 2;
+      return { place: layer.dataset.wpPlace, dot: (ox * tx + oy * ty) / Math.hypot(tx, ty) };
+    });
+    assert.ok(facing.dot > 0.9, `${label}: the rim's opening faces away from the thread (${JSON.stringify(facing)})`);
+    return facing.place;
+  };
+
+  await check("C 1440 the rim's opening faces the name on both sides of the line", async () => {
+    const sides = [];
+    for (const [path, key] of [
+      ["/world/ep/01", "bell"],
+      ["/world#episode-notes", "place:碧栄"],
+    ]) {
+      await page.goto(`${base}${path}`);
+      await ready(page);
+      const term = page.locator(`:is(#episode-notes, #ep-story) a.wp-term[data-wp-term="${key}"]`).first();
+      const r = await place(page, term, { fraction: 0.5 });
+      await page.mouse.move(r.x + 4, r.y + r.height / 2);
+      await page.mouse.move(r.x + Math.min(r.width / 2, 20), r.y + r.height / 2, { steps: 4 });
+      await page.waitForTimeout(1300);
+      assertWindow(await state(page), `${path} ${key}`);
+      sides.push(await assertOpeningFacesThread(`${path} ${key}`));
+      await shot(page, `1440-rim-${sides.at(-1)}`);
+      await page.mouse.move(5, 450, { steps: 3 });
+      await page.waitForTimeout(800);
+    }
+    assert.deepEqual(sides.sort(), ["left", "right"], "both sides of the line");
+    await page.goto(`${base}/world#wa-episode-01`);
+    await ready(page);
+  });
 
   await check("C 1440 dwell, wheel, Escape", async () => {
     const r = await place(page, bell, { fraction: 0.45 });
