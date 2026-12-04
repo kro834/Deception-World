@@ -22,19 +22,30 @@ const deskRect = () =>
 function DreamGpuOverlay() {
   const ref = useRef<HTMLCanvasElement>(null);
   const [ready, setReady] = useState(false);
+  // A lost GPU device ends a run; start a fresh one (a few times at most).
+  const [run, setRun] = useState(0);
   useEffect(() => {
     const canvas = ref.current;
     if (!canvas) return;
     const controller = new AbortController();
     const { signal } = controller;
+    let lost = false;
+    const onLost = () => {
+      lost = true;
+      if (signal.aborted) return;
+      setReady(false);
+      if (run < 2) setRun(run + 1);
+    };
     loadEngine()
-      .then((engine) => engine.startLamplightOverlay(canvas, { getDeskRect: deskRect, signal }))
+      .then((engine) =>
+        engine.startLamplightOverlay(canvas, { getDeskRect: deskRect, signal, onLost }),
+      )
       .then(() => {
-        if (!signal.aborted) setReady(true);
+        if (!signal.aborted && !lost) setReady(true);
       })
       .catch(() => undefined);
     return () => controller.abort();
-  }, []);
+  }, [run]);
   return (
     <canvas
       ref={ref}

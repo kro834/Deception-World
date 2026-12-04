@@ -133,7 +133,13 @@ function Hero({ form, choose }: { form: TeloborosForm; choose: (form: TeloborosF
               <span>100 m</span><strong>{art.sprint}</strong><span>秒</span>
             </div>
           </div>
-          {failed === form && <button className="tb-art-retry" type="button" onClick={() => {
+          {failed === form && <button className="tb-art-retry" type="button" onClick={(event) => {
+            // The retry leaves with the failure: keep a keyboard reader's focus
+            // on the form it retried, not on the page body.
+            if (document.activeElement === event.currentTarget)
+              event.currentTarget.parentElement
+                ?.querySelector<HTMLButtonElement>('.tb-form-pick [aria-pressed="true"]')
+                ?.focus({ preventScroll: true });
             setFailed(null); setAttempt(value => value + 1);
           }}>原画を再読み込み</button>}
           <div className="tb-hero-actions">

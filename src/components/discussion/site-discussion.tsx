@@ -60,7 +60,11 @@ function useSitePictures(pathname: string) {
   const [pictures, setPictures] = useState<Picture[]>([]);
   useEffect(() => {
     const page = discussionPageTarget(pathname);
-    if (!page || page === "page:gallery") return;
+    if (!page || page === "page:gallery") {
+      // Don't carry the last page's pictures (and its picture index) here.
+      setPictures((previous) => (previous.length ? [] : previous));
+      return;
+    }
     let frame = 0;
     let revision = 0;
     let live = true;

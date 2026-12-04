@@ -179,6 +179,8 @@ function Login() {
                   name="displayName"
                   autoComplete="nickname"
                   required
+                  // Sent trimmed: spaces alone (full-width included) would register an empty name.
+                  pattern=".*\S.*"
                   maxLength={80}
                   disabled={pending}
                 />

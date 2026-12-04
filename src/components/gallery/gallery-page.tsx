@@ -191,6 +191,7 @@ export function GalleryPage() {
   const [refreshing, setRefreshing] = useState(false);
   const [refreshedAt, setRefreshedAt] = useState("");
   const [justRefreshed, setJustRefreshed] = useState(false);
+  const justRefreshedTimerRef = useRef(0);
   const communityBusyRef = useRef(false);
   const legacyClientRef = useRef<SupabaseClient | null>(null);
   const communityConfigRef = useRef<CommunityGalleryConfig | null>(null);
@@ -831,6 +832,7 @@ export function GalleryPage() {
   useEffect(
     () => () => {
       finishReturnRef.current?.();
+      window.clearTimeout(justRefreshedTimerRef.current);
     },
     [],
   );
@@ -896,7 +898,9 @@ export function GalleryPage() {
       setRefreshedAt(ok ? `${time} 更新` : "更新できませんでした");
       if (ok) {
         setJustRefreshed(true);
-        window.setTimeout(() => setJustRefreshed(false), 2400);
+        // A newer refresh keeps its full confirmation time.
+        window.clearTimeout(justRefreshedTimerRef.current);
+        justRefreshedTimerRef.current = window.setTimeout(() => setJustRefreshed(false), 2400);
       }
     } finally {
       setRefreshing(false);

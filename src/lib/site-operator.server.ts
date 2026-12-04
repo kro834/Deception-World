@@ -174,7 +174,7 @@ export async function redeemOperatorEnrollment(
   if (request.headers.get("origin") !== origin || (fetchSite && fetchSite !== "same-origin")) {
     return enrollmentResponse(403);
   }
-  if (request.headers.get("content-type")?.split(";")[0]?.trim() !== "text/plain") {
+  if (request.headers.get("content-type")?.split(";")[0]?.trim().toLowerCase() !== "text/plain") {
     return enrollmentResponse(415);
   }
 

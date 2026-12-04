@@ -464,7 +464,12 @@ export function SagaCinema() {
                       ＋
                     </span>
                   </button>
-                  <div className="poster-caption" aria-live="polite" aria-atomic="true">
+                  {/* Automatic changes stay silent; a reader's own choice is announced. */}
+                  <div
+                    className="poster-caption"
+                    aria-live={automatic ? "off" : "polite"}
+                    aria-atomic="true"
+                  >
                     <span id="hero-chapter">{hero.part}</span>
                     <span id="hero-title">{hero.title}</span>
                   </div>

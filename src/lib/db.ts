@@ -301,9 +301,11 @@ const globalBoot = globalThis as typeof globalThis & {
   __pgBootstrapPromise__?: Promise<void>;
 };
 if (typeof window === "undefined" && dbSource === "pglite") {
+  // Nothing awaits this eager kick: log the failure without rethrowing, or the
+  // rejected promise crashes the process as an unhandled rejection. getSql()
+  // does not memoize failures, so the next request retries and reports it.
   globalBoot.__pgBootstrapPromise__ ??= ensureDbReady().catch((err) => {
     globalBoot.__pgBootstrapPromise__ = undefined;
     console.error("[db] PGLite bootstrap failed:", err);
-    throw err;
   });
 }

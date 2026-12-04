@@ -126,6 +126,14 @@ test("operator enrollment only accepts one signed-in member and leaves a permane
       403,
     );
     assert.equal((await redeem(first.cookie, "wrong-code")).status, 403);
+    // A media type is case-insensitive: only a body that is not plain text is 415.
+    const mixedCase = { headers: { "content-type": "Text/Plain; charset=UTF-8" } };
+    assert.equal((await redeem(first.cookie, "wrong-code", mixedCase)).status, 403);
+    assert.equal(
+      (await redeem(first.cookie, code, { headers: { "content-type": "application/json" } }))
+        .status,
+      415,
+    );
     assert.equal(
       (await redeem(first.cookie, JSON.stringify({ code, userId: second.id }))).status,
       403,

@@ -683,6 +683,8 @@ export function CommandDeck({ onReplay }: { onReplay?: () => void }) {
     swipe.current = null;
     if (!event.isPrimary || (event.pointerType !== "touch" && event.pointerType !== "pen")) return;
     if (!(event.target as Element).closest(".artwork-stage__aperture")) return;
+    // Pinch-zoomed by the reader: a one-finger move pans, it does not turn the art.
+    if ((window.visualViewport?.scale ?? 1) > 1.01) return;
     swipe.current = { pointerId: event.pointerId, x: event.clientX, y: event.clientY };
   };
   const finishArtSwipe = (event: PointerEvent<HTMLDivElement>) => {
