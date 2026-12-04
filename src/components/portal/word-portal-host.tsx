@@ -28,6 +28,10 @@ import {
   getWordPortalReturn,
   setWordPortalReturn,
   subscribeWordPortalReturn,
+  WORD_PORTAL_ARCHIVE_FRAME,
+  WORD_PORTAL_FRAME_AVOID_REQUEST,
+  wordPortalArchiveLift,
+  wordPortalFrameReport,
   wordPortalHistoryIndex,
   wordPortalOverWords,
   wordPortalReturnFrom,
@@ -212,6 +216,8 @@ function WordPortalReturn({
   const [overWords, setOverWords] = useState(false);
   /** undefined until measured (nothing is drawn before), null for the corner. */
   const [seat, setSeat] = useState<WordPortalSeat | null | undefined>(undefined);
+  /** In the form archive's corner: how far it rises off the frame's controls. */
+  const [lift, setLift] = useState(0);
   const ring = useRef<HTMLButtonElement>(null);
   useEffect(() => {
     if (!shown) {
@@ -278,6 +284,50 @@ function WordPortalReturn({
     observer.observe(parent, { childList: true });
     return () => observer.disconnect();
   }, [shown, seat]);
+  // In the form archive's corner the ring rests over the frame, which reports
+  // where its titles and controls are (the message the zeus button reads).
+  // It keeps off them and off the page's controls: on each report (asked for
+  // once here, and again on a resize), never per frame, never under a press.
+  useEffect(() => {
+    const el = shown && seat === null ? ring.current : null;
+    const page = el?.ownerDocument.querySelector<HTMLElement>("main.form-archive-page");
+    if (!el || !page) {
+      setLift(0);
+      return;
+    }
+    const frameNow = () => document.querySelector<HTMLIFrameElement>(WORD_PORTAL_ARCHIVE_FRAME);
+    const onReport = (event: MessageEvent) => {
+      const frame = frameNow();
+      if (!frame || !event.source || event.source !== frame.contentWindow) return;
+      const reported = wordPortalFrameReport(event.data);
+      if (!reported || el.matches(":active")) return;
+      const next = Math.round(wordPortalArchiveLift(el, frame, reported));
+      setLift((now) => (Math.abs(now - next) < 2 ? now : next));
+      // The frame's words moved under it (or the frame arrived): read again.
+      setOverWords(wordPortalOverWords(el));
+    };
+    const ask = () =>
+      frameNow()?.contentWindow?.postMessage({ type: WORD_PORTAL_FRAME_AVOID_REQUEST }, "*");
+    window.addEventListener("message", onReport);
+    window.addEventListener("resize", ask, { passive: true });
+    ask();
+    return () => {
+      window.removeEventListener("message", onReport);
+      window.removeEventListener("resize", ask);
+    };
+  }, [shown, seat]);
+  // A move between places is the ring's own entrance at the new one, as when
+  // it takes another seat (transform and opacity; none under reduced motion
+  // or the economy tier, where it moves at once). Not over one still playing.
+  const placed = useRef(lift);
+  useLayoutEffect(() => {
+    if (placed.current === lift) return;
+    placed.current = lift;
+    const pop = ring.current
+      ?.getAnimations()
+      .find((animation) => (animation as CSSAnimation).animationName === "ring-pop-in");
+    if (pop && pop.playState === "finished") pop.play();
+  }, [lift]);
   // In the corner the ring can rest over the record's words: it dims there, as
   // the zeus button does (owner 2026-11-26). Read at rest only: when it takes
   // the corner (or steps above a dock) and again once the record has settled
@@ -333,7 +383,7 @@ function WordPortalReturn({
       window.removeEventListener("scrollend", ended);
       document.removeEventListener("toggle", folded, true);
     };
-  }, [shown, seat, stacked]);
+  }, [shown, seat, stacked, lift]);
   if (!shown || seat === undefined) return null;
   const use = (event: MouseEvent<HTMLButtonElement>) => onUse(shown, event.detail === 0);
   const button = (
@@ -348,7 +398,9 @@ function WordPortalReturn({
               top: seat.top,
               ...(seat.size ? { width: seat.size, height: seat.size } : {}),
             }
-          : undefined
+          : lift
+            ? { translate: `0 ${-lift}px` }
+            : undefined
       }
       aria-label={`${shown.label}へ戻る`}
       data-press-skip=""

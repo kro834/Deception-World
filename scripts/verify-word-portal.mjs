@@ -2487,6 +2487,197 @@ async function phaseF() {
     assert.ok(now && Math.abs(now.y - recorded) <= 4, `back on the sentence: ${now?.y} vs ${recorded}`);
   });
   await context.close();
+  // Below about 386 px the archive's toolbar has no room for the ring
+  // (integration review 2026-12-04, finding 1): it keeps to the corner over the
+  // frame, dimmed, and off what the frame reports (its titles and control
+  // labels) and off the page's controls; the archive's own 「フォームを選択」
+  // takes a tap at its left end, brought to the corner where the ring sat.
+  for (const [w, h] of [
+    [375, 812],
+    [320, 640],
+  ]) {
+    await check(`F3 ${w}×${h}: the corner ring on the archive dims, keeps off its controls, and leads back`, async () => {
+      const narrow = await phoneContext(w, h);
+      await narrow.addInitScript(() => {
+        window.__wpFrameReports = [];
+        window.addEventListener("message", (event) => {
+          if (event.data?.type === "deception-world:frame-avoid") window.__wpFrameReports.push(event.data);
+        });
+      });
+      try {
+        const p = await narrow.newPage();
+        watch(p, `F3 ${w}`);
+        const t = await touchDriver(narrow, p);
+        const tap = async (x, y) => {
+          await t.start(x, y);
+          await p.waitForTimeout(50);
+          await t.end();
+        };
+        await p.goto(`${base}/world#episode-notes`);
+        await ready(p);
+        const term = p.locator('#wa-episode-03 a.wp-term[data-wp-term="form:saga-vinculum"]').first();
+        const r = await place(p, term, { fraction: 0.5 });
+        await tap(r.x + r.width / 2, r.y + r.height / 2);
+        await p.waitForURL((url) => url.pathname === "/form-archive" && url.searchParams.get("form") === "vinculum", {
+          timeout: 20000,
+        });
+        await p.waitForFunction(
+          () =>
+            document.querySelector("#archive-switcher")?.getAttribute("aria-busy") === "false" &&
+            document.querySelector("iframe")?.dataset.archiveKind === "saga",
+          null,
+          { timeout: 30000 },
+        );
+        const frameEl = p.locator('iframe[data-archive-kind="saga"]');
+        const frame = await (await frameEl.elementHandle()).contentFrame();
+        await frame.waitForFunction(() => document.querySelector('[data-controller-ready="true"], .v6s-ready'), null, {
+          timeout: 30000,
+        });
+        await p.locator(".wp-return").waitFor({ state: "visible", timeout: 10000 });
+        await p.waitForTimeout(2500);
+        /** Where the ring rests against the frame's last report and the page's controls. */
+        const rests = (label) =>
+          p.evaluate((label) => {
+            const ring = document.querySelector(".wp-return");
+            const b = ring.getBoundingClientRect();
+            const f = document.querySelector("main.form-archive-page > iframe");
+            const fr = f.getBoundingClientRect();
+            const fx = fr.left + f.clientLeft;
+            const fy = fr.top + f.clientTop;
+            const meets = (q) => q.left < b.right && q.right > b.left && q.top < b.bottom && q.bottom > b.top;
+            const last = window.__wpFrameReports.at(-1);
+            const reported = [...(last?.words ?? []), ...(last?.controls ?? [])]
+              .map(([left, top, right, bottom]) => ({
+                left: Math.max(fx, left + fx),
+                top: Math.max(fy, top + fy),
+                right: Math.min(fx + f.clientWidth, right + fx),
+                bottom: Math.min(fy + f.clientHeight, bottom + fy),
+              }))
+              .filter((q) => q.right > q.left && q.bottom > q.top && meets(q))
+              .map((q) => [q.left, q.top, q.right, q.bottom].map(Math.round).join(","));
+            const controls = [];
+            for (const el of document.querySelectorAll(
+              "button, a[href], input, select, textarea, summary, [role='button'], [role='tab']",
+            )) {
+              if (el === ring || ring.contains(el)) continue;
+              const q = el.getBoundingClientRect();
+              if (!q.width || !q.height || !meets(q)) continue;
+              const hit = document
+                .elementsFromPoint((q.left + q.right) / 2, (q.top + q.bottom) / 2)
+                .find((e) => e !== ring && !ring.contains(e));
+              if (hit && (hit === el || el.contains(hit))) controls.push(el.className || el.tagName);
+            }
+            return {
+              label,
+              cls: ring.className,
+              box: [b.left, b.top, b.right, b.bottom].map(Math.round),
+              reports: window.__wpFrameReports.length,
+              reported,
+              controls,
+              over: ring.dataset.overText ?? null,
+              opacity: Number(getComputedStyle(ring).opacity),
+            };
+          }, label);
+        const assertRests = (where) => {
+          assert.ok(where.reports > 0, `${where.label}: the frame never reported`);
+          assert.equal(where.cls, "wp-return", `${where.label}: the ring left the corner (${where.cls})`);
+          assert.deepEqual(where.reported, [], `${where.label}: the ring rests on the frame's reported boxes`);
+          assert.deepEqual(where.controls, [], `${where.label}: the ring covers a page control`);
+          assert.equal(where.over, "true", `${where.label}: over the frame the ring is not marked`);
+          assert.ok(Math.abs(where.opacity - 0.58) < 0.02, `${where.label}: dimmed to ${where.opacity}`);
+          assert.ok(where.box[1] >= 64 && where.box[3] <= h, `${where.label}: ring at ${where.box}`);
+        };
+        const arrived = await rests(`F3 ${w} arrived`);
+        console.log(`F3 ${w}×${h} arrived: ring ${arrived.box} (${arrived.reports} reports)`);
+        assertRests(arrived);
+        // On arrival it meets no control drawn in the frame either.
+        const box = await p.locator(".wp-return").boundingBox();
+        const fb = await frameEl.boundingBox();
+        const inFrame = await frame.evaluate(
+          ({ b, f }) => {
+            const hits = [];
+            for (const el of document.querySelectorAll(
+              "button, a[href], input, select, [role='button'], [role='tab'], .archive-discussion-mark",
+            )) {
+              const q = el.getBoundingClientRect();
+              // Kept for screen readers only (a 1 px box): not a place to press.
+              if (q.width < 2 || q.height < 2) continue;
+              const left = q.left + f.x;
+              const top = q.top + f.y;
+              if (left < b.x + b.width && left + q.width > b.x && top < b.y + b.height && top + q.height > b.y)
+                hits.push(el.className || el.tagName);
+            }
+            return hits;
+          },
+          { b: box, f: fb },
+        );
+        assert.deepEqual(inFrame, [], `F3 ${w}: the ring covers an archive control in the frame: ${inFrame.join(", ")}`);
+        await shot(p, `${w}-arrived-form`);
+        // 「フォームを選択」 brought to the corner's height, where the ring sat.
+        const select = (f) =>
+          f.evaluate(() => {
+            const el = [...document.querySelectorAll("a.hero-action")].find((a) => /フォームを選択/.test(a.textContent));
+            const q = el.getBoundingClientRect();
+            return [q.left, q.top, q.right, q.bottom];
+          });
+        const toCorner = async (f, fe) => {
+          const fbox = await fe.boundingBox();
+          const before = await select(f);
+          await f.evaluate((dy) => {
+            document.scrollingElement.scrollTop = Math.max(0, document.scrollingElement.scrollTop + dy);
+          }, (before[1] + before[3]) / 2 + fbox.y - (h - 44));
+          await p.waitForTimeout(1500);
+          const button = await select(f);
+          return [button[0] + fbox.x + 14, (button[1] + button[3]) / 2 + fbox.y];
+        };
+        const leftEnd = await toCorner(frame, frameEl);
+        const cornered = await rests(`F3 ${w} with 「フォームを選択」 at the corner`);
+        console.log(`F3 ${w}×${h} 「フォームを選択」 at the corner: ring ${cornered.box}`);
+        assertRests(cornered);
+        const meets = await p.evaluate(([x, y]) => document.elementFromPoint(x, y)?.id ?? null, leftEnd);
+        assert.equal(meets, "form-archive-frame", `F3 ${w}: a tap at 「フォームを選択」's left end meets ${meets}`);
+        await shot(p, `${w}-archive-select-at-corner`);
+        // The ring leads back to the sentence. (Taken before any navigation
+        // inside the frame: a fragment link there is a history entry of its own,
+        // which the ring's history step does not count; see FIX-integration.md.)
+        const ringBox = await p.locator(".wp-return").boundingBox();
+        await tap(ringBox.x + ringBox.width / 2, ringBox.y + ringBox.height / 2);
+        await p.waitForURL((url) => url.pathname === "/world", { timeout: 15000 });
+        await ready(p);
+        await p.waitForTimeout(1500);
+        const now = await term.boundingBox();
+        assert.ok(now && Math.abs(now.y - r.y) <= 4, `F3 ${w}: back on the sentence: ${now?.y} vs ${r.y}`);
+        // Again, and a tap at 「フォームを選択」's left end opens the form selector.
+        await tap(now.x + now.width / 2, now.y + now.height / 2);
+        await p.waitForURL((url) => url.pathname === "/form-archive", { timeout: 20000 });
+        await p.waitForFunction(() => document.querySelector("iframe")?.dataset.archiveKind === "saga", null, {
+          timeout: 30000,
+        });
+        const frameEl2 = p.locator('iframe[data-archive-kind="saga"]');
+        const frame2 = await (await frameEl2.elementHandle()).contentFrame();
+        await frame2.waitForFunction(() => document.querySelector('[data-controller-ready="true"], .v6s-ready'), null, {
+          timeout: 30000,
+        });
+        await p.locator(".wp-return").waitFor({ state: "visible", timeout: 10000 });
+        await p.waitForTimeout(2500);
+        const leftEnd2 = await toCorner(frame2, frameEl2);
+        assertRests(await rests(`F3 ${w} again, 「フォームを選択」 at the corner`));
+        await tap(...leftEnd2);
+        await p.waitForTimeout(1500);
+        const opened = await frame2.evaluate(() => ({
+          hash: location.hash,
+          top: document.getElementById("form-selector")?.getBoundingClientRect().top ?? null,
+        }));
+        assert.equal(new URL(p.url()).pathname, "/form-archive", `F3 ${w}: the tap on 「フォームを選択」 left the archive`);
+        assert.ok(
+          opened.hash === "#form-selector" && opened.top !== null && opened.top < 160,
+          `F3 ${w}: 「フォームを選択」 did not open the form selector (${JSON.stringify(opened)})`,
+        );
+      } finally {
+        await narrow.close();
+      }
+    });
+  }
 }
 
 // ---------------------------------------------------------------- G: density

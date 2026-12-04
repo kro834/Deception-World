@@ -309,9 +309,13 @@ export function wordPortalSeat(): WordPortalSeat | null {
 export const WORD_PORTAL_PROSE_SELECTOR =
   ".dw-prose, [data-prose], p, li, dd, q, blockquote, figcaption";
 
+/** The form archive's sandboxed frame (src/routes/form-archive.tsx). */
+export const WORD_PORTAL_ARCHIVE_FRAME = "main.form-archive-page > iframe";
+
 /**
  * True where the ring rests over body text: a few hit tests inside its box,
- * then the glyphs of the prose found under them. One read, for a ring at rest.
+ * then the glyphs of the prose found under them; over the archive's frame,
+ * always. One read, for a ring at rest.
  */
 export function wordPortalOverWords(ring: HTMLElement): boolean {
   if (typeof document.elementsFromPoint !== "function") return false;
@@ -340,6 +344,9 @@ export function wordPortalOverWords(ring: HTMLElement): boolean {
     if (x < 0 || y < 0 || x > window.innerWidth || y > window.innerHeight) continue;
     for (const element of document.elementsFromPoint(x, y)) {
       if (element === ring || ring.contains(element)) continue;
+      // The archive's frame: its words cannot be read from here, and it
+      // fills the screen under the corner, so it counts as words.
+      if (element.matches(WORD_PORTAL_ARCHIVE_FRAME)) return true;
       const prose = element.closest(WORD_PORTAL_PROSE_SELECTOR);
       if (!prose || seen.has(prose)) continue;
       seen.add(prose);
@@ -355,4 +362,125 @@ export function wordPortalOverWords(ring: HTMLElement): boolean {
     }
   }
   return false;
+}
+
+// ---- the ring in the corner of the form archive ----
+/* Below about 386 px the archive's toolbar has no room for the ring
+   (archiveSeat), so it keeps to the corner, over the frame. The frame cannot
+   be read from here, but it reports where its titles, control labels and
+   fixed controls are (public/archive-zeus-bridge.js, the message the zeus
+   button reads: zeus-button.tsx readFrameBoxes and readFrameAvoid, whose
+   checks these mirror; that module is the button's own chunk). The ring keeps
+   off them, and off the page's own controls: where the corner meets one, it
+   rests at the lowest clear spot above it along the same edge, never above
+   the archive's toolbar. */
+export const WORD_PORTAL_FRAME_AVOID = "deception-world:frame-avoid";
+export const WORD_PORTAL_FRAME_AVOID_REQUEST = "deception-world:frame-avoid-request";
+const FRAME_AVOID_MAX = 480;
+
+export type WordPortalBox = { left: number; top: number; right: number; bottom: number };
+
+/** A frame's report as boxes in its viewport (words and controls alike), or
+ * null when the message is not one. Validated and capped as the button does. */
+export function wordPortalFrameReport(data: unknown): WordPortalBox[] | null {
+  const report = data as { type?: unknown; words?: unknown; controls?: unknown } | null;
+  if (!report || typeof report !== "object" || report.type !== WORD_PORTAL_FRAME_AVOID) return null;
+  const boxes: WordPortalBox[] = [];
+  for (const list of [report.words, report.controls]) {
+    if (!Array.isArray(list)) continue;
+    for (const item of list.slice(0, FRAME_AVOID_MAX)) {
+      if (!Array.isArray(item) || item.length !== 4) continue;
+      const [left, top, right, bottom] = item as unknown[];
+      if (![left, top, right, bottom].every((n) => typeof n === "number" && Number.isFinite(n)))
+        continue;
+      boxes.push({
+        left: left as number,
+        top: top as number,
+        right: right as number,
+        bottom: bottom as number,
+      });
+    }
+  }
+  return boxes;
+}
+
+/**
+ * The lowest top, from `top` up to `floor`, at which a box `width` by
+ * `height` at `left` meets none of `avoid` (each kept `gap` away). Null where
+ * no such spot is clear. Pure: the boxes are already on the page.
+ */
+export function wordPortalLowestClear(
+  left: number,
+  top: number,
+  width: number,
+  height: number,
+  floor: number,
+  avoid: readonly WordPortalBox[],
+  gap = SEAT_GAP,
+): number | null {
+  const right = left + width;
+  const near = avoid.filter((box) => box.left - gap < right && box.right + gap > left);
+  const clear = (at: number) =>
+    !near.some((box) => box.top - gap < at + height && box.bottom + gap > at);
+  // The ring rests either where it is or with its foot just above a box.
+  const spots = [top, ...near.map((box) => box.top - gap - height)]
+    .filter((at) => at <= top && at >= floor)
+    .sort((a, b) => b - a);
+  return spots.find(clear) ?? null;
+}
+
+/** The page's own controls a ring could hide (pressable where they are drawn). */
+const PAGE_CONTROLS =
+  "button, a[href], input, select, textarea, summary, [role='button'], [role='tab']";
+
+/**
+ * How far the corner ring rises on the form archive: 0 where its corner is
+ * clear (or where no spot is), else up to the lowest clear spot above it.
+ * `reported` are the frame's boxes in its own viewport. One read, at rest.
+ */
+export function wordPortalArchiveLift(
+  ring: HTMLElement,
+  frame: HTMLIFrameElement,
+  reported: readonly WordPortalBox[],
+): number {
+  const bar = document.querySelector(".form-archive-page .form-archive-toolbar");
+  if (!bar) return 0;
+  // The corner, as laid out: no lift, no entrance scale.
+  const style = getComputedStyle(ring);
+  const left = Number.parseFloat(style.left);
+  const top = Number.parseFloat(style.top);
+  const width = ring.offsetWidth;
+  const height = ring.offsetHeight;
+  if (![left, top].every(Number.isFinite) || width <= 0 || height <= 0) return 0;
+  const floor = bar.getBoundingClientRect().bottom + SEAT_GAP;
+  // The frame's boxes on the page, through its box and cut to it.
+  const f = frame.getBoundingClientRect();
+  const fx = f.left + frame.clientLeft;
+  const fy = f.top + frame.clientTop;
+  const avoid: WordPortalBox[] = [];
+  for (const box of reported) {
+    const placed = {
+      left: Math.max(fx, box.left + fx),
+      top: Math.max(fy, box.top + fy),
+      right: Math.min(fx + frame.clientWidth, box.right + fx),
+      bottom: Math.min(fy + frame.clientHeight, box.bottom + fy),
+    };
+    if (placed.right > placed.left && placed.bottom > placed.top) avoid.push(placed);
+  }
+  // The page's controls along the ring's edge, where they can be pressed.
+  for (const control of document.querySelectorAll<HTMLElement>(PAGE_CONTROLS)) {
+    if (control === ring || ring.contains(control) || control.closest(".wp-layer")) continue;
+    const r = control.getBoundingClientRect();
+    if (!r.width || !r.height) continue;
+    if (r.left >= left + width + SEAT_GAP || r.right <= left - SEAT_GAP) continue;
+    if (r.bottom <= floor - SEAT_GAP || r.top >= top + height + SEAT_GAP) continue;
+    const x = Math.min(window.innerWidth - 1, Math.max(0, (r.left + r.right) / 2));
+    const y = Math.min(window.innerHeight - 1, Math.max(0, (r.top + r.bottom) / 2));
+    const hit = document
+      .elementsFromPoint(x, y)
+      .find((element) => element !== ring && !ring.contains(element));
+    if (hit && (hit === control || control.contains(hit))) avoid.push(r);
+  }
+  const spot = wordPortalLowestClear(left, top, width, height, floor, avoid);
+  return spot === null ? 0 : top - spot;
 }
