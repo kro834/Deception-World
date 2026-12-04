@@ -74,7 +74,7 @@ test("the block follows 形態段階, is not a chapter, and carries nothing of t
   }
 });
 
-test("each of the two files carries the same card, leading to the block; the sealed form is as it was", () => {
+test("each of the two files carries the same card, leading to the block; サイファー\u3000ラグナロク's record is as it was", () => {
   assert.match(riderPage, /const sQuasar = TELOBOROS_TRIO\.find\(\(entry\) => entry\.id === rider\.id\);/);
   assert.equal((riderPage.match(/<SQuasarCard entry=\{sQuasar\} \/>/g) ?? []).length, 2);
   const card = riderPage.slice(riderPage.indexOf("function SQuasarCard"), riderPage.indexOf("export function RiderPage"));
@@ -83,7 +83,10 @@ test("each of the two files carries the same card, leading to the block; the sea
   assert.match(card, /to="\/rexonance-saga-s-quasar"\s+hash=\{TELOBOROS_TRIO_ID\}\s+assets=\{TELOBOROS_SAGA_ENTER_ASSETS\}/);
   assert.match(card, /<span>特設サイトへ<\/span>/);
   assert.match(card, /loading="lazy"/);
-  assert.match(riderPage, /pill: "ラグナロク",\s+name: "サイファー\u3000ラグナロク",\s+system: "エクスサーガドライバー × ラグナロクコア",/);
+  // Since d435cde9 (the owner's record of 2026-12-04) サイファー\u3000ラグナロク is a form
+  // record, no longer a sealed card. It names the same driver; the card names neither.
+  assert.match(riderPage, /system: "エクスサーガドライバー × ラグナロクコア",\s+name: "サイファー\u3000ラグナロク",\s+pill: "ラグナロク",/);
+  assert.doesNotMatch(card, /ラグナロク|エクスサーガドライバー/);
 });
 
 test("search: the two riders are keywords of the page, and only keywords", () => {
