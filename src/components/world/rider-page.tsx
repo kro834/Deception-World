@@ -22,6 +22,7 @@ import { LiquidPointerGlow } from "./liquid-rail";
 import { resetPickupScroll, settlePickupScroll } from "./pickup-scroll-reset";
 import { scrollDossierPickup } from "./dossier-pickup-keyboard";
 import { DossierTopbar } from "./world-chrome";
+import { noteBackdropPress, pressBeganOnBackdrop } from "@/lib/backdrop-press";
 import type { FormTheme } from "./form-signature-state";
 
 type RiderDossierForm = {
@@ -1983,8 +1984,9 @@ export function RiderPage({ id }: { id: string }) {
             e.preventDefault();
             closeNightmare();
           }}
+          onPointerDown={noteBackdropPress}
           onClick={(e) => {
-            if (e.target === nightmareRef.current) closeNightmare();
+            if (e.target === nightmareRef.current && pressBeganOnBackdrop(e)) closeNightmare();
           }}
         >
           <div className="rider-nightmare-dialog-panel">

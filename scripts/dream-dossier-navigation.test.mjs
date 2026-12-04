@@ -109,6 +109,7 @@ function mountDialog(name, record, keyboard = true) {
     } } }),
     lockDreamViewport: () => { events.push("lock"); return () => events.push("unlock"); },
     settlePickupScroll: () => () => events.push("stop-settling"),
+    noteBackdropPress: () => {}, pressBeganOnBackdrop: () => false,
     document: { activeElement: trigger }, HTMLElement: Element,
     window: { requestAnimationFrame: (callback) => frames.push(callback) },
     LiquidPointerGlow: () => {}, DossierContent: () => {}, DolminenceContent: () => {},

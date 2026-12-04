@@ -31,6 +31,7 @@ import {
   type SpecRow,
 } from "./final-stage-data";
 import { RoyalExhibitLoader } from "./royal-exhibit-loader";
+import { noteBackdropPress, pressBeganOnBackdrop } from "@/lib/backdrop-press";
 import { SagaChapterToggle } from "@/components/special/saga-chapter-header";
 
 const LOGO = "/final-stage-logo.webp";
@@ -278,8 +279,9 @@ function RiderPickup({
           event.preventDefault();
           close();
         }}
+        onPointerDown={noteBackdropPress}
         onClick={(event) => {
-          if (event.target === dlg.current) close();
+          if (event.target === dlg.current && pressBeganOnBackdrop(event)) close();
         }}
       >
         {/* The platform doors the record opens through

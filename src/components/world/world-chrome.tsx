@@ -53,6 +53,7 @@ import { RenderQualityControl } from "./render-quality-control";
 import { ButtonStyleToggle } from "@/components/button-style-toggle";
 import { CinemaLink } from "./external-cinema-link";
 import { ScreeningEndedBadge } from "@/components/screening-ended";
+import { noteBackdropPress, pressBeganOnBackdrop } from "@/lib/backdrop-press";
 import {
   claimSideMenuEarlyInput,
   isSideMenuEarlyInputValid,
@@ -1297,7 +1298,9 @@ export function SideMenuLayer({
   };
 
   const onAnnouncementBackdrop = (event: MouseEvent<HTMLDialogElement>) => {
-    if (event.target === event.currentTarget) closeAnnouncement(false);
+    if (event.target === event.currentTarget && pressBeganOnBackdrop(event)) {
+      closeAnnouncement(false);
+    }
   };
 
   // Swipe right to close (SIDE_MENU_SWIPE_*). Only the finger moves the
@@ -2164,6 +2167,7 @@ export function SideMenuLayer({
         className="site-announcement-dialog"
         aria-labelledby="site-announcement-hub-title"
         tabIndex={-1}
+        onPointerDown={noteBackdropPress}
         onClick={onAnnouncementBackdrop}
         onCancel={(event) => {
           event.preventDefault();

@@ -1,5 +1,3 @@
-    return () => {
-      if (frame) cancelAnimationFrame(frame);
       window.clearTimeout(settleTimer);
       grid.removeEventListener("touchstart", startTouch);
       grid.removeEventListener("touchend", endTouch);
@@ -546,3 +544,6 @@
                 <output
                   aria-label="表示中のポスター"
                   aria-live={locked || posterControlsFocused ? "polite" : "off"}
+                  aria-atomic="true"
+                  aria-busy={shuffling || posterResetting}
+                >
