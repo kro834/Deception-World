@@ -455,7 +455,11 @@ export async function postCommunityGalleryImage(
         upsert: false,
       }),
     new Promise<{ error: Error }>((resolve) => {
-      stalled = globalThis.setTimeout(() => resolve({ error: new Error("stalled") }), 120_000);
+      // 120 s plus the time the file needs at about 256 kbit/s (32 bytes per ms).
+      stalled = globalThis.setTimeout(
+        () => resolve({ error: new Error("stalled") }),
+        120_000 + file.size / 32,
+      );
     }),
   ]).finally(() => globalThis.clearTimeout(stalled));
   if (error) throw new Error("画像の送信に失敗しました。接続を確認してお試しください。");

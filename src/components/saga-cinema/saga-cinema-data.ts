@@ -60,16 +60,14 @@ export function readCinemaViewHash(hash: string) {
 
 // A stalled request neither loads nor errors; without a deadline the hero
 // rotation would wait on it for good with no notice.
-const POSTER_DEADLINE_MS = 10000;
+const POSTER_DEADLINE_MS = 20000;
 
 export async function loadCinemaPoster(index: number) {
   const image = new Image();
   let timer: ReturnType<typeof setTimeout> | undefined;
   const deadline = new Promise<never>((_, reject) => {
-    timer = setTimeout(() => {
-      image.src = "";
-      reject(new Error("Poster unavailable"));
-    }, POSTER_DEADLINE_MS);
+    // The download goes on into the cache, so the next try can still use it.
+    timer = setTimeout(() => reject(new Error("Poster unavailable")), POSTER_DEADLINE_MS);
   });
   try {
     if (typeof image.decode === "function") {

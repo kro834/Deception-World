@@ -19,11 +19,14 @@ function QuickSearchUnavailable({ open, onClose }: { open: boolean; onClose: () 
   }, [open, onClose]);
   return <></>;
 }
-const loadQuickSearch = () =>
-  importQuickSearch().catch(() => ({ default: QuickSearchUnavailable }));
+const loadQuickSearch = (): ReturnType<typeof importQuickSearch> =>
+  importQuickSearch().catch(() => {
+    QuickSearchDialog = lazy(loadQuickSearch); // the next open tries again
+    return { default: QuickSearchUnavailable as never };
+  });
 
 // The overlay and its index load on first use, never with a route.
-const QuickSearchDialog = lazy(loadQuickSearch);
+let QuickSearchDialog = lazy(loadQuickSearch);
 
 export function QuickSearchHost() {
   const pathname = useRouterState({ select: (state) => state.location.pathname });
