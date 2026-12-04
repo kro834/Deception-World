@@ -34,7 +34,7 @@ const areaStems = {
   library: /^(?:library|inquiry|record|stage-library)(?:[./-]|$)/,
   zeus: /^(?:zeus|manager-zeus)(?:[./-]|$)/,
   forms:
-    /^(?:form-signature|form-pickup|form-slider|over-zeztz|kemonohen|explom|transformation-lab)(?:[./-]|$)/,
+    /^(?:form-signature|form-pickup|form-slider|over-zeztz|kemonohen|explom|transformation-lab|ex-saga-driver)(?:[./-]|$)/,
   shared:
     /^(?:chunk-retry|asset-loader|auto-sized-image|viewport|rendering-profile|device-profile|liquid|glass|frosted-controls|future-interface|button-style|content-protection|press-feedback|visual-paint|scroll-playhead|startup|site-fonts|site-page-registry|font-subsets|preview-host-bridge|route-css-delivery)(?:[./-]|$)/,
   delivery:

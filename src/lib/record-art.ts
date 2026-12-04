@@ -200,6 +200,12 @@ const PAGES: Record<string, Picture & { edition: RecordEdition; code: string }> 
     edition: "world",
     code: "S-QUASAR",
   },
+  "/ex-saga-driver": {
+    src: "/ex-saga-driver-20261204/menu-thumb.webp",
+    pos: "50% 50%",
+    edition: "rexonance",
+    code: "EX-SD11",
+  },
 };
 
 export function editionOf(path: string): RecordEdition {

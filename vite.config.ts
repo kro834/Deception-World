@@ -278,6 +278,9 @@ export default defineConfig(({ command }) => ({
               "/teloboros-skin-20261204/**": {
                 headers: { "cache-control": "public, max-age=31536000, immutable" },
               },
+              "/ex-saga-driver-20261204/**": {
+                headers: { "cache-control": "public, max-age=31536000, immutable" },
+              },
               "/rexonance-suit-20261016/**": {
                 headers: { "cache-control": "public, max-age=31536000, immutable" },
               },

@@ -17,6 +17,7 @@ export function placeLabel(document: SearchDocument): string {
   if (to === "/meta-unitas-saga") return "META UNITAS SAGA";
   if (to === "/rexonance-saga-s-quasar") return "REXONANCE SAGA S-QUASAR";
   if (to === "/rexonance-saga") return "REXONANCE SAGA";
+  if (to === "/ex-saga-driver") return "EX-SAGA DRIVER";
   if (to === "/gallery") return "GALLERY";
   return "";
 }

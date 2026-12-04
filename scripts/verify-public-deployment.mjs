@@ -36,6 +36,7 @@ export async function vercelCurlFetch(url, init = {}) {
 }
 
 export const PUBLIC_SMOKE_ROUTES = [
+  "/ex-saga-driver",
   "/transformation-lab",
   "/world-map",
   "/",

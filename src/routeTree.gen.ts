@@ -13,6 +13,7 @@ import { Route as IndexRouteImport } from './routes/index'
 import { Route as CharactersRouteImport } from './routes/characters'
 import { Route as DownloadRouteImport } from './routes/download'
 import { Route as DreamChapterRouteImport } from './routes/dream-chapter'
+import { Route as ExSagaDriverRouteImport } from './routes/ex-saga-driver'
 import { Route as ExhibitionRouteImport } from './routes/exhibition'
 import { Route as ExtremeSagaRouteImport } from './routes/extreme-saga'
 import { Route as FarFromSagaRouteImport } from './routes/far-from-saga'
@@ -81,6 +82,11 @@ const DownloadRoute = DownloadRouteImport.update({
 const DreamChapterRoute = DreamChapterRouteImport.update({
   id: '/dream-chapter',
   path: '/dream-chapter',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ExSagaDriverRoute = ExSagaDriverRouteImport.update({
+  id: '/ex-saga-driver',
+  path: '/ex-saga-driver',
   getParentRoute: () => rootRouteImport,
 } as any)
 const ExhibitionRoute = ExhibitionRouteImport.update({
@@ -335,6 +341,7 @@ export interface FileRoutesByFullPath {
   '/characters': typeof CharactersRouteWithChildren
   '/download': typeof DownloadRoute
   '/dream-chapter': typeof DreamChapterRoute
+  '/ex-saga-driver': typeof ExSagaDriverRoute
   '/exhibition': typeof ExhibitionRoute
   '/extreme-saga': typeof ExtremeSagaRoute
   '/far-from-saga': typeof FarFromSagaRoute
@@ -389,6 +396,7 @@ export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/download': typeof DownloadRoute
   '/dream-chapter': typeof DreamChapterRoute
+  '/ex-saga-driver': typeof ExSagaDriverRoute
   '/exhibition': typeof ExhibitionRoute
   '/extreme-saga': typeof ExtremeSagaRoute
   '/far-from-saga': typeof FarFromSagaRoute
@@ -443,6 +451,7 @@ export interface FileRoutesById {
   '/characters': typeof CharactersRouteWithChildren
   '/download': typeof DownloadRoute
   '/dream-chapter': typeof DreamChapterRoute
+  '/ex-saga-driver': typeof ExSagaDriverRoute
   '/exhibition': typeof ExhibitionRoute
   '/extreme-saga': typeof ExtremeSagaRoute
   '/far-from-saga': typeof FarFromSagaRoute
@@ -500,6 +509,7 @@ export interface FileRouteTypes {
     | '/characters'
     | '/download'
     | '/dream-chapter'
+    | '/ex-saga-driver'
     | '/exhibition'
     | '/extreme-saga'
     | '/far-from-saga'
@@ -554,6 +564,7 @@ export interface FileRouteTypes {
     | '/'
     | '/download'
     | '/dream-chapter'
+    | '/ex-saga-driver'
     | '/exhibition'
     | '/extreme-saga'
     | '/far-from-saga'
@@ -607,6 +618,7 @@ export interface FileRouteTypes {
     | '/characters'
     | '/download'
     | '/dream-chapter'
+    | '/ex-saga-driver'
     | '/exhibition'
     | '/extreme-saga'
     | '/far-from-saga'
@@ -663,6 +675,7 @@ export interface RootRouteChildren {
   CharactersRoute: typeof CharactersRouteWithChildren
   DownloadRoute: typeof DownloadRoute
   DreamChapterRoute: typeof DreamChapterRoute
+  ExSagaDriverRoute: typeof ExSagaDriverRoute
   ExhibitionRoute: typeof ExhibitionRoute
   ExtremeSagaRoute: typeof ExtremeSagaRoute
   FarFromSagaRoute: typeof FarFromSagaRoute
@@ -726,6 +739,13 @@ declare module '@tanstack/react-router' {
       path: '/dream-chapter'
       fullPath: '/dream-chapter'
       preLoaderRoute: typeof DreamChapterRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/ex-saga-driver': {
+      id: '/ex-saga-driver'
+      path: '/ex-saga-driver'
+      fullPath: '/ex-saga-driver'
+      preLoaderRoute: typeof ExSagaDriverRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/exhibition': {
@@ -1159,6 +1179,7 @@ const rootRouteChildren: RootRouteChildren = {
   CharactersRoute: CharactersRouteWithChildren,
   DownloadRoute: DownloadRoute,
   DreamChapterRoute: DreamChapterRoute,
+  ExSagaDriverRoute: ExSagaDriverRoute,
   ExhibitionRoute: ExhibitionRoute,
   ExtremeSagaRoute: ExtremeSagaRoute,
   FarFromSagaRoute: FarFromSagaRoute,

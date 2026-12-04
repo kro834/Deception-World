@@ -1620,6 +1620,27 @@ export function SideMenuLayer({
             </GuardedLink>
             <GuardedLink
               className="command-atlas-record"
+              to="/ex-saga-driver"
+              assets={[]}
+              beforeNavigate={close}
+              aria-current={pathname === "/ex-saga-driver" ? "page" : undefined}
+            >
+              {isOpen ? (
+                <img
+                  src="/ex-saga-driver-20261204/menu-thumb.webp"
+                  alt=""
+                  loading="lazy"
+                  decoding="async"
+                />
+              ) : null}
+              <span>
+                エクスサーガ
+                <wbr />
+                ドライバー
+              </span>
+            </GuardedLink>
+            <GuardedLink
+              className="command-atlas-record"
               to="/world-map"
               assets={[]}
               beforeNavigate={close}

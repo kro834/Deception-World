@@ -20,6 +20,23 @@ export const SITE_PAGE_ENTRIES: readonly SitePageEntry[] = [
     aliases: ["変身ラボ", "研究室", "逆再生", "部位", "工程", "transformation lab"],
   },
   {
+    id: "ex-saga-driver",
+    title: "エクスサーガドライバー",
+    path: "/ex-saga-driver",
+    searchHash: "top",
+    description:
+      "素の展開状態・デュアルエクスコア装填・レクソナンスコア自己共鳴までの三段階機構とSA-GA OS 5.5仕様を収めた特設記録。",
+    aliases: [
+      "ex-saga driver",
+      "ex saga driver",
+      "ex-sd11",
+      "エクスサーガ・ドライバー",
+      "デュアルエクスコア",
+      "レクソナンスコア",
+      "変身ベルト",
+    ],
+  },
+  {
     id: "world-map",
     title: "世界関係図",
     path: "/world-map",

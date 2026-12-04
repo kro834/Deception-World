@@ -186,6 +186,7 @@ test("every destination is an existing public route with its actual heading anch
   const routeComponents = {
     "/world-map": read("src/components/world-map/world-map.tsx"),
     "/transformation-lab": read("src/components/transformation-lab/transformation-lab.tsx"),
+    "/ex-saga-driver": read("src/components/ex-saga-driver/ex-saga-driver.tsx"),
     "/world": worldPage,
     "/dream-chapter": dreamPage,
     "/extreme-saga": read("src/components/extreme-saga/extreme-saga.tsx"),

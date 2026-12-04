@@ -22,6 +22,7 @@ const pages = {
   "/search": "page:search",
   "/form-archive": "page:form-archive",
   "/transformation-lab": "page:transformation-lab",
+  "/ex-saga-driver": "page:ex-saga-driver",
   "/saga-cinema": "page:saga-cinema",
   "/extreme-saga": "page:extreme-saga",
   "/far-from-saga": "page:far-from-saga",
