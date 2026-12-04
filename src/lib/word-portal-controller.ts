@@ -577,7 +577,7 @@ export function createWordPortalController(
     last = 0;
     window.clearTimeout(fadeTimer);
     fadeTimer = 0;
-    layer.classList.remove("is-leaving");
+    layer.classList.remove("is-leaving", "is-going");
     removeOpenListeners();
     cancelLeave();
     if (unsubscribeResolved) unsubscribeResolved();
@@ -611,8 +611,11 @@ export function createWordPortalController(
     let settled = false;
     const to = opts.pathOf(next);
     // A jump within this page has no route cover: the window gives way to the
-    // entry it showed by fading out over it (opacity only).
+    // entry it showed by fading out over it (opacity only). Its record's
+    // plate and words leave at once, so they never lie over the words of the
+    // entry the page moves to; the rim and the ground fade as they did.
     const samePage = to === window.location.pathname;
+    if (opened && samePage && !still) layer.classList.add("is-going");
     const done = () => {
       if (settled) return;
       settled = true;

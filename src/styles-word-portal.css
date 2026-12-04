@@ -129,6 +129,14 @@
   transition: opacity 0.22s ease-out;
 }
 
+/* Its record's plate and words leave at the release (gone within 80 ms; the
+   jump itself holds the first frame for about 30 ms), so they never lie over
+   the words of the entry the page lands on. */
+.wp-layer.is-going .wp-head :is(.wp-head-card, .wp-head-text) {
+  opacity: 0;
+  transition: opacity 0.04s linear;
+}
+
 .wp-layer > * {
   position: absolute;
   left: 0;
