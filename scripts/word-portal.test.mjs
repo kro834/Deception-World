@@ -376,6 +376,10 @@ import {
   LMAX,
   newFrame,
   outerRadius,
+  PLATE_GROW,
+  plateCount,
+  plateFit,
+  plateFits,
   pull,
   targetSize,
   touchRange,
@@ -616,6 +620,67 @@ test("the window frames the record's card with room around it, as the approved p
   assert.equal(innerScale("touch", 400), 1);
   assert.ok(innerScale("desk", 418) * 210 <= 418 * 0.5, "desktop: the card about half the hole");
   assert.ok(VINSET > 0);
+});
+
+// A plate head as styles-word-portal.css lays it out on a phone (head px about
+// the focus at 224): the plate 124..190, 168 wide, 16 px corners; 天守閣's two
+// sentences as Chrome sets them (line boxes: max x², top, bottom).
+const PLATE_CARD = { top: 124 - 224, bottom: 190 - 224, half: 84, radius: 16 };
+const PLATE_LINES = [
+  Float64Array.of(116 ** 2, -24, -2.3, 53.5 ** 2, -1.5, 20.2),
+  Float64Array.of(116 ** 2, 21, 43.3, 108 ** 2, 43.5, 65.8, 99 ** 2, 66, 88.3, 61 ** 2, 88.5, 110.8),
+];
+/** The counts a finger's window shows as it widens, rests on the threshold and narrows. */
+function plateSweep(fit, W, H) {
+  const commit = commitSize(W, H, "touch");
+  let shown = 0;
+  const widen = [];
+  for (let size = 170; size <= commit; size += 0.5) {
+    shown = plateCount(fit, "touch", shown, size, commit, 0.8);
+    widen.push([size, shown]);
+  }
+  const grewAt = widen.find(([, n]) => n > 0)?.[0];
+  const jitter = [];
+  if (grewAt !== undefined)
+    for (let i = 0; i < 40; i += 1) {
+      shown = plateCount(fit, "touch", shown, grewAt + (i % 2 ? -1 : 1) * 2.5, commit, 0.8);
+      jitter.push(shown);
+    }
+  const narrow = [];
+  for (let size = commit; size >= 170; size -= 0.5) {
+    shown = plateCount(fit, "touch", shown, size, commit, 0.8);
+    narrow.push([size, shown]);
+  }
+  return { commit, grewAt, widen, jitter, narrow };
+}
+
+test("a plate window: the plate alone is the centre until a sentence shows (item 5)", () => {
+  const fit = plateFit(PLATE_CARD, PLATE_LINES);
+  // The plate's middle (157) on the focus (224) while no sentence shows.
+  assert.equal(fit.shift[0], 67);
+  assert.equal((PLATE_CARD.top + PLATE_CARD.bottom) / 2 + fit.shift[0], 0);
+  // The held window (170 px) shows no sentence: 15 px type would be under 12 px.
+  assert.equal(plateFits(fit, "touch", 170, 0.8), 0);
+  for (const [W, H] of [
+    [390, 844],
+    [320, 640],
+    [375, 667],
+  ]) {
+    const sweep = plateSweep(fit, W, H);
+    // Widening only ever adds; the first sentence shows by the commit size.
+    for (let i = 1; i < sweep.widen.length; i += 1)
+      assert.ok(sweep.widen[i][1] >= sweep.widen[i - 1][1], `${W}: the count fell while widening`);
+    assert.ok(sweep.widen.at(-1)[1] >= 1, `${W}: no sentence at the commit size`);
+    // A finger resting on the threshold (±2.5 px) never moves the block.
+    assert.equal(new Set(sweep.jitter).size, 1, `${W}: the count shuttles at the threshold`);
+    // Narrowing only ever takes away, and only past where it grew, by the margin
+    // (at the commit size, where the margin meets the commit, by what is left).
+    for (let i = 1; i < sweep.narrow.length; i += 1)
+      assert.ok(sweep.narrow[i][1] <= sweep.narrow[i - 1][1], `${W}: the count rose while narrowing`);
+    const dropAt = sweep.narrow.find(([, n]) => n === 0)[0];
+    const band = Math.min(PLATE_GROW, sweep.commit - 0.5 - 210);
+    assert.ok(dropAt <= sweep.grewAt - band + 0.5, `${W}: grew at ${sweep.grewAt}, fell at ${dropAt}`);
+  }
 });
 
 // ---------------------------------------------------------------- batch 2

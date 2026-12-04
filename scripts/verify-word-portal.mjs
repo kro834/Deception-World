@@ -2060,7 +2060,10 @@ const plateView = (page) =>
       };
     });
     const plate = head.querySelector(".wp-head-plate");
+    const card = head.querySelector(".wp-head-card").getBoundingClientRect();
     return {
+      // The plate's card about the hole's centre (screen px).
+      card: { dx: (card.left + card.right) / 2 - cx, top: card.top - cy, bottom: card.bottom - cy },
       phase: layer.dataset.wpPhase,
       plain: head.classList.contains("is-plate"),
       all: head.textContent,
@@ -2088,6 +2091,11 @@ function assertPlate(view, key, label) {
     }
   }
   const shown = view.spans.filter((span) => span.shown).map((span) => span.text).join("");
+  // While no sentence shows, the plate alone is the window's centre.
+  if (!shown) {
+    const off = Math.max(Math.abs(view.card.dx), Math.abs(view.card.top + view.card.bottom) / 2);
+    assert.ok(off <= 1, `${label}: the plate alone is ${off.toFixed(1)} px off the window's centre`);
+  }
   return { shown: shown.length, total: text.length };
 }
 async function phaseE() {

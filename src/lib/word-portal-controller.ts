@@ -30,16 +30,22 @@ import {
   L0,
   LEAVE_MS,
   newFrame,
+  plateCount,
+  plateFit,
+  plateFits,
+  PLATE_GROW,
   pull,
   RIM_BOX,
   SLOP_PX,
   STILL_MS,
   targetSize,
+  TEXT_INSET,
   touchRange,
   VINSET,
   WHEEL_GAIN,
   type Mode,
   type Place,
+  type PlateFit,
   type TermBox,
 } from "./word-portal-geometry.ts";
 
@@ -78,11 +84,37 @@ type Spring = { x: number; v: number };
  * window's centre (squared, head px), and the scale its type needs to be
  * 12 px or more on screen. */
 type Block = { el: Element; far2: number; minScale: number; held: boolean };
+/** A plate head's block (a place's or a term's record): the plate and its
+ * sentences, moved as one. `lines` holds each sentence's line boxes about the
+ * focus as plateFit takes them; `shown` is the count, `now` the shift drawn
+ * (eased from `from` to `to` since `at`). */
+type Plate = {
+  fit: PlateFit;
+  lines: Float64Array[];
+  els: HTMLElement[];
+  moved: HTMLElement[];
+  minScale: number;
+  shown: number;
+  from: number;
+  to: number;
+  at: number;
+  now: number;
+  written: number;
+  visible: number;
+  instant: boolean;
+};
 
 /** No text on screen under this size: it waits until the window is wide enough. */
 const MIN_TEXT_PX = 12;
 /** A same-page go: the window's fade (styles-word-portal.css .wp-layer.is-leaving). */
 const FADE_MS = 240;
+/** A plate's block eases to its new place in this long (transform only). */
+const SHIFT_MS = 180;
+/** The window's opening spring dips this far under its size after the
+ * overshoot (bounce: 21 % over, then about 4 % under): text that waits for the
+ * window holds back to here until the spring has settled, so it never shows
+ * and hides again while the window bounces. */
+const BOUNCE_DIP = 0.94;
 
 const BOUNCE = RING_SPRINGS.bounce;
 const SNAP = RING_SPRINGS.snap;
@@ -134,6 +166,10 @@ export function createWordPortalController(
   let fx = 0;
   let fy = 0;
   let blocks: Block[] = [];
+  let plate: Plate | null = null;
+  /** A plate's block is still easing to its place: the frame loop runs on. */
+  let easing = false;
+  let commitAt = 0;
   /** The fixed top bar's bottom (read at open): the window stays under it where it can. */
   let top = VINSET;
   let range = touchRange(1, 1);
@@ -210,8 +246,8 @@ export function createWordPortalController(
         chipS.v = winS.v = 0;
       }
     }
-    render();
-    if (moving) schedule();
+    render(time);
+    if (moving || easing) schedule();
     else {
       last = 0;
       if (!target && phase === "closing") finishClose();
@@ -222,7 +258,7 @@ export function createWordPortalController(
     return targetSize(mode, place, L, size, box, W, H, top, range);
   }
 
-  function render() {
+  function render(time = now()) {
     if (!term) return;
     const t = currentTarget();
     frameAt(
@@ -265,8 +301,69 @@ export function createWordPortalController(
     thread.style.opacity = String(length > 2 ? b : 0);
     slot.style.opacity = String(b);
     dim.style.opacity = String(Math.max(0, Math.min(1, Math.max(b, winS.x))));
-    holdBack(d / 2 / s - 6 / s, s);
+    if (plate) stepPlate(plate, t, d, s, time);
+    else holdBack(d / 2 / s - 6 / s, s);
     layer.dataset.wpReady = isReady(t, mode, W, H) ? "true" : "false";
+  }
+
+  /**
+   * A plate's block at this frame: the count from the window's settled size
+   * (it grows only past a margin, so a resting finger never moves it), the
+   * block eased to the count's place, and each counted sentence shown once the
+   * drawn hole holds it whole where the block is now. Numbers only: the sizes
+   * were read when the head arrived.
+   */
+  function stepPlate(p: Plate, t: number, d: number, s: number, time: number) {
+    if (p.instant) {
+      // A head that just arrived shows what fits at once, already in place.
+      p.instant = false;
+      p.shown = plateFits(p.fit, mode, t, p.minScale);
+      p.from = p.to = p.now = p.fit.shift[p.shown];
+      p.at = time;
+    } else {
+      const count = plateCount(
+        p.fit,
+        mode,
+        p.shown,
+        t,
+        commitAt,
+        p.minScale,
+        mode === "key" ? 0 : PLATE_GROW,
+      );
+      if (count !== p.shown) {
+        p.shown = count;
+        p.from = p.now;
+        p.to = p.fit.shift[count];
+        p.at = time;
+      }
+    }
+    const u = still ? 1 : Math.min(1, Math.max(0, (time - p.at) / SHIFT_MS));
+    p.now = u >= 1 ? p.to : p.from + (p.to - p.from) * (1 - (1 - u) ** 3);
+    easing = u < 1;
+    if (p.now !== p.written) {
+      p.written = p.now;
+      const value = `translate3d(0,${p.now}px,0)`;
+      for (const el of p.moved) el.style.transform = value;
+    }
+    const settled = winS.x === 1 && winS.v === 0;
+    const hole = settled ? d : Math.min(d, BOUNCE_DIP * t);
+    const r = (hole / 2 - TEXT_INSET) / s;
+    let visible = 0;
+    if (s >= p.minScale - 1e-9)
+      for (; visible < p.shown; visible += 1) {
+        const lines = p.lines[visible];
+        let far2 = 0;
+        for (let i = 0; i < lines.length; i += 3)
+          far2 = Math.max(
+            far2,
+            lines[i] + Math.max((lines[i + 1] + p.now) ** 2, (lines[i + 2] + p.now) ** 2),
+          );
+        if (far2 > r * r) break;
+      }
+    if (visible !== p.visible) {
+      p.visible = visible;
+      for (let i = 0; i < p.els.length; i += 1) p.els[i].classList.toggle("is-held", i >= visible);
+    }
   }
 
   /** Text of the record shows only where the whole block lies inside the hole,
@@ -285,6 +382,8 @@ export function createWordPortalController(
   function measureHead() {
     const head = inner.firstElementChild as HTMLElement | null;
     blocks = [];
+    plate = null;
+    easing = false;
     if (!head) return;
     headW = head.offsetWidth || headW;
     const card = head.querySelector<HTMLElement>(".wp-head-card");
@@ -315,6 +414,52 @@ export function createWordPortalController(
     const at = head.getBoundingClientRect();
     const unit = at.width / (head.offsetWidth || 1) || 1;
     const words = document.createRange();
+    // A plate head: its sentences' line boxes about the focus, read against
+    // the text's own box so the block's shift (a transform) does not count.
+    const text = head.querySelector<HTMLElement>(".wp-head-text");
+    if (card && text && head.classList.contains("is-plate")) {
+      const box = text.getBoundingClientRect();
+      const els = [...text.querySelectorAll<HTMLElement>("[data-wp-block]")];
+      const lines = els.map((el) => {
+        words.selectNodeContents(el);
+        const rects = words.getClientRects();
+        const out = new Float64Array(rects.length * 3);
+        let i = 0;
+        for (const r of rects) {
+          const x0 = (r.left - box.left) / unit + text.offsetLeft - focusX;
+          const x1 = (r.right - box.left) / unit + text.offsetLeft - focusX;
+          out[i++] = Math.max(x0 * x0, x1 * x1);
+          out[i++] = (r.top - box.top) / unit + text.offsetTop - focusY;
+          out[i++] = (r.bottom - box.top) / unit + text.offsetTop - focusY;
+        }
+        return out;
+      });
+      const size = parseFloat(getComputedStyle(text).fontSize);
+      plate = {
+        fit: plateFit(
+          {
+            top: card.offsetTop - focusY,
+            bottom: card.offsetTop + card.offsetHeight - focusY,
+            half: card.offsetWidth / 2,
+            radius: parseFloat(getComputedStyle(card).borderTopLeftRadius) || 0,
+          },
+          lines,
+        ),
+        lines,
+        els,
+        moved: [card, text],
+        minScale: size > 0 ? MIN_TEXT_PX / size : 0,
+        shown: 0,
+        from: 0,
+        to: 0,
+        at: 0,
+        now: 0,
+        written: NaN,
+        visible: -1,
+        instant: true,
+      };
+      return;
+    }
     for (const el of head.querySelectorAll<HTMLElement>("[data-wp-block]")) {
       el.classList.remove("is-held");
       let far2 = 0;
@@ -376,6 +521,7 @@ export function createWordPortalController(
     fx = origin?.x ?? rect.left + rect.width / 2;
     fy = origin?.y ?? rect.top + rect.height / 2;
     D = clipSize(mode === "desk" ? "desk" : "touch", W, H);
+    commitAt = commitSize(W, H, mode === "desk" ? "desk" : "touch");
     headW = mode === "desk" ? 420 : 360;
 
     next.setAttribute("data-wp-lifted", "");
@@ -448,6 +594,8 @@ export function createWordPortalController(
     }
     term = null;
     blocks = [];
+    plate = null;
+    easing = false;
     opts.onShow(null);
   }
 

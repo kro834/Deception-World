@@ -126,6 +126,80 @@ export function innerScale(mode: Mode, target: number) {
   return mode === "desk" ? DESK_SCALE : clamp((CARD_FILL * target) / CARD_W, 0.62, 1);
 }
 
+// ---------------------------------------------------------------- a plate's block
+// A place's or a glossary term's window (a plate head) shows one block: the
+// plate, then as many of its record's sentences as the window holds whole.
+// The block moves as one (a transform on the plate and the text); the sizes
+// are read once when the head arrives, so a frame only compares numbers.
+
+/** A sentence stays this far inside the hole (screen px), as before. */
+export const TEXT_INSET = 6;
+/** A finger's window joins a sentence only this much (window px) past the
+ * size where it fits, and leaves it only below that size: a hand resting on
+ * the threshold never moves the block back and forth. */
+export const PLATE_GROW = 6;
+
+/** The plate's card about the window's focus (head px): its top and bottom,
+ * half its width, its corner radius. */
+export type PlateCard = { top: number; bottom: number; half: number; radius: number };
+/** For each count n of leading sentences (0: the plate alone): the shift
+ * (head px, down) that puts the block where it shows, and the radius (head
+ * px) about the focus its sentences need. */
+export type PlateFit = { shift: number[]; text: number[] };
+
+/**
+ * A plate head's table from its laid-out sizes. `sentences` holds, per
+ * sentence, one triple per line box about the focus: the larger squared x of
+ * its two ends, its top and its bottom (head px, block unshifted). While no
+ * sentence shows, the plate alone is the window's centre; with one or more
+ * the block sits where the head lays it out.
+ */
+export function plateFit(card: PlateCard, sentences: ArrayLike<number>[]): PlateFit {
+  const fit: PlateFit = { shift: [-(card.top + card.bottom) / 2], text: [0] };
+  let need = 0;
+  for (const lines of sentences) {
+    for (let i = 0; i < lines.length; i += 3)
+      need = Math.max(need, lines[i] + Math.max(lines[i + 1] ** 2, lines[i + 2] ** 2));
+    fit.shift.push(0);
+    fit.text.push(Math.sqrt(need));
+  }
+  return fit;
+}
+
+/** The most leading sentences a window `d` across holds whole, at 12 px or more. */
+export function plateFits(fit: PlateFit, mode: Mode, d: number, minScale: number) {
+  const s = innerScale(mode, d);
+  if (s < minScale - 1e-9) return 0;
+  const text = (d / 2 - TEXT_INSET) / s;
+  let most = 0;
+  for (let n = 1; n < fit.shift.length; n += 1) if (fit.text[n] <= text) most = n;
+  return most;
+}
+
+/**
+ * The count a plate window shows at the settled size `size`, given the count
+ * it shows now: it grows to what fits `margin` px below `size` (at the commit
+ * size, what fits there), and drops only to what still fits at `size`. So
+ * while the window widens the count only grows, and it falls again only once
+ * the window is narrowed past where it grew, by the margin.
+ */
+export function plateCount(
+  fit: PlateFit,
+  mode: Mode,
+  shown: number,
+  size: number,
+  commit: number,
+  minScale: number,
+  margin = PLATE_GROW,
+) {
+  const at =
+    size >= commit - 0.5 ? Math.min(size, Math.max(size - margin, commit - 0.5)) : size - margin;
+  const grow = plateFits(fit, mode, at, minScale);
+  if (grow > shown) return grow;
+  const keep = plateFits(fit, mode, size, minScale);
+  return keep < shown ? keep : shown;
+}
+
 /** The record's ground about the focus: what a clip box `D` can show at its largest. */
 export const groundRadius = (mode: Mode, D: number) =>
   Math.ceil(D / 2 / innerScale(mode, D / 1.25)) + 4;
