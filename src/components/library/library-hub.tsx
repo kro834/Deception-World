@@ -34,7 +34,8 @@ function downloadExport(saved: LibrarySaved) {
   const url = URL.createObjectURL(blob);
   const link = document.createElement("a");
   link.href = url;
-  link.download = `deception-world-library-${data.exportedAt.slice(0, 10)}.json`;
+  // exportedAt is UTC; name the file by the visitor's own date (YYYY-MM-DD).
+  link.download = `deception-world-library-${new Date(data.exportedAt).toLocaleDateString("sv-SE")}.json`;
   document.body.append(link);
   link.click();
   link.remove();
