@@ -1619,7 +1619,10 @@ async function phaseC() {
       const ty = (thread.top + thread.bottom) / 2 - (clip.top + clip.bottom) / 2;
       return { place: layer.dataset.wpPlace, dot: (ox * tx + oy * ty) / Math.hypot(tx, ty) };
     });
-    assert.ok(facing.dot > 0.9, `${label}: the rim's opening faces away from the thread (${JSON.stringify(facing)})`);
+    assert.ok(
+      facing.dot > 0.9,
+      `${label}: the rim's opening faces away from the thread (${JSON.stringify(facing)})`,
+    );
     return facing.place;
   };
 
@@ -1631,7 +1634,9 @@ async function phaseC() {
     ]) {
       await page.goto(`${base}${path}`);
       await ready(page);
-      const term = page.locator(`:is(#episode-notes, #ep-story) a.wp-term[data-wp-term="${key}"]`).first();
+      const term = page
+        .locator(`:is(#episode-notes, #ep-story) a.wp-term[data-wp-term="${key}"]`)
+        .first();
       const r = await place(page, term, { fraction: 0.5 });
       await page.mouse.move(r.x + 4, r.y + r.height / 2);
       await page.mouse.move(r.x + Math.min(r.width / 2, 20), r.y + r.height / 2, { steps: 4 });
@@ -1838,7 +1843,11 @@ async function phaseC() {
     const roa = page.locator('a.wp-term[data-wp-term="roa"]').first();
     await roa.evaluate((node) => node.scrollIntoView({ block: "center" }));
     await page.waitForTimeout(500);
-    for (let i = 0; i < 80 && !(await roa.evaluate((node) => document.activeElement === node)); i += 1)
+    for (
+      let i = 0;
+      i < 80 && !(await roa.evaluate((node) => document.activeElement === node));
+      i += 1
+    )
       await page.keyboard.press("Tab");
     // Read after the HUD scope's focus animation would have ended.
     await page.waitForTimeout(1200);
@@ -2104,7 +2113,10 @@ function assertPlate(view, key, label) {
   const shown = view.spans.filter((span) => span.shown).map((span) => span.text).join("");
   // While no sentence shows, the plate alone is the window's centre; with
   // sentences, the block (the plate's top to the last shown line's bottom) is.
-  const bottom = Math.max(view.card.bottom, ...view.spans.filter((span) => span.shown).map((span) => span.bottom));
+  const bottom = Math.max(
+    view.card.bottom,
+    ...view.spans.filter((span) => span.shown).map((span) => span.bottom),
+  );
   const off = Math.max(Math.abs(view.card.dx), Math.abs(view.card.top + bottom) / 2);
   assert.ok(off <= 1, `${label}: the block is ${off.toFixed(1)} px off the window's centre`);
   // The plate never leaves the hole (centring can lift it to the rim).
@@ -2218,9 +2230,18 @@ async function phaseE() {
         const series = (phase) => all.filter(([label]) => label === phase).map(([, n]) => n);
         const widen = series("widen");
         const narrow = series("narrow");
-        assert.ok(widen.every((n, i) => !i || n >= widen[i - 1]), `${key}: fell while widening ${widen}`);
-        assert.ok(narrow.every((n, i) => !i || n <= narrow[i - 1]), `${key}: rose while narrowing ${narrow}`);
-        assert.ok(fell !== null && fell <= grew - 2, `${key}: grew at step ${grew}, fell at ${fell}`);
+        assert.ok(
+          widen.every((n, i) => !i || n >= widen[i - 1]),
+          `${key}: fell while widening ${widen}`,
+        );
+        assert.ok(
+          narrow.every((n, i) => !i || n <= narrow[i - 1]),
+          `${key}: rose while narrowing ${narrow}`,
+        );
+        assert.ok(
+          fell !== null && fell <= grew - 2,
+          `${key}: grew at step ${grew}, fell at ${fell}`,
+        );
         report[`${W} ${key} sweep`] = `grew at ${2 * grew} px, fell at ${2 * fell} px`;
         await touch.end();
         await page.waitForTimeout(700);
@@ -2251,7 +2272,9 @@ async function phaseE() {
     }
   });
   await check("E 1440 a form's window keeps its caption, inside the hole", async () => {
-    const term = page.locator('#wa-episode-03 a.wp-term[data-wp-term="form:saga-vinculum"]').first();
+    const term = page
+      .locator('#wa-episode-03 a.wp-term[data-wp-term="form:saga-vinculum"]')
+      .first();
     await place(page, term, { fraction: 0.45 });
     await term.focus();
     await page.keyboard.press("Enter");
@@ -2275,7 +2298,8 @@ async function phaseE() {
               [n.left, n.bottom],
               [n.right, n.bottom],
             ].map(([px, py]) => Math.hypot(px - cx, py - cy)),
-          ) <= clip.width / 2,
+          ) <=
+          clip.width / 2,
       };
     });
     assert.deepEqual(view, { caption: "block", text: "ヴィンクルムサーガ", inside: true });
@@ -2318,7 +2342,10 @@ async function phaseE() {
           const cx = (clip.left + clip.right) / 2;
           const cy = (clip.top + clip.bottom) / 2;
           const r = parseFloat(getComputedStyle(cardEl).borderTopLeftRadius) * k;
-          const arc = Math.hypot(card.width / 2 - r, Math.max(Math.abs(card.top + r - cy), Math.abs(card.bottom - r - cy)));
+          const arc = Math.hypot(
+            card.width / 2 - r,
+            Math.max(Math.abs(card.top + r - cy), Math.abs(card.bottom - r - cy)),
+          );
           return {
             form: head.classList.contains("is-form"),
             src: img?.getAttribute("src"),
@@ -2340,11 +2367,24 @@ async function phaseE() {
       const assertForm = (view, label) => {
         assert.ok(view.form, `${label}: not a form head`);
         assert.equal(view.src, "/archive-media/thumbs/saga-vinculum.webp");
-        assert.equal(view.all, "ヴィンクルムサーガ", `${label}: nothing but the form's name is in the head`);
+        assert.equal(
+          view.all,
+          "ヴィンクルムサーガ",
+          `${label}: nothing but the form's name is in the head`,
+        );
         assert.equal(view.caption, "none", `${label}: the caption shows beside the chip`);
-        assert.ok(view.share <= 0.6, `${label}: the card fills ${view.share.toFixed(2)} of the window (≤ 0.6)`);
-        assert.ok(view.off <= 1, `${label}: the card is ${view.off.toFixed(1)} px off the window's centre`);
-        assert.ok(view.orbitOff <= 1, `${label}: the orbit is ${view.orbitOff.toFixed(1)} px off the window's centre`);
+        assert.ok(
+          view.share <= 0.6,
+          `${label}: the card fills ${view.share.toFixed(2)} of the window (≤ 0.6)`,
+        );
+        assert.ok(
+          view.off <= 1,
+          `${label}: the card is ${view.off.toFixed(1)} px off the window's centre`,
+        );
+        assert.ok(
+          view.orbitOff <= 1,
+          `${label}: the orbit is ${view.orbitOff.toFixed(1)} px off the window's centre`,
+        );
         assert.ok(view.room >= 0, `${label}: the card passes the rim (${view.room.toFixed(1)} px)`);
       };
       const held = await read();

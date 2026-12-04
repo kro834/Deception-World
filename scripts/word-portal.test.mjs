@@ -636,7 +636,20 @@ const PLATE_LINES = [
 ];
 const PLATE_LINES_HEKIEI = [
   Float64Array.of(91.8 ** 2, -24, -3, 61.2 ** 2, -24, -3, 45.9 ** 2, -1.5, 19.5),
-  Float64Array.of(99.4 ** 2, 21, 42, 91.4 ** 2, 43.5, 64.5, 76.2 ** 2, 66, 87, 30.6 ** 2, 88.5, 109.5),
+  Float64Array.of(
+    99.4 ** 2,
+    21,
+    42,
+    91.4 ** 2,
+    43.5,
+    64.5,
+    76.2 ** 2,
+    66,
+    87,
+    30.6 ** 2,
+    88.5,
+    109.5,
+  ),
 ];
 /** The counts a finger's window shows as it widens, rests on the threshold and narrows. */
 function plateSweep(fit, W, H) {
@@ -684,10 +697,16 @@ test("a plate window: the plate alone is the centre until a sentence shows (item
     // Narrowing only ever takes away, and only past where it grew, by the margin
     // (at the commit size, where the margin meets the commit, by what is left).
     for (let i = 1; i < sweep.narrow.length; i += 1)
-      assert.ok(sweep.narrow[i][1] <= sweep.narrow[i - 1][1], `${W}: the count rose while narrowing`);
+      assert.ok(
+        sweep.narrow[i][1] <= sweep.narrow[i - 1][1],
+        `${W}: the count rose while narrowing`,
+      );
     const dropAt = sweep.narrow.find(([, n]) => n === 0)[0];
     const band = Math.min(PLATE_GROW, sweep.commit - 0.5 - 210);
-    assert.ok(dropAt <= sweep.grewAt - band + 0.5, `${W}: grew at ${sweep.grewAt}, fell at ${dropAt}`);
+    assert.ok(
+      dropAt <= sweep.grewAt - band + 0.5,
+      `${W}: grew at ${sweep.grewAt}, fell at ${dropAt}`,
+    );
   }
 });
 
@@ -713,8 +732,16 @@ test("a plate window: the plate and the sentences that show are one block, centr
     [375, 667],
   ]) {
     for (const size of [commitSize(W, H, "touch"), touchRange(W, H).dMax]) {
-      assert.equal(plateFits(plateFit(PLATE_CARD, PLATE_LINES), "touch", size, 0.8), 1, `${W} 天守閣 ${size}`);
-      assert.equal(plateFits(plateFit(PLATE_CARD, PLATE_LINES_HEKIEI), "touch", size, 0.8), 2, `${W} 碧栄 ${size}`);
+      assert.equal(
+        plateFits(plateFit(PLATE_CARD, PLATE_LINES), "touch", size, 0.8),
+        1,
+        `${W} 天守閣 ${size}`,
+      );
+      assert.equal(
+        plateFits(plateFit(PLATE_CARD, PLATE_LINES_HEKIEI), "touch", size, 0.8),
+        2,
+        `${W} 碧栄 ${size}`,
+      );
     }
     // 碧栄 joins both sentences at once and never shuttles at the threshold.
     const sweep = plateSweep(plateFit(PLATE_CARD, PLATE_LINES_HEKIEI), W, H);
