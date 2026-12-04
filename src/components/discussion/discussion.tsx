@@ -132,6 +132,7 @@ function DiscussionContent({
   const moreButton = useRef<HTMLButtonElement>(null);
   const commentsList = useRef<HTMLOListElement>(null);
   const finalPageFocus = useRef<number | null>(null);
+  const editorFocus = useRef<{ id: string; index: number } | null>(null);
   const viewerRetryButton = useRef<HTMLButtonElement>(null);
   const accountLink = useRef<HTMLAnchorElement>(null);
   const restoreAccountFocus = useRef(false);
@@ -150,6 +151,20 @@ function DiscussionContent({
     const next = list.children.item(firstAdded) ?? list.lastElementChild;
     if (next instanceof HTMLElement) next.focus({ preventScroll: true });
   }, [discussion]);
+
+  useEffect(() => {
+    const closed = editorFocus.current;
+    const list = commentsList.current;
+    if (!closed || editor || busy) return;
+    editorFocus.current = null;
+    // The closed editor took its focused control with it (or the comment
+    // itself went): land on that comment, or the one now in its place.
+    const active = document.activeElement;
+    if (!list || (active !== document.body && active !== list.closest("dialog"))) return;
+    const at = discussion?.comments.findIndex(({ id }) => id === closed.id) ?? -1;
+    const next = list.children.item(at >= 0 ? at : closed.index) ?? list.lastElementChild;
+    if (next instanceof HTMLElement) next.focus({ preventScroll: true });
+  }, [editor, busy, discussion]);
 
   useEffect(() => {
     if (!viewer || !restoreAccountFocus.current) return;
@@ -215,6 +230,13 @@ function DiscussionContent({
       });
     return () => request.abort();
   }, [target, discussion, viewerRetry]);
+
+  const closeEditorFocus = (id: string) => {
+    editorFocus.current = {
+      id,
+      index: discussion?.comments.findIndex((comment) => comment.id === id) ?? -1,
+    };
+  };
 
   const retryViewer = () => {
     if (viewerRetrying) return;
@@ -301,6 +323,8 @@ function DiscussionContent({
     void run(async (signal) => {
       const result = await api<DiscussionMutationResult>(target, {}, change, signal);
       setNotice(message);
+      if (change.action === "edit" || change.action === "delete" || change.action === "report")
+        closeEditorFocus(change.commentId);
       setEditor(null);
       if (change.action === "post") {
         setDraft("");
@@ -556,7 +580,14 @@ function DiscussionContent({
                               ]
                             }
                           </button>
-                          <button type="button" disabled={busy} onClick={() => setEditor(null)}>
+                          <button
+                            type="button"
+                            disabled={busy}
+                            onClick={() => {
+                              closeEditorFocus(comment.id);
+                              setEditor(null);
+                            }}
+                          >
                             キャンセル
                           </button>
                         </div>

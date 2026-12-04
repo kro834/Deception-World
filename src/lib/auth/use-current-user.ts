@@ -1,3 +1,4 @@
+import { useState } from "react";
 import { authClient, authEnabled } from "./client";
 
 /** Normalized user shape used across the app, auth on or off. */
@@ -57,8 +58,14 @@ export type CurrentUserState = {
  * call keeps a stable hook order across every render of a given component.
  */
 export function useCurrentUserState(): CurrentUserState {
+  // Better Auth marks a signed-out session pending again on every refetch (tab
+  // shown again, back online). Only a read with no answer yet is "loading":
+  // otherwise a signed-out page swaps its login form for the checking state,
+  // and the visitor loses what they typed, each time they return to the tab.
+  const [answered, setAnswered] = useState(false);
   if (!authEnabled) return { user: DEV_USER, isPending: false };
   const { data, isPending, error, refetch } = authClient.useSession();
+  if (!isPending && answered !== !error) setAnswered(!error);
   const user = data?.user;
   return {
     user: user
@@ -70,7 +77,7 @@ export function useCurrentUserState(): CurrentUserState {
           isDevFallback: false,
         }
       : null,
-    isPending,
+    isPending: isPending && !answered,
     sessionError: Boolean(error),
     retrySession: refetch,
   };
