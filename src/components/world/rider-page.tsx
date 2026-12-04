@@ -6,6 +6,7 @@ import { REXONANCE_CALLS } from "@/lib/rexonance-calls";
 import {
   TELOBOROS_FORMS,
   TELOBOROS_TRIO,
+  TELOBOROS_TRIO_ID,
   TELOBOROS_TRIO_LINE,
   TELOBOROS_TRIO_SIZE,
 } from "@/lib/teloboros-artwork";
@@ -1522,9 +1523,10 @@ export const RIDER_DOSSIERS: RiderDossier[] = [
 ];
 
 // The form this rider can take too (owner, 2026-12-04): the rider's own
-// picture leads to the form's page. One card, the same on both files, in the
-// special-site card's markup; it sits in #special-site, the part the file's
-// orbit already knows. The title is the form's name alone.
+// picture leads to the form's page, to the block where the rider stands (as
+// the Final Stage card leads to its form's section). One card, the same on
+// both files, in the special-site card's markup; it sits in #special-site,
+// the part the file's orbit already knows. The title is the form's name alone.
 type SQuasarEntry = (typeof TELOBOROS_TRIO)[number];
 function SQuasarCard({ entry }: { entry: SQuasarEntry }) {
   return (
@@ -1552,7 +1554,7 @@ function SQuasarCard({ entry }: { entry: SQuasarEntry }) {
         <q>{TELOBOROS_TRIO_LINE}</q>
         <GuardedLink
           to="/rexonance-saga-s-quasar"
-          hash="top"
+          hash={TELOBOROS_TRIO_ID}
           assets={TELOBOROS_SAGA_ENTER_ASSETS}
           className="rider-special-site-link"
           aria-label={`${TELOBOROS_FORMS.max.name}の特設サイトを開く`}

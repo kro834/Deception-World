@@ -28,6 +28,9 @@ export const TELOBOROS_FORMS = {
 // names. Nothing of the page's record belongs to these two.
 export const TELOBOROS_TRIO_LINE = "レルムとサイファーもエスクエーサーになれる。";
 export const TELOBOROS_TRIO_SIZE = { width: 1024, height: 1536 } as const;
+/** The block's anchor on the page: the two riders' files lead to it. Not a
+ * chapter (it is not in SPECIAL_SITE_SECTIONS). */
+export const TELOBOROS_TRIO_ID = "realm-cipher";
 export const TELOBOROS_TRIO = [
   {
     id: "realm",

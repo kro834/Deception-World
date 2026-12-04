@@ -1,12 +1,13 @@
 import { Fragment } from "react";
 import { GuardedLink } from "@/components/load-gate";
-import { TELOBOROS_TRIO, TELOBOROS_TRIO_LINE, TELOBOROS_TRIO_SIZE } from "@/lib/teloboros-artwork";
+import { TELOBOROS_TRIO, TELOBOROS_TRIO_ID, TELOBOROS_TRIO_LINE, TELOBOROS_TRIO_SIZE } from "@/lib/teloboros-artwork";
 
 // The form is not the page's rider's alone (owner, 2026-12-04): the owner's
 // sentence and the two pictures that came with it, after the chapter of the
 // form's stages. Each picture is the way to its rider's file, and the rider's
 // name is that link's label. This is not a chapter: the bar, the picker, the
-// suit-up, the tables and the record are the page's rider's, as before.
+// suit-up, the tables and the record are the page's rider's, as before. The
+// block has an anchor of its own, for the card on each of the two files.
 //
 // The sentence may wrap only after one of its three particles (U+3068,
 // U+3082, U+306B), and first at its hinge, the "too" (U+3082): each half
@@ -20,7 +21,7 @@ const SERIES = "仮面ライダー";
 
 export function TeloborosTrio() {
   return (
-    <section className="tb-trio" aria-labelledby="tb-trio-line">
+    <section className="tb-trio" id={TELOBOROS_TRIO_ID} aria-labelledby="tb-trio-line">
       <div className="tb-trio__layout tb-inner">
         <p className="tb-trio__line" id="tb-trio-line">
           {LINE_HALVES.map((half, at) => (
