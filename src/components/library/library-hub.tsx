@@ -91,8 +91,14 @@ export function LibraryHub({
       });
       completedFocusRef.current = null;
     } else if (returnFocusRef.current) {
-      const opener = returnFocusRef.current;
-      (opener.isConnected && !opener.disabled ? opener : hubTitleRef.current)?.focus({
+      // The clear-all opener is unmounted while its confirmation shows; its
+      // replacement keeps the same id.
+      const opener = returnFocusRef.current.isConnected
+        ? returnFocusRef.current
+        : returnFocusRef.current.id
+          ? (document.getElementById(returnFocusRef.current.id) as HTMLButtonElement | null)
+          : null;
+      (opener && !opener.disabled ? opener : hubTitleRef.current)?.focus({
         preventScroll: true,
       });
     }
@@ -463,6 +469,7 @@ export function LibraryHub({
             ) : (
               <button
                 type="button"
+                id="library-clear-all"
                 disabled={empty && !clearIncomplete}
                 onClick={(event) => beginClear("all", event.currentTarget)}
               >

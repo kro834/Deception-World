@@ -430,6 +430,12 @@ export function LibraryPage({
     openSequenceRef.current += 1;
     void writeBrowse({ ...selection(), scope: next }, false).catch(() => undefined);
   };
+  // The empty state's own buttons leave with it; keep keyboard focus on the
+  // read-out that stays, rather than dropping it to the page.
+  const leaveEmptyState = (action: () => void) => {
+    action();
+    resultsRef.current?.focus({ preventScroll: true });
+  };
   const onBookmark = (id: string, active: boolean) => {
     bookmarkScrollCommitRef.current = true;
     if (scope === "saved") {
@@ -841,7 +847,7 @@ export function LibraryPage({
                     ? "このブラウザーのしおりを読み込んでいます。"
                     : "保存の確認ができないため、しおりの検索結果は表示していません。すべての資料は引き続き探せます。"}
                 </p>
-                <button type="button" onClick={() => changeScope("all")}>
+                <button type="button" onClick={() => leaveEmptyState(() => changeScope("all"))}>
                   すべての資料から探す
                 </button>
               </div>
@@ -890,7 +896,11 @@ export function LibraryPage({
                     aria-label="ほかの種類にある資料"
                   >
                     {otherKinds.map(([id, count]) => (
-                      <button key={id} type="button" onClick={() => changeKind(id)}>
+                      <button
+                        key={id}
+                        type="button"
+                        onClick={() => leaveEmptyState(() => changeKind(id))}
+                      >
                         {LIBRARY_KINDS[id]} <span>{count}</span>
                       </button>
                     ))}
@@ -898,7 +908,7 @@ export function LibraryPage({
                 ) : null}
                 <div className="library-empty-actions">
                   {scope === "saved" && allCount ? (
-                    <button type="button" onClick={() => changeScope("all")}>
+                    <button type="button" onClick={() => leaveEmptyState(() => changeScope("all"))}>
                       すべての資料から探す <span>{allCount}</span>
                     </button>
                   ) : null}

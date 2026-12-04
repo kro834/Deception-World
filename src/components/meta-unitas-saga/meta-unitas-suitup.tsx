@@ -86,6 +86,18 @@ function SuitUpStatus({ runwayRef }: { runwayRef: RefObject<HTMLDivElement | nul
     });
     return () => observer.disconnect();
   }, [runwayRef]);
+  // The retry button leaves with the error: keep a keyboard reader's focus
+  // in the chapter (the form chosen after the runway), not on the page.
+  const retryFocus = useRef(false);
+  useEffect(() => {
+    if (load === "error" || !retryFocus.current) return;
+    retryFocus.current = false;
+    if (document.activeElement && document.activeElement !== document.body) return;
+    runwayRef.current
+      ?.closest("section")
+      ?.querySelector<HTMLElement>('[role="tab"][aria-selected="true"]')
+      ?.focus({ preventScroll: true });
+  }, [load, runwayRef]);
   return (
     <>
       <div className="visually-hidden">
@@ -103,7 +115,10 @@ function SuitUpStatus({ runwayRef }: { runwayRef: RefObject<HTMLDivElement | nul
           <p>変身演出の素材を読み込めませんでした。</p>
           <button
             type="button"
-            onClick={() => runwayRef.current?.dispatchEvent(new Event("rexonance:assembly-retry"))}
+            onClick={(event) => {
+              retryFocus.current = document.activeElement === event.currentTarget;
+              runwayRef.current?.dispatchEvent(new Event("rexonance:assembly-retry"));
+            }}
           >
             再読み込み
           </button>

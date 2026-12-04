@@ -282,8 +282,11 @@ function makeEngineRenderer(root: HTMLElement, onReady: (ready: boolean) => void
       observer.disconnect();
       cover.disconnect();
       if (idle) {
-        if (typeof window.cancelIdleCallback === "function") window.cancelIdleCallback(idle);
-        window.clearTimeout(idle);
+        // (The id is the idle callback's where there is one, else a timer's:
+        // never clear an unrelated timer that shares its number.)
+        if (typeof window.requestIdleCallback === "function") window.cancelIdleCallback(idle);
+        else window.clearTimeout(idle);
+        idle = 0;
       }
       surge?.dispose();
       surge = null;

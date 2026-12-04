@@ -81,3 +81,30 @@ test("Far From retains an explicit play intent during the cover and starts it on
   assert.equal(ui.imports, 0);
   ui.cover(false); await tick(); assert.equal(ui.mounts, 1); ui.dispose();
 });
+
+test("Meta Unitas: a failed engine import is retried by the guide's 再読み込み", async () => {
+  const document = Object.assign(new EventTarget(), { hidden: false, documentElement: { dataset: {} } });
+  const host = Object.assign(new EventTarget(), { ownerDocument: document, dataset: {} });
+  const idle = new Map();
+  let serial = 0, imports = 0, mounts = 0, fail = true;
+  const environment = Object.assign(new EventTarget(), {
+    document, navigator: {},
+    matchMedia: () => Object.assign(new EventTarget(), { matches: false }),
+    requestIdleCallback: (callback) => { idle.set(++serial, callback); return serial; },
+    cancelIdleCallback: (id) => idle.delete(id),
+  });
+  const dispose = mountMetaUnitasAssembly(host, { environment, load: () => {
+    imports++;
+    return fail ? Promise.reject(new Error("chunk")) : Promise.resolve({ mountMetaUnitasAssemblyEngine: () => { mounts++; return () => {}; } });
+  } });
+  [...idle.values()].forEach((callback) => callback()); idle.clear(); await tick();
+  assert.equal(host.dataset.rznLoad, "error");
+  fail = false;
+  host.dispatchEvent(new Event("rexonance:assembly-retry"));
+  assert.equal(host.dataset.rznLoad, "waiting");
+  await tick();
+  assert.equal(imports, 2); assert.equal(mounts, 1);
+  dispose();
+  host.dispatchEvent(new Event("rexonance:assembly-retry")); await tick();
+  assert.equal(imports, 2, "no retry after the page is left");
+});
