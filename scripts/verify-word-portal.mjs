@@ -147,9 +147,38 @@ const SURFACES = [
 
 /** Per paragraph: its text, its markup without the name links, and where each unit sits. */
 async function readSurface(page, selector) {
-  return page.evaluate((selector) => {
+  // Opening the folded records reflows the page and plays their opening
+  // (a fold's text is scaled for a moment, its fonts and phrases settle), and
+  // WebKit's scroll anchoring moves the scroll under a read made in the same
+  // task (rects read a moment apart then differ by a pixel). So open first,
+  // and read once what is read has stopped changing.
+  await page.evaluate(async (selector) => {
     for (const details of document.querySelectorAll("#ep-story details, details.wa-profile"))
       details.open = true;
+    await document.fonts.ready;
+    await new Promise((resolve) => {
+      let last = "";
+      let same = 0;
+      let frames = 0;
+      const tick = () => {
+        const now = [
+          document.documentElement.scrollHeight,
+          window.scrollY,
+          ...[...document.querySelectorAll(selector)].map((p) => {
+            const box = p.getBoundingClientRect();
+            return `${box.width.toFixed(2)}x${box.height.toFixed(2)}`;
+          }),
+        ].join("|");
+        same = now === last ? same + 1 : 0;
+        last = now;
+        frames += 1;
+        if (same >= 20 || frames > 300) resolve();
+        else requestAnimationFrame(tick);
+      };
+      requestAnimationFrame(tick);
+    });
+  }, selector);
+  return page.evaluate((selector) => {
     return [...document.querySelectorAll(selector)].map((p) => {
       const clone = p.cloneNode(true);
       for (const a of clone.querySelectorAll("a.wp-term")) a.replaceWith(...a.childNodes);
