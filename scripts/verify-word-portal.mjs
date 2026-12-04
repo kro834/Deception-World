@@ -135,6 +135,7 @@ async function readSurface(page, selector) {
         kinds: [...p.querySelectorAll("a.wp-term")].map((a) =>
           a.dataset.wpTerm.includes(":") ? a.dataset.wpTerm.split(":")[0] : "person",
         ),
+        keys: [...p.querySelectorAll("a.wp-term")].map((a) => a.dataset.wpTerm),
       };
     });
   }, selector);
@@ -262,6 +263,98 @@ async function phaseA() {
     );
     assert.deepEqual(marks, { glossary: 5, brief: 3, locations: 5, death: 3, profile: 9 });
   });
+  // The teasers (B4): 12 marks, people 6, places 5, terms 1 — the one term is
+  // ネクストピース on /world/ep/03, which prints EP.04 ¶1.
+  await check("A marks (teasers)", async () => {
+    const kinds = { person: 0, place: 0, term: 0, form: 0 };
+    for (const no of ["01", "02", "03", "04", "05"])
+      for (const kind of Object.keys(kinds)) kinds[kind] += summary[`teaser${no}@390`].kinds[kind];
+    assert.deepEqual(kinds, { person: 6, place: 5, term: 1, form: 0 });
+    const keys = record["teaser03@390"].flatMap((p) => p.keys);
+    assert.deepEqual(
+      keys.filter((key) => key === "term:ネクストピース"),
+      ["term:ネクストピース"],
+      "/world/ep/03's teaser",
+    );
+  });
+
+  // Every mark on every surface is drawn as the batch 1 mark (hairline, the
+  // prose's colour, no underline) and is what a press at its middle meets
+  // (nothing lies over it: a card's own link, a floating control).
+  const MARK_PAGES = [...new Set(SURFACES.map((surface) => surface.path.split("#")[0]))].filter(
+    // The dossiers' sections are marked from B6.
+    (path) => !/^\/(?:managers|characters)\//.test(path),
+  );
+  for (const width of [320, 390, 1440]) {
+    const context = await browser.newContext({
+      viewport: { width, height: width === 1440 ? 900 : 844 },
+      ...(width < 900 ? { isMobile: true, hasTouch: true, deviceScaleFactor: 2 } : {}),
+    });
+    const page = await context.newPage();
+    for (const path of MARK_PAGES) {
+      await check(`A every mark drawn and hit ${path}@${width}`, async () => {
+        await page.goto(`${base}${path}`);
+        await ready(page);
+        const bad = await page.evaluate(() => {
+          for (const details of document.querySelectorAll("#ep-story details, details.wa-profile"))
+            details.open = true;
+          const out = [];
+          let seen = 0;
+          for (const node of document.querySelectorAll("a.wp-term")) {
+            const words = node.querySelector("dw-u");
+            if (!words?.getClientRects().length) continue;
+            seen += 1;
+            const style = getComputedStyle(node);
+            const prose = getComputedStyle(node.closest("p"));
+            const name = node.textContent;
+            if (!/linear-gradient/.test(style.backgroundImage)) out.push(`${name}: no hairline`);
+            if (style.color !== prose.color) out.push(`${name}: colour ${style.color} ≠ ${prose.color}`);
+            if (style.textDecorationLine !== "none") out.push(`${name}: underlined`);
+            words.scrollIntoView({ block: "center", behavior: "instant" });
+            const r = words.getClientRects()[0];
+            const hit = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2);
+            if (hit?.closest("a.wp-term") !== node)
+              out.push(`${name}: a press meets ${hit ? `${hit.tagName}.${String(hit.className).slice(0, 24)}` : "nothing"}`);
+          }
+          return { out, seen };
+        });
+        assert.ok(bad.seen > 0, "no marks");
+        assert.deepEqual(bad.out, [], bad.out.join(" | "));
+      });
+    }
+    await context.close();
+  }
+
+  // WebKit: the plate's text is set in the round (shape-outside with a
+  // gradient), its first line right under the plate.
+  if (engine === "webkit")
+    await check("A WebKit: the plate's text is set in the round", async () => {
+      const context = await browser.newContext({ viewport: { width: 390, height: 844 } });
+      const page = await context.newPage();
+      await page.goto(`${base}/world#episode-notes`);
+      await ready(page);
+      const term = page.locator('#wa-episode-01 a.wp-term[data-wp-term="place:碧栄"]').first();
+      await term.evaluate((node) => node.scrollIntoView({ block: "center", behavior: "instant" }));
+      await page.waitForTimeout(400);
+      await term.focus();
+      await page.keyboard.press("Enter");
+      await page.waitForTimeout(900);
+      const view = await page.evaluate(() => {
+        const head = document.querySelector(".wp-layer .wp-head");
+        const k = head.getBoundingClientRect().width / head.offsetWidth;
+        const card = head.querySelector(".wp-head-card").getBoundingClientRect();
+        const range = document.createRange();
+        range.selectNodeContents(head.querySelector(".wp-head-text [data-wp-block]"));
+        const lines = [...range.getClientRects()];
+        return {
+          gap: (lines[0].top - card.bottom) / k,
+          widths: lines.map((line) => Math.round(line.width / k)),
+        };
+      });
+      assert.ok(view.gap >= 0 && view.gap <= 24, `the text starts ${view.gap.toFixed(1)} px under the plate`);
+      await page.keyboard.press("Escape");
+      await context.close();
+    });
 
   // The spoiler gate on the served pages (PLAN-B2 §2.6): ネクストピース is not
   // marked in EP.03's record, before hydration and after.
@@ -1899,6 +1992,27 @@ async function phaseF() {
     assert.equal(new URL(page.url()).pathname, "/world", "it went");
   });
 
+  await check("F5 /world/ep/02's teaser: a place goes to /world, and back", async () => {
+    await fresh(page, `${base}/world/ep/02`);
+    await ready(page);
+    const term = page.locator('#ep-next .ep-next-teaser a.wp-term[data-wp-term="place:神聖なる間"]');
+    const recorded = await goWide(term);
+    await page.waitForURL(
+      (url) => url.pathname === "/world" && decodeURIComponent(url.hash) === "#wa-location-神聖なる間",
+      { timeout: 20000 },
+    );
+    await ready(page);
+    const box = await ringCheck("F5");
+    await touch.start(box.x + box.width / 2, box.y + box.height / 2);
+    await page.waitForTimeout(50);
+    await touch.end();
+    await page.waitForURL((url) => url.pathname === "/world/ep/02", { timeout: 15000 });
+    await ready(page);
+    await page.waitForTimeout(1500);
+    const now = await term.boundingBox();
+    assert.ok(now && Math.abs(now.y - recorded) <= 4, `back on the teaser: ${now?.y} vs ${recorded}`);
+  });
+
   await check("F3 a form goes to the archive opened on it, and the ring leads back", async () => {
     await fresh(page, `${base}/world#episode-notes`);
     await ready(page);
@@ -2012,7 +2126,13 @@ async function densest(page, selector, band) {
 }
 const DENSITY = [
   { name: "world synopsis", path: "/world#episode-notes", selector: ".wa-episode-synopsis", limit: [10, 8] },
-  // Batch 2, B3: measured at 390 and 320 (progress.md), then pinned.
+  // Batch 2, B3/B4: measured at 390 and 320 (progress.md), then pinned.
+  ...["01", "02", "03", "04"].map((no) => ({
+    name: `teaser${no}`,
+    path: `/world/ep/${no}`,
+    selector: "#ep-next .ep-next-teaser",
+    limit: [4, 4],
+  })),
   { name: "glossary", path: "/world#glossary", selector: ".wa-glossary", limit: [2, 2] },
   { name: "brief", path: "/world#world-brief", selector: ".wa-brief-grid", limit: [2, 2] },
   { name: "locations", path: "/world#world-brief", selector: ".wa-locations", limit: [5, 4] },

@@ -834,3 +834,35 @@ test("b3: the registers' paragraphs are unique and render byte-identically", () 
     assert.ok(annex.includes(call), call);
   assert.match(annex, /<p className="wa-roster-timeline" id="wa-roster-timeline">生死の記録は本編EP6終了時点。<\/p>/);
 });
+
+// ---------------------------------------------------------------- batch 2: teasers (B4)
+test("b4: each teaser prints the next record's ¶1 with that record's ¶1 marks", () => {
+  const TEASERS = {
+    "01": "ローア|コンビニ|リームー",
+    "02": "コンビニ|リームー|神聖なる間|シュザ",
+    "03": "ローア|ネクストピース|碧栄",
+    "04": "シュザ|天守閣",
+    "05": "",
+  };
+  const kinds = { person: 0, place: 0, term: 0, form: 0 };
+  WORLD_EPISODE_NOTES.slice(0, -1).forEach((episode, index) => {
+    const next = WORLD_EPISODE_NOTES[index + 1];
+    const parts = wordPortalRecord(next.synopsis)[0];
+    const marks = parts.marks.filter(Boolean);
+    assert.equal(marks.map((t) => t.name).join("|"), TEASERS[episode.no], `/world/ep/${episode.no}`);
+    for (const term of marks) kinds[term.kind] += 1;
+    const before = renderToStaticMarkup(
+      phraseElement(jsx, "p", { className: "ep-next-teaser", children: next.synopsis[0] }),
+    );
+    const after = renderToStaticMarkup(
+      phraseElement(jsx, "p", { className: "ep-next-teaser", children: wordPortalNodes(parts, stubTerm) }),
+    );
+    assert.equal(unwrap(after), before, `teaser of /world/ep/${episode.no}`);
+  });
+  assert.deepEqual(kinds, { person: 6, place: 5, term: 1, form: 0 });
+  // The teaser is the next note's own array, so the next episode's gate holds.
+  assert.match(
+    read("src/components/world/episode-page.tsx"),
+    /<p className="ep-next-teaser">\s*<WordPortalText\s+parts=\{wordPortalRecord\(next\.synopsis\)\[0\]\}\s+from=\{wordPortalEpisodeFrom\(page\.no\)\}\s*\/>\s*<\/p>/,
+  );
+});
