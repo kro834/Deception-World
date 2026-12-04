@@ -700,10 +700,14 @@ async function sectionPersist() {
 async function sectionPrehydrate() {
   for (const side of ["rider", "human"]) {
     const ctx = await context("p390", { side });
+    // Every request of the three pages, from the first one: a listener added
+    // once a page had loaded missed what its markup asked for (2026-12-04).
     const requested = [];
+    let asking = "";
+    ctx.on("request", (r) => requested.push({ route: asking, url: r.url() }));
     for (const route of ["/world", "/world/ep/01", "/managers/reemu"]) {
+      asking = route;
       const page = await open(ctx, route, `prehydrate ${side} ${route}`, { blockScripts: true });
-      page.on("request", (r) => requested.push(r.url()));
       await page.waitForTimeout(600);
       if (route === "/world") await toRing(page);
       if (route === "/world/ep/01") await toCast(page);
@@ -731,10 +735,17 @@ async function sectionPrehydrate() {
       }
       await page.close();
     }
+    asking = "";
+    const riderFaces = requested.filter(({ url }) => /rider-delivery|rider-vandal-thumbnail|manager-[a-z-]+-rider/.test(url) && !/rider-profile/.test(url));
     if (side === "human") {
-      const offSide = requested.filter((url) => /rider-delivery|rider-vandal-thumbnail|manager-[a-z-]+-rider/.test(url) && !/rider-profile/.test(url));
-      expect(offSide.length === 0, "prehydrate human: the rider faces are never fetched on the person side", offSide.slice(0, 3).join(" "));
+      // The cards' rider faces are display: none on the person side.
+      const offSide = riderFaces.filter((r) => r.route === "/world" || r.route === "/world/ep/01");
+      expect(offSide.length === 0, "prehydrate human: the cards' rider faces are never fetched on the person side", offSide.slice(0, 3).map((r) => r.url).join(" "));
     }
+    // The file's figure is the orbit's own art, which a file loads for 変身記録
+    // on either side: it asks for the record card's lighter file, not the JPEG.
+    const figure = riderFaces.filter((r) => r.route === "/managers/reemu").map((r) => new URL(r.url).pathname);
+    expect(figure.every((path) => path === "/manager-reemu-rider-delivery.webp"), `prehydrate ${side} /managers/reemu: the figure asks for the lighter file only`, figure.join(" "));
     // A normal reload: no turn plays.
     const page = await open(ctx, "/world", `prehydrate ${side} reload`);
     await toRing(page);
