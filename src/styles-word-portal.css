@@ -593,6 +593,16 @@
   shape-outside: radial-gradient(circle 118px at 0 24px, transparent 118px, #000 118.5px);
 }
 
+/* The same round 2 px narrower, for a head whose centred block holds more
+   sentences that way (the controller tries it once, on a phone). */
+.wp-head-text[data-wp-round="narrow"] > .wp-head-round.is-left {
+  shape-outside: radial-gradient(circle 116px at 125px 24px, transparent 116px, #000 116.5px);
+}
+
+.wp-head-text[data-wp-round="narrow"] > .wp-head-round.is-right {
+  shape-outside: radial-gradient(circle 116px at 0 24px, transparent 116px, #000 116.5px);
+}
+
 /* A desktop's window is wide: the text keeps a plain column. */
 .wp-layer[data-wp-mode="desk"] .wp-head.is-plate .wp-head-round {
   display: none;

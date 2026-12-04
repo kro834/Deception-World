@@ -418,37 +418,59 @@ export function createWordPortalController(
     // the text's own box so the block's shift (a transform) does not count.
     const text = head.querySelector<HTMLElement>(".wp-head-text");
     if (card && text && head.classList.contains("is-plate")) {
-      const box = text.getBoundingClientRect();
       const els = [...text.querySelectorAll<HTMLElement>("[data-wp-block]")];
-      const lines = els.map((el) => {
-        words.selectNodeContents(el);
-        const rects = words.getClientRects();
-        const out = new Float64Array(rects.length * 3);
-        let i = 0;
-        for (const r of rects) {
-          const x0 = (r.left - box.left) / unit + text.offsetLeft - focusX;
-          const x1 = (r.right - box.left) / unit + text.offsetLeft - focusX;
-          out[i++] = Math.max(x0 * x0, x1 * x1);
-          out[i++] = (r.top - box.top) / unit + text.offsetTop - focusY;
-          out[i++] = (r.bottom - box.top) / unit + text.offsetTop - focusY;
-        }
-        return out;
-      });
+      const read = () => {
+        const box = text.getBoundingClientRect();
+        return els.map((el) => {
+          words.selectNodeContents(el);
+          const rects = words.getClientRects();
+          const out = new Float64Array(rects.length * 3);
+          let i = 0;
+          for (const r of rects) {
+            const x0 = (r.left - box.left) / unit + text.offsetLeft - focusX;
+            const x1 = (r.right - box.left) / unit + text.offsetLeft - focusX;
+            out[i++] = Math.max(x0 * x0, x1 * x1);
+            out[i++] = (r.top - box.top) / unit + text.offsetTop - focusY;
+            out[i++] = (r.bottom - box.top) / unit + text.offsetTop - focusY;
+          }
+          return out;
+        });
+      };
+      const plateCard = {
+        top: card.offsetTop - focusY,
+        bottom: card.offsetTop + card.offsetHeight - focusY,
+        half: card.offsetWidth / 2,
+        radius: parseFloat(getComputedStyle(card).borderTopLeftRadius) || 0,
+      };
       const size = parseFloat(getComputedStyle(text).fontSize);
+      const minScale = size > 0 ? MIN_TEXT_PX / size : 0;
+      text.removeAttribute("data-wp-round");
+      let lines = read();
+      let fit = plateFit(plateCard, lines);
+      // On a phone the text is set in the round about the old focus; with the
+      // block centred, a first line set nearly full width can pass the hole
+      // on a narrow phone (《主座》 at 320). Where the window's size holds fewer
+      // sentences than the head has, the round is tried a little narrower,
+      // once, and kept only if it holds more.
+      if (mode !== "desk") {
+        const at = mode === "touch" ? commitAt : currentTarget();
+        const most = plateFits(fit, mode, at, minScale);
+        if (most < els.length) {
+          text.dataset.wpRound = "narrow";
+          const narrow = read();
+          const narrowFit = plateFit(plateCard, narrow);
+          if (plateFits(narrowFit, mode, at, minScale) > most) {
+            lines = narrow;
+            fit = narrowFit;
+          } else text.removeAttribute("data-wp-round");
+        }
+      }
       plate = {
-        fit: plateFit(
-          {
-            top: card.offsetTop - focusY,
-            bottom: card.offsetTop + card.offsetHeight - focusY,
-            half: card.offsetWidth / 2,
-            radius: parseFloat(getComputedStyle(card).borderTopLeftRadius) || 0,
-          },
-          lines,
-        ),
+        fit,
         lines,
         els,
         moved: [card, text],
-        minScale: size > 0 ? MIN_TEXT_PX / size : 0,
+        minScale,
         shown: 0,
         from: 0,
         to: 0,

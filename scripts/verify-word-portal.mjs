@@ -2247,6 +2247,35 @@ async function phaseE() {
         await page.waitForTimeout(700);
       }
     });
+    // A dossier's term (shuza, 人物資料): its first line is set nearly full
+    // width, and centring the block must not cost it its first sentence.
+    await check(`E ${W} a dossier's plate keeps its first sentence`, async () => {
+      await page.goto(`${base}/managers/shuza#dossier-index`);
+      await ready(page);
+      await page.waitForTimeout(800);
+      const key = "term:《主座》";
+      const term = page
+        .locator(`a.wp-term[data-wp-term="${key}"]`)
+        .filter({ visible: true })
+        .first();
+      const r = await place(page, term, { fraction: 0.62 });
+      const x = r.x + r.width / 2;
+      const y = r.y + r.height / 2;
+      await touch.start(x, y);
+      await page.waitForTimeout(900);
+      for (let i = 1; i <= 8; i += 1) {
+        await touch.move(x, y - 18 * i);
+        await page.waitForTimeout(30);
+      }
+      await page.waitForTimeout(600);
+      const shown = assertPlate(await plateView(page), key, `${W} ${key} wide`);
+      assert.ok(shown.shown > 0, `${W} ${key}: no sentence shows at the commit size`);
+      report[`${W} ${key}`] = `${shown.shown}/${shown.total}`;
+      await touch.move(x, y);
+      await page.waitForTimeout(500);
+      await touch.end();
+      await page.waitForTimeout(600);
+    });
     await context.close();
   }
   // Desktop: the window opens beside the paragraph; its column is wide.
