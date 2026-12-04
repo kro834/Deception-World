@@ -287,3 +287,11 @@ export function customOgAssetPath(cwd = process.cwd()) {
   }
   return "/og.jpg";
 }
+
+export function ogServiceUrl() {
+  const fromEnv = String(process.env?.VITE_OG_SERVICE_URL ?? "").trim();
+  return (fromEnv || OG_SERVICE_URL_DEFAULT).replace(/\/+$/, "");
+}
+
+export function titleFromDocument(html) {
+  const match = String(html ?? "").match(/<title\b[^>]*>([^<]*)<\/title>/i);

@@ -53,8 +53,23 @@ type BurnEngine = typeof import("./opening-burn");
 type DiveEngine = typeof import("./opening-dive");
 let burnEngine: Promise<BurnEngine> | null = null;
 let diveEngine: Promise<DiveEngine> | null = null;
+// A failed fetch stays failed in the browser's module map, so asking again
+// with the plain import would fail without a request: after a failure the
+// burn's chunk is taken through chunk-retry (once more at once under a fresh
+// URL, and the module it brings is kept), as the dashboard's engines are.
+const BURN_RETRY = { attempts: 2, delays: [0], timeoutMs: 0 } as const;
+const importBurnEngine = () => import("./opening-burn");
+let retriedBurnEngine: ((options?: typeof BURN_RETRY) => Promise<BurnEngine>) | null = null;
 const loadBurnEngine = () =>
-  (burnEngine ??= import("./opening-burn").catch((error: unknown) => {
+  (burnEngine ??= (
+    retriedBurnEngine
+      ? retriedBurnEngine(BURN_RETRY)
+      : importBurnEngine().catch(async () => {
+          const { keepRetriedImport } = await import("@/lib/chunk-retry.js");
+          retriedBurnEngine ??= keepRetriedImport(importBurnEngine);
+          return retriedBurnEngine(BURN_RETRY);
+        })
+  ).catch((error: unknown) => {
     burnEngine = null;
     throw error;
   }));

@@ -24,6 +24,7 @@ import {
   REXONANCE_SAGA_ENTER_ASSETS,
   TELOBOROS_SAGA_ENTER_ASSETS,
   WORLD_ENTER_ASSETS,
+  isConstrainedConnection,
 } from "@/lib/asset-loader";
 import { GuardedLink } from "@/components/load-gate";
 import { prefetchMetaUnitasEntry } from "@/lib/meta-unitas-entry-gate";
@@ -652,6 +653,15 @@ export function SideMenuLayer({
   const showSagaArt = isOpen && orbitRegion === "special";
   const showStoryArt = isOpen && orbitRegion === "stories";
   const showPersonArt = isOpen && orbitRegion === "riders";
+  // The gallery is the destination link in this tab. Give its route code a
+  // head start while the reader chooses it; the curtain still owns the tap.
+  useEffect(() => {
+    if (!isOpen || orbitRegion !== "information" || pathname === "/gallery" || isConstrainedConnection()) return;
+    const timer = window.setTimeout(() => {
+      void router.preloadRoute({ to: "/gallery" }).catch(() => undefined);
+    }, 85);
+    return () => window.clearTimeout(timer);
+  }, [isOpen, orbitRegion, pathname, router]);
   const turnOrbitTo = (index: number) =>
     setOrbitTurn((value) => {
       const count = ORBIT_REGIONS.length;

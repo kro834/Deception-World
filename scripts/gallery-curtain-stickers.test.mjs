@@ -67,8 +67,9 @@ test("the stickers warm when the menu opens; the curtain paints them decoded; /g
   assert.match(warm, /image\s*\.decode\(\)/);
   assert.match(warm, /saveData/);
   assert.match(curtain, /decoding="sync"/);
-  assert.match(
-    route,
-    /GALLERY_CURTAIN_STICKERS\.map\(\(href\) => \(\{\s*rel: "preload",\s*as: "image"/,
-  );
+  assert.match(curtain, /fetchPriority="high"/);
+  // SSR emits native image preloads for these eager images. A second set
+  // in the route head does not make discovery earlier.
+  assert.match(curtain, /loading="eager"/);
+  assert.doesNotMatch(route, /GALLERY_CURTAIN_STICKERS/);
 });

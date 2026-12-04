@@ -423,6 +423,8 @@ for (const mode of ["full", "economy", "reduced"]) {
     const pending = ui.go({ to: "/gallery" });
     assert.equal(ui.gates.at(-1).variant, "gallery");
     assert.equal(ui.gates.at(-1).phase, "covering");
+    await Promise.resolve();
+    assert.deepEqual(ui.routePreloads.map(({ to }) => to), ["/gallery"]);
     assert.equal(ui.navigations.length, 0);
     ui.releaseWarmup();
     for (let index = 0; index < 20; index++) {

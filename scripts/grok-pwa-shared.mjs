@@ -436,6 +436,21 @@ function insertBeforeHeadClose(html, snippet) {
   return insertAfterHeadOpen(html, snippet);
 }
 
+// React hoists stylesheets ahead of route head scripts. A parser-blocking
+// script there waits for those styles before it can select the gallery image.
+// Keep charset and viewport first so mobile responsive preload picks the same
+// candidate as the eventual img. Only the gallery marks its SSR-only script.
+function promoteGalleryArtworkHint(head) {
+  if (!head.includes('id="gallery-early-artwork"')) return head;
+  const viewport = /<meta\b[^>]*\bname="viewport"[^>]*>/i.exec(head);
+  const script = /<script\b[^>]*\bid="gallery-early-artwork"[^>]*>[\s\S]*?<\/script>/i.exec(head);
+  if (!viewport || !script) return head;
+  const afterViewport = viewport.index + viewport[0].length;
+  if (script.index <= afterViewport) return head;
+  return head.slice(0, afterViewport) + script[0] + head.slice(afterViewport, script.index) +
+    head.slice(script.index + script[0].length);
+}
+
 export function normalizeHeadContext(ctx = {}) {
   if (typeof ctx === "string") ctx = { appName: ctx };
   const cwd = ctx.cwd ?? process.cwd();
@@ -522,8 +537,7 @@ export function injectGrokPwaHead(html, ctx = {}, legacyProjectId, legacyCreator
     if (!next.includes('property="x:creator:id"')) missing.push(creatorTags[1]);
   }
 
-  if (missing.length === 0) return next;
-  return insertBeforeHeadClose(next, missing.join(""));
+  return promoteGalleryArtworkHint(missing.length ? insertBeforeHeadClose(next, missing.join("")) : next);
 }
 
 function findHeadClose(buf) {

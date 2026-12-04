@@ -2046,6 +2046,8 @@ export function LoadGateProvider({ children }: { children: ReactNode }) {
             scene: null,
           });
           try {
+            // The artwork route can download while the velvet starts closing.
+            if (isGalleryTransition) void startDestinationWarmup();
             await settleUnderCover(requestSignal);
             if (!isCurrent()) return;
             const ready = warmCoveredDestination();

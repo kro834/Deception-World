@@ -68,14 +68,25 @@ export function createDreamRecordCollection(canonicalIds, environment = globalTh
 
 /** Cross-tab updates do not write back, and the listener belongs to the mounted explorer. */
 export function watchDreamRecordCollection(collection, onChange, environment = window) {
-  const onStorage = (event) => {
-    if (event.key !== DREAM_RECORD_COLLECTION_KEY && event.key !== null) return;
+  const sync = () => {
     const previous = JSON.stringify(collection.snapshot());
     const next = collection.refresh();
     const key = JSON.stringify(next);
     if (key === previous) return;
     onChange(next);
   };
+  const onStorage = (event) => {
+    if (event.key !== DREAM_RECORD_COLLECTION_KEY && event.key !== null) return;
+    sync();
+  };
+  // A page restored from the back/forward cache received no storage events.
+  const onPageShow = (event) => {
+    if (event.persisted) sync();
+  };
   environment.addEventListener("storage", onStorage);
-  return () => environment.removeEventListener("storage", onStorage);
+  environment.addEventListener("pageshow", onPageShow);
+  return () => {
+    environment.removeEventListener("storage", onStorage);
+    environment.removeEventListener("pageshow", onPageShow);
+  };
 }

@@ -177,7 +177,9 @@ export function MetaUnitasSaga() {
     const burn = animated && next === "ultra";
     setBurning(burn);
     setIgnited(burn ? entranceCount.current : 0);
-    if (animated) setEntrance(entranceCount.current);
+    // A quiet choice (the selector after the runway, #performance's pick, a
+    // deep link) plays no plates, even after an earlier animated switch.
+    setEntrance(animated ? entranceCount.current : 0);
   }, []);
   const chooseQuietly = useCallback(
     (next: MetaUnitasStageKey) => selectStage(next, false),

@@ -64,14 +64,29 @@ jobs:
             fi
             # Publish the numeric batch report in Actions, rather than expose
             # the environment or other unrelated lines from the build log.
-            local report
-            report="$(vercel inspect "$1" --logs --token "$VERCEL_TOKEN" 2>&1 |
-              sed -n 's/^[^{]*\({"examined":[0-9].*"nextAfter":[0-9][0-9]*}\).*$/\1/p' | tail -1)"
-            if [[ -z "$report" ]]; then
-              echo "::error::The Vercel build log did not contain a gallery backfill report."
-              return 1
-            fi
-            printf '%s\n' "$report"
+            node --input-type=module - "$1" <<'NODE'
+          const { VERCEL_TOKEN, VERCEL_ORG_ID, VERCEL_PROJECT_ID } = process.env;
+          const host = new URL(process.argv[2].replace(/^(?:https:\/\/)?/, "https://")).hostname;
+          async function get(path, extra = {}) {
+            const url = new URL(path, "https://api.vercel.com");
+            url.search = new URLSearchParams({ teamId: VERCEL_ORG_ID, ...extra });
+            const response = await fetch(url, {
+              headers: { Authorization: `Bearer ${VERCEL_TOKEN}` },
+              signal: AbortSignal.timeout(20000),
+            });
+            if (!response.ok) throw new Error(`Vercel backfill log request returned ${response.status}`);
+            return response.text();
+          }
+          const deployment = JSON.parse(await get(`/v13/deployments/${host}`));
+          if (deployment.projectId !== VERCEL_PROJECT_ID || !deployment.meta?.galleryBackfillRun)
+            throw new Error("The deployment does not belong to this project's gallery backfill");
+          const log = await get(`/v3/deployments/${deployment.id}/events`, {
+            builds: "1", limit: "1000", direction: "backward",
+          });
+          const match = log.replaceAll('\\"', '"').match(/\{"examined":.*?"nextAfter":\d+\}/);
+          if (!match) throw new Error("The Vercel build log did not contain a gallery backfill report");
+          console.log(JSON.stringify(JSON.parse(match[0])));
+          NODE
           }
           if [[ -n "$GALLERY_INSPECT_DEPLOYMENT" ]]; then
             inspect_batch "$GALLERY_INSPECT_DEPLOYMENT"
