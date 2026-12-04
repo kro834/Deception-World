@@ -37,7 +37,14 @@ export const Route = createFileRoute("/library")({
 });
 
 function LibraryRoute() {
-  const { guide, q = "", kind = "all", scope = "all" } = Route.useSearch();
+  // The router lays this validator's result over the raw query, so a key it
+  // leaves out (`?q=[1]`, `?q=a&q=b`) would still reach the page as an array.
+  const {
+    guide,
+    q = "",
+    kind = "all",
+    scope = "all",
+  } = validateLibraryBrowseSearch(Route.useSearch());
   const navigate = Route.useNavigate();
   return (
     <LibraryPage

@@ -642,7 +642,7 @@ export function FinalStage() {
             <span>FINAL STAGE</span>
             <b>ファイナル<wbr />ステージ</b>
           </GuardedLink>
-          <nav aria-label="ファイナルステージ ページ内ナビゲーション">
+          <nav id="fst-chapters" aria-label="ファイナルステージ ページ内ナビゲーション">
             <a href="#story" className="dg-control dg-focus">あらすじ</a>
             <a href="#characters" className="dg-control dg-focus">人物</a>
             <a href="#riders" className="dg-control dg-focus">ライダー</a>

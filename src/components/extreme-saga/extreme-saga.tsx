@@ -604,7 +604,7 @@ export function ExtremeSaga() {
               <DisplayName value="エクスプリームサーガ" />
             </b>
           </GuardedLink>
-          <nav aria-label="エクスプリームサーガ ページ内ナビゲーション">
+          <nav id="exs-chapters" aria-label="エクスプリームサーガ ページ内ナビゲーション">
             <a href="#performance" className="dg-control dg-focus">
               <span aria-hidden="true">01</span> 比較
             </a>
