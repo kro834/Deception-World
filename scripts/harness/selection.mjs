@@ -80,6 +80,11 @@ const browserSuites = [
     areas: ["world"],
   },
   {
+    id: "episode-reading",
+    match: /^src\/(?:components\/world\/episode-pages?(?:-data)?\.tsx?|styles-episode-page\.css)$/,
+    browsers: ["chrome", "webkit"],
+  },
+  {
     id: "menu-roster-redesign",
     match: /\/(?:world-chrome|external-cinema-link|world-annex(?:-data)?|dream-chapter(?:-data)?)\.tsx?$|\/styles-(?:ring-chrome|world-cast-directory|dream-annex)\.css$/,
     browsers: ["chrome", "webkit"],

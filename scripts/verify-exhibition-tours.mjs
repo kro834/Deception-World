@@ -120,6 +120,22 @@ try {
   await ready(page);
   assert.equal(new URL(page.url()).searchParams.get("work"), "g113");
   record("last artwork resumes after reload");
+  const replay = page.getByRole("button", { name: "最初の作品をもう一度", exact: true });
+  await replay.scrollIntoViewIfNeeded();
+  await replay.press("Enter");
+  await page.waitForURL((url) => url.searchParams.get("work") === "g05");
+  await ready(page);
+  await page.waitForFunction(() => {
+    const stage = document.getElementById("gallery-tour-stage");
+    const bar = document.querySelector(".gallery-topbar")?.getBoundingClientRect();
+    const bounds = stage?.getBoundingClientRect();
+    return stage && stage === document.activeElement && bounds && bar &&
+      bounds.top >= bar.bottom - 1 && bounds.top + 24 <= window.innerHeight;
+  });
+  record("replay reveals the focused first artwork below the sticky header");
+  await page.locator("#gallery-tour-stage").press("End");
+  await page.waitForURL((url) => url.searchParams.get("work") === "g113");
+  await ready(page);
   await page.evaluate(() =>
     Object.defineProperty(navigator, "clipboard", {
       configurable: true,

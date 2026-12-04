@@ -155,6 +155,45 @@ for (const event of ["blur", "pagehide", "visibilitychange"]) {
   });
 }
 
+test("Back/Forward cancels a completing slider and leaves its next activation usable", () => {
+  for (const source of ["keyboard", "pointer"]) {
+    const ui = mount();
+    if (source === "keyboard") ui.click();
+    else {
+      ui.startDrag();
+      ui.drag();
+      ui.release();
+    }
+    assert.equal(ui.button.dataset.completing, "true", source);
+    ui.win.dispatchEvent(new Event("popstate"));
+    ui.flush();
+    assert.equal(ui.opened(), 0, source);
+    assert.equal(ui.button.dataset.completing, "false", source);
+    ui.click();
+    ui.flush();
+    assert.equal(ui.opened(), 1, source);
+    ui.unmount();
+  }
+});
+
+test("Back/Forward lets the slider reopen before its previous post-open frame", () => {
+  const ui = mount();
+  ui.click();
+  ui.flush();
+  assert.equal(ui.opened(), 1);
+  assert.equal(ui.frames.size, 1);
+  assert.equal(ui.button.dataset.completing, "true");
+  // The dialog already opened and its own history handler dismisses it, but
+  // the launcher may not get a paint frame before the next keyboard press.
+  ui.win.dispatchEvent(new Event("popstate"));
+  assert.equal(ui.frames.size, 0);
+  assert.equal(ui.button.dataset.completing, "false");
+  ui.click();
+  ui.flush();
+  assert.equal(ui.opened(), 2);
+  ui.unmount();
+});
+
 test("unmount during completion never opens the destination", () => {
   const ui = mount();
   ui.click();

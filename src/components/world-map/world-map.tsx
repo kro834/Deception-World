@@ -338,6 +338,10 @@ export function WorldMap({
   const labelPlan = (() => {
     if (compact) return new Map<string, LabelPlace>();
     type Box = { l: number; t: number; r: number; b: number };
+    // Use the visible SVG bounds, including any space around its centered viewBox.
+    const halfWidth = size.width / unitPx / 2;
+    const halfHeight = size.height / unitPx / 2;
+    const viewport = { l: -halfWidth, t: -halfHeight, r: halfWidth, b: halfHeight };
     const overlap = (p: Box, q: Box) =>
       Math.max(0, Math.min(p.r, q.r) - Math.max(p.l, q.l)) *
       Math.max(0, Math.min(p.b, q.b) - Math.max(p.t, q.t));
@@ -375,7 +379,7 @@ export function WorldMap({
               across >= 0 ? "end" : "start",
               p.y > 0 ? "above" : "below",
             ];
-      let best: { place: LabelPlace; cost: number; box: Box } | undefined;
+      let best: { place: LabelPlace; clipping: number; cost: number; box: Box } | undefined;
       for (const lines of settings) {
         const width = Math.max(...lines.map(labelMeasure)) * font * 1.06;
         const height = (lines.length - 1) * step + font * 1.45;
@@ -412,6 +416,15 @@ export function WorldMap({
             b: p.y + y - font * 1.12 + height,
           };
           const pad = 4 / unitPx;
+          const paintedText = {
+            l: text.l - pad,
+            t: text.t - pad,
+            r: text.r + pad,
+            b: text.b + pad,
+          };
+          const clipping =
+            (paintedText.r - paintedText.l) * (paintedText.b - paintedText.t) -
+            overlap(paintedText, viewport);
           const box = {
             l: Math.min(own.l, text.l) - pad,
             t: Math.min(own.t, text.t) - pad,
@@ -421,10 +434,11 @@ export function WorldMap({
           let cost = 0;
           for (const [id, other] of placed) if (id !== p.id) cost += overlap(box, other);
           for (const other of pending.values()) cost += overlap(box, other);
-          if (!best || cost < best.cost) best = { place: { x, y, anchor: side, lines }, cost, box };
-          if (cost === 0) break;
+          if (!best || clipping < best.clipping || (clipping === best.clipping && cost < best.cost))
+            best = { place: { x, y, anchor: side, lines }, clipping, cost, box };
+          if (clipping === 0 && cost === 0) break;
         }
-        if (best?.cost === 0) break;
+        if (best?.clipping === 0 && best.cost === 0) break;
       }
       if (best) {
         plan.set(p.id, best.place);

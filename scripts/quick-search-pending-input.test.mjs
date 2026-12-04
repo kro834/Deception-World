@@ -105,7 +105,7 @@ function hostFixture() {
     },
     painted() {
       dialogOpen = true;
-      return render().takeSeed();
+      return render().takeSeed().text;
     },
     close() {
       render().onClose();
@@ -128,13 +128,41 @@ test("pending search text honors Backspace including an empty buffer", () => {
   assert.equal(host.props().open, true);
 });
 
+test("pending Enter cannot follow a focused link and submits only the final eligible text", () => {
+  const host = hostFixture();
+  host.key("/");
+  assert.equal(host.key("Enter"), true);
+  host.key("z");
+  assert.equal(host.key("Enter", { isComposing: true }), false);
+  assert.equal(host.key("Enter", { keyCode: 229 }), false);
+  let seed = host.props().takeSeed();
+  assert.equal(seed.text, "z");
+  assert.equal(seed.submitted, false);
+
+  host.close();
+  host.key("/");
+  host.key("z");
+  assert.equal(host.key("Enter"), true);
+  host.key("e");
+  seed = host.props().takeSeed();
+  assert.equal(seed.submitted, false, "a later edit cancels the older submission");
+
+  host.close();
+  host.key("/");
+  for (const key of ["z", "e", "u", "s", "Enter"]) assert.equal(host.key(key), true);
+  seed = host.props().takeSeed();
+  assert.equal(seed.text, "zeus");
+  assert.equal(seed.submitted, true);
+  assert.equal(host.props().takeSeed().submitted, false, "consume the submit once");
+});
+
 test("Escape cancels a pending open and leaves later page keys alone", () => {
   const host = hostFixture();
   host.key("/");
   host.key("a");
   assert.equal(host.key("Escape"), true);
   assert.equal(host.props().open, false);
-  assert.equal(host.props().takeSeed(), "");
+  assert.equal(host.props().takeSeed().text, "");
   assert.equal(host.key("b"), false);
   host.key("/");
   host.key("c");
@@ -164,14 +192,14 @@ test("closing before the dialog paints or changing routes ends pending key captu
   closed.key("/");
   closed.close();
   assert.equal(closed.key("a"), false);
-  assert.equal(closed.props().takeSeed(), "");
+  assert.equal(closed.props().takeSeed().text, "");
   const routed = hostFixture();
   routed.key("/");
   routed.key("a");
   routed.route("/library");
   assert.equal(routed.key("b"), false);
   assert.equal(routed.props().open, false);
-  assert.equal(routed.props().takeSeed(), "");
+  assert.equal(routed.props().takeSeed().text, "");
 });
 
 test("a second open request preserves the buffer and the input length limit", () => {
@@ -183,5 +211,5 @@ test("a second open request preserves the buffer and the input length limit", ()
   host.key("Backspace");
   for (let i = 0; i < QUICK_SEARCH_QUERY_LIMIT; i++) host.key("a");
   assert.equal(host.painted(), `夢${"a".repeat(QUICK_SEARCH_QUERY_LIMIT - 1)}`);
-  assert.equal(host.props().takeSeed(), "");
+  assert.equal(host.props().takeSeed().text, "");
 });

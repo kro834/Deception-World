@@ -179,6 +179,7 @@ export function LibraryPage({
   onGuideChange: (id: string) => void;
 }) {
   useWorldMode();
+  const { go } = useLoadGate();
   const [draft, setDraft] = useState(query);
   const [menuOpen, setMenuOpen] = useState(false);
   const [composing, setComposing] = useState(false);
@@ -508,9 +509,54 @@ export function LibraryPage({
                 <a href="#inquiry" onClick={quietFlush}>
                   問いから辿る
                 </a>
-                <GuardedLink to="/search" assets={[]} className="library-fulltext-link">
-                  全文検索 <span aria-hidden="true">↗</span>
-                </GuardedLink>
+                <span
+                  onClickCapture={(event) => {
+                    if (
+                      event.defaultPrevented ||
+                      event.button !== 0 ||
+                      event.metaKey ||
+                      event.ctrlKey ||
+                      event.shiftKey ||
+                      event.altKey
+                    )
+                      return;
+                    const link = (event.target as Element).closest<HTMLAnchorElement>(
+                      'a[href="/search"]',
+                    );
+                    if (!link || !event.currentTarget.contains(link)) return;
+                    event.preventDefault();
+                    event.stopPropagation();
+                    const request = ++openSequenceRef.current;
+                    const source = selection();
+                    const fromKeyboard = event.detail === 0;
+                    void writeBrowse(source)
+                      .then(() => {
+                        if (
+                          !mountedRef.current ||
+                          request !== openSequenceRef.current ||
+                          window.location.pathname !== "/library"
+                        )
+                          return;
+                        const actual = validateLibraryBrowseSearch(
+                          defaultParseSearch(window.location.search),
+                        );
+                        if (
+                          libraryBrowseKey({
+                            q: actual.q ?? "",
+                            kind: actual.kind ?? "all",
+                            scope: actual.scope ?? "all",
+                          }) !== libraryBrowseKey(source)
+                        )
+                          return;
+                        return go({ to: "/search", assets: [], focusDestination: fromKeyboard });
+                      })
+                      .catch(() => link.focus({ preventScroll: true }));
+                  }}
+                >
+                  <GuardedLink to="/search" assets={[]} className="library-fulltext-link">
+                    全文検索 <span aria-hidden="true">↗</span>
+                  </GuardedLink>
+                </span>
                 <GuardedLink
                   to="/world-map"
                   search={{ q: draft.trim(), view: "list" }}

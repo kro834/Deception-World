@@ -3159,6 +3159,9 @@ export function WorldHome() {
         aria-labelledby="world-column-pickup-title"
         onClose={() => {
           const dialog = pickupDialogRef.current;
+          // Native close is queued. A previous close must not clear the
+          // current viewer's Escape timer after it has been opened again.
+          if (dialog?.open) return;
           if (pickupCloseTimer.current != null) {
             window.clearTimeout(pickupCloseTimer.current);
             pickupCloseTimer.current = null;

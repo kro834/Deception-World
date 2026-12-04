@@ -481,7 +481,10 @@ export function GalleryTourTheatre({
                   type="button"
                   onClick={() => {
                     selectStop(0);
-                    document.getElementById("gallery-tour-stage")?.focus({ preventScroll: true });
+                    const stage = document.getElementById("gallery-tour-stage");
+                    stage?.focus({ preventScroll: true });
+                    // The replay button is below the filmstrip; its stage may be offscreen.
+                    stage?.scrollIntoView({ block: "start", behavior: "instant" });
                   }}
                 >
                   最初の作品をもう一度

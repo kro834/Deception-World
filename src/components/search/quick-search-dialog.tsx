@@ -53,7 +53,7 @@ export default function QuickSearchDialog({
 }: {
   open: boolean;
   pathname: string;
-  takeSeed: () => string;
+  takeSeed: () => { text: string; submitted: boolean };
   onClose: () => void;
 }) {
   const dialogRef = useRef<HTMLDialogElement>(null);
@@ -84,6 +84,28 @@ export default function QuickSearchDialog({
     if (dialog.open) dialog.close();
   }, []);
 
+  const closeThen = useCallback(
+    (action: () => void) => {
+      const dialog = dialogRef.current;
+      if (dialog?.dataset.closing === "true") return;
+      if (dialog) closeDialog(dialog);
+      onClose();
+      // Release modal focus and page scroll before starting a navigation.
+      window.requestAnimationFrame(action);
+    },
+    [closeDialog, onClose],
+  );
+
+  const openAllResults = useCallback(
+    (query: string, fromKeyboard: boolean) => {
+      if (query) rememberSearch(query);
+      closeThen(
+        () => void go({ to: "/search", search: { q: query }, focusDestination: fromKeyboard }),
+      );
+    },
+    [closeThen, go],
+  );
+
   useEffect(() => {
     const dialog = dialogRef.current;
     if (!open || !dialog) return;
@@ -102,13 +124,16 @@ export default function QuickSearchDialog({
     setComposing(false);
     setActive(-1);
     compositionEndedRef.current = -Infinity;
-    const seed = takeSeed();
+    const { text: seed, submitted } = takeSeed();
     inputRef.current?.focus({ preventScroll: true });
     if (seed) setDraft(seed);
     else inputRef.current?.select();
     if (listRef.current) listRef.current.scrollTop = 0;
+    const query = seed.trim();
+    if (submitted && query && searchDocuments(SEARCH_DOCUMENTS, query).length)
+      openAllResults(query, true);
     return () => closeDialog(dialog);
-  }, [closeDialog, onClose, open, pathname, takeSeed]);
+  }, [closeDialog, onClose, open, openAllResults, pathname, takeSeed]);
 
   useEffect(() => {
     const dialog = dialogRef.current;
@@ -241,22 +266,6 @@ export default function QuickSearchDialog({
     dialog.dataset.closing = "true";
     // Animation events may be cancelled by a display or motion preference change.
     dismissTimerRef.current = window.setTimeout(() => finishClosing(dialog), 180);
-  };
-
-  const closeThen = (action: () => void) => {
-    const dialog = dialogRef.current;
-    if (dialog?.dataset.closing === "true") return;
-    if (dialog) closeDialog(dialog);
-    onClose();
-    // Release modal focus and page scroll before starting a navigation.
-    window.requestAnimationFrame(action);
-  };
-
-  const openAllResults = (query: string, fromKeyboard: boolean) => {
-    if (query) rememberSearch(query);
-    closeThen(
-      () => void go({ to: "/search", search: { q: query }, focusDestination: fromKeyboard }),
-    );
   };
 
   const choose = (option: Option, fromKeyboard: boolean) => {
