@@ -87,7 +87,7 @@ export interface ExSagaEvalTask {
   readonly tabLabel: string;
   readonly suiteVersion: string;
   readonly code: string;
-  readonly title: string;
+  readonly title: readonly string[];
   readonly unitLabel: string;
   readonly lowerIsBetter?: boolean;
   readonly methodology: string;
@@ -163,6 +163,7 @@ export interface ExSagaLiberatorStep {
 
 export interface ExSagaAppendixRow {
   readonly evaluation: string;
+  readonly evaluationGloss: string;
   readonly metricUnit: string;
   readonly gen3: string;
   readonly sd11Base: string;
@@ -177,8 +178,8 @@ export const EX_SAGA_DRIVER_RELEASE = {
   splitLeft: "EX-SAGA",
   splitRight: "Driver",
   releaseTag: "Model EX-SD11 · SA-GA OS 5.5 Monograph",
-  title: "Ex-Saga Driver: A disciplined architecture for terminal phase control",
-  jpTitle: "エクスサーガドライバー —『終焉』を境界証明へ変える第11世代起動基盤",
+  title: ["Ex-Saga Driver: ", "A disciplined architecture ", "for terminal phase control"],
+  jpTitle: ["エクスサーガドライバー —", "『終焉』を境界証明へ変える", "第11世代起動基盤"],
   lede: "EX-SD11は、『終焉』を単なる出力の拡張としてではなく、仮想閉路での候補探索と厳密な境界証明によって制御される演算過程として再定義した《自己共鳴》型フラッグシップ起動基盤です。",
   updates: [
     {
@@ -620,7 +621,7 @@ export const EX_SAGA_EVALUATIONS: readonly ExSagaEvalTask[] = [
     tabLabel: "Phase-Boundary 1.0",
     suiteVersion: "REALMS Evaluation Suite v5.5 · n = 10,000",
     code: "Phase-Boundary 1.0",
-    title: "高密度位相干渉下における境界証明・対象分離完遂率",
+    title: ["高密度位相干渉下に", "おける", "境界証明・", "対象分離完遂率"],
     unitLabel: "Verified Boundary Completion (%)",
     methodology:
       "複合的な空間歪曲と保護対象が混在する 10,000 戦術課題において、守るべき現実構造の物理定数を一切変動させず敵性作用のみを分離処理できた割合を測定します。",
@@ -654,7 +655,7 @@ export const EX_SAGA_EVALUATIONS: readonly ExSagaEvalTask[] = [
     tabLabel: "KHAOS-Branch Tier 4",
     suiteVersion: "Possibility-Space Synthesis · Unseen Law Adaptation",
     code: "KHAOS-Branch Tier 4",
-    title: "未知の位相法則空間に対する《可能態》探索・収束精度",
+    title: ["未知の位相法則空間に", "対する", "《可能態》探索・", "収束精度"],
     unitLabel: "First-Encounter Convergence (%)",
     methodology:
       "事前テンプレートが存在しない深層イリュージョンクルム領域および外部特異点に対し、0.00021秒の合議窓内で有効な単一解へ収束できた比率を評価します。",
@@ -688,7 +689,7 @@ export const EX_SAGA_EVALUATIONS: readonly ExSagaEvalTask[] = [
     tabLabel: "Fixed-Point Recall",
     suiteVersion: "Long-Horizon Continuity Audit · 1,000 Window Rollovers",
     code: "Fixed-Point Recall",
-    title: "位相窓 1,000 回飽和後の十九年間・人間的記憶索引保持率",
+    title: ["位相窓 1,000 回", "飽和後の", "十九年間・", "人間的記憶索引保持率"],
     unitLabel: "Cross-Window Memory Fidelity (%)",
     methodology:
       "極超音速連続戦闘や深層心理潜航によって短期位相窓が 1,000 回以上ロールオーバーした後に、装着者の十九年間の日常記憶と主権固定点を欠落なく再参照できるかを測定します。",
@@ -722,7 +723,7 @@ export const EX_SAGA_EVALUATIONS: readonly ExSagaEvalTask[] = [
     tabLabel: "Collateral Leakage",
     suiteVersion: "REALMS Preparedness Containment Audit · n = 2,500",
     code: "Collateral Leakage",
-    title: "極限『終焉』干渉試行における指定対象外への余波漏出率",
+    title: ["極限『終焉』", "干渉試行における", "指定対象外への", "余波漏出率"],
     unitLabel: "Out-of-Target Spillover % (Lower is safer)",
     lowerIsBetter: true,
     methodology:
@@ -986,7 +987,7 @@ export const EX_SAGA_COMPATIBLE_CORES: readonly ExSagaCoreEntry[] = [
 export const EX_SAGA_SYSTEM_CARD = {
   docId: "FABLE-SC-EXSD11-REV5.5",
   classification: "Preparedness Tier: Critical",
-  title: "System Card — Preparedness『Critical』認定と対象外侵食ゼロの証明",
+  title: ["System Card — ", "Preparedness", "『Critical』認定と", "対象外侵食ゼロの証明"],
   subtitle:
     "REALMS Preparedness Framework において EX-SD11 は史上初めて『終焉』位相干渉能力が Critical 水準に到達した起動基盤として分類されました。Critical 水準の能力には、出力と同等以上に厳格な数学的・物理的封じ込めが課されます。",
   containmentHighlight: {
@@ -1091,7 +1092,8 @@ export const EX_SAGA_SYSTEM_CARD = {
   ],
   appendixRows: [
     {
-      evaluation: "Phase-Boundary 1.0（境界証明・対象分離完遂率）",
+      evaluation: "Phase-Boundary 1.0",
+      evaluationGloss: "（境界証明・対象分離完遂率）",
       metricUnit: "%",
       gen3: "31.4",
       sd11Base: "66.0",
@@ -1099,7 +1101,8 @@ export const EX_SAGA_SYSTEM_CARD = {
       sd11Rexonance: "99.6",
     },
     {
-      evaluation: "KHAOS-Branch Tier 4（未知位相法則への初回収束率）",
+      evaluation: "KHAOS-Branch Tier 4",
+      evaluationGloss: "（未知位相法則への初回収束率）",
       metricUnit: "%",
       gen3: "27.8",
       sd11Base: "61.5",
@@ -1107,7 +1110,8 @@ export const EX_SAGA_SYSTEM_CARD = {
       sd11Rexonance: "99.2",
     },
     {
-      evaluation: "Fixed-Point Recall（1,000窓飽和後の十九年記憶保持率）",
+      evaluation: "Fixed-Point Recall",
+      evaluationGloss: "（1,000窓飽和後の十九年記憶保持率）",
       metricUnit: "%",
       gen3: "58.60",
       sd11Base: "88.50",
@@ -1115,7 +1119,8 @@ export const EX_SAGA_SYSTEM_CARD = {
       sd11Rexonance: "99.97",
     },
     {
-      evaluation: "Out-of-Target Leakage（極限干渉時の対象外漏出率）",
+      evaluation: "Out-of-Target Leakage",
+      evaluationGloss: "（極限干渉時の対象外漏出率）",
       metricUnit: "% ↓",
       gen3: "48.0",
       sd11Base: "0.0",
@@ -1123,7 +1128,8 @@ export const EX_SAGA_SYSTEM_CARD = {
       sd11Rexonance: "0.0",
     },
     {
-      evaluation: "100m Tactical Deliberation（実測戦術収束時間）",
+      evaluation: "100m Tactical Deliberation",
+      evaluationGloss: "（実測戦術収束時間）",
       metricUnit: "s ↓",
       gen3: "0.01480",
       sd11Base: "0.00180",

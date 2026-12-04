@@ -113,6 +113,7 @@
 
 .exd-brand-link {
   display: inline-flex;
+  white-space: nowrap;
   align-items: center;
   gap: 12px;
   text-decoration: none;
@@ -145,7 +146,8 @@
 .exd-nav {
   display: inline-flex;
   align-items: center;
-  gap: 24px;
+  gap: clamp(12px, 2vw, 24px);
+  white-space: nowrap;
 }
 
 .exd-nav-link {
@@ -164,6 +166,7 @@
 }
 
 .exd-quiet-link {
+  white-space: nowrap;
   color: var(--exd-ink-muted);
   text-decoration: none;
   font-family: var(--exd-font-mono);
@@ -209,16 +212,21 @@
 .exd-release-line {
   margin: 0 0 28px;
   display: inline-flex;
-  flex-wrap: wrap;
   align-items: center;
   justify-content: center;
-  gap: 10px;
+  gap: 8px;
   font-family: var(--exd-font-mono);
   font-size: 12px;
   letter-spacing: 0.08em;
   text-transform: uppercase;
   color: var(--exd-ink-muted);
   font-variant-numeric: tabular-nums;
+}
+
+.exd-release-model {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
 }
 
 .exd-dot {
@@ -272,6 +280,11 @@
   text-wrap: balance;
 }
 
+.exd-heading-phrase {
+  display: inline-block;
+  max-inline-size: 100%;
+}
+
 .exd-hero-subtitle {
   margin: 0 0 24px;
   font-family: var(--exd-font-serif);
@@ -279,6 +292,7 @@
   font-weight: 400;
   letter-spacing: 0.02em;
   color: var(--exd-ink-muted);
+  text-wrap: balance;
 }
 
 .exd-hero-lede {
@@ -457,6 +471,7 @@
   font-weight: 400;
   line-height: 1.32;
   color: var(--exd-ink-primary);
+  text-wrap: balance;
 }
 
 .exd-section-lead {
@@ -1651,6 +1666,23 @@
   font-weight: 500;
 }
 
+/* Keep Japanese labels readable within the column, with a stricter
+   punctuation boundary on browsers without phrase-aware wrapping. */
+.exd-main :where(p, dd, .exd-update-text, .exd-th-main, .exd-th-sub, td.is-prose, .exd-footnotes li, .exd-leakage-head > span) {
+  line-break: strict;
+  word-break: auto-phrase;
+  text-wrap: pretty;
+}
+
+.exd-leakage-head strong {
+  flex: none;
+  white-space: nowrap;
+}
+
+.exd-table-safeguards td:not(.is-prose) {
+  white-space: nowrap;
+}
+
 /* Governance Ledgers & Footnotes */
 
 .exd-governance-grid {
@@ -1917,7 +1949,22 @@
   }
 }
 
+@media (max-width: 440px) {
+  .exd-release-line {
+    flex-direction: column;
+    gap: 4px;
+  }
+
+  .exd-release-divider {
+    display: none;
+  }
+}
+
 @media (max-width: 400px) {
+  .exd-hero-title {
+    font-size: clamp(25px, 8vw, 32px);
+  }
+
   .exd-hero-actions {
     flex-direction: column;
     align-items: stretch;
