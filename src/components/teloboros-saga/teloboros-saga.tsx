@@ -7,6 +7,7 @@ import { useWorldMode } from "@/components/world/use-world-mode";
 import { WORLD_ENTER_ASSETS } from "@/lib/asset-loader";
 import { mountLocalNavCurrent } from "@/lib/local-nav-current";
 import { nameWords } from "@/lib/name-breaks";
+import { getTeloborosForm, selectTeloborosForm } from "@/lib/teloboros-form-selection";
 import { mountTeloborosSparkle } from "@/lib/teloboros-sparkle";
 import { PortraitArmor } from "./teloboros-portrait-armor";
 import { PORTRAIT, usePortraitArmor } from "./use-teloboros-portrait-armor";
@@ -122,7 +123,11 @@ function Hero({ form, choose }: { form: TeloborosForm; choose: (form: TeloborosF
 export function TeloborosSaga() {
   useWorldMode();
   const [menuOpen, setMenuOpen] = useState(false);
-  const [form, setForm] = useState<TeloborosForm>("max");
+  const [form, setForm] = useState(getTeloborosForm);
+  const chooseForm = (next: TeloborosForm) => {
+    selectTeloborosForm(next);
+    setForm(next);
+  };
   const nav = useRef<HTMLElement>(null);
   useEffect(() => mountLocalNavCurrent(nav.current), []);
   const page = useRef<HTMLElement>(null);
@@ -146,7 +151,7 @@ export function TeloborosSaga() {
         <i className="tb-trail" aria-hidden="true"><i /></i>
       </header>
       <SideMenuLayer context="teloboros" open={menuOpen} onOpenChange={setMenuOpen} />
-      <Hero form={form} choose={setForm} />
+      <Hero form={form} choose={chooseForm} />
       <div className="tb-reading-band">
         <QuasarLimb dip="down" tone="night" />
         <SagaChapterMap className="tb-chapter-map tb-inner" label="エスクエーサーの章案内" chapters={chapters} />
@@ -166,8 +171,8 @@ export function TeloborosSaga() {
         </section>
         <QuasarLimb dip="up" tone="night" />
       </div>
-      <TeloborosAssembly form={form} onFormChange={setForm} />
-      <TeloborosForms form={form} onFormChange={setForm} />
+      <TeloborosAssembly form={form} onFormChange={chooseForm} />
+      <TeloborosForms form={form} onFormChange={chooseForm} />
       <TeloborosTrio />
       <div className="tb-instrument-band">
         <QuasarLimb dip="down" tone="line" />

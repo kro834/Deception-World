@@ -80,7 +80,7 @@ let bloom: HTMLCanvasElement | null = null;
 const SPRITE = 32;
 /** The stars' sprites (one per tone: a soft core with a four-point glint)
  * and the bloom, drawn once per page. */
-function sprites(doc: Document) {
+export function ultraStarSprites(doc: Document) {
   if (sheet && bloom) return { sheet, bloom };
   sheet = doc.createElement("canvas");
   sheet.width = SPRITE * ULTRA_STAR_TONES.length;
@@ -278,7 +278,7 @@ export function playUltraStars(options: UltraStarsOptions): UltraStarsPlayback {
         count,
         options.core,
       );
-      const { sheet: stars, bloom: glow } = sprites(doc);
+      const { sheet: stars, bloom: glow } = ultraStarSprites(doc);
       // Each star's constants: its start (polar, about the core, in units of
       // the viewport's diagonal), its delay, its run, its sweep, tone, size.
       const r0 = new Float32Array(count);
@@ -495,7 +495,7 @@ export function createUltraFormStars(
   const ty = new Float32Array(count);
   const prepare = (to: CanvasImageSource) => {
     ready = true;
-    const made = sprites(doc);
+    const made = ultraStarSprites(doc);
     stars = made.sheet;
     glow = made.bloom;
     const probe = doc.createElement("canvas");

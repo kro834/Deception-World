@@ -25,6 +25,7 @@ import {
 } from "./rexonance-resonance.js";
 import { createNaniteSkinGeneration, type NaniteSkinStyle } from "./nanite-skin.ts";
 import { prepareTeloborosEntryUndersuit } from "./teloboros-entry-undersuit.ts";
+import { createUltraAssembly } from "./teloboros-ultra-assembly.ts";
 import { createUltraFormStars } from "./teloboros-ultra-stars.ts";
 import {
   TELOBOROS_RX_ATLAS,
@@ -95,6 +96,14 @@ export const teloborosSkinGeneration = Object.freeze({
     const layer = yield* baseSkinGeneration.prepare(input);
     if (!layer) return null;
     let change: ReturnType<typeof createUltraFormStars> | null = null;
+    let direct: ReturnType<typeof createUltraAssembly> | null = null;
+    const selectedForm = {
+      key: "ultra",
+      draw(...args: Parameters<ReturnType<typeof createUltraAssembly>["draw"]>) {
+        direct ??= createUltraAssembly(input.document, input.size, input.core, input.coarse);
+        direct.draw(...args);
+      },
+    };
     const releaseSkin = layer.release;
     layer.form = (context, from, to, fromKey, toKey, u) => {
       if (toKey !== "ultra") return false;
@@ -102,11 +111,13 @@ export const teloborosSkinGeneration = Object.freeze({
       return change.draw(context, from, to, fromKey, toKey, u);
     };
     layer.release = () => {
+      direct?.dispose();
+      direct = null;
       change?.dispose();
       change = null;
       releaseSkin();
     };
-    return layer;
+    return Object.assign(layer, { selectedForm });
   },
 });
 

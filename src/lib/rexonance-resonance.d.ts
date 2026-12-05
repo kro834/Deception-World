@@ -240,6 +240,12 @@ export interface RexonanceAssemblyAccents {
 export interface RexonanceAssemblyGenerationLayer {
   /** A locally fitted wearer beneath this generation at the same playhead. */
   undersuitAt?(progress: number): CanvasImageSource;
+  /** Draw a selected form directly from its wearer over the entire playhead. */
+  selectedForm?: {
+    key: string;
+    draw(context: CanvasRenderingContext2D, progress: number, wearer: CanvasImageSource,
+      driver: CanvasImageSource | null, target: CanvasImageSource | null): void;
+  };
   /** The armour at `progress`: called each frame until the seal is whole. */
   draw(
     context: CanvasRenderingContext2D,

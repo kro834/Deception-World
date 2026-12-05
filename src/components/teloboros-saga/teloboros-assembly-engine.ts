@@ -559,7 +559,17 @@ export function mountTeloborosAssembly(root: HTMLElement, options: { form: Assem
     const form = button.dataset.assemblyForm as AssemblyForm;
     if (form in ASSEMBLY_FORMS) {
       options.onFormChange(form);
-      if (form !== selected) showForm(form, true);
+      if (form === selected) return;
+      // The section's own Ultra control plays its assembly from the undersuit.
+      // A choice elsewhere only changes the selected form via setForm.
+      if (form === "ultra" && figureVisible() && assemblyMotionAllowed()) {
+        showForm(form);
+        last = 0;
+        dispatch({ type: "seek", progress: 0 });
+        dispatch({ type: "play" });
+      } else {
+        showForm(form, true);
+      }
     }
   }));
   forms.forEach((button) => {

@@ -770,6 +770,7 @@ export function mountTeloborosSurge(
       scale: width / TELOBOROS_RX_SIZE.width,
     });
   };
+  let overlayCleared = false;
   const draw = (q: number, at?: number, presence = 1) => {
     if (gone || !engine) return;
     if (leaveEnd) {
@@ -778,6 +779,20 @@ export function mountTeloborosSurge(
       if (q >= 0.999) return;
       endLeave(false);
     }
+    if (host.dataset.form === "ultra") {
+      // The Ultra engine draws its own shell and stars. Drop the Max skin
+      // and its overlays before they can cover the newly selected form.
+      if (overlayCleared) return;
+      overlayCleared = true;
+      if (skinShown) {
+        skinShown = false;
+        skin?.renderer.clear();
+      }
+      showClassic(1);
+      engine.clear();
+      return;
+    }
+    overlayCleared = false;
     measure();
     if (!size) return;
     const ms = at === undefined ? options.msAt(q) : at;

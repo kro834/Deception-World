@@ -180,7 +180,7 @@ test("形態の切り替えは原文の形態段階だけを見せ、ページ�
     for (const text of visible) assert.ok(allowed.has(text), text);
   }
   // One form state for the whole page: the section takes the page's and gives choices back to it.
-  assert.match(page, /<TeloborosAssembly form=\{form\} onFormChange=\{setForm\} \/>\s*<TeloborosForms form=\{form\} onFormChange=\{setForm\} \/>/);
+  assert.match(page, /<TeloborosAssembly form=\{form\} onFormChange=\{(\w+)\} \/>\s*<TeloborosForms form=\{form\} onFormChange=\{\1\} \/>/);
   assert.doesNotMatch(forms, /useState<TeloborosForm>\((?!form\))/);
   // Both views share the same assembly. The still tiers settle the portrait
   // directly and the stars gather and disperse around the moving plates.

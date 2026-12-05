@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import test from "node:test";
+import { createTeloborosEntryPlayback, getTeloborosForm, selectTeloborosForm } from "../src/lib/teloboros-form-selection.ts";
 import { ASSEMBLY_BEATS } from "../src/lib/rexonance-resonance.js";
 import {
   REXONANCE_ENTRY_TIMINGS,
@@ -114,8 +115,27 @@ test("the calls are the owner's five S-Quasar calls, without 【】, and nothing
 test("the route is assigned to the single shared gate", () => {
   const gate = read("src/components/load-gate.tsx");
   assert.match(gate, /"\/rexonance-saga-s-quasar": "teloboros"/);
-  assert.match(gate, /teloborosPlayback = createEntryPlayback\(\)/);
+  assert.match(gate, /teloborosPlayback = createTeloborosEntryPlayback\(\)/);
   assert.match(gate, /await clock\.wait\(teloborosPlayback\.promise\)/);
+});
+
+test("entry snapshots the current form without changing the next entry's selection", async () => {
+  assert.equal(getTeloborosForm(), "max");
+  selectTeloborosForm("ultra");
+  const first = createTeloborosEntryPlayback();
+  selectTeloborosForm("max");
+  const second = createTeloborosEntryPlayback();
+
+  assert.equal(first.form, "ultra");
+  assert.equal(second.form, "max");
+  assert.equal(first.state, "preparing");
+  assert.equal(first.frame(20), 0);
+  assert.equal(first.state, "playing");
+  first.cancel();
+  second.skip();
+  assert.equal(await first.promise, "cancelled");
+  assert.equal(await second.promise, "skipped");
+  assert.equal(getTeloborosForm(), "max");
 });
 
 test("the entry renderer, its engine and stylesheet are loaded on demand and warmed on intent", () => {

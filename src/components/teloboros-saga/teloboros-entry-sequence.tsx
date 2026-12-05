@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import type { EntryPlayback } from "@/lib/entry-playback";
+import type { TeloborosEntryPlayback } from "@/lib/teloboros-form-selection";
 import {
   layoutTeloborosRing,
   TELOBOROS_ENTRY_CALL_AT,
@@ -14,7 +14,7 @@ import {
   teloborosEntryStations,
 } from "@/lib/teloboros-entry";
 import { TELOBOROS_STAGE_BITS, TELOBOROS_STAGE_REACH, teloborosEntryAdvance, teloborosEntryStageArt } from "@/lib/teloboros-entry-stage";
-import { TELOBOROS_RX_DRIVER_STANDIN, TELOBOROS_RX_FIGURE, TELOBOROS_RX_SIZE, TELOBOROS_RX_UNDERSUIT } from "@/lib/teloboros-rx-suit";
+import { TELOBOROS_RX_DRIVER_STANDIN, TELOBOROS_RX_FIGURE, TELOBOROS_RX_FORMS, TELOBOROS_RX_SIZE, TELOBOROS_RX_UNDERSUIT } from "@/lib/teloboros-rx-suit";
 import { TRANSFORMATION_CALL } from "./teloboros-record";
 import { prepareTeloborosEntryStyle, teloborosEntryStyleReady } from "./teloboros-entry-style";
 import { TeloborosEntryStandIn } from "./teloboros-entry-still";
@@ -25,9 +25,8 @@ import type { TeloborosSurgeLayer } from "./teloboros-suit-surge";
    ーションでは遅すぎます」). Rexonance's suit-up engine with S-Quasar's suit
    (src/lib/teloboros-rx-engine.ts), the page's own scene, on Rexonance's suit
    clock (src/lib/teloboros-entry.ts): the undersuit with the driver worn from
-   the first frame, the core seeded, the skin over the body under the owner's
-   five calls, the helmet, the seal and the light — マックス whole as the cover
-   lifts, about 2.5 s after the press. The calls are the owner's, without the
+   the first frame, the core seeded, the armour forming under the owner's
+   five calls, and the selected form whole as the cover lifts. The calls are the owner's, without the
    【】, one a beat. The full tier only; the gate skips it otherwise.
 
    S-Quasar's surge and crescendo (teloboros-suit-surge.ts, its own copy of
@@ -253,10 +252,11 @@ export function TeloborosEntrySequence({
   late,
 }: {
   phase: "covering" | "revealing";
-  playback: EntryPlayback;
+  playback: TeloborosEntryPlayback;
   /** The gate's own dark stand-in was up before this layer could mount. */
   late?: boolean;
 }) {
+  const ultra = playback.form === "ultra";
   const layerRef = useRef<HTMLDivElement>(null);
   const hostRef = useRef<HTMLDivElement>(null);
   // The cover's arrival is designed (the halves close on the axis) when its
@@ -342,13 +342,15 @@ export function TeloborosEntrySequence({
     // later than that comes up over a few frames (opacity, on the
     // compositor), never as a pop.
     let layerModule: typeof import("./teloboros-suit-surge") | null = null;
-    void import("./teloboros-suit-surge").then(
-      (made) => {
-        layerModule = made;
-      },
-      // (Without the layer the engine's own suit-up plays.)
-      () => undefined,
-    );
+    if (playback.form === "max") {
+      void import("./teloboros-suit-surge").then(
+        (made) => {
+          layerModule = made;
+        },
+        // (Without the layer the engine's own suit-up plays.)
+        () => undefined,
+      );
+    }
     // The driver is worn from the first frame: the clock waits (briefly)
     // until the undersuit and the driver stand-ins are decoded.
     let standins = false;
@@ -529,10 +531,10 @@ export function TeloborosEntrySequence({
       </span>
       {/* (Until the sheet is in, the figure's pictures have no place: the
           cover is plain.) */}
-      <div ref={hostRef} className="tbe-engine" data-form="standard" style={styled ? undefined : UNSTAGED}>
+      <div ref={hostRef} className="tbe-engine" data-form={ultra ? "ultra" : "standard"} style={styled ? undefined : UNSTAGED}>
         <div className="rzn-frame">
           <canvas className="tbs-surge is-back" width={0} height={0} />
-          <img className="tbe-figure" src={TELOBOROS_RX_FIGURE} alt="" width={TELOBOROS_RX_SIZE.width} height={TELOBOROS_RX_SIZE.height} decoding="async" />
+          <img className="tbe-figure" src={ultra ? TELOBOROS_RX_FORMS.ultra : TELOBOROS_RX_FIGURE} alt="" width={TELOBOROS_RX_SIZE.width} height={TELOBOROS_RX_SIZE.height} decoding="async" />
           <img className="rzn-under" src={TELOBOROS_RX_UNDERSUIT} alt="" width={TELOBOROS_RX_SIZE.width} height={TELOBOROS_RX_SIZE.height} decoding="async" />
           <img className="rzn-driver-standin" src={TELOBOROS_RX_DRIVER_STANDIN} alt="" width={TELOBOROS_RX_SIZE.width} height={TELOBOROS_RX_SIZE.height} decoding="async" />
           <canvas className="rzn-canvas" width={0} height={0} />

@@ -118,6 +118,12 @@ import { FAR_FROM_ENTRY_LATE_MS, FAR_FROM_ENTRY_TIMINGS } from "@/lib/far-from-e
 import { createEntryPlayback, type EntryPlayback } from "@/lib/entry-playback";
 import { ILLUSIONCULUM_ENTRY_TIMINGS } from "@/lib/illusionculum-entry";
 import { TELOBOROS_ENTRY_SOURCES, TELOBOROS_ENTRY_TIMINGS } from "@/lib/teloboros-entry";
+import {
+  createTeloborosEntryPlayback,
+  getTeloborosForm,
+  type TeloborosEntryPlayback,
+} from "@/lib/teloboros-form-selection";
+import { TELOBOROS_RX_FORMS } from "@/lib/teloboros-rx-suit";
 import { TeloborosStillStage } from "@/components/teloboros-saga/teloboros-entry-still";
 // (The full tier's stand-in, while the entry's chunk is on its way.)
 import { TeloborosEntryStandIn } from "@/components/teloboros-saga/teloboros-entry-still";
@@ -227,7 +233,7 @@ const TELOBOROS_ENTRY_STILL = "(prefers-reduced-motion: reduce), (forced-colors:
 // S-Quasar's entry is Rexonance's suit-up engine (owner, 2026-12-03): its
 // chunk, its suit's pictures and the sequence warm on menu open and hover,
 // so the suit-up joins its clock at once.
-function warmTeloborosEntry() {
+function warmTeloborosEntry(form = getTeloborosForm()) {
   void teloborosEntrySequence.load();
   // The loading screen's disc and the calls' advances (2026-12-04), made
   // ahead so the layer's mount draws and measures nothing.
@@ -240,10 +246,14 @@ function warmTeloborosEntry() {
   void import("@/lib/teloboros-rx-engine").catch(() => undefined);
   // Its surge and crescendo layer, and the armour's lines for the completion
   // (taken from the art here, in idle time: never under the cover).
-  void import("@/components/teloboros-saga/teloboros-suit-surge")
-    .then(({ warmTeloborosSurge }) => warmTeloborosSurge())
-    .catch(() => undefined);
+  if (form === "max") {
+    void import("@/components/teloboros-saga/teloboros-suit-surge")
+      .then(({ warmTeloborosSurge }) => warmTeloborosSurge())
+      .catch(() => undefined);
+  }
   void preloadAssets(TELOBOROS_ENTRY_SOURCES, () => undefined, "high").catch(() => undefined);
+  if (form === "ultra")
+    void preloadAssets([TELOBOROS_RX_FORMS.ultra], () => undefined, "high").catch(() => undefined);
 }
 
 // EXTREME SAGA's entry suit-up (owner, 2026-11-11): its plates deploy under
@@ -383,7 +393,7 @@ type GateState = {
   metaUnitasPlayback?: MetaUnitasEntryPlayback;
   illusionculumPlayback?: EntryPlayback;
   extremePlayback?: EntryPlayback;
-  teloborosPlayback?: EntryPlayback;
+  teloborosPlayback?: TeloborosEntryPlayback;
 };
 
 type CineRect = { x: number; y: number; w: number; h: number };
@@ -2204,7 +2214,7 @@ export function LoadGateProvider({ children }: { children: ReactNode }) {
           let metaUnitasPlayback: MetaUnitasEntryPlayback | undefined;
           let illusionculumPlayback: EntryPlayback | undefined;
           let extremePlayback: EntryPlayback | undefined;
-          let teloborosPlayback: EntryPlayback | undefined;
+          let teloborosPlayback: TeloborosEntryPlayback | undefined;
           if (diveVariant === "meta-unitas" && tier === "full") {
             metaUnitasTransition.current = requestId;
             if (document.documentElement.dataset.sideMenuOpen === "true") {
@@ -2247,9 +2257,9 @@ export function LoadGateProvider({ children }: { children: ReactNode }) {
               return;
             }
             teloborosTransition.current = requestId;
-            teloborosPlayback = createEntryPlayback();
+            teloborosPlayback = createTeloborosEntryPlayback();
             rexonanceCoverCancel.current = teloborosPlayback.cancel;
-            warmTeloborosEntry();
+            warmTeloborosEntry(teloborosPlayback.form);
           }
           // PREV / NEXT between dossiers flips the file; entry from anywhere
           // else keeps the rider's own dive or cut-in.
@@ -2879,7 +2889,7 @@ function LoadOverlay({
   metaUnitasPlayback?: MetaUnitasEntryPlayback;
   illusionculumPlayback?: EntryPlayback;
   extremePlayback?: EntryPlayback;
-  teloborosPlayback?: EntryPlayback;
+  teloborosPlayback?: TeloborosEntryPlayback;
   onSkip?: () => void;
 }) {
   if (!active) return null;
@@ -3088,7 +3098,7 @@ function RiderRouteDive({
   metaUnitasPlayback?: MetaUnitasEntryPlayback;
   illusionculumPlayback?: EntryPlayback;
   extremePlayback?: EntryPlayback;
-  teloborosPlayback?: EntryPlayback;
+  teloborosPlayback?: TeloborosEntryPlayback;
   onSkip?: () => void;
 }) {
   const meta = RIDER_DIVE_META[variant];
@@ -3319,7 +3329,7 @@ function TeloborosEntryLayer({
   onSkip,
 }: {
   phase: GateState["phase"];
-  playback: EntryPlayback;
+  playback: TeloborosEntryPlayback;
   onSkip?: () => void;
 }) {
   const [Sequence, setSequence] = useState(() => teloborosEntrySequence.cached);

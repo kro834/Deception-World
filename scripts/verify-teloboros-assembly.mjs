@@ -127,11 +127,14 @@ for (const [name, engine, width, height] of [["chrome", chromium, 320, 568], ["w
       }, value);
     }
     const completed = [];
+    const middleFrames = [];
     const skinLive = new Set();
     for (const form of ["max", "ultra"]) {
       await stage.locator('[data-assembly-form="' + form + '"]').click();
       await page.waitForSelector('#assembly[data-form="' + form + '"][data-render=canvas]');
+      if (form === "ultra") await page.waitForSelector('.tb-assembly__engine[data-rzn-form-load="ready"]');
       const middle = await frameAt(490);
+      middleFrames.push(middle);
       const middleBounds = await figure.boundingBox();
       let end = await frameAt(1000);
       // The chain's ウルトラ joins once its sheet is in: the end is drawn again then.
@@ -158,10 +161,10 @@ for (const [name, engine, width, height] of [["chrome", chromium, 320, 568], ["w
       assert.deepEqual(await figure.boundingBox(), middleBounds, name + " captions keep the suit framed");
       assert.notEqual(middle, end, name + " distinct armor phases");
       if (form === "ultra") {
-        const checkpoints = [874, 900, 923, 950, 975];
+        const checkpoints = [150, 320, 490, 640, 790];
         const forward = [];
         for (const point of checkpoints) forward.push(await frameAt(point));
-        assert.equal(new Set(forward).size, checkpoints.length, name + " the Ultra plates have distinct stages through the one-second window");
+        assert.equal(new Set(forward).size, checkpoints.length, name + " the Ultra plates have distinct stages from the core through the helmet");
         for (let i = checkpoints.length - 2; i >= 0; i--)
           assert.equal(await frameAt(checkpoints[i]), forward[i], name + " rewinding restores the Ultra plate stage at " + checkpoints[i]);
       }
@@ -175,9 +178,10 @@ for (const [name, engine, width, height] of [["chrome", chromium, 320, 568], ["w
       // pixels after any detour.
       const fire = await layerAt(60);
       assert.equal(fire.length, 2, name + " the layer's two canvases");
-      assert.ok(fire.every(canvas => canvas.width > 0 && !canvas.blank), name + " S-Quasar's fire burns on both canvases");
+      if (form === "max") assert.ok(fire.every(canvas => canvas.width > 0 && !canvas.blank), name + " Max fire burns on both canvases");
+      else assert.ok(fire.every(canvas => canvas.blank), name + " no Max fire over the Ultra stars");
       const surge = await layerAt(490);
-      assert.ok(!surge[1].blank, name + " the surge plays over the build");
+      assert.equal(surge[1].blank, form === "ultra", name + " only Max draws the Max surge over its build");
       // The skin (S-Quasar's copy of Rexonance's WebGL skin, round 2): where
       // it is live it grows the armour on its own canvas and the engine's
       // canvas stands down under it; it is gone, and the engine's canvas
@@ -190,7 +194,7 @@ for (const [name, engine, width, height] of [["chrome", chromium, 320, 568], ["w
       const growing = await skinState();
       assert.notEqual(growing.backing, -1, name + " the skin's canvas is in the frame");
       skinLive.add(growing.live);
-      if (growing.live) {
+      if (form === "max" && growing.live) {
         assert.equal(growing.classic, "0", name + " the engine's canvas stands down under the skin");
         assert.ok(growing.backing > 0, name + " the skin's canvas is drawn");
       } else assert.equal(growing.classic, "", name + " without the skin the engine's own suit-up shows");
@@ -234,64 +238,32 @@ for (const [name, engine, width, height] of [["chrome", chromium, 320, 568], ["w
       assert.ok(sameView(await visibleFrame(), fullView), name + " visible full framing restored");
       completed.push(end);
     }
+    assert.notEqual(middleFrames[0], middleFrames[1], name + " the armour is already distinct halfway through assembly");
     assert.notEqual(completed[0], completed[1], name + " distinct approved forms");
     await frameAt(1000);
     const changeCanvas = stage.locator(".tb-assembly__morph");
-    for (const form of ["max", "ultra"]) {
-      await stage.locator(`[data-assembly-form="${form}"]`).click();
-      await changeCanvas.waitFor({ state: "visible" });
-      const pixels = await changeCanvas.evaluate(canvas => new Promise(resolve => {
-        let start;
-        let first;
-        function collect(now) {
-          start ??= now;
-          if (!canvas.isConnected) { resolve(null); return; }
-          if (!first && now - start >= 175) first = canvas.toDataURL();
-          if (first && now - start >= 425) { resolve([first, canvas.toDataURL()]); return; }
-          requestAnimationFrame(collect);
-        }
-        requestAnimationFrame(collect);
-      }));
-      assert.ok(pixels && pixels[0] !== pixels[1], name + " shape changes between two frames of the manual " + form + " switch");
-      await changeCanvas.waitFor({ state: "detached" });
-      assert.equal(await stage.getAttribute("data-form"), form, name + " the manual switch commits its exact end");
-      assert.equal(await slider.inputValue(), "1000", name + " the switch retains the assembly playhead");
-    }
-    await stage.locator('[data-assembly-form="max"]').press("Enter");
+    const maxButton = stage.locator('[data-assembly-form="max"]');
+    const ultraButton = stage.locator('[data-assembly-form="ultra"]');
+    await maxButton.press("Enter");
     await changeCanvas.waitFor({ state: "visible" });
-    const reversingCanvas = await changeCanvas.elementHandle();
-    await page.waitForTimeout(195);
-    await stage.locator('[data-assembly-form="ultra"]').press("Enter");
-    await page.waitForSelector('.tb-assembly__stage[data-armor-morph="ultra"] .tb-assembly__morph');
-    assert.ok(await reversingCanvas.evaluate(canvas => canvas === document.querySelector("canvas.tb-assembly__morph")), name + " rapid reversal keeps the intermediate armor canvas");
+    const maxMorph = await changeCanvas.elementHandle();
+    const firstMaxFrame = await maxMorph.evaluate(canvas => canvas.toDataURL());
+    await page.waitForFunction(({ canvas, first }) => canvas.toDataURL() !== first, { canvas: maxMorph, first: firstMaxFrame });
+    await maxButton.press("Enter");
+    assert.ok(await maxMorph.evaluate(canvas => canvas.isConnected), name + " selecting Max again preserves its animation");
+    await ultraButton.press("Enter");
     await changeCanvas.waitFor({ state: "detached" });
-    assert.equal(await stage.getAttribute("data-form"), "ultra", name + " a reversed switch lands on the last choice");
-    await reversingCanvas.dispose();
-    await stage.locator('[data-assembly-form="max"]').press("Enter");
-    // The active Max target is idempotent; reversing an already-painted
-    // field must not clear its bright pixels in the input handler or re-light
-    // a fresh field. Exercise both inputs in the same task as the inspected
-    // frame, so slow devices cannot finish the dispersal between actions.
-    const handoff = await stage.evaluate(async (section) => {
-      for (let i = 0; i < 90; i++) {
-        await new Promise(requestAnimationFrame);
-        const field = document.querySelector("body > .tb-ultra-stars");
-        if (!field || field.width !== Math.round(innerWidth * Math.min(devicePixelRatio || 1, 1.5))) continue;
-        const rgba = field.getContext("2d").getImageData(0, 0, field.width, field.height).data;
-        if (!rgba.some((alpha, index) => index % 4 === 3 && alpha > 8)) continue;
-        section.querySelector('[data-assembly-form="max"]').click();
-        const repeat = field.getAnimations().length === 0 && field.isConnected;
-        section.querySelector('[data-assembly-form="ultra"]').click();
-        const fading = field.getAnimations().filter(animation => animation.effect?.getKeyframes().at(-1)?.opacity === "0");
-        return { repeat, sameField: field.isConnected, fades: fading.length };
-      }
-      return null;
-    });
-    assert.deepEqual(handoff, { repeat: true, sameField: true, fades: 1 }, name + " the original, lit field yields once on reversal");
-    await changeCanvas.waitFor({ state: "detached" });
-    assert.equal(await stage.getAttribute("data-form"), "ultra");
-
-    await stage.locator('[data-assembly-form="max"]').press("Enter");
+    assert.ok(await maxMorph.evaluate(canvas => !canvas.isConnected), name + " the retired Max overlay cannot obscure Ultra");
+    await maxMorph.dispose();
+    await page.waitForSelector('#assembly[data-form="ultra"][data-mode="play"]');
+    assert.ok(Number(await slider.inputValue()) < 400, name + " switching to Ultra starts its own assembly from the wearer");
+    await ultraButton.press("Enter");
+    await page.waitForFunction(input => Number(input.value) > 120, await slider.elementHandle());
+    assert.equal(await stage.getAttribute("data-mode"), "play", name + " selecting the active Ultra continues the same play");
+    await stage.locator("[data-assembly-play]").click();
+    assert.equal(await stage.getAttribute("data-mode"), "manual");
+    await frameAt(1000);
+    await maxButton.press("Enter");
     await changeCanvas.waitFor({ state: "visible" });
     await page.emulateMedia({ reducedMotion: "reduce" });
     await page.waitForSelector('#assembly[data-reduced="true"][data-form="max"]');
@@ -366,7 +338,7 @@ for (const [name, engine, width, height] of [["chrome", chromium, 320, 568], ["w
     await staticPage.mouse.click(target.x + target.width / 2, target.y + target.height / 2);
     assert.ok(await alternate.locator("img").isVisible(), name + " static alternate form");
     await staticPage.close();
-    console.log(name + " passed: pinned controls, manual morph and reversal, live reduced motion, art-exact end, close-up return, scroll pixel reversal, no cell atlas and static document; skin " + ([...skinLive].join("/") || "not live"));
+    console.log(name + " passed: pinned controls, distinct Max and Ultra assembly, reversible Ultra scrubbing, live reduced motion, art-exact end, close-up return, scroll pixel reversal, no cell atlas and static document; skin " + ([...skinLive].join("/") || "not live"));
   } finally {
     await browser.close();
   }

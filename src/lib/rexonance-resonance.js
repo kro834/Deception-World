@@ -3618,6 +3618,19 @@ export function mountRexonanceAssembly(runway, config, environment = window) {
     context.globalAlpha = 1;
     context.globalCompositeOperation = "source-over";
     context.clearRect(0, 0, canvas.width, canvas.height);
+    const selected = wire?.selectedForm;
+    if (selected && selected.key === runway.dataset.form) {
+      const target = formFigures()?.sheets?.[selected.key] ?? null;
+      drawnVs = view.scale;
+      drawnVx = view.x;
+      drawnVy = view.y;
+      context.setTransform(view.scale, 0, 0, view.scale, view.x, view.y);
+      const buckle = driverStandin?.complete && driverStandin.naturalWidth ? driverStandin : driver;
+      selected.draw(context, progress, undersuit, buckle, target);
+      behind = !target;
+      lastDrawMs = (environment.performance?.now?.() ?? 0) - started;
+      return;
+    }
     const seal = smooth(span(progress, B.seal));
     // Hidden whole under a page's own layer (`covered`): nothing is drawn.
     coveredDrawn = Boolean(coveredAt && !wire && nano && coveredAt(progress, runway));

@@ -550,7 +550,7 @@ test("idle, invisible and background states schedule no animation; resume preser
   } finally { env.restore(); }
 });
 
-test("a form chosen mid-assembly waits for its beat: the engine's form and the still change, the pose stays", () => {
+test("a form chosen outside assembly updates the engine and still without restarting the playhead", () => {
   const env = environment();
   try {
     env.ready();
@@ -558,8 +558,8 @@ test("a form chosen mid-assembly waits for its beat: the engine's form and the s
     env.range.value = "620";
     env.range.fire("input");
     env.frame(32);
-    env.forms[1].fire("click");
-    assert.deepEqual(env.changes, ["ultra"]);
+    env.controller.setForm("ultra");
+    assert.deepEqual(env.changes, []);
     assert.equal(env.root.dataset.form, "ultra");
     assert.equal(env.host.dataset.form, "ultra");
     assert.equal(env.still.src, ASSEMBLY_FORMS.ultra.src);
@@ -572,7 +572,7 @@ test("a form chosen mid-assembly waits for its beat: the engine's form and the s
   } finally { env.restore(); }
 });
 
-test("at 100 % the owner's own picture is the end; the change into ウルトラ there always lands", async () => {
+test("the assembly Ultra button starts from the undersuit even at the finished pose", () => {
   const env = environment();
   try {
     env.ready();
@@ -581,11 +581,18 @@ test("at 100 % the owner's own picture is the end; the change into ウルトラ 
     env.range.fire("input");
     env.frame();
     assert.equal(env.root.dataset.end, "true");
-    // The transition preload fails in this environment: the exact still is still selected.
     env.forms[1].fire("click");
-    for (let i = 0; i < 5; i++) await new Promise((resolve) => setImmediate(resolve));
+    assert.deepEqual(env.changes, ["ultra"]);
     assert.equal(env.root.dataset.form, "ultra");
+    assert.equal(env.host.dataset.form, "ultra");
     assert.equal(env.still.src, ASSEMBLY_FORMS.ultra.src);
+    assert.equal(env.forms[1].attributes.get("aria-pressed"), "true");
+    assert.equal(env.range.value, "0");
+    assert.equal(env.root.dataset.mode, "play");
+    env.frame(32);
+    assert.equal(env.root.dataset.end, undefined);
+    env.frame(64);
+    assert.ok(Number(env.range.value) > 0);
     env.range.value = "500";
     env.range.fire("input");
     env.frame(32);
