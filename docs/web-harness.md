@@ -70,3 +70,9 @@ Reports are intended to be read by a developer or an existing agent to choose a 
 For visual work, connect the reference, approved copy/art, intended interaction, and specific states to the comparison screenshots. Pixel differences do not rate design quality. The research notes cover [design references and production tools](design-tools-research-20261113.md) and [design integration and diagnostic tools](design-integrations-research-20261113.md).
 
 Keep credentials, cookies, authorization headers, and secret environment values out of command output, logs, screenshots, and reports. Inspect artifacts before sharing them.
+
+## Parallel Git worktrees and T3 Code
+
+- Static-only runs (`npm run harness -- run --no-browser` without `--probe` or `--memory`) acquire a worktree-scoped lock (`scope: "worktree"`), allowing independent Git worktree threads in [T3 Code](https://github.com/pingdotgg/t3code) to validate static gates concurrently.
+- Browser, memory, and performance comparison runs (`npm run harness -- run`, `compare`, `--probe`, `--memory`) acquire a repository-wide lock across `--git-common-dir` (`scope: "repository"`) so concurrent browser sessions never skew frame timing.
+- Checked-in project actions (`t3.json`), zero-secret worktree provisioning (`scripts/t3-worktree.mjs`), and multi-harness conventions are documented in [t3-code-harness.md](t3-code-harness.md).

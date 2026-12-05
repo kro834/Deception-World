@@ -15,8 +15,27 @@ export function localUrl(value) {
 
 // Never pass ambient deployment/database credentials to builds or browser tests.
 export function localEnvironment(extra = {}, source = process.env) {
-  const names = ["PATH", "HOME", "USERPROFILE", "SystemRoot", "SYSTEMROOT", "COMSPEC", "TMPDIR", "TMP", "TEMP", "LANG", "LC_ALL", "CI", "NO_COLOR", "FORCE_COLOR", "PLAYWRIGHT_BROWSERS_PATH", "PW_BROWSER_CHANNEL"];
-  const env = Object.fromEntries(names.filter(key => source[key] != null).map(key => [key, source[key]]));
+  const names = [
+    "PATH",
+    "HOME",
+    "USERPROFILE",
+    "SystemRoot",
+    "SYSTEMROOT",
+    "COMSPEC",
+    "TMPDIR",
+    "TMP",
+    "TEMP",
+    "LANG",
+    "LC_ALL",
+    "CI",
+    "NO_COLOR",
+    "FORCE_COLOR",
+    "PLAYWRIGHT_BROWSERS_PATH",
+    "PW_BROWSER_CHANNEL",
+    "T3CODE_PROJECT_ROOT",
+    "T3CODE_WORKTREE_PATH",
+  ];
+  const env = Object.fromEntries(names.filter((key) => source[key] != null).map((key) => [key, source[key]]));
   return { ...env, ...extra, DATABASE_URL: "", APPLY_DESTRUCTIVE_MIGRATIONS: "0" };
 }
 
@@ -32,37 +51,81 @@ export function revision(root, ref) {
 
 export function changedFiles(root, baseRef) {
   const baseSha = revision(root, baseRef);
-  const output = args => execFileSync("git", args, { cwd: root, encoding: "utf8" }).split("\0").filter(Boolean);
-  return { baseSha, files: [...new Set([
-    ...output(["diff", "--name-only", "-z", "--no-renames", `${baseSha}...HEAD`]),
-    ...output(["diff", "--name-only", "-z", "--no-renames", "HEAD"]),
-    ...output(["ls-files", "--others", "--exclude-standard", "-z"]),
-  ])].sort() };
+  const output = (args) => execFileSync("git", args, { cwd: root, encoding: "utf8" }).split("\0").filter(Boolean);
+  return {
+    baseSha,
+    files: [
+      ...new Set([
+        ...output(["diff", "--name-only", "-z", "--no-renames", `${baseSha}...HEAD`]),
+        ...output(["diff", "--name-only", "-z", "--no-renames", "HEAD"]),
+        ...output(["ls-files", "--others", "--exclude-standard", "-z"]),
+      ]),
+    ].sort(),
+  };
 }
 
-export function acquireLock(root) {
-  const common = resolve(root, git(root, ["rev-parse", "--git-common-dir"]));
-  const file = join(tmpdir(), `dw-harness-${createHash("sha256").update(common).digest("hex").slice(0, 20)}.lock`);
+export function acquireLock(root, { scope = "repository" } = {}) {
+  if (scope !== "repository" && scope !== "worktree") {
+    throw new Error(`Unsupported harness lock scope: ${scope}`);
+  }
+  const resolvedRoot = resolve(root);
+  const lockKey =
+    scope === "worktree"
+      ? resolvedRoot
+      : resolve(resolvedRoot, git(resolvedRoot, ["rev-parse", "--git-common-dir"]));
+  const prefix = scope === "worktree" ? "dw-harness-wt" : "dw-harness";
+  const file = join(
+    tmpdir(),
+    `${prefix}-${createHash("sha256").update(lockKey).digest("hex").slice(0, 20)}.lock`,
+  );
   const token = randomUUID();
-  const claim = () => { const fd = openSync(file, "wx", 0o600); closeSync(fd); writeFileSync(file, JSON.stringify({ pid: process.pid, token, startedAt: new Date().toISOString() })); };
-  try { claim(); } catch (error) {
+  const claim = () => {
+    const fd = openSync(file, "wx", 0o600);
+    closeSync(fd);
+    writeFileSync(
+      file,
+      JSON.stringify({ pid: process.pid, token, scope, startedAt: new Date().toISOString() }),
+    );
+  };
+  try {
+    claim();
+  } catch (error) {
     if (error.code !== "EEXIST") throw error;
     const prior = JSON.parse(readFileSync(file, "utf8"));
     let alive = true;
-    try { process.kill(prior.pid, 0); } catch (e) { if (e.code === "ESRCH") alive = false; }
-    if (alive) throw new Error(`Another harness owns this repository (PID ${prior.pid}); browser/performance runs must be sequential.`);
-    unlinkSync(file); claim();
+    try {
+      process.kill(prior.pid, 0);
+    } catch (e) {
+      if (e.code === "ESRCH") alive = false;
+    }
+    if (alive) {
+      const message =
+        scope === "worktree"
+          ? `Another harness owns this worktree (PID ${prior.pid}); concurrent runs in the same worktree must be sequential.`
+          : `Another harness owns this repository (PID ${prior.pid}); browser/performance runs must be sequential.`;
+      throw new Error(message);
+    }
+    unlinkSync(file);
+    claim();
   }
-  return () => { if (existsSync(file) && JSON.parse(readFileSync(file, "utf8")).token === token) unlinkSync(file); };
+  return () => {
+    if (existsSync(file) && JSON.parse(readFileSync(file, "utf8")).token === token) unlinkSync(file);
+  };
 }
 
 export function launch(command, args, { cwd, env = {}, log, timeoutMs = 600000 } = {}) {
   const stream = log ? createWriteStream(log) : null;
-  const child = spawn(command, args, { cwd, env: localEnvironment(env), shell: false, detached: process.platform !== "win32", stdio: ["ignore", "pipe", "pipe"] });
+  const child = spawn(command, args, {
+    cwd,
+    env: localEnvironment(env),
+    shell: false,
+    detached: process.platform !== "win32",
+    stdio: ["ignore", "pipe", "pipe"],
+  });
   let timedOut = false;
   let closed = false;
   let killTimer;
-  const kill = signal => {
+  const kill = (signal) => {
     if (closed || !child.pid) return;
     try {
       if (process.platform === "win32") {
@@ -71,7 +134,9 @@ export function launch(command, args, { cwd, env = {}, log, timeoutMs = 600000 }
         // A descendant may still hold the output pipes after the leader exits.
         process.kill(-child.pid, signal);
       }
-    } catch { /* already exited */ }
+    } catch {
+      /* already exited */
+    }
   };
   const stop = () => {
     if (closed || killTimer) return;
@@ -79,17 +144,27 @@ export function launch(command, args, { cwd, env = {}, log, timeoutMs = 600000 }
     killTimer = setTimeout(() => kill("SIGKILL"), 2500);
     killTimer.unref();
   };
-  const timer = timeoutMs > 0 ? setTimeout(() => { timedOut = true; stop(); }, timeoutMs) : null;
-  child.stdout.on("data", chunk => stream?.write(chunk));
-  child.stderr.on("data", chunk => stream?.write(chunk));
-  const done = new Promise(resolveDone => {
+  const timer =
+    timeoutMs > 0
+      ? setTimeout(() => {
+          timedOut = true;
+          stop();
+        }, timeoutMs)
+      : null;
+  child.stdout.on("data", (chunk) => stream?.write(chunk));
+  child.stderr.on("data", (chunk) => stream?.write(chunk));
+  const done = new Promise((resolveDone) => {
     let error;
-    child.on("error", e => { error = e.message; });
+    child.on("error", (e) => {
+      error = e.message;
+    });
     child.once("close", (code, signal) => {
       closed = true;
-      clearTimeout(timer); clearTimeout(killTimer);
+      clearTimeout(timer);
+      clearTimeout(killTimer);
       const result = { code, signal, timedOut, error: error ?? null };
-      if (stream) stream.end(() => resolveDone(result)); else resolveDone(result);
+      if (stream) stream.end(() => resolveDone(result));
+      else resolveDone(result);
     });
   });
   return { child, done, stop };
@@ -97,9 +172,12 @@ export function launch(command, args, { cwd, env = {}, log, timeoutMs = 600000 }
 
 export async function freePort() {
   const server = createServer();
-  await new Promise((yes, no) => { server.once("error", no); server.listen(0, "127.0.0.1", yes); });
+  await new Promise((yes, no) => {
+    server.once("error", no);
+    server.listen(0, "127.0.0.1", yes);
+  });
   const port = server.address().port;
-  await new Promise((yes, no) => server.close(error => error ? no(error) : yes()));
+  await new Promise((yes, no) => server.close((error) => (error ? no(error) : yes())));
   return port;
 }
 

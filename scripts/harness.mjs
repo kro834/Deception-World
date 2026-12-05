@@ -152,7 +152,11 @@ export async function main(args = process.argv.slice(2)) {
     throw new Error(
       `Output directory is not empty: ${output}; choose a fresh directory to preserve evidence.`,
     );
-  const releaseLock = acquireLock(root);
+  const lockScope =
+    options["no-browser"] && !options.probe && !options.memory && options.mode === "run"
+      ? "worktree"
+      : "repository";
+  const releaseLock = acquireLock(root, { scope: lockScope });
   const handles = new Set();
   const ownedTrees = [];
   let candidateRoot;
@@ -415,6 +419,7 @@ export async function main(args = process.argv.slice(2)) {
           "meta-unitas": "/meta-unitas-saga",
           "final-stage": "/final-stage",
           "saga-cinema": "/saga-cinema",
+          forms: "/ex-saga-driver",
         };
         const selected = plan.areas.map((area) => areaRoutes[area]).filter(Boolean);
         const routes =

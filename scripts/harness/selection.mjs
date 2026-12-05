@@ -39,7 +39,7 @@ const areaStems = {
     /^(?:chunk-retry|asset-loader|auto-sized-image|viewport|rendering-profile|device-profile|liquid|glass|frosted-controls|future-interface|button-style|content-protection|press-feedback|visual-paint|scroll-playhead|startup|site-fonts|site-page-registry|font-subsets|preview-host-bridge|route-css-delivery)(?:[./-]|$)/,
   delivery:
     /^(?:build-release-identity|vercel|delivery-verify|public-deployment|previous-production-main|switch-vercel-production|destructive-migration|preview-production|production-release|embedded-archives|assemble-source|fetch-source|fetch-public-assets|sync-source-parts|source-parts-parity|migrate)(?:[./-]|$)/,
-  harness: /^(?:harness|web-harness)(?:[./-]|$)/,
+  harness: /^(?:harness|web-harness|t3-harness|t3-worktree)(?:[./-]|$)/,
 };
 
 const sharedPaths =
@@ -47,7 +47,7 @@ const sharedPaths =
 const configPaths =
   /^(?:\.github\/workflows\/.*|package(?:-lock)?\.json|vite\.config\.ts|tsconfig\.json|eslint\.config\.mjs|vercel\.json|startup\.sh|\.vercelignore|\.env\.example)$/;
 const implementationPaths =
-  /^(?:src|public|server|scripts|archives|migrations|supabase)\/|\.(?:[cm]?[jt]sx?|css|glsl|html|toml|yaml|yml)$/i;
+  /^(?:t3\.json$|(?:src|public|server|scripts|archives|migrations|supabase)\/|\.(?:[cm]?[jt]sx?|css|glsl|html|toml|yaml|yml)$)/i;
 const sharedAreas = ["opening", "navigation", "world", "archive"];
 const releaseTestAreas = ["delivery", "harness"];
 
@@ -226,6 +226,7 @@ function normalizePath(root, file) {
 }
 
 function areaNames(path) {
+  if (path === "t3.json") return ["harness"];
   if (path === "src/routes/index.tsx") return ["opening"];
   if (path.startsWith("src/routes/api/gallery/")) return ["gallery"];
   if (/^(?:server|migrations|supabase|src\/lib\/auth|src\/routes\/api)(?:\/|$)/.test(path)) {

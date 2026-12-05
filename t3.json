@@ -1,0 +1,59 @@
+{
+  "$schema": "https://t3.codes/schema/t3.json",
+  "iconPath": "public/favicon.svg",
+  "defaultThreadEnvMode": "worktree",
+  "worktreeSubmodules": "none",
+  "scripts": [
+    {
+      "name": "Setup Worktree",
+      "command": "node scripts/t3-worktree.mjs setup",
+      "icon": "configure",
+      "runOnWorktreeCreate": true,
+      "async": false
+    },
+    {
+      "name": "Dev Server",
+      "command": "npm run dev",
+      "icon": "play",
+      "previewUrl": "http://localhost:8080",
+      "autoOpenPreview": true,
+      "stopOnSettle": true
+    },
+    {
+      "name": "Harness Plan",
+      "command": "npm run harness -- plan",
+      "icon": "debug"
+    },
+    {
+      "name": "Harness Static Checks",
+      "command": "npm run harness -- run --no-browser",
+      "icon": "test"
+    },
+    {
+      "name": "Harness Browser Run",
+      "command": "npm run harness -- run",
+      "icon": "test"
+    },
+    {
+      "name": "Harness Compare (origin/main)",
+      "command": "npm run harness -- compare --baseline-ref origin/main",
+      "icon": "test"
+    },
+    {
+      "name": "Typecheck & Lint",
+      "command": "npm run typecheck && npm run lint",
+      "icon": "lint"
+    },
+    {
+      "name": "Sync Source Parts",
+      "command": "npm run sync-source-parts && node scripts/sync-source-parts.mjs --check",
+      "icon": "build"
+    },
+    {
+      "name": "Clean Settled Worktree",
+      "command": "node scripts/t3-worktree.mjs settle",
+      "icon": "configure",
+      "runOnSettle": true
+    }
+  ]
+}
