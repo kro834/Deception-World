@@ -142,11 +142,40 @@ img {
   overscroll-behavior-x: contain;
 }
 
+/* Fragment navigation uses the target's transformed box. The reveal's
+   centered scale moves this tall section's top far from its final position. */
+html[data-embedded-archive][data-archive-kind]
+  :is(#saga-forms-performance-v5, #edition-panel-realm #realm--saga-forms-performance-v5)
+  .saga-compare-section:target {
+  transform: none !important;
+  transition-property: opacity, border-color !important;
+}
+
+@media (max-width: 620px) {
+  html[data-embedded-archive][data-archive-kind]
+    :is(#saga-forms-performance-v5, #edition-panel-realm #realm--saga-forms-performance-v5)
+    .saga-compare-section:target {
+    scroll-margin-top: 3rem !important;
+  }
+}
+
 @supports (content-visibility: auto) {
+  /* The detail section precedes comparison in both archives. Keep its
+     real height in layout so fragment navigation can place the heading. */
   [id$="saga-forms-performance-v5"]
-    :is(.section:not(.selector-console):not(.detail-section), .archive-footer) {
+    :is(.section:not(.selector-console, [aria-labelledby$="detail-title-v5"]), .archive-footer) {
     content-visibility: auto;
     contain-intrinsic-block-size: auto 820px;
+  }
+
+  @media (max-width: 620px) {
+    /* The phone detail profile lives below its poster. Its estimated
+       height can shift the following comparison anchor a second time. */
+    html[data-embedded-archive][data-archive-kind]
+      [id$="saga-forms-performance-v5"]
+      .detail-card .archive-profile {
+      content-visibility: visible !important;
+    }
   }
 }
 

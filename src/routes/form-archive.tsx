@@ -209,8 +209,8 @@ function FormArchive() {
   >(() => {});
   const isSaga = archive === "saga";
   const archiveDocument = isSaga
-    ? "/saga-form-archive-embedded.html?v=20261204-state-ready"
-    : "/realm-form-archive-embedded.html?v=20261204-state-ready";
+    ? "/saga-form-archive-embedded.html?v=20261205-gallery"
+    : "/realm-form-archive-embedded.html?v=20261205-gallery";
 
   // An SSR iframe can finish before hydration and lose its one-shot load
   // event. Mount it only after React can own that event and its ready fallback.
@@ -569,6 +569,7 @@ function FormArchive() {
       <SideMenuLayer context="archive" open={menuOpen} onOpenChange={setMenuOpen} />
       <div
         className={`form-archive-frame-status${loaded ? " is-loaded" : ""}`}
+        aria-hidden={loaded}
       >
         <i aria-hidden="true">
           <ArchiveCrest kind={archive} />
@@ -576,9 +577,7 @@ function FormArchive() {
         <span role="status">
           {archiveLoadFailed
             ? "フォームアーカイブを読み込めませんでした"
-            : isSaga
-              ? "SAGA ARCHIVE"
-              : "REALM ARCHIVE"}
+            : `${isSaga ? "サーガ" : "レルム"}のフォームを読み込み中…`}
         </span>
         {archiveLoadFailed ? (
           <button
@@ -588,9 +587,7 @@ function FormArchive() {
           >
             アーカイブを再読み込み
           </button>
-        ) : (
-          <small aria-hidden="true">FORM INDEX // LINKING</small>
-        )}
+        ) : null}
       </div>
       {clientReady ? (
         <iframe

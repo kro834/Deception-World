@@ -33,9 +33,9 @@ test("the app uses memory-safe embedded archives and recreates the iframe when s
   // 2026-11-23 (ring system): both documents link archive-ring.css / .js
   // before the labels sheet, which re-versions them again (ring1).
   // 2026-11-23: bumped with the archive motion profile change (phones equal PC).
-  // The state bridge now posts committed choices before an immediate reload.
-  assert.match(route, /saga-form-archive-embedded\.html\?v=20261204-state-ready/);
-  assert.match(route, /realm-form-archive-embedded\.html\?v=20261204-state-ready/);
+  // Both embedded documents now point to the redesigned gallery stylesheet.
+  assert.match(route, /saga-form-archive-embedded\.html\?v=20261205-gallery/);
+  assert.match(route, /realm-form-archive-embedded\.html\?v=20261205-gallery/);
   assert.match(route, /<iframe[\s\S]*?key=\{`\$\{archive\}:\$\{transitionGeneration\}`\}/);
   assert.doesNotMatch(route, /-standalone\.html/);
   // A history step to another form of the same archive reopens it (reopen).
@@ -81,8 +81,8 @@ test("embedded archives externalize base64 images and load the mobile stability 
     assert.match(html, /data-embedded-archive="true"/);
     assert.match(html, /data-archive-kind="(?:saga|realm)"/);
     assert.match(html, /archive-mobile-stability\.css/);
-    // r51: phone table columns and the in-flow 閉じる (rx6).
-    assert.match(html, /archive-mobile-stability\.css\?v=20261009-r51/);
+    // The comparison anchor needs the detail section's actual height.
+    assert.match(html, /archive-mobile-stability\.css\?v=20261205-anchor-reveal/);
     assert.match(html, /archive-scroll-stability\.js\?v=20261204-ready/);
     assert.match(html, /data-archive-ready-signal/);
     assert.match(html, /saga-archive:ready/);

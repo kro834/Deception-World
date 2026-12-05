@@ -67,9 +67,17 @@ try {
     assert.equal(await page.evaluate(() => history.length), historyLength);
 
     // The spec difference shows the pair without widening the frame.
+    await frame.locator("#saga-form-compare-ios").evaluate((section) => {
+      section.scrollIntoView({ block: "start", behavior: "instant" });
+    });
+    await frame.waitForFunction(() => {
+      const panel = document.querySelector("#saga-form-compare-ios .compare-diff");
+      return panel?.querySelector(".compare-diff-name.is-a > span")?.textContent === "ロック" &&
+        panel.querySelector(".compare-diff-name.is-b > span")?.textContent === "エクスプリーム" &&
+        panel.querySelectorAll(".compare-diff-row").length >= 6;
+    });
     const diff = await frame.evaluate(() => {
       const panel = document.querySelector(".compare-diff");
-      panel?.scrollIntoView({ block: "start" });
       return {
         rows: panel?.querySelectorAll(".compare-diff-row").length ?? 0,
         names: [...(panel?.querySelectorAll(".compare-diff-name > span") ?? [])].map(

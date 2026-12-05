@@ -8,7 +8,7 @@ import "./sync-rexonance-profile.mjs";
 const root = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 const mediaDirectory = resolve(root, "public/archive-media");
 const stabilityStylesheet =
-  '<link rel="stylesheet" href="/archive-mobile-stability.css?v=20261009-r51">';
+  '<link rel="stylesheet" href="/archive-mobile-stability.css?v=20261205-anchor-reveal">';
 const stabilityScript = '<script src="/archive-scroll-stability.js?v=20261204-ready" defer></script>';
 // Reports the archive's titles and controls to the page, so the
 // floating Zeus button keeps off them inside this sandboxed frame too.

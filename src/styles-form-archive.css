@@ -615,24 +615,14 @@ html body .form-archive-page .form-archive-menu-trigger::before {
 }
 
 .form-archive-page .form-archive-frame-status span {
-  font-family: var(--fa-hud);
-  font-size: 12px;
-  font-synthesis: none;
-  font-weight: 400;
-  line-height: 1.4;
-  letter-spacing: 0.24em;
-}
-
-/* The second line: the index being linked, 12px HUD in the quiet grey. */
-.form-archive-page .form-archive-frame-status small {
-  margin-top: -4px;
-  color: var(--fa-text-3);
-  font-family: var(--fa-hud);
-  font-size: 12px;
-  font-synthesis: none;
-  font-weight: 400;
-  line-height: 1.4;
-  letter-spacing: 0.16em;
+  padding-inline: 16px;
+  color: var(--fa-text);
+  font-family: inherit;
+  font-size: 15px;
+  font-weight: 600;
+  line-height: 1.6;
+  letter-spacing: 0.04em;
+  text-align: center;
 }
 
 /* The seam under the status, fading at both ends. It draws once from
@@ -652,10 +642,6 @@ html body .form-archive-page .form-archive-menu-trigger::before {
     #f0cf86 84%,
     transparent
   );
-}
-
-.form-archive-page .form-archive-frame-status small {
-  order: 2;
 }
 
 .form-archive-page .form-archive-retry {

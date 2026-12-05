@@ -8,9 +8,14 @@ try {
   for (const width of [320, 390, 1280]) {
     for (const archive of ["saga", "realm"]) {
       const page = await browser.newPage({
-        viewport: { width, height: 844 },
-        reducedMotion: "reduce",
+        viewport: { width, height: width === 320 ? 568 : 844 },
+        reducedMotion: width === 320 ? "no-preference" : "reduce",
       });
+      if (width === 320) {
+        const session = await page.context().newCDPSession(page);
+        await session.send("Network.enable");
+        await session.send("Network.setCacheDisabled", { cacheDisabled: true });
+      }
       const errors = [];
       page.on("pageerror", (error) => errors.push(error.message));
       let archiveDocument = page;
@@ -40,7 +45,7 @@ try {
             getComputedStyle(element).maskImage === "none" &&
             links.every((link) => {
               const box = link.getBoundingClientRect();
-              return box.left >= bounds.left && box.right <= bounds.right && box.height >= 44;
+              return box.left >= bounds.left && box.right <= bounds.right && link.offsetHeight >= 44;
             })
           );
         });
@@ -50,6 +55,20 @@ try {
           (id) => decodeURIComponent(location.hash) === `#${id}`,
           await compare.getAttribute("id"),
         );
+        const headingTop = await compare.locator(".compare-header").evaluate(
+          async (heading) => {
+            await new Promise((resolve) => setTimeout(resolve, 1200));
+            return heading.getBoundingClientRect().top;
+          },
+        );
+        assert.ok(
+          headingTop >= 0 && headingTop <= 100,
+          `${archive} ${width}px: comparison heading landed ${headingTop}px from the frame top`,
+        );
+        console.log(
+          `PASS ${archive} ${width}px: comparison heading settled at ${headingTop.toFixed(1)}px`,
+        );
+        await page.emulateMedia({ reducedMotion: "reduce" });
       }
       const selects = compare.locator(".compare-native-select");
       const ranges = compare.locator(".compare-range");
