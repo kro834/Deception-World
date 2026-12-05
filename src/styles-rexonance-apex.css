@@ -990,31 +990,73 @@ html[data-family="special"] body .rxs-page.rxs-page.rxs-rexonance-page:has(> hea
 }
 
 /* ================================================================
-   FLAGSHIP OPTICS & SCULPTURAL ELEVATION (Wave-7 Ring System Harmony)
-   Uses :not(#rxl):not(#rxa) (3 IDs) to outrank layout-20261021.css and
-   editorial.css, eliminating protruding square corner brackets on pill
-   CTAs and rounded ring cards while delivering continuous optical rims.
+   ASTRA MONOGRAPH ARCHITECTURE (Wave-14 Obsidian × Champagne Bullion × Pale Ice)
+   Uses :not(#rxl):not(#rxa) (3 IDs) to unify Hero, Chapter Index,
+   01..05 Instrument Plates, Three Forms, Self-Resonance & End Card
+   into a calm, museum-grade Haute Horlogerie monolith grammar.
    ================================================================ */
 
-/* 1A. Top menu trigger & Hero right column: ring-card optical frame & halo */
+html[data-family="special"]
+  body
+  #top.rxs-page.rxs-page.rxs-page.rxs-rexonance-page[data-command-special]:not(#rxl):not(#rxa) {
+  --rxa-astra-obsidian-0: #03060c;
+  --rxa-astra-obsidian-1: #070d18;
+  --rxa-astra-obsidian-2: #0b1424;
+  --rxa-astra-platinum: #f4f7fb;
+  --rxa-astra-bullion: #e8d3a3;
+  --rxa-astra-ice: #9adcf5;
+  --rxa-astra-hairline: rgb(226 236 248 / 16%);
+  --rxa-astra-hairline-strong: rgb(226 236 248 / 28%);
+  --rxa-astra-bullion-line: rgb(232 211 163 / 34%);
+}
+
+/* 1A. Local navigation bar & orbital menu trigger: smoked obsidian-quartz */
+html[data-family="special"]
+  body
+  #top.rxs-page.rxs-page.rxs-page.rxs-rexonance-page[data-command-special]:not(#rxl):not(#rxa)
+  > header.rxs-local-nav {
+  background: linear-gradient(180deg, rgb(5 9 17 / 88%) 0%, rgb(3 6 12 / 82%) 100%);
+  border-bottom: 1px solid rgb(226 236 248 / 13%);
+  box-shadow:
+    inset 0 -0.5px 0 rgb(232 211 163 / 14%),
+    0 16px 36px -20px rgb(0 0 0 / 82%);
+}
+
+html[data-family="special"]
+  body
+  #top.rxs-page.rxs-page.rxs-page.rxs-rexonance-page[data-command-special]:not(#rxl):not(#rxa)
+  > header.rxs-local-nav
+  nav
+  a[aria-current="location"] {
+  background:
+    linear-gradient(
+      90deg,
+      transparent,
+      var(--rxa-astra-bullion) 38%,
+      var(--rxa-astra-platinum) 52%,
+      var(--rxa-astra-ice) 72%,
+      transparent
+    )
+      50% 100% / 84% 1.5px no-repeat;
+}
+
 html[data-family="special"]
   body
   #top.rxs-page.rxs-page.rxs-page.rxs-rexonance-page[data-command-special]:not(#rxl):not(#rxa)
   > header.rxs-local-nav
   .rxs-menu-trigger {
-  border: 1px solid rgb(121 232 255 / 66%);
+  border: 1px solid rgb(226 236 248 / 24%);
   background:
-    radial-gradient(100% 100% at 24% 0%, rgb(121 232 255 / 30%), transparent 72%),
-    radial-gradient(90% 90% at 80% 100%, rgb(242 216 150 / 22%), transparent 72%),
-    linear-gradient(155deg, #13283d 0%, #081320 58%, #040912 100%);
+    radial-gradient(110% 100% at 24% 0%, rgb(232 211 163 / 16%), transparent 68%),
+    radial-gradient(95% 95% at 82% 100%, rgb(154 220 245 / 14%), transparent 70%),
+    linear-gradient(160deg, #0d1626 0%, #060b14 62%, #03060c 100%);
   box-shadow:
-    inset 0 1px 0 rgb(255 255 255 / 42%),
-    inset 0 -1px 0 rgb(0 0 0 / 82%),
-    inset 0 0 0 1px rgb(242 216 150 / 24%),
-    0 8px 22px -6px rgb(0 0 0 / 78%),
-    0 0 18px -4px rgb(121 232 255 / 38%);
+    inset 0 1px 0 rgb(255 255 255 / 26%),
+    inset 0 -1px 0 rgb(0 0 0 / 84%),
+    0 10px 24px -8px rgb(0 0 0 / 82%);
 }
 
+/* 1B. Hero architectural monolith slate & pill CTAs (zero rainbow rims, solid crisp type) */
 html[data-family="special"]
   body
   #top.rxs-page.rxs-page.rxs-page.rxs-rexonance-page[data-command-special]:not(#rxl):not(#rxa)
@@ -1030,55 +1072,40 @@ html[data-family="special"]
   > .rxs-hero
   .rxs-hero-copy::before {
   border-radius: var(--ring-radius-card, 28px);
-  border: 1.5px solid rgb(138 238 255 / 62%);
+  border: 1px solid rgb(226 236 248 / 20%);
   background:
     linear-gradient(
       90deg,
-      transparent 3%,
-      #ffffff 14%,
-      #79e8ff 36%,
-      #fff5d6 54%,
-      #f2d896 72%,
-      #b6a3ff 88%,
-      transparent 97%
-    )
-      50% 0 / calc(100% - 44px) 2.5px no-repeat,
-    linear-gradient(
-      90deg,
       transparent 6%,
-      rgb(242 216 150 / 78%) 34%,
-      #ffffff 50%,
-      rgb(121 232 255 / 74%) 68%,
+      rgb(255 255 255 / 44%) 28%,
+      rgb(232 211 163 / 52%) 54%,
+      rgb(154 220 245 / 38%) 78%,
       transparent 94%
     )
-      50% 100% / calc(100% - 50px) 1.5px no-repeat,
+      50% 0 / calc(100% - 48px) 1px no-repeat,
+    linear-gradient(
+      90deg,
+      transparent 14%,
+      rgb(232 211 163 / 24%) 50%,
+      transparent 86%
+    )
+      50% 100% / calc(100% - 56px) 1px no-repeat,
     radial-gradient(
-      ellipse 82% 72% at 20% 18%,
-      rgb(121 232 255 / 32%),
-      rgb(182 163 255 / 14%) 48%,
-      transparent 74%
+      ellipse 78% 64% at 18% 14%,
+      rgb(154 220 245 / 12%),
+      transparent 70%
     ),
     radial-gradient(
-      ellipse 74% 64% at 84% 80%,
-      rgb(242 216 150 / 26%),
-      rgb(182 163 255 / 16%) 48%,
-      transparent 76%
+      ellipse 68% 58% at 86% 86%,
+      rgb(232 211 163 / 10%),
+      transparent 72%
     ),
-    radial-gradient(
-      ellipse 62% 48% at 46% 42%,
-      rgb(255 255 255 / 9%),
-      transparent 68%
-    ),
-    linear-gradient(156deg, rgb(13 28 46 / 90%) 0%, rgb(6 14 26 / 93%) 52%, rgb(2 6 13 / 97%) 100%);
+    linear-gradient(162deg, rgb(10 17 29 / 92%) 0%, rgb(5 9 17 / 95%) 56%, rgb(2 4 9 / 98%) 100%);
   box-shadow:
-    inset 0 1.5px 0 rgb(255 255 255 / 62%),
-    inset 0 3px 12px -2px rgb(121 232 255 / 38%),
-    inset 0 -1.5px 0 rgb(242 216 150 / 48%),
-    inset 0 0 0 1px rgb(121 232 255 / 32%),
-    0 0 0 1px rgb(242 216 150 / 24%),
-    0 32px 76px -16px rgb(0 0 0 / 94%),
-    0 0 48px -6px rgb(121 232 255 / 38%),
-    0 0 76px -14px rgb(242 216 150 / 28%);
+    inset 0 1px 0 rgb(255 255 255 / 22%),
+    inset 0 -1px 0 rgb(0 0 0 / 88%),
+    0 34px 80px -20px rgb(0 0 0 / 94%),
+    0 0 44px -16px rgb(154 220 245 / 16%);
 }
 
 html[data-family="special"]
@@ -1089,56 +1116,21 @@ html[data-family="special"]
   content: "";
   position: absolute;
   z-index: -2;
-  inset: -16% 0 -14% 0;
+  inset: -14% -2% -12% -2%;
   pointer-events: none;
   background:
     radial-gradient(
-      closest-side at 28% 42%,
-      rgb(121 232 255 / 26%),
-      rgb(182 163 255 / 14%) 54%,
-      transparent 96%
+      closest-side at 28% 38%,
+      rgb(154 220 245 / 12%),
+      transparent 92%
     ),
     radial-gradient(
-      closest-side at 68% 38%,
-      rgb(242 216 150 / 22%),
-      rgb(121 232 255 / 10%) 54%,
-      transparent 96%
-    ),
-    radial-gradient(
-      closest-side at 46% 68%,
-      rgb(182 163 255 / 18%),
-      rgb(255 143 216 / 10%) 52%,
-      transparent 96%
+      closest-side at 72% 62%,
+      rgb(232 211 163 / 10%),
+      transparent 92%
     );
 }
 
-/* Wave-8 Hero Headline ("究極が始まる。"): platinum-ice metallic sheen (no h1::before box or filter inside overflow:clip) */
-@supports ((background-clip: text) or (-webkit-background-clip: text)) {
-  html[data-family="special"]
-    body
-    #top.rxs-page.rxs-page.rxs-page.rxs-rexonance-page[data-command-special]:not(#rxl):not(#rxa)
-    > .rxs-hero
-    h1 {
-    background: linear-gradient(
-      180deg,
-      #ffffff 0%,
-      #ffffff 28%,
-      #e8fbff 42%,
-      #96ecff 52%,
-      #ffffff 58%,
-      #ffffff 66%,
-      #eefbff 78%,
-      #9eeeff 88%,
-      #ffe8b0 100%
-    );
-    -webkit-background-clip: text;
-    background-clip: text;
-    -webkit-text-fill-color: transparent;
-    text-shadow: none;
-  }
-}
-
-/* 1B. Hero primary & secondary pill CTAs: pill-conforming optical rims (zero square corner protrusion) */
 html[data-family="special"]
   body
   #top.rxs-page.rxs-page.rxs-page.rxs-rexonance-page[data-command-special]:not(#rxl):not(#rxa)
@@ -1150,9 +1142,9 @@ html[data-family="special"]
   border-radius: inherit;
   border: 1px solid currentColor;
   background: none;
-  opacity: 0.34;
-  -webkit-mask: linear-gradient(180deg, #000 0%, transparent 56%);
-  mask: linear-gradient(180deg, #000 0%, transparent 56%);
+  opacity: 0.22;
+  -webkit-mask: linear-gradient(180deg, #000 0%, transparent 54%);
+  mask: linear-gradient(180deg, #000 0%, transparent 54%);
 }
 
 html[data-family="special"]
@@ -1162,21 +1154,21 @@ html[data-family="special"]
   .rxe-hero-secondary::before {
   inset: 0;
   border-radius: inherit;
-  border: 1.5px solid rgb(242 216 150 / 78%);
+  border: 1px solid rgb(232 211 163 / 44%);
   -webkit-mask: linear-gradient(
     115deg,
     #000 0%,
-    rgb(0 0 0 / 32%) 26%,
-    transparent 45% 55%,
-    rgb(0 0 0 / 32%) 74%,
+    rgb(0 0 0 / 24%) 28%,
+    transparent 46% 54%,
+    rgb(0 0 0 / 24%) 72%,
     #000 100%
   );
   mask: linear-gradient(
     115deg,
     #000 0%,
-    rgb(0 0 0 / 32%) 26%,
-    transparent 45% 55%,
-    rgb(0 0 0 / 32%) 74%,
+    rgb(0 0 0 / 24%) 28%,
+    transparent 46% 54%,
+    rgb(0 0 0 / 24%) 72%,
     #000 100%
   );
 }
@@ -1186,28 +1178,16 @@ html[data-family="special"]
   #top.rxs-page.rxs-page.rxs-page.rxs-rexonance-page[data-command-special]:not(#rxl):not(#rxa)
   > .rxs-hero
   .rxe-hero-primary {
-  color: #020912;
-  border: 1px solid #ffffff;
+  color: #050912;
+  border: 1px solid rgb(255 255 255 / 88%);
   background:
-    linear-gradient(90deg, transparent, #ffffff 28%, #fff7df 54%, #79e8ff 82%, transparent)
-      50% 0 / calc(100% - 34px) 2px no-repeat,
-    linear-gradient(
-      90deg,
-      transparent,
-      rgb(242 216 150 / 92%) 38.2%,
-      rgb(121 232 255 / 84%) 78%,
-      transparent
-    )
-      50% 100% / calc(100% - 38px) 1.5px no-repeat,
-    radial-gradient(125% 95% at 18% 0%, rgb(255 255 255 / 92%), transparent 58%),
-    linear-gradient(132deg, #ffffff 0%, #b4f1ff 36%, #efd79e 72%, #ffe3a3 100%);
+    radial-gradient(120% 95% at 22% 0%, rgb(255 255 255 / 94%), transparent 56%),
+    linear-gradient(135deg, #f9fafc 0%, #efe4ca 56%, #dec38d 100%);
   box-shadow:
-    inset 0 1.5px 0 #ffffff,
-    inset 0 -2px 0 rgb(82 52 10 / 54%),
-    inset 0 0 0 1px rgb(255 255 255 / 72%),
-    0 20px 44px -8px rgb(0 0 0 / 86%),
-    0 0 34px -3px rgb(121 232 255 / 58%),
-    0 0 56px -10px rgb(242 216 150 / 48%);
+    inset 0 1px 0 #ffffff,
+    inset 0 -1.5px 0 rgb(72 50 16 / 38%),
+    0 18px 40px -10px rgb(0 0 0 / 86%),
+    0 0 28px -8px rgb(232 211 163 / 36%);
 }
 
 html[data-family="special"]
@@ -1215,27 +1195,17 @@ html[data-family="special"]
   #top.rxs-page.rxs-page.rxs-page.rxs-rexonance-page[data-command-special]:not(#rxl):not(#rxa)
   > .rxs-hero
   .rxe-hero-secondary {
-  color: #f4fbff;
-  border: 1.5px solid rgb(156 234 252 / 82%);
+  color: #f2f6fb;
+  border: 1px solid rgb(220 232 246 / 28%);
   background:
-    linear-gradient(90deg, transparent, #ffffff 18%, #79e8ff 44%, #f2d896 72%, #b6a3ff 92%, transparent)
-      50% 0 / calc(100% - 34px) 2px no-repeat,
-    linear-gradient(90deg, transparent 10%, rgb(242 216 150 / 64%) 50%, transparent 90%)
-      50% 100% / calc(100% - 38px) 1.5px no-repeat,
-    radial-gradient(
-      92% 96% at 22% 0%,
-      rgb(121 232 255 / 34%),
-      rgb(182 163 255 / 16%) 54%,
-      transparent 78%
-    ),
-    linear-gradient(160deg, rgb(16 34 54 / 96%) 0%, rgb(5 13 24 / 98%) 100%);
+    linear-gradient(90deg, transparent 12%, rgb(255 255 255 / 34%) 46%, rgb(232 211 163 / 34%) 74%, transparent 90%)
+      50% 0 / calc(100% - 36px) 1px no-repeat,
+    radial-gradient(92% 96% at 22% 0%, rgb(154 220 245 / 14%), transparent 72%),
+    linear-gradient(162deg, rgb(12 20 34 / 95%) 0%, rgb(4 8 15 / 98%) 100%);
   box-shadow:
-    inset 0 1.5px 0 rgb(255 255 255 / 48%),
-    inset 0 2.5px 0 rgb(121 232 255 / 26%),
-    inset 0 -1.5px 0 rgb(0 0 0 / 84%),
-    inset 0 0 0 1px rgb(121 232 255 / 28%),
-    0 20px 42px -8px rgb(0 0 0 / 84%),
-    0 0 30px -5px rgb(121 232 255 / 40%);
+    inset 0 1px 0 rgb(255 255 255 / 22%),
+    inset 0 -1px 0 rgb(0 0 0 / 86%),
+    0 18px 38px -10px rgb(0 0 0 / 84%);
 }
 
 @media (hover: hover) and (pointer: fine) {
@@ -1246,11 +1216,9 @@ html[data-family="special"]
     .rxe-hero-primary:hover {
     border-color: #ffffff;
     box-shadow:
-      inset 0 1.5px 0 #ffffff,
-      inset 0 0 0 1px rgb(255 255 255 / 78%),
-      0 22px 48px -6px rgb(0 0 0 / 84%),
-      0 0 36px rgb(121 232 255 / 66%),
-      0 0 60px -6px rgb(242 216 150 / 52%);
+      inset 0 1px 0 #ffffff,
+      0 22px 46px -8px rgb(0 0 0 / 88%),
+      0 0 34px -6px rgb(232 211 163 / 48%);
   }
 
   html[data-family="special"]
@@ -1258,20 +1226,16 @@ html[data-family="special"]
     #top.rxs-page.rxs-page.rxs-page.rxs-rexonance-page[data-command-special]:not(#rxl):not(#rxa)
     > .rxs-hero
     .rxe-hero-secondary:hover {
-    border-color: #d4f7ff;
+    border-color: rgb(232 211 163 / 54%);
     background:
-      linear-gradient(90deg, transparent, #ffffff 20%, #79e8ff 46%, #f2d896 76%, transparent)
-        50% 0 / calc(100% - 30px) 1.5px no-repeat,
-      linear-gradient(90deg, transparent 10%, rgb(242 216 150 / 72%) 50%, transparent 90%)
-        50% 100% / calc(100% - 34px) 1px no-repeat,
-      radial-gradient(90% 95% at 24% 0%, rgb(121 232 255 / 34%), rgb(242 216 150 / 16%) 56%, transparent 78%),
-      linear-gradient(160deg, rgb(18 39 58 / 96%) 0%, rgb(7 16 28 / 98%) 100%);
+      linear-gradient(90deg, transparent 10%, rgb(255 255 255 / 48%) 46%, rgb(232 211 163 / 46%) 76%, transparent 92%)
+        50% 0 / calc(100% - 32px) 1px no-repeat,
+      radial-gradient(92% 96% at 24% 0%, rgb(154 220 245 / 18%), transparent 74%),
+      linear-gradient(162deg, rgb(16 26 42 / 96%) 0%, rgb(5 10 18 / 98%) 100%);
     box-shadow:
-      inset 0 1px 0 rgb(255 255 255 / 50%),
-      inset 0 0 0 1px rgb(121 232 255 / 32%),
-      0 20px 44px -6px rgb(0 0 0 / 82%),
-      0 0 32px rgb(121 232 255 / 44%),
-      0 0 48px -10px rgb(242 216 150 / 34%);
+      inset 0 1px 0 rgb(255 255 255 / 30%),
+      0 20px 42px -8px rgb(0 0 0 / 86%),
+      0 0 26px -8px rgb(154 220 245 / 26%);
   }
 
   html[data-family="special"]
@@ -1279,53 +1243,47 @@ html[data-family="special"]
     #top.rxs-page.rxs-page.rxs-page.rxs-rexonance-page[data-command-special]:not(#rxl):not(#rxa)
     > .rxs-hero
     .rxe-hero-secondary:hover::before {
-    border-color: #ffe9aa;
+    border-color: rgb(232 211 163 / 68%);
   }
 }
 
-/* 1C. Chapter map (01..05): 3D metallic-glass quantum capsules, glowing orbital arc & jewel numeral nodes */
+/* 1C. Chapter map (01..05): museum monograph index & chronometer dial numerals */
 html[data-family="special"]
   body
   #top.rxs-page.rxs-page.rxs-page.rxs-rexonance-page[data-command-special]:not(#rxl):not(#rxa)
   > .rxs-chapter-index.rxe-chapter-map {
-  border-block: 1.5px solid rgb(138 238 255 / 56%);
+  border-block: 1px solid rgb(226 236 248 / 16%);
   background:
     linear-gradient(
       90deg,
-      transparent 2%,
-      #79e8ff 20%,
-      #ffffff 38%,
-      #f2d896 56%,
-      #b6a3ff 78%,
-      transparent 98%
+      transparent 4%,
+      rgb(226 236 248 / 28%) 30%,
+      rgb(232 211 163 / 44%) 52%,
+      rgb(154 220 245 / 28%) 74%,
+      transparent 96%
     )
-      top / 100% 2.5px no-repeat,
+      top / 100% 1px no-repeat,
     linear-gradient(
       90deg,
-      transparent 6%,
-      rgb(242 216 150 / 64%) 36%,
-      #ffffff 50%,
-      rgb(121 232 255 / 64%) 66%,
-      transparent 94%
+      transparent 10%,
+      rgb(232 211 163 / 24%) 50%,
+      transparent 90%
     )
-      bottom / 100% 1.5px no-repeat,
+      bottom / 100% 1px no-repeat,
     radial-gradient(
-      ellipse 74% 82% at 24% 48%,
-      rgb(121 232 255 / 24%),
-      rgb(182 163 255 / 12%) 50%,
-      transparent 76%
+      ellipse 68% 76% at 20% 44%,
+      rgb(154 220 245 / 8%),
+      transparent 72%
     ),
     radial-gradient(
-      ellipse 62% 68% at 80% 52%,
-      rgb(242 216 150 / 16%),
-      transparent 74%
+      ellipse 56% 64% at 82% 56%,
+      rgb(232 211 163 / 7%),
+      transparent 72%
     ),
-    linear-gradient(180deg, rgb(10 22 38 / 96%), rgb(3 9 18 / 95%));
+    linear-gradient(180deg, rgb(7 12 22 / 96%) 0%, rgb(3 6 12 / 98%) 100%);
   box-shadow:
-    inset 0 1.5px 0 rgb(255 255 255 / 38%),
-    inset 0 -1.5px 0 rgb(0 0 0 / 86%),
-    0 32px 72px -20px rgb(0 0 0 / 92%),
-    0 0 44px -10px rgb(121 232 255 / 32%);
+    inset 0 1px 0 rgb(255 255 255 / 14%),
+    0 28px 64px -22px rgb(0 0 0 / 92%);
 }
 
 html[data-family="special"]
@@ -1335,15 +1293,13 @@ html[data-family="special"]
   background: conic-gradient(
     from 32deg,
     transparent 0turn,
-    #79e8ff 0.025turn,
-    #ffffff 0.11turn,
-    #f2d896 0.19turn,
-    #b6a3ff 0.26turn,
-    transparent 0.31turn
+    rgb(154 220 245 / 42%) 0.04turn,
+    rgb(255 255 255 / 54%) 0.11turn,
+    rgb(232 211 163 / 46%) 0.19turn,
+    transparent 0.28turn
   );
-  filter:
-    drop-shadow(0 0 10px rgb(121 232 255 / 72%))
-    drop-shadow(0 0 22px rgb(242 216 150 / 48%));
+  opacity: 0.42;
+  filter: none;
 }
 
 html[data-family="special"]
@@ -1351,92 +1307,49 @@ html[data-family="special"]
   #top.rxs-page.rxs-page.rxs-page.rxs-rexonance-page[data-command-special]:not(#rxl):not(#rxa)
   > .rxe-chapter-map
   a {
-  border: 1.5px solid rgb(138 238 255 / 58%);
+  border: 1px solid rgb(226 236 248 / 16%);
   background:
     linear-gradient(
       90deg,
-      transparent,
-      #ffffff 18%,
-      rgb(121 232 255 / 88%) 44%,
-      rgb(242 216 150 / 78%) 74%,
-      transparent
+      transparent 8%,
+      rgb(255 255 255 / 24%) 38%,
+      rgb(232 211 163 / 28%) 68%,
+      transparent 92%
     )
-      50% 0 / calc(100% - 38px) 2px no-repeat,
-    linear-gradient(
-      90deg,
-      transparent,
-      rgb(242 216 150 / 56%) 36%,
-      rgb(121 232 255 / 52%) 70%,
-      transparent
-    )
-      50% 100% / calc(100% - 44px) 1.5px no-repeat,
+      50% 0 / calc(100% - 40px) 1px no-repeat,
     radial-gradient(
-      ellipse 62% 96% at 12% 50%,
-      rgb(121 232 255 / 30%),
-      rgb(242 216 150 / 14%) 52%,
-      transparent 76%
+      ellipse 56% 90% at 10% 50%,
+      rgb(154 220 245 / 9%),
+      transparent 74%
     ),
-    radial-gradient(
-      ellipse 38% 88% at 92% 50%,
-      rgb(242 216 150 / 20%),
-      rgb(182 163 255 / 12%) 52%,
-      transparent 76%
-    ),
-    linear-gradient(135deg, rgb(21 42 66 / 96%) 0%, rgb(11 24 40 / 97%) 54%, rgb(4 10 19 / 98%) 100%);
+    linear-gradient(145deg, rgb(12 20 33 / 94%) 0%, rgb(6 11 20 / 96%) 58%, rgb(3 6 12 / 98%) 100%);
   box-shadow:
-    inset 0 1.5px 0 rgb(255 255 255 / 48%),
-    inset 0 3px 10px -2px rgb(121 232 255 / 28%),
-    inset 0 -1.5px 0 rgb(0 0 0 / 88%),
-    inset 0 0 0 1px rgb(121 232 255 / 26%),
-    0 16px 34px -10px rgb(0 0 0 / 88%),
-    0 0 26px -6px rgb(121 232 255 / 34%);
+    inset 0 1px 0 rgb(255 255 255 / 16%),
+    inset 0 -1px 0 rgb(0 0 0 / 84%),
+    0 14px 30px -14px rgb(0 0 0 / 86%);
 }
 
-/* Apex arc doors 03 (変身), 04 (三つの形態), 05 (共鳴構造): golden-quantum crescendo */
 html[data-family="special"]
   body
   #top.rxs-page.rxs-page.rxs-page.rxs-rexonance-page[data-command-special]:not(#rxl):not(#rxa)
   > .rxe-chapter-map
   a:nth-child(3) {
-  border-color: rgb(248 224 162 / 74%);
+  border-color: rgb(232 211 163 / 30%);
   background:
     linear-gradient(
       90deg,
-      transparent,
-      #ffffff 16%,
-      #f2d896 44%,
-      #79e8ff 76%,
-      transparent
+      transparent 6%,
+      rgb(255 255 255 / 32%) 34%,
+      rgb(232 211 163 / 44%) 66%,
+      transparent 94%
     )
-      50% 0 / calc(100% - 36px) 2px no-repeat,
-    linear-gradient(
-      90deg,
-      transparent,
-      rgb(121 232 255 / 58%) 36%,
-      rgb(242 216 150 / 64%) 70%,
-      transparent
-    )
-      50% 100% / calc(100% - 42px) 1.5px no-repeat,
+      50% 0 / calc(100% - 38px) 1px no-repeat,
     radial-gradient(
-      ellipse 64% 96% at 14% 50%,
-      rgb(242 216 150 / 34%),
-      rgb(121 232 255 / 18%) 54%,
-      transparent 78%
+      ellipse 58% 92% at 12% 50%,
+      rgb(232 211 163 / 12%),
+      transparent 74%
     ),
-    radial-gradient(
-      ellipse 42% 88% at 90% 50%,
-      rgb(121 232 255 / 24%),
-      transparent 76%
-    ),
-    linear-gradient(135deg, rgb(28 42 64 / 96%) 0%, rgb(13 25 42 / 97%) 54%, rgb(5 11 20 / 98%) 100%);
-  box-shadow:
-    inset 0 1.5px 0 rgb(255 255 255 / 56%),
-    inset 0 3px 12px -2px rgb(242 216 150 / 34%),
-    inset 0 -1.5px 0 rgb(0 0 0 / 88%),
-    inset 0 0 0 1px rgb(242 216 150 / 32%),
-    0 18px 38px -10px rgb(0 0 0 / 90%),
-    0 0 30px -5px rgb(242 216 150 / 40%),
-    0 0 44px -10px rgb(121 232 255 / 32%);
+    linear-gradient(145deg, rgb(15 22 35 / 95%) 0%, rgb(7 12 21 / 97%) 58%, rgb(3 6 12 / 98%) 100%);
 }
 
 html[data-family="special"]
@@ -1445,21 +1358,16 @@ html[data-family="special"]
   > .rxe-chapter-map
   a
   > b {
-  color: #ffffff;
-  border: 1.5px solid #ffe9a8;
+  color: #f5ebd4;
+  border: 1px solid rgb(232 211 163 / 46%);
   background:
-    radial-gradient(circle at 32% 24%, rgb(255 255 255 / 74%) 0%, transparent 46%),
-    linear-gradient(145deg, rgb(248 224 162 / 62%) 0%, rgb(121 232 255 / 38%) 56%, rgb(10 24 40 / 96%) 100%);
+    radial-gradient(circle at 32% 24%, rgb(255 255 255 / 26%) 0%, transparent 48%),
+    linear-gradient(155deg, rgb(22 32 48 / 96%) 0%, rgb(6 11 20 / 98%) 100%);
   box-shadow:
-    inset 0 1.5px 0 #ffffff,
-    inset 0 -1px 0 rgb(0 0 0 / 72%),
-    0 0 0 2.5px rgb(4 10 19 / 90%),
-    0 0 0 4px rgb(121 232 255 / 46%),
-    0 0 18px 2px rgb(242 216 150 / 66%),
-    0 0 28px 4px rgb(121 232 255 / 44%);
-  text-shadow:
-    0 1px 2px rgb(0 4 10 / 92%),
-    0 0 10px rgb(255 248 220 / 78%);
+    inset 0 1px 0 rgb(255 255 255 / 28%),
+    0 0 0 2px rgb(3 6 12 / 92%),
+    0 6px 14px -4px rgb(0 0 0 / 82%);
+  text-shadow: 0 1px 2px rgb(0 2 8 / 90%);
 }
 
 html[data-family="special"]
@@ -1468,10 +1376,8 @@ html[data-family="special"]
   > .rxe-chapter-map
   a
   > span {
-  color: #f8fdff;
-  text-shadow:
-    0 1px 2px rgb(0 4 10 / 92%),
-    0 0 18px rgb(121 232 255 / 36%);
+  color: #f5f7fb;
+  text-shadow: 0 1px 2px rgb(0 2 8 / 88%);
 }
 
 html[data-family="special"]
@@ -1480,10 +1386,8 @@ html[data-family="special"]
   > .rxe-chapter-map
   a
   > i {
-  color: #fff4d2;
-  text-shadow:
-    0 0 12px rgb(242 216 150 / 86%),
-    0 0 24px rgb(121 232 255 / 54%);
+  color: var(--rxa-astra-bullion);
+  text-shadow: none;
 }
 
 @media (hover: hover) and (pointer: fine) {
@@ -1492,34 +1396,22 @@ html[data-family="special"]
     #top.rxs-page.rxs-page.rxs-page.rxs-rexonance-page[data-command-special]:not(#rxl):not(#rxa)
     > .rxe-chapter-map
     a:hover {
-    border-color: #ffffff;
+    border-color: rgb(232 211 163 / 52%);
     background:
       linear-gradient(
         90deg,
-        transparent,
-        #ffffff 20%,
-        rgb(121 232 255 / 88%) 44%,
-        rgb(242 216 150 / 82%) 74%,
-        transparent
+        transparent 6%,
+        rgb(255 255 255 / 44%) 36%,
+        rgb(232 211 163 / 52%) 68%,
+        transparent 94%
       )
-        50% 0 / calc(100% - 36px) 2px no-repeat,
-      linear-gradient(
-        90deg,
-        transparent,
-        rgb(242 216 150 / 64%) 38%,
-        rgb(121 232 255 / 60%) 70%,
-        transparent
-      )
-        50% 100% / calc(100% - 42px) 1.5px no-repeat,
-      radial-gradient(ellipse 74% 92% at 18% 50%, rgb(121 232 255 / 38%), rgb(242 216 150 / 18%) 54%, transparent 78%),
-      linear-gradient(135deg, rgb(25 50 76 / 97%) 0%, rgb(13 28 46 / 97%) 60%, rgb(5 12 22 / 98%) 100%);
+        50% 0 / calc(100% - 36px) 1px no-repeat,
+      radial-gradient(ellipse 68% 92% at 14% 50%, rgb(154 220 245 / 14%), transparent 76%),
+      linear-gradient(145deg, rgb(16 27 44 / 96%) 0%, rgb(8 14 25 / 98%) 60%, rgb(4 7 14 / 99%) 100%);
     box-shadow:
-      inset 0 1.5px 0 rgb(255 255 255 / 64%),
-      inset 0 -1.5px 0 rgb(242 216 150 / 48%),
-      inset 0 0 0 1px rgb(121 232 255 / 42%),
-      0 20px 42px -8px rgb(0 0 0 / 92%),
-      0 0 34px -4px rgb(121 232 255 / 54%),
-      0 0 48px -10px rgb(242 216 150 / 38%);
+      inset 0 1px 0 rgb(255 255 255 / 28%),
+      0 18px 38px -10px rgb(0 0 0 / 90%),
+      0 0 24px -8px rgb(232 211 163 / 24%);
   }
 
   html[data-family="special"]
@@ -1529,16 +1421,14 @@ html[data-family="special"]
     a:hover
     > b {
     color: #ffffff;
-    border-color: #ffffff;
+    border-color: #f3e2b8;
     background:
-      radial-gradient(circle at 32% 24%, #ffffff 0%, transparent 48%),
-      linear-gradient(145deg, rgb(255 236 182 / 78%), rgb(121 232 255 / 48%) 66%, rgb(12 28 46 / 96%));
+      radial-gradient(circle at 32% 24%, rgb(255 255 255 / 48%) 0%, transparent 48%),
+      linear-gradient(145deg, rgb(232 211 163 / 44%), rgb(18 32 50 / 96%) 74%);
     box-shadow:
-      inset 0 1.5px 0 #ffffff,
-      0 0 0 2.5px rgb(4 10 19 / 92%),
-      0 0 0 4.5px rgb(242 216 150 / 68%),
-      0 0 24px 3px rgb(242 216 150 / 78%),
-      0 0 36px 6px rgb(121 232 255 / 56%);
+      inset 0 1px 0 #ffffff,
+      0 0 0 2px rgb(3 6 12 / 94%),
+      0 0 18px -2px rgb(232 211 163 / 46%);
   }
 
   html[data-family="special"]
@@ -1548,13 +1438,28 @@ html[data-family="special"]
     a:hover
     > i {
     color: #ffffff;
-    text-shadow:
-      0 0 16px rgb(121 232 255 / 88%),
-      0 0 28px rgb(242 216 150 / 72%);
   }
 }
 
-/* 1D. Chapter Headings (01..05) & Finale Title: platinum-ice metallic sheen & forged numerals */
+/* 1D. Chapter Headings (01..05): Vernier datum hairline & etched numerals (solid crisp h2) */
+html[data-family="special"]
+  body
+  #top.rxs-page.rxs-page.rxs-page.rxs-rexonance-page[data-command-special]:not(#rxl):not(#rxa)
+  > .rxs-section
+  > .rxs-section-heading {
+  border-bottom: 1px solid rgb(226 236 248 / 15%);
+  background:
+    linear-gradient(
+      90deg,
+      var(--rxa-astra-bullion) 0 36px,
+      transparent 36px 42px,
+      rgb(154 220 245 / 56%) 42px 62px,
+      transparent 62px
+    )
+      0 100% / 100% 1.5px no-repeat;
+  box-shadow: none;
+}
+
 html[data-family="special"]
   body
   #top.rxs-page.rxs-page.rxs-page.rxs-rexonance-page[data-command-special]:not(#rxl):not(#rxa)
@@ -1565,112 +1470,47 @@ html[data-family="special"]
   #top.rxs-page.rxs-page.rxs-page.rxs-rexonance-page[data-command-special]:not(#rxl):not(#rxa)
   > .rxs-assembly-heading
   > div:first-child::before {
-  -webkit-text-stroke: 1.5px rgb(248 224 162 / 95%);
-  text-shadow:
-    0 0 26px rgb(242 216 150 / 48%),
-    0 0 48px rgb(121 232 255 / 32%);
+  -webkit-text-stroke: 1px rgb(232 211 163 / 46%);
+  text-shadow: 0 0 24px rgb(232 211 163 / 16%);
 }
 
-@supports ((background-clip: text) or (-webkit-background-clip: text)) {
-  html[data-family="special"]
-    body
-    #top.rxs-page.rxs-page.rxs-page.rxs-rexonance-page[data-command-special]:not(#rxl):not(#rxa)
-    > .rxs-section
-    > .rxs-section-heading
-    > h2,
-  html[data-family="special"]
-    body
-    #top.rxs-page.rxs-page.rxs-page.rxs-rexonance-page[data-command-special]:not(#rxl):not(#rxa)
-    #rxs-assembly-title,
-  html[data-family="special"]
-    body
-    #top.rxs-page.rxs-page.rxs-page.rxs-rexonance-page[data-command-special]:not(#rxl):not(#rxa)
-    > .rxs-footer
-    h2 {
-    background: linear-gradient(
-      180deg,
-      #ffffff 0%,
-      #f2fcff 26%,
-      #a8f0ff 50%,
-      #ffffff 60%,
-      #effbff 78%,
-      #ffe9b3 100%
-    );
-    -webkit-background-clip: text;
-    background-clip: text;
-    -webkit-text-fill-color: transparent;
-    text-shadow: none;
-    filter:
-      drop-shadow(0 2px 0 rgb(2 6 14 / 94%))
-      drop-shadow(0 10px 24px rgb(0 0 0 / 80%))
-      drop-shadow(0 0 24px rgb(121 232 255 / 32%));
-  }
-}
-
-/* 2A. 01 Performance: Quantum-Cyan × Champagne-Gold 3D bezels & metallic luster for the giant metrics (650%+ / 127%+ & 900%) */
+/* 2A. 01 Performance: Obsidian calibration slabs for giant metrics (650%+ / 900%) */
 html[data-family="special"]
   body
   #top.rxs-page.rxs-page.rxs-page.rxs-rexonance-page[data-command-special]:not(#rxl):not(#rxa)
   > #performance
   .rxs-headline-metrics
   > article {
-  background-color: #030914;
+  background-color: #040811;
   background-image:
     linear-gradient(
       90deg,
-      transparent,
-      #ffffff 12%,
-      #79e8ff 34%,
-      #fff5d6 54%,
-      #f2d896 74%,
-      #b6a3ff 90%,
-      transparent
-    ),
-    linear-gradient(
-      90deg,
-      transparent,
-      rgb(242 216 150 / 72%) 34%,
-      #ffffff 50%,
-      rgb(121 232 255 / 68%) 68%,
-      transparent
+      transparent 6%,
+      rgb(255 255 255 / 48%) 26%,
+      rgb(154 220 245 / 58%) 54%,
+      rgb(232 211 163 / 42%) 80%,
+      transparent 94%
     ),
     radial-gradient(
-      54% 84% at 22% 46%,
-      rgb(121 232 255 / 34%),
-      rgb(182 163 255 / 16%) 48%,
-      transparent 76%
+      58% 82% at 20% 42%,
+      rgb(154 220 245 / 14%),
+      transparent 74%
     ),
-    radial-gradient(
-      54% 82% at 86% 48%,
-      rgb(242 216 150 / 24%),
-      rgb(121 232 255 / 14%) 48%,
-      transparent 76%
-    ),
-    linear-gradient(165deg, #0f2238 0%, #071222 48%, #02060d 100%);
+    linear-gradient(164deg, #0b1424 0%, #060b15 52%, #03060c 100%);
   background-position:
     50% 0,
-    50% 100%,
-    0 0,
     0 0,
     0 0;
   background-size:
-    calc(100% - 40px) 3px,
-    calc(100% - 48px) 1.5px,
-    100% 100%,
+    calc(100% - 44px) 1.5px,
     100% 100%,
     100% 100%;
   background-repeat: no-repeat;
-  border: 1.5px solid rgb(138 238 255 / 62%);
+  border: 1px solid rgb(226 236 248 / 20%);
   box-shadow:
-    inset 0 1.5px 0 rgb(255 255 255 / 62%),
-    inset 0 3px 12px -2px rgb(121 232 255 / 38%),
-    inset 0 -1.5px 0 rgb(242 216 150 / 44%),
-    inset 0 0 0 1px rgb(121 232 255 / 34%),
-    inset 0 38px 64px -30px rgb(121 232 255 / 38%),
-    0 0 0 1px rgb(242 216 150 / 22%),
-    0 32px 68px -20px rgb(0 0 0 / 94%),
-    0 0 44px -8px rgb(121 232 255 / 36%),
-    0 0 68px -16px rgb(242 216 150 / 24%);
+    inset 0 1px 0 rgb(255 255 255 / 24%),
+    inset 0 -1px 0 rgb(0 0 0 / 88%),
+    0 28px 64px -20px rgb(0 0 0 / 92%);
 }
 
 html[data-family="special"]
@@ -1680,50 +1520,27 @@ html[data-family="special"]
   .rxs-headline-metrics
   > article
   + article {
-  background-color: #080614;
+  background-color: #060811;
   background-image:
     linear-gradient(
       90deg,
-      transparent,
-      #ffffff 12%,
-      #ff8fd8 34%,
-      #fff5d6 54%,
-      #f2d896 74%,
-      #79e8ff 90%,
-      transparent
-    ),
-    linear-gradient(
-      90deg,
-      transparent,
-      rgb(242 216 150 / 72%) 34%,
-      #ffffff 50%,
-      rgb(255 143 216 / 68%) 68%,
-      transparent
+      transparent 6%,
+      rgb(255 255 255 / 48%) 26%,
+      rgb(232 211 163 / 64%) 54%,
+      rgb(228 168 198 / 42%) 80%,
+      transparent 94%
     ),
     radial-gradient(
-      54% 84% at 22% 46%,
-      rgb(255 143 216 / 34%),
-      rgb(182 163 255 / 18%) 48%,
-      transparent 76%
+      58% 82% at 22% 42%,
+      rgb(232 211 163 / 14%),
+      transparent 74%
     ),
-    radial-gradient(
-      54% 82% at 86% 48%,
-      rgb(242 216 150 / 26%),
-      rgb(121 232 255 / 14%) 48%,
-      transparent 76%
-    ),
-    linear-gradient(165deg, #1f1132 0%, #0c0a1e 48%, #03050d 100%);
-  border-color: rgb(255 156 224 / 62%);
+    linear-gradient(164deg, #101322 0%, #070a15 52%, #03060c 100%);
+  border-color: rgb(232 211 163 / 28%);
   box-shadow:
-    inset 0 1.5px 0 rgb(255 255 255 / 62%),
-    inset 0 3px 12px -2px rgb(255 143 216 / 38%),
-    inset 0 -1.5px 0 rgb(242 216 150 / 44%),
-    inset 0 0 0 1px rgb(255 143 216 / 34%),
-    inset 0 38px 64px -30px rgb(255 143 216 / 38%),
-    0 0 0 1px rgb(242 216 150 / 24%),
-    0 32px 68px -20px rgb(0 0 0 / 94%),
-    0 0 44px -8px rgb(255 143 216 / 36%),
-    0 0 68px -16px rgb(242 216 150 / 24%);
+    inset 0 1px 0 rgb(255 255 255 / 24%),
+    inset 0 -1px 0 rgb(0 0 0 / 88%),
+    0 28px 64px -20px rgb(0 0 0 / 92%);
 }
 
 html[data-family="special"]
@@ -1733,10 +1550,8 @@ html[data-family="special"]
   .rxs-headline-metrics
   > article
   > p {
-  color: #f0f9ff;
-  text-shadow:
-    0 1px 2px rgb(0 4 12 / 92%),
-    0 0 18px rgb(121 232 255 / 28%);
+  color: #e8eef6;
+  text-shadow: 0 1px 2px rgb(0 2 8 / 90%);
 }
 
 html[data-family="special"]
@@ -1745,9 +1560,9 @@ html[data-family="special"]
   > #performance
   .rxs-headline-metrics
   .rxp-gauge {
-  border-width: 1.5px;
-  opacity: 0.78;
-  filter: drop-shadow(0 0 10px rgb(121 232 255 / 52%));
+  border-width: 1px;
+  opacity: 0.56;
+  filter: none;
 }
 
 @supports ((background-clip: text) or (-webkit-background-clip: text)) {
@@ -1777,12 +1592,9 @@ html[data-family="special"]
     background: linear-gradient(
       180deg,
       #ffffff 0%,
-      #f2feff 22%,
-      #9ef0ff 46%,
-      #27a3cc 51%,
-      #94ecff 58%,
-      #effdff 82%,
-      #fff2cc 100%
+      #f4f8fc 34%,
+      #cfeef9 64%,
+      #f2e4c4 100%
     );
     -webkit-background-clip: text;
     background-clip: text;
@@ -1811,12 +1623,9 @@ html[data-family="special"]
     background: linear-gradient(
       180deg,
       #ffffff 0%,
-      #fff4fc 22%,
-      #ffb6e9 46%,
-      #c63a94 51%,
-      #ff98dc 58%,
-      #fff4fc 82%,
-      #ffe8b3 100%
+      #fbf6ee 34%,
+      #ebd5a7 68%,
+      #f4dce8 100%
     );
     -webkit-background-clip: text;
     background-clip: text;
@@ -1860,45 +1669,29 @@ html[data-family="special"]
   }
 }
 
-/* 2B. 01 Performance & 02 P14 comparison consoles: curved ring-card optical rim */
+/* 2B. 01 Performance & 02 P14 comparison consoles: calm obsidian-slate instruments */
 html[data-family="special"]
   body
   #top.rxs-page.rxs-page.rxs-page.rxs-rexonance-page[data-command-special]:not(#rxl):not(#rxa)
   > :is(#performance, #p14)
   :is(.rxs-comparison, .rxs-p14-comparator) {
-  border: 1.5px solid rgb(138 238 255 / 56%);
+  border: 1px solid rgb(226 236 248 / 18%);
   background:
     linear-gradient(
       90deg,
-      transparent 3%,
-      #79e8ff 24%,
-      #ffffff 48%,
-      #f2d896 72%,
-      transparent 97%
+      transparent 6%,
+      rgb(255 255 255 / 38%) 34%,
+      rgb(232 211 163 / 46%) 58%,
+      rgb(154 220 245 / 32%) 82%,
+      transparent 94%
     )
-      50% 0 / calc(100% - 52px) 2.5px no-repeat,
-    linear-gradient(
-      90deg,
-      transparent 8%,
-      rgb(242 216 150 / 64%) 36%,
-      #ffffff 50%,
-      rgb(121 232 255 / 64%) 66%,
-      transparent 92%
-    )
-      50% 100% / calc(100% - 60px) 1.5px no-repeat,
-    radial-gradient(ellipse 84% 56% at 22% 0%, rgb(121 232 255 / 26%), rgb(182 163 255 / 10%) 50%, transparent 74%),
-    radial-gradient(ellipse 76% 52% at 82% 100%, rgb(242 216 150 / 20%), rgb(182 163 255 / 12%) 52%, transparent 74%),
-    linear-gradient(165deg, rgb(14 29 46 / 96%) 0%, rgb(6 14 25 / 97%) 54%, rgb(2 7 14 / 98%) 100%);
+      50% 0 / calc(100% - 56px) 1px no-repeat,
+    radial-gradient(ellipse 80% 52% at 20% 0%, rgb(154 220 245 / 9%), transparent 72%),
+    linear-gradient(166deg, rgb(9 16 28 / 96%) 0%, rgb(5 9 17 / 98%) 56%, rgb(2 5 10 / 99%) 100%);
   box-shadow:
-    inset 0 1.5px 0 rgb(255 255 255 / 54%),
-    inset 0 3px 10px -2px rgb(121 232 255 / 32%),
-    inset 0 -1.5px 0 rgb(242 216 150 / 36%),
-    inset 0 0 0 1px rgb(121 232 255 / 28%),
-    inset 0 38px 60px -36px rgb(121 232 255 / 32%),
-    0 0 0 1px rgb(242 216 150 / 20%),
-    0 34px 76px -24px rgb(0 0 0 / 94%),
-    0 0 46px -10px rgb(121 232 255 / 32%),
-    0 0 68px -18px rgb(242 216 150 / 22%);
+    inset 0 1px 0 rgb(255 255 255 / 18%),
+    inset 0 -1px 0 rgb(0 0 0 / 88%),
+    0 32px 72px -24px rgb(0 0 0 / 94%);
 }
 
 html[data-family="special"]
@@ -1906,35 +1699,17 @@ html[data-family="special"]
   #top.rxs-page.rxs-page.rxs-page.rxs-rexonance-page[data-command-special]:not(#rxl):not(#rxa)
   .rxs-comparison-selector
   select {
-  color: #f4fbff;
-  border: 1px solid rgb(121 232 255 / 64%);
-  border-radius: 3px;
-  background-color: #0b1826;
+  color: #f4f7fb;
+  border: 1px solid rgb(226 236 248 / 28%);
+  border-radius: 6px;
+  background-color: #08101d;
   background-image:
-    linear-gradient(
-      90deg,
-      transparent,
-      #f2d896 22%,
-      #79e8ff 68%,
-      transparent 100%
-    ),
-    radial-gradient(95% 135% at 18% 0%, rgb(121 232 255 / 26%), transparent 66%),
-    linear-gradient(145deg, #193347 0%, #0d1d2c 56%, #06101a 100%);
-  background-position:
-    50% 0,
-    0 0,
-    0 0;
-  background-size:
-    calc(100% - 34px) 1.5px,
-    100% 100%,
-    100% 100%;
-  background-repeat: no-repeat;
+    linear-gradient(90deg, transparent, rgb(232 211 163 / 42%) 34%, rgb(154 220 245 / 36%) 72%, transparent)
+      50% 0 / calc(100% - 32px) 1px no-repeat,
+    linear-gradient(155deg, #101c2f 0%, #08101c 62%, #050912 100%);
   box-shadow:
-    inset 0 1px 0 rgb(255 255 255 / 32%),
-    inset 0 -1px 0 rgb(0 0 0 / 78%),
-    inset 0 0 0 1px rgb(121 232 255 / 18%),
-    0 12px 28px -8px rgb(0 0 0 / 76%),
-    0 0 22px -4px rgb(121 232 255 / 30%);
+    inset 0 1px 0 rgb(255 255 255 / 18%),
+    0 10px 24px -10px rgb(0 0 0 / 80%);
 }
 
 @media (hover: hover) and (pointer: fine) {
@@ -1943,12 +1718,10 @@ html[data-family="special"]
     #top.rxs-page.rxs-page.rxs-page.rxs-rexonance-page[data-command-special]:not(#rxl):not(#rxa)
     .rxs-comparison-selector
     select:hover {
-    border-color: #b4f4ff;
+    border-color: rgb(232 211 163 / 54%);
     box-shadow:
-      inset 0 1px 0 rgb(255 255 255 / 44%),
-      inset 0 0 0 1px rgb(121 232 255 / 32%),
-      0 14px 32px -6px rgb(0 0 0 / 80%),
-      0 0 26px -2px rgb(121 232 255 / 42%);
+      inset 0 1px 0 rgb(255 255 255 / 28%),
+      0 14px 28px -8px rgb(0 0 0 / 84%);
   }
 }
 
@@ -1957,18 +1730,13 @@ html[data-family="special"]
   #top.rxs-page.rxs-page.rxs-page.rxs-rexonance-page[data-command-special]:not(#rxl):not(#rxa)
   .rxs-comparison
   .rxs-bars {
-  padding: 3.5px;
-  border: 1px solid rgb(121 232 255 / 36%);
+  padding: 3px;
+  border: 1px solid rgb(226 236 248 / 16%);
   border-radius: 999px;
-  background:
-    linear-gradient(90deg, rgb(121 232 255 / 18%), rgb(242 216 150 / 14%) 50%, rgb(182 163 255 / 18%))
-      50% 0 / calc(100% - 12px) 1px no-repeat,
-    linear-gradient(180deg, rgb(2 7 15 / 95%), rgb(10 22 36 / 90%));
+  background: linear-gradient(180deg, rgb(2 5 11 / 96%), rgb(7 13 24 / 92%));
   box-shadow:
-    inset 0 1.5px 4px rgb(0 0 0 / 88%),
-    inset 0 0 0 1px rgb(121 232 255 / 12%),
-    0 1px 0 rgb(255 255 255 / 16%),
-    0 0 18px -6px rgb(121 232 255 / 24%);
+    inset 0 1.5px 4px rgb(0 0 0 / 90%),
+    0 1px 0 rgb(255 255 255 / 8%);
 }
 
 html[data-family="special"]
@@ -1983,22 +1751,11 @@ html[data-family="special"]
   i.is-rexonance {
   border-radius: 999px;
   background:
-    linear-gradient(180deg, rgb(255 255 255 / 88%) 0%, transparent 45%),
-    linear-gradient(
-      90deg,
-      #ffffff 0%,
-      #79e8ff 22%,
-      #b6a3ff 52%,
-      #ff8fd8 76%,
-      #f2d896 93%,
-      #ffffff 100%
-    );
+    linear-gradient(180deg, rgb(255 255 255 / 72%) 0%, transparent 46%),
+    linear-gradient(90deg, #e8f6fd 0%, #8cd6f4 46%, #e8d3a3 94%, #ffffff 100%);
   box-shadow:
     inset 0 1px 0 #ffffff,
-    inset 0 -1px 0 rgb(0 38 64 / 44%),
-    0 0 16px rgb(121 232 255 / 64%),
-    0 0 28px -3px rgb(255 143 216 / 46%),
-    0 0 38px -8px rgb(242 216 150 / 36%);
+    0 0 14px -2px rgb(154 220 245 / 44%);
 }
 
 html[data-family="special"]
@@ -2013,16 +1770,9 @@ html[data-family="special"]
   i.is-extreme {
   border-radius: 999px;
   background:
-    linear-gradient(180deg, rgb(255 255 255 / 36%) 0%, transparent 48%),
-    linear-gradient(
-      90deg,
-      rgb(138 182 204 / 62%),
-      rgb(198 228 242 / 82%) 84%,
-      rgb(255 255 255 / 92%) 100%
-    );
-  box-shadow:
-    inset 0 1px 0 rgb(255 255 255 / 46%),
-    0 0 10px rgb(121 232 255 / 24%);
+    linear-gradient(180deg, rgb(255 255 255 / 24%) 0%, transparent 48%),
+    linear-gradient(90deg, rgb(118 144 168 / 54%), rgb(176 198 216 / 76%) 100%);
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 32%);
 }
 
 html[data-family="special"]
@@ -2031,18 +1781,15 @@ html[data-family="special"]
   .rxs-comparison-metrics
   > article {
   padding-inline: 18px 14px;
-  border-bottom: 1px solid rgb(121 232 255 / 26%);
+  border-bottom: 1px solid rgb(226 236 248 / 12%);
   background-image:
-    linear-gradient(180deg, #ffffff 0 3px, #79e8ff 3px 48%, #f2d896 84%, transparent),
-    radial-gradient(48% 92% at 88% 42%, rgb(121 232 255 / 14%), transparent 74%),
-    linear-gradient(90deg, rgb(121 232 255 / 11%), transparent 76%);
+    linear-gradient(180deg, rgb(232 211 163 / 82%) 0 14px, rgb(154 220 245 / 36%) 14px 100%),
+    linear-gradient(90deg, rgb(226 236 248 / 4%), transparent 72%);
   background-position:
     2px 50%,
-    0 0,
     0 0;
   background-size:
-    3px calc(100% - 28px),
-    100% 100%,
+    2px calc(100% - 28px),
     100% 100%;
   background-repeat: no-repeat;
 }
@@ -2052,8 +1799,8 @@ html[data-family="special"]
   #top.rxs-page.rxs-page.rxs-page.rxs-rexonance-page[data-command-special]:not(#rxl):not(#rxa)
   .rxs-comparison-result
   em {
-  color: #f6dfa4;
-  text-shadow: 0 0 12px rgb(242 216 150 / 34%);
+  color: #ebd5a7;
+  text-shadow: none;
 }
 
 html[data-family="special"]
@@ -2064,17 +1811,14 @@ html[data-family="special"]
   > div
   > section {
   padding: clamp(14px, 1.8vw, 20px);
-  border: 1px solid rgb(121 232 255 / 42%);
+  border: 1px solid rgb(226 236 248 / 16%);
   background:
-    linear-gradient(90deg, transparent, #ffffff 16%, #79e8ff 52%, transparent 92%)
-      50% 0 / calc(100% - 36px) 2px no-repeat,
-    radial-gradient(82% 72% at 20% 0%, rgb(121 232 255 / 22%), transparent 72%),
-    linear-gradient(162deg, rgb(14 27 42 / 94%), rgb(4 10 19 / 96%));
+    linear-gradient(90deg, transparent, rgb(226 236 248 / 34%) 42%, transparent 92%)
+      50% 0 / calc(100% - 36px) 1px no-repeat,
+    linear-gradient(162deg, rgb(10 18 30 / 94%), rgb(4 8 15 / 97%));
   box-shadow:
-    inset 0 1.5px 0 rgb(255 255 255 / 34%),
-    inset 0 -1px 0 rgb(0 0 0 / 80%),
-    inset 0 0 0 1px rgb(121 232 255 / 20%),
-    0 20px 44px -20px rgb(0 0 0 / 86%);
+    inset 0 1px 0 rgb(255 255 255 / 16%),
+    0 18px 40px -20px rgb(0 0 0 / 86%);
 }
 
 html[data-family="special"]
@@ -2084,37 +1828,29 @@ html[data-family="special"]
   .rxs-processing-comparison
   > div
   > section:last-child {
-  border-color: rgb(242 216 150 / 58%);
+  border-color: rgb(232 211 163 / 34%);
   background:
-    linear-gradient(90deg, transparent, #ffffff 14%, #ff8fd8 42%, #f2d896 74%, #79e8ff 96%, transparent)
-      50% 0 / calc(100% - 36px) 2.5px no-repeat,
-    linear-gradient(90deg, transparent, rgb(242 216 150 / 56%) 50%, transparent)
-      50% 100% / calc(100% - 44px) 1.5px no-repeat,
-    radial-gradient(86% 76% at 24% 0%, rgb(242 216 150 / 28%), rgb(255 143 216 / 16%) 52%, transparent 76%),
-    linear-gradient(162deg, rgb(22 25 42 / 95%), rgb(6 11 21 / 97%));
+    linear-gradient(90deg, transparent, rgb(255 255 255 / 44%) 24%, rgb(232 211 163 / 58%) 62%, transparent 94%)
+      50% 0 / calc(100% - 36px) 1.5px no-repeat,
+    radial-gradient(82% 72% at 22% 0%, rgb(232 211 163 / 11%), transparent 74%),
+    linear-gradient(162deg, rgb(14 20 33 / 95%), rgb(5 9 17 / 98%));
   box-shadow:
-    inset 0 1.5px 0 rgb(255 255 255 / 44%),
-    inset 0 -1px 0 rgb(0 0 0 / 82%),
-    inset 0 0 0 1px rgb(242 216 150 / 32%),
-    0 22px 48px -18px rgb(0 0 0 / 88%),
-    0 0 32px -6px rgb(242 216 150 / 34%);
+    inset 0 1px 0 rgb(255 255 255 / 22%),
+    0 20px 44px -18px rgb(0 0 0 / 88%);
 }
 
-/* 3A. 02 P14: specimen frame, telemetry cells & calibration rows */
+/* 3A. 02 P14: museum specimen frame, telemetry cells & calibration rows */
 html[data-family="special"]
   body
   #top.rxs-page.rxs-page.rxs-page.rxs-rexonance-page[data-command-special]:not(#rxl):not(#rxa)
   > #p14
   .rxs-p14-overview
   > figure {
-  border: 1.5px solid rgb(138 238 255 / 64%);
+  border: 1px solid rgb(226 236 248 / 22%);
+  background: linear-gradient(165deg, #09111f 0%, #040811 64%, #020409 100%);
   box-shadow:
-    inset 0 1.5px 0 rgb(255 255 255 / 54%),
-    inset 0 0 0 1px rgb(121 232 255 / 34%),
-    0 0 0 1px rgb(242 216 150 / 28%),
-    0 34px 72px -20px rgb(0 0 0 / 94%),
-    0 0 50px -4px rgb(121 232 255 / 42%),
-    0 0 74px -14px rgb(242 216 150 / 28%);
+    inset 0 1px 0 rgb(255 255 255 / 24%),
+    0 32px 72px -22px rgb(0 0 0 / 94%);
 }
 
 html[data-family="special"]
@@ -2123,14 +1859,11 @@ html[data-family="special"]
   > #p14
   .rxs-p14-copy
   > dl {
-  border-block: 1px solid rgb(121 232 255 / 44%);
-  background:
-    radial-gradient(ellipse 84% 74% at 50% 50%, rgb(121 232 255 / 18%), transparent 76%),
-    linear-gradient(180deg, rgb(11 24 39 / 88%), rgb(4 10 19 / 92%));
+  border-block: 1px solid rgb(226 236 248 / 18%);
+  background: linear-gradient(180deg, rgb(8 15 26 / 90%), rgb(4 8 15 / 94%));
   box-shadow:
-    inset 0 1px 0 rgb(255 255 255 / 28%),
-    inset 0 -1px 0 rgb(0 0 0 / 78%),
-    0 18px 40px -18px rgb(0 0 0 / 84%);
+    inset 0 1px 0 rgb(255 255 255 / 14%),
+    0 18px 38px -18px rgb(0 0 0 / 84%);
 }
 
 html[data-family="special"]
@@ -2142,12 +1875,12 @@ html[data-family="special"]
   > div {
   padding: 16px 14px;
   background:
-    linear-gradient(90deg, transparent, #ffffff 18%, var(--rxa-gold) 54%, var(--rxa-ice) 88%, transparent)
-      50% 0 / calc(100% - 34px) 2px no-repeat,
-    radial-gradient(78% 72% at 32% 65%, rgb(121 232 255 / 22%), rgb(242 216 150 / 8%) 54%, transparent 76%);
+    linear-gradient(90deg, transparent, rgb(232 211 163 / 52%) 42%, rgb(154 220 245 / 38%) 82%, transparent)
+      50% 0 / calc(100% - 34px) 1px no-repeat,
+    radial-gradient(76% 70% at 30% 65%, rgb(154 220 245 / 8%), transparent 74%);
   box-shadow:
-    inset 0 1px 0 rgb(255 255 255 / 26%),
-    inset 0 0 0 1px rgb(121 232 255 / 20%);
+    inset 0 1px 0 rgb(255 255 255 / 14%),
+    inset 0 0 0 1px rgb(226 236 248 / 10%);
 }
 
 html[data-family="special"]
@@ -2157,10 +1890,10 @@ html[data-family="special"]
   .rxs-p14-comparator
   > header {
   padding-bottom: 12px;
-  border-bottom: 1px solid rgb(121 232 255 / 28%);
+  border-bottom: 1px solid rgb(226 236 248 / 14%);
   background:
-    linear-gradient(90deg, #ffffff 0 5px, #79e8ff 5px 38%, #f2d896 74%, transparent) 0 100% / 100%
-      1.5px no-repeat;
+    linear-gradient(90deg, var(--rxa-astra-bullion) 0 28px, rgb(154 220 245 / 44%) 28px 64px, transparent 64px)
+      0 100% / 100% 1px no-repeat;
 }
 
 html[data-family="special"]
@@ -2170,18 +1903,15 @@ html[data-family="special"]
   .rxs-p14-metrics
   > article {
   padding-inline: 18px 14px;
-  border-bottom: 1px solid rgb(121 232 255 / 28%);
+  border-bottom: 1px solid rgb(226 236 248 / 12%);
   background-image:
-    linear-gradient(180deg, #ffffff 0 3px, #79e8ff 3px 48%, #b6a3ff 74%, #f2d896),
-    radial-gradient(42% 90% at 90% 50%, rgb(121 232 255 / 18%), rgb(242 216 150 / 8%) 54%, transparent 76%),
-    linear-gradient(90deg, rgb(121 232 255 / 12%), transparent 78%);
+    linear-gradient(180deg, rgb(232 211 163 / 78%) 0 12px, rgb(154 220 245 / 34%) 12px 100%),
+    linear-gradient(90deg, rgb(226 236 248 / 4%), transparent 76%);
   background-position:
     2px 50%,
-    0 0,
     0 0;
   background-size:
-    2.5px calc(100% - 26px),
-    100% 100%,
+    2px calc(100% - 26px),
     100% 100%;
   background-repeat: no-repeat;
 }
@@ -2193,16 +1923,10 @@ html[data-family="special"]
   .rxs-p14-values
   > span:last-child {
   padding: 4px 12px;
-  border: 1px solid rgb(121 232 255 / 44%);
+  border: 1px solid rgb(226 236 248 / 22%);
   border-radius: 999px;
-  background:
-    linear-gradient(90deg, transparent, #ffffff 22%, #79e8ff 54%, #f2d896 86%, transparent)
-      50% 0 / calc(100% - 22px) 1.5px no-repeat,
-    radial-gradient(88% 92% at 50% 0%, rgb(121 232 255 / 24%), rgb(242 216 150 / 12%) 62%, rgb(5 13 24 / 82%));
-  box-shadow:
-    inset 0 1px 0 rgb(255 255 255 / 32%),
-    inset 0 -1px 0 rgb(0 0 0 / 74%),
-    0 0 18px -6px rgb(121 232 255 / 32%);
+  background: linear-gradient(160deg, rgb(13 22 36 / 92%), rgb(5 10 18 / 96%));
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 18%);
 }
 
 html[data-family="special"]
@@ -2214,47 +1938,32 @@ html[data-family="special"]
   > p
   > b {
   padding: 2.5px 10px;
-  border: 1px solid rgb(121 232 255 / 52%);
+  border: 1px solid rgb(232 211 163 / 36%);
   border-radius: 999px;
-  background:
-    linear-gradient(180deg, rgb(255 255 255 / 22%) 0%, transparent 45%),
-    linear-gradient(90deg, rgb(121 232 255 / 26%), rgb(242 216 150 / 18%));
-  color: #c2f8ff;
-  box-shadow:
-    inset 0 1px 0 rgb(255 255 255 / 32%),
-    0 0 16px -4px rgb(121 232 255 / 42%);
+  background: linear-gradient(90deg, rgb(232 211 163 / 14%), rgb(154 220 245 / 12%));
+  color: #f3e4bf;
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 18%);
 }
 
-/* 3B. 03 Suit-up bands, 04 Three Forms & 05 Trinity resonance plates and dual processor cores */
+/* 3B. 03 Suit-up framing bands, 04 Three Forms, 05 Self-Resonance & Finale End Card */
 html[data-family="special"]
   body
   #top.rxs-page.rxs-page.rxs-page.rxs-rexonance-page[data-command-special]:not(#rxl):not(#rxa)
   > :is(.rxs-assembly-heading, .rxs-assembly-footer) {
-  border-block: 1.5px solid rgb(138 238 255 / 48%);
+  border-block: 1px solid rgb(226 236 248 / 18%);
   background:
     linear-gradient(
       90deg,
-      transparent 4%,
-      rgb(255 255 255 / 68%) 24%,
-      rgb(121 232 255 / 76%) 46%,
-      rgb(242 216 150 / 74%) 72%,
-      transparent 96%
+      transparent 6%,
+      rgb(255 255 255 / 34%) 32%,
+      rgb(232 211 163 / 46%) 58%,
+      transparent 94%
     )
-      50% 0 / 92% 2px no-repeat,
-    linear-gradient(
-      90deg,
-      var(--rxt-ice, #79e8ff),
-      rgb(255 143 216 / 74%) 42%,
-      rgb(242 216 150 / 64%) 74%,
-      transparent 92%
-    )
-      0 100% / 100% 1.5px no-repeat,
-    radial-gradient(ellipse 76% 84% at 32% 50%, rgb(121 232 255 / 20%), rgb(242 216 150 / 10%) 54%, transparent 74%),
-    linear-gradient(180deg, rgb(13 26 42 / 96%), rgb(5 11 20 / 97%));
+      50% 0 / 90% 1px no-repeat,
+    linear-gradient(180deg, rgb(8 14 25 / 96%), rgb(4 8 15 / 98%));
   box-shadow:
-    inset 0 1.5px 0 rgb(255 255 255 / 32%),
-    inset 0 -1.5px 0 rgb(0 0 0 / 80%),
-    0 24px 54px -22px rgb(0 0 0 / 88%);
+    inset 0 1px 0 rgb(255 255 255 / 16%),
+    0 24px 52px -22px rgb(0 0 0 / 88%);
 }
 
 html[data-family="special"]
@@ -2263,39 +1972,30 @@ html[data-family="special"]
   > #stages
   .rxs-stage-panel
   > figure {
-  border: 1.5px solid color-mix(in srgb, var(--rxs-stage-accent, #63e2ff) 64%, rgb(242 216 150 / 36%));
+  border: 1px solid color-mix(in srgb, var(--rxs-stage-accent, #7fd8f5) 38%, rgb(226 236 248 / 18%));
   background:
     linear-gradient(
       90deg,
-      transparent 6%,
-      #ffffff 30%,
-      var(--rxs-stage-accent, #63e2ff) 54%,
-      #f2d896 78%,
-      transparent 94%
+      transparent 10%,
+      rgb(255 255 255 / 44%) 38%,
+      var(--rxs-stage-accent, #7fd8f5) 62%,
+      transparent 90%
     )
-      50% 0 / 88% 2.5px no-repeat,
+      50% 0 / 84% 1.5px no-repeat,
     radial-gradient(
-      68% 36% at 50% 100%,
-      color-mix(in srgb, var(--rxs-stage-accent, #63e2ff) 48%, transparent),
+      64% 34% at 50% 100%,
+      color-mix(in srgb, var(--rxs-stage-accent, #7fd8f5) 26%, transparent),
       transparent 76%
     ),
     radial-gradient(
-      76% 62% at 50% 38.2%,
-      color-mix(in srgb, var(--rxs-stage-accent, #63e2ff) 32%, rgb(182 163 255 / 16%)),
+      72% 56% at 50% 38%,
+      color-mix(in srgb, var(--rxs-stage-accent, #7fd8f5) 14%, transparent),
       transparent 74%
     ),
-    radial-gradient(
-      88% 56% at 61.8% 23.6%,
-      rgb(242 216 150 / 22%),
-      transparent 76%
-    ),
-    linear-gradient(180deg, rgb(12 24 40 / 82%), rgb(2 6 13 / 97%));
+    linear-gradient(180deg, rgb(9 16 28 / 90%), rgb(2 5 11 / 98%));
   box-shadow:
-    inset 0 1.5px 0 rgb(255 255 255 / 46%),
-    inset 0 0 0 1px color-mix(in srgb, var(--rxs-stage-accent, #63e2ff) 38%, transparent),
-    0 0 0 1px color-mix(in srgb, var(--rxs-stage-accent, #63e2ff) 30%, transparent),
-    0 36px 84px -28px rgb(0 0 0 / 94%),
-    0 18px 58px -20px color-mix(in srgb, var(--rxs-stage-accent, #63e2ff) 54%, transparent);
+    inset 0 1px 0 rgb(255 255 255 / 24%),
+    0 34px 80px -26px rgb(0 0 0 / 94%);
 }
 
 html[data-family="special"]
@@ -2305,17 +2005,17 @@ html[data-family="special"]
   .rxs-stage-panel
   > figure
   > span[aria-hidden] {
-  height: 2px;
+  height: 1.5px;
   background: linear-gradient(
     90deg,
     transparent,
-    var(--rxs-stage-accent, #63e2ff) 32%,
+    var(--rxs-stage-accent, #7fd8f5) 34%,
     #ffffff 50%,
-    var(--rxs-stage-accent, #63e2ff) 68%,
+    var(--rxs-stage-accent, #7fd8f5) 66%,
     transparent
   );
-  box-shadow: 0 0 18px var(--rxs-stage-accent, #63e2ff);
-  opacity: 0.96;
+  box-shadow: 0 0 12px color-mix(in srgb, var(--rxs-stage-accent, #7fd8f5) 54%, transparent);
+  opacity: 0.88;
 }
 
 html[data-family="special"]
@@ -2326,20 +2026,14 @@ html[data-family="special"]
   > div
   > ul
   > li {
-  border: 1px solid color-mix(in srgb, var(--rxs-stage-accent, #63e2ff) 48%, rgb(121 232 255 / 26%));
+  border: 1px solid rgb(226 236 248 / 16%);
   background:
-    linear-gradient(180deg, #ffffff 0 3px, var(--rxs-stage-accent, #63e2ff) 3px 100%) 0 50% / 2.5px
-      calc(100% - 10px) no-repeat,
-    radial-gradient(
-      90% 100% at 15% 0%,
-      color-mix(in srgb, var(--rxs-stage-accent, #63e2ff) 26%, transparent),
-      transparent 74%
-    ),
-    linear-gradient(160deg, rgb(14 28 44 / 92%), rgb(4 10 18 / 95%));
+    linear-gradient(180deg, #ffffff 0 3px, var(--rxs-stage-accent, #7fd8f5) 3px 100%) 0 50% / 2px
+      calc(100% - 12px) no-repeat,
+    linear-gradient(160deg, rgb(10 18 31 / 92%), rgb(4 8 15 / 96%));
   box-shadow:
-    inset 0 1px 0 rgb(255 255 255 / 32%),
-    inset 0 -1px 0 rgb(0 0 0 / 74%),
-    0 12px 28px -12px rgb(0 0 0 / 82%);
+    inset 0 1px 0 rgb(255 255 255 / 16%),
+    0 12px 26px -14px rgb(0 0 0 / 82%);
 }
 
 html[data-family="special"]
@@ -2347,38 +2041,21 @@ html[data-family="special"]
   #top.rxs-page.rxs-page.rxs-page.rxs-rexonance-page[data-command-special]:not(#rxl):not(#rxa)
   > #stages
   :is(.rxe-form-status, .rxe-form-comparison) {
-  border: 1.5px solid rgb(138 238 255 / 52%);
+  border: 1px solid rgb(226 236 248 / 18%);
   background:
     linear-gradient(
       90deg,
-      transparent 4%,
-      #79e8ff 24%,
-      #ffffff 46%,
-      #f2d896 68%,
-      #ff72da 88%,
-      transparent 96%
+      transparent 8%,
+      rgb(255 255 255 / 36%) 36%,
+      var(--rxs-stage-accent, #7fd8f5) 62%,
+      rgb(232 211 163 / 42%) 82%,
+      transparent 94%
     )
-      50% 0 / calc(100% - 52px) 2.5px no-repeat,
-    linear-gradient(
-      90deg,
-      transparent 10%,
-      rgb(242 216 150 / 56%) 50%,
-      transparent 90%
-    )
-      50% 100% / calc(100% - 60px) 1.5px no-repeat,
-    radial-gradient(
-      ellipse 78% 56% at 32% 0%,
-      color-mix(in srgb, var(--rxs-stage-accent, #63e2ff) 22%, rgb(121 232 255 / 16%)),
-      transparent 74%
-    ),
-    linear-gradient(165deg, rgb(13 26 42 / 96%), rgb(4 10 18 / 98%));
+      50% 0 / calc(100% - 52px) 1px no-repeat,
+    linear-gradient(165deg, rgb(9 16 28 / 96%), rgb(4 8 15 / 98%));
   box-shadow:
-    inset 0 1.5px 0 rgb(255 255 255 / 44%),
-    inset 0 2.5px 8px -2px rgb(121 232 255 / 24%),
-    inset 0 -1.5px 0 rgb(0 0 0 / 84%),
-    inset 0 0 0 1px rgb(121 232 255 / 26%),
-    0 30px 68px -24px rgb(0 0 0 / 92%),
-    0 0 38px -12px rgb(121 232 255 / 28%);
+    inset 0 1px 0 rgb(255 255 255 / 18%),
+    0 28px 64px -24px rgb(0 0 0 / 92%);
 }
 
 html[data-family="special"]
@@ -2386,7 +2063,7 @@ html[data-family="special"]
   #top.rxs-page.rxs-page.rxs-page.rxs-rexonance-page[data-command-special]:not(#rxl):not(#rxa)
   > #stages
   .rxe-comparison-card:nth-child(1) {
-  --rxs-stage-accent: #63e2ff;
+  --rxs-stage-accent: #7fd8f5;
 }
 
 html[data-family="special"]
@@ -2394,7 +2071,7 @@ html[data-family="special"]
   #top.rxs-page.rxs-page.rxs-page.rxs-rexonance-page[data-command-special]:not(#rxl):not(#rxa)
   > #stages
   .rxe-comparison-card:nth-child(2) {
-  --rxs-stage-accent: #969cff;
+  --rxs-stage-accent: #9ba4ff;
 }
 
 html[data-family="special"]
@@ -2402,7 +2079,7 @@ html[data-family="special"]
   #top.rxs-page.rxs-page.rxs-page.rxs-rexonance-page[data-command-special]:not(#rxl):not(#rxa)
   > #stages
   .rxe-comparison-card:nth-child(3) {
-  --rxs-stage-accent: #ff72da;
+  --rxs-stage-accent: #e596cb;
 }
 
 html[data-family="special"]
@@ -2410,18 +2087,25 @@ html[data-family="special"]
   #top.rxs-page.rxs-page.rxs-page.rxs-rexonance-page[data-command-special]:not(#rxl):not(#rxa)
   > #stages
   .rxe-comparison-card {
+  border: 1px solid color-mix(in srgb, var(--rxs-stage-accent, #7fd8f5) 30%, rgb(226 236 248 / 14%));
   background:
+    linear-gradient(
+      90deg,
+      transparent 10%,
+      rgb(255 255 255 / 44%) 36%,
+      var(--rxs-stage-accent, #7fd8f5) 68%,
+      transparent 90%
+    )
+      50% 0 / calc(100% - 34px) 1.5px no-repeat,
     radial-gradient(
       84% 48% at 50% 0%,
-      color-mix(in srgb, var(--rxs-stage-accent, #63e2ff) 26%, transparent),
-      transparent 76%
+      color-mix(in srgb, var(--rxs-stage-accent, #7fd8f5) 14%, transparent),
+      transparent 74%
     ),
-    linear-gradient(180deg, rgb(14 28 44 / 86%), rgb(4 9 17 / 95%));
+    linear-gradient(170deg, rgb(10 18 31 / 95%) 0%, rgb(4 8 15 / 99%) 100%);
   box-shadow:
-    inset 0 3px 0 var(--rxs-stage-accent, #63e2ff),
-    inset 0 1px 0 rgb(255 255 255 / 34%),
-    inset 0 0 0 1px color-mix(in srgb, var(--rxs-stage-accent, #63e2ff) 32%, transparent),
-    0 20px 42px -18px rgb(0 0 0 / 84%);
+    inset 0 1px 0 rgb(255 255 255 / 20%),
+    0 20px 44px -18px rgb(0 0 0 / 88%);
 }
 
 html[data-family="special"]
@@ -2429,18 +2113,12 @@ html[data-family="special"]
   #top.rxs-page.rxs-page.rxs-page.rxs-rexonance-page[data-command-special]:not(#rxl):not(#rxa)
   > #stages
   .rxe-comparison-card[data-selected="true"] {
-  background:
-    radial-gradient(
-      84% 46% at 50% 0%,
-      color-mix(in srgb, var(--rxs-stage-accent, #63e2ff) 32%, transparent),
-      transparent 74%
-    ),
-    linear-gradient(180deg, rgb(17 35 54 / 90%), rgb(4 10 18 / 96%));
+  border-color: rgb(232 211 163 / 68%);
   box-shadow:
-    inset 0 3px 0 var(--rxs-stage-accent, #63e2ff),
-    inset 0 1.5px 0 rgb(255 255 255 / 44%),
-    inset 0 6px 26px -8px color-mix(in srgb, var(--rxs-stage-accent, #63e2ff) 88%, transparent),
-    inset 0 0 0 1px color-mix(in srgb, var(--rxs-stage-accent, #63e2ff) 46%, transparent);
+    inset 0 1px 0 #ffffff,
+    inset 0 0 0 1px rgb(232 211 163 / 28%),
+    0 24px 50px -16px rgb(0 0 0 / 92%),
+    0 0 28px -10px color-mix(in srgb, var(--rxs-stage-accent, #7fd8f5) 36%, transparent);
 }
 
 html[data-family="special"]
@@ -2448,25 +2126,20 @@ html[data-family="special"]
   #top.rxs-page.rxs-page.rxs-page.rxs-rexonance-page[data-command-special]:not(#rxl):not(#rxa)
   > #system
   > .rxs-system-grid {
-  border: 1.5px solid rgb(138 238 255 / 54%);
+  border: 1px solid rgb(226 236 248 / 16%);
   background:
     linear-gradient(
       90deg,
-      transparent 4%,
-      #79e8ff 24%,
-      #ffffff 44%,
-      #b6a3ff 62%,
-      #f2d896 82%,
-      transparent 96%
+      transparent 8%,
+      rgb(226 236 248 / 32%) 34%,
+      rgb(232 211 163 / 46%) 64%,
+      transparent 92%
     )
-      50% 0 / calc(100% - 52px) 2.5px no-repeat,
-    var(--rxl-specular),
-    linear-gradient(180deg, rgb(10 21 35 / 95%), rgb(3 8 15 / 97%));
+      50% 0 / calc(100% - 56px) 1px no-repeat,
+    linear-gradient(180deg, rgb(7 13 23 / 95%), rgb(3 6 12 / 98%));
   box-shadow:
-    inset 0 1.5px 0 rgb(255 255 255 / 44%),
-    inset 0 0 0 1px rgb(121 232 255 / 28%),
-    0 34px 78px -26px rgb(0 0 0 / 92%),
-    0 0 46px -12px rgb(121 232 255 / 28%);
+    inset 0 1px 0 rgb(255 255 255 / 16%),
+    0 32px 74px -26px rgb(0 0 0 / 92%);
 }
 
 html[data-family="special"]
@@ -2475,17 +2148,15 @@ html[data-family="special"]
   > #system
   > .rxs-system-grid
   > article:nth-child(1) {
+  border: 1px solid rgb(226 236 248 / 16%);
   background:
-    linear-gradient(90deg, transparent, #ffffff 16%, #79e8ff 56%, #f2d896 86%, transparent)
-      50% 0 / calc(100% - 36px) 3px no-repeat,
-    radial-gradient(88% 66% at 24% 0%, rgb(121 232 255 / 30%), transparent 74%),
-    linear-gradient(165deg, rgb(16 34 52 / 95%) 0%, rgb(5 12 22 / 97%) 100%);
+    linear-gradient(90deg, transparent, rgb(255 255 255 / 42%) 28%, rgb(154 220 245 / 56%) 72%, transparent)
+      50% 0 / calc(100% - 36px) 1.5px no-repeat,
+    radial-gradient(84% 62% at 24% 0%, rgb(154 220 245 / 12%), transparent 74%),
+    linear-gradient(165deg, rgb(11 20 34 / 95%) 0%, rgb(4 8 15 / 98%) 100%);
   box-shadow:
-    inset 0 1.5px 0 rgb(255 255 255 / 38%),
-    inset 0 5px 22px -10px rgb(121 232 255 / 52%),
-    inset 0 -1px 0 rgb(0 0 0 / 82%),
-    inset 0 0 0 1px rgb(121 232 255 / 32%),
-    0 22px 48px -18px rgb(0 0 0 / 88%);
+    inset 0 1px 0 rgb(255 255 255 / 18%),
+    0 20px 44px -18px rgb(0 0 0 / 88%);
 }
 
 html[data-family="special"]
@@ -2494,22 +2165,15 @@ html[data-family="special"]
   > #system
   > .rxs-system-grid
   > article:nth-child(2) {
+  border: 1px solid rgb(226 236 248 / 16%);
   background:
-    linear-gradient(90deg, transparent, #ffffff 16%, #b6a3ff 54%, #79e8ff 86%, transparent)
-      50% 0 / calc(100% - 36px) 3px no-repeat,
-    radial-gradient(
-      88% 66% at 50% 0%,
-      rgb(182 163 255 / 32%),
-      rgb(121 232 255 / 14%) 54%,
-      transparent 76%
-    ),
-    linear-gradient(165deg, rgb(20 30 54 / 95%) 0%, rgb(6 11 22 / 97%) 100%);
+    linear-gradient(90deg, transparent, rgb(255 255 255 / 42%) 28%, rgb(174 182 246 / 56%) 72%, transparent)
+      50% 0 / calc(100% - 36px) 1.5px no-repeat,
+    radial-gradient(84% 62% at 50% 0%, rgb(174 182 246 / 12%), transparent 74%),
+    linear-gradient(165deg, rgb(12 19 34 / 95%) 0%, rgb(4 8 15 / 98%) 100%);
   box-shadow:
-    inset 0 1.5px 0 rgb(255 255 255 / 38%),
-    inset 0 5px 22px -10px rgb(182 163 255 / 54%),
-    inset 0 -1px 0 rgb(0 0 0 / 82%),
-    inset 0 0 0 1px rgb(182 163 255 / 34%),
-    0 22px 48px -18px rgb(0 0 0 / 88%);
+    inset 0 1px 0 rgb(255 255 255 / 18%),
+    0 20px 44px -18px rgb(0 0 0 / 88%);
 }
 
 html[data-family="special"]
@@ -2518,25 +2182,15 @@ html[data-family="special"]
   > #system
   > .rxs-system-grid
   > article:nth-child(3) {
+  border: 1px solid rgb(232 211 163 / 28%);
   background:
-    linear-gradient(90deg, transparent, #ffffff 16%, #f2d896 58%, #79e8ff 88%, transparent)
-      50% 0 / calc(100% - 36px) 3px no-repeat,
-    linear-gradient(90deg, transparent, rgb(242 216 150 / 56%) 50%, transparent)
-      50% 100% / calc(100% - 44px) 1.5px no-repeat,
-    radial-gradient(
-      90% 68% at 50% 0%,
-      rgb(242 216 150 / 34%),
-      rgb(121 232 255 / 16%) 56%,
-      transparent 78%
-    ),
-    linear-gradient(165deg, rgb(32 29 40 / 95%) 0%, rgb(8 12 21 / 98%) 100%);
+    linear-gradient(90deg, transparent, rgb(255 255 255 / 48%) 28%, rgb(232 211 163 / 64%) 72%, transparent)
+      50% 0 / calc(100% - 36px) 1.5px no-repeat,
+    radial-gradient(86% 64% at 50% 0%, rgb(232 211 163 / 14%), transparent 76%),
+    linear-gradient(165deg, rgb(16 20 31 / 96%) 0%, rgb(5 8 15 / 99%) 100%);
   box-shadow:
-    inset 0 1.5px 0 rgb(255 255 255 / 48%),
-    inset 0 6px 28px -10px rgb(242 216 150 / 72%),
-    inset 0 -1px 0 rgb(0 0 0 / 84%),
-    inset 0 0 0 1px rgb(242 216 150 / 48%),
-    0 24px 52px -18px rgb(0 0 0 / 90%),
-    0 0 36px -8px rgb(242 216 150 / 34%);
+    inset 0 1px 0 rgb(255 255 255 / 22%),
+    0 22px 48px -18px rgb(0 0 0 / 90%);
 }
 
 html[data-family="special"]
@@ -2547,7 +2201,7 @@ html[data-family="special"]
   > article:nth-child(2)
   header
   span {
-  -webkit-text-stroke-color: rgb(182 163 255 / 86%);
+  -webkit-text-stroke-color: rgb(196 204 248 / 72%);
 }
 
 html[data-family="special"]
@@ -2555,27 +2209,20 @@ html[data-family="special"]
   #top.rxs-page.rxs-page.rxs-page.rxs-rexonance-page[data-command-special]:not(#rxl):not(#rxa)
   > #system
   > .rxs-specs {
-  border: 1.5px solid rgb(138 238 255 / 52%);
+  border: 1px solid rgb(226 236 248 / 16%);
   background:
     linear-gradient(
       90deg,
-      transparent 6%,
-      rgb(121 232 255 / 82%) 28%,
-      #ffffff 48%,
-      rgb(242 216 150 / 84%) 64%,
-      rgb(182 163 255 / 72%) 80%,
-      transparent 94%
+      transparent 10%,
+      rgb(226 236 248 / 32%) 38%,
+      rgb(232 211 163 / 44%) 66%,
+      transparent 90%
     )
-      50% 0 / calc(100% - 52px) 2px no-repeat,
-    radial-gradient(ellipse 68% 58% at 26% 50%, rgb(121 232 255 / 16%), transparent 70%),
-    radial-gradient(ellipse 68% 58% at 74% 50%, rgb(242 216 150 / 16%), transparent 70%),
-    linear-gradient(165deg, rgb(11 23 38 / 95%), rgb(3 8 15 / 98%));
+      50% 0 / calc(100% - 56px) 1px no-repeat,
+    linear-gradient(165deg, rgb(8 14 25 / 95%), rgb(3 6 12 / 98%));
   box-shadow:
-    inset 0 1.5px 0 rgb(255 255 255 / 42%),
-    inset 0 -1px 0 rgb(0 0 0 / 82%),
-    inset 0 0 0 1px rgb(121 232 255 / 26%),
-    0 32px 72px -26px rgb(0 0 0 / 92%),
-    0 0 42px -10px rgb(121 232 255 / 28%);
+    inset 0 1px 0 rgb(255 255 255 / 16%),
+    0 30px 68px -26px rgb(0 0 0 / 92%);
 }
 
 html[data-family="special"]
@@ -2587,12 +2234,12 @@ html[data-family="special"]
   background: linear-gradient(
     180deg,
     transparent,
-    #79e8ff 24%,
-    #ffffff 50%,
-    #f2d896 76%,
+    rgb(226 236 248 / 32%) 28%,
+    rgb(232 211 163 / 52%) 52%,
+    rgb(154 220 245 / 32%) 76%,
     transparent
   );
-  box-shadow: 0 0 12px rgb(121 232 255 / 42%);
+  box-shadow: none;
 }
 
 html[data-family="special"]
@@ -2602,20 +2249,15 @@ html[data-family="special"]
   > .rxs-specs
   > div {
   padding: clamp(18px, 2.4vw, 28px);
-  border: 1.5px solid rgb(138 238 255 / 54%);
+  border: 1px solid rgb(226 236 248 / 18%);
   background:
-    linear-gradient(90deg, transparent, #ffffff 16%, #79e8ff 50%, #f2d896 86%, transparent)
-      50% 0 / calc(100% - 36px) 3px no-repeat,
-    linear-gradient(90deg, transparent, rgb(121 232 255 / 56%) 50%, transparent)
-      50% 100% / calc(100% - 44px) 1.5px no-repeat,
-    radial-gradient(68% 76% at 28% 52%, rgb(121 232 255 / 28%), transparent 74%),
-    linear-gradient(160deg, rgb(16 32 50 / 95%), rgb(4 10 19 / 97%));
+    linear-gradient(90deg, transparent, rgb(255 255 255 / 38%) 30%, rgb(154 220 245 / 46%) 74%, transparent)
+      50% 0 / calc(100% - 36px) 1.5px no-repeat,
+    radial-gradient(64% 72% at 24% 48%, rgb(154 220 245 / 10%), transparent 74%),
+    linear-gradient(160deg, rgb(11 19 32 / 95%), rgb(4 8 15 / 98%));
   box-shadow:
-    inset 0 1.5px 0 rgb(255 255 255 / 44%),
-    inset 0 -1px 0 rgb(0 0 0 / 84%),
-    inset 0 0 0 1px rgb(121 232 255 / 28%),
-    0 22px 48px -18px rgb(0 0 0 / 88%),
-    0 0 32px -8px rgb(121 232 255 / 32%);
+    inset 0 1px 0 rgb(255 255 255 / 18%),
+    0 20px 44px -18px rgb(0 0 0 / 88%);
 }
 
 html[data-family="special"]
@@ -2624,46 +2266,30 @@ html[data-family="special"]
   > #system
   > .rxs-specs
   > div:last-child {
-  border-color: rgb(248 224 162 / 58%);
+  border-color: rgb(232 211 163 / 28%);
   background:
-    linear-gradient(90deg, transparent, #ffffff 16%, #f2d896 50%, #b6a3ff 78%, #79e8ff 94%, transparent)
-      50% 0 / calc(100% - 36px) 3px no-repeat,
-    linear-gradient(90deg, transparent, rgb(242 216 150 / 58%) 50%, transparent)
-      50% 100% / calc(100% - 44px) 1.5px no-repeat,
-    radial-gradient(
-      68% 76% at 28% 52%,
-      rgb(242 216 150 / 28%),
-      rgb(182 163 255 / 16%) 52%,
-      transparent 76%
-    ),
-    linear-gradient(160deg, rgb(25 28 46 / 95%), rgb(5 10 19 / 97%));
-  box-shadow:
-    inset 0 1.5px 0 rgb(255 255 255 / 44%),
-    inset 0 -1px 0 rgb(0 0 0 / 84%),
-    inset 0 0 0 1px rgb(242 216 150 / 32%),
-    0 22px 48px -18px rgb(0 0 0 / 88%),
-    0 0 32px -8px rgb(242 216 150 / 30%);
+    linear-gradient(90deg, transparent, rgb(255 255 255 / 44%) 30%, rgb(232 211 163 / 58%) 74%, transparent)
+      50% 0 / calc(100% - 36px) 1.5px no-repeat,
+    radial-gradient(64% 72% at 24% 48%, rgb(232 211 163 / 11%), transparent 74%),
+    linear-gradient(160deg, rgb(14 19 31 / 96%), rgb(4 8 15 / 98%));
 }
 
-/* Finale End Card pill doors: pill-conforming top & bottom specular arcs */
+/* Finale End Card pill doors: champagne bullion primary + obsidian glass secondary */
 html[data-family="special"]
   body
   #top.rxs-page.rxs-page.rxs-page.rxs-rexonance-page[data-command-special]:not(#rxl):not(#rxa)
   > .rxs-footer
   > a:first-of-type {
-  color: #030a12;
-  border: 1px solid #ffffff;
+  color: #050912;
+  border: 1px solid rgb(255 255 255 / 88%);
   background:
-    linear-gradient(90deg, transparent, #ffffff 24%, #fff6dc 54%, #79e8ff 84%, transparent)
-      50% 0 / calc(100% - 36px) 2px no-repeat,
-    radial-gradient(120% 95% at 20% 0%, rgb(255 255 255 / 92%), transparent 58%),
-    linear-gradient(135deg, #ffffff 0%, #f7e8c2 38%, #e8ce92 74%, #c4f0fc 100%);
+    radial-gradient(120% 95% at 20% 0%, rgb(255 255 255 / 94%), transparent 58%),
+    linear-gradient(135deg, #f9fafc 0%, #efe3c7 52%, #dfc48e 100%);
   box-shadow:
-    inset 0 1.5px 0 #ffffff,
-    inset 0 -1.5px 0 rgb(84 56 14 / 54%),
-    0 0 0 1px rgb(242 216 150 / 82%),
-    0 22px 48px -10px rgb(0 0 0 / 88%),
-    0 0 38px -4px rgb(242 216 150 / 54%);
+    inset 0 1px 0 #ffffff,
+    inset 0 -1.5px 0 rgb(72 50 16 / 38%),
+    0 20px 44px -10px rgb(0 0 0 / 88%),
+    0 0 28px -8px rgb(232 211 163 / 36%);
 }
 
 html[data-family="special"]
@@ -2671,21 +2297,15 @@ html[data-family="special"]
   #top.rxs-page.rxs-page.rxs-page.rxs-rexonance-page[data-command-special]:not(#rxl):not(#rxa)
   > .rxs-footer
   > a:not(.rxs-footer-return, :first-of-type) {
-  color: #f4fbff;
-  border: 1.5px solid rgb(138 238 255 / 68%);
+  color: #f2f6fb;
+  border: 1px solid rgb(226 236 248 / 24%);
   background:
-    linear-gradient(90deg, transparent, #ffffff 18%, #79e8ff 52%, #f2d896 84%, transparent)
-      50% 0 / calc(100% - 36px) 2px no-repeat,
-    linear-gradient(90deg, transparent, rgb(242 216 150 / 54%) 50%, transparent)
-      50% 100% / calc(100% - 42px) 1.5px no-repeat,
-    radial-gradient(90% 95% at 22% 0%, rgb(121 232 255 / 32%), transparent 74%),
-    linear-gradient(160deg, rgb(16 33 52 / 95%), rgb(5 12 22 / 97%));
+    linear-gradient(90deg, transparent, rgb(255 255 255 / 32%) 42%, rgb(154 220 245 / 34%) 76%, transparent)
+      50% 0 / calc(100% - 36px) 1px no-repeat,
+    linear-gradient(160deg, rgb(11 19 32 / 95%), rgb(4 8 15 / 98%));
   box-shadow:
-    inset 0 1.5px 0 rgb(255 255 255 / 44%),
-    inset 0 -1.5px 0 rgb(0 0 0 / 84%),
-    inset 0 0 0 1px rgb(121 232 255 / 28%),
-    0 20px 44px -10px rgb(0 0 0 / 86%),
-    0 0 30px -5px rgb(121 232 255 / 36%);
+    inset 0 1px 0 rgb(255 255 255 / 20%),
+    0 18px 40px -10px rgb(0 0 0 / 86%);
 }
 
 html[data-family="special"]
@@ -2693,20 +2313,41 @@ html[data-family="special"]
   #top.rxs-page.rxs-page.rxs-page.rxs-rexonance-page[data-command-special]:not(#rxl):not(#rxa)
   > .rxs-footer
   > a.rxs-footer-return {
-  color: #e6f4fb;
-  border: 1.5px solid rgb(248 224 162 / 62%);
+  color: #e6ecf5;
+  border: 1px solid rgb(232 211 163 / 34%);
   background:
-    linear-gradient(90deg, transparent, #f2d896 28%, rgb(121 232 255 / 64%) 68%, transparent)
-      50% 0 / calc(100% - 36px) 2px no-repeat,
-    radial-gradient(85% 90% at 20% 0%, rgb(242 216 150 / 26%), transparent 74%),
-    linear-gradient(160deg, rgb(16 28 44 / 94%), rgb(4 10 18 / 96%));
+    linear-gradient(90deg, transparent, rgb(232 211 163 / 38%) 48%, transparent)
+      50% 0 / calc(100% - 36px) 1px no-repeat,
+    linear-gradient(160deg, rgb(11 17 28 / 94%), rgb(4 8 15 / 98%));
   box-shadow:
-    inset 0 1.5px 0 rgb(255 255 255 / 36%),
-    inset 0 -1.5px 0 rgb(0 0 0 / 82%),
-    0 18px 40px -10px rgb(0 0 0 / 84%);
+    inset 0 1px 0 rgb(255 255 255 / 18%),
+    0 16px 36px -10px rgb(0 0 0 / 84%);
 }
 
-/* Interactive hover & focus-visible optical elevation for P14, Forms & System */
+/* Interactive hover, tabular-nums engraving & double focus-visible ring */
+html[data-family="special"] body .rxs-page.rxs-page.rxs-rexonance-page :is(
+  .rxe-form-status,
+  .rxe-form-comparison,
+  .rxe-comparison-card,
+  .rxe-comparison-card :is(dd, td, th, data, output, strong, code, span)
+),
+html[data-family="special"]
+  body
+  #top.rxs-page.rxs-page.rxs-page.rxs-rexonance-page[data-command-special]:not(#rxl):not(#rxa)
+  :is(
+    > .rxk-rail .rxk-rail-tick > b,
+    > .rxe-chapter-map a > b,
+    > #performance .rxs-headline-metrics strong,
+    > #performance .rxs-comparison-metrics strong,
+    > #p14 .rxs-p14-copy dd,
+    > #p14 .rxs-p14-values :is(b, strong),
+    > #p14 .rxs-p14-metrics article > p > b,
+    > #system .rxs-specs strong
+  ) {
+  font-variant-numeric: tabular-nums lining-nums;
+  font-feature-settings: "tnum" 1, "lnum" 1;
+}
+
 @media (hover: hover) and (pointer: fine) {
   html[data-family="special"]
     body
@@ -2722,12 +2363,10 @@ html[data-family="special"]
     .rxs-p14-copy
     > dl
     > div:hover {
-    border-color: rgb(164 242 255 / 62%);
+    border-color: rgb(232 211 163 / 44%);
     box-shadow:
-      inset 0 1px 0 rgb(255 255 255 / 38%),
-      inset 0 0 0 1px rgb(121 232 255 / 28%),
-      0 20px 42px -18px rgb(0 0 0 / 86%),
-      0 0 26px -8px rgb(121 232 255 / 34%);
+      inset 0 1px 0 rgb(255 255 255 / 24%),
+      0 20px 42px -18px rgb(0 0 0 / 88%);
   }
 
   html[data-family="special"]
@@ -2735,12 +2374,11 @@ html[data-family="special"]
     #top.rxs-page.rxs-page.rxs-page.rxs-rexonance-page[data-command-special]:not(#rxl):not(#rxa)
     > #stages
     .rxe-comparison-card:hover {
+    border-color: color-mix(in srgb, var(--rxs-stage-accent, #7fd8f5) 56%, rgb(232 211 163 / 34%));
     box-shadow:
-      inset 0 3px 0 var(--rxs-stage-accent, #63e2ff),
-      inset 0 1px 0 rgb(255 255 255 / 42%),
-      inset 0 0 0 1px color-mix(in srgb, var(--rxs-stage-accent, #63e2ff) 52%, transparent),
-      0 24px 48px -18px rgb(0 0 0 / 88%),
-      0 0 32px -10px color-mix(in srgb, var(--rxs-stage-accent, #63e2ff) 44%, transparent);
+      inset 0 1px 0 rgb(255 255 255 / 28%),
+      0 24px 48px -18px rgb(0 0 0 / 90%),
+      0 0 26px -10px color-mix(in srgb, var(--rxs-stage-accent, #7fd8f5) 28%, transparent);
   }
 
   html[data-family="special"]
@@ -2755,14 +2393,10 @@ html[data-family="special"]
     > #system
     > .rxs-specs
     > div:hover {
-    border-color: rgb(172 244 255 / 66%);
+    border-color: rgb(226 236 248 / 36%);
     box-shadow:
-      inset 0 1px 0 rgb(255 255 255 / 44%),
-      inset 0 6px 26px -10px rgb(121 232 255 / 54%),
-      inset 0 -1px 0 rgb(0 0 0 / 82%),
-      inset 0 0 0 1px rgb(121 232 255 / 34%),
-      0 26px 54px -18px rgb(0 0 0 / 90%),
-      0 0 34px -8px rgb(121 232 255 / 36%);
+      inset 0 1px 0 rgb(255 255 255 / 26%),
+      0 24px 50px -18px rgb(0 0 0 / 90%);
   }
 
   html[data-family="special"]
@@ -2777,20 +2411,59 @@ html[data-family="special"]
     > #system
     > .rxs-specs
     > div:last-child:hover {
-    border-color: rgb(248 228 172 / 72%);
-    box-shadow:
-      inset 0 1px 0 rgb(255 255 255 / 48%),
-      inset 0 8px 28px -10px rgb(242 216 150 / 68%),
-      inset 0 -1px 0 rgb(0 0 0 / 82%),
-      inset 0 0 0 1px rgb(242 216 150 / 46%),
-      0 26px 54px -18px rgb(0 0 0 / 90%),
-      0 0 36px -8px rgb(242 216 150 / 40%);
+    border-color: rgb(232 211 163 / 52%);
   }
 }
 
-/* ================================================================
-   Forced colours: borders for brackets, no painted light
-   ================================================================ */
+html[data-family="special"]
+  body
+  #top.rxs-page.rxs-page.rxs-page.rxs-rexonance-page[data-command-special]:not(#rxl):not(#rxa)
+  :is(
+    .rxe-hero-primary,
+    .rxe-hero-secondary,
+    > .rxe-chapter-map a,
+    .rxs-comparison-selector select:where(:not([data-pointer-focus="true"])),
+    > #stages .rxe-comparison-card,
+    > #stages .rxe-form-comparison > summary,
+    > .rxs-footer > a
+  ):focus-visible {
+  outline: 2px solid #ffffff;
+  outline-offset: 3px;
+  box-shadow:
+    0 0 0 5px rgb(232 211 163 / 52%),
+    0 0 22px 2px rgb(154 220 245 / 34%);
+}
+
+html:is([data-world-effects="economy"], [data-rzn-constrained])
+  body
+  .rxs-page.rxs-page.rxs-rexonance-page
+  :is(.rxe-form-status, .rxe-comparison-card) {
+  background-image: none;
+  box-shadow: none;
+}
+
+@media (prefers-reduced-transparency: reduce), (prefers-contrast: more) {
+  html[data-family="special"]
+    body
+    #top.rxs-page.rxs-page.rxs-page.rxs-rexonance-page[data-command-special]:not(#rxl):not(#rxa)
+    :is(
+      > .rxs-hero .rxs-hero-copy::before,
+      > .rxs-chapter-index.rxe-chapter-map,
+      > .rxe-chapter-map a,
+      > #performance .rxs-headline-metrics > article,
+      > :is(#performance, #p14) :is(.rxs-comparison, .rxs-p14-comparator),
+      > #stages .rxe-comparison-card,
+      > #stages :is(.rxe-form-status, .rxe-form-comparison),
+      > #system > .rxs-system-grid,
+      > #system > .rxs-system-grid > article,
+      > #system > .rxs-specs,
+      > #system > .rxs-specs > div
+    ) {
+    background-color: #050912;
+    border-color: rgb(226 236 248 / 72%);
+  }
+}
+
 @media (forced-colors: active) {
   html[data-family="special"]
     body
@@ -2800,7 +2473,8 @@ html[data-family="special"]
       > .rxs-hero .rxs-hero-copy::after,
       > .rxs-hero .rxe-hero-secondary::before,
       > .rxe-chapter-map::before,
-      > #performance .rxs-headline-metrics .rxp-gauge
+      > #performance .rxs-headline-metrics .rxp-gauge,
+      > .rxk-rail
     ) {
     display: none;
   }
@@ -2809,10 +2483,6 @@ html[data-family="special"]
     body
     #top.rxs-page.rxs-page.rxs-page.rxs-rexonance-page[data-command-special]:not(#rxl):not(#rxa)
     :is(
-      > .rxs-hero h1,
-      > .rxs-section > .rxs-section-heading > h2,
-      #rxs-assembly-title,
-      > .rxs-footer h2,
       > #performance .rxs-headline-metrics > article > strong,
       > #performance .rxs-headline-metrics > article > strong > .rsn-count,
       > #performance .rxs-headline-metrics strong span,
@@ -2922,384 +2592,5 @@ html[data-family="special"]
   html[data-family="special"] body .rxs-page.rxs-page.rxs-rexonance-page > header.rxs-local-nav nav a::before {
     color: CanvasText;
     text-shadow: none;
-  }
-}
-
-/* ==========================================================================
-   Wave-10 Quantum Observatory Console — Apex Form & Resonance Telemetry
-   Platinum Ice x Sapphire x Astral Gold
-   ========================================================================== */
-
-html[data-family="special"] body .rxs-page.rxs-page.rxs-rexonance-page :is(
-  .rxe-form-status,
-  .rxe-form-comparison,
-  .rxe-comparison-card,
-  .rxe-comparison-card :is(dd, td, th, data, output, strong, code, span)
-) {
-  font-variant-numeric: tabular-nums lining-nums;
-  font-feature-settings: "tnum" 1, "lnum" 1, "zero" 1;
-}
-
-html[data-family="special"] body .rxs-page.rxs-page.rxs-rexonance-page .rxe-comparison-card:focus-visible {
-  outline: 2px solid #f7d788;
-  outline-offset: 2px;
-}
-
-@media (forced-colors: none) {
-  html[data-family="special"] body .rxs-page.rxs-page.rxs-rexonance-page .rxe-form-status {
-    background-image:
-      linear-gradient(90deg, rgba(230, 243, 255, 0.52) 0%, rgba(96, 165, 250, 0.64) 52%, rgba(245, 208, 118, 0.48) 100%),
-      linear-gradient(155deg, rgba(16, 31, 56, 0.96) 0%, rgba(9, 18, 34, 0.98) 60%, rgba(18, 29, 49, 0.96) 100%);
-    background-size: 96% 2px, 100% 100%;
-    background-position: top center, center;
-    background-repeat: no-repeat;
-    box-shadow:
-      inset 0 1px 0 rgba(242, 248, 255, 0.22),
-      0 14px 32px -16px rgba(2, 8, 20, 0.8);
-  }
-
-  html[data-family="special"] body .rxs-page.rxs-page.rxs-rexonance-page .rxe-comparison-card {
-    background-image:
-      linear-gradient(90deg, rgba(226, 240, 255, 0.54) 0%, rgba(96, 165, 250, 0.62) 50%, rgba(245, 208, 118, 0.38) 100%),
-      radial-gradient(120% 85% at 14% 0%, rgba(147, 197, 253, 0.14) 0%, rgba(59, 130, 246, 0.05) 46%, transparent 74%),
-      linear-gradient(166deg, rgba(17, 32, 58, 0.96) 0%, rgba(9, 18, 35, 0.98) 58%, rgba(6, 12, 24, 0.99) 100%);
-    background-size: 96% 2px, 100% 100%, 100% 100%;
-    background-position: top center, center, center;
-    background-repeat: no-repeat;
-    box-shadow:
-      inset 0 1px 0 rgba(242, 248, 255, 0.22),
-      0 16px 36px -16px rgba(2, 8, 20, 0.82);
-  }
-
-  html[data-family="special"] body .rxs-page.rxs-page.rxs-rexonance-page .rxe-comparison-card:hover {
-    border-color: rgba(162, 210, 255, 0.56);
-    box-shadow:
-      inset 0 1px 0 rgba(248, 252, 255, 0.38),
-      0 20px 42px -14px rgba(3, 10, 26, 0.88),
-      0 0 26px -8px rgba(96, 165, 250, 0.3);
-  }
-
-  html[data-family="special"] body .rxs-page.rxs-page.rxs-rexonance-page .rxe-comparison-card[data-selected="true"] {
-    border-color: rgba(245, 208, 118, 0.78);
-    box-shadow:
-      inset 0 1px 0 rgba(254, 249, 232, 0.4),
-      0 22px 44px -14px rgba(3, 10, 26, 0.9),
-      0 0 32px -6px rgba(234, 191, 96, 0.3);
-  }
-}
-
-@media (prefers-reduced-motion: no-preference) {
-  html:not([data-world-effects="economy"]):not([data-rzn-constrained]) body .rxs-page.rxs-page.rxs-rexonance-page .rxe-comparison-card {
-    transition:
-      border-color 220ms cubic-bezier(0.22, 1, 0.36, 1),
-      box-shadow 240ms cubic-bezier(0.22, 1, 0.36, 1),
-      transform 220ms cubic-bezier(0.22, 1, 0.36, 1);
-  }
-
-  html:not([data-world-effects="economy"]):not([data-rzn-constrained]) body .rxs-page.rxs-page.rxs-rexonance-page .rxe-comparison-card:hover {
-    transform: translateY(-2px);
-  }
-}
-
-html:is([data-world-effects="economy"], [data-rzn-constrained]) body .rxs-page.rxs-page.rxs-rexonance-page :is(.rxe-form-status, .rxe-comparison-card) {
-  background-image: none;
-  box-shadow: none;
-}
-
-@media (forced-colors: active) {
-  html[data-family="special"] body .rxs-page.rxs-page.rxs-rexonance-page :is(.rxe-form-status, .rxe-comparison-card) {
-    forced-color-adjust: auto;
-    background-color: Canvas;
-    background-image: none;
-    color: CanvasText;
-    border-color: ButtonText;
-    box-shadow: none;
-  }
-}
-
-/* === Wave-11 Jewel Optics, Precision Instruments, Resonance Gauges & Right Chapter Orbit Rail === */
-
-/* 1. Tabular-nums engraving across all gauges, chapter nodes, and right orbit rail */
-html[data-family="special"]
-  body
-  #top.rxs-page.rxs-page.rxs-page.rxs-rexonance-page[data-command-special]:not(#rxl):not(#rxa)
-  :is(
-    > .rxk-rail .rxk-rail-tick > b,
-    > .rxe-chapter-map a > b,
-    > #performance .rxs-headline-metrics strong,
-    > #performance .rxs-comparison-metrics strong,
-    > #p14 .rxs-p14-copy dd,
-    > #p14 .rxs-p14-values :is(b, strong),
-    > #p14 .rxs-p14-metrics article > p > b,
-    > #system .rxs-specs strong
-  ) {
-  font-variant-numeric: tabular-nums lining-nums;
-  font-feature-settings: "tnum" 1, "lnum" 1;
-}
-
-/* 2. Right Chapter Orbit Rail (> .rxk-rail): jewel track, prism fill, diamond head & engraved badge */
-@media (min-width: 1100px) and (prefers-reduced-motion: no-preference) and (forced-colors: none) {
-  html[data-family="special"]:not([data-world-effects="economy"])
-    body
-    #top.rxs-page.rxs-page.rxs-page.rxs-rexonance-page[data-command-special]:not(#rxl):not(#rxa)
-    > .rxk-rail
-    > .rxk-rail-track {
-    width: 1.5px;
-    background: linear-gradient(
-      180deg,
-      rgb(121 232 255 / 18%),
-      rgb(121 232 255 / 48%) 22%,
-      rgb(182 163 255 / 44%) 52%,
-      rgb(242 216 150 / 48%) 82%,
-      rgb(242 216 150 / 18%)
-    );
-    box-shadow: 0 0 10px rgb(121 232 255 / 32%);
-  }
-
-  html[data-family="special"]:not([data-world-effects="economy"])
-    body
-    #top.rxs-page.rxs-page.rxs-page.rxs-rexonance-page[data-command-special]:not(#rxl):not(#rxa)
-    > .rxk-rail
-    > .rxk-rail-track
-    > .rxk-rail-fill {
-    background: linear-gradient(
-      180deg,
-      #ffffff 0%,
-      #79e8ff 24%,
-      #b6a3ff 54%,
-      #f2d896 86%,
-      #fff5d6 100%
-    );
-    box-shadow:
-      0 0 14px rgb(121 232 255 / 78%),
-      0 0 26px rgb(242 216 150 / 48%);
-  }
-
-  html[data-family="special"]:not([data-world-effects="economy"])
-    body
-    #top.rxs-page.rxs-page.rxs-page.rxs-rexonance-page[data-command-special]:not(#rxl):not(#rxa)
-    > .rxk-rail
-    > .rxk-rail-track
-    > .rxk-rail-head {
-    background: radial-gradient(circle, #ffffff 0 34%, #79e8ff 58%, transparent 78%);
-    box-shadow:
-      0 0 0 1.5px rgb(255 255 255 / 75%),
-      0 0 14px 3px rgb(121 232 255 / 78%),
-      0 0 24px 5px rgb(242 216 150 / 46%);
-  }
-
-  html[data-family="special"]:not([data-world-effects="economy"])
-    body
-    #top.rxs-page.rxs-page.rxs-page.rxs-rexonance-page[data-command-special]:not(#rxl):not(#rxa)
-    > .rxk-rail
-    > .rxk-rail-tick {
-    border: 1.5px solid rgb(138 238 255 / 74%);
-    background: radial-gradient(circle at 35% 30%, rgb(121 232 255 / 36%), #030812 72%);
-    box-shadow:
-      inset 0 1px 0 rgb(255 255 255 / 44%),
-      0 0 0 2px rgb(2 6 13 / 88%),
-      0 0 10px rgb(121 232 255 / 34%);
-  }
-
-  html[data-family="special"]:not([data-world-effects="economy"])
-    body
-    #top.rxs-page.rxs-page.rxs-page.rxs-rexonance-page[data-command-special]:not(#rxl):not(#rxa)
-    > .rxk-rail
-    > .rxk-rail-tick[data-state="passed"] {
-    border-color: #a6f2ff;
-    background: radial-gradient(circle at 35% 30%, #ffffff 0%, #79e8ff 52%, #0a2236 100%);
-    box-shadow:
-      0 0 0 2px rgb(2 6 13 / 88%),
-      0 0 12px 1px rgb(121 232 255 / 70%);
-  }
-
-  html[data-family="special"]:not([data-world-effects="economy"])
-    body
-    #top.rxs-page.rxs-page.rxs-page.rxs-rexonance-page[data-command-special]:not(#rxl):not(#rxa)
-    > .rxk-rail
-    > .rxk-rail-tick[data-state="current"] {
-    border-color: #fff3cb;
-    background: radial-gradient(circle, #ffffff 0 28%, #f2d896 54%, #050c18 78%);
-    box-shadow:
-      0 0 0 2px rgb(2 6 13 / 92%),
-      0 0 0 3.5px rgb(242 216 150 / 48%),
-      0 0 16px 2px rgb(242 216 150 / 84%),
-      0 0 28px 4px rgb(121 232 255 / 48%);
-  }
-
-  html[data-family="special"]:not([data-world-effects="economy"])
-    body
-    #top.rxs-page.rxs-page.rxs-page.rxs-rexonance-page[data-command-special]:not(#rxl):not(#rxa)
-    > .rxk-rail
-    > .rxk-rail-tick
-    > b {
-    color: #fff6dc;
-    padding: 3px 7px;
-    border-radius: 999px;
-    border: 1px solid rgb(242 216 150 / 72%);
-    background:
-      linear-gradient(180deg, rgb(255 255 255 / 24%) 0%, transparent 48%),
-      linear-gradient(145deg, rgb(18 36 56 / 95%), rgb(5 12 22 / 97%));
-    box-shadow:
-      inset 0 1px 0 rgb(255 255 255 / 42%),
-      0 6px 16px -4px rgb(0 0 0 / 88%),
-      0 0 14px -3px rgb(242 216 150 / 48%);
-    text-shadow:
-      0 1px 2px rgb(0 4 10 / 92%),
-      0 0 10px rgb(242 216 150 / 56%);
-  }
-}
-
-/* 3. Resonance gauge rings (.rxp-gauge & .rsn-field > i) & Three-Form cards jewel refinement */
-@media (forced-colors: none) {
-  html[data-family="special"]
-    body
-    #top.rxs-page.rxs-page.rxs-page.rxs-rexonance-page[data-command-special]:not(#rxl):not(#rxa)
-    > #performance
-    .rxs-headline-metrics
-    .rxp-gauge::after {
-    width: 16px;
-    height: 2px;
-    background: linear-gradient(90deg, #ffffff, #f2d896 64%, #79e8ff);
-    box-shadow:
-      0 0 10px rgb(242 216 150 / 78%),
-      0 0 18px rgb(121 232 255 / 54%);
-  }
-
-  html[data-family="special"]
-    body
-    #top.rxs-page.rxs-page.rxs-page.rxs-rexonance-page[data-command-special]:not(#rxl):not(#rxa)
-    > #performance
-    .rxs-headline-metrics
-    > article
-    > .rsn-field
-    > i:nth-child(1) {
-    border-color: rgb(121 232 255 / 42%);
-    box-shadow: inset 0 0 18px rgb(121 232 255 / 16%);
-  }
-
-  html[data-family="special"]
-    body
-    #top.rxs-page.rxs-page.rxs-page.rxs-rexonance-page[data-command-special]:not(#rxl):not(#rxa)
-    > #performance
-    .rxs-headline-metrics
-    > article
-    + article
-    > .rsn-field
-    > i:nth-child(1) {
-    border-color: rgb(255 143 216 / 44%);
-    box-shadow: inset 0 0 18px rgb(255 143 216 / 16%);
-  }
-
-  html[data-family="special"]
-    body
-    #top.rxs-page.rxs-page.rxs-page.rxs-rexonance-page[data-command-special]:not(#rxl):not(#rxa)
-    > #stages
-    .rxe-comparison-card {
-    border: 1.5px solid color-mix(in srgb, var(--rxs-stage-accent, #63e2ff) 54%, rgb(242 216 150 / 28%));
-    background:
-      linear-gradient(
-        90deg,
-        transparent,
-        #ffffff 18%,
-        var(--rxs-stage-accent, #63e2ff) 52%,
-        #f2d896 84%,
-        transparent
-      )
-        50% 0 / calc(100% - 34px) 2.5px no-repeat,
-      radial-gradient(
-        92% 56% at 50% 0%,
-        color-mix(in srgb, var(--rxs-stage-accent, #63e2ff) 28%, transparent),
-        transparent 76%
-      ),
-      linear-gradient(166deg, rgb(16 32 52 / 94%) 0%, rgb(8 17 32 / 97%) 58%, rgb(4 9 18 / 99%) 100%);
-    box-shadow:
-      inset 0 1.5px 0 rgb(255 255 255 / 42%),
-      inset 0 -1px 0 rgb(0 0 0 / 84%),
-      inset 0 0 0 1px color-mix(in srgb, var(--rxs-stage-accent, #63e2ff) 32%, transparent),
-      0 20px 44px -18px rgb(0 0 0 / 88%),
-      0 0 28px -10px color-mix(in srgb, var(--rxs-stage-accent, #63e2ff) 34%, transparent);
-  }
-
-  html[data-family="special"]
-    body
-    #top.rxs-page.rxs-page.rxs-page.rxs-rexonance-page[data-command-special]:not(#rxl):not(#rxa)
-    > #stages
-    .rxe-comparison-card[data-selected="true"] {
-    border-color: rgb(248 224 162 / 84%);
-    box-shadow:
-      inset 0 1.5px 0 #ffffff,
-      inset 0 6px 26px -8px color-mix(in srgb, var(--rxs-stage-accent, #63e2ff) 86%, transparent),
-      inset 0 0 0 1px rgb(242 216 150 / 48%),
-      0 24px 52px -14px rgb(0 0 0 / 92%),
-      0 0 36px -6px rgb(242 216 150 / 42%),
-      0 0 48px -10px color-mix(in srgb, var(--rxs-stage-accent, #63e2ff) 48%, transparent);
-  }
-}
-
-/* 4. Double focus-visible optical ring & tactile micro-interactions (:hover float / :active press) */
-html[data-family="special"]
-  body
-  #top.rxs-page.rxs-page.rxs-page.rxs-rexonance-page[data-command-special]:not(#rxl):not(#rxa)
-  :is(
-    .rxe-hero-primary,
-    .rxe-hero-secondary,
-    > .rxe-chapter-map a,
-    .rxs-comparison-selector select:where(:not([data-pointer-focus="true"])),
-    > #stages .rxe-comparison-card,
-    > #stages .rxe-form-comparison > summary,
-    > .rxs-footer > a
-  ):focus-visible {
-  outline: 2px solid #ffffff;
-  outline-offset: 3px;
-  box-shadow:
-    0 0 0 5px rgb(121 232 255 / 62%),
-    0 0 26px 2px rgb(242 216 150 / 52%);
-}
-
-@media (prefers-reduced-motion: no-preference) {
-  html[data-family="special"]:not([data-world-effects="economy"]):not([data-rzn-constrained])
-    body
-    #top.rxs-page.rxs-page.rxs-page.rxs-rexonance-page[data-command-special]:not(#rxl):not(#rxa)
-    :is(
-      .rxe-hero-primary,
-      .rxe-hero-secondary,
-      > .rxe-chapter-map a,
-      > #stages .rxe-comparison-card,
-      > .rxs-footer > a
-    ):active {
-    scale: 0.985;
-  }
-}
-
-/* 5. Reduced transparency & increased contrast solid obsidian surfaces */
-@media (prefers-reduced-transparency: reduce), (prefers-contrast: more) {
-  html[data-family="special"]
-    body
-    #top.rxs-page.rxs-page.rxs-page.rxs-rexonance-page[data-command-special]:not(#rxl):not(#rxa)
-    :is(
-      > .rxs-hero .rxs-hero-copy::before,
-      > .rxs-chapter-index.rxe-chapter-map,
-      > .rxe-chapter-map a,
-      > #performance .rxs-headline-metrics > article,
-      > :is(#performance, #p14) :is(.rxs-comparison, .rxs-p14-comparator),
-      > #stages .rxe-comparison-card,
-      > #stages :is(.rxe-form-status, .rxe-form-comparison),
-      > #system > .rxs-system-grid,
-      > #system > .rxs-system-grid > article,
-      > #system > .rxs-specs,
-      > #system > .rxs-specs > div
-    ) {
-    background-color: #050c18;
-    border-color: rgb(172 244 255 / 82%);
-  }
-}
-
-@media (forced-colors: active) {
-  html[data-family="special"]
-    body
-    #top.rxs-page.rxs-page.rxs-page.rxs-rexonance-page[data-command-special]:not(#rxl):not(#rxa)
-    > .rxk-rail {
-    display: none;
   }
 }

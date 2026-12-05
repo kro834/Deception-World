@@ -1,13 +1,14 @@
-/* ── Rexonance Saga / premium pickup ───────────────────────────── */
+/* ── Rexonance Saga / Astra Obsidian Monograph Pickup & Dossier ── */
 
 .form-pickup.is-rexonance-pickup {
-  --rex-cyan: #72e7ff;
-  --rex-cyan-deep: #168fd6;
-  --rex-pink: #ff73d8;
-  --rex-pink-deep: #bf3da8;
-  --rex-gold: #e9c47b;
-  --rex-ink: #050711;
-  --slide-accent: var(--rex-cyan);
+  --rex-cyan: #8cd6f4;
+  --rex-cyan-deep: #2478a8;
+  --rex-pink: #dfa0c8;
+  --rex-pink-deep: #8c4d78;
+  --rex-gold: #e8d3a3;
+  --rex-platinum: #f4f7fb;
+  --rex-ink: #04070f;
+  --slide-accent: var(--rex-gold);
   position: relative;
   isolation: isolate;
   width: min(1180px, calc(100% - 40px));
@@ -23,27 +24,27 @@
 }
 
 .form-pickup.is-rexonance-pickup::before {
-  inset: -38px -26px;
+  inset: -34px -24px;
   background:
-    radial-gradient(circle at 18% 32%, rgba(72, 208, 255, 0.16), transparent 31%),
-    radial-gradient(circle at 82% 64%, rgba(255, 84, 208, 0.13), transparent 30%);
-  filter: blur(24px);
+    radial-gradient(circle at 18% 34%, rgba(140, 214, 244, 0.11), transparent 36%),
+    radial-gradient(circle at 82% 66%, rgba(232, 211, 163, 0.09), transparent 36%);
+  filter: blur(26px);
 }
 
 .form-pickup.is-rexonance-pickup::after {
-  top: -18px;
-  right: 9%;
-  left: 9%;
+  top: -16px;
+  right: 12%;
+  left: 12%;
   height: 1px;
-  background: linear-gradient(90deg, transparent, var(--rex-cyan), #fff, var(--rex-pink), transparent);
-  box-shadow: 0 0 20px rgba(113, 231, 255, 0.52);
+  background: linear-gradient(90deg, transparent, rgba(140, 214, 244, 0.65), #ffffff, rgba(232, 211, 163, 0.72), transparent);
+  box-shadow: 0 0 16px rgba(232, 211, 163, 0.28);
   transform-origin: 50% 50%;
-  animation: rexonanceCrownline 4.8s ease-in-out infinite;
+  animation: rexonanceCrownline 5.6s ease-in-out infinite;
 }
 
 .is-rexonance-pickup .form-pickup-visual img {
   transform-origin: 50% 46%;
-  animation: rexonancePortraitFloat 7.6s cubic-bezier(0.45, 0, 0.3, 1) infinite;
+  animation: rexonancePortraitFloat 8.4s cubic-bezier(0.45, 0, 0.3, 1) infinite;
 }
 
 .is-rexonance-pickup .form-pickup-card {
@@ -52,18 +53,23 @@
   grid-template-columns: minmax(300px, 0.84fr) minmax(0, 1.16fr);
   min-height: 430px;
   overflow: hidden;
-  border: 1px solid rgba(114, 231, 255, 0.42);
-  border-radius: 18px 62px 30px 18px;
+  border: 1px solid rgba(226, 236, 248, 0.2);
+  border-radius: 24px;
   background:
-    linear-gradient(145deg, rgba(5, 9, 18, 0.985), rgba(11, 8, 20, 0.97)) padding-box,
-    linear-gradient(118deg, rgba(114, 231, 255, 0.88), rgba(233, 196, 123, 0.7) 35%, rgba(255, 115, 216, 0.88) 70%, rgba(114, 231, 255, 0.74)) border-box;
+    linear-gradient(
+      90deg,
+      transparent 6%,
+      rgba(255, 255, 255, 0.44) 30%,
+      rgba(232, 211, 163, 0.54) 56%,
+      rgba(140, 214, 244, 0.36) 80%,
+      transparent 94%
+    ) 50% 0 / calc(100% - 56px) 1px no-repeat,
+    linear-gradient(155deg, rgba(8, 14, 25, 0.985) 0%, rgba(4, 8, 15, 0.99) 58%, rgba(2, 5, 10, 0.995) 100%);
   box-shadow:
-    0 24px 48px rgba(0, 0, 0, 0.65),
-    0 0 32px rgba(83, 206, 255, 0.12),
-    inset 0 1px 0 rgba(255, 255, 255, 0.32),
-    inset 1px 0 0 rgba(255, 255, 255, 0.12),
-    inset 0 -1px 0 rgba(0, 0, 0, 0.85),
-    inset 0 0 48px rgba(91, 126, 255, 0.08);
+    0 28px 64px -16px rgba(0, 0, 0, 0.82),
+    0 0 36px -14px rgba(140, 214, 244, 0.14),
+    inset 0 1px 0 rgba(255, 255, 255, 0.22),
+    inset 0 -1px 0 rgba(0, 0, 0, 0.88);
 }
 
 .is-rexonance-pickup .form-pickup-card::before {
@@ -80,11 +86,11 @@
   position: absolute;
   z-index: 5;
   right: 34px;
-  bottom: 23px;
-  width: 124px;
+  bottom: 24px;
+  width: 112px;
   height: 1px;
-  background: linear-gradient(90deg, transparent, var(--rex-pink), var(--rex-cyan));
-  box-shadow: 0 0 12px rgba(114, 231, 255, 0.6);
+  background: linear-gradient(90deg, transparent, rgba(232, 211, 163, 0.68), rgba(140, 214, 244, 0.58));
+  box-shadow: none;
   content: "";
   pointer-events: none;
 }
@@ -98,8 +104,9 @@
 .is-rexonance-pickup .form-pickup-visual {
   min-height: 430px;
   background:
-    radial-gradient(circle at 52% 24%, rgba(89, 221, 255, 0.18), transparent 31%),
-    #03050b;
+    radial-gradient(circle at 52% 24%, rgba(140, 214, 244, 0.14), transparent 36%),
+    radial-gradient(circle at 48% 72%, rgba(232, 211, 163, 0.08), transparent 42%),
+    #03060c;
 }
 
 .is-rexonance-pickup .form-pickup-visual::before {
@@ -107,9 +114,9 @@
   z-index: 1;
   inset: 0;
   background:
-    linear-gradient(90deg, transparent 62%, rgba(5, 7, 17, 0.92)),
-    linear-gradient(0deg, rgba(5, 7, 17, 0.76), transparent 40%),
-    radial-gradient(circle at 50% 38%, transparent 32%, rgba(5, 7, 17, 0.25) 76%);
+    linear-gradient(90deg, transparent 60%, rgba(4, 8, 15, 0.94)),
+    linear-gradient(0deg, rgba(4, 8, 15, 0.78), transparent 38%),
+    radial-gradient(circle at 50% 38%, transparent 34%, rgba(3, 6, 12, 0.28) 78%);
   content: "";
   pointer-events: none;
 }
@@ -117,42 +124,42 @@
 .is-rexonance-pickup .form-pickup-visual::after {
   position: absolute;
   z-index: 3;
-  top: 0;
+  top: 10%;
   right: 0;
-  width: 2px;
-  height: 100%;
-  background: linear-gradient(transparent, var(--rex-cyan), #fff 48%, var(--rex-pink), transparent);
-  box-shadow: 0 0 18px rgba(114, 231, 255, 0.8);
+  width: 1px;
+  height: 80%;
+  background: linear-gradient(transparent, rgba(226, 236, 248, 0.28), rgba(232, 211, 163, 0.62) 50%, rgba(140, 214, 244, 0.34), transparent);
   content: "";
-  opacity: 0.7;
+  opacity: 0.85;
 }
 
 .is-rexonance-pickup .form-pickup-visual img {
-  filter: saturate(1.08) contrast(1.04);
+  filter: saturate(1.04) contrast(1.03);
   transform: scale(1.015);
 }
 
 .is-rexonance-pickup .form-pickup-copy {
   justify-content: center;
-  gap: 12px;
+  gap: 14px;
   padding: 52px clamp(30px, 5vw, 72px);
   background:
-    radial-gradient(circle at 100% 0, rgba(255, 115, 216, 0.12), transparent 34%),
-    radial-gradient(circle at 0 100%, rgba(114, 231, 255, 0.09), transparent 39%);
+    radial-gradient(circle at 96% 6%, rgba(232, 211, 163, 0.08), transparent 38%),
+    radial-gradient(circle at 4% 96%, rgba(140, 214, 244, 0.07), transparent 42%);
 }
 
 .is-rexonance-pickup .form-pickup-copy h2 {
-  margin: 8px 0 0;
-  font-size: clamp(36px, 5vw, 64px);
-  letter-spacing: -0.055em;
-  line-height: 1.03;
+  margin: 6px 0 0;
+  font-size: clamp(36px, 5vw, 62px);
+  letter-spacing: -0.035em;
+  line-height: 1.06;
 }
 
 .is-rexonance-pickup .form-pickup-copy h2 span {
   display: block;
   margin-bottom: 10px;
-  color: rgba(246, 248, 255, 0.66);
+  color: rgba(232, 211, 163, 0.86);
   font-size: 0.3em;
+  font-weight: 600;
   letter-spacing: 0.24em;
 }
 
@@ -160,10 +167,10 @@
   display: block;
   max-width: 100%;
   color: transparent;
-  background: linear-gradient(102deg, #eefcff 0 12%, var(--rex-cyan) 31%, #f7e3ef 52%, var(--rex-pink) 69%, var(--rex-gold) 94%);
+  background: linear-gradient(180deg, #ffffff 0%, #f3f7fc 42%, #cfeaf7 74%, #ebd5a7 100%);
   -webkit-background-clip: text;
   background-clip: text;
-  filter: drop-shadow(0 0 18px rgba(114, 231, 255, 0.17));
+  filter: drop-shadow(0 2px 12px rgba(0, 0, 0, 0.65));
   white-space: normal;
   overflow-wrap: anywhere;
   word-break: normal;
@@ -172,23 +179,26 @@
 
 .is-rexonance-pickup .form-pickup-copy em {
   width: fit-content;
-  padding: 7px 11px;
-  border: 1px solid rgba(255, 255, 255, 0.1);
+  padding: 6px 13px;
+  border: 1px solid rgba(232, 211, 163, 0.3);
   border-radius: 999px;
-  color: rgba(228, 237, 255, 0.68);
-  background: linear-gradient(90deg, rgba(114, 231, 255, 0.08), rgba(255, 115, 216, 0.08));
-  font-size: 8px;
-  font-weight: 800;
+  color: rgba(242, 246, 252, 0.84);
+  background: linear-gradient(135deg, rgba(232, 211, 163, 0.1), rgba(140, 214, 244, 0.08));
+  font-size: 11px;
+  font-style: normal;
+  font-weight: 700;
+  letter-spacing: 0.14em;
+  font-variant-numeric: tabular-nums lining-nums;
 }
 
 .is-rexonance-pickup .form-pickup-copy q {
   max-width: 34em;
-  padding-left: 14px;
-  border-left: 1px solid rgba(233, 196, 123, 0.52);
-  color: rgba(246, 248, 255, 0.83);
+  padding-left: 16px;
+  border-left: 1.5px solid rgba(232, 211, 163, 0.56);
+  color: rgba(236, 242, 250, 0.86);
   font-family: var(--font-display, serif);
-  font-size: 13px;
-  line-height: 1.8;
+  font-size: 13.5px;
+  line-height: 1.85;
 }
 
 .rexonance-card-ornaments {
@@ -202,7 +212,7 @@
 
 .rexonance-card-ornaments i {
   position: absolute;
-  border: 1px solid rgba(114, 231, 255, 0.14);
+  border: 1px solid rgba(226, 236, 248, 0.08);
   border-radius: 50%;
 }
 
@@ -211,8 +221,7 @@
   right: -130px;
   width: 520px;
   aspect-ratio: 1;
-  border-color: rgba(255, 115, 216, 0.17);
-  box-shadow: inset 0 0 0 34px rgba(114, 231, 255, 0.012);
+  border-color: rgba(226, 236, 248, 0.09);
 }
 
 .rexonance-card-ornaments i:nth-child(2) {
@@ -221,104 +230,100 @@
   width: 360px;
   aspect-ratio: 1;
   border-style: solid;
-  border-color: rgba(233, 196, 123, 0.2);
-  animation: rexonanceCardOrbit 24s linear infinite;
+  border-color: rgba(232, 211, 163, 0.14);
+  animation: rexonanceCardOrbit 32s linear infinite;
 }
 
 .rexonance-card-ornaments i:nth-child(3) {
   right: 67px;
   bottom: 39px;
-  width: 58px;
+  width: 54px;
   aspect-ratio: 1;
-  border-color: rgba(114, 231, 255, 0.38);
-  box-shadow: 0 0 18px rgba(255, 115, 216, 0.16), inset 0 0 16px rgba(114, 231, 255, 0.08);
+  border-color: rgba(232, 211, 163, 0.24);
 }
 
 .rexonance-card-ornaments span {
   position: absolute;
   top: 28px;
   right: 34px;
-  width: 9px;
+  width: 7px;
   aspect-ratio: 1;
   rotate: 45deg;
-  border: 1px solid rgba(255, 255, 255, 0.7);
-  box-shadow: 0 0 12px var(--rex-cyan), 20px 20px 0 -3px rgba(255, 115, 216, 0.58);
+  border: 1px solid rgba(232, 211, 163, 0.64);
+  box-shadow: 0 0 10px rgba(232, 211, 163, 0.28);
 }
 
 .is-rexonance-pickup .form-pickup-plus.ios-slide-open {
-  --slide-accent: var(--rex-cyan);
-  width: min(236px, calc(100% - 32px));
-  border-color: rgba(212, 246, 255, 0.54);
+  --slide-accent: var(--rex-gold);
+  width: min(238px, calc(100% - 32px));
+  border-color: rgba(232, 211, 163, 0.42);
   background:
-    radial-gradient(circle at 12% 0, rgba(255, 255, 255, 0.28), transparent 42%),
-    linear-gradient(110deg, rgba(17, 136, 177, 0.45), rgba(29, 14, 48, 0.86) 48%, rgba(177, 48, 148, 0.42));
+    radial-gradient(circle at 14% 0, rgba(255, 255, 255, 0.22), transparent 44%),
+    linear-gradient(135deg, rgba(16, 26, 42, 0.94), rgba(6, 11, 20, 0.98));
   box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.4),
-    inset 0 -1px 0 rgba(255, 115, 216, 0.34),
-    0 0 24px rgba(114, 231, 255, 0.18),
-    0 16px 38px rgba(0, 0, 0, 0.52);
+    inset 0 1px 0 rgba(255, 255, 255, 0.28),
+    inset 0 -1px 0 rgba(0, 0, 0, 0.84),
+    0 16px 36px -8px rgba(0, 0, 0, 0.72);
 }
 
 .is-rexonance-pickup .ios-slide-open-fill {
-  background: linear-gradient(90deg, rgba(114, 231, 255, 0.76), rgba(255, 115, 216, 0.54));
+  background: linear-gradient(90deg, rgba(140, 214, 244, 0.56), rgba(232, 211, 163, 0.68));
 }
 
 .is-rexonance-pickup .ios-slide-open .ios-slide-open-thumb {
   background:
-    radial-gradient(circle at 33% 25%, rgba(255, 255, 255, 0.78), transparent 25%),
-    linear-gradient(145deg, rgba(114, 231, 255, 0.68), rgba(255, 115, 216, 0.56));
+    radial-gradient(circle at 32% 24%, rgba(255, 255, 255, 0.92), transparent 36%),
+    linear-gradient(140deg, #f8fafc 0%, #ebd8ae 62%, #d8bc84 100%);
+  color: #050912;
   box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.88),
-    inset 0 -1px 0 rgba(255, 115, 216, 0.56),
-    0 0 0 1px rgba(255, 255, 255, 0.24),
-    0 8px 26px rgba(82, 203, 255, 0.38);
+    inset 0 1px 0 #ffffff,
+    0 0 0 1px rgba(255, 255, 255, 0.42),
+    0 8px 22px rgba(0, 0, 0, 0.56);
 }
 
-/* Premium dialog */
+/* Premium monograph dialog */
 
 .form-pickup-dialog.is-rexonance-dialog {
-  --rex-cyan: #72e7ff;
-  --rex-pink: #ff73d8;
-  --rex-gold: #e9c47b;
+  --rex-cyan: #8cd6f4;
+  --rex-pink: #dfa0c8;
+  --rex-gold: #e8d3a3;
   width: min(1280px, calc(100vw - 30px - env(safe-area-inset-left) - env(safe-area-inset-right)));
   max-height: min(94dvh, 1040px);
   overflow: auto;
-  border: 1px solid transparent;
-  border-radius: 18px 54px 24px 18px;
-  background:
-    linear-gradient(#050711, #050711) padding-box,
-    linear-gradient(122deg, rgba(114, 231, 255, 0.82), rgba(233, 196, 123, 0.45) 38%, rgba(255, 115, 216, 0.78) 72%, rgba(114, 231, 255, 0.6)) border-box;
-  box-shadow: 0 44px 140px rgba(0, 0, 0, 0.72), 0 0 54px rgba(114, 231, 255, 0.12);
+  border: 1px solid rgba(226, 236, 248, 0.22);
+  border-radius: 24px;
+  background: #04070f;
+  box-shadow:
+    0 44px 140px rgba(0, 0, 0, 0.84),
+    0 0 52px -12px rgba(140, 214, 244, 0.14),
+    inset 0 1px 0 rgba(255, 255, 255, 0.2);
 }
 
 .form-pickup-dialog.is-rexonance-dialog::backdrop {
   background:
-    radial-gradient(circle at 25% 28%, rgba(50, 176, 222, 0.13), transparent 32%),
-    radial-gradient(circle at 76% 72%, rgba(218, 55, 170, 0.12), transparent 34%),
-    rgba(1, 2, 8, 0.93);
-  -webkit-backdrop-filter: blur(8px) saturate(112%);
-  backdrop-filter: blur(8px) saturate(112%);
+    radial-gradient(circle at 24% 26%, rgba(140, 214, 244, 0.08), transparent 36%),
+    radial-gradient(circle at 76% 74%, rgba(232, 211, 163, 0.07), transparent 38%),
+    rgba(1, 3, 8, 0.94);
+  -webkit-backdrop-filter: blur(12px) saturate(112%);
+  backdrop-filter: blur(12px) saturate(112%);
 }
 
 .is-rexonance-dialog .form-pickup-panel {
   isolation: isolate;
   min-height: 100%;
-  padding: clamp(26px, 4vw, 56px);
+  padding: clamp(28px, 4vw, 56px);
   background:
-    linear-gradient(90deg, rgba(114, 231, 255, 0.028) 1px, transparent 1px),
-    linear-gradient(rgba(255, 115, 216, 0.022) 1px, transparent 1px),
-    radial-gradient(circle at 8% 2%, rgba(114, 231, 255, 0.14), transparent 30%),
-    radial-gradient(circle at 96% 18%, rgba(255, 115, 216, 0.13), transparent 27%),
-    linear-gradient(145deg, #070a14 0%, #050711 54%, #0a0712 100%);
-  background-size: 72px 72px, 72px 72px, auto, auto, auto;
+    radial-gradient(circle at 8% 2%, rgba(140, 214, 244, 0.09), transparent 34%),
+    radial-gradient(circle at 94% 14%, rgba(232, 211, 163, 0.08), transparent 32%),
+    linear-gradient(160deg, #080e1a 0%, #040811 56%, #02050b 100%);
 }
 
 .is-rexonance-dialog .form-pickup-panel::before {
   position: absolute;
   z-index: -1;
-  inset: 18px;
-  border: 1px solid rgba(255, 255, 255, 0.055);
-  border-radius: 10px 40px 18px 10px;
+  inset: 16px;
+  border: 1px solid rgba(226, 236, 248, 0.06);
+  border-radius: 16px;
   content: "";
   pointer-events: none;
 }
@@ -327,11 +332,11 @@
   position: absolute;
   z-index: 4;
   top: 0;
-  right: 11%;
-  left: 11%;
-  height: 2px;
-  background: linear-gradient(90deg, transparent, var(--rex-cyan), #fff 48%, var(--rex-pink), transparent);
-  box-shadow: 0 0 18px rgba(114, 231, 255, 0.68);
+  right: 12%;
+  left: 12%;
+  height: 1.5px;
+  background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.48), var(--rex-gold) 50%, rgba(140, 214, 244, 0.48), transparent);
+  box-shadow: 0 0 16px rgba(232, 211, 163, 0.28);
   content: "";
   pointer-events: none;
 }
@@ -354,8 +359,7 @@
   right: -260px;
   width: 720px;
   aspect-ratio: 1;
-  border: 1px solid rgba(255, 115, 216, 0.16);
-  box-shadow: inset 0 0 0 54px rgba(114, 231, 255, 0.012), inset 0 0 0 122px rgba(255, 115, 216, 0.01);
+  border: 1px solid rgba(226, 236, 248, 0.07);
 }
 
 .rexonance-panel-ambient i:nth-child(2) {
@@ -363,8 +367,8 @@
   right: -168px;
   width: 536px;
   aspect-ratio: 1;
-  border: 1px solid rgba(233, 196, 123, 0.17);
-  animation: rexonanceCardOrbit 32s linear infinite reverse;
+  border: 1px solid rgba(232, 211, 163, 0.12);
+  animation: rexonanceCardOrbit 38s linear infinite reverse;
 }
 
 .rexonance-panel-ambient i:nth-child(3) {
@@ -372,33 +376,32 @@
   left: -270px;
   width: 520px;
   aspect-ratio: 1;
-  border: 1px solid rgba(114, 231, 255, 0.11);
-  box-shadow: 0 0 84px rgba(114, 231, 255, 0.035);
+  border: 1px solid rgba(140, 214, 244, 0.08);
 }
 
 .rexonance-panel-ambient span {
   position: absolute;
   right: 7%;
   bottom: 5%;
-  width: 240px;
+  width: 220px;
   height: 1px;
-  background: linear-gradient(90deg, transparent, rgba(255, 115, 216, 0.7), rgba(114, 231, 255, 0.7), transparent);
-  box-shadow: 0 0 12px rgba(114, 231, 255, 0.38);
+  background: linear-gradient(90deg, transparent, rgba(232, 211, 163, 0.46), rgba(140, 214, 244, 0.42), transparent);
 }
 
 .is-rexonance-dialog .form-pickup-close {
   z-index: 12;
   top: max(18px, env(safe-area-inset-top));
   right: max(18px, env(safe-area-inset-right));
-  width: 52px;
-  height: 52px;
-  border-color: rgba(159, 232, 255, 0.36);
+  width: 48px;
+  height: 48px;
+  border-color: rgba(226, 236, 248, 0.26);
   background:
-    linear-gradient(145deg, rgba(114, 231, 255, 0.14), rgba(255, 115, 216, 0.1)),
-    rgba(7, 10, 20, 0.92);
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.2), 0 0 20px rgba(114, 231, 255, 0.1);
-  -webkit-backdrop-filter: blur(13px) saturate(150%);
-  backdrop-filter: blur(13px) saturate(150%);
+    linear-gradient(155deg, rgba(16, 26, 42, 0.92), rgba(5, 9, 18, 0.96));
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.22),
+    0 12px 28px -8px rgba(0, 0, 0, 0.78);
+  -webkit-backdrop-filter: blur(14px) saturate(140%);
+  backdrop-filter: blur(14px) saturate(140%);
 }
 
 .is-rexonance-dialog .form-pickup-heading {
@@ -406,25 +409,29 @@
   z-index: 2;
   max-width: calc(100% - 70px);
   padding: 4px 0 30px;
-  border-bottom: 1px solid rgba(255, 255, 255, 0.09);
+  border-bottom: 1px solid rgba(226, 236, 248, 0.12);
+  background:
+    linear-gradient(90deg, var(--rex-gold) 0 36px, transparent 36px 42px, rgba(140, 214, 244, 0.5) 42px 64px, transparent 64px)
+      0 100% / 100% 1.5px no-repeat;
 }
 
 .is-rexonance-dialog .form-pickup-heading > small {
   display: block;
   max-width: 72ch;
-  color: rgba(225, 234, 250, 0.62);
-  font-size: 9px;
-  font-weight: 700;
+  color: rgba(214, 226, 242, 0.76);
+  font-size: 11px;
+  font-weight: 600;
   letter-spacing: 0.14em;
   line-height: 1.7;
+  font-variant-numeric: tabular-nums lining-nums;
 }
 
 .is-rexonance-dialog .form-pickup-heading h2 {
-  margin: 12px 0 6px;
-  font-size: clamp(38px, 6.3vw, 88px);
-  font-weight: 420;
-  letter-spacing: -0.065em;
-  line-height: 0.98;
+  margin: 12px 0 8px;
+  font-size: clamp(38px, 6.3vw, 84px);
+  font-weight: 500;
+  letter-spacing: -0.045em;
+  line-height: 1.02;
 }
 
 .is-rexonance-dialog .form-pickup-heading h2 span,
@@ -433,21 +440,21 @@
 }
 
 .is-rexonance-dialog .form-pickup-heading h2 span {
-  margin-bottom: 0.18em;
-  color: rgba(246, 248, 255, 0.72);
-  font-size: 0.34em;
+  margin-bottom: 0.2em;
+  color: rgba(232, 211, 163, 0.88);
+  font-size: 0.32em;
   font-weight: 700;
-  letter-spacing: 0.18em;
-  line-height: 1;
+  letter-spacing: 0.2em;
+  line-height: 1.1;
 }
 
 .is-rexonance-dialog .form-pickup-heading h2 b {
   max-width: 100%;
   color: transparent;
-  background: linear-gradient(106deg, #f8fdff 4%, var(--rex-cyan) 35%, #f3e8f0 55%, var(--rex-pink) 74%, var(--rex-gold) 98%);
+  background: linear-gradient(180deg, #ffffff 0%, #f3f7fc 44%, #cfeaf7 74%, #ebd5a7 100%);
   -webkit-background-clip: text;
   background-clip: text;
-  filter: drop-shadow(0 0 24px rgba(114, 231, 255, 0.15));
+  filter: drop-shadow(0 2px 16px rgba(0, 0, 0, 0.68));
   white-space: normal;
   overflow-wrap: anywhere;
   word-break: normal;
@@ -456,30 +463,32 @@
 
 .is-rexonance-dialog .form-pickup-heading > em {
   display: block;
-  margin-top: 13px;
-  color: rgba(224, 232, 248, 0.58);
-  font-size: 9px;
+  margin-top: 14px;
+  color: rgba(196, 212, 232, 0.72);
+  font-size: 11px;
   font-style: normal;
-  font-weight: 700;
-  letter-spacing: 0.28em;
+  font-weight: 600;
+  letter-spacing: 0.24em;
 }
 
 .is-rexonance-dialog .rider-call {
   display: flex;
   flex-wrap: wrap;
-  gap: 7px;
+  gap: 8px;
   margin-top: 22px;
 }
 
 .is-rexonance-dialog .rider-call b {
-  padding: 7px 10px;
-  border: 1px solid rgba(114, 231, 255, 0.14);
+  padding: 6px 12px;
+  border: 1px solid rgba(226, 236, 248, 0.18);
   border-radius: 999px;
-  color: rgba(232, 244, 255, 0.75);
-  background: linear-gradient(105deg, rgba(114, 231, 255, 0.06), rgba(255, 115, 216, 0.06));
-  font-size: 8px;
-  font-weight: 700;
-  letter-spacing: 0.1em;
+  color: rgba(238, 244, 252, 0.86);
+  background: linear-gradient(145deg, rgba(14, 24, 38, 0.88), rgba(6, 11, 20, 0.94));
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.14);
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  font-variant-numeric: tabular-nums lining-nums;
 }
 
 .is-rexonance-dialog .form-pickup-layout {
@@ -494,12 +503,13 @@
 .is-rexonance-dialog .form-pickup-layout > figure {
   position: sticky;
   top: 18px;
-  border: 1px solid transparent;
-  border-radius: 12px 42px 18px 12px;
-  background:
-    linear-gradient(#050711, #050711) padding-box,
-    linear-gradient(145deg, rgba(114, 231, 255, 0.65), rgba(233, 196, 123, 0.35), rgba(255, 115, 216, 0.58)) border-box;
-  box-shadow: 0 24px 64px rgba(0, 0, 0, 0.46), 0 0 30px rgba(114, 231, 255, 0.07);
+  overflow: hidden;
+  border: 1px solid rgba(226, 236, 248, 0.2);
+  border-radius: 20px;
+  background: #04070f;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.2),
+    0 28px 68px -16px rgba(0, 0, 0, 0.76);
 }
 
 .is-rexonance-dialog .form-pickup-layout > figure::before {
@@ -507,23 +517,27 @@
   z-index: 2;
   inset: 0;
   background:
-    linear-gradient(0deg, rgba(5, 7, 17, 0.72), transparent 30%),
-    linear-gradient(110deg, transparent 55%, rgba(114, 231, 255, 0.08), transparent 72%);
+    linear-gradient(0deg, rgba(4, 7, 15, 0.72), transparent 28%),
+    linear-gradient(115deg, transparent 56%, rgba(232, 211, 163, 0.06), transparent 74%);
   content: "";
   pointer-events: none;
 }
 
 .is-rexonance-dialog .form-pickup-layout > figure img {
   aspect-ratio: 3 / 4;
-  filter: saturate(1.08) contrast(1.035);
+  filter: saturate(1.04) contrast(1.03);
 }
 
 .form-pickup-overview {
   margin: 0 0 22px;
-  padding: 20px;
-  border: 1px solid rgba(255, 255, 255, 0.08);
-  border-radius: 14px 30px 14px 14px;
-  background: linear-gradient(135deg, rgba(114, 231, 255, 0.045), rgba(255, 115, 216, 0.035));
+  padding: 22px 24px;
+  border: 1px solid rgba(226, 236, 248, 0.14);
+  border-radius: 18px;
+  background:
+    linear-gradient(90deg, transparent, rgba(232, 211, 163, 0.36) 36%, rgba(140, 214, 244, 0.28) 74%, transparent)
+      50% 0 / calc(100% - 44px) 1px no-repeat,
+    linear-gradient(160deg, rgba(11, 19, 32, 0.92), rgba(5, 9, 17, 0.96));
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.12);
 }
 
 .form-pickup-overview > div {
@@ -533,27 +547,29 @@
 
 .form-pickup-overview > div p {
   margin: 0;
-  color: rgba(235, 240, 250, 0.78);
-  font-size: 13px;
+  color: rgba(235, 241, 250, 0.84);
+  font-size: 13.5px;
   line-height: 1.95;
 }
 
 .is-rexonance-dialog .form-pickup-stats {
   grid-template-columns: repeat(5, minmax(0, 1fr));
   overflow: hidden;
-  border-color: rgba(114, 231, 255, 0.13);
-  border-radius: 14px;
-  background: rgba(1, 4, 11, 0.34);
+  border-color: rgba(226, 236, 248, 0.16);
+  border-radius: 16px;
+  background: rgba(4, 8, 15, 0.84);
+  font-variant-numeric: tabular-nums lining-nums;
+  font-feature-settings: "tnum" 1, "lnum" 1;
 }
 
 .is-rexonance-dialog .form-pickup-stats > div {
   min-width: 0;
-  border-color: rgba(255, 255, 255, 0.065);
-  background: linear-gradient(145deg, rgba(114, 231, 255, 0.025), rgba(255, 115, 216, 0.018));
+  border-color: rgba(226, 236, 248, 0.08);
+  background: linear-gradient(160deg, rgba(12, 20, 34, 0.56), rgba(4, 8, 15, 0.72));
 }
 
 .is-rexonance-dialog .form-pickup-stats > div:nth-child(3n) {
-  border-right: 1px solid rgba(255, 255, 255, 0.065);
+  border-right: 1px solid rgba(226, 236, 248, 0.08);
 }
 
 .is-rexonance-dialog .form-pickup-stats > div:nth-child(5n) {
@@ -565,14 +581,16 @@
 }
 
 .is-rexonance-dialog .form-pickup-stats dt {
-  color: rgba(114, 231, 255, 0.56);
-  font-weight: 800;
+  color: rgba(232, 211, 163, 0.78);
+  font-weight: 700;
+  letter-spacing: 0.08em;
 }
 
 .is-rexonance-dialog .form-pickup-stats dd {
   overflow-wrap: anywhere;
-  color: rgba(248, 249, 255, 0.91);
-  font-size: 11px;
+  color: rgba(246, 249, 255, 0.95);
+  font-size: 12px;
+  font-variant-numeric: tabular-nums lining-nums;
 }
 
 .is-rexonance-dialog .form-pickup-sections {
@@ -582,40 +600,41 @@
 .is-rexonance-dialog .form-pickup-sections > section {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 10px;
-  padding: 17px;
-  border: 1px solid rgba(255, 255, 255, 0.075);
-  border-radius: 13px 28px 13px 13px;
-  background: linear-gradient(145deg, rgba(114, 231, 255, 0.03), rgba(255, 115, 216, 0.022));
+  gap: 12px;
+  padding: 18px;
+  border: 1px solid rgba(226, 236, 248, 0.13);
+  border-radius: 18px;
+  background: linear-gradient(160deg, rgba(10, 18, 30, 0.88), rgba(4, 8, 15, 0.94));
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.1);
 }
 
 .is-rexonance-dialog .form-pickup-sections > section > div {
   min-width: 0;
-  padding: 12px;
-  border: 1px solid rgba(255, 255, 255, 0.055);
-  border-radius: 10px 20px 10px 10px;
-  background: rgba(1, 3, 9, 0.38);
+  padding: 14px;
+  border: 1px solid rgba(226, 236, 248, 0.08);
+  border-radius: 12px;
+  background: rgba(3, 6, 12, 0.62);
 }
 
 .is-rexonance-dialog .form-pickup-sections h3 {
   margin-top: 0;
-  color: rgba(246, 248, 255, 0.93);
-  font-size: 13px;
-  letter-spacing: 0.025em;
+  color: rgba(246, 248, 255, 0.95);
+  font-size: 13.5px;
+  letter-spacing: 0.03em;
 }
 
 .is-rexonance-dialog .form-pickup-sections p {
-  color: rgba(224, 230, 242, 0.7);
-  font-size: 12px;
-  line-height: 1.85;
+  color: rgba(218, 228, 242, 0.78);
+  font-size: 12.5px;
+  line-height: 1.88;
 }
 
 .rexonance-weapon-gallery {
   position: relative;
   z-index: 2;
   margin-top: clamp(38px, 6vw, 74px);
-  padding-top: 27px;
-  border-top: 1px solid rgba(255, 255, 255, 0.09);
+  padding-top: 28px;
+  border-top: 1px solid rgba(226, 236, 248, 0.13);
 }
 
 .rexonance-weapon-gallery > header {
@@ -623,24 +642,24 @@
   align-items: end;
   justify-content: space-between;
   gap: 20px;
-  margin-bottom: 20px;
+  margin-bottom: 22px;
 }
 
 .rexonance-weapon-gallery > header h3 {
   margin: 0;
   color: transparent;
-  background: linear-gradient(105deg, #fff, var(--rex-cyan), var(--rex-pink));
+  background: linear-gradient(180deg, #ffffff 0%, #eef4fb 48%, #ebd5a7 100%);
   -webkit-background-clip: text;
   background-clip: text;
-  font-size: clamp(28px, 4vw, 48px);
-  font-weight: 520;
-  letter-spacing: -0.045em;
+  font-size: clamp(28px, 4vw, 46px);
+  font-weight: 560;
+  letter-spacing: -0.03em;
 }
 
 .rexonance-weapon-grid {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 14px;
+  gap: 16px;
 }
 
 .rexonance-weapon-grid figure {
@@ -648,26 +667,34 @@
   min-width: 0;
   margin: 0;
   overflow: hidden;
-  border: 1px solid rgba(114, 231, 255, 0.28);
-  border-radius: 12px 34px 16px 12px;
+  border: 1px solid rgba(226, 236, 248, 0.18);
+  border-radius: 18px;
   background:
-    linear-gradient(#050711, #050711) padding-box,
-    linear-gradient(128deg, rgba(114, 231, 255, 0.52), rgba(233, 196, 123, 0.24), rgba(255, 115, 216, 0.48)) border-box;
-  box-shadow: 0 18px 42px rgba(0, 0, 0, 0.42);
+    linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.34) 34%, rgba(232, 211, 163, 0.42) 68%, transparent)
+      50% 0 / calc(100% - 40px) 1px no-repeat,
+    linear-gradient(165deg, #09101d 0%, #04070f 100%);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.14),
+    0 20px 44px -14px rgba(0, 0, 0, 0.68);
   content-visibility: auto;
   contain-intrinsic-size: 480px 320px;
 }
 
 @media (hover: hover) and (pointer: fine) {
   .rexonance-weapon-grid figure {
-    transition: border-color 200ms ease, box-shadow 200ms ease;
+    transition:
+      transform 240ms cubic-bezier(0.22, 1, 0.36, 1),
+      border-color 220ms ease,
+      box-shadow 240ms ease;
   }
+
   .rexonance-weapon-grid figure:hover {
-    border-color: rgba(114, 231, 255, 0.78);
+    transform: translateY(-3px);
+    border-color: rgba(232, 211, 163, 0.52);
     box-shadow:
-      0 18px 42px rgba(0, 0, 0, 0.48),
-      0 0 24px rgba(114, 231, 255, 0.28),
-      inset 0 0 0 1px rgba(114, 231, 255, 0.45);
+      inset 0 1px 0 rgba(255, 255, 255, 0.26),
+      0 24px 50px -12px rgba(0, 0, 0, 0.78),
+      0 0 24px -8px rgba(232, 211, 163, 0.24);
   }
 }
 
@@ -709,8 +736,8 @@
   overflow: hidden;
   min-height: 210px;
   background:
-    radial-gradient(circle at 50% 50%, rgba(114, 231, 255, 0.08), transparent 58%),
-    #02040a;
+    radial-gradient(circle at 50% 50%, rgba(140, 214, 244, 0.06), transparent 60%),
+    #020409;
 }
 
 .rexonance-weapon-grid figure > div::before,
@@ -723,8 +750,8 @@
 
 .rexonance-weapon-grid figure > div::before {
   inset: 0;
-  border: 1px solid rgba(114, 231, 255, 0.14);
-  background: linear-gradient(0deg, rgba(5, 7, 17, 0.48), transparent 24%, transparent 76%, rgba(5, 7, 17, 0.36));
+  border-bottom: 1px solid rgba(226, 236, 248, 0.08);
+  background: linear-gradient(0deg, rgba(4, 7, 15, 0.44), transparent 24%, transparent 78%, rgba(4, 7, 15, 0.3));
 }
 
 .rexonance-weapon-grid figure > div::after {
@@ -732,10 +759,9 @@
   right: 0;
   left: 0;
   height: 1px;
-  background: linear-gradient(90deg, transparent, var(--rex-cyan), var(--rex-pink), transparent);
-  box-shadow: 0 0 10px rgba(114, 231, 255, 0.5);
-  opacity: 0.45;
-  animation: rexonanceWeaponScan 5.8s ease-in-out infinite;
+  background: linear-gradient(90deg, transparent, rgba(140, 214, 244, 0.56), rgba(232, 211, 163, 0.56), transparent);
+  opacity: 0.32;
+  animation: rexonanceWeaponScan 6.8s ease-in-out infinite;
 }
 
 .rexonance-weapon-grid img {
@@ -745,7 +771,7 @@
   min-height: 210px;
   aspect-ratio: 16 / 7;
   object-fit: contain;
-  filter: saturate(1.04) contrast(1.025);
+  filter: saturate(1.03) contrast(1.02);
 }
 
 .rexonance-weapon-grid figcaption {
@@ -754,25 +780,26 @@
   grid-template-columns: minmax(0, 1fr) auto;
   gap: 5px 16px;
   min-height: 74px;
-  padding: 14px 17px 16px;
-  border-top: 1px solid rgba(114, 231, 255, 0.12);
-  background: linear-gradient(100deg, rgba(114, 231, 255, 0.065), rgba(255, 115, 216, 0.045));
+  padding: 14px 18px 16px;
+  border-top: 1px solid rgba(226, 236, 248, 0.1);
+  background: linear-gradient(160deg, rgba(11, 19, 32, 0.86), rgba(4, 8, 15, 0.94));
 }
 
 .rexonance-weapon-grid figcaption small {
   grid-column: 1;
-  color: rgba(114, 231, 255, 0.78);
+  color: rgba(140, 214, 244, 0.84);
   font-size: 12px;
-  font-weight: 700;
-  letter-spacing: 0.16em;
+  font-weight: 600;
+  letter-spacing: 0.15em;
+  font-variant-numeric: tabular-nums lining-nums;
 }
 
 .rexonance-weapon-grid figcaption b {
   grid-column: 1;
   min-width: 0;
   overflow-wrap: anywhere;
-  color: rgba(248, 249, 255, 0.92);
-  font-size: 13px;
+  color: rgba(246, 249, 255, 0.94);
+  font-size: 13.5px;
   font-weight: 650;
   line-height: 1.45;
 }
@@ -781,13 +808,14 @@
   grid-column: 2;
   grid-row: 1 / 3;
   align-self: center;
-  color: rgba(233, 196, 123, 0.52);
+  color: rgba(232, 211, 163, 0.62);
   font-family: var(--font-display, serif);
-  font-size: 25px;
+  font-size: 24px;
   font-weight: 300;
+  font-variant-numeric: tabular-nums lining-nums;
 }
 
-/* Water-blue × pink spiral transition */
+/* Astral chronometer spiral gate transition */
 
 .rexonance-gate {
   position: fixed;
@@ -804,8 +832,8 @@
     max(20px, env(safe-area-inset-left));
   color: #fff;
   background:
-    radial-gradient(circle at center, rgba(17, 29, 58, 0.66), rgba(2, 3, 10, 0.96) 54%, #010107 82%),
-    #010107;
+    radial-gradient(circle at center, rgba(14, 24, 42, 0.64), rgba(2, 4, 10, 0.97) 56%, #010206 84%),
+    #010206;
   isolation: isolate;
   contain: layout paint style;
   pointer-events: all;
@@ -825,14 +853,14 @@
 
 .rexonance-gate::before {
   background:
-    repeating-conic-gradient(from 15deg at 50% 50%, transparent 0 12deg, rgba(114, 231, 255, 0.14) 14deg, transparent 18deg 34deg, rgba(255, 115, 216, 0.13) 36deg, transparent 40deg 54deg);
+    repeating-conic-gradient(from 15deg at 50% 50%, transparent 0 12deg, rgba(140, 214, 244, 0.13) 14deg, transparent 18deg 34deg, rgba(232, 211, 163, 0.12) 36deg, transparent 40deg 54deg);
   -webkit-mask-image: radial-gradient(circle, transparent 0 10%, #000 18% 63%, transparent 75%);
   mask-image: radial-gradient(circle, transparent 0 10%, #000 18% 63%, transparent 75%);
   animation: rexonanceGateVortex 0.92s cubic-bezier(0.12, 0.65, 0.18, 1) both;
 }
 
 .rexonance-gate::after {
-  background: radial-gradient(circle at center, rgba(255, 255, 255, 0.94) 0, rgba(165, 240, 255, 0.5) 4%, rgba(255, 122, 217, 0.2) 10%, transparent 31%);
+  background: radial-gradient(circle at center, rgba(255, 255, 255, 0.94) 0, rgba(188, 236, 255, 0.46) 4%, rgba(232, 211, 163, 0.22) 10%, transparent 31%);
   transform: scale(0.02);
   animation: rexonanceGateFlash 0.92s cubic-bezier(0.3, 0, 0.2, 1) both;
 }
@@ -860,22 +888,22 @@
   position: absolute;
   width: 1px;
   height: min(42vmax, 560px);
-  background: linear-gradient(180deg, transparent, rgba(255, 255, 255, 0.92) 52%, var(--star-color, #72e7ff));
-  box-shadow: 0 0 10px var(--star-color, #72e7ff);
+  background: linear-gradient(180deg, transparent, rgba(255, 255, 255, 0.92) 52%, var(--star-color, #8cd6f4));
+  box-shadow: 0 0 10px var(--star-color, #8cd6f4);
   opacity: 0;
   transform-origin: 50% 100%;
   will-change: transform, opacity;
   animation: rexonanceStarConverge 0.92s cubic-bezier(0.12, 0.72, 0.16, 1) both;
 }
 
-.rexonance-gate-stars i:nth-child(1) { --star-angle: 0deg; --star-color: #72e7ff; }
-.rexonance-gate-stars i:nth-child(2) { --star-angle: 45deg; --star-color: #ff73d8; }
-.rexonance-gate-stars i:nth-child(3) { --star-angle: 90deg; --star-color: #e9c47b; }
-.rexonance-gate-stars i:nth-child(4) { --star-angle: 135deg; --star-color: #72e7ff; }
-.rexonance-gate-stars i:nth-child(5) { --star-angle: 180deg; --star-color: #ff73d8; }
-.rexonance-gate-stars i:nth-child(6) { --star-angle: 225deg; --star-color: #e9c47b; }
-.rexonance-gate-stars i:nth-child(7) { --star-angle: 270deg; --star-color: #72e7ff; }
-.rexonance-gate-stars i:nth-child(8) { --star-angle: 315deg; --star-color: #ff73d8; }
+.rexonance-gate-stars i:nth-child(1) { --star-angle: 0deg; --star-color: #8cd6f4; }
+.rexonance-gate-stars i:nth-child(2) { --star-angle: 45deg; --star-color: #e8d3a3; }
+.rexonance-gate-stars i:nth-child(3) { --star-angle: 90deg; --star-color: #f4f7fb; }
+.rexonance-gate-stars i:nth-child(4) { --star-angle: 135deg; --star-color: #8cd6f4; }
+.rexonance-gate-stars i:nth-child(5) { --star-angle: 180deg; --star-color: #e8d3a3; }
+.rexonance-gate-stars i:nth-child(6) { --star-angle: 225deg; --star-color: #dfa0c8; }
+.rexonance-gate-stars i:nth-child(7) { --star-angle: 270deg; --star-color: #8cd6f4; }
+.rexonance-gate-stars i:nth-child(8) { --star-angle: 315deg; --star-color: #e8d3a3; }
 
 .rexonance-gate-prism {
   width: min(66vmin, 640px);
@@ -888,22 +916,22 @@
 .rexonance-gate-prism i {
   position: absolute;
   inset: 0;
-  border: 1px solid rgba(255, 255, 255, 0.42);
+  border: 1px solid rgba(244, 247, 251, 0.38);
   box-shadow:
-    0 0 28px rgba(114, 231, 255, 0.14),
-    inset 0 0 24px rgba(255, 115, 216, 0.09);
+    0 0 24px rgba(140, 214, 244, 0.12),
+    inset 0 0 20px rgba(232, 211, 163, 0.08);
   rotate: 45deg;
 }
 
 .rexonance-gate-prism i.is-two {
   inset: 19%;
-  border-color: rgba(233, 196, 123, 0.46);
+  border-color: rgba(232, 211, 163, 0.44);
   rotate: 0deg;
 }
 
 .rexonance-gate-prism i.is-three {
   inset: 35%;
-  border-color: rgba(255, 115, 216, 0.5);
+  border-color: rgba(140, 214, 244, 0.42);
   rotate: 45deg;
 }
 
@@ -919,14 +947,14 @@
 
 .rexonance-gate-horizon .is-cyan {
   right: 50%;
-  --horizon-color: #72e7ff;
+  --horizon-color: #8cd6f4;
   transform-origin: 100% 50%;
   animation: rexonanceHorizonCyan 0.92s cubic-bezier(0.13, 0.7, 0.16, 1) both;
 }
 
 .rexonance-gate-horizon .is-pink {
   left: 50%;
-  --horizon-color: #ff73d8;
+  --horizon-color: #e8d3a3;
   transform: scaleX(-1);
   transform-origin: 0 50%;
   animation: rexonanceHorizonPink 0.92s cubic-bezier(0.13, 0.7, 0.16, 1) both;
@@ -937,28 +965,28 @@
   width: min(124vmax, 1480px);
   aspect-ratio: 1;
   border-radius: 50%;
-  opacity: 0.62;
+  opacity: 0.56;
   -webkit-mask-image: radial-gradient(circle, transparent 0 15%, #000 22% 59%, transparent 70%);
   mask-image: radial-gradient(circle, transparent 0 15%, #000 22% 59%, transparent 70%);
   will-change: transform;
 }
 
 .rexonance-gate-spiral.is-cyan {
-  background: repeating-conic-gradient(from 4deg, transparent 0 18deg, rgba(106, 231, 255, 0.65) 20deg, transparent 23deg 42deg);
+  background: repeating-conic-gradient(from 4deg, transparent 0 18deg, rgba(140, 214, 244, 0.58) 20deg, transparent 23deg 42deg);
   animation: rexonanceSpiralCyan 0.92s cubic-bezier(0.11, 0.67, 0.12, 1) both;
 }
 
 .rexonance-gate-spiral.is-pink {
   width: min(104vmax, 1260px);
-  background: repeating-conic-gradient(from -12deg, transparent 0 20deg, rgba(255, 105, 213, 0.58) 22deg, transparent 26deg 48deg);
+  background: repeating-conic-gradient(from -12deg, transparent 0 20deg, rgba(232, 211, 163, 0.52) 22deg, transparent 26deg 48deg);
   animation: rexonanceSpiralPink 0.92s cubic-bezier(0.11, 0.67, 0.12, 1) both;
 }
 
 .rexonance-gate-orbit {
   position: absolute;
-  border: 1px solid rgba(255, 255, 255, 0.27);
+  border: 1px solid rgba(244, 247, 251, 0.24);
   border-radius: 50%;
-  box-shadow: 0 0 26px rgba(114, 231, 255, 0.12), inset 0 0 26px rgba(255, 115, 216, 0.08);
+  box-shadow: 0 0 24px rgba(140, 214, 244, 0.1), inset 0 0 24px rgba(232, 211, 163, 0.08);
 }
 
 .rexonance-gate-orbit::before,
@@ -968,12 +996,12 @@
   aspect-ratio: 1;
   border-radius: 50%;
   background: #fff;
-  box-shadow: 0 0 18px 4px var(--orbit-color, #72e7ff);
+  box-shadow: 0 0 16px 3px var(--orbit-color, #8cd6f4);
   content: "";
 }
 
 .rexonance-gate-orbit::before { top: 12%; left: 21%; }
-.rexonance-gate-orbit::after { right: 12%; bottom: 22%; --orbit-color: #ff73d8; }
+.rexonance-gate-orbit::after { right: 12%; bottom: 22%; --orbit-color: #e8d3a3; }
 
 .rexonance-gate-orbit.is-outer {
   width: min(74vmin, 720px);
@@ -985,7 +1013,7 @@
   width: min(47vmin, 450px);
   aspect-ratio: 1;
   border-style: dashed;
-  border-color: rgba(233, 196, 123, 0.38);
+  border-color: rgba(232, 211, 163, 0.38);
   animation: rexonanceOrbitInner 0.92s ease-out both;
 }
 
@@ -993,21 +1021,21 @@
   position: absolute;
   top: 50%;
   width: 54vw;
-  height: 2px;
+  height: 1.5px;
   background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.9), var(--rush-color));
-  box-shadow: 0 0 13px var(--rush-color);
+  box-shadow: 0 0 12px var(--rush-color);
   transform-origin: 100% 50%;
 }
 
 .rexonance-gate-rush.is-left {
   right: 54%;
-  --rush-color: #72e7ff;
+  --rush-color: #8cd6f4;
   animation: rexonanceRushLeft 0.92s ease-out both;
 }
 
 .rexonance-gate-rush.is-right {
   left: 54%;
-  --rush-color: #ff73d8;
+  --rush-color: #e8d3a3;
   transform-origin: 0 50%;
   animation: rexonanceRushRight 0.92s ease-out both;
 }
@@ -1018,14 +1046,14 @@
   width: min(22vmin, 184px);
   aspect-ratio: 1;
   place-items: center;
-  border: 1px solid rgba(255, 255, 255, 0.54);
+  border: 1px solid rgba(244, 247, 251, 0.52);
   rotate: 45deg;
-  background: linear-gradient(145deg, rgba(114, 231, 255, 0.17), rgba(255, 115, 216, 0.12));
+  background: linear-gradient(145deg, rgba(14, 24, 38, 0.86), rgba(5, 9, 18, 0.94));
   box-shadow:
-    0 0 0 7px rgba(2, 4, 12, 0.68),
-    0 0 0 8px rgba(233, 196, 123, 0.32),
-    0 0 46px rgba(114, 231, 255, 0.36),
-    inset 0 0 36px rgba(255, 115, 216, 0.17);
+    0 0 0 7px rgba(2, 4, 10, 0.72),
+    0 0 0 8px rgba(232, 211, 163, 0.34),
+    0 0 42px rgba(232, 211, 163, 0.28),
+    inset 0 0 32px rgba(140, 214, 244, 0.14);
   animation: rexonanceSigilArrival 0.92s cubic-bezier(0.16, 1, 0.3, 1) both;
 }
 
@@ -1034,24 +1062,24 @@
 .rexonance-gate-sigil > i {
   position: absolute;
   inset: 16%;
-  border: 1px solid rgba(114, 231, 255, 0.48);
+  border: 1px solid rgba(140, 214, 244, 0.42);
   content: "";
 }
 
 .rexonance-gate-sigil::after {
   inset: 30%;
-  border-color: rgba(255, 115, 216, 0.55);
+  border-color: rgba(232, 211, 163, 0.5);
 }
 
 .rexonance-gate-sigil > i {
   inset: -18%;
-  border-color: rgba(233, 196, 123, 0.3);
+  border-color: rgba(232, 211, 163, 0.28);
   border-style: dashed;
 }
 
 .rexonance-gate-sigil b {
   color: transparent;
-  background: linear-gradient(135deg, #fff, #72e7ff 38%, #ff73d8 68%, #e9c47b);
+  background: linear-gradient(135deg, #ffffff, #cfeaf7 44%, #ebd5a7);
   -webkit-background-clip: text;
   background-clip: text;
   font-family: var(--font-display, serif);
@@ -1074,13 +1102,13 @@
 .rexonance-gate-copy strong {
   margin: 0;
   color: transparent;
-  background: linear-gradient(90deg, #fff, #72e7ff 35%, #ff73d8 70%, #fff);
+  background: linear-gradient(90deg, #ffffff, #cfeaf7 42%, #ebd5a7 78%, #ffffff);
   -webkit-background-clip: text;
   background-clip: text;
   font-family: var(--font-display, serif);
   font-size: clamp(27px, 5vw, 58px);
   font-weight: 360;
-  letter-spacing: 0.15em;
+  letter-spacing: 0.16em;
   line-height: 1;
 }
 
@@ -1089,19 +1117,18 @@
 }
 
 @keyframes rexonanceCrownline {
-  0%, 100% { opacity: 0.48; transform: scaleX(0.64); }
-  48% { opacity: 1; transform: scaleX(1); }
-  62% { opacity: 0.74; transform: scaleX(0.86); }
+  0%, 100% { opacity: 0.44; transform: scaleX(0.72); }
+  50% { opacity: 0.92; transform: scaleX(1); }
 }
 
 @keyframes rexonancePortraitFloat {
   0%, 100% { transform: translate3d(0, 0, 0) scale(1.015); }
-  50% { transform: translate3d(0, -4px, 0) scale(1.032); }
+  50% { transform: translate3d(0, -3.5px, 0) scale(1.028); }
 }
 
 @keyframes rexonanceWeaponScan {
   0%, 16% { translate: 0 -30px; opacity: 0; }
-  34%, 64% { opacity: 0.46; }
+  34%, 64% { opacity: 0.36; }
   82%, 100% { translate: 0 210px; opacity: 0; }
 }
 
@@ -1237,8 +1264,8 @@
 
   .is-rexonance-dialog .form-pickup-stats > div,
   .is-rexonance-dialog .form-pickup-stats > div:nth-child(5n) {
-    border-right: 1px solid rgba(255, 255, 255, 0.065);
-    border-bottom: 1px solid rgba(255, 255, 255, 0.065);
+    border-right: 1px solid rgba(226, 236, 248, 0.08);
+    border-bottom: 1px solid rgba(226, 236, 248, 0.08);
   }
 
   .is-rexonance-dialog .form-pickup-stats > div:nth-child(2n) { border-right: 0; }
@@ -1255,7 +1282,7 @@
   .is-rexonance-pickup .form-pickup-card {
     grid-template-columns: 1fr;
     min-height: 0;
-    border-radius: 16px 38px 22px 16px;
+    border-radius: 20px;
   }
 
   .is-rexonance-pickup .form-pickup-visual {
@@ -1264,19 +1291,19 @@
   }
 
   .is-rexonance-pickup .form-pickup-visual::before {
-    background: linear-gradient(0deg, rgba(5, 7, 17, 0.9), transparent 42%);
+    background: linear-gradient(0deg, rgba(4, 8, 15, 0.92), transparent 42%);
   }
 
   .is-rexonance-pickup .form-pickup-visual::after {
     top: auto;
     bottom: 0;
     width: 100%;
-    height: 2px;
-    background: linear-gradient(90deg, transparent, var(--rex-cyan), #fff, var(--rex-pink), transparent);
+    height: 1px;
+    background: linear-gradient(90deg, transparent, rgba(140, 214, 244, 0.56), var(--rex-gold), transparent);
   }
 
   .is-rexonance-pickup .form-pickup-copy {
-    gap: 9px;
+    gap: 10px;
     padding: 28px 22px 84px;
   }
 
@@ -1286,7 +1313,7 @@
 
   .is-rexonance-pickup .form-pickup-copy q {
     padding-right: 118px;
-    font-size: 11px;
+    font-size: 12px;
   }
 
   .is-rexonance-pickup .form-pickup-plus.ios-slide-open {
@@ -1298,7 +1325,7 @@
   .form-pickup-dialog.is-rexonance-dialog {
     width: calc(100vw - 12px - env(safe-area-inset-left) - env(safe-area-inset-right));
     max-height: calc(100dvh - 12px - env(safe-area-inset-top) - env(safe-area-inset-bottom));
-    border-radius: 12px 30px 16px 12px;
+    border-radius: 20px;
   }
 
   .is-rexonance-dialog .form-pickup-panel {
@@ -1307,7 +1334,6 @@
       max(16px, env(safe-area-inset-right))
       max(32px, env(safe-area-inset-bottom))
       max(16px, env(safe-area-inset-left));
-    background-size: 48px 48px, 48px 48px, auto, auto, auto;
   }
 
   .is-rexonance-dialog .form-pickup-panel::before {
@@ -1332,16 +1358,16 @@
 
   .is-rexonance-dialog .form-pickup-heading > small {
     padding-right: 32px;
-    font-size: 8px;
+    font-size: 10.5px;
   }
 
   .is-rexonance-dialog .rider-call {
-    gap: 5px;
+    gap: 6px;
   }
 
   .is-rexonance-dialog .rider-call b {
-    padding: 6px 8px;
-    font-size: 7px;
+    padding: 6px 10px;
+    font-size: 10.5px;
   }
 
   .is-rexonance-dialog .form-pickup-layout {
@@ -1356,11 +1382,11 @@
   }
 
   .form-pickup-overview {
-    padding: 17px 15px;
+    padding: 18px 16px;
   }
 
   .form-pickup-overview > div p {
-    font-size: 12px;
+    font-size: 12.5px;
     line-height: 1.9;
   }
 
@@ -1411,7 +1437,7 @@
   .is-rexonance-dialog .form-pickup-stats > div:nth-child(2n),
   .is-rexonance-dialog .form-pickup-stats > div:nth-last-child(-n + 2) {
     border-right: 0;
-    border-bottom: 1px solid rgba(255, 255, 255, 0.065);
+    border-bottom: 1px solid rgba(226, 236, 248, 0.08);
   }
 
   .is-rexonance-dialog .form-pickup-stats > div:last-child {
@@ -1424,7 +1450,7 @@
   }
 
   .rexonance-weapon-grid figcaption {
-    padding: 12px 13px 14px;
+    padding: 12px 14px 14px;
   }
 }
 

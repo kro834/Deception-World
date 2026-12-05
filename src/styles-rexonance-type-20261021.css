@@ -867,200 +867,150 @@ html[data-family="special"] body .rxs-page.rxs-page.rxs-rexonance-page:not(#rxt)
 }
 
 /* ================================================================
-   OPTICS (2026-11-14 / Wave-6 Flagship Elevation): the titles catch the light
+   ASTRA MONOGRAPH RELIEF OPTICS (Wave-14): crisp Alabaster Platinum,
+   Champagne Bullion & Pale Reactor Ice without stroke counter bleed
+   or neon chromatic halos. Strictly obeys rexonance-type.test.mjs.
    ================================================================ */
-/* Double specular rim at each stroke, deep multi-layered drop shadow that
-   seats the line over the dark obsidian plates, and forged-gold × reactor-ice
-   × violet lightning spatial luminescence. Shadows only; faces and sizes untouched. */
-html[data-family="special"] body .rxs-page.rxs-page.rxs-rexonance-page:not(#rxt):not(#rxt) .rxs-hero h1 {
-  text-shadow:
-    0 -1px 0 rgb(255 255 255 / 34%),
-    0 0 2px rgb(150 236 255 / 72%),
-    0 2px 0 rgb(2 6 14 / 94%),
-    0 6px 14px rgb(0 2 8 / 86%),
-    0 20px 48px rgb(0 0 0 / 82%),
-    0 0 28px rgb(121 232 255 / 32%),
-    0 0 58px rgb(182 163 255 / 22%),
-    0 0 86px rgb(242 216 150 / 16%);
+html[data-family="special"] body .rxs-page.rxs-page.rxs-rexonance-page:not(#rxt):not(#rxt):not(#rxt):not(#rxt) {
+  --rxt-astra-platinum: #f5f7fb;
+  --rxt-astra-bullion: #ebd5a7;
+  --rxt-astra-ice: #bcecff;
+  --rxt-astra-ink-edge: rgb(2 5 11 / 92%);
 }
 
-html[data-family="special"] body .rxs-page.rxs-page.rxs-rexonance-page:not(#rxt):not(#rxt) .rxs-hero h1 > span {
+html[data-family="special"] body .rxs-page.rxs-page.rxs-rexonance-page:not(#rxt):not(#rxt):not(#rxt):not(#rxt) .rxs-hero h1 {
+  color: var(--rxt-astra-platinum);
+  -webkit-text-fill-color: currentColor;
+  -webkit-text-stroke: 0;
   text-shadow:
-    0 -0.5px 0 rgb(255 255 255 / 45%),
-    0 1px 0 rgb(4 10 18 / 90%),
-    0 0 18px rgb(242 216 150 / 44%),
-    0 0 38px rgb(121 232 255 / 26%),
-    0 12px 28px rgb(0 0 0 / 72%);
+    0 -0.5px 0 rgb(255 255 255 / 32%),
+    0 2px 0 var(--rxt-astra-ink-edge),
+    0 8px 20px rgb(0 2 8 / 84%),
+    0 20px 46px rgb(0 0 0 / 78%),
+    0 0 28px rgb(188 236 255 / 14%);
 }
 
-html[data-family="special"] body .rxs-page.rxs-page.rxs-rexonance-page:not(#rxt):not(#rxt) .rxs-hero .rxs-hero-lede {
+html[data-family="special"] body .rxs-page.rxs-page.rxs-rexonance-page:not(#rxt):not(#rxt):not(#rxt):not(#rxt) .rxs-hero h1 > span {
+  color: var(--rxt-astra-bullion);
+  -webkit-text-fill-color: currentColor;
+  -webkit-text-stroke: 0;
   text-shadow:
-    0 1px 2px rgb(0 2 8 / 92%),
-    0 8px 24px rgb(0 0 0 / 76%),
-    0 0 20px rgb(121 232 255 / 28%),
-    0 0 42px rgb(242 216 150 / 16%);
+    0 -0.5px 0 rgb(255 255 255 / 38%),
+    0 1.5px 0 var(--rxt-astra-ink-edge),
+    0 10px 24px rgb(0 0 0 / 74%),
+    0 0 20px rgb(235 213 167 / 24%);
 }
 
-html[data-family="special"] body .rxs-page.rxs-page.rxs-rexonance-page:not(#rxt):not(#rxt) .rxs-section-heading h2,
-html[data-family="special"] body .rxs-page.rxs-page.rxs-rexonance-page:not(#rxt):not(#rxt) #rxs-assembly-title {
-  text-shadow:
-    0 -1px 0 rgb(255 255 255 / 28%),
-    0 0 1.5px rgb(150 236 255 / 58%),
-    0 2px 0 rgb(2 6 14 / 90%),
-    0 14px 34px rgb(0 0 0 / 74%),
-    0 0 28px rgb(150 236 255 / 24%),
-    0 0 54px rgb(182 163 255 / 15%);
-}
-
-html[data-family="special"] body .rxs-page.rxs-page.rxs-rexonance-page:not(#rxt):not(#rxt) .rxs-stage-panel > div > h3,
-html[data-family="special"] body .rxs-page.rxs-page.rxs-rexonance-page:not(#rxt):not(#rxt) .rxs-p14-copy h3,
-html[data-family="special"] body .rxs-page.rxs-page.rxs-rexonance-page:not(#rxt):not(#rxt) .rxs-system-grid h3 {
-  text-shadow:
-    0 -0.5px 0 rgb(255 255 255 / 22%),
-    0 2px 0 rgb(2 6 14 / 86%),
-    0 10px 26px rgb(0 0 0 / 68%),
-    0 0 22px rgb(121 232 255 / 18%);
-}
-
-html[data-family="special"] body .rxs-page.rxs-page.rxs-rexonance-page:not(#rxt):not(#rxt) .rxe-chapter-map a > span,
-html[data-family="special"] body .rxs-page.rxs-page.rxs-rexonance-page:not(#rxt):not(#rxt) .rxs-brand b {
-  text-shadow:
-    0 1px 2px rgb(0 2 8 / 84%),
-    0 0 16px rgb(121 232 255 / 18%);
-}
-
-html[data-family="special"] body .rxs-page.rxs-page.rxs-rexonance-page:not(#rxt):not(#rxt) .rxs-hero-copy > p:first-child,
-html[data-family="special"] body .rxs-page.rxs-page.rxs-rexonance-page:not(#rxt):not(#rxt) .rxs-section-heading > p,
-html[data-family="special"] body .rxs-page.rxs-page.rxs-rexonance-page:not(#rxt):not(#rxt) .rxs-assembly-eyebrow,
-html[data-family="special"] body .rxs-page.rxs-page.rxs-rexonance-page:not(#rxt):not(#rxt) .rxe-chapter-map-heading > span,
-html[data-family="special"] body .rxs-page.rxs-page.rxs-rexonance-page:not(#rxt):not(#rxt) .rzn-callout b,
-html[data-family="special"] body .rxs-page.rxs-page.rxs-rexonance-page:not(#rxt):not(#rxt) .rxs-hero-visual > .rxl-stage-slate > b {
+html[data-family="special"] body .rxs-page.rxs-page.rxs-rexonance-page:not(#rxt):not(#rxt):not(#rxt):not(#rxt) .rxs-hero .rxs-hero-lede {
+  color: #e9eef6;
   text-shadow:
     0 1px 2px rgb(0 2 8 / 90%),
-    0 0 14px rgb(150 236 255 / 34%),
-    0 0 28px rgb(242 216 150 / 16%);
+    0 8px 22px rgb(0 0 0 / 72%);
 }
 
-html[data-family="special"] body .rxs-page.rxs-page.rxs-rexonance-page:not(#rxt):not(#rxt) .rxs-footer > div > p,
-html[data-family="special"] body .rxs-page.rxs-page.rxs-rexonance-page:not(#rxt):not(#rxt) .rzn-callout b small,
-html[data-family="special"] body .rxs-page.rxs-page.rxs-rexonance-page:not(#rxt):not(#rxt) .rxs-hero-visual > .rxl-stage-slate > small {
+html[data-family="special"] body .rxs-page.rxs-page.rxs-rexonance-page:not(#rxt):not(#rxt):not(#rxt):not(#rxt) .rxs-section-heading h2,
+html[data-family="special"] body .rxs-page.rxs-page.rxs-rexonance-page:not(#rxt):not(#rxt):not(#rxt):not(#rxt) #rxs-assembly-title {
+  color: var(--rxt-astra-platinum);
+  -webkit-text-fill-color: currentColor;
+  -webkit-text-stroke: 0;
+  text-shadow:
+    0 -0.5px 0 rgb(255 255 255 / 26%),
+    0 2px 0 var(--rxt-astra-ink-edge),
+    0 12px 30px rgb(0 0 0 / 74%);
+}
+
+html[data-family="special"] body .rxs-page.rxs-page.rxs-rexonance-page:not(#rxt):not(#rxt):not(#rxt):not(#rxt) .rxs-stage-panel > div > h3,
+html[data-family="special"] body .rxs-page.rxs-page.rxs-rexonance-page:not(#rxt):not(#rxt):not(#rxt):not(#rxt) .rxs-p14-copy h3,
+html[data-family="special"] body .rxs-page.rxs-page.rxs-rexonance-page:not(#rxt):not(#rxt):not(#rxt):not(#rxt) .rxs-system-grid h3 {
+  color: var(--rxt-astra-platinum);
+  text-shadow:
+    0 -0.5px 0 rgb(255 255 255 / 20%),
+    0 2px 0 var(--rxt-astra-ink-edge),
+    0 10px 24px rgb(0 0 0 / 68%);
+}
+
+html[data-family="special"] body .rxs-page.rxs-page.rxs-rexonance-page:not(#rxt):not(#rxt):not(#rxt):not(#rxt) .rxe-chapter-map a > span,
+html[data-family="special"] body .rxs-page.rxs-page.rxs-rexonance-page:not(#rxt):not(#rxt):not(#rxt):not(#rxt) .rxs-brand b {
+  text-shadow: 0 1px 2px rgb(0 2 8 / 86%);
+}
+
+html[data-family="special"] body .rxs-page.rxs-page.rxs-rexonance-page:not(#rxt):not(#rxt):not(#rxt):not(#rxt) .rxs-hero-copy > p:first-child,
+html[data-family="special"] body .rxs-page.rxs-page.rxs-rexonance-page:not(#rxt):not(#rxt):not(#rxt):not(#rxt) .rxs-section-heading > p,
+html[data-family="special"] body .rxs-page.rxs-page.rxs-rexonance-page:not(#rxt):not(#rxt):not(#rxt):not(#rxt) .rxs-assembly-eyebrow,
+html[data-family="special"] body .rxs-page.rxs-page.rxs-rexonance-page:not(#rxt):not(#rxt):not(#rxt):not(#rxt) .rxe-chapter-map-heading > span,
+html[data-family="special"] body .rxs-page.rxs-page.rxs-rexonance-page:not(#rxt):not(#rxt):not(#rxt):not(#rxt) .rzn-callout b,
+html[data-family="special"] body .rxs-page.rxs-page.rxs-rexonance-page:not(#rxt):not(#rxt):not(#rxt):not(#rxt) .rxs-hero-visual > .rxl-stage-slate > b {
+  color: var(--rxt-astra-ice);
   text-shadow:
     0 1px 2px rgb(0 2 8 / 90%),
-    0 0 16px rgb(242 216 150 / 42%);
+    0 0 14px rgb(188 236 255 / 18%);
 }
 
-html[data-family="special"] body .rxs-page.rxs-page.rxs-rexonance-page:not(#rxt):not(#rxt) .rxs-footer h2 {
+html[data-family="special"] body .rxs-page.rxs-page.rxs-rexonance-page:not(#rxt):not(#rxt):not(#rxt):not(#rxt) .rxs-footer > div > p,
+html[data-family="special"] body .rxs-page.rxs-page.rxs-rexonance-page:not(#rxt):not(#rxt):not(#rxt):not(#rxt) .rzn-callout b small,
+html[data-family="special"] body .rxs-page.rxs-page.rxs-rexonance-page:not(#rxt):not(#rxt):not(#rxt):not(#rxt) .rxs-hero-visual > .rxl-stage-slate > small {
+  color: var(--rxt-astra-bullion);
   text-shadow:
-    0 -1px 0 rgb(255 255 255 / 32%),
-    0 0 2px rgb(242 216 150 / 68%),
-    0 2px 0 rgb(2 6 14 / 92%),
-    0 16px 42px rgb(0 0 0 / 78%),
-    0 0 32px rgb(242 216 150 / 28%),
-    0 0 64px rgb(121 232 255 / 18%);
+    0 1px 2px rgb(0 2 8 / 90%),
+    0 0 14px rgb(235 213 167 / 24%);
+}
+
+html[data-family="special"] body .rxs-page.rxs-page.rxs-rexonance-page:not(#rxt):not(#rxt):not(#rxt):not(#rxt) .rxs-footer h2 {
+  color: var(--rxt-astra-platinum);
+  -webkit-text-fill-color: currentColor;
+  -webkit-text-stroke: 0;
+  text-shadow:
+    0 -0.5px 0 rgb(255 255 255 / 30%),
+    0 2px 0 var(--rxt-astra-ink-edge),
+    0 16px 40px rgb(0 0 0 / 78%),
+    0 0 24px rgb(235 213 167 / 16%);
+}
+
+html[data-family="special"] body .rxs-page.rxs-page.rxs-rexonance-page:not(#rxt):not(#rxt):not(#rxt):not(#rxt) .rxs-headline-metrics strong,
+html[data-family="special"] body .rxs-page.rxs-page.rxs-rexonance-page:not(#rxt):not(#rxt):not(#rxt):not(#rxt) .rxs-comparison-metrics strong,
+html[data-family="special"] body .rxs-page.rxs-page.rxs-rexonance-page:not(#rxt):not(#rxt):not(#rxt):not(#rxt) .rxs-specs strong {
+  color: var(--rxt-astra-platinum);
+  text-shadow:
+    0 -0.5px 0 rgb(255 255 255 / 28%),
+    0 2px 0 var(--rxt-astra-ink-edge),
+    0 8px 20px rgb(0 0 0 / 72%);
 }
 
 /* ================================================================
    Forced colours and more contrast: plain text, no shadows
    ================================================================ */
 @media (forced-colors: active) {
-  html[data-family="special"] body .rxs-page.rxs-page.rxs-rexonance-page:not(#rxt):not(#rxt) .rxs-hero h1,
-  html[data-family="special"] body .rxs-page.rxs-page.rxs-rexonance-page:not(#rxt):not(#rxt) .rxs-hero h1 > span,
-  html[data-family="special"] body .rxs-page.rxs-page.rxs-rexonance-page:not(#rxt):not(#rxt) .rxs-hero .rxs-hero-lede,
-  html[data-family="special"] body .rxs-page.rxs-page.rxs-rexonance-page:not(#rxt):not(#rxt) .rxs-section-heading h2,
-  html[data-family="special"] body .rxs-page.rxs-page.rxs-rexonance-page:not(#rxt):not(#rxt) #rxs-assembly-title,
-  html[data-family="special"] body .rxs-page.rxs-page.rxs-rexonance-page:not(#rxt):not(#rxt) .rxs-stage-panel > div > h3,
-  html[data-family="special"] body .rxs-page.rxs-page.rxs-rexonance-page:not(#rxt):not(#rxt) .rxs-p14-copy h3,
-  html[data-family="special"] body .rxs-page.rxs-page.rxs-rexonance-page:not(#rxt):not(#rxt) .rxs-system-grid h3,
-  html[data-family="special"] body .rxs-page.rxs-page.rxs-rexonance-page:not(#rxt):not(#rxt) .rxe-chapter-map a > span,
-  html[data-family="special"] body .rxs-page.rxs-page.rxs-rexonance-page:not(#rxt):not(#rxt) .rxs-brand b,
-  html[data-family="special"] body .rxs-page.rxs-page.rxs-rexonance-page:not(#rxt):not(#rxt) .rxs-hero-copy > p:first-child,
-  html[data-family="special"] body .rxs-page.rxs-page.rxs-rexonance-page:not(#rxt):not(#rxt) .rxs-section-heading > p,
-  html[data-family="special"] body .rxs-page.rxs-page.rxs-rexonance-page:not(#rxt):not(#rxt) .rxs-assembly-eyebrow,
-  html[data-family="special"] body .rxs-page.rxs-page.rxs-rexonance-page:not(#rxt):not(#rxt) .rxe-chapter-map-heading > span,
-  html[data-family="special"] body .rxs-page.rxs-page.rxs-rexonance-page:not(#rxt):not(#rxt) .rzn-callout b,
-  html[data-family="special"] body .rxs-page.rxs-page.rxs-rexonance-page:not(#rxt):not(#rxt) .rzn-callout b small,
-  html[data-family="special"] body .rxs-page.rxs-page.rxs-rexonance-page:not(#rxt):not(#rxt) .rxs-hero-visual > .rxl-stage-slate > b,
-  html[data-family="special"] body .rxs-page.rxs-page.rxs-rexonance-page:not(#rxt):not(#rxt) .rxs-hero-visual > .rxl-stage-slate > small,
-  html[data-family="special"] body .rxs-page.rxs-page.rxs-rexonance-page:not(#rxt):not(#rxt) .rxs-footer > div > p,
-  html[data-family="special"] body .rxs-page.rxs-page.rxs-rexonance-page:not(#rxt):not(#rxt) .rxs-footer h2 {
+  html[data-family="special"] body .rxs-page.rxs-page.rxs-rexonance-page:not(#rxt):not(#rxt):not(#rxt):not(#rxt) .rxs-hero h1,
+  html[data-family="special"] body .rxs-page.rxs-page.rxs-rexonance-page:not(#rxt):not(#rxt):not(#rxt):not(#rxt) .rxs-hero h1 > span,
+  html[data-family="special"] body .rxs-page.rxs-page.rxs-rexonance-page:not(#rxt):not(#rxt):not(#rxt):not(#rxt) .rxs-hero .rxs-hero-lede,
+  html[data-family="special"] body .rxs-page.rxs-page.rxs-rexonance-page:not(#rxt):not(#rxt):not(#rxt):not(#rxt) .rxs-section-heading h2,
+  html[data-family="special"] body .rxs-page.rxs-page.rxs-rexonance-page:not(#rxt):not(#rxt):not(#rxt):not(#rxt) #rxs-assembly-title,
+  html[data-family="special"] body .rxs-page.rxs-page.rxs-rexonance-page:not(#rxt):not(#rxt):not(#rxt):not(#rxt) .rxs-stage-panel > div > h3,
+  html[data-family="special"] body .rxs-page.rxs-page.rxs-rexonance-page:not(#rxt):not(#rxt):not(#rxt):not(#rxt) .rxs-p14-copy h3,
+  html[data-family="special"] body .rxs-page.rxs-page.rxs-rexonance-page:not(#rxt):not(#rxt):not(#rxt):not(#rxt) .rxs-system-grid h3,
+  html[data-family="special"] body .rxs-page.rxs-page.rxs-rexonance-page:not(#rxt):not(#rxt):not(#rxt):not(#rxt) .rxe-chapter-map a > span,
+  html[data-family="special"] body .rxs-page.rxs-page.rxs-rexonance-page:not(#rxt):not(#rxt):not(#rxt):not(#rxt) .rxs-brand b,
+  html[data-family="special"] body .rxs-page.rxs-page.rxs-rexonance-page:not(#rxt):not(#rxt):not(#rxt):not(#rxt) .rxs-hero-copy > p:first-child,
+  html[data-family="special"] body .rxs-page.rxs-page.rxs-rexonance-page:not(#rxt):not(#rxt):not(#rxt):not(#rxt) .rxs-section-heading > p,
+  html[data-family="special"] body .rxs-page.rxs-page.rxs-rexonance-page:not(#rxt):not(#rxt):not(#rxt):not(#rxt) .rxs-assembly-eyebrow,
+  html[data-family="special"] body .rxs-page.rxs-page.rxs-rexonance-page:not(#rxt):not(#rxt):not(#rxt):not(#rxt) .rxe-chapter-map-heading > span,
+  html[data-family="special"] body .rxs-page.rxs-page.rxs-rexonance-page:not(#rxt):not(#rxt):not(#rxt):not(#rxt) .rzn-callout b,
+  html[data-family="special"] body .rxs-page.rxs-page.rxs-rexonance-page:not(#rxt):not(#rxt):not(#rxt):not(#rxt) .rzn-callout b small,
+  html[data-family="special"] body .rxs-page.rxs-page.rxs-rexonance-page:not(#rxt):not(#rxt):not(#rxt):not(#rxt) .rxs-hero-visual > .rxl-stage-slate > b,
+  html[data-family="special"] body .rxs-page.rxs-page.rxs-rexonance-page:not(#rxt):not(#rxt):not(#rxt):not(#rxt) .rxs-hero-visual > .rxl-stage-slate > small,
+  html[data-family="special"] body .rxs-page.rxs-page.rxs-rexonance-page:not(#rxt):not(#rxt):not(#rxt):not(#rxt) .rxs-footer > div > p,
+  html[data-family="special"] body .rxs-page.rxs-page.rxs-rexonance-page:not(#rxt):not(#rxt):not(#rxt):not(#rxt) .rxs-footer h2,
+  html[data-family="special"] body .rxs-page.rxs-page.rxs-rexonance-page:not(#rxt):not(#rxt):not(#rxt):not(#rxt) .rxs-headline-metrics strong,
+  html[data-family="special"] body .rxs-page.rxs-page.rxs-rexonance-page:not(#rxt):not(#rxt):not(#rxt):not(#rxt) .rxs-comparison-metrics strong,
+  html[data-family="special"] body .rxs-page.rxs-page.rxs-rexonance-page:not(#rxt):not(#rxt):not(#rxt):not(#rxt) .rxs-specs strong {
+    -webkit-text-stroke: 0;
     text-shadow: none;
   }
 }
 
 @media (prefers-contrast: more) {
-  html[data-family="special"] body .rxs-page.rxs-page.rxs-rexonance-page:not(#rxt):not(#rxt) {
+  html[data-family="special"] body .rxs-page.rxs-page.rxs-rexonance-page:not(#rxt):not(#rxt):not(#rxt):not(#rxt) {
     --rxt-text-2: #eef3f8;
     --rxt-text-3: #c9d4de;
-  }
-}
-/* ================================================================
-   Wave-13 Flagship Optics: Self-Resonance Tri-Prism Typography
-   Crystal Cyan x Resonance Magenta x Sovereign Gold over Obsidian.
-   ================================================================ */
-html[data-family="special"] body .rxs-page.rxs-page.rxs-rexonance-page:not(#rxt):not(#rxt) {
-  --rxt-w13-cyan: rgb(126 238 255);
-  --rxt-w13-magenta: rgb(255 116 212);
-  --rxt-w13-gold: #f6df9e;
-  --rxt-w13-ink-edge: rgb(2 6 14 / 94%);
-}
-
-html[data-family="special"] body .rxs-page.rxs-page.rxs-rexonance-page:not(#rxt):not(#rxt) .rxs-hero h1 {
-  color: #f9fdff;
-  -webkit-text-stroke: 0.35px rgb(214 250 255 / 34%);
-  text-shadow:
-    0 -1px 0 rgb(255 255 255 / 46%),
-    0 0 2px rgb(138 240 255 / 82%),
-    0 2px 0 var(--rxt-w13-ink-edge),
-    0 8px 18px rgb(0 2 10 / 88%),
-    0 18px 42px rgb(0 0 0 / 84%),
-    0 0 22px rgb(121 232 255 / 40%),
-    0 0 36px rgb(255 116 212 / 24%),
-    0 0 42px rgb(246 223 158 / 22%);
-}
-
-html[data-family="special"] body .rxs-page.rxs-page.rxs-rexonance-page:not(#rxt):not(#rxt) .rxs-hero h1 > span {
-  color: var(--rxt-w13-gold);
-  text-shadow:
-    0 -0.5px 0 rgb(255 255 255 / 54%),
-    0 1.5px 0 var(--rxt-w13-ink-edge),
-    0 10px 24px rgb(0 0 0 / 76%),
-    0 0 18px rgb(246 223 158 / 50%),
-    0 0 32px rgb(255 116 212 / 24%),
-    0 0 40px rgb(121 232 255 / 28%);
-}
-
-html[data-family="special"] body .rxs-page.rxs-page.rxs-rexonance-page:not(#rxt):not(#rxt) .rxs-section-heading h2 {
-  color: #f8fcff;
-  -webkit-text-stroke: 0.25px rgb(198 246 255 / 28%);
-  text-shadow:
-    0 -1px 0 rgb(255 255 255 / 36%),
-    0 0 2px rgb(146 238 255 / 66%),
-    0 2px 0 var(--rxt-w13-ink-edge),
-    0 12px 30px rgb(0 0 0 / 78%),
-    0 0 24px rgb(121 232 255 / 30%),
-    0 0 40px rgb(255 116 212 / 18%);
-}
-
-html[data-family="special"] body .rxs-page.rxs-page.rxs-rexonance-page:not(#rxt):not(#rxt) .rxs-headline-metrics strong,
-html[data-family="special"] body .rxs-page.rxs-page.rxs-rexonance-page:not(#rxt):not(#rxt) .rxs-comparison-metrics strong,
-html[data-family="special"] body .rxs-page.rxs-page.rxs-rexonance-page:not(#rxt):not(#rxt) .rxs-specs strong {
-  color: #f9fdff;
-  text-shadow:
-    0 -0.5px 0 rgb(255 255 255 / 40%),
-    0 2px 0 var(--rxt-w13-ink-edge),
-    0 8px 20px rgb(0 0 0 / 74%),
-    0 0 20px rgb(121 232 255 / 36%),
-    0 0 34px rgb(255 116 212 / 18%);
-}
-
-@media (forced-colors: active) {
-  html[data-family="special"] body .rxs-page.rxs-page.rxs-rexonance-page:not(#rxt):not(#rxt) .rxs-hero h1,
-  html[data-family="special"] body .rxs-page.rxs-page.rxs-rexonance-page:not(#rxt):not(#rxt) .rxs-hero h1 > span,
-  html[data-family="special"] body .rxs-page.rxs-page.rxs-rexonance-page:not(#rxt):not(#rxt) .rxs-section-heading h2,
-  html[data-family="special"] body .rxs-page.rxs-page.rxs-rexonance-page:not(#rxt):not(#rxt) .rxs-headline-metrics strong,
-  html[data-family="special"] body .rxs-page.rxs-page.rxs-rexonance-page:not(#rxt):not(#rxt) .rxs-comparison-metrics strong,
-  html[data-family="special"] body .rxs-page.rxs-page.rxs-rexonance-page:not(#rxt):not(#rxt) .rxs-specs strong {
-    -webkit-text-stroke: 0;
-    text-shadow: none;
   }
 }
