@@ -3,14 +3,14 @@
 // (design/illusionculum-saga-20261023/sam-masks/) — do not edit by hand.
 // Figure coordinates are delivery px of the 693 x 1040 figure (the owner's
 // whole 1024 x 1536 cutout frame).
-// 9 files, 1384498 bytes (standard.webp 189526, more.webp 165170, ultra.webp 168344, ultra-more.webp 180062, undersuit.webp 45110, gold.webp 158876, plates.webp 291734, driver-standin.webp 29826, guide.webp 155850).
+// 9 files, 1423360 bytes (standard.webp 189526, more.webp 165170, ultra.webp 168344, ultra-more.webp 180062, undersuit-cosmic-20261205.webp 83972, gold.webp 158876, plates.webp 291734, driver-standin.webp 29826, guide.webp 155850).
 
 export const ILLUSIONCULUM_SUIT_SIZE = { width: 693, height: 1040 } as const;
 
 /** The finished standard figure (the scene's art; the fallback). */
 export const ILLUSIONCULUM_SUIT_FIGURE = "/illusionculum-suit-20261023/standard.webp";
 /** Rexonance's bodysuit (the same wearer), in this frame. */
-export const ILLUSIONCULUM_SUIT_UNDERSUIT = "/illusionculum-suit-20261023/undersuit.webp";
+export const ILLUSIONCULUM_SUIT_UNDERSUIT = "/illusionculum-suit-20261023/undersuit-cosmic-20261205.webp";
 /** The エクスサーガドライバー whole: the loading stand-in. */
 export const ILLUSIONCULUM_SUIT_DRIVER_STANDIN = "/illusionculum-suit-20261023/driver-standin.webp";
 /** The other forms, in the same frame, pixel for pixel over the standard one. */
@@ -732,7 +732,7 @@ export const ILLUSIONCULUM_SUIT_ASSETS = [
   "/illusionculum-suit-20261023/more.webp",
   "/illusionculum-suit-20261023/ultra.webp",
   "/illusionculum-suit-20261023/ultra-more.webp",
-  "/illusionculum-suit-20261023/undersuit.webp",
+  "/illusionculum-suit-20261023/undersuit-cosmic-20261205.webp",
   "/illusionculum-suit-20261023/gold.webp",
   "/illusionculum-suit-20261023/plates.webp",
   "/illusionculum-suit-20261023/driver-standin.webp",

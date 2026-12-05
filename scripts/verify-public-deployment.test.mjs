@@ -1,4 +1,5 @@
 import { NANITE_FORGE_DELIVERIES } from "../src/lib/nanite-surface-assets.js";
+import { SHARED_UNDERSUIT_DELIVERIES } from "./shared-undersuit-deliveries.mjs";
 import { TELOBOROS_DELIVERIES } from "./teloboros-deliveries.mjs";
 import assert from "node:assert/strict";
 import { createHash } from "node:crypto";
@@ -715,6 +716,7 @@ test("new release identity requires shared gallery readiness and preserves artwo
   runInNewContext(source, {
     NANITE_FORGE_DELIVERIES,
     TELOBOROS_DELIVERIES,
+    SHARED_UNDERSUIT_DELIVERIES,
     process: { env: { PUBLIC_RELEASE_SHA: SHA } },
     createHash,
     execFileSync: () => {
@@ -743,7 +745,7 @@ test("new release identity requires shared gallery readiness and preserves artwo
     console: { log() {} },
   });
   assert.equal(written.sharedGallery, true);
-  for (const path of [...NANITE_FORGE_DELIVERIES, ...TELOBOROS_DELIVERIES])
+  for (const path of [...NANITE_FORGE_DELIVERIES, ...TELOBOROS_DELIVERIES, ...SHARED_UNDERSUIT_DELIVERIES])
     assert.ok(
       written.assets.some((asset) => asset.path === path),
       path,

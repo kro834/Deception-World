@@ -22,7 +22,7 @@
 // composited so its soles and reactor socket meet S-Quasar's soles and chest
 // core. The driver (the belt and its galaxy display) is cut by its own outline
 // and is on the body from the first frame (driver-standin.webp).
-import { mkdirSync, readdirSync, rmSync, writeFileSync } from "node:fs";
+import { mkdirSync, writeFileSync } from "node:fs";
 import { createRequire } from "node:module";
 import { join } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
@@ -325,7 +325,6 @@ const toDelivery = (raw) =>
     .toBuffer();
 
 mkdirSync(OUT_DIR, { recursive: true });
-for (const file of readdirSync(OUT_DIR)) rmSync(join(OUT_DIR, file));
 const files = [];
 async function writeWebp(name, raw, width, height, options = {}) {
   const result = await sharp(raw, { raw: { width, height, channels: 4 } })
@@ -343,6 +342,7 @@ const ULTRA = await writeWebp("ultra.webp", await toDelivery(ultraArt), FIG_W, F
 
 // The undersuit: Rexonance's (the same wearer), its soles on S-Quasar's soles
 // and its reactor socket on the quasar core.
+const UNDERSUIT_NAME = REXONANCE_SUIT_UNDERSUIT.split("/").at(-1);
 const UNDERSUIT_SOURCE = join(ROOT, "public", REXONANCE_SUIT_UNDERSUIT.slice(1));
 const under = await sharp(UNDERSUIT_SOURCE).ensureAlpha().raw().toBuffer({ resolveWithObject: true });
 let underSole = 0;
@@ -381,7 +381,7 @@ const undersuitRaw = Buffer.alloc(FIG_W * FIG_H * 4);
     }
   }
 }
-const UNDERSUIT = await writeWebp("undersuit.webp", undersuitRaw, FIG_W, FIG_H, { quality: 84, alphaQuality: 100 });
+const UNDERSUIT = await writeWebp(UNDERSUIT_NAME, undersuitRaw, FIG_W, FIG_H, { quality: 84, alphaQuality: 100 });
 
 // --- The plates: one atlas of their art, their micro-tiles -------------------
 const MARGIN = 2;
@@ -512,7 +512,7 @@ export const TELOBOROS_RX_SIZE = { width: ${FIG_W}, height: ${FIG_H} } as const;
 /** The finished マックス (the scene's art). */
 export const TELOBOROS_RX_FIGURE = "${FIGURE}?v=20261205";
 /** Rexonance's bare bodysuit (the same wearer), in this frame. */
-export const TELOBOROS_RX_UNDERSUIT = "${UNDERSUIT}?v=20261205";
+export const TELOBOROS_RX_UNDERSUIT = "${UNDERSUIT}";
 /** The driver whole, its lights separated: worn from the first frame. */
 export const TELOBOROS_RX_DRIVER_STANDIN = "${DRIVER_STANDIN}?v=20261205";
 /** The chain's form after マックス, in the same frame, pixel for pixel over it. */

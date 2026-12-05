@@ -2,14 +2,14 @@
 // design/meta-unitas-saga-20261023/cutouts/middle.webp — do not edit by hand.
 // Figure coordinates are delivery pixels of the 693 x 1040 figure (the
 // owner's whole 1024 x 1536 cutout frame: src/lib/far-from-stage.ts).
-// 7 files, 997974 bytes (figure.webp 167074, ultra.webp 183566, undersuit.webp 48044, plates.webp 239808, gold.webp 167646, driver-standin.webp 27658, guide.webp 164178).
+// 7 files, 1033326 bytes (figure.webp 167074, ultra.webp 183566, undersuit-cosmic-20261205.webp 83396, plates.webp 239808, gold.webp 167646, driver-standin.webp 27658, guide.webp 164178).
 
 export const META_UNITAS_RX_SIZE = { width: 693, height: 1040 } as const;
 
 /** The finished ミドル figure (the scene's art; the fallback). */
 export const META_UNITAS_RX_FIGURE = "/meta-unitas-rx-suit-20261023/figure.webp";
 /** Rexonance's bare bodysuit (the same wearer), in this frame. */
-export const META_UNITAS_RX_UNDERSUIT = "/meta-unitas-rx-suit-20261023/undersuit.webp";
+export const META_UNITAS_RX_UNDERSUIT = "/meta-unitas-rx-suit-20261023/undersuit-cosmic-20261205.webp";
 /** The エクスサーガドライバー whole, its lights separated: the loading stand-in. */
 export const META_UNITAS_RX_DRIVER_STANDIN = "/meta-unitas-rx-suit-20261023/driver-standin.webp";
 /** The forms after ミドル, in the same frame, pixel for pixel over it. */
@@ -718,10 +718,10 @@ export const META_UNITAS_RX_MARKS = {
 
 /** Where Rexonance's undersuit stands in this frame (figure px). */
 export const META_UNITAS_RX_UNDERSUIT_PLACE = {
-  left: 76,
-  top: 42,
-  width: 545,
-  height: 992,
+  left: 72,
+  top: 39,
+  width: 552,
+  height: 1005,
 } as const;
 
 /** Every file the suit-up paints, in the order it fetches them. */

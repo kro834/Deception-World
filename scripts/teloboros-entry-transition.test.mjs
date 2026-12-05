@@ -130,7 +130,9 @@ test("the entry renderer, its engine and stylesheet are loaded on demand and war
   assert.match(style, /from "@\/styles-teloboros-entry\.css\?url"/);
   assert.match(sequence, /import\("@\/lib\/teloboros-rx-engine"\)/);
   assert.match(sequence, /mountTeloborosRxEngine\(host, \(\) => shown, window, \{ entry: true \}\)/);
-  for (const source of TELOBOROS_ENTRY_SOURCES) assert.match(source, /^\/teloboros-rx-suit-20261203\/[^?]+\?v=20261205$/);
+  const [undersuit, ...armour] = TELOBOROS_ENTRY_SOURCES;
+  assert.equal(undersuit, "/teloboros-rx-suit-20261203/undersuit-cosmic-20261205.webp");
+  for (const source of armour) assert.match(source, /^\/teloboros-rx-suit-20261203\/[^?]+\?v=20261205$/);
 });
 
 // Owner (2026-12-04): 「読み込み画面もFableを使って、今までにないデザインとアニメーションにして」.

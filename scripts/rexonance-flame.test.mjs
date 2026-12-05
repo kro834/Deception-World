@@ -875,7 +875,9 @@ test("under the soles the fire fades on an analytic floor line, never in the fie
   // any backing below the floor line: no column under the soles crosses
   // separate lit slivers (12–20% of them did), and nothing hangs below.
   const backingPixel = FIRE_RECT.height / NANITE_FIRE_BACKING.touchHeight;
-  const sole = Math.round(FIELD_BODY.y + 0.99 * FIELD_BODY.height) * FIELD_W;
+  // Probe the toe pads of the actual artwork, just above their lowest row.
+  const bottom = Math.floor(undersuitAlpha.findLastIndex((a) => a > 96) / FIELD_W);
+  const sole = (bottom - 1) * FIELD_W;
   for (const phase of [0.06, 0.1, 0.13, NANITE_FIRE_PHASES.cover + 0.005]) {
     let columns = 0;
     let slivered = 0;

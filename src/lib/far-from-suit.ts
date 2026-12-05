@@ -2,14 +2,14 @@
 // design/far-from-suit-20261022/middle.webp — do not edit by hand.
 // Figure coordinates are delivery pixels of the 693 x 1040 figure (the
 // owner's whole 1024 x 1536 cutout frame: src/lib/far-from-stage.ts).
-// 9 files, 1318824 bytes (figure.webp 183750, high.webp 166708, xhigh.webp 166596, max.webp 177604, undersuit.webp 45434, plates.webp 269984, gold.webp 146628, driver-standin.webp 26268, guide.webp 135852).
+// 9 files, 1357014 bytes (figure.webp 183750, high.webp 166708, xhigh.webp 166596, max.webp 177604, undersuit-cosmic-20261205.webp 83624, plates.webp 269984, gold.webp 146628, driver-standin.webp 26268, guide.webp 135852).
 
 export const FAR_FROM_SUIT_SIZE = { width: 693, height: 1040 } as const;
 
 /** The finished ミドル figure (the scene's art; the fallback). */
 export const FAR_FROM_SUIT_FIGURE = "/far-from-suit-20261023/figure.webp";
 /** Rexonance's bare bodysuit (the same wearer), in this frame. */
-export const FAR_FROM_SUIT_UNDERSUIT = "/far-from-suit-20261023/undersuit.webp";
+export const FAR_FROM_SUIT_UNDERSUIT = "/far-from-suit-20261023/undersuit-cosmic-20261205.webp";
 /** The エクスサーガドライバー whole, its lights separated: the loading stand-in. */
 export const FAR_FROM_SUIT_DRIVER_STANDIN = "/far-from-suit-20261023/driver-standin.webp";
 /** The forms after ミドル, in the same frame, pixel for pixel over it. */
@@ -993,10 +993,10 @@ export const FAR_FROM_SUIT_MARKS = {
 
 /** Where Rexonance's undersuit stands in this frame (figure px). */
 export const FAR_FROM_SUIT_UNDERSUIT_PLACE = {
-  left: 73,
-  top: 9,
-  width: 550,
-  height: 1002,
+  left: 69,
+  top: 5,
+  width: 558,
+  height: 1015,
 } as const;
 
 /** Every file the suit-up paints, in the order it fetches them. */

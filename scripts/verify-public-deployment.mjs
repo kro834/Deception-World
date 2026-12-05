@@ -1,4 +1,5 @@
 import { NANITE_FORGE_DELIVERIES } from "../src/lib/nanite-surface-assets.js";
+import { SHARED_UNDERSUIT_DELIVERIES } from "./shared-undersuit-deliveries.mjs";
 import { TELOBOROS_DELIVERIES } from "./teloboros-deliveries.mjs";
 import { pathToFileURL } from "node:url";
 import { createHash } from "node:crypto";
@@ -343,6 +344,7 @@ export async function verifyPublicDeployment({
         if (
           (!NANITE_FORGE_DELIVERIES.includes(asset.path) &&
             !TELOBOROS_DELIVERIES.includes(asset.path) &&
+            !SHARED_UNDERSUIT_DELIVERIES.includes(asset.path) &&
             asset.path !== "/far-from-fire-20261118/plumes.webp" &&
             asset.path !== "/far-from-exhibit-20261119/forms.webp" &&
             asset.path !== "/far-from-exhibit-20261119/core.webp" &&

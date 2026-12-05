@@ -29,18 +29,12 @@
 // raw gunmetal channel over the trims' soft mask), ships in gold.webp at
 // the same atlas places as the art, and its gold cells (4 px squares the
 // trims touch) in rexonance-suit-gold.ts, for the nanite engine to form.
-// 2026-10-21: the bare undersuit is no longer painted here; it is a lit
-// relief (scripts/blender/rexonance_undersuit.py, packed by
-// scripts/build-rexonance-undersuit.mjs) over this build's body polygon,
-// whose delivery-size raster this build writes to design/rexonance-suit/
-// as the registration contract. This build keeps that file and registers it.
+// The owner's cosmic undersuit is registered against the delivered armour.
+import { UNDERSUIT_FILE, renderUndersuit } from "./build-rexonance-undersuit.mjs";
 import {
-  copyFileSync,
   existsSync,
   mkdirSync,
   readFileSync,
-  readdirSync,
-  rmSync,
   statSync,
   writeFileSync,
 } from "node:fs";
@@ -56,9 +50,6 @@ const VERSION = "20261010";
 // the owner's figure without its ornaments; 2026-10-23: cut by SAM's masks;
 // each time a new folder, so a cached atlas never meets the new module).
 const ASSET_VERSION = "20261023";
-// The folder before it: the undersuit (Blender's, packed by its own script)
-// carries over from it unchanged.
-const PREVIOUS_ASSETS = "20261016";
 const BASE_SOURCE = fileURLToPath(
   new URL("../design/rexonance-suit/rexonance-base-20261016.jpg", import.meta.url),
 );
@@ -69,9 +60,6 @@ const OUT_DIR = fileURLToPath(
   new URL(`../public/rexonance-suit-${ASSET_VERSION}/`, import.meta.url),
 );
 const PUBLIC_PATH = `/rexonance-suit-${ASSET_VERSION}`;
-// The bodysuit, rendered and packed by its own scripts (see the header);
-// versioned on its own so a cached mannequin never meets the new module.
-const UNDERSUIT_FILE = "undersuit-20261112.webp";
 const MASK_FILE = fileURLToPath(
   new URL("../design/rexonance-suit/rexonance-undersuit-mask-20261016.png", import.meta.url),
 );
@@ -1688,14 +1676,6 @@ for (let i = 0; i < N; i += 1) {
 
 // --- Outputs ------------------------------------------------------------------
 mkdirSync(OUT_DIR, { recursive: true });
-for (const file of readdirSync(OUT_DIR)) if (file !== UNDERSUIT_FILE) rmSync(join(OUT_DIR, file));
-if (!existsSync(`${OUT_DIR}${UNDERSUIT_FILE}`))
-  copyFileSync(
-    fileURLToPath(
-      new URL(`../public/rexonance-suit-${PREVIOUS_ASSETS}/${UNDERSUIT_FILE}`, import.meta.url),
-    ),
-    `${OUT_DIR}${UNDERSUIT_FILE}`,
-  );
 const files = [];
 async function writeWebp(name, raw, width, height, options = {}) {
   const path = `${OUT_DIR}${name}`;
@@ -1710,15 +1690,9 @@ async function writeWebp(name, raw, width, height, options = {}) {
 const figureRaw = await toDelivery(rgba(alpha));
 const FIGURE = await writeWebp("figure.webp", figureRaw, FIG_W, FIG_H, { quality: 68 });
 
-// The bodysuit (owner, 2026-10-21: the bare undersuit, its face above all,
-// looked like a cheap AI cut-out) is no longer painted here. It is a lit
-// relief rendered by scripts/blender/rexonance_undersuit.py and packed by
-// scripts/build-rexonance-undersuit.mjs into UNDERSUIT_FILE, which this
-// build keeps in place and registers. Both clip to this build's body
-// polygon (the undersuit's, UNDERSUIT_BODY: BODY with smooth feet and
-// hands, its corners rounded), written
-// at delivery size as the registration contract: the plates, the driver, the
-// flame mask and the nanite targets seat on it.
+writeFileSync(join(OUT_DIR, UNDERSUIT_FILE), await renderUndersuit());
+
+// Keep the historical relief mask reproducible for its Blender source.
 const bodyMask = await rasterise([UNDERSUIT_BODY], 0, 0.35);
 {
   const round = await rasterise([UNDERSUIT_ROUND], 0, 0.35);

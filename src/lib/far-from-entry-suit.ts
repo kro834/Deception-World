@@ -14,9 +14,9 @@ export const FAR_FROM_ENTRY_FIGURE = "/far-from-entry-20261022/figure.webp";
 export const FAR_FROM_ENTRY_LIGHTS = "/far-from-entry-20261022/lights.webp";
 
 /** The Rexonance undersuit (the same wearer, src/lib/rexonance-suit.ts
- * REXONANCE_SUIT_UNDERSUIT, 571 x 1040) registered in this figure, crown to
+ * REXONANCE_SUIT_UNDERSUIT, 571 x 1040) registered in this figure, chest to
  * soles on its axis: where it is drawn, scanned and burnt. */
-export const FAR_FROM_ENTRY_UNDER = { x: 67.3, y: -7.2, w: 561.3, h: 1022.4 } as const;
+export const FAR_FROM_ENTRY_UNDER = { x: 63.4, y: -10.3, w: 569.1, h: 1036.5 } as const;
 
 export type FarFromEntryGroup = "bits" | "helm" | "chest" | "shoulders" | "waist" | "arms" | "legs" | "tail" | "ribbon";
 /** One plate of the armour: its box in the figure, its cell in the atlas

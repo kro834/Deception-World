@@ -9,7 +9,7 @@ import { isPublicDocumentRequest } from "../server/lib/public-document-cache.ts"
 import { placeLabel } from "../src/components/search/search-ui-helpers.ts";
 import { TELOBOROS_NAMES } from "../src/components/teloboros-saga/teloboros-record.ts";
 import { TELOBOROS_FORMS } from "../src/lib/teloboros-artwork.ts";
-import { TELOBOROS_RX_ASSETS } from "../src/lib/teloboros-rx-suit.ts";
+import { TELOBOROS_RX_ASSETS, TELOBOROS_RX_UNDERSUIT } from "../src/lib/teloboros-rx-suit.ts";
 import { TELOBOROS_SKIN_FIELD } from "../src/lib/teloboros-suit-skin.ts";
 import { SITE_PAGE_ENTRIES as SITE_PAGES } from "../src/lib/site-page-registry.ts";
 
@@ -67,7 +67,7 @@ test("現在の特設とページ内章はテロボロス自身のレジスト�
 
 test("最初の装着フレームとマックスだけを入場前に読み込み、メニューは軽い原画を使う", async () => {
   assert.deepEqual(TELOBOROS_SAGA_ENTER_ASSETS, [
-    "/teloboros-rx-suit-20261203/undersuit.webp?v=20261205", "/teloboros-rx-suit-20261203/driver-standin.webp?v=20261205",
+    TELOBOROS_RX_UNDERSUIT, "/teloboros-rx-suit-20261203/driver-standin.webp?v=20261205",
     "/teloboros-saga/max-portrait.webp?v=20261205",
   ]);
   // The portrait warms through the hero's own srcset and sizes, so it picks
@@ -83,7 +83,7 @@ test("最初の装着フレームとマックスだけを入場前に読み込�
 test("更新した原画は全参照経路で新しいキーを使い、設定済みの配信期間を保つ", () => {
   assert.ok(TELOBOROS_FORMS.max.portrait.endsWith("?v=20261205"));
   assert.ok(TELOBOROS_FORMS.max.srcSet.split(", ").every((candidate) => candidate.includes("?v=20261205 ")));
-  assert.ok(TELOBOROS_RX_ASSETS.every((asset) => asset.endsWith("?v=20261205")));
+  assert.ok(TELOBOROS_RX_ASSETS.every((asset) => asset === TELOBOROS_RX_UNDERSUIT || asset.endsWith("?v=20261205")));
   assert.ok(TELOBOROS_SKIN_FIELD.endsWith("?v=20261205"));
   for (const [file, asset] of [
     ["src/components/teloboros-saga/teloboros-saga.tsx", "/teloboros-saga/bit.webp?v=20261205"],

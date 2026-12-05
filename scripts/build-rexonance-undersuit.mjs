@@ -1,136 +1,86 @@
 #!/usr/bin/env node
-/** Pack Blender's undersuit render into the delivered bodysuit (2026-10-21).
- * The owner asked for the bare undersuit, its face above all, to stop looking
- * like a cheap AI cut-out: it is now a lit relief (scripts/blender/
- * rexonance_undersuit.py) rather than a painted mannequin. No runtime
- * Blender dependency; the render is an intermediate artefact.
- *
- * Render:
- *   python scripts/blender/rexonance_undersuit.py output/playwright/undersuit-production \
- *     --samples 160 --scale 2
- * Pack:  node scripts/build-rexonance-undersuit.mjs [--quality=84]
- * Check: node scripts/build-rexonance-undersuit.mjs --check
- *
- * The render (2x) is downsampled to the figure's 571 x 1040 with its colours
- * first spread past the silhouette (no dark fringe from transparent pixels),
- * and its alpha is replaced by the registration mask
- * design/rexonance-suit/rexonance-undersuit-mask-20261016.png: the footprint
- * of the 2026-10-16 bodysuit, so every plate, the driver, the flame mask and
- * the nanite targets still seat (scripts/build-rexonance-suit.mjs names the
- * same file; src/lib/rexonance-suit.ts carries the path).
- */
+/** Register the owner's transparent cosmic undersuit beneath the Rexonance plates. */
 import assert from "node:assert/strict";
-import { readFile, writeFile, stat } from "node:fs/promises";
-import { resolve } from "node:path";
+import { readFile, writeFile } from "node:fs/promises";
+import { pathToFileURL } from "node:url";
 import sharp from "sharp";
 
-const root = resolve(import.meta.dirname, "..");
-const render = resolve(
-  root,
-  process.env.REXONANCE_UNDERSUIT_RENDER || "output/playwright/undersuit-production/undersuit.png",
-);
-const maskFile = resolve(root, "design/rexonance-suit/rexonance-undersuit-mask-20261016.png");
-// The suit's folder (2026-10-23: the suit re-cut by SAM's masks moved to a new
-// folder; the undersuit carried over into it unchanged). 2026-11-11 (owner:
-// the bare undersuit's feet read as boxes): the mask's feet are smooth feet
-// inside the boots (scripts/build-rexonance-suit.mjs UNDERSUIT_BODY), the
-// relief re-rendered from it, and the file renamed so no cached copy keeps
-// the boxed feet. Then its hands the same way (rounded hands inside the mitts),
-// and the file renamed once more.
-const file = resolve(root, "public/rexonance-suit-20261023/undersuit-20261112.webp");
-const WIDTH = 571;
-const HEIGHT = 1040;
-// The rx12/rx13 set (figure, undersuit, body, face, plates) stays under
-// 520 KB in scripts/rexonance-suitup.test.mjs; the other four weigh 460,954
-// bytes, which leaves this file its budget.
-const BUDGET = 59_000;
-const check = process.argv.includes("--check");
-const qualityArg = process.argv.find((arg) => arg.startsWith("--quality="));
-const quality = qualityArg ? Number(qualityArg.slice("--quality=".length)) : 84;
+export const UNDERSUIT_FILE = "undersuit-cosmic-20261205.webp";
+const source = new URL("../design/rexonance-suit/owner-undersuit-cosmic.png", import.meta.url);
+const directory = new URL("../public/rexonance-suit-20261023/", import.meta.url);
+const width = 571;
+const height = 1040;
 
-const mask = await sharp(await readFile(maskFile)).toColourspace("b-w").raw().toBuffer({ resolveWithObject: true });
-assert.equal(mask.info.width, WIDTH);
-assert.equal(mask.info.height, HEIGHT);
-assert.equal(mask.info.channels, 1);
+// Source row, fitted row, and horizontal scale for that anatomical landmark.
+// The high helm, shoulder crowns and long boot tips belong to the armour.
+const landmarks = [
+  [0, 85, 0.56], [169, 182, 0.57], [235, 214, 0.58],
+  [369, 274, 0.59], [506, 365, 0.59], [640, 449, 0.60],
+  [726, 524, 0.65], [811, 585, 0.65], [960, 682, 0.68],
+  [1100, 776, 0.67], [1300, 905, 0.72], [1494, 1028, 0.72],
+];
 
-if (check) {
-  const published = await sharp(await readFile(file)).ensureAlpha().raw().toBuffer({ resolveWithObject: true });
-  assert.equal(published.info.width, WIDTH);
-  assert.equal(published.info.height, HEIGHT);
-  let worst = 0;
-  for (let i = 0; i < WIDTH * HEIGHT; i += 1)
-    worst = Math.max(worst, Math.abs(published.data[i * 4 + 3] - mask.data[i]));
-  assert.ok(worst <= 2, `the published alpha strays from the registration mask by ${worst}`);
-  const { size } = await stat(file);
-  assert.ok(size <= BUDGET, `${size} bytes exceeds the budget of ${BUDGET}`);
-  console.log(`ok: ${file} ${size} bytes, alpha within ${worst} of the mask`);
-  process.exit(0);
-}
-
-const source = await sharp(await readFile(render)).ensureAlpha().raw().toBuffer({ resolveWithObject: true });
-const { width: w, height: h } = source.info;
-assert.equal(w % WIDTH, 0, `the render's width ${w} is not a multiple of ${WIDTH}`);
-assert.equal(h / HEIGHT, w / WIDTH, "the render keeps the figure's aspect");
-// Spread the covered colours outward so the resample never averages in the
-// transparent black beyond the silhouette.
-const rgb = Buffer.alloc(w * h * 3);
-const covered = new Uint8Array(w * h);
-for (let i = 0; i < w * h; i += 1) {
-  const a = source.data[i * 4 + 3];
-  covered[i] = a > 8 ? 1 : 0;
-  rgb[i * 3] = source.data[i * 4];
-  rgb[i * 3 + 1] = source.data[i * 4 + 1];
-  rgb[i * 3 + 2] = source.data[i * 4 + 2];
-}
-for (let pass = 0; pass < 4 * (w / WIDTH); pass += 1) {
-  const next = Buffer.from(rgb);
-  const nextCovered = new Uint8Array(covered);
-  let spread = 0;
-  for (let y = 0; y < h; y += 1) {
-    for (let x = 0; x < w; x += 1) {
-      const i = y * w + x;
-      if (covered[i]) continue;
-      let r = 0;
-      let g = 0;
-      let b = 0;
-      let n = 0;
-      for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
-        const nx = x + dx;
-        const ny = y + dy;
-        if (nx < 0 || ny < 0 || nx >= w || ny >= h) continue;
-        const j = ny * w + nx;
-        if (!covered[j]) continue;
-        r += rgb[j * 3];
-        g += rgb[j * 3 + 1];
-        b += rgb[j * 3 + 2];
-        n += 1;
+export async function renderUndersuit() {
+  const { data, info } = await sharp(await readFile(source)).ensureAlpha().raw().toBuffer({ resolveWithObject: true });
+  assert.equal(info.width, 628);
+  assert.equal(info.height, 1494);
+  // Only partially transparent edge pixels carry the cutout's white matte.
+  // Remove its low-coverage rim and unmix white from the transition.
+  for (let i = 0; i < data.length; i += 4) {
+    const a = data[i + 3] / 255;
+    if (a === 1) continue;
+    const coverage = Math.min(1, Math.max(0, (a - 0.56) / 0.44));
+    for (let c = 0; c < 3; c++)
+      data[i + c] = Math.max(0, (data[i + c] - 255 * (1 - a)) / (a || 1));
+    data[i + 3] = Math.round(255 * coverage);
+  }
+  // Sample twice the delivered density and downsample in premultiplied space.
+  const density = 2;
+  const highWidth = width * density;
+  const highHeight = height * density;
+  const fitted = Buffer.alloc(highWidth * highHeight * 4);
+  for (let row = 1; row < landmarks.length; row++) {
+    const [s0, y0, scale0] = landmarks[row - 1];
+    const [s1, y1, scale1] = landmarks[row];
+    for (let y = y0 * density; y < y1 * density; y++) {
+      const t = ((y + 0.5) / density - y0) / (y1 - y0);
+      const sy = Math.floor(s0 + (s1 - s0) * t);
+      const scale = scale0 + (scale1 - scale0) * t;
+      // Seat the asymmetric gauntlets and left boot over their underlying limbs.
+      // Each smooth correction ends within the transparent gap to the torso.
+      const rowY = (y + 0.5) / density;
+      const bump = (centre, radius, amount) => {
+        const t = Math.min(1, Math.abs(rowY - centre) / radius);
+        return amount * (1 - t * t * (3 - 2 * t));
+      };
+      const leftWrist = bump(458, 44, 13);
+      const rightKnuckles = bump(574, 21, 5);
+      const leftCalf = bump(873, 52, 8);
+      for (let x = 0; x < highWidth; x++) {
+        const rowX = (x + 0.5) / density;
+        const correction = rowX < 168 ? leftWrist : rowX > 423 ? rightKnuckles : 0;
+        const offset = correction + (rowX < 283.5 ? leftCalf : 0);
+        const sx = Math.floor((rowX - offset - 283.5) / scale + 314);
+        if (sx < 0 || sx >= info.width) continue;
+        const src = (sy * info.width + sx) * 4;
+        const dst = (y * highWidth + x) * 4;
+        fitted.writeUInt32LE(data.readUInt32LE(src), dst);
       }
-      if (!n) continue;
-      next[i * 3] = Math.round(r / n);
-      next[i * 3 + 1] = Math.round(g / n);
-      next[i * 3 + 2] = Math.round(b / n);
-      nextCovered[i] = 1;
-      spread += 1;
     }
   }
-  rgb.set(next);
-  covered.set(nextCovered);
-  if (!spread) break;
+  const rgba = await sharp(fitted, { raw: { width: highWidth, height: highHeight, channels: 4 } })
+    .resize(width, height).raw().toBuffer();
+  const armour = await sharp(await readFile(new URL("figure.webp", directory))).ensureAlpha().raw().toBuffer();
+  assert.equal(armour.length, rgba.length);
+  for (let i = 3; i < rgba.length; i += 4) rgba[i] = Math.min(rgba[i], armour[i]);
+  return sharp(rgba, { raw: { width, height, channels: 4 } })
+    .webp({ quality: 85, alphaQuality: 100, smartSubsample: true, effort: 6 }).toBuffer();
 }
-const small = await sharp(rgb, { raw: { width: w, height: h, channels: 3 } })
-  .resize(WIDTH, HEIGHT, { kernel: "lanczos3" })
-  .raw()
-  .toBuffer();
-const rgba = Buffer.alloc(WIDTH * HEIGHT * 4);
-for (let i = 0; i < WIDTH * HEIGHT; i += 1) {
-  rgba[i * 4] = small[i * 3];
-  rgba[i * 4 + 1] = small[i * 3 + 1];
-  rgba[i * 4 + 2] = small[i * 3 + 2];
-  rgba[i * 4 + 3] = mask.data[i];
+
+if (process.argv[1] && pathToFileURL(process.argv[1]).href === import.meta.url) {
+  const result = await renderUndersuit();
+  const file = new URL(UNDERSUIT_FILE, directory);
+  if (process.argv.includes("--check")) assert.deepEqual(await readFile(file), result);
+  else await writeFile(file, result);
+  console.log(`${UNDERSUIT_FILE}: ${result.length} bytes`);
 }
-const webp = await sharp(rgba, { raw: { width: WIDTH, height: HEIGHT, channels: 4 } })
-  .webp({ quality, alphaQuality: 100, effort: 6, smartSubsample: true })
-  .toBuffer();
-await writeFile(file, webp);
-console.log(`${file}: ${webp.length} bytes at quality ${quality} (budget ${BUDGET})`);
-assert.ok(webp.length <= BUDGET, "over budget: lower --quality");

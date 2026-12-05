@@ -32,7 +32,7 @@
 // glass until the final call's pixel squares fill them).
 //
 // The same wearer as Rexonance (月城悠真): the undersuit is Rexonance's
-// (public/rexonance-suit-20261016/undersuit-20261021.webp), composited into
+// (REXONANCE_SUIT_UNDERSUIT), composited into
 // this frame so its soles and its reactor socket sit where ミドル's soles and
 // chest core are; the エクスサーガドライバー (the belt plates) is on the body
 // from the start, baked into driver-standin.webp like Rexonance's. The driver
@@ -48,7 +48,7 @@
 // conduit is script-made from the gold's alpha (rails lit from the upper
 // left, an ice channel inside); `--blender` rendering as Rexonance's can
 // replace guide.webp later without touching the module's contract.
-import { existsSync, mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { createRequire } from "node:module";
 import { join } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
@@ -1145,7 +1145,6 @@ for (const [index, region] of REGIONS.entries()) {
 
 // --- Outputs ---------------------------------------------------------------------------
 mkdirSync(OUT_DIR, { recursive: true });
-for (const file of readdirSync(OUT_DIR)) rmSync(join(OUT_DIR, file));
 const files = [];
 async function writeWebp(name, raw, width, height, options = {}) {
   const path = join(OUT_DIR, name);
@@ -1173,6 +1172,7 @@ for (const form of ["high", "xhigh", "max"]) {
 
 // The undersuit: Rexonance's lit relief (the same wearer), composited into
 // this frame so its soles and reactor socket meet ミドル's soles and chest core.
+const UNDERSUIT_NAME = REXONANCE_SUIT_UNDERSUIT.split("/").at(-1);
 const UNDERSUIT_SOURCE = join(ROOT, "public", REXONANCE_SUIT_UNDERSUIT.slice(1));
 const UNDERSUIT_PLACE = await (async () => {
   const under = await sharp(UNDERSUIT_SOURCE).ensureAlpha().raw().toBuffer({ resolveWithObject: true });
@@ -1218,7 +1218,7 @@ const undersuitRaw = Buffer.alloc(FIG_W * FIG_H * 4);
     }
   }
 }
-const UNDERSUIT = await writeWebp("undersuit.webp", undersuitRaw, FIG_W, FIG_H, {
+const UNDERSUIT = await writeWebp(UNDERSUIT_NAME, undersuitRaw, FIG_W, FIG_H, {
   quality: 84,
   alphaQuality: 100,
 });
@@ -1873,12 +1873,12 @@ if (DEBUG) {
       .toFile(join(DEBUG, `${name}.jpg`));
   // The undersuit under the figure, for the registration.
   await sharp(join(OUT_DIR, "figure.webp"))
-    .composite([{ input: join(OUT_DIR, "undersuit.webp"), blend: "over" }])
+    .composite([{ input: join(OUT_DIR, UNDERSUIT_NAME), blend: "over" }])
     .png()
     .toFile(join(DEBUG, "registration.png"));
   await sharp({ create: { width: FIG_W, height: FIG_H, channels: 4, background: "#223" } })
     .composite([
-      { input: join(OUT_DIR, "undersuit.webp") },
+      { input: join(OUT_DIR, UNDERSUIT_NAME) },
       { input: join(OUT_DIR, "driver-standin.webp") },
     ])
     .png()

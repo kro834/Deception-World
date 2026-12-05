@@ -49,7 +49,7 @@ test("the site has a route, its sheets in order, a menu tile, a route family and
   }
   assert.match(read("src/lib/route-family.js"), /path === "\/illusionculum-saga"/);
   // Owner (2026-10-27): only rendered first-frame images decode alongside assembly.
-  assert.match(read("src/lib/asset-loader.ts"), /export const ILLUSIONCULUM_SAGA_ENTER_ASSETS = \[\s*ILLUSIONCULUM_HERO\.src,\s*"\/illusionculum-suit-20261023\/undersuit\.webp"/);
+  assert.match(read("src/lib/asset-loader.ts"), /export const ILLUSIONCULUM_SAGA_ENTER_ASSETS = \[\s*ILLUSIONCULUM_HERO\.src,\s*ILLUSIONCULUM_RX_UNDERSUIT/);
   assert.match(read("src/styles-stage-shell.css"), /a\[href\^="\/illusionculum-saga"\]/);
 });
 

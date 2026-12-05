@@ -5,7 +5,11 @@ import { FAR_FROM_SAGA_KEY_VISUAL, farFromImage } from "./far-from-saga-artwork.
 import { ILLUSIONCULUM_ENTRY_CUTOUT, ILLUSIONCULUM_HERO, illusionculumCutoutImage, illusionculumHeroImage } from "./illusionculum-saga-artwork.ts";
 import { META_UNITAS_KEY_VISUAL, metaUnitasImage } from "./meta-unitas-saga-artwork.ts";
 import { TELOBOROS_FORMS, TELOBOROS_PORTRAIT_SIZES } from "./teloboros-artwork.ts";
-const META_UNITAS_RX_UNDERSUIT = "/meta-unitas-rx-suit-20261023/undersuit.webp";
+// Keep these lightweight delivery paths local: importing the generated suit
+// registries here would pull full rig and atlas metadata into the global entry.
+const ILLUSIONCULUM_RX_UNDERSUIT = "/illusionculum-suit-20261023/undersuit-cosmic-20261205.webp";
+const META_UNITAS_RX_UNDERSUIT = "/meta-unitas-rx-suit-20261023/undersuit-cosmic-20261205.webp";
+const TELOBOROS_RX_UNDERSUIT = "/teloboros-rx-suit-20261203/undersuit-cosmic-20261205.webp";
 const META_UNITAS_RX_DRIVER_STANDIN = "/meta-unitas-rx-suit-20261023/driver-standin.webp";
 import { dossierImage } from "./dossier-images.ts";
 import { DREAM_COVER_IMAGE, DREAM_COVER_LOGO, posterImage } from "./thumbnail-images.ts";
@@ -40,11 +44,13 @@ const KNOWN_BYTES: Record<string, number> = {
   [FAR_FROM_SAGA_KEY_VISUAL.src]: 475884,
   [ILLUSIONCULUM_HERO.src]: 434218,
   [ILLUSIONCULUM_ENTRY_CUTOUT.src]: 315494,
-  "/illusionculum-suit-20261023/undersuit.webp": 45110,
-  "/illusionculum-suit-20261023/driver-standin.webp": 27038,
+  [ILLUSIONCULUM_RX_UNDERSUIT]: 83972,
+  "/illusionculum-suit-20261023/driver-standin.webp": 29826,
   "/illusionculum-saga-20261023/orb-left-standard-256.webp": 19416,
   "/illusionculum-saga-20261023/orb-right-standard-256.webp": 19212,
   [META_UNITAS_KEY_VISUAL.src]: 323252,
+  [META_UNITAS_RX_UNDERSUIT]: 83396,
+  [TELOBOROS_RX_UNDERSUIT]: 86386,
 };
 
 export const WORLD_ENTER_ASSETS = ["/deception-world-poster-delivery.webp"] as const;
@@ -71,7 +77,7 @@ export const FAR_FROM_SAGA_ENTER_ASSETS = [FAR_FROM_SAGA_KEY_VISUAL.src] as cons
 // delayed the first call even though the entry does not render them.
 export const ILLUSIONCULUM_SAGA_ENTER_ASSETS = [
   ILLUSIONCULUM_HERO.src,
-  "/illusionculum-suit-20261023/undersuit.webp",
+  ILLUSIONCULUM_RX_UNDERSUIT,
   "/illusionculum-suit-20261023/driver-standin.webp",
 ] as const;
 // META UNITAS SAGA (2026-10-23): its key visual, ミドル (meta-unitas-saga-artwork.ts).
@@ -89,7 +95,7 @@ export const META_UNITAS_SAGA_ENTER_ASSETS = [
 // sizes (responsiveImage below), so it fetches the file the hero paints.
 // Keep this warm-up separate from the suit's plates.
 export const TELOBOROS_SAGA_ENTER_ASSETS = [
-  "/teloboros-rx-suit-20261203/undersuit.webp?v=20261205",
+  TELOBOROS_RX_UNDERSUIT,
   "/teloboros-rx-suit-20261203/driver-standin.webp?v=20261205",
   TELOBOROS_FORMS.max.portrait,
 ] as const;

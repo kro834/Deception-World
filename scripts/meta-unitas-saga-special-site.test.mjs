@@ -3,6 +3,7 @@ import { spawnSync } from "node:child_process";
 import { existsSync, readFileSync, readdirSync, statSync } from "node:fs";
 import { test } from "node:test";
 import { fileURLToPath } from "node:url";
+import { META_UNITAS_RX_UNDERSUIT } from "../src/lib/meta-unitas-rx-suit.ts";
 
 // META UNITAS SAGA's special site (owner's record, 2026-10-23): the route,
 // its registrations, the owner's words verbatim, the comparison under the
@@ -51,6 +52,7 @@ test("the route is registered wherever the other special sites are", () => {
     read("src/lib/asset-loader.ts"),
     /export const META_UNITAS_SAGA_ENTER_ASSETS = \[\s*META_UNITAS_RX_UNDERSUIT,\s*META_UNITAS_RX_DRIVER_STANDIN,\s*META_UNITAS_KEY_VISUAL\.src,\s*\]/,
   );
+  assert.ok(read("src/lib/asset-loader.ts").includes(`const META_UNITAS_RX_UNDERSUIT = "${META_UNITAS_RX_UNDERSUIT}";`));
   assert.match(read("src/lib/record-art.ts"), /"\/meta-unitas-saga": \{/);
   assert.match(read("src/components/search/search-data.ts"), /id: "meta-unitas-saga"/);
   assert.match(read("src/components/search/search-ui-helpers.ts"), /"\/meta-unitas-saga"/);

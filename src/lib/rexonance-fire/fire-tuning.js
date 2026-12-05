@@ -224,7 +224,7 @@ export const FIRE_TUNING = Object.freeze({
 export const TEAR_PATHS = Object.freeze([
   Object.freeze([0.5, 0.09, 0.5, 0.2, 0.024]),
   Object.freeze([0.5, 0.215, 0.5, 0.43, 0.082]),
-  Object.freeze([0.307, 0.265, 0.172, 0.55, 0.024]),
+  Object.freeze([0.303, 0.265, 0.167, 0.55, 0.024]),
   Object.freeze([0.69, 0.265, 0.825, 0.55, 0.024]),
   Object.freeze([0.397, 0.48, 0.267, 0.96, 0.032]),
   Object.freeze([0.6, 0.48, 0.73, 0.96, 0.032]),

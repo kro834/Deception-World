@@ -2,8 +2,8 @@
 // なります」): the shared fire (src/lib/rexonance-fire, src/lib/rexonance-
 // flame.js) takes a tone — 0 the clean cyan-blue combustion Rexonance ends
 // in, 1 the gold Far From ends in — on the pose, the GLSL and every draw.
-// These pin that Rexonance's fire is untouched: the CPU kernel's frames at
-// tone 0 are byte for byte the frames captured before the tone existed
+// The clean fire retains its pinned frames. The eight 0.18 burst frames
+// include the 2026-12-05 left-cuff tear alignment to the cosmic undersuit
 // (GOLDEN_HASHES / GOLDEN_SAMPLES, sha256 of both layers over both tiers, a
 // sweep of phases, clocks and strengths), and that the gold tone turns the
 // torch, the detonation, the sparks and the reactor's light gold.
@@ -69,10 +69,10 @@ const GOLDEN_HASHES = [
   ["desktop 0.17 0.5 0.8", "de2b04d021476b592181be387de065a1c29e9d636b9375b8d79edacfe8c2728e"],
   ["desktop 0.17 1.7 1", "9e1fc09cce240312035562c66eb4ebdce5ae0b824231466f74ad9cfa0490c170"],
   ["desktop 0.17 1.7 0.8", "59dc21b8e0cd3ef1b2ccd84bbca5f1f45e615397aab9b1f75f7568e13e5c15dc"],
-  ["desktop 0.18 0.5 1", "98215c2f0e65731bcd770fb028274f80750dce69007573235364e72de184b9be"],
-  ["desktop 0.18 0.5 0.8", "9a594eb0ef0b0d40af55322e83c242066f8bca952114d0d0377103da4ff9f70e"],
-  ["desktop 0.18 1.7 1", "2e660c085320056a49c9bdebeee55e9503cc32dcf10339bd159b1b234fb116dd"],
-  ["desktop 0.18 1.7 0.8", "c5bdac9643ea25e0ce40894a76a5368d99e8abf9dc16d082a53697d5544724c0"],
+  ["desktop 0.18 0.5 1", "f8e19e4625057f020ee211acf13a8e0e5b00f9df70827fd1185c185d39ea4f8b"],
+  ["desktop 0.18 0.5 0.8", "a48697801f49ec0a539a99845b98d2273ea6d8cb10cac9efc0d10167c07c66f8"],
+  ["desktop 0.18 1.7 1", "d2c3c900e39824474e6084c123e6b8c5e14c748e9c9b5f561a5e1e5769fba09d"],
+  ["desktop 0.18 1.7 0.8", "cb149adef96e3f444cf6f4564562de1393d820b8627028d4a5296ea28afa1f8c"],
   ["desktop 0.2 0.5 1", "9a39828316a03e8c5b8308cc291c2336d2595220bc8c3f4e99cba1e1c7337942"],
   ["desktop 0.2 0.5 0.8", "c8c4c7e2e9d532498794c6126ccbf0e6c7845918b72bf5257c09bced566f10c9"],
   ["desktop 0.2 1.7 1", "3bdf06da9b0a4958e8440cb1dc991794942aa2b1e11e8e8a795dfb3cf3f02b55"],
@@ -101,10 +101,10 @@ const GOLDEN_HASHES = [
   ["touch 0.17 0.5 0.8", "5ed3a5ee367b4283787ecbc15cc745c4b99f51b297f5a8a4ca5295dd30098ff9"],
   ["touch 0.17 1.7 1", "9d17849a0a79a5ef4976ea73632e4e445a437822e9c097da2e80484a8e7c62e3"],
   ["touch 0.17 1.7 0.8", "ea466285ec4602e0dedacc7d00e70c7a9dc3c0aa8d4b72ee767687b4b6816bbd"],
-  ["touch 0.18 0.5 1", "7a849c1e767962b4d8091ff12edaeaa9f9fa7c580608c2b800697dcf810696c0"],
-  ["touch 0.18 0.5 0.8", "a4a196fede876104ace052c92a510a5ef83ba592f00ffdc25ad2d6f56573241b"],
-  ["touch 0.18 1.7 1", "60be6f16b5955306ed4ece46c7b6a4822bdafdb7846ac57bb55f85f317f27ea4"],
-  ["touch 0.18 1.7 0.8", "e0bbb47233e3c73483625645e454bff0db8537f4b76c734dbb703da654596d48"],
+  ["touch 0.18 0.5 1", "322c7818366fde4fcb5611cfd4ce0ceb6234d9a59f9caefebdead26234c80d0f"],
+  ["touch 0.18 0.5 0.8", "28122ff76fd03d4af6f71f49b6b76cbae8bc6961c6c7743bbb606c0eab3caad2"],
+  ["touch 0.18 1.7 1", "edca48e1c11886769a3ec23df6b3a34779b36b4ae8b8f23aefa8e2dd7311e7f8"],
+  ["touch 0.18 1.7 0.8", "172099fbdc6313538fc95e6de3a19384198d6c4a41a5ad316dda24d61af2e36a"],
   ["touch 0.2 0.5 1", "576d9b5fff8937effbac9d625fc6800ce08bd71277ace7c83e538b4db706dcf7"],
   ["touch 0.2 0.5 0.8", "90bffa457c43a2475bfc2f06dd9d3fd68fbcbaf3dd50b86aa00c98791fb4d3d5"],
   ["touch 0.2 1.7 1", "504f0dd37801e087b196f628f15b4170d5e1d52392e8037561b7cb3643bb181b"],
@@ -225,7 +225,7 @@ const frameHash = (tier, phase, clock, strength, tone) => {
   return createHash("sha256").update(back).update(front).digest("hex");
 };
 
-test("Rexonance's fire is untouched: every pinned frame of the CPU kernel at the default tone is byte-identical to the frames captured before the tone existed", () => {
+test("Rexonance's clean fire matches every pinned default-tone frame, including the registered cuff tear", () => {
   assert.equal(GOLDEN_HASHES.length, 64);
   for (const [key, hash] of GOLDEN_HASHES) {
     const [tier, phase, clock, strength] = key.split(" ");

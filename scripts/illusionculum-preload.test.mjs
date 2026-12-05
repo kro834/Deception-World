@@ -6,6 +6,7 @@ import {
   ILLUSIONCULUM_PRELOAD_URLS,
   ILLUSIONCULUM_COMPACT_ENTRY_URLS,
 } from "../src/lib/illusionculum-preload.ts";
+import { ILLUSIONCULUM_SUIT_UNDERSUIT } from "../src/lib/illusionculum-suit-tiny.ts";
 
 const environment = (fetch, overrides = {}) => ({
   fetch,
@@ -158,7 +159,8 @@ test("critical entry decoding excludes the unused full cutout and later orbit sp
   const loader = readFileSync(new URL("../src/lib/asset-loader.ts", import.meta.url), "utf8");
   const critical = loader.match(/ILLUSIONCULUM_SAGA_ENTER_ASSETS = \[([\s\S]*?)\] as const/)[1];
   assert.match(critical, /ILLUSIONCULUM_HERO\.src/);
-  assert.match(critical, /undersuit\.webp/);
+  assert.match(critical, /ILLUSIONCULUM_RX_UNDERSUIT/);
+  assert.ok(loader.includes(`const ILLUSIONCULUM_RX_UNDERSUIT = "${ILLUSIONCULUM_SUIT_UNDERSUIT}";`));
   assert.match(critical, /driver-standin\.webp/);
   assert.doesNotMatch(critical, /ENTRY_CUTOUT|orb-/);
 });

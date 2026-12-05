@@ -14,7 +14,7 @@
 // artwork's own micro-tiles, ending on ミドル. The figure's frame is the
 // cutout scaled to the Rexonance delivery height (1040 px, so the shared
 // fire, the kit's sprites and the tile sizes keep their scale); the
-// Rexonance undersuit (571 x 1040) is registered inside it crown to soles
+// Rexonance undersuit (571 x 1040) is registered inside it chest to soles
 // (FAR_FROM_ENTRY_UNDER). The plates are authored zones over the figure
 // (polygons in the cutout's pixels below): every opaque pixel goes to the
 // first zone that claims it, and what no zone claims to the nearest zone,
@@ -29,6 +29,11 @@
 import { mkdirSync, readFileSync, statSync, writeFileSync } from "node:fs";
 import { createRequire } from "node:module";
 import { fileURLToPath } from "node:url";
+import {
+  REXONANCE_SUIT_MARKS,
+  REXONANCE_SUIT_SIZE,
+  REXONANCE_SUIT_UNDERSUIT,
+} from "../src/lib/rexonance-suit.ts";
 import { BELT_OUTLINE } from "./far-from-belt-outline.mjs";
 
 const require = createRequire(import.meta.url);
@@ -44,13 +49,8 @@ const MODULE = fileURLToPath(new URL("../src/lib/far-from-entry-suit.ts", import
 const CHECK = process.argv.includes("--check");
 
 // The Rexonance registration contract (src/lib/rexonance-suit.ts).
-const DELIVERY_H = 1040;
-const UNDER_W = 571;
-const UNDER_H = 1040;
-// The undersuit's bare crown and soles, and its axis, in its own frame.
-const UNDER_CROWN = 81;
-const UNDER_SOLES = 1037;
-const UNDER_AXIS = 284.2;
+const DELIVERY_H = REXONANCE_SUIT_SIZE.height;
+const { width: UNDER_W, height: UNDER_H } = REXONANCE_SUIT_SIZE;
 // The micro-tile (REXONANCE_SUIT_TILE) and the atlas gutter, delivery px.
 const TILE = 9;
 const GUTTER = 2;
@@ -59,10 +59,8 @@ const ATLAS_W = 1024;
 const OPAQUE = 16;
 
 // --- The figure in the cutout's pixels (1024 x 1536) ----------------------
-// The axis of symmetry, the helmet's dome top (under the horns) and the
-// boots' soles.
+// The figure's axis of symmetry and the boots' soles.
 const AXIS = 512;
-const DOME_TOP = 107;
 const SOLES = 1495;
 const mirror = (points) => points.map(([x, y]) => [2 * AXIS - x, y]);
 const rect = (x0, y0, x1, y1) => [
@@ -560,13 +558,32 @@ for (const plate of plates)
       atlas[k + 3] = unlit[i * 4 + 3];
     }
 
-// The undersuit's registration: crown to soles on the figure's axis.
-const crownY = DOME_TOP * F;
+// Register the chest socket and the visible soles to the same marks used by
+// the scroll suit-up. The asset can have transparent padding below its feet.
+const underSource = new URL(`../public${REXONANCE_SUIT_UNDERSUIT}`, import.meta.url);
+const { data: underRaw, info: underInfo } = await sharp(fileURLToPath(underSource))
+  .toColourspace("srgb")
+  .ensureAlpha()
+  .raw()
+  .toBuffer({ resolveWithObject: true });
+if (underInfo.width !== UNDER_W || underInfo.height !== UNDER_H) {
+  throw new Error(`Unexpected Rexonance undersuit dimensions: ${underInfo.width} × ${underInfo.height}`);
+}
+let underSoles = 0;
+for (let y = UNDER_H - 1; y >= 0 && !underSoles; y -= 1)
+  for (let x = 0; x < UNDER_W; x += 1)
+    if (underRaw[(y * UNDER_W + x) * 4 + 3] >= 128) {
+      underSoles = y;
+      break;
+    }
+const [underCoreX, underCoreY] = REXONANCE_SUIT_MARKS.core;
+if (underSoles <= underCoreY) throw new Error("Rexonance undersuit soles could not be located");
 const solesY = SOLES * F;
-const k = (solesY - crownY) / (UNDER_SOLES - UNDER_CROWN);
+const coreY = MARKS.core[1] * F;
+const k = (solesY - coreY) / (underSoles - underCoreY);
 const UNDER = {
-  x: Math.round((AXIS * F - UNDER_AXIS * k) * 10) / 10,
-  y: Math.round((crownY - UNDER_CROWN * k) * 10) / 10,
+  x: Math.round((MARKS.core[0] * F - underCoreX * k) * 10) / 10,
+  y: Math.round((solesY - underSoles * k) * 10) / 10,
   w: Math.round(UNDER_W * k * 10) / 10,
   h: Math.round(UNDER_H * k * 10) / 10,
 };
@@ -651,7 +668,7 @@ export const FAR_FROM_ENTRY_FIGURE = "${PUBLIC_PATH}/figure.webp";
 export const FAR_FROM_ENTRY_LIGHTS = "${PUBLIC_PATH}/lights.webp";
 
 /** The Rexonance undersuit (the same wearer, src/lib/rexonance-suit.ts
- * REXONANCE_SUIT_UNDERSUIT, 571 x 1040) registered in this figure, crown to
+ * REXONANCE_SUIT_UNDERSUIT, 571 x 1040) registered in this figure, chest to
  * soles on its axis: where it is drawn, scanned and burnt. */
 export const FAR_FROM_ENTRY_UNDER = { x: ${UNDER.x}, y: ${UNDER.y}, w: ${UNDER.w}, h: ${UNDER.h} } as const;
 

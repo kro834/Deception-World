@@ -2,14 +2,14 @@
 // public/teloboros-saga/armor.webp and ultra-armor.webp — do not edit by hand.
 // Figure coordinates are delivery pixels of the 693 x 1040 figure (the
 // owner's whole 1024 x 1536 frame).
-// 5 files, 832374 bytes (figure.webp 262184, ultra.webp 203630, undersuit.webp 50012, plates.webp 286778, driver-standin.webp 29770).
+// 5 files, 868748 bytes (figure.webp 262184, ultra.webp 203630, undersuit-cosmic-20261205.webp 86386, plates.webp 286778, driver-standin.webp 29770).
 
 export const TELOBOROS_RX_SIZE = { width: 693, height: 1040 } as const;
 
 /** The finished マックス (the scene's art). */
 export const TELOBOROS_RX_FIGURE = "/teloboros-rx-suit-20261203/figure.webp?v=20261205";
 /** Rexonance's bare bodysuit (the same wearer), in this frame. */
-export const TELOBOROS_RX_UNDERSUIT = "/teloboros-rx-suit-20261203/undersuit.webp?v=20261205";
+export const TELOBOROS_RX_UNDERSUIT = "/teloboros-rx-suit-20261203/undersuit-cosmic-20261205.webp";
 /** The driver whole, its lights separated: worn from the first frame. */
 export const TELOBOROS_RX_DRIVER_STANDIN = "/teloboros-rx-suit-20261203/driver-standin.webp?v=20261205";
 /** The chain's form after マックス, in the same frame, pixel for pixel over it. */
@@ -375,10 +375,10 @@ export const TELOBOROS_RX_MARKS = {
 
 /** Where Rexonance's undersuit stands in this frame (figure px). */
 export const TELOBOROS_RX_UNDERSUIT_PLACE = {
-  left: 73,
-  top: -15,
-  width: 560,
-  height: 1019,
+  left: 70,
+  top: -17,
+  width: 565,
+  height: 1029,
 } as const;
 
 /** Every file the suit-up paints, in the order it fetches them. */

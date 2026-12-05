@@ -743,7 +743,10 @@ test("rx12/rx13: the raster suit — the artwork's plates, delivery-sized, decod
     `../public${REXONANCE_SUIT_FIGURE.replace(/\/[^/]+$/, "")}/`,
     import.meta.url,
   );
-  assert.equal(readdirSync(directory).length, new Set(files).size, "no stray files");
+  // Cached pages may still request the previously published immutable undersuit.
+  const expectedFiles = new Set(files.map((file) => file.split("/").at(-1)));
+  expectedFiles.add("undersuit-20261112.webp");
+  assert.deepEqual(new Set(readdirSync(directory)), expectedFiles, "only known immutable assets");
   assert.ok(bytes < 560_000, String(bytes));
   assert.ok(bytes < 520_000, `rx13: finer plates in one atlas (${bytes})`);
   // The groups of the cascade; every plate inside the figure and its cell
