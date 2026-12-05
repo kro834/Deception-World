@@ -5,7 +5,8 @@ import { runInNewContext } from "node:vm";
 import ts from "typescript";
 import * as mode from "../src/lib/command-deck-mode.ts";
 
-test("the initial visit stays on the dashboard unless replay is explicitly requested", () => {
+test("the initial visit always stays on the dashboard unless replay is explicitly requested", () => {
+  assert.equal(mode.isDocumentEntryOpening(), false);
   for (const opening of [undefined, false, 0, "0", "false", "true", {}, [], [1]]) {
     assert.equal(mode.showsOpening(mode.validateCommandDeckSearch({ opening })), false);
   }
@@ -30,7 +31,7 @@ test("existing audit links retain the opening, without coercing unrelated query 
   }
 });
 
-test("dashboard head does not preload the opening; replay head retains its exact cinema assets", () => {
+test("dashboard head is always served on /; replay head retains its exact cinema assets", () => {
   const source = readFileSync(new URL("../src/routes/index.tsx", import.meta.url), "utf8");
   const code = ts.transpileModule(source, {
     compilerOptions: { module: ts.ModuleKind.CommonJS, jsx: ts.JsxEmit.ReactJSX },
@@ -55,25 +56,30 @@ test("dashboard head does not preload the opening; replay head retains its exact
   });
   const head = (search) =>
     exports.Route.head({ match: { search: mode.validateCommandDeckSearch(search) } });
-  // Owner (2026-10-27): the document that lands on "/" opens with the opening;
-  // once the title is left, "/" is the dashboard.
-  assert.ok(Array.from(head({}).links, (link) => link.href).includes("../styles-opening-cinema.css?url"));
+  const expectedDashboardLinks = [
+    "../styles-artwork-stage.css?url",
+    "../styles-command-deck.css?url",
+    "../styles-ring-home.css?url",
+    "../styles-command-deck-works.css?url",
+    "../styles-home-directory.css?url",
+  ];
+  // Owner (2026-12-06): opening "/" always displays the CommandDeck dashboard first.
+  assert.deepEqual(
+    Array.from(head({}).links, (link) => link.href),
+    expectedDashboardLinks,
+  );
+  assert.equal(head({}).links.some((link) => link.rel === "preload"), false);
   assert.deepEqual(mode.validateCommandDeckSearch({ view: "unknown" }), {});
   assert.deepEqual(mode.validateCommandDeckSearch({ view: "works" }), { view: "works" });
-  assert.ok(head({ view: "works" }).links.some((link) => link.href === "../styles-command-deck.css?url"));
-  assert.equal(head({ view: "works" }).links.some((link) => link.rel === "preload"), false);
+  assert.deepEqual(
+    Array.from(head({ view: "works" }).links, (link) => link.href),
+    expectedDashboardLinks,
+  );
   assert.equal(head({ view: "works", opening: 1 }).links.at(-1).href, "../styles-opening-cinema.css?url");
   mode.endDocumentEntryOpening();
   assert.deepEqual(
     Array.from(head({}).links, (link) => link.href),
-    // 2026-11-22: the dashboard's ring sheet (the rider orbit) follows the deck's own.
-    [
-      "../styles-artwork-stage.css?url",
-      "../styles-command-deck.css?url",
-      "../styles-ring-home.css?url",
-      "../styles-command-deck-works.css?url",
-      "../styles-home-directory.css?url",
-    ],
+    expectedDashboardLinks,
   );
   const opening = head({ opening: 1 }).links;
   assert.equal(opening.find((link) => link.rel === "preload").href, "/logo.webp");

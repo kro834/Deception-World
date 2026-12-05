@@ -1,4 +1,5 @@
-/** The dashboard is the default; an opening replay is an explicit, shareable URL. */
+/** The dashboard (CommandDeck) is always the initial screen on "/";
+ *  the opening sequence plays only when explicitly requested (?opening=1 / ?opening-audit). */
 export function validateCommandDeckSearch(search: Record<string, unknown>): {
   view?: "works";
   opening?: true;
@@ -18,25 +19,13 @@ export function showsOpening(search: ReturnType<typeof validateCommandDeckSearch
   return search.opening === true || search["opening-audit"] === true;
 }
 
-// Owner (2026-10-27): opening the site starts with the opening. The document
-// that lands on "/" (its server render and hydration) plays it; moving back to
-// "/" inside the site shows the dashboard. Cleared once the title is left.
-let documentEntryOpening = true;
-let documentEntryChecked = false;
+// Owner (2026-12-06): opening "/" always displays the CommandDeck dashboard
+// (World / ディセプションワールド 01/03) first; the cinematic opening is
+// opt-in via /?opening=1 (the header replay control).
 export function isDocumentEntryOpening() {
-  if (!documentEntryChecked && typeof window !== "undefined") {
-    documentEntryChecked = true;
-    // A document that opened on another page reaches "/" as the dashboard.
-    try {
-      const entry = performance.getEntriesByType("navigation")[0];
-      const opened = entry ? new URL(entry.name).pathname : window.location.pathname;
-      if (opened !== "/") documentEntryOpening = false;
-    } catch {
-      /* keep the opening */
-    }
-  }
-  return documentEntryOpening;
+  return false;
 }
+
 export function endDocumentEntryOpening() {
-  documentEntryOpening = false;
+  // Retained as a no-op for caller compatibility.
 }

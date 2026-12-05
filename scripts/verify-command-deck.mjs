@@ -331,17 +331,13 @@ for (const engine of engines) {
     try {
       const page = await noScript.newPage();
       await page.goto(base);
-      // 2026-11-28: the document that opens on "/" server-renders the opening
-      // (owner, 2026-10-27, 38a788aa), not the dashboard, so the dashboard's
-      // static links are only reachable with scripts on (see openCommandDeck).
-      // The server-rendered opening stands in the document and is named.
-      assert.equal(await page.locator(".command-deck").count(), 0);
-      assert.equal(
-        await page.locator('main.cine-stage[aria-label*="オープニング"]').count(),
-        1,
-        "SSR opening missing",
+      // 2026-12-06: "/" always opens on the CommandDeck dashboard (never the opening).
+      assert.equal(await page.locator('main.cine-stage[aria-label*="オープニング"]').count(), 0);
+      assert.ok(
+        (await page.locator(".command-deck, nav.home-works-fallback").count()) >= 1,
+        "SSR dashboard missing",
       );
-      results.push({ engine, javascript: false, ssr: "opening", pass: true });
+      results.push({ engine, javascript: false, ssr: "dashboard", pass: true });
     } finally {
       await noScript.close();
     }

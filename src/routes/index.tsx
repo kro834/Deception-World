@@ -12,7 +12,6 @@ const CommandDeck = lazy(() =>
 );
 import {
   endDocumentEntryOpening,
-  isDocumentEntryOpening,
   showsOpening,
   validateCommandDeckSearch,
 } from "@/lib/command-deck-mode";
@@ -27,8 +26,7 @@ import worksCssUrl from "../styles-command-deck-works.css?url";
 import directoryCssUrl from "../styles-home-directory.css?url";
 import ringHomeCssUrl from "../styles-ring-home.css?url";
 
-const opensWith = (search: Parameters<typeof showsOpening>[0]) =>
-  showsOpening(search) || (search.view !== "works" && isDocumentEntryOpening());
+const opensWith = (search: Parameters<typeof showsOpening>[0]) => showsOpening(search);
 
 export const Route = createFileRoute("/")({
   validateSearch: validateCommandDeckSearch,

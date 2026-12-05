@@ -512,6 +512,26 @@ function RiderShelf({ children }: { children: ReactNode }) {
   );
 }
 
+let initialRootDocumentConsumed = false;
+function consumeInitialRootDocumentEntry(): boolean {
+  if (initialRootDocumentConsumed) return false;
+  initialRootDocumentConsumed = true;
+  try {
+    const entry = window.performance?.getEntriesByType?.("navigation")?.[0] as
+      | PerformanceNavigationTiming
+      | undefined;
+    if (!entry) return false;
+    const opened = new URL(entry.name);
+    return (
+      opened.pathname === "/" &&
+      !opened.searchParams.has("view") &&
+      (entry.type === "navigate" || entry.type === "reload")
+    );
+  } catch {
+    return false;
+  }
+}
+
 /** All navigation and artwork are server-rendered; the canvas layers only add light and depth. */
 export function CommandDeck({ onReplay }: { onReplay?: () => void }) {
   const [sceneIndex, setSceneIndex] = useState(0);
@@ -584,15 +604,19 @@ export function CommandDeck({ onReplay }: { onReplay?: () => void }) {
         ?.focus({ preventScroll: true });
     }
     try {
-      const saved = readDeckSelection(
-        window.sessionStorage,
-        SCENES.map((item) => item.artwork.length),
-      );
-      if (saved) {
-        currentScene.current = saved.scene;
-        setSceneIndex(saved.scene);
-        if (saved.scene !== 0 || saved.artwork !== 0) {
-          void requestArtwork(saved.scene, saved.artwork);
+      if (consumeInitialRootDocumentEntry()) {
+        saveDeckSelection(window.sessionStorage, { scene: 0, artwork: 0 });
+      } else {
+        const saved = readDeckSelection(
+          window.sessionStorage,
+          SCENES.map((item) => item.artwork.length),
+        );
+        if (saved) {
+          currentScene.current = saved.scene;
+          setSceneIndex(saved.scene);
+          if (saved.scene !== 0 || saved.artwork !== 0) {
+            void requestArtwork(saved.scene, saved.artwork);
+          }
         }
       }
     } catch {

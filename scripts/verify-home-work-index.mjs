@@ -58,6 +58,10 @@ for (const engine of (process.env.ENGINES || "chromium,webkit").split(",")) {
         const errors = [];
         page.on("pageerror", (error) => errors.push(error.message));
         await page.goto(base, { waitUntil: "domcontentloaded" });
+        if (javascript) {
+          await page.locator('.command-deck[data-scene="world"]').waitFor();
+        }
+        await page.goto(new URL("/?opening=1", base).href, { waitUntil: "domcontentloaded" });
         const index = page.getByRole("link", { name: "作品を選ぶ", exact: true });
         assert.equal(await index.getAttribute("href"), "/?view=works");
         if (javascript) {

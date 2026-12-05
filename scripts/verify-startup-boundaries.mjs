@@ -26,7 +26,7 @@ try {
       if (request.resourceType() === "script") scripts.push(request.url());
     });
     await page.goto(base);
-    await page.locator(".cine-stage.is-complete").waitFor();
+    await page.locator('.command-deck[data-scene="world"]').waitFor();
     assert.ok(!scripts.some((src) => /preview-host-bridge-|gallery-data-|tour-data-/.test(src)));
 
     await page.goto(`${base}/exhibition?work=g80`);
@@ -153,7 +153,7 @@ try {
       assert.ok(paths.includes("/world"));
       assert.equal(await child.evaluate(() => history.length), historyBefore + 1);
     } else {
-      await child.locator(".cine-stage.is-complete").waitFor();
+      await child.locator('.command-deck[data-scene="world"]').waitFor();
       assert.deepEqual(bridgeRequests, []);
       assert.deepEqual(await page.evaluate(() => window.reports), []);
       release();
