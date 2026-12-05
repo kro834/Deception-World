@@ -851,9 +851,9 @@ export function SideMenuLayer({
       // never interleaves layout reads with row writes.
       const visible = Array.from(
         panel.querySelectorAll<HTMLElement>(
-          ".side-panel-group .side-panel-links > *, .side-panel-group .command-atlas-scene",
+          ".side-panel-group > p, .side-panel-group .side-panel-links > *, .side-panel-group .command-atlas-scene",
         ),
-      ).filter((row) => row.getClientRects().length > 0);
+      ).filter((row) => row.getClientRects().length > 0 && row.getBoundingClientRect().height > 4);
       const box = dial.getBoundingClientRect();
       const centre = box.top + box.height / 2;
       // The rows hug the circle that passes through their column's edge.
