@@ -273,34 +273,34 @@ try {
 
       // Focus the controls with actual Tab navigation from the slider and
       // confirm that browser scrolling leaves them clear of the fixed bar.
-      // The new assembly guide is the next Tab stop, and normal motion uses
-      // smooth focus scrolling; sample its settled position as for anchors.
+      // The assembly guide puts its form picker before the chapter link.
+      // Follow both controls in reading order, including their focus scroll.
       // macOS WebKit's default Tab traversal skips anchors (also on main).
       // Option-Tab includes them; retain the exact next-link/visibility checks
       // below rather than replacing real keyboard navigation with focus().
-      await page.keyboard.press(
-        engine === "webkit" && process.platform === "darwin" ? "Alt+Tab" : "Tab",
-      );
-      assert.ok(await waitForStableScroll(page), "Tab focus scroll must settle");
-      const focusPosition = await page.evaluate(() => {
-        const active = document.activeElement;
-        const bounds = active.getBoundingClientRect();
-        const nav = document.querySelector(".rxs-local-nav").getBoundingClientRect();
-        return {
-          tag: active.tagName,
-          href: active.getAttribute("href"),
-          top: bounds.top,
-          bottom: bounds.bottom,
-          navBottom: nav.bottom,
-          viewportBottom: innerHeight,
-        };
-      });
-      assert.equal(focusPosition.href, "#stages", "Tab must focus the assembly-guide link");
-      assert.ok(
-        focusPosition.top >= focusPosition.navBottom &&
-          focusPosition.bottom <= focusPosition.viewportBottom,
-        `Tab focus must clear the fixed bar (${JSON.stringify(focusPosition)})`,
-      );
+      const forwardTab = engine === "webkit" && process.platform === "darwin" ? "Alt+Tab" : "Tab";
+      for (const control of [
+        page.getByRole("combobox", { name: "装着する形態", exact: true }),
+        page.locator('#assembly .rxs-assembly-controls a[href="#stages"]'),
+      ]) {
+        await page.keyboard.press(forwardTab);
+        assert.ok(await waitForStableScroll(page), "Tab focus scroll must settle");
+        const position = await control.evaluate((element) => {
+          const bounds = element.getBoundingClientRect();
+          return {
+            focused: element === document.activeElement,
+            top: bounds.top,
+            bottom: bounds.bottom,
+            navBottom: document.querySelector(".rxs-local-nav").getBoundingClientRect().bottom,
+            viewportBottom: innerHeight,
+          };
+        });
+        assert.ok(position.focused, `Tab must focus ${control}`);
+        assert.ok(
+          position.top >= position.navBottom && position.bottom <= position.viewportBottom,
+          `Tab focus must clear the fixed bar (${JSON.stringify(position)})`,
+        );
+      }
 
       for (const id of ["performance", "p14", "stages", "system"]) {
         await verifyAnchor(page, id);
