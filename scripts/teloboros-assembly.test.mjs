@@ -315,6 +315,7 @@ function environment({ reduced = false, covered = false, decodeStill } = {}) {
   const output = new Node();
   const description = new Node();
   const figure = new Node();
+  figure.box = { ...stage.box };
   const phases = ASSEMBLY_PHASES.map((_, i) => { const n = new Node(); n.dataset.assemblyPhase = String(i); return n; });
   const forms = ["max", "ultra"].map((form) => { const n = new Node(); n.dataset.assemblyForm = form; return n; });
   const nodes = new Map([[".tb-assembly__still", still], [".tb-assembly__engine", host], [".tb-assembly__stage", stage], [".tb-assembly__figure", figure], ['input[type="range"]', range], ["[data-assembly-play]", play], ["[data-assembly-link]", link], ["output", output], ["[data-assembly-description]", description], ["[data-assembly-zoom]", zoom]]);
@@ -363,7 +364,7 @@ function environment({ reduced = false, covered = false, decodeStill } = {}) {
   const controller = mountTeloborosAssembly(root, { form: "max", onFormChange: (form) => changes.push(form) });
   const mutate = (target) => observers.filter((o) => o.target === target).forEach((o) => o.callback([]));
   return {
-    root, host, stage, still, range, play, zoom, link, output, description, phases, forms, frames, idle, media, win, doc, html, observers, controller, changes, mutate,
+    root, host, stage, figure, still, range, play, zoom, link, output, description, phases, forms, frames, idle, media, win, doc, html, observers, controller, changes, mutate,
     frame(now = 16) { const queued = [...frames.values()]; frames.clear(); queued.forEach((fn) => fn(now)); },
     ready() { host.dataset.rznLoad = "ready"; host.dataset.rznDrawnAt = "0"; mutate(host); },
     restore() {
@@ -570,5 +571,39 @@ test("reduced motion mounts complete, never fetches the engine, supports still p
     env.win.fire("scroll");
     assert.equal(env.frames.size, 0);
     assert.equal(env.range.value, "500");
+  } finally { env.restore(); }
+});
+
+test("zoomed resize uses the fractional figure, not the transformed stage", () => {
+  const env = environment();
+  const { figure, stage, root, range, zoom, win } = env;
+  const resize = (width, height) => {
+    figure.box = { ...figure.box, width, height };
+    win.fire("resize");
+    env.frame();
+  };
+  try {
+    figure.box = { ...figure.box, width: 370, height: 525.53125 };
+    stage.getBoundingClientRect = () => {
+      const scale = stage.style.transform ? 2.4 : 1;
+      return { ...figure.box, width: figure.box.width * scale, height: figure.box.height * scale };
+    };
+    env.ready();
+    range.value = "490";
+    range.fire("input");
+    env.frame();
+    zoom.fire("click");
+    env.frame();
+    const original = stage.style.transform;
+    assert.match(original, /scale\(2\.4\)/);
+    resize(413.703125, 368);
+    assert.notEqual(stage.style.transform, original, "the landscape camera is recalculated");
+    resize(370, 525.53125);
+    assert.equal(stage.style.transform, original, "re-entering portrait restores the exact camera");
+    assert.equal(root.dataset.view, "detail");
+    assert.equal(range.value, "490");
+    zoom.fire("click");
+    env.frame();
+    assert.equal(stage.style.transform, "");
   } finally { env.restore(); }
 });

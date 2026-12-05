@@ -130,7 +130,11 @@ const FOCUS: readonly (readonly [number, number, number])[] = [
  * (src/lib/teloboros-rx-engine.ts) on the section's exact playhead. Its chunk
  * is fetched once motion is allowed; until its canvas is drawn the section
  * shows the engine's own stand-ins (the undersuit, the driver worn). */
-function makeEngineRenderer(root: HTMLElement, onReady: (ready: boolean) => void): Renderer | null {
+function makeEngineRenderer(
+  root: HTMLElement,
+  figure: HTMLElement,
+  onReady: (ready: boolean) => void,
+): Renderer | null {
   const host = root.querySelector<HTMLElement>(".tb-assembly__engine");
   const stage = root.querySelector<HTMLElement>(".tb-assembly__stage");
   if (!host || !stage) return null;
@@ -210,7 +214,9 @@ function makeEngineRenderer(root: HTMLElement, onReady: (ready: boolean) => void
   cover.observe(html, { attributes: true, attributeFilter: ["data-route-cover"] });
   schedule();
   const resize = () => {
-    const box = stage.getBoundingClientRect();
+    // The inset stage is transformed by the camera. Its enclosing figure has
+    // the same unzoomed dimensions, including fractional CSS pixels.
+    const box = figure.getBoundingClientRect();
     cssWidth = Math.max(1, box.width);
     cssHeight = Math.max(1, box.height);
     painted = NaN;
@@ -490,7 +496,7 @@ export function mountTeloborosAssembly(root: HTMLElement, options: { form: Assem
   };
   const mountRenderer = () => {
     if (renderer || disposed) return;
-    renderer = makeEngineRenderer(root, (ready) => {
+    renderer = makeEngineRenderer(root, figure, (ready) => {
       if (disposed) return;
       if (ready) root.dataset.render = "canvas";
       else delete root.dataset.render;
