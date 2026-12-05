@@ -7,11 +7,26 @@ import sharp from "sharp";
 import { checkedUrl } from "./browser-guard.mjs";
 
 const url = new URL("/rexonance-saga-s-quasar", checkedUrl(process.env.BASE_URL || "http://127.0.0.1:4273")).href;
+const preview = new URL(url);
+assert.ok(["localhost", "127.0.0.1", "[::1]"].includes(preview.hostname), "this QA runs only on a loopback preview");
+async function previewPage(browser, options) {
+  const page = await browser.newPage({ ...options, serviceWorkers: "block" });
+  // Before navigation, limit every context (including the static rendition)
+  // to reading the one preview. Nothing needs a socket or a write.
+  const context = page.context();
+  await context.routeWebSocket("**/*", socket => socket.close());
+  await context.route("**/*", route => {
+    const request = route.request();
+    return new URL(request.url()).origin === preview.origin && ["GET", "HEAD"].includes(request.method())
+      ? route.continue() : route.abort("blockedbyclient");
+  });
+  return page;
+}
 for (const [name, engine, width, height] of [["chrome", chromium, 320, 568], ["webkit", webkit, 390, 844]]) {
   const browser = await engine.launch(name === "chrome" ? { channel: "chrome" } : {});
   try {
     const profile = { viewport: { width, height }, hasTouch: true, isMobile: true };
-    const page = await browser.newPage(profile);
+    const page = await previewPage(browser, profile);
     const errors = [];
     page.on("pageerror", error => errors.push(error.message));
     // The suit-up is Rexonance's suit-up engine with S-Quasar's suit (owner,
@@ -252,6 +267,30 @@ for (const [name, engine, width, height] of [["chrome", chromium, 320, 568], ["w
     assert.equal(await stage.getAttribute("data-form"), "ultra", name + " a reversed switch lands on the last choice");
     await reversingCanvas.dispose();
     await stage.locator('[data-assembly-form="max"]').press("Enter");
+    // The active Max target is idempotent; reversing an already-painted
+    // field must not clear its bright pixels in the input handler or re-light
+    // a fresh field. Exercise both inputs in the same task as the inspected
+    // frame, so slow devices cannot finish the dispersal between actions.
+    const handoff = await stage.evaluate(async (section) => {
+      for (let i = 0; i < 90; i++) {
+        await new Promise(requestAnimationFrame);
+        const field = document.querySelector("body > .tb-ultra-stars");
+        if (!field || field.width !== Math.round(innerWidth * Math.min(devicePixelRatio || 1, 1.5))) continue;
+        const rgba = field.getContext("2d").getImageData(0, 0, field.width, field.height).data;
+        if (!rgba.some((alpha, index) => index % 4 === 3 && alpha > 8)) continue;
+        section.querySelector('[data-assembly-form="max"]').click();
+        const repeat = field.getAnimations().length === 0 && field.isConnected;
+        section.querySelector('[data-assembly-form="ultra"]').click();
+        const fading = field.getAnimations().filter(animation => animation.effect?.getKeyframes().at(-1)?.opacity === "0");
+        return { repeat, sameField: field.isConnected, fades: fading.length };
+      }
+      return null;
+    });
+    assert.deepEqual(handoff, { repeat: true, sameField: true, fades: 1 }, name + " the original, lit field yields once on reversal");
+    await changeCanvas.waitFor({ state: "detached" });
+    assert.equal(await stage.getAttribute("data-form"), "ultra");
+
+    await stage.locator('[data-assembly-form="max"]').press("Enter");
     await changeCanvas.waitFor({ state: "visible" });
     await page.emulateMedia({ reducedMotion: "reduce" });
     await page.waitForSelector('#assembly[data-reduced="true"][data-form="max"]');
@@ -275,7 +314,7 @@ for (const [name, engine, width, height] of [["chrome", chromium, 320, 568], ["w
     assert.ok(suit.some(request => /undersuit\.webp/.test(request)) && suit.some(request => /figure\.webp/.test(request)), name + " Rexonance's engine plays S-Quasar's suit");
     await page.close();
 
-    const staticPage = await browser.newPage({ ...profile, javaScriptEnabled: false });
+    const staticPage = await previewPage(browser, { ...profile, javaScriptEnabled: false });
     // "load", not "domcontentloaded": without scripts the stylesheets can still be
     // arriving at DOMContentLoaded on a busy machine, and the heading was read
     // before layout (2 of ~30 runs failed under load, 16/16 passed alone, 12-03).

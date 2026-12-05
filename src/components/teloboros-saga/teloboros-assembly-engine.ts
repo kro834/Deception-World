@@ -427,10 +427,10 @@ export function mountTeloborosAssembly(root: HTMLElement, options: { form: Assem
     else headStamp = 0;
   }
   const engineForm = (form: AssemblyForm) => (form === "max" ? "standard" : form);
-  let stopStars: (() => void) | null = null;
+  let stars: ReturnType<typeof startUltraStars> | null = null;
   const cancelStars = () => {
-    stopStars?.();
-    stopStars = null;
+    stars?.stop();
+    stars = null;
   };
   const applyForm = (form: AssemblyForm) => {
     displayed = form;
@@ -454,7 +454,6 @@ export function mountTeloborosAssembly(root: HTMLElement, options: { form: Assem
   const showForm = (form: AssemblyForm, animate = false) => {
     selected = form;
     for (const button of forms) button.setAttribute("aria-pressed", String(button.dataset.assemblyForm === form));
-    cancelStars();
     if (
       animate &&
       !leaving &&
@@ -462,10 +461,11 @@ export function mountTeloborosAssembly(root: HTMLElement, options: { form: Assem
       state.progress >= 0.975 &&
       assemblyMotionAllowed()
     ) {
+      if (morph.active) stars?.retire();
       morph.switchTo(displayed, form, {
         start: (fresh) => {
           if (detail || !fresh) return;
-          stopStars = startUltraStars({
+          stars = startUltraStars({
             kind: form === "ultra" ? "gather" : "disperse",
             figure,
             fit: "contain",
@@ -484,6 +484,7 @@ export function mountTeloborosAssembly(root: HTMLElement, options: { form: Assem
       });
       return;
     }
+    cancelStars();
     morph.settle();
     applyForm(form);
   };

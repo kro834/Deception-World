@@ -93,3 +93,21 @@ test("the visor flocks keep moving between cheek contact and central closure", (
     assert.notDeepEqual(position(cheek[clock]), position(cheek[clock] + gap / 2));
   }
 });
+
+test("the scroll visor follows the sampled metal despite an early cheek outlier", () => {
+  const swarm = new TeloborosScrollSwarm("phone", surgePieces(), scrollPieceWindows());
+  const states = swarm.groups.slice(0, 4);
+  const fallback = states.map(g => g.classic);
+  const samples = Float32Array.from(states.flatMap((g, i) =>
+    [g.targetX, g.targetY, [0.57, 0.67, 0.683, 0.68][i], 0, 0, 0]));
+  swarm.bindSkin({ w: TELOBOROS_RX_SIZE.width, h: TELOBOROS_RX_SIZE.height, samples, bodySamples: 0, headSamples: 4 }, value => value);
+  const [cheek, otherCheek, visor, otherVisor] = states;
+  assert.equal(visor.skin, samples[14], "the central stream stays live until the last sampled visor metal");
+  assert.equal(otherVisor.skin, visor.skin);
+  assert.equal(cheek.skin, visor.skin - 0.012, "both cheeks land just ahead of the visor");
+  assert.equal(otherCheek.skin, cheek.skin);
+  assert.deepEqual(states.map(g => g.classic), fallback, "no retiming in the classic fallback");
+  const closing = drawn(swarm, visor.skin - 0.003, true);
+  drawn(swarm, 0.8, true);
+  assert.deepEqual(drawn(swarm, visor.skin - 0.003, true), closing);
+});

@@ -41,6 +41,7 @@ export const ULTRA_STAR_TONES: readonly (readonly [number, number, number])[] = 
 const TONE_WEIGHTS = [0.3, 0.32, 0.2, 0.06, 0.12];
 
 export type UltraStarsKind = "gather" | "disperse";
+export type UltraStarsPlayback = { stop: () => void; retire: () => void };
 export type ArtRect = { x: number; y: number; w: number; h: number };
 export type UltraStarsOptions = {
   kind: UltraStarsKind;
@@ -195,12 +196,15 @@ export function fitRect(
   return true;
 }
 
-/** Plays the change once. Returns a stopper (it finishes the change). */
-export function playUltraStars(options: UltraStarsOptions): () => void {
+/** Stop immediately for still tiers or teardown; retire a visible field gently on reversal. */
+export function playUltraStars(options: UltraStarsOptions): UltraStarsPlayback {
   const doc = options.figure.ownerDocument;
   const view = doc.defaultView ?? window;
   let stopped = false;
   let swapped = false;
+  let painted = false;
+  let release: Animation | null = null;
+  let late = 0;
   let raf = 0;
   let canvas: HTMLCanvasElement | null = null;
   let observer: IntersectionObserver | null = null;
@@ -213,6 +217,8 @@ export function playUltraStars(options: UltraStarsOptions): () => void {
     if (stopped) return;
     stopped = true;
     if (raf) view.cancelAnimationFrame(raf);
+    view.clearTimeout(late);
+    release?.cancel();
     observer?.disconnect();
     doc.removeEventListener("visibilitychange", hidden);
     swap();
@@ -237,7 +243,7 @@ export function playUltraStars(options: UltraStarsOptions): () => void {
 
   // An art that is not in within 900 ms (a cold cache): the change is made
   // at once rather than late.
-  const late = view.setTimeout(finish, 900);
+  late = view.setTimeout(finish, 900);
   const art = new Image();
   art.decoding = "async";
   art.src = options.target;
@@ -436,6 +442,7 @@ export function playUltraStars(options: UltraStarsOptions): () => void {
         }
         context.globalAlpha = 1;
         context.globalCompositeOperation = "source-over";
+        painted = true;
         if (u >= 1) {
           finish();
           return;
@@ -444,7 +451,19 @@ export function playUltraStars(options: UltraStarsOptions): () => void {
       };
       raf = view.requestAnimationFrame(frame);
     });
-  return finish;
+  return {
+    stop: finish,
+    retire() {
+      if (stopped || release) return;
+      // Never light a field after the reader has reversed. For one already
+      // on screen let its moving stars go, from their actual composited
+      // opacity (lower over the portrait), without restarting the burst.
+      if (!canvas || !painted || !canvas.animate) { finish(); return; }
+      release = canvas.animate([{ opacity: view.getComputedStyle(canvas).opacity }, { opacity: 0 }],
+        { duration: 160, easing: "ease-out", fill: "forwards" });
+      release.onfinish = finish;
+    },
+  };
 }
 
 /** The same change inside the suit-up's own scene, as the scroll crosses its

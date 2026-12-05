@@ -13,12 +13,12 @@ export function usePortraitArmor<Stage extends HTMLElement>(form: TeloborosForm,
   const wanted = useRef<TeloborosForm>(form);
   const active = useRef(false);
   const stopWatching = useRef<(() => void) | null>(null);
-  const stopStars = useRef<(() => void) | null>(null);
+  const stars = useRef<ReturnType<typeof startUltraStars> | null>(null);
   const stage = useRef<Stage>(null);
   const portraits = useRef<Partial<Record<TeloborosForm, HTMLImageElement | null>>>({});
 
   useLayoutEffect(() => { wanted.current = form; }, [form]);
-  useEffect(() => () => stopStars.current?.(), []);
+  useEffect(() => () => stars.current?.stop(), []);
 
   const settleArmor = useCallback((target: TeloborosForm) => {
     if (wanted.current !== target) return;
@@ -26,8 +26,8 @@ export function usePortraitArmor<Stage extends HTMLElement>(form: TeloborosForm,
     active.current = false;
     stopWatching.current?.();
     stopWatching.current = null;
-    stopStars.current?.();
-    stopStars.current = null;
+    stars.current?.stop();
+    stars.current = null;
     setDisplayed(target);
     setActiveAssembly(null);
   }, []);
@@ -71,10 +71,12 @@ export function usePortraitArmor<Stage extends HTMLElement>(form: TeloborosForm,
     };
 
     if (active.current) {
-      // The same star field finishes during a retarget, so rapid toggles only
-      // reverse the plates and do not light the portrait again.
-      if (canAnimatePortrait()) stopWatching.current = watchMotion();
-      else settleArmor(form);
+      // Reverse the plates in place. The old field yields without flashing a
+      // second burst or gathering toward a form that is no longer selected.
+      if (canAnimatePortrait()) {
+        stars.current?.retire();
+        stopWatching.current = watchMotion();
+      } else settleArmor(form);
     } else {
       // Wait for the responsive candidate before replacing any part of the portrait.
       void portrait.decode().then(
@@ -89,7 +91,7 @@ export function usePortraitArmor<Stage extends HTMLElement>(form: TeloborosForm,
           active.current = true;
           setActiveAssembly({ max, ultra });
           stopWatching.current = watchMotion();
-          stopStars.current = startUltraStars({
+          stars.current = startUltraStars({
             kind: form === "ultra" ? "gather" : "disperse",
             figure,
             fit: "cover",

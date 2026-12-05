@@ -234,9 +234,13 @@ export class TeloborosScrollSwarm {
     if (!rightVisor?.face) return;
     const close = Math.max(leftVisor[clock], rightVisor[clock]);
     const cheekToVisor = 0.012;
-    const cheek = Math.min(leftCheek[clock], rightCheek[clock], close - cheekToVisor);
+    // An early cheek sample can be on the opening rim. In the skin
+    // renderer it must not make the central flock dock ahead of its metal.
+    const cheek = clock === "skin"
+      ? close - cheekToVisor
+      : Math.min(leftCheek[clock], rightCheek[clock], close - cheekToVisor);
     leftCheek[clock] = rightCheek[clock] = cheek;
-    leftVisor[clock] = rightVisor[clock] = cheek + cheekToVisor;
+    leftVisor[clock] = rightVisor[clock] = clock === "skin" ? close : cheek + cheekToVisor;
   }
 
   /** Sample the same signed body/head front as the skin. Resolve once after

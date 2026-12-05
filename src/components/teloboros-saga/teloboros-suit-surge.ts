@@ -494,6 +494,8 @@ function mountSkin(canvas: HTMLCanvasElement, ready: (skin: Skin | null) => void
         }),
         width / field.w,
         [width, height],
+        undefined,
+        TELOBOROS_RX_MARKS.visor,
       ),
     };
   })().then(ready, () => ready(null));

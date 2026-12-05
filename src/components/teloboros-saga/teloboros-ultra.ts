@@ -1,4 +1,4 @@
-import type { ArtRect, UltraStarsKind } from "@/lib/teloboros-ultra-stars";
+import type { ArtRect, UltraStarsKind, UltraStarsPlayback } from "@/lib/teloboros-ultra-stars";
 
 /* The change into ウルトラ (owner, 2026-12-03: 「ウルトラへは宇宙の星々が集合する様な
    かっこいい壮大なエフェクトで」), for the hero's switch and the suit-up's: the
@@ -28,12 +28,11 @@ export type UltraPlay = {
   swap: () => void;
 };
 
-/** Starts one change; returns its stopper (stopping finishes it: the swap
- * is made). Only one plays at a time per caller. */
-export function startUltraStars(play: UltraPlay): () => void {
+/** One field per change. Retiring before the chunk arrives must not start a stale burst. */
+export function startUltraStars(play: UltraPlay): UltraStarsPlayback {
   let cancelled = false;
   let swapped = false;
-  let finish: (() => void) | null = null;
+  let playback: UltraStarsPlayback | null = null;
   const swap = () => {
     if (swapped) return;
     swapped = true;
@@ -42,7 +41,7 @@ export function startUltraStars(play: UltraPlay): () => void {
   void import("@/lib/teloboros-ultra-stars").then(
     (stars) => {
       if (cancelled) return;
-      finish = stars.playUltraStars({
+      playback = stars.playUltraStars({
         kind: play.kind,
         figure: play.figure,
         target: play.target,
@@ -54,9 +53,10 @@ export function startUltraStars(play: UltraPlay): () => void {
     },
     swap,
   );
-  return () => {
+  const stop = () => {
     cancelled = true;
-    if (finish) finish();
+    if (playback) playback.stop();
     else swap();
   };
+  return { stop, retire: () => { if (playback) playback.retire(); else stop(); } };
 }

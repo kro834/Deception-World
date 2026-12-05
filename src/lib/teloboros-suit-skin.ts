@@ -732,6 +732,7 @@ export class SkinCells {
   private cell: number;
   private width: number;
   private height: number;
+  private readonly scrollVisor?: readonly [number, number];
   /** Per slot: life, gap, offset, size (shares), spin, first turn, tone
    * (a plate's rim), behind the figure, a phase, from past the edge. */
   private slots: Float32Array;
@@ -754,8 +755,10 @@ export class SkinCells {
     cell: number,
     figure: readonly [number, number],
     clasps?: { current: CanvasImageSource | null },
+    scrollVisor?: readonly [number, number],
   ) {
     this.clasps = clasps;
+    this.scrollVisor = scrollVisor;
     this.large = Math.max(0, Math.floor(large));
     this.fine = Math.max(0, Math.floor(fine));
     this.count = this.large + this.fine;
@@ -887,9 +890,18 @@ export class SkinCells {
       const land = from + (to - from) * hash3(i, 31, 3);
       const total = field.bodySamples + field.headSamples;
       if (!total) return false;
-      const at = Math.min(total - 1, Math.floor(hash3(i, 32, 3) * total)) * SKIN_SAMPLE;
-      memo[m + 1] = samples[at] * cell;
-      memo[m + 2] = samples[at + 1] * cell;
+      const sample = Math.min(total - 1, Math.floor(hash3(i, 32, 3) * total));
+      const at = sample * SKIN_SAMPLE;
+      const targetX = samples[at] * cell;
+      const targetY = samples[at + 1] * cell;
+      // Face-bound material already arrived on the regular linked front.
+      // Don't send a second, unrelated wave over the finished visor.
+      const visor = timeline === SKIN_SCROLL && sample >= field.bodySamples ? this.scrollVisor : undefined;
+      if (visor && ((targetX - visor[0]) / 42) ** 2 + ((targetY - visor[1]) / 35) ** 2 < 1) {
+        return false;
+      }
+      memo[m + 1] = targetX;
+      memo[m + 2] = targetY;
       this.origin(i, 0, memo[m + 1], memo[m + 2], true, m);
       memo[m + 8] = samples[at + 3];
       memo[m + 9] = samples[at + 4];

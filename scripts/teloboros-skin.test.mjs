@@ -6,6 +6,7 @@ import { readFileSync } from "node:fs";
 import test from "node:test";
 import {
   SKIN_SCROLL,
+  SKIN_ENTRY,
   SKIN_CELL_POSE,
   SkinCells,
   SKIN_WHOLE,
@@ -16,7 +17,7 @@ import {
 } from "../src/lib/teloboros-suit-skin.ts";
 import { SKIN_FIELD_SIZE, skinRegionOf, SKIN_REGION } from "../src/lib/teloboros-suit-skin-field.ts";
 import { TELOBOROS_SKIN_REACH } from "../src/lib/teloboros-suit-skin-marks.ts";
-import { TELOBOROS_RX_PIECES, TELOBOROS_RX_SIZE } from "../src/lib/teloboros-rx-suit.ts";
+import { TELOBOROS_RX_MARKS, TELOBOROS_RX_PIECES, TELOBOROS_RX_SIZE } from "../src/lib/teloboros-rx-suit.ts";
 
 const read = (path) => readFileSync(new URL(`../${path}`, import.meta.url), "utf8");
 const skin = read("src/lib/teloboros-suit-skin.ts");
@@ -187,4 +188,34 @@ test("the entry's two cuts are eased on its own pace only: the fire decays, the 
   assert.match(layer, /layers\.front\.drawImage\(engine\.silhouette, 0, 0, TELOBOROS_RX_SIZE\.width, TELOBOROS_RX_SIZE\.height\);/);
   // The page's pace has neither: its fire plays its own burst and its skin lights the art as it grows.
   assert.match(layer, /eased && \(shownForm === undefined \|\| shownForm === "standard"\)/);
+});
+
+test("the scroll's last wave does not re-form on the closed visor", () => {
+  const [px, py] = TELOBOROS_RX_MARKS.visor;
+  const fieldAt = (x, y, head) => ({
+    w: 693, h: 1040, samples: Float32Array.of(x, y, 0.9, 1, 0, 0.5),
+    bodySamples: head ? 0 : 1, headSamples: head ? 1 : 0,
+  });
+  const nearVisor = fieldAt(px + 19, py + 14, true);
+  const temple = fieldAt(px - 65, py - 40, true);
+  const elsewhere = fieldAt(px - 130, py + 158, false);
+  const cells = new SkinCells(0, 16, null, 1, [693, 1040], undefined, [px, py]);
+  const baseline = new SkinCells(0, 16, null, 1, [693, 1040]);
+  const wave = (engine, field, timeline, q) => {
+    const out = new Float32Array(SKIN_CELL_POSE);
+    return Array.from({ length: engine.count }, (_, i) =>
+      engine.poseAt(out, i, true, field, timeline, q, q, 1) ? Array.from(out) : null);
+  };
+  const times = [0.76, 0.8, 0.83, 0.86];
+  assert.ok(times.some(q => wave(baseline, nearVisor, SKIN_SCROLL, q).some(Boolean)));
+  assert.ok(times.some(q => wave(cells, temple, SKIN_SCROLL, q).some(Boolean)), "off-visor head details still get the last wave");
+  for (const q of times) {
+    assert.ok(wave(cells, nearVisor, SKIN_SCROLL, q).every(x => x === null), "closed-visor zone stays clear");
+    assert.deepEqual(wave(cells, temple, SKIN_SCROLL, q), wave(baseline, temple, SKIN_SCROLL, q));
+    assert.deepEqual(wave(cells, elsewhere, SKIN_SCROLL, q), wave(baseline, elsewhere, SKIN_SCROLL, q));
+  }
+  const entry = wave(cells, nearVisor, SKIN_ENTRY, 1800);
+  assert.ok(entry.some(Boolean));
+  assert.deepEqual(entry, wave(baseline, nearVisor, SKIN_ENTRY, 1800), "entry has its own unmodified clock");
+  assert.deepEqual(wave(cells, elsewhere, SKIN_SCROLL, 0.8), wave(baseline, elsewhere, SKIN_SCROLL, 0.8));
 });
