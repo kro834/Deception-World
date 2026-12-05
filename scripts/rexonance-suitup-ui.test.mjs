@@ -315,7 +315,10 @@ test("F23: the guide lists the runway's phases and call for assistive technology
   assert.equal(announcementOf(frame), "");
   // The page hands the guide its call; the runway itself stays hidden, and
   // its phase captions come from the guide's one list.
-  assert.match(page, /<RexonanceAssemblyGuide runwayRef=\{runwayRef\} calls=\{REXONANCE_ENTRY_CALLS\} \/>/);
+  assert.match(
+    page,
+    /<RexonanceAssemblyGuide\s+runwayRef=\{runwayRef\}\s+calls=\{REXONANCE_ENTRY_CALLS\}\s+formPicker=\{\(\s*<select/,
+  );
   assert.match(page, /className="rzn-suitup"\s+aria-hidden="true"/);
   assert.match(
     page,

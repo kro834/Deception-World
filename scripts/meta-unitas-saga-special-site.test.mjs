@@ -59,7 +59,7 @@ test("the route is registered wherever the other special sites are", () => {
   assert.match(read("scripts/verify-site-health.mjs"), /"\/meta-unitas-saga"/);
   // Preparation does not consume playback; the live renderer releases its cover.
   assert.match(gate, /"\/meta-unitas-saga": "meta-unitas"/);
-  assert.match(gate, /createMetaUnitasEntryPlayback\(\)/);
+  assert.match(gate, /createMetaUnitasEntryPlayback\(undefined, metaUnitasStage\)/);
   assert.match(gate, /await clock\.wait\(metaUnitasPlayback\.promise\)/);
   assert.match(gate, /META_UNITAS_ENTRY_TIMINGS/);
 });
@@ -280,7 +280,7 @@ test("the suit-up assembles as Rexonance's: its engine, Meta Unitas' SAM-cut sui
     // Owner (2026-11-01): 「装着アニメーションを大きく改善して」 — the same
     // engine and config; the bank's director hands the entry its clock. Owner
     // (2026-11-03): the scroll suit-up has no director (its own clock again).
-    /mountRexonanceAssembly\(\s*runway,\s*\{\s*\.\.\.metaUnitasAssemblyConfig\(\),[\s\S]*?\.\.\.\(director \? null : \{ accents: farFromStillAccents \}\),\s*eager: options\.eager,\s*progress: director\?\.progress,?\s*\},\s*environment,?\s*\)/,
+    /mountRexonanceAssembly\(\s*runway,\s*\{\s*\.\.\.metaUnitasAssemblyConfig\(\),[\s\S]*?\.\.\.\(director \? null : \{ accents: farFromStillAccents \}\),\s*eager: options\.eager,\s*progress: options\.progress \?\? director\?\.progress,\s*directProgress: Boolean\(options\.progress\),?\s*\},\s*environment,?\s*\)/,
   );
   assert.ok(!/fire: false/.test(engine), "the fire stays Rexonance's");
   // Owner (2026-11-11): the armour grows as a nanite skin from the reactor.
@@ -316,7 +316,7 @@ test("the suit-up assembles as Rexonance's: its engine, Meta Unitas' SAM-cut sui
   assert.ok(total < 1_200_000, `suit-up files ${total}`);
   // The entry plays the same scene on a clock.
   const entry = read("src/components/meta-unitas-saga/meta-unitas-entry-sequence.tsx");
-  assert.match(entry, /mountMetaUnitasAssemblyEngine\(runway, window(, \{ eager: true \})?\)/);
+  assert.match(entry, /mountMetaUnitasAssemblyEngine\(runway, window, \{\s*eager: true,\s*\.\.\.\(direct \? \{ progress: \(\) => progress \} : \{\}\),\s*\}\)/);
 });
 
 test("the still tiers and the motion gate", () => {

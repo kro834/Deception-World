@@ -638,7 +638,7 @@ test("both runways carry the control, between the guide and the hidden runway", 
   assert.match(rexonance, /import \{ AssemblyMovie \} from "\.\/rexonance-assembly-movie";/);
   assert.match(
     rexonance,
-    /<RexonanceAssemblyGuide runwayRef=\{runwayRef\} calls=\{REXONANCE_ENTRY_CALLS\} \/>[\s\S]*?<AssemblyMovie runwayRef=\{runwayRef\} site="rexonance" \/>\s*<div\s+ref=\{runwayRef\}\s+className="rzn-suitup"\s+aria-hidden="true"/,
+    /<RexonanceAssemblyGuide\s+runwayRef=\{runwayRef\}\s+calls=\{REXONANCE_ENTRY_CALLS\}\s+formPicker=\{[\s\S]*?\}\s*\/>[\s\S]*?<AssemblyMovie runwayRef=\{runwayRef\} site="rexonance" \/>\s*<div\s+ref=\{runwayRef\}\s+className="rzn-suitup"\s+aria-hidden="true"/,
   );
   const farFrom = read("src/components/far-from-saga/far-from-suitup.tsx");
   assert.match(

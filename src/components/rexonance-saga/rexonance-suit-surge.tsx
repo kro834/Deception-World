@@ -1,11 +1,13 @@
 import { usesTouchBudget } from "@/lib/rendering-profile.js";
 import { useEffect, useRef, type CSSProperties, type RefObject } from "react";
 import {
+  REXONANCE_ENTRY_SUIT_COVER_MS,
   REXONANCE_SUIT_BEATS,
   REXONANCE_SUIT_CASCADE,
   REXONANCE_SUIT_FIT,
   REXONANCE_SUIT_SNAP,
 } from "@/lib/rexonance-calls";
+import { createRexonanceWearerFit } from "@/lib/rexonance-direct-assembly.js";
 import { entryCanonicalTime } from "@/lib/rexonance-ignition.js";
 import {
   SURGE_GROUPS,
@@ -459,6 +461,31 @@ export function EntrySurge() {
     const sequence = figure?.closest<HTMLElement>(".rx-call-sequence");
     const meter = sequence?.querySelector(".rx-call-meter > i");
     if (!front || !figure || !back || !suit || !sequence || !meter || reducedMotion()) return;
+    const wearerCanvas = figure.querySelector<HTMLCanvasElement>("canvas.rx-suit-fitted-wearer");
+    const wearerSlot = wearerCanvas?.parentElement;
+    const wearerContext = wearerCanvas?.getContext("2d");
+    const wearerPictures = new Set<HTMLImageElement>();
+    const canonicalScale = entryCanonicalTime(REXONANCE_ENTRY_SUIT_COVER_MS);
+    const contacts = REXONANCE_SUIT_PIECES.map((piece) => ({
+      ...piece,
+      contact: (REXONANCE_SUIT_FIT[piece.id] ?? canonicalScale) / canonicalScale,
+    }));
+    let wearer: ReturnType<typeof createRexonanceWearerFit> | null = null;
+    let cancelled = false;
+    let lastWearer = -1;
+    if (wearerCanvas && wearerContext) {
+      void Promise.all([
+        picture(REXONANCE_SUIT_UNDERSUIT, wearerPictures),
+        picture(REXONANCE_SUIT_FIGURE, wearerPictures),
+        rexonanceSuitSource(REXONANCE_SUIT_ATLAS.src) ??
+          picture(REXONANCE_SUIT_ATLAS.src, wearerPictures),
+      ]).then(([under, armour, atlas]) => {
+        if (cancelled || !under || !armour) return;
+        wearerCanvas.width = REXONANCE_SUIT_SIZE.width;
+        wearerCanvas.height = REXONANCE_SUIT_SIZE.height;
+        wearer = createRexonanceWearerFit(document, REXONANCE_SUIT_SIZE, under, armour, contacts, atlas);
+      }).catch(() => undefined);
+    }
     const pieces = surgePieces();
     const fits = new Float32Array(pieces.map((piece) => REXONANCE_SUIT_FIT[piece.id] ?? 0));
     const windows = new Float32Array(SURGE_GROUPS.length * 2);
@@ -598,6 +625,15 @@ export function EntrySurge() {
       const elapsed = animation ? Number(animation.currentTime) : NaN;
       if (Number.isFinite(elapsed)) {
         const t = entryCanonicalTime(elapsed);
+        // Leave the scan and driver untouched. Trim only the transparent
+        // fringe of the cosmic wearer as each bracer and boot joins.
+        const wearerTime = Math.min(1, t / canonicalScale);
+        if (wearer && wearerCanvas && wearerSlot && wearerContext && wearerTime !== lastWearer) {
+          wearerContext.clearRect(0, 0, wearerCanvas.width, wearerCanvas.height);
+          wearerContext.drawImage(wearer.at(wearerTime), 0, 0);
+          wearerSlot.dataset.fitted = "";
+          lastWearer = wearerTime;
+        }
         measure();
         // The locks that seated since the last frame (forward only).
         if (last >= 0 && t > last)
@@ -707,6 +743,11 @@ export function EntrySurge() {
     raf = requestAnimationFrame(tick);
     return () => {
       cancelAnimationFrame(raf);
+      cancelled = true;
+      releaseLoaders(wearerPictures);
+      wearer?.dispose();
+      if (wearerSlot) delete wearerSlot.dataset.fitted;
+      if (wearerCanvas) wearerCanvas.width = wearerCanvas.height = 0;
       rest();
       henshin.dispose();
       dropCrescendo();
@@ -742,11 +783,11 @@ export type ScrollSurgeOptions = {
 };
 
 /** Runs the surge over the scroll suit-up while its scene is live. */
-export function useScrollSurge(runwayRef: RefObject<HTMLDivElement | null>) {
+export function useScrollSurge(runwayRef: RefObject<HTMLDivElement | null>, enabled = true) {
   useEffect(() => {
     const runway = runwayRef.current;
-    return runway ? mountScrollSurge(runway) : undefined;
-  }, [runwayRef]);
+    return runway && enabled ? mountScrollSurge(runway) : undefined;
+  }, [runwayRef, enabled]);
 }
 
 /** The surge layer on a runway whose scene the shared engine plays; returns

@@ -282,11 +282,11 @@ test("the suit-up's dispose stops the pictures still downloading and frees its f
     cleanup,
     /for \(const image of loaders\) releasePendingImage\(image\);\s*loaders\.clear\(\);/,
   );
-  // The form sheets (each figure-tall and padded wide) are freed at once.
-  assert.match(
-    cleanup,
-    /formsState\.fig,\s*formsState\.max,\s*formsState\.ultra,\s*formsState\.excelsior,\s*\.\.\.formsState\.warp,\s*\]\)\s*if \(sheet\) sheet\.width = sheet\.height = 0;\s*formsState = null;/,
-  );
+  // Direct selections retain original images; custom chains own canvas sheets.
+  assert.match(cleanup, /directArt\.clear\(\)/);
+  assert.match(cleanup, /for \(const sheet of Object\.values\(formsState\?\.sheets \?\? \{\}\)\) sheet\.width = sheet\.height = 0/);
+  assert.match(engine, /directAssembly\?\.dispose\(\);\s*directAssembly = null/);
+  assert.match(engine, /wearerFit\?\.dispose\(\);\s*wearerFit = null/);
   // Both of its picture loads go through the one owned loader.
   assert.equal(engine.match(/new environment\.Image\(\)/g)?.length, 1);
 });

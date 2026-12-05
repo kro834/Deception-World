@@ -773,10 +773,10 @@ test("ウルトラ is one of #suitup's forms: the selector after the runway pick
   assert.match(suitupSource, /value=\{stage\}/);
   assert.match(readFileSync(new URL("../src/components/special/form-slider.tsx", import.meta.url), "utf8"), /tabIndex=\{value === key \? 0 : -1\}/);
   assert.match(suitupSource, /data-form=\{farFromRunwayForm\(stage\)\}/);
-  // The old segment's words, moved verbatim into ウルトラ's ending.
+  // The ending describes the direct replay and retains the additional interfaces.
   assert.ok(
     suitupSource.includes(
-      "マックスから移行する、60秒間の最上位形態。全身が白に染まった後、ウルトラ専用のナノマシンが追加機構を生成し、腕の外側などに補助インターフェースが展開します。",
+      "60秒間の最上位形態。ウルトラ専用のナノマシンがアンダースーツから装甲と追加機構を形成し、腕の外側などに補助インターフェースが展開します。",
     ),
   );
   assert.match(suitupSource, /補助インターフェースの表示内容はイメージです。/);

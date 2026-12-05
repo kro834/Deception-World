@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import test from "node:test";
+import { createRexonanceDirectAssembly, createRexonanceWearerFit } from "../src/lib/rexonance-direct-assembly.js";
 import {
   countTemplate,
   formatCount,
@@ -539,9 +540,9 @@ test("blank bitmap samples retry full decoded art once and never install a zero-
   }
 });
 
-test("reactor glow waits for sealed armor and advanced art waits for the ignition wave", async () => {
+test("standard reactor glow waits for sealed armor and selecting MAX requests only MAX", async () => {
   const t = scrollAssemblyEnvironment();
-  t.runway.dataset.form = "max";
+  t.runway.dataset.form = "standard";
   const dispose = mountRexonanceAssembly(
     t.runway,
     {
@@ -576,10 +577,12 @@ test("reactor glow waits for sealed armor and advanced art waits for the ignitio
       ["/figure", "/undersuit"],
       "fully lit advanced art cannot cover ignition",
     );
+    t.runway.dataset.form = "max";
+    t.mutationObservers[0].callback();
     t.scroll(0.916);
     t.settle();
-    assert.equal(t.runway.dataset.rznPhase, "evolve");
-    assert.deepEqual(t.imageSources, ["/figure", "/undersuit", "/max", "/ultra"]);
+    assert.equal(t.runway.dataset.rznPhase, "ignite");
+    assert.deepEqual(t.imageSources, ["/figure", "/undersuit", "/max"]);
     await new Promise((resolve) => setTimeout(resolve, 0));
     t.scroll(0.975);
     assert.equal(t.runway.dataset.rznFormComplete, "true");
@@ -677,20 +680,91 @@ test("completed advanced forms draw exact prepared art without loose particles o
       const artwork = complete
         .filter((c) => c.target === t.canvas && c.method === "drawImage")
         .at(-1);
-      assert.deepEqual(artwork.args.slice(1), [0, 0, 300, 120]);
-      assert.ok(
-        complete.some(
-          (c) =>
-            c.target === t.canvas &&
-            c.method === "clearRect" &&
-            c.args[2] === 300 &&
-            c.args[3] === 120,
-        ),
-      );
+      assert.equal(artwork.args[0].url, "/" + form);
+      assert.deepEqual(artwork.args.slice(1), form === "excelsior" ? [-120, 0, 300, 120] : [0, 0, 60, 120]);
+      assert.deepEqual(t.imageSources, ["/figure", "/undersuit", "/" + form]);
+      assert.equal(complete.filter(c => c.target === t.canvas && c.method === "drawImage").length, 1);
     } finally {
       dispose();
     }
   }
+});
+
+test("each direct assembly reverses its local landing mask and keeps its wide source registration", () => {
+  const env = scrollAssemblyEnvironment();
+  const doc = env.env.document;
+  const layers = [];
+  let mask = [];
+  const original = doc.createElement;
+  doc.createElement = () => {
+    const c = original("canvas");
+    const raw = c.getContext("2d");
+    const ctx = new Proxy(raw, {
+      get(target, key) {
+        if (key === "putImageData") return (image) => { mask = Array.from(image.data.filter((_, i) => i % 4 === 3)); };
+        return target[key];
+      },
+    });
+    c.getContext = () => ctx;
+    layers.push(c);
+    return c;
+  };
+  const direct = createRexonanceDirectAssembly(doc, {width: 60, height: 120}, [30, 47], 12, true);
+  const ctx = env.canvas.getContext("2d");
+  const subjects = [{}, {}, {}];
+  const first = [];
+  for (const form of ["max", "ultra", "excelsior"]) {
+    direct.draw(ctx, 0.45, form, ...subjects);
+    const forward = mask;
+    assert.ok(forward.includes(0) && forward.includes(255), form + " has both unformed and fully seated regions");
+    direct.draw(ctx, 0.29, form, ...subjects);
+    assert.ok(mask.every((alpha, i) => alpha <= forward[i]));
+    direct.draw(ctx, 0.45, form, ...subjects);
+    assert.deepEqual(mask, forward);
+    first.push(forward);
+  }
+  assert.notDeepEqual(first[0], first[1]);
+  assert.notDeepEqual(first[1], first[2]);
+  direct.dispose();
+  assert.ok(layers.every(c => c.width === 0 && c.height === 0));
+});
+
+test("standard hands and feet use their own armour atlas and local seating clocks", () => {
+  const t = scrollAssemblyEnvironment();
+  const doc = t.env.document;
+  const under = {}, figure = {}, atlas = {};
+  const areas = [];
+  const original = doc.createElement;
+  doc.createElement = () => {
+    const c = original("canvas"), raw = c.getContext("2d");
+    const ctx = new Proxy(raw, {
+      get(target, key) {
+        if (key === "drawImage") return (...args) => areas.push(args);
+        return target[key];
+      },
+    });
+    c.getContext = () => ctx;
+    return c;
+  };
+  const foot = {id: "boot-foot-l", group: "legs", ax: 7, ay: 4, x: 15, y: 90, w: 13, h: 10, contact: 0.25};
+  const hand = {id: "arm-fist-r", group: "arms", ax: 4, ay: 14, x: 38, y: 50, w: 12, h: 9, contact: 0.46};
+  const fit = createRexonanceWearerFit(doc, {width: 60, height: 120}, under, figure, [foot, hand], atlas);
+  assert.deepEqual(areas.filter(args => args[0] === atlas).map(args => args.slice(1, 3)), [[7,4], [4,14]]);
+  assert.equal(fit.at(0.1), under);
+  areas.length = 0;
+  const fitted = fit.at(0.3);
+  const footOnly = areas.filter(args => args.length === 9);
+  assert.equal(footOnly.length, 1);
+  assert.ok(footOnly[0][2] >= 80);
+  areas.length = 0;
+  assert.equal(fit.at(0.6), fitted);
+  assert.equal(areas.filter(args => args.length === 9).length, 2);
+  areas.length = 0;
+  assert.equal(fit.at(0.3), fitted);
+  assert.deepEqual(areas.filter(args => args.length === 9), footOnly);
+  assert.equal(fit.at(0), under);
+  fit.dispose();
+  assert.equal(fitted.width, 0);
 });
 
 test("gold converges while scroll rests, reverse work stays bounded, touch art remains capped", async () => {

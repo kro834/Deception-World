@@ -1,4 +1,4 @@
-import { useCallback, useState, type CSSProperties } from "react";
+import { useCallback, useEffect, useState, type CSSProperties } from "react";
 import {
   REXONANCE_CALL_BEATS,
   REXONANCE_ENTRY_BLACKOUT_BEATS,
@@ -34,6 +34,8 @@ import {
   type RexonanceSuitPiece,
 } from "@/lib/rexonance-suit";
 import { SKIN_ENTRY_PARTS } from "@/lib/rexonance-suit-skin-marks";
+import { prepareSelectedRexonanceEntry } from "@/lib/rexonance-entry-art";
+import { RexonanceSelectedEntry } from "./rexonance-selected-entry";
 import { SuitNanites } from "./rexonance-suit-nanites";
 import { EntrySkinCanvas, EntrySurge, EntrySurgeBack } from "./rexonance-suit-surge";
 import {
@@ -620,7 +622,11 @@ function Suit({ suit, animate }: { suit: "build" | "whole"; animate: boolean }) 
           <i
             className="rx-suit-under"
             style={{ backgroundImage: `url("${REXONANCE_SUIT_UNDERSUIT}")` }}
-          />
+          >
+            {animate && suit === "build" && (
+              <canvas className="rx-suit-fitted-wearer" width={0} height={0} />
+            )}
+          </i>
           <i
             className="rx-suit-whole"
             style={{ backgroundImage: `url("${REXONANCE_SUIT_FIGURE}")` }}
@@ -848,6 +854,17 @@ export function RexonanceCallSequence({
   blackout = false,
 }: RexonanceCallSequenceProps) {
   const entry = mode === "entry";
+  const selected = entry && stage !== "standard" ? stage : null;
+  const [selectedArt, setSelectedArt] = useState<{
+    stage: RexonanceStage;
+    art: ReturnType<typeof prepareSelectedRexonanceEntry>;
+  } | null>(null);
+  useEffect(() => {
+    if (!selected || tier !== "full") return;
+    const preparation = new AbortController();
+    setSelectedArt({ stage: selected, art: prepareSelectedRexonanceEntry(selected, preparation.signal) });
+    return () => preparation.abort();
+  }, [selected, tier]);
   const clock = entry && tier === "full" ? entryElapsedTime : (time: number) => time;
   const beatDuration = (beat: { readonly start: number; readonly duration: number }) =>
     clock(beat.start + beat.duration) - clock(beat.start);
@@ -945,7 +962,16 @@ export function RexonanceCallSequence({
           <i />
         </div>
       )}
-      {entry ? <Suit suit={suit} animate={tier === "full"} /> : <SuitBadge />}
+      {selected && (
+        <RexonanceSelectedEntry
+          key={`${selected}-${phase}`}
+          stage={selected}
+          motion={tier === "full" && phase === "covering"}
+          art={selectedArt?.stage === selected ? selectedArt.art : null}
+        />
+      )}
+      {entry && !selected && <Suit suit={suit} animate={tier === "full"} />}
+      {!entry && <SuitBadge />}
       <div className="rx-call-caption">
         <span>SELF RESONANCE</span>
         <span>{entry ? "P14 / FINAL ARRIVAL" : `P14 / ${REXONANCE_STAGE_LABELS[stage]}`}</span>

@@ -1,3 +1,4 @@
+import { REXONANCE_RESTART_EVENT } from "@/lib/rexonance-assembly-replay";
 import { useEffect, useId, useRef, type RefObject } from "react";
 import { importWithRetry } from "@/lib/chunk-retry.js";
 import { createOnlineReload } from "@/lib/reload-when-online";
@@ -72,6 +73,13 @@ export function AssemblyMovie({
     let disposed = false;
     let dispose: (() => void) | null = null;
     let loading = false;
+    let queuedRestart = false;
+    const restart = control.querySelector<HTMLButtonElement>(".rzn-movie-restart");
+    const flushRestart = () => {
+      if (!queuedRestart || !restart || restart.disabled) return;
+      queuedRestart = false;
+      restart.click();
+    };
     let idleId = 0;
     let timer = 0;
     const cancelIdle = () => {
@@ -146,6 +154,7 @@ export function AssemblyMovie({
           delete control.dataset.failed;
           try {
             dispose = module.mountAssemblyMovie(control, runway);
+            flushRestart();
           } catch (error) {
             // (A controller that throws is no controller: 再読み込み, reported.)
             console.error("[movie] the controller could not be mounted", error);
@@ -167,6 +176,20 @@ export function AssemblyMovie({
         },
       );
     };
+    const replay = (event: Event) => {
+      if (
+        !restart ||
+        control.dataset.failed ||
+        runway.dataset.rznLoad === "static" ||
+        window.matchMedia("(prefers-reduced-motion: reduce), (forced-colors: active)").matches ||
+        document.documentElement.dataset.worldEffects === "economy"
+      ) return;
+      event.preventDefault();
+      queuedRestart = true;
+      if (dispose) flushRestart();
+      else start();
+    };
+    runway.addEventListener(REXONANCE_RESTART_EVENT, replay);
     // After the page's first frames, never in them…
     if (typeof window.requestIdleCallback === "function")
       idleId = window.requestIdleCallback(start, { timeout: 2500 });
@@ -187,6 +210,7 @@ export function AssemblyMovie({
     control.addEventListener("focusin", start);
     return () => {
       disposed = true;
+      runway.removeEventListener(REXONANCE_RESTART_EVENT, replay);
       cancelIdle();
       near?.disconnect();
       window.removeEventListener("online", start);

@@ -24,6 +24,83 @@ html body .load-gate.is-far-from-dive.is-far-from-calls {
   opacity: 1 !important;
 }
 
+/* Hold the call's own clock until the page's assembly canvas has its first
+   frame; both the nanite build and its spoken captions then share one playhead. */
+.ffe-sequence[data-entry-ready="false"],
+.ffe-sequence[data-entry-ready="false"] * {
+  animation-play-state: paused !important;
+}
+
+/* The scroll engine's native canvas is fitted to the exact entry figure box. */
+.ffe-sequence .ffe-assembly {
+  position: absolute;
+  z-index: 1;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+
+.ffe-sequence .ffe-assembly > .rzn-frame {
+  --rzn-fig-h: 1;
+  --rzn-fig-w: 1;
+  --rzn-fig-x: 0.5;
+  --rzn-fig-b: 0;
+  position: absolute;
+  inset: 0;
+  height: 100%;
+  overflow: visible;
+}
+
+.ffe-sequence .ffe-assembly > .rzn-frame > .rzn-still {
+  position: absolute;
+  z-index: 1;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  visibility: hidden;
+}
+
+.ffe-sequence .ffe-assembly[data-entry-fallback="true"] > .rzn-frame > .rzn-still {
+  visibility: visible;
+}
+
+.ffe-sequence .ffe-assembly[data-entry-painted="true"] > .rzn-frame > .rzn-still {
+  visibility: hidden;
+}
+
+.ffe-sequence .ffe-assembly > .rzn-frame > :is(.rzn-under, .rzn-driver-standin) {
+  position: absolute;
+  z-index: 1;
+  inset: 0;
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  opacity: 1;
+}
+
+.ffe-sequence .ffe-assembly[data-entry-painted="true"] > .rzn-frame > :is(.rzn-under, .rzn-driver-standin),
+.ffe-sequence .ffe-assembly[data-entry-fallback="true"] > .rzn-frame > :is(.rzn-under, .rzn-driver-standin) {
+  visibility: hidden;
+}
+
+.ffe-sequence .ffe-assembly > .rzn-frame > .rzn-canvas {
+  position: absolute;
+  z-index: 2;
+  inset: 0;
+  display: block;
+  width: 100%;
+  height: 100%;
+  visibility: hidden;
+}
+
+.ffe-sequence .ffe-assembly[data-entry-painted="true"] > .rzn-frame > .rzn-canvas {
+  visibility: visible;
+}
+
+
 html body .load-gate.is-far-from-dive.is-far-from-calls > .rider-dive-status {
   position: absolute;
   inset: auto;
@@ -183,6 +260,10 @@ html:is([data-world-effects="economy"], [data-rzn-constrained])
   box-shadow:
     0 0 32px rgb(127 230 255 / 24%),
     0 0 64px rgb(201 155 255 / 16%);
+}
+
+.ffe-sequence .rx-suit-figure > .rx-suit-build {
+  display: block;
 }
 
 /* The opening calls are longer lines than Rexonance's: a size that keeps

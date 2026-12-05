@@ -202,8 +202,11 @@ test("the suit is entry-only, the badge stage-only, both inside the aria-hidden 
   // rx13: and plays its nanite engine only in the full tier.
   assert.match(
     component,
-    /\{entry \? <Suit suit=\{suit\} animate=\{tier === "full"\} \/> : <SuitBadge \/>\}/,
+    /\{entry && !selected && <Suit suit=\{suit\} animate=\{tier === "full"\} \/>\}/,
   );
+  assert.match(component, /const selected = entry && stage !== "standard" \? stage : null/);
+  assert.match(component, /\{selected && \(\s*<RexonanceSelectedEntry/);
+  assert.match(component, /\{!entry && <SuitBadge \/>\}/);
   assert.match(component, /className="rx-call-sequence"[\s\S]*?aria-hidden="true"/);
   // The badge is textless: polygons only.
   const badge = component.match(/function SuitBadge\(\) \{[\s\S]*?\n\}/)?.[0];

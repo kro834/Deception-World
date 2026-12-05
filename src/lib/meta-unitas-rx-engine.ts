@@ -13,6 +13,7 @@
  * engine's own options are passed: Rexonance plays exactly as before.
  */
 
+import { withFittedFormGeneration } from "./fitted-form-generation.ts";
 import {
   ASSEMBLY_BEATS,
   mountRexonanceAssembly,
@@ -128,8 +129,7 @@ const baseSkinGeneration = createNaniteSkinGeneration({
  * meta-unitas-white-fire.ts): ミドル engulfed from the reactor out, burning,
  * ウルトラ revealed from the flame. The fuel (ミドル's body) is baked here,
  * while the scene prepares, never on a frame. */
-export const metaUnitasSkinGeneration = Object.freeze({
-  overlay: false as const,
+export const metaUnitasSkinGeneration = withFittedFormGeneration({
   *prepare(input: Parameters<typeof baseSkinGeneration.prepare>[0]) {
     const layer = yield* baseSkinGeneration.prepare(input);
     if (!layer) return null;
@@ -138,31 +138,36 @@ export const metaUnitasSkinGeneration = Object.freeze({
     let fuel: WhiteFireFuel | null = bakeWhiteFireFuel(input.document, input.unlit, core);
     // One more try on the change's own sheet, once: never a read-back a frame.
     let retried = false;
+    let wearerFuel: WhiteFireFuel | null | undefined;
     const fire = createWhiteFire(input.document, input.coarse);
     const skinForm = layer.form;
     const skinRelease = layer.release;
     layer.form = (context, from, to, fromKey, key, u, tone, calm, vs, ratio) => {
       // Changes that are not into ウルトラ keep the skin's own look.
       if (key !== "ultra") return skinForm(context, from, to, fromKey, key, u, tone, calm, vs, ratio);
-      if (!fuel && !retried) {
+      if (fromKey === "undersuit" && wearerFuel === undefined) {
+        wearerFuel = bakeWhiteFireFuel(input.document, from, core);
+      } else if (fromKey !== "undersuit" && !fuel && !retried) {
         retried = true;
         fuel = bakeWhiteFireFuel(input.document, from, core);
       }
-      if (!fuel) return skinForm(context, from, to, fromKey, key, u, tone, calm, vs, ratio);
+      const activeFuel = fromKey === "undersuit" ? wearerFuel : fuel;
+      if (!activeFuel) return skinForm(context, from, to, fromKey, key, u, tone, calm, vs, ratio);
       // The sealed ミドル was drawn beneath this pass; the change draws it
       // itself, so its tail and halo never show through ウルトラ.
       context.clearRect(0, 0, W, H);
-      fire.draw(context, from, to, fuel, u, W, H);
+      fire.draw(context, from, to, activeFuel, u, W, H);
       return true;
     };
     layer.release = () => {
       fire.release();
       fuel = null;
+      wearerFuel = null;
       skinRelease();
     };
     return layer;
   },
-});
+}, META_UNITAS_FORM_TONES.ultra);
 
 /** The selector's change into ウルトラ on a finished runway (the engine's
  * `formShift` hook; meta-unitas-form-shift.ts): the form window replayed
@@ -240,7 +245,7 @@ export function metaUnitasAssemblyConfig(): RexonanceAssemblyConfig {
 export function mountMetaUnitasAssemblyEngine(
   runway: HTMLElement,
   environment: typeof globalThis = window,
-  options: { eager?: boolean } = {},
+  options: { eager?: boolean; progress?: () => number } = {},
 ): () => void {
   // The bank's direction (owner, 2026-11-01: 「装着アニメーションを大きく
   // 改善して」): the camera and the overlay on the entry's runway only. Owner
@@ -270,7 +275,8 @@ export function mountMetaUnitasAssemblyEngine(
         // round-2 camera rode the shared accents and fought it, frame by frame).
         ...(director ? null : { accents: farFromStillAccents }),
         eager: options.eager,
-        progress: director?.progress,
+        progress: options.progress ?? director?.progress,
+        directProgress: Boolean(options.progress),
       },
       environment,
     );

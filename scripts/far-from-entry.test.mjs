@@ -436,13 +436,13 @@ test("the entry plays in the route transition screen as Rexonance's does: prepar
   );
   assert.match(
     branch,
-    /phase: "revealing",\s*scene: landed,\s*rexonanceCall,\s*rexonanceSuit,\s*farFromCall,\s*farFromSuit,/,
+    /phase: "revealing",\s*scene: landed,\s*rexonanceCall,\s*rexonanceStage,\s*rexonanceSuit,\s*farFromCall,\s*farFromSuit,\s*farFromStage,\s*farFromPlayback,/,
   );
   assert.match(gate, /diveVariant === "far-from" && !farFromCall\s*\? CALM_TIMINGS/);
   assert.match(gate, /callOnly:\s*Boolean\(rexonanceCall\) \|\| Boolean\(farFromCall\)/);
   assert.match(
     branch,
-    /if \(farFromCall && tier === "full"\) setSignal\("running"\);\s*await settleUnderCover\(requestSignal\);\s*if \(!isCurrent\(\)\) return;/,
+    /if \(farFromCall && tier === "full" && farFromStage !== "middle"\) \{\s*farFromPlayback = createEntryPlayback\(\);\s*setSignal\("running"\);[\s\S]*?\}\s*await settleUnderCover\(requestSignal\);\s*if \(!isCurrent\(\)\) return;/,
   );
   assert.match(
     branch,
@@ -460,7 +460,7 @@ test("the entry plays in the route transition screen as Rexonance's does: prepar
   // painted frame.
   assert.match(
     gate,
-    /diveVariant === "far-from" && tier === "full" \? warmFarFromEntry\("high"\) : null/,
+    /diveVariant === "far-from" && tier === "full" && farFromStage === "middle"\s*\? warmFarFromEntry\("high"\)\s*:\s*null/,
   );
   assert.match(branch, /performance\.now\(\) - startedAt > FAR_FROM_ENTRY_LATE_MS/);
   assert.match(
@@ -484,7 +484,7 @@ test("the entry plays in the route transition screen as Rexonance's does: prepar
   // The renderer in the dive, with the gate's tier and suit.
   assert.match(
     gate,
-    /<FarFromCallSequence\s*phase=\{phase\}\s*tier=\{scene\?\.tier \?\? "reduced"\}\s*suit=\{farFromSuit \?\? "whole"\}\s*\/>/,
+    /<FarFromCallSequence\s*phase=\{phase\}\s*tier=\{scene\?\.tier \?\? "reduced"\}\s*suit=\{farFromSuit \?\? "whole"\}\s*stage=\{farFromStage \?\? "middle"\}\s*playback=\{farFromPlayback\}\s*\/>/,
   );
   assert.match(gate, /farFrom \? " is-far-from-calls" : ""/);
   assert.match(gate, /const farFrom = variant === "far-from" && Boolean\(FarFromCallSequence\);/);
@@ -516,11 +516,11 @@ test("the still tiers, the skip, and the page: reduced motion and economy rest t
   );
   assert.match(gateModule, /if \(isFarFromEntryStill\(\)\) return Promise\.resolve\(false\);/);
   assert.match(sequence, /data-tier=\{tier\}/);
-  assert.match(sequence, /<Suit suit=\{suit\} animate=\{tier === "full"\} \/>/);
+  assert.match(sequence, /<Suit suit=\{suit\} animate=\{tier === "full"\} stage=\{stage\} onReady=\{announceReady\} \/>/);
   assert.match(sequence, /const shown = fallback \|\| !animate \? "whole" : suit;/);
   assert.match(
     sequence,
-    /\{shown === "build" \? <FarFromEntryNanites onEngine=\{onEngine\} \/> : null\}/,
+    /stage === "middle"\s*\?\s*<FarFromEntryNanites onEngine=\{onEngine\} \/>\s*:\s*<FarFromEntryAssembly stage=\{stage\} enabled=\{animate\} onReady=\{markReady\} \/>/,
   );
   // (The call sheet's still rules show the whole figure: no rule of this
   // sheet hides it on a still tier.)
@@ -536,8 +536,8 @@ test("the still tiers, the skip, and the page: reduced motion and economy rest t
     gate,
     /const farFromSkippable = farFrom && !revealing && scene\?\.tier === "full" && Boolean\(onSkip\);/,
   );
-  assert.match(gate, /farFromSkip\.current = \(\) => \{\s*farFromSkipped = true;\s*\};/);
-  assert.match(gate, /if \(!farFromSkipped\) \{/);
+  assert.match(gate, /if \(farFromPlayback\) farFromSkip\.current = farFromPlayback\.skip;/);
+  assert.match(gate, /const result = await clock\.wait\(farFromPlayback\.promise\);/);
   assert.match(gate, /farFromSkip\.current = hold\.cancel;/);
   assert.match(gate, /const skipDecoration = useCallback\(\(\) => \{[\s\S]*?clock\.skip\(\);\s*farFromSkip\.current\?\.\(\);/);
   assert.match(sheet, /\.ffe-skip \{[\s\S]*?min-height: 44px;/);

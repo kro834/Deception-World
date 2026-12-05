@@ -6,10 +6,20 @@
  * waits for the live engine (the cover is held), bounded by the watchdog.
  * A failed/stalled scene returns to the source page with a retry link;
  * only completion or an explicit skip may advance to the destination. */
+import { createEntryPlayback } from "./entry-playback.ts";
+import type { MetaUnitasStageKey } from "./meta-unitas-saga-artwork.ts";
+
 export const META_UNITAS_ENTRY_DURATION_MS = 3090;
 export {
   ENTRY_PREPARE_MS as META_UNITAS_ENTRY_PREPARE_MS,
-  createEntryPlayback as createMetaUnitasEntryPlayback,
   type EntryResult as MetaUnitasEntryResult,
-  type EntryPlayback as MetaUnitasEntryPlayback,
 } from "./entry-playback.ts";
+
+export function createMetaUnitasEntryPlayback(
+  clock?: Parameters<typeof createEntryPlayback>[0],
+  form: MetaUnitasStageKey = "middle",
+) {
+  return Object.assign(createEntryPlayback(clock), { form });
+}
+
+export type MetaUnitasEntryPlayback = ReturnType<typeof createMetaUnitasEntryPlayback>;

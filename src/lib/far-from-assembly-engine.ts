@@ -40,6 +40,7 @@
  * its end tone gold (`fireTone`, rexonance-fire/fire-tuning.js FIRE_TONES).
  */
 
+import { withFittedFormGeneration } from "./fitted-form-generation.ts";
 import {
   ASSEMBLY_BEATS,
   mountRexonanceAssembly,
@@ -153,8 +154,7 @@ const baseSkinGeneration = createNaniteSkinGeneration({
   },
 });
 
-export const farFromSkinGeneration = Object.freeze({
-  overlay: false as const,
+export const farFromSkinGeneration = withFittedFormGeneration({
   *prepare(input: Parameters<typeof baseSkinGeneration.prepare>[0]) {
     const layer = yield* baseSkinGeneration.prepare(input);
     if (!layer) return null;
@@ -183,7 +183,7 @@ export const farFromSkinGeneration = Object.freeze({
     };
     return layer;
   },
-});
+}, FAR_FROM_FORM_TONES.ultra, { ultra: "ultra-body" });
 
 /** The form change (owner, 2026-11-11; far-from-form-shift.ts): its clock,
  * the armour flowing back into the reactor (the skin's `retract`: the

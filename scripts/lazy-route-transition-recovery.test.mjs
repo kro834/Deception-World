@@ -44,7 +44,7 @@ const code = ts.transpileModule(
    ${pieces.loader.replace("import(/* @vite-ignore */ url.href)", "importRetry(url.href)")}
    globalThis.makeLoader = createTransitionLayerLoader;
    globalThis.openWorld = async () => { ${pieces.opening} };
-   globalThis.prepareIllusionculum = async () => {
+   globalThis.prepareIllusionculum = async (illusionculumForm) => {
      let illusionculumPlayback;
      let startedAt;
      ${pieces.illusionculum}
@@ -267,8 +267,9 @@ test("Illusionculum falls back cleanly on a stalled import and can play on the n
   assert.equal(context.rexonanceCoverCancel.current, null);
   assert.match(source, /needsIllusionculumSequence && !illusionculumPlayback\)\s*\? CALM_TIMINGS/);
 
-  const retry = await context.prepareIllusionculum();
+  const retry = await context.prepareIllusionculum("ultraMore");
   assert.ok(retry.playback);
+  assert.equal(retry.playback.form, "ultraMore");
   assert.equal(context.illusionculumTransition.current, 1);
   assert.equal(context.rexonanceCoverCancel.current, retry.playback.cancel);
   finishLateImport(() => null);

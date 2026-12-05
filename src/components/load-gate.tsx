@@ -56,9 +56,16 @@ import {
   REXONANCE_ENTRY_STILL,
   REXONANCE_ENTRY_TIMINGS,
   REXONANCE_SUIT_LATE_MS,
+  type RexonanceStage,
 } from "@/lib/rexonance-calls";
 import { syncRexonanceRouteCover } from "@/lib/rexonance-route-cover";
 import { prepareRexonanceEntry } from "@/lib/rexonance-entry-preparation";
+import { getRexonanceStage } from "@/lib/rexonance-form-selection";
+import { getFarFromStage, getIllusionculumForm, getMetaUnitasStage } from "@/lib/saga-form-selection";
+import type { FarFromStageKey } from "@/lib/far-from-saga-artwork";
+import { ILLUSIONCULUM_SUIT_FIGURE, ILLUSIONCULUM_SUIT_FORMS } from "@/lib/illusionculum-suit";
+import { META_UNITAS_RX_FIGURE, META_UNITAS_RX_FORMS } from "@/lib/meta-unitas-rx-suit";
+import type { IllusionculumEntryPlayback } from "@/lib/illusionculum-entry-playback";
 import {
   isRexonanceSuitReady,
   pauseRexonanceSuitWarmup,
@@ -228,7 +235,7 @@ const teloborosEntrySequence = createRetriedTransitionLayerLoader(
   (module) => module.TeloborosEntrySequence,
   4800,
 );
-const TELOBOROS_ENTRY_STILL = "(prefers-reduced-motion: reduce), (forced-colors: active)";
+const ASSEMBLY_ENTRY_STILL = "(prefers-reduced-motion: reduce), (forced-colors: active)";
 
 // S-Quasar's entry is Rexonance's suit-up engine (owner, 2026-12-03): its
 // chunk, its suit's pictures and the sequence warm on menu open and hover,
@@ -380,6 +387,7 @@ type GateState = {
   phase: "covering" | "revealing";
   scene?: CineScene | null;
   rexonanceCall?: RexonanceTransitionRenderer | null;
+  rexonanceStage?: RexonanceStage;
   // rx12: the suit-up builds from its decoded pieces, or stands whole.
   rexonanceSuit?: "build" | "whole";
   // Owner (2026-11-23): the call opens on a blackout (Ultra DEUS！, then
@@ -388,10 +396,13 @@ type GateState = {
   // FAR FROM's call (far-from-entry-sequence) and its suit, the same way.
   farFromCall?: FarFromTransitionRenderer | null;
   farFromSuit?: "build" | "whole";
+  farFromStage?: FarFromStageKey;
+  farFromPlayback?: EntryPlayback;
   // META UNITAS's call (meta-unitas-entry-sequence).
   metaUnitasCall?: MetaUnitasTransitionRenderer | null;
   metaUnitasPlayback?: MetaUnitasEntryPlayback;
-  illusionculumPlayback?: EntryPlayback;
+  illusionculumPlayback?: IllusionculumEntryPlayback;
+  selectedStill?: string;
   extremePlayback?: EntryPlayback;
   teloborosPlayback?: TeloborosEntryPlayback;
 };
@@ -1805,6 +1816,16 @@ export function LoadGateProvider({ children }: { children: ReactNode }) {
       }
       const request = new AbortController();
       const { signal: requestSignal } = request;
+      const rexonanceStage = to === "/rexonance-saga" ? getRexonanceStage() : undefined;
+      const metaUnitasStage = to === "/meta-unitas-saga" ? getMetaUnitasStage() : undefined;
+      const illusionculumForm = to === "/illusionculum-saga" ? getIllusionculumForm() : undefined;
+      const selectedStill = metaUnitasStage
+        ? metaUnitasStage === "ultra"
+          ? META_UNITAS_RX_FORMS.ultra
+          : META_UNITAS_RX_FIGURE
+        : illusionculumForm === "standard"
+          ? ILLUSIONCULUM_SUIT_FIGURE
+          : illusionculumForm && ILLUSIONCULUM_SUIT_FORMS[illusionculumForm];
       pendingIntent.current = { href: intent, request };
       setDelayedRoute(null);
       const releaseSuitWarmup = holdSuitWarmup(
@@ -2041,7 +2062,9 @@ export function LoadGateProvider({ children }: { children: ReactNode }) {
         busy.current = true;
         let startedAt = performance.now();
         const reduceMotion = window.matchMedia(
-          diveVariant === "teloboros" ? TELOBOROS_ENTRY_STILL : "(prefers-reduced-motion: reduce)",
+          diveVariant === "teloboros" || selectedStill
+            ? ASSEMBLY_ENTRY_STILL
+            : "(prefers-reduced-motion: reduce)",
         ).matches;
         const tier = cineTier(reduceMotion);
 
@@ -2122,7 +2145,9 @@ export function LoadGateProvider({ children }: { children: ReactNode }) {
           // a finite, cancellable preparation window before its clock begins;
           // the five calls and face-pixel hold keep their original timing.
           const rexonanceSuitWarm =
-            diveVariant === "rexonance" && tier === "full" ? warmRexonanceSuit("high") : null;
+            diveVariant === "rexonance" && rexonanceStage === "standard" && tier === "full"
+              ? warmRexonanceSuit("high")
+              : null;
           let rexonanceSuit: "build" | "whole" = "whole";
           if (diveVariant === "rexonance") {
             if (document.documentElement.dataset.sideMenuOpen === "true") {
@@ -2173,9 +2198,13 @@ export function LoadGateProvider({ children }: { children: ReactNode }) {
           // it (a bounded, cancellable window), and the call then runs from
           // its first painted frame; a still tier rests on the figure.
           let farFromCall: FarFromTransitionRenderer | null = null;
+          const farFromStage = diveVariant === "far-from" ? getFarFromStage() : undefined;
           const farFromWarm =
-            diveVariant === "far-from" && tier === "full" ? warmFarFromEntry("high") : null;
-          let farFromSuit: "build" | "whole" = "whole";
+            diveVariant === "far-from" && tier === "full" && farFromStage === "middle"
+              ? warmFarFromEntry("high")
+              : null;
+          let farFromPlayback: EntryPlayback | undefined;
+          let farFromSuit: "build" | "whole" = tier === "full" && farFromStage !== "middle" ? "build" : "whole";
           let farFromSkipped = false;
           if (diveVariant === "far-from") {
             farFromTransition.current = requestId;
@@ -2188,13 +2217,17 @@ export function LoadGateProvider({ children }: { children: ReactNode }) {
             if (rexonanceCoverCancel.current === preparation.cancel)
               rexonanceCoverCancel.current = null;
             if (!isCurrent()) return;
-            if (farFromCall && tier === "full") setSignal("running");
+            if (farFromCall && tier === "full" && farFromStage !== "middle") {
+              farFromPlayback = createEntryPlayback();
+              setSignal("running");
+              void import("@/lib/far-from-assembly-engine").catch(() => undefined);
+              void import("@/lib/rexonance-resonance.js").catch(() => undefined);
+            }
             await settleUnderCover(requestSignal);
             if (!isCurrent()) return;
-            if (farFromCall && tier === "full" && farFromWarm) {
+            if (farFromCall && tier === "full" && farFromStage === "middle" && farFromWarm) {
               const entry = prepareRexonanceEntry({
                 decoded: farFromWarm,
-                // The warm-up makes the plan itself (far-from-entry-warmup).
                 prepare: () => Promise.resolve(true),
                 deadlineMs: 1800,
               });
@@ -2212,7 +2245,7 @@ export function LoadGateProvider({ children }: { children: ReactNode }) {
           // cover's lifetime. Downloads/CPU preparation never spend its clock.
           let metaUnitasCall: MetaUnitasTransitionRenderer | null = null;
           let metaUnitasPlayback: MetaUnitasEntryPlayback | undefined;
-          let illusionculumPlayback: EntryPlayback | undefined;
+          let illusionculumPlayback: IllusionculumEntryPlayback | undefined;
           let extremePlayback: EntryPlayback | undefined;
           let teloborosPlayback: TeloborosEntryPlayback | undefined;
           if (diveVariant === "meta-unitas" && tier === "full") {
@@ -2220,7 +2253,7 @@ export function LoadGateProvider({ children }: { children: ReactNode }) {
             if (document.documentElement.dataset.sideMenuOpen === "true") {
               markRouteCover("covering");
             }
-            void warmMetaUnitasEntry();
+            void warmMetaUnitasEntry(metaUnitasStage);
             const preparation = prepareMetaUnitasTransition();
             rexonanceCoverCancel.current = preparation.cancel;
             metaUnitasCall = await preparation.promise;
@@ -2231,7 +2264,7 @@ export function LoadGateProvider({ children }: { children: ReactNode }) {
             // a playback nothing renders would hold the cover until its 20 s
             // watchdog and then report the route as delayed.
             if (metaUnitasCall) {
-              metaUnitasPlayback = createMetaUnitasEntryPlayback();
+              metaUnitasPlayback = createMetaUnitasEntryPlayback(undefined, metaUnitasStage);
               rexonanceCoverCancel.current = metaUnitasPlayback.cancel;
             }
           }
@@ -2241,7 +2274,7 @@ export function LoadGateProvider({ children }: { children: ReactNode }) {
             if (!isCurrent()) return;
             if (sequence) {
               illusionculumTransition.current = requestId;
-              illusionculumPlayback = createEntryPlayback();
+              illusionculumPlayback = Object.assign(createEntryPlayback(), { form: illusionculumForm ?? "standard" });
               rexonanceCoverCancel.current = illusionculumPlayback.cancel;
             } else {
               startedAt = performance.now();
@@ -2313,23 +2346,24 @@ export function LoadGateProvider({ children }: { children: ReactNode }) {
             phase: "covering",
             scene,
             rexonanceCall,
+            rexonanceStage,
             rexonanceSuit,
             farFromCall,
             farFromSuit,
+            farFromStage,
+            farFromPlayback,
             metaUnitasCall,
             metaUnitasPlayback,
             illusionculumPlayback,
+            selectedStill,
             extremePlayback,
             teloborosPlayback,
             rexonanceBlackout,
           });
           // The skip, from the first painted frame: before the hold it marks
           // the cover spent; during the hold it ends it (below).
-          if (farFromCall) {
-            farFromSkip.current = () => {
-              farFromSkipped = true;
-            };
-          }
+          if (farFromPlayback) farFromSkip.current = farFromPlayback.skip;
+          else if (farFromCall) farFromSkip.current = () => { farFromSkipped = true; };
           if (metaUnitasPlayback) farFromSkip.current = metaUnitasPlayback.skip;
           if (illusionculumPlayback) farFromSkip.current = illusionculumPlayback.skip;
           if (extremePlayback) farFromSkip.current = extremePlayback.skip;
@@ -2458,6 +2492,17 @@ export function LoadGateProvider({ children }: { children: ReactNode }) {
                 return;
               }
             }
+            if (farFromPlayback) {
+              const result = await clock.wait(farFromPlayback.promise);
+              if (!isCurrent() || result === "cancelled") return;
+              if (result === "unavailable") {
+                setDelayedRoute({
+                  href: guardedHref(to, hash, search),
+                  focus: Boolean(focusDestination || skipFocusRequested.current),
+                });
+                return;
+              }
+            }
             if (teloborosPlayback) {
               const result = await clock.wait(teloborosPlayback.promise);
               if (!isCurrent() || result === "cancelled") return;
@@ -2476,6 +2521,7 @@ export function LoadGateProvider({ children }: { children: ReactNode }) {
               !extremePlayback &&
               !clock.skipped &&
               !metaUnitasPlayback &&
+              !farFromPlayback &&
               !illusionculumPlayback &&
               coverTimeLeft > 0
             ) {
@@ -2486,8 +2532,6 @@ export function LoadGateProvider({ children }: { children: ReactNode }) {
                 if (rexonanceCoverCancel.current === hold.cancel)
                   rexonanceCoverCancel.current = null;
               } else if (diveVariant === "far-from" && farFromCall) {
-                // The same hold (a live reduced-motion or economy preference
-                // ends it), and the skip ends it too.
                 if (!farFromSkipped) {
                   const hold = waitForRexonanceCover(coverTimeLeft);
                   rexonanceCoverCancel.current = hold.cancel;
@@ -2544,12 +2588,16 @@ export function LoadGateProvider({ children }: { children: ReactNode }) {
               phase: "revealing",
               scene: landed,
               rexonanceCall,
+              rexonanceStage,
               rexonanceSuit,
               farFromCall,
               farFromSuit,
+              farFromStage,
+              farFromPlayback,
               metaUnitasCall,
               metaUnitasPlayback,
               illusionculumPlayback,
+              selectedStill,
               extremePlayback,
               teloborosPlayback,
               rexonanceBlackout,
@@ -2760,7 +2808,7 @@ export function LoadGateProvider({ children }: { children: ReactNode }) {
   const entryHasSkip =
     gate.phase === "covering" &&
     gate.scene?.tier === "full" &&
-    ((gate.variant === "far-from" && Boolean(gate.farFromCall)) ||
+    ((gate.variant === "far-from" && Boolean(gate.farFromCall && gate.farFromPlayback)) ||
       (gate.variant === "meta-unitas" && Boolean(gate.metaUnitasCall && gate.metaUnitasPlayback)) ||
       (gate.variant === "illusionculum" && Boolean(gate.illusionculumPlayback)) ||
       (gate.variant === "extreme" && Boolean(gate.extremePlayback)) ||
@@ -2775,13 +2823,17 @@ export function LoadGateProvider({ children }: { children: ReactNode }) {
         phase={gate.phase}
         scene={gate.scene}
         rexonanceCall={gate.rexonanceCall}
+        rexonanceStage={gate.rexonanceStage}
         rexonanceSuit={gate.rexonanceSuit}
         rexonanceBlackout={gate.rexonanceBlackout}
         farFromCall={gate.farFromCall}
         farFromSuit={gate.farFromSuit}
+        farFromStage={gate.farFromStage}
+        farFromPlayback={gate.farFromPlayback}
         metaUnitasCall={gate.metaUnitasCall}
         metaUnitasPlayback={gate.metaUnitasPlayback}
         illusionculumPlayback={gate.illusionculumPlayback}
+        selectedStill={gate.selectedStill}
         extremePlayback={gate.extremePlayback}
         teloborosPlayback={gate.teloborosPlayback}
         onSkip={skipDecoration}
@@ -2859,19 +2911,32 @@ export function LoadGateProvider({ children }: { children: ReactNode }) {
   );
 }
 
+const SELECTED_ENTRY_STILL_STYLE: CSSProperties = {
+  position: "absolute",
+  inset: "10% 0",
+  margin: "auto",
+  width: "80%",
+  height: "80%",
+  objectFit: "contain",
+};
+
 function LoadOverlay({
   active,
   variant,
   phase,
   scene,
   rexonanceCall,
+  rexonanceStage,
   rexonanceSuit,
   rexonanceBlackout,
   farFromCall,
   farFromSuit,
+  farFromStage,
+  farFromPlayback,
   metaUnitasCall,
   metaUnitasPlayback,
   illusionculumPlayback,
+  selectedStill,
   extremePlayback,
   teloborosPlayback,
   onSkip,
@@ -2881,13 +2946,17 @@ function LoadOverlay({
   phase: GateState["phase"];
   scene?: CineScene | null;
   rexonanceCall?: RexonanceTransitionRenderer | null;
+  rexonanceStage?: RexonanceStage;
   rexonanceSuit?: GateState["rexonanceSuit"];
   rexonanceBlackout?: boolean;
   farFromCall?: FarFromTransitionRenderer | null;
   farFromSuit?: GateState["farFromSuit"];
+  farFromStage?: FarFromStageKey;
+  farFromPlayback?: EntryPlayback;
   metaUnitasCall?: MetaUnitasTransitionRenderer | null;
   metaUnitasPlayback?: MetaUnitasEntryPlayback;
-  illusionculumPlayback?: EntryPlayback;
+  illusionculumPlayback?: IllusionculumEntryPlayback;
+  selectedStill?: string;
   extremePlayback?: EntryPlayback;
   teloborosPlayback?: TeloborosEntryPlayback;
   onSkip?: () => void;
@@ -2947,13 +3016,17 @@ function LoadOverlay({
         phase={phase}
         scene={scene}
         rexonanceCall={rexonanceCall}
+        rexonanceStage={rexonanceStage}
         rexonanceSuit={rexonanceSuit}
         rexonanceBlackout={rexonanceBlackout}
         farFromCall={farFromCall}
         farFromSuit={farFromSuit}
+        farFromStage={farFromStage}
+        farFromPlayback={farFromPlayback}
         metaUnitasCall={metaUnitasCall}
         metaUnitasPlayback={metaUnitasPlayback}
         illusionculumPlayback={illusionculumPlayback}
+        selectedStill={selectedStill}
         extremePlayback={extremePlayback}
         teloborosPlayback={teloborosPlayback}
         onSkip={onSkip}
@@ -3075,13 +3148,17 @@ function RiderRouteDive({
   phase,
   scene,
   rexonanceCall: RexonanceCallSequence,
+  rexonanceStage,
   rexonanceSuit,
   rexonanceBlackout,
   farFromCall: FarFromCallSequence,
   farFromSuit,
+  farFromStage,
+  farFromPlayback,
   metaUnitasCall: MetaUnitasCallSequence,
   metaUnitasPlayback,
   illusionculumPlayback,
+  selectedStill,
   extremePlayback,
   teloborosPlayback,
   onSkip,
@@ -3090,13 +3167,17 @@ function RiderRouteDive({
   phase: GateState["phase"];
   scene?: CineScene | null;
   rexonanceCall?: RexonanceTransitionRenderer | null;
+  rexonanceStage?: RexonanceStage;
   rexonanceSuit?: GateState["rexonanceSuit"];
   rexonanceBlackout?: boolean;
   farFromCall?: FarFromTransitionRenderer | null;
   farFromSuit?: GateState["farFromSuit"];
+  farFromStage?: FarFromStageKey;
+  farFromPlayback?: EntryPlayback;
   metaUnitasCall?: MetaUnitasTransitionRenderer | null;
   metaUnitasPlayback?: MetaUnitasEntryPlayback;
-  illusionculumPlayback?: EntryPlayback;
+  illusionculumPlayback?: IllusionculumEntryPlayback;
+  selectedStill?: string;
   extremePlayback?: EntryPlayback;
   teloborosPlayback?: TeloborosEntryPlayback;
   onSkip?: () => void;
@@ -3150,6 +3231,7 @@ function RiderRouteDive({
           mode="entry"
           phase={phase}
           tier={scene?.tier ?? "reduced"}
+          stage={rexonanceStage}
           suit={rexonanceSuit}
           blackout={rexonanceBlackout}
         />
@@ -3177,6 +3259,8 @@ function RiderRouteDive({
             phase={phase}
             tier={scene?.tier ?? "reduced"}
             suit={farFromSuit ?? "whole"}
+            stage={farFromStage ?? "middle"}
+            playback={farFromPlayback}
           />
           {farFromSkippable ? (
             <button
@@ -3243,6 +3327,16 @@ function RiderRouteDive({
               スキップ
             </button>
           ) : null}
+        </>
+      ) : selectedStill ? (
+        <>
+          <CineLayers scene={scene} />
+          <span className="archive-dive-space" aria-hidden="true" />
+          <img
+            src={selectedStill}
+            alt=""
+            style={SELECTED_ENTRY_STILL_STYLE}
+          />
         </>
       ) : (
         <>
@@ -3350,7 +3444,7 @@ function TeloborosEntryLayer({
   }, [playback, Sequence]);
 
   useEffect(() => {
-    const media = window.matchMedia(TELOBOROS_ENTRY_STILL);
+    const media = window.matchMedia(ASSEMBLY_ENTRY_STILL);
     const root = document.documentElement;
     const simplify = () => {
       if (playback.state !== "preparing" && playback.state !== "playing") return;
@@ -3729,7 +3823,7 @@ export function GuardedLink({
         !connection?.saveData &&
         connection?.effectiveType !== "slow-2g" &&
         connection?.effectiveType !== "2g" &&
-        cineTier(window.matchMedia(TELOBOROS_ENTRY_STILL).matches) === "full"
+        cineTier(window.matchMedia(ASSEMBLY_ENTRY_STILL).matches) === "full"
       ) {
         warmTeloborosEntry();
       }

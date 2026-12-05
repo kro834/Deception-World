@@ -25,6 +25,7 @@ import { MetaUnitasPerformance } from "./meta-unitas-performance";
 import { FORM_ACCENTS, FORM_LABELS, MetaUnitasSuitUp } from "./meta-unitas-suitup";
 import { MetaUnitasIgnition } from "./meta-unitas-ignition";
 import { META_UNITAS_CALL_LINES } from "@/lib/meta-unitas-assembly";
+import { getMetaUnitasStage, setMetaUnitasStage } from "@/lib/saga-form-selection";
 
 /** The name as jp() sets it, with メタ・ウニタス held as one run, so a title
  * never leaves 「メタ・」 alone on its line. The words are unchanged. */
@@ -146,7 +147,7 @@ export function MetaUnitasSaga() {
   const [menuOpen, setMenuOpen] = useState(false);
   // The page's one form state: the selector after the runway and #stages'
   // rail both choose it, and the runway ends on it.
-  const [stage, setStageState] = useState<MetaUnitasStageKey>("middle");
+  const [stage, setStageState] = useState<MetaUnitasStageKey>(getMetaUnitasStage);
   const [entrance, setEntrance] = useState(0);
   // #stages' switch into ウルトラ burns in white fire (owner, 2026-11-20);
   // ウルトラ back to ミドル keeps the plates' entrance.
@@ -161,12 +162,13 @@ export function MetaUnitasSaga() {
   const pageRef = useRef<HTMLElement | null>(null);
   const stageTabsRef = useRef<HTMLDivElement | null>(null);
   const stagePanelRef = useRef<HTMLDivElement | null>(null);
-  const latestStageRef = useRef<MetaUnitasStageKey>("middle");
+  const latestStageRef = useRef<MetaUnitasStageKey>(getMetaUnitasStage());
   const panelAnchor = useRef<number | null>(null);
 
   const selectStage = useCallback((next: MetaUnitasStageKey, animate = true) => {
     if (latestStageRef.current === next) return;
     latestStageRef.current = next;
+    setMetaUnitasStage(next);
     // No switch moves the page: note where #stages' panel stands.
     const panel = stagePanelRef.current?.getBoundingClientRect();
     panelAnchor.current =

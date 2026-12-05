@@ -1746,3 +1746,22 @@ html[data-family="special"]
     font-size: 12px;
   }
 }
+
+html[data-family="special"] body .rxs-page.rxs-rexonance-page .rxs-assembly-form {
+  min-height: 44px;
+  min-width: 0;
+  max-width: 100%;
+  padding: 8px 12px;
+  border: 1px solid rgb(164 236 252 / 72%);
+  border-radius: 3px;
+  color-scheme: dark;
+  color: #f4fbff;
+  background: #13283a;
+  font: inherit;
+  font-size: 16px;
+}
+
+html[data-family="special"] body .rxs-page.rxs-rexonance-page .rxs-assembly-form:focus-visible {
+  outline: 2px solid #f2d896;
+  outline-offset: 3px;
+}

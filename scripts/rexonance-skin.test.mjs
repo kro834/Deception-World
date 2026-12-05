@@ -659,7 +659,7 @@ test("the retract plays where the suit leaves; a plain scroll back stays the bui
   // One event, the movie's and the replay link's.
   assert.match(surge, new RegExp(`const RETRACT_EVENT = "${MOVIE_LEAVE_EVENT}";`));
   const guide = read("src/components/rexonance-saga/rexonance-assembly-guide.tsx");
-  assert.match(guide, /<a href="#assembly" onClick=\{replayAfterRetract\}>/);
+  assert.match(guide, /<a href="#assembly" onClick=\{\(event\) => replayAfterRetract\(event, restart\)\}>/);
   assert.match(guide, new RegExp(`const RETRACT_EVENT = "${MOVIE_LEAVE_EVENT}";`));
   assert.match(guide, /new CustomEvent<RetractDetail>\(RETRACT_EVENT, \{\s*cancelable: true,/);
   // Nothing to play (or a modified click): the plain link, as it was.

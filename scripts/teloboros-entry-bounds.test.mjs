@@ -302,3 +302,129 @@ test("the entry mount selects this generation while the scroll scene keeps its e
   assert.match(engine, /export const teloborosSkinGeneration = Object\.freeze\(/);
   assert.match(engine, /generation: teloborosSkinGeneration/);
 });
+
+for (const rider of [
+  ["far-from-suit", "FAR_FROM_SUIT", { ultra: "ultra-body" }],
+  ["meta-unitas-rx-suit", "META_UNITAS_RX", {}],
+  ["illusionculum-suit", "ILLUSIONCULUM_SUIT", { ultraMore: "ultra" }],
+]) {
+  const [module, prefix, intermediate] = rider;
+  test(
+    prefix + " fits hands and boots to its own plates and draws the selected art in order",
+    async () => {
+      const suit = await import("../src/lib/" + module + ".ts");
+      const { withFittedFormGeneration } = await import("../src/lib/fitted-form-generation.ts");
+      const size = suit[prefix + "_SIZE"];
+      const pieces = suit[prefix + "_PIECES"];
+      const [undersuit, unlit, atlas] = await Promise.all([
+        rawImage(suit[prefix + "_UNDERSUIT"]),
+        rawImage(suit[prefix + "_FIGURE"]),
+        rawImage(suit[prefix + "_ATLAS"].src),
+      ]);
+      const width = Math.ceil(size.width / NANITE_SKIN.grid);
+      const height = Math.ceil(size.height / NANITE_SKIN.grid);
+      const time = Float32Array.from({ length: width * height }, (_, i) =>
+        i % width < width / 2 ? 0.25 : 0.65,
+      );
+      const calls = [];
+      const doc = makeDocument();
+      let disposed = false;
+      const base = {
+        *prepare() {
+          yield;
+          return {
+            field: { width, height, time },
+            form(_ctx, _from, _to, fromKey, toKey, u) {
+              calls.push([fromKey, toKey, u]);
+              return true;
+            },
+            release() {
+              disposed = true;
+            },
+          };
+        },
+      };
+      const generation = withFittedFormGeneration(base, "#fff", intermediate);
+      const layer = finish(
+        generation.prepare({ document: doc, size, undersuit, unlit, atlas, pieces }),
+      );
+      const snapshot = (progress) => pixelsOf(layer.undersuitAt(progress), doc).slice();
+      const middle = snapshot(0.47);
+      const end = snapshot(1);
+      for (const [group, minY, maxY] of [
+        ["arms", 0.44, 0.6],
+        ["legs", 0.78, 1],
+      ]) {
+        for (const side of ["l", "r"]) {
+          const matte = new Uint8ClampedArray(size.width * size.height);
+          for (const p of pieces.filter(
+            (piece) => piece.group === group && piece.id.endsWith("-" + side),
+          )) {
+            for (let y = 0; y < p.h; y++)
+              for (let x = 0; x < p.w; x++) {
+                const at = (p.y + y) * size.width + p.x + x;
+                const alpha = atlas.data[((p.ay + y) * atlas.width + p.ax + x) * 4 + 3];
+                matte[at] = alpha + matte[at] * (1 - alpha / 255);
+              }
+          }
+          let checked = 0,
+            covered = 0;
+          for (let y = Math.ceil(size.height * minY); y < Math.floor(size.height * maxY); y++) {
+            for (let x = 0; x < size.width; x++) {
+              const sideWidth = group === "arms" ? 0.3 : 0.49;
+              if (side === "l" ? x >= sideWidth * size.width : x < (1 - sideWidth) * size.width)
+                continue;
+              const at = y * size.width + x;
+              const original = undersuit.data[at * 4 + 3];
+              if (original < 128) continue;
+              if (matte[at]) {
+                if (matte[at] === 255 && unlit.data[at * 4 + 3] === 255) {
+                  assert.equal(end[at * 4 + 3], original);
+                  covered++;
+                }
+                continue;
+              }
+              assert.equal(middle[at * 4 + 3], side === "l" ? 0 : undersuit.data[at * 4 + 3]);
+              assert.equal(end[at * 4 + 3], 0);
+              checked++;
+            }
+          }
+          assert.ok(covered > 0, group + " " + side + " keeps the wearer beneath its plate");
+          // In these registered paintings only Meta's left boot leaves opaque
+          // toes outside its plate. Both gauntlets have exposed fingers.
+          const protrudes = group === "arms" || (prefix === "META_UNITAS_RX" && side === "l");
+          assert.equal(checked > 0, protrudes, group + " " + side + " outer contour");
+        }
+      }
+      assert.deepEqual(snapshot(0.47), middle);
+      const art = {},
+        body = {};
+      const drawCalls = [];
+      const ctx = {
+        save() {},
+        restore() {},
+        drawImage(image) {
+          drawCalls.push(image);
+        },
+        getTransform() {
+          return { a: 1 };
+        },
+      };
+      const key = Object.keys(intermediate)[0] ?? "ultra";
+      const bodyKey = intermediate[key];
+      const sheets = bodyKey ? { [bodyKey]: body } : {};
+      for (const q of [0, 0.4, 0.8, 1])
+        layer.selectedForm.draw(ctx, q, undersuit, null, art, sheets, key);
+      assert.deepEqual(
+        calls.map(([from, to]) => [from, to]),
+        [
+          ["undersuit", bodyKey ?? key],
+          [bodyKey ?? "undersuit", key],
+        ],
+      );
+      assert.deepEqual(drawCalls, [undersuit, art]);
+      layer.release();
+      assert.equal(disposed, true);
+    },
+  );
+}

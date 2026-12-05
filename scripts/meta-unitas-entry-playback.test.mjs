@@ -6,7 +6,7 @@ import {
   META_UNITAS_ENTRY_PREPARE_MS,
 } from "../src/lib/meta-unitas-entry-playback.ts";
 
-function setup() {
+function setup(form) {
   let now = 0;
   let id = 0;
   const jobs = new Map();
@@ -21,7 +21,7 @@ function setup() {
     },
   };
   return {
-    playback: createMetaUnitasEntryPlayback(clock),
+    playback: createMetaUnitasEntryPlayback(clock, form),
     jobs,
     advance(ms) {
       now += ms;
@@ -33,6 +33,16 @@ function setup() {
     },
   };
 }
+
+test("a Meta Unitas playback carries the form selected for that entry", async () => {
+  const middle = setup().playback;
+  const ultra = setup("ultra").playback;
+  assert.equal(middle.form, "middle");
+  assert.equal(ultra.form, "ultra");
+  middle.skip();
+  ultra.cancel();
+  assert.deepEqual(await Promise.all([middle.promise, ultra.promise]), ["skipped", "cancelled"]);
+});
 
 // Owner (2026-10-24): 「他と同じく、事前にデータを読み込む方式にして」 — the clock
 // starts on the first frame (no readiness hold); completion still waits.
@@ -101,14 +111,14 @@ test("the route gate awaits scene completion and the renderer waits for a painte
   const gate = read("src/components/load-gate.tsx");
   const entry = read("src/components/meta-unitas-saga/meta-unitas-entry-sequence.tsx");
   assert.match(gate, /await clock\.wait\(metaUnitasPlayback\.promise\)/);
-  assert.match(gate, /!clock\.skipped &&\s*!metaUnitasPlayback &&\s*!illusionculumPlayback &&\s*coverTimeLeft > 0/);
+  assert.match(gate, /!clock\.skipped &&\s*!metaUnitasPlayback &&\s*!farFromPlayback &&\s*!illusionculumPlayback &&\s*coverTimeLeft > 0/);
   assert.match(gate, /metaUnitasPlayback\.skip/);
   assert.match(gate, /metaUnitasTransition\.current !== null/);
-  // Owner (2026-10-24): readiness gates completion, never the first motion.
+  // Middle starts on frame one. Direct Ultra waits for the selected sheet.
   assert.match(entry, /rznState === "live" && !runway\.dataset\.rznArming/);
-  assert.match(entry, /playback\.frame\(now\)/);
+  assert.match(entry, /if \(direct && runway\.dataset\.rznFormLoad !== "ready"\) \{[\s\S]*?return;\s*\}\s*const elapsed = playback\.frame\(now\)/);
   // Owner (2026-10-24): under the cover the engine prepares eagerly, not in idle periods.
-  assert.match(entry, /mountMetaUnitasAssemblyEngine\(runway, window, \{ eager: true \}\)/);
+  assert.match(entry, /mountMetaUnitasAssemblyEngine\(runway, window, \{\s*eager: true,\s*\.\.\.\(direct \? \{ progress: \(\) => progress \} : \{\}\),\s*\}\)/);
   assert.match(entry, /if \(ready && liveAt === null\) liveAt = elapsed/);
   assert.match(entry, /if \(elapsed < end \|\| finishing\)/);
   assert.doesNotMatch(entry, /READY_WAIT_MS/);

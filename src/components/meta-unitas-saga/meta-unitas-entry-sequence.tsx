@@ -63,6 +63,7 @@ const STAGING = `.mus-entry::-webkit-scrollbar{display:none}
 @media (prefers-reduced-motion:reduce){.mus-entry *{animation:none!important}}
 .mus-entry .rzn-frame{--rzn-fig-x:.7;--rzn-fig-h:.86;--rzn-fig-b:.05}
 .mus-entry .mus-entry-fig{position:absolute;left:calc((var(--rzn-fig-x) - .46) * 100%);bottom:5%;width:92%;height:86%;object-fit:contain;object-position:50% 100%}
+.mus-entry .rzn-suitup[data-rzn-state="live"]:not([data-rzn-arming]) .mus-entry-fig{visibility:hidden}
 .mus-entry .mus-entry-orbit{position:absolute;left:calc(var(--rzn-fig-x) * 100%);top:50%;width:min(110vh,90vw);aspect-ratio:1;border:1px solid rgb(255 154 74 / 18%);border-radius:50%;transform:translate(-50%,-50%) rotate(-12deg) scaleY(.38)}
 .mus-entry .mus-entry-orbit.is-b{width:min(78vh,70vw);border-color:rgb(55 198 192 / 20%);transform:translate(-50%,-56%) rotate(18deg) scaleY(.52)}
 .mus-entry .mus-entry-orbit.is-c{width:min(94vh,82vw);border:1px dashed rgb(233 239 242 / 16%);border-radius:50%;transform:translate(-50%,-52%) rotate(34deg) scaleY(.46)}
@@ -142,8 +143,10 @@ export function MetaUnitasEntrySequence({
     let disposed = false;
     let dispose: (() => void) | null = null;
     let raf = 0;
+    let progress = 0;
+    const direct = playback.form === "ultra";
     layer.dataset.playback = "preparing";
-    const motion = window.matchMedia("(prefers-reduced-motion: reduce)");
+    const motion = window.matchMedia("(prefers-reduced-motion: reduce), (forced-colors: active)");
     const preference = () => {
       if (motion.matches || document.documentElement.dataset.worldEffects === "economy")
         playback.skip();
@@ -165,7 +168,7 @@ export function MetaUnitasEntrySequence({
     const settled = () => playback.state !== "preparing" && playback.state !== "playing";
     // The nanite boost (meta-unitas-boost.ts): the swarm streams in from
     // the first frame, then follows the engine's beats.
-    const disposeBoost = mountMetaUnitasBoost(runway, window, { entry: true });
+    const disposeBoost = direct ? () => {} : mountMetaUnitasBoost(runway, window, { entry: true });
     // A failed engine chunk stays failed under its URL (a prefetch that
     // dropped, or an earlier entry): retried under a fresh one, briefly; the
     // playback's watchdog still bounds the cover (chunk-retry.js).
@@ -177,7 +180,10 @@ export function MetaUnitasEntrySequence({
     })
       .then((module) => {
         if (disposed || settled()) return;
-        dispose = module.mountMetaUnitasAssemblyEngine(runway, window, { eager: true });
+        dispose = module.mountMetaUnitasAssemblyEngine(runway, window, {
+          eager: true,
+          ...(direct ? { progress: () => progress } : {}),
+        });
       })
       .catch(() => {
         if (!disposed) playback.fail();
@@ -189,6 +195,12 @@ export function MetaUnitasEntrySequence({
       if (disposed || settled()) return;
       if (runway.dataset.rznLoad === "error") playback.fail();
       if (runway.dataset.rznLoad === "static") playback.skip();
+      if (direct && runway.dataset.rznFormLoad === "error") playback.fail();
+      if (settled()) return;
+      if (direct && runway.dataset.rznFormLoad !== "ready") {
+        raf = window.requestAnimationFrame(tick);
+        return;
+      }
       const elapsed = playback.frame(now);
       if (elapsed === null) return;
       if (layer.dataset.playback !== "playing") layer.dataset.playback = "playing";
@@ -228,9 +240,14 @@ export function MetaUnitasEntrySequence({
                 ((elapsed - liveAt) * META_UNITAS_ENTRY_DURATION_MS) / (end - liveAt),
               ),
             );
-      const travel = runway.offsetHeight - layer.clientHeight;
-      layer.scrollTop = Math.round(travel * p);
-      window.dispatchEvent(new Event("scroll"));
+      if (direct) {
+        progress = p;
+        runway.dispatchEvent(new Event("rexonance:assembly-frame"));
+      } else {
+        const travel = runway.offsetHeight - layer.clientHeight;
+        layer.scrollTop = Math.round(travel * p);
+        window.dispatchEvent(new Event("scroll"));
+      }
       if (elapsed < end || finishing) {
         // Past the clock without the engine: hold the last beat under the
         // cover (never cut short) until it joins or the watchdog fails.
@@ -277,7 +294,7 @@ export function MetaUnitasEntrySequence({
       style={{ ...LAYER, opacity: phase === "revealing" ? 0 : 1 }}
     >
       <style>{STAGING}</style>
-      <div ref={runwayRef} className="rzn-suitup" data-form="standard" style={RUNWAY}>
+      <div ref={runwayRef} className="rzn-suitup" data-form={playback.form === "middle" ? "standard" : playback.form} style={RUNWAY}>
         <div className="rzn-frame" style={FRAME}>
           <img
             className="rzn-under mus-entry-fig"

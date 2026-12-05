@@ -5,6 +5,7 @@ import assert from "node:assert/strict";
 import { deflateRawSync, inflateRawSync } from "node:zlib";
 import sharp from "sharp";
 import { buildFireField, FIELD_D, FIELD_IN, FIRE_RECT } from "../src/lib/rexonance-fire/fire-field.js";
+import { FAR_FROM_SUIT_UNDERSUIT } from "../src/lib/far-from-suit.ts";
 import { sampleNoise } from "../src/lib/far-from-fire-noise.ts";
 
 const root = new URL("../public/", import.meta.url);
@@ -14,6 +15,7 @@ const fw = 160, fh = 204, left = 32, top = 48;
 const count = fw * fh;
 const scale = (fw / FIRE_RECT.width) / height / 255;
 const sources = {
+  undersuit: FAR_FROM_SUIT_UNDERSUIT.slice(1),
   middle: "far-from-suit-20261023/figure.webp",
   high: "far-from-suit-20261023/high.webp",
   xhigh: "far-from-suit-20261023/xhigh.webp",

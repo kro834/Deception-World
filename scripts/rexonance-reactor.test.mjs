@@ -80,6 +80,8 @@ test("the cold DOM coil uses the same reactor window and pivot behind the existi
         // The skin's marks (2026-11-11): when its front reaches each label's part.
         if (name === "@/lib/rexonance-suit-skin-marks") return skinMarks;
         if (name === "./rexonance-suit-nanites") return { SuitNanites() {} };
+        if (name === "@/lib/rexonance-entry-art") return { prepareSelectedRexonanceEntry() {} };
+        if (name === "./rexonance-selected-entry") return { RexonanceSelectedEntry() {} };
         // Owner (2026-10-30): the call mounts the surge layer (装着遷移の強化).
         if (name === "./rexonance-suit-surge") return { EntrySurge() {}, EntrySurgeBack() {} };
         return require(name);

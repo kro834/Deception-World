@@ -680,7 +680,7 @@ test("budgets and the touch tier are the engine's; the markup is the Rexonance r
     "<b>{form.label}</b>",
     // Owner (2026-10-24): the selector is the shared FormSlider.
     "<FormSlider",
-    "onSelect={onChoose}",
+    "onSelect={chooseLocally}",
     'role="tabpanel"',
     "initRail(rail)",
     "FAR_FROM_ASSEMBLY_PARTS.map((part)",

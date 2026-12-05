@@ -470,7 +470,7 @@ test("the three suit-ups grow as a nanite skin, each in its own light", () => {
   assert.match(metaUnitas, /generation: metaUnitasSkinGeneration/);
   assert.match(metaUnitas, /line: "rgb\(120 226 220\)"/);
   const illusionculum = read("src/lib/illusionculum-assembly-engine.ts");
-  assert.match(illusionculum, /generation: createNaniteSkinGeneration\(\{/);
+  assert.match(illusionculum, /generation: withFittedFormGeneration\(createNaniteSkinGeneration\(\{/);
   assert.match(illusionculum, /changes: formChange/);
   // The entry of FAR FROM, on its own clock.
   const entry = read("src/components/far-from-saga/far-from-entry-engine.ts");

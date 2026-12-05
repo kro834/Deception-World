@@ -1,5 +1,5 @@
-import { usesTouchBudget } from "@/lib/rendering-profile.js";
 import { useCallback, useEffect, useRef, useState, type CSSProperties } from "react";
+import { usesTouchBudget } from "@/lib/rendering-profile.js";
 import {
   FAR_FROM_CALLS,
   FAR_FROM_CHANT_ANSWER,
@@ -33,13 +33,13 @@ import {
   FAR_FROM_ENTRY_UNDER,
 } from "@/lib/far-from-entry-suit";
 import { REXONANCE_SUIT_UNDERSUIT } from "@/lib/rexonance-suit";
-import { FAR_FROM_ENTRY_KITS } from "@/lib/far-from-entry-kits";
 import { farFromEntrySource, farFromEntryUrl } from "@/lib/far-from-entry-warmup";
-import {
-  FAR_FROM_ENTRY_START_BY,
-  createFarFromEntryEngine,
-  type FarFromEntrySources,
-} from "./far-from-entry-engine";
+import { FAR_FROM_ENTRY_KITS } from "@/lib/far-from-entry-kits";
+import { FAR_FROM_ENTRY_START_BY, createFarFromEntryEngine, type FarFromEntrySources } from "./far-from-entry-engine";
+import type { FarFromStageKey } from "@/lib/far-from-saga-artwork";
+import { farFromEntryFallbackArt } from "@/lib/far-from-entry-stage";
+import type { EntryPlayback } from "@/lib/entry-playback";
+import { FarFromEntryAssembly } from "./far-from-entry-assembly";
 
 /* FAR FROM SAGA's entry transformation (owner, 2026-10-22): the page-entry
    overlay of /far-from-saga, modelled on Rexonance's call
@@ -69,6 +69,8 @@ type FarFromEntrySequenceProps = {
   /** "build" when the suit's images are decoded; otherwise the finished
    * figure stands whole and the calls play over it. */
   suit: "build" | "whole";
+  stage?: FarFromStageKey;
+  playback?: EntryPlayback;
 };
 
 // Each beat's lines: every call verbatim, the long calls as the lines the
@@ -280,15 +282,7 @@ const SUIT_HALOS = [
 // One resonance ring per FAR FROM！ quarter-beat, from the reactor.
 const SUIT_RINGS = ["ice", "violet", "gold", "ice"] as const;
 
-/** The canvas engine's host: it starts on the overlay's next frame, from
- * the decoded sources, on the call meter's clock, if the clock has not
- * passed FAR_FROM_ENTRY_START_BY; otherwise, or if it cannot draw, the
- * finished figure stands (onEngine("whole")). */
-function FarFromEntryNanites({
-  onEngine,
-}: {
-  onEngine: (state: "canvas" | "whole" | "finished") => void;
-}) {
+function FarFromEntryNanites({ onEngine }: { onEngine: (state: "canvas" | "whole" | "finished") => void }) {
   const host = useRef<HTMLDivElement>(null);
   const report = useRef(onEngine);
   report.current = onEngine;
@@ -299,16 +293,13 @@ function FarFromEntryNanites({
       frame = 0;
       const box = host.current;
       const meter = box?.closest(".rx-call-sequence")?.querySelector(".rx-call-meter > i");
-      if (!box) return;
-      if (!meter || typeof meter.getAnimations !== "function") {
-        // No clock to play on: the finished figure stands, never an empty build.
+      if (!box || !meter || typeof meter.getAnimations !== "function") {
         report.current("whole");
         return;
       }
       const clock = () => {
         const animation = meter.getAnimations()[0];
-        if (!animation) return null;
-        return Number(animation.currentTime);
+        return animation ? Number(animation.currentTime) : null;
       };
       const now = clock();
       const atlas = farFromEntrySource(FAR_FROM_ENTRY_ATLAS.src);
@@ -317,27 +308,12 @@ function FarFromEntryNanites({
       const under = farFromEntrySource(REXONANCE_SUIT_UNDERSUIT);
       const kitA = farFromEntrySource(FAR_FROM_ENTRY_KITS[0].src);
       const kitB = farFromEntrySource(FAR_FROM_ENTRY_KITS[1].src);
-      if (
-        now === null ||
-        now > FAR_FROM_ENTRY_START_BY ||
-        !atlas ||
-        !figure ||
-        !lights ||
-        !under ||
-        !kitA ||
-        !kitB
-      ) {
+      if (now === null || now > FAR_FROM_ENTRY_START_BY || !atlas || !figure || !lights || !under || !kitA || !kitB) {
         report.current("whole");
         return;
       }
       const sources: FarFromEntrySources = { atlas, figure, lights, under, kits: [kitA, kitB] };
-      // (Owner, 2026-11-23: the touch budget is the lightweight renderer's.)
-      const coarse = usesTouchBudget(
-        globalThis.matchMedia?.("(pointer: coarse), (any-pointer: coarse)").matches,
-      );
-      // A start or a frame that throws (a context lost, a source let go)
-      // must not leave the build empty for the rest of the call: the
-      // finished figure stands, as when the engine cannot draw.
+      const coarse = usesTouchBudget(globalThis.matchMedia?.("(pointer: coarse), (any-pointer: coarse)").matches);
       try {
         engine = createFarFromEntryEngine({
           box,
@@ -348,10 +324,7 @@ function FarFromEntryNanites({
           onError: () => report.current("whole"),
         });
         if (engine.start(now)) report.current("canvas");
-        else {
-          engine = null;
-          report.current("whole");
-        }
+        else { engine = null; report.current("whole"); }
       } catch {
         engine?.stop();
         engine = null;
@@ -359,25 +332,25 @@ function FarFromEntryNanites({
         report.current("whole");
       }
     };
-    frame = globalThis.requestAnimationFrame(begin);
+    frame = requestAnimationFrame(begin);
     return () => {
-      if (frame) globalThis.cancelAnimationFrame(frame);
+      if (frame) cancelAnimationFrame(frame);
       engine?.stop();
-      engine = null;
     };
   }, []);
   return <div ref={host} className="rx-suit-nanites" />;
 }
 
-function Suit({ suit, animate }: { suit: "build" | "whole"; animate: boolean }) {
+function Suit({ suit, animate, stage, onReady }: { suit: "build" | "whole"; animate: boolean; stage: FarFromStageKey; onReady: () => void }) {
   const { motes, pixels } = suitSquares();
   const [fallback, setFallback] = useState(false);
   const [engine, setEngine] = useState<"dom" | "canvas" | "finished">("dom");
+  const markReady = useCallback(() => onReady(), [onReady]);
   const onEngine = useCallback((state: "canvas" | "whole" | "finished") => {
     if (state === "whole") setFallback(true);
     else setEngine(state);
-  }, []);
-  // A still tier stands the finished figure: no engine, no build.
+    markReady();
+  }, [markReady]);
   const shown = fallback || !animate ? "whole" : suit;
   return (
     <div
@@ -426,7 +399,7 @@ function Suit({ suit, animate }: { suit: "build" | "whole"; animate: boolean }) 
           />
           <i
             className="rx-suit-whole"
-            style={{ backgroundImage: `url("${farFromEntryUrl(FAR_FROM_ENTRY_FIGURE)}")` }}
+            style={{ backgroundImage: `url("${farFromEntryUrl(farFromEntryFallbackArt(stage))}")` }}
           />
         </i>
         {FAR_FROM_ENTRY_MARKS.joints.map((joint, index) => (
@@ -459,7 +432,9 @@ function Suit({ suit, animate }: { suit: "build" | "whole"; animate: boolean }) 
           style={{ ...at(FAR_FROM_ENTRY_MARKS.core), width: pct(260, FIG.width) }}
         />
         <div className="rx-suit-build">
-          {shown === "build" ? <FarFromEntryNanites onEngine={onEngine} /> : null}
+          {shown === "build" ? stage === "middle"
+            ? <FarFromEntryNanites onEngine={onEngine} />
+            : <FarFromEntryAssembly stage={stage} enabled={animate} onReady={markReady} /> : null}
         </div>
         {/* FAR FROM DEUS！: the eyes and the reactor fill with pixel squares,
             group by group, and each group bursts outward from its centre. */}
@@ -539,16 +514,19 @@ function Suit({ suit, animate }: { suit: "build" | "whole"; animate: boolean }) 
   );
 }
 
-export function FarFromEntrySequence({ phase, tier = "full", suit }: FarFromEntrySequenceProps) {
+export function FarFromEntrySequence({ phase, tier = "full", suit, stage = "middle", playback }: FarFromEntrySequenceProps) {
   const chant = beatOf("chant");
   const response = beatOf("repetition");
+  const [ready, setReady] = useState(stage === "middle" || tier !== "full" || !playback || suit === "whole");
+  const announceReady = useCallback(() => setReady(true), []);
   return (
     <div
       className="rx-call-sequence ffe-sequence"
       data-mode="entry"
       data-phase={phase}
       data-tier={tier}
-      data-stage="middle"
+      data-stage={stage}
+      data-entry-ready={ready ? "true" : "false"}
       data-saga="far-from"
       aria-hidden="true"
       style={
@@ -582,7 +560,7 @@ export function FarFromEntrySequence({ phase, tier = "full", suit }: FarFromEntr
         <i />
         <i />
       </div>
-      <Suit suit={suit} animate={tier === "full"} />
+      <Suit suit={suit} animate={tier === "full"} stage={stage} onReady={announceReady} />
       <div className="rx-call-caption">
         <span>{FAR_FROM_ENTRY_CAPTION[0]}</span>
         <span>{FAR_FROM_ENTRY_CAPTION[1]}</span>
@@ -605,7 +583,10 @@ export function FarFromEntrySequence({ phase, tier = "full", suit }: FarFromEntr
         ))}
       </div>
       <div className="rx-call-meter">
-        <i />
+        <i
+          onAnimationStart={() => playback?.frame(performance.now())}
+          onAnimationEnd={() => playback?.complete()}
+        />
       </div>
     </div>
   );

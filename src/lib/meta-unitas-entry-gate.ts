@@ -1,3 +1,4 @@
+import { getMetaUnitasStage } from "./saga-form-selection";
 import { refinedNaniteSource } from "./nanite-surface-assets.js";
 import type { MetaUnitasEntrySequence } from "../components/meta-unitas-saga/meta-unitas-entry-sequence";
 import { META_UNITAS_ENTRY_DURATION_MS } from "./meta-unitas-entry-playback";
@@ -55,7 +56,8 @@ export function prepareMetaUnitasTransition(deadlineMs = 1800) {
 /** Fetches and decodes the suit's pictures for the sequence (true once
  * they are in): the engine's own loads then come from the cache. */
 let warm: Promise<boolean> | null = null;
-export function warmMetaUnitasEntry(): Promise<boolean> {
+let warmUltra: Promise<boolean> | null = null;
+export function warmMetaUnitasEntry(form = getMetaUnitasStage()): Promise<boolean> {
   if (!warm)
     warm = Promise.all([import("./meta-unitas-rx-suit.ts"), import("./rexonance-nanites.ts")])
       .then(([suit, kit]) =>
@@ -78,7 +80,21 @@ export function warmMetaUnitasEntry(): Promise<boolean> {
           return false;
         },
       );
-  return warm;
+  if (form === "middle") return warm;
+  warmUltra ??= import("./meta-unitas-rx-suit.ts")
+    .then(({ META_UNITAS_RX_FORMS }) => {
+      const image = new Image();
+      image.src = META_UNITAS_RX_FORMS.ultra;
+      return image.decode();
+    })
+    .then(
+      () => true,
+      () => {
+        warmUltra = null;
+        return false;
+      },
+    );
+  return Promise.all([warm, warmUltra]).then((ready) => ready.every(Boolean));
 }
 
 /** On intent (a hover, a focus, a touch on a link to the page): the call's

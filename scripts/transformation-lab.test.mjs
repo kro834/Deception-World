@@ -111,7 +111,7 @@ test("direct playhead is opt in and cannot run the scroll spring or resting fire
   );
   assert.match(engine, /if \(lastProgress >= 0 && !config.directProgress && filmProgress === null\)/);
   assert.match(engine, /const flameClock =\s*config.directProgress\s*\? progress \* 12/);
-  assert.match(engine, /if \(config.directProgress\) return;\s*\/\/ Resting with the fire/);
+  assert.match(engine, /if \(config.directProgress \|\| directSelected\(\)\) return;\s*\/\/ Resting with the fire/);
 });
 
 test("all supported forms survive URL restoration, including same-rider comparison", () => {

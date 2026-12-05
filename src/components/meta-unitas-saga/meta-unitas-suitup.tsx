@@ -1,3 +1,5 @@
+import { requestAssemblyRestart } from "@/lib/rexonance-assembly-replay";
+import { useLocalAssemblyChoice } from "@/components/special/use-local-assembly-choice";
 import { SagaFormLabLink } from "@/components/special/saga-form-lab-link";
 import { memo, useEffect, useRef, useState, type RefObject } from "react";
 import { FormSlider } from "@/components/special/form-slider";
@@ -24,9 +26,8 @@ import { META_UNITAS_SAGA } from "./meta-unitas-data";
    the same frame, layers and HUD the engine reads by their rzn- classes
    (src/lib/meta-unitas-assembly.ts → meta-unitas-rx-engine.ts, the Rexonance
    scroll engine with Meta Unitas' SAM-cut suit), the undersuit standing in
-   until it is ready, the five calls lighting in turn and the form's name. The scroll builds ミドル; the selector right after the
-   runway chooses what the end of it becomes (ミドル, or ウルトラ partitioning
-   it again), as the Rexonance and Far From pages do. Without motion the
+   until it is ready, the calls light in turn and the selected form
+   assembles from the undersuit. In the still tiers the
    runway is one screen: the chosen form finished, every call lit. */
 
 export const FORM_LABELS: Record<MetaUnitasAssemblyForm, string> = {
@@ -40,7 +41,7 @@ export const FORM_ACCENTS: Record<MetaUnitasAssemblyForm, string> = {
 
 /** Where "watch it" lands: just before the seal (the engine's beats), so the
  * lock, the ignition and the chosen form's change play next. */
-const REPLAY_AT: Record<MetaUnitasAssemblyForm, number> = { middle: 0.835, ultra: 0.835 };
+const REPLAY_AT: Record<MetaUnitasAssemblyForm, number> = { middle: 0.835, ultra: 0 };
 /** The still tiers' picture: the chosen form, finished. */
 const STILLS: Record<MetaUnitasAssemblyForm, string> = {
   middle: META_UNITAS_RX_FIGURE,
@@ -49,8 +50,11 @@ const STILLS: Record<MetaUnitasAssemblyForm, string> = {
 /** The engine's data-form: ミドル is its "standard" (the base figure). */
 const runwayForm = (form: MetaUnitasAssemblyForm) => (form === "middle" ? "standard" : form);
 
+const isUltra = (form: MetaUnitasAssemblyForm) => form === "ultra";
+
 function watchEnding(runway: HTMLElement | null, form: MetaUnitasAssemblyForm) {
   if (!runway) return;
+  if (isUltra(form) && requestAssemblyRestart(runway)) return;
   const frame = runway.querySelector<HTMLElement>(".rzn-frame");
   const smooth =
     !window.matchMedia("(prefers-reduced-motion: reduce)").matches &&
@@ -137,6 +141,7 @@ export const MetaUnitasSuitUp = memo(function MetaUnitasSuitUp({
 }) {
   const runwayRef = useRef<HTMLDivElement | null>(null);
   const tabsRef = useRef<HTMLDivElement | null>(null);
+  const chooseLocally = useLocalAssemblyChoice(runwayRef, stage, onChoose, isUltra);
   useEffect(() => mountMetaUnitasAssembly(runwayRef.current), []);
   useEffect(() => {
     const rail = tabsRef.current;
@@ -144,7 +149,7 @@ export const MetaUnitasSuitUp = memo(function MetaUnitasSuitUp({
     const onSelect = (event: Event) => {
       const index = (event as CustomEvent<{ index?: number }>).detail?.index;
       const next = typeof index === "number" ? META_UNITAS_FORMS[index] : undefined;
-      if (next) onChoose(next);
+      if (next) chooseLocally(next);
     };
     rail.addEventListener("railselect", onSelect);
     const dispose = initRail(rail);
@@ -152,7 +157,7 @@ export const MetaUnitasSuitUp = memo(function MetaUnitasSuitUp({
       rail.removeEventListener("railselect", onSelect);
       dispose?.();
     };
-  }, [onChoose]);
+  }, [chooseLocally]);
   useEffect(() => {
     tabsRef.current?.dispatchEvent(new Event("liquidrelayout"));
   }, [stage]);
@@ -259,7 +264,7 @@ export const MetaUnitasSuitUp = memo(function MetaUnitasSuitUp({
             accent: FORM_ACCENTS[key],
           }))}
           value={stage}
-          onSelect={onChoose}
+          onSelect={chooseLocally}
           idPrefix="mus-ending-tab"
           panelId="mus-ending-panel"
           ariaLabel="変身後の形態"
@@ -275,7 +280,7 @@ export const MetaUnitasSuitUp = memo(function MetaUnitasSuitUp({
             className="mus-watch"
             onClick={() => watchEnding(runwayRef.current, stage)}
           >
-            {FORM_LABELS[stage]}への変身を見る
+            {isUltra(stage) ? `${FORM_LABELS[stage]}の装着を最初から再生` : `${FORM_LABELS[stage]}への変身を見る`}
           </button>
           <SagaFormLabLink rider="meta-unitas" form={stage} />
         </div>

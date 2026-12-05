@@ -20,6 +20,7 @@ import {
   type FarFromStageKey,
 } from "@/lib/far-from-saga-artwork";
 import { planStageCall, type RexonanceStageEntrance } from "@/lib/rexonance-stage-call";
+import { getFarFromStage, setFarFromStage } from "@/lib/saga-form-selection";
 import { FarFromEntryTransition } from "./far-from-entry-transition";
 import { FarFromComparison } from "./far-from-comparison";
 import { FarFromP16 } from "./far-from-p16";
@@ -163,7 +164,7 @@ export function FarFromSaga() {
   // The page's one form state (owner, 2026-10-23): the selector after the
   // suit-up's runway, #stages' rail and the comparison all choose it, and
   // the runway ends on it (as the Rexonance page's stage does).
-  const [stage, setStageState] = useState<FarFromStageKey>("middle");
+  const [stage, setStageState] = useState<FarFromStageKey>(getFarFromStage);
   const [motionReady, setMotionReady] = useState(false);
   const [stageMotionEnabled, setStageMotionEnabled] = useState(false);
   const pageRef = useRef<HTMLElement | null>(null);
@@ -176,8 +177,8 @@ export function FarFromSaga() {
   // card and entrance (far-from-stage-switch.tsx), on its rest guard.
   const [stageCall, setStageCall] = useState<{ id: number; stage: FarFromStageKey } | null>(null);
   const [stageEntrance, setStageEntrance] = useState<(RexonanceStageEntrance & { previous?: FarFromStageKey }) | null>(null);
-  const latestStageRef = useRef<FarFromStageKey>("middle");
-  const shownStageRef = useRef<FarFromStageKey>("middle");
+  const latestStageRef = useRef<FarFromStageKey>(getFarFromStage());
+  const shownStageRef = useRef<FarFromStageKey>(getFarFromStage());
   const recordShownStage = useCallback((stage: FarFromStageKey) => { shownStageRef.current = stage; }, []);
   const stageCallId = useRef(0);
   const stageCallTimer = useRef(0);
@@ -203,6 +204,7 @@ export function FarFromSaga() {
       const previous = latestStageRef.current;
       if (previous === next) return;
       latestStageRef.current = next;
+      setFarFromStage(next);
       // No switch moves the page (owner, 2026-10-23: 「『03 形態』でウルトラ
       // 切り替え時のみ勝手に画面が上下するのも修正して。」): note where the
       // panel stands; the layout effect below keeps it there.

@@ -96,6 +96,33 @@ test("a missing Rexonance renderer continues under the normal cover", async () =
   ui.cleanup();
 });
 
+test("the Rexonance cover snapshots the selected form across preparation and reveal", async () => {
+  let currentForm = "ultra";
+  let finishPreparing;
+  const ui = mount("/world", {
+    getRexonanceStage: () => currentForm,
+    prepareCalls: () => ({
+      promise: new Promise((resolve) => { finishPreparing = resolve; }),
+      cancel() {},
+    }),
+    warmSuit() {
+      assert.fail("a selected form does not prepare the standard suit plan");
+    },
+  });
+
+  const pending = ui.go({ to: "/rexonance-saga" });
+  await flushUntil(ui, () => Boolean(finishPreparing), "renderer preparation starts");
+  currentForm = "max";
+  finishPreparing(() => null);
+  ui.releaseWarmup();
+  await settleGo(ui, pending);
+  const cover = ui.gates.find((gate) => gate.active && gate.phase === "covering");
+  const reveal = ui.gates.find((gate) => gate.active && gate.phase === "revealing");
+  assert.equal(cover?.rexonanceStage, "ultra");
+  assert.equal(reveal?.rexonanceStage, "ultra");
+  ui.cleanup();
+});
+
 for (const action of ["BACK", "hidden", "unmount"]) {
   test(`${action} cancels pending cinematic preparation before any cover paints`, async () => {
     let release;
@@ -123,7 +150,7 @@ for (const action of ["BACK", "hidden", "unmount"]) {
 
 function mount(
   pathname = "/world",
-  { preload, prepareCalls, suitReady = false, warmSuit, preparePlan, loadPlan, navigate, warmAssets } = {},
+  { preload, prepareCalls, suitReady = false, warmSuit, preparePlan, loadPlan, navigate, warmAssets, getRexonanceStage = () => "standard" } = {},
 ) {
   class KeyboardEvent extends Event {
     constructor(type, options = {}) {
@@ -299,6 +326,7 @@ function mount(
           REXONANCE_ENTRY_TIMINGS,
           REXONANCE_SUIT_LATE_MS: 300,
         };
+      if (name === "@/lib/rexonance-form-selection") return { getRexonanceStage };
       if (name === "@/lib/rexonance-route-cover")
         return { syncRexonanceRouteCover: () => undefined };
       if (name === "@/lib/rexonance-entry-preparation") return entryPreparation;

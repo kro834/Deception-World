@@ -1,12 +1,11 @@
+import { loadDirectFormSheets, createRexonanceDirectAssembly, createRexonanceWearerFit } from "./rexonance-direct-assembly.js";
 import { usesTouchBudget } from "./rendering-profile.js";
 import { refinedNaniteKit } from "./nanite-surface-assets.js";
 import {
-  FORM_LANDMARKS,
   FORM_TONES,
   drawOverwrite,
   planOverwrite,
   sampleCells,
-  warpPicture,
 } from "./rexonance-overwrite.js";
 import { createSplitLightsJob, supportsCpuPreparation } from "./rexonance-unlit.js";
 import {
@@ -1671,6 +1670,12 @@ export function mountRexonanceAssembly(runway, config, environment = window) {
   const palette = assemblyPalette(config.palette);
   const accents = config.accents ?? null;
   const formChain = Array.isArray(config.forms?.chain) ? config.forms.chain : null;
+  const directRexonance = config.forms && !formChain;
+  const directSelected = () => {
+    const key = runway.dataset.form;
+    return directRexonance && (key === "max" || key === "ultra" || key === "excelsior") && config.forms[key];
+  };
+  let directAssembly = null, wearerFit = null;
   const REACTOR_R = config.reactorRadius ?? REACTOR_RADIUS;
   // The fire's end tone (rexonance-fire/fire-tuning.js FIRE_TONES): the
   // clean combustion Rexonance ends in by default, gold for FAR FROM.
@@ -3602,13 +3607,20 @@ export function mountRexonanceAssembly(runway, config, environment = window) {
   let backRects = false;
   let lastDrawMs = 0;
   let quickFrames = 0;
+  function selectedGeneration(formKey) {
+    const selected = wire?.selectedForm;
+    if (!selected) return null;
+    return (Array.isArray(selected.key) ? selected.key.includes(formKey) : selected.key === formKey)
+      ? selected
+      : null;
+  }
   const draw = (progress, calm = false, dq = 0) => {
     const B = ASSEMBLY_BEATS;
     // The field's layer, when a frame needs it before the preparation (or
     // the idle time after a hidden tab) has made it: outside the frame's
     // measure, so its programs and buffers never trip the governor (sweep
     // 2, F27).
-    if (fieldLib && fieldScore && fieldTake && !field && !fieldFailed && progress < B.complete)
+    if (!directSelected() && fieldLib && fieldScore && fieldTake && !field && !fieldFailed && progress < B.complete)
       makeField();
     const started = environment.performance?.now?.() ?? 0;
     const context = canvas.getContext("2d");
@@ -3618,19 +3630,40 @@ export function mountRexonanceAssembly(runway, config, environment = window) {
     context.globalAlpha = 1;
     context.globalCompositeOperation = "source-over";
     context.clearRect(0, 0, canvas.width, canvas.height);
-    const selected = wire?.selectedForm;
-    if (selected && selected.key === runway.dataset.form) {
-      const target = formFigures()?.sheets?.[selected.key] ?? null;
+    const formKey = runway.dataset.form;
+    if (directSelected()) {
+      if (field && fieldProgress >= 0) {
+        fieldProgress = -1;
+        field.clear();
+      }
+      coveredDrawn = false;
+      const art = directFigures(formKey)?.[formKey];
+      directAssembly ??= createRexonanceDirectAssembly(document, config.size, config.core, config.forms.pad ?? 0, coarse.matches);
+      drawnVs = view.scale;
+      drawnVx = view.x;
+      drawnVy = view.y;
+      context.setTransform(view.scale, 0, 0, view.scale, view.x, view.y);
+      directAssembly.draw(context, progress, formKey, undersuit, driver, art);
+      lastDrawMs = (environment.performance?.now?.() ?? 0) - started;
+      return;
+    }
+    const selected = selectedGeneration(formKey);
+    if (selected) {
+      if (!releaseFormArt && config.forms.prepare) releaseFormArt = config.forms.prepare();
+      const sheets = directFigures(formKey, selected.intermediateForms?.[formKey]);
+      const target = sheets?.[formKey] ?? null;
       drawnVs = view.scale;
       drawnVx = view.x;
       drawnVy = view.y;
       context.setTransform(view.scale, 0, 0, view.scale, view.x, view.y);
       const buckle = driverStandin?.complete && driverStandin.naturalWidth ? driverStandin : driver;
-      selected.draw(context, progress, undersuit, buckle, target);
-      behind = !target;
+      selected.draw(context, progress, undersuit, buckle, target, sheets, formKey);
       lastDrawMs = (environment.performance?.now?.() ?? 0) - started;
       return;
     }
+    // An entry clock can be paused at zero until its chosen chain has
+    // decoded. Waiting for the final form beat here would deadlock it.
+    if (config.directProgress && formKey && formKey !== "standard") formFigures();
     const seal = smooth(span(progress, B.seal));
     // Hidden whole under a page's own layer (`covered`): nothing is drawn.
     coveredDrawn = Boolean(coveredAt && !wire && nano && coveredAt(progress, runway));
@@ -3699,7 +3732,9 @@ export function mountRexonanceAssembly(runway, config, environment = window) {
     const scan = span(progress, B.scan);
     if (seal < 1) {
       const fade = 1 - seal;
-      const wearer = wire?.undersuitAt?.(progress) ?? undersuit;
+      if (directRexonance && !wearerFit && nano?.pieces?.length)
+        wearerFit = createRexonanceWearerFit(document, config.size, undersuit, figure, nano.pieces, images.atlas);
+      const wearer = wire?.undersuitAt?.(progress) ?? wearerFit?.at(progress) ?? undersuit;
       context.globalAlpha = 0.24 * fade;
       context.drawImage(wearer, 0, 0, W, H);
       const scanned = H * scan;
@@ -3894,9 +3929,7 @@ export function mountRexonanceAssembly(runway, config, environment = window) {
       }
     }
 
-    // The form chosen in 03 (owner, 2026-10-11): MAX overwrites the
-    // finished Rexonance with cells; ULTRA runs to MAX briefly, overwrites
-    // it again and generates its additional parts.
+    // A custom chain may still change its finished suit through several stages.
     const form = runway.dataset.form;
     const formPath =
       formChain && formChain.includes(form)
@@ -3967,123 +4000,6 @@ export function mountRexonanceAssembly(runway, config, environment = window) {
             );
         }
       }
-    } else if (
-      !formChain &&
-      (form === "max" || form === "ultra" || form === "excelsior") &&
-      progress > B.form[0]
-    ) {
-      const forms = formFigures();
-      // The forms live on sheets PAD px wider either side than the figure
-      // (EXCELSIOR is broader; it is never shrunk — owner, 2026-10-12).
-      if (forms) {
-        context.save();
-        context.translate(-forms.pad, 0);
-      }
-      if (forms && progress >= B.form[1] && forms[form]) {
-        // The final pose is its exact prepared artwork. No overwrite heat,
-        // disappearing cells or mesh seams survive the completed form.
-        context.clearRect(0, 0, forms.width, H);
-        context.globalAlpha = 1;
-        context.drawImage(forms[form], 0, 0, forms.width, H);
-      } else if (forms && form === "excelsior" && forms.excelsior) {
-        // EXCELSIOR (owner): MAX, then ULTRA, briefly; then its own nanites
-        // (prism shards, coming down from the crown) add its decoration.
-        const [a, b] = B.form;
-        const toMax = a + (b - a) * 0.16;
-        const toUltra = a + (b - a) * 0.34;
-        if (progress < toMax)
-          drawOverwrite(
-            context,
-            forms.plans.max,
-            forms.fig,
-            forms.max,
-            span(progress, [a, toMax]),
-            1,
-            FORM_TONES.max,
-            calm,
-          );
-        else if (progress < toUltra)
-          drawOverwrite(
-            context,
-            forms.plans.max,
-            forms.max,
-            forms.ultra,
-            span(progress, [toMax, toUltra]),
-            1,
-            FORM_TONES.ultra,
-            calm,
-          );
-        else {
-          // ULTRA and EXCELSIOR stand a little differently (owner,
-          // 2026-10-12): their limbs are carried over a little at a time.
-          const u = span(progress, [toUltra, toUltra + (b - toUltra) * 0.6]);
-          const e = u * u * (3 - 2 * u);
-          const wide = ([x, y]) => [(x * W + forms.pad) / forms.width, y];
-          const own = FORM_LANDMARKS.figure.ultra.map(wide);
-          const goal = FORM_LANDMARKS.figure.excelsior.map(wide);
-          const mid = own.map(([x, y], i) => [x + (goal[i][0] - x) * e, y + (goal[i][1] - y) * e]);
-          const box = { x: 0, y: 0, w: forms.width, h: H };
-          for (const [sheetCanvas, picture, landmarks] of [
-            [forms.warp[0], forms.ultra, own],
-            [forms.warp[1], forms.excelsior, goal],
-          ]) {
-            const c = sheetCanvas.getContext("2d");
-            c.setTransform(1, 0, 0, 1, 0, 0);
-            c.clearRect(0, 0, forms.width, H);
-            warpPicture(c, picture, box, landmarks, mid);
-          }
-          drawOverwrite(
-            context,
-            forms.plans.excelsior,
-            forms.warp[0],
-            forms.warp[1],
-            span(progress, [toUltra, toUltra + (b - toUltra) * 0.6]),
-            span(progress, [toUltra + (b - toUltra) * 0.38, b]),
-            FORM_TONES.excelsior,
-            calm,
-            "shard",
-          );
-        }
-      } else if (forms && form !== "excelsior") {
-        const [a, b] = B.form;
-        if (form === "max") {
-          drawOverwrite(
-            context,
-            forms.plans.max,
-            forms.fig,
-            forms.max,
-            span(progress, [a, b - 0.005]),
-            1,
-            FORM_TONES.max,
-            calm,
-          );
-        } else {
-          const quick = a + (b - a) * 0.3;
-          if (progress < quick)
-            drawOverwrite(
-              context,
-              forms.plans.max,
-              forms.fig,
-              forms.max,
-              span(progress, [a, quick]),
-              1,
-              FORM_TONES.max,
-              calm,
-            );
-          else
-            drawOverwrite(
-              context,
-              forms.plans.ultra,
-              forms.max,
-              forms.ultra,
-              span(progress, [quick, quick + (b - quick) * 0.62]),
-              span(progress, [quick + (b - quick) * 0.42, b]),
-              FORM_TONES.ultra,
-              calm,
-            );
-        }
-      }
-      if (forms) context.restore();
     }
 
     if (nanites) {
@@ -4412,14 +4328,15 @@ export function mountRexonanceAssembly(runway, config, environment = window) {
     if (formShiftKit && !formsWarmed && progress >= ASSEMBLY_BEATS.complete) {
       formsWarmed = true;
       const warmForms = () => {
-        if (!disposed && live) formFigures();
+        if (!disposed && live && !selectedGeneration(runway.dataset.form)) formFigures();
       };
       if (typeof environment.requestIdleCallback === "function")
         environment.requestIdleCallback(warmForms, { timeout: 2000 });
       else environment.setTimeout(warmForms, 300);
     }
     const form = runway.dataset.form || "standard";
-    const formReady = form === "standard" || Boolean(formsState?.[form]);
+    const direct = Boolean(directSelected() || selectedGeneration(form));
+    const formReady = direct ? directArt.has(form) : form === "standard" || Boolean(formsState?.[form]);
     if (progress === hud.progress && form === hud.form && formReady === hud.formReady) return;
     hud.progress = progress;
     hud.form = form;
@@ -4518,7 +4435,7 @@ export function mountRexonanceAssembly(runway, config, environment = window) {
       hud.complete = complete;
       setFlag(runway, "data-rzn-complete", complete);
     }
-    const state = assemblyPhase(progress, form, formReady);
+    const state = assemblyPhase(progress, directSelected() ? "standard" : form, formReady);
     if (state.phase !== hud.phase) {
       hud.phase = state.phase;
       runway.dataset.rznPhase = state.phase;
@@ -4530,148 +4447,102 @@ export function mountRexonanceAssembly(runway, config, environment = window) {
     }
   };
 
-  // The MAX / ULTRA figures and their overwrite plans, loaded the first time
-  // a form other than Rexonance is chosen (null until then).
+  // Custom rider chains keep their own prepared overwrite plans.
   let formsState = null;
   let releaseFormArt = null;
   let formsLoading = false;
   let formsRetryAt = 0;
+  const chainOwnsReadiness = () =>
+    config.directProgress && !directSelected() && !selectedGeneration(runway.dataset.form);
   const formFigures = () => {
+    if (!formChain) return null;
     if (!releaseFormArt && live && images && !document.hidden && config.forms?.prepare)
       releaseFormArt = config.forms.prepare();
+    if (formsState && chainOwnsReadiness()) runway.dataset.rznFormLoad = "ready";
     if (formsState || formsLoading || !config.forms || !images || clock() < formsRetryAt)
       return formsState;
     formsLoading = true;
-    if (config.directProgress) runway.dataset.rznFormLoad = "loading";
-    if (formChain) {
-      // A page's chain of forms, each on a sheet of the figure's frame; the
-      // overwrite plan of each from the one before it (its extras: what the
-      // next form adds or changes most), its light from the page's tones.
-      Promise.all(formChain.map((key) => picture(config.forms[key])))
-        .then((loaded) => {
-          if (disposed) return;
-          const sheet = (image) => {
-            const canvas = Object.assign(document.createElement("canvas"), {
-              width: W,
-              height: H,
-            });
-            if (image) canvas.getContext("2d").drawImage(image, 0, 0, W, H);
-            return canvas;
-          };
-          const base = { width: W, height: H, cell: 8, origin: config.core, seed: 77 };
-          const grid = planOverwrite(base);
-          const fig = sheet(images.figure);
-          const sheets = {};
-          const plans = {};
-          const tones = {};
-          let previous = sampleCells(fig, grid, document);
-          formChain.forEach((key, k) => {
-            sheets[key] = sheet(loaded[k]);
-            const cellsOf = sampleCells(sheets[key], grid, document);
-            plans[key] =
-              previous && cellsOf
-                ? planOverwrite({
-                    ...base,
-                    seed: 78 + k,
-                    extraBy: "difference",
-                    samples: { from: previous, to: cellsOf },
-                  })
-                : grid;
-            tones[key] = config.forms.tones?.[key] ?? FORM_TONES[key] ?? FORM_TONES.standard;
-            previous = cellsOf;
-          });
-          formsState = { pad: 0, width: W, fig, chain: formChain, sheets, plans, tones, warp: [] };
-          // (formsState[key]: the form is ready, for the HUD.)
-          for (const key of formChain) formsState[key] = sheets[key];
-          if (config.directProgress) runway.dataset.rznFormLoad = "ready";
-          lastProgress = -1;
-          schedule();
-        })
-        .catch(() => {
-          if (config.directProgress) runway.dataset.rznFormLoad = "error";
-          formsRetryAt = clock() + 1000;
-        })
-        .finally(() => {
-          formsLoading = false;
-        });
-      return null;
-    }
-    Promise.all([
-      picture(config.forms.max),
-      picture(config.forms.ultra),
-      config.forms.excelsior ? picture(config.forms.excelsior).catch(() => null) : null,
-    ])
-      .then(([maxImage, ultraImage, excelsiorImage]) => {
+    if (chainOwnsReadiness()) runway.dataset.rznFormLoad = "loading";
+    // A page's chain of forms, each on a sheet of the figure's frame; the
+    // overwrite plan of each from the one before it (its extras: what the
+    // next form adds or changes most), its light from the page's tones.
+    Promise.all(formChain.map((key) => picture(config.forms[key])))
+      .then((loaded) => {
         if (disposed) return;
-        // Every form on one wide sheet: the figure's frame at x = pad (the
-        // EXCELSIOR picture is that wide already).
-        const pad = config.forms.pad || 0;
-        const wide = W + pad * 2;
-        const sheet = (image, at) => {
+        const sheet = (image) => {
           const canvas = Object.assign(document.createElement("canvas"), {
-            width: wide,
+            width: W,
             height: H,
           });
-          if (image)
-            canvas.getContext("2d").drawImage(image, at, 0, image === excelsiorImage ? wide : W, H);
+          if (image) canvas.getContext("2d").drawImage(image, 0, 0, W, H);
           return canvas;
         };
-        const fig = sheet(images.figure, pad);
-        const max = sheet(maxImage, pad);
-        const ultra = sheet(ultraImage, pad);
-        const excelsior = excelsiorImage ? sheet(excelsiorImage, 0) : null;
-        const base = {
-          width: wide,
-          height: H,
-          cell: 8,
-          origin: [config.core[0] + pad, config.core[1]],
-          seed: 77,
-        };
+        const base = { width: W, height: H, cell: 8, origin: config.core, seed: 77 };
         const grid = planOverwrite(base);
-        const fromCells = sampleCells(max, grid, document);
-        const toCells = sampleCells(ultra, grid, document);
-        const ultraCells = toCells;
-        const excelsiorCells = excelsior ? sampleCells(excelsior, grid, document) : null;
-        formsState = {
-          pad,
-          width: wide,
-          fig,
-          max,
-          ultra,
-          excelsior,
-          warp: [0, 1].map(() =>
-            Object.assign(document.createElement("canvas"), { width: wide, height: H }),
-          ),
-          plans: {
-            max: grid,
-            ultra:
-              fromCells && toCells
-                ? planOverwrite({ ...base, seed: 78, samples: { from: fromCells, to: toCells } })
-                : grid,
-            excelsior:
-              ultraCells && excelsiorCells
-                ? planOverwrite({
-                    ...base,
-                    seed: 79,
-                    order: "descend",
-                    extraBy: "difference",
-                    samples: { from: ultraCells, to: excelsiorCells },
-                  })
-                : planOverwrite({ ...base, seed: 79, order: "descend" }),
-          },
-        };
-        if (config.directProgress) runway.dataset.rznFormLoad = "ready";
+        const fig = sheet(images.figure);
+        const sheets = {};
+        const plans = {};
+        const tones = {};
+        let previous = sampleCells(fig, grid, document);
+        formChain.forEach((key, k) => {
+          sheets[key] = sheet(loaded[k]);
+          const cellsOf = sampleCells(sheets[key], grid, document);
+          plans[key] =
+            previous && cellsOf
+              ? planOverwrite({
+                  ...base,
+                  seed: 78 + k,
+                  extraBy: "difference",
+                  samples: { from: previous, to: cellsOf },
+                })
+              : grid;
+          tones[key] = config.forms.tones?.[key] ?? FORM_TONES[key] ?? FORM_TONES.standard;
+          previous = cellsOf;
+        });
+        formsState = { pad: 0, width: W, fig, chain: formChain, sheets, plans, tones, warp: [] };
+        // (formsState[key]: the form is ready, for the HUD.)
+        for (const key of formChain) formsState[key] = sheets[key];
+        if (chainOwnsReadiness()) runway.dataset.rznFormLoad = "ready";
         lastProgress = -1;
         schedule();
       })
       .catch(() => {
-        if (config.directProgress) runway.dataset.rznFormLoad = "error";
+        if (chainOwnsReadiness()) runway.dataset.rznFormLoad = "error";
         formsRetryAt = clock() + 1000;
       })
       .finally(() => {
         formsLoading = false;
       });
     return null;
+  };
+  // A direct play needs just its own artwork, even when an unrelated form
+  // is slow or unavailable. Pending completions cannot replace the selection.
+  const directArt = new Map();
+  const directPending = new Map();
+  const directRetry = new Map();
+  const directFigures = (key, intermediate) => {
+    if (!directArt.has(key) && !directPending.has(key) && clock() >= (directRetry.get(key) ?? 0)) {
+      if (config.directProgress) {
+        runway.dataset.rznFormLoad = "loading";
+        delete runway.dataset.rznDrawnAt;
+      }
+      const task = loadDirectFormSheets(config.forms, key, intermediate, picture).then((sheets) => {
+        if (disposed) return;
+        directArt.set(key, sheets);
+        if (runway.dataset.form !== key) return;
+        if (config.directProgress) runway.dataset.rznFormLoad = "ready";
+        lastProgress = -1;
+        schedule();
+      }).catch(() => {
+        directRetry.set(key, clock() + 1000);
+        if (!disposed && runway.dataset.form === key && config.directProgress)
+          runway.dataset.rznFormLoad = "error";
+      }).finally(() => directPending.delete(key));
+      directPending.set(key, task);
+    }
+    const image = directArt.get(key);
+    if (image && config.directProgress) runway.dataset.rznFormLoad = "ready";
+    return image;
   };
   const formObserver =
     typeof environment.MutationObserver === "function"
@@ -4702,6 +4573,14 @@ export function mountRexonanceAssembly(runway, config, environment = window) {
   // True when the change plays (the scene's frames are its own until done).
   function requestFormShift() {
     const to = runway.dataset.form || "standard";
+    // These choices own the entire movie. An old end-of-runway overwrite
+    // must not take the transport back to its final few frames.
+    if (selectedGeneration(to)) {
+      shiftForm = to;
+      formShift?.cancel();
+      syncShiftPhase();
+      return false;
+    }
     if (to === shiftForm) return Boolean(formShift?.active);
     shiftForm = to;
     const ready = Boolean(
@@ -4765,7 +4644,7 @@ export function mountRexonanceAssembly(runway, config, environment = window) {
   let restCalm = false;
   let restStep = 0;
   let restStamp = -Infinity;
-  const burningAt = (q) => naniteFlameEnvelope((q - NANITE_FLAME_START) / NANITE_FLAME_SPAN) > 0;
+  const burningAt = (q) => !directSelected() && naniteFlameEnvelope((q - NANITE_FLAME_START) / NANITE_FLAME_SPAN) > 0;
   const REST_FRAME_MS = 1000 / 60;
   const REST_TOUCH_FRAME_MS = 1000 / 31;
   const render = (stamp) => {
@@ -4852,7 +4731,11 @@ export function mountRexonanceAssembly(runway, config, environment = window) {
       if (quickFrames >= 30) backRects = false;
     } else quickFrames = 0;
     draw(shown, false, config.directProgress ? 0 : step);
-    if (config.directProgress && !behind) runway.dataset.rznDrawnAt = String(shown);
+    if (config.directProgress && !behind) {
+      const selected = runway.dataset.form;
+      if (!(directSelected() || selectedGeneration(selected)) || directArt.has(selected))
+        runway.dataset.rznDrawnAt = String(shown);
+    }
     restCalm = false;
     restStep = step;
     restStamp = typeof stamp === "number" && Number.isFinite(stamp) ? stamp : -Infinity;
@@ -4876,7 +4759,7 @@ export function mountRexonanceAssembly(runway, config, environment = window) {
       return;
     }
     // Direct transport owns every frame, including a frozen comparison beat.
-    if (config.directProgress) return;
+    if (config.directProgress || directSelected()) return;
     // Resting with the fire alive: keep it flowing.
     if (burningAt(shown)) schedule();
     // Once the scroll rests, redraw the moment without its transient effects.
@@ -5217,6 +5100,10 @@ export function mountRexonanceAssembly(runway, config, environment = window) {
     naniteSheets = [];
     swarm?.release?.();
     nano = swarm = goldVisible = null;
+    wearerFit?.dispose();
+    wearerFit = null;
+    directAssembly?.dispose();
+    directAssembly = null;
     wire?.release();
     wire = null;
     releasePrimers();
@@ -5236,6 +5123,7 @@ export function mountRexonanceAssembly(runway, config, environment = window) {
   // the start there is nothing to catch up and the scene goes live at once.
   const caughtUp = (progress) =>
     // (A page's own generation draws every frame whole: nothing to catch up.)
+    directSelected() ||
     (replaceArmour && Boolean(wire)) ||
     progress >= ASSEMBLY_BEATS.seal[1] ||
     (settledCount === paintedBy(progress) &&
@@ -5350,6 +5238,7 @@ export function mountRexonanceAssembly(runway, config, environment = window) {
     if (disposed || !pageActive || document.hidden || !motionAllowed()) return;
     if (live) {
       formsRetryAt = 0;
+      directRetry.clear();
       lastProgress = -1;
       schedule();
       return;
@@ -5617,15 +5506,8 @@ export function mountRexonanceAssembly(runway, config, environment = window) {
     releaseFormArt = null;
     // A form chain's sheets (one per form, figure-sized) are freed first.
     for (const sheet of Object.values(formsState?.sheets ?? {})) sheet.width = sheet.height = 0;
-    if (formsState)
-      for (const sheet of [
-        formsState.fig,
-        formsState.max,
-        formsState.ultra,
-        formsState.excelsior,
-        ...formsState.warp,
-      ])
-        if (sheet) sheet.width = sheet.height = 0;
+    if (formsState?.fig) formsState.fig.width = formsState.fig.height = 0;
+    directArt.clear();
     formsState = null;
     images = null;
     for (const sheet of [

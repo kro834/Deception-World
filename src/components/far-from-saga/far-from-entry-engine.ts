@@ -1,3 +1,4 @@
+import { mountFarFromEntryWearer } from "./far-from-entry-wearer";
 import {
   FAR_FROM_ENTRY_MARKS,
   FAR_FROM_ENTRY_SIZE,
@@ -450,6 +451,10 @@ export function createFarFromEntryEngine({
     const mipBelow = S.mipBelow;
     const sheets = sources.kits;
     const { atlas, figure, lights } = sources;
+    const wearerSlot = box.closest(".rx-suit-figure")?.querySelector<HTMLElement>(".rx-suit-under");
+    const wearer = wearerSlot
+      ? mountFarFromEntryWearer(wearerSlot, FIG, U, sources.under, atlas, plan.pieces, plan.fit)
+      : null;
     const reach = Math.hypot(
       Math.max(CORE_X, FIG.width - CORE_X),
       Math.max(CORE_Y, FIG.height - CORE_Y),
@@ -505,6 +510,7 @@ export function createFarFromEntryEngine({
           if (step.done) {
             skin = step.value;
             skinState = skin ? "ready" : "failed";
+            if (skin) wearer?.setField(skin.field);
             box.dataset.skin = skinState;
             return;
           }
@@ -1436,6 +1442,7 @@ export function createFarFromEntryEngine({
       }
       // The exploded assembly plays only where the skin could not be made.
       const exploded = skinState === "failed";
+      if (skin || exploded) wearer?.draw(t, skin ? farFromEntrySkinProgress(t) : null);
       if (exploded && t >= FAR_FROM_ENTRY_MATERIAL - 80) drawChips(t, 0);
       if (exploded && t < FAR_FROM_SUIT_LIGHT.from) drawOmen(t);
       if (skin && t < FAR_FROM_SUIT_LIGHT.from) {
@@ -1516,6 +1523,7 @@ export function createFarFromEntryEngine({
     };
     stopDraw = () => {
       finished = true;
+      wearer?.release();
       skin?.release();
       skin = null;
       skinArt.width = skinArt.height = 0;

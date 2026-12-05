@@ -28,6 +28,7 @@
  * build (scripts/build-illusionculum-suit.mjs).
  */
 
+import { withFittedFormGeneration } from "./fitted-form-generation.ts";
 import {
   ASSEMBLY_BEATS,
   mountRexonanceAssembly,
@@ -153,11 +154,11 @@ export function illusionculumAssemblyConfig(): RexonanceAssemblyConfig {
     // The armour grows as a nanite skin from the reactor (owner,
     // 2026-11-11); the changes of form stay this form's own. No swarm kit
     // and no gold atlas: the skin draws the art itself.
-    generation: createNaniteSkinGeneration({
+    generation: withFittedFormGeneration(createNaniteSkinGeneration({
       style: ILLUSIONCULUM_SKIN_STYLE,
       beats: ASSEMBLY_BEATS,
       changes: formChange,
-    }),
+    }), ILLUSIONCULUM_FORM_TONES.ultra, { ultraMore: "ultra" }),
     forms: {
       chain: ILLUSIONCULUM_FORM_CHAIN,
       paths: ILLUSIONCULUM_FORM_PATHS,
@@ -185,6 +186,7 @@ export function mountIllusionculumAssemblyEngine(
   // separate idle windows for each phase of the page's suit-up.
   config.eager = compact || entry;
   config.progress = options.progress;
+  config.directProgress = Boolean(options.progress);
   // The accents round the skin (illusionculum-scroll-accents.ts): the vortex
   // of motes, each group's seams traced and locked as the skin makes it
   // whole, the seal's bloom. They never move the figure (owner, 2026-11-03),

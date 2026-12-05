@@ -11,5 +11,5 @@ test("Meta Unitas loads its entry after the menu opens or the user chooses its l
 
 test("explicit link intent and the actual META UNITAS entry keep their preparation", () => {
   assert.match(gate, /if \(to === "\/meta-unitas-saga"\) prefetchMetaUnitasEntry\?\.\(\);/);
-  assert.match(gate, /if \(diveVariant === "meta-unitas" && tier === "full"\) \{[\s\S]*?void warmMetaUnitasEntry\(\);/);
+  assert.match(gate, /if \(diveVariant === "meta-unitas" && tier === "full"\) \{[\s\S]*?void warmMetaUnitasEntry\(metaUnitasStage\);/);
 });

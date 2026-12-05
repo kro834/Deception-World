@@ -1,3 +1,5 @@
+import { requestAssemblyRestart } from "@/lib/rexonance-assembly-replay";
+import { useLocalAssemblyChoice } from "@/components/special/use-local-assembly-choice";
 import { AssemblyComparisonLink } from "@/components/special/assembly-comparison-link";
 import { memo, useEffect, useRef, useState, type RefObject } from "react";
 import { FormSlider } from "@/components/special/form-slider";
@@ -37,10 +39,8 @@ import { AssemblyMovie } from "@/components/rexonance-saga/rexonance-assembly-mo
    ウルトラまでのセレクターを置いて…レクソナンスの特設ページと同様の仕組み」):
    the selector right after the runway picks ミドル … ウルトラ, the page's
    one stage state (shared with #stages), and the runway's data-form follows
-   it as on the Rexonance page — the scroll builds ミドル, then the end of it
-   overwrites the figure through the chain up to the chosen form (ウルトラ
-   through マックス, then its body and its interfaces). ウルトラ is one of the
-   forms here, no longer a separate segment. */
+   it as on the Rexonance page. ウルトラ assembles from the undersuit and
+   the earlier forms follow their authored chain through ミドル. */
 
 const LOAD_COPY: Record<string, string> = {
   waiting: "表示設定に合わせて変身演出を準備します。",
@@ -82,6 +82,7 @@ const FORM_LABELS = FAR_FROM_ASSEMBLY_FORMS.map((key) => FAR_FROM_SAGA.stages[ke
 
 /** The ending's sentence: which forms the end of the scroll runs through. */
 function endingLine(form: FarFromAssemblyForm) {
+  if (form === "ultra") return "アンダースーツから直接ウルトラを装着します。";
   const index = FAR_FROM_ASSEMBLY_FORMS.indexOf(form);
   if (index <= 0) return `装着の最後は、${FORM_LABELS[0]}で完了します。`;
   const path = FORM_LABELS.slice(1, index + 1).join("、");
@@ -92,8 +93,11 @@ function endingLine(form: FarFromAssemblyForm) {
 
 /** Scrolls the page to the runway's last beats (the still tiers: to the
  * runway itself). Smooth only where motion is allowed. */
-function watchEnding(runway: HTMLElement | null) {
+const isUltra = (form: FarFromAssemblyForm) => form === "ultra";
+
+function watchEnding(runway: HTMLElement | null, form: FarFromAssemblyForm) {
   if (!runway) return;
+  if (isUltra(form) && requestAssemblyRestart(runway)) return;
   const frame = runway.querySelector<HTMLElement>(".rzn-frame");
   const smooth =
     !window.matchMedia("(prefers-reduced-motion: reduce)").matches &&
@@ -105,7 +109,7 @@ function watchEnding(runway: HTMLElement | null) {
     return;
   }
   const pinTop = Number.parseFloat(window.getComputedStyle(frame).top) || 0;
-  const top = runway.getBoundingClientRect().top + window.scrollY - pinTop + travel * REPLAY_AT;
+  const top = runway.getBoundingClientRect().top + window.scrollY - pinTop + travel * (isUltra(form) ? 0 : REPLAY_AT);
   window.scrollTo({ top: Math.max(0, Math.round(top)), behavior });
 }
 
@@ -205,6 +209,7 @@ export const FarFromSuitUp = memo(function FarFromSuitUp({
 }) {
   const runwayRef = useRef<HTMLDivElement | null>(null);
   const tabsRef = useRef<HTMLDivElement | null>(null);
+  const chooseLocally = useLocalAssemblyChoice(runwayRef, stage, onChoose, isUltra);
   useEffect(() => mountFarFromAssembly(runwayRef.current), []);
   // The selector is a liquid rail (tap, long-press, drag, arrow keys), as
   // #stages' rail is; React mirrors the chosen index into the page's state.
@@ -214,7 +219,7 @@ export const FarFromSuitUp = memo(function FarFromSuitUp({
     const onSelect = (event: Event) => {
       const index = (event as CustomEvent<{ index?: number }>).detail?.index;
       const next = typeof index === "number" ? FAR_FROM_ASSEMBLY_FORMS[index] : undefined;
-      if (next) onChoose(next);
+      if (next) chooseLocally(next);
     };
     rail.addEventListener("railselect", onSelect);
     const dispose = initRail(rail);
@@ -222,7 +227,7 @@ export const FarFromSuitUp = memo(function FarFromSuitUp({
       rail.removeEventListener("railselect", onSelect);
       dispose?.();
     };
-  }, [onChoose]);
+  }, [chooseLocally]);
   // A choice made elsewhere (#stages) moves this rail's lens too.
   useEffect(() => {
     tabsRef.current?.dispatchEvent(new Event("liquidrelayout"));
@@ -330,7 +335,9 @@ export const FarFromSuitUp = memo(function FarFromSuitUp({
               {FAR_FROM_ASSEMBLY_PHASES.map(({ phase, step, label }) => (
                 <span key={phase} data-phase={phase}>
                   <b>{step}</b>
-                  {phase === "evolve" ? farFromEvolveLabel(form.label) : label}
+                  {phase === "evolve"
+                    ? stage === "ultra" ? "ウルトラの追加機構を展開" : farFromEvolveLabel(form.label)
+                    : label}
                 </span>
               ))}
             </p>
@@ -394,7 +401,7 @@ export const FarFromSuitUp = memo(function FarFromSuitUp({
             accent: FAR_FROM_SAGA.stages[key].accent,
           }))}
           value={stage}
-          onSelect={onChoose}
+          onSelect={chooseLocally}
           idPrefix="ffs-ending-tab"
           panelId="ffs-ending-panel"
           className="ffs-stage-tabs ffs-ending-tabs"
@@ -411,11 +418,11 @@ export const FarFromSuitUp = memo(function FarFromSuitUp({
           aria-labelledby={`ffs-ending-tab-${stage}`}
         >
           {/* Forms are named in katakana only (owner, 2026-10-23). */}
-          <ol className="ffs-ending-route" aria-label="移行の順序">
+          <ol className="ffs-ending-route" aria-label={stage === "ultra" ? "直接装着する形態" : "移行の順序"}>
             {FAR_FROM_ASSEMBLY_FORMS.map((key, index) => (
               <li
                 key={key}
-                data-reached={index <= reached || undefined}
+                data-reached={(stage === "ultra" ? key === "ultra" : index <= reached) || undefined}
                 data-current={index === reached || undefined}
                 style={{ ["--ffs-node" as string]: FAR_FROM_SAGA.stages[key].accent }}
               >
@@ -434,14 +441,14 @@ export const FarFromSuitUp = memo(function FarFromSuitUp({
           {stage === "ultra" ? (
             <div className="ffs-ending-ultra">
               <p>
-                マックスから移行する、60秒間の最上位形態。全身が白に染まった後、ウルトラ専用のナノマシンが追加機構を生成し、腕の外側などに補助インターフェースが展開します。
+                60秒間の最上位形態。ウルトラ専用のナノマシンがアンダースーツから装甲と追加機構を形成し、腕の外側などに補助インターフェースが展開します。
               </p>
               <p className="ffs-note">補助インターフェースの表示内容はイメージです。</p>
             </div>
           ) : null}
           <div className="ffs-assembly-controls">
-            <button type="button" onClick={() => watchEnding(runwayRef.current)}>
-              {form.label}への変身を見る
+            <button type="button" onClick={() => watchEnding(runwayRef.current, stage)}>
+              {isUltra(stage) ? `${form.label}の装着を最初から再生` : `${form.label}への変身を見る`}
             </button>
             <a href="#suitup">最初から装着を確認</a>
             <AssemblyComparisonLink rider="far-from" form={farFromRunwayForm(stage)} />

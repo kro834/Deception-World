@@ -95,10 +95,10 @@ test("the first four rider dives keep distinct colors and a mobile render budget
 });
 
 test("the restored Zeus record display has no progress bar or percentage", () => {
-  const zeusBranch = gate.slice(
-    gate.indexOf('if (variant === "zeus")'),
-    gate.indexOf("const display", gate.indexOf('if (variant === "zeus")')),
-  );
+  const start = gate.indexOf('if (variant === "zeus")');
+  const end = gate.indexOf("\n  }\n  return (", start);
+  assert.ok(start >= 0 && end > start, "Zeus has its own overlay branch");
+  const zeusBranch = gate.slice(start, end);
   assert.match(zeusBranch, /role="status"/);
   assert.doesNotMatch(
     zeusBranch,

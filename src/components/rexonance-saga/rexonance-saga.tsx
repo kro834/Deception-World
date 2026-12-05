@@ -4,6 +4,7 @@ import { useRouterState } from "@tanstack/react-router";
 import { RexonanceCallSequence } from "./rexonance-call-sequence";
 import { RexonanceAperture } from "./rexonance-aperture";
 import { AssemblyMovie } from "./rexonance-assembly-movie";
+import { requestAssemblyRestart } from "@/lib/rexonance-assembly-replay";
 import { ScrollSkinCanvas, ScrollSurgeCanvas, useScrollSurge } from "./rexonance-suit-surge";
 import {
   REXONANCE_ASSEMBLY_PHASES,
@@ -21,6 +22,7 @@ import {
   REXONANCE_SUIT_DRIVER,
   REXONANCE_ENTRY_TIMINGS,
 } from "@/lib/rexonance-calls";
+import { getRexonanceStage, selectRexonanceStage } from "@/lib/rexonance-form-selection";
 import { planStageCall, type RexonanceStageEntrance } from "@/lib/rexonance-stage-call";
 import { GuardedLink } from "@/components/load-gate";
 import { DisplayName } from "@/components/name-text";
@@ -514,17 +516,50 @@ const FORM_MESH = Array.from({ length: 12 }, (_, index) => (
   <i key={index} style={{ ["--rzn-d" as string]: index }} />
 ));
 
-const RexonanceSuitUp = memo(function RexonanceSuitUp({ stage }: { stage: RexonanceStage }) {
+const RexonanceSuitUp = memo(function RexonanceSuitUp({
+  stage,
+  onSelect,
+}: {
+  stage: RexonanceStage;
+  onSelect: (stage: RexonanceStage) => void;
+}) {
   const runwayRef = useRef<HTMLDivElement | null>(null);
+  const replayForm = useRef<RexonanceStage | null>(null);
   // Owner (2026-11-03): 「スクロール変身アニメーションは、もとの体がガタガタしない
   // タイプにもどして。」 — the scroll suit-up plays the engine on its own clock
   // and its own steady camera again; the bank's direction stays on the entry.
   useEffect(() => mountRexonanceAssembly(runwayRef.current, SUIT_UP), []);
   // The surge layer over the live scene (Rexonance's own; the engine is shared).
-  useScrollSurge(runwayRef);
+  useScrollSurge(runwayRef, stage === "standard");
+  useEffect(() => {
+    if (replayForm.current !== stage) return;
+    replayForm.current = null;
+    requestAssemblyRestart(runwayRef.current);
+  }, [stage]);
+  const selectAssemblyStage = (next: RexonanceStage) => {
+    if (stage === next) return;
+    replayForm.current = next;
+    onSelect(next);
+  };
   return (
     <>
-      <RexonanceAssemblyGuide runwayRef={runwayRef} calls={REXONANCE_ENTRY_CALLS} />
+      <RexonanceAssemblyGuide
+        runwayRef={runwayRef}
+        calls={REXONANCE_ENTRY_CALLS}
+        formPicker={(
+          <select
+            className="rxs-assembly-form"
+            aria-label="装着する形態"
+            value={stage}
+            onChange={(event) => {
+              const next = SHOWN_STAGES.find((candidate) => candidate === event.currentTarget.value);
+              if (next) selectAssemblyStage(next);
+            }}
+          >
+            {SHOWN_STAGES.map((key) => <option key={key} value={key}>{STAGES[key].label}</option>)}
+          </select>
+        )}
+      />
       {/* The auto transformation movie's control (owner, 2026-10-23): fixed
           at the viewport's foot while the frame is pinned; it drives the
           scroll, so the runway plays it as any scroll. */}
@@ -636,7 +671,10 @@ const RexonanceSuitUp = memo(function RexonanceSuitUp({ stage }: { stage: Rexona
           </i>
         </div>
       </div>
-      <RexonanceAssemblyReplay comparison={<AssemblyComparisonLink rider="rexonance" form={stage} />} />
+      <RexonanceAssemblyReplay
+        comparison={<AssemblyComparisonLink rider="rexonance" form={stage} />}
+        restart={requestAssemblyRestart}
+      />
     </>
   );
 });
@@ -1460,7 +1498,7 @@ const RexonancePerformance = memo(function RexonancePerformance() {
 export function RexonanceSaga() {
   useWorldMode();
   const [menuOpen, setMenuOpen] = useState(false);
-  const [stage, setStage] = useState<RexonanceStage>("standard");
+  const [stage, setStage] = useState(getRexonanceStage);
   // Owner (2026-10-11): the call must not stutter as it clears. Arriving
   // under a route cover (a client transition, never a direct load, so the
   // server's markup always matches), the page first renders its hero and
@@ -1594,10 +1632,10 @@ export function RexonanceSaga() {
   const [stageCall, setStageCall] = useState<{ id: number; stage: RexonanceStage } | null>(null);
   // How the panel's new form arrives: under a card, or quietly (rx2 rest guard).
   const [stageEntrance, setStageEntrance] = useState<RexonanceStageEntrance | null>(null);
-  const latestStageRef = useRef<RexonanceStage>("standard");
+  const latestStageRef = useRef(stage);
   // The form shown before the latest change (what the morph starts from).
-  const morphFrom = useRef<RexonanceStage>("standard");
-  const shownStage = useRef<RexonanceStage>("standard");
+  const morphFrom = useRef(stage);
+  const shownStage = useRef(stage);
   if (shownStage.current !== stage) {
     morphFrom.current = shownStage.current;
     shownStage.current = stage;
@@ -1634,6 +1672,7 @@ export function RexonanceSaga() {
       // This synchronous ref also makes rapid swipes last-request-wins.
       if (latestStageRef.current === nextStage) return;
       latestStageRef.current = nextStage;
+      selectRexonanceStage(nextStage);
       const motionAllowed = !(
         document.hidden ||
         window.matchMedia("(prefers-reduced-motion: reduce)").matches ||
@@ -1678,6 +1717,14 @@ export function RexonanceSaga() {
     },
     [cancelStageCall],
   );
+
+  const selectAssemblyStage = useCallback((nextStage: RexonanceStage) => {
+    latestStageRef.current = nextStage;
+    selectRexonanceStage(nextStage);
+    cancelStageCall();
+    setStageEntrance(null);
+    setStage(nextStage);
+  }, [cancelStageCall]);
 
   useEffect(() => {
     const media = window.matchMedia("(prefers-reduced-motion: reduce)");
@@ -2191,7 +2238,7 @@ export function RexonanceSaga() {
 
       {lower ? (
         <>
-          <RexonanceSuitUp stage={stage} />
+          <RexonanceSuitUp stage={stage} onSelect={selectAssemblyStage} />
 
           <section id="stages" className="rxs-stages rxs-section">
             <header className="rxs-section-heading rxs-reveal">

@@ -1,5 +1,7 @@
+import { requestAssemblyRestart } from "@/lib/rexonance-assembly-replay";
+import { useLocalAssemblyChoice } from "@/components/special/use-local-assembly-choice";
 import { SagaFormLabLink } from "@/components/special/saga-form-lab-link";
-import { memo, useEffect, useLayoutEffect, useRef, useState, type RefObject } from "react";
+import { memo, useEffect, useLayoutEffect, useCallback, useRef, useState, type RefObject } from "react";
 import { withWordBreaks } from "@/lib/name-breaks";
 import { DisplayName } from "@/components/name-text";
 import { FormSlider } from "@/components/special/form-slider";
@@ -138,8 +140,9 @@ function RunwayBurn({
   return <canvas ref={canvasRef} className="ics-runway-burn" />;
 }
 
-function watchEnding(runway: HTMLElement | null) {
+function watchEnding(runway: HTMLElement | null, form: IllusionculumFormKey) {
   if (!runway) return;
+  if (isUltra(form) && requestAssemblyRestart(runway)) return;
   const frame = runway.querySelector<HTMLElement>(".rzn-frame");
   const smooth =
     !window.matchMedia("(prefers-reduced-motion: reduce)").matches &&
@@ -151,7 +154,7 @@ function watchEnding(runway: HTMLElement | null) {
     return;
   }
   const pinTop = Number.parseFloat(window.getComputedStyle(frame).top) || 0;
-  const top = runway.getBoundingClientRect().top + window.scrollY - pinTop + travel * REPLAY_AT;
+  const top = runway.getBoundingClientRect().top + window.scrollY - pinTop + travel * (isUltra(form) ? 0 : REPLAY_AT);
   window.scrollTo({ top: Math.max(0, Math.round(top)), behavior });
 }
 
@@ -235,9 +238,15 @@ export const IllusionculumSuitUp = memo(function IllusionculumSuitUp({
 }) {
   const runwayRef = useRef<HTMLDivElement | null>(null);
   const tabsRef = useRef<HTMLDivElement | null>(null);
+  const shownForm = useRef(form);
+  const pendingLocal = useRef<IllusionculumFormKey | null>(null);
+  const chooseLocalForm = useLocalAssemblyChoice(runwayRef, form, onChoose, isUltra);
+  const chooseLocally = useCallback((next: IllusionculumFormKey) => {
+    if (next !== shownForm.current) pendingLocal.current = next;
+    chooseLocalForm(next);
+  }, [chooseLocalForm]);
   useEffect(() => mountIllusionculumAssembly(runwayRef.current), []);
   // A choice into ウルトラ while the finished figure stands on the runway.
-  const shownForm = useRef(form);
   const [burn, setBurn] = useState<{ previous: IllusionculumFormKey; stage: IllusionculumFormKey } | null>(null);
   useEffect(() => {
     const runway = runwayRef.current;
@@ -253,6 +262,11 @@ export const IllusionculumSuitUp = memo(function IllusionculumSuitUp({
     const previous = shownForm.current;
     shownForm.current = form;
     if (previous === form) return;
+    if (pendingLocal.current === form) {
+      pendingLocal.current = null;
+      setBurn(null);
+      return;
+    }
     const runway = runwayRef.current;
     const frame = runway?.querySelector<HTMLElement>(".rzn-frame")?.getBoundingClientRect();
     const seen =
@@ -279,7 +293,7 @@ export const IllusionculumSuitUp = memo(function IllusionculumSuitUp({
     const onSelect = (event: Event) => {
       const index = (event as CustomEvent<{ index?: number }>).detail?.index;
       const next = typeof index === "number" ? ILLUSIONCULUM_FORM_ORDER[index] : undefined;
-      if (next) onChoose(next);
+      if (next) chooseLocally(next);
     };
     rail.addEventListener("railselect", onSelect);
     const dispose = initRail(rail);
@@ -287,11 +301,13 @@ export const IllusionculumSuitUp = memo(function IllusionculumSuitUp({
       rail.removeEventListener("railselect", onSelect);
       dispose?.();
     };
-  }, [onChoose]);
+  }, [chooseLocally]);
   useEffect(() => {
     tabsRef.current?.dispatchEvent(new Event("liquidrelayout"));
   }, [form]);
-  const route = illusionculumRoute(form);
+  const route = isUltra(form)
+    ? form === "ultra" ? ["ultra"] : ["ultra", "ultraMore"]
+    : illusionculumRoute(form);
   const chosen = ILLUSIONCULUM_FORMS[form];
   const ultra = form === "ultra" || form === "ultraMore";
 
@@ -402,7 +418,7 @@ export const IllusionculumSuitUp = memo(function IllusionculumSuitUp({
           className="ics-form-tabs ics-ending-tabs"
           items={FORM_ITEMS}
           value={form}
-          onSelect={onChoose}
+          onSelect={chooseLocally}
           idPrefix="ics-ending-tab"
           panelId="ics-ending-panel"
           ariaLabelledBy="ics-ending-title"
@@ -427,8 +443,8 @@ export const IllusionculumSuitUp = memo(function IllusionculumSuitUp({
             ))}
           </ol>
           <div className="ics-assembly-controls">
-            <button type="button" onClick={() => watchEnding(runwayRef.current)}>
-              {chosen.label}への変身を見る
+            <button type="button" onClick={() => watchEnding(runwayRef.current, form)}>
+              {isUltra(form) ? `${chosen.label}の装着を最初から再生` : `${chosen.label}への変身を見る`}
             </button>
             <a href="#suitup">最初から</a>
             <SagaFormLabLink rider="illusionculum" form={form} />

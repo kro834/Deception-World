@@ -1,0 +1,160 @@
+import { useEffect, useRef, useState, type CSSProperties } from "react";
+import { REXONANCE_ENTRY_SUIT_COVER_MS } from "@/lib/rexonance-calls";
+import { REXONANCE_FORM_FIGURES, REXONANCE_FORM_PAD } from "@/lib/rexonance-forms";
+import {
+  REXONANCE_ENTRY_DRIVER,
+  type RexonanceSelectedEntryArt,
+  type SelectedRexonanceStage,
+} from "@/lib/rexonance-entry-art";
+import { entryCanonicalTime } from "@/lib/rexonance-ignition.js";
+import {
+  REXONANCE_SUIT_MARKS,
+  REXONANCE_SUIT_SIZE,
+  REXONANCE_SUIT_UNDERSUIT,
+} from "@/lib/rexonance-suit";
+
+const LAST_FRAME_MS = REXONANCE_ENTRY_SUIT_COVER_MS - 120;
+const LATE_ASSET_MS = 410;
+
+function entryProgress(elapsed: number) {
+  return Math.min(1, entryCanonicalTime(elapsed) / entryCanonicalTime(LAST_FRAME_MS));
+}
+
+export function RexonanceSelectedEntry({
+  stage,
+  motion,
+  art,
+}: {
+  stage: SelectedRexonanceStage;
+  motion: boolean;
+  art: Promise<RexonanceSelectedEntryArt> | null;
+}) {
+  const canvasRef = useRef<HTMLCanvasElement>(null);
+  const [painted, setPainted] = useState(false);
+  const [fallback, setFallback] = useState(false);
+  const [missingStill, setMissingStill] = useState(false);
+  const pad = REXONANCE_FORM_PAD;
+  const { width, height } = REXONANCE_SUIT_SIZE;
+  const span = width + pad * 2;
+
+  useEffect(() => {
+    const canvas = canvasRef.current;
+    if (!motion || !canvas || !art) return;
+    canvas.width = span;
+    canvas.height = height;
+    const context = canvas.getContext("2d");
+    if (!context) {
+      setFallback(true);
+      return;
+    }
+    let disposed = false;
+    let frame = 0;
+    let release: (() => void) | undefined;
+    const startedAt = performance.now();
+    const meter = canvas.closest(".rx-call-sequence")?.querySelector(".rx-call-meter > i");
+    const deadline = window.setTimeout(() => setFallback(true), LATE_ASSET_MS);
+    void art.then((prepared) => {
+      if (disposed || performance.now() - startedAt >= LATE_ASSET_MS) return;
+      window.clearTimeout(deadline);
+      if (!prepared) {
+        setFallback(true);
+        return;
+      }
+      const { wearer, driver, target, renderer } = prepared;
+      try {
+        const scene = renderer.createRexonanceDirectAssembly(
+          canvas.ownerDocument,
+          REXONANCE_SUIT_SIZE,
+          REXONANCE_SUIT_MARKS.core,
+          REXONANCE_FORM_PAD,
+          window.matchMedia("(pointer: coarse)").matches,
+        );
+        release = () => scene.dispose();
+        const paint = (now: number) => {
+          const meterTime = meter?.getAnimations()[0]?.currentTime;
+          const elapsed = typeof meterTime === "number" ? meterTime : now - startedAt;
+          const progress = entryProgress(elapsed);
+          try {
+            context.setTransform(1, 0, 0, 1, 0, 0);
+            context.clearRect(0, 0, span, height);
+            context.translate(pad, 0);
+            scene.draw(context, progress, stage, wearer, driver, target);
+          } catch {
+            setFallback(true);
+            setPainted(false);
+            release?.();
+            release = undefined;
+            return false;
+          }
+          canvas.dataset.progress = progress.toFixed(4);
+          if (progress < 1) frame = requestAnimationFrame(paint);
+          return true;
+        };
+        if (paint(performance.now())) setPainted(true);
+      } catch {
+        setFallback(true);
+      }
+    });
+    return () => {
+      disposed = true;
+      window.clearTimeout(deadline);
+      cancelAnimationFrame(frame);
+      release?.();
+      canvas.width = canvas.height = 0;
+    };
+  }, [art, height, motion, pad, span, stage]);
+
+  const still = !motion || fallback;
+  const showArmour = still && !missingStill;
+  const artWidth = showArmour && stage === "excelsior" ? span : width;
+  const style = (width: number): CSSProperties => ({
+    top: 0,
+    left: "50%",
+    width: `${(100 * width) / REXONANCE_SUIT_SIZE.width}%`,
+    height: "100%",
+    transform: "translateX(-50%)",
+  });
+  const imageStyle = style(artWidth);
+  return (
+    <div className="rx-suit" data-suit="selected">
+      <i className="rx-suit-rim is-left" />
+      <i className="rx-suit-rim is-right" />
+      <i className="rx-suit-heading" />
+      <i className="rx-suit-stage">
+        <i className="rx-suit-floor" />
+      </i>
+      <div className="rx-suit-figure">
+        {!painted && (
+          <>
+            <img
+              src={showArmour ? REXONANCE_FORM_FIGURES[stage] : REXONANCE_SUIT_UNDERSUIT}
+              alt=""
+              width={artWidth}
+              height={height}
+              style={imageStyle}
+              onError={showArmour ? () => setMissingStill(true) : undefined}
+            />
+            {!showArmour && (
+              <img
+                src={REXONANCE_ENTRY_DRIVER}
+                alt=""
+                width={width}
+                height={height}
+                style={imageStyle}
+              />
+            )}
+          </>
+        )}
+        {motion && (
+          <canvas
+            ref={canvasRef}
+            className="rx-suit-selected-canvas"
+            width={span}
+            height={height}
+            style={{ ...style(span), visibility: painted ? "visible" : "hidden" }}
+          />
+        )}
+      </div>
+    </div>
+  );
+}

@@ -30,6 +30,7 @@ import { IllusionculumSuitUp } from "./illusionculum-suitup";
 import { IllusionculumEntryTransition } from "./illusionculum-entry-transition";
 import { IllusionculumProjection } from "./illusionculum-figures";
 import { IllusionculumFormIgnition } from "./illusionculum-form-ignition";
+import { getIllusionculumForm, setIllusionculumForm } from "@/lib/saga-form-selection";
 
 /* ILLUSIONCULUM SAGA special site (owner, 2026-10-23: 「イリュージョンクルム
    サーガを追加。レクソナンスを参考に。」).
@@ -191,7 +192,7 @@ export function IllusionculumSaga() {
   const [menuOpen, setMenuOpen] = useState(false);
   // The page's one form state: the selector after the suit-up's runway and
   // #forms' rail both choose it, and the runway ends on it.
-  const [form, setFormState] = useState<IllusionculumFormKey>("standard");
+  const [form, setFormState] = useState<IllusionculumFormKey>(getIllusionculumForm);
   // null until the page has decided (after mount): the motion tier keeps
   // the hero's orbs and projections hidden only while it is undecided.
   const [motionReady, setMotionReady] = useState<boolean | null>(null);
@@ -206,7 +207,7 @@ export function IllusionculumSaga() {
   const pageRef = useRef<HTMLElement | null>(null);
   const formTabsRef = useRef<HTMLDivElement | null>(null);
   const formPanelRef = useRef<HTMLDivElement | null>(null);
-  const latestForm = useRef<IllusionculumFormKey>("standard");
+  const latestForm = useRef<IllusionculumFormKey>(getIllusionculumForm());
   // The panel's place on screen before a switch (null when off screen): the
   // layout effect keeps it there, so no switch moves the page.
   const panelAnchor = useRef<number | null>(null);
@@ -215,6 +216,7 @@ export function IllusionculumSaga() {
     const previous = latestForm.current;
     if (previous === next) return;
     latestForm.current = next;
+    setIllusionculumForm(next);
     const panel = formPanelRef.current?.getBoundingClientRect();
     panelAnchor.current =
       panel && panel.bottom > 0 && panel.top < window.innerHeight ? panel.top : null;

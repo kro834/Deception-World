@@ -36,10 +36,12 @@ function assemblyStatus(load: string, motionShown: boolean) {
 export function RexonanceAssemblyGuide({
   runwayRef,
   calls = [],
+  formPicker,
 }: {
   runwayRef: RefObject<HTMLDivElement | null>;
   /** The call's lines, as the runway (aria-hidden) shows them. */
   calls?: readonly string[];
+  formPicker?: ReactNode;
 }) {
   const [load, setLoad] = useState("waiting");
   // Whether the motion picture is up, whether the suit stands complete, and its active phase.
@@ -122,6 +124,7 @@ export function RexonanceAssemblyGuide({
         </div>
       </div>
       <div className="rxs-assembly-controls">
+        {formPicker}
         {load === "error" ? (
           <button
             type="button"
@@ -149,7 +152,10 @@ const REPLAY_WAIT_MS = 3000;
  * armour first retracts (rexonance-suit-surge.tsx answers RETRACT_EVENT on
  * the runway; a short fade in the still tiers), then the link goes where it
  * always went. With nothing to play, or a modified click, it is a plain link. */
-function replayAfterRetract(event: MouseEvent<HTMLAnchorElement>) {
+function replayAfterRetract(
+  event: MouseEvent<HTMLAnchorElement>,
+  restart?: (runway: HTMLElement) => boolean,
+) {
   const anchor = event.currentTarget;
   if (anchor.dataset.leave === "go") {
     // The link's own navigation, after the leave.
@@ -164,6 +170,10 @@ function replayAfterRetract(event: MouseEvent<HTMLAnchorElement>) {
     return;
   const runway = document.getElementById("assembly-runway");
   if (!runway) return;
+  if (restart?.(runway)) {
+    event.preventDefault();
+    return;
+  }
   let timer = 0;
   const done = (ok = true) => {
     if (anchor.dataset.leave !== "wait") return;
@@ -187,7 +197,13 @@ function replayAfterRetract(event: MouseEvent<HTMLAnchorElement>) {
   timer = window.setTimeout(done, REPLAY_WAIT_MS);
 }
 
-export function RexonanceAssemblyReplay({ comparison }: { comparison: ReactNode }) {
+export function RexonanceAssemblyReplay({
+  comparison,
+  restart,
+}: {
+  comparison: ReactNode;
+  restart?: (runway: HTMLElement) => boolean;
+}) {
   const [staticMode, setStaticMode] = useState(false);
   useEffect(() => {
     const media = window.matchMedia("(prefers-reduced-motion: reduce)");
@@ -205,7 +221,7 @@ export function RexonanceAssemblyReplay({ comparison }: { comparison: ReactNode 
   return (
     <div id="assembly-replay" className="rxs-assembly-footer">
       <div className="rxs-assembly-controls">
-        <a href="#assembly" onClick={replayAfterRetract}>
+        <a href="#assembly" onClick={(event) => replayAfterRetract(event, restart)}>
           {staticMode ? "変身の資料を見る" : "もう一度、装着を体験"}
         </a>
         <a href="#stages">三つの形態へ</a>

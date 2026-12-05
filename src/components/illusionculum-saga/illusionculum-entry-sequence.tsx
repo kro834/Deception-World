@@ -6,7 +6,9 @@ import {
   ILLUSIONCULUM_ENTRY_HOLD_MS,
   illusionculumEntryProgress,
 } from "@/lib/illusionculum-entry";
-import type { EntryPlayback } from "@/lib/entry-playback";
+import type { IllusionculumEntryPlayback } from "@/lib/illusionculum-entry-playback";
+import { ILLUSIONCULUM_SUIT_FORMS } from "@/lib/illusionculum-suit";
+import { releasePendingImage } from "@/lib/release-pending-images";
 import {
   ILLUSIONCULUM_SUIT_DRIVER_STANDIN,
   ILLUSIONCULUM_SUIT_SIZE,
@@ -52,6 +54,7 @@ const FILL: CSSProperties = { position: "absolute", inset: 0, width: "100%", hei
    raised over the calls on phones and portrait tablets). */
 const STAGING = `.ice-entry-engine::-webkit-scrollbar{display:none}
 .ice-entry-engine .rzn-frame{--rzn-fig-x:.64;--rzn-fig-h:.84;--rzn-fig-b:.08}
+.ice-entry-engine .rzn-suitup[data-rzn-state="live"]:not([data-rzn-arming]) .ice-entry-fig{visibility:hidden}
 .ice-entry-engine .ice-entry-fig{position:absolute;left:calc(var(--rzn-fig-x) * 100% - 50%);bottom:calc(var(--rzn-fig-b) * 100%);width:100%;height:calc(var(--rzn-fig-h) * 100%);object-fit:contain;object-position:50% 100%}
 @media (max-width:760px){.ice-entry-engine .rzn-frame{--rzn-fig-x:.5;--rzn-fig-h:.62;--rzn-fig-b:.25}}
 @media (min-width:761px) and (max-width:1099.98px) and (orientation:portrait){.ice-entry-engine .rzn-frame{--rzn-fig-x:.5;--rzn-fig-h:.66;--rzn-fig-b:.22}}`;
@@ -59,7 +62,7 @@ const STAGING = `.ice-entry-engine::-webkit-scrollbar{display:none}
 function useEngineClock(
   runwayRef: RefObject<HTMLDivElement | null>,
   sceneRef: RefObject<HTMLDivElement | null>,
-  playback: EntryPlayback,
+  playback: IllusionculumEntryPlayback,
 ) {
   useEffect(() => {
     const runway = runwayRef.current;
@@ -68,6 +71,16 @@ function useEngineClock(
     let dispose: (() => void) | null = null;
     let raf = 0;
     let progress = 0;
+    const ultra = playback.form === "ultra" || playback.form === "ultraMore";
+    let moreReady = playback.form !== "more";
+    const more = moreReady ? null : new Image();
+    if (more) {
+      more.src = ILLUSIONCULUM_SUIT_FORMS.more;
+      void more.decode().then(
+        () => { moreReady = true; },
+        () => { if (!disposed) playback.fail(); },
+      );
+    }
     const scene = sceneRef.current;
     // CSS stays at frame zero while the engine prepares. Start every finite
     // decoration once, on the renderer's clock, without per-frame DOM writes.
@@ -85,11 +98,14 @@ function useEngineClock(
       .catch(() => {
         if (!disposed) playback.fail();
       });
+    const [baseEnd, baseProgress] = ILLUSIONCULUM_ENTRY_CLOCK[ILLUSIONCULUM_ENTRY_CLOCK.length - 1];
+    const tail = playback.form === "standard" ? 0 : 520;
+    const drawnEnd = tail ? 1 : baseProgress;
     let playing = false;
     const frame = (now: number) => {
       raf = 0;
       if (disposed) return;
-      if (runway.dataset.rznLoad === "error") playback.fail();
+      if (runway.dataset.rznLoad === "error" || runway.dataset.rznFormLoad === "error") playback.fail();
       if (runway.dataset.rznLoad === "static") playback.skip();
       if (settled()) {
         dispose?.();
@@ -98,7 +114,7 @@ function useEngineClock(
       }
       // No elapsed time is consumed by decoding or preparation. The gate
       // waits for complete (or the playback's bounded failure/explicit skip).
-      if (runway.dataset.rznLoad !== "ready") {
+      if (runway.dataset.rznLoad !== "ready" || !moreReady || (ultra && runway.dataset.rznFormLoad !== "ready")) {
         raf = window.requestAnimationFrame(tick);
         return;
       }
@@ -111,10 +127,13 @@ function useEngineClock(
           animation.startTime = now;
         }
       }
-      progress = illusionculumEntryProgress(elapsed);
+      progress = tail && elapsed > baseEnd
+        ? baseProgress + (drawnEnd - baseProgress) * Math.min(1, (elapsed - baseEnd) / tail)
+        : illusionculumEntryProgress(elapsed);
       runway.dispatchEvent(new Event("rexonance:assembly-frame"));
-      const end = ILLUSIONCULUM_ENTRY_CLOCK[ILLUSIONCULUM_ENTRY_CLOCK.length - 1][0];
-      if (elapsed >= end + ILLUSIONCULUM_ENTRY_HOLD_MS) playback.complete();
+      const formReady = playback.form === "standard" || runway.dataset.rznFormLoad === "ready";
+      const drawn = Number(runway.dataset.rznDrawnAt) >= drawnEnd - 0.001;
+      if (formReady && drawn && elapsed >= baseEnd + tail + ILLUSIONCULUM_ENTRY_HOLD_MS) playback.complete();
       else raf = window.requestAnimationFrame(tick);
     };
     // A frame that throws (the engine's progress hook or the decorations')
@@ -140,6 +159,7 @@ function useEngineClock(
     return () => {
       disposed = true;
       if (raf) window.cancelAnimationFrame(raf);
+      if (more) releasePendingImage(more);
       dispose?.();
     };
   }, [runwayRef, sceneRef, playback]);
@@ -150,7 +170,7 @@ export function IllusionculumEntrySequence({
   playback,
 }: {
   phase: "covering" | "revealing";
-  playback: EntryPlayback;
+  playback: IllusionculumEntryPlayback;
 }) {
   const runwayRef = useRef<HTMLDivElement | null>(null);
   const sceneRef = useRef<HTMLDivElement | null>(null);
@@ -174,7 +194,7 @@ export function IllusionculumEntrySequence({
       </svg>
       <div className="ice-entry-engine" style={LAYER}>
         <style>{STAGING}</style>
-        <div ref={runwayRef} className="rzn-suitup" data-form="standard" style={RUNWAY}>
+        <div ref={runwayRef} className="rzn-suitup" data-form={playback.form} style={RUNWAY}>
           <div className="rzn-frame" style={FRAME}>
             <img
               className="rzn-under ice-entry-fig"

@@ -257,7 +257,7 @@ test("the engine's new options are opt-in: Rexonance and FAR FROM pass none of t
   assert.match(own, /fire: false,/);
   // Owner (2026-11-11): the armour grows as a nanite skin from the reactor
   // (nanite-skin.ts), the changes of form staying this form's own.
-  assert.match(own, /generation: createNaniteSkinGeneration\(\{/);
+  assert.match(own, /generation: withFittedFormGeneration\(createNaniteSkinGeneration\(\{/);
   assert.match(own, /changes: formChange,/);
   assert.doesNotMatch(own, /nanites: load|gold: \{\s+atlas:/);
   assert.match(own, /const formChange = createIllusionculumFormChange\(/);

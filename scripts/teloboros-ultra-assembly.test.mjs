@@ -85,5 +85,5 @@ test("the engine selects the dedicated ultra renderer before its generic form-ch
   const shared = read("src/lib/rexonance-resonance.js");
   assert.match(engine, /const selectedForm = \{\s*key: "ultra"/);
   assert.match(engine, /direct\.draw\(\.\.\.args\)/);
-  assert.match(shared, /if \(selected && selected\.key === runway\.dataset\.form\)[\s\S]*?selected\.draw\(context, progress, undersuit, buckle, target\);[\s\S]*?return;/);
+  assert.match(shared, /selected\.key === formKey[\s\S]*?selected\.draw\(context, progress, undersuit, buckle, target, sheets, formKey\);[\s\S]*?return;/);
 });

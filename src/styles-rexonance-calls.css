@@ -1285,6 +1285,18 @@ html[data-world-effects="economy"] .rx-call-sequence[data-phase="revealing"] {
   display: none;
 }
 
+/* The fitted wearer occupies the same scan window and follows its clock. */
+.rx-call-sequence .rx-suit-under[data-fitted] {
+  background-image: none !important;
+}
+
+.rx-call-sequence .rx-suit-fitted-wearer {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+
 /* Alignment brackets on the joints (full tier only). */
 .rx-call-sequence .rx-suit-joint {
   display: none;

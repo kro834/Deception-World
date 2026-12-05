@@ -94,6 +94,7 @@ test("Meta Unitas intent warms only refined cells while keeping base and face so
   const suit = {
     META_UNITAS_RX_ASSETS: ["/meta/base.webp", "/meta/face.webp"],
     META_UNITAS_RX_DRIVER_STANDIN: "/meta/driver.webp",
+    META_UNITAS_RX_FORMS: { ultra: "/meta/ultra.webp" },
   };
   runInNewContext(code, {
     exports,
@@ -110,6 +111,7 @@ test("Meta Unitas intent warms only refined cells while keeping base and face so
       if (name.includes("nanite-surface-assets")) return { refinedNaniteSource };
       if (name.includes("rexonance-nanites.ts")) return { REXONANCE_NANITE_ASSETS };
       if (name.includes("meta-unitas-rx-suit")) return suit;
+      if (name === "./saga-form-selection") return { getMetaUnitasStage: () => "middle" };
       if (name.includes("meta-unitas-entry-playback"))
         return { META_UNITAS_ENTRY_DURATION_MS: 3100 };
       throw Error(`unexpected import ${name}`);
@@ -123,4 +125,7 @@ test("Meta Unitas intent warms only refined cells while keeping base and face so
     ...REXONANCE_NANITE_ASSETS.map(refinedNaniteSource),
   ]);
   assert.equal(requests.includes(REXONANCE_NANITE_CELLS.src), false);
+  assert.equal(await exports.warmMetaUnitasEntry("ultra"), true);
+  assert.equal(await exports.warmMetaUnitasEntry("ultra"), true);
+  assert.equal(requests.filter((request) => request === suit.META_UNITAS_RX_FORMS.ultra).length, 1);
 });

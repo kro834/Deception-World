@@ -1,0 +1,249 @@
+// All coordinates are in the original suit painting. Excelsior's ribbons
+// extend beyond that frame, on a sheet with a margin at either side.
+const smooth = (t) => {
+  const u = Math.min(1, Math.max(0, t));
+  return u * u * (3 - 2 * u);
+};
+const rand = (i) => {
+  const n = Math.sin(i * 78.233 + 43.1) * 43758.5453;
+  return n - Math.floor(n);
+};
+
+/** Only the selected painting and its authored intermediate belong to this movie. */
+export async function loadDirectFormSheets(sources, key, intermediate, picture) {
+  const keys = intermediate ? [key, intermediate] : [key];
+  const entries = await Promise.all(keys.map(async (id) => [id, await picture(sources[id], "high")]));
+  return Object.fromEntries(entries);
+}
+
+export function rexonanceLanding(form, x, y, coreX, coreY) {
+  const r = Math.hypot((x - coreX) * 0.74, y - coreY);
+  if (form === "excelsior") return 0.11 + 0.65 * y + 0.035 * Math.sin(x * 21 + y * 13);
+  if (form === "max") return 0.25 + Math.min(0.46, r * 0.82) + 0.045 * Math.sin(x * 27 - y * 17);
+  return 0.12 + Math.min(0.6, r * 1.08) + 0.022 * Math.cos(x * 32 + y * 19);
+}
+
+export function createRexonanceDirectAssembly(doc, size, core, pad, coarse) {
+  const { width: w, height: h } = size;
+  const wide = w + pad * 2;
+  const cols = coarse ? 72 : 108,
+    rows = Math.ceil((cols * h) / wide);
+  const make = (width, height) => Object.assign(doc.createElement("canvas"), { width, height });
+  const mask = make(cols, rows),
+    plate = make(wide, h),
+    body = make(wide, h);
+  const brush = mask.getContext("2d", { willReadFrequently: true });
+  const coating = plate.getContext("2d"),
+    wearer = body.getContext("2d");
+  // A soft outer flame and an incandescent ember share one cached sprite.
+  const ember = make(48, 48);
+  const heat = ember.getContext("2d");
+  if (heat) {
+    const glow = heat.createRadialGradient(24, 24, 0, 24, 24, 24);
+    glow.addColorStop(0, "#efffc7");
+    glow.addColorStop(0.2, "#adff7a");
+    glow.addColorStop(0.5, "rgba(44,255,84,0.6)");
+    glow.addColorStop(1, "rgba(12,210,60,0)");
+    heat.fillStyle = glow;
+    heat.fillRect(0, 0, 48, 48);
+  }
+  const pixels = brush?.createImageData(cols, rows);
+  const beats = new Float32Array(cols * rows);
+  let source,
+    key,
+    particles = [];
+  function register(form, target) {
+    source = target;
+    key = form;
+    particles = [];
+    const x0 = form === "excelsior" ? 0 : pad;
+    brush.clearRect(0, 0, cols, rows);
+    brush.drawImage(target, (x0 * cols) / wide, 0, cols * (1 - (2 * x0) / wide), rows);
+    let alpha;
+    try {
+      alpha = brush.getImageData(0, 0, cols, rows).data;
+    } catch {
+      /* Readback is optional. */
+    }
+    const sites = [];
+    for (let i = 0; i < beats.length; i++) {
+      const x = (((i % cols) + 0.5) * wide) / cols - pad;
+      const y = ((Math.floor(i / cols) + 0.5) * h) / rows;
+      beats[i] = Math.min(0.775, rexonanceLanding(form, x / w, y / h, core[0] / w, core[1] / h));
+      if (alpha && alpha[i * 4 + 3] > 160) sites.push(i);
+    }
+    for (let j = 0; sites.length && j < (coarse ? 84 : 164); j++) {
+      const i = sites[Math.floor(rand(j) * sites.length)];
+      particles.push({
+        x: (((i % cols) + 0.5) * wide) / cols - pad,
+        y: ((Math.floor(i / cols) + 0.5) * h) / rows,
+        t: beats[i],
+        a: rand(j + 180) * Math.PI * 2,
+        s: 2 + rand(j + 370) * 6,
+      });
+    }
+  }
+  return {
+    draw(ctx, p, form, under, driver, target) {
+      const left = form === "excelsior" ? -pad : 0;
+      const width = w - left * 2;
+      if (target && p >= 0.86) {
+        ctx.drawImage(target, left, 0, width, h);
+        return;
+      }
+      if (!target || !brush || !coating || !wearer || !pixels) {
+        ctx.drawImage(under, 0, 0, w, h);
+        if (driver) ctx.drawImage(driver, 0, 0, w, h);
+        return;
+      }
+      if (target !== source || key !== form) register(form, target);
+      for (let i = 0; i < beats.length; i++)
+        pixels.data[i * 4 + 3] = 255 * smooth((p - beats[i]) / 0.082);
+      brush.putImageData(pixels, 0, 0);
+      wearer.clearRect(0, 0, wide, h);
+      wearer.drawImage(under, pad, 0, w, h);
+      if (driver) wearer.drawImage(driver, pad, 0, w, h);
+      wearer.globalCompositeOperation = "destination-out";
+      wearer.drawImage(mask, 0, 0, wide, h);
+      wearer.globalCompositeOperation = "source-over";
+      coating.clearRect(0, 0, wide, h);
+      coating.drawImage(target, left + pad, 0, width, h);
+      coating.globalCompositeOperation = "destination-in";
+      coating.drawImage(mask, 0, 0, wide, h);
+      coating.globalCompositeOperation = "source-over";
+      ctx.drawImage(body, -pad, 0);
+      ctx.drawImage(plate, -pad, 0);
+      ctx.save();
+      ctx.globalCompositeOperation = "lighter";
+      const settle = 1 - smooth((p - 0.79) / 0.07);
+      for (const { x, y, t, a, s } of particles) {
+        const dt = p - t;
+        // Ultra sheds broken surface cells while the larger swarm flows in.
+        const incoming = form !== "max" && !(form === "ultra" && s < 3.4);
+        const u = incoming ? (dt + 0.23) / 0.27 : (dt + 0.06) / 0.2;
+        if (form === "max") {
+          const burning = (dt + 0.18) / 0.22;
+          if (burning > 0 && burning < 1) {
+            const flame = Math.sin(burning * Math.PI);
+            const rise = s * (2.1 + flame * 2.5);
+            ctx.globalAlpha = flame * 0.76 * settle;
+            ctx.drawImage(
+              ember,
+              x - s * 2.3 + s * Math.sin(p * 50 + a),
+              y - rise,
+              s * 4.6,
+              rise * 1.6,
+            );
+          }
+        }
+        if (u <= 0 || u >= 1) continue;
+        const travel = incoming ? 1 - smooth(u) : smooth(u);
+        const dx = Math.cos(a) * w * travel * (incoming ? 0.73 : 0.32);
+        const dy =
+          form === "excelsior"
+            ? -h * travel * 0.28
+            : form === "max"
+              ? (y - core[1]) * travel * 0.38 - s * travel * 5
+              : Math.sin(a) * h * travel * 0.38;
+        ctx.globalAlpha = Math.sin(u * Math.PI) * 0.88 * settle;
+        ctx.fillStyle =
+          form === "max"
+            ? s < 5
+              ? "#60ff80"
+              : "#d4ff97"
+            : form === "ultra"
+              ? s < 5
+                ? "#bd91ff"
+                : "#ece0ff"
+              : s < 5
+                ? "#8effcc"
+                : "#f1fff6";
+        ctx.beginPath();
+        const px = x + dx,
+          py = y + dy;
+        if (form === "ultra") {
+          for (let k = 0; k < 6; k++) {
+            const theta = (k * Math.PI) / 3 + a * travel;
+            const xx = px + s * Math.cos(theta),
+              yy = py + s * Math.sin(theta);
+            if (k === 0) ctx.moveTo(xx, yy);
+            else ctx.lineTo(xx, yy);
+          }
+        } else {
+          ctx.moveTo(px, py - s * (form === "max" ? 2.7 : 1.9));
+          ctx.lineTo(px + s * 0.8, py);
+          ctx.lineTo(px, py + s);
+          ctx.lineTo(px - s * 0.8, py);
+        }
+        ctx.closePath();
+        ctx.fill();
+      }
+      ctx.restore();
+    },
+    dispose() {
+      for (const c of [mask, body, plate, ember]) c.width = c.height = 0;
+      particles = [];
+      source = null;
+    },
+  };
+}
+
+// Cache only protruding wearer pixels. Each extremity clears on the same
+// contact as its corresponding painted plate; a reverse seek restores it.
+export function createRexonanceWearerFit(doc, size, under, figure, pieces, atlas) {
+  const { width, height } = size;
+  const make = () => Object.assign(doc.createElement("canvas"), { width, height });
+  const excess = make(),
+    fitted = make();
+  const matte = excess.getContext("2d"),
+    ctx = fitted.getContext("2d");
+  const limbs = pieces
+    .filter((p) => /^(?:arm-(?:bracer|cuff|fist)|boot-(?:foot|ankle|shin))-[lr]$/.test(p.id))
+    .map((p) => {
+      const margin = Math.ceil(width * 0.045);
+      const x = Math.max(0, p.x - margin),
+        y = Math.max(0, p.y - margin);
+      return {
+        x,
+        y,
+        w: Math.min(width - x, p.x + p.w + margin - x),
+        h: Math.min(height - y, p.y + p.h + margin - y),
+        at: p.contact,
+      };
+    });
+  if (matte) {
+    // The complete figure also contains ribbons and trailing decorations.
+    // Their opacity must not shelter a bare finger beside a forming fist.
+    matte.fillRect(0, 0, width, height);
+    matte.globalCompositeOperation = "destination-out";
+    if (atlas) {
+      for (const p of pieces) {
+        if (p.group === "arms" || p.group === "legs")
+          matte.drawImage(atlas, p.ax, p.ay, p.w, p.h, p.x, p.y, p.w, p.h);
+      }
+    } else matte.drawImage(figure, 0, 0, width, height);
+  }
+  let last = -1;
+  return {
+    at(p) {
+      if (!ctx || !matte || !limbs.some((l) => p >= l.at - 0.015)) return under;
+      if (last === p) return fitted;
+      last = p;
+      ctx.clearRect(0, 0, width, height);
+      ctx.drawImage(under, 0, 0, width, height);
+      ctx.globalCompositeOperation = "destination-out";
+      for (const l of limbs) {
+        const alpha = smooth((p - l.at + 0.015) / 0.025);
+        if (!alpha) continue;
+        ctx.globalAlpha = alpha;
+        ctx.drawImage(excess, l.x, l.y, l.w, l.h, l.x, l.y, l.w, l.h);
+      }
+      ctx.globalAlpha = 1;
+      ctx.globalCompositeOperation = "source-over";
+      return fitted;
+    },
+    dispose() {
+      excess.width = excess.height = fitted.width = fitted.height = 0;
+    },
+  };
+}

@@ -502,7 +502,7 @@ test("the lab plays Rexonance's suit-up as the page does: the page's own layer, 
   const surge = read("src/components/rexonance-saga/rexonance-suit-surge.tsx");
   assert.match(
     surge,
-    /export function useScrollSurge\(runwayRef: RefObject<HTMLDivElement \| null>\) \{\s*useEffect\(\(\) => \{\s*const runway = runwayRef\.current;\s*return runway \? mountScrollSurge\(runway\) : undefined;\s*\}, \[runwayRef\]\);\s*\}/,
+    /export function useScrollSurge\(runwayRef: RefObject<HTMLDivElement \| null>, enabled = true\) \{\s*useEffect\(\(\) => \{\s*const runway = runwayRef\.current;\s*return runway && enabled \? mountScrollSurge\(runway\) : undefined;\s*\}, \[runwayRef, enabled\]\);\s*\}/,
   );
   assert.match(surge, /const layerBox = options\.box \?\? frameBox;/);
   // A playhead given directly is read as it is: no scroll, no easing.

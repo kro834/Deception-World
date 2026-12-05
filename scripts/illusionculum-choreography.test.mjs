@@ -165,14 +165,14 @@ test("entry decorations share the renderer clock and the IC atlas remains opt-in
     sequence.indexOf('runway.dataset.rznLoad !== "ready"') <
       sequence.indexOf("playback.frame(now)"),
   );
-  assert.match(sequence, /progress = illusionculumEntryProgress\(elapsed\)/);
+  assert.match(sequence, /progress = tail && elapsed > baseEnd[\s\S]*?: illusionculumEntryProgress\(elapsed\)/);
   assert.match(sequence, /cancelAnimationFrame\(raf\)/);
   // The skin builds the armour: the scene fetches no swarm kit.
   assert.doesNotMatch(read("../src/lib/illusionculum-assembly-engine.ts"), /REXONANCE_NANITE_CELLS/);
   assert.doesNotMatch(read("../src/lib/rexonance-nanites.ts"), /illusionculum-nanites/);
 });
 
-async function mountEntryClock({ ready = "preparing", failMount = false } = {}) {
+async function mountEntryClock({ ready = "preparing", failMount = false, form = "standard" } = {}) {
   const { transpileModule, ModuleKind, ScriptTarget, JsxEmit } = await import("typescript");
   const { runInNewContext } = await import("node:vm");
   const entry = await import("../src/lib/illusionculum-entry.ts");
@@ -212,10 +212,12 @@ async function mountEntryClock({ ready = "preparing", failMount = false } = {}) 
     frames: 0,
     dispatchEvent() {
       this.frames++;
+      this.dataset.rznDrawnAt = String(engineProgress());
     },
   };
   const scene = { getAnimations: () => [animation] };
   const playback = {
+    form,
     state: "preparing",
     started: null,
     frames: 0,
@@ -257,6 +259,7 @@ async function mountEntryClock({ ready = "preparing", failMount = false } = {}) 
           },
         };
       if (id === "react/jsx-runtime") return {};
+      if (id.includes("release-pending-images")) return { releasePendingImage() {} };
       if (id.includes("illusionculum-entry") && !id.includes("sequence")) return entry;
       if (id.includes("illusionculum-suit"))
         return { ILLUSIONCULUM_SUIT_SIZE: { width: 1000, height: 1500 } };
@@ -320,6 +323,22 @@ test("a cold renderer consumes no entry time; decorations start once and complet
   assert.equal(clock.queue.size, 0);
   clock.cleanup();
   assert.equal(clock.disposed, 1);
+});
+
+test("the selected Ultra More entry waits for its art and paints the deployed form before revealing", async () => {
+  const clock = await mountEntryClock({ ready: "ready", form: "ultraMore" });
+  clock.step(500);
+  assert.equal(clock.playback.frames, 0);
+  clock.runway.dataset.rznFormLoad = "ready";
+  clock.step(1000);
+  clock.step(5740);
+  assert.equal(clock.progress(), 0.95);
+  clock.step(6260);
+  assert.equal(clock.progress(), 1);
+  assert.equal(clock.playback.state, "playing");
+  clock.step(6400);
+  assert.equal(clock.playback.state, "complete");
+  clock.cleanup();
 });
 
 test("failed, static and cancelled entries release the renderer instead of jumping into mid-assembly", async () => {

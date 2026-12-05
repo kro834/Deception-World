@@ -242,9 +242,11 @@ export interface RexonanceAssemblyGenerationLayer {
   undersuitAt?(progress: number): CanvasImageSource;
   /** Draw a selected form directly from its wearer over the entire playhead. */
   selectedForm?: {
-    key: string;
+    key: string | readonly string[];
+    intermediateForms?: Readonly<Record<string, string>>;
     draw(context: CanvasRenderingContext2D, progress: number, wearer: CanvasImageSource,
-      driver: CanvasImageSource | null, target: CanvasImageSource | null): void;
+      driver: CanvasImageSource | null, target: CanvasImageSource | null,
+      sheets?: Readonly<Record<string, CanvasImageSource>>, formKey?: string): void;
   };
   /** The armour at `progress`: called each frame until the seal is whole. */
   draw(
