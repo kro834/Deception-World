@@ -4,6 +4,7 @@ import assert from "node:assert/strict";
 import { createHash } from "node:crypto";
 import { chromium, webkit } from "playwright";
 import sharp from "sharp";
+import { TELOBOROS_RX_FIGURE, TELOBOROS_RX_UNDERSUIT } from "../src/lib/teloboros-rx-suit.ts";
 import { checkedUrl } from "./browser-guard.mjs";
 
 const url = new URL("/rexonance-saga-s-quasar", checkedUrl(process.env.BASE_URL || "http://127.0.0.1:4273")).href;
@@ -324,7 +325,22 @@ for (const [name, engine, width, height] of [["chrome", chromium, 320, 568], ["w
     await activePortrait.dispose();
     assert.deepEqual(errors, []);
     assert.deepEqual(cells, [], name + " no 12-02 nanite cell atlas");
-    assert.ok(suit.some(request => /undersuit\.webp/.test(request)) && suit.some(request => /figure\.webp/.test(request)), name + " Rexonance's engine plays S-Quasar's suit");
+    for (const asset of [TELOBOROS_RX_UNDERSUIT, TELOBOROS_RX_FIGURE]) {
+      assert.ok(suit.includes(new URL(asset, preview).href), name + " requested " + asset);
+    }
+    await page.setViewportSize({ width: 1024, height: 768 });
+    await stage.evaluate(section => scrollTo({
+      top: scrollY + section.getBoundingClientRect().top + 320,
+      behavior: "instant",
+    }));
+    await page.waitForFunction(() => {
+      const bounds = selector => document.querySelector("#assembly " + selector).getBoundingClientRect();
+      const frame = bounds(".tb-assembly__figure");
+      const copy = bounds(".tb-assembly__copy");
+      const consoleBox = bounds(".tb-assembly__console");
+      return frame.height > 0 && frame.top >= 0 && frame.bottom <= innerHeight + 1
+        && copy.bottom <= consoleBox.top + 1 && consoleBox.bottom <= innerHeight + 1;
+    });
     await page.close();
 
     const staticPage = await previewPage(browser, { ...profile, javaScriptEnabled: false });

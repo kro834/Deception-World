@@ -213,6 +213,16 @@
   .tb-page #assembly .tb-assembly__readout p { font-size: 13px; }
 }
 /* An iPad on its side: the taller targets fit the column's height. */
+@media (min-width: 701px) and (min-height: 691px) and (max-height: 800px) and (orientation: landscape) {
+  .tb-page #assembly[data-enhanced="true"]:not([data-reduced="true"]) .tb-assembly__sticky {
+    grid-template-rows: minmax(0, 1fr) auto;
+    padding-block: 16px;
+  }
+  .tb-page #assembly .tb-assembly__copy { min-height: 0; padding-bottom: 0; }
+  .tb-page #assembly .tb-assembly__eyebrow { margin-bottom: 10px; }
+  .tb-page #assembly h2 { font-size: 39px; margin-bottom: 12px; }
+  .tb-page #assembly .tb-assembly__phases { margin-block: 12px; }
+}
 @media (min-width: 1100px) and (min-height: 541px) and (pointer: coarse) {
   .tb-page #assembly .tb-assembly__eyebrow { margin-bottom: 14px; }
   .tb-page #assembly h2 { margin-bottom: 18px; }
