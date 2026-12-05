@@ -67,47 +67,116 @@ test("changing direction keeps the visible armor position and brakes before reve
   assert.ok(head.follow(1, 9000) < 0.1, "a background or delayed frame cannot skip the shape change");
 });
 
-test("the full-body form change warps each part and draws the exact originals at either end", () => {
-  const scratch = [];
-  const makeContext = () => ({
-    transforms: [], save() {}, restore() {}, beginPath() {}, moveTo() {}, lineTo() {}, closePath() {},
-    clip() {}, drawImage() {}, clearRect() {}, fillRect() {},
-    createLinearGradient() { return { addColorStop() {} }; },
-    createImageData(width, height) { return { data: new Uint8ClampedArray(width * height * 4), width, height }; },
-    putImageData() {},
-    setTransform(...matrix) { this.transforms.push(matrix); },
-  });
-  const morph = createTeloborosArmorMorph({
+// Record the Canvas calls that distinguish fixed artwork, local opacity masks
+// and detached cell geometry. The real browser suite also scrubs the composed pixels.
+function recordFormSwitch() {
+  const canvases = [];
+  let probe;
+  let reads = 0;
+  let frame;
+
+  function context(canvas) {
+    let source;
+    let path;
+    return {
+      clearRect() {}, save() {}, restore() {},
+      drawImage(image, ...box) {
+        source = image;
+        if (image.form && canvas !== probe) frame.draws.push([image.form, ...box]);
+      },
+      getImageData() {
+        reads++;
+        return { data: source.pixels };
+      },
+      createImageData(width, height) {
+        return { data: new Uint8ClampedArray(width * height * 4) };
+      },
+      putImageData(image) { frame.masks.push(image.data.slice()); },
+      beginPath() { path = []; },
+      moveTo(x, y) { path.push([x, y]); },
+      lineTo(x, y) { path.push([x, y]); },
+      closePath() {},
+      fill() {
+        frame.fragments.push({ path, color: this.fillStyle, alpha: this.globalAlpha });
+      },
+    };
+  }
+
+  const renderer = createTeloborosArmorMorph({
     createElement() {
-      const context = makeContext();
-      const canvas = { width: 0, height: 0, getContext: () => context };
-      scratch.push([canvas, context]);
+      const canvas = { width: 0, height: 0 };
+      const brush = context(canvas);
+      canvas.getContext = (_kind, options) => {
+        if (options?.willReadFrequently) probe = canvas;
+        return brush;
+      };
+      canvases.push(canvas);
       return canvas;
     },
   });
-  const painted = [];
-  const output = { drawImage: (...args) => painted.push(args) };
-  const max = { id: "max" };
-  const ultra = { id: "ultra" };
-  morph.draw(output, max, ultra, 390, 585, 0);
-  morph.draw(output, max, ultra, 390, 585, 1);
-  assert.deepEqual(painted, [[max, 0, 0, 390, 585], [ultra, 0, 0, 390, 585]]);
-
-  const draw = (position) => {
-    for (const [, brush] of scratch) brush.transforms.length = 0;
-    morph.draw(output, max, ultra, 390, 585, position);
-    return scratch.map(([, brush]) => [...brush.transforms]);
+  const output = context(null);
+  return {
+    renderer, canvases, probe,
+    get reads() { return reads; },
+    draw(max, ultra, progress) {
+      frame = { draws: [], masks: [], fragments: [] };
+      renderer.draw(output, max, ultra, 390, 585, progress);
+      return frame;
+    },
   };
-  const halfway = draw(0.44);
-  const later = draw(0.7);
-  assert.notDeepEqual(later, halfway);
-  assert.deepEqual(draw(0.44), halfway, "scrubbing back repeats the same mesh");
-  for (const [matrices, secondSource] of [[halfway[0], halfway[1]], [later[0], later[1]]]) {
-    assert.ok(new Set(matrices.map(String)).size > 20, "one global scale cannot pass for local armor movement");
-    assert.ok([...matrices, ...secondSource].every(([a, b, c, d]) => a * d - b * c > 0), "no fold or collapse");
+}
+
+test("the two original silhouettes switch under a repeatable field of flying armor cells", async () => {
+  const view = recordFormSwitch();
+  const { width, height } = view.probe;
+  const artwork = async (form) => ({
+    form,
+    pixels: await sharp(readFileSync(publicFile(ASSEMBLY_FORMS[form].src)))
+      .resize(width, height, { fit: "fill" }).ensureAlpha().raw().toBuffer(),
+  });
+  const [max, ultra] = await Promise.all([artwork("max"), artwork("ultra")]);
+  const nativeDraw = (form) => [form, 0, 0, 390, 585];
+
+  assert.deepEqual(view.draw(max, ultra, 0), { draws: [nativeDraw("max")], masks: [], fragments: [] });
+  assert.deepEqual(view.draw(max, ultra, 1), { draws: [nativeDraw("ultra")], masks: [], fragments: [] });
+  assert.equal(view.reads, 0, "a still frame does not sample either image");
+
+  const atBelt = view.draw(max, ultra, 0.39);
+  assert.deepEqual(atBelt.draws, [nativeDraw("max"), nativeDraw("ultra")]);
+  const [leaving, arriving] = atBelt.masks;
+  const alpha = (mask, x, y) => mask[4 * (Math.floor(y * height) * width + Math.floor(x * width)) + 3];
+  assert.equal(alpha(arriving, 0.5, 0.25), 255, "the reactor has already seated");
+  assert.equal(alpha(leaving, 0.5, 0.127), 255, "the visor still belongs to the first form");
+  for (const x of [0.46, 0.5, 0.54]) {
+    const total = alpha(leaving, x, 0.397) + alpha(arriving, x, 0.397);
+    assert.ok(Math.abs(total - 255) <= 1, "the driver is solid throughout its handoff");
   }
-  morph.dispose();
-  assert.ok(scratch.every(([canvas]) => canvas.width === 0 && canvas.height === 0));
+  assert.ok(atBelt.fragments.some(({ path, alpha }) => path.length === 6 && alpha > 0.15));
+  const later = view.draw(max, ultra, 0.61);
+  assert.notDeepEqual(later.fragments, atBelt.fragments);
+  assert.notDeepEqual(later.masks[1], arriving);
+  assert.deepEqual(view.draw(max, ultra, 0.39), atBelt, "a reversal retraces every cell and both masks");
+  assert.equal(view.reads, 2, "reversing reuses the sampled originals");
+
+  const empty = { form: "empty", pixels: new Uint8ClampedArray(width * height * 4) };
+  assert.deepEqual(view.draw(empty, empty, 0.39).fragments, [], "empty space emits no cells");
+  view.renderer.dispose();
+  assert.ok(view.canvases.every((canvas) => canvas.width === 0 && canvas.height === 0));
+});
+
+test("an unavailable pixel read leaves the local art switch and its final frame usable", () => {
+  const view = recordFormSwitch();
+  const max = {
+    form: "max",
+    get pixels() { throw new DOMException("readback denied", "SecurityError"); },
+  };
+  const ultra = { form: "ultra" };
+  const middle = view.draw(max, ultra, 0.5);
+  assert.equal(middle.masks.length, 2);
+  assert.deepEqual(middle.fragments, []);
+  assert.deepEqual(view.draw(max, ultra, 1).draws, [["ultra", 0, 0, 390, 585]]);
+  view.renderer.dispose();
+  assert.ok(view.canvases.every((canvas) => canvas.width === 0 && canvas.height === 0));
 });
 
 // Owner (2026-12-03): 「レクソナンスサーガの装着をエスクエーサーにも適用して」.

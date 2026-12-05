@@ -307,8 +307,21 @@ for (const [name, engine, width, height] of [["chrome", chromium, 320, 568], ["w
     }
     await maxTab.press("End");
     assert.equal(await ultraTab.getAttribute("aria-selected"), "true", name + " plain End selects Ultra");
+    // Interrupt the portrait as soon as its painted surface has taken over.
+    const portrait = page.locator(".tb-forms__lens .tb-portrait-armor[data-ready] canvas");
+    await portrait.waitFor({ state: "visible" });
+    const activePortrait = await portrait.elementHandle();
+    assert.ok(await activePortrait.evaluate(canvas => {
+      const image = canvas.closest(".tb-forms__lens").querySelector('img[data-visible="true"]');
+      return canvas.width > 0 && canvas.height > 0 && getComputedStyle(image).opacity === "0";
+    }), name + " the painted portrait replaces the original without a second silhouette");
     await ultraTab.press("Home");
     assert.equal(await maxTab.getAttribute("aria-selected"), "true", name + " plain Home selects Max");
+    await portrait.waitFor({ state: "detached" });
+    assert.deepEqual(await activePortrait.evaluate(canvas => [canvas.isConnected, canvas.width, canvas.height]),
+      [false, 0, 0], name + " the interrupted portrait releases its drawing surface");
+    assert.equal(await page.locator(".tb-forms__stage").getAttribute("data-form"), "max");
+    await activePortrait.dispose();
     assert.deepEqual(errors, []);
     assert.deepEqual(cells, [], name + " no 12-02 nanite cell atlas");
     assert.ok(suit.some(request => /undersuit\.webp/.test(request)) && suit.some(request => /figure\.webp/.test(request)), name + " Rexonance's engine plays S-Quasar's suit");

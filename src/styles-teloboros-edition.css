@@ -221,152 +221,24 @@
   background: #060a12;
   mask-image: none;
 }
-/* Keep each clip on the same coordinates of the source portrait across both
-   cover crops. The chest locks first, then the shoulders and visor. */
+/* Paint the same centered, top-aligned cover crop as the visible portrait. */
 .tb-portrait-armor {
   position: absolute;
   inset: 0;
   z-index: 2;
-  container-type: size;
   pointer-events: none;
 }
-.tb-portrait-armor__cover {
-  position: absolute;
-  top: 0;
-  left: 50%;
-  width: max(100cqw, 75cqh);
-  height: max(133.333333cqw, 100cqh);
-  transform: translateX(-50%);
+.tb-portrait-armor__canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
 }
-/* Both originals are exposed through the same armor regions. Animate the
-   departing plates off their hinge while the incoming armor seats. */
 .tb-page.tb-page :is(.tb-hero-art, .tb-forms__lens):has(.tb-portrait-armor[data-ready]) > img[data-visible="true"] {
   opacity: 0;
 }
 .tb-portrait-armor:not([data-ready]) { visibility: hidden; }
-.tb-portrait-armor__region {
-  --tb-armor-phase: clamp(0, calc((var(--tb-armor-progress) - var(--tb-armor-start)) / var(--tb-armor-span)), 1);
-  --tb-armor-retract: clamp(0, calc(var(--tb-armor-phase) * 1.7), 1);
-  --tb-armor-seat: clamp(0, calc((.93 - var(--tb-armor-phase)) * 1.45), 1);
-  --tb-armor-pulse: clamp(0, min(calc((var(--tb-armor-phase) - .16) * 4), calc((.82 - var(--tb-armor-phase)) * 3)), 1);
-  --tb-armor-old-end: .49;
-  --tb-armor-new-start: .38;
-  --tb-armor-fade-rate: 5.8;
-  --tb-armor-pull-y: 3%;
-  --tb-armor-enter-y: -3%;
-  position: absolute;
-  inset: 0;
-}
-/* The body stays aligned behind the moving plates. The anchors are complete
-   portraits, only exposed between the feathered edges of the two shapes. */
-body:has(.tb-portrait-armor[data-ready]) > .tb-ultra-stars {
+body:has(.tb-portrait-armor[data-ready], .tb-assembly__stage[data-armor-morph]) > .tb-ultra-stars {
   opacity: .54;
-}
-.tb-page.tb-page .tb-portrait-armor__anchor {
-  --tb-armor-edge: max(.12, calc(1 - var(--tb-armor-progress) * 3), calc(var(--tb-armor-progress) * 3 - 2));
-  mask-image:
-    linear-gradient(90deg, rgb(0 0 0 / var(--tb-armor-edge)) 22%, #000 44%, #000 57%, rgb(0 0 0 / var(--tb-armor-edge)) 80%),
-    linear-gradient(transparent 36%, #000 57%);
-}
-.tb-page.tb-page .tb-portrait-armor__anchor[data-shape="max"] {
-  opacity: clamp(0, calc(1 - var(--tb-armor-progress) * 1.07), 1);
-}
-.tb-page.tb-page .tb-portrait-armor__anchor[data-shape="ultra"] {
-  opacity: clamp(0, calc(var(--tb-armor-progress) * 1.23 - .08), 1);
-}
-.tb-page.tb-page .tb-portrait-armor__piece {
-  clip-path: var(--tb-armor-cut);
-  mask-image: var(--tb-armor-feather);
-  transform-origin: var(--tb-armor-hinge);
-}
-.tb-page.tb-page .tb-portrait-armor__piece[data-shape="max"] {
-  opacity: clamp(0, calc((var(--tb-armor-old-end) - var(--tb-armor-phase)) * var(--tb-armor-fade-rate)), 1);
-  transform:
-    translate(calc(var(--tb-armor-pull-x) * var(--tb-armor-retract)), calc(var(--tb-armor-pull-y) * var(--tb-armor-retract)))
-    rotate(calc(var(--tb-armor-tilt) * var(--tb-armor-retract)))
-    scale(calc(1 - var(--tb-armor-compact) * var(--tb-armor-retract)));
-}
-.tb-page.tb-page .tb-portrait-armor__piece[data-shape="ultra"] {
-  opacity: clamp(0, calc((var(--tb-armor-phase) - var(--tb-armor-new-start)) * var(--tb-armor-fade-rate)), 1);
-  transform:
-    translate(calc(var(--tb-armor-enter-x) * var(--tb-armor-seat)), calc(var(--tb-armor-enter-y) * var(--tb-armor-seat)))
-    rotate(calc(-1 * var(--tb-armor-tilt) * var(--tb-armor-seat)))
-    scale(calc(1 - var(--tb-armor-compact) * var(--tb-armor-seat)));
-}
-.tb-portrait-armor__region::after {
-  position: absolute;
-  inset: 0;
-  background: radial-gradient(ellipse at var(--tb-armor-hinge), rgb(206 247 255 / 70%), rgb(126 120 244 / 20%) 4%, transparent 10%);
-  clip-path: var(--tb-armor-cut);
-  mix-blend-mode: screen;
-  opacity: var(--tb-armor-pulse);
-  content: "";
-}
-.tb-portrait-armor__region[data-part="chest"] {
-  --tb-armor-start: .02;
-  --tb-armor-span: .39;
-  --tb-armor-pull-x: 2%;
-  --tb-armor-enter-x: -6%;
-  --tb-armor-tilt: 5deg;
-  --tb-armor-compact: .23;
-  --tb-armor-hinge: 54% 32%;
-  --tb-armor-feather: radial-gradient(ellipse 26% 27% at 52% 38%, #000 47%, transparent 78%);
-  --tb-armor-cut: polygon(43% 23.25%, 60% 23.25%, 68% 33%, 70% 49.5%, 60% 54%, 39% 54%, 31% 48%, 34% 33.75%);
-}
-/* Move the pauldrons through the shoulder joints and keep the forearms on
-   the underlying pose. The short handoff avoids a second floating silhouette. */
-.tb-portrait-armor__region:is([data-part="left-shoulder"], [data-part="right-shoulder"]) {
-  --tb-armor-old-end: .49;
-  --tb-armor-new-start: .46;
-  --tb-armor-fade-rate: 11;
-}
-.tb-portrait-armor__region[data-part="left-shoulder"] {
-  --tb-armor-start: .15;
-  --tb-armor-span: .50;
-  --tb-armor-pull-x: 8%;
-  --tb-armor-enter-x: -9%;
-  --tb-armor-tilt: 13deg;
-  --tb-armor-compact: .14;
-  --tb-armor-hinge: 34% 28.5%;
-  --tb-armor-feather: radial-gradient(ellipse 41% 27% at 23% 25%, #000 58%, transparent 96%);
-  --tb-armor-cut: polygon(0 0, 39% 0, 38% 20.25%, 43% 23.25%, 35% 32%, 29% 42%, 0 44%);
-}
-.tb-portrait-armor__region[data-part="right-shoulder"] {
-  --tb-armor-start: .20;
-  --tb-armor-span: .50;
-  --tb-armor-pull-x: -8%;
-  --tb-armor-enter-x: 9%;
-  --tb-armor-tilt: -14deg;
-  --tb-armor-compact: .15;
-  --tb-armor-hinge: 72% 29.25%;
-  --tb-armor-feather: radial-gradient(ellipse 42% 27% at 77% 26%, #000 58%, transparent 96%);
-  --tb-armor-cut: polygon(63% 0, 100% 0, 100% 45%, 72% 42%, 68% 33%, 60% 23.25%, 64% 19.5%);
-}
-.tb-portrait-armor__region[data-part="helmet"] {
-  --tb-armor-start: .45;
-  --tb-armor-span: .47;
-  --tb-armor-pull-x: 0%;
-  --tb-armor-enter-x: 0%;
-  --tb-armor-tilt: -5deg;
-  --tb-armor-compact: .12;
-  --tb-armor-hinge: 51% 16.5%;
-  --tb-armor-feather: radial-gradient(ellipse 17% 21% at 51% 11%, #000 48%, transparent 90%);
-  --tb-armor-cut: none;
-  --tb-armor-pull-y: 4%;
-  --tb-armor-enter-y: -6%;
-}
-.tb-portrait-armor__region[data-part="lower"] {
-  --tb-armor-start: .34;
-  --tb-armor-span: .58;
-  --tb-armor-pull-x: -2%;
-  --tb-armor-enter-x: 2%;
-  --tb-armor-tilt: 4deg;
-  --tb-armor-compact: .09;
-  --tb-armor-hinge: 54% 58%;
-  --tb-armor-feather: linear-gradient(transparent 48%, #000 68%);
-  --tb-armor-cut: polygon(0 52.5%, 31% 48%, 39% 54%, 60% 54%, 70% 49.5%, 100% 52.5%, 100% 100%, 0 100%);
-  --tb-armor-pull-y: 3%;
-  --tb-armor-enter-y: 4%;
 }
 
 /* The portrait keeps the same cover fit and top origin as the star transition. */

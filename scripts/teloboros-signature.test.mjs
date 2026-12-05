@@ -11,6 +11,7 @@ import * as artwork from "../src/lib/teloboros-artwork.ts";
 import * as gaugeModule from "../src/components/teloboros-saga/teloboros-gauge.ts";
 import * as recordModule from "../src/components/teloboros-saga/teloboros-record.ts";
 import * as portraitPlayhead from "../src/lib/teloboros-form-playhead.ts";
+import * as dispersalModule from "../src/lib/teloboros-cell-dispersal.ts";
 import { TELOBOROS_LIMBS, TELOBOROS_ORBIT_HOSTS } from "../src/lib/teloboros-sparkle.ts";
 
 const read = (file) => readFileSync(new URL(`../${file}`, import.meta.url), "utf8");
@@ -139,6 +140,7 @@ test("形態の切り替えは原文の形態段階だけを見せ、ページ�
     "./use-teloboros-portrait-armor": sharedPortraitHook,
     "./teloboros-portrait-armor": load(portraitArmor, {
       "@/lib/teloboros-form-playhead": portraitPlayhead,
+      "@/lib/teloboros-cell-dispersal": dispersalModule,
       "@/lib/teloboros-artwork": artwork,
       "./use-teloboros-portrait-armor": sharedPortraitHook,
     }),
@@ -188,7 +190,7 @@ test("形態の切り替えは原文の形態段階だけを見せ、ページ�
   assert.match(portraitHook, /document\.hidden \|\| !ultraStarsAllowed\(\)/);
   assert.match(portraitHook, /kind: form === "ultra" \? "gather" : "disperse"/);
   assert.match(portraitHook, /cancelled = true;\s*stopWatching\.current\?\.\(\)/);
-  assert.match(portraitArmor, /\["chest", "left-shoulder", "right-shoulder", "helmet", "lower"\]/);
+  assert.match(portraitArmor, /drawDispersalCells\(output, cells, artWidth, artHeight, progress\)/);
   for (const form of ["max", "ultra"]) {
     const html = renderToStaticMarkup(React.createElement(TeloborosForms, { form, onFormChange() {} }));
     const words = [...html.match(/<h3 class="tb-forms__name">(.*?)<\/h3>/)[1].matchAll(/<span>([^<]*)<\/span>/g)].map((match) => match[1]);
