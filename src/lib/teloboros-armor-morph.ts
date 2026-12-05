@@ -27,7 +27,10 @@ function buildTimingField() {
     const reach = Math.min(1, Math.hypot(dx * 2.35, (y - 0.254) * 1.44));
     const face = 1 - smooth(0.8, 1.15, Math.hypot(dx / 0.072, (y - 0.127) / 0.056));
     const core = 1 - smooth(0.8, 1.15, Math.hypot(dx / 0.074, (y - 0.25) / 0.054));
-    const belt = 1 - smooth(0.8, 1.15, Math.hypot(dx / 0.16, (y - 0.397) / 0.043));
+    // The Max driver spans x377–648 and y520–648 of the 1024×1536
+    // plate. Keep both its horizontal wings and Ultra's buckle on one beat.
+    const beltDistance = Math.hypot(Math.max(0, dx - 0.139), Math.max(0, Math.abs(y - 0.385) - 0.049));
+    const belt = 1 - smooth(0, 0.02, beltDistance);
     let beat = 0.23 + 0.52 * reach + 0.017 * Math.sin(y * 39 + dx * 14);
     beat += 0.012 * Math.sin(x * 104 - y * 47) + 0.017 * (cellNoise(i * 7919) - 0.5);
     beat += (0.46 - beat) * face;

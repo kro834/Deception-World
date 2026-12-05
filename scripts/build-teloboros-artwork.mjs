@@ -6,30 +6,32 @@ const source = fileURLToPath(new URL("../design/teloboros-saga/", import.meta.ur
 const output = fileURLToPath(new URL("../public/teloboros-saga/", import.meta.url));
 await mkdir(output, { recursive: true });
 
-// The owner supplied RGB full-length portraits on black. Only remove connected
-// fields of near-black backdrop; preserve small dark details inside the armour.
-//
-// マックス: the ribbon's loop at the left shoulder encloses two pockets of the
-// backdrop, parted by a feather's tip. Each is smaller than the minimum field,
-// so the rule above would keep them as a dark detail: an opaque black patch
-// inside the loop over any ground but black. They are cut by hand-placed seeds
-// instead: each pocket is flooded from its seed over the same near-black and
-// cleared, and its rim, the antialiased step up to the ribbon, fades by its
-// brightness. The counts pin the drawing: a changed source must be looked at
-// again rather than cut blind.
+// The supplied full-length portraits are RGB on black. Large connected
+// backdrop fields are cleared automatically. The Max plate's smaller enclosed
+// gaps are marked explicitly to preserve dark paint inside the armor.
 const BACKDROP = 19;
 const RIM = 56;
 const POCKETS = {
   max: {
     seeds: [
-      { name: "shoulder-loop upper", at: [160, 357], cleared: 1594 },
-      { name: "shoulder-loop lower", at: [200, 400], cleared: 2028 },
+      { at: [811, 252], cleared: 309 },
+      { at: [837, 315], cleared: 319 },
+      { at: [765, 393], cleared: 147 },
+      { at: [752, 435], cleared: 990 },
+      { at: [270, 436], cleared: 1023 },
+      { at: [158, 552], cleared: 2202 },
+      { at: [866, 553], cleared: 2297 },
+      { at: [89, 618], cleared: 622 },
+      { at: [934, 623], cleared: 590 },
+      { at: [812, 605], cleared: 372 },
+      { at: [217, 610], cleared: 336 },
+      { at: [214, 957], cleared: 191 },
     ],
-    softened: 594,
   },
 };
 async function silhouette(file, pockets) {
   const { data, info } = await sharp(file)
+    .resize(1024, 1536, { kernel: "lanczos3" })
     .removeAlpha()
     .raw()
     .toBuffer({ resolveWithObject: true });
@@ -65,19 +67,17 @@ async function silhouette(file, pockets) {
       queue[end++] = p;
     }
   }
-  const matte = pockets ? Buffer.from(alpha) : null;
   if (pockets) {
     const tone = (p) => Math.max(data[p * 3], data[p * 3 + 1], data[p * 3 + 2]);
     const taken = new Uint8Array(pixels);
     const field = [];
     // Grow `field` from index `head` over what is at most `limit` bright.
-    const flood = (head, limit, name) => {
+    const flood = (head, limit) => {
       for (; head < field.length; head++) {
         const p = field[head];
         const x = p % width;
         for (const q of [x > 0 ? p - 1 : -1, x + 1 < width ? p + 1 : -1, p - width, p + width]) {
-          if (q < 0 || q >= pixels || taken[q]) continue;
-          if (alpha[q] !== 255) throw new Error(`${name}: open to the cut-out; the drawing changed`);
+          if (q < 0 || q >= pixels || taken[q] || alpha[q] !== 255) continue;
           if (tone(q) > limit) continue;
           taken[q] = 1;
           field.push(q);
@@ -85,60 +85,26 @@ async function silhouette(file, pockets) {
       }
     };
     // The pockets themselves (the backdrop's black), then their common rim.
-    for (const { name, at, cleared } of pockets.seeds) {
+    for (const { at, cleared } of pockets.seeds) {
+      const name = `backdrop pocket at ${at.join(",")}`;
       const seed = at[1] * width + at[0];
       if (taken[seed] || alpha[seed] !== 255 || tone(seed) > BACKDROP)
         throw new Error(`${name}: the seed is not on a kept black pocket; the drawing changed`);
       const from = field.length;
       taken[seed] = 1;
       field.push(seed);
-      flood(from, BACKDROP, name);
+      flood(from, BACKDROP);
       if (field.length - from !== cleared)
         throw new Error(`${name}: ${field.length - from} px, expected ${cleared}; the drawing changed`);
     }
-    const black = field.length;
-    flood(0, RIM, "the pockets' rim");
-    if (field.length - black !== pockets.softened)
-      throw new Error(`the pockets' rim: ${field.length - black} px, expected ${pockets.softened}; the drawing changed`);
+    flood(0, RIM);
     for (const p of field)
       alpha[p] = Math.round(255 * Math.min(1, Math.max(0, (tone(p) - BACKDROP) / (RIM - BACKDROP))));
   }
-  const picture = (plane) =>
-    sharp(data, { raw: { width, height, channels: 3 } })
-      .joinChannel(plane, { raw: { width, height, channels: 1 } })
-      .png()
-      .toBuffer();
-  return { art: await picture(alpha), uncut: pockets ? await picture(matte) : null };
-}
-
-// The pockets change the alpha plane only. A lossy WebP's colour is coded
-// with the alpha in view (the encoder tidies colour under clear pixels, and
-// its choices carry over the rest of the frame), so encoding the cut art anew
-// would shift colour all over the figure by a few levels. The file is
-// therefore put together from two encodings: the colour chunk (VP8) of the
-// art as the matte alone leaves it, bit for bit what it was, and the lossless
-// alpha chunk (ALPH) of the cut art.
-function chunks(webp) {
-  const out = [];
-  for (let at = 12; at + 8 <= webp.length; ) {
-    const size = webp.readUInt32LE(at + 4);
-    const end = at + 8 + size + (size & 1);
-    out.push({ id: webp.toString("latin1", at, at + 4), data: webp.subarray(at, end) });
-    at = end;
-  }
-  return out;
-}
-function withAlphaOf(colour, cut) {
-  const alpha = chunks(cut).find((chunk) => chunk.id === "ALPH");
-  const parts = chunks(colour);
-  if (!alpha || parts.filter((chunk) => chunk.id === "ALPH" || chunk.id === "VP8 ").length !== 2)
-    throw new Error("expected one ALPH and one VP8 chunk in each encoding");
-  const body = Buffer.concat(parts.map((chunk) => (chunk.id === "ALPH" ? alpha.data : chunk.data)));
-  const head = Buffer.alloc(12);
-  head.write("RIFF", 0, "latin1");
-  head.writeUInt32LE(body.length + 4, 4);
-  head.write("WEBP", 8, "latin1");
-  return Buffer.concat([head, body]);
+  return sharp(data, { raw: { width, height, channels: 3 } })
+    .joinChannel(alpha, { raw: { width, height, channels: 1 } })
+    .png()
+    .toBuffer();
 }
 
 // テロボロスビット: the large detached bit at the top-left of マックス's full
@@ -161,12 +127,12 @@ function withAlphaOf(colour, cut) {
 // The square has a little clear room round the bit and is sized for the call
 // card's 112 CSS px at 3x.
 const BIT = {
-  core: [192, 102],
-  pixels: 11646,
+  core: [186, 98],
+  pixels: 11185,
   near: 6,
   dim: 0.5,
   deep: 10,
-  matte: 3182,
+  matte: 3032,
   faint: 0.35,
   room: 6,
   size: 336,
@@ -257,11 +223,9 @@ async function bitOf(art) {
 
 for (const form of ["max", "ultra"]) {
   const portrait = source + form + "-portrait.png";
-  const { art, uncut } = await silhouette(source + form + "-suit.png", POCKETS[form]);
-  const figure = async (size, quality) => {
-    const encode = (png) => (size ? sharp(png).resize(size) : sharp(png)).webp({ quality, alphaQuality: 100 }).toBuffer();
-    return uncut ? withAlphaOf(await encode(uncut), await encode(art)) : encode(art);
-  };
+  const art = await silhouette(source + form + "-suit.png", POCKETS[form]);
+  const figure = (size, quality) =>
+    (size ? sharp(art).resize(size) : sharp(art)).webp({ quality, alphaQuality: 100 }).toBuffer();
   if (form === "max") await writeFile(output + "bit.webp", await bitOf(art));
   const armor = form === "max" ? "armor" : "ultra-armor";
   await Promise.all([

@@ -213,7 +213,7 @@ const DOORS = [
     to: "/rexonance-saga-s-quasar",
     edition: "teloboros",
     name: "レクソナンスサーガ　エスクエーサー",
-    art: "/teloboros-saga/menu.webp",
+    art: "/teloboros-saga/menu.webp?v=20261205",
     size: [480, 296],
     assets: TELOBOROS_SAGA_ENTER_ASSETS,
   },

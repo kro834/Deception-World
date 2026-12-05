@@ -47,7 +47,7 @@ function BitDiagram({ form }: { form: TeloborosForm }) {
         <i className="tb-final-impact" />
         <img
           className="tb-final-figure"
-          src={form === "ultra" ? "/teloboros-saga/ultra-armor-small.webp" : "/teloboros-saga/armor-small.webp"}
+          src={form === "ultra" ? "/teloboros-saga/ultra-armor-small.webp" : "/teloboros-saga/armor-small.webp?v=20261205"}
           width={480}
           height={720}
           alt=""

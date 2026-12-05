@@ -14,6 +14,8 @@ import {
   TELOBOROS_RX_ATLAS,
   TELOBOROS_RX_DRIVER_STANDIN,
   TELOBOROS_RX_FIGURE,
+  TELOBOROS_RX_MARKS,
+  TELOBOROS_RX_SIZE,
   TELOBOROS_RX_UNDERSUIT,
 } from "./teloboros-rx-suit.ts";
 
@@ -204,8 +206,8 @@ export const TELOBOROS_ENTRY_FLOW = [1, 1.5, 2.3, 3.4, 5] as const;
 export const TELOBOROS_ENTRY_FIGURE = {
   wide: { top: 0.06, height: 0.74 },
   tall: { top: 0.08, height: 0.64, heightOfWidth: 1.5 },
-  core: 0.285,
-  feet: 0.955,
+  core: TELOBOROS_RX_MARKS.core[1] / TELOBOROS_RX_SIZE.height,
+  feet: TELOBOROS_RX_MARKS.soles / TELOBOROS_RX_SIZE.height,
 } as const;
 
 /** The stage for a screen, from its size alone (nothing is measured in the

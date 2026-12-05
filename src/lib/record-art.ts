@@ -195,7 +195,7 @@ const PAGES: Record<string, Picture & { edition: RecordEdition; code: string }> 
     code: "META UNITAS",
   },
   "/rexonance-saga-s-quasar": {
-    src: "/teloboros-saga/menu.webp",
+    src: "/teloboros-saga/menu.webp?v=20261205",
     pos: "50% 50%",
     edition: "world",
     code: "S-QUASAR",
@@ -292,7 +292,7 @@ const RIDER_RECORD_ART: Record<string, Picture> = {
   "rexonance-saga": formThumb("saga", "rexonance-ultra"),
   "far-from-saga": { src: "/rider-far-from-saga-max-delivery-640.webp", pos: "50% 18%" },
   "meta-unitas-saga": { src: "/meta-unitas-saga-20261023/middle-640.webp", pos: "50% 12%" },
-  "teloboros-saga": { src: "/teloboros-saga/menu.webp", pos: "50% 50%" },
+  "teloboros-saga": { src: "/teloboros-saga/menu.webp?v=20261205", pos: "50% 50%" },
   "realm-royal": formThumb("realm", "royal"),
 };
 

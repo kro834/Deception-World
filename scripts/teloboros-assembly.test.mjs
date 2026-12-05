@@ -34,7 +34,7 @@ import {
 } from "../src/lib/teloboros-rx-suit.ts";
 
 const read = (path) => readFileSync(new URL(`../${path}`, import.meta.url), "utf8");
-const publicFile = (path) => new URL(`../public${path}`, import.meta.url);
+const publicFile = (path) => new URL(`../public${new URL(path, "https://deception.invalid").pathname}`, import.meta.url);
 
 test("the final Ultra armor upgrade gets more time without moving any of the Max or initial formation beats", () => {
   let previous = -1;
@@ -147,8 +147,9 @@ test("the two original silhouettes switch under a repeatable field of flying arm
   const alpha = (mask, x, y) => mask[4 * (Math.floor(y * height) * width + Math.floor(x * width)) + 3];
   assert.equal(alpha(arriving, 0.5, 0.25), 255, "the reactor has already seated");
   assert.equal(alpha(leaving, 0.5, 0.127), 255, "the visor still belongs to the first form");
-  for (const x of [0.46, 0.5, 0.54]) {
-    const total = alpha(leaving, x, 0.397) + alpha(arriving, x, 0.397);
+  for (const [x, y] of [[0.37, 0.38], [0.63, 0.38], [0.5, 0.396], [0.5, 0.346], [0.5, 0.42]]) {
+    assert.equal(alpha(arriving, x, y), alpha(arriving, 0.5, 0.38), "both wings and the central driver change in one beat");
+    const total = alpha(leaving, x, y) + alpha(arriving, x, y);
     assert.ok(Math.abs(total - 255) <= 1, "the driver is solid throughout its handoff");
   }
   assert.ok(atBelt.fragments.some(({ path, alpha }) => path.length === 6 && alpha > 0.15));
@@ -263,7 +264,7 @@ test("the section keeps the art-exact end, the close-up and the still tiers", ()
   assert.match(controller, /if \(p >= 0\.86 && stillDecoded\(\) && p >= 0\.999\) root\.dataset\.end = "true"/);
   assert.match(sheet, /:not\(\[data-end\]\) \.tb-assembly__still \{ opacity: 0; \}/);
   assert.match(sheet, /\.tb-assembly__engine \{[^}]*width: min\(100cqw, 100cqh \* 2 \/ 3\); height: min\(100cqh, 100cqw \* 1\.5\)/);
-  assert.equal(ASSEMBLY_FORMS.max.src, "/teloboros-saga/armor.webp");
+  assert.equal(ASSEMBLY_FORMS.max.src, "/teloboros-saga/armor.webp?v=20261205");
   assert.equal(ASSEMBLY_FORMS.ultra.src, "/teloboros-saga/ultra-armor.webp");
   // The close-up moves the stage, by progress, and returns to identity.
   assert.match(controller, /stage\.style\.transform = `translate\(\$\{x\}px, \$\{y\}px\) scale\(\$\{CLOSE_UP\}\)`/);

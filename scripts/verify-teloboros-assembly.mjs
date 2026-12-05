@@ -146,12 +146,12 @@ for (const [name, engine, width, height] of [["chrome", chromium, 320, 568], ["w
         return section.dataset.end === "true" && getComputedStyle(section.querySelector(".tb-assembly__engine")).opacity === "0";
       }, null, { timeout: 5000 });
       const still = await stage.locator(".tb-assembly__still").evaluate(img => ({
-        src: new URL(img.currentSrc || img.src).pathname, width: img.naturalWidth, height: img.naturalHeight,
+        src: (() => { const url = new URL(img.currentSrc || img.src); return url.pathname + url.search; })(), width: img.naturalWidth, height: img.naturalHeight,
         opacity: getComputedStyle(img).opacity, ended: img.closest("#assembly").dataset.end,
         engine: getComputedStyle(img.closest("#assembly").querySelector(".tb-assembly__engine")).opacity,
       }));
       assert.deepEqual(still, {
-        src: form === "max" ? "/teloboros-saga/armor.webp" : "/teloboros-saga/ultra-armor.webp",
+        src: form === "max" ? "/teloboros-saga/armor.webp?v=20261205" : "/teloboros-saga/ultra-armor.webp",
         width: 1024, height: 1536, opacity: "1", ended: "true", engine: "0",
       }, name + " the owner's art at the end");
       assert.deepEqual(await figure.boundingBox(), middleBounds, name + " captions keep the suit framed");
@@ -295,7 +295,7 @@ for (const [name, engine, width, height] of [["chrome", chromium, 320, 568], ["w
     await page.emulateMedia({ reducedMotion: "reduce" });
     await page.waitForSelector('#assembly[data-reduced="true"][data-form="max"]');
     await changeCanvas.waitFor({ state: "detached" });
-    assert.equal(await stage.locator(".tb-assembly__still").getAttribute("src"), "/teloboros-saga/armor.webp", name + " changing the motion preference settles on the intended artwork");
+    assert.equal(await stage.locator(".tb-assembly__still").getAttribute("src"), "/teloboros-saga/armor.webp?v=20261205", name + " changing the motion preference settles on the intended artwork");
     await page.emulateMedia({ reducedMotion: "no-preference" });
     const formTabs = page.locator(".tb-forms__tabs");
     const maxTab = formTabs.getByRole("tab", { name: "マックス", exact: true });

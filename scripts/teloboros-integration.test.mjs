@@ -9,6 +9,8 @@ import { isPublicDocumentRequest } from "../server/lib/public-document-cache.ts"
 import { placeLabel } from "../src/components/search/search-ui-helpers.ts";
 import { TELOBOROS_NAMES } from "../src/components/teloboros-saga/teloboros-record.ts";
 import { TELOBOROS_FORMS } from "../src/lib/teloboros-artwork.ts";
+import { TELOBOROS_RX_ASSETS } from "../src/lib/teloboros-rx-suit.ts";
+import { TELOBOROS_SKIN_FIELD } from "../src/lib/teloboros-suit-skin.ts";
 import { SITE_PAGE_ENTRIES as SITE_PAGES } from "../src/lib/site-page-registry.ts";
 
 const read = (file) => readFileSync(new URL(`../${file}`, import.meta.url), "utf8");
@@ -50,32 +52,51 @@ test("Worldとサイドメニューの6件の導線は同じ順序で、ファ�
   assert.ok(link);
   assert.match(link, /assets=\{context === "teloboros" \? \[\] : TELOBOROS_SAGA_ENTER_ASSETS\}/);
   assert.match(link, /aria-current=\{context === "teloboros" \? "page" : undefined\}/);
-  assert.match(doors, /to: "\/rexonance-saga-s-quasar",[\s\S]*?art: "\/teloboros-saga\/menu.webp",[\s\S]*?size: \[480, 296\],[\s\S]*?assets: TELOBOROS_SAGA_ENTER_ASSETS/);
+  assert.match(doors, /to: "\/rexonance-saga-s-quasar",[\s\S]*?art: "\/teloboros-saga\/menu.webp\?v=20261205",[\s\S]*?size: \[480, 296\],[\s\S]*?assets: TELOBOROS_SAGA_ENTER_ASSETS/);
   assert.match(read("src/styles-stage-shell.css"), /a\[href\^="\/far-from-saga"\] \{\s*grid-column: 1 \/ -1;/);
   assert.match(read("src/styles-world-special.css"), /a\.is-far-from \{\s*grid-row: 1 \/ span 3;/);
 });
 
 test("現在の特設とページ内章はテロボロス自身のレジストリと原画を使う", () => {
-  assert.match(menu, /teloboros: \{ title: "REXONANCE SAGA S-QUASAR", image: "\/teloboros-saga\/menu\.webp" \}/);
+  assert.match(menu, /teloboros: \{ title: "REXONANCE SAGA S-QUASAR", image: "\/teloboros-saga\/menu\.webp\?v=20261205" \}/);
   assert.match(menu, /context === "teloboros" \|\|/);
   assert.match(menu, /context === "teloboros"\s*\? "teloboros"/);
-  assert.match(read("src/styles-stage-shell.css"), /a\[href\^="\/rexonance-saga-s-quasar"\] \{\s*--sh-art: url\("\/teloboros-saga\/menu\.webp"\)/);
+  assert.match(read("src/styles-stage-shell.css"), /a\[href\^="\/rexonance-saga-s-quasar"\] \{\s*--sh-art: url\("\/teloboros-saga\/menu\.webp\?v=20261205"\)/);
   assert.equal(placeLabel({ to: "/rexonance-saga-s-quasar" }), "REXONANCE SAGA S-QUASAR");
 });
 
 test("最初の装着フレームとマックスだけを入場前に読み込み、メニューは軽い原画を使う", async () => {
   assert.deepEqual(TELOBOROS_SAGA_ENTER_ASSETS, [
-    "/teloboros-rx-suit-20261203/undersuit.webp", "/teloboros-rx-suit-20261203/driver-standin.webp",
-    "/teloboros-saga/max-portrait.webp",
+    "/teloboros-rx-suit-20261203/undersuit.webp?v=20261205", "/teloboros-rx-suit-20261203/driver-standin.webp?v=20261205",
+    "/teloboros-saga/max-portrait.webp?v=20261205",
   ]);
   // The portrait warms through the hero's own srcset and sizes, so it picks
   // the same file the hero paints (640w on narrow screens, 1086w elsewhere).
   assert.match(read("src/lib/asset-loader.ts"),
     /url === TELOBOROS_FORMS\.max\.portrait\)\s*return \{ srcSet: TELOBOROS_FORMS\.max\.srcSet, sizes: TELOBOROS_PORTRAIT_SIZES \}/);
-  for (const asset of [...TELOBOROS_SAGA_ENTER_ASSETS, "/teloboros-saga/menu.webp"])
-    assert.ok(existsSync(new URL(`../public${asset}`, import.meta.url)), asset);
+  for (const asset of [...TELOBOROS_SAGA_ENTER_ASSETS, "/teloboros-saga/menu.webp?v=20261205"])
+    assert.ok(existsSync(new URL(`../public${new URL(asset, "https://deception.invalid").pathname}`, import.meta.url)), asset);
   const image = await sharp(readFileSync(new URL("../public/teloboros-saga/menu.webp", import.meta.url))).metadata();
   assert.deepEqual([image.width, image.height], [480, 296]);
+});
+
+test("更新した原画は全参照経路で新しいキーを使い、設定済みの配信期間を保つ", () => {
+  assert.ok(TELOBOROS_FORMS.max.portrait.endsWith("?v=20261205"));
+  assert.ok(TELOBOROS_FORMS.max.srcSet.split(", ").every((candidate) => candidate.includes("?v=20261205 ")));
+  assert.ok(TELOBOROS_RX_ASSETS.every((asset) => asset.endsWith("?v=20261205")));
+  assert.ok(TELOBOROS_SKIN_FIELD.endsWith("?v=20261205"));
+  for (const [file, asset] of [
+    ["src/components/teloboros-saga/teloboros-saga.tsx", "/teloboros-saga/bit.webp?v=20261205"],
+    ["src/components/teloboros-saga/teloboros-saga.tsx", "/teloboros-saga/armor.webp?v=20261205"],
+    ["src/components/teloboros-saga/teloboros-finishers.tsx", "/teloboros-saga/armor-small.webp?v=20261205"],
+    ["src/styles-teloboros-edition.css", "/teloboros-saga/bit.webp?v=20261205"],
+    ["src/styles-stage-shell.css", "/teloboros-saga/menu.webp?v=20261205"],
+    ["src/components/world/world-special.tsx", "/teloboros-saga/menu.webp?v=20261205"],
+  ]) assert.ok(read(file).includes(asset), `${file} uses ${asset}`);
+  const config = read("vite.config.ts");
+  for (const directory of ["teloboros-rx-suit-20261203", "teloboros-skin-20261204"])
+    assert.match(config, new RegExp(`"/${directory}/\\*\\*": \\{\\s*headers: \\{ "cache-control": "public, max-age=31536000, immutable" \\}`));
+  assert.match(config, /"\/teloboros-saga\/\*\*": \{\s*headers: \{ "cache-control": "public, max-age=604800, stale-while-revalidate=2592000" \}/);
 });
 
 test("特設ファミリー、公開文書キャッシュ、巡回リストに新しい公開ルートが含まれる", () => {

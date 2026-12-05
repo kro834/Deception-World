@@ -42,7 +42,7 @@ export const SKIN_FIELD_FILE = "public/teloboros-skin-20261204/field.png";
 /** The bake's input from the committed figure. */
 export async function skinFieldInput() {
   const { width: w, height: h } = SKIN_FIELD_SIZE;
-  const alpha = await sharp(join(root, "public", TELOBOROS_RX_FIGURE))
+  const alpha = await sharp(join(root, "public", TELOBOROS_RX_FIGURE.slice(1).split("?")[0]))
     .ensureAlpha()
     .resize(w, h, { fit: "fill", kernel: "linear" })
     .extractChannel(3)

@@ -294,10 +294,9 @@ export const confirmedDiscussionReprints = [
     ["/teloboros-saga/ultra-armor-small.webp", "76b725f183cf70078241580f52f6622f"],
   ],
   [
-    // 12-04 (4382f3e2): both re-cut for the shoulder pocket only (alpha inside
-    // the loop's two pockets; colour bit-identical), so they stay one artwork.
-    ["/teloboros-saga/armor.webp", "61e942e6f342c5a642fd8cbf4ece6447"],
-    ["/teloboros-saga/armor-small.webp", "69e3ac68a583dedf763f486412918a9b"],
+    // Both sizes are cut from the owner's 4096 × 6144 Max standing portrait.
+    ["/teloboros-saga/armor.webp", "edcc0282defef55cf8fc97d8267bc2e1"],
+    ["/teloboros-saga/armor-small.webp", "1a6f9131a7e6c51490fc36648be7c119"],
   ],
   [
     ["/saga-cinema-assets/menu-thumbnail-20261012.webp", "1c31ff902dbcf02ec51edb6f39c81e48"],

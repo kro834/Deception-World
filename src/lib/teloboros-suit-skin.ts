@@ -116,7 +116,7 @@ export const SKIN_QUALITY = [1, 1, 0.75, 0.55] as const;
 /** The baked field (scripts/build-rexonance-skin.mjs): an opaque RGB
  * picture, R the field, G the veins, B the armour's mask (128 the body, 255
  * the head; teloboros-suit-skin-field.ts SKIN_MASK). */
-export const TELOBOROS_SKIN_FIELD = "/teloboros-skin-20261204/field.png";
+export const TELOBOROS_SKIN_FIELD = "/teloboros-skin-20261204/field.png?v=20261205";
 
 export type SkinField = {
   w: number;

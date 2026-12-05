@@ -89,8 +89,8 @@ export const META_UNITAS_SAGA_ENTER_ASSETS = [
 // sizes (responsiveImage below), so it fetches the file the hero paints.
 // Keep this warm-up separate from the suit's plates.
 export const TELOBOROS_SAGA_ENTER_ASSETS = [
-  "/teloboros-rx-suit-20261203/undersuit.webp",
-  "/teloboros-rx-suit-20261203/driver-standin.webp",
+  "/teloboros-rx-suit-20261203/undersuit.webp?v=20261205",
+  "/teloboros-rx-suit-20261203/driver-standin.webp?v=20261205",
   TELOBOROS_FORMS.max.portrait,
 ] as const;
 

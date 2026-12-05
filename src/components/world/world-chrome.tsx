@@ -207,7 +207,7 @@ const COMMAND_ATLAS_SCENES: Record<string, { title: string; image: string }> = {
     title: "META UNITAS SAGA",
     image: "/meta-unitas-saga-20261023/middle-tile-400.webp",
   },
-  teloboros: { title: "REXONANCE SAGA S-QUASAR", image: "/teloboros-saga/menu.webp" },
+  teloboros: { title: "REXONANCE SAGA S-QUASAR", image: "/teloboros-saga/menu.webp?v=20261205" },
   "final-stage": { title: "FINAL STAGE", image: "/final-stage-logo-delivery-640.webp" },
 };
 

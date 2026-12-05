@@ -159,7 +159,7 @@ export function TeloborosSaga() {
             </details>
           </div>
           <div className="tb-call">
-            <img className="tb-call-art" src="/teloboros-saga/bit.webp" width={112} height={112} alt="" loading="lazy" decoding="async" />
+            <img className="tb-call-art" src="/teloboros-saga/bit.webp?v=20261205" width={112} height={112} alt="" loading="lazy" decoding="async" />
             <h3>変身コール</h3>
             <ol lang="en">{TRANSFORMATION_CALL.map(call => <li key={call}>{call}</li>)}</ol>
           </div>
@@ -182,7 +182,7 @@ export function TeloborosSaga() {
       <footer className="tb-footer tb-inner">
         <span className="tb-footer-figure" aria-hidden="true">
           {/* The closing figure is the chosen form too. */}
-          <img className="tb-footer-art" src={form === "ultra" ? "/teloboros-saga/ultra-armor.webp" : "/teloboros-saga/armor.webp"} width={1024} height={1536} alt=""
+          <img className="tb-footer-art" src={form === "ultra" ? "/teloboros-saga/ultra-armor.webp" : "/teloboros-saga/armor.webp?v=20261205"} width={1024} height={1536} alt=""
             loading="lazy" decoding="async" />
         </span>
         <GuardedLink to="/riders/saga" assets={[]} className="tb-dossier-link">

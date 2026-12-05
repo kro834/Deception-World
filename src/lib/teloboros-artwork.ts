@@ -7,9 +7,9 @@ export const TELOBOROS_FORMS = {
   max: {
     label: "マックス",
     name: "仮面ライダーレクソナンスサーガ　エスクエーサー",
-    portrait: base + "max-portrait.webp",
-    srcSet: base + "max-portrait-640.webp 640w, " + base + "max-portrait.webp 1086w",
-    alt: "水色と深紅の装甲に金の縁、肩のそばに星形のビットを浮かべたマックス",
+    portrait: base + "max-portrait.webp?v=20261205",
+    srcSet: base + "max-portrait-640.webp?v=20261205 640w, " + base + "max-portrait.webp?v=20261205 1086w",
+    alt: "白銀の装甲に水色と深紅の光をまとい、腰のドライバーに青紫の渦を宿して両手を開くマックス",
     sprint: "0.00008",
   },
   ultra: {

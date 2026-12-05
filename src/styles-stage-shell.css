@@ -2038,7 +2038,7 @@ html[data-family]
   + .side-panel-group
   > .side-panel-links
   > a[href^="/rexonance-saga-s-quasar"] {
-  --sh-art: url("/teloboros-saga/menu.webp");
+  --sh-art: url("/teloboros-saga/menu.webp?v=20261205");
   --sh-art-pos: 50% 50%;
 }
 

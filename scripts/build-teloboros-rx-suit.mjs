@@ -20,7 +20,7 @@
 //
 // The same wearer as Rexonance (月城悠真): the undersuit is Rexonance's,
 // composited so its soles and reactor socket meet S-Quasar's soles and chest
-// core. The driver (the belt and its star buckle) is cut by its own outline
+// core. The driver (the belt and its galaxy display) is cut by its own outline
 // and is on the body from the first frame (driver-standin.webp).
 import { mkdirSync, readdirSync, rmSync, writeFileSync } from "node:fs";
 import { createRequire } from "node:module";
@@ -55,103 +55,135 @@ const mirror = (poly) => poly.map(([x, y]) => [W - x, y]);
 
 // The face's lights: the visor's eyes under the crest.
 const FACE_GLOW = [
-  [470, 192],
-  [490, 200],
-  [512, 214],
-  [534, 200],
-  [554, 192],
-  [552, 214],
-  [532, 232],
-  [512, 248],
-  [492, 232],
-  [472, 214],
+  [458, 194],
+  [484, 202],
+  [514, 218],
+  [542, 202],
+  [570, 194],
+  [559, 219],
+  [535, 241],
+  [514, 263],
+  [492, 241],
+  [470, 219],
 ];
 // The quasar vortex on the chest (the reactor: the skin's source and the
-// light's origin), the visor, the star buckle, and the joints the scan lights.
+// light's origin), the visor, the driver, and the joints the scan lights.
 const MARKS = {
-  core: [512, 400],
-  visor: [512, 212],
-  belt: [512, 626],
+  core: [519, 377],
+  visor: [514, 218],
+  belt: [513, 585],
   joints: [
-    [512, 400],
-    [356, 340],
-    [668, 340],
-    [262, 640],
-    [762, 640],
-    [380, 1180],
-    [644, 1180],
+    [519, 377],
+    [358, 314],
+    [671, 314],
+    [245, 640],
+    [780, 640],
+    [408, 1130],
+    [616, 1130],
   ],
 };
-const REACTOR_GLOW = circle(512, 400, 62, 20);
+const REACTOR_GLOW = circle(519, 377, 62, 20);
 
 // The regions, claimed in this order (a pixel belongs to the first that holds
 // it); what none holds is a ribbon (left or right of the axis).
 const LEFT_SHOULDER = [
-  [150, 300],
-  [240, 192],
-  [330, 248],
-  [420, 268],
-  [432, 400],
-  [384, 462],
-  [300, 482],
-  [212, 442],
-  [150, 392],
+  [96, 294],
+  [143, 207],
+  [208, 172],
+  [349, 171],
+  [427, 253],
+  [426, 317],
+  [399, 352],
+  [328, 378],
+  [240, 403],
+  [159, 447],
+  [106, 408],
 ];
 const LEFT_ARM = [
-  [196, 462],
-  [332, 452],
-  [344, 560],
-  [338, 772],
-  [322, 842],
-  [212, 842],
-  [194, 764],
-  [200, 560],
+  [245, 422],
+  [276, 389],
+  [369, 360],
+  [382, 416],
+  [357, 480],
+  [337, 544],
+  [299, 638],
+  [301, 710],
+  [268, 763],
+  [201, 760],
+  [198, 701],
+  [204, 626],
+  [202, 547],
 ];
 const LEFT_LEG = [
-  [300, 760],
-  [512, 760],
-  [512, 1000],
-  [478, 1300],
-  [430, 1536],
-  [236, 1536],
-  [276, 1300],
-  [296, 1000],
+  [312, 765],
+  [512, 765],
+  [512, 995],
+  [480, 1288],
+  [435, 1479],
+  [244, 1482],
+  [246, 1422],
+  [310, 1346],
+  [338, 1255],
+  [313, 1160],
+  [310, 1070],
+  [331, 975],
+  [300, 948],
 ];
 const REGIONS = [
   {
     id: "belt",
     group: "waist",
     poly: [
-      [362, 594],
-      [470, 588],
-      [488, 572],
-      [536, 572],
-      [554, 588],
-      [670, 594],
-      [670, 664],
-      [554, 662],
-      [538, 678],
-      [486, 678],
-      [470, 662],
-      [362, 664],
+      [375, 566],
+      [384, 548],
+      [394, 543],
+      [396, 536],
+      [430, 530],
+      [450, 540],
+      [492, 534],
+      [513, 519],
+      [535, 534],
+      [576, 540],
+      [596, 530],
+      [626, 536],
+      [629, 543],
+      [639, 547],
+      [649, 565],
+      [650, 611],
+      [636, 628],
+      [622, 638],
+      [595, 638],
+      [568, 630],
+      [546, 643],
+      [530, 642],
+      [513, 650],
+      [494, 642],
+      [478, 643],
+      [457, 630],
+      [429, 638],
+      [403, 638],
+      [389, 627],
+      [375, 611],
     ],
   },
   {
     id: "helmet",
     group: "helm",
     poly: [
-      [396, 8],
-      [460, 58],
-      [512, 36],
-      [564, 58],
-      [628, 8],
-      [604, 120],
-      [588, 200],
-      [562, 252],
-      [512, 270],
-      [462, 252],
-      [436, 200],
-      [420, 120],
+      [395, 0],
+      [437, 0],
+      [470, 103],
+      [514, 37],
+      [553, 101],
+      [588, 0],
+      [627, 0],
+      [626, 156],
+      [598, 209],
+      [561, 249],
+      [514, 275],
+      [467, 249],
+      [431, 209],
+      [402, 156],
     ],
   },
   {
@@ -159,9 +191,11 @@ const REGIONS = [
     group: "bits",
     poly: [
       [90, 10],
-      [396, 10],
-      [396, 218],
-      [90, 218],
+      [395, 10],
+      [395, 174],
+      [326, 181],
+      [207, 170],
+      [90, 208],
     ],
   },
   {
@@ -171,48 +205,61 @@ const REGIONS = [
       [612, 10],
       [872, 10],
       [940, 108],
-      [940, 376],
-      [802, 376],
-      [798, 232],
-      [758, 176],
-      [700, 170],
-      [690, 262],
-      [640, 264],
-      [612, 214],
+      [932, 242],
+      [881, 264],
+      [842, 335],
+      [822, 290],
+      [815, 249],
+      [845, 207],
+      [878, 179],
+      [845, 105],
+      [721, 121],
+      [680, 196],
+      [618, 244],
+      [609, 164],
     ],
   },
   { id: "shoulder-l", group: "shoulders", poly: LEFT_SHOULDER },
   { id: "shoulder-r", group: "shoulders", poly: mirror(LEFT_SHOULDER) },
+  { id: "arm-l", group: "arms", poly: LEFT_ARM, bands: [640] },
+  { id: "arm-r", group: "arms", poly: mirror(LEFT_ARM), bands: [640] },
   {
     id: "chest",
     group: "chest",
     poly: [
-      [330, 236],
-      [694, 236],
-      [702, 470],
-      [684, 600],
-      [340, 600],
-      [322, 470],
+      [409, 224],
+      [615, 224],
+      [675, 339],
+      [643, 447],
+      [608, 528],
+      [564, 562],
+      [460, 562],
+      [416, 530],
+      [381, 447],
+      [349, 339],
     ],
   },
-  { id: "arm-l", group: "arms", poly: LEFT_ARM, bands: [640] },
-  { id: "arm-r", group: "arms", poly: mirror(LEFT_ARM), bands: [640] },
   {
     id: "waist",
     group: "waist",
     poly: [
-      [334, 598],
-      [690, 598],
-      [692, 764],
-      [560, 792],
-      [542, 990],
-      [482, 990],
-      [464, 792],
-      [332, 764],
+      [373, 595],
+      [651, 595],
+      [696, 696],
+      [718, 771],
+      [696, 856],
+      [665, 807],
+      [551, 765],
+      [513, 774],
+      [473, 765],
+      [359, 807],
+      [328, 856],
+      [306, 771],
+      [328, 696],
     ],
   },
-  { id: "leg-l", group: "legs", poly: LEFT_LEG, bands: [1010, 1290] },
-  { id: "leg-r", group: "legs", poly: mirror(LEFT_LEG), bands: [1010, 1290] },
+  { id: "leg-l", group: "legs", poly: LEFT_LEG, bands: [986, 1270] },
+  { id: "leg-r", group: "legs", poly: mirror(LEFT_LEG), bands: [986, 1270] },
 ];
 const DRIVER = ["belt"];
 const ORNAMENT_GROUPS = ["tail", "ribbon", "bits"];
@@ -463,11 +510,11 @@ const ts = `// Generated by scripts/build-teloboros-rx-suit.mjs from
 export const TELOBOROS_RX_SIZE = { width: ${FIG_W}, height: ${FIG_H} } as const;
 
 /** The finished マックス (the scene's art). */
-export const TELOBOROS_RX_FIGURE = "${FIGURE}";
+export const TELOBOROS_RX_FIGURE = "${FIGURE}?v=20261205";
 /** Rexonance's bare bodysuit (the same wearer), in this frame. */
-export const TELOBOROS_RX_UNDERSUIT = "${UNDERSUIT}";
+export const TELOBOROS_RX_UNDERSUIT = "${UNDERSUIT}?v=20261205";
 /** The driver whole, its lights separated: worn from the first frame. */
-export const TELOBOROS_RX_DRIVER_STANDIN = "${DRIVER_STANDIN}";
+export const TELOBOROS_RX_DRIVER_STANDIN = "${DRIVER_STANDIN}?v=20261205";
 /** The chain's form after マックス, in the same frame, pixel for pixel over it. */
 export const TELOBOROS_RX_FORMS = {
   ultra: "${ULTRA}",
@@ -513,7 +560,7 @@ export type TeloborosRxPiece = {
 /** The nanite micro-tile, in delivery px (${tileCount} tiles in all). */
 export const TELOBOROS_RX_TILE = ${TILE};
 /** The plates' atlas (art only). */
-export const TELOBOROS_RX_ATLAS = ${JSON.stringify({ src: ATLAS, width: ATLAS_W, height: ATLAS_H })} as const;
+export const TELOBOROS_RX_ATLAS = ${JSON.stringify({ src: `${ATLAS}?v=20261205`, width: ATLAS_W, height: ATLAS_H })} as const;
 /** The plates; they tile the figure exactly. */
 export const TELOBOROS_RX_PIECES: readonly TeloborosRxPiece[] = [
 ${pieces.map((piece) => `  ${JSON.stringify(piece)},`).join("\n")}
@@ -528,6 +575,7 @@ export const TELOBOROS_RX_MARKS = {
   core: ${point(MARKS.core)},
   visor: ${point(MARKS.visor)},
   belt: ${point(MARKS.belt)},
+  soles: ${fy(figureSole)},
   joints: [${MARKS.joints.map(point).join(", ")}],
 } as const;
 

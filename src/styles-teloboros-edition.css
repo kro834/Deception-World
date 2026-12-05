@@ -1285,7 +1285,7 @@ body:has(.tb-portrait-armor[data-ready], .tb-assembly__stage[data-armor-morph]) 
   top: calc(var(--s) * var(--u) / -2);
   width: calc(var(--s) * var(--u));
   height: calc(var(--s) * var(--u));
-  background: url("/teloboros-saga/bit.webp") center / contain no-repeat;
+  background: url("/teloboros-saga/bit.webp?v=20261205") center / contain no-repeat;
   transform: rotate(14deg);
 }
 .tb-page.tb-page .tb-quasar[data-layer="front"] .tb-quasar__orbit:not([data-near]) .tb-quasar__bit { opacity: 0; }
@@ -1657,7 +1657,7 @@ body:has(.tb-portrait-armor[data-ready], .tb-assembly__stage[data-armor-morph]) 
   height: 30px;
   margin: -15px 0 0 -15px;
   border: 0;
-  background: url("/teloboros-saga/bit.webp") center / contain no-repeat;
+  background: url("/teloboros-saga/bit.webp?v=20261205") center / contain no-repeat;
   box-shadow: none;
   transform: none;
 }
@@ -1714,7 +1714,7 @@ body:has(.tb-portrait-armor[data-ready], .tb-assembly__stage[data-armor-morph]) 
   height: 26px;
   margin: -13px 0 0 -13px;
   background:
-    url("/teloboros-saga/bit.webp") center / 78% no-repeat,
+    url("/teloboros-saga/bit.webp?v=20261205") center / 78% no-repeat,
     radial-gradient(circle, #0c1830 0 66%, transparent 68%);
   box-shadow: 0 0 0 1.5px #2a79a8, 0 0 0 5px rgb(111 207 242 / 24%);
 }
@@ -2044,7 +2044,7 @@ body:has(.tb-portrait-armor[data-ready], .tb-assembly__stage[data-armor-morph]) 
   width: clamp(18px, 6cqi, 30px);
   height: clamp(18px, 6cqi, 30px);
   margin: calc(clamp(18px, 6cqi, 30px) / -2);
-  background: url("/teloboros-saga/bit.webp") center / contain no-repeat;
+  background: url("/teloboros-saga/bit.webp?v=20261205") center / contain no-repeat;
 }
 .tb-page.tb-page .tb-forms__arm + .tb-forms__arm i { left: calc(50cqi + clamp(16px, 2.6vw, 34px)); }
 @keyframes tb-forms-lap { from { transform: rotate(var(--tb-at)); } to { transform: rotate(calc(var(--tb-at) + 360deg)); } }
@@ -2173,7 +2173,7 @@ body:has(.tb-portrait-armor[data-ready], .tb-assembly__stage[data-armor-morph]) 
   height: 26px;
   margin: 0 -6.5px;
   border: 0;
-  background: url("/teloboros-saga/bit.webp") center / contain no-repeat;
+  background: url("/teloboros-saga/bit.webp?v=20261205") center / contain no-repeat;
 }
 .tb-page.tb-page .tb-forms__compare summary::after {
   width: 8px;

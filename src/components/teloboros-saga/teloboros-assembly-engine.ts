@@ -26,7 +26,7 @@ export const ASSEMBLY_PHASES = [
 export const ASSEMBLY_FORMS = {
   max: {
     label: "マックス",
-    src: "/teloboros-saga/armor.webp",
+    src: "/teloboros-saga/armor.webp?v=20261205",
   },
   ultra: {
     label: "ウルトラ",

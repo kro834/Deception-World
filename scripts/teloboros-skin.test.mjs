@@ -38,7 +38,7 @@ test("the skin is a copy with its source named, and imports nothing of Rexonance
 });
 
 test("the field is S-Quasar's own bake: a third of its figure, every plate reached", () => {
-  assert.equal(TELOBOROS_SKIN_FIELD, "/teloboros-skin-20261204/field.png");
+  assert.equal(TELOBOROS_SKIN_FIELD, "/teloboros-skin-20261204/field.png?v=20261205");
   assert.deepEqual(SKIN_FIELD_SIZE, { width: Math.round(TELOBOROS_RX_SIZE.width / 3), height: Math.round(TELOBOROS_RX_SIZE.height / 3) });
   const out = execFileSync(process.execPath, ["scripts/build-teloboros-skin.mjs", "--check"], {
     cwd: new URL("..", import.meta.url),
