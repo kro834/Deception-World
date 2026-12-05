@@ -573,7 +573,7 @@ export type NaniteSkinLayer = {
   };
   /** The time each field pixel is reached (NaN off the armour), row-major
    * on the `width` × `height` grid. */
-  readonly field: { readonly width: number; readonly height: number; readonly time: Float32Array };
+  readonly field: { readonly width: number; readonly height: number; readonly time: Float32Array; readonly region?: Uint8Array };
 };
 
 const lowerBound = (values: Float32Array, count: number, value: number) => {
@@ -1939,7 +1939,7 @@ export function* prepareNaniteSkin(
       return governor.level;
     },
     stats,
-    field: { width: gw, height: gh, time },
+    field: { width: gw, height: gh, time, region },
     release() {
       heldLive = false;
       owner = null;

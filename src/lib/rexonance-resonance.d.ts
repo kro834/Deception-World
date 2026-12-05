@@ -238,6 +238,8 @@ export interface RexonanceAssemblyAccents {
  * the progress; the context is in figure px, `vs` device px per figure px,
  * `ratio` device px per CSS px. */
 export interface RexonanceAssemblyGenerationLayer {
+  /** A locally fitted wearer beneath this generation at the same playhead. */
+  undersuitAt?(progress: number): CanvasImageSource;
   /** The armour at `progress`: called each frame until the seal is whole. */
   draw(
     context: CanvasRenderingContext2D,
@@ -331,6 +333,8 @@ export interface RexonanceAssemblyGeneration {
     visor: readonly [number, number];
     coarse: boolean;
     reactorGlow?: readonly (readonly [number, number])[];
+    undersuit: CanvasImageSource;
+    atlas?: CanvasImageSource | null;
     /** The figure with its lights held back. */
     unlit: CanvasImageSource;
     /** The gold atlas (each plate's raw gunmetal channel), if any. */

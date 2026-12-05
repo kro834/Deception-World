@@ -2857,6 +2857,8 @@ export function mountRexonanceAssembly(runway, config, environment = window) {
               coarse: coarse.matches,
               reactorGlow: config.reactorGlow,
               unlit: nextLights?.unlit || images.figure,
+              undersuit: images.undersuit,
+              atlas: images.atlas,
               gold: images.gold,
               forms: formChain ? ["standard", ...formChain] : [],
             }),
@@ -3124,6 +3126,8 @@ export function mountRexonanceAssembly(runway, config, environment = window) {
               coarse: coarse.matches,
               reactorGlow: config.reactorGlow,
               unlit: nextLights?.unlit || images.figure,
+              undersuit: images.undersuit,
+              atlas: images.atlas,
               gold: images.gold,
               forms: formChain ? ["standard", ...formChain] : [],
               overlay: true,
@@ -3682,12 +3686,13 @@ export function mountRexonanceAssembly(runway, config, environment = window) {
     const scan = span(progress, B.scan);
     if (seal < 1) {
       const fade = 1 - seal;
+      const wearer = wire?.undersuitAt?.(progress) ?? undersuit;
       context.globalAlpha = 0.24 * fade;
-      context.drawImage(undersuit, 0, 0, W, H);
+      context.drawImage(wearer, 0, 0, W, H);
       const scanned = H * scan;
       if (scanned > 1) {
         context.globalAlpha = 0.76 * fade;
-        context.drawImage(undersuit, 0, 0, W, scanned, 0, 0, W, scanned);
+        context.drawImage(wearer, 0, 0, W, scanned, 0, 0, W, scanned);
       }
       if (scan > 0 && scan < 1) {
         context.globalAlpha = 0.85;

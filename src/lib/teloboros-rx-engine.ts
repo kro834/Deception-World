@@ -24,6 +24,7 @@ import {
   type RexonanceAssemblyConfig,
 } from "./rexonance-resonance.js";
 import { createNaniteSkinGeneration, type NaniteSkinStyle } from "./nanite-skin.ts";
+import { prepareTeloborosEntryUndersuit } from "./teloboros-entry-undersuit.ts";
 import { createUltraFormStars } from "./teloboros-ultra-stars.ts";
 import {
   TELOBOROS_RX_ATLAS,
@@ -109,6 +110,34 @@ export const teloborosSkinGeneration = Object.freeze({
   },
 });
 
+export const teloborosEntrySkinGeneration = Object.freeze({
+  overlay: false as const,
+  *prepare(input: Parameters<NonNullable<RexonanceAssemblyConfig["generation"]>["prepare"]>[0]) {
+    const layer = yield* teloborosSkinGeneration.prepare(input);
+    if (!layer) return null;
+    // Closing a route while the mask is preparing also releases the already
+    // completed skin, which the shared engine has not taken ownership of yet.
+    let transferred = false;
+    try {
+      const wearer = yield* prepareTeloborosEntryUndersuit(
+        input.document, input.undersuit, input.unlit, input.size, layer.field, input.atlas,
+      );
+      const release = layer.release;
+      const fitted = Object.assign(layer, {
+        undersuitAt: wearer.undersuitAt,
+        release() {
+          wearer.release();
+          release();
+        },
+      });
+      transferred = true;
+      return fitted;
+    } finally {
+      if (!transferred) layer.release();
+    }
+  },
+});
+
 export function teloborosAssemblyConfig(): RexonanceAssemblyConfig {
   return {
     figure: TELOBOROS_RX_FIGURE,
@@ -170,7 +199,7 @@ export function mountTeloborosRxEngine(
       directProgress: true,
       // Under the route cover the entry prepares in back-to-back tasks; the
       // page's section prepares in bounded idle slices before the scroll.
-      ...(options.entry ? { eager: true } : { prewarm: true }),
+      ...(options.entry ? { eager: true, generation: teloborosEntrySkinGeneration } : { prewarm: true }),
     },
     environment,
   );
