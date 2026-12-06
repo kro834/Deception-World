@@ -1062,8 +1062,24 @@ main.exhibition-room-curated {
       0 16px 38px -14px rgba(0, 0, 0, 0.84);
   }
 
-  .exhibition-shelf-work:hover,
   .exhibition-shelf-work:focus-within {
+    border-color: rgba(240, 207, 134, 0.5);
+    box-shadow:
+      inset 0 1px 0 rgba(240, 207, 134, 0.6),
+      inset 0 0 0 1px rgba(240, 207, 134, 0.22),
+      0 20px 44px -14px rgba(0, 0, 0, 0.9),
+      0 0 22px rgba(240, 207, 134, 0.15);
+  }
+
+  .exhibition-room-curated .exhibition-shelf-pagination button:focus-visible,
+  .exhibition-room-adjacent button:focus-visible {
+    outline: 2px solid var(--ring-gold, #f0cf86);
+    outline-offset: 2px;
+  }
+}
+
+@media (hover: hover) and (pointer: fine) and (forced-colors: none) {
+  .exhibition-shelf-work:hover {
     border-color: rgba(240, 207, 134, 0.5);
     box-shadow:
       inset 0 1px 0 rgba(240, 207, 134, 0.6),
@@ -1079,12 +1095,6 @@ main.exhibition-room-curated {
       inset 0 1px 0 rgba(240, 207, 134, 0.64),
       0 12px 28px -8px rgba(0, 0, 0, 0.86),
       0 0 18px rgba(240, 207, 134, 0.2);
-  }
-
-  .exhibition-room-curated .exhibition-shelf-pagination button:focus-visible,
-  .exhibition-room-adjacent button:focus-visible {
-    outline: 2px solid var(--ring-gold, #f0cf86);
-    outline-offset: 2px;
   }
 }
 
@@ -1379,10 +1389,18 @@ main.exhibition-room-curated .exhibition-shelf-image {
     translate: 0 -2px;
   }
 }
+html[data-world-effects="economy"] main.exhibition-room-curated :is(.exhibition-room-view, .exhibition-room-work-heading, .exhibition-room-caption, .exhibition-shelf-filters, .exhibition-shelf-work, .exhibition-shelf-caption-num, .exhibition-room-adjacent button) {
+  background-color: #080c15;
+  background-image: none;
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+}
 @media (prefers-reduced-transparency: reduce), (prefers-contrast: more) {
-  main.exhibition-room-curated :is(.exhibition-room-view, .exhibition-room-work-heading, .exhibition-room-caption, .exhibition-shelf-filters) {
+  main.exhibition-room-curated :is(.exhibition-room-view, .exhibition-room-work-heading, .exhibition-room-caption, .exhibition-shelf-filters, .exhibition-shelf-work, .exhibition-shelf-caption-num, .exhibition-room-adjacent button) {
     background-color: #060911;
     background-image: none;
+    backdrop-filter: none;
+    -webkit-backdrop-filter: none;
     border-color: #f4dba6;
   }
 }

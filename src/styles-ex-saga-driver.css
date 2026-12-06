@@ -25,7 +25,7 @@
 
   --exd-ink-primary: #f3f3f6;
   --exd-ink-body: #a4a6b0;
-  --exd-ink-muted: #6c6e79;
+  --exd-ink-muted: #8a8e9c;
   --exd-ink-inverse: #07070a;
 
   --exd-bar-primary: #eef0f6;
@@ -104,7 +104,7 @@
   width: 100%;
   background-color: rgb(4 4 6 / 92%);
   border-bottom: 1px solid var(--exd-hairline);
-  padding: 14px var(--exd-gutter);
+  padding: 10px var(--exd-gutter);
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -118,7 +118,7 @@
   gap: 12px;
   text-decoration: none;
   color: var(--exd-ink-primary);
-  min-height: 36px;
+  min-height: 44px;
 }
 
 .exd-brand-word {
@@ -151,12 +151,15 @@
 }
 
 .exd-nav-link {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
   color: var(--exd-ink-muted);
   text-decoration: none;
   font-size: 13px;
   font-weight: 400;
   letter-spacing: 0.01em;
-  padding: 4px 2px;
+  padding: 6px 4px;
 }
 
 .exd-topbar-right {
@@ -166,17 +169,21 @@
 }
 
 .exd-quiet-link {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
   white-space: nowrap;
   color: var(--exd-ink-muted);
   text-decoration: none;
   font-family: var(--exd-font-mono);
   font-size: 12px;
   letter-spacing: 0.04em;
-  padding: 6px 12px;
+  padding: 8px 14px;
   border: 1px solid var(--exd-hairline);
   border-radius: 9999px;
 }
 
+.exd-page :is(a, button, summary, input):focus-visible,
 .exd-brand-link:focus-visible,
 .exd-nav-link:focus-visible,
 .exd-quiet-link:focus-visible,
@@ -190,7 +197,7 @@
 .exd-row-link:focus-visible,
 .exd-trace-summary:focus-visible,
 .exd-footer-links a:focus-visible {
-  outline: 1px solid var(--exd-ink-primary);
+  outline: 2px solid #fff0b5;
   outline-offset: 3px;
 }
 
@@ -318,7 +325,7 @@
   align-items: center;
   justify-content: center;
   gap: 8px;
-  min-height: 40px;
+  min-height: 44px;
   padding: 9px 22px;
   border-radius: 9999px;
   font-family: var(--exd-font-sans);
@@ -818,6 +825,7 @@
   background: transparent;
   color: var(--exd-ink-muted);
   text-align: left;
+  min-height: 44px;
   padding: 8px 12px;
   border-radius: 8px;
   font-size: 13px;
@@ -997,6 +1005,7 @@
 
 .exd-trace-summary {
   list-style: none;
+  min-height: 48px;
   padding: 14px 18px;
   display: flex;
   align-items: center;
@@ -1470,8 +1479,9 @@
 .exd-row-link {
   display: inline-flex;
   align-items: center;
+  min-height: 44px;
   gap: 6px;
-  padding: 7px 14px;
+  padding: 8px 16px;
   border-radius: 9999px;
   border: 1px solid var(--exd-hairline);
   color: var(--exd-ink-primary);
@@ -1774,10 +1784,14 @@
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 20px;
+  gap: 8px 20px;
 }
 
 .exd-footer-links a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  padding-block: 6px;
   color: var(--exd-ink-body);
   text-decoration: none;
   font-size: 13px;
@@ -1985,16 +1999,56 @@
 }
 
 /* ==========================================================================
-   12. Forced Colors / High Contrast Accessibility
+   12. Economy, Reduced Transparency & Forced Colors Accessibility
    ========================================================================== */
 
+html[data-world-effects="economy"] .exd-topbar {
+  background-color: #040406;
+}
+
+html[data-world-effects="economy"] .exd-pin,
+html[data-world-effects="economy"] .exd-split-knob,
+html[data-world-effects="economy"] .exd-split-label {
+  background-color: #08090d;
+}
+
+@media (prefers-reduced-transparency: reduce), (prefers-contrast: more) {
+  .exd-page {
+    --exd-bg-pill: #13151d;
+    --exd-bg-pill-strong: #1c1f2b;
+    --exd-hairline: rgb(255 255 255 / 22%);
+    --exd-hairline-strong: rgb(255 255 255 / 38%);
+    --exd-ink-muted: #a6aab8;
+  }
+
+  .exd-topbar {
+    background-color: #040406;
+  }
+
+  .exd-pin,
+  .exd-split-knob,
+  .exd-split-label {
+    background-color: #08090d;
+  }
+}
+
 @media (forced-colors: active) {
+  .exd-stage::before,
+  .exd-eval-stage::before {
+    display: none;
+  }
+
+  .exd-topbar,
   .exd-stage,
   .exd-eval-stage,
   .exd-effort-module,
   .exd-leakage-card,
   .exd-trace,
   .exd-btn,
+  .exd-quiet-link,
+  .exd-row-link,
+  .exd-tool-btn,
+  .exd-mini-pill,
   .exd-pill[aria-selected="true"],
   .exd-effort-pill[aria-pressed="true"],
   .exd-pin {
@@ -2006,6 +2060,9 @@
 
   .exd-pill[aria-selected="true"],
   .exd-effort-pill[aria-pressed="true"],
+  .exd-tool-btn[aria-pressed="true"],
+  .exd-mini-pill[aria-pressed="true"],
+  .exd-annotation-tab[aria-pressed="true"],
   .exd-btn-primary,
   .exd-pin[aria-pressed="true"] {
     background-color: Highlight;

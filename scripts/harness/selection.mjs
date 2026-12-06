@@ -9,37 +9,40 @@ const extraTest = "src/components/saga-cinema/saga-cinema-data.test.mjs";
 // Route names, source names and test names use the same stems in most of the
 // repository. Anchoring them to a stem boundary avoids matching asset IDs.
 const areaStems = {
-  opening: /^(?:a-opening|cinematic|opening|pwa|grok-pwa|favicon|app-icon|logo-title)(?:[./-]|$)/,
+  opening:
+    /^(?:a-opening|cinematic|opening|command-deck|home-directory|ring-home|pwa|grok-pwa|favicon|app-icon|logo-title)(?:[./-]|$)/,
   navigation:
-    /^(?:b-routing|load-gate|loading-gate|load-error|route|router|side-menu|menu|compact-menu|local-nav|shared-navigation|stable-fragment|phone-landscape-menu|ipad-menu|transition|tap-through|device-shell|viewport)(?:[./-]|$)/,
+    /^(?:b-routing|load-gate|loading-gate|load-error|route|router|side-menu|menu|compact-menu|local-nav|shared-navigation|stable-fragment|phone-landscape-menu|ipad-menu|transition|tap-through|device-shell|viewport|download|login|account-login|account|staff-registration|command-support)(?:[./-]|$)/,
   world:
-    /^(?:c-world|e2-world|stage-world|tablet-world|world|rising|mirage|pickup|re-dive|quote-transcript|episode)(?:[./-]|$)/,
+    /^(?:c-world|e2-world|stage-world|tablet-world|world|world_\.ep|ring-world|rising|mirage|pickup|re-dive|quote-transcript|episode|turn-card|cast-side|cast-turn|build-cast-side|helpers\/cast-side|word-portal|build-word-portal|portal)(?:[./-]|$)/,
   dossiers:
-    /^(?:d-dossiers|e1-dossiers|dossier|stage-dossier|tablet-dossier|character|characters|civilian|manager|managers|rider|riders|dante|ciel|varg|lejas|yoake-mamori)(?:[./-]|$)/,
+    /^(?:d-dossiers|e1-dossiers|dossier|stage-dossier|tablet-dossier|ring-dossier|command-directory|sovereign-file|character|characters|civilian|manager|managers|rider|riders|dante|ciel|varg|lejas|yoake-mamori|turn-card|cast-side|build-cast-side|helpers\/cast-side|word-portal|build-word-portal|portal)(?:[./-]|$)/,
   archive:
-    /^(?:archive|form-archive|iframe|saga-form-archive|realm-form-archive|restore-archive|iphone-archive)(?:[./-]|$)/,
-  gallery: /^(?:gallery|tablet-gallery|artwork-stage|artwork-dialog)(?:[./-]|$)/,
-  exhibition: /^(?:exhibition|gallery-tour|gallery-tours|quote-exhibition)(?:[./-]|$)/,
-  dream: /^(?:dream|stage-dream)(?:[./-]|$)/,
+    /^(?:archive|form-archive|ring-archive|command-archive|iframe|saga-form-archive|realm-form-archive|restore-archive|iphone-archive)(?:[./-]|$)/,
+  gallery:
+    /^(?:gallery|tablet-gallery|ring-gallery|command-gallery|artwork-stage|artwork-dialog)(?:[./-]|$)/,
+  exhibition: /^(?:exhibition|gallery-tour|gallery-tours|quote-exhibition|command-support)(?:[./-]|$)/,
+  dream: /^(?:dream|stage-dream|ring-dream)(?:[./-]|$)/,
   rexonance:
-    /^(?:rexonance|warm-rexonance|rider-rexonance|stage-rexonance|heap-retainers|rx14|rx17)(?:[./-]|$)/,
+    /^(?:rexonance|warm-rexonance|rider-rexonance|stage-rexonance|ring-special|capture-movie|assembly-movie|heap-retainers|rx14|rx17)(?:[./-]|$)/,
   "far-from": /^(?:far-from|saga-far-from)(?:[./-]|$)/,
-  illusionculum: /^(?:illusionculum|saga-illusionculum)(?:[./-]|$)/,
-  "meta-unitas": /^(?:meta-unitas|saga-meta-unitas)(?:[./-]|$)/,
+  illusionculum: /^(?:illusionculum|saga-illusionculum|command-special)(?:[./-]|$)/,
+  "meta-unitas": /^(?:meta-unitas|saga-meta-unitas|command-special)(?:[./-]|$)/,
   teloboros: /^(?:teloboros|build-teloboros)(?:[./-]|$)/,
   extreme: /^(?:extreme|stage-extreme|saga-extreme|p14-calibration)(?:[./-]|$)/,
   "final-stage": /^(?:final-stage|stage-final-stage|royal-exhibit)(?:[./-]|$)/,
   "saga-cinema": /^saga-cinema(?:[./-]|$)/,
   search: /^(?:search|quick-search)(?:[./-]|$)/,
-  library: /^(?:library|inquiry|record|stage-library)(?:[./-]|$)/,
-  zeus: /^(?:zeus|manager-zeus)(?:[./-]|$)/,
+  library: /^(?:library|inquiry|record|stage-library|ring-library|command-records)(?:[./-]|$)/,
+  zeus: /^(?:zeus|manager-zeus|sovereign-file)(?:[./-]|$)/,
+  discussion: /^(?:discussion|archive-discussion|build-discussion|poster-discussion)(?:[./-]|$)/,
   forms:
     /^(?:form-signature|form-pickup|form-slider|over-zeztz|kemonohen|explom|transformation-lab|ex-saga-driver)(?:[./-]|$)/,
   shared:
-    /^(?:chunk-retry|asset-loader|auto-sized-image|viewport|rendering-profile|device-profile|liquid|glass|frosted-controls|future-interface|button-style|content-protection|press-feedback|visual-paint|scroll-playhead|startup|site-fonts|site-page-registry|font-subsets|preview-host-bridge|route-css-delivery)(?:[./-]|$)/,
+    /^(?:chunk-retry|asset-loader|auto-sized-image|viewport|rendering-profile|device-profile|liquid|glass|frosted-controls|future-interface|button-style|content-protection|press-feedback|dynamic-gui|fx-motion|chrome-unify|command-chrome|ring|visual-paint|scroll-playhead|startup|measure-startup|site-fonts|site-page-registry|font-subsets|preview-host-bridge|route-css-delivery)(?:[./-]|$)/,
   delivery:
     /^(?:build-release-identity|vercel|delivery-verify|public-deployment|previous-production-main|switch-vercel-production|destructive-migration|preview-production|production-release|embedded-archives|assemble-source|fetch-source|fetch-public-assets|sync-source-parts|source-parts-parity|migrate)(?:[./-]|$)/,
-  harness: /^(?:harness|web-harness|t3-harness|t3-worktree)(?:[./-]|$)/,
+  harness: /^(?:harness|web-harness|t3-harness|t3-worktree|site-health)(?:[./-]|$)/,
 };
 
 const sharedPaths =
@@ -81,7 +84,8 @@ const browserSuites = [
   },
   {
     id: "episode-reading",
-    match: /^src\/(?:components\/world\/episode-pages?(?:-data)?\.tsx?|styles-episode-page\.css)$/,
+    match:
+      /^src\/(?:routes\/world_\.ep\.\$no\.tsx|components\/world\/episode-pages?(?:-data)?\.tsx?|styles-episode-page\.css)$/,
     browsers: ["chrome", "webkit"],
   },
   {
@@ -211,7 +215,7 @@ const browserSuites = [
   },
   {
     id: "site-health",
-    areas: ["far-from", "server"],
+    areas: ["far-from", "server", "discussion"],
     timeoutMs: 600_000,
   },
 ];

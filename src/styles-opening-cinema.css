@@ -1294,14 +1294,6 @@ html[data-world-effects="economy"] .cine-stage.is-playing .cine-holo-floor {
   html:not([data-world-effects="economy"]) .cine-stage.is-playing .cine-holo-front {
     animation: op-w12-holo-glide-front 2050ms cubic-bezier(0.16, 1, 0.3, 1) 240ms backwards;
   }
-
-  html:not([data-world-effects="economy"]) .cine-stage.is-complete .cine-letterbox.top {
-    animation: op-w12-letterbox-top-rest 680ms cubic-bezier(0.22, 1, 0.36, 1) backwards;
-  }
-
-  html:not([data-world-effects="economy"]) .cine-stage.is-complete .cine-letterbox.bottom {
-    animation: op-w12-letterbox-bottom-rest 680ms cubic-bezier(0.22, 1, 0.36, 1) backwards;
-  }
 }
 
 @keyframes op-w12-depth-plane-back {
@@ -1356,27 +1348,6 @@ html[data-world-effects="economy"] .cine-stage.is-playing .cine-holo-floor {
   }
 }
 
-@keyframes op-w12-letterbox-top-rest {
-  0% {
-    translate: 0 -4px;
-    opacity: 0.86;
-  }
-  100% {
-    translate: 0 0;
-    opacity: 1;
-  }
-}
-
-@keyframes op-w12-letterbox-bottom-rest {
-  0% {
-    translate: 0 4px;
-    opacity: 0.86;
-  }
-  100% {
-    translate: 0 0;
-    opacity: 1;
-  }
-}
 /* The projection fades into the upper and lower bars. */
 @media (forced-colors: none) {
   .cine-stage .cine-letterbox.top {
@@ -1388,40 +1359,9 @@ html[data-world-effects="economy"] .cine-stage.is-playing .cine-holo-floor {
   }
 }
 
-@media (prefers-reduced-motion: no-preference) {
-  html:not([data-world-effects="economy"]) .cine-stage.is-complete .cine-cinema-back {
-    animation: op-w13-cinema-back-poise 920ms cubic-bezier(0.22, 1, 0.36, 1) backwards;
-  }
-
-  html:not([data-world-effects="economy"]) .cine-stage.is-complete .cine-cinema-front {
-    animation: op-w13-cinema-front-poise 860ms cubic-bezier(0.16, 1, 0.3, 1) 60ms backwards;
-  }
-}
-
-@keyframes op-w13-cinema-back-poise {
-  0% {
-    opacity: 0.72;
-    scale: 1.016;
-  }
-  100% {
-    opacity: 1;
-    scale: 1;
-  }
-}
-
-@keyframes op-w13-cinema-front-poise {
-  0% {
-    opacity: 0.76;
-    translate: 0 4px;
-  }
-  100% {
-    opacity: 1;
-    translate: 0 0;
-  }
-}
-
 /* ==========================================================================
    Wave-16: Opening Anamorphic Proscenium — Shutters, Rails & Control Plates
+   (Held still on .is-complete so settled layers never re-fade opacity.)
    ========================================================================== */
 @media (forced-colors: none) {
   .cine-stage .cine-letterbox.top {
@@ -1464,12 +1404,6 @@ html[data-world-effects="economy"] .cine-stage.is-playing .cine-holo-floor {
   html:not([data-world-effects="economy"]) .cine-stage.is-playing .cine-letterbox.bottom {
     animation: op-w16-proscenium-bottom 1180ms cubic-bezier(0.16, 1, 0.3, 1) backwards;
   }
-  html:not([data-world-effects="economy"]) .cine-stage.is-complete .cine-rails {
-    animation: op-w16-rails-proscenium 840ms cubic-bezier(0.22, 1, 0.36, 1) 40ms backwards;
-  }
-  html:not([data-world-effects="economy"]) .cine-stage.is-complete .cine-holo-back {
-    animation: op-w16-holo-proscenium 960ms cubic-bezier(0.22, 1, 0.36, 1) backwards;
-  }
 }
 @keyframes op-w16-proscenium-top {
   0% { opacity: 0.72; transform: translate3d(0, -14px, 0); }
@@ -1478,14 +1412,6 @@ html[data-world-effects="economy"] .cine-stage.is-playing .cine-holo-floor {
 @keyframes op-w16-proscenium-bottom {
   0% { opacity: 0.72; transform: translate3d(0, 14px, 0); }
   100% { opacity: 1; transform: translate3d(0, 0, 0); }
-}
-@keyframes op-w16-rails-proscenium {
-  0% { opacity: 0.25; transform: scaleX(1.03); }
-  100% { opacity: 0.55; transform: scaleX(1); }
-}
-@keyframes op-w16-holo-proscenium {
-  0% { opacity: 0.78; transform: translate3d(0, 6px, 0) scale(1.012); }
-  100% { opacity: 1; transform: translate3d(0, 0, 0) scale(1); }
 }
 @media (forced-colors: active) {
   .cine-stage .cine-letterbox.top,

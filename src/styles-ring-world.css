@@ -107,17 +107,15 @@ html[data-family="world"] body .rider-console .rider-tabs > button > i {
     main.site-shell
     > #riders
     > .rider-console {
-    border-color: rgb(186 218 242 / 0.36);
-    border-top: 2px solid rgb(240 207 134 / 0.82);
+    border-color: rgb(226 236 248 / 0.18);
+    border-top: 2px solid rgb(232 211 163 / 0.76);
     background:
-      radial-gradient(ellipse 64% 46% at 14% 0%, rgb(122 232 255 / 0.14), transparent 68%),
-      radial-gradient(ellipse 56% 42% at 90% 100%, rgb(255 95 200 / 0.14), transparent 70%),
-      linear-gradient(156deg, #121c2a 0%, #09101a 56%, #050910 100%);
+      radial-gradient(ellipse 64% 46% at 14% 0%, rgb(122 232 255 / 0.1), transparent 68%),
+      radial-gradient(ellipse 56% 42% at 90% 100%, rgb(232 211 163 / 0.08), transparent 70%),
+      linear-gradient(156deg, #101926 0%, #080e18 56%, #040810 100%);
     box-shadow:
-      inset 0 1px 0 rgb(255 255 255 / 0.32),
-      inset 0 0 0 1px rgb(168 214 236 / 0.14),
-      0 38px 80px -24px rgb(0 0 0 / 0.92),
-      0 0 46px -18px rgb(122 232 255 / 0.22);
+      inset 0 1px 0 rgb(255 255 255 / 0.24),
+      0 36px 76px -26px rgb(0 0 0 / 0.92);
   }
 
   html[data-family="world"]:not([data-button-style="liquid"]):not(#r):not(#r):not(#r):not(#r):not(
@@ -2325,43 +2323,92 @@ html[data-family="world"]:not(#r):not(#r):not(#r):not(#r):not(#r)
   }
 }
 
-/* Wave-12: World Poster Arrival Reveal & Hub Card Cadence */
-@media (prefers-reduced-motion: no-preference) {
-  html[data-family="world"]:not([data-world-effects="economy"]):not([data-loading])
-    body
-    #top.world-artwork-hero
-    .world-poster-media {
-    animation: w12-world-poster-arrive 780ms cubic-bezier(0.22, 1, 0.36, 1) backwards;
+/* ==========================================================================
+   Astra Obsidian Monograph: World Hub, Horological Dial & Focused Bullion/Ice Rim
+   (World Annex remains strictly still; arrival gated on data-mirage-quiet)
+   ========================================================================== */
+@media (forced-colors: none) {
+  html[data-family="world"] body #top.world-artwork-hero .world-poster-media {
+    position: relative;
+    border: 1px solid rgb(226 236 248 / 0.2);
+    background:
+      radial-gradient(
+        ellipse 84% 62% at 50% 16%,
+        rgb(154 220 245 / 0.12) 0%,
+        rgb(11 18 32 / 0.88) 68%,
+        rgb(3 6 12 / 0.98) 100%
+      );
+    box-shadow:
+      inset 0 1px 0 rgb(255 255 255 / 0.26),
+      inset 0 -1px 0 rgb(2 6 18 / 0.9),
+      0 20px 40px -12px rgb(2 6 18 / 0.92);
   }
 
-  html[data-family="world"]:not([data-world-effects="economy"]):not([data-loading])
+  html[data-family="world"]:not(#r)
     body
-    .world-hub-card {
-    animation: w12-world-card-arrive 680ms cubic-bezier(0.16, 1, 0.3, 1) 110ms backwards;
-    transition:
-      translate 250ms cubic-bezier(0.22, 1, 0.36, 1),
-      box-shadow 260ms cubic-bezier(0.22, 1, 0.36, 1),
-      border-color 220ms ease;
+    main.site-shell
+    :is(.world-exploration-card, .world-hub-card, .episode-card-surface, .wa-person),
+  html[data-family="world"]:not(#r) body .episode-pickup-item {
+    position: relative;
+    border: 1px solid rgb(226 236 248 / 0.16);
+    background:
+      linear-gradient(180deg, rgb(255 255 255 / 0.045) 0%, transparent 48%),
+      linear-gradient(168deg, rgb(12 20 34 / 0.95) 0%, rgb(6 11 21 / 0.98) 62%, rgb(3 6 12 / 0.99) 100%);
+    box-shadow:
+      inset 0 1px 0 rgb(255 255 255 / 0.2),
+      inset 0 -1px 0 rgb(2 6 18 / 0.88),
+      0 16px 34px -14px rgb(2 6 18 / 0.88);
   }
 
-  html[data-family="world"]:not([data-world-effects="economy"]):not([data-loading])
+  html[data-family="world"]:not(#r)
     body
-    .world-hub-card:nth-child(2) {
-    animation-delay: 170ms;
+    main.site-shell
+    :is(.world-exploration-card, .world-hub-card, .episode-card-surface, .wa-person):focus-within,
+  html[data-family="world"]:not(#r) body .episode-pickup-item:focus-within {
+    border-color: rgb(232 211 163 / 0.64);
+    box-shadow:
+      inset 0 1px 0 rgb(255 250 235 / 0.42),
+      inset 0 0 0 1px rgb(154 220 245 / 0.22),
+      0 20px 40px -12px rgb(2 6 18 / 0.94),
+      0 0 26px -8px rgb(154 220 245 / 0.28);
   }
 
-  html[data-family="world"]:not([data-world-effects="economy"]):not([data-loading])
-    body
-    .world-hub-card:nth-child(n + 3) {
-    animation-delay: 230ms;
+  html[data-family="world"] body .rider-ring-dial {
+    border-radius: 50%;
+    border: 1px solid rgb(226 236 248 / 0.18);
+    background:
+      radial-gradient(
+        circle at 50% 50%,
+        rgb(4 9 18 / 0.92) 0%,
+        rgb(9 16 30 / 0.86) 68%,
+        rgb(3 6 12 / 0.96) 100%
+      );
+    box-shadow:
+      inset 0 1px 0 rgb(255 255 255 / 0.22),
+      0 12px 26px -10px rgb(2 6 18 / 0.88);
   }
 }
 
-@keyframes w12-world-poster-arrive {
+@media (hover: hover) and (pointer: fine) and (forced-colors: none) {
+  html[data-family="world"]:not(#r)
+    body
+    main.site-shell
+    :is(.world-exploration-card, .world-hub-card, .episode-card-surface, .wa-person):hover,
+  html[data-family="world"]:not(#r) body .episode-pickup-item:hover {
+    border-color: rgb(232 211 163 / 0.64);
+    box-shadow:
+      inset 0 1px 0 rgb(255 250 235 / 0.42),
+      inset 0 0 0 1px rgb(154 220 245 / 0.22),
+      0 20px 40px -12px rgb(2 6 18 / 0.94),
+      0 0 26px -8px rgb(154 220 245 / 0.28);
+  }
+}
+
+@keyframes w15-world-stage-arrive {
   0% {
     opacity: 0;
     translate: 0 14px;
-    scale: 0.986;
+    scale: 0.982;
   }
   100% {
     opacity: 1;
@@ -2370,7 +2417,7 @@ html[data-family="world"]:not(#r):not(#r):not(#r):not(#r):not(#r)
   }
 }
 
-@keyframes w12-world-card-arrive {
+@keyframes w15-world-card-arrive {
   0% {
     opacity: 0;
     translate: 0 12px;
@@ -2382,145 +2429,17 @@ html[data-family="world"]:not(#r):not(#r):not(#r):not(#r):not(#r)
     scale: 1;
   }
 }
-/* ==========================================================================
-   Wave-13: World Ring Hub, Horological Rider Dial & Double-Bezel Cards
-   ========================================================================== */
-html[data-family="world"] body #top.world-artwork-hero .world-poster-media {
-  border: 1px solid transparent;
-  background:
-    radial-gradient(ellipse 84% 66% at 50% 24%, rgba(56, 189, 248, 0.22) 0%, rgba(15, 23, 42, 0.76) 58%, rgba(3, 7, 18, 0.96) 100%) padding-box,
-    linear-gradient(140deg, rgba(224, 242, 254, 0.78) 0%, rgba(56, 189, 248, 0.56) 36%, rgba(129, 140, 248, 0.44) 68%, rgba(251, 191, 36, 0.72) 100%) border-box;
-  box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.46),
-    inset 0 -2px 0 rgba(2, 6, 23, 0.9),
-    inset 0 0 34px rgba(56, 189, 248, 0.2),
-    0 20px 40px -10px rgba(2, 6, 23, 0.92),
-    0 0 36px rgba(56, 189, 248, 0.28);
-}
-
-html[data-family="world"] body .world-hub-card,
-html[data-family="world"] body .episode-pickup-item,
-html[data-family="world"] body .episode-card-surface {
-  border: 1px solid transparent;
-  background:
-    linear-gradient(168deg, rgba(15, 25, 48, 0.95) 0%, rgba(8, 14, 30, 0.98) 62%, rgba(4, 8, 20, 0.99) 100%) padding-box,
-    linear-gradient(135deg, rgba(186, 230, 253, 0.64) 0%, rgba(56, 189, 248, 0.36) 45%, rgba(129, 140, 248, 0.32) 74%, rgba(245, 158, 11, 0.52) 100%) border-box;
-  box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.32),
-    inset 0 -2px 0 rgba(2, 6, 23, 0.88),
-    inset 0 0 24px rgba(56, 189, 248, 0.12),
-    0 16px 36px -8px rgba(2, 6, 23, 0.88),
-    0 0 26px rgba(56, 189, 248, 0.18);
-}
-
-html[data-family="world"] body .world-hub-card:hover,
-html[data-family="world"] body .world-hub-card:focus-within,
-html[data-family="world"] body .episode-pickup-item:hover,
-html[data-family="world"] body .episode-pickup-item:focus-within,
-html[data-family="world"] body .episode-card-surface:hover,
-html[data-family="world"] body .episode-card-surface:focus-within {
-  background:
-    linear-gradient(168deg, rgba(20, 36, 68, 0.97) 0%, rgba(10, 19, 40, 0.99) 60%, rgba(5, 10, 24, 1) 100%) padding-box,
-    linear-gradient(135deg, rgba(240, 249, 255, 0.95) 0%, rgba(56, 189, 248, 0.86) 42%, rgba(165, 180, 252, 0.74) 72%, rgba(251, 191, 36, 0.88) 100%) border-box;
-  box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.66),
-    inset 0 -2px 0 rgba(2, 6, 23, 0.84),
-    inset 0 0 30px rgba(56, 189, 248, 0.24),
-    0 20px 40px -8px rgba(2, 6, 23, 0.94),
-    0 0 38px rgba(56, 189, 248, 0.38);
-}
-
-html[data-family="world"] body .rider-console {
-  border: 1px solid transparent;
-  background:
-    radial-gradient(ellipse 90% 48% at 50% 0%, rgba(56, 189, 248, 0.2) 0%, transparent 68%) padding-box,
-    linear-gradient(180deg, rgba(11, 19, 38, 0.97) 0%, rgba(5, 10, 22, 0.99) 100%) padding-box,
-    linear-gradient(135deg, rgba(186, 230, 253, 0.74) 0%, rgba(56, 189, 248, 0.52) 38%, rgba(129, 140, 248, 0.48) 70%, rgba(251, 191, 36, 0.72) 100%) border-box;
-  box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.42),
-    inset 0 -3px 0 rgba(2, 6, 23, 0.92),
-    inset 0 0 36px rgba(56, 189, 248, 0.18),
-    0 22px 42px -10px rgba(2, 6, 23, 0.94),
-    0 0 36px rgba(56, 189, 248, 0.26);
-}
-
-html[data-family="world"] body .rider-ring-dial {
-  border: 2px solid transparent;
-  background:
-    radial-gradient(
-      circle at 50% 50%,
-      rgba(3, 8, 22, 0.94) 0%,
-      rgba(7, 16, 38, 0.84) 56%,
-      rgba(56, 189, 248, 0.28) 67%,
-      rgba(248, 250, 252, 0.66) 69%,
-      rgba(6, 13, 30, 0.96) 72%,
-      rgba(3, 7, 18, 0.98) 100%
-    ) padding-box,
-    conic-gradient(
-      from 210deg at 50% 50%,
-      rgba(15, 23, 42, 0.88) 0deg,
-      rgba(56, 189, 248, 0.95) 48deg,
-      rgba(248, 250, 252, 0.98) 74deg,
-      rgba(129, 140, 248, 0.88) 128deg,
-      rgba(15, 23, 42, 0.9) 182deg,
-      rgba(251, 191, 36, 0.92) 238deg,
-      rgba(248, 250, 252, 0.96) 264deg,
-      rgba(56, 189, 248, 0.92) 318deg,
-      rgba(15, 23, 42, 0.88) 360deg
-    ) border-box;
-  box-shadow:
-    inset 0 0 32px rgba(56, 189, 248, 0.32),
-    inset 0 2px 0 rgba(255, 255, 255, 0.54),
-    0 0 40px rgba(56, 189, 248, 0.4),
-    0 16px 38px -8px rgba(2, 6, 23, 0.92);
-}
-
-html[data-family="world"] body .wa-person {
-  border: 1px solid transparent;
-  background:
-    linear-gradient(165deg, rgba(15, 24, 46, 0.94) 0%, rgba(7, 13, 28, 0.98) 100%) padding-box,
-    linear-gradient(135deg, rgba(148, 163, 184, 0.54) 0%, rgba(56, 189, 248, 0.44) 54%, rgba(245, 158, 11, 0.46) 100%) border-box;
-  box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.28),
-    inset 0 -2px 0 rgba(2, 6, 23, 0.86),
-    0 12px 28px -6px rgba(2, 6, 23, 0.86);
-}
-
-html[data-family="world"] body .wa-person:hover,
-html[data-family="world"] body .wa-person:focus-within {
-  background:
-    linear-gradient(165deg, rgba(22, 37, 68, 0.97) 0%, rgba(10, 18, 38, 0.99) 100%) padding-box,
-    linear-gradient(135deg, rgba(240, 249, 255, 0.92) 0%, rgba(56, 189, 248, 0.84) 52%, rgba(251, 191, 36, 0.82) 100%) border-box;
-  box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.58),
-    inset 0 0 22px rgba(56, 189, 248, 0.22),
-    0 16px 34px -6px rgba(2, 6, 23, 0.92),
-    0 0 30px rgba(56, 189, 248, 0.34);
-}
-
-@keyframes w13-ring-world-panel-arrive {
-  0% {
-    opacity: 0;
-    translate: 0 16px;
-    scale: 0.975;
-  }
-  100% {
-    opacity: 1;
-    translate: 0 0;
-    scale: 1;
-  }
-}
 
 @keyframes w13-ring-world-dial-lock {
   0% {
     opacity: 0;
-    rotate: -28deg;
-    scale: 0.9;
+    rotate: -24deg;
+    scale: 0.92;
   }
-  68% {
+  70% {
     opacity: 1;
-    rotate: 2.5deg;
-    scale: 1.02;
+    rotate: 2deg;
+    scale: 1.015;
   }
   100% {
     opacity: 1;
@@ -2530,175 +2449,99 @@ html[data-family="world"] body .wa-person:focus-within {
 }
 
 @media (prefers-reduced-motion: no-preference) {
-  html[data-family="world"]:not([data-world-effects="economy"]) body #top.world-artwork-hero .world-poster-media,
-  html[data-family="world"]:not([data-world-effects="economy"]) body .rider-console,
-  html[data-family="world"]:not([data-world-effects="economy"]) body .wa-directory,
-  html[data-family="world"]:not([data-world-effects="economy"]) body .ws-doors {
-    animation: w13-ring-world-panel-arrive 840ms cubic-bezier(0.16, 1, 0.3, 1) 60ms 1 backwards;
+  html[data-family="world"]:not([data-world-effects="economy"]):not([data-mirage-quiet]):not(
+      [data-loading]
+    )
+    body
+    :is(#top.world-artwork-hero .world-poster-media, #riders > .rider-console) {
+    animation: w15-world-stage-arrive var(--ring-dur-spring, 680ms)
+      var(--ring-spring, cubic-bezier(0.16, 1, 0.3, 1)) 50ms 1 backwards;
   }
 
-  html[data-family="world"]:not([data-world-effects="economy"]) body .rider-ring-dial {
-    animation: w13-ring-world-dial-lock 980ms cubic-bezier(0.16, 1, 0.3, 1) 120ms 1 backwards;
+  html[data-family="world"]:not([data-world-effects="economy"]):not([data-mirage-quiet]):not(
+      [data-loading]
+    )
+    body
+    .rider-ring-dial {
+    animation: w13-ring-world-dial-lock 860ms cubic-bezier(0.16, 1, 0.3, 1) 110ms 1 backwards;
+  }
+
+  html[data-family="world"]:not([data-world-effects="economy"]):not([data-mirage-quiet]):not(
+      [data-loading]
+    )
+    body
+    main.site-shell
+    :is(.world-exploration-card, .world-hub-card, .episode-card-surface) {
+    animation: w15-world-card-arrive var(--ring-dur-spring, 580ms)
+      var(--ring-spring, cubic-bezier(0.16, 1, 0.3, 1)) 80ms 1 backwards;
+  }
+
+  html[data-family="world"]:not([data-world-effects="economy"])
+    body
+    main.site-shell
+    :is(.world-exploration-card, .world-hub-card, .episode-card-surface) {
     transition:
-      rotate 280ms cubic-bezier(0.16, 1, 0.3, 1),
-      scale 240ms cubic-bezier(0.16, 1, 0.3, 1),
-      opacity 220ms cubic-bezier(0.16, 1, 0.3, 1);
+      translate var(--ring-dur-spring, 260ms) var(--ring-spring, cubic-bezier(0.16, 1, 0.3, 1)),
+      scale var(--ring-dur-spring, 260ms) var(--ring-spring, cubic-bezier(0.16, 1, 0.3, 1)),
+      border-color 200ms ease,
+      box-shadow 220ms ease;
   }
 
-  html[data-family="world"]:not([data-world-effects="economy"]) body .rider-ring-dial:hover {
-    rotate: 8deg;
-    scale: 1.03;
-  }
-
-  html[data-family="world"]:not([data-world-effects="economy"]) body .world-hub-card,
-  html[data-family="world"]:not([data-world-effects="economy"]) body .episode-pickup-item,
-  html[data-family="world"]:not([data-world-effects="economy"]) body .episode-card-surface,
-  html[data-family="world"]:not([data-world-effects="economy"]) body .wa-person {
-    transition:
-      translate 210ms cubic-bezier(0.16, 1, 0.3, 1),
-      scale 210ms cubic-bezier(0.16, 1, 0.3, 1),
-      opacity 210ms cubic-bezier(0.16, 1, 0.3, 1);
-  }
-
-  html[data-family="world"]:not([data-world-effects="economy"]) body .world-hub-card:hover,
-  html[data-family="world"]:not([data-world-effects="economy"]) body .episode-pickup-item:hover,
-  html[data-family="world"]:not([data-world-effects="economy"]) body .episode-card-surface:hover,
-  html[data-family="world"]:not([data-world-effects="economy"]) body .wa-person:hover {
-    translate: 0 -3px;
-    scale: 1.014;
-  }
-}
-
-@media (forced-colors: active) {
-  html[data-family="world"] body #top.world-artwork-hero .world-poster-media,
-  html[data-family="world"] body .world-hub-card,
-  html[data-family="world"] body .episode-pickup-item,
-  html[data-family="world"] body .episode-card-surface,
-  html[data-family="world"] body .rider-console,
-  html[data-family="world"] body .rider-ring-dial,
-  html[data-family="world"] body .wa-person {
-    background-image: none;
-    box-shadow: none;
-    border: 1px solid ButtonBorder;
-  }
-}
-
-/* ==========================================================================
-   Wave-15: World Citadel & Kinetic Hub
-   ========================================================================== */
-html[data-family="world"] body #top.world-artwork-hero .world-poster-media {
-  position: relative;
-  border: 1px solid transparent;
-  background:
-    radial-gradient(ellipse 88% 64% at 50% 14%, rgba(240, 207, 134, 0.16) 0%, rgba(56, 189, 248, 0.18) 38%, rgba(10, 17, 34, 0.88) 72%, rgba(3, 7, 18, 0.98) 100%) padding-box,
-    linear-gradient(132deg, rgba(255, 244, 214, 0.92) 0%, rgba(240, 207, 134, 0.82) 22%, rgba(122, 232, 255, 0.72) 52%, rgba(129, 140, 248, 0.58) 78%, rgba(240, 207, 134, 0.86) 100%) border-box;
-  box-shadow:
-    inset 0 1px 0 rgba(255, 248, 228, 0.62),
-    inset 0 -2px 0 rgba(2, 6, 23, 0.92),
-    inset 0 0 28px rgba(122, 232, 255, 0.18),
-    0 20px 42px -10px rgba(2, 6, 23, 0.94),
-    0 0 34px rgba(240, 207, 134, 0.22);
-}
-
-html[data-family="world"] body .episode-pickup-item,
-html[data-family="world"] body .episode-card-surface,
-html[data-family="world"] body .world-exploration-card,
-html[data-family="world"] body .wa-quote-band > li {
-  position: relative;
-  overflow: clip;
-  border: 1px solid transparent;
-  background:
-    linear-gradient(166deg, rgba(16, 26, 50, 0.96) 0%, rgba(8, 14, 30, 0.98) 58%, rgba(4, 8, 20, 0.99) 100%) padding-box,
-    linear-gradient(132deg, rgba(255, 242, 208, 0.82) 0%, rgba(240, 207, 134, 0.62) 26%, rgba(122, 232, 255, 0.56) 58%, rgba(129, 140, 248, 0.44) 82%, rgba(240, 207, 134, 0.72) 100%) border-box;
-  box-shadow:
-    inset 0 1px 0 rgba(255, 248, 228, 0.44),
-    inset 0 -2px 0 rgba(2, 6, 23, 0.9),
-    inset 0 0 24px rgba(122, 232, 255, 0.12),
-    0 16px 36px -8px rgba(2, 6, 23, 0.9),
-    0 0 24px rgba(240, 207, 134, 0.14);
-}
-
-html[data-family="world"] body :is(.episode-pickup-item, .episode-card-surface, .world-exploration-card, .wa-quote-band > li):is(:hover, :focus-within) {
-  background:
-    radial-gradient(ellipse 86% 56% at 50% 0%, rgba(240, 207, 134, 0.18) 0%, rgba(122, 232, 255, 0.12) 48%, transparent 78%) padding-box,
-    linear-gradient(166deg, rgba(22, 36, 68, 0.98) 0%, rgba(10, 18, 38, 0.99) 62%, rgba(5, 10, 24, 1) 100%) padding-box,
-    linear-gradient(132deg, rgba(255, 250, 235, 0.98) 0%, rgba(240, 207, 134, 0.92) 28%, rgba(122, 232, 255, 0.88) 60%, rgba(165, 180, 252, 0.78) 82%, rgba(251, 191, 36, 0.94) 100%) border-box;
-  box-shadow:
-    inset 0 1px 0 rgba(255, 252, 240, 0.76),
-    inset 0 -2px 0 rgba(2, 6, 23, 0.84),
-    inset 0 0 30px rgba(240, 207, 134, 0.2),
-    0 20px 42px -8px rgba(2, 6, 23, 0.95),
-    0 0 36px rgba(122, 232, 255, 0.3);
-}
-
-html[data-family="world"] body .rider-console {
-  border: 1px solid transparent;
-  background:
-    radial-gradient(ellipse 92% 44% at 50% 0%, rgba(240, 207, 134, 0.18) 0%, rgba(122, 232, 255, 0.14) 42%, transparent 74%) padding-box,
-    linear-gradient(180deg, rgba(12, 20, 40, 0.98) 0%, rgba(5, 10, 22, 0.99) 100%) padding-box,
-    linear-gradient(132deg, rgba(255, 246, 220, 0.88) 0%, rgba(240, 207, 134, 0.76) 28%, rgba(122, 232, 255, 0.64) 60%, rgba(129, 140, 248, 0.56) 82%, rgba(240, 207, 134, 0.84) 100%) border-box;
-  box-shadow:
-    inset 0 1px 0 rgba(255, 248, 228, 0.56),
-    inset 0 -3px 0 rgba(2, 6, 23, 0.94),
-    inset 0 0 34px rgba(122, 232, 255, 0.16),
-    0 22px 44px -10px rgba(2, 6, 23, 0.95),
-    0 0 34px rgba(240, 207, 134, 0.22);
-}
-
-html[data-family="world"] body :is(.world-exploration-card, .episode-card-surface)::before {
-  content: "";
-  position: absolute;
-  inset: -40% -20%;
-  pointer-events: none;
-  background: linear-gradient(112deg, transparent 34%, rgba(255, 248, 224, 0.22) 48%, rgba(122, 232, 255, 0.16) 54%, transparent 68%);
-  opacity: 0;
-  translate: -72% 0;
-}
-
-@keyframes w15-citadel-stage-arrive {
-  0% { opacity: 0; translate: 0 18px; scale: 0.972; }
-  72% { opacity: 1; translate: 0 -2px; scale: 1.006; }
-  100% { opacity: 1; translate: 0 0; scale: 1; }
-}
-@keyframes w15-citadel-card-arrive {
-  0% { opacity: 0; translate: 0 14px; scale: 0.976; }
-  74% { opacity: 1; translate: 0 -1.5px; scale: 1.005; }
-  100% { opacity: 1; translate: 0 0; scale: 1; }
-}
-@keyframes w15-citadel-shimmer-pass {
-  0% { opacity: 0; translate: -72% 0; }
-  28% { opacity: 0.85; }
-  100% { opacity: 0; translate: 78% 0; }
-}
-
-@media (prefers-reduced-motion: no-preference) {
-  html[data-family="world"]:not([data-world-effects="economy"]):not([data-loading]) body :is(#top.world-artwork-hero .world-poster-media, .rider-console) {
-    animation: w15-citadel-stage-arrive var(--ring-dur-spring, 680ms) var(--ring-spring, cubic-bezier(0.16, 1, 0.3, 1)) 50ms 1 backwards;
-  }
-  html[data-family="world"]:not([data-world-effects="economy"]):not([data-loading]) body :is(.world-exploration-card, .episode-card-surface, .episode-pickup-item, .wa-quote-band > li) {
-    animation: w15-citadel-card-arrive var(--ring-dur-spring, 580ms) var(--ring-spring, cubic-bezier(0.16, 1, 0.3, 1)) 80ms 1 backwards;
-    transition: translate var(--ring-dur-spring, 260ms) var(--ring-spring, cubic-bezier(0.16, 1, 0.3, 1)), scale var(--ring-dur-spring, 260ms) var(--ring-spring, cubic-bezier(0.16, 1, 0.3, 1)), opacity 220ms ease-out;
-  }
-  html[data-family="world"]:not([data-world-effects="economy"]) body :is(.world-exploration-card, .episode-card-surface, .episode-pickup-item, .wa-quote-band > li):is(:hover, :focus-within) {
-    translate: 0 -4px;
-    scale: 1.016;
-  }
-  html[data-family="world"]:not([data-world-effects="economy"]) body :is(.world-exploration-card, .episode-card-surface, .episode-pickup-item, .wa-quote-band > li):active {
+  html[data-family="world"]:not([data-world-effects="economy"])
+    body
+    main.site-shell
+    :is(.world-exploration-card, .world-hub-card):active {
     translate: 0 1px;
-    scale: 0.986;
+    scale: 0.988;
   }
-  html[data-family="world"]:not([data-world-effects="economy"]) body :is(.world-exploration-card, .episode-card-surface):is(:hover, :focus-within)::before {
-    animation: w15-citadel-shimmer-pass 680ms cubic-bezier(0.22, 1, 0.36, 1) 0ms 1 backwards;
+}
+
+@media (prefers-reduced-motion: no-preference) and (hover: hover) and (pointer: fine) {
+  html[data-family="world"]:not([data-world-effects="economy"])
+    body
+    main.site-shell
+    :is(.world-exploration-card, .world-hub-card, .episode-card-surface):hover {
+    translate: 0 -3px;
+    scale: 1.012;
+  }
+}
+
+@media (prefers-reduced-transparency: reduce), (prefers-contrast: more) {
+  html[data-family="world"]:not(#r)
+    body
+    main.site-shell
+    :is(
+      #top.world-artwork-hero .world-poster-media,
+      .world-exploration-card,
+      .world-hub-card,
+      .episode-card-surface,
+      .wa-person
+    ),
+  html[data-family="world"]:not(#r) body :is(.episode-pickup-item, .rider-ring-dial) {
+    background-image: none;
+    background-color: #050912;
+    border-color: rgb(226 236 248 / 0.68);
+    box-shadow: none;
   }
 }
 
 @media (forced-colors: active) {
-  html[data-family="world"] body :is(#top.world-artwork-hero .world-poster-media, .episode-pickup-item, .episode-card-surface, .world-exploration-card, .rider-console, .wa-quote-band > li) {
+  html[data-family="world"]:not(#r)
+    body
+    main.site-shell
+    :is(
+      #top.world-artwork-hero .world-poster-media,
+      .world-exploration-card,
+      .world-hub-card,
+      .episode-card-surface,
+      .rider-console,
+      .wa-person
+    ),
+  html[data-family="world"]:not(#r) body :is(.episode-pickup-item, .rider-ring-dial) {
     background-image: none;
     background-color: Canvas;
     color: CanvasText;
     box-shadow: none;
     border: 1px solid ButtonBorder;
   }
-  html[data-family="world"] body :is(.world-exploration-card, .episode-card-surface)::before { display: none; }
 }

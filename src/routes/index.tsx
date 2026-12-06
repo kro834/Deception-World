@@ -25,6 +25,9 @@ import commandDeckCssUrl from "../styles-command-deck.css?url";
 import worksCssUrl from "../styles-command-deck-works.css?url";
 import directoryCssUrl from "../styles-home-directory.css?url";
 import ringHomeCssUrl from "../styles-ring-home.css?url";
+import nameWordsCssUrl from "../styles-name-words.css?url";
+import siteDisplayFontsCssUrl from "../styles-site-display-fonts.css?url";
+import fontSubsetsDisplayCssUrl from "../styles-font-subsets-display.css?url";
 
 const opensWith = (search: Parameters<typeof showsOpening>[0]) => showsOpening(search);
 
@@ -75,6 +78,9 @@ export const Route = createFileRoute("/")({
             },
           ],
           links: [
+            { rel: "stylesheet", href: nameWordsCssUrl },
+            { rel: "stylesheet", href: siteDisplayFontsCssUrl },
+            { rel: "stylesheet", href: fontSubsetsDisplayCssUrl },
             { rel: "stylesheet", href: artworkStageCssUrl },
             { rel: "stylesheet", href: commandDeckCssUrl },
             // The ring system on the dashboard (the rider orbit, round controls).

@@ -1343,7 +1343,6 @@ html[data-family="dream"] :is(
       inset 2px 0 0 #c83e2b;
   }
 
-  html[data-family="dream"] .dream-programme-dossier-chip:hover,
   html[data-family="dream"] .dream-programme-dossier-chip:focus-visible {
     border-color: rgba(242, 206, 128, 0.66);
     box-shadow:
@@ -1351,9 +1350,6 @@ html[data-family="dream"] :is(
       0 0 16px rgba(220, 179, 96, 0.2),
       inset 0 1px 0 rgba(247, 230, 183, 0.38),
       inset 2px 0 0 #df533d;
-  }
-
-  html[data-family="dream"] .dream-programme-dossier-chip:focus-visible {
     outline: 2px solid #f7e6b7;
     outline-offset: 2px;
   }
@@ -1376,6 +1372,17 @@ html[data-family="dream"] :is(
     -webkit-background-clip: text;
     background-clip: text;
     color: transparent;
+  }
+}
+
+@media (hover: hover) and (pointer: fine) and (forced-colors: none) {
+  html[data-family="dream"] .dream-programme-dossier-chip:hover {
+    border-color: rgba(242, 206, 128, 0.66);
+    box-shadow:
+      0 8px 22px rgba(10, 6, 18, 0.56),
+      0 0 16px rgba(220, 179, 96, 0.2),
+      inset 0 1px 0 rgba(247, 230, 183, 0.38),
+      inset 2px 0 0 #df533d;
   }
 }
 
@@ -1645,6 +1652,21 @@ html[data-family="dream"]
   html[data-family="dream"] main.dream-page.dream-page :is(.dream-programme-dossier-chip, .dream-programme-ticket, .dream-record-quick-tags button) {
     border-color: rgb(236 198 124 / 52%);
     box-shadow: inset 0 1px 0 rgb(255 248 220 / 30%), inset 3px 0 0 rgb(200 62 43 / 78%), inset 0 -1px 0 rgb(200 62 43 / 28%), 0 12px 28px -10px rgb(3 1 8 / 78%);
+  }
+}
+html[data-family="dream"][data-world-effects="economy"] main.dream-page.dream-page :is(.dream-hero-obi, .dream-quote-band, .dream-chronicle-list, .dream-glossary, .dream-programme-dossier-chip, .dream-programme-ticket, .dream-record-card, .dream-glossary-jump a, .dream-record-quick-tags button, .dream-reader-index-actions button, .dream-screening-trigger, .dream-footer-nav a, .dream-credits dd a) {
+  background-color: #120b1a;
+  background-image: none;
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+}
+@media (prefers-reduced-transparency: reduce), (prefers-contrast: more) {
+  html[data-family="dream"] main.dream-page.dream-page :is(.dream-hero-obi, .dream-quote-band, .dream-chronicle-list, .dream-glossary, .dream-programme-dossier-chip, .dream-programme-ticket, .dream-record-card, .dream-glossary-jump a, .dream-record-quick-tags button, .dream-reader-index-actions button, .dream-screening-trigger, .dream-footer-nav a, .dream-credits dd a) {
+    background-color: #120b1a;
+    background-image: none;
+    backdrop-filter: none;
+    -webkit-backdrop-filter: none;
+    border-color: rgb(248 220 156 / 88%);
   }
 }
 @media (forced-colors: active) {

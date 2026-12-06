@@ -7,28 +7,98 @@
   right: 12px;
   bottom: 12px;
   display: inline-flex;
-  min-height: 40px;
+  min-width: 44px;
+  min-height: 44px;
   align-items: center;
+  justify-content: center;
   gap: 6px;
   padding: 0 14px;
-  border: 1px solid color-mix(in srgb, var(--episode-tone, #6fe3ff) 60%, rgb(255 255 255 / 40%));
+  border: 1px solid color-mix(in srgb, var(--episode-tone, #6fe3ff) 48%, rgb(226 236 248 / 34%));
   border-radius: 999px;
-  color: #fff;
-  background: rgb(5 8 14 / 72%);
+  color: #f5f7fb;
+  background: linear-gradient(180deg, rgb(255 255 255 / 7%) 0%, transparent 56%), rgb(5 9 16 / 82%);
+  box-shadow:
+    inset 0 1px 0 rgb(255 255 255 / 22%),
+    0 10px 24px -12px rgb(0 0 0 / 88%);
   -webkit-backdrop-filter: blur(12px);
   backdrop-filter: blur(12px);
-  font-size: 0.72rem;
+  font-size: 0.75rem;
   font-weight: 700;
+  line-height: 1.2;
   letter-spacing: 0.08em;
   text-decoration: none;
-  transition: background-color 180ms ease;
 }
 
-.episode-grid .episode-card > a.episode-page-link:hover {
-  background: color-mix(in srgb, var(--episode-tone, #6fe3ff) 32%, rgb(5 8 14 / 72%));
+@media (prefers-reduced-motion: no-preference) {
+  html:not([data-world-effects="economy"]) .episode-grid .episode-card > a.episode-page-link {
+    transition:
+      background-color 180ms ease,
+      border-color 180ms ease,
+      box-shadow 180ms ease;
+  }
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .episode-grid .episode-card > a.episode-page-link:hover {
+    border-color: color-mix(in srgb, var(--episode-tone, #6fe3ff) 72%, #e8d3a3);
+    background: color-mix(in srgb, var(--episode-tone, #6fe3ff) 26%, rgb(8 14 26 / 90%));
+    box-shadow:
+      inset 0 1px 0 rgb(255 255 255 / 38%),
+      0 12px 26px -10px rgb(0 0 0 / 90%),
+      0 0 20px -8px color-mix(in srgb, var(--episode-tone, #6fe3ff) 48%, transparent);
+  }
 }
 
 .episode-grid .episode-card > a.episode-page-link:focus-visible {
-  outline: 2px solid #fff;
+  outline: 2px solid #fff0b5;
   outline-offset: 3px;
+}
+
+html[data-world-effects="economy"] .episode-grid .episode-card > a.episode-page-link {
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+  background: #070d18;
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 18%);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  html[data-world-effects="economy"] .episode-grid .episode-card > a.episode-page-link:hover {
+    background: color-mix(in srgb, var(--episode-tone, #6fe3ff) 24%, #070d18);
+    box-shadow: inset 0 1px 0 rgb(255 255 255 / 32%);
+  }
+}
+
+@media (prefers-reduced-transparency: reduce), (prefers-contrast: more) {
+  .episode-grid .episode-card > a.episode-page-link {
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+    background: #070d18;
+    border-color: color-mix(in srgb, var(--episode-tone, #6fe3ff) 72%, #ffffff);
+    box-shadow: none;
+  }
+}
+
+@media (hover: hover) and (pointer: fine) and (prefers-reduced-transparency: reduce),
+  (hover: hover) and (pointer: fine) and (prefers-contrast: more) {
+  .episode-grid .episode-card > a.episode-page-link:hover {
+    background: color-mix(in srgb, var(--episode-tone, #6fe3ff) 26%, #070d18);
+    box-shadow: none;
+  }
+}
+
+@media (forced-colors: active) {
+  .episode-grid .episode-card > a.episode-page-link {
+    forced-color-adjust: auto;
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+    background: Canvas;
+    color: LinkText;
+    border: 1px solid LinkText;
+    box-shadow: none;
+  }
+
+  .episode-grid .episode-card > a.episode-page-link:focus-visible {
+    outline: 2px solid Highlight;
+    outline-offset: 3px;
+  }
 }

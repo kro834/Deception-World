@@ -151,9 +151,14 @@ function Login() {
   return (
     <main className="dw-account" id="main-content" tabIndex={-1} data-skip-native-target="">
       <div className="dw-account-card">
-        <a className="dw-account-back" href={returnTo}>
-          <ArrowLeft size={17} aria-hidden="true" /> 元のページに戻る
-        </a>
+        <div className="dw-account-head">
+          <a className="dw-account-back" href={returnTo}>
+            <ArrowLeft size={16} aria-hidden="true" /> 元のページに戻る
+          </a>
+          <span className="dw-account-kicker" lang="en">
+            {signedIn ? "MEMBER ACCOUNT" : registering ? "REGISTRATION" : "CREDENTIAL"}
+          </span>
+        </div>
         <h1>{signedIn ? "アカウント" : registering ? "会員登録" : "ログイン"}</h1>
         {error && (
           <p className="dw-account-error" role="alert">
@@ -174,15 +179,20 @@ function Login() {
               ログイン状態を確認できませんでした。
             </p>
             <button type="button" onClick={() => void retrySession?.()}>
-              もう一度確認する
+              <span>もう一度確認する</span>
+              <ArrowRight size={17} aria-hidden="true" />
             </button>
           </div>
         ) : signedIn ? (
           <div className="dw-account-actions">
             <p className="dw-account-status">ログイン済み</p>
+            <a className="dw-account-action-link is-primary" href={returnTo}>
+              <span>元のページへ進む</span>
+              <ArrowRight size={17} aria-hidden="true" />
+            </a>
             <button type="button" disabled={pending} onClick={() => void leave()}>
               <span>ログアウト</span>
-              <LogOut size={18} aria-hidden="true" />
+              <LogOut size={17} aria-hidden="true" />
             </button>
           </div>
         ) : loginMode === "local" ? (
@@ -228,9 +238,9 @@ function Login() {
                 disabled={pending}
               />
             </label>
-            <button type="submit" disabled={pending}>
+            <button type="submit" className="is-primary" disabled={pending}>
               <span>{registering ? "登録してログイン" : "ログイン"}</span>
-              <ArrowRight size={18} aria-hidden="true" />
+              <ArrowRight size={17} aria-hidden="true" />
             </button>
             <button
               className="dw-account-mode"
@@ -254,12 +264,13 @@ function Login() {
             {GROK_PROVIDERS.map(({ providerId, label }) => (
               <button
                 type="button"
+                className="is-primary"
                 key={providerId}
                 disabled={pending}
                 onClick={() => void submit(providerId)}
               >
                 <span>{label}でログイン</span>
-                <ArrowRight size={18} aria-hidden="true" />
+                <ArrowRight size={17} aria-hidden="true" />
               </button>
             ))}
             {pending && (
@@ -269,6 +280,16 @@ function Login() {
             )}
           </div>
         )}
+        <nav className="dw-account-destinations" aria-label="サイト内の移動">
+          <a className="dw-account-action-link" href="/">
+            <span>ホームへ戻る</span>
+            <ArrowRight size={16} aria-hidden="true" />
+          </a>
+          <a className="dw-account-action-link" href="/world">
+            <span>Deception World 本編へ</span>
+            <ArrowRight size={16} aria-hidden="true" />
+          </a>
+        </nav>
       </div>
     </main>
   );

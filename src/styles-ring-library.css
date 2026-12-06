@@ -1660,47 +1660,6 @@ html[data-family="library"]
   }
 }
 
-/* Wave-12: Library Index & Search Plate Arrival Cadence */
-@media (prefers-reduced-motion: no-preference) {
-  html[data-family="library"]:not([data-world-effects="economy"]):not([data-loading])
-    body
-    .search-page
-    .search-result-card {
-    animation: w12-library-plate-arrive 640ms cubic-bezier(0.22, 1, 0.36, 1) 70ms backwards;
-    transition:
-      translate 240ms cubic-bezier(0.22, 1, 0.36, 1),
-      box-shadow 260ms cubic-bezier(0.22, 1, 0.36, 1),
-      border-color 220ms ease;
-  }
-
-  html[data-family="library"]:not([data-world-effects="economy"]):not([data-loading])
-    body
-    .search-page
-    .search-result-card:nth-child(2) {
-    animation-delay: 125ms;
-  }
-
-  html[data-family="library"]:not([data-world-effects="economy"]):not([data-loading])
-    body
-    .search-page
-    .search-result-card:nth-child(n + 3) {
-    animation-delay: 180ms;
-  }
-}
-
-@keyframes w12-library-plate-arrive {
-  0% {
-    opacity: 0;
-    translate: 0 10px;
-    scale: 0.988;
-  }
-  100% {
-    opacity: 1;
-    translate: 0 0;
-    scale: 1;
-  }
-}
-
 /* 2026-11-30: on a phone a rider's name met the portrait ring of the next
    rider on the cast orbit (2-9px at 320-390px: オーバーゼッツ against
    アルゲノム, ヴァンダール against レディック). The portraits are a little
@@ -1738,92 +1697,176 @@ html[data-family="library"]
     letter-spacing: 0.1em;
   }
 }
+
 /* ==========================================================================
-   Wave-13: Library Atelier & Search Observatory Precision Bezel Layer
+   Wave-18: Astra Obsidian Monograph — Library & Search Observatory Refinement
+   - Calm obsidian reading chambers & record cards with 1px top specular
+   - Multi-layer surface depth preserved; root .search-observatory stays unboxed
+   - Single-tier child plate arrival (no parent + child double opacity: 0 fade)
+   - Fine-pointer :hover gates, #fff0b5 focus rings, reduced-transparency solid fallback
    ========================================================================== */
 
-html[data-family="library"] body .library-shelf {
-  border-color: rgba(226, 188, 116, 0.34);
-  background-image:
-    repeating-linear-gradient(90deg, rgba(232, 193, 118, 0.14) 0 1px, transparent 1px 24px),
-    radial-gradient(120% 95% at 12% 0%, rgba(232, 193, 118, 0.12), transparent 62%),
-    linear-gradient(180deg, rgba(18, 26, 44, 0.94) 0%, rgba(9, 14, 26, 0.98) 100%);
-  box-shadow:
-    inset 0 1px 0 rgba(255, 243, 214, 0.28),
-    inset 0 -1px 0 rgba(108, 220, 255, 0.16),
-    0 18px 38px -16px rgba(2, 6, 15, 0.82);
+html[data-family="library"] {
+  --record-surface:
+    radial-gradient(96% 80% at 50% 0%, rgb(214 230 246 / 0.055), transparent 64%),
+    linear-gradient(166deg, #111a27 0%, #09101a 68%, #060a12 100%);
+  --record-edge: rgb(214 228 242 / 0.16);
+  --record-accent: #f0cf86;
 }
 
-html[data-family="library"] body .library-continue {
-  border-color: rgba(240, 202, 128, 0.52);
-  background-image:
-    linear-gradient(90deg, rgba(242, 204, 130, 0.2) 0%, rgba(108, 220, 255, 0.08) 42%, transparent 100%),
-    linear-gradient(165deg, rgba(20, 29, 49, 0.94) 0%, rgba(10, 16, 30, 0.97) 100%);
-  box-shadow:
-    inset 4px 0 0 rgba(245, 206, 130, 0.88),
-    inset 0 1px 0 rgba(255, 245, 220, 0.34),
-    0 16px 36px -14px rgba(3, 8, 20, 0.86),
-    0 0 24px -8px rgba(232, 193, 118, 0.28);
+@media (forced-colors: none) {
+  html[data-family="library"] body
+    :is(
+      .library-shelf,
+      .library-history,
+      .library-searches,
+      .library-browse-controls
+    ):not(#ring-x#ring-x) {
+    border: 1px solid var(--record-edge) !important;
+    background:
+      radial-gradient(110% 88% at 14% 0%, rgb(240 207 134 / 0.065), transparent 60%),
+      radial-gradient(92% 76% at 88% 0%, rgb(122 232 255 / 0.05), transparent 62%),
+      linear-gradient(172deg, #101826 0%, #080e18 68%, #050911 100%) !important;
+    box-shadow:
+      inset 0 1px 0 rgb(255 255 255 / 0.12),
+      0 16px 36px -18px rgb(2 6 18 / 0.82) !important;
+  }
+
+  html[data-family="library"] body .library-continue:not(#ring-x#ring-x) {
+    border: 1px solid var(--record-edge) !important;
+    background:
+      radial-gradient(108% 90% at 12% 0%, rgb(240 207 134 / 0.08), transparent 62%),
+      linear-gradient(166deg, #121b2a 0%, #09101b 70%, #060a12 100%) !important;
+    box-shadow:
+      inset 0 1px 0 rgb(255 255 255 / 0.13),
+      0 16px 36px -18px rgb(2 6 18 / 0.84) !important;
+  }
+
+  html[data-family="library"] body .library-continue[data-has-resume="true"]:not(#ring-x#ring-x) {
+    border-color: rgb(240 207 134 / 0.4) !important;
+    background:
+      linear-gradient(90deg, rgb(240 207 134 / 0.11) 0%, rgb(122 232 255 / 0.04) 44%, transparent 100%),
+      linear-gradient(166deg, #141e2e 0%, #09101b 70%, #060a12 100%) !important;
+    box-shadow:
+      inset 0 1px 0 rgb(255 248 228 / 0.2),
+      inset 3px 0 0 rgb(240 207 134 / 0.72),
+      0 18px 38px -18px rgb(2 6 18 / 0.86) !important;
+  }
+
+  html[data-family="library"] body .search-workbench:not(#ring-x#ring-x) {
+    border: 1px solid var(--record-edge) !important;
+    background:
+      radial-gradient(96% 78% at 84% 0%, rgb(122 232 255 / 0.08), transparent 60%),
+      radial-gradient(84% 68% at 14% 0%, rgb(240 207 134 / 0.06), transparent 58%),
+      linear-gradient(168deg, #111a28 0%, #080f19 68%, #050911 100%) !important;
+    box-shadow:
+      inset 0 1px 0 rgb(255 255 255 / 0.13),
+      0 18px 40px -20px rgb(2 6 18 / 0.84) !important;
+  }
+
+  html[data-family="library"] body
+    :is(.library-card, .search-result-card, .inquiry-choice):not(#ring-x#ring-x) {
+    border: 1px solid rgb(214 228 242 / 0.15) !important;
+    background: var(--record-surface) !important;
+    box-shadow:
+      inset 0 1px 0 rgb(255 255 255 / 0.1),
+      0 12px 28px -16px rgb(2 6 18 / 0.8) !important;
+  }
+
+  html[data-family="library"] body
+    :is(
+      .library-card[data-record-saved="true"],
+      .inquiry-choice[aria-pressed="true"],
+      .search-result-card[aria-selected="true"]
+    ):not(#ring-x#ring-x) {
+    border-color: rgb(240 207 134 / 0.6) !important;
+    background:
+      radial-gradient(96% 80% at 50% 0%, rgb(240 207 134 / 0.11), transparent 64%),
+      linear-gradient(164deg, #1b1d24 0%, #0d141f 70%, #070b13 100%) !important;
+    box-shadow:
+      inset 0 1px 0 rgb(255 248 228 / 0.24),
+      0 0 0 1px rgb(240 207 134 / 0.18),
+      0 16px 34px -16px rgb(2 6 18 / 0.86) !important;
+  }
+
+  html[data-family="library"] body .search-ring:not(.is-compact) {
+    border: 1px solid rgb(214 228 242 / 0.2);
+    box-shadow:
+      inset 0 1px 0 rgb(255 255 255 / 0.12),
+      inset 0 0 20px rgb(122 232 255 / 0.08),
+      0 14px 34px -16px rgb(2 6 18 / 0.82);
+  }
+
+  html[data-family="library"] body .library-card:not(#ring-x#ring-x):focus-within:not(:focus-visible) {
+    border-color: rgb(240 207 134 / 0.52) !important;
+    box-shadow:
+      inset 0 1px 0 rgb(255 248 228 / 0.22),
+      0 16px 34px -14px rgb(2 6 18 / 0.86) !important;
+  }
 }
 
-html[data-family="library"] body .library-card {
-  border-color: rgba(224, 188, 120, 0.38);
-  background-image:
-    radial-gradient(90% 80% at 100% 0%, rgba(108, 220, 255, 0.13), transparent 58%),
-    linear-gradient(180deg, rgba(22, 32, 54, 0.95) 0%, rgba(11, 17, 31, 0.98) 100%);
-  box-shadow:
-    inset 0 1px 0 rgba(255, 242, 212, 0.3),
-    inset 0 0 0 1px rgba(232, 193, 118, 0.12),
-    0 14px 32px -14px rgba(2, 6, 16, 0.84);
+html[data-family="library"] body
+  :is(.library-search, .search-input-row):not(#ring-x#ring-x):focus-within {
+  border-color: #fff0b5 !important;
+  outline: 2px solid #fff0b5 !important;
+  outline-offset: 2px;
+  box-shadow: 0 0 0 4px rgb(122 232 255 / 0.2) !important;
 }
 
-html[data-family="library"] body .library-card:hover,
-html[data-family="library"] body .library-card:focus-within {
-  border-color: rgba(247, 214, 148, 0.78);
+html[data-family="library"] body
+  :is(
+    .library-card,
+    .inquiry-choice,
+    .ring-kind,
+    .ring-cast-node,
+    .search-result-card,
+    .search-ring button
+  ):focus-visible {
+  outline: 2px solid #fff0b5 !important;
+  outline-offset: 2px;
   box-shadow:
-    inset 0 1px 0 rgba(255, 248, 228, 0.46),
-    0 18px 38px -12px rgba(2, 7, 18, 0.9),
-    0 0 26px -6px rgba(108, 220, 255, 0.34);
+    0 0 0 4px rgb(122 232 255 / 0.22),
+    0 12px 28px -12px rgb(2 6 18 / 0.84) !important;
 }
 
-html[data-family="library"] body .search-observatory,
-html[data-family="library"] body .search-form {
-  border-color: rgba(138, 222, 255, 0.44);
-  box-shadow:
-    inset 0 1px 0 rgba(224, 247, 255, 0.3),
-    inset 0 0 0 1px rgba(232, 193, 118, 0.14),
-    0 16px 36px -14px rgba(2, 6, 16, 0.86);
+html[data-family="library"] body .search-ring.is-compact button:focus-visible {
+  outline-offset: -2px;
 }
 
-html[data-family="library"] body .search-ring {
-  border-color: rgba(236, 198, 124, 0.56);
-  box-shadow:
-    inset 0 0 22px rgba(108, 220, 255, 0.22),
-    0 0 30px -6px rgba(232, 193, 118, 0.34);
+@media (max-width: 700px) {
+  html[data-family="library"] body .ring-kinds-orbit .ring-kind:focus-visible {
+    outline-offset: -2px;
+  }
 }
 
-html[data-family="library"] body .search-result-card {
-  border-color: rgba(188, 204, 232, 0.32);
-  box-shadow:
-    inset 3px 0 0 rgba(232, 193, 118, 0.76),
-    inset 0 1px 0 rgba(232, 244, 255, 0.24),
-    0 12px 28px -14px rgba(2, 6, 16, 0.84);
+@media (hover: hover) and (pointer: fine) and (forced-colors: none) {
+  html[data-family="library"] body
+    :is(.library-card, .search-result-card, .inquiry-choice):not(#ring-x#ring-x):hover {
+    border-color: rgb(240 207 134 / 0.58) !important;
+    box-shadow:
+      inset 0 1px 0 rgb(255 248 228 / 0.26),
+      0 0 0 1px rgb(122 232 255 / 0.14),
+      0 18px 38px -16px rgb(2 6 18 / 0.88) !important;
+  }
 }
 
-html[data-family="library"] body .search-result-card:hover,
-html[data-family="library"] body .search-result-card:focus-within {
-  border-color: rgba(247, 214, 148, 0.78);
-  box-shadow:
-    inset 4px 0 0 rgba(124, 230, 255, 0.92),
-    inset 0 1px 0 rgba(255, 246, 222, 0.42),
-    0 16px 34px -12px rgba(2, 8, 20, 0.9),
-    0 0 24px -6px rgba(232, 193, 118, 0.34);
-}
-
-@keyframes w13-lib-ring-calibrate {
+@keyframes w12-library-plate-arrive {
   from {
-    opacity: 0.72;
-    rotate: -6deg;
+    opacity: 0;
+    translate: 0 8px;
+    scale: 0.99;
+  }
+  to {
+    opacity: 1;
+    translate: 0 0;
+    scale: 1;
+  }
+}
+
+@keyframes w18-lib-ring-calibrate {
+  from {
+    opacity: 0;
+    rotate: -4deg;
     scale: 0.972;
   }
   to {
@@ -1834,105 +1877,99 @@ html[data-family="library"] body .search-result-card:focus-within {
 }
 
 @media (prefers-reduced-motion: no-preference) {
-  html[data-family="library"]:not([data-world-effects="economy"]) body .search-ring {
-    animation: w13-lib-ring-calibrate 520ms cubic-bezier(0.22, 1, 0.36, 1) backwards;
-  }
-
-  html[data-family="library"]:not([data-world-effects="economy"]) body .library-card,
-  html[data-family="library"]:not([data-world-effects="economy"]) body .inquiry-choice,
-  html[data-family="library"]:not([data-world-effects="economy"]) body .ring-cast-node,
-  html[data-family="library"]:not([data-world-effects="economy"]) body .search-result-card {
+  html[data-family="library"]:not([data-world-effects="economy"]):not([data-loading])
+    body
+    .search-ring:not(.is-compact) {
+    animation: w18-lib-ring-calibrate 480ms cubic-bezier(0.22, 1, 0.36, 1) backwards;
     transition:
-      translate 220ms cubic-bezier(0.22, 1, 0.36, 1),
-      scale 220ms cubic-bezier(0.22, 1, 0.36, 1),
-      border-color 200ms ease,
-      box-shadow 220ms ease;
+      border-color 220ms ease,
+      box-shadow 260ms ease,
+      scale 220ms ease;
   }
 
-  html[data-family="library"]:not([data-world-effects="economy"]) body .library-card:hover,
-  html[data-family="library"]:not([data-world-effects="economy"]) body .search-result-card:hover {
-    translate: 0 -3px;
-    scale: 1.008;
+  html[data-family="library"]:not([data-world-effects="economy"]):not([data-loading])
+    body
+    :is(.library-card, .inquiry-choice, .search-result-card) {
+    animation: w12-library-plate-arrive 380ms cubic-bezier(0.22, 1, 0.36, 1) backwards;
   }
-}
 
-@media (forced-colors: active) {
-  html[data-family="library"] body .library-shelf,
-  html[data-family="library"] body .library-continue,
-  html[data-family="library"] body .library-card,
-  html[data-family="library"] body .search-observatory,
-  html[data-family="library"] body .search-ring,
-  html[data-family="library"] body .search-form,
-  html[data-family="library"] body .search-result-card {
-    background-image: none;
-    box-shadow: none;
-    border-color: ButtonBorder;
+  html[data-family="library"]:not([data-world-effects="economy"]):not([data-loading])
+    body
+    :is(.library-card, .search-result-card):nth-child(2) {
+    animation-delay: 55ms;
+  }
+
+  html[data-family="library"]:not([data-world-effects="economy"]):not([data-loading])
+    body
+    :is(.library-card, .search-result-card):nth-child(n + 3) {
+    animation-delay: 110ms;
   }
 }
 
-/* === Wave-17: Observatory & Library Rings === */
-html[data-family="library"] {
-  --w17-lib-line: color-mix(in srgb, currentColor 18%, transparent);
-  --w17-lib-ring: color-mix(in srgb, var(--accent, #7dd3fc) 44%, transparent);
-  --w17-lib-glow: color-mix(in srgb, var(--accent, #7dd3fc) 18%, transparent);
-}
-html[data-family="library"] body :is(.library-shelf, .library-continue, .search-observatory) {
-  border: 1px solid var(--w17-lib-line);
-  box-shadow: inset 0 1px 0 color-mix(in srgb, #ffffff 10%, transparent), 0 12px 34px color-mix(in srgb, #020617 34%, transparent);
-  background-image: radial-gradient(circle at 50% 0%, color-mix(in srgb, var(--accent, #7dd3fc) 9%, transparent), transparent 68%);
-}
-html[data-family="library"] body :is(.library-card, .search-result-card, .search-form) {
-  border: 1px solid var(--w17-lib-line);
-  box-shadow: 0 8px 24px color-mix(in srgb, #020617 24%, transparent);
-}
-html[data-family="library"] body :is(.inquiry-choice, .ring-cast-node) {
-  border: 1px solid color-mix(in srgb, var(--accent, #7dd3fc) 28%, transparent);
-  box-shadow: inset 0 0 0 1px color-mix(in srgb, #ffffff 6%, transparent), 0 6px 20px color-mix(in srgb, #020617 20%, transparent);
-}
-html[data-family="library"] body .search-ring {
-  border: 1px solid var(--w17-lib-ring);
-  box-shadow: 0 0 28px var(--w17-lib-glow), inset 0 0 18px color-mix(in srgb, var(--accent, #7dd3fc) 10%, transparent);
-}
-html[data-family="library"] body :is(.library-card, .inquiry-choice, .ring-cast-node, .search-result-card, .search-form):is(:focus-visible, :focus-within) {
-  outline: 2px solid var(--accent, #7dd3fc);
-  outline-offset: 2px;
-  box-shadow: 0 10px 32px var(--w17-lib-glow);
-}
-@keyframes w17-lib-unveil {
-  from { opacity: 0; translate: 0 10px; scale: 0.985; }
-  to { opacity: 1; translate: 0 0; scale: 1; }
-}
-@keyframes w17-lib-ring-align {
-  from { opacity: 0; rotate: -4deg; scale: 0.97; }
-  to { opacity: 1; rotate: 0deg; scale: 1; }
-}
-@media (prefers-reduced-motion: no-preference) {
-  html[data-family="library"]:not([data-world-effects="economy"]) body :is(.library-shelf, .library-continue, .search-observatory) {
-    animation: w17-lib-unveil 420ms cubic-bezier(0.22, 1, 0.36, 1) backwards;
-    transition: border-color 220ms ease, box-shadow 260ms ease;
-  }
-  html[data-family="library"]:not([data-world-effects="economy"]) body .search-ring {
-    animation: w17-lib-ring-align 520ms cubic-bezier(0.22, 1, 0.36, 1) backwards;
-    transition: border-color 240ms ease, box-shadow 280ms ease, scale 220ms ease;
-  }
-  html[data-family="library"]:not([data-world-effects="economy"]) body :is(.library-card, .inquiry-choice, .ring-cast-node, .search-form, .search-result-card) {
-    animation: w17-lib-unveil 360ms cubic-bezier(0.22, 1, 0.36, 1) backwards;
-    transition: translate 200ms ease, scale 200ms ease, border-color 200ms ease, box-shadow 240ms ease;
-  }
-  html[data-family="library"]:not([data-world-effects="economy"]) body :is(.library-card, .inquiry-choice, .ring-cast-node, .search-result-card):hover {
+@media (prefers-reduced-motion: no-preference) and (hover: hover) and (pointer: fine) {
+  html[data-family="library"]:not([data-world-effects="economy"])
+    body
+    :is(.library-card, .inquiry-choice, .search-result-card):hover:not(:active) {
     translate: 0 -2px;
-    border-color: var(--w17-lib-ring);
-    box-shadow: 0 14px 36px var(--w17-lib-glow);
   }
 }
-@media (forced-colors: active) {
-  html[data-family="library"] body :is(.library-shelf, .library-continue, .library-card, .inquiry-choice, .ring-cast-node, .search-observatory, .search-ring, .search-form, .search-result-card) {
-    border: 1px solid CanvasText;
-    box-shadow: none;
-    background-image: none;
+
+@media (prefers-reduced-transparency: reduce), (prefers-contrast: more) {
+  html[data-family="library"] body
+    :is(
+      .library-hero,
+      .library-continue,
+      .library-shelf,
+      .library-history,
+      .library-searches,
+      .library-browse-controls,
+      .library-card,
+      .inquiry-choice,
+      .search-workbench,
+      .search-result-card,
+      .search-library-door
+    ):not(#ring-x#ring-x) {
+    border-color: #96b4c8 !important;
+    background: #070d16 !important;
+    box-shadow: none !important;
   }
-  html[data-family="library"] body :is(.library-card, .inquiry-choice, .ring-cast-node, .search-result-card, .search-form):is(:focus-visible, :focus-within) {
-    outline: 2px solid Highlight;
-    border-color: Highlight;
+
+  html[data-family="library"] body .search-ring:not(.is-compact) {
+    border-color: #96b4c8;
+    background: #070d16;
+    box-shadow: none;
+  }
+}
+
+@media (forced-colors: active) {
+  html[data-family="library"] body
+    :is(
+      .library-shelf,
+      .library-continue,
+      .library-card,
+      .inquiry-choice,
+      .search-workbench,
+      .search-ring,
+      .search-result-card
+    ):not(#ring-x#ring-x) {
+    border: 1px solid CanvasText !important;
+    background: Canvas !important;
+    box-shadow: none !important;
+  }
+
+  html[data-family="library"] body
+    :is(
+      .library-card,
+      .inquiry-choice,
+      .ring-kind,
+      .ring-cast-node,
+      .search-result-card,
+      .search-ring button,
+      .library-search,
+      .search-input-row
+    ):not(#ring-x#ring-x):is(:focus-visible, :focus-within) {
+    outline: 2px solid Highlight !important;
+    border-color: Highlight !important;
+    box-shadow: none !important;
   }
 }

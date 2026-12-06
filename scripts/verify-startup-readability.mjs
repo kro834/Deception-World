@@ -37,7 +37,7 @@ for (const engine of (process.env.STARTUP_ENGINES ?? "chromium,webkit").split(",
           if (/fonts\.(googleapis|gstatic)\.com/.test(response.url()) && response.status() >= 400)
             failedFonts.push({ url: response.url(), status: response.status() });
         });
-        await page.goto(url, { waitUntil: "domcontentloaded" });
+        await page.goto(new URL("/?opening=1", url).href, { waitUntil: "domcontentloaded" });
         await page.locator(".cine-stage.is-complete").waitFor();
         await page.evaluate(() => document.fonts.ready);
         const sample = await page.evaluate(async () => {
@@ -107,8 +107,17 @@ for (const engine of (process.env.STARTUP_ENGINES ?? "chromium,webkit").split(",
           await page.keyboard.press("Escape");
           await page.locator('#site-side-panel[data-open="true"]').waitFor({ state: "hidden" });
           await page.goBack();
-          await page.waitForURL(new RegExp("/$"));
+          await page.waitForURL(
+            (returned) => returned.pathname === "/" && returned.searchParams.get("opening") === "1",
+          );
           await page.locator(".cine-stage.is-complete").waitFor();
+          await page.goto(new URL("/", url).href, { waitUntil: "domcontentloaded" });
+          await page.locator('.command-deck[data-scene="world"]').waitFor();
+          await page.evaluate(() => document.fonts.ready);
+          assert.equal(await page.locator(".cine-stage").count(), 0);
+          assert.ok(
+            await page.evaluate(() => document.documentElement.scrollWidth - innerWidth <= 1),
+          );
         }
         assert.deepEqual(errors, []);
         await context.close();

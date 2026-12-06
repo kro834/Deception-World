@@ -153,10 +153,7 @@ html body #site-side-panel.side-panel[data-liquid-pointer] {
   backdrop-filter: none !important;
   box-shadow:
     -32px 0 80px rgb(0 0 0 / 78%),
-    -8px 0 24px rgb(0 0 0 / 52%),
-    inset 0 1px 0 rgb(255 255 255 / 20%),
-    inset 1px 0 0 rgb(198 245 255 / 34%),
-    inset 2px 0 0 rgb(4 8 15 / 90%) !important;
+    -8px 0 24px rgb(0 0 0 / 52%);
   color: var(--dwc-text);
 }
 
@@ -2359,73 +2356,5 @@ html[data-world-effects="economy"] body .load-gate .cine-dive-status::after {
   }
   .cine-editorial-coordinate {
     display: none !important;
-  }
-}
-
-/* ================================================================
-   Wave-16: Orbital Command Drawer — Elevation & Rider Tile Luster
-   ================================================================ */
-@media (forced-colors: none) {
-  html body #site-side-panel.side-panel[data-liquid-pointer][data-open="true"] {
-    border-left-color: rgb(var(--dwc-ice-rgb) / 68%);
-    box-shadow:
-      -18px 0 42px rgb(0 0 0 / 78%),
-      -4px 0 18px rgb(var(--dwc-ice-rgb) / 14%),
-      inset 0 1px 0 rgb(255 255 255 / 26%),
-      inset 1px 0 0 rgb(var(--dwc-ice-rgb) / 52%),
-      inset 2px 0 0 rgb(4 8 15 / 92%) !important;
-  }
-  html body #site-side-panel > .side-panel-head {
-    box-shadow: inset 0 1px 0 rgb(255 255 255 / 16%), inset 0 -1px 0 rgb(var(--dwc-gold-rgb) / 18%);
-  }
-  html body #site-side-panel .side-panel-group > p::before {
-    border-color: rgb(var(--dwc-ice-rgb) / 84%);
-    background: linear-gradient(135deg, rgb(var(--dwc-ice-rgb) / 55%), rgb(var(--dwc-gold-rgb) / 28%));
-    box-shadow: 0 0 8px rgb(var(--dwc-ice-rgb) / 36%);
-  }
-  html body #site-side-panel .side-panel-riders .side-panel-links > :is(a, button.side-panel-link-button) {
-    background:
-      linear-gradient(118deg, rgb(255 255 255 / 11%) 0%, rgb(var(--dwc-ice-rgb) / 7%) 24%, transparent 48%, rgb(var(--dwc-gold-rgb) / 6%) 100%),
-      linear-gradient(180deg, rgb(16 26 42 / 78%) 0%, rgb(6 11 20 / 88%) 100%);
-    box-shadow: inset 0 1px 0 rgb(255 255 255 / 18%), inset 2px 0 0 rgb(var(--dwc-ice-rgb) / 34%);
-  }
-  html body #site-side-panel .side-panel-riders .side-panel-links > :is(a, button.side-panel-link-button) > .menu-portrait {
-    border: 1px solid rgb(var(--dwc-ice-rgb) / 34%);
-    box-shadow: inset 0 1px 0 rgb(255 255 255 / 26%), 0 6px 16px -6px rgb(0 0 0 / 82%);
-  }
-  html body #site-side-panel .side-panel-riders .side-panel-links > :is(a, button.side-panel-link-button) > i {
-    border-color: rgb(var(--dwc-ice-rgb) / 44%);
-    background: linear-gradient(160deg, rgb(var(--dwc-ice-rgb) / 18%) 0%, rgb(8 16 28 / 92%) 100%);
-    box-shadow: inset 0 1px 0 rgb(255 255 255 / 26%), 0 2px 8px rgb(0 0 0 / 48%);
-  }
-  html body #site-side-panel .side-panel-riders .side-panel-links > :is(a, button.side-panel-link-button):is([aria-current="page"], [aria-current="location"]) {
-    background: linear-gradient(116deg, rgb(var(--dwc-ice-rgb) / 24%) 0%, rgb(var(--dwc-gold-rgb) / 14%) 46%, rgb(10 18 32 / 90%) 100%);
-    box-shadow: inset 3px 0 0 var(--dwc-gold), inset 0 1px 0 rgb(255 252 240 / 42%), 0 8px 20px -8px rgb(var(--dwc-ice-rgb) / 28%);
-  }
-}
-@media (forced-colors: none) and (hover: hover) and (pointer: fine) {
-  html body #site-side-panel .side-panel-riders .side-panel-links > :is(a, button.side-panel-link-button):not([aria-current]):hover:not([data-press]) {
-    background: linear-gradient(118deg, rgb(255 255 255 / 17%) 0%, rgb(var(--dwc-ice-rgb) / 14%) 32%, rgb(var(--dwc-gold-rgb) / 11%) 78%, rgb(12 20 34 / 88%) 100%);
-    box-shadow: inset 3px 0 0 var(--dwc-ice), inset 0 1px 0 rgb(255 255 255 / 34%), 0 10px 22px -10px rgb(0 0 0 / 82%), 0 0 18px -6px rgb(var(--dwc-ice-rgb) / 34%);
-  }
-  html body #site-side-panel .side-panel-riders .side-panel-links > :is(a, button.side-panel-link-button):hover:not([data-press]) > i {
-    border-color: rgb(var(--dwc-gold-rgb) / 72%);
-    color: var(--dwc-gold-hi);
-  }
-}
-@keyframes w16-drawer-tile-in {
-  from { opacity: 0; translate: 16px 0; scale: 0.96; }
-}
-@media (forced-colors: none) and (prefers-reduced-motion: no-preference) {
-  html:not([data-world-effects="economy"]) body #site-side-panel:not([data-orbit-menu])[data-open="true"] .side-panel-riders .side-panel-links > :is(a, button.side-panel-link-button) {
-    animation: w16-drawer-tile-in 340ms cubic-bezier(0.16, 1, 0.3, 1) backwards;
-  }
-  html:not([data-world-effects="economy"]) body #site-side-panel .side-panel-riders .side-panel-links > :is(a, button.side-panel-link-button) > .menu-portrait {
-    transition: scale 240ms cubic-bezier(0.16, 1, 0.3, 1);
-  }
-}
-@media (forced-colors: none) and (prefers-reduced-motion: no-preference) and (hover: hover) and (pointer: fine) {
-  html:not([data-world-effects="economy"]) body #site-side-panel .side-panel-riders .side-panel-links > :is(a, button.side-panel-link-button):hover:not([data-press]) > .menu-portrait {
-    scale: 1.045;
   }
 }

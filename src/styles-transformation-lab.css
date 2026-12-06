@@ -1981,7 +1981,9 @@ html[data-family="utility"] body .transformation-lab :is(.lab-title p, .tl-part-
       inset 0 -1px 0 rgba(240, 207, 134, 0.14),
       0 16px 36px -16px rgba(2, 6, 16, 0.84);
   }
+}
 
+@media (hover: hover) and (pointer: fine) and (forced-colors: none) {
   .transformation-lab .tl-part-record:hover {
     border-color: rgba(122, 232, 255, 0.52);
     box-shadow:
@@ -1992,7 +1994,9 @@ html[data-family="utility"] body .transformation-lab :is(.lab-title p, .tl-part-
 }
 
 @media (prefers-reduced-motion: no-preference) {
-  html:not([data-world-effects="economy"]) .transformation-lab .tl-part-record {
+  html:not([data-world-effects="economy"]):not([data-rzn-constrained])
+    .transformation-lab
+    .tl-part-record {
     transition:
       border-color 200ms ease,
       box-shadow 220ms ease;
@@ -2216,13 +2220,22 @@ html[data-family="utility"] body .transformation-lab :is(.lab-title p, .tl-part-
     0 0 18px -6px rgba(76, 228, 255, 0.3);
 }
 
-.transformation-lab .lab-transport button:not(:disabled):hover,
 .transformation-lab .lab-transport button:not(:disabled):focus-visible {
   border-color: rgba(246, 198, 108, 0.82);
   box-shadow:
     inset 0 1px 0 rgba(255, 248, 224, 0.56),
     0 12px 26px -8px rgba(2, 6, 16, 0.9),
     0 0 24px -4px rgba(246, 198, 108, 0.38);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .transformation-lab .lab-transport button:not(:disabled):hover {
+    border-color: rgba(246, 198, 108, 0.82);
+    box-shadow:
+      inset 0 1px 0 rgba(255, 248, 224, 0.56),
+      0 12px 26px -8px rgba(2, 6, 16, 0.9),
+      0 0 24px -4px rgba(246, 198, 108, 0.38);
+  }
 }
 
 .transformation-lab .tl-part-record {
@@ -2473,62 +2486,148 @@ html[data-family="utility"] body .transformation-lab:not(#p5t#p5t#p5t) .tl-part-
   }
 }
 
-/* Wave-17: Transformation Lab Optics */
-html[data-family="utility"] body .transformation-lab:not(#p5t#p5t#p5t) .lab-stage {
-  border: 1px solid color-mix(in srgb, currentColor 22%, transparent);
-  background-image:
-    radial-gradient(circle at 50% 0%, rgba(56, 189, 248, 0.14), transparent 62%),
-    linear-gradient(160deg, rgba(255, 255, 255, 0.07) 0%, transparent 48%);
-  box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.18),
-    inset 0 -1px 0 rgba(15, 23, 42, 0.35),
-    0 16px 34px -14px rgba(2, 6, 23, 0.5);
+/* ==========================================================================
+   Wave-18: Astra Obsidian Monograph — Transformation Lab Optics & Guards
+   - Stage (.lab-stage / .lab-engine / .rzn-canvas) geometry & P5 lighting preserved
+   - Calm opaque obsidian control deck & part records with 1px top specular
+   - Hover motion strictly gated on reduced-motion + non-economy + non-constrained
+   - Opaque fallbacks for economy, constrained, and prefers-reduced-transparency
+   ========================================================================== */
+
+@media (forced-colors: none) {
+  html[data-family="utility"] body .transformation-lab:not(#p5t#p5t#p5t) .lab-controls {
+    border: 1px solid rgb(214 228 242 / 0.18);
+    background-color: #070d16;
+    background-image:
+      linear-gradient(104deg, transparent 18%, rgb(224 248 255 / 0.045) 32%, transparent 48%),
+      radial-gradient(ellipse 64% 72% at 84% 50%, rgb(122 232 255 / 0.065), transparent 70%),
+      linear-gradient(166deg, #101b29 0%, #08101b 54%, #050a12 100%);
+    box-shadow:
+      inset 0 1px 0 rgb(255 255 255 / 0.14),
+      0 22px 48px -28px rgb(2 6 18 / 0.88);
+  }
+
+  html[data-family="utility"] body .transformation-lab:not(#p5t#p5t#p5t) .tl-part-record {
+    border: 1px solid rgb(214 228 242 / 0.16);
+    border-left: 3px solid rgb(var(--tl-rider-rgb));
+    background-color: #070d16;
+    background-image:
+      radial-gradient(ellipse 72% 58% at 10% 0%, rgb(var(--tl-rider-rgb) / 0.12), transparent 64%),
+      linear-gradient(166deg, #111b29 0%, #09111d 60%, #050a12 100%);
+    box-shadow:
+      inset 0 1px 0 rgb(255 255 255 / 0.13),
+      0 14px 32px -18px rgb(2 6 18 / 0.84);
+  }
 }
-html[data-family="utility"] body .transformation-lab:not(#p5t#p5t#p5t) .lab-controls,
-html[data-family="utility"] body .transformation-lab:not(#p5t#p5t#p5t) .tl-part-record {
-  border: 1px solid color-mix(in srgb, currentColor 18%, transparent);
-  background-image: linear-gradient(180deg, rgba(255, 255, 255, 0.06), rgba(255, 255, 255, 0.01));
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.14), 0 8px 20px -10px rgba(2, 6, 23, 0.38);
-}
+
 html[data-family="utility"] body .transformation-lab:not(#p5t#p5t#p5t) .tl-part-record-heading a {
   text-decoration-line: underline;
   text-decoration-thickness: 1.5px;
   text-underline-offset: 0.22em;
   text-decoration-color: color-mix(in srgb, currentColor 42%, transparent);
 }
-html[data-family="utility"] body .transformation-lab:not(#p5t#p5t#p5t) .tl-part-record-heading a:focus-visible {
-  outline: 2px solid color-mix(in srgb, currentColor 72%, #38bdf8);
+
+html[data-family="utility"]
+  body
+  .transformation-lab:not(#p5t#p5t#p5t)
+  :is(button, select, input, a, summary):focus-visible {
+  outline: 2px solid #fff0b5;
   outline-offset: 2px;
+  box-shadow:
+    0 0 0 4px rgb(var(--lab-key-rgb, 121 232 255) / 0.26),
+    0 8px 20px -8px rgb(2 6 18 / 0.82);
+}
+
+html[data-family="utility"] body .transformation-lab:not(#p5t#p5t#p5t) .tl-part-record-heading a:focus-visible {
   text-decoration-color: currentColor;
 }
+
 @media (prefers-reduced-motion: no-preference) {
-  html:not([data-world-effects="economy"])[data-family="utility"] body .transformation-lab:not(#p5t#p5t#p5t) .lab-stage,
-  html:not([data-world-effects="economy"])[data-family="utility"] body .transformation-lab:not(#p5t#p5t#p5t) .lab-controls,
-  html:not([data-world-effects="economy"])[data-family="utility"] body .transformation-lab:not(#p5t#p5t#p5t) .tl-part-record,
-  html:not([data-world-effects="economy"])[data-family="utility"] body .transformation-lab:not(#p5t#p5t#p5t) .tl-part-record-heading a {
-    transition: transform 180ms cubic-bezier(0.22, 1, 0.36, 1), border-color 180ms ease, box-shadow 220ms ease, text-decoration-color 180ms ease;
+  html:not([data-world-effects="economy"]):not([data-rzn-constrained])[data-family="utility"]
+    body
+    .transformation-lab:not(#p5t#p5t#p5t)
+    :is(.lab-controls, .tl-part-record, .tl-part-record-heading a) {
+    transition:
+      translate 180ms cubic-bezier(0.22, 1, 0.36, 1),
+      border-color 180ms ease,
+      box-shadow 220ms ease,
+      text-decoration-color 180ms ease;
   }
 }
-@media (hover: hover) and (pointer: fine) {
+
+@media (hover: hover) and (pointer: fine) and (forced-colors: none) {
   html[data-family="utility"] body .transformation-lab:not(#p5t#p5t#p5t) .tl-part-record:hover {
-    transform: translateY(-2px);
-    border-color: color-mix(in srgb, currentColor 36%, #38bdf8);
-    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.22), 0 12px 26px -10px rgba(56, 189, 248, 0.36);
+    border-color: rgb(240 207 134 / 0.56);
+    border-left-color: rgb(var(--tl-rider-rgb));
+    box-shadow:
+      inset 0 1px 0 rgb(255 248 228 / 0.24),
+      0 0 0 1px rgb(var(--tl-rider-rgb) / 0.16),
+      0 18px 36px -14px rgb(2 6 18 / 0.88);
   }
+
   html[data-family="utility"] body .transformation-lab:not(#p5t#p5t#p5t) .tl-part-record-heading a:hover {
+    border-color: rgb(240 207 134 / 0.58);
     text-decoration-color: currentColor;
   }
 }
-@media (forced-colors: active) {
-  html[data-family="utility"] body .transformation-lab:not(#p5t#p5t#p5t) .lab-stage,
-  html[data-family="utility"] body .transformation-lab:not(#p5t#p5t#p5t) .lab-controls,
-  html[data-family="utility"] body .transformation-lab:not(#p5t#p5t#p5t) .tl-part-record {
+
+@media (prefers-reduced-motion: no-preference) and (hover: hover) and (pointer: fine) {
+  html:not([data-world-effects="economy"]):not([data-rzn-constrained])[data-family="utility"]
+    body
+    .transformation-lab:not(#p5t#p5t#p5t)
+    .tl-part-record:hover {
+    translate: 0 -2px;
+  }
+}
+
+html:is([data-world-effects="economy"], [data-rzn-constrained])[data-family="utility"]
+  body
+  .transformation-lab:not(#p5t#p5t#p5t)
+  :is(.lab-setup, .lab-controls, .tl-part-record, .lab-stage > h2, .tl-part-record-heading a) {
+  background-color: #070e17;
+  background-image: none;
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+  box-shadow: none;
+}
+
+@media (prefers-reduced-transparency: reduce), (prefers-contrast: more) {
+  html[data-family="utility"]
+    body
+    .transformation-lab:not(#p5t#p5t#p5t)
+    :is(.lab-setup, .lab-controls, .tl-part-record, .tl-part-record-heading a) {
+    border-color: #93b4c8;
+    background-color: #070e17;
     background-image: none;
+    backdrop-filter: none;
+    -webkit-backdrop-filter: none;
+    box-shadow: none;
+  }
+
+  html[data-family="utility"] body .transformation-lab:not(#p5t#p5t#p5t) .lab-stage > h2 {
+    background-color: #070e17;
+    background-image: none;
+    backdrop-filter: none;
+    -webkit-backdrop-filter: none;
+    box-shadow: none;
+  }
+}
+
+@media (forced-colors: active) {
+  html[data-family="utility"]
+    body
+    .transformation-lab:not(#p5t#p5t#p5t)
+    :is(.lab-stage, .lab-controls, .tl-part-record) {
+    background: Canvas;
     box-shadow: none;
     border: 1px solid CanvasText;
   }
-  html[data-family="utility"] body .transformation-lab:not(#p5t#p5t#p5t) .tl-part-record-heading a:focus-visible {
+
+  html[data-family="utility"]
+    body
+    .transformation-lab:not(#p5t#p5t#p5t)
+    :is(button, select, input, a, summary):focus-visible {
     outline: 2px solid Highlight;
-    color: LinkText;
+    box-shadow: none;
   }
 }

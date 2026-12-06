@@ -2094,7 +2094,6 @@
     0 14px 32px -14px rgba(2, 6, 16, 0.86);
 }
 
-.wm-page .wm-index-group:hover,
 .wm-page .wm-index-group:focus-within {
   border-color: rgba(132, 242, 255, 0.88);
   box-shadow:
@@ -2102,6 +2101,17 @@
     inset 0 1px 0 rgba(242, 253, 255, 0.44),
     0 18px 36px -12px rgba(2, 8, 20, 0.92),
     0 0 26px -6px rgba(68, 228, 255, 0.38);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .wm-page .wm-index-group:hover {
+    border-color: rgba(132, 242, 255, 0.88);
+    box-shadow:
+      inset 4px 0 0 rgba(255, 196, 92, 0.72),
+      inset 0 1px 0 rgba(242, 253, 255, 0.44),
+      0 18px 36px -12px rgba(2, 8, 20, 0.92),
+      0 0 26px -6px rgba(68, 228, 255, 0.38);
+  }
 }
 
 .wm-page .wm-detail {
@@ -2120,7 +2130,9 @@
       border-color 200ms ease,
       box-shadow 220ms ease;
   }
+}
 
+@media (prefers-reduced-motion: no-preference) and (hover: hover) and (pointer: fine) {
   html:not([data-world-effects="economy"]) .wm-page .wm-index-group:hover {
     translate: 0 -2px;
   }
@@ -2196,7 +2208,6 @@
 }
 
 .wm-page .wm-index-group,
-.wm-page .wm-index-group:hover,
 .wm-page .wm-index-group:focus-within {
   --wm-row-kind: var(--wm-kind-person);
   position: relative;
@@ -2210,9 +2221,19 @@
     0 22px 46px -26px rgb(0 0 0 / 92%);
 }
 
-.wm-page .wm-index-group:hover,
 .wm-page .wm-index-group:focus-within {
   border-color: rgb(170 232 248 / 34%);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .wm-page .wm-index-group:hover {
+    border-color: rgb(170 232 248 / 34%);
+    background: var(--wm-sheen), var(--wm-glass);
+    box-shadow:
+      inset 0 1px 0 rgb(236 251 255 / 20%),
+      inset 0 0 0 1px rgb(4 10 18 / 40%),
+      0 22px 46px -26px rgb(0 0 0 / 92%);
+  }
 }
 
 .wm-page .wm-index-group + .wm-index-group {
@@ -2504,66 +2525,184 @@
   }
 }
 
-/* Wave-17: World Map Optics */
-.wm-page .wm-detail,
-.wm-page .wm-legend {
-  position: relative;
-  border: 1px solid color-mix(in srgb, currentColor 20%, transparent);
-  background-image:
-    linear-gradient(155deg, rgba(255, 255, 255, 0.08) 0%, rgba(255, 255, 255, 0.01) 42%, transparent 72%),
-    radial-gradient(circle at 12% 0%, rgba(56, 189, 248, 0.12), transparent 58%);
-  box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.16),
-    inset 0 -1px 0 rgba(15, 23, 42, 0.32),
-    0 12px 28px -12px rgba(2, 6, 23, 0.45);
+/* ==========================================================================
+   Wave-18: Astra Obsidian Monograph — World Map Safe SVG Optics & Guards
+   - Preserves SVG <g class="wm-node" transform="translate(x y)"> coordinates:
+     never sets transform shorthand on .wm-node; scales inner disc/glyph around (0, 0)
+   - Hover motion strictly gated on reduced-motion + non-economy + fine pointer
+   - Opaque fallbacks for economy, prefers-reduced-transparency, and high contrast
+   ========================================================================== */
+
+@media (forced-colors: none) {
+  .wm-page .wm-tools {
+    border-color: rgb(214 228 242 / 0.18);
+    background-color: #070e18;
+    background-image:
+      radial-gradient(ellipse 80% 70% at 14% 0%, rgb(122 232 255 / 0.08), transparent 64%),
+      linear-gradient(168deg, #101b2a 0%, #08101c 62%, #050a13 100%);
+    box-shadow:
+      inset 0 1px 0 rgb(255 255 255 / 0.14),
+      0 18px 40px -20px rgb(2 6 18 / 0.86);
+  }
+
+  .wm-page .wm-detail {
+    position: relative;
+    border-color: rgb(214 228 242 / 0.2);
+    background-color: #060c16;
+    background-image:
+      linear-gradient(
+          90deg,
+          transparent 8%,
+          rgb(240 207 134 / 0.48) 38%,
+          rgb(255 255 255 / 0.68) 50%,
+          rgb(122 232 255 / 0.46) 78%,
+          transparent 94%
+        )
+        0 0 / 100% 1px no-repeat,
+      radial-gradient(ellipse 86% 38% at 50% 0%, rgb(122 232 255 / 0.09), transparent 68%),
+      linear-gradient(166deg, #0e1928 0%, #070e19 58%, #040911 100%);
+    box-shadow:
+      inset 0 1px 0 rgb(255 255 255 / 0.14),
+      0 18px 40px -18px rgb(2 6 18 / 0.88);
+  }
+
+  .wm-page .wm-detail li {
+    border-color: rgb(214 228 242 / 0.15);
+    background-color: #070e18;
+    background-image:
+      linear-gradient(90deg, color-mix(in srgb, var(--wm-link) 14%, transparent), transparent 46%),
+      linear-gradient(164deg, #111c2b 0%, #070e19 92%);
+    box-shadow:
+      inset 3px 0 0 var(--wm-link),
+      inset 0 1px 0 rgb(255 255 255 / 0.12),
+      0 10px 24px -16px rgb(2 6 18 / 0.82);
+  }
+
+  .wm-page .wm-detail li > button {
+    border: 0;
+    background: transparent;
+    box-shadow: none;
+  }
 }
-.wm-page .wm-detail li > button {
-  border: 1px solid color-mix(in srgb, currentColor 18%, transparent);
-  background-image: linear-gradient(180deg, rgba(255, 255, 255, 0.06), rgba(255, 255, 255, 0.01));
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.14), 0 4px 12px -6px rgba(2, 6, 23, 0.35);
+
+.wm-page .wm-node :is(circle.wm-node-disc, .wm-node-glyph) {
+  transform-origin: 0 0;
 }
-.wm-page .wm-node {
-  box-shadow:
-    0 0 0 1px color-mix(in srgb, currentColor 32%, transparent),
-    0 0 18px -4px rgba(56, 189, 248, 0.38);
-}
-.wm-page .wm-detail li > button:focus-visible,
-.wm-page .wm-node:focus-visible {
-  outline: 2px solid color-mix(in srgb, currentColor 72%, #38bdf8);
+
+.wm-page :is(button, a, input, .wm-detail):focus-visible {
+  outline: 2px solid #fff0b5;
   outline-offset: 2px;
-  box-shadow: 0 0 0 4px rgba(56, 189, 248, 0.22), 0 8px 20px -8px rgba(2, 6, 23, 0.45);
+  box-shadow:
+    0 0 0 4px rgb(122 232 255 / 0.26),
+    0 8px 20px -8px rgb(2 6 18 / 0.82);
 }
+
+.wm-page .wm-detail:focus-visible {
+  outline-offset: -3px;
+}
+
+.wm-page .wm-node:focus-visible {
+  outline: none;
+}
+
+.wm-page .wm-node:focus-visible circle.wm-node-disc {
+  fill: currentColor;
+  stroke: #fff0b5;
+  stroke-width: 3.5;
+  filter: drop-shadow(0 0 10px rgb(255 240 181 / 0.55));
+}
+
 @media (prefers-reduced-motion: no-preference) {
-  html:not([data-world-effects="economy"]) .wm-page .wm-detail,
-  html:not([data-world-effects="economy"]) .wm-page .wm-legend,
-  html:not([data-world-effects="economy"]) .wm-page .wm-detail li > button,
-  html:not([data-world-effects="economy"]) .wm-page .wm-node {
-    transition: transform 180ms cubic-bezier(0.22, 1, 0.36, 1), border-color 180ms ease, box-shadow 220ms ease;
+  html:not([data-world-effects="economy"]) .wm-page .wm-detail li {
+    transition:
+      translate 180ms cubic-bezier(0.22, 1, 0.36, 1),
+      border-color 180ms ease,
+      box-shadow 220ms ease;
+  }
+
+  html:not([data-world-effects="economy"])
+    .wm-page
+    .wm-node
+    :is(circle.wm-node-disc, .wm-node-glyph) {
+    transition: scale 180ms cubic-bezier(0.22, 1, 0.36, 1);
   }
 }
-@media (hover: hover) and (pointer: fine) {
-  .wm-page .wm-detail li > button:hover {
-    transform: translateY(-1px);
-    border-color: color-mix(in srgb, currentColor 38%, #38bdf8);
-    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.24), 0 10px 22px -10px rgba(56, 189, 248, 0.42);
+
+@media (hover: hover) and (pointer: fine) and (forced-colors: none) {
+  .wm-page .wm-detail li:hover {
+    border-color: rgb(240 207 134 / 0.54);
+    box-shadow:
+      inset 3px 0 0 var(--wm-link),
+      inset 0 1px 0 rgb(255 248 228 / 0.24),
+      0 14px 28px -14px rgb(2 6 18 / 0.88);
   }
-  .wm-page .wm-node:hover {
-    transform: translateY(-1px) scale(1.04);
-    box-shadow: 0 0 0 2px rgba(56, 189, 248, 0.55), 0 0 26px -4px rgba(56, 189, 248, 0.52);
+
+  .wm-page .wm-node:hover circle.wm-node-disc {
+    stroke: #fff0b5;
+    stroke-width: 3;
   }
 }
-@media (forced-colors: active) {
-  .wm-page .wm-detail,
-  .wm-page .wm-legend,
-  .wm-page .wm-detail li > button,
-  .wm-page .wm-node {
+
+@media (prefers-reduced-motion: no-preference) and (hover: hover) and (pointer: fine) {
+  html:not([data-world-effects="economy"]) .wm-page .wm-detail li:hover {
+    translate: 0 -1px;
+  }
+
+  html:not([data-world-effects="economy"])
+    .wm-page
+    .wm-node:hover
+    :is(circle.wm-node-disc, .wm-node-glyph) {
+    scale: 1.08;
+  }
+}
+
+html[data-world-effects="economy"]
+  .wm-page
+  :is(.wm-tools, .wm-detail, .wm-map-toolbar, .wm-view-controls, .wm-index-group, .wm-index-group-head, .wm-detail li) {
+  background-color: #07101a;
+  background-image: none;
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+  box-shadow: none;
+}
+
+@media (prefers-reduced-transparency: reduce), (prefers-contrast: more) {
+  .wm-page
+    :is(.wm-tools, .wm-detail, .wm-map-toolbar, .wm-view-controls, .wm-index-group, .wm-index-group-head, .wm-detail li) {
+    border-color: #96bac9;
+    background-color: #07101a;
     background-image: none;
+    backdrop-filter: none;
+    -webkit-backdrop-filter: none;
+    box-shadow: none;
+  }
+
+  .wm-page .wm-node:focus-visible circle.wm-node-disc {
+    filter: none;
+  }
+}
+
+@media (forced-colors: active) {
+  .wm-page :is(.wm-tools, .wm-detail, .wm-index-group, .wm-detail li) {
+    background: Canvas;
     box-shadow: none;
     border: 1px solid CanvasText;
   }
-  .wm-page .wm-detail li > button:focus-visible,
-  .wm-page .wm-node:focus-visible {
+
+  .wm-page .wm-detail li > button {
+    border: 0;
+    background: transparent;
+    box-shadow: none;
+  }
+
+  .wm-page :is(button, a, input, .wm-detail):focus-visible {
     outline: 2px solid Highlight;
     border-color: Highlight;
+    box-shadow: none;
+  }
+
+  .wm-page .wm-node:focus-visible circle.wm-node-disc {
+    stroke: Highlight;
+    filter: none;
   }
 }

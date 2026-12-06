@@ -381,32 +381,135 @@
   }
 }
 
-/* Tours top bar on narrow phones: keep the brand phrases on one line and the bar at one row. */
+/* Tours top bar on narrow phones: keep the brand phrases at the 11px floor
+   on one line and keep the entire bar on a single row down to 320px width. */
 @media (max-width: 380px) {
-  .command-support-tours .gallery-topbar {
-    gap: 6px;
-    padding-inline: max(12px, env(safe-area-inset-left)) max(10px, env(safe-area-inset-right));
-  }
-  .command-support-tours .gallery-brand {
-    flex: 0 0 auto;
-    gap: 3px;
-    font-size: 11px;
-    letter-spacing: 0.02em;
-    white-space: nowrap;
-  }
-  .command-support-tours .gallery-brand span {
-    font-size: 9px;
-    letter-spacing: 0.04em;
-    white-space: nowrap;
-  }
-  .command-support-tours .gallery-topbar-actions {
-    flex: 0 0 auto;
+  .command-support-tours .gallery-topbar,
+  html[data-family="gallery"]
+    body
+    .command-support-tours[data-gallery-tours="true"]:not(#ring-g#ring-g#ring-g)
+    > header.gallery-topbar {
+    flex-wrap: nowrap;
     gap: 4px;
+    padding-inline: max(6px, env(safe-area-inset-left, 0px))
+      max(6px, env(safe-area-inset-right, 0px));
   }
-  .command-support-tours .gallery-topbar-actions > a {
-    padding-inline: 8px;
+  .command-support-tours .gallery-brand,
+  html[data-family="gallery"]
+    body
+    .command-support-tours[data-gallery-tours="true"]
+    > header.gallery-topbar
+    > a.gallery-brand {
+    flex: 0 1 auto;
+    min-width: 0;
+    column-gap: 6px;
+    row-gap: 1px;
     font-size: 11px;
     letter-spacing: 0;
     white-space: nowrap;
+  }
+  .command-support-tours .gallery-brand span,
+  html[data-family="gallery"]
+    body
+    .command-support-tours[data-gallery-tours="true"]
+    > header.gallery-topbar
+    > a.gallery-brand
+    > span {
+    font-size: 11px;
+    letter-spacing: -0.025em;
+    line-height: 1.15;
+    white-space: nowrap;
+  }
+  .command-support-tours .gallery-topbar-actions,
+  html[data-family="gallery"]
+    body
+    .command-support-tours[data-gallery-tours="true"]:not(#ring-g#ring-g#ring-g)
+    .gallery-topbar-actions {
+    flex: 0 0 auto;
+    gap: 4px;
+  }
+  .command-support-tours .gallery-topbar-actions > a,
+  html[data-family="gallery"]
+    body
+    .command-support-tours[data-gallery-tours="true"]:not(#ring-g#ring-g#ring-g)
+    .gallery-topbar-actions
+    > a {
+    padding-inline: 7px;
+    font-size: 11px;
+    letter-spacing: -0.02em;
+    white-space: nowrap;
+  }
+}
+
+/* Non-Android economy rendering: opaque obsidian surfaces without heavy multi-stop glows. */
+html[data-world-effects="economy"]:not([data-android-renderer])
+  :is(.command-support-download, .command-support-tours) {
+  background-color: #060911;
+  background-image: none;
+}
+
+html[data-world-effects="economy"]:not([data-android-renderer]) .command-support-download::after,
+html[data-world-effects="economy"]:not([data-android-renderer])
+  .command-support-download
+  :is(.export-page-sigil, .export-page-alt, .export-page-navigation a),
+html[data-world-effects="economy"]:not([data-android-renderer])
+  .command-support-tours
+  :is(
+    .gallery-topbar,
+    .gallery-topbar-actions > a,
+    .gallery-tour-introduction,
+    .gallery-tour-opening-frame,
+    .gallery-tour-course,
+    .gallery-tour-course-index a,
+    .gallery-tour-stage,
+    .gallery-tour-theatre .gallery-tour-theatre-button:not([aria-pressed="true"]),
+    .gallery-tour-sharing button,
+    .gallery-tour-theatre .gallery-tour-next-tour
+  ) {
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+  background-color: #0b111b;
+  background-image: none;
+  box-shadow: none;
+}
+
+/* Reduced transparency & high-contrast opaque fallbacks. */
+@media (prefers-reduced-transparency: reduce), (prefers-contrast: more) {
+  .command-support-download,
+  .command-support-tours {
+    background-color: #05080f;
+    background-image: none;
+  }
+
+  .command-support-download::after,
+  .command-support-download :is(.export-page-sigil, .export-page-alt, .export-page-navigation a) {
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+    background-color: #0a121d;
+    background-image: none;
+    border-color: #9eb6c4;
+    box-shadow: none;
+  }
+
+  .command-support-tours
+    :is(
+      .gallery-topbar,
+      .gallery-topbar-actions > a,
+      .gallery-tour-introduction,
+      .gallery-tour-opening-frame,
+      .gallery-tour-course,
+      .gallery-tour-course-index a,
+      .gallery-tour-entrance .gallery-tour-action-text,
+      .gallery-tour-stage,
+      .gallery-tour-theatre .gallery-tour-theatre-button:not([aria-pressed="true"]),
+      .gallery-tour-sharing button,
+      .gallery-tour-theatre .gallery-tour-next-tour
+    ) {
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+    background-color: #0a1019;
+    background-image: none;
+    border-color: #b7d2de;
+    box-shadow: none;
   }
 }

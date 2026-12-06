@@ -4,7 +4,7 @@ import { mkdir, writeFile } from "node:fs/promises";
 const base = process.env.BASE_URL ?? "http://127.0.0.1:8171";
 const bases = (process.env.STARTUP_BASES ?? base).split(",");
 const output = process.env.STARTUP_OUTPUT ?? "output/playwright/startup-delivery";
-const paths = (process.env.STARTUP_PATHS ?? "/,/world").split(",");
+const paths = (process.env.STARTUP_PATHS ?? "/,/?opening=1,/world").split(",");
 const repeats = Number(process.env.STARTUP_REPEATS ?? 1);
 const browser = await chromium.launch({ channel: "chrome" });
 const rows = [];
@@ -44,19 +44,29 @@ try {
           }).observe({ type: "longtask", buffered: true });
           const ready = () => {
             if (window.__startupMeasure.readyMs !== null) return;
+            const search = new URLSearchParams(location.search);
+            const isOpeningQuery =
+              ["1", "true"].includes(search.get("opening")) ||
+              (search.has("opening-audit") &&
+                !["0", "false"].includes(search.get("opening-audit")));
+            const dashboard =
+              location.pathname === "/" &&
+              !isOpeningQuery &&
+              document.querySelector(".command-deck[data-scene]");
             const opening =
               location.pathname === "/" &&
+              isOpeningQuery &&
               document.querySelector(".cine-stage.is-playing, .cine-stage.is-complete");
             const world =
               location.pathname === "/world" &&
               document.documentElement.dataset.worldPageVisible === "true";
-            if (opening || world) window.__startupMeasure.readyMs = performance.now();
+            if (dashboard || opening || world) window.__startupMeasure.readyMs = performance.now();
           };
           new MutationObserver(ready).observe(document, {
             childList: true,
             subtree: true,
             attributes: true,
-            attributeFilter: ["class", "data-world-page-visible"],
+            attributeFilter: ["class", "data-scene", "data-world-page-visible"],
           });
           document.addEventListener("DOMContentLoaded", ready, { once: true });
         });
@@ -116,16 +126,14 @@ try {
         rows.push(result);
         const { entries: _entries, largest: _largest, longTasks, ...compact } = result;
         console.log(JSON.stringify({ ...compact, maxLongTask: Math.max(0, ...longTasks) }));
+        const slug =
+          path === "/"
+            ? "dashboard"
+            : path.startsWith("/?")
+              ? "opening"
+              : path.replace(/^\//, "").replace(/[^a-z0-9-]+/gi, "-") || "root";
         await page.screenshot({
-          path:
-            output +
-            "/" +
-            new URL(base).port +
-            "-" +
-            repeat +
-            "-" +
-            (path === "/" ? "opening" : "world") +
-            ".png",
+          path: output + "/" + new URL(base).port + "-" + repeat + "-" + slug + ".png",
         });
         await context.close();
       }

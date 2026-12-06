@@ -640,15 +640,26 @@ html[data-family="special"] body #top.rxs-page[data-command-special]:not(.rxs-re
   --w15-card-shadow: inset 0 1px 0 var(--w15-bezel-hi), inset 0 0 0 1px rgb(var(--cs-key-rgb) / 18%), inset 0 -1px 0 rgb(0 0 0 / 82%), 0 18px 36px -14px rgb(0 0 0 / 90%), 0 0 26px -10px rgb(var(--cs-key-rgb) / 24%);
 }
 @media (forced-colors: none) {
-  html[data-family="special"] body #top.rxs-page[data-command-special]:not(.rxs-rexonance-page):not(#cs-w15) :is(.rxs-section-heading, .mus-head) {
+  html[data-family="special"] body #top.rxs-page[data-command-special]:not(.rxs-rexonance-page):not(#cs-w15) .rxs-section-heading {
     background-image: var(--w15-prism-bar); background-repeat: no-repeat; background-position: 0 100%; background-size: 100% 1.5px;
   }
   html[data-family="special"] body #top.rxs-page[data-command-special]:not(.rxs-rexonance-page):not(#cs-w15) :is(.rxs-system-grid > article, .ffs-articles > article, .fst-articles > article, .ics-articles > article, .ics-evaluations > article, .mus-article) {
     border-color: var(--w15-bezel-rim); box-shadow: var(--w15-card-shadow);
   }
 }
+html:is([data-world-effects="economy"], [data-rzn-constrained])[data-family="special"] body #top.rxs-page[data-command-special]:not(.rxs-rexonance-page):not(#cs-w15) :is(.rxs-system-grid > article, .ffs-articles > article, .fst-articles > article, .ics-articles > article, .ics-evaluations > article, .mus-article) {
+  background-color: #0c131d;
+  background-image: none;
+  box-shadow: inset 0 1px 0 rgb(240 250 255 / 12%);
+}
+@media (prefers-reduced-transparency: reduce) {
+  html[data-family="special"] body #top.rxs-page[data-command-special]:not(.rxs-rexonance-page):not(#cs-w15) :is(.rxs-system-grid > article, .ffs-articles > article, .fst-articles > article, .ics-articles > article, .ics-evaluations > article, .mus-article) {
+    background-color: #0c131d;
+    background-image: none;
+  }
+}
 @media (forced-colors: active) {
-  html[data-family="special"] body #top.rxs-page[data-command-special]:not(.rxs-rexonance-page):not(#cs-w15) :is(.rxs-section-heading, .mus-head, .rxs-system-grid > article, .ffs-articles > article, .fst-articles > article, .ics-articles > article, .ics-evaluations > article, .mus-article) {
+  html[data-family="special"] body #top.rxs-page[data-command-special]:not(.rxs-rexonance-page):not(#cs-w15) :is(.rxs-section-heading, .rxs-system-grid > article, .ffs-articles > article, .fst-articles > article, .ics-articles > article, .ics-evaluations > article, .mus-article) {
     background-image: none; box-shadow: none; border-color: CanvasText;
   }
 }

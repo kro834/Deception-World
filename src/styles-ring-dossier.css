@@ -38,16 +38,21 @@ html[data-family="dossier"]:not(#r):not(#r):not(#r):not(#r):not(#r)
   background:
     radial-gradient(
         circle at 32% 24%,
-        rgb(255 255 255 / 20%) 0%,
-        color-mix(in srgb, var(--ring-key) 22%, #101e34) 48%,
-        #060c18 100%
+        rgb(255 250 236 / 16%) 0%,
+        color-mix(in srgb, var(--ring-key) 14%, #101826) 52%,
+        #070b13 100%
       )
       padding-box,
-    var(--ring-prism) border-box;
+    linear-gradient(
+        165deg,
+        rgb(255 248 228 / 46%) 0%,
+        color-mix(in srgb, var(--ring-key) 34%, rgb(240 207 134 / 28%)) 52%,
+        rgb(16 22 34 / 86%) 100%
+      )
+      border-box;
   box-shadow:
-    0 8px 22px rgb(0 0 0 / 52%),
-    0 0 18px -4px color-mix(in srgb, var(--ring-key) 36%, transparent),
-    inset 0 1px 0 rgb(255 255 255 / 32%);
+    0 8px 22px rgb(0 0 0 / 60%),
+    inset 0 1px 0 rgb(255 250 236 / 32%);
   color: #ffffff;
 }
 
@@ -117,11 +122,11 @@ html[data-family="dossier"]:not(#r):not(#r):not(#r):not(#r):not(#r)
   border: 0;
   background: conic-gradient(
     from 160deg,
-    color-mix(in srgb, var(--ring-key) 86%, #ffffff) 0turn,
-    rgb(var(--ring-gold-rgb) / 0.78) 0.28turn,
-    color-mix(in srgb, var(--ring-pink) 48%, var(--ring-key)) 0.56turn,
-    #ffffff 0.78turn,
-    color-mix(in srgb, var(--ring-key) 86%, #ffffff) 1turn
+    color-mix(in srgb, var(--ring-key) 78%, #ffffff) 0turn,
+    rgb(var(--ring-gold-rgb) / 0.68) 0.28turn,
+    color-mix(in srgb, var(--ring-key) 38%, rgb(240 207 134 / 0.28)) 0.56turn,
+    rgb(255 249 232 / 0.84) 0.78turn,
+    color-mix(in srgb, var(--ring-key) 78%, #ffffff) 1turn
   );
   -webkit-mask:
     linear-gradient(#000 0 0) content-box,
@@ -457,7 +462,8 @@ html[data-family="dossier"]:not(#r):not(#r):not(#r):not(#r):not(#r)
     0 22px 48px rgb(0 0 0 / 68%);
 }
 
-/* The tile's accent bar becomes the ring frame. */
+/* The tile's accent bar becomes the ring frame: quiet obsidian + top specular
+   at rest, with bullion/key rim light concentrated on current, focus and hover. */
 html[data-family="dossier"]:not(#r):not(#r):not(#r):not(#r):not(#r)
   body
   .manager-pagination
@@ -469,9 +475,14 @@ html[data-family="dossier"]:not(#r):not(#r):not(#r):not(#r):not(#r)
   inset: -6px;
   width: auto;
   height: auto;
-  padding: 2px;
+  padding: 1.5px;
   border-radius: 50%;
-  background: var(--ring-prism);
+  background: linear-gradient(
+    180deg,
+    rgb(255 248 228 / 0.42) 0%,
+    color-mix(in srgb, var(--ring-key) 26%, rgb(214 180 116 / 0.28)) 48%,
+    rgb(18 24 36 / 0.78) 100%
+  );
   -webkit-mask:
     linear-gradient(#000 0 0) content-box,
     linear-gradient(#000 0 0);
@@ -489,7 +500,45 @@ html[data-family="dossier"]:not(#r):not(#r):not(#r):not(#r):not(#r)
   > li.is-current
   > span::before {
   inset: -9px;
-  padding: 3px;
+  padding: 2.5px;
+  background: linear-gradient(
+    145deg,
+    #fff8e4 0%,
+    color-mix(in srgb, var(--ring-key) 68%, #f0cf86) 52%,
+    rgb(240 207 134 / 0.9) 100%
+  );
+}
+
+html[data-family="dossier"]:not(#r):not(#r):not(#r):not(#r):not(#r)
+  body
+  .manager-pagination
+  .dossier-roster:is(:has(> li:nth-child(6):last-child), :has(> li:nth-child(8):last-child))
+  > li
+  > a:focus-visible::before {
+  padding: 2px;
+  background: linear-gradient(
+    145deg,
+    #fff8e4 0%,
+    color-mix(in srgb, var(--ring-key) 64%, #f0cf86) 54%,
+    rgb(240 207 134 / 0.88) 100%
+  );
+}
+
+@media (hover: hover) and (pointer: fine) {
+  html[data-family="dossier"]:not(#r):not(#r):not(#r):not(#r):not(#r)
+    body
+    .manager-pagination
+    .dossier-roster:is(:has(> li:nth-child(6):last-child), :has(> li:nth-child(8):last-child))
+    > li
+    > a:hover::before {
+    padding: 2px;
+    background: linear-gradient(
+      145deg,
+      #fff8e4 0%,
+      color-mix(in srgb, var(--ring-key) 62%, #f0cf86) 54%,
+      rgb(240 207 134 / 0.86) 100%
+    );
+  }
 }
 
 html[data-family="dossier"]:not(#r):not(#r):not(#r):not(#r):not(#r)
@@ -576,7 +625,7 @@ html[data-family="dossier"]:not(#r):not(#r):not(#r):not(#r):not(#r)
     inset 0 1px 0 rgb(255 255 255 / 28%);
   color: #f3f8ff;
   translate: -50% 0;
-  font-size: 9px;
+  font-size: 11px;
   line-height: 1;
 }
 
@@ -966,9 +1015,9 @@ html[data-family="dossier"]:not(#r):not(#r):not(#r):not(#r):not(#r)
     > :is(a, span)
     > i {
     bottom: -12px;
-    width: 22px;
-    height: 22px;
-    font-size: 8px;
+    width: 24px;
+    height: 24px;
+    font-size: 11px;
   }
 
   html[data-family="dossier"]:not(#r):not(#r):not(#r):not(#r):not(#r)
@@ -990,9 +1039,9 @@ html[data-family="dossier"]:not(#r):not(#r):not(#r):not(#r):not(#r)
     > span
     > i {
     bottom: -13px;
-    width: 26px;
-    height: 26px;
-    font-size: 9px;
+    width: 28px;
+    height: 28px;
+    font-size: 11px;
   }
 
   html[data-family="dossier"]:not(#r):not(#r):not(#r):not(#r):not(#r)
@@ -1555,20 +1604,26 @@ html[data-family="dossier"]:not(#r):not(#r):not(#r):not(#r):not(#r)
   height: var(--d1-node);
   margin: calc(var(--d1-node) / -2);
   padding: 0;
-  border: 2px solid transparent;
+  border: 1.5px solid transparent;
   border-radius: 50%;
   background:
     radial-gradient(
         circle at 32% 22%,
-        rgb(255 255 255 / 22%) 0%,
-        color-mix(in srgb, var(--ring-key) 18%, #1a2d48) 36%,
-        #08111f 76%
+        rgb(255 250 236 / 14%) 0%,
+        color-mix(in srgb, var(--ring-key) 10%, #141c2b) 42%,
+        #080d17 78%
       )
       padding-box,
-    var(--ring-prism) border-box;
+    linear-gradient(
+        180deg,
+        rgb(255 248 228 / 42%) 0%,
+        rgb(210 176 114 / 30%) 48%,
+        rgb(18 24 38 / 86%) 100%
+      )
+      border-box;
   box-shadow:
-    0 10px 26px rgb(0 0 0 / 50%),
-    inset 0 1px 0 rgb(255 255 255 / 30%);
+    0 10px 26px rgb(0 0 0 / 56%),
+    inset 0 1px 0 rgb(255 248 228 / 28%);
   color: var(--ring-paper);
   font: inherit;
   cursor: pointer;
@@ -1607,11 +1662,17 @@ html[data-family="dossier"]:not(#r):not(#r):not(#r):not(#r):not(#r)
     radial-gradient(
         circle at 32% 22%,
         #ffffff 0%,
-        color-mix(in srgb, var(--ring-key) 78%, #eaf8ff) 28%,
-        color-mix(in srgb, var(--ring-key) 46%, #05080f) 76%
+        color-mix(in srgb, var(--ring-key) 72%, #f5efe0) 28%,
+        color-mix(in srgb, var(--ring-key) 42%, #090d16) 76%
       )
       padding-box,
-    var(--ring-prism) border-box;
+    linear-gradient(
+        145deg,
+        #fff8e4 0%,
+        color-mix(in srgb, var(--ring-key) 68%, #f0cf86) 54%,
+        rgb(240 207 134 / 0.92) 100%
+      )
+      border-box;
   box-shadow:
     0 0 0 5px color-mix(in srgb, var(--ring-key) 28%, transparent),
     0 0 0 10px rgb(var(--ring-gold-rgb) / 0.14),
@@ -1981,9 +2042,14 @@ html[data-family="dossier"]:not(#r):not(#r):not(#r):not(#r):not(#r)
     left: 50%;
     width: 118%;
     aspect-ratio: 1;
-    padding: 2px;
+    padding: 1.5px;
     border-radius: 50%;
-    background: var(--ring-prism);
+    background: linear-gradient(
+      155deg,
+      rgb(255 248 228 / 0.62) 0%,
+      color-mix(in srgb, var(--ring-key) 52%, rgb(240 207 134 / 0.46)) 52%,
+      rgb(18 24 38 / 0.8) 100%
+    );
     box-shadow:
       0 14px 32px rgb(0 0 0 / 48%),
       0 0 28px -6px color-mix(in srgb, var(--ring-key) 40%, transparent);
@@ -2384,7 +2450,7 @@ html[data-family="dossier"]:not(#r):not(#r):not(#r):not(#r):not(#r):not(#r)
     box-shadow: 0 0 42px -10px color-mix(in srgb, var(--ring-key) 22%, transparent);
   }
 
-  /* Engraved dark-glass orbit medallions & museum portrait bezel. */
+  /* Engraved dark-obsidian orbit medallions & museum portrait bezel. */
   html[data-family="dossier"]:not(#r):not(#r):not(#r):not(#r):not(#r):not(#r)
     body
     main.manager-page:not(.ciel-dossier-page)
@@ -2393,16 +2459,22 @@ html[data-family="dossier"]:not(#r):not(#r):not(#r):not(#r):not(#r):not(#r)
     background:
       radial-gradient(
           circle at 32% 20%,
-          rgb(255 255 255 / 24%) 0%,
-          color-mix(in srgb, var(--ring-key) 20%, #182940) 38%,
-          #070f1c 78%
+          rgb(255 250 236 / 16%) 0%,
+          color-mix(in srgb, var(--ring-key) 12%, #141c2b) 40%,
+          #080d17 78%
         )
         padding-box,
-      var(--ring-prism) border-box;
+      linear-gradient(
+          180deg,
+          rgb(255 248 228 / 44%) 0%,
+          rgb(210 176 114 / 32%) 50%,
+          rgb(18 24 38 / 88%) 100%
+        )
+        border-box;
     box-shadow:
-      0 12px 28px rgb(0 0 0 / 56%),
-      inset 0 1px 0 rgb(255 255 255 / 36%),
-      inset 0 -1px 0 rgb(var(--ring-gold-rgb) / 0.28);
+      0 12px 28px rgb(0 0 0 / 62%),
+      inset 0 1px 0 rgb(255 250 236 / 32%),
+      inset 0 -1px 0 rgb(var(--ring-gold-rgb) / 0.22);
   }
 
   html[data-family="dossier"]:not(#r):not(#r):not(#r):not(#r):not(#r):not(#r)
@@ -2415,11 +2487,17 @@ html[data-family="dossier"]:not(#r):not(#r):not(#r):not(#r):not(#r):not(#r)
       radial-gradient(
           circle at 32% 20%,
           #ffffff 0%,
-          color-mix(in srgb, var(--ring-key) 54%, #eef9ff) 44%,
-          color-mix(in srgb, var(--ring-key) 76%, #cfe8fa) 100%
+          color-mix(in srgb, var(--ring-key) 50%, #f7f3e6) 44%,
+          color-mix(in srgb, var(--ring-key) 72%, #d4e8f8) 100%
         )
         padding-box,
-      var(--ring-prism) border-box;
+      linear-gradient(
+          145deg,
+          #fff8e4 0%,
+          color-mix(in srgb, var(--ring-key) 68%, #f0cf86) 54%,
+          rgb(240 207 134 / 0.92) 100%
+        )
+        border-box;
     box-shadow:
       0 0 0 4px color-mix(in srgb, var(--ring-key) 32%, transparent),
       0 0 0 8px rgb(var(--ring-gold-rgb) / 0.16),
@@ -2453,10 +2531,10 @@ html[data-family="dossier"]:not(#r):not(#r):not(#r):not(#r):not(#r):not(#r)
     .manager-pagination .dossier-index-return,
     .manager-pagination .dossier-roster > li > a
   ):focus-visible {
-  outline: 2px solid #ffffff;
+  outline: 2px solid #fff0b5;
   outline-offset: 3px;
   box-shadow:
-    0 0 0 5px color-mix(in srgb, var(--ring-key) 58%, rgb(var(--ring-gold-rgb) / 0.44)),
+    0 0 0 5px color-mix(in srgb, var(--ring-key) 54%, rgb(var(--ring-gold-rgb) / 0.48)),
     0 12px 28px rgb(0 0 0 / 58%);
 }
 
@@ -2890,14 +2968,37 @@ html[data-family="dossier"]:not(#r):not(#r):not(#r):not(#r):not(#r):not(#r):not(
       box-shadow 280ms cubic-bezier(0.22, 1, 0.36, 1);
   }
 
+  html[data-family="dossier"]:not([data-world-effects="economy"]):not(#r):not(#r):not(#r):not(#r):not(#r):not(#r) body main.manager-page .dossier-orbit-ring > button[aria-selected="true"] {
+    animation: w13-dossier-node-lock 640ms cubic-bezier(0.22, 1, 0.36, 1) backwards;
+  }
+}
+
+@media (hover: hover) and (pointer: fine) and (forced-colors: none) {
+  html[data-family="dossier"]:not(#r):not(#r):not(#r):not(#r):not(#r):not(#r):not(#r) body main.manager-page .dossier-orbit-ring > button:not([aria-selected="true"]):hover {
+    border-color: rgba(248, 218, 152, 0.78);
+    color: #fffaf0;
+    box-shadow:
+      inset 0 1px 0 rgba(255, 250, 236, 0.5),
+      inset 0 0 0 1px rgba(240, 207, 134, 0.28),
+      0 12px 26px -6px rgba(0, 0, 0, 0.8),
+      0 0 22px rgba(232, 192, 112, 0.28);
+  }
+
+  html[data-family="dossier"]:not(#r):not(#r):not(#r):not(#r):not(#r):not(#r):not(#r) body main.manager-page .manager-pagination .dossier-roster > li > a:hover {
+    border-color: rgba(248, 218, 152, 0.72);
+    box-shadow:
+      inset 0 1px 0 rgba(255, 250, 234, 0.44),
+      inset 0 0 0 1px rgba(240, 207, 134, 0.24),
+      0 16px 32px -10px rgba(0, 0, 0, 0.82),
+      0 0 24px rgba(232, 192, 112, 0.24);
+  }
+}
+
+@media (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) {
   html[data-family="dossier"]:not([data-world-effects="economy"]):not(#r):not(#r):not(#r):not(#r):not(#r):not(#r) body main.manager-page .dossier-orbit-ring > button:hover,
   html[data-family="dossier"]:not([data-world-effects="economy"]):not(#r):not(#r):not(#r):not(#r):not(#r):not(#r) body main.manager-page .manager-pagination .dossier-roster > li > a:hover {
     translate: 0 -3px;
     scale: 1.02;
-  }
-
-  html[data-family="dossier"]:not([data-world-effects="economy"]):not(#r):not(#r):not(#r):not(#r):not(#r):not(#r) body main.manager-page .dossier-orbit-ring > button[aria-selected="true"] {
-    animation: w13-dossier-node-lock 640ms cubic-bezier(0.22, 1, 0.36, 1) backwards;
   }
 }
 
@@ -2939,16 +3040,31 @@ html[data-family="dossier"]:not(#r):not(#r):not(#r):not(#r):not(#r):not(#r):not(
     transition: translate var(--ring-dur-spring, 340ms) var(--ring-spring, cubic-bezier(0.22, 1, 0.36, 1)), scale var(--ring-dur-spring, 340ms) var(--ring-spring, cubic-bezier(0.22, 1, 0.36, 1)), border-color 220ms ease, box-shadow 260ms cubic-bezier(0.22, 1, 0.36, 1);
   }
   html[data-family="dossier"]:not([data-world-effects="economy"]):not(#r):not(#r):not(#r):not(#r):not(#r):not(#r):not(#r)
-    body main.manager-page :is(.dossier-form-pills > a, .manager-pagination .dossier-roster > li > a):hover {
-    translate: 0 -3px; scale: 1.018;
-  }
-  html[data-family="dossier"]:not([data-world-effects="economy"]):not(#r):not(#r):not(#r):not(#r):not(#r):not(#r):not(#r)
     body main.manager-page .dossier-form-pills > a:is([aria-current], .is-active) {
     animation: w15-dossier-pill-lock var(--ring-dur-spring, 520ms) var(--ring-spring, cubic-bezier(0.22, 1, 0.36, 1)) backwards;
   }
   html[data-family="dossier"]:not([data-world-effects="economy"]):not(#r):not(#r):not(#r):not(#r):not(#r):not(#r):not(#r)
     body main.manager-page .manager-pagination .dossier-roster > li.is-current > span {
     animation: w15-dossier-roster-focus var(--ring-dur-bounce, 620ms) var(--ring-spring-bounce, cubic-bezier(0.22, 1, 0.36, 1)) backwards;
+  }
+}
+@media (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) {
+  html[data-family="dossier"]:not([data-world-effects="economy"]):not(#r):not(#r):not(#r):not(#r):not(#r):not(#r):not(#r)
+    body main.manager-page :is(.dossier-form-pills > a, .manager-pagination .dossier-roster > li > a):hover {
+    translate: 0 -3px; scale: 1.018;
+  }
+}
+html[data-family="dossier"][data-world-effects="economy"]:not(#r):not(#r):not(#r):not(#r):not(#r):not(#r):not(#r):not(#r)
+  body main.manager-page :is(.manager-facts, .manager-quotes, .dossier-orbit-ring > button, .manager-pagination .dossier-roster > li > a) {
+  background-color: #090d16;
+  background-image: none;
+}
+@media (prefers-reduced-transparency: reduce), (prefers-contrast: more) {
+  html[data-family="dossier"]:not(#r):not(#r):not(#r):not(#r):not(#r):not(#r):not(#r):not(#r)
+    body main.manager-page :is(.manager-facts, .manager-quotes, .dossier-orbit-ring > button, .manager-pagination .dossier-roster > li > a, .dossier-form-pills > a:is([aria-current], .is-active)) {
+    background-color: #080c14;
+    background-image: none;
+    border-color: rgba(248, 218, 152, 0.86);
   }
 }
 @media (forced-colors: active) {

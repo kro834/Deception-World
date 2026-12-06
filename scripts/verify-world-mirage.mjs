@@ -403,7 +403,7 @@ for (const device of [
 {
   const context = await browser.newContext({ viewport: { width: 1280, height: 800 } });
   const page = await context.newPage();
-  await page.goto(new URL("/", base).href, { waitUntil: "domcontentloaded" });
+  await page.goto(new URL("/?opening=1", base).href, { waitUntil: "domcontentloaded" });
   await page.waitForTimeout(600);
   await page.keyboard.press("Escape");
   const enter = page.locator(".cine-btn").first();

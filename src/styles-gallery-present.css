@@ -845,7 +845,7 @@ html[data-family="gallery"] .gallery-page :is(.gallery-work-number, .gallery-fav
       0 18px 40px -16px rgba(0, 0, 0, 0.84);
   }
 
-  html[data-family="gallery"] .gallery-page .gallery-work-frame:is(:hover, :focus-within) {
+  html[data-family="gallery"] .gallery-page .gallery-work-frame:focus-within {
     border-color: rgba(240, 207, 134, 0.5);
     box-shadow:
       inset 0 1px 0 rgba(240, 207, 134, 0.62),
@@ -865,6 +865,17 @@ html[data-family="gallery"] .gallery-page :is(.gallery-work-number, .gallery-fav
   html[data-family="gallery"] .gallery-page :is(.gallery-favorite-toggle, .gallery-enter):focus-visible {
     outline: 2px solid var(--ring-gold, #f0cf86);
     outline-offset: 2px;
+  }
+}
+
+@media (hover: hover) and (pointer: fine) and (forced-colors: none) {
+  html[data-family="gallery"] .gallery-page .gallery-work-frame:hover {
+    border-color: rgba(240, 207, 134, 0.5);
+    box-shadow:
+      inset 0 1px 0 rgba(240, 207, 134, 0.62),
+      inset 0 0 0 1px rgba(240, 207, 134, 0.24),
+      0 22px 44px -14px rgba(0, 0, 0, 0.9),
+      0 0 24px rgba(240, 207, 134, 0.16);
   }
 }
 
@@ -1108,7 +1119,6 @@ html[data-family="gallery"] .gallery-page[data-gallery-page] .gallery-feature {
     0 0 28px -8px rgb(240 207 134 / 0.2);
 }
 
-html[data-family="gallery"] .gallery-page[data-gallery-page] .gallery-feature:hover,
 html[data-family="gallery"] .gallery-page[data-gallery-page] .gallery-feature:focus-within {
   border-color: rgb(240 207 134 / 0.66);
   box-shadow:
@@ -1132,7 +1142,6 @@ html[data-family="gallery"] .gallery-page[data-gallery-page] .gallery-enter {
     0 0 22px -6px rgb(240 207 134 / 0.28);
 }
 
-html[data-family="gallery"] .gallery-page[data-gallery-page] .gallery-enter:hover,
 html[data-family="gallery"] .gallery-page[data-gallery-page] .gallery-enter:focus-visible {
   border-color: rgb(240 207 134 / 0.86);
   color: rgb(255 250 236);
@@ -1156,7 +1165,7 @@ html[data-family="gallery"] .gallery-page[data-gallery-page] :is(.gallery-favori
     0 0 18px -6px rgb(240 207 134 / 0.16);
 }
 
-html[data-family="gallery"] .gallery-page[data-gallery-page] :is(.gallery-favorite-toggle, .gallery-shuffle-start):is(:hover, :focus-visible) {
+html[data-family="gallery"] .gallery-page[data-gallery-page] :is(.gallery-favorite-toggle, .gallery-shuffle-start):focus-visible {
   border-color: rgb(240 207 134 / 0.74);
   color: rgb(255 248 228);
   box-shadow:
@@ -1165,40 +1174,40 @@ html[data-family="gallery"] .gallery-page[data-gallery-page] :is(.gallery-favori
     0 0 26px -4px rgb(240 207 134 / 0.36);
 }
 
+@media (hover: hover) and (pointer: fine) and (forced-colors: none) {
+  html[data-family="gallery"] .gallery-page[data-gallery-page] .gallery-feature:hover {
+    border-color: rgb(240 207 134 / 0.66);
+    box-shadow:
+      inset 0 1px 0 0 rgb(255 250 234 / 0.46),
+      inset 0 0 0 1px rgb(240 207 134 / 0.28),
+      0 20px 38px -12px rgb(0 0 0 / 0.82),
+      0 0 34px -6px rgb(240 207 134 / 0.32);
+  }
+
+  html[data-family="gallery"] .gallery-page[data-gallery-page] .gallery-enter:hover {
+    border-color: rgb(240 207 134 / 0.86);
+    color: rgb(255 250 236);
+    box-shadow:
+      inset 0 1px 0 0 rgb(255 252 242 / 0.58),
+      inset 0 0 0 1px rgb(240 207 134 / 0.34),
+      0 12px 28px -8px rgb(0 0 0 / 0.76),
+      0 0 30px -4px rgb(240 207 134 / 0.44);
+  }
+
+  html[data-family="gallery"] .gallery-page[data-gallery-page] :is(.gallery-favorite-toggle, .gallery-shuffle-start):hover {
+    border-color: rgb(240 207 134 / 0.74);
+    color: rgb(255 248 228);
+    box-shadow:
+      inset 0 1px 0 0 rgb(255 251 238 / 0.46),
+      0 10px 24px -8px rgb(0 0 0 / 0.74),
+      0 0 26px -4px rgb(240 207 134 / 0.36);
+  }
+}
+
 @media (forced-colors: active) {
   html[data-family="gallery"] .gallery-page[data-gallery-page] :is(.gallery-feature, .gallery-enter, .gallery-favorite-toggle, .gallery-shuffle-start) {
     background-image: none;
     box-shadow: none;
     border-color: CanvasText;
-  }
-}
-
-/* ==========================================================================
-   Wave-15: Nocturne Louvre — Museum Picture-Light & Gold-Rim Framing
-   ========================================================================== */
-@media (forced-colors: none) {
-  html[data-family="gallery"] .gallery-page[data-gallery-page][data-gallery-page][data-gallery-page][data-gallery-page][data-gallery-page] .gallery-work-frame {
-    border-color: rgb(240 207 134 / 52%);
-    background-color: #0b0c12;
-    background-image:
-      linear-gradient(90deg, transparent 10%, rgb(240 207 134 / 56%) 30%, rgb(255 248 226 / 92%) 50%, rgb(240 207 134 / 56%) 70%, transparent 90%),
-      radial-gradient(94% 58% at 50% 0%, rgb(240 207 134 / 22%) 0%, rgb(240 207 134 / 7%) 46%, transparent 78%),
-      linear-gradient(180deg, rgb(24 23 29 / 98%) 0%, rgb(11 12 17 / 99%) 100%);
-    background-size: 100% 1.5px, 100% 100%, 100% 100%;
-    background-position: top center, center, center;
-    background-repeat: no-repeat;
-    box-shadow: inset 0 1px 0 rgb(255 250 232 / 42%), inset 0 0 0 3px #07080d, inset 0 0 0 4px rgb(240 207 134 / 38%), inset 0 18px 34px -16px rgb(240 207 134 / 20%), 0 24px 44px -12px rgb(0 0 0 / 84%), 0 0 28px -8px rgb(240 207 134 / 22%);
-  }
-}
-@media (prefers-reduced-motion: no-preference) and (hover: hover) and (pointer: fine) and (forced-colors: none) {
-  html[data-family="gallery"] .gallery-page[data-gallery-page][data-gallery-page][data-gallery-page][data-gallery-page][data-gallery-page] .gallery-work-open:hover .gallery-work-frame {
-    transform: translateY(-4px);
-    border-color: #fff2cf;
-    box-shadow: inset 0 1.5px 0 #ffffff, inset 0 0 0 3px #07080d, inset 0 0 0 4.5px rgb(240 207 134 / 68%), inset 0 22px 38px -14px rgb(240 207 134 / 30%), 0 28px 44px -10px rgb(0 0 0 / 90%), 0 0 40px -6px rgb(240 207 134 / 48%);
-  }
-}
-@media (forced-colors: active) {
-  html[data-family="gallery"] .gallery-page[data-gallery-page][data-gallery-page][data-gallery-page][data-gallery-page][data-gallery-page] .gallery-work-frame {
-    background-color: Canvas; background-image: none; color: CanvasText; border-color: CanvasText; box-shadow: none;
   }
 }

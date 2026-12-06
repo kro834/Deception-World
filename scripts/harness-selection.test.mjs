@@ -236,3 +236,71 @@ test("documentation-only changes need no application check in targeted mode", (t
     unavailableChecks: [],
   });
 });
+
+test("command-deck, ring, portal, cast-side, sovereign, account, discussion and episode route stems resolve to targeted areas", (t) => {
+  const { root, write } = fixture(t);
+  write("scripts/verify-dante-dossier.mjs");
+  write("scripts/verify-zeus-stability.mjs");
+  write("scripts/command-deck-mode.test.mjs");
+  write("scripts/ring-system.test.mjs");
+  write("scripts/word-portal.test.mjs");
+  write("scripts/sovereign-file.test.mjs");
+  write("scripts/download-comments.test.mjs");
+  write("scripts/discussion-pilot.test.mjs");
+  write("scripts/dynamic-gui.test.mjs");
+  write("scripts/fx-motion.test.mjs");
+  write("scripts/chrome-unify.test.mjs");
+
+  const mappedCases = [
+    ["src/components/command-deck/command-deck.tsx", "opening"],
+    ["src/styles-command-deck-works.css", "opening"],
+    ["src/styles-home-directory.css", "opening"],
+    ["src/components/ring/ring.tsx", "shared"],
+    ["src/styles-ring-gallery.css", "gallery"],
+    ["src/components/turn-card/turn-face.tsx", "world"],
+    ["src/lib/cast-side.ts", "dossiers"],
+    ["src/lib/word-portal-controller.ts", "world"],
+    ["src/components/portal/word-portal-gate.tsx", "world"],
+    ["src/lib/dynamic-gui.js", "shared"],
+    ["src/styles-fx-motion.css", "shared"],
+    ["src/styles-press-feedback.css", "shared"],
+    ["src/styles-chrome-unify.css", "shared"],
+    ["src/styles-sovereign-file.css", "zeus"],
+    ["src/routes/download.tsx", "navigation"],
+    ["src/routes/login.tsx", "navigation"],
+    ["src/styles-account-login.css", "navigation"],
+    ["src/routes/staff-registration.tsx", "navigation"],
+    ["src/styles-discussion.css", "discussion"],
+    ["src/components/discussion/site-discussion.tsx", "discussion"],
+    ["src/routes/world_.ep.$no.tsx", "world"],
+  ];
+
+  for (const [path, expectedArea] of mappedCases) {
+    const plan = planChecks({ root, files: [path] });
+    assert.deepEqual(plan.unknownFiles, [], path);
+    assert.ok(plan.areas.includes(expectedArea), `${path} -> ${expectedArea}`);
+    assert.ok(
+      !plan.warnings.some((warning) => warning.includes("No narrow verification mapping")),
+      path,
+    );
+  }
+
+  const epPlan = planChecks({ root, files: ["src/routes/world_.ep.$no.tsx"] });
+  assert.ok(epPlan.checks.some(({ id }) => id === "verify-episode-reading"));
+
+  const zeusPlan = planChecks({ root, files: ["src/styles-sovereign-file.css"] });
+  assert.ok(zeusPlan.checks.some(({ id }) => id === "verify-zeus-stability"));
+  assert.ok(
+    zeusPlan.checks
+      .find(({ id }) => id === "selected-node-tests")
+      ?.args.includes("./scripts/sovereign-file.test.mjs"),
+  );
+
+  const discussionPlan = planChecks({ root, files: ["src/styles-discussion.css"] });
+  assert.ok(discussionPlan.checks.some(({ id }) => id === "verify-site-health"));
+  assert.ok(
+    discussionPlan.checks
+      .find(({ id }) => id === "selected-node-tests")
+      ?.args.includes("./scripts/discussion-pilot.test.mjs"),
+  );
+});

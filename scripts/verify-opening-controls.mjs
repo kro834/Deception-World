@@ -99,7 +99,7 @@ async function checkWorkIndexReturn() {
   const context = await browser.newContext({ viewport: { width: 390, height: 844 } });
   const page = await context.newPage();
   try {
-    await page.goto(new URL("/", base).href, { waitUntil: "domcontentloaded" });
+    await page.goto(new URL("/?opening=1", base).href, { waitUntil: "domcontentloaded" });
     await page.locator(".cine-stage.is-playing").waitFor();
     const index = page.getByRole("link", { name: "作品を選ぶ", exact: true });
     assert.equal(await index.evaluate((link) => document.activeElement === link), false);

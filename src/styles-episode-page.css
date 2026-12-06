@@ -7,9 +7,9 @@ main.manager-page.episode-page {
   --ep-tone: #a66aff;
   --ep-ink: #05070c;
   --ep-paper: #f3f1ec;
-  --ep-muted: rgb(226 230 240 / 66%);
-  --ep-line: rgb(255 255 255 / 12%);
-  --ep-panel: rgb(12 16 26 / 72%);
+  --ep-muted: rgb(228 232 242 / 74%);
+  --ep-line: rgb(255 255 255 / 13%);
+  --ep-panel: rgb(11 14 22 / 84%);
   --ep-gutter: clamp(16px, 5vw, 64px);
   position: relative;
   min-height: 100svh;
@@ -155,8 +155,8 @@ main.manager-page.episode-page {
 
 .episode-page .ep-kicker {
   margin: 0 0 14px;
-  color: color-mix(in srgb, var(--ep-tone) 70%, white 30%);
-  font-size: 0.72rem;
+  color: color-mix(in srgb, var(--ep-tone) 72%, white 28%);
+  font-size: 0.75rem;
   text-transform: uppercase;
 }
 
@@ -220,33 +220,29 @@ main.manager-page.episode-page {
   align-items: center;
   gap: 8px;
   padding: 0 16px;
-  border: 1px solid var(--ep-line);
+  border: 1px solid rgb(255 255 255 / 15%);
   border-radius: 999px;
   color: var(--ep-paper);
-  background: rgb(255 255 255 / 5%);
-  font-size: 0.78rem;
+  background: linear-gradient(180deg, rgb(22 26 38 / 86%) 0%, rgb(11 14 22 / 92%) 100%);
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 10%);
+  font-size: 0.8125rem;
   text-decoration: none;
-  transition:
-    border-color 180ms ease,
-    background-color 180ms ease;
 }
 
 .episode-page .ep-step-link {
-  padding-inline: 12px;
+  padding-inline: 14px;
   font-size: 0.875rem;
   letter-spacing: normal;
 }
 
-.episode-page .ep-step-link:hover,
-.episode-page .ep-back-link:hover,
-.episode-page .ep-next-link:hover {
-  border-color: var(--ep-tone);
-  background: color-mix(in srgb, var(--ep-tone) 14%, transparent);
+.episode-page .ep-next-link {
+  border-color: color-mix(in srgb, var(--ep-tone) 44%, rgb(255 255 255 / 18%));
+  box-shadow: inset 0 1px 0 rgb(255 240 181 / 16%);
 }
 
-.episode-page a:focus-visible,
-.episode-page button:focus-visible {
-  outline: 2px solid color-mix(in srgb, var(--ep-tone) 80%, white 20%);
+.episode-page :is(a, button, summary):focus-visible,
+.episode-page [data-skip-native-target]:focus-visible {
+  outline: 2px solid #fff0b5;
   outline-offset: 3px;
 }
 
@@ -261,6 +257,21 @@ main.manager-page.episode-page {
   border-top: 1px solid var(--ep-line);
 }
 
+.episode-page .ep-section::before {
+  content: "";
+  position: absolute;
+  top: -1px;
+  left: var(--ep-gutter);
+  width: min(11rem, 36%);
+  height: 1px;
+  background: linear-gradient(
+    90deg,
+    color-mix(in srgb, var(--ep-tone) 64%, #fff0b5 24%),
+    transparent
+  );
+  pointer-events: none;
+}
+
 .episode-page .ep-section-heading {
   display: flex;
   flex-wrap: wrap;
@@ -273,15 +284,19 @@ main.manager-page.episode-page {
   display: inline-flex;
   align-items: center;
   gap: 10px;
-  color: var(--ep-tone);
-  font-size: 0.72rem;
+  color: color-mix(in srgb, var(--ep-tone) 78%, white 22%);
+  font-size: 0.75rem;
 }
 
 .episode-page .ep-section-heading > span::before {
   content: "";
-  width: 24px;
-  height: 2px;
-  background: currentColor;
+  width: 26px;
+  height: 1px;
+  background: linear-gradient(
+    90deg,
+    var(--ep-tone),
+    color-mix(in srgb, var(--ep-tone) 42%, #fff0b5)
+  );
 }
 
 .episode-page .ep-section-heading h2 {
@@ -330,28 +345,18 @@ main.manager-page.episode-page {
   align-items: center;
   gap: 10px;
   padding: 0 18px;
-  border: 1px solid var(--ep-line);
+  border: 1px solid rgb(255 255 255 / 15%);
   border-radius: 999px;
   color: var(--ep-paper);
-  background: rgb(255 255 255 / 5%);
+  background: linear-gradient(180deg, rgb(22 26 38 / 86%) 0%, rgb(11 14 22 / 92%) 100%);
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 10%);
   font-size: 0.82rem;
   cursor: pointer;
   list-style: none;
-  transition:
-    border-color 180ms ease,
-    background-color 180ms ease;
 }
 
 .episode-page .ep-story-more > summary::-webkit-details-marker {
   display: none;
-}
-
-.episode-page .ep-story-more > summary:hover {
-  border-color: var(--ep-tone);
-}
-
-.episode-page .ep-story-more > summary svg {
-  transition: transform 220ms ease;
 }
 
 .episode-page .ep-story-more[open] > summary svg {
@@ -412,8 +417,10 @@ main.manager-page.episode-page {
   display: grid;
   gap: 10px;
   align-content: space-between;
-  padding: 6px 0 6px 20px;
+  padding: 10px 14px 10px 20px;
   border-left: 2px solid var(--ep-tone);
+  border-radius: 0 10px 10px 0;
+  background: linear-gradient(90deg, rgb(255 255 255 / 3%), transparent 88%);
 }
 
 .episode-page .ep-lines q {
@@ -472,15 +479,6 @@ main.manager-page.episode-page {
   width: 100%;
   height: 100%;
   object-fit: cover;
-  transition: transform 420ms cubic-bezier(0.16, 1, 0.3, 1);
-}
-
-.episode-page .ep-cast a:hover img {
-  transform: scale(1.04);
-}
-
-.episode-page .ep-cast a:hover .ep-cast-art {
-  border-color: var(--ep-tone);
 }
 
 .episode-page .ep-cast-name {
@@ -557,7 +555,6 @@ main.manager-page.episode-page {
   width: 100%;
   height: 100%;
   object-fit: cover;
-  animation: ep-glimpse-in 360ms ease both;
 }
 
 .episode-page .ep-gallery .ep-glimpse-stage {
@@ -667,15 +664,12 @@ main.manager-page.episode-page {
   border-radius: 10px;
   background: #0b0e16;
   cursor: pointer;
-  opacity: 0.55;
-  transition:
-    opacity 180ms ease,
-    border-color 180ms ease;
+  opacity: 0.58;
 }
 
-.episode-page .ep-glimpse-strip > button.is-active,
-.episode-page .ep-glimpse-strip > button:hover {
+.episode-page .ep-glimpse-strip > button.is-active {
   border-color: var(--ep-tone);
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 18%);
   opacity: 1;
 }
 
@@ -708,7 +702,7 @@ main.manager-page.episode-page {
   border-style: dashed;
   color: var(--ep-muted);
   font-family: var(--dossier-font-interface);
-  font-size: 0.72rem;
+  font-size: 0.75rem;
   cursor: default;
 }
 
@@ -741,17 +735,15 @@ main.manager-page.episode-page {
   display: grid;
   min-height: 120px;
   overflow: hidden;
-  border: 1px solid var(--ep-line);
+  border: 1px solid rgb(255 255 255 / 15%);
   border-radius: 16px;
   color: var(--ep-paper);
   background: #0b0e16;
+  box-shadow:
+    inset 0 1px 0 rgb(255 255 255 / 10%),
+    0 16px 36px rgb(0 0 0 / 40%);
   text-decoration: none;
   isolation: isolate;
-  transition: border-color 180ms ease;
-}
-
-.episode-page .ep-neighbour:hover {
-  border-color: var(--ep-tone);
 }
 
 .episode-page .ep-neighbour-art {
@@ -766,14 +758,6 @@ main.manager-page.episode-page {
   height: 100%;
   object-fit: cover;
   opacity: 0.5;
-  transition:
-    opacity 220ms ease,
-    transform 420ms cubic-bezier(0.16, 1, 0.3, 1);
-}
-
-.episode-page .ep-neighbour:hover .ep-neighbour-art img {
-  opacity: 0.68;
-  transform: scale(1.04);
 }
 
 .episode-page .ep-neighbour-art::after {
@@ -801,8 +785,8 @@ main.manager-page.episode-page {
   align-items: center;
   gap: 6px;
   font-family: var(--dossier-font-interface);
-  font-size: 0.66rem;
-  letter-spacing: 0.18em;
+  font-size: 0.75rem;
+  letter-spacing: 0.14em;
 }
 
 .episode-page .ep-neighbour-label {
@@ -849,15 +833,216 @@ main.manager-page.episode-page {
   align-items: center;
   justify-content: center;
   padding: 0 12px;
-  border: 1px solid var(--ep-line);
+  border: 1px solid rgb(255 255 255 / 15%);
   border-radius: 999px;
   color: var(--ep-muted);
-  font-size: 0.72rem;
+  background: rgb(14 18 28 / 84%);
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 8%);
+  font-size: 0.75rem;
   text-decoration: none;
 }
 
 .episode-page .ep-index a.is-current {
-  border-color: var(--ep-tone);
+  border-color: color-mix(in srgb, var(--ep-tone) 74%, #fff0b5 26%);
   color: var(--ep-paper);
-  background: color-mix(in srgb, var(--ep-tone) 18%, transparent);
+  background: linear-gradient(
+    180deg,
+    color-mix(in srgb, var(--ep-tone) 26%, rgb(20 24 36 / 92%)),
+    color-mix(in srgb, var(--ep-tone) 12%, rgb(10 13 20 / 96%))
+  );
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 18%);
+}
+
+/* ---------- Fine-Pointer Hover, Motion, Economy & Accessibility ---------- */
+
+@media (hover: hover) and (pointer: fine) {
+  .episode-page .ep-step-link:hover,
+  .episode-page .ep-back-link:hover,
+  .episode-page .ep-next-link:hover,
+  .episode-page .ep-story-more > summary:hover,
+  .episode-page .ep-index a:hover {
+    border-color: var(--ep-tone);
+    color: var(--ep-paper);
+    background: color-mix(in srgb, var(--ep-tone) 16%, rgb(18 22 34 / 94%));
+  }
+
+  .episode-page .ep-cast a:hover .ep-cast-art,
+  .episode-page .ep-glimpse-step:hover,
+  .episode-page .ep-neighbour:hover {
+    border-color: var(--ep-tone);
+  }
+
+  .episode-page .ep-glimpse-strip > button:hover {
+    border-color: var(--ep-tone);
+    opacity: 1;
+  }
+
+  .episode-page .ep-neighbour:hover .ep-neighbour-art img {
+    opacity: 0.68;
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  html:not([data-world-effects="economy"]) .episode-page .ep-glimpse-stage img {
+    animation: ep-glimpse-in 360ms ease both;
+  }
+
+  html:not([data-world-effects="economy"]) .episode-page .ep-gallery .ep-glimpse-stage img {
+    animation: none;
+  }
+
+  html:not([data-world-effects="economy"]) .episode-page .ep-step-link,
+  html:not([data-world-effects="economy"]) .episode-page .ep-back-link,
+  html:not([data-world-effects="economy"]) .episode-page .ep-next-link,
+  html:not([data-world-effects="economy"]) .episode-page .ep-story-more > summary,
+  html:not([data-world-effects="economy"]) .episode-page .ep-index a,
+  html:not([data-world-effects="economy"]) .episode-page .ep-neighbour {
+    transition:
+      border-color 180ms cubic-bezier(0.22, 1, 0.36, 1),
+      background-color 180ms cubic-bezier(0.22, 1, 0.36, 1),
+      color 180ms cubic-bezier(0.22, 1, 0.36, 1);
+  }
+
+  html:not([data-world-effects="economy"]) .episode-page .ep-story-more > summary svg {
+    transition: transform 220ms cubic-bezier(0.22, 1, 0.36, 1);
+  }
+
+  html:not([data-world-effects="economy"]) .episode-page .ep-glimpse-strip > button {
+    transition:
+      opacity 180ms cubic-bezier(0.22, 1, 0.36, 1),
+      border-color 180ms cubic-bezier(0.22, 1, 0.36, 1);
+  }
+
+  html:not([data-world-effects="economy"]) .episode-page .ep-cast-art img {
+    transition: transform 420ms cubic-bezier(0.16, 1, 0.3, 1);
+  }
+
+  html:not([data-world-effects="economy"]) .episode-page .ep-neighbour-art img {
+    transition:
+      opacity 220ms ease,
+      transform 420ms cubic-bezier(0.16, 1, 0.3, 1);
+  }
+}
+
+@media (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) {
+  html:not([data-world-effects="economy"]) .episode-page .ep-cast a:hover img,
+  html:not([data-world-effects="economy"]) .episode-page .ep-neighbour:hover .ep-neighbour-art img {
+    transform: scale(1.04);
+  }
+}
+
+html[data-world-effects="economy"] main.manager-page.episode-page {
+  --ep-panel: #0c101a;
+  background: var(--ep-ink);
+}
+
+html[data-world-effects="economy"] .episode-page .ep-step-link,
+html[data-world-effects="economy"] .episode-page .ep-back-link,
+html[data-world-effects="economy"] .episode-page .ep-next-link,
+html[data-world-effects="economy"] .episode-page .ep-story-more > summary,
+html[data-world-effects="economy"] .episode-page .ep-index a {
+  background: #121724;
+  box-shadow: none;
+}
+
+html[data-world-effects="economy"] .episode-page .ep-index a.is-current {
+  background: color-mix(in srgb, var(--ep-tone) 24%, #121724);
+}
+
+html[data-world-effects="economy"] .episode-page .ep-glimpse-step {
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+  background: #0b0f18;
+  border-color: rgb(255 255 255 / 38%);
+}
+
+html[data-world-effects="economy"] .episode-page .ep-lines li {
+  background: #0a0d15;
+}
+
+html[data-world-effects="economy"] .episode-page .ep-neighbour {
+  box-shadow: none;
+}
+
+@media (prefers-reduced-transparency: reduce), (prefers-contrast: more) {
+  main.manager-page.episode-page {
+    --ep-muted: #c8cedc;
+    --ep-line: rgb(255 255 255 / 26%);
+    --ep-panel: #0c101a;
+    background: var(--ep-ink);
+  }
+
+  .episode-page .ep-step-link,
+  .episode-page .ep-back-link,
+  .episode-page .ep-next-link,
+  .episode-page .ep-story-more > summary,
+  .episode-page .ep-index a {
+    background: #131826;
+    border-color: rgb(255 255 255 / 32%);
+    box-shadow: none;
+  }
+
+  .episode-page .ep-index a.is-current {
+    background: color-mix(in srgb, var(--ep-tone) 28%, #131826);
+    border-color: var(--ep-tone);
+  }
+
+  .episode-page .ep-glimpse-step {
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+    background: #0b0f18;
+    border-color: rgb(255 255 255 / 48%);
+  }
+
+  .episode-page .ep-glimpse-caption,
+  .episode-page .ep-cast-name {
+    background: #070a10;
+    padding-top: 12px;
+  }
+
+  .episode-page .ep-lines li {
+    background: #0c1018;
+  }
+}
+
+@media (forced-colors: active) {
+  .episode-page .ep-section::before {
+    display: none;
+  }
+
+  .episode-page .ep-hero-watermark {
+    -webkit-text-stroke-color: GrayText;
+  }
+
+  .episode-page .ep-step-link,
+  .episode-page .ep-back-link,
+  .episode-page .ep-next-link,
+  .episode-page .ep-story-more > summary,
+  .episode-page .ep-glimpse-step,
+  .episode-page .ep-glimpse-strip > button,
+  .episode-page .ep-neighbour,
+  .episode-page .ep-index a {
+    forced-color-adjust: none;
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+    border: 1px solid ButtonText;
+    background: ButtonFace;
+    color: ButtonText;
+    box-shadow: none;
+    opacity: 1;
+  }
+
+  .episode-page .ep-index a.is-current,
+  .episode-page .ep-glimpse-strip > button.is-active {
+    background: Highlight;
+    border-color: Highlight;
+    color: HighlightText;
+  }
+
+  .episode-page .ep-cast-name,
+  .episode-page .ep-glimpse-caption {
+    background: Canvas;
+    color: CanvasText;
+    padding-top: 10px;
+  }
 }

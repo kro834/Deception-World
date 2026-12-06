@@ -6,7 +6,7 @@
 // pass/fail with the reason.
 //
 //   direct       direct load → scroll to the runway → 再生 → reaches the end (1×)
-//   nav-home     / → skip the opening → ENTER THE WORLD → the menu's link
+//   nav-home     / (CommandDeck) → enter /world (or /?opening=1 → ENTER THE WORLD) → the menu's link
 //                (in-site, through the load gate) → 再生 → the end (2×)
 //   nav-stage    /final-stage → the site's link (in-site) → 再生 → the end (2×)
 //   reload       reload mid-play → the control comes back and plays
@@ -547,20 +547,34 @@ async function arriveFromStage(page, path) {
   await followLink(page, path);
 }
 
-/** / → the opening skipped → ENTER THE WORLD (/world) → the menu → the site. */
+/** / (CommandDeck; or /?opening=1 TitleSequence) → /world → the menu → the site. */
 async function arriveFromHome(page, path) {
   await page.goto(`${base}/`, { waitUntil: "load", timeout: 180000 });
-  await page.waitForFunction(() => !document.documentElement.hasAttribute("data-loading"), null, { timeout: 150000 });
+  await page.waitForFunction(
+    () =>
+      !document.documentElement.hasAttribute("data-loading") &&
+      document.querySelector('.command-deck[data-scene="world"], .cine-stage'),
+    null,
+    { timeout: 150000 },
+  );
   const start = Date.now();
-  // The opening: skipped (Escape, or its スキップ), then ENTER THE WORLD.
+  // "/" opens directly on CommandDeck (.command-deck-enter → /world); if an
+  // explicit opening replay (/?opening=1) is shown, skip it and enter /world.
   while (!(await page.evaluate(() => location.pathname === "/world"))) {
     must(Date.now() - start < 90000, "could not enter the world from /");
-    await page.keyboard.press("Escape").catch(() => {});
-    const enter = page.locator(".cine-btn-primary").first();
-    if (await enter.isVisible().catch(() => false)) await enter.click({ force: true, timeout: 10000 }).catch(() => {});
-    else {
-      const skip = page.locator(".cine-skip").first();
-      if (await skip.isVisible().catch(() => false)) await skip.click({ force: true, timeout: 10000 }).catch(() => {});
+    const deckEnter = page.locator(".command-deck-enter").first();
+    if (await deckEnter.isVisible().catch(() => false)) {
+      await deckEnter.click({ force: true, timeout: 10000 }).catch(() => {});
+    } else {
+      await page.keyboard.press("Escape").catch(() => {});
+      const enter = page.locator(".cine-btn-primary").first();
+      if (await enter.isVisible().catch(() => false))
+        await enter.click({ force: true, timeout: 10000 }).catch(() => {});
+      else {
+        const skip = page.locator(".cine-skip").first();
+        if (await skip.isVisible().catch(() => false))
+          await skip.click({ force: true, timeout: 10000 }).catch(() => {});
+      }
     }
     await sleep(1500);
   }

@@ -57,6 +57,9 @@ test("dashboard head is always served on /; replay head retains its exact cinema
   const head = (search) =>
     exports.Route.head({ match: { search: mode.validateCommandDeckSearch(search) } });
   const expectedDashboardLinks = [
+    "../styles-name-words.css?url",
+    "../styles-site-display-fonts.css?url",
+    "../styles-font-subsets-display.css?url",
     "../styles-artwork-stage.css?url",
     "../styles-command-deck.css?url",
     "../styles-ring-home.css?url",
@@ -84,5 +87,19 @@ test("dashboard head is always served on /; replay head retains its exact cinema
   const opening = head({ opening: 1 }).links;
   assert.equal(opening.find((link) => link.rel === "preload").href, "/logo.webp");
   assert.equal(opening.at(-1).href, "../styles-opening-cinema.css?url");
+  assert.equal(
+    opening.some((link) =>
+      [
+        "../styles-name-words.css?url",
+        "../styles-site-display-fonts.css?url",
+        "../styles-font-subsets-display.css?url",
+      ].includes(link.href),
+    ),
+    false,
+  );
+  assert.ok(
+    expectedDashboardLinks.indexOf("../styles-site-display-fonts.css?url") <
+      expectedDashboardLinks.indexOf("../styles-font-subsets-display.css?url"),
+  );
   assert.equal(head({ "opening-audit": "" }).links.at(-1).href, opening.at(-1).href);
 });

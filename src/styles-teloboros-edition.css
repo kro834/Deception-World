@@ -165,7 +165,7 @@
   height: 2px;
   background: var(--tbt-ice);
 }
-@media (hover: hover) {
+@media (hover: hover) and (pointer: fine) {
   .tb-page.tb-page .tb-chapters a:hover { color: #fff; background: rgb(184 213 242 / 8%); }
 }
 @media (max-width: 700px) {
@@ -399,7 +399,7 @@ body:has(.tb-portrait-armor[data-ready], .tb-assembly__stage[data-armor-morph]) 
 }
 .tb-page.tb-page .tb-hero-actions .tb-hero-compare { color: var(--tbt-text-1); border-color: var(--tb-hero-line); }
 .tb-page.tb-page .tb-hero-compare span { color: var(--tbt-ice); }
-@media (hover: hover) {
+@media (hover: hover) and (pointer: fine) {
   .tb-page.tb-page .tb-hero-link:hover { background: white; color: #0b1727; }
   .tb-page.tb-page .tb-hero-compare:hover,
   .tb-page.tb-page .tb-form-pick button[aria-pressed="false"]:hover { color: white; background: rgb(206 228 255 / 9%); }
@@ -470,7 +470,7 @@ body:has(.tb-portrait-armor[data-ready], .tb-assembly__stage[data-armor-morph]) 
 .tb-page.tb-page .tb-chapter-map b { color: var(--tb-reading-accent); font: 650 .9em/1 var(--tbt-forge); }
 .tb-page.tb-page .tb-chapter-map i { color: var(--tb-reading-accent); font: 600 1.06em/1 system-ui, sans-serif; }
 .tb-page.tb-page .tb-chapter-map > a:focus-visible { outline-offset: -3px; }
-@media (hover: hover) {
+@media (hover: hover) and (pointer: fine) {
   .tb-page.tb-page .tb-chapter-map > a:hover { background: rgb(32 93 131 / 9%); }
   .tb-page.tb-page .tb-chapter-map > a:hover span { text-decoration: underline; text-underline-offset: .23em; }
 }
@@ -678,14 +678,14 @@ body:has(.tb-portrait-armor[data-ready], .tb-assembly__stage[data-armor-morph]) 
 }
 .tb-page.tb-page .tb-assembly__status { color: var(--tbt-gold); font-family: var(--tbt-sans); }
 @media (max-width: 900px) and (min-width: 701px) {
-  .tb-page.tb-page .tb-assembly__readout p { font-size: 11px; }
+  .tb-page.tb-page .tb-assembly__readout p { font-size: 12px; }
 }
 @media (max-width: 700px) {
-  .tb-page.tb-page .tb-assembly__eyebrow { margin-bottom: 6px; font-size: 9px; letter-spacing: .24em; }
+  .tb-page.tb-page .tb-assembly__eyebrow { margin-bottom: 5px; font-size: 11px; letter-spacing: .16em; }
   .tb-page.tb-page .tb-assembly__eyebrow::before { width: 16px; }
   .tb-page.tb-page .tb-assembly h2 { font-size: clamp(26px, 7vw, 42px); }
   .tb-page.tb-page .tb-assembly__forms { padding: 2px; gap: 0; border-radius: 22px; }
-  .tb-page.tb-page .tb-assembly__forms button { font-size: 10px; letter-spacing: .06em; }
+  .tb-page.tb-page .tb-assembly__forms button { font-size: 11px; letter-spacing: .04em; }
   .tb-page.tb-page .tb-assembly__phases { gap: 3px; }
   .tb-page.tb-page .tb-assembly__phases button {
     padding-inline: 0;
@@ -699,10 +699,10 @@ body:has(.tb-portrait-armor[data-ready], .tb-assembly__stage[data-armor-morph]) 
   }
   .tb-page.tb-page .tb-assembly__console { padding: 8px 12px 0; border-radius: 18px; }
   .tb-page.tb-page .tb-assembly__readout { gap: 8px; }
-  .tb-page.tb-page .tb-assembly__readout p { font-size: 11px; line-height: 1.5; letter-spacing: .02em; }
+  .tb-page.tb-page .tb-assembly__readout p { font-size: 12px; line-height: 1.45; letter-spacing: .01em; }
   .tb-page.tb-page .tb-assembly__percent output { font-size: 21px; }
-  .tb-page.tb-page .tb-assembly__actions button { font-size: 11px; }
-  .tb-page.tb-page .tb-assembly__scroll-hint { font-size: 10px; letter-spacing: .06em; }
+  .tb-page.tb-page .tb-assembly__actions button { font-size: 11.5px; }
+  .tb-page.tb-page .tb-assembly__scroll-hint { font-size: 11px; letter-spacing: .04em; }
 }
 /* Phones (and phones on their side): every suit-up control is a 44px
    target (the form pick, the phases, the seek, play and back-to-scroll were
@@ -725,16 +725,16 @@ body:has(.tb-portrait-armor[data-ready], .tb-assembly__stage[data-armor-morph]) 
   .tb-page.tb-page .tb-assembly__readout p { min-height: calc(3 * 1.7em); }
 }
 @media (max-width: 700px) {
-  .tb-page.tb-page .tb-assembly__readout p { min-height: calc(2 * 1.5em); }
+  .tb-page.tb-page .tb-assembly__readout p { min-height: calc(2 * 1.45em); }
 }
 @media (max-width: 359.98px) {
-  .tb-page.tb-page .tb-assembly__readout p { min-height: calc(3 * 1.5em); }
+  .tb-page.tb-page .tb-assembly__readout p { min-height: calc(3 * 1.45em); }
 }
 @media (max-height: 540px) and (orientation: landscape) {
-  .tb-page.tb-page .tb-assembly h2 { font-size: 27px; }
-  .tb-page.tb-page .tb-assembly__eyebrow { font-size: 9px; }
-  .tb-page.tb-page .tb-assembly__console { padding: 8px 12px 4px; }
-  .tb-page.tb-page .tb-assembly__readout p { font-size: 10px; min-height: 0; }
+  .tb-page.tb-page .tb-assembly h2 { font-size: 24px; line-height: 1.12; }
+  .tb-page.tb-page .tb-assembly__eyebrow { margin-bottom: 3px; font-size: 11px; letter-spacing: .14em; }
+  .tb-page.tb-page .tb-assembly__console { padding: 6px 12px 3px; }
+  .tb-page.tb-page .tb-assembly__readout p { font-size: 11px; line-height: 1.38; min-height: 0; }
 }
 @media (max-height: 690px) and (min-width: 701px) {
   .tb-page.tb-page .tb-assembly h2 { font-size: 39px; }
@@ -858,8 +858,10 @@ body:has(.tb-portrait-armor[data-ready], .tb-assembly__stage[data-armor-morph]) 
   padding: .85rem clamp(5px, 1.5vw, 19px);
   color: var(--tb-reading-accent);
 }
-.tb-page.tb-page .teloboros-archive__chapter summary:hover,
 .tb-page.tb-page .teloboros-archive__chapter[open] summary { background: rgb(32 93 131 / 8%); }
+@media (hover: hover) and (pointer: fine) {
+  .tb-page.tb-page .teloboros-archive__chapter summary:hover { background: rgb(32 93 131 / 8%); }
+}
 .tb-page.tb-page .teloboros-archive__chapter summary:focus-visible {
   outline: 2px solid var(--tb-reading-accent);
   outline-offset: -2px;
@@ -1041,7 +1043,7 @@ body:has(.tb-portrait-armor[data-ready], .tb-assembly__stage[data-armor-morph]) 
   font: 700 13px/1.45 var(--tbt-gothic);
   text-underline-offset: .28em;
 }
-@media (hover: hover) {
+@media (hover: hover) and (pointer: fine) {
   .tb-page.tb-page .tb-footer a:hover { color: var(--tbt-ice); text-decoration: underline; }
 }
 @media (max-width: 700px) {
@@ -1464,7 +1466,7 @@ body:has(.tb-portrait-armor[data-ready], .tb-assembly__stage[data-armor-morph]) 
 .tb-page.tb-page .tb-chapter-map span { font-size: clamp(12px, .5vw + 10px, 16px); }
 @media (min-width: 1560px) { .tb-page.tb-page .tb-chapter-map { --k1: .855; --k2: .948; --k3: .994; } }
 @media (min-width: 1800px) { .tb-page.tb-page .tb-chapter-map { --k1: .897; --k2: .963; --k3: .996; } }
-@media (hover: hover) {
+@media (hover: hover) and (pointer: fine) {
   .tb-page.tb-page .tb-chapter-map > a:hover { background: none; }
   .tb-page.tb-page .tb-chapter-map > a:hover b { color: #fff; background: #17405c; }
 }
@@ -2286,7 +2288,7 @@ body:has(.tb-portrait-armor[data-ready], .tb-assembly__stage[data-armor-morph]) 
 .tb-page.tb-page .tb-forms__layout:has(.tb-forms__compare[open]) .tb-forms__panel .tb-forms__figures { display: none; }
 /* A value keeps its unit (0.00003s／100m never parts at the ／). */
 .tb-page.tb-page .tb-forms__figures dd { white-space: nowrap; overflow-wrap: normal; }
-@media (hover: hover) {
+@media (hover: hover) and (pointer: fine) {
   .tb-page.tb-page .tb-forms__tabs button[aria-selected="false"]:hover,
   .tb-page.tb-page .tb-forms__pair button[aria-pressed="false"]:hover { color: #fff; background: rgb(206 228 255 / 9%); }
   .tb-page.tb-page .tb-forms__compare summary:hover { background: rgb(169 228 248 / 5%); }
