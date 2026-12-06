@@ -2066,7 +2066,7 @@ export function SideMenuLayer({
             </GuardedLink>
           </div>
           <nav className="command-atlas-chrono-dock dg-focus-scope" aria-label="正史時系列と最新章への直行">
-            <span className="command-atlas-chrono-heading">CHRONOLOGY ＆ LATEST</span>
+            <span className="command-atlas-chrono-heading">CHRONOLOGY &amp; LATEST</span>
             <GuardedLink
               to="/dream-chapter"
               hash="dream-case-5"

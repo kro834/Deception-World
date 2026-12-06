@@ -255,7 +255,13 @@ main.manager-page.is-sovereign .manager-topbar {
 }
 
 main.manager-page.is-sovereign .manager-topbar::after {
-  background: linear-gradient(90deg, var(--sv-ivory), var(--sv-gold-hi) 38%, var(--sv-gold) 68%, transparent 98%);
+  background: linear-gradient(
+    90deg,
+    var(--sv-ivory),
+    var(--sv-gold-hi) 38%,
+    var(--sv-gold) 68%,
+    transparent 98%
+  );
   opacity: 0.78;
 }
 
@@ -588,7 +594,12 @@ main.manager-page.is-sovereign #dossier-profile .sovereign-apex-seal {
   border: 1px solid rgb(255 248 224 / 92%);
   border-radius: 4px;
   background:
-    radial-gradient(circle at 50% 40%, rgb(255 246 210 / 42%), rgb(240 207 134 / 12%) 42%, transparent 68%),
+    radial-gradient(
+      circle at 50% 40%,
+      rgb(255 246 210 / 42%),
+      rgb(240 207 134 / 12%) 42%,
+      transparent 68%
+    ),
     linear-gradient(155deg, rgb(44 33 14 / 98%) 0%, rgb(11 10 12 / 99%) 58%, rgb(4 6 11 / 99%) 100%);
   box-shadow:
     0 28px 66px rgb(0 0 0 / 78%),
@@ -777,11 +788,8 @@ main.manager-page.is-sovereign #dossier-profile .dossier-identity .manager-displ
   background-clip: text;
   letter-spacing: -0.025em;
   -webkit-text-fill-color: transparent;
-  filter:
-    drop-shadow(0 3px 6px rgb(0 0 0 / 78%))
-    drop-shadow(0 0 26px rgb(251 227 161 / 42%))
-    drop-shadow(2px 0 0 rgb(240 207 134 / 36%))
-    drop-shadow(-1.5px 0 0 rgb(122 232 255 / 26%));
+  filter: drop-shadow(0 3px 6px rgb(0 0 0 / 78%)) drop-shadow(0 0 26px rgb(251 227 161 / 42%))
+    drop-shadow(2px 0 0 rgb(240 207 134 / 36%)) drop-shadow(-1.5px 0 0 rgb(122 232 255 / 26%));
   animation: none;
 }
 
@@ -917,8 +925,12 @@ main.manager-page.is-sovereign #dossier-profile .sovereign-emblem {
 main.manager-page.is-sovereign #dossier-profile .sovereign-emblem::before {
   inset: 12px;
   border: 1px solid rgb(255 244 212 / 88%);
-  background:
-    radial-gradient(circle at 38% 32%, rgb(255 252 240 / 34%), rgb(247 223 162 / 14%) 52%, rgb(16 12 6 / 58%) 100%);
+  background: radial-gradient(
+    circle at 38% 32%,
+    rgb(255 252 240 / 34%),
+    rgb(247 223 162 / 14%) 52%,
+    rgb(16 12 6 / 58%) 100%
+  );
   box-shadow:
     0 0 24px rgb(247 223 162 / 42%),
     inset 0 1px 0 rgb(255 252 242 / 46%),
@@ -982,9 +994,7 @@ main.manager-page.is-sovereign #dossier-profile .sovereign-status-copy > strong 
   letter-spacing: 0.14em;
   line-height: 1.1;
   text-shadow: none;
-  filter:
-    drop-shadow(0 2px 6px rgb(0 0 0 / 74%))
-    drop-shadow(0 0 22px rgb(247 223 162 / 36%));
+  filter: drop-shadow(0 2px 6px rgb(0 0 0 / 74%)) drop-shadow(0 0 22px rgb(247 223 162 / 36%));
 }
 
 /* The scale: five machined obsidian-and-gold crystal columns ascending to the
@@ -994,15 +1004,14 @@ main.manager-page.is-sovereign #dossier-profile .sovereign-scale {
   gap: 8px;
   padding: 14px 6px 0;
   border-bottom: 0;
-  background:
-    linear-gradient(
-        90deg,
-        rgb(240 207 134 / 18%) 0%,
-        rgb(247 223 162 / 46%) 62%,
-        #fff8e2 90%,
-        rgb(240 207 134 / 42%) 100%
-      )
-      0 100% / 100% 1px no-repeat;
+  background: linear-gradient(
+      90deg,
+      rgb(240 207 134 / 18%) 0%,
+      rgb(247 223 162 / 46%) 62%,
+      #fff8e2 90%,
+      rgb(240 207 134 / 42%) 100%
+    )
+    0 100% / 100% 1px no-repeat;
 }
 
 main.manager-page.is-sovereign #dossier-profile .sovereign-scale > span {
@@ -1013,8 +1022,12 @@ main.manager-page.is-sovereign #dossier-profile .sovereign-scale i {
   border: 1px solid rgb(247 223 162 / 48%);
   border-top-color: rgb(255 248 228 / 76%);
   border-radius: 2px 2px 0 0;
-  background:
-    linear-gradient(180deg, rgb(255 244 214 / 32%) 0%, rgb(240 207 134 / 16%) 38%, rgb(16 14 14 / 72%) 100%);
+  background: linear-gradient(
+    180deg,
+    rgb(255 244 214 / 32%) 0%,
+    rgb(240 207 134 / 16%) 38%,
+    rgb(16 14 14 / 72%) 100%
+  );
   box-shadow:
     inset 0 1px 0 rgb(255 252 242 / 34%),
     0 0 12px rgb(240 207 134 / 10%);
@@ -1026,13 +1039,7 @@ main.manager-page.is-sovereign #dossier-profile .sovereign-scale i {
 
 main.manager-page.is-sovereign #dossier-profile .sovereign-scale > span:nth-child(6) i {
   border-color: #fffcf2;
-  background: linear-gradient(
-    180deg,
-    #ffffff 0%,
-    #fff6d8 24%,
-    #f9dc8c 58%,
-    #c6892b 100%
-  );
+  background: linear-gradient(180deg, #ffffff 0%, #fff6d8 24%, #f9dc8c 58%, #c6892b 100%);
   box-shadow:
     0 0 34px rgb(251 227 161 / 64%),
     0 0 12px rgb(255 250 232 / 52%),
@@ -1313,7 +1320,13 @@ main.manager-page.is-sovereign > .dossier-reader::after {
   bottom: -1px;
   left: -1px;
   height: 1px;
-  background: linear-gradient(90deg, var(--sv-ivory), var(--sv-gold-hi) 38%, var(--sv-gold) 74%, transparent 100%);
+  background: linear-gradient(
+    90deg,
+    var(--sv-ivory),
+    var(--sv-gold-hi) 38%,
+    var(--sv-gold) 74%,
+    transparent 100%
+  );
   opacity: 0.76;
   pointer-events: none;
 }
@@ -1332,7 +1345,13 @@ main.manager-page.is-sovereign > .dossier-reader .dossier-reader-links a {
 main.manager-page.is-sovereign > .dossier-reader .dossier-reader-links a[aria-current] {
   border: 0;
   background:
-    linear-gradient(90deg, transparent 4%, var(--sv-ivory) 28%, var(--sv-gold-hi) 72%, transparent 96%)
+    linear-gradient(
+        90deg,
+        transparent 4%,
+        var(--sv-ivory) 28%,
+        var(--sv-gold-hi) 72%,
+        transparent 96%
+      )
       50% 100% / 100% 2px no-repeat,
     radial-gradient(ellipse 84% 72% at 50% 100%, rgb(240 207 134 / 22%), transparent 76%);
   box-shadow: none;
@@ -1483,7 +1502,13 @@ main.manager-page.is-sovereign #dossier-index .manager-copy-section {
   border-top: 0;
   border-radius: 3px;
   background:
-    linear-gradient(90deg, var(--sv-ivory) 0%, var(--sv-gold-hi) 28%, var(--sv-gold) 64%, transparent 100%)
+    linear-gradient(
+        90deg,
+        var(--sv-ivory) 0%,
+        var(--sv-gold-hi) 28%,
+        var(--sv-gold) 64%,
+        transparent 100%
+      )
       0 0 / 100% 2px no-repeat,
     linear-gradient(90deg, rgb(247 223 162 / 42%) 0%, rgb(240 207 134 / 16%) 64%, transparent 100%)
       0 5px / 100% 1px no-repeat,
@@ -1534,9 +1559,8 @@ main.manager-page.is-sovereign #dossier-index .manager-copy-heading {
   padding-bottom: 20px;
   margin-bottom: 24px;
   border-bottom: 1px solid rgb(240 207 134 / 16%);
-  background:
-    linear-gradient(90deg, var(--sv-ivory) 0%, var(--sv-gold-hi) 46%, transparent 100%)
-      0 100% / 108px 2px no-repeat;
+  background: linear-gradient(90deg, var(--sv-ivory) 0%, var(--sv-gold-hi) 46%, transparent 100%) 0
+    100% / 108px 2px no-repeat;
 }
 
 /* Each chapter opens on its number: an outlined gold display numeral with
@@ -1602,14 +1626,8 @@ main.manager-page.is-sovereign #dossier-index .manager-copy-body p:first-child {
   border-left: 0;
   border-bottom: 1px solid rgb(247 223 162 / 20%);
   background:
-    linear-gradient(
-        180deg,
-        #ffffff 0%,
-        #fff2c6 26%,
-        #f0cf86 64%,
-        rgb(185 139 64 / 36%) 100%
-      )
-      0 0 / 2.5px 100% no-repeat,
+    linear-gradient(180deg, #ffffff 0%, #fff2c6 26%, #f0cf86 64%, rgb(185 139 64 / 36%) 100%) 0 0 /
+      2.5px 100% no-repeat,
     linear-gradient(90deg, rgb(247 223 162 / 12%), transparent 80%);
   color: #ffffff;
   font-size: clamp(16.5px, 1.28vw, 18.5px);
@@ -1657,8 +1675,8 @@ main.manager-page.is-sovereign > .manager-pagination::before {
   left: 0;
   height: 28px;
   background:
-    linear-gradient(90deg, transparent 6%, rgb(240 207 134 / 34%) 50%, transparent 94%) 50% 0 /
-      100% 1px no-repeat,
+    linear-gradient(90deg, transparent 6%, rgb(240 207 134 / 34%) 50%, transparent 94%) 50% 0 / 100%
+      1px no-repeat,
     radial-gradient(50% 100% at 50% 0%, rgb(240 207 134 / 14%), transparent 100%);
   opacity: 1;
   pointer-events: none;
@@ -1834,7 +1852,12 @@ html[data-family="dossier"]
       transparent 44deg
     ),
     radial-gradient(58% 46% at 50% 42%, rgb(251 227 161 / 28%), transparent 72%),
-    radial-gradient(84% 22% at 50% 100%, rgb(247 223 162 / 54%), rgb(196 144 58 / 18%) 48%, transparent 74%),
+    radial-gradient(
+      84% 22% at 50% 100%,
+      rgb(247 223 162 / 54%),
+      rgb(196 144 58 / 18%) 48%,
+      transparent 74%
+    ),
     linear-gradient(180deg, #090c16 0%, #03050b 58%, #020308 100%);
   box-shadow:
     inset 0 28px 76px rgb(0 0 0 / 68%),
@@ -1877,14 +1900,7 @@ html[data-family="dossier"]
   border-radius: var(--ring-radius-pill, 999px);
   color: #ffffff;
   background:
-    linear-gradient(
-        90deg,
-        transparent 6%,
-        #ffffff 28%,
-        #fbe3a1 58%,
-        #f0cf86 84%,
-        transparent 96%
-      )
+    linear-gradient(90deg, transparent 6%, #ffffff 28%, #fbe3a1 58%, #f0cf86 84%, transparent 96%)
       50% 0 / 100% 1.5px no-repeat,
     radial-gradient(86% 145% at 14% 50%, rgb(251 227 161 / 36%), transparent 68%),
     linear-gradient(104deg, rgb(48 35 12 / 94%) 0%, rgb(13 13 18 / 96%) 58%, #05060c 100%);
@@ -1917,7 +1933,12 @@ html[data-family="dossier"]
         transparent 98%
       )
       50% 0 / 100% 1.5px no-repeat,
-    radial-gradient(ellipse 280px 160% at 54px 50%, rgb(255 236 178 / 36%), rgb(240 207 134 / 10%) 48%, transparent 74%),
+    radial-gradient(
+      ellipse 280px 160% at 54px 50%,
+      rgb(255 236 178 / 36%),
+      rgb(240 207 134 / 10%) 48%,
+      transparent 74%
+    ),
     radial-gradient(ellipse 52% 130px at 88% 96%, rgb(251 227 161 / 28%), transparent 72%),
     linear-gradient(124deg, rgb(255 250 236 / 8%) 0%, transparent 36%),
     linear-gradient(112deg, rgb(34 25 10 / 96%) 0%, rgb(9 12 20 / 98%) 52%, rgb(3 5 11 / 99%) 100%);
@@ -1950,7 +1971,13 @@ html[data-family="dossier"]
   border: 0;
   border-radius: 0 22px 22px 0;
   background:
-    linear-gradient(90deg, #ffffff 0%, rgb(255 244 214 / 68%) 16%, rgb(240 207 134 / 30%) 54%, transparent 92%)
+    linear-gradient(
+        90deg,
+        #ffffff 0%,
+        rgb(255 244 214 / 68%) 16%,
+        rgb(240 207 134 / 30%) 54%,
+        transparent 92%
+      )
       0 0 / 100% 1.5px no-repeat,
     linear-gradient(90deg, rgb(247 223 162 / 38%) 0%, transparent 78%) 0 100% / 100% 1px no-repeat,
     radial-gradient(ellipse 72% 124% at 0% 26%, rgb(251 227 161 / 28%), transparent 72%),
@@ -2143,7 +2170,13 @@ html[data-family="dossier"]:not(#sv-r):not(#sv-r):not(#sv-r):not(#sv-r):not(#sv-
   main.manager-page.is-sovereign
   > .dossier-reader
   .dossier-reader-links
-  :is(a[aria-current], a[aria-current="location"], a[aria-current="page"], a[aria-current="true"], #sv-stage-boost) {
+  :is(
+    a[aria-current],
+    a[aria-current="location"],
+    a[aria-current="page"],
+    a[aria-current="true"],
+    #sv-stage-boost
+  ) {
   border: 1px solid rgb(255 246 218 / 80%);
   border-radius: var(--ring-radius-pill, 999px);
   color: #ffffff;
@@ -2280,8 +2313,8 @@ html[data-family="dossier"]
   border-top: 0;
   border-radius: 3px;
   background:
-    linear-gradient(90deg, #ffffff 0%, #fbe3a1 28%, #f0cf86 64%, transparent 100%)
-      0 0 / 100% 2px no-repeat,
+    linear-gradient(90deg, #ffffff 0%, #fbe3a1 28%, #f0cf86 64%, transparent 100%) 0 0 / 100% 2px
+      no-repeat,
     linear-gradient(90deg, rgb(255 244 214 / 52%) 0%, rgb(240 207 134 / 20%) 64%, transparent 100%)
       0 5px / 100% 1px no-repeat,
     radial-gradient(ellipse 76% 240px at 0% 0%, rgb(251 227 161 / 20%), transparent 72%),
@@ -2380,11 +2413,7 @@ html[data-family="dossier"]
           rgb(255 246 218 / 15%),
           transparent 70%
         ),
-        radial-gradient(
-          54% 280px at 82% 84%,
-          rgb(240 207 134 / 10%),
-          transparent 74%
-        ),
+        radial-gradient(54% 280px at 82% 84%, rgb(240 207 134 / 10%), transparent 74%),
         linear-gradient(90deg, rgb(247 223 162 / 12%) 0%, transparent 112px);
     }
   }
@@ -3535,7 +3564,9 @@ main.manager-page.is-sovereign {
 
 main.manager-page.is-sovereign :is(.dossier-contents, .dossier-index-return) {
   font-variant-numeric: tabular-nums lining-nums;
-  font-feature-settings: "tnum" 1, "lnum" 1;
+  font-feature-settings:
+    "tnum" 1,
+    "lnum" 1;
 }
 
 main.manager-page.is-sovereign .dossier-index-return {
@@ -3545,10 +3576,24 @@ main.manager-page.is-sovereign .dossier-index-return {
 @media (forced-colors: none) {
   main.manager-page.is-sovereign .manager-copy-section {
     background-image:
-      linear-gradient(90deg, rgba(246, 215, 134, 0.92) 0%, rgba(197, 156, 255, 0.86) 52%, rgba(246, 215, 134, 0.18) 100%),
-      linear-gradient(135deg, rgba(246, 215, 134, 0.1) 0%, rgba(157, 107, 255, 0.09) 38%, rgba(9, 6, 18, 0.96) 100%);
-    background-size: 96% 2px, 100% 100%;
-    background-position: top center, center;
+      linear-gradient(
+        90deg,
+        rgba(246, 215, 134, 0.92) 0%,
+        rgba(197, 156, 255, 0.86) 52%,
+        rgba(246, 215, 134, 0.18) 100%
+      ),
+      linear-gradient(
+        135deg,
+        rgba(246, 215, 134, 0.1) 0%,
+        rgba(157, 107, 255, 0.09) 38%,
+        rgba(9, 6, 18, 0.96) 100%
+      );
+    background-size:
+      96% 2px,
+      100% 100%;
+    background-position:
+      top center,
+      center;
     background-repeat: no-repeat;
     box-shadow:
       inset 0 1px 0 rgba(250, 232, 178, 0.32),
@@ -3558,16 +3603,24 @@ main.manager-page.is-sovereign .dossier-index-return {
   }
 
   main.manager-page.is-sovereign .dossier-contents {
-    background-image:
-      linear-gradient(145deg, rgba(157, 107, 255, 0.13) 0%, rgba(12, 8, 25, 0.95) 58%, rgba(216, 166, 72, 0.1) 100%);
+    background-image: linear-gradient(
+      145deg,
+      rgba(157, 107, 255, 0.13) 0%,
+      rgba(12, 8, 25, 0.95) 58%,
+      rgba(216, 166, 72, 0.1) 100%
+    );
     box-shadow:
       inset 0 1px 0 rgba(246, 215, 134, 0.25),
       0 12px 28px rgba(4, 2, 10, 0.58);
   }
 
   main.manager-page.is-sovereign .dossier-index-return {
-    background-image:
-      linear-gradient(180deg, rgba(246, 215, 134, 0.16) 0%, rgba(26, 17, 51, 0.94) 52%, rgba(12, 8, 25, 0.98) 100%);
+    background-image: linear-gradient(
+      180deg,
+      rgba(246, 215, 134, 0.16) 0%,
+      rgba(26, 17, 51, 0.94) 52%,
+      rgba(12, 8, 25, 0.98) 100%
+    );
     box-shadow:
       inset 0 1px 0 rgba(255, 238, 190, 0.34),
       0 6px 18px rgba(5, 2, 12, 0.52);
@@ -3584,13 +3637,16 @@ main.manager-page.is-sovereign .dossier-index-return {
 }
 
 @media (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) {
-  html:not([data-world-effects="economy"]) main.manager-page.is-sovereign .dossier-index-return:hover {
+  html:not([data-world-effects="economy"])
+    main.manager-page.is-sovereign
+    .dossier-index-return:hover {
     transform: translateY(-1px);
   }
 }
 
 @media (prefers-reduced-transparency: reduce) {
-  main.manager-page.is-sovereign :is(.manager-copy-section, .dossier-contents, .dossier-index-return) {
+  main.manager-page.is-sovereign
+    :is(.manager-copy-section, .dossier-contents, .dossier-index-return) {
     background-color: #120b24;
     background-image: none;
   }
@@ -3628,7 +3684,9 @@ main.manager-page.is-sovereign
     .manager-facts dd
   ) {
   font-variant-numeric: tabular-nums lining-nums;
-  font-feature-settings: "tnum" 1, "lnum" 1;
+  font-feature-settings:
+    "tnum" 1,
+    "lnum" 1;
 }
 
 @media (forced-colors: none) {
@@ -3646,8 +3704,14 @@ main.manager-page.is-sovereign
       ),
       radial-gradient(82% 74% at 50% 0%, rgb(255 244 210 / 22%), transparent 70%),
       linear-gradient(168deg, #1b1322 0%, #0b0a14 58%, #05060c 100%);
-    background-size: 100% 1.5px, 100% 100%, 100% 100%;
-    background-position: top center, center, center;
+    background-size:
+      100% 1.5px,
+      100% 100%,
+      100% 100%;
+    background-position:
+      top center,
+      center,
+      center;
     background-repeat: no-repeat;
     box-shadow:
       inset 0 1px 0 rgb(255 250 232 / 40%),
@@ -3668,16 +3732,14 @@ main.manager-page.is-sovereign
   main.manager-page.is-sovereign > .manager-pagination a {
     border-color: rgb(247 223 162 / 52%);
     background-image:
-      linear-gradient(
-        90deg,
-        transparent 8%,
-        #ffffff 28%,
-        #f6d786 64%,
-        transparent 94%
-      ),
+      linear-gradient(90deg, transparent 8%, #ffffff 28%, #f6d786 64%, transparent 94%),
       linear-gradient(168deg, rgb(28 19 36 / 94%) 0%, rgb(9 8 16 / 98%) 100%);
-    background-size: 100% 1.5px, 100% 100%;
-    background-position: top center, center;
+    background-size:
+      100% 1.5px,
+      100% 100%;
+    background-position:
+      top center,
+      center;
     background-repeat: no-repeat;
     box-shadow:
       inset 0 1px 0 rgb(255 250 232 / 32%),
@@ -3817,7 +3879,8 @@ main.manager-page.is-sovereign
    Wave-13: Sovereign Zeus Imperial Gold & Obsidian Sanctum
    ========================================================================== */
 
-main.manager-page.is-sovereign:not(#r):not(#r):not(#r):not(#r):not(#r):not(#r):not(#r):not(#r) .manager-topbar {
+main.manager-page.is-sovereign:not(#r):not(#r):not(#r):not(#r):not(#r):not(#r):not(#r):not(#r)
+  .manager-topbar {
   border-bottom: 1px solid rgba(238, 194, 98, 0.5);
   box-shadow:
     inset 0 1px 0 rgba(255, 240, 192, 0.44),
@@ -3825,7 +3888,8 @@ main.manager-page.is-sovereign:not(#r):not(#r):not(#r):not(#r):not(#r):not(#r):n
     0 0 26px rgba(218, 168, 68, 0.14);
 }
 
-main.manager-page.is-sovereign:not(#r):not(#r):not(#r):not(#r):not(#r):not(#r):not(#r):not(#r) #dossier-profile {
+main.manager-page.is-sovereign:not(#r):not(#r):not(#r):not(#r):not(#r):not(#r):not(#r):not(#r)
+  #dossier-profile {
   border: 1px solid rgba(240, 196, 102, 0.52);
   box-shadow:
     inset 0 1px 0 rgba(255, 243, 200, 0.48),
@@ -3834,7 +3898,9 @@ main.manager-page.is-sovereign:not(#r):not(#r):not(#r):not(#r):not(#r):not(#r):n
     0 0 34px rgba(222, 172, 72, 0.2);
 }
 
-main.manager-page.is-sovereign:not(#r):not(#r):not(#r):not(#r):not(#r):not(#r):not(#r):not(#r) #dossier-profile .manager-portrait-frame {
+main.manager-page.is-sovereign:not(#r):not(#r):not(#r):not(#r):not(#r):not(#r):not(#r):not(#r)
+  #dossier-profile
+  .manager-portrait-frame {
   border: 1px solid rgba(248, 208, 118, 0.66);
   box-shadow:
     inset 0 1px 0 rgba(255, 248, 220, 0.56),
@@ -3843,7 +3909,8 @@ main.manager-page.is-sovereign:not(#r):not(#r):not(#r):not(#r):not(#r):not(#r):n
     0 0 32px rgba(232, 182, 78, 0.26);
 }
 
-main.manager-page.is-sovereign:not(#r):not(#r):not(#r):not(#r):not(#r):not(#r):not(#r):not(#r) .manager-copy-section {
+main.manager-page.is-sovereign:not(#r):not(#r):not(#r):not(#r):not(#r):not(#r):not(#r):not(#r)
+  .manager-copy-section {
   border: 1px solid rgba(226, 182, 92, 0.36);
   border-top-color: rgba(250, 214, 130, 0.62);
   box-shadow:
@@ -3853,7 +3920,13 @@ main.manager-page.is-sovereign:not(#r):not(#r):not(#r):not(#r):not(#r):not(#r):n
 }
 
 @media (prefers-reduced-motion: no-preference) {
-  html:not([data-world-effects="economy"]) main.manager-page.is-sovereign:not(#r):not(#r):not(#r):not(#r):not(#r):not(#r):not(#r):not(#r) :is(.dossier-reader .dossier-reader-links a, #dossier-index .dossier-contents > a, .manager-pagination a) {
+  html:not([data-world-effects="economy"])
+    main.manager-page.is-sovereign:not(#r):not(#r):not(#r):not(#r):not(#r):not(#r):not(#r):not(#r)
+    :is(
+      .dossier-reader .dossier-reader-links a,
+      #dossier-index .dossier-contents > a,
+      .manager-pagination a
+    ) {
     transition:
       translate 240ms cubic-bezier(0.22, 1, 0.36, 1),
       border-color 220ms ease,
@@ -3862,13 +3935,25 @@ main.manager-page.is-sovereign:not(#r):not(#r):not(#r):not(#r):not(#r):not(#r):n
 }
 
 @media (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) {
-  html:not([data-world-effects="economy"]) main.manager-page.is-sovereign:not(#r):not(#r):not(#r):not(#r):not(#r):not(#r):not(#r):not(#r) :is(.dossier-reader .dossier-reader-links a, #dossier-index .dossier-contents > a, .manager-pagination a):hover {
+  html:not([data-world-effects="economy"])
+    main.manager-page.is-sovereign:not(#r):not(#r):not(#r):not(#r):not(#r):not(#r):not(#r):not(#r)
+    :is(
+      .dossier-reader .dossier-reader-links a,
+      #dossier-index .dossier-contents > a,
+      .manager-pagination a
+    ):hover {
     translate: 0 -2.5px;
   }
 }
 
 @media (forced-colors: active) {
-  main.manager-page.is-sovereign:not(#r):not(#r):not(#r):not(#r):not(#r):not(#r):not(#r):not(#r) :is(.manager-topbar, #dossier-profile, #dossier-profile .manager-portrait-frame, .manager-copy-section) {
+  main.manager-page.is-sovereign:not(#r):not(#r):not(#r):not(#r):not(#r):not(#r):not(#r):not(#r)
+    :is(
+      .manager-topbar,
+      #dossier-profile,
+      #dossier-profile .manager-portrait-frame,
+      .manager-copy-section
+    ) {
     box-shadow: none;
     border-color: ButtonBorder;
   }
@@ -3877,12 +3962,18 @@ main.manager-page.is-sovereign:not(#r):not(#r):not(#r):not(#r):not(#r):not(#r):n
 /* ==========================================================================
    Wave-16: Imperial Gold & Night Museum — Sovereign Sanctum
    ========================================================================== */
-main.manager-page.is-sovereign:not(#r):not(#r):not(#r):not(#r):not(#r):not(#r):not(#r):not(#r) :is(.sovereign-apex-seal, .sovereign-dominance, .sovereign-status) {
+main.manager-page.is-sovereign:not(#r):not(#r):not(#r):not(#r):not(#r):not(#r):not(#r):not(#r)
+  :is(.sovereign-apex-seal, .sovereign-dominance, .sovereign-status) {
   border: 1px solid rgb(247 223 162 / 58%);
   border-top-color: rgb(255 248 224 / 86%);
   background-color: #070a12;
   background-image:
-    radial-gradient(120% 85% at 50% 0%, rgb(251 227 161 / 20%) 0%, rgb(185 139 64 / 6%) 52%, transparent 80%),
+    radial-gradient(
+      120% 85% at 50% 0%,
+      rgb(251 227 161 / 20%) 0%,
+      rgb(185 139 64 / 6%) 52%,
+      transparent 80%
+    ),
     linear-gradient(180deg, rgb(22 20 26 / 96%) 0%, rgb(8 10 17 / 99%) 100%);
   box-shadow:
     inset 0 1px 0 rgb(255 250 232 / 52%),
@@ -3890,7 +3981,8 @@ main.manager-page.is-sovereign:not(#r):not(#r):not(#r):not(#r):not(#r):not(#r):n
     0 18px 36px -12px rgb(0 0 0 / 88%),
     0 0 28px -6px rgb(240 207 134 / 26%);
 }
-main.manager-page.is-sovereign:not(#r):not(#r):not(#r):not(#r):not(#r):not(#r):not(#r):not(#r) :is(#dossier-profile .manager-facts, .dossier-reader, .manager-quotes) {
+main.manager-page.is-sovereign:not(#r):not(#r):not(#r):not(#r):not(#r):not(#r):not(#r):not(#r)
+  :is(#dossier-profile .manager-facts, .dossier-reader, .manager-quotes) {
   border: 1px solid rgb(240 207 134 / 42%);
   border-top-color: rgb(255 244 210 / 74%);
   background-color: #070910;
@@ -3903,7 +3995,12 @@ main.manager-page.is-sovereign:not(#r):not(#r):not(#r):not(#r):not(#r):not(#r):n
     0 20px 42px -14px rgb(0 0 0 / 90%),
     0 0 26px -8px rgb(216 168 74 / 20%);
 }
-main.manager-page.is-sovereign:not(#r):not(#r):not(#r):not(#r):not(#r):not(#r):not(#r):not(#r) :is(#dossier-index .dossier-contents > a, .manager-pagination a, #dossier-profile .dossier-read-link) {
+main.manager-page.is-sovereign:not(#r):not(#r):not(#r):not(#r):not(#r):not(#r):not(#r):not(#r)
+  :is(
+    #dossier-index .dossier-contents > a,
+    .manager-pagination a,
+    #dossier-profile .dossier-read-link
+  ) {
   border-color: rgb(240 207 134 / 48%);
   border-top-color: rgb(255 246 218 / 80%);
   background-color: #090b12;
@@ -3915,7 +4012,9 @@ main.manager-page.is-sovereign:not(#r):not(#r):not(#r):not(#r):not(#r):not(#r):n
     inset 0 0 0 1px rgb(240 207 134 / 16%),
     0 16px 34px -12px rgb(0 0 0 / 86%);
 }
-main.manager-page.is-sovereign:not(#r):not(#r):not(#r):not(#r):not(#r):not(#r):not(#r):not(#r) #dossier-profile .manager-portrait-frame {
+main.manager-page.is-sovereign:not(#r):not(#r):not(#r):not(#r):not(#r):not(#r):not(#r):not(#r)
+  #dossier-profile
+  .manager-portrait-frame {
   border-color: rgb(251 227 161 / 74%);
   border-top-color: rgb(255 250 232 / 92%);
   box-shadow:
@@ -3925,7 +4024,12 @@ main.manager-page.is-sovereign:not(#r):not(#r):not(#r):not(#r):not(#r):not(#r):n
     0 0 40px -6px rgb(240 207 134 / 32%);
 }
 @media (hover: hover) and (pointer: fine) and (forced-colors: none) {
-  main.manager-page.is-sovereign:not(#r):not(#r):not(#r):not(#r):not(#r):not(#r):not(#r):not(#r) :is(#dossier-index .dossier-contents > a, .manager-pagination a, #dossier-profile .dossier-read-link):hover {
+  main.manager-page.is-sovereign:not(#r):not(#r):not(#r):not(#r):not(#r):not(#r):not(#r):not(#r)
+    :is(
+      #dossier-index .dossier-contents > a,
+      .manager-pagination a,
+      #dossier-profile .dossier-read-link
+    ):hover {
     border-color: rgb(255 248 224 / 92%);
     box-shadow:
       inset 0 1px 0 rgb(255 252 242 / 64%),
@@ -3934,19 +4038,126 @@ main.manager-page.is-sovereign:not(#r):not(#r):not(#r):not(#r):not(#r):not(#r):n
       0 0 34px -4px rgb(251 227 161 / 42%);
   }
 }
-html[data-world-effects="economy"] main.manager-page.is-sovereign:not(#r):not(#r):not(#r):not(#r):not(#r):not(#r):not(#r):not(#r) :is(.sovereign-apex-seal, .sovereign-dominance, .sovereign-status, #dossier-profile .manager-facts, .dossier-reader, .manager-quotes, #dossier-index .dossier-contents > a, .manager-pagination a, #dossier-profile .dossier-read-link) {
+/* Narrow viewports with the circular dossier orbit: keep the 主権 authority line
+   in flow directly above ゼウス (matching desktop) instead of absolute-floating
+   into the 12-o'clock orbit node (人物資料) at 320px/375px. */
+@media not ((min-width: 1100px) and (min-height: 540px)) {
+  @media not ((min-width: 900px) and (min-height: 600px) and (orientation: landscape)) {
+    html[data-family="dossier"]
+      main.manager-page.is-sovereign.is-sovereign.is-sovereign.is-sovereign.is-sovereign:has(
+        > .dossier-orbit[data-part="dossier-profile"]
+      )
+      #dossier-profile
+      .manager-introduction {
+      padding-top: clamp(32px, 7vw, 44px);
+    }
+
+    html[data-family="dossier"]
+      main.manager-page.is-sovereign.is-sovereign.is-sovereign.is-sovereign.is-sovereign:has(
+        > .dossier-orbit
+      )
+      #dossier-profile
+      .sovereign-dominance {
+      position: static;
+      top: auto;
+      left: auto;
+      max-width: none;
+      margin: 0 0 10px;
+      padding: 4px 12px;
+      translate: none;
+    }
+  }
+}
+
+@media (max-width: 480px) {
+  html[data-family="dossier"]
+    main.manager-page.is-sovereign.is-sovereign.is-sovereign.is-sovereign.is-sovereign:has(
+      > .dossier-orbit
+    )
+    #dossier-profile
+    .sovereign-dominance {
+    gap: 10px;
+    padding: 3px 10px;
+  }
+
+  html[data-family="dossier"]
+    main.manager-page.is-sovereign.is-sovereign.is-sovereign.is-sovereign.is-sovereign:has(
+      > .dossier-orbit
+    )
+    #dossier-profile
+    .sovereign-dominance
+    span {
+    gap: 10px;
+  }
+
+  html[data-family="dossier"]
+    main.manager-page.is-sovereign.is-sovereign.is-sovereign.is-sovereign.is-sovereign:has(
+      > .dossier-orbit
+    )
+    #dossier-profile
+    .sovereign-dominance
+    span::after {
+    width: 38px;
+  }
+
+  html[data-family="dossier"]
+    main.manager-page.is-sovereign.is-sovereign.is-sovereign.is-sovereign.is-sovereign:has(
+      > .dossier-orbit
+    )
+    #dossier-profile
+    .sovereign-dominance
+    b {
+    font-size: 18px;
+  }
+}
+
+html[data-world-effects="economy"]
+  main.manager-page.is-sovereign:not(#r):not(#r):not(#r):not(#r):not(#r):not(#r):not(#r):not(#r)
+  :is(
+    .sovereign-apex-seal,
+    .sovereign-dominance,
+    .sovereign-status,
+    #dossier-profile .manager-facts,
+    .dossier-reader,
+    .manager-quotes,
+    #dossier-index .dossier-contents > a,
+    .manager-pagination a,
+    #dossier-profile .dossier-read-link
+  ) {
   background-color: #070910;
   background-image: none;
 }
 @media (prefers-reduced-transparency: reduce), (prefers-contrast: more) {
-  main.manager-page.is-sovereign:not(#r):not(#r):not(#r):not(#r):not(#r):not(#r):not(#r):not(#r) :is(.sovereign-apex-seal, .sovereign-dominance, .sovereign-status, #dossier-profile .manager-facts, .dossier-reader, .manager-quotes, #dossier-index .dossier-contents > a, .manager-pagination a, #dossier-profile .dossier-read-link) {
+  main.manager-page.is-sovereign:not(#r):not(#r):not(#r):not(#r):not(#r):not(#r):not(#r):not(#r)
+    :is(
+      .sovereign-apex-seal,
+      .sovereign-dominance,
+      .sovereign-status,
+      #dossier-profile .manager-facts,
+      .dossier-reader,
+      .manager-quotes,
+      #dossier-index .dossier-contents > a,
+      .manager-pagination a,
+      #dossier-profile .dossier-read-link
+    ) {
     background-color: #070910;
     background-image: none;
     border-color: rgb(251 227 161 / 90%);
   }
 }
 @media (forced-colors: active) {
-  main.manager-page.is-sovereign:not(#r):not(#r):not(#r):not(#r):not(#r):not(#r):not(#r):not(#r) :is(.sovereign-apex-seal, .sovereign-dominance, .sovereign-status, #dossier-profile .manager-facts, .dossier-reader, .manager-quotes, #dossier-index .dossier-contents > a, .manager-pagination a, #dossier-profile .dossier-read-link) {
+  main.manager-page.is-sovereign:not(#r):not(#r):not(#r):not(#r):not(#r):not(#r):not(#r):not(#r)
+    :is(
+      .sovereign-apex-seal,
+      .sovereign-dominance,
+      .sovereign-status,
+      #dossier-profile .manager-facts,
+      .dossier-reader,
+      .manager-quotes,
+      #dossier-index .dossier-contents > a,
+      .manager-pagination a,
+      #dossier-profile .dossier-read-link
+    ) {
     background-image: none;
     box-shadow: none;
     border-color: ButtonBorder;

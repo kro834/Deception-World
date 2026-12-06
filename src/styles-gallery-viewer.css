@@ -535,14 +535,30 @@ html[data-family="gallery"]
 
 /* === Wave-19: Chrono-Prism Gallery Viewer Brass Frame === */
 @keyframes w19-viewer-land {
-  from { opacity: 0; translate: 0 12px; scale: 0.985; }
-  to { opacity: 1; translate: 0 0; scale: 1; }
+  from {
+    opacity: 0;
+    translate: 0 12px;
+    scale: 0.985;
+  }
+  to {
+    opacity: 1;
+    translate: 0 0;
+    scale: 1;
+  }
 }
 html[data-family="gallery"] .gallery-page .gallery-viewer-shell {
   position: relative;
   border: 1px solid rgba(212, 175, 55, 0.44);
-  background-image: linear-gradient(165deg, rgba(255, 232, 168, 0.08) 0%, rgba(212, 175, 55, 0.02) 38%, transparent 72%);
-  box-shadow: 0 22px 38px -12px rgba(0, 0, 0, 0.62), inset 0 1px 0 rgba(255, 240, 194, 0.34), inset 0 0 0 1px rgba(212, 175, 55, 0.14);
+  background-image: linear-gradient(
+    165deg,
+    rgba(255, 232, 168, 0.08) 0%,
+    rgba(212, 175, 55, 0.02) 38%,
+    transparent 72%
+  );
+  box-shadow:
+    0 22px 38px -12px rgba(0, 0, 0, 0.62),
+    inset 0 1px 0 rgba(255, 240, 194, 0.34),
+    inset 0 0 0 1px rgba(212, 175, 55, 0.14);
 }
 html[data-family="gallery"] .gallery-page .gallery-viewer-shell::before {
   content: "";
@@ -560,33 +576,104 @@ html[data-family="gallery"] .gallery-page .gallery-viewer-footer {
 html[data-family="gallery"] .gallery-page .gallery-viewer-tools,
 html[data-family="gallery"] .gallery-page .gallery-image-toolbar {
   border: 1px solid rgba(212, 175, 55, 0.3);
-  box-shadow: 0 8px 20px rgba(0, 0, 0, 0.32), inset 0 1px 0 rgba(255, 236, 184, 0.24);
+  box-shadow:
+    0 8px 20px rgba(0, 0, 0, 0.32),
+    inset 0 1px 0 rgba(255, 236, 184, 0.24);
 }
 html[data-family="gallery"] .gallery-page .gallery-viewer-close {
   border: 1px solid rgba(212, 175, 55, 0.48);
-  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.28), inset 0 1px 0 rgba(255, 240, 196, 0.3);
+  box-shadow:
+    0 4px 14px rgba(0, 0, 0, 0.28),
+    inset 0 1px 0 rgba(255, 240, 196, 0.3);
 }
 html[data-family="gallery"] .gallery-page .gallery-viewer-close:focus-visible,
 html[data-family="gallery"] .gallery-page .gallery-viewer-tools button:focus-visible,
 html[data-family="gallery"] .gallery-page .gallery-image-toolbar button:focus-visible {
-  outline: 2px solid #f2d27a;
+  outline: 2px solid #fff0b5;
   outline-offset: 2px;
 }
+@media (hover: hover) and (pointer: fine) and (forced-colors: none) {
+  html[data-family="gallery"] .gallery-page .gallery-viewer-close:hover,
+  html[data-family="gallery"] .gallery-page .gallery-viewer-tools button:hover,
+  html[data-family="gallery"] .gallery-page .gallery-image-toolbar button:hover {
+    border-color: rgba(255, 240, 181, 0.82);
+    box-shadow:
+      0 10px 22px rgba(0, 0, 0, 0.38),
+      0 0 14px rgba(212, 175, 55, 0.26);
+  }
+}
 @media (prefers-reduced-motion: no-preference) {
-  html:not([data-world-effects="economy"])[data-family="gallery"] .gallery-page .gallery-viewer-shell {
+  html:not([data-world-effects="economy"])[data-family="gallery"]
+    .gallery-page
+    .gallery-viewer[open]
+    .gallery-viewer-shell {
     animation: w19-viewer-land 360ms cubic-bezier(0.22, 1, 0.36, 1) backwards;
   }
-  html:not([data-world-effects="economy"])[data-family="gallery"] .gallery-page .gallery-viewer-close,
-  html:not([data-world-effects="economy"])[data-family="gallery"] .gallery-page .gallery-viewer-tools button,
-  html:not([data-world-effects="economy"])[data-family="gallery"] .gallery-page .gallery-image-toolbar button {
-    transition: translate 180ms cubic-bezier(0.22, 1, 0.36, 1), border-color 180ms ease, box-shadow 180ms ease;
+  html:not([data-world-effects="economy"])[data-family="gallery"]
+    .gallery-page
+    .gallery-viewer-close,
+  html:not([data-world-effects="economy"])[data-family="gallery"]
+    .gallery-page
+    .gallery-viewer-tools
+    button,
+  html:not([data-world-effects="economy"])[data-family="gallery"]
+    .gallery-page
+    .gallery-image-toolbar
+    button {
+    transition:
+      translate 180ms cubic-bezier(0.22, 1, 0.36, 1),
+      border-color 180ms ease,
+      box-shadow 180ms ease;
   }
-  html:not([data-world-effects="economy"])[data-family="gallery"] .gallery-page .gallery-viewer-close:hover,
-  html:not([data-world-effects="economy"])[data-family="gallery"] .gallery-page .gallery-viewer-tools button:hover,
-  html:not([data-world-effects="economy"])[data-family="gallery"] .gallery-page .gallery-image-toolbar button:hover {
+}
+@media (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) {
+  html:not([data-world-effects="economy"])[data-family="gallery"]
+    .gallery-page
+    .gallery-viewer-close:hover,
+  html:not([data-world-effects="economy"])[data-family="gallery"]
+    .gallery-page
+    .gallery-viewer-tools
+    button:hover,
+  html:not([data-world-effects="economy"])[data-family="gallery"]
+    .gallery-page
+    .gallery-image-toolbar
+    button:hover {
     translate: 0 -2px;
-    border-color: rgba(242, 210, 122, 0.78);
-    box-shadow: 0 10px 22px rgba(0, 0, 0, 0.38), 0 0 14px rgba(212, 175, 55, 0.26);
+  }
+}
+html[data-world-effects="economy"][data-family="gallery"]
+  .gallery-page
+  :is(
+    .gallery-viewer,
+    .gallery-viewer-shell,
+    .gallery-viewer-header,
+    .gallery-viewer-footer,
+    .gallery-viewer-tools,
+    .gallery-image-toolbar,
+    .gallery-viewer-close
+  ) {
+  background-color: #060a12;
+  background-image: none;
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+}
+@media (prefers-reduced-transparency: reduce), (prefers-contrast: more) {
+  html[data-family="gallery"]
+    .gallery-page
+    :is(
+      .gallery-viewer,
+      .gallery-viewer-shell,
+      .gallery-viewer-header,
+      .gallery-viewer-footer,
+      .gallery-viewer-tools,
+      .gallery-image-toolbar,
+      .gallery-viewer-close
+    ) {
+    background-color: #060a12;
+    background-image: none;
+    backdrop-filter: none;
+    -webkit-backdrop-filter: none;
+    border-color: rgba(255, 240, 181, 0.84);
   }
 }
 @media (forced-colors: active) {

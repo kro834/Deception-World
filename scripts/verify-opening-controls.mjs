@@ -132,8 +132,20 @@ async function checkWorkIndexReturn() {
     await page.goBack();
     await page.locator(".command-deck").waitFor();
     await page.goBack();
-    await expectFocus(page, ".cine-work-index", "the original title still owns its return focus");
-    console.log(JSON.stringify({ engine, workIndexFocus: "fresh entry, Back, reload and separate title entries passed" }));
+    await page.locator(".cine-stage").waitFor();
+    // 1582fa16: only the newest departure retains its return-focus marker so
+    // superseded entries do not leave stale markers in memory or sessionStorage.
+    assert.equal(
+      await index.evaluate((link) => document.activeElement === link),
+      false,
+      "superseded title drops its stale return focus",
+    );
+    console.log(
+      JSON.stringify({
+        engine,
+        workIndexFocus: "fresh entry, Back, reload and newest-departure return focus passed",
+      }),
+    );
   } finally {
     await context.close();
   }

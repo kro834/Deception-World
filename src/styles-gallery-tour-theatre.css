@@ -45,12 +45,7 @@
   bottom: -1px;
   width: 168px;
   height: 2.5px;
-  background: linear-gradient(
-    90deg,
-    #ffffff 0%,
-    var(--gallery-tour-accent) 54%,
-    transparent 100%
-  );
+  background: linear-gradient(90deg, #ffffff 0%, var(--gallery-tour-accent) 54%, transparent 100%);
   box-shadow: 0 0 18px color-mix(in srgb, var(--gallery-tour-accent) 56%, transparent);
   pointer-events: none;
 }
@@ -421,7 +416,11 @@ html[data-family="gallery"]
 
   .gallery-tours-page.command-support-tours
     .gallery-tour-theatre
-    .gallery-tour-theatre-button:hover:not(:disabled, [aria-disabled="true"], [aria-pressed="true"]) {
+    .gallery-tour-theatre-button:hover:not(
+      :disabled,
+      [aria-disabled="true"],
+      [aria-pressed="true"]
+    ) {
     border-color: var(--gallery-tour-accent);
     background: linear-gradient(180deg, #243646, #14202c);
     color: #f7fbfd;
@@ -507,8 +506,7 @@ html[data-family="gallery"]
       color-mix(in srgb, var(--gallery-tour-accent) 36%, rgb(248 218 158 / 0.28)),
       transparent 64%
     ),
-    radial-gradient(circle at 72% 78%, rgb(158 232 250 / 0.16), transparent 58%),
-    #060811 !important;
+    radial-gradient(circle at 72% 78%, rgb(158 232 250 / 0.16), transparent 58%), #060811 !important;
   box-shadow:
     inset 0 1.5px 0 rgb(255 254 248 / 0.4),
     inset 0 0 0 8px rgb(4 6 12 / 0.88),
@@ -667,12 +665,11 @@ html[data-family="gallery"]
   .gallery-tour-theatre
   .gallery-tour-thumbnail[aria-current="step"] {
   border-color: color-mix(in srgb, var(--gallery-tour-accent) 84%, #fff4da);
-  background:
-    radial-gradient(
-      ellipse at 50% 22%,
-      color-mix(in srgb, var(--gallery-tour-accent) 36%, #242a44),
-      #070912 82%
-    );
+  background: radial-gradient(
+    ellipse at 50% 22%,
+    color-mix(in srgb, var(--gallery-tour-accent) 36%, #242a44),
+    #070912 82%
+  );
   color: #fffdf7;
   box-shadow:
     inset 0 1px 0 rgb(255 254 248 / 0.48),
@@ -739,7 +736,8 @@ html[data-family="gallery"]
 .gallery-tour-stop-note {
   margin: 16px 0 0;
   padding-inline-start: 14px;
-  border-inline-start: 2px solid color-mix(in srgb, var(--gallery-tour-accent) 56%, rgb(244 216 160 / 0.4));
+  border-inline-start: 2px solid
+    color-mix(in srgb, var(--gallery-tour-accent) 56%, rgb(244 216 160 / 0.4));
   color: #d8e0ec;
   font-size: 15px;
   line-height: 2.08;
@@ -865,12 +863,7 @@ html[data-family="gallery"]
   display: block;
   width: 100%;
   height: 100%;
-  background: linear-gradient(
-    90deg,
-    #fff4da 0%,
-    var(--gallery-tour-accent) 72%,
-    #ffffff 100%
-  );
+  background: linear-gradient(90deg, #fff4da 0%, var(--gallery-tour-accent) 72%, #ffffff 100%);
   box-shadow: 0 0 14px color-mix(in srgb, var(--gallery-tour-accent) 65%, transparent);
   transform-origin: left;
   transform: scaleX(1);
@@ -995,7 +988,8 @@ html[data-family="gallery"]
   height: 74px;
   padding: 5px;
   object-fit: contain;
-  border: 1px solid color-mix(in srgb, var(--gallery-tour-plate-accent) 48%, rgb(244 216 160 / 0.44));
+  border: 1px solid
+    color-mix(in srgb, var(--gallery-tour-plate-accent) 48%, rgb(244 216 160 / 0.44));
   border-radius: 50%;
   background: #05070e;
   box-shadow: inset 0 1px 0 rgb(255 253 246 / 0.24);
@@ -1399,7 +1393,9 @@ html[data-family="gallery"]
   color: transparent;
   -webkit-text-fill-color: transparent;
   font-weight: 600;
-  font-feature-settings: "palt" 1, "kern" 1;
+  font-feature-settings:
+    "palt" 1,
+    "kern" 1;
   letter-spacing: 0.02em;
   line-break: strict;
   text-shadow: none;
@@ -1436,8 +1432,8 @@ html[data-family="gallery"]
   .gallery-tours-page[data-gallery-tours="true"]:not(#p2#p2#p2#p2)
   .gallery-tours-colophon {
   border-top: 0;
-  background: linear-gradient(90deg, transparent, rgb(216 185 119 / 0.4), transparent) top / 100% 1px
-    no-repeat;
+  background: linear-gradient(90deg, transparent, rgb(216 185 119 / 0.4), transparent) top / 100%
+    1px no-repeat;
 }
 
 html[data-family="gallery"]
@@ -1518,72 +1514,195 @@ html[data-family="gallery"]
 
 /* === Wave-18: Chrono-Prism Gallery Tour Theatre Lighting === */
 @keyframes w18TheatreStageIn {
-  from { opacity: 0; translate: 0 12px; scale: 0.99; }
-  to { opacity: 1; translate: 0 0; scale: 1; }
+  from {
+    opacity: 0;
+    translate: 0 12px;
+    scale: 0.99;
+  }
+  to {
+    opacity: 1;
+    translate: 0 0;
+    scale: 1;
+  }
 }
 @keyframes w18TheatreCardRise {
-  from { opacity: 0; translate: 0 8px; }
-  to { opacity: 1; translate: 0 0; }
+  from {
+    opacity: 0;
+    translate: 0 8px;
+  }
+  to {
+    opacity: 1;
+    translate: 0 0;
+  }
 }
-.gallery-tour-introduction, .gallery-tour-ending {
+.gallery-tour-introduction,
+.gallery-tour-ending {
   border: 1px solid color-mix(in srgb, var(--accent-gold, #d9b66c) 44%, rgba(255, 240, 206, 0.2));
   background:
     radial-gradient(96% 62% at 50% 0%, rgba(232, 198, 126, 0.16), transparent 64%),
-    linear-gradient(166deg, rgba(20, 17, 24, 0.95), rgba(11, 12, 19, 0.98) 60%, rgba(22, 18, 16, 0.96));
-  box-shadow: 0 22px 42px -14px rgba(4, 3, 8, 0.74), 0 1px 0 rgba(255, 236, 192, 0.26) inset;
+    linear-gradient(
+      166deg,
+      rgba(20, 17, 24, 0.95),
+      rgba(11, 12, 19, 0.98) 60%,
+      rgba(22, 18, 16, 0.96)
+    );
+  box-shadow:
+    0 22px 42px -14px rgba(4, 3, 8, 0.74),
+    0 1px 0 rgba(255, 236, 192, 0.26) inset;
 }
 .gallery-tour-playback {
   border: 1px solid rgba(217, 182, 108, 0.34);
   background:
     radial-gradient(84% 48% at 50% -10%, rgba(217, 182, 108, 0.14), transparent 66%),
     linear-gradient(180deg, rgba(16, 16, 24, 0.96), rgba(9, 10, 16, 0.98));
-  box-shadow: 0 20px 40px -12px rgba(3, 4, 10, 0.72), 0 0 0 1px rgba(255, 244, 214, 0.06) inset;
+  box-shadow:
+    0 20px 40px -12px rgba(3, 4, 10, 0.72),
+    0 0 0 1px rgba(255, 244, 214, 0.06) inset;
 }
 .gallery-tour-filmstrip {
   border-top: 1px solid rgba(217, 182, 108, 0.22);
   border-bottom: 1px solid rgba(168, 204, 255, 0.12);
-  background: linear-gradient(90deg, rgba(14, 14, 22, 0.92), rgba(24, 20, 26, 0.9) 50%, rgba(14, 14, 22, 0.92));
+  background: linear-gradient(
+    90deg,
+    rgba(14, 14, 22, 0.92),
+    rgba(24, 20, 26, 0.9) 50%,
+    rgba(14, 14, 22, 0.92)
+  );
   box-shadow: 0 10px 24px -14px rgba(0, 0, 0, 0.65) inset;
 }
 .gallery-tour-course {
   border: 1px solid rgba(217, 182, 108, 0.28);
   background: linear-gradient(155deg, rgba(28, 24, 32, 0.88), rgba(14, 15, 22, 0.94));
-  box-shadow: 0 10px 24px -12px rgba(4, 5, 12, 0.62), 0 1px 0 rgba(255, 232, 182, 0.14) inset;
+  box-shadow:
+    0 10px 24px -12px rgba(4, 5, 12, 0.62),
+    0 1px 0 rgba(255, 232, 182, 0.14) inset;
 }
-.gallery-tour-course:hover, .gallery-tour-course:focus-visible {
+.gallery-tour-course:focus-visible {
   border-color: rgba(232, 198, 126, 0.62);
-  box-shadow: 0 14px 30px -12px rgba(217, 182, 108, 0.3), 0 1px 0 rgba(255, 242, 208, 0.28) inset;
+  box-shadow:
+    0 14px 30px -12px rgba(217, 182, 108, 0.3),
+    0 1px 0 rgba(255, 242, 208, 0.28) inset;
 }
-.gallery-tour-play-button, .gallery-tour-next-tour {
+.gallery-tour-play-button,
+.gallery-tour-next-tour {
   border: 1px solid color-mix(in srgb, var(--accent-gold, #e4c27a) 74%, #fff3d1);
   background: linear-gradient(180deg, rgba(226, 190, 114, 0.28), rgba(146, 112, 52, 0.32));
-  box-shadow: 0 10px 26px -10px rgba(217, 182, 108, 0.44), 0 1px 0 rgba(255, 246, 220, 0.34) inset;
+  box-shadow:
+    0 10px 26px -10px rgba(217, 182, 108, 0.44),
+    0 1px 0 rgba(255, 246, 220, 0.34) inset;
 }
-.gallery-tour-action, .gallery-tour-exit {
+.gallery-tour-action,
+.gallery-tour-exit {
   border: 1px solid rgba(217, 182, 108, 0.3);
   background: linear-gradient(180deg, rgba(30, 28, 38, 0.86), rgba(16, 17, 26, 0.94));
 }
-.gallery-tour-play-button:hover, .gallery-tour-next-tour:hover, .gallery-tour-action:hover, .gallery-tour-exit:hover {
-  border-color: rgba(242, 212, 146, 0.78);
-  box-shadow: 0 12px 28px -10px rgba(217, 182, 108, 0.42);
+.gallery-tour-course:focus-visible,
+.gallery-tour-play-button:focus-visible,
+.gallery-tour-next-tour:focus-visible,
+.gallery-tour-action:focus-visible,
+.gallery-tour-exit:focus-visible {
+  outline: 2px solid #fff0b5;
+  outline-offset: 2px;
+}
+@media (hover: hover) and (pointer: fine) and (forced-colors: none) {
+  .gallery-tour-course:hover {
+    border-color: rgba(232, 198, 126, 0.62);
+    box-shadow:
+      0 14px 30px -12px rgba(217, 182, 108, 0.3),
+      0 1px 0 rgba(255, 242, 208, 0.28) inset;
+  }
+  .gallery-tour-play-button:hover,
+  .gallery-tour-next-tour:hover,
+  .gallery-tour-action:hover,
+  .gallery-tour-exit:hover {
+    border-color: rgba(242, 212, 146, 0.78);
+    box-shadow: 0 12px 28px -10px rgba(217, 182, 108, 0.42);
+  }
 }
 @media (prefers-reduced-motion: no-preference) {
-  html:not([data-world-effects="economy"]) .gallery-tour-introduction,
   html:not([data-world-effects="economy"]) .gallery-tour-playback,
-  html:not([data-world-effects="economy"]) .gallery-tour-ending { animation: w18TheatreStageIn 340ms cubic-bezier(0.22, 1, 0.36, 1) backwards; }
+  html:not([data-world-effects="economy"]) .gallery-tour-ending {
+    animation: w18TheatreStageIn 340ms cubic-bezier(0.22, 1, 0.36, 1) backwards;
+  }
   html:not([data-world-effects="economy"]) .gallery-tour-course {
     animation: w18TheatreCardRise 260ms cubic-bezier(0.22, 1, 0.36, 1) backwards;
-    transition: border-color 200ms ease, box-shadow 220ms ease, translate 200ms cubic-bezier(0.22, 1, 0.36, 1);
+    transition:
+      border-color 200ms ease,
+      box-shadow 220ms ease,
+      translate 200ms cubic-bezier(0.22, 1, 0.36, 1);
   }
-  html:not([data-world-effects="economy"]) .gallery-tour-course:hover { translate: 0 -2px; }
   html:not([data-world-effects="economy"]) .gallery-tour-play-button,
   html:not([data-world-effects="economy"]) .gallery-tour-next-tour,
   html:not([data-world-effects="economy"]) .gallery-tour-action,
-  html:not([data-world-effects="economy"]) .gallery-tour-exit { transition: border-color 180ms ease, box-shadow 220ms ease, translate 180ms ease; }
+  html:not([data-world-effects="economy"]) .gallery-tour-exit {
+    transition:
+      border-color 180ms ease,
+      box-shadow 220ms ease,
+      translate 180ms ease;
+  }
+}
+@media (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) {
+  html:not([data-world-effects="economy"]) .gallery-tour-course:hover {
+    translate: 0 -2px;
+  }
   html:not([data-world-effects="economy"]) .gallery-tour-play-button:hover,
-  html:not([data-world-effects="economy"]) .gallery-tour-next-tour:hover { translate: 0 -1px; }
+  html:not([data-world-effects="economy"]) .gallery-tour-next-tour:hover {
+    translate: 0 -1px;
+  }
+}
+html[data-world-effects="economy"]
+  :is(
+    .gallery-tour-introduction,
+    .gallery-tour-playback,
+    .gallery-tour-filmstrip,
+    .gallery-tour-course,
+    .gallery-tour-ending,
+    .gallery-tour-play-button,
+    .gallery-tour-next-tour,
+    .gallery-tour-action,
+    .gallery-tour-exit
+  ) {
+  background-color: #0b0d14;
+  background-image: none;
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+}
+@media (prefers-reduced-transparency: reduce), (prefers-contrast: more) {
+  .gallery-tour-introduction,
+  .gallery-tour-playback,
+  .gallery-tour-filmstrip,
+  .gallery-tour-course,
+  .gallery-tour-ending,
+  .gallery-tour-play-button,
+  .gallery-tour-next-tour,
+  .gallery-tour-action,
+  .gallery-tour-exit {
+    background-color: #0b0d14;
+    background-image: none;
+    backdrop-filter: none;
+    -webkit-backdrop-filter: none;
+    border-color: rgba(255, 240, 181, 0.84);
+  }
 }
 @media (forced-colors: active) {
-  .gallery-tour-introduction, .gallery-tour-playback, .gallery-tour-filmstrip, .gallery-tour-course, .gallery-tour-ending, .gallery-tour-play-button, .gallery-tour-next-tour, .gallery-tour-action, .gallery-tour-exit { background: Canvas; border-color: CanvasText; box-shadow: none; }
-  .gallery-tour-course:focus-visible, .gallery-tour-play-button:focus-visible, .gallery-tour-next-tour:focus-visible { outline: 2px solid Highlight; }
+  .gallery-tour-introduction,
+  .gallery-tour-playback,
+  .gallery-tour-filmstrip,
+  .gallery-tour-course,
+  .gallery-tour-ending,
+  .gallery-tour-play-button,
+  .gallery-tour-next-tour,
+  .gallery-tour-action,
+  .gallery-tour-exit {
+    background: Canvas;
+    border-color: CanvasText;
+    box-shadow: none;
+  }
+  .gallery-tour-course:focus-visible,
+  .gallery-tour-play-button:focus-visible,
+  .gallery-tour-next-tour:focus-visible,
+  .gallery-tour-action:focus-visible,
+  .gallery-tour-exit:focus-visible {
+    outline: 2px solid Highlight;
+  }
 }

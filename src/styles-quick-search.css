@@ -1387,74 +1387,206 @@ dialog.quick-search
   }
 }
 
-/* === Wave-18: Chrono-Prism Quick Search Command Palette === */
+/* === Wave-18: Chrono-Prism Quick Search Command Palette (refined) === */
 @keyframes w18QuickSearchReveal {
-  from { opacity: 0; translate: 0 -10px; scale: 0.985; }
-  to { opacity: 1; translate: 0 0; scale: 1; }
+  from {
+    opacity: 0;
+    translate: 0 -10px;
+    scale: 0.985;
+  }
+  to {
+    opacity: 1;
+    translate: 0 0;
+    scale: 1;
+  }
 }
-@keyframes w18QuickSearchItemIn {
-  from { opacity: 0; translate: -6px 0; }
-  to { opacity: 1; translate: 0 0; }
-}
-.quick-search-panel {
+dialog.quick-search .quick-search-panel {
   border: 1px solid color-mix(in srgb, var(--accent-gold, #d8b56c) 36%, rgba(164, 212, 255, 0.3));
   background:
     radial-gradient(120% 70% at 50% -18%, rgba(124, 198, 255, 0.16), transparent 62%),
-    linear-gradient(162deg, rgba(16, 22, 36, 0.97) 0%, rgba(10, 14, 24, 0.99) 56%, rgba(18, 16, 30, 0.98) 100%);
-  box-shadow: 0 22px 42px -12px rgba(3, 6, 14, 0.72), 0 0 0 1px rgba(255, 255, 255, 0.06) inset, 0 1px 0 rgba(232, 212, 162, 0.28) inset;
+    linear-gradient(
+      162deg,
+      rgba(16, 22, 36, 0.97) 0%,
+      rgba(10, 14, 24, 0.99) 56%,
+      rgba(18, 16, 30, 0.98) 100%
+    );
+  box-shadow:
+    0 22px 42px -12px rgba(3, 6, 14, 0.72),
+    0 0 0 1px rgba(255, 255, 255, 0.06) inset,
+    0 1px 0 rgba(232, 212, 162, 0.28) inset;
 }
-.quick-search-head {
+dialog.quick-search .quick-search-head {
   border-bottom: 1px solid rgba(168, 206, 255, 0.16);
-  background: linear-gradient(90deg, rgba(216, 181, 108, 0.09), rgba(110, 186, 255, 0.08) 52%, transparent);
+  background: linear-gradient(
+    90deg,
+    rgba(216, 181, 108, 0.09),
+    rgba(110, 186, 255, 0.08) 52%,
+    transparent
+  );
 }
-.quick-search-field {
+dialog.quick-search .quick-search-field {
   border: 1px solid rgba(154, 196, 255, 0.24);
   background: linear-gradient(180deg, rgba(8, 12, 22, 0.92), rgba(14, 20, 34, 0.88));
   box-shadow: 0 1px 0 rgba(255, 255, 255, 0.06) inset;
 }
-.quick-search-field:focus-within {
-  border-color: color-mix(in srgb, var(--accent-gold, #e2c278) 72%, #8ad4ff);
-  box-shadow: 0 0 0 2px rgba(138, 212, 255, 0.22), 0 0 24px -4px rgba(216, 181, 108, 0.36);
+dialog.quick-search .quick-search-field:focus-within {
+  border-color: color-mix(in srgb, #fff0b5 72%, #8ad4ff);
+  box-shadow:
+    0 0 0 2px rgba(255, 240, 181, 0.28),
+    0 0 24px -4px rgba(216, 181, 108, 0.36);
 }
-.quick-search-group-label {
+dialog.quick-search .quick-search-group-label {
   letter-spacing: 0.11em;
   color: color-mix(in srgb, var(--accent-gold, #e0c17a) 78%, #dceeff);
   border-bottom: 1px solid rgba(216, 181, 108, 0.15);
 }
-.quick-search-option { border: 1px solid transparent; background: linear-gradient(90deg, rgba(255, 255, 255, 0.018), transparent 72%); }
-.quick-search-option:hover, .quick-search-option:focus-visible, .quick-search-option[aria-selected="true"] {
-  border-color: rgba(216, 181, 108, 0.42);
-  background: linear-gradient(96deg, rgba(216, 181, 108, 0.17), rgba(114, 192, 255, 0.12) 56%, rgba(255, 255, 255, 0.02));
-  box-shadow: 0 8px 20px -10px rgba(4, 8, 18, 0.65), 0 1px 0 rgba(255, 240, 204, 0.2) inset;
+dialog.quick-search .quick-search-option {
+  border: 1px solid transparent;
+  background: linear-gradient(90deg, rgba(255, 255, 255, 0.018), transparent 72%);
 }
-.quick-search-foot { border-top: 1px solid rgba(168, 206, 255, 0.14); background: linear-gradient(180deg, rgba(10, 14, 24, 0.72), rgba(7, 10, 18, 0.94)); }
-.quick-search-keys {
+dialog.quick-search .quick-search-option:focus-visible,
+dialog.quick-search .quick-search-option[aria-selected="true"] {
+  border-color: rgba(216, 181, 108, 0.42);
+  background: linear-gradient(
+    96deg,
+    rgba(216, 181, 108, 0.17),
+    rgba(114, 192, 255, 0.12) 56%,
+    rgba(255, 255, 255, 0.02)
+  );
+  box-shadow:
+    0 8px 20px -10px rgba(4, 8, 18, 0.65),
+    0 1px 0 rgba(255, 240, 204, 0.2) inset;
+}
+dialog.quick-search
+  :is(
+    .quick-search-close,
+    .quick-search-clear,
+    .quick-search-full,
+    .quick-search-option
+  ):focus-visible {
+  outline: 2px solid #fff0b5;
+  outline-offset: 2px;
+}
+dialog.quick-search .quick-search-foot {
+  border-top: 1px solid rgba(168, 206, 255, 0.14);
+  background: linear-gradient(180deg, rgba(10, 14, 24, 0.72), rgba(7, 10, 18, 0.94));
+}
+dialog.quick-search .quick-search-keys {
   border: 1px solid rgba(216, 181, 108, 0.3);
   background: linear-gradient(180deg, rgba(32, 42, 66, 0.92), rgba(16, 22, 36, 0.96));
-  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.42), 0 1px 0 rgba(255, 255, 255, 0.12) inset;
+  box-shadow:
+    0 2px 6px rgba(0, 0, 0, 0.42),
+    0 1px 0 rgba(255, 255, 255, 0.12) inset;
 }
-.quick-search-close, .quick-search-clear, .quick-search-full {
+dialog.quick-search :is(.quick-search-close, .quick-search-clear, .quick-search-full) {
   border: 1px solid rgba(168, 206, 255, 0.24);
   background: linear-gradient(180deg, rgba(26, 36, 58, 0.84), rgba(14, 20, 34, 0.92));
 }
-.quick-search-close:hover, .quick-search-clear:hover, .quick-search-full:hover {
-  border-color: rgba(224, 193, 122, 0.58);
-  box-shadow: 0 6px 16px -6px rgba(216, 181, 108, 0.36);
+@media (hover: hover) and (pointer: fine) {
+  dialog.quick-search .quick-search-option:hover {
+    border-color: rgba(216, 181, 108, 0.42);
+    background: linear-gradient(
+      96deg,
+      rgba(216, 181, 108, 0.17),
+      rgba(114, 192, 255, 0.12) 56%,
+      rgba(255, 255, 255, 0.02)
+    );
+    box-shadow:
+      0 8px 20px -10px rgba(4, 8, 18, 0.65),
+      0 1px 0 rgba(255, 240, 204, 0.2) inset;
+  }
+  dialog.quick-search
+    :is(.quick-search-close, .quick-search-clear, .quick-search-full):hover {
+    border-color: rgba(224, 193, 122, 0.58);
+    box-shadow: 0 6px 16px -6px rgba(216, 181, 108, 0.36);
+  }
 }
 @media (prefers-reduced-motion: no-preference) {
-  html:not([data-world-effects="economy"]) .quick-search-panel { animation: w18QuickSearchReveal 280ms cubic-bezier(0.22, 1, 0.36, 1) backwards; }
-  html:not([data-world-effects="economy"]) .quick-search-option {
-    animation: w18QuickSearchItemIn 220ms cubic-bezier(0.22, 1, 0.36, 1) backwards;
-    transition: border-color 180ms ease, background 200ms ease, box-shadow 200ms ease, translate 180ms cubic-bezier(0.22, 1, 0.36, 1);
+  html:not([data-world-effects="economy"]) dialog.quick-search[open] .quick-search-panel {
+    animation: w18QuickSearchReveal 280ms cubic-bezier(0.22, 1, 0.36, 1) backwards;
   }
-  html:not([data-world-effects="economy"]) .quick-search-option:hover,
-  html:not([data-world-effects="economy"]) .quick-search-option[aria-selected="true"] { translate: 3px 0; }
-  html:not([data-world-effects="economy"]) .quick-search-field,
-  html:not([data-world-effects="economy"]) .quick-search-close,
-  html:not([data-world-effects="economy"]) .quick-search-clear,
-  html:not([data-world-effects="economy"]) .quick-search-full { transition: border-color 180ms ease, box-shadow 200ms ease, scale 160ms ease; }
+  html:not([data-world-effects="economy"]) dialog.quick-search .quick-search-option {
+    transition:
+      border-color 180ms ease,
+      background-color 180ms ease,
+      box-shadow 200ms ease,
+      translate 180ms cubic-bezier(0.22, 1, 0.36, 1);
+  }
+  html:not([data-world-effects="economy"])
+    dialog.quick-search
+    .quick-search-option[aria-selected="true"] {
+    translate: 3px 0;
+  }
+  html:not([data-world-effects="economy"])
+    dialog.quick-search
+    :is(.quick-search-field, .quick-search-close, .quick-search-clear, .quick-search-full) {
+    transition:
+      border-color 180ms ease,
+      box-shadow 200ms ease,
+      scale 160ms ease;
+  }
+}
+@media (prefers-reduced-motion: no-preference) and (hover: hover) and (pointer: fine) {
+  html:not([data-world-effects="economy"]) dialog.quick-search .quick-search-option:hover {
+    translate: 3px 0;
+  }
+}
+@media (prefers-reduced-transparency: reduce), (prefers-contrast: more) {
+  dialog.quick-search .quick-search-panel {
+    border: 1.5px solid rgb(224 246 255 / 0.84);
+    background: #050b14;
+    background-image: none;
+    box-shadow: 0 24px 48px -12px rgb(0 0 0 / 0.94);
+  }
+  dialog.quick-search
+    :is(
+      .quick-search-head,
+      .quick-search-field,
+      .quick-search-option,
+      .quick-search-foot,
+      .quick-search-keys,
+      .quick-search-close,
+      .quick-search-clear,
+      .quick-search-full
+    ) {
+    background: #0c1624;
+    background-image: none;
+    border-color: rgb(224 246 255 / 0.72);
+    box-shadow: none;
+  }
+  dialog.quick-search .quick-search-option[aria-selected="true"] {
+    background: #13253a;
+    border-color: #fff0b5;
+  }
 }
 @media (forced-colors: active) {
-  .quick-search-panel, .quick-search-field, .quick-search-option, .quick-search-keys, .quick-search-close, .quick-search-clear, .quick-search-full { background: Canvas; border-color: CanvasText; box-shadow: none; }
-  .quick-search-field:focus-within, .quick-search-option[aria-selected="true"] { outline: 2px solid Highlight; }
+  dialog.quick-search
+    :is(
+      .quick-search-panel,
+      .quick-search-head,
+      .quick-search-field,
+      .quick-search-option,
+      .quick-search-foot,
+      .quick-search-keys,
+      .quick-search-close,
+      .quick-search-clear,
+      .quick-search-full
+    ) {
+    background: Canvas;
+    background-image: none;
+    border-color: CanvasText;
+    box-shadow: none;
+  }
+  dialog.quick-search .quick-search-field:focus-within,
+  dialog.quick-search .quick-search-option[aria-selected="true"],
+  dialog.quick-search
+    :is(
+      .quick-search-close,
+      .quick-search-clear,
+      .quick-search-full,
+      .quick-search-option
+    ):focus-visible {
+    outline: 2px solid Highlight;
+    box-shadow: none;
+  }
 }

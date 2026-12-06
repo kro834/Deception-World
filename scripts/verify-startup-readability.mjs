@@ -91,16 +91,32 @@ for (const engine of (process.env.STARTUP_ENGINES ?? "chromium,webkit").split(",
             await page.locator('link[rel="stylesheet"][href*="styles-stage-shell-"]').count(),
             1,
           );
-          // Root and World both declare the unchanged HUD subset; test the body-font URL, not their tag count.
-          const bodyFonts = await page
-            .locator('link[rel="stylesheet"][href*="fonts.googleapis.com/css2?family=Cinzel"]')
-            .evaluateAll((links) =>
-              links.map((link) => new URL(link.href).searchParams.get("text")),
-            );
-          assert.ok(bodyFonts.length > 0, "World retains its original body-font stylesheet");
+          // Root delivers the core and display font snapshots locally (no Google Fonts CSS requests).
+          const fontSheets = await page
+            .locator('link[rel="stylesheet"]')
+            .evaluateAll((links) => links.map((link) => link.href));
+          const coreFontIndex = fontSheets.findIndex((href) =>
+            href.includes("styles-opening-fonts"),
+          );
+          const displayFontIndex = fontSheets.findIndex((href) =>
+            href.includes("styles-site-display-fonts"),
+          );
+          const coreSubsetIndex = fontSheets.findIndex((href) =>
+            href.includes("styles-font-subsets-core"),
+          );
+          const displaySubsetIndex = fontSheets.findIndex((href) =>
+            href.includes("styles-font-subsets-display"),
+          );
+          assert.ok(coreFontIndex >= 0, "World retains the local core body-font stylesheet");
+          assert.ok(displayFontIndex >= 0, "World retains the local display-font stylesheet");
           assert.ok(
-            bodyFonts.every((text) => text === null),
-            "World never retains the opening-only glyph subset",
+            coreSubsetIndex > coreFontIndex && displaySubsetIndex > displayFontIndex,
+            "Local font subsets remain linked after their base font stylesheets",
+          );
+          assert.equal(
+            fontSheets.some((href) => href.includes("fonts.googleapis.com")),
+            false,
+            "World serves font declarations locally without Google Fonts CSS requests",
           );
           await page.getByRole("button", { name: "メニューを開く" }).click();
           await page.locator('#site-side-panel[data-open="true"]').waitFor();
@@ -108,7 +124,9 @@ for (const engine of (process.env.STARTUP_ENGINES ?? "chromium,webkit").split(",
           await page.locator('#site-side-panel[data-open="true"]').waitFor({ state: "hidden" });
           await page.goBack();
           await page.waitForURL(
-            (returned) => returned.pathname === "/" && returned.searchParams.get("opening") === "1",
+            (returned) =>
+              returned.pathname === "/" &&
+              ["1", "true"].includes(returned.searchParams.get("opening")),
           );
           await page.locator(".cine-stage.is-complete").waitFor();
           await page.goto(new URL("/", url).href, { waitUntil: "domcontentloaded" });

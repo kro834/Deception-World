@@ -1088,13 +1088,32 @@
   margin-top: 4px;
   padding: 2px 8px;
   border-radius: 999px;
-  border: 1px solid color-mix(in srgb, var(--work-accent, #beb7f7) 52%, transparent);
-  background: color-mix(in srgb, var(--work-accent, #beb7f7) 18%, #0d1318);
+  border: 1px solid color-mix(in srgb, var(--work-accent, #beb7f7) 48%, rgb(226 236 248 / 0.16));
+  background: color-mix(in srgb, var(--work-accent, #beb7f7) 14%, #09101a);
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.16);
   color: #f7f4ff;
   font-size: 12px;
   font-weight: 700;
+  line-height: 1.35;
   letter-spacing: 0.02em;
   width: fit-content;
+  max-width: 100%;
+}
+
+.command-deck-scene-buttons > a .command-deck-edition-badge {
+  margin-top: 0;
+  margin-inline-start: 10px;
+  min-width: 0;
+  flex-shrink: 1;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+@media (max-width: 1080px) {
+  .command-deck-scene-buttons > a .command-deck-edition-badge {
+    display: none;
+  }
 }
 
 .command-deck-chronology-kicker {
@@ -1112,8 +1131,10 @@
   padding: 2px 9px;
   border-radius: 999px;
   font-weight: 700;
-  background: color-mix(in srgb, var(--deck-accent) 22%, #10171d);
-  border: 1px solid color-mix(in srgb, var(--deck-accent) 48%, transparent);
+  line-height: 1.35;
+  background: color-mix(in srgb, var(--deck-accent) 18%, #0a111b);
+  border: 1px solid color-mix(in srgb, var(--deck-accent) 44%, rgb(226 236 248 / 0.16));
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.16);
 }
 
 .command-deck-stage-lead {
@@ -1132,8 +1153,15 @@
   min-height: 44px;
   padding: 8px 14px;
   border-radius: 14px;
-  border: 1px solid color-mix(in srgb, var(--deck-accent) 46%, rgb(255 255 255 / 0.12));
-  background: linear-gradient(135deg, color-mix(in srgb, var(--deck-accent) 16%, #141c24), #0d1319 82%);
+  border: 1px solid color-mix(in srgb, var(--deck-accent) 42%, rgb(226 236 248 / 0.14));
+  background: linear-gradient(
+    148deg,
+    color-mix(in srgb, var(--deck-accent) 14%, #0f1724),
+    #080d16 82%
+  );
+  box-shadow:
+    inset 0 1px 0 rgb(255 255 255 / 0.16),
+    0 10px 24px -14px rgb(0 0 0 / 0.85);
   color: #f7fafc;
   text-decoration: none;
   font-size: 13px;
@@ -1142,10 +1170,12 @@
 .command-deck-featured-badge {
   padding: 2px 8px;
   border-radius: 999px;
-  background: color-mix(in srgb, var(--deck-accent) 28%, #0a1015);
+  border: 1px solid color-mix(in srgb, var(--deck-accent) 36%, rgb(226 236 248 / 0.12));
+  background: color-mix(in srgb, var(--deck-accent) 22%, #080e16);
   color: var(--deck-accent-ink);
   font-size: 12px;
   font-weight: 700;
+  line-height: 1.35;
   letter-spacing: 0.04em;
 }
 
@@ -1154,8 +1184,11 @@
   gap: 12px;
   padding: clamp(14px, 2vw, 20px);
   border-radius: 22px;
-  border: 1px solid rgb(198 208 216 / 0.2);
-  background: linear-gradient(145deg, rgb(22 29 36 / 0.88), rgb(11 16 22 / 0.94));
+  border: 1px solid rgb(226 236 248 / 0.16);
+  background: linear-gradient(160deg, rgb(14 21 33 / 0.92), rgb(6 10 18 / 0.96));
+  box-shadow:
+    inset 0 1px 0 rgb(255 255 255 / 0.14),
+    0 18px 40px -18px rgb(0 0 0 / 0.88);
 }
 
 .command-deck-chrono-head {
@@ -1183,8 +1216,15 @@
   min-height: 44px;
   padding: 12px 16px;
   border-radius: 16px;
-  border: 1px solid color-mix(in srgb, var(--chrono-tone) 34%, rgb(255 255 255 / 0.08));
-  background: linear-gradient(135deg, color-mix(in srgb, var(--chrono-tone) 11%, #161e26), #0e141b 80%);
+  border: 1px solid color-mix(in srgb, var(--chrono-tone) 32%, rgb(226 236 248 / 0.12));
+  background: linear-gradient(
+    148deg,
+    color-mix(in srgb, var(--chrono-tone) 10%, #101826),
+    #080d16 82%
+  );
+  box-shadow:
+    inset 0 1px 0 rgb(255 255 255 / 0.14),
+    0 12px 26px -16px rgb(0 0 0 / 0.86);
   text-decoration: none;
   color: #f5f7f8;
 }
@@ -1205,9 +1245,106 @@
   color: rgb(218 226 232 / 0.82);
 }
 
-@media (hover: hover) and (pointer: fine) {
-  .command-deck-featured-jump > a:hover,
+.command-deck-featured-jump > a:focus-visible,
+.command-deck-chrono-card:focus-visible {
+  outline: 2px solid #fff0b5;
+  outline-offset: 3px;
+}
+
+@media (forced-colors: none) {
+  .command-deck-featured-jump > a:focus-visible {
+    border-color: color-mix(in srgb, var(--deck-accent) 78%, #fff0b5);
+    box-shadow:
+      inset 0 1px 0 rgb(255 255 255 / 0.34),
+      0 0 0 2px rgb(6 10 18 / 0.96),
+      0 0 20px -4px color-mix(in srgb, var(--deck-accent) 44%, transparent);
+  }
+
+  .command-deck-chrono-card:focus-visible {
+    border-color: color-mix(in srgb, var(--chrono-tone, var(--deck-accent)) 78%, #fff0b5);
+    box-shadow:
+      inset 0 1px 0 rgb(255 255 255 / 0.34),
+      0 0 0 2px rgb(6 10 18 / 0.96),
+      0 0 20px -4px color-mix(in srgb, var(--chrono-tone, var(--deck-accent)) 44%, transparent);
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  html:not([data-world-effects="economy"]) .command-deck-featured-jump > a,
+  html:not([data-world-effects="economy"]) .command-deck-chrono-card {
+    transition:
+      border-color 200ms ease,
+      box-shadow 220ms cubic-bezier(0.22, 1, 0.36, 1);
+  }
+}
+
+@media (hover: hover) and (pointer: fine) and (forced-colors: none) {
+  .command-deck-featured-jump > a:hover {
+    border-color: color-mix(in srgb, var(--deck-accent) 74%, #ffffff);
+    box-shadow:
+      inset 0 1px 0 rgb(255 255 255 / 0.32),
+      0 14px 30px -14px rgb(0 0 0 / 0.92),
+      0 0 22px -6px color-mix(in srgb, var(--deck-accent) 42%, transparent);
+  }
+
   .command-deck-chrono-card:hover {
-    border-color: color-mix(in srgb, var(--deck-accent) 72%, #ffffff);
+    border-color: color-mix(in srgb, var(--chrono-tone, var(--deck-accent)) 74%, #ffffff);
+    box-shadow:
+      inset 0 1px 0 rgb(255 255 255 / 0.32),
+      0 14px 30px -14px rgb(0 0 0 / 0.92),
+      0 0 22px -6px color-mix(in srgb, var(--chrono-tone, var(--deck-accent)) 42%, transparent);
+  }
+}
+
+@media (prefers-reduced-transparency: reduce), (prefers-contrast: more) {
+  .command-deck-edition-badge,
+  .command-deck-kicker-pill,
+  .command-deck-featured-badge,
+  .command-deck-featured-jump > a,
+  .command-deck-chrono-rail,
+  .command-deck-chrono-card {
+    background-color: #07101d;
+    background-image: none;
+    box-shadow: none;
+  }
+
+  .command-deck-featured-jump > a,
+  .command-deck-chrono-card {
+    border-color: #dbe8f5;
+  }
+}
+
+@media (forced-colors: active) {
+  .command-deck-edition-badge,
+  .command-deck-kicker-pill,
+  .command-deck-featured-badge,
+  .command-deck-chrono-rail {
+    background: Canvas;
+    background-image: none;
+    color: CanvasText;
+    border: 1px solid ButtonText;
+    box-shadow: none;
+  }
+
+  .command-deck-featured-jump > a,
+  .command-deck-chrono-card {
+    background: Canvas;
+    background-image: none;
+    color: LinkText;
+    border: 1px solid LinkText;
+    box-shadow: none;
+  }
+
+  .command-deck-chrono-card > small,
+  .command-deck-chrono-card > strong,
+  .command-deck-chrono-card > span {
+    color: LinkText;
+  }
+
+  .command-deck-featured-jump > a:focus-visible,
+  .command-deck-chrono-card:focus-visible {
+    outline: 3px double Highlight;
+    outline-offset: 3px;
+    box-shadow: none;
   }
 }

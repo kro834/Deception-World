@@ -203,27 +203,54 @@
 
 /* Full motion: Ring System spring hover elevation and all-pointer tactile press. */
 @media (prefers-reduced-motion: no-preference) {
-  html:not([data-world-effects="economy"]) .rxs-page.rxs-page.ffs-page .ffs-articles > article,
-  html:not([data-world-effects="economy"]) .rxs-page.rxs-page.ffs-page .ffs-weapons > li,
-  html:not([data-world-effects="economy"]) .rxs-page.rxs-page.ffs-page .ffs-specs > div {
+  html:not([data-world-effects="economy"]):not([data-rzn-constrained])
+    .rxs-page.rxs-page.ffs-page
+    .ffs-articles
+    > article,
+  html:not([data-world-effects="economy"]):not([data-rzn-constrained])
+    .rxs-page.rxs-page.ffs-page
+    .ffs-weapons
+    > li,
+  html:not([data-world-effects="economy"]):not([data-rzn-constrained])
+    .rxs-page.rxs-page.ffs-page
+    .ffs-specs
+    > div {
     transition:
       translate var(--ring-dur-spring, 620ms) var(--ring-spring, cubic-bezier(0.25, 1.25, 0.4, 1)),
       scale var(--ring-dur-spring, 620ms) var(--ring-spring, cubic-bezier(0.25, 1.25, 0.4, 1)),
       border-color 240ms ease,
       box-shadow 260ms ease;
   }
-  html:not([data-world-effects="economy"]) .rxs-page.rxs-page.ffs-page .ffs-articles > article:active,
-  html:not([data-world-effects="economy"]) .rxs-page.rxs-page.ffs-page .ffs-weapons > li:active,
-  html:not([data-world-effects="economy"]) .rxs-page.rxs-page.ffs-page .ffs-specs > div:active {
+  html:not([data-world-effects="economy"]):not([data-rzn-constrained])
+    .rxs-page.rxs-page.ffs-page
+    .ffs-articles
+    > article:active,
+  html:not([data-world-effects="economy"]):not([data-rzn-constrained])
+    .rxs-page.rxs-page.ffs-page
+    .ffs-weapons
+    > li:active,
+  html:not([data-world-effects="economy"]):not([data-rzn-constrained])
+    .rxs-page.rxs-page.ffs-page
+    .ffs-specs
+    > div:active {
     scale: 0.985;
     transition: scale 90ms ease-out;
   }
 }
 
 @media (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) {
-  html:not([data-world-effects="economy"]) .rxs-page.rxs-page.ffs-page .ffs-articles > article:hover:not(:active),
-  html:not([data-world-effects="economy"]) .rxs-page.rxs-page.ffs-page .ffs-weapons > li:hover:not(:active),
-  html:not([data-world-effects="economy"]) .rxs-page.rxs-page.ffs-page .ffs-specs > div:hover:not(:active) {
+  html:not([data-world-effects="economy"]):not([data-rzn-constrained])
+    .rxs-page.rxs-page.ffs-page
+    .ffs-articles
+    > article:hover:not(:active),
+  html:not([data-world-effects="economy"]):not([data-rzn-constrained])
+    .rxs-page.rxs-page.ffs-page
+    .ffs-weapons
+    > li:hover:not(:active),
+  html:not([data-world-effects="economy"]):not([data-rzn-constrained])
+    .rxs-page.rxs-page.ffs-page
+    .ffs-specs
+    > div:hover:not(:active) {
     translate: 0 -4px;
     scale: 1.015;
     border-color: rgb(var(--ffz-gold) / 0.56);
@@ -903,7 +930,7 @@ html[data-family="special"] body #top.rxs-page.rxs-page.ffs-page[data-command-sp
 }
 
 @media (prefers-reduced-motion: no-preference) {
-  html[data-family="special"]:not([data-world-effects="economy"])
+  html[data-family="special"]:not([data-world-effects="economy"]):not([data-rzn-constrained])
     body
     #top.rxs-page.rxs-page.ffs-page[data-command-special]
     .ffs-chapter-map
@@ -915,7 +942,7 @@ html[data-family="special"] body #top.rxs-page.rxs-page.ffs-page[data-command-sp
       box-shadow 260ms ease;
   }
 
-  html[data-family="special"]:not([data-world-effects="economy"])
+  html[data-family="special"]:not([data-world-effects="economy"]):not([data-rzn-constrained])
     body
     #top.rxs-page.rxs-page.ffs-page[data-command-special]
     .ffs-chapter-map
@@ -927,7 +954,7 @@ html[data-family="special"] body #top.rxs-page.rxs-page.ffs-page[data-command-sp
 }
 
 @media (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) {
-  html[data-family="special"]:not([data-world-effects="economy"])
+  html[data-family="special"]:not([data-world-effects="economy"]):not([data-rzn-constrained])
     body
     #top.rxs-page.rxs-page.ffs-page[data-command-special]
     .ffs-chapter-map
@@ -987,86 +1014,135 @@ html:is([data-world-effects="economy"], [data-rzn-constrained])
   }
 }
 
-/* === Wave-19: Far From Zenith Chrono-Prism Console === */
-@keyframes ffs-w19-console-reveal {
-  from { opacity: 0; translate: 0 12px; scale: 0.988; }
-  to { opacity: 1; translate: 0 0; scale: 1; }
+/* === Wave-21: Far From Zenith Astra Obsidian Console === */
+@keyframes ffs-w21-surface-reveal {
+  from {
+    opacity: 0;
+    translate: 0 10px;
+  }
+  to {
+    opacity: 1;
+    translate: 0 0;
+  }
 }
-@keyframes ffs-w19-prism-settle {
-  from { opacity: 0; translate: 0 8px; rotate: -0.35deg; }
-  to { opacity: 1; translate: 0 0; rotate: 0deg; }
-}
-.ffs-page .ffs-hero,
+
 .ffs-page .ffs-console,
 .ffs-page .ffs-p16-comparator {
-  border: 1px solid rgba(138, 206, 255, 0.34);
-  background-image:
-    radial-gradient(circle at 18% 0%, rgba(114, 224, 255, 0.2), transparent 52%),
-    radial-gradient(circle at 86% 100%, rgba(164, 132, 255, 0.16), transparent 50%),
-    linear-gradient(180deg, rgba(255, 255, 255, 0.08) 0%, rgba(10, 16, 28, 0.03) 48%, rgba(86, 178, 255, 0.05) 100%);
-  box-shadow: inset 0 1px 0 rgba(220, 244, 255, 0.38), inset 0 -1px 0 rgba(164, 132, 255, 0.22), 0 18px 38px rgba(4, 10, 22, 0.44);
+  border-color: rgb(255 255 255 / 15%);
+  box-shadow:
+    inset 0 1px 0 rgb(255 240 181 / 20%),
+    inset 0 -1px 0 rgb(138 206 255 / 12%),
+    0 20px 44px -18px rgb(0 4 16 / 84%);
 }
-.ffs-page .ffs-chapter-map,
+
 .ffs-page .ffs-panel,
-.ffs-page .ffs-stage-panel,
-.ffs-page .ffs-specs {
-  border: 1px solid rgba(132, 186, 242, 0.26);
-  background-image:
-    linear-gradient(90deg, transparent 0%, rgba(136, 226, 255, 0.62) 38%, rgba(188, 162, 255, 0.58) 64%, transparent 100%),
-    radial-gradient(circle at 82% 8%, rgba(118, 214, 255, 0.12), transparent 46%);
-  background-size: 100% 1px, 100% 100%;
-  background-position: top center, center;
-  background-repeat: no-repeat;
-  box-shadow: inset 0 1px 0 rgba(212, 238, 255, 0.26), 0 12px 30px rgba(4, 9, 20, 0.38);
+.ffs-page .ffs-stage-panel {
+  border-color: rgb(138 206 255 / 22%);
+  box-shadow:
+    inset 0 1px 0 rgb(224 244 255 / 22%),
+    0 16px 36px -16px rgb(0 4 16 / 80%);
 }
+
 .ffs-page .ffs-footer {
-  border-top: 1px solid rgba(144, 208, 255, 0.34);
-  background-image: radial-gradient(ellipse at 50% 0%, rgba(124, 214, 255, 0.14), transparent 68%);
-  box-shadow: inset 0 1px 0 rgba(226, 246, 255, 0.3);
+  border-top: 1px solid rgb(255 255 255 / 14%);
+  box-shadow: inset 0 1px 0 rgb(255 240 181 / 18%);
 }
+
+.ffs-page
+  :is(.ffs-chapter-map a, .ffs-footer a, .ffs-console button, .ffs-console input):focus-visible {
+  outline: 2px solid #fff0b5;
+  outline-offset: 3px;
+}
+
 @media (prefers-reduced-motion: no-preference) {
-  html:not([data-world-effects="economy"]) .ffs-page .ffs-hero,
-  html:not([data-world-effects="economy"]) .ffs-page .ffs-console,
-  html:not([data-world-effects="economy"]) .ffs-page .ffs-p16-comparator {
-    animation: ffs-w19-console-reveal 520ms cubic-bezier(0.22, 1, 0.36, 1) backwards;
-    transition: translate 240ms cubic-bezier(0.22, 1, 0.36, 1), border-color 240ms ease, box-shadow 240ms ease;
+  html:not([data-world-effects="economy"]):not([data-rzn-constrained]):not([data-loading])
+    .ffs-page
+    .ffs-hero {
+    animation: ffs-w21-surface-reveal 480ms cubic-bezier(0.22, 1, 0.36, 1) backwards;
   }
-  html:not([data-world-effects="economy"]) .ffs-page .ffs-chapter-map,
-  html:not([data-world-effects="economy"]) .ffs-page .ffs-panel,
-  html:not([data-world-effects="economy"]) .ffs-page .ffs-stage-panel,
-  html:not([data-world-effects="economy"]) .ffs-page .ffs-specs {
-    animation: ffs-w19-prism-settle 460ms cubic-bezier(0.22, 1, 0.36, 1) 70ms backwards;
-    transition: translate 220ms cubic-bezier(0.22, 1, 0.36, 1), border-color 220ms ease, box-shadow 220ms ease;
+
+  html:not([data-world-effects="economy"]):not([data-rzn-constrained]):not([data-loading])
+    .ffs-page
+    .ffs-panel {
+    animation: ffs-w21-surface-reveal 440ms cubic-bezier(0.22, 1, 0.36, 1) backwards;
   }
-  html:not([data-world-effects="economy"]) .ffs-page .ffs-footer {
-    animation: ffs-w19-console-reveal 440ms cubic-bezier(0.22, 1, 0.36, 1) 110ms backwards;
-  }
-  html:not([data-world-effects="economy"]) .ffs-page .ffs-chapter-map:hover,
-  html:not([data-world-effects="economy"]) .ffs-page .ffs-console:hover,
-  html:not([data-world-effects="economy"]) .ffs-page .ffs-panel:hover,
-  html:not([data-world-effects="economy"]) .ffs-page .ffs-stage-panel:hover,
-  html:not([data-world-effects="economy"]) .ffs-page .ffs-p16-comparator:hover,
-  html:not([data-world-effects="economy"]) .ffs-page .ffs-specs:hover {
-    translate: 0 -2px;
-    border-color: rgba(164, 224, 255, 0.54);
-    box-shadow: inset 0 1px 0 rgba(232, 248, 255, 0.5), 0 20px 42px rgba(4, 10, 24, 0.5);
+
+  html:not([data-world-effects="economy"]):not([data-rzn-constrained]) .ffs-page .ffs-panel,
+  html:not([data-world-effects="economy"]):not([data-rzn-constrained]) .ffs-page .ffs-stage-panel,
+  html:not([data-world-effects="economy"]):not([data-rzn-constrained])
+    .ffs-page
+    .ffs-p16-comparator {
+    transition:
+      border-color 220ms cubic-bezier(0.22, 1, 0.36, 1),
+      box-shadow 240ms cubic-bezier(0.22, 1, 0.36, 1);
   }
 }
+
+@media (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) {
+  html:not([data-world-effects="economy"]):not([data-rzn-constrained]) .ffs-page .ffs-panel:hover,
+  html:not([data-world-effects="economy"]):not([data-rzn-constrained])
+    .ffs-page
+    .ffs-stage-panel:hover,
+  html:not([data-world-effects="economy"]):not([data-rzn-constrained])
+    .ffs-page
+    .ffs-p16-comparator:hover {
+    border-color: rgb(255 240 181 / 42%);
+    box-shadow:
+      inset 0 1px 0 rgb(255 248 232 / 34%),
+      0 20px 42px -14px rgb(0 6 20 / 88%);
+  }
+}
+
+html:is([data-world-effects="economy"], [data-rzn-constrained])
+  .ffs-page
+  :is(.ffs-console, .ffs-panel, .ffs-stage-panel, .ffs-p16-comparator, .ffs-footer) {
+  background-image: none;
+  box-shadow: none;
+}
+
+@media (prefers-reduced-transparency: reduce), (prefers-contrast: more) {
+  html[data-family="special"]
+    body
+    #top.rxs-page.rxs-page.ffs-page[data-command-special]
+    :is(
+      .ffs-chapter-map a,
+      .ffs-specs > div,
+      .ffs-articles > article,
+      .ffs-weapons > li,
+      .ffs-finisher,
+      .ffs-console,
+      .ffs-panel,
+      .ffs-p16-main,
+      .ffs-p16-summary,
+      .ffs-p16-comparator,
+      .ffs-p16-generations > *,
+      .ffs-p16-lineage,
+      .ffs-stage-panel,
+      .ffs-form-comparison,
+      .ffs-stage-tabs.rxs-stage-tabs
+    ) {
+    background: #0a0e1a;
+    background-image: none;
+    border-color: rgb(164 218 255 / 56%);
+    box-shadow: none;
+  }
+}
+
 @media (forced-colors: active) {
-  .ffs-page .ffs-hero,
-  .ffs-page .ffs-chapter-map,
   .ffs-page .ffs-console,
   .ffs-page .ffs-panel,
   .ffs-page .ffs-stage-panel,
   .ffs-page .ffs-p16-comparator,
-  .ffs-page .ffs-specs,
   .ffs-page .ffs-footer {
+    background: Canvas;
     background-image: none;
+    color: CanvasText;
     box-shadow: none;
     border-color: CanvasText;
   }
-  .ffs-page .ffs-console:hover,
-  .ffs-page .ffs-p16-comparator:hover {
+
+  .ffs-page .ffs-console:focus-within,
+  .ffs-page .ffs-p16-comparator:focus-within {
     outline: 2px solid Highlight;
     outline-offset: 2px;
   }

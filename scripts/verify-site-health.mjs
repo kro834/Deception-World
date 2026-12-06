@@ -2,6 +2,8 @@ import assert from "node:assert/strict";
 import { chromium } from "playwright";
 
 const base = process.env.BASE_URL || "http://127.0.0.1:8082";
+const baseOrigin = new URL(base).origin;
+const isLocalPreview = ["127.0.0.1", "localhost", "::1"].includes(new URL(base).hostname);
 const routes = [
   "/",
   "/?opening=1",
@@ -73,10 +75,19 @@ try {
     page.on("response", (response) => {
       if (
         response.status() >= 400 &&
-        new URL(response.url()).origin === new URL(base).origin &&
+        new URL(response.url()).origin === baseOrigin &&
         response.request().resourceType() !== "document"
       ) {
-        httpErrors.push([response.status(), response.url()]);
+        const url = new URL(response.url());
+        // Local preview without Supabase env intentionally returns 503 on GET /api/gallery.
+        const expectedUnconfiguredGallery =
+          isLocalPreview &&
+          response.status() === 503 &&
+          response.request().method() === "GET" &&
+          (url.pathname === "/api/gallery" || url.pathname === "/api/gallery/");
+        if (!expectedUnconfiguredGallery) {
+          httpErrors.push([response.status(), response.url()]);
+        }
       }
     });
     for (const route of routes) {

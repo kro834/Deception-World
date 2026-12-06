@@ -250,6 +250,8 @@ test("command-deck, ring, portal, cast-side, sovereign, account, discussion and 
   write("scripts/dynamic-gui.test.mjs");
   write("scripts/fx-motion.test.mjs");
   write("scripts/chrome-unify.test.mjs");
+  write("scripts/phrase-units.test.mjs");
+  write("scripts/interaction-choreography.test.mjs");
 
   const mappedCases = [
     ["src/components/command-deck/command-deck.tsx", "opening"],
@@ -273,6 +275,9 @@ test("command-deck, ring, portal, cast-side, sovereign, account, discussion and 
     ["src/styles-discussion.css", "discussion"],
     ["src/components/discussion/site-discussion.tsx", "discussion"],
     ["src/routes/world_.ep.$no.tsx", "world"],
+    ["src/lib/phrase-terms.generated.js", "shared"],
+    ["src/styles-interaction-choreography.css", "shared"],
+    ["src/styles-not-found.css", "navigation"],
   ];
 
   for (const [path, expectedArea] of mappedCases) {
@@ -303,4 +308,24 @@ test("command-deck, ring, portal, cast-side, sovereign, account, discussion and 
       .find(({ id }) => id === "selected-node-tests")
       ?.args.includes("./scripts/discussion-pilot.test.mjs"),
   );
+
+  const phrasePlan = planChecks({ root, files: ["src/lib/phrase-terms.generated.js"] });
+  assert.ok(
+    phrasePlan.checks
+      .find(({ id }) => id === "selected-node-tests")
+      ?.args.includes("./scripts/phrase-units.test.mjs"),
+  );
+
+  const choreographyPlan = planChecks({
+    root,
+    files: ["src/styles-interaction-choreography.css"],
+  });
+  assert.ok(
+    choreographyPlan.checks
+      .find(({ id }) => id === "selected-node-tests")
+      ?.args.includes("./scripts/interaction-choreography.test.mjs"),
+  );
+
+  const notFoundPlan = planChecks({ root, files: ["src/styles-not-found.css"] });
+  assert.ok(notFoundPlan.checks.some(({ id }) => id === "verify-route-history"));
 });
