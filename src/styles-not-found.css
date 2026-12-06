@@ -1365,3 +1365,75 @@
       linear-gradient(180deg, rgb(20 42 62 / 88%), rgb(7 16 28 / 96%));
   }
 }
+
+/* === Wave-19: Chrono-Prism Astrolabe 404 Portal === */
+@keyframes w19-plate-emerge {
+  from { opacity: 0; translate: 0 14px; scale: 0.98; }
+  to { opacity: 1; translate: 0 0; scale: 1; }
+}
+@keyframes w19-sigil-align {
+  from { opacity: 0; rotate: -10deg; scale: 0.92; }
+  to { opacity: 1; rotate: 0deg; scale: 1; }
+}
+.app-not-found.app-not-found .app-not-found-plate {
+  position: relative;
+  border: 1px solid rgba(186, 210, 255, 0.3);
+  background-image: radial-gradient(circle at 18% 0%, rgba(164, 206, 255, 0.14), transparent 52%), linear-gradient(155deg, rgba(255, 255, 255, 0.06) 0%, transparent 48%);
+  box-shadow: 0 20px 36px -12px rgba(4, 10, 24, 0.62), inset 0 1px 0 rgba(226, 238, 255, 0.28);
+}
+.app-not-found.app-not-found .app-not-found-plate::before {
+  content: "";
+  position: absolute;
+  inset: 0 12% auto 12%;
+  height: 1px;
+  pointer-events: none;
+  background: linear-gradient(90deg, transparent, rgba(210, 228, 255, 0.72) 50%, transparent);
+}
+.app-not-found.app-not-found .app-not-found-sigil {
+  border: 1px solid rgba(212, 186, 118, 0.42);
+  box-shadow: 0 0 24px rgba(132, 184, 255, 0.2), inset 0 1px 0 rgba(255, 242, 204, 0.32);
+}
+.app-not-found.app-not-found .app-not-found-search {
+  border: 1px solid rgba(186, 210, 255, 0.28);
+  box-shadow: inset 0 1px 0 rgba(226, 238, 255, 0.18), 0 8px 20px rgba(4, 10, 24, 0.28);
+}
+.app-not-found.app-not-found .app-not-found-search:focus-within {
+  outline: 2px solid #9ec5ff;
+  outline-offset: 2px;
+  border-color: rgba(158, 197, 255, 0.72);
+}
+.app-not-found.app-not-found .recovery-tiles a {
+  border: 1px solid rgba(186, 210, 255, 0.24);
+  background-image: linear-gradient(160deg, rgba(255, 255, 255, 0.06) 0%, transparent 56%);
+  box-shadow: 0 10px 22px -10px rgba(4, 10, 24, 0.48), inset 0 1px 0 rgba(226, 238, 255, 0.22);
+}
+.app-not-found.app-not-found .recovery-tiles a:focus-visible {
+  outline: 2px solid #f0cf82;
+  outline-offset: 3px;
+}
+@media (prefers-reduced-motion: no-preference) {
+  html:not([data-world-effects="economy"]) .app-not-found.app-not-found .app-not-found-plate {
+    animation: w19-plate-emerge 380ms cubic-bezier(0.22, 1, 0.36, 1) backwards;
+  }
+  html:not([data-world-effects="economy"]) .app-not-found.app-not-found .app-not-found-sigil {
+    animation: w19-sigil-align 460ms cubic-bezier(0.22, 1, 0.36, 1) 80ms backwards;
+  }
+  html:not([data-world-effects="economy"]) .app-not-found.app-not-found .recovery-tiles a {
+    transition: translate 200ms cubic-bezier(0.22, 1, 0.36, 1), border-color 200ms ease, box-shadow 200ms ease;
+  }
+  html:not([data-world-effects="economy"]) .app-not-found.app-not-found .recovery-tiles a:hover {
+    translate: 0 -4px;
+    border-color: rgba(240, 207, 130, 0.64);
+    box-shadow: 0 16px 30px -10px rgba(4, 10, 24, 0.64), 0 0 18px rgba(158, 197, 255, 0.22), inset 0 1px 0 rgba(255, 244, 214, 0.36);
+  }
+}
+@media (forced-colors: active) {
+  .app-not-found.app-not-found .app-not-found-plate,
+  .app-not-found.app-not-found .app-not-found-sigil,
+  .app-not-found.app-not-found .app-not-found-search,
+  .app-not-found.app-not-found .recovery-tiles a {
+    border: 1px solid CanvasText;
+    box-shadow: none;
+    background-image: none;
+  }
+}
