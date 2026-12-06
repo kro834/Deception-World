@@ -3570,3 +3570,75 @@ html body #world-column-pickup .world-column-dialog-tabs button.is-active small 
     box-shadow: none !important;
   }
 }
+
+/* === Wave-18: Chrono-Prism Pickup Cinema Optical Bezel === */
+@keyframes wave18-pickup-settle {
+  from { opacity: 0; transform: translateY(10px) scale(0.985); }
+  to { opacity: 1; transform: translateY(0) scale(1); }
+}
+.form-pickup-dialog:not(.fst-pickup-dialog),
+#episode-pickup-dialog .episode-pickup-panel {
+  border: 1px solid rgba(132, 214, 255, 0.34);
+  background-image: linear-gradient(155deg, rgba(112, 206, 255, 0.1), rgba(14, 22, 42, 0.04) 48%, rgba(255, 206, 138, 0.07));
+  box-shadow: 0 20px 38px rgba(3, 9, 22, 0.54), inset 0 1px 0 rgba(218, 244, 255, 0.26), inset 0 -1px 0 rgba(102, 186, 255, 0.16);
+}
+.form-pickup-dialog:not(.fst-pickup-dialog) .form-pickup-panel {
+  border: 1px solid rgba(142, 218, 255, 0.24);
+  box-shadow: 0 14px 30px rgba(3, 8, 20, 0.42), inset 0 1px 0 rgba(200, 236, 255, 0.2);
+}
+.form-pickup-dialog:not(.fst-pickup-dialog) .form-pickup-heading {
+  border-bottom: 1px solid rgba(136, 214, 255, 0.26);
+  text-shadow: 0 0 14px rgba(110, 210, 255, 0.28);
+}
+.form-pickup-dialog:not(.fst-pickup-dialog) .form-pickup-stats,
+.form-pickup-dialog:not(.fst-pickup-dialog) .form-pickup-group,
+#episode-pickup-dialog .episode-pickup-item {
+  border: 1px solid rgba(136, 208, 255, 0.22);
+  box-shadow: inset 0 1px 0 rgba(198, 235, 255, 0.15), 0 8px 20px rgba(3, 8, 20, 0.26);
+}
+.form-pickup-dialog:not(.fst-pickup-dialog) .form-pickup-close,
+#episode-pickup-dialog .episode-pickup-open,
+#episode-pickup-dialog .episode-pickup-close {
+  border: 1px solid rgba(148, 222, 255, 0.36);
+  box-shadow: inset 0 1px 0 rgba(226, 248, 255, 0.24), 0 6px 14px rgba(2, 8, 20, 0.3);
+}
+@media (prefers-reduced-motion: no-preference) {
+  html:not([data-world-effects="economy"]) .form-pickup-dialog:not(.fst-pickup-dialog) .form-pickup-panel,
+  html:not([data-world-effects="economy"]) #episode-pickup-dialog .episode-pickup-panel {
+    animation: wave18-pickup-settle 340ms cubic-bezier(0.22, 1, 0.36, 1) backwards;
+  }
+  html:not([data-world-effects="economy"]) #episode-pickup-dialog .episode-pickup-item,
+  html:not([data-world-effects="economy"]) #episode-pickup-dialog .episode-pickup-open,
+  html:not([data-world-effects="economy"]) .form-pickup-dialog:not(.fst-pickup-dialog) .form-pickup-close,
+  html:not([data-world-effects="economy"]) #episode-pickup-dialog .episode-pickup-close {
+    transition: translate 220ms cubic-bezier(0.22, 1, 0.36, 1), border-color 220ms ease, box-shadow 220ms ease;
+  }
+  html:not([data-world-effects="economy"]) #episode-pickup-dialog .episode-pickup-item:hover,
+  html:not([data-world-effects="economy"]) #episode-pickup-dialog .episode-pickup-open:hover,
+  html:not([data-world-effects="economy"]) #episode-pickup-dialog .episode-pickup-open:focus-visible,
+  html:not([data-world-effects="economy"]) .form-pickup-dialog:not(.fst-pickup-dialog) .form-pickup-close:hover,
+  html:not([data-world-effects="economy"]) .form-pickup-dialog:not(.fst-pickup-dialog) .form-pickup-close:focus-visible,
+  html:not([data-world-effects="economy"]) #episode-pickup-dialog .episode-pickup-close:hover,
+  html:not([data-world-effects="economy"]) #episode-pickup-dialog .episode-pickup-close:focus-visible {
+    translate: 0 -2px;
+    border-color: rgba(164, 232, 255, 0.62);
+    box-shadow: 0 14px 28px rgba(4, 14, 34, 0.44), inset 0 1px 0 rgba(238, 252, 255, 0.34);
+  }
+}
+@media (forced-colors: active) {
+  .form-pickup-dialog:not(.fst-pickup-dialog),
+  .form-pickup-dialog:not(.fst-pickup-dialog) .form-pickup-panel,
+  .form-pickup-dialog:not(.fst-pickup-dialog) .form-pickup-heading,
+  .form-pickup-dialog:not(.fst-pickup-dialog) .form-pickup-stats,
+  .form-pickup-dialog:not(.fst-pickup-dialog) .form-pickup-group,
+  .form-pickup-dialog:not(.fst-pickup-dialog) .form-pickup-close,
+  #episode-pickup-dialog .episode-pickup-panel,
+  #episode-pickup-dialog .episode-pickup-item,
+  #episode-pickup-dialog .episode-pickup-open,
+  #episode-pickup-dialog .episode-pickup-close {
+    background-image: none;
+    box-shadow: none;
+    text-shadow: none;
+    border-color: CanvasText;
+  }
+}

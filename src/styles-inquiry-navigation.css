@@ -552,3 +552,57 @@ body:has(.side-panel[data-open="true"]) .inquiry-navigation {
     background: GrayText;
   }
 }
+
+/* === Wave-18: Chrono-Prism Inquiry Navigation === */
+@keyframes w18-inquiry-land {
+  from { opacity: 0; translate: 0 -8px; scale: 0.97; rotate: -0.4deg; }
+  to { opacity: 1; translate: 0 0; scale: 1; rotate: 0deg; }
+}
+.inquiry-navigation {
+  border: 1px solid color-mix(in srgb, #7ceeff 34%, transparent);
+  box-shadow: inset 0 1px 0 rgba(224, 249, 255, 0.34), 0 10px 26px rgba(4, 12, 28, 0.32);
+}
+.inquiry-navigation > summary {
+  border-bottom: 1px solid transparent;
+  box-shadow: inset 0 1px 0 rgba(214, 247, 255, 0.24);
+}
+.inquiry-navigation[open] > summary {
+  border-bottom-color: color-mix(in srgb, #7ceeff 36%, transparent);
+}
+.inquiry-navigation-panel {
+  border: 1px solid color-mix(in srgb, #85f2ff 38%, transparent);
+  box-shadow: inset 0 1px 0 rgba(232, 252, 255, 0.44), 0 18px 38px rgba(3, 10, 24, 0.44);
+}
+.inquiry-navigation-panel a {
+  border-inline-start: 2px solid color-mix(in srgb, #7ceeff 36%, transparent);
+}
+.inquiry-navigation > summary:focus-visible,
+.inquiry-navigation-panel a:focus-visible {
+  outline: 2px solid #85f2ff;
+  outline-offset: 2px;
+  box-shadow: 0 0 0 4px rgba(133, 242, 255, 0.24);
+}
+@media (prefers-reduced-motion: no-preference) {
+  html:not([data-world-effects="economy"]) .inquiry-navigation > summary,
+  html:not([data-world-effects="economy"]) .inquiry-navigation-panel a {
+    transition: translate 200ms cubic-bezier(0.22, 1, 0.36, 1), border-color 200ms ease, box-shadow 200ms ease;
+  }
+  html:not([data-world-effects="economy"]) .inquiry-navigation[open] .inquiry-navigation-panel {
+    animation: w18-inquiry-land 260ms cubic-bezier(0.2, 0.9, 0.3, 1) backwards;
+  }
+  html:not([data-world-effects="economy"]) .inquiry-navigation-panel a:hover {
+    translate: 4px 0;
+    border-inline-start-color: #a3f7ff;
+  }
+}
+@media (forced-colors: active) {
+  .inquiry-navigation, .inquiry-navigation-panel {
+    border-color: ButtonBorder;
+    box-shadow: none;
+  }
+  .inquiry-navigation > summary:focus-visible,
+  .inquiry-navigation-panel a:focus-visible {
+    outline: 2px solid Highlight;
+    box-shadow: none;
+  }
+}

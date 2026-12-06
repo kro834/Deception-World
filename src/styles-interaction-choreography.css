@@ -339,3 +339,56 @@ body :is(.dossier-contents, .dream-contents) a:is(:hover, :focus-visible, [aria-
     border-color: ButtonText;
   }
 }
+
+/* === Wave-18: Chrono-Prism Interaction Choreography === */
+@keyframes w18-prism-settle {
+  from { opacity: 0; translate: 0 8px; scale: 0.985; }
+  to { opacity: 1; translate: 0 0; scale: 1; }
+}
+.world-hub-card,
+.command-deck-rider,
+.exhibition-card,
+.gallery-work-open {
+  border-color: color-mix(in srgb, #85f0ff 28%, transparent);
+  box-shadow: inset 0 1px 0 rgba(226, 248, 255, 0.32), 0 10px 28px rgba(4, 12, 28, 0.3);
+}
+.dossier-contents a,
+.dream-contents a,
+.side-panel-links a {
+  border-inline-start: 2px solid color-mix(in srgb, #74e8ff 40%, transparent);
+  box-shadow: inset 0 -1px 0 rgba(133, 240, 255, 0.14);
+}
+.world-hub-card:focus-visible,
+.command-deck-rider:focus-visible,
+.exhibition-card:focus-visible,
+.gallery-work-open:focus-visible,
+.dossier-contents a:focus-visible,
+.dream-contents a:focus-visible,
+.side-panel-links a:focus-visible {
+  outline: 2px solid #85f2ff;
+  outline-offset: 3px;
+  box-shadow: 0 0 0 4px rgba(133, 242, 255, 0.22), 0 12px 30px rgba(5, 16, 36, 0.36);
+}
+@media (prefers-reduced-motion: no-preference) {
+  html:not([data-world-effects="economy"]) :is(.world-hub-card, .command-deck-rider, .exhibition-card, .gallery-work-open, .dossier-contents a, .dream-contents a, .side-panel-links a) {
+    transition: translate 220ms cubic-bezier(0.22, 1, 0.36, 1), box-shadow 220ms ease, border-color 220ms ease;
+  }
+  html:not([data-world-effects="economy"]) :is(.world-hub-card, .command-deck-rider, .exhibition-card, .gallery-work-open):hover {
+    translate: 0 -4px;
+    border-color: color-mix(in srgb, #9cf6ff 62%, transparent);
+    box-shadow: inset 0 1px 0 rgba(238, 253, 255, 0.56), 0 16px 36px rgba(5, 16, 38, 0.42);
+  }
+  html:not([data-world-effects="economy"]) :is(.dossier-contents a, .dream-contents a, .side-panel-links a):hover {
+    translate: 4px 0;
+    border-inline-start-color: #9cf6ff;
+  }
+  html:not([data-world-effects="economy"]) .inquiry-navigation[open] .inquiry-navigation-panel {
+    animation: w18-prism-settle 240ms cubic-bezier(0.22, 1, 0.36, 1) backwards;
+  }
+}
+@media (forced-colors: active) {
+  .world-hub-card, .command-deck-rider, .exhibition-card, .gallery-work-open, .dossier-contents a, .dream-contents a, .side-panel-links a {
+    border-color: ButtonBorder;
+    box-shadow: none;
+  }
+}
