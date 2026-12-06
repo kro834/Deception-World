@@ -12,9 +12,11 @@ async function readyShuffle(page) {
   await page.waitForFunction(() => {
     const image = document.querySelector(".world-stage-image-current");
     return image?.complete && image.naturalWidth > 0 &&
+      document.querySelector("#top")?.hasAttribute("data-viewport-active") &&
       !document.documentElement.hasAttribute("data-loading") &&
       !document.documentElement.hasAttribute("data-route-scroll-settling");
   });
+  await assertVisiblePoster(page, "initial poster");
   const shuffle = page.locator(".poster-shuffle");
   await shuffle.scrollIntoViewIfNeeded();
   await shuffle.focus();
@@ -22,6 +24,13 @@ async function readyShuffle(page) {
     document.querySelector(".world-stage-controls output")?.getAttribute("aria-live") === "polite",
   );
   return shuffle;
+}
+
+
+async function assertVisiblePoster(page, phase) {
+  const image = page.locator(".world-stage-image-current");
+  const box = await image.boundingBox();
+  assert.ok(box && box.width > 0 && box.height > 0, `${phase}: expected nonzero poster bounds, got ${JSON.stringify(box)}`);
 }
 
 try {
@@ -54,12 +63,17 @@ try {
           const visible = layers.some((layer) => {
             if (!layer?.complete || layer.naturalWidth === 0) return false;
             const style = getComputedStyle(layer);
-            return style.display !== "none" && Number(style.opacity) > 0;
+            const { width, height } = layer.getBoundingClientRect();
+            return width > 0 && height > 0 && style.display !== "none" &&
+              style.visibility === "visible" && Number(style.opacity) > 0;
           });
           if (!visible) record.missing.push(layers.map((layer) => layer && ({
             src: layer.currentSrc || layer.getAttribute("src"),
             complete: layer.complete,
-            width: layer.naturalWidth,
+            naturalWidth: layer.naturalWidth,
+            renderedWidth: layer.getBoundingClientRect().width,
+            renderedHeight: layer.getBoundingClientRect().height,
+            visibility: getComputedStyle(layer).visibility,
             opacity: getComputedStyle(layer).opacity,
           })));
           if (performance.now() < until) requestAnimationFrame(sample);
@@ -83,6 +97,11 @@ try {
       );
       assert.deepEqual(errors, []);
       assert.equal(await currentPoster(page), "/poster-card-03-delivery.webp", "a slow final result must not be silently discarded");
+      await assertVisiblePoster(page, "shuffled poster");
+      await page.locator(".poster-reset").click();
+      await page.waitForFunction(() => document.querySelector(".poster-reset")?.getAttribute("aria-disabled") === "true");
+      assert.match(await currentPoster(page), /^\/deception-world-poster-delivery(?:-\d+)?\.webp$/);
+      await assertVisiblePoster(page, "reset poster");
       console.log(
         `PASS ${engine} ${width}px / ${reducedMotion} / ${delay}ms: ${record.frames} frames, no unready poster, final selection delivered`,
       );

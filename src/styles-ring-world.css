@@ -2329,7 +2329,6 @@ html[data-family="world"]:not(#r):not(#r):not(#r):not(#r):not(#r)
    ========================================================================== */
 @media (forced-colors: none) {
   html[data-family="world"] body #top.world-artwork-hero .world-poster-media {
-    position: relative;
     border: 1px solid rgb(226 236 248 / 0.2);
     background:
       radial-gradient(
