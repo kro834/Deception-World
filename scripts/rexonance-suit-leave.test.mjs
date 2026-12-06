@@ -331,7 +331,7 @@ test("the auto movie's scrubber during the suit's leave: the play is dropped and
   const movie = read("src/lib/assembly-movie.ts");
   assert.match(
     movie,
-    /const dropLeave = \(\) => \{\s*if \(!leaving\) return;\s*leaving = 0;\s*cancelLater\(leaveTimer\);\s*leaveTimer = 0;\s*send\(MOVIE_LEAVE_CANCEL_EVENT\);\s*\};/,
+    /const dropLeave = \(\) => \{\s*if \(!leaving\) return;\s*leaving = 0;\s*afterLeave = null;\s*cancelLater\(leaveTimer\);\s*leaveTimer = 0;\s*send\(MOVIE_LEAVE_CANCEL_EVENT\);\s*\};/,
   );
   const seek = movie.slice(movie.indexOf("const onSeekInput = () => {"), movie.indexOf("const onSeekDown"));
   assert.match(seek, /dropLeave\(\);\s*measure\(\);/);

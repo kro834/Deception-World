@@ -51,6 +51,7 @@
 
 import { advanceFarFromPlayback, FAR_FROM_FORM_WINDOW } from "./far-from-form-playback.ts";
 import { createOnlineReload } from "./reload-when-online.ts";
+import { assemblyRestartAllowed, REXONANCE_RESTART_EVENT } from "./rexonance-assembly-replay.ts";
 
 /** The movie's base length at 1× (ms): the suit-up's twelve beats at a pace
  * the eye can follow — the fire about 3 s, each armour group about 3 s,
@@ -161,6 +162,7 @@ type MovieEnvironment = Pick<
   document: Document;
   location?: Pick<Location, "reload">;
   navigator?: Pick<Navigator, "onLine">;
+  matchMedia?: Window["matchMedia"];
   IntersectionObserver?: typeof IntersectionObserver;
   MutationObserver?: typeof MutationObserver;
 };
@@ -228,6 +230,8 @@ export function mountAssemblyMovie(
   // A 再生 waiting for the scene: where it starts ("here": wherever the page
   // stands when the scene is ready), its retries, its reminder.
   let queued: number | "here" | null = null;
+  let queuedRestart = false;
+  let waitingForOnline = false;
   let retries = 0;
   let retryTimer: unknown = 0;
   let wakeTimer: unknown = 0;
@@ -456,19 +460,41 @@ export function mountAssemblyMovie(
       runway.dispatchEvent(new CustomEvent(type, { detail: { keep: true } }));
     else if (typeof Event === "function") runway.dispatchEvent(new Event(type));
   };
-  function clearQueue() {
-    queued = null;
+  function stopWaiting() {
+    if (waitingForOnline) {
+      environment.removeEventListener("online", resumeRestart);
+      waitingForOnline = false;
+    }
     cancelLater(retryTimer);
     retryTimer = 0;
     cancelEvery(wakeTimer);
     wakeTimer = 0;
   }
+  function clearQueue() {
+    queued = null;
+    queuedRestart = false;
+    stopWaiting();
+  }
+  function resumeRestart() {
+    if (!queuedRestart || queued === null) return;
+    if (!assemblyRestartAllowed(strip, environment)) {
+      cancelQueue();
+      return;
+    }
+    request(queued, true);
+  }
   /** The engine's preparation failed while a 再生 waits: retried after a
    * backoff; when the retries run out the control reads 再読み込み. */
   const retryLater = () => {
-    if (retryTimer || queued === null) return;
+    if (retryTimer || queued === null || state === "error") return;
     if (retries >= MOVIE_LOAD_RETRY_DELAYS.length) {
-      clearQueue();
+      if (queuedRestart) {
+        // The latest form can still play when the engine or network recovers.
+        // Keep the intent, but stop the retry loop until then.
+        stopWaiting();
+        environment.addEventListener("online", resumeRestart);
+        waitingForOnline = true;
+      } else clearQueue();
       setState("error");
       return;
     }
@@ -486,8 +512,12 @@ export function mountAssemblyMovie(
   let leaving = 0;
   let leaveCount = 0;
   let leaveTimer: unknown = 0;
+  let afterLeave: (() => void) | null = null;
   const leave = (then: () => void) => {
-    if (leaving) return true;
+    if (leaving) {
+      afterLeave = then;
+      return true;
+    }
     if (typeof CustomEvent !== "function" || typeof runway.dispatchEvent !== "function")
       return false;
     const token = (leaveCount += 1);
@@ -496,12 +526,15 @@ export function mountAssemblyMovie(
       leaving = 0;
       cancelLater(leaveTimer);
       leaveTimer = 0;
-      if (ok && !disposed) then();
+      const playAfterLeave = afterLeave;
+      afterLeave = null;
+      if (ok && !disposed) playAfterLeave?.();
     };
     const event = new CustomEvent(MOVIE_LEAVE_EVENT, { cancelable: true, detail: { done } });
     runway.dispatchEvent(event);
     if (!event.defaultPrevented) return false;
     leaving = token;
+    afterLeave = then;
     leaveTimer = later(() => done(true), MOVIE_LEAVE_WAIT_MS);
     return true;
   };
@@ -510,28 +543,39 @@ export function mountAssemblyMovie(
   const dropLeave = () => {
     if (!leaving) return;
     leaving = 0;
+    afterLeave = null;
     cancelLater(leaveTimer);
     leaveTimer = 0;
     send(MOVIE_LEAVE_CANCEL_EVENT);
   };
   /** 再生 (or 最初から) asked for: played now if the scene is ready, else
    * queued until it is, the engine asked to prepare now. */
-  const request = (from: number | "here") => {
-    if (disposed || still()) return;
+  const request = (from: number | "here", autoplay = false) => {
+    if (disposed || still() || (autoplay && !assemblyRestartAllowed(runway, environment))) return;
     if (ready()) {
       const at = from === "here" ? here() : from;
-      if (at <= 0 && state !== "playing" && leave(() => start(0))) return;
+      const startFromBeginning = () => {
+        if (autoplay && !assemblyRestartAllowed(runway, environment)) return;
+        if (ready()) start(0);
+        else request(0, autoplay);
+      };
+      if (at <= 0 && state !== "playing" && leave(startFromBeginning)) return;
       start(at);
       return;
     }
-    // A fresh press: the whole backoff again.
-    if (state !== "loading") retries = 0;
+    // A fresh request gets the whole backoff. Keep in-flight engine work when
+    // the picker changes again while the same scene is loading.
+    if (state !== "loading") {
+      stopWaiting();
+      retries = 0;
+    }
+    if (state === "playing") stop();
     queued = from;
+    queuedRestart = autoplay;
     setState("loading");
     send(MOVIE_WAKE_EVENT);
-    // A preparation that already failed is retried at once.
-    if (loadOf() === "error") send(MOVIE_RETRY_EVENT);
-    if (!wakeTimer)
+    if (loadOf() === "error") send(MOVIE_RETRY_EVENT, autoplay);
+    if (queued !== null && !wakeTimer)
       wakeTimer = every(() => {
         if (disposed || queued === null) return;
         if (loadOf() === "error") retryLater();
@@ -561,19 +605,19 @@ export function mountAssemblyMovie(
     // Already waiting for the scene: it starts by itself.
     if (state === "loading") return;
     if (state === "error") {
+      clearQueue();
       reloadPage();
       return;
     }
     // At the end, 再生 plays again from the start.
     request(state === "ended" ? 0 : "here");
   };
-  const onRestart = () => {
+  const onRestart = (event: Event) => {
+    onlineReload.cancel();
+    if (still() || !assemblyRestartAllowed(runway, environment)) return;
+    event.preventDefault();
     collapse(true);
-    if (state === "error") {
-      reloadPage();
-      return;
-    }
-    request(0);
+    request(0, true);
   };
 
   /* ---------------- the sheet's opening (pill layouts) ---------------- */
@@ -773,7 +817,7 @@ export function mountAssemblyMovie(
   };
   const onKey = (event: KeyboardEvent) => {
     if (
-      (state === "playing" || state === "loading") &&
+      (state === "playing" || state === "loading" || queuedRestart) &&
       outside(event) &&
       MOVIE_SCROLL_KEYS.has(event.key) &&
       scrollsThePage(event)
@@ -845,11 +889,14 @@ export function mountAssemblyMovie(
   const onVisibility = () => {
     if (document.hidden) {
       scrubbing = false;
+      if (queuedRestart) cancelQueue();
+      dropLeave();
       hold();
     } else resume();
   };
   const onPageHide = () => {
     scrubbing = false;
+    dropLeave();
     hold();
     cancelQueue();
     collapse(false);
@@ -875,6 +922,7 @@ export function mountAssemblyMovie(
     // Live as soon as this controller is here: a 再生 before the scene is
     // ready waits for it (読み込み中), never a dead button.
     const enabled = tier === "motion";
+    if (queuedRestart && !assemblyRestartAllowed(runway, environment)) cancelQueue();
     play.disabled = !enabled;
     if (mini) mini.disabled = !enabled;
     // The toggle needs only this controller.
@@ -884,6 +932,7 @@ export function mountAssemblyMovie(
     if (seek) seek.disabled = !enabled;
     if (!enabled) {
       // No sequence to play (reduced motion, economy… turned on mid-visit).
+      dropLeave();
       cancelQueue();
       pause();
       if (state === "error") setState("idle");
@@ -977,6 +1026,7 @@ export function mountAssemblyMovie(
   control.addEventListener("focusout", onControlFocusOut);
   environment.addEventListener("pointerdown", onOutsidePointer, { passive: true });
   restart?.addEventListener("click", onRestart);
+  runway.addEventListener(REXONANCE_RESTART_EVENT, onRestart);
   for (const radio of radios) {
     radio.addEventListener("click", onRadioClick);
     radio.addEventListener("keydown", onRadioKey);
@@ -1012,10 +1062,8 @@ export function mountAssemblyMovie(
     if (mounted.get(control) === dispose) mounted.delete(control);
     stop();
     clearQueue();
-    // (A play waiting for the suit to leave goes with the controller.)
-    leaving = 0;
-    cancelLater(leaveTimer);
-    leaveTimer = 0;
+    // A play waiting for the suit to leave goes with the controller.
+    dropLeave();
     loadObserver?.disconnect();
     showObserver?.disconnect();
     clearIdle();
@@ -1028,6 +1076,7 @@ export function mountAssemblyMovie(
     control.removeEventListener("focusout", onControlFocusOut);
     environment.removeEventListener("pointerdown", onOutsidePointer);
     restart?.removeEventListener("click", onRestart);
+    runway.removeEventListener(REXONANCE_RESTART_EVENT, onRestart);
     for (const radio of radios) {
       radio.removeEventListener("click", onRadioClick);
       radio.removeEventListener("keydown", onRadioKey);

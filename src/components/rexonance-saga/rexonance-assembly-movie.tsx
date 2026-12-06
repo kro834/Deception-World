@@ -1,4 +1,8 @@
-import { REXONANCE_RESTART_EVENT } from "@/lib/rexonance-assembly-replay";
+import {
+  assemblyRestartAllowed,
+  requestAssemblyRestart,
+  REXONANCE_RESTART_EVENT,
+} from "@/lib/rexonance-assembly-replay";
 import { useEffect, useId, useRef, type RefObject } from "react";
 import { importWithRetry } from "@/lib/chunk-retry.js";
 import { createOnlineReload } from "@/lib/reload-when-online";
@@ -74,12 +78,7 @@ export function AssemblyMovie({
     let dispose: (() => void) | null = null;
     let loading = false;
     let queuedRestart = false;
-    const restart = control.querySelector<HTMLButtonElement>(".rzn-movie-restart");
-    const flushRestart = () => {
-      if (!queuedRestart || !restart || restart.disabled) return;
-      queuedRestart = false;
-      restart.click();
-    };
+    let cancelFallbackReload: (() => void) | undefined;
     let idleId = 0;
     let timer = 0;
     const cancelIdle = () => {
@@ -103,6 +102,7 @@ export function AssemblyMovie({
       // (Offline, the reload waits for the network: reload-when-online.ts.)
       const onlineReload = createOnlineReload();
       const reload = onlineReload.request;
+      cancelFallbackReload = onlineReload.cancel;
       const observer = new IntersectionObserver(
         ([entry]) => {
           const box = entry.boundingClientRect;
@@ -131,6 +131,7 @@ export function AssemblyMovie({
         fallback = null;
         observer.disconnect();
         onlineReload.cancel();
+        cancelFallbackReload = undefined;
         for (const button of actions) button.removeEventListener("click", reload);
         for (const button of buttons) button.disabled = true;
         label("再生");
@@ -154,12 +155,16 @@ export function AssemblyMovie({
           delete control.dataset.failed;
           try {
             dispose = module.mountAssemblyMovie(control, runway);
-            flushRestart();
+            if (queuedRestart) {
+              queuedRestart = false;
+              requestAssemblyRestart(runway);
+            }
           } catch (error) {
             // (A controller that throws is no controller: 再読み込み, reported.)
             console.error("[movie] the controller could not be mounted", error);
             control.dataset.failed = "true";
             showFallback();
+            timer = window.setTimeout(start, ASSEMBLY_MOVIE_RETRY_LATER_MS);
             return;
           }
           near?.disconnect();
@@ -177,18 +182,25 @@ export function AssemblyMovie({
       );
     };
     const replay = (event: Event) => {
-      if (
-        !restart ||
-        control.dataset.failed ||
-        runway.dataset.rznLoad === "static" ||
-        window.matchMedia("(prefers-reduced-motion: reduce), (forced-colors: active)").matches ||
-        document.documentElement.dataset.worldEffects === "economy"
-      ) return;
+      if (dispose) return;
+      cancelFallbackReload?.();
+      if (!assemblyRestartAllowed(runway, window)) return;
       event.preventDefault();
       queuedRestart = true;
-      if (dispose) flushRestart();
-      else start();
+      start();
     };
+    const cancelQuietRestart = () => {
+      if (queuedRestart && !assemblyRestartAllowed(runway, window)) queuedRestart = false;
+    };
+    const motion = window.matchMedia("(prefers-reduced-motion: reduce), (forced-colors: active)");
+    const preferences = new MutationObserver(cancelQuietRestart);
+    preferences.observe(document.documentElement, {
+      attributes: true,
+      attributeFilter: ["data-world-effects"],
+    });
+    preferences.observe(runway, { attributes: true, attributeFilter: ["data-rzn-load"] });
+    motion.addEventListener("change", cancelQuietRestart);
+    document.addEventListener("visibilitychange", cancelQuietRestart);
     runway.addEventListener(REXONANCE_RESTART_EVENT, replay);
     // After the page's first frames, never in them…
     if (typeof window.requestIdleCallback === "function")
@@ -211,6 +223,9 @@ export function AssemblyMovie({
     return () => {
       disposed = true;
       runway.removeEventListener(REXONANCE_RESTART_EVENT, replay);
+      preferences.disconnect();
+      motion.removeEventListener("change", cancelQuietRestart);
+      document.removeEventListener("visibilitychange", cancelQuietRestart);
       cancelIdle();
       near?.disconnect();
       window.removeEventListener("online", start);

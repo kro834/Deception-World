@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import test, { mock } from "node:test";
 import postcss from "postcss";
+import { requestAssemblyRestart } from "../src/lib/rexonance-assembly-replay.ts";
 import {
   MOVIE_DURATION_MS,
   MOVIE_FIGURE_ASPECT,
@@ -149,7 +150,7 @@ function environment({
   runway.dispatchEvent = (event) => {
     sent.push(event.type);
     runway.listeners.get(event.type)?.(event);
-    return true;
+    return !event.defaultPrevented;
   };
   const frame = element("div", { class: "rzn-frame" });
   runway.append(frame);
@@ -187,7 +188,7 @@ function environment({
   const scrolls = [];
   const observers = [];
   const mutations = [];
-  const html = { scrollHeight: 20000, clientWidth: viewportWidth };
+  const html = { dataset: {}, scrollHeight: 20000, clientWidth: viewportWidth };
   const document = {
     hidden: false,
     activeElement: null,
@@ -1150,13 +1151,69 @@ test("a failed preparation is retried while 再生 waits, with a backoff; when t
     mock.timers.tick(60000);
     assert.equal(retried, count, "no retry runs on by itself after that");
     // 再読み込み: a fresh document (a failed chunk, or one it imports, stays
-    // failed for this one), from the sheet's button, the pill's and 最初から.
+    // failed for this one), only from the buttons labelled 再読み込み.
     t.play.fire("click");
     assert.equal(reloads, 1);
     t.mini.fire("click");
-    t.restart.fire("click");
-    assert.equal(reloads, 3);
+    assert.equal(reloads, 2);
     assert.equal(retried, count, "a reload, not another round in this document");
+    t.restart.fire("click");
+    assert.equal(reloads, 2);
+    assert.ok(retried > count, "最初から retries preparation in this document");
+    dispose();
+  }));
+
+test("selecting forms after asset retries expire never reloads; recovery plays the latest request once", () =>
+  withTimers(() => {
+    const t = environment({ load: "error" });
+    let reloads = 0;
+    t.env.location = { reload: () => reloads++ };
+    t.env.navigator = { onLine: false };
+    const dispose = mountAssemblyMovie(t.control, t.runway, t.env);
+    t.observers[0].callback([{ isIntersecting: true }]);
+    t.runway.addEventListener(MOVIE_RETRY_EVENT, () => {
+      t.setLoad("loading");
+      t.setLoad("error");
+    });
+    t.play.fire("click");
+    for (const delay of MOVIE_LOAD_RETRY_DELAYS) mock.timers.tick(delay);
+    assert.equal(t.control.dataset.state, "error");
+    t.play.fire("click");
+    assert.equal(typeof t.windowListeners.get("online"), "function", "an explicit offline reload is pending");
+    for (let switchIndex = 0; switchIndex < 3; switchIndex++) {
+      assert.equal(requestAssemblyRestart(t.runway), true);
+    }
+    for (const delay of MOVIE_LOAD_RETRY_DELAYS) mock.timers.tick(delay);
+    assert.equal(reloads, 0);
+    t.env.navigator.onLine = true;
+    t.windowListeners.get("online")?.();
+    t.setLoad("preparing");
+    const before = t.scrolls.length;
+    t.setLoad("ready");
+    t.setLoad("ready");
+    assert.equal(t.control.dataset.state, "playing");
+    assert.equal(t.scrolls.length, before + 1);
+    assert.equal(reloads, 0);
+    dispose();
+    assert.equal(requestAssemblyRestart(t.runway), false);
+  }));
+
+test("the still tier rejects form autoplay and cancels a request queued before motion was reduced", () =>
+  withTimers(() => {
+    const t = environment({ load: "preparing" });
+    const dispose = mountAssemblyMovie(t.control, t.runway, t.env);
+    t.observers[0].callback([{ isIntersecting: true }]);
+    assert.equal(requestAssemblyRestart(t.runway), true);
+    t.setLoad("static");
+    assert.equal(requestAssemblyRestart(t.runway), false);
+    t.setLoad("ready");
+    assert.equal(t.control.dataset.state, "idle");
+    assert.equal(t.scrolls.length, 0);
+    // The media preference can change before the engine publishes "static".
+    t.env.matchMedia = () => ({ matches: true });
+    assert.equal(requestAssemblyRestart(t.runway), false);
+    assert.equal(t.control.dataset.state, "idle");
+    assert.equal(t.scrolls.length, 0);
     dispose();
   }));
 
@@ -1177,7 +1234,7 @@ test("再読み込み pressed offline waits for the network: the page is not tra
     for (const delay of MOVIE_LOAD_RETRY_DELAYS) mock.timers.tick(delay);
     assert.equal(t.control.dataset.state, "error");
     t.play.fire("click");
-    t.restart.fire("click");
+    t.mini.fire("click");
     assert.equal(reloads, 0, "offline: no reload yet");
     assert.equal(t.play.textContent, MOVIE_PLAY_LABELS.retry, "the wording stays");
     assert.equal(typeof online(), "function", "it waits for the network");
