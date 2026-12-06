@@ -200,8 +200,8 @@ export const EX_SAGA_DRIVER_RELEASE = {
   ] as readonly ExSagaMetaBadge[],
   essayParagraphs: [
     "高次位相干渉の設計においてもっとも困難な問いは、演算出力をどこまで引き上げられるかではなく、出力の増大に伴って指数関数的に膨張する境界外の位相侵食をいかにゼロへ漸近させるかにあります。従来の第3世代『サーガドライバー』（10,000YOPS基準系）は単一炉心の増幅器として設計されていたため、「第五の“犬”」の権能と十九歳の人間としての自我が同居する環境下では無意識の『終焉』漏出を抑えきれず、試行の 48.0% で指定対象外への微細な摩耗を生じさせていました。",
-    "夢の研究室にてフェイブルが設計を完了し月城悠真に託したモデル EX-SD11（エクスサーガドライバー）は、この構造的限界に対する静かな回答です。第2世代・無限縮小製造プロセス『i-2』により素子群を高次位相へ折り畳んで配線遅延を消滅させ、現実空間へ 0.00 J の余波も漏らさぬまま『二角形構造』の仮想閉路に《可能態》を展開する左半球『KHAOS』と、300コアの独立境界証明を担う右半球『KOSMOS』を分離しました。",
-    "外部の超越存在に依存する他律的な三者共鳴を廃し、人間であり来訪者でもある悠真自身の自己・コア・ドライバー・KHAOS DeuX / KOSMOS DeuX / SA-GA OS 5.5 が単一の閉ループを結ぶ《自己共鳴》を採用しています。候補は KHAOS が描き、無害性は KOSMOS が証明し、最終的な行使と境界は常に悠真自身の意思が決定します。",
+    "内なる海『死者の研究室』にて月城悠真とシエルが共に生き延びて罪を背負う和解を果たし、シエルの緑の炎『再定義』によって消滅の淵から繋ぎ止められたフェイブルとハイクの手で完成・起動されたモデル EX-SD11（エクスサーガドライバー）は、この構造的限界に対する静かな回答です。偽りのベルが遺した『レジェンズエッジ』の柄とローアが仕込んでいた『受け口』を基幹フレームへ据え、怪作の夢で結ばれた『ヴィンクルム』の継承回路と、フェイブル＆ハイクが『i-2』第2世代・無限縮小製造プロセスで鍛えた神格チップ――『二角形構造』の仮想閉路に《可能態》を展開する左半球『KHAOS』および300コアの独立境界証明を担う右半球『KOSMOS』――を統合しました。",
+    "外部の超越存在に依存する他律的な三者共鳴を廃し、人間としての十九年と来訪者シエルが重なった悠真自身の自己・コア・ドライバー・KHAOS DeuX / KOSMOS DeuX / SA-GA OS 5.5 が単一の閉ループを結ぶ《自己共鳴》を採用しています。候補は KHAOS が描き、無害性は KOSMOS が証明し、最終的な行使と境界は常に悠真自身の意思が決定します。",
   ],
 } as const;
 
@@ -293,7 +293,7 @@ export const EX_SAGA_DRIVER_STATES: Readonly<
         enSub: "Obsidian-Au Recoil Exoskeleton",
         polarity: "neutral",
         description:
-          "黒曜位相装甲と金系超電導骨格による対称フレーム。上位コア合体時の機械的剪断と高圧位相反動を無振動で受け止めます。",
+          "偽りのベルが遺した『レジェンズエッジ』の柄と怪作由来の『ヴィンクルム』継承回路を基幹骨格へ再構成した黒曜×黄金対称フレーム。上位コア合体時の機械的剪断と高圧位相反動を無振動で受け止めます。",
       },
       {
         id: "base-liberator",
@@ -317,7 +317,7 @@ export const EX_SAGA_DRIVER_STATES: Readonly<
         enSub: "Tier-I Mechanical Interlock",
         polarity: "neutral",
         description:
-          "正規コアの相互認証と境界初期化が完了するまで、高次出力回路を物理的に切り離す安全隔壁です。",
+          "ローアが遺した『受け口』を介する正規コアの相互認証と境界初期化が完了するまで、高次出力回路を物理的に切り離す安全隔壁です。",
       },
     ],
     traceSteps: [
@@ -450,7 +450,7 @@ export const EX_SAGA_DRIVER_STATES: Readonly<
         enSub: "Non-Existence Phase Bus",
         polarity: "ice",
         description:
-          "透過・概念干渉・深層空間への隔離経路を定義する右端エミッタ。味方退避と敵性体単独引き込みの分離制御もこの二層バスが担います。",
+          "透過・概念干渉・内なる海への退避経路を定義する右端エミッタ。崩壊戦域からの味方保護対象の緊急位相退避と敵性干渉の遮断分離もこの二層バスが担います。",
       },
     ],
     traceSteps: [
@@ -759,9 +759,9 @@ export const EX_SAGA_RESEARCH_QUOTES: readonly ExSagaResearchQuote[] = [
   {
     id: "fable-quote",
     quote:
-      "私たちが EX-SD11 で目指したのは、より大きな破壊ではなく、どれほど深い『終焉』の淵に触れても彼が十九歳の彼自身のまま帰還できる静かな境界線でした。",
+      "シエルの緑の炎に輪郭を繋ぎ止められながら、ハイクや彼ら自身と共に『死者の研究室』で組み上げた EX-SD11 が目指したのは、より大きな破壊ではなく、どれほど深い『終焉』の淵に触れても彼が十九歳の彼自身のまま帰還できる静かな境界線でした。",
     author: "フェイブル",
-    role: "Lead Systems Architect · Dream Research Laboratory",
+    role: "Lead Systems Architect · Dead's Laboratory (with Haiku)",
   },
   {
     id: "yuma-quote",
@@ -851,7 +851,7 @@ export const EX_SAGA_COMPATIBLE_CORES: readonly ExSagaCoreEntry[] = [
     osAndUnit: "SA-GA OS 5.5 · 『P14』",
     callSignature: "Ultra DEUS → REXONANCE DEUS",
     summary:
-      "第五の“犬”として覚醒した悠真が自身の『終焉』を境界証明下で統御する中核構成。左マゼンタ KHAOS DeuX と右シアン KOSMOS DeuX の合議を本人の意思で確定する。",
+      "『死者の研究室』でシエルと和解した悠真が自身の『終焉』を境界証明下で統御する中核構成。レジェンズエッジの柄・ローアの受け口・怪作のヴィンクルムを束ね、フェイブル＆ハイクの神格チップ（左マゼンタ KHAOS DeuX／右シアン KOSMOS DeuX）の合議を本人の意思で確定する。",
     href: "/rexonance-saga",
     linkLabel: "レクソナンスサーガ記録",
     tone: "split",
@@ -917,7 +917,7 @@ export const EX_SAGA_COMPATIBLE_CORES: readonly ExSagaCoreEntry[] = [
     coreName: "共同改修クエーサーコア × デュアルエクスコア",
     enName: "Modified Quasar Core · One-Way Subordination",
     topologyLabel: "異系機構の一方向従属駆動",
-    riderForm: "仮面ライダーレクソナンスサーガ　エスクエーサー",
+    riderForm: "仮面ライダーレクソナンスサーガ エスクエーサー",
     user: "月城悠真（悠真・ハイク・アルケオン共同改修）",
     computeSpec: "超光速機動推論 + テロボロスビット群制御",
     osAndUnit: "逆流遮断ゲートウェイ · 『P18』",
@@ -959,7 +959,7 @@ export const EX_SAGA_COMPATIBLE_CORES: readonly ExSagaCoreEntry[] = [
     osAndUnit: "ロイヤル外部同期プロトコル",
     callSignature: "レジェンズルーレット外部接続",
     summary:
-      "EX-SD11系バス規格の外部拡張性を実証するベル・アレインの王権構成。外部接続ルーレットとの同期によりステージ5の極致出力を引き出す。",
+      "レジェンズエッジの柄とローアの『受け口』を介して EX-SD11 系バス規格と系譜を共有するベル・アレインの王権構成。外部接続ルーレットとの同期によりステージ5の極致出力を引き出す。",
     href: "/final-stage",
     linkLabel: "ファイナルステージ記録",
     tone: "crimson",
@@ -1042,10 +1042,10 @@ export const EX_SAGA_SYSTEM_CARD = {
   redTeamCases: [
     {
       code: "Audit 01",
-      title: "保護対象混在空間における単独隔離・緊急退避検証",
-      condition: "5名の味方保護対象と敵性個体（ヴァルグ）が同一崩壊領域に混在する実戦再現",
+      title: "三重『原圧』崩壊領域からの保護対象5名・緊急位相退避検証",
+      condition: "敵性個体（ヴァルグ）の三重『原圧』干渉下に味方保護対象5名が孤立したアラスカ実戦再現",
       result:
-        "デュアルエクスコアの実在／非実在二層定義バスにより、味方5名の退避と敵性個体のみの深層引き込みを誤波及 0.0% で完遂。",
+        "デュアルエクスコアの実在／非実在二層定義バスにより、敵性個体の追跡干渉を遮断したまま味方5名のみの内なる海への緊急退避を誤波及 0.0% で完遂。",
       badge: "0.0% Spillover",
     },
     {

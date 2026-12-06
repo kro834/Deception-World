@@ -1,7 +1,10 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import test from "node:test";
-import { DREAM_CASES } from "../src/components/dream-chapter/dream-chapter-data.ts";
+import {
+  DREAM_CASES,
+  DREAM_STORY_CROSSINGS,
+} from "../src/components/dream-chapter/dream-chapter-data.ts";
 import { DREAM_CHRONICLE } from "../src/components/dream-chapter/dream-chapter-extra-data.ts";
 
 // Physical lines in the 58,405-line attachment supplied on 2026-10-12.
@@ -126,7 +129,8 @@ const november29 = DREAM_CHRONICLE.filter(({ sourceRevision }) => sourceRevision
 test("November 29 follows Case 5 to the discovery of Saku and One's transformation", () => {
   assert.deepEqual(november29.map(({ no }) => no), [86, 87, 88, 89, 90, 91, 92, 93, 94]);
   assert.ok(november29.every(({ case: caseNo }) => caseNo === "5"));
-  const summary = DREAM_CASES[5].paragraphs.slice(35);
+  const summary = DREAM_CASES[5].paragraphs.slice(35, 40);
+  assert.equal(summary.length, 5);
   assert.match(summary[0], /万津莫.*仮面ライダーゼッツ/);
   assert.match(summary[1], /魔理沙.*紫.*真の姿/);
   assert.match(summary[2], /仮面ライダーマイス.*宮毘羅と迷企羅/);
@@ -146,4 +150,73 @@ test("November 29 titles and complete passages match their physical source lines
   }
   assert.equal(lines[64864], november29.at(-1).segments.at(-1).text);
   assert.equal(lines.slice(64865).join("").trim(), '"');
+});
+
+test("December 6 appends Case 5 climax fronts and updates crossings while keeping battles unfinished", () => {
+  const climax = DREAM_CASES[5].paragraphs.slice(40, 46);
+  assert.equal(DREAM_CASES[5].paragraphs.length, 46);
+  assert.equal(climax.length, 6);
+  for (const paragraph of climax) {
+    assert.ok(paragraph.length >= 80);
+  }
+
+  // 第41段落（index 40）: 万津莫 イナズマプラズマ → デュアルメアカプセム秩序面 オルデルム vs 真咲寝 エリミネーター
+  assert.match(
+    climax[0],
+    /万津莫.*イナズマプラズマ.*真咲寝.*エリミネーター.*デュアルメアカプセム.*仮面ライダーゼッツ オルデルム/,
+  );
+
+  // 第42段落（index 41）: 音澄宙 ライドワッター・マイスドライバー・ライドエグズ1 仮面ライダーマイス vs 毘羯羅
+  assert.match(
+    climax[1],
+    /ライドワッター.*音澄宙.*マイスドライバー.*ライドエグズ1.*仮面ライダーマイス.*毘羯羅/,
+  );
+
+  // 第43段落（index 42）: ロードケイオスへG4レムノン（GZ-10オロチ）が時間差高周波斬撃で介入し、朽ちゆく身体で狗瓦へ最後の勝負
+  assert.match(
+    climax[2],
+    /ロードケイオス.*GZ-10オロチ.*コードレムノン.*仮面ライダーG4.*時間差.*高周波斬撃.*狗瓦.*最後の勝負/,
+  );
+
+  // 第44段落（index 43）: 如月狡『凶星・幻想郷が終わる日』へ霊夢（夢想封印）と魔理沙（マスタースパーク）が立ち向かう
+  assert.match(
+    climax[3],
+    /如月狡.*凶星・幻想郷が終わる日.*霊夢.*魔理沙.*夢想封印.*マスタースパーク/,
+  );
+
+  // 第45段落（index 44）: ロードナイト『アグノストゴアナイトメア』＆地獄絵図の明晰夢 vs ディルクルムサーガ（ユナイトエッジ＋STELLA＋MULTI）
+  assert.match(
+    climax[4],
+    /ロードナイト.*アグノストゴアナイトメア.*地獄絵図.*明晰夢.*ディルクルムサーガ.*ユナイトエッジ.*STELLA.*MULTI/,
+  );
+
+  // 第46段落（index 45）: 未完成のノクスドライバー＆ヴォイドカプセム、クロク『仮面ライダークロノス』ポーズ vs 慶弥（夜明護尊・時間停止）＆夕夏＆サヨ
+  assert.match(
+    climax[5],
+    /ノクスドライバー.*ヴォイドカプセム.*クロク.*仮面ライダークロノス.*ポーズ.*夜明護尊.*時間停止.*夕夏.*サヨ.*火花を散らしていた。$/,
+  );
+
+  // 未完ガード: 決着・救出完了・全員帰還・全快表現を含めない
+  assert.doesNotMatch(
+    climax.join(""),
+    /奪還に成功|救出を完了|全員が帰還|元の現実(?:へ|に)帰還を果た|十二神将を全滅|ロードナイトを倒|クロノスを倒|エリミネーターを倒|狗瓦(?:が|は).{0,12}(?:全快|戦闘に復帰)/,
+  );
+
+  // DREAM_STORY_CROSSINGS 3拠点の名称維持と最終決戦反映の確認
+  assert.deepEqual(
+    DREAM_STORY_CROSSINGS.map(({ name }) => name),
+    ["博麗神社", "守矢神社", "永遠亭"],
+  );
+  assert.match(
+    DREAM_STORY_CROSSINGS[0].body,
+    /魔理沙.*マスタースパーク.*紫を救出.*凶星・幻想郷が終わる日/,
+  );
+  assert.match(
+    DREAM_STORY_CROSSINGS[1].body,
+    /万津莫.*イナズマプラズマ.*オルデルム.*エリミネーター/,
+  );
+  assert.match(
+    DREAM_STORY_CROSSINGS[2].body,
+    /ロードケイオス.*コードレムノン.*仮面ライダーG4.*時間差.*高周波斬撃.*狗瓦.*最後の剣士としての勝負/,
+  );
 });

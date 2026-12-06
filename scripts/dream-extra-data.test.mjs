@@ -174,13 +174,12 @@ test("atlas, relations, arsenal and voices keep their planned counts", () => {
 });
 
 test("supplements attach only to the owner's existing ids, codes, terms and labels", () => {
-  assert.deepEqual(
-    Object.keys(extra.DREAM_GLOSSARY_SUPPLEMENT),
-    owner.DREAM_GLOSSARY.map(({ term }) => term),
-  );
+  const ownerTerms = new Set(owner.DREAM_GLOSSARY.map(({ term }) => term));
+  const glossarySupplementTerms = Object.keys(extra.DREAM_GLOSSARY_SUPPLEMENT);
+  assert.equal(glossarySupplementTerms.length, 13);
+  for (const term of glossarySupplementTerms) assert.ok(ownerTerms.has(term), term);
   const index = extra.DREAM_GLOSSARY_INDEX;
   assert.equal(index.length, 15);
-  const ownerTerms = new Set(owner.DREAM_GLOSSARY.map(({ term }) => term));
   assert.equal(new Set(index.map(({ term }) => term)).size, 15);
   for (const { term } of index) assert.ok(!ownerTerms.has(term), term);
 

@@ -1,5 +1,8 @@
 import type { DreamGlossaryEntry } from "../components/dream-chapter/dream-chapter-data";
-import type { DreamArchivePassage } from "../components/dream-chapter/dream-chapter-extra-data";
+import type {
+  DreamArchivePassage,
+  DreamGlossaryIndexEntry,
+} from "../components/dream-chapter/dream-chapter-extra-data";
 import {
   dreamRecordHighlight,
   dreamRecordSearchTerms,
@@ -7,14 +10,42 @@ import {
 } from "./dream-record-index.ts";
 
 // Ordinary readings support kana searches without adding story definitions.
-// 夢主 has no supplied reading, so its spelling remains the canonical one.
+// 夢主 has no supplied reading, so its spelling remains the canonical one (34 entries for 35 terms).
 const READINGS: Readonly<Record<string, string>> = {
+  ナイトメア: "ないとめあ",
   心の扉: "こころのとびら",
+  ゴアナイトメア: "ごあないとめあ",
   超深層: "ちょうしんそう",
+  ベルベットルーム: "べるべっとるーむ",
   破滅の魔の手: "はめつのまのて",
+  ネクストピース: "ねくすとぴーす",
+  カオスカプセム: "かおすかぷせむ",
+  オーロラカーテン: "おーろらかーてん",
   仮面ライダー: "かめんらいだー",
   幻想郷: "げんそうきょう",
   博麗大結界: "はくれいだいけっかい",
+  ブラックケース: "ぶらっくけーす",
+  アルフィクト: "あるふぃくと",
+  アグノストゴアナイトメア: "あぐのすとごあないとめあ みちのあくむ",
+  十二神将: "じゅうにしんしょう ぶしん",
+  CODE: "こーど",
+  デュアルメアカプセム: "でゅあるめあかぷせむ おるでるむ かたすとろむ",
+  "ノクスドライバー / ヴォイドカプセム": "のくすどらいばー ゔぉいどかぷせむ ぼいどかぷせむ",
+  明晰夢: "めいせきむ",
+  融和: "ゆうわ",
+  試験体: "しけんたい",
+  紫の蝶: "むらさきのちょう",
+  境界の歪み: "きょうかいのゆがみ",
+  "文々。新聞": "ぶんぶんまるしんぶん",
+  "CLOCK UP": "くろっくあっぷ",
+  "ROAD SYSTEM": "ろーどしすてむ",
+  擬装: "ぎそう",
+  "ガイアメモリ／ドーパント": "がいあめもり どーぱんと",
+  西行妖: "さいぎょうあやかし",
+  認知: "にんち",
+  サードアイ: "さーどあい だいさんのめ",
+  赤い三日月: "あかいみかづき",
+  夜明け: "よあけ",
 };
 
 export type DreamGlossarySearchEntry = {
@@ -30,8 +61,9 @@ export type DreamGlossarySearchEntry = {
 export function buildDreamGlossarySearch(
   entries: readonly DreamGlossaryEntry[],
   supplements: Readonly<Partial<Record<string, DreamArchivePassage>>> = {},
+  indexEntries: readonly DreamGlossaryIndexEntry[] = [],
 ): DreamGlossarySearchEntry[] {
-  return entries.map((entry, index) => {
+  const canonical = entries.map((entry, index) => {
     const supplement = supplements[entry.term];
     const supplementText = supplement?.text
       ? [supplement.text]
@@ -56,6 +88,31 @@ export function buildDreamGlossarySearch(
       ),
     };
   });
+
+  const indexed = indexEntries.map((entry, index) => {
+    const passages = (
+      entry.text ? [entry.text] : (entry.segments ?? []).map((segment) => segment.text)
+    ).filter(Boolean);
+    const reading = READINGS[entry.term] ?? "";
+    return {
+      term: entry.term,
+      reading,
+      href: `#dream-index-term-${index + 1}`,
+      number: canonical.length + index + 1,
+      passages,
+      searchText: normalizeDreamRecordSearch(
+        [
+          entry.term,
+          reading,
+          ...passages,
+          entry.by ?? "",
+          ...(entry.segments ?? []).map((segment) => segment.by ?? ""),
+        ].join(" "),
+      ),
+    };
+  });
+
+  return [...canonical, ...indexed];
 }
 
 export function filterDreamGlossarySearch(
@@ -92,9 +149,23 @@ export function dreamGlossaryExcerpt(entry: DreamGlossarySearchEntry, query = ""
   return `${start ? "…" : ""}${characters.slice(start, end).join("")}${end < characters.length ? "…" : ""}`;
 }
 
+/** Open an enclosing archive fold before native fragment scrolling or focus lands. */
+export function openDreamGlossaryTermFold(id: string, document: Document) {
+  const target = document.getElementById(id);
+  const parentFold =
+    typeof (target as HTMLElement | null)?.closest === "function"
+      ? (target as HTMLElement).closest("details")
+      : null;
+  if (parentFold && !parentFold.open) parentFold.open = true;
+  for (let node = target?.parentElement; node; node = node.parentElement) {
+    if (node.tagName === "DETAILS") (node as HTMLDetailsElement).open = true;
+  }
+  return target;
+}
+
 /** Focus accompanies native fragment navigation; it never owns scrolling or history. */
 export function focusDreamGlossaryTerm(id: string, document: Document) {
-  const target = document.getElementById(id);
+  const target = openDreamGlossaryTermFold(id, document);
   if (!target) return false;
   const previousTabIndex = target.getAttribute("tabindex");
   if (previousTabIndex === null) target.setAttribute("tabindex", "-1");

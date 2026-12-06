@@ -620,33 +620,25 @@ export function ExSagaDriverPage() {
                             aria-pressed={idx === selectedHotspotIndex}
                             onClick={() => setSelectedHotspotIndex(idx)}
                           >
-                            <span className="exd-annotation-num">{spot.numeral}</span>
-                            <span>{spot.title}</span>
+                            <span>0{idx + 1}</span>
+                            <strong>{spot.title}</strong>
                           </button>
                         ))}
                       </div>
                       <div className="exd-annotation-body">
-                        <p className="exd-annotation-en">{activeHotspot.enSub}</p>
-                        <p className="exd-annotation-desc">
-                          {activeHotspot.description}
-                        </p>
+                        <span className="exd-annotation-sub">{activeHotspot.enSub}</span>
+                        <p>{activeHotspot.description}</p>
                       </div>
                     </div>
                   )}
 
-                  <div className="exd-stage-details">
-                    <div className="exd-state-editorial">
-                      <div className="exd-state-title-col">
-                        <span className="exd-plate-id">{activeState.tierBadge}</span>
-                        <h3 className="exd-state-h3">
-                          <HeadingPhrases phrases={activeState.tabTitle.split(/(?<=＆)|(?=装填時$)/u)} />
-                        </h3>
-                        <p className="exd-state-en">{activeState.enTitle}</p>
-                      </div>
-                      <div className="exd-state-copy-col">
-                        <p>{activeState.summary}</p>
-                        <p className="exd-muted-copy">{activeState.architectureNote}</p>
-                      </div>
+                  <div className="exd-state-body">
+                    <div className="exd-state-prose">
+                      <span className="exd-state-badge">{activeState.tierBadge}</span>
+                      <h3 className="exd-state-h3">{activeState.tabTitle}</h3>
+                      <p className="exd-state-en">{activeState.enTitle}</p>
+                      <p className="exd-prose-p">{activeState.summary}</p>
+                      <p className="exd-prose-note">{activeState.architectureNote}</p>
                     </div>
 
                     <div className="exd-stat-grid">
@@ -1035,7 +1027,7 @@ export function ExSagaDriverPage() {
                     <span className="exd-heading-phrase">Preparedness &amp; Containment Safeguards</span>
                   </h3>
                   <span className="exd-table-meta">
-                    Fable Dream Labs Independent Audit
+                    Dead&apos;s Laboratory · Fable &amp; Haiku Audit
                   </span>
                 </div>
                 <div className="exd-table-scroll">
@@ -1169,9 +1161,27 @@ export function ExSagaDriverPage() {
             <div className="exd-wide">
               <footer className="exd-footer">
                 <div className="exd-footer-brand">
-                  <span>EX-SD11 Monograph · Fable Dream Labs / REALMS Archive</span>
+                  <span>EX-SD11 Monograph · Dead&apos;s Laboratory / REALMS Archive</span>
                 </div>
                 <div className="exd-footer-links">
+                  <GuardedLink to="/riders/saga" assets={[]}>
+                    サーガ／月城悠真
+                  </GuardedLink>
+                  <GuardedLink to="/riders/realm" assets={[]}>
+                    レルム／ベル・アレイン
+                  </GuardedLink>
+                  <GuardedLink to="/riders/lore" assets={[]}>
+                    ローア資料
+                  </GuardedLink>
+                  <GuardedLink to="/characters/dante" assets={[]}>
+                    ダンテ／ヴァルグ
+                  </GuardedLink>
+                  <GuardedLink to="/world/ep/05" assets={[]}>
+                    EP.05「来訪」
+                  </GuardedLink>
+                  <GuardedLink to="/world/ep/06" assets={[]}>
+                    EP.06「REXONANCE」
+                  </GuardedLink>
                   <GuardedLink to="/transformation-lab" assets={[]}>
                     変身・フォーム研究室
                   </GuardedLink>

@@ -1,6 +1,8 @@
+/* eslint-disable react-refresh/only-export-components */
 import { Fragment, useEffect, useRef, useState, type CSSProperties } from "react";
 import { createPortal, flushSync } from "react-dom";
 import { useRouter } from "@tanstack/react-router";
+import { GuardedLink } from "@/components/load-gate";
 import { useWorldMode } from "./use-world-mode";
 import { DossierNav, RIKUEI_NAV, NameText } from "./dossier-nav";
 import { SlideOpenControl } from "./slide-open-control";
@@ -371,6 +373,12 @@ export function FormPickup({ rider: record, id }: { rider: RiderForm; id?: strin
               as the plain line it is. */}
           {rider.quote ? (
             <q>{rider.quote}</q>
+          ) : rider.system?.includes("エクスサーガドライバー") ? (
+            <p className="form-pickup-system">
+              <GuardedLink to="/ex-saga-driver" assets={[]}>
+                {rider.system}
+              </GuardedLink>
+            </p>
           ) : (
             <p className="form-pickup-system">{rider.system}</p>
           )}
@@ -452,7 +460,15 @@ export function FormPickup({ rider: record, id }: { rider: RiderForm; id?: strin
             </div>
           ) : null}
           <div className="form-pickup-heading">
-            <small>{rider.system}</small>
+            <small>
+              {rider.system?.includes("エクスサーガドライバー") ? (
+                <GuardedLink to="/ex-saga-driver" assets={[]}>
+                  {rider.system}
+                </GuardedLink>
+              ) : (
+                rider.system
+              )}
+            </small>
             <h2>
               <span>{riderPrefix}</span>
               <b>{formName}</b>
@@ -469,12 +485,3 @@ export function FormPickup({ rider: record, id }: { rider: RiderForm; id?: strin
               {rider.calls.map((c, index) => (
                 <b key={`${c}-${index}`}>{c}</b>
               ))}
-            </div>
-          </div>
-          <div className="form-pickup-layout">
-            <figure>
-              <img
-                src={rider.recordImg ?? rider.img}
-                {...dossierImage(rider.recordImg ?? rider.img)}
-                {...formPickupImage(rider.recordImg ?? rider.img)}
-                alt=""

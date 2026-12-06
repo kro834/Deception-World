@@ -1,10 +1,21 @@
-/* Six cut-paper portals — Taisho Kinema proscenium stage.
+/* Six cut-paper portals — Taisho Kinema proscenium stage & Chronology Bridge.
    Only explicit chapter changes set the scenery in motion. */
 .dream-page .dream-chapter-stage {
   --stage-gold: #e6c484;
   --stage-gold-hi: #f8e2a6;
   --stage-ink: #fff4df;
   --stage-direction: 1;
+  --stage-wing-paper: #efe0c2;
+  --stage-wing-edge: #766149;
+  --stage-door-a: #b69b74;
+  --stage-door-b: #eedbb6;
+  --stage-door-border: #bc9862;
+  --stage-door-inlay: #c4a77a;
+  --stage-door-gleam: #fff0cc;
+  --stage-portal-seam: rgb(248 216 146 / 34%);
+  --stage-horizon-glow: rgb(246 206 132 / 30%);
+  --stage-horizon-ray: rgb(248 228 182 / 56%);
+  --stage-bamboo-opacity: 0.24;
   position: relative;
   color: var(--stage-ink);
   margin-block: 24px 36px;
@@ -49,6 +60,142 @@
   border-bottom: 1px solid rgb(224 188 118 / 44%);
 }
 
+/* 6章別ドラマチック舞台ライティング（CASE 0-5 Dramatic Stage Lighting & Portal Variables） */
+
+/* CASE 0 (intersect): 紫蝶の廃墟 × ベルベット深淵群青 × 白い扉 × 微かな紅月亀裂 */
+.dream-page .dream-chapter-stage[data-stage-case="0"] {
+  --stage-wing-paper: #e6e0f8;
+  --stage-wing-edge: #46437a;
+  --stage-door-a: #d8ddf2;
+  --stage-door-b: #fbfcff;
+  --stage-door-border: #94aef2;
+  --stage-door-inlay: #c5d1f6;
+  --stage-door-gleam: #ffffff;
+  --stage-portal-seam: rgb(120 164 255 / 46%);
+  --stage-horizon-glow: rgb(75 123 236 / 34%);
+  --stage-horizon-ray: rgb(214 226 255 / 62%);
+  --stage-bamboo-opacity: 0.22;
+}
+
+.dream-page .dream-chapter-stage[data-stage-case="0"] .dream-chapter-stage-scene {
+  background:
+    radial-gradient(ellipse 54% 32% at 28% 88%, rgb(75 123 236 / 30%), transparent 72%),
+    radial-gradient(ellipse 48% 36% at 82% 16%, rgb(169 130 232 / 24%), transparent 70%),
+    radial-gradient(ellipse at 28% 50%, #2f2863 0%, #181438 44%, #0d0a1c 78%);
+}
+
+/* CASE 1 (safeguard): 紅月亀裂と紫蝶ナイトメア × 開きかけた最後の心の扉 */
+.dream-page .dream-chapter-stage[data-stage-case="1"] {
+  --stage-wing-paper: #ecd4d8;
+  --stage-wing-edge: #6b384d;
+  --stage-door-a: #985d68;
+  --stage-door-b: #e6c2be;
+  --stage-door-border: #c96864;
+  --stage-door-inlay: #8a435a;
+  --stage-door-gleam: #ffd8d2;
+  --stage-portal-seam: rgb(228 84 96 / 64%);
+  --stage-horizon-glow: rgb(216 74 68 / 34%);
+  --stage-horizon-ray: rgb(255 186 196 / 58%);
+  --stage-bamboo-opacity: 0.24;
+}
+
+.dream-page .dream-chapter-stage[data-stage-case="1"] .dream-chapter-stage-scene {
+  background:
+    radial-gradient(ellipse 52% 30% at 27% 88%, rgb(216 68 62 / 28%), transparent 72%),
+    radial-gradient(ellipse 46% 38% at 78% 18%, rgb(146 72 168 / 24%), transparent 72%),
+    radial-gradient(ellipse at 28% 52%, #4f1d38 0%, #251026 44%, #110815 78%);
+}
+
+/* CASE 2 (unlock): 血海受容・マキャベル融和 × 最後の心の扉の解錠 */
+.dream-page .dream-chapter-stage[data-stage-case="2"] {
+  --stage-wing-paper: #f0dfd0;
+  --stage-wing-edge: #6e4a47;
+  --stage-door-a: #c4986a;
+  --stage-door-b: #faeccd;
+  --stage-door-border: #e0b46c;
+  --stage-door-inlay: #b97d60;
+  --stage-door-gleam: #fff8e2;
+  --stage-portal-seam: rgb(244 196 116 / 52%);
+  --stage-horizon-glow: rgb(214 78 84 / 34%);
+  --stage-horizon-ray: rgb(246 210 136 / 62%);
+  --stage-bamboo-opacity: 0.26;
+}
+
+.dream-page .dream-chapter-stage[data-stage-case="2"] .dream-chapter-stage-scene {
+  background:
+    radial-gradient(ellipse 56% 30% at 28% 92%, rgb(206 66 76 / 28%), transparent 70%),
+    radial-gradient(ellipse 50% 34% at 30% 72%, rgb(230 190 112 / 24%), transparent 72%),
+    radial-gradient(ellipse 48% 36% at 82% 16%, rgb(102 199 188 / 20%), transparent 70%),
+    radial-gradient(ellipse at 28% 50%, #3a3f4e 0%, #221b2f 44%, #10101d 78%);
+}
+
+/* CASE 3 (dawn): ディルクルムサーガ × クリスタルコア黎明プリズム */
+.dream-page .dream-chapter-stage[data-stage-case="3"] {
+  --stage-wing-paper: #f8eed8;
+  --stage-wing-edge: #7b6646;
+  --stage-door-a: #d2b886;
+  --stage-door-b: #fff9ea;
+  --stage-door-border: #f0ce82;
+  --stage-door-inlay: #c2dce6;
+  --stage-door-gleam: #ffffff;
+  --stage-portal-seam: rgb(186 240 255 / 56%);
+  --stage-horizon-glow: rgb(252 216 128 / 38%);
+  --stage-horizon-ray: rgb(210 246 255 / 68%);
+  --stage-bamboo-opacity: 0.28;
+}
+
+.dream-page .dream-chapter-stage[data-stage-case="3"] .dream-chapter-stage-scene {
+  background:
+    radial-gradient(ellipse 58% 34% at 28% 88%, rgb(255 220 132 / 32%), transparent 72%),
+    radial-gradient(ellipse 48% 36% at 80% 16%, rgb(155 231 255 / 26%), transparent 70%),
+    radial-gradient(ellipse at 28% 48%, #5e4830 0%, #2b2236 44%, #120d1c 78%);
+}
+
+/* CASE 4 (arrival): ひび割れた紅月 × ロードナイトの漆黒蝕 */
+.dream-page .dream-chapter-stage[data-stage-case="4"] {
+  --stage-wing-paper: #d2bcc8;
+  --stage-wing-edge: #462033;
+  --stage-door-a: #2c1424;
+  --stage-door-b: #5c2438;
+  --stage-door-border: #c43648;
+  --stage-door-inlay: #3b1936;
+  --stage-door-gleam: #f08ca0;
+  --stage-portal-seam: rgb(217 59 73 / 54%);
+  --stage-horizon-glow: rgb(186 38 58 / 34%);
+  --stage-horizon-ray: rgb(198 118 236 / 54%);
+  --stage-bamboo-opacity: 0.18;
+}
+
+.dream-page .dream-chapter-stage[data-stage-case="4"] .dream-chapter-stage-scene {
+  background:
+    radial-gradient(ellipse 54% 32% at 28% 88%, rgb(217 59 73 / 28%), transparent 72%),
+    radial-gradient(ellipse 48% 38% at 82% 16%, rgb(143 82 214 / 24%), transparent 72%),
+    radial-gradient(ellipse at 28% 50%, #3d1124 0%, #19091e 44%, #0b0511 78%);
+}
+
+/* CASE 5 (revolt): Take back the SAKU. — 反逆の翠金 × オルデルム蒼光 × サードアイ × 黒い扉 */
+.dream-page .dream-chapter-stage[data-stage-case="5"] {
+  --stage-wing-paper: #d8ecee;
+  --stage-wing-edge: #2c5268;
+  --stage-door-a: #090f1e;
+  --stage-door-b: #1b2f4d;
+  --stage-door-border: #7ce8ff;
+  --stage-door-inlay: #102438;
+  --stage-door-gleam: #7cf2cb;
+  --stage-portal-seam: rgb(92 238 208 / 58%);
+  --stage-horizon-glow: rgb(76 230 184 / 32%);
+  --stage-horizon-ray: rgb(142 236 255 / 66%);
+  --stage-bamboo-opacity: 0.28;
+}
+
+.dream-page .dream-chapter-stage[data-stage-case="5"] .dream-chapter-stage-scene {
+  background:
+    radial-gradient(ellipse 56% 34% at 26% 88%, rgb(76 230 184 / 24%), transparent 72%),
+    radial-gradient(ellipse 52% 34% at 34% 82%, rgb(124 232 255 / 24%), transparent 72%),
+    radial-gradient(ellipse 48% 38% at 84% 16%, rgb(246 211 116 / 24%), transparent 70%),
+    radial-gradient(ellipse at 28% 48%, #18365c 0%, #121c38 44%, #0b0d1c 78%);
+}
+
 .dream-page .dream-chapter-stage-theatre {
   grid-area: theatre;
   position: relative;
@@ -79,7 +226,7 @@
     0 0 28px rgb(250 196 108 / 14%);
 }
 
-/* 頭上スポットライトコーン（Overhead amber stage spotlight cone） */
+/* 頭上スポットライトコーン（Overhead stage spotlight cone tinted by chapter phase） */
 .dream-page .dream-chapter-stage-theatre::after {
   content: "";
   position: absolute;
@@ -87,13 +234,17 @@
   z-index: 1;
   pointer-events: none;
   background:
-    radial-gradient(circle at 49% 6%, rgb(255 248 220 / 52%) 0 8px, transparent 38px),
+    radial-gradient(
+      circle at 49% 6%,
+      color-mix(in srgb, var(--stage-moon, #fff8dc) 72%, #ffffff) 0 8px,
+      transparent 38px
+    ),
     conic-gradient(
       from 154deg at 49% 4%,
       transparent 0deg,
-      rgb(255 224 162 / 16%) 18deg,
-      rgb(255 244 214 / 28%) 26deg,
-      rgb(255 224 162 / 16%) 34deg,
+      color-mix(in srgb, var(--stage-accent, #ffe0a2) 22%, transparent) 18deg,
+      color-mix(in srgb, var(--stage-glow, #fff4d6) 32%, transparent) 26deg,
+      color-mix(in srgb, var(--stage-emerald, #ffe0a2) 22%, transparent) 34deg,
       transparent 52deg
     );
 }
@@ -103,6 +254,32 @@
   inset: 32px 10% 38px 12%;
   transform: rotateY(-16deg) rotateX(7deg);
   transform-style: preserve-3d;
+}
+
+/* 操作後遅延竹林シルエット（Post-operation deferred /dream-cinema-bamboo.webp stage backdrop） */
+.dream-page .dream-chapter-stage-bamboo {
+  position: absolute;
+  inset: 8% 10% 12%;
+  opacity: 0;
+  pointer-events: none;
+  transform: translateZ(-136px);
+  background-position: 50% 62%;
+  background-size: cover;
+  background-repeat: no-repeat;
+  -webkit-mask-image: radial-gradient(ellipse 74% 72% at 50% 50%, #000 32%, transparent 86%);
+  mask-image: radial-gradient(ellipse 74% 72% at 50% 50%, #000 32%, transparent 86%);
+}
+
+.dream-page
+  .dream-chapter-stage:is(
+    [data-bamboo-ready="true"],
+    [data-operated="true"],
+    :target,
+    :focus-within
+  )
+  .dream-chapter-stage-bamboo {
+  background-image: url("/dream-cinema-bamboo.webp");
+  opacity: var(--stage-bamboo-opacity, 0.24);
 }
 
 .dream-page .dream-chapter-stage-wings {
@@ -115,14 +292,18 @@
   position: absolute;
   inset: calc(var(--layer) * 16px) calc(var(--layer) * 17px) calc(var(--layer) * 9px);
   border: 16px solid;
-  border-color: color-mix(in srgb, #efe0c2 calc(100% - var(--layer) * 12%), var(--stage-accent));
+  border-color: color-mix(
+    in srgb,
+    var(--stage-wing-paper, #efe0c2) calc(100% - var(--layer) * 12%),
+    var(--stage-accent)
+  );
   border-radius: 47% 47% 2px 2px;
   /* 袖幕の紙断面エッジ光（Cut-paper deckle cross-section rim highlight + stage shadow） */
   box-shadow:
     inset 1.5px 1px 0 rgb(255 250 234 / 86%),
     inset -1px 0 0 rgb(246 220 172 / 56%),
     1.5px 0 0 rgb(255 246 224 / 68%),
-    4px 1px 0 #766149,
+    4px 1px 0 var(--stage-wing-edge, #766149),
     9px 7px 0 #140d1e90,
     inset 6px 4px 14px #0d0818cc;
   transform: translateZ(calc(var(--layer) * -19px));
@@ -145,13 +326,234 @@
   width: 66px;
   height: 66px;
   border-radius: 50%;
-  background: radial-gradient(circle at 38% 36%, #fffef8 0%, #fff1d4 62%, #ebd094 100%);
+  overflow: hidden;
+  background: radial-gradient(
+    circle at 38% 36%,
+    #fffef8 0%,
+    var(--stage-moon, #fff1d4) 58%,
+    color-mix(in srgb, var(--stage-accent) 62%, #1d1024) 100%
+  );
   box-shadow:
-    0 0 22px rgb(255 236 184 / 48%),
-    0 0 54px rgb(244 196 116 / 34%);
+    0 0 24px color-mix(in srgb, var(--stage-accent) 52%, transparent),
+    0 0 54px color-mix(in srgb, var(--stage-glow, #f4c474) 38%, transparent);
   left: calc(50% - 33px);
   top: 31%;
   transform: translateZ(-125px);
+}
+
+.dream-page .dream-chapter-stage-moon-fissure {
+  position: absolute;
+  inset: -8%;
+  opacity: 0;
+  pointer-events: none;
+  background:
+    linear-gradient(118deg, transparent 46.2%, #24040d 48%, #ffdce2 49.3%, transparent 51%),
+    linear-gradient(63deg, transparent 51.5%, #24040d 53.2%, transparent 54.8%);
+}
+
+/* Case 0 & Case 1: Early crimson-moon hairline scar & nightmare fracture */
+.dream-page .dream-chapter-stage[data-stage-case="0"] .dream-chapter-stage-moon-fissure {
+  opacity: 0.42;
+}
+
+.dream-page .dream-chapter-stage[data-stage-case="1"] .dream-chapter-stage-moon {
+  background: radial-gradient(circle at 40% 36%, #ffe6dc 0%, #e06a62 52%, #59162a 100%);
+  box-shadow:
+    0 0 24px rgb(223 104 88 / 54%),
+    0 0 52px rgb(140 72 159 / 44%);
+}
+
+.dream-page .dream-chapter-stage[data-stage-case="1"] .dream-chapter-stage-moon-fissure {
+  opacity: 0.68;
+}
+
+/* Case 4: Cracked Crimson Moon & Load Knight Pitch-Black Eclipse */
+.dream-page .dream-chapter-stage[data-stage-case="4"] .dream-chapter-stage-moon {
+  background: radial-gradient(
+    circle at 48% 48%,
+    #14040d 0%,
+    #280614 48%,
+    #d42c3e 68%,
+    #ffd0d6 86%,
+    #6a1228 100%
+  );
+  box-shadow:
+    0 0 28px rgb(217 59 73 / 64%),
+    0 0 60px rgb(143 82 214 / 46%);
+}
+
+.dream-page .dream-chapter-stage[data-stage-case="4"] .dream-chapter-stage-moon-fissure {
+  opacity: 0.96;
+}
+
+.dream-page .dream-chapter-stage-eclipse {
+  position: absolute;
+  left: calc(50% - 48px);
+  top: 26%;
+  width: 96px;
+  height: 96px;
+  border-radius: 50%;
+  border: 1.5px solid rgb(217 59 73 / 78%);
+  box-shadow:
+    inset 0 0 20px #09020a,
+    0 0 26px rgb(217 59 73 / 52%),
+    0 0 44px rgb(143 82 214 / 38%);
+  opacity: 0;
+  pointer-events: none;
+  transform: translateZ(-128px);
+}
+
+.dream-page .dream-chapter-stage[data-stage-case="4"] .dream-chapter-stage-eclipse {
+  opacity: 0.94;
+}
+
+/* Case 0 & Case 1 (& subtle Case 5 echo): Cut-paper Violet Butterfly silhouettes */
+.dream-page .dream-chapter-stage-butterflies {
+  position: absolute;
+  inset: 18% 20% 34%;
+  opacity: 0;
+  pointer-events: none;
+  transform: translateZ(-98px);
+}
+
+.dream-page .dream-chapter-stage-butterflies > i {
+  position: absolute;
+  left: 18%;
+  top: 26%;
+  width: 18px;
+  height: 14px;
+  background:
+    radial-gradient(ellipse 60% 80% at 30% 45%, #e6d4ff 0 58%, transparent 64%),
+    radial-gradient(ellipse 60% 80% at 70% 45%, #b98eff 0 58%, transparent 64%);
+  transform: rotate(-18deg);
+}
+
+.dream-page .dream-chapter-stage-butterflies > i + i {
+  left: auto;
+  right: 16%;
+  top: 44%;
+  width: 15px;
+  height: 12px;
+  background:
+    radial-gradient(ellipse 60% 80% at 30% 45%, #ffd4e8 0 58%, transparent 64%),
+    radial-gradient(ellipse 60% 80% at 70% 45%, #a982e8 0 58%, transparent 64%);
+  transform: rotate(22deg);
+}
+
+.dream-page
+  .dream-chapter-stage:is([data-stage-case="0"], [data-stage-case="1"])
+  .dream-chapter-stage-butterflies {
+  opacity: 0.9;
+}
+
+/* Case 0 (Velvet ultramarine resonance) & Case 2 (Blood-sea Macchiavel acceptance dual ring) */
+.dream-page .dream-chapter-stage-resonance {
+  position: absolute;
+  left: calc(50% - 56px);
+  top: 21%;
+  width: 112px;
+  height: 112px;
+  border-radius: 50%;
+  border: 1.5px solid color-mix(in srgb, var(--stage-glow, #4b7bec) 80%, #ffffff);
+  outline: 1px dashed color-mix(in srgb, var(--stage-accent) 76%, transparent);
+  outline-offset: 8px;
+  opacity: 0;
+  pointer-events: none;
+  transform: translateZ(-112px);
+}
+
+.dream-page .dream-chapter-stage[data-stage-case="2"] .dream-chapter-stage-resonance {
+  box-shadow:
+    inset 0 0 22px rgb(217 86 99 / 36%),
+    0 0 28px rgb(230 190 112 / 42%);
+}
+
+.dream-page
+  .dream-chapter-stage:is([data-stage-case="0"], [data-stage-case="2"])
+  .dream-chapter-stage-resonance {
+  opacity: 0.88;
+}
+
+/* Case 3: Diluculum Crystal Core dawn prism */
+.dream-page .dream-chapter-stage-core {
+  position: absolute;
+  left: calc(50% - 38px);
+  top: 25%;
+  width: 76px;
+  height: 76px;
+  border: 1.5px solid #fff9e4;
+  background:
+    radial-gradient(circle, #ffffff 0%, #ffe8a3 32%, transparent 68%),
+    conic-gradient(
+      from 25deg,
+      rgb(255 232 162 / 46%),
+      rgb(155 231 255 / 52%),
+      rgb(218 194 255 / 44%),
+      rgb(180 248 228 / 48%),
+      rgb(255 232 162 / 46%)
+    );
+  box-shadow:
+    0 0 32px rgb(244 207 120 / 62%),
+    0 0 52px rgb(155 231 255 / 42%);
+  opacity: 0;
+  pointer-events: none;
+  transform: translateZ(-96px) rotate(45deg);
+}
+
+.dream-page .dream-chapter-stage[data-stage-case="3"] .dream-chapter-stage-core {
+  opacity: 0.94;
+}
+
+/* Case 5: Take back the SAKU. — Revolt Emerald-Gold × Orderum Azure Aurora & Third-Eye */
+.dream-page .dream-chapter-stage-aurora {
+  position: absolute;
+  inset: 4% 8% 36%;
+  opacity: 0;
+  pointer-events: none;
+  transform: translateZ(-132px);
+  background: linear-gradient(
+    108deg,
+    transparent 4%,
+    rgb(75 123 236 / 34%) 24%,
+    rgb(124 232 255 / 38%) 46%,
+    rgb(76 230 184 / 36%) 66%,
+    rgb(246 211 116 / 34%) 84%,
+    transparent 97%
+  );
+}
+
+.dream-page .dream-chapter-stage-thirdeye {
+  position: absolute;
+  left: calc(50% - 46px);
+  top: 28%;
+  width: 92px;
+  height: 46px;
+  border-radius: 50%;
+  border: 1.5px solid #9beeff;
+  box-shadow:
+    inset 0 0 16px rgb(76 230 184 / 48%),
+    0 0 26px rgb(75 123 236 / 58%);
+  opacity: 0;
+  pointer-events: none;
+  transform: translateZ(-92px);
+}
+
+.dream-page .dream-chapter-stage-thirdeye::after {
+  content: "";
+  position: absolute;
+  left: calc(50% - 8px);
+  top: calc(50% - 8px);
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  border: 2px solid #ffe49c;
+  background: radial-gradient(circle, #ffffff 0 36%, #4ce6b8 68%, #7ce8ff 100%);
+}
+
+.dream-page
+  .dream-chapter-stage[data-stage-case="5"]
+  :is(.dream-chapter-stage-aurora, .dream-chapter-stage-thirdeye) {
+  opacity: 0.96;
 }
 
 /* Smooth perspective stage-floor glow (no ruler ticks or scanlines) */
@@ -159,14 +561,23 @@
   position: absolute;
   inset: 55% 14% 4%;
   background:
-    radial-gradient(ellipse 84% 72% at 50% 96%, rgb(246 206 132 / 26%), transparent 72%),
+    radial-gradient(
+      ellipse 84% 72% at 50% 96%,
+      var(--stage-horizon-glow, rgb(246 206 132 / 30%)),
+      transparent 72%
+    ),
     linear-gradient(
       180deg,
       rgb(232 196 126 / 26%) 0%,
       transparent 18%,
       rgb(232 196 126 / 14%) 100%
     ),
-    linear-gradient(90deg, transparent 48%, rgb(248 228 182 / 56%) 50%, transparent 52%);
+    linear-gradient(
+      90deg,
+      transparent 48%,
+      var(--stage-horizon-ray, rgb(248 228 182 / 56%)) 50%,
+      transparent 52%
+    );
   transform: translateZ(-118px) rotateX(42deg);
   transform-origin: center bottom;
 }
@@ -179,13 +590,25 @@
   transform: translateZ(-108px);
 }
 
+.dream-page .dream-chapter-stage-door::before {
+  content: "";
+  position: absolute;
+  inset: 4% 41%;
+  pointer-events: none;
+  background: radial-gradient(
+    ellipse at 50% 52%,
+    var(--stage-portal-seam, rgb(248 216 146 / 34%)) 0%,
+    transparent 76%
+  );
+}
+
 .dream-page .dream-chapter-stage-door i {
   flex: 1;
-  background: linear-gradient(90deg, #b69b74, #eedbb6);
-  border: 1px solid #bc9862;
+  background: linear-gradient(90deg, var(--stage-door-a, #b69b74), var(--stage-door-b, #eedbb6));
+  border: 1px solid var(--stage-door-border, #bc9862);
   box-shadow:
-    inset 0 0 0 5px #c4a77a,
-    inset 0 0 0 6px #fff0cc;
+    inset 0 0 0 5px var(--stage-door-inlay, #c4a77a),
+    inset 0 0 0 6px var(--stage-door-gleam, #fff0cc);
   transform-origin: left center;
   transform: rotateY(-70deg);
 }
@@ -193,6 +616,21 @@
 .dream-page .dream-chapter-stage-door i + i {
   transform-origin: right center;
   transform: rotateY(70deg);
+}
+
+/* Case-specific door states: Case 1 half-open heart door; Case 5 black HQ door */
+.dream-page .dream-chapter-stage[data-stage-case="1"] .dream-chapter-stage-door i {
+  transform: rotateY(-30deg);
+}
+
+.dream-page .dream-chapter-stage[data-stage-case="1"] .dream-chapter-stage-door i + i {
+  transform: rotateY(30deg);
+}
+
+.dream-page .dream-chapter-stage[data-stage-case="5"] .dream-chapter-stage-door i {
+  box-shadow:
+    inset 0 0 0 3px #101b30,
+    inset 0 0 0 4px rgb(124 232 255 / 52%);
 }
 
 .dream-page .dream-chapter-stage-numeral {
@@ -204,7 +642,7 @@
     serif;
   color: #fff4dd;
   text-shadow:
-    0 0 28px rgb(248 202 120 / 34%),
+    0 0 28px color-mix(in srgb, var(--stage-accent, #f8ca78) 42%, transparent),
     2px 1px #665078,
     4px 3px #291c37,
     8px 9px 0 #100a1d77;
@@ -259,8 +697,9 @@
 
 .dream-page .dream-chapter-stage-case {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
-  gap: 14px;
+  gap: 8px 14px;
   margin: 0 0 18px;
   color: #674125;
   font:
@@ -269,6 +708,16 @@
     serif;
   letter-spacing: 0.22em;
   text-shadow: 0 0 14px rgb(246 202 120 / 30%);
+}
+
+.dream-page .dream-chapter-stage-case small {
+  font:
+    italic 600 12px/1.4 "Cinzel",
+    Georgia,
+    serif;
+  letter-spacing: 0.1em;
+  color: #52331d;
+  text-shadow: none;
 }
 
 .dream-page .dream-chapter-stage-case::after {
@@ -460,6 +909,7 @@
   }
 }
 
+/* Finite <= 720ms celestial & stage turn animations on user operation only */
 @media (prefers-reduced-motion: no-preference) {
   html:not([data-world-effects="economy"]):not([data-world-effects="static"]):not(
       [data-world-effects="saver"]
@@ -467,19 +917,53 @@
     .dream-chapter-stage[data-operated="true"] {
     & .dream-chapter-stage-wings > span {
       animation: dream-stage-unfold 680ms cubic-bezier(0.2, 0.75, 0.2, 1) both;
-      animation-delay: calc(var(--layer) * 24ms);
+      animation-delay: calc(var(--layer) * 20ms);
     }
 
     & .dream-chapter-stage-door i {
-      animation: dream-stage-door-left 760ms cubic-bezier(0.2, 0.75, 0.2, 1) both;
+      animation: dream-stage-door-left 720ms cubic-bezier(0.2, 0.75, 0.2, 1) both;
     }
 
     & .dream-chapter-stage-door i + i {
       animation-name: dream-stage-door-right;
     }
 
+    &[data-stage-case="1"] .dream-chapter-stage-door i {
+      animation-name: dream-stage-door-half-left;
+    }
+
+    &[data-stage-case="1"] .dream-chapter-stage-door i + i {
+      animation-name: dream-stage-door-half-right;
+    }
+
+    & .dream-chapter-stage-moon {
+      animation: dream-stage-moon-rise 720ms cubic-bezier(0.2, 0.78, 0.2, 1) both;
+    }
+
+    & .dream-chapter-stage-horizon {
+      animation: dream-stage-horizon-glow 700ms ease-out both;
+    }
+
     & .dream-chapter-stage-numeral {
       animation: dream-stage-number 620ms ease-out both;
+    }
+
+    & .dream-chapter-stage-bamboo {
+      animation: dream-stage-bamboo-drift 700ms cubic-bezier(0.22, 0.8, 0.2, 1) both;
+    }
+
+    & .dream-chapter-stage-aurora {
+      animation: dream-stage-aurora-sweep 700ms cubic-bezier(0.2, 0.78, 0.2, 1) both;
+    }
+
+    & :is(
+        .dream-chapter-stage-resonance,
+        .dream-chapter-stage-core,
+        .dream-chapter-stage-eclipse,
+        .dream-chapter-stage-thirdeye,
+        .dream-chapter-stage-butterflies
+      ) {
+      animation: dream-stage-emblem-arrive 660ms cubic-bezier(0.2, 0.78, 0.2, 1) both;
     }
   }
 }
@@ -512,6 +996,44 @@
   }
 }
 
+@keyframes dream-stage-door-half-left {
+  from {
+    transform: rotateY(0);
+  }
+  to {
+    transform: rotateY(-30deg);
+  }
+}
+
+@keyframes dream-stage-door-half-right {
+  from {
+    transform: rotateY(0);
+  }
+  to {
+    transform: rotateY(30deg);
+  }
+}
+
+@keyframes dream-stage-moon-rise {
+  from {
+    opacity: 0.36;
+    transform: translateZ(-125px) translateY(10px) scale(0.88);
+  }
+  to {
+    opacity: 1;
+    transform: translateZ(-125px) translateY(0) scale(1);
+  }
+}
+
+@keyframes dream-stage-horizon-glow {
+  from {
+    opacity: 0.35;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
 @keyframes dream-stage-number {
   from {
     opacity: 0;
@@ -520,6 +1042,33 @@
   to {
     opacity: 1;
     transform: translateZ(25px);
+  }
+}
+
+@keyframes dream-stage-bamboo-drift {
+  from {
+    transform: translateZ(-136px) translateX(calc(var(--stage-direction) * 12px)) scale(1.04);
+  }
+  to {
+    transform: translateZ(-136px) translateX(0) scale(1);
+  }
+}
+
+@keyframes dream-stage-aurora-sweep {
+  from {
+    transform: translateZ(-132px) translateX(calc(var(--stage-direction) * -14px)) scaleX(0.94);
+  }
+  to {
+    transform: translateZ(-132px) translateX(0) scaleX(1);
+  }
+}
+
+@keyframes dream-stage-emblem-arrive {
+  from {
+    scale: 0.78;
+  }
+  to {
+    scale: 1;
   }
 }
 
@@ -553,6 +1102,34 @@
     width: 42px;
     height: 42px;
     left: calc(50% - 21px);
+  }
+
+  .dream-page .dream-chapter-stage-eclipse {
+    left: calc(50% - 32px);
+    top: 27%;
+    width: 64px;
+    height: 64px;
+  }
+
+  .dream-page .dream-chapter-stage-resonance {
+    left: calc(50% - 38px);
+    top: 23%;
+    width: 76px;
+    height: 76px;
+  }
+
+  .dream-page .dream-chapter-stage-core {
+    left: calc(50% - 25px);
+    top: 27%;
+    width: 50px;
+    height: 50px;
+  }
+
+  .dream-page .dream-chapter-stage-thirdeye {
+    left: calc(50% - 34px);
+    top: 29%;
+    width: 68px;
+    height: 34px;
   }
 
   .dream-page .dream-chapter-stage-numeral {
@@ -614,8 +1191,84 @@
   }
 }
 
+@media (max-width: 360px) {
+  .dream-page .dream-chapter-stage-theatre {
+    height: 272px;
+  }
+
+  .dream-page .dream-chapter-stage-controls {
+    padding: 10px;
+  }
+
+  .dream-page .dream-chapter-stage-chapters button {
+    gap: 6px;
+    padding: 10px 3px;
+  }
+
+  .dream-page .dream-chapter-stage-chapters span {
+    font-size: 18px;
+  }
+
+  .dream-page .dream-chapter-stage-chapters b {
+    font-size: 12px;
+  }
+
+  .dream-page .dream-chapter-stage-sheet {
+    margin: 10px;
+    padding: 20px 16px 24px;
+  }
+
+  .dream-page .dream-chapter-stage-copy h3 {
+    font-size: 32px;
+  }
+
+  .dream-page .dream-chapter-stage-enter {
+    gap: 16px;
+    width: 100%;
+    padding: 10px 14px;
+    font-size: 15px;
+  }
+}
+
 .dream-page .dream-chapter-stage-sheet a:focus-visible {
   outline-color: #613252;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .dream-page .dream-chapter-stage,
+  .dream-page .dream-chapter-stage * {
+    animation: none;
+    transition: none;
+  }
+}
+
+html:is(
+    [data-world-effects="economy"],
+    [data-world-effects="saver"],
+    [data-world-effects="static"],
+    [data-motion-enabled="false"]
+  )
+  .dream-page
+  .dream-chapter-stage,
+html:is(
+    [data-world-effects="economy"],
+    [data-world-effects="saver"],
+    [data-world-effects="static"],
+    [data-motion-enabled="false"]
+  )
+  .dream-page
+  .dream-chapter-stage
+  * {
+  animation: none;
+  transition: none;
+}
+
+html:is([data-world-effects="economy"], [data-world-effects="saver"], [data-world-effects="static"])
+  .dream-page
+  .dream-chapter-stage
+  .dream-chapter-stage-bamboo {
+  background-image: none;
+  opacity: 0;
 }
 
 @media (forced-colors: active) {
@@ -645,7 +1298,7 @@
     box-shadow: none;
   }
 
-  .dream-page .dream-chapter-stage-sheet :is(h3, p) {
+  .dream-page .dream-chapter-stage-sheet :is(h3, p, small) {
     color: CanvasText;
   }
 
@@ -656,5 +1309,715 @@
   .dream-page .dream-chapter-stage-chapters button[aria-pressed="true"] {
     outline: 3px solid Highlight;
     outline-offset: -4px;
+  }
+}
+
+/* ==========================================================================
+   CharacterDialog Cross-Route Dossier Portal Links (/riders/saga, /characters/yoake-mamori)
+   ========================================================================== */
+html[data-family="dream"] .dream-dossier-dialog .dream-dossier-world-links {
+  margin-top: 20px;
+  padding-top: 18px;
+  border-top: 1px solid rgb(228 192 122 / 32%);
+}
+
+html[data-family="dream"] .dream-dossier-dialog .dream-dossier-world-link {
+  display: inline-flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 18px;
+  min-height: 48px;
+  padding: 10px 20px;
+  border: 1px solid rgb(238 202 132 / 68%);
+  border-left: 3px solid var(--dream-accent, #cc493b);
+  border-radius: 3px;
+  background: linear-gradient(135deg, #2d1834 0%, #170d20 100%);
+  box-shadow: inset 0 1px 0 rgb(255 244 212 / 24%);
+  color: #fff8eb;
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 1.5;
+  letter-spacing: 0.04em;
+  text-decoration: none;
+}
+
+html[data-family="dream"] .dream-dossier-dialog .dream-dossier-world-link:focus-visible {
+  outline: 3px solid #ffedbe;
+  outline-offset: 3px;
+}
+
+@media (forced-colors: active) {
+  html[data-family="dream"] .dream-dossier-dialog .dream-dossier-world-link {
+    background: Canvas;
+    color: LinkText;
+    border-color: LinkText;
+    box-shadow: none;
+  }
+}
+
+/* ==========================================================================
+   Dream x Reality Chronology Bridge (#dream-chrono-bridge)
+   - Desktop: 6-column Case tabs + 3-column parallel lanes
+   - <= 700px: horizontal snap tab rail (touch-action: pan-y) + 1-column lanes
+   - <= 360px: 2x2 axis filter grid + compact padding (>= 12px type floor)
+   - Contrast >= 10.9:1 (exceeds 7.2:1 AAA), strict zero-loop finite motion
+   ========================================================================== */
+
+html[data-family="dream"] main.dream-page.dream-page .dream-chrono-bridge {
+  --cb-accent: var(--bridge-accent, #a982e8);
+  --cb-sub: var(--bridge-secondary, #4b7bec);
+  position: relative;
+  margin: 24px 0 28px;
+  padding: clamp(18px, 2.6vw, 30px);
+  border: 1px solid rgb(236 200 132 / 64%);
+  border-radius: 3px;
+  outline: 1px solid rgb(236 200 132 / 22%);
+  outline-offset: -5px;
+  background:
+    linear-gradient(135deg, #f8e2a6, #ad8340) 0 0 / 32px 2.5px no-repeat,
+    linear-gradient(135deg, #f8e2a6, #ad8340) 0 0 / 2.5px 32px no-repeat,
+    linear-gradient(225deg, #f8e2a6, #ad8340) 100% 0 / 32px 2.5px no-repeat,
+    linear-gradient(225deg, #f8e2a6, #ad8340) 100% 0 / 2.5px 32px no-repeat,
+    linear-gradient(45deg, #eed08e, #987032) 0 100% / 28px 2px no-repeat,
+    linear-gradient(45deg, #eed08e, #987032) 0 100% / 2px 28px no-repeat,
+    linear-gradient(315deg, #eed08e, #987032) 100% 100% / 28px 2px no-repeat,
+    linear-gradient(315deg, #eed08e, #987032) 100% 100% / 2px 28px no-repeat,
+    radial-gradient(
+      60% 48% at 14% 0%,
+      color-mix(in srgb, var(--cb-accent) 16%, transparent),
+      transparent 72%
+    ),
+    radial-gradient(
+      54% 50% at 88% 100%,
+      color-mix(in srgb, var(--cb-sub) 14%, transparent),
+      transparent 72%
+    ),
+    linear-gradient(180deg, #160e22 0%, #0d0815 100%);
+  box-shadow:
+    inset 0 1px 0 rgb(255 244 210 / 26%),
+    0 22px 52px -16px rgb(0 0 0 / 74%);
+  color: #f4ecdc;
+  isolation: isolate;
+  scroll-margin-top: calc(var(--dream-nav-offset, 160px) + 20px);
+}
+
+html[data-family="dream"] main.dream-page.dream-page .dream-chrono-bridge-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 12px 20px;
+  margin-bottom: 18px;
+}
+
+html[data-family="dream"] main.dream-page.dream-page .dream-chrono-bridge-title-group {
+  min-width: 0;
+}
+
+html[data-family="dream"] main.dream-page.dream-page .dream-chrono-bridge-kicker {
+  margin: 0 0 4px;
+  color: #f5da9b;
+  font:
+    600 12px/1.5 "Cinzel",
+    Georgia,
+    serif;
+  letter-spacing: 0.18em;
+}
+
+html[data-family="dream"] main.dream-page.dream-page .dream-chrono-bridge-head h3 {
+  margin: 0;
+  color: #fff8eb;
+  font-family: "Shippori Mincho B1", "Shippori Mincho", "Yu Mincho", serif;
+  font-size: clamp(22px, 2.5vw, 30px);
+  font-weight: 600;
+  line-height: 1.35;
+  letter-spacing: 0.08em;
+}
+
+html[data-family="dream"] main.dream-page.dream-page .dream-chrono-bridge-axes {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+html[data-family="dream"] main.dream-page.dream-page .dream-chrono-bridge-axes button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 44px;
+  padding: 8px 14px;
+  border: 1px solid rgb(232 198 130 / 52%);
+  border-radius: 999px;
+  background: linear-gradient(180deg, #1d122b 0%, #110a1a 100%);
+  color: #f4ecdc;
+  font-family: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 1.4;
+  letter-spacing: 0.04em;
+  cursor: pointer;
+}
+
+html[data-family="dream"]
+  main.dream-page.dream-page
+  .dream-chrono-bridge-axes
+  button[aria-pressed="true"] {
+  border-color: #fae19e;
+  background: linear-gradient(135deg, #3b1526 0%, #1e0d22 100%);
+  color: #fffaf0;
+  box-shadow:
+    inset 0 1px 0 rgb(255 248 220 / 42%),
+    0 6px 16px rgb(0 0 0 / 46%);
+}
+
+html[data-family="dream"] main.dream-page.dream-page .dream-chrono-bridge-rail-wrap {
+  position: relative;
+  margin-bottom: 16px;
+}
+
+html[data-family="dream"] main.dream-page.dream-page .dream-chrono-bridge-track {
+  display: block;
+  height: 3px;
+  margin: 0 4px 12px;
+  border-radius: 999px;
+  background: rgb(232 196 126 / 24%);
+  overflow: hidden;
+}
+
+html[data-family="dream"] main.dream-page.dream-page .dream-chrono-bridge-track > i {
+  display: block;
+  width: 100%;
+  height: 100%;
+  transform-origin: left center;
+  transform: scaleX(max(0.08, var(--bridge-progress, 0)));
+  background: linear-gradient(90deg, #f5da9b 0%, var(--cb-accent) 55%, var(--cb-sub) 100%);
+}
+
+html[data-family="dream"] main.dream-page.dream-page .dream-chrono-bridge-nodes {
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  gap: 8px;
+}
+
+html[data-family="dream"] main.dream-page.dream-page .dream-chrono-bridge-nodes button {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  justify-content: center;
+  gap: 5px;
+  min-width: 0;
+  min-height: 68px;
+  padding: 10px 12px;
+  border: 1px solid rgb(224 188 120 / 50%);
+  border-radius: 3px;
+  background:
+    linear-gradient(#f0d292 0 0) 100% 100% / 10px 1.5px no-repeat,
+    linear-gradient(180deg, #211430 0%, #130b1d 100%);
+  box-shadow:
+    inset 0 1px 0 rgb(255 242 206 / 16%),
+    0 4px 0 #09060f;
+  color: #f6efe0;
+  text-align: left;
+  cursor: pointer;
+}
+
+html[data-family="dream"]
+  main.dream-page.dream-page
+  .dream-chrono-bridge-nodes
+  button[aria-selected="true"] {
+  border-color: #f4d692;
+  background:
+    linear-gradient(90deg, #9e282b, var(--cb-accent)) 0 0 / 100% 3.5px no-repeat,
+    linear-gradient(180deg, #faf2e1 0%, #ecdcc0 100%);
+  box-shadow:
+    inset 0 1px 0 rgb(255 253 246 / 88%),
+    0 4px 0 #b89456;
+  color: #211426;
+}
+
+html[data-family="dream"] main.dream-page.dream-page .dream-chrono-node-no {
+  font:
+    600 12px/1.2 "Cinzel",
+    Georgia,
+    serif;
+  letter-spacing: 0.12em;
+  color: #f5da9b;
+}
+
+html[data-family="dream"]
+  main.dream-page.dream-page
+  .dream-chrono-bridge-nodes
+  button[aria-selected="true"]
+  .dream-chrono-node-no {
+  color: #3d2112;
+}
+
+html[data-family="dream"] main.dream-page.dream-page .dream-chrono-node-title {
+  font-family: "Shippori Mincho B1", "Shippori Mincho", "Yu Mincho", serif;
+  font-size: 16px;
+  font-weight: 600;
+  line-height: 1.35;
+  letter-spacing: 0.06em;
+  overflow-wrap: anywhere;
+}
+
+html[data-family="dream"] main.dream-page.dream-page .dream-chrono-node-mark {
+  position: absolute;
+  top: 7px;
+  right: 7px;
+  padding: 1px 6px;
+  border: 1px solid #e6be7e;
+  border-radius: 2px;
+  background: #5c1614;
+  color: #fff8eb;
+  font-style: normal;
+  font-size: 12px;
+  line-height: 1.3;
+}
+
+html[data-family="dream"] main.dream-page.dream-page .dream-chrono-bridge-panel {
+  min-width: 0;
+}
+
+html[data-family="dream"] main.dream-page.dream-page .dream-chrono-bridge-banner {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 16px;
+  padding: 10px 14px;
+  margin-bottom: 14px;
+  border: 1px solid rgb(228 192 122 / 32%);
+  border-left: 3px solid var(--cb-accent);
+  background: linear-gradient(90deg, #1d122c 0%, #120b1c 100%);
+}
+
+html[data-family="dream"] main.dream-page.dream-page .dream-chrono-bridge-code {
+  color: #f7de9e;
+  font:
+    600 12px/1.4 "Cinzel",
+    Georgia,
+    serif;
+  letter-spacing: 0.14em;
+}
+
+html[data-family="dream"] main.dream-page.dream-page .dream-chrono-bridge-motif {
+  color: #fff8eb;
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 1.5;
+  letter-spacing: 0.04em;
+}
+
+html[data-family="dream"] main.dream-page.dream-page .dream-chrono-bridge-motto {
+  margin-left: auto;
+  color: #f5da9b;
+  font:
+    italic 600 13px/1.4 "Cinzel",
+    Georgia,
+    serif;
+  letter-spacing: 0.08em;
+}
+
+/* Desktop & iPad Landscape: 3 parallel lanes */
+html[data-family="dream"] main.dream-page.dream-page .dream-chrono-bridge-lanes {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px;
+}
+
+html[data-family="dream"]
+  main.dream-page.dream-page
+  .dream-chrono-bridge[data-bridge-axis="reality"]
+  .dream-chrono-bridge-lanes,
+html[data-family="dream"]
+  main.dream-page.dream-page
+  .dream-chrono-bridge[data-bridge-axis="threshold"]
+  .dream-chrono-bridge-lanes,
+html[data-family="dream"]
+  main.dream-page.dream-page
+  .dream-chrono-bridge[data-bridge-axis="dreamscape"]
+  .dream-chrono-bridge-lanes {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+html[data-family="dream"] main.dream-page.dream-page .dream-chrono-lane {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-width: 0;
+  padding: 16px 18px;
+  border: 1px solid rgb(228 192 122 / 36%);
+  border-top: 2.5px solid var(--lane-accent, var(--cb-accent));
+  border-radius: 2px;
+  background: linear-gradient(180deg, #1a1026 0%, #110a1a 100%);
+  box-shadow: inset 0 1px 0 rgb(255 244 210 / 14%);
+}
+
+html[data-family="dream"] main.dream-page.dream-page .dream-chrono-lane.is-reality {
+  --lane-accent: #f5da9b;
+}
+
+html[data-family="dream"] main.dream-page.dream-page .dream-chrono-lane.is-threshold {
+  --lane-accent: var(--cb-sub);
+}
+
+html[data-family="dream"] main.dream-page.dream-page .dream-chrono-lane.is-dreamscape {
+  --lane-accent: var(--cb-accent);
+}
+
+html[data-family="dream"] main.dream-page.dream-page .dream-chrono-lane header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 4px 10px;
+  padding-bottom: 6px;
+  border-bottom: 1px solid rgb(228 192 122 / 22%);
+}
+
+html[data-family="dream"] main.dream-page.dream-page .dream-chrono-lane header small {
+  color: #f5da9b;
+  font:
+    600 12px/1.4 "Cinzel",
+    Georgia,
+    serif;
+  letter-spacing: 0.1em;
+}
+
+html[data-family="dream"] main.dream-page.dream-page .dream-chrono-lane header span {
+  color: #f2e6cf;
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 1.4;
+  letter-spacing: 0.06em;
+}
+
+html[data-family="dream"] main.dream-page.dream-page .dream-chrono-lane h4 {
+  margin: 2px 0 0;
+  color: #fff8eb;
+  font-family: "Shippori Mincho B1", "Shippori Mincho", "Yu Mincho", serif;
+  font-size: 17px;
+  font-weight: 600;
+  line-height: 1.5;
+  letter-spacing: 0.04em;
+}
+
+html[data-family="dream"] main.dream-page.dream-page .dream-chrono-lane p {
+  margin: 0;
+  color: #f4ecdc;
+  font-size: 14px;
+  line-height: 1.9;
+  letter-spacing: 0.03em;
+}
+
+html[data-family="dream"] main.dream-page.dream-page .dream-chrono-lane a {
+  margin-top: auto;
+  display: inline-flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  width: fit-content;
+  min-width: 44px;
+  min-height: 44px;
+  padding: 6px 2px;
+  border-bottom: 1px solid rgb(247 222 158 / 62%);
+  color: #f7de9e;
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 1.5;
+  text-decoration: none;
+}
+
+html[data-family="dream"] main.dream-page.dream-page .dream-chrono-bridge-foot {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px 20px;
+  margin-top: 16px;
+  padding-top: 14px;
+  border-top: 1px solid rgb(228 192 122 / 26%);
+}
+
+html[data-family="dream"] main.dream-page.dream-page .dream-chrono-bridge-primary {
+  display: inline-flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 18px;
+  min-height: 48px;
+  padding: 10px 20px;
+  border: 1px solid rgb(240 206 138 / 72%);
+  border-left: 3px solid var(--cb-accent);
+  border-radius: 2px;
+  background:
+    linear-gradient(#f8e0a4 0 0) 100% 0 / 12px 1.5px no-repeat,
+    linear-gradient(#f8e0a4 0 0) 100% 0 / 1.5px 12px no-repeat,
+    linear-gradient(135deg, #2b1633 0%, #160c1f 100%);
+  box-shadow:
+    inset 0 1px 0 rgb(255 244 210 / 24%),
+    0 10px 22px rgb(0 0 0 / 48%);
+  color: #fff8eb;
+  font-size: 15px;
+  font-weight: 600;
+  line-height: 1.5;
+  text-decoration: none;
+}
+
+html[data-family="dream"] main.dream-page.dream-page .dream-chrono-bridge-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 14px;
+}
+
+html[data-family="dream"] main.dream-page.dream-page .dream-chrono-bridge-links a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  padding: 6px 14px;
+  border: 1px solid rgb(228 192 122 / 44%);
+  border-radius: 999px;
+  background: #170e22;
+  color: #f6ecda;
+  font-size: 13px;
+  font-weight: 600;
+  text-decoration: none;
+}
+
+html[data-family="dream"] main.dream-page.dream-page .dream-chrono-bridge-status {
+  flex-basis: 100%;
+  margin: 0;
+  color: #ebe0f2;
+  font-size: 12px;
+  line-height: 1.7;
+  letter-spacing: 0.04em;
+}
+
+html[data-family="dream"]
+  main.dream-page.dream-page
+  .dream-chrono-bridge
+  :is(a, button):focus-visible {
+  outline: 3px solid #ffedbe;
+  outline-offset: 3px;
+  z-index: 1;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  html[data-family="dream"] main.dream-page.dream-page .dream-chrono-bridge-nodes button:hover,
+  html[data-family="dream"] main.dream-page.dream-page .dream-chrono-bridge-axes button:hover,
+  html[data-family="dream"] main.dream-page.dream-page .dream-chrono-bridge-primary:hover,
+  html[data-family="dream"] main.dream-page.dream-page .dream-chrono-bridge-links a:hover {
+    border-color: #fff0c2;
+  }
+
+  html[data-family="dream"] main.dream-page.dream-page .dream-chrono-lane a:hover {
+    color: #ffffff;
+    border-bottom-color: #fff0c2;
+  }
+}
+
+/* Portrait Tablet (701px - 1000px): 3x2 node grid + single-column lanes */
+@media (max-width: 1000px) {
+  html[data-family="dream"] main.dream-page.dream-page .dream-chrono-bridge-nodes {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+
+  html[data-family="dream"] main.dream-page.dream-page .dream-chrono-bridge-lanes {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+/* <= 700px: Horizontal snap rail (vertical pan preserved) + single-column lanes */
+@media (max-width: 700px) {
+  html[data-family="dream"] main.dream-page.dream-page .dream-chrono-bridge {
+    padding: 16px 14px 18px;
+    margin-block: 18px 24px;
+  }
+
+  html[data-family="dream"] main.dream-page.dream-page .dream-chrono-bridge-nodes {
+    grid-auto-flow: column;
+    grid-template-columns: none;
+    grid-auto-columns: minmax(138px, 46%);
+    overflow-x: auto;
+    overflow-y: hidden;
+    scroll-snap-type: x mandatory;
+    overscroll-behavior-x: contain;
+    touch-action: pan-y;
+    padding-bottom: 6px;
+  }
+
+  html[data-family="dream"] main.dream-page.dream-page .dream-chrono-bridge-nodes button {
+    scroll-snap-align: start;
+    min-height: 60px;
+    padding: 10px;
+  }
+
+  html[data-family="dream"] main.dream-page.dream-page .dream-chrono-bridge-lanes {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  html[data-family="dream"] main.dream-page.dream-page .dream-chrono-bridge-motto {
+    margin-left: 0;
+    flex-basis: 100%;
+  }
+
+  html[data-family="dream"] main.dream-page.dream-page .dream-chrono-bridge-primary {
+    width: 100%;
+  }
+}
+
+/* <= 360px: 2x2 axis filter grid & narrow-phone spacing (>= 12px floor kept) */
+@media (max-width: 360px) {
+  html[data-family="dream"] main.dream-page.dream-page .dream-chrono-bridge {
+    padding: 14px 12px 16px;
+  }
+
+  html[data-family="dream"] main.dream-page.dream-page .dream-chrono-bridge-axes {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    width: 100%;
+  }
+
+  html[data-family="dream"] main.dream-page.dream-page .dream-chrono-bridge-axes button {
+    padding-inline: 8px;
+    font-size: 12px;
+  }
+
+  html[data-family="dream"] main.dream-page.dream-page .dream-chrono-bridge-nodes {
+    grid-auto-columns: minmax(128px, 58%);
+  }
+
+  html[data-family="dream"] main.dream-page.dream-page .dream-chrono-lane {
+    padding: 14px 12px;
+  }
+
+  html[data-family="dream"] main.dream-page.dream-page .dream-chrono-bridge-primary {
+    padding: 10px 14px;
+    font-size: 14px;
+    gap: 10px;
+  }
+}
+
+/* Short Landscape Phone */
+@media (max-height: 520px) and (orientation: landscape) {
+  html[data-family="dream"] main.dream-page.dream-page .dream-chrono-bridge {
+    scroll-margin-top: max(124px, calc(112px + env(safe-area-inset-top)));
+    padding: 14px 16px;
+  }
+}
+
+/* Finite transitions gated strictly on motion-allowed & non-economy/saver/static */
+@media (prefers-reduced-motion: no-preference) {
+  html[data-family="dream"]:not([data-world-effects="economy"]):not([data-world-effects="saver"]):not(
+      [data-world-effects="static"]
+    ):not([data-motion-enabled="false"])
+    main.dream-page.dream-page
+    .dream-chrono-bridge {
+    & .dream-chrono-bridge-track > i {
+      transition: transform 420ms cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    & .dream-chrono-bridge-nodes button,
+    & .dream-chrono-bridge-axes button,
+    & .dream-chrono-bridge-primary,
+    & .dream-chrono-bridge-links a {
+      transition:
+        translate 220ms cubic-bezier(0.22, 1, 0.36, 1),
+        scale 220ms cubic-bezier(0.22, 1, 0.36, 1),
+        border-color 180ms ease;
+    }
+
+    & .dream-chrono-bridge-nodes button:active,
+    & .dream-chrono-bridge-axes button:active,
+    & .dream-chrono-bridge-primary:active {
+      scale: 0.97;
+      transition: scale 80ms ease-out;
+    }
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html[data-family="dream"] main.dream-page.dream-page .dream-chrono-bridge,
+  html[data-family="dream"] main.dream-page.dream-page .dream-chrono-bridge * {
+    transition: none;
+    animation: none;
+  }
+}
+
+html[data-family="dream"]:is(
+    [data-world-effects="economy"],
+    [data-world-effects="saver"],
+    [data-world-effects="static"],
+    [data-motion-enabled="false"]
+  )
+  main.dream-page.dream-page
+  .dream-chrono-bridge
+  * {
+  transition: none;
+  animation: none;
+}
+
+@media (forced-colors: active) {
+  html[data-family="dream"] main.dream-page.dream-page .dream-chrono-bridge,
+  html[data-family="dream"] main.dream-page.dream-page .dream-chrono-bridge-banner,
+  html[data-family="dream"] main.dream-page.dream-page .dream-chrono-lane,
+  html[data-family="dream"] main.dream-page.dream-page .dream-chrono-bridge-nodes button,
+  html[data-family="dream"] main.dream-page.dream-page .dream-chrono-bridge-axes button,
+  html[data-family="dream"] main.dream-page.dream-page .dream-chrono-bridge-primary,
+  html[data-family="dream"] main.dream-page.dream-page .dream-chrono-bridge-links a {
+    background: Canvas;
+    color: CanvasText;
+    border-color: CanvasText;
+    outline-color: CanvasText;
+    box-shadow: none;
+  }
+
+  html[data-family="dream"] main.dream-page.dream-page .dream-chrono-bridge-track {
+    background: CanvasText;
+  }
+
+  html[data-family="dream"] main.dream-page.dream-page .dream-chrono-bridge-track > i {
+    background: Highlight;
+  }
+
+  html[data-family="dream"] main.dream-page.dream-page .dream-chrono-node-mark {
+    background: Highlight;
+    color: HighlightText;
+    border-color: Highlight;
+  }
+
+  html[data-family="dream"] main.dream-page.dream-page .dream-chrono-lane :is(h4, p, small, span),
+  html[data-family="dream"]
+    main.dream-page.dream-page
+    .dream-chrono-bridge-nodes
+    button
+    :is(span, strong) {
+    color: CanvasText;
+  }
+
+  html[data-family="dream"]
+    main.dream-page.dream-page
+    :is(.dream-chrono-lane a, .dream-chrono-bridge-primary, .dream-chrono-bridge-links a) {
+    color: LinkText;
+    border-color: LinkText;
+  }
+
+  html[data-family="dream"]
+    main.dream-page.dream-page
+    .dream-chrono-bridge-nodes
+    button[aria-selected="true"],
+  html[data-family="dream"]
+    main.dream-page.dream-page
+    .dream-chrono-bridge-axes
+    button[aria-pressed="true"] {
+    outline: 3px solid Highlight;
+    outline-offset: -4px;
+  }
+
+  html[data-family="dream"]
+    main.dream-page.dream-page
+    .dream-chrono-bridge
+    :is(a, button):focus-visible {
+    outline: 3px solid Highlight;
   }
 }

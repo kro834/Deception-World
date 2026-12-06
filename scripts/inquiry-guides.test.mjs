@@ -11,6 +11,8 @@ import {
 
 const sources = new Map([
   ["/world", "src/components/world/world-home.tsx"],
+  ["/dream-chapter", "src/components/dream-chapter/dream-chapter.tsx"],
+  ["/world/ep/05", "src/components/world/episode-pages-data.ts"],
   ["/managers/zeus", "src/components/world/manager-stub.tsx"],
   ["/managers/rex-loi", "src/components/world/manager-stub.tsx"],
   ["/riders/saga", "src/components/world/rider-page.tsx"],
@@ -23,7 +25,7 @@ function readSource(relativePath) {
 }
 
 test("only known scalar guide IDs activate inquiry context", () => {
-  for (const id of ["keepers", "forms"]) {
+  for (const id of ["keepers", "forms", "chronology"]) {
     assert.equal(getInquiryGuide(id)?.id, id);
     assert.deepEqual(validateInquirySearch({ guide: id }), { guide: id });
   }

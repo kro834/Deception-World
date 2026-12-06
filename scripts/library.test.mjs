@@ -19,7 +19,11 @@ test("library metadata links to published routes and existing dream chapters", (
     "utf8",
   );
   for (const entry of LIBRARY_ENTRIES) {
-    const route = entry.path.startsWith("/riders/") ? "riders/$id" : entry.path.slice(1);
+    const route = entry.path.startsWith("/riders/")
+      ? "riders/$id"
+      : entry.path.startsWith("/world/ep/")
+        ? "world_.ep.$no"
+        : entry.path.slice(1);
     assert.ok(existsSync(new URL(`../src/routes/${route}.tsx`, import.meta.url)), entry.path);
     if (entry.kind === "chapter")
       assert.ok(source.includes(`title: "${entry.title.split(" ／ ")[1]}"`));

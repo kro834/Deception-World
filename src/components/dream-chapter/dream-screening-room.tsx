@@ -1,4 +1,11 @@
-import { useCallback, useEffect, useRef, useState, type KeyboardEvent } from "react";
+import {
+  useCallback,
+  useEffect,
+  useRef,
+  useState,
+  type KeyboardEvent,
+  type TouchEvent,
+} from "react";
 import { useRouter } from "@tanstack/react-router";
 import { DREAM_POSTERS } from "./dream-chapter-data";
 import { createReadyPosterLoader } from "@/lib/ready-poster-loader";
@@ -35,6 +42,12 @@ export function DreamScreeningRoom({ initialIndex, trigger, onClose }: DreamScre
   const pendingIndexRef = useRef<number | null>(null);
   const onCloseRef = useRef(onClose);
   const closingRef = useRef(false);
+  const swipeRef = useRef<{
+    id: number;
+    startX: number;
+    startY: number;
+    blocked: boolean;
+  } | null>(null);
   onCloseRef.current = onClose;
 
   if (!selectionRef.current) {
@@ -71,6 +84,52 @@ export function DreamScreeningRoom({ initialIndex, trigger, onClose }: DreamScre
     void selectionRef.current?.select(next);
   }, []);
   const step = (delta: number) => select((pendingIndexRef.current ?? currentIndexRef.current) + delta);
+
+  const handleTouchStart = (event: TouchEvent<HTMLDivElement>) => {
+    if (zoomed || event.touches.length !== 1) {
+      swipeRef.current = null;
+      return;
+    }
+    const touch = event.touches[0];
+    swipeRef.current = {
+      id: touch.identifier,
+      startX: touch.clientX,
+      startY: touch.clientY,
+      blocked: false,
+    };
+  };
+
+  const handleTouchMove = (event: TouchEvent<HTMLDivElement>) => {
+    const state = swipeRef.current;
+    if (!state || zoomed || event.touches.length !== 1) {
+      swipeRef.current = null;
+      return;
+    }
+    const touch = event.touches[0];
+    if (touch.identifier !== state.id) return;
+    const dx = touch.clientX - state.startX;
+    const dy = touch.clientY - state.startY;
+    if (Math.abs(dy) > 28 && Math.abs(dy) > Math.abs(dx)) {
+      state.blocked = true;
+    }
+  };
+
+  const handleTouchEnd = (event: TouchEvent<HTMLDivElement>) => {
+    const state = swipeRef.current;
+    swipeRef.current = null;
+    if (!state || state.blocked || zoomed) return;
+    const touch = Array.from(event.changedTouches).find((item) => item.identifier === state.id);
+    if (!touch) return;
+    const dx = touch.clientX - state.startX;
+    const dy = touch.clientY - state.startY;
+    if (Math.abs(dx) >= 44 && Math.abs(dx) > Math.abs(dy) * 1.25) {
+      step(dx < 0 ? 1 : -1);
+    }
+  };
+
+  const handleTouchCancel = () => {
+    swipeRef.current = null;
+  };
 
   useEffect(() => {
     const dialog = dialogRef.current;
@@ -249,11 +308,12 @@ export function DreamScreeningRoom({ initialIndex, trigger, onClose }: DreamScre
           </button>
         </header>
 
-        <div className="dream-screening-stage">
+        <div className="dream-screening-stage" data-zoomed={zoomed ? "true" : undefined}>
           <button
             type="button"
             className="dream-screening-arrow"
             aria-label="前のポスター"
+            disabled={zoomed}
             onClick={() => step(-1)}
           >
             <span aria-hidden="true">←</span>
@@ -267,6 +327,10 @@ export function DreamScreeningRoom({ initialIndex, trigger, onClose }: DreamScre
             aria-description={
               zoomed ? "矢印キーやスクロールで画像を移動し、Zキーで全体表示に戻ります。" : undefined
             }
+            onTouchStart={handleTouchStart}
+            onTouchMove={handleTouchMove}
+            onTouchEnd={handleTouchEnd}
+            onTouchCancel={handleTouchCancel}
           >
             {imageReady ? (
               <img
@@ -289,6 +353,7 @@ export function DreamScreeningRoom({ initialIndex, trigger, onClose }: DreamScre
             type="button"
             className="dream-screening-arrow"
             aria-label="次のポスター"
+            disabled={zoomed}
             onClick={() => step(1)}
           >
             <span aria-hidden="true">→</span>

@@ -63,6 +63,10 @@ html[data-family="utility"] body
     .wm-search,
     .wm-search-clear,
     .wm-filters > button,
+    .wm-chrono-presets > button,
+    .wm-timeline-nav > a,
+    .wm-timeline-era-links > a,
+    .wm-timeline-front-links > a,
     .wm-view-controls,
     .wm-view-controls > button,
     .wm-source,
@@ -94,6 +98,7 @@ html[data-family="utility"] body
     .wm-tools,
     .wm-workspace,
     .wm-index,
+    .wm-timeline-era,
     .lab-selectors,
     .lab-stage,
     .lab-controls,
@@ -111,6 +116,8 @@ html[data-family="utility"] body
 html[data-family="utility"] body
   :is(
     .wm-search-shell,
+    .wm-display-mode,
+    .wm-chrono-presets,
     .lab-form-name,
     .lab-zoom,
     .lab-chips,
@@ -376,6 +383,11 @@ html[data-family="utility"] body .export-page-sigil:not(#ring-x#ring-x) > i {
       .wm-lab-link,
       .wm-search-clear,
       .wm-filters > button,
+      .wm-chrono-presets > button,
+      .wm-timeline-nav > a,
+      .wm-timeline-era-links > a,
+      .wm-timeline-front-links > a,
+      .wm-timeline-node,
       .wm-view-controls > button,
       .wm-source,
       .wm-detail li > a,
@@ -401,6 +413,11 @@ html[data-family="utility"] body .export-page-sigil:not(#ring-x#ring-x) > i {
       .wm-lab-link,
       .wm-search-clear,
       .wm-filters > button,
+      .wm-chrono-presets > button,
+      .wm-timeline-nav > a,
+      .wm-timeline-era-links > a,
+      .wm-timeline-front-links > a,
+      .wm-timeline-node,
       .wm-view-controls > button,
       .wm-source,
       .wm-detail li > a,
@@ -414,10 +431,10 @@ html[data-family="utility"] body .export-page-sigil:not(#ring-x#ring-x) > i {
     translate: 0 1px;
   }
 
-  /* The map's detail panel unfolds for each newly chosen node. */
+  /* The map's detail panel and timeline eras unfold on bounce springs. */
   html[data-family="utility"]:not([data-world-effects="economy"])
     body
-    :is(.wm-detail-head, .wm-detail-actions) {
+    :is(.wm-detail-head, .wm-detail-actions, .wm-timeline-head) {
     animation: ring-archive-unfold var(--ring-dur-bounce) var(--ring-spring-bounce) backwards;
   }
 
@@ -453,6 +470,10 @@ html[data-family="utility"] body .export-page-sigil:not(#ring-x#ring-x) > i {
       .wm-back,
       .wm-lab-link,
       .wm-filters > button:not([aria-pressed="true"]),
+      .wm-chrono-presets > button:not([aria-pressed="true"]),
+      .wm-timeline-nav > a,
+      .wm-timeline-era-links > a,
+      .wm-timeline-front-links > a,
       .wm-view-controls > button:not(:disabled),
       .wm-source,
       .wm-detail li > a,

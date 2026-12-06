@@ -9,6 +9,7 @@ import {
 import { selectDreamQuoteRange } from "./dream-quote-range";
 import { DREAM_CASES, DREAM_CHARACTERS } from "./dream-chapter-data";
 
+export type DreamTurnDirection = "next" | "prev";
 export type DreamPersonTarget = { id: string; paragraphId: string; start?: number; end?: number };
 export type DreamRoomPosition = {
   chapter: string;
@@ -258,6 +259,7 @@ export function DreamReadingRoom({ trigger, onClose, personTarget, resume }: Pro
   const [chapter, setChapter] = useState(
     firstPosition.current?.chapter ?? initial.bookmark?.caseNo ?? "0",
   );
+  const [turnDirection, setTurnDirection] = useState<DreamTurnDirection | null>(null);
   const [paragraph, setParagraph] = useState(
     firstPosition.current?.paragraph ?? initial.bookmark?.paragraph ?? 1,
   );
@@ -316,6 +318,7 @@ export function DreamReadingRoom({ trigger, onClose, personTarget, resume }: Pro
     )
       return;
     firstLanding.current = 1;
+    setTurnDirection(null);
     setChapter("0");
     setReferenceOpen(true);
   }, [personTarget]);
@@ -376,6 +379,23 @@ export function DreamReadingRoom({ trigger, onClose, personTarget, resume }: Pro
       else html.dataset.dreamDialogOpen = previousFlag;
       if (closing.current && !historyDismissed) restoreReadingOrigin(trigger, origin);
     };
+    const dismissForAnchor = () => {
+      historyDismissed = true;
+      close();
+      release();
+    };
+    const onAnchorClick = (event: MouseEvent) => {
+      if (event.defaultPrevented || event.button !== 0) return;
+      if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+      const link =
+        event.target instanceof Element
+          ? event.target.closest<HTMLAnchorElement>('a[href^="#"]')
+          : null;
+      if (!link || link.getAttribute("href") === "#") return;
+      dismissForAnchor();
+    };
+    modal.addEventListener("click", onAnchorClick);
+    window.addEventListener("hashchange", dismissForAnchor);
     const stopHistory = router.history.subscribe(({ action }) => {
       if (!["BACK", "FORWARD", "GO"].includes(action.type)) return;
       historyDismissed = true;
@@ -385,6 +405,8 @@ export function DreamReadingRoom({ trigger, onClose, personTarget, resume }: Pro
     return () => {
       stopHistory();
       release();
+      modal.removeEventListener("click", onAnchorClick);
+      window.removeEventListener("hashchange", dismissForAnchor);
       if (window.location.pathname === origin?.pathname) {
         if (!historyDismissed && trigger?.isConnected) trigger.focus({ preventScroll: true });
       }
@@ -435,6 +457,12 @@ export function DreamReadingRoom({ trigger, onClose, personTarget, resume }: Pro
   const select = (no: string) => {
     setReferenceOpen(false);
     setStatus("");
+    if (no === chapter) return;
+    const fromIndex = DREAM_CASES.findIndex((item) => item.no === chapter);
+    const toIndex = DREAM_CASES.findIndex((item) => item.no === no);
+    if (fromIndex >= 0 && toIndex >= 0) {
+      setTurnDirection(toIndex > fromIndex ? "next" : "prev");
+    }
     setChapter(no);
   };
   const turnPage = (no: string) => {
@@ -476,6 +504,7 @@ export function DreamReadingRoom({ trigger, onClose, personTarget, resume }: Pro
       data-paper={paper}
       data-size={size}
       data-spacing={spacing}
+      data-turn-direction={turnDirection ?? undefined}
       aria-label="ドリームチャプター 読書室"
       onKeyDown={(event) => {
         if (event.key !== "Tab" || event.ctrlKey || event.metaKey) return;
@@ -598,7 +627,7 @@ export function DreamReadingRoom({ trigger, onClose, personTarget, resume }: Pro
               </div>
             </details>
             <p className="dream-reading-disclaimer">
-              展開・ネタバレを含みます。CASE 5は公開中の範囲までを収録。
+              展開・ネタバレを含みます。CASE 0〜CASE 5「Take back the SAKU.」を収録。
             </p>
           </aside>
           <div
@@ -608,7 +637,11 @@ export function DreamReadingRoom({ trigger, onClose, personTarget, resume }: Pro
             role="region"
             aria-label={`CASE ${chapter}「${episode.title}」の本文`}
           >
-            <article className="dream-reading-paper" key={chapter}>
+            <article
+              className="dream-reading-paper"
+              key={chapter}
+              data-turn-direction={turnDirection ?? undefined}
+            >
               <header>
                 <p lang="en">CASE 0{chapter}</p>
                 <h3 ref={chapterHeading} tabIndex={-1}>
@@ -622,6 +655,9 @@ export function DreamReadingRoom({ trigger, onClose, personTarget, resume }: Pro
                     key={text}
                     tabIndex={-1}
                     data-room-paragraph={i + 1}
+                    data-dream-reading-paragraph
+                    data-case-no={chapter}
+                    data-paragraph-no={i + 1}
                     data-bookmarked={
                       bookmark?.caseNo === chapter && bookmark?.paragraph === i + 1
                         ? "true"

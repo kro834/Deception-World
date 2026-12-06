@@ -302,7 +302,7 @@ test("inquiry choices expose their disclosure state and a focusable guide destin
   const choices = nodes(tree, (node) => node.type === "button");
   assert.deepEqual(
     Array.from(choices, (node) => node.props["aria-expanded"]),
-    [true, false],
+    [true, false, false],
   );
   const jump = nodes(tree, (node) => node.type === "a")[0];
   const heading = nodes(tree, (node) => node.props?.id === jump.props.href.slice(1))[0];

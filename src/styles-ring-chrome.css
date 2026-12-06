@@ -3553,3 +3553,72 @@ html:not([data-world-effects="economy"]) .ring-frame-card,
     rotate: 90deg;
   }
 }
+
+/* ---- Chronology & Latest Sub-Dock in STORIES (2026-12-06) ---- */
+#site-side-panel#site-side-panel#site-side-panel#site-side-panel[data-orbit-menu]
+  > [data-atlas-group="stories"]
+  > .command-atlas-chrono-dock {
+  display: grid;
+  gap: 8px;
+  margin-top: 12px;
+  padding: 12px;
+  border-radius: 18px;
+  border: 1px solid rgb(198 214 228 / 0.2);
+  background: linear-gradient(150deg, rgb(20 28 38 / 0.84), rgb(10 15 22 / 0.92));
+  translate: var(--orbit-hug, 0px) 0;
+}
+
+.command-atlas-chrono-heading {
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  color: #edcf99;
+}
+
+.command-atlas-chrono-step {
+  display: grid;
+  gap: 2px;
+  min-height: 44px;
+  padding: 9px 12px;
+  border-radius: 12px;
+  border: 1px solid rgb(214 228 240 / 0.14);
+  background: rgb(255 255 255 / 0.03);
+  color: #f4f7fa;
+  text-decoration: none;
+}
+
+.command-atlas-chrono-step[data-chrono-tone="dream"] {
+  box-shadow: inset 3px 0 0 rgb(190 183 247 / 0.85);
+}
+
+.command-atlas-chrono-step[data-chrono-tone="azato"] {
+  box-shadow: inset 3px 0 0 rgb(237 207 153 / 0.85);
+}
+
+.command-atlas-chrono-step[data-chrono-tone="arrival"] {
+  box-shadow: inset 3px 0 0 rgb(116 217 236 / 0.85);
+}
+
+.command-atlas-chrono-step > small {
+  font-size: 12px;
+  line-height: 1.4;
+  color: rgb(206 220 232 / 0.82);
+}
+
+.command-atlas-chrono-step > strong {
+  font-size: 13px;
+  line-height: 1.45;
+  color: #ffffff;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .command-atlas-chrono-step:hover {
+    border-color: rgb(226 240 252 / 0.34);
+    background: rgb(255 255 255 / 0.07);
+  }
+}
+
+.command-atlas-chrono-step:focus-visible {
+  outline: 2px solid #7ae8ff;
+  outline-offset: 2px;
+}

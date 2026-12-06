@@ -2706,3 +2706,555 @@ html[data-world-effects="economy"]
     filter: none;
   }
 }
+
+/* ================================================================
+   Canonical Timeline View (?view=timeline), Chrono Presets &
+   Episode Direct Links (2026-12-06):
+   Appended strictly below line 2505 with zero @container rules so
+   world-map-narrow.test.mjs's first-@container check stays intact.
+   ================================================================ */
+
+.wm-page .wm-detail li[data-link="bridge"] {
+  --wm-link: #ffd48a;
+}
+
+.wm-source.is-episode {
+  border-color: rgb(230 207 164 / 72%);
+  color: #fff9ee;
+  background:
+    linear-gradient(90deg, transparent 14%, rgb(255 255 255 / 52%) 50%, transparent 86%) 0 0 / 100%
+      1px no-repeat,
+    radial-gradient(ellipse 68% 60% at 10% 0%, rgb(230 207 164 / 34%), transparent 68%),
+    linear-gradient(110deg, rgb(230 207 164 / 28%), rgb(122 232 255 / 14%) 64%, rgb(16 20 32 / 96%));
+  box-shadow:
+    inset 3px 0 0 var(--wm-kind-chapter),
+    inset 0 1px 0 rgb(255 255 255 / 48%),
+    0 12px 26px -10px rgb(0 0 0 / 82%),
+    0 0 24px -6px rgb(230 207 164 / 42%);
+}
+
+.wm-source.is-episode b {
+  color: var(--wm-kind-chapter);
+}
+
+.wm-chrono-presets {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  width: 100%;
+  min-width: 0;
+  padding-top: 10px;
+  border-top: 1px solid rgb(159 193 194 / 22%);
+}
+
+.wm-chrono-presets > button {
+  --preset-tone: #7ae8ff;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 44px;
+  min-width: 0;
+  padding: 6px 12px;
+  border: 1px solid color-mix(in srgb, var(--preset-tone) 34%, transparent);
+  border-radius: 999px;
+  background: rgb(6 15 26 / 84%);
+  color: #dff4fc;
+  font-size: 12px;
+  font-weight: 600;
+  text-align: left;
+}
+
+.wm-chrono-presets > button[data-accent="myth"] { --preset-tone: #e6cfa4; }
+.wm-chrono-presets > button[data-accent="war"] { --preset-tone: #f0c488; }
+.wm-chrono-presets > button[data-accent="dream"] { --preset-tone: #c6b2ff; }
+.wm-chrono-presets > button[data-accent="interlude"] { --preset-tone: #8ec5ff; }
+.wm-chrono-presets > button[data-accent="main"] { --preset-tone: #7ae8ff; }
+.wm-chrono-presets > button[data-accent="arrival"] { --preset-tone: #ff8ca8; }
+
+.wm-chrono-presets > button > small {
+  flex: none;
+  font: 700 12px/1 "Oxanium", monospace;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 0.08em;
+  color: var(--preset-tone);
+}
+
+.wm-chrono-presets > button > span {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.wm-chrono-presets > button[aria-pressed="true"] {
+  border-color: var(--preset-tone);
+  background:
+    radial-gradient(ellipse 80% 120% at 0% 50%, color-mix(in srgb, var(--preset-tone) 26%, transparent), transparent 74%),
+    rgb(18 40 56 / 94%);
+  color: #ffffff;
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 26%);
+}
+
+.wm-workspace[data-view="timeline"] {
+  align-items: start;
+}
+
+.wm-workspace[data-view="timeline"] > .wm-timeline {
+  min-inline-size: 0;
+  max-block-size: min(680px, 75svh);
+  padding: clamp(16px, 2vw, 26px);
+  overflow-y: auto;
+  overflow-x: clip;
+  scroll-padding-block: 14px;
+}
+
+.wm-workspace[data-view="timeline"] > .wm-detail {
+  position: sticky;
+  inset-block-start: 16px;
+  max-block-size: calc(100svh - 32px);
+}
+
+.wm-timeline-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 8px 14px;
+  padding-bottom: 12px;
+  border-bottom: 1px solid rgb(215 186 136 / 38%);
+}
+
+.wm-timeline-head h2 {
+  margin: 4px 0 0;
+  font-size: clamp(19px, 1.7vw, 24px);
+  font-weight: 700;
+  letter-spacing: 0.05em;
+  color: #f6fdff;
+}
+
+.wm-timeline-status {
+  font-family: "Oxanium", monospace;
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+  color: var(--wm-muted);
+}
+
+.wm-timeline-selected-jump {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  margin-inline-start: auto;
+  font-size: 12px;
+  color: var(--wm-accent);
+}
+
+.wm-timeline-nav {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: 14px 0 18px;
+}
+
+.wm-timeline-nav > a {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 44px;
+  min-width: 0;
+  padding: 6px 12px;
+  border: 1px solid rgb(122 232 255 / 30%);
+  border-radius: 999px;
+  background: rgb(7 17 29 / 88%);
+  font-size: 12px;
+  color: #dff4fc;
+}
+
+.wm-timeline-nav > a > small {
+  font-family: "Oxanium", monospace;
+  font-size: 12px;
+  letter-spacing: 0.08em;
+  color: var(--wm-gold);
+}
+
+.wm-timeline-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 18px;
+}
+
+.wm-timeline-era {
+  --era-tone: #7ae8ff;
+  position: relative;
+  min-width: 0;
+  padding: clamp(14px, 1.8vw, 22px);
+  border: 1px solid color-mix(in srgb, var(--era-tone) 34%, transparent);
+  border-inline-start: 3px solid var(--era-tone);
+  border-radius: 20px;
+  background:
+    radial-gradient(ellipse 68% 80% at 0% 0%, color-mix(in srgb, var(--era-tone) 14%, transparent), transparent 70%),
+    linear-gradient(165deg, rgb(12 25 40 / 92%), rgb(5 11 20 / 96%));
+  box-shadow:
+    inset 0 1px 0 rgb(240 252 255 / 16%),
+    0 18px 38px -20px rgb(0 0 0 / 88%);
+}
+
+.wm-timeline-era[data-accent="myth"] { --era-tone: #e6cfa4; }
+.wm-timeline-era[data-accent="war"] { --era-tone: #f0c488; }
+.wm-timeline-era[data-accent="dream"] { --era-tone: #c6b2ff; }
+.wm-timeline-era[data-accent="interlude"] { --era-tone: #8ec5ff; }
+.wm-timeline-era[data-accent="main"] { --era-tone: #7ae8ff; }
+.wm-timeline-era[data-accent="arrival"] { --era-tone: #ff8ca8; }
+.wm-timeline-era[data-accent="continuation"] { --era-tone: #6fe3c8; }
+
+.wm-timeline-era[data-active="true"] {
+  box-shadow:
+    inset 0 0 0 1px color-mix(in srgb, var(--era-tone) 64%, transparent),
+    0 18px 40px -16px rgb(0 0 0 / 90%),
+    0 0 26px -8px color-mix(in srgb, var(--era-tone) 44%, transparent);
+}
+
+.wm-timeline-era-meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 10px;
+  margin-bottom: 8px;
+}
+
+.wm-timeline-order {
+  padding: 2px 9px;
+  border-radius: 999px;
+  border: 1px solid color-mix(in srgb, var(--era-tone) 52%, transparent);
+  background: color-mix(in srgb, var(--era-tone) 16%, rgb(4 10 18 / 90%));
+  font: 700 12px/1.4 "Oxanium", monospace;
+  letter-spacing: 0.1em;
+  color: #ffffff;
+}
+
+.wm-timeline-period {
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  color: var(--era-tone);
+}
+
+.wm-timeline-kicker {
+  font: 500 12px/1.4 "Oxanium", monospace;
+  letter-spacing: 0.08em;
+  color: var(--wm-muted);
+  overflow-wrap: anywhere;
+}
+
+.wm-timeline-era > h3 {
+  margin: 0 0 8px;
+  font-size: clamp(17px, 1.45vw, 20px);
+  line-height: 1.45;
+  color: #f7fcff;
+  overflow-wrap: anywhere;
+}
+
+.wm-timeline-summary {
+  margin: 0;
+  font-size: 13px;
+  line-height: 1.85;
+  color: #d2e3ec;
+  overflow-wrap: anywhere;
+}
+
+.wm-timeline-era-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 12px;
+}
+
+.wm-timeline-era-links > a {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  max-width: 100%;
+  padding: 8px 14px;
+  border: 1px solid color-mix(in srgb, var(--era-tone) 48%, transparent);
+  border-radius: 999px;
+  background: rgb(6 15 26 / 86%);
+  font-size: 12px;
+  font-weight: 600;
+  color: #effaff;
+}
+
+.wm-timeline-era-links > a.is-episode-direct {
+  border-color: rgb(230 207 164 / 62%);
+  background: rgb(28 24 18 / 86%);
+  color: #fff6e3;
+}
+
+.wm-timeline-era-links > a > span {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.wm-timeline-nodes {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 13.5rem), 1fr));
+  gap: 8px;
+  margin-top: 14px;
+}
+
+.wm-timeline-nodes.is-compact {
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 11.5rem), 1fr));
+  margin-top: 10px;
+}
+
+.wm-timeline-node {
+  display: grid;
+  grid-template-columns: 34px minmax(0, 1fr);
+  grid-template-areas: "sigil kind" "sigil name";
+  column-gap: 10px;
+  align-items: center;
+  min-height: 50px;
+  min-width: 0;
+  padding: 7px 10px;
+  border: 1px solid rgb(160 222 240 / 16%);
+  border-radius: 12px;
+  background: rgb(255 255 255 / 3%);
+  text-align: left;
+}
+
+.wm-timeline-node > .wm-index-sigil {
+  grid-area: sigil;
+  width: 34px;
+  height: 34px;
+}
+
+.wm-timeline-node > small {
+  grid-area: kind;
+  font-size: 12px;
+  color: var(--wm-muted);
+}
+
+.wm-timeline-node > span {
+  grid-area: name;
+  min-width: 0;
+  font-size: 13px;
+  line-height: 1.45;
+  color: var(--wm-ink);
+  overflow-wrap: anywhere;
+}
+
+.wm-timeline-node[aria-pressed="true"] {
+  border-color: rgb(240 207 134 / 72%);
+  background:
+    radial-gradient(ellipse 80% 120% at 0% 50%, rgb(240 207 134 / 22%), transparent 72%),
+    rgb(18 42 58 / 94%);
+}
+
+.wm-timeline-fronts {
+  display: grid;
+  gap: 10px;
+  margin-top: 16px;
+  padding-top: 14px;
+  border-top: 1px solid rgb(159 193 194 / 20%);
+}
+
+.wm-timeline-front {
+  min-width: 0;
+  padding: 12px;
+  border: 1px solid rgb(159 193 194 / 22%);
+  border-radius: 14px;
+  background: rgb(4 10 18 / 76%);
+}
+
+.wm-timeline-front-head {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 8px;
+}
+
+.wm-timeline-front-head h4 {
+  margin: 0;
+  font-size: 14px;
+  line-height: 1.45;
+  color: #f3fbff;
+  overflow-wrap: anywhere;
+}
+
+.wm-timeline-front-stage {
+  margin: 2px 0 0;
+  font-size: 12px;
+  color: var(--wm-muted);
+  overflow-wrap: anywhere;
+}
+
+.wm-timeline-front-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.wm-timeline-front-links > a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  padding: 6px 11px;
+  border: 1px solid rgb(158 192 214 / 32%);
+  border-radius: 999px;
+  background: rgb(8 19 32 / 88%);
+  font-size: 12px;
+  white-space: nowrap;
+  color: #d6eef8;
+}
+
+.wm-timeline-front-links > a.is-episode-direct {
+  border-color: rgb(230 207 164 / 52%);
+  background: rgb(28 24 18 / 86%);
+  color: #fff6e3;
+}
+
+.wm-timeline-front-body {
+  margin: 8px 0 0;
+  font-size: 13px;
+  line-height: 1.75;
+  color: #c8dbe6;
+  overflow-wrap: anywhere;
+}
+
+.wm-timeline-empty {
+  margin: 18px 0 0;
+  font-size: 13px;
+  color: var(--wm-muted);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .wm-source.is-episode:hover {
+    border-color: var(--wm-kind-chapter);
+    background:
+      radial-gradient(ellipse 68% 60% at 10% 0%, rgb(230 207 164 / 32%), transparent 68%),
+      linear-gradient(110deg, rgb(230 207 164 / 30%), rgb(122 232 255 / 12%) 66%, rgb(22 24 38 / 94%));
+    box-shadow:
+      inset 3px 0 0 var(--wm-kind-chapter),
+      inset 0 1px 0 rgb(255 255 255 / 48%),
+      0 10px 24px -10px rgb(0 0 0 / 72%),
+      0 0 24px -4px rgb(230 207 164 / 48%);
+    color: #ffffff;
+  }
+
+  .wm-chrono-presets > button:not([aria-pressed="true"]):hover,
+  .wm-timeline-nav > a:hover,
+  .wm-timeline-era-links > a:hover,
+  .wm-timeline-front-links > a:hover,
+  .wm-timeline-node:not([aria-pressed="true"]):hover {
+    border-color: rgb(122 232 255 / 64%);
+    background: rgb(122 232 255 / 14%);
+    color: #ffffff;
+  }
+}
+
+@media (max-width: 650px) {
+  /* 3 buttons inside 262px at 320px viewport: (262 - 8 - 8) / 3 = 82px >= 74px ("正史時系列") */
+  .wm-display-mode {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    width: 100%;
+    align-self: stretch;
+  }
+
+  .wm-display-mode button {
+    min-inline-size: 0;
+    padding-inline: 6px;
+    font-size: 0.75rem;
+    white-space: nowrap;
+  }
+
+  /* 2 columns inside 262px at 320px viewport: (262 - 6) / 2 = 128px per preset pill */
+  .wm-chrono-presets {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 6px;
+  }
+
+  .wm-chrono-presets > button {
+    padding: 6px 8px;
+    gap: 5px;
+  }
+
+  .wm-workspace[data-view="timeline"] > .wm-timeline {
+    max-block-size: clamp(280px, 56svh, 520px);
+    padding: 14px 12px;
+  }
+
+  .wm-workspace[data-view="timeline"] > .wm-detail {
+    position: static;
+    max-block-size: none;
+  }
+}
+
+@media (max-width: 420px) {
+  .wm-timeline-nodes,
+  .wm-timeline-nodes.is-compact {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+@media (prefers-contrast: more), (prefers-reduced-transparency: reduce) {
+  .wm-chrono-presets > button,
+  .wm-timeline-era,
+  .wm-timeline-front,
+  .wm-timeline-node {
+    background: #07101a;
+    box-shadow: none;
+    border-color: #96bac9;
+  }
+}
+
+@media (forced-colors: active) {
+  .wm-source.is-episode {
+    border: 1px solid LinkText;
+    color: LinkText;
+    background: Canvas;
+  }
+
+  .wm-chrono-presets > button,
+  .wm-timeline-era,
+  .wm-timeline-front,
+  .wm-timeline-node,
+  .wm-timeline-nav > a,
+  .wm-timeline-era-links > a,
+  .wm-timeline-front-links > a {
+    background: Canvas;
+    color: CanvasText;
+    border: 1px solid ButtonBorder;
+    box-shadow: none;
+  }
+
+  .wm-chrono-presets > button[aria-pressed="true"],
+  .wm-timeline-node[aria-pressed="true"] {
+    background: Highlight;
+    color: HighlightText;
+    border-color: Highlight;
+  }
+}
+
+@media print {
+  .wm-workspace[data-view="timeline"] > .wm-timeline {
+    max-block-size: none;
+    overflow: visible;
+  }
+
+  .wm-chrono-presets,
+  .wm-timeline-nav,
+  .wm-timeline-selected-jump {
+    display: none;
+  }
+
+  .wm-timeline-era,
+  .wm-timeline-front {
+    background: #ffffff;
+    color: #000000;
+    border: 1px solid #999999;
+    box-shadow: none;
+    break-inside: avoid;
+  }
+}

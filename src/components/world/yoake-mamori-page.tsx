@@ -126,6 +126,13 @@ export function YoakeMamoriPage() {
               assets: ["/manager-shuza.jpeg"],
               title: "シュザ",
             },
+            {
+              to: "/dream-chapter",
+              hash: "dream-character-keiya",
+              assets: [],
+              title: "東風谷 慶弥（ドリームチャプター）",
+              context: "完全神化以前の記録を見る",
+            },
           ]}
         />
       </section>

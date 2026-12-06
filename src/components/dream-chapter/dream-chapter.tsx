@@ -526,6 +526,36 @@ function DossierContent({
               </ol>
             </section>
           ) : null}
+          {character.id === "ciel" || character.id === "keiya" ? (
+            <section className="dream-dossier-world-links">
+              <header>
+                <h3>本編アーカイブとの接続</h3>
+              </header>
+              {character.id === "ciel" ? (
+                <GuardedLink
+                  className="dream-dossier-world-link"
+                  to="/riders/saga"
+                  assets={["/rider-saga.jpeg"]}
+                  beforeNavigate={onClose}
+                  aria-label="仮面ライダーサーガ 本編キャラクターファイルを開く"
+                >
+                  <span>仮面ライダーサーガ 個別資料へ</span>
+                  <span aria-hidden="true">↗</span>
+                </GuardedLink>
+              ) : (
+                <GuardedLink
+                  className="dream-dossier-world-link"
+                  to="/characters/yoake-mamori"
+                  assets={["/character-yoake-mamori.jpeg"]}
+                  beforeNavigate={onClose}
+                  aria-label="夜明護尊（東風谷慶弥） 本編個別資料を開く"
+                >
+                  <span>夜明護尊（東風谷慶弥） 個別資料へ</span>
+                  <span aria-hidden="true">↗</span>
+                </GuardedLink>
+              )}
+            </section>
+          ) : null}
         </div>
       </div>
     </div>
@@ -1013,6 +1043,50 @@ export function DreamChapter() {
 
   useEffect(() => mountFilmMotion(pageRef.current), []);
   useEffect(() => mountStableFragmentNavigation(pageRef.current), []);
+
+  // Sync html[data-dream-case] with the chapter currently crossing the reading band.
+  useEffect(() => {
+    const page = pageRef.current;
+    if (!page || typeof IntersectionObserver === "undefined") return;
+    const targets = Array.from(
+      page.querySelectorAll<HTMLElement>(
+        ".dream-story-case[data-case-no], #chronicle details[id^='dream-chronicle-case-']",
+      ),
+    );
+    if (!targets.length) return;
+    const resolveNo = (element: HTMLElement): string | null => {
+      if (element.dataset.caseNo) return element.dataset.caseNo;
+      const match = /^dream-chronicle-case-([0-5])$/.exec(element.id);
+      return match ? match[1] : null;
+    };
+    const observer = new IntersectionObserver(
+      (entries) => {
+        if (document.hidden) return;
+        for (const entry of entries) {
+          if (!entry.isIntersecting) continue;
+          const target = entry.target as HTMLElement;
+          if (target.tagName === "DETAILS" && !(target as HTMLDetailsElement).open) continue;
+          const caseNo = resolveNo(target);
+          if (caseNo) {
+            const root = document.documentElement;
+            if (root?.dataset && root.dataset.dreamCase !== caseNo) {
+              root.dataset.dreamCase = caseNo;
+            }
+            if (typeof CustomEvent === "function") {
+              window.dispatchEvent(
+                new CustomEvent("dreamcasechange", {
+                  detail: { caseNo, operated: false },
+                }),
+              );
+            }
+          }
+        }
+      },
+      { rootMargin: "-20% 0px -58% 0px", threshold: 0 },
+    );
+    targets.forEach((element) => observer.observe(element));
+    return () => observer.disconnect();
+  }, []);
 
   // These long annexes have CSS background artwork. Fetch it near the
   // reader, including direct fragment arrivals, independently of motion.
@@ -2212,7 +2286,7 @@ export function DreamChapter() {
         </header>
         <div className="dream-story-intro">
           <p>
-            悪夢から慶弥を救ったシエルは、怪作と共に幻想郷へ辿り着く。迫る追手を迎え撃つ六つの章を、出会いから怪作奪還の決意まで辿る。
+            悪夢から慶弥を救ったシエルは、怪作と共に別の幻想郷へ辿り着く。現実と夢境の狭間で交差する六つの章を、出会いからドルミネンス本部最深部での対峙まで辿る。
           </p>
           <p className="dream-story-scope" id="dream-story-scope">
             各章のあらすじには、物語の展開・ネタバレを含みます。
@@ -2221,6 +2295,7 @@ export function DreamChapter() {
         <div className="dream-reading-doors">
           <DreamReadingLauncher />
           <nav className="dream-reading-crosslinks" aria-label="物語の案内">
+            <a href="#dream-chrono-bridge">夢境×現実ブリッジ</a>
             <a href="#dream-chapter-stage">舞台で章をめくる</a>
             <a href="#dream-chapter-index">六章の目次</a>
             <a href="#dream-reading-archive">読んだところまでの資料室</a>

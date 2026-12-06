@@ -5,6 +5,9 @@ import { resolve } from "node:path";
 import { chromium, webkit } from "playwright";
 import { checkedOutputPath, checkedUrl } from "./browser-guard.mjs";
 import { DREAM_GLOSSARY } from "../src/components/dream-chapter/dream-chapter-data.ts";
+import { DREAM_GLOSSARY_INDEX } from "../src/components/dream-chapter/dream-chapter-extra-data.ts";
+
+const TOTAL_GLOSSARY_TERMS = DREAM_GLOSSARY.length + DREAM_GLOSSARY_INDEX.length;
 
 const base = checkedUrl(process.env.BASE_URL || "http://127.0.0.1:8598");
 const kind = process.env.BROWSER || "chrome";
@@ -102,7 +105,7 @@ try {
         ...document.querySelectorAll('.dream-glossary > div[id^="dream-term-"]'),
       ];
     });
-    assert.equal(await links.count(), 13);
+    assert.equal(await links.count(), TOTAL_GLOSSARY_TERMS);
     // Owner (2026-10-23): 不要なセカンダリラベルを削除（レイアウトで説明）
     // Idle, the status is silent; the thirteen term plates are the index.
     assert.equal((await search.getByRole("status").textContent()).trim(), "");
@@ -139,15 +142,18 @@ try {
     await input.press("Escape");
     assert.equal(await input.inputValue(), "");
     assert.equal(await input.evaluate((element) => document.activeElement === element), true);
-    assert.equal(await links.count(), 13);
+    assert.equal(await links.count(), TOTAL_GLOSSARY_TERMS);
     await input.fill("存在しない用語XYZ");
     assert.equal(await links.count(), 0);
-    assert.match(await search.getByRole("status").textContent(), /検索結果 0 \/ 13 語/);
+    assert.match(
+      await search.getByRole("status").textContent(),
+      new RegExp(`検索結果 0 \\/ ${TOTAL_GLOSSARY_TERMS} 語`),
+    );
     await search.screenshot({ path: `${output}/${width}-empty.png` });
     await search.getByRole("button", { name: "検索をクリアして全語を表示", exact: true }).click();
     assert.equal(await input.inputValue(), "");
     assert.equal(await input.evaluate((element) => document.activeElement === element), true);
-    assert.equal(await links.count(), 13);
+    assert.equal(await links.count(), TOTAL_GLOSSARY_TERMS);
     await input.fill("幻想郷");
     await search.getByRole("button", { name: "検索をクリア", exact: true }).click();
     assert.equal(await input.inputValue(), "");
@@ -210,7 +216,8 @@ try {
     report.checks.push({
       width,
       geometry,
-      canonicalCount: 13,
+      canonicalCount: DREAM_GLOSSARY.length,
+      totalIndexedCount: TOTAL_GLOSSARY_TERMS,
       keyboardRevisit: true,
       simulatedImeEscape: true,
       canceledOtherFragment: true,

@@ -2,18 +2,36 @@ import { useEffect, useRef, useState, type CSSProperties } from "react";
 import { createPortal } from "react-dom";
 
 const MOODS = [
-  { id: "dawn", label: "暁", description: "竹林に朝の光" },
-  { id: "dream", label: "夢", description: "紫の夢あかり" },
-  { id: "night", label: "宵", description: "月明かりの青" },
+  { id: "dawn", label: "暁", description: "竹林と結晶の朝光" },
+  { id: "dream", label: "夢", description: "紫蝶の夢あかり" },
+  { id: "night", label: "宵", description: "深蒼のベルベット" },
+  { id: "crimson", label: "血海", description: "紅月と受容の朱" },
+  { id: "eclipse", label: "黒蝕", description: "漆黒蝕のコロナ" },
+  { id: "revolt", label: "叛", description: "反逆の翠金と蒼光" },
 ] as const;
+
 const SCENES = [
   { id: "posters", label: "絵看板", number: "一" },
   { id: "characters", label: "登場人物", number: "二" },
   { id: "dolminence", label: "ドルミネンス", number: "三" },
   { id: "cases", label: "物語", number: "四" },
 ] as const;
+
 type Mood = (typeof MOODS)[number]["id"];
 type Connection = EventTarget & { saveData?: boolean };
+
+const MOOD_SET = new Set<string>(MOODS.map((item) => item.id));
+
+function isLimitedPolicy(): boolean {
+  const root = document.documentElement;
+  const effects = root.dataset.worldEffects;
+  return (
+    effects === "economy" ||
+    effects === "saver" ||
+    effects === "static" ||
+    root.dataset.motionEnabled === "false"
+  );
+}
 
 /** Small, finite effects: no canvas, animation loop, or scroll-frame React updates. */
 export function DreamCinemaEffects() {
@@ -31,25 +49,38 @@ export function DreamCinemaEffects() {
   const expiry = useRef<ReturnType<typeof setTimeout> | null>(null);
   const animated = enabled && !limited;
 
+  const chooseMood = (next: Mood) => {
+    setMood(next);
+    document.documentElement.dataset.dreamPhase = next;
+  };
+
   useEffect(() => {
+    const root = document.documentElement;
+    if (!root.dataset.dreamPhase) {
+      root.dataset.dreamPhase = "dream";
+    } else if (MOOD_SET.has(root.dataset.dreamPhase)) {
+      setMood(root.dataset.dreamPhase as Mood);
+    }
+
     const page = controls.current?.closest(".dream-page");
     const target = page?.querySelector<HTMLElement>(".dream-hero") ?? null;
     setHero(target);
     const motion = window.matchMedia("(prefers-reduced-motion: reduce)");
     const connection = (navigator as Navigator & { connection?: Connection }).connection;
-    const update = () =>
-      setLimited(
-        motion.matches ||
-          !!connection?.saveData ||
-          document.documentElement.dataset.worldEffects === "economy",
-      );
+    const update = () => {
+      setLimited(motion.matches || !!connection?.saveData || isLimitedPolicy());
+      const externalPhase = root.dataset.dreamPhase;
+      if (externalPhase && MOOD_SET.has(externalPhase)) {
+        setMood((current) => (current === externalPhase ? current : (externalPhase as Mood)));
+      }
+    };
     update();
     motion.addEventListener("change", update);
     connection?.addEventListener("change", update);
     const policy = new MutationObserver(update);
-    policy.observe(document.documentElement, {
+    policy.observe(root, {
       attributes: true,
-      attributeFilter: ["data-world-effects"],
+      attributeFilter: ["data-world-effects", "data-motion-enabled", "data-dream-phase"],
     });
     const visibility = () => {
       if (document.hidden) setVisible(false);
@@ -93,6 +124,8 @@ export function DreamCinemaEffects() {
       policy.disconnect();
       observer?.disconnect();
       chapterObserver?.disconnect();
+      delete root.dataset.dreamPhase;
+      delete root.dataset.dreamBurst;
       if (expiry.current) clearTimeout(expiry.current);
     };
   }, []);
@@ -128,7 +161,11 @@ export function DreamCinemaEffects() {
   const release = () => {
     if (expiry.current) clearTimeout(expiry.current);
     setReleased(true);
-    setBurst((value) => value + 1);
+    setBurst((value) => {
+      const next = value + 1;
+      document.documentElement.dataset.dreamBurst = String(next);
+      return next;
+    });
     expiry.current = setTimeout(() => setReleased(false), 2400);
   };
 
@@ -177,7 +214,7 @@ export function DreamCinemaEffects() {
                   key={item.id}
                   type="button"
                   aria-pressed={mood === item.id}
-                  onClick={() => setMood(item.id)}
+                  onClick={() => chooseMood(item.id)}
                 >
                   <span
                     className={`dream-cinema-mood-orb dream-cinema-mood-orb--${item.id}`}
@@ -203,7 +240,7 @@ export function DreamCinemaEffects() {
           <p className="dream-cinema-console-note">
             {limited
               ? "端末の設定に合わせ、静かな光でお届けします。"
-              : "光を選んで、夢の入口にひとひら。"}
+              : "六つの章色から光を選び、夢の入口に蝶を放てます。"}
           </p>
           <p className="dream-cinema-release-status" role="status">
             {released ? "夢の蝶が、ひとひら。" : ""}

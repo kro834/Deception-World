@@ -94,6 +94,21 @@ type SiteAnnouncement = {
 
 const SITE_ANNOUNCEMENTS = [
   {
+    id: "chronicle-update-20261206",
+    sequence: "CHRONICLE BRIEFING 04",
+    date: "2026.12.06",
+    title: "夢の章の大幅改稿と本編第五話『来訪』を公開。",
+    image: "/dream-chapter-ciel.jpeg",
+    imageAlt: "夢境戦役に挑むシエルの記録ビジュアル",
+    width: 1022,
+    height: 1539,
+    posterY: { tall: "10%", square: "14%", thumb: "12%" },
+    eyebrow: "Take back the SAKU. → EP.05 ARRIVAL",
+    lede: "本編一年前の夢境戦役からアザト事変、そして『来訪』へ至る正史導線を統合。",
+    body: "『ドリームチャプター』CASE 1〜CASE 5（Take back the SAKU.）の記録を大幅ブラッシュアップしました。あわせて本編『ディセプションワールド』では、アザト事変の経緯からEP.01〜EP.05『来訪』特設ページまでを時系列順に辿れます。",
+    note: "メニュー内の「物語」および「資料室・世界関係図」から各時代の記録へ直接移動できます。",
+  },
+  {
     id: "rexonance-saga-release",
     sequence: "PRODUCT BRIEFING 03",
     date: "2026.08.27",
@@ -851,7 +866,7 @@ export function SideMenuLayer({
       // never interleaves layout reads with row writes.
       const visible = Array.from(
         panel.querySelectorAll<HTMLElement>(
-          ".side-panel-group > p, .side-panel-group .side-panel-links > *, .side-panel-group .command-atlas-scene",
+          ".side-panel-group > p, .side-panel-group .side-panel-links > *, .side-panel-group .command-atlas-scene, .side-panel-group > .command-atlas-chrono-dock",
         ),
       ).filter((row) => row.getClientRects().length > 0 && row.getBoundingClientRect().height > 4);
       const box = dial.getBoundingClientRect();
@@ -2050,6 +2065,42 @@ export function SideMenuLayer({
               <span>ファイナルステージ</span>
             </GuardedLink>
           </div>
+          <nav className="command-atlas-chrono-dock dg-focus-scope" aria-label="正史時系列と最新章への直行">
+            <span className="command-atlas-chrono-heading">CHRONOLOGY ＆ LATEST</span>
+            <GuardedLink
+              to="/dream-chapter"
+              hash="dream-case-5"
+              assets={context === "movie" ? [] : DREAM_CHAPTER_ENTER_ASSETS}
+              beforeNavigate={close}
+              className="command-atlas-chrono-step"
+              data-chrono-tone="dream"
+            >
+              <small>本編一年前・夢境戦役 ／ 最新改稿盤</small>
+              <strong>CASE 5「叛く」— Take back the SAKU.</strong>
+            </GuardedLink>
+            <GuardedLink
+              to="/world"
+              hash="wa-person-azato"
+              assets={pathname === "/world" ? [] : WORLD_ENTER_ASSETS}
+              beforeNavigate={close}
+              className="command-atlas-chrono-step"
+              data-chrono-tone="azato"
+            >
+              <small>本編前夜・碧栄壊滅の真相</small>
+              <strong>アザト事変 記録照合</strong>
+            </GuardedLink>
+            <GuardedLink
+              to="/world/ep/05"
+              assets={["/episode-05-arrival.webp"]}
+              beforeNavigate={close}
+              aria-current={pathname === "/world/ep/05" ? "page" : undefined}
+              className="command-atlas-chrono-step"
+              data-chrono-tone="arrival"
+            >
+              <small>本編現在軸・最新話特設</small>
+              <strong>EP.05「来訪」を開く</strong>
+            </GuardedLink>
+          </nav>
         </div>
         <>
           <div

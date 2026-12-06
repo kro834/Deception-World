@@ -46,6 +46,7 @@ import {
 } from "@/lib/asset-loader";
 
 type Artwork = { src: string; alt: string; width: number; height: number; kind?: "final" };
+type FeaturedJump = { badge: string; label: string; href: string };
 const SCENES = [
   {
     id: "world",
@@ -54,6 +55,14 @@ const SCENES = [
     title: ["DECEPTION", "WORLD"],
     href: "/world",
     entryLabel: "世界に入る",
+    chronology: "MAIN TIMELINE ／ アザト事変後〜現在",
+    updateBadge: "EP.05「来訪」公開中",
+    stageLead: "夢境戦役から一年後、アザト事変で砕けた碧栄の果て――物語はEP.05『来訪』へ。",
+    featuredJump: {
+      badge: "LATEST · EP.05",
+      label: "最新話特設：EP.05「来訪」を開く",
+      href: "/world/ep/05",
+    } as FeaturedJump | undefined,
     accent: "#74d9ec",
     ink: "#c8faff",
     links: [
@@ -89,6 +98,14 @@ const SCENES = [
     title: ["DREAM", "CHAPTER"],
     href: "/dream-chapter",
     entryLabel: "夢の章へ",
+    chronology: "PREQUEL -1 YR ／ 本編一年前・夢境戦役",
+    updateBadge: "CASE 1–5 最新改稿盤",
+    stageLead: "CASE 1〜CASE 5『Take back the SAKU.』大幅ブラッシュアップ収録。シエルと仲間たちの夢境戦役。",
+    featuredJump: {
+      badge: "UPDATED · CASE 5",
+      label: "CASE 5「叛く」— Take back the SAKU.",
+      href: "/dream-chapter#dream-case-5",
+    } as FeaturedJump | undefined,
     accent: "#beb7f7",
     ink: "#e7ddff",
     links: [
@@ -114,6 +131,10 @@ const SCENES = [
     title: ["FINAL", "STAGE"],
     href: "/final-stage",
     entryLabel: "ファイナルステージへ",
+    chronology: "APEX ARCHIVE ／ 最終到達形態記録",
+    updateBadge: undefined as string | undefined,
+    stageLead: "《自己共鳴》の極致――ファーフロムサーガとレルムロイヤルの特設アーカイブ。",
+    featuredJump: undefined as FeaturedJump | undefined,
     accent: "#e5ca8e",
     ink: "#ffe2a8",
     links: [
@@ -144,6 +165,30 @@ const SCENES = [
         kind: "final",
       },
     ] satisfies Artwork[],
+  },
+] as const;
+
+const CHRONO_NODES = [
+  {
+    phase: "PHASE 01 · 本編一年前",
+    title: "夢境戦役（夢の章）",
+    sub: "CASE 1–5『Take back the SAKU.』最新盤",
+    href: "/dream-chapter#dream-case-5",
+    tone: "#beb7f7",
+  },
+  {
+    phase: "PHASE 02 · 本編前夜",
+    title: "アザト事変",
+    sub: "碧栄壊滅と偽りの討伐令の起点",
+    href: "/world#wa-person-azato",
+    tone: "#edcf99",
+  },
+  {
+    phase: "PHASE 03 · 本編現在軸",
+    title: "EP.01〜EP.05「来訪」",
+    sub: "英国支部防衛戦・死者の研究室へ",
+    href: "/world/ep/05",
+    tone: "#74d9ec",
   },
 ] as const;
 
@@ -926,6 +971,9 @@ export function CommandDeck({ onReplay }: { onReplay?: () => void }) {
                   </span>
                 )}
                 {isScreeningEnded(item.href) ? <ScreeningEndedBadge /> : null}
+                {item.updateBadge ? (
+                  <span className="command-deck-edition-badge">{item.updateBadge}</span>
+                ) : null}
                 {sceneIndex === index && (
                   <Check className="command-deck-work-check" size={16} aria-hidden="true" />
                 )}
@@ -1077,10 +1125,17 @@ export function CommandDeck({ onReplay }: { onReplay?: () => void }) {
             >
               <div className="command-deck-select">
                 <div className="command-deck-title">
+                  <p className="command-deck-chronology-kicker">
+                    <span>{scene.chronology}</span>
+                    {scene.updateBadge ? (
+                      <span className="command-deck-kicker-pill">{scene.updateBadge}</span>
+                    ) : null}
+                  </p>
                   <h1 key={scene.id} lang="en" aria-label={scene.title.join(" ")}>
                     <span>{scene.title[0]}</span>
                     <span>{scene.title[1]}</span>
                   </h1>
+                  <p className="command-deck-stage-lead">{scene.stageLead}</p>
                 </div>
                 {scene.id === "world" ? (
                   <DeckWorldEntry logoRef={logoRef}>
@@ -1093,6 +1148,15 @@ export function CommandDeck({ onReplay }: { onReplay?: () => void }) {
                     <ArrowRight size={22} aria-hidden="true" />
                   </DeckLink>
                 )}
+                {scene.featuredJump ? (
+                  <div className="command-deck-featured-jump">
+                    <DeckLink href={scene.featuredJump.href}>
+                      <span className="command-deck-featured-badge">{scene.featuredJump.badge}</span>
+                      <strong>{scene.featuredJump.label}</strong>
+                      <ArrowUpRight size={16} aria-hidden="true" />
+                    </DeckLink>
+                  </div>
+                ) : null}
                 <nav
                   className="command-deck-chapter-links"
                   aria-label={`${scene.japanese}の内容`}
@@ -1108,6 +1172,24 @@ export function CommandDeck({ onReplay }: { onReplay?: () => void }) {
             </ArtworkStage>
           </div>
         </section>
+
+        <nav className="command-deck-chrono-rail" aria-label="正史時系列ガイド">
+          <div className="command-deck-chrono-head">
+            <BookOpen size={15} aria-hidden="true" />
+            <span>CHRONOLOGY GUIDE ／ 正史時系列で辿る</span>
+          </div>
+          <ol className="command-deck-chrono-steps">
+            {CHRONO_NODES.map((node) => (
+              <li key={node.href} style={{ "--chrono-tone": node.tone } as CSSProperties}>
+                <DeckLink href={node.href} className="command-deck-chrono-card">
+                  <small>{node.phase}</small>
+                  <strong>{node.title}</strong>
+                  <span>{node.sub}</span>
+                </DeckLink>
+              </li>
+            ))}
+          </ol>
+        </nav>
 
         <div className="home-directory" data-ring-chain={interactive ? undefined : "off"}>
         {/* The amber pulley-and-thread chain lifts the heading, then each

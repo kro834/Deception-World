@@ -1,5 +1,5 @@
 /** Short, source-grounded paths through material that is already public. */
-export type InquiryGuideId = "keepers" | "forms";
+export type InquiryGuideId = "keepers" | "forms" | "chronology";
 
 export type InquiryStop = {
   id: string;
@@ -87,6 +87,40 @@ export const INQUIRY_GUIDES: readonly InquiryGuide[] = [
         lookFor: "アーカイブから形態を選び、表示されたスペックや能力を二形態で見比べてください。",
         excerpt: "任意の2形態を並列比較できるスタンドアロン・アーカイブ。",
         sourceLabel: "フォームアーカイブ / 紹介文",
+      },
+    ],
+  },
+  {
+    id: "chronology",
+    question: "夢の章から『来訪』へ、時系列はどう繋がる？",
+    intro: "本編一年前の夢境戦役から、碧栄の惨劇を経た本編の開幕、そして最新第五話「来訪」へと順番に辿ります。",
+    color: "gold",
+    stops: [
+      {
+        id: "dream-cases",
+        title: "夢の章の記録（CASE 0–5）を開く",
+        to: "/dream-chapter",
+        hash: "cases",
+        lookFor: "CASE 5『Take back the SAKU.』を含む、本編一年前の夢境戦役のあらすじと章の言葉を確かめてください。",
+        excerpt: "章の言葉",
+        sourceLabel: "夢の章 / エピソード記録",
+      },
+      {
+        id: "world-story",
+        title: "アザト事変後の本編導入を読む",
+        to: "/world",
+        hash: "story",
+        lookFor: "『ドリームチャプター』から続く荒廃した碧栄の描写と、追われる悠真の状況を確認してください。",
+        excerpt: "荒廃した碧栄で追われる月城悠真の前に、死んだはずのベル・アレインが現れるが、悠真はその手を取れず逃走を続ける。",
+        sourceLabel: "World / ストーリー",
+      },
+      {
+        id: "episode-05",
+        title: "最新第五話「来訪」の特設ページを開く",
+        to: "/world/ep/05",
+        lookFor: "各話のあらすじ・場面カット・登場人物のガイドから、最新の戦局を確認してください。",
+        excerpt: "来訪",
+        sourceLabel: "World / EP.05 特設ページ",
       },
     ],
   },

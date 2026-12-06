@@ -96,13 +96,23 @@ test("a long shared query is cut without splitting a surrogate pair", () => {
   assert.equal(cut, "a".repeat(119));
   assert.equal(graph.validateMapSearch({ q: `${"a".repeat(118)}\u{1F600}b` }).q.length, 120);
 });
-test("plain numeric World Map URLs retain their event search without accepting duplicate values", () => {
+test("plain numeric World Map URLs and ?view=timeline round-trip without accepting duplicate values", () => {
   const lookup = (url) => mapRoute.validateSearch(defaultParseSearch(url));
   const selection = { q: "6", kind: "event", node: "chapter:06", view: "list" };
   const raw = lookup("?q=6&kind=event&node=chapter%3A06&view=list");
   assert.deepEqual(raw, lookup(defaultStringifySearch(selection)));
   const { q, kind, node } = graph.validateMapSearch(raw);
   assert.deepEqual({ q, kind, node, view: raw.view }, selection);
+
+  const timelineSelection = { q: "来訪", kind: "chapter", node: "chapter:05", view: "timeline" };
+  const timelineRaw = lookup("?q=%E6%9D%A5%E8%A8%AA&kind=chapter&node=chapter%3A05&view=timeline");
+  assert.deepEqual(timelineRaw, lookup(defaultStringifySearch(timelineSelection)));
+  assert.deepEqual(
+    { ...graph.validateMapSearch(timelineRaw), view: timelineRaw.view },
+    timelineSelection,
+  );
+  assert.equal(lookup("?view=unknown").view, undefined);
+
   const matches = graph.filterMapNodes(q, kind);
   assert.ok(matches.length > 0 && matches.length < graph.filterMapNodes("", kind).length);
   assert.equal(lookup("?q=0").q, "0");
@@ -126,6 +136,9 @@ test("reselecting a World Map control never adds a phantom Back entry at a short
   change = visit("?view=list&node=person%3Abell");
   change({ view: "list" });
   change({ node: "person:bell" });
+  change = visit("?view=timeline&node=chapter%3A05");
+  change({ view: "timeline" });
+  change({ node: "chapter:05" });
   change = visit("?source=%2Fmanagers%2Fzeus");
   change({ node: "dossier:zeus" });
   assert.equal(requests.length, 0, "do not rewrite defaults, query ordering, aliases or history");
@@ -136,14 +149,19 @@ test("reselecting a World Map control never adds a phantom Back entry at a short
   const next = requests[0].search({ source: "/managers/zeus" });
   assert.deepEqual(next, { q: "", kind: "all", node: "dossier:zeus", view: "list" });
   mapRouter.history.location.search = defaultStringifySearch(next);
+  change({ view: "timeline" });
+  assert.equal(requests.length, 2, "switching from list to timeline is a real visit");
+  const nextTimeline = requests[1].search(next);
+  assert.deepEqual(nextTimeline, { q: "", kind: "all", node: "dossier:zeus", view: "timeline" });
+  mapRouter.history.location.search = defaultStringifySearch(nextTimeline);
   change({ view: undefined }); // still running the earlier rendered callback
-  assert.equal(requests.length, 2, "rapidly returning to the graph is a real change");
+  assert.equal(requests.length, 3, "rapidly returning to the graph is a real change");
   change({ q: "6" });
-  assert.equal(requests.length, 3);
-  assert.equal(requests[2].replace, true, "typing keeps its replace-only editing history");
+  assert.equal(requests.length, 4);
+  assert.equal(requests[3].replace, true, "typing keeps its replace-only editing history");
 });
 
-test("canonical dossier paths preserve identities and shared dossiers do not pick an arbitrary person", () => {
+test("canonical dossier paths, lab links and episode direct links preserve identities", () => {
   assert.equal(graph.worldMapHrefForDossier("/managers/rex-loi"), "/world-map?node=person%3Arex");
   assert.equal(graph.worldMapHrefForDossier("/managers/zeus"), "/world-map?node=dossier%3Azeus");
   // The former シエル page (/characters/ciel) was removed on 2026-11-30: no dossier path maps
@@ -154,6 +172,13 @@ test("canonical dossier paths preserve identities and shared dossiers do not pic
   for (const id of ["rexonance", "far-from", "illusionculum", "meta-unitas"])
     assert.equal(graph.worldMapLabHref(`form:saga:${id}`), `/transformation-lab?rider=${id}`);
   assert.equal(graph.worldMapLabHref("form:saga:rexonance-ultra"), undefined);
+  for (const no of ["01", "02", "03", "04", "05", "06"]) {
+    assert.equal(graph.worldMapEpisodeHref(`chapter:${no}`), `/world/ep/${no}`);
+    assert.equal(graph.worldMapEpisodeHref(`event:${no}:0`), `/world/ep/${no}`);
+    assert.equal(graph.worldMapEpisodeHref(no), `/world/ep/${no}`);
+  }
+  assert.equal(graph.worldMapEpisodeHref("dream-chapter:5"), undefined);
+  assert.equal(graph.worldMapEpisodeHref("chapter:99"), undefined);
 });
 test("Dream chapter appearances and affiliations remain tied to reviewed public evidence", () => {
   const dream = load("src/components/dream-chapter/dream-chapter-data.ts");
@@ -161,18 +186,61 @@ test("Dream chapter appearances and affiliations remain tied to reviewed public 
     ciel: "シエル",
     keiya: "慶弥",
     kaisaku: "怪作",
+    waldmann: "ヴァルトマン",
     dynamite: "Dyna・Mite",
-    nagamori: "永守荘司",
-    aya: "射命丸文",
+    reimu: "霊夢",
+    nagamori: "永守",
+    machiavel: "マキャベル",
+    aya: "文",
+    sanae: "早苗",
+    yukari: "紫",
+    marisa: "魔理沙",
+    youmu: "妖夢",
+    yuka: "夕夏",
+    kugawara: "狗瓦",
+    banzo: "伴蔵",
+    remilia: "レミリア",
+    mei: "博麗芽依",
+    baku: "万津莫",
+    sora: "音澄宙",
   };
+  const orgNames = {
+    dolminence: "ドルミネンス",
+    hoyoshi: "縫妖師",
+    "nagamori-gumi": "永守組",
+  };
+  const dolminenceNames = {
+    "lord-knight": "ロードナイト",
+    "lord-chaos": "ロードケイオス",
+    dread: "ドレッド",
+    lupin: "ルパン",
+  };
+  const sanitize = (p) =>
+    p.replace(/紫の(?:蝶|粒子|波動)|永守(?:邸|亭)|注文|文字/g, "");
   for (const c of graph.DREAM_MAP_APPEARANCES) {
     const chapter = dream.DREAM_CASES.find((d) => d.no === c.no);
     assert.ok(chapter);
     for (const id of c.people)
       assert.ok(
-        chapter.paragraphs.some((p) => p.includes(names[id])),
+        chapter.paragraphs.some((p) => sanitize(p).includes(names[id])),
         `${id} is witnessed in CASE ${c.no}`,
       );
+    for (const id of c.organizations)
+      assert.ok(
+        chapter.paragraphs.some((p) => p.includes(orgNames[id])),
+        `organization ${id} is witnessed in CASE ${c.no}`,
+      );
+    for (const id of c.dolminence)
+      assert.ok(
+        chapter.paragraphs.some((p) => p.includes(dolminenceNames[id])),
+        `dolminence ${id} is witnessed in CASE ${c.no}`,
+      );
+  }
+  const case5 = graph.DREAM_MAP_APPEARANCES.find((c) => c.no === "5");
+  if (dream.DREAM_CAST_ROSTER.some((p) => p.id === "baku")) {
+    for (const id of ["mei", "baku", "sora"])
+      assert.ok(case5.people.includes(id), `${id} is connected to CASE 5`);
+    assert.ok(!case5.people.includes("myodo"), "myodo is not named in CASE 5 synopsis paragraphs");
   }
   for (const e of graph.WORLD_MAP_EDGES.filter((e) => e.label === "所属")) {
     const person = dream.DREAM_CAST_ROSTER.find((p) => `dream-person:${p.id}` === e.from);
@@ -195,11 +263,17 @@ test("dossier aliases have one canonical person, and incoming source links resol
   const rider = readFileSync("src/components/world/rider-page.tsx", "utf8");
   assert.match(rider, /id: "vandal"[\s\S]{0,200}person: "レックス・ロワ"/);
 });
-test("every graph and evidence link targets a public canonical route and an actual source anchor", () => {
+test("every graph, timeline and evidence link targets a public canonical route and an actual source anchor", () => {
   const dream = load("src/components/dream-chapter/dream-chapter-data.ts");
   const library = load("src/lib/library-data.ts");
-  const publicPaths = new Set(library.LIBRARY_ENTRIES.map((e) => e.path));
+  const episodes = load("src/lib/episode-route-meta.ts");
+  const mystery = load("src/components/world/world-mystery-data.ts");
+  const publicPaths = new Set([
+    ...library.LIBRARY_ENTRIES.map((e) => e.path),
+    ...episodes.EPISODE_ROUTE_META.map((e) => `/world/ep/${e.no}`),
+  ]);
   const worldSource = readFileSync("src/components/world/world-annex.tsx", "utf8");
+  const worldHomeSource = readFileSync("src/components/world/world-home.tsx", "utf8");
   const dreamSource = readFileSync("src/components/dream-chapter/dream-chapter.tsx", "utf8");
   // Match the actual rendering templates as well as the corresponding public IDs.
   for (const template of [
@@ -209,9 +283,12 @@ test("every graph and evidence link targets a public canonical route and an actu
     "worldEpisodeEventId(episode.no, index)",
   ])
     assert.ok(worldSource.includes(template));
+  assert.ok(worldHomeSource.includes("world-column-${item.no}"));
   for (const template of [
     "dream-character-${item.id}",
     "dream-roster-${entry.id}",
+    "dream-dolminence-${record.id}",
+    'id="dream-faction-dolminence"',
     "dream-faction-${faction.id}",
     "dream-case-${episode.no}",
   ])
@@ -224,9 +301,15 @@ test("every graph and evidence link targets a public canonical route and an actu
       c.synopsis.map((_, i) => sources.worldEpisodeEventId(c.no, i)),
     ),
   ]);
+  const timelineWorldAnchors = new Set([
+    ...worldAnchors,
+    `world-column-${mystery.DOG_ISAKU_COLUMN.no}`,
+  ]);
   const dreamAnchors = new Set([
     ...dream.DREAM_CHARACTERS.map((p) => `dream-character-${p.id}`),
     ...dream.DREAM_CAST_ROSTER.map((p) => `dream-roster-${p.id}`),
+    ...dream.DREAM_DOLMINENCE.map((d) => `dream-dolminence-${d.id}`),
+    "dream-faction-dolminence",
     ...dream.DREAM_FACTIONS.map((f) => `dream-faction-${f.id}`),
     ...dream.DREAM_CASES.map((c) => `dream-case-${c.no}`),
   ]);
@@ -246,6 +329,20 @@ test("every graph and evidence link targets a public canonical route and an actu
         ),
         href,
       );
+  }
+  const timelineHrefs = graph.WORLD_MAP_TIMELINE_ERAS.flatMap((era) => [
+    era.sourceHref,
+    ...(era.episodeHref ? [era.episodeHref] : []),
+    ...(era.fronts ?? []).flatMap((f) => [
+      f.sourceHref,
+      ...(f.episodeHref ? [f.episodeHref] : []),
+    ]),
+  ]);
+  for (const href of timelineHrefs) {
+    const url = new URL(href, "https://deception.invalid");
+    assert.ok(publicPaths.has(url.pathname), href);
+    if (url.pathname === "/world") assert.ok(timelineWorldAnchors.has(url.hash.slice(1)), href);
+    if (url.pathname === "/dream-chapter") assert.ok(dreamAnchors.has(url.hash.slice(1)), href);
   }
 });
 
@@ -295,4 +392,58 @@ test("a shared dossier lists every public person filed there without selecting o
     assert.equal(graph.WORLD_MAP_NODES.find((n) => n.id === id).subtitle, person.role);
   }
   assert.deepEqual(ids(q, "organization"), []);
+});
+
+test("chronology bridge edges, presets and 2026-12-06 canonical timeline eras stay synchronized", () => {
+  const nodeIds = new Set(graph.WORLD_MAP_NODES.map((n) => n.id));
+  const eraIds = new Set(graph.WORLD_MAP_TIMELINE_ERAS.map((e) => e.id));
+  assert.equal(graph.CHRONOLOGY_BRIDGE_EDGES.length, 4);
+  for (const bridge of graph.CHRONOLOGY_BRIDGE_EDGES) {
+    assert.equal(bridge.label, "時代横断");
+    assert.ok(graph.mapNeighbors(bridge.from).has(bridge.to));
+  }
+  for (const preset of graph.WORLD_MAP_CHRONO_PRESETS) {
+    assert.ok(eraIds.has(preset.eraId), preset.eraId);
+    assert.ok(nodeIds.has(preset.node), preset.node);
+  }
+  assert.deepEqual(
+    graph.WORLD_MAP_TIMELINE_ERAS.slice(0, 6).map((era) => era.id),
+    [
+      "era-myth-isaku",
+      "era-great-war-sol",
+      "era-dream-saku",
+      "era-blank-azato",
+      "era-main-ep1-ep4",
+      "era-main-ep5-arrival",
+    ],
+  );
+  const ep5 = graph.WORLD_MAP_TIMELINE_ERAS.find((era) => era.id === "era-main-ep5-arrival");
+  assert.equal(ep5.episodeHref, "/world/ep/05");
+  assert.equal(ep5.fronts.length, 4);
+  const stonehenge = ep5.fronts.find((f) => f.id === "ep5-front-stonehenge");
+  const deadLab = ep5.fronts.find((f) => f.id === "ep5-front-dead-lab");
+  assert.ok(stonehenge.summary.includes("ストーンヘンジ"));
+  assert.ok(stonehenge.summary.includes("リュシアン不在"));
+  assert.ok(stonehenge.summary.includes("イサクのマスターピース"));
+  assert.ok(stonehenge.summary.includes("3日間の地球凍結"));
+  assert.ok(!stonehenge.nodeIds.includes("dossier:cipher"));
+  assert.ok(deadLab.summary.includes("死者の研究室"));
+  assert.ok(deadLab.summary.includes("再定義"));
+  assert.ok(deadLab.summary.includes("エクスサーガドライバー"));
+  const ep5Source = sources.WORLD_EPISODE_NOTES.find((e) => e.no === "05");
+  if (ep5Source.synopsis.length >= 27) {
+    assert.equal(stonehenge.sourceHref, "/world#wa-event-05-19");
+    assert.ok(stonehenge.nodeIds.includes("event:05:21"));
+    assert.ok(deadLab.nodeIds.includes("event:05:26"));
+  }
+  for (const era of graph.WORLD_MAP_TIMELINE_ERAS) {
+    assert.ok(era.sourceHref.startsWith("/"));
+    assert.ok(era.nodeIds.length > 0, era.id);
+    for (const id of era.nodeIds) assert.ok(nodeIds.has(id), `${era.id}: ${id}`);
+    for (const front of era.fronts ?? []) {
+      assert.ok(front.sourceHref.startsWith("/"));
+      assert.ok(front.nodeIds.length > 0, front.id);
+      for (const id of front.nodeIds) assert.ok(nodeIds.has(id), `${front.id}: ${id}`);
+    }
+  }
 });

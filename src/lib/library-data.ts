@@ -24,9 +24,58 @@ const person = (id: string, title: string, path: string, aliases: string[] = [])
   description: "公開されている人物資料を開く。",
   aliases,
 });
+const WORLD_EPISODE_ENTRIES: readonly LibraryEntry[] = [
+  {
+    id: "world-ep-01",
+    title: "EP.01 ／ HIDE-AND-SEEK",
+    path: "/world/ep/01",
+    kind: "page",
+    description: "アザト事変後の荒廃した碧栄。追われる悠真と死んだはずのベルの再会。",
+    aliases: ["ep1", "ep01", "episode 1", "hide and seek", "アザト事変", "アザト", "碧栄"],
+  },
+  {
+    id: "world-ep-02",
+    title: "EP.02 ／ LEGENDS",
+    path: "/world/ep/02",
+    kind: "page",
+    description: "ローアが語るアザト事件の真相と、REALMSフランス本部への潜入。",
+    aliases: ["ep2", "ep02", "episode 2", "legends", "アザト", "アザト事変"],
+  },
+  {
+    id: "world-ep-03",
+    title: "EP.03 ／ DECEPTION WORLD",
+    path: "/world/ep/03",
+    kind: "page",
+    description: "碧栄壊滅の元凶がアザトであるという報告と、異界の天守閣での攻防。",
+    aliases: ["ep3", "ep03", "episode 3", "アザト", "碧栄壊滅"],
+  },
+  {
+    id: "world-ep-04",
+    title: "EP.04 ／ 癒えぬ傷を負った者共",
+    path: "/world/ep/04",
+    kind: "page",
+    description: "悠真の夢の深層での激突と、天守閣に現れる無管理の脅威。",
+    aliases: ["ep4", "ep04", "episode 4", "癒えぬ傷を負った者共"],
+  },
+  {
+    id: "world-ep-05",
+    title: "EP.05 ／ 来訪",
+    path: "/world/ep/05",
+    kind: "page",
+    description: "最新話特設。第二の犬ヴァルグ来訪、英国支部防衛戦、死者の研究室での決意。",
+    aliases: ["ep5", "ep05", "episode 5", "来訪", "ヴァルグ", "死者の研究室", "最新話"],
+  },
+];
 // Navigation metadata only: no story prose or large page modules are bundled here.
 export const LIBRARY_ENTRIES: readonly LibraryEntry[] = [
-  ...SITE_PAGE_ENTRIES.map((entry): LibraryEntry => ({ ...entry, kind: "page" })),
+  ...SITE_PAGE_ENTRIES.map((entry): LibraryEntry =>
+    entry.id === "world"
+      ? { ...entry, kind: "page", aliases: [...entry.aliases, "アザト", "アザト事変"] }
+      : entry.id === "dream"
+        ? { ...entry, kind: "page", aliases: [...entry.aliases, "夢境戦役", "本編一年前", "saku"] }
+        : { ...entry, kind: "page" },
+  ),
+  ...WORLD_EPISODE_ENTRIES,
   // Current rider dossiers double as character files. Search their published
   // civilian names without creating another shelf record or retired route.
   person("saga", "仮面ライダーサーガ", "/riders/saga", [
@@ -58,14 +107,23 @@ export const LIBRARY_ENTRIES: readonly LibraryEntry[] = [
   person("luna", "ルナ・アレイン", "/characters/luna", ["luna", "ルナアレイン"]),
   person("dante", "ダンテ／ヴァルグ", "/characters/dante", ["dante", "無管理", "ヴァルグ", "varg", "第二の犬", "原圧", "満腹のヴァルグ", "亡界", "滅界", "赤い星雲"]),
   person("yoake-mamori", "夜明護尊", "/characters/yoake-mamori", ["yoake mamori"]),
-  ...DREAM_CHAPTERS.map(({ title, no }): LibraryEntry => ({
+  ...DREAM_CHAPTERS.map(({ title, no, motto, lead }): LibraryEntry => ({
     id: `dream-case-${no}`,
     title: `CASE ${no} ／ ${title}`,
     path: "/dream-chapter",
     hash: `dream-case-${no}`,
     kind: "chapter",
-    description: "夢の章のあらすじへ。",
-    aliases: [`case ${no}`, `case${no}`, "夢の章", "dream chapter"],
+    description: lead,
+    aliases: [
+      `case ${no}`,
+      `case${no}`,
+      motto,
+      "夢の章",
+      "dream chapter",
+      "夢境戦役",
+      "本編一年前",
+      ...(no === "5" ? ["saku", "take back the saku", "怪作奪還", "最新改稿盤"] : []),
+    ],
   })),
 ];
 export function normalizeLibraryQuery(value: string): string {

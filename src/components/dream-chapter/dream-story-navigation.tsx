@@ -1,11 +1,11 @@
-import { useLayoutEffect, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { mountDreamChapterNavigation } from "@/lib/dream-chapter-navigation.js";
 import {
   DREAM_READER_DEFAULTS,
   mountDreamReader,
   type DreamReaderState,
 } from "@/lib/dream-reader-state.js";
-import { DreamChapterStage } from "./dream-chapter-stage";
+import { DreamChapterStage, DreamChronoBridge } from "./dream-chapter-stage";
 import { DREAM_CASES, DREAM_CAST_ROSTER } from "./dream-chapter-data";
 import { DREAM_CHRONICLE, type DreamChronicleEvent } from "./dream-chapter-extra-data";
 
@@ -215,7 +215,15 @@ export function DreamStoryIndex() {
     available: true,
   });
   const [guideChoice, setGuideChoice] = useState<string | null>(null);
-  const guideNo = guideChoice ?? location.current ?? reader.bookmark?.caseNo ?? "0";
+  const [previewCase, setPreviewCase] = useState<string | null>(null);
+  const currentChapter = location.current;
+
+  useEffect(() => {
+    if (currentChapter !== null) setPreviewCase(null);
+  }, [currentChapter]);
+
+  const syncedCase = previewCase ?? currentChapter ?? reader.bookmark?.caseNo ?? null;
+  const guideNo = guideChoice ?? syncedCase ?? "0";
   const guideCase = DREAM_CASES.find((episode) => episode.no === guideNo) ?? DREAM_CASES[0];
   useLayoutEffect(
     () => mountDreamChapterNavigation(navRef.current?.closest(".dream-page"), setLocation),
@@ -239,7 +247,12 @@ export function DreamStoryIndex() {
   return (
     <>
       <DreamReaderSupport onChange={setReader} />
-      <DreamChapterStage chapter={location.current ?? reader.bookmark?.caseNo ?? null} />
+      <DreamChronoBridge
+        chapter={syncedCase}
+        bookmarkCase={reader.bookmark?.caseNo ?? null}
+        onSelectCase={setPreviewCase}
+      />
+      <DreamChapterStage chapter={syncedCase} onSelectCase={setPreviewCase} />
       <nav
         ref={navRef}
         id="dream-chapter-index"

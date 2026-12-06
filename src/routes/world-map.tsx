@@ -1,10 +1,15 @@
 import { createFileRoute, useRouter } from "@tanstack/react-router";
-import { WorldMap } from "@/components/world-map/world-map";
+import { WorldMap, type MapViewMode } from "@/components/world-map/world-map";
 import { clipMapQuery, validateMapSearch } from "@/lib/world-map-data";
 import { createWorldHead, WORLD_CORE_STYLESHEET_LINKS } from "@/lib/world-head";
 import css from "@/styles-world-map.css?url";
 import ringArchiveCss from "@/styles-ring-archive.css?url";
-type MapRequest = { q?: string; kind?: string; node?: string; source?: string; view?: "list" };
+
+type SubView = "list" | "timeline";
+type MapRequest = { q?: string; kind?: string; node?: string; source?: string; view?: SubView };
+
+const parseSubView = (value: unknown): SubView | undefined =>
+  value === "list" || value === "timeline" ? value : undefined;
 
 export const Route = createFileRoute("/world-map")({
   // Only the map view needs the graph to resolve aliases and decide which node exists.
@@ -21,14 +26,14 @@ export const Route = createFileRoute("/world-map")({
       kind: typeof input.kind === "string" ? input.kind : undefined,
       node: typeof input.node === "string" ? input.node : undefined,
       source: typeof input.source === "string" ? input.source : undefined,
-      view: input.view === "list" ? "list" : undefined,
+      view: parseSubView(input.view),
     };
   },
   component: WorldMapRoute,
   head: () =>
     createWorldHead({
       title: "世界関係図｜Deception World",
-      description: "人物、組織、形態と章を、公開記録の接続から辿る。",
+      description: "人物、組織、形態と正史時系列を、公開記録の接続から辿る。",
       stylesheetLinks: [
         ...WORLD_CORE_STYLESHEET_LINKS,
         { rel: "stylesheet", href: css },
@@ -37,15 +42,18 @@ export const Route = createFileRoute("/world-map")({
       ],
     }),
 });
+
 function WorldMapRoute() {
   const request = Route.useSearch();
   const search = validateMapSearch(request);
   const navigate = Route.useNavigate();
   const router = useRouter();
+  const viewMode: MapViewMode = request.view ?? "map";
   return (
     <WorldMap
       {...search}
-      listView={request.view === "list"}
+      viewMode={viewMode}
+      listView={viewMode === "list"}
       onChange={(patch) => {
         if (patch.q === undefined) {
           // Re-selecting a record may refocus its details or centre the graph.
@@ -56,8 +64,9 @@ function WorldMapRoute() {
           if (
             (patch.node === undefined || patch.node === active.node) &&
             (patch.kind === undefined || patch.kind === active.kind) &&
-            (!("view" in patch) || patch.view === (raw.view === "list" ? "list" : undefined))
-          ) return;
+            (!("view" in patch) || patch.view === parseSubView(raw.view))
+          )
+            return;
         }
         void navigate({
           search: (previous) => ({

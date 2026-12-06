@@ -3,23 +3,17 @@
 //
 //   startLamplightOverlay(canvas, { getDeskRect })  Tier A + B: a full-viewport,
 //     pointer-events:none canvas. Volumetric lamp shafts through drifting dust,
-//     three parallax depths of motes, a slow projector breathe, the pointer's
-//     lantern, gold filigree that traces every ticket / chip / button of the desk
-//     as it scrolls into view, hover halation and press ripples on those
-//     hotspots, brass comets round the desk frame, and a gold curtain sweep on
-//     section changes (ticket, hash, reel turn).
+//     three parallax depths of motes, procedural SDF violet/phase-tinted butterflies,
+//     crimson moon fracture / eclipse corona / revolt twin-torus sky emblem, a slow
+//     projector breathe, the pointer's lantern, gold filigree on desk hotspots,
+//     hover halation, press ripples, brass comets, and a gold curtain sweep.
 //   startDeskStage(canvas, element)                   Tier A: the real desk DOM
 //     (child of a <canvas layoutsubtree>) is copied into a texture with
-//     GPUQueue.drawElementImageToTexture and redrawn in four passes: bright
-//     extract (quarter res), separable gaussian bloom, then a composite with a
-//     projector lens (barrel, gate weave, hairline scratches), plate
-//     misregistration, halation, paper sheen and the click's gate slip + paper
-//     tear. The DOM keeps hit testing and the accessibility tree.
+//     GPUQueue.drawElementImageToTexture and redrawn in four passes.
 //
-// Photosensitivity: no full-area flash; the projector breathe is ≤ 5% and slower
-// than 1 Hz; sweeps are thin bands that follow a user action (≥ 1 s apart);
-// the click is a film-gate slip and a paper tear (geometry moves, luminance
-// stays put); vermilion and stage mood / lantern shifts ramp smoothly.
+// Photosensitivity: no full-area flash; the projector breathe is <= 5% and slower
+// than 1 Hz; sweeps are thin bands that follow a user action (>= 1 s apart);
+// vermilion and 6-phase stage mood / lantern shifts ramp smoothly.
 
 import { gui } from "./dream-gui-physics.js";
 
@@ -76,26 +70,25 @@ fn sdBox(p: vec2f, b: vec2f) -> f32 {
   let d = abs(p) - b;
   return length(max(d, vec2f(0.))) + min(max(d.x, d.y), 0.);
 }
-// The ink field: the pointer's wake as a handful of decaying vortex splats
-// (ink dropped in water). Returns the displacement (device px) at px in xy and
-// the ink density in z. Splat positions are in this pass's device px.
+// The ink field with O(1) early return when no splats are active (splats are packed from index 0).
 fn inkField(px: vec2f) -> vec3f {
+  if (u.ink[1].y <= 0.) { return vec3f(0.); }
   var v = vec2f(0.);
   var dens = 0.;
   for (var i = 0; i < ${INK_MAX}; i++) {
-    let a = u.ink[i * 2];
     let b = u.ink[i * 2 + 1];
-    if (b.y <= 0.) { continue; }
+    if (b.y <= 0.) { break; }
+    let a = u.ink[i * 2];
     let age = b.x;
     let r = (46. + age * 70.) * u.dpr;
     let d = px - a.xy;
+    let reach = r * 2.6;
+    if (abs(d.x) > reach || abs(d.y) > reach) { continue; }
     let f = exp(-dot(d, d) / (r * r)) * exp(-age * 1.5) * b.y;
     if (f < .002) { continue; }
     let vel = a.zw;
     let side = sign(vel.x * d.y - vel.y * d.x + 1e-4);
     let swirl = vec2f(-d.y, d.x) / r * side;
-    // the splat curls into a pair of counter-rotating lobes as it ages, the way
-    // a drop of sumi opens in still water; the carry along the stroke fades first
     let curl = 1. + age * .9;
     v += (vel * .018 * exp(-age * 2.) + swirl * 9. * u.dpr * curl) * f;
     dens += f * (1. + .35 * age);
@@ -113,21 +106,16 @@ fn lensRing(px: vec2f, t: f32) -> f32 {
   let ang = atan2(d.y, d.x);
   let line = .8 * u.dpr;
   let hair = .55 * u.dpr;
-  // the lens barrel: a crisp outer ring and a hairline a little inside it
   var c = smoothstep(line + aa, line, abs(r - R)) * .9;
   c += smoothstep(hair + aa, hair, abs(r - R * .93)) * .4;
-  // the focus scale: 24 fine radial ticks, every 6th longer, turning slowly.
-  // Ticks are radial strokes (thin in angle), not blobs.
   let nt = 24.;
   let tk = fract((ang + t * .12) / TAU * nt + .5) - .5;
-  let tang = abs(tk) * TAU / nt * r;        // arc distance to the tick centre (px)
+  let tang = abs(tk) * TAU / nt * r;
   let idx = floor((ang + t * .12) / TAU * nt + .5);
   let longT = step(abs(fract(idx / 6.)), .01);
   let tlen = mix(3.5, 7., longT) * u.dpr;
   let tick = smoothstep(hair + aa, hair, tang) * step(abs(r - (R * .93 - tlen * .5)), tlen * .5);
   c += tick * mix(.5, .85, longT);
-  // the iris: three blade arcs counter-rotating outside the ring, each with a
-  // small claw at its head; a press closes them towards the centre
   let pr = u.turn.w;
   let closeK = (1. - pr) * step(.001, 1. - pr);
   let Rb = R * mix(1.1, .62, closeK);
@@ -138,14 +126,12 @@ fn lensRing(px: vec2f, t: f32) -> f32 {
   let claw = smoothstep(.0, .02, .2 - abs(ba)) * smoothstep(.2, .17, abs(ba)) *
              step(abs(r - Rb), 5. * u.dpr) * step(r, Rb);
   c += blade * .55 + claw * .5;
-  // the film gate: four L-shaped corner brackets on a square around the lens
   let G = R * 1.26;
   let q = abs(d);
   let armL = R * .34;
   let armX = step(abs(q.x - G), hair + aa) * step(G - armL, q.y) * step(q.y, G);
   let armY = step(abs(q.y - G), hair + aa) * step(G - armL, q.x) * step(q.x, G);
   c += max(armX, armY) * .6;
-  // a single registration dot at the top of the gate
   let dotP = d - vec2f(0., -G - 5. * u.dpr);
   c += smoothstep(1.6 * u.dpr, .6 * u.dpr, length(dotP)) * .7;
   return clamp(c, 0., 1.) * u.lens.w;
@@ -165,7 +151,7 @@ const GOLD = vec3f(1.0, .80, .47);
 const LAMP = vec3f(1.0, .63, .34);
 const VERMILION = vec3f(.86, .30, .20);
 const CREAM = vec3f(1.0, .93, .80);
-// The projector's breathe: a slow, ≤ 5% luminance drift (< 1 Hz, never a flash).
+// The projector's breathe: a slow, <= 5% luminance drift (< 1 Hz, never a flash).
 fn flicker(t: f32) -> f32 {
   return 1. + .016 * (vnoise(vec2f(t * .48, 11.)) - .5) * 2. + .007 * sin(t * 2.1);
 }
@@ -182,9 +168,7 @@ fn dust(px: vec2f, s: f32, speed: f32, t: f32, seed: f32, rad: f32, soft: f32) -
   let rr = rad * (.6 + r.y * .8);
   return smoothstep(rr + soft, rr - soft * .4, d) * (.35 + .65 * tw);
 }
-// Light on the desk's hotspots (tickets, chips, buttons): the entrance trace,
-// a filigree rim on hover, halation, a press ripple. Rects are in the pixel
-// space of the canvas being drawn. Returns premultiplied-ish (rgb, alpha).
+// Light on the desk's hotspots (tickets, chips, buttons).
 fn hotLight(px: vec2f, t: f32, dpr: f32) -> vec4f {
   var c = vec3f(0.);
   var a = 0.;
@@ -203,24 +187,20 @@ fn hotLight(px: vec2f, t: f32, dpr: f32) -> vec4f {
     let kind = s.z;
     let enter = clamp((u.enter - s.w) / 1.1, 0., 1.);
     let per = perim(p, h);
-    // entrance: a bright head draws the outline clockwise and leaves a faint line
     let drawn = step(per, enter);
     let head = exp(-abs(per - enter) * 36.) * step(enter, .999) * 1.2;
     let line = exp(-abs(d) / (1.1 * dpr));
     let arc = per * 4. * (h.x + h.y);
     let beads = pow(.5 + .5 * cos(arc / (11. * dpr) * TAU - t * 2.2), 4.);
-    // a comet runs round each ticket (and, fainter, each chip) so the desk never sits still
     let f1 = fract(per - t * .07 - f32(i) * .23);
     let comet = exp(-f1 * 14.) * smoothstep(0., .02, f1) * drawn * select(.12, .32, kind < .5);
     let rim = line * (drawn * (.05 + hover * (.35 + .35 * beads)) + head + comet);
     c += mix(GOLD, CREAM, clamp(hover * .4 + head, 0., 1.)) * rim;
     a += rim * .85;
-    // hover halation, outside the box only (the face stays legible)
     let out = step(0., d);
     let halo = exp(-max(d, 0.) / (24. * dpr)) * hover * .16 * out;
     c += LAMP * halo;
     a += halo;
-    // press ripple: two rounded rings leave the box and fade in 0.9 s
     if (press < 1.) {
       let e = 1. - pow(1. - press, 2.);
       let rd = d - e * 110. * dpr;
@@ -229,7 +209,6 @@ fn hotLight(px: vec2f, t: f32, dpr: f32) -> vec4f {
       c += mix(GOLD, CREAM, ring) * (ring + ring2);
       a += (ring + ring2) * .8;
     }
-    // corner glints of a hovered or newly drawn panel
     let q = abs(p) - h;
     let glint = exp(-length(q) / (2.5 * dpr)) * (hover * .6 + head * .4) + kind * 0.;
     c += CREAM * glint;
@@ -242,9 +221,30 @@ fn hotLight(px: vec2f, t: f32, dpr: f32) -> vec4f {
 const OVERLAY_WGSL =
   COMMON_WGSL +
   /* wgsl */ `
-// A 35mm carbon-arc stage lamp as a volume: a wedge from an off-screen gate
-// with a warm amber paraxial core and subtle off-axis condenser chromatic
-// dispersion rims, broken into rays through slow-drifting dust density (fbm).
+// 6 narrative phases: 0 dawn, 1 dream, 2 night, 3 crimson, 4 eclipse, 5 revolt.
+fn phaseKeyTint(id: f32) -> vec3f {
+  let k = i32(round(clamp(id, 0., 5.)));
+  if (k == 0) { return vec3f(.86, 1.04, 1.12); }
+  if (k == 1) { return vec3f(1.02, .86, 1.08); }
+  if (k == 2) { return vec3f(.68, .84, 1.14); }
+  if (k == 3) { return vec3f(1.14, .64, .70); }
+  if (k == 4) { return vec3f(.84, .78, 1.04); }
+  return vec3f(.74, 1.08, .92);
+}
+fn phaseFillTint(id: f32) -> vec3f {
+  let k = i32(round(clamp(id, 0., 5.)));
+  if (k == 0) { return vec3f(1.04, .88, .58); }
+  if (k == 1) { return vec3f(.78, .48, .98); }
+  if (k == 2) { return vec3f(.36, .56, .98); }
+  if (k == 3) { return vec3f(.94, .22, .30); }
+  if (k == 4) { return vec3f(.56, .38, .80); }
+  return vec3f(1.02, .86, .46);
+}
+fn phaseWeight(target: f32) -> f32 {
+  let wFrom = max(0., 1. - abs(u.turn.x - target));
+  let wTo = max(0., 1. - abs(u.mood - target));
+  return mix(wFrom, wTo, clamp(u.trans.w, 0., 1.));
+}
 fn shafts(uv: vec2f, src: vec2f, theta: f32, width: f32, t: f32, dens: f32) -> vec3f {
   let asp = u.res.x / u.res.y;
   let rel = (uv - src) * vec2f(asp, 1.);
@@ -271,27 +271,118 @@ fn shafts(uv: vec2f, src: vec2f, theta: f32, width: f32, t: f32, dens: f32) -> v
   );
   return spec * medium;
 }
+fn sdButterfly(p: vec2f, flap: f32) -> f32 {
+  let q = vec2f(abs(p.x) / mix(.26, 1., flap), p.y);
+  let fw = q - vec2f(.52, .22);
+  let rotF = vec2f(fw.x * .82 + fw.y * .57, -fw.x * .57 + fw.y * .82);
+  let dFore = length(rotF / vec2f(.56, .34)) - 1.;
+  let hw = q - vec2f(.36, -.26);
+  let rotH = vec2f(hw.x * .88 - hw.y * .47, hw.x * .47 + hw.y * .88);
+  let dHind = length(rotH / vec2f(.40, .28)) - 1.;
+  let dBody = length(vec2f(abs(p.x) / .07, p.y / .52)) - 1.;
+  return min(min(dFore * .34, dHind * .28), dBody * .08);
+}
+fn butterflyField(px: vec2f, t: f32, wingTint: vec3f) -> vec4f {
+  var col = vec3f(0.);
+  var alp = 0.;
+  let count = select(2, 1, u.small > .5);
+  let burst = clamp(u.turn.z, 0., 1.);
+  let total = count + select(0, 2, burst > .001);
+  for (var i = 0; i < 4; i++) {
+    if (i >= total) { break; }
+    let fi = f32(i);
+    let isBurst = i >= count;
+    var center = vec2f(0.);
+    var ang = -.35;
+    var sz = (17. + fi * 3.) * u.dpr;
+    var fade = .46;
+    if (!isBurst) {
+      let cyc = fract(t * (.028 + fi * .009) + fi * .37);
+      let bx = mix(.18 + fi * .28, .78 - fi * .16, cyc) + sin(t * .55 + fi * 2.1) * .035;
+      let by = mix(.68, .14, cyc) + cos(t * .72 + fi * 1.4) * .022 - (u.scroll / max(u.res.y, 1.)) * .12;
+      center = vec2f(bx, fract(by + 1.)) * u.res;
+      ang = -.42 + .24 * sin(t * .6 + fi);
+      fade = sin(cyc * 3.14159) * .38;
+    } else {
+      let bi = fi - f32(count);
+      let e = 1. - burst;
+      let bx = .36 + bi * .24 + e * (.10 - bi * .06) + sin(e * 8. + bi * 2.) * .025;
+      let by = .74 - e * .54;
+      center = vec2f(bx, by) * u.res;
+      ang = -.32 + bi * .22;
+      sz = (21. + bi * 3.) * u.dpr;
+      fade = sin(clamp(e * 1.15, 0., 1.) * 3.14159) * .78;
+    }
+    let rel = px - center;
+    if (abs(rel.x) > sz * 2.4 || abs(rel.y) > sz * 2.4) { continue; }
+    let cs = cos(ang);
+    let sn = sin(ang);
+    let lp = vec2f(rel.x * cs - rel.y * sn, rel.x * sn + rel.y * cs) / sz;
+    let flap = .5 + .5 * sin(t * (6.2 + fi * .9) + fi * 1.9);
+    let d = sdButterfly(lp, flap);
+    let body = smoothstep(.04, -.03, d);
+    let rim = smoothstep(.07, .0, abs(d));
+    let halo = exp(-max(d, 0.) * 6.5) * .32;
+    let k = (body * .68 + rim * .52 + halo) * fade;
+    col += (mix(wingTint, CREAM, rim * .65) * (body + rim) + wingTint * halo) * fade;
+    alp += k * .72;
+  }
+  return vec4f(col, alp);
+}
+fn crimsonFracture(uv: vec2f, asp: f32, t: f32, lan: f32) -> vec4f {
+  let crimsonW = phaseWeight(3.);
+  let eclipseW = phaseWeight(4.);
+  let revoltW = phaseWeight(5.);
+  let active = max(crimsonW, max(eclipseW, revoltW));
+  if (active <= .004) { return vec4f(0.); }
+  let skyCenter = vec2f(.82, .20 - (u.scroll / max(u.res.y, 1.)) * .08);
+  let p = (uv - skyCenter) * vec2f(asp, 1.);
+  let r = length(p);
+  if (r > .34) { return vec4f(0.); }
+  let aa = 1.4 / max(u.res.y, 1.);
+  var col = vec3f(0.);
+  var alp = 0.;
+  let breathe = .95 + .05 * sin(t * .75);
+  if (crimsonW > .004) {
+    let ring = smoothstep(.0035 + aa, aa, abs(r - .078));
+    let inner = smoothstep(.080, .072, r);
+    let rot = vec2f(p.x * .64 + p.y * .77, -p.x * .77 + p.y * .64);
+    let jag = (fbm(vec2f(rot.x * 46., 3.7)) - .5) * .014;
+    let crack = smoothstep(.0022 + aa, .0, abs(rot.y - jag)) * smoothstep(.13, .02, abs(rot.x));
+    let scarGlow = exp(-abs(rot.y - jag) * 110.) * smoothstep(.14, .0, abs(rot.x)) * .28;
+    let cCol = vec3f(1.0, .28, .36) * (ring * .42 + inner * .08 + scarGlow) + vec3f(1., .88, .86) * crack * .62;
+    col += cCol * crimsonW * breathe * lan;
+    alp += (ring * .30 + crack * .52 + scarGlow * .35) * crimsonW * lan;
+  }
+  if (eclipseW > .004) {
+    let corona = exp(-abs(r - .082) * 85.) * .48;
+    let rim = smoothstep(.0026 + aa, .0, abs(r - .082)) * .55;
+    col += (vec3f(.78, .66, 1.0) * corona + CREAM * rim) * eclipseW * breathe * lan;
+    alp += (corona * .36 + rim * .42) * eclipseW * lan;
+  }
+  if (revoltW > .004) {
+    let torusA = smoothstep(.0024 + aa, .0, abs(length(p - vec2f(.012, -.006)) - .076));
+    let torusB = smoothstep(.0024 + aa, .0, abs(length(p + vec2f(.012, -.006)) - .076));
+    let glow = exp(-abs(r - .078) * 70.) * .26;
+    col += (vec3f(.38, .96, .72) * (torusA * .52 + glow) + vec3f(1., .86, .48) * torusB * .50) * revoltW * breathe * lan;
+    alp += ((torusA + torusB) * .36 + glow * .28) * revoltW * lan;
+  }
+  return vec4f(col, alp);
+}
 @fragment fn fs(in: VO) -> @location(0) vec4f {
   let px = in.uv * u.res;
   let t = u.time;
   let fl = flicker(t);
   let asp = u.res.x / u.res.y;
   let lan = clamp(u.lantern, .22, 1.);
-  let dawnTint = vec3f(1.06, .93, .74);
-  let dreamTint = vec3f(1.0, .88, .96);
-  let nightTint = vec3f(.76, .89, 1.08);
-  let moodTint = select(
-    mix(dawnTint, dreamTint, clamp(u.mood * 2., 0., 1.)),
-    mix(dreamTint, nightTint, clamp((u.mood - .5) * 2., 0., 1.)),
-    u.mood > .5
-  );
+  let pMix = clamp(u.trans.w, 0., 1.);
+  let moodTint = mix(phaseKeyTint(u.turn.x), phaseKeyTint(u.mood), pMix);
+  let phaseFill = mix(phaseFillTint(u.turn.x), phaseFillTint(u.mood), pMix);
   var c = vec3f(0.);
   var a = 0.;
   let par = (u.mouse - .5) * u.dpr;
-  // the pointer's wake stirs the air: the dust is advected by the ink field
   let ink = inkField(px);
   let pxw = px - ink.xy * 1.6;
-  // the desk's own lamp keeps the paper mostly clear of motes
   var deskIn = 0.;
   if (u.rect.z > 0.) {
     let dIn = sdBox(px - u.rect.xy - u.rect.zw * .5, u.rect.zw * .5);
@@ -300,21 +391,25 @@ fn shafts(uv: vec2f, src: vec2f, theta: f32, width: f32, t: f32, dens: f32) -> v
   let dk = 1. - deskIn;
   let overDesk = 1. - deskIn * .9;
 
-  // --- volumetric 35mm carbon-arc lamps: swinging key light from above-left,
-  //     warm fill from above-right, modulated by stage lantern & mood -------
   let dens = fbm((in.uv + par * .02) * vec2f(asp, 1.) * 2.2 + vec2f(t * .02, -t * .035));
-  // the key light comes through a lattice window: slow soft bars drift across it
   let goboS = .5 + .5 * sin((in.uv.x * asp * 1.3 + in.uv.y * .7) * 20. + sin(t * .07) * 2.5);
   let gobo = .7 + .3 * goboS * goboS;
   let keySpec = shafts(in.uv, vec2f(-.08, -.22), 1.05 + .2 * sin(t * .09), .2, t, dens) * (.46 * gobo * lan);
-  let fillTint = mix(VERMILION, LAMP, .5 + .5 * sin(t * .05));
-  let fillSpec = shafts(in.uv, vec2f(1.1, -.3), 2.25 + .16 * sin(t * .07 + 2.), .24, t, dens) * fillTint * (.22 * lan);
+  let fillTint = mix(phaseFill, LAMP, .35 + .25 * sin(t * .05));
+  let fillSpec = shafts(in.uv, vec2f(1.1, -.3), 2.25 + .16 * sin(t * .07 + 2.), .24, t, dens) * fillTint * (.24 * lan);
   let shaftLum = dot(keySpec + fillSpec, vec3f(.38, .44, .18));
   c += (keySpec + fillSpec) * moodTint * fl * overDesk;
   a += shaftLum * .52 * fl * overDesk;
 
-  // --- lamp dust: three parallax depths + forward Mie scattering glint
-  //     when motes enter the projector cone ---------------------------------
+  let sky = crimsonFracture(in.uv, asp, t, lan);
+  c += sky.rgb * overDesk;
+  a += sky.a * overDesk;
+
+  let wingTint = mix(vec3f(.78, .50, .98), phaseFill, .55);
+  let bf = butterflyField(pxw, t, wingTint);
+  c += bf.rgb * dk;
+  a += bf.a * dk;
+
   let d1 = dust(pxw + par * vec2f(6., 3.), 36. * u.dpr, .045, t, 1., .055, .025);
   let d2 = dust(pxw + par * vec2f(20., 9.), 66. * u.dpr, .03, t, 2., .06, .04);
   var d3 = 0.;
@@ -323,23 +418,20 @@ fn shafts(uv: vec2f, src: vec2f, theta: f32, width: f32, t: f32, dens: f32) -> v
   let mieGain = (.34 * lan + mie * 1.85) * dk;
   let mieGlint = (d1 * d1 * 1.35 + d2 * d2 * .9) * mie * dk;
   let moteTint = mix(vec3f(1.), moodTint, .45);
-  c += ((CREAM * d1 * .6 + GOLD * d2 * .55 + LAMP * d3 * .38) * mieGain
+  c += ((CREAM * d1 * .6 + GOLD * d2 * .55 + phaseFill * d3 * .38) * mieGain
       + vec3f(1., .97, .90) * mieGlint * .85) * moteTint;
   a += ((d1 * .5 + d2 * .42 + d3 * .3) * (.38 * lan + mie * 1.15) + mieGlint * .55) * dk;
 
-  // a warm breath pooling at the floor, smoothly coupled to mood and lantern
   let floorAmb = in.uv.y * in.uv.y * in.uv.y * (.011 + .005 * sin(t * .11)) * (.45 + .55 * lan);
-  c += mix(VERMILION, moodTint * LAMP, .35) * floorAmb;
+  c += mix(phaseFill, moodTint * LAMP, .4) * floorAmb;
   a += floorAmb;
 
-  // --- the pointer's lantern (drifts by itself on touch screens) -------------
   let m = u.mouse * u.res;
   let ld = length(px - m) / (240. * u.dpr);
   let lantern = exp(-ld * ld * 2.) * (.09 + .07 * u.energy) * fl;
-  c += LAMP * lantern;
+  c += mix(LAMP, phaseFill, .35) * lantern;
   a += lantern * .6;
 
-  // --- click: two thin gold rings ride out, fade within 1.2s ---------------
   let ck = clamp(u.click, 0., 1.);
   if (ck > 0.) {
     let dist = length(px - m);
@@ -347,13 +439,10 @@ fn shafts(uv: vec2f, src: vec2f, theta: f32, width: f32, t: f32, dens: f32) -> v
     let r1 = abs(dist - e * 280. * u.dpr);
     let r2 = abs(dist - e * 180. * u.dpr - 20. * u.dpr);
     let rv = (exp(-r1 * r1 / (10. * u.dpr * u.dpr)) + exp(-r2 * r2 / (6. * u.dpr * u.dpr)) * .6) * ck * .55;
-    c += GOLD * rv;
+    c += mix(GOLD, phaseFill, .35) * rv;
     a += rv * .5;
   }
 
-  // --- the programme desk: a brass frame drawn in on entrance, filigree beads
-  //     on an inner line, two comets of light, corner glints, a halo, and a
-  //     gold sheen that crosses the paper as the curtain rises -------------
   if (u.rect.z > 0.) {
     let h = u.rect.zw * .5;
     let center = u.rect.xy + h;
@@ -374,14 +463,12 @@ fn shafts(uv: vec2f, src: vec2f, theta: f32, width: f32, t: f32, dens: f32) -> v
     let e = line * (.08 * drawn + run * .7) + soft * run * .25 + halo * (.03 + run * .09);
     c += mix(GOLD, CREAM, clamp(run * .5, 0., 1.)) * e;
     a += e * .7;
-    // filigree: a bead line just inside the frame, beads rolling slowly
     let arc = s * 4. * (h.x + h.y);
     let beads = pow(.5 + .5 * cos(arc / (14. * u.dpr) * TAU - t * 1.1), 6.);
     let inner = exp(-abs(d + 7. * u.dpr) / (1.1 * u.dpr)) * drawn;
     let fil = inner * (.05 + beads * .22);
     c += GOLD * fil;
     a += fil * .8;
-    // corner glints: four small brass stars, slowly breathing out of phase
     let q = abs(p) - h;
     let cornerD = length(q);
     let star = exp(-cornerD / (3. * u.dpr)) + exp(-abs(q.x) / (1.2 * u.dpr)) * exp(-abs(q.y) / (14. * u.dpr)) * .5
@@ -391,7 +478,6 @@ fn shafts(uv: vec2f, src: vec2f, theta: f32, width: f32, t: f32, dens: f32) -> v
     let glint = star * breathe * .5 * drawn;
     c += CREAM * glint;
     a += glint * .6;
-    // the curtain-rise sheen: one diagonal gold pass over the paper, 0.3–1.5 s
     let luv = (px - u.rect.xy) / u.rect.zw;
     let inDesk = step(0., luv.x) * step(luv.x, 1.) * step(0., luv.y) * step(luv.y, 1.);
     let sp = clamp((u.enter - .3) / 1.2, 0., 1.);
@@ -400,13 +486,10 @@ fn shafts(uv: vec2f, src: vec2f, theta: f32, width: f32, t: f32, dens: f32) -> v
     a += sheen;
   }
 
-  // --- hotspots: tickets, chips, buttons --------------------------------------
   let hl = hotLight(px, t, u.dpr);
   c += hl.rgb;
   a += hl.a;
 
-  // --- section change: a gold curtain band sweeps the viewport (ticket, hash)
-  //     or shutters the reel frame (prev / next / mode). Thin, 0.8 s, ≥ 1 s apart.
   let tt = u.trans.x;
   if (tt < 1.) {
     let kind = u.trans.y;
@@ -431,24 +514,19 @@ fn shafts(uv: vec2f, src: vec2f, theta: f32, width: f32, t: f32, dens: f32) -> v
     let band = exp(-pow((q - pos + rag) / w, 2.));
     let wake = exp(-(pos - q) * 9.) * step(q, pos) * .3;
     let sw = (band + wake) * (1. - tt * tt) * mask * select(.5, .8, kind > 1.5);
-    c += mix(GOLD, CREAM, band) * sw;
+    c += mix(mix(GOLD, phaseFill, .4), CREAM, band) * sw;
     a += sw * .9;
   }
 
-  // ink in the lamp beam: filaments where the wake is dense
   if (ink.z > .01) {
-    // two scales of sumi tendril, stretched along the displacement so the
-    // threads trail the stroke; the finer scale only where the wake is thick
     let wp = pxw - ink.xy * 1.2;
     let fil = smoothstep(.44, .76, fbm(wp / (26. * u.dpr) + vec2f(t * .1, -t * .07)));
     let fine = smoothstep(.5, .8, fbm(wp / (9. * u.dpr) - vec2f(t * .05, t * .09)));
-    let dk = min(ink.z, 1.);
-    let k = dk * (fil * .16 + fine * dk * .1);
-    c += mix(LAMP, CREAM, .3 + .4 * fine) * k;
+    let dkInk = min(ink.z, 1.);
+    let k = dkInk * (fil * .16 + fine * dkInk * .1);
+    c += mix(phaseFill, CREAM, .3 + .4 * fine) * k;
     a += k * .8;
   }
-  // the projector lens ring (graphic marks only): gold, with a cream core on
-  // the brightest marks and a soft halo so it reads over the paper too
   let lr = lensRing(px, t);
   c += mix(GOLD, CREAM, lr * .5) * lr;
   a += lr * .8;
@@ -458,7 +536,6 @@ fn shafts(uv: vec2f, src: vec2f, theta: f32, width: f32, t: f32, dens: f32) -> v
     c += LAMP * halo;
     a += halo;
   }
-  // film grain (very low) and a hair of halation on everything bright
   let g = hash21(floor(px / u.dpr) + fract(t * 23.) * 91.) - .5;
   c += vec3f(g * .014) + c * c * .25 * vec3f(1., .7, .5);
   a = clamp(a, 0., .7);
@@ -732,11 +809,25 @@ function makePointer() {
   };
 }
 
-const motionBlocked = () =>
-  (typeof matchMedia === "function" && matchMedia("(prefers-reduced-motion: reduce)").matches) ||
-  (typeof document !== "undefined" &&
-    (document.documentElement?.dataset?.worldEffects === "economy" ||
-      document.documentElement?.dataset?.motionEnabled === "false"));
+const canObserveNode = (target) =>
+  Boolean(target) && (typeof Node === "undefined" || target instanceof Node);
+
+const PHASE_IDS = { dawn: 0, dream: 1, night: 2, crimson: 3, eclipse: 4, revolt: 5 };
+const CASE_PHASES = { "0": 3, "1": 1, "2": 3, "3": 0, "4": 4, "5": 5 };
+
+const motionBlocked = () => {
+  if (typeof matchMedia === "function" && matchMedia("(prefers-reduced-motion: reduce)").matches) {
+    return true;
+  }
+  const ds = typeof document !== "undefined" ? document.documentElement?.dataset : null;
+  if (!ds) return false;
+  return (
+    ds.worldEffects === "economy" ||
+    ds.worldEffects === "saver" ||
+    ds.worldEffects === "static" ||
+    ds.motionEnabled === "false"
+  );
+};
 
 function loop(frame) {
   let raf = 0;
@@ -766,10 +857,6 @@ function loop(frame) {
   };
 }
 
-// ---------------------------------------------------------------------------
-// The theatre: shared state for both tiers. Which desk elements are lit, which
-// is hovered or pressed, when the desk came into view, and the last section
-// change. One instance, reference counted by the engines that use it.
 const DESK = ".dream-programme-desk";
 const HOT_SELECTOR = [
   ".dream-programme-ticket",
@@ -786,18 +873,53 @@ let theatreUsers = 0;
 
 function makeTheatre() {
   const coarse = isCoarse();
-  const items = []; // { el, kind, stagger, hover, hoverTo, press }
+  const items = [];
   const byEl = new Map();
   let hovered = null;
-  const stageState = { lantern: 1, lanternTo: 1, mood: 0.5, moodTo: 0.5 };
-  const syncStageMood = () => {
-    const hero = document.querySelector(".dream-hero");
-    stageState.lanternTo = hero?.dataset?.dreamLantern === "dim" ? 0.24 : 1;
+  let lastBurstToken = "";
+  const stageState = {
+    lantern: 1,
+    lanternTo: 1,
+    phaseFrom: 1,
+    mood: 1,
+    phaseMix: 1,
+    burst: 0,
+  };
+  const resolvePhaseId = () => {
+    const ds = document.documentElement?.dataset;
+    if (ds?.dreamPhase && Object.hasOwn(PHASE_IDS, ds.dreamPhase)) return PHASE_IDS[ds.dreamPhase];
+    if (ds?.dreamCase && Object.hasOwn(CASE_PHASES, ds.dreamCase)) return CASE_PHASES[ds.dreamCase];
     const fx =
       document.querySelector(".dream-cinema-effects[data-mood]") ??
       document.querySelector(".dream-cinema-atmosphere[data-mood]");
-    const mood = fx?.getAttribute("data-mood");
-    stageState.moodTo = mood === "dawn" ? 0 : mood === "night" ? 1 : 0.5;
+    const mood = fx?.getAttribute?.("data-mood");
+    if (mood && Object.hasOwn(PHASE_IDS, mood)) return PHASE_IDS[mood];
+    const stage = document.querySelector(
+      ".dream-chapter-stage[data-stage-phase], .dream-chapter-stage[data-stage-case], [data-dream-case], .dream-karakuri-cabinet[data-karakuri-case]",
+    );
+    const sp = stage?.getAttribute?.("data-stage-phase");
+    if (sp && Object.hasOwn(PHASE_IDS, sp)) return PHASE_IDS[sp];
+    const sc =
+      stage?.getAttribute?.("data-dream-case") ??
+      stage?.getAttribute?.("data-stage-case") ??
+      stage?.getAttribute?.("data-karakuri-case");
+    if (sc && Object.hasOwn(CASE_PHASES, sc)) return CASE_PHASES[sc];
+    return 1;
+  };
+  const syncStageMood = () => {
+    const hero = document.querySelector(".dream-hero");
+    stageState.lanternTo = hero?.dataset?.dreamLantern === "dim" ? 0.24 : 1;
+    const nextPhase = resolvePhaseId();
+    if (nextPhase !== stageState.mood) {
+      stageState.phaseFrom = stageState.phaseMix < 0.5 ? stageState.phaseFrom : stageState.mood;
+      stageState.mood = nextPhase;
+      stageState.phaseMix = 0;
+    }
+    const burstToken = document.documentElement?.dataset?.dreamBurst ?? "";
+    if (burstToken && burstToken !== lastBurstToken) {
+      lastBurstToken = burstToken;
+      stageState.burst = 1;
+    }
   };
   const refresh = () => {
     const desk = document.querySelector(DESK);
@@ -840,48 +962,48 @@ function makeTheatre() {
   const onUp = () => {
     if (coarse) setTimeout(() => setHover(null), 350);
   };
-  // entrance
   let enterAt = -1;
   let outSince = -1e9;
   let visible = false;
   let firstEntrance = true;
-  const io = typeof IntersectionObserver === "undefined" ? null : new IntersectionObserver(
-    (entries) => {
-      for (const en of entries) {
-        const now = performance.now();
-        const vis = en.intersectionRatio >= 0.25;
-        if (vis && !visible && now - outSince > 1500) {
-          // The overlay itself fades in over 1.6 s; let the first trace wait for it.
-          enterAt = now + (firstEntrance ? 700 : 0);
-          firstEntrance = false;
-        }
-        if (!vis && visible) outSince = now;
-        visible = vis;
-      }
-    },
-    { threshold: [0, 0.25, 0.5] },
-  );
-  // Keep the tight, live 40/80px bounds below for rendering. Outside a wider
-  // lead-in neither pass needs synchronous layout on every animation frame.
-  // In Tier A observe the real canvas box, not its drawable fallback child.
+  const io =
+    typeof IntersectionObserver === "undefined"
+      ? null
+      : new IntersectionObserver(
+          (entries) => {
+            for (const en of entries) {
+              const now = performance.now();
+              const vis = en.intersectionRatio >= 0.25;
+              if (vis && !visible && now - outSince > 1500) {
+                enterAt = now + (firstEntrance ? 700 : 0);
+                firstEntrance = false;
+              }
+              if (!vis && visible) outSince = now;
+              visible = vis;
+            }
+          },
+          { threshold: [0, 0.25, 0.5] },
+        );
   let proximityTarget = null;
   let far = false;
-  const proximity = typeof IntersectionObserver === "undefined" ? null : new IntersectionObserver(
-    (entries) => {
-      for (const entry of entries) {
-        if (entry.target === proximityTarget) far = !entry.isIntersecting;
-      }
-    },
-    { rootMargin: "160px 0px" },
-  );
+  const proximity =
+    typeof IntersectionObserver === "undefined"
+      ? null
+      : new IntersectionObserver(
+          (entries) => {
+            for (const entry of entries) {
+              if (entry.target === proximityTarget) far = !entry.isIntersecting;
+            }
+          },
+          { rootMargin: "160px 0px" },
+        );
   const deskIsFar = (canvas = null) =>
     far && proximityTarget?.isConnected && (!canvas || proximityTarget === canvas);
-  // transitions
   const trans = { at: -1e9, kind: 1, dir: 1, el: null };
   const listeners = new Set();
   const fire = (kind, dir, el) => {
     const now = performance.now();
-    if (now - trans.at < 1000) return; // never two sweeps within a second
+    if (now - trans.at < 1000) return;
     trans.at = now;
     trans.kind = kind;
     trans.dir = dir;
@@ -908,42 +1030,62 @@ function makeTheatre() {
     }
   };
   const onHash = () => fire(1, 1, null);
-  const mo = new MutationObserver(() => {
-    clearTimeout(moTimer);
-    moTimer = setTimeout(refresh, 80);
-  });
-  const stageMo = new MutationObserver(syncStageMood);
-  if (document.body) {
+  let moTimer = 0;
+  const mo =
+    typeof MutationObserver === "undefined"
+      ? null
+      : new MutationObserver(() => {
+          clearTimeout(moTimer);
+          moTimer = setTimeout(refresh, 80);
+        });
+  const stageMo =
+    typeof MutationObserver === "undefined" ? null : new MutationObserver(syncStageMood);
+  if (stageMo && canObserveNode(document.documentElement)) {
+    stageMo.observe(document.documentElement, {
+      attributes: true,
+      attributeFilter: ["data-dream-phase", "data-dream-case", "data-dream-burst"],
+    });
+  }
+  if (stageMo && canObserveNode(document.body)) {
     stageMo.observe(document.body, {
       subtree: true,
       attributes: true,
-      attributeFilter: ["data-dream-lantern", "data-mood"],
+      attributeFilter: [
+        "data-dream-lantern",
+        "data-mood",
+        "data-dream-phase",
+        "data-dream-case",
+        "data-stage-phase",
+        "data-stage-case",
+        "data-karakuri-case",
+      ],
     });
   }
   syncStageMood();
   stageState.lantern = stageState.lanternTo;
-  stageState.mood = stageState.moodTo;
-  let moTimer = 0;
+  stageState.phaseFrom = stageState.mood;
+  stageState.phaseMix = 1;
   let observed = null;
   const observeDesk = () => {
     syncStageMood();
     const desk = document.querySelector(DESK);
     if (desk === observed) return;
     if (observed) {
-      io?.unobserve(observed);
-      mo.disconnect();
+      if (canObserveNode(observed)) io?.unobserve(observed);
+      mo?.disconnect();
     }
-    if (proximityTarget) proximity?.unobserve(proximityTarget);
+    if (proximityTarget && canObserveNode(proximityTarget)) proximity?.unobserve(proximityTarget);
     observed = desk;
-    proximityTarget = desk?.closest("canvas.dream-gpu-desk") ?? desk;
-    far = false; // use live bounds until the replacement's first observation
+    proximityTarget = desk?.closest?.("canvas.dream-gpu-desk") ?? desk;
+    far = false;
     if (!desk) return;
-    proximity?.observe(proximityTarget);
-    io?.observe(desk);
-    mo.observe(desk, { childList: true, subtree: true });
+    if (canObserveNode(proximityTarget)) proximity?.observe(proximityTarget);
+    if (canObserveNode(desk)) {
+      io?.observe(desk);
+      mo?.observe(desk, { childList: true, subtree: true });
+    }
     refresh();
   };
-  // The desk may remount (tier A carries it into the canvas); re-observe when it does.
   observeDesk();
   const watch = setInterval(observeDesk, 800);
   document.addEventListener("pointerover", onOver, { passive: true });
@@ -962,23 +1104,21 @@ function makeTheatre() {
         it.hover += (it.hoverTo - it.hover) * k;
         if (it.press < 1) it.press = Math.min(1, it.press + dt / 0.9);
       }
-      const sk = 1 - Math.exp(-dt * 2.2);
-      stageState.lantern += (stageState.lanternTo - stageState.lantern) * sk;
-      stageState.mood += (stageState.moodTo - stageState.mood) * sk;
+      stageState.lantern += (stageState.lanternTo - stageState.lantern) * (1 - Math.exp(-dt * 2.2));
+      if (stageState.phaseMix < 1) stageState.phaseMix = Math.min(1, stageState.phaseMix + dt / 0.85);
+      if (stageState.burst > 0) stageState.burst = Math.max(0, stageState.burst - dt / 2.2);
     },
-    stage() {
-      return stageState;
-    },
-    /** Seconds since the desk entered the view (−1 = not yet). */
+    stage: () => stageState,
     enter() {
       const e = enterAt < 0 ? -1 : (performance.now() - enterAt) / 1000;
       return e < 0 ? -1 : e;
     },
-    trans() {
-      const tt = (performance.now() - trans.at) / 800;
-      return { t: Math.min(1, tt), kind: trans.kind, dir: trans.dir, el: trans.el };
-    },
-    /** Writes hot rects + states into `u` at float offset 28 using `map(rect)`. */
+    trans: () => ({
+      t: Math.min(1, (performance.now() - trans.at) / 800),
+      kind: trans.kind,
+      dir: trans.dir,
+      el: trans.el,
+    }),
     fill(u, map) {
       let n = 0;
       for (const it of items) {
@@ -996,8 +1136,8 @@ function makeTheatre() {
       clearInterval(watch);
       io?.disconnect();
       proximity?.disconnect();
-      mo.disconnect();
-      stageMo.disconnect();
+      mo?.disconnect();
+      stageMo?.disconnect();
       clearTimeout(moTimer);
       document.removeEventListener("pointerover", onOver);
       document.removeEventListener("pointerdown", onDown);
@@ -1016,8 +1156,7 @@ function acquireTheatre() {
   return {
     th,
     release() {
-      theatreUsers -= 1;
-      if (theatreUsers <= 0) {
+      if (--theatreUsers <= 0) {
         theatreUsers = 0;
         th.dispose();
         theatre = null;
@@ -1026,11 +1165,9 @@ function acquireTheatre() {
   };
 }
 
-// The dynamic GUI's feed into the uniforms: the ink splats and the lens.
-// `map(x, y)` turns viewport CSS px into this pass's device px.
 function makeGuiFeed() {
   const lens = { x: -1, y: -1, r: 34, a: 0 };
-  return (u, dt, map, scale, extra = 0) => {
+  return (u, dt, map, scale, extra = 0, phaseFrom = 1, burst = 0) => {
     const now = performance.now();
     let n = 0;
     for (const sp of gui.ink) {
@@ -1054,7 +1191,7 @@ function makeGuiFeed() {
     lens.a += (to - lens.a) * (1 - Math.exp(-dt * 7));
     const [lx, ly] = map(lens.x, lens.y);
     const press = Math.min(1, Math.max(0, (now - g.pressed) / 450));
-    u.set([lx, ly, lens.r * scale, lens.a * 0.9, 0, extra, 0, press], LENS_AT);
+    u.set([lx, ly, lens.r * scale, lens.a * 0.9, phaseFrom, extra, burst, press], LENS_AT);
   };
 }
 
@@ -1083,7 +1220,6 @@ function fullscreenPass(device, encoder, view, pipeline, bind) {
 export async function startLamplightOverlay(canvas, { getDeskRect, signal, onLost } = {}) {
   if (signal?.aborted) return;
   const device = await getDevice();
-  // The effect may have been replaced while the adapter/device was starting.
   if (signal?.aborted) {
     device.destroy();
     return;
@@ -1108,12 +1244,6 @@ export async function startLamplightOverlay(canvas, { getDeskRect, signal, onLos
   const { th, release } = acquireTheatre();
   const coarse = isCoarse();
   const feed = makeGuiFeed();
-  // 2026-11-23 (owner: phones equal PC in high quality mode): phones and
-  // tablets start at the PC scale (up to 1.5 device px per CSS px) with the
-  // third dust layer on. Where a GPU cannot hold that, the resolution steps
-  // down (never the layers): after about a quarter second of frames over
-  // 24 ms the scale drops by 15%, to at most half, and it never climbs back
-  // within the run, so it cannot oscillate.
   let quality = 1;
   let slowFrames = 0;
   const scale = () => Math.min(devicePixelRatio || 1, 1.5) * quality;
@@ -1141,9 +1271,11 @@ export async function startLamplightOverlay(canvas, { getDeskRect, signal, onLos
     if (deskVisible) u.set([r.left * s, r.top * s, r.width * s, r.height * s], 8);
     else u.set([0, 0, 0, 0], 8);
     const enter = th.enter();
-    u.set([scrollY * s, 0, pointer.state.seed, enter < 0 ? 0 : enter], 12);
+    const smallTier = quality < 0.85 || innerWidth < 640 ? 1 : 0;
+    u.set([scrollY * s, smallTier, pointer.state.seed, enter < 0 ? 0 : enter], 12);
     const tr = th.trans();
-    u.set([tr.t, tr.kind, tr.dir, 0], 16);
+    const st = th.stage();
+    u.set([tr.t, tr.kind, tr.dir, st.phaseMix], 16);
     const tre = tr.el && tr.t < 1 ? tr.el.getBoundingClientRect() : null;
     u.set(tre ? [tre.left * s, tre.top * s, tre.width * s, tre.height * s] : [0, 0, 0, 0], 20);
     const n = deskVisible
@@ -1151,9 +1283,8 @@ export async function startLamplightOverlay(canvas, { getDeskRect, signal, onLos
           b.bottom < 0 || b.top > innerHeight ? null : [b.left * s, b.top * s, b.width * s, b.height * s],
         )
       : 0;
-    const st = th.stage();
     u.set([coarse ? 1 : 0, n, st.lantern, st.mood], 24);
-    feed(u, dt, (x, y) => [x * s, y * s], s);
+    feed(u, dt, (x, y) => [x * s, y * s], s, 0, st.phaseFrom, st.burst);
     device.queue.writeBuffer(ubuf, 0, u);
     const enc = device.createCommandEncoder();
     fullscreenPass(device, enc, ctx.getCurrentTexture().createView(), pipeline, bind);
@@ -1176,7 +1307,6 @@ export async function startLamplightOverlay(canvas, { getDeskRect, signal, onLos
     device.destroy();
   };
   signal?.addEventListener("abort", dispose, { once: true });
-  // Every call on a lost device is a silent no-op: stop drawing and let the owner start again.
   device.lost?.then((info) => {
     if (disposed || info?.reason === "destroyed") return;
     dispose();

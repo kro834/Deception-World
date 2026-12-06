@@ -24,17 +24,68 @@ import {
 
 const PAGE_SIZE = 8;
 
-const DREAM_RECORD_PEOPLE = [
-  ...DREAM_CHARACTERS.map((person) => ({
-    name: person.name,
-    href: `#dream-character-${person.id}`,
-  })),
-  ...DREAM_CAST_ROSTER.map((person) => ({ name: person.name, href: `#dream-roster-${person.id}` })),
-  ...DREAM_DOLMINENCE.map((person) => ({
-    name: person.name,
-    href: `#dream-dolminence-${person.id}`,
-  })),
-];
+const PLACE_ALIASES: Readonly<Record<string, readonly string[]>> = {
+  人里: ["人里外れの広場"],
+  永守邸: ["永守亭の中庭"],
+  "迷いの竹林・永遠亭": ["永遠亭"],
+  ドルミネンス本部: [
+    "ドルミネンス本部・地下ドーム",
+    "ドルミネンス本部・トレーニングルーム",
+    "ドルミネンス本部のトレーニングルーム",
+  ],
+};
+
+const DREAM_RECORD_PLACES = DREAM_ATLAS.map((place) => ({
+  name: place.name,
+  aliases: PLACE_ALIASES[place.name],
+}));
+
+const buildUniqueRecordPeople = () => {
+  const raw = [
+    ...DREAM_CHARACTERS.map((person) => ({
+      name: person.name,
+      href: `#dream-character-${person.id}`,
+    })),
+    ...DREAM_CAST_ROSTER.map((person) => ({
+      name: person.name,
+      href: `#dream-roster-${person.id}`,
+    })),
+    ...DREAM_DOLMINENCE.map((person) => ({
+      name: person.name,
+      href: `#dream-dolminence-${person.id}`,
+    })),
+    { name: "月城悠真", href: "#dream-character-ciel" },
+    { name: "夕夏", href: "#dream-roster-yuka" },
+    { name: "Dyna・Mite", href: "#dream-roster-dynamite" },
+    { name: "日縄一希", href: "#dream-roster-dynamite" },
+    { name: "花火屋", href: "#dream-roster-dynamite" },
+    { name: "狗瓦", href: "#dream-roster-kugawara" },
+    { name: "狗瓦雷", href: "#dream-roster-kugawara" },
+    { name: "マキャベルゴアナイトメア", href: "#dream-roster-machiavel" },
+    { name: "セブン", href: "#dream-roster-baku" },
+    { name: "コードナンバー：ワン", href: "#dream-dolminence-lord-knight" },
+    { name: "ワン", href: "#dream-dolminence-lord-knight" },
+    { name: "シンソウ", href: "#dream-dolminence-dread" },
+    { name: "サヨ", href: "#dream-dolminence-lupin" },
+    { name: "ムツキ", href: "#dream-faction-dolminence" },
+    { name: "クロク", href: "#dream-faction-dolminence" },
+    { name: "ウツロ", href: "#dream-faction-dolminence" },
+    { name: "ヒトヨ", href: "#dream-faction-dolminence" },
+    { name: "コードナンバー：ナイン", href: "#dream-faction-dolminence" },
+    { name: "真咲寝", href: "#dream-faction-dolminence" },
+    { name: "如月狡", href: "#dream-faction-hoyoshi" },
+    { name: "廟堂刃", href: "#dream-roster-myodo" },
+  ];
+  const seen = new Set<string>();
+  return raw.filter((entry) => {
+    const key = entry.name.replace(/\s+/gu, "");
+    if (seen.has(key)) return false;
+    seen.add(key);
+    return true;
+  });
+};
+
+const DREAM_RECORD_PEOPLE = buildUniqueRecordPeople();
 
 const DREAM_RECORD_OPTIONS = buildDreamRecordOptions(DREAM_CHRONICLE);
 const DREAM_RECORD_IDS = DREAM_CHRONICLE.map((record) => record.no);
@@ -406,7 +457,7 @@ export function DreamRecordExplorer() {
             const neighbours = dreamRecordNeighbours(DREAM_CHRONICLE, record.no);
             const links = resolveDreamRecordLinks(record, {
               cases: DREAM_CASES,
-              places: DREAM_ATLAS,
+              places: DREAM_RECORD_PLACES,
               people: DREAM_RECORD_PEOPLE,
             });
             return (

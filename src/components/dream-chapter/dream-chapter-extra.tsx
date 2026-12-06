@@ -803,8 +803,8 @@ export function GlossaryIndex() {
       <details className="dream-archive-fold is-leaf">
         <FoldSummary mark={DREAM_ARCHIVE_LABELS.index} />
         <dl className="dream-glossary">
-          {DREAM_GLOSSARY_INDEX.map((entry) => (
-            <div key={entry.term}>
+          {DREAM_GLOSSARY_INDEX.map((entry, index) => (
+            <div key={entry.term} id={`dream-index-term-${index + 1}`}>
               <dt>{entry.term}</dt>
               <dd>
                 <ArchivePassage passage={entry} />

@@ -1,6 +1,8 @@
+/* eslint-disable react-refresh/only-export-components */
 import { Fragment, useEffect, useRef, useState, type CSSProperties } from "react";
 import { createPortal, flushSync } from "react-dom";
 import { useRouter } from "@tanstack/react-router";
+import { GuardedLink } from "@/components/load-gate";
 import { useWorldMode } from "./use-world-mode";
 import { DossierNav, RIKUEI_NAV, NameText } from "./dossier-nav";
 import { SlideOpenControl } from "./slide-open-control";
@@ -371,6 +373,12 @@ export function FormPickup({ rider: record, id }: { rider: RiderForm; id?: strin
               as the plain line it is. */}
           {rider.quote ? (
             <q>{rider.quote}</q>
+          ) : rider.system?.includes("エクスサーガドライバー") ? (
+            <p className="form-pickup-system">
+              <GuardedLink to="/ex-saga-driver" assets={[]}>
+                {rider.system}
+              </GuardedLink>
+            </p>
           ) : (
             <p className="form-pickup-system">{rider.system}</p>
           )}
@@ -452,7 +460,15 @@ export function FormPickup({ rider: record, id }: { rider: RiderForm; id?: strin
             </div>
           ) : null}
           <div className="form-pickup-heading">
-            <small>{rider.system}</small>
+            <small>
+              {rider.system?.includes("エクスサーガドライバー") ? (
+                <GuardedLink to="/ex-saga-driver" assets={[]}>
+                  {rider.system}
+                </GuardedLink>
+              ) : (
+                rider.system
+              )}
+            </small>
             <h2>
               <span>{riderPrefix}</span>
               <b>{formName}</b>
@@ -1081,6 +1097,7 @@ export const SHUZA: Profile = {
       title: "欲望を力に変え、紅紫の糸で攻撃の向きを操る。",
       body: [
         "和舞の歩法から掌打と蹴りを繋ぎ、戦場に満ちる欲望を力へ変換する。紅紫の《欲糸》は肉体だけでなく攻撃、武器、能力の向きまで誘導する。管理権能を封じられても六詠第三位の基礎戦力は失われず、純粋な体術だけで戦線を制圧できる。",
+        "決戦ではアルゲノムに管理権限を奪われた隙を突かれて慶弥の『神・武王発勁』に敗北。直後、現れたダンテに『ディセプションガヴ』ごと力を奪われ命を落とした。",
       ],
     },
   ],
@@ -1225,7 +1242,10 @@ export const REEMU: Profile = {
       },
     ],
     arsenal: [
-      { name: "天智", body: "近接瞬殺へ特化したリームーの愛刀。" },
+      {
+        name: "天智",
+        body: "近接瞬殺へ特化したリームーの愛刀。再戦において、仮想円環を覚醒させたオーバーゼッツ エクスプロムの一撃を受け粉砕された。",
+      },
       {
         name: "キジンアーマー／オラクルバンテージ",
         body: "膝と肩の多重重装甲が衝撃を吸収し、腰部のオラクルバンテージが戦闘力を極限まで引き上げる。黒いグリードマントは背後からジャミングを展開する。",

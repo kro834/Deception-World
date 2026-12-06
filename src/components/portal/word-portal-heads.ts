@@ -160,8 +160,8 @@ async function readHead(term: WordPortalHeadTerm): Promise<WordPortalHead> {
       };
   }
   if (section === "managers") {
-    const { REX_LOI, REEMU, SHUZA } = await managerProfiles(HEAD_RETRY);
-    const profile = [REX_LOI, REEMU, SHUZA].find((entry) => entry.id === id);
+    const { REX_LOI, REEMU, SHUZA, OPUS, ZEUS } = await managerProfiles(HEAD_RETRY);
+    const profile = [REX_LOI, REEMU, SHUZA, OPUS, ZEUS].find((entry) => entry.id === id);
     if (profile && bare(profile.name) === bare(term.name))
       return {
         key: term.key,

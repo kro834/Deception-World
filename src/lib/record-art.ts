@@ -122,6 +122,16 @@ const DREAM_PEOPLE: Record<string, Picture> = {
   lupin: { src: "/dream-chapter-lupin.jpeg", pos: "50% 18%" },
 };
 
+/** Dream Chapter Case 0–5 cards reuse WebP-backed portraits/posters registered in record-images.ts. */
+const DREAM_CASE_ART: Record<string, Picture> = {
+  "0": { src: "/dream-chapter-poster-thumb-01.jpeg", pos: "50% 30%" },
+  "1": DREAM_PEOPLE.kaisaku,
+  "2": DREAM_PEOPLE.keiya,
+  "3": DREAM_PEOPLE.ciel,
+  "4": DREAM_PEOPLE["lord-knight"],
+  "5": DREAM_PEOPLE.lupin,
+};
+
 const EPISODES: Record<string, Picture> = {
   "01": { src: "/episode-01-hide-and-seek-delivery-600.webp", pos: "50% 30%" },
   "02": { src: "/episode-02-legends-delivery-600.webp", pos: "50% 40%" },
@@ -252,8 +262,20 @@ function dossierArt(path: string): RecordArt | undefined {
 export function pathArt(path: string, hash?: string): RecordArt {
   const dossier = dossierArt(path);
   if (dossier) return dossier;
+  if (path.startsWith("/world/ep/")) {
+    const no = path.slice("/world/ep/".length);
+    const ep = EPISODES[no];
+    if (ep) return { src: ep.src, pos: ep.pos, edition: "world", code: `EPISODE ${no}` };
+  }
   if (path === "/dream-chapter" && hash?.startsWith("dream-case-")) {
-    return { edition: "dream", code: `CASE ${hash.slice("dream-case-".length)}` };
+    const no = hash.slice("dream-case-".length);
+    const art = DREAM_CASE_ART[no];
+    return {
+      src: art?.src,
+      pos: art?.pos,
+      edition: "dream",
+      code: no === "5" ? "CASE 5 · SAKU" : `CASE ${no}`,
+    };
   }
   const page = PAGES[path];
   if (page) return { src: page.src, pos: page.pos, edition: page.edition, code: page.code };

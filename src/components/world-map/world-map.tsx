@@ -7,15 +7,20 @@ import { documentArt, pathArt } from "@/lib/record-art";
 import { recordImage } from "@/lib/record-images";
 import {
   MAP_KINDS,
+  WORLD_MAP_CHRONO_PRESETS,
   WORLD_MAP_EDGES,
   WORLD_MAP_NODES,
+  WORLD_MAP_TIMELINE_ERAS,
   filterMapNodes,
   mapNeighbors,
+  worldMapEpisodeHref,
   worldMapLabHref,
+  type ChronoPreset,
   type MapKind,
   type MapNode,
 } from "@/lib/world-map-data";
 
+export type MapViewMode = "map" | "list" | "timeline";
 type State = { q: string; kind: MapKind | "all"; node: string };
 type LabelPlace = {
   x: number;
@@ -95,8 +100,8 @@ function mapLabel(title: string, width: number, compact: boolean) {
   return [...lines, line];
 }
 
-/** A row's small portrait (people and forms) from the art the index pages
- * already publish; other kinds wear the graph's own glyph instead. */
+/** A row's small portrait (people, forms and chapters) from the art the index
+ * pages already publish; other kinds wear the graph's own glyph instead. */
 function rowPortrait(node: MapNode) {
   const [prefix, a, b] = node.id.split(":");
   if (node.kind === "form" && a && b)
@@ -107,6 +112,10 @@ function rowPortrait(node: MapNode) {
   if (prefix === "dossier") return pathArt(node.href);
   if (prefix === "dream-person")
     return documentArt({ id: `dream-dossier-${a}`, category: "people", to: "/dream-chapter" }, 0);
+  if (prefix === "dream-dolminence")
+    return documentArt({ id: `dream-dolminence-${a}`, category: "forms", to: "/dream-chapter" }, 0);
+  if (prefix === "dream-chapter" && a) return pathArt("/dream-chapter", `dream-case-${a}`);
+  if (prefix === "chapter" && a) return pathArt(`/world/ep/${a}`);
   if (prefix === "person")
     return documentArt({ id: `person-${a}`, category: "people", to: "/world" }, 0);
   return undefined;
@@ -119,10 +128,13 @@ const workOf = (node: MapNode) => (node.kind === "event" ? node.id.split(":")[1]
 const LINK_TONE: Record<string, string> = {
   変身者: "form",
   所属: "belong",
+  陣営: "belong",
+  旧所属: "belong",
   六詠: "rikuei",
   章に登場: "appear",
   記録に登場: "appear",
   記録に収録: "record",
+  時代横断: "bridge",
 };
 
 function IndexSigil({ node }: { node: MapNode }) {
@@ -203,9 +215,18 @@ export function WorldMap({
   kind,
   node,
   listView,
+  viewMode,
   onChange,
-}: State & { listView: boolean; onChange: (patch: Partial<State> & { view?: "list" }) => void }) {
+}: State & {
+  listView?: boolean;
+  viewMode?: MapViewMode;
+  onChange: (patch: Partial<State> & { view?: "list" | "timeline" }) => void;
+}) {
   useWorldMode();
+  const mode: MapViewMode = viewMode ?? (listView ? "list" : "map");
+  const isList = mode === "list";
+  const isTimeline = mode === "timeline";
+  const isMap = mode === "map";
   const [menuOpen, setMenuOpen] = useState(false);
   const searchInput = useRef<HTMLInputElement>(null);
   // The field shows its own draft: ?q= arrives only after the router's async
@@ -250,13 +271,22 @@ export function WorldMap({
   const plot = useRef<SVGGElement>(null);
   const detail = useRef<HTMLElement>(null);
   const indexRef = useRef<HTMLElement>(null);
+  const timelineRef = useRef<HTMLElement>(null);
   const requestedFocus = useRef<string | null>(null);
+  const requestedEraJump = useRef<string | null>(null);
   const selected = WORLD_MAP_NODES.find((n) => n.id === node) ?? WORLD_MAP_NODES[0];
   useEffect(() => {
     const pending = requestedFocus.current;
     requestedFocus.current = null;
     if (pending === selected.id) detail.current?.focus();
   }, [selected.id]);
+  useEffect(() => {
+    if (!isTimeline || !requestedEraJump.current) return;
+    const eraId = requestedEraJump.current;
+    requestedEraJump.current = null;
+    const target = document.getElementById(eraId);
+    target?.scrollIntoView({ block: "start", inline: "nearest" });
+  }, [isTimeline, selected.id]);
   const neighbors = useMemo(() => mapNeighbors(selected.id), [selected.id]);
   const results = useMemo(() => filterMapNodes(q, kind), [q, kind]);
   const queryMatches = useMemo(() => filterMapNodes(q, "all"), [q]);
@@ -294,7 +324,7 @@ export function WorldMap({
       observer?.disconnect();
       if (!observer) window.removeEventListener("resize", measure);
     };
-  }, [listView]);
+  }, [isMap]);
   const compact = size.width < 660;
   const graphWidth = compact ? size.width : 1000;
   const graphHeight = compact ? size.height : 720;
@@ -318,7 +348,7 @@ export function WorldMap({
     inverse: DOMMatrix;
   } | null>(null);
   // A pan belongs to one mounted graph and one chosen node. When the graph
-  // unmounts mid-pan (the list view, Back/Forward) its pointerup never
+  // unmounts mid-pan (the list/timeline view, Back/Forward) its pointerup never
   // arrives, and a pan left open here would make every later one be ignored.
   const viewTransform = `translate(${view.x} ${view.y}) scale(${view.zoom})`;
   const settledTransform = useRef(viewTransform);
@@ -327,7 +357,7 @@ export function WorldMap({
     if (!drag.current) return;
     drag.current = null;
     plot.current?.setAttribute("transform", settledTransform.current);
-  }, [listView, selected.id]);
+  }, [isMap, selected.id]);
 
   const totalNeighbors = nodes.length - 1;
   const orbitTracks =
@@ -369,18 +399,10 @@ export function WorldMap({
   });
 
   const pointById = useMemo(() => new Map(points.map((p) => [p.id, p])), [points]);
-  // A node's hit circle is at least 44 CSS px across at any size and zoom.
-  // Where two circles overlap, a tap goes to the node whose centre is nearest.
   const labelPx = (chosen: boolean) => (chosen ? 17 : 12.25) / unitPx;
-  // Desktop labels are placed, not just hung under their node: each ring
-  // label tries the side facing away from the centre first, then the other
-  // sides and a narrower two-line setting, and takes the first place where
-  // its node and words stay clear of every other node and label. Node
-  // positions never move.
   const labelPlan = (() => {
     if (compact) return new Map<string, LabelPlace>();
     type Box = { l: number; t: number; r: number; b: number };
-    // Use the visible SVG bounds, including any space around its centered viewBox.
     const halfWidth = size.width / unitPx / 2;
     const halfHeight = size.height / unitPx / 2;
     const viewport = { l: -halfWidth, t: -halfHeight, r: halfWidth, b: halfHeight };
@@ -488,7 +510,6 @@ export function WorldMap({
       }
     };
     points.forEach(placeOne);
-    // Then each ring label looks again with every other label in place.
     for (let round = 0; round < 3; round += 1) points.forEach((p, i) => i > 0 && placeOne(p, i));
     return plan;
   })();
@@ -497,7 +518,6 @@ export function WorldMap({
     event: { clientX: number; clientY: number; detail: number; target: EventTarget },
     own: string,
   ) => {
-    // A key press, or a tap on the node's own disc or label, keeps its node.
     if (event.detail === 0 || !(event.target as Element).classList?.contains("wm-node-hit")) {
       return own;
     }
@@ -539,16 +559,34 @@ export function WorldMap({
     setCamera({ node: id, view: CENTER });
     onChange({ node: id });
   };
+  const activatePreset = (preset: ChronoPreset) => {
+    setCamera({ node: preset.node, view: CENTER });
+    requestedEraJump.current = preset.eraId;
+    if (draft) {
+      composingQuery.current = false;
+      setDraft("");
+      pendingQueries.current.push("");
+    }
+    onChange({
+      view: "timeline",
+      node: preset.node,
+      kind: "all",
+      ...(q ? { q: "" } : {}),
+    });
+    if (isTimeline) {
+      document.getElementById(preset.eraId)?.scrollIntoView({ block: "start", inline: "nearest" });
+    }
+  };
   const changePage = (next: number) => {
     if (next < 0 || next >= pageCount) return;
     setShelf({ node: selected.id, q, kind, page: next });
     setCamera({ node: selected.id, view: CENTER });
   };
-  const returnToIndex = () => {
-    const index = indexRef.current;
+  const returnToWorkspace = () => {
+    const host = isTimeline ? timelineRef.current : indexRef.current;
     const target =
-      index?.querySelector<HTMLElement>('button[aria-pressed="true"]') ??
-      index?.querySelector<HTMLElement>("h2");
+      host?.querySelector<HTMLElement>('button[aria-pressed="true"]') ??
+      host?.querySelector<HTMLElement>("h2");
     target?.focus({ preventScroll: true });
     target?.scrollIntoView({ block: "nearest", inline: "nearest" });
   };
@@ -568,6 +606,47 @@ export function WorldMap({
   };
   const selectedOptic = KIND_OPTICS[selected.kind];
   const isFiltering = Boolean(q.trim()) || kind !== "all";
+  const nodeById = useMemo(() => new Map(WORLD_MAP_NODES.map((n) => [n.id, n])), []);
+  const matchedIds = useMemo(() => new Set(results.map((n) => n.id)), [results]);
+
+  const visibleEras = useMemo(() => {
+    const resolveNodes = (ids: readonly string[]) => {
+      const seen = new Set<string>();
+      const list: MapNode[] = [];
+      for (const id of ids) {
+        if (seen.has(id)) continue;
+        seen.add(id);
+        const found = nodeById.get(id);
+        if (!found) continue;
+        if (isFiltering && !matchedIds.has(id)) continue;
+        list.push(found);
+      }
+      return list;
+    };
+    const needle = q.normalize("NFKC").toLocaleLowerCase("ja").trim();
+    return WORLD_MAP_TIMELINE_ERAS.map((era) => {
+      const eraTextHit =
+        !needle ||
+        `${era.period} ${era.title} ${era.summary}`
+          .normalize("NFKC")
+          .toLocaleLowerCase("ja")
+          .includes(needle);
+      const eraNodes = resolveNodes(era.nodeIds);
+      const fronts = era.fronts
+        ?.map((front) => ({
+          ...front,
+          nodes: resolveNodes(front.nodeIds),
+        }))
+        .filter((front) => !isFiltering || front.nodes.length > 0);
+      const keep =
+        !isFiltering ||
+        eraNodes.length > 0 ||
+        (fronts?.length ?? 0) > 0 ||
+        (kind === "all" && eraTextHit);
+      return { ...era, nodes: eraNodes, fronts, keep };
+    }).filter((era) => era.keep);
+  }, [isFiltering, kind, matchedIds, nodeById, q]);
+
   // Without a query the shelf is grouped by kind under its own heads; a
   // query keeps its ranked order in one list.
   const indexGroups: { kind: MapKind | ""; nodes: typeof results }[] = q.trim()
@@ -587,7 +666,7 @@ export function WorldMap({
           資料から選ぶ
         </h2>
         <span role="status">{results.length} 件</span>
-        {(isFiltering || listView) && <a href="#wm-selected-record">選択中の資料へ ↓</a>}
+        {(isFiltering || isList) && <a href="#wm-selected-record">選択中の資料へ ↓</a>}
       </div>
       {indexGroups.map((group) => (
         <div className="wm-index-group" data-kind={group.kind} key={group.kind || "ranked"}>
@@ -627,6 +706,152 @@ export function WorldMap({
     </section>
   );
 
+  const timelinePanel = (
+    <section ref={timelineRef} className="wm-timeline" aria-labelledby="wm-timeline-title">
+      <div className="wm-timeline-head">
+        <div>
+          <span className="wm-eyebrow">CANONICAL CHRONOLOGY</span>
+          <h2 id="wm-timeline-title" tabIndex={-1}>
+            正史時系列アーカイブ
+          </h2>
+        </div>
+        <span className="wm-timeline-status" role="status">
+          {visibleEras.length} 時代区分
+        </span>
+        <a className="wm-timeline-selected-jump" href="#wm-selected-record">
+          選択中の資料へ ↓
+        </a>
+      </div>
+
+      {visibleEras.length > 0 ? (
+        <>
+          <nav className="wm-timeline-nav" aria-label="時代区分へ移動">
+            {visibleEras.map((era) => (
+              <a key={era.id} href={`#${era.id}`} data-accent={era.accent}>
+                <small>{era.order}</small>
+                <span>{era.period}</span>
+              </a>
+            ))}
+          </nav>
+
+          <ol className="wm-timeline-list">
+            {visibleEras.map((era) => {
+              const hasSelected =
+                era.nodes.some((n) => n.id === selected.id) ||
+                Boolean(era.fronts?.some((f) => f.nodes.some((n) => n.id === selected.id)));
+              return (
+                <li
+                  key={era.id}
+                  id={era.id}
+                  className="wm-timeline-era"
+                  data-accent={era.accent}
+                  data-active={hasSelected ? "true" : undefined}
+                >
+                  <div className="wm-timeline-era-meta">
+                    <span className="wm-timeline-order">{era.order}</span>
+                    <span className="wm-timeline-period">{era.period}</span>
+                    <span className="wm-timeline-kicker">{era.kicker}</span>
+                  </div>
+                  <h3>{withWordBreaks(era.title)}</h3>
+                  <p className="wm-timeline-summary">{era.summary}</p>
+                  <div className="wm-timeline-era-links">
+                    <a href={era.sourceHref}>
+                      <span>{era.sourceLabel}</span>
+                      <b aria-hidden="true">↗</b>
+                    </a>
+                    {era.episodeHref && (
+                      <a className="is-episode-direct" href={era.episodeHref}>
+                        <span>EP特設ページ</span>
+                        <b aria-hidden="true">↗</b>
+                      </a>
+                    )}
+                  </div>
+
+                  {era.nodes.length > 0 && (
+                    <div
+                      className="wm-timeline-nodes"
+                      role="group"
+                      aria-label={`${era.period}の主要資料`}
+                    >
+                      {era.nodes.map((n) => (
+                        <button
+                          key={n.id}
+                          type="button"
+                          className="wm-timeline-node"
+                          data-kind={n.kind}
+                          aria-pressed={n.id === selected.id}
+                          onClick={() => choose(n.id, true)}
+                        >
+                          <IndexSigil node={n} />
+                          <small>{MAP_KINDS[n.kind]}</small>
+                          <span>{withWordBreaks(n.title)}</span>
+                        </button>
+                      ))}
+                    </div>
+                  )}
+
+                  {era.fronts && era.fronts.length > 0 && (
+                    <div className="wm-timeline-fronts">
+                      {era.fronts.map((front) => (
+                        <article key={front.id} className="wm-timeline-front">
+                          <div className="wm-timeline-front-head">
+                            <div>
+                              <h4>{withWordBreaks(front.label)}</h4>
+                              <p className="wm-timeline-front-stage">{front.stage}</p>
+                            </div>
+                            <div className="wm-timeline-front-links">
+                              {front.episodeHref && (
+                                <a
+                                  className="is-episode-direct"
+                                  href={front.episodeHref}
+                                  aria-label={`${front.label}の特設ページへ`}
+                                >
+                                  特設 ↗
+                                </a>
+                              )}
+                              <a href={front.sourceHref} aria-label={`${front.label}の出典へ`}>
+                                出典 ↗
+                              </a>
+                            </div>
+                          </div>
+                          <p className="wm-timeline-front-body">{front.summary}</p>
+                          {front.nodes.length > 0 && (
+                            <div className="wm-timeline-nodes is-compact">
+                              {front.nodes.map((n) => (
+                                <button
+                                  key={n.id}
+                                  type="button"
+                                  className="wm-timeline-node"
+                                  data-kind={n.kind}
+                                  aria-pressed={n.id === selected.id}
+                                  onClick={() => choose(n.id, true)}
+                                >
+                                  <IndexSigil node={n} />
+                                  <small>{MAP_KINDS[n.kind]}</small>
+                                  <span>{withWordBreaks(n.title)}</span>
+                                </button>
+                              ))}
+                            </div>
+                          )}
+                        </article>
+                      ))}
+                    </div>
+                  )}
+                </li>
+              );
+            })}
+          </ol>
+        </>
+      ) : (
+        <p className="wm-timeline-empty">
+          該当する時系列記録がありません。検索語や種類フィルタを変えてください。
+        </p>
+      )}
+    </section>
+  );
+
+  const episodeDirectHref = worldMapEpisodeHref(selected.id);
+
   return (
     <>
       <SideMenuLayer open={menuOpen} onOpenChange={setMenuOpen} />
@@ -649,7 +874,7 @@ export function WorldMap({
             </h1>
           </div>
           <p>
-            人物から形態へ。出来事から章へ。
+            人物から形態へ。出来事から正史の流れへ。
             <br />
             ひとつの接続を選び、世界を辿る。
           </p>
@@ -710,24 +935,47 @@ export function WorldMap({
           <div className="wm-display-mode" role="group" aria-label="表示形式">
             <button
               type="button"
-              aria-pressed={!listView}
+              aria-pressed={isMap}
               onClick={() => onChange({ view: undefined })}
             >
               関係図
             </button>
             <button
               type="button"
-              aria-pressed={listView}
+              aria-pressed={isList}
               onClick={() => onChange({ view: "list" })}
             >
               接続一覧
             </button>
+            <button
+              type="button"
+              aria-pressed={isTimeline}
+              onClick={() => onChange({ view: "timeline" })}
+            >
+              正史時系列
+            </button>
           </div>
+          <nav className="wm-chrono-presets" aria-label="正史時代クイックバー">
+            {WORLD_MAP_CHRONO_PRESETS.map((preset) => (
+              <button
+                key={preset.id}
+                type="button"
+                data-accent={preset.accent}
+                aria-pressed={isTimeline && selected.id === preset.node}
+                onClick={() => activatePreset(preset)}
+              >
+                <small>{preset.order}</small>
+                <span>{preset.label}</span>
+              </button>
+            ))}
+          </nav>
         </div>
-        {isFiltering && !listView && directory}
-        <div className="wm-workspace" data-view={listView ? "list" : "map"}>
-          {listView ? (
+        {isFiltering && isMap && directory}
+        <div className="wm-workspace" data-view={mode}>
+          {isList ? (
             directory
+          ) : isTimeline ? (
+            timelinePanel
           ) : (
             <section
               className="wm-canvas"
@@ -932,9 +1180,6 @@ export function WorldMap({
                           ))}
                         </text>
                       ) : (
-                        // Desktop labels are set in screen pixels: the viewBox
-                        // scale is undone, so a ring label reads at 12.25px and
-                        // the chosen node at 17px whatever the graph's size.
                         (() => {
                           const place = labelPlan.get(p.id) ?? {
                             x: 0,
@@ -1037,9 +1282,10 @@ export function WorldMap({
             data-kind={selected.kind}
             aria-label="選択中の資料"
           >
-            {listView && (
-              <button type="button" className="wm-index-return" onClick={returnToIndex}>
-                <span aria-hidden="true">↑ </span>資料一覧へ戻る
+            {(isList || isTimeline) && (
+              <button type="button" className="wm-index-return" onClick={returnToWorkspace}>
+                <span aria-hidden="true">↑ </span>
+                {isTimeline ? "正史時系列へ戻る" : "資料一覧へ戻る"}
               </button>
             )}
             {/* Keyed by the node (ring system, 2026-11-23): each newly chosen
@@ -1057,6 +1303,12 @@ export function WorldMap({
                 <span>元の資料を読む</span>
                 <b aria-hidden="true">↗</b>
               </a>
+              {episodeDirectHref && (
+                <a className="wm-source is-episode" href={episodeDirectHref}>
+                  <span>この章の特設ページを開く</span>
+                  <b aria-hidden="true">↗</b>
+                </a>
+              )}
               {worldMapLabHref(selected.id) && (
                 <a className="wm-source is-lab" href={worldMapLabHref(selected.id)}>
                   <span>この形態を変身ラボで開く</span>
@@ -1097,7 +1349,7 @@ export function WorldMap({
             {!connections.length && <p>公開記録から確定できる接続はありません。</p>}
           </aside>
         </div>
-        {!isFiltering && !listView && directory}
+        {!isFiltering && isMap && directory}
         <footer className="wm-footer">
           <p>
             接続は公開資料で確認できるもののみを掲載。登場記録は所属・敵対・因果関係を意味しません。

@@ -9,7 +9,7 @@ type DreamRecordFilters = {
 
 type DreamRecordLinksSource = {
   cases?: readonly { no: string }[];
-  places?: readonly { name: string }[];
+  places?: readonly { name: string; aliases?: readonly string[] }[];
   people?: readonly { name: string; href: string }[];
 };
 
@@ -178,7 +178,9 @@ export function resolveDreamRecordLinks(
   { cases = [], places = [], people = [] }: DreamRecordLinksSource = {},
 ) {
   const episode = cases.find((item) => String(item.no) === String(record.case));
-  const atlasIndex = places.findIndex((item) => item.name === record.place);
+  const atlasIndex = places.findIndex(
+    (item) => item.name === record.place || (item.aliases?.includes(record.place) ?? false),
+  );
   const matchingPeople = record.cast.flatMap((name) => {
     const key = normalizePersonLinkKey(name);
     const matches = people.filter((person) => normalizePersonLinkKey(person.name) === key);

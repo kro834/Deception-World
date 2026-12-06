@@ -1,5 +1,5 @@
 /* Six chapters form one reading route. All controls stay in the document;
-   the fixed act navigation keeps its existing height and native page panning. */
+   the act navigation keeps its existing height and native page panning. */
 .dream-page .dream-reading-entry {
   display: flex;
   align-items: center;
@@ -301,6 +301,35 @@
 .dream-page.dream-page .dream-reader-index .dream-reader-paragraph-guide ol {
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 10px;
+  max-height: min(480px, 58dvh);
+  padding-inline-end: 4px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-gutter: stable;
+  scrollbar-width: thin;
+  scrollbar-color: #967e5b #19111f;
+}
+
+.dream-reading-room .dream-reading-paragraph-pills {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(44px, 1fr));
+  gap: 6px;
+  max-height: min(216px, 28dvh);
+  padding: 2px 4px 2px 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-gutter: stable;
+  scrollbar-width: thin;
+  scrollbar-color: var(--room-rule) transparent;
+}
+.dream-reading-room .dream-reading-paragraph-pills button {
+  width: 100%;
+  min-width: 44px;
+  min-height: 44px;
+  padding: 6px 4px;
+  font-size: 12px;
+  line-height: 1.2;
+  font-variant-numeric: tabular-nums;
 }
 .dream-page.dream-page .dream-reader-index .dream-reader-paragraph-guide a {
   grid-template-columns: 26px minmax(0, 1fr);
@@ -720,5 +749,131 @@
   .dream-page.dream-page
     :is(.dream-reader-index a, .dream-reader-footer a, .dream-reader-backlinks a):focus-visible {
     outline-color: Highlight;
+  }
+}
+
+/* Directional Torinoko-washi leaf glide on chapter switch inside DreamReadingRoom.
+   Horizontal shift stays within the scrollport padding so scrollWidth never grows,
+   and vertical offset stays 0px so glyph-anchor measurements remain invariant. */
+.dream-reading-room .dream-reading-paper[data-turn-direction] {
+  --room-turn-offset: 10px;
+  position: relative;
+}
+@media (min-width: 761px) {
+  .dream-reading-room .dream-reading-paper[data-turn-direction] {
+    --room-turn-offset: 14px;
+  }
+}
+.dream-reading-room .dream-reading-paper[data-turn-direction]::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  opacity: 0;
+}
+.dream-reading-room .dream-reading-paper[data-turn-direction="next"]::before {
+  background: linear-gradient(
+    270deg,
+    color-mix(in srgb, var(--room-brass, #e6c687) 20%, transparent) 0%,
+    transparent 24%
+  );
+}
+.dream-reading-room .dream-reading-paper[data-turn-direction="prev"]::before {
+  background: linear-gradient(
+    90deg,
+    color-mix(in srgb, var(--room-brass, #e6c687) 20%, transparent) 0%,
+    transparent 24%
+  );
+}
+@keyframes dream-reading-washi-next {
+  from {
+    opacity: 0.26;
+    transform: translate3d(var(--room-turn-offset, 10px), 0, 0);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+@keyframes dream-reading-washi-prev {
+  from {
+    opacity: 0.26;
+    transform: translate3d(calc(var(--room-turn-offset, 10px) * -1), 0, 0);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+@keyframes dream-reading-washi-luster {
+  from {
+    opacity: 0.68;
+  }
+  to {
+    opacity: 0;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  html:not([data-world-effects="economy"]):not([data-world-effects="static"]):not(
+      [data-world-effects="saver"]
+    ):not([data-motion-enabled="false"])
+    .dream-reading-room
+    .dream-reading-paper[data-turn-direction="next"] {
+    animation: dream-reading-washi-next 280ms cubic-bezier(0.22, 1, 0.36, 1);
+  }
+  html:not([data-world-effects="economy"]):not([data-world-effects="static"]):not(
+      [data-world-effects="saver"]
+    ):not([data-motion-enabled="false"])
+    .dream-reading-room
+    .dream-reading-paper[data-turn-direction="prev"] {
+    animation: dream-reading-washi-prev 280ms cubic-bezier(0.22, 1, 0.36, 1);
+  }
+  html:not([data-world-effects="economy"]):not([data-world-effects="static"]):not(
+      [data-world-effects="saver"]
+    ):not([data-motion-enabled="false"])
+    .dream-reading-room
+    .dream-reading-paper[data-turn-direction]::before {
+    animation: dream-reading-washi-luster 260ms cubic-bezier(0.22, 1, 0.36, 1);
+  }
+}
+html:is(
+    [data-world-effects="economy"],
+    [data-world-effects="saver"],
+    [data-world-effects="static"],
+    [data-motion-enabled="false"]
+  )
+  .dream-reading-room
+  .dream-reading-paper[data-turn-direction] {
+  animation: none;
+  transition: none;
+  transform: none;
+  opacity: 1;
+}
+html:is(
+    [data-world-effects="economy"],
+    [data-world-effects="saver"],
+    [data-world-effects="static"],
+    [data-motion-enabled="false"]
+  )
+  .dream-reading-room
+  .dream-reading-paper[data-turn-direction]::before {
+  display: none;
+  animation: none;
+}
+@media (prefers-reduced-motion: reduce) {
+  .dream-reading-room .dream-reading-paper[data-turn-direction] {
+    animation: none;
+    transition: none;
+    transform: none;
+    opacity: 1;
+  }
+  .dream-reading-room .dream-reading-paper[data-turn-direction]::before {
+    display: none;
+    animation: none;
+  }
+}
+@media (forced-colors: active) {
+  .dream-reading-room .dream-reading-paper[data-turn-direction]::before {
+    display: none;
   }
 }

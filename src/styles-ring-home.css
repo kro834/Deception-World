@@ -1080,3 +1080,134 @@
     border-color: ButtonText;
   }
 }
+
+/* ---- Chronology rail, featured jump & edition pills (2026-12-06) ---- */
+.command-deck-edition-badge {
+  display: inline-flex;
+  align-items: center;
+  margin-top: 4px;
+  padding: 2px 8px;
+  border-radius: 999px;
+  border: 1px solid color-mix(in srgb, var(--work-accent, #beb7f7) 52%, transparent);
+  background: color-mix(in srgb, var(--work-accent, #beb7f7) 18%, #0d1318);
+  color: #f7f4ff;
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  width: fit-content;
+}
+
+.command-deck-chronology-kicker {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin: 0 0 6px;
+  font-size: 12px;
+  letter-spacing: 0.05em;
+  color: var(--deck-accent-ink);
+}
+
+.command-deck-kicker-pill {
+  padding: 2px 9px;
+  border-radius: 999px;
+  font-weight: 700;
+  background: color-mix(in srgb, var(--deck-accent) 22%, #10171d);
+  border: 1px solid color-mix(in srgb, var(--deck-accent) 48%, transparent);
+}
+
+.command-deck-stage-lead {
+  margin: 8px 0 0;
+  max-width: 38ch;
+  font-size: clamp(13px, 1.05vw, 15px);
+  line-height: 1.65;
+  color: rgb(238 243 246 / 88%);
+}
+
+.command-deck-featured-jump > a {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  padding: 8px 14px;
+  border-radius: 14px;
+  border: 1px solid color-mix(in srgb, var(--deck-accent) 46%, rgb(255 255 255 / 0.12));
+  background: linear-gradient(135deg, color-mix(in srgb, var(--deck-accent) 16%, #141c24), #0d1319 82%);
+  color: #f7fafc;
+  text-decoration: none;
+  font-size: 13px;
+}
+
+.command-deck-featured-badge {
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--deck-accent) 28%, #0a1015);
+  color: var(--deck-accent-ink);
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+}
+
+.command-deck-chrono-rail {
+  display: grid;
+  gap: 12px;
+  padding: clamp(14px, 2vw, 20px);
+  border-radius: 22px;
+  border: 1px solid rgb(198 208 216 / 0.2);
+  background: linear-gradient(145deg, rgb(22 29 36 / 0.88), rgb(11 16 22 / 0.94));
+}
+
+.command-deck-chrono-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  color: #ebcd97;
+}
+
+.command-deck-chrono-steps {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  gap: 10px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.command-deck-chrono-card {
+  display: grid;
+  gap: 3px;
+  min-height: 44px;
+  padding: 12px 16px;
+  border-radius: 16px;
+  border: 1px solid color-mix(in srgb, var(--chrono-tone) 34%, rgb(255 255 255 / 0.08));
+  background: linear-gradient(135deg, color-mix(in srgb, var(--chrono-tone) 11%, #161e26), #0e141b 80%);
+  text-decoration: none;
+  color: #f5f7f8;
+}
+
+.command-deck-chrono-card > small {
+  font-size: 12px;
+  color: var(--chrono-tone);
+  font-weight: 700;
+}
+
+.command-deck-chrono-card > strong {
+  font-size: 14px;
+  color: #ffffff;
+}
+
+.command-deck-chrono-card > span {
+  font-size: 12px;
+  color: rgb(218 226 232 / 0.82);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .command-deck-featured-jump > a:hover,
+  .command-deck-chrono-card:hover {
+    border-color: color-mix(in srgb, var(--deck-accent) 72%, #ffffff);
+  }
+}

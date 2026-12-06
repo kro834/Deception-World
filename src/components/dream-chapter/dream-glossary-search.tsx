@@ -1,15 +1,20 @@
 import { useId, useRef, useState } from "react";
 import { DREAM_GLOSSARY } from "./dream-chapter-data";
-import { DREAM_GLOSSARY_SUPPLEMENT } from "./dream-chapter-extra-data";
+import { DREAM_GLOSSARY_INDEX, DREAM_GLOSSARY_SUPPLEMENT } from "./dream-chapter-extra-data";
 import {
   buildDreamGlossarySearch,
   dreamGlossaryExcerpt,
   filterDreamGlossarySearch,
   focusDreamGlossaryTerm,
+  openDreamGlossaryTermFold,
 } from "@/lib/dream-glossary-search";
 import { dreamRecordHighlight } from "@/lib/dream-record-index";
 
-const ENTRIES = buildDreamGlossarySearch(DREAM_GLOSSARY, DREAM_GLOSSARY_SUPPLEMENT);
+const ENTRIES = buildDreamGlossarySearch(
+  DREAM_GLOSSARY,
+  DREAM_GLOSSARY_SUPPLEMENT,
+  DREAM_GLOSSARY_INDEX,
+);
 
 function MatchedText({ text, query }: { text: string; query: string }) {
   return dreamRecordHighlight(text, query).map((run, index) =>
@@ -163,7 +168,6 @@ export function DreamGlossarySearch() {
                       event.currentTarget.ownerDocument.defaultView?.location.hash === entry.href;
                     if (
                       (event.defaultPrevented && !sameFragment) ||
-                      event.detail !== 0 ||
                       event.button !== 0 ||
                       event.metaKey ||
                       event.ctrlKey ||
@@ -171,6 +175,11 @@ export function DreamGlossarySearch() {
                       event.altKey
                     )
                       return;
+                    openDreamGlossaryTermFold(
+                      entry.href.slice(1),
+                      event.currentTarget.ownerDocument,
+                    );
+                    if (event.detail !== 0) return;
                     focusDreamGlossaryTerm(entry.href.slice(1), event.currentTarget.ownerDocument);
                   }}
                 >

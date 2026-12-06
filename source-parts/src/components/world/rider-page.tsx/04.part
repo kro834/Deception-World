@@ -1,14 +1,3 @@
-            body: "カスタムマスクの複眼。カスタメアカプセムで選択された属性の夢の力に応じて光学機能を最適化し、特殊視覚モードへと移行する。これにより、各属性に対応した様々なカプセムの力を最大限に引き出し、自在に行使することを可能とする。",
-          },
-          {
-            name: "カスタムマスク — アナライザーシグナム",
-            body: "カスタムマスクの精密測定装置。変身中の生理反応（脳波、呼吸、心拍など）を測定して変身継続性を診断する。その結果、変身解除を実行する場合もある。",
-          },
-          {
-            name: "カスタムマスク — ソリッドクラッシャム",
-            body: "カスタムマスクの口。非常に堅牢な装甲に覆われており、特殊多重フィルターを用いた濃酸素吸入により素早い疲労回復効果をはじめ、集中力や判断力、睡眠の質を向上させる。",
-          },
-          {
             name: "ゼッツエグゾスキム",
             body: "仮面ライダーオーバーゼッツの強化被膜。全身を包み込むことで変身者の内なる力を具現化し、精神と肉体の脆弱性を補完する。",
           },
@@ -105,7 +94,7 @@
         title: "ベルとは情報を共有し、悠真には敵意を演じる。",
         body: [
           "口調は冷静だが、育ちの良いフランス人らしい言葉遣いからは少し遠く、親しい相手ほど口が悪くなる。特にベルとは旧知のため容赦がない。ベル側も彼の態度には慣れており、互いに悪態を吐きながら必要な情報だけは正確に交換する。",
-          "悠真に対しては潜入任務の都合上、長期間明確な敵意を演じる。それは演技ではあるが、彼自身も悠真の危うい自己犠牲性には苛立ちを覚えており、本気で批判する。英国支部ではヴァルグこそ世界を呑む脅威だと見極めて防衛戦に加わり、負傷しながらも生き延びる。",
+          "悠真に対しては潜入任務の都合上、長期間明確な敵意を演じる。それは演技ではあるが、彼自身も悠真の危うい自己犠牲性には苛立ちを覚えており、本気で批判する。お堀での三つ巴の激突で負傷し撤退した後はCODE英国支部防衛戦には姿を見せず、ヴァルグという世界規模の脅威の裏で独自の潜入と観測を続けている。",
         ],
       },
       {
@@ -438,3 +427,20 @@ export function RiderPage({ id }: { id: string }) {
       <DossierReader name={rider.civilian.name} identity forms={pickupForms.length > 0} />
       <section
         className={`rider-archive-identity-records${rider.nightmare ? " has-nightmare" : ""}${rider.partner ? " has-partner" : ""}`}
+        id="identity-records"
+        aria-label={rider.partner ? "変身前記録と相棒記録" : "変身前記録"}
+      >
+        <figure className="rider-archive-civilian">
+          <div className="rider-archive-civilian-visual">
+            <img
+              src={rider.civilianImg}
+              srcSet={
+                rider.id === "over-zeztz"
+                  ? "/character-james-20260829.webp"
+                  : dossierImage(rider.civilianImg).srcSet
+              }
+              sizes="(max-width: 760px) 92vw, (max-width: 1120px) 44vw, 520px"
+              alt=""
+              style={{ objectPosition: rider.civilianPos }}
+              loading="lazy"
+              decoding="async"

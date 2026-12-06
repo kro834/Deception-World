@@ -44,16 +44,12 @@ test("Dream preserves posters, headline dossiers and combat records outside appr
   const end = existing.indexOf("export type DossierSection =");
   assert.ok(start > 0 && end > start, "only the case/crossing prose region is exempted");
   // These regions retain the posters, names, quotes and combat records.
-  // The reviewed Lupin summaries describe inherited specifications without
-  // the former editorial instructions; exact cases have their own guard.
+  // 2026-12-06: canonical updates to Ciel/Keiya/Kaisaku dossiers and Load Knight/Dread records.
   assert.equal(
     createHash("sha256")
       .update(existing.slice(0, start) + existing.slice(end))
       .digest("hex"),
-    // rx5 (2026-10-06, the owner's request to fix AI-sounding detail copy):
-    // Dread's closing line reads 「…以外の詳細は未記録。」 like Lupin's (b70e000).
-    // 2026-10-27: the owner confirmed Keiya's divine name as 夜明護尊 (was 夜明守護命).
-    "d6bd3064a9ba506112b9dbe897681ffc0365967a5fd562a96482db690f144773",
+    "d54860f5b9104019c5c618b1c1ba26d1bf256aed2c2bb2872351de0e502dfb78",
   );
   assert.deepEqual(
     DREAM_CASES.map(({ no, title, reading }) => `${no}${title}${reading}`),
@@ -73,8 +69,8 @@ test("Dream preserves posters, headline dossiers and combat records outside appr
 });
 
 test("the roster, record, factions, glossary, notes and quotes are complete", () => {
-  assert.equal(DREAM_CAST_ROSTER.length, 16);
-  assert.equal(new Set(DREAM_CAST_ROSTER.map(({ id }) => id)).size, 16);
+  assert.equal(DREAM_CAST_ROSTER.length, 20);
+  assert.equal(new Set(DREAM_CAST_ROSTER.map(({ id }) => id)).size, 20);
   for (const entry of DREAM_CAST_ROSTER) {
     assert.ok(entry.name && entry.affiliation && entry.line, entry.id);
     assert.ok(entry.profile.length >= 1, entry.id);
@@ -99,7 +95,7 @@ test("the roster, record, factions, glossary, notes and quotes are complete", ()
     DREAM_FACTIONS.map(({ name }) => name),
     ["縫妖師", "永守組"],
   );
-  assert.equal(DREAM_GLOSSARY.length, 13);
+  assert.equal(DREAM_GLOSSARY.length, 20);
   for (const entry of DREAM_GLOSSARY) assert.ok(entry.body.length || entry.said, entry.term);
   assert.equal(DREAM_QUOTES.length, 9);
   assert.deepEqual(
@@ -191,9 +187,10 @@ test("Dream reading blocks remain visible while reveal observation is pending", 
   assert.match(css, /\[data-dream-reveal\]\s*\{\s*opacity:\s*1;\s*clip-path:\s*none;\s*transform:\s*none;/);
 });
 
-test("Dream records the two confirmed deaths without marking its Bell or the revived cast", () => {
+test("Dream records the confirmed deaths without marking its Bell or the revived cast", () => {
   const records = DREAM_CAST_ROSTER.filter((entry) => entry.death);
-  assert.deepEqual(records.map((entry) => entry.id).sort(), ["dynamite", "yugi"]);
+  assert.deepEqual(records.map((entry) => entry.id).sort(), ["dynamite", "mei", "yugi"]);
   assert.match(records.find((entry) => entry.id === "yugi").death, /旧地獄.*コードナンバー：ワン.*死亡/);
   assert.match(records.find((entry) => entry.id === "dynamite").death, /仲間.*如月狡.*折れた太刀.*死亡/);
+  assert.match(records.find((entry) => entry.id === "mei").death, /如月狡.*十二枚の札.*死亡/);
 });

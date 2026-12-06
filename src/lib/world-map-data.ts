@@ -8,9 +8,11 @@ import { FORM_ARCHIVE_FORMS } from "../components/search/form-archive-index.ts";
 
 import { LIBRARY_ENTRIES } from "./library-data.ts";
 import { DREAM_CHAPTERS } from "./dream-chapter-index.ts";
+import { isEpisodePageNo } from "./episode-route-meta.ts";
 import {
   DREAM_CAST_ROSTER,
   DREAM_CHARACTERS,
+  DREAM_DOLMINENCE,
   DREAM_FACTIONS,
 } from "../components/dream-chapter/dream-chapter-data.ts";
 
@@ -85,12 +87,26 @@ export const WORLD_MAP_NODES: readonly MapNode[] = [
       subtitle: p.subtitle,
       href: p.href,
     })),
+  {
+    id: "dream-organization:dolminence",
+    title: "ドルミネンス",
+    kind: "organization" as const,
+    subtitle: "夢の章 / 組織",
+    href: "/dream-chapter#dream-faction-dolminence",
+  },
   ...DREAM_FACTIONS.map((f) => ({
     id: `dream-organization:${f.id}`,
     title: f.name,
     kind: "organization" as const,
     subtitle: "夢の章 / 組織",
     href: `/dream-chapter#dream-faction-${f.id}`,
+  })),
+  ...DREAM_DOLMINENCE.map((d) => ({
+    id: `dream-dolminence:${d.id}`,
+    title: d.name,
+    kind: "form" as const,
+    subtitle: `夢の章 / ${d.agent}`,
+    href: `/dream-chapter#dream-dolminence-${d.id}`,
   })),
   ...DREAM_CHAPTERS.map((c) => ({
     id: `dream-chapter:${c.no}`,
@@ -139,25 +155,128 @@ export const WORLD_MAP_NODES: readonly MapNode[] = [
     })),
   ]),
 ];
+
+// Include expanded Case 5 roster witnesses (mei, baku, sora; excluding myodo who
+// is not named in DREAM_CASES synopsis paragraphs) whenever present in DREAM_CAST_ROSTER.
+const expandedCase5Witnesses = (["mei", "baku", "sora"] as const).filter((id) =>
+  DREAM_CAST_ROSTER.some((p) => p.id === id),
+);
+
 // Reviewed against DREAM_CASES: shortened spoken names are not matched across
-// arbitrary prose. This small explicit table records only witnessed appearances.
+// arbitrary prose. This explicit table records only witnessed appearances.
 export const DREAM_MAP_APPEARANCES = [
-  { no: "0", people: ["ciel", "keiya", "kaisaku"] },
-  { no: "1", people: ["ciel", "keiya", "kaisaku", "dynamite", "nagamori"] },
-  { no: "2", people: ["ciel", "keiya", "kaisaku", "aya"] },
-  { no: "3", people: ["ciel", "keiya", "kaisaku"] },
-  { no: "4", people: ["ciel", "kaisaku"] },
-  { no: "5", people: ["ciel", "keiya", "kaisaku"] },
+  {
+    no: "0",
+    people: ["ciel", "keiya", "kaisaku", "waldmann"],
+    organizations: ["dolminence"],
+    dolminence: [],
+  },
+  {
+    no: "1",
+    people: ["ciel", "keiya", "kaisaku", "dynamite", "reimu", "nagamori", "machiavel"],
+    organizations: ["dolminence"],
+    dolminence: [],
+  },
+  {
+    no: "2",
+    people: ["ciel", "keiya", "kaisaku", "aya", "reimu", "sanae", "yukari", "machiavel"],
+    organizations: ["dolminence"],
+    dolminence: [],
+  },
+  {
+    no: "3",
+    people: ["ciel", "keiya", "kaisaku", "yukari", "marisa", "youmu", "reimu"],
+    organizations: [],
+    dolminence: [],
+  },
+  {
+    no: "4",
+    people: ["ciel", "kaisaku", "waldmann", "reimu"],
+    organizations: [],
+    dolminence: ["lord-knight"],
+  },
+  {
+    no: "5",
+    people: [
+      "ciel",
+      "keiya",
+      "kaisaku",
+      "yuka",
+      "waldmann",
+      "machiavel",
+      "reimu",
+      "yukari",
+      "marisa",
+      "sanae",
+      "youmu",
+      "kugawara",
+      "nagamori",
+      "banzo",
+      "aya",
+      "remilia",
+      ...expandedCase5Witnesses,
+    ],
+    organizations: ["dolminence", "hoyoshi"],
+    dolminence: ["lupin", "dread", "lord-chaos", "lord-knight"],
+  },
 ] as const;
+
+// Four canonical cross-era bridges linking the Dream Chapter (1 year prior)
+// and the pre-series Azato / Vinculum interlude into the main story graph.
+export const CHRONOLOGY_BRIDGE_EDGES: readonly MapEdge[] = [
+  {
+    from: "dream-person:ciel",
+    to: "person:yuma",
+    label: "時代横断",
+    evidence: "/world#wa-person-yuma",
+  },
+  {
+    from: "dream-person:keiya",
+    to: "person:yoake",
+    label: "時代横断",
+    evidence: "/dream-chapter#dream-character-keiya",
+  },
+  {
+    from: "dream-person:kaisaku",
+    to: "form:saga:vinculum",
+    label: "時代横断",
+    evidence: "/dream-chapter#dream-character-kaisaku",
+  },
+  {
+    from: "person:azato",
+    to: "form:saga:vinculum",
+    label: "時代横断",
+    evidence: "/world#wa-person-azato",
+  },
+];
+
 export const WORLD_MAP_EDGES: readonly MapEdge[] = [
-  ...DREAM_MAP_APPEARANCES.flatMap((c) =>
-    c.people.map((id) => ({
+  ...DREAM_MAP_APPEARANCES.flatMap((c) => [
+    ...c.people.map((id) => ({
       from: `dream-person:${id}`,
       to: `dream-chapter:${c.no}`,
       label: "章に登場",
       evidence: `/dream-chapter#dream-case-${c.no}`,
     })),
-  ),
+    ...c.organizations.map((id) => ({
+      from: `dream-organization:${id}`,
+      to: `dream-chapter:${c.no}`,
+      label: "章に登場",
+      evidence: `/dream-chapter#dream-case-${c.no}`,
+    })),
+    ...c.dolminence.map((id) => ({
+      from: `dream-dolminence:${id}`,
+      to: `dream-chapter:${c.no}`,
+      label: "章に登場",
+      evidence: `/dream-chapter#dream-case-${c.no}`,
+    })),
+  ]),
+  ...DREAM_DOLMINENCE.map((d) => ({
+    from: `dream-dolminence:${d.id}`,
+    to: "dream-organization:dolminence",
+    label: d.id === "lupin" ? "旧所属" : "陣営",
+    evidence: `/dream-chapter#dream-dolminence-${d.id}`,
+  })),
   // Exact equality with the structured affiliation field, never prose inference.
   ...DREAM_CAST_ROSTER.flatMap((p) =>
     DREAM_FACTIONS.filter((f) => f.name === p.affiliation).map((f) => ({
@@ -167,6 +286,7 @@ export const WORLD_MAP_EDGES: readonly MapEdge[] = [
       evidence: `/dream-chapter#dream-roster-${p.id}`,
     })),
   ),
+  ...CHRONOLOGY_BRIDGE_EDGES,
   ...WORLD_CAST_ROSTER.filter((p) => p.role.startsWith("六詠")).map((p) => ({
     from: `person:${p.id}`,
     to: "organization:rikuei",
@@ -206,6 +326,7 @@ export const WORLD_MAP_EDGES: readonly MapEdge[] = [
     }),
   ),
 ];
+
 export function mapNeighbors(id: string) {
   return new Set(
     WORLD_MAP_EDGES.flatMap((e) => (e.from === id ? [e.to] : e.to === id ? [e.from] : [])),
@@ -273,3 +394,384 @@ export function worldMapLabHref(id: string): string | undefined {
   const form = ids.find((f) => id === `form:saga:${f}`);
   return form ? `/transformation-lab?rider=${form}` : undefined;
 }
+export function worldMapEpisodeHref(id: string): string | undefined {
+  const match = /^(?:chapter|event):(\d{2})(?::\d+)?$/.exec(id);
+  const no = match ? match[1] : isEpisodePageNo(id) ? id : undefined;
+  return no && isEpisodePageNo(no) ? `/world/ep/${no}` : undefined;
+}
+
+export type ChronoPreset = {
+  id: string;
+  order: string;
+  label: string;
+  eraId: string;
+  node: string;
+  accent: TimelineEra["accent"];
+};
+
+export type TimelineFront = {
+  id: string;
+  label: string;
+  stage: string;
+  summary: string;
+  sourceHref: string;
+  episodeHref?: string;
+  nodeIds: readonly string[];
+};
+
+export type TimelineEra = {
+  id: string;
+  order: string;
+  kicker: string;
+  period: string;
+  title: string;
+  summary: string;
+  sourceHref: string;
+  sourceLabel: string;
+  episodeHref?: string;
+  accent: "myth" | "war" | "dream" | "interlude" | "main" | "arrival" | "continuation";
+  nodeIds: readonly string[];
+  fronts?: readonly TimelineFront[];
+};
+
+const epEventIds = (no: string, start = 0, end?: number) => {
+  const ep = WORLD_EPISODE_NOTES.find((item) => item.no === no);
+  if (!ep) return [];
+  return ep.synopsis
+    .map((_, index) => `event:${no}:${index}`)
+    .slice(start, end ?? ep.synopsis.length);
+};
+
+const ep5Has20261206Canon =
+  (WORLD_EPISODE_NOTES.find((item) => item.no === "05")?.synopsis.length ?? 0) >= 27;
+
+export const WORLD_MAP_CHRONO_PRESETS: readonly ChronoPreset[] = [
+  {
+    id: "preset-myth",
+    order: "01",
+    label: "神話・イサク",
+    eraId: "era-myth-isaku",
+    node: "person:rex",
+    accent: "myth",
+  },
+  {
+    id: "preset-sol",
+    order: "02",
+    label: "大戦・ソル",
+    eraId: "era-great-war-sol",
+    node: "organization:realms",
+    accent: "war",
+  },
+  {
+    id: "preset-dream",
+    order: "03",
+    label: "1年前・Case 5",
+    eraId: "era-dream-saku",
+    node: "dream-chapter:5",
+    accent: "dream",
+  },
+  {
+    id: "preset-azato",
+    order: "04",
+    label: "空白・アザト",
+    eraId: "era-blank-azato",
+    node: "person:azato",
+    accent: "interlude",
+  },
+  {
+    id: "preset-ep1-4",
+    order: "05",
+    label: "本編 EP1–4",
+    eraId: "era-main-ep1-ep4",
+    node: "chapter:01",
+    accent: "main",
+  },
+  {
+    id: "preset-ep5",
+    order: "06",
+    label: "最新 EP5『来訪』",
+    eraId: "era-main-ep5-arrival",
+    node: "chapter:05",
+    accent: "arrival",
+  },
+];
+
+export const WORLD_MAP_TIMELINE_ERAS: readonly TimelineEra[] = [
+  {
+    id: "era-myth-isaku",
+    order: "ERA 01",
+    kicker: "MYTHOS / GENESIS OF ISAKU",
+    period: "神話・創世期",
+    title: "神話・『イサク』創世＆五頭の犬",
+    summary:
+      "世界を捕食して存続する界外生命体“五頭の犬”と旧六詠の衝突。レックス・ロワは元来の地球を原型に、犬へ差し出すための分岐世界『イサク（ブランチプライム）』を創世した。やがて星々を喰らってきた『第五の犬』（本来のシエル）が降下し、居合わせた十九歳の青年・月城悠真を喰らってその肉体と名を得る。",
+    sourceHref: "/world#world-column-05",
+    sourceLabel: "コラム05「“犬”と“イサク”の謎」を読む",
+    accent: "myth",
+    nodeIds: [
+      "person:rex",
+      "organization:rikuei",
+      "dossier:zeus",
+      "dossier:dante",
+      "person:yuma",
+      "event:03:5",
+      "event:05:9",
+      "event:05:14",
+    ],
+  },
+  {
+    id: "era-great-war-sol",
+    order: "ERA 02",
+    kicker: "OLD WAR / SOL ALAIN & ANTI-AUTHORITY",
+    period: "旧大戦・創設史",
+    title: "大戦・ソル",
+    summary:
+      "『REALMS』創設者にして元総責任者兼元帥ソル・アレインの時代。ハイクに対管理権限の技術を作らせた「ソルの罪」は後のSCARSや反管理権限装備へ影を落とす。ソルの死後、長男テラが地上権、長女ルナが月影権を継いでアレイン家を共同統括し、末弟ベルがレルムズドライバー唯一の完全適合者となった。",
+    sourceHref: "/world#wa-event-03-09",
+    sourceLabel: "EP3 記録09（ソルの罪と対管理権限）を読む",
+    accent: "war",
+    nodeIds: [
+      "organization:realms",
+      "person:terra",
+      "person:luna",
+      "person:bell",
+      "dossier:cipher",
+      "dossier:dante",
+      "event:03:8",
+      "event:04:4",
+    ],
+  },
+  {
+    id: "era-dream-saku",
+    order: "ERA 03",
+    kicker: "1 YEAR PRIOR / TAKE BACK THE SAKU.",
+    period: "本編1年前",
+    title: "ドリームチャプター Case 0〜5『Take back the SAKU.』",
+    summary:
+      "本編の約1年前。廃墟の碧栄から『幻想郷の夢』へ踏み込んだシエル・東風谷慶弥・怪作は、ベルベットルームのヴァルトマンや幻想郷の住人たちと結びながらドルミネンスおよび縫妖師と激突する。拒絶の悪夢マキャベルと融和してディルクルムサーガへ至ったシエルたちは、奪われた夢主・怪作を奪還すべく決戦『Take back the SAKU.』へ挑む。",
+    sourceHref: "/dream-chapter#dream-case-5",
+    sourceLabel: "夢の章 CASE 5「叛く」を読む",
+    accent: "dream",
+    nodeIds: [
+      ...DREAM_CHAPTERS.map((c) => `dream-chapter:${c.no}`),
+      "dream-person:ciel",
+      "form:saga:diluculum",
+      "dream-person:keiya",
+      "dream-person:kaisaku",
+      "dream-person:yuka",
+      "dream-person:waldmann",
+      "dream-person:machiavel",
+      "dream-person:reimu",
+      "dream-person:yukari",
+      "dream-person:sanae",
+      "dream-person:nagamori",
+      "dream-person:kugawara",
+      ...expandedCase5Witnesses.map((id) => `dream-person:${id}`),
+      "dream-dolminence:lupin",
+      "dream-dolminence:lord-knight",
+      "dream-dolminence:lord-chaos",
+      "dream-dolminence:dread",
+      "dream-organization:dolminence",
+      "dream-organization:hoyoshi",
+      "dream-organization:nagamori-gumi",
+    ],
+    fronts: DREAM_CHAPTERS.map((c) => ({
+      id: `dream-case-${c.no}`,
+      label: `CASE ${c.no}「${c.title}」`,
+      stage:
+        c.no === "0"
+          ? "碧栄・ベルベットルーム・人里"
+          : c.no === "5"
+            ? "幻想郷全域・ドルミネンス本部"
+            : "幻想郷",
+      summary:
+        c.no === "5"
+          ? "サードアイ授与と十二神将・悪夢軍勢の一斉降下。人里の万津莫（ゼッツ オルデルム）、命蓮寺の音澄宙（マイス）、永遠亭・博麗神社の死闘と並行し、本部ではシエルがアグノストゴアナイトメアを宿すロードナイトと激突、最深部では慶弥・夕夏・サヨがクロク（クロノス）の時間停止に立ち向かう。"
+          : `夢の章 第${c.no}幕の公開記録と登場人物の接続。`,
+      sourceHref: `/dream-chapter#dream-case-${c.no}`,
+      nodeIds: [
+        `dream-chapter:${c.no}`,
+        ...(DREAM_MAP_APPEARANCES.find((a) => a.no === c.no)?.people.map(
+          (id) => `dream-person:${id}`,
+        ) ?? []),
+        ...(DREAM_MAP_APPEARANCES.find((a) => a.no === c.no)?.dolminence.map(
+          (id) => `dream-dolminence:${id}`,
+        ) ?? []),
+      ],
+    })),
+  },
+  {
+    id: "era-blank-azato",
+    order: "ERA 04",
+    kicker: "INTERLUDE / AZATO INCIDENT & VINCULUM",
+    period: "空白期間（本編開始前）",
+    title: "空白期間：アザト事変＆ヴィンクルム覚醒",
+    summary:
+      "アルフィクトとローアの子・アザトが独断でサーガの世界の実行権を掌握し、碧栄の一部を壊滅させる不祥事を引き起こす。悠真は『仮面ライダーヴィンクルムサーガ』へ覚醒してアザトを討ち果たすが、本編開始前に本物のベル・アレインが悠真の手にかかり死亡。撃破直後の位相境界に経路不明の観測が走り、脚本消失と六詠介入の発端となった。",
+    sourceHref: "/world#wa-person-azato",
+    sourceLabel: "アザトの人物記録を読む",
+    accent: "interlude",
+    nodeIds: [
+      "person:azato",
+      "person:yuma",
+      "form:saga:vinculum",
+      "form:saga:last-vinculum",
+      "person:bell",
+      "person:roa",
+      "person:rex",
+      "organization:kanri",
+      "organization:code",
+      "event:02:0",
+      "event:03:3",
+      "event:03:4",
+    ],
+  },
+  {
+    id: "era-main-ep1-ep4",
+    order: "ERA 05",
+    kicker: "MAIN STORY / EPISODE 01–04",
+    period: "本編 EP1〜EP4",
+    title: "本編EP1〜EP4：六詠介入・レルムズ動乱・天守閣決戦",
+    summary:
+      "荒廃した碧栄での偽りのベルとの再会と六詠第六位リームー（フリート）の襲来（EP1）、フランス本部でのレルムレジェンズ覚醒と兄テラの死（EP2）、六詠第三位シュザと夜明護尊による天守閣拉致および赤い海への退避（EP3）、そしてヴァルグによるCODE北米本部壊滅の裏で繰り広げられたルーラー討伐・ダンテ乱入と赤い波動の消失（EP4）。",
+    sourceHref: "/world#wa-episode-01",
+    sourceLabel: "本編 EP1〜EP4 記録を読む",
+    episodeHref: worldMapEpisodeHref("chapter:01"),
+    accent: "main",
+    nodeIds: [
+      "chapter:01",
+      "chapter:02",
+      "chapter:03",
+      "chapter:04",
+      "person:yuma",
+      "person:bell",
+      "person:roa",
+      "person:reemu",
+      "person:shuza",
+      "person:yoake",
+      "person:mamoru",
+      "person:james",
+      "person:chigiri",
+      "person:hanabi",
+      "person:luna",
+      "person:terra",
+      "dossier:dante",
+      "form:realm:legends",
+    ],
+    fronts: WORLD_EPISODE_NOTES.filter((ep) => ["01", "02", "03", "04"].includes(ep.no)).map(
+      (ep) => ({
+        id: `main-ep-${ep.no}`,
+        label: `EP${ep.no}「${ep.title}」`,
+        stage: ep.stage,
+        summary: ep.synopsis[0] ?? "",
+        sourceHref: `/world#wa-episode-${ep.no}`,
+        episodeHref: worldMapEpisodeHref(`chapter:${ep.no}`),
+        nodeIds: [`chapter:${ep.no}`, ...epEventIds(ep.no)],
+      }),
+    ),
+  },
+  {
+    id: "era-main-ep5-arrival",
+    order: "ERA 06",
+    kicker: "LATEST / EPISODE 05 — ALL FRONTS",
+    period: "最新 EP5『来訪』",
+    title: "最新EP5『来訪』全戦線",
+    summary:
+      "崩壊する異界からの撤退直後、第二の“犬”ヴァルグの侵攻が現実と内なる海の全戦線へ同時波及する。アラスカでの敗退と管理人ローアの消滅を経て、英国支部からストーンヘンジへステージセレクト転移したジェームズ・慶弥・真守・千桐・華火の5人はヴァルグを右腕自断へ追い詰めるが、ヴァルグは『イサクのマスターピース』を捕食して満腹へ到達し、『亡界』『滅界』と3日間の地球凍結が発動。一方、内なる海『死者の研究室』では悠真とシエルが和解して緑の炎『再定義』で消えかけたフェイブルを救出安定化し、第11世代『エクスサーガドライバー』を起動して地上へ浮上する。",
+    sourceHref: "/world#wa-episode-05",
+    sourceLabel: "EP5「来訪」記録を読む",
+    episodeHref: worldMapEpisodeHref("chapter:05"),
+    accent: "arrival",
+    nodeIds: [
+      "chapter:05",
+      "person:yuma",
+      "form:saga:rexonance",
+      "person:james",
+      "person:yoake",
+      "person:mamoru",
+      "person:chigiri",
+      "person:hanabi",
+      "dossier:dante",
+      "person:roa",
+      "person:bell",
+      "organization:code",
+    ],
+    fronts: [
+      {
+        id: "ep5-front-red-sea",
+        label: "戦線01｜天守閣撤退・赤い海＆南極SCARS拠点",
+        stage: "天守閣・城門の水堀・悠真の夢・南極SCARS",
+        summary:
+          "水堀で倒れたジェームズを救出し赤い海へ帰還。南極SCARSではリュシアンが『暫定“犬”』の出現を記録し、赤い海では偽りのベルが液状化して消滅、レスター支部長のエニグマ救難信号を受けロシア支部へ出撃する。",
+        sourceHref: "/world#wa-event-05-01",
+        episodeHref: worldMapEpisodeHref("chapter:05"),
+        nodeIds: [...epEventIds("05", 0, 6), "dossier:cipher"],
+      },
+      {
+        id: "ep5-front-alaska",
+        label: "戦線02｜ロシア支部・アラスカの森＆ローア消滅",
+        stage: "CODEロシア支部・アラスカの森・赤い海",
+        summary:
+          "赤い星雲の下で第二の“犬”ヴァルグと遭遇。三重の『原圧』と第五の犬の記憶喚起に追い詰められた一行をフェイブルが退避させ、仲間を守り抜いたローアが白いシルクハットを遺して消滅する。",
+        sourceHref: "/world#wa-event-05-07",
+        episodeHref: worldMapEpisodeHref("chapter:05"),
+        nodeIds: [...epEventIds("05", 6, 11), "person:roa"],
+      },
+      {
+        id: "ep5-front-stonehenge",
+        label: "戦線03｜英国支部〜ストーンヘンジ転移決戦＆地球凍結",
+        stage: "CODE英国支部・ストーンヘンジ",
+        summary:
+          "英国支部からストーンヘンジへステージセレクト転移し、リュシアン不在のもとジェームズ（フィジカムトランスフォーム／カスタム温存）・慶弥・真守・千桐（犭フォーム）・華火（刂フォーム）の5人が反管理権限を重ねてヴァルグを右腕自断へ追い詰める。しかしヴァルグが『イサクのマスターピース』を捕食して満腹へ到達し、『亡界』『滅界』と3日間の地球凍結が発動する。",
+        sourceHref: ep5Has20261206Canon ? "/world#wa-event-05-19" : "/world#wa-event-05-12",
+        episodeHref: worldMapEpisodeHref("chapter:05"),
+        nodeIds: [
+          "person:james",
+          "person:yoake",
+          "person:mamoru",
+          "person:chigiri",
+          "person:hanabi",
+          "dossier:dante",
+          "event:05:11",
+          "event:05:17",
+          ...(ep5Has20261206Canon ? epEventIds("05", 18, 22) : []),
+        ],
+      },
+      {
+        id: "ep5-front-dead-lab",
+        label: "戦線04｜内なる海『死者の研究室』・再定義＆第11世代起動",
+        stage: "内なる海・死者の研究室",
+        summary:
+          "内なる海『死者の研究室』で悠真とシエルが和解し、緑の炎『再定義』で消えかけたフェイブルを救出安定化。レジェンズエッジの柄・ローアの受け口・KHAOS/KOSMOS神格チップ・怪作のヴィンクルムから第11世代『エクスサーガドライバー』を起動し地上へ浮上する。",
+        sourceHref: "/ex-saga-driver",
+        episodeHref: worldMapEpisodeHref("chapter:05"),
+        nodeIds: [
+          "person:yuma",
+          "dream-person:ciel",
+          "dream-person:kaisaku",
+          "person:bell",
+          "person:roa",
+          "form:saga:vinculum",
+          "form:saga:rexonance",
+          ...epEventIds("05", 12, 17),
+          ...(ep5Has20261206Canon ? epEventIds("05", 22, 27) : []),
+        ],
+      },
+    ],
+  },
+  ...WORLD_EPISODE_NOTES.slice(5).map(
+    (ep, idx): TimelineEra => ({
+      id: `era-main-ep-${ep.no}`,
+      order: `ERA ${String(7 + idx).padStart(2, "0")}`,
+      kicker: `CONTINUATION / EPISODE ${ep.no} "${ep.title}"`,
+      period: `続章 EP${ep.no}`,
+      title: `続章EP${ep.no}『${ep.title}』：${ep.stage}`,
+      summary: ep.synopsis[0] ?? "",
+      sourceHref: `/world#wa-episode-${ep.no}`,
+      sourceLabel: `EP${ep.no}「${ep.title}」全${ep.synopsis.length}記録を読む`,
+      episodeHref: worldMapEpisodeHref(`chapter:${ep.no}`),
+      accent: "continuation",
+      nodeIds: [`chapter:${ep.no}`, "person:yuma", "form:saga:rexonance", ...epEventIds(ep.no)],
+    }),
+  ),
+];

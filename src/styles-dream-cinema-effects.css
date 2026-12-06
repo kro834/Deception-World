@@ -921,3 +921,273 @@ html[data-family="dream"] body main#top.dream-page.dream-image-cinema:not(#p6a):
     border-color: CanvasText;
   }
 }
+
+/* ==========================================================================
+   Six-Phase Narrative Atmosphere, Finite 5-Beat Butterfly Wing Flap & Orbs
+   - Added moods: crimson (血海), eclipse (黒蝕), revolt (叛)
+   - Zero !important, zero infinite, zero animation-iteration-count, >= 12px
+   ========================================================================== */
+
+html[data-family="dream"]
+  main#top.dream-page.dream-page.dream-image-cinema
+  .dream-cinema-mood-orb--crimson {
+  background: radial-gradient(circle at 35% 32%, #ffe6e2 0%, #e45264 56%, #781222 100%);
+  box-shadow: 0 0 14px rgb(228 82 100 / 78%);
+}
+
+html[data-family="dream"]
+  main#top.dream-page.dream-page.dream-image-cinema
+  .dream-cinema-mood-orb--eclipse {
+  background: radial-gradient(
+    circle at 50% 50%,
+    #090610 0 44%,
+    #e6d8ff 64%,
+    #7e5ca8 86%,
+    #2a1d3d 100%
+  );
+  box-shadow: 0 0 14px rgb(174 140 228 / 72%);
+}
+
+html[data-family="dream"]
+  main#top.dream-page.dream-page.dream-image-cinema
+  .dream-cinema-mood-orb--revolt {
+  background: radial-gradient(
+    circle at 35% 32%,
+    #fffdf0 0%,
+    #f6d982 36%,
+    #4ad698 70%,
+    #1f7c8e 100%
+  );
+  box-shadow: 0 0 14px rgb(84 220 160 / 78%);
+}
+
+html[data-family="dream"] :is(.dream-cinema-effects, .dream-cinema-atmosphere) {
+  --dc-hue: 196, 146, 224;
+  --dc-warm: 248, 198, 110;
+  --dc-wing-core: #5e3d7c;
+  --dc-wing-deep: #432b5c;
+}
+
+html[data-family="dream"] :is(.dream-cinema-effects, .dream-cinema-atmosphere)[data-mood="dawn"] {
+  --dc-hue: 132, 222, 242;
+  --dc-warm: 246, 204, 122;
+  --dc-wing-core: #2f6c88;
+  --dc-wing-deep: #1e4860;
+}
+
+html[data-family="dream"] :is(.dream-cinema-effects, .dream-cinema-atmosphere)[data-mood="night"] {
+  --dc-hue: 96, 154, 232;
+  --dc-warm: 214, 188, 142;
+  --dc-wing-core: #2a457c;
+  --dc-wing-deep: #192b54;
+}
+
+html[data-family="dream"]
+  :is(.dream-cinema-effects, .dream-cinema-atmosphere)[data-mood="crimson"] {
+  --dc-hue: 226, 68, 86;
+  --dc-warm: 248, 174, 122;
+  --dc-wing-core: #821d30;
+  --dc-wing-deep: #4e0f1c;
+}
+
+html[data-family="dream"]
+  :is(.dream-cinema-effects, .dream-cinema-atmosphere)[data-mood="eclipse"] {
+  --dc-hue: 164, 134, 214;
+  --dc-warm: 204, 62, 86;
+  --dc-wing-core: #2d2042;
+  --dc-wing-deep: #140d22;
+}
+
+html[data-family="dream"] :is(.dream-cinema-effects, .dream-cinema-atmosphere)[data-mood="revolt"] {
+  --dc-hue: 78, 222, 160;
+  --dc-warm: 248, 212, 118;
+  --dc-wing-core: #1f7464;
+  --dc-wing-deep: #134a48;
+}
+
+html[data-family="dream"] .dream-cinema-atmosphere[data-mood="eclipse"] .dream-cinema-wash {
+  background:
+    radial-gradient(ellipse 42% 34% at 88% 12%, rgb(14 10 24 / 0.56), transparent 64%),
+    radial-gradient(ellipse 48% 40% at 88% 12%, rgba(var(--dc-hue), 0.2), transparent 70%),
+    radial-gradient(ellipse 46% 38% at 12% 92%, rgba(var(--dc-warm), 0.14), transparent 68%);
+}
+
+html[data-family="dream"] .dream-cinema-atmosphere[data-mood="revolt"] .dream-cinema-wash {
+  background:
+    radial-gradient(ellipse 48% 38% at 94% 8%, rgba(var(--dc-hue), 0.2), transparent 66%),
+    radial-gradient(ellipse 44% 36% at 78% 18%, rgb(92 184 246 / 0.16), transparent 66%),
+    radial-gradient(ellipse 48% 42% at 10% 92%, rgba(var(--dc-warm), 0.18), transparent 68%);
+}
+
+html[data-family="dream"] .dream-cinema-atmosphere[data-mood="dawn"] .dream-cinema-portal {
+  border-color: rgb(176 242 255 / 88%);
+  outline-color: rgb(250 216 140 / 62%);
+}
+
+html[data-family="dream"] .dream-cinema-atmosphere[data-mood="crimson"] .dream-cinema-portal {
+  border-color: rgb(255 182 176 / 88%);
+  outline-color: rgb(224 58 76 / 66%);
+}
+
+html[data-family="dream"] .dream-cinema-atmosphere[data-mood="eclipse"] .dream-cinema-portal {
+  background: radial-gradient(circle, rgb(10 7 18 / 0.76) 0 46%, transparent 70%);
+  border-color: rgb(228 212 252 / 86%);
+  outline-color: rgb(156 118 216 / 58%);
+}
+
+html[data-family="dream"] .dream-cinema-atmosphere[data-mood="revolt"] .dream-cinema-portal {
+  border-color: rgb(142 248 198 / 90%);
+  outline-color: rgb(250 218 128 / 68%);
+}
+
+html[data-family="dream"] .dream-cinema-butterfly i {
+  background:
+    radial-gradient(circle at 38% 30%, #fffaf0 0 20%, transparent 56%),
+    linear-gradient(
+      140deg,
+      #fae8c8 0%,
+      rgba(var(--dc-hue), 0.9) 56%,
+      var(--dc-wing-core) 100%
+    );
+}
+
+html[data-family="dream"] .dream-cinema-butterfly i::before {
+  background: linear-gradient(155deg, rgba(var(--dc-hue), 0.94), var(--dc-wing-deep));
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  html[data-family="dream"]:not([data-world-effects="economy"]):not(
+      [data-world-effects="saver"]
+    ):not([data-world-effects="static"]):not([data-motion-enabled="false"])
+    .dream-cinema-effects[data-motion="on"]
+    .dream-cinema-butterfly
+    > i:first-child {
+    animation: dream-cinema-wing-left 1.8s ease-in-out both;
+    animation-delay: calc(var(--dc-i) * 35ms);
+  }
+
+  html[data-family="dream"]:not([data-world-effects="economy"]):not(
+      [data-world-effects="saver"]
+    ):not([data-world-effects="static"]):not([data-motion-enabled="false"])
+    .dream-cinema-effects[data-motion="on"]
+    .dream-cinema-butterfly
+    > i
+    + i {
+    animation: dream-cinema-wing-right 1.8s ease-in-out both;
+    animation-delay: calc(var(--dc-i) * 35ms);
+  }
+}
+
+@keyframes dream-cinema-wing-left {
+  0%,
+  20%,
+  40%,
+  60%,
+  80%,
+  100% {
+    transform: rotate(-24deg) scaleX(1);
+  }
+  10%,
+  30%,
+  50%,
+  70%,
+  90% {
+    transform: rotate(-10deg) scaleX(0.42);
+  }
+}
+
+@keyframes dream-cinema-wing-right {
+  0%,
+  20%,
+  40%,
+  60%,
+  80%,
+  100% {
+    transform: scaleX(-1) rotate(-24deg);
+  }
+  10%,
+  30%,
+  50%,
+  70%,
+  90% {
+    transform: scaleX(-0.42) rotate(-10deg);
+  }
+}
+
+html[data-family="dream"]:is(
+    [data-world-effects="economy"],
+    [data-world-effects="saver"],
+    [data-world-effects="static"],
+    [data-motion-enabled="false"]
+  )
+  :is(
+    .dream-cinema-mist,
+    .dream-cinema-portal,
+    .dream-cinema-butterfly,
+    .dream-cinema-butterfly > i
+  ) {
+  animation: none;
+  transition: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html[data-family="dream"]
+    :is(
+      .dream-cinema-mist,
+      .dream-cinema-portal,
+      .dream-cinema-butterfly,
+      .dream-cinema-butterfly > i
+    ) {
+    animation: none;
+    transition: none;
+  }
+}
+
+@media (max-width: 420px) {
+  html[data-family="dream"]
+    main#top.dream-page.dream-page.dream-image-cinema
+    .dream-cinema-moods {
+    gap: 6px;
+  }
+
+  html[data-family="dream"]
+    main#top.dream-page.dream-page.dream-image-cinema
+    .dream-cinema-moods
+    button {
+    gap: 6px;
+    padding: 10px 8px;
+    font-size: 13px;
+  }
+}
+
+@media (max-width: 360px) {
+  html[data-family="dream"]
+    main#top.dream-page.dream-page.dream-image-cinema
+    .dream-cinema-console-body {
+    padding: 10px 10px 14px;
+  }
+
+  html[data-family="dream"]
+    main#top.dream-page.dream-page.dream-image-cinema
+    .dream-cinema-moods {
+    gap: 5px;
+  }
+
+  html[data-family="dream"]
+    main#top.dream-page.dream-page.dream-image-cinema
+    .dream-cinema-moods
+    button {
+    gap: 5px;
+    padding: 10px 6px;
+    font-size: 13px;
+  }
+}
+
+@media (forced-colors: active) {
+  html[data-family="dream"]
+    main#top.dream-page.dream-page.dream-image-cinema
+    .dream-cinema-mood-orb {
+    background: ButtonText;
+    box-shadow: none;
+  }
+}

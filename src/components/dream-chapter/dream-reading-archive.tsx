@@ -1,6 +1,7 @@
 import { useEffect, useId, useState } from "react";
-import { DREAM_CASES, DREAM_GLOSSARY } from "./dream-chapter-data";
+import { DREAM_CASES, DREAM_CAST_ROSTER, DREAM_GLOSSARY } from "./dream-chapter-data";
 import {
+  DREAM_AGENT_ADDITIONS,
   DREAM_CHRONICLE,
   DREAM_GLOSSARY_INDEX,
   type DreamChronicleEvent,
@@ -8,13 +9,19 @@ import {
 import {
   archivePassage,
   buildReadingArchive,
+  canonicalArchivePeople,
   DREAM_READING_ARCHIVE_KEY,
+  matchesArchivePerson,
   parseArchiveProgress,
   searchReadingArchive,
 } from "./dream-reading-archive-model";
 
 // Only names form the candidate dictionary. No Chronicle text enters the reading archive.
-const people = [...new Set(DREAM_CHRONICLE.flatMap((event) => [...event.cast]))];
+const people = canonicalArchivePeople([
+  ...DREAM_CHRONICLE.flatMap((event) => [...event.cast]),
+  ...DREAM_CAST_ROSTER.map((person) => person.name),
+  ...DREAM_AGENT_ADDITIONS.map((agent) => agent.name),
+]);
 const paragraphs = DREAM_CASES.flatMap((chapter) =>
   chapter.paragraphs.map((text, index) => ({ chapter: chapter.no, paragraph: index + 1, text })),
 );
@@ -23,7 +30,7 @@ const records: DreamChronicleEvent[] = paragraphs.map((item, index) => ({
   case: item.chapter,
   title: { text: `CASE ${item.chapter}・第${item.paragraph}段落`, lines: "" },
   place: "",
-  cast: people.filter((name) => item.text.includes(name)),
+  cast: people.filter((name) => matchesArchivePerson(item.text, name)),
   text: item.text,
   lines: "",
 }));
