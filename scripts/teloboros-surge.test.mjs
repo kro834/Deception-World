@@ -387,7 +387,7 @@ test("the layer is mounted by the section's renderer and by the entry, on their 
   // Mounted once the clock has started and its chunk is in: it never holds
   // the clock back, and one that joins after the fire's first lick fades in.
   assert.match(entry, /if \(layerModule && t > 0\) \{\s+surge = layerModule\.mountTeloborosSurge\(host, \{/);
-  assert.match(entry, /if \(!standins && !live\) \{/);
+  assert.match(entry, /if \(layer\.dataset\.styled === undefined \|\| \(!standins && !live\)\) \{/);
   assert.match(entry, /if \(t > SURGE_LATE_MS\) surge\?\.appear\(SURGE_APPEAR_MS\);/);
   // The armour's lines are never taken under the route cover.
   assert.match(read("src/components/teloboros-saga/teloboros-suit-surge.ts"), /if \(covered\(\)\) return null;\s+const art = lib\.buildCrescendoArt/);

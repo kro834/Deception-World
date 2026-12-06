@@ -377,6 +377,7 @@ export type TeloborosSurgeLayer = {
    * another playhead calls it off (`end(false)`). False, and nothing
    * played, where it cannot (no skin, another form's art at the end). */
   leave(end: (completed: boolean) => void): boolean;
+  cancelLeave(): void;
   dispose(): void;
 };
 
@@ -412,7 +413,7 @@ const EYES = (() => {
 /** Loads the skin for a canvas (the page's scene: the engine's canvas also
  * carries the undersuit and the driver, so the skin draws them itself while
  * that canvas stands down). Returns its canceller. */
-function mountSkin(canvas: HTMLCanvasElement, ready: (skin: Skin | null) => void) {
+function mountSkin(canvas: HTMLCanvasElement, ready: (skin: Skin | null) => void, lost: () => void) {
   let cancelled = false;
   let renderer: SkinRenderer | null = null;
   void (async (): Promise<Skin | null> => {
@@ -431,52 +432,57 @@ function mountSkin(canvas: HTMLCanvasElement, ready: (skin: Skin | null) => void
     const scratch = document.createElement("canvas");
     scratch.width = fieldPicture.naturalWidth;
     scratch.height = fieldPicture.naturalHeight;
-    const context = scratch.getContext("2d", { willReadFrequently: true });
-    if (!context) return null;
-    context.drawImage(fieldPicture, 0, 0);
-    const pixels = context.getImageData(0, 0, scratch.width, scratch.height);
-    // A driver cell already belongs to the finished belt: no target there.
-    context.clearRect(0, 0, scratch.width, scratch.height);
-    context.drawImage(driver, 0, 0, scratch.width, scratch.height);
-    const driverMask = context.getImageData(0, 0, scratch.width, scratch.height).data;
-    for (let i = 3; i < driverMask.length; i += 4) if (driverMask[i]) pixels.data[i - 1] = 0;
-    const field = lib.skinSamples(pixels.data, scratch.width, scratch.height, budget.samples);
-    // The base carries the belt: its own silhouette shows through the shell.
-    scratch.width = art.naturalWidth;
-    scratch.height = art.naturalHeight;
-    context.drawImage(art, 0, 0);
-    context.globalCompositeOperation = "destination-out";
-    context.drawImage(driver, 0, 0, scratch.width, scratch.height);
     const base = document.createElement("canvas");
-    base.width = width;
-    base.height = height;
-    const paint = base.getContext("2d");
-    paint?.drawImage(under, 0, 0, width, height);
-    paint?.drawImage(driver, 0, 0, width, height);
-    // A breath between the pixel work and the shader's compile.
-    await new Promise((resolve) => window.setTimeout(resolve, 0));
-    if (cancelled) return null;
-    renderer = lib.SkinRenderer.create(
-      canvas,
-      {
-        art: scratch,
-        base,
-        field: fieldPicture,
-        fieldSize: [field.w, field.h],
-        eyes: EYES,
-        reactor: [TELOBOROS_RX_MARKS.core[0], TELOBOROS_RX_MARKS.core[1], REACTOR_DISC],
-        seat: null,
-      },
-      [width, height],
-    );
-    scratch.width = scratch.height = 0;
-    base.width = base.height = 0;
+    let field: SkinField;
+    try {
+      const context = scratch.getContext("2d", { willReadFrequently: true });
+      if (!context) return null;
+      context.drawImage(fieldPicture, 0, 0);
+      const pixels = context.getImageData(0, 0, scratch.width, scratch.height);
+      // A driver cell already belongs to the finished belt: no target there.
+      context.clearRect(0, 0, scratch.width, scratch.height);
+      context.drawImage(driver, 0, 0, scratch.width, scratch.height);
+      const driverMask = context.getImageData(0, 0, scratch.width, scratch.height).data;
+      for (let i = 3; i < driverMask.length; i += 4) if (driverMask[i]) pixels.data[i - 1] = 0;
+      field = lib.skinSamples(pixels.data, scratch.width, scratch.height, budget.samples);
+      // The base carries the belt: its own silhouette shows through the shell.
+      scratch.width = art.naturalWidth;
+      scratch.height = art.naturalHeight;
+      context.drawImage(art, 0, 0);
+      context.globalCompositeOperation = "destination-out";
+      context.drawImage(driver, 0, 0, scratch.width, scratch.height);
+      base.width = width;
+      base.height = height;
+      const paint = base.getContext("2d");
+      paint?.drawImage(under, 0, 0, width, height);
+      paint?.drawImage(driver, 0, 0, width, height);
+      // A breath between the pixel work and the shader's compile.
+      await new Promise((resolve) => window.setTimeout(resolve, 0));
+      if (cancelled) return null;
+      renderer = lib.SkinRenderer.create(
+        canvas,
+        {
+          art: scratch,
+          base,
+          field: fieldPicture,
+          fieldSize: [field.w, field.h],
+          eyes: EYES,
+          reactor: [TELOBOROS_RX_MARKS.core[0], TELOBOROS_RX_MARKS.core[1], REACTOR_DISC],
+          seat: null,
+        },
+        [width, height],
+      );
+    } finally {
+      scratch.width = scratch.height = 0;
+      base.width = base.height = 0;
+    }
     if (!renderer) return null;
     if (cancelled) {
       renderer.dispose();
       renderer = null;
       return null;
     }
+    canvas.addEventListener("webglcontextlost", lost, { once: true });
     return {
       lib,
       renderer,
@@ -498,9 +504,10 @@ function mountSkin(canvas: HTMLCanvasElement, ready: (skin: Skin | null) => void
         TELOBOROS_RX_MARKS.visor,
       ),
     };
-  })().then(ready, () => ready(null));
+  })().then((skin) => { if (!cancelled) ready(skin); }, () => { if (!cancelled) ready(null); });
   return () => {
     cancelled = true;
+    canvas.removeEventListener("webglcontextlost", lost);
     renderer?.dispose();
     renderer = null;
   };
@@ -736,6 +743,15 @@ export function mountTeloborosSurge(
       skin = made;
       bindFlocks();
       host.dataset.tbsSkin = "live";
+      arrived();
+    }, () => {
+      if (gone) return;
+      delete host.dataset.tbsSkin;
+      skinShown = false;
+      // A paused scene will not get another animation frame by itself.
+      // Restore the classic image now, then redraw at the current playhead.
+      showClassic(1);
+      endLeave(false);
       arrived();
     });
   } else if (options.skin) skinSettled = true;
@@ -1025,6 +1041,7 @@ export function mountTeloborosSurge(
       for (const canvas of [back, front])
         canvas.animate([{ opacity: 0 }, { opacity: 1 }], { duration: Math.max(0, ms), easing: "ease-out" });
     },
+    cancelLeave: () => endLeave(false),
     leave(end) {
       const form = host.dataset.form;
       if (gone || leaveEnd || !engine || !skin || !skinTiming || skin.renderer.lost) return false;

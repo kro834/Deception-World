@@ -313,27 +313,27 @@ export function TeloborosEntrySequence({
     let surgeFrom: number | null = null;
     let relayed = false;
     const active = () => playback.state === "preparing" || playback.state === "playing";
+    const fail = () => {
+      if (!disposed && active()) playback.fail();
+    };
     void prepareTeloborosEntryStyle().then((loaded) => {
-      if (disposed) return;
+      if (disposed || !active()) return;
       // Without its sheet the entry cannot be staged: the cover lifts onto
       // the page at once (as when the engine's chunk fails).
       if (!loaded) {
-        if (active()) playback.fail();
+        fail();
         return;
       }
       setStyled(true);
       setCover((now) => (now === "wait" ? "arrive" : now));
-    });
+    }, fail);
     const coverTimer = window.setTimeout(() => setCover((now) => (now === "wait" ? "plain" : now)), ARRIVAL_WAIT_MS);
     void import("@/lib/teloboros-rx-engine").then(
       (engine) => {
         if (disposed || !active()) return;
         dispose = engine.mountTeloborosRxEngine(host, () => shown, window, { entry: true });
       },
-      () => {
-        if (!disposed) playback.fail();
-      },
-    );
+    ).catch(fail);
     // The layer never holds the clock back (a touch's intent is only a
     // moment ahead of its press, so its chunk can still be on its way when
     // the cover is up): it is mounted on the first frame after the clock has
@@ -354,17 +354,17 @@ export function TeloborosEntrySequence({
     // The driver is worn from the first frame: the clock waits (briefly)
     // until the undersuit and the driver stand-ins are decoded.
     let standins = false;
-    let standinDeadline = false;
+    let preparationExpired = false;
     const pictures = [...host.querySelectorAll<HTMLImageElement>(".rzn-under, .rzn-driver-standin")];
-    const standinTimer = window.setTimeout(() => {
-      standinDeadline = true;
+    const preparationTimer = window.setTimeout(() => {
+      preparationExpired = true;
     }, 1500);
     void Promise.all(pictures.map((picture) => picture.decode())).then(
       () => {
-        if (disposed || pictures.length !== 2 || pictures.some((picture) => picture.naturalWidth === 0)) return;
+        if (disposed || !active()) return;
+        if (pictures.length !== 2 || pictures.some((picture) => picture.naturalWidth === 0)) return;
         standins = true;
         host.dataset.standinsReady = "";
-        window.clearTimeout(standinTimer);
       },
       // The engine may still reach its own complete first frame. An absent
       // driver must not let the separate undersuit begin playing on its own.
@@ -378,8 +378,10 @@ export function TeloborosEntrySequence({
         return;
       }
       const live = host.dataset.rznState === "live" && host.dataset.rznDrawnAt !== undefined && !host.dataset.rznArming;
-      if (!standins && !live) {
-        if (standinDeadline) playback.fail();
+      // The artwork is hidden until the sheet is ready. Give both prerequisites
+      // the same preparation window so the stand-in cannot outlast a failed entry.
+      if (layer.dataset.styled === undefined || (!standins && !live)) {
+        if (preparationExpired) fail();
         else raf = window.requestAnimationFrame(tick);
         return;
       }
@@ -475,7 +477,7 @@ export function TeloborosEntrySequence({
     raf = window.requestAnimationFrame(tick);
     return () => {
       disposed = true;
-      window.clearTimeout(standinTimer);
+      window.clearTimeout(preparationTimer);
       window.clearTimeout(coverTimer);
       if (raf) window.cancelAnimationFrame(raf);
       document.removeEventListener("visibilitychange", visibility);

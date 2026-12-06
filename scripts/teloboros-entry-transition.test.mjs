@@ -78,8 +78,20 @@ test("the entry never starts from an undersuit whose finished driver is missing"
   const stylesheet = read("src/styles-teloboros-entry.css");
   assert.match(entry, /Promise\.all\(pictures\.map\(\(picture\) => picture\.decode\(\)\)\)/);
   assert.match(entry, /pictures\.length !== 2 \|\| pictures\.some\(\(picture\) => picture\.naturalWidth === 0\)/);
-  assert.match(entry, /if \(!standins && !live\) \{\s*if \(standinDeadline\) playback\.fail\(\);/);
+  assert.match(entry, /if \(layer\.dataset\.styled === undefined \|\| \(!standins && !live\)\) \{\s*if \(preparationExpired\) fail\(\);/);
   assert.match(stylesheet, /:not\(\[data-standins-ready\]\) :is\(\.rzn-under, \.rzn-driver-standin\) \{\s*visibility: hidden;/);
+});
+
+test("a missing stylesheet or broken engine yields to the destination", () => {
+  const sequence = read("src/components/teloboros-saga/teloboros-entry-sequence.tsx");
+  const entry = sequence.slice(sequence.indexOf("export function TeloborosEntrySequence"));
+  const prepare = entry.slice(entry.indexOf("const fail ="), entry.indexOf("const frame ="));
+  const frame = entry.slice(entry.indexOf("const frame ="), entry.indexOf("const tick ="));
+  assert.match(prepare, /if \(!disposed && active\(\)\) playback\.fail\(\)/);
+  assert.match(prepare, /mountTeloborosRxEngine[^;]+;\s*\},\s*\)\.catch\(fail\)/);
+  assert.match(prepare, /preparationExpired = true;\s*\}, 1500\)/);
+  assert.doesNotMatch(prepare, /clearTimeout\(preparationTimer\)/);
+  assert.ok(frame.indexOf("layer.dataset.styled === undefined") < frame.indexOf("playback.frame(now)"));
 });
 
 test("the whole S-Quasar cover is far shorter than before and never longer than Rexonance's", () => {

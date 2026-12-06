@@ -313,6 +313,30 @@ for (const [name, engine, width, height] of [["chrome", chromium, 320, 568], ["w
       return frame.height > 0 && frame.top >= 0 && frame.bottom <= innerHeight + 1
         && copy.bottom <= consoleBox.top + 1 && consoleBox.bottom <= innerHeight + 1;
     });
+    await frameAt(490);
+    if (skinLive.has("live")) {
+      await page.waitForFunction(() => {
+        const engine = document.querySelector(".tb-assembly__engine");
+        return engine.dataset.tbsSkin === "live" && engine.querySelector(".rzn-canvas").style.opacity === "0";
+      });
+    }
+    const lossInjected = await stage.locator(".tb-assembly__engine").evaluate(engine => {
+      const classic = engine.querySelector(".rzn-canvas");
+      if (engine.dataset.tbsSkin !== "live" || classic.style.opacity !== "0") return false;
+      const loseContext = engine.querySelector(".tbs-skin").getContext("webgl")?.getExtension("WEBGL_lose_context");
+      if (!loseContext) return false;
+      loseContext.loseContext();
+      return true;
+    });
+    if (lossInjected) {
+      await page.waitForFunction(() => {
+        const engine = document.querySelector(".tb-assembly__engine");
+        return !engine.hasAttribute("data-tbs-skin") && engine.querySelector(".rzn-canvas").style.opacity === "";
+      });
+      assert.equal(await slider.inputValue(), "490", name + " a paused scene recovers from WebGL loss at the same progress");
+      assert.deepEqual(errors, [], name + " WebGL context loss has no uncaught error");
+      console.log(name + " restored the paused 2D assembly after WebGL context loss");
+    } else console.log(name + " skipped WebGL loss injection (live skin or extension unavailable)");
     await page.close();
 
     const staticPage = await previewPage(browser, { ...profile, javaScriptEnabled: false });

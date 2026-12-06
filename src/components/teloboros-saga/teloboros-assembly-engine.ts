@@ -104,7 +104,7 @@ export function assemblyEngineProgress(progress: number, form: AssemblyForm) {
   return 0.915 + (p - ULTRA_UPGRADE_BEGIN) * (0.975 - 0.915) / (ULTRA_UPGRADE_END - ULTRA_UPGRADE_BEGIN);
 }
 
-type Renderer = { draw: (progress: number, reduced: boolean, detail: boolean) => void; resize: () => void; invalidate: () => void; release: () => void; leave: (end: (completed: boolean) => void) => boolean };
+type Renderer = { draw: (progress: number, reduced: boolean, detail: boolean) => void; resize: () => void; invalidate: () => void; release: () => void; leave: (end: (completed: boolean) => void) => boolean; cancelLeave: () => void };
 
 function cameraOffset(viewport: number, size: number, point: number) {
   return size <= viewport ? (viewport - size) / 2
@@ -293,6 +293,7 @@ function makeEngineRenderer(
       });
       return Boolean(begun);
     },
+    cancelLeave: () => surge?.cancelLeave(),
     release() {
       released = true;
       window.clearTimeout(stalled);
@@ -348,6 +349,9 @@ export function mountTeloborosAssembly(root: HTMLElement, options: { form: Assem
   let frame = 0;
   let last = 0;
   let visible = false;
+  let pageHidden = false;
+  let leaving = false;
+  const obscured = () => pageHidden || document.hidden || Boolean(root.ownerDocument.documentElement.dataset.routeCover);
   let dirty = true;
   let disposed = false;
   let selected: AssemblyForm = options.form;
@@ -392,11 +396,13 @@ export function mountTeloborosAssembly(root: HTMLElement, options: { form: Assem
     if (frame) window.cancelAnimationFrame(frame);
     frame = 0;
     last = 0;
+    headStamp = 0;
   };
   const schedule = () => {
-    if (!disposed && !frame && visible && !document.hidden) frame = window.requestAnimationFrame(tick);
+    if (!disposed && !frame && visible && !obscured()) frame = window.requestAnimationFrame(tick);
   };
   const dispatch = (action: AssemblyAction) => {
+    if (leaving) renderer?.cancelLeave();
     state = reduceAssembly(state, action);
     if (morph.active && (state.progress < 0.975 || state.reduced)) morph.settle();
     dirty = true;
@@ -405,7 +411,7 @@ export function mountTeloborosAssembly(root: HTMLElement, options: { form: Assem
   };
   function tick(now: number) {
     frame = 0;
-    if (disposed || !visible || document.hidden) { last = 0; return; }
+    if (disposed || !visible || obscured()) { last = 0; return; }
     if (needsResize) { measureInset(); renderer?.resize(); needsResize = false; dirty = true; }
     if (state.mode === "scroll") {
       const dt = headStamp && now > headStamp ? now - headStamp : 1000 / 60;
@@ -424,6 +430,7 @@ export function mountTeloborosAssembly(root: HTMLElement, options: { form: Assem
     if (dirty) {
       updateUi();
       renderer?.draw(state.progress, state.reduced, detail);
+      if (!leaving) delete root.dataset.leaving;
       dirty = false;
     }
     if (state.mode === "play" && renderer) schedule();
@@ -458,11 +465,15 @@ export function mountTeloborosAssembly(root: HTMLElement, options: { form: Assem
   // The manual switch morphs the completed suit, including in the close-up.
   // Earlier in the suit-up, the scroll renderer shows the chosen form at its beat.
   const showForm = (form: AssemblyForm, animate = false) => {
+    if (leaving) {
+      renderer?.cancelLeave();
+      animate = false;
+    }
     selected = form;
     for (const button of forms) button.setAttribute("aria-pressed", String(button.dataset.assemblyForm === form));
     if (
       animate &&
-      !leaving &&
+      !obscured() &&
       figureVisible() &&
       state.progress >= 0.975 &&
       assemblyMotionAllowed()
@@ -521,17 +532,16 @@ export function mountTeloborosAssembly(root: HTMLElement, options: { form: Assem
   // retract, about 1.6 s on its own clock: the one exception to the scene's
   // closed form), then the play starts from the bare body. Where it cannot
   // play (no skin, ウルトラ's art, the still tiers) the play starts at once.
-  let leaving = false;
   const endLeaving = (completed: boolean) => {
     leaving = false;
+    if (disposed) return;
     if (completed) {
       last = 0;
       dispatch({ type: "play" });
+    } else {
+      dirty = true;
+      schedule();
     }
-    // (Released once the scene has drawn where it now is.)
-    window.requestAnimationFrame(() => {
-      if (!leaving) delete root.dataset.leaving;
-    });
   };
   listen(play, "click", () => {
     if (leaving) return;
@@ -577,15 +587,21 @@ export function mountTeloborosAssembly(root: HTMLElement, options: { form: Assem
     listen(button, "pointerenter", warm);
     listen(button, "focus", warm);
   });
+  const syncVisibility = () => {
+    if (!visible || obscured()) {
+      renderer?.cancelLeave();
+      morph.settle();
+      stop();
+    } else { dirty = true; schedule(); }
+  };
   const visibility = () => {
     const box = root.getBoundingClientRect();
     visible = box.bottom > topInset && box.top < window.innerHeight;
-    if (!visible || document.hidden) { morph.settle(); stop(); }
-    else { dirty = true; schedule(); }
+    syncVisibility();
   };
   const observer = typeof IntersectionObserver === "function" ? new IntersectionObserver(([entry]) => {
     visible = entry.isIntersecting;
-    if (visible) { dirty = true; schedule(); } else { morph.settle(); stop(); }
+    syncVisibility();
   }) : null;
   observer?.observe(root);
   const warmObserver = typeof IntersectionObserver === "function" ? new IntersectionObserver(([entry], active) => {
@@ -601,8 +617,8 @@ export function mountTeloborosAssembly(root: HTMLElement, options: { form: Assem
   });
   listen(window, "resize", () => { needsResize = true; head.reset(); visibility(); });
   listen(document, "visibilitychange", visibility);
-  listen(window, "pageshow", () => { needsResize = true; visibility(); });
-  listen(window, "pagehide", () => { morph.settle(); stop(); });
+  listen(window, "pageshow", () => { pageHidden = false; needsResize = true; visibility(); });
+  listen(window, "pagehide", () => { pageHidden = true; syncVisibility(); });
   // The still tiers follow the preference live: the engine goes, the
   // finished art stays (and comes back with full motion).
   const preference = () => {
@@ -616,8 +632,9 @@ export function mountTeloborosAssembly(root: HTMLElement, options: { form: Assem
   listen(forced, "change", preference);
   const html = new MutationObserver(() => {
     if (!assemblyMotionAllowed() !== state.reduced) preference();
+    syncVisibility();
   });
-  html.observe(document.documentElement, { attributes: true, attributeFilter: ["data-world-effects", "data-site-motion-disabled"] });
+  html.observe(document.documentElement, { attributes: true, attributeFilter: ["data-world-effects", "data-site-motion-disabled", "data-route-cover"] });
   const resizeObserver = typeof ResizeObserver === "function" ? new ResizeObserver(() => {
     needsResize = true;
     dirty = true;
@@ -641,6 +658,7 @@ export function mountTeloborosAssembly(root: HTMLElement, options: { form: Assem
     html.disconnect();
     cleanup.forEach((fn) => fn());
     dropRenderer();
+    delete root.dataset.leaving;
     delete root.dataset.enhanced;
   };
   return {

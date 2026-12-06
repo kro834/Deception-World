@@ -1694,6 +1694,7 @@ export class SkinRenderer {
   private gl: WebGLRenderingContext;
   private canvas: HTMLCanvasElement;
   private program: WebGLProgram;
+  private buffer: WebGLBuffer;
   private textures: WebGLTexture[] = [];
   private uniforms: Record<string, WebGLUniformLocation | null> = {};
   private figure: readonly [number, number];
@@ -1745,25 +1746,28 @@ export class SkinRenderer {
     };
     const program = gl.createProgram();
     if (!program) throw new Error("program");
-    gl.attachShader(program, compile(gl.VERTEX_SHADER, VERTEX));
+    const vertex = compile(gl.VERTEX_SHADER, VERTEX);
+    gl.attachShader(program, vertex);
+    gl.deleteShader(vertex);
     const seat = sources.seat ?? null;
     this.seated = Boolean(seat);
     // Screen-space derivatives antialias the front and the ripples by the
     // pixel's own footprint; without them the ripples stay off.
     const deriv = Boolean(gl.getExtension("OES_standard_derivatives"));
-    gl.attachShader(
-      program,
-      compile(
-        gl.FRAGMENT_SHADER,
-        `${deriv ? "#define DERIV\n" : ""}${seat ? "#define SEAT\n" : ""}${FRAGMENT}`,
-      ),
+    const fragment = compile(
+      gl.FRAGMENT_SHADER,
+      `${deriv ? "#define DERIV\n" : ""}${seat ? "#define SEAT\n" : ""}${FRAGMENT}`,
     );
+    gl.attachShader(program, fragment);
+    gl.deleteShader(fragment);
     gl.linkProgram(program);
     if (!gl.getProgramParameter(program, gl.LINK_STATUS))
       throw new Error(gl.getProgramInfoLog(program) ?? "link");
     this.program = program;
     gl.useProgram(program);
     const buffer = gl.createBuffer();
+    if (!buffer) throw new Error("buffer");
+    this.buffer = buffer;
     gl.bindBuffer(gl.ARRAY_BUFFER, buffer);
     gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 1, -1, -1, 1, 1, 1]), gl.STATIC_DRAW);
     const position = gl.getAttribLocation(program, "aPosition");
@@ -1950,8 +1954,12 @@ export class SkinRenderer {
     const gl = this.gl;
     for (const texture of this.textures) gl.deleteTexture(texture);
     this.textures = [];
+    gl.bindBuffer(gl.ARRAY_BUFFER, null);
+    gl.deleteBuffer(this.buffer);
+    gl.useProgram(null);
     gl.deleteProgram(this.program);
-    gl.getExtension("WEBGL_lose_context")?.loseContext();
+    // The canvas stays mounted while the motion preference is off. Keep its
+    // healthy context reusable when full motion comes back.
     this.canvas.width = 0;
     this.canvas.height = 0;
   }

@@ -38,7 +38,27 @@ export function usePortraitArmor<Stage extends HTMLElement>(form: TeloborosForm,
 
     const figure = stage.current;
     const portrait = portraits.current[form];
-    if (!figure || !portrait || (shown.current === form && !active.current)) return;
+    if (!figure || !portrait) return;
+
+    const isCurrent = () => !cancelled && wanted.current === form;
+    const markFailure = () => {
+      if (isCurrent()) setUnavailable(form);
+    };
+    let awaitLoad = false;
+    const loaded = () => {
+      if (!isCurrent()) return;
+      setUnavailable(null);
+      // A responsive candidate can replace the one decode() was waiting for.
+      // Its eventual load must still finish the requested form change.
+      if (awaitLoad) settleArmor(form);
+    };
+    portrait.addEventListener("load", loaded);
+    portrait.addEventListener("error", markFailure);
+    // A failed request can complete before hydration. An untouched lazy
+    // portrait also reports complete while it has no selected candidate.
+    if (portrait.complete && (portrait.currentSrc || portrait.loading !== "lazy") && portrait.naturalWidth === 0) {
+      markFailure();
+    }
 
     const canAnimatePortrait = () => {
       if (document.hidden || !ultraStarsAllowed()) return false;
@@ -77,11 +97,11 @@ export function usePortraitArmor<Stage extends HTMLElement>(form: TeloborosForm,
         stars.current?.retire();
         stopWatching.current = watchMotion();
       } else settleArmor(form);
-    } else {
+    } else if (shown.current !== form) {
       // Wait for the responsive candidate before replacing any part of the portrait.
       void portrait.decode().then(
         () => {
-          if (cancelled || wanted.current !== form) return;
+          if (!isCurrent()) return;
           const max = portraits.current.max?.currentSrc;
           const ultra = portraits.current.ultra?.currentSrc;
           if (!canAnimatePortrait() || !max || !ultra) {
@@ -103,9 +123,14 @@ export function usePortraitArmor<Stage extends HTMLElement>(form: TeloborosForm,
           });
         },
         () => {
-          if (cancelled || wanted.current !== form) return;
-          if (portrait.complete && portrait.naturalWidth > 0) settleArmor(form);
-          else setUnavailable(form);
+          if (!isCurrent()) return;
+          if (!portrait.complete) {
+            awaitLoad = true;
+          } else if (portrait.naturalWidth > 0) {
+            settleArmor(form);
+          } else {
+            markFailure();
+          }
         },
       );
     }
@@ -113,6 +138,8 @@ export function usePortraitArmor<Stage extends HTMLElement>(form: TeloborosForm,
       cancelled = true;
       stopWatching.current?.();
       stopWatching.current = null;
+      portrait.removeEventListener("load", loaded);
+      portrait.removeEventListener("error", markFailure);
     };
   }, [form, attempt, settleArmor]);
 

@@ -510,6 +510,33 @@ test("each drawn moment asks the engine for one frame at that playhead; the clos
   } finally { env.restore(); }
 });
 
+test("route cover and pagehide freeze playback until the scene is visible again", () => {
+  const env = environment();
+  try {
+    env.ready();
+    env.frame();
+    env.range.value = "350";
+    env.range.fire("input");
+    env.play.fire("click");
+    env.frame(100);
+    env.frame(116);
+    const before = env.range.value;
+    env.html.dataset.routeCover = "covering";
+    env.mutate(env.html);
+    assert.equal(env.frames.size, 0);
+    env.win.fire("pagehide");
+    delete env.html.dataset.routeCover;
+    env.mutate(env.html);
+    env.win.fire("resize");
+    assert.equal(env.frames.size, 0);
+    env.win.fire("pageshow");
+    env.frame(5000);
+    assert.equal(env.range.value, before);
+    env.frame(5016);
+    assert.ok(Number(env.range.value) > Number(before));
+  } finally { env.restore(); }
+});
+
 test("idle, invisible and background states schedule no animation; resume preserves playback", () => {
   const env = environment();
   try {

@@ -45,14 +45,9 @@ const RIDER_LINEAGE = RIDER_NAME_WORDS.slice(0, -1);
 const FORM_NAME = RIDER_NAME_WORDS.at(-1);
 
 function Hero({ form, choose }: { form: TeloborosForm; choose: (form: TeloborosForm) => void }) {
-  const [failed, setFailed] = useState<TeloborosForm | null>(null);
   const [attempts, setAttempts] = useState({ max: 0, ultra: 0 });
-  const { stage: artRef, portraits, displayed, activeAssembly, settleArmor } = usePortraitArmor<HTMLElement>(form, attempts[form]);
-  // The initial portrait can fail before React attaches the error handler.
-  useEffect(() => {
-    const image = portraits.current.max;
-    if (image?.complete && image.naturalWidth === 0 && image.getAttribute("src")) setFailed("max");
-  }, [portraits]);
+  const { stage: artRef, portraits, displayed, activeAssembly, settleArmor, unavailable } =
+    usePortraitArmor<HTMLElement>(form, attempts[form]);
   const art = TELOBOROS_FORMS[displayed];
   return (
     <section className="tb-hero" aria-labelledby="main" data-form={displayed}>
@@ -83,9 +78,7 @@ function Hero({ form, choose }: { form: TeloborosForm; choose: (form: TeloborosF
                 ref={node => { portraits.current[key] = node; }}
                 srcSet={source.srcSet} sizes={TELOBOROS_PORTRAIT_SIZES}
                 width={PORTRAIT.width} height={PORTRAIT.height} decoding="async" fetchPriority="high"
-                alt={source.alt} aria-hidden={key !== displayed} data-visible={key === displayed}
-                onLoad={() => { if (key === form) setFailed(null); }}
-                onError={() => { if (key === form) setFailed(key); }} />
+                alt={source.alt} aria-hidden={key !== displayed} data-visible={key === displayed} />
             );
           })}
           {activeAssembly && <PortraitArmor form={form} from={displayed} sources={activeAssembly} onSettle={settleArmor} />}
@@ -101,14 +94,14 @@ function Hero({ form, choose }: { form: TeloborosForm; choose: (form: TeloborosF
               <span>100 m</span><strong>{art.sprint}</strong><span>秒</span>
             </div>
           </div>
-          {failed === form && <button className="tb-art-retry" type="button" onClick={(event) => {
+          {unavailable === form && <button className="tb-art-retry" type="button" onClick={(event) => {
             // The retry leaves with the failure: keep a keyboard reader's focus
             // on the form it retried, not on the page body.
             if (document.activeElement === event.currentTarget)
               event.currentTarget.parentElement
                 ?.querySelector<HTMLButtonElement>('.tb-form-pick [aria-pressed="true"]')
                 ?.focus({ preventScroll: true });
-            setFailed(null); setAttempts((previous) => ({ ...previous, [form]: previous[form] + 1 }));
+            setAttempts((previous) => ({ ...previous, [form]: previous[form] + 1 }));
           }}>原画を再読み込み</button>}
           <div className="tb-hero-actions">
             <a className="tb-hero-link" href="#assembly">ナノマシン装着を操作 <span aria-hidden="true">↓</span></a>
