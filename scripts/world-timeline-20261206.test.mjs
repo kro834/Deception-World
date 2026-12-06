@@ -25,8 +25,10 @@ test("2026-12-06 EP5 second half: Stonehenge 5-rider defence without Lucien, Mas
   // 1. Stonehenge 5-rider anti-authority co-op & Lucien's absence.
   assert.match(ep5Full, /ストーンヘンジ/);
   assert.match(tail, /ジェームズ/);
+  assert.match(tail, /フィジカムインパクト/);
   assert.match(tail, /フィジカムトランスフォーム/);
   assert.match(tail, /真守|アルゲノム/);
+  assert.match(tail, /ハッキングゲーマー/);
   assert.match(tail, /ステージセレクト/);
   assert.match(tail, /千桐/);
   assert.match(tail, /犭フォーム|犭（けものへん）フォーム/);
@@ -36,15 +38,18 @@ test("2026-12-06 EP5 second half: Stonehenge 5-rider defence without Lucien, Mas
   assert.match(tail, /完全神化/);
   assert.match(tail, /反管理権限/);
 
-  // 2. Varg consumes Earth's Masterpiece, reaches satiety, and manifests 亡界 & 滅界.
+  // 2. Varg severs his right arm to escape restraint, consumes Earth's Masterpiece,
+  //    lifts the warmth reality-alteration (earth freeze), and manifests 亡界 & 滅界.
   assert.match(tail, /マスターピース/);
   assert.match(tail, /満腹/);
+  assert.match(tail, /保温の現実改変を解除/);
   assert.match(tail, /亡界/);
   assert.match(tail, /滅界/);
 
-  // 3. Dead's Laboratory: Yuma & Ciel reconcile, green flame "再定義" saves Fable,
-  //    and Ex-Saga Driver boots.
+  // 3. Dead's Laboratory: Haiku joins, Yuma & Ciel reconcile, green flame "再定義"
+  //    saves Fable, pure-End ignition misfires at 0.00, and Kaisaku's Vinculum starts the driver.
   assert.match(ep5Full, /死者の研究室/);
+  assert.match(tail, /ハイク/);
   assert.match(tail, /悠真[\s\S]*シエル|シエル[\s\S]*悠真/);
   assert.match(tail, /和解|共に生き|ともに生き|引き受け|重な/);
   assert.match(tail, /緑の炎/);
@@ -52,11 +57,13 @@ test("2026-12-06 EP5 second half: Stonehenge 5-rider defence without Lucien, Mas
   assert.match(tail, /フェイブル/);
   assert.match(tail, /『?レジェンズエッジ』?(?:の柄)?/);
   assert.match(tail, /エクスサーガドライバー/);
+  assert.match(tail, /0\.00/);
+  assert.match(tail, /ヴィンクルム/);
 
-  // 4. Superseded 2026-12-01 draft claims (Customare, Lucien fighting at UK, dream-drag, Fable soul-erasure) stay out.
+  // 4. Superseded 2026-12-01 draft claims and superseded misstatements stay out.
   assert.doesNotMatch(
     tail,
-    /オーバーゼッツ\s*カスタメア|カスタメアカプセムを開発班から受け取り|リュシアン.*(?:防衛戦に加わ|サイファーでヴァルグ|まとめて仕留め|『TRACE』)|ヴァルグただ一人を.*深層心理へ引きずり込|魂ごと消えるため、どこへも戻れない|明晰夢操作を覚え/,
+    /オーバーゼッツ\s*カスタメア|カスタメアカプセムを開発班から受け取り|カスタメアカプセムを受け取りながら|リュシアン.*(?:防衛戦に加わ|サイファーでヴァルグ|まとめて仕留め|『TRACE』)|ヴァルグただ一人を.*深層心理へ引きずり込|魂ごと消えるため、どこへも戻れない|明晰夢操作を覚え|ステラコア|赤い星雲が現実改変を伴って地表へ降下/,
   );
 });
 
@@ -77,7 +84,7 @@ test("2026-12-06 EP6 connection: sated Varg, 亡界/滅界, 反管理権限, 受
 
   assert.doesNotMatch(
     story,
-    /空腹のヴァルグ|腹を空かせたヴァルグ|空腹のまま|腹を満たすため|ヴァルグの腹は完全に満たされた|覚えたばかりの明晰夢|夢世界でフェイブルから感じ取った|フェイブルが生前に/,
+    /空腹のヴァルグ|腹を空かせたヴァルグ|空腹のまま|腹を満たすため|ヴァルグの腹は完全に満たされた|覚えたばかりの明晰夢|夢世界でフェイブルから感じ取った|フェイブルが生前に|ステラコア|赤い星雲が降下/,
   );
   assert.doesNotMatch(story, /ラグナロク|RAGNAROK|マックス|ウルトラ|アルケオン/);
 
@@ -161,5 +168,36 @@ test("2026-12-06 hygiene guard: forbidden terms and full-width spaces stay out o
   ]).join("\n");
   for (const [label, pattern] of FORBIDDEN_PATTERNS) {
     assert.doesNotMatch(allEpisodeText, pattern, `WORLD_EPISODE_NOTES must not contain ${label}`);
+  }
+  assert.doesNotMatch(allEpisodeText, /ステラコア|霊符・夢想封印/);
+});
+
+// Optional physical-line check against the owner-supplied 2026-12-06 LINE export (18,256 lines).
+const dec6SourcePath = process.env.WORLD_TIMELINE_20261206_SOURCE;
+test("2026-12-06 EP5 continuation matches the supplied LINE export through L18256", { skip: !dec6SourcePath }, () => {
+  const lines = readFileSync(dec6SourcePath, "utf8").split(/\r?\n/);
+  assert.ok(lines.length >= 18256);
+  for (const [line, pattern] of [
+    [15475, /ペルソナ5ガシャット/],
+    [15585, /これは、俺自身の悪夢だ/],
+    [15821, /CODEイギリス支部/],
+    [15873, /カスタメアカプセム.*最終定着完了/],
+    [16041, /オーバーゼッツ フィジカムインパクト/],
+    [16407, /【ステージセレクト！】/],
+    [16645, /オーバーゼッツ フィジカムトランスフォーム/],
+    [17674, /自らの右腕を肩口から文字通り引き千切って/],
+    [17676, /イサクのマスターピース/],
+    [17711, /保温の現実改変/],
+    [17748, /悠真の掌をぎゅっと力強く握り返した/],
+    [17826, /緑の炎/],
+    [17896, /再定義/],
+    [18045, /【 亡界 】/],
+    [18089, /【 滅界 】/],
+    [18142, /0\.00/],
+    [18207, /ヴィンクルム/],
+    [18243, /再度リベレーターを力強く操作した/],
+    [18253, /サーガが来るのを待つ/],
+  ]) {
+    assert.match(lines[line - 1], pattern, `L${line}`);
   }
 });

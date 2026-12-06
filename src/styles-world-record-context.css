@@ -1,12 +1,14 @@
-/* Static reading links, confined to the World episode records. */
+/* Static reading links, confined to the World episode records.
+   6 published episodes align cleanly in a 3×2 editorial grid above the
+   3-column episode plates (zero animation/transition/position/backdrop-filter). */
 .site-shell.film-edition.mirage-edition #episode-notes .wr-record-index {
   margin: clamp(22px, 3vw, 42px) 0 clamp(28px, 4vw, 54px);
 }
 
 .site-shell.film-edition.mirage-edition #episode-notes .wr-record-index ol {
   display: grid;
-  grid-template-columns: repeat(5, minmax(0, 1fr));
-  gap: clamp(8px, 1.15vw, 16px);
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: clamp(10px, 1.35vw, 18px);
   margin: 0;
   padding: 0;
   list-style: none;
@@ -26,57 +28,79 @@
   min-width: 0;
   min-height: 48px;
   max-width: 100%;
-  padding: 10px 12px;
-  border: 1px solid rgb(122 232 255 / 30%);
-  border-radius: 2px;
-  background: #0c1823;
-  color: #e4f6ff;
+  padding: 10px 15px;
+  border: 1px solid rgb(138 220 255 / 26%);
+  border-radius: 999px;
+  background: linear-gradient(160deg, rgb(18 32 48 / 92%), rgb(9 16 27 / 96%));
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 10%);
+  color: #e9f6ff;
   font-size: 14px;
-  line-height: 1.6;
+  line-height: 1.55;
   overflow-wrap: anywhere;
   text-decoration: none;
   text-align: start;
 }
 
 .site-shell.film-edition.mirage-edition #episode-notes .wr-record-index a {
-  align-items: start;
-  flex-direction: column;
+  align-items: center;
+  flex-direction: row;
   justify-content: flex-start;
-  gap: 12px;
+  gap: 14px;
   height: 100%;
-  padding: clamp(10px, 1.4vw, 20px);
-  border-color: rgb(192 208 223 / 24%);
-  border-radius: 14px;
-  background: linear-gradient(152deg, #19232d, #0b131d 72%);
-  color: #f3f5f8;
-  font-weight: 600;
+  padding: clamp(13px, 1.5vw, 18px) clamp(14px, 1.6vw, 20px);
+  border-color: rgb(196 216 236 / 22%);
+  border-radius: 16px;
+  background:
+    radial-gradient(120% 90% at 0% 0%, rgb(122 232 255 / 9%), transparent 56%),
+    linear-gradient(154deg, #162130 0%, #0b121e 66%, #070c15 100%);
+  box-shadow:
+    inset 0 1px 0 rgb(255 255 255 / 12%),
+    0 16px 32px -24px rgb(0 0 0 / 82%);
+  color: #f4f6fa;
+  font-size: 15px;
+  font-weight: 700;
+  letter-spacing: 0.02em;
   text-wrap: balance;
 }
 
 .site-shell.film-edition.mirage-edition #episode-notes .wr-record-index li:last-child a {
-  border-color: rgb(233 201 140 / 53%);
-  background: linear-gradient(152deg, #292622, #14191e 73%);
+  border-color: rgb(238 205 138 / 50%);
+  background:
+    radial-gradient(120% 90% at 0% 0%, rgb(242 208 134 / 15%), transparent 58%),
+    linear-gradient(154deg, #272219 0%, #14171f 68%, #0d1018 100%);
+  box-shadow:
+    inset 0 1px 0 rgb(255 241 196 / 20%),
+    0 16px 34px -22px rgb(240 184 74 / 24%);
 }
 
 .site-shell.film-edition.mirage-edition #episode-notes .wr-record-number {
   display: inline-grid;
   place-items: center;
-  inline-size: 47px;
-  block-size: 47px;
+  inline-size: 46px;
+  block-size: 46px;
   flex-shrink: 0;
-  border: 1px solid rgb(206 221 231 / 36%);
+  border: 1px solid rgb(186 218 242 / 36%);
   border-radius: 50%;
-  background: linear-gradient(156deg, rgb(236 245 255 / 10%), rgb(6 11 16 / 60%) 69%);
-  color: #d6e1e9;
+  background: linear-gradient(156deg, rgb(228 244 255 / 14%), rgb(6 11 19 / 84%) 72%);
+  box-shadow:
+    inset 0 1px 0 rgb(255 255 255 / 22%),
+    0 0 0 3px rgb(122 232 255 / 6%);
+  color: #dff0fb;
   font-family: var(--mr-mono, monospace);
   font-size: 12px;
+  font-weight: 700;
   font-variant-numeric: tabular-nums;
+  letter-spacing: 0.08em;
   white-space: nowrap;
 }
 
 .site-shell.film-edition.mirage-edition #episode-notes li:last-child .wr-record-number {
-  border-color: rgb(233 201 140 / 57%);
-  color: #eed29d;
+  border-color: rgb(240 206 138 / 64%);
+  background: linear-gradient(156deg, rgb(248 220 156 / 20%), rgb(20 16 10 / 86%) 72%);
+  box-shadow:
+    inset 0 1px 0 rgb(255 245 206 / 28%),
+    0 0 0 3px rgb(240 184 74 / 10%);
+  color: #f6dc9e;
 }
 
 .site-shell.film-edition.mirage-edition #episode-notes .wr-record-context {
@@ -84,14 +108,15 @@
   min-width: 0;
   margin-top: 24px;
   padding-top: 20px;
-  border-top: 1px solid rgb(122 232 255 / 28%);
+  border-top: 1px solid rgb(122 232 255 / 24%);
 }
 
 .site-shell.film-edition.mirage-edition #episode-notes .wr-record-context-title {
   margin: 0 0 16px;
-  color: #e4f6ff;
-  font-size: 16px;
+  color: #eaf7ff;
+  font-size: 15px;
   font-weight: 700;
+  letter-spacing: 0.06em;
   line-height: 1.6;
 }
 
@@ -101,8 +126,10 @@
 
 .site-shell.film-edition.mirage-edition #episode-notes .wr-record-group-label {
   margin: 0 0 8px;
-  color: #b9d9e8;
-  font-size: 13px;
+  color: #c4dceb;
+  font-size: 12.5px;
+  font-weight: 600;
+  letter-spacing: 0.1em;
   line-height: 1.6;
 }
 
@@ -131,16 +158,27 @@
 @media (hover: hover) and (pointer: fine) {
   .site-shell.film-edition.mirage-edition #episode-notes .wr-record-index li a:hover,
   .site-shell.film-edition.mirage-edition #episode-notes .wr-record-context a:hover {
-    border-color: #7ae8ff;
-    background: #142838;
+    border-color: #8eeeff;
+    background: linear-gradient(154deg, #1b3146 0%, #102033 74%);
+    box-shadow:
+      inset 0 1px 0 rgb(255 255 255 / 22%),
+      0 12px 26px -18px rgb(122 232 255 / 38%);
     text-decoration: underline;
     text-underline-offset: 3px;
+  }
+
+  .site-shell.film-edition.mirage-edition #episode-notes .wr-record-index li:last-child a:hover {
+    border-color: #f4d692;
+    background: linear-gradient(154deg, #332a1d 0%, #1b1d26 74%);
+    box-shadow:
+      inset 0 1px 0 rgb(255 245 206 / 28%),
+      0 12px 26px -18px rgb(240 184 74 / 36%);
   }
 }
 
 @media (max-width: 899px) {
   .site-shell.film-edition.mirage-edition #episode-notes .wr-record-index ol {
-    grid-template-columns: repeat(3, minmax(0, 1fr));
+    grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 }
 
@@ -156,6 +194,9 @@
   .site-shell.film-edition.mirage-edition #episode-notes .wr-record-index a {
     flex-direction: row;
     align-items: center;
+    gap: 10px;
+    padding: 11px 12px;
+    font-size: 14px;
     text-wrap: wrap;
   }
 
@@ -181,6 +222,7 @@
     border-color: LinkText;
     background: Canvas;
     color: LinkText;
+    box-shadow: none;
   }
 
   .site-shell.film-edition.mirage-edition #episode-notes .wr-record-context {
@@ -198,11 +240,10 @@
   .site-shell.film-edition.mirage-edition #episode-notes .wr-record-number {
     border-color: CanvasText;
     background: Canvas;
+    box-shadow: none;
   }
 
   .site-shell.film-edition.mirage-edition #episode-notes .wr-record-index a:focus-visible,
-  .site-shell.film-edition.mirage-edition #episode-notes
-    .wa-episode-synopsis > p:is(:target, :focus-visible),
   .site-shell.film-edition.mirage-edition #episode-notes .wr-record-context a:focus-visible {
     outline-color: Highlight;
   }

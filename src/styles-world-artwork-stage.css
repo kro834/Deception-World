@@ -2517,3 +2517,588 @@ html[data-family="world"]:root body main.site-shell.film-edition.mirage-edition
     margin-top: 6px;
   }
 }
+
+/* ================================================================
+   8. Episode Cinema Overhaul (/world#records & /world#episode-notes)
+      Final-layer elevation unifying the 03 RECORDS reel and 06.1
+      ARCHIVE LOG spreads with per-episode signature lighting.
+   ================================================================ */
+
+/* Per-episode signature accents shared across the reel, index, and spreads. */
+html[data-family="world"]:root
+  body
+  main.site-shell.film-edition.mirage-edition.mirage-edition
+  > #records:not(#dz-p1)
+  .episode-card:nth-child(1),
+html[data-family="world"]:root
+  body
+  main.site-shell.film-edition.mirage-edition.mirage-edition
+  > #episode-notes:not(#dz-p1)
+  .wr-record-index
+  li:nth-child(1),
+html[data-family="world"]:root
+  body
+  main.site-shell.film-edition.mirage-edition.mirage-edition
+  > #episode-notes:not(#dz-p1)
+  .wa-plate.wa-episode.is-ep-01 {
+  --episode-tone: #a66aff;
+  --wa-ep-tone: #a66aff;
+}
+
+html[data-family="world"]:root
+  body
+  main.site-shell.film-edition.mirage-edition.mirage-edition
+  > #records:not(#dz-p1)
+  .episode-card:nth-child(2),
+html[data-family="world"]:root
+  body
+  main.site-shell.film-edition.mirage-edition.mirage-edition
+  > #episode-notes:not(#dz-p1)
+  .wr-record-index
+  li:nth-child(2),
+html[data-family="world"]:root
+  body
+  main.site-shell.film-edition.mirage-edition.mirage-edition
+  > #episode-notes:not(#dz-p1)
+  .wa-plate.wa-episode.is-ep-02 {
+  --episode-tone: #e2414d;
+  --wa-ep-tone: #e2414d;
+}
+
+html[data-family="world"]:root
+  body
+  main.site-shell.film-edition.mirage-edition.mirage-edition
+  > #records:not(#dz-p1)
+  .episode-card:nth-child(3),
+html[data-family="world"]:root
+  body
+  main.site-shell.film-edition.mirage-edition.mirage-edition
+  > #episode-notes:not(#dz-p1)
+  .wr-record-index
+  li:nth-child(3),
+html[data-family="world"]:root
+  body
+  main.site-shell.film-edition.mirage-edition.mirage-edition
+  > #episode-notes:not(#dz-p1)
+  .wa-plate.wa-episode.is-ep-03 {
+  --episode-tone: #5fd6ff;
+  --wa-ep-tone: #5fd6ff;
+}
+
+html[data-family="world"]:root
+  body
+  main.site-shell.film-edition.mirage-edition.mirage-edition
+  > #records:not(#dz-p1)
+  .episode-card:nth-child(4),
+html[data-family="world"]:root
+  body
+  main.site-shell.film-edition.mirage-edition.mirage-edition
+  > #episode-notes:not(#dz-p1)
+  .wr-record-index
+  li:nth-child(4),
+html[data-family="world"]:root
+  body
+  main.site-shell.film-edition.mirage-edition.mirage-edition
+  > #episode-notes:not(#dz-p1)
+  .wa-plate.wa-episode.is-ep-04 {
+  --episode-tone: #d65b65;
+  --wa-ep-tone: #d65b65;
+}
+
+html[data-family="world"]:root
+  body
+  main.site-shell.film-edition.mirage-edition.mirage-edition
+  > #records:not(#dz-p1)
+  .episode-card:nth-child(5),
+html[data-family="world"]:root
+  body
+  main.site-shell.film-edition.mirage-edition.mirage-edition
+  > #episode-notes:not(#dz-p1)
+  .wr-record-index
+  li:nth-child(5),
+html[data-family="world"]:root
+  body
+  main.site-shell.film-edition.mirage-edition.mirage-edition
+  > #episode-notes:not(#dz-p1)
+  .wa-plate.wa-episode.is-ep-05 {
+  --episode-tone: #ee3e78;
+  --wa-ep-tone: #ee3e78;
+}
+
+html[data-family="world"]:root
+  body
+  main.site-shell.film-edition.mirage-edition.mirage-edition
+  > #records:not(#dz-p1)
+  .episode-card:nth-child(6),
+html[data-family="world"]:root
+  body
+  main.site-shell.film-edition.mirage-edition.mirage-edition
+  > #episode-notes:not(#dz-p1)
+  .wr-record-index
+  li:nth-child(6),
+html[data-family="world"]:root
+  body
+  main.site-shell.film-edition.mirage-edition.mirage-edition
+  > #episode-notes:not(#dz-p1)
+  .wa-plate.wa-episode.is-ep-06 {
+  --episode-tone: #f0b84a;
+  --wa-ep-tone: #f0b84a;
+}
+
+@media (forced-colors: none) {
+  /* 8a. 03 RECORDS: nocturnal obsidian screening bay + 20px-radius episode cards */
+  html[data-family="world"]:root
+    body
+    main.site-shell.film-edition.mirage-edition.mirage-edition
+    > #records:not(#dz-p1)
+    .episode-grid {
+    border-block: 1px solid rgb(240 207 134 / 18%);
+    background:
+      radial-gradient(64% 90% at 14% 0%, rgb(122 232 255 / 7%), transparent 72%),
+      radial-gradient(56% 90% at 88% 100%, rgb(240 207 134 / 7%), transparent 72%),
+      linear-gradient(180deg, #050912 0%, #091220 50%, #050912 100%);
+  }
+
+  html[data-family="world"]:root
+    body
+    main.site-shell.film-edition.mirage-edition.mirage-edition
+    > #records:not(#dz-p1)
+    .episode-controls
+    > button {
+    border: 1px solid rgb(240 207 134 / 40%) !important;
+    border-radius: 999px !important;
+    background:
+      linear-gradient(180deg, rgb(22 33 52 / 94%), rgb(9 15 26 / 98%)) !important;
+    box-shadow:
+      inset 0 1px 0 rgb(255 255 255 / 18%),
+      0 10px 22px -12px rgb(0 0 0 / 84%) !important;
+    color: #f4f7fb;
+  }
+
+  html[data-family="world"]:root
+    body
+    main.site-shell.film-edition.mirage-edition.mirage-edition
+    > #records:not(#dz-p1)
+    .episode-card-surface {
+    border: 1px solid color-mix(in srgb, var(--episode-tone, #a4e2f3) 34%, rgb(240 207 134 / 24%));
+    border-radius: 20px;
+    background: linear-gradient(172deg, #101b2c 0%, #09111d 64%, #060b14 100%);
+    box-shadow:
+      inset 0 1px 0 rgb(255 255 255 / 14%),
+      0 20px 38px -18px rgb(0 0 0 / 88%);
+  }
+
+  html[data-family="world"]:root
+    body
+    main.site-shell.film-edition.mirage-edition.mirage-edition
+    > #records:not(#dz-p1)
+    .episode-card.is-active
+    .episode-card-surface {
+    border-color: color-mix(in srgb, var(--episode-tone, #f0cf86) 76%, #f5dfb0 24%);
+    box-shadow:
+      inset 0 1px 0 rgb(255 250 232 / 36%),
+      0 0 0 1px color-mix(in srgb, var(--episode-tone, #f0cf86) 36%, transparent),
+      0 24px 44px -16px rgb(0 0 0 / 92%),
+      0 10px 36px -14px color-mix(in srgb, var(--episode-tone, #f0cf86) 44%, transparent);
+  }
+
+  html[data-family="world"]:root
+    body
+    main.site-shell.film-edition.mirage-edition.mirage-edition
+    > #records:not(#dz-p1)
+    .episode-thumbnail {
+    border-bottom: 1px solid color-mix(in srgb, var(--episode-tone, #a4e2f3) 34%, rgb(255 255 255 / 12%));
+  }
+
+  html[data-family="world"]:root
+    body
+    main.site-shell.film-edition.mirage-edition.mirage-edition
+    > #records:not(#dz-p1)
+    .episode-thumbnail
+    > span {
+    padding: 5px 11px;
+    border: 1px solid color-mix(in srgb, var(--episode-tone, #f0cf86) 64%, rgb(255 255 255 / 26%));
+    border-radius: 999px;
+    background: rgb(6 10 18 / 84%);
+    box-shadow:
+      inset 0 1px 0 rgb(255 255 255 / 22%),
+      0 8px 18px -8px rgb(0 0 0 / 86%);
+    color: #f8f9fc;
+  }
+
+  html[data-family="world"]:root
+    body
+    main.site-shell.film-edition.mirage-edition.mirage-edition
+    > #records:not(#dz-p1)
+    .episode-grid
+    > .episode-card
+    > .episode-card-surface
+    > .episode-card-copy {
+    padding: 18px 20px 66px;
+    background:
+      linear-gradient(
+        90deg,
+        color-mix(in srgb, var(--episode-tone, #a4e2f3) 72%, transparent),
+        rgb(240 207 134 / 36%) 46%,
+        transparent 82%
+      )
+        0 0 / 100% 1.5px no-repeat,
+      linear-gradient(180deg, #101b2c 0%, #08101c 100%);
+  }
+
+  html[data-family="world"]:root
+    body
+    main.site-shell.film-edition.mirage-edition.mirage-edition
+    > #records:not(#dz-p1)
+    .episode-grid
+    > .episode-card.is-active
+    > .episode-card-surface
+    > .episode-card-copy {
+    background:
+      linear-gradient(
+        90deg,
+        var(--episode-tone, #f0cf86),
+        #f2dfb0 52%,
+        transparent 88%
+      )
+        0 0 / 100% 2px no-repeat,
+      radial-gradient(
+        80% 72% at 0% 0%,
+        color-mix(in srgb, var(--episode-tone, #f0cf86) 18%, transparent),
+        transparent 74%
+      ),
+      linear-gradient(180deg, #152438 0%, #09111e 100%);
+  }
+
+  html[data-family="world"]:root
+    body
+    main.site-shell.film-edition.mirage-edition.mirage-edition
+    > #records:not(#dz-p1)
+    .episode-card-copy
+    > h4 {
+    color: #f7f8fc;
+    text-shadow: 0 3px 16px rgb(0 0 0 / 68%);
+  }
+
+  /* Sealed EP.07 RAGNAROK card: classified dark-matter signal monitor */
+  html[data-family="world"]:root
+    body
+    main.site-shell.film-edition.mirage-edition.mirage-edition
+    > #records:not(#dz-p1)
+    .episode-card.is-sealed
+    .episode-card-surface {
+    border-color: rgb(226 65 77 / 38%);
+    background: linear-gradient(172deg, #160c13 0%, #0b070c 66%, #060408 100%);
+  }
+
+  html[data-family="world"]:root
+    body
+    main.site-shell.film-edition.mirage-edition.mirage-edition
+    > #records:not(#dz-p1)
+    .episode-card.is-sealed
+    .episode-sealed-frame {
+    background:
+      radial-gradient(
+        circle at 50% 50%,
+        rgb(226 65 77 / 18%) 0%,
+        transparent 44%,
+        rgb(240 207 134 / 14%) 45%,
+        transparent 46.5%,
+        transparent 68%,
+        rgb(226 65 77 / 12%) 69%,
+        transparent 70.5%
+      ),
+      repeating-linear-gradient(0deg, rgb(255 255 255 / 3.5%) 0 2px, transparent 2px 4px),
+      #060408;
+    color: #f2d5a0;
+    letter-spacing: 0.3em;
+    text-shadow: 0 0 18px rgb(226 65 77 / 52%);
+  }
+
+  html[data-family="world"]:root
+    body
+    main.site-shell.film-edition.mirage-edition.mirage-edition
+    > #records:not(#dz-p1)
+    .episode-grid
+    > .episode-card.is-sealed
+    > .episode-card-surface
+    > .episode-card-copy {
+    padding-bottom: 22px;
+    background:
+      linear-gradient(90deg, rgb(226 65 77 / 72%), rgb(240 207 134 / 40%) 52%, transparent 86%)
+        0 0 / 100% 1.5px no-repeat,
+      linear-gradient(180deg, #160d14 0%, #09060b 100%);
+  }
+
+  html[data-family="world"]:root
+    body
+    main.site-shell.film-edition.mirage-edition.mirage-edition
+    > #records:not(#dz-p1)
+    .episode-card.is-sealed
+    .episode-sealed-note {
+    color: rgb(235 224 214 / 78%);
+  }
+
+  /* 8b. 06.1 EPISODE INDEX: chromatic per-episode ring tiles in a clean 3x2 obsidian grid */
+  html[data-family="world"]:root
+    body
+    main.site-shell.film-edition.mirage-edition.mirage-edition
+    > .world-annex#episode-notes:not(#dz-p1)
+    .wr-record-index
+    a {
+    border: 1px solid color-mix(in srgb, var(--wa-ep-tone, #a4e2f3) 34%, rgb(240 207 134 / 22%));
+    border-radius: 18px;
+    background:
+      linear-gradient(
+        90deg,
+        color-mix(in srgb, var(--wa-ep-tone, #a4e2f3) 82%, transparent),
+        rgb(240 207 134 / 36%) 50%,
+        transparent 88%
+      )
+        0 0 / 100% 2px no-repeat,
+      radial-gradient(
+        110% 80% at 0% 0%,
+        color-mix(in srgb, var(--wa-ep-tone, #a4e2f3) 14%, transparent),
+        transparent 62%
+      ),
+      linear-gradient(156deg, #121e2e 0%, #09121e 64%, #060b14 100%);
+    box-shadow:
+      inset 0 1px 0 rgb(255 255 255 / 14%),
+      0 18px 34px -22px rgb(0 0 0 / 88%);
+    color: #f4f7fc;
+  }
+
+  html[data-family="world"]:root
+    body
+    main.site-shell.film-edition.mirage-edition.mirage-edition
+    > .world-annex#episode-notes:not(#dz-p1)
+    .wr-record-index
+    .wr-record-number {
+    border: 1px solid color-mix(in srgb, var(--wa-ep-tone, #a4e2f3) 64%, rgb(255 255 255 / 22%));
+    background:
+      radial-gradient(
+        100% 100% at 30% 20%,
+        color-mix(in srgb, var(--wa-ep-tone, #a4e2f3) 26%, transparent),
+        rgb(6 10 18 / 88%) 74%
+      );
+    box-shadow:
+      inset 0 1px 0 rgb(255 255 255 / 26%),
+      0 0 0 3px color-mix(in srgb, var(--wa-ep-tone, #a4e2f3) 10%, transparent);
+    color: color-mix(in srgb, var(--wa-ep-tone, #a4e2f3) 28%, #ffffff 72%);
+    text-shadow: 0 0 12px color-mix(in srgb, var(--wa-ep-tone, #a4e2f3) 44%, transparent);
+  }
+
+  /* 8c. 06.1 EPISODE SPREADS: per-episode signature lighting across sticky frame, heading & quotes */
+  html[data-family="world"]:root
+    body
+    main.site-shell.film-edition.mirage-edition.mirage-edition
+    > .world-annex#episode-notes:not(#dz-p1)
+    .wa-plate.wa-episode {
+    background:
+      radial-gradient(
+        68% 48% at 0% 0%,
+        color-mix(in srgb, var(--wa-ep-tone, #a4e2f3) 13%, transparent),
+        transparent 72%
+      )
+        padding-box,
+      var(--wa-plate-fill) padding-box,
+      linear-gradient(
+        138deg,
+        color-mix(in srgb, var(--wa-ep-tone, #a4e2f3) 66%, #f0cf86 34%) 0%,
+        rgb(240 207 134 / 36%) 26%,
+        rgb(var(--wa-tint-rgb) / 26%) 58%,
+        rgb(var(--wa-ice-rgb) / 52%) 100%
+      )
+        border-box;
+  }
+
+  html[data-family="world"]:root
+    body
+    main.site-shell.film-edition.mirage-edition.mirage-edition
+    > .world-annex#episode-notes:not(#dz-p1)
+    .wa-plate.wa-episode
+    .wa-episode-head
+    > span {
+    color: color-mix(in srgb, var(--wa-ep-tone, #a4e2f3) 64%, #f0cf86 36%);
+  }
+
+  html[data-family="world"]:root
+    body
+    main.site-shell.film-edition.mirage-edition.mirage-edition
+    > .world-annex#episode-notes:not(#dz-p1)
+    .wa-plate.wa-episode
+    .wa-episode-head
+    > span
+    b {
+    color: #f4dca0;
+  }
+
+  html[data-family="world"]:root
+    body
+    main.site-shell.film-edition.mirage-edition.mirage-edition
+    > .world-annex#episode-notes:not(#dz-p1)
+    .wa-plate.wa-episode
+    .wa-episode-lines
+    > .wa-quote {
+    background:
+      linear-gradient(
+        90deg,
+        color-mix(in srgb, var(--wa-ep-tone, #f0cf86) 13%, transparent),
+        rgb(var(--wa-gold-rgb) / 5%) 56%,
+        transparent
+      )
+        padding-box;
+    box-shadow: inset 3px 0 0 color-mix(in srgb, var(--wa-ep-tone, #f0cf86) 80%, #f0cf86 20%);
+  }
+}
+
+@media (forced-colors: none) and (min-width: 900px) {
+  html[data-family="world"]:root
+    body
+    main.site-shell.film-edition.mirage-edition.mirage-edition
+    > .world-annex#episode-notes:not(#dz-p1)
+    .wa-plate.wa-episode
+    .wa-episode-art {
+    border-color: color-mix(in srgb, var(--wa-ep-tone, #a4e2f3) 48%, rgb(240 207 134 / 30%));
+    border-radius: 16px;
+    box-shadow:
+      0 0 0 5px rgb(4 8 15 / 88%),
+      0 0 0 6px color-mix(in srgb, var(--wa-ep-tone, #a4e2f3) 26%, transparent),
+      0 24px 42px -20px rgb(0 0 0 / 92%),
+      0 14px 40px -18px color-mix(in srgb, var(--wa-ep-tone, #a4e2f3) 38%, transparent);
+  }
+
+  html[data-family="world"]:root
+    body
+    main.site-shell.film-edition.mirage-edition.mirage-edition
+    > .world-annex#episode-notes:not(#dz-p1)
+    .wa-plate.wa-episode
+    .wa-episode-art::before {
+    background:
+      linear-gradient(90deg, #f0cf86, transparent 34px) 12px 12px / 34px 1.5px no-repeat,
+      linear-gradient(180deg, #f0cf86, transparent 34px) 12px 12px / 1.5px 34px no-repeat,
+      linear-gradient(270deg, var(--wa-ep-tone, #a4e2f3), transparent 34px) calc(100% - 12px) calc(100% - 12px) / 34px 1.5px no-repeat,
+      linear-gradient(0deg, var(--wa-ep-tone, #a4e2f3), transparent 34px) calc(100% - 12px) calc(100% - 12px) / 1.5px 34px no-repeat;
+  }
+
+  html[data-family="world"]:root
+    body
+    main.site-shell.film-edition.mirage-edition.mirage-edition
+    > .world-annex#episode-notes:not(#dz-p1)
+    .wa-plate.wa-episode
+    .wa-episode-art::after {
+    background:
+      linear-gradient(
+          90deg,
+          var(--wa-ep-tone, #a4e2f3),
+          #f0cf86 58%,
+          transparent
+        )
+        0 100% / 100% 2px no-repeat,
+      radial-gradient(64% 38% at 50% 100%, color-mix(in srgb, var(--wa-ep-tone, #a4e2f3) 22%, transparent), transparent 100%),
+      linear-gradient(0deg, rgb(3 7 14 / 72%), transparent 40%);
+  }
+
+  html[data-family="world"]:root
+    body
+    main.site-shell.film-edition.mirage-edition.mirage-edition
+    > .world-annex#episode-notes:not(#dz-p1)
+    .wa-plate.wa-episode
+    .wa-episode-head {
+    background:
+      linear-gradient(
+          90deg,
+          var(--wa-ep-tone, #a4e2f3),
+          #f0cf86 52%,
+          transparent
+        )
+        0 100% / min(440px, 76%) 2px no-repeat,
+      linear-gradient(rgb(255 255 255 / 12%) 0 0) 0 100% / 100% 1px no-repeat;
+  }
+
+  html[data-family="world"]:root
+    body
+    main.site-shell.film-edition.mirage-edition.mirage-edition
+    > .world-annex#episode-notes:not(#dz-p1)
+    .wa-plate.wa-episode
+    .wa-episode-head
+    > span::after {
+    background: linear-gradient(
+      90deg,
+      color-mix(in srgb, var(--wa-ep-tone, #a4e2f3) 72%, transparent),
+      rgb(240 207 134 / 42%),
+      transparent
+    );
+  }
+
+  html[data-family="world"]:root
+    body
+    main.site-shell.film-edition.mirage-edition.mirage-edition
+    > .world-annex#episode-notes:not(#dz-p1)
+    .wa-plate.wa-episode
+    .wa-episode-head
+    > strong {
+    text-shadow:
+      0 4px 20px rgb(0 0 0 / 66%),
+      0.04em 0.02em 0 color-mix(in srgb, var(--wa-ep-tone, #a4e2f3) 34%, transparent);
+  }
+}
+
+@media (hover: hover) and (pointer: fine) and (forced-colors: none) {
+  html[data-family="world"]:root
+    body
+    main.site-shell.film-edition.mirage-edition.mirage-edition
+    > .world-annex#episode-notes:not(#dz-p1)
+    .wr-record-index
+    a:hover {
+    border-color: color-mix(in srgb, var(--wa-ep-tone, #a4e2f3) 78%, #f0cf86 22%);
+    background:
+      linear-gradient(
+        90deg,
+        var(--wa-ep-tone, #a4e2f3),
+        #f0cf86 58%,
+        transparent 94%
+      )
+        0 0 / 100% 2px no-repeat,
+      radial-gradient(
+        110% 80% at 0% 0%,
+        color-mix(in srgb, var(--wa-ep-tone, #a4e2f3) 24%, transparent),
+        transparent 66%
+      ),
+      linear-gradient(156deg, #17273b 0%, #0d1828 64%, #070e19 100%);
+    box-shadow:
+      inset 0 1px 0 rgb(255 255 255 / 26%),
+      0 18px 34px -18px rgb(0 0 0 / 90%),
+      0 0 26px -10px color-mix(in srgb, var(--wa-ep-tone, #a4e2f3) 42%, transparent);
+  }
+}
+
+html[data-world-effects="economy"][data-family="world"]:root
+  body
+  main.site-shell.film-edition.mirage-edition.mirage-edition
+  > #records:not(#dz-p1)
+  .episode-card-surface,
+html[data-world-effects="economy"][data-family="world"]:root
+  body
+  main.site-shell.film-edition.mirage-edition.mirage-edition
+  > .world-annex#episode-notes:not(#dz-p1)
+  :is(.wr-record-index a, .wa-plate.wa-episode, .wa-plate.wa-episode .wa-episode-art) {
+  box-shadow: none;
+}
+
+@media (prefers-contrast: more), (prefers-reduced-transparency: reduce) {
+  html[data-family="world"]:root
+    body
+    main.site-shell.film-edition.mirage-edition.mirage-edition
+    > #records:not(#dz-p1)
+    .episode-card-surface,
+  html[data-family="world"]:root
+    body
+    main.site-shell.film-edition.mirage-edition.mirage-edition
+    > .world-annex#episode-notes:not(#dz-p1)
+    .wr-record-index
+    a {
+    background: #0a1320;
+    box-shadow: none;
+  }
+}

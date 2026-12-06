@@ -24,20 +24,23 @@ test("1. Saga reflects Fifth Dog Ciel, Dead's Laboratory reconciliation, green-f
     "緑の炎",
     "レジェンズエッジ",
     "エクスサーガドライバー",
-    "ステラコア",
+    "ヴィンクルム",
+    "レクソナンスコア",
     "マキャベルゴアナイトメア",
   ]) {
     assert.ok(saga.includes(phrase), `Saga dossier must include ${phrase}`);
   }
   assert.doesNotMatch(saga, /マキャベル ゴアナイトメア/);
+  assert.doesNotMatch(saga, /ステラコア|自決を図った|融合を解いた/);
   assert.doesNotMatch(saga, /生身の身体能力は低く、変身前の交戦を徹底して避ける。/);
 });
 
-test("2. Realm reflects the false Bell revelation, Legends Edge hilt inheritance, and Stellar Core resonance", () => {
+test("2. Realm reflects the false Bell revelation, Legends Edge hilt inheritance, and Reastra Core return", () => {
   const realm = riderBlock("realm", "lore");
-  for (const phrase of ["偽りのベル", "レジェンズエッジの柄", "魂の受け皿", "ステラコア"]) {
+  for (const phrase of ["偽りのベル", "レジェンズエッジの柄", "魂の受け皿", "レアストラコア"]) {
     assert.ok(realm.includes(phrase), `Realm dossier must include ${phrase}`);
   }
+  assert.doesNotMatch(realm, /ステラコア/);
 });
 
 test("3. Lore reflects Lore Solid's sacrifice in Alaska and passing in the Red Sea", () => {
@@ -80,7 +83,7 @@ test("5. Argenome reflects Shuza authority theft, Stonehenge Stage Select, and u
   }
 });
 
-test("6. Over Zeztz reflects Tenchi destruction and UK defense in Physicam Transform with Custom withheld", () => {
+test("6. Over Zeztz reflects Tenchi destruction and UK defense in Physicam Impact/Transform with Explom sealed and Customare left in the bunker", () => {
   const zeztz = riderBlock("over-zeztz", "cipher");
   for (const phrase of [
     "ヴィクトリア",
@@ -88,16 +91,20 @@ test("6. Over Zeztz reflects Tenchi destruction and UK defense in Physicam Trans
     "エクスプロム",
     "《天智》を粉砕",
     "万津莫",
-    "『カスタム』を温存",
+    "カスタメアカプセム",
+    "フィジカムインパクト",
     "フィジカムトランスフォーム",
   ]) {
     assert.ok(zeztz.includes(phrase), `Over Zeztz dossier must include ${phrase}`);
   }
+  assert.doesNotMatch(zeztz, /許さぬまま追い詰めた|切り札である『カスタム』を温存/);
 });
 
-test("7. Cipher reflects Lucien's absence from the CODE UK branch defense", () => {
+test("7. Cipher reflects Lucien's SCARS observation and absence from the CODE UK branch defense", () => {
   const cipher = riderBlock("cipher", null);
   assert.ok(cipher.includes("CODE英国支部防衛戦には姿を見せず"));
+  assert.ok(cipher.includes("暫定“犬”"));
+  assert.doesNotMatch(cipher, /お堀での三つ巴/);
   assert.doesNotMatch(cipher, /英国支部ではヴァルグこそ世界を呑む脅威だと見極めて防衛戦に加わり/);
 });
 

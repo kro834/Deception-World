@@ -254,6 +254,9 @@ function EpisodeStory({
           <summary>
             <span className="ep-story-more-open">続きを読む</span>
             <span className="ep-story-more-close">閉じる</span>
+            <span className="ep-story-more-count" aria-hidden="true">
+              +{rest.length}
+            </span>
             <UiVectorIcon kind="plus" size={14} />
           </summary>
           <div className="ep-prose">
@@ -281,6 +284,7 @@ function NeighbourCard({
       to={episodePagePath(page.no)}
       assets={[page.key.src]}
       className={`ep-neighbour is-${direction}`}
+      style={{ "--ep-neighbour-tone": page.tone } as CSSProperties}
       aria-label={`${direction === "next" ? "次の話" : "前の話"} EP.${page.no} ${page.title}`}
     >
       <span className="ep-neighbour-art">
@@ -321,9 +325,11 @@ function EpisodeNav({ no }: { no: string }) {
               to={episodePagePath(page.no)}
               assets={[page.key.src]}
               className={page.no === no ? "is-current" : undefined}
+              style={{ "--ep-pill-tone": page.tone } as CSSProperties}
               aria-current={page.no === no ? "page" : undefined}
               aria-label={`EP.${page.no} ${page.title}`}
             >
+              <i className="ep-index-dot" aria-hidden="true" />
               <span>EP.{page.no}</span>
             </GuardedLink>
           </li>
@@ -385,6 +391,7 @@ export function EpisodePage({ no }: { no: string }) {
       />
 
       <header className="ep-hero">
+        <div className="ep-hero-atmosphere" aria-hidden="true" />
         <span className="ep-hero-watermark" aria-hidden="true">
           {page.no}
         </span>
@@ -425,6 +432,30 @@ export function EpisodePage({ no }: { no: string }) {
               {page.stage}
             </p>
           ) : null}
+          <dl className="ep-hero-specs" aria-label="エピソードの構成情報">
+            {page.synopsis.length ? (
+              <div>
+                <dt lang="en">STORY</dt>
+                <dd>{page.synopsis.length}節</dd>
+              </div>
+            ) : null}
+            {page.lines.length ? (
+              <div>
+                <dt lang="en">LINES</dt>
+                <dd>{page.lines.length}</dd>
+              </div>
+            ) : null}
+            <div>
+              <dt lang="en">CAST</dt>
+              <dd>{page.cast.length}</dd>
+            </div>
+            {page.stills?.length ? (
+              <div>
+                <dt lang="en">STILLS</dt>
+                <dd>{page.stills.length}</dd>
+              </div>
+            ) : null}
+          </dl>
           <nav className="ep-hero-steps" aria-label="このエピソードの目次">
             <a className="ep-step-link" href="#ep-story">
               あらすじ
@@ -451,24 +482,57 @@ export function EpisodePage({ no }: { no: string }) {
         </div>
       </header>
 
-      <section className="ep-section" id="ep-story" tabIndex={-1} aria-labelledby="ep-story-title">
+      <section
+        className="ep-section ep-story"
+        id="ep-story"
+        tabIndex={-1}
+        aria-labelledby="ep-story-title"
+      >
         <div className="ep-section-heading">
           <span>STORY</span>
           <h2 id="ep-story-title">あらすじ</h2>
         </div>
         {page.synopsis.length ? (
-          <EpisodeStory
-            key={page.no}
-            paragraphs={page.synopsis}
-            initiallyOpen={saved?.storyOpen ?? false}
-            from={wordPortalEpisodeFrom(page.no)}
-          />
+          <div className="ep-story-layout">
+            <aside className="ep-story-aside" aria-hidden="true">
+              <div className="ep-monograph-card">
+                <span className="ep-monograph-tag">CHRONICLE FILE</span>
+                <strong className="ep-monograph-no">EP.{page.no}</strong>
+                <p className="ep-monograph-title">
+                  <EpisodeTitle page={page} />
+                </p>
+                {page.stage ? <p className="ep-monograph-stage">{page.stage}</p> : null}
+                <div className="ep-monograph-meta">
+                  <span>{String(page.synopsis.length).padStart(2, "0")} SECTIONS</span>
+                  <div className="ep-monograph-track">
+                    {EPISODE_PAGES.map((ep) => (
+                      <i
+                        key={ep.no}
+                        className={ep.no === page.no ? "is-current" : undefined}
+                      />
+                    ))}
+                  </div>
+                </div>
+              </div>
+            </aside>
+            <EpisodeStory
+              key={page.no}
+              paragraphs={page.synopsis}
+              initiallyOpen={saved?.storyOpen ?? false}
+              from={wordPortalEpisodeFrom(page.no)}
+            />
+          </div>
         ) : (
           <p className="ep-pending">あらすじは公開準備中です。</p>
         )}
       </section>
 
-      <section className="ep-section" id="ep-guide" tabIndex={-1} aria-labelledby="ep-guide-title">
+      <section
+        className="ep-section ep-guide-section"
+        id="ep-guide"
+        tabIndex={-1}
+        aria-labelledby="ep-guide-title"
+      >
         <div className="ep-section-heading">
           <span>GUIDE</span>
           <h2 id="ep-guide-title">解説</h2>
@@ -477,7 +541,7 @@ export function EpisodePage({ no }: { no: string }) {
           {page.lines.length ? (
             <div className="ep-guide-block">
               <h3>名台詞</h3>
-              <ul className="ep-lines">
+              <ul className="ep-lines" data-count={page.lines.length}>
                 {page.lines.map((line) => (
                   <li key={`${line.by}-${line.text}`}>
                     <q>{line.text}</q>
@@ -492,7 +556,11 @@ export function EpisodePage({ no }: { no: string }) {
             {/* The cast turn (owner 2026-12-03, 手首で裏返す): a card whose
                 label names both sides turns over to the rider on its lit
                 edge; the list is the turning group. */}
-            <ul className="ep-cast" ref={castTurns ? castGroup : undefined}>
+            <ul
+              className="ep-cast"
+              data-count={page.cast.length}
+              ref={castTurns ? castGroup : undefined}
+            >
               {page.cast.map((member, index) => {
                 const pair = member.to ? castTurn(member) : null;
                 const nameId = `${castId}-${index}`;
@@ -527,6 +595,7 @@ export function EpisodePage({ no }: { no: string }) {
           aria-labelledby="ep-gallery-title"
         >
           <div className="ep-section-heading">
+            <span aria-hidden="true">GALLERY</span>
             <h2 id="ep-gallery-title">画像集</h2>
           </div>
           <GlimpseSwitcher
@@ -544,6 +613,7 @@ export function EpisodePage({ no }: { no: string }) {
         className="ep-section ep-next"
         id="ep-next"
         tabIndex={-1}
+        style={next ? ({ "--ep-next-tone": next.tone } as CSSProperties) : undefined}
         aria-labelledby="ep-next-title"
       >
         <div className="ep-section-heading">

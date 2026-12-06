@@ -1822,7 +1822,12 @@ html[data-world-effects="economy"] .site-shell.film-edition.mirage-edition .wa-i
   content: "";
   position: absolute;
   inset: 0;
-  background: linear-gradient(0deg, var(--mr-deck), transparent 55%);
+  background: linear-gradient(
+    0deg,
+    var(--mr-deck) 0%,
+    rgb(6 10 19 / 58%) 34%,
+    transparent 68%
+  );
   pointer-events: none;
 }
 
@@ -1833,23 +1838,28 @@ html[data-world-effects="economy"] .site-shell.film-edition.mirage-edition .wa-i
   grid-area: 1 / 1;
   align-self: end;
   justify-self: start;
-  gap: 2px;
+  gap: 3px;
   max-width: calc(100% - 8px);
   margin: 0 0 12px;
-  padding: 8px 12px 9px;
-  border-left: 2px solid var(--mr-ice);
-  background: rgb(4 8 15 / 82%);
+  padding: 10px 14px 11px;
+  border: 1px solid rgb(162 214 245 / 22%);
+  border-left: 3px solid var(--mr-ice);
+  border-radius: 3px 10px 10px 3px;
+  background: linear-gradient(145deg, rgb(9 15 26 / 90%), rgb(4 8 15 / 92%));
+  box-shadow:
+    inset 0 1px 0 rgb(255 255 255 / 14%),
+    0 12px 28px -14px rgb(0 0 0 / 88%);
 }
 
 .site-shell.film-edition.mirage-edition .wa-episode-head span {
   color: var(--mr-ice);
   font-family: var(--mr-hud);
   font-size: 12px;
-  letter-spacing: 0.16em;
+  letter-spacing: 0.18em;
 }
 
 .site-shell.film-edition.mirage-edition .wa-episode-head span b {
-  font-weight: 400;
+  font-weight: 600;
 }
 
 .site-shell.film-edition.mirage-edition .wa-episode-head strong {
@@ -1857,10 +1867,12 @@ html[data-world-effects="economy"] .site-shell.film-edition.mirage-edition .wa-i
   font-family: var(--mr-mono);
   font-size: clamp(18px, 1.8vw, 22px);
   font-weight: 700;
-  letter-spacing: 0.06em;
-  line-height: 1.2;
+  letter-spacing: 0.05em;
+  line-height: 1.22;
   overflow-wrap: anywhere;
-  text-shadow: 2px 0 0 rgb(255 95 200 / 30%);
+  text-shadow:
+    0 2px 12px rgb(0 0 0 / 70%),
+    2px 0 0 rgb(255 95 200 / 26%);
 }
 
 .site-shell.film-edition.mirage-edition .wa-episode-head small {
