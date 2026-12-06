@@ -615,3 +615,73 @@ html[data-family="utility"] body .lab-ring-core {
     border-color: ButtonBorder;
   }
 }
+
+/* === Wave-17: Archive & Astrolabe Rings === */
+html[data-family="utility"] {
+  --w17-arc-line: color-mix(in srgb, currentColor 20%, transparent);
+  --w17-arc-ring: color-mix(in srgb, var(--accent, #fbbf24) 46%, transparent);
+  --w17-arc-glow: color-mix(in srgb, var(--accent, #fbbf24) 20%, transparent);
+  --w17-arc-depth: color-mix(in srgb, #020617 36%, transparent);
+}
+html[data-family="utility"] body .wm-astrolabe {
+  border: 1px solid var(--w17-arc-line);
+  box-shadow: inset 0 1px 0 color-mix(in srgb, #ffffff 10%, transparent), 0 14px 38px var(--w17-arc-depth);
+  background-image:
+    radial-gradient(circle at 50% 45%, color-mix(in srgb, var(--accent, #fbbf24) 10%, transparent), transparent 64%),
+    conic-gradient(from 0deg at 50% 50%, transparent 0deg, color-mix(in srgb, var(--accent, #fbbf24) 6%, transparent) 90deg, transparent 180deg);
+}
+html[data-family="utility"] body .lab-ring {
+  border: 1px solid var(--w17-arc-ring);
+  box-shadow: 0 0 30px var(--w17-arc-glow), inset 0 0 22px color-mix(in srgb, var(--accent, #fbbf24) 12%, transparent);
+}
+html[data-family="utility"] body .lab-ring-core {
+  border: 1px solid color-mix(in srgb, var(--accent, #fbbf24) 56%, transparent);
+  box-shadow: inset 0 1px 0 color-mix(in srgb, #ffffff 14%, transparent), 0 8px 26px var(--w17-arc-depth), 0 0 20px var(--w17-arc-glow);
+  background-image: radial-gradient(circle at 50% 35%, color-mix(in srgb, var(--accent, #fbbf24) 16%, transparent), transparent 72%);
+}
+html[data-family="utility"] body :is(.wm-astrolabe, .lab-ring, .lab-ring-core):is(:focus-visible, :focus-within) {
+  outline: 2px solid var(--accent, #fbbf24);
+  outline-offset: 3px;
+  box-shadow: 0 0 36px var(--w17-arc-glow);
+}
+@keyframes w17-arc-calibrate {
+  from { opacity: 0; rotate: -6deg; scale: 0.96; }
+  to { opacity: 1; rotate: 0deg; scale: 1; }
+}
+@keyframes w17-arc-core-rise {
+  from { opacity: 0; translate: 0 8px; scale: 0.94; }
+  to { opacity: 1; translate: 0 0; scale: 1; }
+}
+@media (prefers-reduced-motion: no-preference) {
+  html[data-family="utility"]:not([data-world-effects="economy"]) body .wm-astrolabe {
+    animation: w17-arc-core-rise 440ms cubic-bezier(0.22, 1, 0.36, 1) backwards;
+    transition: border-color 240ms ease, box-shadow 280ms ease;
+  }
+  html[data-family="utility"]:not([data-world-effects="economy"]) body .lab-ring {
+    animation: w17-arc-calibrate 560ms cubic-bezier(0.22, 1, 0.36, 1) backwards;
+    transition: border-color 240ms ease, box-shadow 280ms ease, rotate 320ms ease, scale 220ms ease;
+  }
+  html[data-family="utility"]:not([data-world-effects="economy"]) body .lab-ring-core {
+    animation: w17-arc-core-rise 480ms cubic-bezier(0.22, 1, 0.36, 1) 60ms backwards;
+    transition: scale 200ms ease, translate 200ms ease, border-color 220ms ease, box-shadow 260ms ease;
+  }
+  html[data-family="utility"]:not([data-world-effects="economy"]) body .lab-ring:hover {
+    border-color: var(--accent, #fbbf24);
+    box-shadow: 0 0 38px var(--w17-arc-glow), inset 0 0 24px color-mix(in srgb, var(--accent, #fbbf24) 16%, transparent);
+  }
+  html[data-family="utility"]:not([data-world-effects="economy"]) body .lab-ring-core:hover {
+    scale: 1.02;
+    box-shadow: 0 10px 32px var(--w17-arc-depth), 0 0 28px var(--w17-arc-glow);
+  }
+}
+@media (forced-colors: active) {
+  html[data-family="utility"] body :is(.wm-astrolabe, .lab-ring, .lab-ring-core) {
+    border: 1px solid CanvasText;
+    box-shadow: none;
+    background-image: none;
+  }
+  html[data-family="utility"] body :is(.wm-astrolabe, .lab-ring, .lab-ring-core):is(:focus-visible, :focus-within) {
+    outline: 2px solid Highlight;
+    border-color: Highlight;
+  }
+}

@@ -346,3 +346,45 @@ html[data-world-effects="economy"][data-press-ready]
     border-color: LinkText;
   }
 }
+
+/* === Wave-17: Tactile Spring Release & Focus Visibility === */
+:root {
+  --dw-ease-out: cubic-bezier(0.2, 1.14, 0.32, 1);
+  --dw-dur-settle: 240ms;
+  --dw-press-ring-color: color-mix(in srgb, currentColor 42%, var(--accent, #5eead4));
+  --dw-press-ring-halo: color-mix(in srgb, var(--accent, #5eead4) 24%, transparent);
+  --dw-press-ring-offset: 3px;
+}
+html[data-press-ready] body [data-press] {
+  outline: 2px solid transparent;
+  outline-offset: 1px;
+  touch-action: manipulation;
+}
+html[data-press-ready] body [data-press]:focus-visible {
+  outline: 2px solid var(--dw-press-ring-color);
+  outline-offset: var(--dw-press-ring-offset);
+  box-shadow:
+    0 0 0 1px color-mix(in srgb, Canvas 88%, transparent),
+    0 0 0 5px var(--dw-press-ring-halo);
+}
+html[data-press-ready] body [data-press]:active:focus-visible {
+  outline-offset: 2px;
+}
+html[data-press-ready] body [data-press]:is(:disabled, [aria-disabled="true"]) {
+  outline-color: transparent;
+  box-shadow: none;
+}
+@media (prefers-reduced-motion: no-preference) {
+  html[data-press-ready] body [data-press]:not(:active) {
+    transition-property: transform, box-shadow, outline-color, outline-offset;
+    transition-duration: var(--dw-dur-settle), 200ms, 160ms, 180ms;
+    transition-timing-function: var(--dw-ease-out), ease-out, ease-out, var(--dw-ease-out);
+  }
+}
+@media (forced-colors: active) {
+  html[data-press-ready] body [data-press]:focus-visible {
+    outline: 2px solid Highlight;
+    outline-offset: 3px;
+    box-shadow: none;
+  }
+}
