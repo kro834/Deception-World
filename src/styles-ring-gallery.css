@@ -1566,3 +1566,68 @@ html[data-family="gallery"] body .exhibition-shelf-work:not(#ring-x#ring-x) {
     border-color: CanvasText;
   }
 }
+
+/* ==========================================================================
+   Wave-16: Imperial Gold & Night Museum — Gallery, Tours & Exhibition Ring
+   ========================================================================== */
+html[data-family="gallery"] body :is(.gallery-feature, .gallery-viewer-shell, .gallery-tour-introduction, .gallery-tour-stage, .gallery-tour-reading-column, .gallery-tour-ending):not(#ring-x#ring-x) {
+  border-color: rgb(240 207 134 / 0.44);
+  border-top-color: rgb(255 247 224 / 0.76);
+  background-color: rgb(12 14 20);
+  background-image:
+    radial-gradient(124% 78% at 50% 0%, rgb(240 207 134 / 0.22) 0%, rgb(240 207 134 / 0.06) 46%, transparent 78%),
+    linear-gradient(180deg, rgb(24 25 33 / 0.98) 0%, rgb(11 12 18 / 0.99) 100%);
+  box-shadow:
+    inset 0 1px 0 0 rgb(255 249 230 / 0.42),
+    inset 0 0 0 1px rgb(240 207 134 / 0.18),
+    0 22px 44px -14px rgb(0 0 0 / 0.84),
+    0 0 32px -8px rgb(240 207 134 / 0.24);
+}
+html[data-family="gallery"] body :is(.gallery-viewer-number, .exhibition-ring-number, .gallery-tour-course-number, .gallery-tour-ring-node):not(#ring-x#ring-x) {
+  border-color: rgb(240 207 134 / 0.64);
+  color: rgb(255 245 214);
+  background-color: rgb(15 16 22);
+  background-image:
+    radial-gradient(circle at 30% 24%, rgb(255 250 234 / 0.34) 0%, transparent 48%),
+    conic-gradient(from 200deg at 50% 50%, rgb(240 207 134 / 0.32) 0deg, rgb(20 21 29 / 0.96) 80deg, rgb(255 240 198 / 0.34) 170deg, rgb(14 15 22 / 0.98) 265deg, rgb(240 207 134 / 0.32) 360deg);
+  box-shadow:
+    inset 0 1px 0 0 rgb(255 250 234 / 0.54),
+    inset 0 0 0 1px rgb(240 207 134 / 0.3),
+    0 10px 22px -6px rgb(0 0 0 / 0.78),
+    0 0 24px -4px rgb(240 207 134 / 0.34);
+}
+html[data-family="gallery"] body :is(.gallery-filters > button, .gallery-tour-action, .gallery-tour-theatre-button, .gallery-tour-next-tour, .gallery-viewer-footer > button, .exhibition-room-adjacent > button):not(#ring-x#ring-x) {
+  border-color: rgb(240 207 134 / 0.42);
+  border-top-color: rgb(255 247 224 / 0.72);
+  box-shadow:
+    inset 0 1px 0 0 rgb(255 248 228 / 0.34),
+    0 10px 22px -10px rgb(0 0 0 / 0.76);
+}
+@keyframes gallery-w16-museum-settle {
+  0% { opacity: 0.86; scale: 0.988; translate: 0 6px; rotate: -0.6deg; }
+  100% { opacity: 1; scale: 1; translate: 0 0; rotate: 0deg; }
+}
+@media (prefers-reduced-motion: no-preference) {
+  html[data-family="gallery"]:not([data-world-effects="economy"]) body :is(.gallery-viewer-number, .exhibition-ring-number, .gallery-tour-course-number):not(#ring-x#ring-x) {
+    animation: gallery-w16-museum-settle 0.52s cubic-bezier(0.22, 1, 0.36, 1) backwards;
+    transition: border-color 0.24s ease, box-shadow 0.28s ease, scale 0.24s cubic-bezier(0.22, 1, 0.36, 1);
+  }
+  html[data-family="gallery"]:not([data-world-effects="economy"]) body :is(.gallery-filters > button, .gallery-tour-action, .gallery-tour-theatre-button, .gallery-tour-next-tour, .gallery-viewer-footer > button, .exhibition-room-adjacent > button):not(#ring-x#ring-x) {
+    transition: border-color 0.22s ease, box-shadow 0.26s ease, translate 0.24s cubic-bezier(0.22, 1, 0.36, 1), scale 0.22s cubic-bezier(0.22, 1, 0.36, 1);
+  }
+  html[data-family="gallery"]:not([data-world-effects="economy"]) body :is(.gallery-filters > button, .gallery-tour-action, .gallery-tour-theatre-button, .gallery-tour-next-tour, .gallery-viewer-footer > button, .exhibition-room-adjacent > button):not(#ring-x#ring-x):hover {
+    border-color: rgb(255 247 224 / 0.84);
+    box-shadow: inset 0 1px 0 0 rgb(255 251 238 / 0.56), 0 14px 28px -8px rgb(0 0 0 / 0.82), 0 0 24px -4px rgb(240 207 134 / 0.38);
+    translate: 0 -1.5px;
+  }
+  html[data-family="gallery"]:not([data-world-effects="economy"]) body :is(.gallery-viewer-number, .exhibition-ring-number, .gallery-tour-course-number):not(#ring-x#ring-x):hover {
+    scale: 1.05;
+  }
+}
+@media (forced-colors: active) {
+  html[data-family="gallery"] body :is(.gallery-feature, .gallery-viewer-shell, .gallery-tour-introduction, .gallery-tour-stage, .gallery-tour-reading-column, .gallery-tour-ending, .gallery-viewer-number, .exhibition-ring-number, .gallery-tour-course-number, .gallery-tour-ring-node):not(#ring-x#ring-x) {
+    background-image: none;
+    box-shadow: none;
+    border-color: CanvasText;
+  }
+}

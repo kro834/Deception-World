@@ -3371,3 +3371,112 @@ html:not([data-world-effects="economy"]) .ring-frame-card,
     }
   }
 }
+
+/* ================================================================
+   Wave-16: Orbital Command Drawer — Cascade & Rider Tile Luster
+   ================================================================ */
+@keyframes w16-orbit-dial-bloom {
+  from { opacity: 0; scale: 0.84; rotate: -10deg; }
+}
+@keyframes w16-orbit-planet-pop {
+  from { opacity: 0; scale: 0.72; }
+}
+@keyframes w16-orbit-cascade-x {
+  from { opacity: 0; translate: calc(var(--orbit-hug, 0px) - 52px) 6px; scale: 0.9; }
+  68% { opacity: 1; }
+}
+@keyframes w16-orbit-cascade-y {
+  from { opacity: 0; translate: 0 38px; scale: 0.9; }
+  68% { opacity: 1; }
+}
+@keyframes w16-orbit-scene-unfold {
+  from { opacity: 0; translate: calc(var(--orbit-hug, 0px) - 28px) 0; scale: 0.94; }
+}
+@media (forced-colors: none) and (prefers-reduced-motion: no-preference) {
+  html:not([data-world-effects="economy"]) body #site-side-panel#site-side-panel#site-side-panel#site-side-panel[data-orbit-menu][data-open="true"] .command-atlas-index {
+    animation: w16-orbit-dial-bloom var(--ring-dur-bounce) var(--ring-spring-bounce) 40ms backwards;
+  }
+  html:not([data-world-effects="economy"]) body #site-side-panel#site-side-panel#site-side-panel#site-side-panel[data-orbit-menu][data-open="true"] .command-atlas-index > button {
+    animation: w16-orbit-planet-pop var(--ring-dur-bounce) var(--ring-spring-bounce) backwards;
+  }
+  html:not([data-world-effects="economy"]) body #site-side-panel#site-side-panel#site-side-panel#site-side-panel[data-orbit-menu][data-open="true"] .command-atlas-index > button:nth-child(2) { animation-delay: 28ms; }
+  html:not([data-world-effects="economy"]) body #site-side-panel#site-side-panel#site-side-panel#site-side-panel[data-orbit-menu][data-open="true"] .command-atlas-index > button:nth-child(3) { animation-delay: 56ms; }
+  html:not([data-world-effects="economy"]) body #site-side-panel#site-side-panel#site-side-panel#site-side-panel[data-orbit-menu][data-open="true"] .command-atlas-index > button:nth-child(4) { animation-delay: 84ms; }
+  html:not([data-world-effects="economy"]) body #site-side-panel#site-side-panel#site-side-panel#site-side-panel[data-orbit-menu][data-open="true"] .command-atlas-index > button:nth-child(5) { animation-delay: 112ms; }
+  html:not([data-world-effects="economy"]) body #site-side-panel#site-side-panel#site-side-panel#site-side-panel[data-orbit-menu][data-open="true"] .command-atlas-index > button:nth-child(6) { animation-delay: 140ms; }
+  html:not([data-world-effects="economy"]) body #site-side-panel#site-side-panel#site-side-panel#site-side-panel[data-orbit-menu][data-open="true"] .command-atlas-index > button:nth-child(7) { animation-delay: 168ms; }
+  html:not([data-world-effects="economy"]) body #site-side-panel#site-side-panel#site-side-panel#site-side-panel[data-orbit-menu][data-open="true"] .command-atlas-scene {
+    animation: w16-orbit-scene-unfold var(--ring-dur-bounce) var(--ring-spring-bounce) 50ms backwards;
+  }
+  html:not([data-world-effects="economy"]) body #site-side-panel#site-side-panel#site-side-panel#site-side-panel[data-orbit-menu][data-open="true"] .side-panel-links > :is(a, button) {
+    animation: w16-orbit-cascade-x var(--ring-dur-bounce) var(--ring-spring-bounce) backwards;
+    animation-delay: calc(55ms + var(--orbit-n, 0) * 26ms);
+  }
+  html:not([data-world-effects="economy"]) body #site-side-panel#site-side-panel#site-side-panel#site-side-panel[data-orbit-menu] :is([data-atlas-group="riders"], [data-atlas-group="rikuei"], [data-atlas-group="related"], [data-atlas-group="unmanaged"]) .side-panel-links > a > :is(.menu-portrait, i) {
+    transition: scale var(--ring-dur-spring) var(--ring-spring), translate var(--ring-dur-spring) var(--ring-spring);
+  }
+}
+@media (forced-colors: none) and (prefers-reduced-motion: no-preference) and (max-width: 1019px) and (min-height: 561px),
+  (forced-colors: none) and (prefers-reduced-motion: no-preference) and (max-width: 639px) {
+  html:not([data-world-effects="economy"]) body #site-side-panel#site-side-panel#site-side-panel#site-side-panel[data-orbit-menu][data-open="true"] .side-panel-links > :is(a, button) {
+    animation-name: w16-orbit-cascade-y;
+  }
+}
+@media (forced-colors: none) {
+  #site-side-panel#site-side-panel#site-side-panel#site-side-panel[data-orbit-menu] :is([data-atlas-group="riders"], [data-atlas-group="rikuei"], [data-atlas-group="related"], [data-atlas-group="unmanaged"]) .side-panel-links > a {
+    border-color: rgb(var(--ring-key-rgb, 122 232 255) / 0.24);
+    border-top-color: rgb(255 255 255 / 0.26);
+    background:
+      linear-gradient(124deg, rgb(255 255 255 / 0.13) 0%, rgb(var(--ring-key-rgb, 122 232 255) / 0.08) 26%, transparent 52%, rgb(var(--ring-gold-rgb, 240 207 134) / 0.09) 100%),
+      linear-gradient(180deg, rgb(18 29 46 / 0.84) 0%, rgb(9 15 26 / 0.9) 100%);
+    box-shadow: inset 3px 0 0 rgb(var(--ring-key-rgb, 122 232 255) / 0.56), inset 0 1px 0 rgb(255 255 255 / 0.22), 0 10px 22px -10px rgb(0 0 0 / 0.84);
+  }
+  #site-side-panel#site-side-panel#site-side-panel#site-side-panel[data-orbit-menu] :is([data-atlas-group="riders"], [data-atlas-group="rikuei"], [data-atlas-group="related"], [data-atlas-group="unmanaged"]) .side-panel-links > a > .menu-portrait {
+    border: 1px solid rgb(224 244 255 / 0.36);
+    box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.3), 0 8px 18px -8px rgb(0 0 0 / 86%);
+  }
+  #site-side-panel#site-side-panel#site-side-panel#site-side-panel[data-orbit-menu] :is([data-atlas-group="riders"], [data-atlas-group="rikuei"], [data-atlas-group="related"], [data-atlas-group="unmanaged"]) .side-panel-links > a > i {
+    border: 1px solid rgb(var(--ring-key-rgb, 122 232 255) / 0.38);
+    background: linear-gradient(155deg, rgb(var(--ring-key-rgb, 122 232 255) / 0.16) 0%, rgb(10 18 30 / 0.88) 100%);
+    box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.24);
+  }
+  #site-side-panel#site-side-panel#site-side-panel#site-side-panel[data-orbit-menu] :is([data-atlas-group="riders"], [data-atlas-group="rikuei"], [data-atlas-group="related"], [data-atlas-group="unmanaged"]) .side-panel-links > a[aria-current="page"] {
+    border-color: rgb(var(--ring-gold-rgb, 240 207 134) / 0.62);
+    border-top-color: rgb(255 252 242 / 0.62);
+    background: linear-gradient(120deg, rgb(var(--ring-gold-rgb, 240 207 134) / 0.24) 0%, rgb(var(--ring-key-rgb, 122 232 255) / 0.14) 50%, rgb(14 23 38 / 0.92) 100%);
+    box-shadow: inset 3px 0 0 rgb(var(--ring-gold-rgb, 240 207 134) / 0.95), inset 0 1px 0 rgb(255 255 255 / 0.36), 0 12px 24px -10px rgb(0 0 0 / 0.86), 0 0 22px -6px rgb(var(--ring-gold-rgb, 240 207 134) / 0.38);
+  }
+}
+@media (forced-colors: none) and (hover: hover) and (pointer: fine) {
+  #site-side-panel#site-side-panel#site-side-panel#site-side-panel[data-orbit-menu] :is([data-atlas-group="riders"], [data-atlas-group="rikuei"], [data-atlas-group="related"], [data-atlas-group="unmanaged"]) .side-panel-links > a:hover:not(:active) {
+    border-color: rgb(var(--ring-gold-rgb, 240 207 134) / 0.56);
+    border-top-color: rgb(255 254 246 / 0.64);
+    background: linear-gradient(122deg, rgb(255 255 255 / 0.2) 0%, rgb(var(--ring-gold-rgb, 240 207 134) / 0.16) 36%, rgb(var(--ring-key-rgb, 122 232 255) / 0.12) 72%, rgb(18 29 46 / 0.88) 100%);
+    box-shadow: inset 3px 0 0 rgb(var(--ring-gold-rgb, 240 207 134) / 0.92), inset 0 1px 0 rgb(255 255 255 / 0.38), 0 14px 26px -12px rgb(0 0 0 / 0.88), 0 0 22px -6px rgb(var(--ring-key-rgb, 122 232 255) / 0.34);
+  }
+}
+@media (forced-colors: none) and (prefers-reduced-motion: no-preference) and (hover: hover) and (pointer: fine) {
+  html:not([data-world-effects="economy"]) body #site-side-panel#site-side-panel#site-side-panel#site-side-panel[data-orbit-menu] :is([data-atlas-group="riders"], [data-atlas-group="rikuei"], [data-atlas-group="related"], [data-atlas-group="unmanaged"]) .side-panel-links > a:hover:not(:active) > .menu-portrait {
+    scale: 1.06;
+  }
+  html:not([data-world-effects="economy"]) body #site-side-panel#site-side-panel#site-side-panel#site-side-panel[data-orbit-menu] :is([data-atlas-group="riders"], [data-atlas-group="rikuei"], [data-atlas-group="related"], [data-atlas-group="unmanaged"]) .side-panel-links > a:hover:not(:active) > i {
+    translate: -2px 0;
+  }
+}
+
+/* Wave-14B: Header Brand Ring & 4-Dot Trigger Spring Response */
+@media (forced-colors: none) and (prefers-reduced-motion: no-preference) and (hover: hover) and (pointer: fine) {
+  html[data-family]:not([data-world-effects="economy"]) body :is(.topbar, .manager-topbar) .brand > .brand-sigil {
+    transition: scale var(--ring-dur-spring) var(--ring-spring), box-shadow 260ms ease;
+  }
+  html[data-family]:not([data-world-effects="economy"]) body :is(.topbar, .manager-topbar) .brand:is(:hover, :focus-visible) > .brand-sigil {
+    scale: 1.06;
+  }
+  html[data-family]:not([data-world-effects="economy"]) body .side-panel-trigger > .side-panel-trigger-glyph {
+    transition: scale var(--ring-dur-spring) var(--ring-spring), rotate var(--ring-dur-spring) var(--ring-spring);
+  }
+  html[data-family]:not([data-world-effects="economy"]) body .side-panel-trigger:is(:hover, :focus-visible) > .side-panel-trigger-glyph {
+    scale: 1.12;
+    rotate: 90deg;
+  }
+}

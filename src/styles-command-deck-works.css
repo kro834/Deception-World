@@ -825,3 +825,299 @@ html .command-deck .command-deck-works .command-deck-art-controls button:is(:hov
   from { opacity: .32; transform: translateY(7px) scaleX(.92); }
   to { opacity: 1; transform: none; }
 }
+
+/* ==========================================================================
+   Wave-14A: Kinetic Title, Reticle Aperture, Chrono-Prism CTA & Sliding Tabs
+   ========================================================================== */
+
+.command-deck:not(#d) .command-deck-works .command-deck-artwork-stage .artwork-stage__frame-bevel {
+  display: block;
+  position: absolute;
+  inset: 0;
+  z-index: 4;
+  height: auto;
+  pointer-events: none;
+  box-shadow:
+    inset 0 1px 0 rgb(255 255 255 / 0.42),
+    inset 0 -1px 0 rgb(var(--w10-scene-secondary-rgb, 240 207 134) / 0.34);
+}
+
+.command-deck:not(#d) .command-deck-works .command-deck-artwork-stage .artwork-stage__frame-bevel::before {
+  display: none;
+}
+
+.command-deck:not(#d) .command-deck-works .command-deck-artwork-stage .artwork-stage__reticle {
+  width: 18px;
+  height: 18px;
+  border-color: color-mix(in srgb, var(--deck-accent, #7ae8ff) 76%, #ffffff);
+  box-shadow: 0 0 14px rgb(var(--w10-scene-primary-rgb, 122 232 255) / 0.6);
+}
+
+.command-deck-works .artwork-stage__reticle.is-tl { top: 6px; left: 6px; --rx: -6px; --ry: -6px; }
+.command-deck-works .artwork-stage__reticle.is-tr { top: 6px; right: 6px; --rx: 6px; --ry: -6px; }
+.command-deck-works .artwork-stage__reticle.is-bl { bottom: 6px; left: 6px; --rx: -6px; --ry: 6px; }
+.command-deck-works .artwork-stage__reticle.is-br { bottom: 6px; right: 6px; --rx: 6px; --ry: 6px; }
+
+.artwork-stage__sheen {
+  position: absolute;
+  inset: 0;
+  z-index: 3;
+  pointer-events: none;
+  opacity: 0;
+  background: linear-gradient(
+    112deg,
+    transparent 24%,
+    rgb(var(--w10-scene-primary-rgb, 122 232 255) / 0.14) 42%,
+    rgb(255 255 255 / 0.32) 50%,
+    rgb(var(--w10-scene-secondary-rgb, 240 207 134) / 0.16) 58%,
+    transparent 76%
+  );
+  transform: translate3d(-120%, 0, 0);
+}
+
+@media (forced-colors: none) {
+  .command-deck:not(#d) .command-deck-works .command-deck-enter {
+    position: relative;
+    isolation: isolate;
+    overflow: hidden;
+    background:
+      linear-gradient(
+        115deg,
+        #ffffff 0%,
+        var(--deck-accent-ink, #c8faff) 34%,
+        color-mix(in srgb, var(--deck-accent, #74d9ec) 86%, #ffffff) 68%,
+        color-mix(in srgb, var(--w10-scene-secondary, #f0cf86) 72%, #ffffff) 100%
+      );
+    box-shadow:
+      inset 0 1.5px 0 rgb(255 255 255 / 0.95),
+      inset 0 -2px 0 rgb(4 16 26 / 0.28),
+      0 0 0 1px rgb(var(--w10-scene-primary-rgb, 122 232 255) / 0.84),
+      0 0 32px -4px rgb(var(--w10-scene-primary-rgb, 122 232 255) / 0.64),
+      0 16px 32px -10px rgb(0 0 0 / 0.86);
+    color: #04101a;
+  }
+
+  .command-deck:not(#d) .command-deck-works .command-deck-enter::before {
+    content: "";
+    position: absolute;
+    inset: -20% -35%;
+    z-index: 1;
+    pointer-events: none;
+    background: linear-gradient(
+      108deg,
+      transparent 34%,
+      rgb(255 255 255 / 0.72) 49%,
+      rgb(255 255 255 / 0.14) 56%,
+      transparent 68%
+    );
+    transform: translate3d(-110%, 0, 0);
+    opacity: 0;
+  }
+
+  .command-deck:not(#d) .command-deck-works .command-deck-enter > svg {
+    position: relative;
+    z-index: 2;
+    background: linear-gradient(145deg, #162433, #070e18);
+    color: var(--deck-accent-ink, #c8faff);
+    box-shadow:
+      inset 0 1px 0 rgb(255 255 255 / 0.28),
+      0 0 0 1px rgb(var(--w10-scene-primary-rgb, 122 232 255) / 0.56);
+  }
+
+  .command-deck:not(#d) .command-deck-works .command-deck-scene-buttons {
+    --tab-pad: 6px;
+    --tab-gap: 6px;
+    position: relative;
+  }
+
+  .command-deck:not(#d) .command-deck-works .command-deck-scene-buttons::after {
+    content: "";
+    position: absolute;
+    inset: auto auto 2px var(--tab-pad);
+    z-index: 3;
+    width: calc((100% - var(--tab-pad) * 2 - var(--tab-gap) * 2) / 3);
+    height: 3px;
+    border-radius: 999px;
+    background: linear-gradient(
+      90deg,
+      transparent 4%,
+      var(--deck-accent, #74d9ec) 22%,
+      #ffffff 50%,
+      var(--w10-scene-secondary, #f0cf86) 78%,
+      transparent 96%
+    );
+    box-shadow: 0 0 14px rgb(var(--w10-scene-primary-rgb, 122 232 255) / 0.85);
+    transform: translate3d(calc(var(--selected-work, 0) * (100% + var(--tab-gap))), 0, 0);
+    pointer-events: none;
+  }
+
+  .command-deck:not(#d) .command-deck-works .command-deck-scene-buttons > a.is-selected {
+    box-shadow:
+      inset 0 1px 0 rgb(255 255 255 / 0.34),
+      inset 0 0 0 1.5px color-mix(in srgb, var(--work-accent) 78%, #ffffff),
+      0 10px 26px -12px color-mix(in srgb, var(--work-accent) 64%, transparent);
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) and (forced-colors: none) {
+  html:not([data-world-effects="economy"]) .command-deck .command-deck-works .command-deck-select h1 > span {
+    animation: w14-title-kinetic 620ms var(--ring-spring, cubic-bezier(0.22, 1.12, 0.36, 1)) backwards;
+  }
+
+  html:not([data-world-effects="economy"]) .command-deck .command-deck-works .command-deck-select h1 > span:nth-child(2) {
+    animation-delay: 85ms;
+  }
+
+  html:not([data-world-effects="economy"]) .command-deck .command-deck-works .command-deck-select .command-deck-chapter-links > a {
+    animation: w14-chip-arrive 420ms var(--ring-spring, cubic-bezier(0.22, 1.12, 0.36, 1)) 90ms backwards;
+  }
+
+  html:not([data-world-effects="economy"]) .command-deck .command-deck-works .command-deck-select .command-deck-chapter-links > a:nth-child(2) {
+    animation-delay: 135ms;
+  }
+
+  html:not([data-world-effects="economy"]) .command-deck .command-deck-works .command-deck-select .command-deck-chapter-links > a:nth-child(3) {
+    animation-delay: 180ms;
+  }
+
+  html:not([data-world-effects="economy"]) .command-deck-works .artwork-stage[data-moving="true"] .artwork-stage__reticle {
+    animation: w14-reticle-lock 500ms var(--ring-spring-bounce, cubic-bezier(0.3, 1.5, 0.42, 1)) backwards;
+  }
+
+  html:not([data-world-effects="economy"]) .command-deck-works .artwork-stage[data-moving="true"] .artwork-stage__sheen {
+    animation: w14-prism-sweep 720ms var(--ring-spring-soft, cubic-bezier(0.22, 1, 0.36, 1)) 50ms backwards;
+  }
+
+  html:not([data-world-effects="economy"]) .command-deck-works .command-deck-enter::before {
+    animation: w14-cta-shimmer 1040ms var(--ring-spring-soft, cubic-bezier(0.22, 1, 0.36, 1)) 220ms backwards;
+  }
+
+  html:not([data-world-effects="economy"]) .command-deck-works .command-deck-enter > svg {
+    transition:
+      translate 320ms var(--ring-spring, cubic-bezier(0.22, 1.12, 0.36, 1)),
+      scale 320ms var(--ring-spring, cubic-bezier(0.22, 1.12, 0.36, 1)),
+      rotate 320ms var(--ring-spring, cubic-bezier(0.22, 1.12, 0.36, 1));
+  }
+
+  html:not([data-world-effects="economy"]) .command-deck-works .command-deck-scene-buttons::after {
+    transition: transform 460ms var(--ring-spring-bounce, cubic-bezier(0.3, 1.45, 0.4, 1));
+  }
+
+  html:not([data-world-effects="economy"]) .command-deck-works .command-deck-work-cover {
+    transition: scale 540ms var(--ring-spring-soft, cubic-bezier(0.22, 1, 0.36, 1)), opacity 280ms ease;
+  }
+
+  html:not([data-world-effects="economy"]) .command-deck-works .command-deck-scene-buttons > a.is-selected .command-deck-work-cover {
+    opacity: 1;
+    scale: 1.06;
+  }
+
+  html:not([data-world-effects="economy"]) .command-deck-works .command-deck-work-check {
+    animation: w14-check-pop 420ms var(--ring-spring-bounce, cubic-bezier(0.3, 1.5, 0.42, 1)) backwards;
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) and (hover: hover) and (pointer: fine) and (forced-colors: none) {
+  html:not([data-world-effects="economy"]) .command-deck-works .artwork-stage__aperture {
+    transition:
+      translate var(--ring-dur-spring, 620ms) var(--ring-spring, cubic-bezier(0.22, 1.12, 0.36, 1)),
+      scale var(--ring-dur-spring, 620ms) var(--ring-spring, cubic-bezier(0.22, 1.12, 0.36, 1)),
+      box-shadow 320ms ease;
+  }
+
+  html:not([data-world-effects="economy"]) .command-deck-works .artwork-stage__aperture:hover {
+    translate: 0 -4px;
+    scale: 1.012;
+    box-shadow:
+      inset 0 1px 0 rgb(255 255 255 / 0.52),
+      inset 0 0 0 1.5px rgb(var(--w10-scene-primary-rgb, 122 232 255) / 0.62),
+      0 26px 42px -14px rgb(0 0 0 / 0.92),
+      0 0 40px -8px rgb(var(--w10-scene-primary-rgb, 122 232 255) / 0.54);
+  }
+
+  html:not([data-world-effects="economy"]) .command-deck-works .artwork-stage__aperture .artwork-stage__image--current img {
+    transition: scale 640ms var(--ring-spring-soft, cubic-bezier(0.22, 1, 0.36, 1));
+  }
+
+  html:not([data-world-effects="economy"]) .command-deck-works .artwork-stage__aperture:hover .artwork-stage__image--current img {
+    scale: 1.022;
+  }
+
+  html:not([data-world-effects="economy"]) .command-deck-works .artwork-stage__aperture:hover .artwork-stage__sheen {
+    animation: w14-prism-sweep 760ms var(--ring-spring-soft, cubic-bezier(0.22, 1, 0.36, 1)) backwards;
+  }
+
+  html:not([data-world-effects="economy"]) .command-deck:not(#d) .command-deck-works .command-deck-enter:hover {
+    translate: 0 -2px;
+    scale: 1.032;
+    background:
+      linear-gradient(
+        115deg,
+        #ffffff 0%,
+        #f2fdff 28%,
+        var(--deck-accent-ink, #c8faff) 62%,
+        var(--w10-scene-secondary, #f0cf86) 100%
+      );
+    box-shadow:
+      inset 0 1.5px 0 #ffffff,
+      0 0 0 1px #ffffff,
+      0 0 42px -2px rgb(var(--w10-scene-primary-rgb, 122 232 255) / 0.84),
+      0 18px 36px -10px rgb(0 0 0 / 0.92);
+  }
+
+  html:not([data-world-effects="economy"]) .command-deck:not(#d) .command-deck-works .command-deck-enter:hover::before {
+    animation: w14-cta-shimmer-hover 720ms var(--ring-spring-soft, cubic-bezier(0.22, 1, 0.36, 1)) backwards;
+  }
+
+  html:not([data-world-effects="economy"]) .command-deck:not(#d) .command-deck-works .command-deck-enter:hover > svg {
+    translate: 4px 0;
+    scale: 1.12;
+    rotate: -10deg;
+  }
+}
+
+@keyframes w14-title-kinetic {
+  0%   { opacity: 0; translate: -14px 16px; scale: 0.96; }
+  100% { opacity: 1; translate: 0 0; scale: 1; }
+}
+
+@keyframes w14-chip-arrive {
+  0%   { opacity: 0.38; translate: 0 10px; scale: 0.96; }
+  100% { opacity: 1; translate: 0 0; scale: 1; }
+}
+
+@keyframes w14-reticle-lock {
+  0%   { opacity: 0.25; translate: var(--rx, 0) var(--ry, 0); scale: 1.18; }
+  100% { opacity: 0.98; translate: 0 0; scale: 1; }
+}
+
+@keyframes w14-prism-sweep {
+  0%   { opacity: 0; transform: translate3d(-115%, 0, 0); }
+  28%  { opacity: 1; }
+  100% { opacity: 0; transform: translate3d(115%, 0, 0); }
+}
+
+@keyframes w14-cta-shimmer {
+  0%   { opacity: 0; transform: translate3d(-105%, 0, 0); }
+  25%  { opacity: 1; }
+  100% { opacity: 0; transform: translate3d(105%, 0, 0); }
+}
+
+@keyframes w14-cta-shimmer-hover {
+  0%   { opacity: 0; transform: translate3d(-105%, 0, 0); }
+  30%  { opacity: 1; }
+  100% { opacity: 0; transform: translate3d(105%, 0, 0); }
+}
+
+@keyframes w14-check-pop {
+  0%   { opacity: 0; scale: 0.45; rotate: -24deg; }
+  100% { opacity: 1; scale: 1; rotate: 0deg; }
+}
+
+@media (forced-colors: active) {
+  .artwork-stage__sheen,
+  .command-deck:not(#d) .command-deck-works .command-deck-enter::before,
+  .command-deck:not(#d) .command-deck-works .command-deck-scene-buttons::after {
+    display: none;
+  }
+}

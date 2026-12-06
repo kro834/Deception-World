@@ -138,13 +138,24 @@ export function ArtworkStage({
       <div className="artwork-stage__visual">
         <div className="artwork-stage__halo" aria-hidden="true" />
         <div key={`plane-${artwork.id}`} className="artwork-stage__plane" aria-hidden="true" />
-        <div className="artwork-stage__frame-bevel" aria-hidden="true">
-          <span className="artwork-stage__reticle is-tl" />
-          <span className="artwork-stage__reticle is-tr" />
-          <span className="artwork-stage__reticle is-bl" />
-          <span className="artwork-stage__reticle is-br" />
-        </div>
+        {variant !== "home" && (
+          <div className="artwork-stage__frame-bevel" aria-hidden="true">
+            <span className="artwork-stage__reticle is-tl" />
+            <span className="artwork-stage__reticle is-tr" />
+            <span className="artwork-stage__reticle is-bl" />
+            <span className="artwork-stage__reticle is-br" />
+          </div>
+        )}
         <div className="artwork-stage__aperture">
+          {variant === "home" && (
+            <div className="artwork-stage__frame-bevel" aria-hidden="true">
+              <span className="artwork-stage__reticle is-tl" />
+              <span className="artwork-stage__reticle is-tr" />
+              <span className="artwork-stage__reticle is-bl" />
+              <span className="artwork-stage__reticle is-br" />
+            </div>
+          )}
+          <span className="artwork-stage__sheen" aria-hidden="true" />
           {!media && frames.previous && (
             <div
               key={`out-${frames.previous.id}`}

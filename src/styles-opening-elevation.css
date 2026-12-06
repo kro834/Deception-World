@@ -1970,3 +1970,75 @@ html[data-world-effects="economy"] .cine-stage.is-complete .cine-editorial-word 
     white-space: nowrap;
   }
 }
+
+/* ==========================================================================
+   Wave-16: Opening Anamorphic Proscenium — Aperture, Wings & Timecode Rail
+   ========================================================================== */
+@media (forced-colors: none) {
+  .cine-stage .cine-editorial-frame-left,
+  .cine-stage .cine-editorial-frame-right {
+    box-shadow: 0 0 18px rgb(122 232 255 / 0.28);
+  }
+  .cine-stage .cine-aperture {
+    border-color: rgb(186 242 255 / 0.42);
+    box-shadow:
+      inset 0 1.5px 0 rgb(236 252 255 / 0.52),
+      inset 0 -1.5px 0 rgb(240 207 134 / 0.38),
+      inset 0 0 38px rgb(122 232 255 / 0.18),
+      0 20px 42px -16px rgb(3 10 22 / 0.86);
+  }
+  .cine-stage .cine-progress {
+    box-shadow: inset 0 1px 0 rgb(198 245 255 / 0.24);
+  }
+  .cine-stage .cine-progress > span {
+    box-shadow:
+      0 0 14px rgb(122 232 255 / 0.56),
+      0 0 24px rgb(240 207 134 / 0.36);
+  }
+  .cine-stage .cine-editorial-caption {
+    text-shadow:
+      0 1px 14px rgb(2 8 18 / 0.9),
+      0 0 20px rgb(122 232 255 / 0.24);
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  html:not([data-world-effects="economy"]) .cine-stage.is-playing .cine-editorial-frame-left {
+    animation: op-w16-wing-left 1280ms cubic-bezier(0.22, 1, 0.36, 1) 240ms backwards;
+  }
+  html:not([data-world-effects="economy"]) .cine-stage.is-playing .cine-editorial-frame-right {
+    animation: op-w16-wing-right 1280ms cubic-bezier(0.22, 1, 0.36, 1) 240ms backwards;
+  }
+  html:not([data-world-effects="economy"]) .cine-stage.is-complete .cine-orbit-a {
+    animation: op-w16-orbit-poise-a 900ms cubic-bezier(0.16, 1, 0.3, 1) backwards;
+  }
+  html:not([data-world-effects="economy"]) .cine-stage.is-complete .cine-orbit-b {
+    animation: op-w16-orbit-poise-b 940ms cubic-bezier(0.16, 1, 0.3, 1) 70ms backwards;
+  }
+}
+@keyframes op-w16-wing-left {
+  0% { opacity: 0; translate: -12px 0; }
+  100% { opacity: 1; translate: 0 0; }
+}
+@keyframes op-w16-wing-right {
+  0% { opacity: 0; translate: 12px 0; }
+  100% { opacity: 1; translate: 0 0; }
+}
+@keyframes op-w16-orbit-poise-a {
+  0% { opacity: 0.16; scale: 1.036; rotate: -5deg; }
+  100% { opacity: 0.42; scale: 1; rotate: 0deg; }
+}
+@keyframes op-w16-orbit-poise-b {
+  0% { opacity: 0.14; scale: 0.968; rotate: 5deg; }
+  100% { opacity: 0.34; scale: 1; rotate: 0deg; }
+}
+@media (forced-colors: active) {
+  .cine-stage .cine-editorial-frame-left,
+  .cine-stage .cine-editorial-frame-right,
+  .cine-stage .cine-aperture,
+  .cine-stage .cine-progress,
+  .cine-stage .cine-progress > span,
+  .cine-stage .cine-editorial-caption {
+    box-shadow: none;
+    text-shadow: none;
+  }
+}

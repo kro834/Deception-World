@@ -730,3 +730,58 @@ html[data-world-effects="economy"]
     background: none;
   }
 }
+
+/* ================================================================
+   Wave-15: Sovereign Monograph & Kinetic Dossier (Cinema Cadence)
+   ================================================================ */
+@media (forced-colors: none) and (prefers-contrast: no-preference) {
+  main.manager-page:not(.is-sovereign):not(.dante-page) #dossier-profile .manager-portrait-frame {
+    box-shadow:
+      0 34px 88px rgb(0 0 0 / 58%),
+      0 0 0 1px color-mix(in srgb, var(--dm-rim) 40%, rgb(255 248 232 / 18%)),
+      0 0 54px -6px color-mix(in srgb, var(--dm-key) 22%, transparent),
+      inset 0 1px 0 rgb(255 252 242 / 30%),
+      inset 0 0 0 1px color-mix(in srgb, var(--dm-rim) 18%, transparent),
+      inset 0 -1px 0 color-mix(in srgb, var(--dm-rim) 30%, transparent);
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  html:not([data-world-effects="economy"]):not([data-loading]) main.manager-page:not(.is-sovereign) #dossier-profile .dossier-file-numeral {
+    animation: dm-w15-numeral-engrave 580ms cubic-bezier(0.22, 1, 0.36, 1) calc(var(--dm-arrive-delay) + 120ms) backwards;
+  }
+  html:not([data-world-effects="economy"]):not([data-loading]) main.manager-page:not(.is-sovereign) #dossier-profile .manager-quotes {
+    animation: dm-w15-quote-unveil 640ms cubic-bezier(0.22, 1, 0.36, 1) calc(var(--dm-arrive-delay) + 360ms) backwards;
+  }
+  html:not([data-world-effects="economy"]):not([data-loading]) main.manager-page:not(.is-sovereign) .dossier-form-pills > a {
+    animation: dm-w15-pill-settle 500ms cubic-bezier(0.16, 1, 0.3, 1) calc(var(--dm-arrive-delay) + 420ms) backwards;
+  }
+  html:not([data-world-effects="economy"]):not([data-loading]) main.manager-page:not(.is-sovereign) .form-pickup-calls > li {
+    animation: dm-w15-call-line 480ms cubic-bezier(0.22, 1, 0.36, 1) calc(var(--dm-arrive-delay) + 280ms) backwards;
+  }
+  html:not([data-world-effects="economy"]):not([data-loading]) main.manager-page:not(.is-sovereign) .form-pickup-spec > div {
+    animation: dm-w15-spec-plate 460ms cubic-bezier(0.22, 1, 0.36, 1) calc(var(--dm-arrive-delay) + 340ms) backwards;
+  }
+}
+@keyframes dm-w15-numeral-engrave {
+  from { opacity: 0; clip-path: inset(0 100% 0 0); translate: -10px 0; }
+  to { opacity: 1; clip-path: inset(0 0 0 0); translate: 0 0; }
+}
+@keyframes dm-w15-quote-unveil {
+  from { opacity: 0; clip-path: inset(0 0 100% 0); translate: 0 10px; }
+  to { opacity: 1; clip-path: inset(0 0 0 0); translate: 0 0; }
+}
+@keyframes dm-w15-pill-settle {
+  from { opacity: 0; translate: 0 8px; scale: 0.95; }
+  to { opacity: 1; translate: 0 0; scale: 1; }
+}
+@keyframes dm-w15-call-line {
+  from { opacity: 0; translate: -10px 0; }
+  to { opacity: 1; translate: 0 0; }
+}
+@keyframes dm-w15-spec-plate {
+  from { opacity: 0; translate: 0 8px; scale: 0.985; }
+  to { opacity: 1; translate: 0 0; scale: 1; }
+}
+@media (forced-colors: active) {
+  main.manager-page:not(.is-sovereign) #dossier-profile .manager-portrait-frame { box-shadow: none; }
+}

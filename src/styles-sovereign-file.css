@@ -3869,3 +3869,85 @@ main.manager-page.is-sovereign:not(#r):not(#r):not(#r):not(#r):not(#r):not(#r):n
     border-color: ButtonBorder;
   }
 }
+
+/* ==========================================================================
+   Wave-16: Imperial Gold & Night Museum — Sovereign Sanctum
+   ========================================================================== */
+main.manager-page.is-sovereign:not(#r):not(#r):not(#r):not(#r):not(#r):not(#r):not(#r):not(#r) :is(.sovereign-apex-seal, .sovereign-dominance, .sovereign-status) {
+  border: 1px solid rgb(247 223 162 / 58%);
+  border-top-color: rgb(255 248 224 / 86%);
+  background-color: #070a12;
+  background-image:
+    radial-gradient(120% 85% at 50% 0%, rgb(251 227 161 / 20%) 0%, rgb(185 139 64 / 6%) 52%, transparent 80%),
+    linear-gradient(180deg, rgb(22 20 26 / 96%) 0%, rgb(8 10 17 / 99%) 100%);
+  box-shadow:
+    inset 0 1px 0 rgb(255 250 232 / 52%),
+    inset 0 0 0 1px rgb(240 207 134 / 18%),
+    0 18px 36px -12px rgb(0 0 0 / 88%),
+    0 0 28px -6px rgb(240 207 134 / 26%);
+}
+main.manager-page.is-sovereign:not(#r):not(#r):not(#r):not(#r):not(#r):not(#r):not(#r):not(#r) :is(#dossier-profile .manager-facts, > .dossier-reader, .manager-quotes) {
+  border: 1px solid rgb(240 207 134 / 42%);
+  border-top-color: rgb(255 244 210 / 74%);
+  background-image:
+    radial-gradient(108% 72% at 50% 0%, rgb(240 207 134 / 14%) 0%, transparent 72%),
+    linear-gradient(180deg, rgb(18 20 28 / 96%) 0%, rgb(7 9 16 / 99%) 100%);
+  box-shadow:
+    inset 0 1px 0 rgb(255 248 224 / 40%),
+    inset 0 0 0 1px rgb(240 207 134 / 14%),
+    0 20px 42px -14px rgb(0 0 0 / 90%),
+    0 0 26px -8px rgb(216 168 74 / 20%);
+}
+main.manager-page.is-sovereign:not(#r):not(#r):not(#r):not(#r):not(#r):not(#r):not(#r):not(#r) :is(#dossier-index .dossier-contents > a, > .manager-pagination a, #dossier-profile .dossier-read-link) {
+  border-color: rgb(240 207 134 / 48%);
+  border-top-color: rgb(255 246 218 / 80%);
+  background-image:
+    radial-gradient(110% 70% at 50% 0%, rgb(251 227 161 / 16%) 0%, transparent 72%),
+    linear-gradient(180deg, rgb(20 22 31 / 96%) 0%, rgb(9 11 18 / 99%) 100%);
+  box-shadow:
+    inset 0 1px 0 rgb(255 249 230 / 44%),
+    inset 0 0 0 1px rgb(240 207 134 / 16%),
+    0 16px 34px -12px rgb(0 0 0 / 86%);
+}
+main.manager-page.is-sovereign:not(#r):not(#r):not(#r):not(#r):not(#r):not(#r):not(#r):not(#r) #dossier-profile .manager-portrait-frame {
+  border-color: rgb(251 227 161 / 74%);
+  border-top-color: rgb(255 250 232 / 92%);
+  box-shadow:
+    inset 0 1.5px 0 rgb(255 252 240 / 64%),
+    inset 0 0 0 1px rgb(240 207 134 / 30%),
+    0 26px 44px -14px rgb(0 0 0 / 92%),
+    0 0 40px -6px rgb(240 207 134 / 32%);
+}
+@keyframes sv-imperial-poise {
+  from { opacity: 0.84; translate: 0 8px; }
+  to { opacity: 1; translate: 0 0; }
+}
+@media (prefers-reduced-motion: no-preference) {
+  html:not([data-world-effects="economy"]):not([data-loading]) main.manager-page.is-sovereign:not(#r):not(#r):not(#r):not(#r):not(#r):not(#r):not(#r):not(#r) :is(.sovereign-apex-seal, .sovereign-status) {
+    animation: sv-imperial-poise 520ms cubic-bezier(0.22, 1, 0.36, 1) calc(var(--sv-arrive) + 180ms) backwards;
+  }
+}
+@media (hover: hover) and (pointer: fine) and (forced-colors: none) {
+  main.manager-page.is-sovereign:not(#r):not(#r):not(#r):not(#r):not(#r):not(#r):not(#r):not(#r) :is(#dossier-index .dossier-contents > a, > .manager-pagination a, #dossier-profile .dossier-read-link):hover {
+    border-color: rgb(255 248 224 / 92%);
+    box-shadow:
+      inset 0 1px 0 rgb(255 252 242 / 64%),
+      inset 0 0 0 1px rgb(240 207 134 / 34%),
+      0 20px 42px -10px rgb(0 0 0 / 90%),
+      0 0 34px -4px rgb(251 227 161 / 42%);
+  }
+}
+@media (prefers-reduced-transparency: reduce), (prefers-contrast: more) {
+  main.manager-page.is-sovereign:not(#r):not(#r):not(#r):not(#r):not(#r):not(#r):not(#r):not(#r) :is(.sovereign-apex-seal, .sovereign-dominance, .sovereign-status, #dossier-profile .manager-facts, > .dossier-reader, .manager-quotes) {
+    background-color: #070910;
+    background-image: none;
+    border-color: rgb(251 227 161 / 90%);
+  }
+}
+@media (forced-colors: active) {
+  main.manager-page.is-sovereign:not(#r):not(#r):not(#r):not(#r):not(#r):not(#r):not(#r):not(#r) :is(.sovereign-apex-seal, .sovereign-dominance, .sovereign-status, #dossier-profile .manager-facts, > .dossier-reader, .manager-quotes, #dossier-index .dossier-contents > a, > .manager-pagination a, #dossier-profile .dossier-read-link) {
+    background-image: none;
+    box-shadow: none;
+    border-color: ButtonBorder;
+  }
+}

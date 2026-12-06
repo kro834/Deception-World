@@ -796,6 +796,7 @@ export function CommandDeck({ onReplay }: { onReplay?: () => void }) {
           data-scene in CSS so only the selected work's plate is fetched. */}
       <div key={scene.id} className="command-deck-backdrop" aria-hidden="true">
         <span className="command-deck-backdrop-shaft" />
+        <span className="command-deck-backdrop-aurora" />
       </div>
       <header className="command-deck-header">
         <DeckLink href="/" className="command-deck-brand" aria-label="Deception World トップ">
@@ -1076,7 +1077,7 @@ export function CommandDeck({ onReplay }: { onReplay?: () => void }) {
             >
               <div className="command-deck-select">
                 <div className="command-deck-title">
-                  <h1 lang="en" aria-label={scene.title.join(" ")}>
+                  <h1 key={scene.id} lang="en" aria-label={scene.title.join(" ")}>
                     <span>{scene.title[0]}</span>
                     <span>{scene.title[1]}</span>
                   </h1>
