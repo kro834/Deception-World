@@ -187,7 +187,7 @@ test("形態の切り替えは原文の形態段階だけを見せ、ページ�
   for (const view of [page, forms]) assert.match(view, /activeAssembly && <PortraitArmor form=\{form\} from=\{displayed\} sources=\{activeAssembly\}/);
   assert.match(portraitHook, /useState<TeloborosForm>\(form\)/);
   assert.match(portraitHook, /if \(!canAnimatePortrait\(\) \|\| !max \|\| !ultra\) \{\s*settleArmor\(form\);\s*return;/);
-  assert.match(portraitHook, /document\.hidden \|\| !ultraStarsAllowed\(\)/);
+  assert.match(portraitHook, /pageHeld\.current \|\| document\.hidden \|\| document\.documentElement\.dataset\.routeCover \|\| !ultraStarsAllowed\(\)/);
   assert.match(portraitHook, /kind: form === "ultra" \? "gather" : "disperse"/);
   assert.match(portraitHook, /cancelled = true;\s*stopWatching\.current\?\.\(\)/);
   assert.match(portraitArmor, /drawDispersalCells\(output, cells, artWidth, artHeight, progress\)/);

@@ -157,6 +157,7 @@ export function PortraitArmor({ form, from, sources, onSettle }: {
   const overlay = useRef<HTMLSpanElement>(null);
   const canvas = useRef<HTMLCanvasElement>(null);
   const playhead = useRef<TeloborosFormPlayhead | null>(null);
+  const lastPaint = useRef<number | undefined>(undefined);
   const [decoded, setDecoded] = useState<{ sources: PortraitSources; art: DecodedPortraits | null } | null>(null);
   const painter = useRef<ReturnType<typeof createPortraitPainter>>(null);
 
@@ -190,6 +191,7 @@ export function PortraitArmor({ form, from, sources, onSettle }: {
     return () => {
       observer.disconnect();
       painter.current = null;
+      lastPaint.current = undefined;
       delete node.dataset.ready;
       layer.dispose();
     };
@@ -206,11 +208,11 @@ export function PortraitArmor({ form, from, sources, onSettle }: {
     }
 
     const end = form === "ultra" ? 1 : 0;
-    let previous: number | undefined;
     let frame = 0;
     const paint = (now: number) => {
+      const previous = lastPaint.current;
       const progress = motion.follow(end, previous === undefined ? 0 : now - previous);
-      previous = now;
+      lastPaint.current = now;
       if (!layer.paint(progress)) {
         onSettle(form);
         return;

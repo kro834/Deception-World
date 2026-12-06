@@ -363,7 +363,7 @@ class Node {
   getBoundingClientRect() { return this.box; }
 }
 
-function environment({ reduced = false, covered = false, decodeStill } = {}) {
+function environment({ reduced = false, covered = false, decodeStill, checkpoint } = {}) {
   const original = new Map();
   const install = (name, value) => {
     original.set(name, Object.getOwnPropertyDescriptor(globalThis, name));
@@ -431,7 +431,7 @@ function environment({ reduced = false, covered = false, decodeStill } = {}) {
   install("ResizeObserver", Observer);
   install("MutationObserver", Observer);
   const changes = [];
-  const controller = mountTeloborosAssembly(root, { form: "max", onFormChange: (form) => changes.push(form) });
+  const controller = mountTeloborosAssembly(root, { form: "max", checkpoint, onFormChange: (form) => changes.push(form) });
   const mutate = (target) => observers.filter((o) => o.target === target).forEach((o) => o.callback([]));
   return {
     root, host, stage, figure, still, range, play, zoom, link, output, description, phases, forms, frames, idle, media, win, doc, html, observers, controller, changes, mutate,
@@ -510,7 +510,65 @@ test("each drawn moment asks the engine for one frame at that playhead; the clos
   } finally { env.restore(); }
 });
 
-test("route cover and pagehide freeze playback until the scene is visible again", () => {
+test("a pending idle launch waits for both pageshow and the route cover to clear", () => {
+  const env = environment();
+  try {
+    const pending = [...env.idle.values()][0];
+    env.idle.clear();
+    env.win.fire("pagehide");
+    pending();
+    assert.equal(env.idle.size, 0);
+    env.html.dataset.routeCover = "covering";
+    env.win.fire("pageshow");
+    assert.equal(env.idle.size, 0);
+    delete env.html.dataset.routeCover;
+    env.mutate(env.html);
+    assert.equal(env.idle.size, 1, "engine preparation resumes exactly once");
+  } finally { env.restore(); }
+});
+
+test("restoring motion resets the close-up action to the actual full-body view", () => {
+  const env = environment();
+  try {
+    env.zoom.fire("click");
+    env.frame();
+    assert.equal(env.zoom.textContent, "全身に戻す");
+    env.media.matches = true;
+    env.media.fire("change");
+    env.media.matches = false;
+    env.media.fire("change");
+    env.frame();
+    assert.equal(env.zoom.textContent, "接合を拡大");
+    assert.equal(env.stage.style.transform, "");
+    env.zoom.fire("click");
+    env.frame();
+    assert.equal(env.root.dataset.view, "detail");
+  } finally { env.restore(); }
+});
+
+test("interleaved taps before a paint keep the last seek and release the only pending frame", () => {
+  const env = environment();
+  try {
+    env.frame();
+    for (let tap = 0; tap < 15; tap++) {
+      env.play.fire("click");
+      env.link.fire("click");
+      env.phases[tap % ASSEMBLY_PHASES.length].fire("click");
+      assert.equal(env.frames.size, 1);
+    }
+    env.range.value = "613";
+    env.range.fire("input");
+    env.win.fire("pagehide");
+    assert.equal(env.frames.size, 0);
+    env.win.fire("pageshow");
+    env.frame(12000);
+    assert.equal(env.range.value, "613");
+    assert.equal(env.root.dataset.mode, "manual");
+    assert.equal(env.frames.size, 0);
+  } finally { env.restore(); }
+});
+
+test("a cancelled route cover resumes playback, but a document return holds the last pose", () => {
   const env = environment();
   try {
     env.ready();
@@ -524,17 +582,40 @@ test("route cover and pagehide freeze playback until the scene is visible again"
     env.html.dataset.routeCover = "covering";
     env.mutate(env.html);
     assert.equal(env.frames.size, 0);
-    env.win.fire("pagehide");
     delete env.html.dataset.routeCover;
     env.mutate(env.html);
-    env.win.fire("resize");
-    assert.equal(env.frames.size, 0);
-    env.win.fire("pageshow");
     env.frame(5000);
     assert.equal(env.range.value, before);
     env.frame(5016);
     assert.ok(Number(env.range.value) > Number(before));
+    const lastShown = env.range.value;
+    env.win.fire("pagehide");
+    env.win.fire("resize");
+    assert.equal(env.frames.size, 0);
+    env.win.fire("pageshow");
+    env.frame(9000);
+    assert.equal(env.range.value, lastShown);
+    assert.equal(env.root.dataset.mode, "manual");
+    assert.equal(env.frames.size, 0);
   } finally { env.restore(); }
+});
+
+test("an assembly history checkpoint restores a paused position and only applies to its form", () => {
+  const env = environment({ checkpoint: { form: "max", progress: 0.613 } });
+  try {
+    env.frame();
+    assert.equal(env.range.value, "613");
+    assert.equal(env.root.dataset.mode, "manual");
+    assert.deepEqual(env.controller.checkpoint(), { form: "max", progress: 0.613 });
+    env.link.fire("click");
+    assert.equal(env.controller.checkpoint(), undefined);
+  } finally { env.restore(); }
+  const different = environment({ checkpoint: { form: "ultra", progress: 0.25 } });
+  try {
+    different.frame();
+    assert.equal(different.root.dataset.mode, "scroll");
+    assert.equal(different.controller.checkpoint(), undefined);
+  } finally { different.restore(); }
 });
 
 test("idle, invisible and background states schedule no animation; resume preserves playback", () => {
@@ -609,6 +690,7 @@ test("the assembly Ultra button starts from the undersuit even at the finished p
     env.frame();
     assert.equal(env.root.dataset.end, "true");
     env.forms[1].fire("click");
+    for (let tap = 0; tap < 12; tap++) env.forms[1].fire("click");
     assert.deepEqual(env.changes, ["ultra"]);
     assert.equal(env.root.dataset.form, "ultra");
     assert.equal(env.host.dataset.form, "ultra");

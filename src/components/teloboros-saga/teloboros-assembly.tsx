@@ -1,23 +1,53 @@
-import { useEffect, useId, useRef } from "react";
-import { ASSEMBLY_FORMS, ASSEMBLY_PHASES, mountTeloborosAssembly, type AssemblyForm } from "./teloboros-assembly-engine";
+import { useEffect, useId, useLayoutEffect, useRef } from "react";
+import { useRouterState } from "@tanstack/react-router";
+import { ASSEMBLY_FORMS, ASSEMBLY_PHASES, mountTeloborosAssembly, type AssemblyCheckpoint, type AssemblyForm } from "./teloboros-assembly-engine";
 import { TELOBOROS_RX_DRIVER_STANDIN, TELOBOROS_RX_SIZE, TELOBOROS_RX_UNDERSUIT } from "@/lib/teloboros-rx-suit";
 
 // The page's short name (2026-12-03), the owner's full-width space kept.
 const RIDER_NAME = "レクソナンスサーガ　エスクエーサー";
+
+// Native/tab history restores the same document. For SPA history entries the
+// section remounts, so keep only a few manually controlled poses in this tab.
+const checkpoints = new Map<string, AssemblyCheckpoint>();
 
 export function TeloborosAssembly({ form, onFormChange }: { form: AssemblyForm; onFormChange: (form: AssemblyForm) => void }) {
   const ref = useRef<HTMLElement>(null);
   const controller = useRef<ReturnType<typeof mountTeloborosAssembly> | null>(null);
   const initialForm = useRef(form);
   const onChange = useRef(onFormChange);
+  const historyKey = useRouterState({ select: ({ location }) =>
+    location.pathname === "/rexonance-saga-s-quasar" ? location.state.__TSR_key : undefined,
+  });
+  const lastEntry = useRef(historyKey);
   const id = useId();
   const alternate = ASSEMBLY_FORMS[initialForm.current === "max" ? "ultra" : "max"];
   useEffect(() => { onChange.current = onFormChange; }, [onFormChange]);
+  useLayoutEffect(() => {
+    if (historyKey) lastEntry.current = historyKey;
+  }, [historyKey]);
   useEffect(() => {
     if (!ref.current) return;
-    const mounted = mountTeloborosAssembly(ref.current, { form: initialForm.current, onFormChange: (next) => onChange.current(next) });
+    const key = lastEntry.current;
+    const mounted = mountTeloborosAssembly(ref.current, {
+      form: initialForm.current,
+      onFormChange: (next) => onChange.current(next),
+      checkpoint: key ? checkpoints.get(key) : undefined,
+    });
     controller.current = mounted;
-    return () => { mounted.dispose(); controller.current = null; };
+    return () => {
+      const currentKey = lastEntry.current;
+      if (currentKey) {
+        const checkpoint = mounted.checkpoint();
+        checkpoints.delete(currentKey);
+        if (checkpoint) checkpoints.set(currentKey, checkpoint);
+        if (checkpoints.size > 12) {
+          const oldest = checkpoints.keys().next().value;
+          if (oldest) checkpoints.delete(oldest);
+        }
+      }
+      mounted.dispose();
+      controller.current = null;
+    };
   }, []);
   useEffect(() => { controller.current?.setForm(form); }, [form]);
 

@@ -12,6 +12,7 @@ export function usePortraitArmor<Stage extends HTMLElement>(form: TeloborosForm,
   const shown = useRef<TeloborosForm>(form);
   const wanted = useRef<TeloborosForm>(form);
   const active = useRef(false);
+  const pageHeld = useRef(false);
   const stopWatching = useRef<(() => void) | null>(null);
   const stars = useRef<ReturnType<typeof startUltraStars> | null>(null);
   const stage = useRef<Stage>(null);
@@ -31,6 +32,20 @@ export function usePortraitArmor<Stage extends HTMLElement>(form: TeloborosForm,
     setDisplayed(target);
     setActiveAssembly(null);
   }, []);
+
+  useEffect(() => {
+    const hide = () => {
+      pageHeld.current = true;
+      if (active.current) settleArmor(wanted.current);
+    };
+    const show = () => { pageHeld.current = false; };
+    window.addEventListener("pagehide", hide);
+    window.addEventListener("pageshow", show);
+    return () => {
+      window.removeEventListener("pagehide", hide);
+      window.removeEventListener("pageshow", show);
+    };
+  }, [settleArmor]);
 
   useEffect(() => {
     let cancelled = false;
@@ -61,7 +76,7 @@ export function usePortraitArmor<Stage extends HTMLElement>(form: TeloborosForm,
     }
 
     const canAnimatePortrait = () => {
-      if (document.hidden || !ultraStarsAllowed()) return false;
+      if (pageHeld.current || document.hidden || document.documentElement.dataset.routeCover || !ultraStarsAllowed()) return false;
       const bounds = figure.getBoundingClientRect();
       return bounds.width > 0 && bounds.height > 0 && bounds.bottom > 0 && bounds.top < window.innerHeight;
     };
@@ -76,7 +91,7 @@ export function usePortraitArmor<Stage extends HTMLElement>(form: TeloborosForm,
       const settings = new MutationObserver(settleWhenMotionStops);
       settings.observe(document.documentElement, {
         attributes: true,
-        attributeFilter: ["data-world-effects", "data-site-motion-disabled"],
+        attributeFilter: ["data-world-effects", "data-site-motion-disabled", "data-route-cover"],
       });
       const viewport = new IntersectionObserver(([entry]) => {
         if (!entry.isIntersecting && !cancelled && active.current) settleArmor(form);

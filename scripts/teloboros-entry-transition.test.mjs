@@ -150,6 +150,35 @@ test("entry snapshots the current form without changing the next entry's selecti
   assert.equal(getTeloborosForm(), "max");
 });
 
+test("a superseding entry gets fresh renderer state even when both requests pick the same form", async () => {
+  const old = createTeloborosEntryPlayback();
+  const latest = createTeloborosEntryPlayback();
+  try {
+    assert.equal(old.form, latest.form);
+    assert.notEqual(old.id, latest.id);
+    assert.equal(old.frame(20), 0);
+    old.cancel();
+    assert.equal(old.frame(160), null);
+    assert.equal(await old.promise, "cancelled");
+    assert.equal(latest.frame(160), 0);
+    latest.complete();
+    assert.equal(await latest.promise, "complete");
+  } finally {
+    old.cancel();
+    latest.cancel();
+  }
+  const gate = read("src/components/load-gate.tsx");
+  assert.match(gate, /<TeloborosEntryLayer\s+key=\{teloborosPlayback\.id\}/);
+});
+
+test("backgrounding cancels S-Quasar entry at every motion tier", () => {
+  const gate = read("src/components/load-gate.tsx");
+  const riderRequest = gate.slice(gate.indexOf("if (riderTransitionVariant && !isArchiveTransition)"));
+  assert.match(riderRequest, /if \(diveVariant === "teloboros"\) \{\s+if \(document\.hidden\)/);
+  assert.ok(riderRequest.indexOf("teloborosTransition.current = requestId") < riderRequest.indexOf("holdManagedScrollMotion()"));
+  assert.match(gate, /teloborosTransition\.current !== null\)\s*\) \{\s+cancelTransition\(\)/);
+});
+
 test("the entry renderer, its engine and stylesheet are loaded on demand and warmed on intent", () => {
   const gate = read("src/components/load-gate.tsx");
   const style = read("src/components/teloboros-saga/teloboros-entry-style.ts");

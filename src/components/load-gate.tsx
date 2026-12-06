@@ -2138,6 +2138,13 @@ export function LoadGateProvider({ children }: { children: ReactNode }) {
         }
 
         if (riderTransitionVariant && !isArchiveTransition) {
+          if (diveVariant === "teloboros") {
+            if (document.hidden) {
+              document.dispatchEvent(new Event("deception-world:cancel-route-transition"));
+              return;
+            }
+            teloborosTransition.current = requestId;
+          }
           const releaseScrollMotion = holdManagedScrollMotion();
           if (diveVariant === "rexonance") rexonanceTransition.current = requestId;
           let rexonanceCall: RexonanceTransitionRenderer | null = null;
@@ -2285,11 +2292,6 @@ export function LoadGateProvider({ children }: { children: ReactNode }) {
             rexonanceCoverCancel.current = extremePlayback.cancel;
           }
           if (diveVariant === "teloboros" && tier === "full") {
-            if (document.hidden) {
-              document.dispatchEvent(new Event("deception-world:cancel-route-transition"));
-              return;
-            }
-            teloborosTransition.current = requestId;
             teloborosPlayback = createTeloborosEntryPlayback();
             rexonanceCoverCancel.current = teloborosPlayback.cancel;
             warmTeloborosEntry(teloborosPlayback.form);
@@ -3289,7 +3291,14 @@ function RiderRouteDive({
         </>
       ) : teloboros && teloborosPlayback ? (
         <>
-          <TeloborosEntryLayer phase={phase} playback={teloborosPlayback} onSkip={onSkip} />
+          {/* A replacement can arrive before React paints the cancelled cover
+              away. Give its renderer fresh DOM for its own readiness marks. */}
+          <TeloborosEntryLayer
+            key={teloborosPlayback.id}
+            phase={phase}
+            playback={teloborosPlayback}
+            onSkip={onSkip}
+          />
           {/* (One control, one width: it stays through the reveal, inert,
               and goes out with the cover's first frame — the entry's sheet
               fades it.) */}

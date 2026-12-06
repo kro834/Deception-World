@@ -23,6 +23,55 @@ async function previewPage(browser, options) {
   });
   return page;
 }
+
+async function checkTouchReturns(browser, profile, name) {
+  const page = await previewPage(browser, profile);
+  const errors = [];
+  page.on("pageerror", (error) => errors.push(error.message));
+  try {
+    await page.goto(url, { waitUntil: "domcontentloaded" });
+    const assembly = page.locator('#assembly[data-enhanced="true"]');
+    await assembly.waitFor({ state: "attached" });
+    await assembly.evaluate((section) => scrollTo({ top: scrollY + section.getBoundingClientRect().top + 320, behavior: "instant" }));
+    await page.waitForSelector('#assembly[data-render="canvas"]');
+    const max = assembly.locator('[data-assembly-form="max"]');
+    const ultra = assembly.locator('[data-assembly-form="ultra"]');
+    const setPosition = (value) => assembly.locator('input[type="range"]').evaluate((range, target) => {
+      range.value = String(target);
+      range.dispatchEvent(new Event("input", { bubbles: true }));
+    }, value);
+    await ultra.tap();
+    await page.waitForFunction(() => Number(document.querySelector('#assembly input[type="range"]').value) >= 80);
+    for (let i = 0; i < 5; i++) await ultra.tap();
+    assert.ok(Number(await assembly.locator('input[type="range"]').inputValue()) >= 80, name + " repeated taps don't restart Ultra animation");
+    for (const button of [max, ultra, max, ultra, ultra]) await button.tap();
+    assert.equal(await ultra.getAttribute("aria-pressed"), "true", name + " the last touch selects Ultra");
+    await setPosition(613);
+
+    await page.locator(".tb-world-back").tap();
+    await page.waitForURL((location) => location.pathname === "/world");
+    await assembly.waitFor({ state: "detached" });
+    for (let i = 0; i < 2; i++) {
+      await page.goBack({ waitUntil: "commit" });
+      await page.waitForURL((location) => location.pathname === "/rexonance-saga-s-quasar");
+      await page.waitForFunction(() => {
+        const stage = document.querySelector('#assembly[data-mode="manual"][data-form="ultra"]');
+        return stage?.querySelector('input[type="range"]').value === "613";
+      });
+      assert.equal(await page.locator('.tb-portrait-armor, .tb-ultra-stars, .tb-assembly__morph, .tbe-cover, #assembly[data-leaving]').count(), 0, name + " no stale effect after return");
+      if (i === 0) {
+        await page.goForward({ waitUntil: "commit" });
+        await page.waitForURL((location) => location.pathname === "/world");
+        await assembly.waitFor({ state: "detached" });
+      }
+    }
+    assert.deepEqual(errors, [], name + " no uncaught error during touch stress and history traversal");
+    console.log(name + " kept Ultra and 61.3% paused across rapid touch input and Back/Forward");
+  } finally {
+    await page.close();
+  }
+}
+
 for (const [name, engine, width, height] of [["chrome", chromium, 320, 568], ["webkit", webkit, 390, 844]]) {
   const browser = await engine.launch(name === "chrome" ? { channel: "chrome" } : {});
   try {
@@ -338,6 +387,7 @@ for (const [name, engine, width, height] of [["chrome", chromium, 320, 568], ["w
       console.log(name + " restored the paused 2D assembly after WebGL context loss");
     } else console.log(name + " skipped WebGL loss injection (live skin or extension unavailable)");
     await page.close();
+    await checkTouchReturns(browser, profile, name);
 
     const staticPage = await previewPage(browser, { ...profile, javaScriptEnabled: false });
     // "load", not "domcontentloaded": without scripts the stylesheets can still be
