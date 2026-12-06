@@ -33,8 +33,13 @@
 }
 
 html[data-family="gallery"] {
-  /* Neutral graphite keeps the art and course colours in the foreground. */
-  --gallery-dial-face: linear-gradient(150deg, #29292a, #171819 60%);
+  /* Deep-navy night-museum obsidian keeps the art and champagne brass in harmony. */
+  --gallery-obsidian-top: #111c2e;
+  --gallery-obsidian-mid: #0b1424;
+  --gallery-obsidian-deep: #070e1a;
+  --gallery-dial-face:
+    radial-gradient(circle at 32% 24%, rgb(255 248 228 / 0.14), transparent 54%),
+    linear-gradient(152deg, #15233a 0%, #0d1729 52%, #080f1d 100%);
   --ring-g-gold: 240 207 134;
   --ring-g-ivory: 255 250 238;
 }
@@ -98,6 +103,7 @@ html[data-family="gallery"] body
     .gallery-browse-panel,
     .gallery-tour-introduction,
     .gallery-tour-course,
+    .gallery-tour-reading-column,
     .gallery-viewer-shell,
     .exhibition-room-view,
     .exhibition-room-work-heading,
@@ -168,9 +174,9 @@ html[data-family="gallery"]
 @media (forced-colors: none) and (prefers-contrast: no-preference) {
   html[data-family="gallery"] body .gallery-page[data-gallery-page] {
     & .gallery-work-frame:not(#ring-x#ring-x) {
-      border-color: #5a5751;
-      background: linear-gradient(145deg, #27282a, #171819 66%);
-      box-shadow: inset 0 1px 0 #9b9385;
+      border-color: rgb(var(--ring-g-gold) / 0.36);
+      background: linear-gradient(155deg, var(--gallery-obsidian-top), #09111f 68%);
+      box-shadow: inset 0 1px 0 rgb(255 247 224 / 0.24);
     }
 
     & .gallery-work-frame:not(#ring-x#ring-x)::before {
@@ -178,14 +184,32 @@ html[data-family="gallery"]
     }
 
     & .gallery-work-open:focus-visible .gallery-work-frame:not(#ring-x#ring-x) {
-      border-color: #d3bd93;
+      border-color: rgb(var(--ring-g-gold) / 0.84);
     }
 
     & .gallery-browse-panel:not(#ring-x#ring-x) {
-      background: #1b1d20;
-      border-color: #45474b;
-      border-top-color: #b3a085;
-      box-shadow: 0 10px 24px -20px #000;
+      border: 1px solid rgb(var(--ring-g-gold) / 0.34);
+      background-color: #09111f;
+      background-image:
+        linear-gradient(
+          90deg,
+          transparent 6%,
+          rgb(var(--ring-g-gold) / 0.48) 26%,
+          rgb(255 248 228 / 0.84) 50%,
+          rgb(var(--ring-g-gold) / 0.48) 74%,
+          transparent 94%
+        ),
+        radial-gradient(94% 64% at 50% 0%, rgb(var(--ring-g-gold) / 0.14) 0%, transparent 70%),
+        linear-gradient(180deg, #111c2e 0%, #0b1424 54%, #08101d 100%);
+      background-size: 100% 1px, 100% 100%, 100% 100%;
+      background-position: top center, top center, center;
+      background-repeat: no-repeat;
+      box-shadow:
+        inset 0 1px 0 rgb(255 248 228 / 0.24),
+        inset 0 -1px 0 rgb(5 9 16 / 0.86),
+        inset 0 0 0 1px rgb(var(--ring-g-gold) / 0.12),
+        0 22px 48px -20px rgb(0 0 0 / 0.82),
+        0 0 28px -12px rgb(var(--ring-g-gold) / 0.16);
     }
   }
 }
@@ -196,7 +220,7 @@ html[data-family="gallery"]
     .gallery-page[data-gallery-page]
     .gallery-work-open:hover
     .gallery-work-frame:not(#ring-x#ring-x) {
-    border-color: #d3bd93;
+    border-color: rgb(var(--ring-g-gold) / 0.86);
   }
 }
 
@@ -542,7 +566,9 @@ html[data-family="gallery"] body .gallery-tour-ring-node {
   height: 100%;
   border-radius: 50%;
   background: var(--gallery-dial-face);
-  box-shadow: 0 6px 12px -8px rgb(0 0 0 / 0.55);
+  box-shadow:
+    inset 0 1px 0 rgb(255 249 232 / 0.24),
+    0 10px 22px -10px rgb(0 0 0 / 0.72);
   color: #fff8e8;
   cursor: pointer;
   -webkit-tap-highlight-color: transparent;
@@ -560,7 +586,13 @@ html[data-family="gallery"] body .gallery-tour-ring-node::before {
   inset: 0;
   padding: var(--ring-w);
   border-radius: 50%;
-  background: linear-gradient(125deg, var(--gallery-tour-course-accent, var(--ring-gold)), #f5eee1 20%, #57514b 48%, var(--gallery-tour-course-accent, var(--ring-gold)));
+  background: linear-gradient(
+    128deg,
+    var(--gallery-tour-course-accent, var(--ring-gold)),
+    #fff4d6 22%,
+    #263650 50%,
+    var(--gallery-tour-course-accent, var(--ring-gold))
+  );
   -webkit-mask:
     linear-gradient(#000 0 0) content-box,
     linear-gradient(#000 0 0);
@@ -676,7 +708,7 @@ html[data-family="gallery"] body
   flex: none !important;
   border: 1px solid rgb(var(--ring-g-gold) / 0.56) !important;
   border-radius: 50% !important;
-  background: #090c14 !important;
+  background: #09111f !important;
   box-shadow: 0 1px 4px rgb(0 0 0 / 0.65);
   transform: rotate(var(--ring-a)) translateX(calc(var(--ring-stop-r) + 5px)) !important;
 }
@@ -696,7 +728,7 @@ html[data-family="gallery"] body
   > span[data-current] {
   border-color: #ffffff !important;
   background: radial-gradient(circle at 35% 35%, #ffffff 0%, var(--ring-key) 68%) !important;
-  box-shadow: 0 0 0 2px #17181a !important;
+  box-shadow: 0 0 0 2px #09111f !important;
   scale: 1.65;
 }
 
@@ -1403,12 +1435,13 @@ html[data-family="gallery"]
 }
 /* ==========================================================================
    Wave-13..18: Museum Picture-Light, Champagne-Gold Bezel & Horological Dial
+   Unified deep-navy night-museum obsidian (#09111f–#111c2e) × champagne gold.
    ========================================================================== */
 
 html[data-family="gallery"] body .gallery-page[data-gallery-page] .gallery-work-frame:not(#ring-x#ring-x) {
   border-color: rgb(240 207 134 / 0.42);
   border-top-color: rgb(255 247 224 / 0.78);
-  background-color: rgb(11 12 18);
+  background-color: #09111f;
   background-image:
     linear-gradient(
       90deg,
@@ -1430,13 +1463,13 @@ html[data-family="gallery"] body .gallery-page[data-gallery-page] .gallery-work-
       transparent 38%,
       rgb(240 207 134 / 0.04) 100%
     ),
-    linear-gradient(180deg, rgb(24 23 30 / 0.98) 0%, rgb(11 12 17 / 0.99) 100%);
+    linear-gradient(180deg, rgb(17 28 46 / 0.98) 0%, rgb(9 17 31 / 0.99) 100%);
   background-size: 100% 1.5px, 100% 100%, 100% 100%, 100% 100%;
   background-position: top center, top center, center, center;
   background-repeat: no-repeat;
   box-shadow:
     inset 0 1px 0 0 rgb(255 247 224 / 0.36),
-    inset 0 -1px 0 0 rgb(6 7 10 / 0.88),
+    inset 0 -1px 0 0 rgb(5 9 16 / 0.88),
     inset 0 0 0 1px rgb(240 207 134 / 0.16),
     inset 0 16px 30px -16px rgb(240 207 134 / 0.2),
     0 18px 38px -14px rgb(0 0 0 / 0.78),
@@ -1466,13 +1499,13 @@ html[data-family="gallery"] body .gallery-page[data-gallery-page] .gallery-work-
       transparent 40%,
       rgb(240 207 134 / 0.07) 100%
     ),
-    linear-gradient(180deg, rgb(30 28 35 / 0.99) 0%, rgb(15 16 22 / 0.99) 100%);
+    linear-gradient(180deg, rgb(22 36 58 / 0.99) 0%, rgb(11 20 36 / 0.99) 100%);
   background-size: 100% 1.5px, 100% 100%, 100% 100%, 100% 100%;
   background-position: top center, top center, center, center;
   background-repeat: no-repeat;
   box-shadow:
     inset 0 1px 0 0 rgb(255 250 234 / 0.48),
-    inset 0 -1px 0 0 rgb(6 7 10 / 0.9),
+    inset 0 -1px 0 0 rgb(5 9 16 / 0.9),
     inset 0 0 0 1px rgb(240 207 134 / 0.28),
     inset 0 18px 34px -14px rgb(240 207 134 / 0.28),
     0 20px 38px -12px rgb(0 0 0 / 0.84),
@@ -1509,13 +1542,13 @@ html[data-family="gallery"] body .gallery-page[data-gallery-page] .gallery-work-
         transparent 40%,
         rgb(240 207 134 / 0.07) 100%
       ),
-      linear-gradient(180deg, rgb(30 28 35 / 0.99) 0%, rgb(15 16 22 / 0.99) 100%);
+      linear-gradient(180deg, rgb(22 36 58 / 0.99) 0%, rgb(11 20 36 / 0.99) 100%);
     background-size: 100% 1.5px, 100% 100%, 100% 100%, 100% 100%;
     background-position: top center, top center, center, center;
     background-repeat: no-repeat;
     box-shadow:
       inset 0 1px 0 0 rgb(255 250 234 / 0.52),
-      inset 0 -1px 0 0 rgb(6 7 10 / 0.9),
+      inset 0 -1px 0 0 rgb(5 9 16 / 0.9),
       inset 0 0 0 1px rgb(240 207 134 / 0.32),
       inset 0 18px 34px -14px rgb(240 207 134 / 0.3),
       0 22px 42px -12px rgb(0 0 0 / 0.86),
@@ -1523,56 +1556,80 @@ html[data-family="gallery"] body .gallery-page[data-gallery-page] .gallery-work-
   }
 }
 
+html[data-family="gallery"] body .gallery-page[data-gallery-page] .gallery-browse-panel:not(#ring-x#ring-x),
 html[data-family="gallery"] body .gallery-browse-panel:not(#ring-x#ring-x) {
-  border-color: rgb(240 207 134 / 0.32);
-  background-color: rgb(15 16 22);
+  border: 1px solid rgb(240 207 134 / 0.34);
+  background-color: #09111f;
   background-image:
+    linear-gradient(
+      90deg,
+      transparent 6%,
+      rgb(240 207 134 / 0.5) 26%,
+      rgb(255 248 228 / 0.86) 50%,
+      rgb(240 207 134 / 0.5) 74%,
+      transparent 94%
+    ),
     radial-gradient(96% 68% at 50% 0%, rgb(240 207 134 / 0.14) 0%, transparent 70%),
-    linear-gradient(180deg, rgb(25 26 33 / 0.96) 0%, rgb(13 14 19 / 0.98) 100%);
+    linear-gradient(180deg, rgb(17 28 46 / 0.97) 0%, rgb(11 20 36 / 0.98) 54%, rgb(8 15 28 / 0.99) 100%);
+  background-size: 100% 1px, 100% 100%, 100% 100%;
+  background-position: top center, top center, center;
+  background-repeat: no-repeat;
   box-shadow:
-    inset 0 1px 0 0 rgb(255 247 224 / 0.26),
-    inset 0 -1px 0 0 rgb(7 8 12 / 0.84),
-    inset 0 0 0 1px rgb(240 207 134 / 0.12),
-    0 16px 36px -14px rgb(0 0 0 / 0.7),
-    0 0 22px -8px rgb(240 207 134 / 0.14);
+    inset 0 1px 0 0 rgb(255 248 228 / 0.28),
+    inset 0 -1px 0 0 rgb(5 9 16 / 0.86),
+    inset 0 0 0 1px rgb(240 207 134 / 0.14),
+    0 22px 48px -18px rgb(0 0 0 / 0.8),
+    0 0 28px -10px rgb(240 207 134 / 0.18);
 }
 
 html[data-family="gallery"] body .gallery-ring-number:not(#ring-x#ring-x) {
   border-color: rgb(240 207 134 / 0.56);
   color: rgb(252 236 192);
   text-shadow: 0 1px 2px rgb(0 0 0 / 0.85);
-  background-color: rgb(16 16 21);
+  background-color: #09111f;
   background-image:
     radial-gradient(circle at 32% 26%, rgb(255 250 234 / 0.28) 0%, transparent 46%),
     conic-gradient(
       from 210deg at 50% 50%,
       rgb(240 207 134 / 0.26) 0deg,
-      rgb(24 24 31 / 0.94) 68deg,
+      rgb(17 28 46 / 0.96) 68deg,
       rgb(240 207 134 / 0.32) 142deg,
-      rgb(17 18 24 / 0.96) 224deg,
+      rgb(11 20 36 / 0.98) 224deg,
       rgb(240 207 134 / 0.22) 304deg,
       rgb(240 207 134 / 0.26) 360deg
     ),
-    radial-gradient(circle at 50% 50%, rgb(26 25 30 / 0.96) 0%, rgb(12 13 18 / 0.99) 100%);
+    radial-gradient(circle at 50% 50%, rgb(19 32 52 / 0.96) 0%, rgb(8 15 28 / 0.99) 100%);
   box-shadow:
     inset 0 1px 0 0 rgb(255 249 230 / 0.46),
     inset 0 0 0 1px rgb(240 207 134 / 0.28),
-    0 8px 18px -6px rgb(0 0 0 / 0.72),
+    0 8px 18px -6px rgb(0 0 0 / 0.74),
     0 0 20px -4px rgb(240 207 134 / 0.3);
 }
 
 html[data-family="gallery"] body .gallery-tour-course:not(#ring-x#ring-x),
 html[data-family="gallery"] body .exhibition-room-view:not(#ring-x#ring-x),
 html[data-family="gallery"] body .exhibition-shelf-work:not(#ring-x#ring-x) {
-  border-color: rgb(240 207 134 / 0.36);
+  border: 1px solid rgb(240 207 134 / 0.38);
+  background-color: #09111f;
   background-image:
+    linear-gradient(
+      90deg,
+      transparent 8%,
+      rgb(240 207 134 / 0.48) 28%,
+      rgb(255 248 228 / 0.84) 50%,
+      rgb(240 207 134 / 0.48) 72%,
+      transparent 92%
+    ),
     radial-gradient(112% 72% at 50% 0%, rgb(240 207 134 / 0.16) 0%, rgb(240 207 134 / 0.05) 44%, transparent 76%),
-    linear-gradient(180deg, rgb(25 25 32 / 0.97) 0%, rgb(13 14 19 / 0.99) 100%);
+    linear-gradient(180deg, rgb(17 28 46 / 0.97) 0%, rgb(11 20 36 / 0.98) 58%, rgb(8 15 28 / 0.99) 100%);
+  background-size: 100% 1px, 100% 100%, 100% 100%;
+  background-position: top center, top center, center;
+  background-repeat: no-repeat;
   box-shadow:
-    inset 0 1px 0 0 rgb(255 247 224 / 0.3),
+    inset 0 1px 0 0 rgb(255 248 228 / 0.3),
     inset 0 0 0 1px rgb(240 207 134 / 0.14),
-    0 18px 36px -14px rgb(0 0 0 / 0.74),
-    0 0 24px -8px rgb(240 207 134 / 0.16);
+    0 20px 42px -14px rgb(0 0 0 / 0.78),
+    0 0 26px -8px rgb(240 207 134 / 0.18);
 }
 
 @keyframes gallery-w13-dial-poise {
@@ -1644,30 +1701,41 @@ html[data-family="gallery"] body .exhibition-shelf-work:not(#ring-x#ring-x) {
    Wave-16: Imperial Gold & Night Museum — Gallery, Tours & Exhibition Ring
    ========================================================================== */
 html[data-family="gallery"] body :is(.gallery-feature, .gallery-viewer-shell, .gallery-tour-introduction, .gallery-tour-stage, .gallery-tour-reading-column, .gallery-tour-ending):not(#ring-x#ring-x) {
-  border-color: rgb(240 207 134 / 0.44);
-  border-top-color: rgb(255 247 224 / 0.76);
-  background-color: rgb(12 14 20);
+  border-color: rgb(240 207 134 / 0.42);
+  border-top-color: rgb(255 247 224 / 0.74);
+  background-color: #09111f;
   background-image:
-    radial-gradient(124% 78% at 50% 0%, rgb(240 207 134 / 0.22) 0%, rgb(240 207 134 / 0.06) 46%, transparent 78%),
-    linear-gradient(180deg, rgb(24 25 33 / 0.98) 0%, rgb(11 12 18 / 0.99) 100%);
+    linear-gradient(
+      90deg,
+      transparent 8%,
+      rgb(240 207 134 / 0.5) 28%,
+      rgb(255 248 228 / 0.84) 50%,
+      rgb(240 207 134 / 0.5) 72%,
+      transparent 92%
+    ),
+    radial-gradient(124% 78% at 50% 0%, rgb(240 207 134 / 0.18) 0%, rgb(240 207 134 / 0.05) 46%, transparent 78%),
+    linear-gradient(180deg, rgb(17 28 46 / 0.98) 0%, rgb(11 20 36 / 0.99) 56%, rgb(8 15 28 / 0.99) 100%);
+  background-size: 100% 1px, 100% 100%, 100% 100%;
+  background-position: top center, top center, center;
+  background-repeat: no-repeat;
   box-shadow:
-    inset 0 1px 0 0 rgb(255 249 230 / 0.42),
-    inset 0 0 0 1px rgb(240 207 134 / 0.18),
+    inset 0 1px 0 0 rgb(255 249 230 / 0.38),
+    inset 0 0 0 1px rgb(240 207 134 / 0.16),
     0 22px 44px -14px rgb(0 0 0 / 0.84),
-    0 0 32px -8px rgb(240 207 134 / 0.24);
+    0 0 32px -8px rgb(240 207 134 / 0.22);
 }
 html[data-family="gallery"] body :is(.gallery-viewer-number, .exhibition-ring-number, .gallery-tour-course-number, .gallery-tour-ring-node):not(#ring-x#ring-x) {
   border-color: rgb(240 207 134 / 0.64);
   color: rgb(255 245 214);
-  background-color: rgb(15 16 22);
+  background-color: #09111f;
   background-image:
-    radial-gradient(circle at 30% 24%, rgb(255 250 234 / 0.34) 0%, transparent 48%),
-    conic-gradient(from 200deg at 50% 50%, rgb(240 207 134 / 0.32) 0deg, rgb(20 21 29 / 0.96) 80deg, rgb(255 240 198 / 0.34) 170deg, rgb(14 15 22 / 0.98) 265deg, rgb(240 207 134 / 0.32) 360deg);
+    radial-gradient(circle at 30% 24%, rgb(255 250 234 / 0.3) 0%, transparent 48%),
+    conic-gradient(from 200deg at 50% 50%, rgb(240 207 134 / 0.28) 0deg, rgb(17 28 46 / 0.96) 80deg, rgb(255 240 198 / 0.32) 170deg, rgb(9 17 31 / 0.98) 265deg, rgb(240 207 134 / 0.28) 360deg);
   box-shadow:
-    inset 0 1px 0 0 rgb(255 250 234 / 0.54),
+    inset 0 1px 0 0 rgb(255 250 234 / 0.5),
     inset 0 0 0 1px rgb(240 207 134 / 0.3),
     0 10px 22px -6px rgb(0 0 0 / 0.78),
-    0 0 24px -4px rgb(240 207 134 / 0.34);
+    0 0 24px -4px rgb(240 207 134 / 0.32);
 }
 html[data-family="gallery"] body :is(.gallery-filters > button, .gallery-tour-action, .gallery-tour-theatre-button, .gallery-tour-next-tour, .gallery-viewer-footer > button, .exhibition-room-adjacent > button):not(#ring-x#ring-x) {
   border-color: rgb(240 207 134 / 0.42);
@@ -1704,12 +1772,12 @@ html[data-family="gallery"] body :is(.gallery-filters > button, .gallery-tour-ac
   }
 }
 html[data-family="gallery"][data-world-effects="economy"] body :is(.gallery-page[data-gallery-page] .gallery-work-frame, .gallery-browse-panel, .gallery-feature, .gallery-viewer-shell, .gallery-tour-introduction, .gallery-tour-stage, .gallery-tour-reading-column, .gallery-tour-ending, .gallery-tour-course, .exhibition-room-view, .exhibition-shelf-work):not(#ring-x#ring-x) {
-  background-color: #0b0d14;
+  background-color: #09111f;
   background-image: none;
 }
 @media (prefers-reduced-transparency: reduce), (prefers-contrast: more) {
   html[data-family="gallery"] body :is(.gallery-page[data-gallery-page] .gallery-work-frame, .gallery-browse-panel, .gallery-feature, .gallery-viewer-shell, .gallery-tour-introduction, .gallery-tour-stage, .gallery-tour-reading-column, .gallery-tour-ending, .gallery-tour-course, .exhibition-room-view, .exhibition-shelf-work, .gallery-ring-number, .gallery-viewer-number, .exhibition-ring-number, .gallery-tour-course-number, .gallery-tour-ring-node):not(#ring-x#ring-x) {
-    background-color: #090b12;
+    background-color: #070d18;
     background-image: none;
     border-color: rgb(240 207 134 / 0.86);
   }

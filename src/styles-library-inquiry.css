@@ -150,13 +150,45 @@
   font-weight: 600;
 }
 .inquiry-start-note {
-  color: var(--library-muted, #b9c2c8);
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin: 1.25rem 0 0;
+  padding: 16px 20px;
+  border: 1px solid rgb(214 228 242 / 22%);
+  border-radius: 18px;
+  background:
+    linear-gradient(
+        90deg,
+        transparent 6%,
+        rgb(240 207 134 / 74%) 28%,
+        rgb(255 248 228 / 88%) 50%,
+        rgb(164 226 243 / 56%) 76%,
+        transparent 94%
+      )
+      0 0 / 100% 1.5px no-repeat,
+    radial-gradient(ellipse 68% 92% at 14% 0%, rgb(240 207 134 / 13%), transparent 68%),
+    radial-gradient(ellipse 58% 82% at 88% 100%, rgb(164 226 243 / 9%), transparent 68%),
+    linear-gradient(164deg, #111e30 0%, #09121e 64%, #060c16 100%);
+  box-shadow:
+    inset 0 1px 0 rgb(255 248 228 / 18%),
+    inset 0 -1px 0 rgb(164 226 243 / 10%),
+    0 16px 36px -20px rgb(2 6 16 / 84%);
+  color: #d8e6f0;
   font-size: 14px;
   line-height: 1.85;
-  margin: 1.1rem 0 0;
-  padding: 14px 18px;
-  border: 1px dashed rgb(186 214 232 / 24%);
-  background: rgb(7 15 24 / 48%);
+}
+.inquiry-start-note::before {
+  content: "";
+  flex: none;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: radial-gradient(circle at 35% 35%, #fff8e2, #f0cf86 68%, #b68c44);
+  box-shadow:
+    0 0 0 3px rgb(240 207 134 / 18%),
+    0 0 12px rgb(240 207 134 / 52%);
 }
 .library-page .inquiry-guide-jump {
   display: inline-flex;
@@ -434,10 +466,19 @@
     transition: none;
   }
 }
+@media (prefers-reduced-transparency: reduce), (prefers-contrast: more) {
+  .inquiry-start-note {
+    border-color: #bfe8ff;
+    background: #09131e;
+    box-shadow: none;
+    color: #f4faff;
+  }
+}
 @media (forced-colors: active) {
   .library-page .inquiry-choice[aria-pressed="true"] {
     outline: 2px solid Highlight;
   }
+  .inquiry-start-note,
   .inquiry-route,
   .inquiry-stop-number,
   .inquiry-stop-body,
@@ -448,6 +489,10 @@
     border-color: CanvasText;
     background: Canvas;
     color: CanvasText;
+    box-shadow: none;
+  }
+  .inquiry-start-note::before {
+    background: CanvasText;
     box-shadow: none;
   }
   .inquiry-look-for,

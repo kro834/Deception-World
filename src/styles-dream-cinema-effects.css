@@ -738,9 +738,9 @@ html[data-family="dream"] main#top.dream-page.dream-page.dream-image-cinema .dre
    ========================================================================== */
 html[data-family="dream"] body main#top.dream-page.dream-image-cinema:not(#p6a):not(#p6b) {
   --p6-lacquer:
-    radial-gradient(120% 46% at 50% 0%, rgb(255 232 196 / 0.09), transparent 62%),
-    linear-gradient(162deg, #3b1730 0%, #2a1024 38%, #1a0b18 74%, #140913 100%);
-  --p6-gilt: 214 178 108;
+    radial-gradient(118% 48% at 50% 0%, rgb(248 222 166 / 0.13), transparent 62%),
+    linear-gradient(164deg, #32152c 0%, #210e21 40%, #140917 74%, #0d0712 100%);
+  --p6-gilt: 232 198 126;
 }
 
 /* ---- The bokeh layer stays behind the reading plates ------------------- */
@@ -800,17 +800,33 @@ html[data-family="dream"] body main#top.dream-page.dream-image-cinema:not(#p6a):
     0 26px 56px -20px rgb(0 0 0 / 0.9);
 }
 
+/* Dolminence plates & story case bodies wear the lacquered gilt glass plate.
+   .dream-character-grid > article is intentionally omitted so the round windows
+   (円窓) in styles-ring-dream.css float transparently over .dream-cast-arc. */
 html[data-family="dream"] body main#top.dream-page.dream-image-cinema:not(#p6a):not(#p6b)
-  :is(.dream-character-grid > article, .dream-dolminence-grid > article, .dream-story-case-body) {
-  background: var(--p6-lacquer);
+  :is(.dream-dolminence-grid > article, .dream-story-case-body) {
+  border-color: rgb(var(--p6-gilt) / 0.36);
+  background:
+    linear-gradient(
+        90deg,
+        transparent 8%,
+        rgb(240 207 134 / 0.54) 30%,
+        rgb(255 248 228 / 0.84) 50%,
+        rgb(240 207 134 / 0.54) 70%,
+        transparent 92%
+      )
+      top / 100% 1px no-repeat,
+    var(--p6-lacquer);
   box-shadow:
-    inset 0 1px 0 rgb(255 240 210 / 0.28),
-    inset 0 0 0 1px rgb(var(--p6-gilt) / 0.3),
-    0 26px 56px -24px rgb(0 0 0 / 0.9);
+    inset 0 1px 0 rgb(255 244 218 / 0.34),
+    inset 0 0 0 1px rgb(var(--p6-gilt) / 0.28),
+    inset 0 -1px 0 rgb(10 6 16 / 0.72),
+    0 28px 56px -22px rgb(0 0 0 / 0.92),
+    0 0 26px -12px rgb(var(--p6-gilt) / 0.2);
 }
 html[data-family="dream"] body main#top.dream-page.dream-image-cinema:not(#p6a):not(#p6b)
-  :is(.dream-character-grid > article, .dream-dolminence-grid > article) {
-  border-radius: 6px;
+  .dream-dolminence-grid > article {
+  border-radius: 20px;
 }
 
 /* ---- Tags: static lacquer red with a gold edge ---------------------------- */
@@ -915,7 +931,16 @@ html[data-family="dream"] body main#top.dream-page.dream-image-cinema:not(#p6a):
 
 @media (forced-colors: active) {
   html[data-family="dream"] body main#top.dream-page.dream-image-cinema:not(#p6a):not(#p6b)
-    :is(.dream-agent-roster > li, .dream-faction, .dream-archive-seal, .dream-agent-code, .dream-footer-nav a, .dream-footer > a) {
+    :is(
+      .dream-agent-roster > li,
+      .dream-faction,
+      .dream-dolminence-grid > article,
+      .dream-story-case-body,
+      .dream-archive-seal,
+      .dream-agent-code,
+      .dream-footer-nav a,
+      .dream-footer > a
+    ) {
     background: Canvas;
     box-shadow: none;
     border-color: CanvasText;

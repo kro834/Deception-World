@@ -449,34 +449,47 @@
 .saga-cinema.saga-cinema:not(#p6a):not(#p6b):not(#p6c) .intro-art-image,
 .saga-cinema.saga-cinema:not(#p6a):not(#p6b):not(#p6c) .visual-feature {
   overflow: hidden;
+  background: #060b14;
   box-shadow:
-    inset 0 0 0 1px rgb(255 255 255 / 0.16),
-    0 0 0 1px rgb(var(--p6-blue) / 0.22),
+    inset 0 1px 0 rgb(255 249 232 / 0.3),
+    inset 0 0 0 1px rgb(var(--p6-gold) / 0.28),
+    0 0 0 1px rgb(var(--p6-gold) / 0.16),
     0 40px 80px -40px rgb(0 0 0 / 0.95);
 }
 .saga-cinema.saga-cinema:not(#p6a):not(#p6b):not(#p6c) .intro-copy {
   box-shadow:
-    inset 0 0 0 1px rgb(255 255 255 / 0.5),
-    0 0 0 1px rgb(var(--p6-gold) / 0.5),
+    inset 0 1px 0 rgb(255 249 232 / 0.34),
+    inset 0 0 0 1px rgb(var(--p6-gold) / 0.34),
+    0 0 0 1px rgb(var(--p6-gold) / 0.42),
     0 40px 80px -40px rgb(0 0 0 / 0.95);
 }
 
-/* ---- The four films: one cinematic poster band ---------------------------- */
+/* ---- The four films: obsidian theatre lightbox with champagne brass ----- */
 .saga-cinema.saga-cinema:not(#p6a):not(#p6b):not(#p6c) .film-programme .section-heading {
   border-bottom: 0;
   padding-block-end: 0;
 }
 .saga-cinema.saga-cinema:not(#p6a):not(#p6b):not(#p6c) .film-programme .film-grid {
-  gap: 3px;
-  padding: 3px;
+  gap: clamp(4px, 0.55vw, 8px);
+  padding: clamp(5px, 0.7vw, 10px);
   border-radius: 28px;
   background:
-    linear-gradient(90deg, rgb(var(--p6-blue) / 0.5), rgb(255 248 232 / 0.6) 50%, rgb(var(--p6-gold) / 0.5)) 0 0 / 100% 1px no-repeat,
-    rgb(4 8 16 / 0.9);
+    linear-gradient(
+        90deg,
+        transparent 4%,
+        rgb(var(--p6-gold) / 0.52) 24%,
+        rgb(255 248 230 / 0.88) 50%,
+        rgb(var(--p6-gold) / 0.52) 76%,
+        transparent 96%
+      )
+      0 0 / 100% 1.5px no-repeat,
+    radial-gradient(88% 48% at 50% 0%, rgb(var(--p6-gold) / 0.14), transparent 72%),
+    linear-gradient(180deg, #0d1626 0%, #070d18 58%, #050912 100%);
   box-shadow:
-    inset 0 0 0 1px rgb(var(--p6-blue) / 0.22),
-    0 50px 100px -50px rgb(0 0 0 / 0.95),
-    0 0 80px -40px rgb(var(--p6-blue) / 0.5);
+    inset 0 1px 0 rgb(255 249 232 / 0.24),
+    inset 0 0 0 1px rgb(var(--p6-gold) / 0.28),
+    0 46px 92px -44px rgb(0 0 0 / 0.96),
+    0 0 64px -32px rgb(var(--p6-gold) / 0.26);
 }
 .saga-cinema.saga-cinema:not(#p6a):not(#p6b):not(#p6c) #films .film-programme .film-card {
   position: relative;
@@ -484,46 +497,109 @@
   padding: 0;
   overflow: hidden;
   border: 0;
-  border-radius: 6px;
-  background: linear-gradient(180deg, #08101c, #050a12);
-  box-shadow: none;
+  border-radius: 12px;
+  background:
+    radial-gradient(110% 34% at 50% 0%, rgb(var(--p6-gold) / 0.1), transparent 68%),
+    linear-gradient(180deg, #101b2c 0%, #09111f 62%, #060b14 100%);
+  box-shadow:
+    inset 0 1px 0 rgb(255 248 228 / 0.24),
+    inset 0 0 0 1px rgb(var(--p6-gold) / 0.24);
   isolation: isolate;
 }
 .saga-cinema.saga-cinema:not(#p6a):not(#p6b):not(#p6c) #films .film-programme .film-card:first-child {
-  border-radius: 25px 6px 6px 25px;
+  border-radius: 22px 12px 12px 22px;
 }
 .saga-cinema.saga-cinema:not(#p6a):not(#p6b):not(#p6c) #films .film-programme .film-card:last-child {
-  border-radius: 6px 25px 25px 6px;
+  border-radius: 12px 22px 22px 12px;
 }
 .saga-cinema.saga-cinema:not(#p6a):not(#p6b):not(#p6c) .film-programme .film-poster {
   position: relative;
+  padding: 0;
   border: 0;
+  border-bottom: 1px solid rgb(var(--p6-gold) / 0.24);
   border-radius: 0;
+  background: #060b14;
+  box-shadow: none;
+}
+.saga-cinema.saga-cinema:not(#p6a):not(#p6b):not(#p6c) .film-programme .film-poster::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  border-radius: 0;
+  opacity: 1;
+  background: linear-gradient(
+      90deg,
+      transparent 8%,
+      rgb(var(--p6-gold) / 0.44) 28%,
+      rgb(255 248 228 / 0.78) 50%,
+      rgb(var(--p6-gold) / 0.44) 72%,
+      transparent 92%
+    )
+    0 0 / 100% 1px no-repeat;
+  box-shadow:
+    inset 0 1px 0 rgb(255 249 232 / 0.26),
+    inset 0 0 0 1px rgb(var(--p6-gold) / 0.18);
+  pointer-events: none;
 }
 .saga-cinema.saga-cinema:not(#p6a):not(#p6b):not(#p6c) .film-programme .film-poster img {
-  opacity: 0.6;
+  border-radius: 0;
+  opacity: 0.96;
+}
+.saga-cinema.saga-cinema:not(#p6a):not(#p6b):not(#p6c) #films .film-programme .film-open {
+  border: 1px solid rgb(var(--p6-gold) / 0.54);
+  background: linear-gradient(180deg, rgb(16 27 44 / 0.92), rgb(6 11 20 / 0.94));
+  box-shadow:
+    inset 0 1px 0 rgb(255 250 232 / 0.34),
+    0 8px 18px rgb(0 0 0 / 0.62);
+  color: #f4dca6;
 }
 .saga-cinema.saga-cinema:not(#p6a):not(#p6b):not(#p6c) #films .film-programme .film-card-top {
   margin: 0;
   padding: 14px clamp(12px, 1.4vw, 20px) 0;
 }
+.saga-cinema.saga-cinema:not(#p6a):not(#p6b):not(#p6c) #films .film-programme .film-card-top span {
+  color: #e8c67e;
+}
 .saga-cinema.saga-cinema:not(#p6a):not(#p6b):not(#p6c) #films .film-programme .film-name {
   padding: 2px clamp(12px, 1.4vw, 20px) clamp(14px, 1.6vw, 22px);
 }
 .saga-cinema.saga-cinema:not(#p6a):not(#p6b):not(#p6c) #films .film-programme .film-name h4 {
-  color: #f2f5f8;
+  color: #f7f3ea;
   font-size: clamp(22px, 2.4vw, 36px);
 }
-/* The film on the hero screen is lit. */
+/* The film currently on the hero screen receives a gentle theatre spotlight. */
 .saga-cinema.saga-cinema:not(#p6a):not(#p6b):not(#p6c):is([data-chapter="1"]) #films .film-card:nth-child(1),
 .saga-cinema.saga-cinema:not(#p6a):not(#p6b):not(#p6c):is([data-chapter="2"]) #films .film-card:nth-child(2),
 .saga-cinema.saga-cinema:not(#p6a):not(#p6b):not(#p6c):is([data-chapter="3"]) #films .film-card:nth-child(3),
 .saga-cinema.saga-cinema:not(#p6a):not(#p6b):not(#p6c):is([data-chapter="4"]) #films .film-card:nth-child(4) {
+  background:
+    radial-gradient(120% 42% at 50% 0%, rgb(var(--p6-gold) / 0.22), transparent 68%),
+    linear-gradient(180deg, #132136 0%, #0b1424 62%, #070d18 100%);
   box-shadow:
-    inset 0 0 0 1px rgb(255 248 232 / 0.7),
-    inset 0 0 0 3px rgb(var(--p6-blue) / 0.4),
-    0 0 40px -6px rgb(var(--p6-blue) / 0.7);
+    inset 0 1px 0 rgb(255 251 236 / 0.68),
+    inset 0 0 0 1px rgb(var(--p6-gold) / 0.84),
+    inset 0 0 0 3px rgb(var(--p6-gold) / 0.14),
+    0 0 40px -6px rgb(var(--p6-gold) / 0.46),
+    0 22px 44px -16px rgb(0 0 0 / 0.86);
   z-index: 1;
+}
+.saga-cinema.saga-cinema:not(#p6a):not(#p6b):not(#p6c):is([data-chapter="1"]) #films .film-card:nth-child(1) .film-poster::before,
+.saga-cinema.saga-cinema:not(#p6a):not(#p6b):not(#p6c):is([data-chapter="2"]) #films .film-card:nth-child(2) .film-poster::before,
+.saga-cinema.saga-cinema:not(#p6a):not(#p6b):not(#p6c):is([data-chapter="3"]) #films .film-card:nth-child(3) .film-poster::before,
+.saga-cinema.saga-cinema:not(#p6a):not(#p6b):not(#p6c):is([data-chapter="4"]) #films .film-card:nth-child(4) .film-poster::before {
+  background: linear-gradient(
+      90deg,
+      transparent 4%,
+      rgb(var(--p6-gold) / 0.78) 24%,
+      #fffbf0 50%,
+      rgb(var(--p6-gold) / 0.78) 76%,
+      transparent 96%
+    )
+    0 0 / 100% 1.5px no-repeat;
+  box-shadow:
+    inset 0 1px 0 rgb(255 252 242 / 0.56),
+    inset 0 0 0 1px rgb(var(--p6-gold) / 0.54);
 }
 .saga-cinema.saga-cinema:not(#p6a):not(#p6b):not(#p6c):is([data-chapter="1"]) #films .film-card:nth-child(1) .film-poster img,
 .saga-cinema.saga-cinema:not(#p6a):not(#p6b):not(#p6c):is([data-chapter="2"]) #films .film-card:nth-child(2) .film-poster img,
@@ -531,14 +607,64 @@
 .saga-cinema.saga-cinema:not(#p6a):not(#p6b):not(#p6c):is([data-chapter="4"]) #films .film-card:nth-child(4) .film-poster img {
   opacity: 1;
 }
+.saga-cinema.saga-cinema:not(#p6a):not(#p6b):not(#p6c):is([data-chapter="1"]) #films .film-card:nth-child(1) .film-card-top span,
+.saga-cinema.saga-cinema:not(#p6a):not(#p6b):not(#p6c):is([data-chapter="2"]) #films .film-card:nth-child(2) .film-card-top span,
+.saga-cinema.saga-cinema:not(#p6a):not(#p6b):not(#p6c):is([data-chapter="3"]) #films .film-card:nth-child(3) .film-card-top span,
+.saga-cinema.saga-cinema:not(#p6a):not(#p6b):not(#p6c):is([data-chapter="4"]) #films .film-card:nth-child(4) .film-card-top span {
+  color: #fff2ce;
+}
+.saga-cinema.saga-cinema:not(#p6a):not(#p6b):not(#p6c):is([data-chapter="1"]) #films .film-card:nth-child(1) .film-name h4,
+.saga-cinema.saga-cinema:not(#p6a):not(#p6b):not(#p6c):is([data-chapter="2"]) #films .film-card:nth-child(2) .film-name h4,
+.saga-cinema.saga-cinema:not(#p6a):not(#p6b):not(#p6c):is([data-chapter="3"]) #films .film-card:nth-child(3) .film-name h4,
+.saga-cinema.saga-cinema:not(#p6a):not(#p6b):not(#p6c):is([data-chapter="4"]) #films .film-card:nth-child(4) .film-name h4 {
+  color: #fffdf6;
+}
 @media (hover: hover) and (pointer: fine) {
+  .saga-cinema.saga-cinema:not(#p6a):not(#p6b):not(#p6c) #films .film-programme .film-card:hover {
+    box-shadow:
+      inset 0 1px 0 rgb(255 250 234 / 0.52),
+      inset 0 0 0 1px rgb(var(--p6-gold) / 0.62),
+      0 0 32px -8px rgb(var(--p6-gold) / 0.36),
+      0 18px 36px -16px rgb(0 0 0 / 0.84);
+  }
+  .saga-cinema.saga-cinema:not(#p6a):not(#p6b):not(#p6c) #films .film-programme .film-card:hover .film-poster::before {
+    background: linear-gradient(
+        90deg,
+        transparent 4%,
+        rgb(var(--p6-gold) / 0.72) 24%,
+        #fffaf0 50%,
+        rgb(var(--p6-gold) / 0.72) 76%,
+        transparent 96%
+      )
+      0 0 / 100% 1.5px no-repeat;
+    box-shadow:
+      inset 0 1px 0 rgb(255 251 238 / 0.48),
+      inset 0 0 0 1px rgb(var(--p6-gold) / 0.42);
+  }
   .saga-cinema.saga-cinema:not(#p6a):not(#p6b):not(#p6c) #films .film-programme .film-card:hover .film-poster img {
-    opacity: 0.92;
+    opacity: 1;
+  }
+  .saga-cinema.saga-cinema:not(#p6a):not(#p6b):not(#p6c) #films .film-programme .film-card:hover .film-open {
+    border-color: #fff2cf;
+    color: #fffdf6;
+    box-shadow:
+      inset 0 1px 0 rgb(255 252 242 / 0.54),
+      0 0 18px -4px rgb(var(--p6-gold) / 0.52),
+      0 8px 18px rgb(0 0 0 / 0.66);
   }
 }
 @media (prefers-reduced-motion: no-preference) {
   html:not([data-world-effects="economy"]) .saga-cinema.saga-cinema:not(#p6a):not(#p6b):not(#p6c) .film-programme .film-poster img {
-    transition: opacity 420ms ease;
+    transition: opacity 280ms ease;
+  }
+  html:not([data-world-effects="economy"]) .saga-cinema.saga-cinema:not(#p6a):not(#p6b):not(#p6c) #films .film-programme .film-card {
+    transition: box-shadow 260ms ease;
+  }
+  html:not([data-world-effects="economy"]) .saga-cinema.saga-cinema:not(#p6a):not(#p6b):not(#p6c) #films .film-programme .film-open {
+    transition:
+      border-color 220ms ease,
+      color 220ms ease,
+      box-shadow 240ms ease;
   }
 }
 
@@ -549,13 +675,13 @@
   border: 0;
   border-radius: 28px;
   background:
-    linear-gradient(90deg, rgb(var(--p6-blue) / 0.7), rgb(255 248 232 / 0.5) 45%, transparent 92%) 0 0 / 100% 1.5px no-repeat,
+    linear-gradient(90deg, rgb(var(--p6-gold) / 0.72), rgb(255 248 232 / 0.6) 45%, transparent 92%) 0 0 / 100% 1.5px no-repeat,
     linear-gradient(90deg, rgb(var(--p6-ink) / 0.95) 0%, rgb(var(--p6-ink) / 0.86) 40%, rgb(var(--p6-ink) / 0.76) 100%),
     url("/saga-cinema-assets/chapter-4.jpg") 50% 24% / cover no-repeat,
     rgb(var(--p6-ink));
   box-shadow:
-    inset 0 1px 0 rgb(255 255 255 / 0.2),
-    inset 0 0 0 1px rgb(var(--p6-blue) / 0.26),
+    inset 0 1px 0 rgb(255 249 232 / 0.24),
+    inset 0 0 0 1px rgb(var(--p6-gold) / 0.28),
     0 50px 100px -50px rgb(0 0 0 / 0.95);
 }
 
@@ -611,19 +737,19 @@
     border-radius: 24px;
   }
   .saga-cinema.saga-cinema:not(#p6a):not(#p6b):not(#p6c) #films .film-programme .film-card:nth-child(n) {
-    border-radius: 6px;
+    border-radius: 10px;
   }
   .saga-cinema.saga-cinema:not(#p6a):not(#p6b):not(#p6c) #films .film-programme .film-card:nth-child(1) {
-    border-start-start-radius: 21px;
+    border-start-start-radius: 19px;
   }
   .saga-cinema.saga-cinema:not(#p6a):not(#p6b):not(#p6c) #films .film-programme .film-card:nth-child(2) {
-    border-start-end-radius: 21px;
+    border-start-end-radius: 19px;
   }
   .saga-cinema.saga-cinema:not(#p6a):not(#p6b):not(#p6c) #films .film-programme .film-card:nth-child(3) {
-    border-end-start-radius: 21px;
+    border-end-start-radius: 19px;
   }
   .saga-cinema.saga-cinema:not(#p6a):not(#p6b):not(#p6c) #films .film-programme .film-card:nth-child(4) {
-    border-end-end-radius: 21px;
+    border-end-end-radius: 19px;
   }
 }
 
@@ -676,9 +802,12 @@
 }
 
 @media (forced-colors: active) {
-  .saga-cinema.saga-cinema:not(#p6a):not(#p6b):not(#p6c) :is(.section-label, .information-content, .footer-actions .text-button, .film-grid) {
+  .saga-cinema.saga-cinema:not(#p6a):not(#p6b):not(#p6c) :is(.section-label, .information-content, .footer-actions .text-button, .film-grid, #films .film-programme .film-card) {
     border: 1px solid CanvasText;
     background: Canvas;
     box-shadow: none;
+  }
+  .saga-cinema.saga-cinema:not(#p6a):not(#p6b):not(#p6c) .film-programme .film-poster::before {
+    display: none;
   }
 }

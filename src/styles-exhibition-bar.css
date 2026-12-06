@@ -149,28 +149,28 @@ html:has(.exhibition-page) {
 
 .exhibition-page > header.gallery-topbar {
   border-bottom-color: rgb(240 207 134 / 0.38);
-  background-color: rgb(12 13 18);
+  background-color: #070d18;
   background-image:
-    radial-gradient(88% 120% at 50% 0%, rgb(240 207 134 / 0.16) 0%, rgb(240 207 134 / 0.04) 48%, transparent 76%),
-    linear-gradient(180deg, rgb(23 24 31 / 0.97) 0%, rgb(12 13 18 / 0.99) 100%);
+    radial-gradient(88% 120% at 50% 0%, rgb(240 207 134 / 0.15) 0%, rgb(240 207 134 / 0.04) 48%, transparent 76%),
+    linear-gradient(180deg, rgb(16 27 44 / 0.98) 0%, rgb(8 15 28 / 0.99) 100%);
   box-shadow:
     inset 0 1px 0 0 rgb(255 247 224 / 0.24),
     inset 0 -1px 0 0 rgb(240 207 134 / 0.22),
-    0 14px 32px -12px rgb(0 0 0 / 0.72),
+    0 14px 32px -12px rgb(0 0 0 / 0.74),
     0 0 22px -8px rgb(240 207 134 / 0.16);
 }
 
 .exhibition-page .gallery-topbar-actions > a {
   border-color: rgb(240 207 134 / 0.36);
-  color: rgb(245 231 196);
-  background-color: rgb(16 17 23);
+  color: rgb(247 235 204);
+  background-color: #09111f;
   background-image:
     radial-gradient(92% 96% at 50% 0%, rgb(240 207 134 / 0.14) 0%, transparent 70%),
-    linear-gradient(180deg, rgb(28 28 36 / 0.95) 0%, rgb(15 16 22 / 0.98) 100%);
+    linear-gradient(180deg, rgb(19 32 52 / 0.96) 0%, rgb(9 17 31 / 0.98) 100%);
   box-shadow:
     inset 0 1px 0 0 rgb(255 247 224 / 0.28),
     inset 0 0 0 1px rgb(240 207 134 / 0.12),
-    0 6px 16px -6px rgb(0 0 0 / 0.62);
+    0 6px 16px -6px rgb(0 0 0 / 0.64);
 }
 
 .exhibition-page .gallery-topbar-actions > a:hover,
@@ -202,38 +202,38 @@ html:has(.exhibition-page) {
    ================================================================ */
 
 html:root[data-viewport-chrome="gallery"][data-family="gallery"] {
-  --viewport-chrome-color: #05070d;
+  --viewport-chrome-color: #060b14;
 }
 
 html[data-family="gallery"] body .gallery-page.exhibition-page:not(#p2#p2#p2#p2) {
-  --p2-ink: #05070d;
-  --p2-ink-2: #0a1220;
-  --p2-title-fill: linear-gradient(180deg, #fffaf0 0%, #f4e6c6 46%, #d8b77a 100%);
+  --p2-ink: #060b14;
+  --p2-ink-2: #0d1729;
+  --p2-title-fill: linear-gradient(180deg, #fffcf4 0%, #f7e6c0 46%, #e4c17a 100%);
   --p2-figures: "Oxanium", "Zen Kaku Gothic New", sans-serif;
   min-height: 100vh;
   min-height: 100dvh;
   background-color: var(--p2-ink);
   background-image:
-    radial-gradient(64% 380px at 50% -90px, rgb(222 186 122 / 0.11), transparent 74%),
-    linear-gradient(180deg, var(--p2-ink-2) 0, #070b14 640px, var(--p2-ink) 1600px);
+    radial-gradient(64% 380px at 50% -90px, rgb(240 207 134 / 0.13), transparent 74%),
+    linear-gradient(180deg, var(--p2-ink-2) 0, #09111f 640px, var(--p2-ink) 1600px);
   background-repeat: no-repeat;
 }
 
 html[data-family="gallery"] body .gallery-page.exhibition-page:not(#p2#p2#p2#p2) > header.gallery-topbar {
-  --world-atmosphere-base: #060a12;
+  --world-atmosphere-base: #070d18;
   border-bottom: 0;
-  background-color: #060a12;
+  background-color: #070d18;
   background-image:
     linear-gradient(
       90deg,
       transparent 0%,
-      rgb(216 185 119 / 0.5) 18%,
-      rgb(252 232 186 / 0.92) 50%,
-      rgb(216 185 119 / 0.5) 82%,
+      rgb(240 207 134 / 0.54) 18%,
+      rgb(255 244 214 / 0.94) 50%,
+      rgb(240 207 134 / 0.54) 82%,
       transparent 100%
     ),
-    linear-gradient(180deg, rgb(255 255 255 / 0.045) 0%, transparent 46%),
-    linear-gradient(180deg, #0d1424 0%, #070b15 100%);
+    linear-gradient(180deg, rgb(255 249 232 / 0.05) 0%, transparent 46%),
+    linear-gradient(180deg, #101b2c 0%, #080f1c 100%);
   background-position:
     0 100%,
     0 0,
@@ -244,8 +244,8 @@ html[data-family="gallery"] body .gallery-page.exhibition-page:not(#p2#p2#p2#p2)
     100% 100%;
   background-repeat: no-repeat;
   box-shadow:
-    inset 0 1px 0 rgb(255 255 255 / 0.08),
-    0 14px 30px -14px rgb(0 0 0 / 0.8);
+    inset 0 1px 0 rgb(255 249 232 / 0.1),
+    0 14px 30px -14px rgb(0 0 0 / 0.82);
   font-family: inherit;
 }
 
@@ -256,7 +256,7 @@ html[data-family="gallery"]
   > a.gallery-brand {
   flex: 0 1 auto;
   min-width: 0;
-  color: #f3f0e8;
+  color: #f5f1e8;
   font-family: var(--dw-font-hud, "Michroma", "Oxanium", sans-serif);
   font-size: 12px;
   font-style: normal;
@@ -275,7 +275,7 @@ html[data-family="gallery"]
   > span {
   display: block;
   margin: 0;
-  color: #d9bc82;
+  color: #e8c67e;
   font-family: inherit;
   font-size: 11px;
   font-weight: 400;
@@ -428,8 +428,8 @@ html[data-family="gallery"]
   .gallery-page.exhibition-page:not(#p2#p2#p2#p2)
   > main.exhibition-room.exhibition-room-curated {
   background:
-    radial-gradient(60% 420px at 30% 0%, rgb(222 186 122 / 0.1), transparent 76%),
-    linear-gradient(180deg, #0a1220 0, #070b14 640px, #05070d 1600px);
+    radial-gradient(60% 420px at 30% 0%, rgb(240 207 134 / 0.12), transparent 76%),
+    linear-gradient(180deg, #0d1729 0, #09111f 640px, #060b14 1600px);
   background-repeat: no-repeat;
 }
 
@@ -440,9 +440,9 @@ html[data-family="gallery"]
   .exhibition-room-view
   .exhibition-studio-stage::after {
   box-shadow:
-    inset 0 0 0 4px rgb(4 7 13 / 0.86),
-    inset 0 0 0 5px rgb(244 216 162 / 0.3),
-    inset 0 0 clamp(60px, 9vw, 140px) clamp(14px, 2.4vw, 40px) rgb(3 4 7 / 0.62);
+    inset 0 0 0 4px rgb(6 11 20 / 0.88),
+    inset 0 0 0 5px rgb(240 207 134 / 0.34),
+    inset 0 0 clamp(60px, 9vw, 140px) clamp(14px, 2.4vw, 40px) rgb(4 8 15 / 0.62);
 }
 
 /* The halo: behind the title only, never across a control. Left of the
@@ -488,12 +488,14 @@ html[data-family="gallery"]
   max-width: 640px;
   margin: 14px auto 0;
   padding: 4px;
-  border: 1px solid rgb(255 255 255 / 0.09);
+  border: 1px solid rgb(240 207 134 / 0.28);
   border-radius: 16px !important;
-  background: linear-gradient(180deg, rgb(15 22 36 / 0.92), rgb(7 11 20 / 0.96));
+  background:
+    linear-gradient(90deg, transparent 10%, rgb(240 207 134 / 0.48) 50%, transparent 90%) top / 100% 1px no-repeat,
+    linear-gradient(180deg, rgb(17 28 46 / 0.94), rgb(9 17 31 / 0.98));
   box-shadow:
-    inset 0 1px 0 rgb(255 255 255 / 0.06),
-    0 14px 30px -20px rgb(0 0 0 / 0.9);
+    inset 0 1px 0 rgb(255 249 232 / 0.14),
+    0 16px 32px -18px rgb(0 0 0 / 0.9);
 }
 
 html[data-family="gallery"]
@@ -519,7 +521,7 @@ html[data-family="gallery"]
   border-radius: 12px !important;
   background: transparent;
   box-shadow: none !important;
-  color: #d8dee8;
+  color: #dce3ee;
   font-size: 13px;
   font-weight: 600;
   font-feature-settings: "palt" 1;
@@ -533,12 +535,12 @@ html[data-family="gallery"]
   .exhibition-room-curated
   .exhibition-studio-tools
   button[aria-pressed="true"] {
-  border-color: rgb(252 232 186 / 0.7);
-  background: linear-gradient(180deg, #fbf1dc 0%, #e8cd95 55%, #c9a466 100%);
+  border-color: rgb(255 242 206 / 0.78);
+  background: linear-gradient(180deg, #fff8e6 0%, #f0cf86 55%, #cfa55c 100%);
   box-shadow:
     inset 0 1px 0 #fff,
-    0 6px 16px -8px rgb(232 200 140 / 0.7) !important;
-  color: #11151d;
+    0 6px 16px -8px rgb(240 207 134 / 0.72) !important;
+  color: #101520;
 }
 
 html[data-family="gallery"]
@@ -557,9 +559,9 @@ html[data-family="gallery"]
     .exhibition-room-curated
     .exhibition-studio-tools
     button:not([aria-pressed="true"]):enabled:hover {
-    border-color: rgb(255 255 255 / 0.14);
-    background: rgb(255 255 255 / 0.05);
-    color: #fff;
+    border-color: rgb(240 207 134 / 0.34);
+    background: rgb(240 207 134 / 0.08);
+    color: #fffaf0;
   }
 }
 

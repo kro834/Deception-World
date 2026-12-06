@@ -3102,3 +3102,535 @@ html[data-world-effects="economy"][data-family="world"]:root
     box-shadow: none;
   }
 }
+
+/* ================================================================
+   9. Annex 04-06 Final-Layer Elevation (Astronomical Obsidian x Gold)
+      Refines annex chapter badges, cast plates, world-brief locations,
+      glossary ledger and quote indices within the <=48px blur budget
+      and without adding any :has() selectors.
+   ================================================================ */
+
+/* 9a. Keep the portrait-phone 01 story numeral luminous over the obsidian story plate. */
+@media (max-width: 719px) and (orientation: portrait) and (forced-colors: none) {
+  html[data-family="world"]:root
+    body
+    main.site-shell.film-edition.mirage-edition.mirage-edition
+    > #story.story-section:not(#dz-p1)
+    > .section-index
+    > span {
+    color: #f0cf86;
+  }
+}
+
+@media (forced-colors: none) {
+  /* 9b. Annex chapter numerals: champagne-gold capsule badge + optical hairline. */
+  html[data-family="world"]:root
+    body
+    main.site-shell.film-edition.mirage-edition.mirage-edition
+    > .world-annex:is(#cast-roster, #world-brief, #episode-notes, #glossary, #quotes):not(#dz-p1)
+    .wa-heading
+    .wa-no {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 30px;
+    padding: 4px 14px;
+    border: 1px solid rgb(240 207 134 / 46%);
+    border-radius: 999px;
+    background: linear-gradient(180deg, rgb(240 207 134 / 15%) 0%, rgb(16 28 45 / 92%) 100%);
+    box-shadow:
+      inset 0 1px 0 rgb(255 248 232 / 24%),
+      0 6px 18px -10px rgb(0 4 12 / 78%);
+    color: #f2dfb0;
+    -webkit-text-stroke: 0;
+    font-family: var(--world-latin-display);
+    font-size: clamp(13px, 1.05vw, 15px);
+    font-weight: 700;
+    line-height: 1.2;
+    letter-spacing: 0.16em;
+    font-variant-numeric: tabular-nums lining-nums;
+    text-shadow: 0 1px 8px rgb(0 4 12 / 64%);
+  }
+
+  html[data-family="world"]:root
+    body
+    main.site-shell.film-edition.mirage-edition.mirage-edition
+    > .world-annex:is(#cast-roster, #world-brief, #episode-notes, #glossary, #quotes):not(#dz-p1)
+    .wa-heading::before {
+    height: 1px;
+    background: linear-gradient(
+      90deg,
+      rgb(240 207 134 / 68%) 0%,
+      rgb(164 226 243 / 36%) 54%,
+      transparent 100%
+    );
+    opacity: 1;
+  }
+
+  /* 9c. Cast roster plates: unified obsidian glass, champagne-gold/ice rim & crisp controls. */
+  html[data-family="world"]:root
+    body
+    main.site-shell.film-edition.mirage-edition.mirage-edition
+    > .world-annex#cast-roster:not(#dz-p1)
+    .wa-plate.wa-person {
+    border: 1px solid transparent;
+    border-radius: 20px;
+    background:
+      linear-gradient(
+          90deg,
+          rgb(240 207 134 / 58%) 0%,
+          rgb(164 226 243 / 34%) 52%,
+          transparent 92%
+        )
+        0 0 / 100% 1.5px no-repeat padding-box,
+      radial-gradient(76% 48% at 14% 0%, rgb(164 226 243 / 10%), transparent 68%) padding-box,
+      linear-gradient(170deg, #101c2d 0%, #0a1423 56%, #060c16 100%) padding-box,
+      linear-gradient(
+          140deg,
+          rgb(240 207 134 / 56%) 0%,
+          rgb(164 226 243 / 28%) 48%,
+          rgb(109 223 186 / 34%) 100%
+        )
+        border-box;
+    box-shadow:
+      inset 0 1px 0 rgb(255 248 232 / 16%),
+      0 20px 40px -20px rgb(0 4 12 / 90%),
+      0 4px 14px -6px rgb(0 4 12 / 64%);
+  }
+
+  html[data-family="world"]:root
+    body
+    main.site-shell.film-edition.mirage-edition.mirage-edition
+    > .world-annex#cast-roster:not(#dz-p1)
+    .wa-plate.wa-person:focus-within {
+    background:
+      linear-gradient(90deg, #f2dfb0 0%, rgb(164 226 243 / 72%) 56%, transparent 96%) 0 0 / 100%
+        2px no-repeat padding-box,
+      radial-gradient(80% 52% at 16% 0%, rgb(240 207 134 / 13%), transparent 70%) padding-box,
+      linear-gradient(170deg, #132236 0%, #0b1627 56%, #070e1a 100%) padding-box,
+      linear-gradient(
+          140deg,
+          rgb(242 223 176 / 86%) 0%,
+          rgb(164 226 243 / 64%) 54%,
+          rgb(240 207 134 / 54%) 100%
+        )
+        border-box;
+    box-shadow:
+      inset 0 1px 0 rgb(255 250 236 / 32%),
+      0 0 0 1px rgb(240 207 134 / 26%),
+      0 22px 44px -18px rgb(0 4 12 / 92%),
+      0 0 32px -12px rgb(164 226 243 / 34%);
+  }
+
+  html[data-family="world"]:root
+    body
+    main.site-shell.film-edition.mirage-edition.mirage-edition
+    > .world-annex#cast-roster:not(#dz-p1)
+    .wa-plate.wa-person
+    .wa-role {
+    color: color-mix(in srgb, var(--wa-kind, #a4e2f3) 72%, #f2dfb0 28%);
+    font-weight: 600;
+    letter-spacing: 0.08em;
+  }
+
+  html[data-family="world"]:root
+    body
+    main.site-shell.film-edition.mirage-edition.mirage-edition
+    > .world-annex#cast-roster:not(#dz-p1)
+    .wa-plate.wa-person
+    .wa-role::before {
+    width: 18px;
+    height: 1.5px;
+    background: linear-gradient(90deg, #f0cf86, currentColor);
+  }
+
+  html[data-family="world"]:root
+    body
+    main.site-shell.film-edition.mirage-edition.mirage-edition
+    > .world-annex#cast-roster:not(#dz-p1)
+    .wa-plate.wa-person
+    h3 {
+    color: #f4f7fb;
+    font-weight: 700;
+    letter-spacing: 0.03em;
+    text-shadow: 0 2px 12px rgb(0 4 12 / 64%);
+  }
+
+  html[data-family="world"]:root
+    body
+    main.site-shell.film-edition.mirage-edition.mirage-edition
+    > .world-annex#cast-roster:not(#dz-p1)
+    .wa-plate.wa-person
+    .wa-profile
+    > summary {
+    padding: 0 9px 0 13px;
+    border: 1px solid rgb(240 207 134 / 28%);
+    border-radius: 14px;
+    background:
+      linear-gradient(180deg, rgb(255 255 255 / 7%) 0%, rgb(164 226 243 / 4%) 100%),
+      linear-gradient(180deg, #101c2d 0%, #091220 100%);
+    box-shadow:
+      inset 0 1px 0 rgb(255 248 232 / 14%),
+      0 6px 16px -10px rgb(0 4 12 / 78%);
+    color: #e6f2fa;
+    font-weight: 600;
+    letter-spacing: 0.13em;
+  }
+
+  html[data-family="world"]:root
+    body
+    main.site-shell.film-edition.mirage-edition.mirage-edition
+    > .world-annex#cast-roster:not(#dz-p1)
+    .wa-plate.wa-person
+    .wa-profile
+    > summary::after {
+    border-color: rgb(240 207 134 / 64%);
+    border-radius: 8px;
+    background: rgb(6 12 22 / 78%);
+  }
+
+  html[data-family="world"]:root
+    body
+    main.site-shell.film-edition.mirage-edition.mirage-edition
+    > .world-annex#cast-roster:not(#dz-p1)
+    .wa-plate.wa-person
+    .wa-profile[open]
+    > summary {
+    border-color: rgb(240 207 134 / 58%);
+    background: linear-gradient(180deg, rgb(240 207 134 / 14%) 0%, rgb(14 25 40 / 94%) 100%);
+    color: #f4f7fb;
+  }
+
+  html[data-family="world"]:root
+    body
+    main.site-shell.film-edition.mirage-edition.mirage-edition
+    > .world-annex#cast-roster:not(#dz-p1)
+    .wa-plate.wa-person
+    .wa-profile
+    > summary:focus-visible {
+    outline: 2px solid #f2dfb0;
+    outline-offset: 2px;
+  }
+
+  /* 9d. Museum-ledger refinement for #world-brief locations, #glossary & #quotes. */
+  html[data-family="world"]:root
+    body
+    main.site-shell.film-edition.mirage-edition.mirage-edition
+    > .world-annex#world-brief:not(#dz-p1)
+    .wa-locations
+    ol {
+    border-top: 1px solid rgb(240 207 134 / 28%);
+  }
+
+  html[data-family="world"]:root
+    body
+    main.site-shell.film-edition.mirage-edition.mirage-edition
+    > .world-annex#world-brief:not(#dz-p1)
+    .wa-locations
+    ol
+    > li {
+    padding-block: 18px;
+    border-bottom: 1px solid rgb(164 226 243 / 14%);
+    background: linear-gradient(90deg, rgb(240 207 134 / 22%) 0%, transparent 36%) 0 100% / 100% 1px
+      no-repeat;
+  }
+
+  html[data-family="world"]:root
+    body
+    main.site-shell.film-edition.mirage-edition.mirage-edition
+    > .world-annex#world-brief:not(#dz-p1)
+    .wa-locations
+    ol
+    > li:last-child {
+    border-bottom: 0;
+    background: none;
+  }
+
+  html[data-family="world"]:root
+    body
+    main.site-shell.film-edition.mirage-edition.mirage-edition
+    > .world-annex#world-brief:not(#dz-p1)
+    .wa-locations
+    .wa-index {
+    display: inline-grid;
+    place-items: center;
+    align-self: start;
+    min-width: 36px;
+    height: 30px;
+    padding-inline: 8px;
+    border: 1px solid rgb(240 207 134 / 42%);
+    border-radius: 999px;
+    background: linear-gradient(180deg, rgb(240 207 134 / 14%) 0%, rgb(10 18 30 / 90%) 100%);
+    box-shadow: inset 0 1px 0 rgb(255 248 232 / 18%);
+    color: #f2dfb0;
+    -webkit-text-stroke: 0;
+    font-family: var(--world-latin-display);
+    font-size: 13px;
+    font-weight: 700;
+    line-height: 1;
+    letter-spacing: 0.1em;
+    font-variant-numeric: tabular-nums lining-nums;
+  }
+
+  html[data-family="world"]:root
+    body
+    main.site-shell.film-edition.mirage-edition.mirage-edition
+    > .world-annex#world-brief:not(#dz-p1)
+    .wa-locations
+    ol
+    > li
+    > b {
+    color: #f4f7fb;
+    letter-spacing: 0.04em;
+  }
+
+  html[data-family="world"]:root
+    body
+    main.site-shell.film-edition.mirage-edition.mirage-edition
+    > .world-annex#world-brief:not(#dz-p1)
+    .wa-locations
+    ol
+    > li
+    > p {
+    color: #d8e4f0;
+  }
+
+  html[data-family="world"]:root
+    body
+    main.site-shell.film-edition.mirage-edition.mirage-edition
+    > .world-annex#glossary:not(#dz-p1)
+    .wa-glossary
+    > div {
+    border-bottom: 1px solid rgb(164 226 243 / 14%);
+    background: linear-gradient(
+        90deg,
+        rgb(240 207 134 / 24%) 0%,
+        rgb(164 226 243 / 10%) 42%,
+        transparent 80%
+      )
+      0 100% / 100% 1px no-repeat;
+  }
+
+  html[data-family="world"]:root
+    body
+    main.site-shell.film-edition.mirage-edition.mirage-edition
+    > .world-annex#glossary:not(#dz-p1)
+    .wa-glossary
+    > div::before {
+    color: #f0cf86;
+    font-family: var(--world-latin-display);
+    font-size: 12px;
+    font-weight: 700;
+    letter-spacing: 0.18em;
+    font-variant-numeric: tabular-nums lining-nums;
+    background: linear-gradient(90deg, #f0cf86 0%, rgb(164 226 243 / 46%) 100%) right 50% / 24px 1px
+      no-repeat;
+  }
+
+  html[data-family="world"]:root
+    body
+    main.site-shell.film-edition.mirage-edition.mirage-edition
+    > .world-annex#glossary:not(#dz-p1)
+    .wa-glossary
+    dt {
+    padding-left: 12px;
+    border-left: 2px solid rgb(240 207 134 / 64%);
+    color: #f4e6c2;
+    font-weight: 700;
+    letter-spacing: 0.04em;
+    text-shadow: 0 1px 10px rgb(0 4 12 / 54%);
+  }
+
+  html[data-family="world"]:root
+    body
+    main.site-shell.film-edition.mirage-edition.mirage-edition
+    > .world-annex#glossary:not(#dz-p1)
+    .wa-glossary
+    dd
+    > .wa-prose {
+    color: #d8e4f0;
+  }
+
+  html[data-family="world"]:root
+    body
+    main.site-shell.film-edition.mirage-edition.mirage-edition
+    > .world-annex#quotes:not(#dz-p1)
+    .wa-quote-band
+    > li::before {
+    display: inline-grid;
+    place-items: center;
+    align-self: start;
+    min-width: 38px;
+    height: 28px;
+    padding-inline: 8px;
+    border: 1px solid rgb(240 207 134 / 42%);
+    border-radius: 999px;
+    background: linear-gradient(180deg, rgb(240 207 134 / 13%) 0%, rgb(10 18 30 / 90%) 100%);
+    box-shadow: inset 0 1px 0 rgb(255 248 232 / 18%);
+    color: #f2dfb0;
+    -webkit-text-stroke: 0;
+    font-family: var(--world-latin-display);
+    font-size: 13px;
+    font-weight: 700;
+    line-height: 1;
+    letter-spacing: 0.12em;
+    font-variant-numeric: tabular-nums lining-nums;
+  }
+
+  html[data-family="world"]:root
+    body
+    main.site-shell.film-edition.mirage-edition.mirage-edition
+    > .world-annex#quotes:not(#dz-p1)
+    .wa-quote-band
+    .wa-quote
+    blockquote
+    p {
+    color: #eef4fa;
+  }
+}
+
+@media (min-width: 700px) and (forced-colors: none) {
+  html[data-family="world"]:root
+    body
+    main.site-shell.film-edition.mirage-edition.mirage-edition
+    > .world-annex#quotes:not(#dz-p1)
+    .wa-quote-band
+    > li {
+    box-shadow: inset 0 -1px 0 rgb(240 207 134 / 16%);
+  }
+}
+
+@media (hover: hover) and (pointer: fine) and (forced-colors: none) {
+  html[data-family="world"]:root
+    body
+    main.site-shell.film-edition.mirage-edition.mirage-edition
+    > .world-annex#cast-roster:not(#dz-p1)
+    .wa-plate.wa-person:hover {
+    background:
+      linear-gradient(90deg, #f2dfb0 0%, rgb(164 226 243 / 72%) 56%, transparent 96%) 0 0 / 100%
+        2px no-repeat padding-box,
+      radial-gradient(80% 52% at 16% 0%, rgb(240 207 134 / 13%), transparent 70%) padding-box,
+      linear-gradient(170deg, #132236 0%, #0b1627 56%, #070e1a 100%) padding-box,
+      linear-gradient(
+          140deg,
+          rgb(242 223 176 / 86%) 0%,
+          rgb(164 226 243 / 64%) 54%,
+          rgb(240 207 134 / 54%) 100%
+        )
+        border-box;
+    box-shadow:
+      inset 0 1px 0 rgb(255 250 236 / 32%),
+      0 0 0 1px rgb(240 207 134 / 26%),
+      0 22px 44px -18px rgb(0 4 12 / 92%),
+      0 0 32px -12px rgb(164 226 243 / 34%);
+  }
+
+  html[data-family="world"]:root
+    body
+    main.site-shell.film-edition.mirage-edition.mirage-edition
+    > .world-annex#cast-roster:not(#dz-p1)
+    .wa-plate.wa-person
+    .wa-profile
+    > summary:hover {
+    border-color: rgb(240 207 134 / 54%);
+    background: linear-gradient(180deg, rgb(240 207 134 / 12%) 0%, rgb(16 28 45 / 96%) 100%);
+    color: #ffffff;
+  }
+}
+
+/* 9e. Economy, reduced-transparency, high-contrast & forced-colors fallbacks. */
+html[data-world-effects="economy"][data-family="world"]:root
+  body
+  main.site-shell.film-edition.mirage-edition.mirage-edition
+  > .world-annex:is(#cast-roster, #world-brief, #episode-notes, #glossary, #quotes):not(#dz-p1)
+  :is(
+    .wa-heading .wa-no,
+    .wa-plate.wa-person,
+    .wa-plate.wa-person .wa-profile > summary,
+    .wa-locations .wa-index
+  ),
+html[data-world-effects="economy"][data-family="world"]:root
+  body
+  main.site-shell.film-edition.mirage-edition.mirage-edition
+  > .world-annex#quotes:not(#dz-p1)
+  .wa-quote-band
+  > li::before {
+  box-shadow: none;
+}
+
+@media (prefers-contrast: more), (prefers-reduced-transparency: reduce) {
+  html[data-family="world"]:root
+    body
+    main.site-shell.film-edition.mirage-edition.mirage-edition
+    > .world-annex:is(#cast-roster, #world-brief, #episode-notes, #glossary, #quotes):not(#dz-p1)
+    :is(
+      .wa-heading .wa-no,
+      .wa-plate.wa-person,
+      .wa-plate.wa-person .wa-profile > summary,
+      .wa-locations .wa-index
+    ),
+  html[data-family="world"]:root
+    body
+    main.site-shell.film-edition.mirage-edition.mirage-edition
+    > .world-annex#quotes:not(#dz-p1)
+    .wa-quote-band
+    > li::before {
+    border-color: #f0cf86;
+    background: #09111e;
+    box-shadow: none;
+  }
+
+  html[data-family="world"]:root
+    body
+    main.site-shell.film-edition.mirage-edition.mirage-edition
+    > .world-annex:is(#cast-roster, #world-brief, #episode-notes, #glossary, #quotes):not(#dz-p1)
+    :is(.wa-plate.wa-person h3, .wa-locations ol > li > b, .wa-glossary dt) {
+    color: #ffffff;
+    text-shadow: none;
+  }
+}
+
+@media (forced-colors: active) {
+  html[data-family="world"]:root
+    body
+    main.site-shell.film-edition.mirage-edition.mirage-edition
+    > .world-annex:is(#cast-roster, #world-brief, #episode-notes, #glossary, #quotes):not(#dz-p1)
+    :is(
+      .wa-heading .wa-no,
+      .wa-plate.wa-person,
+      .wa-plate.wa-person .wa-profile > summary,
+      .wa-locations .wa-index
+    ),
+  html[data-family="world"]:root
+    body
+    main.site-shell.film-edition.mirage-edition.mirage-edition
+    > .world-annex#quotes:not(#dz-p1)
+    .wa-quote-band
+    > li::before {
+    border: 1px solid CanvasText;
+    background: Canvas;
+    color: CanvasText;
+    -webkit-text-stroke: 0;
+    box-shadow: none;
+    text-shadow: none;
+  }
+
+  html[data-family="world"]:root
+    body
+    main.site-shell.film-edition.mirage-edition.mirage-edition
+    > .world-annex:is(#cast-roster, #world-brief, #episode-notes, #glossary, #quotes):not(#dz-p1)
+    .wa-heading::before {
+    background: CanvasText;
+  }
+
+  html[data-family="world"]:root
+    body
+    main.site-shell.film-edition.mirage-edition.mirage-edition
+    > .world-annex#glossary:not(#dz-p1)
+    .wa-glossary
+    dt {
+    border-left-color: CanvasText;
+    color: CanvasText;
+    text-shadow: none;
+  }
+}

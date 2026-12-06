@@ -92,8 +92,9 @@ html[data-family="gallery"]
 }
 
 .gallery-tour-theatre-layout {
+  --tour-stage-offset: 58px;
   display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(280px, 332px);
+  grid-template-columns: minmax(0, 1fr) minmax(280px, 344px);
   gap: clamp(18px, 2.6vw, 36px);
   align-items: start;
 }
@@ -103,8 +104,36 @@ html[data-family="gallery"]
   min-width: 0;
 }
 
+/* Curatorial reading plate: aligns its top bezel cleanly with .gallery-tour-stage
+   (offset by .gallery-tour-view-controls 44px + 14px = 58px) without an empty
+   top padding sink inside the plate itself. */
 .gallery-tour-reading-column {
-  padding-top: 58px;
+  display: grid;
+  gap: 16px;
+  margin-top: var(--tour-stage-offset);
+  padding: clamp(18px, 2vw, 24px);
+  border: 1px solid color-mix(in srgb, var(--gallery-tour-accent) 42%, rgb(240 207 134 / 0.36));
+  border-radius: 22px;
+  background:
+    linear-gradient(
+        90deg,
+        transparent 8%,
+        rgb(240 207 134 / 0.5) 28%,
+        rgb(255 248 228 / 0.84) 50%,
+        rgb(240 207 134 / 0.5) 72%,
+        transparent 92%
+      )
+      top / 100% 1px no-repeat,
+    radial-gradient(
+      ellipse 88% 54% at 50% 0%,
+      color-mix(in srgb, var(--gallery-tour-accent) 18%, rgb(240 207 134 / 0.14)),
+      transparent 72%
+    ),
+    linear-gradient(164deg, #111c2e 0%, #0b1424 56%, #080f1c 100%);
+  box-shadow:
+    inset 0 1px 0 rgb(255 249 232 / 0.28),
+    inset 0 0 0 1px rgb(240 207 134 / 0.14),
+    0 24px 52px -16px rgb(0 0 0 / 0.82);
 }
 
 /* ================================================================
@@ -128,9 +157,11 @@ html[data-family="gallery"]
 }
 
 .gallery-tours-page.command-support-tours .gallery-tour-theatre .gallery-tour-view-controls button {
-  border-color: rgb(156 182 198 / 0.28);
-  background: linear-gradient(180deg, rgb(19 29 39 / 0.9), rgb(11 17 24 / 0.94));
-  color: #cdd9df;
+  border-color: rgb(240 207 134 / 0.34);
+  background:
+    radial-gradient(ellipse 84% 88% at 50% 0%, rgb(240 207 134 / 0.14), transparent 72%),
+    linear-gradient(180deg, #132034 0%, #09111f 100%);
+  color: #ebe4d6;
 }
 
 .gallery-tour-work-selection {
@@ -177,16 +208,16 @@ html[data-family="gallery"]
   .gallery-tours-page[data-gallery-tours="true"]:not(#ring-g#ring-g#ring-g)
   .gallery-tour-theatre
   .gallery-tour-theatre-button {
-  border: 1px solid color-mix(in srgb, var(--gallery-tour-accent) 46%, rgb(244 216 160 / 0.44));
+  border: 1px solid color-mix(in srgb, var(--gallery-tour-accent) 46%, rgb(240 207 134 / 0.44));
   border-top-color: rgb(255 244 214 / 0.8);
   background:
-    radial-gradient(ellipse 84% 90% at 50% 0%, rgb(250 224 170 / 0.2), transparent 70%),
-    linear-gradient(180deg, #1b2033 0%, #0c0f1b 60%, #070912 100%);
+    radial-gradient(ellipse 84% 90% at 50% 0%, rgb(240 207 134 / 0.2), transparent 70%),
+    linear-gradient(180deg, #132034 0%, #0b1424 60%, #060b14 100%);
   color: #fcf8ef;
   box-shadow:
     inset 0 1px 0 rgb(255 254 248 / 0.36),
     inset 0 -1px 0 rgb(0 0 0 / 0.5),
-    0 10px 24px -6px rgb(0 0 0 / 0.66);
+    0 10px 24px -6px rgb(0 0 0 / 0.68);
 }
 
 .gallery-tours-page.command-support-tours
@@ -224,7 +255,7 @@ html[data-family="gallery"]
   color: #14110b;
 }
 
-/* Velvet night screening stage with rounded double-bezel optics */
+/* Velvet night screening stage with rounded obsidian double-bezel optics */
 .gallery-tour-stage {
   position: relative;
   min-width: 0;
@@ -233,22 +264,22 @@ html[data-family="gallery"]
   background:
     radial-gradient(
       ellipse 64% 34% at 50% -2%,
-      color-mix(in srgb, var(--gallery-tour-accent) 34%, rgb(252 226 172 / 0.24)),
+      color-mix(in srgb, var(--gallery-tour-accent) 34%, rgb(240 207 134 / 0.24)),
       transparent 74%
     ),
     radial-gradient(
       ellipse 72% 68% at 50% 34%,
-      color-mix(in srgb, var(--gallery-tour-accent) 18%, #16192b),
-      #06070e 72%,
-      #030408 100%
+      color-mix(in srgb, var(--gallery-tour-accent) 16%, #132034),
+      #08101d 72%,
+      #050912 100%
     );
-  border: 1px solid color-mix(in srgb, var(--gallery-tour-accent) 56%, rgb(244 216 160 / 0.48));
+  border: 1px solid color-mix(in srgb, var(--gallery-tour-accent) 56%, rgb(240 207 134 / 0.48));
   padding: clamp(14px, 1.8vw, 24px);
   box-shadow:
     inset 0 1.5px 0 rgb(255 254 248 / 0.36),
-    inset 0 0 0 5px rgb(4 6 12 / 0.88),
-    inset 0 0 0 6px color-mix(in srgb, var(--gallery-tour-accent) 28%, rgb(244 216 160 / 0.22)),
-    0 34px 80px -8px rgb(0 0 0 / 0.78);
+    inset 0 0 0 5px rgb(6 11 20 / 0.88),
+    inset 0 0 0 6px color-mix(in srgb, var(--gallery-tour-accent) 28%, rgb(240 207 134 / 0.22)),
+    0 34px 80px -8px rgb(0 0 0 / 0.8);
   outline-offset: 5px;
 }
 
@@ -259,25 +290,25 @@ html[data-family="gallery"]
   body
   .gallery-tours-page[data-gallery-tours="true"]:not(#ring-g#ring-g#ring-g)
   .gallery-tour-stage {
-  border: 1px solid color-mix(in srgb, var(--gallery-tour-accent) 72%, rgb(248 222 168 / 0.74));
+  border: 1px solid color-mix(in srgb, var(--gallery-tour-accent) 72%, rgb(240 207 134 / 0.7));
   border-top-color: color-mix(in srgb, var(--gallery-tour-accent) 88%, #ffffff);
   background:
     radial-gradient(
       ellipse 68% 40% at 50% -2%,
-      color-mix(in srgb, var(--gallery-tour-accent) 46%, rgb(255 234 186 / 0.38)),
+      color-mix(in srgb, var(--gallery-tour-accent) 44%, rgb(240 207 134 / 0.34)),
       transparent 74%
     ),
     radial-gradient(
       ellipse 74% 80% at 50% 28%,
-      color-mix(in srgb, var(--gallery-tour-accent) 24%, #181c30),
-      #04050a 90%
+      color-mix(in srgb, var(--gallery-tour-accent) 20%, #142238),
+      #060b14 90%
     );
   box-shadow:
     inset 0 1.5px 0 rgb(255 254 248 / 0.54),
-    inset 0 0 0 5px #04050a,
-    inset 0 0 0 6px color-mix(in srgb, var(--gallery-tour-accent) 42%, rgb(246 218 162 / 0.36)),
+    inset 0 0 0 5px #060b14,
+    inset 0 0 0 6px color-mix(in srgb, var(--gallery-tour-accent) 42%, rgb(240 207 134 / 0.36)),
     inset 0 20px 46px rgb(0 0 0 / 0.66),
-    0 0 72px -10px color-mix(in srgb, var(--gallery-tour-accent) 48%, rgb(248 214 146 / 0.32)),
+    0 0 72px -10px color-mix(in srgb, var(--gallery-tour-accent) 46%, rgb(240 207 134 / 0.32)),
     0 40px 92px -8px rgb(0 0 0 / 0.86);
 }
 
@@ -503,14 +534,14 @@ html[data-family="gallery"]
     radial-gradient(circle at 30% 22%, rgb(255 254 248 / 0.22), transparent 40%),
     radial-gradient(
       circle at 34% 28%,
-      color-mix(in srgb, var(--gallery-tour-accent) 36%, rgb(248 218 158 / 0.28)),
+      color-mix(in srgb, var(--gallery-tour-accent) 36%, rgb(240 207 134 / 0.28)),
       transparent 64%
     ),
-    radial-gradient(circle at 72% 78%, rgb(158 232 250 / 0.16), transparent 58%), #060811 !important;
+    radial-gradient(circle at 72% 78%, rgb(158 232 250 / 0.14), transparent 58%), #09111f !important;
   box-shadow:
     inset 0 1.5px 0 rgb(255 254 248 / 0.4),
-    inset 0 0 0 8px rgb(4 6 12 / 0.88),
-    inset 0 0 0 9px color-mix(in srgb, var(--gallery-tour-accent) 34%, rgb(244 216 160 / 0.28)),
+    inset 0 0 0 8px rgb(6 11 20 / 0.88),
+    inset 0 0 0 9px color-mix(in srgb, var(--gallery-tour-accent) 34%, rgb(240 207 134 / 0.28)),
     0 16px 34px -8px rgb(0 0 0 / 0.82),
     0 0 28px -6px color-mix(in srgb, var(--gallery-tour-accent) 42%, transparent);
 }
@@ -588,16 +619,16 @@ html[data-family="gallery"]
   body
   .gallery-tours-page[data-gallery-tours="true"]:not(#ring-g#ring-g#ring-g)
   .gallery-tour-filmstrip {
-  border: 1px solid rgb(244 216 160 / 0.4);
-  border-top-color: rgb(255 242 208 / 0.68);
+  border: 1px solid rgb(240 207 134 / 0.38);
+  border-top-color: rgb(255 244 214 / 0.68);
   background:
-    radial-gradient(ellipse 76% 64% at 50% 0%, rgb(250 222 166 / 0.14), transparent 70%),
-    linear-gradient(180deg, #101322 0%, #060810 100%);
+    radial-gradient(ellipse 76% 64% at 50% 0%, rgb(240 207 134 / 0.14), transparent 70%),
+    linear-gradient(180deg, #111c2e 0%, #070d18 100%);
   box-shadow:
     inset 0 1px 0 rgb(255 253 246 / 0.22),
     inset 0 10px 24px rgb(0 0 0 / 0.56),
     0 18px 40px -8px rgb(0 0 0 / 0.68);
-  scrollbar-color: var(--gallery-tour-accent) #080a13;
+  scrollbar-color: var(--gallery-tour-accent) #070d18;
 }
 
 .gallery-tour-theatre .gallery-tour-thumbnail {
@@ -688,12 +719,12 @@ html[data-family="gallery"]
   pointer-events: none;
 }
 
-/* Curatorial caption & playback dark-glass cards */
+/* Curatorial caption & playback dark-glass cards integrated into the reading plate */
 .gallery-tour-stop-caption {
   position: relative;
   overflow: hidden;
-  padding: clamp(18px, 2.2vw, 26px);
-  border: 1px solid rgb(244 216 160 / 0.34);
+  padding: clamp(16px, 2vw, 22px);
+  border: 1px solid rgb(240 207 134 / 0.24);
 }
 
 .gallery-tours-page.command-support-tours .gallery-tour-stop-caption,
@@ -701,46 +732,46 @@ html[data-family="gallery"]
   body
   .gallery-tours-page[data-gallery-tours="true"]:not(#ring-g#ring-g#ring-g)
   .gallery-tour-stop-caption {
-  border: 1px solid color-mix(in srgb, var(--gallery-tour-accent) 46%, rgb(244 216 160 / 0.44));
-  border-top-color: rgb(255 244 214 / 0.8);
+  border: 1px solid color-mix(in srgb, var(--gallery-tour-accent) 34%, rgb(240 207 134 / 0.28));
+  border-top-color: rgb(255 246 220 / 0.62);
   background:
     radial-gradient(
-      ellipse 80% 60% at 24% 0%,
-      color-mix(in srgb, var(--gallery-tour-accent) 22%, rgb(250 222 166 / 0.18)),
+      ellipse 84% 58% at 24% 0%,
+      color-mix(in srgb, var(--gallery-tour-accent) 18%, rgb(240 207 134 / 0.14)),
       transparent 72%
     ),
-    linear-gradient(156deg, #171a2d 0%, #0b0d18 58%, #060810 100%);
+    linear-gradient(160deg, #101b2d 0%, #09111f 62%, #070d18 100%);
   box-shadow:
-    inset 0 1.5px 0 rgb(255 254 248 / 0.36),
-    0 24px 54px -10px rgb(0 0 0 / 0.74);
+    inset 0 1px 0 rgb(255 252 242 / 0.26),
+    inset 0 -1px 0 rgb(4 8 15 / 0.72);
 }
 
 .gallery-tour-stop-caption::before {
   content: "";
   position: absolute;
   top: 0;
-  left: 22px;
-  width: 72px;
-  height: 2.5px;
-  background: linear-gradient(90deg, #ffffff, var(--gallery-tour-accent), transparent);
-  box-shadow: 0 2px 14px color-mix(in srgb, var(--gallery-tour-accent) 62%, transparent);
+  left: 20px;
+  width: 68px;
+  height: 2px;
+  background: linear-gradient(90deg, #fffdf4, var(--gallery-tour-accent), transparent);
+  box-shadow: 0 2px 12px color-mix(in srgb, var(--gallery-tour-accent) 56%, transparent);
   pointer-events: none;
 }
 
 .gallery-tour-stop-caption h2 {
   color: #fffaf0;
-  font-size: clamp(20px, 2vw, 28px);
+  font-size: clamp(20px, 2vw, 26px);
   line-height: 1.55;
 }
 
 .gallery-tour-stop-note {
-  margin: 16px 0 0;
+  margin: 14px 0 0;
   padding-inline-start: 14px;
   border-inline-start: 2px solid
-    color-mix(in srgb, var(--gallery-tour-accent) 56%, rgb(244 216 160 / 0.4));
-  color: #d8e0ec;
+    color-mix(in srgb, var(--gallery-tour-accent) 56%, rgb(240 207 134 / 0.42));
+  color: #dce3ef;
   font-size: 15px;
-  line-height: 2.08;
+  line-height: 2.02;
   text-wrap: pretty;
   overflow-wrap: anywhere;
 }
@@ -768,10 +799,10 @@ html[data-family="gallery"]
 }
 
 .gallery-tour-playback {
-  margin-top: 22px;
-  padding: 18px;
-  border: 1px solid rgb(244 216 160 / 0.28);
-  background: rgb(10 12 20 / 0.88);
+  margin-top: 0;
+  padding: 16px;
+  border: 1px solid rgb(240 207 134 / 0.24);
+  background: rgb(9 17 31 / 0.9);
 }
 
 .gallery-tours-page.command-support-tours .gallery-tour-playback,
@@ -779,14 +810,14 @@ html[data-family="gallery"]
   body
   .gallery-tours-page[data-gallery-tours="true"]:not(#ring-g#ring-g#ring-g)
   .gallery-tour-playback {
-  border: 1px solid color-mix(in srgb, var(--gallery-tour-accent) 40%, rgb(244 216 160 / 0.38));
-  border-top-color: rgb(255 242 208 / 0.7);
+  border: 1px solid color-mix(in srgb, var(--gallery-tour-accent) 32%, rgb(240 207 134 / 0.28));
+  border-top-color: rgb(255 244 214 / 0.52);
   background:
-    radial-gradient(ellipse 80% 70% at 50% 0%, rgb(248 220 164 / 0.14), transparent 72%),
-    linear-gradient(164deg, #141728 0%, #090b15 62%, #06070e 100%);
+    radial-gradient(ellipse 80% 66% at 50% 0%, rgb(240 207 134 / 0.12), transparent 72%),
+    linear-gradient(164deg, #0e182a 0%, #08101d 64%, #060b14 100%);
   box-shadow:
-    inset 0 1px 0 rgb(255 253 246 / 0.28),
-    0 20px 46px -10px rgb(0 0 0 / 0.7);
+    inset 0 1px 0 rgb(255 251 238 / 0.2),
+    inset 0 -1px 0 rgb(4 8 15 / 0.72);
 }
 
 .gallery-tour-playback-label {
@@ -828,8 +859,8 @@ html[data-family="gallery"]
   .gallery-tours-page[data-gallery-tours="true"]:not(#ring-g#ring-g#ring-g)
   .gallery-tour-playback-label
   select {
-  border-color: color-mix(in srgb, var(--gallery-tour-accent) 48%, rgb(244 216 160 / 0.46));
-  background-color: #060810;
+  border-color: color-mix(in srgb, var(--gallery-tour-accent) 48%, rgb(240 207 134 / 0.46));
+  background-color: #060b14;
   box-shadow: inset 0 2px 6px rgb(0 0 0 / 0.68);
   color: #fcf8ef;
 }
@@ -939,15 +970,15 @@ html[data-family="gallery"]
   width: min(100%, 456px);
   min-height: 104px;
   padding: 12px 20px 12px 14px;
-  border: 1px solid color-mix(in srgb, var(--gallery-tour-plate-accent) 56%, rgb(248 220 164 / 0.5));
+  border: 1px solid color-mix(in srgb, var(--gallery-tour-plate-accent) 56%, rgb(240 207 134 / 0.48));
   border-top-color: color-mix(in srgb, var(--gallery-tour-plate-accent) 76%, #fff8e6);
   background:
     radial-gradient(
       ellipse 76% 90% at 14% 50%,
-      color-mix(in srgb, var(--gallery-tour-plate-accent) 26%, rgb(250 222 166 / 0.16)),
+      color-mix(in srgb, var(--gallery-tour-plate-accent) 24%, rgb(240 207 134 / 0.16)),
       transparent 72%
     ),
-    linear-gradient(152deg, #191d30 0%, #0b0e19 60%, #060810 100%);
+    linear-gradient(152deg, #132034 0%, #0b1424 60%, #060b14 100%);
   box-shadow:
     inset 0 1.5px 0 rgb(255 254 248 / 0.36),
     0 20px 44px -8px rgb(0 0 0 / 0.74),
@@ -970,10 +1001,10 @@ html[data-family="gallery"]
     background:
       radial-gradient(
         ellipse 76% 90% at 14% 50%,
-        color-mix(in srgb, var(--gallery-tour-plate-accent) 36%, rgb(254 230 180 / 0.24)),
+        color-mix(in srgb, var(--gallery-tour-plate-accent) 34%, rgb(240 207 134 / 0.24)),
         transparent 74%
       ),
-      linear-gradient(152deg, #222840 0%, #101424 100%);
+      linear-gradient(152deg, #192942 0%, #0f1a2d 100%);
     box-shadow:
       inset 0 1.5px 0 #ffffff,
       0 24px 52px -8px rgb(0 0 0 / 0.8),
@@ -1041,7 +1072,7 @@ html[data-family="gallery"]
 }
 
 .gallery-tour-theatre-actions {
-  margin-top: 22px;
+  margin-top: 0;
 }
 
 /* ================================================================
@@ -1058,15 +1089,16 @@ html[data-family="gallery"]
 
   .gallery-tour-theatre-layout {
     grid-template-columns: minmax(0, 1fr);
-    gap: 28px;
+    gap: 24px;
   }
 
   .gallery-tour-reading-column {
     display: grid;
     grid-template-columns: minmax(0, 1.2fr) minmax(220px, 0.8fr);
     align-items: start;
-    gap: 24px 32px;
-    padding-top: 0;
+    gap: 18px 22px;
+    margin-top: 0;
+    padding: clamp(16px, 2.8vw, 22px);
   }
 
   .gallery-tour-theatre-actions {
@@ -1113,7 +1145,11 @@ html[data-family="gallery"]
   }
 
   .gallery-tour-reading-column {
-    display: block;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 16px;
+    margin-top: 0;
+    padding: 16px;
   }
 
   .gallery-tour-theatre[data-focused="true"] .gallery-tour-artwork {
@@ -1171,7 +1207,7 @@ html[data-family="gallery"]
 
   .gallery-tour-playback,
   .gallery-tour-theatre-actions {
-    margin-top: 22px;
+    margin-top: 0;
   }
 
   .gallery-tour-stop-caption h2 {
@@ -1217,8 +1253,11 @@ html[data-family="gallery"]
   }
 
   .gallery-tour-reading-column {
-    display: block;
-    padding-top: 58px;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 14px;
+    margin-top: var(--tour-stage-offset);
+    padding: 14px;
   }
 
   .gallery-tour-artwork {
@@ -1537,64 +1576,64 @@ html[data-family="gallery"]
 }
 .gallery-tour-introduction,
 .gallery-tour-ending {
-  border: 1px solid color-mix(in srgb, var(--accent-gold, #d9b66c) 44%, rgba(255, 240, 206, 0.2));
+  border: 1px solid color-mix(in srgb, var(--accent-gold, #f0cf86) 44%, rgba(255, 240, 206, 0.2));
   background:
-    radial-gradient(96% 62% at 50% 0%, rgba(232, 198, 126, 0.16), transparent 64%),
+    radial-gradient(96% 62% at 50% 0%, rgba(240, 207, 134, 0.15), transparent 64%),
     linear-gradient(
       166deg,
-      rgba(20, 17, 24, 0.95),
-      rgba(11, 12, 19, 0.98) 60%,
-      rgba(22, 18, 16, 0.96)
+      rgba(17, 28, 46, 0.96),
+      rgba(10, 18, 32, 0.98) 60%,
+      rgba(6, 11, 20, 0.98)
     );
   box-shadow:
-    0 22px 42px -14px rgba(4, 3, 8, 0.74),
-    0 1px 0 rgba(255, 236, 192, 0.26) inset;
+    0 22px 42px -14px rgba(3, 6, 12, 0.78),
+    0 1px 0 rgba(255, 240, 204, 0.26) inset;
 }
 .gallery-tour-playback {
-  border: 1px solid rgba(217, 182, 108, 0.34);
+  border: 1px solid rgba(240, 207, 134, 0.3);
   background:
-    radial-gradient(84% 48% at 50% -10%, rgba(217, 182, 108, 0.14), transparent 66%),
-    linear-gradient(180deg, rgba(16, 16, 24, 0.96), rgba(9, 10, 16, 0.98));
+    radial-gradient(84% 48% at 50% -10%, rgba(240, 207, 134, 0.13), transparent 66%),
+    linear-gradient(180deg, rgba(14, 24, 42, 0.96), rgba(8, 15, 28, 0.98));
   box-shadow:
-    0 20px 40px -12px rgba(3, 4, 10, 0.72),
-    0 0 0 1px rgba(255, 244, 214, 0.06) inset;
+    0 16px 34px -14px rgba(3, 6, 12, 0.7),
+    0 0 0 1px rgba(255, 246, 222, 0.08) inset;
 }
 .gallery-tour-filmstrip {
-  border-top: 1px solid rgba(217, 182, 108, 0.22);
-  border-bottom: 1px solid rgba(168, 204, 255, 0.12);
+  border-top: 1px solid rgba(240, 207, 134, 0.24);
+  border-bottom: 1px solid rgba(240, 207, 134, 0.14);
   background: linear-gradient(
     90deg,
-    rgba(14, 14, 22, 0.92),
-    rgba(24, 20, 26, 0.9) 50%,
-    rgba(14, 14, 22, 0.92)
+    rgba(9, 17, 31, 0.94),
+    rgba(16, 27, 44, 0.94) 50%,
+    rgba(9, 17, 31, 0.94)
   );
-  box-shadow: 0 10px 24px -14px rgba(0, 0, 0, 0.65) inset;
+  box-shadow: 0 10px 24px -14px rgba(0, 0, 0, 0.68) inset;
 }
 .gallery-tour-course {
-  border: 1px solid rgba(217, 182, 108, 0.28);
-  background: linear-gradient(155deg, rgba(28, 24, 32, 0.88), rgba(14, 15, 22, 0.94));
+  border: 1px solid rgba(240, 207, 134, 0.3);
+  background: linear-gradient(155deg, rgba(17, 28, 46, 0.94), rgba(9, 17, 31, 0.98));
   box-shadow:
-    0 10px 24px -12px rgba(4, 5, 12, 0.62),
-    0 1px 0 rgba(255, 232, 182, 0.14) inset;
+    0 12px 26px -12px rgba(3, 6, 12, 0.68),
+    0 1px 0 rgba(255, 240, 204, 0.16) inset;
 }
 .gallery-tour-course:focus-visible {
-  border-color: rgba(232, 198, 126, 0.62);
+  border-color: rgba(240, 207, 134, 0.66);
   box-shadow:
-    0 14px 30px -12px rgba(217, 182, 108, 0.3),
-    0 1px 0 rgba(255, 242, 208, 0.28) inset;
+    0 14px 30px -12px rgba(240, 207, 134, 0.3),
+    0 1px 0 rgba(255, 244, 214, 0.28) inset;
 }
 .gallery-tour-play-button,
 .gallery-tour-next-tour {
-  border: 1px solid color-mix(in srgb, var(--accent-gold, #e4c27a) 74%, #fff3d1);
-  background: linear-gradient(180deg, rgba(226, 190, 114, 0.28), rgba(146, 112, 52, 0.32));
+  border: 1px solid color-mix(in srgb, var(--accent-gold, #f0cf86) 74%, #fff3d1);
+  background: linear-gradient(180deg, rgba(240, 207, 134, 0.24), rgba(146, 114, 56, 0.28));
   box-shadow:
-    0 10px 26px -10px rgba(217, 182, 108, 0.44),
+    0 10px 26px -10px rgba(240, 207, 134, 0.42),
     0 1px 0 rgba(255, 246, 220, 0.34) inset;
 }
 .gallery-tour-action,
 .gallery-tour-exit {
-  border: 1px solid rgba(217, 182, 108, 0.3);
-  background: linear-gradient(180deg, rgba(30, 28, 38, 0.86), rgba(16, 17, 26, 0.94));
+  border: 1px solid rgba(240, 207, 134, 0.32);
+  background: linear-gradient(180deg, rgba(19, 32, 52, 0.92), rgba(9, 17, 31, 0.96));
 }
 .gallery-tour-course:focus-visible,
 .gallery-tour-play-button:focus-visible,
@@ -1653,6 +1692,7 @@ html[data-family="gallery"]
 html[data-world-effects="economy"]
   :is(
     .gallery-tour-introduction,
+    .gallery-tour-reading-column,
     .gallery-tour-playback,
     .gallery-tour-filmstrip,
     .gallery-tour-course,
@@ -1662,13 +1702,14 @@ html[data-world-effects="economy"]
     .gallery-tour-action,
     .gallery-tour-exit
   ) {
-  background-color: #0b0d14;
+  background-color: #09111f;
   background-image: none;
   backdrop-filter: none;
   -webkit-backdrop-filter: none;
 }
 @media (prefers-reduced-transparency: reduce), (prefers-contrast: more) {
   .gallery-tour-introduction,
+  .gallery-tour-reading-column,
   .gallery-tour-playback,
   .gallery-tour-filmstrip,
   .gallery-tour-course,
@@ -1677,7 +1718,7 @@ html[data-world-effects="economy"]
   .gallery-tour-next-tour,
   .gallery-tour-action,
   .gallery-tour-exit {
-    background-color: #0b0d14;
+    background-color: #09111f;
     background-image: none;
     backdrop-filter: none;
     -webkit-backdrop-filter: none;
@@ -1686,6 +1727,7 @@ html[data-world-effects="economy"]
 }
 @media (forced-colors: active) {
   .gallery-tour-introduction,
+  .gallery-tour-reading-column,
   .gallery-tour-playback,
   .gallery-tour-filmstrip,
   .gallery-tour-course,

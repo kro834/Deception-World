@@ -204,11 +204,13 @@ html[data-family="dream"]
 
 html[data-family="dream"]
   body
-  main#top.dream-page.dream-image-cinema:not(#ring-b)
+  main#top.dream-page.dream-image-cinema:not(#ring-b):not(#ring-c)
   .dream-character-grid
   > article {
+  border: 0;
   border-color: transparent;
-  background: none;
+  border-radius: 0;
+  background: transparent;
   box-shadow: none;
 }
 
@@ -255,8 +257,13 @@ html[data-family="dream"]
   margin: 20px auto 32px;
   border-radius: 50%;
   object-fit: cover;
-  /* A fine gilt rim leaves the gap between portrait and name open. */
-  box-shadow: 0 0 0 1px #c8aa72, 0 12px 20px -15px #09060b;
+  /* A fine champagne-gilt rim leaves the gap between portrait and nameplate open. */
+  box-shadow:
+    0 0 0 1px rgb(240 207 134 / 0.88),
+    0 0 0 4px rgb(10 14 24 / 0.72),
+    0 0 0 5px rgb(240 207 134 / 0.3),
+    0 18px 34px -14px rgb(0 0 0 / 0.84),
+    0 0 28px -10px rgb(240 207 134 / 0.28);
 }
 
 html[data-family="dream"]
@@ -266,11 +273,17 @@ html[data-family="dream"]
   .dream-character-copy {
   box-sizing: border-box;
   align-items: center;
-  border: 0;
-  border-top: 1px solid #c4a46b;
-  border-radius: 0;
-  background: linear-gradient(180deg, #211621, #19111c);
-  box-shadow: none;
+  border: 1px solid rgb(240 207 134 / 0.34);
+  border-top: 1px solid rgb(252 232 184 / 0.76);
+  border-radius: 12px;
+  background:
+    linear-gradient(90deg, transparent 12%, rgb(255 248 226 / 0.72) 50%, transparent 88%)
+      top / 100% 1px no-repeat,
+    radial-gradient(92% 68% at 50% 0%, rgb(240 207 134 / 0.14), transparent 72%),
+    linear-gradient(180deg, #1b1224 0%, #100c19 64%, #0b0913 100%);
+  box-shadow:
+    inset 0 1px 0 rgb(255 248 228 / 0.24),
+    0 16px 32px -18px rgb(0 0 0 / 0.86);
   text-align: center;
 }
 
@@ -297,7 +310,16 @@ html[data-family="dream"]
   aspect-ratio: 1;
   margin-left: calc(min(1500px, 190%) / -2);
   border-radius: 50%;
-  background: conic-gradient(from -64deg, transparent, #806541 0.07turn, #e1c992 0.18turn, #806541 0.29turn, transparent 0.356turn);
+  background: conic-gradient(
+    from -64deg,
+    transparent,
+    rgb(164 128 74 / 0.78) 0.07turn,
+    #f0cf86 0.14turn,
+    #fff4d2 0.18turn,
+    #f0cf86 0.22turn,
+    rgb(164 128 74 / 0.78) 0.29turn,
+    transparent 0.356turn
+  );
   -webkit-mask: radial-gradient(
     farthest-side,
     transparent calc(100% - 1.5px),
@@ -377,7 +399,12 @@ html[data-family="dream"]
     .dream-character-grid
     button.ios26-glass:hover
     > img {
-    box-shadow: 0 0 0 2px #f3d99e, 0 12px 20px -15px #09060b;
+    box-shadow:
+      0 0 0 2px #f6dfa8,
+      0 0 0 5px rgb(10 14 24 / 0.76),
+      0 0 0 6px rgb(240 207 134 / 0.52),
+      0 22px 40px -14px rgb(0 0 0 / 0.88),
+      0 0 38px -8px rgb(240 207 134 / 0.48);
   }
 
   html[data-family="dream"]
@@ -386,9 +413,12 @@ html[data-family="dream"]
     .dream-character-grid
     button.ios26-glass:hover
     .dream-character-copy {
-    border-color: rgb(255 236 184 / 0.72);
-    border-top-color: #fff0c2;
-    box-shadow: none;
+    border-color: rgb(240 207 134 / 0.68);
+    border-top-color: #fff2cc;
+    box-shadow:
+      inset 0 1px 0 rgb(255 250 234 / 0.42),
+      0 18px 34px -16px rgb(0 0 0 / 0.9),
+      0 0 24px -10px rgb(240 207 134 / 0.32);
   }
 
   html[data-family="dream"]

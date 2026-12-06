@@ -1,31 +1,53 @@
-/* Astra Obsidian Monograph — Credential & Operator Enrollment Plate */
+/* Astronomical Obsidian × Champagne Gold — Credential & Operator Access Vault */
 
 html:has(.dw-account),
 body:has(.dw-account) {
-  background-color: #040508;
+  background-color: #050a13;
 }
 
 .dw-account {
-  --dw-acc-bg: #040508;
-  --dw-acc-plate: rgb(14 16 24 / 94%);
-  --dw-acc-well: #080a10;
-  --dw-acc-line: rgb(255 255 255 / 12%);
-  --dw-acc-line-strong: rgb(255 255 255 / 22%);
-  --dw-acc-ink: #f4f2ed;
-  --dw-acc-body: #c9cdd9;
-  --dw-acc-muted: #989eae;
-  --dw-acc-gold: #fff0b5;
+  --dw-acc-bg: #050a13;
+  --dw-acc-plate: #0d1727;
+  --dw-acc-plate-deep: #060c16;
+  --dw-acc-well: #060b14;
+  --dw-acc-line: rgb(164 226 243 / 18%);
+  --dw-acc-line-gold: rgb(240 207 134 / 32%);
+  --dw-acc-line-strong: rgb(240 207 134 / 52%);
+  --dw-acc-ink: #fbf7ee;
+  --dw-acc-body: #ced9e8;
+  --dw-acc-muted: #93a4bc;
+  --dw-acc-gold: #f0cf86;
+  --dw-acc-gold-hi: #f2dfb0;
+  --dw-acc-focus: #fff0b5;
+  --dw-acc-ice: #a4e2f3;
 
+  position: relative;
   display: grid;
   min-height: 100svh;
   align-items: center;
   justify-items: center;
-  padding: max(28px, env(safe-area-inset-top)) clamp(16px, 6vw, 48px)
-    max(48px, env(safe-area-inset-bottom));
+  padding:
+    max(28px, env(safe-area-inset-top))
+    max(clamp(16px, 6vw, 48px), env(safe-area-inset-right))
+    max(48px, env(safe-area-inset-bottom))
+    max(clamp(16px, 6vw, 48px), env(safe-area-inset-left));
   background:
-    radial-gradient(ellipse 68% 42% at 50% 12%, rgb(255 240 181 / 5.5%), transparent 68%),
-    radial-gradient(ellipse 56% 40% at 50% 0%, rgb(138 187 209 / 6.5%), transparent 62%),
-    var(--dw-acc-bg);
+    radial-gradient(
+      circle at 50% 18%,
+      transparent 0 218px,
+      rgb(164 226 243 / 8%) 219px 220px,
+      transparent 221px
+    ),
+    radial-gradient(
+      circle at 50% 18%,
+      transparent 0 340px,
+      rgb(240 207 134 / 6.5%) 341px 342px,
+      transparent 343px
+    ),
+    radial-gradient(ellipse 72% 44% at 50% 4%, rgb(164 226 243 / 14%), transparent 66%),
+    radial-gradient(ellipse 58% 40% at 50% 16%, rgb(240 207 134 / 11%), transparent 66%),
+    radial-gradient(ellipse 76% 48% at 50% 100%, rgb(17 34 58 / 58%), transparent 74%),
+    linear-gradient(180deg, #07101f 0%, #050a13 54%, #04070e 100%);
   color: var(--dw-acc-ink);
   box-sizing: border-box;
 }
@@ -38,31 +60,38 @@ body:has(.dw-account) {
 
 .dw-account-card {
   position: relative;
-  width: min(100%, 28.5rem);
-  padding: clamp(22px, 6vw, 38px);
-  border: 1px solid var(--dw-acc-line);
-  border-radius: 20px;
-  background: linear-gradient(180deg, rgb(18 21 30 / 94%) 0%, rgb(10 12 18 / 97%) 100%);
+  width: min(100%, 29.5rem);
+  padding: clamp(24px, 6vw, 40px);
+  border: 1px solid var(--dw-acc-line-gold);
+  border-radius: 22px;
+  background:
+    radial-gradient(ellipse 84% 42% at 50% 0%, rgb(240 207 134 / 12%), transparent 64%),
+    radial-gradient(ellipse 72% 38% at 88% 100%, rgb(164 226 243 / 10%), transparent 68%),
+    linear-gradient(168deg, rgb(17 29 47 / 95%) 0%, rgb(9 17 30 / 97%) 52%, rgb(6 12 22 / 99%) 100%);
   box-shadow:
-    0 28px 72px rgb(0 0 0 / 68%),
-    inset 0 1px 0 rgb(255 255 255 / 7%);
+    0 36px 88px rgb(0 0 0 / 78%),
+    0 0 0 1px rgb(3 7 14 / 92%),
+    0 0 56px -18px rgb(164 226 243 / 24%),
+    inset 0 1px 0 rgb(255 252 242 / 26%),
+    inset 0 -1px 0 rgb(240 207 134 / 18%);
   overflow: hidden;
 }
 
+/* Top prism optical beam */
 .dw-account-card::before {
   content: "";
   position: absolute;
   top: 0;
-  left: 10%;
-  right: 10%;
-  height: 1px;
+  left: 8%;
+  right: 8%;
+  height: 2px;
   background: linear-gradient(
     90deg,
-    rgb(255 255 255 / 0%) 0%,
-    rgb(255 240 181 / 24%) 28%,
-    rgb(255 255 255 / 48%) 50%,
-    rgb(255 240 181 / 24%) 72%,
-    rgb(255 255 255 / 0%) 100%
+    rgb(164 226 243 / 0%) 0%,
+    rgb(164 226 243 / 62%) 24%,
+    #fff8e6 50%,
+    rgb(240 207 134 / 78%) 76%,
+    rgb(240 207 134 / 0%) 100%
   );
   pointer-events: none;
 }
@@ -73,27 +102,36 @@ body:has(.dw-account) {
   align-items: center;
   justify-content: space-between;
   gap: 8px 14px;
-  padding-bottom: 12px;
-  border-bottom: 1px solid var(--dw-acc-line);
+  padding-bottom: 14px;
+  border-bottom: 1px solid rgb(240 207 134 / 18%);
 }
 
 .dw-account-kicker {
+  display: inline-flex;
+  align-items: center;
+  padding: 4px 11px;
+  border: 1px solid rgb(240 207 134 / 34%);
+  border-radius: 9999px;
+  background: linear-gradient(180deg, rgb(240 207 134 / 14%), rgb(17 29 47 / 72%));
+  box-shadow: inset 0 1px 0 rgb(255 252 240 / 16%);
   font-family: "JetBrains Mono", "SFMono-Regular", ui-monospace, Menlo, Consolas, monospace;
   font-size: 0.75rem;
+  font-weight: 500;
   line-height: 1.4;
   letter-spacing: 0.14em;
   text-transform: uppercase;
-  color: var(--dw-acc-muted);
+  color: var(--dw-acc-gold-hi);
   font-variant-numeric: tabular-nums;
 }
 
 .dw-account-card h1 {
-  margin: 18px 0 22px;
+  margin: 20px 0 24px;
   color: var(--dw-acc-ink);
   font-size: clamp(1.625rem, 5.4vw, 2.25rem);
-  font-weight: 500;
-  letter-spacing: -0.015em;
-  line-height: 1.22;
+  font-weight: 600;
+  letter-spacing: -0.014em;
+  line-height: 1.24;
+  text-shadow: 0 2px 18px rgb(240 207 134 / 16%);
 }
 
 .dw-account-back {
@@ -102,8 +140,9 @@ body:has(.dw-account) {
   align-items: center;
   gap: 8px;
   padding-inline: 2px;
-  color: var(--dw-acc-body);
+  color: var(--dw-acc-ice);
   font-size: 0.875rem;
+  font-weight: 500;
   text-decoration: none;
 }
 
@@ -120,11 +159,15 @@ body:has(.dw-account) {
   align-items: center;
   justify-content: space-between;
   gap: 12px;
-  padding: 10px 16px;
+  padding: 11px 18px;
   border: 1px solid var(--dw-acc-line);
-  border-radius: 12px;
-  background: linear-gradient(180deg, rgb(25 29 40 / 92%) 0%, rgb(16 19 28 / 96%) 100%);
-  box-shadow: inset 0 1px 0 rgb(255 255 255 / 7%);
+  border-radius: 9999px;
+  background:
+    linear-gradient(90deg, transparent 14%, rgb(164 226 243 / 36%) 50%, transparent 86%) 50% 0 / 76% 1px no-repeat,
+    linear-gradient(175deg, rgb(20 34 55 / 92%) 0%, rgb(9 17 30 / 96%) 100%);
+  box-shadow:
+    inset 0 1px 0 rgb(255 252 242 / 14%),
+    0 10px 24px -14px rgb(0 0 0 / 72%);
   color: var(--dw-acc-ink);
   font: inherit;
   font-size: 0.9375rem;
@@ -134,13 +177,23 @@ body:has(.dw-account) {
   cursor: pointer;
 }
 
+/* Champagne Gold flagship primary CTA */
 .dw-account-actions button.is-primary,
 .dw-account-action-link.is-primary {
-  border-color: rgb(255 240 181 / 34%);
-  background: linear-gradient(180deg, rgb(34 38 50 / 95%) 0%, rgb(20 24 34 / 98%) 100%);
+  min-height: 50px;
+  padding: 12px 20px;
+  border-color: #fff5d6;
+  background:
+    linear-gradient(180deg, rgb(255 255 255 / 46%) 0%, transparent 48%),
+    linear-gradient(135deg, #fff8e4 0%, #f2dfb0 36%, #e7be6a 76%, #cf9d42 100%);
   box-shadow:
-    inset 0 1px 0 rgb(255 240 181 / 20%),
-    0 8px 24px rgb(0 0 0 / 36%);
+    0 0 0 1px rgb(5 10 19 / 86%),
+    inset 0 1.5px 0 rgb(255 255 255 / 84%),
+    inset 0 -1.5px 0 rgb(124 80 18 / 42%),
+    0 14px 34px -8px rgb(240 207 134 / 42%),
+    0 6px 18px rgb(0 0 0 / 54%);
+  color: #0b111b;
+  font-weight: 700;
 }
 
 .dw-account-actions button:disabled {
@@ -150,54 +203,75 @@ body:has(.dw-account) {
 
 .dw-account :is(a, button, input):focus-visible,
 .dw-account [data-skip-native-target]:focus-visible {
-  outline: 2px solid #fff0b5;
+  outline: 2px solid var(--dw-acc-focus);
   outline-offset: 3px;
 }
 
 .dw-account-form label {
   display: grid;
-  gap: 6px;
-  color: var(--dw-acc-body);
+  gap: 7px;
+  color: #dce6f3;
   font-size: 0.875rem;
+  font-weight: 500;
+  letter-spacing: 0.015em;
   line-height: 1.5;
 }
 
 .dw-account-form input {
   width: 100%;
   min-width: 0;
-  min-height: 46px;
-  padding: 10px 13px;
-  border: 1px solid var(--dw-acc-line-strong);
-  border-radius: 10px;
-  background: var(--dw-acc-well);
-  box-shadow: inset 0 1px 2px rgb(0 0 0 / 45%);
+  min-height: 48px;
+  padding: 11px 15px;
+  border: 1px solid rgb(164 226 243 / 24%);
+  border-radius: 14px;
+  background: linear-gradient(180deg, rgb(6 12 22 / 94%) 0%, rgb(11 19 33 / 96%) 100%);
+  box-shadow:
+    inset 0 2px 6px rgb(0 0 0 / 52%),
+    inset 0 1px 0 rgb(255 255 255 / 6%);
   color: var(--dw-acc-ink);
   font: inherit;
   font-size: 1rem;
 }
 
+.dw-account-form input:focus,
+.dw-account-form input:focus-visible {
+  border-color: var(--dw-acc-gold);
+  background: linear-gradient(180deg, rgb(9 17 30 / 98%) 0%, rgb(14 25 42 / 98%) 100%);
+  box-shadow:
+    0 0 0 3px rgb(240 207 134 / 22%),
+    0 0 22px -4px rgb(240 207 134 / 38%),
+    inset 0 1px 3px rgb(0 0 0 / 48%);
+}
+
 .dw-account-form button[type="submit"] {
-  margin-top: 6px;
+  margin-top: 8px;
 }
 
 .dw-account-form .dw-account-mode {
   min-height: 44px;
   justify-content: center;
-  border-color: var(--dw-acc-line);
-  background: transparent;
+  border-color: rgb(240 207 134 / 24%);
+  background: rgb(6 12 22 / 54%);
   box-shadow: none;
-  color: var(--dw-acc-body);
+  color: var(--dw-acc-gold-hi);
   font-size: 0.875rem;
-  font-weight: 400;
+  font-weight: 500;
 }
 
 .dw-account-status,
 .dw-account-error {
   margin: 0;
-  color: var(--dw-acc-body);
   font-size: 0.875rem;
-  line-height: 1.68;
+  line-height: 1.7;
   overflow-wrap: anywhere;
+}
+
+.dw-account-status {
+  padding: 10px 14px;
+  border: 1px solid rgb(164 226 243 / 22%);
+  border-radius: 12px;
+  background: linear-gradient(165deg, rgb(14 27 46 / 74%), rgb(7 14 26 / 86%));
+  color: #d6e7f6;
 }
 
 .dw-account-status:empty {
@@ -205,36 +279,39 @@ body:has(.dw-account) {
 }
 
 .dw-account-card > .dw-account-status {
-  margin-top: 12px;
+  margin-top: 14px;
 }
 
 .dw-account-error {
   margin-bottom: 14px;
-  padding: 10px 13px;
-  border: 1px solid rgb(255 186 168 / 32%);
-  border-radius: 10px;
-  background: rgb(52 20 22 / 64%);
-  color: #ffd8cf;
+  padding: 11px 14px;
+  border: 1px solid rgb(255 156 148 / 42%);
+  border-radius: 12px;
+  background: linear-gradient(160deg, rgb(66 22 30 / 80%), rgb(36 12 18 / 92%));
+  box-shadow: inset 0 1px 0 rgb(255 214 208 / 16%);
+  color: #ffe2dc;
 }
 
 .dw-account-card > .dw-account-error:last-of-type {
-  margin-top: 12px;
+  margin-top: 14px;
   margin-bottom: 0;
 }
 
 .dw-account-destinations {
   display: grid;
   gap: 8px;
-  margin-top: 22px;
-  padding-top: 18px;
-  border-top: 1px solid var(--dw-acc-line);
+  margin-top: 24px;
+  padding-top: 20px;
+  border-top: 1px solid rgb(164 226 243 / 16%);
 }
 
 .dw-account-destinations .dw-account-action-link:not(.is-primary) {
   min-height: 44px;
-  padding: 8px 14px;
-  background: rgb(12 14 21 / 72%);
-  box-shadow: none;
+  padding: 9px 16px;
+  border-radius: 14px;
+  border-color: rgb(164 226 243 / 18%);
+  background: linear-gradient(175deg, rgb(13 23 38 / 80%), rgb(7 13 24 / 92%));
+  box-shadow: inset 0 1px 0 rgb(255 252 242 / 8%);
   color: var(--dw-acc-body);
   font-size: 0.875rem;
   font-weight: 400;
@@ -242,118 +319,173 @@ body:has(.dw-account) {
 
 @media (hover: hover) and (pointer: fine) {
   .dw-account-back:hover {
-    color: var(--dw-acc-ink);
+    color: var(--dw-acc-gold-hi);
     text-decoration: underline;
-    text-underline-offset: 0.22em;
+    text-underline-offset: 0.24em;
+  }
+
+  .dw-account-form input:hover:not(:disabled):not(:focus) {
+    border-color: rgb(240 207 134 / 42%);
   }
 
   .dw-account-actions button:hover:not(:disabled),
   .dw-account-action-link:hover {
     border-color: var(--dw-acc-line-strong);
-    background: linear-gradient(180deg, rgb(34 39 54 / 96%) 0%, rgb(21 25 36 / 98%) 100%);
-    color: var(--dw-acc-ink);
+    background:
+      linear-gradient(90deg, transparent 14%, rgb(240 207 134 / 54%) 50%, transparent 86%) 50% 0 / 78% 1px no-repeat,
+      linear-gradient(175deg, rgb(28 45 70 / 96%) 0%, rgb(13 23 38 / 98%) 100%);
+    color: #ffffff;
   }
 
   .dw-account-actions button.is-primary:hover:not(:disabled),
   .dw-account-action-link.is-primary:hover {
-    border-color: rgb(255 240 181 / 56%);
-    background: linear-gradient(180deg, rgb(44 49 64 / 98%) 0%, rgb(25 30 42 / 99%) 100%);
+    border-color: #ffffff;
+    background:
+      linear-gradient(180deg, rgb(255 255 255 / 58%) 0%, transparent 48%),
+      linear-gradient(135deg, #ffffff 0%, #f8e8c0 38%, #f0c976 78%, #dba748 100%);
+    box-shadow:
+      0 0 0 1px rgb(5 10 19 / 86%),
+      inset 0 1.5px 0 #ffffff,
+      0 18px 40px -8px rgb(240 207 134 / 54%),
+      0 8px 20px rgb(0 0 0 / 58%);
+    color: #070b12;
   }
 
   .dw-account-form .dw-account-mode:hover:not(:disabled) {
     border-color: var(--dw-acc-line-strong);
-    background: rgb(255 255 255 / 4%);
+    background: rgb(240 207 134 / 10%);
     color: var(--dw-acc-ink);
   }
 
   .dw-account-destinations .dw-account-action-link:not(.is-primary):hover {
-    border-color: var(--dw-acc-line-strong);
-    background: rgb(22 26 37 / 92%);
+    border-color: rgb(240 207 134 / 46%);
+    background: linear-gradient(175deg, rgb(22 36 58 / 94%), rgb(10 19 32 / 98%));
     color: var(--dw-acc-ink);
   }
 }
 
 @media (prefers-reduced-motion: no-preference) {
   html:not([data-world-effects="economy"]) .dw-account-back,
+  html:not([data-world-effects="economy"]) .dw-account-form input,
   html:not([data-world-effects="economy"]) .dw-account-actions button,
   html:not([data-world-effects="economy"]) .dw-account-action-link {
     transition:
       background-color 180ms cubic-bezier(0.22, 1, 0.36, 1),
       border-color 180ms cubic-bezier(0.22, 1, 0.36, 1),
-      color 180ms cubic-bezier(0.22, 1, 0.36, 1);
+      box-shadow 200ms cubic-bezier(0.22, 1, 0.36, 1),
+      color 180ms cubic-bezier(0.22, 1, 0.36, 1),
+      transform 180ms cubic-bezier(0.22, 1, 0.36, 1);
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) and (hover: hover) and (pointer: fine) {
+  html:not([data-world-effects="economy"]) .dw-account-actions button.is-primary:hover:not(:disabled),
+  html:not([data-world-effects="economy"]) .dw-account-action-link.is-primary:hover {
+    transform: translateY(-1.5px);
   }
 }
 
 html[data-world-effects="economy"] .dw-account {
-  background: #040508;
+  background: #050a13;
 }
 
 html[data-world-effects="economy"] .dw-account-card {
-  background: #0d1017;
-  border-color: #323746;
+  background: #0c1524;
+  border-color: #3d4f69;
   box-shadow: none;
 }
 
 html[data-world-effects="economy"] .dw-account-actions button,
 html[data-world-effects="economy"] .dw-account-action-link {
-  background: #171b26;
-  border-color: #3a4052;
+  background: #132034;
+  border-color: #465b78;
   box-shadow: none;
 }
 
 html[data-world-effects="economy"] .dw-account-actions button.is-primary,
 html[data-world-effects="economy"] .dw-account-action-link.is-primary {
-  background: #1f2433;
-  border-color: #8c8260;
+  background: #e9c474;
+  border-color: #f6e1ad;
+  color: #0b111b;
+  box-shadow: none;
 }
 
 html[data-world-effects="economy"]
   .dw-account-destinations
   .dw-account-action-link:not(.is-primary) {
-  background: #10131c;
+  background: #0f1929;
+  box-shadow: none;
+}
+
+html[data-world-effects="economy"] .dw-account-status {
+  background: #0e1a2c;
 }
 
 html[data-world-effects="economy"] .dw-account-error {
-  background: #2c1316;
+  background: #30141a;
+  box-shadow: none;
 }
 
 @media (prefers-reduced-transparency: reduce), (prefers-contrast: more) {
   .dw-account {
-    background: #040508;
+    background: #050a13;
   }
 
   .dw-account-card {
-    background: #0d1017;
-    border-color: #545b6e;
+    background: #0b1422;
+    border-color: #7c8da6;
+    box-shadow: none;
+  }
+
+  .dw-account-kicker {
+    background: #162234;
+    border-color: #d6be86;
+    color: #fff3d2;
     box-shadow: none;
   }
 
   .dw-account-actions button,
   .dw-account-action-link {
-    background: #171b26;
-    border-color: #5c6478;
+    background: #142236;
+    border-color: #7c92b0;
     box-shadow: none;
   }
 
   .dw-account-actions button.is-primary,
   .dw-account-action-link.is-primary {
-    background: #202636;
-    border-color: #d6c58e;
+    background: #f0cf86;
+    border-color: #fff5d6;
+    color: #070b12;
+    box-shadow: none;
   }
 
   .dw-account-destinations .dw-account-action-link:not(.is-primary) {
-    background: #111520;
-    border-color: #4b5264;
+    background: #0f1a2b;
+    border-color: #637794;
+    box-shadow: none;
   }
 
   .dw-account-form input {
-    background: #07090e;
-    border-color: #6b7388;
+    background: #060b14;
+    border-color: #8296b4;
+    box-shadow: none;
+  }
+
+  .dw-account-form input:focus,
+  .dw-account-form input:focus-visible {
+    border-color: #fff0b5;
+    box-shadow: none;
+  }
+
+  .dw-account-status {
+    background: #0e1a2c;
+    border-color: #79a7c2;
   }
 
   .dw-account-error {
-    background: #2e1316;
-    border-color: #d4897c;
+    background: #32141a;
+    border-color: #e69288;
+    box-shadow: none;
   }
 }
 
@@ -363,6 +495,8 @@ html[data-world-effects="economy"] .dw-account-error {
   }
 
   .dw-account-card,
+  .dw-account-kicker,
+  .dw-account-status,
   .dw-account-error {
     border: 1px solid CanvasText;
     background: Canvas;
@@ -391,5 +525,6 @@ html[data-world-effects="economy"] .dw-account-error {
     border: 1px solid ButtonText;
     background: Field;
     color: FieldText;
+    box-shadow: none;
   }
 }

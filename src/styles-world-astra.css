@@ -69,35 +69,66 @@ html[data-family="world"]:root
     0 0 46px -12px rgb(230 199 134 / 28%),
     0 34px 76px -22px rgb(0 0 0 / 88%);
 }
-/* A quiet, warm archival vellum plate is a deliberate break from the illuminated
-   stages. Existing reveal spans inherit the reading colour, including their final
-   opacity. The paragraphs and their order are unchanged. */
+/* Astronomical Obsidian x Champagne Gold monograph plate for 01 STORY.
+   Unifies the opening synopsis with the surrounding nocturnal glass stages
+   while keeping existing reveal spans, copy order and high-contrast ink. */
 html[data-family="world"]:root
   body
   main.site-shell.film-edition.mirage-edition
   > #story
   > .story-layout {
   position: relative;
+  --mr-ice: #a4e2f3;
+  --mr-gold: #f0cf86;
+  --mr-prism: linear-gradient(90deg, #f0cf86 0%, #a4e2f3 58%, transparent 100%);
+  --film-scan-ink: rgb(164 226 243 / 10%);
+  --film-scan-line: rgb(240 207 134 / 64%);
   grid-template-columns: minmax(0, 0.9fr) minmax(0, 1.1fr);
   gap: clamp(32px, 6vw, 100px);
   padding: clamp(28px, 5vw, 80px);
-  border: 1px solid rgb(206 180 126 / 56%);
-  border-top: 3px solid #e2c484;
-  border-radius: 0;
+  border: 1px solid rgb(240 207 134 / 36%);
+  border-top: 2px solid #f0cf86;
+  border-radius: 20px;
   background:
-    linear-gradient(#9b7838 0 0) 0 0 / 32px 2px no-repeat,
-    linear-gradient(#9b7838 0 0) 0 0 / 2px 32px no-repeat,
-    linear-gradient(#9b7838 0 0) 100% 100% / 32px 2px no-repeat,
-    linear-gradient(#9b7838 0 0) 100% 100% / 2px 32px no-repeat,
-    radial-gradient(ellipse 78% 50% at 14% 0%, rgb(255 254 248 / 88%), transparent 70%),
-    radial-gradient(ellipse 64% 56% at 92% 100%, rgb(217 188 128 / 26%), transparent 74%),
-    linear-gradient(154deg, #f3efe6 0%, #eae3d6 58%, #dfd7c6 100%);
-  color: #1c2422;
+    linear-gradient(90deg, #f2dfb0 0%, #f0cf86 38%, rgb(164 226 243 / 74%) 72%, transparent 100%)
+      0 0 / 74% 2px no-repeat,
+    linear-gradient(90deg, rgb(240 207 134 / 72%), transparent 28px) 16px 16px / 28px 1.5px
+      no-repeat,
+    linear-gradient(180deg, rgb(240 207 134 / 72%), transparent 28px) 16px 16px / 1.5px 28px
+      no-repeat,
+    linear-gradient(270deg, rgb(164 226 243 / 64%), transparent 28px) calc(100% - 16px)
+      calc(100% - 16px) / 28px 1.5px no-repeat,
+    linear-gradient(0deg, rgb(164 226 243 / 64%), transparent 28px) calc(100% - 16px)
+      calc(100% - 16px) / 1.5px 28px no-repeat,
+    radial-gradient(ellipse 72% 52% at 12% 0%, rgb(240 207 134 / 13%), transparent 68%),
+    radial-gradient(ellipse 66% 56% at 92% 100%, rgb(164 226 243 / 14%), transparent 72%),
+    linear-gradient(156deg, #101c2d 0%, #0a1322 52%, #060c16 100%);
+  color: #eef4fa;
   box-shadow:
-    inset 0 1px 0 rgb(255 255 255 / 86%),
-    inset 0 0 0 1px rgb(166 138 82 / 24%),
-    0 36px 76px -22px rgb(0 0 0 / 86%),
-    0 12px 30px -8px rgb(0 0 0 / 56%);
+    inset 0 1px 0 rgb(255 248 232 / 24%),
+    inset 0 0 0 1px rgb(164 226 243 / 12%),
+    0 24px 46px -18px rgb(0 4 12 / 88%),
+    0 6px 24px -10px rgb(164 226 243 / 14%);
+}
+html[data-family="world"]:root
+  body
+  main.site-shell.film-edition.mirage-edition
+  > #story
+  > .story-layout::after {
+  background: none;
+}
+html[data-family="world"]:root
+  body
+  main.site-shell.film-edition.mirage-edition
+  > #story
+  > .story-layout
+  > .story-heading::after {
+  background:
+    linear-gradient(#f0cf86 0 0) 0 0 / 8px 1px,
+    linear-gradient(rgb(164 226 243 / 64%) 0 0) 0 33% / 5px 1px,
+    linear-gradient(rgb(164 226 243 / 34%) 0 0) 0 66% / 5px 1px,
+    linear-gradient(180deg, rgb(240 207 134 / 72%), rgb(164 226 243 / 0%)) 0 0 / 1px 100%;
+  background-repeat: no-repeat;
 }
 html[data-family="world"]:root
   body
@@ -106,12 +137,15 @@ html[data-family="world"]:root
   > .story-layout
   > .story-heading
   h2 {
-  color: #162220;
+  color: #f4f7fb;
+  -webkit-text-fill-color: currentColor;
   font-family: "Yu Mincho", "Hiragino Mincho ProN", serif;
   font-size: clamp(32px, 3.5vw, 58px);
   line-height: 1.55;
   letter-spacing: 0.06em;
-  text-shadow: 0 1px 0 rgb(255 255 255 / 55%);
+  text-shadow:
+    0 2px 18px rgb(0 4 12 / 72%),
+    0 0 24px rgb(240 207 134 / 16%);
 }
 html[data-family="world"]:root
   body
@@ -122,7 +156,7 @@ html[data-family="world"]:root
   gap: 1.65em;
   padding-left: 0;
   border: 0;
-  color: #2b342e;
+  color: #d8e4f0;
 }
 html[data-family="world"]:root
   body
@@ -131,7 +165,7 @@ html[data-family="world"]:root
   > .story-layout
   > .story-copy
   > p {
-  color: #2b342e;
+  color: #d8e4f0;
   font-size: clamp(15px, 1.22vw, 17px);
   line-height: 2.15;
   letter-spacing: 0.035em;
@@ -143,13 +177,37 @@ html[data-family="world"]:root
   > .story-layout
   > .story-copy
   > .story-lead-sequel {
-  padding: 0 0 16px;
-  border: 0;
-  border-bottom: 1px solid rgb(155 128 74 / 42%);
-  border-radius: 0;
-  background: transparent;
-  color: #2b342e;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 14px;
+  padding: 12px 18px;
+  border: 1px solid rgb(240 207 134 / 30%);
+  border-left: 2px solid #f0cf86;
+  border-radius: 12px;
+  background: linear-gradient(
+    90deg,
+    rgb(240 207 134 / 12%) 0%,
+    rgb(164 226 243 / 6%) 54%,
+    rgb(10 19 34 / 72%) 100%
+  );
+  box-shadow:
+    inset 0 1px 0 rgb(255 248 232 / 14%),
+    0 10px 24px -14px rgb(0 4 12 / 74%);
+  color: #eef4fa;
   font-size: 13px;
+  line-height: 1.65;
+  letter-spacing: 0.06em;
+}
+html[data-family="world"]:root
+  body
+  main.site-shell.film-edition.mirage-edition
+  > #story
+  > .story-layout
+  > .story-copy
+  > .story-lead-sequel
+  > span {
+  border-color: rgb(240 207 134 / 32%);
 }
 html[data-family="world"]:root
   body
@@ -160,7 +218,9 @@ html[data-family="world"]:root
   > .story-lead-sequel
   > span
   + span {
-  color: #6b501f;
+  color: #f2dfb0;
+  font-weight: 700;
+  letter-spacing: 0.1em;
 }
 html[data-family="world"]:root
   body
@@ -607,6 +667,106 @@ html[data-family="world"]:root
     padding-inline: 18px;
   }
 }
+html[data-family="world"]:root
+  body
+  main.site-shell.film-edition.mirage-edition
+  > #story
+  > .story-layout
+  .story-heading
+  h2
+  em {
+  color: #f2dfb0;
+  -webkit-text-fill-color: currentColor;
+  background: none;
+  text-shadow:
+    0 0 22px rgb(240 207 134 / 36%),
+    0 2px 14px rgb(0 4 12 / 64%);
+}
+html[data-world-effects="economy"][data-family="world"]:root
+  body
+  main.site-shell.film-edition.mirage-edition
+  > #story
+  > .story-layout {
+  border-color: rgb(240 207 134 / 42%);
+  background: #0a1322;
+  box-shadow: none;
+}
+html[data-world-effects="economy"][data-family="world"]:root
+  body
+  main.site-shell.film-edition.mirage-edition
+  > #story
+  > .story-layout
+  > .story-copy
+  > .story-lead-sequel {
+  background: #101c2d;
+  box-shadow: none;
+}
+@media (prefers-contrast: more), (prefers-reduced-transparency: reduce) {
+  html[data-family="world"]:root
+    body
+    main.site-shell.film-edition.mirage-edition
+    > #story
+    > .story-layout {
+    border: 1px solid #f0cf86;
+    border-top: 2px solid #f2dfb0;
+    background: #060c16;
+    box-shadow: none;
+  }
+  html[data-family="world"]:root
+    body
+    main.site-shell.film-edition.mirage-edition
+    > #story
+    > .story-layout
+    > .story-heading
+    h2 {
+    color: #ffffff;
+    text-shadow: none;
+  }
+  html[data-family="world"]:root
+    body
+    main.site-shell.film-edition.mirage-edition
+    > #story
+    > .story-layout
+    .story-heading
+    h2
+    em {
+    color: #f5df9e;
+    text-shadow: none;
+  }
+  html[data-family="world"]:root
+    body
+    main.site-shell.film-edition.mirage-edition
+    > #story
+    > .story-layout
+    > .story-copy
+    > p {
+    color: #f4f7fb;
+  }
+  html[data-family="world"]:root
+    body
+    main.site-shell.film-edition.mirage-edition
+    > #story
+    > .story-layout
+    > .story-copy
+    > .story-lead-sequel {
+    border: 1px solid #f0cf86;
+    border-left: 3px solid #f2dfb0;
+    background: #0c1626;
+    box-shadow: none;
+    color: #ffffff;
+  }
+  html[data-family="world"]:root
+    body
+    main.site-shell.film-edition.mirage-edition
+    > #story
+    > .story-layout
+    > .story-copy
+    > .story-lead-sequel
+    > span
+    + span {
+    color: #f5df9e;
+  }
+}
 @media (forced-colors: active) {
   html[data-family="world"]:root
     body
@@ -635,23 +795,36 @@ html[data-family="world"]:root
     main.site-shell.film-edition.mirage-edition
     > #story
     > .story-layout
+    .story-heading
+    h2
+    em,
+  html[data-family="world"]:root
+    body
+    main.site-shell.film-edition.mirage-edition
+    > #story
+    > .story-layout
     > .story-copy
-    > p {
+    > p,
+  html[data-family="world"]:root
+    body
+    main.site-shell.film-edition.mirage-edition
+    > #story
+    > .story-layout
+    > .story-copy
+    > .story-lead-sequel,
+  html[data-family="world"]:root
+    body
+    main.site-shell.film-edition.mirage-edition
+    > #story
+    > .story-layout
+    > .story-copy
+    > .story-lead-sequel
+    > span
+    + span {
     background: Canvas;
     color: CanvasText;
+    border-color: CanvasText;
     box-shadow: none;
+    text-shadow: none;
   }
-}
-
-html[data-family="world"]:root
-  body
-  main.site-shell.film-edition.mirage-edition
-  > #story
-  > .story-layout
-  .story-heading
-  h2
-  em {
-  color: #70501b;
-  -webkit-text-fill-color: currentColor;
-  background: none;
 }

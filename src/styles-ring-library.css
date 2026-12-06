@@ -118,10 +118,24 @@ html[data-family="library"] body
 
 html[data-family="library"] body .library-hero:not(#ring-x#ring-x) {
   gap: clamp(20px, 5vw, 72px);
+  border-color: rgb(240 207 134 / 0.24) !important;
   background:
-    radial-gradient(ellipse at 76% 54%, rgb(86 122 153 / 20%), transparent 55%),
-    linear-gradient(135deg, #161f28, #0a121b 65%) !important;
-  box-shadow: 0 20px 45px -30px rgb(0 0 0 / 80%) !important;
+    linear-gradient(
+        90deg,
+        transparent 8%,
+        rgb(240 207 134 / 0.54) 34%,
+        rgb(255 248 228 / 0.66) 50%,
+        rgb(164 226 243 / 0.44) 76%,
+        transparent 92%
+      )
+      0 0 / 100% 1px no-repeat,
+    radial-gradient(ellipse 54% 68% at 78% 48%, rgb(164 226 243 / 0.12), transparent 62%),
+    radial-gradient(ellipse 56% 52% at 14% 0%, rgb(240 207 134 / 0.1), transparent 64%),
+    linear-gradient(156deg, #111e30 0%, #09121e 58%, #060c16 100%) !important;
+  box-shadow:
+    inset 0 1px 0 rgb(255 248 228 / 0.16),
+    inset 0 -1px 0 rgb(240 207 134 / 0.12),
+    0 24px 52px -26px rgb(2 6 16 / 0.88) !important;
 }
 
 /* Bespoke /search Astrolabe Workbench: celestial coordinate ring + dual nebula spotlights. */
@@ -334,25 +348,27 @@ html[data-family="library"] body
   box-shadow: none !important;
 }
 
-/* Stat count pills ("41件の資料", "210件"): prism-gold optical capsule. */
+/* Stat count pills ("41件の資料", "210件"): champagne-gold & ice obsidian capsule. */
 html[data-family="library"] body
   :is(.library-results-heading > p, .search-results-heading > p):not(#ring-x#ring-x) {
   padding-inline: 20px !important;
-  border: 1.5px solid transparent !important;
+  border: 1px solid rgb(240 207 134 / 0.52) !important;
   background:
-    radial-gradient(110% 140% at 18% 0%, rgb(255 252 240 / 0.22), transparent 54%) padding-box,
-    linear-gradient(140deg, #162a3e, #07101c) padding-box,
     linear-gradient(
-        135deg,
-        rgb(var(--ring-gold-rgb) / 0.92),
-        rgb(var(--ring-key-rgb) / 0.68) 56%,
-        rgb(var(--ring-pink-rgb) / 0.52)
+        90deg,
+        transparent 10%,
+        rgb(255 248 228 / 0.6) 46%,
+        rgb(164 226 243 / 0.44) 80%,
+        transparent 94%
       )
-      border-box !important;
+      0 0 / 100% 1px no-repeat,
+    radial-gradient(110% 140% at 18% 0%, rgb(240 207 134 / 0.16), transparent 58%),
+    linear-gradient(152deg, #132234 0%, #08121f 68%, #060c16 100%) !important;
   box-shadow:
-    inset 0 1px 0 rgb(255 252 240 / 0.38),
-    0 16px 34px -14px rgb(0 0 0 / 0.82),
-    0 0 26px -8px rgb(var(--ring-gold-rgb) / 0.34) !important;
+    inset 0 1px 0 rgb(255 252 240 / 0.28),
+    inset 0 -1px 0 rgb(164 226 243 / 0.16),
+    0 16px 34px -16px rgb(0 0 0 / 0.84),
+    0 0 22px -8px rgb(240 207 134 / 0.28) !important;
 }
 
 /* The fields: one recessed obsidian crystal trench each, with blazing focus aura. */
@@ -754,8 +770,8 @@ html[data-family="library"] body .search-ring {
   border-radius: 50%;
   background: radial-gradient(
     circle at 50% 50%,
-    rgb(var(--ring-key-rgb) / 0.2) 0%,
-    rgb(var(--ring-pink-rgb) / 0.09) 42%,
+    rgb(164 226 243 / 0.14) 0%,
+    rgb(240 207 134 / 0.08) 44%,
     transparent 68%
   );
 }
@@ -774,30 +790,30 @@ html[data-family="library"] body .search-ring-lens {
   display: grid;
   place-items: center;
   border-radius: 50%;
-  background: radial-gradient(circle at 35% 20%, #293847, #0d1721 75%);
-  box-shadow: inset 0 1px 0 rgb(255 255 255 / 13%), 0 15px 30px -15px rgb(0 0 0 / 80%);
+  background: radial-gradient(circle at 35% 22%, #1a2c40, #08111c 76%);
+  box-shadow: inset 0 1px 0 rgb(255 248 228 / 16%), 0 15px 30px -15px rgb(0 0 0 / 82%);
   pointer-events: none;
 }
 
 html[data-family="library"] body .search-ring-lens::before,
 html[data-family="library"] body .search-ring-lens::after {
   background: conic-gradient(
-    #a1b3bd,
+    #a4e2f3,
     var(--record-accent) calc(var(--ring-p) * 1turn),
     transparent 0
   );
 }
 
 html[data-family="library"] body .search-ring-lens::before {
-  background: rgb(var(--ring-key-rgb) / 0.28);
+  background: rgb(164 226 243 / 0.24);
 }
 
 html[data-family="library"] body .search-ring-lens::after {
   background: conic-gradient(
     from 0deg,
-    var(--ring-key) 0turn,
-    var(--ring-pink) calc(var(--ring-p) * 0.6turn),
-    var(--ring-gold) calc(var(--ring-p) * 1turn),
+    #a4e2f3 0turn,
+    #f2dfb0 calc(var(--ring-p) * 0.56turn),
+    #f0cf86 calc(var(--ring-p) * 1turn),
     transparent calc(var(--ring-p) * 1turn)
   );
 }
@@ -836,10 +852,12 @@ html[data-family="library"] body .search-ring button {
   height: 100%;
   padding: 6px;
   border-radius: 50%;
-  background: linear-gradient(150deg, #2d3943, #0c1520 74%);
-  box-shadow: inset 0 1px 0 rgb(255 255 255 / 10%);
-  color: #e6f7ff;
-  font-size: clamp(11px, 0.95vw, 13px);
+  background: linear-gradient(154deg, #162436 0%, #09121e 76%);
+  box-shadow:
+    inset 0 1px 0 rgb(255 248 228 / 12%),
+    0 8px 18px -12px rgb(2 6 16 / 78%);
+  color: #e4f2fb;
+  font-size: clamp(12px, 0.95vw, 13px);
   font-weight: 700;
   line-height: 1.2;
   text-align: center;
@@ -891,20 +909,26 @@ html[data-family="library"] body .search-ring button > span {
 }
 
 html[data-family="library"] body .search-ring button[aria-pressed="true"] {
-  background: linear-gradient(146deg, #4b4439, #292821 74%);
-  box-shadow: inset 0 1px 0 rgb(255 245 222 / 24%);
-  color: #fff6e4;
+  background:
+    radial-gradient(circle at 50% 18%, rgb(240 207 134 / 26%), transparent 62%),
+    radial-gradient(circle at 50% 90%, rgb(164 226 243 / 16%), transparent 56%),
+    linear-gradient(154deg, #17273b 0%, #0b1625 68%, #060d18 100%);
+  box-shadow:
+    inset 0 0 0 1.5px rgb(240 207 134 / 82%),
+    inset 0 1px 0 rgb(255 248 228 / 38%),
+    0 0 20px -6px rgb(240 207 134 / 38%);
+  color: #fff7e6;
 }
 
 html[data-family="library"] body .search-ring button[aria-pressed="true"]::before {
-  background: var(--record-accent);
+  background: linear-gradient(135deg, #f2dfb0 0%, #f0cf86 48%, #a4e2f3 100%);
 }
 
 html[data-family="library"] body .search-ring button[aria-pressed="true"] > span {
-  border-color: #f1d9ac;
-  background: #e7cda2;
-  box-shadow: none;
-  color: #171918;
+  border-color: rgb(240 207 134 / 80%);
+  background: linear-gradient(180deg, rgb(240 207 134 / 24%), #081220 90%);
+  box-shadow: inset 0 1px 0 rgb(255 248 228 / 30%);
+  color: #fff1cc;
 }
 
 /* Wide screens: the orbit stands beside the field, not under it. */
@@ -1241,21 +1265,22 @@ html[data-family="library"] body .search-ring.is-compact button > span {
    --------------------------------------------------------------- */
 
 @media (max-width: 740px) {
-  /* Stacked mobile hero: move the nebula spotlight directly behind the top portrait. */
+  /* Stacked mobile hero: shift the calm obsidian-gold halo behind the top portrait. */
   html[data-family="library"] body .library-hero:not(#ring-x#ring-x) {
+    border-color: rgb(240 207 134 / 0.28) !important;
     background:
-      radial-gradient(78% 26% at 50% 0%, rgb(232 252 255 / 0.2), transparent 68%) padding-box,
-      radial-gradient(
-          circle at 50% 26%,
-          rgb(82 204 255 / 0.34) 0%,
-          rgb(58 118 228 / 0.2) 34%,
-          transparent 66%
+      linear-gradient(
+          90deg,
+          transparent 10%,
+          rgb(240 207 134 / 0.6) 38%,
+          rgb(255 248 228 / 0.72) 50%,
+          rgb(164 226 243 / 0.46) 74%,
+          transparent 90%
         )
-        padding-box,
-      radial-gradient(ellipse 80% 50% at 50% 94%, rgb(246 206 130 / 0.18), transparent 66%)
-        padding-box,
-      linear-gradient(165deg, #0b1d2e 0%, #050b16 54%, #091828 100%) padding-box,
-      var(--ring-prism) border-box !important;
+        0 0 / 100% 1px no-repeat,
+      radial-gradient(circle at 50% 24%, rgb(164 226 243 / 0.14), transparent 58%),
+      radial-gradient(ellipse 76% 42% at 50% 92%, rgb(240 207 134 / 0.12), transparent 64%),
+      linear-gradient(166deg, #111e30 0%, #08101c 56%, #060c16 100%) !important;
   }
 }
 
@@ -1561,16 +1586,52 @@ html[data-family="library"] body .library-card .library-card-actions > :is(a, bu
   box-shadow: none !important;
 }
 
+/* Primary action ("資料を開く") leads with warm champagne-ice obsidian luminance;
+   secondary bookmark button ("しおり") stays quieter until saved. */
+html[data-family="library"] body .library-card .library-card-actions > a:not(#ring-x#ring-x) {
+  background:
+    linear-gradient(135deg, rgb(240 207 134 / 17%) 0%, rgb(164 226 243 / 15%) 100%) !important;
+  box-shadow: inset 0 1px 0 rgb(255 248 228 / 22%) !important;
+  color: #f7fcff !important;
+  font-weight: 700;
+}
+
+html[data-family="library"] body
+  .library-card
+  .library-card-actions
+  > button:not([aria-pressed="true"]):not(#ring-x#ring-x) {
+  background: rgb(164 226 243 / 6%) !important;
+  color: #c8dbe8 !important;
+}
+
 html[data-family="library"] body
   .library-card
   .library-card-actions
   > button[aria-pressed="true"]:not(#ring-x#ring-x) {
-  background: rgb(var(--ring-gold-rgb, 240 207 134) / 16%) !important;
+  background:
+    linear-gradient(135deg, rgb(240 207 134 / 24%) 0%, rgb(240 207 134 / 12%) 100%) !important;
+  box-shadow: inset 0 1px 0 rgb(255 248 228 / 28%) !important;
+  color: #ffefc4 !important;
 }
 
 @media (hover: hover) and (pointer: fine) {
   html[data-family="library"] body .library-card .library-card-actions > :is(a, button):not(#ring-x#ring-x):hover {
     background: rgb(var(--ring-key-rgb, 122 232 255) / 14%) !important;
+  }
+
+  html[data-family="library"] body .library-card .library-card-actions > a:not(#ring-x#ring-x):hover {
+    background:
+      linear-gradient(135deg, rgb(240 207 134 / 26%) 0%, rgb(164 226 243 / 22%) 100%) !important;
+    box-shadow: inset 0 1px 0 rgb(255 248 228 / 34%) !important;
+    color: #ffffff !important;
+  }
+
+  html[data-family="library"] body
+    .library-card
+    .library-card-actions
+    > button[aria-pressed="true"]:not(#ring-x#ring-x):hover {
+    background:
+      linear-gradient(135deg, rgb(240 207 134 / 32%) 0%, rgb(240 207 134 / 18%) 100%) !important;
   }
 }
 
@@ -1604,7 +1665,7 @@ html[data-family="library"]
   aspect-ratio: 1;
   padding: 2px;
   border-radius: 50%;
-  background: var(--ring-prism, linear-gradient(135deg, #7ae8ff, #ff5fc8 50%, #f0cf86));
+  background: linear-gradient(135deg, #a4e2f3, #f2dfb0 52%, #f0cf86);
   translate: -50% 0;
   opacity: 0.82;
   -webkit-mask:
@@ -1772,27 +1833,92 @@ html[data-family="library"] {
 
   html[data-family="library"] body
     :is(.library-card, .search-result-card, .inquiry-choice):not(#ring-x#ring-x) {
-    border: 1px solid rgb(214 228 242 / 0.15) !important;
-    background: var(--record-surface) !important;
+    border: 1px solid rgb(206 226 242 / 0.18) !important;
+    background:
+      linear-gradient(
+          90deg,
+          transparent 10%,
+          rgb(240 207 134 / 0.4) 34%,
+          rgb(255 248 228 / 0.5) 52%,
+          rgb(164 226 243 / 0.36) 78%,
+          transparent 94%
+        )
+        0 0 / 100% 1px no-repeat,
+      radial-gradient(96% 80% at 88% 0%, rgb(164 226 243 / 0.08), transparent 62%),
+      radial-gradient(84% 66% at 14% 100%, rgb(240 207 134 / 0.065), transparent 64%),
+      linear-gradient(164deg, #111e30 0%, #09111d 64%, #060c16 100%) !important;
     box-shadow:
-      inset 0 1px 0 rgb(255 255 255 / 0.1),
-      0 12px 28px -16px rgb(2 6 18 / 0.8) !important;
+      inset 0 1px 0 rgb(255 248 228 / 0.14),
+      inset 0 -1px 0 rgb(240 207 134 / 0.1),
+      0 14px 32px -18px rgb(2 6 18 / 0.84) !important;
   }
 
   html[data-family="library"] body
     :is(
       .library-card[data-record-saved="true"],
       .inquiry-choice[aria-pressed="true"],
-      .search-result-card[aria-selected="true"]
+      .search-result-card[aria-selected="true"],
+      .search-result-card[data-active="true"]
     ):not(#ring-x#ring-x) {
-    border-color: rgb(240 207 134 / 0.6) !important;
+    border-color: rgb(240 207 134 / 0.68) !important;
     background:
-      radial-gradient(96% 80% at 50% 0%, rgb(240 207 134 / 0.11), transparent 64%),
-      linear-gradient(164deg, #1b1d24 0%, #0d141f 70%, #070b13 100%) !important;
+      linear-gradient(
+          90deg,
+          transparent 8%,
+          rgb(240 207 134 / 0.72) 32%,
+          rgb(255 248 228 / 0.82) 52%,
+          rgb(164 226 243 / 0.54) 78%,
+          transparent 94%
+        )
+        0 0 / 100% 1.5px no-repeat,
+      radial-gradient(96% 80% at 16% 0%, rgb(240 207 134 / 0.15), transparent 64%),
+      radial-gradient(82% 68% at 90% 100%, rgb(164 226 243 / 0.11), transparent 64%),
+      linear-gradient(164deg, #162436 0%, #0b1523 68%, #070e18 100%) !important;
     box-shadow:
-      inset 0 1px 0 rgb(255 248 228 / 0.24),
-      0 0 0 1px rgb(240 207 134 / 0.18),
-      0 16px 34px -16px rgb(2 6 18 / 0.86) !important;
+      inset 0 1px 0 rgb(255 248 228 / 0.28),
+      0 0 0 1px rgb(240 207 134 / 0.22),
+      0 18px 36px -16px rgb(2 6 18 / 0.88),
+      0 0 24px -8px rgb(240 207 134 / 0.28) !important;
+  }
+
+  html[data-family="library"] body .inquiry-start-note:not(#ring-x#ring-x) {
+    border: 1px solid rgb(206 226 242 / 0.22) !important;
+    border-radius: 18px !important;
+    background:
+      linear-gradient(
+          90deg,
+          transparent 6%,
+          rgb(240 207 134 / 0.74) 28%,
+          rgb(255 248 228 / 0.86) 50%,
+          rgb(164 226 243 / 0.54) 76%,
+          transparent 94%
+        )
+        0 0 / 100% 1.5px no-repeat,
+      radial-gradient(ellipse 68% 92% at 14% 0%, rgb(240 207 134 / 0.13), transparent 68%),
+      linear-gradient(164deg, #111e30 0%, #09121e 64%, #060c16 100%) !important;
+    box-shadow:
+      inset 0 1px 0 rgb(255 248 228 / 0.18),
+      0 16px 36px -20px rgb(2 6 16 / 0.84) !important;
+    color: #dbe8f2 !important;
+    font-size: 14px;
+  }
+
+  html[data-family="library"] body .library-data-controls:not(#ring-x#ring-x) {
+    border: 1px solid rgb(198 222 240 / 0.2) !important;
+    border-radius: 20px !important;
+    background:
+      linear-gradient(
+          90deg,
+          transparent 8%,
+          rgb(240 207 134 / 0.46) 30%,
+          rgb(164 226 243 / 0.42) 70%,
+          transparent 92%
+        )
+        0 0 / 100% 1px no-repeat,
+      linear-gradient(180deg, rgb(4 9 17 / 0.88) 0%, rgb(10 19 31 / 0.92) 100%) !important;
+    box-shadow:
+      inset 0 2px 10px rgb(0 0 0 / 0.62),
+      inset 0 1px 0 rgb(255 248 228 / 0.12) !important;
   }
 
   html[data-family="library"] body .search-ring:not(.is-compact) {
@@ -2019,8 +2145,10 @@ html[data-family="library"] body .search-ring.is-compact button:focus-visible {
       .library-history,
       .library-searches,
       .library-browse-controls,
+      .library-data-controls,
       .library-card,
       .inquiry-choice,
+      .inquiry-start-note,
       .search-workbench,
       .search-result-card,
       .search-library-door
@@ -2048,7 +2176,9 @@ html[data-family="library"] body .search-ring.is-compact button:focus-visible {
       .library-shelf,
       .library-continue,
       .library-card,
+      .library-data-controls,
       .inquiry-choice,
+      .inquiry-start-note,
       .search-workbench,
       .search-ring,
       .search-result-card

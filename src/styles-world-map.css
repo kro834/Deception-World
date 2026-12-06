@@ -199,66 +199,55 @@
   flex-wrap: wrap;
   display: flex;
   justify-content: space-between;
-  gap: 14px 24px;
+  gap: 10px 14px;
   align-items: center;
-  padding: 16px 20px;
-  margin-bottom: 16px;
-  border: 1px solid rgb(122 232 255 / 54%);
-  border-radius: 28px;
+  padding: 13px 16px;
+  margin-bottom: 14px;
+  border: 1px solid rgb(198 222 240 / 22%);
+  border-radius: 26px;
   background:
     linear-gradient(
         90deg,
-        transparent 3%,
-        var(--wm-accent) 20%,
-        #ffffff 48%,
-        #c2abff 70%,
-        var(--wm-gold) 86%,
-        transparent 97%
+        transparent 6%,
+        rgb(240 207 134 / 64%) 26%,
+        rgb(255 248 228 / 74%) 50%,
+        rgb(164 226 243 / 54%) 76%,
+        transparent 94%
       )
-      0 0 / 100% 2px no-repeat,
-    linear-gradient(
-        90deg,
-        transparent 14%,
-        rgb(215 186 136 / 54%) 50%,
-        transparent 86%
-      )
-      0 100% / 100% 1px no-repeat,
-    radial-gradient(ellipse 62% 82% at 10% 0%, rgb(122 232 255 / 26%), transparent 68%),
-    radial-gradient(ellipse 52% 72% at 92% 100%, rgb(198 178 255 / 20%), transparent 68%),
-    linear-gradient(168deg, rgb(13 27 44 / 97%), rgb(4 10 19 / 99%));
+      0 0 / 100% 1.5px no-repeat,
+    radial-gradient(ellipse 56% 78% at 12% 0%, rgb(240 207 134 / 10%), transparent 66%),
+    radial-gradient(ellipse 50% 72% at 90% 100%, rgb(164 226 243 / 9%), transparent 68%),
+    linear-gradient(166deg, #101c2d 0%, #08111e 62%, #050a13 100%);
   box-shadow:
-    inset 0 1.5px 0 rgb(248 254 255 / 38%),
-    inset 0 -1.5px 0 rgb(0 0 0 / 86%),
-    inset 0 0 0 1px rgb(122 232 255 / 16%),
-    0 26px 56px -14px rgb(0 0 0 / 88%),
-    0 0 42px -14px rgb(122 232 255 / 42%);
+    inset 0 1px 0 rgb(255 248 228 / 18%),
+    inset 0 -1px 0 rgb(240 207 134 / 12%),
+    0 20px 44px -20px rgb(2 6 16 / 90%);
 }
 
 .wm-search-shell {
   display: flex;
   align-items: center;
   gap: 6px;
-  width: min(370px, 100%);
-  padding: 0 5px 0 15px;
-  border: 1px solid rgb(154 204 228 / 44%);
-  border-radius: 26px;
+  width: min(350px, 100%);
+  padding: 0 4px 0 14px;
+  border: 1px solid rgb(186 218 238 / 28%);
+  border-radius: 24px;
   background:
-    linear-gradient(90deg, transparent 12%, rgb(122 232 255 / 42%) 50%, transparent 88%) 0 0 / 100%
+    linear-gradient(90deg, transparent 14%, rgb(240 207 134 / 32%) 50%, transparent 86%) 0 0 / 100%
       1px no-repeat,
-    linear-gradient(180deg, rgb(0 0 0 / 44%), transparent 48%),
-    rgb(4 11 20 / 94%);
+    linear-gradient(180deg, rgb(0 0 0 / 48%), transparent 52%),
+    rgb(4 10 18 / 94%);
   box-shadow:
-    inset 0 2px 6px rgb(0 0 0 / 64%),
-    inset 0 1px 0 rgb(238 250 255 / 14%),
-    0 6px 18px -8px rgb(0 0 0 / 68%);
+    inset 0 2px 7px rgb(0 0 0 / 64%),
+    inset 0 1px 0 rgb(244 252 255 / 10%);
 }
 
 .wm-search-shell:focus-within {
-  border-color: var(--wm-accent);
+  border-color: rgb(240 207 134 / 78%);
   box-shadow:
-    inset 0 0 0 1px rgb(122 232 255 / 38%),
-    0 0 0 3px rgb(122 232 255 / 22%),
-    0 0 26px -4px rgb(122 232 255 / 44%);
+    inset 0 0 0 1px rgb(240 207 134 / 28%),
+    0 0 0 3px rgb(164 226 243 / 22%),
+    0 0 22px -6px rgb(240 207 134 / 36%);
 }
 
 .wm-search {
@@ -326,17 +315,21 @@
 .wm-filters button {
   display: inline-flex;
   align-items: center;
-  gap: 8px;
+  gap: 7px;
   min-width: 44px;
-  min-height: 48px;
-  background: linear-gradient(145deg, #212d39, #101923 75%);
-  border: 1px solid rgb(197 212 225 / 27%);
+  min-height: 44px;
+  background:
+    linear-gradient(180deg, rgb(255 255 255 / 6%) 0%, transparent 48%),
+    linear-gradient(156deg, #132132 0%, #09121e 86%);
+  border: 1px solid rgb(198 222 240 / 22%);
   border-radius: 999px;
-  padding: 8px 15px;
+  padding: 6px 13px;
   font-size: 12px;
-  font-weight: 500;
+  font-weight: 600;
   color: #d6e6f0;
-  box-shadow: inset 0 1px 0 rgb(244 252 255 / 8%);
+  box-shadow:
+    inset 0 1px 0 rgb(244 252 255 / 12%),
+    0 6px 14px -10px rgb(0 0 0 / 74%);
 }
 
 .wm-filters button[data-kind]::before {
@@ -389,60 +382,89 @@
 }
 
 .wm-filters button[aria-pressed="true"] {
-  background: linear-gradient(145deg, #39372e, #211f1b 78%);
-  border-color: #d9bd8c;
-  color: #fff6e6;
-  font-weight: 600;
-  box-shadow: inset 0 1px 0 rgb(255 242 224 / 18%);
+  background:
+    linear-gradient(
+        90deg,
+        transparent 10%,
+        rgb(255 248 228 / 68%) 48%,
+        rgb(164 226 243 / 46%) 82%,
+        transparent 94%
+      )
+      0 0 / 100% 1px no-repeat,
+    radial-gradient(110% 130% at 18% 0%, rgb(240 207 134 / 26%), transparent 62%),
+    linear-gradient(156deg, #1a293c 0%, #0d1726 68%, #07101c 100%);
+  border-color: rgb(240 207 134 / 86%);
+  color: #fff8e6;
+  font-weight: 700;
+  box-shadow:
+    inset 0 1px 0 rgb(255 248 228 / 36%),
+    inset 0 -1px 0 rgb(164 226 243 / 18%),
+    0 0 0 1px rgb(240 207 134 / 22%),
+    0 10px 22px -12px rgb(0 0 0 / 86%),
+    0 0 20px -6px rgb(240 207 134 / 36%);
 }
 
 .wm-filters button[aria-pressed="true"] .wm-filter-count {
-  border-color: rgb(229 206 165 / 50%);
-  background: #e7d0a5;
-  color: #1b1b17;
+  border-color: rgb(240 207 134 / 76%);
+  background: linear-gradient(180deg, rgb(240 207 134 / 26%), rgb(8 17 28 / 94%));
+  color: #fff2cc;
 }
 
 .wm-filters button[aria-pressed="true"]::before {
-  box-shadow: none;
+  box-shadow: 0 0 10px currentColor;
 }
 
 .wm-workspace {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(270px, 29%);
+  grid-template-columns: minmax(0, 1fr) minmax(290px, 31%);
   min-width: 0;
-  border: 1px solid rgb(122 232 255 / 52%);
-  border-top: 2px solid var(--wm-gold);
-  border-radius: 28px;
+  border: 1px solid rgb(198 222 240 / 24%);
+  border-top: 2px solid rgb(240 207 134 / 76%);
+  border-radius: 26px;
   overflow: hidden;
-  background: #040a12;
+  background: #040912;
   box-shadow:
-    inset 0 1.5px 0 rgb(255 250 236 / 42%),
-    0 38px 84px -12px rgb(0 0 0 / 90%),
-    0 0 64px -18px rgb(122 232 255 / 44%);
+    inset 0 1px 0 rgb(255 248 228 / 26%),
+    0 32px 72px -22px rgb(0 0 0 / 92%);
 }
 
 .wm-display-mode {
   display: inline-flex;
-  align-self: flex-start;
+  align-self: center;
   gap: 4px;
-  padding: 3px;
-  border: 1px solid var(--wm-seam);
+  padding: 4px;
+  border: 1px solid rgb(198 222 240 / 24%);
   border-radius: 999px;
+  background:
+    linear-gradient(180deg, rgb(3 8 15 / 92%), rgb(8 16 27 / 90%));
+  box-shadow:
+    inset 0 2px 8px rgb(0 0 0 / 56%),
+    inset 0 1px 0 rgb(255 255 255 / 8%);
 }
 
 .wm-display-mode button {
   min-block-size: 44px;
-  padding-inline: 14px;
+  padding-inline: 15px;
   border: 1px solid transparent;
   border-radius: inherit;
   background: transparent;
-  color: inherit;
+  color: #bed3e2;
   font-size: 0.8125rem;
+  font-weight: 600;
 }
 
 .wm-display-mode button[aria-pressed="true"] {
-  border-color: var(--wm-accent);
-  background: rgb(122 232 255 / 13%);
+  border-color: rgb(240 207 134 / 78%);
+  background:
+    linear-gradient(180deg, rgb(255 248 228 / 14%) 0%, transparent 50%),
+    radial-gradient(100% 120% at 50% 0%, rgb(164 226 243 / 22%), transparent 68%),
+    linear-gradient(158deg, #1b2e43 0%, #0c1929 86%);
+  box-shadow:
+    inset 0 1px 0 rgb(255 248 228 / 36%),
+    0 6px 16px -8px rgb(0 0 0 / 82%),
+    0 0 16px -6px rgb(164 226 243 / 36%);
+  color: #fff8e6;
+  font-weight: 700;
 }
 
 .wm-workspace[data-view="list"] {
@@ -451,13 +473,14 @@
 
 .wm-workspace[data-view="list"] > .wm-index {
   min-inline-size: 0;
-  max-block-size: min(660px, 72svh);
+  max-block-size: min(920px, 84svh);
   margin: 0;
+  padding: clamp(16px, 2vw, 24px);
   border: 0;
   border-radius: 0;
   box-shadow: none;
   overflow: auto;
-  scroll-padding-block: 10px;
+  scroll-padding-block: 12px;
 }
 
 .wm-workspace[data-view="list"] > .wm-detail {
@@ -472,7 +495,8 @@
 
 @media (max-width: 650px) {
   .wm-workspace[data-view="list"] > .wm-index {
-    max-block-size: clamp(200px, 46svh, 420px);
+    max-block-size: clamp(320px, 64svh, 580px);
+    padding: 14px 12px;
   }
 
   .wm-workspace[data-view="list"] > .wm-detail {
@@ -500,6 +524,7 @@
   }
 }
 
+.wm-stage,
 .wm-canvas {
   position: relative;
   display: grid;
@@ -507,48 +532,60 @@
   min-width: 0;
   overflow: hidden;
   background:
-    radial-gradient(circle at 50% 48%, rgb(122 232 255 / 28%) 0%, rgb(46 138 194 / 20%) 26%, rgb(14 38 66 / 26%) 54%, #030710 84%),
-    radial-gradient(ellipse 54% 46% at 16% 18%, rgb(164 140 255 / 24%), transparent 68%),
-    radial-gradient(ellipse 50% 44% at 84% 80%, rgb(242 206 142 / 18%), transparent 68%),
-    #02060d;
+    radial-gradient(circle at 50% 48%, rgb(164 226 243 / 14%) 0%, rgb(24 58 92 / 18%) 30%, rgb(9 20 36 / 36%) 58%, #030710 86%),
+    radial-gradient(ellipse 52% 42% at 14% 16%, rgb(240 207 134 / 9%), transparent 68%),
+    radial-gradient(ellipse 48% 42% at 86% 84%, rgb(164 226 243 / 9%), transparent 68%),
+    linear-gradient(170deg, #060d18 0%, #030710 56%, #02050b 100%);
 }
 
+/* Midnight celestial mat: whisper orbital arcs + precision optical corner reticles */
+.wm-stage::before,
 .wm-canvas::before {
   content: "";
   position: absolute;
   inset: 0;
   pointer-events: none;
   background:
+    linear-gradient(rgb(240 207 134 / 58%) 0 0) 14px 14px / 18px 1px no-repeat,
+    linear-gradient(rgb(240 207 134 / 58%) 0 0) 14px 14px / 1px 18px no-repeat,
+    linear-gradient(rgb(164 226 243 / 52%) 0 0) calc(100% - 14px) 14px / 18px 1px no-repeat,
+    linear-gradient(rgb(164 226 243 / 52%) 0 0) calc(100% - 14px) 14px / 1px 18px no-repeat,
+    linear-gradient(rgb(164 226 243 / 46%) 0 0) 14px calc(100% - 76px) / 18px 1px no-repeat,
+    linear-gradient(rgb(164 226 243 / 46%) 0 0) 14px calc(100% - 76px) / 1px 18px no-repeat,
+    linear-gradient(rgb(240 207 134 / 52%) 0 0) calc(100% - 14px) calc(100% - 76px) / 18px 1px no-repeat,
+    linear-gradient(rgb(240 207 134 / 52%) 0 0) calc(100% - 14px) calc(100% - 76px) / 1px 18px no-repeat,
     radial-gradient(
-      circle at 50% 48%,
-      transparent 16%,
-      rgb(215 186 136 / 10%) 19%,
-      transparent 22%,
-      transparent 28%,
-      rgb(122 232 255 / 14%) 33%,
-      transparent 38%,
-      transparent 52%,
-      rgb(164 140 255 / 11%) 58%,
-      transparent 65%
+      circle at 50% 46%,
+      transparent 17%,
+      rgb(240 207 134 / 7%) 19%,
+      transparent 21%,
+      transparent 31%,
+      rgb(164 226 243 / 9%) 34%,
+      transparent 37%,
+      transparent 54%,
+      rgb(240 207 134 / 6%) 57%,
+      transparent 60%
     );
 }
 
+.wm-stage::after,
 .wm-canvas::after {
   content: "";
   position: absolute;
   inset: 0;
   pointer-events: none;
   background: radial-gradient(
-    ellipse 76% 72% at 50% 50%,
-    transparent 52%,
-    rgb(3 7 14 / 84%) 100%
+    ellipse 78% 74% at 50% 48%,
+    transparent 54%,
+    rgb(2 5 11 / 82%) 100%
   );
+  box-shadow: inset 0 0 0 1px rgb(164 226 243 / 8%);
 }
 
 .wm-canvas svg {
   display: block;
   width: 100%;
-  height: clamp(425px, 53svh, 610px);
+  height: clamp(440px, 56svh, 640px);
   touch-action: none;
   cursor: grab;
 }
@@ -632,12 +669,19 @@
   justify-content: space-between;
   gap: 10px;
   min-width: 0;
-  padding: 8px 12px;
-  border-top: 1px solid var(--wm-seam);
+  padding: 10px 14px;
+  border-top: 1px solid rgb(198 222 240 / 18%);
   background:
-    linear-gradient(180deg, rgb(238 250 255 / 5%), transparent 56%),
-    #0d1820;
-  box-shadow: inset 0 1px 0 rgb(238 250 255 / 12%);
+    linear-gradient(
+        90deg,
+        transparent 8%,
+        rgb(240 207 134 / 42%) 34%,
+        rgb(164 226 243 / 36%) 70%,
+        transparent 92%
+      )
+      0 0 / 100% 1px no-repeat,
+    linear-gradient(180deg, #0b1523 0%, #060c16 100%);
+  box-shadow: inset 0 1px 0 rgb(255 248 228 / 10%);
 }
 
 .wm-legend {
@@ -693,52 +737,52 @@
 
 .wm-sighting-axis {
   fill: none;
-  stroke: rgb(122 232 255 / 12%);
+  stroke: rgb(164 226 243 / 15%);
   stroke-width: 1;
   stroke-dasharray: 4 6;
 }
 
 .wm-rangefinder-ring {
   fill: none;
-  stroke: rgb(122 232 255 / 32%);
+  stroke: rgb(240 207 134 / 36%);
   stroke-width: 1.1;
   stroke-dasharray: 6 4 1.5 4;
 }
 
 .wm-orbit {
   fill: none;
-  stroke: rgb(122 232 255 / 28%);
+  stroke: rgb(164 226 243 / 24%);
   stroke-width: 1.05;
   stroke-dasharray: 3 8;
 }
 
 .wm-orbit.is-outer-track {
-  stroke: rgb(198 178 255 / 26%);
+  stroke: rgb(240 207 134 / 22%);
   stroke-dasharray: 7 7;
 }
 
 /* Connection edges: glowing dual-layer strokes + constellation cross-links */
 .wm-line {
-  stroke: rgb(146 184 204 / 34%);
-  stroke-width: 1;
+  stroke: rgb(168 206 226 / 40%);
+  stroke-width: 1.1;
 }
 
 .wm-line.is-secondary-edge {
-  stroke: rgb(122 232 255 / 18%);
+  stroke: rgb(164 226 243 / 20%);
   stroke-width: 0.9;
   stroke-dasharray: 2 5;
 }
 
 .wm-line-glow {
   stroke: currentColor;
-  stroke-width: 6.5;
+  stroke-width: 6;
   stroke-linecap: round;
-  opacity: 0.34;
+  opacity: 0.3;
   color: var(--wm-kind-person);
 }
 
 .wm-line.is-active-edge {
-  stroke-width: 2.2;
+  stroke-width: 2.35;
   stroke-linecap: round;
 }
 
@@ -766,9 +810,10 @@
 }
 
 .wm-node circle.wm-node-disc {
-  fill: #08131f;
+  fill: #07111e;
   stroke: currentColor;
-  stroke-width: 1.6;
+  stroke-width: 1.9;
+  filter: drop-shadow(0 0 6px rgb(4 10 18 / 85%));
 }
 
 .wm-node circle.wm-node-hit {
@@ -811,15 +856,15 @@
 }
 
 .wm-node.is-selected circle.wm-node-disc {
-  fill: rgb(16 48 68 / 92%);
-  stroke-width: 2.8;
-  filter: drop-shadow(0 0 12px currentColor);
+  fill: rgb(14 38 58 / 95%);
+  stroke-width: 3;
+  filter: drop-shadow(0 0 14px currentColor);
 }
 
 .wm-node.is-selected text {
-  fill: #ffffff;
+  fill: #fffdf5;
   font-size: 15px;
-  font-weight: 600;
+  font-weight: 700;
 }
 
 @media (hover: hover) and (pointer: fine) {
@@ -881,13 +926,12 @@
     color: #ffffff;
   }
 
-  /* The 関係図 / 接続一覧 switch was the one control in the toolbar with no
-     hover: the chosen half already wears the accent ring, the other half now
-     takes the same tint as the filters beside it. */
+  /* The 関係図 / 接続一覧 / 正史時系列 switch answers a fine pointer with
+     the same obsidian-gold hover tint as the filter pills beside it. */
   .wm-display-mode button:not([aria-pressed="true"]):hover {
-    border-color: rgb(122 232 255 / 62%);
-    background: rgb(122 232 255 / 18%);
-    color: #f4fbff;
+    border-color: rgb(240 207 134 / 52%);
+    background: rgb(240 207 134 / 12%);
+    color: #fff6e2;
   }
 
   .wm-source:hover {
@@ -1028,18 +1072,22 @@
 
 /* Dossier detail panel / mobile bottom dock */
 .wm-detail {
-  border-left: 1px solid rgb(122 232 255 / 42%);
-  padding: clamp(18px, 2vw, 32px);
+  border-left: 1px solid rgb(198 222 240 / 20%);
+  padding: clamp(20px, 2.2vw, 30px);
   background:
-    linear-gradient(90deg, transparent 8%, rgb(122 232 255 / 74%) 38%, #ffffff 50%, var(--wm-gold) 78%, transparent 94%)
-      0 0 / 100% 1.5px no-repeat,
-    radial-gradient(ellipse 88% 36% at 50% 0%, rgb(122 232 255 / 24%), transparent 70%),
-    radial-gradient(ellipse 70% 36% at 100% 100%, rgb(164 140 255 / 18%), transparent 72%),
-    linear-gradient(164deg, #0b192a 0%, #050d18 56%, #03070e 100%);
-  box-shadow:
-    inset 1.5px 0 0 rgb(244 252 255 / 20%),
-    inset 0 0 36px rgb(122 232 255 / 8%);
-  max-height: calc(clamp(425px, 53svh, 610px) + 78px);
+    linear-gradient(
+        90deg,
+        transparent 8%,
+        rgb(240 207 134 / 58%) 34%,
+        rgb(255 248 228 / 70%) 50%,
+        rgb(164 226 243 / 48%) 78%,
+        transparent 94%
+      )
+      0 0 / 100% 1px no-repeat,
+    radial-gradient(ellipse 84% 34% at 50% 0%, rgb(164 226 243 / 10%), transparent 68%),
+    linear-gradient(166deg, #0e1928 0%, #070e19 58%, #040912 100%);
+  box-shadow: inset 1px 0 0 rgb(255 248 228 / 12%);
+  max-height: calc(clamp(440px, 56svh, 640px) + 84px);
   overflow: auto;
   scroll-margin-top: 12px;
 }
@@ -1051,38 +1099,46 @@
 
 .wm-detail-head {
   padding-bottom: 16px;
-  border-bottom: 1px solid rgb(122 232 255 / 32%);
+  border-bottom: 1px solid rgb(198 222 240 / 16%);
   background:
-    linear-gradient(90deg, var(--wm-accent) 0%, #ffffff 30%, #c0a8ff 62%, var(--wm-gold) 88%, transparent 100%)
-      0 100% / 100% 2px no-repeat;
+    linear-gradient(
+        90deg,
+        rgb(240 207 134 / 78%) 0%,
+        rgb(255 248 228 / 68%) 34%,
+        rgb(164 226 243 / 54%) 68%,
+        transparent 100%
+      )
+      0 100% / 100% 1.5px no-repeat;
 }
 
 .wm-detail h2 {
   font-size: 23px;
-  font-weight: 600;
-  line-height: 1.5;
+  font-weight: 700;
+  line-height: 1.48;
   overflow-wrap: anywhere;
   margin: 10px 0 8px;
-  color: #f8feff;
-  text-shadow:
-    0 2px 12px rgb(0 0 0 / 80%),
-    0 0 24px rgb(122 232 255 / 26%);
+  color: #f9fdff;
+  text-shadow: 0 2px 12px rgb(0 0 0 / 74%);
 }
 
 .wm-detail > p,
 .wm-detail-subtitle {
-  font-size: 13px;
-  color: #c2d6e4;
+  font-size: 13.5px;
+  color: #c8dce9;
   line-height: 1.85;
   margin: 0;
 }
 
 .wm-detail > .wm-event-excerpt {
   margin-block-start: 16px;
-  padding-inline-start: 12px;
-  border-inline-start: 1px solid #b49b73;
-  color: #dfe7ed;
+  padding: 12px 14px;
+  border: 1px solid rgb(240 207 134 / 22%);
+  border-inline-start: 2.5px solid #f0cf86;
+  border-radius: 14px;
+  background: linear-gradient(145deg, rgb(17 30 46 / 74%), rgb(7 14 24 / 92%));
+  color: #e4eff6;
   font-size: 14px;
+  line-height: 1.85;
   overflow-wrap: anywhere;
 }
 
@@ -1321,9 +1377,9 @@
 }
 
 .wm-index[data-filtered="true"] .wm-index-grid {
-  max-height: 18rem;
+  max-height: clamp(24rem, 52svh, 38rem);
   overflow-y: auto;
-  padding: 4px;
+  padding: 6px 4px;
   scrollbar-gutter: stable;
 }
 
@@ -1985,11 +2041,11 @@
 
   .wm-page .wm-filters button[aria-pressed="true"] {
     box-shadow:
-      inset 0 1.5px 0 rgba(255, 255, 255, 0.84),
-      inset 0 0 0 1px rgba(122, 232, 255, 0.62),
-      0 12px 28px -6px rgba(0, 0, 0, 0.88),
-      0 0 34px -3px rgba(122, 232, 255, 0.72),
-      0 0 48px -10px rgba(215, 186, 136, 0.44);
+      inset 0 1px 0 rgba(255, 248, 228, 0.42),
+      inset 0 -1px 0 rgba(164, 226, 243, 0.22),
+      0 0 0 1px rgba(240, 207, 134, 0.28),
+      0 12px 24px -10px rgba(0, 0, 0, 0.88),
+      0 0 22px -6px rgba(240, 207, 134, 0.4);
   }
 }
 
@@ -2095,11 +2151,10 @@
 }
 
 .wm-page .wm-map-toolbar {
-  border-color: rgba(88, 226, 255, 0.42);
+  border-color: rgb(198 222 240 / 18%);
   box-shadow:
-    inset 0 1px 0 rgba(224, 250, 255, 0.32),
-    0 12px 30px -12px rgba(2, 7, 18, 0.86),
-    0 0 22px -8px rgba(68, 228, 255, 0.28);
+    inset 0 1px 0 rgb(255 248 228 / 12%),
+    0 12px 28px -16px rgb(2 6 16 / 84%);
 }
 
 .wm-page .wm-index-group {
@@ -2168,19 +2223,19 @@
    The chosen node steps up; ring labels sit on the muted tier.
    ================================================================ */
 .wm-page .wm-node text.wm-node-label {
-  fill: #b9cdd2;
-  font-weight: 500;
-  letter-spacing: 0.01em;
+  fill: #dcebf3;
+  font-weight: 550;
+  letter-spacing: 0.015em;
   font-feature-settings: "palt", "kern";
-  stroke: #040a13;
-  stroke-width: 0.34em;
+  stroke: #030812;
+  stroke-width: 0.38em;
   stroke-linejoin: round;
   paint-order: stroke;
 }
 
 .wm-page .wm-node.is-selected text.wm-node-label {
-  fill: #ffffff;
-  font-weight: 700;
+  fill: #fffdf5;
+  font-weight: 750;
   letter-spacing: 0.02em;
 }
 
@@ -2227,28 +2282,45 @@
 .wm-page .wm-index-group:focus-within {
   --wm-row-kind: var(--wm-kind-person);
   position: relative;
-  border: 1px solid rgb(150 220 240 / 20%);
+  border: 1px solid rgb(198 222 240 / 20%);
   border-radius: 24px;
-  padding: 0 clamp(10px, 1.4vw, 18px) clamp(12px, 1.4vw, 18px);
-  background: var(--wm-sheen), var(--wm-glass);
+  padding: 0 clamp(12px, 1.5vw, 20px) clamp(14px, 1.6vw, 20px);
+  background:
+    linear-gradient(
+        90deg,
+        transparent 8%,
+        color-mix(in srgb, var(--wm-row-kind) 56%, transparent) 30%,
+        rgb(240 207 134 / 46%) 68%,
+        transparent 94%
+      )
+      0 0 / 100% 1px no-repeat,
+    linear-gradient(164deg, #101c2d 0%, #08101c 56%, #050a13 100%);
   box-shadow:
-    inset 0 1px 0 rgb(236 251 255 / 20%),
-    inset 0 0 0 1px rgb(4 10 18 / 40%),
-    0 22px 46px -26px rgb(0 0 0 / 92%);
+    inset 0 1px 0 rgb(255 248 228 / 16%),
+    inset 0 -1px 0 rgb(240 207 134 / 10%),
+    0 20px 44px -24px rgb(2 6 16 / 90%);
 }
 
 .wm-page .wm-index-group:focus-within {
-  border-color: rgb(170 232 248 / 34%);
+  border-color: rgb(240 207 134 / 42%);
 }
 
 @media (hover: hover) and (pointer: fine) {
   .wm-page .wm-index-group:hover {
-    border-color: rgb(170 232 248 / 34%);
-    background: var(--wm-sheen), var(--wm-glass);
+    border-color: rgb(240 207 134 / 36%);
+    background:
+      linear-gradient(
+          90deg,
+          transparent 8%,
+          color-mix(in srgb, var(--wm-row-kind) 62%, transparent) 30%,
+          rgb(240 207 134 / 54%) 68%,
+          transparent 94%
+        )
+        0 0 / 100% 1px no-repeat,
+      linear-gradient(164deg, #111f32 0%, #09111e 56%, #050a13 100%);
     box-shadow:
-      inset 0 1px 0 rgb(236 251 255 / 20%),
-      inset 0 0 0 1px rgb(4 10 18 / 40%),
-      0 22px 46px -26px rgb(0 0 0 / 92%);
+      inset 0 1px 0 rgb(255 248 228 / 20%),
+      0 22px 46px -22px rgb(2 6 16 / 92%);
   }
 }
 
@@ -2302,8 +2374,8 @@
 }
 
 .wm-page .wm-index-grid {
-  row-gap: 6px;
-  column-gap: 8px;
+  row-gap: 8px;
+  column-gap: 10px;
   grid-template-columns: repeat(auto-fill, minmax(min(100%, 15.5rem), 1fr));
 }
 
@@ -2313,12 +2385,16 @@
   align-items: center;
   column-gap: 12px;
   row-gap: 0;
-  min-height: 56px;
-  padding: 8px 12px 8px 9px;
+  min-height: 60px;
+  padding: 10px 14px 10px 10px;
   border: 0;
-  border-radius: 14px;
-  background: rgb(255 255 255 / 2.5%);
-  box-shadow: inset 0 0 0 1px rgb(180 228 244 / 6%);
+  border-radius: 16px;
+  background:
+    linear-gradient(160deg, rgb(18 32 48 / 76%), rgb(8 16 26 / 90%));
+  box-shadow:
+    inset 0 0 0 1px rgb(198 222 240 / 13%),
+    inset 0 1px 0 rgb(255 248 228 / 9%),
+    0 10px 22px -16px rgb(0 0 0 / 78%);
 }
 
 .wm-page .wm-index-group[data-kind]:not([data-kind=""]) .wm-index-grid > button {
@@ -2551,53 +2627,77 @@
 
 @media (forced-colors: none) {
   .wm-page .wm-tools {
-    border-color: rgb(214 228 242 / 0.18);
+    border-color: rgb(198 222 240 / 0.22);
     background-color: #070e18;
     background-image:
-      radial-gradient(ellipse 80% 70% at 14% 0%, rgb(122 232 255 / 0.08), transparent 64%),
-      linear-gradient(168deg, #101b2a 0%, #08101c 62%, #050a13 100%);
+      linear-gradient(
+          90deg,
+          transparent 6%,
+          rgb(240 207 134 / 0.62) 26%,
+          rgb(255 248 228 / 0.72) 50%,
+          rgb(164 226 243 / 0.5) 76%,
+          transparent 94%
+        ),
+      radial-gradient(ellipse 68% 72% at 14% 0%, rgb(240 207 134 / 0.09), transparent 64%),
+      radial-gradient(ellipse 64% 70% at 88% 100%, rgb(164 226 243 / 0.08), transparent 64%),
+      linear-gradient(168deg, #101c2d 0%, #08111e 62%, #050a13 100%);
+    background-size: 100% 1.5px, auto, auto, auto;
+    background-position: 0 0, 0 0, 0 0, 0 0;
+    background-repeat: no-repeat;
     box-shadow:
-      inset 0 1px 0 rgb(255 255 255 / 0.14),
-      0 18px 40px -20px rgb(2 6 18 / 0.86);
+      inset 0 1px 0 rgb(255 248 228 / 0.16),
+      inset 0 -1px 0 rgb(240 207 134 / 0.12),
+      0 20px 44px -20px rgb(2 6 18 / 0.88);
   }
 
   .wm-page .wm-detail {
     position: relative;
-    border-color: rgb(214 228 242 / 0.2);
+    border-color: rgb(198 222 240 / 0.2);
     background-color: #060c16;
     background-image:
       linear-gradient(
           90deg,
           transparent 8%,
-          rgb(240 207 134 / 0.48) 38%,
-          rgb(255 255 255 / 0.68) 50%,
-          rgb(122 232 255 / 0.46) 78%,
+          rgb(240 207 134 / 0.56) 34%,
+          rgb(255 248 228 / 0.68) 50%,
+          rgb(164 226 243 / 0.48) 78%,
           transparent 94%
-        )
-        0 0 / 100% 1px no-repeat,
-      radial-gradient(ellipse 86% 38% at 50% 0%, rgb(122 232 255 / 0.09), transparent 68%),
-      linear-gradient(166deg, #0e1928 0%, #070e19 58%, #040911 100%);
+        ),
+      radial-gradient(ellipse 84% 38% at 50% 0%, rgb(164 226 243 / 0.09), transparent 68%),
+      linear-gradient(166deg, #0f1b2b 0%, #070e19 58%, #040911 100%);
+    background-size: 100% 1px, auto, auto;
+    background-position: 0 0, 0 0, 0 0;
+    background-repeat: no-repeat;
     box-shadow:
-      inset 0 1px 0 rgb(255 255 255 / 0.14),
+      inset 1px 0 0 rgb(255 248 228 / 0.12),
       0 18px 40px -18px rgb(2 6 18 / 0.88);
   }
 
   .wm-page .wm-detail li {
-    border-color: rgb(214 228 242 / 0.15);
+    border-color: rgb(198 222 240 / 0.18);
     background-color: #070e18;
     background-image:
       linear-gradient(90deg, color-mix(in srgb, var(--wm-link) 14%, transparent), transparent 46%),
-      linear-gradient(164deg, #111c2b 0%, #070e19 92%);
+      linear-gradient(164deg, #111e30 0%, #08101c 92%);
     box-shadow:
       inset 3px 0 0 var(--wm-link),
-      inset 0 1px 0 rgb(255 255 255 / 0.12),
-      0 10px 24px -16px rgb(2 6 18 / 0.82);
+      inset 0 1px 0 rgb(255 248 228 / 0.14),
+      0 12px 26px -16px rgb(2 6 18 / 0.84);
   }
 
   .wm-page .wm-detail li > button {
     border: 0;
     background: transparent;
     box-shadow: none;
+  }
+
+  .wm-page .wm-detail li > a {
+    border-color: rgb(240 207 134 / 36%);
+    background:
+      linear-gradient(180deg, rgb(255 248 228 / 8%), transparent 56%),
+      linear-gradient(160deg, #132234, #08121f);
+    color: #f3e2bc;
+    font-weight: 600;
   }
 }
 
@@ -2674,7 +2774,20 @@
 
 html[data-world-effects="economy"]
   .wm-page
-  :is(.wm-tools, .wm-detail, .wm-map-toolbar, .wm-view-controls, .wm-index-group, .wm-index-group-head, .wm-detail li) {
+  :is(
+    .wm-tools,
+    .wm-display-mode,
+    .wm-chrono-presets,
+    .wm-detail,
+    .wm-map-toolbar,
+    .wm-view-controls,
+    .wm-index-group,
+    .wm-index-group-head,
+    .wm-detail li,
+    .wm-timeline-era,
+    .wm-timeline-front,
+    .wm-timeline-node
+  ) {
   background-color: #07101a;
   background-image: none;
   backdrop-filter: none;
@@ -2684,7 +2797,20 @@ html[data-world-effects="economy"]
 
 @media (prefers-reduced-transparency: reduce), (prefers-contrast: more) {
   .wm-page
-    :is(.wm-tools, .wm-detail, .wm-map-toolbar, .wm-view-controls, .wm-index-group, .wm-index-group-head, .wm-detail li) {
+    :is(
+      .wm-tools,
+      .wm-display-mode,
+      .wm-chrono-presets,
+      .wm-detail,
+      .wm-map-toolbar,
+      .wm-view-controls,
+      .wm-index-group,
+      .wm-index-group-head,
+      .wm-detail li,
+      .wm-timeline-era,
+      .wm-timeline-front,
+      .wm-timeline-node
+    ) {
     border-color: #96bac9;
     background-color: #07101a;
     background-image: none;
@@ -2760,22 +2886,33 @@ html[data-world-effects="economy"]
   gap: 6px;
   width: 100%;
   min-width: 0;
-  padding-top: 10px;
-  border-top: 1px solid rgb(159 193 194 / 22%);
+  padding: 10px 10px 8px;
+  border: 1px solid rgb(198 222 240 / 14%);
+  border-radius: 22px;
+  background:
+    linear-gradient(180deg, rgb(3 8 15 / 72%), rgb(8 16 27 / 56%));
+  box-shadow:
+    inset 0 2px 8px rgb(0 0 0 / 48%),
+    inset 0 1px 0 rgb(255 248 228 / 6%);
 }
 
 .wm-chrono-presets > button {
-  --preset-tone: #7ae8ff;
+  --preset-tone: #a4e2f3;
   display: inline-flex;
   align-items: center;
-  gap: 6px;
+  gap: 7px;
   min-height: 44px;
   min-width: 0;
-  padding: 6px 12px;
-  border: 1px solid color-mix(in srgb, var(--preset-tone) 34%, transparent);
+  padding: 6px 13px;
+  border: 1px solid color-mix(in srgb, var(--preset-tone) 34%, rgb(198 222 240 / 20%));
   border-radius: 999px;
-  background: rgb(6 15 26 / 84%);
-  color: #dff4fc;
+  background:
+    linear-gradient(180deg, rgb(255 255 255 / 6%) 0%, transparent 48%),
+    linear-gradient(158deg, #122032 0%, #08111d 88%);
+  box-shadow:
+    inset 0 1px 0 rgb(255 248 228 / 12%),
+    0 6px 14px -10px rgb(0 0 0 / 74%);
+  color: #e4f2fb;
   font-size: 12px;
   font-weight: 600;
   text-align: left;
@@ -2785,11 +2922,15 @@ html[data-world-effects="economy"]
 .wm-chrono-presets > button[data-accent="war"] { --preset-tone: #f0c488; }
 .wm-chrono-presets > button[data-accent="dream"] { --preset-tone: #c6b2ff; }
 .wm-chrono-presets > button[data-accent="interlude"] { --preset-tone: #8ec5ff; }
-.wm-chrono-presets > button[data-accent="main"] { --preset-tone: #7ae8ff; }
+.wm-chrono-presets > button[data-accent="main"] { --preset-tone: #a4e2f3; }
 .wm-chrono-presets > button[data-accent="arrival"] { --preset-tone: #ff8ca8; }
 
 .wm-chrono-presets > button > small {
   flex: none;
+  padding: 2px 6px;
+  border-radius: 999px;
+  border: 1px solid color-mix(in srgb, var(--preset-tone) 42%, transparent);
+  background: color-mix(in srgb, var(--preset-tone) 12%, rgb(4 10 18 / 86%));
   font: 700 12px/1 "Oxanium", monospace;
   font-variant-numeric: tabular-nums;
   letter-spacing: 0.08em;
@@ -2804,10 +2945,21 @@ html[data-world-effects="economy"]
 .wm-chrono-presets > button[aria-pressed="true"] {
   border-color: var(--preset-tone);
   background:
-    radial-gradient(ellipse 80% 120% at 0% 50%, color-mix(in srgb, var(--preset-tone) 26%, transparent), transparent 74%),
-    rgb(18 40 56 / 94%);
-  color: #ffffff;
-  box-shadow: inset 0 1px 0 rgb(255 255 255 / 26%);
+    linear-gradient(
+        90deg,
+        transparent 10%,
+        color-mix(in srgb, var(--preset-tone) 72%, #ffffff) 50%,
+        transparent 90%
+      )
+      0 0 / 100% 1px no-repeat,
+    radial-gradient(ellipse 84% 120% at 14% 0%, color-mix(in srgb, var(--preset-tone) 28%, transparent), transparent 72%),
+    linear-gradient(156deg, #192b40 0%, #0b1625 84%);
+  color: #fffaf0;
+  font-weight: 700;
+  box-shadow:
+    inset 0 1px 0 rgb(255 248 228 / 32%),
+    0 10px 22px -12px rgb(0 0 0 / 84%),
+    0 0 18px -6px color-mix(in srgb, var(--preset-tone) 48%, transparent);
 }
 
 .wm-workspace[data-view="timeline"] {
@@ -2816,11 +2968,11 @@ html[data-world-effects="economy"]
 
 .wm-workspace[data-view="timeline"] > .wm-timeline {
   min-inline-size: 0;
-  max-block-size: min(680px, 75svh);
-  padding: clamp(16px, 2vw, 26px);
+  max-block-size: min(960px, 85svh);
+  padding: clamp(18px, 2.2vw, 28px);
   overflow-y: auto;
   overflow-x: clip;
-  scroll-padding-block: 14px;
+  scroll-padding-block: 16px;
 }
 
 .wm-workspace[data-view="timeline"] > .wm-detail {
@@ -2834,23 +2986,36 @@ html[data-world-effects="economy"]
   flex-wrap: wrap;
   align-items: flex-end;
   gap: 8px 14px;
-  padding-bottom: 12px;
-  border-bottom: 1px solid rgb(215 186 136 / 38%);
+  padding-bottom: 14px;
+  border-bottom: 1px solid rgb(198 222 240 / 16%);
+  background:
+    linear-gradient(
+        90deg,
+        rgb(240 207 134 / 76%) 0%,
+        rgb(164 226 243 / 52%) 46%,
+        transparent 88%
+      )
+      0 100% / 100% 1.5px no-repeat;
 }
 
 .wm-timeline-head h2 {
   margin: 4px 0 0;
-  font-size: clamp(19px, 1.7vw, 24px);
+  font-size: clamp(20px, 1.8vw, 25px);
   font-weight: 700;
-  letter-spacing: 0.05em;
-  color: #f6fdff;
+  letter-spacing: 0.04em;
+  color: #f8fdff;
 }
 
 .wm-timeline-status {
+  padding: 3px 10px;
+  border: 1px solid rgb(240 207 134 / 38%);
+  border-radius: 999px;
+  background: rgb(240 207 134 / 10%);
   font-family: "Oxanium", monospace;
   font-size: 12px;
+  font-weight: 600;
   font-variant-numeric: tabular-nums;
-  color: var(--wm-muted);
+  color: #f3dfb3;
 }
 
 .wm-timeline-selected-jump {
@@ -2859,35 +3024,41 @@ html[data-world-effects="economy"]
   min-height: 44px;
   margin-inline-start: auto;
   font-size: 12px;
-  color: var(--wm-accent);
+  font-weight: 600;
+  color: #a4e2f3;
 }
 
 .wm-timeline-nav {
   display: flex;
   flex-wrap: wrap;
-  gap: 6px;
-  margin: 14px 0 18px;
+  gap: 7px;
+  margin: 16px 0 20px;
 }
 
 .wm-timeline-nav > a {
   display: inline-flex;
   align-items: center;
-  gap: 6px;
+  gap: 7px;
   min-height: 44px;
   min-width: 0;
-  padding: 6px 12px;
-  border: 1px solid rgb(122 232 255 / 30%);
+  padding: 6px 13px;
+  border: 1px solid rgb(198 222 240 / 24%);
   border-radius: 999px;
-  background: rgb(7 17 29 / 88%);
+  background:
+    linear-gradient(180deg, rgb(255 255 255 / 6%) 0%, transparent 50%),
+    linear-gradient(158deg, #122032 0%, #08111d 88%);
+  box-shadow: inset 0 1px 0 rgb(255 248 228 / 12%);
   font-size: 12px;
-  color: #dff4fc;
+  font-weight: 600;
+  color: #e4f3fc;
 }
 
 .wm-timeline-nav > a > small {
   font-family: "Oxanium", monospace;
   font-size: 12px;
+  font-weight: 700;
   letter-spacing: 0.08em;
-  color: var(--wm-gold);
+  color: #f0cf86;
 }
 
 .wm-timeline-list {
@@ -2895,85 +3066,96 @@ html[data-world-effects="economy"]
   margin: 0;
   padding: 0;
   display: grid;
-  gap: 18px;
+  gap: 20px;
 }
 
 .wm-timeline-era {
-  --era-tone: #7ae8ff;
+  --era-tone: #a4e2f3;
   position: relative;
   min-width: 0;
-  padding: clamp(14px, 1.8vw, 22px);
-  border: 1px solid color-mix(in srgb, var(--era-tone) 34%, transparent);
+  padding: clamp(18px, 2.2vw, 26px);
+  border: 1px solid color-mix(in srgb, var(--era-tone) 32%, rgb(198 222 240 / 18%));
   border-inline-start: 3px solid var(--era-tone);
-  border-radius: 20px;
+  border-radius: 22px;
   background:
-    radial-gradient(ellipse 68% 80% at 0% 0%, color-mix(in srgb, var(--era-tone) 14%, transparent), transparent 70%),
-    linear-gradient(165deg, rgb(12 25 40 / 92%), rgb(5 11 20 / 96%));
+    linear-gradient(
+        90deg,
+        color-mix(in srgb, var(--era-tone) 66%, transparent) 0%,
+        rgb(240 207 134 / 44%) 46%,
+        transparent 88%
+      )
+      0 0 / 100% 1px no-repeat,
+    radial-gradient(ellipse 68% 76% at 0% 0%, color-mix(in srgb, var(--era-tone) 14%, transparent), transparent 70%),
+    linear-gradient(164deg, #101e30 0%, #08111e 60%, #050a13 100%);
   box-shadow:
-    inset 0 1px 0 rgb(240 252 255 / 16%),
-    0 18px 38px -20px rgb(0 0 0 / 88%);
+    inset 0 1px 0 rgb(255 248 228 / 16%),
+    inset 0 -1px 0 rgb(240 207 134 / 10%),
+    0 20px 42px -22px rgb(2 6 16 / 90%);
 }
 
 .wm-timeline-era[data-accent="myth"] { --era-tone: #e6cfa4; }
 .wm-timeline-era[data-accent="war"] { --era-tone: #f0c488; }
 .wm-timeline-era[data-accent="dream"] { --era-tone: #c6b2ff; }
 .wm-timeline-era[data-accent="interlude"] { --era-tone: #8ec5ff; }
-.wm-timeline-era[data-accent="main"] { --era-tone: #7ae8ff; }
+.wm-timeline-era[data-accent="main"] { --era-tone: #a4e2f3; }
 .wm-timeline-era[data-accent="arrival"] { --era-tone: #ff8ca8; }
 .wm-timeline-era[data-accent="continuation"] { --era-tone: #6fe3c8; }
 
 .wm-timeline-era[data-active="true"] {
+  border-color: color-mix(in srgb, var(--era-tone) 68%, rgb(240 207 134 / 40%));
   box-shadow:
-    inset 0 0 0 1px color-mix(in srgb, var(--era-tone) 64%, transparent),
-    0 18px 40px -16px rgb(0 0 0 / 90%),
-    0 0 26px -8px color-mix(in srgb, var(--era-tone) 44%, transparent);
+    inset 0 0 0 1px color-mix(in srgb, var(--era-tone) 56%, transparent),
+    inset 0 1px 0 rgb(255 248 228 / 28%),
+    0 22px 44px -18px rgb(2 6 16 / 92%),
+    0 0 28px -8px color-mix(in srgb, var(--era-tone) 42%, transparent);
 }
 
 .wm-timeline-era-meta {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 6px 10px;
-  margin-bottom: 8px;
+  gap: 8px 12px;
+  margin-bottom: 10px;
 }
 
 .wm-timeline-order {
-  padding: 2px 9px;
+  padding: 3px 10px;
   border-radius: 999px;
-  border: 1px solid color-mix(in srgb, var(--era-tone) 52%, transparent);
-  background: color-mix(in srgb, var(--era-tone) 16%, rgb(4 10 18 / 90%));
-  font: 700 12px/1.4 "Oxanium", monospace;
+  border: 1px solid color-mix(in srgb, var(--era-tone) 58%, transparent);
+  background: color-mix(in srgb, var(--era-tone) 16%, rgb(5 12 22 / 92%));
+  font: 700 12px/1.35 "Oxanium", monospace;
   letter-spacing: 0.1em;
   color: #ffffff;
 }
 
 .wm-timeline-period {
-  font-size: 12px;
+  font-size: 13px;
   font-weight: 700;
-  letter-spacing: 0.06em;
+  letter-spacing: 0.05em;
   color: var(--era-tone);
 }
 
 .wm-timeline-kicker {
   font: 500 12px/1.4 "Oxanium", monospace;
   letter-spacing: 0.08em;
-  color: var(--wm-muted);
+  color: #a9c0ce;
   overflow-wrap: anywhere;
 }
 
 .wm-timeline-era > h3 {
-  margin: 0 0 8px;
-  font-size: clamp(17px, 1.45vw, 20px);
-  line-height: 1.45;
-  color: #f7fcff;
+  margin: 0 0 10px;
+  font-size: clamp(18px, 1.55vw, 22px);
+  font-weight: 700;
+  line-height: 1.48;
+  color: #f9fdff;
   overflow-wrap: anywhere;
 }
 
 .wm-timeline-summary {
   margin: 0;
-  font-size: 13px;
-  line-height: 1.85;
-  color: #d2e3ec;
+  font-size: 14px;
+  line-height: 1.88;
+  color: #d6e6f0;
   overflow-wrap: anywhere;
 }
 
@@ -2981,7 +3163,7 @@ html[data-world-effects="economy"]
   display: flex;
   flex-wrap: wrap;
   gap: 8px;
-  margin-top: 12px;
+  margin-top: 14px;
 }
 
 .wm-timeline-era-links > a {
@@ -2990,19 +3172,24 @@ html[data-world-effects="economy"]
   gap: 8px;
   min-height: 44px;
   max-width: 100%;
-  padding: 8px 14px;
-  border: 1px solid color-mix(in srgb, var(--era-tone) 48%, transparent);
+  padding: 8px 15px;
+  border: 1px solid color-mix(in srgb, var(--era-tone) 46%, rgb(198 222 240 / 24%));
   border-radius: 999px;
-  background: rgb(6 15 26 / 86%);
-  font-size: 12px;
-  font-weight: 600;
-  color: #effaff;
+  background:
+    linear-gradient(180deg, rgb(255 255 255 / 7%) 0%, transparent 50%),
+    linear-gradient(158deg, #132234 0%, #08121f 88%);
+  box-shadow: inset 0 1px 0 rgb(255 248 228 / 14%);
+  font-size: 12.5px;
+  font-weight: 650;
+  color: #f0f9ff;
 }
 
 .wm-timeline-era-links > a.is-episode-direct {
-  border-color: rgb(230 207 164 / 62%);
-  background: rgb(28 24 18 / 86%);
-  color: #fff6e3;
+  border-color: rgb(240 207 134 / 64%);
+  background:
+    radial-gradient(ellipse 90% 120% at 16% 0%, rgb(240 207 134 / 20%), transparent 66%),
+    linear-gradient(158deg, #1d2635 0%, #0d1420 88%);
+  color: #fff6df;
 }
 
 .wm-timeline-era-links > a > span {
@@ -3012,73 +3199,93 @@ html[data-world-effects="economy"]
 
 .wm-timeline-nodes {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(min(100%, 13.5rem), 1fr));
-  gap: 8px;
-  margin-top: 14px;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 14rem), 1fr));
+  gap: 10px;
+  margin-top: 16px;
 }
 
 .wm-timeline-nodes.is-compact {
-  grid-template-columns: repeat(auto-fill, minmax(min(100%, 11.5rem), 1fr));
-  margin-top: 10px;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 12rem), 1fr));
+  margin-top: 12px;
 }
 
 .wm-timeline-node {
   display: grid;
-  grid-template-columns: 34px minmax(0, 1fr);
+  grid-template-columns: 36px minmax(0, 1fr);
   grid-template-areas: "sigil kind" "sigil name";
-  column-gap: 10px;
+  column-gap: 11px;
   align-items: center;
-  min-height: 50px;
+  min-height: 54px;
   min-width: 0;
-  padding: 7px 10px;
-  border: 1px solid rgb(160 222 240 / 16%);
-  border-radius: 12px;
-  background: rgb(255 255 255 / 3%);
+  padding: 8px 12px 8px 9px;
+  border: 1px solid rgb(198 222 240 / 16%);
+  border-radius: 14px;
+  background:
+    linear-gradient(160deg, rgb(18 32 48 / 74%), rgb(8 16 26 / 90%));
+  box-shadow:
+    inset 0 1px 0 rgb(255 248 228 / 10%),
+    0 8px 18px -14px rgb(0 0 0 / 76%);
   text-align: left;
 }
 
 .wm-timeline-node > .wm-index-sigil {
   grid-area: sigil;
-  width: 34px;
-  height: 34px;
+  width: 36px;
+  height: 36px;
 }
 
 .wm-timeline-node > small {
   grid-area: kind;
   font-size: 12px;
-  color: var(--wm-muted);
+  color: #a9c0ce;
 }
 
 .wm-timeline-node > span {
   grid-area: name;
   min-width: 0;
-  font-size: 13px;
-  line-height: 1.45;
-  color: var(--wm-ink);
+  font-size: 13.5px;
+  line-height: 1.48;
+  color: #f0f8fd;
   overflow-wrap: anywhere;
 }
 
 .wm-timeline-node[aria-pressed="true"] {
-  border-color: rgb(240 207 134 / 72%);
+  border-color: rgb(240 207 134 / 78%);
   background:
-    radial-gradient(ellipse 80% 120% at 0% 50%, rgb(240 207 134 / 22%), transparent 72%),
-    rgb(18 42 58 / 94%);
+    radial-gradient(ellipse 84% 120% at 10% 0%, rgb(240 207 134 / 22%), transparent 70%),
+    linear-gradient(156deg, #1b2c40 0%, #0c1726 88%);
+  box-shadow:
+    inset 0 1px 0 rgb(255 248 228 / 30%),
+    0 10px 22px -12px rgb(0 0 0 / 84%),
+    0 0 18px -6px rgb(240 207 134 / 32%);
 }
 
 .wm-timeline-fronts {
   display: grid;
-  gap: 10px;
-  margin-top: 16px;
-  padding-top: 14px;
-  border-top: 1px solid rgb(159 193 194 / 20%);
+  gap: 12px;
+  margin-top: 18px;
+  padding-top: 16px;
+  border-top: 1px solid rgb(198 222 240 / 16%);
 }
 
 .wm-timeline-front {
   min-width: 0;
-  padding: 12px;
-  border: 1px solid rgb(159 193 194 / 22%);
-  border-radius: 14px;
-  background: rgb(4 10 18 / 76%);
+  padding: 15px 16px;
+  border: 1px solid rgb(198 222 240 / 18%);
+  border-radius: 16px;
+  background:
+    linear-gradient(
+        90deg,
+        transparent 10%,
+        rgb(240 207 134 / 32%) 42%,
+        rgb(164 226 243 / 28%) 74%,
+        transparent 94%
+      )
+      0 0 / 100% 1px no-repeat,
+    linear-gradient(164deg, #0d1827 0%, #060c16 90%);
+  box-shadow:
+    inset 0 1px 0 rgb(255 248 228 / 12%),
+    0 12px 26px -18px rgb(0 0 0 / 84%);
 }
 
 .wm-timeline-front-head {
@@ -3086,21 +3293,22 @@ html[data-world-effects="economy"]
   flex-wrap: wrap;
   justify-content: space-between;
   align-items: flex-start;
-  gap: 8px;
+  gap: 8px 12px;
 }
 
 .wm-timeline-front-head h4 {
   margin: 0;
-  font-size: 14px;
-  line-height: 1.45;
-  color: #f3fbff;
+  font-size: 15px;
+  font-weight: 700;
+  line-height: 1.48;
+  color: #f6fbff;
   overflow-wrap: anywhere;
 }
 
 .wm-timeline-front-stage {
-  margin: 2px 0 0;
+  margin: 3px 0 0;
   font-size: 12px;
-  color: var(--wm-muted);
+  color: #b5cad8;
   overflow-wrap: anywhere;
 }
 
@@ -3114,26 +3322,29 @@ html[data-world-effects="economy"]
   display: inline-flex;
   align-items: center;
   min-height: 44px;
-  padding: 6px 11px;
-  border: 1px solid rgb(158 192 214 / 32%);
+  padding: 6px 12px;
+  border: 1px solid rgb(198 222 240 / 28%);
   border-radius: 999px;
-  background: rgb(8 19 32 / 88%);
+  background: linear-gradient(160deg, #132234, #08121f);
   font-size: 12px;
+  font-weight: 600;
   white-space: nowrap;
-  color: #d6eef8;
+  color: #def1fb;
 }
 
 .wm-timeline-front-links > a.is-episode-direct {
-  border-color: rgb(230 207 164 / 52%);
-  background: rgb(28 24 18 / 86%);
-  color: #fff6e3;
+  border-color: rgb(240 207 134 / 58%);
+  background:
+    radial-gradient(ellipse 90% 120% at 16% 0%, rgb(240 207 134 / 18%), transparent 66%),
+    linear-gradient(160deg, #1d2635, #0d1420);
+  color: #fff6df;
 }
 
 .wm-timeline-front-body {
-  margin: 8px 0 0;
-  font-size: 13px;
-  line-height: 1.75;
-  color: #c8dbe6;
+  margin: 10px 0 0;
+  font-size: 13.5px;
+  line-height: 1.82;
+  color: #cfe0eb;
   overflow-wrap: anywhere;
 }
 
@@ -3197,8 +3408,8 @@ html[data-world-effects="economy"]
   }
 
   .wm-workspace[data-view="timeline"] > .wm-timeline {
-    max-block-size: clamp(280px, 56svh, 520px);
-    padding: 14px 12px;
+    max-block-size: clamp(360px, 68svh, 660px);
+    padding: 16px 12px;
   }
 
   .wm-workspace[data-view="timeline"] > .wm-detail {
@@ -3215,6 +3426,8 @@ html[data-world-effects="economy"]
 }
 
 @media (prefers-contrast: more), (prefers-reduced-transparency: reduce) {
+  .wm-display-mode,
+  .wm-chrono-presets,
   .wm-chrono-presets > button,
   .wm-timeline-era,
   .wm-timeline-front,
