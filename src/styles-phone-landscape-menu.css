@@ -97,20 +97,21 @@ html:root[data-phone-landscape-menu="true"][data-phone-landscape-hidden="true"]
   z-index: 59;
   visibility: visible !important;
   pointer-events: auto !important;
-  border: 1px solid #e6d2a8 !important;
+  border: 1px solid rgb(240 207 134 / 76%) !important;
   border-radius: 50% !important;
   clip-path: none !important;
   color: #fff6e3 !important;
   background:
-    radial-gradient(circle at 30% 24%, rgb(255 246 227 / 24%) 0%, transparent 54%),
-    radial-gradient(circle at 72% 82%, rgb(128 211 203 / 18%) 0%, transparent 56%),
-    var(--viewport-chrome-color, #101722) !important;
+    radial-gradient(circle at 30% 22%, rgb(255 250 238 / 28%) 0%, transparent 52%),
+    radial-gradient(circle at 74% 80%, rgb(106 184 255 / 20%) 0%, transparent 56%),
+    radial-gradient(circle at 24% 84%, rgb(240 207 134 / 16%) 0%, transparent 52%),
+    linear-gradient(155deg, #131f33 0%, #09111e 62%, #050912 100%) !important;
   box-shadow:
-    0 0 0 1px rgb(4 8 15 / 90%),
-    inset 0 1.5px 1px rgb(255 255 255 / 38%),
-    inset 0 -1px 2px rgb(201 181 135 / 26%),
-    0 10px 30px rgb(0 0 0 / 68%),
-    0 0 24px rgb(201 181 135 / 38%) !important;
+    0 0 0 1px rgb(4 8 15 / 92%),
+    inset 0 1.5px 1px rgb(255 252 242 / 44%),
+    inset 0 -1.5px 2px rgb(240 207 134 / 32%),
+    0 10px 24px rgb(0 0 0 / 74%),
+    0 0 22px rgb(240 207 134 / 36%) !important;
   transform: none !important;
   translate: none !important;
   scale: none !important;
@@ -123,8 +124,12 @@ html:root[data-phone-landscape-menu="true"][data-phone-landscape-hidden="true"]
 html:root[data-phone-landscape-menu="true"]
   body
   .side-panel-trigger[data-phone-landscape-trigger]:focus-visible {
-  outline: 2px solid #f7eedc !important;
+  outline: 2px solid #fff0b5 !important;
   outline-offset: 3px;
+  box-shadow:
+    0 0 0 4px rgb(5 9 18 / 92%),
+    0 0 0 6px rgb(240 207 134 / 74%),
+    0 10px 24px rgb(0 0 0 / 74%) !important;
 }
 @media (prefers-reduced-motion: reduce) {
   html:root[data-phone-landscape-menu="true"][data-phone-landscape-hidden]
@@ -155,7 +160,9 @@ html:root[data-phone-landscape-menu="true"][data-world-effects="economy"]
   html:root[data-phone-landscape-menu="true"]
     body
     .side-panel-trigger[data-phone-landscape-trigger]:focus-visible {
+    outline: 2px solid Highlight !important;
     outline-color: Highlight !important;
+    box-shadow: none !important;
   }
 }
 
@@ -272,13 +279,13 @@ html:root[data-phone-landscape-menu="true"][data-phone-landscape-hidden="true"]
   inset: 4px;
   display: block;
   padding: 0;
-  border: 1px solid #f7eedc;
+  border: 1px solid rgb(240 207 134 / 82%);
   border-radius: 50%;
   background: transparent;
   box-shadow:
-    inset 0 0 0 1px #f7eedc30,
-    0 0 12px #c9b58766;
-  opacity: 0.74;
+    inset 0 0 0 1px rgb(255 248 228 / 26%),
+    0 0 12px rgb(240 207 134 / 44%);
+  opacity: 0.84;
   pointer-events: none;
   -webkit-mask: none;
   mask: none;
@@ -297,8 +304,9 @@ html:root[data-phone-landscape-menu="true"][data-phone-landscape-hidden="true"]
 }
 
 /* ================================================================
-   Phone Landscape Atlas Menu & 7-Column Index Dock Elevation
-   Scoped strictly to coarse short-landscape phones (non-iPad).
+   Wave-23 Phone Landscape Atlas Menu & 7-Column Chronograph Dock
+   Astronomical Obsidian Chronograph x Champagne Gold
+   Scoped strictly to short-landscape phones (non-iPad).
    ================================================================ */
 @media (orientation: landscape) and (max-height: 500px) and (max-width: 980px) and (pointer: coarse) {
   html[data-family]:not([data-ipad-viewport="contained"])
@@ -306,12 +314,13 @@ html:root[data-phone-landscape-menu="true"][data-phone-landscape-hidden="true"]
     #site-side-panel#site-side-panel#site-side-panel[data-command-atlas] {
     --sp-pad-top: calc(env(safe-area-inset-top, 0px) + 2px);
     --sp-pad-inline: max(12px, calc((100vw - 720px) / 2));
-    row-gap: 12px;
+    row-gap: 10px;
     padding-bottom: calc(env(safe-area-inset-bottom, 0px) + 14px);
     background:
-      radial-gradient(64% 48% at 14% 0%, rgb(128 211 203 / 12%), transparent 70%),
-      radial-gradient(52% 40% at 88% 4%, rgb(230 195 136 / 9%), transparent 72%),
-      linear-gradient(180deg, #0b131e 0%, #070d15 58%, #050910 100%);
+      radial-gradient(58% 42% at 16% 0%, rgb(var(--ring-gold-rgb, 240 207 134) / 13%), transparent 70%),
+      radial-gradient(54% 40% at 84% 2%, rgb(var(--ring-key-rgb, 106 184 255) / 14%), transparent 72%),
+      radial-gradient(64% 48% at 50% 100%, rgb(24 44 82 / 22%), transparent 74%),
+      linear-gradient(180deg, #0b1322 0%, #070d18 54%, #050912 100%);
   }
 
   html[data-family]:not([data-ipad-viewport="contained"])
@@ -322,20 +331,24 @@ html:root[data-phone-landscape-menu="true"][data-phone-landscape-hidden="true"]
     gap: 5px 10px;
     align-items: center;
     margin-bottom: 0;
-    padding-bottom: 2px;
-    border-bottom: 1px solid rgb(128 211 203 / 24%);
+    padding-bottom: 4px;
+    border-bottom: 1px solid rgb(var(--ring-gold-rgb, 240 207 134) / 28%);
     background:
       linear-gradient(
           90deg,
-          rgb(128 211 203 / 72%) 0%,
-          rgb(230 195 136 / 58%) 46%,
-          transparent 92%
+          transparent 0%,
+          rgb(var(--ring-gold-rgb, 240 207 134) / 78%) 24%,
+          rgb(255 250 238 / 86%) 50%,
+          rgb(var(--ring-key-rgb, 122 232 255) / 68%) 78%,
+          transparent 100%
         )
-        0 100% / 100% 1px no-repeat,
-      linear-gradient(180deg, #0d1623 0%, #08101a 100%);
+        0 100% / 100% 1.5px no-repeat,
+      radial-gradient(62% 140% at 24% 0%, rgb(var(--ring-gold-rgb, 240 207 134) / 11%), transparent 72%),
+      radial-gradient(56% 140% at 82% 0%, rgb(var(--ring-key-rgb, 106 184 255) / 10%), transparent 74%),
+      linear-gradient(180deg, #0d1626 0%, #070e1a 100%);
     box-shadow:
-      0 10px 22px rgb(0 0 0 / 54%),
-      inset 0 1px 0 rgb(255 255 255 / 10%);
+      0 10px 22px rgb(0 0 0 / 58%),
+      inset 0 1px 0 rgb(255 250 238 / 14%);
   }
 
   html[data-family]:not([data-ipad-viewport="contained"])
@@ -369,23 +382,25 @@ html:root[data-phone-landscape-menu="true"][data-phone-landscape-hidden="true"]
     height: 44px;
     margin: 0;
     padding: 0 14px;
-    border: 1px solid rgb(128 211 203 / 36%);
-    border-top-color: rgb(224 246 255 / 26%);
+    border: 1px solid rgb(var(--ring-gold-rgb, 240 207 134) / 40%);
+    border-top-color: rgb(255 250 238 / 38%);
+    color: #f6efe0;
     background:
       linear-gradient(
           90deg,
           transparent 4%,
-          rgb(210 245 255 / 32%) 28%,
-          rgb(255 248 232 / 24%) 66%,
+          rgb(255 250 238 / 42%) 28%,
+          rgb(var(--ring-gold-rgb, 240 207 134) / 48%) 56%,
+          rgb(var(--ring-key-rgb, 122 232 255) / 28%) 82%,
           transparent 96%
         )
         0 0 / 100% 1px no-repeat,
-      linear-gradient(180deg, rgb(255 255 255 / 8%) 0%, transparent 56%),
-      linear-gradient(155deg, #122030 0%, #0b1420 100%);
+      linear-gradient(180deg, rgb(255 252 244 / 9%) 0%, transparent 56%),
+      linear-gradient(155deg, #132035 0%, #0a1220 100%);
     box-shadow:
-      inset 0 1px 0 rgb(255 255 255 / 18%),
-      inset 0 -1px 0 rgb(0 0 0 / 48%),
-      0 4px 12px rgb(0 0 0 / 34%);
+      inset 0 1px 0 rgb(255 250 238 / 20%),
+      inset 0 -1px 0 rgb(0 0 0 / 52%),
+      0 6px 14px rgb(0 0 0 / 42%);
   }
 
   html[data-family]:not([data-ipad-viewport="contained"])
@@ -404,17 +419,20 @@ html:root[data-phone-landscape-menu="true"][data-phone-landscape-hidden="true"]
     margin: 0;
     padding: 0;
     line-height: 0;
-    border: 1px solid rgb(230 195 136 / 52%) !important;
+    border: 1px solid rgb(var(--ring-gold-rgb, 240 207 134) / 58%) !important;
+    border-top-color: rgb(255 250 238 / 56%) !important;
+    color: #fff6e3 !important;
     background:
-      radial-gradient(circle at 32% 28%, rgb(255 248 232 / 18%), transparent 56%),
-      linear-gradient(160deg, #162334 0%, #0d1623 100%) !important;
+      radial-gradient(circle at 30% 24%, rgb(255 250 238 / 24%), transparent 56%),
+      radial-gradient(circle at 74% 80%, rgb(var(--ring-key-rgb, 106 184 255) / 14%), transparent 58%),
+      linear-gradient(160deg, #162338 0%, #0b1322 100%) !important;
     box-shadow:
-      inset 0 1px 0 rgb(255 255 255 / 26%),
-      inset 0 -1px 0 rgb(0 0 0 / 44%),
-      0 4px 14px rgb(0 0 0 / 48%) !important;
+      inset 0 1px 0 rgb(255 252 242 / 34%),
+      inset 0 -1px 0 rgb(0 0 0 / 50%),
+      0 6px 14px rgb(0 0 0 / 52%) !important;
   }
 
-  /* Sculpted 7-column quick index console dock (compact <= 28% total head height) */
+  /* Sculpted 7-column quick index chronograph console dock (compact <= 28% total head height) */
   html[data-family]:not([data-ipad-viewport="contained"])
     body
     #site-side-panel#site-side-panel#site-side-panel[data-command-atlas]
@@ -428,22 +446,22 @@ html:root[data-phone-landscape-menu="true"][data-phone-landscape-hidden="true"]
       minmax(144px, 2.15fr)
       minmax(0, 0.85fr);
     gap: 3px;
-    padding: 1px;
+    padding: 2px;
     border: 0;
-    border-radius: 9px;
+    border-radius: 10px;
     background:
       linear-gradient(
           90deg,
-          rgb(128 211 203 / 56%) 0%,
-          rgb(230 195 136 / 52%) 52%,
-          rgb(128 211 203 / 36%) 100%
+          rgb(var(--ring-gold-rgb, 240 207 134) / 62%) 0%,
+          rgb(255 250 238 / 58%) 48%,
+          rgb(var(--ring-key-rgb, 122 232 255) / 48%) 100%
         )
         0 0 / 100% 1px no-repeat,
-      linear-gradient(180deg, #060b13 0%, #0b1420 100%);
+      linear-gradient(180deg, #050a14 0%, #0b1424 100%);
     box-shadow:
-      inset 0 0 0 1px rgb(128 211 203 / 24%),
-      inset 0 2px 6px rgb(0 0 0 / 72%),
-      0 8px 20px -8px rgb(0 0 0 / 56%);
+      inset 0 0 0 1px rgb(var(--ring-gold-rgb, 240 207 134) / 24%),
+      inset 0 2px 6px rgb(0 0 0 / 74%),
+      0 8px 20px -8px rgb(0 0 0 / 62%);
   }
 
   html[data-family]:not([data-ipad-viewport="contained"])
@@ -462,17 +480,17 @@ html:root[data-phone-landscape-menu="true"][data-phone-landscape-hidden="true"]
     min-height: 48px;
     height: 48px;
     padding: 4px 6px;
-    border: 1px solid rgb(255 255 255 / 11%);
-    border-top-color: rgb(210 245 255 / 20%);
-    border-radius: 7px;
+    border: 1px solid rgb(226 212 184 / 16%);
+    border-top-color: rgb(255 250 238 / 24%);
+    border-radius: 8px;
     background:
-      linear-gradient(180deg, rgb(255 255 255 / 9%) 0%, transparent 54%),
-      linear-gradient(160deg, #162232 0%, #0e1724 100%);
+      linear-gradient(180deg, rgb(255 252 244 / 10%) 0%, transparent 54%),
+      linear-gradient(160deg, #142135 0%, #0c1524 100%);
     box-shadow:
-      inset 0 1px 0 rgb(255 255 255 / 16%),
-      inset 0 -1px 0 rgb(0 0 0 / 52%),
-      0 2px 6px rgb(0 0 0 / 34%);
-    color: #dbe6f0;
+      inset 0 1px 0 rgb(255 250 238 / 18%),
+      inset 0 -1px 0 rgb(0 0 0 / 56%),
+      0 2px 6px rgb(0 0 0 / 38%);
+    color: #e4ebf4;
     font-size: 12px;
     letter-spacing: 0.01em;
     white-space: nowrap;
@@ -482,16 +500,18 @@ html:root[data-phone-landscape-menu="true"][data-phone-landscape-hidden="true"]
     body
     #site-side-panel#site-side-panel#site-side-panel[data-command-atlas]
     .command-atlas-index
-    button:is(:active, :focus-visible) {
-    border-color: rgb(230 195 136 / 78%);
+    button:is([aria-selected="true"], :active) {
+    border-color: rgb(var(--ring-gold-rgb, 240 207 134) / 86%);
+    border-top-color: rgb(255 252 242 / 74%);
     background:
-      linear-gradient(180deg, rgb(255 248 232 / 18%) 0%, transparent 56%),
-      linear-gradient(160deg, #24364a 0%, #162434 100%);
-    color: #fff6e0;
+      radial-gradient(88% 72% at 50% 0%, rgb(var(--ring-gold-rgb, 240 207 134) / 28%), transparent 74%),
+      linear-gradient(180deg, rgb(255 250 238 / 18%) 0%, transparent 56%),
+      linear-gradient(160deg, #273549 0%, #152133 100%);
+    color: #fff7e2;
     box-shadow:
-      inset 0 1px 0 rgb(255 255 255 / 32%),
-      inset 0 -2px 0 #e6c388,
-      0 0 14px rgb(230 195 136 / 26%);
+      inset 0 1px 0 rgb(255 252 242 / 44%),
+      inset 0 -2px 0 var(--ring-gold, #f0cf86),
+      0 0 14px rgb(var(--ring-gold-rgb, 240 207 134) / 30%);
   }
 
   /* Compact kicker & sleek obsidian glass card list so 4+ rows stay above the fold */
@@ -501,8 +521,10 @@ html:root[data-phone-landscape-menu="true"][data-phone-landscape-hidden="true"]
     > .side-panel-group
     > p {
     margin: 0 0 6px;
+    color: #e9d7b1;
     font-size: 12px;
     line-height: 1.35;
+    letter-spacing: 0.06em;
   }
 
   html[data-family]:not([data-ipad-viewport="contained"])
@@ -513,21 +535,39 @@ html:root[data-phone-landscape-menu="true"][data-phone-landscape-hidden="true"]
     gap: 5px;
   }
 
+  /* High-visibility current-location obsidian chronograph plate */
   html[data-family]:not([data-ipad-viewport="contained"])
     body
     #site-side-panel#site-side-panel#site-side-panel[data-command-atlas]
     .command-atlas-scene {
     min-height: 54px;
     margin: 0 0 10px;
-    padding: 6px 10px;
-    border: 1px solid rgb(128 211 203 / 28%);
-    border-left: 3px solid rgb(128 211 203 / 78%);
+    padding: 7px 12px;
+    border: 1px solid rgb(var(--ring-gold-rgb, 240 207 134) / 42%);
+    border-top-color: rgb(255 250 238 / 40%);
+    border-left: 3px solid var(--ring-gold, #f0cf86);
+    border-radius: 10px;
     background:
-      linear-gradient(90deg, rgb(128 211 203 / 12%), transparent 56%),
-      linear-gradient(160deg, #121d2b 0%, #0b131d 100%);
+      linear-gradient(
+          90deg,
+          rgb(var(--ring-gold-rgb, 240 207 134) / 68%) 0%,
+          rgb(255 250 238 / 48%) 36%,
+          rgb(var(--ring-key-rgb, 122 232 255) / 32%) 74%,
+          transparent 96%
+        )
+        0 0 / 100% 1px no-repeat,
+      linear-gradient(
+        96deg,
+        rgb(var(--ring-gold-rgb, 240 207 134) / 16%) 0%,
+        rgb(var(--ring-key-rgb, 106 184 255) / 10%) 52%,
+        transparent 88%
+      ),
+      linear-gradient(160deg, #131f33 0%, #0a1220 100%);
+    color: #fdf6e6;
     box-shadow:
-      inset 0 1px 0 rgb(255 255 255 / 12%),
-      0 8px 22px rgb(0 0 0 / 40%);
+      inset 0 1px 0 rgb(255 250 238 / 18%),
+      inset 0 -1px 0 rgb(0 0 0 / 48%),
+      0 8px 20px rgb(0 0 0 / 46%);
   }
 
   html[data-family]:not([data-ipad-viewport="contained"])
@@ -539,26 +579,27 @@ html:root[data-phone-landscape-menu="true"][data-phone-landscape-hidden="true"]
     min-height: 44px;
     padding: 6px 12px 6px 15px;
     gap: 10px;
-    border: 1px solid rgb(148 188 210 / 20%);
-    border-top-color: rgb(224 246 255 / 26%);
+    border: 1px solid rgb(220 206 178 / 20%);
+    border-top-color: rgb(255 250 238 / 28%);
     border-radius: 10px;
+    color: #eff4fb;
     background:
       linear-gradient(
           90deg,
-          rgb(128 211 203 / 64%) 0%,
-          rgb(255 248 232 / 44%) 32%,
-          rgb(156 228 219 / 18%) 68%,
+          rgb(var(--ring-gold-rgb, 240 207 134) / 56%) 0%,
+          rgb(255 250 238 / 42%) 30%,
+          rgb(var(--ring-key-rgb, 122 232 255) / 26%) 68%,
           transparent 94%
         )
         0 0 / 100% 1px no-repeat,
-      radial-gradient(42% 110% at 0% 50%, rgb(128 211 203 / 10%), transparent 74%),
-      linear-gradient(180deg, rgb(255 255 255 / 6.5%) 0%, transparent 56%),
-      linear-gradient(160deg, rgb(22 35 52 / 92%) 0%, rgb(10 17 27 / 96%) 100%);
+      radial-gradient(42% 110% at 0% 50%, rgb(var(--ring-key-rgb, 106 184 255) / 10%), transparent 74%),
+      linear-gradient(180deg, rgb(255 252 244 / 7%) 0%, transparent 56%),
+      linear-gradient(160deg, rgb(21 33 52 / 94%) 0%, rgb(10 16 28 / 97%) 100%);
     box-shadow:
-      inset 3px 0 0 rgb(128 211 203 / 70%),
-      inset 0 1px 0 rgb(255 255 255 / 14%),
-      inset 0 -1px 0 rgb(0 0 0 / 44%),
-      0 4px 12px -4px rgb(0 0 0 / 50%);
+      inset 3px 0 0 rgb(var(--ring-key-rgb, 122 232 255) / 58%),
+      inset 0 1px 0 rgb(255 250 238 / 14%),
+      inset 0 -1px 0 rgb(0 0 0 / 46%),
+      0 4px 12px -4px rgb(0 0 0 / 54%);
   }
 
   html[data-family]:not([data-ipad-viewport="contained"])
@@ -570,20 +611,20 @@ html:root[data-phone-landscape-menu="true"][data-phone-landscape-hidden="true"]
     background:
       linear-gradient(
           90deg,
-          rgb(230 195 136 / 70%) 0%,
-          rgb(255 248 232 / 46%) 34%,
-          rgb(128 211 203 / 22%) 72%,
+          rgb(var(--ring-gold-rgb, 240 207 134) / 76%) 0%,
+          rgb(255 250 238 / 50%) 34%,
+          rgb(var(--ring-key-rgb, 122 232 255) / 26%) 72%,
           transparent 96%
         )
         0 0 / 100% 1px no-repeat,
-      radial-gradient(42% 110% at 0% 50%, rgb(230 195 136 / 11%), transparent 74%),
-      linear-gradient(180deg, rgb(255 255 255 / 7%) 0%, transparent 56%),
-      linear-gradient(160deg, rgb(24 35 52 / 92%) 0%, rgb(11 17 27 / 96%) 100%);
+      radial-gradient(42% 110% at 0% 50%, rgb(var(--ring-gold-rgb, 240 207 134) / 13%), transparent 74%),
+      linear-gradient(180deg, rgb(255 252 244 / 7.5%) 0%, transparent 56%),
+      linear-gradient(160deg, rgb(24 35 54 / 94%) 0%, rgb(11 17 29 / 97%) 100%);
     box-shadow:
-      inset 3px 0 0 rgb(230 195 136 / 78%),
-      inset 0 1px 0 rgb(255 255 255 / 16%),
-      inset 0 -1px 0 rgb(0 0 0 / 44%),
-      0 4px 12px -4px rgb(0 0 0 / 50%);
+      inset 3px 0 0 rgb(var(--ring-gold-rgb, 240 207 134) / 84%),
+      inset 0 1px 0 rgb(255 250 238 / 18%),
+      inset 0 -1px 0 rgb(0 0 0 / 46%),
+      0 4px 12px -4px rgb(0 0 0 / 54%);
   }
 
   html[data-family]:not([data-ipad-viewport="contained"])
@@ -592,8 +633,8 @@ html:root[data-phone-landscape-menu="true"][data-phone-landscape-hidden="true"]
     .side-panel-links
     > :is(.command-atlas-record, a)
     > img {
-    border: 1px solid rgb(224 246 255 / 22%);
-    box-shadow: 0 2px 8px rgb(0 0 0 / 48%);
+    border: 1px solid rgb(240 207 134 / 32%);
+    box-shadow: 0 2px 8px rgb(0 0 0 / 52%);
   }
 
   html[data-family]:not([data-ipad-viewport="contained"])
@@ -602,27 +643,195 @@ html:root[data-phone-landscape-menu="true"][data-phone-landscape-hidden="true"]
     > .side-panel-group
     > .side-panel-links
     > :is(a, button.side-panel-link-button):is([aria-current="page"], [aria-current="location"]) {
-    border-color: rgb(128 211 203 / 68%);
-    border-top-color: rgb(255 248 232 / 52%);
+    border-color: rgb(var(--ring-gold-rgb, 240 207 134) / 76%);
+    border-top-color: rgb(255 250 236 / 66%);
     background:
       linear-gradient(
           90deg,
-          rgb(255 248 232 / 78%) 0%,
-          rgb(128 211 203 / 66%) 48%,
-          transparent 94%
+          rgb(255 250 236 / 86%) 0%,
+          rgb(var(--ring-gold-rgb, 240 207 134) / 78%) 44%,
+          rgb(var(--ring-key-rgb, 122 232 255) / 42%) 78%,
+          transparent 96%
         )
-        0 0 / 100% 1px no-repeat,
-      linear-gradient(90deg, rgb(128 211 203 / 22%) 0%, rgb(230 195 136 / 8%) 64%, transparent 100%),
-      #1a2b2f;
-    color: #f4fffc;
+        0 0 / 100% 1.5px no-repeat,
+      linear-gradient(
+        96deg,
+        rgb(var(--ring-gold-rgb, 240 207 134) / 24%) 0%,
+        rgb(var(--ring-key-rgb, 106 184 255) / 12%) 58%,
+        rgb(15 24 38 / 92%) 100%
+      ),
+      #142134;
+    color: #fff9eb;
     box-shadow:
-      inset 3px 0 0 #80d3cb,
-      inset 0 1px 0 rgb(255 255 255 / 24%),
-      0 6px 16px rgb(0 0 0 / 42%);
+      inset 3px 0 0 var(--ring-gold, #f0cf86),
+      inset 0 1px 0 rgb(255 252 242 / 34%),
+      0 6px 16px rgb(0 0 0 / 48%),
+      0 0 16px -6px rgb(var(--ring-gold-rgb, 240 207 134) / 38%);
+  }
+
+  html[data-family]:not([data-ipad-viewport="contained"])
+    body
+    #site-side-panel#site-side-panel#site-side-panel[data-command-atlas]
+    .command-atlas-chrono-step {
+    min-height: 44px;
+  }
+
+  html[data-family]:not([data-ipad-viewport="contained"])
+    body
+    #site-side-panel#site-side-panel#site-side-panel[data-command-atlas]
+    :is(
+      .side-panel-quick-search,
+      .side-panel-close,
+      .command-atlas-index button,
+      .side-panel-links > a,
+      .side-panel-links > button.side-panel-link-button,
+      .command-atlas-chrono-step
+    ):focus-visible {
+    outline: 2px solid #fff0b5 !important;
+    outline-offset: -2px;
+    box-shadow:
+      inset 0 0 0 4px rgb(5 9 18 / 86%),
+      inset 0 0 0 5.5px rgb(var(--ring-gold-rgb, 240 207 134) / 82%),
+      0 0 16px -4px rgb(var(--ring-gold-rgb, 240 207 134) / 48%);
+  }
+}
+
+/* Fine-pointer hover elevation for short-landscape viewports (strictly gated) */
+@media (forced-colors: none) and (hover: hover) and (pointer: fine) and (orientation: landscape) and (max-height: 500px) and (max-width: 980px) {
+  html:root[data-phone-landscape-menu="true"][data-phone-landscape-hidden="true"]
+    body
+    .side-panel-trigger[data-phone-landscape-trigger]:hover:not(:active) {
+    border-color: rgb(255 244 206 / 92%) !important;
+    box-shadow:
+      0 0 0 1px rgb(4 8 15 / 92%),
+      inset 0 1.5px 1px rgb(255 252 242 / 56%),
+      inset 0 -1.5px 2px rgb(240 207 134 / 42%),
+      0 12px 26px rgb(0 0 0 / 76%),
+      0 0 24px rgb(240 207 134 / 54%) !important;
+  }
+
+  html[data-family]:not([data-ipad-viewport="contained"])
+    body
+    #site-side-panel#site-side-panel#site-side-panel[data-command-atlas]
+    .side-panel-quick-search:hover:not(:active),
+  html[data-family]:not([data-ipad-viewport="contained"])
+    body
+    #site-side-panel#site-side-panel#site-side-panel[data-command-atlas]
+    .side-panel-close:hover:not(:active),
+  html[data-family]:not([data-ipad-viewport="contained"])
+    body
+    #site-side-panel#site-side-panel#site-side-panel[data-command-atlas]
+    .command-atlas-index
+    button:hover:not(:active) {
+    border-color: rgb(var(--ring-gold-rgb, 240 207 134) / 76%);
+    box-shadow:
+      inset 0 1px 0 rgb(255 252 242 / 34%),
+      0 6px 16px -4px rgb(0 0 0 / 56%),
+      0 0 16px -4px rgb(var(--ring-gold-rgb, 240 207 134) / 38%);
+  }
+
+  html[data-family]:not([data-ipad-viewport="contained"])
+    body
+    #site-side-panel#site-side-panel#site-side-panel[data-command-atlas]
+    > .side-panel-group
+    > .side-panel-links
+    > :is(a, button.side-panel-link-button):hover:not(:active) {
+    border-color: rgb(var(--ring-gold-rgb, 240 207 134) / 62%);
+    border-top-color: rgb(255 250 236 / 54%);
+    box-shadow:
+      inset 3px 0 0 var(--ring-gold, #f0cf86),
+      inset 0 1px 0 rgb(255 252 242 / 28%),
+      0 8px 18px -6px rgb(0 0 0 / 60%),
+      0 0 16px -6px rgb(var(--ring-gold-rgb, 240 207 134) / 36%);
+  }
+}
+
+/* Reduced transparency & high-contrast opaque obsidian fallback */
+@media (prefers-reduced-transparency: reduce), (prefers-contrast: more) {
+  html:root[data-phone-landscape-menu="true"][data-phone-landscape-hidden="true"]
+    body
+    .side-panel-trigger[data-phone-landscape-trigger] {
+    border-color: #f0cf86 !important;
+    background: #0a1220 !important;
+    box-shadow: 0 6px 18px rgb(0 0 0 / 88%) !important;
+  }
+}
+
+@media (prefers-reduced-transparency: reduce) and (orientation: landscape) and (max-height: 500px) and (max-width: 980px) and (pointer: coarse),
+  (prefers-contrast: more) and (orientation: landscape) and (max-height: 500px) and (max-width: 980px) and (pointer: coarse) {
+  html[data-family]:not([data-ipad-viewport="contained"])
+    body
+    #site-side-panel#site-side-panel#site-side-panel[data-command-atlas] {
+    background: #050a14;
+    background-image: none;
+  }
+
+  html[data-family]:not([data-ipad-viewport="contained"])
+    body
+    #site-side-panel#site-side-panel#site-side-panel[data-command-atlas]
+    > .side-panel-head,
+  html[data-family]:not([data-ipad-viewport="contained"])
+    body
+    #site-side-panel#site-side-panel#site-side-panel[data-command-atlas]
+    .command-atlas-index {
+    background: #0a1220;
+    background-image: none;
+    border-color: rgb(240 207 134 / 72%);
+    box-shadow: none;
+  }
+
+  html[data-family]:not([data-ipad-viewport="contained"])
+    body
+    #site-side-panel#site-side-panel#site-side-panel[data-command-atlas]
+    :is(
+      .side-panel-quick-search,
+      .side-panel-close,
+      .command-atlas-index button,
+      .command-atlas-scene,
+      .side-panel-links > a,
+      .side-panel-links > button.side-panel-link-button
+    ) {
+    background: #0f1a2b;
+    background-image: none;
+    border-color: rgb(232 242 252 / 72%);
+    box-shadow: none;
+  }
+
+  html[data-family]:not([data-ipad-viewport="contained"])
+    body
+    #site-side-panel#site-side-panel#site-side-panel[data-command-atlas]
+    .command-atlas-index
+    button[aria-selected="true"],
+  html[data-family]:not([data-ipad-viewport="contained"])
+    body
+    #site-side-panel#site-side-panel#site-side-panel[data-command-atlas]
+    > .side-panel-group
+    > .side-panel-links
+    > :is(a, button.side-panel-link-button):is([aria-current="page"], [aria-current="location"]) {
+    border-color: #fff0b5;
+    background: #1a273b;
+    background-image: none;
+    color: #ffffff;
+    box-shadow: inset 4px 0 0 #f0cf86;
   }
 }
 
 @media (forced-colors: active) and (orientation: landscape) and (max-height: 500px) and (max-width: 980px) and (pointer: coarse) {
+  html[data-family]:not([data-ipad-viewport="contained"])
+    body
+    #site-side-panel#site-side-panel#site-side-panel[data-command-atlas],
+  html[data-family]:not([data-ipad-viewport="contained"])
+    body
+    #site-side-panel#site-side-panel#site-side-panel[data-command-atlas]
+    > .side-panel-head,
+  html[data-family]:not([data-ipad-viewport="contained"])
+    body
+    #site-side-panel#site-side-panel#site-side-panel[data-command-atlas]
+    .side-panel-quick-search,
+  html[data-family]:not([data-ipad-viewport="contained"])
+    body
+    #site-side-panel#site-side-panel#site-side-panel[data-command-atlas]
+    .side-panel-close,
   html[data-family]:not([data-ipad-viewport="contained"])
     body
     #site-side-panel#site-side-panel#site-side-panel[data-command-atlas]
@@ -644,10 +853,16 @@ html:root[data-phone-landscape-menu="true"][data-phone-landscape-hidden="true"]
     > :is(a, button.side-panel-link-button) {
     border-color: ButtonText !important;
     background: Canvas !important;
+    background-image: none !important;
     color: CanvasText !important;
     box-shadow: none !important;
   }
 
+  html[data-family]:not([data-ipad-viewport="contained"])
+    body
+    #site-side-panel#site-side-panel#site-side-panel[data-command-atlas]
+    .command-atlas-index
+    button[aria-selected="true"],
   html[data-family]:not([data-ipad-viewport="contained"])
     body
     #site-side-panel#site-side-panel#site-side-panel[data-command-atlas]
@@ -658,5 +873,20 @@ html:root[data-phone-landscape-menu="true"][data-phone-landscape-hidden="true"]
     background: Highlight !important;
     color: HighlightText !important;
     forced-color-adjust: none;
+  }
+
+  html[data-family]:not([data-ipad-viewport="contained"])
+    body
+    #site-side-panel#site-side-panel#site-side-panel[data-command-atlas]
+    :is(
+      .side-panel-quick-search,
+      .side-panel-close,
+      .command-atlas-index button,
+      .side-panel-links > a,
+      .side-panel-links > button.side-panel-link-button,
+      .command-atlas-chrono-step
+    ):focus-visible {
+    outline: 2px solid Highlight !important;
+    box-shadow: none !important;
   }
 }

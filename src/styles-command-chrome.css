@@ -42,33 +42,34 @@ html[data-family] {
       .saga-cinema .site-header
     ),
   html[data-family="special"] body .rxs-page.rxs-page.rxs-page > header.rxs-local-nav {
-    border-bottom-color: rgb(var(--sh-l1-rgb) / 58%);
-    background-color: #040a14;
+    border-bottom-color: rgb(var(--ring-gold-rgb, 240 207 134) / 38%);
+    background-color: #050a14;
     background-image:
       linear-gradient(transparent, transparent) /* the left-edge seam, retired 2026-11-26 */,
       linear-gradient(
         90deg,
-        var(--sh-l1) 0%,
-        #f2fbff 22%,
-        #a88fff 48%,
-        var(--sh-l2) 74%,
-        #f6d99e 90%,
+        transparent 0%,
+        var(--ring-gold, #f0cf86) 10%,
+        #f8fcff 30%,
+        var(--sh-l1) 54%,
+        rgb(157 134 255 / 72%) 76%,
+        rgb(var(--ring-gold-rgb, 240 207 134) / 62%) 92%,
         transparent 100%
       ),
       radial-gradient(
         38% 180% at 8% 0%,
-        rgb(var(--sh-l1-rgb) / 22%),
+        rgb(var(--ring-gold-rgb, 240 207 134) / 14%),
         transparent 72%
       ),
       radial-gradient(
-        32% 180% at 96% 100%,
-        rgb(var(--sh-l2-rgb) / 18%),
+        36% 180% at 94% 100%,
+        rgb(var(--sh-l1-rgb) / 16%),
         transparent 72%
       ),
       var(--command-metal);
     background-size:
       100% 100%,
-      100% 2px,
+      100% 1.5px,
       100% 100%,
       100% 100%,
       100% 100%;
@@ -80,10 +81,10 @@ html[data-family] {
       0 0;
     background-repeat: no-repeat;
     box-shadow:
-      inset 0 1px 0 rgb(244 252 255 / 40%),
-      inset 0 -1px 0 rgb(var(--sh-l1-rgb) / 48%),
-      0 10px 30px -10px rgb(var(--sh-l1-rgb) / 42%),
-      0 10px 26px rgb(0 0 0 / 52%);
+      inset 0 1px 0 rgb(255 253 246 / 34%),
+      inset 0 -1px 0 rgb(var(--ring-gold-rgb, 240 207 134) / 28%),
+      0 10px 26px -10px rgb(var(--sh-l1-rgb) / 34%),
+      0 10px 24px rgb(0 0 0 / 60%);
     -webkit-backdrop-filter: none;
     backdrop-filter: none;
   }
@@ -243,8 +244,7 @@ html[data-family] {
       inset 0 0 0 2px rgb(4 12 22 / 24%);
   }
 
-  html[data-family] body #site-side-panel.side-panel .side-panel-close.side-panel-close,
-  html[data-family] body #site-announcement-dialog .site-announcement-close.ios26-glass {
+  html[data-family] body #site-side-panel.side-panel .side-panel-close.side-panel-close {
     border-color: rgb(224 244 255 / 48%);
     border-radius: 4px;
     background:
@@ -256,6 +256,21 @@ html[data-family] {
       inset 0 0 0 1px rgb(0 0 0 / 44%),
       0 6px 16px -6px rgb(0 0 0 / 64%) !important;
     color: var(--sh-text);
+  }
+
+  html[data-family] body #site-announcement-dialog .site-announcement-close.ios26-glass {
+    border-color: rgb(var(--ring-gold-rgb, 240 207 134) / 42%);
+    border-radius: 50%;
+    background:
+      radial-gradient(ellipse 68% 38% at 50% 8%, rgb(255 253 246 / 28%), transparent 70%),
+      radial-gradient(circle at 76% 84%, rgb(var(--ring-gold-rgb, 240 207 134) / 18%), transparent 56%),
+      linear-gradient(160deg, #1b293f 0%, #0d1626 56%, #050912 100%);
+    box-shadow:
+      inset 0 1px 0 rgb(255 253 246 / 40%),
+      inset 0 0 0 1px rgb(var(--ring-gold-rgb, 240 207 134) / 26%),
+      inset 0 -2px 5px rgb(0 0 0 / 64%),
+      0 8px 18px -8px rgb(0 0 0 / 82%);
+    color: #f6f9ff;
   }
 
   html[data-family] body #site-side-panel.side-panel > .side-panel-group > p {
@@ -494,12 +509,19 @@ html[data-family] {
       0 0 26px -3px rgb(var(--sh-l1-rgb) / 62%) !important;
   }
 
-  html[data-family] body #site-side-panel.side-panel .side-panel-close.side-panel-close:hover,
-  html[data-family] body #site-announcement-dialog .site-announcement-close.ios26-glass:hover {
+  html[data-family] body #site-side-panel.side-panel .side-panel-close.side-panel-close:hover {
     border-color: var(--sh-l1);
     box-shadow:
       inset 0 1px 0 rgb(255 255 255 / 46%),
       0 0 18px -4px rgb(var(--sh-l1-rgb) / 48%) !important;
+  }
+
+  html[data-family] body #site-announcement-dialog .site-announcement-close.ios26-glass:hover {
+    border-color: rgb(var(--ring-gold-rgb, 240 207 134) / 76%);
+    box-shadow:
+      inset 0 1px 0 rgb(255 253 246 / 54%),
+      0 0 18px -4px rgb(var(--ring-gold-rgb, 240 207 134) / 46%),
+      0 0 22px -6px rgb(var(--ring-key-rgb, 122 232 255) / 32%);
   }
 
   html[data-family]
@@ -2004,7 +2026,18 @@ html[data-family]
     body
     #site-side-panel#site-side-panel[data-command-atlas]
     .command-atlas-index
-    button:is(:hover, :focus-visible) {
+    button:focus-visible {
+    box-shadow:
+      inset 0 -3px 0 var(--atlas-accent),
+      0 5px 20px rgb(var(--sh-l1-rgb) / 16%);
+  }
+}
+@media (prefers-reduced-motion: no-preference) and (forced-colors: none) and (hover: hover) and (pointer: fine) {
+  html[data-family]:not([data-world-effects="economy"])
+    body
+    #site-side-panel#site-side-panel[data-command-atlas]
+    .command-atlas-index
+    button:hover {
     box-shadow:
       inset 0 -3px 0 var(--atlas-accent),
       0 5px 20px rgb(var(--sh-l1-rgb) / 16%);
@@ -2741,9 +2774,9 @@ html[data-family] body #site-side-panel[data-command-atlas] > .side-panel-head >
 }
 
 /* ==========================================================================
-   Wave-11 Shared Header, Command Atlas & Announcement Optical / Tactile Polish
-   Appended safely after phone orbit protections; preserves all grid areas and
-   Android shadow blur budgets (<= 28px).
+   Wave-23 Shared Header, Obsidian Chronograph Trigger & Announcement Chrome
+   Appended safely after phone orbit protections; preserves all grid areas,
+   Android shadow blur budgets (<= 28px), and accessible fallbacks.
    ========================================================================== */
 
 html[data-family]
@@ -2767,12 +2800,19 @@ html[data-family]
 html[data-family]
   body
   #site-announcement-dialog
-  :is(time, .site-announcement-meta, .site-announcement-list > li a) {
+  :is(
+    time,
+    .site-announcement-count,
+    .site-announcement-meta,
+    .site-announcement-metric b,
+    .site-announcement-list > li a
+  ) {
   font-variant-numeric: tabular-nums lining-nums;
 }
 
 @media (forced-colors: none) {
-  /* Shared machined topbars: crisper platinum top specular & prism bottom lip. */
+  /* Shared edition topbars: obsidian chronograph depth, upper platinum catchlight
+     and champagne-gold x celestial-sapphire bottom prism hairline (blur <= 28px). */
   html[data-family]
     body
     :is(
@@ -2786,24 +2826,193 @@ html[data-family]
       .saga-cinema .site-header
     ),
   html[data-family="special"] body .rxs-page.rxs-page.rxs-page > header.rxs-local-nav {
+    border-bottom-color: rgb(var(--ring-gold-rgb, 240 207 134) / 0.36);
+    background-color: #050a14;
+    background-image:
+      linear-gradient(transparent, transparent) /* the left-edge seam, retired 2026-11-26 */,
+      linear-gradient(
+        90deg,
+        transparent 0%,
+        rgb(var(--ring-gold-rgb, 240 207 134) / 0.88) 12%,
+        rgb(255 253 246 / 0.92) 34%,
+        rgb(var(--ring-key-rgb, 122 232 255) / 0.86) 62%,
+        rgb(var(--ring-gold-rgb, 240 207 134) / 0.56) 88%,
+        transparent 100%
+      ),
+      radial-gradient(
+        40% 180% at 10% 0%,
+        rgb(var(--ring-gold-rgb, 240 207 134) / 0.14),
+        transparent 72%
+      ),
+      radial-gradient(
+        38% 180% at 92% 100%,
+        rgb(var(--ring-key-rgb, 122 232 255) / 0.15),
+        transparent 72%
+      ),
+      var(--command-metal);
+    background-size:
+      100% 100%,
+      100% 1.5px,
+      100% 100%,
+      100% 100%,
+      100% 100%;
+    background-position:
+      0 0,
+      0 100%,
+      0 0,
+      0 0,
+      0 0;
+    background-repeat: no-repeat;
     box-shadow:
-      inset 0 1px 0 rgb(248 253 255 / 0.46),
-      inset 0 -1px 0 rgb(var(--sh-l1-rgb) / 0.56),
-      0 10px 26px -10px rgb(var(--sh-l1-rgb) / 0.44),
-      0 10px 24px rgb(0 0 0 / 0.58);
+      inset 0 1px 0 rgb(255 253 246 / 0.38),
+      inset 0 -1px 0 rgb(var(--ring-gold-rgb, 240 207 134) / 0.28),
+      0 10px 24px -10px rgb(var(--ring-key-rgb, 122 232 255) / 0.34),
+      0 10px 24px rgb(0 0 0 / 0.64);
   }
 
-  /* Announcement hub: layered obsidian crystal bevel & specular crown. */
+  /* Side-menu portal trigger: gem-cut astronomical obsidian medallion with
+     platinum top specular, delicate champagne-gold inner rim, and luminous
+     four-orb constellation contrast (outside liquid glass & compact flights). */
+  html[data-family]:not([data-button-style="liquid"]):not([data-ipad-menu-scrolled="true"]):not(
+      [data-ipad-menu-motion]
+    ):not([data-phone-landscape-hidden="true"]):not([data-phone-landscape-motion])
+    body
+    .side-panel-trigger:not(#cmd-x#cmd-x#cmd-x) {
+    border: 0 !important;
+    border-radius: 50% !important;
+    color: #f4f8ff !important;
+    background:
+      radial-gradient(
+        ellipse 68% 36% at 50% 7%,
+        rgb(255 253 246 / 0.36) 0%,
+        rgb(255 255 255 / 0.09) 46%,
+        transparent 76%
+      ),
+      linear-gradient(
+        136deg,
+        rgb(255 250 236 / 0.15) 0%,
+        transparent 36%,
+        rgb(var(--ring-key-rgb, 122 232 255) / 0.09) 68%,
+        rgb(var(--ring-gold-rgb, 240 207 134) / 0.18) 100%
+      ),
+      radial-gradient(
+        circle at 24% 22%,
+        rgb(var(--ring-key-rgb, 122 232 255) / 0.16) 0%,
+        transparent 52%
+      ),
+      radial-gradient(
+        circle at 76% 84%,
+        rgb(var(--ring-gold-rgb, 240 207 134) / 0.22) 0%,
+        transparent 56%
+      ),
+      linear-gradient(164deg, #1b2a40 0%, #0d1626 52%, #050912 100%) !important;
+    box-shadow:
+      inset 0 1px 0 rgb(255 253 246 / 0.48),
+      inset 0 0 0 1px rgb(var(--ring-gold-rgb, 240 207 134) / 0.38),
+      inset 0 0 0 2.5px rgb(4 8 16 / 0.72),
+      inset 0 -2px 6px rgb(0 0 0 / 0.74),
+      0 8px 20px -8px rgb(0 0 0 / 0.88),
+      0 0 16px -6px rgb(var(--ring-gold-rgb, 240 207 134) / 0.28) !important;
+  }
+
+  html[data-family]:not([data-button-style="liquid"]):not([data-ipad-menu-scrolled="true"]):not(
+      [data-ipad-menu-motion]
+    ):not([data-phone-landscape-hidden="true"]):not([data-phone-landscape-motion])
+    body
+    .side-panel-trigger:not(#cmd-x#cmd-x#cmd-x)[aria-expanded="true"] {
+    box-shadow:
+      inset 0 1px 0 rgb(255 253 246 / 0.6),
+      inset 0 0 0 1px rgb(var(--ring-gold-rgb, 240 207 134) / 0.72),
+      inset 0 0 0 2.5px rgb(6 11 21 / 0.56),
+      inset 0 -2px 6px rgb(0 0 0 / 0.64),
+      0 8px 20px -6px rgb(0 0 0 / 0.88),
+      0 0 20px -4px rgb(var(--ring-gold-rgb, 240 207 134) / 0.52),
+      0 0 24px -6px rgb(var(--ring-key-rgb, 122 232 255) / 0.34) !important;
+  }
+
+  /* Four-orb constellation inside the obsidian medallion: three luminous
+     platinum-ice satellites and a forged champagne-gold solar core. */
+  html[data-family]:not([data-button-style="liquid"]):not([data-ipad-menu-scrolled="true"]):not(
+      [data-ipad-menu-motion]
+    ):not([data-phone-landscape-hidden="true"]):not([data-phone-landscape-motion])
+    body
+    .side-panel-trigger:not(#cmd-x#cmd-x#cmd-x)
+    > .side-panel-trigger-glyph
+    > i {
+    border-radius: 50%;
+    background: radial-gradient(circle at 32% 28%, #ffffff 0%, #ebf7ff 56%, #9ed4f5 100%);
+    box-shadow:
+      0 0 6px rgb(214 242 255 / 0.64),
+      inset 0 0.5px 0 rgb(255 255 255 / 0.92);
+  }
+
+  html[data-family]:not([data-button-style="liquid"]):not([data-ipad-menu-scrolled="true"]):not(
+      [data-ipad-menu-motion]
+    ):not([data-phone-landscape-hidden="true"]):not([data-phone-landscape-motion])
+    body
+    .side-panel-trigger:not(#cmd-x#cmd-x#cmd-x)
+    > .side-panel-trigger-glyph::after {
+    border: 0;
+    border-radius: 50%;
+    background: radial-gradient(
+      circle at 32% 28%,
+      #fffaf0 0%,
+      var(--ring-gold, #f0cf86) 54%,
+      #c79743 100%
+    );
+    box-shadow:
+      0 0 8px rgb(var(--ring-gold-rgb, 240 207 134) / 0.86),
+      inset 0 0.5px 0 rgb(255 252 240 / 0.95);
+  }
+
+  /* Trigger dual #fff0b5 :focus-visible ring */
+  html[data-family]:not([data-button-style="liquid"]):not([data-ipad-menu-scrolled="true"]):not(
+      [data-ipad-menu-motion]
+    ):not([data-phone-landscape-hidden="true"]):not([data-phone-landscape-motion])
+    body
+    .side-panel-trigger:not(#cmd-x#cmd-x#cmd-x):focus-visible {
+    outline: 2px solid #fff0b5;
+    outline-offset: 3px;
+    box-shadow:
+      inset 0 1px 0 rgb(255 253 246 / 0.56),
+      inset 0 0 0 1px rgb(var(--ring-gold-rgb, 240 207 134) / 0.68),
+      0 0 0 3px rgb(4 8 16 / 0.96),
+      0 0 0 6.5px rgb(var(--ring-gold-rgb, 240 207 134) / 0.56),
+      0 0 18px -4px rgb(var(--ring-gold-rgb, 240 207 134) / 0.52) !important;
+  }
+
+  /* Announcement hub chrome harmony on every edition (all shadow blurs <= 28px). */
   html[data-family] body #site-announcement-dialog .site-announcement-hub {
+    border-color: rgb(var(--ring-gold-rgb, 240 207 134) / 0.34);
+    border-top-color: rgb(255 248 228 / 0.54);
+    background:
+      linear-gradient(
+          90deg,
+          transparent 2%,
+          rgb(var(--ring-gold-rgb, 240 207 134) / 0.88) 20%,
+          rgb(255 253 246 / 0.94) 48%,
+          rgb(var(--ring-key-rgb, 122 232 255) / 0.84) 76%,
+          transparent 98%
+        )
+        50% 0 / 100% 1.5px no-repeat,
+      radial-gradient(
+        circle at 96% -8%,
+        transparent 196px,
+        rgb(var(--ring-gold-rgb, 240 207 134) / 0.16) 197px 198px,
+        transparent 199px
+      ),
+      radial-gradient(ellipse 62% 40% at 88% 4%, rgb(var(--ring-key-rgb, 122 232 255) / 0.16), transparent 68%),
+      radial-gradient(ellipse 54% 38% at 12% 96%, rgb(var(--ring-gold-rgb, 240 207 134) / 0.12), transparent 68%),
+      linear-gradient(164deg, #101c31 0%, #070e1b 50%, #04070f 100%);
     box-shadow:
-      inset 0 1px 0 rgb(255 255 255 / 0.34),
-      inset 0 -1px 0 rgb(242 207 141 / 0.2),
-      inset 0 0 0 1px rgb(var(--sh-l1-rgb) / 0.22),
-      0 26px 56px -14px rgb(0 0 0 / 0.88),
-      0 0 32px -12px rgb(var(--sh-l1-rgb) / 0.34);
+      inset 0 1px 0 rgb(255 253 246 / 0.36),
+      inset 0 -1px 0 rgb(var(--ring-gold-rgb, 240 207 134) / 0.22),
+      inset 0 0 0 1px rgb(var(--ring-key-rgb, 122 232 255) / 0.16),
+      0 22px 28px -8px rgb(0 0 0 / 0.9),
+      0 0 26px -10px rgb(var(--ring-gold-rgb, 240 207 134) / 0.3);
   }
 
-  /* Dual optical :focus-visible halo for shared header links, atlas controls & announcements. */
+  /* Dual #fff0b5 optical :focus-visible halo for shared header links & announcements. */
   html[data-family]
     body
     :is(
@@ -2822,28 +3031,92 @@ html[data-family]
     body
     #site-announcement-dialog
     :is(a, button):focus-visible {
-    outline: 2px solid #f6fcff;
+    outline: 2px solid #fff0b5;
     outline-offset: 2px;
     box-shadow:
-      0 0 0 4px rgb(4 10 20 / 0.92),
-      0 0 0 6px rgb(var(--sh-l1-rgb) / 0.74),
-      0 0 18px -4px rgb(var(--sh-l1-rgb) / 0.58);
+      0 0 0 4px rgb(4 9 18 / 0.94),
+      0 0 0 6px rgb(var(--ring-gold-rgb, 240 207 134) / 0.76),
+      0 0 18px -4px rgb(var(--ring-gold-rgb, 240 207 134) / 0.5);
   }
 
   html[data-family]
     body
     #site-side-panel.side-panel[data-command-atlas]:not([data-orbit-menu])
     :is(a, button):focus-visible {
-    outline: 2px solid #f6fcff;
+    outline: 2px solid #fff0b5;
     outline-offset: -2px;
     box-shadow:
       inset 0 0 0 4px rgb(4 10 20 / 0.84),
-      inset 0 0 0 5.5px rgb(var(--sh-l1-rgb) / 0.84),
-      0 0 16px -4px rgb(var(--sh-l1-rgb) / 0.52);
+      inset 0 0 0 5.5px rgb(var(--ring-gold-rgb, 240 207 134) / 0.82),
+      0 0 16px -4px rgb(var(--ring-gold-rgb, 240 207 134) / 0.5);
   }
 }
 
 @media (forced-colors: none) and (hover: hover) and (pointer: fine) {
+  /* Fine-pointer medallion hover: champagne-gold x celestial-sapphire halo (blur <= 26px). */
+  html[data-family]:not([data-button-style="liquid"]):not([data-ipad-menu-scrolled="true"]):not(
+      [data-ipad-menu-motion]
+    ):not([data-phone-landscape-hidden="true"]):not([data-phone-landscape-motion])
+    body
+    .side-panel-trigger:not(#cmd-x#cmd-x#cmd-x):hover:not(:active) {
+    background:
+      radial-gradient(
+        ellipse 72% 40% at 50% 6%,
+        rgb(255 253 246 / 0.44) 0%,
+        rgb(255 255 255 / 0.12) 48%,
+        transparent 76%
+      ),
+      linear-gradient(
+        136deg,
+        rgb(255 250 236 / 0.2) 0%,
+        transparent 38%,
+        rgb(var(--ring-key-rgb, 122 232 255) / 0.14) 68%,
+        rgb(var(--ring-gold-rgb, 240 207 134) / 0.24) 100%
+      ),
+      radial-gradient(
+        circle at 22% 20%,
+        rgb(var(--ring-key-rgb, 122 232 255) / 0.22) 0%,
+        transparent 54%
+      ),
+      radial-gradient(
+        circle at 78% 84%,
+        rgb(var(--ring-gold-rgb, 240 207 134) / 0.28) 0%,
+        transparent 56%
+      ),
+      linear-gradient(164deg, #223550 0%, #111d32 54%, #070d1a 100%) !important;
+    box-shadow:
+      inset 0 1px 0 rgb(255 253 246 / 0.64),
+      inset 0 0 0 1px rgb(var(--ring-gold-rgb, 240 207 134) / 0.68),
+      inset 0 0 0 2.5px rgb(6 12 22 / 0.56),
+      inset 0 -2px 6px rgb(0 0 0 / 0.62),
+      0 10px 22px -8px rgb(0 0 0 / 0.88),
+      0 0 22px -4px rgb(var(--ring-gold-rgb, 240 207 134) / 0.52),
+      0 0 26px -6px rgb(var(--ring-key-rgb, 122 232 255) / 0.36) !important;
+  }
+
+  html[data-family]:not([data-button-style="liquid"]):not([data-ipad-menu-scrolled="true"]):not(
+      [data-ipad-menu-motion]
+    ):not([data-phone-landscape-hidden="true"]):not([data-phone-landscape-motion])
+    body
+    .side-panel-trigger:not(#cmd-x#cmd-x#cmd-x):hover:not(:active)
+    > .side-panel-trigger-glyph
+    > i {
+    box-shadow:
+      0 0 8px rgb(224 246 255 / 0.84),
+      inset 0 0.5px 0 #ffffff;
+  }
+
+  html[data-family]:not([data-button-style="liquid"]):not([data-ipad-menu-scrolled="true"]):not(
+      [data-ipad-menu-motion]
+    ):not([data-phone-landscape-hidden="true"]):not([data-phone-landscape-motion])
+    body
+    .side-panel-trigger:not(#cmd-x#cmd-x#cmd-x):hover:not(:active)
+    > .side-panel-trigger-glyph::after {
+    box-shadow:
+      0 0 11px rgb(var(--ring-gold-rgb, 240 207 134) / 0.96),
+      inset 0 0.5px 0 #fffdf4;
+  }
+
   html[data-family]
     body
     :is(
@@ -2859,23 +3132,51 @@ html[data-family]
     )
     a:not([aria-current="page"]):not([aria-current="location"]):hover {
     box-shadow:
-      inset 0 1px 0 rgb(248 253 255 / 0.28),
-      inset 0 0 12px rgb(var(--sh-l1-rgb) / 0.16),
-      0 0 14px -6px rgb(var(--sh-l1-rgb) / 0.42);
+      inset 0 1px 0 rgb(255 253 246 / 0.3),
+      inset 0 0 12px rgb(var(--ring-gold-rgb, 240 207 134) / 0.14),
+      0 0 14px -6px rgb(var(--ring-key-rgb, 122 232 255) / 0.4);
   }
 
   html[data-family]
     body
     #site-announcement-dialog
     .site-announcement-close.ios26-glass:hover:not(:active) {
-    border-color: rgb(var(--sh-l1-rgb) / 0.78);
+    border-color: rgb(var(--ring-gold-rgb, 240 207 134) / 0.82);
     box-shadow:
-      inset 0 1px 0 rgb(255 255 255 / 0.44),
-      0 0 18px -4px rgb(var(--sh-l1-rgb) / 0.5) !important;
+      inset 0 1px 0 rgb(255 253 246 / 0.56),
+      0 0 18px -4px rgb(var(--ring-gold-rgb, 240 207 134) / 0.48),
+      0 0 22px -6px rgb(var(--ring-key-rgb, 122 232 255) / 0.34);
   }
 }
 
 @media (forced-colors: none) and (prefers-reduced-motion: no-preference) {
+  html[data-family]:not([data-world-effects="economy"]):not([data-button-style="liquid"]):not(
+      [data-ipad-menu="compact"]
+    ):not([data-ipad-menu-scrolled="true"]):not([data-ipad-menu-motion]):not(
+      [data-phone-landscape-hidden="true"]
+    ):not([data-phone-landscape-motion])
+    body
+    .side-panel-trigger:not(#cmd-x#cmd-x#cmd-x) {
+    transition:
+      scale var(--ring-dur-spring, 420ms) var(--ring-spring, var(--command-ease)),
+      box-shadow 220ms ease;
+  }
+
+  html[data-family]:not([data-world-effects="economy"]):not([data-button-style="liquid"]):not(
+      [data-ipad-menu="compact"]
+    ):not([data-ipad-menu-scrolled="true"]):not([data-ipad-menu-motion]):not(
+      [data-phone-landscape-hidden="true"]
+    ):not([data-phone-landscape-motion])
+    body
+    .side-panel-trigger:not(#cmd-x#cmd-x#cmd-x):active {
+    scale: 0.92;
+    box-shadow:
+      inset 0 2px 5px rgb(0 0 0 / 0.78),
+      inset 0 0 0 1px rgb(var(--ring-gold-rgb, 240 207 134) / 0.52),
+      0 4px 12px -6px rgb(0 0 0 / 0.86) !important;
+    transition: scale 110ms ease-out, box-shadow 110ms ease-out;
+  }
+
   html[data-family]:not([data-world-effects="economy"])
     body
     :is(
@@ -2894,7 +3195,6 @@ html[data-family]
     transition:
       scale 220ms var(--command-ease),
       border-color 180ms ease,
-      background-color 180ms ease,
       box-shadow 220ms ease;
   }
 
@@ -2932,14 +3232,54 @@ html[data-family]
       .saga-cinema .site-header
     ),
   html[data-family="special"] body .rxs-page.rxs-page.rxs-page > header.rxs-local-nav {
-    border-bottom: 1.5px solid rgb(232 246 255 / 0.72);
-    background-color: #050b14;
+    border-bottom: 1.5px solid rgb(240 207 134 / 0.8);
+    background-color: #050a14;
     background-image: none;
+    box-shadow: none;
+  }
+
+  html[data-family]:not([data-button-style="liquid"]):not([data-ipad-menu-scrolled="true"]):not(
+      [data-ipad-menu-motion]
+    ):not([data-phone-landscape-hidden="true"]):not([data-phone-landscape-motion])
+    body
+    .side-panel-trigger:not(#cmd-x#cmd-x#cmd-x) {
+    border: 1.5px solid #f0cf86 !important;
+    background: #0a121f !important;
+    box-shadow: none !important;
+    color: #ffffff !important;
+  }
+
+  html[data-family]:not([data-button-style="liquid"]):not([data-ipad-menu-scrolled="true"]):not(
+      [data-ipad-menu-motion]
+    ):not([data-phone-landscape-hidden="true"]):not([data-phone-landscape-motion])
+    body
+    .side-panel-trigger:not(#cmd-x#cmd-x#cmd-x)
+    > .side-panel-trigger-glyph
+    > i {
+    background: #ffffff;
+    box-shadow: none;
+  }
+
+  html[data-family]:not([data-button-style="liquid"]):not([data-ipad-menu-scrolled="true"]):not(
+      [data-ipad-menu-motion]
+    ):not([data-phone-landscape-hidden="true"]):not([data-phone-landscape-motion])
+    body
+    .side-panel-trigger:not(#cmd-x#cmd-x#cmd-x)
+    > .side-panel-trigger-glyph::after {
+    background: #ffe49e;
+    box-shadow: none;
   }
 
   html[data-family] body #site-announcement-dialog .site-announcement-hub {
-    border: 1.5px solid rgb(232 246 255 / 0.76);
-    background: #08111c;
+    border: 1.5px solid rgb(240 207 134 / 0.82);
+    background: #070e1a;
+    box-shadow: none;
+  }
+
+  html[data-family] body #site-announcement-dialog .site-announcement-close.ios26-glass {
+    border: 1.5px solid rgb(240 207 134 / 0.8);
+    background: #0c1626;
+    box-shadow: none;
   }
 }
 
@@ -2965,6 +3305,37 @@ html[data-family]
     box-shadow: none;
   }
 
+  html[data-family]:not([data-button-style="liquid"]):not([data-ipad-menu-scrolled="true"]):not(
+      [data-ipad-menu-motion]
+    ):not([data-phone-landscape-hidden="true"]):not([data-phone-landscape-motion])
+    body
+    .side-panel-trigger:not(#cmd-x#cmd-x#cmd-x),
+  html[data-family] body #site-announcement-dialog .site-announcement-close.ios26-glass {
+    forced-color-adjust: auto;
+    border: 1px solid ButtonText !important;
+    background: ButtonFace !important;
+    color: ButtonText !important;
+    box-shadow: none !important;
+  }
+
+  html[data-family]:not([data-button-style="liquid"]):not([data-ipad-menu-scrolled="true"]):not(
+      [data-ipad-menu-motion]
+    ):not([data-phone-landscape-hidden="true"]):not([data-phone-landscape-motion])
+    body
+    .side-panel-trigger:not(#cmd-x#cmd-x#cmd-x)
+    > .side-panel-trigger-glyph
+    > i,
+  html[data-family]:not([data-button-style="liquid"]):not([data-ipad-menu-scrolled="true"]):not(
+      [data-ipad-menu-motion]
+    ):not([data-phone-landscape-hidden="true"]):not([data-phone-landscape-motion])
+    body
+    .side-panel-trigger:not(#cmd-x#cmd-x#cmd-x)
+    > .side-panel-trigger-glyph::after {
+    forced-color-adjust: none;
+    background: ButtonText;
+    box-shadow: none;
+  }
+
   html[data-family]
     body
     :is(
@@ -2979,9 +3350,14 @@ html[data-family]
       .rxs-page.rxs-page.rxs-page > header.rxs-local-nav,
       #site-announcement-dialog
     )
-    :is(a, button):focus-visible {
+    :is(a, button):focus-visible,
+  html[data-family]:not([data-button-style="liquid"]):not([data-ipad-menu-scrolled="true"]):not(
+      [data-ipad-menu-motion]
+    ):not([data-phone-landscape-hidden="true"]):not([data-phone-landscape-motion])
+    body
+    .side-panel-trigger:not(#cmd-x#cmd-x#cmd-x):focus-visible {
     outline: 2px solid Highlight;
     outline-offset: 2px;
-    box-shadow: none;
+    box-shadow: none !important;
   }
 }

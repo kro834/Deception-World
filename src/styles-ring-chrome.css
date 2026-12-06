@@ -3816,3 +3816,1076 @@ html:not([data-world-effects="economy"]) .ring-frame-card,
     box-shadow: none;
   }
 }
+
+/* === Wave-23 Side Menu Celestial Chronograph Redesign === */
+
+#site-side-panel[data-orbit-menu] .command-atlas-chrono-heading,
+#site-side-panel[data-orbit-menu] .command-atlas-chrono-step > small,
+#site-side-panel[data-orbit-menu] .command-atlas-chrono-step > strong {
+  font-variant-numeric: tabular-nums lining-nums;
+}
+
+@media (forced-colors: none) {
+  /* 1. Deep-Space Obsidian × Royal Sapphire × Champagne-Gold Sanctuary Chamber */
+  html[data-family]:not([data-family="dream"])
+    body
+    #site-side-panel#site-side-panel#site-side-panel#site-side-panel[data-orbit-menu] {
+    --orbit-ink: #04070f;
+    --orbit-face: #0c1423;
+    --orbit-control-edge: rgb(238 214 168 / 0.42);
+    --orbit-selected: #f0d7a4;
+    --orbit-line: rgb(244 214 152 / 0.42);
+    --orbit-rule: rgb(208 226 248 / 0.2);
+    background-color: #03060d !important;
+    background-image:
+      radial-gradient(
+        circle at var(--orbit-cx) var(--orbit-cy),
+        rgb(246 216 150 / 0.115) 0%,
+        rgb(74 142 238 / 0.095) 24%,
+        rgb(16 32 62 / 0.56) 48%,
+        transparent 74%
+      ),
+      radial-gradient(
+        ellipse 52% 42% at calc(var(--orbit-cx) * 0.86) 18%,
+        rgb(244 212 146 / 0.06) 0%,
+        transparent 70%
+      ),
+      radial-gradient(
+        ellipse 68% 80% at 78% 50%,
+        rgb(22 44 82 / 0.5) 0%,
+        rgb(10 20 40 / 0.34) 50%,
+        transparent 78%
+      ),
+      linear-gradient(158deg, #070d1b 0%, #040710 52%, #02040a 100%) !important;
+  }
+
+  html[data-family]:not([data-family="dream"])
+    body
+    #site-side-panel#site-side-panel#site-side-panel#site-side-panel[data-orbit-menu][data-open="true"] {
+    border-left-color: rgb(244 214 152 / 0.4);
+    box-shadow:
+      -28px 0 68px rgb(0 0 0 / 0.88),
+      inset 0 1px 0 rgb(255 251 240 / 0.2),
+      inset 1px 0 0 rgb(244 214 152 / 0.3),
+      inset 2px 0 0 rgb(4 7 15 / 0.94);
+  }
+
+  /* Concentric Astrolabe Depth Rings: engraved horological double luminous halos */
+  html body #site-side-panel#site-side-panel#site-side-panel#site-side-panel[data-orbit-menu]
+    > .side-panel-depth
+    > i:nth-child(1) {
+    border: 1px solid rgb(244 214 152 / 0.22);
+    background: radial-gradient(
+      closest-side,
+      transparent calc(100% - 26px),
+      rgb(82 152 246 / 0.055) calc(100% - 13px),
+      rgb(244 214 152 / 0.095) calc(100% - 2px),
+      transparent 100%
+    );
+    box-shadow:
+      inset 0 0 28px -10px rgb(244 214 152 / 0.24),
+      0 0 0 1px rgb(88 158 248 / 0.1),
+      0 0 26px -12px rgb(76 148 242 / 0.22);
+  }
+
+  html body #site-side-panel#site-side-panel#site-side-panel#site-side-panel[data-orbit-menu]
+    > .side-panel-depth
+    > i:nth-child(2) {
+    border: 1px solid rgb(236 214 172 / 0.2);
+    border-top-color: rgb(255 251 240 / 0.32);
+    background:
+      radial-gradient(circle at 50% 24%, rgb(255 250 236 / 0.085), transparent 56%),
+      conic-gradient(
+        from 0deg,
+        rgb(244 214 152 / 0.05) 0deg,
+        transparent 65deg,
+        rgb(88 158 248 / 0.05) 180deg,
+        transparent 255deg,
+        rgb(244 214 152 / 0.05) 360deg
+      ),
+      radial-gradient(circle at 50% 50%, rgb(13 23 42 / 0.78) 0%, rgb(5 9 18 / 0.92) 86%);
+    box-shadow:
+      inset 0 1px 0 rgb(255 252 244 / 0.16),
+      inset 0 -3px 12px rgb(0 0 0 / 0.76),
+      0 0 0 1px rgb(96 165 250 / 0.1),
+      0 18px 36px -16px rgb(0 0 0 / 0.9);
+  }
+
+  html body #site-side-panel#site-side-panel#site-side-panel#site-side-panel[data-orbit-menu]
+    > .side-panel-depth
+    > i:nth-child(3) {
+    border: 1px dashed rgb(244 214 152 / 0.28);
+    background: radial-gradient(circle, rgb(244 214 152 / 0.055) 0%, transparent 68%);
+    box-shadow: inset 0 0 16px -8px rgb(244 214 152 / 0.2);
+  }
+
+  /* 2. Central Hub, Quick Search Crystal Capsule & 7-Planet Chronograph Dial */
+  #site-side-panel#site-side-panel#site-side-panel#site-side-panel[data-orbit-menu]
+    .command-atlas-heading {
+    letter-spacing: 0.105em;
+    font-weight: 700;
+    background: linear-gradient(180deg, #ffffff 0%, #fbf5e8 46%, #ebd29c 84%, #cca96a 100%);
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
+  }
+
+  :where(html:not([data-button-style="liquid"]))
+    #site-side-panel#site-side-panel#site-side-panel#site-side-panel[data-orbit-menu]
+    .side-panel-search-dock
+    > * {
+    border: 1px solid rgb(238 214 168 / 0.44);
+    border-top-color: rgb(255 252 244 / 0.68);
+    background:
+      radial-gradient(ellipse 80% 54% at 24% 12%, rgb(255 250 236 / 0.17), transparent 60%),
+      radial-gradient(circle at 82% 88%, rgb(78 150 245 / 0.13), transparent 58%),
+      linear-gradient(162deg, #16243c 0%, #0b1322 58%, #060a14 100%);
+    box-shadow:
+      inset 0 1px 0 rgb(255 253 248 / 0.3),
+      inset 0 0 0 1px rgb(244 214 152 / 0.1),
+      inset 0 -2px 5px rgb(0 0 0 / 0.64),
+      0 12px 26px -12px rgb(0 0 0 / 0.88);
+    color: #f7f9fd;
+    font-weight: 650;
+    letter-spacing: 0.04em;
+  }
+
+  #site-side-panel#site-side-panel#site-side-panel#site-side-panel[data-orbit-menu]
+    .side-panel-search-dock
+    > *
+    > svg {
+    color: #f6dc9f;
+  }
+
+  #site-side-panel#site-side-panel#site-side-panel#site-side-panel[data-orbit-menu]
+    .command-atlas-index::before {
+    padding: 1.25px;
+    border: 0;
+    background: conic-gradient(
+      from 180deg,
+      rgb(246 218 156 / 0.72) 0deg,
+      rgb(98 176 255 / 0.42) 96deg,
+      rgb(255 253 248 / 0.24) 184deg,
+      rgb(98 176 255 / 0.38) 272deg,
+      rgb(246 218 156 / 0.84) 344deg,
+      rgb(246 218 156 / 0.72) 360deg
+    );
+  }
+
+  #site-side-panel#site-side-panel#site-side-panel#site-side-panel[data-orbit-menu]
+    .command-atlas-index::after {
+    height: 2px;
+    background: linear-gradient(
+      90deg,
+      #fff7df 0%,
+      rgb(246 216 150 / 0.92) 28%,
+      rgb(112 192 255 / 0.5) 68%,
+      transparent 100%
+    );
+    box-shadow:
+      0 0 14px rgb(244 214 152 / 0.46),
+      0 0 4px rgb(255 251 240 / 0.38);
+  }
+
+  /* Unselected planet orbs: obsidian-sapphire domes with top crown highlight & inner 1px bezel */
+  #site-side-panel#site-side-panel#site-side-panel#site-side-panel[data-orbit-menu]
+    .command-atlas-index
+    > button {
+    border: 1px solid rgb(214 228 248 / 0.26);
+    border-top-color: rgb(255 251 240 / 0.52);
+    border-bottom-color: rgb(8 14 26 / 0.88);
+    background:
+      radial-gradient(ellipse 68% 44% at 34% 16%, rgb(255 253 246 / 0.24) 0%, transparent 58%),
+      radial-gradient(circle at 72% 84%, rgb(78 150 245 / 0.14) 0%, transparent 56%),
+      linear-gradient(160deg, #1a2840 0%, #0d1526 56%, #060a13 100%);
+    box-shadow:
+      inset 0 1px 0 rgb(255 253 248 / 0.3),
+      inset 0 0 0 1px rgb(238 214 168 / 0.12),
+      inset 0 -3px 8px rgb(0 0 0 / 0.72),
+      0 12px 24px -8px rgb(0 0 0 / 0.92),
+      0 2px 6px rgb(0 0 0 / 0.65);
+    color: #eef4fc;
+  }
+
+  /* Selected focus planet: forged Champagne-Gold × Platinum Core Solar Medallion */
+  #site-side-panel#site-side-panel#site-side-panel#site-side-panel[data-orbit-menu]
+    .command-atlas-index
+    > button[aria-selected="true"] {
+    border-color: #fff9eb;
+    background:
+      radial-gradient(
+        circle at 32% 22%,
+        #ffffff 0%,
+        #fffdf7 28%,
+        rgb(255 248 228 / 0.72) 52%,
+        transparent 74%
+      ),
+      linear-gradient(148deg, #fffbf0 0%, #f6e3ba 46%, #e4c489 82%, #cfa866 100%);
+    box-shadow:
+      inset 0 1.5px 0 #ffffff,
+      inset 0 0 0 2px rgb(255 252 244 / 0.62),
+      inset 0 -2px 4px rgb(104 72 24 / 0.38),
+      0 0 0 2px rgb(6 10 20 / 0.82),
+      0 0 0 4px rgb(244 214 152 / 0.36),
+      0 14px 28px -8px rgb(0 0 0 / 0.92),
+      0 0 28px -4px rgb(244 214 152 / 0.62);
+    color: #090e18;
+  }
+
+  /* Close medallion: jewel-cut obsidian medallion */
+  :where(html:not([data-button-style="liquid"]))
+    #site-side-panel#site-side-panel#site-side-panel#site-side-panel[data-orbit-menu]
+    .side-panel-close {
+    border: 1px solid rgb(238 214 168 / 0.44);
+    border-top-color: rgb(255 252 244 / 0.64);
+    background:
+      radial-gradient(ellipse 66% 44% at 32% 18%, rgb(255 252 244 / 0.24), transparent 56%),
+      radial-gradient(circle at 72% 84%, rgb(78 150 245 / 0.14), transparent 56%),
+      linear-gradient(156deg, #1b2942 0%, #0c1424 58%, #060a14 100%) !important;
+    box-shadow:
+      inset 0 1px 0 rgb(255 253 246 / 0.34),
+      inset 0 0 0 1px rgb(238 214 168 / 0.14),
+      inset 0 -2px 6px rgb(0 0 0 / 0.68),
+      0 12px 26px -10px rgb(0 0 0 / 0.9) !important;
+    color: #f6f9fd;
+  }
+
+  /* 3. Right-Hand 7-Category Monograph Architecture */
+  #site-side-panel#site-side-panel#site-side-panel#site-side-panel[data-orbit-menu]
+    > .side-panel-group
+    > p {
+    color: #f2dfb4;
+    letter-spacing: 0.2em;
+    text-shadow: 0 1px 10px rgb(0 0 0 / 0.78);
+  }
+
+  #site-side-panel#site-side-panel#site-side-panel#site-side-panel[data-orbit-menu]
+    > .side-panel-group
+    > p::after {
+    background: linear-gradient(
+      90deg,
+      rgb(246 218 156 / 0.62) 0%,
+      rgb(112 192 255 / 0.26) 48%,
+      transparent 100%
+    );
+  }
+
+  /* Current Scene Banner: multi-layer obsidian glass + top 1.5px prism specular */
+  #site-side-panel#site-side-panel#site-side-panel#site-side-panel[data-orbit-menu]
+    .command-atlas-scene {
+    border: 1px solid rgb(238 214 168 / 0.32);
+    border-top-color: rgb(255 251 240 / 0.56);
+    background:
+      radial-gradient(circle at 12% 50%, rgb(246 216 150 / 0.16) 0%, transparent 52%),
+      linear-gradient(
+        106deg,
+        rgb(22 35 56 / 0.86) 0%,
+        rgb(13 22 38 / 0.8) 52%,
+        rgb(8 13 24 / 0.72) 100%
+      );
+    box-shadow:
+      inset 0 1.5px 0 rgb(255 251 240 / 0.4),
+      inset 0 -1px 0 rgb(0 0 0 / 0.56),
+      0 14px 30px -14px rgb(0 0 0 / 0.88),
+      0 0 24px -10px rgb(244 212 146 / 0.22);
+  }
+
+  #site-side-panel#site-side-panel#site-side-panel#site-side-panel[data-orbit-menu]
+    .command-atlas-scene
+    > figcaption {
+    letter-spacing: 0.055em;
+    line-height: 1.22;
+    background: linear-gradient(180deg, #ffffff 0%, #faf3e4 52%, #e6cda0 100%);
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
+  }
+
+  /* Shared Smoked-Obsidian Link Rows (preserving 7-planet / 42-link backdrop translucency) */
+  #site-side-panel#site-side-panel#site-side-panel#site-side-panel[data-orbit-menu]
+    .side-panel-links
+    > :is(a, button) {
+    border: 1px solid rgb(208 226 248 / 0.16);
+    border-top-color: rgb(255 252 244 / 0.3);
+    border-bottom-color: rgb(6 10 20 / 0.78);
+    background: linear-gradient(
+      106deg,
+      rgb(20 32 50 / 0.78) 0%,
+      rgb(12 20 34 / 0.68) 54%,
+      rgb(7 12 22 / 0.56) 100%
+    );
+    box-shadow:
+      inset 0 1px 0 rgb(255 253 248 / 0.14),
+      inset 0 -1px 0 rgb(0 0 0 / 0.48),
+      0 8px 20px -12px rgb(0 0 0 / 0.8);
+  }
+
+  #site-side-panel#site-side-panel#site-side-panel#site-side-panel[data-orbit-menu]
+    .side-panel-links
+    > :is(a, button)
+    > span {
+    background: none;
+    border: 0;
+    box-shadow: none;
+  }
+
+  #site-side-panel#site-side-panel#site-side-panel#site-side-panel[data-orbit-menu]
+    .side-panel-links
+    > :is(a, button)[aria-current],
+  #site-side-panel#site-side-panel#site-side-panel#site-side-panel[data-orbit-menu]
+    :is(
+      [data-atlas-group="riders"],
+      [data-atlas-group="rikuei"],
+      [data-atlas-group="related"],
+      [data-atlas-group="unmanaged"]
+    )
+    .side-panel-links
+    > a[aria-current="page"] {
+    border-color: rgb(244 214 152 / 0.62);
+    border-top-color: rgb(255 251 240 / 0.74);
+    background: linear-gradient(
+      104deg,
+      rgb(244 214 152 / 0.24) 0%,
+      rgb(96 175 255 / 0.09) 54%,
+      rgb(13 22 36 / 0.76) 100%
+    );
+    box-shadow:
+      inset 3.5px 0 0 #f5d896,
+      inset 0 1px 0 rgb(255 252 244 / 0.38),
+      0 12px 26px -12px rgb(0 0 0 / 0.88),
+      0 0 22px -8px rgb(244 214 152 / 0.38);
+    color: #ffffff;
+  }
+
+  #site-side-panel#site-side-panel#site-side-panel#site-side-panel[data-orbit-menu]
+    .side-panel-links
+    > :is(a, button)[aria-current]:not(.side-panel-zeus-toggle)
+    > i {
+    border-color: rgb(252 232 186 / 0.56);
+    background: linear-gradient(165deg, rgb(52 42 26 / 0.84) 0%, rgb(22 18 14 / 0.9) 100%);
+    color: #fff5dc;
+  }
+
+  /* Category Signature: STORIES & Chronology Sub-Dock (--chrono-tone & tabular engraving) */
+  #site-side-panel#site-side-panel#site-side-panel#site-side-panel[data-orbit-menu]
+    > [data-atlas-group="stories"]
+    > .command-atlas-chrono-dock {
+    border: 1px solid rgb(236 214 172 / 0.26);
+    border-top-color: rgb(255 251 240 / 0.38);
+    background:
+      radial-gradient(circle at 12% 0%, rgb(244 214 152 / 0.085), transparent 56%),
+      linear-gradient(155deg, rgb(16 25 42 / 0.86) 0%, rgb(8 13 24 / 0.92) 100%);
+    box-shadow:
+      inset 0 1px 0 rgb(255 252 244 / 0.14),
+      0 14px 28px -14px rgb(0 0 0 / 0.86);
+  }
+
+  #site-side-panel#site-side-panel#site-side-panel#site-side-panel[data-orbit-menu]
+    .command-atlas-chrono-heading {
+    color: #f3dcab;
+    letter-spacing: 0.14em;
+  }
+
+  #site-side-panel#site-side-panel#site-side-panel#site-side-panel[data-orbit-menu]
+    .command-atlas-chrono-step {
+    --chrono-tone: 244 212 150;
+    border: 1px solid rgb(var(--chrono-tone) / 0.22);
+    border-top-color: rgb(255 252 244 / 0.26);
+    background: linear-gradient(
+      104deg,
+      rgb(var(--chrono-tone) / 0.11) 0%,
+      rgb(15 24 38 / 0.68) 58%,
+      rgb(9 15 26 / 0.58) 100%
+    );
+    box-shadow:
+      inset 3.5px 0 0 rgb(var(--chrono-tone) / 0.9),
+      inset 0 1px 0 rgb(255 255 255 / 0.12),
+      0 8px 18px -12px rgb(0 0 0 / 0.8);
+  }
+
+  #site-side-panel#site-side-panel#site-side-panel#site-side-panel[data-orbit-menu]
+    .command-atlas-chrono-step[data-chrono-tone="dream"] {
+    --chrono-tone: 196 186 255;
+  }
+
+  #site-side-panel#site-side-panel#site-side-panel#site-side-panel[data-orbit-menu]
+    .command-atlas-chrono-step[data-chrono-tone="azato"] {
+    --chrono-tone: 244 212 150;
+  }
+
+  #site-side-panel#site-side-panel#site-side-panel#site-side-panel[data-orbit-menu]
+    .command-atlas-chrono-step[data-chrono-tone="arrival"] {
+    --chrono-tone: 114 222 246;
+  }
+
+  #site-side-panel#site-side-panel#site-side-panel#site-side-panel[data-orbit-menu]
+    .command-atlas-chrono-step[aria-current="page"] {
+    border-color: rgb(var(--chrono-tone) / 0.62);
+    border-top-color: rgb(255 252 244 / 0.7);
+    background: linear-gradient(
+      104deg,
+      rgb(var(--chrono-tone) / 0.22) 0%,
+      rgb(18 28 46 / 0.78) 62%,
+      rgb(10 16 28 / 0.7) 100%
+    );
+    box-shadow:
+      inset 4px 0 0 rgb(var(--chrono-tone)),
+      inset 0 1px 0 rgb(255 252 244 / 0.32),
+      0 10px 22px -12px rgb(0 0 0 / 0.86),
+      0 0 18px -6px rgb(var(--chrono-tone) / 0.34);
+  }
+
+  /* Category Signature: SPECIAL [data-special-tiles] Saga-Tinted Obsidian Plates */
+  #site-side-panel#site-side-panel#site-side-panel#site-side-panel[data-orbit-menu]
+    #command-atlas-special
+    [data-special-tiles]
+    > a:not([aria-current]) {
+    --saga-tone: 240 207 134;
+    border-color: rgb(var(--saga-tone) / 0.22);
+    border-top-color: rgb(255 252 244 / 0.32);
+    background:
+      radial-gradient(circle at 0% 50%, rgb(var(--saga-tone) / 0.13) 0%, transparent 62%),
+      linear-gradient(
+        108deg,
+        rgb(20 31 48 / 0.8) 0%,
+        rgb(11 18 31 / 0.7) 58%,
+        rgb(7 12 22 / 0.58) 100%
+      );
+    box-shadow:
+      inset 3.5px 0 0 rgb(var(--saga-tone) / 0.84),
+      inset 0 1px 0 rgb(255 253 248 / 0.16),
+      0 10px 22px -12px rgb(0 0 0 / 0.82);
+  }
+
+  #site-side-panel#site-side-panel#site-side-panel#site-side-panel[data-orbit-menu]
+    #command-atlas-special
+    [data-special-tiles]
+    > a[href^="/extreme-saga"]:not([aria-current]) {
+    --saga-tone: 255 108 138;
+  }
+
+  #site-side-panel#site-side-panel#site-side-panel#site-side-panel[data-orbit-menu]
+    #command-atlas-special
+    [data-special-tiles]
+    > a:is([href="/rexonance-saga"], [href^="/rexonance-saga#"], [href^="/rexonance-saga?"]):not([aria-current]) {
+    --saga-tone: 118 230 255;
+  }
+
+  #site-side-panel#site-side-panel#site-side-panel#site-side-panel[data-orbit-menu]
+    #command-atlas-special
+    [data-special-tiles]
+    > a[href^="/illusionculum-saga"]:not([aria-current]) {
+    --saga-tone: 186 152 255;
+  }
+
+  #site-side-panel#site-side-panel#site-side-panel#site-side-panel[data-orbit-menu]
+    #command-atlas-special
+    [data-special-tiles]
+    > a[href^="/meta-unitas-saga"]:not([aria-current]) {
+    --saga-tone: 255 124 214;
+  }
+
+  #site-side-panel#site-side-panel#site-side-panel#site-side-panel[data-orbit-menu]
+    #command-atlas-special
+    [data-special-tiles]
+    > a[href^="/rexonance-saga-s-quasar"]:not([aria-current]) {
+    --saga-tone: 106 244 216;
+  }
+
+  #site-side-panel#site-side-panel#site-side-panel#site-side-panel[data-orbit-menu]
+    #command-atlas-special
+    [data-special-tiles]
+    > a[href^="/far-from-saga"]:not([aria-current]) {
+    --saga-tone: 244 212 146;
+    border-color: rgb(244 212 146 / 0.34);
+  }
+
+  /* Category Signature: RIDERS / RIKUEI / RELATED / UNMANAGED Monograph Plates */
+  #site-side-panel#site-side-panel#site-side-panel#site-side-panel[data-orbit-menu]
+    :is(
+      #command-atlas-riders,
+      #command-atlas-rikuei,
+      #command-atlas-related,
+      #command-atlas-unmanaged
+    )
+    .side-panel-links
+    > a:not([aria-current]) {
+    border-color: rgb(232 214 180 / 0.2);
+    border-top-color: rgb(255 251 240 / 0.32);
+    background: linear-gradient(
+      110deg,
+      rgb(22 34 52 / 0.78) 0%,
+      rgb(13 21 35 / 0.68) 54%,
+      rgb(8 13 23 / 0.56) 100%
+    );
+    box-shadow:
+      inset 0 1px 0 rgb(255 252 244 / 0.15),
+      inset 0 -1px 0 rgb(0 0 0 / 0.46),
+      0 8px 20px -12px rgb(0 0 0 / 0.8);
+  }
+
+  #site-side-panel#site-side-panel#site-side-panel#site-side-panel[data-orbit-menu]
+    #command-atlas-unmanaged
+    .side-panel-links
+    > a:not([aria-current]) {
+    border-color: rgb(240 198 152 / 0.28);
+    box-shadow:
+      inset 3px 0 0 rgb(238 188 132 / 0.68),
+      inset 0 1px 0 rgb(255 250 238 / 0.18),
+      0 10px 22px -12px rgb(0 0 0 / 0.82);
+  }
+
+  /* Category Signature: FIND Museum Monograph Framing & INFORMATION Salon Rows */
+  #site-side-panel#site-side-panel#site-side-panel#site-side-panel[data-orbit-menu]
+    #command-atlas-find
+    .side-panel-links
+    > .command-atlas-record:not([aria-current]) {
+    --record-tone: 138 206 255;
+    border-color: rgb(232 214 180 / 0.24);
+    border-top-color: rgb(255 251 240 / 0.38);
+    background:
+      radial-gradient(circle at 0% 50%, rgb(var(--record-tone) / 0.1) 0%, transparent 58%),
+      linear-gradient(
+        108deg,
+        rgb(22 34 52 / 0.82) 0%,
+        rgb(13 21 35 / 0.72) 56%,
+        rgb(8 13 23 / 0.6) 100%
+      );
+    box-shadow:
+      inset 3px 0 0 rgb(var(--record-tone) / 0.76),
+      inset 0 1px 0 rgb(255 252 244 / 0.18),
+      0 10px 24px -12px rgb(0 0 0 / 0.84);
+  }
+
+  #site-side-panel#site-side-panel#site-side-panel#site-side-panel[data-orbit-menu]
+    #command-atlas-find
+    .side-panel-links
+    > a.command-atlas-record[href="/ex-saga-driver"]:not([aria-current]) {
+    --record-tone: 244 212 146;
+    border-color: rgb(244 212 146 / 0.32);
+  }
+
+  #site-side-panel#site-side-panel#site-side-panel#site-side-panel[data-orbit-menu]
+    #command-atlas-find
+    .side-panel-links
+    > a.command-atlas-record[href="/world-map"]:not([aria-current]) {
+    --record-tone: 118 192 255;
+  }
+
+  #site-side-panel#site-side-panel#site-side-panel#site-side-panel[data-orbit-menu]
+    #command-atlas-find
+    .side-panel-links
+    > a.command-atlas-record[href="/form-archive"]:not([aria-current]) {
+    --record-tone: 236 196 138;
+  }
+
+  #site-side-panel#site-side-panel#site-side-panel#site-side-panel[data-orbit-menu]
+    #command-atlas-information
+    .side-panel-links
+    > a[href="/gallery"]:not([aria-current]) {
+    box-shadow:
+      inset 3px 0 0 rgb(244 214 152 / 0.78),
+      inset 0 1px 0 rgb(255 252 244 / 0.18),
+      0 10px 22px -12px rgb(0 0 0 / 0.82);
+  }
+
+  #site-side-panel#site-side-panel#site-side-panel#site-side-panel[data-orbit-menu]
+    #command-atlas-information
+    .side-panel-links
+    > .side-panel-announcement-trigger {
+    box-shadow:
+      inset 3px 0 0 rgb(118 196 255 / 0.74),
+      inset 0 1px 0 rgb(255 252 244 / 0.18),
+      0 10px 22px -12px rgb(0 0 0 / 0.82);
+  }
+
+  /* Category Signature: SYSTEM / SETTINGS Precision Console & Champagne-Gold Pills */
+  #site-side-panel#site-side-panel#site-side-panel#site-side-panel[data-orbit-menu]
+    :is(#command-atlas-system, #command-atlas-settings)
+    .side-panel-links
+    > fieldset {
+    border: 1px solid rgb(228 210 174 / 0.24) !important;
+    border-top-color: rgb(255 251 240 / 0.36) !important;
+    background:
+      radial-gradient(circle at 14% 0%, rgb(244 214 152 / 0.07), transparent 58%),
+      linear-gradient(155deg, rgb(18 28 45 / 0.86) 0%, rgb(9 15 26 / 0.84) 100%) !important;
+    box-shadow:
+      inset 0 1px 0 rgb(255 252 244 / 0.14),
+      0 10px 24px -12px rgb(0 0 0 / 0.82);
+  }
+
+  #site-side-panel#site-side-panel#site-side-panel#site-side-panel[data-orbit-menu]
+    :is(#command-atlas-system, #command-atlas-settings)
+    .side-panel-links
+    > fieldset
+    > legend {
+    color: #ebd7ae !important;
+    letter-spacing: 0.11em;
+  }
+
+  :where(html:not([data-button-style="liquid"]))
+    #site-side-panel#site-side-panel#site-side-panel#site-side-panel[data-orbit-menu]
+    :is(#command-atlas-system, #command-atlas-settings)
+    .side-panel-links
+    > fieldset
+    > button {
+    border: 1px solid rgb(214 230 248 / 0.26) !important;
+    border-top-color: rgb(255 252 244 / 0.38) !important;
+    background: linear-gradient(165deg, rgb(18 28 44 / 0.84) 0%, rgb(9 15 26 / 0.9) 100%) !important;
+    color: #e6eef8 !important;
+    box-shadow:
+      inset 0 1px 0 rgb(255 255 255 / 0.14),
+      0 6px 14px -8px rgb(0 0 0 / 0.8);
+  }
+
+  :where(html:not([data-button-style="liquid"]))
+    #site-side-panel#site-side-panel#site-side-panel#site-side-panel[data-orbit-menu]
+    :is(#command-atlas-system, #command-atlas-settings)
+    .side-panel-links
+    > fieldset
+    > button[aria-pressed="true"] {
+    border-color: #fff6df !important;
+    background:
+      radial-gradient(circle at 30% 18%, #ffffff 0%, transparent 56%),
+      linear-gradient(148deg, #fffaf0 0%, #f4dfb4 52%, #dfc084 100%) !important;
+    color: #090f19 !important;
+    box-shadow:
+      inset 0 1.5px 0 #ffffff,
+      inset 0 -1px 2px rgb(104 72 24 / 0.32),
+      0 8px 18px -8px rgb(0 0 0 / 0.88),
+      0 0 18px -5px rgb(244 214 152 / 0.52);
+  }
+
+  /* Unified #fff0b5 Dual Focus Halo across all side-menu controls */
+  #site-side-panel#site-side-panel#site-side-panel#site-side-panel[data-orbit-menu]
+    :is(.side-panel-head, .command-atlas-index)
+    :is(a, button):focus-visible {
+    outline: 2px solid #fff0b5;
+    outline-offset: 2px;
+    box-shadow:
+      0 0 0 4px rgb(5 9 18 / 0.88),
+      0 0 0 6px rgb(244 214 152 / 0.62),
+      0 0 20px -4px rgb(244 214 152 / 0.48);
+  }
+
+  #site-side-panel#site-side-panel#site-side-panel#site-side-panel[data-orbit-menu]
+    .command-atlas-index
+    > button[aria-selected="true"]:focus-visible {
+    outline: 2px solid #0b1220;
+    outline-offset: -4px;
+    box-shadow:
+      inset 0 1.5px 0 #ffffff,
+      0 0 0 2px rgb(5 9 18 / 0.92),
+      0 0 0 4px #fff0b5,
+      0 0 26px -2px rgb(244 214 152 / 0.7);
+  }
+
+  #site-side-panel#site-side-panel#site-side-panel#site-side-panel[data-orbit-menu]
+    .side-panel-links
+    :is(a, button):focus-visible {
+    outline: 2px solid #fff0b5;
+    outline-offset: -2px;
+    box-shadow:
+      inset 0 0 0 4px rgb(5 9 18 / 0.86),
+      inset 0 0 0 5.5px rgb(244 214 152 / 0.82),
+      0 0 20px -4px rgb(244 214 152 / 0.48);
+  }
+}
+
+/* Golden halo around circular scene artwork outside tall-portrait phone cover layout */
+@media (forced-colors: none) and (min-width: 601px),
+  (forced-colors: none) and (orientation: landscape),
+  (forced-colors: none) and (max-height: 639px) {
+  #site-side-panel#site-side-panel#site-side-panel#site-side-panel[data-orbit-menu]
+    .command-atlas-scene
+    > img {
+    border: 1.5px solid rgb(252 236 202 / 0.78);
+    box-shadow:
+      0 0 0 3px rgb(244 214 152 / 0.2),
+      0 0 18px -2px rgb(244 214 152 / 0.38),
+      0 8px 18px -6px rgb(0 0 0 / 0.88);
+  }
+}
+
+/* Fine-pointer Hover Levitation & Luminous Halos (strictly gated) */
+@media (forced-colors: none) and (hover: hover) and (pointer: fine) {
+  :where(html:not([data-button-style="liquid"]))
+    #site-side-panel#site-side-panel#site-side-panel#site-side-panel[data-orbit-menu]
+    .side-panel-search-dock
+    > *:hover:not(:active) {
+    border-color: rgb(246 218 156 / 0.78);
+    border-top-color: #fffdf7;
+    box-shadow:
+      inset 0 1px 0 rgb(255 255 255 / 0.36),
+      inset 0 0 14px -6px rgb(246 218 156 / 0.28),
+      0 12px 26px -10px rgb(0 0 0 / 0.9),
+      0 0 22px -5px rgb(244 212 146 / 0.42);
+  }
+
+  #site-side-panel#site-side-panel#site-side-panel#site-side-panel[data-orbit-menu]
+    .command-atlas-index
+    > button:not([aria-selected="true"]):hover:not(:active) {
+    border-color: rgb(246 218 156 / 0.74);
+    border-top-color: #fffdf7;
+    background:
+      radial-gradient(ellipse 68% 44% at 34% 16%, rgb(255 253 246 / 0.32) 0%, transparent 58%),
+      radial-gradient(circle at 72% 84%, rgb(96 172 255 / 0.18) 0%, transparent 56%),
+      linear-gradient(158deg, #233654 0%, #111c32 58%, #080d18 100%);
+    box-shadow:
+      inset 0 1px 0 rgb(255 255 255 / 0.4),
+      inset 0 0 0 1px rgb(246 218 156 / 0.22),
+      0 14px 28px -10px rgb(0 0 0 / 0.92),
+      0 0 22px -5px rgb(244 214 152 / 0.44);
+  }
+
+  :where(html:not([data-button-style="liquid"]))
+    #site-side-panel#site-side-panel#site-side-panel#site-side-panel[data-orbit-menu]
+    .side-panel-close:hover:not(:active) {
+    border-color: rgb(246 218 156 / 0.8);
+    border-top-color: #fffdf7;
+    box-shadow:
+      inset 0 1px 0 rgb(255 255 255 / 0.4),
+      inset 0 0 0 1px rgb(246 218 156 / 0.24),
+      0 14px 28px -10px rgb(0 0 0 / 0.92),
+      0 0 22px -5px rgb(244 214 152 / 0.46) !important;
+  }
+
+  #site-side-panel#site-side-panel#site-side-panel#site-side-panel[data-orbit-menu]
+    .side-panel-links
+    > :is(a, button):hover:not(:active) {
+    border-color: rgb(244 214 152 / 0.54);
+    border-top-color: rgb(255 252 244 / 0.66);
+    background: linear-gradient(
+      104deg,
+      rgb(244 214 152 / 0.16) 0%,
+      rgb(96 175 255 / 0.09) 52%,
+      rgb(16 26 42 / 0.8) 100%
+    );
+    box-shadow:
+      inset 3.5px 0 0 rgb(244 214 152 / 0.92),
+      inset 0 1px 0 rgb(255 255 255 / 0.32),
+      0 12px 26px -12px rgb(0 0 0 / 0.88),
+      0 0 22px -8px rgb(244 214 152 / 0.34);
+  }
+
+  #site-side-panel#site-side-panel#site-side-panel#site-side-panel[data-orbit-menu]
+    #command-atlas-special
+    [data-special-tiles]
+    > a:not([aria-current]):hover:not(:active) {
+    border-color: rgb(var(--saga-tone, 244 214 152) / 0.62);
+    border-top-color: rgb(255 252 244 / 0.7);
+    box-shadow:
+      inset 3.5px 0 0 rgb(var(--saga-tone, 244 214 152)),
+      inset 0 1px 0 rgb(255 255 255 / 0.34),
+      0 14px 28px -12px rgb(0 0 0 / 0.9),
+      0 0 22px -7px rgb(var(--saga-tone, 244 214 152) / 0.38);
+  }
+
+  #site-side-panel#site-side-panel#site-side-panel#site-side-panel[data-orbit-menu]
+    .command-atlas-chrono-step:hover:not(:active) {
+    border-color: rgb(var(--chrono-tone) / 0.54);
+    border-top-color: rgb(255 252 244 / 0.6);
+    background: linear-gradient(
+      104deg,
+      rgb(var(--chrono-tone) / 0.18) 0%,
+      rgb(20 32 50 / 0.78) 60%,
+      rgb(11 18 31 / 0.68) 100%
+    );
+    box-shadow:
+      inset 4px 0 0 rgb(var(--chrono-tone)),
+      inset 0 1px 0 rgb(255 255 255 / 0.26),
+      0 12px 24px -12px rgb(0 0 0 / 0.88),
+      0 0 20px -8px rgb(var(--chrono-tone) / 0.34);
+  }
+
+  :where(html:not([data-button-style="liquid"]))
+    #site-side-panel#site-side-panel#site-side-panel#site-side-panel[data-orbit-menu]
+    :is(#command-atlas-system, #command-atlas-settings)
+    .side-panel-links
+    > fieldset
+    > button:not([aria-pressed="true"]):hover:not(:active) {
+    border-color: rgb(244 214 152 / 0.56) !important;
+    border-top-color: rgb(255 252 244 / 0.68) !important;
+    box-shadow:
+      inset 0 1px 0 rgb(255 255 255 / 0.28),
+      0 8px 18px -8px rgb(0 0 0 / 0.86),
+      0 0 16px -6px rgb(244 214 152 / 0.32);
+  }
+}
+
+/* Tactile 0.985 Micro-Press & Orbit-Snap Guard (strictly motion + economy gated) */
+@media (forced-colors: none) and (prefers-reduced-motion: no-preference) {
+  html:not([data-world-effects="economy"])
+    body
+    #site-side-panel#site-side-panel#site-side-panel#site-side-panel[data-orbit-menu]
+    .command-atlas-chrono-step {
+    transition:
+      translate var(--ring-dur-spring) var(--ring-spring),
+      scale var(--ring-dur-spring) var(--ring-spring),
+      border-color 200ms ease,
+      box-shadow 240ms ease;
+  }
+
+  html:not([data-world-effects="economy"])
+    body
+    #site-side-panel#site-side-panel#site-side-panel#site-side-panel[data-orbit-menu]
+    :is(.side-panel-links > :is(a, button), .command-atlas-chrono-step):active {
+    scale: 0.985;
+    transition: scale 110ms ease-out;
+  }
+
+  html:not([data-world-effects="economy"])
+    body
+    #site-side-panel#site-side-panel#site-side-panel#site-side-panel[data-orbit-menu][data-orbit-snap]
+    .command-atlas-index
+    > button {
+    transition: none !important;
+  }
+}
+
+@media (forced-colors: none) and (prefers-reduced-motion: no-preference) and (hover: hover) and (pointer: fine) {
+  html:not([data-world-effects="economy"])
+    body
+    #site-side-panel#site-side-panel#site-side-panel#site-side-panel[data-orbit-menu]
+    .command-atlas-chrono-step:hover:not(:active) {
+    translate: 4px 0;
+    scale: 1.014;
+  }
+}
+
+/* 4. Reduced-Transparency / High-Contrast & Forced-Colors Opaque Fallbacks */
+@media (prefers-reduced-transparency: reduce), (prefers-contrast: more) {
+  html[data-family]:not([data-family="dream"])
+    body
+    #site-side-panel#site-side-panel#site-side-panel#site-side-panel[data-orbit-menu] {
+    background-color: #070b12 !important;
+    background-image: none !important;
+  }
+
+  html body #site-side-panel#site-side-panel#site-side-panel#site-side-panel[data-orbit-menu]
+    > .side-panel-depth {
+    display: none;
+  }
+
+  #site-side-panel#site-side-panel#site-side-panel#site-side-panel[data-orbit-menu]
+    :is(.command-atlas-heading, .command-atlas-scene > figcaption) {
+    background: none;
+    color: #f6f8fc;
+    -webkit-text-fill-color: #f6f8fc;
+  }
+
+  #site-side-panel#site-side-panel#site-side-panel#site-side-panel[data-orbit-menu]
+    .command-atlas-scene {
+    border-color: rgb(236 248 255 / 0.68);
+    background: #0f1724;
+    background-image: none;
+    box-shadow: none;
+  }
+
+  #site-side-panel#site-side-panel#site-side-panel#site-side-panel[data-orbit-menu]
+    .command-atlas-index
+    > button,
+  #site-side-panel#site-side-panel#site-side-panel#site-side-panel[data-orbit-menu]
+    .side-panel-search-dock
+    > *,
+  #site-side-panel#site-side-panel#site-side-panel#site-side-panel[data-orbit-menu]
+    .side-panel-close {
+    border-color: rgb(236 248 255 / 0.82);
+    background: #121b28 !important;
+    background-image: none !important;
+    box-shadow: none !important;
+  }
+
+  #site-side-panel#site-side-panel#site-side-panel#site-side-panel[data-orbit-menu]
+    .command-atlas-index
+    > button[aria-selected="true"] {
+    border-color: #ffffff;
+    background: #f6efe0 !important;
+    background-image: none !important;
+    color: #0a0f18;
+    box-shadow: none !important;
+  }
+
+  #site-side-panel#site-side-panel#site-side-panel#site-side-panel[data-orbit-menu]
+    .side-panel-links
+    > :is(a, button),
+  #site-side-panel#site-side-panel#site-side-panel#site-side-panel[data-orbit-menu]
+    #command-atlas-special
+    [data-special-tiles]
+    > a:not([aria-current]),
+  #site-side-panel#site-side-panel#site-side-panel#site-side-panel[data-orbit-menu]
+    #command-atlas-find
+    .side-panel-links
+    > .command-atlas-record:not([aria-current]),
+  #site-side-panel#site-side-panel#site-side-panel#site-side-panel[data-orbit-menu]
+    :is(
+      #command-atlas-riders,
+      #command-atlas-rikuei,
+      #command-atlas-related,
+      #command-atlas-unmanaged
+    )
+    .side-panel-links
+    > a:not([aria-current]) {
+    border-color: rgb(224 240 252 / 0.52);
+    background: #101926;
+    background-image: none;
+    box-shadow: none;
+  }
+
+  #site-side-panel#site-side-panel#site-side-panel#site-side-panel[data-orbit-menu]
+    .side-panel-links
+    > :is(a, button)[aria-current],
+  #site-side-panel#site-side-panel#site-side-panel#site-side-panel[data-orbit-menu]
+    :is(
+      [data-atlas-group="riders"],
+      [data-atlas-group="rikuei"],
+      [data-atlas-group="related"],
+      [data-atlas-group="unmanaged"]
+    )
+    .side-panel-links
+    > a[aria-current="page"] {
+    border-color: #f4d590;
+    background: #1a2534;
+    background-image: none;
+    box-shadow: inset 4px 0 0 #f4d590;
+  }
+
+  #site-side-panel#site-side-panel#site-side-panel#site-side-panel[data-orbit-menu]
+    > [data-atlas-group="stories"]
+    > .command-atlas-chrono-dock {
+    border-color: rgb(236 248 255 / 0.72);
+    background: #0b111b;
+    background-image: none;
+    box-shadow: none;
+  }
+
+  #site-side-panel#site-side-panel#site-side-panel#site-side-panel[data-orbit-menu]
+    .command-atlas-chrono-step {
+    border-color: rgb(224 240 250 / 0.62);
+    background: #131d2c;
+    background-image: none;
+    box-shadow: inset 4px 0 0 rgb(var(--chrono-tone, 244 212 150));
+  }
+
+  #site-side-panel#site-side-panel#site-side-panel#site-side-panel[data-orbit-menu]
+    :is(#command-atlas-system, #command-atlas-settings)
+    .side-panel-links
+    > fieldset {
+    border-color: rgb(224 240 252 / 0.6) !important;
+    background: #0d1420 !important;
+    background-image: none !important;
+    box-shadow: none;
+  }
+
+  :where(html:not([data-button-style="liquid"]))
+    #site-side-panel#site-side-panel#site-side-panel#site-side-panel[data-orbit-menu]
+    :is(#command-atlas-system, #command-atlas-settings)
+    .side-panel-links
+    > fieldset
+    > button {
+    border-color: rgb(228 242 252 / 0.68) !important;
+    background: #141f2e !important;
+    background-image: none !important;
+    box-shadow: none;
+  }
+
+  :where(html:not([data-button-style="liquid"]))
+    #site-side-panel#site-side-panel#site-side-panel#site-side-panel[data-orbit-menu]
+    :is(#command-atlas-system, #command-atlas-settings)
+    .side-panel-links
+    > fieldset
+    > button[aria-pressed="true"] {
+    border-color: #ffffff !important;
+    background: #f5ecda !important;
+    background-image: none !important;
+    color: #090e16 !important;
+    box-shadow: none;
+  }
+}
+
+@media (forced-colors: active) {
+  html body #site-side-panel#site-side-panel#site-side-panel#site-side-panel[data-orbit-menu]
+    > .side-panel-depth {
+    display: none !important;
+  }
+
+  #site-side-panel#site-side-panel#site-side-panel#site-side-panel[data-orbit-menu]
+    :is(.command-atlas-heading, .command-atlas-scene > figcaption) {
+    background: none !important;
+    color: CanvasText !important;
+    -webkit-text-fill-color: CanvasText !important;
+    filter: none !important;
+    text-shadow: none !important;
+  }
+
+  #site-side-panel#site-side-panel#site-side-panel#site-side-panel[data-orbit-menu]
+    .command-atlas-scene,
+  #site-side-panel#site-side-panel#site-side-panel#site-side-panel[data-orbit-menu]
+    > [data-atlas-group="stories"]
+    > .command-atlas-chrono-dock,
+  #site-side-panel#site-side-panel#site-side-panel#site-side-panel[data-orbit-menu]
+    :is(#command-atlas-system, #command-atlas-settings)
+    .side-panel-links
+    > fieldset {
+    border: 1px solid CanvasText !important;
+    background: Canvas !important;
+    background-image: none !important;
+    color: CanvasText !important;
+    box-shadow: none !important;
+  }
+
+  #site-side-panel#site-side-panel#site-side-panel#site-side-panel[data-orbit-menu]
+    .command-atlas-index
+    > button,
+  #site-side-panel#site-side-panel#site-side-panel#site-side-panel[data-orbit-menu]
+    .side-panel-search-dock
+    > *,
+  #site-side-panel#site-side-panel#site-side-panel#site-side-panel[data-orbit-menu]
+    .side-panel-close,
+  #site-side-panel#site-side-panel#site-side-panel#site-side-panel[data-orbit-menu]
+    .side-panel-links
+    > :is(a, button),
+  #site-side-panel#site-side-panel#site-side-panel#site-side-panel[data-orbit-menu]
+    :is(#command-atlas-system, #command-atlas-settings)
+    .side-panel-links
+    > fieldset
+    > button,
+  #site-side-panel#site-side-panel#site-side-panel#site-side-panel[data-orbit-menu]
+    .command-atlas-chrono-step {
+    forced-color-adjust: auto;
+    border: 1px solid ButtonText !important;
+    background: ButtonFace !important;
+    background-image: none !important;
+    color: ButtonText !important;
+    box-shadow: none !important;
+  }
+
+  #site-side-panel#site-side-panel#site-side-panel#site-side-panel[data-orbit-menu]
+    .command-atlas-index
+    > button[aria-selected="true"],
+  #site-side-panel#site-side-panel#site-side-panel#site-side-panel[data-orbit-menu]
+    .side-panel-links
+    > :is(a, button)[aria-current],
+  #site-side-panel#site-side-panel#site-side-panel#site-side-panel[data-orbit-menu]
+    :is(#command-atlas-system, #command-atlas-settings)
+    .side-panel-links
+    > fieldset
+    > button[aria-pressed="true"],
+  #site-side-panel#site-side-panel#site-side-panel#site-side-panel[data-orbit-menu]
+    .command-atlas-chrono-step[aria-current="page"] {
+    forced-color-adjust: none;
+    border-color: Highlight !important;
+    background: Highlight !important;
+    background-image: none !important;
+    color: HighlightText !important;
+    box-shadow: none !important;
+  }
+
+  #site-side-panel#site-side-panel#site-side-panel#site-side-panel[data-orbit-menu]
+    :is(.side-panel-links, .command-atlas-index, .side-panel-head, .command-atlas-chrono-dock)
+    :is(a, button):focus-visible {
+    outline: 2px solid Highlight !important;
+    outline-offset: 2px;
+    box-shadow: none !important;
+  }
+}

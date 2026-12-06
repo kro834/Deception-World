@@ -14,7 +14,9 @@ dialog.quick-search {
   --qs-ice-rgb: 139 238 255;
   --qs-pink: #ff58c6;
   --qs-pink-rgb: 255 88 198;
-  --qs-gold: #f2cf8d;
+  --qs-gold: #f0cf86;
+  --qs-gold-rgb: 240 207 134;
+  --qs-sapphire-rgb: 106 184 255;
   --qs-focus: #fff0b5;
   --qs-prism: linear-gradient(90deg, #7ae8ff 0%, #5b88ff 32%, #ff58c6 68%, #f2cf8d 100%);
   --qs-hud: "Michroma", "Oxanium", "Noto Sans JP", sans-serif;
@@ -55,6 +57,9 @@ html[data-family="dream"] dialog.quick-search {
   --qs-ice-rgb: var(--sh-l1-rgb, 224 97 79);
   --qs-pink: var(--sh-l2, #c9a15a);
   --qs-pink-rgb: var(--sh-l2-rgb, 201 161 90);
+  --qs-gold: #e6c88a;
+  --qs-gold-rgb: 230 200 138;
+  --qs-sapphire-rgb: var(--sh-l1-rgb, 224 97 79);
   --qs-prism: linear-gradient(90deg, var(--qs-ice), var(--qs-pink) 70%, #f2cf8d);
   --qs-trail: none;
 }
@@ -918,12 +923,11 @@ dialog.quick-search[data-keyboard-viewport="true"] .quick-search-list {
     transition:
       scale var(--ring-dur-spring, 420ms) var(--ring-spring, var(--qs-ease)),
       border-color 180ms ease,
-      background-color 180ms ease,
+      color 160ms ease,
       box-shadow 220ms ease;
   }
   html:not([data-world-effects="economy"]) dialog.quick-search .quick-search-option {
     transition:
-      background-color 180ms ease,
       border-color 200ms ease,
       box-shadow 240ms ease,
       scale var(--ring-dur-spring, 420ms) var(--ring-spring, var(--qs-ease)),
@@ -1088,53 +1092,70 @@ dialog.quick-search[data-keyboard-viewport="true"] .quick-search-list {
   }
 }
 
-/* Share the phone menu's quiet surfaces without changing the dialog's viewport bounds. */
+/* Share the phone menu's obsidian chronograph surfaces without changing viewport bounds. */
 @media (max-width: 560px) and (forced-colors: none),
   (orientation: landscape) and (max-height: 500px) and (max-width: 980px) and (pointer: coarse) and (forced-colors: none) {
   html[data-family]:not([data-ipad-viewport="contained"]) body dialog.quick-search .quick-search-panel {
-    border-color: rgb(220 245 255 / 24%);
-    border-radius: 22px;
+    border-color: rgb(var(--qs-gold-rgb) / 0.36);
+    border-top-color: rgb(255 250 238 / 0.42);
+    border-radius: 20px;
     background:
-      radial-gradient(ellipse 75% 32% at 88% 0%, rgb(var(--qs-ice-rgb) / 0.12), transparent 68%),
-      var(--qs-ink, #0f1620);
+      radial-gradient(ellipse 72% 34% at 18% 0%, rgb(var(--qs-gold-rgb) / 0.13), transparent 68%),
+      radial-gradient(ellipse 68% 34% at 86% 0%, rgb(var(--qs-sapphire-rgb) / 0.13), transparent 68%),
+      linear-gradient(170deg, #0c1525 0%, #070d18 56%, #050912 100%);
     box-shadow:
-      inset 0 1px 0 rgb(244 252 255 / 22%),
-      0 24px 64px rgb(0 0 0 / 62%);
+      inset 0 1px 0 rgb(255 250 238 / 0.28),
+      inset 0 -1px 0 rgb(var(--qs-gold-rgb) / 0.18),
+      0 22px 48px rgb(0 0 0 / 0.72);
   }
 
   html[data-family]:not([data-ipad-viewport="contained"]) body dialog.quick-search::backdrop {
-    background: rgb(2 6 14 / 74%);
+    background:
+      radial-gradient(ellipse 66% 36% at 50% 0%, rgb(var(--qs-gold-rgb) / 0.1), transparent 70%),
+      rgb(2 5 12 / 0.8);
   }
 
   html[data-family]:not([data-ipad-viewport="contained"]) body dialog.quick-search .quick-search-panel::before {
-    display: none;
+    display: block;
+    height: 1.5px;
   }
 
   html[data-family]:not([data-ipad-viewport="contained"]) body dialog.quick-search .quick-search-field {
     min-height: 48px;
-    border-color: rgb(var(--qs-ice-rgb) / 0.28);
+    border-color: rgb(var(--qs-gold-rgb) / 0.34);
     border-radius: 14px;
-    background: var(--qs-ink-2);
-    box-shadow: inset 0 1px 0 rgb(244 252 255 / 14%);
+    background: linear-gradient(180deg, #060b16 0%, #0b1424 100%);
+    box-shadow:
+      inset 0 2px 6px rgb(0 0 0 / 0.56),
+      inset 0 1px 0 rgb(255 250 238 / 0.14);
   }
 
   html[data-family]:not([data-ipad-viewport="contained"]) body dialog.quick-search .quick-search-field:focus-within {
-    border-color: var(--qs-ice);
+    border-color: rgb(255 240 181 / 0.82);
     box-shadow:
-      0 0 0 2px rgb(var(--qs-ice-rgb) / 0.34),
-      0 0 20px -4px rgb(var(--qs-ice-rgb) / 0.44);
+      0 0 0 2px rgb(255 240 181 / 0.26),
+      0 0 20px -4px rgb(var(--qs-gold-rgb) / 0.42);
   }
 
   html[data-family]:not([data-ipad-viewport="contained"]) body dialog.quick-search .quick-search-close {
     min-height: 44px;
     border-radius: 999px;
-    border-color: rgb(220 245 255 / 24%);
-    background: var(--qs-ink-2);
-    box-shadow: inset 0 1px 0 rgb(244 252 255 / 16%);
+    border-color: rgb(var(--qs-gold-rgb) / 0.42);
+    background: linear-gradient(160deg, #162338 0%, #0b1322 100%);
+    box-shadow: inset 0 1px 0 rgb(255 250 238 / 0.22);
   }
 
   html[data-family]:not([data-ipad-viewport="contained"]) body dialog.quick-search .quick-search-foot {
-    background: var(--qs-ink);
+    background:
+      linear-gradient(
+          90deg,
+          transparent 0%,
+          rgb(var(--qs-gold-rgb) / 0.48) 24%,
+          rgb(var(--qs-ice-rgb) / 0.36) 76%,
+          transparent 100%
+        )
+        0 0 / 100% 1px no-repeat,
+      linear-gradient(180deg, #0a1220 0%, #060b14 100%);
   }
 }
 
@@ -1293,7 +1314,7 @@ dialog.quick-search
     transition:
       translate var(--ring-dur-spring, 340ms) var(--ring-spring, var(--qs-ease)),
       border-color 180ms ease,
-      background-color 180ms ease,
+      color 160ms ease,
       box-shadow 200ms ease;
   }
 
@@ -1311,7 +1332,6 @@ dialog.quick-search
       scale var(--ring-dur-spring, 360ms) var(--ring-spring, var(--qs-ease)),
       color 160ms ease,
       border-color 180ms ease,
-      background-color 180ms ease,
       box-shadow 200ms ease;
   }
 
@@ -1387,12 +1407,16 @@ dialog.quick-search
   }
 }
 
-/* === Wave-18: Chrono-Prism Quick Search Command Palette (refined) === */
-@keyframes w18QuickSearchReveal {
+/* ==========================================================================
+   Wave-23: Astronomical Obsidian Chronograph x Champagne Gold Quick Search
+   Unifies the side-menu quick search palette with the orbital astrolabe menu.
+   Preserves all 640px safe-area pins, landscape fit, footer flex-shrink & Zeus dock.
+   ========================================================================== */
+@keyframes w23QuickSearchReveal {
   from {
     opacity: 0;
-    translate: 0 -10px;
-    scale: 0.985;
+    translate: 0 -8px;
+    scale: 0.986;
   }
   to {
     opacity: 1;
@@ -1400,165 +1424,642 @@ dialog.quick-search
     scale: 1;
   }
 }
-dialog.quick-search .quick-search-panel {
-  border: 1px solid color-mix(in srgb, var(--accent-gold, #d8b56c) 36%, rgba(164, 212, 255, 0.3));
-  background:
-    radial-gradient(120% 70% at 50% -18%, rgba(124, 198, 255, 0.16), transparent 62%),
-    linear-gradient(
-      162deg,
-      rgba(16, 22, 36, 0.97) 0%,
-      rgba(10, 14, 24, 0.99) 56%,
-      rgba(18, 16, 30, 0.98) 100%
-    );
-  box-shadow:
-    0 22px 42px -12px rgba(3, 6, 14, 0.72),
-    0 0 0 1px rgba(255, 255, 255, 0.06) inset,
-    0 1px 0 rgba(232, 212, 162, 0.28) inset;
-}
-dialog.quick-search .quick-search-head {
-  border-bottom: 1px solid rgba(168, 206, 255, 0.16);
-  background: linear-gradient(
-    90deg,
-    rgba(216, 181, 108, 0.09),
-    rgba(110, 186, 255, 0.08) 52%,
-    transparent
-  );
-}
-dialog.quick-search .quick-search-field {
-  border: 1px solid rgba(154, 196, 255, 0.24);
-  background: linear-gradient(180deg, rgba(8, 12, 22, 0.92), rgba(14, 20, 34, 0.88));
-  box-shadow: 0 1px 0 rgba(255, 255, 255, 0.06) inset;
-}
-dialog.quick-search .quick-search-field:focus-within {
-  border-color: color-mix(in srgb, #fff0b5 72%, #8ad4ff);
-  box-shadow:
-    0 0 0 2px rgba(255, 240, 181, 0.28),
-    0 0 24px -4px rgba(216, 181, 108, 0.36);
-}
-dialog.quick-search .quick-search-group-label {
-  letter-spacing: 0.11em;
-  color: color-mix(in srgb, var(--accent-gold, #e0c17a) 78%, #dceeff);
-  border-bottom: 1px solid rgba(216, 181, 108, 0.15);
-}
-dialog.quick-search .quick-search-option {
-  border: 1px solid transparent;
-  background: linear-gradient(90deg, rgba(255, 255, 255, 0.018), transparent 72%);
-}
-dialog.quick-search .quick-search-option:focus-visible,
-dialog.quick-search .quick-search-option[aria-selected="true"] {
-  border-color: rgba(216, 181, 108, 0.42);
-  background: linear-gradient(
-    96deg,
-    rgba(216, 181, 108, 0.17),
-    rgba(114, 192, 255, 0.12) 56%,
-    rgba(255, 255, 255, 0.02)
-  );
-  box-shadow:
-    0 8px 20px -10px rgba(4, 8, 18, 0.65),
-    0 1px 0 rgba(255, 240, 204, 0.2) inset;
-}
-dialog.quick-search
-  :is(
-    .quick-search-close,
-    .quick-search-clear,
-    .quick-search-full,
-    .quick-search-option
-  ):focus-visible {
-  outline: 2px solid #fff0b5;
-  outline-offset: 2px;
-}
-dialog.quick-search .quick-search-foot {
-  border-top: 1px solid rgba(168, 206, 255, 0.14);
-  background: linear-gradient(180deg, rgba(10, 14, 24, 0.72), rgba(7, 10, 18, 0.94));
-}
-dialog.quick-search .quick-search-keys {
-  border: 1px solid rgba(216, 181, 108, 0.3);
-  background: linear-gradient(180deg, rgba(32, 42, 66, 0.92), rgba(16, 22, 36, 0.96));
-  box-shadow:
-    0 2px 6px rgba(0, 0, 0, 0.42),
-    0 1px 0 rgba(255, 255, 255, 0.12) inset;
-}
-dialog.quick-search :is(.quick-search-close, .quick-search-clear, .quick-search-full) {
-  border: 1px solid rgba(168, 206, 255, 0.24);
-  background: linear-gradient(180deg, rgba(26, 36, 58, 0.84), rgba(14, 20, 34, 0.92));
-}
-@media (hover: hover) and (pointer: fine) {
-  dialog.quick-search .quick-search-option:hover {
-    border-color: rgba(216, 181, 108, 0.42);
+
+@media (forced-colors: none) {
+  dialog.quick-search::backdrop {
+    background:
+      radial-gradient(ellipse 64% 38% at 24% 0%, rgb(var(--qs-gold-rgb) / 0.13), transparent 70%),
+      radial-gradient(ellipse 68% 42% at 78% 8%, rgb(var(--qs-sapphire-rgb) / 0.14), transparent 72%),
+      radial-gradient(ellipse 50% 34% at 50% 100%, rgb(18 32 58 / 0.24), transparent 74%),
+      rgb(2 5 12 / 0.9);
+  }
+
+  /* Heavy multi-layer obsidian celestial instrument casing */
+  dialog.quick-search .quick-search-panel {
+    border: 1px solid color-mix(in srgb, var(--qs-gold, #f0cf86) 44%, rgb(139 238 255 / 0.28));
+    border-top-color: rgb(255 250 238 / 0.44);
+    background:
+      radial-gradient(
+        circle at 96% -6%,
+        transparent 184px,
+        rgb(var(--qs-gold-rgb) / 0.16) 185px 186px,
+        transparent 187px
+      ),
+      radial-gradient(
+        circle at 96% -6%,
+        transparent 298px,
+        rgb(var(--qs-ice-rgb) / 0.12) 299px 300px,
+        transparent 301px
+      ),
+      linear-gradient(180deg, rgb(255 250 238 / 0.065) 0%, transparent 104px),
+      var(--qs-trail, none) right top / min(54%, 380px) 140px no-repeat,
+      radial-gradient(ellipse 62% 38% at 16% 0%, rgb(var(--qs-gold-rgb) / 0.14), transparent 70%),
+      radial-gradient(ellipse 66% 42% at 86% 2%, rgb(var(--qs-sapphire-rgb) / 0.16), transparent 72%),
+      radial-gradient(ellipse 56% 34% at 50% 100%, rgb(var(--qs-gold-rgb) / 0.08), transparent 74%),
+      linear-gradient(166deg, #0d1626 0%, #070d18 54%, #050912 100%);
+    box-shadow:
+      inset 0 1px 0 rgb(255 250 238 / 0.38),
+      inset 0 -1px 0 rgb(var(--qs-gold-rgb) / 0.24),
+      inset 0 0 0 1px rgb(var(--qs-gold-rgb) / 0.14),
+      0 32px 68px -14px rgb(2 5 12 / 0.94),
+      0 10px 26px rgb(0 0 0 / 0.68),
+      0 0 38px -14px rgb(var(--qs-gold-rgb) / 0.3),
+      0 0 32px -16px rgb(var(--qs-sapphire-rgb) / 0.28);
+  }
+
+  /* 1.5px champagne-gold x ice-cyan specular crown rim along top edge */
+  dialog.quick-search .quick-search-panel::before {
+    height: 1.5px;
     background: linear-gradient(
-      96deg,
-      rgba(216, 181, 108, 0.17),
-      rgba(114, 192, 255, 0.12) 56%,
-      rgba(255, 255, 255, 0.02)
+      90deg,
+      transparent 0%,
+      rgb(var(--qs-gold-rgb) / 0.94) 18%,
+      rgb(255 250 238 / 0.98) 46%,
+      rgb(var(--qs-ice-rgb) / 0.92) 74%,
+      rgb(var(--qs-gold-rgb) / 0.72) 92%,
+      transparent 100%
+    );
+  }
+
+  /* Chronometer header band & forged DW medallion */
+  dialog.quick-search .quick-search-head {
+    border-bottom: 1px solid rgb(var(--qs-gold-rgb) / 0.18);
+    background:
+      linear-gradient(
+          90deg,
+          transparent 0%,
+          rgb(var(--qs-gold-rgb) / 0.42) 24%,
+          rgb(var(--qs-ice-rgb) / 0.34) 68%,
+          transparent 98%
+        )
+        0 100% / 100% 1px no-repeat,
+      linear-gradient(
+        90deg,
+        rgb(var(--qs-gold-rgb) / 0.09) 0%,
+        rgb(var(--qs-sapphire-rgb) / 0.08) 54%,
+        transparent 94%
+      );
+  }
+
+  dialog.quick-search .quick-search-head > p {
+    color: #fdf6e6;
+    letter-spacing: 0.09em;
+    text-shadow:
+      0 0 14px rgb(var(--qs-gold-rgb) / 0.28),
+      0 2px 10px rgb(0 0 0 / 0.62);
+  }
+
+  dialog.quick-search .quick-search-head > p::before {
+    border: 1.5px solid rgb(var(--qs-gold-rgb) / 0.84);
+    background:
+      radial-gradient(ellipse 68% 42% at 32% 16%, rgb(255 252 242 / 0.56), transparent 68%),
+      radial-gradient(circle at 78% 22%, rgb(var(--qs-gold-rgb) / 0.34), transparent 64%),
+      radial-gradient(circle at 24% 84%, rgb(var(--qs-sapphire-rgb) / 0.3), transparent 64%),
+      linear-gradient(150deg, #17253a 0%, #0a1220 62%, #050912 100%);
+    box-shadow:
+      inset 0 1.5px 2px rgb(255 252 242 / 0.78),
+      inset 0 -3px 6px rgb(0 0 0 / 0.6),
+      inset 0 0 12px rgb(var(--qs-gold-rgb) / 0.26),
+      0 0 18px -4px rgb(var(--qs-gold-rgb) / 0.58);
+    color: #fff6e0;
+    text-shadow: 0 0 10px rgb(var(--qs-gold-rgb) / 0.66);
+  }
+
+  dialog.quick-search .quick-search-close {
+    border: 1px solid rgb(var(--qs-gold-rgb) / 0.44);
+    border-top-color: rgb(255 250 238 / 0.44);
+    color: #f8f1e2;
+    background:
+      linear-gradient(180deg, rgb(255 252 244 / 0.12) 0%, transparent 56%),
+      linear-gradient(160deg, #162338 0%, #0b1322 100%);
+    box-shadow:
+      inset 0 1px 0 rgb(255 250 238 / 0.28),
+      inset 0 -1px 0 rgb(0 0 0 / 0.52),
+      0 6px 14px -6px rgb(0 0 0 / 0.66);
+  }
+
+  /* Engraved crystal-bezel search input & gold x sapphire focus halo */
+  dialog.quick-search .quick-search-field {
+    border: 1px solid rgb(var(--qs-gold-rgb) / 0.38);
+    border-top-color: rgb(255 250 238 / 0.28);
+    color: var(--qs-gold);
+    background:
+      linear-gradient(180deg, rgb(0 0 0 / 0.46) 0%, transparent 18px),
+      linear-gradient(
+        90deg,
+        rgb(var(--qs-gold-rgb) / 0.1) 0%,
+        rgb(var(--qs-sapphire-rgb) / 0.08) 54%,
+        transparent 90%
+      ),
+      linear-gradient(180deg, #050a14 0%, #0b1424 100%);
+    box-shadow:
+      inset 0 2px 8px rgb(0 0 0 / 0.68),
+      inset 0 1px 0 rgb(255 250 238 / 0.18),
+      inset 0 -1px 0 rgb(var(--qs-gold-rgb) / 0.16),
+      0 8px 22px -12px rgb(0 0 0 / 0.8);
+  }
+
+  dialog.quick-search .quick-search-field:focus-within {
+    border-color: color-mix(in srgb, #fff0b5 74%, var(--qs-ice));
+    background:
+      linear-gradient(
+          90deg,
+          transparent 2%,
+          rgb(var(--qs-gold-rgb) / 0.94) 20%,
+          #fffaf0 48%,
+          rgb(var(--qs-ice-rgb) / 0.9) 78%,
+          transparent 98%
+        )
+        0 100% / 100% 1.5px no-repeat,
+      linear-gradient(180deg, rgb(var(--qs-gold-rgb) / 0.11) 0%, transparent 28px),
+      linear-gradient(
+        90deg,
+        rgb(var(--qs-gold-rgb) / 0.15) 0%,
+        rgb(var(--qs-sapphire-rgb) / 0.13) 56%,
+        rgb(var(--qs-gold-rgb) / 0.06) 100%
+      ),
+      #071222;
+    box-shadow:
+      inset 0 1px 0 rgb(255 252 242 / 0.42),
+      inset 0 2px 6px rgb(0 0 0 / 0.48),
+      0 0 0 2.5px rgb(255 240 181 / 0.24),
+      0 0 28px -6px rgb(var(--qs-gold-rgb) / 0.46),
+      0 0 24px -8px rgb(var(--qs-sapphire-rgb) / 0.4);
+  }
+
+  dialog.quick-search .quick-search-field:focus-within svg {
+    color: #fff0b5;
+    filter: drop-shadow(0 0 7px rgb(var(--qs-gold-rgb) / 0.72));
+  }
+
+  dialog.quick-search .quick-search-clear {
+    border: 1px solid transparent;
+    background: transparent;
+    color: #d6c8ad;
+  }
+
+  /* Listbed & astronomical group dividers */
+  dialog.quick-search .quick-search-list {
+    border-top: 1px solid rgb(var(--qs-gold-rgb) / 0.16);
+  }
+
+  dialog.quick-search .quick-search-group-label {
+    letter-spacing: 0.11em;
+    color: color-mix(in srgb, var(--qs-gold, #f0cf86) 82%, #eaf3ff);
+    border-bottom: 0;
+  }
+
+  dialog.quick-search .quick-search-group-label::before {
+    background: linear-gradient(90deg, var(--qs-gold), #fff3cf);
+    box-shadow: 0 0 8px rgb(var(--qs-gold-rgb) / 0.56);
+  }
+
+  dialog.quick-search .quick-search-group-label::after {
+    background: linear-gradient(
+      90deg,
+      rgb(var(--qs-gold-rgb) / 0.34) 0%,
+      rgb(var(--qs-sapphire-rgb) / 0.22) 52%,
+      transparent 94%
+    );
+  }
+
+  /* Result rows & champagne-gold luminous left rail on keyboard selection */
+  dialog.quick-search .quick-search-option {
+    border: 1px solid transparent;
+    border-radius: 10px;
+    background: linear-gradient(90deg, rgb(255 252 244 / 0.022), transparent 76%);
+    box-shadow: inset 3px 0 0 transparent;
+  }
+
+  dialog.quick-search .quick-search-option[data-active="true"],
+  dialog.quick-search .quick-search-option[aria-selected="true"] {
+    border-color: rgb(var(--qs-gold-rgb) / 0.56);
+    border-top-color: rgb(255 250 236 / 0.54);
+    background:
+      linear-gradient(
+        94deg,
+        rgb(var(--qs-gold-rgb) / 0.21) 0%,
+        rgb(var(--qs-sapphire-rgb) / 0.12) 52%,
+        rgb(255 252 244 / 0.03) 100%
+      );
+    box-shadow:
+      inset 3px 0 0 var(--qs-gold, #f0cf86),
+      inset 0 1px 0 rgb(255 250 238 / 0.28),
+      0 10px 22px -10px rgb(2 5 12 / 0.76),
+      0 0 20px -8px rgb(var(--qs-gold-rgb) / 0.38);
+    outline: 0;
+  }
+
+  dialog.quick-search .quick-search-option[data-active="true"] .quick-search-art,
+  dialog.quick-search .quick-search-option[aria-selected="true"] .quick-search-art {
+    border-color: rgb(var(--qs-gold-rgb) / 0.88);
+    box-shadow:
+      inset 0 1px 0 rgb(255 250 238 / 0.38),
+      0 0 14px rgb(var(--qs-gold-rgb) / 0.42);
+  }
+
+  dialog.quick-search .quick-search-art {
+    border: 1px solid rgb(var(--qs-gold-rgb) / 0.32);
+    background: #0a1322;
+    color: var(--qs-gold);
+  }
+
+  dialog.quick-search .quick-search-option.is-recent .quick-search-option-title::before {
+    border-color: rgb(var(--qs-gold-rgb) / 0.72);
+    background: rgb(var(--qs-gold-rgb) / 0.18);
+  }
+
+  /* 2x2 Observatory shortcut tiles: obsidian chronograph plates */
+  dialog.quick-search .quick-search-option.is-link {
+    border: 1px solid rgb(var(--qs-tile-rgb) / 0.38);
+    border-top-color: rgb(255 250 238 / 0.36);
+    border-radius: 12px;
+    background:
+      radial-gradient(ellipse 76% 126% at 0% 0%, rgb(var(--qs-tile-rgb) / 0.18), transparent 68%),
+      radial-gradient(ellipse 56% 114% at 100% 100%, rgb(var(--qs-gold-rgb) / 0.1), transparent 68%),
+      linear-gradient(180deg, rgb(255 252 244 / 0.09) 0%, transparent 52%),
+      linear-gradient(166deg, #121f34 0%, #09111f 100%);
+    box-shadow:
+      inset 3px 0 0 rgb(var(--qs-tile-rgb) / 0.88),
+      inset 0 1px 0 rgb(255 250 238 / 0.24),
+      inset 0 -1px 0 rgb(0 0 0 / 0.5),
+      0 10px 22px -12px rgb(0 0 0 / 0.84);
+  }
+
+  dialog.quick-search .quick-search-option.is-link[data-active="true"],
+  dialog.quick-search .quick-search-option.is-link[aria-selected="true"] {
+    border-color: rgb(var(--qs-gold-rgb) / 0.82);
+    border-top-color: rgb(255 252 242 / 0.72);
+    background:
+      radial-gradient(ellipse 84% 132% at 0% 0%, rgb(var(--qs-gold-rgb) / 0.22), transparent 68%),
+      radial-gradient(ellipse 64% 120% at 100% 0%, rgb(var(--qs-tile-rgb) / 0.22), transparent 70%),
+      linear-gradient(128deg, rgb(255 252 244 / 0.14) 0%, transparent 50%),
+      linear-gradient(166deg, #192942 0%, #0d1729 100%);
+    box-shadow:
+      inset 3px 0 0 var(--qs-gold, #f0cf86),
+      inset 0 1px 0 rgb(255 252 242 / 0.42),
+      0 12px 26px -10px rgb(0 0 0 / 0.86),
+      0 0 24px -6px rgb(var(--qs-gold-rgb) / 0.44);
+  }
+
+  dialog.quick-search .quick-search-option.is-link .quick-search-option-place {
+    border: 1px solid rgb(var(--qs-gold-rgb) / 0.46);
+    background:
+      radial-gradient(ellipse 68% 44% at 32% 18%, rgb(255 252 242 / 0.28), transparent 70%),
+      linear-gradient(180deg, rgb(var(--qs-gold-rgb) / 0.16) 0%, rgb(6 11 22 / 0.88) 100%);
+    box-shadow:
+      inset 0 1px 0 rgb(255 250 238 / 0.3),
+      0 4px 10px -4px rgb(0 0 0 / 0.72);
+    color: var(--qs-gold);
+  }
+
+  dialog.quick-search .quick-search-option.is-link[data-active="true"] .quick-search-option-place,
+  dialog.quick-search .quick-search-option.is-link[aria-selected="true"] .quick-search-option-place {
+    border-color: #fff0b5;
+    background:
+      radial-gradient(ellipse 68% 44% at 32% 18%, rgb(255 252 242 / 0.4), transparent 70%),
+      rgb(var(--qs-gold-rgb) / 0.28);
+    box-shadow:
+      inset 0 1px 0 rgb(255 252 242 / 0.46),
+      0 0 14px -2px rgb(var(--qs-gold-rgb) / 0.62);
+    color: #fffaf0;
+  }
+
+  /* "All results" illuminated champagne-gold obsidian plate */
+  dialog.quick-search .quick-search-option.is-all {
+    border: 1px solid rgb(var(--qs-gold-rgb) / 0.48);
+    border-top-color: rgb(255 250 238 / 0.4);
+    background:
+      linear-gradient(
+        92deg,
+        rgb(var(--qs-gold-rgb) / 0.15) 0%,
+        rgb(var(--qs-sapphire-rgb) / 0.1) 56%,
+        rgb(12 20 34 / 0.9) 100%
+      ),
+      #0c1626;
+    color: #fdf4df;
+    box-shadow:
+      inset 3px 0 0 rgb(var(--qs-gold-rgb) / 0.84),
+      inset 0 1px 0 rgb(255 250 238 / 0.22);
+  }
+
+  dialog.quick-search mark {
+    color: #fffdf6;
+    background: rgb(var(--qs-gold-rgb) / 0.24);
+    box-shadow: inset 0 -1.5px 0 var(--qs-gold);
+  }
+
+  /* Sculpted 3D engraved obsidian & champagne-gold <kbd> keycaps */
+  dialog.quick-search kbd {
+    border: 1px solid rgb(var(--qs-gold-rgb) / 0.52);
+    border-top-color: rgb(255 250 238 / 0.74);
+    border-radius: 6px;
+    color: #fbf0d4;
+    background:
+      linear-gradient(
+        180deg,
+        rgb(255 252 244 / 0.2) 0%,
+        rgb(var(--qs-gold-rgb) / 0.1) 46%,
+        rgb(4 8 18 / 0.78) 100%
+      ),
+      #0c1524;
+    box-shadow:
+      inset 0 1px 0 rgb(255 252 242 / 0.46),
+      inset 0 -2px 0 rgb(var(--qs-gold-rgb) / 0.34),
+      0 2px 0 rgb(2 5 12 / 0.88),
+      0 4px 8px -2px rgb(0 0 0 / 0.66);
+  }
+
+  /* Engraved instrument footer hairline & obsidian portal CTA */
+  dialog.quick-search .quick-search-foot {
+    border-top: 1px solid rgb(var(--qs-gold-rgb) / 0.2);
+    background:
+      linear-gradient(
+          90deg,
+          transparent 0%,
+          rgb(var(--qs-gold-rgb) / 0.52) 22%,
+          rgb(255 250 238 / 0.46) 48%,
+          rgb(var(--qs-ice-rgb) / 0.4) 76%,
+          transparent 100%
+        )
+        0 0 / 100% 1px no-repeat,
+      linear-gradient(
+        90deg,
+        rgb(var(--qs-gold-rgb) / 0.06),
+        rgb(var(--qs-sapphire-rgb) / 0.05) 54%,
+        transparent 94%
+      ),
+      linear-gradient(180deg, #0a1220 0%, #050a14 100%);
+    box-shadow: inset 0 1px 0 rgb(255 250 238 / 0.12);
+  }
+
+  dialog.quick-search .quick-search-keys {
+    border: 0;
+    background: transparent;
+    box-shadow: none;
+    color: #c8d3e0;
+  }
+
+  dialog.quick-search .quick-search-count {
+    color: var(--qs-gold);
+  }
+
+  dialog.quick-search .quick-search-full {
+    border: 1px solid rgb(var(--qs-gold-rgb) / 0.54);
+    border-top-color: rgb(255 250 238 / 0.56);
+    background:
+      linear-gradient(180deg, rgb(var(--qs-gold-rgb) / 0.2) 0%, rgb(var(--qs-sapphire-rgb) / 0.08) 100%),
+      linear-gradient(160deg, #162438 0%, #0b1424 100%);
+    box-shadow:
+      inset 0 1px 0 rgb(255 252 242 / 0.32),
+      inset 0 -1px 0 rgb(0 0 0 / 0.5),
+      0 6px 16px -6px rgb(0 0 0 / 0.72);
+    color: #fff6df;
+  }
+
+  dialog.quick-search .quick-search-full > span {
+    display: inline-block;
+    color: var(--qs-gold);
+  }
+
+  /* Unified #fff0b5 dual optical :focus-visible halos */
+  dialog.quick-search
+    :is(
+      .quick-search-close,
+      .quick-search-clear,
+      .quick-search-full,
+      .quick-search-empty button,
+      .quick-search-foot button
+    ):focus-visible {
+    outline: 2px solid #fff0b5;
+    outline-offset: 2px;
+    box-shadow:
+      0 0 0 4px rgb(5 9 18 / 0.94),
+      0 0 0 6px rgb(var(--qs-gold-rgb) / 0.8),
+      0 0 18px -4px rgb(var(--qs-gold-rgb) / 0.54);
+  }
+
+  dialog.quick-search .quick-search-option:focus-visible {
+    outline: 2px solid #fff0b5;
+    outline-offset: -2px;
+    box-shadow:
+      inset 3px 0 0 var(--qs-gold, #f0cf86),
+      inset 0 0 0 4px rgb(5 9 18 / 0.84),
+      inset 0 0 0 5.5px rgb(var(--qs-gold-rgb) / 0.86),
+      0 0 18px -4px rgb(var(--qs-gold-rgb) / 0.48);
+  }
+}
+
+/* Fine-pointer gated :hover optics */
+@media (forced-colors: none) and (hover: hover) and (pointer: fine) {
+  dialog.quick-search .quick-search-option:hover {
+    border-color: rgb(var(--qs-gold-rgb) / 0.5);
+    border-top-color: rgb(255 250 236 / 0.48);
+    background: linear-gradient(
+      94deg,
+      rgb(var(--qs-gold-rgb) / 0.16) 0%,
+      rgb(var(--qs-sapphire-rgb) / 0.1) 54%,
+      rgb(255 252 244 / 0.02) 100%
     );
     box-shadow:
-      0 8px 20px -10px rgba(4, 8, 18, 0.65),
-      0 1px 0 rgba(255, 240, 204, 0.2) inset;
+      inset 3px 0 0 rgb(var(--qs-gold-rgb) / 0.92),
+      inset 0 1px 0 rgb(255 250 238 / 0.24),
+      0 8px 20px -10px rgb(2 5 12 / 0.72),
+      0 0 18px -8px rgb(var(--qs-gold-rgb) / 0.34);
   }
-  dialog.quick-search
-    :is(.quick-search-close, .quick-search-clear, .quick-search-full):hover {
-    border-color: rgba(224, 193, 122, 0.58);
-    box-shadow: 0 6px 16px -6px rgba(216, 181, 108, 0.36);
+
+  dialog.quick-search .quick-search-option:hover .quick-search-art {
+    border-color: rgb(var(--qs-gold-rgb) / 0.82);
+    box-shadow:
+      inset 0 1px 0 rgb(255 250 238 / 0.34),
+      0 0 14px rgb(var(--qs-gold-rgb) / 0.38);
+  }
+
+  dialog.quick-search .quick-search-option.is-link:hover {
+    border-color: rgb(var(--qs-gold-rgb) / 0.76);
+    border-top-color: rgb(255 252 242 / 0.66);
+    background:
+      radial-gradient(ellipse 84% 132% at 0% 0%, rgb(var(--qs-gold-rgb) / 0.2), transparent 68%),
+      radial-gradient(ellipse 64% 120% at 100% 0%, rgb(var(--qs-tile-rgb) / 0.2), transparent 70%),
+      linear-gradient(128deg, rgb(255 252 244 / 0.12) 0%, transparent 50%),
+      linear-gradient(166deg, #17273f 0%, #0c1627 100%);
+    box-shadow:
+      inset 3px 0 0 var(--qs-gold, #f0cf86),
+      inset 0 1px 0 rgb(255 252 242 / 0.38),
+      0 12px 24px -10px rgb(0 0 0 / 0.84),
+      0 0 22px -6px rgb(var(--qs-gold-rgb) / 0.42);
+  }
+
+  dialog.quick-search .quick-search-option.is-link:hover .quick-search-option-place {
+    border-color: #fff0b5;
+    background: rgb(var(--qs-gold-rgb) / 0.24);
+    box-shadow:
+      inset 0 1px 0 rgb(255 252 242 / 0.42),
+      0 0 12px -2px rgb(var(--qs-gold-rgb) / 0.56);
+    color: #fffaf0;
+  }
+
+  dialog.quick-search :is(.quick-search-close, .quick-search-full):hover {
+    border-color: rgb(255 240 181 / 0.84);
+    box-shadow:
+      inset 0 1px 0 rgb(255 252 242 / 0.42),
+      0 8px 18px -6px rgb(0 0 0 / 0.76),
+      0 0 18px -4px rgb(var(--qs-gold-rgb) / 0.46);
+    color: #ffffff;
+  }
+
+  dialog.quick-search .quick-search-clear:hover {
+    border-color: rgb(var(--qs-gold-rgb) / 0.46);
+    color: #fff6e0;
+    background: rgb(var(--qs-gold-rgb) / 0.14);
+    box-shadow: inset 0 1px 0 rgb(255 250 238 / 0.24);
   }
 }
-@media (prefers-reduced-motion: no-preference) {
-  html:not([data-world-effects="economy"]) dialog.quick-search[open] .quick-search-panel {
-    animation: w18QuickSearchReveal 280ms cubic-bezier(0.22, 1, 0.36, 1) backwards;
+
+/* Compositor-first motion: strictly gated behind reduced-motion & economy, zero background transitions */
+@media (prefers-reduced-motion: no-preference) and (forced-colors: none) {
+  html:not([data-world-effects="economy"])
+    dialog.quick-search[open]:not([data-closing])
+    .quick-search-panel {
+    animation: w23QuickSearchReveal 260ms cubic-bezier(0.22, 1, 0.36, 1) backwards;
   }
+
   html:not([data-world-effects="economy"]) dialog.quick-search .quick-search-option {
     transition:
       border-color 180ms ease,
-      background-color 180ms ease,
       box-shadow 200ms ease,
-      translate 180ms cubic-bezier(0.22, 1, 0.36, 1);
+      scale var(--ring-dur-spring, 380ms) var(--ring-spring, var(--qs-ease)),
+      transform var(--ring-dur-spring, 380ms) var(--ring-spring, var(--qs-ease));
   }
+
   html:not([data-world-effects="economy"])
     dialog.quick-search
-    .quick-search-option[aria-selected="true"] {
-    translate: 3px 0;
+    .quick-search-option-title,
+  html:not([data-world-effects="economy"])
+    dialog.quick-search
+    .quick-search-full
+    > span {
+    transition: translate 220ms cubic-bezier(0.22, 1, 0.36, 1), transform 220ms cubic-bezier(0.22, 1, 0.36, 1);
   }
+
+  html:not([data-world-effects="economy"])
+    dialog.quick-search
+    .quick-search-option[data-active="true"]
+    .quick-search-option-title,
+  html:not([data-world-effects="economy"])
+    dialog.quick-search
+    .quick-search-option[aria-selected="true"]
+    .quick-search-option-title {
+    transform: translateX(4px);
+  }
+
+  html:not([data-world-effects="economy"])
+    dialog.quick-search
+    .quick-search-option.is-link[data-active="true"]
+    .quick-search-option-place,
+  html:not([data-world-effects="economy"])
+    dialog.quick-search
+    .quick-search-option.is-link[aria-selected="true"]
+    .quick-search-option-place {
+    translate: 3px -1px;
+  }
+
   html:not([data-world-effects="economy"])
     dialog.quick-search
     :is(.quick-search-field, .quick-search-close, .quick-search-clear, .quick-search-full) {
     transition:
       border-color 180ms ease,
+      color 160ms ease,
       box-shadow 200ms ease,
       scale 160ms ease;
   }
 }
-@media (prefers-reduced-motion: no-preference) and (hover: hover) and (pointer: fine) {
-  html:not([data-world-effects="economy"]) dialog.quick-search .quick-search-option:hover {
-    translate: 3px 0;
+
+@media (prefers-reduced-motion: no-preference) and (forced-colors: none) and (hover: hover) and (pointer: fine) {
+  html:not([data-world-effects="economy"])
+    dialog.quick-search
+    .quick-search-option:hover
+    .quick-search-option-title {
+    transform: translateX(4px);
+  }
+
+  html:not([data-world-effects="economy"])
+    dialog.quick-search
+    .quick-search-option.is-link:hover:not(:active)
+    .quick-search-option-place {
+    translate: 3px -1px;
+  }
+
+  html:not([data-world-effects="economy"])
+    dialog.quick-search
+    .quick-search-full:hover:not(:active)
+    > span {
+    translate: 2px -1px;
   }
 }
+
+/* Reduced transparency & high-contrast opaque obsidian fallback */
 @media (prefers-reduced-transparency: reduce), (prefers-contrast: more) {
-  dialog.quick-search .quick-search-panel {
-    border: 1.5px solid rgb(224 246 255 / 0.84);
-    background: #050b14;
+  dialog.quick-search::backdrop,
+  html[data-family]:not([data-ipad-viewport="contained"]) body dialog.quick-search::backdrop {
+    background: rgb(2 5 12 / 0.96);
+  }
+
+  dialog.quick-search .quick-search-panel,
+  html[data-family]:not([data-ipad-viewport="contained"]) body dialog.quick-search .quick-search-panel {
+    border: 1.5px solid rgb(var(--qs-gold-rgb) / 0.86);
+    background: #050a14;
     background-image: none;
     box-shadow: 0 24px 48px -12px rgb(0 0 0 / 0.94);
   }
+
   dialog.quick-search
     :is(
       .quick-search-head,
       .quick-search-field,
       .quick-search-option,
+      .quick-search-option.is-link,
       .quick-search-foot,
-      .quick-search-keys,
       .quick-search-close,
       .quick-search-clear,
-      .quick-search-full
-    ) {
-    background: #0c1624;
+      .quick-search-full,
+      .quick-search-empty button
+    ),
+  html[data-family]:not([data-ipad-viewport="contained"])
+    body
+    dialog.quick-search
+    :is(.quick-search-field, .quick-search-close, .quick-search-foot) {
+    background: #0e1726;
     background-image: none;
-    border-color: rgb(224 246 255 / 0.72);
+    border-color: rgb(232 242 252 / 0.76);
     box-shadow: none;
   }
+
+  dialog.quick-search .quick-search-keys {
+    border: 0;
+    background: transparent;
+    background-image: none;
+    box-shadow: none;
+  }
+
+  dialog.quick-search kbd {
+    border-color: rgb(var(--qs-gold-rgb) / 0.86);
+    background: #0a1220;
+    background-image: none;
+    color: #ffffff;
+    box-shadow: none;
+  }
+
+  dialog.quick-search .quick-search-option[data-active="true"],
   dialog.quick-search .quick-search-option[aria-selected="true"] {
-    background: #13253a;
+    background: #1a273b;
+    background-image: none;
     border-color: #fff0b5;
+    box-shadow: inset 4px 0 0 #f0cf86;
   }
 }
+
+/* Forced colors (Windows High Contrast) fallback */
 @media (forced-colors: active) {
   dialog.quick-search
     :is(
@@ -1566,27 +2067,53 @@ dialog.quick-search :is(.quick-search-close, .quick-search-clear, .quick-search-
       .quick-search-head,
       .quick-search-field,
       .quick-search-option,
+      .quick-search-option.is-link,
       .quick-search-foot,
-      .quick-search-keys,
       .quick-search-close,
       .quick-search-clear,
-      .quick-search-full
+      .quick-search-full,
+      .quick-search-empty button,
+      kbd
     ) {
     background: Canvas;
     background-image: none;
+    color: CanvasText;
     border-color: CanvasText;
     box-shadow: none;
   }
+
+  dialog.quick-search .quick-search-keys {
+    border: 0;
+    background: transparent;
+    background-image: none;
+    box-shadow: none;
+  }
+
+  dialog.quick-search :is(.quick-search-close, .quick-search-clear, .quick-search-full, .quick-search-empty button, kbd) {
+    border: 1px solid ButtonText;
+    background: ButtonFace;
+    color: ButtonText;
+  }
+
+  dialog.quick-search .quick-search-option[data-active="true"],
+  dialog.quick-search .quick-search-option[aria-selected="true"] {
+    outline: 3px solid Highlight;
+    outline-offset: -3px;
+    box-shadow: none;
+  }
+
   dialog.quick-search .quick-search-field:focus-within,
-  dialog.quick-search .quick-search-option[aria-selected="true"],
   dialog.quick-search
     :is(
       .quick-search-close,
       .quick-search-clear,
       .quick-search-full,
+      .quick-search-empty button,
+      .quick-search-foot button,
       .quick-search-option
     ):focus-visible {
     outline: 2px solid Highlight;
+    outline-offset: 2px;
     box-shadow: none;
   }
 }
