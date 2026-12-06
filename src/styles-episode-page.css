@@ -730,6 +730,12 @@ main.manager-page.episode-page {
   width: 100%;
 }
 
+@media (max-width: 399px) {
+  .episode-page .ep-neighbours {
+    grid-template-columns: 1fr;
+  }
+}
+
 .episode-page .ep-neighbour {
   position: relative;
   display: grid;

@@ -9,6 +9,7 @@ import { FORM_ARCHIVE_FORMS } from "../components/search/form-archive-index.ts";
 import { LIBRARY_ENTRIES } from "./library-data.ts";
 import { DREAM_CHAPTERS } from "./dream-chapter-index.ts";
 import { isEpisodePageNo } from "./episode-route-meta.ts";
+import { clipMapQuery } from "./world-map-search.ts";
 import {
   DREAM_CAST_ROSTER,
   DREAM_CHARACTERS,
@@ -346,12 +347,7 @@ export function filterMapNodes(query: string, kind: string) {
     return terms.every((term) => record.includes(term));
   });
 }
-/** The first 120 UTF-16 units, without splitting a surrogate pair (a lone
- * half is written back to the URL as U+FFFD and then matches nothing). */
-export function clipMapQuery(value: string) {
-  const clipped = value.slice(0, 120);
-  return /[\uD800-\uDBFF]$/.test(clipped) ? clipped.slice(0, -1) : clipped;
-}
+export { clipMapQuery };
 export function validateMapSearch(search: Record<string, unknown>) {
   // Resolve a dossier at this route boundary, so shared navigation never imports
   // the graph's story datasets into every dossier bundle.

@@ -261,8 +261,3 @@ export function setWristWatch(active: boolean) {
   wanted = active;
   if (armed) sync();
 }
-
-/** For tests and the verify script. */
-export function wristState() {
-  return { armed, asked, wanted, listening };
-}

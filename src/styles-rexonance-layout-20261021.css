@@ -3647,40 +3647,102 @@ html[data-family="special"]
     body
     #top.rxs-page.rxs-page.rxs-page.rxs-rexonance-page[data-command-special]:not(#rxl)
     > .rxs-hero
-    :is(.rxs-hero-copy::before, .rxs-hero-copy::after, .rxs-hero-copy > .rxf-mark) {
+    .rxs-hero-copy::before,
+  html[data-family="special"]
+    body
+    #top.rxs-page.rxs-page.rxs-page.rxs-rexonance-page[data-command-special]:not(#rxl)
+    > .rxs-hero
+    .rxs-hero-copy::after,
+  html[data-family="special"]
+    body
+    #top.rxs-page.rxs-page.rxs-page.rxs-rexonance-page[data-command-special]:not(#rxl)
+    > .rxs-hero
+    .rxs-hero-copy
+    > .rxf-mark {
     display: none;
   }
 
   html[data-family="special"]
     body
     #top.rxs-page.rxs-page.rxs-page.rxs-rexonance-page[data-command-special]:not(#rxl)
+    > header.rxs-local-nav,
+  html[data-family="special"]
+    body
+    #top.rxs-page.rxs-page.rxs-page.rxs-rexonance-page[data-command-special]:not(#rxl)
+    > header.rxs-local-nav
+    .rxs-menu-trigger,
+  html[data-family="special"]
+    body
+    #top.rxs-page.rxs-page.rxs-page.rxs-rexonance-page[data-command-special]:not(#rxl)
+    > .rxs-hero,
+  html[data-family="special"]
+    body
+    #top.rxs-page.rxs-page.rxs-page.rxs-rexonance-page[data-command-special]:not(#rxl)
+    > .rxs-hero
+    :is(.rxe-hero-primary, .rxe-hero-secondary),
+  html[data-family="special"]
+    body
+    #top.rxs-page.rxs-page.rxs-page.rxs-rexonance-page[data-command-special]:not(#rxl)
+    > .rxs-chapter-index.rxe-chapter-map,
+  html[data-family="special"]
+    body
+    #top.rxs-page.rxs-page.rxs-page.rxs-rexonance-page[data-command-special]:not(#rxl)
+    > .rxe-chapter-map
+    :is(a, a > b),
+  html[data-family="special"]
+    body
+    #top.rxs-page.rxs-page.rxs-page.rxs-rexonance-page[data-command-special]:not(#rxl)
+    > #performance
     :is(
-      > header.rxs-local-nav,
-      > header.rxs-local-nav .rxs-menu-trigger,
-      > .rxs-hero,
-      > .rxs-hero .rxe-hero-primary,
-      > .rxs-hero .rxe-hero-secondary,
-      > .rxs-chapter-index.rxe-chapter-map,
-      > .rxe-chapter-map a,
-      > .rxe-chapter-map a > b,
-      > #performance .rxs-headline-metrics > article,
-      > #performance .rxs-comparison,
-      > #performance .rxs-processing-comparison > div > section,
-      > #p14 .rxs-p14-overview > figure,
-      > #p14 .rxs-p14-comparator,
-      .rxs-assembly-heading,
-      .rxs-assembly-footer,
-      > #stages .rxs-stage-panel > figure,
-      > #stages .rxe-form-comparison,
-      > #stages .rxe-form-status,
-      > #stages .rxe-comparison-card,
-      > #system > .rxs-system-grid,
-      > #system > .rxs-system-grid > article,
-      > #system > .rxs-specs,
-      > #system > .rxs-specs > div,
-      > .rxs-footer,
-      > .rxs-footer > a
-    ) {
+      .rxs-headline-metrics > article,
+      .rxs-comparison,
+      .rxs-processing-comparison > div > section
+    ),
+  html[data-family="special"]
+    body
+    #top.rxs-page.rxs-page.rxs-page.rxs-rexonance-page[data-command-special]:not(#rxl)
+    > #p14
+    :is(.rxs-p14-overview > figure, .rxs-p14-comparator),
+  html[data-family="special"]
+    body
+    #top.rxs-page.rxs-page.rxs-page.rxs-rexonance-page[data-command-special]:not(#rxl)
+    :is(.rxs-assembly-heading, .rxs-assembly-footer),
+  html[data-family="special"]
+    body
+    #top.rxs-page.rxs-page.rxs-page.rxs-rexonance-page[data-command-special]:not(#rxl)
+    > #stages
+    :is(
+      .rxs-stage-panel > figure,
+      .rxe-form-comparison,
+      .rxe-form-status,
+      .rxe-comparison-card
+    ),
+  html[data-family="special"]
+    body
+    #top.rxs-page.rxs-page.rxs-page.rxs-rexonance-page[data-command-special]:not(#rxl)
+    > #system
+    > :is(.rxs-system-grid, .rxs-specs),
+  html[data-family="special"]
+    body
+    #top.rxs-page.rxs-page.rxs-page.rxs-rexonance-page[data-command-special]:not(#rxl)
+    > #system
+    > .rxs-system-grid
+    > article,
+  html[data-family="special"]
+    body
+    #top.rxs-page.rxs-page.rxs-page.rxs-rexonance-page[data-command-special]:not(#rxl)
+    > #system
+    > .rxs-specs
+    > div,
+  html[data-family="special"]
+    body
+    #top.rxs-page.rxs-page.rxs-page.rxs-rexonance-page[data-command-special]:not(#rxl)
+    > .rxs-footer,
+  html[data-family="special"]
+    body
+    #top.rxs-page.rxs-page.rxs-page.rxs-rexonance-page[data-command-special]:not(#rxl)
+    > .rxs-footer
+    > a {
     background: Canvas;
     color: CanvasText;
     border-color: CanvasText;
@@ -3691,10 +3753,13 @@ html[data-family="special"]
   html[data-family="special"]
     body
     #top.rxs-page.rxs-page.rxs-page.rxs-rexonance-page[data-command-special]:not(#rxl)
-    :is(
-      > .rxs-section > .rxs-section-heading::before,
-      > .rxs-assembly-heading > div:first-child::before
-    ) {
+    > .rxs-section
+    > .rxs-section-heading::before,
+  html[data-family="special"]
+    body
+    #top.rxs-page.rxs-page.rxs-page.rxs-rexonance-page[data-command-special]:not(#rxl)
+    > .rxs-assembly-heading
+    > div:first-child::before {
     -webkit-text-fill-color: transparent;
     -webkit-text-stroke: 1px CanvasText;
     background: none;

@@ -176,9 +176,6 @@ export const farFromEntrySource = (source: string) => sources.get(source) ?? nul
  * once fetched, else the file's path. */
 export const farFromEntryUrl = (source: string) => urls.get(source) ?? source;
 
-/** Whether every file is decoded. */
-export const isFarFromEntryDecoded = () => decoded;
-
 /** Whether the decoded images stay for the session: everywhere but a
  * low-memory device (navigator.deviceMemory of 2 GB or less). */
 export function keepsFarFromEntry() {

@@ -478,8 +478,12 @@ async function checkAndroidRenderer(page) {
       .querySelector(".manager-archive-tabs button:nth-of-type(2)")
       .getAttribute("aria-selected"),
     canvases: document.querySelectorAll(".liquid-refraction-canvas").length,
-    backdropVisible:
-      getComputedStyle(document.querySelector(".hero-backdrop-layer")).display !== "none",
+    backdropVisible: (() => {
+      const layer = document.querySelector(
+        ".hero-backdrop-layer, .hero-backdrop, #top .world-stage-image-current",
+      );
+      return Boolean(layer && getComputedStyle(layer).display !== "none");
+    })(),
   }));
   // A capable Android phone keeps full motion and the key art, with CSS-only
   // glass (no backdrop sampling, no WebGL canvas) and native reading progress.

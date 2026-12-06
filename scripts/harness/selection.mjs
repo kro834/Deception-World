@@ -10,38 +10,43 @@ const extraTest = "src/components/saga-cinema/saga-cinema-data.test.mjs";
 // repository. Anchoring them to a stem boundary avoids matching asset IDs.
 const areaStems = {
   opening:
-    /^(?:a-opening|cinematic|opening|command-deck|home-directory|ring-home|pwa|grok-pwa|favicon|app-icon|logo-title)(?:[./-]|$)/,
+    /^(?:a-opening|cinematic|opening|command-deck|home-directory|ring-home|pwa|grok-pwa|favicon|app-icon|logo-title|atlas-scene-image)(?:[./-]|$)/,
   navigation:
-    /^(?:b-routing|load-gate|loading-gate|load-error|not-found|route|router|side-menu|menu|compact-menu|local-nav|shared-navigation|stable-fragment|phone-landscape-menu|ipad-menu|transition|tap-through|device-shell|viewport|download|login|account-login|account|staff-registration|command-support)(?:[./-]|$)/,
+    /^(?:b-routing|load-gate|loading-gate|load-error|not-found|error-component|route|router|side-menu|menu|compact-menu|local-nav|shared-navigation|stable-fragment|phone-landscape-menu|ipad-menu|ipad-standalone-viewport|transition|tap-through|device-shell|viewport|external-cinema|guarded-href|local-history-return|recovery-tiles|inspect-tablet-layout|download|login|account-login|account|staff-registration|command-support)(?:[./-]|$)/,
   world:
-    /^(?:c-world|e2-world|stage-world|tablet-world|world|world_\.ep|ring-world|rising|mirage|pickup|re-dive|quote-transcript|episode|turn-card|cast-side|cast-turn|build-cast-side|helpers\/cast-side|word-portal|build-word-portal|portal)(?:[./-]|$)/,
+    /^(?:c-world|e2-world|stage-world|tablet-world|world|world_\.ep|ring-world|rising|mirage|pickup|re-dive|quote-transcript|episode|turn-card|turn-track|cast-side|cast-turn|build-cast-side|helpers\/cast-side|word-portal|build-word-portal|portal|anime-ui|film-motion|film-direction|motion-edition|orbit-wheel|other-artwork|ready-poster-loader|selection-arrival)(?:[./-]|$)/,
   dossiers:
-    /^(?:d-dossiers|e1-dossiers|dossier|stage-dossier|tablet-dossier|ring-dossier|command-directory|sovereign-file|character|characters|civilian|manager|managers|rider|riders|dante|ciel|varg|lejas|yoake-mamori|turn-card|cast-side|build-cast-side|helpers\/cast-side|word-portal|build-word-portal|portal)(?:[./-]|$)/,
+    /^(?:d-dossiers|e1-dossiers|dossier|stage-dossier|tablet-dossier|ring-dossier|command-directory|sovereign-file|character|characters|civilian|manager|managers|rider|riders|dante|ciel|varg|lejas|yoake-mamori|dog-dossier|dogs-viewer|cipher-ragnarok|compound-seams|person-reading|turn-card|turn-track|cast-side|build-cast-side|helpers\/cast-side|word-portal|build-word-portal|portal)(?:[./-]|$)/,
   archive:
-    /^(?:archive|form-archive|ring-archive|command-archive|iframe|saga-form-archive|realm-form-archive|restore-archive|iphone-archive)(?:[./-]|$)/,
+    /^(?:archive|form-archive|ring-archive|command-archive|iframe|saga-form-archive|realm-form-archive|restore-archive|iphone-archive|cinema-archive-astra|dogs-viewer)(?:[./-]|$)/,
   gallery:
-    /^(?:gallery|tablet-gallery|ring-gallery|command-gallery|artwork-stage|artwork-dialog)(?:[./-]|$)/,
-  exhibition: /^(?:exhibition|gallery-tour|gallery-tours|quote-exhibition|command-support)(?:[./-]|$)/,
-  dream: /^(?:dream|stage-dream|ring-dream)(?:[./-]|$)/,
+    /^(?:gallery|tablet-gallery|ring-gallery|command-gallery|artwork-stage|artwork-dialog|inspect-tablet-gallery)(?:[./-]|$)/,
+  exhibition:
+    /^(?:exhibition|use-exhibition|gallery-tour|gallery-tours|quote-exhibition|command-support)(?:[./-]|$)/,
+  dream:
+    /^(?:dream|stage-dream|ring-dream|anime-ui|reading-astra|tablet-reading|screening-ended|ready-poster-loader)(?:[./-]|$)/,
   rexonance:
-    /^(?:rexonance|warm-rexonance|rider-rexonance|stage-rexonance|ring-special|capture-movie|assembly-movie|heap-retainers|rx14|rx17)(?:[./-]|$)/,
+    /^(?:rexonance|warm-rexonance|rider-rexonance|stage-rexonance|ring-special|capture-movie|assembly-movie|reload-when-online|heap-retainers|rx14|rx17|audit-rexonance-94|(?:detail|probe|report|sample)-rexonance-audit94)(?:[./-]|$)/,
   "far-from": /^(?:far-from|saga-far-from)(?:[./-]|$)/,
   illusionculum: /^(?:illusionculum|saga-illusionculum|command-special)(?:[./-]|$)/,
   "meta-unitas": /^(?:meta-unitas|saga-meta-unitas|command-special)(?:[./-]|$)/,
   teloboros: /^(?:teloboros|build-teloboros)(?:[./-]|$)/,
   extreme: /^(?:extreme|stage-extreme|saga-extreme|p14-calibration)(?:[./-]|$)/,
   "final-stage": /^(?:final-stage|stage-final-stage|royal-exhibit)(?:[./-]|$)/,
-  "saga-cinema": /^saga-cinema(?:[./-]|$)/,
+  special:
+    /^(?:special\/|(?:special-site|special-sites|special-overlap|special-control|stage-special|saga-(?:reading|showcase|streamline|chapter|form-selection)|reveal-saga-form-tab|showcase-(?:cinema|elevation)|entry-playback|fitted-(?:form-generation|undersuit)|nanite-(?:skin|surface-assets))(?:[./-]|$))/,
+  "saga-cinema": /^(?:saga-cinema|cinema-archive-astra)(?:[./-]|$)/,
   search: /^(?:search|quick-search)(?:[./-]|$)/,
-  library: /^(?:library|inquiry|record|stage-library|ring-library|command-records)(?:[./-]|$)/,
-  zeus: /^(?:zeus|manager-zeus|sovereign-file)(?:[./-]|$)/,
+  library:
+    /^(?:library|inquiry|record|stage-library|ring-library|command-records|recovery-tiles)(?:[./-]|$)/,
+  zeus: /^(?:zeus|manager-zeus|sovereign-file|floating-button-wait)(?:[./-]|$)/,
   discussion: /^(?:discussion|archive-discussion|build-discussion|poster-discussion)(?:[./-]|$)/,
   forms:
     /^(?:form-signature|form-pickup|form-slider|over-zeztz|kemonohen|explom|transformation-lab|ex-saga-driver)(?:[./-]|$)/,
   shared:
-    /^(?:chunk-retry|asset-loader|auto-sized-image|viewport|rendering-profile|device-profile|liquid|glass|frosted-controls|future-interface|button-style|content-protection|press-feedback|dynamic-gui|fx-motion|interaction-choreography|chrome-unify|command-chrome|ring|phrase-terms|phrase|build-phrase-terms|visual-paint|scroll-playhead|startup|measure-startup|site-fonts|site-page-registry|font-subsets|preview-host-bridge|route-css-delivery)(?:[./-]|$)/,
+    /^(?:chunk-retry|asset-loader|auto-sized-image|viewport|rendering-profile|device-profile|liquid|glass|frosted-controls|future-interface|button-style|content-protection|press-feedback|dynamic-gui|fx-motion|interaction-choreography|chrome-unify|command-chrome|ring|phrase-terms|phrase|build-phrase-terms|visual-paint|scroll-playhead|startup|measure-startup|site-fonts|site-page-registry|font-subsets|preview-host-bridge|route-css-delivery|legacy-data-retirement|name-text|optional-part-boundary|backdrop-press|compact-stylesheet-groups|dialog-open-flag|image-recovery|name-break-rules|name-breaks|perf-hud|perf-hud-gate|preview-embedder-origin|release-pending-images|render-quality|retired-ultra-mode|thumbnail-images|android-performance|future-spectrum|inner-interface|ios18-performance|ios27-enhancements|saga-streamline|site-chrome|site-display-fonts|site-metric-faces)(?:[./-]|$)/,
   delivery:
-    /^(?:build-release-identity|vercel|delivery-verify|public-deployment|previous-production-main|switch-vercel-production|destructive-migration|preview-production|production-release|embedded-archives|assemble-source|fetch-source|fetch-public-assets|sync-source-parts|source-parts-parity|migrate)(?:[./-]|$)/,
+    /^(?:build-release-identity|build-embedded-archives|brand-check|nanite-surface-assets|vercel|delivery-verify|public-deployment|previous-production-main|switch-vercel-production|destructive-migration|preview-production|production-release|embedded-archives|assemble-source|fetch-source|fetch-public-assets|sync-source-parts|source-parts-parity|migrate)(?:[./-]|$)/,
   harness: /^(?:harness|web-harness|t3-harness|t3-worktree|site-health)(?:[./-]|$)/,
 };
 
@@ -52,6 +57,15 @@ const configPaths =
 const implementationPaths =
   /^(?:t3\.json$|(?:src|public|server|scripts|archives|migrations|supabase)\/|\.(?:[cm]?[jt]sx?|css|glsl|html|toml|yaml|yml)$)/i;
 const sharedAreas = ["opening", "navigation", "world", "archive"];
+const specialAreas = [
+  "rexonance",
+  "far-from",
+  "illusionculum",
+  "meta-unitas",
+  "teloboros",
+  "extreme",
+  "final-stage",
+];
 const releaseTestAreas = ["delivery", "harness"];
 
 // Each entry describes a checked-in verifier that propagates failed assertions.
@@ -231,9 +245,13 @@ function normalizePath(root, file) {
 
 function areaNames(path) {
   if (path === "t3.json") return ["harness"];
-  if (path === "src/routes/index.tsx") return ["opening"];
+  if (path === "src/routes/index.tsx" || path === "src/glsl.d.ts") return ["opening"];
   if (path.startsWith("src/routes/api/gallery/")) return ["gallery"];
-  if (/^(?:server|migrations|supabase|src\/lib\/auth|src\/routes\/api)(?:\/|$)/.test(path)) {
+  if (
+    /^(?:server|migrations|supabase|src\/lib\/auth|src\/routes\/api)(?:\/|$)|^src\/lib\/(?:db|method-not-allowed|site-operator\.server|site-postgres-config)\./.test(
+      path,
+    )
+  ) {
     return ["server"];
   }
   if (/^\.github\/workflows\/.*(?:harness|quality)/.test(path)) return ["harness"];
@@ -336,6 +354,7 @@ export function planChecks({ files, root = repositoryRoot, full = false }) {
   }
 
   if (areas.has("shared")) sharedAreas.forEach((area) => areas.add(area));
+  if (areas.has("special")) specialAreas.forEach((area) => areas.add(area));
   if (areas.has("server")) areas.add("delivery");
   if (unknownFiles.size) areas.add("navigation");
 

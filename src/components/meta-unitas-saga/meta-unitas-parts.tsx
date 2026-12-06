@@ -1,5 +1,6 @@
 import { Fragment, useState, type ReactNode } from "react";
 import type { MetaUnitasArticle } from "./meta-unitas-data";
+import { jp, splitLead } from "./meta-unitas-helpers";
 
 /* META UNITAS SAGA — small shared pieces of the page (2026-10-23). Every
    word they print is the owner's (meta-unitas-data.ts, generated from the
@@ -40,28 +41,9 @@ export function CallLine({ units }: { units: readonly string[] }) {
   );
 }
 
-/** A heading, a name or a cell, kept in its phrases (2026-10-23, owner:
- * 「改行も改善して」): a line may break only between the record's own units —
- * after 「・」「／」「、」「。」, a closing bracket or a run of 「！」, and before
- * an opening bracket — never inside a word, so no line opens with 「／」 or
- * ends on one stray character. Each unit is one run (.mus-unit, nowrap);
- * the words are unchanged. */
-export function jp(text: string): ReactNode {
-  const units = text
-    .match(/[（「『〈【]?[^・／、。）」』〉】！（「『〈【]*(?:[・／、。）」』〉】]|！+)*/gu)
-    ?.filter(Boolean);
-  if (!units || units.length < 2 || units.join("") !== text) return text;
-  return units.map((unit, index) => (
-    <Fragment key={index}>
-      {index > 0 ? <wbr /> : null}
-      <span className="mus-unit">{unit}</span>
-    </Fragment>
-  ));
-}
-
 /** Line breaks only after the record's own separators (「／」, 「・」 stay
  * whole words), so a long Latin name never splits mid-word on a phone. */
-export function phrase(text: string): ReactNode {
+function phrase(text: string): ReactNode {
   const parts = text.split(/(?<=／)/u);
   return parts.map((part, index) => (
     <Fragment key={index}>
@@ -109,17 +91,6 @@ export function Articles({
       ))}
     </div>
   );
-}
-
-/** The owner's first sentence, verbatim, as the item's lead; the rest of
- * the owner's text, complete and in order, behind one disclosure
- * (owner, 2026-10-24: 「説明多過ぎるので、洗練させて」). */
-export function splitLead(body: readonly string[]) {
-  const [first = "", ...others] = body;
-  const end = first.indexOf("。");
-  const lead = end >= 0 && end < first.length - 1 ? first.slice(0, end + 1) : first;
-  const rest = first.slice(lead.length);
-  return { lead, rest: rest ? [rest, ...others] : others };
 }
 
 export function Lead({ body, className = "" }: { body: readonly string[]; className?: string }) {

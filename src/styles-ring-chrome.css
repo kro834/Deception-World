@@ -1408,7 +1408,7 @@ html[data-family]:not([data-family="dream"])
 @media (min-width: 640px) and (max-height: 560px),
   (pointer: coarse) and (min-width: 540px) and (max-height: 560px) and (orientation: landscape) {
   #site-side-panel#site-side-panel#site-side-panel#site-side-panel[data-orbit-menu] {
-    --orbit-gap: 104px;
+    --orbit-gap: clamp(82px, 10vw, 104px);
     gap: 8px 10px;
     /* The rows and the close plate keep clear of the right-hand inset
        (the island or notch on a sideways iPhone). */
@@ -1441,6 +1441,9 @@ html[data-family]:not([data-family="dream"])
     > :is(a, button)
     > span {
     font-size: 13px;
+    white-space: normal;
+    overflow: visible;
+    text-overflow: clip;
   }
 
   #site-side-panel#site-side-panel#site-side-panel#site-side-panel[data-orbit-menu]
@@ -1459,7 +1462,8 @@ html[data-family]:not([data-family="dream"])
     --orbit-disc: clamp(54px, 15vw, 66px);
   }
 }
-@media (pointer: coarse) and (orientation: landscape) and (min-width: 540px) and (max-width: 739px) and (max-height: 560px) {
+@media (min-width: 640px) and (max-width: 739px) and (max-height: 560px),
+  (pointer: coarse) and (orientation: landscape) and (min-width: 540px) and (max-width: 739px) and (max-height: 560px) {
   #site-side-panel#site-side-panel#site-side-panel#site-side-panel[data-orbit-menu] {
     --orbit-r: clamp(74px, 25dvh, 92px);
     --orbit-disc: clamp(54px, 18dvh, 64px);
@@ -1644,7 +1648,8 @@ html[data-family]:not([data-family="dream"])
 }
 
 @media (forced-colors: none) and (prefers-reduced-motion: no-preference) and (hover: hover) and (pointer: fine) and (max-width: 1019px) and (min-height: 561px),
-  (forced-colors: none) and (prefers-reduced-motion: no-preference) and (hover: hover) and (pointer: fine) and (max-width: 639px) {
+  (forced-colors: none) and (prefers-reduced-motion: no-preference) and (hover: hover) and (pointer: fine) and (max-width: 639px),
+  (forced-colors: none) and (prefers-reduced-motion: no-preference) and (hover: hover) and (pointer: fine) and (max-width: 739px) and (max-height: 560px) {
   html:not([data-world-effects="economy"])
     body
     #site-side-panel#site-side-panel#site-side-panel#site-side-panel[data-orbit-menu]
@@ -2388,6 +2393,14 @@ html:not([data-world-effects="economy"]) .ring-frame-card,
   }
 }
 
+@media (forced-colors: none) and (min-width: 640px) and (max-height: 560px),
+  (forced-colors: none) and (pointer: coarse) and (min-width: 540px) and (max-height: 560px) and (orientation: landscape) {
+  html body #site-side-panel#site-side-panel#site-side-panel#site-side-panel[data-orbit-menu]
+    > .side-panel-depth {
+    margin-right: calc(max(16px, env(safe-area-inset-right, 0px)) * -1);
+  }
+}
+
 /* ---- 2. Chronograph Track, Sightline Connector & 7 Planet Jewels ---- */
 @media (forced-colors: none) {
   /* Dual-metallic conic rim on the orbital path */
@@ -2598,6 +2611,7 @@ html:not([data-world-effects="economy"]) .ring-frame-card,
   (max-width: 539px),
   (max-width: 639px) and (orientation: portrait),
   (max-width: 639px) and (pointer: fine),
+  (min-width: 640px) and (max-width: 739px) and (max-height: 560px),
   (pointer: coarse) and (orientation: landscape) and (min-width: 540px) and (max-width: 739px) and (max-height: 560px) {
   #site-side-panel#site-side-panel#site-side-panel#site-side-panel[data-orbit-menu]
     > .side-panel-group
@@ -3308,10 +3322,21 @@ html:not([data-world-effects="economy"]) .ring-frame-card,
 
 /* Give a narrow landscape phone one column for navigation controls and
    one for reading. The close button has its own corner outside the dial. */
-@media (pointer: coarse) and (orientation: landscape) and (min-width: 540px) and (max-width: 739px) and (max-height: 560px) {
+@media (min-width: 640px) and (max-width: 739px) and (max-height: 560px),
+  (pointer: coarse) and (orientation: landscape) and (min-width: 540px) and (max-width: 739px) and (max-height: 560px) {
   #site-side-panel#site-side-panel#site-side-panel#site-side-panel[data-orbit-menu] {
     --orbit-cx: calc(env(safe-area-inset-left, 0px) + var(--orbit-r) + var(--orbit-disc) * 0.65 + 16px);
     --orbit-gap: calc(var(--orbit-disc) * 0.65 + 18px);
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows:
+      max(16px, env(safe-area-inset-top, 0px))
+      auto
+      auto
+      auto
+      auto
+      max(16px, env(safe-area-inset-bottom, 0px));
+    align-content: start;
+    justify-content: stretch;
 
     & .side-panel-search-dock {
       top: var(--orbit-cy);
@@ -3336,10 +3361,6 @@ html:not([data-world-effects="economy"]) .ring-frame-card,
       top: max(6px, env(safe-area-inset-top, 0px));
     }
 
-    & .command-atlas-scene, & .side-panel-links > * {
-      translate: none;
-    }
-
     & .command-atlas-scene { gap: 10px; }
     & .command-atlas-scene > img { width: 48px; height: 48px; }
     & .command-atlas-scene > figcaption {
@@ -3347,6 +3368,97 @@ html:not([data-world-effects="economy"]) .ring-frame-card,
       letter-spacing: 0.025em;
       text-wrap: balance;
     }
+  }
+
+  #site-side-panel#site-side-panel#site-side-panel#site-side-panel[data-orbit-menu]
+    > .side-panel-group {
+    grid-area: 2 / 1 / 6 / -1;
+    align-self: start;
+    max-width: 100%;
+  }
+
+  #site-side-panel#site-side-panel#site-side-panel#site-side-panel[data-orbit-menu][data-orbit-region="riders"]
+    > .side-panel-group[data-atlas-group="riders"] {
+    grid-area: 2 / 1 / 3 / 2;
+    align-self: start;
+  }
+
+  #site-side-panel#site-side-panel#site-side-panel#site-side-panel[data-orbit-menu][data-orbit-region="riders"]
+    > .side-panel-group[data-atlas-group="rikuei"] {
+    grid-area: 3 / 1 / 4 / 2;
+    align-self: start;
+  }
+
+  #site-side-panel#site-side-panel#site-side-panel#site-side-panel[data-orbit-menu][data-orbit-region="riders"]
+    > .side-panel-group[data-atlas-group="related"] {
+    grid-area: 4 / 1 / 5 / 2;
+    align-self: start;
+  }
+
+  #site-side-panel#site-side-panel#site-side-panel#site-side-panel[data-orbit-menu][data-orbit-region="riders"]
+    > .side-panel-group[data-atlas-group="unmanaged"] {
+    grid-area: 5 / 1 / 6 / 2;
+    align-self: start;
+  }
+
+  #site-side-panel#site-side-panel#site-side-panel#site-side-panel[data-orbit-menu]
+    .command-atlas-scene,
+  #site-side-panel#site-side-panel#site-side-panel#site-side-panel[data-orbit-menu]
+    > .side-panel-group
+    > p,
+  #site-side-panel#site-side-panel#site-side-panel#site-side-panel[data-orbit-menu]
+    .side-panel-links
+    > :is(a, button),
+  #site-side-panel#site-side-panel#site-side-panel#site-side-panel[data-orbit-menu]
+    .side-panel-links
+    > .library-current-control,
+  #site-side-panel#site-side-panel#site-side-panel#site-side-panel[data-orbit-menu]
+    .side-panel-links
+    > fieldset {
+    translate: none;
+  }
+}
+
+@media (min-width: 740px) and (max-width: 960px) and (max-height: 560px) {
+  #site-side-panel#site-side-panel#site-side-panel#site-side-panel[data-orbit-menu] {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    justify-content: stretch;
+  }
+
+  #site-side-panel#site-side-panel#site-side-panel#site-side-panel[data-orbit-menu]
+    > .side-panel-group[data-atlas-group="unmanaged"]
+    .side-panel-links
+    > a:has(> img):has(> i) {
+    display: grid;
+    grid-template: auto auto / 32px minmax(0, 1fr);
+    align-content: center;
+    gap: 2px 8px;
+  }
+
+  #site-side-panel#site-side-panel#site-side-panel#site-side-panel[data-orbit-menu]
+    > .side-panel-group[data-atlas-group="unmanaged"]
+    .side-panel-links
+    > a:has(> img):has(> i)
+    > img {
+    grid-area: 1 / 1 / 3 / 2;
+  }
+
+  #site-side-panel#site-side-panel#site-side-panel#site-side-panel[data-orbit-menu]
+    > .side-panel-group[data-atlas-group="unmanaged"]
+    .side-panel-links
+    > a:has(> img):has(> i)
+    > span {
+    grid-area: 1 / 2;
+  }
+
+  #site-side-panel#site-side-panel#site-side-panel#site-side-panel[data-orbit-menu]
+    > .side-panel-group[data-atlas-group="unmanaged"]
+    .side-panel-links
+    > a:has(> img):has(> i)
+    > i {
+    grid-area: 2 / 2;
+    justify-self: start;
+    margin: 0;
   }
 }
 
@@ -3566,6 +3678,19 @@ html:not([data-world-effects="economy"]) .ring-frame-card,
   border: 1px solid rgb(198 214 228 / 0.2);
   background: linear-gradient(150deg, rgb(20 28 38 / 0.84), rgb(10 15 22 / 0.92));
   translate: var(--orbit-hug, 0px) 0;
+}
+
+@media (max-width: 1019px) and (min-height: 561px),
+  (max-width: 539px),
+  (max-width: 639px) and (orientation: portrait),
+  (max-width: 639px) and (pointer: fine),
+  (min-width: 640px) and (max-width: 739px) and (max-height: 560px),
+  (pointer: coarse) and (orientation: landscape) and (min-width: 540px) and (max-width: 739px) and (max-height: 560px) {
+  #site-side-panel#site-side-panel#site-side-panel#site-side-panel[data-orbit-menu]
+    > [data-atlas-group="stories"]
+    > .command-atlas-chrono-dock {
+    translate: none;
+  }
 }
 
 .command-atlas-chrono-heading {

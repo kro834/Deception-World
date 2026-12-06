@@ -566,6 +566,7 @@
     ) {
     background: none;
     color: var(--rc-ivory);
+    -webkit-text-fill-color: currentcolor;
   }
 }
 
@@ -609,6 +610,7 @@
     ) {
     background: none;
     color: CanvasText;
+    -webkit-text-fill-color: CanvasText;
     text-shadow: none;
   }
 

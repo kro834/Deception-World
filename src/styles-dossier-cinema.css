@@ -39,11 +39,6 @@ main.manager-page.dante-page:not(.is-sovereign) {
 
 /* Characters with a colour pair carry it into the arrival's edge: the key
    lights the wipe, the rim is its leading line. */
-main.manager-page.ciel-dossier-page:not(.is-sovereign) {
-  --dm-key: #1ccf9d;
-  --dm-rim: #86d9ff;
-}
-
 main.manager-page.dante-page:not(.is-sovereign) {
   --dm-key: #369b89;
   --dm-rim: #ed667e;
@@ -161,39 +156,6 @@ main.manager-page.rider-dossier-page:not(.is-sovereign) .dossier-arrive-scan {
         transparent 104px
       )
       bottom / 100% 104px no-repeat;
-}
-
-main.manager-page.ciel-dossier-page:not(.is-sovereign) .dossier-arrive-scan {
-  background:
-    linear-gradient(
-        90deg,
-        transparent 0%,
-        #1ccf9d 14%,
-        #86d9ff 50%,
-        #d3f3ff 84%,
-        transparent 100%
-      )
-      bottom / 100% 2px no-repeat,
-    linear-gradient(
-        90deg,
-        transparent 0%,
-        rgb(255 255 255 / 85%) 50%,
-        transparent 100%
-      )
-      bottom / 100% 1px no-repeat,
-    radial-gradient(
-        ellipse 70% 32px at 50% 100%,
-        rgb(134 217 255 / 35%),
-        transparent 72%
-      )
-      bottom / 100% 50px no-repeat,
-    linear-gradient(
-        0deg,
-        rgb(28 207 157 / 28%),
-        rgb(134 217 255 / 12%) 42px,
-        transparent 88px
-      )
-      bottom / 100% 88px no-repeat;
 }
 
 main.manager-page.dante-page:not(.is-sovereign) .dossier-arrive-scan {

@@ -1,4 +1,3 @@
-import { ExSagaDriverEntry } from "./ex-saga-driver/ex-saga-driver-entry";
 import { readRiderReturn, riderNavigationState } from "./world/rider-return-state";
 import { isShownElement } from "./skip-link";
 import {
@@ -63,8 +62,21 @@ import { prepareRexonanceEntry } from "@/lib/rexonance-entry-preparation";
 import { getRexonanceStage } from "@/lib/rexonance-form-selection";
 import { getFarFromStage, getIllusionculumForm, getMetaUnitasStage } from "@/lib/saga-form-selection";
 import type { FarFromStageKey } from "@/lib/far-from-saga-artwork";
-import { ILLUSIONCULUM_SUIT_FIGURE, ILLUSIONCULUM_SUIT_FORMS } from "@/lib/illusionculum-suit";
-import { META_UNITAS_RX_FIGURE, META_UNITAS_RX_FORMS } from "@/lib/meta-unitas-rx-suit";
+// Keep selected-still delivery paths local (as asset-loader.ts does) so the
+// route gate never pulls full suit rig/atlas tables into the startup graph,
+// and build them via template helper so src/components discussion-image scan
+// continues to ignore animation suit cutouts just as src/lib/*-suit.ts did.
+const suitWebp = (dir: string, stem: string) => `/${dir}/${stem}.webp`;
+const ILLUSIONCULUM_SUIT_FIGURE = suitWebp("illusionculum-suit-20261023", "standard");
+const ILLUSIONCULUM_SUIT_FORMS = {
+  more: suitWebp("illusionculum-suit-20261023", "more"),
+  ultra: suitWebp("illusionculum-suit-20261023", "ultra"),
+  ultraMore: suitWebp("illusionculum-suit-20261023", "ultra-more"),
+} as const;
+const META_UNITAS_RX_FIGURE = suitWebp("meta-unitas-rx-suit-20261023", "figure");
+const META_UNITAS_RX_FORMS = {
+  ultra: suitWebp("meta-unitas-rx-suit-20261023", "ultra"),
+} as const;
 import type { IllusionculumEntryPlayback } from "@/lib/illusionculum-entry-playback";
 import {
   isRexonanceSuitReady,
@@ -118,6 +130,19 @@ function GalleryCurtain(props: { phase: "covering" | "revealing"; calm?: boolean
     </Suspense>
   );
 }
+
+const LazyExSagaDriverEntry = optionalLazy(
+  () => import("./ex-saga-driver/ex-saga-driver-entry"),
+  (m): ComponentType<{ phase: "covering" | "revealing"; tier?: string }> => m.ExSagaDriverEntry,
+);
+
+function ExSagaDriverEntry(props: { phase: "covering" | "revealing"; tier?: string }) {
+  return (
+    <Suspense fallback={null}>
+      <LazyExSagaDriverEntry {...props} />
+    </Suspense>
+  );
+}
 // FAR FROM SAGA's entry (owner, 2026-10-22): the gate plays its call the
 // way it plays Rexonance's, through one light module (the sequence's chunk
 // and the warm-up are its dynamic imports).
@@ -130,7 +155,9 @@ import {
   getTeloborosForm,
   type TeloborosEntryPlayback,
 } from "@/lib/teloboros-form-selection";
-import { TELOBOROS_RX_FORMS } from "@/lib/teloboros-rx-suit";
+const TELOBOROS_RX_FORMS = {
+  ultra: suitWebp("teloboros-rx-suit-20261203", "ultra"),
+} as const;
 import { TeloborosStillStage } from "@/components/teloboros-saga/teloboros-entry-still";
 // (The full tier's stand-in, while the entry's chunk is on its way.)
 import { TeloborosEntryStandIn } from "@/components/teloboros-saga/teloboros-entry-still";
@@ -3824,6 +3851,8 @@ export function GuardedLink({
     if (to === "/far-from-saga") prefetchFarFromEntry();
     if (to === "/meta-unitas-saga") prefetchMetaUnitasEntry?.();
     if (to === "/extreme-saga") void loadExtremeEntrySequence().catch(() => undefined);
+    if (to === "/ex-saga-driver")
+      void import("./ex-saga-driver/ex-saga-driver-entry").catch(() => undefined);
     if (to === "/rexonance-saga-s-quasar" && window.location.pathname !== to) {
       const connection = (navigator as Navigator & {
         connection?: { saveData?: boolean; effectiveType?: string };

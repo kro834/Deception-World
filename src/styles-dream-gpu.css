@@ -6,6 +6,8 @@ html[data-family="dream"] main.dream-page .dream-gpu-overlay {
   z-index: 3;
   width: 100vw;
   height: 100vh;
+  height: 100svh;
+  height: 100dvh;
   pointer-events: none;
   mix-blend-mode: screen;
   opacity: 0;

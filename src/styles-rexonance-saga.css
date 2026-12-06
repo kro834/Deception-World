@@ -1586,19 +1586,6 @@ html .rxs-page.rxs-page .rxs-scroll-cue::before {
   }
 }
 
-@keyframes rxsScrollCue {
-  0%,
-  100% {
-    opacity: 0.35;
-    scale: 1 0.65;
-    transform-origin: top;
-  }
-  50% {
-    opacity: 1;
-    scale: 1 1;
-  }
-}
-
 @keyframes rxsBarGrow {
   from {
     scale: 0 1;

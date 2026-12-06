@@ -2346,7 +2346,7 @@ html[data-family="world"]:not(#r):not(#r):not(#r):not(#r):not(#r)
   html[data-family="world"]:not(#r)
     body
     main.site-shell
-    :is(.world-exploration-card, .world-hub-card, .episode-card-surface, .wa-person),
+    :is(.world-exploration-card, .episode-card-surface, .wa-person),
   html[data-family="world"]:not(#r) body .episode-pickup-item {
     position: relative;
     border: 1px solid rgb(226 236 248 / 0.16);
@@ -2362,7 +2362,7 @@ html[data-family="world"]:not(#r):not(#r):not(#r):not(#r):not(#r)
   html[data-family="world"]:not(#r)
     body
     main.site-shell
-    :is(.world-exploration-card, .world-hub-card, .episode-card-surface, .wa-person):focus-within,
+    :is(.world-exploration-card, .episode-card-surface, .wa-person):focus-within,
   html[data-family="world"]:not(#r) body .episode-pickup-item:focus-within {
     border-color: rgb(232 211 163 / 0.64);
     box-shadow:
@@ -2392,7 +2392,7 @@ html[data-family="world"]:not(#r):not(#r):not(#r):not(#r):not(#r)
   html[data-family="world"]:not(#r)
     body
     main.site-shell
-    :is(.world-exploration-card, .world-hub-card, .episode-card-surface, .wa-person):hover,
+    :is(.world-exploration-card, .episode-card-surface, .wa-person):hover,
   html[data-family="world"]:not(#r) body .episode-pickup-item:hover {
     border-color: rgb(232 211 163 / 0.64);
     box-shadow:
@@ -2470,7 +2470,7 @@ html[data-family="world"]:not(#r):not(#r):not(#r):not(#r):not(#r)
     )
     body
     main.site-shell
-    :is(.world-exploration-card, .world-hub-card, .episode-card-surface) {
+    :is(.world-exploration-card, .episode-card-surface) {
     animation: w15-world-card-arrive var(--ring-dur-spring, 580ms)
       var(--ring-spring, cubic-bezier(0.16, 1, 0.3, 1)) 80ms 1 backwards;
   }
@@ -2478,7 +2478,7 @@ html[data-family="world"]:not(#r):not(#r):not(#r):not(#r):not(#r)
   html[data-family="world"]:not([data-world-effects="economy"])
     body
     main.site-shell
-    :is(.world-exploration-card, .world-hub-card, .episode-card-surface) {
+    :is(.world-exploration-card, .episode-card-surface) {
     transition:
       translate var(--ring-dur-spring, 260ms) var(--ring-spring, cubic-bezier(0.16, 1, 0.3, 1)),
       scale var(--ring-dur-spring, 260ms) var(--ring-spring, cubic-bezier(0.16, 1, 0.3, 1)),
@@ -2489,7 +2489,7 @@ html[data-family="world"]:not(#r):not(#r):not(#r):not(#r):not(#r)
   html[data-family="world"]:not([data-world-effects="economy"])
     body
     main.site-shell
-    :is(.world-exploration-card, .world-hub-card):active {
+    .world-exploration-card:active {
     translate: 0 1px;
     scale: 0.988;
   }
@@ -2499,7 +2499,7 @@ html[data-family="world"]:not(#r):not(#r):not(#r):not(#r):not(#r)
   html[data-family="world"]:not([data-world-effects="economy"])
     body
     main.site-shell
-    :is(.world-exploration-card, .world-hub-card, .episode-card-surface):hover {
+    :is(.world-exploration-card, .episode-card-surface):hover {
     translate: 0 -3px;
     scale: 1.012;
   }
@@ -2512,7 +2512,6 @@ html[data-family="world"]:not(#r):not(#r):not(#r):not(#r):not(#r)
     :is(
       #top.world-artwork-hero .world-poster-media,
       .world-exploration-card,
-      .world-hub-card,
       .episode-card-surface,
       .wa-person
     ),
@@ -2531,7 +2530,6 @@ html[data-family="world"]:not(#r):not(#r):not(#r):not(#r):not(#r)
     :is(
       #top.world-artwork-hero .world-poster-media,
       .world-exploration-card,
-      .world-hub-card,
       .episode-card-surface,
       .rider-console,
       .wa-person

@@ -12,7 +12,6 @@ export function isBlankDiscussionText(value: string) {
 
 export const DISCUSSION_EPISODE_TARGET = "page:world-ep-06";
 export const DISCUSSION_GALLERY_TARGET = "image:gallery-g68";
-export const DISCUSSION_GALLERY_WORK_ID = "g68";
 
 const episodeImages = {
   "/episode-06-rexonance.webp": { target: "image:ep06-cover", anchor: "discussion-ep06-cover" },

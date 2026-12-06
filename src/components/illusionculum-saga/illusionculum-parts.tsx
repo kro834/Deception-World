@@ -1,6 +1,6 @@
 import { useState, type ReactNode } from "react";
 import { withCallBreaks } from "@/components/far-from-saga/far-from-phrase";
-import { splitLead } from "@/components/meta-unitas-saga/meta-unitas-parts";
+import { splitLead } from "@/components/meta-unitas-saga/meta-unitas-helpers";
 import { prose } from "./illusionculum-phrase";
 
 /* ILLUSIONCULUM SAGA — the explaining pieces (owner, 2026-10-24:

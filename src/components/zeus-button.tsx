@@ -237,6 +237,26 @@ const ZEUS_AVOID_SELECTOR = [
   ".wm-display-mode > button",
   ".wm-detail-jump",
   ".wm-node",
+  /* 2026-12-06 live QA & static audit: floating comment marks, account CTAs,
+     exhibition studio camera buttons, bottom picture-comment summary rows,
+     fixed transformation movie controls, and Dream reading-room foot controls. */
+  ".discussion-floating-mark",
+  ".discussion-trigger",
+  ".discussion-picture-trigger",
+  ".discussion-picture-index > summary",
+  ".discussion-history > summary",
+  ".dw-account-action-link",
+  ".dw-account-card :is(button, a)",
+  ".account-login-card :is(button, a)",
+  ".exhibition-studio-tools button",
+  ".rzn-movie",
+  ".rzn-movie-pill",
+  ".rzn-movie-sheet",
+  ".rzn-movie-row > button",
+  ".rzn-movie-seek",
+  ".tb-assembly__actions button",
+  ".tb-assembly__seek",
+  ".dream-reading-bottom :is(button, select)",
 ].join(",");
 // A control taller than this share of the screen would block every spot and
 // pin the button home over it; its words still count through the glyphs.

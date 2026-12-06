@@ -1,7 +1,8 @@
 import assert from "node:assert/strict";
-import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { mkdirSync, mkdtempSync, readdirSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
+import { fileURLToPath } from "node:url";
 import test from "node:test";
 import { planChecks } from "./harness/selection.mjs";
 
@@ -328,4 +329,127 @@ test("command-deck, ring, portal, cast-side, sovereign, account, discussion and 
 
   const notFoundPlan = planChecks({ root, files: ["src/styles-not-found.css"] });
   assert.ok(notFoundPlan.checks.some(({ id }) => id === "verify-route-history"));
+});
+
+test("shared CSS, special-site components, DB boundaries, domain utilities and brand-check source-parts map without falling back to unknownFiles", (t) => {
+  const { root, write } = fixture(t);
+  write("scripts/verify-extreme-fightcard.mjs");
+  write("scripts/verify-teloboros-assembly.mjs");
+  write("scripts/verify-special-controls.mjs");
+  write("scripts/verify-meta-unitas-entry.mjs");
+  write("scripts/verify-royal-exhibit-navigation.mjs");
+  write("scripts/verify-dante-dossier.mjs");
+  write("scripts/verify-zeus-stability.mjs");
+  write("scripts/verify-exhibition-tours.mjs");
+  write("scripts/verify-saga-cinema-transition.mjs");
+
+  const expectedCases = [
+    ["src/styles-site-chrome.css", "shared"],
+    ["src/styles-site-display-fonts.css", "shared"],
+    ["src/styles-site-metric-faces.css", "shared"],
+    ["src/styles-android-performance.css", "shared"],
+    ["src/styles-ios18-performance.css", "shared"],
+    ["src/styles-ios27-enhancements.css", "shared"],
+    ["src/styles-inner-interface.css", "shared"],
+    ["src/styles-future-spectrum.css", "shared"],
+    ["src/components/name-text.tsx", "shared"],
+    ["src/components/optional-part-boundary.tsx", "shared"],
+    ["src/components/legacy-data-retirement.tsx", "shared"],
+    ["src/lib/render-quality.ts", "shared"],
+    ["src/lib/image-recovery.ts", "shared"],
+    ["src/lib/backdrop-press.ts", "shared"],
+    ["src/lib/compact-stylesheet-groups.ts", "shared"],
+    ["src/lib/preview-embedder-origin.ts", "shared"],
+    ["src/lib/compound-seams.ts", "dossiers"],
+    ["src/lib/name-breaks.ts", "shared"],
+    ["src/lib/perf-hud.ts", "shared"],
+    ["src/lib/perf-hud-gate.js", "shared"],
+    ["src/lib/perf-hud-gate.d.ts", "shared"],
+    ["src/lib/dialog-open-flag.js", "shared"],
+    ["src/lib/name-break-rules.js", "shared"],
+    ["src/lib/release-pending-images.js", "shared"],
+    ["src/lib/retired-ultra-mode.ts", "shared"],
+    ["src/lib/thumbnail-images.ts", "shared"],
+    ["src/components/special/form-slider.tsx", "special"],
+    ["src/components/special/saga-chapter-header.tsx", "special"],
+    ["src/components/special/use-local-assembly-choice.ts", "special"],
+    ["src/lib/special-site-sections.ts", "special"],
+    ["src/lib/saga-reading-chapters.ts", "special"],
+    ["src/lib/saga-form-selection.ts", "special"],
+    ["src/lib/reveal-saga-form-tab.ts", "special"],
+    ["src/lib/entry-playback.ts", "special"],
+    ["src/lib/fitted-form-generation.ts", "special"],
+    ["src/lib/fitted-undersuit.ts", "special"],
+    ["src/lib/nanite-skin.ts", "special"],
+    ["src/lib/nanite-surface-assets.js", "special"],
+    ["src/lib/nanite-surface-assets.d.ts", "special"],
+    ["src/styles-saga-reading.css", "special"],
+    ["src/styles-saga-showcase.css", "special"],
+    ["src/styles-saga-streamline.css", "special"],
+    ["src/styles-showcase-cinema.css", "special"],
+    ["src/styles-showcase-elevation.css", "special"],
+    ["src/styles-stage-special.css", "special"],
+    ["src/lib/db.ts", "server"],
+    ["src/lib/method-not-allowed.ts", "server"],
+    ["src/lib/site-operator.server.ts", "server"],
+    ["src/lib/site-postgres-config.mjs", "server"],
+    ["src/glsl.d.ts", "opening"],
+    ["src/lib/atlas-scene-image.ts", "opening"],
+    ["src/lib/error-component.tsx", "navigation"],
+    ["src/lib/external-cinema-exit.js", "navigation"],
+    ["src/lib/guarded-href.ts", "navigation"],
+    ["src/lib/ipad-standalone-viewport.js", "navigation"],
+    ["src/lib/local-history-return.ts", "navigation"],
+    ["src/styles-recovery-tiles.css", "library"],
+    ["src/styles-motion-edition.css", "world"],
+    ["src/styles-film-direction.css", "world"],
+    ["src/styles-other-artwork.css", "world"],
+    ["src/lib/film-motion.js", "world"],
+    ["src/lib/film-motion.d.ts", "world"],
+    ["src/lib/orbit-wheel.js", "world"],
+    ["src/lib/ready-poster-loader.js", "world"],
+    ["src/lib/selection-arrival.js", "world"],
+    ["src/lib/turn-track.ts", "world"],
+    ["src/components/world/dog-dossier-prose.tsx", "dossiers"],
+    ["src/styles-dogs-viewer.css", "dossiers"],
+    ["src/styles-person-reading.css", "dossiers"],
+    ["src/lib/cipher-ragnarok-profile.ts", "dossiers"],
+    ["src/components/screening-ended.tsx", "dream"],
+    ["src/styles-reading-astra.css", "dream"],
+    ["src/styles-tablet-reading.css", "dream"],
+    ["src/styles-cinema-archive-astra.css", "archive"],
+    ["src/lib/floating-button-wait.ts", "zeus"],
+    ["src/lib/reload-when-online.ts", "rexonance"],
+    ["src/lib/use-exhibition-artwork-ready.ts", "exhibition"],
+    ["source-parts/scripts/brand-check.mjs/01.part", "delivery"],
+  ];
+
+  for (const [path, expectedArea] of expectedCases) {
+    const plan = planChecks({ root, files: [path] });
+    assert.deepEqual(plan.unknownFiles, [], path);
+    assert.ok(plan.areas.includes(expectedArea), `${path} -> ${expectedArea}`);
+    assert.ok(
+      !plan.warnings.some((warning) => warning.includes("No narrow verification mapping")),
+      path,
+    );
+  }
+
+  const specialPlan = planChecks({ root, files: ["src/components/special/form-slider.tsx"] });
+  assert.ok(specialPlan.checks.some(({ id }) => id === "verify-rexonance-operability"));
+  assert.ok(specialPlan.checks.some(({ id }) => id === "verify-teloboros-assembly"));
+  assert.ok(!specialPlan.checks.some(({ id }) => id === "lint"));
+
+  const repoRoot = fileURLToPath(new URL("..", import.meta.url));
+  const walk = (dir) => {
+    const files = [];
+    for (const entry of readdirSync(dir, { withFileTypes: true })) {
+      const path = join(dir, entry.name);
+      if (entry.isDirectory()) files.push(...walk(path));
+      else files.push(path);
+    }
+    return files;
+  };
+  const repoFiles = [...walk(join(repoRoot, "src")), ...walk(join(repoRoot, "source-parts"))];
+  const repoPlan = planChecks({ root: repoRoot, files: repoFiles });
+  assert.deepEqual(repoPlan.unknownFiles, []);
 });

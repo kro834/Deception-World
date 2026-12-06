@@ -1212,7 +1212,7 @@ try {
         if (mode === "normal" && !baseline) {
           record.nativeTracerSelfTest = await page.evaluate(async () => {
             const bitmap = await createImageBitmap(
-              await (await fetch("/rexonance-nanites-20261021/cells.webp")).blob(),
+              await (await fetch("/rexonance-nanites-20261023/cells.webp")).blob(),
             );
             const canvas = document.createElement("canvas");
             canvas.width = 32;

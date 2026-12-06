@@ -2334,16 +2334,53 @@ html[data-family="special"] body .rxs-page.rxs-page.rxs-rexonance-page :is(
 html[data-family="special"]
   body
   #top.rxs-page.rxs-page.rxs-page.rxs-rexonance-page[data-command-special]:not(#rxl):not(#rxa)
-  :is(
-    > .rxk-rail .rxk-rail-tick > b,
-    > .rxe-chapter-map a > b,
-    > #performance .rxs-headline-metrics strong,
-    > #performance .rxs-comparison-metrics strong,
-    > #p14 .rxs-p14-copy dd,
-    > #p14 .rxs-p14-values :is(b, strong),
-    > #p14 .rxs-p14-metrics article > p > b,
-    > #system .rxs-specs strong
-  ) {
+  > .rxk-rail
+  .rxk-rail-tick
+  > b,
+html[data-family="special"]
+  body
+  #top.rxs-page.rxs-page.rxs-page.rxs-rexonance-page[data-command-special]:not(#rxl):not(#rxa)
+  > .rxe-chapter-map
+  a
+  > b,
+html[data-family="special"]
+  body
+  #top.rxs-page.rxs-page.rxs-page.rxs-rexonance-page[data-command-special]:not(#rxl):not(#rxa)
+  > #performance
+  .rxs-headline-metrics
+  strong,
+html[data-family="special"]
+  body
+  #top.rxs-page.rxs-page.rxs-page.rxs-rexonance-page[data-command-special]:not(#rxl):not(#rxa)
+  > #performance
+  .rxs-comparison-metrics
+  strong,
+html[data-family="special"]
+  body
+  #top.rxs-page.rxs-page.rxs-page.rxs-rexonance-page[data-command-special]:not(#rxl):not(#rxa)
+  > #p14
+  .rxs-p14-copy
+  dd,
+html[data-family="special"]
+  body
+  #top.rxs-page.rxs-page.rxs-page.rxs-rexonance-page[data-command-special]:not(#rxl):not(#rxa)
+  > #p14
+  .rxs-p14-values
+  :is(b, strong),
+html[data-family="special"]
+  body
+  #top.rxs-page.rxs-page.rxs-page.rxs-rexonance-page[data-command-special]:not(#rxl):not(#rxa)
+  > #p14
+  .rxs-p14-metrics
+  article
+  > p
+  > b,
+html[data-family="special"]
+  body
+  #top.rxs-page.rxs-page.rxs-page.rxs-rexonance-page[data-command-special]:not(#rxl):not(#rxa)
+  > #system
+  .rxs-specs
+  strong {
   font-variant-numeric: tabular-nums lining-nums;
   font-feature-settings: "tnum" 1, "lnum" 1;
 }
@@ -2421,12 +2458,29 @@ html[data-family="special"]
   :is(
     .rxe-hero-primary,
     .rxe-hero-secondary,
-    > .rxe-chapter-map a,
-    .rxs-comparison-selector select:where(:not([data-pointer-focus="true"])),
-    > #stages .rxe-comparison-card,
-    > #stages .rxe-form-comparison > summary,
-    > .rxs-footer > a
-  ):focus-visible {
+    .rxs-comparison-selector select:where(:not([data-pointer-focus="true"]))
+  ):focus-visible,
+html[data-family="special"]
+  body
+  #top.rxs-page.rxs-page.rxs-page.rxs-rexonance-page[data-command-special]:not(#rxl):not(#rxa)
+  > .rxe-chapter-map
+  a:focus-visible,
+html[data-family="special"]
+  body
+  #top.rxs-page.rxs-page.rxs-page.rxs-rexonance-page[data-command-special]:not(#rxl):not(#rxa)
+  > #stages
+  .rxe-comparison-card:focus-visible,
+html[data-family="special"]
+  body
+  #top.rxs-page.rxs-page.rxs-page.rxs-rexonance-page[data-command-special]:not(#rxl):not(#rxa)
+  > #stages
+  .rxe-form-comparison
+  > summary:focus-visible,
+html[data-family="special"]
+  body
+  #top.rxs-page.rxs-page.rxs-page.rxs-rexonance-page[data-command-special]:not(#rxl):not(#rxa)
+  > .rxs-footer
+  > a:focus-visible {
   outline: 2px solid #ffffff;
   outline-offset: 3px;
   box-shadow:
@@ -2446,19 +2500,60 @@ html:is([data-world-effects="economy"], [data-rzn-constrained])
   html[data-family="special"]
     body
     #top.rxs-page.rxs-page.rxs-page.rxs-rexonance-page[data-command-special]:not(#rxl):not(#rxa)
-    :is(
-      > .rxs-hero .rxs-hero-copy::before,
-      > .rxs-chapter-index.rxe-chapter-map,
-      > .rxe-chapter-map a,
-      > #performance .rxs-headline-metrics > article,
-      > :is(#performance, #p14) :is(.rxs-comparison, .rxs-p14-comparator),
-      > #stages .rxe-comparison-card,
-      > #stages :is(.rxe-form-status, .rxe-form-comparison),
-      > #system > .rxs-system-grid,
-      > #system > .rxs-system-grid > article,
-      > #system > .rxs-specs,
-      > #system > .rxs-specs > div
-    ) {
+    > .rxs-hero
+    .rxs-hero-copy::before,
+  html[data-family="special"]
+    body
+    #top.rxs-page.rxs-page.rxs-page.rxs-rexonance-page[data-command-special]:not(#rxl):not(#rxa)
+    > .rxs-chapter-index.rxe-chapter-map,
+  html[data-family="special"]
+    body
+    #top.rxs-page.rxs-page.rxs-page.rxs-rexonance-page[data-command-special]:not(#rxl):not(#rxa)
+    > .rxe-chapter-map
+    a,
+  html[data-family="special"]
+    body
+    #top.rxs-page.rxs-page.rxs-page.rxs-rexonance-page[data-command-special]:not(#rxl):not(#rxa)
+    > #performance
+    .rxs-headline-metrics
+    > article,
+  html[data-family="special"]
+    body
+    #top.rxs-page.rxs-page.rxs-page.rxs-rexonance-page[data-command-special]:not(#rxl):not(#rxa)
+    > :is(#performance, #p14)
+    :is(.rxs-comparison, .rxs-p14-comparator),
+  html[data-family="special"]
+    body
+    #top.rxs-page.rxs-page.rxs-page.rxs-rexonance-page[data-command-special]:not(#rxl):not(#rxa)
+    > #stages
+    .rxe-comparison-card,
+  html[data-family="special"]
+    body
+    #top.rxs-page.rxs-page.rxs-page.rxs-rexonance-page[data-command-special]:not(#rxl):not(#rxa)
+    > #stages
+    :is(.rxe-form-status, .rxe-form-comparison),
+  html[data-family="special"]
+    body
+    #top.rxs-page.rxs-page.rxs-page.rxs-rexonance-page[data-command-special]:not(#rxl):not(#rxa)
+    > #system
+    > .rxs-system-grid,
+  html[data-family="special"]
+    body
+    #top.rxs-page.rxs-page.rxs-page.rxs-rexonance-page[data-command-special]:not(#rxl):not(#rxa)
+    > #system
+    > .rxs-system-grid
+    > article,
+  html[data-family="special"]
+    body
+    #top.rxs-page.rxs-page.rxs-page.rxs-rexonance-page[data-command-special]:not(#rxl):not(#rxa)
+    > #system
+    > .rxs-specs,
+  html[data-family="special"]
+    body
+    #top.rxs-page.rxs-page.rxs-page.rxs-rexonance-page[data-command-special]:not(#rxl):not(#rxa)
+    > #system
+    > .rxs-specs
+    > div {
     background-color: #050912;
     border-color: rgb(226 236 248 / 72%);
   }
@@ -2468,30 +2563,96 @@ html:is([data-world-effects="economy"], [data-rzn-constrained])
   html[data-family="special"]
     body
     #top.rxs-page.rxs-page.rxs-page.rxs-rexonance-page[data-command-special]:not(#rxl):not(#rxa)
-    :is(
-      > .rxs-hero .rxs-hero-copy::before,
-      > .rxs-hero .rxs-hero-copy::after,
-      > .rxs-hero .rxe-hero-secondary::before,
-      > .rxe-chapter-map::before,
-      > #performance .rxs-headline-metrics .rxp-gauge,
-      > .rxk-rail
-    ) {
+    > .rxs-hero
+    .rxs-hero-copy::before,
+  html[data-family="special"]
+    body
+    #top.rxs-page.rxs-page.rxs-page.rxs-rexonance-page[data-command-special]:not(#rxl):not(#rxa)
+    > .rxs-hero
+    .rxs-hero-copy::after,
+  html[data-family="special"]
+    body
+    #top.rxs-page.rxs-page.rxs-page.rxs-rexonance-page[data-command-special]:not(#rxl):not(#rxa)
+    > .rxs-hero
+    .rxe-hero-secondary::before,
+  html[data-family="special"]
+    body
+    #top.rxs-page.rxs-page.rxs-page.rxs-rexonance-page[data-command-special]:not(#rxl):not(#rxa)
+    > .rxe-chapter-map::before,
+  html[data-family="special"]
+    body
+    #top.rxs-page.rxs-page.rxs-page.rxs-rexonance-page[data-command-special]:not(#rxl):not(#rxa)
+    > #performance
+    .rxs-headline-metrics
+    .rxp-gauge,
+  html[data-family="special"]
+    body
+    #top.rxs-page.rxs-page.rxs-page.rxs-rexonance-page[data-command-special]:not(#rxl):not(#rxa)
+    > .rxk-rail {
     display: none;
   }
 
   html[data-family="special"]
     body
     #top.rxs-page.rxs-page.rxs-page.rxs-rexonance-page[data-command-special]:not(#rxl):not(#rxa)
-    :is(
-      > #performance .rxs-headline-metrics > article > strong,
-      > #performance .rxs-headline-metrics > article > strong > .rsn-count,
-      > #performance .rxs-headline-metrics strong span,
-      > :is(#p14, #system) [data-rsn-count] > .rsn-count,
-      > #system .rxs-specs strong span
-    ) {
+    > #performance
+    .rxs-headline-metrics
+    > article
+    > strong:not([data-rsn-state="armed"]):not([data-rsn-state="count"]):not([data-rsn-state="lock"]),
+  html[data-family="special"]
+    body
+    #top.rxs-page.rxs-page.rxs-page.rxs-rexonance-page[data-command-special]:not(#rxl):not(#rxa)
+    > #performance
+    .rxs-headline-metrics
+    > article
+    + article
+    > strong:not([data-rsn-state="armed"]):not([data-rsn-state="count"]):not([data-rsn-state="lock"]),
+  html[data-family="special"]
+    body
+    #top.rxs-page.rxs-page.rxs-page.rxs-rexonance-page[data-command-special]:not(#rxl):not(#rxa)
+    > #performance
+    .rxs-headline-metrics
+    > article
+    > strong:not([data-rsn-state="lock"]):not([data-rsn-state="done"])
+    > .rsn-count,
+  html[data-family="special"]
+    body
+    #top.rxs-page.rxs-page.rxs-page.rxs-rexonance-page[data-command-special]:not(#rxl):not(#rxa)
+    > #performance
+    .rxs-headline-metrics
+    > article
+    + article
+    > strong:not([data-rsn-state="lock"]):not([data-rsn-state="done"])
+    > .rsn-count,
+  html[data-family="special"]
+    body
+    #top.rxs-page.rxs-page.rxs-page.rxs-rexonance-page[data-command-special]:not(#rxl):not(#rxa)
+    > #performance
+    .rxs-headline-metrics
+    strong
+    span,
+  html[data-family="special"]
+    body
+    #top.rxs-page.rxs-page.rxs-page.rxs-rexonance-page[data-command-special]:not(#rxl):not(#rxa)
+    > :is(#performance, #p14, #system)
+    [data-rsn-count]:is([data-rsn-state="lock"], [data-rsn-state="done"])
+    > .rsn-count,
+  html[data-family="special"]
+    body
+    #top.rxs-page.rxs-page.rxs-page.rxs-rexonance-page[data-command-special]:not(#rxl):not(#rxa)
+    > :is(#p14, #system)
+    [data-rsn-count]:not([data-rsn-state="lock"]):not([data-rsn-state="done"])
+    > .rsn-count,
+  html[data-family="special"]
+    body
+    #top.rxs-page.rxs-page.rxs-page.rxs-rexonance-page[data-command-special]:not(#rxl):not(#rxa)
+    > #system
+    .rxs-specs
+    strong
+    span {
     background: none;
     color: CanvasText;
-    -webkit-text-fill-color: currentcolor;
+    -webkit-text-fill-color: CanvasText;
     filter: none;
     text-shadow: none;
   }
@@ -2499,40 +2660,75 @@ html:is([data-world-effects="economy"], [data-rzn-constrained])
   html[data-family="special"]
     body
     #top.rxs-page.rxs-page.rxs-page.rxs-rexonance-page[data-command-special]:not(#rxl):not(#rxa)
+    > header.rxs-local-nav
+    .rxs-menu-trigger,
+  html[data-family="special"]
+    body
+    #top.rxs-page.rxs-page.rxs-page.rxs-rexonance-page[data-command-special]:not(#rxl):not(#rxa)
     :is(
-      > header.rxs-local-nav .rxs-menu-trigger,
       .rxe-hero-primary,
       .rxe-hero-secondary,
       .rxs-chapter-index.rxe-chapter-map,
       .rxe-chapter-map a,
       .rxe-chapter-map a > b,
+      .rxs-assembly-heading,
+      .rxs-assembly-footer
+    ),
+  html[data-family="special"]
+    body
+    #top.rxs-page.rxs-page.rxs-page.rxs-rexonance-page[data-command-special]:not(#rxl):not(#rxa)
+    > #performance
+    :is(
       .rxs-headline-metrics > article,
+      .rxs-headline-metrics > article:last-child,
       .rxs-comparison,
-      .rxs-p14-comparator,
-      .rxs-p14-comparator > header,
       .rxs-comparison-selector select,
       .rxs-comparison .rxs-bars,
       .rxs-comparison-metrics > article,
-      .rxs-processing-comparison > div > section,
+      .rxs-processing-comparison > div > section
+    ),
+  html[data-family="special"]
+    body
+    #top.rxs-page.rxs-page.rxs-page.rxs-rexonance-page[data-command-special]:not(#rxl):not(#rxa)
+    > #p14
+    :is(
+      .rxs-p14-comparator,
+      .rxs-p14-comparator > header,
       .rxs-p14-overview > figure,
       .rxs-p14-copy > dl,
       .rxs-p14-copy > dl > div,
       .rxs-p14-metrics > article,
       .rxs-p14-values > span:last-child,
-      .rxs-p14-metrics > article > p > b,
-      .rxs-assembly-heading,
-      .rxs-assembly-footer,
+      .rxs-p14-metrics > article > p > b
+    ),
+  html[data-family="special"]
+    body
+    #top.rxs-page.rxs-page.rxs-page.rxs-rexonance-page[data-command-special]:not(#rxl):not(#rxa)
+    > #stages
+    :is(
       .rxs-stage-panel > figure,
       .rxs-stage-panel > div > ul > li,
       .rxe-form-status,
       .rxe-form-comparison,
-      .rxe-comparison-card,
+      .rxe-comparison-card
+    ),
+  html[data-family="special"]
+    body
+    #top.rxs-page.rxs-page.rxs-page.rxs-rexonance-page[data-command-special]:not(#rxl):not(#rxa)
+    > #system
+    :is(
       .rxs-system-grid,
       .rxs-system-grid > article,
+      .rxs-system-grid > article:nth-child(n),
       .rxs-specs,
       .rxs-specs > div,
-      > .rxs-footer > a
-    ) {
+      .rxs-specs > div:last-child
+    ),
+  html[data-family="special"]
+    body
+    #top.rxs-page.rxs-page.rxs-page.rxs-rexonance-page[data-command-special]:not(#rxl):not(#rxa)
+    > .rxs-footer
+    > a:is(a, :first-of-type, .rxs-footer-return) {
     background: Canvas;
     color: CanvasText;
     border-color: CanvasText;

@@ -17,7 +17,7 @@ import {
   type RexonanceSuitPiece,
 } from "@/lib/rexonance-suit";
 import { REXONANCE_SUIT_GOLD_CELL, REXONANCE_SUIT_GOLD_CELLS } from "@/lib/rexonance-suit-gold";
-import { createSplitLightsJob, splitLights } from "@/lib/rexonance-unlit.js";
+import { createSplitLightsJob } from "@/lib/rexonance-unlit.js";
 import { visorSweepOrder } from "@/lib/rexonance-ignition.js";
 import {
   rexonanceSuitSource,
@@ -398,17 +398,6 @@ function layOutLights(split: {
       piece.h,
     );
   return { ...split, figure };
-}
-export function prepareLights(art: CanvasImageSource) {
-  if (!LIGHTS && !work.drawing) {
-    const { width, height } = REXONANCE_SUIT_GOLD_ATLAS;
-    const split = splitLights(art, 0, 0, width, height, globalThis.document, SPLIT_OPTIONS);
-    if (split) {
-      LIGHTS = layOutLights(split);
-      work.dirty = true;
-    }
-  }
-  return LIGHTS;
 }
 export function forming(art: CanvasImageSource, gold: CanvasImageSource) {
   const { width, height } = REXONANCE_SUIT_GOLD_ATLAS;

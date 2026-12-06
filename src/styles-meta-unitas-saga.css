@@ -72,10 +72,6 @@ html[data-mode="world"][data-rail-lock]:not([data-loading]):not([data-side-menu-
   --fft-display: var(--mus-latin);
   --fft-mono: var(--mus-latin);
   color: var(--mus-silver);
-  background:
-    radial-gradient(70rem 40rem at 72% -6rem, rgb(55 198 192 / 16%), transparent 70%),
-    radial-gradient(48rem 34rem at 8% 38rem, rgb(255 154 74 / 7%), transparent 70%),
-    linear-gradient(180deg, #03090d 0%, var(--mus-ink) 46rem);
   counter-reset: mus-chapter;
 }
 
@@ -170,12 +166,6 @@ html[data-mode="world"][data-rail-lock]:not([data-loading]):not([data-side-menu-
   position: absolute;
   z-index: -1;
   inset: 0 calc(50% - 50vw);
-  background:
-    radial-gradient(46% 64% at 28% 48%, rgb(40 206 196 / 24%), rgb(16 112 114 / 12%) 48%, transparent 74%),
-    radial-gradient(36% 48% at 26% 22%, rgb(255 198 122 / 19%), transparent 68%),
-    radial-gradient(44% 56% at 76% 46%, rgb(242 182 102 / 12%), rgb(55 198 192 / 8%) 52%, transparent 76%),
-    radial-gradient(circle at 28% 46%, transparent 25%, rgb(255 204 134 / 11%) 25.3%, transparent 26.2%),
-    radial-gradient(circle at 28% 46%, transparent 33%, rgb(55 198 192 / 10%) 33.3%, transparent 34.2%);
   -webkit-mask-image: linear-gradient(180deg, #000 68%, transparent);
   mask-image: linear-gradient(180deg, #000 68%, transparent);
   pointer-events: none;
@@ -193,7 +183,6 @@ html[data-mode="world"][data-rail-lock]:not([data-loading]):not([data-side-menu-
 .mus-hero-halo::after {
   position: absolute;
   inset: -6% -14%;
-  border: 1px solid rgb(255 154 74 / 30%);
   border-radius: 50%;
   transform: rotate(-9deg) scaleY(0.62);
   pointer-events: none;
@@ -202,17 +191,12 @@ html[data-mode="world"][data-rail-lock]:not([data-loading]):not([data-side-menu-
 .mus-hero-halo::after {
   content: "";
   inset: 9% 6%;
-  border-color: rgb(55 198 192 / 26%);
   transform: rotate(22deg) scaleY(0.8);
 }
 
 .mus-hero-bands {
   position: absolute;
   inset: 0;
-  border-radius: 4px;
-  box-shadow:
-    0 0 0 1px var(--mus-hair),
-    0 40px 120px -40px rgb(55 198 192 / 40%);
   background: #0c1013;
   -webkit-mask-image: linear-gradient(180deg, transparent 0, #000 3.5%, #000 93%, transparent 100%);
   mask-image: linear-gradient(180deg, transparent 0, #000 3.5%, #000 93%, transparent 100%);
@@ -233,17 +217,6 @@ html[data-mode="world"][data-rail-lock]:not([data-loading]):not([data-side-menu-
   top: -3%;
   bottom: -3%;
   left: calc(var(--seam) * 25%);
-  width: 1px;
-  background: linear-gradient(
-    180deg,
-    transparent,
-    var(--mus-orange) 14%,
-    var(--mus-orange-hot) 50%,
-    var(--mus-orange) 86%,
-    transparent
-  );
-  box-shadow: 0 0 8px rgb(255 154 74 / 70%);
-  opacity: 0;
   transform: translateX(-0.5px);
 }
 
@@ -264,7 +237,6 @@ html[data-mode="world"][data-rail-lock]:not([data-loading]):not([data-side-menu-
 }
 
 .mus-hero-rider {
-  color: var(--mus-muted);
   font-size: clamp(13px, 1.2vw, 16px);
   font-weight: 600;
   letter-spacing: 0.32em;
@@ -273,25 +245,16 @@ html[data-mode="world"][data-rail-lock]:not([data-loading]):not([data-side-menu-
 .mus-hero-name {
   font-size: clamp(2.3rem, 5.4vw, 4.9rem);
   letter-spacing: 0.01em;
-  background: linear-gradient(180deg, #ffffff 0%, #dfe9ec 58%, #8fd6d2 100%);
-  -webkit-background-clip: text;
-  background-clip: text;
-  color: transparent;
   text-wrap: balance;
 }
 
 .mus-hero-ultra {
   margin: 0;
   width: fit-content;
-  max-width: 100%;
   text-wrap: balance;
   font-size: clamp(14px, 1.45vw, 19px);
   font-weight: 700;
   letter-spacing: 0.06em;
-  background: var(--mus-iris);
-  -webkit-background-clip: text;
-  background-clip: text;
-  color: transparent;
 }
 
 /* The five calls: a numbered sequence (outlined numerals as marks). */
@@ -305,16 +268,11 @@ html[data-mode="world"][data-rail-lock]:not([data-loading]):not([data-side-menu-
 .mus-calls {
   counter-reset: mus-call;
   display: grid;
-  border-top: 1px solid var(--mus-hair);
 }
 
 .mus-calls li {
   counter-increment: mus-call;
   display: grid;
-  grid-template-columns: 2.2em minmax(0, 1fr);
-  align-items: baseline;
-  padding: 9px 0;
-  border-bottom: 1px solid var(--mus-hair);
   font-family: var(--mus-latin);
   font-size: clamp(14px, 1.25vw, 17px);
   font-weight: 640;
@@ -324,10 +282,7 @@ html[data-mode="world"][data-rail-lock]:not([data-loading]):not([data-side-menu-
 
 .mus-calls li::before {
   content: counter(mus-call, decimal-leading-zero);
-  color: transparent;
-  -webkit-text-stroke: 1px rgb(255 154 74 / 70%);
   font-family: var(--mus-latin);
-  font-size: 0.86em;
 }
 
 .mus-calls li[data-chant] {
@@ -417,14 +372,11 @@ html[data-mode="world"][data-rail-lock]:not([data-loading]):not([data-side-menu-
   bottom: -1px;
   left: 0;
   width: min(220px, 34%);
-  height: 1px;
-  background: linear-gradient(90deg, var(--mus-orange), transparent);
 }
 
 .mus-chapter:not(.mus-sub) > .mus-head::before {
   content: counter(mus-chapter, decimal-leading-zero);
   color: transparent;
-  -webkit-text-stroke: 1px rgb(255 154 74 / 72%);
   font-family: var(--mus-latin);
   font-size: clamp(44px, 6vw, 84px);
   font-weight: 300;
@@ -454,8 +406,6 @@ html[data-mode="world"][data-rail-lock]:not([data-loading]):not([data-side-menu-
   top: 0.15em;
   bottom: 16px;
   left: 0;
-  width: 2px;
-  background: linear-gradient(180deg, var(--mus-orange), rgb(255 154 74 / 0%));
 }
 
 .mus-copy p {
@@ -503,11 +453,7 @@ html[data-mode="world"][data-rail-lock]:not([data-loading]):not([data-side-menu-
     display: block;
     margin: clamp(48px, 5vw, 80px) 0 0;
     height: calc(100svh - var(--rxs-local-nav-reserve, 62px) - 56px);
-    border-radius: 4px;
     overflow: hidden;
-    box-shadow:
-      0 0 0 1px var(--mus-hair),
-      0 40px 100px -40px rgb(240 222 255 / 30%);
   }
   .mus-overview-art img {
     display: block;
@@ -541,7 +487,6 @@ html[data-mode="world"][data-rail-lock]:not([data-loading]):not([data-side-menu-
 /* ---------- The comparison ---------- */
 .mus-lineup {
   margin: 0 0 clamp(28px, 3vw, 40px);
-  color: var(--mus-muted);
   font-family: var(--mus-latin);
   font-size: clamp(12px, 1vw, 14px);
   letter-spacing: 0.12em;
@@ -576,14 +521,6 @@ html[data-mode="world"][data-rail-lock]:not([data-loading]):not([data-side-menu-
   border-radius: 6px;
   overflow-x: auto;
   touch-action: pan-x pan-y pinch-zoom;
-  background:
-    radial-gradient(ellipse 65% 50% at 50% -10%, rgb(55 198 192 / 12%), transparent 70%),
-    linear-gradient(180deg, rgb(55 198 192 / 4%), transparent 30%),
-    rgb(4 12 16 / 82%);
-  box-shadow:
-    inset 0 1px 0 0 rgb(255 255 255 / 16%),
-    inset 0 0 32px -12px rgb(55 198 192 / 15%),
-    0 12px 32px -8px rgb(0 0 0 / 60%);
 }
 
 .mus-table {
@@ -604,7 +541,6 @@ html[data-mode="world"][data-rail-lock]:not([data-loading]):not([data-side-menu-
 }
 
 .mus-table thead th {
-  color: var(--mus-muted);
   font-size: 12.5px;
   font-weight: 700;
   letter-spacing: 0.08em;
@@ -630,35 +566,8 @@ html[data-mode="world"][data-rail-lock]:not([data-loading]):not([data-side-menu-
   position: absolute;
   left: clamp(10px, 1.6vw, 20px);
   right: clamp(10px, 1.6vw, 20px);
-  bottom: 6px;
-  height: 3px;
-  border-radius: 2px;
-  background: linear-gradient(90deg, rgb(233 239 242 / 46%), rgb(233 239 242 / 22%));
   transform: scaleX(var(--mus-bar, 0));
   transform-origin: 0 50%;
-}
-
-.mus-table tbody tr[data-self] th,
-.mus-table tbody tr[data-self] td {
-  background: linear-gradient(90deg, rgb(255 154 74 / 10%), rgb(55 198 192 / 6%));
-}
-
-.mus-table tbody tr[data-self] th {
-  color: var(--mus-orange-hot);
-  box-shadow: inset 2px 0 0 var(--mus-orange);
-}
-
-.mus-table tbody tr[data-self] td[data-bar]::after {
-  background: linear-gradient(90deg, var(--mus-orange), var(--mus-teal));
-}
-
-.mus-table tbody tr[data-ultra] th {
-  color: #f3e7ff;
-  box-shadow: inset 2px 0 0 #e9d8ff;
-}
-
-.mus-table tbody tr[data-ultra] td[data-bar]::after {
-  background: var(--mus-iris);
 }
 
 .mus-figure {
@@ -771,31 +680,13 @@ html[data-mode="world"][data-rail-lock]:not([data-loading]):not([data-side-menu-
 /* ================================================================
    03 — THE ARTICLES: cells of one grid, the seams between them lit
    ================================================================ */
-.mus-articles {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, 340px), 1fr));
-  gap: 1px;
-  border: 1px solid var(--mus-line);
-  border-radius: 6px;
-  overflow: hidden;
-  background: linear-gradient(
-    135deg,
-    rgb(255 154 74 / 46%),
-    rgb(55 198 192 / 30%) 50%,
-    rgb(255 154 74 / 36%)
-  );
-}
 
 .mus-articles.is-system {
   grid-template-columns: repeat(auto-fit, minmax(min(100%, 360px), 1fr));
 }
 
 .mus-article {
-  display: grid;
   align-content: start;
-  gap: 18px;
-  padding: clamp(22px, 2.6vw, 36px);
-  background: radial-gradient(120% 60% at 0% 0%, rgb(55 198 192 / 7%), transparent 60%), #040b0f;
 }
 
 .mus-article h3 {
@@ -806,7 +697,6 @@ html[data-mode="world"][data-rail-lock]:not([data-loading]):not([data-side-menu-
 
 .mus-article-name {
   font-family: var(--mus-latin);
-  font-size: clamp(17px, 1.6vw, 22px);
   font-weight: 700;
   letter-spacing: 0.06em;
   line-height: 1.3;
@@ -830,18 +720,6 @@ html[data-mode="world"][data-rail-lock]:not([data-loading]):not([data-side-menu-
    ================================================================ */
 .mus-stage-switcher {
   display: grid;
-  gap: clamp(22px, 3vw, 36px);
-}
-
-.mus-stage-switcher > .mus-tabs {
-  justify-self: start;
-}
-
-.mus-stage-panel {
-  display: grid;
-  grid-template-columns: minmax(0, 0.9fr) minmax(0, 1.1fr);
-  gap: clamp(24px, 4vw, 64px);
-  align-items: start;
 }
 
 .mus-stage-panel figure {
@@ -880,12 +758,10 @@ html[data-mode="world"][data-rail-lock]:not([data-loading]):not([data-side-menu-
 
 .mus-stage-copy {
   display: grid;
-  gap: 20px;
 }
 
 .mus-stage-copy h3 {
   margin: 0;
-  font-size: clamp(1.4rem, 2.6vw, 2.1rem);
   font-weight: 800;
   letter-spacing: 0.05em;
 }
@@ -963,44 +839,16 @@ html[data-mode="world"][data-rail-lock]:not([data-loading]):not([data-side-menu-
    ================================================================ */
 .mus-weapons {
   display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 1px;
-  margin: 0 0 28px;
   padding: 0;
   list-style: none;
-  border: 1px solid var(--mus-hair);
-  border-radius: 6px;
-  overflow: hidden;
-  background: var(--mus-hair);
 }
 
 .mus-weapons li {
   display: flex;
   align-items: center;
   min-height: 64px;
-  padding: 14px 20px;
-  background: #040b0f;
-  font-size: 15px;
   font-weight: 700;
   letter-spacing: 0.04em;
-  box-shadow: inset 2px 0 0 rgb(255 154 74 / 55%);
-}
-
-@media (hover: hover) and (pointer: fine) {
-  .mus-weapons li {
-    transition:
-      background-color 200ms ease,
-      box-shadow 200ms ease,
-      color 200ms ease;
-  }
-  .mus-weapons li:hover {
-    background: #07151c;
-    color: #ffffff;
-    box-shadow:
-      inset 4px 0 0 0 var(--mus-orange),
-      inset 0 1px 0 0 rgb(255 255 255 / 12%),
-      0 0 16px -4px rgb(255 154 74 / 35%);
-  }
 }
 
 .mus-arsenal-note {
@@ -1009,19 +857,12 @@ html[data-mode="world"][data-rail-lock]:not([data-loading]):not([data-side-menu-
 
 .mus-finisher-list {
   display: grid;
-  gap: clamp(20px, 2.6vw, 32px);
 }
 
 .mus-finisher {
   position: relative;
   display: grid;
   grid-template-columns: minmax(0, 0.9fr) minmax(0, 1.3fr);
-  gap: 16px clamp(24px, 4vw, 56px);
-  padding: clamp(24px, 3vw, 40px);
-  border: 1px solid var(--mus-hair);
-  border-radius: 6px;
-  background: radial-gradient(60% 90% at 0% 50%, rgb(255 154 74 / 8%), transparent 70%), #040b0f;
-  overflow: hidden;
 }
 
 /* Halos, one more per finisher (marks, not words). */
@@ -1049,11 +890,6 @@ html[data-mode="world"][data-rail-lock]:not([data-loading]):not([data-side-menu-
 
 .mus-finisher[data-tier="2"]::before {
   border-color: rgb(233 216 255 / 30%);
-  box-shadow:
-    0 0 0 26px transparent,
-    0 0 0 27px rgb(233 216 255 / 18%),
-    0 0 0 54px transparent,
-    0 0 0 55px rgb(255 154 74 / 12%);
 }
 
 .mus-finisher h3 {
@@ -1085,11 +921,6 @@ html[data-mode="world"][data-rail-lock]:not([data-loading]):not([data-side-menu-
   overflow-wrap: anywhere;
 }
 
-.mus-finisher > .mus-copy {
-  grid-column: 2;
-  grid-row: 1 / span 2;
-}
-
 /* ================================================================
    THE END CARD
    ================================================================ */
@@ -1116,13 +947,6 @@ html[data-mode="world"][data-rail-lock]:not([data-loading]):not([data-side-menu-
   width: min(62%, 720px);
   aspect-ratio: 1;
   border-radius: 50%;
-  background: radial-gradient(circle, rgb(255 154 74 / 10%), transparent 62%);
-  box-shadow:
-    inset 0 0 0 1px rgb(255 154 74 / 24%),
-    0 0 0 42px transparent,
-    0 0 0 43px rgb(55 198 192 / 16%),
-    0 0 0 96px transparent,
-    0 0 0 97px rgb(240 222 255 / 12%);
   transform: scaleY(0.42);
   pointer-events: none;
 }
@@ -1307,11 +1131,6 @@ html[data-world-effects="economy"] .mus-page *::after {
     font-size: 12px;
     letter-spacing: 0.02em;
   }
-  .mus-table td[data-bar]::after {
-    left: 6px;
-    right: 6px;
-    bottom: 4px;
-  }
 }
 
 @media (max-width: 760px) {
@@ -1331,11 +1150,7 @@ html[data-world-effects="economy"] .mus-page *::after {
     position: sticky;
     left: 0;
     z-index: 2;
-    background: #050d11;
     box-shadow: 1px 0 0 var(--mus-hair);
-  }
-  .mus-page .mus-table tbody tr[data-self] th:first-child {
-    background: linear-gradient(90deg, #1c140d, #0b1214);
   }
 }
 
@@ -1364,11 +1179,6 @@ html[data-family="special"]
   left: calc(50% - 50vw);
   right: calc(50% - 50vw);
   height: clamp(130px, 15vw, 210px);
-  background:
-    linear-gradient(100deg, transparent 0%, transparent 28%, rgb(255 154 74 / 8%) 40%, transparent 52%),
-    linear-gradient(100deg, transparent 0%, transparent 48%, rgb(55 198 192 / 7%) 60%, transparent 70%),
-    linear-gradient(180deg, rgb(255 255 255 / 3%), transparent);
-  border-top: 1px solid rgb(255 154 74 / 14%);
   pointer-events: none;
 }
 
@@ -1382,17 +1192,8 @@ html[data-family="special"]
   text-shadow: 0 0 40px rgb(255 154 74 / 18%);
 }
 
-.mus-chapter:not(.mus-sub) > .mus-head::before {
-  -webkit-text-stroke: 1.5px rgb(255 154 74 / 85%);
-  filter: drop-shadow(0 0 14px rgb(255 154 74 / 35%));
-}
-
 /* ---------- Plates: each cell its own panel (no empty seam-coloured cell
    when a row is short), the seam light on its edges ---------- */
-.mus-articles {
-  gap: 1px;
-  background: #03080b;
-}
 
 .mus-article,
 .mus-articles article {
@@ -1405,11 +1206,6 @@ html[data-family="special"]
     radial-gradient(120% 60% at 0% 0%, rgb(55 198 192 / 12%), transparent 60%),
     linear-gradient(115deg, transparent 52%, rgb(255 154 74 / 5%) 62%, transparent 72%),
     #040b0f;
-}
-
-.mus-article h3 {
-  padding-bottom: 14px;
-  border-bottom: 1px solid var(--mus-hair);
 }
 
 /* ---------- The end card (the Extreme site's closing: a large line, the
@@ -1438,27 +1234,10 @@ html[data-family="special"]
 
 /* The cards' numbers: Extreme's solid badge, top left (owner, 2026-10-24:
    「他と同じく大きな番号は振って」 — every site the same), in this page's orange. */
-.mus-article {
-  position: relative;
-}
 
 .mus-article-no {
-  display: grid;
   place-items: center;
   justify-self: start;
-  width: fit-content;
-  min-width: 54px;
-  height: 46px;
-  margin: 0 0 14px;
-  padding: 0 14px 0 10px;
-  color: var(--mus-ink);
-  background: linear-gradient(180deg, var(--mus-orange-hot), var(--mus-orange) 60%, #d9712a);
-  font-family: var(--mus-latin);
-  font-size: 28px;
-  font-weight: 800;
-  line-height: 1;
-  clip-path: polygon(0 0, 100% 0, calc(100% - 10px) 100%, 0 100%);
-  box-shadow: 0 8px 20px rgb(255 154 74 / 28%);
   pointer-events: none;
 }
 
@@ -1470,7 +1249,6 @@ html[data-family="special"]
   bottom: -0.12em;
   transform: translateX(-50%);
   color: transparent;
-  -webkit-text-stroke: 1px rgb(255 154 74 / 22%);
   background: linear-gradient(180deg, rgb(255 154 74 / 16%), transparent 80%);
   -webkit-background-clip: text;
   background-clip: text;
@@ -1524,7 +1302,6 @@ html[data-family="special"] body .rxs-page.mus-page .rzn-suitup .rzn-stamp[hidde
   padding: 0 18px;
   border: 1px solid rgb(255 154 74 / 42%);
   border-radius: 999px;
-  color: var(--mus-orange, #ff9a4a);
   font-size: 13px;
   font-weight: 700;
   letter-spacing: 0.12em;
@@ -1563,11 +1340,6 @@ html[data-family="special"] body .rxs-page.mus-page .rzn-suitup .rzn-stamp[hidde
 
 .mus-more[open] > summary i::after {
   transform: rotate(0deg);
-}
-
-.mus-more[open] > summary {
-  border-color: rgb(55 198 192 / 48%);
-  background: rgb(55 198 192 / 8%);
 }
 
 @media (hover: hover) {
@@ -1742,37 +1514,10 @@ html:not([data-world-effects="economy"])
     box-shadow 0.2s ease;
 }
 
-.mus-compare-pick button[aria-pressed="true"] {
-  border-color: var(--mus-accent);
-  background:
-    linear-gradient(180deg, color-mix(in srgb, var(--mus-accent) 26%, transparent), color-mix(in srgb, var(--mus-accent) 12%, transparent));
-  color: #ffffff;
-  box-shadow:
-    inset 0 1px 0 0 rgb(255 255 255 / 28%),
-    0 0 18px color-mix(in srgb, var(--mus-accent) 36%, transparent);
-  text-shadow: 0 0 12px color-mix(in srgb, var(--mus-accent) 65%, transparent);
-}
-
-@media (hover: hover) and (pointer: fine) {
-  .mus-compare-pick button:not([aria-pressed="true"]):hover {
-    color: var(--mus-silver);
-    border-color: color-mix(in srgb, var(--mus-accent) 45%, var(--mus-hair));
-    background: rgb(255 255 255 / 5%);
-    box-shadow:
-      inset 0 1px 0 0 rgb(255 255 255 / 14%),
-      0 0 12px color-mix(in srgb, var(--mus-accent) 20%, transparent);
-  }
-}
-
 .mus-performance[data-stage="middle"] .mus-table tr[data-self]:not([data-ultra]),
 .mus-performance[data-stage="ultra"] .mus-table tr[data-ultra] {
   background: rgb(255 154 74 / 12%);
   box-shadow: inset 3px 0 0 var(--mus-orange);
-}
-
-.mus-performance[data-stage="ultra"] .mus-table tr[data-self]:not([data-ultra]),
-.mus-performance[data-stage="middle"] .mus-table tr[data-ultra] {
-  opacity: 0.6;
 }
 
 /* ================================================================
@@ -1800,20 +1545,6 @@ html:not([data-world-effects="economy"])
     linear-gradient(90deg, transparent, rgb(255 154 74 / 42%) 15%, rgb(55 198 192 / 38%) 85%, transparent) left 26px top 0 / calc(100% - 52px) 1px no-repeat;
 }
 
-.mus-table-wrap {
-  background:
-    var(--mus-brk),
-    var(--mus-ruler),
-    radial-gradient(ellipse 65% 50% at 50% -10%, rgb(55 198 192 / 14%), transparent 70%),
-    linear-gradient(180deg, rgb(55 198 192 / 4%), transparent 30%),
-    rgb(4 12 16 / 84%);
-  box-shadow:
-    inset 0 1px 0 0 rgb(255 255 255 / 24%),
-    inset 0 -1px 0 0 rgb(255 154 74 / 14%),
-    inset 0 0 36px -12px rgb(55 198 192 / 20%),
-    0 14px 34px -10px rgb(0 0 0 / 66%);
-}
-
 /* The scan: a teal line drawn once down a panel as it arrives. */
 .mus-table-wrap::after {
   content: "";
@@ -1832,17 +1563,6 @@ html:not([data-world-effects="economy"])
   pointer-events: none;
 }
 
-.mus-table thead th {
-  background: linear-gradient(180deg, rgb(55 198 192 / 7%), transparent);
-  box-shadow: inset 0 -1px 0 rgb(55 198 192 / 30%);
-}
-
-.mus-table td[data-bar]::after {
-  box-shadow:
-    inset 0 1px 0 rgb(255 255 255 / 30%),
-    0 0 8px -2px rgb(233 239 242 / 30%);
-}
-
 .mus-table tbody th::before {
   content: "";
   position: absolute;
@@ -1858,17 +1578,6 @@ html:not([data-world-effects="economy"])
    and a corner mark on the right, a diamond lamp at the end. */
 .mus-weapons li {
   position: relative;
-  background:
-    linear-gradient(var(--mus-brk-a), var(--mus-brk-a)) right 8px top 8px / 9px 1px no-repeat,
-    linear-gradient(var(--mus-brk-a), var(--mus-brk-a)) right 8px top 8px / 1px 9px no-repeat,
-    linear-gradient(180deg, transparent, rgb(233 239 242 / 18%), transparent) right 8px bottom 10px / 1px calc(100% - 40px) no-repeat,
-    linear-gradient(90deg, rgb(255 154 74 / 10%), transparent 42%),
-    #040b0f;
-  box-shadow:
-    inset 2px 0 0 rgb(255 154 74 / 55%),
-    inset 14px 0 18px -14px rgb(255 154 74 / 22%),
-    inset 0 1px 0 0 rgb(255 255 255 / 7%),
-    inset 0 -1px 0 0 rgb(0 0 0 / 55%);
 }
 
 .mus-weapons li::after {
@@ -1882,25 +1591,11 @@ html:not([data-world-effects="economy"])
   transform: rotate(45deg);
 }
 
-.mus-weapons {
-  box-shadow:
-    inset 0 1px 0 0 rgb(255 255 255 / 10%),
-    0 12px 30px -14px rgb(0 0 0 / 70%);
-}
-
 @media (hover: hover) and (pointer: fine) {
   .mus-table tbody tr:hover > :is(th, td) {
     box-shadow:
       inset 0 1px 0 rgb(55 198 192 / 38%),
       inset 0 -1px 0 rgb(55 198 192 / 22%);
-  }
-  .mus-page .mus-weapons li:hover {
-    background:
-      linear-gradient(var(--mus-orange-hot), var(--mus-orange-hot)) right 8px top 8px / 9px 1px no-repeat,
-      linear-gradient(var(--mus-orange-hot), var(--mus-orange-hot)) right 8px top 8px / 1px 9px no-repeat,
-      linear-gradient(180deg, transparent, rgb(255 201 143 / 36%), transparent) right 8px bottom 10px / 1px calc(100% - 40px) no-repeat,
-      linear-gradient(90deg, rgb(255 154 74 / 18%), transparent 55%),
-      #07151c;
   }
   .mus-weapons li:hover::after {
     border-color: var(--mus-orange-hot);
@@ -2129,9 +1824,6 @@ html[data-rzn-constrained] .mus-weapons li::after {
   position: absolute;
   left: clamp(10px, 1.6vw, 20px);
   right: clamp(10px, 1.6vw, 20px);
-  bottom: 5px;
-  height: 5px;
-  border-radius: 2px;
   border: 1px solid rgb(55 198 192 / 24%);
   background:
     linear-gradient(
@@ -2146,9 +1838,6 @@ html[data-rzn-constrained] .mus-weapons li::after {
 }
 
 .mus-page .mus-table td[data-bar]::after {
-  bottom: 6px;
-  height: 3px;
-  border-radius: 1.5px;
   background: linear-gradient(
     90deg,
     rgb(233 239 242 / 52%),
@@ -2175,10 +1864,6 @@ html[data-rzn-constrained] .mus-weapons li::after {
     var(--mus-teal) calc(100% - 3px),
     #ffffff calc(100% - 3px) 100%
   );
-  box-shadow:
-    inset 0 1px 0 rgb(255 255 255 / 55%),
-    0 0 12px -1px rgb(255 154 74 / 52%),
-    0 0 16px -3px rgb(55 198 192 / 46%);
 }
 
 .mus-page .mus-table tbody tr[data-ultra] td[data-bar]::before {
@@ -2193,38 +1878,20 @@ html[data-rzn-constrained] .mus-weapons li::after {
     #ffd7b0 calc(100% - 3px),
     #ffffff calc(100% - 3px) 100%
   );
-  box-shadow:
-    inset 0 1px 0 rgb(255 255 255 / 62%),
-    0 0 14px -1px rgb(233 216 255 / 55%);
 }
 
 @media (max-width: 560px) {
   .mus-page .mus-table td[data-bar]::before {
     left: 6px;
     right: 6px;
-    bottom: 3px;
   }
   .mus-page .mus-table td[data-bar]::after {
     left: 6px;
     right: 6px;
-    bottom: 4px;
   }
 }
 
 /* 3. Mechanism, Armor, Finisher & Weapon Cards — 4-Corner L-Shaped Forged Brackets */
-.mus-page .mus-article {
-  background:
-    var(--mus-forged-l),
-    radial-gradient(circle at 100% 0%, rgb(255 186 106 / 12%), transparent 48%),
-    radial-gradient(120% 62% at 0% 0%, rgb(55 198 192 / 15%), transparent 62%),
-    radial-gradient(70% 55% at 88% 100%, rgb(55 198 192 / 8%), transparent 64%),
-    linear-gradient(165deg, #07151b 0%, #040b0f 60%, #03090d 100%);
-  box-shadow:
-    0 0 0 1px rgb(224 185 110 / 32%),
-    inset 0 1px 0 0 rgb(255 255 255 / 22%),
-    inset 0 -1px 0 0 rgb(55 198 192 / 22%),
-    0 16px 36px -10px rgb(0 0 0 / 68%);
-}
 
 .mus-page .mus-article::after {
   content: "";
@@ -2239,61 +1906,11 @@ html[data-rzn-constrained] .mus-weapons li::after {
   pointer-events: none;
 }
 
-.mus-page .mus-finisher {
-  border-color: rgb(255 154 74 / 28%);
-  background:
-    var(--mus-forged-l),
-    radial-gradient(60% 90% at 0% 50%, rgb(255 154 74 / 10%), transparent 70%),
-    radial-gradient(50% 70% at 100% 100%, rgb(55 198 192 / 9%), transparent 65%),
-    #040b0f;
-  box-shadow:
-    inset 0 1px 0 0 rgb(255 255 255 / 16%),
-    inset 0 -1px 0 0 rgb(55 198 192 / 16%),
-    0 14px 34px -10px rgb(0 0 0 / 64%);
-}
-
-.mus-page .mus-weapons li {
-  background:
-    linear-gradient(90deg, var(--mus-forged-a), var(--mus-orange)) left 6px top 6px / 11px 1.5px no-repeat,
-    linear-gradient(180deg, var(--mus-forged-a), var(--mus-orange)) left 6px top 6px / 1.5px 11px no-repeat,
-    linear-gradient(270deg, var(--mus-forged-a), var(--mus-orange)) right 6px top 6px / 11px 1.5px no-repeat,
-    linear-gradient(180deg, var(--mus-forged-a), var(--mus-orange)) right 6px top 6px / 1.5px 11px no-repeat,
-    linear-gradient(90deg, var(--mus-forged-t), var(--mus-teal)) left 6px bottom 6px / 11px 1.5px no-repeat,
-    linear-gradient(0deg, var(--mus-forged-t), var(--mus-teal)) left 6px bottom 6px / 1.5px 11px no-repeat,
-    linear-gradient(270deg, var(--mus-forged-t), var(--mus-teal)) right 6px bottom 6px / 11px 1.5px no-repeat,
-    linear-gradient(0deg, var(--mus-forged-t), var(--mus-teal)) right 6px bottom 6px / 1.5px 11px no-repeat,
-    linear-gradient(180deg, transparent, rgb(233 239 242 / 18%), transparent) right 9px bottom 20px / 1px calc(100% - 40px) no-repeat,
-    linear-gradient(90deg, rgb(255 154 74 / 11%), transparent 44%),
-    #040b0f;
-}
-
 @media (hover: hover) and (pointer: fine) {
   .mus-page :is(.mus-article, .mus-finisher) {
     transition:
       border-color 220ms ease,
       box-shadow 220ms ease;
-  }
-  .mus-page :is(.mus-article, .mus-finisher):hover {
-    box-shadow:
-      0 0 0 1px rgb(255 154 74 / 48%),
-      inset 0 1px 0 0 rgb(255 255 255 / 26%),
-      inset 0 -1px 0 0 rgb(55 198 192 / 34%),
-      0 16px 38px -8px rgb(0 0 0 / 70%),
-      0 0 24px -8px rgb(55 198 192 / 28%);
-  }
-  .mus-page .mus-weapons li:hover {
-    background:
-      linear-gradient(90deg, #ffffff, var(--mus-orange-hot)) left 6px top 6px / 13px 1.5px no-repeat,
-      linear-gradient(180deg, #ffffff, var(--mus-orange-hot)) left 6px top 6px / 1.5px 13px no-repeat,
-      linear-gradient(270deg, #ffffff, var(--mus-orange-hot)) right 6px top 6px / 13px 1.5px no-repeat,
-      linear-gradient(180deg, #ffffff, var(--mus-orange-hot)) right 6px top 6px / 1.5px 13px no-repeat,
-      linear-gradient(90deg, #dffcf9, var(--mus-teal)) left 6px bottom 6px / 13px 1.5px no-repeat,
-      linear-gradient(0deg, #dffcf9, var(--mus-teal)) left 6px bottom 6px / 1.5px 13px no-repeat,
-      linear-gradient(270deg, #dffcf9, var(--mus-teal)) right 6px bottom 6px / 13px 1.5px no-repeat,
-      linear-gradient(0deg, #dffcf9, var(--mus-teal)) right 6px bottom 6px / 1.5px 13px no-repeat,
-      linear-gradient(180deg, transparent, rgb(255 201 143 / 36%), transparent) right 9px bottom 20px / 1px calc(100% - 40px) no-repeat,
-      linear-gradient(90deg, rgb(255 154 74 / 18%), transparent 55%),
-      #07151c;
   }
 }
 
@@ -2386,15 +2003,8 @@ html[data-world-effects="economy"] .mus-ignition {
   letter-spacing: 0.16em;
 }
 
-#top.rxs-page.mus-page .mus-spec-forms > span {
-  padding-bottom: 10px;
-  border-bottom: 2px solid var(--mus-teal);
-  color: var(--mus-orange-hot);
-}
-
 #top.rxs-page.mus-page .mus-spec-forms > span + span {
   border-bottom-color: #e9d8ff;
-  color: #f3e7ff;
 }
 
 #top.rxs-page.mus-page .mus-specs {
@@ -2410,7 +2020,6 @@ html[data-world-effects="economy"] .mus-ignition {
   align-content: start;
   gap: 10px clamp(20px, 2.4vw, 36px);
   padding: clamp(16px, 1.6vw, 22px) 0 clamp(18px, 1.8vw, 24px);
-  border-top: 1px solid rgb(55 198 192 / 16%);
 }
 
 #top.rxs-page.mus-page .mus-specs > div[data-lead] {
@@ -2421,16 +2030,12 @@ html[data-world-effects="economy"] .mus-ignition {
 #top.rxs-page.mus-page .mus-specs > div[data-lead]::after {
   position: absolute;
   inset: auto 0 0;
-  height: 1px;
   content: "";
-  background: linear-gradient(90deg, var(--mus-orange), rgb(55 198 192 / 60%) 46%, transparent);
-  opacity: 0.72;
 }
 
 #top.rxs-page.mus-page .mus-specs dt {
   grid-column: 1 / -1;
   margin: 0;
-  color: var(--mus-muted);
   font-family: var(--rxs-font-text);
   font-size: 12px;
   font-weight: 600;
@@ -2488,18 +2093,6 @@ html[data-world-effects="economy"] .mus-ignition {
 }
 
 /* The processors named on the row, set as the figure's own footnote line. */
-#top.rxs-page.mus-page .mus-spec-more-list {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 6px 18px;
-}
-
-#top.rxs-page.mus-page .mus-spec-more {
-  color: rgb(160 244 238 / 86%);
-  font-family: var(--mus-latin);
-  font-size: 12px;
-  letter-spacing: 0.06em;
-}
 
 @media (max-width: 560px) {
   #top.rxs-page.mus-page .mus-specs > div[data-lead] dd > b {
@@ -2535,15 +2128,6 @@ html[data-world-effects="economy"] .mus-ignition {
   gap: 0;
   align-items: stretch;
   overflow: hidden;
-  border: 1px solid rgb(233 239 242 / 18%);
-  border-radius: 4px;
-  background:
-    radial-gradient(
-      70% 60% at 0% 0%,
-      color-mix(in srgb, var(--mus-accent, #ff9a4a) 10%, transparent),
-      transparent 70%
-    ),
-    linear-gradient(180deg, #0b171c, #061014 56%, #03080b);
   box-shadow:
     inset 0 1px 0 rgb(240 250 255 / 12%),
     0 18px 40px -24px rgb(0 0 0 / 86%);
@@ -2554,14 +2138,7 @@ html[data-world-effects="economy"] .mus-ignition {
   position: absolute;
   inset: 0 0 auto;
   z-index: 5;
-  height: 2px;
   content: "";
-  background: linear-gradient(
-    90deg,
-    var(--mus-accent, #ff9a4a),
-    rgb(55 198 192 / 60%) 52%,
-    transparent
-  );
   pointer-events: none;
 }
 
@@ -2596,10 +2173,7 @@ html[data-world-effects="economy"] .mus-ignition {
   position: absolute;
   bottom: 0;
   left: 0;
-  width: 52px;
-  height: 2px;
   content: "";
-  background: var(--mus-accent, #ff9a4a);
 }
 
 /* The name's ghost behind it, outlined (decorative). */
@@ -2681,7 +2255,6 @@ html[data-world-effects="economy"] .mus-ignition {
   grid-template-columns: minmax(0, 1fr);
   gap: 22px;
   align-items: start;
-  padding: clamp(30px, 4vw, 56px) 0;
   border: 0;
   border-radius: 0;
   background: none;
@@ -2695,19 +2268,10 @@ html[data-world-effects="economy"] .mus-ignition {
   top: 0;
   left: 0;
   width: auto;
-  height: 1px;
   aspect-ratio: auto;
   border: 0;
   border-radius: 0;
   content: "";
-  background: linear-gradient(
-    90deg,
-    rgb(55 198 192 / 46%),
-    rgb(255 154 74 / 34%) 38%,
-    rgb(55 198 192 / 10%) 76%,
-    transparent
-  );
-  box-shadow: none;
   transform: none;
 }
 
@@ -2736,7 +2300,6 @@ html[data-world-effects="economy"] .mus-ignition {
   font-size: clamp(34px, 3.2vw, 48px);
   font-weight: 300;
   line-height: 0.9;
-  -webkit-text-stroke: 1px rgb(255 154 74 / 72%);
   clip-path: none;
   box-shadow: none;
 }
@@ -2792,24 +2355,15 @@ html[data-world-effects="economy"] .mus-ignition {
 #top.rxs-page.mus-page .mus-weapons li {
   gap: 18px;
   min-height: 64px;
-  padding: 16px 0;
-  border-top: 1px solid rgb(55 198 192 / 16%);
-  background: none;
-  box-shadow: none;
   font-size: clamp(16px, 1.3vw, 18px);
   counter-increment: mus-arm;
 }
 
 #top.rxs-page.mus-page .mus-weapons li::before {
   flex: none;
-  min-width: 2ch;
-  color: transparent;
   content: counter(mus-arm, decimal-leading-zero);
   font-family: var(--mus-latin);
-  font-size: 26px;
-  font-weight: 300;
   line-height: 1;
-  -webkit-text-stroke: 1px rgb(255 154 74 / 72%);
 }
 
 #top.rxs-page.mus-page .mus-weapons li::after {
@@ -2825,7 +2379,6 @@ html[data-world-effects="economy"] .mus-ignition {
 @media (hover: hover) and (pointer: fine) {
   #top.rxs-page.mus-page .mus-weapons li:hover {
     border-top-color: rgb(255 154 74 / 46%);
-    background: none;
     box-shadow: none;
   }
 }
@@ -2854,16 +2407,6 @@ html[data-world-effects="economy"] .mus-ignition {
   border-radius: 0;
   background: none;
   box-shadow: none;
-}
-
-#top.rxs-page.mus-page .mus-finisher[data-tier="2"]::before {
-  background: linear-gradient(
-    90deg,
-    #f0deff,
-    rgb(216 236 255 / 60%) 34%,
-    rgb(55 198 192 / 22%) 70%,
-    transparent
-  );
 }
 
 #top.rxs-page.mus-page .mus-finisher > .mus-article-no {
@@ -2942,28 +2485,6 @@ html:has(.rxs-page.mus-page) {
     linear-gradient(180deg, #030b10 0%, var(--mus-ink) 50rem);
 }
 
-.mus-page .mus-hero-halo {
-  border-color: rgb(255 198 126 / 44%);
-  box-shadow:
-    0 0 28px rgb(255 178 92 / 24%),
-    inset 0 0 24px rgb(55 198 192 / 16%);
-}
-
-.mus-page .mus-hero-halo::after {
-  border-color: rgb(64 218 210 / 42%);
-  box-shadow: 0 0 24px rgb(55 198 192 / 24%);
-}
-
-.mus-page .mus-hero-bands {
-  border-radius: 5px;
-  box-shadow:
-    inset 0 1px 0 0 rgb(255 240 212 / 40%),
-    0 0 0 1px rgb(224 185 110 / 44%),
-    0 0 0 4px rgb(55 198 192 / 12%),
-    0 36px 110px -28px rgb(42 204 196 / 54%),
-    0 -14px 66px -22px rgb(255 186 106 / 34%);
-}
-
 .mus-page .mus-hero-rider {
   color: #e6caa0;
   text-shadow: 0 0 16px rgb(224 185 110 / 34%);
@@ -2975,10 +2496,6 @@ html:has(.rxs-page.mus-page) {
   background-clip: text;
   color: transparent;
   filter: drop-shadow(0 8px 26px rgb(42 198 188 / 26%));
-}
-
-.mus-page .mus-hero-ultra {
-  filter: drop-shadow(0 0 18px rgb(240 222 255 / 28%));
 }
 
 /* 2. Transformation Calls 01..05 — Sculpted Sacred Teal x Platinum Amber Glass Plates */
@@ -2993,26 +2510,8 @@ html:has(.rxs-page.mus-page) {
   align-items: center;
   min-height: 46px;
   padding: 10px 16px 10px 12px;
-  border: 1px solid rgb(120 222 216 / 26%);
   border-radius: 5px;
-  background:
-    linear-gradient(180deg, #98f8f0 0%, #37c6c0 52%, #ffd49c 100%) 0 0 / 3px 100% no-repeat,
-    linear-gradient(
-        90deg,
-        rgb(255 255 255 / 32%) 0%,
-        rgb(55 198 192 / 24%) 46%,
-        transparent 90%
-      )
-      0 0 / 100% 1px no-repeat,
-    radial-gradient(110% 130% at 0% 50%, rgb(55 198 192 / 22%) 0%, transparent 68%),
-    radial-gradient(72% 110% at 100% 50%, rgb(255 178 96 / 12%) 0%, transparent 72%),
-    linear-gradient(125deg, rgb(9 26 32 / 86%) 0%, rgb(5 14 19 / 92%) 62%, rgb(8 19 24 / 88%) 100%);
   color: #f4fafb;
-  box-shadow:
-    inset 0 1px 0 0 rgb(255 255 255 / 18%),
-    inset 0 -1px 0 0 rgb(55 198 192 / 18%),
-    inset 16px 0 26px -16px rgb(55 198 192 / 42%),
-    0 10px 24px -14px rgb(0 0 0 / 82%);
   text-shadow: 0 1px 8px rgb(0 0 0 / 68%);
 }
 
@@ -3021,16 +2520,10 @@ html:has(.rxs-page.mus-page) {
   place-items: center;
   width: 30px;
   height: 26px;
-  border: 1px solid rgb(255 190 116 / 46%);
   border-radius: 3px;
-  background: linear-gradient(155deg, rgb(255 186 106 / 22%), rgb(7 20 26 / 90%));
-  color: #ffdba6;
   -webkit-text-stroke: 0;
   font-size: 12px;
   font-weight: 700;
-  box-shadow:
-    inset 0 1px 0 0 rgb(255 255 255 / 26%),
-    0 0 12px -3px rgb(255 154 74 / 46%);
   text-shadow: 0 0 10px rgb(255 154 74 / 52%);
 }
 
@@ -3041,26 +2534,7 @@ html:has(.rxs-page.mus-page) {
 }
 
 .mus-page .mus-calls li:last-child {
-  border-color: rgb(255 204 138 / 48%);
-  background:
-    linear-gradient(180deg, #ffffff 0%, #ffd49c 44%, #4ee6de 100%) 0 0 / 3px 100% no-repeat,
-    linear-gradient(
-        90deg,
-        rgb(255 216 164 / 44%) 0%,
-        rgb(55 198 192 / 28%) 52%,
-        transparent 92%
-      )
-      0 0 / 100% 1px no-repeat,
-    radial-gradient(115% 130% at 0% 50%, rgb(255 178 96 / 22%) 0%, transparent 68%),
-    radial-gradient(80% 120% at 96% 50%, rgb(55 198 192 / 20%) 0%, transparent 72%),
-    linear-gradient(125deg, rgb(16 32 36 / 90%) 0%, rgb(7 17 22 / 94%) 62%, rgb(15 22 24 / 90%) 100%);
   color: #ffffff;
-  box-shadow:
-    inset 0 1px 0 0 rgb(255 242 218 / 26%),
-    inset 0 -1px 0 0 rgb(255 186 106 / 26%),
-    inset 18px 0 28px -16px rgb(255 178 96 / 46%),
-    0 12px 28px -14px rgb(0 0 0 / 86%),
-    0 0 26px -10px rgb(255 186 106 / 36%);
 }
 
 .mus-page .mus-calls li:last-child::before {
@@ -3104,12 +2578,6 @@ html:has(.rxs-page.mus-page) {
   filter: drop-shadow(0 6px 22px rgb(0 0 0 / 68%));
 }
 
-.mus-page .mus-head::after {
-  height: 2px;
-  background: linear-gradient(90deg, #ffbe78 0%, #4ee6de 58%, transparent 100%);
-  box-shadow: 0 0 14px rgb(255 168 86 / 46%);
-}
-
 .mus-page .mus-sub > .mus-head::before {
   width: 3px;
   background: linear-gradient(180deg, #ffbe78 0%, #4ee6de 66%, transparent 100%);
@@ -3140,46 +2608,13 @@ html:has(.rxs-page.mus-page) {
 }
 
 /* 4. ミドル / ウルトラ Open Spec Sheet (239.8cm / 249.8cm etc.) */
-#top.rxs-page.mus-page .mus-spec-forms > span {
-  padding: 10px 10px 11px;
-  border-bottom: 0;
-  background:
-    linear-gradient(90deg, #1ea8a2 0%, #4ee8e0 56%, #dcfffd 100%) 0 100% / 100% 2px no-repeat,
-    linear-gradient(180deg, rgb(55 198 192 / 14%) 0%, transparent 88%);
-  color: #ffe3ba;
-  box-shadow: 0 6px 18px -12px rgb(55 198 192 / 58%);
-  text-shadow: 0 0 14px rgb(255 186 106 / 44%);
-}
-
-#top.rxs-page.mus-page .mus-spec-forms > span + span {
-  background:
-    linear-gradient(90deg, #e5c6ff 0%, #b5f5ef 52%, #ffe1b5 100%) 0 100% / 100% 2px no-repeat,
-    linear-gradient(180deg, rgb(236 216 255 / 13%) 0%, transparent 88%);
-  color: #fcf6ff;
-  box-shadow: 0 6px 18px -12px rgb(233 216 255 / 54%);
-  text-shadow: 0 0 14px rgb(233 216 255 / 50%);
-}
 
 #top.rxs-page.mus-page .mus-specs > div {
   border-top: 0;
-  background: linear-gradient(
-      90deg,
-      rgb(55 198 192 / 34%) 0%,
-      rgb(255 186 106 / 22%) 52%,
-      transparent 100%
-    )
-    0 0 / 100% 1px no-repeat;
 }
 
 #top.rxs-page.mus-page .mus-specs dt {
   color: #c5d6da;
-}
-
-#top.rxs-page.mus-page .mus-specs > div[data-lead] {
-  background:
-    linear-gradient(90deg, #4ee6de 0%, #edf6f6 48%, #ffc17a 92%, transparent 100%) 0 0 / 100% 1px
-      no-repeat,
-    linear-gradient(180deg, rgb(55 198 192 / 8%) 0%, rgb(255 168 86 / 3%) 34%, transparent 72%);
 }
 
 #top.rxs-page.mus-page .mus-specs > div[data-lead] dt {
@@ -3201,11 +2636,8 @@ html:has(.rxs-page.mus-page) {
 }
 
 #top.rxs-page.mus-page .mus-specs > div[data-lead]::after {
-  height: 2px;
   border-radius: 999px;
-  background: linear-gradient(90deg, #ffbe78 0%, #4ee6de 52%, transparent 100%);
   opacity: 0.94;
-  box-shadow: 0 0 12px rgb(255 168 86 / 42%);
 }
 
 #top.rxs-page.mus-page .mus-specs > div[data-dual] dd[data-form="middle"] > b {
@@ -3234,11 +2666,6 @@ html:has(.rxs-page.mus-page) {
   text-shadow:
     0 0 20px rgb(236 214 255 / 52%),
     0 2px 5px rgb(0 0 0 / 78%);
-}
-
-#top.rxs-page.mus-page .mus-spec-more {
-  color: #a9f7f2;
-  text-shadow: 0 0 10px rgb(55 198 192 / 34%);
 }
 
 /* 5. Lower Performance Comparison Table — 3D Console Bevel & Radiant Gauges */
@@ -3278,21 +2705,6 @@ html:has(.rxs-page.mus-page) {
 
 .mus-page .mus-lineup {
   color: #b7cccf;
-}
-
-.mus-page .mus-table-wrap {
-  border-color: rgb(224 185 110 / 38%);
-  background:
-    linear-gradient(90deg, #4ee6de 0%, #edf6f6 48%, #ffc17a 100%) 0 0 / 100% 2px no-repeat,
-    var(--mus-forged-l),
-    radial-gradient(ellipse 68% 48% at 50% -10%, rgb(55 198 192 / 18%), transparent 70%),
-    linear-gradient(180deg, rgb(6 20 26 / 92%), rgb(3 10 14 / 96%));
-  box-shadow:
-    inset 0 1px 0 0 rgb(255 255 255 / 26%),
-    inset 0 -1px 0 0 rgb(255 186 106 / 20%),
-    inset 0 0 42px -14px rgb(55 198 192 / 24%),
-    0 24px 54px -18px rgb(0 0 0 / 84%),
-    0 0 40px -20px rgb(55 198 192 / 28%);
 }
 
 .mus-page .mus-table thead th {
@@ -3443,26 +2855,6 @@ html:has(.rxs-page.mus-page) {
 }
 
 /* 6. Wide #stages Plate & 04-06 Hairline Rows — Forged Bevel & Luminous Numerals */
-#top.rxs-page.mus-page .mus-stage-panel {
-  border-color: rgb(224 185 110 / 36%);
-  box-shadow:
-    inset 0 1px 0 rgb(255 240 212 / 22%),
-    inset 0 0 42px -18px color-mix(in srgb, var(--mus-accent, #ff9a4a) 28%, transparent),
-    0 24px 56px -20px rgb(0 0 0 / 88%),
-    0 0 44px -22px rgb(55 198 192 / 32%);
-}
-
-#top.rxs-page.mus-page .mus-stage-panel::before {
-  box-shadow: 0 0 16px color-mix(in srgb, var(--mus-accent, #ff9a4a) 58%, transparent);
-}
-
-#top.rxs-page.mus-page .mus-stage-copy h3::after {
-  box-shadow: 0 0 12px color-mix(in srgb, var(--mus-accent, #ff9a4a) 68%, transparent);
-}
-
-#top.rxs-page.mus-page :is(.mus-article, .mus-finisher)::before {
-  box-shadow: 0 0 12px rgb(55 198 192 / 26%);
-}
 
 #top.rxs-page.mus-page .mus-article-no {
   -webkit-text-stroke: 1.2px rgb(255 186 106 / 84%);
@@ -3470,21 +2862,8 @@ html:has(.rxs-page.mus-page) {
 }
 
 #top.rxs-page.mus-page .mus-weapons li {
-  border-top: 0;
-  background: linear-gradient(
-      90deg,
-      rgb(55 198 192 / 42%) 0%,
-      rgb(255 186 106 / 30%) 48%,
-      transparent 100%
-    )
-    0 0 / 100% 1px no-repeat;
   color: #f4fbfc;
   text-shadow: 0 1px 8px rgb(0 0 0 / 68%);
-}
-
-#top.rxs-page.mus-page .mus-weapons li::before {
-  -webkit-text-stroke: 1.2px rgb(255 186 106 / 84%);
-  filter: drop-shadow(0 0 10px rgb(255 154 74 / 34%));
 }
 
 @media (hover: hover) and (pointer: fine) {
@@ -4019,18 +3398,6 @@ html[data-family="special"]
     0 0 20px rgb(240 222 255 / 34%);
 }
 
-html[data-family="special"]
-  body
-  #top.rxs-page.mus-page[data-command-special]
-  .mus-spec-more {
-  padding: 2px 9px;
-  border: 1px solid rgb(64 226 218 / 40%);
-  border-radius: 2px;
-  background: linear-gradient(135deg, rgb(55 198 192 / 20%), rgb(240 222 255 / 10%) 72%, rgb(5 16 22 / 88%));
-  color: #c8fcf9;
-  box-shadow: inset 0 1px 0 rgb(255 255 255 / 20%);
-}
-
 /* 5. Lower Performance Comparison Table — White Fire x Emerald Corner Mounts */
 html[data-family="special"]
   body
@@ -4316,17 +3683,6 @@ html[data-family="special"]
     .mus-end-doors
     a {
     min-height: 52px;
-    border: 1px solid rgb(120 226 220 / 42%);
-    background:
-      linear-gradient(180deg, #ffffff 0%, #62eee6 54%, #ffd49c 100%) 0 0 / 3px 100% no-repeat,
-      linear-gradient(90deg, rgb(255 255 255 / 30%), rgb(64 226 218 / 22%) 56%, transparent 94%) 0 0 /
-        100% 1px no-repeat,
-      linear-gradient(135deg, rgb(10 28 36 / 94%) 0%, rgb(4 13 18 / 96%) 68%, rgb(8 18 24 / 94%) 100%);
-    color: #f3fbfc;
-    box-shadow:
-      inset 0 1px 0 rgb(255 255 255 / 24%),
-      inset 0 -1px 0 rgb(64 226 218 / 24%),
-      0 12px 28px -14px rgb(0 0 0 / 88%);
     text-shadow: 0 1px 6px rgb(0 0 0 / 76%);
   }
 
@@ -4336,18 +3692,6 @@ html[data-family="special"]
     .mus-end-doors
     a.is-return {
     border-color: rgb(248 238 255 / 68%);
-    background:
-      linear-gradient(180deg, #ffffff 0%, #f0deff 46%, #ffd49c 100%) 0 0 / 3.5px 100% no-repeat,
-      linear-gradient(90deg, rgb(255 255 255 / 44%), rgb(240 222 255 / 28%) 56%, transparent 94%) 0 0 /
-        100% 1px no-repeat,
-      radial-gradient(105% 130% at 0% 50%, rgb(240 222 255 / 26%), transparent 70%),
-      linear-gradient(135deg, rgb(22 30 44 / 95%) 0%, rgb(8 16 24 / 96%) 66%, rgb(18 20 28 / 94%) 100%);
-    color: #ffffff;
-    box-shadow:
-      inset 0 1px 0 rgb(255 255 255 / 38%),
-      inset 0 -1px 0 rgb(255 204 138 / 34%),
-      0 14px 32px -14px rgb(0 0 0 / 90%),
-      0 0 26px -8px rgb(240 222 255 / 38%);
   }
 
   html[data-family="special"]
@@ -4361,10 +3705,7 @@ html[data-family="special"]
     width: 28px;
     height: 28px;
     border: 1px solid rgb(240 222 255 / 38%);
-    border-radius: 999px;
-    background: rgb(64 226 218 / 12%);
     color: #ffe2b8;
-    box-shadow: inset 0 1px 0 rgb(255 255 255 / 24%);
   }
 }
 
@@ -4396,23 +3737,7 @@ html:is([data-world-effects="economy"], [data-rzn-constrained])[data-family="spe
   html[data-family="special"]
     body
     #top.rxs-page.mus-page[data-command-special]
-    :is(
-      .rxs-local-nav,
-      .rxs-local-nav nav a,
-      .rxs-menu-trigger,
-      .mus-hero-ultra,
-      .mus-calls li,
-      .mus-calls li::before,
-      .mus-spec-forms > span,
-      .mus-specs > div,
-      .mus-spec-more,
-      .mus-table-wrap,
-      .mus-stage-panel,
-      .mus-weapons li,
-      .mus-weapons li::before,
-      .mus-finisher-calls li,
-      .mus-end-doors a
-    ) {
+    :is(.rxs-local-nav, .rxs-local-nav nav a, .rxs-menu-trigger, .mus-hero-ultra, .mus-calls li, .mus-calls li::before, .mus-spec-forms > span, .mus-specs > div, .mus-table-wrap, .mus-stage-panel, .mus-weapons li, .mus-weapons li::before, .mus-finisher-calls li, .mus-end-doors a) {
     background: Canvas;
     box-shadow: none;
     border-color: CanvasText;
@@ -4448,21 +3773,8 @@ html:is([data-world-effects="economy"], [data-rzn-constrained])[data-family="spe
     #top.rxs-page.mus-page[data-command-special]:not(#ring-b):not(#ring-c)
     .mus-hero-ultra {
     overflow: clip;
-    padding: 9px 20px 9px 18px;
     border: 1.5px solid transparent;
     border-radius: var(--ring-radius-pill, 999px);
-    background:
-      linear-gradient(180deg, #ffffff 0%, #f0deff 48%, #62eee6 100%) 0 0 / 3.5px 100% no-repeat
-        padding-box,
-      radial-gradient(110% 130% at 16% 0%, rgb(244 232 255 / 22%), transparent 66%) padding-box,
-      linear-gradient(135deg, #161f30 0%, #07141c 64%, #111826 100%) padding-box,
-      conic-gradient(from 200deg, #ffffff, #f0deff 0.22turn, #62eee6 0.54turn, #ffd49c 0.82turn, #ffffff)
-        border-box;
-    box-shadow:
-      inset 0 1px 0 rgb(255 255 255 / 40%),
-      inset 16px 0 26px -14px rgb(240 222 255 / 44%),
-      0 14px 30px -14px rgb(0 0 0 / 90%),
-      0 0 30px -8px rgb(240 222 255 / 44%);
   }
 
   html[data-family="special"]
@@ -4474,27 +3786,6 @@ html:is([data-world-effects="economy"], [data-rzn-constrained])[data-family="spe
     padding: 11px 18px 11px 14px;
     border: 1.5px solid transparent;
     border-radius: 16px;
-    background:
-      linear-gradient(180deg, #ffffff 0%, #62eee6 44%, #ffd49c 100%) 0 0 / 3.5px 100% no-repeat
-        padding-box,
-      radial-gradient(115% 130% at 0% 50%, rgb(55 198 192 / 28%) 0%, transparent 68%) padding-box,
-      radial-gradient(72% 110% at 100% 50%, rgb(240 222 255 / 16%) 0%, transparent 72%) padding-box,
-      linear-gradient(135deg, #0b2028 0%, #051117 62%, #0a1820 100%) padding-box,
-      conic-gradient(
-          from 205deg,
-          rgb(98 238 230 / 74%),
-          rgb(255 255 255 / 48%) 0.16turn,
-          rgb(255 212 156 / 62%) 0.48turn,
-          rgb(240 222 255 / 54%) 0.78turn,
-          rgb(98 238 230 / 74%)
-        )
-        border-box;
-    box-shadow:
-      inset 0 1px 0 rgb(255 255 255 / 32%),
-      inset 0 -1px 0 rgb(64 226 218 / 28%),
-      inset 18px 0 28px -16px rgb(64 226 218 / 48%),
-      0 14px 30px -14px rgb(0 0 0 / 90%),
-      0 0 24px -10px rgb(64 226 218 / 36%);
   }
 
   html[data-family="special"]
@@ -4506,34 +3797,6 @@ html:is([data-world-effects="economy"], [data-rzn-constrained])[data-family="spe
     height: 28px;
     border: 1.5px solid transparent;
     border-radius: var(--ring-radius-pill, 999px);
-    background:
-      linear-gradient(155deg, rgb(20 34 40 / 96%), rgb(6 18 24 / 98%)) padding-box,
-      conic-gradient(from 200deg, #ffd49c, #ffffff 0.2turn, #62eee6 0.56turn, #ffd49c) border-box;
-    box-shadow:
-      inset 0 1px 0 rgb(255 255 255 / 38%),
-      0 4px 12px -4px rgb(0 0 0 / 84%),
-      0 0 14px -2px rgb(255 194 118 / 54%);
-  }
-
-  html[data-family="special"]
-    body
-    #top.rxs-page.mus-page[data-command-special]:not(#ring-b):not(#ring-c)
-    .mus-calls
-    li:last-child {
-    background:
-      linear-gradient(180deg, #ffffff 0%, #f0deff 42%, #62eee6 76%, #ffd49c 100%) 0 0 / 4px 100%
-        no-repeat padding-box,
-      radial-gradient(115% 130% at 0% 50%, rgb(240 222 255 / 28%) 0%, transparent 68%) padding-box,
-      radial-gradient(84% 120% at 96% 50%, rgb(64 226 218 / 26%) 0%, transparent 72%) padding-box,
-      linear-gradient(135deg, #162632 0%, #09141f 60%, #15192a 100%) padding-box,
-      conic-gradient(from 200deg, #ffffff, #f0deff 0.22turn, #62eee6 0.54turn, #ffd49c 0.82turn, #ffffff)
-        border-box;
-    box-shadow:
-      inset 0 1px 0 rgb(255 255 255 / 46%),
-      inset 0 -1px 0 rgb(240 222 255 / 40%),
-      inset 20px 0 32px -14px rgb(240 222 255 / 52%),
-      0 16px 36px -14px rgb(0 0 0 / 92%),
-      0 0 36px -8px rgb(240 222 255 / 48%);
   }
 
   /* 2. Spec Sheet — Pill Form Badges & Separated 22px Ring Spec Cards */
@@ -4554,37 +3817,6 @@ html:is([data-world-effects="economy"], [data-rzn-constrained])[data-family="spe
     padding: 10px 18px;
     border: 1.5px solid transparent;
     border-radius: var(--ring-radius-pill, 999px);
-    background:
-      linear-gradient(180deg, #98f8f0 0%, #37c6c0 55%, #ffd49c 100%) 0 0 / 3.5px 100% no-repeat
-        padding-box,
-      radial-gradient(110% 130% at 18% 0%, rgb(64 226 218 / 28%), transparent 66%) padding-box,
-      linear-gradient(180deg, #0d2a32 0%, #06161c 100%) padding-box,
-      conic-gradient(from 200deg, #62eee6, #ffffff 0.16turn, #ffd49c 0.52turn, #62eee6) border-box;
-    color: #ffe9c8;
-    box-shadow:
-      inset 0 1px 0 rgb(255 255 255 / 34%),
-      0 10px 24px -12px rgb(0 0 0 / 88%),
-      0 0 22px -8px rgb(64 226 218 / 50%);
-  }
-
-  html[data-family="special"]
-    body
-    #top.rxs-page.mus-page[data-command-special]:not(#ring-b):not(#ring-c)
-    .mus-spec-forms
-    > span
-    + span {
-    background:
-      linear-gradient(180deg, #ffffff 0%, #f0deff 52%, #62eee6 100%) 0 0 / 3.5px 100% no-repeat
-        padding-box,
-      radial-gradient(110% 130% at 18% 0%, rgb(244 232 255 / 26%), transparent 66%) padding-box,
-      linear-gradient(180deg, #1a1e34 0%, #0b0f1e 100%) padding-box,
-      conic-gradient(from 200deg, #ffffff, #f0deff 0.24turn, #62eee6 0.56turn, #ffd49c 0.84turn, #ffffff)
-        border-box;
-    color: #ffffff;
-    box-shadow:
-      inset 0 1px 0 rgb(255 255 255 / 44%),
-      0 10px 24px -12px rgb(0 0 0 / 88%),
-      0 0 24px -8px rgb(240 222 255 / 52%);
   }
 
   html[data-family="special"]
@@ -4602,51 +3834,6 @@ html:is([data-world-effects="economy"], [data-rzn-constrained])[data-family="spe
     padding: clamp(16px, 1.8vw, 22px) clamp(18px, 2.2vw, 26px);
     border: 1.5px solid transparent;
     border-radius: 22px;
-    background:
-      radial-gradient(70% 70% at 12% 0%, rgb(64 226 218 / 14%), transparent 66%) padding-box,
-      radial-gradient(60% 70% at 90% 100%, rgb(240 222 255 / 10%), transparent 68%) padding-box,
-      linear-gradient(168deg, #0b1f27 0%, #051117 58%, #040a0e 100%) padding-box,
-      conic-gradient(
-          from 210deg,
-          rgb(98 238 230 / 64%),
-          rgb(255 255 255 / 44%) 0.16turn,
-          rgb(255 212 156 / 54%) 0.48turn,
-          rgb(240 222 255 / 46%) 0.78turn,
-          rgb(98 238 230 / 64%)
-        )
-        border-box;
-    box-shadow:
-      inset 0 1px 0 rgb(255 255 255 / 26%),
-      inset 0 -1px 0 rgb(64 226 218 / 26%),
-      inset 0 0 32px -16px rgb(64 226 218 / 30%),
-      0 18px 38px -18px rgb(0 0 0 / 92%),
-      0 0 28px -14px rgb(64 226 218 / 24%);
-  }
-
-  html[data-family="special"]
-    body
-    #top.rxs-page.mus-page[data-command-special]:not(#ring-b):not(#ring-c)
-    .mus-specs
-    > div[data-lead] {
-    background:
-      radial-gradient(66% 74% at 14% 0%, rgb(64 226 218 / 20%), transparent 64%) padding-box,
-      radial-gradient(66% 74% at 88% 100%, rgb(244 232 255 / 18%), transparent 64%) padding-box,
-      linear-gradient(166deg, #0d242d 0%, #06141b 56%, #0a101b 100%) padding-box,
-      conic-gradient(
-          from 200deg,
-          #62eee6 0turn,
-          #ffffff 0.18turn,
-          #ffd49c 0.46turn,
-          #f0deff 0.76turn,
-          #62eee6 1turn
-        )
-        border-box;
-    box-shadow:
-      inset 0 1px 0 rgb(255 255 255 / 38%),
-      inset 0 -1px 0 rgb(240 222 255 / 32%),
-      inset 0 0 38px -16px rgb(64 226 218 / 36%),
-      0 20px 44px -18px rgb(0 0 0 / 94%),
-      0 0 36px -14px rgb(240 222 255 / 32%);
   }
 
   /* Keep the lead glowing rule inset cleanly inside the 22px corner radius. */
@@ -4656,19 +3843,6 @@ html:is([data-world-effects="economy"], [data-rzn-constrained])[data-family="spe
     .mus-specs
     > div[data-lead]::after {
     inset: auto 22px 0;
-  }
-
-  html[data-family="special"]
-    body
-    #top.rxs-page.mus-page[data-command-special]:not(#ring-b):not(#ring-c)
-    .mus-spec-more {
-    padding: 3px 11px;
-    border: 1px solid rgb(98 238 230 / 46%);
-    border-radius: var(--ring-radius-pill, 999px);
-    background: linear-gradient(135deg, rgb(55 198 192 / 24%), rgb(240 222 255 / 14%) 68%, rgb(5 16 22 / 92%));
-    box-shadow:
-      inset 0 1px 0 rgb(255 255 255 / 26%),
-      0 4px 12px -6px rgb(0 0 0 / 82%);
   }
 
   /* 3. Article & Finisher Cards — Separated 28px Ring Cards with Deep Optical Rims */
@@ -4687,50 +3861,6 @@ html:is([data-world-effects="economy"], [data-rzn-constrained])[data-family="spe
     padding: clamp(28px, 3.6vw, 48px) clamp(20px, 2.8vw, 36px);
     border: 1.5px solid transparent;
     border-radius: var(--ring-radius-card, 28px);
-    background:
-      radial-gradient(66% 54% at 10% 0%, rgb(64 226 218 / 16%), transparent 66%) padding-box,
-      radial-gradient(56% 52% at 92% 100%, rgb(255 196 122 / 12%), transparent 68%) padding-box,
-      linear-gradient(168deg, #0b2028 0%, #051117 58%, #040a0e 100%) padding-box,
-      conic-gradient(
-          from 205deg,
-          rgb(98 238 230 / 74%),
-          rgb(255 255 255 / 50%) 0.16turn,
-          rgb(255 212 156 / 68%) 0.46turn,
-          rgb(240 222 255 / 52%) 0.76turn,
-          rgb(98 238 230 / 74%)
-        )
-        border-box;
-    box-shadow:
-      inset 0 1px 0 rgb(255 255 255 / 32%),
-      inset 0 -1px 0 rgb(64 226 218 / 30%),
-      inset 0 0 42px -18px rgb(64 226 218 / 34%),
-      0 24px 52px -20px rgb(0 0 0 / 94%),
-      0 0 38px -16px rgb(64 226 218 / 28%);
-  }
-
-  html[data-family="special"]
-    body
-    #top.rxs-page.mus-page[data-command-special]:not(#ring-b):not(#ring-c)
-    .mus-finisher[data-tier="2"] {
-    background:
-      radial-gradient(68% 58% at 12% 0%, rgb(244 232 255 / 24%), transparent 66%) padding-box,
-      radial-gradient(60% 56% at 90% 100%, rgb(64 226 218 / 20%), transparent 68%) padding-box,
-      linear-gradient(166deg, #181e34 0%, #09121e 58%, #050a12 100%) padding-box,
-      conic-gradient(
-          from 200deg,
-          #ffffff 0turn,
-          #f0deff 0.24turn,
-          #62eee6 0.54turn,
-          #ffd49c 0.82turn,
-          #ffffff 1turn
-        )
-        border-box;
-    box-shadow:
-      inset 0 1px 0 rgb(255 255 255 / 48%),
-      inset 0 -1px 0 rgb(240 222 255 / 44%),
-      inset 0 0 54px -16px rgb(240 222 255 / 44%),
-      0 28px 60px -18px rgb(0 0 0 / 96%),
-      0 0 50px -14px rgb(240 222 255 / 48%);
   }
 
   /* Keep top accent hairlines inset cleanly inside the 28px rounded corners. */
@@ -4758,26 +3888,6 @@ html:is([data-world-effects="economy"], [data-rzn-constrained])[data-family="spe
     padding: 16px clamp(16px, 2.2vw, 22px);
     border: 1.5px solid transparent;
     border-radius: 22px;
-    background:
-      linear-gradient(180deg, #ffffff 0%, #62eee6 52%, #ffd49c 100%) 0 0 / 3.5px 100% no-repeat
-        padding-box,
-      radial-gradient(90% 110% at 0% 50%, rgb(64 226 218 / 22%), transparent 68%) padding-box,
-      linear-gradient(135deg, #0b222a 0%, #051218 64%, #08161e 100%) padding-box,
-      conic-gradient(
-          from 205deg,
-          rgb(98 238 230 / 74%),
-          rgb(255 255 255 / 46%) 0.18turn,
-          rgb(255 212 156 / 64%) 0.5turn,
-          rgb(240 222 255 / 50%) 0.8turn,
-          rgb(98 238 230 / 74%)
-        )
-        border-box;
-    box-shadow:
-      inset 0 1px 0 rgb(255 255 255 / 30%),
-      inset 0 -1px 0 rgb(64 226 218 / 26%),
-      inset 16px 0 28px -16px rgb(64 226 218 / 46%),
-      0 16px 34px -16px rgb(0 0 0 / 90%),
-      0 0 26px -12px rgb(64 226 218 / 30%);
   }
 
   html[data-family="special"]
@@ -4807,18 +3917,6 @@ html:is([data-world-effects="economy"], [data-rzn-constrained])[data-family="spe
     .mus-table-wrap {
     border: 1.5px solid transparent;
     border-radius: 24px;
-    background:
-      radial-gradient(ellipse 68% 48% at 50% -10%, rgb(240 222 255 / 22%), transparent 70%)
-        padding-box,
-      linear-gradient(180deg, rgb(6 22 28 / 96%), rgb(3 10 14 / 99%)) padding-box,
-      conic-gradient(from 200deg, #62eee6, #ffffff 0.16turn, #ffd49c 0.48turn, #f0deff 0.78turn, #62eee6)
-        border-box;
-    box-shadow:
-      inset 0 1px 0 rgb(255 255 255 / 36%),
-      inset 0 -1px 0 rgb(64 226 218 / 30%),
-      inset 0 0 46px -14px rgb(64 226 218 / 30%),
-      0 26px 60px -18px rgb(0 0 0 / 94%),
-      0 0 48px -16px rgb(240 222 255 / 34%);
   }
 
   html[data-family="special"]
@@ -4827,54 +3925,6 @@ html:is([data-world-effects="economy"], [data-rzn-constrained])[data-family="spe
     .mus-stage-panel {
     border: 1.5px solid transparent;
     border-radius: var(--ring-radius-card, 28px);
-    background:
-      radial-gradient(
-        70% 62% at 0% 0%,
-        color-mix(in srgb, var(--mus-accent, #ff9a4a) 24%, transparent),
-        transparent 70%
-      ) padding-box,
-      radial-gradient(56% 56% at 14% 100%, rgb(55 198 192 / 20%), transparent 72%) padding-box,
-      linear-gradient(168deg, #0d2128 0%, #061217 56%, #03090c 100%) padding-box,
-      conic-gradient(
-          from 200deg,
-          #62eee6 0turn,
-          #ffffff 0.16turn,
-          var(--mus-accent, #ff9a4a) 0.48turn,
-          #f0deff 0.78turn,
-          #62eee6 1turn
-        )
-        border-box;
-    box-shadow:
-      inset 0 1px 0 rgb(255 255 255 / 36%),
-      inset 0 -1px 0 rgb(64 226 218 / 34%),
-      inset 0 0 56px -18px color-mix(in srgb, var(--mus-accent, #ff9a4a) 40%, transparent),
-      0 28px 66px -20px rgb(0 0 0 / 94%),
-      0 0 56px -18px rgb(55 198 192 / 44%);
-  }
-
-  html[data-family="special"]
-    body
-    #top.rxs-page.mus-page[data-command-special]:not(#ring-b):not(#ring-c)
-    .mus-stage-panel[data-stage="ultra"] {
-    background:
-      radial-gradient(72% 64% at 0% 0%, rgb(244 232 255 / 26%), transparent 70%) padding-box,
-      radial-gradient(58% 58% at 16% 100%, rgb(64 226 218 / 24%), transparent 72%) padding-box,
-      linear-gradient(168deg, #161c2e 0%, #09121a 56%, #04080e 100%) padding-box,
-      conic-gradient(
-          from 200deg,
-          #ffffff 0turn,
-          #f0deff 0.24turn,
-          #62eee6 0.56turn,
-          #ffd49c 0.84turn,
-          #ffffff 1turn
-        )
-        border-box;
-    box-shadow:
-      inset 0 1px 0 rgb(255 255 255 / 48%),
-      inset 0 -1px 0 rgb(240 222 255 / 42%),
-      inset 0 0 64px -16px rgb(240 222 255 / 44%),
-      0 30px 72px -18px rgb(0 0 0 / 96%),
-      0 0 68px -16px rgb(240 222 255 / 56%);
   }
 
   html[data-family="special"]
@@ -4894,17 +3944,6 @@ html:is([data-world-effects="economy"], [data-rzn-constrained])[data-family="spe
     padding: 0 20px;
     border: 1.5px solid transparent;
     border-radius: var(--ring-radius-pill, 999px);
-    background:
-      radial-gradient(110% 130% at 18% 0%, rgb(255 196 122 / 22%), transparent 64%) padding-box,
-      linear-gradient(180deg, #0d252e 0%, #051218 100%) padding-box,
-      conic-gradient(from 200deg, #ffd49c, #ffffff 0.16turn, #62eee6 0.52turn, #f0deff 0.82turn, #ffd49c)
-        border-box;
-    color: #ffe7c2;
-    box-shadow:
-      inset 0 1px 0 rgb(255 255 255 / 34%),
-      inset 0 -1px 0 rgb(64 226 218 / 36%),
-      0 10px 24px -10px rgb(0 0 0 / 88%),
-      0 0 22px -8px rgb(255 186 106 / 42%);
   }
 
   html[data-family="special"]
@@ -5228,24 +4267,7 @@ html:is([data-world-effects="economy"], [data-rzn-constrained])[data-family="spe
   html[data-family="special"]
     body
     #top.rxs-page.mus-page[data-command-special]:not(#ring-b):not(#ring-c)
-    :is(
-      .mus-hero-ultra,
-      .mus-calls li,
-      .mus-calls li::before,
-      .mus-spec-forms > span,
-      .mus-specs > div,
-      .mus-spec-more,
-      .mus-article,
-      .mus-finisher,
-      .mus-weapons > li,
-      .mus-weapons > li::before,
-      .mus-table-wrap,
-      .mus-stage-panel,
-      .mus-more > summary,
-      .mus-compare-pick button,
-      .mus-finisher-calls li,
-      .mus-end-doors a
-    ) {
+    :is(.mus-hero-ultra, .mus-calls li, .mus-calls li::before, .mus-spec-forms > span, .mus-specs > div, .mus-article, .mus-finisher, .mus-weapons > li, .mus-weapons > li::before, .mus-table-wrap, .mus-stage-panel, .mus-more > summary, .mus-compare-pick button, .mus-finisher-calls li, .mus-end-doors a) {
     background: Canvas;
     border-color: CanvasText;
     box-shadow: none;
@@ -5454,23 +4476,6 @@ html:is([data-world-effects="economy"], [data-rzn-constrained])[data-family="spe
     body
     #top.rxs-page.mus-page[data-command-special]:not(#ring-b):not(#ring-c)
     .mus-chapter:not(.mus-sub)
-    > .mus-head {
-    background:
-      linear-gradient(
-          90deg,
-          #ffdca0 0%,
-          #ffffff 22%,
-          #62eee6 54%,
-          #f0deff 80%,
-          transparent 100%
-        )
-        0 100% / 100% 2.5px no-repeat;
-  }
-
-  html[data-family="special"]
-    body
-    #top.rxs-page.mus-page[data-command-special]:not(#ring-b):not(#ring-c)
-    .mus-chapter:not(.mus-sub)
     > .mus-head
     h2 {
     background: linear-gradient(178deg, #ffffff 0%, #eafffd 50%, #ffe1a6 100%);
@@ -5542,12 +4547,6 @@ html:is([data-world-effects="economy"], [data-rzn-constrained])[data-family="spe
         )
         border-box;
     color: #f6feff;
-    box-shadow:
-      inset 0 1px 0 rgb(255 255 255 / 44%),
-      inset 0 -1px 0 rgb(78 242 232 / 38%),
-      inset 22px 0 34px -16px rgb(64 232 222 / 58%),
-      0 18px 36px -14px rgb(0 0 0 / 94%),
-      0 0 32px -10px rgb(64 232 222 / 48%);
     text-shadow: 0 2px 10px rgb(0 0 0 / 82%);
   }
 
@@ -5583,12 +4582,6 @@ html:is([data-world-effects="economy"], [data-rzn-constrained])[data-family="spe
       conic-gradient(from 200deg, #ffffff, #f0deff 0.22turn, #62eee6 0.54turn, #ffd89b 0.82turn, #ffffff)
         border-box;
     color: #ffffff;
-    box-shadow:
-      inset 0 1px 0 rgb(255 255 255 / 54%),
-      inset 0 -1px 0 rgb(240 222 255 / 50%),
-      inset 26px 0 38px -14px rgb(240 222 255 / 62%),
-      0 20px 42px -14px rgb(0 0 0 / 96%),
-      0 0 44px -8px rgb(240 222 255 / 60%);
   }
 
   /* 4. Spec Sheet — Dual-Chamber Luxury Glass, Gold/Emerald Top Bars & Metallic Numerals */
@@ -5677,12 +4670,6 @@ html:is([data-world-effects="economy"], [data-rzn-constrained])[data-family="spe
           rgb(98 242 234 / 80%)
         )
         border-box;
-    box-shadow:
-      inset 0 1px 0 rgb(255 255 255 / 38%),
-      inset 0 -1px 0 rgb(78 242 232 / 36%),
-      inset 0 0 38px -16px rgb(64 232 222 / 40%),
-      0 22px 46px -18px rgb(0 0 0 / 95%),
-      0 0 34px -12px rgb(64 232 222 / 34%);
   }
 
   html[data-family="special"]
@@ -5745,12 +4732,6 @@ html:is([data-world-effects="economy"], [data-rzn-constrained])[data-family="spe
           #62eee6 1turn
         )
         border-box;
-    box-shadow:
-      inset 0 1px 0 rgb(255 255 255 / 48%),
-      inset 0 -1px 0 rgb(240 222 255 / 44%),
-      inset 0 0 46px -16px rgb(64 232 222 / 46%),
-      0 26px 54px -18px rgb(0 0 0 / 96%),
-      0 0 46px -12px rgb(240 222 255 / 44%);
   }
 
   html[data-family="special"]
@@ -6059,13 +5040,6 @@ html:is([data-world-effects="economy"], [data-rzn-constrained])[data-family="spe
    ========================================================================== */
 
 @media (forced-colors: none) {
-  html[data-family="special"] body #top.rxs-page.mus-page[data-command-special]:not(#ring-b):not(#ring-c) .mus-spec-forms {
-    border-color: rgba(78, 224, 196, 0.36);
-    box-shadow:
-      0 20px 42px -18px rgba(2, 14, 16, 0.82),
-      0 0 28px -10px rgba(34, 198, 168, 0.24),
-      inset 0 1px 0 rgba(248, 253, 248, 0.36);
-  }
 
   html[data-family="special"] body #top.rxs-page.mus-page[data-command-special]:not(#ring-b):not(#ring-c) footer a[href]:hover {
     border-color: rgba(248, 236, 198, 0.78);

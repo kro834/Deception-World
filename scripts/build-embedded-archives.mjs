@@ -69,6 +69,216 @@ if (existsSync(resolve(root, "archives/saga-form-archive-standalone.html"))) {
   console.log("[embedded-archive] source archives missing; keeping committed embedded HTML");
 }
 
+function splitCssTopBlocks(source) {
+  const blocks = [];
+  let index = 0;
+  let start = 0;
+  let depth = 0;
+  let quote = null;
+  let inComment = false;
+  while (index < source.length) {
+    const char = source[index];
+    const next = source[index + 1];
+    if (inComment) {
+      if (char === "*" && next === "/") {
+        inComment = false;
+        index += 2;
+        continue;
+      }
+      index += 1;
+      continue;
+    }
+    if (quote) {
+      if (char === "\\") {
+        index += 2;
+        continue;
+      }
+      if (char === quote) quote = null;
+      index += 1;
+      continue;
+    }
+    if (char === "/" && next === "*") {
+      inComment = true;
+      index += 2;
+      continue;
+    }
+    if (char === '"' || char === "'") {
+      quote = char;
+      index += 1;
+      continue;
+    }
+    if (char === "{") {
+      depth += 1;
+      index += 1;
+      continue;
+    }
+    if (char === "}") {
+      depth -= 1;
+      index += 1;
+      if (depth === 0) {
+        blocks.push(source.slice(start, index));
+        start = index;
+      }
+      continue;
+    }
+    if (char === ";" && depth === 0) {
+      blocks.push(source.slice(start, index + 1));
+      index += 1;
+      start = index;
+      continue;
+    }
+    index += 1;
+  }
+  if (start < source.length) blocks.push(source.slice(start));
+  return blocks;
+}
+
+function splitCssSelectorList(prelude) {
+  const parts = [];
+  let index = 0;
+  let start = 0;
+  let parenDepth = 0;
+  let bracketDepth = 0;
+  let quote = null;
+  let inComment = false;
+  while (index < prelude.length) {
+    const char = prelude[index];
+    const next = prelude[index + 1];
+    if (inComment) {
+      if (char === "*" && next === "/") {
+        inComment = false;
+        index += 2;
+        continue;
+      }
+      index += 1;
+      continue;
+    }
+    if (quote) {
+      if (char === "\\") {
+        index += 2;
+        continue;
+      }
+      if (char === quote) quote = null;
+      index += 1;
+      continue;
+    }
+    if (char === "/" && next === "*") {
+      inComment = true;
+      index += 2;
+      continue;
+    }
+    if (char === '"' || char === "'") {
+      quote = char;
+      index += 1;
+      continue;
+    }
+    if (char === "(") parenDepth += 1;
+    else if (char === ")") parenDepth = Math.max(0, parenDepth - 1);
+    else if (char === "[") bracketDepth += 1;
+    else if (char === "]") bracketDepth = Math.max(0, bracketDepth - 1);
+    else if (char === "," && parenDepth === 0 && bracketDepth === 0) {
+      parts.push(prelude.slice(start, index));
+      start = index + 1;
+    }
+    index += 1;
+  }
+  parts.push(prelude.slice(start));
+  return parts;
+}
+
+function findFirstCssBrace(block) {
+  let index = 0;
+  let quote = null;
+  let inComment = false;
+  while (index < block.length) {
+    const char = block[index];
+    const next = block[index + 1];
+    if (inComment) {
+      if (char === "*" && next === "/") {
+        inComment = false;
+        index += 2;
+        continue;
+      }
+      index += 1;
+      continue;
+    }
+    if (quote) {
+      if (char === "\\") {
+        index += 2;
+        continue;
+      }
+      if (char === quote) quote = null;
+      index += 1;
+      continue;
+    }
+    if (char === "/" && next === "*") {
+      inComment = true;
+      index += 2;
+      continue;
+    }
+    if (char === '"' || char === "'") {
+      quote = char;
+      index += 1;
+      continue;
+    }
+    if (char === "{") return index;
+    index += 1;
+  }
+  return -1;
+}
+
+// Realm's standalone HTML carries only #edition-panel-realm in its body while
+// #realm-standalone-outer-switch permanently hides .edition-shell; strip dead
+// #edition-panel-saga / .edition-panel-saga / .edition-shell-only rules from
+// the inherited first inline <style> block when emitting the embedded HTML.
+function isDeadRealmSelector(selector) {
+  const withoutNot = selector
+    .replace(/\/\*[\s\S]*?\*\//g, "")
+    .replace(/:not\([^)]*\)/g, "")
+    .trim();
+  if (!withoutNot) return false;
+  const outsideParens = withoutNot.replace(/\([^)]*\)/g, "");
+  return /(?:^|[\s>+~])(?:#edition-panel-saga|\.edition-panel-saga|\.edition-shell)(?=$|[\s>+~.:#[[\]])/.test(
+    outsideParens,
+  );
+}
+
+function stripRealmDeadSagaCss(stylesheet) {
+  const keptBlocks = [];
+  for (const block of splitCssTopBlocks(stylesheet)) {
+    const braceIndex = findFirstCssBrace(block);
+    if (braceIndex === -1) {
+      keptBlocks.push(block);
+      continue;
+    }
+    const prelude = block.slice(0, braceIndex);
+    const inner = block.slice(braceIndex + 1, -1);
+    const cleanPrelude = prelude.replace(/\/\*[\s\S]*?\*\//g, "").trim();
+    if (cleanPrelude.startsWith("@")) {
+      if (/^@(?:media|supports|layer|container)\b/i.test(cleanPrelude)) {
+        const cleanedInner = stripRealmDeadSagaCss(inner);
+        if (cleanedInner.replace(/\/\*[\s\S]*?\*\//g, "").trim() === "") continue;
+        keptBlocks.push(`${prelude}{${cleanedInner}}`);
+      } else {
+        keptBlocks.push(block);
+      }
+      continue;
+    }
+    const selectors = splitCssSelectorList(prelude);
+    const keptSelectors = selectors.filter((selector) => !isDeadRealmSelector(selector));
+    if (keptSelectors.length === 0) continue;
+    if (keptSelectors.length < selectors.length) {
+      const leading = prelude.match(/^(\s*(?:\/\*[\s\S]*?\*\/\s*)*)/)?.[1] ?? "";
+      keptBlocks.push(
+        `${leading}${keptSelectors.map((selector) => selector.trim()).join(",\n  ")} {${inner}}`,
+      );
+      continue;
+    }
+    keptBlocks.push(block);
+  }
+  return keptBlocks.join("").replace(/\n{3,}/g, "\n\n");
+}
+
 for (const archive of archives) {
   if (!existsSync(archive.source)) {
     if (!existsSync(archive.output)) {
@@ -93,7 +303,15 @@ for (const archive of archives) {
     },
   );
 
-  const withEmbeddedMarker = output.replace(
+  const trimmedOutput =
+    archive.kind === "realm"
+      ? output.replace(
+          /<style>([\s\S]*?)<\/style>/,
+          (_, stylesheet) => `<style>${stripRealmDeadSagaCss(stylesheet)}</style>`,
+        )
+      : output;
+
+  const withEmbeddedMarker = trimmedOutput.replace(
     /<html\b([^>]*)>/,
     `<html$1 data-embedded-archive="true" data-archive-kind="${archive.kind}">`,
   );

@@ -52,6 +52,8 @@ export const PUBLIC_SMOKE_ROUTES = [
   "/extreme-saga",
   "/far-from-saga",
   "/illusionculum-saga",
+  "/meta-unitas-saga",
+  "/teloboros-saga",
   "/rexonance-saga-s-quasar",
   "/gallery",
   "/gallery-tours",

@@ -1534,6 +1534,22 @@
   }
 }
 
+@media (max-height: 500px) and (orientation: landscape) {
+  .wm-canvas svg {
+    height: clamp(200px, 56svh, 300px);
+  }
+
+  .wm-canvas[data-compact="true"] svg {
+    min-height: 200px;
+  }
+}
+
+@media (min-width: 651px) and (max-height: 500px) and (orientation: landscape) {
+  .wm-detail {
+    max-height: calc(clamp(200px, 56svh, 300px) + 78px);
+  }
+}
+
 /* At 320 the back pill, 変身ラボ and the menu ran 2.5px past one row: the
    two actions dropped under the back pill (the menu onto the hairline) and
    jumped there again when the menu mounted. Tighter gaps keep one row. */

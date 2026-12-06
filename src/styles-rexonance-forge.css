@@ -803,7 +803,6 @@ html[data-family="special"] body .rxs-page.rxs-page.rxs-rexonance-page > #stages
   line-height: 0.8;
   letter-spacing: -0.01em;
   -webkit-text-stroke: 1px color-mix(in srgb, var(--rxs-stage-accent, #79e8ff) 72%, transparent);
-  -webkit-text-fill-color: transparent;
   opacity: 1;
 }
 
@@ -838,6 +837,7 @@ html[data-family="special"] body .rxs-page.rxs-page.rxs-rexonance-page > #stages
     );
     -webkit-background-clip: text;
     background-clip: text;
+    -webkit-text-fill-color: transparent;
   }
 }
 
@@ -1243,6 +1243,7 @@ html[data-family="special"] body .rxs-page.rxs-page.rxs-rexonance-page .rxs-spec
 
   html[data-family="special"] body .rxs-page.rxs-page.rxs-rexonance-page > .rxs-hero .rxs-hero-copy > .rxf-mark > i,
 html[data-family="special"] body .rxs-page.rxs-page.rxs-rexonance-page > #stages .rxs-stage-panel > div > .rzn-form-code {
+    -webkit-text-fill-color: currentcolor;
     background: none;
   }
 

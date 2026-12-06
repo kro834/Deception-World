@@ -1,6 +1,7 @@
 import { createFileRoute, useRouter } from "@tanstack/react-router";
 import { WorldMap, type MapViewMode } from "@/components/world-map/world-map";
-import { clipMapQuery, validateMapSearch } from "@/lib/world-map-data";
+import { clipMapQuery } from "../lib/world-map-search";
+import { validateMapSearch } from "@/lib/world-map-data";
 import { createWorldHead, WORLD_CORE_STYLESHEET_LINKS } from "@/lib/world-head";
 import css from "@/styles-world-map.css?url";
 import ringArchiveCss from "@/styles-ring-archive.css?url";

@@ -19,6 +19,7 @@ import {
 } from "@/lib/meta-unitas-rx-suit";
 import { AssemblyMovie } from "@/components/rexonance-saga/rexonance-assembly-movie";
 import { META_UNITAS_SAGA } from "./meta-unitas-data";
+import { FORM_ACCENTS, FORM_LABELS } from "./meta-unitas-helpers";
 
 /* META UNITAS SAGA — #suitup, the scroll suit-up (2026-10-23).
 
@@ -29,15 +30,6 @@ import { META_UNITAS_SAGA } from "./meta-unitas-data";
    until it is ready, the calls light in turn and the selected form
    assembles from the undersuit. In the still tiers the
    runway is one screen: the chosen form finished, every call lit. */
-
-export const FORM_LABELS: Record<MetaUnitasAssemblyForm, string> = {
-  middle: "ミドル",
-  ultra: "ウルトラ",
-};
-export const FORM_ACCENTS: Record<MetaUnitasAssemblyForm, string> = {
-  middle: "#ff9a4a",
-  ultra: "#e9d8ff",
-};
 
 /** Where "watch it" lands: just before the seal (the engine's beats), so the
  * lock, the ignition and the chosen form's change play next. */

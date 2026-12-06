@@ -595,6 +595,11 @@ test("publication covers the new shared search and personal library routes", () 
   assert.ok(PUBLIC_SMOKE_ROUTES.includes("/saga-cinema"));
 });
 
+test("publication covers the Meta Unitas and Teloboros special saga routes", () => {
+  assert.ok(PUBLIC_SMOKE_ROUTES.includes("/meta-unitas-saga"));
+  assert.ok(PUBLIC_SMOKE_ROUTES.includes("/teloboros-saga"));
+});
+
 test("public smoke routes pass while all retired AI routes remain 404", async () => {
   const seen = [];
   const report = await verifyPublicDeployment({

@@ -178,5 +178,10 @@ export function dossierImage(source: string): { srcSet?: string; sizes?: string 
   if (path === "/saga-extreme-middle-20261006.jpeg") {
     return { srcSet: "/saga-extreme-middle-20261006.webp" };
   }
+  // 刂フォーム's existing delivery WebP (975b4832) is 750 x 1125 rather than the
+  // 1024 x 1536 JPEG's full resolution; dossierImageSources stays 1:1.
+  if (path === "/rider-leddic-rittou.jpeg") {
+    return { srcSet: "/rider-leddic-rittou-delivery.webp" };
+  }
   return {};
 }

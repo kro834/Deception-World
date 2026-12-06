@@ -225,12 +225,6 @@ export function pointInPoly([x, y]: Point, poly: readonly Point[]): boolean {
   return inside;
 }
 
-/** The region a point of the body belongs to (first match), or null. */
-export function regionAt(point: Point): SuitupRegion | null {
-  for (const region of SUITUP_REGIONS) if (pointInPoly(point, region.poly)) return region;
-  return null;
-}
-
 /** A small deterministic generator, so every play is the same choreography. */
 function seeded(seed: number) {
   let state = seed >>> 0;

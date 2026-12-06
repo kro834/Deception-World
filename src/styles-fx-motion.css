@@ -334,52 +334,13 @@
     animation-timing-function: var(--fx-spring);
   }
 
-  /* Reveal settle & harmonic stagger cadence (transition-only; avoids dual
-     animation + transition competition or data-loading re-flash on .dg-reveal). */
+  /* Reveal settle cadence (transition-only; avoids dual animation + transition
+     competition or data-loading re-flash on .dg-reveal). */
   html:not([data-family="special"]):not([data-world-effects="economy"])
     .dg-reveal.is-visible:not([data-dg-seen]):not([data-ring-absorb]) {
     transition:
       opacity 320ms var(--fx-ease-out),
       translate 440ms var(--fx-spring),
       scale 440ms var(--fx-spring);
-  }
-
-  html:not([data-family="special"]):not([data-world-effects="economy"])
-    .dg-reveal-stagger
-    > *:not([data-dg-seen]):not([data-ring-absorb]) {
-    transition:
-      opacity 300ms var(--fx-ease-out),
-      translate 400ms var(--fx-spring),
-      scale 400ms var(--fx-spring);
-  }
-
-  html:not([data-family="special"]):not([data-world-effects="economy"])
-    .dg-reveal-stagger
-    > :nth-child(2) {
-    transition-delay: 48ms;
-  }
-
-  html:not([data-family="special"]):not([data-world-effects="economy"])
-    .dg-reveal-stagger
-    > :nth-child(3) {
-    transition-delay: 96ms;
-  }
-
-  html:not([data-family="special"]):not([data-world-effects="economy"])
-    .dg-reveal-stagger
-    > :nth-child(4) {
-    transition-delay: 144ms;
-  }
-
-  html:not([data-family="special"]):not([data-world-effects="economy"])
-    .dg-reveal-stagger
-    > :nth-child(5) {
-    transition-delay: 192ms;
-  }
-
-  html:not([data-family="special"]):not([data-world-effects="economy"])
-    .dg-reveal-stagger
-    > :nth-child(n + 6) {
-    transition-delay: 240ms;
   }
 }

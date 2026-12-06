@@ -1252,7 +1252,7 @@ html[data-family="dossier"]:not(#r):not(#r):not(#r):not(#r):not(#r) body main.ma
 @media (max-width: 560px) {
   html[data-family="dossier"]:not(#r):not(#r):not(#r):not(#r):not(#r)
     body
-    main.manager-page:has(> .dossier-orbit[data-part="dossier-profile"]):not(.is-sovereign, .ciel-dossier-page) {
+    main.manager-page:has(> .dossier-orbit[data-part="dossier-profile"]):not(.is-sovereign) {
     --d1-ry: clamp(112px, 40vw - 12px, 150px);
     --d1-fig-w: calc(var(--d1-r) * 1.42);
     --d1-fig-h: calc(var(--d1-ry) * 2 - var(--d1-node) - 10px);
@@ -1345,7 +1345,7 @@ html[data-family="dossier"]:not(#r):not(#r):not(#r):not(#r):not(#r)
 
 html[data-family="dossier"]:not(#r):not(#r):not(#r):not(#r):not(#r)
   body
-  main.manager-page:has(> .dossier-orbit):not(.is-sovereign, .ciel-dossier-page, .dante-page)
+  main.manager-page:has(> .dossier-orbit):not(.is-sovereign, .dante-page)
   #dossier-profile
   .manager-portrait-column {
   background:
@@ -1446,7 +1446,7 @@ html[data-family="dossier"]:not(#r):not(#r):not(#r):not(#r):not(#r)
 
 html[data-family="dossier"]:not(#r):not(#r):not(#r):not(#r):not(#r)
   body
-  main.manager-page:is(.is-sovereign, .ciel-dossier-page)
+  main.manager-page.is-sovereign
   .dossier-orbit-stage::before {
   content: "";
   position: absolute;
@@ -1543,7 +1543,7 @@ html[data-family="dossier"]:not(#r):not(#r):not(#r):not(#r):not(#r)
 
 html[data-family="dossier"]:not(#r):not(#r):not(#r):not(#r):not(#r)
   body
-  main.manager-page:is(.is-sovereign, .ciel-dossier-page)
+  main.manager-page.is-sovereign
   .dossier-orbit-track::after {
   inset: calc(var(--d1-node) * -0.5 - 12px);
   border: 1px solid
@@ -1800,7 +1800,7 @@ html[data-family="dossier"]:not(#r):not(#r):not(#r):not(#r):not(#r)
 
     html[data-family="dossier"]:not(#r):not(#r):not(#r):not(#r):not(#r)
       body
-      main.manager-page:has(> .dossier-orbit):not(.is-sovereign, .ciel-dossier-page) {
+      main.manager-page:has(> .dossier-orbit):not(.is-sovereign) {
       --d1-fig-w: calc(var(--d1-r) * 1.38);
       --d1-fig-h: calc(var(--d1-r) * 1.68);
     }
@@ -2027,14 +2027,14 @@ html[data-family="dossier"]:not(#r):not(#r):not(#r):not(#r):not(#r)
 @media (min-width: 1100px) {
   html[data-family="dossier"]:not(#r):not(#r):not(#r):not(#r):not(#r)
     body
-    main.manager-page:is(.ciel-dossier-page, .dante-page)
+    main.manager-page.dante-page
     .dossier-file-numeral {
     margin-top: 36px;
   }
 
   html[data-family="dossier"]:not(#r):not(#r):not(#r):not(#r):not(#r)
     body
-    main.manager-page:is(.ciel-dossier-page, .dante-page)
+    main.manager-page.dante-page
     .dossier-file-numeral::before {
     content: "";
     position: absolute;
@@ -2354,7 +2354,7 @@ html[data-family="dossier"]:not(#r):not(#r):not(#r):not(#r):not(#r)
 @media (min-width: 1100px) {
   html[data-family="dossier"]:not(#r):not(#r):not(#r):not(#r):not(#r)
     body
-    main.manager-page:is(.ciel-dossier-page, .dante-page)
+    main.manager-page.dante-page
     .dossier-file-numeral {
     margin-top: 52px;
   }
@@ -2828,17 +2828,6 @@ html[data-family="dossier"]:not(#r):not(#r):not(#r):not(#r):not(#r)
    of the title tag by 8px. The name steps down 8px under Ciel's numeral, and
    in the 1100-1139px band the numeral's face is a little smaller so its ring
    clears the tag. */
-@media (min-width: 1100px) and (max-width: 1219px) {
-  html[data-family="dossier"]:not(#r):not(#r):not(#r):not(#r):not(#r)
-    body
-    main.manager-page.ciel-dossier-page
-    #dossier-profile
-    .dossier-identity
-    > .dossier-file-numeral {
-    margin-bottom: calc(clamp(14px, 2.4svh, 22px) + 8px);
-  }
-}
-
 @media (min-width: 1100px) and (max-width: 1139px) {
   html[data-family="dossier"]:not(#r):not(#r):not(#r):not(#r):not(#r)
     body
@@ -2853,7 +2842,7 @@ html[data-family="dossier"]:not(#r):not(#r):not(#r):not(#r):not(#r)
    Wave-13: Dossier Jeweler Astrolabe & Engraved Bezel Polish
    ========================================================================== */
 
-html[data-family="dossier"]:not(#r):not(#r):not(#r):not(#r):not(#r):not(#r):not(#r) body main.manager-page:is(.is-sovereign, .ciel-dossier-page) #dossier-profile .manager-portrait-frame {
+html[data-family="dossier"]:not(#r):not(#r):not(#r):not(#r):not(#r):not(#r):not(#r) body main.manager-page.is-sovereign #dossier-profile .manager-portrait-frame {
   border: 1px solid rgba(224, 190, 126, 0.5);
   background-color: #090d16;
   background-image:
@@ -2869,7 +2858,7 @@ html[data-family="dossier"]:not(#r):not(#r):not(#r):not(#r):not(#r):not(#r):not(
 
 html[data-family="dossier"]:not(#r):not(#r):not(#r):not(#r):not(#r):not(#r):not(#r)
   body
-  main.manager-page:not(.is-sovereign, .ciel-dossier-page)
+  main.manager-page:not(.is-sovereign)
   #dossier-profile
   .manager-portrait-frame {
   border: 1px solid color-mix(in srgb, var(--sd-accent) 32%, #424a58);

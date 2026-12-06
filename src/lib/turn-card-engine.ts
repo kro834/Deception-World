@@ -11,7 +11,6 @@
    face shows is an opacity step at 90°), so WebKit's flattening under the
    panel's clip cannot break it. */
 import {
-  CAST_SIDE_ATTRIBUTE,
   readCastSide,
   writeCastSide,
   type CastSide,
@@ -119,25 +118,6 @@ export const KF_TRACK_LIT: Frames = [
 export const KF_FADE_OUT: Frames = [{ opacity: 1 }, { opacity: 0 }];
 export const KF_FADE_IN: Frames = [{ opacity: 0 }, { opacity: 1 }];
 
-export const TURN_KEYFRAMES = {
-  KF_LEAF,
-  KF_FACE_FRONT,
-  KF_FACE_BACK,
-  KF_SPINE,
-  KF_SHADE_UNDER_LIFT,
-  KF_SHADE_UNDER_LAND,
-  KF_SHADE_LEAF,
-  KF_LIT_FROM,
-  KF_LIT_TO,
-  KF_NAME_FROM,
-  KF_NAME_TO,
-  KF_PART_DIM,
-  KF_PART_LIT,
-  KF_TRACK_LIT,
-  KF_FADE_OUT,
-  KF_FADE_IN,
-};
-
 type Mode = "turn" | "fade";
 
 type Card = {
@@ -202,7 +182,6 @@ let drag: {
   swiped: boolean;
 } | null = null;
 let swallowClickUntil = 0;
-let finishedTurns = 0;
 
 const other = (side: CastSide): CastSide => (side === "rider" ? "human" : "rider");
 const now = () => (typeof performance !== "undefined" ? performance.now() : Date.now());
@@ -485,7 +464,6 @@ function finish(turn: Turn, commit: boolean) {
   release(turn);
   for (const animation of turn.animations) animation.cancel();
   turn.animations = [];
-  finishedTurns += 1;
 }
 
 function settle(turn: Turn, commit: boolean) {
@@ -540,14 +518,12 @@ export function playTurn(): boolean {
   if (economy()) {
     lastStart = now();
     writeCastSide(to);
-    finishedTurns += 1;
     return true;
   }
   const cards = liveCards();
   if (!cards.length) {
     lastStart = now();
     writeCastSide(to);
-    finishedTurns += 1;
     return true;
   }
   const turn = begin(reducedMotion() ? "fade" : "turn", to, cards);
@@ -755,17 +731,5 @@ export function registerTurnGroup(root: HTMLElement) {
       if (turn.dragging) drag = null;
       finish(turn, commit);
     }
-  };
-}
-
-/** For the verify script: the engine's state, read-only. */
-export function turnEngineState() {
-  return {
-    turning: current !== null,
-    mode: current?.mode ?? null,
-    cards: current?.cards.length ?? 0,
-    animations: current?.animations.length ?? 0,
-    finishedTurns,
-    side: typeof document === "undefined" ? "human" : document.documentElement.getAttribute(CAST_SIDE_ATTRIBUTE),
   };
 }

@@ -14,8 +14,7 @@ export type AppUser = {
 /**
  * Stable fallback user, used ONLY when auth is explicitly disabled
  * (`VITE_AUTH_ENABLED=false`). By default auth is on — the sandbox live preview
- * does real sign-in via the baked preview client. Its id is
- * `"dev-user"` — the SAME id `verify.server.ts` returns server-side — so per-user
+ * does real sign-in via the baked preview client. Its id is `"dev-user"`, so per-user
  * rows written in that mode belong to one consistent owner.
  */
 export const DEV_USER: AppUser = {
@@ -47,12 +46,7 @@ export type CurrentUserState = {
  *
  * Protect a route by waiting out `isPending` before acting on `user` —
  * redirecting on `user: null` alone bounces signed-in visitors to sign-in on
- * every hard reload:
- *
- *   import { RedirectToSignIn } from "@/lib/auth/gates";
- *   const { user, isPending } = useCurrentUserState();
- *   if (isPending) return null;              // still resolving — don't redirect yet
- *   if (!user) return <RedirectToSignIn />;  // definitely signed out
+ * every hard reload (`if (isPending) return null;`).
  *
  * `authEnabled` is a module-level constant fixed at load, so the guarded hook
  * call keeps a stable hook order across every render of a given component.

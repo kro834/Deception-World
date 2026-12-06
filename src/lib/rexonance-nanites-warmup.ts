@@ -116,9 +116,6 @@ export function releaseRexonanceNaniteSources() {
 /** A decoded sheet of the kit (null until the warm-up has it). */
 export const rexonanceNaniteSource = (source: string) => sources.get(refinedNaniteSource(source)) ?? null;
 
-/** Whether every sheet of the kit is decoded. */
-export const isRexonanceNaniteDecoded = () => decoded;
-
 registerRexonanceNaniteWarm({
   warm: (priority) => void warmRexonanceNanites(priority),
   pause: pauseRexonanceNanites,

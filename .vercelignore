@@ -2,4 +2,7 @@
 # Local verification captures and browser traces are not deployment inputs.
 artifacts/
 scratch/
+output/
+screenshots/
+.playwright-cli/
 docs/rx17-publish-20261012.md

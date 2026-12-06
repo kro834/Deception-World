@@ -778,7 +778,7 @@ export function PageDiscussion({ target, title }: { target: DiscussionTarget; ti
   );
 }
 
-export function clearDiscussionHash(anchor: string) {
+function clearDiscussionHash(anchor: string) {
   if (window.location.hash !== `#${anchor}`) return;
   const url = new URL(window.location.href);
   url.hash = "";

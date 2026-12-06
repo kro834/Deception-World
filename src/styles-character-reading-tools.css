@@ -20,15 +20,6 @@ html[data-family="dossier"]
 }
 
 html[data-family="dossier"]
-  main.manager-page.ciel-dossier-page.manager-page.manager-page.manager-page.manager-page:not(.is-sovereign) {
-  --crt-accent: #1ccf9d;
-  --crt-accent-2: #86d9ff;
-  --crt-foil: #b9f4e6;
-  --crt-plate: #06141a;
-  --crt-plate-deep: #030b0f;
-}
-
-html[data-family="dossier"]
   main.manager-page.dante-page.manager-page.manager-page.manager-page.manager-page:not(.is-sovereign) {
   --crt-accent: #ed667e;
   --crt-accent-2: #369b89;
@@ -217,15 +208,6 @@ html[data-family="dossier"]
   background: none;
   color: color-mix(in srgb, var(--crt-accent) 68%, #f4f8fc);
   text-shadow: 0 0 18px color-mix(in srgb, var(--crt-accent) 22%, transparent);
-}
-
-html[data-family="dossier"]
-  main.manager-page.ciel-dossier-page.manager-page.manager-page.manager-page.manager-page:not(.is-sovereign)
-  #dossier-profile
-  .dossier-identity
-  .manager-title {
-  color: var(--crt-accent-2);
-  text-shadow: 0 0 18px rgb(134 217 255 / 24%);
 }
 
 html[data-family="dossier"]

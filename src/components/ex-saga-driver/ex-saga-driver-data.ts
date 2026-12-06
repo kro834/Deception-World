@@ -1,11 +1,9 @@
 export type ExSagaDriverStateId = "base" | "dual-ex" | "rexonance";
 export type ExSagaEffortLevel = "low" | "medium" | "high" | "xhigh" | "max";
 
-export const EX_SAGA_DRIVER_HERO_IMAGE =
-  "/ex-saga-driver-20261204/state-03-rexonance.webp";
+import { EX_SAGA_DRIVER_HERO_IMAGE } from "./ex-saga-driver-meta.ts";
 
-export const EX_SAGA_DRIVER_MENU_THUMB =
-  "/ex-saga-driver-20261204/menu-thumb.webp";
+export { EX_SAGA_DRIVER_HERO_IMAGE };
 
 export interface ExSagaMetaBadge {
   readonly label: string;

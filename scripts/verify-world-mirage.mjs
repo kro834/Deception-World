@@ -318,9 +318,11 @@ for (const device of [
     // finish() stores the key only when the boot ran to its end.
     played: sessionStorage.getItem("deception-world:mirage-boot:v1") === "1",
     keyArt: (() => {
-      const layer = document.querySelector(".hero-backdrop-layer");
+      const layer = document.querySelector(
+        ".hero-backdrop-layer, .hero-backdrop, #top .world-stage-image-current",
+      );
       const box = layer?.getBoundingClientRect();
-      return Boolean(layer && getComputedStyle(layer).display !== "none" && box.width > 0);
+      return Boolean(layer && getComputedStyle(layer).display !== "none" && box && box.width > 0);
     })(),
     canvases: document.querySelectorAll(".liquid-refraction-canvas").length,
   }));

@@ -20,9 +20,10 @@ import {
 } from "@/lib/meta-unitas-saga-artwork";
 import { warmRexonanceStages } from "@/lib/warm-rexonance-stages";
 import { META_UNITAS_PERFORMANCE, META_UNITAS_SAGA } from "./meta-unitas-data";
-import { Articles, Bracketed, CallLine, FinisherCalls, Lead, jp } from "./meta-unitas-parts";
+import { Articles, Bracketed, CallLine, FinisherCalls, Lead } from "./meta-unitas-parts";
+import { FORM_ACCENTS, FORM_LABELS, jp } from "./meta-unitas-helpers";
 import { MetaUnitasPerformance } from "./meta-unitas-performance";
-import { FORM_ACCENTS, FORM_LABELS, MetaUnitasSuitUp } from "./meta-unitas-suitup";
+import { MetaUnitasSuitUp } from "./meta-unitas-suitup";
 import { MetaUnitasIgnition } from "./meta-unitas-ignition";
 import { META_UNITAS_CALL_LINES } from "@/lib/meta-unitas-assembly";
 import { getMetaUnitasStage, setMetaUnitasStage } from "@/lib/saga-form-selection";

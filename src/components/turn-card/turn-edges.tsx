@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useLayoutEffect, useRef, useSyncExternalStore } from "react";
+import { useLayoutEffect, useRef, useSyncExternalStore } from "react";
 import {
   getCastSideServerSnapshot,
   getCastSideSnapshot,
@@ -14,18 +14,8 @@ import { TURN_TRACK_SEGMENTS, TURN_TRACK_STOPS } from "@/lib/turn-track";
    the card's own name), that turns the cast on a sideways drag, a tap, a
    click, Enter or Space. Vertical drags scroll the page (touch-action). */
 
-export function useCastSide(): CastSide {
+function useCastSide(): CastSide {
   return useSyncExternalStore(subscribeCastSide, getCastSideSnapshot, getCastSideServerSnapshot);
-}
-
-/** Registers an element as a group of turning cards with the engine. */
-export function useTurnGroup<T extends HTMLElement>() {
-  const release = useRef<(() => void) | null>(null);
-  useEffect(() => () => release.current?.(), []);
-  return useCallback((node: T | null) => {
-    release.current?.();
-    release.current = node ? registerTurnGroup(node) : null;
-  }, []);
 }
 
 export function CastTurnEdge({ labelledBy, shape }: { labelledBy: string; shape: "disc" | "rect" }) {

@@ -1152,7 +1152,7 @@
 
 .exd-chart-row {
   display: grid;
-  grid-template-columns: minmax(0, 260px) minmax(0, 1fr) 76px;
+  grid-template-columns: minmax(0, clamp(240px, 34%, 360px)) minmax(0, 1fr) 76px;
   align-items: center;
   gap: 20px;
 }
@@ -1161,7 +1161,7 @@
   min-width: 0;
   display: flex;
   flex-direction: column;
-  gap: 2px;
+  gap: 3px;
 }
 
 .exd-chart-label strong {
@@ -1176,10 +1176,11 @@
 
 .exd-chart-label span {
   font-size: 12px;
+  line-height: 1.5;
   color: var(--exd-ink-muted);
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  overflow-wrap: anywhere;
+  line-break: strict;
+  text-wrap: pretty;
 }
 
 .exd-chart-track {
@@ -1217,6 +1218,7 @@
   font-size: 14px;
   color: var(--exd-ink-muted);
   font-variant-numeric: tabular-nums;
+  white-space: nowrap;
 }
 
 .exd-chart-row.is-primary .exd-chart-val {
@@ -1950,6 +1952,7 @@
 
   .exd-chart-row {
     grid-template-columns: minmax(0, 1fr) auto;
+    align-items: start;
     gap: 8px;
   }
 
