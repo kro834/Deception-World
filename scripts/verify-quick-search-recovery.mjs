@@ -37,6 +37,33 @@ async function verify(engine) {
   }
 
   try {
+    await run("a real key starts one shared archive request while the dialog is loading", async (page) => {
+      const gate = Promise.withResolvers();
+      let requests = 0;
+      page.on("request", (request) => {
+        if (archiveChunk.test(request.url())) requests++;
+      });
+      await page.route(shellChunk, async (route) => {
+        await gate.promise;
+        await route.continue();
+      });
+      try {
+        const shell = page.waitForRequest(shellChunk);
+        await page.keyboard.press("Control+k");
+        await shell;
+        assert.equal(requests, 0);
+        const archive = page.waitForRequest(archiveChunk, { timeout: 5000 });
+        await page.keyboard.type("zeus");
+        await archive;
+        assert.equal(await page.locator("dialog.quick-search[open]").count(), 0);
+      } finally {
+        gate.resolve();
+      }
+      await page.locator('dialog.quick-search[open] a.is-record[href*="/managers/zeus"]').waitFor();
+      assert.equal(await page.getByRole("combobox").inputValue(), "zeus");
+      assert.equal(requests, 1, "the rendered dialog must share the buffered key's request");
+    });
+
     for (const action of ["submit", "edit", "cancel"]) {
       await run("slow catalogue / " + action, async (page) => {
         let release;

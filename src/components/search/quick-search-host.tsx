@@ -10,6 +10,7 @@ import {
   QUICK_SEARCH_QUERY_LIMIT,
   quickSearchBlocked,
 } from "./quick-search-shortcut";
+import { warmQuickSearchCatalogue } from "./use-quick-search-catalogue";
 
 import quickSearchCssUrl from "../../styles-quick-search.css?url";
 
@@ -159,7 +160,9 @@ export function QuickSearchHost() {
             if (event.key === "Backspace") {
               pendingRef.current = Array.from(pendingRef.current).slice(0, -1).join("");
             } else if (pendingRef.current.length + event.key.length <= QUICK_SEARCH_QUERY_LIMIT) {
+              const firstSearchCharacter = !pendingRef.current.trim() && Boolean(event.key.trim());
               pendingRef.current += event.key;
+              if (firstSearchCharacter) warmQuickSearchCatalogue();
             }
             return;
           }

@@ -37,6 +37,11 @@ function loadCatalogue(allowRecovery: boolean) {
   return loading;
 }
 
+/** A character typed while the dialog is loading can start the shared request. */
+export function warmQuickSearchCatalogue() {
+  void loadCatalogue(false).catch(() => undefined);
+}
+
 /** The empty palette, history and page shortcuts work before any archive is fetched. */
 export function useQuickSearchCatalogue(needed: boolean) {
   const [documents, setDocuments] = useState<Catalogue | null>(ready);

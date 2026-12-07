@@ -57,6 +57,7 @@ function searchFixture(fullPage = false, { runEffects = false } = {}) {
   const frames = [];
   const events = [];
   const effects = [];
+  const layoutEffects = [];
   let stateIndex = 0;
   let refIndex = 0;
   let tree;
@@ -111,6 +112,13 @@ function searchFixture(fullPage = false, { runEffects = false } = {}) {
             return memos[index].value;
           },
           useDeferredValue: (value) => deferredQuery ?? value,
+          useLayoutEffect(callback, deps) {
+            const index = effectIndex++;
+            const previous = effectDeps[index];
+            if (previous && deps.every((value, at) => Object.is(value, previous[at]))) return;
+            effectDeps[index] = deps;
+            layoutEffects.push(callback);
+          },
           useEffect(callback, deps) {
             if (fullPage && !deps) effects.push(callback);
             const index = effectIndex++;
@@ -198,6 +206,7 @@ function searchFixture(fullPage = false, { runEffects = false } = {}) {
           onClose: () => events.push(["close"]),
         });
     changed = false;
+    for (const effect of layoutEffects.splice(0)) effect();
     for (const effect of effects.splice(0)) effect();
     // An effect that set state renders again, as React would.
     if (runEffects && changed) render();

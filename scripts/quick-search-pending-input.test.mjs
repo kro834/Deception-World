@@ -21,6 +21,7 @@ function hostFixture() {
     dependencies = [],
     effects = [];
   const listeners = new Map();
+  let catalogueRequests = 0;
   let stateIndex = 0,
     refIndex = 0,
     callbackIndex = 0,
@@ -37,6 +38,8 @@ function hostFixture() {
     },
     document: { querySelector: () => (dialogOpen ? {} : null) },
     require(name) {
+      if (name === "./use-quick-search-catalogue")
+        return { warmQuickSearchCatalogue: () => catalogueRequests++ };
       if (name === "react")
         return {
           lazy: () => "QuickSearchDialog",
@@ -84,6 +87,7 @@ function hostFixture() {
   render();
   return {
     props: render,
+    requests: () => catalogueRequests,
     key(key, overrides = {}) {
       let prevented = false;
       listeners.get("keydown")({
@@ -213,4 +217,18 @@ test("a second open request preserves the buffer and the input length limit", ()
   for (let i = 0; i < QUICK_SEARCH_QUERY_LIMIT; i++) host.key("a");
   assert.equal(host.painted(), `夢${"a".repeat(QUICK_SEARCH_QUERY_LIMIT - 1)}`);
   assert.equal(host.props().takeSeed().text, "");
+});
+
+test("only a buffered search character starts the archive before the dialog opens", () => {
+  const host = hostFixture();
+  host.key("/");
+  for (const key of [" ", "Shift", "Backspace", "ArrowDown"]) host.key(key);
+  host.key("x", { isComposing: true });
+  host.key("x", { ctrlKey: true });
+  assert.equal(host.requests(), 0);
+
+  for (const key of "zeus") host.key(key);
+  host.key("Enter");
+  assert.equal(host.requests(), 1);
+  assert.equal(host.painted(), "zeus");
 });
