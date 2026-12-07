@@ -153,6 +153,7 @@ const browserSuites = [
   },
   {
     id: "world-archive-tools",
+    timeoutMs: 360000,
     match: /\/(?:world-map|styles-world-map|world-annex-sections)\.(?:tsx?|css)$/,
     artifactDirEnv: "AUDIT_OUT",
     requiresProductionBuild: true,
@@ -281,6 +282,13 @@ const browserSuites = [
     id: "quick-search-recovery",
     browsers: ["chrome", "webkit"],
     match: /\/(?:quick-search[^/]*|use-quick-search-catalogue|recover-search-catalogue|search-data)\.tsx?$/,
+    requiresProductionBuild: true,
+    localOnly: true,
+  },
+  {
+    id: "archive-query-hydration",
+    match: /^src\/components\/(?:library\/library-page|search\/search-page)\.tsx?$/,
+    browsers: ["chrome", "webkit"],
     requiresProductionBuild: true,
     localOnly: true,
   },

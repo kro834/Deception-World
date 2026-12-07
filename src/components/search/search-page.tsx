@@ -4,6 +4,7 @@ import {
   useDeferredValue,
   useEffect,
   useId,
+  useLayoutEffect,
   useMemo,
   useRef,
   useState,
@@ -98,12 +99,20 @@ export function SearchPage({
   const writtenRef = useRef(query);
   const queryTimerRef = useRef<number | undefined>(undefined);
   const inputRef = useRef<HTMLInputElement>(null);
+  const adoptedInputRef = useRef(false);
   const resultsRef = useRef<HTMLHeadingElement>(null);
   const listboxId = useId().replace(/:/g, "") + "-records";
   const recent = useRecentSearches();
   const [recentNotice, setRecentNotice] = useState("");
   const openResult = useOpenResult();
   const onQueryChangeRef = useRef(onQueryChange);
+  useLayoutEffect(() => {
+    if (adoptedInputRef.current) return;
+    adoptedInputRef.current = true;
+    // Read the server-rendered field before recent searches can re-render it.
+    const value = inputRef.current?.value;
+    if (value !== undefined) setDraft(value);
+  }, []);
   useEffect(() => {
     onQueryChangeRef.current = onQueryChange;
   });

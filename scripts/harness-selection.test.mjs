@@ -33,6 +33,7 @@ function fixture(t) {
     "world-reading-recovery",
     "world-archive-tools",
     "quick-search-recovery",
+    "archive-query-hydration",
     "orbit-menu-dossier",
     "dream-reader-navigation",
     "transformation-lab-comparison",
@@ -87,6 +88,8 @@ test("recovery scenarios follow the specific controls and use the loopback previ
     ["src/components/account/login-page.tsx", "login-chunk-navigation"],
     ["src/components/search/use-quick-search-catalogue.ts", "quick-search-recovery"],
     ["src/components/search/recover-search-catalogue.ts", "quick-search-recovery"],
+    ["src/components/library/library-page.tsx", "archive-query-hydration"],
+    ["src/components/search/search-page.tsx", "archive-query-hydration"],
     ["src/components/command-deck/command-deck.tsx", "command-deck"],
     ["src/components/discussion/site-discussion.tsx", "discussion-picture-recovery"],
     ["src/lib/discussion/registry.ts", "discussion-picture-recovery"],
@@ -97,7 +100,7 @@ test("recovery scenarios follow the specific controls and use the loopback previ
     const plan = planChecks({ root, files: [file] });
     const check = plan.checks.find((entry) => entry.id === `verify-${id}`);
     assert.ok(check?.localOnly, file);
-    if (id === "login-chunk-navigation" || id === "quick-search-recovery") {
+    if (["login-chunk-navigation", "quick-search-recovery", "archive-query-hydration"].includes(id)) {
       assert.deepEqual(check.browsers, ["chrome", "webkit"]);
     }
     assert.equal(check.baseUrlEnv, "BASE_URL");

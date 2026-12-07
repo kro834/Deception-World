@@ -189,6 +189,7 @@ export function LibraryPage({
   const compositionEndedRef = useRef(-Infinity);
   const timerRef = useRef<number | undefined>(undefined);
   const inputRef = useRef<HTMLInputElement>(null);
+  const adoptedInputRef = useRef(false);
   const resultsRef = useRef<HTMLParagraphElement>(null);
   const bookmarkFocusRef = useRef<{ id: string; candidates: string[] } | undefined>(undefined);
   const bookmarkScrollCommitRef = useRef(false);
@@ -204,6 +205,17 @@ export function LibraryPage({
   const sourceKey = JSON.stringify([query, kind, scope, guide]);
   const sourceRef = useRef(sourceKey);
   const { saved, ready, error } = useLibraryStore();
+
+  useLayoutEffect(() => {
+    if (adoptedInputRef.current) return;
+    adoptedInputRef.current = true;
+    // Hydration preserves the native value initially. Adopt an early edit
+    // before restoring the saved shelf triggers a controlled-input update.
+    const value = inputRef.current?.value;
+    if (value === undefined || value === draftRef.current) return;
+    draftRef.current = value;
+    setDraft(value);
+  }, []);
 
   useLayoutEffect(() => {
     if (!bookmarkScrollCommitRef.current) return;
