@@ -17,7 +17,7 @@ html[data-family="world"]:root
 html[data-family="world"]:root body main.site-shell.film-edition.mirage-edition {
   --astra-gold: #e6c786;
   --astra-gold-rgb: 230 199 134;
-  --astra-rule: rgb(230 199 134 / 38%);
+  --astra-rule: rgb(230 199 134 / 50%);
 }
 html[data-family="world"]:root
   body
