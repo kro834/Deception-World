@@ -38,12 +38,15 @@ test("dashboard head is always served on /; replay head retains its exact cinema
     compilerOptions: { module: ts.ModuleKind.CommonJS, jsx: ts.JsxEmit.ReactJSX },
   }).outputText;
   const exports = {};
+  let dashboardRequests = 0;
   const environment = {
     exports,
     require(name) {
       if (name === "react")
         return { lazy: (factory) => factory, Suspense: ({ children }) => children };
       if (name === "@tanstack/react-router") return { createFileRoute: () => (config) => config };
+      if (name === "@/components/command-deck/command-deck-loader")
+        return { loadDashboard: async () => { dashboardRequests++; } };
       if (name === "@/lib/command-deck-mode") return mode;
       if (name === "@/lib/command-deck-poster") return poster;
       if (name === "@/lib/opening-logo")
@@ -78,7 +81,13 @@ test("dashboard head is always served on /; replay head retains its exact cinema
   assert.equal(preload[0].imageSrcSet, poster.COMMAND_DECK_LEAD_POSTER.srcSet);
   assert.equal(preload[0].imageSizes, poster.commandDeckArtworkSizes(1024, 1536));
   assert.equal(preload[0].href, undefined, "legacy browsers must not also fetch a different candidate");
+  exports.Route.beforeLoad({ search: {} });
+  assert.equal(dashboardRequests, 0, "the server renders the selected view directly");
   environment.document = {};
+  exports.Route.beforeLoad({ search: { opening: true } });
+  assert.equal(dashboardRequests, 0, "the opening does not warm the dashboard");
+  exports.Route.beforeLoad({ search: {} });
+  assert.equal(dashboardRequests, 1, "the dashboard starts loading before the view mounts");
   assert.equal(head({}).links.some((link) => link.rel === "preload"), false, "no speculative preload on in-app return");
   delete environment.document;
   assert.equal(head({ view: "works" }).links.some((link) => link.rel === "preload"), false,
@@ -110,4 +119,43 @@ test("dashboard head is always served on /; replay head retains its exact cinema
   );
   assert.match(source, /<DeferredDisplayFonts\s*\/>/);
   assert.equal(head({ "opening-audit": "" }).links.at(-1).href, opening.at(-1).href);
+});
+
+
+test("dashboard route warmup joins the lazy view and a failed attempt can be retried", async () => {
+  const source = readFileSync(
+    new URL("../src/components/command-deck/command-deck-loader.ts", import.meta.url), "utf8",
+  );
+  const code = ts.transpileModule(source, {
+    compilerOptions: { module: ts.ModuleKind.CommonJS },
+  }).outputText;
+  const exports = {};
+  const attempts = [];
+  runInNewContext(code, {
+    exports,
+    require(name) {
+      assert.equal(name, "@/lib/chunk-retry.js");
+      return {
+        importWithRetry(load) {
+          assert.equal(typeof load, "function");
+          return new Promise((resolve, reject) => attempts.push({ resolve, reject }));
+        },
+      };
+    },
+  });
+  const prefetch = exports.loadDashboard();
+  assert.equal(exports.loadDashboard(), prefetch);
+  assert.equal(attempts.length, 1);
+  const failed = assert.rejects(prefetch, /temporary network failure/);
+  attempts[0].reject(new Error("temporary network failure"));
+  await failed;
+
+  const retry = exports.loadDashboard();
+  assert.equal(exports.loadDashboard(), retry);
+  assert.equal(attempts.length, 2);
+  const view = { CommandDeck: () => null };
+  attempts[1].resolve(view);
+  assert.equal(await retry, view);
+  assert.equal(await exports.loadDashboard(), view);
+  assert.equal(attempts.length, 2);
 });

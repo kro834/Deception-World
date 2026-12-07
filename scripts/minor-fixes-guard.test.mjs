@@ -67,9 +67,10 @@ test("small regressions stay fixed", () => {
   assert.match(login, /if \(event\.persisted\) setPending\(false\)/);
   assert.match(login, /addEventListener\("pageshow", onPageShow\)/);
   assert.match(read("src/routes/__root.tsx"), /name: "robots", content: "noindex"/);
+  assert.match(read("src/routes/index.tsx"), /lazy\(\(\) => loadDashboard\(\)/);
   assert.match(
-    read("src/routes/index.tsx"),
-    /lazy\(\(\) =>\s*importWithRetry\(\(\) => import\("@\/components\/command-deck\/command-deck"\)\)/,
+    read("src/components/command-deck/command-deck-loader.ts"),
+    /const importDashboard = \(\) => import\("\.\/command-deck"\)/,
   );
   assert.match(read("src/components/library/library-hub.tsx"), /toLocaleDateString\("sv-SE"\)/);
   assert.match(
