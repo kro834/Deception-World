@@ -2024,3 +2024,116 @@ html[data-world-effects="economy"] .episode-page .ep-cast-art {
     border: 1px solid LinkText;
   }
 }
+
+.episode-page .ep-prose [id^="ep-scene-"] {
+  scroll-margin-top: calc(88px + env(safe-area-inset-top));
+}
+
+.episode-page .ep-prose [id^="ep-scene-"]:focus-visible {
+  outline: 2px solid #fff0b5;
+  outline-offset: 5px;
+}
+
+.episode-page :is(.ep-scene-index, .ep-scene-references) {
+  min-width: 0;
+  font-size: 0.875rem;
+  line-height: 1.55;
+}
+
+.episode-page .ep-scene-index {
+  border-block: 1px solid rgb(255 255 255 / 22%);
+}
+
+.episode-page .ep-scene-references {
+  margin-block-start: -1em;
+}
+
+.episode-page :is(.ep-scene-index, .ep-scene-references) > summary {
+  display: flex;
+  width: fit-content;
+  max-width: 100%;
+  min-height: 48px;
+  align-items: center;
+  gap: 0.65rem;
+  color: #f2e6c7;
+  cursor: pointer;
+  list-style: none;
+}
+
+.episode-page :is(.ep-scene-index, .ep-scene-references) > summary::-webkit-details-marker {
+  display: none;
+}
+
+.episode-page :is(.ep-scene-index, .ep-scene-references) > summary::before {
+  content: "";
+  flex: 0 0 0.4rem;
+  height: 0.4rem;
+  border-right: 1px solid currentColor;
+  border-bottom: 1px solid currentColor;
+  transform: rotate(-45deg);
+}
+
+.episode-page :is(.ep-scene-index, .ep-scene-references)[open] > summary::before {
+  transform: rotate(45deg);
+}
+
+.episode-page :is(.ep-scene-index ol, .ep-scene-references ul) {
+  display: grid;
+  min-width: 0;
+  gap: 0.28rem;
+  margin: 0 0 0.55rem;
+  padding: 0;
+  list-style: none;
+}
+
+.episode-page :is(.ep-scene-index, .ep-scene-references) a {
+  display: flex;
+  min-width: 0;
+  min-height: 48px;
+  align-items: center;
+  gap: 0.65rem;
+  padding: 0.35rem 0.65rem;
+  border: 1px solid rgb(255 255 255 / 22%);
+  border-radius: 4px;
+  color: #f5f7fc;
+  overflow-wrap: anywhere;
+  text-decoration: none;
+}
+
+.episode-page :is(.ep-scene-index, .ep-scene-references) a:hover {
+  border-color: #f2e6c7;
+  text-decoration: underline;
+  text-underline-offset: 0.22em;
+}
+
+.episode-page .ep-scene-number {
+  flex: none;
+  color: #f2e6c7;
+  font-variant-numeric: tabular-nums;
+}
+
+.episode-page .ep-scene-references ul {
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 12rem), 1fr));
+}
+
+.episode-page .ep-scene-references a {
+  justify-content: space-between;
+}
+
+@media (min-width: 760px) {
+  .episode-page .ep-scene-references {
+    padding-inline-start: 20px;
+  }
+}
+
+@media (forced-colors: active) {
+  .episode-page :is(.ep-scene-index, .ep-scene-references) > summary,
+  .episode-page :is(.ep-scene-index, .ep-scene-references) a,
+  .episode-page .ep-scene-number {
+    color: LinkText;
+  }
+
+  .episode-page .ep-prose [id^="ep-scene-"]:focus-visible {
+    outline-color: Highlight;
+  }
+}

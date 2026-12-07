@@ -1,3 +1,4 @@
+import * as episodeScenePaths from "../src/lib/episode-scene-paths.ts";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { dirname, resolve } from "node:path";
@@ -308,6 +309,7 @@ function openingHarness() {
     document: eventTarget("document"),
     require: (name) => {
       if (name === "./search-categories.ts") return { isSearchCategory };
+      if (name === "./episode-scene-paths.ts") return episodeScenePaths;
       assert.equal(name, "./library-browse-state.ts");
       return { validateLibraryBrowseSearch };
     },
@@ -586,6 +588,7 @@ test("blocked session storage still supports a tab-local capture, return and dis
     exports,
     require: (name) => {
       if (name === "./search-categories.ts") return { isSearchCategory };
+      if (name === "./episode-scene-paths.ts") return episodeScenePaths;
       assert.equal(name, "./library-browse-state.ts");
       return { validateLibraryBrowseSearch };
     },

@@ -8,6 +8,7 @@
  * English aliases each record carries.
  */
 export type SearchSection = { no: string; title: string };
+export type SearchPassage = { hash: string; label: string; text: string };
 
 export type SearchDocument = {
   id: string;
@@ -27,6 +28,8 @@ export type SearchDocument = {
   secondary?: boolean;
   /** Dossier chapters inside `body`; a body hit opens `#character-section-NN`. */
   sections?: readonly SearchSection[];
+  /** Individually addressable passages in the original reading page. */
+  passages?: readonly SearchPassage[];
 };
 
 export type MatchRange = readonly [start: number, end: number];
@@ -41,6 +44,7 @@ export type SearchResult = {
   hash?: string;
   /** "05 · 章題" when the snippet comes from a dossier chapter. */
   section?: string;
+  passage?: boolean;
   titleRanges: MatchRange[];
   snippetRanges: MatchRange[];
   /** The matching name when the result stands for a record found under it. */
@@ -295,6 +299,7 @@ type PreparedDocument = {
   names: PreparedField[];
   description: string;
   body: string;
+  passages?: readonly (SearchPassage & { normalized: string })[];
   sectionStarts: { no: string; title: string; at: number }[];
   dedupeKey: string;
 };
@@ -334,6 +339,10 @@ function prepare(documents: readonly SearchDocument[]): PreparedDocument[] {
         .map(prepareField),
       description: normalizeSearchText(document.description),
       body: normalizeSearchText(body),
+      passages: document.passages?.map((passage) => ({
+        ...passage,
+        normalized: normalizeSearchText(passage.text),
+      })),
       sectionStarts,
       // One result per dossier: the World roster card and the rider record
       // open the same page.
@@ -445,9 +454,28 @@ function describeMatch(
   entry: PreparedDocument,
   terms: readonly Term[],
   tier: MatchTier,
-): Pick<SearchResult, "snippet" | "hash" | "section" | "snippetRanges"> {
+): Pick<SearchResult, "snippet" | "hash" | "section" | "passage" | "snippetRanges"> {
   const { document } = entry;
   const words = terms.map((term) => term.text);
+  if (entry.passages && tier === "text") {
+    // An episode title or stage can qualify a query, but all words that
+    // matched in the text must occur together before we name one scene.
+    const required = terms.filter((term) => scoreTerm(entry, term) < ALIAS_TIER);
+    const passage = entry.passages.find((candidate) =>
+      required.length > 0 && required.every(({ text }) => candidate.normalized.includes(text)),
+    );
+    if (passage) {
+      const { at, length } = firstMatch(passage.text, required.map(({ text }) => text));
+      const snippet = snippetAround(passage.text, at, length);
+      return {
+        snippet,
+        hash: passage.hash,
+        section: passage.label,
+        passage: true,
+        snippetRanges: findMatchRanges(snippet, words),
+      };
+    }
+  }
   // A name or alias hit opens the record itself; only a hit in the text
   // opens the chapter it was found in.
   // With "ゼウス 儀礼化", the title already accounts for ゼウス. Locate
@@ -528,6 +556,9 @@ function lazyResult(
     },
     get section() {
       return describe().section;
+    },
+    get passage() {
+      return describe().passage;
     },
     get snippetRanges() {
       return describe().snippetRanges;

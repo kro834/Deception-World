@@ -728,7 +728,9 @@ const ResultCard = memo(function ResultCard({
           <Highlighted text={result.snippet} ranges={result.snippetRanges} />
         </span>
         <span className="search-result-open">
-          {result.section ? "この章を読む" : result.hash ? "該当箇所を読む" : "資料を読む"}
+          {result.passage
+            ? "この箇所を読む"
+            : result.section ? "この章を読む" : result.hash ? "該当箇所を読む" : "資料を読む"}
           <span aria-hidden="true">↗</span>
         </span>
       </span>

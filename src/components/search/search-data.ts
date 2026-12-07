@@ -28,6 +28,7 @@ import { P16_DESCRIPTIONS, P16_MAIN, P16_SUMMARY } from "../far-from-saga/far-fr
 import { META_UNITAS_PERFORMANCE, META_UNITAS_SAGA } from "../meta-unitas-saga/meta-unitas-data";
 import { TELOBOROS_OWNER_TEXT } from "../teloboros-saga/teloboros-record-text";
 import { LIBRARY_ENTRIES } from "../../lib/library-data";
+import { dreamEpisodeParagraphId, worldEpisodeSceneId } from "../../lib/episode-scene-paths.ts";
 import { SITE_PAGE_ENTRIES } from "../../lib/site-page-registry.ts";
 import {
   SPECIAL_SITE_PATHS,
@@ -635,6 +636,11 @@ export const SEARCH_DOCUMENTS: readonly SearchCatalogueDocument[] = [
     category: "story",
     description: episode.lead,
     body: episode.paragraphs.join("\n"),
+    passages: episode.paragraphs.map((text, index) => ({
+      text,
+      hash: dreamEpisodeParagraphId(episode.no, index),
+      label: `段落 ${index + 1}`,
+    })),
     keywords: ["DREAM CHAPTER", "ドリームチャプター", episode.reading],
     to: "/dream-chapter",
     hash: "dream-case-" + episode.no,
@@ -645,9 +651,14 @@ export const SEARCH_DOCUMENTS: readonly SearchCatalogueDocument[] = [
     category: "story",
     description: episode.synopsis[0],
     body: episode.synopsis.join("\n"),
+    passages: episode.synopsis.map((text, index) => ({
+      text,
+      hash: worldEpisodeSceneId(index),
+      label: `場面 ${index + 1}`,
+    })),
     keywords: ["Deception World", "ディセプションワールド", episode.stage],
-    to: "/world",
-    hash: "wa-episode-" + episode.no,
+    to: `/world/ep/${episode.no}`,
+    hash: "ep-story",
   })),
   {
     id: "final-stage",

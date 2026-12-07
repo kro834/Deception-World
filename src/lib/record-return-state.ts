@@ -1,5 +1,6 @@
 import { isSearchCategory } from "./search-categories.ts";
 import { validateLibraryBrowseSearch } from "./library-browse-state.ts";
+import { isWorldEpisodePath, readEpisodeSceneJourney } from "./episode-scene-paths.ts";
 
 /** A small, tab-local reading journey. Never imports the full search index. */
 export const RECORD_RETURN_KEY = "dw-record-return-v1";
@@ -144,7 +145,7 @@ export function makeRecordReturn(
     now < 0 ||
     !cardPattern.test(source.cardId) ||
     !source.cardId.startsWith(`record-return-${source.pathname.slice(1)}-`) ||
-    !internalPath.test(target.pathname) ||
+    (!internalPath.test(target.pathname) && !isWorldEpisodePath(target.pathname)) ||
     target.pathname === "/search" ||
     target.pathname === "/library"
   )
@@ -236,6 +237,11 @@ export function advanceRecordReturn(
     };
   if (context.phase === "leaving" && matchesRecordReturnSource(context.source, location))
     return { context };
+  // A scene opened from search can visit a dossier or the event map and
+  // resume that same reading entry before returning to its original result.
+  const origin = readEpisodeSceneJourney(location)?.origin;
+  if (context.phase === "reading" && origin?.pathname === context.target.pathname &&
+      origin.hash === context.target.hash) return { context };
   if (matchesRecordReturnSource(context.source, location)) {
     if (context.phase === "source") return { context };
     // A new visit to the same list (a menu link, a typed address) is not a

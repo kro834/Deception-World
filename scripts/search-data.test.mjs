@@ -5,6 +5,7 @@ import { fileURLToPath } from "node:url";
 import { runInNewContext } from "node:vm";
 import test from "node:test";
 import ts from "typescript";
+import { searchDocuments } from "../src/components/search/search-engine.ts";
 import {
   rexonanceEntries,
   rexonanceEntryHeading,
@@ -179,9 +180,28 @@ test("world records and six Dream chapters use the published text without invent
   assert.equal(SEARCH_DOCUMENTS.filter((doc) => doc.id.startsWith("dream-case-")).length, 6);
 });
 
+test("published World and Dream scene hits open their actual reading paragraphs", () => {
+  const search = (query, id) => searchDocuments(SEARCH_DOCUMENTS, query, "story")
+    .find(({ document }) => document.id === id);
+  const worldScene = search("極小主権宇宙", "world-episode-06");
+  assert.equal(worldScene?.document.to, "/world/ep/06");
+  assert.equal(worldScene?.hash, "ep-scene-09");
+  assert.equal(worldScene?.section, "場面 9");
+  assert.match(worldScene?.snippet, /極小主権宇宙/);
+  const dreamScene = search("ロストナイトメア ベルベットルーム", "dream-case-0");
+  assert.equal(dreamScene?.document.to, "/dream-chapter");
+  assert.equal(dreamScene?.hash, "dream-case-0-paragraph-1");
+  assert.equal(dreamScene?.section, "段落 1");
+  assert.match(dreamScene?.snippet, /ベルベットルーム/);
+  for (const { no, synopsis } of world.WORLD_EPISODE_NOTES) {
+    assert.deepEqual(Array.from(byId.get(`world-episode-${no}`).passages, ({ text }) => text), [...synopsis]);
+  }
+});
+
 test("every destination is an existing public route with its actual heading anchor", () => {
   const annex = read("src/components/world/world-annex.tsx");
   const worldPage = read("src/components/world/world-home.tsx") + annex;
+  const episodePage = read("src/components/world/episode-page.tsx");
   const dreamPage = read("src/components/dream-chapter/dream-chapter.tsx");
   const routeComponents = {
     "/world-map": read("src/components/world-map/world-map.tsx"),
@@ -255,7 +275,11 @@ test("every destination is an existing public route with its actual heading anch
   assert.ok(read("src/components/world/world-home.tsx").includes("id={`world-column-${item.no}`}"));
   for (const doc of SEARCH_DOCUMENTS) {
     let source = routeComponents[doc.to];
-    if (doc.to.startsWith("/riders/")) {
+    if (doc.to.startsWith("/world/ep/")) {
+      assert.ok(existsSync(resolve(root, "src/routes/world_.ep.$no.tsx")));
+      assert.ok(world.WORLD_EPISODE_NOTES.some((entry) => doc.to === `/world/ep/${entry.no}`));
+      source = episodePage;
+    } else if (doc.to.startsWith("/riders/")) {
       assert.ok(existsSync(resolve(root, "src/routes/riders/$id.tsx")));
       assert.ok(byId.has(`rider-${doc.to.split("/").at(-1)}`));
       source = read("src/components/world/rider-page.tsx");

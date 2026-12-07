@@ -2,11 +2,13 @@ import { useRef } from "react";
 import { Link, useRouter, useRouterState } from "@tanstack/react-router";
 import { getInquiryGuide, getInquiryStop } from "@/lib/inquiry-guides";
 import { RecordReturnNavigation } from "./record-return-navigation";
+import { SceneReturnNavigation } from "./scene-return-navigation";
 
 export function InquiryNavigation() {
   return (
     <>
       <RecordReturnNavigation />
+      <SceneReturnNavigation />
       <InquiryGuideNavigation />
     </>
   );

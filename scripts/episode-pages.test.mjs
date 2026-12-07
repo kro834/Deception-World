@@ -69,7 +69,9 @@ test("the story comes from WORLD_EPISODE_NOTES, not from text written into the p
   assert.match(page, /あらすじは公開準備中です。/);
   assert.match(page, /情報解禁まで、今しばらくお待ちください。/);
   // Long stories open with their lead and fold the rest behind a disclosure.
-  assert.match(page, /<p className="ep-lead">\{lead\}<\/p>/);
+  assert.match(page, /className=\{scene.number === 1 \? "ep-lead" : undefined\}/);
+  assert.match(page, /<WordPortalText parts=\{portal\[scene.number - 1\]\} from=\{from\} \/>/);
+  assert.match(page, /scenes.slice\(1, STORY_OPENING\).map\(renderScene\)/);
   assert.match(page, /<details className="ep-story-more" open=\{openAtArrival \|\| undefined\}>/);
 });
 

@@ -1,8 +1,21 @@
 import { ImageDiscussion, PageDiscussion } from "@/components/discussion/discussion";
 import { DISCUSSION_EPISODE_TARGET, discussionEpisodeImage } from "@/lib/discussion/contract";
-import { useEffect, useId, useRef, useState, type CSSProperties, type KeyboardEvent } from "react";
-import { useRouter } from "@tanstack/react-router";
+import {
+  Fragment,
+  useEffect,
+  useId,
+  useLayoutEffect,
+  useMemo,
+  useRef,
+  useState,
+  type CSSProperties,
+  type KeyboardEvent,
+} from "react";
+import { useRouter, useRouterState } from "@tanstack/react-router";
 import { episodeReadingHistory } from "@/lib/episode-reading-history";
+import { isWorldEpisodeSceneId } from "@/lib/episode-scene-paths";
+import { episodeScene } from "./episode-scenes";
+import { EpisodeSceneIndex, EpisodeSceneReferences } from "./episode-scene-navigation";
 import { GuardedLink } from "@/components/load-gate";
 import { episodeThumbnail } from "@/lib/thumbnail-images";
 import { dossierImage } from "@/lib/dossier-images";
@@ -227,45 +240,83 @@ function GlimpsePlaceholder({ no }: { no: string }) {
 const STORY_OPENING = 3;
 
 function EpisodeStory({
+  no,
   paragraphs,
   from,
   initiallyOpen,
+  openReferences,
+  sceneIndexOpen,
 }: {
+  no: string;
   paragraphs: readonly string[];
   from: WordPortalFrom;
   initiallyOpen: boolean;
+  openReferences?: readonly string[];
+  sceneIndexOpen?: boolean;
 }) {
   const [openAtArrival] = useState(initiallyOpen);
+  const story = useRef<HTMLDivElement>(null);
+  const location = useRouterState({ select: (state) => state.location });
+  const scenes = useMemo(
+    () => paragraphs.map((text, index) => episodeScene(no, index, text)),
+    [no, paragraphs],
+  );
   const portal = wordPortalRecord(paragraphs);
-  const [, ...body] = paragraphs;
-  const lead = <WordPortalText parts={portal[0]} from={from} />;
-  const opening = body.slice(0, STORY_OPENING - 1);
-  const rest = body.slice(STORY_OPENING - 1);
+  const path = episodePagePath(no);
+  const { hash, state } = location;
+  const hasReadingSnapshot = initiallyOpen || sceneIndexOpen || Boolean(openReferences?.length);
+
+  useLayoutEffect(() => {
+    if (!isWorldEpisodeSceneId(hash)) return;
+    const target = document.getElementById(hash);
+    if (!target || !story.current?.contains(target)) return;
+    const fold = target.closest("details");
+    const wasFolded = fold?.open === false;
+    if (wasFolded) fold.open = true;
+    // Keep the router's native Back offset when the saved layout is already
+    // available. New and previously folded anchors need explicit alignment.
+    if (hasReadingSnapshot && !wasFolded && !state.episodeSceneFocus) return;
+    // The browser may have measured this fragment while its story fold was
+    // closed. Recheck after the current router commit applies its scroll.
+    const frame = requestAnimationFrame(() => {
+      if (window.location.pathname !== path || window.location.hash !== `#${hash}`) return;
+      target.scrollIntoView({ block: "start", behavior: "instant" });
+      if (state.episodeSceneFocus) target.focus({ preventScroll: true });
+    });
+    return () => cancelAnimationFrame(frame);
+  }, [hash, hasReadingSnapshot, path, state.__TSR_key, state.episodeSceneFocus]);
+
+  const renderScene = (scene: (typeof scenes)[number]) => (
+    <Fragment key={scene.id}>
+      <p className={scene.number === 1 ? "ep-lead" : undefined} id={scene.id} tabIndex={-1}>
+        <WordPortalText parts={portal[scene.number - 1]} from={from} />
+      </p>
+      <EpisodeSceneReferences
+        path={path}
+        scene={scene}
+        initiallyOpen={openReferences?.includes(scene.id) ?? false}
+      />
+    </Fragment>
+  );
+
   return (
-    <div className="ep-prose">
-      <p className="ep-lead">{lead}</p>
-      {opening.map((paragraph, index) => (
-        <p key={paragraph}>
-          <WordPortalText parts={portal[1 + index]} from={from} />
-        </p>
-      ))}
-      {rest.length ? (
+    <div className="ep-prose" ref={story}>
+      {renderScene(scenes[0])}
+      {scenes.length > 1 ? (
+        <EpisodeSceneIndex scenes={scenes} initiallyOpen={sceneIndexOpen ?? false} />
+      ) : null}
+      {scenes.slice(1, STORY_OPENING).map(renderScene)}
+      {scenes.length > STORY_OPENING ? (
         <details className="ep-story-more" open={openAtArrival || undefined}>
           <summary>
             <span className="ep-story-more-open">続きを読む</span>
             <span className="ep-story-more-close">閉じる</span>
             <span className="ep-story-more-count" aria-hidden="true">
-              +{rest.length}
+              +{scenes.length - STORY_OPENING}
             </span>
             <UiVectorIcon kind="plus" size={14} />
           </summary>
-          <div className="ep-prose">
-            {rest.map((paragraph, index) => (
-              <p key={paragraph}>
-                <WordPortalText parts={portal[STORY_OPENING + index]} from={from} />
-              </p>
-            ))}
-          </div>
+          <div className="ep-prose">{scenes.slice(STORY_OPENING).map(renderScene)}</div>
         </details>
       ) : null}
     </div>
@@ -365,10 +416,15 @@ export function EpisodePage({ no }: { no: string }) {
       const tabs = root.querySelectorAll(`#${id} [role="tab"]`);
       return Math.max(0, [...tabs].findIndex((tab) => tab.getAttribute("aria-selected") === "true"));
     };
+    const openReferences = [...root.querySelectorAll<HTMLElement>("[data-episode-scene-references][open]")]
+      .map((reference) => reference.dataset.episodeSceneReferences!);
+    const sceneIndexOpen = root.querySelector<HTMLDetailsElement>(".ep-scene-index")?.open === true;
     episodeReadingHistory.save(no, fromLocation.state.__TSR_key, {
       storyOpen: root.querySelector<HTMLDetailsElement>(".ep-story-more")?.open === true,
       galleryIndex: currentStill("ep-gallery"),
       previewIndex: currentStill("ep-next"),
+      ...(openReferences.length ? { openReferences } : {}),
+      ...(sceneIndexOpen ? { sceneIndexOpen } : {}),
     });
   }), [no, router]);
   const page = episodePage(no);
@@ -517,7 +573,10 @@ export function EpisodePage({ no }: { no: string }) {
             </aside>
             <EpisodeStory
               key={page.no}
+              no={page.no}
               paragraphs={page.synopsis}
+              openReferences={saved?.openReferences}
+              sceneIndexOpen={saved?.sceneIndexOpen}
               initiallyOpen={saved?.storyOpen ?? false}
               from={wordPortalEpisodeFrom(page.no)}
             />
