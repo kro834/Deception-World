@@ -136,8 +136,10 @@ function useSitePictures(pathname: string) {
         "src", "srcset", "alt", "hidden", "aria-hidden", "inert", "data-failed", POSTER_DOCK_READY,
       ],
     });
+    window.addEventListener("online", schedule);
     schedule();
     return () => {
+      window.removeEventListener("online", schedule);
       live = false;
       observer.disconnect();
       window.cancelAnimationFrame(frame);
@@ -300,7 +302,16 @@ function SiteDiscussion({ pathname }: { pathname: string }) {
         setActive(null);
         return;
       }
-      const picture = pictures.find((item) => item.anchor === anchor);
+      const picture = pictures.find(
+        (item) => item.anchor === anchor && item.image.isConnected && !item.image.closest(NO_MARK),
+      );
+      // A manager dossier renders its commentable artwork in the page. Wait
+      // for its scan instead of opening an unrelated globally registered image.
+      if (!picture && document.querySelector("main.manager-page")) {
+        restoredHash.current = "";
+        setActive(null);
+        return;
+      }
       const id = anchor.slice(IMAGE_ANCHOR.length).replace(/~\d+$/, "");
       const imageTarget = `image:${id}` as const;
       if (!picture && !(await isRegisteredDiscussionTarget(imageTarget).catch(() => false))) return;
@@ -374,6 +385,9 @@ function SiteDiscussion({ pathname }: { pathname: string }) {
           key={active.anchor}
           {...active}
           onClose={(restoreFocus = true) => {
+            // Closing replaces the URL without a hashchange. The same return
+            // link must be usable again after that replacement.
+            restoredHash.current = "";
             setActive(null);
             if (!restoreFocus) return;
             window.requestAnimationFrame(() => {

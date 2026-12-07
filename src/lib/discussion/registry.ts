@@ -1,3 +1,4 @@
+import { importWithRetry } from "../chunk-retry.js";
 import { GALLERY_WORK_IDS, validGalleryPostId } from "../gallery-route-search.ts";
 import { discussionEpisodeImage, type DiscussionTarget } from "./contract.ts";
 
@@ -88,7 +89,11 @@ export function discussionCommunityPostId(target: unknown): string | null {
 }
 
 async function loadImages() {
-  const { default: paths } = await import("./image-assets.generated.ts");
+  const load = () => import("./image-assets.generated.ts");
+  const { default: paths } =
+    typeof window === "undefined"
+      ? await load()
+      : await importWithRetry(load, { attempts: 2, base: import.meta.url });
   return {
     byPath: new Map(Object.entries(paths)),
     targets: new Set<string>(Object.values(paths)),

@@ -32,6 +32,8 @@ test("the shared discussion scan waits for the poster slot's local hydration com
 
   let scan;
   let notify;
+  let unmount;
+  const events = new EventTarget();
   let pictures = [];
   const dock = {
     hasAttribute: (name) => attributes.has(name),
@@ -52,6 +54,8 @@ test("the shared discussion scan waits for the poster slot's local hydration com
     window: {
       requestAnimationFrame: (run) => { scan = run; return 1; },
       cancelAnimationFrame() {},
+      addEventListener: events.addEventListener.bind(events),
+      removeEventListener: events.removeEventListener.bind(events),
     },
     MutationObserver: class {
       constructor(callback) { notify = callback; }
@@ -67,7 +71,7 @@ test("the shared discussion scan waits for the poster slot's local hydration com
     IMAGE_ANCHOR: "discussion-picture-",
     NO_MARK: "ignore",
     useState: (initial) => [initial, (update) => { pictures = update(pictures); }],
-    useEffect: (callback) => callback(),
+    useEffect: (callback) => { unmount = callback(); },
   };
   runInNewContext(scanCode, context);
   context.scanPictures("/world");
@@ -94,4 +98,13 @@ test("the shared discussion scan waits for the poster slot's local hydration com
   notifyRegistration();
   await runScan();
   assert.equal(pictures.length, 0, "an unmounted slot stops accepting portal children");
+
+  scan = undefined;
+  events.dispatchEvent(new Event("online"));
+  assert.equal(typeof scan, "function", "reconnection schedules an image scan");
+  await runScan();
+  unmount();
+  scan = undefined;
+  events.dispatchEvent(new Event("online"));
+  assert.equal(scan, undefined, "the departed page no longer schedules image scans");
 });
