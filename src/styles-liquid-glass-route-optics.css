@@ -1,0 +1,333 @@
+/* Route-specific optical finishes, loaded with the existing optional glass sheets. */
+
+/* World wears a smoked glass tray around the work selection and a thinner
+   lens around the artwork controls. The rail already belongs to the shared
+   Liquid Glass renderer: keep its measured SVG rim, pointer/touch lighting
+   and blur-only browser fallback. Do not stack a second filter on its children. */
+html[data-button-style="liquid"]:not([data-world-effects="economy"])
+  .command-deck[data-scene="world"] {
+  --deck-liquid-tray:
+    radial-gradient(58% 80% at 12% 0%, rgb(164 208 224 / 0.1), transparent),
+    linear-gradient(168deg, rgb(14 23 34 / 0.54), rgb(5 10 18 / 0.84));
+  --deck-liquid-tray-shadow:
+    inset 0 1px 0 rgb(220 246 255 / 0.29), inset 0 -1px 0 rgb(225 192 134 / 0.22),
+    inset 0 0 0 1px rgb(226 236 248 / 0.14), 0 18px 36px -17px rgb(0 0 0 / 0.82);
+  --deck-liquid-arrow-ink: #fff1d5;
+  --deck-liquid-arrow-scale: 0.88;
+  --deck-liquid-arrow-transition: scale 220ms cubic-bezier(0.22, 1, 0.36, 1), color 160ms ease-out;
+  --deck-liquid-arrow-press-duration: 85ms;
+
+  & .command-deck-art-controls {
+    --lg-blur: 6px;
+    --lg-sat: 1.32;
+    --lg-edge-glow: 0.12;
+  }
+
+  & .command-deck-art-controls > button:enabled:is(:active, :focus-visible) > svg {
+    color: var(--deck-liquid-arrow-ink, currentColor);
+  }
+}
+
+/* Test for an opted-in preference, not the inverse of an unknown feature:
+   older WebKit has neither value for prefers-reduced-transparency. */
+@media (prefers-reduced-transparency: reduce), (prefers-contrast: more), (forced-colors: active) {
+  html[data-button-style="liquid"]:not([data-world-effects="economy"])
+    .command-deck[data-scene="world"] {
+    --deck-liquid-tray: initial;
+    --deck-liquid-tray-shadow: initial;
+    --deck-liquid-arrow-ink: initial;
+    --deck-liquid-arrow-scale: initial;
+    --deck-liquid-arrow-transition: initial;
+    --deck-liquid-arrow-press-duration: initial;
+
+    & .command-deck-art-controls {
+      --lg-blur: inherit;
+      --lg-sat: inherit;
+      --lg-edge-glow: inherit;
+    }
+  }
+}
+
+/* Compress only the glyph: the two stepper targets never become smaller.
+   If the material is unavailable, preserve the existing 0.94 press state. */
+@media (prefers-reduced-motion: no-preference) {
+  html[data-button-style="liquid"]:not([data-world-effects="economy"])
+    .command-deck[data-scene="world"] {
+    & .command-deck-art-controls > button:enabled > svg {
+      transition: var(--deck-liquid-arrow-transition, none);
+    }
+
+    & .command-deck-art-controls > button:enabled:active > svg {
+      scale: var(--deck-liquid-arrow-scale, 0.94);
+      transition-duration: var(--deck-liquid-arrow-press-duration, 0s);
+    }
+  }
+}
+
+/* The six chapter photographs are the lenses. Filter only their source
+   pixels, not a backdrop: WebKit can use an SVG source filter without
+   supporting SVG backdrop-filter. Reuse the round lens and its quieter
+   (45% strength) optical map. No new art, frame, canvas or input layer.
+   The number and caption stay sharp, outside each picture. */
+@media (forced-colors: none) {
+  html[data-family="world"][data-button-style="liquid"]:not([data-world-effects="economy"]) {
+    --world-chapter-lens: url(#dw-liquid-lens-round-m);
+    --world-chapter-lens-hover: var(--world-chapter-lens) brightness(1.08) saturate(1.06);
+    --world-chapter-clip: circle(50%);
+    --world-lock-tint: 238 207 150;
+    --world-shuffle-tint: 147 223 248;
+
+    & .ws-map > li[data-art] > a > img {
+      filter: var(--world-chapter-lens);
+      /* Clip the *output* of displacement too: no pixels on the caption. */
+      clip-path: var(--world-chapter-clip);
+    }
+
+    @media (hover: hover) {
+      & .ws-map > li[data-art] > a:hover > img {
+        filter: var(--world-chapter-lens-hover);
+      }
+    }
+
+    /* An ice key to shuffle, warm reflected light only when locked. The
+       shared button material still owns the moving highlight, readable
+       fill and press handling; no extra listener or filter pass. */
+    & #top .world-stage-control-cluster > .poster-shuffle {
+      --lg-tint: var(--world-shuffle-tint);
+    }
+
+    & #top .world-stage-control-cluster > .poster-lock[aria-pressed="true"] {
+      --lg-tint: var(--world-lock-tint);
+    }
+
+    /* Opt out explicitly so engines without a transparency preference
+       still draw the ordinary glass. Both overrides are the legacy values. */
+    @media (prefers-reduced-transparency: reduce), (prefers-contrast: more) {
+      --world-chapter-lens: none;
+      --world-chapter-lens-hover: brightness(1.08) saturate(1.06);
+      --world-chapter-clip: none;
+      --world-lock-tint: 122 232 255;
+      --world-shuffle-tint: 122 232 255;
+    }
+  }
+}
+
+/* The dossier form index is a small glass control, not a new reading surface.
+   Keep each rider's text, accent, geometry and selection logic. Touch devices
+   use the existing painted material: backdrop sampling remains fine-pointer
+   only, to preserve the site's rendering budget. */
+html[data-family="dossier"][data-button-style="liquid"]:not([data-world-effects="economy"]):not(
+    #r
+  ):not(#r):not(#r):not(#r):not(#r):not(#r):not(#r):not(#r)
+  body
+  main.manager-page
+  .dossier-form-pills
+  > a:not(:is([aria-current], .is-active)):not(:focus-visible) {
+  box-shadow:
+    inset 0 1px 0 rgb(255 255 255 / 28%),
+    inset 0 -1px 0 rgb(148 221 255 / 18%),
+    inset 1px 0 3px -2px rgb(255 232 184 / 42%),
+    inset -1px 0 3px -2px rgb(122 232 255 / 42%),
+    0 10px 24px rgb(0 0 0 / 48%);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  html[data-family="dossier"][data-button-style="liquid"]:not([data-world-effects="economy"]):not(
+      [data-lg-touch]
+    ):not(#r):not(#r):not(#r):not(#r):not(#r):not(#r):not(#r):not(#r)
+    body
+    main.manager-page
+    .dossier-form-pills
+    > a:not(:is([aria-current], .is-active)) {
+    background:
+      linear-gradient(155deg, rgb(255 255 255 / 9%), transparent 48%),
+      linear-gradient(160deg, rgb(14 27 45 / 84%), rgb(4 9 18 / 93%));
+    -webkit-backdrop-filter: blur(8px) saturate(1.25);
+    backdrop-filter: blur(8px) saturate(1.25);
+  }
+
+  html[data-family="dossier"][data-button-style="liquid"][data-liquid-lens]:not(
+      [data-world-effects="economy"]
+    ):not([data-lg-touch]):not(#r):not(#r):not(#r):not(#r):not(#r):not(#r):not(#r):not(#r)
+    body
+    main.manager-page
+    .dossier-form-pills
+    > a:not(:is([aria-current], .is-active)) {
+    -webkit-backdrop-filter: url(#dw-liquid-lens-capsule) blur(8px) saturate(1.25);
+    backdrop-filter: url(#dw-liquid-lens-capsule) blur(8px) saturate(1.25);
+  }
+}
+
+/* Explicit fallback is needed because some WebKit versions do not expose
+   prefers-reduced-transparency and match neither value of the feature. */
+@media (prefers-reduced-transparency: reduce), (prefers-contrast: more) {
+  html[data-family="dossier"][data-button-style="liquid"]:not([data-world-effects="economy"]):not(
+      #r
+    ):not(#r):not(#r):not(#r):not(#r):not(#r):not(#r):not(#r):not(#r):not(#r)
+    body
+    main.manager-page
+    .dossier-form-pills
+    > a:not(:is([aria-current], .is-active)) {
+    background: #080c14;
+    border-color: rgb(248 218 152 / 86%);
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+  }
+  html[data-family="dossier"][data-button-style="liquid"]:not([data-world-effects="economy"]):not(
+      #r
+    ):not(#r):not(#r):not(#r):not(#r):not(#r):not(#r):not(#r):not(#r):not(#r)
+    body
+    main.manager-page
+    .dossier-form-pills
+    > a:not(:is([aria-current], .is-active)):not(:focus-visible) {
+    box-shadow: none;
+  }
+}
+@media (forced-colors: active) {
+  html[data-family="dossier"][data-button-style="liquid"]:not([data-world-effects="economy"]):not(
+      #r
+    ):not(#r):not(#r):not(#r):not(#r):not(#r):not(#r):not(#r):not(#r):not(#r)
+    body
+    main.manager-page
+    .dossier-form-pills
+    > a:not(:is([aria-current], .is-active)) {
+    background: ButtonFace;
+    color: ButtonText;
+    border-color: ButtonText;
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+  }
+  html[data-family="dossier"][data-button-style="liquid"]:not([data-world-effects="economy"]):not(
+      #r
+    ):not(#r):not(#r):not(#r):not(#r):not(#r):not(#r):not(#r):not(#r):not(#r)
+    body
+    main.manager-page
+    .dossier-form-pills
+    > a:not(:is([aria-current], .is-active)):not(:focus-visible) {
+    box-shadow: none;
+  }
+}
+
+/* Liquid Glass for the record tools. The reading panels remain opaque.
+   The two search fields borrow the shared bar lens on supported fine
+   pointers. Touch and blur-only browsers retain the same ink and rim. */
+@media (forced-colors: none) and (prefers-contrast: no-preference) {
+  html[data-family="library"][data-button-style="liquid"]:not([data-world-effects="economy"])
+    body
+    :is(.library-page .library-search, .search-page .search-input-row):not(#ring-x#ring-x) {
+    --record-glass-sheen: 0.13;
+    --record-glass-field: 7 16 27;
+    --record-glass-opacity: 0.93;
+    --record-field-edge: rgb(178 217 238 / 0.42);
+    --record-field-paint:
+      radial-gradient(
+        90% 180% at 16% -48%,
+        rgb(204 234 255 / var(--record-glass-sheen)),
+        transparent 67%
+      ),
+      linear-gradient(176deg, rgb(15 29 43 / 74%), rgb(10 20 32 / 24%)),
+      rgb(var(--record-glass-field) / var(--record-glass-opacity));
+    --record-field-shadow:
+      inset 0 1px 0 rgb(228 245 255 / 0.25), inset 0 -1px 0 rgb(130 204 231 / 0.22),
+      inset 0 0 12px -5px rgb(118 188 218 / 0.27), 0 12px 25px -17px rgb(0 0 0 / 0.85);
+  }
+
+  html[data-family="library"][data-button-style="liquid"]:not([data-world-effects="economy"])
+    body
+    :is(.library-page .library-search, .search-page .search-input-row):not(
+      #ring-x#ring-x
+    ):focus-within {
+    --record-glass-sheen: 0.27;
+    /* The existing rule still owns the gold keyboard outline. */
+    --record-field-shadow:
+      inset 0 1px 0 rgb(255 244 211 / 0.43), inset 0 -1px 0 rgb(130 204 231 / 0.32),
+      0 0 0 4px rgb(122 232 255 / 0.17);
+  }
+
+  html[data-family="library"][data-button-style="liquid"]:not([data-world-effects="economy"])
+    body
+    :is(.library-scope-row, .library-filter-row)[data-lg-seg]:not(#lg-glass#lg-glass#lg-glass) {
+    /* The existing segmented pill carries the selection; no second layer. */
+    --lg-seg-tint: 226 200 153;
+  }
+
+  html[data-family="library"][data-button-style="liquid"]:not([data-world-effects="economy"])
+    body
+    .search-ring
+    button {
+    --record-category-edge: rgb(157 210 238 / 0.34);
+    --record-category-paint:
+      radial-gradient(112% 104% at 24% 0%, rgb(179 223 247 / 0.19), transparent 63%),
+      linear-gradient(154deg, #17283b, #0a1522 76%);
+    --record-category-shadow:
+      inset 0 1px 0 rgb(247 251 255 / 0.32), inset 0 -1px 0 var(--record-category-edge),
+      0 9px 20px -13px rgb(0 0 0 / 0.8);
+  }
+
+  html[data-family="library"][data-button-style="liquid"]:not([data-world-effects="economy"])
+    body
+    .search-ring
+    button[aria-pressed="true"] {
+    --record-category-edge: rgb(244 220 169 / 0.72);
+    --record-category-paint:
+      radial-gradient(112% 104% at 24% 0%, rgb(255 227 173 / 0.25), transparent 66%),
+      linear-gradient(154deg, #2a3036, #0d1b29 82%);
+    --record-category-shadow:
+      inset 0 1px 0 rgb(255 249 231 / 0.48), inset 0 0 0 1px var(--record-category-edge),
+      0 10px 22px -14px rgb(240 207 134 / 0.53);
+  }
+
+  @media (hover: hover) and (pointer: fine) {
+    html[data-family="library"][data-button-style="liquid"]:not([data-world-effects="economy"]):not(
+        [data-lg-touch]
+      )
+      body
+      :is(.library-page .library-search, .search-page .search-input-row):not(#ring-x#ring-x) {
+      --record-glass-opacity: 0.79;
+      --record-field-optics: blur(6px) saturate(1.23);
+      -webkit-backdrop-filter: var(--record-field-option, var(--record-field-optics, none));
+      backdrop-filter: var(--record-field-option, var(--record-field-optics, none));
+    }
+
+    html[data-family="library"][data-button-style="liquid"][data-liquid-lens]:not(
+        [data-world-effects="economy"]
+      ):not([data-lg-touch])
+      body
+      :is(.library-page .library-search, .search-page .search-input-row):not(#ring-x#ring-x) {
+      --record-field-optics: url(#dw-liquid-lens-bar) blur(6px) saturate(1.23);
+    }
+  }
+
+  /* An explicit opt-out also lets older browser engines use the ordinary
+     glass; a no-preference query alone would exclude those engines. */
+  @media (prefers-reduced-transparency: reduce) {
+    html[data-family="library"][data-button-style="liquid"]:not([data-world-effects="economy"])
+      body
+      :is(.library-page .library-search, .search-page .search-input-row):not(#ring-x#ring-x),
+    html[data-family="library"][data-button-style="liquid"]:not([data-world-effects="economy"])
+      body
+      :is(.library-page .library-search, .search-page .search-input-row):not(
+        #ring-x#ring-x
+      ):focus-within {
+      --record-glass-sheen: initial;
+      --record-field-edge: initial;
+      --record-field-paint: initial;
+      --record-field-shadow: initial;
+      --record-field-option: none;
+    }
+
+    html[data-family="library"][data-button-style="liquid"]:not([data-world-effects="economy"])
+      body
+      .search-ring
+      button[aria-pressed] {
+      --record-category-paint: initial;
+      --record-category-shadow: initial;
+    }
+
+    html[data-family="library"][data-button-style="liquid"]:not([data-world-effects="economy"])
+      body
+      :is(.library-scope-row, .library-filter-row)[data-lg-seg]:not(#lg-glass#lg-glass#lg-glass) {
+      --lg-seg-tint: 122 232 255;
+    }
+  }
+}
