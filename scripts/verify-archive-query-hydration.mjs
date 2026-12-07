@@ -13,7 +13,10 @@ const hasReactProps = (field) =>
   field.evaluate((input) => Object.keys(input).some((key) => key.startsWith("__reactProps$")));
 const waitForHydration = (page, selector) =>
   page.waitForFunction(
-    (target) => Object.keys(document.querySelector(target) ?? {}).some((key) => key.startsWith("__reactProps$")),
+    (target) =>
+      Object.keys(document.querySelector(target) ?? {}).some((key) =>
+        key.startsWith("__reactProps$"),
+      ),
     selector,
   );
 const waitForQuery = (page, value) =>
@@ -63,7 +66,9 @@ async function withSsrInput(browser, pathname, selector, initialQuery, check) {
 
 for (const engine of engines) {
   assert.ok(["webkit", "chromium"].includes(engine));
-  const browser = await (engine === "webkit" ? webkit.launch() : chromium.launch({ channel: "chrome" }));
+  const browser = await (engine === "webkit"
+    ? webkit.launch()
+    : chromium.launch({ channel: "chrome" }));
   try {
     for (const [pathname, selector] of paths) {
       await withSsrInput(browser, pathname, selector, null, async (page, field, hydrate) => {
@@ -78,20 +83,30 @@ for (const engine of engines) {
       await withSsrInput(browser, pathname, selector, "ゼウス", async (page, field, hydrate) => {
         await field.fill("");
         await hydrate();
-        assert.equal(await field.inputValue(), "", "the original URL query overrode a native clear");
+        assert.equal(
+          await field.inputValue(),
+          "",
+          "the original URL query overrode a native clear",
+        );
         await waitForQuery(page, null);
       });
 
       await withSsrInput(browser, pathname, selector, "ゼウス", async (page, field, hydrate) => {
         await field.fill("シエル");
         await field.press("Enter");
-        await page.waitForURL((destination) => destination.searchParams.get("q") === "シエル", {
-          waitUntil: "commit",
-        });
+        await page.waitForURL(
+          (destination) =>
+            destination.pathname === pathname && destination.searchParams.get("q") === "シエル",
+          { waitUntil: "commit" },
+        );
         assert.equal(await field.evaluate((input) => input.defaultValue), "シエル");
         assert.equal(await hasReactProps(field), false);
         await hydrate();
-        assert.equal(await field.inputValue(), "シエル", "the native form submission did not survive");
+        assert.equal(
+          await field.inputValue(),
+          "シエル",
+          "the native form submission did not survive",
+        );
         const other = pathname === "/library" ? "/search" : "/library";
         await page.goto(url(other));
         await page.goBack();

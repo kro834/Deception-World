@@ -3103,3 +3103,21 @@ html[data-family="library"] .world.search-page[data-search-page] .search-ring bu
     box-shadow: none !important;
   }
 }
+
+/* Keep the title readable beside the library link on the narrowest phones. */
+@media (max-width: 360px) {
+  html[data-family="library"] body .world.search-page.search-observatory[data-search-page][data-search-mode="find"] .search-intro > div {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 172px);
+    gap: 10px;
+  }
+
+  html[data-family="library"] body .world.search-page.search-observatory[data-search-page][data-search-mode="find"] .search-library-door {
+    min-width: 0;
+    gap: 6px;
+    padding-inline: 10px;
+  }
+
+  html[data-family="library"] body .world.search-page.search-observatory[data-search-page][data-search-mode="find"] .search-library-door > span:first-child {
+    min-width: 0;
+  }
+}
