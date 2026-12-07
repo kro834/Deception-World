@@ -18,22 +18,24 @@
 //   on the track's free ::after and springs it to the new link; a move
 //   marks data-lens-moving for LENS_SWELL_MS so it swells while it travels.
 //   Measured when aria-current changes, a track appears or a track resizes.
-// - Origin: the quick search and the announcement panel grow out of the
-//   control that opened them. The last pointerdown's point is kept, and when
+// - Origin: the quick search panel grows out of the control that opened
+//   it. The last pointerdown's point is kept, and when
 //   one of those dialogs opens its --glass-ox / --glass-oy say where that
 //   point sits on the panel. Opened from the keyboard, it grows from the top.
 // - Refraction: Chromium draws an SVG filter in backdrop-filter; WebKit and
 //   Gecko do not (CSS.supports can't tell them apart), so the lens's
-//   displacement filter is turned on (html[data-glass-refract]) on Blink only,
-//   by feature (window.chrome + CSS.supports), never as a requirement.
+//   displacement filter is turned on (html[data-glass-refract]) only where
+//   navigator.userAgentData exists (Chromium's own API, as the optional
+//   glass's lens test in src/lib/button-style.js) and CSS.supports agrees;
+//   never as a requirement. The CSS lens stays without it.
 
 const GLASS =
   ".topbar a[href], .topbar button, nav#saga-reading-chapters a, .saga-chapter-toggle, " +
   ".dossier-reader-links a, #site-side-panel a[href], #site-side-panel button, " +
-  "dialog.quick-search button, dialog.quick-search a[href], #site-announcement-dialog button";
+  "dialog.quick-search button, dialog.quick-search a[href]";
 const SKIP = ".zeus-button, [data-fx-skip], .liquid-swipe-tabs, [data-glass-skip]";
 const TRACKS = "nav#saga-reading-chapters, .dossier-reader-links";
-const GROWS = "dialog.quick-search, #site-announcement-dialog";
+const GROWS = "dialog.quick-search";
 const LENS_SWELL_MS = 300;
 const FILTER_ID = "dw-glass-lens";
 
@@ -207,7 +209,7 @@ export function watchGlassChrome(doc = document) {
   /** @param {HTMLElement} dialog */
   const origin = (dialog) => {
     const panel = /** @type {HTMLElement | null} */ (
-      dialog.querySelector(".quick-search-panel, .site-announcement-hub")
+      dialog.querySelector(".quick-search-panel")
     );
     if (!panel) return;
     const fresh = downAt && view.performance.now() - downAt < 1500;
@@ -216,10 +218,16 @@ export function watchGlassChrome(doc = document) {
       panel.style.removeProperty("--glass-oy");
       return;
     }
-    const r = panel.getBoundingClientRect();
+    // The panel's untransformed box: the dialog (never transformed) plus
+    // the panel's layout offset, since the panel may already be scaling.
+    const d = dialog.getBoundingClientRect();
+    const left = d.left + dialog.clientLeft + (panel.offsetParent === dialog ? panel.offsetLeft : 0);
+    const top = d.top + dialog.clientTop + (panel.offsetParent === dialog ? panel.offsetTop : 0);
+    const w = panel.offsetWidth;
+    const h = panel.offsetHeight;
     const clamp = (v, lo, hi) => Math.min(hi, Math.max(lo, v));
-    panel.style.setProperty("--glass-ox", `${clamp(downX - r.left, -r.width, r.width * 2)}px`);
-    panel.style.setProperty("--glass-oy", `${clamp(downY - r.top, -r.height, r.height * 2)}px`);
+    panel.style.setProperty("--glass-ox", `${clamp(downX - left, -w, w * 2)}px`);
+    panel.style.setProperty("--glass-oy", `${clamp(downY - top, -h, h * 2)}px`);
   };
 
   const observer = new view.MutationObserver((records) => {
@@ -242,11 +250,11 @@ export function watchGlassChrome(doc = document) {
     (record.removedNodes.length === 0 || (record.removedNodes.length === 1 && record.removedNodes[0] === spec));
 
   /* ---- refraction ---- */
+  const brands = /** @type {{ userAgentData?: { brands?: unknown } }} */ (view.navigator).userAgentData?.brands;
   const blink =
-    "chrome" in view &&
+    Array.isArray(brands) &&
     typeof view.CSS?.supports === "function" &&
-    view.CSS.supports("backdrop-filter", `url(#${FILTER_ID})`) &&
-    !/\b(Firefox|Version\/[\d.]+ (Mobile\/\S+ )?Safari)\b/.test(view.navigator.userAgent);
+    view.CSS.supports("backdrop-filter", `url(#${FILTER_ID}) blur(1px)`);
   /** @type {Element | null} */
   let defs = null;
   if (blink && !doc.getElementById(FILTER_ID)) {

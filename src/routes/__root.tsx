@@ -544,7 +544,7 @@ export const Route = createRootRoute({
             // 2026-11-26: one header grammar over every page's bar (the DW
             // ring mark, one trigger, one height), after the spectrum's paint.
             { rel: "stylesheet", href: chromeUnifyCss },
-            // 2026-12-07: the chrome's glass (header track, travelling lens,
+            // 2026-12-07: the chrome's glass (travelling lens, moving
             // specular, press swell, glass panels), after the header grammar.
             { rel: "stylesheet", href: glassChromeCss },
           ]),
