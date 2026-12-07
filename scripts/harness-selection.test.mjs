@@ -328,6 +328,7 @@ test("command-deck, ring, portal, cast-side, sovereign, account, discussion and 
     ["src/styles-sovereign-file.css", "zeus"],
     ["src/routes/download.tsx", "navigation"],
     ["src/routes/login.tsx", "navigation"],
+    ["src/lib/load-while-document-active.ts", "navigation"],
     ["src/styles-account-login.css", "navigation"],
     ["src/routes/staff-registration.tsx", "navigation"],
     ["src/styles-discussion.css", "discussion"],
