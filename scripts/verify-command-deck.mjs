@@ -57,6 +57,68 @@ async function checkWorkLinks(page, name) {
   return panel;
 }
 
+// Playwright's tap scrolls elements into view. Check the real initial
+// viewport and hit targets before any such action can mask an overflow.
+async function checkFirstScreen(page, label) {
+  await page.locator('.command-deck-artwork-stage[data-moving="false"]').waitFor();
+  const geometry = await page.evaluate(() => {
+    const work = document.querySelector(".command-deck-works");
+    const header = document.querySelector(".command-deck-header");
+    const aperture = work.querySelector(".artwork-stage__aperture");
+    const inViewport = ({ top, bottom, left, right }) =>
+      top >= -1 && bottom <= innerHeight + 1 && left >= -1 && right <= innerWidth + 1;
+    const targets = [...work.querySelectorAll(
+      "[role=tab], .command-deck-enter, .command-deck-featured-jump a, " +
+      ".command-deck-chapter-links a, .command-deck-art-controls button",
+    )];
+    return {
+      width: innerWidth,
+      scrollWidth: document.documentElement.scrollWidth,
+      bodyOverflow: getComputedStyle(document.body).overflowY,
+      canvasIntercepts: [...document.querySelectorAll(".command-deck canvas")].some(
+        (canvas) => getComputedStyle(canvas).pointerEvents !== "none",
+      ),
+      scrollY,
+      workHeight: work.getBoundingClientRect().height,
+      workBottom: work.getBoundingClientRect().bottom,
+      headerHeight: header.getBoundingClientRect().height,
+      artworkInViewport: inViewport(aperture.getBoundingClientRect()),
+      countInViewport: inViewport(work.querySelector(".command-deck-art-count").getBoundingClientRect()),
+      missedTargets: targets.flatMap((target) => {
+        const box = target.getBoundingClientRect();
+        const hit = document.elementFromPoint(box.x + box.width / 2, box.y + box.height / 2);
+        if (box.width >= 44 && box.height >= 44 && inViewport(box) && target.contains(hit)) {
+          return [];
+        }
+        return [{
+          name: target.getAttribute("aria-label") || target.textContent.trim(),
+          width: box.width,
+          height: box.height,
+          top: box.top,
+          bottom: box.bottom,
+          receivesPointer: target.contains(hit),
+        }];
+      }),
+    };
+  });
+  assert.equal(geometry.scrollY, 0, `${label}: the document starts at the top`);
+  assert.ok(geometry.scrollWidth <= geometry.width + 1, `${label}: horizontal overflow`);
+  assert.equal(geometry.bodyOverflow, "auto");
+  assert.equal(geometry.canvasIntercepts, false);
+  assert.ok(geometry.artworkInViewport, `${label}: complete artwork is visible`);
+  assert.ok(geometry.countInViewport, `${label}: poster count is visible`);
+  assert.deepEqual(geometry.missedTargets, [], `${label}: each control is on screen, receives a pointer and is at least 44×44`);
+  assert.ok(
+    geometry.workHeight + geometry.headerHeight <= page.viewportSize().height,
+    `${label}: works fit the viewport`,
+  );
+  assert.ok(
+    geometry.workBottom <= page.viewportSize().height + 1,
+    `${label}: works fit including the gap below the header (bottom ${geometry.workBottom})`,
+  );
+  return geometry;
+}
+
 async function checkWork(page, name, cycleArt) {
   const panel = await checkWorkLinks(page, name);
   const choices = panel.getByRole("group", { name: "ポスターを選ぶ" }).getByRole("button");
@@ -238,6 +300,7 @@ for (const engine of engines) {
       [768, 1024],
       [1024, 768],
       [1366, 1024],
+      [1440, 900],
       [1440, 1000],
     ]) {
       const context = await browser.newContext({
@@ -249,37 +312,19 @@ for (const engine of engines) {
         const page = await context.newPage();
         const errors = [];
         page.on("pageerror", (error) => errors.push(error.message));
-        // 2026-11-28: "/" opened as a document plays the opening first (owner, 2026-10-27).
-        await openCommandDeck(page, base);
+        // Verify what a first-time visitor sees on the direct dashboard entry.
+        await page.goto(base);
+        await page.getByRole("tabpanel").waitFor();
+        await page.evaluate(() => document.fonts.ready);
         await page.locator('.command-deck[data-scene="world"]').waitFor();
         assert.equal(
           await page.getByRole("link", { name: "オープニング", exact: true }).count(),
           1,
         );
-        // 2026-11-28: the deck's picture is the shared artwork stage's current image
-        // (2026-10-31, e00e5356 "Recompose home ... around shared artwork stages").
-        await page
-          .locator(".command-deck-artwork-stage .artwork-stage__image--current img")
-          .evaluate((image) => image.decode());
-        const geometry = await page.evaluate(() => ({
-          width: innerWidth,
-          scrollWidth: document.documentElement.scrollWidth,
-          bodyOverflow: getComputedStyle(document.body).overflowY,
-          canvasIntercepts: [...document.querySelectorAll(".command-deck canvas")].some(
-            (canvas) => getComputedStyle(canvas).pointerEvents !== "none",
-          ),
-          workHeight: document.querySelector(".command-deck-works").getBoundingClientRect().height,
-          headerHeight: document.querySelector(".command-deck-header").getBoundingClientRect()
-            .height,
-        }));
-        assert.ok(geometry.scrollWidth <= width + 1, `${engine} ${width}: overflow`);
-        assert.equal(geometry.bodyOverflow, "auto");
-        assert.equal(geometry.canvasIntercepts, false);
-        assert.ok(
-          geometry.workHeight + geometry.headerHeight <= height,
-          `${engine} ${width}×${height}: works fit the viewport`,
-        );
-        await page.screenshot({ path: `${output}/${engine}-${width}.png`, fullPage: true });
+        await waitForArtwork(page, "world", 0);
+        const profile = `${engine} ${width}×${height}`;
+        const geometry = { world: await checkFirstScreen(page, `${profile} World`) };
+        await page.screenshot({ path: `${output}/${engine}-${width}x${height}.png`, fullPage: true });
         const tabs = page.getByRole("tablist", { name: "作品を切り替える" }).getByRole("tab");
         assert.equal(await tabs.count(), 3);
         await tabs.nth(0).press("End");
@@ -291,12 +336,15 @@ for (const engine of engines) {
         await page.locator('.command-deck-scene-buttons a[href="/dream-chapter"]').click();
         await page.locator('.command-deck[data-scene="dream"]').waitFor();
         assert.equal(new URL(page.url()).pathname, "/", "scene selection remains on the deck");
+        await waitForArtwork(page, "dream", 0);
+        geometry.dream = await checkFirstScreen(page, `${profile} Dream`);
         await checkWork(page, "dream", cycleArt);
         await page.getByRole("button", { name: "次のビジュアル" }).click();
         await waitForArtwork(page, "dream", 1);
         await page.locator('.command-deck-scene-buttons a[href="/final-stage"]').click();
         await page.locator('.command-deck[data-scene="final"]').waitFor();
         await waitForArtwork(page, "final", 0);
+        geometry.final = await checkFirstScreen(page, `${profile} Final`);
         assert.equal(
           await page.locator(".command-deck-enter").getAttribute("href"),
           "/final-stage",
