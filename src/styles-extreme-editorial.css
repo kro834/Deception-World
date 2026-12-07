@@ -59,10 +59,10 @@ html[data-family="special"] body .rxs-page.rxs-page.exs-page {
   --ext-ink-2: #0f0e0b;
   --ext-gutter: clamp(20px, 5vw, 80px);
   --ext-slant: clamp(18px, 2.4vw, 36px);
-  --exe-rule: rgb(244 204 123 / 28%);
+  --exe-rule: rgb(244 204 123 / 40%);
   --exe-rule-strong: rgb(244 204 123 / 58%);
-  --exe-rule-subtle: rgb(255 246 224 / 12%);
-  --exe-muted: #c8c2b6;
+  --exe-rule-subtle: rgb(255 246 224 / 24%);
+  --exe-muted: #dcd6ca;
   --exe-ivory: #fbf6ec;
   --exe-cyan: #7ceaff;
   --exe-cyan-rgb: 124 234 255;
@@ -289,7 +289,7 @@ html[data-family="special"]
   background: var(--exe-gold-pill);
   clip-path: polygon(0 0, 100% 0, calc(100% - 10px) 100%, 0 100%);
   box-shadow: 0 10px 28px rgb(244 204 123 / 30%);
-  font: 700 11px/1.2 var(--exe-etch);
+  font: 700 12px/1.2 var(--exe-etch);
   letter-spacing: 0.22em;
 }
 html[data-family="special"]
@@ -516,7 +516,7 @@ html[data-family="special"] body .rxs-page.rxs-page.exs-page > .exs-chapter-inde
   background: var(--exe-gold-pill);
   clip-path: polygon(0 0, 100% 0, calc(100% - 5px) 100%, 0 100%);
   font-family: var(--exe-etch);
-  font-size: 10px;
+  font-size: 12px;
   font-weight: 700;
   letter-spacing: 0.16em;
 }
@@ -610,7 +610,7 @@ html[data-family="special"]
   margin: 0;
   color: var(--ext-gold);
   font-family: var(--exe-etch);
-  font-size: 11px;
+  font-size: 12px;
   font-weight: 700;
   letter-spacing: 0.22em;
 }
@@ -752,7 +752,7 @@ html[data-family="special"]
   background: var(--exe-gold-pill);
   clip-path: polygon(0 0, 100% 0, calc(100% - 8px) 100%, 0 100%);
   font-family: var(--exe-etch);
-  font-size: 11px;
+  font-size: 12px;
   font-weight: 700;
   letter-spacing: 0.18em;
 }
@@ -1072,7 +1072,7 @@ html[data-family="special"] body .rxs-page.rxs-page.exs-page .exs-opponent-optio
 }
 html[data-family="special"] body .rxs-page.rxs-page.exs-page .exs-opponent-options button small {
   color: var(--exe-muted);
-  font: 600 10px/1.6 var(--exe-etch);
+  font: 600 12px/1.6 var(--exe-etch);
   letter-spacing: 0.08em;
 }
 html[data-family="special"] body .rxs-page.rxs-page.exs-page .exs-sr-only {
@@ -1471,7 +1471,7 @@ html[data-family="special"] body .rxs-page.rxs-page.exs-page > #p14 .rxs-p14-cop
   background: var(--exe-gold-pill);
   clip-path: polygon(0 0, 100% 0, calc(100% - 8px) 100%, 0 100%);
   font-family: var(--exe-etch);
-  font-size: 10px;
+  font-size: 12px;
   font-weight: 700;
   letter-spacing: 0.18em;
 }
@@ -1633,7 +1633,7 @@ html[data-family="special"] body .rxs-page.rxs-page.exs-page .exs-core-flow > sp
   display: block;
   margin-bottom: 6px;
   color: var(--ext-gold);
-  font: 700 10px/1.5 var(--exe-etch);
+  font: 700 12px/1.5 var(--exe-etch);
   letter-spacing: 0.16em;
 }
 html[data-family="special"] body .rxs-page.rxs-page.exs-page .exs-core-flow :is(i, b) {
@@ -1685,7 +1685,7 @@ html[data-family="special"]
   background: var(--exe-gold-pill);
   clip-path: polygon(0 0, 100% 0, calc(100% - 8px) 100%, 0 100%);
   font-family: var(--exe-etch);
-  font-size: 11px;
+  font-size: 12px;
   font-weight: 700;
   letter-spacing: 0.16em;
 }
@@ -2047,7 +2047,7 @@ html[data-family="special"]
   max-width: 16em;
   color: #e6dfd1;
   font-family: var(--exe-etch);
-  font-size: 10px;
+  font-size: 12px;
   font-weight: 700;
   letter-spacing: 0.12em;
   line-height: 1.75;
@@ -2258,7 +2258,7 @@ html[data-family="special"] body .rxs-page.rxs-page.exs-page > .rxs-footer > div
   background: var(--exe-gold-pill);
   clip-path: polygon(0 0, 100% 0, calc(100% - 8px) 100%, 0 100%);
   font-family: var(--exe-etch);
-  font-size: 11px;
+  font-size: 12px;
   font-weight: 800;
   letter-spacing: 0.2em;
 }
@@ -2396,7 +2396,7 @@ html[data-family="special"] body .rxs-page.rxs-page.exs-page :is(a, button, summ
     font-size: 14px;
   }
   html[data-family="special"] body .rxs-page.rxs-page.exs-page > .exs-chapter-index small {
-    font-size: 10px;
+    font-size: 12px;
     letter-spacing: 0.06em;
   }
   html[data-family="special"]

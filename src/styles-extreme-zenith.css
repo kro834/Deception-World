@@ -2737,6 +2737,34 @@ html[data-family="special"]
     0 18px 40px -16px rgb(0 0 0 / 88%);
 }
 
+/* The column names sit in the cards' lit corner, where the gold name on the
+   gold light and the steel name on the cyan light read 3.2:1 and 4.4:1 at
+   15px. They take the cards' ivory and ice inks; the coloured top rules
+   still tell the two columns apart. */
+html[data-family="special"]
+  body
+  .rxs-page.rxs-page.exs-page#top[data-command-special]
+  > #performance
+  .exs-catalog-details
+  .rxs-processing-comparison
+  > div
+  > section
+  > h4 {
+  color: #eefbff;
+}
+
+html[data-family="special"]
+  body
+  .rxs-page.rxs-page.exs-page#top[data-command-special]
+  > #performance
+  .exs-catalog-details
+  .rxs-processing-comparison
+  > div
+  > section:last-child
+  > h4 {
+  color: #fff8e6;
+}
+
 /* 02 P14 — Dual Reactor Core, Heavyweight Metallic Readouts & Causal Flow */
 html[data-family="special"]
   body
@@ -5596,7 +5624,7 @@ html[data-family="special"]
     body
     .rxs-page.rxs-page.exs-page#top[data-command-special]
     .exs-stage-status {
-    border: 1px solid rgb(255 255 255 / 14%);
+    border: 1px solid rgb(255 255 255 / 26%);
     background: linear-gradient(180deg, rgb(18 20 30 / 92%) 0%, rgb(10 12 18 / 96%) 100%);
     box-shadow:
       inset 0 1px 0 rgb(255 240 181 / 22%),
@@ -5607,7 +5635,7 @@ html[data-family="special"]
     body
     .rxs-page.rxs-page.exs-page#top[data-command-special]
     .exs-stage-tabs {
-    border: 1px solid rgb(255 240 181 / 22%);
+    border: 1px solid rgb(255 240 181 / 34%);
     background: linear-gradient(180deg, rgb(20 22 34 / 92%) 0%, rgb(11 13 21 / 96%) 100%);
     box-shadow:
       inset 0 1px 0 rgb(255 240 181 / 28%),
