@@ -711,7 +711,7 @@ export function mountAssemblyMovie(
     // The pill shows the speed chosen.
     const shown = `${speed}×`;
     if (speedNow && speedNow.textContent !== shown) speedNow.textContent = shown;
-    toggle?.setAttribute("aria-label", `速度 ${shown} と操作`);
+    toggle?.setAttribute("aria-label", clip ? `工程と速度 ${shown}` : `速度 ${shown} と操作`);
     if (focus) radio.focus();
   };
   const onRadioClick = (event: Event) => {

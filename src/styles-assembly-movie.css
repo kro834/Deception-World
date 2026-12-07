@@ -991,6 +991,10 @@ html[data-family="special"]
   gap: 0 10px;
   min-width: 0;
 }
+.rzn-movie-phase-label {
+  font-size: 12px;
+  white-space: nowrap;
+}
 .rzn-movie[data-site="rexonance"] .rzn-movie-seek { flex: 1 1 90px; min-width: 0; }
 .rzn-movie[data-site="rexonance"] .rzn-movie-clip {
   box-sizing: border-box;

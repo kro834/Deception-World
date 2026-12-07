@@ -606,7 +606,9 @@ test("the control's markup: a named group, 再生／一時停止 and 最初か�
   // sheet (aria-expanded, aria-controls the sheet, the speed in its name).
   assert.match(source, /className="rzn-movie-mini" aria-label="再生" disabled/);
   assert.match(source, /className="rzn-movie-toggle"\s+aria-expanded="false"\s+aria-controls=\{sheetId\}/);
-  assert.match(source, /aria-label=\{`速度 \$\{ASSEMBLY_MOVIE_DEFAULT_SPEED\}× と操作`\}/);
+  assert.match(source, /`速度 \$\{ASSEMBLY_MOVIE_DEFAULT_SPEED\}× と操作`/);
+  assert.match(source, /`工程と速度 \$\{ASSEMBLY_MOVIE_DEFAULT_SPEED\}×`/);
+  assert.match(source, /className="rzn-movie-phase-label" aria-hidden="true">工程/);
   assert.match(source, /const sheetId = useId\(\);/);
   assert.match(source, /className="rzn-movie-sheet" id=\{sheetId\}/);
   assert.match(source, /className="rzn-movie-speed-now" aria-hidden="true"/);

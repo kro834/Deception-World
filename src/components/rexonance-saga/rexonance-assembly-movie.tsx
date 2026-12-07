@@ -260,9 +260,14 @@ export function AssemblyMovie({
           className="rzn-movie-toggle"
           aria-expanded="false"
           aria-controls={sheetId}
-          aria-label={`速度 ${ASSEMBLY_MOVIE_DEFAULT_SPEED}× と操作`}
+          aria-label={clips?.length
+            ? `工程と速度 ${ASSEMBLY_MOVIE_DEFAULT_SPEED}×`
+            : `速度 ${ASSEMBLY_MOVIE_DEFAULT_SPEED}× と操作`}
           disabled
         >
+          {clips?.length ? (
+            <span className="rzn-movie-phase-label" aria-hidden="true">工程</span>
+          ) : null}
           <span className="rzn-movie-speed-now" aria-hidden="true">
             {ASSEMBLY_MOVIE_DEFAULT_SPEED}×
           </span>
