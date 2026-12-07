@@ -82,6 +82,7 @@ test("recovery scenarios follow the specific controls and use the loopback previ
     ["src/components/dream-chapter/dream-story-navigation.tsx", "dream-reader-navigation"],
     ["src/components/transformation-lab/lab-stage.tsx", "transformation-lab-comparison"],
     ["src/components/search/use-quick-search-catalogue.ts", "quick-search-recovery"],
+    ["src/components/search/recover-search-catalogue.ts", "quick-search-recovery"],
     ["src/components/command-deck/command-deck.tsx", "command-deck"],
     ["src/components/discussion/site-discussion.tsx", "discussion-picture-recovery"],
     ["src/lib/discussion/registry.ts", "discussion-picture-recovery"],

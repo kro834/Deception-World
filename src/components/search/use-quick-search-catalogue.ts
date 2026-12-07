@@ -1,20 +1,32 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { importWithRetry } from "@/lib/chunk-retry.js";
 import type { SearchDocument } from "./search-engine";
 
 const importCatalogue = () => import("./search-data");
+const importRecovery = () => import("./recover-search-catalogue");
+const retryOptions = { attempts: 2, delays: [0], timeoutMs: 0, base: import.meta.url } as const;
 type Catalogue = readonly SearchDocument[];
 let ready: Catalogue | null = null;
 let loading: Promise<Catalogue> | null = null;
 
-function loadCatalogue() {
+async function readCatalogue(allowRecovery: boolean): Promise<Catalogue> {
+  try {
+    const module = await importWithRetry(importCatalogue, retryOptions);
+    if (Array.isArray(module.SEARCH_DOCUMENTS)) return module.SEARCH_DOCUMENTS;
+    throw new Error("Search catalogue unavailable");
+  } catch (error) {
+    if (!allowRecovery) throw error;
+    const { recoverSearchCatalogue } = await importWithRetry(importRecovery, retryOptions);
+    return recoverSearchCatalogue();
+  }
+}
+
+function loadCatalogue(allowRecovery: boolean) {
   if (ready) return Promise.resolve(ready);
-  loading ??= importWithRetry(importCatalogue, { attempts: 2, delays: [0], timeoutMs: 0 })
-    .then((module) => {
-      // A failed child chunk can be retried by URL without reloading its parent module.
-      if (!Array.isArray(module.SEARCH_DOCUMENTS)) throw new Error("Search catalogue unavailable");
-      ready = module.SEARCH_DOCUMENTS;
-      return module.SEARCH_DOCUMENTS;
+  loading ??= readCatalogue(allowRecovery)
+    .then((documents) => {
+      ready = documents;
+      return documents;
     })
     .finally(() => {
       loading = null;
@@ -27,11 +39,14 @@ export function useQuickSearchCatalogue(needed: boolean) {
   const [documents, setDocuments] = useState<Catalogue | null>(ready);
   const [failed, setFailed] = useState(false);
   const [attempt, setAttempt] = useState(0);
+  const previousAttempt = useRef(0);
   useEffect(() => {
     if (!needed || documents) return;
     let current = true;
     setFailed(false);
-    loadCatalogue().then(
+    const explicitRetry = attempt !== previousAttempt.current;
+    previousAttempt.current = attempt;
+    loadCatalogue(explicitRetry).then(
       (items) => {
         if (current) setDocuments(items);
       },

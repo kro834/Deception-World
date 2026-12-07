@@ -137,6 +137,24 @@ try {
     );
   }
 
+  await run("an unavailable catalogue dependency recovers in the same document", async (page) => {
+    const dependency = /\/assets\/dante-data-[^/]+\.js(?:\?.*)?$/;
+    await page.route(dependency, (route) =>
+      route.fulfill({ status: 503, contentType: "text/javascript", body: "" }),
+    );
+    await page.keyboard.press("Control+k");
+    const input = page.getByRole("combobox", { name: "資料を検索" });
+    await input.fill("ゼウス");
+    const retry = page.getByRole("button", { name: "再試行", exact: true });
+    await retry.waitFor();
+    // Leave this module broken throughout: the same public record must still open.
+    await retry.click();
+    await page.locator('dialog.quick-search a.is-record[href*="/managers/zeus"]').first().waitFor();
+    assert.equal(await input.inputValue(), "ゼウス");
+    assert.equal(new URL(page.url()).pathname, "/library");
+    assert.equal(await retry.isVisible(), false);
+  });
+
   await run("archive retry retains the input", async (page) => {
     let offline = true;
     await page.route(archiveChunk, (route) => (offline ? route.abort() : route.continue()));

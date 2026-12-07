@@ -272,7 +272,7 @@ const browserSuites = [
   },
   {
     id: "quick-search-recovery",
-    match: /\/(?:quick-search[^/]*|use-quick-search-catalogue|search-data)\.tsx?$/,
+    match: /\/(?:quick-search[^/]*|use-quick-search-catalogue|recover-search-catalogue|search-data)\.tsx?$/,
     requiresProductionBuild: true,
     localOnly: true,
   },
