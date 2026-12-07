@@ -751,8 +751,8 @@ export function CommandDeck({ onReplay }: { onReplay?: () => void }) {
     // These reflections are optional. On a slow link, even a low-priority
     // module request can compete for bandwidth with the visible poster.
     const leadPoster = activeArtworkRef.current;
-    let mountTimer: ReturnType<typeof window.setTimeout> | undefined;
-    let posterDeadline: ReturnType<typeof window.setTimeout> | undefined;
+    let mountTimer: number | undefined;
+    let posterDeadline: number | undefined;
     const scheduleMount = () => {
       if (posterDeadline !== undefined) window.clearTimeout(posterDeadline);
       if (mountTimer !== undefined) return;

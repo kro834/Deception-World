@@ -1,12 +1,3 @@
-
-.cine-cue span {
-  position: absolute;
-  inset: 0;
-  opacity: 0;
-  transform: translateY(5px);
-}
-
-/* The ice logo arrives, burns, and the prism logo is locked in. */
 .is-playing .cine-cue span:nth-child(1) {
   animation: cue-phase 2.1s ease 0.34s both;
 }
@@ -2209,4 +2200,20 @@ html[data-rail-lock] body {
   .side-panel-zeus-toggle > i u {
     transition-duration: 0.001ms !important;
   }
+}
+
+/* Links usable while either home view is loading its script. */
+.home-works-fallback {
+  display: flex;
+  min-height: 100svh;
+  flex-flow: column;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  background: #0a1119;
+  color: #fff;
+}
+.home-works-fallback a {
+  padding: 12px 20px;
+  text-decoration: underline;
 }

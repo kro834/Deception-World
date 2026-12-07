@@ -2208,3 +2208,12 @@ html[data-android-renderer] .form-archive-switcher.liquid-swipe-tabs > button {
   font: 600 0.5rem/1 var(--font-sans);
   letter-spacing: 0.3em;
 }
+
+.cine-cue span {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  transform: translateY(5px);
+}
+
+/* The ice logo arrives, burns, and the prism logo is locked in. */

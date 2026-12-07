@@ -61,7 +61,6 @@ test("dashboard head is always served on /; replay head retains its exact cinema
     exports.Route.head({ match: { search: mode.validateCommandDeckSearch(search) } });
   const expectedDashboardLinks = [
     "../styles-name-words.css?url",
-    "../styles-site-display-fonts.css?url",
     "../styles-font-subsets-display.css?url",
     "../styles-artwork-stage.css?url",
     "../styles-command-deck.css?url",
@@ -107,9 +106,6 @@ test("dashboard head is always served on /; replay head retains its exact cinema
     ),
     false,
   );
-  assert.ok(
-    expectedDashboardLinks.indexOf("../styles-site-display-fonts.css?url") <
-      expectedDashboardLinks.indexOf("../styles-font-subsets-display.css?url"),
-  );
+  assert.match(source, /<DeferredDisplayFonts\s*\/>/);
   assert.equal(head({ "opening-audit": "" }).links.at(-1).href, opening.at(-1).href);
 });

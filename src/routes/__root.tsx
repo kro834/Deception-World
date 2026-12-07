@@ -10,6 +10,7 @@ import {
 } from "react";
 import { GALLERY_CURTAIN_STICKERS } from "@/components/gallery/gallery-curtain-stickers";
 import { scheduleGalleryStickerWarmup } from "@/lib/gallery-sticker-warmup";
+import { DeferredDisplayFonts } from "@/components/deferred-display-fonts";
 import {
   createRootRoute,
   HeadContent,
@@ -383,6 +384,8 @@ function ZeusButtonProvider({ children }: { children: ReactNode }) {
 // still wins, so the rider route's own head names the same title.
 const MISSING_RECORD_TITLE = "記録が見つかりません｜Deception World";
 
+const defersDisplayFonts = (routeId: string) => routeId === "/world_/ep/$no" || routeId === "/gallery";
+
 export const Route = createRootRoute({
   head: ({ matches }) => ({
     meta: [
@@ -569,10 +572,16 @@ export const Route = createRootRoute({
           ]),
       // The local core sheet already contains the metric-corrected HUD face.
       // Keep both font sheets before the narrower character subsets.
-      ...siteFontLinks(matches.some((match) => (match.routeId as string) === "/")).map((link) => ({
-        ...link,
-        href: link.href === SITE_DISPLAY_FONTS_URL ? siteDisplayFontsCss : openingFontsCss,
-      })),
+      ...siteFontLinks(matches.some((match) => (match.routeId as string) === "/"))
+        .filter(
+          (link) =>
+            link.href !== SITE_DISPLAY_FONTS_URL ||
+            !matches.some((match) => defersDisplayFonts(match.routeId)),
+        )
+        .map((link) => ({
+          ...link,
+          href: link.href === SITE_DISPLAY_FONTS_URL ? siteDisplayFontsCss : openingFontsCss,
+        })),
       // Owner (2026-11-06): Noto Sans JP and Zen Kaku Gothic New cut to the
       // site's own characters, served from here (scripts/build-font-subsets.mjs).
       // After the Google faces, so these are tried first; a character outside
@@ -787,6 +796,9 @@ function PhoneLandscapeMenu() {
 
 function RootDocument() {
   const pathname = useRouterState({ select: (state) => state.location.pathname });
+  const deferredDisplayFonts = useRouterState({
+    select: ({ matches }) => matches.some((match) => defersDisplayFonts(match.routeId)),
+  });
   const chrome = getViewportChrome(pathname);
   const family = getRouteFamily(pathname);
   return (
@@ -809,6 +821,7 @@ function RootDocument() {
               <PressFeedback />
               <LibrarySession />
               <Outlet />
+              {deferredDisplayFonts && <DeferredDisplayFonts />}
               <DiscussionAfterContent key={pathname} pathname={pathname} />
               <InquiryNavigation />
               <DynamicGui />

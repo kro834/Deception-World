@@ -110,7 +110,6 @@ test("non-opening pages share fewer requests with the same CSS cascade and local
   for (const route of [
     "/world",
     "/dream-chapter",
-    "/gallery",
     "/rexonance-saga",
     "/extreme-saga",
     "/characters/dante",
@@ -122,6 +121,17 @@ test("non-opening pages share fewer requests with the same CSS cascade and local
     assert.equal(actual.length, original.length - 25, route);
     assert.ok(actual.every((href) => !href.includes("fonts.googleapis.com")), route);
   }
+});
+
+test("episode and gallery first paint use local faces and defer only the Unicode fallback", () => {
+  const expected = original.filter((href) => href !== "../styles-site-display-fonts.css?url");
+  for (const route of ["/world_/ep/$no", "/gallery"]) {
+    assert.deepEqual(expand(styles(route)), expected, route);
+  }
+  const deferred = read("src/components/deferred-display-fonts.tsx");
+  assert.match(deferred, /readyState === "complete"/);
+  assert.match(deferred, /addEventListener\("load", load/);
+  assert.match(deferred, /local\.before\(link\)/);
 });
 
 test("opening removes only unused record UI CSS and preserves the same shell tokens", () => {

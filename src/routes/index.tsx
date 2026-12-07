@@ -1,5 +1,6 @@
 import { lazy, Suspense, useEffect } from "react";
 import { createFileRoute } from "@tanstack/react-router";
+import { DeferredDisplayFonts } from "@/components/deferred-display-fonts";
 import { importWithRetry } from "@/lib/chunk-retry.js";
 import { COMMAND_DECK_LEAD_POSTER, commandDeckArtworkSizes } from "@/lib/command-deck-poster";
 
@@ -19,7 +20,6 @@ import worksCssUrl from "../styles-command-deck-works.css?url";
 import directoryCssUrl from "../styles-home-directory.css?url";
 import ringHomeCssUrl from "../styles-ring-home.css?url";
 import nameWordsCssUrl from "../styles-name-words.css?url";
-import siteDisplayFontsCssUrl from "../styles-site-display-fonts.css?url";
 import fontSubsetsDisplayCssUrl from "../styles-font-subsets-display.css?url";
 
 // A chunk that fails once (a release rolling over, a dropped connection) is
@@ -102,7 +102,6 @@ export const Route = createFileRoute("/")({
                 ]
               : []),
             { rel: "stylesheet", href: nameWordsCssUrl },
-            { rel: "stylesheet", href: siteDisplayFontsCssUrl },
             { rel: "stylesheet", href: fontSubsetsDisplayCssUrl },
             { rel: "stylesheet", href: artworkStageCssUrl },
             { rel: "stylesheet", href: commandDeckCssUrl },
@@ -138,16 +137,19 @@ function Home() {
       {opensWith(search) ? (
         <TitleSequence />
       ) : (
-        <CommandDeck
-          onReplay={() => {
-            try {
-              window.sessionStorage.setItem("dw-opening-replay", "1");
-            } catch {
-              // Without session storage the title already plays on every visit.
-            }
-            void navigate({ search: { opening: true } });
-          }}
-        />
+        <>
+          <DeferredDisplayFonts />
+          <CommandDeck
+            onReplay={() => {
+              try {
+                window.sessionStorage.setItem("dw-opening-replay", "1");
+              } catch {
+                // Without session storage the title already plays on every visit.
+              }
+              void navigate({ search: { opening: true } });
+            }}
+          />
+        </>
       )}
     </Suspense>
   );
