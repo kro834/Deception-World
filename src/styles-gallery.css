@@ -1032,6 +1032,8 @@ select[data-gallery-select="true"][data-pointer-focus="true"]:focus {
   min-height: 0;
   grid-template-rows: auto minmax(0, 1fr) auto;
   padding: clamp(16px, 3vw, 30px);
+  /* The artwork slides within this frame without making the dialog scroll sideways. */
+  overflow-x: clip;
 }
 
 .gallery-viewer-header,

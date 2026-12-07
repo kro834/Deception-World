@@ -64,7 +64,7 @@ test("exhibits start numbered and authorized edits publish versioned shared titl
 
 test("title saves apply their versioned response locally without a second gallery fetch", () => {
   const publishMatch = component.match(
-    /const publishTitle = async \(\) => \{[\s\S]*?\n\x20{2}\};\n\n\x20{2}const exhibition/,
+    /const publishTitle = async \(form: HTMLFormElement\) => \{[\s\S]*?\n\x20{2}\};\n\n\x20{2}const resolveTitleConflict/,
   );
   const publish = publishMatch?.[0];
   assert.ok(publish);

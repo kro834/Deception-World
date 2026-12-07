@@ -129,6 +129,6 @@ test("zoom reuses the last successful fit while reserving the standard request f
   assert.match(source, /\{holdFittedFrame && \(\s*<img[\s\S]*?src=\{fitSourceRef\.current\}/);
   assert.match(
     source,
-    /\(fullStatus === "error" \|\| \(zoomed && !holdFittedFrame\)\) && \([\s\S]*?src=\{mediumSource\}/,
+    /\(fullStatus === "error" \|\| \(!holdFittedFrame && \(zoomed \|\| showingMedium\)\)\) && \([\s\S]*?src=\{mediumSource\}/,
   );
 });

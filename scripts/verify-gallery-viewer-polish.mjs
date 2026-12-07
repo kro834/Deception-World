@@ -153,6 +153,20 @@ for (const engine of ["chromium", "webkit"]) {
           await dialog.evaluate((node) => node === document.activeElement),
           `focus left the persistent dialog after ${key}`,
         );
+        const transitionWidth = await dialog.evaluate((node) => {
+          const stage = node.querySelector(".gallery-viewer-stage");
+          const transition = stage.getAnimations()[0];
+          // Sample the leading edge before the slide returns to its resting bounds.
+          if (transition) {
+            transition.pause();
+            transition.currentTime = 0;
+          }
+          const overflow = node.scrollWidth - node.clientWidth;
+          transition?.play();
+          return { overflow, animated: Boolean(transition) };
+        });
+        assert.equal(transitionWidth.animated, true, "artwork transition did not start");
+        assert.ok(transitionWidth.overflow <= 1, "artwork slide widened the dialog");
       }
       // Navigation from stable header/footer buttons must retain those controls.
       for (const control of [
@@ -201,7 +215,15 @@ for (const engine of ["chromium", "webkit"]) {
           const url = new URL(route.request().url());
           if (!ladder.has(url.pathname)) return route.continue();
           if (url.searchParams.has("retry") && gate) await gate;
-          if (succeed || (fallback && url.pathname === work.medium)) return route.continue();
+          if (succeed) return route.continue();
+          // The primary src and standard fallback use the same medium URL.
+          // Give only the separately mounted fallback a successful response.
+          if (
+            fallback &&
+            url.pathname === work.medium &&
+            (await recoveryPage.locator(`.gallery-image-preview[src="${work.medium}"]`).count())
+          )
+            return route.continue();
           return route.abort();
         });
         await recoveryPage
@@ -238,9 +260,9 @@ for (const engine of ["chromium", "webkit"]) {
             .evaluate((node) => node === document.activeElement),
         );
         if (fallback) {
-          assert.ok(
-            await recoveryPage.locator('.gallery-image-preview[data-ready="true"]').isVisible(),
-          );
+          const retained = recoveryPage.locator('.gallery-image-preview[data-ready="true"]');
+          assert.ok(await retained.isVisible(), "the standard image disappears during the retry");
+          assert.ok(await retained.evaluate((image) => image.naturalWidth > 0));
           // Waiting does not grant permission to steal focus from a new action.
           await recoveryPage.keyboard.press("Tab");
           await recoveryPage.evaluate(() => {
@@ -250,6 +272,11 @@ for (const engine of ["chromium", "webkit"]) {
         release();
         await recoveryPage.waitForFunction(() =>
           document.querySelector('.gallery-image-full[data-ready="true"]'),
+        );
+        assert.equal(
+          await recoveryPage.locator(".gallery-image-viewport img").count(),
+          1,
+          "recovery leaves more than one artwork image",
         );
         if (fallback) {
           assert.ok(

@@ -92,10 +92,22 @@ import { galleryStageSizes, rememberGalleryNativeLoad } from "./gallery-image-de
 import { galleryGridImage } from "./gallery-grid-image";
 import { createGalleryCommunityRefresh } from "./gallery-community-refresh";
 
-function revealGalleryControl(control: HTMLElement | null) {
+function revealGalleryControl(control: HTMLElement | null, action?: HTMLElement | null) {
   const header = control?.closest<HTMLElement>(".gallery-viewer-header");
   if (!header || !control) return;
-  const top = galleryRevealDelta(control.getBoundingClientRect(), header.getBoundingClientRect());
+  const bounds = control.getBoundingClientRect();
+  const actionBounds = action?.getBoundingClientRect() ?? bounds;
+  const combined = {
+    top: Math.min(bounds.top, actionBounds.top),
+    bottom: Math.max(bounds.bottom, actionBounds.bottom),
+  };
+  const headerBounds = header.getBoundingClientRect();
+  const focusRing = action ? 5 : 0;
+  const viewport = { top: headerBounds.top + focusRing, bottom: headerBounds.bottom - focusRing };
+  const top = galleryRevealDelta(
+    combined.bottom - combined.top <= viewport.bottom - viewport.top ? combined : actionBounds,
+    viewport,
+  );
   if (top) header.scrollBy({ top, behavior: "instant" });
 }
 
@@ -180,7 +192,10 @@ export function GalleryPage() {
   const [legacyTitles, setLegacyTitles] = useState<GalleryTitles>({});
   const [editing, setEditing] = useState(false);
   const [draft, setDraft] = useState("");
-  const [saveMessage, setSaveMessage] = useState("");
+  const [titleSaveFeedback, setTitleSaveFeedback] = useState<{
+    kind: "success" | "error";
+    message: string;
+  } | null>(null);
   const [saveError, setSaveError] = useState("");
   const [arriving, setArriving] = useState(true);
   const [communityPosts, setCommunityPosts] = useState<CommunityGalleryPost[]>([]);
@@ -216,7 +231,11 @@ export function GalleryPage() {
   const confirmDeleteRef = useRef<HTMLButtonElement>(null);
   const titleInputRef = useRef<HTMLInputElement>(null);
   const editButtonRef = useRef<HTMLButtonElement>(null);
+  const legacyEditButtonRef = useRef<HTMLButtonElement>(null);
+  const titleEditorOpenerRef = useRef(editButtonRef);
   const restoreEditFocusRef = useRef(false);
+  const titleFeedbackRef = useRef<HTMLParagraphElement>(null);
+  const titleRecoveryRef = useRef<HTMLButtonElement>(null);
   const favoritesFilterRef = useRef<HTMLButtonElement>(null);
   const gridRef = useRef<HTMLDivElement>(null);
   const selectionFiltersRef = useRef<HTMLElement>(null);
@@ -439,6 +458,7 @@ export function GalleryPage() {
     setPendingImages([]);
     setEditing(false);
     setConfirmDelete(false);
+    setTitleSaveFeedback(null);
   }, [accountId]);
 
   useEffect(() => {
@@ -503,15 +523,34 @@ export function GalleryPage() {
       titleInputRef.current?.focus({ preventScroll: true });
       revealGalleryControl(titleInputRef.current);
     } else if (restoreEditFocusRef.current) {
-      editButtonRef.current?.focus({ preventScroll: true });
-      revealGalleryControl(editButtonRef.current);
+      const opener = titleEditorOpenerRef.current.current;
+      const target =
+        opener?.closest("details:not([open])")?.querySelector("summary") ??
+        opener ??
+        dialogRef.current;
+      target?.focus({ preventScroll: true });
+      revealGalleryControl(target);
       restoreEditFocusRef.current = false;
     }
   }, [editing]);
 
+  useLayoutEffect(() => {
+    if (!titleSaveFeedback) return;
+    const dialog = dialogRef.current;
+    const feedback = titleFeedbackRef.current;
+    if (!dialog?.open || !feedback) return;
+    const active = document.activeElement;
+    // The dialog held focus while the submit control was disabled. If the
+    // reader has already moved to an active control, respect their position.
+    if (active !== dialog && dialog.contains(active) && !active?.matches(":disabled")) return;
+    const action = titleSaveFeedback.kind === "error" ? titleRecoveryRef.current : feedback;
+    action?.focus({ preventScroll: true });
+    revealGalleryControl(feedback, action);
+  }, [titleSaveFeedback]);
+
   const resetEditor = () => {
     setEditing(false);
-    setSaveMessage("");
+    setTitleSaveFeedback(null);
     setSaveError("");
     setConfirmDelete(false);
     setTitleConflict(null);
@@ -853,7 +892,7 @@ export function GalleryPage() {
       viewerEntryRef.current = plan.cleanHref === null;
       setLinkNotice(null);
       setEditing(false);
-      setSaveMessage("");
+      setTitleSaveFeedback(null);
       setSaveError("");
       setConfirmDelete(false);
       setTitleConflict(null);
@@ -1182,45 +1221,55 @@ export function GalleryPage() {
       setCommunityBusy(false);
     }
   };
-  const beginTitleEdit = (initial = selected ? (titles[selected.id] ?? "") : "") => {
+  const beginTitleEdit = (legacyTitle?: string) => {
     if (!selected || !canEditSelectedTitle || communityBusyRef.current) return;
+    titleEditorOpenerRef.current = legacyTitle === undefined ? editButtonRef : legacyEditButtonRef;
     setSaveError("");
-    setDraft(initial);
+    setDraft(legacyTitle ?? titles[selected.id] ?? "");
     setEditingVersion(sharedTitles[selected.id]?.version ?? 0);
     setTitleConflict(null);
-    setSaveMessage("");
+    setTitleSaveFeedback(null);
     setEditing(true);
   };
-  const publishTitle = async () => {
+  const publishTitle = async (form: HTMLFormElement) => {
     if (!selected || !canEditSelectedTitle || communityBusyRef.current || titleConflict) return;
     const work = selected;
+    const replyBelongsToEditor = () =>
+      accountIdRef.current === accountId &&
+      viewerIdRef.current === work.id &&
+      dialogRef.current?.open &&
+      form.isConnected;
+    if (form.contains(document.activeElement)) dialogRef.current?.focus({ preventScroll: true });
     communityBusyRef.current = true;
     setCommunityBusy(true);
-    setSaveError("");
+    setTitleSaveFeedback(null);
     try {
       const entry = await updateCommunityGalleryTitle(work.id, draft, editingVersion, writeToken());
       setSharedTitles((current) => mergeCommunityGalleryTitles(current, { [work.id]: entry }));
-      setSaveMessage("タイトルを公開しました。すべての訪問者に表示されます。");
-      restoreEditFocusRef.current = true;
+      if (!replyBelongsToEditor()) return;
+      setTitleSaveFeedback({
+        kind: "success",
+        message: "タイトルを公開しました。すべての訪問者に表示されます。",
+      });
       setEditing(false);
     } catch (error) {
+      if (!replyBelongsToEditor()) return;
+      let message: string;
       if (error instanceof GalleryRequestError && error.status === 409 && error.current) {
         setTitleConflict(error.current);
         setSharedTitles((current) =>
           mergeCommunityGalleryTitles(current, { [work.id]: error.current! }),
         );
-        setSaveError(
-          "編集中に別の利用者がタイトルを変更しました。最新のタイトルを確認してから再編集してください。下書きは残しています。",
-        );
+        message =
+          "編集中に別の利用者がタイトルを変更しました。最新のタイトルを確認してから再編集してください。下書きは残しています。";
       } else if (error instanceof GalleryRequestError && error.status === 429) {
         const wait = error.retryAfterSeconds;
-        setSaveError(
-          wait
-            ? `短時間にタイトル更新が続きました。${wait}秒ほど待ってから再度お試しください。下書きは残しています。`
-            : "短時間にタイトル更新が続きました。少し待ってから再度お試しください。下書きは残しています。",
-        );
+        message = wait
+          ? `短時間にタイトル更新が続きました。${wait}秒ほど待ってから再度お試しください。下書きは残しています。`
+          : "短時間にタイトル更新が続きました。少し待ってから再度お試しください。下書きは残しています。";
       } else
-        setSaveError(error instanceof Error ? error.message : "タイトルを公開できませんでした。");
+        message = error instanceof Error ? error.message : "タイトルを公開できませんでした。";
+      setTitleSaveFeedback({ kind: "error", message });
     } finally {
       communityBusyRef.current = false;
       setCommunityBusy(false);
@@ -1232,7 +1281,7 @@ export function GalleryPage() {
     if (useLatestTitle) setDraft(titleConflict.title);
     setEditingVersion(titleConflict.version);
     setTitleConflict(null);
-    setSaveError("");
+    setTitleSaveFeedback(null);
     titleInputRef.current?.focus({ preventScroll: true });
     revealGalleryControl(titleInputRef.current);
   };
@@ -2212,7 +2261,7 @@ export function GalleryPage() {
                   className="gallery-title-editor"
                   onSubmit={(event) => {
                     event.preventDefault();
-                    void publishTitle();
+                    void publishTitle(event.currentTarget);
                   }}
                 >
                   <label htmlFor="gallery-title-input">タイトル</label>
@@ -2229,6 +2278,15 @@ export function GalleryPage() {
                   <p id="gallery-title-help">
                     120文字まで。公開するとすべての訪問者に表示されます。
                   </p>
+                  {titleSaveFeedback?.kind === "error" && (
+                    <p
+                      className="gallery-save-message is-error"
+                      role="alert"
+                      ref={titleFeedbackRef}
+                    >
+                      {titleSaveFeedback.message}
+                    </p>
+                  )}
                   {titleConflict && (
                     <div className="gallery-title-conflict" role="status">
                       <p>最新の公開タイトル：{titleConflict.title || "（番号のみ）"}</p>
@@ -2238,6 +2296,7 @@ export function GalleryPage() {
                       <button
                         type="button"
                         className="gallery-viewer-close"
+                        ref={titleRecoveryRef}
                         onClick={() => resolveTitleConflict(false)}
                       >
                         下書きを最新versionで再試行
@@ -2256,6 +2315,7 @@ export function GalleryPage() {
                       type="submit"
                       className="gallery-viewer-close"
                       disabled={communityBusy || Boolean(titleConflict)}
+                      ref={titleConflict ? undefined : titleRecoveryRef}
                     >
                       {communityBusy ? "公開しています…" : "タイトルを公開"}
                     </button>
@@ -2279,6 +2339,7 @@ export function GalleryPage() {
                     <button
                       type="button"
                       className="gallery-viewer-close"
+                      ref={legacyEditButtonRef}
                       disabled={communityBusy || confirmDelete}
                       onClick={() => beginTitleEdit(legacyTitles[selected.id])}
                     >
@@ -2286,9 +2347,14 @@ export function GalleryPage() {
                     </button>
                   </div>
                 )}
-              {saveMessage && (
-                <p className="gallery-save-message" role="status">
-                  {saveMessage}
+              {titleSaveFeedback?.kind === "success" && (
+                <p
+                  className="gallery-save-message"
+                  role="status"
+                  tabIndex={-1}
+                  ref={titleFeedbackRef}
+                >
+                  {titleSaveFeedback.message}
                 </p>
               )}
               {saveError && (

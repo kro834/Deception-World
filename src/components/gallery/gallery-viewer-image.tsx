@@ -361,9 +361,9 @@ export function GalleryViewerImage({
           )}
           {hasSeparateMedium &&
             fullStatus !== "ready" &&
-            (fullStatus === "error" || (zoomed && !holdFittedFrame)) && (
+            (fullStatus === "error" || (!holdFittedFrame && (zoomed || showingMedium))) && (
               <img
-                key={mediumSource}
+                key={`standard:${mediumSource}`}
                 ref={mediumRef}
                 className="gallery-image-preview"
                 data-ready={mediumStatus === "ready"}
@@ -379,7 +379,7 @@ export function GalleryViewerImage({
               />
             )}
           <img
-            key={source}
+            key={source && `primary:${source}`}
             className="gallery-image-full"
             data-ready={fullStatus === "ready"}
             ref={imageRef}
