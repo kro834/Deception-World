@@ -678,7 +678,7 @@
     height: 44px;
     margin: 0;
     padding: 0;
-    border: 1px solid rgb(var(--cs-key-rgb) / 0.5);
+    border: 1px solid rgb(var(--cs-key-rgb) / 0.68);
     border-radius: 22px;
     color: rgb(var(--cs-secondary-rgb));
     background:
@@ -780,7 +780,7 @@
   }
 
   html[data-family="special"] body #top.rxs-page.exs-page:not(#p4a):not(#p4b):not(#p4c) > header.rxs-local-nav .rxs-brand > b {
-    font-size: 11.5px;
+    font-size: 12px;
   }
 
   html[data-family="special"] body #top.rxs-page.exs-page:not(#p4a):not(#p4b):not(#p4c) > header.rxs-local-nav .rxs-brand > b > * {
@@ -805,9 +805,9 @@
     height: auto;
     margin: 0;
     padding: 2px 7px 1px 6px;
-    font-size: 8.5px;
+    font-size: 12px;
     line-height: 1.2;
-    letter-spacing: 0.16em;
+    letter-spacing: 0.08em;
   }
 
   html[data-family="special"] body #top.rxs-page.exs-page:not(#p4a):not(#p4b):not(#p4c) > header.rxs-local-nav .rxs-brand > b {
@@ -817,7 +817,7 @@
 
 @media (max-width: 389.98px) {
   html[data-family="special"] body #top.rxs-page.exs-page:not(#p4a):not(#p4b):not(#p4c) > header.rxs-local-nav .rxs-brand > b {
-    font-size: 11px;
+    font-size: 12px;
   }
 }
 
@@ -848,7 +848,7 @@ html[data-family="special"] body #top.rxs-page.exs-page:not(#p4a):not(#p4b):not(
   min-height: 52px;
   margin: 0;
   padding: 0 11px 0 22px;
-  border: 1px solid rgb(var(--cs-key-rgb) / 0.42);
+  border: 1px solid rgb(var(--cs-key-rgb) / 0.62);
   border-radius: 26px;
   clip-path: none;
   color: #f6f2ea;
