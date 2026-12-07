@@ -5,6 +5,7 @@ import {
   EARLY_EPISODE_SCENE_LINK_SCRIPT,
   EPISODE_SCENE_NATIVE_KEY,
   releaseEpisodeSceneEarlyLink,
+  takeEpisodeSceneEarlyOpen,
 } from "../src/lib/episode-scene-early-link.js";
 import {
   claimEpisodeSceneDocumentVisit,
@@ -27,7 +28,16 @@ const pending = (patch = {}) =>
 test("the shipped head-independent script records only plain native scene links", () => {
   const callbacks = new Map();
   const storage = new Map();
+  class NativeHistory {
+    state = null;
+    replaceState(state) {
+      this.state = state;
+    }
+  }
   const environment = {
+    history: new NativeHistory(),
+    History: NativeHistory,
+    performance: { getEntriesByType: () => [{ type: "navigate" }] },
     location: { href: `${origin}#${hash}` },
     document: { hidden: false },
     Date: { now: () => now },
@@ -39,6 +49,7 @@ test("the shipped head-independent script records only plain native scene links"
     },
   };
   const references = {
+    open: true,
     previousElementSibling: { id: hash },
     getAttribute: () => hash,
     closest: () => ({}),
@@ -75,10 +86,21 @@ test("the shipped head-independent script records only plain native scene links"
   click();
   link.href = dossier;
   assert.equal(storage.size, 0);
+  assert.equal(environment.history.state, null);
   click();
   assert.equal(storage.get(EPISODE_SCENE_NATIVE_KEY), pending());
+  assert.equal(environment.history.state.episodeSceneEarlyOpen.hash, hash);
   releaseEpisodeSceneEarlyLink(environment);
   assert.equal(callbacks.size, 0);
+
+  // An unhydrated entry can be restored by a new document and then assigned
+  // a fresh router key. The in-document copy still carries only its own panel.
+  environment.performance.getEntriesByType = () => [{ type: "back_forward" }];
+  runInNewContext(EARLY_EPISODE_SCENE_LINK_SCRIPT, { window: environment, URL });
+  environment.history.state = { __TSR_key: "new-router-key" };
+  assert.equal(takeEpisodeSceneEarlyOpen(environment), hash);
+  assert.equal(takeEpisodeSceneEarlyOpen(environment), undefined);
+  releaseEpisodeSceneEarlyLink(environment);
 });
 
 test("only a recent exact file and episode referrer can claim the scene", () => {

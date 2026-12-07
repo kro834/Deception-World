@@ -35,6 +35,8 @@ function mount(location) {
       if (name === "@/lib/inquiry-guides") return guides;
       if (name === "./record-return-navigation")
         return { RecordReturnNavigation: Symbol("Record return") };
+      if (name === "./scene-return-navigation")
+        return { SceneReturnNavigation: Symbol("Scene return") };
       throw new Error(`Unexpected dependency: ${name}`);
     },
   });

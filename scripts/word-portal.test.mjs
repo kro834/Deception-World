@@ -4,10 +4,14 @@
 import assert from "node:assert/strict";
 import { readdirSync, readFileSync } from "node:fs";
 import test from "node:test";
-import { jsx } from "react/jsx-runtime";
+import { runInNewContext } from "node:vm";
+import { useLayoutEffect, useMemo, useRef, useState } from "react";
+import { Fragment, jsx, jsxs } from "react/jsx-runtime";
 import { renderToStaticMarkup } from "react-dom/server";
+import ts from "typescript";
 import { phraseElement } from "../src/lib/phrase-children.js";
 import { PROSE_CAP, splitPhraseUnits } from "../src/lib/phrase-units.js";
+import { episodeScene } from "../src/components/world/episode-scenes.ts";
 import {
   WORLD_CAST_ROSTER,
   WORLD_EPISODE_NOTES,
@@ -139,14 +143,102 @@ test("only whole units are marked; a name inside a larger unit is left alone", (
 });
 
 test("the surfaces render through WordPortalText without moving a pin", () => {
-  const page = read("src/components/world/episode-page.tsx");
-  assert.match(page, /<p className="ep-lead">\{lead\}<\/p>/);
-  assert.match(page, /const lead = <WordPortalText parts=\{portal\[0\]\} from=\{from\} \/>;/);
-  assert.match(page, /<WordPortalText parts=\{portal\[1 \+ index\]\} from=\{from\} \/>/);
-  assert.match(
-    page,
-    /<WordPortalText parts=\{portal\[STORY_OPENING \+ index\]\} from=\{from\} \/>/,
+  // Render the feature page's real story function to check the output of all
+  // three branches with the published records, independent of the route shell.
+  const path = "src/components/world/episode-page.tsx";
+  const source = ts.createSourceFile(
+    path,
+    read(path),
+    ts.ScriptTarget.Latest,
+    true,
+    ts.ScriptKind.TSX,
   );
+  const storyOpening = source.statements.find(
+    (node) =>
+      ts.isVariableStatement(node) &&
+      node.declarationList.declarations.some(
+        (item) => item.name.getText(source) === "STORY_OPENING",
+      ),
+  );
+  const episodeStory = source.statements.find(
+    (node) => ts.isFunctionDeclaration(node) && node.name?.text === "EpisodeStory",
+  );
+  assert.ok(storyOpening && episodeStory);
+  const { outputText } = ts.transpileModule(
+    `${storyOpening.getText(source)}\n${episodeStory.getText(source)}\nexports.EpisodeStory = EpisodeStory;`,
+    { compilerOptions: { module: ts.ModuleKind.CommonJS, jsx: ts.JsxEmit.ReactJSX } },
+  );
+  const exports = {};
+  const renderWords = ({ parts }) => wordPortalNodes(parts, stubTerm);
+  const from = { label: "場面表示の試験" };
+  const renderedParts = [];
+  runInNewContext(outputText, {
+    exports,
+    require(name) {
+      assert.equal(name, "react/jsx-runtime");
+      return { Fragment, jsx, jsxs };
+    },
+    Fragment,
+    useLayoutEffect,
+    useMemo,
+    useRef,
+    useState,
+    episodeScene,
+    wordPortalRecord,
+    useRouterState: ({ select }) => select({ location: { hash: "", state: {} } }),
+    episodePagePath: (no) => `/world/ep/${no}`,
+    EpisodeSceneIndex: () => null,
+    EpisodeSceneReferences: ({ scene }) => jsx("span", { "data-linked-scene": scene.id }),
+    UiVectorIcon: () => null,
+    EARLY_EPISODE_SCENE_LINK_SCRIPT: "",
+    WordPortalText(props) {
+      assert.equal(props.from, from, "scene must preserve the portal's originating record");
+      renderedParts.push(props.parts);
+      return renderWords(props);
+    },
+  });
+
+  let checkedFold = false;
+  for (const episode of WORLD_EPISODE_NOTES) {
+    renderedParts.length = 0;
+    const parts = wordPortalRecord(episode.synopsis);
+    const markup = renderToStaticMarkup(
+      jsx(exports.EpisodeStory, {
+        no: episode.no,
+        paragraphs: episode.synopsis,
+        from,
+        initiallyOpen: false,
+      }),
+    );
+    const paragraphs = [
+      ...markup.matchAll(
+        /<p(?: class="(ep-lead)")? id="(ep-scene-\d+)" tabindex="-1">([\s\S]*?)<\/p><span data-linked-scene="([^"]+)"><\/span>/g,
+      ),
+    ];
+    assert.equal(paragraphs.length, episode.synopsis.length, `EP.${episode.no}`);
+    assert.deepEqual(renderedParts, parts, `EP.${episode.no}: paragraph order`);
+    for (const [index, [, lead, id, html, pin]] of paragraphs.entries()) {
+      const label = `EP.${episode.no} ¶${index + 1}`;
+      assert.equal(lead, index === 0 ? "ep-lead" : undefined, label);
+      assert.equal(id, `ep-scene-${String(index + 1).padStart(2, "0")}`, label);
+      assert.equal(pin, id, label);
+      assert.equal(
+        html,
+        renderToStaticMarkup(jsx(Fragment, { children: renderWords({ parts: parts[index] }) })),
+        label,
+      );
+    }
+    if (paragraphs.length > 3) {
+      const fold = markup.indexOf('<details class="ep-story-more">');
+      assert.ok(
+        paragraphs[2].index < fold && fold < paragraphs[3].index,
+        `EP.${episode.no}: folded scenes`,
+      );
+      checkedFold = true;
+    }
+  }
+  assert.ok(checkedFold, "at least one actual World episode exercises the fold");
+
   const annex = read("src/components/world/world-annex.tsx");
   assert.match(annex, /const portal = wordPortalRecord\(episode\.synopsis\);/);
   assert.match(annex, /<WordPortalText parts=\{portal\[index\]\} from=\{from\} \/>/);
@@ -1275,8 +1367,6 @@ test("b4: each teaser prints the next record's ¶1 with that record's ¶1 marks"
 });
 
 // ---------------------------------------------------------------- batch 2: dossiers (B6)
-import { runInNewContext as runB6 } from "node:vm";
-import ts from "typescript";
 import { wordPortalDossierPart } from "../src/lib/word-portal-records.ts";
 
 /** A dossier module's own data in node: TSX transpiled, every import read as nothing. */
@@ -1287,7 +1377,7 @@ function dossierData(path) {
     construct: () => nothing,
   });
   const exports = {};
-  runB6(
+  runInNewContext(
     ts.transpileModule(read(path), {
       compilerOptions: { module: ts.ModuleKind.CommonJS, jsx: ts.JsxEmit.ReactJSX },
     }).outputText,

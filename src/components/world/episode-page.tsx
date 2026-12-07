@@ -17,6 +17,7 @@ import { isWorldEpisodeSceneId } from "@/lib/episode-scene-paths";
 import {
   EARLY_EPISODE_SCENE_LINK_SCRIPT,
   releaseEpisodeSceneEarlyLink,
+  takeEpisodeSceneEarlyOpen,
 } from "@/lib/episode-scene-early-link.js";
 import { episodeScene } from "./episode-scenes";
 import { EpisodeSceneIndex, EpisodeSceneReferences } from "./episode-scene-navigation";
@@ -240,6 +241,17 @@ function GlimpsePlaceholder({ no }: { no: string }) {
   );
 }
 
+function openEpisodeSceneReferences(story: HTMLElement | null, sceneId: string) {
+  const target = document.getElementById(sceneId);
+  const references = target?.nextElementSibling;
+  if (
+    references instanceof HTMLDetailsElement &&
+    story?.contains(references) &&
+    references.dataset.episodeSceneReferences === sceneId
+  )
+    references.open = true;
+}
+
 /** Stories longer than this show their opening and fold the rest. */
 const STORY_OPENING = 3;
 
@@ -270,7 +282,12 @@ function EpisodeStory({
   const { hash, state } = location;
   const hasReadingSnapshot = initiallyOpen || sceneIndexOpen || Boolean(openReferences?.length);
 
-  useLayoutEffect(() => releaseEpisodeSceneEarlyLink(), []);
+  useLayoutEffect(() => {
+    releaseEpisodeSceneEarlyLink();
+    const saved = takeEpisodeSceneEarlyOpen();
+    if (typeof saved === "string" && isWorldEpisodeSceneId(saved))
+      openEpisodeSceneReferences(story.current, saved);
+  }, []);
   useLayoutEffect(() => {
     if (!isWorldEpisodeSceneId(hash)) return;
     const target = document.getElementById(hash);
@@ -278,6 +295,7 @@ function EpisodeStory({
     const fold = target.closest("details");
     const wasFolded = fold?.open === false;
     if (wasFolded) fold.open = true;
+    if (state.episodeSceneFocus) openEpisodeSceneReferences(story.current, hash);
     // Keep the router's native Back offset when the saved layout is already
     // available. New and previously folded anchors need explicit alignment.
     if (hasReadingSnapshot && !wasFolded && !state.episodeSceneFocus) return;
