@@ -96,14 +96,50 @@ for (const engine of ["chromium", "webkit"]) {
           initialId,
         );
         await page.keyboard.press("Escape");
-        await page.waitForFunction(() => document.activeElement?.matches(".gallery-work-open"));
+        await page.waitForFunction(
+          () =>
+            !document.body.hasAttribute("data-gallery-viewer-lock") &&
+            document.activeElement?.matches(".gallery-work-open"),
+        );
 
         const card = opener.locator("xpath=ancestor::*[@data-gallery-artwork][1]");
         const favorite = card.locator(".gallery-favorite-toggle");
         const filter = page.locator(".gallery-favorites-filter");
+
+        await opener.press("Enter");
+        const earlyFocus = await dialog.evaluateHandle((element, id) => {
+          const result = { pendingReturn: false, focused: false };
+          element.addEventListener(
+            "close",
+            () => {
+              // Pin the point where a reader can move focus before the router
+              // has finished releasing the document's scroll lock.
+              result.pendingReturn = document.body.hasAttribute("data-gallery-viewer-lock");
+              const control = document.querySelector(
+                `[data-gallery-artwork="${CSS.escape(id)}"] .gallery-favorite-toggle`,
+              );
+              control?.focus({ preventScroll: true });
+              result.focused = document.activeElement === control;
+            },
+            { once: true },
+          );
+          return result;
+        }, initialId);
+        await page.keyboard.press("Escape");
+        await page.waitForFunction(() => !document.body.hasAttribute("data-gallery-viewer-lock"));
+        assert.deepEqual(await earlyFocus.jsonValue(), { pendingReturn: true, focused: true });
+        await earlyFocus.dispose();
+        assert.ok(
+          await favorite.evaluate((control) => document.activeElement === control),
+          `${engine} ${width}: closing the viewer took focus back from the favorite button`,
+        );
+        await page.keyboard.press("Enter");
+
         for (const closeMethod of ["Escape", "Back"]) {
-          await favorite.press("Enter");
-          if ((await filter.getAttribute("aria-pressed")) !== "true") await filter.press("Enter");
+          if (closeMethod === "Back") await favorite.press("Enter");
+          assert.equal(await favorite.getAttribute("aria-pressed"), "true");
+          await filter.press("Enter");
+          assert.equal(await filter.getAttribute("aria-pressed"), "true");
           await opener.press("Enter");
           await dialog.waitFor();
           await tools.press("Enter");

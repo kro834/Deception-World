@@ -708,8 +708,19 @@ export function GalleryPage() {
             behavior: "instant",
           });
         if (restoreFocus) {
-          const returnTarget = galleryReturnFocusTarget(opener, openerKind, favoritesFilter);
-          returnTarget?.focus({ preventScroll: true });
+          // The native close can restore focus before the router releases the
+          // frozen page. Keep any control the reader has reached in that gap.
+          const active = document.activeElement;
+          if (
+            !active?.isConnected ||
+            active === document.body ||
+            active === document.documentElement ||
+            dialog.contains(active) ||
+            active.closest("[inert], :disabled")
+          ) {
+            const returnTarget = galleryReturnFocusTarget(opener, openerKind, favoritesFilter);
+            returnTarget?.focus({ preventScroll: true });
+          }
         } else if (document.activeElement === opener) {
           opener?.blur();
         }
