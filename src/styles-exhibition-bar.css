@@ -615,3 +615,60 @@ html[data-family="gallery"]
     color: HighlightText;
   }
 }
+
+/* === Wave-20: Chrono-Prism Gallery Exhibition Bar & Studio Brass Optics === */
+html[data-family="gallery"] .exhibition-room {
+  border: 1px solid rgba(220, 186, 114, 0.34);
+  background-image: linear-gradient(155deg, rgba(228, 196, 126, 0.09), rgba(20, 17, 13, 0.24) 56%, rgba(168, 136, 74, 0.08));
+  box-shadow: inset 0 1px 0 rgba(252, 234, 186, 0.22), 0 14px 32px rgba(6, 5, 4, 0.36);
+}
+html[data-family="gallery"] .exhibition-studio-stage {
+  border: 1px solid rgba(226, 192, 118, 0.42);
+  box-shadow: inset 0 0 0 1px rgba(248, 226, 170, 0.14), 0 18px 36px rgba(5, 4, 3, 0.42);
+}
+html[data-family="gallery"] .exhibition-studio-tools {
+  border: 1px solid rgba(214, 180, 108, 0.32);
+  background: linear-gradient(180deg, rgba(36, 30, 21, 0.92), rgba(20, 17, 12, 0.96));
+  box-shadow: inset 0 1px 0 rgba(250, 228, 174, 0.2), 0 10px 24px rgba(0, 0, 0, 0.34);
+}
+html[data-family="gallery"] .exhibition-studio-tools button {
+  border: 1px solid rgba(224, 190, 116, 0.38);
+  background: linear-gradient(180deg, rgba(58, 47, 29, 0.9), rgba(32, 26, 17, 0.96));
+  color: #f4e2b8;
+  box-shadow: inset 0 1px 0 rgba(255, 240, 198, 0.24), 0 4px 12px rgba(0, 0, 0, 0.28);
+}
+html[data-family="gallery"] .exhibition-studio-tools button:is([aria-pressed="true"], .is-active) {
+  border-color: rgba(246, 218, 148, 0.84);
+  background: linear-gradient(180deg, rgba(164, 130, 62, 0.44), rgba(84, 64, 28, 0.72));
+  color: #fff6dc;
+  box-shadow: inset 0 1px 0 rgba(255, 246, 214, 0.42), 0 0 18px rgba(228, 190, 106, 0.26);
+}
+html[data-family="gallery"] .exhibition-studio-tools button:focus-visible {
+  outline: 2px solid #f5d88e;
+  outline-offset: 2px;
+  box-shadow: 0 0 0 4px rgba(235, 198, 116, 0.26), 0 6px 16px rgba(0, 0, 0, 0.32);
+}
+html[data-family="gallery"] :is(.exhibition-room-heading, .exhibition-shelf-heading) {
+  border-bottom: 1px solid rgba(224, 190, 116, 0.34);
+  color: #f3dfb0;
+  letter-spacing: 0.06em;
+  text-shadow: 0 1px 10px rgba(214, 174, 92, 0.22);
+}
+@media (hover: hover) and (pointer: fine) {
+  html[data-family="gallery"] .exhibition-studio-tools button:hover {
+    border-color: rgba(244, 214, 142, 0.72);
+    box-shadow: inset 0 1px 0 rgba(255, 244, 206, 0.36), 0 10px 22px rgba(0, 0, 0, 0.38);
+  }
+}
+@media (forced-colors: active) {
+  html[data-family="gallery"] :is(.exhibition-room, .exhibition-studio-stage, .exhibition-studio-tools, .exhibition-studio-tools button) {
+    border-color: CanvasText;
+    box-shadow: none;
+    background: Canvas;
+    color: CanvasText;
+  }
+  html[data-family="gallery"] .exhibition-studio-tools button:is(:focus-visible, [aria-pressed="true"], .is-active) {
+    outline: 2px solid Highlight;
+    border-color: Highlight;
+  }
+}

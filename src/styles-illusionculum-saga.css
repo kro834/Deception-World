@@ -7023,3 +7023,67 @@ html[data-family="special"]
     text-shadow: none;
   }
 }
+
+/* === Wave-20: Illusionculum Saga Chrono-Prism Surfaces & Motion === */
+@keyframes icsPrismRise {
+  from { opacity: 0; translate: 0 14px; scale: 0.985; }
+  to { opacity: 1; translate: 0 0; scale: 1; }
+}
+@keyframes icsPrismSettle {
+  from { opacity: 0; translate: 0 9px; rotate: -0.3deg; }
+  to { opacity: 1; translate: 0 0; rotate: 0deg; }
+}
+.ics-chapter,
+.ics-article,
+.ics-comparison,
+.ics-detail,
+.ics-armour {
+  border: 1px solid rgba(204, 182, 255, 0.32);
+  background-image: linear-gradient(138deg, rgba(164, 134, 255, 0.11), rgba(116, 224, 255, 0.06) 52%, rgba(255, 168, 224, 0.08));
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.28),
+    inset 0 0 0 1px rgba(132, 226, 255, 0.14),
+    0 18px 36px -14px rgba(12, 8, 30, 0.56),
+    0 4px 16px -4px rgba(178, 140, 255, 0.2);
+}
+.ics-compare-pick,
+.ics-calls {
+  border: 1px solid rgba(154, 226, 255, 0.34);
+  background-image: linear-gradient(125deg, rgba(255, 255, 255, 0.09), rgba(168, 138, 255, 0.08) 58%, rgba(120, 230, 255, 0.09));
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.34),
+    0 12px 26px -10px rgba(10, 8, 28, 0.48),
+    0 0 18px -6px rgba(138, 224, 255, 0.24);
+}
+:is(.ics-armour, .ics-compare-pick, .ics-detail):focus-visible {
+  outline: 2px solid rgba(164, 232, 255, 0.85);
+  outline-offset: 3px;
+}
+@media (prefers-reduced-motion: no-preference) {
+  html:not([data-world-effects="economy"]) :is(.ics-chapter, .ics-article, .ics-comparison, .ics-detail, .ics-armour) {
+    animation: icsPrismRise 560ms cubic-bezier(0.22, 1, 0.36, 1) backwards;
+    transition: translate 280ms cubic-bezier(0.22, 1, 0.36, 1), scale 280ms cubic-bezier(0.22, 1, 0.36, 1), box-shadow 300ms ease, border-color 260ms ease;
+  }
+  html:not([data-world-effects="economy"]) :is(.ics-compare-pick, .ics-calls) {
+    animation: icsPrismSettle 480ms cubic-bezier(0.22, 1, 0.36, 1) backwards;
+    transition: translate 240ms cubic-bezier(0.22, 1, 0.36, 1), scale 240ms cubic-bezier(0.22, 1, 0.36, 1), box-shadow 260ms ease, border-color 240ms ease;
+  }
+  html:not([data-world-effects="economy"]) :is(.ics-chapter, .ics-article, .ics-comparison, .ics-compare-pick, .ics-calls, .ics-detail, .ics-armour):is(:hover, :focus-visible) {
+    translate: 0 -4px;
+    scale: 1.008;
+    border-color: rgba(226, 206, 255, 0.62);
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.44), inset 0 0 0 1px rgba(154, 234, 255, 0.28), 0 22px 42px -12px rgba(14, 10, 36, 0.64), 0 6px 22px -4px rgba(196, 152, 255, 0.34);
+  }
+  html:not([data-world-effects="economy"]) :is(.ics-compare-pick, .ics-detail, .ics-armour):active {
+    translate: 0 -1px;
+    scale: 0.996;
+  }
+}
+@media (forced-colors: active) {
+  .ics-chapter, .ics-article, .ics-comparison, .ics-compare-pick, .ics-calls, .ics-detail, .ics-armour {
+    border: 1px solid CanvasText;
+    background-image: none;
+    box-shadow: none;
+  }
+  :is(.ics-armour, .ics-compare-pick, .ics-detail):focus-visible { outline: 2px solid Highlight; outline-offset: 2px; }
+}

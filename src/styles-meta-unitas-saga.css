@@ -5535,3 +5535,73 @@ html[data-family="special"]
     text-shadow: none;
   }
 }
+
+/* === Wave-20: Meta Unitas Saga White-Flame Chrono-Prism Bezel & Motion === */
+@keyframes musUnitasBloom {
+  from { opacity: 0; translate: 0 12px; scale: 0.986; }
+  to { opacity: 1; translate: 0 0; scale: 1; }
+}
+@keyframes musDoorGateIn {
+  from { opacity: 0; translate: 0 16px; scale: 0.976; }
+  to { opacity: 1; translate: 0 0; scale: 1; }
+}
+.mus-chapter,
+.mus-article,
+.mus-compare,
+.mus-calls {
+  border: 1px solid rgba(168, 236, 255, 0.34);
+  background-image: linear-gradient(142deg, rgba(255, 255, 255, 0.12), rgba(148, 234, 255, 0.07) 48%, rgba(244, 214, 154, 0.09));
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.42),
+    inset 0 0 0 1px rgba(154, 238, 255, 0.16),
+    0 18px 36px -14px rgba(8, 16, 28, 0.54),
+    0 4px 16px -4px rgba(148, 234, 255, 0.18);
+}
+.mus-diagram,
+.mus-end-doors {
+  border: 1px solid rgba(244, 216, 158, 0.42);
+  background-image: linear-gradient(135deg, rgba(255, 255, 255, 0.16), rgba(144, 234, 255, 0.08) 50%, rgba(246, 216, 152, 0.12));
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.56),
+    inset 0 -1px 0 rgba(244, 212, 148, 0.34),
+    0 20px 38px -14px rgba(6, 14, 26, 0.58),
+    0 0 22px -6px rgba(150, 236, 255, 0.26);
+}
+.mus-compare-pick,
+.mus-call-chip {
+  border: 1px solid rgba(238, 214, 164, 0.38);
+  background-image: linear-gradient(120deg, rgba(255, 255, 255, 0.14), rgba(154, 238, 255, 0.08) 55%, rgba(244, 214, 152, 0.1));
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.46), 0 10px 22px -8px rgba(8, 16, 28, 0.44);
+}
+:is(.mus-compare-pick, .mus-call-chip, .mus-diagram, .mus-end-doors):focus-visible {
+  outline: 2px solid rgba(246, 222, 168, 0.9);
+  outline-offset: 3px;
+}
+@media (prefers-reduced-motion: no-preference) {
+  html:not([data-world-effects="economy"]) :is(.mus-chapter, .mus-article, .mus-compare, .mus-calls, .mus-compare-pick, .mus-call-chip) {
+    animation: musUnitasBloom 520ms cubic-bezier(0.22, 1, 0.36, 1) backwards;
+    transition: translate 260ms cubic-bezier(0.22, 1, 0.36, 1), scale 260ms cubic-bezier(0.22, 1, 0.36, 1), box-shadow 280ms ease, border-color 240ms ease;
+  }
+  html:not([data-world-effects="economy"]) :is(.mus-diagram, .mus-end-doors) {
+    animation: musDoorGateIn 600ms cubic-bezier(0.22, 1, 0.36, 1) backwards;
+    transition: translate 280ms cubic-bezier(0.22, 1, 0.36, 1), scale 280ms cubic-bezier(0.22, 1, 0.36, 1), box-shadow 300ms ease, border-color 260ms ease;
+  }
+  html:not([data-world-effects="economy"]) :is(.mus-chapter, .mus-article, .mus-compare, .mus-compare-pick, .mus-calls, .mus-call-chip, .mus-diagram, .mus-end-doors):is(:hover, :focus-visible) {
+    translate: 0 -4px;
+    scale: 1.008;
+    border-color: rgba(250, 226, 174, 0.68);
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.64), inset 0 -1px 0 rgba(154, 238, 255, 0.36), 0 22px 42px -12px rgba(6, 14, 26, 0.64), 0 6px 24px -4px rgba(244, 214, 152, 0.28);
+  }
+  html:not([data-world-effects="economy"]) :is(.mus-compare-pick, .mus-call-chip, .mus-end-doors):active {
+    translate: 0 -1px;
+    scale: 0.996;
+  }
+}
+@media (forced-colors: active) {
+  .mus-chapter, .mus-article, .mus-compare, .mus-compare-pick, .mus-calls, .mus-call-chip, .mus-diagram, .mus-end-doors {
+    border: 1px solid CanvasText;
+    background-image: none;
+    box-shadow: none;
+  }
+  :is(.mus-compare-pick, .mus-call-chip, .mus-diagram, .mus-end-doors):focus-visible { outline: 2px solid Highlight; outline-offset: 2px; }
+}
