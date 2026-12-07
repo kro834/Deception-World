@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { loadWhileOnLoginPage } from "../src/lib/login-page-load.ts";
+import { loadWhileDocumentActive } from "../src/lib/load-while-document-active.ts";
 
 function setup(withNavigation = true) {
   const registrations = [];
@@ -13,7 +13,7 @@ function setup(withNavigation = true) {
   const page = new PageEvents();
   if (withNavigation) page.navigation = new PageEvents();
   const attempts = [];
-  const operation = loadWhileOnLoginPage(page, (isLeaving) => new Promise((resolve, reject) => {
+  const operation = loadWhileDocumentActive(page, (isLeaving) => new Promise((resolve, reject) => {
     attempts.push({ isLeaving, resolve, reject });
   }));
   const assertReleased = () => {

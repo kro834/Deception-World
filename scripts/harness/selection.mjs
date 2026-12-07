@@ -91,7 +91,7 @@ const browserSuites = [
   },
   {
     id: "login-chunk-navigation",
-    match: /^src\/(?:routes\/login\.tsx|components\/account\/login-page\.tsx|lib\/login-page-load\.ts)$/,
+    match: /^src\/(?:routes\/login\.tsx|components\/account\/login-page\.tsx|lib\/load-while-document-active\.ts)$/,
     browsers: ["chrome", "webkit"],
     requiresProductionBuild: true,
     localOnly: true,
@@ -287,7 +287,7 @@ const browserSuites = [
   },
   {
     id: "archive-query-hydration",
-    match: /^src\/components\/(?:library\/library-page|search\/search-page)\.tsx?$/,
+    match: /^src\/(?:routes\/(?:library|search)\.tsx|components\/(?:library\/library|search\/search)-(?:route-)?page\.tsx|lib\/load-while-document-active\.ts)$/,
     browsers: ["chrome", "webkit"],
     requiresProductionBuild: true,
     localOnly: true,

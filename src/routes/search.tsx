@@ -1,13 +1,31 @@
-import { createFileRoute } from "@tanstack/react-router";
-import { SearchPage } from "@/components/search/search-page";
+import { createFileRoute, lazyRouteComponent } from "@tanstack/react-router";
 import { validateSearchState } from "@/components/search/search-state";
+import { importWithRetry } from "@/lib/chunk-retry.js";
+import { loadWhileDocumentActive } from "@/lib/load-while-document-active";
 import { createWorldHead, WORLD_CORE_STYLESHEET_LINKS } from "@/lib/world-head";
 import searchCssUrl from "@/styles-search.css?url";
 import ringLibraryCssUrl from "@/styles-ring-library.css?url";
 
+function loadSearchPage() {
+  const load = () => import("@/components/search/search-route-page");
+  if (typeof window === "undefined") return load();
+
+  // WebKit can cancel the lazy import while Back is still navigating. Do not
+  // pass that departure to the router's missing-module reload path.
+  return loadWhileDocumentActive(window, (isLeaving) =>
+    importWithRetry(load, {
+      attempts: 2,
+      timeoutMs: 0,
+      base: import.meta.url,
+      isCancelled: isLeaving,
+    }),
+  );
+}
+
 export const Route = createFileRoute("/search")({
   validateSearch: validateSearchState,
-  component: SearchRoute,
+  codeSplitGroupings: [],
+  component: lazyRouteComponent(loadSearchPage, "SearchRoutePage"),
   head: () =>
     createWorldHead({
       title: "資料検索｜Deception World",
@@ -21,40 +39,3 @@ export const Route = createFileRoute("/search")({
       ],
     }),
 });
-
-function SearchRoute() {
-  const { q = "", category = "all", shown = 24 } = Route.useSearch();
-  const navigate = Route.useNavigate();
-  return (
-    <SearchPage
-      query={q}
-      category={category}
-      shown={shown}
-      onQueryChange={(query) => {
-        void navigate({
-          search: (previous) => ({ ...previous, q: query || undefined, shown: undefined }),
-          replace: true,
-          resetScroll: false,
-        });
-      }}
-      onCategoryChange={(next) => {
-        void navigate({
-          search: (previous) => ({
-            ...previous,
-            category: next === "all" ? undefined : next,
-            shown: undefined,
-          }),
-          replace: true,
-          resetScroll: false,
-        });
-      }}
-      onShownChange={(next) => {
-        void navigate({
-          search: (previous) => ({ ...previous, shown: next }),
-          replace: true,
-          resetScroll: false,
-        });
-      }}
-    />
-  );
-}

@@ -2,7 +2,7 @@ import { createServerFn } from "@tanstack/react-start";
 import { createFileRoute, lazyRouteComponent } from "@tanstack/react-router";
 import { accountReturnLocation } from "@/lib/auth/account-return";
 import { importWithRetry } from "@/lib/chunk-retry.js";
-import { loadWhileOnLoginPage } from "@/lib/login-page-load";
+import { loadWhileDocumentActive } from "@/lib/load-while-document-active";
 import loginStyles from "@/styles-account-login.css?url";
 
 const loadLoginMode = createServerFn({ method: "GET" }).handler(async () => {
@@ -15,7 +15,7 @@ async function loadLoginPage(): Promise<typeof import("@/components/account/logi
   const load = () => import("@/components/account/login-page");
   if (typeof window === "undefined") return load();
 
-  return loadWhileOnLoginPage(window, (isLeaving) =>
+  return loadWhileDocumentActive(window, (isLeaving) =>
     importWithRetry(load, {
       attempts: 2,
       timeoutMs: 0,

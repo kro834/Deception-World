@@ -1,5 +1,5 @@
-/** A cancelled import may reject before WebKit finishes leaving /login. */
-export async function loadWhileOnLoginPage<T>(
+/** A cancelled import may reject before WebKit finishes leaving the document. */
+export async function loadWhileDocumentActive<T>(
   page: Window & { navigation?: EventTarget },
   load: (isLeaving: () => boolean) => Promise<T>,
 ): Promise<T> {

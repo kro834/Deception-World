@@ -64,6 +64,95 @@ async function withSsrInput(browser, pathname, selector, initialQuery, check) {
   }
 }
 
+const routeChunk = (pathname) => {
+  const name = pathname.slice(1);
+  return new RegExp(
+    `/(?:assets/${name}-route-page-[\\w-]+\\.js|src/components/${name}/${name}-route-page\\.tsx)(?:\\?|$)`,
+  );
+};
+const routerReloaded = (page) =>
+  page.evaluate(() =>
+    Object.keys(sessionStorage).some((key) => key.startsWith("tanstack_router_reload:")),
+  );
+
+async function verifyBackDuringViewLoad(browser, pathname, selector) {
+  const context = await browser.newContext({ serviceWorkers: "block" });
+  const gate = Promise.withResolvers();
+  const destination = pathname === "/library" ? "/search" : "/library";
+  const chunk = routeChunk(destination);
+  try {
+    await context.route(
+      (location) => location.origin !== base.origin,
+      (route) => route.abort(),
+    );
+    const page = await context.newPage();
+    await page.goto(url(pathname, "シエル"));
+    await waitForHydration(page, selector);
+    let destinationDocuments = 0;
+    page.on("request", (request) => {
+      if (request.isNavigationRequest() && new URL(request.url()).pathname === destination)
+        destinationDocuments++;
+    });
+    await context.route(chunk, async (route) => {
+      await gate.promise;
+      // WebKit can already have cancelled the routed resource when Back commits.
+      await route.continue().catch(() => {});
+    });
+    const moduleRequested = page.waitForRequest((request) => chunk.test(request.url()));
+    await page.goto(url(destination), { waitUntil: "commit" });
+    await moduleRequested;
+    assert.equal(new URL(page.url()).pathname, destination);
+    await page.goBack({ waitUntil: "commit" });
+    await page.waitForURL(
+      (location) => location.pathname === pathname && location.searchParams.get("q") === "シエル",
+      { waitUntil: "commit" },
+    );
+    gate.resolve();
+    await waitForHydration(page, selector);
+    assert.equal(await page.locator(selector).inputValue(), "シエル");
+    assert.equal(destinationDocuments, 1, "the departing document reloaded over Safari Back");
+    assert.equal(await routerReloaded(page), false);
+  } finally {
+    gate.resolve();
+    await context.close();
+  }
+}
+
+async function verifyMissingViewRecovery(browser, pathname, selector) {
+  const context = await browser.newContext({ serviceWorkers: "block" });
+  const chunk = routeChunk(pathname);
+  try {
+    await context.route(
+      (location) => location.origin !== base.origin,
+      (route) => route.abort(),
+    );
+    const page = await context.newPage();
+    let documents = 0;
+    let missing = 0;
+    page.on("request", (request) => {
+      if (request.isNavigationRequest() && new URL(request.url()).pathname === pathname)
+        documents++;
+    });
+    await context.route(chunk, (route) => {
+      if (documents > 1) return route.continue();
+      missing++;
+      return route.fulfill({ status: 404, body: "stale archive view" });
+    });
+    const recovered = page.waitForResponse(
+      (response) => documents > 1 && chunk.test(response.url()) && response.ok(),
+    );
+    await page.goto(url(pathname, "シエル"), { waitUntil: "commit" });
+    await recovered;
+    await waitForHydration(page, selector);
+    assert.equal(await page.locator(selector).inputValue(), "シエル");
+    assert.ok(missing >= 2, "the active document retried its missing view");
+    assert.equal(documents, 2, "an actual missing view must reload once");
+    assert.equal(await routerReloaded(page), true);
+  } finally {
+    await context.close();
+  }
+}
+
 for (const engine of engines) {
   assert.ok(["webkit", "chromium"].includes(engine));
   const browser = await (engine === "webkit"
@@ -108,6 +197,7 @@ for (const engine of engines) {
           "the native form submission did not survive",
         );
         const other = pathname === "/library" ? "/search" : "/library";
+        await page.context().unrouteAll({ behavior: "wait" });
         await page.goto(url(other));
         await page.goBack();
         await waitForQuery(page, "シエル");
@@ -134,7 +224,11 @@ for (const engine of engines) {
         await waitForQuery(page, null);
         assert.equal(await field.inputValue(), "");
       });
-      console.log(`${engine} ${pathname}: native draft, clear, early submit, Back and IME passed`);
+      await verifyBackDuringViewLoad(browser, pathname, selector);
+      await verifyMissingViewRecovery(browser, pathname, selector);
+      console.log(
+        `${engine} ${pathname}: native draft, early submit, Back during load, IME and 404 recovery passed`,
+      );
     }
   } finally {
     await browser.close();

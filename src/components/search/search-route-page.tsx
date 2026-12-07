@@ -1,0 +1,41 @@
+import { getRouteApi } from "@tanstack/react-router";
+import { SearchPage } from "./search-page";
+
+const route = getRouteApi("/search");
+
+export function SearchRoutePage() {
+  const { q = "", category = "all", shown = 24 } = route.useSearch();
+  const navigate = route.useNavigate();
+  return (
+    <SearchPage
+      query={q}
+      category={category}
+      shown={shown}
+      onQueryChange={(query) => {
+        void navigate({
+          search: (previous) => ({ ...previous, q: query || undefined, shown: undefined }),
+          replace: true,
+          resetScroll: false,
+        });
+      }}
+      onCategoryChange={(next) => {
+        void navigate({
+          search: (previous) => ({
+            ...previous,
+            category: next === "all" ? undefined : next,
+            shown: undefined,
+          }),
+          replace: true,
+          resetScroll: false,
+        });
+      }}
+      onShownChange={(next) => {
+        void navigate({
+          search: (previous) => ({ ...previous, shown: next }),
+          replace: true,
+          resetScroll: false,
+        });
+      }}
+    />
+  );
+}

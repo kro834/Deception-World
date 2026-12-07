@@ -774,33 +774,24 @@ test("a failed save keeps the known saved shelf and the original button focus", 
 test("library navigation preserves guide and hash while canonicalizing filter writes", () => {
   const exported = {};
   const calls = [];
-  let options;
-  runInNewContext(compile("src/routes/library.tsx"), {
+  runInNewContext(compile("src/components/library/library-route-page.tsx"), {
     exports: exported,
     require(name) {
       if (name === "react/jsx-runtime") return { jsx: (type, props) => ({ type, props }) };
       if (name === "@tanstack/react-router")
         return {
-          createFileRoute: () => (config) => {
-            options = config;
-            return {
-              useSearch: () => ({ guide: "keepers", q: "サーガ", kind: "person", scope: "saved" }),
-              useNavigate: () => (next) => calls.push(next),
-            };
-          },
-          useRouterState: ({ select }) =>
-            select({ location: { state: { __TSR_key: "back" }, href: "/library" } }),
+          getRouteApi: () => ({
+            useSearch: () => ({ guide: "keepers", q: "サーガ", kind: "person", scope: "saved" }),
+            useNavigate: () => (next) => calls.push(next),
+          }),
         };
-      if (name === "@/components/library/library-page") return { LibraryPage: Symbol("Page") };
+      if (name === "./library-page") return { LibraryPage: Symbol("Page") };
       if (name === "@/lib/inquiry-guides") return guides;
       if (name === "@/lib/library-browse-state") return browse;
-      if (name === "@/lib/world-head")
-        return { createWorldHead() {}, WORLD_CORE_STYLESHEET_LINKS: [] };
-      if (name.endsWith(".css?url")) return { default: name };
       throw new Error(`Unexpected route dependency ${name}`);
     },
   });
-  const page = options.component();
+  const page = exported.LibraryRoutePage();
   assert.equal(page.props.query, "サーガ");
   page.props.onBrowseChange({ q: "  シエル  ", kind: "all", scope: "all" });
   assert.deepEqual(

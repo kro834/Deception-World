@@ -1,5 +1,6 @@
-import { createFileRoute } from "@tanstack/react-router";
-import { LibraryPage } from "@/components/library/library-page";
+import { createFileRoute, lazyRouteComponent } from "@tanstack/react-router";
+import { importWithRetry } from "@/lib/chunk-retry.js";
+import { loadWhileDocumentActive } from "@/lib/load-while-document-active";
 import { createWorldHead, WORLD_CORE_STYLESHEET_LINKS } from "@/lib/world-head";
 import libraryCssUrl from "@/styles-library.css?url";
 import inquiryCssUrl from "@/styles-library-inquiry.css?url";
@@ -8,12 +9,26 @@ import zenithLibraryCssUrl from "@/styles-library-zenith.css?url";
 import atelierLibraryCssUrl from "@/styles-library-atelier.css?url";
 import commandRecordsCssUrl from "@/styles-command-records.css?url";
 import ringLibraryCssUrl from "@/styles-ring-library.css?url";
-import { getInquiryGuide } from "@/lib/inquiry-guides";
 import { validateLibraryBrowseSearch } from "@/lib/library-browse-state";
+
+function loadLibraryPage() {
+  const load = () => import("@/components/library/library-route-page");
+  if (typeof window === "undefined") return load();
+
+  return loadWhileDocumentActive(window, (isLeaving) =>
+    importWithRetry(load, {
+      attempts: 2,
+      timeoutMs: 0,
+      base: import.meta.url,
+      isCancelled: isLeaving,
+    }),
+  );
+}
 
 export const Route = createFileRoute("/library")({
   validateSearch: validateLibraryBrowseSearch,
-  component: LibraryRoute,
+  codeSplitGroupings: [],
+  component: lazyRouteComponent(loadLibraryPage, "LibraryRoutePage"),
   head: () =>
     createWorldHead({
       title: "資料室｜Deception World",
@@ -35,42 +50,3 @@ export const Route = createFileRoute("/library")({
       ],
     }),
 });
-
-function LibraryRoute() {
-  // The router lays this validator's result over the raw query, so a key it
-  // leaves out (`?q=[1]`, `?q=a&q=b`) would still reach the page as an array.
-  const {
-    guide,
-    q = "",
-    kind = "all",
-    scope = "all",
-  } = validateLibraryBrowseSearch(Route.useSearch());
-  const navigate = Route.useNavigate();
-  return (
-    <LibraryPage
-      guide={guide}
-      query={q}
-      kind={kind}
-      scope={scope}
-      onBrowseChange={(next, { replace = true } = {}) => {
-        return navigate({
-          search: (previous) => validateLibraryBrowseSearch({ ...previous, ...next }),
-          hash: true,
-          replace,
-          resetScroll: false,
-        });
-      }}
-      onGuideChange={(id) => {
-        const next = getInquiryGuide(id);
-        if (next || id === "")
-          void Promise.resolve(
-            navigate({
-              search: (previous) => ({ ...previous, guide: next?.id }),
-              hash: true,
-              resetScroll: false,
-            }),
-          ).catch(() => undefined);
-      }}
-    />
-  );
-}
