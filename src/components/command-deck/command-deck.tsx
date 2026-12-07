@@ -28,6 +28,7 @@ import {
 } from "lucide-react";
 import { readLocalHistoryReturn, rememberLocalHistoryReturn } from "@/lib/local-history-return";
 import { readDeckSelection, saveDeckSelection } from "@/lib/command-deck-selection";
+import { COMMAND_DECK_LEAD_POSTER, commandDeckArtworkSizes } from "@/lib/command-deck-poster";
 import { ArtworkStage } from "@/components/artwork-stage/artwork-stage";
 import { PosterDiscussionSlot } from "@/components/artwork-stage/poster-discussion-slot";
 import { useDecodedArtworkFrames } from "@/components/artwork-stage/use-decoded-artwork-frames";
@@ -73,10 +74,10 @@ const SCENES = [
     ],
     artwork: [
       {
-        src: "/deception-world-poster-delivery.webp",
+        src: COMMAND_DECK_LEAD_POSTER.src,
         alt: "仮面ライダーサーガ Deception World のキービジュアル",
-        width: 1024,
-        height: 1536,
+        width: COMMAND_DECK_LEAD_POSTER.width,
+        height: COMMAND_DECK_LEAD_POSTER.height,
       },
       {
         src: "/poster-card-16.jpeg",
@@ -252,7 +253,14 @@ const loadDeckRenderer = retriedEngine(() => import("@/lib/command-deck-renderer
 const loadDeckHtmlCanvas = retriedEngine(() => import("@/lib/command-deck-html-canvas"));
 
 function imageProps(art: Artwork) {
-  const sizes = "(min-width: 1260px) 580px, (min-width: 660px) 46vw, 90vw";
+  const sizes = commandDeckArtworkSizes(art.width, art.height);
+  if (art.src === COMMAND_DECK_LEAD_POSTER.src) {
+    return {
+      src: COMMAND_DECK_LEAD_POSTER.fallbackSrc,
+      srcSet: COMMAND_DECK_LEAD_POSTER.srcSet,
+      sizes,
+    };
+  }
   return art.kind === "final"
     ? {
         src: art.src,
@@ -261,7 +269,7 @@ function imageProps(art: Artwork) {
       }
     : {
         src: art.src,
-        ...posterImage(art.src),
+        ...posterImage(art.src, sizes),
         sizes,
       };
 }
@@ -740,16 +748,34 @@ export function CommandDeck({ onReplay }: { onReplay?: () => void }) {
       }
       pause();
     };
-    // Let the artwork, text and controls paint before importing optional engines.
-    const timer = window.setTimeout(() => {
-      void mount();
-    }, 180);
+    // These reflections are optional. On a slow link, even a low-priority
+    // module request can compete for bandwidth with the visible poster.
+    const leadPoster = activeArtworkRef.current;
+    let mountTimer: ReturnType<typeof window.setTimeout> | undefined;
+    let posterDeadline: ReturnType<typeof window.setTimeout> | undefined;
+    const scheduleMount = () => {
+      if (posterDeadline !== undefined) window.clearTimeout(posterDeadline);
+      if (mountTimer !== undefined) return;
+      mountTimer = window.setTimeout(() => {
+        void mount();
+      }, 180);
+    };
+    if (leadPoster && !leadPoster.complete) {
+      leadPoster.addEventListener("load", scheduleMount, { once: true });
+      leadPoster.addEventListener("error", scheduleMount, { once: true });
+      posterDeadline = window.setTimeout(scheduleMount, 8000);
+    } else {
+      scheduleMount();
+    }
     document.addEventListener("visibilitychange", pause);
     document.addEventListener("deception-world:opening-handoff", pause);
     motion.addEventListener("change", pause);
     return () => {
       disposed = true;
-      window.clearTimeout(timer);
+      window.clearTimeout(mountTimer);
+      window.clearTimeout(posterDeadline);
+      leadPoster?.removeEventListener("load", scheduleMount);
+      leadPoster?.removeEventListener("error", scheduleMount);
       observer?.disconnect();
       document.removeEventListener("visibilitychange", pause);
       document.removeEventListener("deception-world:opening-handoff", pause);

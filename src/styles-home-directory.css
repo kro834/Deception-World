@@ -113,21 +113,6 @@
   outline: 2px solid var(--deck-accent-ink);
   outline-offset: 2px;
 }
-.home-works-fallback {
-  display: flex;
-  min-height: 100svh;
-  flex-flow: column;
-  align-items: center;
-  justify-content: center;
-  gap: 0.5rem;
-  background: #0a1119;
-  color: #fff;
-}
-.home-works-fallback a {
-  padding: 12px 20px;
-  text-decoration: underline;
-}
-
 @media (min-width: 600px) and (max-width: 949px) {
   .home-directory .command-deck-footer {
     grid-template-columns: repeat(4, minmax(0, 1fr));

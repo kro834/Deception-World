@@ -1,15 +1,8 @@
 import { lazy, Suspense, useEffect } from "react";
 import { createFileRoute } from "@tanstack/react-router";
-import { TitleSequence } from "@/components/cinematic/title-sequence";
 import { importWithRetry } from "@/lib/chunk-retry.js";
+import { COMMAND_DECK_LEAD_POSTER, commandDeckArtworkSizes } from "@/lib/command-deck-poster";
 
-// A chunk that fails once (a release rolling over, a dropped connection) is
-// fetched again instead of sending the home page to the error screen.
-const CommandDeck = lazy(() =>
-  importWithRetry(() => import("@/components/command-deck/command-deck")).then((m) => ({
-    default: m.CommandDeck,
-  })),
-);
 import {
   endDocumentEntryOpening,
   showsOpening,
@@ -29,6 +22,18 @@ import nameWordsCssUrl from "../styles-name-words.css?url";
 import siteDisplayFontsCssUrl from "../styles-site-display-fonts.css?url";
 import fontSubsetsDisplayCssUrl from "../styles-font-subsets-display.css?url";
 
+// A chunk that fails once (a release rolling over, a dropped connection) is
+// fetched again instead of sending the home page to the error screen.
+const CommandDeck = lazy(() =>
+  importWithRetry(() => import("@/components/command-deck/command-deck")).then((m) => ({
+    default: m.CommandDeck,
+  })),
+);
+const TitleSequence = lazy(() =>
+  importWithRetry(() => import("@/components/cinematic/title-sequence")).then((module) => ({
+    default: module.TitleSequence,
+  })),
+);
 const opensWith = (search: Parameters<typeof showsOpening>[0]) => showsOpening(search);
 
 export const Route = createFileRoute("/")({
@@ -78,6 +83,24 @@ export const Route = createFileRoute("/")({
             },
           ],
           links: [
+            // The lead image's sources are attached only to a committed img.
+            // Let a cold document fetch it while the dashboard code downloads.
+            // In-app returns keep their saved poster and need no World preload.
+            ...(typeof document === "undefined"
+              ? [
+                  {
+                    rel: "preload",
+                    as: "image",
+                    type: "image/webp",
+                    imageSrcSet: COMMAND_DECK_LEAD_POSTER.srcSet,
+                    imageSizes: commandDeckArtworkSizes(
+                      COMMAND_DECK_LEAD_POSTER.width,
+                      COMMAND_DECK_LEAD_POSTER.height,
+                    ),
+                    fetchPriority: "high" as const,
+                  },
+                ]
+              : []),
             { rel: "stylesheet", href: nameWordsCssUrl },
             { rel: "stylesheet", href: siteDisplayFontsCssUrl },
             { rel: "stylesheet", href: fontSubsetsDisplayCssUrl },
@@ -91,6 +114,16 @@ export const Route = createFileRoute("/")({
         },
 });
 
+function HomeWorksFallback() {
+  return (
+    <nav className="home-works-fallback" aria-label="作品を選ぶ">
+      <a href="/world">ディセプションワールド</a>
+      <a href="/dream-chapter">夢の章</a>
+      <a href="/final-stage">ファイナルステージ</a>
+    </nav>
+  );
+}
+
 function Home() {
   const search = Route.useSearch();
   const navigate = Route.useNavigate();
@@ -100,28 +133,22 @@ function Home() {
     },
     [],
   );
-  return opensWith(search) ? (
-    <TitleSequence />
-  ) : (
-    <Suspense
-      fallback={
-        <nav className="home-works-fallback" aria-label="作品を選ぶ">
-          <a href="/world">ディセプションワールド</a>
-          <a href="/dream-chapter">夢の章</a>
-          <a href="/final-stage">ファイナルステージ</a>
-        </nav>
-      }
-    >
-      <CommandDeck
-        onReplay={() => {
-          try {
-            window.sessionStorage.setItem("dw-opening-replay", "1");
-          } catch {
-            // Without session storage the title already plays on every visit.
-          }
-          void navigate({ search: { opening: true } });
-        }}
-      />
+  return (
+    <Suspense fallback={<HomeWorksFallback />}>
+      {opensWith(search) ? (
+        <TitleSequence />
+      ) : (
+        <CommandDeck
+          onReplay={() => {
+            try {
+              window.sessionStorage.setItem("dw-opening-replay", "1");
+            } catch {
+              // Without session storage the title already plays on every visit.
+            }
+            void navigate({ search: { opening: true } });
+          }}
+        />
+      )}
     </Suspense>
   );
 }

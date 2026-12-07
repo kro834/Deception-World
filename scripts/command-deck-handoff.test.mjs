@@ -3,6 +3,7 @@ import { readFileSync } from "node:fs";
 import { runInNewContext } from "node:vm";
 import test from "node:test";
 import ts from "typescript";
+import * as poster from "../src/lib/command-deck-poster.ts";
 import { LATEST_PUBLISHED_EPISODE } from "../src/lib/episode-route-meta.ts";
 
 const source = readFileSync(new URL("../src/components/command-deck/command-deck.tsx", import.meta.url), "utf8");
@@ -96,6 +97,7 @@ function runtime({ reduced = false, economy = false, scene = 0, viewport, measur
         preloadAssets: async (value) => { warmups.push(value); },
       };
       if (name === "@/lib/opening-logo") return { OPENING_LOGO_FIRST: { src: "/logo.webp" } };
+      if (name === "@/lib/command-deck-poster") return poster;
       if (name === "@/lib/thumbnail-images") return { posterImage: () => ({}), launcherTile: (url) => url };
       if (name === "@/lib/rexonance-images") return { rexonanceImage: () => ({}) };
       if (name === "@/lib/local-history-return") return { readLocalHistoryReturn: () => null, rememberLocalHistoryReturn() {} };
@@ -386,6 +388,7 @@ function deckPauseRuntime() {
       if (name === "@/lib/command-deck-renderer") return { mountCommandDeckRenderer: () => renderer("gpu") };
       if (name === "@/lib/command-deck-html-canvas") return { mountCommandDeckHtmlCanvas: () => renderer("html") };
       if (name === "@/lib/opening-logo") return { OPENING_LOGO_FIRST: { src: "/logo.webp" } };
+      if (name === "@/lib/command-deck-poster") return poster;
       if (name === "@/lib/thumbnail-images") return { posterImage: () => ({}), launcherTile: (value) => value };
       if (name === "@/lib/rexonance-images") return { rexonanceImage: () => ({}) };
       if (name === "@/components/screening-ended") return { ScreeningEndedBadge() {}, isScreeningEnded: () => false };

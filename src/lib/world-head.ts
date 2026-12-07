@@ -112,6 +112,15 @@ export const DOSSIER_STYLESHEET_LINKS: RouteStylesheetLink[] = [
   DOSSIER_ZENITH_STYLESHEET_LINK,
 ];
 
+// Episode feature pages share the dossier header and its chrome. The
+// character-file reading sheets and record popups are separate destinations.
+export const EPISODE_STYLESHEET_LINKS = DOSSIER_STYLESHEET_LINKS.filter(
+  ({ href }) =>
+    href !== pickupCinemaCssUrl &&
+    href !== personReadingCssUrl &&
+    href !== dossierReadingCssUrl,
+);
+
 // A stylesheet stays in the document after its route is left, and a new one
 // is appended after every sheet already there. Two arrivals would therefore
 // put a foundation after the shared finish sheets that must outweigh it:

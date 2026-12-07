@@ -3,6 +3,7 @@ import test from "node:test";
 import { readFileSync } from "node:fs";
 import { runInNewContext } from "node:vm";
 import ts from "typescript";
+import * as poster from "../src/lib/command-deck-poster.ts";
 import * as mode from "../src/lib/command-deck-mode.ts";
 
 test("the initial visit always stays on the dashboard unless replay is explicitly requested", () => {
@@ -37,13 +38,14 @@ test("dashboard head is always served on /; replay head retains its exact cinema
     compilerOptions: { module: ts.ModuleKind.CommonJS, jsx: ts.JsxEmit.ReactJSX },
   }).outputText;
   const exports = {};
-  runInNewContext(code, {
+  const environment = {
     exports,
     require(name) {
       if (name === "react")
         return { lazy: (factory) => factory, Suspense: ({ children }) => children };
       if (name === "@tanstack/react-router") return { createFileRoute: () => (config) => config };
       if (name === "@/lib/command-deck-mode") return mode;
+      if (name === "@/lib/command-deck-poster") return poster;
       if (name === "@/lib/opening-logo")
         return {
           OPENING_LOGO_FIRST: { src: "/logo.webp", srcSet: "logo-set" },
@@ -53,7 +55,8 @@ test("dashboard head is always served on /; replay head retains its exact cinema
       if (name.endsWith("?url")) return { default: name };
       return {};
     },
-  });
+  };
+  runInNewContext(code, environment);
   const head = (search) =>
     exports.Route.head({ match: { search: mode.validateCommandDeckSearch(search) } });
   const expectedDashboardLinks = [
@@ -68,20 +71,27 @@ test("dashboard head is always served on /; replay head retains its exact cinema
   ];
   // Owner (2026-12-06): opening "/" always displays the CommandDeck dashboard first.
   assert.deepEqual(
-    Array.from(head({}).links, (link) => link.href),
+    Array.from(head({}).links.filter((link) => link.rel === "stylesheet"), (link) => link.href),
     expectedDashboardLinks,
   );
-  assert.equal(head({}).links.some((link) => link.rel === "preload"), false);
+  const preload = head({}).links.filter((link) => link.rel === "preload");
+  assert.equal(preload.length, 1, "only the lead print is preloaded for the dashboard");
+  assert.equal(preload[0].imageSrcSet, poster.COMMAND_DECK_LEAD_POSTER.srcSet);
+  assert.equal(preload[0].imageSizes, poster.commandDeckArtworkSizes(1024, 1536));
+  assert.equal(preload[0].href, undefined, "legacy browsers must not also fetch a different candidate");
+  environment.document = {};
+  assert.equal(head({}).links.some((link) => link.rel === "preload"), false, "no speculative preload on in-app return");
+  delete environment.document;
   assert.deepEqual(mode.validateCommandDeckSearch({ view: "unknown" }), {});
   assert.deepEqual(mode.validateCommandDeckSearch({ view: "works" }), { view: "works" });
   assert.deepEqual(
-    Array.from(head({ view: "works" }).links, (link) => link.href),
+    Array.from(head({ view: "works" }).links.filter((link) => link.rel === "stylesheet"), (link) => link.href),
     expectedDashboardLinks,
   );
   assert.equal(head({ view: "works", opening: 1 }).links.at(-1).href, "../styles-opening-cinema.css?url");
   mode.endDocumentEntryOpening();
   assert.deepEqual(
-    Array.from(head({}).links, (link) => link.href),
+    Array.from(head({}).links.filter((link) => link.rel === "stylesheet"), (link) => link.href),
     expectedDashboardLinks,
   );
   const opening = head({ opening: 1 }).links;

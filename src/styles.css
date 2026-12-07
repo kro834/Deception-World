@@ -4420,3 +4420,19 @@ html[data-rail-lock] body {
     transition-duration: 0.001ms !important;
   }
 }
+
+/* Links usable while either home view is loading its script. */
+.home-works-fallback {
+  display: flex;
+  min-height: 100svh;
+  flex-flow: column;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  background: #0a1119;
+  color: #fff;
+}
+.home-works-fallback a {
+  padding: 12px 20px;
+  text-decoration: underline;
+}
