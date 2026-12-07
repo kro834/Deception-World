@@ -272,6 +272,7 @@ const browserSuites = [
   },
   {
     id: "quick-search-recovery",
+    browsers: ["chrome", "webkit"],
     match: /\/(?:quick-search[^/]*|use-quick-search-catalogue|recover-search-catalogue|search-data)\.tsx?$/,
     requiresProductionBuild: true,
     localOnly: true,

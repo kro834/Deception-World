@@ -17,7 +17,10 @@ async function readCatalogue(allowRecovery: boolean): Promise<Catalogue> {
   } catch (error) {
     if (!allowRecovery) throw error;
     const { recoverSearchCatalogue } = await importWithRetry(importRecovery, retryOptions);
-    return recoverSearchCatalogue();
+    const documents = await recoverSearchCatalogue();
+    // A captive portal can answer a successful GET with its own HTML page.
+    if (!Array.isArray(documents)) throw new Error("Search catalogue unavailable");
+    return documents;
   }
 }
 
