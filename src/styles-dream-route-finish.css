@@ -2,3 +2,157 @@
 @import "./styles-dream-image-cinema.css";
 @import "./styles-dream-cinema-effects.css";
 @import "./styles-ring-dream.css";
+
+/* Dream's lacquer, not a new theme. Keep all glass behind the existing
+   controls; keep their hit boxes, original artwork and text. */
+.dream-poster-optics {
+  display: none;
+}
+
+html[data-button-style="liquid"]:not([data-world-effects="economy"])
+  main.dream-page.dream-page.dream-image-cinema {
+  & :is(.dream-hero-actions a, .dream-chapter-nav) {
+    backdrop-filter: blur(10px) saturate(1.22);
+    -webkit-backdrop-filter: blur(10px) saturate(1.22);
+    box-shadow:
+      inset 0 1px 0 rgb(255 240 214 / 37%),
+      inset 0 -1px 0 rgb(183 196 246 / 15%),
+      0 7px 24px rgb(5 3 13 / 34%);
+  }
+
+  & .dream-poster-hud-step {
+    position: relative;
+    isolation: isolate;
+    translate: var(--dream-optics-shift-x, 0px) var(--dream-optics-shift-y, 0px);
+    border-radius: 999px;
+    background: rgb(17 11 26 / 67%);
+    box-shadow:
+      inset 0 1px 0 rgb(255 240 214 / 44%),
+      inset 0 -1px 0 rgb(177 195 242 / 27%),
+      0 0 0 1px rgb(255 236 200 / 29%),
+      0 7px 22px rgb(5 3 13 / 42%);
+  }
+
+  & .dream-poster-hud-step[data-dream-optics="ready"] > .dream-poster-optics {
+    display: block;
+    position: absolute;
+    inset: 0;
+    z-index: -2;
+    width: 100%;
+    height: 100%;
+    pointer-events: none;
+    border-radius: inherit;
+  }
+
+  & .dream-poster-hud-step::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    border-radius: inherit;
+    pointer-events: none;
+    background:
+      radial-gradient(
+        ellipse at var(--dream-optics-x, 30%) var(--dream-optics-y, 10%),
+        rgb(255 237 203 / 30%),
+        transparent 66%
+      ),
+      linear-gradient(150deg, rgb(29 17 40 / 55%), rgb(12 9 28 / 78%));
+    box-shadow:
+      inset 0 1px 0 rgb(255 247 226 / 50%),
+      inset 0 -2px 5px rgb(142 170 248 / 23%);
+  }
+
+  & .dream-poster-hud-step[data-optics-pointing]::before {
+    box-shadow:
+      inset 0 1px 0 rgb(255 247 226 / 71%),
+      inset 0 -2px 5px rgb(142 170 248 / 30%);
+  }
+
+  & .dream-poster-hud-step > button {
+    border-color: transparent;
+    translate: none;
+    scale: none;
+    color: #fff7e9;
+    background: rgb(16 11 31 / 29%);
+    box-shadow: none;
+    transition:
+      background-color 160ms ease,
+      transform 230ms cubic-bezier(0.21, 0.68, 0.32, 1.27);
+  }
+
+  & .dream-poster-hud-step > button:is(:hover, :focus-visible) {
+    background: rgb(255 225 189 / 14%);
+    translate: none;
+    scale: none;
+  }
+
+  /* The ready texture must stay visible under the legacy lacquer button
+     backgrounds, including the site's existing hover variants. */
+  & .dream-poster-hud-step[data-dream-optics="ready"] > button {
+    background: rgb(16 11 31 / 29%) !important;
+  }
+
+  & .dream-poster-hud-step[data-dream-optics="ready"] > button:is(:hover, :focus-visible) {
+    background: rgb(28 18 44 / 42%) !important;
+  }
+
+  /* Use the lacquer's ivory line work instead of platform emoji arrows. */
+  & .dream-poster-hud-step > button > span {
+    font-size: 0 !important;
+  }
+
+  & .dream-poster-hud-step > button > span::before {
+    content: "";
+    display: block;
+    width: 7px;
+    height: 7px;
+    border-top: 1.5px solid currentColor;
+    border-right: 1.5px solid currentColor;
+    transform: translateX(-1px) rotate(45deg);
+  }
+
+  & .dream-poster-hud-step > button:first-of-type > span::before {
+    transform: translateX(1px) rotate(-135deg);
+  }
+
+  & .dream-poster-hud-step > button:focus-visible {
+    outline: 2px solid #fff0c8;
+    outline-offset: -4px;
+  }
+
+  & .dream-poster-hud-step > button:active {
+    transform: scale(0.95);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html[data-button-style="liquid"]
+    main.dream-page.dream-page.dream-image-cinema
+    .dream-poster-hud-step
+    > button {
+    transition: none;
+    transform: none;
+  }
+}
+
+html[data-button-style="liquid"][data-glass-variant="tinted"]
+  main.dream-page.dream-page.dream-image-cinema {
+  & .dream-poster-hud-step > .dream-poster-optics {
+    opacity: 0.6;
+  }
+}
+
+@media (prefers-reduced-transparency: reduce), (forced-colors: active) {
+  html[data-button-style="liquid"]:is([data-glass-variant], :not([data-glass-variant]))
+    main.dream-page.dream-page.dream-image-cinema {
+    & :is(.dream-hero-actions a, .dream-chapter-nav) {
+      backdrop-filter: none;
+      -webkit-backdrop-filter: none;
+    }
+
+    & .dream-poster-hud-step > button {
+      background: #201329;
+    }
+  }
+}
