@@ -399,3 +399,62 @@
     border: 2px solid Highlight;
   }
 }
+/* === Wave-22: Chrono-Prism Dogs Viewer & Control Sheen === */
+.dogs-viewer {
+  border: 1px solid rgba(232, 207, 154, 0.3);
+  background: linear-gradient(160deg, rgba(14, 18, 28, 0.96), rgba(8, 11, 18, 0.98));
+  box-shadow: 0 16px 36px rgba(4, 7, 14, 0.56), inset 0 1px 0 rgba(232, 207, 154, 0.24);
+}
+.dogs-viewer__surface {
+  border: 1px solid rgba(139, 228, 255, 0.24);
+  box-shadow: inset 0 0 28px rgba(6, 12, 22, 0.64), inset 0 1px 0 rgba(139, 228, 255, 0.22);
+}
+.dogs-viewer__toolbar {
+  border-top: 1px solid rgba(232, 207, 154, 0.22);
+  background: linear-gradient(90deg, rgba(18, 23, 35, 0.94), rgba(11, 15, 24, 0.94));
+}
+.dogs-viewer__pose,
+.dogs-viewer__breathe {
+  font-size: max(16px, 1rem);
+  border: 1px solid rgba(232, 207, 154, 0.3);
+  background: linear-gradient(145deg, rgba(25, 32, 48, 0.92), rgba(13, 18, 29, 0.96));
+  box-shadow: inset 0 1px 0 rgba(244, 228, 190, 0.24);
+}
+.dogs-viewer__loading {
+  border: 1px solid rgba(139, 228, 255, 0.34);
+  color: #e8cf9a;
+  letter-spacing: 0.08em;
+}
+:is(.dogs-viewer__pose, .dogs-viewer__breathe):focus-visible {
+  outline: 2px solid #8be4ff;
+  outline-offset: 2px;
+  box-shadow: 0 0 0 4px rgba(232, 207, 154, 0.26);
+}
+@keyframes dw-w22-viewer-emerge {
+  from { opacity: 0; translate: 0 8px; scale: 0.988; }
+  to { opacity: 1; translate: 0 0; scale: 1; }
+}
+@media (prefers-reduced-motion: no-preference) {
+  html:not([data-world-effects="economy"]) :is(.dogs-viewer, .dogs-viewer__loading) {
+    animation: dw-w22-viewer-emerge 420ms cubic-bezier(0.22, 1, 0.36, 1) backwards;
+  }
+  html:not([data-world-effects="economy"]) :is(.dogs-viewer__pose, .dogs-viewer__breathe) {
+    transition: border-color 200ms ease, box-shadow 200ms ease, translate 200ms cubic-bezier(0.22, 1, 0.36, 1), scale 200ms cubic-bezier(0.22, 1, 0.36, 1);
+  }
+}
+@media (hover: hover) and (pointer: fine) {
+  :is(.dogs-viewer__pose, .dogs-viewer__breathe):hover {
+    border-color: rgba(139, 228, 255, 0.66);
+    box-shadow: 0 8px 22px rgba(4, 9, 18, 0.46), inset 0 1px 0 rgba(139, 228, 255, 0.34);
+  }
+}
+@media (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) {
+  html:not([data-world-effects="economy"]) :is(.dogs-viewer__pose, .dogs-viewer__breathe):hover {
+    translate: 0 -1px;
+    scale: 1.015;
+  }
+}
+@media (forced-colors: active) {
+  .dogs-viewer, .dogs-viewer__surface, .dogs-viewer__pose, .dogs-viewer__breathe, .dogs-viewer__loading { border: 1px solid CanvasText; box-shadow: none; }
+  :is(.dogs-viewer__pose, .dogs-viewer__breathe):focus-visible { outline: 2px solid Highlight; box-shadow: none; }
+}

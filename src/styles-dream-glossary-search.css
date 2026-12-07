@@ -417,3 +417,59 @@
     box-shadow: none;
   }
 }
+/* === Wave-22: Dream Glossary Search Lacquer & Gold Bezel === */
+.dream-glossary-search {
+  background: linear-gradient(155deg, rgba(16, 11, 13, 0.96), rgba(26, 17, 19, 0.92));
+  border: 1px solid rgba(216, 178, 106, 0.36);
+  box-shadow: 0 18px 36px rgba(6, 3, 5, 0.56), inset 0 1px 0 rgba(244, 216, 152, 0.24), inset 0 -1px 0 rgba(201, 74, 56, 0.28);
+}
+.dream-glossary-search-input-wrap {
+  background: linear-gradient(180deg, rgba(10, 7, 9, 0.94), rgba(20, 14, 16, 0.9));
+  border: 1px solid rgba(216, 178, 106, 0.34);
+  box-shadow: inset 0 2px 10px rgba(0, 0, 0, 0.5), 0 0 0 1px rgba(201, 74, 56, 0.14);
+}
+.dream-glossary-search-input-wrap:focus-within {
+  border-color: rgba(235, 198, 122, 0.88);
+  box-shadow: 0 0 0 2px rgba(201, 74, 56, 0.38), 0 8px 22px rgba(216, 178, 106, 0.22);
+}
+.dream-glossary-search-results {
+  border-top: 1px solid rgba(216, 178, 106, 0.24);
+  box-shadow: inset 0 10px 18px -12px rgba(201, 74, 56, 0.24);
+}
+.dream-glossary-search-word {
+  border: 1px solid rgba(216, 178, 106, 0.2);
+  background: linear-gradient(135deg, rgba(24, 16, 19, 0.9), rgba(15, 10, 12, 0.94));
+}
+.dream-glossary-search-open, .dream-glossary-search-esc {
+  border: 1px solid rgba(216, 178, 106, 0.42);
+  box-shadow: inset 0 1px 0 rgba(244, 216, 152, 0.22);
+}
+.dream-glossary-search-open:focus-visible, .dream-glossary-search-esc:focus-visible, .dream-glossary-search-word:focus-visible {
+  outline: 2px solid #e7c278;
+  outline-offset: 2px;
+  box-shadow: 0 0 0 4px rgba(201, 74, 56, 0.32);
+}
+.dream-glossary-search-empty {
+  border: 1px dashed rgba(201, 74, 56, 0.45);
+  background: linear-gradient(180deg, rgba(28, 14, 16, 0.62), rgba(14, 10, 12, 0.78));
+}
+@keyframes w22-dream-glossary-reveal {
+  from { opacity: 0; translate: 0 8px; scale: 0.985; }
+  to { opacity: 1; translate: 0 0; scale: 1; }
+}
+@media (prefers-reduced-motion: no-preference) {
+  html:not([data-world-effects="economy"]) .dream-glossary-search { animation: w22-dream-glossary-reveal 0.38s cubic-bezier(0.22, 1, 0.36, 1) backwards; }
+  html:not([data-world-effects="economy"]) .dream-glossary-search-input-wrap, html:not([data-world-effects="economy"]) .dream-glossary-search-word, html:not([data-world-effects="economy"]) .dream-glossary-search-open, html:not([data-world-effects="economy"]) .dream-glossary-search-esc { transition: border-color 0.2s ease, box-shadow 0.22s ease, translate 0.2s ease, scale 0.2s ease; }
+}
+@media (hover: hover) and (pointer: fine) {
+  .dream-glossary-search-word:hover { border-color: rgba(235, 198, 122, 0.68); box-shadow: 0 10px 24px rgba(8, 4, 6, 0.42), inset 0 0 0 1px rgba(201, 74, 56, 0.28); }
+  .dream-glossary-search-open:hover, .dream-glossary-search-esc:hover { border-color: rgba(201, 74, 56, 0.82); box-shadow: 0 6px 18px rgba(201, 74, 56, 0.24); }
+}
+@media (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) {
+  html:not([data-world-effects="economy"]) .dream-glossary-search-word:hover { translate: 0 -2px; }
+  html:not([data-world-effects="economy"]) .dream-glossary-search-open:hover, html:not([data-world-effects="economy"]) .dream-glossary-search-esc:hover { translate: 0 -1px; scale: 1.02; }
+}
+@media (forced-colors: active) {
+  .dream-glossary-search, .dream-glossary-search-input-wrap, .dream-glossary-search-word, .dream-glossary-search-open, .dream-glossary-search-esc, .dream-glossary-search-empty { border: 1px solid CanvasText; box-shadow: none; }
+  .dream-glossary-search-open:focus-visible, .dream-glossary-search-esc:focus-visible, .dream-glossary-search-word:focus-visible { outline: 2px solid Highlight; }
+}

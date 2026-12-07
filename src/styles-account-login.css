@@ -533,3 +533,66 @@ html[data-world-effects="economy"] .dw-account-error {
     box-shadow: none;
   }
 }
+/* === Wave-22: Chrono-Prism Account Portal & Optical Bezel === */
+.dw-account-card {
+  position: relative;
+  border: 1px solid rgba(232, 207, 154, 0.34);
+  background: linear-gradient(155deg, rgba(16, 20, 30, 0.96), rgba(9, 12, 19, 0.98));
+  box-shadow: 0 18px 38px rgba(4, 7, 14, 0.62), inset 0 1px 0 rgba(242, 224, 182, 0.28), inset 0 -1px 0 rgba(139, 228, 255, 0.2);
+}
+.dw-account-head {
+  border-bottom: 1px solid rgba(232, 207, 154, 0.22);
+  padding-bottom: 0.85rem;
+}
+.dw-account-kicker {
+  color: #e8cf9a;
+  letter-spacing: 0.14em;
+  text-shadow: 0 0 14px rgba(139, 228, 255, 0.28);
+}
+.dw-account-form :is(input, select, textarea) {
+  font-size: max(16px, 1rem);
+  border: 1px solid rgba(139, 228, 255, 0.26);
+  background-color: rgba(11, 15, 24, 0.92);
+}
+.dw-account-action-link,
+.dw-account-back {
+  border: 1px solid rgba(232, 207, 154, 0.32);
+  background: linear-gradient(135deg, rgba(24, 30, 44, 0.9), rgba(12, 16, 26, 0.95));
+}
+.dw-account-destinations {
+  border-top: 1px solid rgba(139, 228, 255, 0.2);
+}
+.dw-account-status {
+  border-inline-start: 2px solid #8be4ff;
+  background: linear-gradient(90deg, rgba(139, 228, 255, 0.12), rgba(232, 207, 154, 0.04));
+}
+:is(.dw-account-form :is(input, button), .dw-account-action-link, .dw-account-back):focus-visible {
+  outline: 2px solid #8be4ff;
+  outline-offset: 2px;
+  box-shadow: 0 0 0 4px rgba(232, 207, 154, 0.24);
+}
+@keyframes dw-w22-account-land {
+  from { opacity: 0; translate: 0 10px; scale: 0.985; }
+  to { opacity: 1; translate: 0 0; scale: 1; }
+}
+@media (prefers-reduced-motion: no-preference) {
+  html:not([data-world-effects="economy"]) .dw-account-card {
+    animation: dw-w22-account-land 460ms cubic-bezier(0.22, 1, 0.36, 1) backwards;
+  }
+  html:not([data-world-effects="economy"]) :is(.dw-account-action-link, .dw-account-back, .dw-account-form :is(input, button)) {
+    transition: border-color 220ms ease, box-shadow 220ms ease, translate 220ms cubic-bezier(0.22, 1, 0.36, 1);
+  }
+}
+@media (hover: hover) and (pointer: fine) {
+  :is(.dw-account-action-link, .dw-account-back):hover {
+    border-color: rgba(139, 228, 255, 0.62);
+    box-shadow: 0 10px 24px rgba(4, 10, 20, 0.48), 0 0 16px rgba(232, 207, 154, 0.2);
+  }
+}
+@media (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) {
+  html:not([data-world-effects="economy"]) :is(.dw-account-action-link, .dw-account-back):hover { translate: 0 -2px; }
+}
+@media (forced-colors: active) {
+  .dw-account-card, .dw-account-action-link, .dw-account-back { border: 1px solid CanvasText; box-shadow: none; }
+  :is(.dw-account-form :is(input, button), .dw-account-action-link, .dw-account-back):focus-visible { outline: 2px solid Highlight; box-shadow: none; }
+}
