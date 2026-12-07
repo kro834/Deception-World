@@ -22,13 +22,17 @@ import ringHomeCssUrl from "../styles-ring-home.css?url";
 import nameWordsCssUrl from "../styles-name-words.css?url";
 import fontSubsetsDisplayCssUrl from "../styles-font-subsets-display.css?url";
 
-// A chunk that fails once (a release rolling over, a dropped connection) is
-// fetched again instead of sending the home page to the error screen.
-const CommandDeck = lazy(() =>
-  importWithRetry(() => import("@/components/command-deck/command-deck")).then((m) => ({
-    default: m.CommandDeck,
-  })),
-);
+// Start the dashboard as soon as its route resolves. React joins the same
+// promise on hydration instead of starting a second turn of module requests.
+const importDashboard = () => import("@/components/command-deck/command-deck");
+let dashboardModule: ReturnType<typeof importDashboard> | undefined;
+function loadDashboard() {
+  return (dashboardModule ??= importWithRetry(importDashboard).catch((error) => {
+    dashboardModule = undefined;
+    throw error;
+  }));
+}
+const CommandDeck = lazy(() => loadDashboard().then((module) => ({ default: module.CommandDeck })));
 const TitleSequence = lazy(() =>
   importWithRetry(() => import("@/components/cinematic/title-sequence")).then((module) => ({
     default: module.TitleSequence,
@@ -38,6 +42,10 @@ const opensWith = (search: Parameters<typeof showsOpening>[0]) => showsOpening(s
 
 export const Route = createFileRoute("/")({
   validateSearch: validateCommandDeckSearch,
+  beforeLoad: ({ search }) => {
+    if (typeof document !== "undefined" && !opensWith(search))
+      void loadDashboard().catch(() => undefined);
+  },
   component: Home,
   head: ({ match }) =>
     opensWith(match.search)
