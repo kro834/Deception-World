@@ -688,7 +688,7 @@ html[data-world-effects="economy"][data-family="world"]:root
   > #story
   > .story-layout {
   border-color: rgb(240 207 134 / 42%);
-  background: #0a1322;
+  background: #eae4d8;
   box-shadow: none;
 }
 html[data-world-effects="economy"][data-family="world"]:root
@@ -698,7 +698,7 @@ html[data-world-effects="economy"][data-family="world"]:root
   > .story-layout
   > .story-copy
   > .story-lead-sequel {
-  background: #101c2d;
+  background: #e8dcc3;
   box-shadow: none;
 }
 @media (prefers-contrast: more), (prefers-reduced-transparency: reduce) {
