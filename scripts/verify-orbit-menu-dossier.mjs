@@ -183,6 +183,67 @@ try {
     await context.close();
   }
 
+  // Narrow desktop orbit: portraits, names and badges must not collide.
+  {
+    const page = await browser.newPage({
+      viewport: { width: 1024, height: 768 },
+      reducedMotion: "reduce",
+    });
+    await page.goto(`${base}/managers/shuza#dossier-profile`, { waitUntil: "networkidle" });
+    await openMenu(page);
+    const rows = await page.evaluate(() =>
+      [
+        ...document.querySelectorAll(
+          '#site-side-panel[data-orbit-region="riders"] .side-panel-links > a',
+        ),
+      ]
+        .filter((row) => row.getClientRects().length > 0)
+        .map((row) => {
+          const name = row.querySelector(":scope > span");
+          const badge = row.querySelector(":scope > i");
+          const portrait = row.querySelector(":scope > img");
+          if (!name || !badge || !portrait) return null;
+          const range = document.createRange();
+          range.selectNodeContents(name);
+          const box = row.getBoundingClientRect();
+          const badgeBox = badge.getBoundingClientRect();
+          const nameBoxes = [...range.getClientRects()];
+          const overlaps = nameBoxes.some(
+            (part) =>
+              part.width > 0 &&
+              part.right > badgeBox.left + 1 &&
+              part.left < badgeBox.right - 1 &&
+              part.bottom > badgeBox.top + 1 &&
+              part.top < badgeBox.bottom - 1,
+          );
+          const clipped = nameBoxes.some(
+            (part) => part.left < box.left - 1 || part.right > box.right + 1,
+          );
+          return {
+            label: row.textContent.trim(),
+            overlaps,
+            clipped,
+            height: box.height,
+            portrait: portrait.getBoundingClientRect().width,
+          };
+        })
+        .filter(Boolean),
+    );
+    check(
+      "1024: portrait rows keep names and badges separate",
+      rows.length > 0 &&
+        rows.every((row) => !row.overlaps && !row.clipped && row.height >= 44 && row.portrait > 0),
+      JSON.stringify(
+        rows.filter((row) => row.overlaps || row.clipped || row.height < 44 || row.portrait <= 0),
+      ),
+    );
+    check(
+      "1024: unmanaged row is present",
+      rows.some((row) => row.label.includes("ダンテ／ヴァルグ") && row.label.includes("第二の犬")),
+    );
+    await page.close();
+  }
+
   // ---- The dossier: parts, anchors, keyboard ----
   for (const [width, height] of [
     [1440, 900],

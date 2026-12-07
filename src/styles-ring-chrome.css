@@ -4894,3 +4894,64 @@ html:not([data-world-effects="economy"]) .ring-frame-card,
     box-shadow: none !important;
   }
 }
+
+/* Keep the portrait, full name and badge readable in the narrow desktop orbit. */
+@media (1020px <= width < 1280px) {
+  #site-side-panel#site-side-panel#site-side-panel#site-side-panel[data-orbit-menu][data-orbit-region="riders"]
+    .side-panel-links
+    > a:has(> img):has(> i) {
+    display: grid;
+    grid-template-columns: 38px minmax(0, 1fr);
+    grid-template-rows: auto auto;
+    gap: 1px 8px;
+    align-content: center;
+    padding: 5px 6px;
+
+    & > img {
+      grid-area: 1 / 1 / 3 / 2;
+    }
+
+    & > span {
+      grid-area: 1 / 2;
+      min-width: 0;
+      overflow: visible;
+      white-space: normal;
+      text-overflow: clip;
+    }
+
+    & > i {
+      grid-area: 2 / 2;
+      justify-self: start;
+      margin: 0;
+    }
+  }
+}
+
+/* The unmanaged name and its badge need separate lines on narrow phones. */
+@media (width < 440px) {
+  #site-side-panel#site-side-panel#site-side-panel#site-side-panel[data-orbit-menu][data-orbit-region="riders"]
+    .side-panel-links
+    > a[href="/characters/dante"] {
+    display: grid;
+    grid-template-columns: 30px minmax(0, 1fr);
+    grid-template-rows: auto auto;
+    align-content: center;
+    gap: 1px 5px;
+
+    & > img {
+      grid-area: 1 / 1 / 3 / 2;
+    }
+
+    & > span {
+      grid-area: 1 / 2;
+    }
+
+    & > i {
+      grid-area: 2 / 2;
+      justify-self: start;
+      max-width: none;
+      margin: 0;
+      white-space: nowrap;
+    }
+  }
+}
