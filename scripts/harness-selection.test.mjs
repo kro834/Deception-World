@@ -24,6 +24,11 @@ function fixture(t) {
     "episode-reading",
     "archive-history-navigation",
     "gallery-controls-focus",
+    "gallery-title-recovery",
+    "gallery-viewer-polish",
+    "world-reading-recovery",
+    "world-archive-tools",
+    "quick-search-recovery",
     "dream-chapter-stage",
     "dream-navigation-recovery",
     "rexonance-operability",
@@ -48,7 +53,10 @@ test("a Gallery edit selects existing area and direct source tests only", (t) =>
   assert.deepEqual(plan.unknownFiles, []);
   assert.deepEqual(
     plan.checks.map(({ id }) => id),
-    ["typecheck", "selected-node-tests", "verify-gallery-controls-focus"],
+    [
+      "typecheck", "selected-node-tests", "verify-gallery-controls-focus",
+      "verify-gallery-title-recovery", "verify-gallery-viewer-polish",
+    ],
   );
   assert.deepEqual(plan.checks[1].args, [
     "--test",
@@ -57,6 +65,26 @@ test("a Gallery edit selects existing area and direct source tests only", (t) =>
   ]);
   assert.deepEqual(plan.checks[2].browsers, ["chrome", "webkit"]);
   assert.equal(plan.checks[2].artifactDirEnv, "OUTPUT_DIR");
+});
+
+test("recovery scenarios follow the specific controls and use the loopback preview", (t) => {
+  const { root } = fixture(t);
+  for (const [file, id] of [
+    ["src/components/world/world-annex-early-input.ts", "world-reading-recovery"],
+    ["src/styles-world-map.css", "world-archive-tools"],
+    ["src/components/search/use-quick-search-catalogue.ts", "quick-search-recovery"],
+    ["src/components/gallery/gallery-page.tsx", "gallery-title-recovery"],
+    ["src/components/gallery/gallery-viewer-image.tsx", "gallery-viewer-polish"],
+  ]) {
+    const plan = planChecks({ root, files: [file] });
+    const check = plan.checks.find((entry) => entry.id === `verify-${id}`);
+    assert.ok(check?.localOnly, file);
+    assert.equal(check.baseUrlEnv, "BASE_URL");
+    assert.deepEqual(check.args, [`scripts/verify-${id}.mjs`]);
+    const explicit = planChecks({ root, files: check.args });
+    assert.ok(explicit.checks.some((entry) => entry.id === check.id));
+    assert.ok(!explicit.warnings.some((warning) => warning.includes("no harness adapter")));
+  }
 });
 
 test("episode source, styles, and verifier changes select the reading browser check", (t) => {

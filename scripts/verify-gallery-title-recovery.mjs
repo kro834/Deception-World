@@ -1,8 +1,9 @@
 import assert from "node:assert/strict";
 import { mkdir } from "node:fs/promises";
 import { chromium, webkit } from "playwright";
+import { checkedUrl } from "./browser-guard.mjs";
 
-const base = new URL(process.env.BASE_URL ?? "http://127.0.0.1:4413");
+const base = new URL(checkedUrl(process.env.BASE_URL || "http://127.0.0.1:8082"));
 const output = process.env.OUTPUT_DIR ?? "output/playwright/gallery-title-recovery";
 const storageKey = "deception-world.gallery-titles.v1";
 const legacyTitle = "ブラウザーに残っている題名";

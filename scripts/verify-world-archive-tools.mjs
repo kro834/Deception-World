@@ -6,6 +6,9 @@ import { chromium, webkit } from "playwright";
 // of physical iOS coverage. Keep the existing rail/return verifiers alongside it.
 const engine = process.env.PW_ENGINE === "webkit" ? webkit : chromium;
 const name = engine === webkit ? "webkit" : "chromium";
+// macOS WebKit's default link traversal is Option+Tab, also used by the
+// Dream reader and dossier checks. Shift reverses that same native traversal.
+const linkTab = engine === webkit && process.platform === "darwin" ? "Alt+Tab" : "Tab";
 const base = process.env.BASE_URL || "http://127.0.0.1:8271";
 const output = process.env.AUDIT_OUT || `/private/tmp/world-archive-tools-${name}`;
 await mkdir(output, { recursive: true });
@@ -227,12 +230,12 @@ try {
       await page.waitForFunction(
         () => document.activeElement?.matches('.wr-record-index a[href="#wa-episode-05"]'),
       );
-      await page.keyboard.press("Shift+Tab");
+      await page.keyboard.press(`Shift+${linkTab}`);
       assert.equal(
         await page.evaluate(() => document.activeElement?.getAttribute("href")),
         "#wa-episode-04",
       );
-      await page.keyboard.press("Tab");
+      await page.keyboard.press(linkTab);
       assert.equal(
         await page.evaluate(() => document.activeElement?.getAttribute("href")),
         "#wa-episode-05",

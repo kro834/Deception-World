@@ -124,6 +124,19 @@ const browserSuites = [
     artifactDirEnv: "OUT_DIR",
   },
   {
+    id: "world-reading-recovery",
+    match: /\/(?:use-world-cast-directory|rider-return-state|world-annex(?:-early-input|-sections)?|world-home)\.tsx?$/,
+    requiresProductionBuild: true,
+    localOnly: true,
+  },
+  {
+    id: "world-archive-tools",
+    match: /\/(?:world-map|styles-world-map|world-annex-sections)\.(?:tsx?|css)$/,
+    artifactDirEnv: "AUDIT_OUT",
+    requiresProductionBuild: true,
+    localOnly: true,
+  },
+  {
     id: "archive-history-navigation",
     areas: ["archive"],
     env: { IFRAME: "false" },
@@ -138,6 +151,20 @@ const browserSuites = [
     areas: ["gallery"],
     browsers: ["chrome", "webkit"],
     artifactDirEnv: "OUTPUT_DIR",
+  },
+  {
+    id: "gallery-title-recovery",
+    match: /\/(?:gallery-page|gallery-title[^/]*|styles-gallery)\.(?:tsx?|css)$/,
+    browsers: ["chrome", "webkit"],
+    artifactDirEnv: "OUTPUT_DIR",
+    localOnly: true,
+  },
+  {
+    id: "gallery-viewer-polish",
+    match: /\/(?:gallery-viewer[^/]*|gallery-page|styles-gallery)\.(?:tsx?|css)$/,
+    browsers: ["chrome", "webkit"],
+    artifactDirEnv: "OUTPUT_DIR",
+    localOnly: true,
   },
   {
     id: "exhibition-tours",
@@ -201,6 +228,12 @@ const browserSuites = [
     id: "saga-cinema-transition",
     areas: ["saga-cinema"],
     env: { PW_ENGINE: "chromium" },
+  },
+  {
+    id: "quick-search-recovery",
+    match: /\/(?:quick-search[^/]*|use-quick-search-catalogue|search-data)\.tsx?$/,
+    requiresProductionBuild: true,
+    localOnly: true,
   },
   {
     id: "search-observatory",

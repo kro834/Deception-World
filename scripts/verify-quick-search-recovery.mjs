@@ -1,7 +1,8 @@
 import assert from "node:assert/strict";
 import { chromium, webkit } from "playwright";
+import { checkedUrl } from "./browser-guard.mjs";
 
-const base = process.env.BASE_URL || "http://127.0.0.1:9473";
+const base = checkedUrl(process.env.BASE_URL || "http://127.0.0.1:8082");
 const engine = process.env.PW_ENGINE || "chromium";
 assert.ok(["chromium", "webkit"].includes(engine));
 const browser = await (engine === "webkit"
