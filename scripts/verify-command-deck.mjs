@@ -368,6 +368,9 @@ for (const engine of engines) {
 
     const artworkContext = await browser.newContext({
       viewport: { width: 390, height: 844 },
+      // The Dream tab already has the 384w print. A denser screen requests a
+      // distinct stage image, so this case can exercise a fresh failure.
+      deviceScaleFactor: 2,
       hasTouch: true,
       reducedMotion: "reduce",
     });
