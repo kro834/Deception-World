@@ -26,7 +26,7 @@ export function EpisodeSceneIndex({
   initiallyOpen: boolean;
 }) {
   return (
-    <details className="ep-scene-index" open={initiallyOpen || undefined}>
+    <details className="ep-scene-index" open={initiallyOpen || undefined} suppressHydrationWarning>
       <summary>場面から読む</summary>
       <ol>
         {scenes.map((scene) => (
@@ -82,6 +82,7 @@ export function EpisodeSceneReferences({
       className="ep-scene-references"
       data-episode-scene-references={scene.id}
       open={initiallyOpen || undefined}
+      suppressHydrationWarning
     >
       <summary aria-label={`場面 ${scene.number} の資料`}>この場面の資料</summary>
       <ul>
@@ -92,6 +93,7 @@ export function EpisodeSceneReferences({
             <li key={`${to}#${hash}`}>
               <a
                 href={guardedHref(to, hash, search)}
+                data-episode-scene-link=""
                 onClick={(event) => {
                   if (!isPlainActivation(event)) return;
                   event.preventDefault();

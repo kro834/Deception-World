@@ -1,6 +1,7 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Link, useRouter, useRouterState } from "@tanstack/react-router";
 import { readEpisodeSceneJourney } from "@/lib/episode-scene-paths";
+import { claimEpisodeSceneDocumentVisit } from "@/lib/episode-scene-early-return";
 import { watchRecordArrival } from "@/lib/record-arrival";
 import landingCssUrl from "@/styles-record-landing.css?url";
 import cssUrl from "@/styles-record-return.css?url";
@@ -10,7 +11,19 @@ export function SceneReturnNavigation() {
   const location = useRouterState({ select: (state) => state.location });
   const entry = location.state.__TSR_key;
   const [dismissed, setDismissed] = useState<string>();
-  const journey = readEpisodeSceneJourney(location);
+  const [nativeJourney, setNativeJourney] =
+    useState<ReturnType<typeof claimEpisodeSceneDocumentVisit>>();
+  useEffect(() => {
+    const visit = claimEpisodeSceneDocumentVisit();
+    if (visit) setNativeJourney(visit);
+  }, []);
+  const fromDocument =
+    nativeJourney &&
+    nativeJourney.entry === entry &&
+    nativeJourney.href === new URL(location.href, nativeJourney.href).href
+      ? nativeJourney
+      : undefined;
+  const journey = readEpisodeSceneJourney(location) ?? fromDocument;
   if (!journey || (entry && entry === dismissed)) return null;
   return (
     <>

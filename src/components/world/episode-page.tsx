@@ -14,6 +14,10 @@ import {
 import { useRouter, useRouterState } from "@tanstack/react-router";
 import { episodeReadingHistory } from "@/lib/episode-reading-history";
 import { isWorldEpisodeSceneId } from "@/lib/episode-scene-paths";
+import {
+  EARLY_EPISODE_SCENE_LINK_SCRIPT,
+  releaseEpisodeSceneEarlyLink,
+} from "@/lib/episode-scene-early-link.js";
 import { episodeScene } from "./episode-scenes";
 import { EpisodeSceneIndex, EpisodeSceneReferences } from "./episode-scene-navigation";
 import { GuardedLink } from "@/components/load-gate";
@@ -266,6 +270,7 @@ function EpisodeStory({
   const { hash, state } = location;
   const hasReadingSnapshot = initiallyOpen || sceneIndexOpen || Boolean(openReferences?.length);
 
+  useLayoutEffect(() => releaseEpisodeSceneEarlyLink(), []);
   useLayoutEffect(() => {
     if (!isWorldEpisodeSceneId(hash)) return;
     const target = document.getElementById(hash);
@@ -301,6 +306,7 @@ function EpisodeStory({
 
   return (
     <div className="ep-prose" ref={story}>
+      <script dangerouslySetInnerHTML={{ __html: EARLY_EPISODE_SCENE_LINK_SCRIPT }} />
       {renderScene(scenes[0])}
       {scenes.length > 1 ? (
         <EpisodeSceneIndex scenes={scenes} initiallyOpen={sceneIndexOpen ?? false} />
