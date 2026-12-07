@@ -41,12 +41,25 @@ test("world-home preserves its layout and copy outside explicitly approved edits
   assert.match(home, /<WorldContents \/>\s*<WorldExploration \/>/);
   assert.equal((home.match(/<WorldExploration \/>/g) || []).length, 1);
   // Owner (2026-11-20): 残っていた英字ラベルを削除（10-23「セカンダリラベルを置かない」）。
-  // The hero's scroll cue lost its English instruction (SCROLL TO DESCEND) and
-  // names its target for assistive tech instead. Exactly that one edit is
-  // undone here, so every other pin below still reads the page unchanged.
-  const scrollCue = '        <a className="scroll-cue" href="#story" aria-label="ストーリー">\n';
+  // The cue names its destination for assistive tech. The OP now follows the
+  // hero, while the main story action retains its own destination.
+  const scrollCue = '        <a className="scroll-cue" href="#op" aria-label="オープニング">\n';
   assert.equal(homeView.split(scrollCue).length, 2, "the scroll cue, once, without its English words");
   assert.doesNotMatch(home, /SCROLL TO DESCEND/);
+  const themeVideo =
+    /^ {6}<ThemeVideo\n {8}theme="(op|ed)"\n {8}title="[^"\n]+"\n {8}videoId="[\w-]{11}"\n {6}\/>\n\n/gm;
+  const themeVideos = [...homeView.matchAll(themeVideo)];
+  assert.deepEqual(themeVideos.map((match) => match[1]), ["op", "ed"]);
+  const [[openingTheme], [endingTheme]] = themeVideos;
+  assert.match(endingTheme, /videoId="fglwAtunAj4"/);
+  assert.ok(
+    homeView.includes(`      </section>\n\n${openingTheme}      <section className="story-section" id="story">`),
+    "the OP sits between the hero and story",
+  );
+  assert.ok(
+    homeView.includes(`      <WorldAnnexRecords />\n\n${endingTheme}      <section className="finale-section" data-performance-region>`),
+    "the ED sits between records and the finale",
+  );
   // The original eight-position dial is now in the copy panel, in place
   // of its decorative line. Normalize that slot for the historical pins.
   const ringDial = / {14}\{\/\* The ring system: the eight riders[\s\S]*?\n {14}<\/span>\n/;
@@ -118,7 +131,10 @@ test("world-home preserves its layout and copy outside explicitly approved edits
     / {8}<div className="world-story-navigation">\n([\s\S]*?)\n {8}<\/div>\n\n/;
   const navigation = homeView.match(storyNavigation);
   assert.ok(navigation, "the navigation block follows the narrative opening");
-  assert.match(homeView, /<\/section>\s*<section className="story-section" id="story">/);
+  assert.match(
+    homeView.replace(openingTheme, ""),
+    /<\/section>\s*<section className="story-section" id="story">/,
+  );
   assert.match(
     navigation[1],
     /<MirageTicker variant="open" records=\{EPISODES.length\} \/>\s*<WorldContents \/>\s*<WorldExploration \/>/,
@@ -170,6 +186,8 @@ test("world-home preserves its layout and copy outside explicitly approved edits
   const dockedReadout = /<div className="world-stage-readout">\s*(<output[\s\S]*?<\/output>)\s*<PosterDiscussionSlot \/>\s*<\/div>/;
   assert.equal(homeView.split(dockedReadout).length, 3, "one docked counter");
   const preservedHomeView = homeView
+    .replace('import { ThemeVideo } from "@/components/cinematic/theme-video";\n', "")
+    .replace(themeVideo, "")
     .replace(nativeSkipHero, nativeSkipHero.replace(' tabIndex={-1} data-skip-native-target=""', ""))
     .replace(dockedReadout, (_match, counter) => counter.replaceAll("\n  ", "\n"))
     .replace('data-failed={brokenPosterKey === frame.key || undefined}', "")
@@ -267,7 +285,7 @@ test("world-home preserves its layout and copy outside explicitly approved edits
   assert.match(home, /<\/section>\s*<\/section>\s*<section className="riders-section"/);
   assert.match(home, /<\/section>\s*<WorldAnnexRiders \/>\s*<section className="records-section"/);
   assert.match(
-    home,
+    home.replace(endingTheme, ""),
     /<\/section>\s*<\/section>\s*<WorldAnnexRecords \/>\s*<section className="finale-section"/,
   );
 });

@@ -2,6 +2,7 @@
 @import "./styles-dream-image-cinema.css";
 @import "./styles-dream-cinema-effects.css";
 @import "./styles-ring-dream.css";
+@import "./styles-theme-video.css";
 
 /* Dream's lacquer, not a new theme. Keep all glass behind the existing
    controls; keep their hit boxes, original artwork and text. */

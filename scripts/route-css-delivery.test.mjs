@@ -137,6 +137,7 @@ test("Dream bundles keep the full route cascade on each side of the shared cinem
     "styles-dream-image-cinema.css",
     "styles-dream-cinema-effects.css",
     "styles-ring-dream.css",
+    "styles-theme-video.css",
   ]);
 });
 

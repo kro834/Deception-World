@@ -16,6 +16,7 @@ import { scrollDossierPickup } from "./dossier-pickup-keyboard";
 import { captureRiderReturn, readRiderReturn, restoreRiderControl } from "./rider-return-state";
 import { mountFilmMotion } from "@/lib/film-motion";
 import { FilmTextScan } from "@/components/cinematic/film-text-scan";
+import { ThemeVideo } from "@/components/cinematic/theme-video";
 import { RevealText } from "./reveal-text";
 import { revealLabel } from "./reveal-label";
 import { DOG_ARTWORK, OtherArtworkCard, OTHER_ARTWORK } from "./other-artwork-card";
@@ -2303,10 +2304,16 @@ export function WorldHome() {
             </p>
           </div>
         </ArtworkStage>
-        <a className="scroll-cue" href="#story" aria-label="ストーリー">
+        <a className="scroll-cue" href="#op" aria-label="オープニング">
           <i />
         </a>
       </section>
+
+      <ThemeVideo
+        theme="op"
+        title="なとり「SPEED」"
+        videoId="4Qh2xfLqa0g"
+      />
 
       <section className="story-section" id="story">
         <div className="section-index" data-film-reveal>
@@ -3071,6 +3078,12 @@ export function WorldHome() {
       </section>
 
       <WorldAnnexRecords />
+
+      <ThemeVideo
+        theme="ed"
+        title="なとり「ヘルプミーテイクミー」"
+        videoId="fglwAtunAj4"
+      />
 
       <section className="finale-section" data-performance-region>
         <div className="finale-sticky">
