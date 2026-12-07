@@ -607,3 +607,74 @@ html[data-family="gallery"]
     display: none;
   }
 }
+/* === Wave-21: Gallery Curation Chrono-Prism Brass Optical Frame === */
+@keyframes dw-gallery-prism-settle {
+  from { opacity: 0; translate: 0 10px; scale: 0.985; }
+  to { opacity: 1; translate: 0 0; scale: 1; }
+}
+html[data-family="gallery"] .gallery-page .gallery-browse-panel,
+html[data-family="gallery"] .gallery-page .gallery-intro,
+html[data-family="gallery"] .gallery-page .gallery-display-settings,
+html[data-family="gallery"] .gallery-page .gallery-filters {
+  border: 1px solid rgba(231, 203, 136, 0.34);
+  background-image: linear-gradient(155deg, rgba(246, 224, 168, 0.08), rgba(14, 13, 19, 0.04) 48%, rgba(201, 164, 92, 0.09));
+  box-shadow: inset 0 1px 0 rgba(250, 234, 190, 0.24), 0 12px 32px rgba(6, 5, 10, 0.42);
+}
+html[data-family="gallery"] .gallery-page .gallery-collection-heading {
+  border-bottom: 1px solid rgba(231, 203, 136, 0.38);
+  box-shadow: 0 1px 0 rgba(248, 228, 174, 0.14);
+  letter-spacing: 0.06em;
+  color: #f3dca2;
+}
+html[data-family="gallery"] .gallery-page .gallery-feature {
+  border: 1px solid rgba(214, 179, 104, 0.36);
+  box-shadow: inset 0 1px 0 rgba(252, 238, 198, 0.26), 0 10px 28px rgba(5, 4, 9, 0.44);
+}
+html[data-family="gallery"] .gallery-page .gallery-feature-open:focus-visible,
+html[data-family="gallery"] .gallery-page .gallery-filters :focus-visible,
+html[data-family="gallery"] .gallery-page .gallery-display-settings :focus-visible {
+  outline: 2px solid #f4dc9e;
+  outline-offset: 3px;
+  box-shadow: 0 0 0 5px rgba(231, 203, 136, 0.22);
+}
+@media (prefers-reduced-motion: no-preference) {
+  html:not([data-world-effects="economy"])[data-family="gallery"] .gallery-page .gallery-feature {
+    animation: dw-gallery-prism-settle 420ms cubic-bezier(0.22, 1, 0.36, 1) backwards;
+    transition: border-color 220ms ease, box-shadow 260ms ease, translate 240ms cubic-bezier(0.22, 1, 0.36, 1);
+  }
+  html:not([data-world-effects="economy"])[data-family="gallery"] .gallery-page .gallery-feature-open {
+    transition: border-color 180ms ease, box-shadow 220ms ease, translate 200ms ease;
+  }
+}
+@media (hover: hover) and (pointer: fine) {
+  html:not([data-world-effects="economy"])[data-family="gallery"] .gallery-page .gallery-feature:hover {
+    border-color: rgba(245, 221, 160, 0.72);
+    box-shadow: inset 0 1px 0 rgba(255, 244, 212, 0.42), 0 18px 40px rgba(7, 5, 11, 0.56), 0 0 22px rgba(226, 191, 114, 0.18);
+  }
+  html:not([data-world-effects="economy"])[data-family="gallery"] .gallery-page .gallery-feature-open:hover {
+    border-color: rgba(248, 226, 168, 0.78);
+    box-shadow: 0 8px 22px rgba(226, 191, 114, 0.24);
+  }
+}
+@media (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) {
+  html:not([data-world-effects="economy"])[data-family="gallery"] .gallery-page .gallery-feature:hover {
+    translate: 0 -4px;
+  }
+  html:not([data-world-effects="economy"])[data-family="gallery"] .gallery-page .gallery-feature-open:hover {
+    translate: 0 -1px;
+  }
+}
+@media (forced-colors: active) {
+  html[data-family="gallery"] .gallery-page .gallery-browse-panel,
+  html[data-family="gallery"] .gallery-page .gallery-feature,
+  html[data-family="gallery"] .gallery-page .gallery-intro,
+  html[data-family="gallery"] .gallery-page .gallery-display-settings,
+  html[data-family="gallery"] .gallery-page .gallery-filters {
+    border: 1px solid ButtonBorder;
+    background-image: none;
+    box-shadow: none;
+  }
+  html[data-family="gallery"] .gallery-page .gallery-feature-open:focus-visible {
+    outline: 2px solid Highlight;
+  }
+}

@@ -289,3 +289,61 @@
     outline-color: Highlight;
   }
 }
+/* === Wave-21: Chrono-Prism Recovery Tiles === */
+@keyframes w21-recovery-tile-rise {
+  from { opacity: 0; translate: 0 10px; scale: 0.985; }
+  to { opacity: 1; translate: 0 0; scale: 1; }
+}
+.recovery-tiles {
+  gap: 1rem;
+  isolation: isolate;
+}
+.recovery-tiles > a {
+  position: relative;
+  border: 1px solid rgba(229, 198, 135, 0.34);
+  background-image: linear-gradient(145deg, rgba(246, 226, 179, 0.14) 0%, rgba(126, 214, 244, 0.08) 38%, rgba(14, 18, 30, 0.94) 100%);
+  box-shadow: inset 0 1px 0 rgba(255, 246, 222, 0.28), inset 0 -1px 0 rgba(126, 214, 244, 0.14), 0 10px 26px rgba(4, 7, 15, 0.44);
+}
+.recovery-tiles > a:focus-visible {
+  outline: 2px solid #f6e2b3;
+  outline-offset: 3px;
+  border-color: rgba(246, 226, 179, 0.9);
+  box-shadow: 0 0 0 4px rgba(229, 198, 135, 0.26), 0 14px 30px rgba(4, 7, 15, 0.54);
+}
+@media (prefers-reduced-motion: no-preference) {
+  html:not([data-world-effects="economy"]) .recovery-tiles > a {
+    animation: w21-recovery-tile-rise 0.44s cubic-bezier(0.22, 1, 0.36, 1) backwards;
+    transition: translate 0.22s cubic-bezier(0.22, 1, 0.36, 1), border-color 0.22s ease, box-shadow 0.24s ease;
+  }
+  html:not([data-world-effects="economy"]) .recovery-tiles > a:nth-child(2) {
+    animation-delay: 0.05s;
+  }
+  html:not([data-world-effects="economy"]) .recovery-tiles > a:nth-child(3) {
+    animation-delay: 0.1s;
+  }
+  html:not([data-world-effects="economy"]) .recovery-tiles > a:nth-child(4) {
+    animation-delay: 0.15s;
+  }
+}
+@media (hover: hover) and (pointer: fine) {
+  .recovery-tiles > a:hover {
+    border-color: rgba(246, 226, 179, 0.8);
+    box-shadow: inset 0 1px 0 rgba(255, 249, 232, 0.42), 0 16px 32px rgba(4, 7, 15, 0.56), 0 0 22px rgba(229, 198, 135, 0.22);
+  }
+}
+@media (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) {
+  html:not([data-world-effects="economy"]) .recovery-tiles > a:hover {
+    translate: 0 -3px;
+  }
+}
+@media (forced-colors: active) {
+  .recovery-tiles > a {
+    background-image: none;
+    box-shadow: none;
+    border: 1px solid LinkText;
+  }
+  .recovery-tiles > a:focus-visible {
+    outline: 2px solid Highlight;
+    outline-offset: 2px;
+  }
+}
