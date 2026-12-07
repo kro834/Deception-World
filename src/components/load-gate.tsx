@@ -294,6 +294,7 @@ function warmTeloborosEntry(form = getTeloborosForm()) {
 // the same cover, on a playback like ILLUSIONCULUM's. Only the light layer
 // is in the gate's chunk; its engine and art load when it mounts.
 import { EXTREME_ENTRY_TIMINGS } from "@/lib/extreme-entry";
+import { ExtremeEntryStage, type ExtremeEntrySurfaceRefs } from "@/components/extreme-saga/extreme-entry-stage";
 // A chunk that fails to load must release the gate's playback at once, as the
 // sequence does when its engine fails; an empty layer would hold navigation
 // until the playback's 20 s watchdog.
@@ -301,8 +302,8 @@ function ExtremeEntryUnavailable({ playback }: { playback: EntryPlayback }) {
   useEffect(() => playback.fail(), [playback]);
   return null;
 }
-// Fetched on the link's intent too, so its pilot light is up from the cover's
-// first frame rather than after the chunk arrives.
+// The renderer controller can warm on link intent. The gate itself owns the
+// pilot light, including when the navigation beats the intent request.
 // A failed fetch is tried again on the next entry, under a fresh URL (the
 // browser can keep the rejection in its module map), as the other entries'
 // layers are: React.lazy keeps its first outcome, so one dropped connection
@@ -330,7 +331,7 @@ const loadExtremeEntrySequence = (): ReturnType<typeof importExtremeEntrySequenc
     throw error;
   });
 };
-type ExtremeEntryLayer = ComponentType<{ phase: "covering" | "revealing"; playback: EntryPlayback }>;
+type ExtremeEntryLayer = ComponentType<ExtremeEntrySurfaceRefs & { playback: EntryPlayback }>;
 const createLazyExtremeEntrySequence = () =>
   lazy<ExtremeEntryLayer>(() =>
     loadExtremeEntrySequence().then(
@@ -354,10 +355,15 @@ function ExtremeEntrySequence(props: {
   playback: EntryPlayback;
 }) {
   const [Layer] = useState(currentLazyExtremeEntrySequence);
+  const canvasRef = useRef<HTMLCanvasElement | null>(null);
+  const pilotRef = useRef<HTMLSpanElement | null>(null);
   return (
-    <Suspense fallback={null}>
-      <Layer {...props} />
-    </Suspense>
+    <>
+      <ExtremeEntryStage phase={props.phase} canvasRef={canvasRef} pilotRef={pilotRef} />
+      <Suspense fallback={null}>
+        <Layer playback={props.playback} canvasRef={canvasRef} pilotRef={pilotRef} />
+      </Suspense>
+    </>
   );
 }
 import {

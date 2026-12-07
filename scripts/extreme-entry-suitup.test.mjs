@@ -29,6 +29,7 @@ import {
 const read = (path) => readFileSync(new URL(`../${path}`, import.meta.url), "utf8");
 const gate = read("src/components/load-gate.tsx");
 const sequence = read("src/components/extreme-saga/extreme-entry-sequence.tsx");
+const stage = read("src/components/extreme-saga/extreme-entry-stage.tsx");
 const engine = read("src/lib/extreme-suitup-engine.ts");
 const page = read("src/components/extreme-saga/extreme-saga.tsx");
 
@@ -202,7 +203,7 @@ test("a pilot light on the belt core carries the cover until the engine's first 
   // One rule places the figure for the engine's canvas and the pilot.
   assert.deepEqual([...SUITUP_CORE], [...EXTREME_SUITUP_CORE]);
   assert.match(engine, /const figure = extremeSuitupFigure\(areaW, areaH\);/);
-  assert.match(sequence, /extremeSuitupFigure\(/);
+  assert.match(stage, /extremeSuitupFigure\(/);
   const wide = extremeSuitupFigure(1440, 900);
   assert.ok(Math.abs(wide.scale - (900 * 0.9) / 1536) < 1e-9);
   assert.ok(Math.abs(wide.x - (1440 - 1024 * wide.scale) / 2) < 1e-9);
@@ -211,12 +212,15 @@ test("a pilot light on the belt core carries the cover until the engine's first 
   assert.ok(Math.abs(tall.scale - (390 * 1.02) / 1024) < 1e-9);
   assert.ok(Math.abs(tall.y - (844 - 1536 * tall.scale) * 0.42) < 1e-9);
   // Placed before the first paint, over the canvas, in the core's colours.
-  assert.match(sequence, /useLayoutEffect\(\(\) => \{[\s\S]*?EXTREME_SUITUP_CORE\[0\] \* figure\.scale/);
+  assert.match(stage, /useLayoutEffect\(\(\) => \{[\s\S]*?EXTREME_SUITUP_CORE\[0\] \* figure\.scale/);
   assert.match(
-    sequence,
+    stage,
     /<canvas ref=\{canvasRef\}[^>]*\/>\s*<span ref=\{pilotRef\} style=\{PILOT\} \/>/,
   );
-  assert.match(sequence, /mixBlendMode: "screen"/);
+  assert.match(stage, /mixBlendMode: "screen"/);
+  // The pilot is already in the cover when its controller chunk is still pending.
+  assert.match(gate, /<ExtremeEntryStage phase=\{props.phase\} canvasRef=\{canvasRef\} pilotRef=\{pilotRef\} \/>\s*<Suspense fallback=\{null\}>\s*<Layer playback=\{props.playback\} canvasRef=\{canvasRef\} pilotRef=\{pilotRef\} \/>/);
+  assert.doesNotMatch(stage, /import\(|<img|extreme-suitup-engine/);
   // It lets go once, on the engine's first painted frame; nothing else of
   // the suit-up's clock, beats or loading changes.
   assert.match(
