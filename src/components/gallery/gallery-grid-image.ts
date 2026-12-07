@@ -27,3 +27,23 @@ export function galleryGridImage(density: GalleryDensity, width: number, height:
   if (density === "spacious") return spacious;
   return width > height ? landscape : portrait;
 }
+
+/** Raise only the first laid-out collection row when the visitor opens the list. */
+export function prioritizeGalleryFirstRow(grid: HTMLElement | null) {
+  if (!grid) return 0;
+  let firstTop: number | undefined;
+  let prioritized = 0;
+  for (const child of Array.from(grid.children)) {
+    const item = child as HTMLElement;
+    const bounds = item.getBoundingClientRect();
+    if (bounds.width <= 0 || bounds.height <= 0) continue;
+    if (firstTop === undefined) firstTop = bounds.top;
+    else if (bounds.top > firstTop + 1) break;
+    const image = item.querySelector("img");
+    if (!image || image.complete) continue;
+    image.loading = "eager";
+    image.fetchPriority = "high";
+    prioritized++;
+  }
+  return prioritized;
+}

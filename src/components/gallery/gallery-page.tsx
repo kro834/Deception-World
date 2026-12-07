@@ -89,7 +89,7 @@ import {
 import { GALLERY_TITLES_KEY, readGalleryTitles, type GalleryTitles } from "./gallery-titles";
 import { GalleryEntryPrint } from "./gallery-entry-print";
 import { galleryStageSizes, rememberGalleryNativeLoad } from "./gallery-image-delivery";
-import { galleryGridImage } from "./gallery-grid-image";
+import { galleryGridImage, prioritizeGalleryFirstRow } from "./gallery-grid-image";
 import { createGalleryCommunityRefresh } from "./gallery-community-refresh";
 
 function revealGalleryControl(control: HTMLElement | null, action?: HTMLElement | null) {
@@ -238,6 +238,15 @@ export function GalleryPage() {
   const titleRecoveryRef = useRef<HTMLButtonElement>(null);
   const favoritesFilterRef = useRef<HTMLButtonElement>(null);
   const gridRef = useRef<HTMLDivElement>(null);
+  useLayoutEffect(() => {
+    const prioritizeLinkedCollection = () => {
+      if (window.location.hash === "#gallery-collection")
+        prioritizeGalleryFirstRow(gridRef.current);
+    };
+    prioritizeLinkedCollection();
+    window.addEventListener("hashchange", prioritizeLinkedCollection);
+    return () => window.removeEventListener("hashchange", prioritizeLinkedCollection);
+  }, []);
   const selectionFiltersRef = useRef<HTMLElement>(null);
   const selectionStageRef = useRef<HTMLDivElement>(null);
   const selectionDirectionRef = useRef(1);
@@ -1321,7 +1330,9 @@ export function GalleryPage() {
           <span id="gallery-refresh-status" className="gallery-refresh-status" aria-live="polite">
             {refreshedAt}
           </span>
-          <a href="#gallery-collection">作品を見る</a>
+          <a href="#gallery-collection" onClick={() => prioritizeGalleryFirstRow(gridRef.current)}>
+            作品を見る
+          </a>
           <SideMenuTrigger open={menuOpen} onOpenChange={setMenuOpen} />
         </div>
       </header>
@@ -1372,7 +1383,11 @@ export function GalleryPage() {
               <p className="gallery-intro-description">戦いの一瞬から、静かな横顔まで。</p>
             </div>
             <nav className="gallery-screening-nav" aria-label="ギャラリーの入口">
-              <a className="gallery-enter" href="#gallery-collection">
+              <a
+                className="gallery-enter"
+                href="#gallery-collection"
+                onClick={() => prioritizeGalleryFirstRow(gridRef.current)}
+              >
                 作品一覧 <span aria-hidden="true">↓</span>
               </a>
               <Link to="/gallery-tours">
