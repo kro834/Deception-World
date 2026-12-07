@@ -132,29 +132,48 @@ async function verify(engine) {
             const x = Math.round(box.left + box.width / 2);
             const y = Math.round(box.top + box.height / 2);
             return y >= band.top && y <= band.bottom && orb.contains(document.elementFromPoint(x, y))
-              ? { x, y }
+              ? { x, y, radius: Math.min(box.width, box.height) / 4 }
               : false;
           });
-          const point = await handle.jsonValue();
+          const oldDock = await handle.jsonValue();
+          const path = "/world#world-column-04";
+          const href = new URL(path, base).href;
+          await page.evaluate(({ x, y, radius, path }) => {
+            const dialog = document.querySelector("dialog.quick-search[open]");
+            const list = dialog.querySelector(".quick-search-list");
+            const observer = new ResizeObserver(() => {
+              const link = list.querySelector(`a.is-record[href="${path}"]`);
+              if (!link) return;
+              const row = link.getBoundingClientRect();
+              const clip = list.getBoundingClientRect();
+              const left = Math.max(x - radius, row.left, clip.left);
+              const right = Math.min(x + radius, row.right, clip.right);
+              const top = Math.max(y - radius, row.top, clip.top);
+              const bottom = Math.min(y + radius, row.bottom, clip.bottom);
+              if (right - left < 12 || bottom - top < 12) return;
+
+              // The first layout exposing this link must already be tappable.
+              // Use its current intersection with the old dock, away from the
+              // moving edges of the glass entrance and the scroller's clip.
+              const point = { x: Math.round((left + right) / 2), y: Math.round((top + bottom) / 2) };
+              const hit = document.elementFromPoint(point.x, point.y);
+              window.quickSearchFirstResultHit = {
+                ...point,
+                href: hit?.closest("a")?.href,
+                hit: hit?.tagName + "." + (hit?.getAttribute("class") ?? ""),
+              };
+              observer.disconnect();
+            });
+            observer.observe(dialog);
+            observer.observe(list);
+          }, { ...oldDock, path });
           await input.fill("zeus");
-          const next = await page.waitForFunction(({ x, y }) => {
-            return document
-              .elementsFromPoint(x, y)
-              .map((element) => element.closest("a.is-record"))
-              .find(Boolean)?.href;
-          }, point);
-          const href = await next.jsonValue();
-          // The next painted frame must give the exposed row its real hit target.
-          await page.evaluate(
-            () => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done))),
-          );
+          const next = await page.waitForFunction(() => window.quickSearchFirstResultHit);
+          const point = await next.jsonValue();
           assert.equal(
-            await page.evaluate(
-              ({ x, y }) => document.elementFromPoint(x, y)?.closest("a")?.href,
-              point,
-            ),
+            point.href,
             href,
-            "a newly displayed result is covered by the previous footer position",
+            `the first exposed result at (${point.x}, ${point.y}) is hit by ${point.hit}`,
           );
           await page.touchscreen.tap(point.x, point.y);
           await page.waitForURL(href, { waitUntil: "domcontentloaded" });
