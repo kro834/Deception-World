@@ -100,6 +100,8 @@ const GEMS = [
 // emerald of its gems, its gold trim, and a pale lilac highlight.
 const PALETTE = ["#9b6bff", "#ff62d4", "#4fd6ff", "#3dff9e", "#ffd27a", "#efe6ff"];
 const SPRITE = 32;
+/** The sprite atlas's opacity steps. */
+const LEVELS = 16;
 /** Moving plates drawn at once (the schedule never needs more). */
 export const ULTRA_SLOTS = 8;
 const SLOTS = ULTRA_SLOTS;
@@ -170,8 +172,12 @@ export function createUltraAssembly(doc, grid) {
 
   // Sprites: six hex cells (one per palette colour), an emerald bloom and a
   // light band, drawn once.
-  const atlas = keep(make(SPRITE * 8, SPRITE));
-  const paint = atlas.getContext("2d");
+  // One row of sprites, then the atlas: that row at LEVELS opacities, so a
+  // sprite is drawn with whole-pixel geometry and no globalAlpha change —
+  // every argument a small integer (doubles passed to canvas calls are
+  // boxed, and a frame draws a few hundred sprites).
+  const row = make(SPRITE * 8, SPRITE);
+  const paint = row.getContext("2d");
   if (paint) {
     for (let k = 0; k < 6; k++) {
       const cx = k * SPRITE + SPRITE / 2;
@@ -219,6 +225,16 @@ export function createUltraAssembly(doc, grid) {
     paint.fillRect(gx - 15, SPRITE / 2 - 0.75, 30, 1.5);
     paint.fillRect(gx - 0.75, 1, 1.5, SPRITE - 2);
   }
+  const atlas = keep(make(SPRITE * 8, SPRITE * LEVELS));
+  const stamp = atlas.getContext("2d");
+  if (stamp) {
+    for (let level = 0; level < LEVELS; level++) {
+      stamp.globalAlpha = (level + 1) / LEVELS;
+      stamp.drawImage(row, 0, level * SPRITE);
+    }
+    stamp.globalAlpha = 1;
+  }
+  row.width = row.height = 0;
   // The climax's light: a vertical band, violet into cyan, made once.
   const band = keep(make(1, 64));
   const bandInk = band.getContext("2d");
@@ -251,6 +267,10 @@ export function createUltraAssembly(doc, grid) {
   const knitList = new Int32Array(KNIT_MAX);
   // Per plate.
   const box = new Int32Array(P * 4); // c0, r0, c1, r1 over its painted cells
+  const plateX = new Int32Array(P);
+  const plateY = new Int32Array(P);
+  const plateW = new Int32Array(P);
+  const plateH = new Int32Array(P);
   const dx = new Float32Array(P);
   const dy = new Float32Array(P);
   const tOf = new Float32Array(P);
@@ -322,13 +342,20 @@ export function createUltraAssembly(doc, grid) {
       if (c > box[b + 2]) box[b + 2] = c;
       if (q > box[b + 3]) box[b + 3] = q;
     }
-    // The flight sheets fit the largest plate.
+    // Each plate's box in whole painting pixels (its sheet's place), and
+    // the flight sheets fit the largest.
     let sw = 1;
     let sh = 1;
     for (let r = 0; r < P; r++) {
       if (box[r * 4] < 0) continue;
-      sw = Math.max(sw, Math.ceil((box[r * 4 + 2] - box[r * 4] + 1) * cw));
-      sh = Math.max(sh, Math.ceil((box[r * 4 + 3] - box[r * 4 + 1] + 1) * ch));
+      const x0 = Math.floor(box[r * 4] * cw - pad);
+      const y0 = Math.floor(box[r * 4 + 1] * ch);
+      plateX[r] = x0;
+      plateY[r] = y0;
+      plateW[r] = Math.ceil((box[r * 4 + 2] + 1) * cw - pad) - x0;
+      plateH[r] = Math.ceil((box[r * 4 + 3] + 1) * ch) - y0;
+      sw = Math.max(sw, plateW[r]);
+      sh = Math.max(sh, plateH[r]);
     }
     for (const slot of slots)
       if (slot.sheet.width < sw || slot.sheet.height < sh) {
@@ -348,10 +375,17 @@ export function createUltraAssembly(doc, grid) {
       shedCell[j] = all.length ? all[Math.floor(rand(j + 9100) * all.length)] : 0;
   }
 
-  const sprite = (ctx, k, x, y, size, alpha) => {
-    if (alpha <= 0.004) return;
-    ctx.globalAlpha = alpha > 1 ? 1 : alpha;
-    ctx.drawImage(atlas, k * SPRITE, 0, SPRITE, SPRITE, x - size, y - size, size * 2, size * 2);
+  // A sprite's x, y, size and alpha travel in this typed array, not as
+  // arguments: doubles passed to a call that is not inlined are boxed, and
+  // a frame draws a few hundred sprites.
+  const spr = new Float64Array(4);
+  const sprite = (ctx, k) => {
+    const level = Math.min(LEVELS, (spr[3] * LEVELS + 0.5) | 0) - 1;
+    if (level < 0) return;
+    const size = spr[2];
+    const side = (size * 2 + 0.5) | 0;
+    if (side < 1) return;
+    ctx.drawImage(atlas, k * SPRITE, level * SPRITE, SPRITE, SPRITE, (spr[0] - size + 0.5) | 0, (spr[1] - size + 0.5) | 0, side, side);
   };
   const cellX = (i) => ((i % cols) + 0.5) * cw - pad;
   const cellY = (i) => (Math.floor(i / cols) + 0.5) * ch;
@@ -439,21 +473,19 @@ export function createUltraAssembly(doc, grid) {
       const slot = slots[k];
       const r = slot.plate;
       if (r < 0) continue;
-      const b = r * 4;
-      const c0 = box[b];
-      const q0 = box[b + 1];
-      const cs = box[b + 2] - c0 + 1;
-      const qs = box[b + 3] - q0 + 1;
-      const x = c0 * cw - pad;
-      const y = q0 * ch;
-      const bw = cs * cw;
-      const bh = qs * ch;
+      const x = plateX[r];
+      const y = plateY[r];
+      const bw = plateW[r];
+      const bh = plateH[r];
       const ink = slot.ink;
       if (!ink) continue;
+      // Whole-pixel geometry throughout (no boxed doubles): the painting at
+      // its own scale, the whole flight mask laid over it.
       ink.clearRect(0, 0, slot.sheet.width, slot.sheet.height);
-      ink.drawImage(target, (x * tw) / w, (y * th) / h, (bw * tw) / w, (bh * th) / h, 0, 0, bw, bh);
+      if (tw === w && th === h) ink.drawImage(target, x, y, bw, bh, 0, 0, bw, bh);
+      else ink.drawImage(target, (x * tw) / w, (y * th) / h, (bw * tw) / w, (bh * th) / h, 0, 0, bw, bh);
       ink.globalCompositeOperation = "destination-in";
-      ink.drawImage(slot.mask, c0, q0, cs, qs, 0, 0, bw, bh);
+      ink.drawImage(slot.mask, 0, 0, cols, rows, -x - pad, -y, wide, h);
       ink.globalCompositeOperation = "source-over";
       const t = tOf[r];
       ctx.globalAlpha = 1;
@@ -478,6 +510,7 @@ export function createUltraAssembly(doc, grid) {
     }
 
     ctx.globalCompositeOperation = "lighter";
+    ctx.globalAlpha = 1;
     const cx = core[0];
     const cy = core[1];
     // Build-up: the swarm spirals into the reactor.
@@ -494,7 +527,11 @@ export function createUltraAssembly(doc, grid) {
         const x = cx + rx * c - ry * sn;
         const y = cy + rx * sn + ry * c;
         const a = Math.min(1, u / 0.12) * (1 - smooth((u - 0.8) / 0.2));
-        sprite(ctx, gHue[j], x, y, gSize[j] * (1 - 0.45 * e), a);
+        spr[0] = x;
+        spr[1] = y;
+        spr[2] = gSize[j] * (1 - 0.45 * e);
+        spr[3] = a;
+        sprite(ctx, gHue[j]);
         // Its wake, a step back along the spiral.
         const back = Math.max(0, u - 0.09);
         const eb = back * back;
@@ -503,16 +540,30 @@ export function createUltraAssembly(doc, grid) {
         const sb = Math.sin(tb);
         const bx = (gx0[j] - cx) * (1 - eb);
         const by = (gy0[j] - cy) * (1 - eb);
-        sprite(ctx, gHue[j], cx + bx * cb - by * sb, cy + bx * sb + by * cb, gSize[j] * 0.55 * (1 - 0.45 * eb), a * 0.45);
+        spr[0] = cx + bx * cb - by * sb;
+        spr[1] = cy + bx * sb + by * cb;
+        spr[2] = gSize[j] * 0.55 * (1 - 0.45 * eb);
+        spr[3] = a * 0.45;
+        sprite(ctx, gHue[j]);
       }
     }
     // The reactor charges, ignites once, and is covered by its plate.
     const charge = smooth(p / 0.16) * (1 - smooth((p - 0.2) / 0.06));
-    if (charge > 0) sprite(ctx, 6, cx, cy, (14 + 34 * charge) * unit, 0.35 + 0.45 * charge);
+    if (charge > 0) {
+      spr[0] = cx;
+      spr[1] = cy;
+      spr[2] = (14 + 34 * charge) * unit;
+      spr[3] = 0.35 + 0.45 * charge;
+      sprite(ctx, 6);
+    }
     const ignite = (p - 0.152) / 0.08;
     if (ignite > 0 && ignite < 1) {
       const swell = Math.sin(Math.PI * Math.min(1, ignite * 2.2)) * (1 - smooth((ignite - 0.4) / 0.6));
-      sprite(ctx, 6, cx, cy, (40 + 70 * smooth(ignite)) * unit, 0.6 * swell);
+      spr[0] = cx;
+      spr[1] = cy;
+      spr[2] = (40 + 70 * smooth(ignite)) * unit;
+      spr[3] = 0.6 * swell;
+      sprite(ctx, 6);
     }
     // The ring the ignition throws out.
     const ring = (p - 0.155) / 0.105;
@@ -520,7 +571,11 @@ export function createUltraAssembly(doc, grid) {
       const radius = (18 + 300 * (1 - (1 - ring) * (1 - ring))) * unit;
       for (let j = 0; j < RING; j++) {
         const a = (j / RING) * Math.PI * 2 + rand(j + 5000) * 0.12;
-        sprite(ctx, j % 3 === 0 ? 3 : j % 3 === 1 ? 0 : 2, cx + Math.cos(a) * radius * 0.86, cy + Math.sin(a) * radius * 0.8, 7 * unit * (1 - 0.45 * ring), 0.9 * (1 - ring));
+        spr[0] = cx + Math.cos(a) * radius * 0.86;
+        spr[1] = cy + Math.sin(a) * radius * 0.8;
+        spr[2] = 7 * unit * (1 - 0.45 * ring);
+        spr[3] = 0.9 * (1 - ring);
+        sprite(ctx, j % 3 === 0 ? 3 : j % 3 === 1 ? 0 : 2);
       }
     }
     if (!quiet) {
@@ -543,7 +598,11 @@ export function createUltraAssembly(doc, grid) {
           const e = u * (2 - u);
           const x = (1 - e) * (1 - e) * sx + 2 * (1 - e) * e * mx + e * e * ex;
           const y = (1 - e) * (1 - e) * sy + 2 * (1 - e) * e * my + e * e * ey;
-          sprite(ctx, colour[i], x, y, (5 + 3.5 * rand(r + j * 19)) * unit, Math.sqrt(Math.sin(Math.PI * u)));
+          spr[0] = x;
+          spr[1] = y;
+          spr[2] = (5 + 3.5 * rand(r + j * 19)) * unit;
+          spr[3] = Math.sqrt(Math.sin(Math.PI * u));
+          sprite(ctx, colour[i]);
         }
         // The contact: sparks thrown from the anchor as it seats.
         const t = tOf[r];
@@ -554,7 +613,11 @@ export function createUltraAssembly(doc, grid) {
           for (let j = 0; j < SPARKS; j++) {
             const a = (j / SPARKS) * Math.PI * 2 + r;
             const d = (8 + 46 * v) * unit;
-            sprite(ctx, j % 2 ? 5 : 3, ax + Math.cos(a) * d, ay + Math.sin(a) * d, 3.4 * unit * (1 - 0.5 * v), 0.9 * (1 - v));
+            spr[0] = ax + Math.cos(a) * d;
+            spr[1] = ay + Math.sin(a) * d;
+            spr[2] = 3.4 * unit * (1 - 0.5 * v);
+            spr[3] = 0.9 * (1 - v);
+            sprite(ctx, j % 2 ? 5 : 3);
           }
         }
       }
@@ -565,14 +628,22 @@ export function createUltraAssembly(doc, grid) {
         const r = plateOf[i];
         const moving = slotOf[r] >= 0;
         const f = smooth((p - beatsRef[i]) / ULTRA_FILL);
-        sprite(ctx, colour[i], cellX(i) + knitX[i] + (moving ? dx[r] : 0), cellY(i) + knitY[i] + (moving ? dy[r] : 0), size * (0.7 + 0.6 * knit[i]), 0.9 * Math.sin(Math.PI * f));
+        spr[0] = cellX(i) + knitX[i] + (moving ? dx[r] : 0);
+        spr[1] = cellY(i) + knitY[i] + (moving ? dy[r] : 0);
+        spr[2] = size * (0.7 + 0.6 * knit[i]);
+        spr[3] = 0.9 * Math.sin(Math.PI * f);
+        sprite(ctx, colour[i]);
       }
       // Climax: the gems light in turn; the spare cells shed outward.
       // (The last ends at 0.848, before the quiet.)
       for (let g = 0; g < GEMS.length; g++) {
         const u = (p - (0.758 + 0.005 * g)) / 0.04;
         if (u <= 0 || u >= 1) continue;
-        sprite(ctx, 7, gemX[g], gemY[g], gemSize[g] * (0.8 + 0.5 * Math.sin(Math.PI * u)), Math.sin(Math.PI * u));
+        spr[0] = gemX[g];
+        spr[1] = gemY[g];
+        spr[2] = gemSize[g] * (0.8 + 0.5 * Math.sin(Math.PI * u));
+        spr[3] = Math.sin(Math.PI * u);
+        sprite(ctx, 7);
       }
       const shed = (p - 0.79) / 0.065;
       if (shed > 0 && shed < 1) {
@@ -584,7 +655,11 @@ export function createUltraAssembly(doc, grid) {
           const oy = y - cy;
           const len = Math.hypot(ox, oy) || 1;
           const d = 40 * unit * smooth(shed) * (0.6 + 0.8 * rand(j + 9500));
-          sprite(ctx, colour[i], x + (ox / len) * d, y + (oy / len) * d - 30 * unit * shed, 3.4 * unit, 0.8 * Math.sin(Math.PI * shed));
+          spr[0] = x + (ox / len) * d;
+          spr[1] = y + (oy / len) * d - 30 * unit * shed;
+          spr[2] = 3.4 * unit;
+          spr[3] = 0.8 * Math.sin(Math.PI * shed);
+          sprite(ctx, colour[i]);
         }
       }
     }
