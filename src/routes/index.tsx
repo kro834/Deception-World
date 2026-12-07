@@ -33,9 +33,9 @@ const opensWith = (search: Parameters<typeof showsOpening>[0]) => showsOpening(s
 
 export const Route = createFileRoute("/")({
   validateSearch: validateCommandDeckSearch,
-  beforeLoad: ({ search }) => {
-    if (typeof document !== "undefined" && !opensWith(search))
-      void loadDashboard().catch(() => undefined);
+  beforeLoad: ({ search, preload }) => {
+    if (typeof document === "undefined" || preload || opensWith(search)) return;
+    void loadDashboard().catch(() => undefined);
   },
   component: Home,
   head: ({ match }) =>

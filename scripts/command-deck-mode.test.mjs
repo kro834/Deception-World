@@ -86,6 +86,8 @@ test("dashboard head is always served on /; replay head retains its exact cinema
   environment.document = {};
   exports.Route.beforeLoad({ search: { opening: true } });
   assert.equal(dashboardRequests, 0, "the opening does not warm the dashboard");
+  exports.Route.beforeLoad({ search: {}, preload: true });
+  assert.equal(dashboardRequests, 0, "hovering a home link does not load the dashboard");
   exports.Route.beforeLoad({ search: {} });
   assert.equal(dashboardRequests, 1, "the dashboard starts loading before the view mounts");
   assert.equal(head({}).links.some((link) => link.rel === "preload"), false, "no speculative preload on in-app return");

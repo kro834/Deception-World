@@ -166,6 +166,14 @@ test("cached shells have no server session or request-scoped loader", () => {
         "",
       );
     }
+    // The dashboard only warms a client module on an actual visit. Permit
+    // this exact guarded effect while keeping the server-data check intact.
+    if (route === "index") {
+      source = source.replace(
+        /beforeLoad: \(\{ search, preload \}\) => \{\s*if \(typeof document === "undefined" \|\| preload \|\| opensWith\(search\)\) return;\s*void loadDashboard\(\)\.catch\(\(\) => undefined\);\s*\},/,
+        "",
+      );
+    }
     assert.doesNotMatch(
       source,
       /\b(?:loader|beforeLoad)\s*:|createServerFn\(|getRequest\(|getSession\(|initialSession|csrf/,
