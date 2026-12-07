@@ -7,16 +7,16 @@
   .world.search-page,
   html body .world.search-page.search-observatory[data-search-page][data-search-mode]
 ) {
-  --search-ink: #f0f8fc;
-  --search-muted: #c2d4e1;
-  --search-faint: #98b1c4;
-  --search-gold: #f2cf8d;
-  --search-gold-rgb: 242 207 141;
-  --search-accent: #9deafa;
-  --search-accent-rgb: 157 234 250;
+  --search-ink: #f7fcff;
+  --search-muted: #dfedf7;
+  --search-faint: #c6dbe9;
+  --search-gold: #f6d998;
+  --search-gold-rgb: 246 217 152;
+  --search-accent: #aceeff;
+  --search-accent-rgb: 172 238 255;
   --search-cyan-rgb: 122 232 255;
-  --search-line: rgb(157 234 250 / 30%);
-  --search-line-strong: rgb(174 232 252 / 56%);
+  --search-line: rgb(172 238 255 / 34%);
+  --search-line-strong: rgb(186 240 255 / 62%);
   --search-panel: #0b1928;
   --search-numerals: "Oxanium", "Michroma", ui-monospace, monospace;
   min-height: 100svh;
@@ -552,7 +552,8 @@
 )
   .search-input-row
   input::placeholder {
-  color: #9bb3c4;
+  color: #c2d9ea;
+  opacity: 1;
 }
 
 .search-page .search-input-row input::-webkit-search-cancel-button {
@@ -1563,7 +1564,7 @@
   display: block;
   margin: 7px 0 12px;
   overflow: visible;
-  color: #c8d9e6;
+  color: #e3eff8;
   font-size: 14px;
   line-height: 1.8;
   -webkit-line-clamp: unset;
@@ -2409,7 +2410,7 @@ html body .world.search-page.search-observatory:not(#p5s#p5s#p5s) .search-lede {
 
 /* The workbench: one glass panel, its field across the top. */
 html body .world.search-page.search-observatory:not(#p5s#p5s#p5s) .search-workbench {
-  border: 1px solid rgb(166 228 250 / 26%);
+  border: 1px solid rgb(186 232 250 / 30%);
   border-radius: 30px;
   padding: clamp(18px, 2.4vw, 30px);
   background: var(--p5-sheen), var(--p5-glass);
@@ -2456,7 +2457,7 @@ html body .world.search-page.search-observatory:not(#p5s#p5s#p5s) #record-query-
   border: 0;
   background: none;
   box-shadow: none;
-  color: rgb(214 232 240 / 84%);
+  color: rgb(232 245 252 / 94%);
   font-size: 14px;
   line-height: 1.8;
   line-break: strict;
@@ -2464,7 +2465,7 @@ html body .world.search-page.search-observatory:not(#p5s#p5s#p5s) #record-query-
 }
 
 html body .world.search-page.search-observatory:not(#p5s#p5s#p5s) #record-query-help .search-key-hint {
-  color: rgb(190 212 222 / 70%);
+  color: rgb(214 234 246 / 88%);
   font-size: 13px;
 }
 
@@ -2525,7 +2526,7 @@ html body .world.search-page.search-observatory:not(#p5s#p5s#p5s) .search-group-
 html body .world.search-page.search-observatory:not(#p5s#p5s#p5s) .search-result-grid > .search-result-card {
   grid-template-columns: clamp(96px, 30%, 150px) minmax(0, 1fr);
   padding: 0;
-  border: 1px solid rgb(198 222 240 / 22%);
+  border: 1px solid rgb(206 232 248 / 28%);
   border-radius: 26px;
   background:
     linear-gradient(
@@ -2597,14 +2598,14 @@ html body .world.search-page.search-observatory:not(#p5s#p5s#p5s) .search-result
 }
 
 html body .world.search-page.search-observatory:not(#p5s#p5s#p5s) .search-result-snippet {
-  color: #ccdde9;
+  color: #e4f0f8;
   line-break: strict;
   text-wrap: pretty;
 }
 
 html body .world.search-page.search-observatory:not(#p5s#p5s#p5s) .search-result-open {
-  border-top-color: rgb(240 207 134 / 18%);
-  color: #cdeeff;
+  border-top-color: rgb(240 207 134 / 30%);
+  color: #e0f6ff;
 }
 
 /* A record without a picture: a glass ring sigil cut from its page's art. */
@@ -2892,5 +2893,213 @@ html[data-family="library"] .world.search-page[data-search-page] .search-ring bu
 @media (forced-colors: active) {
   .world.search-page[data-search-page] .search-results-rule {
     display: none;
+  }
+}
+
+/* ================================================================
+   Visibility & Contrast Elevation Pass (V4):
+   Crisp 24%–30% structural borders, high-contrast counters, category
+   badges, snippet typography, placeholders, and filter capsules over
+   late ring-sheet defaults. Zero ungated motion; >=12px type floor.
+   ================================================================ */
+@media (forced-colors: none) {
+  html[data-family="library"]
+    body
+    .world.search-page.search-observatory[data-search-page]:not(#v4s#v4s#v4s#v4s) {
+    --record-edge: rgb(206 232 248 / 28%);
+    --search-ink: #f8fcff;
+    --search-muted: #e2eff8;
+    --search-faint: #cbe0ee;
+    --dx-text: #f8fcff;
+    --dx-text-2: #e6f2fa;
+    --dx-text-3: #d2e4f0;
+  }
+
+  html[data-family="library"]
+    body
+    .world.search-page.search-observatory[data-search-page]:not(#v4s#v4s#v4s#v4s)
+    :is(.search-workbench, .search-library-door, .search-empty) {
+    border-color: rgb(206 232 248 / 28%) !important;
+  }
+
+  html[data-family="library"]
+    body
+    .world.search-page.search-observatory[data-search-page]:not(#v4s#v4s#v4s#v4s)
+    .search-result-card:not([data-active="true"]):not([aria-selected="true"]) {
+    border-color: rgb(206 232 248 / 28%) !important;
+  }
+
+  html[data-family="library"]
+    body
+    .world.search-page.search-observatory[data-search-page]:not(#v4s#v4s#v4s#v4s)
+    .search-ring:not(.is-compact) {
+    border-color: rgb(206 232 248 / 28%);
+  }
+
+  html[data-family="library"]
+    body
+    .world.search-page.search-observatory[data-search-page]:not(#v4s#v4s#v4s#v4s)
+    .search-input-row {
+    border-color: rgb(182 236 252 / 78%);
+  }
+
+  html[data-family="library"]
+    body
+    .world.search-page.search-observatory[data-search-page]:not(#v4s#v4s#v4s#v4s)
+    .search-input-row
+    input::placeholder {
+    color: #c6ddec !important;
+    opacity: 1;
+  }
+
+  html[data-family="library"]
+    body
+    .world.search-page.search-observatory[data-search-page]:not(#v4s#v4s#v4s#v4s)
+    .search-results-heading
+    > p {
+    border: 1px solid rgb(242 207 141 / 44%) !important;
+    background: linear-gradient(145deg, #162638 0%, #0b1624 100%) !important;
+    color: #eaf4fb !important;
+  }
+
+  html[data-family="library"]
+    body
+    .world.search-page.search-observatory[data-search-page]:not(#v4s#v4s#v4s#v4s)
+    .search-results-heading
+    > p
+    strong {
+    color: #fff9eb;
+  }
+
+  html[data-family="library"]
+    body
+    .world.search-page.search-observatory[data-search-page]:not(#v4s#v4s#v4s#v4s)
+    :is(.search-lede, .search-display-summary, .search-recent-notice, .search-scope-note, .search-library-door > span > span) {
+    color: #e2eff8;
+  }
+
+  html[data-family="library"]
+    body
+    .world.search-page.search-observatory[data-search-page]:not(#v4s#v4s#v4s#v4s)
+    :is(
+      .search-suggestions > button,
+      .search-active-filter,
+      .search-active-filter > button,
+      .search-section-nav > a,
+      .search-more-option,
+      .search-more,
+      .search-empty-kinds > button,
+      .search-close-matches > button,
+      .search-categories button:not([aria-pressed="true"]),
+      .search-ring button:not([aria-pressed="true"])
+    ) {
+    border-color: rgb(202 230 248 / 30%) !important;
+    color: #f0f8fd;
+  }
+
+  html[data-family="library"]
+    body
+    .world.search-page.search-observatory[data-search-page]:not(#v4s#v4s#v4s#v4s)
+    :is(
+      .search-categories button:not([aria-pressed="true"]) span,
+      .search-ring button:not([aria-pressed="true"]) > span,
+      .search-empty-kinds button span,
+      .search-group-head > b,
+      .search-more-option > b
+    ) {
+    border: 1px solid rgb(242 207 141 / 52%);
+    background: rgb(6 15 26 / 92%);
+    color: #fff2cc;
+  }
+
+  html[data-family="library"]
+    body
+    .world.search-page.search-observatory[data-search-page]:not(#v4s#v4s#v4s#v4s)
+    :is(.search-recent-remove, .search-recent-clear) {
+    color: #dfedf7;
+  }
+
+  html[data-family="library"]
+    body
+    .world.search-page.search-observatory[data-search-page]:not(#v4s#v4s#v4s#v4s)
+    .search-group-head {
+    border-color: rgb(196 232 250 / 32%);
+  }
+
+  html[data-family="library"]
+    body
+    .world.search-page.search-observatory[data-search-page]:not(#v4s#v4s#v4s#v4s)
+    .search-result-card
+    .search-result-meta
+    > span:first-child {
+    border: 1px solid rgb(242 207 141 / 42%) !important;
+    background: rgb(242 207 141 / 16%) !important;
+    color: #fff4d4 !important;
+    font-weight: 700;
+  }
+
+  html[data-family="library"]
+    body
+    .world.search-page.search-observatory[data-search-page]:not(#v4s#v4s#v4s#v4s)
+    .search-result-meta
+    > span
+    + span {
+    color: #ddecf6;
+  }
+
+  html[data-family="library"]
+    body
+    .world.search-page.search-observatory[data-search-page]:not(#v4s#v4s#v4s#v4s)
+    .search-result-title {
+    color: #ffffff;
+  }
+
+  html[data-family="library"]
+    body
+    .world.search-page.search-observatory[data-search-page]:not(#v4s#v4s#v4s#v4s)
+    .search-result-via {
+    color: #fae1a4;
+  }
+
+  html[data-family="library"]
+    body
+    .world.search-page.search-observatory[data-search-page]:not(#v4s#v4s#v4s#v4s)
+    .search-result-section {
+    color: #b8f1ff;
+  }
+
+  html[data-family="library"]
+    body
+    .world.search-page.search-observatory[data-search-page]:not(#v4s#v4s#v4s#v4s)
+    .search-result-snippet {
+    color: #e6f1f9;
+  }
+
+  html[data-family="library"]
+    body
+    .world.search-page.search-observatory[data-search-page]:not(#v4s#v4s#v4s#v4s)
+    .search-result-open {
+    border-top: 1px solid rgb(204 230 246 / 28%);
+    color: #e4f7ff;
+    font-weight: 700;
+  }
+}
+
+@media (forced-colors: active) {
+  html[data-family="library"]
+    body
+    .world.search-page.search-observatory[data-search-page]:not(#v4s#v4s#v4s#v4s)
+    :is(
+      .search-workbench,
+      .search-library-door,
+      .search-empty,
+      .search-result-card,
+      .search-results-heading > p,
+      .search-result-card .search-result-meta > span:first-child
+    ) {
+    border-color: CanvasText !important;
+    background: Canvas !important;
+    color: CanvasText !important;
+    box-shadow: none !important;
   }
 }

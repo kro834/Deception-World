@@ -46,8 +46,8 @@ main.manager-page.is-sovereign {
   --sv-ivory: #fff8e8;
   --sv-ice: #7ae8ff;
   --sv-violet: #ff5fc8;
-  --sv-text: #f7f2e6;
-  --sv-rule: rgb(240 207 134 / 13%);
+  --sv-text: #fcf8f0;
+  --sv-rule: rgb(240 207 134 / 26%);
   --sv-focus: #fff0b5;
   --sv-hud: "Michroma", "Oxanium", "Noto Sans JP", sans-serif;
   --sv-mono: "Oxanium", "Zen Kaku Gothic New", "Noto Sans JP", sans-serif;
@@ -281,7 +281,7 @@ main.manager-page.is-sovereign .manager-topbar .brand small {
 }
 
 main.manager-page.is-sovereign .manager-topbar .brand small {
-  color: rgb(240 207 134 / 72%);
+  color: rgb(248 226 168 / 94%);
 }
 
 /* No node label in the bar (2026-10-23: 不要なセカンダリラベルを削除). */
@@ -560,13 +560,13 @@ main.manager-page.is-sovereign #dossier-profile .manager-portrait-frame .manager
   height: 42px;
   place-items: center;
   padding: 0 12px;
-  border: 1px solid rgb(240 207 134 / 58%);
+  border: 1px solid rgb(247 223 162 / 78%);
   border-radius: 2px;
-  background: rgb(4 8 15 / 76%);
+  background: rgb(4 8 15 / 90%);
   box-shadow:
     -2px 0 0 rgb(122 232 255 / 34%),
     2px 0 0 rgb(240 207 134 / 44%);
-  color: var(--sv-gold-hi);
+  color: #fff6dc;
   font-family: var(--sv-roman);
   font-size: 22px;
   font-weight: 600;
@@ -659,8 +659,8 @@ main.manager-page.is-sovereign #dossier-profile .sovereign-apex-seal small {
 }
 
 main.manager-page.is-sovereign #dossier-profile .sovereign-apex-seal span {
-  color: rgb(255 248 232 / 78%);
-  font-weight: 500;
+  color: rgb(255 250 238 / 95%);
+  font-weight: 600;
   letter-spacing: 0.12em;
 }
 
@@ -702,10 +702,10 @@ main.manager-page.is-sovereign #dossier-profile .sovereign-dominance span {
   display: inline-flex;
   align-items: center;
   gap: 14px;
-  color: rgb(240 207 134 / 88%);
+  color: #fae5af;
   font-family: var(--sv-hud);
   font-size: 12px;
-  font-weight: 400;
+  font-weight: 600;
   letter-spacing: 0.16em;
   line-height: 1.5;
 }
@@ -756,11 +756,11 @@ main.manager-page.is-sovereign #dossier-profile .dossier-identity .manager-file-
   padding: 7px 14px 7px 12px;
   border-left: 2px solid var(--sv-gold);
   border-radius: 0;
-  background: linear-gradient(90deg, rgb(240 207 134 / 15%), rgb(240 207 134 / 3%));
-  color: rgb(255 248 232 / 84%);
+  background: linear-gradient(90deg, rgb(240 207 134 / 18%), rgb(240 207 134 / 5%));
+  color: #fff9eb;
   font-family: var(--sv-hud);
   font-size: 12px;
-  font-weight: 400;
+  font-weight: 600;
   letter-spacing: 0.14em;
   text-shadow: none;
 }
@@ -811,7 +811,7 @@ main.manager-page.is-sovereign #dossier-profile .dossier-identity .manager-displ
 }
 
 main.manager-page.is-sovereign #dossier-profile .dossier-identity .manager-title {
-  color: rgb(255 245 224 / 92%);
+  color: #fffbf2;
   letter-spacing: 0.12em;
 }
 
@@ -969,16 +969,17 @@ main.manager-page.is-sovereign #dossier-profile .sovereign-emblem > span {
 
 main.manager-page.is-sovereign #dossier-profile .sovereign-status-copy > small,
 main.manager-page.is-sovereign #dossier-profile .sovereign-status-copy > p {
-  color: rgb(240 207 134 / 86%);
+  color: #fae5af;
   font-family: var(--sv-hud);
   font-size: 12px;
-  font-weight: 400;
+  font-weight: 600;
   letter-spacing: 0.08em;
   line-height: 1.55;
 }
 
 main.manager-page.is-sovereign #dossier-profile .sovereign-status-copy > p {
-  color: rgb(255 248 232 / 66%);
+  color: rgb(255 250 238 / 94%);
+  font-weight: 500;
 }
 
 main.manager-page.is-sovereign #dossier-profile .sovereign-status-copy > strong {
@@ -1047,7 +1048,7 @@ main.manager-page.is-sovereign #dossier-profile .sovereign-scale > span:nth-chil
 }
 
 main.manager-page.is-sovereign #dossier-profile .sovereign-scale b {
-  color: rgb(247 223 162 / 72%);
+  color: rgb(252 234 186 / 94%);
   font-family: var(--sv-roman);
   font-size: 12px;
   font-weight: 600;
@@ -1134,12 +1135,12 @@ main.manager-page.is-sovereign #dossier-profile .manager-quotes q:not(:first-chi
   border-top: 0;
   background: linear-gradient(
       90deg,
-      rgb(247 223 162 / 32%) 0%,
-      rgb(240 207 134 / 12%) 48%,
+      rgb(247 223 162 / 42%) 0%,
+      rgb(240 207 134 / 18%) 48%,
       transparent 92%
     )
     0 0 / 100% 1px no-repeat;
-  color: rgb(246 238 220 / 88%);
+  color: #faf4e8;
   font-size: clamp(14px, 1.05vw, 15px);
   line-height: 1.72;
 }
@@ -1196,15 +1197,15 @@ main.manager-page.is-sovereign #dossier-profile .manager-facts > div {
   border: 0;
   border-radius: 0;
   background: none;
-  box-shadow: -1px -1px 0 rgb(247 223 162 / 22%);
+  box-shadow: -1px -1px 0 rgb(247 223 162 / 32%);
 }
 
 main.manager-page.is-sovereign #dossier-profile .manager-facts dt {
   margin-bottom: 5px;
-  color: rgb(247 223 162 / 90%);
+  color: #fce9b6;
   font-family: var(--sv-hud);
   font-size: 12px;
-  font-weight: 400;
+  font-weight: 600;
   letter-spacing: 0.16em;
 }
 
@@ -1248,11 +1249,11 @@ main.manager-page.is-sovereign #dossier-profile .manager-facts dd {
   main.manager-page.is-sovereign #dossier-profile .manager-facts > div {
     background: none;
     box-shadow: none;
-    border-top: 1px solid rgb(240 207 134 / 16%);
+    border-top: 1px solid rgb(240 207 134 / 28%);
   }
 
   main.manager-page.is-sovereign #dossier-profile .manager-facts > div:nth-child(even) {
-    box-shadow: inset 1px 0 0 rgb(240 207 134 / 12%);
+    box-shadow: inset 1px 0 0 rgb(240 207 134 / 24%);
   }
 
   main.manager-page.is-sovereign #dossier-profile .manager-facts > div:nth-child(-n + 2) {
@@ -1339,7 +1340,8 @@ main.manager-page.is-sovereign > .dossier-reader .dossier-reader-name {
 main.manager-page.is-sovereign > .dossier-reader .dossier-reader-links a {
   border: 0;
   border-radius: 0;
-  color: rgb(238 230 212 / 64%);
+  color: rgb(252 246 232 / 94%);
+  font-weight: 600;
 }
 
 main.manager-page.is-sovereign > .dossier-reader .dossier-reader-links a[aria-current] {
@@ -1427,10 +1429,10 @@ main.manager-page.is-sovereign #dossier-index .manager-section-index > span {
 
 main.manager-page.is-sovereign #dossier-index .manager-section-index > small {
   padding-bottom: 6px;
-  color: rgb(240 207 134 / 84%);
+  color: #fae5af;
   font-family: var(--sv-hud);
   font-size: 12px;
-  font-weight: 400;
+  font-weight: 600;
   letter-spacing: 0.16em;
 }
 
@@ -1461,22 +1463,22 @@ main.manager-page.is-sovereign #dossier-index .dossier-contents > a {
   border: 0;
   border-radius: 0;
   background: none;
-  box-shadow: 0 -1px 0 rgb(240 207 134 / 13%);
+  box-shadow: 0 -1px 0 rgb(240 207 134 / 26%);
 }
 
 main.manager-page.is-sovereign #dossier-index .dossier-contents-number {
-  color: transparent;
+  color: rgb(247 223 162 / 24%);
   font-family: var(--sv-mono);
   font-size: 24px;
-  font-weight: 500;
-  -webkit-text-stroke: 1px var(--sv-gold);
+  font-weight: 600;
+  -webkit-text-stroke: 1.3px var(--sv-gold-hi);
 }
 
 main.manager-page.is-sovereign #dossier-index .dossier-contents-copy small {
-  color: rgb(240 207 134 / 80%);
+  color: #fae5af;
   font-family: var(--sv-hud);
   font-size: 12px;
-  font-weight: 400;
+  font-weight: 600;
   letter-spacing: 0.14em;
 }
 
@@ -1558,7 +1560,7 @@ main.manager-page.is-sovereign #dossier-index .manager-copy-section::after {
 main.manager-page.is-sovereign #dossier-index .manager-copy-heading {
   padding-bottom: 20px;
   margin-bottom: 24px;
-  border-bottom: 1px solid rgb(240 207 134 / 16%);
+  border-bottom: 1px solid rgb(240 207 134 / 28%);
   background: linear-gradient(90deg, var(--sv-ivory) 0%, var(--sv-gold-hi) 46%, transparent 100%) 0
     100% / 108px 2px no-repeat;
 }
@@ -1568,16 +1570,16 @@ main.manager-page.is-sovereign #dossier-index .manager-copy-heading {
    the title. */
 main.manager-page.is-sovereign #dossier-index .manager-copy-heading > span {
   display: block;
-  color: transparent;
+  color: rgb(247 223 162 / 18%);
   font-family: var(--sv-mono);
   font-size: clamp(46px, 4.8vw, 80px);
-  font-weight: 300;
+  font-weight: 400;
   letter-spacing: 0.02em;
   line-height: 1;
-  text-shadow: 0.06em 0.06em 0 rgb(122 232 255 / 18%);
+  text-shadow: 0.06em 0.06em 0 rgb(122 232 255 / 22%);
   /* It steps in from its own left edge, inside the plate. */
   transform-origin: 0 50%;
-  -webkit-text-stroke: 1.5px var(--sv-gold);
+  -webkit-text-stroke: 1.6px var(--sv-gold-hi);
 }
 
 main.manager-page.is-sovereign #dossier-index .manager-copy-heading > span::after {
@@ -1593,15 +1595,15 @@ main.manager-page.is-sovereign #dossier-index .manager-copy-heading > span::afte
 }
 
 main.manager-page.is-sovereign #dossier-index .manager-copy-heading > p {
-  color: rgb(240 207 134 / 86%);
+  color: #fbe7b2;
   font-family: var(--sv-hud);
   font-size: 12px;
-  font-weight: 400;
+  font-weight: 600;
   letter-spacing: 0.18em;
 }
 
 main.manager-page.is-sovereign #dossier-index .manager-copy-heading h2 {
-  color: #fffaf0;
+  color: #ffffff;
   letter-spacing: 0.04em;
   text-shadow: 0 2px 18px rgb(0 0 0 / 50%);
 }
@@ -1614,7 +1616,7 @@ main.manager-page.is-sovereign #dossier-index .manager-copy-body {
 main.manager-page.is-sovereign #dossier-index .manager-copy-body p {
   max-width: 39em;
   margin: 0;
-  color: rgb(238 232 218 / 84%);
+  color: #f8f3e8;
   font-size: 16px;
   letter-spacing: 0.028em;
   line-height: 2.04;
@@ -1694,10 +1696,10 @@ main.manager-page.is-sovereign > .manager-pagination > a {
 }
 
 main.manager-page.is-sovereign > .manager-pagination > a > small {
-  color: rgb(240 207 134 / 80%);
+  color: #fae5af;
   font-family: var(--sv-hud);
   font-size: 12px;
-  font-weight: 400;
+  font-weight: 600;
   letter-spacing: 0.12em;
 }
 
@@ -1752,9 +1754,10 @@ main.manager-page.is-sovereign > .manager-pagination .dossier-index-return::afte
 }
 
 main.manager-page.is-sovereign > .manager-pagination .dossier-index-return > span {
-  color: rgb(240 207 134 / 80%);
+  color: #fae5af;
   font-family: var(--sv-hud);
   font-size: 12px;
+  font-weight: 600;
   letter-spacing: 0.16em;
 }
 
@@ -1811,6 +1814,9 @@ main.manager-page.is-sovereign .sovereign-portrait-effects > i {
    ================================================================ */
 html[data-family="dossier"]
   main.manager-page.is-sovereign.is-sovereign.is-sovereign.is-sovereign.is-sovereign {
+  --sd-text: #fcf8f0;
+  --sd-text-2: #f5eddd;
+  --sd-text-3: #e8d9bd;
   --sd-accent: #f7dfa2;
   --sd-accent-2: #fffdf4;
   --sd-foil: #fbe6ab;
@@ -2080,7 +2086,7 @@ html[data-family="dossier"]
     > div {
     background: none;
     box-shadow: none;
-    border-top: 1px solid rgb(240 207 134 / 16%);
+    border-top: 1px solid rgb(240 207 134 / 28%);
   }
 
   html[data-family="dossier"]
@@ -2161,7 +2167,8 @@ html[data-family="dossier"]:not(#sv-r):not(#sv-r):not(#sv-r):not(#sv-r):not(#sv-
   padding: 0 16px;
   border: 1px solid transparent;
   border-radius: var(--ring-radius-pill, 999px);
-  color: rgb(246 238 220 / 80%);
+  color: rgb(252 246 234 / 94%);
+  font-weight: 600;
   background: transparent;
   box-shadow: none;
 }

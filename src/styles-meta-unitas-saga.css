@@ -47,14 +47,14 @@ html[data-mode="world"][data-rail-lock]:not([data-loading]):not([data-side-menu-
   --mus-ink: #02060a;
   --mus-deep: #062028;
   --mus-teal: #37c6c0;
-  --mus-teal-soft: rgb(55 198 192 / 22%);
-  --mus-silver: #e9eff2;
-  --mus-muted: #a4b1b6;
+  --mus-teal-soft: rgb(55 198 192 / 28%);
+  --mus-silver: #eff5f7;
+  --mus-muted: #ccdbe2;
   --mus-gold: #e0b96e;
   --mus-orange: #ff9a4a;
   --mus-orange-hot: #ffc98f;
-  --mus-line: rgb(255 154 74 / 34%);
-  --mus-hair: rgb(233 239 242 / 12%);
+  --mus-line: rgb(255 154 74 / 36%);
+  --mus-hair: rgb(233 239 242 / 24%);
   --mus-iris: linear-gradient(
     105deg,
     #ffe7f4 0%,
@@ -129,7 +129,7 @@ html[data-mode="world"][data-rail-lock]:not([data-loading]):not([data-side-menu-
 .mus-bracket {
   color: var(--mus-orange);
   font-weight: 400;
-  opacity: 0.72;
+  opacity: 0.9;
 }
 
 /* ---------- The local bar's brand: the name alone ---------- */
@@ -410,7 +410,7 @@ html[data-mode="world"][data-rail-lock]:not([data-loading]):not([data-side-menu-
 
 .mus-copy p {
   margin: 0 0 1.05em;
-  color: rgb(233 239 242 / 88%);
+  color: rgb(238 245 248 / 95%);
   font-size: clamp(15px, 1.12vw, 16.5px);
   line-height: 2;
   letter-spacing: 0.02em;
@@ -1429,7 +1429,7 @@ html:not([data-world-effects="economy"])
 /* The finishers' calls step on one at a time (each call is its button). */
 .mus-finisher-calls li {
   display: flex;
-  opacity: 0.62;
+  opacity: 0.88;
   transition:
     opacity 0.25s ease,
     border-color 0.25s ease,
@@ -2089,7 +2089,7 @@ html[data-world-effects="economy"] .mus-ignition {
 #top.rxs-page.mus-page .mus-specs dd[data-form] .mus-unit ~ .mus-unit {
   font-size: max(12px, 0.62em);
   letter-spacing: 0.04em;
-  opacity: 0.78;
+  opacity: 0.94;
 }
 
 /* The processors named on the row, set as the figure's own footnote line. */
@@ -2219,7 +2219,7 @@ html[data-world-effects="economy"] .mus-ignition {
   #top.rxs-page.mus-page .mus-stage-panel > figure {
     aspect-ratio: auto;
     min-height: 100%;
-    border-left: 1px solid rgb(233 239 242 / 14%);
+    border-left: 1px solid rgb(233 239 242 / 26%);
   }
 
   #top.rxs-page.mus-page .mus-stage-copy {
@@ -2244,7 +2244,7 @@ html[data-world-effects="economy"] .mus-ignition {
   gap: 0;
   overflow: visible;
   border: 0;
-  border-bottom: 1px solid rgb(55 198 192 / 12%);
+  border-bottom: 1px solid rgb(55 198 192 / 24%);
   border-radius: 0;
   background: none;
 }
@@ -2389,7 +2389,7 @@ html[data-world-effects="economy"] .mus-ignition {
    own) lit in its iris. */
 #top.rxs-page.mus-page .mus-finisher-list {
   gap: 0;
-  border-bottom: 1px solid rgb(55 198 192 / 12%);
+  border-bottom: 1px solid rgb(55 198 192 / 24%);
 }
 
 #top.rxs-page.mus-page .mus-finisher {
@@ -2486,7 +2486,7 @@ html:has(.rxs-page.mus-page) {
 }
 
 .mus-page .mus-hero-rider {
-  color: #e6caa0;
+  color: #f4dec0;
   text-shadow: 0 0 16px rgb(224 185 110 / 34%);
 }
 
@@ -2614,7 +2614,7 @@ html:has(.rxs-page.mus-page) {
 }
 
 #top.rxs-page.mus-page .mus-specs dt {
-  color: #c5d6da;
+  color: #e0f0f3;
 }
 
 #top.rxs-page.mus-page .mus-specs > div[data-lead] dt {
@@ -2670,9 +2670,9 @@ html:has(.rxs-page.mus-page) {
 
 /* 5. Lower Performance Comparison Table — 3D Console Bevel & Radiant Gauges */
 .mus-page .mus-compare-pick button:not([aria-pressed="true"]) {
-  border-color: rgb(120 222 216 / 26%);
-  background: linear-gradient(180deg, rgb(10 28 34 / 82%), rgb(5 13 18 / 90%));
-  color: #c7d9dc;
+  border-color: rgb(120 222 216 / 32%);
+  background: linear-gradient(180deg, rgb(10 28 34 / 88%), rgb(5 13 18 / 94%));
+  color: #e2f2f4;
   box-shadow:
     inset 0 1px 0 0 rgb(255 255 255 / 14%),
     0 8px 20px -12px rgb(0 0 0 / 74%);
@@ -2704,7 +2704,7 @@ html:has(.rxs-page.mus-page) {
 }
 
 .mus-page .mus-lineup {
-  color: #b7cccf;
+  color: #d8eaee;
 }
 
 .mus-page .mus-table thead th {
@@ -2781,7 +2781,7 @@ html:has(.rxs-page.mus-page) {
 
 .mus-page .mus-performance[data-stage="ultra"] .mus-table tr[data-self]:not([data-ultra]),
 .mus-page .mus-performance[data-stage="middle"] .mus-table tr[data-ultra] {
-  opacity: 0.78;
+  opacity: 0.9;
 }
 
 .mus-page .mus-performance[data-stage="middle"] .mus-table tr[data-self]:not([data-ultra]) td,
@@ -5459,5 +5459,79 @@ html[data-family="special"]
     color: CanvasText;
     border: 1px solid CanvasText;
     box-shadow: none;
+  }
+}
+
+/* ================================================================
+   V3 High-Visibility Specs, Tabs, White-Fire Prose & Scrims
+   ================================================================ */
+html[data-family="special"]
+  body
+  #top.rxs-page.mus-page[data-command-special]:not(#ring-b):not(#ring-c)
+  .mus-tabs
+  button:not([aria-selected="true"]) {
+  color: #e2f2f4;
+  border-color: rgb(120 222 216 / 30%);
+}
+
+html[data-family="special"]
+  body
+  #top.rxs-page.mus-page[data-command-special]:not(#ring-b):not(#ring-c)
+  .mus-specs
+  > div:not([data-lead])
+  dt {
+  color: #e0f0f3;
+}
+
+html[data-family="special"]
+  body
+  #top.rxs-page.mus-page[data-command-special]:not(#ring-b):not(#ring-c)
+  .mus-copy
+  p {
+  color: rgb(240 247 250 / 96%);
+}
+
+html[data-family="special"]
+  body
+  #top.rxs-page.mus-page[data-command-special]:not(#ring-b):not(#ring-c)
+  :is(.mus-lineup, .mus-note, .mus-spec-note) {
+  color: #d8eaee;
+}
+
+html[data-family="special"]
+  body
+  #top.rxs-page.mus-page[data-command-special]:not(#ring-b):not(#ring-c)
+  :is(
+    .rzn-suitup[data-rzn-state] .rzn-chip:not([data-on]),
+    .rzn-suitup[data-rzn-state] .rzn-part:not([data-on]),
+    .rzn-suitup[data-rzn-state] .rzn-line[data-done]
+  ) {
+  opacity: 0.88;
+}
+
+html[data-family="special"]
+  body
+  #top.rxs-page.mus-page[data-command-special]:not(#ring-b):not(#ring-c)
+  .mus-hero-ultra {
+  text-shadow:
+    0 2px 14px rgb(0 4 8 / 94%),
+    0 0 24px rgb(2 8 14 / 82%);
+}
+
+@media (forced-colors: active) {
+  html[data-family="special"]
+    body
+    #top.rxs-page.mus-page[data-command-special]:not(#ring-b):not(#ring-c)
+    :is(
+      .mus-tabs button:not([aria-selected="true"]),
+      .mus-specs > div:not([data-lead]) dt,
+      .mus-copy p,
+      .mus-lineup,
+      .mus-note,
+      .mus-spec-note,
+      .mus-hero-ultra
+    ) {
+    color: CanvasText;
+    text-shadow: none;
   }
 }

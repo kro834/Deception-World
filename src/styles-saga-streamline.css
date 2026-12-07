@@ -47,8 +47,8 @@
     rgb(var(--saga-gold-rgb) / 56%) 90%,
     transparent 100%
   );
-  --saga-spec-top: inset 0 1px 0 rgb(255 255 255 / 12%), inset 0 0 0 1px rgb(255 255 255 / 3%);
-  --saga-spec-bright: inset 0 1px 0 rgb(255 255 255 / 22%), inset 0 0 8px -2px rgb(var(--saga-pink-rgb) / 28%);
+  --saga-spec-top: inset 0 1px 0 rgb(255 255 255 / 18%), inset 0 0 0 1px rgb(255 255 255 / 8%);
+  --saga-spec-bright: inset 0 1px 0 rgb(255 255 255 / 30%), inset 0 0 8px -2px rgb(var(--saga-pink-rgb) / 28%);
 
   /* The two light trails as images: the page's edges (body::before), and
      the same light inside the launcher, the notice sheet and the quick
@@ -216,7 +216,7 @@ html:not([data-family="dream"]) body::before {
       nav
       a:not([aria-current="location"]):hover:not(#saga)::after {
       background: var(--saga-prism-fade);
-      opacity: 0.55;
+      opacity: 0.85;
     }
   }
 
@@ -226,7 +226,7 @@ html:not([data-family="dream"]) body::before {
     .manager-page
     > header.manager-topbar
     .manager-back:not(#saga) {
-    border-color: rgb(var(--sh-l1-rgb) / 36%);
+    border-color: rgb(var(--sh-l1-rgb) / 52%);
     background:
       linear-gradient(180deg, rgb(255 255 255 / 5%), transparent 55%),
       var(--sh-ink-2);
@@ -342,7 +342,7 @@ html:not([data-family="dream"]) body::before {
     #site-side-panel.side-panel
     .side-panel-links
     > button.side-panel-quick-search:not(#saga) {
-    border-color: rgb(var(--sh-l1-rgb) / 50%);
+    border-color: rgb(var(--sh-l1-rgb) / 62%);
     background:
       linear-gradient(
         90deg,
@@ -414,7 +414,7 @@ html:not([data-family="dream"]) body::before {
     )
     > .side-panel-links
     > :is(a, button.side-panel-link-button):not(#saga) {
-    border-color: rgb(var(--sh-l1-rgb) / 26%);
+    border-color: rgb(var(--sh-l1-rgb) / 44%);
     box-shadow:
       inset 0 1px 0 rgb(255 255 255 / 12%),
       0 10px 24px -14px rgb(0 0 0 / 68%);
@@ -464,7 +464,7 @@ html:not([data-family="dream"]) body::before {
       border-color: rgb(var(--saga-pink-rgb) / 56%);
       box-shadow:
         inset 0 1px 0 rgb(255 255 255 / 20%),
-        inset 0 0 0 1px rgb(var(--sh-l1-rgb) / 22%),
+        inset 0 0 0 1px rgb(var(--sh-l1-rgb) / 36%),
         0 14px 30px -14px rgb(var(--saga-pink-rgb) / 42%);
     }
   }
@@ -474,7 +474,7 @@ html:not([data-family="dream"]) body::before {
     box-shadow:
       inset 0 1px 0 rgb(255 255 255 / 12%),
       0 28px 72px rgb(0 0 0 / 72%),
-      0 0 0 1px rgb(var(--saga-ice-rgb) / 18%);
+      0 0 0 1px rgb(var(--saga-ice-rgb) / 34%);
   }
 
   @media (hover: hover) and (pointer: fine) {
@@ -491,10 +491,10 @@ html:not([data-family="dream"]) body::before {
   html:not([data-family="dream"]) body .section-index:not(#saga) {
     border-image: linear-gradient(
         90deg,
-        rgb(122 232 255 / 62%),
-        rgb(79 123 255 / 58%) 26%,
-        rgb(var(--saga-pink-rgb) / 64%) 54%,
-        rgb(240 207 134 / 45%) 78%,
+        rgb(122 232 255 / 80%),
+        rgb(79 123 255 / 76%) 26%,
+        rgb(var(--saga-pink-rgb) / 80%) 54%,
+        rgb(240 207 134 / 62%) 78%,
         rgb(var(--saga-pink-rgb) / 0%) 95%
       )
       1;
@@ -522,7 +522,7 @@ html:not([data-family="dream"]) body::before {
     .poster-frame:not(#saga) {
     box-shadow:
       inset 0 1px 0 rgb(255 255 255 / 16%),
-      0 0 0 1px rgb(var(--saga-ice-rgb) / 24%),
+      0 0 0 1px rgb(var(--saga-ice-rgb) / 40%),
       0 26px 64px -20px rgb(0 0 0 / 82%),
       0 0 42px -16px rgb(var(--saga-pink-rgb) / 28%);
   }
@@ -635,6 +635,6 @@ html:not([data-family="dream"]) body::before {
 
 /* Scroll thumbs: ice into pink. */
 html {
-  scrollbar-color: rgb(var(--saga-pink-rgb) / 55%) transparent;
+  scrollbar-color: rgb(var(--saga-pink-rgb) / 72%) transparent;
 }
 

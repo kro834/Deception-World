@@ -32,11 +32,11 @@
   --fst-plate: #0a1220;
   --fst-plate-raised: #0f1b2d;
   --fst-text: #f1f7fb;
-  --fst-text-2: #b9cad8;
-  --fst-text-3: #8fa6ba;
+  --fst-text-2: #dce8f4;
+  --fst-text-3: #c2d5e8;
   --fst-muted: var(--fst-text-2);
   --fst-focus: #fff0b5;
-  --fst-line: rgb(122 232 255 / 16%);
+  --fst-line: rgb(122 232 255 / 26%);
   --fst-panel: var(--fst-plate);
   --fst-hud: "Michroma", "Oxanium", var(--rxs-font-text);
   --fst-mono: "Oxanium", var(--rxs-font-text);
@@ -57,7 +57,7 @@
   --rxs-cyan: #7ae8ff;
   --rxs-pink: #a48bff;
   --rxs-gold: #f0cf86;
-  --rxs-muted: #8fa6ba;
+  --rxs-muted: #c2d5e8;
   background:
     radial-gradient(ellipse 70% 30% at 50% 0%, rgb(122 232 255 / 6%), transparent 70%),
     radial-gradient(ellipse 60% 30% at 6% 42%, rgb(164 139 255 / 5%), transparent 70%),
@@ -159,7 +159,7 @@ html[data-mode="world"][data-rail-lock]:not([data-loading]):not([data-side-menu-
    Local navigation
    ================================================================ */
 .fst-page .rxs-local-nav {
-  border-bottom-color: rgb(122 232 255 / 16%);
+  border-bottom-color: rgb(122 232 255 / 26%);
   background: rgb(4 8 15 / 94%);
 }
 
@@ -588,7 +588,7 @@ html[data-mode="world"][data-family="special"]:has(.fst-page) {
    ================================================================ */
 .fst-page :is(.fst-story-layout, .fst-cast-console) {
   position: relative;
-  border-color: rgb(122 232 255 / 18%);
+  border-color: rgb(122 232 255 / 26%);
   border-radius: 6px;
   background:
     var(--fst-prism-soft) top / 100% 1px no-repeat,
@@ -635,7 +635,7 @@ html[data-mode="world"][data-family="special"]:has(.fst-page) {
 
 .fst-page .fst-story-copy {
   padding-left: clamp(24px, 3vw, 48px);
-  border-left: 1px solid rgb(122 232 255 / 14%);
+  border-left: 1px solid rgb(122 232 255 / 26%);
   background: linear-gradient(180deg, var(--fst-ice), var(--fst-violet) 40%, transparent) left top /
     1px 140px no-repeat;
 }
@@ -761,11 +761,12 @@ html body .fst-page .rxs-stage-tabs.liquid-swipe-tabs > .liquid-selection-lens >
   left: 14px;
   z-index: 3;
   padding: 8px 12px;
-  border: 0;
+  border: 1px solid rgb(122 232 255 / 24%);
   border-left: 2px solid var(--fst-accent);
   border-radius: 2px;
-  background: rgb(4 8 15 / 84%);
+  background: linear-gradient(135deg, rgb(4 8 15 / 92%), rgb(6 12 24 / 88%));
   color: var(--fst-text);
+  text-shadow: 0 1px 4px rgb(0 2 8 / 92%);
 }
 
 .fst-page .fst-cast-monogram i {
@@ -833,7 +834,7 @@ html body .fst-page .rxs-stage-tabs.liquid-swipe-tabs > .liquid-selection-lens >
 /* A square plate that locks on; the rider's painting bleeds into the copy. */
 .fst-page .fst-pickup-card {
   grid-template-columns: minmax(300px, 0.82fr) minmax(0, 1.18fr);
-  border-color: rgb(122 232 255 / 20%);
+  border-color: rgb(122 232 255 / 28%);
   border-radius: 6px;
   background:
     var(--fst-prism-soft) top / 100% 1px no-repeat,
@@ -876,10 +877,12 @@ html body .fst-page .rxs-stage-tabs.liquid-swipe-tabs > .liquid-selection-lens >
   left: 14px;
   z-index: 4;
   padding: 6px 10px;
+  border: 1px solid rgb(122 232 255 / 24%);
   border-left: 2px solid var(--fst-accent);
   border-radius: 2px;
-  background: rgb(4 8 15 / 80%);
+  background: linear-gradient(135deg, rgb(4 8 15 / 92%), rgb(6 12 24 / 86%));
   color: var(--fst-text);
+  text-shadow: 0 1px 4px rgb(0 2 8 / 92%);
 }
 
 .fst-page .fst-pickup-plus.ios-slide-open[data-keyboard-focus="true"]:focus-visible {
@@ -1082,7 +1085,7 @@ html[data-mode="world"] .fst-page .fst-pickup-dialog .form-pickup-close:focus-vi
   max-width: none;
   margin: 0 0 8px;
   padding-bottom: 20px;
-  border-bottom: 1px solid rgb(122 232 255 / 14%);
+  border-bottom: 1px solid rgb(122 232 255 / 26%);
   background: var(--fst-prism) left bottom / 220px 1px no-repeat;
   text-align: start;
 }
@@ -1148,7 +1151,7 @@ html[data-mode="world"] .fst-page .fst-pickup-dialog .form-pickup-close:focus-vi
   margin-top: clamp(48px, 6vw, 80px);
   margin-bottom: clamp(24px, 2.6vw, 32px);
   padding-bottom: 14px;
-  border-bottom-color: rgb(122 232 255 / 14%);
+  border-bottom-color: rgb(122 232 255 / 26%);
   background: var(--fst-prism) left bottom / 220px 1px no-repeat;
 }
 
@@ -1191,7 +1194,7 @@ html[data-mode="world"] .fst-page .fst-pickup-dialog .form-pickup-close:focus-vi
 /* Spec grid as HUD plates. */
 .fst-page .fst-specs div {
   padding: 14px 16px 13px;
-  border-color: rgb(122 232 255 / 14%);
+  border-color: rgb(122 232 255 / 26%);
   border-radius: 2px;
   background:
     linear-gradient(var(--fst-accent) 0 0) 0 0 / 22px 2px no-repeat,
@@ -1221,7 +1224,7 @@ html[data-mode="world"] .fst-page .fst-pickup-dialog .form-pickup-close:focus-vi
 /* Article cards: square plates with outlined numerals. */
 .fst-page .fst-articles article {
   position: relative;
-  border-color: rgb(122 232 255 / 14%);
+  border-color: rgb(122 232 255 / 26%);
   border-radius: 6px;
   background:
     var(--fst-prism-soft) top / 100% 1px no-repeat,
@@ -1257,7 +1260,7 @@ html[data-mode="world"] .fst-page .fst-pickup-dialog .form-pickup-close:focus-vi
   --fst-lock: var(--fst-gold);
   position: relative;
   padding: clamp(24px, 3vw, 40px);
-  border-color: rgb(240 207 134 / 22%);
+  border-color: rgb(240 207 134 / 30%);
   border-radius: 6px;
   background:
     var(--fst-prism-r) top / 100% 1px no-repeat,
@@ -1279,9 +1282,9 @@ html[data-mode="world"] .fst-page .fst-pickup-dialog .form-pickup-close:focus-vi
 
 /* Arsenal: a drawn diamond instead of a 9px glyph. */
 .fst-page .fst-arsenal li {
-  border-color: rgb(122 232 255 / 16%);
+  border-color: rgb(122 232 255 / 26%);
   border-radius: 2px;
-  background: rgb(4 8 15 / 60%);
+  background: rgb(4 8 15 / 72%);
 }
 
 .fst-page .fst-arsenal li::before {
@@ -1301,7 +1304,7 @@ html[data-mode="world"] .fst-page .fst-pickup-dialog .form-pickup-close:focus-vi
 
 /* Gallery frames: square, captions on a scrim, the art eased at its foot. */
 .fst-page .fst-gallery figure {
-  border-color: rgb(122 232 255 / 16%);
+  border-color: rgb(122 232 255 / 26%);
   border-radius: 4px;
 }
 
@@ -1312,11 +1315,12 @@ html[data-mode="world"] .fst-page .fst-pickup-dialog .form-pickup-close:focus-vi
 
 .fst-page .fst-gallery figcaption {
   padding: 8px 12px;
-  border: 0;
+  border: 1px solid rgb(122 232 255 / 24%);
   border-left: 2px solid var(--fst-accent);
   border-radius: 2px;
-  background: rgb(4 8 15 / 84%);
+  background: linear-gradient(135deg, rgb(4 8 15 / 92%), rgb(6 12 24 / 88%));
   color: var(--fst-text);
+  text-shadow: 0 1px 4px rgb(0 2 8 / 92%);
 }
 
 /* Realm Royal form panel: the name at a size that keeps its phrases, and
@@ -1328,7 +1332,7 @@ html[data-mode="world"] .fst-page .fst-pickup-dialog .form-pickup-close:focus-vi
 
 .fst-page .fst-form-copy {
   padding-right: clamp(0px, 2vw, 24px);
-  border-right: 1px solid rgb(122 232 255 / 12%);
+  border-right: 1px solid rgb(122 232 255 / 24%);
 }
 
 .fst-page .fst-form-copy small {
@@ -1380,19 +1384,19 @@ html[data-mode="world"] .fst-page .fst-pickup-dialog .form-pickup-close:focus-vi
 .fst-page .rxs-footer > a {
   min-height: 48px;
   padding: 16px 20px;
-  border-color: rgb(122 232 255 / 22%);
+  border-color: rgb(122 232 255 / 30%);
   border-radius: 4px;
   background:
     linear-gradient(var(--fst-ice) 0 0) 0 0 / 14px 2px no-repeat,
-    rgb(4 8 15 / 60%);
+    rgb(4 8 15 / 72%);
   color: var(--fst-text);
 }
 
 .fst-page .rxs-footer > a.rxs-footer-return {
-  border-color: rgb(122 232 255 / 16%);
+  border-color: rgb(122 232 255 / 26%);
   background:
     linear-gradient(var(--fst-gold) 0 0) 0 0 / 14px 2px no-repeat,
-    rgb(4 8 15 / 60%);
+    rgb(4 8 15 / 72%);
   color: var(--fst-text-2);
 }
 
@@ -1861,8 +1865,8 @@ html[data-world-effects="economy"]
 
 @media (prefers-contrast: more) {
   .fst-page {
-    --fst-text-2: #d5e2ec;
-    --fst-text-3: #b9cad8;
+    --fst-text-2: #eef5fc;
+    --fst-text-3: #dce8f4;
   }
 }
 
@@ -2014,7 +2018,7 @@ html[data-world-effects="economy"]
     display: inline;
     min-width: 0;
     clip-path: none;
-    color: rgb(242 216 150 / 0.66);
+    color: rgb(242 216 150 / 0.92);
     background: none;
     box-shadow: none;
     translate: 0 -0.5px;

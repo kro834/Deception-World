@@ -62,8 +62,8 @@ const WORLD_EPISODE_ENTRIES: readonly LibraryEntry[] = [
     title: "EP.05 ／ 来訪",
     path: "/world/ep/05",
     kind: "page",
-    description: "最新話特設。第二の犬ヴァルグ来訪、ストーンヘンジ防衛戦、死者の研究室での和解と再定義。",
-    aliases: ["ep5", "ep05", "episode 5", "来訪", "ヴァルグ", "ストーンヘンジ", "死者の研究室", "再定義", "最新話"],
+    description: "最新話特設。第二の犬ヴァルグ来訪、ストーンヘンジ零距離防衛戦、死者の研究室でのステラコア超共鳴とレクソナンスサーガ顕現。",
+    aliases: ["ep5", "ep05", "episode 5", "来訪", "ヴァルグ", "ストーンヘンジ", "死者の研究室", "再定義", "ステラコア", "レクソナンスサーガ", "最新話"],
   },
 ];
 // Navigation metadata only: no story prose or large page modules are bundled here.

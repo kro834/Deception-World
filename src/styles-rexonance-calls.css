@@ -157,7 +157,7 @@ html body:has(.rx-call-sequence[data-mode="stage"]) .zeus-button {
   display: flex;
   justify-content: space-between;
   gap: 18px;
-  color: #c2dce9;
+  color: #e6f0fa;
   font-family: "Oxanium", "Helvetica Neue", sans-serif;
   font-size: clamp(12px, 0.84vw, 13px);
   font-weight: 500;
@@ -273,7 +273,7 @@ html body:has(.rx-call-sequence[data-mode="stage"]) .zeus-button {
   align-items: center;
   gap: 1.25em;
   margin-top: 1.4em;
-  color: #c2d4df;
+  color: #e2ecf8;
   font-family: "Oxanium", "Helvetica Neue", sans-serif;
   font-size: clamp(12px, 1vw, 14px);
   font-weight: 500;
@@ -1729,7 +1729,7 @@ html[data-world-effects="economy"] .rx-call-sequence[data-phase="revealing"] {
   display: none;
   grid-template-columns: auto auto;
   column-gap: 1.6em;
-  color: #9db6c4;
+  color: #dce8f6;
   font-family: "Oxanium", "Helvetica Neue", sans-serif;
   font-size: 12px;
   font-weight: 500;
@@ -3061,7 +3061,7 @@ html[data-world-effects="economy"] .rx-call-sequence .rx-suit-figure {
       var(--rx-call-blackout-start, 0ms) both;
     /* The consecutive titles stay readable on the black field with a
        softer peak luminance during the paired cuts. */
-    color: #c5d2df;
+    color: #e4edf7;
   }
   html:not([data-world-effects="economy"])
     .rx-call-sequence[data-mode="entry"][data-tier="full"][data-phase="covering"]

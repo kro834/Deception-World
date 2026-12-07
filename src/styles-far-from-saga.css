@@ -69,7 +69,7 @@
   --sc-headline-gradient: linear-gradient(95deg, #f6fcff, #8deaff 34%, #d8b7ff 66%, #ffe3a6 96%);
   --ffs-accent: #7fe6ff;
   --ffs-text: #f4f7fb;
-  --ffs-muted: #a2afbe;
+  --ffs-muted: #cbd9e8;
 
   /* The palette — deep cosmic indigo, starlight cyan, aurora violet, forged gold. */
   --fft-ink: #030612;
@@ -82,15 +82,15 @@
   --fft-rose: #ff8fd8;
   --fft-rainbow: linear-gradient(90deg, #a8f4ff, #7fe6ff 24%, #c99bff 54%, #ffd77a 80%, #ff99dd);
   --fft-rainbow-fade: linear-gradient(90deg, #a8f4ff, #7fe6ff 20%, #c99bff 48%, #ffd77a 72%, transparent 96%);
-  --fft-line: rgb(127 230 255 / 26%);
-  --fft-line-soft: rgb(164 218 255 / 14%);
-  --fft-surface: rgb(12 22 46 / 68%);
+  --fft-line: rgb(127 230 255 / 30%);
+  --fft-line-soft: rgb(164 218 255 / 24%);
+  --fft-surface: rgb(12 22 46 / 74%);
 
-  /* Text tiers on the page's black: 19.7:1, 15.5:1, 9.5:1; the kicker ice 15.6:1. */
+  /* Text tiers on the page's black: high-visibility cosmic editorial tiers. */
   --fft-text-1: #f7f9fc;
-  --fft-text-2: #d6e0ea;
-  --fft-text-3: #a2b1c0;
-  --fft-text-kicker: #96ecff;
+  --fft-text-2: #e6eff8;
+  --fft-text-3: #cbd9e8;
+  --fft-text-kicker: #b2f2ff;
 
   /* Faces: the CYBER type system (owner, 2026-10-23: 「ファーフロムのページの
      フォントは未来風なサイバー風なものにして」). No Mincho anywhere on the
@@ -1347,7 +1347,7 @@ html:has(.rxs-page.ffs-page) {
 }
 
 .rxs-page.rxs-page.ffs-page .rxs-stage-panel figure > span {
-  border-color: color-mix(in srgb, var(--ffs-accent) 26%, transparent);
+  border-color: color-mix(in srgb, var(--ffs-accent) 32%, transparent);
 }
 
 .rxs-page.rxs-page.ffs-page .rxs-stage-panel > div {
@@ -1401,7 +1401,7 @@ html:has(.rxs-page.ffs-page) {
   letter-spacing: 0.02em;
   white-space: nowrap;
   -webkit-text-stroke: 1px color-mix(in srgb, var(--ffs-accent) 55%, transparent);
-  opacity: 0.7;
+  opacity: 0.82;
   pointer-events: none;
 }
 
@@ -1616,7 +1616,7 @@ html:has(.rxs-page.ffs-page) {
   aspect-ratio: 3 / 4;
   object-fit: cover;
   object-position: 50% 0;
-  border: 1px solid color-mix(in srgb, var(--ffs-accent) 34%, rgb(138 232 255 / 18%));
+  border: 1px solid color-mix(in srgb, var(--ffs-accent) 40%, rgb(138 232 255 / 26%));
   border-radius: 4px;
   background:
     radial-gradient(ellipse 80% 60% at 50% 30%, color-mix(in srgb, var(--ffs-accent) 18%, transparent), transparent 72%),
@@ -3009,7 +3009,7 @@ html:is([data-world-effects="economy"], [data-rzn-constrained])
   display: flex;
   justify-content: space-between;
   margin: 0;
-  color: color-mix(in srgb, var(--ffs-call-ice) 80%, white);
+  color: color-mix(in srgb, var(--ffs-call-ice) 88%, white);
   font-size: 12px;
   letter-spacing: 0.24em;
 }
@@ -3045,7 +3045,7 @@ html:is([data-world-effects="economy"], [data-rzn-constrained])
 }
 
 .ffs-form-call .ffs-call-form > small {
-  color: color-mix(in srgb, var(--ffs-call-ice) 75%, white);
+  color: color-mix(in srgb, var(--ffs-call-ice) 88%, white);
   font-size: clamp(12px, 1.2vw, 13px);
   letter-spacing: 0.22em;
 }
@@ -3079,7 +3079,7 @@ html:is([data-world-effects="economy"], [data-rzn-constrained])
 .ffs-form-call .ffs-call-meter > i {
   flex: 1;
   height: 3px;
-  background: rgb(127 230 255 / 18%);
+  background: rgb(127 230 255 / 26%);
 }
 
 .ffs-form-call .ffs-call-meter > i[data-reached] {
@@ -3974,4 +3974,153 @@ html[data-world-effects="economy"] .ffs-page :is(.ffs-switch-rings, .ffs-switch-
 
 html[data-world-effects="economy"] .ffs-stage-art > .ffs-ignition {
   display: none;
+}
+
+/* ================================================================
+   V3 High-Visibility Cosmic Contrast, Tabs, Telemetry & Art Scrims
+   5-ID scope (:not(#p4a):not(#p4b):not(#p4c):not(#ffv3)) outranks
+   downstream compare / exhibit / suitup low-alpha overrides.
+   ================================================================ */
+html[data-family="special"]
+  body
+  #top.rxs-page.rxs-page.ffs-page[data-command-special]:not(#p4a):not(#p4b):not(#p4c):not(#ffv3) {
+  --ffs-muted: #cbd9e8;
+  --ffs-text-3: #cbd9e8;
+  --fft-text-2: #e8f1fa;
+  --fft-text-3: #cbd9e8;
+  --fft-line: rgb(127 230 255 / 30%);
+  --fft-line-soft: rgb(164 218 255 / 24%);
+}
+
+html[data-family="special"]
+  body
+  #top.rxs-page.rxs-page.ffs-page[data-command-special]:not(#p4a):not(#p4b):not(#p4c):not(#ffv3)
+  > header.rxs-local-nav
+  nav
+  a:not([aria-current="location"]):not(:hover):not(:focus-visible) {
+  color: #e4eef9;
+}
+
+html[data-family="special"]
+  body
+  #top.rxs-page.rxs-page.ffs-page[data-command-special]:not(#p4a):not(#p4b):not(#p4c):not(#ffv3)
+  > header.rxs-local-nav
+  nav
+  a:not([aria-current="location"])
+  > span {
+  color: rgb(246 222 158 / 92%);
+}
+
+html[data-family="special"]
+  body
+  #top.rxs-page.rxs-page.ffs-page[data-command-special]:not(#p4a):not(#p4b):not(#p4c):not(#ffv3)
+  > .rxs-footer
+  > .ffs-footer-top
+  > a {
+  color: rgb(244 240 234 / 92%);
+}
+
+html[data-family="special"]
+  body
+  #top.rxs-page.rxs-page.ffs-page[data-command-special]:not(#p4a):not(#p4b):not(#p4c):not(#ffv3)
+  .ffs-stage-tabs.rxs-stage-tabs.liquid-swipe-tabs
+  > button[role="tab"]:not([aria-selected="true"]) {
+  color: #dce8f6;
+}
+
+html[data-family="special"]
+  body
+  #top.rxs-page.rxs-page.ffs-page[data-command-special]:not(#p4a):not(#p4b):not(#p4c):not(#ffv3)
+  :is(
+    .ffs-views label:not(.is-active),
+    .ffs-console-key,
+    .ffs-bench-badges,
+    .ffs-metric-all > header strong,
+    .ffs-metric-result em,
+    .ffs-report-table thead th,
+    .ffs-ending-route > li,
+    .ffs-ending-ultra > .ffs-note,
+    .ffs-note,
+    .rzn-movie-kicker > span,
+    .rzn-movie-speeds > button:not([aria-pressed="true"])
+  ) {
+  color: #d2e0ef;
+}
+
+html[data-family="special"]
+  body
+  #top.rxs-page.rxs-page.ffs-page[data-command-special]:not(#p4a):not(#p4b):not(#p4c):not(#ffv3)
+  :is(.ffs-ending-ultra > p, .ffs-arsenal-note, .rxs-stage-panel > div > p) {
+  color: #eaf1fa;
+}
+
+html[data-family="special"]
+  body
+  #top.rxs-page.rxs-page.ffs-page[data-command-special]:not(#p4a):not(#p4b):not(#p4c):not(#ffv3)
+  .ffs-console-key
+  li[data-dim] {
+  opacity: 0.78;
+}
+
+html[data-family="special"]
+  body
+  #top.rxs-page.rxs-page.ffs-page[data-command-special]:not(#p4a):not(#p4b):not(#p4c):not(#ffv3)
+  :is(
+    .ffs-bar-calib,
+    .ffs-p16-track-calib,
+    .rzn-suitup[data-rzn-state] .rzn-chip:not([data-on]),
+    .rzn-suitup[data-rzn-state] .rzn-part:not([data-on]),
+    .rzn-suitup[data-rzn-state] .rzn-line[data-done],
+    .rzn-suitup[data-rzn-form-complete] :is(.rzn-readout, .rzn-nanites, .rzn-parts)
+  ) {
+  opacity: 0.88;
+}
+
+html[data-family="special"]
+  body
+  #top.rxs-page.rxs-page.ffs-page[data-command-special]:not(#p4a):not(#p4b):not(#p4c):not(#ffv3)
+  .rzn-suitup
+  .rzn-phase {
+  color: rgb(240 247 255 / 92%);
+}
+
+/* Localized copy-only scrim keeping .rxs-hero-visual (50% 0 face) clear */
+html[data-family="special"]
+  body
+  #top.rxs-page.rxs-page.ffs-page[data-command-special]:not(#p4a):not(#p4b):not(#p4c):not(#ffv3)
+  .rxs-hero-lede {
+  text-shadow:
+    0 2px 14px rgb(1 3 12 / 94%),
+    0 0 26px rgb(2 5 18 / 84%);
+}
+
+@media (forced-colors: active) {
+  html[data-family="special"]
+    body
+    #top.rxs-page.rxs-page.ffs-page[data-command-special]:not(#p4a):not(#p4b):not(#p4c):not(#ffv3)
+    :is(
+      header.rxs-local-nav nav a:not([aria-current="location"]):not(:hover):not(:focus-visible),
+      header.rxs-local-nav nav a:not([aria-current="location"]) > span,
+      .rxs-footer > .ffs-footer-top > a,
+      .ffs-stage-tabs.rxs-stage-tabs.liquid-swipe-tabs > button[role="tab"]:not([aria-selected="true"]),
+      .ffs-views label:not(.is-active),
+      .ffs-console-key,
+      .ffs-bench-badges,
+      .ffs-metric-all > header strong,
+      .ffs-metric-result em,
+      .ffs-report-table thead th,
+      .ffs-ending-route > li,
+      .ffs-ending-ultra > .ffs-note,
+      .ffs-note,
+      .rzn-movie-kicker > span,
+      .rzn-movie-speeds > button:not([aria-pressed="true"]),
+      .ffs-ending-ultra > p,
+      .ffs-arsenal-note,
+      .rxs-stage-panel > div > p,
+      .rzn-suitup .rzn-phase,
+      .rxs-hero-lede
+    ) {
+    color: CanvasText;
+    text-shadow: none;
+  }
 }

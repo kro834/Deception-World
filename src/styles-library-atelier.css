@@ -1,16 +1,16 @@
 /* Route-local layout for the screening room and archival reading desk.
    The library-specific selectors take precedence over shared index styling. */
 html[data-family="library"] .world.command-records.library-page.library-atelier {
-  --atelier-line: rgb(156 198 222 / 30%);
-  --atelier-line-strong: rgb(174 224 246 / 56%);
+  --atelier-line: rgb(176 218 240 / 34%);
+  --atelier-line-strong: rgb(190 232 252 / 62%);
   --atelier-paper: #0e1d2b;
-  --atelier-muted: #bdd0dc;
+  --atelier-muted: #dcebf5;
   --atelier-brass-rgb: 240 207 142;
   --atelier-ice-rgb: 157 234 250;
   --dxl-wrap: 1480px;
-  --dx-text: #f0f8fc;
-  --dx-text-2: #d0dfe9;
-  --dx-text-3: #b6c8d5;
+  --dx-text: #f8fcff;
+  --dx-text-2: #e4f0f8;
+  --dx-text-3: #d0e2ef;
 }
 
 html[data-family="library"] .world.command-records.library-page.library-atelier main#library-main {
@@ -466,7 +466,7 @@ html[data-family="library"]
   .library-card-description {
   display: block;
   overflow: visible;
-  color: #c5d6e2;
+  color: #e2eef7;
   font-size: 14px;
   line-height: 1.9;
   -webkit-line-clamp: unset;
@@ -855,7 +855,7 @@ html[data-family="library"]
   > .library-hub-note {
   flex-basis: 100%;
   margin: 2px 0 0;
-  color: #bdd1df;
+  color: #d6e7f3;
 }
 
 html[data-family="library"]
@@ -1426,7 +1426,7 @@ html[data-family="library"] .library-screening-room #library-main .library-intro
 }
 
 html[data-family="library"] .library-screening-room #library-main .library-hero-lede {
-  color: #ced8d3;
+  color: #e3eeea;
   font-size: clamp(14px, 1.3vw, 16px);
 }
 
@@ -2599,15 +2599,15 @@ html[data-family="library"]
   html[data-family="library"]
     .world.command-records.library-page:is(.library-atelier, .library-screening-room)
     .library-card-description {
-    color: #d2e2ee;
+    color: #e3eff8;
     line-height: 1.78;
   }
 
   html[data-family="library"]
     .world.command-records.library-page:is(.library-atelier, .library-screening-room)
     .library-card-kind {
-    color: #f6dfb2;
-    font-weight: 650;
+    color: #fff2cc;
+    font-weight: 700;
     letter-spacing: 0.05em;
   }
 
@@ -2615,7 +2615,7 @@ html[data-family="library"]
     .world.command-records.library-page:is(.library-atelier, .library-screening-room)
     .library-card-actions
     > a {
-    color: #f6fbff;
+    color: #ffffff;
     font-weight: 700;
     letter-spacing: 0.02em;
   }
@@ -2633,7 +2633,7 @@ html[data-family="library"]
     .world.command-records.library-page:is(.library-atelier, .library-screening-room)
     .library-card-actions
     > button:not([aria-pressed="true"]) {
-    color: #c9dce8;
+    color: #dfedf7;
     font-weight: 600;
   }
 
@@ -2651,14 +2651,14 @@ html[data-family="library"]
     .world.command-records.library-page:is(.library-atelier, .library-screening-room)
     :is(.library-scope-row, .library-filter-row)
     > button:not([aria-pressed="true"]):not(#ring-x#ring-x#w11-lib) {
-    border: 1px solid rgb(198 222 240 / 0.24) !important;
+    border: 1px solid rgb(204 230 246 / 0.3) !important;
     background:
-      linear-gradient(180deg, rgb(255 255 255 / 0.07) 0%, transparent 48%),
-      linear-gradient(160deg, #132132 0%, #09121e 88%) !important;
+      linear-gradient(180deg, rgb(255 255 255 / 0.085) 0%, transparent 48%),
+      linear-gradient(160deg, #152538 0%, #0a1421 88%) !important;
     box-shadow:
-      inset 0 1px 0 rgb(242 252 255 / 0.16),
+      inset 0 1px 0 rgb(242 252 255 / 0.2),
       0 8px 18px -12px rgb(0 0 0 / 0.78) !important;
-    color: #dcebf5;
+    color: #eef7fd;
   }
 
   html[data-family="library"]
@@ -2763,7 +2763,7 @@ html[data-family="library"]
     .library-rows
     > li
     small {
-    color: #bed6e7;
+    color: #d4e6f3;
     font-weight: 600;
   }
 
@@ -2975,6 +2975,229 @@ html[data-family="library"]
     .world.command-records.library-page:is(.library-atelier, .library-screening-room)
     :is(a, button, [tabindex="0"]):focus-visible {
     outline: 2px solid Highlight !important;
+    box-shadow: none !important;
+  }
+}
+
+/* ==========================================================================
+   Visibility & Editorial Contrast Elevation Pass (V4):
+   Elevates --dx-text-3, result counters, category badges, snippet & long-form
+   inquiry column hierarchy, source links, placeholders, and 24%–30% borders
+   above late command-records & ring-library overrides.
+   ========================================================================== */
+@media (forced-colors: none) {
+  html[data-family="library"]
+    body
+    .world.command-records.library-page:is(.library-atelier, .library-screening-room):not(
+      #v4l#v4l#v4l#v4l
+    ) {
+    --dx-text: #f8fcff;
+    --dx-text-2: #e6f2fa;
+    --dx-text-3: #d2e4f0;
+    --atelier-muted: #dfedf7;
+    --library-ink: #f8fcff;
+    --library-muted: #dfedf7;
+    --library-faint: #c9ddeb;
+    --records-silver: #f6fbff;
+    --records-muted: #dfedf7;
+    --record-edge: rgb(206 232 248 / 0.28);
+  }
+
+  html[data-family="library"]
+    body
+    .world.command-records.library-page:is(.library-atelier, .library-screening-room):not(
+      #v4l#v4l#v4l#v4l
+    )
+    :is(
+      .library-shelf,
+      .library-history,
+      .library-searches,
+      .library-browse-controls,
+      .library-data-controls,
+      .library-continue:not([data-has-resume="true"]),
+      .library-card:not([data-record-saved="true"]),
+      .inquiry-choice:not([aria-pressed="true"]),
+      .inquiry-stop-body,
+      .inquiry-start-note
+    ) {
+    border-color: rgb(206 232 248 / 0.28) !important;
+  }
+
+  html[data-family="library"]
+    body
+    .world.command-records.library-page:is(.library-atelier, .library-screening-room):not(
+      #v4l#v4l#v4l#v4l
+    )
+    .library-search
+    input::placeholder {
+    color: #c6ddec !important;
+    opacity: 1;
+  }
+
+  html[data-family="library"]
+    body
+    .world.command-records.library-page:is(.library-atelier, .library-screening-room):not(
+      #v4l#v4l#v4l#v4l
+    )
+    :is(
+      .library-search-note,
+      .library-search-label,
+      .library-hub-empty,
+      .library-hub-note,
+      .library-history-day,
+      .library-active-filters > span:not(.library-query-summary)
+    ) {
+    color: #dcebf6;
+  }
+
+  html[data-family="library"]
+    body
+    .world.command-records.library-page:is(.library-atelier, .library-screening-room):not(
+      #v4l#v4l#v4l#v4l
+    )
+    .library-results-heading
+    > p {
+    border: 1px solid rgb(240 207 134 / 0.46) !important;
+    background: linear-gradient(145deg, #162638 0%, #0b1624 100%) !important;
+    color: #ecf5fc !important;
+  }
+
+  html[data-family="library"]
+    body
+    .world.command-records.library-page:is(.library-atelier, .library-screening-room):not(
+      #v4l#v4l#v4l#v4l
+    )
+    :is(.library-card .library-card-kind, .library-continue-kind) {
+    border: 1px solid rgb(240 207 134 / 0.42) !important;
+    background: rgb(240 207 134 / 0.16) !important;
+    color: #fff3d1 !important;
+    font-weight: 700;
+  }
+
+  html[data-family="library"]
+    body
+    .world.command-records.library-page:is(.library-atelier, .library-screening-room):not(
+      #v4l#v4l#v4l#v4l
+    )
+    .library-card
+    .library-card-actions
+    > a {
+    border: 1px solid rgb(164 226 243 / 0.34) !important;
+    background:
+      linear-gradient(135deg, rgb(240 207 134 / 0.22) 0%, rgb(164 226 243 / 0.2) 100%) !important;
+    color: #ffffff !important;
+  }
+
+  html[data-family="library"]
+    body
+    .world.command-records.library-page:is(.library-atelier, .library-screening-room):not(
+      #v4l#v4l#v4l#v4l
+    )
+    .library-card
+    .library-card-actions
+    > button:not([aria-pressed="true"]) {
+    border: 1px solid rgb(202 228 246 / 0.26) !important;
+    background: rgb(164 226 243 / 0.1) !important;
+    color: #e4f0f8 !important;
+  }
+
+  html[data-family="library"]
+    body
+    .world.command-records.library-page:is(.library-atelier, .library-screening-room):not(
+      #v4l#v4l#v4l#v4l
+    )
+    :is(
+      .library-shelf-overview > a,
+      .library-text-button,
+      .library-search-chips a,
+      .library-jump-links > a:not(:first-child),
+      .library-jump-links > span > a
+    ) {
+    border-color: rgb(206 232 248 / 0.28) !important;
+    color: #eef7fd !important;
+  }
+
+  /* Long-form inquiry & reading route headings, body prose, and source links */
+  html[data-family="library"]
+    body
+    .world.command-records.library-page:is(.library-atelier, .library-screening-room):not(
+      #v4l#v4l#v4l#v4l
+    )
+    :is(.inquiry-choice-label, .inquiry-stop-label, .inquiry-stop-number, .inquiry-navigation-label) {
+    color: #ffeab8;
+    font-weight: 700;
+  }
+
+  html[data-family="library"]
+    body
+    .world.command-records.library-page:is(.library-atelier, .library-screening-room):not(
+      #v4l#v4l#v4l#v4l
+    )
+    :is(.inquiry-choice-title, .inquiry-stop-header h3, .inquiry-route-heading h3) {
+    color: #ffffff;
+  }
+
+  html[data-family="library"]
+    body
+    .world.command-records.library-page:is(.library-atelier, .library-screening-room):not(
+      #v4l#v4l#v4l#v4l
+    )
+    :is(
+      .inquiry-choice-intro,
+      .inquiry-stop-body p,
+      .inquiry-stop-meta,
+      .inquiry-look-for,
+      .inquiry-start-note,
+      .inquiry-navigation-note,
+      .inquiry-return-note
+    ) {
+    color: #e6f1f9 !important;
+  }
+
+  html[data-family="library"]
+    body
+    .world.command-records.library-page:is(.library-atelier, .library-screening-room):not(
+      #v4l#v4l#v4l#v4l
+    )
+    :is(.inquiry-source-link, .inquiry-stop-body a, .inquiry-guide-jump, .library-fulltext-link, .library-fulltext-inline) {
+    border-color: rgb(172 238 255 / 0.42);
+    color: #b4f0ff;
+    font-weight: 700;
+    text-underline-offset: 4px;
+  }
+}
+
+@media (forced-colors: active) {
+  html[data-family="library"]
+    body
+    .world.command-records.library-page:is(.library-atelier, .library-screening-room):not(
+      #v4l#v4l#v4l#v4l
+    )
+    :is(
+      .library-shelf,
+      .library-history,
+      .library-searches,
+      .library-browse-controls,
+      .library-data-controls,
+      .library-continue,
+      .library-card,
+      .library-card .library-card-kind,
+      .library-continue-kind,
+      .library-card .library-card-actions > a,
+      .library-card .library-card-actions > button:not([aria-pressed="true"]),
+      .library-results-heading > p,
+      .library-shelf-overview > a,
+      .library-text-button,
+      .library-search-chips a,
+      .library-jump-links > a:not(:first-child),
+      .library-jump-links > span > a,
+      .inquiry-choice,
+      .inquiry-stop-body,
+      .inquiry-start-note
+    ) {
+    border-color: CanvasText !important;
+    background: Canvas !important;
+    color: CanvasText !important;
     box-shadow: none !important;
   }
 }

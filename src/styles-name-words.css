@@ -1,7 +1,5 @@
-/* Shared name markup: no prose, font sizes, card sizing or row changes. */
+/* Shared name markup: inherit heading typography, protect tokens, allow safe wrap. */
 html body .name-word {
-  /* Existing sheets style prefix spans inside headings. Word spans must
-     inherit the original name's typography, never the prefix's small type. */
   font: inherit !important;
   letter-spacing: inherit !important;
   color: inherit !important;
@@ -22,38 +20,54 @@ html body .name-word--protected {
   overflow-wrap: normal;
 }
 
-/* Protected phrase units (2026-11-26, owner 「途中改行を根こそぎ直して」).
-   src/lib/phrase-children.js wraps each proper noun, term, bracketed title
-   and number token in an inline <dw-u>; it keeps that unit on one line in
-   every engine (plain CSS 2 nowrap, no Chromium-only phrase breaking) while
-   the text around it keeps strict kinsoku and stays flush. Units wider than
-   a narrow line are split at their seams or left alone before they get here,
-   so a phone column is not pushed wider. <dw-t> only groups a text run.
-   (keep-all with overflow-wrap on the unit was tried and rejected: Blink
-   then also drops the break opportunity beside the unit, gluing it to its
-   neighbours and breaking it anywhere once the glued run overflows.) */
+/* Protected phrase units: keep tokens whole; fit-marked & narrow cells wrap safely. */
 dw-u {
   white-space: nowrap;
 }
-
-/* A unit wider than the box it sits in (src/lib/phrase-fit.js measures after
-   layout and sets data-dw-fit on exactly those) may wrap rather than run out
-   of the box: at its own seams first (a space, a hyphen, a middle dot, kept
-   whole by keep-all) and, only when one piece is still wider than the line,
-   anywhere. Plain CSS 2 / CSS Text 3 behaviour, so iOS Safari, Blink and
-   Gecko agree; every other unit stays nowrap. */
 dw-u[data-dw-fit] {
   white-space: normal;
   word-break: keep-all;
   overflow-wrap: break-word;
   overflow-wrap: anywhere;
 }
-
-/* A table cell can be narrower than one unit at 320px (the spec tables):
-   there the unit holds together with keep-all and still breaks rather than
-   push the table wider. */
 :is(td, th) dw-u {
   white-space: inherit;
   word-break: keep-all;
   overflow-wrap: anywhere;
+}
+
+/* Inline WordPortal terms: high-contrast text & underline without box shifts. */
+@media (forced-colors: none) {
+  a.wp-term.wp-term {
+    background:
+      radial-gradient(circle, #05080f 0 1.2px, #aaf4ff 1.5px 2.5px, transparent 2.8px) 0 100% / 5px 5px no-repeat,
+      linear-gradient(90deg, #98f0ff, rgb(var(--ring-pink-rgb, 255 112 210) / 0.94) 54%, #fae09e) 0 100% / 100% 1.5px no-repeat;
+    background-origin: content-box;
+    background-clip: content-box;
+  }
+  a.wp-term.wp-term:not([data-wp-lifted]) > dw-u {
+    color: #f4fbff;
+    text-shadow: 0 0 10px rgb(122 232 255 / 0.28);
+  }
+  a.wp-term.wp-term.wp-term.wp-term.wp-term:not([data-wp-lifted]):focus-visible > dw-u {
+    color: #ffffff;
+    background: rgb(122 232 255 / 0.2);
+    outline: 2px solid var(--mr-focus, #fff0b5);
+    outline-offset: 2px;
+    border-radius: 2px;
+  }
+}
+@media (forced-colors: none) and (hover: hover) and (pointer: fine) {
+  a.wp-term.wp-term:not([data-wp-lifted]):hover {
+    background:
+      radial-gradient(circle, #05080f 0 1.1px, #ffffff 1.4px 2.5px, transparent 2.8px) 0 100% / 5px 5px no-repeat,
+      linear-gradient(90deg, #ffffff, #a6f4ff 48%, #ffe7aa) 0 100% / 100% 2px no-repeat;
+    background-origin: content-box;
+    background-clip: content-box;
+  }
+  a.wp-term.wp-term:not([data-wp-lifted]):hover > dw-u {
+    color: #ffffff;
+    background: rgb(122 232 255 / 0.16);
+    border-radius: 2px;
+  }
 }

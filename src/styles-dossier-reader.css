@@ -46,7 +46,7 @@ body:has(> main.manager-page .dossier-reader) {
   min-height: 64px;
   margin: 0 auto;
   padding: 8px 12px 8px 24px;
-  border: 1px solid #ffffff20;
+  border: 1px solid #ffffff3d;
   border-radius: 999px;
   background: #10141dee;
   box-shadow:
@@ -64,7 +64,7 @@ body:has(> main.manager-page .dossier-reader) {
 .dossier-reader-name {
   min-width: 0;
   overflow: hidden;
-  color: #d5dce6;
+  color: #e6ecf3;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
@@ -80,7 +80,7 @@ body:has(> main.manager-page .dossier-reader) {
   padding: 0 20px;
   border: 1px solid transparent;
   border-radius: 999px;
-  color: #aeb8c6;
+  color: #cfd8e3;
   text-decoration: none;
   white-space: nowrap;
   transition:
@@ -117,7 +117,7 @@ body:has(> main.manager-page .dossier-reader) {
   gap: 16px;
   min-height: 104px;
   padding: 20px 24px;
-  border: 1px solid rgb(255 255 255 / 12%);
+  border: 1px solid rgb(255 255 255 / 22%);
   border-left: 2px solid color-mix(in srgb, var(--manager-accent) 68%, rgb(255 255 255 / 24%));
   border-radius: 16px;
   background:
@@ -148,7 +148,7 @@ body:has(> main.manager-page .dossier-reader) {
   min-width: 0;
 }
 .dossier-contents-copy small {
-  color: #98a6b7;
+  color: #bac7d5;
   font: 500 10px/1.4 var(--dossier-font-interface);
   letter-spacing: 0.08em;
   overflow-wrap: anywhere;
@@ -162,7 +162,7 @@ body:has(> main.manager-page .dossier-reader) {
   overflow-wrap: anywhere;
 }
 .dossier-contents-arrow {
-  color: #aab8c9;
+  color: #c8d4e1;
   font-size: 20px;
 }
 /* Added to the root scroll-padding, this lands a jump just under the sticky
@@ -278,7 +278,7 @@ main.manager-page .manager-facts dd .jp-atom {
   font-family: var(--dossier-font-interface);
 }
 .manager-page .manager-pagination .dossier-index-return > span {
-  color: #9fb0c1;
+  color: #bfcddb;
   font-size: 11px;
   letter-spacing: 0.16em;
 }
@@ -594,7 +594,7 @@ main.manager-page :is(.rider-archive-civilian > figcaption > h2, .rider-nightmar
    columns. On phones each fact is a label and value row, the name first on
    a line of its own; an odd last fact spans its row. */
 main.manager-page:not(.is-sovereign) .manager-hero .manager-facts {
-  --facts-rule: color-mix(in srgb, var(--manager-accent, #83e4ff) 16%, rgb(255 255 255 / 8%));
+  --facts-rule: color-mix(in srgb, var(--manager-accent, #83e4ff) 26%, rgb(255 255 255 / 14%));
   gap: 0;
   overflow: hidden;
   border: 1px solid color-mix(in srgb, var(--manager-accent, #83e4ff) 26%, #223043);
@@ -826,7 +826,7 @@ main.manager-page.rider-dossier-page .rider-nightmare-card-shade {
   flex-direction: row-reverse;
   gap: 9px;
   padding-inline: 16px; /* the arrow side carries its own inset; ink measured 1.5px off-centre with 14/18 */
-  border-color: color-mix(in srgb, var(--manager-accent) 30%, rgb(255 255 255 / 12%));
+  border-color: color-mix(in srgb, var(--manager-accent) 40%, rgb(255 255 255 / 20%));
   color: #e6edf5;
 }
 .manager-page .manager-topbar .manager-back > span {

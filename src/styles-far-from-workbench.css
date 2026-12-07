@@ -169,7 +169,7 @@
     backdrop-filter: blur(16px) saturate(145%);
     box-shadow:
       inset 0 1px 0 rgb(242 252 255 / 32%),
-      inset 0 0 0 1px rgb(255 215 122 / 12%),
+      inset 0 0 0 1px rgb(255 215 122 / 22%),
       0 14px 36px rgb(0 4 18 / 76%),
       0 0 28px rgb(127 230 255 / 16%);
   }
@@ -244,7 +244,7 @@
       linear-gradient(162deg, rgb(14 26 58 / 94%), rgb(6 12 28 / 97%));
     box-shadow:
       inset 0 1px 0 rgb(240 252 255 / 28%),
-      inset 0 0 0 1px rgb(192 142 255 / 12%),
+      inset 0 0 0 1px rgb(192 142 255 / 22%),
       0 24px 56px -18px rgb(0 4 18 / 88%),
       0 0 38px -14px color-mix(in srgb, var(--ffs-accent, #7fe6ff) 26%, transparent);
   }
@@ -343,9 +343,9 @@
 @media (min-width: 1100px) and (min-height: 650px) and (forced-colors: none) {
   /* The completed calls recede into the record while the current line speaks. */
   #top.ffs-page > #suitup .ffs-runway[data-rzn-state="live"] .rzn-line[data-done]:not([data-on]) {
-    color: #c7d8e6;
+    color: #dce8f2;
     font-size: clamp(13px, 1.04vw, 17px);
-    opacity: .8;
+    opacity: .92;
   }
   #top.ffs-page > #suitup .rzn-hud .rzn-parts {
     width: min(100%, 210px);
@@ -357,7 +357,7 @@
     align-items: center;
     column-gap: 12px;
     padding: .42rem 0;
-    border-bottom: 1px solid rgb(138 232 255 / 20%);
+    border-bottom: 1px solid rgb(138 232 255 / 28%);
     font-size: 12px;
     line-height: 1.3;
   }

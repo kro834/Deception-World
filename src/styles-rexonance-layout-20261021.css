@@ -26,7 +26,7 @@ html[data-family="special"] body .rxs-page.rxs-page.rxs-page.rxs-rexonance-page 
   --rxl-gutter: var(--rxt-gutter, clamp(20px, 3.4vw, 56px));
   --rxl-section: clamp(64px, 8vw, 120px);
   --rxl-line: rgb(121 232 255 / 26%);
-  --rxl-line-soft: rgb(121 232 255 / 16%);
+  --rxl-line-soft: rgb(121 232 255 / 26%);
   --rxl-plate: linear-gradient(168deg, rgb(14 27 42 / 92%) 0%, rgb(7 15 26 / 95%) 54%, rgb(3 8 15 / 97%) 100%);
   --rxl-plate-edge: rgb(121 232 255 / 32%);
   --rxl-tick: rgb(242 216 150 / 96%);
@@ -2270,7 +2270,7 @@ html[data-family="special"]
   > #stages
   .rxe-comparison-card
   > img {
-  border-color: rgb(121 232 255 / 14%);
+  border-color: rgb(121 232 255 / 26%);
   border-block-start-color: rgb(214 247 255 / 28%);
 }
 
@@ -2318,7 +2318,7 @@ html[data-family="special"]
   box-shadow:
     inset 0 0.5px 0 rgb(255 255 255 / 16%),
     inset 0 1px 0 rgb(255 255 255 / 9%),
-    inset 0 0 0 1px rgb(121 232 255 / 6%);
+    inset 0 0 0 1px rgb(121 232 255 / 22%);
 }
 
 html[data-family="special"]
@@ -2330,7 +2330,7 @@ html[data-family="special"]
   box-shadow:
     inset 0 2px 0 var(--rxt-gold, #f2d896),
     inset 0 3px 20px -10px rgb(242 216 150 / 64%),
-    inset 0 0 0 1px rgb(242 216 150 / 12%);
+    inset 0 0 0 1px rgb(242 216 150 / 26%);
 }
 
 @media (hover: hover) and (pointer: fine) {
@@ -2343,7 +2343,7 @@ html[data-family="special"]
     box-shadow:
       inset 0 0.5px 0 rgb(255 255 255 / 24%),
       inset 0 1px 0 rgb(255 255 255 / 14%),
-      inset 0 0 0 1px rgb(121 232 255 / 18%),
+      inset 0 0 0 1px rgb(121 232 255 / 30%),
       0 24px 46px -30px rgb(121 232 255 / 50%);
   }
 
@@ -2564,7 +2564,7 @@ html[data-family="special"]
     inset 0 1px 0 rgb(255 255 255 / 32%),
     inset 0 2px 0 rgb(121 232 255 / 18%),
     inset 0 -1px 0 rgb(242 216 150 / 24%),
-    inset 0 0 0 1px rgb(121 232 255 / 16%),
+    inset 0 0 0 1px rgb(121 232 255 / 26%),
     0 28px 68px -18px rgb(0 0 0 / 90%),
     0 0 42px -10px rgb(121 232 255 / 26%),
     0 0 64px -16px rgb(242 216 150 / 18%);
@@ -2878,7 +2878,7 @@ html[data-family="special"]
   box-shadow:
     inset 0 1px 0 rgb(255 255 255 / 22%),
     inset 0 -1px 0 rgb(0 0 0 / 80%),
-    inset 0 0 0 1px rgb(121 232 255 / 12%);
+    inset 0 0 0 1px rgb(121 232 255 / 26%);
 }
 
 html[data-family="special"]
@@ -3069,7 +3069,7 @@ html[data-family="special"]
   box-shadow:
     inset 0 1px 0 rgb(255 255 255 / 26%),
     inset 0 -1px 0 rgb(0 0 0 / 78%),
-    inset 0 0 0 1px rgb(121 232 255 / 14%),
+    inset 0 0 0 1px rgb(121 232 255 / 26%),
     0 18px 40px -20px rgb(0 0 0 / 82%);
 }
 
@@ -3521,7 +3521,7 @@ html[data-family="special"]
   box-shadow:
     inset 0 1px 0 rgb(255 255 255 / 32%),
     inset 0 -1px 0 rgb(0 0 0 / 78%),
-    inset 0 0 0 1px rgb(121 232 255 / 18%),
+    inset 0 0 0 1px rgb(121 232 255 / 30%),
     0 12px 28px -8px rgb(0 0 0 / 76%),
     0 0 22px -4px rgb(121 232 255 / 30%);
 }

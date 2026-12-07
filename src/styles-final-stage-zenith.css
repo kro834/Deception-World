@@ -49,9 +49,14 @@ html[data-family="special"] body .rxs-page.rxs-page.fst-page {
   );
   --fsz-ease: cubic-bezier(0.16, 1, 0.3, 1);
   --fsz-paper: #f8f0e1;
-  --fsz-copy: #d7d0c6;
-  --fsz-brass: #d7b981;
-  --fsz-brass-line: rgb(215 185 129 / 42%);
+  --fsz-copy: #ece6dc;
+  --fsz-brass: #e4c78e;
+  --fsz-brass-line: rgb(215 185 129 / 48%);
+  --dx-text-2: #e6eef9;
+  --dx-text-3: #c8daee;
+  --fsk-chalk-70: rgb(248 240 222 / 90%);
+  --fsl-chalk-70: rgb(248 240 222 / 90%);
+  --fsx-line: rgb(170 178 255 / 26%);
 }
 
 /* ================================================================
@@ -1085,7 +1090,7 @@ html[data-family="special"]
   .fst-pickup-dialog
   .fst-calls
   b:last-child::before {
-  color: rgb(5 6 26 / 70%);
+  color: rgb(5 6 26 / 88%);
 }
 
 /* A call breaks between its shouts, never inside one (the markup sets
@@ -1231,7 +1236,7 @@ html[data-family="special"] body .rxs-page.rxs-page.fst-page .fst-pickup-dialog 
 html[data-family="special"] body .rxs-page.rxs-page.fst-page .fst-pickup-dialog .fst-form-copy {
   padding: 0 0 clamp(18px, 2.4vw, 26px);
   border-right: 0;
-  border-bottom: 1px solid rgb(var(--fsx-violet-rgb) / 14%);
+  border-bottom: 1px solid rgb(var(--fsx-violet-rgb) / 26%);
 }
 
 html[data-family="special"]
@@ -1376,7 +1381,7 @@ html[data-family="special"]
   .rxs-page.rxs-page.fst-page
   .fst-gallery.fst-royal-selected-visual
   figure {
-  border-color: color-mix(in srgb, var(--fst-accent, #ff6f8d) 38%, rgb(255 255 255 / 16%));
+  border-color: color-mix(in srgb, var(--fst-accent, #ff6f8d) 44%, rgb(255 255 255 / 26%));
   background:
     radial-gradient(ellipse 85% 65% at 50% 24%, color-mix(in srgb, var(--fst-accent, #ff6f8d) 18%, transparent), transparent 75%),
     radial-gradient(circle at 50% 90%, rgb(14 20 32 / 46%), transparent 68%),
@@ -1394,7 +1399,7 @@ html[data-family="special"]
   .fst-rr
   .fst-articles
   article {
-  border-color: color-mix(in srgb, var(--fst-accent, #ffd77a) 32%, rgb(255 255 255 / 14%));
+  border-color: color-mix(in srgb, var(--fst-accent, #ffd77a) 38%, rgb(255 255 255 / 24%));
   background:
     linear-gradient(180deg, rgb(255 255 255 / 7%) 0%, transparent 24%),
     linear-gradient(150deg, color-mix(in srgb, var(--fst-accent, #ffd77a) 15%, transparent), transparent 58%),
@@ -1587,8 +1592,9 @@ html[data-family="special"] body .rxs-page.rxs-page.fst-page > .fst-footer > a {
 }
 
 html[data-family="special"] body .rxs-page.rxs-page.fst-page > .fst-footer > a.rxs-footer-return {
-  border-color: transparent;
-  background: none;
+  border-color: rgb(var(--fsz-cyan-rgb) / 30%);
+  color: #eaeff8;
+  background: linear-gradient(165deg, rgb(18 26 48 / 86%), rgb(8 12 24 / 94%));
 }
 
 /* Phones: the Zeus button's home (the screen's bottom-right corner, 60px
@@ -1691,7 +1697,7 @@ html[data-family="special"] body .rxs-page.rxs-page.fst-page > .fst-footer > a.r
        overflow box would clip each link's focus ring (2px, 3px outside the
        link) to a thin line at its right edge. */
     overflow: visible;
-    border-top: 1px solid rgb(var(--fsx-violet-rgb) / 12%);
+    border-top: 1px solid rgb(var(--fsx-violet-rgb) / 26%);
   }
 
   html[data-family="special"] body .rxs-page.rxs-page.fst-page > .rxs-local-nav nav a {
@@ -2591,9 +2597,9 @@ html[data-family="special"]
   isolation: isolate;
   align-items: flex-start;
   padding-inline: 12px 4px;
-  border: 1px solid color-mix(in srgb, var(--liquid-accent, #aab2ff) 32%, rgb(var(--fsz-gold-rgb) / 24%));
+  border: 1px solid color-mix(in srgb, var(--liquid-accent, #aab2ff) 38%, rgb(var(--fsz-gold-rgb) / 30%));
   box-shadow:
-    inset 0 1px 0 rgb(255 248 228 / 22%),
+    inset 0 1px 0 rgb(255 248 228 / 26%),
     0 10px 24px -8px rgb(0 0 0 / 56%);
 }
 
@@ -2615,14 +2621,15 @@ html[data-family="special"]
   /* Drawn large about the face (the origin is the portrait's own focus,
      set on the element), so the slot holds a face, not a whole figure. */
   scale: var(--fsz-face-scale, 2.1);
-  opacity: 0.68;
+  opacity: 0.84;
+  filter: contrast(1.03) saturate(1.04);
   pointer-events: none;
   -webkit-user-drag: none;
   user-select: none;
 }
 
-/* The slot's shade: dark where the number and the name stand, luminous rim over
-   the portrait, and a glowing foot in the person's colour. */
+/* The slot's shade: localized dark scrim behind the number and name, clear window
+   over the portrait's face, and a glowing foot in the person's colour. */
 html[data-family="special"]
   body
   .rxs-page.rxs-page.fst-page
@@ -2634,13 +2641,13 @@ html[data-family="special"]
   inset: 0;
   z-index: -1;
   background:
-    linear-gradient(var(--liquid-accent, #aab2ff) 0 0) 50% 0 / 60% 2px no-repeat,
-    linear-gradient(90deg, rgb(4 6 20 / 90%) 0, rgb(4 6 20 / 62%) 34px, rgb(4 6 20 / 8%) 64px),
-    linear-gradient(180deg, rgb(4 6 20 / 42%) 0, transparent 32%, transparent 62%, rgb(4 6 20 / 74%));
+    linear-gradient(var(--liquid-accent, #aab2ff) 0 0) 50% 0 / 64% 2px no-repeat,
+    linear-gradient(90deg, rgb(4 6 20 / 88%) 0, rgb(4 6 20 / 54%) 32px, transparent 58px),
+    linear-gradient(180deg, rgb(4 6 20 / 32%) 0, transparent 26%, transparent 64%, rgb(4 6 20 / 80%));
   box-shadow:
-    inset 0 1px 0 rgb(255 248 228 / 20%),
-    inset 0 -3px 0 color-mix(in srgb, var(--liquid-accent, #aab2ff) 64%, transparent),
-    inset 0 -34px 28px -22px color-mix(in srgb, var(--liquid-accent, #aab2ff) 28%, transparent);
+    inset 0 1px 0 rgb(255 248 228 / 22%),
+    inset 0 -3px 0 color-mix(in srgb, var(--liquid-accent, #aab2ff) 70%, transparent),
+    inset 0 -34px 28px -22px color-mix(in srgb, var(--liquid-accent, #aab2ff) 32%, transparent);
   pointer-events: none;
 }
 
@@ -2649,11 +2656,45 @@ html[data-family="special"]
   .rxs-page.rxs-page.fst-page
   > #characters
   .fst-cast-tabs.rxs-stage-tabs.liquid-swipe-tabs
+  > button[role="tab"]
+  span {
+  padding: 2px 7px;
+  border: 1px solid color-mix(in srgb, var(--liquid-accent, #aab2ff) 48%, rgb(255 255 255 / 24%));
+  border-radius: 999px;
+  background: rgb(4 7 20 / 84%);
+  color: color-mix(in srgb, var(--liquid-accent, #aab2ff) 64%, #ffffff);
+  font-weight: 650;
+  text-shadow: 0 1px 4px rgb(0 0 0 / 92%);
+}
+
+html[data-family="special"]
+  body
+  .rxs-page.rxs-page.fst-page
+  > #characters
+  .fst-cast-tabs.rxs-stage-tabs.liquid-swipe-tabs
+  > button[role="tab"]
+  small {
+  color: #f2f6fc;
+  font-weight: 600;
+  text-shadow:
+    0 1px 8px rgb(0 0 0 / 95%),
+    0 0 14px rgb(2 4 14 / 88%);
+}
+
+html[data-family="special"]
+  body
+  .rxs-page.rxs-page.fst-page
+  > #characters
+  .fst-cast-tabs.rxs-stage-tabs.liquid-swipe-tabs
   > button[role="tab"][aria-selected="true"] {
-  border-color: color-mix(in srgb, var(--liquid-accent, #aab2ff) 86%, #fff4d6);
+  border-color: #ffe3a3;
   box-shadow:
-    0 14px 32px -6px rgb(0 0 0 / 68%),
-    0 0 28px -4px color-mix(in srgb, var(--liquid-accent, #aab2ff) 52%, transparent);
+    inset 0 1px 0 #fffdf4,
+    inset 0 0 0 1px rgb(var(--fsz-cyan-rgb) / 64%),
+    0 0 0 1px rgb(var(--fsz-gold-rgb) / 76%),
+    0 16px 34px -6px rgb(0 0 0 / 76%),
+    0 0 26px -2px rgb(var(--fsz-gold-rgb) / 54%),
+    0 0 38px -4px rgb(var(--fsz-cyan-rgb) / 48%);
 }
 
 html[data-family="special"]
@@ -2664,7 +2705,7 @@ html[data-family="special"]
   > button[role="tab"][aria-selected="true"]
   > .fst-cast-face {
   opacity: 1;
-  filter: contrast(1.06) saturate(1.1);
+  filter: contrast(1.07) saturate(1.12);
 }
 
 html[data-family="special"]
@@ -2674,13 +2715,13 @@ html[data-family="special"]
   .fst-cast-tabs.rxs-stage-tabs.liquid-swipe-tabs
   > button[role="tab"][aria-selected="true"]::after {
   background:
-    linear-gradient(90deg, transparent, var(--liquid-accent, #aab2ff) 24%, #fff6df 50%, var(--liquid-accent, #aab2ff) 76%, transparent) 0 0 / 100% 2.5px no-repeat,
-    linear-gradient(90deg, rgb(4 6 20 / 84%) 0, rgb(4 6 20 / 48%) 34px, transparent 62px),
-    linear-gradient(180deg, rgb(4 6 20 / 26%) 0, transparent 28%, transparent 68%, rgb(4 6 20 / 52%));
+    linear-gradient(90deg, var(--fsz-gold) 0%, #fff9e6 50%, var(--fsz-cyan) 100%) 0 0 / 100% 3px no-repeat,
+    linear-gradient(90deg, rgb(4 6 20 / 82%) 0, rgb(4 6 20 / 42%) 32px, transparent 56px),
+    linear-gradient(180deg, rgb(4 6 20 / 18%) 0, transparent 24%, transparent 68%, rgb(4 6 20 / 60%));
   box-shadow:
-    inset 0 0 0 1.5px color-mix(in srgb, var(--liquid-accent, #aab2ff) 86%, #fff4d6),
-    inset 0 -4px 0 var(--liquid-accent, #aab2ff),
-    inset 0 -64px 48px -26px color-mix(in srgb, var(--liquid-accent, #aab2ff) 56%, transparent);
+    inset 0 0 0 1.5px rgb(var(--fsz-gold-rgb) / 88%),
+    inset 0 -3.5px 0 var(--fsz-cyan),
+    inset 0 -64px 48px -26px color-mix(in srgb, var(--liquid-accent, var(--fsz-cyan)) 48%, rgb(var(--fsz-gold-rgb) / 36%));
 }
 
 html[data-family="special"]
@@ -2689,11 +2730,30 @@ html[data-family="special"]
   > #characters
   .fst-cast-tabs.rxs-stage-tabs.liquid-swipe-tabs
   > button[role="tab"][aria-selected="true"]
-  :is(span, small) {
-  color: #fffdf8;
+  span {
+  border-color: #fff8e2;
+  background: linear-gradient(132deg, #fff9e6 0%, #ffd98a 56%, #96f0ff 100%);
+  color: #140d02;
+  font-weight: 760;
+  box-shadow:
+    0 2px 10px rgb(0 0 0 / 68%),
+    0 0 16px rgb(var(--fsz-gold-rgb) / 72%),
+    0 0 20px rgb(var(--fsz-cyan-rgb) / 44%);
+  text-shadow: none;
+}
+
+html[data-family="special"]
+  body
+  .rxs-page.rxs-page.fst-page
+  > #characters
+  .fst-cast-tabs.rxs-stage-tabs.liquid-swipe-tabs
+  > button[role="tab"][aria-selected="true"]
+  small {
+  color: #ffffff;
+  font-weight: 700;
   text-shadow:
-    0 2px 10px rgb(0 0 0 / 88%),
-    0 0 16px color-mix(in srgb, var(--liquid-accent, #aab2ff) 54%, transparent);
+    0 2px 10px rgb(0 0 0 / 94%),
+    0 0 18px rgb(var(--fsz-cyan-rgb) / 56%);
 }
 
 @media (hover: hover) and (pointer: fine) {
@@ -2703,7 +2763,7 @@ html[data-family="special"]
     > #characters
     .fst-cast-tabs.rxs-stage-tabs.liquid-swipe-tabs
     > button[role="tab"]:not([aria-selected="true"]):hover {
-    border-color: color-mix(in srgb, var(--liquid-accent, #aab2ff) 68%, rgb(var(--fsz-gold-rgb) / 48%));
+    border-color: color-mix(in srgb, var(--liquid-accent, #aab2ff) 74%, rgb(var(--fsz-gold-rgb) / 58%));
   }
 
   html[data-family="special"]
@@ -2713,7 +2773,7 @@ html[data-family="special"]
     .fst-cast-tabs.rxs-stage-tabs.liquid-swipe-tabs
     > button[role="tab"]:not([aria-selected="true"]):hover
     > .fst-cast-face {
-    opacity: 0.9;
+    opacity: 0.95;
   }
 }
 
@@ -3004,5 +3064,104 @@ html[data-family="special"]
     ):focus-visible {
     outline: 2px solid Highlight;
     box-shadow: none;
+  }
+
+  html[data-family="special"]
+    body
+    .rxs-page.rxs-page.fst-page
+    > #characters
+    .fst-cast-tabs.rxs-stage-tabs.liquid-swipe-tabs
+    > button[role="tab"]
+    :is(span, small),
+  html[data-family="special"]
+    body
+    .rxs-page.rxs-page.fst-page
+    > #characters
+    .fst-cast-tabs.rxs-stage-tabs.liquid-swipe-tabs
+    > button[role="tab"][aria-selected="true"]
+    :is(span, small) {
+    background: Canvas;
+    color: ButtonText;
+    border-color: ButtonText;
+    box-shadow: none;
+    text-shadow: none;
+  }
+}
+
+/* === V3 High-Visibility Auxiliary Labels, Spec DT & Dialog Prose === */
+html[data-family="special"]
+  body
+  .rxs-page.rxs-page.fst-page
+  > .rxs-local-nav
+  nav
+  a:not([aria-current="location"]):not(:hover):not(:focus-visible) {
+  color: #e4ecf8;
+}
+
+html[data-family="special"]
+  body
+  .rxs-page.rxs-page.fst-page
+  > .fst-hero
+  .rxs-hero-copy
+  > p:first-child {
+  color: #daf0ff;
+  text-shadow: 0 1px 10px rgb(0 0 0 / 88%);
+}
+
+html[data-family="special"]
+  body
+  .rxs-page.rxs-page.fst-page
+  :is(
+    #characters .rxs-stage-hint,
+    #characters .fst-cast-copy em,
+    #characters .fst-cast-monogram small,
+    #riders .fst-pickup-copy > small,
+    #riders .fst-pickup-copy em,
+    #riders .fst-pickup-copy h3 > span,
+    .fst-pickup-dialog .fst-pickup-heading small,
+    .fst-pickup-dialog .fst-pickup-heading em,
+    .fst-pickup-dialog .fst-specs dt,
+    .fst-pickup-dialog .fst-articles article header small,
+    .fst-pickup-dialog .rxs-stage-hint,
+    .fst-pickup-dialog :is(.fst-ffs-stage-tabs, .fst-rr-form-tabs).rxs-stage-tabs.liquid-swipe-tabs > button[role="tab"]:not([aria-selected="true"]) :is(span, small)
+  ) {
+  color: #cce0f4;
+}
+
+html[data-family="special"]
+  body
+  .rxs-page.rxs-page.fst-page
+  .fst-pickup-dialog
+  :is(.fst-copy p, .fst-articles p, .fst-arsenal p, .fst-finishers p, .rxs-stage-panel > div > p) {
+  color: #e8eff9;
+}
+
+@media (forced-colors: active) {
+  html[data-family="special"]
+    body
+    .rxs-page.rxs-page.fst-page
+    :is(
+      .rxs-local-nav nav a:not([aria-current="location"]):not(:hover):not(:focus-visible),
+      .fst-hero .rxs-hero-copy > p:first-child,
+      #characters .rxs-stage-hint,
+      #characters .fst-cast-copy em,
+      #characters .fst-cast-monogram small,
+      #riders .fst-pickup-copy > small,
+      #riders .fst-pickup-copy em,
+      #riders .fst-pickup-copy h3 > span,
+      .fst-pickup-dialog .fst-pickup-heading small,
+      .fst-pickup-dialog .fst-pickup-heading em,
+      .fst-pickup-dialog .fst-specs dt,
+      .fst-pickup-dialog .fst-articles article header small,
+      .fst-pickup-dialog .rxs-stage-hint,
+      .fst-pickup-dialog :is(.fst-ffs-stage-tabs, .fst-rr-form-tabs).rxs-stage-tabs.liquid-swipe-tabs > button[role="tab"]:not([aria-selected="true"]) :is(span, small),
+      .fst-pickup-dialog .fst-copy p,
+      .fst-pickup-dialog .fst-articles p,
+      .fst-pickup-dialog .fst-arsenal p,
+      .fst-pickup-dialog .fst-finishers p,
+      .fst-pickup-dialog .rxs-stage-panel > div > p
+    ) {
+    color: CanvasText;
+    text-shadow: none;
   }
 }

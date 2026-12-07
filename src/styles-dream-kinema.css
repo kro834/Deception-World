@@ -94,7 +94,7 @@
 
 /* ---------- 2. Folds: plates on the band ---------- */
 .dream-page.dream-page .dream-archive-fold {
-  border-color: rgb(200 164 92 / 38%);
+  border-color: rgb(200 164 92 / 46%);
 }
 
 .dream-page.dream-page :is(#chronicle, #atlas, #relations, #arsenal) .dream-archive-fold {
@@ -243,7 +243,7 @@
 
 /* ---------- 5. 繋がり: knotted plates ---------- */
 .dream-page.dream-page .dream-relations-tie {
-  border-color: rgb(220 184 114 / 36%);
+  border-color: rgb(220 184 114 / 44%);
   background:
     linear-gradient(90deg, var(--ts-kin), var(--ts-shu, #cc493b) 50%, var(--ts-kin)) top / 100%
       1.5px no-repeat,
@@ -453,7 +453,7 @@
 }
 
 .dream-page.dream-page .dream-back-link {
-  border-color: rgb(200 164 92 / 38%);
+  border-color: rgb(200 164 92 / 46%);
   background:
     linear-gradient(var(--ts-kin) 0 0) 0 0 / 8px 1px no-repeat,
     linear-gradient(var(--ts-kin) 0 0) 0 0 / 1px 8px no-repeat,
@@ -463,7 +463,7 @@
 }
 
 .dream-page.dream-page .dream-chapter-nav {
-  border-bottom: 1px solid rgb(200 164 92 / 36%);
+  border-bottom: 1px solid rgb(200 164 92 / 44%);
   background:
     linear-gradient(
         90deg,
@@ -552,7 +552,7 @@
   gap: 8px;
   margin-bottom: 18px;
   padding-bottom: 14px;
-  border-bottom: 1px solid rgb(200 164 92 / 34%);
+  border-bottom: 1px solid rgb(200 164 92 / 44%);
 }
 
 .dream-page.dream-page .dream-dossier-switcher button {
@@ -561,8 +561,8 @@
   gap: 8px;
   min-height: 40px;
   padding: 8px 14px;
-  border: 1px solid rgb(200 164 92 / 38%);
-  color: var(--ts-zoge);
+  border: 1px solid rgb(200 164 92 / 46%);
+  color: #ece3d0;
   background:
     linear-gradient(var(--ts-kin) 0 0) 0 0 / 10px 1.5px no-repeat,
     linear-gradient(var(--ts-kin) 0 0) 0 0 / 1.5px 10px no-repeat,
@@ -610,14 +610,14 @@
   gap: 8px;
   margin-bottom: 14px;
   padding: 9px 12px;
-  border: 1px solid rgb(200 164 92 / 34%);
+  border: 1px solid rgb(200 164 92 / 44%);
   background: rgb(22 14 27 / 86%);
 }
 
 .dream-page.dream-page .dream-dossier-plate-controls button {
   min-height: 34px;
   padding: 5px 11px;
-  border: 1px solid rgb(200 164 92 / 38%);
+  border: 1px solid rgb(200 164 92 / 46%);
   color: var(--ts-kinari);
   background: linear-gradient(180deg, #281930 0%, #170e1d 100%);
   font-family: var(--ts-text);
@@ -679,7 +679,7 @@
   width: 100%;
   height: 5px;
   margin-top: 7px;
-  border: 1px solid rgb(200 164 92 / 34%);
+  border: 1px solid rgb(200 164 92 / 44%);
   background: rgb(11 7 15 / 82%);
   overflow: hidden;
 }
@@ -706,7 +706,7 @@
   display: grid;
   gap: 4px;
   padding: 11px 13px;
-  border: 1px solid rgb(200 164 92 / 36%);
+  border: 1px solid rgb(200 164 92 / 44%);
   color: var(--ts-kinari);
   background:
     linear-gradient(180deg, var(--ts-shu), var(--ts-kin)) 0 0 / 3px 100% no-repeat,
@@ -738,7 +738,7 @@
 
 .dream-page.dream-page .dream-dossier-relations-grid a span,
 .dream-page.dream-page .dream-dossier-chronicle-grid a span {
-  color: var(--ts-zoge);
+  color: #ece3d0;
   font-size: 12px;
 }
 

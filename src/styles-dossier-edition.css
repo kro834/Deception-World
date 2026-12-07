@@ -25,11 +25,11 @@ main.manager-page:not(.is-sovereign) {
   --dm-gold: #f0cf86;
   --dm-violet: #ff5fc8;
   --dm-magenta: #ff5cc8;
-  --dm-text-2: #b9cad8;
-  --dm-text-3: #8fa6ba;
+  --dm-text-2: #cad8e4;
+  --dm-text-3: #a9bccd;
   --dm-focus: #fff0b5;
   --dm-deck: #0a1220;
-  --dm-edge: color-mix(in srgb, var(--manager-accent, #7ae8ff) 30%, rgb(122 232 255 / 16%));
+  --dm-edge: color-mix(in srgb, var(--manager-accent, #7ae8ff) 34%, rgb(122 232 255 / 26%));
   --dm-prism: linear-gradient(
     90deg,
     var(--dm-lock) 0%,
@@ -133,9 +133,10 @@ main.manager-page:not(.is-sovereign) .manager-topbar .brand small {
 }
 
 /* rx5 A02: the file line sat at 3.9:1 (#657084) on the deck; it takes the
-   lifted slate the sovereign file's gold line already clears (about 7:1). */
+   lifted slate the sovereign file's gold line already clears (about 7:1).
+   Legibility (2026-12): one more step towards the chrome ink (about 10:1). */
 main.manager-page:not(.is-sovereign) .manager-topbar .brand small {
-  color: #93a3bb;
+  color: #b4c2d4;
 }
 
 /* ================================================================
@@ -303,7 +304,7 @@ main.manager-page:not(.is-sovereign) .manager-portrait-frame .manager-numeral {
    96% the chapters showed through it while scrolling; the sovereign file's
    bar is opaque too). */
 main.manager-page:not(.is-sovereign) .dossier-reader {
-  border-color: rgb(122 232 255 / 18%);
+  border-color: rgb(122 232 255 / 30%);
   background-color: #080e18;
 }
 
@@ -315,16 +316,18 @@ main.manager-page:not(.is-sovereign) .dossier-reader::after {
   left: -1px;
   height: 1px;
   background: var(--dm-prism);
-  opacity: 0.7;
+  opacity: 0.9;
   pointer-events: none;
 }
 
 main.manager-page:not(.is-sovereign) .dossier-reader-links a {
   border-radius: 2px;
+  color: #d9e3ee;
 }
 
 main.manager-page:not(.is-sovereign) .dossier-reader-links a[aria-current] {
-  border-color: color-mix(in srgb, var(--dm-lock) 44%, transparent);
+  border-color: color-mix(in srgb, var(--dm-lock) 64%, transparent);
+  color: #ffffff;
   background:
     linear-gradient(var(--dm-lock) 0 0) 50% 100% / calc(100% - 24px) 2px no-repeat,
     linear-gradient(
@@ -770,7 +773,7 @@ main.manager-page:not(.is-sovereign) .manager-hero .manager-quotes q:first-child
 }
 
 main.manager-page:not(.is-sovereign) .manager-hero .manager-quotes q:not(:first-child) {
-  color: rgb(222 232 243 / 80%);
+  color: rgb(222 232 243 / 92%);
 }
 
 /* Figures read as figures: Latin letters and digits take the HUD's Oxanium

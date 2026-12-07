@@ -114,7 +114,8 @@ html[data-family="dossier"]
   .dossier-reader-links
   a {
   position: relative;
-  border-top: 2px solid rgb(255 255 255 / 12%);
+  border-top: 2px solid color-mix(in srgb, var(--crt-accent) 22%, rgb(255 255 255 / 22%));
+  color: #e3eaf3;
   font-size: 13px;
   transition:
     color 180ms ease,
@@ -206,7 +207,7 @@ html[data-family="dossier"]
   padding: 2px 0 2px 12px;
   border-left: 2px solid color-mix(in srgb, var(--crt-accent) 74%, var(--crt-foil));
   background: none;
-  color: color-mix(in srgb, var(--crt-accent) 68%, #f4f8fc);
+  color: color-mix(in srgb, var(--crt-accent) 54%, #f4f8fc);
   text-shadow: 0 0 18px color-mix(in srgb, var(--crt-accent) 22%, transparent);
 }
 
@@ -216,7 +217,7 @@ html[data-family="dossier"]
   .manager-facts {
   border: 0;
   border-top: 1px solid color-mix(in srgb, var(--crt-foil) 62%, var(--crt-accent));
-  border-bottom: 1px solid color-mix(in srgb, var(--crt-accent) 24%, rgb(255 255 255 / 12%));
+  border-bottom: 1px solid color-mix(in srgb, var(--crt-accent) 34%, rgb(255 255 255 / 22%));
   border-radius: 0 0 4px 4px;
   background:
     linear-gradient(
@@ -273,6 +274,26 @@ html[data-family="dossier"]
   letter-spacing: 0.16em;
 }
 
+/* Legibility (2026-12): the spec sheet's labels read in the foil, lifted to
+   a pale slate, and the values in near-white ink on the deep plate. The
+   redaction seal keeps its own ink. */
+html[data-family="dossier"]
+  main.manager-page.manager-page.manager-page.manager-page.manager-page:not(.is-sovereign)
+  :is(#dossier-profile, #dossier-index .manager-copy-body)
+  .manager-facts
+  dt {
+  color: color-mix(in srgb, var(--crt-foil) 44%, #dbe5ef);
+  font-weight: 600;
+}
+
+html[data-family="dossier"]
+  main.manager-page.manager-page.manager-page.manager-page.manager-page:not(.is-sovereign)
+  :is(#dossier-profile, #dossier-index .manager-copy-body)
+  .manager-facts
+  dd:not(.is-redacted) {
+  color: #f3f7fc;
+}
+
 /* ================================================================
    2. Hero Quote Plate (#dossier-profile .manager-quotes)
    ================================================================ */
@@ -326,8 +347,8 @@ html[data-family="dossier"]
   .manager-quotes
   q + q {
   padding-top: 12px;
-  border-top: 1px solid color-mix(in srgb, var(--crt-accent) 20%, rgb(255 255 255 / 10%));
-  box-shadow: inset 0 1px 0 rgb(255 255 255 / 4%);
+  border-top: 1px solid color-mix(in srgb, var(--crt-accent) 30%, rgb(255 255 255 / 20%));
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 6%);
 }
 
 /* ================================================================
@@ -356,7 +377,7 @@ html[data-family="dossier"]
   gap: 14px;
   min-height: 72px;
   padding: 15px 18px 15px 16px;
-  border: 1px solid color-mix(in srgb, var(--crt-accent) 24%, rgb(255 255 255 / 12%));
+  border: 1px solid color-mix(in srgb, var(--crt-accent) 32%, rgb(255 255 255 / 22%));
   border-top-color: color-mix(in srgb, var(--crt-foil) 46%, var(--crt-accent));
   border-left: 3px solid color-mix(in srgb, var(--crt-accent) 90%, var(--crt-foil));
   border-radius: 2px var(--dx-radius, 6px) var(--dx-radius, 6px) 2px;
@@ -397,11 +418,11 @@ html[data-family="dossier"]
   min-height: 28px;
   padding: 0 10px 0 0;
   border: 0;
-  border-right: 1px solid color-mix(in srgb, var(--crt-foil) 34%, rgb(255 255 255 / 12%));
+  border-right: 1px solid color-mix(in srgb, var(--crt-foil) 46%, rgb(255 255 255 / 24%));
   border-radius: 0;
   background: none;
   box-shadow: none;
-  color: color-mix(in srgb, var(--crt-foil) 68%, var(--crt-accent));
+  color: color-mix(in srgb, color-mix(in srgb, var(--crt-foil) 68%, var(--crt-accent)) 76%, #ffffff);
   font-size: 13px;
   font-variant-numeric: tabular-nums;
   font-weight: 600;
@@ -415,8 +436,9 @@ html[data-family="dossier"]
   > a
   .dossier-contents-copy
   small {
-  color: color-mix(in srgb, var(--crt-foil) 52%, #a6b9cb);
+  color: color-mix(in srgb, var(--crt-foil) 40%, #dbe5ef);
   font-size: 12px;
+  font-weight: 600;
   letter-spacing: 0.1em;
 }
 
@@ -445,9 +467,9 @@ html[data-family="dossier"]
   border-radius: 0;
   background: none;
   box-shadow: none;
-  color: color-mix(in srgb, var(--crt-accent) 76%, var(--crt-foil));
+  color: color-mix(in srgb, color-mix(in srgb, var(--crt-accent) 76%, var(--crt-foil)) 78%, #ffffff);
   font-size: 16px;
-  opacity: 0.8;
+  opacity: 1;
   transition:
     color 180ms ease,
     opacity 180ms ease;
@@ -463,7 +485,7 @@ html[data-family="dossier"]
   position: relative;
   overflow: hidden;
   padding: clamp(24px, 4vw, 38px) clamp(20px, 3.8vw, 36px);
-  border: 1px solid color-mix(in srgb, var(--crt-accent) 26%, rgb(255 255 255 / 12%));
+  border: 1px solid color-mix(in srgb, var(--crt-accent) 34%, rgb(255 255 255 / 20%));
   border-top: 1px solid color-mix(in srgb, var(--crt-foil) 68%, var(--crt-accent));
   border-left: 3px solid color-mix(in srgb, var(--crt-accent) 90%, var(--crt-foil));
   border-radius: 2px var(--dx-radius, 6px) var(--dx-radius, 6px) 2px;
@@ -559,7 +581,7 @@ html[data-family="dossier"]
   gap: 6px 14px;
   margin: 0 0 22px;
   padding: 0 0 18px;
-  border-bottom: 1px solid color-mix(in srgb, var(--crt-accent) 22%, rgb(255 255 255 / 12%));
+  border-bottom: 1px solid color-mix(in srgb, var(--crt-accent) 32%, rgb(255 255 255 / 22%));
   background: linear-gradient(
       90deg,
       color-mix(in srgb, var(--crt-foil) 86%, #ffffff) 0%,
@@ -600,8 +622,9 @@ html[data-family="dossier"]
   .manager-copy-heading
   > p {
   margin: 0;
-  color: color-mix(in srgb, var(--crt-foil) 64%, #bdd0e2);
+  color: color-mix(in srgb, var(--crt-foil) 50%, #e2ebf4);
   font-size: 12px;
+  font-weight: 600;
   letter-spacing: 0.14em;
 }
 
@@ -634,8 +657,8 @@ html[data-family="dossier"]
   .manager-copy-section
   .manager-copy-body
   p {
-  color: color-mix(in srgb, var(--sd-text-2, #ced8e3) 90%, #f5f9fd);
-  line-height: 1.92;
+  color: color-mix(in srgb, var(--sd-text-2, #ced8e3) 62%, #f5f9fd);
+  line-height: 1.95;
   letter-spacing: 0.015em;
 }
 
@@ -700,7 +723,7 @@ html[data-family="dossier"]
   .varg-portrait
   img {
   border-radius: 3px;
-  border: 1px solid rgb(255 204 214 / 16%);
+  border: 1px solid rgb(255 204 214 / 30%);
 }
 
 /* ================================================================
@@ -757,8 +780,8 @@ main.manager-page.manager-page.manager-page.manager-page.manager-page:not(.is-so
   display: inline-flex;
   align-items: center;
   padding: 8px 16px;
-  border: 1px solid color-mix(in srgb, var(--crt-accent) 24%, rgb(255 255 255 / 14%));
-  border-top-color: color-mix(in srgb, var(--crt-foil) 48%, rgb(255 255 255 / 26%));
+  border: 1px solid color-mix(in srgb, var(--crt-accent) 32%, rgb(255 255 255 / 22%));
+  border-top-color: color-mix(in srgb, var(--crt-foil) 54%, rgb(255 255 255 / 32%));
   border-radius: 999px;
   background:
     linear-gradient(
@@ -847,8 +870,8 @@ main.manager-page.manager-page.manager-page.manager-page.manager-page:not(.is-so
   gap: 16px;
   margin: 6px 0;
   padding: 14px 16px 14px 18px;
-  border: 1px solid color-mix(in srgb, var(--crt-accent) 24%, rgb(255 255 255 / 12%));
-  border-top-color: color-mix(in srgb, var(--crt-foil) 44%, rgb(255 255 255 / 20%));
+  border: 1px solid color-mix(in srgb, var(--crt-accent) 32%, rgb(255 255 255 / 22%));
+  border-top-color: color-mix(in srgb, var(--crt-foil) 50%, rgb(255 255 255 / 28%));
   border-radius: 5px;
   background:
     linear-gradient(
@@ -959,7 +982,7 @@ main.manager-page.manager-page.manager-page.manager-page.manager-page:not(.is-so
     color-mix(in srgb, var(--crt-accent) 44%, transparent) 55%,
     transparent 100%
   );
-  opacity: 0.72;
+  opacity: 0.92;
   pointer-events: none;
 }
 
@@ -977,7 +1000,7 @@ main.manager-page.manager-page.manager-page.manager-page.manager-page:not(.is-so
 .character-related-records h2 {
   margin: 0 0 16px;
   padding-bottom: 12px;
-  border-bottom: 1px solid color-mix(in srgb, var(--crt-accent) 22%, rgb(255 255 255 / 12%));
+  border-bottom: 1px solid color-mix(in srgb, var(--crt-accent) 32%, rgb(255 255 255 / 22%));
   color: transparent;
   background: linear-gradient(
     180deg,
@@ -1007,7 +1030,7 @@ main.manager-page.manager-page.manager-page.manager-page.manager-page:not(.is-so
 }
 
 .character-related-copy > span {
-  color: var(--sd-text-2, #bac8d6);
+  color: color-mix(in srgb, var(--sd-text-2, #bac8d6) 66%, #f4f8fc);
   font-size: 14px;
   line-height: 1.8;
 }

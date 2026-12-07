@@ -24,14 +24,16 @@ test("1. Saga reflects Fifth Dog Ciel, Dead's Laboratory reconciliation, green-f
     "緑の炎",
     "レジェンズエッジ",
     "エクスサーガドライバー",
+    "ステラコア",
     "ヴィンクルム",
     "レクソナンスコア",
+    "SA-GA OS 5.5",
     "マキャベルゴアナイトメア",
   ]) {
     assert.ok(saga.includes(phrase), `Saga dossier must include ${phrase}`);
   }
   assert.doesNotMatch(saga, /マキャベル ゴアナイトメア/);
-  assert.doesNotMatch(saga, /ステラコア|自決を図った|融合を解いた/);
+  assert.doesNotMatch(saga, /自決を図った|融合を解いた/);
   assert.doesNotMatch(saga, /生身の身体能力は低く、変身前の交戦を徹底して避ける。/);
 });
 
@@ -61,6 +63,7 @@ test("4. Leddic keeps 在原華火 spelling and reflects parent-child watch link
     "刂フォーム",
     "刂カッター",
     "犭フォーム",
+    "灬フォーム",
     "万物殺し",
     "マスターピース",
     "亡界・滅界",
@@ -78,6 +81,7 @@ test("5. Argenome reflects Shuza authority theft, Stonehenge Stage Select, and u
     "ストーンヘンジ",
     "ペルソナ5",
     "ゲムデウスクロニクル",
+    "コレクトゲーマー",
   ]) {
     assert.ok(argenome.includes(phrase), `Argenome dossier must include ${phrase}`);
   }
@@ -94,6 +98,8 @@ test("6. Over Zeztz reflects Tenchi destruction and UK defense in Physicam Impac
     "カスタメアカプセム",
     "フィジカムインパクト",
     "フィジカムトランスフォーム",
+    "フィジカムウイング",
+    "レムウイング",
   ]) {
     assert.ok(zeztz.includes(phrase), `Over Zeztz dossier must include ${phrase}`);
   }

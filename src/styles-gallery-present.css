@@ -9,13 +9,13 @@ html[data-family="gallery"]
   .gallery-page[data-gallery-page][data-gallery-page][data-gallery-page][data-gallery-page] {
   --gallery-ink: #04070d;
   --gallery-ink-soft: #0d1523;
-  --gallery-ivory: #faf6ee;
-  --gallery-muted: #c4ccd8;
-  --gallery-brass: #efd6a4;
-  --gallery-gold: #fae5b8;
-  --gallery-cyan-rim: #9ee8fa;
-  --gallery-rule: rgb(242 216 164 / 32%);
-  --gallery-rule-cool: rgb(158 232 250 / 26%);
+  --gallery-ivory: #fcfaf5;
+  --gallery-muted: #e3e9f3;
+  --gallery-brass: #f5dfa8;
+  --gallery-gold: #fcf0cc;
+  --gallery-cyan-rim: #aceeff;
+  --gallery-rule: rgb(244 218 166 / 38%);
+  --gallery-rule-cool: rgb(164 236 252 / 32%);
   --gallery-console-plate:
     linear-gradient(180deg, rgb(255 253 245 / 12%), transparent 32%),
     radial-gradient(ellipse 86% 62% at 44% -6%, rgb(254 230 178 / 28%), transparent 68%),
@@ -84,7 +84,7 @@ html[data-family="gallery"]
 html[data-family="gallery"]
   .gallery-page[data-gallery-page][data-gallery-page][data-gallery-page]
   :is(.gallery-refresh-status, .gallery-topbar-actions > a) {
-  color: #e4ebf4;
+  color: #eef3fa;
 }
 
 html[data-family="gallery"]
@@ -145,11 +145,11 @@ html[data-family="gallery"] .gallery-page[data-gallery-page][data-gallery-page] 
 html[data-family="gallery"]
   .gallery-page[data-gallery-page][data-gallery-page][data-gallery-page][data-gallery-page]
   .gallery-intro-description {
-  color: #e2dcd0;
+  color: #f0eadf;
   font-size: clamp(14px, 1.35vw, 16px);
   letter-spacing: 0.03em;
   line-height: 1.8;
-  text-shadow: 0 1px 12px rgb(0 0 0 / 65%);
+  text-shadow: 0 1px 12px rgb(0 0 0 / 75%);
 }
 
 html[data-family="gallery"]
@@ -616,7 +616,7 @@ html[data-family="gallery"]
   :is(.gallery-work-hint, .gallery-work-hint > span) {
   border: 0;
   background: none;
-  color: #cdd6e2;
+  color: #e6ecf5;
   font-size: 12px;
   letter-spacing: 0.045em;
 }
@@ -625,7 +625,7 @@ html[data-family="gallery"]
   .gallery-page[data-gallery-page][data-gallery-page][data-gallery-page]
   .gallery-work-hint
   > span {
-  color: #f3dba8;
+  color: #f7e2b2;
 }
 
 html[data-family="gallery"]
@@ -663,9 +663,9 @@ html[data-family="gallery"]
   .gallery-page[data-gallery-page][data-gallery-page]
   .gallery-submission-specs
   span {
-  border-color: rgb(222 200 161 / 22%);
+  border-color: rgb(240 214 164 / 36%);
   background: #0c121c;
-  color: #d7d1c5;
+  color: #ebe6dc;
 }
 
 html[data-family="gallery"]
@@ -1209,5 +1209,247 @@ html[data-family="gallery"] .gallery-page[data-gallery-page] :is(.gallery-favori
     background-image: none;
     box-shadow: none;
     border-color: CanvasText;
+  }
+}
+
+/* ==========================================================================
+   Visibility & Curatorial Plaque Scrim Pass (V4):
+   Elevates --gallery-muted and 20+ low-alpha text items (work numbers, tags,
+   metadata, filter chips, search hints, display labels, captions) to 86%–96%
+   contrast with localized caption scrims, while keeping artwork pixels pure.
+   Every selector strictly starts with html[data-family="gallery"] .gallery-page.
+   ========================================================================== */
+
+@media (forced-colors: none) {
+  html[data-family="gallery"] .gallery-page[data-gallery-page]:not(#v4gp#v4gp#v4gp) {
+    --gallery-ivory: #fcfaf5;
+    --gallery-muted: #e5ebf4;
+    --gallery-brass: #f6e0aa;
+    --gallery-gold: #fdf0ce;
+    --gallery-rule: rgb(244 218 166 / 0.4);
+  }
+
+  html[data-family="gallery"]
+    .gallery-page[data-gallery-page]:not(#v4gp#v4gp#v4gp)
+    :is(.gallery-brand span, .gallery-eyebrow) {
+    color: #f7e2b2;
+  }
+
+  html[data-family="gallery"]
+    .gallery-page[data-gallery-page]:not(#v4gp#v4gp#v4gp)
+    :is(.gallery-refresh-status, .gallery-topbar-actions > a, .gallery-refresh) {
+    color: #f3f6fb;
+  }
+
+  html[data-family="gallery"]
+    .gallery-page[data-gallery-page]:not(#v4gp#v4gp#v4gp)
+    :is(
+      .gallery-intro-description,
+      .gallery-tour-invitation > span,
+      .gallery-stage-feedback,
+      .gallery-feature-feedback,
+      .gallery-feature-personal
+    ) {
+    color: #efeae0;
+  }
+
+  html[data-family="gallery"]
+    .gallery-page[data-gallery-page]:not(#v4gp#v4gp#v4gp)
+    :is(
+      .gallery-collection-meta,
+      .gallery-collection-meta p,
+      .gallery-count,
+      .gallery-filter-summary,
+      .gallery-link-notice
+    ) {
+    color: #eef3fa;
+  }
+
+  html[data-family="gallery"]
+    .gallery-page[data-gallery-page]:not(#v4gp#v4gp#v4gp)
+    :is(
+      .gallery-search label,
+      .gallery-order label,
+      .gallery-display-settings summary,
+      .gallery-search-tips summary,
+      .gallery-submission-details summary
+    ) {
+    color: #f8f4ec;
+  }
+
+  html[data-family="gallery"]
+    .gallery-page[data-gallery-page]:not(#v4gp#v4gp#v4gp)
+    :is(
+      .gallery-search-description,
+      .gallery-search-tips,
+      .gallery-search-examples,
+      .gallery-display-description,
+      .gallery-display-current,
+      .gallery-display-heading,
+      .gallery-display-feedback
+    ) {
+    color: #e6ecf5;
+  }
+
+  html[data-family="gallery"]
+    .gallery-page[data-gallery-page]:not(#v4gp#v4gp#v4gp)
+    .gallery-search
+    input::placeholder {
+    color: #ced8e6;
+    opacity: 1;
+  }
+
+  html[data-family="gallery"]
+    .gallery-page[data-gallery-page]:not(#v4gp#v4gp#v4gp)
+    :is(.gallery-search input, .gallery-order select) {
+    border-color: rgb(240 214 164 / 0.44);
+    color: #faf7f0;
+  }
+
+  html[data-family="gallery"]
+    .gallery-page[data-gallery-page]:not(#v4gp#v4gp#v4gp)
+    :is(
+      .gallery-filters button:not([aria-pressed="true"]),
+      .gallery-favorites-filter:not([aria-pressed="true"]),
+      .gallery-reset-filter,
+      .gallery-search-clear,
+      .gallery-display-choice:not(:has(input:checked)),
+      .gallery-display-reset
+    ) {
+    border-color: rgb(240 207 134 / 0.42);
+    background-color: #0e1624;
+    background-image: linear-gradient(180deg, #172336 0%, #0d1421 100%);
+    color: #f6f2ea;
+  }
+
+  html[data-family="gallery"]
+    .gallery-page[data-gallery-page]:not(#v4gp#v4gp#v4gp)
+    :is(
+      .gallery-filters button:not([aria-pressed="true"]) span,
+      .gallery-favorites-filter:not([aria-pressed="true"]) span
+    ) {
+    border: 1px solid rgb(240 207 134 / 0.48);
+    background: rgb(7 12 21 / 0.92);
+    color: #fce6b4;
+  }
+
+  /* Localized curatorial scrims behind featured & grid captions — artwork untouched */
+  html[data-family="gallery"]
+    .gallery-page[data-gallery-page]:not(#v4gp#v4gp#v4gp)
+    .gallery-feature
+    > figcaption {
+    padding: 12px 16px;
+    border: 1px solid rgb(242 216 164 / 0.34);
+    border-top-color: rgb(252 236 196 / 0.58);
+    border-radius: 14px;
+    background: linear-gradient(180deg, rgb(12 20 34 / 0.93) 0%, rgb(7 12 22 / 0.97) 100%);
+    box-shadow:
+      inset 0 1px 0 rgb(255 250 236 / 0.22),
+      0 12px 26px -12px rgb(0 0 0 / 0.84);
+    color: #fcf9f2;
+    text-shadow: 0 1px 10px rgb(0 0 0 / 0.82);
+  }
+
+  html[data-family="gallery"]
+    .gallery-page[data-gallery-page]:not(#v4gp#v4gp#v4gp)
+    .gallery-work
+    > figcaption {
+    margin-top: 10px;
+    padding: 12px 12px 10px;
+    border: 1px solid rgb(242 216 164 / 0.32);
+    border-top-color: rgb(252 234 192 / 0.56);
+    border-radius: 10px;
+    background-color: #09101c;
+    background-image: linear-gradient(180deg, rgb(14 22 36 / 0.93) 0%, rgb(8 13 23 / 0.97) 100%);
+    background-size: 100% 100%;
+    background-position: center;
+    box-shadow:
+      inset 0 1px 0 rgb(255 250 236 / 0.2),
+      0 10px 24px -12px rgb(0 0 0 / 0.82);
+  }
+
+  html[data-family="gallery"]
+    .gallery-page[data-gallery-page]:not(#v4gp#v4gp#v4gp)
+    .gallery-work
+    figcaption
+    h3 {
+    color: #fcfaf4;
+    text-shadow: 0 1px 8px rgb(0 0 0 / 0.78);
+  }
+
+  html[data-family="gallery"]
+    .gallery-page[data-gallery-page]:not(#v4gp#v4gp#v4gp)
+    .gallery-work-number {
+    border-color: rgb(244 216 158 / 0.56);
+    background: linear-gradient(180deg, rgb(28 40 58 / 0.95), rgb(10 16 26 / 0.98));
+    color: #fff2cc;
+  }
+
+  html[data-family="gallery"]
+    .gallery-page[data-gallery-page]:not(#v4gp#v4gp#v4gp)
+    .gallery-ring-number {
+    border-color: rgb(244 216 158 / 0.64);
+    color: #fff5d6;
+  }
+
+  html[data-family="gallery"]
+    .gallery-page[data-gallery-page]:not(#v4gp#v4gp#v4gp)
+    :is(.gallery-work-hint, .gallery-work-hint > svg) {
+    color: #eaf0f8;
+  }
+
+  html[data-family="gallery"]
+    .gallery-page[data-gallery-page]:not(#v4gp#v4gp#v4gp)
+    .gallery-work-hint
+    > span {
+    color: #fae3b0;
+  }
+
+  html[data-family="gallery"]
+    .gallery-page[data-gallery-page]:not(#v4gp#v4gp#v4gp)
+    :is(
+      .gallery-submission-copy,
+      .gallery-submission-copy p,
+      .gallery-submission-details,
+      .gallery-storage-note,
+      .gallery-personal-feedback,
+      .gallery-personal-message,
+      .gallery-save-message,
+      .gallery-footer,
+      .gallery-footer p,
+      .gallery-footer p span
+    ) {
+    color: #e7edf6;
+  }
+
+  html[data-family="gallery"]
+    .gallery-page[data-gallery-page]:not(#v4gp#v4gp#v4gp)
+    .gallery-submission-specs
+    span {
+    border-color: rgb(240 207 134 / 0.38);
+    background: #0d1522;
+    color: #f3eee4;
+  }
+}
+
+@media (forced-colors: active) {
+  html[data-family="gallery"]
+    .gallery-page[data-gallery-page]:not(#v4gp#v4gp#v4gp)
+    :is(
+      .gallery-feature > figcaption,
+      .gallery-work > figcaption,
+      .gallery-work-number,
+      .gallery-submission-specs span,
+      .gallery-filters button:not([aria-pressed="true"]),
+      .gallery-favorites-filter:not([aria-pressed="true"]),
+      .gallery-filters button:not([aria-pressed="true"]) span,
+      .gallery-favorites-filter:not([aria-pressed="true"]) span
+    ) {
+    background: Canvas;
+    background-image: none;
+    border-color: CanvasText;
+    box-shadow: none;
+    color: CanvasText;
+    text-shadow: none;
   }
 }

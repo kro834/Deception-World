@@ -44,14 +44,14 @@
    Keep the vermilion seal and quote line; soften the repeated inner box. */
 .dream-page.dream-page .dream-roster article {
   background:
-    linear-gradient(#c8a45c 0 0) top / 100% 2px no-repeat,
+    linear-gradient(#d8b46a 0 0) top / 100% 2px no-repeat,
     #18111e;
-  border-color: rgb(200 164 92 / 35%);
+  border-color: rgb(228 192 122 / 52%);
   outline-color: transparent;
 }
 
 .dream-page.dream-page .dream-roster-profile {
-  color: #d9cfc1;
+  color: #efe5d7;
 }
 
 .dream-page.dream-page .dream-roster h3 {
@@ -71,36 +71,36 @@
 
 .dream-page.dream-page .dream-dolminence-grid > article {
   background:
-    linear-gradient(#c8a45c 0 0) top / 100% 2px no-repeat,
-    #0e0b13;
-  border-color: rgb(200 164 92 / 40%);
-  outline-color: rgb(200 164 92 / 13%);
+    linear-gradient(#d8b46a 0 0) top / 100% 2px no-repeat,
+    #100c16;
+  border-color: rgb(228 192 122 / 54%);
+  outline-color: rgb(228 192 122 / 20%);
 }
 
 .dream-page.dream-page .dream-dolminence-intro {
-  color: #d9cfc1;
+  color: #efe5d7;
 }
 
 .dream-page.dream-page .dream-faction {
   background:
-    linear-gradient(#c8a45c 0 0) top / 100% 2px no-repeat,
+    linear-gradient(#d8b46a 0 0) top / 100% 2px no-repeat,
     #211721;
-  border-color: rgb(200 164 92 / 38%);
+  border-color: rgb(228 192 122 / 54%);
   outline-color: transparent;
 }
 
 .dream-page.dream-page .dream-faction.is-dolminence {
   background:
-    linear-gradient(#c8a45c 0 0) top / 100% 2px no-repeat,
+    linear-gradient(#d8b46a 0 0) top / 100% 2px no-repeat,
     #16131e;
 }
 
 .dream-page.dream-page .dream-record-sheet > div {
-  border-color: rgb(200 164 92 / 23%);
+  border-color: rgb(228 192 122 / 36%);
 }
 
 .dream-page.dream-page .dream-record-sheet dd > p.dream-record-note {
-  color: #cfc6c3;
+  color: #ece2d8;
 }
 
 /* The fourth act settles into a warmer, quieter field; case cards retain
@@ -113,67 +113,68 @@
 
 .dream-page.dream-page .dream-story-crossings {
   background:
-    linear-gradient(#c8a45c 0 0) top / 100% 2px no-repeat,
+    linear-gradient(#d8b46a 0 0) top / 100% 2px no-repeat,
     #21161e;
-  border-color: rgb(200 164 92 / 40%);
+  border-color: rgb(228 192 122 / 56%);
   outline-color: transparent;
 }
 
 .dream-page.dream-page .dream-story-case {
-  background: #130e18;
-  border-color: rgb(200 164 92 / 48%);
-  outline-color: rgb(200 164 92 / 22%);
+  background: #140f1b;
+  border-color: rgb(232 196 126 / 60%);
+  outline-color: rgb(232 196 126 / 28%);
 }
 
 /* Opening a case visibly pulls its paper record out of the dark archive.
    Only colour changes here; the six summaries and their hit areas stay put. */
 .dream-page.dream-page .dream-story-case[open] {
-  background: #eee4cd;
-  border-color: #b58c47;
-  outline-color: rgb(110 44 53 / 30%);
+  background: #f2e8d4;
+  border-color: #a67c37;
+  outline-color: rgb(110 44 53 / 38%);
 }
 
 .dream-page.dream-page .dream-story-case[open] > summary {
-  background: #eee4cd;
+  background: #f2e8d4;
 }
 
 .dream-page.dream-page .dream-story-case[open] .dream-story-case-heading > span {
-  color: #291d2c;
+  color: #1f1423;
   text-shadow: none;
 }
 
 .dream-page.dream-page .dream-story-case[open] :is(.dream-story-case-number) {
-  color: #6e5d6b;
+  color: #4d3c4b;
 }
 
 .dream-page.dream-page
   .dream-story-case[open]
   :is(.dream-story-case-number b, .dream-story-case-toggle) {
-  color: #79353c;
+  color: #6e262d;
 }
 
 .dream-page.dream-page .dream-story-case-body {
-  background: #eee4cd;
+  background: #f2e8d4;
+  color: #211524;
   box-shadow: none;
 }
 
 /* The dictionary is the programme's last reading sheet. Local ink tokens
    cover heading rules, quotations and labels without changing their type. */
 .dream-page.dream-page #glossary {
-  --ts-kin: #89662c;
-  --ts-kin-light: #79353c;
-  --ts-kin-deep: #a17b39;
-  --ts-kinari: #302133;
-  --ts-zoge: #4b3b4e;
-  --ts-ginnezu: #6e5d6b;
-  --ts-shu: #a13c35;
-  --ts-shu-text: #893932;
-  --ts-hair-soft: rgb(110 44 53 / 24%);
-  background: #eee5d4;
-  color: #302133;
+  --ts-kin: #6f4f1d;
+  --ts-kin-light: #6e272f;
+  --ts-kin-deep: #876329;
+  --ts-kinari: #221626;
+  --ts-zoge: #37283a;
+  --ts-ginnezu: #4f404e;
+  --ts-shu: #92302a;
+  --ts-shu-text: #7a2d27;
+  --ts-hair-soft: rgb(110 44 53 / 30%);
+  background: #f0e7d6;
+  color: #221626;
   box-shadow:
-    -20px 0 #eee5d4,
-    20px 0 #eee5d4;
+    -20px 0 #f0e7d6,
+    20px 0 #f0e7d6;
 }
 
 .dream-page.dream-page #glossary :is(h2, dt, p) {
@@ -296,4 +297,222 @@
 
 html[data-world-effects="economy"] .dream-page.dream-page .dream-prologue-card {
   background: #eee4d1;
+}
+
+/* ==========================================================================
+   Visibility & Reading Contrast Elevation Pass (V4 — Paint Only):
+   Strengthens auxiliary ink tokens (--ts-ginnezu, --dc-muted), Case 0–5 cards,
+   faction labels, character roster profiles, chronicle records, and main-story
+   crosslink portals over late image-cinema & ring-dream paint.
+   Strictly paint-only: zero typography, gesture, or animation declarations.
+   ========================================================================== */
+@media (forced-colors: none) {
+  html[data-family="dream"] body main#top.dream-page:not(#v4dr#v4dr#v4dr) {
+    --ts-kinari: #faf3e6;
+    --ts-zoge: #efe3ce;
+    --ts-ginnezu: #e0d6e8;
+    --ts-kin-light: #f7dea4;
+    --ts-shu-text: #f68f79;
+    --dc-ink: #faf3e6;
+    --dc-muted: #e6ddf0;
+    --dr-text: #faf3e6;
+    --dr-text-2: #efe4d4;
+    --dr-text-3: #e0d6e8;
+  }
+
+  html[data-family="dream"]
+    body
+    main#top.dream-page:not(#v4dr#v4dr#v4dr)
+    :is(
+      .dream-roster article,
+      .dream-dolminence-grid > article,
+      .dream-faction,
+      .dream-story-crossings,
+      .dream-case-notes > article,
+      .dream-chronicle-item,
+      .dream-character-grid .dream-character-copy
+    ) {
+    border-color: rgb(236 200 132 / 0.56);
+  }
+
+  html[data-family="dream"]
+    body
+    main#top.dream-page:not(#v4dr#v4dr#v4dr)
+    :is(.dream-roster-affiliation, .dream-agent-code, .dream-chronicle-number) {
+    border-color: rgb(240 206 138 / 0.56);
+    background: rgb(32 20 38 / 0.92);
+    color: #fce4a8;
+  }
+
+  html[data-family="dream"]
+    body
+    main#top.dream-page:not(#v4dr#v4dr#v4dr)
+    :is(
+      .dream-section-lead,
+      .dream-roster-profile,
+      .dream-roster-body,
+      .dream-dolminence-intro,
+      .dream-agent-copy,
+      .dream-agent-note,
+      .dream-faction-creed,
+      .dream-faction-pact,
+      .dream-faction-limit,
+      .dream-faction-archive-text,
+      .dream-faction-member-note,
+      .dream-story-intro,
+      .dream-story-scope,
+      .dream-story-crossings-lead,
+      .dream-chronicle-body,
+      .dream-chronicle-meta,
+      .dream-relations-tie,
+      .dream-record-sheet dd > p.dream-record-note
+    ) {
+    color: #f1e8da;
+  }
+
+  html[data-family="dream"]
+    body
+    main#top.dream-page:not(#v4dr#v4dr#v4dr)
+    .dream-story-case:not([open]) {
+    background: #150f1e;
+    border-color: rgb(236 200 132 / 0.62);
+    outline-color: rgb(236 200 132 / 0.28);
+  }
+
+  html[data-family="dream"]
+    body
+    main#top.dream-page:not(#v4dr#v4dr#v4dr)
+    .dream-story-case:not([open])
+    .dream-story-case-heading
+    > span {
+    color: #fdf8ee;
+  }
+
+  html[data-family="dream"]
+    body
+    main#top.dream-page:not(#v4dr#v4dr#v4dr)
+    .dream-story-case:not([open])
+    .dream-story-case-number {
+    color: #ece1ce;
+  }
+
+  html[data-family="dream"]
+    body
+    main#top.dream-page:not(#v4dr#v4dr#v4dr)
+    .dream-story-case:not([open])
+    :is(.dream-story-case-number b, .dream-story-case-toggle) {
+    color: #fae1a4;
+  }
+
+  html[data-family="dream"]
+    body
+    main#top.dream-page:not(#v4dr#v4dr#v4dr)
+    .dream-story-case[open] {
+    background: #f3ead7;
+    border-color: #a47b36;
+  }
+
+  html[data-family="dream"]
+    body
+    main#top.dream-page:not(#v4dr#v4dr#v4dr)
+    .dream-story-case[open]
+    > summary,
+  html[data-family="dream"]
+    body
+    main#top.dream-page:not(#v4dr#v4dr#v4dr)
+    .dream-story-case[open]
+    .dream-story-case-body {
+    background: #f3ead7;
+    color: #1f1423;
+  }
+
+  html[data-family="dream"]
+    body
+    main#top.dream-page:not(#v4dr#v4dr#v4dr)
+    .dream-story-case[open]
+    .dream-story-case-body
+    p {
+    color: #201423;
+  }
+
+  html[data-family="dream"]
+    body
+    main#top.dream-page:not(#v4dr#v4dr#v4dr)
+    .dream-story-case[open]
+    .dream-story-case-number {
+    color: #4a3948;
+  }
+
+  html[data-family="dream"]
+    body
+    main#top.dream-page:not(#v4dr#v4dr#v4dr)
+    .dream-story-case[open]
+    :is(.dream-story-case-number b, .dream-story-case-toggle) {
+    color: #6b222a;
+  }
+
+  html[data-family="dream"]
+    body
+    main#top.dream-page:not(#v4dr#v4dr#v4dr)
+    :is(
+      .dream-reading-crosslinks a,
+      .dream-reading-doors a,
+      .dream-chronicle-case-link,
+      .dream-chronicle-search-link,
+      .dream-roster-toolbar button:not([aria-pressed="true"]),
+      .dream-roster-filters button:not([aria-pressed="true"])
+    ) {
+    border-color: rgb(238 202 132 / 0.58);
+    color: #fcf5e6;
+  }
+
+  html[data-family="dream"]
+    body
+    main#top.dream-page:not(#v4dr#v4dr#v4dr)
+    #glossary {
+    --ts-kin: #6b4c1b;
+    --ts-kin-light: #6e272f;
+    --ts-kin-deep: #856128;
+    --ts-kinari: #201524;
+    --ts-zoge: #342537;
+    --ts-ginnezu: #4c3d4b;
+    --ts-shu: #8f2f29;
+    --ts-shu-text: #762b25;
+    color: #201524;
+  }
+}
+
+@media (forced-colors: active) {
+  html[data-family="dream"]
+    body
+    main#top.dream-page:not(#v4dr#v4dr#v4dr)
+    :is(
+      .dream-roster article,
+      .dream-dolminence-grid > article,
+      .dream-faction,
+      .dream-story-crossings,
+      .dream-case-notes > article,
+      .dream-chronicle-item,
+      .dream-character-grid .dream-character-copy,
+      .dream-roster-affiliation,
+      .dream-agent-code,
+      .dream-chronicle-number,
+      .dream-story-case,
+      .dream-story-case[open],
+      .dream-story-case[open] > summary,
+      .dream-story-case[open] .dream-story-case-body
+    ) {
+    background: Canvas;
+    border-color: CanvasText;
+    outline-color: CanvasText;
+    color: CanvasText;
+  }
+
+  html[data-family="dream"]
+    body
+    main#top.dream-page:not(#v4dr#v4dr#v4dr)
+    .dream-story-case
+    :is(span, b, p) {
+    color: CanvasText;
+  }
 }

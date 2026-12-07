@@ -36,10 +36,10 @@ html .fst-page.fst-page {
   --fsl-lavender: #c99bff;
   --fsl-violet: #a48bff;
   --fsl-chalk: #f7ebd0;
-  --fsl-chalk-70: rgb(247 235 208 / 72%);
-  --fsl-chalk-40: rgb(247 235 208 / 42%);
-  --fsl-chalk-24: rgb(247 235 208 / 26%);
-  --fsl-chalk-14: rgb(247 235 208 / 16%);
+  --fsl-chalk-70: rgb(247 235 208 / 86%);
+  --fsl-chalk-40: rgb(247 235 208 / 56%);
+  --fsl-chalk-24: rgb(247 235 208 / 32%);
+  --fsl-chalk-14: rgb(247 235 208 / 22%);
   --fsl-ease: cubic-bezier(0.16, 1, 0.3, 1);
   --fsl-door: cubic-bezier(0.32, 0.72, 0, 1);
   --fsl-draw: cubic-bezier(0.7, 0, 0.2, 1);
@@ -111,7 +111,7 @@ html .fst-page.fst-page .fst-pickup-card {
     linear-gradient(164deg, #111b36 0%, #081022 56%, #050914 100%);
   box-shadow:
     inset 0 1px 0 rgb(255 244 218 / 18%),
-    inset 0 0 0 1px rgb(255 217 163 / 12%),
+    inset 0 0 0 1px rgb(255 217 163 / 22%),
     0 24px 54px rgb(0 0 0 / 48%);
 }
 
@@ -149,7 +149,7 @@ html .fst-page.fst-page .fst-pickup-heading p {
     rgb(4 8 16 / 90%);
   box-shadow:
     inset 0 1px 0 rgb(255 244 220 / 14%),
-    inset 0 0 0 1px rgb(201 155 255 / 8%),
+    inset 0 0 0 1px rgb(201 155 255 / 20%),
     0 10px 26px rgb(0 0 0 / 38%);
 }
 
@@ -355,7 +355,7 @@ html .fst-page.fst-page .fsl-route::before {
   width: 2px;
   content: "";
   background: var(--fsk-dash-v);
-  opacity: 0.7;
+  opacity: 0.85;
 }
 
 html .fst-page.fst-page .fsl-route b {
@@ -465,7 +465,7 @@ html .fst-page.fst-page .fst-cast-detail {
     var(--fsl-pass-ground);
   box-shadow:
     inset 0 1px 0 rgb(255 244 220 / 20%),
-    inset 0 0 0 1px rgb(164 139 255 / 12%),
+    inset 0 0 0 1px rgb(164 139 255 / 22%),
     0 24px 52px rgb(0 0 0 / 44%);
 }
 

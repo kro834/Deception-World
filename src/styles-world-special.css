@@ -54,7 +54,7 @@ html[data-family="world"]:root body main.site-shell.film-edition.mirage-edition 
 
 /* 1. The story chapters use art cards; the archive remains a short index. */
 html[data-family="world"]:root body main.site-shell.film-edition.mirage-edition .world-story-navigation > .ws-contents {
-  --ws-map-line: rgb(166 206 232 / 34%);
+  --ws-map-line: rgb(166 206 232 / 42%);
   --ws-map-ink: #f4f6fb;
   --ws-map-accent: #f0cf86;
   --ws-map-accent-rgb: 240 207 134;
@@ -127,7 +127,7 @@ html[data-family="world"]:root body main.site-shell.film-edition.mirage-edition 
   min-height: 48px;
   text-decoration: none;
   color: var(--ws-map-ink);
-  border: 1px solid rgb(var(--ws-card-tone-rgb) / 34%);
+  border: 1px solid rgb(var(--ws-card-tone-rgb) / 42%);
   background: #0d1622;
   transition:
     border-color 240ms ease,
@@ -749,7 +749,7 @@ html[data-family="world"]:root
   min-height: 112px;
   box-sizing: border-box;
   padding: 8px 18px 8px 8px;
-  border: 1px solid rgb(var(--ws-door-rgb) / 34%);
+  border: 1px solid rgb(var(--ws-door-rgb) / 44%);
   border-radius: 0;
   background: rgb(10 8 8 / 82%);
   color: var(--sw-text);
@@ -1645,8 +1645,8 @@ html[data-family="world"]:root
     main.site-shell.film-edition.mirage-edition
     > .world-annex
     .wa-doc {
-    border-color: rgb(109 223 186 / 32%);
-    border-top-color: rgb(198 246 229 / 46%);
+    border-color: rgb(109 223 186 / 40%);
+    border-top-color: rgb(198 246 229 / 58%);
     background:
       radial-gradient(ellipse 72% 48% at 10% 0%, rgb(109 223 186 / 10%), transparent 68%),
       linear-gradient(160deg, #0f211b 0%, #091511 60%, #060e0b 100%);
@@ -1681,8 +1681,8 @@ html[data-family="world"]:root
     .wa-locations
     > ul
     > li {
-    border-color: rgb(109 223 186 / 28%);
-    border-top-color: rgb(230 195 140 / 48%);
+    border-color: rgb(109 223 186 / 36%);
+    border-top-color: rgb(230 195 140 / 58%);
     background:
       radial-gradient(ellipse 74% 56% at 14% 0%, rgb(109 223 186 / 11%), transparent 68%),
       linear-gradient(158deg, #0f201a 0%, #08130f 62%, #050c0a 100%);
@@ -1697,7 +1697,7 @@ html[data-family="world"]:root
     > #quotes
     .wa-quote-band
     > li {
-    border-color: rgb(109 223 186 / 28%);
+    border-color: rgb(109 223 186 / 36%);
     border-left-color: #e6c38c;
     background:
       linear-gradient(90deg, rgb(230 195 140 / 11%), transparent 38%),

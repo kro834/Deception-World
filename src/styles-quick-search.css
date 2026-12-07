@@ -7,9 +7,9 @@ dialog.quick-search {
   --qs-ink: #060d17;
   --qs-ink-rgb: 6 13 23;
   --qs-ink-2: #0e1c2b;
-  --qs-text: #f0f7fc;
-  --qs-muted: #c2d2de;
-  --qs-faint: #98aebf;
+  --qs-text: #f5faff;
+  --qs-muted: #dceaf6;
+  --qs-faint: #cbddee;
   --qs-ice: #8beeff;
   --qs-ice-rgb: 139 238 255;
   --qs-pink: #ff58c6;
@@ -22,9 +22,7 @@ dialog.quick-search {
   --qs-hud: "Michroma", "Oxanium", "Noto Sans JP", sans-serif;
   --qs-mono: "Oxanium", "Noto Sans JP", sans-serif;
   --qs-ease: cubic-bezier(0.16, 1, 0.3, 1);
-  /* The key visual's upper trail, kept to the head band (150px tall, so
-     its lowest point runs 60px down, above the field): it streams in from
-     the corner behind the close plate and never under a result. */
+  /* Key-visual upper trail stays in the 150px head band, never under results. */
   --qs-trail: var(--saga-trail-ne-soft, none);
   box-sizing: border-box;
   width: min(760px, calc(100vw - 32px));
@@ -50,9 +48,9 @@ html[data-family="dream"] dialog.quick-search {
   --qs-ink: var(--sh-ink, #130c17);
   --qs-ink-rgb: var(--sh-ink-rgb, 19 12 23);
   --qs-ink-2: var(--sh-ink-2, #1c1120);
-  --qs-text: var(--sh-text, #f6ecdf);
-  --qs-muted: var(--sh-text-2, #dccbb6);
-  --qs-faint: var(--sh-text-3, #b7a18c);
+  --qs-text: #faf2e8;
+  --qs-muted: #efe0cc;
+  --qs-faint: #e3ceb6;
   --qs-ice: var(--sh-l1, #e0614f);
   --qs-ice-rgb: var(--sh-l1-rgb, 224 97 79);
   --qs-pink: var(--sh-l2, #c9a15a);
@@ -193,7 +191,7 @@ dialog.quick-search button {
   min-width: 44px;
   min-height: 44px;
   padding: 0 12px 0 16px;
-  border: 1px solid rgb(var(--qs-ice-rgb) / 0.44);
+  border: 1px solid rgb(var(--qs-ice-rgb) / 0.52);
   border-radius: 999px;
   color: var(--qs-text);
   background:
@@ -299,6 +297,7 @@ dialog.quick-search kbd {
 }
 .quick-search-field input::placeholder {
   color: var(--qs-faint);
+  opacity: 1;
   font-weight: 400;
 }
 dialog.quick-search .quick-search-clear {
@@ -307,8 +306,8 @@ dialog.quick-search .quick-search-clear {
   min-height: 44px;
   margin-right: -10px;
   padding: 0;
-  border: 0;
-  color: var(--qs-muted);
+  border: 1px solid rgb(var(--qs-ice-rgb) / 0.28);
+  color: var(--qs-text);
   background: transparent;
   font-size: 24px;
 }
@@ -320,7 +319,7 @@ dialog.quick-search .quick-search-clear {
   overflow-y: auto;
   overscroll-behavior: contain;
   padding: 0 12px 12px;
-  border-top: 1px solid rgb(var(--qs-ice-rgb) / 0.16);
+  border-top: 1px solid rgb(var(--qs-ice-rgb) / 0.28);
 }
 .quick-search-list[hidden] {
   display: none;
@@ -358,6 +357,7 @@ dialog.quick-search .quick-search-clear {
   gap: 2px 14px;
   min-height: 48px;
   padding: 11px 12px 11px 14px;
+  border: 1px solid rgb(var(--qs-ice-rgb) / 0.22);
   border-radius: 6px;
   color: var(--qs-text);
   box-shadow: inset 3px 0 0 transparent;
@@ -610,7 +610,7 @@ dialog.quick-search mark {
 /* ---------- Nothing found: a gold note and a few leads ---------- */
 .quick-search-empty {
   padding: 16px 18px 12px;
-  border-top: 1px solid rgb(var(--qs-ice-rgb) / 0.16);
+  border-top: 1px solid rgb(var(--qs-ice-rgb) / 0.28);
   background: linear-gradient(180deg, rgb(242 207 141 / 0.07), transparent 72%);
 }
 .quick-search-empty > p {
@@ -667,7 +667,7 @@ dialog.quick-search mark {
   flex-shrink: 0;
   min-height: 48px;
   padding: 12px 18px;
-  border-top: 1px solid rgb(var(--qs-ice-rgb) / 0.22);
+  border-top: 1px solid rgb(var(--qs-ice-rgb) / 0.3);
   background:
     linear-gradient(90deg, rgb(var(--qs-ice-rgb) / 0.07), rgb(157 134 255 / 0.05) 54%, transparent 92%),
     linear-gradient(180deg, #0b1627 0%, #07101d 100%);
@@ -724,7 +724,7 @@ dialog.quick-search mark {
   min-height: 44px;
   padding: 0 10px;
   border: 0;
-  color: var(--qs-muted);
+  color: #e6f0fa;
   background: transparent;
   font-size: 12px;
   text-decoration: underline;
@@ -1122,7 +1122,7 @@ dialog.quick-search[data-keyboard-viewport="true"] .quick-search-list {
 
   html[data-family]:not([data-ipad-viewport="contained"]) body dialog.quick-search .quick-search-field {
     min-height: 48px;
-    border-color: rgb(var(--qs-gold-rgb) / 0.34);
+    border-color: rgb(var(--qs-gold-rgb) / 0.48);
     border-radius: 14px;
     background: linear-gradient(180deg, #060b16 0%, #0b1424 100%);
     box-shadow:
@@ -1140,7 +1140,7 @@ dialog.quick-search[data-keyboard-viewport="true"] .quick-search-list {
   html[data-family]:not([data-ipad-viewport="contained"]) body dialog.quick-search .quick-search-close {
     min-height: 44px;
     border-radius: 999px;
-    border-color: rgb(var(--qs-gold-rgb) / 0.42);
+    border-color: rgb(var(--qs-gold-rgb) / 0.52);
     background: linear-gradient(160deg, #162338 0%, #0b1322 100%);
     box-shadow: inset 0 1px 0 rgb(255 250 238 / 0.22);
   }
@@ -1483,7 +1483,7 @@ dialog.quick-search
 
   /* Chronometer header band & forged DW medallion */
   dialog.quick-search .quick-search-head {
-    border-bottom: 1px solid rgb(var(--qs-gold-rgb) / 0.18);
+    border-bottom: 1px solid rgb(var(--qs-gold-rgb) / 0.28);
     background:
       linear-gradient(
           90deg,
@@ -1526,9 +1526,9 @@ dialog.quick-search
   }
 
   dialog.quick-search .quick-search-close {
-    border: 1px solid rgb(var(--qs-gold-rgb) / 0.44);
-    border-top-color: rgb(255 250 238 / 0.44);
-    color: #f8f1e2;
+    border: 1px solid rgb(var(--qs-gold-rgb) / 0.54);
+    border-top-color: rgb(255 250 238 / 0.58);
+    color: #fbf5e8;
     background:
       linear-gradient(180deg, rgb(255 252 244 / 0.12) 0%, transparent 56%),
       linear-gradient(160deg, #162338 0%, #0b1322 100%);
@@ -1540,8 +1540,8 @@ dialog.quick-search
 
   /* Engraved crystal-bezel search input & gold x sapphire focus halo */
   dialog.quick-search .quick-search-field {
-    border: 1px solid rgb(var(--qs-gold-rgb) / 0.38);
-    border-top-color: rgb(255 250 238 / 0.28);
+    border: 1px solid rgb(var(--qs-gold-rgb) / 0.52);
+    border-top-color: rgb(255 250 238 / 0.48);
     color: var(--qs-gold);
     background:
       linear-gradient(180deg, rgb(0 0 0 / 0.46) 0%, transparent 18px),
@@ -1593,19 +1593,19 @@ dialog.quick-search
   }
 
   dialog.quick-search .quick-search-clear {
-    border: 1px solid transparent;
-    background: transparent;
-    color: #d6c8ad;
+    border: 1px solid rgb(var(--qs-gold-rgb) / 0.3);
+    background: rgb(var(--qs-gold-rgb) / 0.06);
+    color: #f2e6ce;
   }
 
   /* Listbed & astronomical group dividers */
   dialog.quick-search .quick-search-list {
-    border-top: 1px solid rgb(var(--qs-gold-rgb) / 0.16);
+    border-top: 1px solid rgb(var(--qs-gold-rgb) / 0.28);
   }
 
   dialog.quick-search .quick-search-group-label {
     letter-spacing: 0.11em;
-    color: color-mix(in srgb, var(--qs-gold, #f0cf86) 82%, #eaf3ff);
+    color: #f6e7c4;
     border-bottom: 0;
   }
 
@@ -1625,28 +1625,29 @@ dialog.quick-search
 
   /* Result rows & champagne-gold luminous left rail on keyboard selection */
   dialog.quick-search .quick-search-option {
-    border: 1px solid transparent;
+    border: 1px solid rgb(214 230 248 / 0.22);
     border-radius: 10px;
-    background: linear-gradient(90deg, rgb(255 252 244 / 0.022), transparent 76%);
+    background: linear-gradient(90deg, rgb(255 252 244 / 0.045), rgb(14 24 40 / 0.44) 76%);
     box-shadow: inset 3px 0 0 transparent;
   }
 
   dialog.quick-search .quick-search-option[data-active="true"],
   dialog.quick-search .quick-search-option[aria-selected="true"] {
-    border-color: rgb(var(--qs-gold-rgb) / 0.56);
-    border-top-color: rgb(255 250 236 / 0.54);
+    border-color: rgb(var(--qs-gold-rgb) / 0.78);
+    border-top-color: rgb(255 250 236 / 0.74);
+    color: #ffffff;
     background:
       linear-gradient(
         94deg,
-        rgb(var(--qs-gold-rgb) / 0.21) 0%,
-        rgb(var(--qs-sapphire-rgb) / 0.12) 52%,
-        rgb(255 252 244 / 0.03) 100%
+        rgb(var(--qs-gold-rgb) / 0.24) 0%,
+        rgb(var(--qs-sapphire-rgb) / 0.14) 52%,
+        rgb(255 252 244 / 0.05) 100%
       );
     box-shadow:
-      inset 3px 0 0 var(--qs-gold, #f0cf86),
-      inset 0 1px 0 rgb(255 250 238 / 0.28),
-      0 10px 22px -10px rgb(2 5 12 / 0.76),
-      0 0 20px -8px rgb(var(--qs-gold-rgb) / 0.38);
+      inset 3.5px 0 0 var(--qs-gold, #f0cf86),
+      inset 0 1px 0 rgb(255 250 238 / 0.34),
+      0 10px 22px -10px rgb(2 5 12 / 0.78),
+      0 0 22px -8px rgb(var(--qs-gold-rgb) / 0.44);
     outline: 0;
   }
 
@@ -1659,7 +1660,7 @@ dialog.quick-search
   }
 
   dialog.quick-search .quick-search-art {
-    border: 1px solid rgb(var(--qs-gold-rgb) / 0.32);
+    border: 1px solid rgb(var(--qs-gold-rgb) / 0.42);
     background: #0a1322;
     color: var(--qs-gold);
   }
@@ -1671,8 +1672,8 @@ dialog.quick-search
 
   /* 2x2 Observatory shortcut tiles: obsidian chronograph plates */
   dialog.quick-search .quick-search-option.is-link {
-    border: 1px solid rgb(var(--qs-tile-rgb) / 0.38);
-    border-top-color: rgb(255 250 238 / 0.36);
+    border: 1px solid rgb(var(--qs-tile-rgb) / 0.48);
+    border-top-color: rgb(255 250 238 / 0.52);
     border-radius: 12px;
     background:
       radial-gradient(ellipse 76% 126% at 0% 0%, rgb(var(--qs-tile-rgb) / 0.18), transparent 68%),
@@ -1751,10 +1752,10 @@ dialog.quick-search
 
   /* Sculpted 3D engraved obsidian & champagne-gold <kbd> keycaps */
   dialog.quick-search kbd {
-    border: 1px solid rgb(var(--qs-gold-rgb) / 0.52);
-    border-top-color: rgb(255 250 238 / 0.74);
+    border: 1px solid rgb(var(--qs-gold-rgb) / 0.64);
+    border-top-color: rgb(255 250 238 / 0.84);
     border-radius: 6px;
-    color: #fbf0d4;
+    color: #fff6e0;
     background:
       linear-gradient(
         180deg,
@@ -1772,7 +1773,7 @@ dialog.quick-search
 
   /* Engraved instrument footer hairline & obsidian portal CTA */
   dialog.quick-search .quick-search-foot {
-    border-top: 1px solid rgb(var(--qs-gold-rgb) / 0.2);
+    border-top: 1px solid rgb(var(--qs-gold-rgb) / 0.3);
     background:
       linear-gradient(
           90deg,
@@ -1797,7 +1798,7 @@ dialog.quick-search
     border: 0;
     background: transparent;
     box-shadow: none;
-    color: #c8d3e0;
+    color: #e2edf7;
   }
 
   dialog.quick-search .quick-search-count {

@@ -172,7 +172,7 @@
     drop-shadow(0 0 26px rgb(var(--lab-key-rgb) / 36%));
 }
 .lab-header p {
-  color: #d4e6f0;
+  color: #e4f1f9;
   font-size: 14px;
   letter-spacing: 0.05em;
   margin: 0;
@@ -1096,15 +1096,15 @@ html:not([data-button-style="liquid"]) .lab-seek input::-moz-range-thumb {
   top: 1px;
   width: 2px;
   height: 7px;
-  background: rgb(155 198 213 / 36%);
+  background: rgb(184 226 244 / 58%);
   transform: translateX(-50%);
   border-radius: 1px;
-  opacity: 0.74;
+  opacity: 0.9;
 }
 .lab-seek-tick[data-state="upcoming"] {
   height: 7px;
-  background: rgb(155 198 213 / 34%);
-  opacity: 0.72;
+  background: rgb(184 226 244 / 54%);
+  opacity: 0.88;
 }
 .lab-seek-tick[data-state="passed"] {
   top: 0;
@@ -1171,16 +1171,16 @@ html:not([data-button-style="liquid"]) .lab-seek input::-moz-range-thumb {
 .lab-note {
   margin: 12px 0 0;
   padding: 9px 14px;
-  border: 1px solid rgb(var(--lab-gold-rgb) / 28%);
-  border-left: 3px solid rgb(var(--lab-gold-rgb) / 86%);
+  border: 1px solid rgb(var(--lab-gold-rgb) / 40%);
+  border-left: 3px solid rgb(var(--lab-gold-rgb) / 92%);
   background:
-    linear-gradient(90deg, rgb(var(--lab-gold-rgb) / 14%), transparent 60%),
-    rgb(12 22 33 / 82%);
+    linear-gradient(90deg, rgb(var(--lab-gold-rgb) / 16%), transparent 60%),
+    rgb(12 22 33 / 88%);
   border-radius: 0 6px 6px 0;
   box-shadow:
-    inset 0 1px 0 rgb(255 255 255 / 10%),
+    inset 0 1px 0 rgb(255 255 255 / 14%),
     0 4px 14px -4px rgb(0 0 0 / 52%);
-  color: #cfe0ea;
+  color: #e4f1f8;
   font-size: 13px;
   line-height: 1.8;
 }
@@ -1532,16 +1532,16 @@ html:is([data-world-effects="economy"], [data-rzn-constrained])
 }
 .tl-part-record h3 {
   font-size: 15px;
-  font-weight: 600;
+  font-weight: 700;
   line-height: 1.7;
   overflow-wrap: anywhere;
   margin: 12px 0 7px;
-  color: #f0f8fb;
+  color: #f8fcff;
 }
 .tl-part-record p {
   font-size: 13px;
   line-height: 1.95;
-  color: #c2d3dc;
+  color: #e2eff7;
   margin: 0;
   overflow-wrap: anywhere;
 }
@@ -2371,18 +2371,19 @@ html[data-family="utility"] body .transformation-lab:not(#p5t#p5t#p5t) .lab-cont
 html[data-family="utility"] body .transformation-lab:not(#p5t#p5t#p5t) .lab-controls :is(.lab-transport:first-child, .lab-zoom) {
   gap: 4px;
   padding: 4px;
-  border: 1px solid rgb(160 226 246 / 16%);
+  border: 1px solid rgb(180 232 250 / 32%);
   border-radius: 999px;
-  background: rgb(2 7 13 / 62%);
-  box-shadow: inset 0 1px 2px rgb(0 0 0 / 50%), 0 1px 0 rgb(255 255 255 / 5%);
+  background: rgb(3 9 17 / 82%);
+  box-shadow: inset 0 1px 2px rgb(0 0 0 / 56%), 0 1px 0 rgb(255 255 255 / 8%);
 }
 
 html[data-family="utility"] body .transformation-lab:not(#p5t#p5t#p5t) .lab-controls :is(.lab-transport:first-child, .lab-zoom) > button {
-  border-color: transparent;
+  border-color: rgb(180 232 250 / 24%);
   border-radius: 999px;
-  background: transparent;
+  background: rgb(15 30 45 / 56%);
   box-shadow: none;
-  color: #d6e8ef;
+  color: #eef8fd;
+  font-weight: 600;
 }
 
 html[data-family="utility"] body .transformation-lab:not(#p5t#p5t#p5t) .lab-controls :is(.lab-transport:first-child, .lab-zoom) > button[aria-pressed="true"],
@@ -2423,19 +2424,20 @@ html[data-family="utility"] body .transformation-lab:not(#p5t#p5t#p5t) .lab-cont
 
 /* The speed track joins the deck's capsules. */
 html[data-family="utility"] body .transformation-lab:not(#p5t#p5t#p5t) .lab-transport-more .lab-chips {
-  gap: 2px;
+  gap: 3px;
   padding: 3px;
-  border: 1px solid rgb(160 226 246 / 16%);
+  border: 1px solid rgb(180 232 250 / 32%);
   border-radius: 999px !important;
-  background: rgb(2 7 13 / 62%);
-  box-shadow: inset 0 1px 2px rgb(0 0 0 / 50%), 0 1px 0 rgb(255 255 255 / 5%);
+  background: rgb(3 9 17 / 82%);
+  box-shadow: inset 0 1px 2px rgb(0 0 0 / 56%), 0 1px 0 rgb(255 255 255 / 8%);
 }
 
 html[data-family="utility"] body .transformation-lab:not(#p5t#p5t#p5t) .lab-transport-more .lab-chips > button {
-  border-color: transparent;
-  background: transparent;
+  border-color: rgb(180 232 250 / 24%);
+  background: rgb(15 30 45 / 56%);
   box-shadow: none;
-  color: #d6e8ef;
+  color: #eef8fd;
+  font-weight: 600;
 }
 
 html[data-family="utility"] body .transformation-lab:not(#p5t#p5t#p5t) .lab-transport-more .lab-chips > button[aria-pressed="true"] {
@@ -2496,26 +2498,26 @@ html[data-family="utility"] body .transformation-lab:not(#p5t#p5t#p5t) .tl-part-
 
 @media (forced-colors: none) {
   html[data-family="utility"] body .transformation-lab:not(#p5t#p5t#p5t) .lab-controls {
-    border: 1px solid rgb(214 228 242 / 0.18);
+    border: 1px solid rgb(196 232 248 / 0.3);
     background-color: #070d16;
     background-image:
-      linear-gradient(104deg, transparent 18%, rgb(224 248 255 / 0.045) 32%, transparent 48%),
-      radial-gradient(ellipse 64% 72% at 84% 50%, rgb(122 232 255 / 0.065), transparent 70%),
+      linear-gradient(104deg, transparent 18%, rgb(224 248 255 / 0.055) 32%, transparent 48%),
+      radial-gradient(ellipse 64% 72% at 84% 50%, rgb(122 232 255 / 0.075), transparent 70%),
       linear-gradient(166deg, #101b29 0%, #08101b 54%, #050a12 100%);
     box-shadow:
-      inset 0 1px 0 rgb(255 255 255 / 0.14),
+      inset 0 1px 0 rgb(255 255 255 / 0.18),
       0 22px 48px -28px rgb(2 6 18 / 0.88);
   }
 
   html[data-family="utility"] body .transformation-lab:not(#p5t#p5t#p5t) .tl-part-record {
-    border: 1px solid rgb(214 228 242 / 0.16);
-    border-left: 3px solid rgb(var(--tl-rider-rgb));
+    border: 1px solid rgb(196 232 248 / 0.3);
+    border-left: 3.5px solid rgb(var(--tl-rider-rgb));
     background-color: #070d16;
     background-image:
-      radial-gradient(ellipse 72% 58% at 10% 0%, rgb(var(--tl-rider-rgb) / 0.12), transparent 64%),
-      linear-gradient(166deg, #111b29 0%, #09111d 60%, #050a12 100%);
+      radial-gradient(ellipse 72% 58% at 10% 0%, rgb(var(--tl-rider-rgb) / 0.14), transparent 64%),
+      linear-gradient(166deg, #111c2b 0%, #09121e 60%, #050a12 100%);
     box-shadow:
-      inset 0 1px 0 rgb(255 255 255 / 0.13),
+      inset 0 1px 0 rgb(255 255 255 / 0.18),
       0 14px 32px -18px rgb(2 6 18 / 0.84);
   }
 }
@@ -2629,5 +2631,201 @@ html:is([data-world-effects="economy"], [data-rzn-constrained])[data-family="uti
     :is(button, select, input, a, summary):focus-visible {
     outline: 2px solid Highlight;
     box-shadow: none;
+  }
+}
+
+/* ==========================================================================
+   Visibility & Tactical Telemetry Elevation Pass (V4):
+   Enhances transformation step orbit nodes, call/milestone strings, form
+   switcher chips, inactive control pills, and spec readout labels over late
+   ring-archive defaults. Stage/canvas geometry strictly untouched.
+   ========================================================================== */
+@media (forced-colors: none) {
+  html[data-family="utility"]
+    body
+    .transformation-lab:not(#p5t#p5t#p5t)
+    .lab-ring
+    > .ring-orbit-track {
+    border-color: rgb(var(--lab-gauge-rgb, 121 232 255) / 0.44);
+    box-shadow: inset 0 0 18px rgb(var(--lab-gauge-rgb, 121 232 255) / 0.12);
+  }
+
+  html[data-family="utility"]
+    body
+    .transformation-lab:not(#p5t#p5t#p5t)
+    .lab-ring
+    button {
+    border: 1px solid rgb(194 230 248 / 0.46);
+    background: linear-gradient(155deg, #1c2d3e 0%, #0d1824 78%);
+    color: #eef7fd;
+    font-weight: 700;
+  }
+
+  html[data-family="utility"]
+    body
+    .transformation-lab:not(#p5t#p5t#p5t)
+    .lab-ring
+    button[data-state="passed"] {
+    border-color: rgb(var(--lab-gauge-rgb, 121 232 255) / 0.76);
+    background: linear-gradient(155deg, #173a4c 0%, #0c2331 82%);
+    box-shadow:
+      inset 0 1px 0 rgb(255 255 255 / 0.24),
+      0 0 14px -4px rgb(var(--lab-gauge-rgb, 121 232 255) / 0.46);
+    color: #f5fcff;
+  }
+
+  html[data-family="utility"]
+    body
+    .transformation-lab:not(#p5t#p5t#p5t)
+    .lab-ring
+    button[data-state="active"] {
+    border: 1.5px solid #ffffff;
+    background: linear-gradient(
+      148deg,
+      #fffdf6 0%,
+      #f6e3ae 62%,
+      rgb(var(--lab-gauge-rgb, 121 232 255)) 145%
+    );
+    box-shadow:
+      0 0 0 2px rgb(var(--lab-gauge-rgb, 121 232 255) / 0.5),
+      0 6px 16px rgb(0 0 0 / 0.72);
+    color: #08141e;
+    font-weight: 800;
+  }
+
+  html[data-family="utility"]
+    body
+    .transformation-lab:not(#p5t#p5t#p5t)
+    .lab-seek-milestone {
+    color: #fff7e2;
+    font-weight: 750;
+    text-shadow: 0 1px 12px rgb(var(--lab-gauge-rgb, 121 232 255) / 0.34);
+  }
+
+  html[data-family="utility"]
+    body
+    .transformation-lab:not(#p5t#p5t#p5t)
+    .lab-seek
+    output {
+    padding: 2px 12px;
+    border: 1px solid rgb(var(--lab-gauge-rgb, 121 232 255) / 0.48);
+    border-radius: 999px;
+    background: rgb(7 17 28 / 0.9);
+    color: #f6fdff;
+    font-weight: 700;
+  }
+
+  html[data-family="utility"]
+    body
+    .transformation-lab[data-direction="reverse"]:not(#p5t#p5t#p5t)
+    .lab-seek
+    output {
+    border-color: rgb(255 186 78 / 0.62);
+    color: #fff2cf;
+  }
+
+  /* Form / rider switcher chips & inactive pills */
+  html[data-family="utility"]
+    body
+    .transformation-lab:not(#p5t#p5t#p5t)
+    :is(.lab-setup-panels, .lab-selectors)
+    .lab-chips {
+    border-color: rgb(var(--lab-key-rgb) / 0.42);
+    background: rgb(3 9 17 / 0.88);
+  }
+
+  html[data-family="utility"]
+    body
+    .transformation-lab:not(#p5t#p5t#p5t)
+    :is(.lab-setup-panels .lab-chips, .lab-mobile-switch, .lab-beats)
+    > button:not([aria-pressed="true"]) {
+    border-color: rgb(var(--lab-key-rgb) / 0.52);
+    background-color: #0f2133;
+    color: #f4fbff;
+    font-weight: 650;
+  }
+
+  html[data-family="utility"]
+    body
+    .transformation-lab:not(#p5t#p5t#p5t)
+    .lab-field-label {
+    border-color: rgb(var(--lab-key-rgb) / 0.48);
+    color: #f7fdff;
+  }
+
+  /* Stage nameplate & mechanism spec readout labels */
+  html[data-family="utility"]
+    body
+    .transformation-lab:not(#p5t#p5t#p5t)
+    .lab-stage
+    > h2 {
+    background: linear-gradient(135deg, rgb(4 10 18 / 0.92) 0%, rgb(7 16 28 / 0.78) 68%, transparent 100%);
+    color: #ffffff;
+  }
+
+  html[data-family="utility"]
+    body
+    .transformation-lab:not(#p5t#p5t#p5t)
+    .lab-stage
+    > h2
+    .lab-form-name {
+    color: #ffecb8;
+    font-weight: 700;
+  }
+
+  html[data-family="utility"]
+    body
+    .transformation-lab:not(#p5t#p5t#p5t)
+    .tl-part-record-heading {
+    color: #fae2a4;
+    font-weight: 700;
+  }
+
+  html[data-family="utility"]
+    body
+    .transformation-lab:not(#p5t#p5t#p5t)
+    .tl-part-record-heading
+    a {
+    border-color: rgb(var(--tl-rider-rgb) / 0.64);
+    color: #f7fdff;
+    font-weight: 700;
+    text-decoration-color: color-mix(in srgb, currentColor 58%, transparent);
+  }
+
+  html[data-family="utility"]
+    body
+    .transformation-lab:not(#p5t#p5t#p5t)
+    .tl-part-record
+    h3 {
+    color: #ffffff;
+  }
+
+  html[data-family="utility"]
+    body
+    .transformation-lab:not(#p5t#p5t#p5t)
+    :is(.tl-part-record p, .lab-title p) {
+    color: #e4f1f9;
+  }
+}
+
+@media (forced-colors: active) {
+  html[data-family="utility"]
+    body
+    .transformation-lab:not(#p5t#p5t#p5t)
+    :is(.lab-ring button, .lab-seek output, .lab-stage > h2) {
+    border: 1px solid CanvasText;
+    background: Canvas;
+    color: CanvasText;
+    box-shadow: none;
+  }
+
+  html[data-family="utility"]
+    body
+    .transformation-lab:not(#p5t#p5t#p5t)
+    .lab-ring
+    button[data-state="active"] {
+    border-color: Highlight;
+    background: Highlight;
+    color: HighlightText;
   }
 }

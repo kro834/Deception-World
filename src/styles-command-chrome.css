@@ -1,9 +1,8 @@
-/* Command chrome: the title deck's silver instrument material follows the
-   reader through navigation and dialogs. Paint and decorative children only:
-   panel translate, sticky/safe-area geometry, focus and scroll stay owned by
-   their existing sheets. No images, added copy, blur or JavaScript runtime. */
+/* Command chrome: shared instrument material across headers, menu & dialogs. */
 
 html[data-family] {
+  --sh-text-2: #dceaf6;
+  --sh-text-3: #c8dbed;
   --command-silver: #eef5f8;
   --command-gold: #f2cf8d;
   --command-edge: rgb(var(--sh-l1-rgb) / 52%);
@@ -24,6 +23,14 @@ html[data-family] {
     );
   --command-ribs: linear-gradient(0deg, transparent, transparent);
   --command-ease: cubic-bezier(0.16, 1, 0.3, 1);
+}
+html[data-family="dream"] {
+  --sh-text-2: #eedec9;
+  --sh-text-3: #e1ccb4;
+}
+html[data-family="gallery"] {
+  --sh-text-2: #ece2d4;
+  --sh-text-3: #dcd0bf;
 }
 
 @media (forced-colors: none) {
@@ -121,7 +128,26 @@ html[data-family] {
     text-shadow: 0 0 14px rgb(var(--sh-l1-rgb) / 78%);
   }
 
-  /* Active topbar route links receive a paint-only lock-on reticle and prism bar. */
+  /* High-contrast inactive nav labels + luminous lock-on reticle on active route. */
+  html[data-family]
+    body
+    :is(
+      main.site-shell.film-edition.mirage-edition > header.topbar,
+      .manager-page > header.manager-topbar,
+      main.dream-page.dream-page > header.dream-site-header,
+      .library-page > header.library-topbar,
+      .search-page > header.search-topbar,
+      .form-archive-page > header.form-archive-toolbar,
+      .gallery-page > header.gallery-topbar,
+      .saga-cinema .site-header,
+      .rxs-page.rxs-page.rxs-page > header.rxs-local-nav
+    )
+    nav
+    a:not([aria-current="page"]):not([aria-current="location"]) {
+    color: var(--sh-text-2, #dceaf6);
+    opacity: 0.94;
+  }
+
   html[data-family]
     body
     :is(
@@ -136,6 +162,8 @@ html[data-family] {
       .rxs-page.rxs-page.rxs-page > header.rxs-local-nav
     )
     a:is([aria-current="page"], [aria-current="location"]) {
+    color: #ffffff;
+    opacity: 1;
     background-image:
       linear-gradient(90deg, var(--sh-l1), transparent) ,
       linear-gradient(180deg, var(--sh-l1), transparent),
@@ -156,8 +184,8 @@ html[data-family] {
       0 100%;
     background-repeat: no-repeat;
     box-shadow:
-      inset 0 0 14px rgb(var(--sh-l1-rgb) / 18%),
-      0 0 12px rgb(var(--sh-l1-rgb) / 16%);
+      inset 0 0 16px rgb(var(--sh-l1-rgb) / 24%),
+      0 0 14px rgb(var(--sh-l1-rgb) / 20%);
   }
 
   /* The English instrument name carries the deck's forward lean; Japanese
@@ -259,7 +287,7 @@ html[data-family] {
   }
 
   html[data-family] body #site-announcement-dialog .site-announcement-close.ios26-glass {
-    border-color: rgb(var(--ring-gold-rgb, 240 207 134) / 42%);
+    border-color: rgb(var(--ring-gold-rgb, 240 207 134) / 52%);
     border-radius: 50%;
     background:
       radial-gradient(ellipse 68% 38% at 50% 8%, rgb(255 253 246 / 28%), transparent 70%),
@@ -423,7 +451,7 @@ html[data-family] {
 
   html[data-family] body #site-announcement-dialog .site-announcement-list-item {
     border-radius: 8px;
-    border-color: rgb(224 244 255 / 26%);
+    border-color: rgb(224 244 255 / 32%);
     background:
       radial-gradient(ellipse 64% 52% at 0% 0%, rgb(238 248 255 / 11%), transparent 68%),
       var(--command-metal),
@@ -592,15 +620,13 @@ html[data-family] {
   }
 }
 
-/* The menu remains the single scroll container. Keep its sticky head and
-   each destination in reading order at every width. The doubled ID resolves
-   the older route-specific launcher rules without changing the routes. */
+/* Single scroll container with sticky head and reading-order destinations. */
 html[data-family] body #site-side-panel#site-side-panel[data-command-atlas] {
   --atlas-ink: #070e18;
   --atlas-raised: #0e1a29;
-  --atlas-light: #f3f7fa;
-  --atlas-muted: #bdd0de;
-  --atlas-line: rgb(156 202 228 / 30%);
+  --atlas-light: #f6faff;
+  --atlas-muted: #dae9f6;
+  --atlas-line: rgb(168 216 242 / 36%);
   --atlas-gold: #f0d296;
   --atlas-accent: var(--sh-l1, #7ae8ff);
   --sh-art-hatch: none;
@@ -668,7 +694,7 @@ html[data-family] body #site-side-panel#site-side-panel[data-command-atlas] .sid
   height: 48px;
   min-height: 48px;
   border-radius: 11px;
-  border: 1px solid rgb(164 218 242 / 38%);
+  border: 1px solid rgb(176 226 248 / 48%);
   background:
     linear-gradient(180deg, rgb(255 255 255 / 10%) 0%, transparent 56%),
     #112032 !important;
@@ -712,8 +738,8 @@ html[data-family]
   min-height: 44px;
   margin: 0;
   padding: 5px 8px;
-  border: 1px solid rgb(168 216 242 / 20%);
-  border-top-color: rgb(232 248 255 / 28%);
+  border: 1px solid rgb(176 224 248 / 34%);
+  border-top-color: rgb(236 250 255 / 44%);
   border-radius: 8px;
   background:
     linear-gradient(180deg, rgb(248 253 255 / 11%) 0%, transparent 56%),
@@ -721,7 +747,7 @@ html[data-family]
   box-shadow:
     inset 0 1px 0 rgb(248 253 255 / 22%),
     0 3px 8px -6px rgb(0 0 0 / 72%);
-  color: #e4eff7;
+  color: #eef6fc;
   font: 600 13px/1.35 var(--sh-body);
   letter-spacing: 0.03em;
   cursor: pointer;
@@ -1251,8 +1277,8 @@ html[data-family]
   grid-template-columns: 36px minmax(0, 1fr);
   min-height: 54px;
   padding: 9px 12px 9px 10px;
-  border: 1px solid rgb(164 212 238 / 24%);
-  border-top-color: rgb(224 246 255 / 30%);
+  border: 1px solid rgb(172 220 246 / 32%);
+  border-top-color: rgb(228 248 255 / 42%);
   border-radius: 9px;
   background:
     linear-gradient(180deg, rgb(244 252 255 / 8%) 0%, rgb(14 26 42 / 58%) 100%),
@@ -1261,18 +1287,13 @@ html[data-family]
     inset 0 1px 0 rgb(248 253 255 / 18%),
     0 8px 16px -12px rgb(0 0 0 / 74%);
 }
-/* A section's name keeps its words (design brush-up, 2026-11-20): in the
-   two-up rows a name one glyph too long for its half (ギャラリートップ on a
-   phone, 八人のライダー at 360px) dropped its last glyph to a second line.
-   The row now never narrows below the name's longest word, so its
-   neighbour gives up the few pixels, or the name takes a row of its own. */
+/* Never narrow a two-up section row below its longest word (2026-11-20). */
 html[data-family]
   body
   #site-side-panel#site-side-panel[data-command-atlas]
   [data-atlas-group="sections"]
   .side-panel-links
   > a {
-  /* The name's column may not shrink below its longest word either. */
   grid-template-columns: 36px minmax(min-content, 1fr);
   min-width: min-content;
 }
@@ -1296,7 +1317,7 @@ html[data-family]
   min-width: 30px;
   height: 24px;
   padding: 0 5px;
-  border: 1px solid rgb(136 236 255 / 44%);
+  border: 1px solid rgb(146 240 255 / 56%);
   border-radius: 6px;
   background:
     linear-gradient(180deg, rgb(122 232 255 / 18%), rgb(10 20 34 / 86%));
@@ -1305,7 +1326,7 @@ html[data-family]
     0 2px 8px -3px rgb(0 0 0 / 64%);
   font-size: 12px;
   font-weight: 700;
-  color: #b4f4ff;
+  color: #cef8ff;
 }
 html[data-family]
   body
@@ -1485,9 +1506,7 @@ html[data-family]
     var(--sh-art, none) var(--sh-art-pos, 50% 30%) / var(--sh-art-size, cover) no-repeat,
     var(--sh-art-ground, #0a1422);
 }
-/* Final Stage logo on pure black: screen-blend logo onto a rich deep-space
-   indigo x gold-cyan theatre spotlight with museum double-mat framing and
-   prismatic corona so its density matches the illustrated film cards beside it. */
+  /* Final Stage logo screen-blended onto deep-space spotlight & mat frame. */
 html[data-family]
   body
   #site-side-panel#site-side-panel[data-command-atlas]
@@ -1546,14 +1565,14 @@ html[data-family]
   > a
   > i {
   padding: 4px 9px;
-  border: 1px solid rgb(156 232 255 / 46%);
+  border: 1px solid rgb(164 236 255 / 56%);
   border-radius: 6px;
   background:
     linear-gradient(180deg, rgb(22 38 56 / 88%), rgb(7 14 24 / 94%));
   box-shadow:
     inset 0 1px 0 rgb(255 255 255 / 24%),
     0 4px 12px rgb(0 0 0 / 56%);
-  color: #b2f4ff;
+  color: #ccf8ff;
   font-size: 12px;
   font-weight: 700;
   letter-spacing: 0.1em;
@@ -1571,7 +1590,7 @@ html[data-family]
   .side-panel-links
   > a {
   border-radius: 12px;
-  border-color: rgb(164 212 238 / 30%);
+  border-color: rgb(172 220 246 / 36%);
   box-shadow:
     inset 0 1px 0 rgb(244 252 255 / 24%),
     0 14px 30px -16px rgb(0 0 0 / 84%);
@@ -1633,12 +1652,14 @@ html[data-family]
   .side-panel-links
   > :is(a, button.side-panel-link-button):is([aria-current="page"], [aria-current="location"]) {
   border-color: var(--atlas-gold);
+  color: #ffffff;
   background:
-    linear-gradient(90deg, rgb(240 210 150 / 18%), rgb(122 232 255 / 6%) 64%, transparent 100%),
-    #142434;
+    linear-gradient(90deg, rgb(240 210 150 / 22%), rgb(122 232 255 / 8%) 64%, transparent 100%),
+    #152638;
   box-shadow:
-    inset 3px 0 0 var(--atlas-gold),
-    inset 0 1px 0 rgb(255 248 232 / 24%);
+    inset 3.5px 0 0 var(--atlas-gold),
+    inset 0 1px 0 rgb(255 248 232 / 32%),
+    0 0 18px -6px rgb(240 210 150 / 34%);
 }
 html[data-family]
   body
@@ -1966,9 +1987,7 @@ html[data-family]
   }
 }
 
-/* Atlas choreography uses the existing open state. Never transform the
-   sheet, groups or links: swipe coordinates, scroll targets and long-press
-   rider rails must retain their exact interactive boxes. */
+/* Atlas open choreography; never transform sheet, groups or interactive link boxes. */
 @media (prefers-reduced-motion: no-preference) and (forced-colors: none) {
   html[data-family]:not([data-world-effects="economy"])
     body
@@ -2090,9 +2109,9 @@ html[data-family] body #site-side-panel[data-command-atlas] > .side-panel-head >
   html[data-family]:not([data-ipad-viewport="contained"]) body #site-side-panel#site-side-panel[data-command-atlas] {
     --atlas-ink: #0a121d;
     --atlas-raised: #132030;
-    --atlas-light: #f4f8fb;
-    --atlas-muted: #b8cad7;
-    --atlas-line: rgb(156 206 232 / 28%);
+    --atlas-light: #f6faff;
+    --atlas-muted: #d8e8f5;
+    --atlas-line: rgb(166 216 242 / 36%);
     --atlas-gold: #f0d296;
     --atlas-accent: #9ce4db;
     --sp-pad-top: calc(env(safe-area-inset-top, 0px) + 14px);
@@ -2217,20 +2236,20 @@ html[data-family] body #site-side-panel[data-command-atlas] > .side-panel-head >
     grid-template-columns: repeat(4, minmax(0, 1fr));
     gap: 4px;
     padding: 4px;
-    border: 1px solid rgb(156 206 232 / 22%);
+    border: 1px solid rgb(166 216 242 / 32%);
     border-radius: 12px;
     background: #0d1726;
-    box-shadow: inset 0 1px 0 rgb(244 252 255 / 10%);
+    box-shadow: inset 0 1px 0 rgb(244 252 255 / 14%);
   }
 
   html[data-family]:not([data-ipad-viewport="contained"]) body #site-side-panel#site-side-panel[data-command-atlas] .command-atlas-index button {
     min-height: 44px;
     padding: 4px 3px;
-    border: 1px solid rgb(156 206 232 / 14%);
+    border: 1px solid rgb(166 216 242 / 30%);
     border-radius: 8px;
-    background: rgb(22 36 52 / 72%);
-    box-shadow: inset 0 1px 0 rgb(244 252 255 / 10%);
-    color: #d6e4ee;
+    background: rgb(22 36 52 / 82%);
+    box-shadow: inset 0 1px 0 rgb(244 252 255 / 14%);
+    color: #eaf3fb;
     font: 600 12px/1.35 -apple-system, BlinkMacSystemFont, "Hiragino Sans", sans-serif;
   }
 
@@ -2478,11 +2497,11 @@ html[data-family] body #site-side-panel[data-command-atlas] > .side-panel-head >
     max-width: 42%;
     margin: 0;
     padding: 3px 8px;
-    border: 1px solid rgb(156 228 219 / 34%);
+    border: 1px solid rgb(156 228 219 / 44%);
     border-radius: 6px;
-    background: rgb(9 18 30 / 84%);
-    box-shadow: inset 0 1px 0 rgb(244 252 255 / 14%);
-    color: #a6ece2;
+    background: rgb(9 18 30 / 88%);
+    box-shadow: inset 0 1px 0 rgb(244 252 255 / 18%);
+    color: #c8f7f0;
     font-size: 12px;
     font-weight: 600;
     letter-spacing: 0.05em;
@@ -2501,14 +2520,14 @@ html[data-family] body #site-side-panel[data-command-atlas] > .side-panel-head >
 
   html[data-family]:not([data-ipad-viewport="contained"]) body #site-side-panel#site-side-panel[data-command-atlas] > .side-panel-group > .side-panel-links
     > :is(a, button.side-panel-link-button):is([aria-current="page"], [aria-current="location"]) {
-    border-color: rgb(156 228 219 / 58%);
+    border-color: rgb(156 228 219 / 72%);
     background:
-      linear-gradient(90deg, rgb(156 228 219 / 16%), transparent 80%),
-      #1a2b38;
-    color: #eefbf7;
+      linear-gradient(90deg, rgb(156 228 219 / 20%), transparent 80%),
+      #1b2e3d;
+    color: #ffffff;
     box-shadow:
-      inset 3px 0 0 var(--atlas-accent),
-      inset 0 1px 0 rgb(244 252 255 / 22%);
+      inset 3.5px 0 0 var(--atlas-accent),
+      inset 0 1px 0 rgb(244 252 255 / 28%);
   }
 
   html[data-family]:not([data-ipad-viewport="contained"]) body #site-side-panel#site-side-panel[data-command-atlas] > [data-atlas-group="sections"] {
@@ -2576,10 +2595,10 @@ html[data-family] body #site-side-panel[data-command-atlas] > .side-panel-head >
     min-width: 28px;
     width: 28px;
     height: 24px;
-    border: 1px solid rgb(156 228 219 / 34%);
+    border: 1px solid rgb(156 228 219 / 46%);
     border-radius: 6px;
-    background: rgb(10 20 34 / 86%);
-    color: var(--atlas-accent);
+    background: rgb(10 20 34 / 88%);
+    color: #cbf7f0;
     font-size: 12px;
     font-weight: 700;
     opacity: 1;

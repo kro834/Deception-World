@@ -49,11 +49,11 @@
   justify-content: space-between;
   gap: 10px 16px;
   padding: 14px 18px;
-  border-top: 1px solid rgb(242 96 126 / 36%);
+  border-top: 1px solid rgb(242 96 126 / 46%);
   background:
-    linear-gradient(90deg, rgb(242 82 116 / 20%) 0%, rgb(68 203 179 / 12%) 64%, rgb(5 6 12 / 96%) 100%);
-  box-shadow: inset 0 1px 0 rgb(255 224 232 / 18%);
-  color: #ffc8d4;
+    linear-gradient(90deg, rgb(242 82 116 / 22%) 0%, rgb(68 203 179 / 14%) 64%, rgb(5 6 12 / 96%) 100%);
+  box-shadow: inset 0 1px 0 rgb(255 224 232 / 24%);
+  color: #ffe2e9;
   font-size: 13px;
   line-height: 1.7;
   overflow-wrap: anywhere;
@@ -171,12 +171,18 @@ html[data-family="dossier"]
   body
   main.dante-page.manager-page.manager-page.manager-page.manager-page.manager-page,
 html[data-family="dossier"] main.dante-page.manager-page.manager-page.manager-page {
+  --sd-text: #faf6f8;
+  --sd-text-2: #f0e4ea;
+  --sd-text-3: #dfccd6;
   --sd-accent: #f25677;
   --sd-accent-2: #44cbb3;
   --sd-foil: #ffd0db;
   --sd-bevel-hi: rgb(255 220 228 / 42%);
   --sd-bevel-lo: rgb(68 203 179 / 44%);
   --sd-rule: rgb(242 86 119 / 88%);
+  --dossier-ink: #faf6f8;
+  --dossier-copy: #f4ecf0;
+  --dossier-index-ink: #e8d8e0;
   background:
     radial-gradient(88% 58% at 96% 0%, rgb(232 48 86 / 34%), transparent 64%),
     radial-gradient(64% 700px at 8% 28%, rgb(242 86 119 / 20%), transparent 68%),
@@ -318,8 +324,8 @@ html[data-family="dossier"]
       margin: 0 0 10px;
       font-size: clamp(28px, 2.4vw, 36px);
       line-height: 1;
-      color: rgb(242 82 116 / 12%);
-      -webkit-text-stroke: 1.3px rgb(255 218 228 / 90%);
+      color: rgb(255 182 198 / 26%);
+      -webkit-text-stroke: 1.45px rgb(255 232 240 / 96%);
       text-shadow:
         0 0 26px rgb(242 82 116 / 52%),
         1.5px 0 0 rgb(68 203 179 / 38%);
@@ -367,8 +373,8 @@ html[data-family="dossier"]
       margin: 0;
       font-size: clamp(44px, min(4vw, 6.6svh), 58px);
       line-height: 0.88;
-      color: rgb(242 82 116 / 14%);
-      -webkit-text-stroke: 1.35px rgb(255 222 232 / 92%);
+      color: rgb(255 182 198 / 28%);
+      -webkit-text-stroke: 1.5px rgb(255 234 242 / 96%);
       text-shadow:
         0 0 32px rgb(242 82 116 / 58%),
         1.5px 0 0 rgb(68 203 179 / 44%);
@@ -532,14 +538,14 @@ html[data-family="dossier"]
   border-top: 0;
   background: linear-gradient(
       90deg,
-      rgb(242 82 116 / 44%) 0%,
-      rgb(255 214 224 / 18%) 46%,
-      rgb(68 203 179 / 14%) 78%,
+      rgb(242 82 116 / 52%) 0%,
+      rgb(255 214 224 / 24%) 46%,
+      rgb(68 203 179 / 18%) 78%,
       transparent 94%
     )
     0 0 / 100% 1px no-repeat;
   box-shadow: none;
-  color: rgb(246 232 238 / 90%);
+  color: #faf0f4;
   font-size: 13.5px;
   line-height: 1.5;
 }
@@ -584,7 +590,7 @@ html[data-family="dossier"]
   > div {
   background: none;
   border-top: 0;
-  border-bottom: 1px solid rgb(242 86 119 / 22%);
+  border-bottom: 1px solid rgb(242 86 119 / 34%);
   transition: background-color 180ms ease;
 }
 
@@ -613,7 +619,7 @@ html[data-family="dossier"]
     :is(#dossier-profile, #dossier-index .manager-copy-body)
     .manager-facts
     > div:nth-child(even) {
-    border-left: 1px solid rgb(242 86 119 / 20%);
+    border-left: 1px solid rgb(242 86 119 / 30%);
   }
 }
 
@@ -623,8 +629,9 @@ html[data-family="dossier"]
   :is(#dossier-profile, #dossier-index .manager-copy-body)
   .manager-facts
   dt {
-  color: rgb(255 186 202 / 92%);
+  color: #ffd6e0;
   font-size: 12px;
+  font-weight: 600;
   letter-spacing: 0.11em;
   transition: color 180ms ease;
 }
@@ -777,7 +784,8 @@ html[data-family="dossier"]:not(#dante-r):not(#dante-r):not(#dante-r):not(#dante
   border-radius: var(--ring-radius-pill, 999px);
   background: transparent;
   box-shadow: none;
-  color: rgb(246 230 236 / 80%);
+  color: #faedf2;
+  font-weight: 600;
 }
 
 html[data-family="dossier"]:not(#dante-r):not(#dante-r):not(#dante-r):not(#dante-r):not(#dante-r)
@@ -983,7 +991,8 @@ html[data-family="dossier"]
   main.dante-page.manager-page.manager-page.manager-page.manager-page.manager-page
   .dossier-form-pills
   > a {
-  border-color: rgb(242 86 119 / 54%);
+  border-color: rgb(255 170 190 / 68%);
+  color: #ffffff;
   background:
     linear-gradient(90deg, #ffffff 0%, #ff9ab2 26%, #f24c6e 56%, rgb(68 203 179 / 82%) 86%, transparent 100%)
       0 0 / 100% 1.5px no-repeat,
@@ -1403,16 +1412,16 @@ html[data-world-effects="economy"][data-family="dossier"]
 
   .dante-page .varg-portrait figcaption {
     font-size: max(13px, 0.8125rem);
-    color: #f3ecdf;
-    border-top: 1px solid rgba(214, 183, 126, 0.3);
+    color: #f8f1e6;
+    border-top: 1px solid rgba(238, 196, 132, 0.44);
     background-image: linear-gradient(
       180deg,
-      rgba(25, 21, 33, 0.94) 0%,
-      rgba(12, 10, 16, 0.98) 100%
+      rgba(25, 21, 33, 0.96) 0%,
+      rgba(12, 10, 16, 0.99) 100%
     );
     box-shadow:
       inset 3px 0 0 0 #c91e3a,
-      inset 0 1px 0 rgba(246, 231, 200, 0.16);
+      inset 0 1px 0 rgba(246, 231, 200, 0.22);
   }
 
   .dante-page .form-pickup-layout {
@@ -1516,6 +1525,76 @@ html[data-world-effects="economy"][data-family="dossier"]
       inset 0 -1px 0 rgb(68 203 179 / 38%),
       0 24px 58px -10px rgb(0 0 0 / 82%),
       0 0 34px -6px rgb(214 54 88 / 32%);
+  }
+
+  /* High-contrast typography for Dante / Varg chapter kickers, TOC, body prose & Ruler spec keys */
+  html[data-family="dossier"]
+    body
+    main.dante-page.manager-page.manager-page.manager-page.manager-page.manager-page
+    #dossier-index
+    .manager-copy-section
+    .manager-copy-heading
+    > :is(span, p) {
+    color: #ffd8e2;
+    font-weight: 600;
+  }
+
+  html[data-family="dossier"]
+    body
+    main.dante-page.manager-page.manager-page.manager-page.manager-page.manager-page
+    #dossier-index
+    .manager-copy-section
+    .manager-copy-heading
+    h2 {
+    color: #ffffff;
+  }
+
+  html[data-family="dossier"]
+    body
+    main.dante-page.manager-page.manager-page.manager-page.manager-page.manager-page
+    #dossier-index
+    .manager-copy-section
+    .manager-copy-body
+    > p,
+  html[data-family="dossier"]
+    body
+    main.dante-page.manager-page.manager-page.manager-page.manager-page.manager-page
+    :is(.form-pickup-copy p, .form-pickup-overview p, .form-pickup-sections p) {
+    color: #f5eff3;
+  }
+
+  html[data-family="dossier"]
+    body
+    main.dante-page.manager-page.manager-page.manager-page.manager-page.manager-page
+    #dossier-index
+    .dossier-contents
+    a {
+    border-color: rgb(242 86 119 / 46%);
+    color: #faf2f5;
+  }
+
+  html[data-family="dossier"]
+    body
+    main.dante-page.manager-page.manager-page.manager-page.manager-page.manager-page
+    #dossier-index
+    .dossier-contents
+    a
+    .dossier-contents-copy
+    small {
+    color: #ffd6e0;
+    font-weight: 600;
+  }
+
+  html[data-family="dossier"]
+    body
+    main.dante-page.manager-page.manager-page.manager-page.manager-page.manager-page
+    :is(
+      .form-pickup-record > div > small,
+      .form-pickup-record .form-pickup-spec dt,
+      .form-pickup-dialog .form-pickup-stats dt
+    ) {
+    color: #ffd8e2;
+    font-weight: 600;
   }
 
   .dante-page

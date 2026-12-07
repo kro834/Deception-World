@@ -4,13 +4,13 @@
 .discussion-dialog,
 .discussion-picture-index {
   --disc-ink: #f8f4eb;
-  --disc-body: #e5ecf4;
-  --disc-muted: #98abc2;
+  --disc-body: #edf2f8;
+  --disc-muted: #c3d0df;
   --disc-surface: rgb(14 24 40 / 92%);
   --disc-well: #060c16;
-  --disc-line: rgb(164 226 243 / 18%);
-  --disc-line-soft: rgb(164 226 243 / 12%);
-  --disc-line-gold: rgb(240 207 134 / 32%);
+  --disc-line: rgb(164 226 243 / 28%);
+  --disc-line-soft: rgb(164 226 243 / 22%);
+  --disc-line-gold: rgb(240 207 134 / 40%);
   --disc-line-strong: rgb(240 207 134 / 52%);
   --disc-gold: #f0cf86;
   --disc-gold-hi: #f2dfb0;
@@ -57,7 +57,7 @@
 
 .discussion-page > h2 {
   padding-block-end: 0.9rem;
-  border-block-end: 1px solid rgb(240 207 134 / 20%);
+  border-block-end: 1px solid rgb(240 207 134 / 28%);
 }
 
 .discussion-dialog {
@@ -116,7 +116,7 @@
   gap: 0.75rem;
   padding-block-end: 0.9rem;
   margin-block-end: 0.85rem;
-  border-block-end: 1px solid rgb(240 207 134 / 22%);
+  border-block-end: 1px solid rgb(240 207 134 / 30%);
 }
 
 .discussion-trigger,
@@ -175,7 +175,7 @@
 .discussion-page button:disabled,
 .discussion-dialog button[aria-disabled="true"],
 .discussion-page button[aria-disabled="true"] {
-  opacity: 0.56;
+  opacity: 0.64;
   cursor: not-allowed;
 }
 
@@ -273,10 +273,10 @@
   align-items: center;
   min-block-size: 32px;
   padding: 0.22rem 0.78rem;
-  border: 1px solid rgb(164 226 243 / 18%);
+  border: 1px solid rgb(164 226 243 / 28%);
   border-radius: 9999px;
   background: rgb(6 12 22 / 72%);
-  color: #cfe0f0;
+  color: #e0ecf6;
   font-family: "JetBrains Mono", "SFMono-Regular", ui-monospace, Menlo, Consolas, monospace;
   font-size: 0.75rem;
   letter-spacing: 0.03em;
@@ -292,7 +292,7 @@
   justify-items: start;
   margin-block: 1rem;
   padding: clamp(0.95rem, 2.8vw, 1.25rem);
-  border: 1px solid rgb(240 207 134 / 24%);
+  border: 1px solid rgb(240 207 134 / 34%);
   border-radius: 1rem;
   background:
     linear-gradient(90deg, transparent 10%, rgb(240 207 134 / 42%) 50%, transparent 90%) 50% 0 / 82% 1px no-repeat,
@@ -315,7 +315,7 @@
   min-block-size: 6.5rem;
   padding: 0.75rem 0.9rem;
   resize: vertical;
-  border: 1px solid rgb(164 226 243 / 24%);
+  border: 1px solid rgb(164 226 243 / 36%);
   border-radius: 0.75rem;
   background: linear-gradient(180deg, rgb(6 12 22 / 95%) 0%, rgb(10 18 32 / 96%) 100%);
   box-shadow: inset 0 2px 6px rgb(0 0 0 / 50%);
@@ -323,6 +323,11 @@
   font: inherit;
   font-size: max(1rem, 16px);
   line-height: 1.7;
+}
+
+.discussion-form textarea::placeholder {
+  color: #b3c3d6;
+  opacity: 1;
 }
 
 .discussion-form textarea:focus,
@@ -350,11 +355,11 @@
 }
 
 .discussion-form button[type="submit"]:disabled {
-  border-color: rgb(240 207 134 / 26%);
+  border-color: rgb(240 207 134 / 34%);
   background: linear-gradient(175deg, rgb(32 42 58 / 86%) 0%, rgb(18 25 38 / 92%) 100%);
   box-shadow: none;
-  color: #9baabf;
-  opacity: 0.72;
+  color: #b6c4d5;
+  opacity: 0.82;
 }
 
 .discussion-content [role="alert"] {
@@ -375,10 +380,10 @@
 .discussion-status {
   margin-block: 0.5rem 0.75rem;
   padding: 0.55rem 0.9rem;
-  border: 1px solid rgb(164 226 243 / 20%);
+  border: 1px solid rgb(164 226 243 / 30%);
   border-radius: 0.75rem;
   background: rgb(11 22 38 / 72%);
-  color: #d6e7f6;
+  color: #e4f0fa;
   font-size: 0.875rem;
 }
 
@@ -397,7 +402,7 @@
 /* Individual Obsidian × Champagne Gold comment ledger card */
 .discussion-comments li {
   padding: 1.05rem 1.2rem;
-  border: 1px solid rgb(164 226 243 / 16%);
+  border: 1px solid rgb(164 226 243 / 26%);
   border-radius: 1rem;
   background:
     linear-gradient(90deg, transparent 10%, rgb(240 207 134 / 36%) 46%, rgb(164 226 243 / 30%) 74%, transparent 92%)
@@ -435,10 +440,10 @@
   display: inline-flex;
   align-items: center;
   padding: 0.16rem 0.6rem;
-  border: 1px solid rgb(164 226 243 / 18%);
+  border: 1px solid rgb(164 226 243 / 30%);
   border-radius: 9999px;
   background: rgb(164 226 243 / 8%);
-  color: #b4d8ea;
+  color: #d0e8f4;
   font-family: "JetBrains Mono", "SFMono-Regular", ui-monospace, Menlo, Consolas, monospace;
   font-size: 0.75rem;
   letter-spacing: 0.03em;
@@ -508,7 +513,7 @@
 
 .discussion-history[open] > summary,
 .discussion-picture-index[open] > summary {
-  border-block-end: 1px solid rgb(240 207 134 / 18%);
+  border-block-end: 1px solid rgb(240 207 134 / 28%);
   background: rgb(240 207 134 / 7%);
 }
 
@@ -577,7 +582,7 @@
   justify-content: flex-start;
   padding: 0.55rem 0.9rem;
   text-align: start;
-  border: 1px solid rgb(164 226 243 / 20%);
+  border: 1px solid rgb(164 226 243 / 30%);
   border-radius: 0.75rem;
   background: linear-gradient(175deg, rgb(17 29 47 / 88%) 0%, rgb(8 15 26 / 95%) 100%);
   box-shadow: inset 0 1px 0 rgb(255 252 242 / 10%);
@@ -609,7 +614,7 @@
 }
 
 .discussion-poster-mark.discussion-trigger {
-  color: #d4e9f2;
+  color: #e3f1f7;
   border-radius: 9px;
 }
 
@@ -682,14 +687,14 @@
 html[data-world-effects="economy"] .discussion-page,
 html[data-world-effects="economy"] .discussion-dialog {
   background: #091220;
-  border-color: #3f526d;
+  border-color: #55708f;
   box-shadow: none;
 }
 
 html[data-world-effects="economy"] .discussion-form,
 html[data-world-effects="economy"] .discussion-comments li {
   background: #0c1728;
-  border-color: #384b66;
+  border-color: #4e6684;
   box-shadow: none;
 }
 
@@ -698,7 +703,7 @@ html[data-world-effects="economy"] .discussion-page button,
 html[data-world-effects="economy"] .discussion-content a,
 html[data-world-effects="economy"] .discussion-picture-index button {
   background: #132136;
-  border-color: #465d7c;
+  border-color: #5c7799;
   box-shadow: none;
 }
 
@@ -717,7 +722,7 @@ html[data-world-effects="economy"] .discussion-content button[aria-pressed="true
 html[data-world-effects="economy"] .discussion-history,
 html[data-world-effects="economy"] .discussion-picture-index {
   background: #0b1524;
-  border-color: #3b4e68;
+  border-color: #516987;
   box-shadow: none;
 }
 

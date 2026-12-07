@@ -32,6 +32,7 @@ html[data-family="special"] body .rxs-page.rxs-page.rxs-rexonance-page > .rzn-su
   --rzn-pink: 255 143 216;
   --rzn-gold: 242 216 150;
   --rzn-white: 244 251 255;
+  --dx-text-2: #e2ecf8;
   --rzn-gutter: clamp(20px, 3.4vw, 56px);
   position: relative;
   z-index: 2;
@@ -41,7 +42,7 @@ html[data-family="special"] body .rxs-page.rxs-page.rxs-rexonance-page > .rzn-su
     radial-gradient(60% 46% at 50% 44%, rgb(var(--rzn-violet) / 12%), transparent 70%),
     radial-gradient(38% 30% at 50% 92%, rgb(var(--rzn-ice) / 16%), transparent 72%),
     linear-gradient(180deg, #03060c, #050914 46%, #03060c);
-  border-block: 1px solid rgb(var(--rzn-ice) / 18%);
+  border-block: 1px solid rgb(var(--rzn-ice) / 28%);
 }
 
 /* The prism cut across the scene's top and bottom edges, drawn. */
@@ -634,17 +635,16 @@ html[data-family="special"] body .rxs-page.rxs-page.rxs-rexonance-page > .rzn-su
 /* ---------------- The live state: unlit until the call reaches it ---------------- */
 /* Unlit is dimmed, never unreadable: the call is the script and the parts
    are the checklist (sweep 2, F22: 0.2 measured 1.7:1, the parts at 0.32
-   2.0-2.6:1). On the runway's #03070d the white call reaches 5:1 at 0.52,
-   the chant's 14-20 px included (4.5:1); a passed line (0.62 on the line
-   × 0.9 on its chips, 0.56) keeps the floor, and the 12 px part names hold
-   4.5:1 at 0.66 over the plinth's glow too. The lit line keeps its full
+   2.0-2.6:1). Visibility pass (2026-12-07): unlit 0.82, a passed line 0.86
+   on the line × 0.9 on its chips (0.77), the 12 px part names 0.88 and the
+   yielded side 0.86, all far above 4.5:1 on the runway's #03070d. The lit line keeps its full
    white and ice glow, the lit part its filled cell. */
 html[data-family="special"]
   body
   .rxs-page.rxs-page.rxs-rexonance-page
   > .rzn-suitup[data-rzn-state]
   .rzn-chip:not([data-on]) {
-  opacity: 0.52;
+  opacity: 0.82;
   translate: 0 0.14em;
 }
 
@@ -675,7 +675,7 @@ html[data-family="special"]
   .rxs-page.rxs-page.rxs-rexonance-page
   > .rzn-suitup[data-rzn-state]
   .rzn-part:not([data-on]) {
-  opacity: 0.66;
+  opacity: 0.88;
 }
 
 html[data-family="special"]
@@ -2369,8 +2369,9 @@ html[data-family="special"]
   position: absolute;
   top: calc(50% + 14px);
   left: 50%;
-  color: rgb(var(--rzn-white) / 78%);
+  color: rgb(var(--rzn-white) / 95%);
   font: 400 12px / 1.4 var(--dx-hud);
+  text-shadow: 0 1px 3px rgb(2 6 18 / 90%);
   letter-spacing: 0.22em;
   white-space: nowrap;
   translate: -50% 0;
@@ -3003,8 +3004,9 @@ html[data-family="special"] body .rxs-page.rxs-page.rxs-rexonance-page > .rzn-su
 html[data-family="special"] body .rxs-page.rxs-page.rxs-rexonance-page > .rzn-suitup .rzn-phase {
   min-height: 22px;
   margin: 0 0 clamp(18px, 2.6vh, 30px);
-  color: rgb(var(--rzn-white) / 78%);
+  color: rgb(var(--rzn-white) / 95%);
   font: 500 12px / 1.7 var(--dx-body);
+  text-shadow: 0 1px 3px rgb(2 6 18 / 90%);
   letter-spacing: 0.12em;
 }
 
@@ -3077,7 +3079,7 @@ html[data-family="special"]
   .rxs-page.rxs-page.rxs-rexonance-page
   > .rzn-suitup[data-rzn-state]
   .rzn-line[data-done] {
-  opacity: 0.62;
+  opacity: 0.86;
 }
 
 html[data-family="special"] body .rxs-page.rxs-page.rxs-rexonance-page > .rzn-suitup .rzn-readout {
@@ -3150,7 +3152,7 @@ html[data-family="special"]
   .rxs-page.rxs-page.rxs-rexonance-page
   > .rzn-suitup[data-rzn-form-complete]
   :is(.rzn-readout, .rzn-nanites, .rzn-parts) {
-  opacity: 0.62;
+  opacity: 0.86;
 }
 
 html[data-family="special"]
@@ -3670,7 +3672,7 @@ html[data-family="special"]
     linear-gradient(145deg, rgba(12, 20, 38, 0.96) 0%, rgba(5, 10, 21, 0.99) 100%);
   box-shadow:
     inset 0 1px 0 rgba(255, 250, 232, 0.36),
-    inset 0 0 0 1px rgba(148, 197, 255, 0.14),
+    inset 0 0 0 1px rgba(148, 197, 255, 0.28),
     inset 0 -10px 18px rgba(2, 6, 18, 0.68),
     0 14px 28px -12px rgba(2, 6, 18, 0.94),
     0 0 22px -6px rgba(56, 189, 248, 0.32);
@@ -3719,7 +3721,7 @@ html[data-family="special"]
     linear-gradient(180deg, rgba(15, 25, 48, 0.95) 0%, rgba(5, 10, 22, 0.98) 100%);
   box-shadow:
     inset 0 1px 0 rgba(255, 255, 255, 0.24),
-    inset 0 0 0 1px rgba(56, 189, 248, 0.14),
+    inset 0 0 0 1px rgba(56, 189, 248, 0.28),
     0 8px 20px -6px rgba(2, 6, 18, 0.92),
     0 0 18px -4px rgba(56, 189, 248, 0.32);
 }

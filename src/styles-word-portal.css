@@ -41,9 +41,9 @@
       0 100% / 5px 5px no-repeat,
     linear-gradient(
         90deg,
-        rgb(122 232 255 / 0.7),
-        rgb(var(--ring-pink-rgb, 255 95 200) / 0.6) 55%,
-        rgb(240 207 134 / 0.7)
+        rgb(122 232 255 / 0.92),
+        rgb(var(--ring-pink-rgb, 255 95 200) / 0.86) 55%,
+        rgb(240 207 134 / 0.92)
       )
       0 100% / 100% 1px no-repeat;
   background-origin: content-box;
@@ -311,7 +311,7 @@
   letter-spacing: 0.02em;
   background: radial-gradient(120% 140% at 50% 0%, rgb(36 58 54 / 0.98), rgb(6 12 11 / 0.98));
   box-shadow:
-    0 0 0 1px rgb(198 246 229 / 0.6),
+    0 0 0 1px rgb(198 246 229 / 0.84),
     0 0 0 3px rgb(5 10 9 / 0.7),
     0 10px 26px rgb(0 0 0 / 0.7),
     0 0 22px rgb(122 232 255 / 0.3);
@@ -397,7 +397,7 @@
   width: 520px;
   height: 520px;
   margin: -260px 0 0 -260px;
-  box-shadow: inset 0 0 0 1px rgb(240 190 160 / 0.16);
+  box-shadow: inset 0 0 0 1px rgb(240 190 160 / 0.32);
 }
 
 .wp-head-numeral {
@@ -459,7 +459,7 @@
 .wp-head-tag {
   display: inline-block;
   margin: 10px 0 0 20px;
-  color: rgb(var(--wp-tone));
+  color: color-mix(in srgb, rgb(var(--wp-tone)) 80%, #fff);
   font-size: 15px;
   font-weight: 700;
   line-height: 1.5;
@@ -473,7 +473,7 @@
   display: grid;
   margin: 24px 20px 0;
   padding: 4px 16px;
-  border: 1px solid rgb(255 255 255 / 0.12);
+  border: 1px solid rgb(255 255 255 / 0.28);
   border-left: 3px solid #c9a24e;
   border-radius: 0 16px 16px 0;
   background: rgb(10 8 14 / 0.72);
@@ -488,7 +488,7 @@
 }
 
 .wp-head-quotes q + q {
-  border-top: 1px solid rgb(var(--wp-tone) / 0.4);
+  border-top: 1px solid rgb(var(--wp-tone) / 0.62);
 }
 
 /* ---------------------------------------------------------------- a plate */
@@ -515,7 +515,7 @@
   width: 236px;
   height: 236px;
   margin: -118px 0 0 -118px;
-  box-shadow: inset 0 0 0 1px rgb(var(--wp-tone) / 0.22);
+  box-shadow: inset 0 0 0 1px rgb(var(--wp-tone) / 0.42);
 }
 
 .wp-head.is-plate .wp-head-card {
@@ -531,7 +531,7 @@
     radial-gradient(70% 50% at 86% 92%, rgb(240 207 134 / 0.12), transparent 70%),
     linear-gradient(180deg, rgb(var(--wp-tone) / 0.08), #07111e 56%, #050a13 100%);
   box-shadow:
-    0 0 0 1.5px rgb(var(--wp-tone) / 0.55),
+    0 0 0 1.5px rgb(var(--wp-tone) / 0.8),
     0 14px 32px rgb(0 0 0 / 0.5);
 }
 
@@ -540,9 +540,9 @@
   height: 1px;
   background: linear-gradient(
     90deg,
-    rgb(122 232 255 / 0.7),
-    rgb(var(--ring-pink-rgb, 255 95 200) / 0.6) 55%,
-    rgb(240 207 134 / 0.7)
+    rgb(122 232 255 / 0.92),
+    rgb(var(--ring-pink-rgb, 255 95 200) / 0.86) 55%,
+    rgb(240 207 134 / 0.92)
   );
 }
 
@@ -555,7 +555,7 @@
   letter-spacing: 0.04em;
   text-align: center;
   text-wrap: balance;
-  color: color-mix(in srgb, rgb(var(--wp-tone)) 72%, #fff);
+  color: color-mix(in srgb, rgb(var(--wp-tone)) 56%, #fff);
 }
 
 /* The window's centre: under the plate, which sits in the upper part of the
@@ -578,7 +578,7 @@
   line-height: 1.5;
   letter-spacing: 0.02em;
   text-align: center;
-  color: #e9eef6;
+  color: #f5f8fc;
 }
 
 /* Each sentence starts its own line, so a sentence still held back never
@@ -639,7 +639,7 @@
   width: 236px;
   height: 236px;
   margin: -118px 0 0 -118px;
-  box-shadow: inset 0 0 0 1px rgb(var(--wp-tone) / 0.22);
+  box-shadow: inset 0 0 0 1px rgb(var(--wp-tone) / 0.42);
 }
 
 .wp-head.is-form .wp-head-card {
@@ -649,7 +649,7 @@
   border-radius: 16px;
   background: #07111e;
   box-shadow:
-    0 0 0 1.5px rgb(var(--wp-tone) / 0.55),
+    0 0 0 1.5px rgb(var(--wp-tone) / 0.8),
     0 14px 32px rgb(0 0 0 / 0.5);
 }
 
@@ -701,7 +701,7 @@
   line-height: 1.3;
   letter-spacing: 0.04em;
   text-align: center;
-  color: color-mix(in srgb, rgb(var(--wp-tone)) 72%, #fff);
+  color: color-mix(in srgb, rgb(var(--wp-tone)) 56%, #fff);
 }
 
 /* A sentence after a held one waits too: the text is read in order. */
@@ -733,11 +733,11 @@ html[data-world-effects="economy"] :is(.wp-chip, .wp-thread, .wp-head-card) {
    as the chip's does. */
 html[data-world-effects="economy"] .wp-head:is(.is-plate, .is-form) .wp-head-card {
   box-shadow: none;
-  outline: 1.5px solid rgb(var(--wp-tone) / 0.55);
+  outline: 1.5px solid rgb(var(--wp-tone) / 0.8);
 }
 
 html[data-world-effects="economy"] .wp-chip {
-  outline: 1px solid rgb(198 246 229 / 0.6);
+  outline: 1px solid rgb(198 246 229 / 0.86);
 }
 
 html[data-world-effects="economy"] .wp-slot::before {

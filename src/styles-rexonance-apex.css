@@ -27,19 +27,19 @@ html[data-family="special"] body .rxs-page.rxs-page.rxs-rexonance-page {
   --rxa-ice: #79e8ff;
   --rxa-pink: #ff8fd8;
   --rxa-gold: #f2d896;
-  --rxa-line: rgb(121 232 255 / 18%);
-  --rxa-line-soft: rgb(121 232 255 / 11%);
+  --rxa-line: rgb(121 232 255 / 28%);
+  --rxa-line-soft: rgb(121 232 255 / 22%);
   --rxa-plate:
     linear-gradient(180deg, rgb(255 255 255 / 4.2%), transparent 38.2%),
-    rgb(3 9 16 / 76%);
-  --rxa-bracket: rgb(121 232 255 / 68%);
-  --rxa-vertex: rgb(255 255 255 / 58%);
+    rgb(3 9 16 / 82%);
+  --rxa-bracket: rgb(121 232 255 / 84%);
+  --rxa-vertex: rgb(255 255 255 / 74%);
   --rxa-rim-subpixel:
-    inset 0 0.5px 0 rgb(255 255 255 / 26%),
-    inset 0 1px 0 rgb(121 232 255 / 14%),
+    inset 0 0.5px 0 rgb(255 255 255 / 32%),
+    inset 0 1px 0 rgb(121 232 255 / 22%),
     inset 0 -0.5px 0 rgb(0 0 0 / 68%),
-    0 0 0 0.5px rgb(121 232 255 / 18%);
-  --rxa-label: #a8cbd4;
+    0 0 0 0.5px rgb(121 232 255 / 26%);
+  --rxa-label: #d4ecf4;
   --rxa-ease: cubic-bezier(0.16, 1, 0.3, 1);
   --rxa-spring: var(--ring-spring, cubic-bezier(0.22, 1.28, 0.36, 1));
   --rxa-spring-bounce: var(--ring-spring-bounce, cubic-bezier(0.28, 1.48, 0.38, 1));
@@ -130,7 +130,7 @@ html[data-family="special"] body .rxs-page.rxs-page.rxs-rexonance-page > header.
 html[data-family="special"] body .rxs-page.rxs-page.rxs-rexonance-page > header.rxs-local-nav nav a::before {
   counter-increment: rxa-nav;
   content: var(--rxa-nav-numeral, none);
-  color: rgb(242 216 150 / 62%);
+  color: rgb(242 216 150 / 90%);
   font: 500 12px / 1 var(--rxf-forge, var(--dx-hud));
   font-variant-numeric: tabular-nums lining-nums;
   letter-spacing: 0.04em;
@@ -306,7 +306,7 @@ html[data-family="special"] body .rxs-page.rxs-page.rxs-rexonance-page > .rxs-se
   html[data-family="special"] body .rxs-page.rxs-page.rxs-rexonance-page > .rxs-assembly-heading .rxs-assembly-eyebrow::after {
     content: "/ 05" / "";
     right: var(--rxa-band-edge);
-    color: rgb(168 203 212 / 78%);
+    color: rgb(216 240 248 / 92%);
     font: 500 12px / 15px var(--dx-hud);
     letter-spacing: 0.22em;
   }
@@ -378,7 +378,7 @@ html[data-family="special"] body .rxs-page.rxs-page.rxs-rexonance-page .rxs-comp
   margin: 0;
   padding: 0 0 0 14px;
   border-left: 2px solid var(--rxa-gold);
-  color: rgb(240 246 255 / 72%);
+  color: rgb(240 246 255 / 92%);
   font-size: 13px;
   line-height: 1.5;
   text-align: start;
@@ -1005,9 +1005,9 @@ html[data-family="special"]
   --rxa-astra-platinum: #f4f7fb;
   --rxa-astra-bullion: #e8d3a3;
   --rxa-astra-ice: #9adcf5;
-  --rxa-astra-hairline: rgb(226 236 248 / 16%);
-  --rxa-astra-hairline-strong: rgb(226 236 248 / 28%);
-  --rxa-astra-bullion-line: rgb(232 211 163 / 34%);
+  --rxa-astra-hairline: rgb(226 236 248 / 26%);
+  --rxa-astra-hairline-strong: rgb(226 236 248 / 36%);
+  --rxa-astra-bullion-line: rgb(232 211 163 / 42%);
 }
 
 /* 1A. Local navigation bar & orbital menu trigger: smoked obsidian-quartz */
@@ -1015,10 +1015,10 @@ html[data-family="special"]
   body
   #top.rxs-page.rxs-page.rxs-page.rxs-rexonance-page[data-command-special]:not(#rxl):not(#rxa)
   > header.rxs-local-nav {
-  background: linear-gradient(180deg, rgb(5 9 17 / 88%) 0%, rgb(3 6 12 / 82%) 100%);
-  border-bottom: 1px solid rgb(226 236 248 / 13%);
+  background: linear-gradient(180deg, rgb(5 9 17 / 92%) 0%, rgb(3 6 12 / 88%) 100%);
+  border-bottom: 1px solid rgb(226 236 248 / 26%);
   box-shadow:
-    inset 0 -0.5px 0 rgb(232 211 163 / 14%),
+    inset 0 -0.5px 0 rgb(232 211 163 / 24%),
     0 16px 36px -20px rgb(0 0 0 / 82%);
 }
 
@@ -1072,7 +1072,7 @@ html[data-family="special"]
   > .rxs-hero
   .rxs-hero-copy::before {
   border-radius: var(--ring-radius-card, 28px);
-  border: 1px solid rgb(226 236 248 / 20%);
+  border: 1px solid rgb(226 236 248 / 28%);
   background:
     linear-gradient(
       90deg,
@@ -1252,7 +1252,7 @@ html[data-family="special"]
   body
   #top.rxs-page.rxs-page.rxs-page.rxs-rexonance-page[data-command-special]:not(#rxl):not(#rxa)
   > .rxs-chapter-index.rxe-chapter-map {
-  border-block: 1px solid rgb(226 236 248 / 16%);
+  border-block: 1px solid rgb(226 236 248 / 26%);
   background:
     linear-gradient(
       90deg,
@@ -1307,7 +1307,7 @@ html[data-family="special"]
   #top.rxs-page.rxs-page.rxs-page.rxs-rexonance-page[data-command-special]:not(#rxl):not(#rxa)
   > .rxe-chapter-map
   a {
-  border: 1px solid rgb(226 236 248 / 16%);
+  border: 1px solid rgb(226 236 248 / 26%);
   background:
     linear-gradient(
       90deg,
@@ -1447,7 +1447,7 @@ html[data-family="special"]
   #top.rxs-page.rxs-page.rxs-page.rxs-rexonance-page[data-command-special]:not(#rxl):not(#rxa)
   > .rxs-section
   > .rxs-section-heading {
-  border-bottom: 1px solid rgb(226 236 248 / 15%);
+  border-bottom: 1px solid rgb(226 236 248 / 26%);
   background:
     linear-gradient(
       90deg,
@@ -1675,7 +1675,7 @@ html[data-family="special"]
   #top.rxs-page.rxs-page.rxs-page.rxs-rexonance-page[data-command-special]:not(#rxl):not(#rxa)
   > :is(#performance, #p14)
   :is(.rxs-comparison, .rxs-p14-comparator) {
-  border: 1px solid rgb(226 236 248 / 18%);
+  border: 1px solid rgb(226 236 248 / 28%);
   background:
     linear-gradient(
       90deg,
@@ -1731,7 +1731,7 @@ html[data-family="special"]
   .rxs-comparison
   .rxs-bars {
   padding: 3px;
-  border: 1px solid rgb(226 236 248 / 16%);
+  border: 1px solid rgb(226 236 248 / 26%);
   border-radius: 999px;
   background: linear-gradient(180deg, rgb(2 5 11 / 96%), rgb(7 13 24 / 92%));
   box-shadow:
@@ -1781,7 +1781,7 @@ html[data-family="special"]
   .rxs-comparison-metrics
   > article {
   padding-inline: 18px 14px;
-  border-bottom: 1px solid rgb(226 236 248 / 12%);
+  border-bottom: 1px solid rgb(226 236 248 / 24%);
   background-image:
     linear-gradient(180deg, rgb(232 211 163 / 82%) 0 14px, rgb(154 220 245 / 36%) 14px 100%),
     linear-gradient(90deg, rgb(226 236 248 / 4%), transparent 72%);
@@ -1811,7 +1811,7 @@ html[data-family="special"]
   > div
   > section {
   padding: clamp(14px, 1.8vw, 20px);
-  border: 1px solid rgb(226 236 248 / 16%);
+  border: 1px solid rgb(226 236 248 / 26%);
   background:
     linear-gradient(90deg, transparent, rgb(226 236 248 / 34%) 42%, transparent 92%)
       50% 0 / calc(100% - 36px) 1px no-repeat,
@@ -1859,7 +1859,7 @@ html[data-family="special"]
   > #p14
   .rxs-p14-copy
   > dl {
-  border-block: 1px solid rgb(226 236 248 / 18%);
+  border-block: 1px solid rgb(226 236 248 / 26%);
   background: linear-gradient(180deg, rgb(8 15 26 / 90%), rgb(4 8 15 / 94%));
   box-shadow:
     inset 0 1px 0 rgb(255 255 255 / 14%),
@@ -1890,7 +1890,7 @@ html[data-family="special"]
   .rxs-p14-comparator
   > header {
   padding-bottom: 12px;
-  border-bottom: 1px solid rgb(226 236 248 / 14%);
+  border-bottom: 1px solid rgb(226 236 248 / 24%);
   background:
     linear-gradient(90deg, var(--rxa-astra-bullion) 0 28px, rgb(154 220 245 / 44%) 28px 64px, transparent 64px)
       0 100% / 100% 1px no-repeat;
@@ -1903,7 +1903,7 @@ html[data-family="special"]
   .rxs-p14-metrics
   > article {
   padding-inline: 18px 14px;
-  border-bottom: 1px solid rgb(226 236 248 / 12%);
+  border-bottom: 1px solid rgb(226 236 248 / 24%);
   background-image:
     linear-gradient(180deg, rgb(232 211 163 / 78%) 0 12px, rgb(154 220 245 / 34%) 12px 100%),
     linear-gradient(90deg, rgb(226 236 248 / 4%), transparent 76%);
@@ -1950,7 +1950,7 @@ html[data-family="special"]
   body
   #top.rxs-page.rxs-page.rxs-page.rxs-rexonance-page[data-command-special]:not(#rxl):not(#rxa)
   > :is(.rxs-assembly-heading, .rxs-assembly-footer) {
-  border-block: 1px solid rgb(226 236 248 / 18%);
+  border-block: 1px solid rgb(226 236 248 / 26%);
   background:
     linear-gradient(
       90deg,
@@ -2026,7 +2026,7 @@ html[data-family="special"]
   > div
   > ul
   > li {
-  border: 1px solid rgb(226 236 248 / 16%);
+  border: 1px solid rgb(226 236 248 / 26%);
   background:
     linear-gradient(180deg, #ffffff 0 3px, var(--rxs-stage-accent, #7fd8f5) 3px 100%) 0 50% / 2px
       calc(100% - 12px) no-repeat,
@@ -2041,7 +2041,7 @@ html[data-family="special"]
   #top.rxs-page.rxs-page.rxs-page.rxs-rexonance-page[data-command-special]:not(#rxl):not(#rxa)
   > #stages
   :is(.rxe-form-status, .rxe-form-comparison) {
-  border: 1px solid rgb(226 236 248 / 18%);
+  border: 1px solid rgb(226 236 248 / 28%);
   background:
     linear-gradient(
       90deg,
@@ -2126,7 +2126,7 @@ html[data-family="special"]
   #top.rxs-page.rxs-page.rxs-page.rxs-rexonance-page[data-command-special]:not(#rxl):not(#rxa)
   > #system
   > .rxs-system-grid {
-  border: 1px solid rgb(226 236 248 / 16%);
+  border: 1px solid rgb(226 236 248 / 26%);
   background:
     linear-gradient(
       90deg,
@@ -2148,7 +2148,7 @@ html[data-family="special"]
   > #system
   > .rxs-system-grid
   > article:nth-child(1) {
-  border: 1px solid rgb(226 236 248 / 16%);
+  border: 1px solid rgb(226 236 248 / 26%);
   background:
     linear-gradient(90deg, transparent, rgb(255 255 255 / 42%) 28%, rgb(154 220 245 / 56%) 72%, transparent)
       50% 0 / calc(100% - 36px) 1.5px no-repeat,
@@ -2165,7 +2165,7 @@ html[data-family="special"]
   > #system
   > .rxs-system-grid
   > article:nth-child(2) {
-  border: 1px solid rgb(226 236 248 / 16%);
+  border: 1px solid rgb(226 236 248 / 26%);
   background:
     linear-gradient(90deg, transparent, rgb(255 255 255 / 42%) 28%, rgb(174 182 246 / 56%) 72%, transparent)
       50% 0 / calc(100% - 36px) 1.5px no-repeat,
@@ -2209,7 +2209,7 @@ html[data-family="special"]
   #top.rxs-page.rxs-page.rxs-page.rxs-rexonance-page[data-command-special]:not(#rxl):not(#rxa)
   > #system
   > .rxs-specs {
-  border: 1px solid rgb(226 236 248 / 16%);
+  border: 1px solid rgb(226 236 248 / 26%);
   background:
     linear-gradient(
       90deg,
@@ -2249,7 +2249,7 @@ html[data-family="special"]
   > .rxs-specs
   > div {
   padding: clamp(18px, 2.4vw, 28px);
-  border: 1px solid rgb(226 236 248 / 18%);
+  border: 1px solid rgb(226 236 248 / 28%);
   background:
     linear-gradient(90deg, transparent, rgb(255 255 255 / 38%) 30%, rgb(154 220 245 / 46%) 74%, transparent)
       50% 0 / calc(100% - 36px) 1.5px no-repeat,
@@ -2787,6 +2787,218 @@ html:is([data-world-effects="economy"], [data-rzn-constrained])
 
   html[data-family="special"] body .rxs-page.rxs-page.rxs-rexonance-page > header.rxs-local-nav nav a::before {
     color: CanvasText;
+    text-shadow: none;
+  }
+}
+
+/* ================================================================
+   V3 HIGH-VISIBILITY TELEMETRY, SPEC DT, KICKERS & ART SCRIMS
+   5-ID scope (:not(#rxl):not(#rxa):not(#rxv1):not(#rxv2)) cleanly
+   outranks downstream 2-ID / 4-ID typography layers while preserving
+   all Astra Monograph relief heading rules.
+   ================================================================ */
+html[data-family="special"]
+  body
+  #top.rxs-page.rxs-page.rxs-page.rxs-rexonance-page[data-command-special]:not(#rxl):not(#rxa):not(#rxv1):not(#rxv2) {
+  --rxs-muted: #ccd7e6;
+  --rxt-text-1: #f8fafd;
+  --rxt-text-2: #eaf1f9;
+  --rxt-text-3: #d2deec;
+  --rxt-text-kicker: #cef3ff;
+  --rxt-astra-ice: #cff3ff;
+  --rc-body: rgb(242 247 253 / 95%);
+  --rc-quiet: rgb(222 234 248 / 90%);
+}
+
+html[data-family="special"]
+  body
+  #top.rxs-page.rxs-page.rxs-page.rxs-rexonance-page[data-command-special]:not(#rxl):not(#rxa):not(#rxv1):not(#rxv2)
+  > header.rxs-local-nav
+  nav
+  a:not([aria-current="location"]):not(:hover):not(:focus-visible) {
+  color: rgb(238 244 252 / 90%);
+}
+
+html[data-family="special"]
+  body
+  #top.rxs-page.rxs-page.rxs-page.rxs-rexonance-page[data-command-special]:not(#rxl):not(#rxa):not(#rxv1):not(#rxv2)
+  > header.rxs-local-nav
+  nav
+  a:not([aria-current="location"])::before {
+  color: rgb(242 216 150 / 90%);
+}
+
+html[data-family="special"]
+  body
+  #top.rxs-page.rxs-page.rxs-page.rxs-rexonance-page[data-command-special]:not(#rxl):not(#rxa):not(#rxv1):not(#rxv2)
+  :is(
+    .rxs-hero-copy > p:first-child,
+    .rxs-section-heading > p,
+    .rxs-assembly-eyebrow,
+    .rxs-p14-copy > small,
+    .rxs-p14-comparator > header small,
+    .rxs-processing-comparison > header > small,
+    .rxs-headline-metrics small,
+    .rxs-stage-panel > div > small,
+    .rxs-system-grid article > header > small,
+    .rxs-specs small,
+    .rxe-form-status-heading span,
+    .rxe-form-comparison > summary > span:not(.rxe-comparison-codes),
+    .rxe-chapter-map a > small,
+    .rzn-kicker span,
+    .rzn-stamp span,
+    .rzn-callout em
+  ) {
+  color: rgb(210 245 255 / 95%);
+  text-shadow:
+    0 1px 3px rgb(0 2 8 / 92%),
+    0 0 14px rgb(0 4 14 / 72%);
+}
+
+html[data-family="special"]
+  body
+  #top.rxs-page.rxs-page.rxs-page.rxs-rexonance-page[data-command-special]:not(#rxl):not(#rxa):not(#rxv1):not(#rxv2)
+  :is(
+    .rxs-p14-copy dt,
+    .rxs-p14-values i,
+    .rxs-p14-metrics article > p > span,
+    .rxs-p14-native-select,
+    .rxs-p14-range-control > p,
+    .rxs-p14-method-note,
+    .rxs-p14-range-labels button:not(.is-active),
+    .rxs-comparison-result > i,
+    .rxs-comparison-note,
+    .rxs-comparison-formula,
+    .rxs-comparison-key,
+    .rxs-comparison article > p,
+    .rxs-specs p,
+    .rxs-specs p > span,
+    .rxs-stage-hint,
+    .rxs-stage-tabs.liquid-swipe-tabs > button[role="tab"]:not([aria-selected="true"]),
+    .rxe-form-status p > span,
+    .rxe-chapter-map a > em,
+    .rxs-assembly-status,
+    .rxs-scroll-cue,
+    .rxs-scroll-cue span,
+    .rzn-tri-lock,
+    .rzn-phase,
+    .rzn-hint
+  ) {
+  color: rgb(220 233 248 / 92%);
+}
+
+html[data-family="special"]
+  body
+  #top.rxs-page.rxs-page.rxs-page.rxs-rexonance-page[data-command-special]:not(#rxl):not(#rxa):not(#rxv1):not(#rxv2)
+  :is(
+    .rxs-section-heading > span,
+    .rxs-p14-copy > p,
+    .rxs-processing-comparison li,
+    .rxs-processing-comparison > p,
+    .rxs-stage-panel > div > p,
+    .rxs-system-grid p,
+    .rxs-assembly-footer > p,
+    .rxe-comparison-card li,
+    .rxe-comparison-title
+  ) {
+  color: rgb(240 246 253 / 95%);
+}
+
+html[data-family="special"]
+  body
+  #top.rxs-page.rxs-page.rxs-page.rxs-rexonance-page[data-command-special]:not(#rxl):not(#rxa):not(#rxv1):not(#rxv2)
+  :is(
+    .rzn-suitup[data-rzn-state] .rzn-chip:not([data-on]),
+    .rzn-suitup[data-rzn-state] .rzn-part:not([data-on]),
+    #stages .rxs-stage-panel > div > .rzn-form-code,
+    .rzn-suitup[data-rzn-state] .rzn-line[data-done],
+    .rzn-suitup[data-rzn-form-complete] :is(.rzn-readout, .rzn-nanites, .rzn-parts)
+  ) {
+  opacity: 0.88;
+}
+
+/* Localized non-face scrim for telemetry slates overlapping hero/stage artwork */
+html[data-family="special"]
+  body
+  #top.rxs-page.rxs-page.rxs-page.rxs-rexonance-page[data-command-special]:not(#rxl):not(#rxa):not(#rxv1):not(#rxv2)
+  .rxs-hero-visual
+  > .rxl-stage-slate {
+  padding: 10px 14px;
+  border: 1px solid rgb(226 236 248 / 26%);
+  border-radius: 12px;
+  background: linear-gradient(155deg, rgb(4 9 18 / 86%), rgb(2 5 11 / 92%));
+  box-shadow: 0 14px 32px -12px rgb(0 0 0 / 88%);
+  text-shadow: 0 1px 4px rgb(0 2 8 / 95%);
+}
+
+@media (forced-colors: active) {
+  html[data-family="special"]
+    body
+    #top.rxs-page.rxs-page.rxs-page.rxs-rexonance-page[data-command-special]:not(#rxl):not(#rxa):not(#rxv1):not(#rxv2)
+    :is(
+      .rxs-hero-copy > p:first-child,
+      .rxs-section-heading > p,
+      .rxs-assembly-eyebrow,
+      .rxs-p14-copy > small,
+      .rxs-p14-comparator > header small,
+      .rxs-processing-comparison > header > small,
+      .rxs-headline-metrics small,
+      .rxs-stage-panel > div > small,
+      .rxs-system-grid article > header > small,
+      .rxs-specs small,
+      .rxe-form-status-heading span,
+      .rxe-form-comparison > summary > span:not(.rxe-comparison-codes),
+      .rxe-chapter-map a > small,
+      .rzn-kicker span,
+      .rzn-stamp span,
+      .rzn-callout em,
+      .rxs-p14-copy dt,
+      .rxs-p14-values i,
+      .rxs-p14-metrics article > p > span,
+      .rxs-p14-native-select,
+      .rxs-p14-range-control > p,
+      .rxs-p14-method-note,
+      .rxs-p14-range-labels button:not(.is-active),
+      .rxs-comparison-result > i,
+      .rxs-comparison-note,
+      .rxs-comparison-formula,
+      .rxs-comparison-key,
+      .rxs-comparison article > p,
+      .rxs-specs p,
+      .rxs-specs p > span,
+      .rxs-stage-hint,
+      .rxs-stage-tabs.liquid-swipe-tabs > button[role="tab"]:not([aria-selected="true"]),
+      .rxe-form-status p > span,
+      .rxe-chapter-map a > em,
+      .rxs-assembly-status,
+      .rxs-scroll-cue,
+      .rxs-scroll-cue span,
+      .rzn-tri-lock,
+      .rzn-phase,
+      .rzn-hint,
+      .rxs-section-heading > span,
+      .rxs-p14-copy > p,
+      .rxs-processing-comparison li,
+      .rxs-processing-comparison > p,
+      .rxs-stage-panel > div > p,
+      .rxs-system-grid p,
+      .rxs-assembly-footer > p,
+      .rxe-comparison-card li,
+      .rxe-comparison-title
+    ) {
+    color: CanvasText;
+    text-shadow: none;
+  }
+
+  html[data-family="special"]
+    body
+    #top.rxs-page.rxs-page.rxs-page.rxs-rexonance-page[data-command-special]:not(#rxl):not(#rxa):not(#rxv1):not(#rxv2)
+    .rxs-hero-visual
+    > .rxl-stage-slate {
+    background: Canvas;
+    color: CanvasText;
+    border-color: CanvasText;
+    box-shadow: none;
     text-shadow: none;
   }
 }

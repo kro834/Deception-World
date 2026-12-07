@@ -701,7 +701,7 @@
   align-items: center;
   gap: 8px 14px;
   margin: 0 0 18px;
-  color: #674125;
+  color: #54321a;
   font:
     600 13px/1.5 "Cinzel",
     Georgia,
@@ -716,7 +716,7 @@
     Georgia,
     serif;
   letter-spacing: 0.1em;
-  color: #52331d;
+  color: #3f2412;
   text-shadow: none;
 }
 
@@ -729,7 +729,7 @@
 
 .dream-page .dream-chapter-stage-copy h3 {
   margin: 0;
-  color: #332238;
+  color: #211426;
   font-family: "Shippori Mincho B1", "Yu Mincho", "Hiragino Mincho ProN", serif;
   font-size: clamp(36px, 4.4vw, 64px);
   font-weight: 600;
@@ -744,7 +744,7 @@
   max-width: 26em;
   font-size: 16px;
   line-height: 1.9;
-  color: #493747;
+  color: #302131;
 }
 
 .dream-page .dream-chapter-stage-enter {
@@ -791,14 +791,14 @@
   min-width: 0;
   min-height: 76px;
   padding: 13px 4px 12px;
-  border: 1px solid rgb(218 182 116 / 48%);
+  border: 1px solid rgb(236 200 132 / 62%);
   border-radius: 3px;
-  color: #f2e4ca;
+  color: #fbf2e1;
   background:
-    linear-gradient(#f0d292 0 0) 100% 100% / 10px 1.5px no-repeat,
-    linear-gradient(180deg, #2b1a34 0%, #191023 100%);
+    linear-gradient(#f4d898 0 0) 100% 100% / 12px 1.5px no-repeat,
+    linear-gradient(180deg, #311e3c 0%, #1c1228 100%);
   box-shadow:
-    inset 0 1px 0 rgb(255 242 206 / 14%),
+    inset 0 1px 0 rgb(255 244 212 / 22%),
     0 5px 0 #0a0710;
   cursor: pointer;
 }
@@ -1318,7 +1318,7 @@ html:is([data-world-effects="economy"], [data-world-effects="saver"], [data-worl
 html[data-family="dream"] .dream-dossier-dialog .dream-dossier-world-links {
   margin-top: 20px;
   padding-top: 18px;
-  border-top: 1px solid rgb(228 192 122 / 32%);
+  border-top: 1px solid rgb(236 200 132 / 46%);
 }
 
 html[data-family="dream"] .dream-dossier-dialog .dream-dossier-world-link {
@@ -1328,14 +1328,14 @@ html[data-family="dream"] .dream-dossier-dialog .dream-dossier-world-link {
   gap: 18px;
   min-height: 48px;
   padding: 10px 20px;
-  border: 1px solid rgb(238 202 132 / 68%);
+  border: 1px solid rgb(244 212 146 / 78%);
   border-left: 3px solid var(--dream-accent, #cc493b);
   border-radius: 3px;
-  background: linear-gradient(135deg, #2d1834 0%, #170d20 100%);
-  box-shadow: inset 0 1px 0 rgb(255 244 212 / 24%);
-  color: #fff8eb;
+  background: linear-gradient(135deg, #341c3c 0%, #1a0f24 100%);
+  box-shadow: inset 0 1px 0 rgb(255 246 218 / 30%);
+  color: #ffffff;
   font-size: 14px;
-  font-weight: 600;
+  font-weight: 650;
   line-height: 1.5;
   letter-spacing: 0.04em;
   text-decoration: none;
@@ -1364,14 +1364,14 @@ html[data-family="dream"] .dream-dossier-dialog .dream-dossier-world-link:focus-
    ========================================================================== */
 
 html[data-family="dream"] main.dream-page.dream-page .dream-chrono-bridge {
-  --cb-accent: var(--bridge-accent, #a982e8);
-  --cb-sub: var(--bridge-secondary, #4b7bec);
+  --cb-accent: color-mix(in srgb, var(--bridge-accent, #c7a6ff) 82%, #f4ecff);
+  --cb-sub: color-mix(in srgb, var(--bridge-secondary, #82b4ff) 78%, #eaf4ff);
   position: relative;
   margin: 24px 0 28px;
   padding: clamp(18px, 2.6vw, 30px);
-  border: 1px solid rgb(236 200 132 / 64%);
+  border: 1px solid rgb(242 208 140 / 74%);
   border-radius: 3px;
-  outline: 1px solid rgb(236 200 132 / 22%);
+  outline: 1px solid rgb(242 208 140 / 28%);
   outline-offset: -5px;
   background:
     linear-gradient(135deg, #f8e2a6, #ad8340) 0 0 / 32px 2.5px no-repeat,
@@ -1446,10 +1446,10 @@ html[data-family="dream"] main.dream-page.dream-page .dream-chrono-bridge-axes b
   justify-content: center;
   min-height: 44px;
   padding: 8px 14px;
-  border: 1px solid rgb(232 198 130 / 52%);
+  border: 1px solid rgb(238 204 138 / 64%);
   border-radius: 999px;
-  background: linear-gradient(180deg, #1d122b 0%, #110a1a 100%);
-  color: #f4ecdc;
+  background: linear-gradient(180deg, #241736 0%, #140c20 100%);
+  color: #faf3e6;
   font-family: inherit;
   font-size: 13px;
   font-weight: 600;
@@ -1477,10 +1477,10 @@ html[data-family="dream"] main.dream-page.dream-page .dream-chrono-bridge-rail-w
 
 html[data-family="dream"] main.dream-page.dream-page .dream-chrono-bridge-track {
   display: block;
-  height: 3px;
+  height: 4px;
   margin: 0 4px 12px;
   border-radius: 999px;
-  background: rgb(232 196 126 / 24%);
+  background: rgb(236 200 132 / 34%);
   overflow: hidden;
 }
 
@@ -1509,15 +1509,15 @@ html[data-family="dream"] main.dream-page.dream-page .dream-chrono-bridge-nodes 
   min-width: 0;
   min-height: 68px;
   padding: 10px 12px;
-  border: 1px solid rgb(224 188 120 / 50%);
+  border: 1px solid rgb(236 200 132 / 64%);
   border-radius: 3px;
   background:
-    linear-gradient(#f0d292 0 0) 100% 100% / 10px 1.5px no-repeat,
-    linear-gradient(180deg, #211430 0%, #130b1d 100%);
+    linear-gradient(#f4d898 0 0) 100% 100% / 12px 1.5px no-repeat,
+    linear-gradient(180deg, #271838 0%, #150d22 100%);
   box-shadow:
-    inset 0 1px 0 rgb(255 242 206 / 16%),
+    inset 0 1px 0 rgb(255 244 212 / 22%),
     0 4px 0 #09060f;
-  color: #f6efe0;
+  color: #fcf5e8;
   text-align: left;
   cursor: pointer;
 }
@@ -1587,9 +1587,9 @@ html[data-family="dream"] main.dream-page.dream-page .dream-chrono-bridge-banner
   gap: 8px 16px;
   padding: 10px 14px;
   margin-bottom: 14px;
-  border: 1px solid rgb(228 192 122 / 32%);
+  border: 1px solid rgb(236 200 132 / 48%);
   border-left: 3px solid var(--cb-accent);
-  background: linear-gradient(90deg, #1d122c 0%, #120b1c 100%);
+  background: linear-gradient(90deg, #231636 0%, #150d22 100%);
 }
 
 html[data-family="dream"] main.dream-page.dream-page .dream-chrono-bridge-code {
@@ -1647,15 +1647,17 @@ html[data-family="dream"] main.dream-page.dream-page .dream-chrono-lane {
   gap: 8px;
   min-width: 0;
   padding: 16px 18px;
-  border: 1px solid rgb(228 192 122 / 36%);
-  border-top: 2.5px solid var(--lane-accent, var(--cb-accent));
+  border: 1px solid rgb(236 200 132 / 52%);
+  border-top: 3px solid var(--lane-accent, var(--cb-accent));
   border-radius: 2px;
-  background: linear-gradient(180deg, #1a1026 0%, #110a1a 100%);
-  box-shadow: inset 0 1px 0 rgb(255 244 210 / 14%);
+  background: linear-gradient(180deg, #1f142e 0%, #130b1e 100%);
+  box-shadow:
+    inset 0 1px 0 rgb(255 246 218 / 20%),
+    0 12px 26px -14px rgb(0 0 0 / 72%);
 }
 
 html[data-family="dream"] main.dream-page.dream-page .dream-chrono-lane.is-reality {
-  --lane-accent: #f5da9b;
+  --lane-accent: #fae0a2;
 }
 
 html[data-family="dream"] main.dream-page.dream-page .dream-chrono-lane.is-threshold {
@@ -1673,11 +1675,11 @@ html[data-family="dream"] main.dream-page.dream-page .dream-chrono-lane header {
   justify-content: space-between;
   gap: 4px 10px;
   padding-bottom: 6px;
-  border-bottom: 1px solid rgb(228 192 122 / 22%);
+  border-bottom: 1px solid rgb(236 200 132 / 34%);
 }
 
 html[data-family="dream"] main.dream-page.dream-page .dream-chrono-lane header small {
-  color: #f5da9b;
+  color: #fbe3a8;
   font:
     600 12px/1.4 "Cinzel",
     Georgia,
@@ -1686,7 +1688,7 @@ html[data-family="dream"] main.dream-page.dream-page .dream-chrono-lane header s
 }
 
 html[data-family="dream"] main.dream-page.dream-page .dream-chrono-lane header span {
-  color: #f2e6cf;
+  color: #faf1e0;
   font-size: 12px;
   font-weight: 600;
   line-height: 1.4;
@@ -1695,7 +1697,7 @@ html[data-family="dream"] main.dream-page.dream-page .dream-chrono-lane header s
 
 html[data-family="dream"] main.dream-page.dream-page .dream-chrono-lane h4 {
   margin: 2px 0 0;
-  color: #fff8eb;
+  color: #ffffff;
   font-family: "Shippori Mincho B1", "Shippori Mincho", "Yu Mincho", serif;
   font-size: 17px;
   font-weight: 600;
@@ -1705,7 +1707,7 @@ html[data-family="dream"] main.dream-page.dream-page .dream-chrono-lane h4 {
 
 html[data-family="dream"] main.dream-page.dream-page .dream-chrono-lane p {
   margin: 0;
-  color: #f4ecdc;
+  color: #faf3e6;
   font-size: 14px;
   line-height: 1.9;
   letter-spacing: 0.03em;
@@ -1720,11 +1722,14 @@ html[data-family="dream"] main.dream-page.dream-page .dream-chrono-lane a {
   width: fit-content;
   min-width: 44px;
   min-height: 44px;
-  padding: 6px 2px;
-  border-bottom: 1px solid rgb(247 222 158 / 62%);
-  color: #f7de9e;
+  padding: 6px 12px;
+  border: 1px solid rgb(247 222 158 / 48%);
+  border-left: 2.5px solid var(--lane-accent, var(--cb-accent));
+  border-radius: 3px;
+  background: rgb(38 23 54 / 78%);
+  color: #ffedb8;
   font-size: 13px;
-  font-weight: 600;
+  font-weight: 650;
   line-height: 1.5;
   text-decoration: none;
 }
@@ -1737,7 +1742,7 @@ html[data-family="dream"] main.dream-page.dream-page .dream-chrono-bridge-foot {
   gap: 12px 20px;
   margin-top: 16px;
   padding-top: 14px;
-  border-top: 1px solid rgb(228 192 122 / 26%);
+  border-top: 1px solid rgb(236 200 132 / 36%);
 }
 
 html[data-family="dream"] main.dream-page.dream-page .dream-chrono-bridge-primary {
@@ -1747,19 +1752,19 @@ html[data-family="dream"] main.dream-page.dream-page .dream-chrono-bridge-primar
   gap: 18px;
   min-height: 48px;
   padding: 10px 20px;
-  border: 1px solid rgb(240 206 138 / 72%);
+  border: 1px solid rgb(246 214 148 / 82%);
   border-left: 3px solid var(--cb-accent);
   border-radius: 2px;
   background:
     linear-gradient(#f8e0a4 0 0) 100% 0 / 12px 1.5px no-repeat,
     linear-gradient(#f8e0a4 0 0) 100% 0 / 1.5px 12px no-repeat,
-    linear-gradient(135deg, #2b1633 0%, #160c1f 100%);
+    linear-gradient(135deg, #341b3d 0%, #1a0e25 100%);
   box-shadow:
-    inset 0 1px 0 rgb(255 244 210 / 24%),
+    inset 0 1px 0 rgb(255 246 218 / 30%),
     0 10px 22px rgb(0 0 0 / 48%);
-  color: #fff8eb;
+  color: #ffffff;
   font-size: 15px;
-  font-weight: 600;
+  font-weight: 650;
   line-height: 1.5;
   text-decoration: none;
 }
@@ -1775,10 +1780,10 @@ html[data-family="dream"] main.dream-page.dream-page .dream-chrono-bridge-links 
   align-items: center;
   min-height: 44px;
   padding: 6px 14px;
-  border: 1px solid rgb(228 192 122 / 44%);
+  border: 1px solid rgb(238 204 138 / 60%);
   border-radius: 999px;
-  background: #170e22;
-  color: #f6ecda;
+  background: linear-gradient(180deg, #231534 0%, #140c1f 100%);
+  color: #fcf5e6;
   font-size: 13px;
   font-weight: 600;
   text-decoration: none;
@@ -1787,7 +1792,7 @@ html[data-family="dream"] main.dream-page.dream-page .dream-chrono-bridge-links 
 html[data-family="dream"] main.dream-page.dream-page .dream-chrono-bridge-status {
   flex-basis: 100%;
   margin: 0;
-  color: #ebe0f2;
+  color: #f4ecf9;
   font-size: 12px;
   line-height: 1.7;
   letter-spacing: 0.04em;

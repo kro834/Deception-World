@@ -2,11 +2,11 @@
 .teloboros-archive {
   --teloboros-paper: #e6eced;
   --teloboros-ink: #0b2030;
-  --teloboros-muted-ink: #284252;
+  --teloboros-muted-ink: #173040;
   --teloboros-ice: #c9e7ee;
   color: var(--teloboros-ink);
   background: var(--teloboros-paper);
-  border: 1px solid rgb(11 32 48 / 16%);
+  border: 1px solid rgb(11 32 48 / 30%);
   border-radius: 1.25rem;
   box-shadow: 0 20px 52px rgb(11 32 48 / 10%);
   margin-inline: auto;
@@ -20,7 +20,7 @@
 
 .teloboros-specs__header,
 .teloboros-archive__header {
-  border-bottom: 1px solid rgb(11 32 48 / 24%);
+  border-bottom: 1px solid rgb(11 32 48 / 38%);
   margin-bottom: 1.5rem;
   padding-bottom: 1rem;
 }
@@ -41,7 +41,7 @@
 }
 
 .teloboros-specs__table-scroll {
-  border: 1px solid rgb(11 32 48 / 18%);
+  border: 1px solid rgb(11 32 48 / 32%);
   border-radius: 0.85rem;
   overflow-x: auto;
   overscroll-behavior-inline: contain;
@@ -62,7 +62,7 @@
 
 .teloboros-specs th,
 .teloboros-specs td {
-  border-bottom: 1px solid rgb(11 32 48 / 13%);
+  border-bottom: 1px solid rgb(11 32 48 / 26%);
   padding: 0.82rem 1rem;
   text-align: left;
   vertical-align: top;
@@ -70,7 +70,7 @@
 
 .teloboros-specs thead th {
   background: #c9e7ee;
-  border-bottom-color: rgb(11 32 48 / 28%);
+  border-bottom-color: rgb(11 32 48 / 44%);
   color: #0b2030;
   font-size: 0.92rem;
   font-weight: 700;
@@ -134,8 +134,8 @@
 }
 
 .teloboros-archive__chapter {
-  background: rgb(255 255 255 / 38%);
-  border: 1px solid rgb(11 32 48 / 16%);
+  background: rgb(255 255 255 / 52%);
+  border: 1px solid rgb(11 32 48 / 30%);
   border-radius: 0.9rem;
   min-width: 0;
   /* The chapter index scrolls a chapter to the top: clear the sticky bar
@@ -144,7 +144,7 @@
 }
 
 .teloboros-archive__chapter[open] {
-  background: rgb(255 255 255 / 56%);
+  background: rgb(255 255 255 / 70%);
 }
 
 .teloboros-archive__chapter summary {
@@ -191,12 +191,12 @@
 }
 
 .teloboros-archive__body {
-  border-top: 1px solid rgb(11 32 48 / 14%);
+  border-top: 1px solid rgb(11 32 48 / 28%);
   padding: 0.15rem clamp(1rem, 3vw, 2rem) 1.25rem;
 }
 
 .teloboros-archive__entry {
-  border-bottom: 1px solid rgb(11 32 48 / 12%);
+  border-bottom: 1px solid rgb(11 32 48 / 24%);
   padding-block: 1rem;
 }
 
@@ -382,7 +382,7 @@
    ========================================================================== */
 .teloboros-specs,
 .teloboros-archive {
-  border: 1px solid rgb(24 88 122 / 28%);
+  border: 1px solid rgb(24 88 122 / 42%);
   background-image:
     linear-gradient(90deg, transparent 4%, rgb(56 168 208 / 62%) 30%, rgb(11 32 48 / 36%) 50%, rgb(196 148 56 / 54%) 74%, transparent 96%),
     radial-gradient(110% 60% at 50% 0%, rgb(182 228 240 / 58%) 0%, transparent 72%);
@@ -397,7 +397,7 @@
 }
 
 .teloboros-specs__table-scroll {
-  border-color: rgb(24 88 122 / 28%);
+  border-color: rgb(24 88 122 / 42%);
   background: rgb(255 255 255 / 46%);
   box-shadow:
     inset 0 1px 0 rgb(255 255 255 / 82%),
@@ -410,14 +410,14 @@
 }
 
 .teloboros-archive__chapter {
-  border-color: rgb(24 88 122 / 24%);
+  border-color: rgb(24 88 122 / 38%);
   box-shadow:
     inset 0 1px 0 rgb(255 255 255 / 72%),
     0 8px 20px -14px rgb(11 32 48 / 16%);
 }
 
 .teloboros-archive__chapter:hover {
-  border-color: rgb(32 118 158 / 48%);
+  border-color: rgb(32 118 158 / 64%);
   box-shadow:
     inset 3px 0 0 rgb(42 142 184 / 82%),
     inset 0 1px 0 rgb(255 255 255 / 86%),
@@ -425,7 +425,7 @@
 }
 
 .teloboros-archive__chapter[open] {
-  border-color: rgb(32 118 158 / 54%);
+  border-color: rgb(32 118 158 / 70%);
   box-shadow:
     inset 3px 0 0 rgb(188 138 44 / 86%),
     inset 0 1px 0 rgb(255 255 255 / 88%),
@@ -577,9 +577,9 @@
   appearance: none;
   min-height: 2.5rem;
   padding: 0.45rem 0.95rem;
-  border: 1px solid rgb(11 32 48 / 28%);
+  border: 1px solid rgb(11 32 48 / 42%);
   border-radius: 999px;
-  background: rgb(255 255 255 / 62%);
+  background: rgb(255 255 255 / 78%);
   color: var(--teloboros-ink);
   font-size: 0.85rem;
   font-weight: 650;
@@ -588,7 +588,7 @@
 
 .teloboros-archive__toggle-all:hover {
   background: #c9e7ee;
-  border-color: rgb(24 88 122 / 52%);
+  border-color: rgb(24 88 122 / 66%);
 }
 
 .teloboros-archive__toggle-all:focus-visible,
@@ -611,9 +611,9 @@
   gap: 0.4rem;
   min-height: 2.25rem;
   padding: 0.35rem 0.75rem;
-  border: 1px solid rgb(11 32 48 / 22%);
+  border: 1px solid rgb(11 32 48 / 36%);
   border-radius: 999px;
-  background: rgb(255 255 255 / 54%);
+  background: rgb(255 255 255 / 72%);
   color: var(--teloboros-ink);
   font-size: 0.82rem;
   font-weight: 600;
@@ -622,7 +622,7 @@
 
 .teloboros-archive__chip:hover {
   background: #c9e7ee;
-  border-color: rgb(24 88 122 / 48%);
+  border-color: rgb(24 88 122 / 62%);
 }
 
 .teloboros-archive__chip > span:first-child {
@@ -644,7 +644,7 @@
   margin-inline-start: auto;
   padding: 0.15rem 0.55rem;
   border-radius: 999px;
-  background: rgb(11 32 48 / 8%);
+  background: rgb(11 32 48 / 12%);
   color: var(--teloboros-muted-ink);
   font-size: 0.78rem;
   font-weight: 600;

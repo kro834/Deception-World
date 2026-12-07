@@ -23,12 +23,12 @@ html[data-family="dream"] main.dream-page.dream-page {
   --zn-kin-light: #e6c28e;
   --zn-kin-hi: #f3e0b0;
   --zn-kinari: #f4ecdc;
-  --zn-ginnezu: #b3adb8;
+  --zn-ginnezu: #cdc7d2;
   --zn-shu: #cc493b;
   --zn-night: #120d18;
   --zn-lacquer: #1b1423;
   --zn-hair: rgb(200 164 92 / 46%);
-  --zn-hair-soft: rgb(200 164 92 / 24%);
+  --zn-hair-soft: rgb(200 164 92 / 34%);
 }
 
 /* ----------------------------------------------------------------
@@ -159,7 +159,7 @@ html[data-family="dream"] main.dream-page.dream-page .dream-reader-support {
   margin: 0;
   padding: clamp(16px, 2.4vw, 24px) clamp(18px, 3.4vw, 40px);
   border: 1px solid rgb(238 202 132 / 64%);
-  border-top: 1px solid rgb(232 196 126 / 38%);
+  border-top: 1px solid rgb(232 196 126 / 48%);
   border-bottom: 0;
   background:
     radial-gradient(60% 80% at 85% 50%, rgb(212 68 54 / 10%), transparent 72%),
@@ -220,7 +220,7 @@ html[data-family="dream"] main.dream-page.dream-page .dream-reader-index {
   margin: 0 0 32px;
   padding: clamp(16px, 2.4vw, 24px) clamp(18px, 3.4vw, 40px) clamp(20px, 3vw, 32px);
   border: 1px solid rgb(242 206 136 / 68%);
-  border-top: 1px solid rgb(236 200 130 / 40%);
+  border-top: 1px solid rgb(236 200 130 / 50%);
   background:
     linear-gradient(45deg, #fff4ce, var(--zn-kin)) 0 100% / 52px 2.5px no-repeat,
     linear-gradient(45deg, #fff4ce, var(--zn-kin)) 0 100% / 2.5px 52px no-repeat,
@@ -935,11 +935,11 @@ html[data-family="dream"] main.dream-page.dream-page > #glossary {
   --ts-kin-light: #e6c28e;
   --ts-kin-deep: #8a6a2f;
   --ts-kinari: #f4ecdc;
-  --ts-zoge: #e3d6bd;
-  --ts-ginnezu: #b3adb8;
+  --ts-zoge: #ece2cd;
+  --ts-ginnezu: #cdc7d2;
   --ts-shu: #cc493b;
   --ts-shu-text: #e0664f;
-  --ts-hair-soft: rgb(200 164 92 / 26%);
+  --ts-hair-soft: rgb(200 164 92 / 36%);
   box-shadow: none;
 }
 
@@ -1329,14 +1329,14 @@ html[data-family="dream"] :is(
 
 @media (forced-colors: none) {
   html[data-family="dream"] .dream-chronicle-list {
-    border-color: rgba(220, 179, 96, 0.36);
+    border-color: rgba(220, 179, 96, 0.46);
     box-shadow:
       0 16px 36px rgba(6, 4, 10, 0.52),
       inset 0 1px 0 rgba(247, 230, 183, 0.18);
   }
 
   html[data-family="dream"] .dream-programme-dossier-chip {
-    border-color: rgba(220, 179, 96, 0.36);
+    border-color: rgba(220, 179, 96, 0.46);
     box-shadow:
       0 6px 18px rgba(7, 4, 12, 0.44),
       inset 0 1px 0 rgba(247, 230, 183, 0.22),
@@ -1355,7 +1355,7 @@ html[data-family="dream"] :is(
   }
 
   html[data-family="dream"] .dream-glossary {
-    border-color: rgba(220, 179, 96, 0.36);
+    border-color: rgba(220, 179, 96, 0.46);
     box-shadow:
       0 18px 38px rgba(5, 3, 9, 0.56),
       inset 0 1px 0 rgba(247, 230, 183, 0.16);

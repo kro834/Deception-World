@@ -3,12 +3,12 @@
    architectural downlight cones, metallic display typography, and gilded
    obsidian-glass consoles. All material treatments stop at the image edge. */
 main.exhibition-room-curated {
-  --room-ink: #fcf8ef;
-  --room-muted: #cfd7e3;
-  --room-key: #f4dba6;
-  --room-gold-bright: #fff6de;
-  --room-cyan: #9ee8fa;
-  --room-rule: rgb(244 218 166 / 38%);
+  --room-ink: #fdfaf3;
+  --room-muted: #e4ebf5;
+  --room-key: #f7e1b0;
+  --room-gold-bright: #fff8e6;
+  --room-cyan: #aceeff;
+  --room-rule: rgb(244 218 166 / 44%);
   --room-surface: #131d2e;
   --room-serif: "Yu Mincho", "Hiragino Mincho ProN", serif;
   color-scheme: dark;
@@ -110,9 +110,9 @@ main.exhibition-room-curated {
   font-size: 13px;
   letter-spacing: 0.055em;
   line-height: 1.8;
-  color: #e6dfd2;
+  color: #f0eadf;
   margin: 10px 0 0;
-  text-shadow: 0 1px 12px rgb(0 0 0 / 65%);
+  text-shadow: 0 1px 12px rgb(0 0 0 / 72%);
 }
 
 .exhibition-room-entrances {
@@ -317,9 +317,12 @@ main.exhibition-room-curated {
 
 .exhibition-room-curated .exhibition-room-caption {
   margin: 16px 0;
-  padding: 14px 0 0;
-  border-top: 1px solid rgb(244 218 166 / 30%);
-  color: #dfe6f0;
+  padding: 14px 16px;
+  border: 1px solid rgb(244 218 166 / 34%);
+  border-top-color: rgb(255 246 220 / 56%);
+  border-radius: 14px;
+  background: linear-gradient(180deg, rgb(13 20 34 / 92%) 0%, rgb(7 12 22 / 97%) 100%);
+  color: #f1f5fb;
 }
 
 .exhibition-room-curated .exhibition-room-caption p {
@@ -606,7 +609,7 @@ main.exhibition-room-curated {
 
 .exhibition-shelf-count {
   font-size: 13px;
-  color: #e0e7f0;
+  color: #eef3fa;
   margin: 18px 0;
 }
 
@@ -1409,5 +1412,167 @@ html[data-world-effects="economy"] main.exhibition-room-curated :is(.exhibition-
     background-image: none;
     box-shadow: none;
     border-color: CanvasText;
+  }
+}
+
+/* ==========================================================================
+   Visibility & Curatorial Caption Scrim Pass (V4):
+   Elevates --room-muted / --command-muted, work numbers, studio tools, shelf
+   metadata, placeholders, and localized caption scrims to 86%–96% contrast
+   over late command-archive & ring-gallery overrides. Artwork untouched.
+   ========================================================================== */
+@media (forced-colors: none) {
+  html[data-family="gallery"] body main.exhibition-room-curated:not(#v4ex#v4ex#v4ex) {
+    --room-ink: #fdfaf3;
+    --room-muted: #e5ecf5;
+    --command-muted: #e5ecf5;
+    --room-key: #f7e2b2;
+    --room-rule: rgb(244 218 166 / 0.44);
+  }
+
+  html[data-family="gallery"]
+    body
+    main.exhibition-room-curated:not(#v4ex#v4ex#v4ex)
+    :is(.exhibition-room-heading p, .exhibition-room-lead) {
+    color: #f1ece2;
+  }
+
+  html[data-family="gallery"]
+    body
+    main.exhibition-room-curated:not(#v4ex#v4ex#v4ex)
+    :is(.exhibition-room-work-number, .exhibition-ring-number) {
+    color: #f4efe4;
+  }
+
+  html[data-family="gallery"]
+    body
+    main.exhibition-room-curated:not(#v4ex#v4ex#v4ex)
+    :is(.exhibition-room-work-number > span, .exhibition-ring-number > span) {
+    color: #fff8e6;
+  }
+
+  html[data-family="gallery"]
+    body
+    main.exhibition-room-curated:not(#v4ex#v4ex#v4ex)
+    .exhibition-room-caption {
+    padding: 14px 16px;
+    border: 1px solid rgb(244 218 166 / 0.36);
+    border-top-color: rgb(255 247 224 / 0.62);
+    border-radius: 14px;
+    background: linear-gradient(180deg, rgb(13 21 35 / 0.93) 0%, rgb(7 12 22 / 0.98) 100%);
+    box-shadow:
+      inset 0 1px 0 rgb(255 250 236 / 0.24),
+      0 10px 24px -12px rgb(0 0 0 / 0.84);
+    color: #f3f6fb;
+  }
+
+  html[data-family="gallery"]
+    body
+    main.exhibition-room-curated:not(#v4ex#v4ex#v4ex)
+    :is(.exhibition-room-caption a, .exhibition-room-choose a) {
+    color: #fae3b0;
+  }
+
+  html[data-family="gallery"]
+    body
+    main.exhibition-room-curated:not(#v4ex#v4ex#v4ex)
+    :is(
+      .exhibition-studio-tools,
+      .exhibition-studio-notice,
+      .exhibition-studio-hint,
+      .exhibition-shelf-count,
+      .exhibition-shelf-return span:last-child,
+      .exhibition-shelf-empty
+    ) {
+    color: #e8eef7;
+  }
+
+  html[data-family="gallery"]
+    body
+    main.exhibition-room-curated:not(#v4ex#v4ex#v4ex)
+    .exhibition-shelf-filters
+    input::placeholder {
+    color: #ced8e6;
+    opacity: 1;
+  }
+
+  html[data-family="gallery"]
+    body
+    main.exhibition-room-curated:not(#v4ex#v4ex#v4ex)
+    .exhibition-shelf-work-caption {
+    margin-top: 8px;
+    padding: 9px 10px 8px;
+    border: 1px solid rgb(244 218 166 / 0.28);
+    border-top-color: rgb(252 234 192 / 0.48);
+    border-radius: 10px;
+    background: linear-gradient(180deg, rgb(12 20 34 / 0.92) 0%, rgb(7 12 21 / 0.97) 100%);
+    color: #fcf9f2;
+  }
+
+  html[data-family="gallery"]
+    body
+    main.exhibition-room-curated:not(#v4ex#v4ex#v4ex)
+    .exhibition-shelf-caption-num {
+    border-color: rgb(244 218 166 / 0.58);
+    background: linear-gradient(180deg, rgb(26 38 56 / 0.95), rgb(9 15 24 / 0.98));
+    color: #fff3ce;
+  }
+
+  html[data-family="gallery"]
+    body
+    main.exhibition-room-curated:not(#v4ex#v4ex#v4ex)
+    .exhibition-shelf-work-caption
+    > span:last-child {
+    color: #e6ecf6;
+  }
+
+  html[data-family="gallery"]
+    body
+    main.exhibition-room-curated:not(#v4ex#v4ex#v4ex)
+    .exhibition-room-adjacent
+    button
+    span:first-child {
+    color: #fae3b0;
+  }
+
+  html[data-family="gallery"]
+    body
+    main.exhibition-room-curated:not(#v4ex#v4ex#v4ex)
+    .exhibition-room-adjacent
+    button
+    span:last-child {
+    color: #fcf9f2;
+  }
+}
+
+html[data-world-effects="economy"]
+  body
+  main.exhibition-room-curated:not(#v4ex#v4ex#v4ex)
+  :is(.exhibition-room-caption, .exhibition-shelf-work-caption) {
+  background-color: #080d17;
+  background-image: none;
+}
+
+@media (prefers-reduced-transparency: reduce), (prefers-contrast: more) {
+  html[data-family="gallery"]
+    body
+    main.exhibition-room-curated:not(#v4ex#v4ex#v4ex)
+    :is(.exhibition-room-caption, .exhibition-shelf-work-caption) {
+    background-color: #060a12;
+    background-image: none;
+    border-color: #f4dba6;
+  }
+}
+
+@media (forced-colors: active) {
+  html[data-family="gallery"]
+    body
+    main.exhibition-room-curated:not(#v4ex#v4ex#v4ex)
+    :is(.exhibition-room-caption, .exhibition-shelf-work-caption, .exhibition-shelf-caption-num) {
+    background: Canvas;
+    background-image: none;
+    border-color: CanvasText;
+    box-shadow: none;
+    color: CanvasText;
   }
 }

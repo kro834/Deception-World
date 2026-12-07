@@ -51,12 +51,12 @@
   --mr-gold-deep: #c9a24e;
   --mr-signal: #ff5a7e;
   --mr-signal-hi: #ff8aa5;
-  --mr-text: #f1f7fb;
-  --mr-text-2: #b9cad8;
-  --mr-text-3: #8fa6ba;
+  --mr-text: #f6faff;
+  --mr-text-2: #dce9f5;
+  --mr-text-3: #c2d6e8;
   --mr-focus: #fff0b5;
-  --mr-line: rgb(122 232 255 / 20%);
-  --mr-line-strong: rgb(122 232 255 / 52%);
+  --mr-line: rgb(122 232 255 / 28%);
+  --mr-line-strong: rgb(122 232 255 / 62%);
   --mr-prism: linear-gradient(90deg, #7ae8ff 0%, #ff5fc8 34%, #ff5cc8 66%, #f0cf86 100%);
   --mr-chrome: linear-gradient(180deg, #ffffff 0%, #eafbff 30%, #9eeeff 60%, #5aa8ff 100%);
   --mr-hud: "Michroma", "Oxanium", "Noto Sans JP", sans-serif;
@@ -730,7 +730,7 @@ html[data-mode="world"]:not([data-world-effects="economy"])
 }
 
 .site-shell.film-edition.mirage-edition .story-copy > p {
-  color: var(--mr-text-2);
+  color: #e6f0fa;
   font-weight: 400;
   line-height: 2;
 }
@@ -779,7 +779,7 @@ html[data-mode="world"]:not([data-world-effects="economy"])
 }
 
 .site-shell.film-edition.mirage-edition .threat-copy > p {
-  color: var(--mr-text-2);
+  color: #e2eef9;
 }
 
 /* Manager holo-cards: numeral at the top, name and OPEN DOSSIER together at
@@ -1025,7 +1025,7 @@ html[data-mode="world"]:not([data-world-effects="economy"])
 }
 
 .site-shell.film-edition.mirage-edition .world-column-summary-pane p {
-  color: var(--mr-text-2);
+  color: #e4effa;
 }
 
 /* ================================================================
@@ -1047,7 +1047,7 @@ html[data-mode="world"]:not([data-world-effects="economy"])
 }
 
 .site-shell.film-edition.mirage-edition .section-title > p {
-  color: var(--mr-text-2);
+  color: #e2eef9;
 }
 
 .site-shell.film-edition.mirage-edition .rider-console {
@@ -1120,7 +1120,7 @@ html[data-mode="world"]:not([data-world-effects="economy"])
 }
 
 .site-shell.film-edition.mirage-edition .rider-description {
-  color: var(--mr-text-2);
+  color: #e6f1fb;
 }
 
 .site-shell.film-edition.mirage-edition .rider-line {
@@ -1133,7 +1133,7 @@ html[data-mode="world"]:not([data-world-effects="economy"])
 }
 
 .site-shell.film-edition.mirage-edition .rider-line b {
-  color: var(--mr-text-2);
+  color: #eaf4fc;
   font-family: var(--mr-mono);
   font-size: 12px;
   letter-spacing: 0.18em;
@@ -1176,7 +1176,7 @@ html[data-mode="world"]:not([data-world-effects="economy"])
 }
 
 .site-shell.film-edition.mirage-edition .episode-archive-meta p span {
-  color: var(--mr-text-3);
+  color: #cfe2f2;
   font-family: var(--mr-mono);
   font-size: 12px;
   letter-spacing: 0.16em;
@@ -2801,10 +2801,10 @@ html[data-mode="world"]:not([data-world-effects="economy"])
 
 @media (prefers-contrast: more) {
   .site-shell.film-edition.mirage-edition {
-    --mr-line: rgb(122 232 255 / 48%);
-    --mr-line-strong: rgb(122 232 255 / 80%);
-    --mr-text-2: #d5e2ec;
-    --mr-text-3: #b9cad8;
+    --mr-line: rgb(122 232 255 / 56%);
+    --mr-line-strong: rgb(122 232 255 / 86%);
+    --mr-text-2: #edf5fc;
+    --mr-text-3: #d8e6f3;
   }
 
   .site-shell.film-edition.mirage-edition .mr-hero-hud > *,
@@ -2941,6 +2941,43 @@ html[data-mode="world"]:not([data-world-effects="economy"])
     letter-spacing: 0.08em;
   }
 
+}
+
+/* ---- Secondary labels, tabs & metadata contrast on dark glass ----- */
+.site-shell.film-edition.mirage-edition
+  .manager-archive-tabs
+  button[role="tab"]:not([aria-selected="true"])
+  small,
+.site-shell.film-edition.mirage-edition
+  .world-column-tabs:not(.world-column-dialog-tabs)
+  > button[role="tab"]:not([aria-selected="true"])
+  small {
+  color: #cbe0f0;
+}
+
+.site-shell.film-edition.mirage-edition
+  .manager-archive-tabs
+  button[role="tab"]:not([aria-selected="true"])
+  b,
+.site-shell.film-edition.mirage-edition
+  .world-column-tabs:not(.world-column-dialog-tabs)
+  > button[role="tab"]:not([aria-selected="true"])
+  b {
+  color: #e6f1fb;
+}
+
+.site-shell.film-edition.mirage-edition .rider-console .rider-person {
+  color: #f6e3b4;
+  font-weight: 600;
+}
+
+.site-shell.film-edition.mirage-edition .episode-controls output {
+  color: #eef6fc;
+  font-weight: 700;
+}
+
+.site-shell.film-edition.mirage-edition .episode-page-link {
+  color: #f4f9ff;
 }
 
 /* ================================================================

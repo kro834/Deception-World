@@ -330,7 +330,7 @@ html[data-family="world"]:root
 
 #top.world-artwork-hero .world-stage-lead {
   margin: 0;
-  color: #ccdaea;
+  color: #e6f0fa;
   font-size: clamp(13px, 1.2vw, 17px);
   line-height: 1.85;
   text-wrap: pretty;
@@ -427,7 +427,7 @@ html[data-family="world"]:root
 
 #top.world-artwork-hero .world-stage-controls output {
   padding-inline: 5px;
-  color: #bcd1e1;
+  color: #daeaf6;
   font-size: 12px;
   white-space: nowrap;
   font-variant-numeric: tabular-nums;
@@ -767,7 +767,7 @@ html[data-world-effects="economy"]
 .world-exploration-card small {
   font-size: 12px;
   line-height: 1.5;
-  color: #dae5f0;
+  color: #eaf2fa;
 }
 
 .world-exploration-card b {
@@ -1516,7 +1516,7 @@ html[data-family="world"] #top.world-artwork-hero .world-stage-context::before {
 
 html[data-family="world"] #top.world-artwork-hero .world-stage-lead {
   max-width: 40em;
-  color: #d3deeb;
+  color: #e8f1fa;
   font-size: clamp(14px, 1.15vw, 17px);
   line-height: 1.9;
   text-wrap: pretty;
@@ -1718,8 +1718,8 @@ html[data-family="world"]:root
   align-items: center;
   margin-inline-start: auto;
   padding: 0 12px 0 10px;
-  border-inline-start: 1px solid rgb(164 226 243 / 18%);
-  color: #f0d8a8;
+  border-inline-start: 1px solid rgb(164 226 243 / 28%);
+  color: #f7e3b6;
   font-family: var(--world-latin-display);
   font-size: 12px;
   font-weight: 600;
@@ -2113,7 +2113,7 @@ html[data-family="world"]:root
   > .world-annex#quotes:not(#dz-p1)
   .wa-transcript-toolbar
   p {
-  color: #d5e2ea;
+  color: #e8f1f9;
   font-size: clamp(15px, 0.4vw + 13.6px, 16px);
   line-height: var(--dw-lh-body, 1.9);
   text-wrap: pretty;
@@ -2238,7 +2238,7 @@ html[data-family="world"]:root
   main.site-shell.film-edition.mirage-edition.mirage-edition
   > .world-annex#quotes:not(#dz-p1)
   .wa-transcript-state {
-  color: #a9c9d6;
+  color: #d2e6f2;
   font-family: var(--world-latin-etch);
   font-size: 12px;
   letter-spacing: 0.1em;
@@ -2680,11 +2680,11 @@ html[data-family="world"]:root
     main.site-shell.film-edition.mirage-edition.mirage-edition
     > #records:not(#dz-p1)
     .episode-card-surface {
-    border: 1px solid color-mix(in srgb, var(--episode-tone, #a4e2f3) 34%, rgb(240 207 134 / 24%));
+    border: 1px solid color-mix(in srgb, var(--episode-tone, #a4e2f3) 44%, rgb(240 207 134 / 30%));
     border-radius: 20px;
     background: linear-gradient(172deg, #101b2c 0%, #09111d 64%, #060b14 100%);
     box-shadow:
-      inset 0 1px 0 rgb(255 255 255 / 14%),
+      inset 0 1px 0 rgb(255 255 255 / 16%),
       0 20px 38px -18px rgb(0 0 0 / 88%);
   }
 
@@ -2717,13 +2717,14 @@ html[data-family="world"]:root
     .episode-thumbnail
     > span {
     padding: 5px 11px;
-    border: 1px solid color-mix(in srgb, var(--episode-tone, #f0cf86) 64%, rgb(255 255 255 / 26%));
+    border: 1px solid color-mix(in srgb, var(--episode-tone, #f0cf86) 72%, rgb(255 255 255 / 32%));
     border-radius: 999px;
-    background: rgb(6 10 18 / 84%);
+    background: rgb(5 9 17 / 92%);
     box-shadow:
-      inset 0 1px 0 rgb(255 255 255 / 22%),
+      inset 0 1px 0 rgb(255 255 255 / 26%),
       0 8px 18px -8px rgb(0 0 0 / 86%);
-    color: #f8f9fc;
+    color: #ffffff;
+    font-weight: 700;
   }
 
   html[data-family="world"]:root
@@ -2836,7 +2837,7 @@ html[data-family="world"]:root
     > #records:not(#dz-p1)
     .episode-card.is-sealed
     .episode-sealed-note {
-    color: rgb(235 224 214 / 78%);
+    color: rgb(245 237 229 / 92%);
   }
 
   /* 8b. 06.1 EPISODE INDEX: chromatic per-episode ring tiles in a clean 3x2 obsidian grid */
@@ -2846,7 +2847,7 @@ html[data-family="world"]:root
     > .world-annex#episode-notes:not(#dz-p1)
     .wr-record-index
     a {
-    border: 1px solid color-mix(in srgb, var(--wa-ep-tone, #a4e2f3) 34%, rgb(240 207 134 / 22%));
+    border: 1px solid color-mix(in srgb, var(--wa-ep-tone, #a4e2f3) 44%, rgb(240 207 134 / 28%));
     border-radius: 18px;
     background:
       linear-gradient(
@@ -3264,15 +3265,15 @@ html[data-world-effects="economy"][data-family="world"]:root
     .wa-profile
     > summary {
     padding: 0 9px 0 13px;
-    border: 1px solid rgb(240 207 134 / 28%);
+    border: 1px solid rgb(240 207 134 / 38%);
     border-radius: 14px;
     background:
-      linear-gradient(180deg, rgb(255 255 255 / 7%) 0%, rgb(164 226 243 / 4%) 100%),
+      linear-gradient(180deg, rgb(255 255 255 / 9%) 0%, rgb(164 226 243 / 5%) 100%),
       linear-gradient(180deg, #101c2d 0%, #091220 100%);
     box-shadow:
-      inset 0 1px 0 rgb(255 248 232 / 14%),
+      inset 0 1px 0 rgb(255 248 232 / 18%),
       0 6px 16px -10px rgb(0 4 12 / 78%);
-    color: #e6f2fa;
+    color: #eef6fd;
     font-weight: 600;
     letter-spacing: 0.13em;
   }
@@ -3392,7 +3393,7 @@ html[data-world-effects="economy"][data-family="world"]:root
     ol
     > li
     > p {
-    color: #d8e4f0;
+    color: #e8f1fa;
   }
 
   html[data-family="world"]:root
@@ -3448,7 +3449,7 @@ html[data-world-effects="economy"][data-family="world"]:root
     .wa-glossary
     dd
     > .wa-prose {
-    color: #d8e4f0;
+    color: #e8f1fa;
   }
 
   html[data-family="world"]:root
@@ -3485,7 +3486,101 @@ html[data-world-effects="economy"][data-family="world"]:root
     .wa-quote
     blockquote
     p {
-    color: #eef4fa;
+    color: #f6faff;
+  }
+
+  /* 9f. High-legibility pass for annex prose, quotes, directory tabs, rider console & episode cards */
+  html[data-family="world"]:root
+    body
+    main.site-shell.film-edition.mirage-edition.mirage-edition
+    > .world-annex:is(#cast-roster, #world-brief, #episode-notes, #glossary, #quotes):not(#dz-p1)
+    .wa-prose {
+    color: #eaf2fb;
+  }
+
+  html[data-family="world"]:root
+    body
+    main.site-shell.film-edition.mirage-edition.mirage-edition
+    > .world-annex:is(#cast-roster, #world-brief, #episode-notes, #glossary, #quotes):not(#dz-p1)
+    :is(.wa-count, .wa-code, .wa-directory-label, .wa-directory-count) {
+    color: #d6e7f5;
+  }
+
+  html[data-family="world"]:root
+    body
+    main.site-shell.film-edition.mirage-edition.mirage-edition
+    > .world-annex:is(#cast-roster, #world-brief, #episode-notes, #glossary, #quotes):not(#dz-p1)
+    .wa-quote
+    figcaption {
+    color: #deecf7;
+    font-weight: 500;
+  }
+
+  html[data-family="world"]:root
+    body
+    main.site-shell.film-edition.mirage-edition.mirage-edition
+    > .world-annex#cast-roster:not(#dz-p1)
+    .wa-directory-controls
+    button:not([aria-pressed="true"]) {
+    border-color: rgb(164 226 243 / 34%);
+    color: #e4f0fa;
+  }
+
+  html[data-family="world"]:root
+    body
+    main.site-shell.film-edition.mirage-edition.mirage-edition
+    > .world-annex#cast-roster:not(#dz-p1)
+    .wa-person-record {
+    color: #dce9f5;
+  }
+
+  html[data-family="world"]:root
+    body
+    main.site-shell.film-edition.mirage-edition.mirage-edition
+    > .world-annex#world-brief:not(#dz-p1)
+    :is(.wa-readout, .wa-doc, .wa-doc-office, .wa-doc-subject) {
+    color: #e4f0fa;
+  }
+
+  html[data-family="world"]:root
+    body
+    main.site-shell.film-edition.mirage-edition.mirage-edition
+    > #riders:not(#dz-p1)
+    .rider-console
+    .rider-tabs
+    button[role="tab"]:not([aria-selected="true"]) {
+    color: #e0eef9;
+  }
+
+  html[data-family="world"]:root
+    body
+    main.site-shell.film-edition.mirage-edition.mirage-edition
+    > #riders:not(#dz-p1)
+    .rider-console
+    .rider-tabs
+    button[role="tab"]:not([aria-selected="true"])
+    small {
+    color: #c8def0;
+  }
+
+  html[data-family="world"]:root
+    body
+    main.site-shell.film-edition.mirage-edition.mirage-edition
+    > #riders:not(#dz-p1)
+    .rider-console
+    .rider-selection-guide {
+    color: #d6e7f5;
+  }
+
+  html[data-family="world"]:root
+    body
+    main.site-shell.film-edition.mirage-edition.mirage-edition
+    > #records:not(#dz-p1)
+    .episode-card
+    .episode-page-link {
+    border-color: color-mix(in srgb, var(--episode-tone, #a4e2f3) 56%, rgb(240 207 134 / 36%));
+    color: #f6faff;
+    font-weight: 600;
   }
 }
 
