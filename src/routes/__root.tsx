@@ -111,6 +111,7 @@ import { watchPresses } from "@/lib/press-feedback.js";
 import { watchDynamicGui } from "@/lib/dynamic-gui.js";
 import { watchFxMotion } from "@/lib/fx-motion.js";
 import { watchRingMotion } from "@/lib/ring-motion.js";
+import { watchGlassChrome } from "@/lib/glass-chrome.js";
 import { watchPhraseFit } from "@/lib/phrase-fit.js";
 import { releasePendingImages } from "@/lib/release-pending-images.js";
 import { startPerfHud } from "@/lib/perf-hud-gate.js";
@@ -159,6 +160,7 @@ import futureSpectrumCss from "../styles-future-spectrum.css?url";
 import ringCss from "../styles-ring.css?url";
 import ringChromeCss from "../styles-ring-chrome.css?url";
 import chromeUnifyCss from "../styles-chrome-unify.css?url";
+import glassChromeCss from "../styles-glass-chrome.css?url";
 import { DEVICE_PROFILE_SCRIPT } from "@/lib/device-profile-gate";
 import { IPAD_STANDALONE_VIEWPORT_SCRIPT } from "@/lib/ipad-standalone-viewport";
 import { getViewportChrome, getViewportChromeColor } from "@/lib/viewport-chrome";
@@ -242,6 +244,13 @@ const FxMotion = droppable(function FxMotion() {
 /* html[data-ring-ready] + .ring-enter[data-ring-in] / --ring-p / --ring-kick:
    the ring system's arrivals, scroll progress and scroll-linked bounce
    (src/lib/ring-motion.js, src/styles-ring.css). */
+/* html[data-glass-ready] + data-glass-lens / .glass-spec: the chrome's glass
+   (src/lib/glass-chrome.js, src/styles-glass-chrome.css). */
+const GlassChrome = droppable(function GlassChrome() {
+  useEffect(() => watchGlassChrome(), []);
+  return null;
+});
+
 const RingMotion = droppable(function RingMotion() {
   useEffect(() => watchRingMotion(), []);
   return null;
@@ -535,6 +544,9 @@ export const Route = createRootRoute({
             // 2026-11-26: one header grammar over every page's bar (the DW
             // ring mark, one trigger, one height), after the spectrum's paint.
             { rel: "stylesheet", href: chromeUnifyCss },
+            // 2026-12-07: the chrome's glass (header track, travelling lens,
+            // specular, press swell, glass panels), after the header grammar.
+            { rel: "stylesheet", href: glassChromeCss },
           ]),
       // Owner (2026-10-30, 10-31): the optional liquid glass (buttons, then
       // the sliders, tabs, rails, switches and selects, then the surfaces and
@@ -604,6 +616,7 @@ export const Route = createRootRoute({
             { href: siteChromeCss, members: [
               sagaStreamlineCss, interactionChoreographyCss, siteAstraCss, commandChromeCss,
               dynamicGuiCss, fxMotionCss, ringCss, ringChromeCss, futureSpectrumCss, chromeUnifyCss,
+              glassChromeCss,
             ] },
           ]),
     ]),
@@ -801,6 +814,7 @@ function RootDocument() {
               <DynamicGui />
               <FxMotion />
               <RingMotion />
+              <GlassChrome />
               <PhraseFit />
               <ReleaseRemovedPages />
               <PerfHudGate />

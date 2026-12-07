@@ -75,6 +75,8 @@ const original = [
   "../styles-future-spectrum.css?url",
   // 2026-11-26: one header grammar over every bar, after the spectrum (not on the title).
   "../styles-chrome-unify.css?url",
+  // 2026-12-07: the chrome's glass (lens, specular, press swell, glass panels), after the header grammar.
+  "../styles-glass-chrome.css?url",
   // Owner (2026-11-20): the optional liquid glass's three sheets (about 160 KB,
   // every rule scoped to html[data-button-style="liquid"]) are no longer linked
   // on every page. Their place in the cascade is still here, after the spectrum
@@ -116,7 +118,8 @@ test("non-opening pages share fewer requests with the same CSS cascade and local
   ]) {
     const actual = styles(route);
     assert.deepEqual(expand(actual), original, route);
-    assert.equal(actual.length, original.length - 24, route);
+    // 2026-12-07: 24 before; the chrome's glass rides inside the site-chrome bundle.
+    assert.equal(actual.length, original.length - 25, route);
     assert.ok(actual.every((href) => !href.includes("fonts.googleapis.com")), route);
   }
 });
@@ -142,6 +145,8 @@ test("opening removes only unused record UI CSS and preserves the same shell tok
     .filter((href) => href !== "../styles-future-spectrum.css?url")
     // The title's dashboard header is styled in its own sheet.
     .filter((href) => href !== "../styles-chrome-unify.css?url")
+    // Nor the chrome's glass that follows it.
+    .filter((href) => href !== "../styles-glass-chrome.css?url")
     .map((href) =>
       href === "../styles-stage-shell.css?url" ? "../styles-opening-shell.css?url" : href,
     );
@@ -287,11 +292,13 @@ test("with the option on the glass sheets take their old place in the cascade, i
     const first = order.indexOf(GLASS_SHEETS[0]);
     assert.deepEqual(order.slice(first, first + 3), GLASS_SHEETS);
     // After the spectrum and the header grammar (the interface bundle on the
-    // title), before the faces.
+    // title), before the faces. 2026-12-07: the chrome's glass sits between;
+    // every rule of it steps aside while the option is on.
     const beforeGlass = expand(order.slice(0, first));
     if (route === "/") assert.equal(beforeGlass.at(-1), "../styles-ring-chrome.css?url");
-    else assert.deepEqual(beforeGlass.slice(-2), [
+    else assert.deepEqual(beforeGlass.slice(-3), [
       "../styles-future-spectrum.css?url", "../styles-chrome-unify.css?url",
+      "../styles-glass-chrome.css?url",
     ]);
     assert.equal(order[first + 3], "../styles-opening-fonts.css?url");
     assert.deepEqual(order.filter((href) => !href.includes("liquid-glass")), hrefs);
