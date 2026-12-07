@@ -1,4 +1,5 @@
 import * as menuPageContext from "../src/lib/menu-page-context.ts";
+import { LATEST_PUBLISHED_EPISODE } from "../src/lib/episode-route-meta.ts";
 import { watchSideMenuEdgeSwipe } from "../src/lib/side-menu-edge-swipe.ts";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
@@ -62,6 +63,7 @@ function mount({ open = true, announcementOpen = false } = {}) {
         return { RIDER_NAV: [], RIKUEI_NAV: [], RELATED_NAV: [] };
       // Owner (2026-10-27): exercise the real extracted menu helper in this fixture.
       if (name === "@/lib/menu-page-context") return menuPageContext;
+      if (name === "@/lib/episode-route-meta") return { LATEST_PUBLISHED_EPISODE };
       if (name === "@/lib/side-menu-edge-swipe")
         return { watchSideMenuEdgeSwipe: (open) => watchSideMenuEdgeSwipe(open, win, {}) };
       if (name === "@/lib/thumbnail-images") return { launcherTile: () => ({}) };

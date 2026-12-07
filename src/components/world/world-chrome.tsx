@@ -13,6 +13,7 @@ import { flushSync } from "react-dom";
 import { GALLERY_CURTAIN_STICKERS } from "@/components/gallery/gallery-curtain-stickers";
 import { Link, useRouter, useRouterState } from "@tanstack/react-router";
 import { DisplayName } from "@/components/name-text";
+import { LATEST_PUBLISHED_EPISODE } from "@/lib/episode-route-meta";
 import { CAST_ROSTER_SEARCH, isCastRosterOrigin } from "@/lib/dossier-origin";
 import {
   DREAM_CHAPTER_ENTER_ASSETS,
@@ -2090,15 +2091,15 @@ export function SideMenuLayer({
               <strong>アザト事変 記録照合</strong>
             </GuardedLink>
             <GuardedLink
-              to="/world/ep/05"
-              assets={["/episode-05-arrival.webp"]}
+              to={LATEST_PUBLISHED_EPISODE.href}
+              assets={[LATEST_PUBLISHED_EPISODE.src]}
               beforeNavigate={close}
-              aria-current={pathname === "/world/ep/05" ? "page" : undefined}
+              aria-current={pathname === LATEST_PUBLISHED_EPISODE.href ? "page" : undefined}
               className="command-atlas-chrono-step"
               data-chrono-tone="arrival"
             >
               <small>本編現在軸・最新話特設</small>
-              <strong>EP.05「来訪」を開く</strong>
+              <strong>{LATEST_PUBLISHED_EPISODE.label}を開く</strong>
             </GuardedLink>
           </nav>
         </div>

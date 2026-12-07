@@ -3,6 +3,7 @@ import { readFileSync, existsSync } from "node:fs";
 import test from "node:test";
 import { LIBRARY_ENTRIES, findLibraryLocation, searchLibrary } from "../src/lib/library-data.ts";
 import { DREAM_CASES } from "../src/components/dream-chapter/dream-chapter-data.ts";
+import { EPISODE_ROUTE_META } from "../src/lib/episode-route-meta.ts";
 import {
   addLibraryVisit,
   emptyLibrarySaved,
@@ -56,6 +57,19 @@ test("library metadata links to published routes and existing dream chapters", (
   assert.equal(final.title, "ファイナルステージ");
   assert.ok(searchLibrary("ファーフロムサーガ").includes(final));
 });
+test("the episode shelf lists published metadata and points 最新話 to its newest episode", () => {
+  const entries = LIBRARY_ENTRIES.filter((entry) => entry.path.startsWith("/world/ep/"));
+  assert.deepEqual(
+    entries.map(({ path, title }) => ({ path, title })),
+    EPISODE_ROUTE_META.map(({ no, title }) => ({
+      path: `/world/ep/${no}`,
+      title: `EP.${no} ／ ${title}`,
+    })),
+  );
+  assert.deepEqual(searchLibrary("最新話", "page").map((entry) => entry.path), [entries.at(-1).path]);
+  assert.ok(searchLibrary("来訪 ヴァルグ", "page").some((entry) => entry.path === "/world/ep/05"));
+});
+
 test("the people shelf finds the published rider dossiers by their civilian identities", () => {
   const names = [
     ["シエル", "saga"], ["月城 悠真", "saga"], ["ベル・アレイン", "realm"],

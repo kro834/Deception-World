@@ -32,6 +32,7 @@ import { ArtworkStage } from "@/components/artwork-stage/artwork-stage";
 import { PosterDiscussionSlot } from "@/components/artwork-stage/poster-discussion-slot";
 import { useDecodedArtworkFrames } from "@/components/artwork-stage/use-decoded-artwork-frames";
 import { OPENING_LOGO_FIRST } from "@/lib/opening-logo";
+import { LATEST_PUBLISHED_EPISODE } from "@/lib/episode-route-meta";
 import { launcherTile, posterImage } from "@/lib/thumbnail-images";
 import { rexonanceImage } from "@/lib/rexonance-images";
 import { GuardedLink, useLoadGate } from "@/components/load-gate";
@@ -56,12 +57,12 @@ const SCENES = [
     href: "/world",
     entryLabel: "世界に入る",
     chronology: "MAIN TIMELINE ／ アザト事変後〜現在",
-    updateBadge: "EP.05「来訪」公開中",
-    stageLead: "夢境戦役から一年後、アザト事変で砕けた碧栄の果て――物語はEP.05『来訪』へ。",
+    updateBadge: `EP.${LATEST_PUBLISHED_EPISODE.no} 公開中`,
+    stageLead: `夢境戦役から一年後、アザト事変で砕けた碧栄の果て――物語は${LATEST_PUBLISHED_EPISODE.label}へ。`,
     featuredJump: {
-      badge: "LATEST · EP.05",
-      label: "最新話特設：EP.05「来訪」を開く",
-      href: "/world/ep/05",
+      badge: "最新話",
+      label: `${LATEST_PUBLISHED_EPISODE.label}を開く`,
+      href: LATEST_PUBLISHED_EPISODE.href,
     } as FeaturedJump | undefined,
     accent: "#74d9ec",
     ink: "#c8faff",
@@ -184,7 +185,7 @@ const CHRONO_NODES = [
     tone: "#edcf99",
   },
   {
-    phase: "PHASE 03 · 本編現在軸",
+    phase: "PHASE 03 · 本編開幕〜第五話",
     title: "EP.01〜EP.05「来訪」",
     sub: "英国支部防衛戦・死者の研究室へ",
     href: "/world/ep/05",

@@ -4,6 +4,7 @@ import assert from "node:assert/strict";
 import { mkdir, writeFile } from "node:fs/promises";
 import { chromium, webkit } from "playwright";
 import { openCommandDeck } from "./verify-menu-region.mjs";
+import { LATEST_PUBLISHED_EPISODE } from "../src/lib/episode-route-meta.ts";
 
 const base = process.env.BASE_URL || "http://127.0.0.1:8301";
 const output = process.env.DECK_SHOTS_DIR || "output/playwright/command-deck";
@@ -45,6 +46,14 @@ async function checkWorkLinks(page, name) {
       .evaluateAll((links) => links.map((link) => link.getAttribute("href"))),
     chapters.map((hash) => path + "#" + hash),
   );
+  if (name === "world") {
+    const feature = panel.locator(".command-deck-featured-jump a");
+    assert.equal(await feature.getAttribute("href"), LATEST_PUBLISHED_EPISODE.href);
+    assert.equal(await feature.locator(".command-deck-featured-badge").textContent(), "最新話");
+    assert.equal(await feature.locator("strong").textContent(), `${LATEST_PUBLISHED_EPISODE.label}を開く`);
+    const chapterFive = page.locator('.command-deck-chrono-steps a[href="/world/ep/05"]');
+    assert.equal(await chapterFive.locator("strong").textContent(), "EP.01〜EP.05「来訪」");
+  }
   return panel;
 }
 

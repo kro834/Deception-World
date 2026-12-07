@@ -55,6 +55,14 @@ test("routes identify stops by pathname independent of fragment or query", () =>
   assert.throws(() => inquiryHref("keepers", INQUIRY_GUIDES[1].stops[0]));
 });
 
+test("the chronology inquiry ends at the specifically named fifth episode", () => {
+  const guide = getInquiryGuide("chronology");
+  const stop = guide.stops.at(-1);
+  assert.equal(inquiryHref("chronology", stop), "/world/ep/05?guide=chronology");
+  assert.match(stop.title, /第五話「来訪」/);
+  for (const text of [guide.intro, stop.title, stop.lookFor]) assert.doesNotMatch(text, /最新/);
+});
+
 test("every excerpt is present in its destination source and anchors exist", () => {
   for (const guide of INQUIRY_GUIDES) {
     for (const stop of guide.stops) {

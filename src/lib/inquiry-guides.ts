@@ -93,7 +93,7 @@ export const INQUIRY_GUIDES: readonly InquiryGuide[] = [
   {
     id: "chronology",
     question: "夢の章から『来訪』へ、時系列はどう繋がる？",
-    intro: "本編一年前の夢境戦役から、碧栄の惨劇を経た本編の開幕、そして最新第五話「来訪」へと順番に辿ります。",
+    intro: "本編一年前の夢境戦役から、碧栄の惨劇を経た本編の開幕、そして第五話「来訪」へと順番に辿ります。",
     color: "gold",
     stops: [
       {
@@ -116,9 +116,9 @@ export const INQUIRY_GUIDES: readonly InquiryGuide[] = [
       },
       {
         id: "episode-05",
-        title: "最新第五話「来訪」の特設ページを開く",
+        title: "第五話「来訪」の特設ページを開く",
         to: "/world/ep/05",
-        lookFor: "各話のあらすじ・場面カット・登場人物のガイドから、最新の戦局を確認してください。",
+        lookFor: "あらすじ・場面カット・登場人物のガイドから、第五話の戦局を確認してください。",
         excerpt: "来訪",
         sourceLabel: "World / EP.05 特設ページ",
       },

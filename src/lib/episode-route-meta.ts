@@ -36,6 +36,13 @@ export const EPISODE_ROUTE_META: readonly { no: string; title: string; src: stri
   },
 ];
 
+const latest = EPISODE_ROUTE_META[EPISODE_ROUTE_META.length - 1];
+export const LATEST_PUBLISHED_EPISODE = {
+  ...latest,
+  href: `/world/ep/${latest.no}`,
+  label: `EP.${latest.no}「${latest.title}」`,
+};
+
 export function episodeRouteMeta(no: string) {
   return EPISODE_ROUTE_META.find((page) => page.no === no);
 }

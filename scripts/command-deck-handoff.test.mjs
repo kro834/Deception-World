@@ -3,6 +3,7 @@ import { readFileSync } from "node:fs";
 import { runInNewContext } from "node:vm";
 import test from "node:test";
 import ts from "typescript";
+import { LATEST_PUBLISHED_EPISODE } from "../src/lib/episode-route-meta.ts";
 
 const source = readFileSync(new URL("../src/components/command-deck/command-deck.tsx", import.meta.url), "utf8");
 const code = ts.transpileModule(source, {
@@ -68,6 +69,7 @@ function runtime({ reduced = false, economy = false, scene = 0, viewport, measur
     window: { innerWidth: 1000, innerHeight: 800, visualViewport: viewport, matchMedia: () => ({ matches: reduced }) },
     document: { documentElement: { dataset: economy ? { worldEffects: "economy" } : {} }, dispatchEvent: (event) => { cancellations.push(event.type); } },
     require(name) {
+      if (name === "@/lib/episode-route-meta") return { LATEST_PUBLISHED_EPISODE };
       if (name === "react") return {
         useRef: (current) => (refs[refIndex++] ??= { current }),
         useState(initial) {
@@ -374,6 +376,7 @@ function deckPauseRuntime() {
     exports, document, Image: class {},
     window: { matchMedia: () => motion, setTimeout: (callback) => callbacks.push(callback), clearTimeout() {} },
     require(name) {
+      if (name === "@/lib/episode-route-meta") return { LATEST_PUBLISHED_EPISODE };
       if (name === "react") return { useRef: (current) => ({ current }), useState: (value) => [value, () => {}], useEffect: (effect) => effects.push(effect), useCallback: (fn) => fn };
       if (name === "@/components/artwork-stage/use-decoded-artwork-frames") {
         const posterFrames = testPosterFrames();

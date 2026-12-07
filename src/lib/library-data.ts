@@ -1,5 +1,6 @@
 import { SITE_PAGE_ENTRIES } from "./site-page-registry.ts";
 import { DREAM_CHAPTERS } from "./dream-chapter-index.ts";
+import { EPISODE_ROUTE_META, LATEST_PUBLISHED_EPISODE } from "./episode-route-meta.ts";
 
 export type LibraryKind = "page" | "person" | "chapter";
 export type LibraryEntry = {
@@ -24,48 +25,46 @@ const person = (id: string, title: string, path: string, aliases: string[] = [])
   description: "公開されている人物資料を開く。",
   aliases,
 });
-const WORLD_EPISODE_ENTRIES: readonly LibraryEntry[] = [
-  {
-    id: "world-ep-01",
-    title: "EP.01 ／ HIDE-AND-SEEK",
-    path: "/world/ep/01",
-    kind: "page",
+const WORLD_EPISODE_LIBRARY_COPY: Partial<Record<string, Pick<LibraryEntry, "description" | "aliases">>> = {
+  "01": {
     description: "アザト事変後の荒廃した碧栄。追われる悠真と死んだはずのベルの再会。",
-    aliases: ["ep1", "ep01", "episode 1", "hide and seek", "アザト事変", "アザト", "碧栄"],
+    aliases: ["hide and seek", "アザト事変", "アザト", "碧栄"],
   },
-  {
-    id: "world-ep-02",
-    title: "EP.02 ／ LEGENDS",
-    path: "/world/ep/02",
-    kind: "page",
+  "02": {
     description: "ローアが語るアザト事件の真相と、REALMSフランス本部への潜入。",
-    aliases: ["ep2", "ep02", "episode 2", "legends", "アザト", "アザト事変"],
+    aliases: ["アザト", "アザト事変"],
   },
-  {
-    id: "world-ep-03",
-    title: "EP.03 ／ DECEPTION WORLD",
-    path: "/world/ep/03",
-    kind: "page",
+  "03": {
     description: "碧栄壊滅の元凶がアザトであるという報告と、異界の天守閣での攻防。",
-    aliases: ["ep3", "ep03", "episode 3", "アザト", "碧栄壊滅"],
+    aliases: ["アザト", "碧栄壊滅"],
   },
-  {
-    id: "world-ep-04",
-    title: "EP.04 ／ 癒えぬ傷を負った者共",
-    path: "/world/ep/04",
-    kind: "page",
+  "04": {
     description: "悠真の夢の深層での激突と、天守閣に現れる無管理の脅威。",
-    aliases: ["ep4", "ep04", "episode 4", "癒えぬ傷を負った者共"],
+    aliases: [],
   },
-  {
-    id: "world-ep-05",
-    title: "EP.05 ／ 来訪",
-    path: "/world/ep/05",
+  "05": {
+    description: "第二の犬ヴァルグ来訪、ストーンヘンジ零距離防衛戦、死者の研究室でのステラコア超共鳴とレクソナンスサーガ顕現。",
+    aliases: ["ヴァルグ", "ストーンヘンジ", "死者の研究室", "再定義", "ステラコア", "レクソナンスサーガ"],
+  },
+};
+
+const WORLD_EPISODE_ENTRIES = EPISODE_ROUTE_META.map(({ no, title }): LibraryEntry => {
+  const copy = WORLD_EPISODE_LIBRARY_COPY[no];
+  const latest = no === LATEST_PUBLISHED_EPISODE.no;
+  const description = copy?.description ?? "あらすじ、場面カット、登場人物を収録。";
+  return {
+    id: `world-ep-${no}`,
+    title: `EP.${no} ／ ${title}`,
+    path: `/world/ep/${no}`,
     kind: "page",
-    description: "最新話特設。第二の犬ヴァルグ来訪、ストーンヘンジ零距離防衛戦、死者の研究室でのステラコア超共鳴とレクソナンスサーガ顕現。",
-    aliases: ["ep5", "ep05", "episode 5", "来訪", "ヴァルグ", "ストーンヘンジ", "死者の研究室", "再定義", "ステラコア", "レクソナンスサーガ", "最新話"],
-  },
-];
+    description: latest ? `最新話特設。${description}` : description,
+    aliases: [
+      `ep${Number(no)}`, `ep${no}`, `episode ${Number(no)}`, title,
+      ...(copy?.aliases ?? []),
+      ...(latest ? ["最新話"] : []),
+    ],
+  };
+});
 // Navigation metadata only: no story prose or large page modules are bundled here.
 export const LIBRARY_ENTRIES: readonly LibraryEntry[] = [
   ...SITE_PAGE_ENTRIES.map((entry): LibraryEntry =>
