@@ -1,5 +1,4 @@
-// Opening the quick search from anywhere, and warming its chunk. The overlay
-// module (and the search index it imports) loads only through loadQuickSearch.
+// Opening and warming the quick-search interface. The archive loads on demand after input.
 import { importWithRetry } from "@/lib/chunk-retry.js";
 
 export const QUICK_SEARCH_OPEN_EVENT = "dw:quick-search";

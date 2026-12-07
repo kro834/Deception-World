@@ -11,21 +11,77 @@ import {
   quickSearchBlocked,
 } from "./quick-search-shortcut";
 
-// A failed chunk closes the overlay again: no boundary sits between this
-// host and the root route's, whose error page would replace the whole page.
-function QuickSearchUnavailable({ open, onClose }: { open: boolean; onClose: () => void }) {
-  useEffect(() => {
-    if (open) onClose();
-  }, [open, onClose]);
-  return <></>;
-}
-const loadQuickSearch = (): ReturnType<typeof importQuickSearch> =>
-  importQuickSearch().catch(() => {
-    QuickSearchDialog = lazy(loadQuickSearch); // the next open tries again
-    return { default: QuickSearchUnavailable as never };
-  });
+import quickSearchCssUrl from "../../styles-quick-search.css?url";
 
-// The overlay and its index load on first use, never with a route.
+type QuickSearchProps = Parameters<Awaited<ReturnType<typeof importQuickSearch>>["default"]>[0];
+
+// This form lives with the host so a failed overlay chunk cannot swallow the
+// request. A native GET also starts with a fresh module map after reconnection.
+function QuickSearchUnavailable({ open, pathname, takeSeed, onClose }: QuickSearchProps) {
+  const dialogRef = useRef<HTMLDialogElement>(null);
+  const fieldRef = useRef<HTMLInputElement>(null);
+  useEffect(() => {
+    const dialog = dialogRef.current;
+    const field = fieldRef.current;
+    if (!open || !dialog || !field) return;
+    if (quickSearchBlocked(dialog.ownerDocument, pathname)) {
+      onClose();
+      return;
+    }
+    dialog.showModal();
+    field.value = takeSeed().text;
+    field.focus({ preventScroll: true });
+    return () => {
+      if (dialog.open) dialog.close();
+    };
+  }, [onClose, open, pathname, takeSeed]);
+  return (
+    <dialog
+      ref={dialogRef}
+      className="quick-search"
+      aria-labelledby="quick-search-unavailable"
+      onClose={(event) => {
+        if (!event.currentTarget.open) onClose();
+      }}
+    >
+      <link rel="stylesheet" href={quickSearchCssUrl} />
+      <form method="get" action="/search" className="quick-search-panel">
+        <div className="quick-search-head">
+          <p id="quick-search-unavailable">クイック検索</p>
+          <button type="button" className="quick-search-close" onClick={onClose}>
+            閉じる
+          </button>
+        </div>
+        <div className="quick-search-field">
+          <input
+            ref={fieldRef}
+            type="search"
+            name="q"
+            aria-label="資料を検索"
+            maxLength={QUICK_SEARCH_QUERY_LIMIT}
+            enterKeyHint="search"
+          />
+        </div>
+        <div className="quick-search-empty">
+          <p role="status">クイック検索を読み込めませんでした。</p>
+          <button type="submit">全文検索を開く</button>
+        </div>
+      </form>
+    </dialog>
+  );
+}
+
+let retryOnOpen = false;
+const loadQuickSearch = (): ReturnType<typeof importQuickSearch> =>
+  importQuickSearch()
+    .then((module) => {
+      if (typeof module.default !== "function") throw new Error("Quick search unavailable");
+      return module;
+    })
+    .catch(() => {
+      retryOnOpen = true;
+      return { default: QuickSearchUnavailable };
+    });
 let QuickSearchDialog = lazy(loadQuickSearch);
 
 export function QuickSearchHost() {
@@ -64,6 +120,10 @@ export function QuickSearchHost() {
         field.focus();
         field.select();
         return true;
+      }
+      if (retryOnOpen) {
+        retryOnOpen = false;
+        QuickSearchDialog = lazy(loadQuickSearch);
       }
       pendingRef.current ??= "";
       setMounted(true);

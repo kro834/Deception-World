@@ -1,0 +1,140 @@
+import assert from "node:assert/strict";
+import { chromium, webkit } from "playwright";
+
+const base = process.env.BASE_URL || "http://127.0.0.1:9473";
+const engine = process.env.PW_ENGINE || "chromium";
+assert.ok(["chromium", "webkit"].includes(engine));
+const browser = await (engine === "webkit"
+  ? webkit.launch()
+  : chromium.launch({ channel: "chrome" }));
+const shellChunk = /\/assets\/quick-search-dialog-[^/]+\.js(?:\?.*)?$/;
+const archiveChunk = /\/assets\/search-data-[^/]+\.js(?:\?.*)?$/;
+
+async function run(name, check) {
+  const context = await browser.newContext({
+    viewport: { width: 390, height: 844 },
+    hasTouch: true,
+    reducedMotion: "reduce",
+    serviceWorkers: "block",
+  });
+  try {
+    const page = await context.newPage();
+    const errors = [];
+    page.on("pageerror", (error) => errors.push(error.message));
+    await page.goto(new URL("/library", base).href, { waitUntil: "domcontentloaded" });
+    await page.waitForFunction(
+      () =>
+        document.documentElement.dataset.worldPageVisible === "true" &&
+        !document.documentElement.hasAttribute("data-loading"),
+    );
+    await check(page);
+    assert.deepEqual(errors, [], "uncaught browser exceptions");
+    console.log(JSON.stringify({ engine, check: name, passed: true }));
+  } finally {
+    await context.close();
+  }
+}
+
+try {
+  for (const action of ["submit", "edit", "cancel"]) {
+    await run("slow catalogue / " + action, async (page) => {
+      let release;
+      const gate = new Promise((resolve) => {
+        release = resolve;
+      });
+      let requests = 0;
+      await page.route(archiveChunk, async (route) => {
+        requests++;
+        await gate;
+        await route.continue();
+      });
+      try {
+        await page.keyboard.press("Control+k");
+        const input = page.getByRole("combobox", { name: "資料を検索" });
+        await input.waitFor();
+        assert.equal(requests, 0, "empty palette must not request archive");
+        const requested = page.waitForRequest(archiveChunk);
+        await input.fill("zeus");
+        await requested;
+        await page.getByText("資料を読み込んでいます…", { exact: true }).waitFor();
+        assert.equal(await page.getByText("一致する資料が見つかりませんでした。").count(), 0);
+        await input.press("Enter");
+        if (action === "edit") await input.fill("サーガ");
+        if (action === "cancel") {
+          await input.press("Escape");
+          await input.press("Escape");
+          await input.waitFor({ state: "hidden" });
+        }
+      } finally {
+        release();
+      }
+      if (action === "submit") {
+        await page.waitForURL(
+          (url) => url.pathname === "/search" && url.searchParams.get("q") === "zeus",
+        );
+        assert.equal(await page.locator("#record-query").inputValue(), "zeus");
+      } else if (action === "edit") {
+        await page.locator("dialog.quick-search a.is-record").first().waitFor();
+        assert.equal(await page.getByRole("combobox").inputValue(), "サーガ");
+        assert.equal(new URL(page.url()).pathname, "/library");
+      } else {
+        // Reopening and using the newly arrived index also detects stale submissions.
+        await page.keyboard.press("Control+k");
+        await page.getByRole("combobox").fill("サーガ");
+        await page.locator("dialog.quick-search a.is-record").first().waitFor();
+        assert.equal(new URL(page.url()).pathname, "/library");
+      }
+    });
+  }
+
+  await run("archive retry retains the input", async (page) => {
+    let offline = true;
+    await page.route(archiveChunk, (route) => (offline ? route.abort() : route.continue()));
+    await page.keyboard.press("Control+k");
+    const input = page.getByRole("combobox", { name: "資料を検索" });
+    await input.fill("ゼウス");
+    const retry = page.getByRole("button", { name: "再試行", exact: true });
+    await retry.waitFor();
+    assert.equal(await input.inputValue(), "ゼウス");
+    assert.equal(await page.getByText("一致する資料が見つかりませんでした。").count(), 0);
+    offline = false;
+    await retry.click();
+    await page.locator("dialog.quick-search a.is-record").first().waitFor();
+    assert.equal(await input.evaluate((el) => el === document.activeElement), true);
+  });
+
+  await run("shell failure supports a native search and return", async (page) => {
+    let release;
+    const gate = new Promise((resolve) => {
+      release = resolve;
+    });
+    let blocked = true;
+    await page.route(shellChunk, async (route) => {
+      if (!blocked) return route.continue();
+      await gate;
+      await route.abort();
+    });
+    const requested = page.waitForRequest(shellChunk);
+    await page.keyboard.press("Control+k");
+    try {
+      await requested;
+      await page.keyboard.type("zeus");
+    } finally {
+      release();
+    }
+    const form = page.locator('dialog[open] form[action="/search"]');
+    await form.waitFor();
+    assert.equal(await form.getByRole("searchbox").inputValue(), "zeus");
+    blocked = false;
+    await form.getByRole("button", { name: "全文検索を開く" }).click();
+    await page.waitForURL(
+      (url) => url.pathname === "/search" && url.searchParams.get("q") === "zeus",
+    );
+    assert.equal(await page.locator("#record-query").inputValue(), "zeus");
+    await page.goBack({ waitUntil: "domcontentloaded" });
+    assert.equal(new URL(page.url()).pathname, "/library", "Back restores the source document");
+    await page.locator(".library-topbar .side-panel-trigger").waitFor();
+  });
+} finally {
+  await browser.close();
+}

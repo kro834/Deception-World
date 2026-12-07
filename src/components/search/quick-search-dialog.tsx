@@ -11,7 +11,8 @@ import {
 import { useLoadGate } from "@/components/load-gate";
 import { acquireViewportScrollLock } from "@/lib/viewport-scroll-lock.js";
 import { QUICK_SEARCH_QUERY_LIMIT, quickSearchBlocked } from "./quick-search-shortcut";
-import { SEARCH_CATEGORIES, SEARCH_DOCUMENTS } from "./search-data";
+import { SEARCH_CATEGORIES } from "@/lib/search-categories";
+import { useQuickSearchCatalogue } from "./use-quick-search-catalogue";
 import {
   groupSearchResults,
   searchDocuments,
@@ -69,12 +70,19 @@ export default function QuickSearchDialog({
   const typed = useDeferredValue(draft);
   const trimmed = typed.trim();
   const query = draft.trim();
+  const { documents, failed, retry } = useQuickSearchCatalogue(open && Boolean(query));
+  const pendingQuery = useRef<string | null>(null);
+  const updateDraft = (next: string) => {
+    pendingQuery.current = null;
+    setDraft(next);
+  };
   const recent = useRecentSearches();
   const [recentNotice, setRecentNotice] = useState("");
   const openResult = useOpenResult();
   const { go } = useLoadGate();
 
   const closeDialog = useCallback((dialog: HTMLDialogElement) => {
+    pendingQuery.current = null;
     if (dismissTimerRef.current !== null) window.clearTimeout(dismissTimerRef.current);
     dismissTimerRef.current = null;
     delete dialog.dataset.closing;
@@ -131,11 +139,9 @@ export default function QuickSearchDialog({
     if (seed) setDraft(seed);
     else inputRef.current?.select();
     if (listRef.current) listRef.current.scrollTop = 0;
-    const query = seed.trim();
-    if (submitted && query && searchDocuments(SEARCH_DOCUMENTS, query).length)
-      openAllResults(query, true);
+    pendingQuery.current = submitted && seed.trim() ? seed.trim() : null;
     return () => closeDialog(dialog);
-  }, [closeDialog, onClose, open, openAllResults, pathname, takeSeed]);
+  }, [closeDialog, onClose, open, pathname, takeSeed]);
 
   useEffect(() => {
     const dialog = dialogRef.current;
@@ -179,13 +185,25 @@ export default function QuickSearchDialog({
   }, [open]);
 
   const results = useMemo(
-    () => (trimmed ? searchDocuments(SEARCH_DOCUMENTS, trimmed) : []),
-    [trimmed],
+    () => (documents && trimmed ? searchDocuments(documents, trimmed) : []),
+    [documents, trimmed],
   );
   const suggestions = useMemo(
-    () => (trimmed && !results.length ? suggestSearchQueries(SEARCH_DOCUMENTS, trimmed, 3) : []),
-    [results.length, trimmed],
+    () =>
+      documents && trimmed && !results.length ? suggestSearchQueries(documents, trimmed, 3) : [],
+    [documents, results.length, trimmed],
   );
+
+  useEffect(() => {
+    if (failed || !open || composing) {
+      pendingQuery.current = null;
+      return;
+    }
+    if (!documents || !pendingQuery.current || query !== trimmed || pendingQuery.current !== query)
+      return;
+    pendingQuery.current = null;
+    if (results.length) openAllResults(query, true);
+  }, [composing, documents, failed, open, openAllResults, query, results.length, trimmed]);
 
   const { sections, options } = useMemo(() => {
     const list: Option[] = [];
@@ -260,6 +278,7 @@ export default function QuickSearchDialog({
   const dismiss = () => {
     const dialog = dialogRef.current;
     if (!dialog?.open || dialog.dataset.closing === "true") return;
+    pendingQuery.current = null;
     if (
       dialog.ownerDocument.hidden ||
       dialog.ownerDocument.documentElement.dataset.worldEffects === "economy" ||
@@ -277,7 +296,7 @@ export default function QuickSearchDialog({
   const choose = (option: Option, fromKeyboard: boolean) => {
     if (query !== trimmed) return;
     if (option.kind === "recent") {
-      setDraft(option.query);
+      updateDraft(option.query);
       inputRef.current?.focus();
       return;
     }
@@ -316,9 +335,14 @@ export default function QuickSearchDialog({
       event.preventDefault();
       // The same key held through an IME commit is not a new search.
       if (event.repeat) return;
+      if (query && !documents) {
+        if (!failed) pendingQuery.current = query;
+        return;
+      }
       if (query !== trimmed) {
         // The selected option can still belong to the prior query during a deferred render.
-        if (query && searchDocuments(SEARCH_DOCUMENTS, query).length) openAllResults(query, true);
+        if (documents && query && searchDocuments(documents, query).length)
+          openAllResults(query, true);
         return;
       }
       const target = activeOption ?? (trimmed && results.length ? options.at(-1) : undefined);
@@ -326,7 +350,7 @@ export default function QuickSearchDialog({
     } else if (event.key === "Escape" && draft) {
       // First Escape clears the field; the next one closes.
       event.preventDefault();
-      setDraft("");
+      updateDraft("");
     }
   };
 
@@ -353,7 +377,7 @@ export default function QuickSearchDialog({
           return;
         }
         if (draft) {
-          setDraft("");
+          updateDraft("");
           inputRef.current?.focus();
         } else dismiss();
       }}
@@ -413,12 +437,15 @@ export default function QuickSearchDialog({
             autoCapitalize="off"
             spellCheck={false}
             enterKeyHint="search"
-            onChange={(event) => setDraft(event.target.value)}
-            onCompositionStart={() => setComposing(true)}
+            onChange={(event) => updateDraft(event.target.value)}
+            onCompositionStart={() => {
+              pendingQuery.current = null;
+              setComposing(true);
+            }}
             onCompositionEnd={(event) => {
               setComposing(false);
               compositionEndedRef.current = performance.now();
-              setDraft(event.currentTarget.value);
+              updateDraft(event.currentTarget.value);
             }}
             onKeyDown={onKeyDown}
           />
@@ -428,7 +455,7 @@ export default function QuickSearchDialog({
               className="quick-search-clear"
               aria-label="検索語を消す"
               onClick={() => {
-                setDraft("");
+                updateDraft("");
                 inputRef.current?.focus();
               }}
             >
@@ -561,7 +588,25 @@ export default function QuickSearchDialog({
             </div>
           ))}
         </div>
-        {trimmed && !results.length ? (
+        {query && !documents ? (
+          <div className="quick-search-empty">
+            <p role="status">
+              {failed ? "資料を読み込めませんでした。" : "資料を読み込んでいます…"}
+            </p>
+            {failed ? (
+              <button
+                type="button"
+                onClick={() => {
+                  inputRef.current?.focus({ preventScroll: true });
+                  retry();
+                }}
+              >
+                再試行
+              </button>
+            ) : null}
+          </div>
+        ) : null}
+        {documents && trimmed && !results.length ? (
           <div className="quick-search-empty" role="status">
             <p>一致する資料が見つかりませんでした。</p>
             {suggestions.length ? (
@@ -572,7 +617,7 @@ export default function QuickSearchDialog({
                     key={term}
                     type="button"
                     onClick={() => {
-                      setDraft(term);
+                      updateDraft(term);
                       inputRef.current?.focus();
                     }}
                   >
@@ -589,7 +634,7 @@ export default function QuickSearchDialog({
               <kbd>↑↓</kbd>で選択・<kbd>Enter</kbd>で開く・<kbd>Esc</kbd>で消去、もう一度で閉じる
             </span>
             <span className="quick-search-count" role="status">
-              {trimmed
+              {documents && trimmed
                 ? `${results.length}件${results.length > visibleCount ? `・${visibleCount}件を表示` : ""}`
                 : ""}
             </span>
@@ -597,7 +642,9 @@ export default function QuickSearchDialog({
           <a
             className="quick-search-full"
             href={query ? `/search?q=${encodeURIComponent(query)}` : "/search"}
-            onClick={linkClick((fromKeyboard) => openAllResults(query, fromKeyboard))}
+            onClick={
+              failed ? undefined : linkClick((fromKeyboard) => openAllResults(query, fromKeyboard))
+            }
           >
             全文検索を開く<span aria-hidden="true">↗</span>
           </a>

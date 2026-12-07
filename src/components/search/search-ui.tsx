@@ -1,6 +1,7 @@
 import { Fragment, type MouseEvent, type ReactNode } from "react";
 import { useRouter } from "@tanstack/react-router";
 import { nameWords } from "@/lib/name-breaks";
+import { isConstrainedConnection } from "@/lib/asset-loader";
 import type { MatchRange, SearchResult } from "./search-engine";
 import { resultHref } from "./search-ui-helpers";
 
@@ -69,6 +70,7 @@ export function ResultOption({
 }) {
   const router = useRouter();
   const preload = () => {
+    if (document.hidden || document.documentElement.hasAttribute("data-loading") || isConstrainedConnection()) return;
     void router.preloadRoute({ to: result.document.to as never }).catch(() => undefined);
   };
   return (
@@ -81,8 +83,8 @@ export function ResultOption({
       href={resultHref(result)}
       className={className}
       data-active={active ? "true" : undefined}
-      onPointerEnter={preload}
-      onTouchStart={preload}
+      onPointerEnter={(event) => { if (event.pointerType !== "touch") preload(); }}
+      onFocus={preload}
       onClick={(event: MouseEvent<HTMLAnchorElement>) => {
         if (
           event.defaultPrevented ||

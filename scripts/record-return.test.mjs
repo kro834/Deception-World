@@ -881,15 +881,21 @@ test("new user input, timeout and route departure cancel pending return focus an
 });
 
 test("full-page results can opt into Tab while quick-search defaults and modifier links remain native", () => {
+  let constrained = false;
+  let transition = false;
+  let warmed = 0;
+  const document = { hidden: false, documentElement: { hasAttribute: () => transition } };
   const exports = {};
   const jsx = (type, props) => ({ type, props });
   runInNewContext(compile("src/components/search/search-ui.tsx"), {
     exports,
+    document,
     require(name) {
       if (name === "react") return { Fragment: "fragment" };
       if (name === "react/jsx-runtime") return { jsx, jsxs: jsx };
       if (name === "@tanstack/react-router")
-        return { useRouter: () => ({ preloadRoute: () => Promise.resolve() }) };
+        return { useRouter: () => ({ preloadRoute: async () => { warmed++; } }) };
+      if (name === "@/lib/asset-loader") return { isConstrainedConnection: () => constrained };
       if (name === "@/lib/name-breaks") return {};
       if (name === "./search-ui-helpers") return { resultHref: () => "/world#record" };
       throw new Error(name);
@@ -905,6 +911,20 @@ test("full-page results can opt into Tab while quick-search defaults and modifie
   assert.equal(exports.ResultOption(props).props.tabIndex, -1);
   const card = exports.ResultOption({ ...props, tabbable: true });
   assert.equal(card.props.tabIndex, 0);
+  card.props.onPointerEnter({ pointerType: "touch" });
+  assert.equal(warmed, 0, "scrolling over a touch result does not fetch the destination");
+  card.props.onPointerEnter({ pointerType: "mouse" });
+  card.props.onFocus();
+  assert.equal(warmed, 2, "hover and keyboard intent can warm a normal connection");
+  constrained = true;
+  card.props.onFocus();
+  constrained = false;
+  document.hidden = true;
+  card.props.onPointerEnter({ pointerType: "mouse" });
+  document.hidden = false;
+  transition = true;
+  card.props.onFocus();
+  assert.equal(warmed, 2, "hidden, constrained and navigating pages suppress speculative loads");
   assert.equal(card.props["data-record-id"], "record");
   for (const modifier of ["metaKey", "ctrlKey", "shiftKey", "altKey", "defaultPrevented"])
     card.props.onClick({

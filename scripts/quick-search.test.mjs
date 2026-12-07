@@ -62,6 +62,8 @@ function searchFixture(fullPage = false, { runEffects = false } = {}) {
   let tree;
   let now = 1000;
   let query = "";
+  const documents = [];
+  let catalogue = { documents, failed: false, retry: () => events.push(["retry"]) };
   let deferredQuery;
   const exports = {};
   const result = { document: { id: "zeus", category: "people", to: "/managers/zeus" } };
@@ -134,7 +136,8 @@ function searchFixture(fullPage = false, { runEffects = false } = {}) {
       if (name === "./quick-search-shortcut") return { QUICK_SEARCH_QUERY_LIMIT: 120 };
       if (name === "@tanstack/react-router")
         return { useRouter: () => ({ navigate: (options) => events.push(["router", options]) }) };
-      if (name === "./search-data")
+      if (name === "./use-quick-search-catalogue") return { useQuickSearchCatalogue: () => catalogue };
+      if (name === "./search-data" || name === "@/lib/search-categories")
         return { SEARCH_DOCUMENTS: [], SEARCH_CATEGORIES: [{ id: "all" }, { id: "people" }] };
       if (name === "./search-engine")
         return {
@@ -233,6 +236,10 @@ function searchFixture(fullPage = false, { runEffects = false } = {}) {
     press,
     advance(ms) {
       now += ms;
+    },
+    catalogue(status) {
+      catalogue = { ...catalogue, documents: status === "ready" ? documents : null, failed: status === "failed" };
+      render();
     },
     setRecent(list) {
       recentList = list;
@@ -694,4 +701,36 @@ test("keys typed while the overlay first loads are kept and seeded into the fiel
   assert.match(host, /takeSeed=\{takeSeed\}/);
   assert.match(dialog, /const \{ text: seed, submitted \} = takeSeed\(\);/);
   assert.match(dialog, /if \(seed\) setDraft\(seed\);/);
+});
+
+
+test("the quick search defers Enter until the archive can answer the current query", () => {
+  const dialog = searchFixture(false, { runEffects: true });
+  dialog.catalogue("loading");
+  dialog.type("ゼウス");
+  dialog.press("Enter");
+  assert.equal(dialog.frames.length, 0);
+  assert.equal(dialog.find(node => node.props?.children === "一致する資料が見つかりませんでした。"), undefined);
+  dialog.catalogue("ready");
+  dialog.flushFrame();
+  assert.equal(dialog.events.at(-1)[1].search.q, "ゼウス");
+});
+
+test("editing, clearing, IME and a failed archive cannot submit an earlier query on recovery", () => {
+  for (const change of ["edit", "clear", "composition", "failure"]) {
+    const dialog = searchFixture(false, { runEffects: true });
+    dialog.catalogue("loading");
+    dialog.type("ゼウス");
+    dialog.press("Enter");
+    if (change === "edit") dialog.type("ライダー");
+    if (change === "clear") dialog.press("Escape");
+    if (change === "composition") { dialog.startComposition(); dialog.endComposition("ライダー"); }
+    if (change === "failure") {
+      dialog.catalogue("failed");
+      assert.equal(dialog.find(node => node.props?.className === "quick-search-full").props.href, "/search?q=" + encodeURIComponent("ゼウス"));
+      assert.equal(dialog.find(node => node.props?.className === "quick-search-full").props.onClick, undefined);
+    }
+    dialog.catalogue("ready");
+    assert.equal(dialog.frames.length, 0, change);
+  }
 });

@@ -425,6 +425,7 @@ function snippetAround(source: string, at: number, length: number): string {
 
 /** The first source offset where any term matches, using normalised offsets. */
 function firstMatch(source: string, terms: readonly string[]): { at: number; length: number } {
+  if (!terms.length || !source) return { at: -1, length: 0 };
   const cleaned = source.replace(/\s+/g, " ").trim();
   const { text, starts, ends } = normalizeWithSourceOffsets(cleaned);
   let best = -1;
@@ -454,20 +455,20 @@ function describeMatch(
   const bodyWords = tier === "text"
     ? terms.filter((term) => scoreTerm(entry, term) === BODY_SCORE).map((term) => term.text)
     : [];
-  const bodyHit = bodyWords.length ? firstBodyHit(entry, bodyWords) : -1;
+  const paragraphStart = bodyWords.length ? firstMatchingParagraph(entry, bodyWords) : -1;
   let snippet: string;
   let hash = document.hash;
   let section: string | undefined;
-  if (bodyHit >= 0 && document.body) {
-    const chapter = entry.sectionStarts.filter((item) => item.at <= bodyHit).at(-1);
+  if (paragraphStart >= 0 && document.body) {
+    const chapter = entry.sectionStarts.filter((item) => item.at <= paragraphStart).at(-1);
     if (chapter) {
       hash = `character-section-${chapter.no}`;
       section = `${chapter.no} · ${chapter.title}`;
     }
     // Body text around the hit, from its own paragraph onwards.
-    const paragraphStart = document.body.lastIndexOf("\n", bodyHit) + 1;
     const source = document.body.slice(paragraphStart);
-    const { at, length } = firstMatch(source, bodyWords);
+    const end = source.indexOf("\n");
+    const { at, length } = firstMatch(end < 0 ? source : source.slice(0, end), bodyWords);
     snippet = snippetAround(source, at, length);
   } else {
     const source = document.description || document.body || "";
@@ -477,21 +478,25 @@ function describeMatch(
   return { snippet, hash, section, snippetRanges: findMatchRanges(snippet, words) };
 }
 
-/** Body offset (in the raw body) of the earliest term hit, or -1. */
-function firstBodyHit(entry: PreparedDocument, words: readonly string[]): number {
-  const body = entry.document.body ?? "";
-  if (!body) return -1;
-  // Most bodies normalise unit for unit, so the prepared text's offsets are
-  // the source's; only a body NFKC changed in length needs the offset map.
-  const aligned = entry.body.length === body.length;
-  const text = aligned ? entry.body : normalizeWithSourceOffsets(body).text;
-  let best = -1;
+/** Find the original paragraph containing the first hit. NFKC can expand one
+ * part of a Japanese record and contract another by the same amount. Line
+ * boundaries survive normalization even when character offsets do not. */
+function firstMatchingParagraph(entry: PreparedDocument, words: readonly string[]): number {
+  const source = entry.document.body;
+  if (!source) return -1;
+  let first = -1;
   for (const word of words) {
-    const at = text.indexOf(word);
-    if (at >= 0 && (best < 0 || at < best)) best = at;
+    const at = entry.body.indexOf(word);
+    if (at >= 0 && (first < 0 || at < first)) first = at;
   }
-  if (best < 0) return -1;
-  return aligned ? best : normalizeWithSourceOffsets(body).starts[best];
+  if (first < 0) return -1;
+
+  let sourceStart = 0;
+  for (let newline = entry.body.indexOf("\n"); newline >= 0 && newline < first;
+    newline = entry.body.indexOf("\n", newline + 1)) {
+    sourceStart = source.indexOf("\n", sourceStart) + 1;
+  }
+  return sourceStart;
 }
 
 /** Snippets, chapter links and highlights are worked out only for the

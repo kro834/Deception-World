@@ -238,3 +238,17 @@ test("groups follow their best hit when ranked and the given order when browsing
   const browse = groupSearchResults(searchDocuments(people, ""), ["world", "people", "riders"], false);
   assert.deepEqual(browse.map((group) => group.category), ["world", "people", "riders"]);
 });
+
+
+test("a compatibility expansion before a match and a contraction later preserve its original chapter", () => {
+  const body = "第一章\n" + "㍿".repeat(6) + "探針\n第二章\n" + "ｶﾞ".repeat(18);
+  assert.equal(normalizeSearchText(body).length, body.length);
+  const document = {
+    id: "sections", title: "資料", category: "story", description: "", to: "/world", body,
+    sections: [{ no: "01", title: "第一章" }, { no: "02", title: "第二章" }],
+  };
+  const hit = searchDocuments([document], "探針")[0];
+  assert.equal(hit.hash, "character-section-01");
+  assert.equal(hit.section, "01 · 第一章");
+  assert.deepEqual(hit.snippetRanges.map(([from, to]) => hit.snippet.slice(from, to)), ["探針"]);
+});

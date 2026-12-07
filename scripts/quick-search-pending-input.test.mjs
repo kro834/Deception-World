@@ -63,6 +63,7 @@ function hostFixture() {
         };
       if (name === "react/jsx-runtime") return { jsx: (type, props) => ({ type, props }) };
       if (name === "@tanstack/react-router") return { useRouterState: () => pathname };
+      if (name.endsWith(".css?url")) return {};
       if (name === "./quick-search-events") return { QUICK_SEARCH_OPEN_EVENT: "dw:quick-search" };
       if (name === "./quick-search-shortcut")
         return {
