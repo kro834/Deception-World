@@ -509,49 +509,51 @@ html[data-world-effects="economy"]
     color: CanvasText;
   }
 }
-/* === Wave-29: src/styles-gallery-controls-polish.css === */
-html[data-family="gallery"] .gallery-page :is(.gallery-display-choice, .gallery-display-reset) {
-  border: 1px solid rgba(217, 190, 130, 0.36);
-  background-image: linear-gradient(180deg, rgba(235, 214, 164, 0.13), rgba(22, 19, 14, 0.88));
-  box-shadow: inset 0 1px 0 rgba(255, 245, 218, 0.24), 0 8px 22px rgba(6, 5, 3, 0.42);
-}
-html[data-family="gallery"] .gallery-page .gallery-display-choice:is(input, select, textarea) {
-  font-size: 16px;
-}
-html[data-family="gallery"] .gallery-page .gallery-community-disclosure {
-  border: 1px solid rgba(217, 190, 130, 0.3);
-  box-shadow: inset 0 1px 0 rgba(247, 232, 196, 0.16), 0 10px 26px rgba(5, 4, 3, 0.38);
-}
-html[data-family="gallery"] .gallery-page .gallery-display-feedback {
-  border-inline-start: 2px solid #d9be82;
-  color: #f0dfb6;
-  font-size: 13px;
-}
-html[data-family="gallery"] .gallery-page :is(.gallery-display-choice, .gallery-display-reset, .gallery-community-disclosure):focus-visible {
-  outline: 2px solid #ecd59d;
+
+/* === Wave-29 (reviewed): Night Museum Gallery display choices polish === */
+html[data-family="gallery"]
+  .gallery-page
+  :is(
+    .gallery-display-choice,
+    .gallery-display-reset,
+    .gallery-community-disclosure > summary
+  ):focus-visible {
+  outline: 2px solid #f4dc9e;
   outline-offset: 2px;
-  box-shadow: 0 0 0 4px rgba(217, 190, 130, 0.28), 0 10px 24px rgba(6, 5, 3, 0.46);
 }
-@media (prefers-reduced-motion: no-preference) {
-  html[data-family="gallery"]:not([data-world-effects="economy"]) .gallery-page :is(.gallery-display-choice, .gallery-display-reset, .gallery-community-disclosure) {
-    transition: border-color 180ms ease, box-shadow 200ms ease, translate 200ms ease;
-  }
-}
-@media (hover: hover) and (pointer: fine) {
-  html[data-family="gallery"] .gallery-page :is(.gallery-display-choice, .gallery-display-reset, .gallery-community-disclosure):hover {
-    border-color: rgba(236, 213, 157, 0.7);
-    box-shadow: inset 0 1px 0 rgba(255, 247, 224, 0.34), 0 12px 28px rgba(6, 5, 3, 0.52);
-  }
-}
+
 @media (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) {
-  html[data-family="gallery"]:not([data-world-effects="economy"]) .gallery-page :is(.gallery-display-choice, .gallery-display-reset):hover {
-    translate: 0 -2px;
+  html[data-family="gallery"]:not([data-world-effects="economy"])
+    .gallery-page
+    :is(
+      .gallery-display-choice:not(:has(input:checked)):not([aria-pressed="true"]),
+      .gallery-display-reset
+    ):hover {
+    translate: 0 -1px;
   }
 }
+
 @media (forced-colors: active) {
-  html[data-family="gallery"] .gallery-page :is(.gallery-display-choice, .gallery-display-reset, .gallery-community-disclosure, .gallery-display-feedback) {
-    background-image: none;
-    box-shadow: none;
-    border-color: ButtonText;
+  html[data-family="gallery"]
+    .gallery-page
+    :is(.gallery-display-choice, .gallery-display-reset, .gallery-community-disclosure > summary) {
+    border: 1px solid ButtonText;
+  }
+
+  html[data-family="gallery"]
+    .gallery-page
+    .gallery-display-choice:is([aria-pressed="true"], :has(input:checked)) {
+    border: 2px solid Highlight;
+  }
+
+  html[data-family="gallery"]
+    .gallery-page
+    :is(
+      .gallery-display-choice,
+      .gallery-display-reset,
+      .gallery-community-disclosure > summary
+    ):focus-visible {
+    outline: 2px solid Highlight;
+    outline-offset: 2px;
   }
 }

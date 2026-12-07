@@ -1510,40 +1510,33 @@ html[data-world-effects="economy"]
     grid-area: quote;
   }
 }
-/* === Wave-24: src/styles-dream-annex.css === */
-.dream-page.dream-page .dream-annex,
-.dream-page.dream-page .dream-case-notes,
-.dream-page.dream-page .dream-agent-roster {
-  border-color: rgba(218, 178, 96, 0.34);
-  box-shadow: inset 0 1px 0 rgba(242, 212, 140, 0.24), inset 0 -1px 0 rgba(186, 48, 42, 0.22), 0 12px 28px rgba(8, 6, 10, 0.48);
-}
-.dream-page.dream-page .dream-case-note-head {
-  border-bottom: 1px solid rgba(218, 178, 96, 0.36);
-  box-shadow: inset 0 -1px 0 rgba(186, 48, 42, 0.28);
-}
-.dream-page.dream-page .dream-agent-open {
-  border-color: rgba(218, 178, 96, 0.44);
-  box-shadow: inset 0 1px 0 rgba(245, 220, 156, 0.28), 0 6px 18px rgba(10, 8, 12, 0.42);
-}
-.dream-page.dream-page .dream-agent-open:focus-visible,
-.dream-page.dream-page .dream-case-notes a:focus-visible,
-.dream-page.dream-page .dream-annex button:focus-visible {
-  outline: 2px solid #e6c278;
+
+/* === Wave-24 (reviewed): Dream Annex strictly-scoped gold lacquer focus & rim === */
+.dream-page.dream-page
+  :is(
+    .dream-agent-open,
+    .dream-roster-switch,
+    .dream-contents a,
+    .dream-case-notes a,
+    .dream-annex button
+  ):focus-visible {
+  outline: 2px solid rgba(236, 198, 122, 0.95);
   outline-offset: 3px;
-  box-shadow: 0 0 0 4px rgba(186, 48, 42, 0.38), 0 8px 22px rgba(8, 6, 10, 0.45);
 }
+
 @media (hover: hover) and (pointer: fine) {
-  .dream-page.dream-page .dream-agent-open:hover {
-    border-color: rgba(240, 206, 128, 0.72);
-    box-shadow: inset 0 1px 0 rgba(250, 228, 170, 0.38), 0 12px 26px rgba(186, 48, 42, 0.26);
+  .dream-page.dream-page
+    :is(.dream-agent-open, .dream-roster-switch:not([aria-pressed="true"])):not(:disabled):hover {
+    border-color: rgba(236, 198, 122, 0.84);
   }
 }
+
 @media (forced-colors: active) {
-  .dream-page.dream-page .dream-annex,
-  .dream-page.dream-page .dream-case-notes,
-  .dream-page.dream-page .dream-agent-roster,
-  .dream-page.dream-page .dream-agent-open { border: 1px solid CanvasText; box-shadow: none; }
-  .dream-page.dream-page .dream-agent-open:focus-visible,
-  .dream-page.dream-page .dream-case-notes a:focus-visible,
-  .dream-page.dream-page .dream-annex button:focus-visible { outline: 2px solid Highlight; }
+  .dream-page.dream-page :is(.dream-agent-open, .dream-roster-switch, .dream-annex button) {
+    border: 1px solid ButtonText;
+  }
+
+  .dream-page.dream-page .dream-roster-switch[aria-pressed="true"] {
+    border: 2px solid Highlight;
+  }
 }

@@ -719,46 +719,36 @@ html[data-mode="world"]:has(.exs-page) {
     background: ButtonFace !important;
   }
 }
-/* === Wave-26: src/styles-extreme-edition.css === */
-.rxs-page.rxs-page.exs-page .exs-dial {
-  border: 1px solid rgba(232, 206, 146, 0.36);
-  background-image: linear-gradient(138deg, rgba(22, 26, 36, 0.95), rgba(11, 14, 21, 0.94) 54%, rgba(232, 206, 146, 0.12));
-  box-shadow: inset 0 1px 0 rgba(255, 244, 214, 0.28), inset 0 -1px 0 rgba(72, 224, 255, 0.2), 0 14px 32px rgba(3, 5, 10, 0.52);
-}
-.rxs-page.rxs-page.exs-page .exs-p14-comparison,
-.rxs-page.rxs-page.exs-page .rxs-comparison-selector,
-.rxs-page.rxs-page.exs-page .rxs-comparison-result {
-  border: 1px solid rgba(210, 196, 162, 0.26);
-  background-image: linear-gradient(160deg, rgba(17, 21, 30, 0.94), rgba(11, 14, 22, 0.92) 66%, rgba(72, 224, 255, 0.08));
-  box-shadow: inset 0 1px 0 rgba(248, 232, 192, 0.2), 0 12px 28px rgba(3, 5, 12, 0.46);
-}
+
+/* === Wave-26 (reviewed): Extreme Edition control focus, footer link lift & forced-colors guard === */
 .rxs-page.rxs-page.exs-page .rxs-comparison-selector :is(button, select, input):focus-visible {
-  outline: 2px solid #5eeeff;
-  outline-offset: 2px;
-  box-shadow: 0 0 0 4px rgba(72, 224, 255, 0.22);
+  outline: 2px solid var(--ext-gold, #f4cc7b);
+  outline-offset: 3px;
 }
-@media (prefers-reduced-motion: no-preference) {
-  html:not([data-world-effects="economy"]) .rxs-page.rxs-page.exs-page .exs-dial,
-  html:not([data-world-effects="economy"]) .rxs-page.rxs-page.exs-page .exs-p14-comparison,
-  html:not([data-world-effects="economy"]) .rxs-page.rxs-page.exs-page .rxs-comparison-selector,
-  html:not([data-world-effects="economy"]) .rxs-page.rxs-page.exs-page .rxs-comparison-result {
-    transition: border-color 220ms ease, box-shadow 220ms ease, translate 220ms cubic-bezier(0.22, 1, 0.36, 1);
-  }
+
+.rxs-page.rxs-page.exs-page .rxs-footer > a:focus-visible {
+  outline: 2px solid var(--ext-gold, #f4cc7b);
+  outline-offset: 3px;
 }
-@media (hover: hover) and (pointer: fine) {
-  .rxs-page.rxs-page.exs-page .exs-dial:hover,
-  .rxs-page.rxs-page.exs-page .rxs-comparison-result:hover {
-    border-color: rgba(244, 214, 146, 0.54);
-    box-shadow: inset 0 1px 0 rgba(255, 244, 212, 0.36), 0 16px 36px rgba(3, 6, 14, 0.58), 0 0 22px rgba(72, 224, 255, 0.16);
-  }
-}
+
 @media (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) {
-  html:not([data-world-effects="economy"]) .rxs-page.rxs-page.exs-page .rxs-comparison-result:hover { translate: 0 -2px; }
+  html:not([data-world-effects="economy"]) .rxs-page.rxs-page.exs-page .rxs-footer > a:hover {
+    translate: 0 -2px;
+  }
 }
+
 @media (forced-colors: active) {
-  .rxs-page.rxs-page.exs-page .exs-dial,
-  .rxs-page.rxs-page.exs-page .exs-p14-comparison,
-  .rxs-page.rxs-page.exs-page .rxs-comparison-selector,
-  .rxs-page.rxs-page.exs-page .rxs-comparison-result { background-image: none; box-shadow: none; border-color: CanvasText; }
-  .rxs-page.rxs-page.exs-page .rxs-comparison-selector :is(button, select, input):focus-visible { outline-color: Highlight; box-shadow: none; }
+  .rxs-page.rxs-page.exs-page .exs-dial {
+    border-color: CanvasText;
+  }
+
+  .rxs-page.rxs-page.exs-page .rxs-comparison-selector :is(button, select, input) {
+    border: 1px solid ButtonText;
+  }
+
+  .rxs-page.rxs-page.exs-page .rxs-comparison-selector :is(button, select, input):focus-visible,
+  .rxs-page.rxs-page.exs-page .rxs-footer > a:focus-visible {
+    outline: 2px solid Highlight;
+    outline-offset: 3px;
+  }
 }

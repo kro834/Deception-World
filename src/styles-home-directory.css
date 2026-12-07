@@ -360,48 +360,27 @@
     background: ButtonFace;
   }
 }
-/* === Wave-30: src/styles-home-directory.css === */
-@keyframes w30-home-prism-in {
-  from { opacity: 0; translate: 0 8px; scale: 0.99; }
-  to { opacity: 1; translate: 0 0; scale: 1; }
+
+/* === Wave-30 (reviewed): Home directory command deck links polish === */
+:is(.command-deck-discover, .command-deck-gallery-link):focus-visible {
+  outline: 2px solid currentColor;
+  outline-offset: 2px;
 }
-.home-directory {
-  border: 1px solid rgba(230, 201, 138, 0.28);
-  box-shadow: inset 0 1px 0 rgba(247, 232, 194, 0.24), 0 14px 32px rgba(5, 12, 22, 0.36);
-}
-.home-rider-shelf {
-  border-color: rgba(126, 226, 245, 0.26);
-  background-image: linear-gradient(145deg, rgba(230, 201, 138, 0.08), rgba(126, 226, 245, 0.06) 58%, transparent);
-  box-shadow: inset 0 1px 0 rgba(126, 226, 245, 0.2), 0 10px 24px rgba(4, 10, 18, 0.32);
-}
-.home-rider-count {
-  border: 1px solid rgba(230, 201, 138, 0.42);
-  color: #f4dfae;
-  box-shadow: inset 0 1px 0 rgba(255, 245, 218, 0.28), 0 0 14px rgba(126, 226, 245, 0.16);
-}
-.command-deck-discover, .command-deck-gallery-link {
-  border: 1px solid rgba(126, 226, 245, 0.34);
-  box-shadow: inset 0 1px 0 rgba(230, 201, 138, 0.26), 0 8px 20px rgba(4, 10, 20, 0.3);
-}
-.command-deck-discover:focus-visible, .command-deck-gallery-link:focus-visible {
-  outline: 2px solid #7ee2f5;
-  outline-offset: 3px;
-}
-@media (prefers-reduced-motion: no-preference) {
-  html:not([data-world-effects="economy"]) .home-rider-shelf { animation: w30-home-prism-in 420ms cubic-bezier(0.22, 1, 0.36, 1) backwards; }
-  html:not([data-world-effects="economy"]) .command-deck-discover,
-  html:not([data-world-effects="economy"]) .command-deck-gallery-link { transition: translate 220ms cubic-bezier(0.22, 1, 0.36, 1), border-color 220ms ease, box-shadow 220ms ease; }
-}
-@media (hover: hover) and (pointer: fine) {
-  .command-deck-discover:hover, .command-deck-gallery-link:hover {
-    border-color: rgba(230, 201, 138, 0.68);
-    box-shadow: inset 0 1px 0 rgba(126, 226, 245, 0.4), 0 14px 28px rgba(4, 12, 24, 0.42);
+
+@media (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) {
+  html:not([data-world-effects="economy"])
+    :is(.command-deck-discover, .command-deck-gallery-link):hover {
+    translate: 0 -2px;
   }
 }
-@media (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) {
-  html:not([data-world-effects="economy"]) .command-deck-discover:hover,
-  html:not([data-world-effects="economy"]) .command-deck-gallery-link:hover { translate: 0 -2px; }
-}
+
 @media (forced-colors: active) {
-  .home-directory, .home-rider-shelf, .home-rider-count, .command-deck-discover, .command-deck-gallery-link { border: 1px solid CanvasText; box-shadow: none; background-image: none; }
+  :is(.command-deck-discover, .command-deck-gallery-link) {
+    border: 1px solid LinkText;
+  }
+
+  :is(.command-deck-discover, .command-deck-gallery-link):focus-visible {
+    outline: 2px solid Highlight;
+    outline-offset: 2px;
+  }
 }

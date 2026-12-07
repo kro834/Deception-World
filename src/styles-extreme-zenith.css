@@ -628,7 +628,7 @@ html[data-family="special"]
   > div
   > section
   li {
-  color: #e6dfd1;
+  color: #f3ede0;
   font-size: 13px;
   line-height: 1.7;
 }
@@ -664,8 +664,8 @@ html[data-family="special"]
   margin: 20px 0 0;
   padding: 14px 18px;
   border-left: 3px solid var(--ext-gold);
-  color: #efe8da;
-  background: rgb(244 204 123 / 6%);
+  color: #f7f1e6;
+  background: rgb(244 204 123 / 10%);
   font-size: 13px;
   line-height: 1.85;
 }
@@ -765,10 +765,10 @@ html[data-family="special"]
 html[data-family="special"] body .rxs-page.rxs-page.exs-page .exs-unavailable li {
   padding: 12px 16px 12px 14px;
   border: 1px solid var(--exe-rule);
-  border-left: 3px solid rgb(244 204 123 / 55%);
+  border-left: 3px solid rgb(244 204 123 / 68%);
   border-radius: 0;
-  color: var(--exe-muted);
-  background: rgb(244 204 123 / 4%);
+  color: #ede7db;
+  background: rgb(244 204 123 / 9%);
   clip-path: polygon(0 0, calc(100% - 10px) 0, 100% 10px, 100% 100%, 0 100%);
   font-size: 12px;
   line-height: 1.75;
@@ -2472,11 +2472,11 @@ html[data-family="special"]
   .rxs-page.rxs-page.exs-page#top[data-command-special]
   .exs-opponent-options
   button {
-  border: 1px solid rgb(134 218 255 / 46%);
+  border: 1px solid rgb(134 218 255 / 48%);
   background:
     radial-gradient(88% 72% at 18% 0%, rgb(118 224 255 / 22%), transparent 62%),
     linear-gradient(180deg, rgb(26 38 62 / 96%), rgb(9 14 26 / 99%));
-  color: #edf4fc;
+  color: #f4f8ff;
   box-shadow:
     inset 0 1px 0 rgb(242 253 255 / 44%),
     inset 0 0 0 2px rgb(8 14 24 / 72%),
@@ -3321,7 +3321,7 @@ html[data-family="special"]
   > article:nth-child(2)
   header
   small {
-  color: #b4f2ff;
+  color: #ccf6ff;
 }
 
 html[data-family="special"]
@@ -5624,7 +5624,8 @@ html[data-family="special"]
     body
     .rxs-page.rxs-page.exs-page#top[data-command-special]
     .exs-stage-status {
-    border: 1px solid rgb(255 255 255 / 26%);
+    border: 1px solid rgb(255 240 181 / 34%);
+    color: #ffe7a4;
     background: linear-gradient(180deg, rgb(18 20 30 / 92%) 0%, rgb(10 12 18 / 96%) 100%);
     box-shadow:
       inset 0 1px 0 rgb(255 240 181 / 22%),
@@ -5723,5 +5724,207 @@ html[data-family="special"]
     .exs-stage-tabs:focus-within {
     outline: 2px solid Highlight;
     outline-offset: 2px;
+  }
+}
+
+/* ==========================================================================
+   V3 High-Visibility Championship Readability, Spec Tables, Tabs & Scrims
+   Outranks P4 4-ID rules and downstream sheets while obeying all Zenith pins
+   (strict .rxs-page.rxs-page.exs-page scope, zero animation*, >= 12px).
+   ========================================================================== */
+@media (forced-colors: none) {
+  html[data-family="special"]
+    body
+    .rxs-page.rxs-page.exs-page#top[data-command-special]:not(#p4a):not(#p4b):not(#p4c):not(#exv3) {
+    --rxs-muted: #ebe5d9;
+    --exe-muted: #ebe5d9;
+  }
+
+  /* Local nav inactive links & P4 chapter numerals */
+  html[data-family="special"]
+    body
+    .rxs-page.rxs-page.exs-page#top[data-command-special]:not(#p4a):not(#p4b):not(#p4c):not(#exv3)
+    > header.rxs-local-nav
+    nav
+    a:not([aria-current="location"]) {
+    color: #efe9dd;
+  }
+
+  html[data-family="special"]
+    body
+    .rxs-page.rxs-page.exs-page#top[data-command-special]:not(#p4a):not(#p4b):not(#p4c):not(#exv3)
+    > header.rxs-local-nav
+    nav
+    a:not([aria-current="location"])
+    > span {
+    color: #f8dd96;
+  }
+
+  /* Inactive stage tabs & challenger comparison pills */
+  html[data-family="special"]
+    body
+    .rxs-page.rxs-page.exs-page#top[data-command-special]:not(#p4a):not(#p4b):not(#p4c):not(#exv3)
+    > #stages
+    .rxs-stage-tabs.liquid-swipe-tabs
+    > button[role="tab"]:not([aria-selected="true"]) {
+    opacity: 0.94;
+  }
+
+  html[data-family="special"]
+    body
+    .rxs-page.rxs-page.exs-page#top[data-command-special]:not(#p4a):not(#p4b):not(#p4c):not(#exv3)
+    > #stages
+    .rxs-stage-tabs.liquid-swipe-tabs
+    > button[role="tab"]:not([aria-selected="true"])
+    span {
+    color: #eef4fb;
+    text-shadow: 0 1px 4px rgb(0 0 0 / 84%);
+  }
+
+  html[data-family="special"]
+    body
+    .rxs-page.rxs-page.exs-page#top[data-command-special]:not(#p4a):not(#p4b):not(#p4c):not(#exv3)
+    .exs-opponent-options
+    button:not([aria-pressed="true"]) {
+    color: #f4f8ff;
+  }
+
+  html[data-family="special"]
+    body
+    .rxs-page.rxs-page.exs-page#top[data-command-special]:not(#p4a):not(#p4b):not(#p4c):not(#exv3)
+    .exs-opponent-options
+    button:not([aria-pressed="true"])
+    small {
+    color: #e0ebf7;
+  }
+
+  /* Tale of the Tape metrics, delta readouts, spec lists & chapter prose */
+  html[data-family="special"]
+    body
+    .rxs-page.rxs-page.exs-page#top[data-command-special]:not(#p4a):not(#p4b):not(#p4c):not(#exv3)
+    :is(
+      #performance .rxs-comparison-metrics > article > header > div > small,
+      #performance .rxs-comparison-metrics .rxs-comparison-result > i,
+      #performance .rxs-comparison-metrics .rxs-comparison-result > em,
+      #performance .exs-catalog-details .rxs-processing-comparison > div > section li,
+      #performance .exs-catalog-details .rxs-processing-comparison > p
+    ) {
+    color: #f5efe3;
+  }
+
+  html[data-family="special"]
+    body
+    .rxs-page.rxs-page.exs-page#top[data-command-special]:not(#p4a):not(#p4b):not(#p4c):not(#exv3)
+    > #performance
+    .rxs-comparison-metrics
+    > article[data-exf-win="rival"]
+    .rxs-comparison-result
+    > :is(i, em) {
+    color: #e8faff;
+  }
+
+  html[data-family="special"]
+    body
+    .rxs-page.rxs-page.exs-page#top[data-command-special]:not(#p4a):not(#p4b):not(#p4c):not(#exv3)
+    > #performance
+    .rxs-comparison-metrics
+    > article
+    > p {
+    color: #ece6da;
+  }
+
+  html[data-family="special"]
+    body
+    .rxs-page.rxs-page.exs-page#top[data-command-special]:not(#p4a):not(#p4b):not(#p4c):not(#exv3)
+    > #performance
+    .rxs-comparison-metrics
+    > article
+    > p
+    > b {
+    color: #fffaf0;
+  }
+
+  html[data-family="special"]
+    body
+    .rxs-page.rxs-page.exs-page#top[data-command-special]:not(#p4a):not(#p4b):not(#p4c):not(#exv3)
+    > #performance
+    .rxs-comparison-metrics
+    > article
+    > p
+    > span {
+    color: #e4ded1;
+  }
+
+  html[data-family="special"]
+    body
+    .rxs-page.rxs-page.exs-page#top[data-command-special]:not(#p4a):not(#p4b):not(#p4c):not(#exv3)
+    :is(
+      #p14 .rxs-p14-copy > p,
+      #p14 .exs-p14-comparison > article > p,
+      #stages #exs-stage-panel > div > p,
+      #system .rxs-system-grid p
+    ) {
+    color: #f3ede0;
+    text-shadow: 0 1px 8px rgb(0 0 0 / 82%);
+  }
+
+  html[data-family="special"]
+    body
+    .rxs-page.rxs-page.exs-page#top[data-command-special]:not(#p4a):not(#p4b):not(#p4c):not(#exv3)
+    > #p14
+    .exs-p14-comparison
+    > article:last-of-type
+    > p {
+    color: #ebf7fd;
+  }
+
+  html[data-family="special"]
+    body
+    .rxs-page.rxs-page.exs-page#top[data-command-special]:not(#p4a):not(#p4b):not(#p4c):not(#exv3)
+    :is(
+      #performance .rxs-comparison-note,
+      #performance .exs-catalog-details > summary small,
+      #performance .exs-catalog-details .exs-unavailable > li,
+      #stages .rxs-stage-hint,
+      .exs-chapter-index em
+    ) {
+    color: #ebe5d8;
+  }
+
+  /* Localized lower-left hero copy scrim keeping character face region (upper-center/right) clear */
+  html[data-family="special"]
+    body
+    .rxs-page.rxs-page.exs-page#top[data-command-special]:not(#p4a):not(#p4b):not(#p4c):not(#exv3)
+    .exs-hero
+    .rxs-hero-copy::before {
+    background: radial-gradient(
+      ellipse 88% 80% at 36% 58%,
+      rgb(4 6 12 / 92%) 0 38%,
+      rgb(4 6 12 / 72%) 62%,
+      transparent 86%
+    );
+  }
+}
+
+@media (forced-colors: active) {
+  html[data-family="special"]
+    body
+    .rxs-page.rxs-page.exs-page#top[data-command-special]:not(#p4a):not(#p4b):not(#p4c):not(#exv3)
+    .exs-hero
+    .rxs-hero-copy::before {
+    background: none;
+  }
+
+  html[data-family="special"]
+    body
+    .rxs-page.rxs-page.exs-page#top[data-command-special]:not(#p4a):not(#p4b):not(#p4c):not(#exv3)
+    :is(
+      #p14 .rxs-p14-copy > p,
+      #p14 .exs-p14-comparison > article > p,
+      #stages #exs-stage-panel > div > p,
+      #system .rxs-system-grid p,
+      #stages .rxs-stage-tabs.liquid-swipe-tabs > button[role="tab"]:not([aria-selected="true"]) span
+    ) {
+    text-shadow: none;
   }
 }

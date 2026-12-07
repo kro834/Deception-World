@@ -421,50 +421,38 @@ html:is([data-world-effects="economy"], [data-rzn-constrained])
   -webkit-backdrop-filter: none;
   backdrop-filter: none;
 }
-/* === Wave-25: src/styles-far-from-workbench.css === */
-@keyframes w25WorkbenchRise {
-  from { opacity: 0; translate: 0 12px; scale: 0.992; }
-  to { opacity: 1; translate: 0 0; scale: 1; }
+
+/* === Wave-25 (reviewed): Far From Workbench control focus, link lift & forced-colors guard === */
+#top.ffs-page
+  :is(.ffs-assembly-controls, .ffs-ending-tabs)
+  :is(button, a, select, input, [role="tab"]):focus-visible {
+  outline: 2px solid var(--ffs-accent, #7ce7ff);
+  outline-offset: 3px;
 }
-.ffs-armour-section, .ffs-ending-panel {
-  border: 1px solid rgba(164, 184, 208, 0.34);
-  background-image: linear-gradient(160deg, rgba(18, 22, 29, 0.95), rgba(11, 14, 19, 0.92));
-  box-shadow: 0 16px 38px rgba(4, 7, 12, 0.58), inset 0 1px 0 rgba(220, 232, 246, 0.22);
-}
-.ffs-assembly-controls, .ffs-ending-tabs {
-  border: 1px solid rgba(152, 174, 198, 0.28);
-  box-shadow: inset 0 1px 0 rgba(230, 240, 252, 0.16), 0 8px 20px rgba(4, 7, 12, 0.34);
-}
-.ffs-ending-route {
-  border: 1px solid rgba(214, 180, 118, 0.32);
-  box-shadow: inset 0 1px 0 rgba(246, 224, 176, 0.18);
-}
-.ffs-assembly-controls :is(button, select, input):focus-visible,
-.ffs-ending-tabs :is(button, a, [role="tab"]):focus-visible {
-  outline: 2px solid #9cc4ec; outline-offset: 2px;
-  box-shadow: 0 0 0 4px rgba(132, 182, 236, 0.28);
-}
-@media (prefers-reduced-motion: no-preference) {
-  html:not([data-world-effects="economy"]) .ffs-armour-section,
-  html:not([data-world-effects="economy"]) .ffs-ending-panel,
-  html:not([data-world-effects="economy"]) .ffs-ending-route {
-    animation: w25WorkbenchRise 440ms cubic-bezier(0.22, 1, 0.36, 1) backwards;
-    transition: border-color 220ms ease, box-shadow 240ms ease, translate 220ms cubic-bezier(0.22, 1, 0.36, 1), scale 220ms cubic-bezier(0.22, 1, 0.36, 1);
-  }
-}
-@media (hover: hover) and (pointer: fine) {
-  .ffs-ending-route:hover, .ffs-ending-panel:hover {
-    border-color: rgba(226, 196, 138, 0.58);
-    box-shadow: 0 20px 42px rgba(4, 8, 14, 0.64), 0 0 22px rgba(156, 196, 236, 0.2), inset 0 1px 0 rgba(242, 248, 255, 0.3);
-  }
-}
+
 @media (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) {
-  html:not([data-world-effects="economy"]) .ffs-ending-route:hover { translate: 0 -3px; scale: 1.006; }
-}
-@media (forced-colors: active) {
-  .ffs-armour-section, .ffs-assembly-controls, .ffs-ending-panel, .ffs-ending-tabs, .ffs-ending-route {
-    background-image: none; border-color: CanvasText; box-shadow: none;
+  html:not([data-world-effects="economy"])
+    #top.ffs-page
+    > #suitup
+    .ffs-ending
+    .ffs-assembly-controls
+    > a:hover {
+    translate: 0 -2px;
   }
-  .ffs-assembly-controls :is(button, select, input):focus-visible,
-  .ffs-ending-tabs :is(button, a, [role="tab"]):focus-visible { outline: 2px solid Highlight; }
+}
+
+@media (forced-colors: active) {
+  #top.ffs-page
+    :is(.ffs-assembly-controls, .ffs-ending-tabs)
+    :is(button, select, input, [role="tab"]) {
+    border: 1px solid ButtonText;
+    box-shadow: none;
+  }
+
+  #top.ffs-page
+    :is(.ffs-assembly-controls, .ffs-ending-tabs)
+    :is(button, a, select, input, [role="tab"]):focus-visible {
+    outline: 2px solid Highlight;
+    outline-offset: 3px;
+  }
 }

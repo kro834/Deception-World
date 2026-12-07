@@ -59,11 +59,11 @@ html[data-family="special"] body .rxs-page.rxs-page.exs-page {
   --ext-ink-2: #0f0e0b;
   --ext-gutter: clamp(20px, 5vw, 80px);
   --ext-slant: clamp(18px, 2.4vw, 36px);
-  --exe-rule: rgb(244 204 123 / 40%);
-  --exe-rule-strong: rgb(244 204 123 / 58%);
-  --exe-rule-subtle: rgb(255 246 224 / 24%);
-  --exe-muted: #dcd6ca;
-  --exe-ivory: #fbf6ec;
+  --exe-rule: rgb(244 204 123 / 44%);
+  --exe-rule-strong: rgb(244 204 123 / 64%);
+  --exe-rule-subtle: rgb(255 246 224 / 30%);
+  --exe-muted: #ebe5d9;
+  --exe-ivory: #fdf9f1;
   --exe-cyan: #7ceaff;
   --exe-cyan-rgb: 124 234 255;
   --exe-cobalt: #3cb4ff;
@@ -211,7 +211,7 @@ html[data-family="special"] body .rxs-page.rxs-page.exs-page .rxs-local-nav nav 
   gap: 6px;
   min-height: 44px;
   padding-inline: 10px;
-  color: #ccc6b9;
+  color: #ede7db;
   font-size: 12px;
   font-weight: 700;
   letter-spacing: 0.08em;
@@ -497,7 +497,7 @@ html[data-family="special"] body .rxs-page.rxs-page.exs-page > .exs-chapter-inde
   right: 18px;
   height: 3px;
   background: var(--exe-rail-gold);
-  opacity: 0.72;
+  opacity: 0.88;
   pointer-events: none;
 }
 html[data-family="special"]
@@ -885,7 +885,7 @@ html[data-family="special"]
   transform-origin: 0 50%;
 }
 html[data-family="special"] body .rxs-page.rxs-page.exs-page #performance .exi-stage > article > p {
-  color: #e6dfd0;
+  color: #f4eee2;
   font-size: 14px;
   font-weight: 600;
   line-height: 1.7;
@@ -1063,8 +1063,8 @@ html[data-family="special"] body .rxs-page.rxs-page.exs-page .exs-opponent-optio
   min-width: 0;
   min-height: 58px;
   padding: 12px 16px;
-  border: 1px solid rgb(255 248 230 / 20%);
-  color: #dcd6ca;
+  border: 1px solid rgb(255 248 230 / 32%);
+  color: #efe9dd;
   background: linear-gradient(180deg, rgb(28 26 22 / 94%), rgb(14 13 11 / 98%));
   clip-path: polygon(0 0, 100% 0, calc(100% - 10px) 100%, 0 100%);
   font: 700 14px/1.45 var(--dx-body);
@@ -1116,8 +1116,8 @@ html[data-family="special"]
   margin: 26px 0 14px;
   padding: 12px 18px;
   border-left: 4px solid var(--ext-gold);
-  color: #ede6d8;
-  background: linear-gradient(90deg, rgb(244 204 123 / 12%), transparent 85%);
+  color: #f6f0e4;
+  background: linear-gradient(90deg, rgb(244 204 123 / 16%), transparent 85%);
   text-align: start;
 }
 html[data-family="special"]
@@ -2045,7 +2045,7 @@ html[data-family="special"]
   header
   small {
   max-width: 16em;
-  color: #e6dfd1;
+  color: #f4eee2;
   font-family: var(--exe-etch);
   font-size: 12px;
   font-weight: 700;
@@ -2206,8 +2206,8 @@ html[data-family="special"]
   margin-top: 14px;
   padding: 5px 12px;
   border: 1px solid var(--exe-rule);
-  color: #f0e9da;
-  background: rgb(8 8 7 / 72%);
+  color: #f8f2e6;
+  background: rgb(8 8 7 / 88%);
   font-family: var(--exe-etch);
   font-size: 12px;
   font-weight: 700;
@@ -2946,33 +2946,77 @@ html[data-family="special"] body .rxs-page.rxs-page.exs-page > header.rxs-local-
     display: none !important;
   }
 }
-/* === Wave-26: src/styles-extreme-editorial.css === */
-html[data-family="special"] body .rxs-page.rxs-page.exs-page .exf-billing,
-html[data-family="special"] body .rxs-page.rxs-page.exs-page .exo-frame {
-  border: 1px solid rgba(229, 200, 138, 0.28);
-  background-image: linear-gradient(148deg, rgba(14, 17, 24, 0.94), rgba(20, 25, 36, 0.88) 58%, rgba(72, 224, 255, 0.08));
-  box-shadow: inset 0 1px 0 rgba(246, 226, 176, 0.22), inset 0 -1px 0 rgba(72, 224, 255, 0.16), 0 14px 32px rgba(4, 6, 12, 0.48);
+/* === V3 Editorial High-Visibility Spec & Comparison Readability === */
+html[data-family="special"]
+  body
+  .rxs-page.rxs-page.exs-page
+  > #performance
+  .rxs-comparison-metrics
+  > article
+  > header
+  > div
+  > small {
+  color: #f3ecdf;
 }
-html[data-family="special"] body .rxs-page.rxs-page.exs-page .exi-tally {
-  border-top: 1px solid rgba(229, 200, 138, 0.34);
-  border-bottom: 1px solid rgba(72, 224, 255, 0.24);
-  box-shadow: inset 0 1px 0 rgba(255, 244, 214, 0.14), 0 8px 22px rgba(4, 6, 12, 0.34);
+html[data-family="special"]
+  body
+  .rxs-page.rxs-page.exs-page
+  > #performance
+  .rxs-comparison-metrics
+  > article
+  > p {
+  color: #ece6da;
 }
-html[data-family="special"] body .rxs-page.rxs-page.exs-page .exo-number {
-  color: #f3dc9f;
-  text-shadow: 0 0 14px rgba(72, 224, 255, 0.32), 0 1px 0 rgba(6, 8, 14, 0.85);
-  letter-spacing: 0.06em;
+html[data-family="special"]
+  body
+  .rxs-page.rxs-page.exs-page
+  > #performance
+  .rxs-comparison-metrics
+  .rxs-comparison-result
+  > :is(i, em) {
+  color: #f5efe3;
 }
-@media (hover: hover) and (pointer: fine) {
-  html[data-family="special"] body .rxs-page.rxs-page.exs-page .exf-billing:hover,
-  html[data-family="special"] body .rxs-page.rxs-page.exs-page .exo-frame:hover {
-    border-color: rgba(72, 224, 255, 0.46);
-    box-shadow: inset 0 1px 0 rgba(255, 236, 186, 0.34), 0 16px 36px rgba(4, 8, 16, 0.56), 0 0 20px rgba(72, 224, 255, 0.16);
-  }
+html[data-family="special"]
+  body
+  .rxs-page.rxs-page.exs-page
+  > #performance
+  .rxs-comparison-note,
+html[data-family="special"]
+  body
+  .rxs-page.rxs-page.exs-page
+  > #p14
+  .exs-p14-comparison
+  > article
+  > p {
+  color: #f0eadf;
 }
 @media (forced-colors: active) {
-  html[data-family="special"] body .rxs-page.rxs-page.exs-page .exf-billing,
-  html[data-family="special"] body .rxs-page.rxs-page.exs-page .exo-frame,
-  html[data-family="special"] body .rxs-page.rxs-page.exs-page .exi-tally { background-image: none; box-shadow: none; border-color: CanvasText; }
-  html[data-family="special"] body .rxs-page.rxs-page.exs-page .exo-number { color: CanvasText; text-shadow: none; }
+  html[data-family="special"]
+    body
+    .rxs-page.rxs-page.exs-page
+    > #performance
+    .rxs-comparison-metrics
+    > article
+    > :is(header > div > small, p),
+  html[data-family="special"]
+    body
+    .rxs-page.rxs-page.exs-page
+    > #performance
+    .rxs-comparison-metrics
+    .rxs-comparison-result
+    > :is(i, em),
+  html[data-family="special"]
+    body
+    .rxs-page.rxs-page.exs-page
+    > #performance
+    .rxs-comparison-note,
+  html[data-family="special"]
+    body
+    .rxs-page.rxs-page.exs-page
+    > #p14
+    .exs-p14-comparison
+    > article
+    > p {
+    color: CanvasText;
+  }
 }

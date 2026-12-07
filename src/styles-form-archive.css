@@ -1272,52 +1272,37 @@ html[data-family]
     text-shadow: none;
   }
 }
-/* === Wave-28: src/styles-form-archive.css === */
-@keyframes w28-archive-rise {
-  from { opacity: 0; translate: 0 8px; }
-  to { opacity: 1; translate: 0 0; }
+
+/* === Wave-28 (reviewed): Form Archive tab/retry focus, retry hover lift & forced-colors guard === */
+.form-archive-page
+  :is(#archive-switcher.form-archive-switcher > button[role="tab"], .form-archive-retry):focus-visible {
+  outline: 2px solid var(--accent-cyan, #6ee7ff);
+  outline-offset: 3px;
 }
-.form-archive-toolbar,
-.form-archive-frame-status {
-  background-image: linear-gradient(155deg, rgba(16, 18, 26, 0.94), rgba(9, 10, 15, 0.96));
-  border: 1px solid rgba(232, 206, 152, 0.34);
-  box-shadow: inset 0 1px 0 rgba(248, 232, 194, 0.2), 0 10px 28px rgba(4, 5, 10, 0.42);
-}
-.form-archive-switcher,
-.form-archive-retry {
-  border: 1px solid rgba(232, 206, 152, 0.42);
-  box-shadow: inset 0 1px 0 rgba(252, 239, 206, 0.24), 0 4px 14px rgba(5, 6, 12, 0.34);
-}
-.form-archive-switcher:focus-visible,
-.form-archive-retry:focus-visible {
-  outline: 2px solid #f0d79e;
-  outline-offset: 2px;
-  box-shadow: 0 0 0 4px rgba(232, 206, 152, 0.24), 0 6px 18px rgba(5, 6, 12, 0.38);
-}
-@media (prefers-reduced-motion: no-preference) {
-  html:not([data-world-effects="economy"]) .form-archive-frame-status {
-    animation: w28-archive-rise 420ms cubic-bezier(0.22, 1, 0.36, 1) backwards;
-  }
-  html:not([data-world-effects="economy"]) .form-archive-switcher,
-  html:not([data-world-effects="economy"]) .form-archive-retry {
-    transition: border-color 220ms ease, box-shadow 220ms ease, translate 220ms cubic-bezier(0.22, 1, 0.36, 1);
-  }
-}
-@media (hover: hover) and (pointer: fine) {
-  .form-archive-switcher:hover,
-  .form-archive-retry:hover {
-    border-color: rgba(246, 224, 174, 0.72);
-    box-shadow: inset 0 1px 0 rgba(255, 245, 218, 0.34), 0 10px 24px rgba(18, 14, 6, 0.44);
-  }
-}
+
 @media (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) {
-  html:not([data-world-effects="economy"]) .form-archive-switcher:hover,
-  html:not([data-world-effects="economy"]) .form-archive-retry:hover {
+  html:not([data-world-effects="economy"]) .form-archive-page .form-archive-retry:hover {
     translate: 0 -2px;
   }
 }
+
 @media (forced-colors: active) {
-  .form-archive-toolbar, .form-archive-frame-status, .form-archive-switcher, .form-archive-retry {
-    border: 1px solid CanvasText; box-shadow: none; background-image: none;
+  .form-archive-page .form-archive-toolbar {
+    border-color: CanvasText;
+  }
+
+  .form-archive-page
+    #archive-switcher.form-archive-switcher
+    > button[role="tab"][aria-selected="true"] {
+    border: 2px solid Highlight;
+  }
+
+  .form-archive-page
+    :is(
+      #archive-switcher.form-archive-switcher > button[role="tab"],
+      .form-archive-retry
+    ):focus-visible {
+    outline: 2px solid Highlight;
+    outline-offset: 3px;
   }
 }

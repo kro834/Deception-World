@@ -1434,44 +1434,30 @@ html body .fst-page.fst-page #riders .fst-pickup-visual:not(#fst-strip)::after {
     --fst-strip: 94px;
   }
 }
-/* === Wave-27: src/styles-final-stage-lamplight.css === */
-html .fst-page.fst-page .fsl-gate,
-html .fst-page.fst-page .fsl-route,
-html .fst-page.fst-page .fst-cast-detail,
-html .fst-page.fst-page .fst-calls {
-  border: 1px solid rgba(245, 190, 96, 0.32);
-  box-shadow: inset 0 1px 0 rgba(255, 228, 168, 0.24), 0 18px 36px rgba(6, 5, 10, 0.68);
-}
-html .fst-page.fst-page .fsl-gate:focus-visible,
-html .fst-page.fst-page .fsl-route:focus-visible,
-html .fst-page.fst-page .fst-cast-detail:focus-visible,
-html .fst-page.fst-page .fst-calls:focus-visible {
-  outline: 2px solid #f7ca74;
+
+/* === Wave-27 (reviewed): Final Stage Lamplight link focus, hover lift & forced-colors guard === */
+html .fst-page.fst-page :is(.rxs-local-nav nav a, .rxs-footer > a, .fst-cast-copy > a):focus-visible {
+  outline: 2px solid var(--fst-accent, #f2c94c);
   outline-offset: 3px;
 }
-@media (prefers-reduced-motion: no-preference) {
-  html:not([data-world-effects="economy"]) .fst-page.fst-page .fsl-gate,
-  html:not([data-world-effects="economy"]) .fst-page.fst-page .fsl-route,
-  html:not([data-world-effects="economy"]) .fst-page.fst-page .fst-cast-detail,
-  html:not([data-world-effects="economy"]) .fst-page.fst-page .fst-calls {
-    transition: border-color 240ms ease, translate 240ms ease;
-  }
-}
-@media (hover: hover) and (pointer: fine) {
-  html .fst-page.fst-page .fsl-gate:hover,
-  html .fst-page.fst-page .fsl-route:hover,
-  html .fst-page.fst-page .fst-calls:hover {
-    border-color: rgba(252, 208, 122, 0.58);
-    box-shadow: inset 0 1px 0 rgba(255, 236, 188, 0.34), 0 20px 40px rgba(6, 5, 10, 0.74);
-  }
-}
+
 @media (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) {
-  html:not([data-world-effects="economy"]) .fst-page.fst-page .fsl-gate:hover,
-  html:not([data-world-effects="economy"]) .fst-page.fst-page .fsl-route:hover { translate: 0 -2px; }
+  html:not([data-world-effects="economy"])
+    .fst-page.fst-page
+    :is(.rxs-footer > a, .fst-cast-copy > a):hover {
+    translate: 0 -2px;
+  }
 }
+
 @media (forced-colors: active) {
-  html .fst-page.fst-page .fsl-gate,
-  html .fst-page.fst-page .fsl-route,
-  html .fst-page.fst-page .fst-cast-detail,
-  html .fst-page.fst-page .fst-calls { border-color: CanvasText; box-shadow: none; }
+  html .fst-page.fst-page :is(.rxs-footer > a, .fst-cast-copy > a) {
+    border-color: LinkText;
+  }
+
+  html
+    .fst-page.fst-page
+    :is(.rxs-local-nav nav a, .rxs-footer > a, .fst-cast-copy > a):focus-visible {
+    outline: 2px solid Highlight;
+    outline-offset: 3px;
+  }
 }

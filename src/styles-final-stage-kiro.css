@@ -1194,43 +1194,30 @@ html .fst-page.fst-page .rxs-footer h2::after {
     border-left: 1px solid CanvasText;
   }
 }
-/* === Wave-27: src/styles-final-stage-kiro.css === */
-html .fst-page.fst-page .fsk-map,
-html .fst-page.fst-page .fst-cast-console,
-html .fst-page.fst-page .fst-pickup-card,
-html .fst-page.fst-page .fst-pickup-panel {
-  border: 1px solid rgba(232, 178, 92, 0.28);
-  box-shadow: inset 0 1px 0 rgba(255, 224, 166, 0.2), 0 16px 34px rgba(4, 6, 12, 0.62);
-}
-html .fst-page.fst-page .fsk-map:focus-visible,
-html .fst-page.fst-page .fst-cast-console:focus-visible,
-html .fst-page.fst-page .fst-pickup-card:focus-visible,
-html .fst-page.fst-page .fst-pickup-panel:focus-visible {
-  outline: 2px solid #f4c878;
+
+/* === Wave-27 (reviewed): Final Stage Kiro pickup card focus, hover lift & forced-colors guard === */
+html .fst-page.fst-page .fst-pickup-card:focus-visible {
+  outline: 2px solid var(--fst-accent, #f2c94c);
   outline-offset: 3px;
 }
-@media (prefers-reduced-motion: no-preference) {
-  html:not([data-world-effects="economy"]) .fst-page.fst-page .fsk-map,
-  html:not([data-world-effects="economy"]) .fst-page.fst-page .fst-cast-console,
-  html:not([data-world-effects="economy"]) .fst-page.fst-page .fst-pickup-card,
-  html:not([data-world-effects="economy"]) .fst-page.fst-page .fst-pickup-panel {
-    transition: border-color 240ms ease, translate 240ms ease;
-  }
-}
-@media (hover: hover) and (pointer: fine) {
-  html .fst-page.fst-page .fst-pickup-card:hover,
-  html .fst-page.fst-page .fst-pickup-panel:hover {
-    border-color: rgba(246, 200, 118, 0.56);
-    box-shadow: inset 0 1px 0 rgba(255, 232, 182, 0.34), 0 20px 38px rgba(4, 6, 12, 0.72);
-  }
-}
+
 @media (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) {
-  html:not([data-world-effects="economy"]) .fst-page.fst-page .fst-pickup-card:hover,
-  html:not([data-world-effects="economy"]) .fst-page.fst-page .fst-pickup-panel:hover { translate: 0 -3px; }
+  html:not([data-world-effects="economy"]) .fst-page.fst-page .fst-pickup-card {
+    transition: translate 220ms cubic-bezier(0.22, 1, 0.36, 1);
+  }
+
+  html:not([data-world-effects="economy"]) .fst-page.fst-page .fst-pickup-card:hover {
+    translate: 0 -2px;
+  }
 }
+
 @media (forced-colors: active) {
-  html .fst-page.fst-page .fsk-map,
-  html .fst-page.fst-page .fst-cast-console,
-  html .fst-page.fst-page .fst-pickup-card,
-  html .fst-page.fst-page .fst-pickup-panel { border-color: CanvasText; box-shadow: none; }
+  html .fst-page.fst-page .fst-pickup-card {
+    border: 1px solid CanvasText;
+  }
+
+  html .fst-page.fst-page .fst-pickup-card:focus-visible {
+    outline: 2px solid Highlight;
+    outline-offset: 3px;
+  }
 }

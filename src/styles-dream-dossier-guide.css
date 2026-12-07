@@ -235,49 +235,28 @@
     outline-color: Highlight;
   }
 }
-/* === Wave-30: src/styles-dream-dossier-guide.css === */
-@keyframes w30-dream-lacquer-in {
-  from { opacity: 0; translate: 0 10px; scale: 0.985; }
-  to { opacity: 1; translate: 0 0; scale: 1; }
-}
-.dream-page .dream-dossier-guide {
-  position: relative;
-  border: 1px solid rgba(216, 180, 103, 0.36);
-  background-image: linear-gradient(155deg, rgba(16, 13, 20, 0.94), rgba(28, 17, 22, 0.9) 62%, rgba(200, 75, 59, 0.12));
-  box-shadow: inset 0 1px 0 rgba(238, 209, 140, 0.3), inset 0 -1px 0 rgba(200, 75, 59, 0.28), 0 16px 36px rgba(4, 3, 8, 0.52);
-}
-.dream-page .dream-dossier-guide::before {
-  content: "";
-  position: absolute;
-  inset: 0 18px auto;
-  height: 1px;
-  background-image: linear-gradient(90deg, transparent, rgba(216, 180, 103, 0.72) 28%, rgba(200, 75, 59, 0.68) 72%, transparent);
-  pointer-events: none;
-}
-.dream-page .dream-dossier-copy {
-  color: #efe4cf;
-  border-inline-start: 2px solid rgba(200, 75, 59, 0.62);
-  padding-inline-start: 0.9rem;
-}
-.dream-page .dream-dossier-guide:focus-within {
-  outline: 2px solid #d8b467;
+
+/* === Wave-30 (reviewed): Dream Dossier Guide control focus & micro-lift === */
+.dream-page.dream-page .dream-dossier-guide :is(select, button, a):not(:disabled):focus-visible {
+  outline: 2px solid rgba(236, 198, 122, 0.95);
   outline-offset: 3px;
 }
-@media (prefers-reduced-motion: no-preference) {
-  html:not([data-world-effects="economy"]) .dream-page .dream-dossier-guide {
-    animation: w30-dream-lacquer-in 480ms cubic-bezier(0.22, 1, 0.36, 1) backwards;
-    transition: border-color 240ms ease, box-shadow 240ms ease;
-  }
-  html:not([data-world-effects="economy"]) .dream-page .dream-dossier-copy {
-    animation: w30-dream-lacquer-in 560ms cubic-bezier(0.22, 1, 0.36, 1) backwards;
-  }
-}
-@media (hover: hover) and (pointer: fine) {
-  .dream-page .dream-dossier-guide:hover {
-    border-color: rgba(216, 180, 103, 0.58);
-    box-shadow: inset 0 1px 0 rgba(246, 222, 162, 0.42), inset 0 -1px 0 rgba(200, 75, 59, 0.44), 0 18px 40px rgba(4, 3, 8, 0.58);
+
+@media (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) {
+  html:not([data-world-effects="economy"])
+    .dream-page.dream-page
+    .dream-dossier-guide
+    :is(select, button):not(:disabled):hover {
+    translate: 0 -1px;
   }
 }
+
 @media (forced-colors: active) {
-  .dream-page .dream-dossier-guide, .dream-page .dream-dossier-copy { border-color: CanvasText; box-shadow: none; background-image: none; }
+  .dream-page.dream-page .dream-dossier-guide :is(select, button) {
+    border: 1px solid ButtonText;
+  }
+
+  .dream-page.dream-page .dream-dossier-guide button[aria-pressed="true"] {
+    border: 2px solid Highlight;
+  }
 }
