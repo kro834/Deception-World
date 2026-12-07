@@ -980,3 +980,30 @@ html[data-family="special"]
     margin-inline-start: auto;
   }
 }
+
+/* A clip uses the transport's existing row. Native options can be chosen
+   again after playback without keeping the panel over the figure. */
+.rzn-movie-transport { display: contents; }
+.rzn-movie[data-site="rexonance"] .rzn-movie-transport {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0 10px;
+  min-width: 0;
+}
+.rzn-movie[data-site="rexonance"] .rzn-movie-seek { flex: 1 1 90px; min-width: 0; }
+.rzn-movie[data-site="rexonance"] .rzn-movie-clip {
+  box-sizing: border-box;
+  min-height: 44px;
+  width: 8.7em;
+  max-width: 100%;
+  border: 1px solid var(--mc-line);
+  border-radius: 4px;
+  padding-inline: 6px;
+  background-color: var(--mc-bg);
+  color: var(--mc-ink);
+  font: inherit;
+  font-size: 13px;
+  color-scheme: dark;
+}
+.rzn-movie[data-failed] .rzn-movie-clip { display: none; }

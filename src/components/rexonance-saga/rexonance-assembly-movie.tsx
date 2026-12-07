@@ -5,6 +5,7 @@ import {
 } from "@/lib/rexonance-assembly-replay";
 import { useEffect, useId, useRef, type RefObject } from "react";
 import { importWithRetry } from "@/lib/chunk-retry.js";
+import type { AssemblyMovieClip } from "@/lib/rexonance-movie-clips";
 import { createOnlineReload } from "@/lib/reload-when-online";
 
 /* The auto transformation movie's control (owner, 2026-10-23: 「自動変身
@@ -64,7 +65,9 @@ export const ASSEMBLY_MOVIE_SEEK_STEPS = 200;
 export function AssemblyMovie({
   runwayRef,
   site,
+  clips,
 }: {
+  clips?: readonly AssemblyMovieClip[];
   runwayRef: RefObject<HTMLDivElement | null>;
   /** The page, for its sheet. */
   site: "rexonance" | "far-from" | "illusionculum" | "meta-unitas";
@@ -298,18 +301,28 @@ export function AssemblyMovie({
             ))}
           </div>
         </div>
-        <label className="rzn-movie-seek">
-          <span className="rzn-movie-sr">位置</span>
-          <input
-            type="range"
-            min={0}
-            max={ASSEMBLY_MOVIE_SEEK_STEPS}
-            step={1}
-            defaultValue={0}
-            aria-valuetext="0%"
-            disabled
-          />
-        </label>
+        <div className="rzn-movie-transport">
+          {clips?.length ? (
+            <select className="rzn-movie-clip" aria-label="装着工程を選んで再生" defaultValue="" disabled>
+              <option value="" disabled>工程を再生</option>
+              {clips.map(({ label, from, to }) => (
+                <option key={label} value={label} data-from={from} data-to={to}>{label}</option>
+              ))}
+            </select>
+          ) : null}
+          <label className="rzn-movie-seek">
+            <span className="rzn-movie-sr">位置</span>
+            <input
+              type="range"
+              min={0}
+              max={ASSEMBLY_MOVIE_SEEK_STEPS}
+              step={1}
+              defaultValue={0}
+              aria-valuetext="0%"
+              disabled
+            />
+          </label>
+        </div>
       </div>
     </div>
   );

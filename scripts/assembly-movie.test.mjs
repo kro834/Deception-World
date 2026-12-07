@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import test, { mock } from "node:test";
 import postcss from "postcss";
+import { REXONANCE_MOVIE_CLIPS } from "../src/lib/rexonance-movie-clips.ts";
 import { requestAssemblyRestart } from "../src/lib/rexonance-assembly-replay.ts";
 import {
   MOVIE_DURATION_MS,
@@ -123,6 +124,7 @@ function element(tag, attrs = {}) {
 }
 function matches(node, selector) {
   if (selector === ".rzn-frame") return node.getAttribute("class") === "rzn-frame";
+  if (selector === ".rzn-movie-clip") return node.getAttribute("class") === "rzn-movie-clip";
   if (selector === ".rzn-movie-play") return node.getAttribute("class") === "rzn-movie-play";
   if (selector === ".rzn-movie-restart") return node.getAttribute("class") === "rzn-movie-restart";
   if (selector === ".rzn-call") return node.getAttribute("class") === "rzn-call";
@@ -138,6 +140,7 @@ function matches(node, selector) {
 /** The control's markup as the component renders it, the runway, the window. */
 function environment({
   load = "ready",
+  withClips = false,
   travel = 2400,
   pinTop = 62,
   top = 5000,
@@ -180,6 +183,8 @@ function environment({
   const speedNow = element("span", { class: "rzn-movie-speed-now" });
   speedNow.textContent = "1×";
   toggle.append(speedNow);
+  const clip = element("select", { class: "rzn-movie-clip" });
+  if (withClips) control.append(clip);
   control.append(mini, toggle, play, restart, ...radios, seek);
   const windowListeners = new Map();
   const documentListeners = new Map();
@@ -288,6 +293,7 @@ function environment({
     runway,
     frame,
     control,
+    clip,
     play,
     restart,
     radios,
@@ -639,7 +645,7 @@ test("both runways carry the control, between the guide and the hidden runway", 
   assert.match(rexonance, /import \{ AssemblyMovie \} from "\.\/rexonance-assembly-movie";/);
   assert.match(
     rexonance,
-    /<RexonanceAssemblyGuide\s+runwayRef=\{runwayRef\}\s+calls=\{REXONANCE_ENTRY_CALLS\}\s+formPicker=\{[\s\S]*?\}\s*\/>[\s\S]*?<AssemblyMovie runwayRef=\{runwayRef\} site="rexonance" \/>\s*<div\s+ref=\{runwayRef\}\s+className="rzn-suitup"\s+aria-hidden="true"/,
+    /<RexonanceAssemblyGuide\s+runwayRef=\{runwayRef\}\s+calls=\{REXONANCE_ENTRY_CALLS\}\s+formPicker=\{[\s\S]*?\}\s*\/>[\s\S]*?<AssemblyMovie runwayRef=\{runwayRef\} site="rexonance" clips=\{REXONANCE_MOVIE_CLIPS\[stage\]\} \/>\s*<div\s+ref=\{runwayRef\}\s+className="rzn-suitup"\s+aria-hidden="true"/,
   );
   const farFrom = read("src/components/far-from-saga/far-from-suitup.tsx");
   assert.match(
@@ -1742,4 +1748,37 @@ test("Far From plays distinct subpixel fire frames and returns the runway to the
   assert.equal(t.control.dataset.state, "paused");
   assert.equal(values.at(-1), null);
   dispose();
+});
+
+test("form-specific excerpts stop at their own endpoint and replay without changing the full movie", () => {
+  const t = environment({ withClips: true });
+  const dispose = mountAssemblyMovie(t.control, t.runway, t.env);
+  try {
+    for (const [form, clips] of Object.entries(REXONANCE_MOVIE_CLIPS)) {
+      t.runway.dataset.form = form;
+      for (const { from, to } of clips) {
+        t.clip.selectedOptions = [{ dataset: { from: String(from), to: String(to) } }];
+        for (let attempt = 0; attempt < 2; attempt++) {
+          t.clip.fire("change");
+          assert.ok(Math.abs(t.progress() - from) < 0.001);
+          assert.equal(t.control.dataset.state, "playing");
+          for (let i = 0; i < 400 && t.frames.size; i++) t.tick();
+          assert.equal(t.control.dataset.state, "paused");
+          assert.ok(Math.abs(t.progress() - to) < 0.001);
+          assert.equal(t.frames.size, 0);
+        }
+      }
+    }
+    t.clip.fire("change");
+    t.restart.fire("click");
+    for (let i = 0; i < 1500 && t.frames.size; i++) t.tick();
+    assert.equal(t.control.dataset.state, "ended", "a form replay owns the entire timeline");
+    t.setLoad("error");
+    assert.equal(t.clip.disabled, true);
+    t.clip.fire("change");
+    assert.equal(t.frames.size, 0);
+    t.setLoad("static");
+    assert.equal(t.clip.disabled, true);
+  } finally { dispose(); }
+  assert.equal(t.clip.listeners.size, 0);
 });

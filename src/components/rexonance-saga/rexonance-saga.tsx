@@ -3,6 +3,7 @@ import { Fragment, memo, useCallback, useEffect, useLayoutEffect, useRef, useSta
 import { useRouterState } from "@tanstack/react-router";
 import { RexonanceCallSequence } from "./rexonance-call-sequence";
 import { RexonanceAperture } from "./rexonance-aperture";
+import { REXONANCE_MOVIE_CLIPS } from "@/lib/rexonance-movie-clips";
 import { AssemblyMovie } from "./rexonance-assembly-movie";
 import { requestAssemblyRestart } from "@/lib/rexonance-assembly-replay";
 import { ScrollSkinCanvas, ScrollSurgeCanvas, useScrollSurge } from "./rexonance-suit-surge";
@@ -563,7 +564,7 @@ const RexonanceSuitUp = memo(function RexonanceSuitUp({
       {/* The auto transformation movie's control (owner, 2026-10-23): fixed
           at the viewport's foot while the frame is pinned; it drives the
           scroll, so the runway plays it as any scroll. */}
-      <AssemblyMovie runwayRef={runwayRef} site="rexonance" />
+      <AssemblyMovie runwayRef={runwayRef} site="rexonance" clips={REXONANCE_MOVIE_CLIPS[stage]} />
       <div
         ref={runwayRef}
         className="rzn-suitup"

@@ -189,6 +189,7 @@ export function mountAssemblyMovie(
   const speedNow = control.querySelector<HTMLElement>(".rzn-movie-speed-now");
   const restart = control.querySelector<HTMLButtonElement>(".rzn-movie-restart");
   const radios = [...control.querySelectorAll<HTMLButtonElement>('[role="radio"]')];
+  const clip = control.querySelector<HTMLSelectElement>(".rzn-movie-clip");
   const seek = control.querySelector<HTMLInputElement>(".rzn-movie-seek input");
   if (!frame || !play) return () => {};
   // A second mount on the same control (a remount before the first one's
@@ -211,6 +212,8 @@ export function mountAssemblyMovie(
   let speed = 1;
   // The movie's clock, in the runway's progress (0–1).
   let progress = 0;
+  let clipEnd = 1;
+  let clipForm: string | undefined;
   let lastStamp = 0;
   let rafId = 0;
   // Where the movie last put the page, and the frame before (a scroll event
@@ -408,6 +411,7 @@ export function mountAssemblyMovie(
         ? advanceFarFromPlayback(progress, dt * speed, MOVIE_DURATION_MS, runway.dataset.form ?? "standard")
         : clamp01(progress + (dt * speed) / MOVIE_DURATION_MS);
     }
+    progress = Math.min(progress, clipEnd);
     lastStamp = stamp;
     // The runway is measured each frame: the page above it may settle
     // (images, fonts, content-visibility, scroll anchoring) or the window
@@ -420,9 +424,10 @@ export function mountAssemblyMovie(
     const [a, b] = FAR_FROM_FORM_WINDOW;
     syncFilmFrame(runway.dataset.form !== "standard" && progress >= a && progress < b ? progress : null);
     syncSeek(progress);
-    if (progress >= 1) {
+    if (progress >= clipEnd) {
       stop();
-      setState("ended");
+      setState(progress >= 1 ? "ended" : "paused");
+      clipEnd = 1;
       return;
     }
     rafId = environment.requestAnimationFrame(tick);
@@ -616,6 +621,7 @@ export function mountAssemblyMovie(
     onlineReload.cancel();
     if (still() || !assemblyRestartAllowed(runway, environment)) return;
     event.preventDefault();
+    clipEnd = 1;
     collapse(true);
     request(0, true);
   };
@@ -663,7 +669,7 @@ export function mountAssemblyMovie(
     idleTimer = globalThis.setTimeout(() => {
       idleTimer = 0;
       if (!open || disposed) return;
-      if (scrubbing || (keyboardDriven && host.contains(document.activeElement ?? null))) {
+      if (scrubbing || (clip && document.activeElement === clip) || (keyboardDriven && host.contains(document.activeElement ?? null))) {
         bump();
         return;
       }
@@ -731,7 +737,21 @@ export function mountAssemblyMovie(
   };
 
   /* ---------------- the seek ---------------- */
+  const onClip = () => {
+    const option = clip?.selectedOptions[0];
+    if (!clip || !option) return;
+    const from = Number(option.dataset.from);
+    const to = Number(option.dataset.to);
+    clip.value = "";
+    if (!(from >= 0 && from < to && to <= 1) || !ready() || !assemblyRestartAllowed(strip, environment)) return;
+    dropLeave();
+    clipForm = runway.dataset.form;
+    clipEnd = to;
+    collapse(true);
+    start(from);
+  };
   const onSeekInput = () => {
+    clipEnd = 1;
     if (!seek) return;
     const q = clamp01(Number(seek.value) / MOVIE_SEEK_STEPS);
     // (The scrubber during the suit's leave: the leave is the reader's to end.)
@@ -777,6 +797,7 @@ export function mountAssemblyMovie(
   };
   /** The reader's own scroll: the movie's turn is over. */
   const yieldToReader = () => {
+    clipEnd = 1;
     // (A play waiting for the page's own leave is dropped with it.)
     dropLeave();
     resumeOnShow = false;
@@ -845,6 +866,7 @@ export function mountAssemblyMovie(
     if (state === "playing") {
       if (ours) strays = 0;
       else if ((strays += 1) >= 2) {
+        clipEnd = 1;
         pause();
         if (shown) syncSeek(readProgress());
       }
@@ -889,7 +911,7 @@ export function mountAssemblyMovie(
   const onVisibility = () => {
     if (document.hidden) {
       scrubbing = false;
-      if (queuedRestart) cancelQueue();
+      if (queuedRestart || (clipEnd < 1 && queued !== null)) cancelQueue();
       dropLeave();
       hold();
     } else resume();
@@ -916,6 +938,12 @@ export function mountAssemblyMovie(
   const syncLoad = () => {
     if (disposed) return;
     const load = loadOf();
+    if (clipEnd < 1 && clipForm !== runway.dataset.form) {
+      clipEnd = 1;
+      resumeOnShow = false;
+      cancelQueue();
+      pause();
+    }
     if (control.dataset.load !== load) control.dataset.load = load;
     const tier = still() ? "still" : "motion";
     if (control.dataset.tier !== tier) control.dataset.tier = tier;
@@ -930,7 +958,9 @@ export function mountAssemblyMovie(
     if (restart) restart.disabled = !enabled;
     for (const radio of radios) radio.disabled = !enabled;
     if (seek) seek.disabled = !enabled;
+    if (clip) clip.disabled = !enabled || !ready();
     if (!enabled) {
+      clipEnd = 1;
       // No sequence to play (reduced motion, economy… turned on mid-visit).
       dropLeave();
       cancelQueue();
@@ -962,7 +992,7 @@ export function mountAssemblyMovie(
     typeof environment.MutationObserver === "function"
       ? new environment.MutationObserver(syncLoad)
       : null;
-  loadObserver?.observe(runway, { attributes: true, attributeFilter: ["data-rzn-load"] });
+  loadObserver?.observe(runway, { attributes: true, attributeFilter: clip ? ["data-rzn-load", "data-form"] : ["data-rzn-load"] });
   const setShown = (next: boolean) => {
     if (disposed) return;
     shown = next;
@@ -976,6 +1006,7 @@ export function mountAssemblyMovie(
       if (!ready() && !still()) send(MOVIE_WAKE_EVENT);
     } else {
       delete control.dataset.shown;
+      clipEnd = 1;
       scrubbing = false;
       collapse(false);
       // The frame unpinned: the movie's turn is over (再生 then plays from
@@ -1031,6 +1062,7 @@ export function mountAssemblyMovie(
     radio.addEventListener("click", onRadioClick);
     radio.addEventListener("keydown", onRadioKey);
   }
+  clip?.addEventListener("change", onClip);
   seek?.addEventListener("input", onSeekInput);
   seek?.addEventListener("pointerdown", onSeekDown);
   seek?.addEventListener("pointerup", onSeekUp);
@@ -1081,6 +1113,8 @@ export function mountAssemblyMovie(
       radio.removeEventListener("click", onRadioClick);
       radio.removeEventListener("keydown", onRadioKey);
     }
+    clip?.removeEventListener("change", onClip);
+    if (clip) clip.disabled = true;
     seek?.removeEventListener("input", onSeekInput);
     seek?.removeEventListener("pointerdown", onSeekDown);
     seek?.removeEventListener("pointerup", onSeekUp);

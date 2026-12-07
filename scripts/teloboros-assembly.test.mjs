@@ -868,3 +868,38 @@ test("zoomed resize uses the fractional figure, not the transformed stage", () =
     assert.equal(stage.style.transform, "");
   } finally { env.restore(); }
 });
+
+test("each named excerpt can be paused and replayed while free seeking releases its endpoint", () => {
+  const env = environment();
+  try {
+    env.ready();
+    let now = 100;
+    const advance = () => env.frame(now += 32);
+    for (const [i, phase] of ASSEMBLY_PHASES.entries()) {
+      env.phases[i].fire("click");
+      assert.equal(Number(env.range.value), phase.at * 1000);
+      for (let attempt = 0; attempt < 2; attempt++) {
+        env.play.fire("click");
+        assert.equal(Number(env.range.value), phase.from * 1000);
+        advance();
+        advance();
+        env.play.fire("click");
+        const paused = env.range.value;
+        advance();
+        assert.equal(env.range.value, paused);
+        env.play.fire("click");
+        for (let n = 0; n < 160 && env.root.dataset.mode === "play"; n++) advance();
+        assert.equal(Number(env.range.value), phase.to * 1000);
+        assert.equal(env.play.textContent, "工程を再生");
+        assert.equal(env.frames.size, 0);
+      }
+    }
+    env.phases[1].fire("click");
+    env.range.value = "620";
+    env.range.fire("input");
+    env.play.fire("click");
+    advance();
+    advance();
+    assert.ok(Number(env.range.value) > 620);
+  } finally { env.restore(); }
+});

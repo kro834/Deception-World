@@ -16,11 +16,11 @@ export const ASSEMBLY_PHASES = [
   // 2026-12-02); teloboros-assembly.test.mjs checks it against the text.
   // 2026-12-03: the record no longer has the リアクター and アイ entries, so
   // 装甲形成 and 頭部閉鎖 quote the ASTRA-18 Ultra entry instead.
-  { at: 0, label: "コア接続", detail: "『デュアルエクスコア』を装填して変身する" },
-  { at: 0.2, label: "装甲形成", detail: "第18世代・超高速戦用可変ナノマシン装甲" },
-  { at: 0.5, label: "四肢締結", detail: "一つの閉じた円環回路として直結している" },
-  { at: 0.76, label: "頭部閉鎖", detail: "深紅と紫の結晶、全身を引き締める黄金の縁取り" },
-  { at: 1, label: "全系同期", detail: "全身装甲の形成、ビット展開、『P18』の同期を一瞬で完了" },
+  { at: 0, from: 0, to: 0.16, label: "コア接続", detail: "『デュアルエクスコア』を装填して変身する" },
+  { at: 0.2, from: 0.16, to: 0.4, label: "装甲形成", detail: "第18世代・超高速戦用可変ナノマシン装甲" },
+  { at: 0.5, from: 0.4, to: 0.66, label: "四肢締結", detail: "一つの閉じた円環回路として直結している" },
+  { at: 0.76, from: 0.66, to: 0.86, label: "頭部閉鎖", detail: "深紅と紫の結晶、全身を引き締める黄金の縁取り" },
+  { at: 1, from: 0.86, to: 1, label: "全系同期", detail: "全身装甲の形成、ビット展開、『P18』の同期を一瞬で完了" },
 ] as const;
 
 export const ASSEMBLY_FORMS = {
@@ -377,6 +377,8 @@ export function mountTeloborosAssembly(root: HTMLElement, options: { form: Assem
     mode: restored || still0 ? "manual" : "scroll",
     reduced: still0,
   };
+  let excerpt: (typeof ASSEMBLY_PHASES)[number] | undefined;
+  let excerptStarted = false;
   let renderer: Renderer | null = null;
   let canvasReady = false;
   let engineFailed = false;
@@ -415,7 +417,12 @@ export function mountTeloborosAssembly(root: HTMLElement, options: { form: Assem
     root.style.setProperty("--assembly-progress", String(state.progress));
     range.value = String(Math.round(state.progress * 1000));
     range.setAttribute("aria-valuetext", `${Math.round(state.progress * 100)}%、${ASSEMBLY_PHASES[phase].label}`);
-    play.textContent = state.mode === "play" ? "一時停止" : state.progress >= 0.999 ? "もう一度再生" : "再生";
+    const playLabel = state.mode === "play" ? "一時停止" : excerpt
+      ? (excerptStarted ? "再開" : "工程を再生")
+      : state.progress >= 0.999 ? "もう一度再生" : "再生";
+    play.textContent = playLabel;
+    if (excerpt) play.setAttribute("aria-label", excerpt.label + "の" + playLabel);
+    else play.removeAttribute("aria-label");
     play.setAttribute("aria-pressed", String(state.mode === "play"));
     play.disabled = !renderer || state.reduced || engineFailed;
     if (zoom) zoom.disabled = !renderer;
@@ -437,6 +444,10 @@ export function mountTeloborosAssembly(root: HTMLElement, options: { form: Assem
     if (!disposed && !frame && visible && !obscured()) frame = window.requestAnimationFrame(tick);
   };
   const dispatch = (action: AssemblyAction) => {
+    if (action.type === "seek" || action.type === "link" || action.type === "reduced") {
+      excerpt = undefined;
+      excerptStarted = false;
+    }
     if (leaving) renderer?.cancelLeave();
     state = reduceAssembly(state, action);
     if (morph.active && (state.progress < 0.975 || state.reduced)) morph.settle();
@@ -459,6 +470,10 @@ export function mountTeloborosAssembly(root: HTMLElement, options: { form: Assem
       if (morph.active && state.progress < 0.975) morph.settle();
     } else if (state.mode === "play" && canvasReady) {
       state = reduceAssembly(state, { type: "tick", elapsed: last ? now - last : 0 });
+      if (excerpt && state.progress >= excerpt.to) {
+        state = reduceAssembly(state, { type: "seek", progress: excerpt.to });
+        excerptStarted = false;
+      }
       dirty = true;
     }
     last = now;
@@ -504,6 +519,11 @@ export function mountTeloborosAssembly(root: HTMLElement, options: { form: Assem
     if (leaving) {
       renderer?.cancelLeave();
       animate = false;
+    }
+    if (excerpt && selected !== form) {
+      excerpt = undefined;
+      excerptStarted = false;
+      if (state.mode === "play") dispatch({ type: "pause" });
     }
     selected = form;
     for (const button of forms) button.setAttribute("aria-pressed", String(button.dataset.assemblyForm === form));
@@ -590,6 +610,13 @@ export function mountTeloborosAssembly(root: HTMLElement, options: { form: Assem
     if (leaving) return;
     morph.settle();
     last = 0;
+    if (excerpt && state.mode !== "play") {
+      if (state.reduced || engineFailed || !renderer || obscured()) return;
+      if (!excerptStarted) state = reduceAssembly(state, { type: "seek", progress: excerpt.from });
+      excerptStarted = true;
+      dispatch({ type: "play" });
+      return;
+    }
     if (state.mode !== "play" && state.progress >= 0.999 && !state.reduced && renderer?.leave(endLeaving)) {
       leaving = true;
       root.dataset.leaving = "";
@@ -607,7 +634,14 @@ export function mountTeloborosAssembly(root: HTMLElement, options: { form: Assem
     schedule();
   });
   listen(link, "click", () => { head.reset(); dispatch({ type: "link", progress: scrollProgress() }); });
-  phases.forEach((button, i) => listen(button, "click", () => dispatch({ type: "seek", progress: ASSEMBLY_PHASES[i].at })));
+  phases.forEach((button, i) => listen(button, "click", () => {
+    const phase = ASSEMBLY_PHASES[i];
+    dispatch({ type: "seek", progress: phase.at });
+    if (!state.reduced) {
+      excerpt = phase;
+      updateUi();
+    }
+  }));
   forms.forEach((button) => listen(button, "click", () => {
     const form = button.dataset.assemblyForm as AssemblyForm;
     if (form in ASSEMBLY_FORMS && form !== selected) {
