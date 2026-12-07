@@ -81,6 +81,8 @@ test("dashboard head is always served on /; replay head retains its exact cinema
   environment.document = {};
   assert.equal(head({}).links.some((link) => link.rel === "preload"), false, "no speculative preload on in-app return");
   delete environment.document;
+  assert.equal(head({ view: "works" }).links.some((link) => link.rel === "preload"), false,
+    "explicit works URLs can restore a different poster");
   assert.deepEqual(mode.validateCommandDeckSearch({ view: "unknown" }), {});
   assert.deepEqual(mode.validateCommandDeckSearch({ view: "works" }), { view: "works" });
   assert.deepEqual(

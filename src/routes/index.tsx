@@ -85,8 +85,8 @@ export const Route = createFileRoute("/")({
           links: [
             // The lead image's sources are attached only to a committed img.
             // Let a cold document fetch it while the dashboard code downloads.
-            // In-app returns keep their saved poster and need no World preload.
-            ...(typeof document === "undefined"
+            // In-app returns and explicit works URLs can restore a saved poster.
+            ...(typeof document === "undefined" && match.search.view !== "works"
               ? [
                   {
                     rel: "preload",
