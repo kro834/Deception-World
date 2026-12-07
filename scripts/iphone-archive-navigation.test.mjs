@@ -19,6 +19,10 @@ const archiveRoute = readFileSync(
   new URL("../src/routes/form-archive.tsx", import.meta.url),
   "utf8",
 );
+const archiveStyles = readFileSync(
+  new URL("../src/styles-form-archive.css", import.meta.url),
+  "utf8",
+);
 const rootRoute = readFileSync(new URL("../src/routes/__root.tsx", import.meta.url), "utf8");
 const styles = readFileSync(new URL("../src/styles.css", import.meta.url), "utf8");
 const reconstructedOpeningStyles = readFileSync(
@@ -92,6 +96,13 @@ test("the archive switcher occupies a dedicated iPhone-safe toolbar above the if
     /\.form-archive-toolbar \.form-archive-switcher\.liquid-swipe-tabs \{[\s\S]*?position: absolute;/,
   );
   assert.match(transitionStyles, /@media \(max-width: 560px\)/);
+});
+
+test("the fixed archive reserves its viewport before the shared discussion footer", () => {
+  assert.match(
+    archiveStyles,
+    /body:has\(> main\.form-archive-page\)\s*\{\s*padding-block-start:\s*100vh;\s*padding-block-start:\s*100dvh;/,
+  );
 });
 
 test("title and archive routes ship the same deployment-safe dive animation", () => {

@@ -42,6 +42,14 @@
   --fa-accent: #a48bff;
 }
 
+/* This route's main stays fixed to the viewport. Reserve that viewport in
+   body flow so the shared discussion footer follows the archive instead of
+   landing at y=0 over the switcher. */
+body:has(> main.form-archive-page) {
+  padding-block-start: 100vh;
+  padding-block-start: 100dvh;
+}
+
 /* The frame's own ground shows until the document paints. */
 .form-archive-page > iframe {
   background: var(--fa-ink);
