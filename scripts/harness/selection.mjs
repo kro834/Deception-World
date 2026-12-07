@@ -72,6 +72,15 @@ const releaseTestAreas = ["delivery", "harness"];
 // The existing scripts differ in URL, engine and screenshot environment names.
 const browserSuites = [
   {
+    id: "command-deck",
+    match: /(?:\/components\/command-deck\/|\/styles-command-deck[^/]*\.css$)/,
+    browsers: ["chrome", "webkit"],
+    requiresProductionBuild: true,
+    localOnly: true,
+    artifactDirEnv: "DECK_SHOTS_DIR",
+    timeoutMs: 600000,
+  },
+  {
     id: "opening-controls",
     areas: ["opening"],
     env: { PW_ENGINE: "chrome" },
@@ -248,6 +257,18 @@ const browserSuites = [
     id: "saga-cinema-transition",
     areas: ["saga-cinema"],
     env: { PW_ENGINE: "chromium" },
+  },
+  {
+    id: "extreme-entry-readiness",
+    match: /(?:\/extreme-entry(?:-sequence|-stage)?\.tsx?|\/extreme-suitup-engine\.ts)$/,
+    requiresProductionBuild: true,
+    localOnly: true,
+  },
+  {
+    id: "discussion-picture-recovery",
+    match: /(?:\/components\/discussion\/site-discussion\.tsx|\/lib\/discussion\/(?:registry|image-assets\.generated)\.ts)$/,
+    requiresProductionBuild: true,
+    localOnly: true,
   },
   {
     id: "quick-search-recovery",
