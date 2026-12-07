@@ -374,12 +374,12 @@ html[data-family="library"] body
 /* The fields: one recessed obsidian crystal trench each, with blazing focus aura. */
 html[data-family="library"] body
   :is(.library-search, .search-input-row):not(#ring-x#ring-x) {
-  border: 1px solid rgb(201 217 228 / 44%) !important;
+  border: 1px solid var(--record-field-edge, rgb(201 217 228 / 44%)) !important;
   border-radius: var(--ring-radius-pill) !important;
   clip-path: none !important;
   overflow: hidden;
-  background: linear-gradient(180deg, #090f16, #111922) !important;
-  box-shadow: inset 0 2px 9px rgb(0 0 0 / 38%) !important;
+  background: var(--record-field-paint, linear-gradient(180deg, #090f16, #111922)) !important;
+  box-shadow: var(--record-field-shadow, inset 0 2px 9px rgb(0 0 0 / 38%)) !important;
 }
 
 html[data-family="library"] body
@@ -852,10 +852,11 @@ html[data-family="library"] body .search-ring button {
   height: 100%;
   padding: 6px;
   border-radius: 50%;
-  background: linear-gradient(154deg, #162436 0%, #09121e 76%);
-  box-shadow:
-    inset 0 1px 0 rgb(255 248 228 / 12%),
-    0 8px 18px -12px rgb(2 6 16 / 78%);
+  background: var(--record-category-paint, linear-gradient(154deg, #162436 0%, #09121e 76%));
+  box-shadow: var(
+    --record-category-shadow,
+    inset 0 1px 0 rgb(255 248 228 / 12%), 0 8px 18px -12px rgb(2 6 16 / 78%)
+  );
   color: #e4f2fb;
   font-size: clamp(12px, 0.95vw, 13px);
   font-weight: 700;
@@ -909,14 +910,17 @@ html[data-family="library"] body .search-ring button > span {
 }
 
 html[data-family="library"] body .search-ring button[aria-pressed="true"] {
-  background:
+  background: var(
+    --record-category-paint,
     radial-gradient(circle at 50% 18%, rgb(240 207 134 / 26%), transparent 62%),
     radial-gradient(circle at 50% 90%, rgb(164 226 243 / 16%), transparent 56%),
-    linear-gradient(154deg, #17273b 0%, #0b1625 68%, #060d18 100%);
-  box-shadow:
-    inset 0 0 0 1.5px rgb(240 207 134 / 82%),
-    inset 0 1px 0 rgb(255 248 228 / 38%),
-    0 0 20px -6px rgb(240 207 134 / 38%);
+    linear-gradient(154deg, #17273b 0%, #0b1625 68%, #060d18 100%)
+  );
+  box-shadow: var(
+    --record-category-shadow,
+    inset 0 0 0 1.5px rgb(240 207 134 / 82%), inset 0 1px 0 rgb(255 248 228 / 38%),
+    0 0 20px -6px rgb(240 207 134 / 38%)
+  );
   color: #fff7e6;
 }
 
@@ -2004,7 +2008,7 @@ html[data-family="library"] body
   border-color: #fff0b5 !important;
   outline: 2px solid #fff0b5 !important;
   outline-offset: 2px;
-  box-shadow: 0 0 0 4px rgb(122 232 255 / 0.2) !important;
+  box-shadow: var(--record-field-shadow, 0 0 0 4px rgb(122 232 255 / 0.2)) !important;
 }
 
 html[data-family="library"] body
