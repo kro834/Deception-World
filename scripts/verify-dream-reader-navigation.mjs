@@ -69,6 +69,25 @@ async function checkChapterHistoryFocus(page) {
   await landed(page, "dream-case-5");
 }
 
+async function checkBulkChapterFocus(page) {
+  await page.goto("about:blank");
+  await page.goto(`${base}/dream-chapter#dream-chapter-index`, { waitUntil: "domcontentloaded" });
+  await page.locator(".dream-reading-entry button:enabled").waitFor({ state: "attached" });
+  const actions = page.getByRole("group", { name: "全章の開閉" });
+  const openAll = actions.getByRole("button", { name: "全章を開く" });
+  const closeAll = actions.getByRole("button", { name: "全章を閉じる" });
+  const openChapters = page.locator(".dream-story-case[open]");
+  await openAll.press("Enter");
+  assert.equal(await openChapters.count(), 6);
+  await closeAll.press("Enter");
+  assert.equal(await openChapters.count(), 0);
+  assert.equal(await closeAll.isDisabled(), true);
+  assert.equal(await openAll.evaluate((button) => button === document.activeElement), true);
+  await page.keyboard.press(linkTab);
+  assert.equal(await page.locator(".dream-reader-paragraph-guide > summary:focus").count(), 1);
+  assert.equal(new URL(page.url()).hash, "#dream-chapter-index");
+}
+
 async function checkCaseFiveNoteReturn(page) {
   const note = "#dream-case-note-5";
   const chronicle = "#dream-chronicle-case-5";
@@ -311,6 +330,7 @@ try {
       await checkCaseFiveNoteReturn(page);
       await checkChapterHistoryFocus(page);
     }
+    if (viewport.width <= 390) await checkBulkChapterFocus(page);
     assert.deepEqual(errors, []);
     console.log(
       `${viewport.width}×${viewport.height}: chapter links, keyboard, related records and history passed`,

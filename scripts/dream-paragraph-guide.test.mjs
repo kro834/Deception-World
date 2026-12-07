@@ -72,3 +72,23 @@ test("the index receives the existing reader controller state without a second p
   assert.doesNotMatch(source, /localStorage|sessionStorage/);
   assert.match(source, /reader\.bookmark\?\.caseNo === episode\.no/);
 });
+
+test("chapter companions retain a unique React key when people share a chronicle destination", () => {
+  const { DreamChapterCompanion } = navigation();
+  for (const { no } of data.DREAM_CASES) {
+    const companion = DreamChapterCompanion({ no });
+    if (!companion) continue;
+    const body = companion.props.children.find(
+      (child) => child?.props.className === "dream-chapter-companion-body",
+    );
+    const cast = body.props.children.find(
+      (child) => child?.props.className === "dream-chapter-companion-cast",
+    );
+    if (!cast) continue;
+    const links = cast.props.children.props.children;
+    if (no === "5") {
+      assert.ok(links.filter((link) => link.props.href === "#dream-chronicle-event-71").length > 1);
+    }
+    assert.equal(new Set(links.map((link) => link.key)).size, links.length, `CASE ${no}`);
+  }
+});

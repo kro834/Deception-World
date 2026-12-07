@@ -206,6 +206,7 @@ function resolveChapterCastLink(
 /** The six chapters remain independent native folds; the map names one URL location. */
 export function DreamStoryIndex() {
   const navRef = useRef<HTMLElement>(null);
+  const openAllRef = useRef<HTMLButtonElement>(null);
   const [location, setLocation] = useState<{ current: string | null; open: string[] }>({
     current: null,
     open: [],
@@ -294,10 +295,19 @@ export function DreamStoryIndex() {
             reaches the chapters first); the sheet sets them as the index's foot,
             so what the eye sees follows the same order. */}
         <div className="dream-reader-index-actions" role="group" aria-label="全章の開閉">
-          <button type="button" onClick={() => toggleAllCases(true)} aria-pressed={allOpen}>
+          <button ref={openAllRef} type="button" onClick={() => toggleAllCases(true)} aria-pressed={allOpen}>
             全章を開く
           </button>
-          <button type="button" onClick={() => toggleAllCases(false)} disabled={!anyOpen}>
+          <button
+            type="button"
+            onClick={({ currentTarget }) => {
+              // Keep the reader in the index when the focused button becomes disabled.
+              if (currentTarget === currentTarget.ownerDocument.activeElement)
+                openAllRef.current?.focus({ preventScroll: true });
+              toggleAllCases(false);
+            }}
+            disabled={!anyOpen}
+          >
             全章を閉じる
           </button>
         </div>
@@ -381,7 +391,7 @@ export function DreamChapterCompanion({ no }: { no: string }) {
           >
             <div>
               {appearingCast.map((person) => (
-                <a key={person.href} href={person.href}>
+                <a key={person.label} href={person.href}>
                   <b>{person.label}</b>
                 </a>
               ))}
