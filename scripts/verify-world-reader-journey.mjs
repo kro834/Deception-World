@@ -102,14 +102,58 @@ try {
     assert.deepEqual(geometry.anchors.slice(0, 3), ["#story", "#riders", "#records"]);
     assert.ok(geometry.poster, `${name}: poster did not load`);
     assert.ok(geometry.story > 100, `${name}: story missing`);
+    await page.screenshot({ path: `${out}/${engine}-${name}.png` });
     if (name === "phone") {
       assert.ok(geometry.controlsBottom <= height, "phone poster controls fit before the fold");
+      const opening = await page.locator("#op h2").boundingBox();
+      const player = await page.locator("#op iframe").boundingBox();
       assert.ok(
-        geometry.storyHeadingTop <= height - 24,
-        "the first story line is legible while the page is opening",
+        opening && opening.y >= geometry.controlsBottom && opening.y + opening.height <= height,
+        "the opening theme title is fully visible below the poster controls",
       );
+      assert.ok(
+        player &&
+          player.height >= 200 &&
+          player.y >= opening.y + opening.height &&
+          player.y + player.height <= geometry.storyHeadingTop,
+        "the inline opening player sits before the story at its usable height",
+      );
+
+      const enter = page.locator('#top .primary-action[href="#story"]');
+      const button = await enter.boundingBox();
+      assert.ok(
+        button &&
+          button.width >= 44 &&
+          button.height >= 44 &&
+          button.y >= 0 &&
+          button.y + button.height <= height,
+        "the story action is available on the first screen",
+      );
+      await enter.tap();
+      await page.waitForURL(/#story$/);
+      await page.waitForFunction(() => {
+        const heading = document.querySelector("#story .story-heading h2");
+        const rect = heading.getBoundingClientRect();
+        return (
+          location.hash === "#story" &&
+          !document.documentElement.hasAttribute("data-route-scroll-settling") &&
+          document
+            .querySelector('.world-section-nav a[href="#story"]')
+            .getAttribute("aria-current") === "location" &&
+          getComputedStyle(heading).visibility === "visible" &&
+          rect.height > 0 &&
+          rect.top >= document.querySelector(".topbar").getBoundingClientRect().bottom &&
+          rect.bottom <= innerHeight
+        );
+      });
+      report.checks.push({
+        name: "phone-story-entry",
+        opening,
+        player,
+        button,
+        headingAfterTap: await page.locator("#story .story-heading h2").boundingBox(),
+      });
     }
-    await page.screenshot({ path: `${out}/${engine}-${name}.png` });
     const figures = await measureAssemblyFigures(page);
     assert.equal(figures.length, 2, `${name}: assembly entrance must show both figures`);
     assert.ok(
