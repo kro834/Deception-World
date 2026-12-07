@@ -1225,18 +1225,29 @@ export function WorldHome() {
     syncRail(managerRail.current, 0);
   }, [locationHash]);
 
+  const selectColumnForHash = useCallback((hash: string) => {
+    const index = COLUMNS.findIndex((item) => hash === `world-column-${item.no}`);
+    if (index < 0) return;
+    setColumnTab(index);
+    syncRail(columnRail.current, index);
+  }, []);
+
   // A same-href load (the menu row tapped again after switching tabs) keeps
   // the hash, so the hash effects never hear it; the router still does.
   useEffect(
     () =>
       router.subscribe("onBeforeNavigate", ({ toLocation }) => {
         if (toLocation.pathname !== "/world") return;
-        const index = MANAGER_ARCHIVE_HASHES.indexOf(toLocation.hash.replace(/^#/, ""));
-        if (index < 0) return;
+        const hash = toLocation.hash.replace(/^#/, "");
+        const index = MANAGER_ARCHIVE_HASHES.indexOf(hash);
+        if (index < 0) {
+          selectColumnForHash(hash);
+          return;
+        }
         setManagerTab(index);
         syncRail(managerRail.current, index);
       }),
-    [router],
+    [router, selectColumnForHash],
   );
 
   useLayoutEffect(() => {
@@ -1258,12 +1269,7 @@ export function WorldHome() {
   }, [locationHash]);
 
   // A search result opens one column: /world#world-column-02.
-  useLayoutEffect(() => {
-    const index = COLUMNS.findIndex((item) => locationHash === `world-column-${item.no}`);
-    if (index < 0) return;
-    setColumnTab(index);
-    syncRail(columnRail.current, index);
-  }, [locationHash]);
+  useLayoutEffect(() => selectColumnForHash(locationHash), [locationHash, selectColumnForHash]);
 
   useLayoutEffect(() => {
     let firstFrame = 0;

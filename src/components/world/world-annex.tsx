@@ -308,14 +308,14 @@ function keepProfileInPlace(event: SyntheticEvent<HTMLDetailsElement>) {
 
 /** 04 CAST FILES: the portrait wall. */
 export function CastFiles() {
-  const { filter, setFilter } = useWorldCastDirectory();
+  const { filter, setFilter, roster, rememberOpener } = useWorldCastDirectory();
   return (
     <div className="wa-inner">
       <ChapterOpener no="04" />
       <AnnexHeading id="cast-roster-title" title="人物一覧" />
       <p className="wa-roster-timeline" id="wa-roster-timeline">生死の記録は本編EP6終了時点。</p>
       <WorldCastDirectory filter={filter} onChange={setFilter} />
-      <ol className="wa-roster" aria-describedby="wa-roster-timeline">
+      <ol ref={roster} className="wa-roster" aria-describedby="wa-roster-timeline">
         {WORLD_CAST_ROSTER.map((entry) => (
           <li key={entry.id} hidden={!matchesCastDirectoryFilter(entry, filter)}>
             <article
@@ -382,6 +382,7 @@ export function CastFiles() {
                   to={entry.to}
                   search={CAST_ROSTER_SEARCH}
                   assets={DOSSIER_ASSETS.get(entry.to) ?? []}
+                  beforeNavigate={() => rememberOpener(entry.id)}
                   aria-label={`${entry.name}の個別資料を開く`}
                 >
                   <span aria-hidden="true" />
@@ -535,6 +536,7 @@ function QuoteRail({ children }: { children: ReactNode }) {
   const [scrolls, setScrolls] = useState(true);
   const [active, setActive] = useState(0);
   const [transcriptStopped, setTranscriptStopped] = useState(false);
+  useEffect(() => window.__dwWorldAnnexControls?.claim("quotes"), []);
 
   useEffect(
     () => mountQuoteTranscript(railRef.current, { disabled: transcriptStopped }),

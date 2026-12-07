@@ -163,7 +163,9 @@ test("World episodes, columns, terms, places and briefs are all indexed with anc
     assert.equal(document.hash, `world-column-${column.no}`);
   }
   const home = read("src/components/world/world-home.tsx");
-  assert.match(home, /locationHash === `world-column-\$\{item\.no\}`/);
+  assert.match(home, /COLUMNS\.findIndex\(\(item\) => hash === `world-column-\$\{item\.no\}`\)/);
+  assert.match(home, /useLayoutEffect\(\(\) => selectColumnForHash\(locationHash\)/);
+  assert.match(home, /router\.subscribe\("onBeforeNavigate",[\s\S]*?selectColumnForHash\(hash\)/);
   for (const episode of world.WORLD_EPISODE_NOTES)
     assert.ok(byId.has(`world-episode-${episode.no}`));
   for (const entry of world.WORLD_GLOSSARY) assert.ok(byId.has(`world-term-${entry.term}`));

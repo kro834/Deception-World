@@ -1,3 +1,5 @@
+                <output
+                  aria-label="表示中のポスター"
                   aria-live={locked || posterControlsFocused ? "polite" : "off"}
                   aria-atomic="true"
                   aria-busy={shuffling || posterResetting}
@@ -554,4 +556,3 @@
                     key={item.no}
                     className={`world-column-summary-pane world-column-stack-item${index === columnTab ? " is-active" : ""}`}
                     aria-hidden={index !== columnTab}
-                  >

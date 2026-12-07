@@ -66,6 +66,13 @@ export function readRiderReturn() {
 }
 
 export function restoreRiderControl(value: RiderReturn, control: HTMLButtonElement) {
+  return restoreReadingControl(value, control);
+}
+
+export function restoreReadingControl(
+  value: { viewportFraction?: number; keyboard?: boolean },
+  control: HTMLElement,
+) {
   const fraction = value.viewportFraction;
   if (fraction == null) return () => {};
   const href = window.location.href;

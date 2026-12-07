@@ -434,7 +434,7 @@ test("the pre-paint boot gate follows the saved quality choice and session state
   assert.equal(runGate(desktop, { hash: "#riders" }), true);
 
   const route = await read("src/routes/world.tsx");
-  assert.match(route, /scripts: \[\{ children: MIRAGE_BOOT_GATE_SCRIPT \}\]/);
+  assert.match(route, /scripts:\s*\[\s*\{ children: MIRAGE_BOOT_GATE_SCRIPT \},\s*\{ children: WORLD_ANNEX_EARLY_INPUT_SCRIPT \}/);
   const boot = await read("src/components/world/use-mirage-boot.ts");
   assert.match(boot, /import \{ MIRAGE_BOOT_KEY \} from "@\/lib\/mirage-boot-gate";/);
   assert.match(boot, /hasAttribute\("data-mirage-quiet"\)/);

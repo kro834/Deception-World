@@ -39,6 +39,7 @@ import tabletWorldCssUrl from "@/styles-tablet-world.css?url";
 import commandDirectoryCssUrl from "@/styles-command-directory.css?url";
 import ringWorldCssUrl from "@/styles-ring-world.css?url";
 import turnCardCssUrl from "@/styles-turn-card.css?url";
+import { WORLD_ANNEX_EARLY_INPUT_SCRIPT } from "@/components/world/world-annex-early-input";
 import { MIRAGE_BOOT_GATE_SCRIPT } from "@/lib/mirage-boot-gate";
 
 export const Route = createFileRoute("/world")({
@@ -98,7 +99,7 @@ export const Route = createFileRoute("/world")({
     return {
       ...head,
       // Runs while the HTML is parsed, before the first paint of the boot.
-      scripts: [{ children: MIRAGE_BOOT_GATE_SCRIPT }],
+      scripts: [{ children: MIRAGE_BOOT_GATE_SCRIPT }, { children: WORLD_ANNEX_EARLY_INPUT_SCRIPT }],
       links: [
         ...compactStylesheetGroups(head.links, [
           {

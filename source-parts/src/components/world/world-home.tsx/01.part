@@ -555,3 +555,4 @@ const EPISODES: EpisodeRecord[] = [
     alt: "黒い衣装の人物が崩壊した街に立つEP4のサムネイル",
     pickups: [
       {
+        label: "仮面ライダーファルス",

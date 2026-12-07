@@ -69,6 +69,9 @@ export const WorldAnnexRecords = memo(function WorldAnnexRecords() {
   const [failed, setFailed] = useState(false);
   const pendingAnchor = useRef<string | null>(null);
   const [ready, setReady] = useState(false);
+  useEffect(() => () => {
+    if (location.pathname !== "/world") window.__dwWorldAnnexControls?.dispose();
+  }, []);
   useEffect(() => {
     if (cached) return;
     let active = true;
@@ -87,7 +90,11 @@ export const WorldAnnexRecords = memo(function WorldAnnexRecords() {
           setReady(true);
         },
         () => {
-          if (active) setFailed(true);
+          if (!active) return;
+          // The server's native links and details still work. The deferred
+          // buttons have no handler until a reload, so release pending input.
+          window.__dwWorldAnnexControls?.dispose();
+          setFailed(true);
         },
       );
     };

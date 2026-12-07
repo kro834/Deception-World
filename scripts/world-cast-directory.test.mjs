@@ -164,7 +164,7 @@ test("router pushState reaches the same hidden person without a native hashchang
   run.flush();
   assert.equal(run.landings[0].id, "wa-person-azato");
   const hook = read("src/components/world/use-world-cast-directory.ts");
-  assert.match(hook, /useState<CastDirectoryFilter>\("all"\)/);
+  assert.match(hook, /useState<CastDirectoryFilter>\(saved\?\.filter \?\? "all"\)/);
   assert.match(hook, /useRouterState\(\{ select: \(state\) => state\.location\.hash \}\)/);
   assert.match(hook, /navigation\.navigate\(routerHash\)/);
   assert.match(hook, /navigation\.navigate\(window\.location\.hash\)/);

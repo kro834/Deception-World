@@ -1,0 +1,274 @@
+import assert from "node:assert/strict";
+import { chromium, webkit } from "playwright";
+import { checkedUrl } from "./browser-guard.mjs";
+
+const base = checkedUrl(process.env.BASE_URL || "http://127.0.0.1:8082");
+const engine = process.env.PW_ENGINE === "webkit" ? webkit : chromium;
+const browser = await engine.launch(engine === chromium ? { channel: "chrome" } : {});
+const annexModule =
+  /\/(?:assets\/world-annex-[\w-]+\.js|src\/components\/world\/world-annex\.tsx)(?:\?|$)/;
+
+async function ready(page) {
+  await page.waitForFunction(
+    () =>
+      document.documentElement.dataset.worldPageVisible === "true" &&
+      !document.documentElement.hasAttribute("data-loading") &&
+      !document.documentElement.hasAttribute("data-route-scroll-settling"),
+  );
+}
+
+async function checkAnnexReload() {
+  const page = await browser.newPage({
+    viewport: { width: 390, height: 844 },
+    reducedMotion: "reduce",
+  });
+  try {
+    await page.route(annexModule, (request) => request.abort("failed"));
+    await page.goto(new URL("/world#quotes", base).href, { waitUntil: "commit" });
+    const next = page.getByRole("button", { name: "次の名台詞へ" });
+    await next.press("Enter");
+    const reload = page.getByRole("button", { name: "再読み込み", exact: true });
+    await reload.waitFor({ state: "visible", timeout: 30000 });
+    assert.equal(await page.locator(".wa-profile").count(), 14, "the complete SSR roster survives");
+    assert.equal(
+      await page.evaluate(() => Boolean(window.__dwWorldAnnexControls)),
+      false,
+      "permanent failure disposes the early listener and any queued activations",
+    );
+    await next.press("Enter");
+    await page.unroute(annexModule);
+    await reload.click();
+    await ready(page);
+    await next.press("Enter");
+    await page.waitForFunction(() =>
+      /^02\s*\//.test(document.querySelector(".wa-quote-controls output")?.textContent),
+    );
+    console.log(`World annex failed load and reload: passed (${engine.name()})`);
+  } finally {
+    await page.close();
+  }
+}
+
+async function checkCastReturn(width, height) {
+  const reducedMotion = width === 320 ? "reduce" : "no-preference";
+  const context = await browser.newContext({ viewport: { width, height }, reducedMotion });
+  try {
+    if (width === 1024) {
+      await context.addInitScript(() =>
+        localStorage.setItem(
+          "deception-world:render-quality:v1",
+          JSON.stringify({ quality: "lightweight", revision: 1 }),
+        ),
+      );
+    }
+    const page = await context.newPage();
+    const errors = [];
+    page.on("pageerror", (error) => errors.push(error.message));
+    // An old person's hash can stay in the URL after a manual facet change.
+    const hash = width === 320 ? "wa-person-yuma" : "cast-roster";
+    await page.goto(new URL(`/world#${hash}`, base).href);
+    await ready(page);
+    const filters = page.locator(".wa-directory-controls");
+    const rows = page.locator(".wa-roster > li");
+    const show = (node) =>
+      node.evaluate((element) => element.scrollIntoView({ block: "center", behavior: "instant" }));
+    const another = page.locator("#wa-person-yuma").locator("..").locator("details");
+    await show(another.locator("summary"));
+    await another.locator("summary").click();
+    await show(filters);
+    await filters.locator("[data-facet=managers]").click();
+    await page.waitForFunction(
+      () =>
+        document.querySelector("[data-facet=managers]")?.getAttribute("aria-pressed") === "true",
+    );
+    assert.equal(await rows.filter({ visible: true }).count(), 3);
+    const card = page.locator(".wa-roster > li:not([hidden])").last();
+    const details = card.locator("details");
+    const opener = card.locator(".wa-open");
+    const dossier = new URL(await opener.getAttribute("href"), base);
+    await show(details.locator("summary"));
+    await details.locator("summary").click();
+    // Native toggle and scroll anchoring can complete on the next two frames.
+    await page.evaluate(
+      () => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done))),
+    );
+    await show(opener);
+    const keyboard = width !== 1024;
+    if (keyboard) await opener.focus();
+    await opener.evaluate((node) => {
+      node.addEventListener(
+        "click",
+        () => {
+          window.castDepartureY = node.getBoundingClientRect().y;
+        },
+        { capture: true, once: true },
+      );
+    });
+    if (keyboard) await opener.press("Enter");
+    else await opener.click();
+    await page.waitForURL(dossier.href);
+    const sourceY = await page.evaluate(() => window.castDepartureY);
+    assert.ok(Number.isFinite(sourceY), "the original document handled the activation");
+    for (let visit = 0; visit < (keyboard ? 2 : 1); visit++) {
+      await page.waitForFunction(() => !document.documentElement.hasAttribute("data-loading"));
+      await page.goBack();
+      await page.waitForURL(`**/world#${hash}`);
+      await ready(page);
+      assert.equal(
+        await filters.locator("[data-facet=managers]").getAttribute("aria-pressed"),
+        "true",
+      );
+      assert.equal(await rows.filter({ visible: true }).count(), 3);
+      assert.equal(await details.getAttribute("open"), "");
+      assert.equal(await another.getAttribute("open"), "", "also restore the filtered-out profile");
+      await page.waitForFunction(
+        ({ href, keyboard, sourceY }) => {
+          const link = [...document.querySelectorAll(".wa-open")].find((a) => a.href === href);
+          if (!link || (document.activeElement === link) !== keyboard) return false;
+          const rect = link.getBoundingClientRect();
+          const expected = Math.max(0, Math.min(innerHeight - rect.height, sourceY));
+          return Math.abs(rect.top - expected) <= 4;
+        },
+        { href: dossier.href, keyboard, sourceY },
+        { timeout: 6000 },
+      );
+      await page.goForward();
+      await page.waitForURL(dossier.href);
+    }
+
+    const list = page.locator('.manager-back[href$="/world#cast-roster"]');
+    await show(list);
+    await list.click();
+    await page.waitForURL("**/world#cast-roster");
+    await ready(page);
+    assert.equal(await filters.locator("[data-facet=all]").getAttribute("aria-pressed"), "true");
+    assert.equal(await rows.filter({ visible: true }).count(), 14);
+    assert.equal(await page.locator(".wa-profile[open]").count(), 0);
+    assert.deepEqual(errors, []);
+    console.log(
+      `World cast history and fresh index: passed (${engine.name()} ${width}px ${keyboard ? "keyboard" : "pointer"})`,
+    );
+  } finally {
+    await context.close();
+  }
+}
+
+async function checkRepeatedColumn() {
+  const page = await browser.newPage({
+    viewport: { width: 390, height: 844 },
+    reducedMotion: "reduce",
+  });
+  try {
+    await page.goto(new URL("/world#world-column-03", base).href);
+    await ready(page);
+    const panel = page.locator("#world-column-panel");
+    assert.equal(await panel.getAttribute("aria-labelledby"), "column-tab-2");
+    await page.locator("#column-tab-0").click();
+    assert.equal(await panel.getAttribute("aria-labelledby"), "column-tab-0");
+    await page.keyboard.press("Control+k");
+    await page.getByRole("combobox", { name: "資料を検索" }).fill("レジェンズ");
+    await page.locator('dialog.quick-search [role="option"][href$="#world-column-03"]').click();
+    await page.waitForFunction(
+      () =>
+        document.querySelector("#world-column-panel")?.getAttribute("aria-labelledby") ===
+        "column-tab-2",
+    );
+    assert.equal(await page.locator("#column-tab-2").getAttribute("aria-selected"), "true");
+    assert.equal(new URL(page.url()).hash, "#world-column-03");
+    console.log(`World repeated column search: passed (${engine.name()})`);
+  } finally {
+    await page.close();
+  }
+}
+
+try {
+  for (const scenario of ["cast", "quotes", "leave"]) {
+    const page = await browser.newPage({
+      viewport: { width: 390, height: 844 },
+      reducedMotion: "reduce",
+    });
+    const errors = [];
+    page.on("pageerror", (error) => errors.push(error.message));
+    let release;
+    const gate = new Promise((resolve) => {
+      release = resolve;
+    });
+    let requested = false;
+    try {
+      await page.route(annexModule, async (route) => {
+        requested = true;
+        await gate;
+        await route.continue();
+      });
+      const chapter = scenario === "quotes" ? "quotes" : "cast-roster";
+      const url = new URL(`/world#${chapter}`, base);
+      await page.goto(url.href, { waitUntil: "commit" });
+      await page.waitForFunction(
+        () =>
+          document.documentElement.dataset.worldPageVisible === "true" &&
+          !document.documentElement.hasAttribute("data-loading"),
+      );
+      const managers = page.locator(".wa-directory-controls [data-facet=managers]");
+      const next = page.getByRole("button", { name: "次の名台詞へ" });
+      const control = scenario === "quotes" ? next : managers;
+      await control.waitFor({ state: "visible" });
+      assert.ok(requested, "the real, deferred annex request is being held");
+      if (scenario === "cast") {
+        await page.locator(".wa-directory-controls [data-facet=riders]").click();
+      }
+      if (scenario === "quotes") await control.press("Enter");
+      else await control.click();
+      if (scenario === "leave") {
+        await page.locator('.topbar nav a[href="#story"]').click();
+        await page.waitForURL("**/world#story");
+      }
+      release();
+      if (scenario === "cast") {
+        await page.waitForFunction(
+          () =>
+            document.querySelector("[data-facet=managers]")?.getAttribute("aria-pressed") ===
+            "true",
+        );
+        assert.equal(await page.locator(".wa-roster > li:not([hidden])").count(), 3);
+      } else if (scenario === "quotes") {
+        const output = page.locator(".wa-quote-controls output");
+        await page.waitForFunction(() =>
+          /^02\s*\//.test(document.querySelector(".wa-quote-controls output")?.textContent),
+        );
+        await next.press("Enter");
+        await page.waitForFunction(() =>
+          /^03\s*\//.test(document.querySelector(".wa-quote-controls output")?.textContent),
+        );
+        assert.match(await output.textContent(), /^03\s*\//);
+      } else {
+        await page.waitForFunction(() => !window.__dwWorldAnnexControls);
+        assert.equal(
+          await page
+            .locator(".wa-directory-controls [data-facet=all]")
+            .getAttribute("aria-pressed"),
+          "true",
+        );
+        assert.equal(await page.locator(".wa-roster > li:not([hidden])").count(), 14);
+        assert.equal(new URL(page.url()).hash, "#story");
+      }
+      assert.deepEqual(errors, []);
+      console.log(`World annex early input ${scenario}: passed (${engine.name()})`);
+    } finally {
+      release();
+      await page.close();
+    }
+  }
+  await checkAnnexReload();
+  const widths = process.env.PW_WIDTHS?.split(",").map(Number);
+  for (const [width, height] of [
+    [320, 780],
+    [390, 844],
+    [1024, 768],
+    [1440, 900],
+  ]) {
+    if (!widths || widths.includes(width)) await checkCastReturn(width, height);
+  }
+  await checkRepeatedColumn();
+} finally {
+  await browser.close();
+}
