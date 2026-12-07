@@ -1252,3 +1252,11 @@ dialog.dream-dossier-dialog[open] .dream-profile-meter > i {
     outline: 2px solid Highlight;
   }
 }
+
+/* Wave-20 (kept): the two control bars take a frame in forced colours, where
+   their fills and hairlines vanish. Nothing here applies in normal colours. */
+@media (forced-colors: active) {
+  .dream-page :is(.dream-poster-controls, .dream-footer-nav) {
+    border: 1px solid CanvasText;
+  }
+}
