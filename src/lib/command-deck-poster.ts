@@ -25,8 +25,8 @@ export function commandDeckArtworkSizes(width: number, height: number) {
   const withReserve = (reserve: number) => `calc(${svh(100)} - ${px(reserve)})`;
   return [
     `(min-width: 560px) and (orientation: landscape) and (max-height: 500px) min(44vw, clamp(${px(96)}, ${svh(32)}, ${px(150)}))`,
-    `(max-width: 359px) and (orientation: portrait) min(90vw, clamp(${px(145)}, min(${svh(37)}, ${withReserve(432)}), ${px(325)}))`,
-    `(max-width: 659px) min(90vw, clamp(${px(168)}, min(${svh(44)}, ${withReserve(383)}), ${px(390)}))`,
+    `(max-width: 359px) and (orientation: portrait) min(90vw, clamp(${px(145)}, ${withReserve(583)}, ${px(325)}))`,
+    `(max-width: 659px) min(90vw, clamp(${px(145)}, ${withReserve(556)}, ${px(325)}))`,
     `min(46vw, clamp(${px(240)}, ${svh(56)}, ${px(570)}))`,
   ].join(", ");
 }
