@@ -12,7 +12,7 @@ const areaStems = {
   opening:
     /^(?:a-opening|cinematic|opening|command-deck|home-directory|ring-home|pwa|grok-pwa|favicon|app-icon|logo-title|atlas-scene-image)(?:[./-]|$)/,
   navigation:
-    /^(?:b-routing|load-gate|loading-gate|load-error|not-found|error-component|route|router|side-menu|menu|compact-menu|local-nav|shared-navigation|stable-fragment|phone-landscape-menu|ipad-menu|ipad-standalone-viewport|transition|tap-through|device-shell|viewport|external-cinema|guarded-href|local-history-return|recovery-tiles|inspect-tablet-layout|download|login|account-login|account|staff-registration|command-support)(?:[./-]|$)/,
+    /^(?:b-routing|load-gate|loading-gate|load-error|not-found|error-component|route|router|side-menu|menu|compact-menu|orbit-menu|local-nav|shared-navigation|stable-fragment|phone-landscape-menu|ipad-menu|ipad-standalone-viewport|transition|tap-through|device-shell|viewport|external-cinema|guarded-href|local-history-return|recovery-tiles|inspect-tablet-layout|download|login|account-login|account|staff-registration|command-support)(?:[./-]|$)/,
   world:
     /^(?:c-world|e2-world|stage-world|tablet-world|world|world_\.ep|ring-world|rising|mirage|pickup|re-dive|quote-transcript|episode|turn-card|turn-track|cast-side|cast-turn|build-cast-side|helpers\/cast-side|word-portal|build-word-portal|portal|anime-ui|film-motion|film-direction|motion-edition|orbit-wheel|other-artwork|ready-poster-loader|selection-arrival)(?:[./-]|$)/,
   dossiers:
@@ -119,6 +119,12 @@ const browserSuites = [
     requiresProductionBuild: true,
   },
   {
+    id: "orbit-menu-dossier",
+    match: /\/(?:styles-ring-chrome|styles-ring-dossier|dossier-orbit)\.(?:css|tsx?)$/,
+    localOnly: true,
+    timeoutMs: 360000,
+  },
+  {
     id: "world-reader-journey",
     match: /(?:world-home|rider-return-state|world-artwork-stage|world-reader-journey)/,
     artifactDirEnv: "OUT_DIR",
@@ -184,6 +190,13 @@ const browserSuites = [
     requiresProductionBuild: true,
   },
   {
+    id: "dream-reader-navigation",
+    match: /\/(?:dream-chapter|dream-story-navigation)\.tsx$/,
+    artifactDirEnv: "AUDIT_OUT",
+    requiresProductionBuild: true,
+    localOnly: true,
+  },
+  {
     id: "dream-chapter-stage",
     match: /(?:dream-chapter|dream-stage)/,
     baseUrlEnv: "BASE",
@@ -200,6 +213,13 @@ const browserSuites = [
     id: "extreme-fightcard",
     areas: ["extreme"],
     artifactDirEnv: "AUDIT_OUT",
+  },
+  {
+    id: "transformation-lab-comparison",
+    match: /\/(?:transformation-lab|lab-stage)\.tsx$/,
+    browsers: ["webkit"],
+    requiresProductionBuild: true,
+    localOnly: true,
   },
   {
     id: "teloboros-assembly",
