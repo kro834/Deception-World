@@ -3,6 +3,17 @@
 import assert from "node:assert/strict";
 import { chromium, webkit } from "playwright";
 import { localUrl } from "./harness/runtime.mjs";
+import { DREAM_CAST_ROSTER } from "../src/components/dream-chapter/dream-chapter-data.ts";
+
+const expectedDreamDeaths = DREAM_CAST_ROSTER.filter((entry) => entry.death).map((entry) => ({
+  name: entry.name,
+  death: entry.death,
+  quote: entry.line,
+}));
+for (const name of ["星熊勇儀", "Dyna・Mite", "博麗芽依"]) {
+  assert.ok(expectedDreamDeaths.some((entry) => entry.name === name), `Missing death record for ${name}`);
+}
+
 const base = localUrl(process.env.BASE_URL || "http://127.0.0.1:8082");
 const engines = (process.env.MENU_ENGINES || "chrome,webkit").split(",");
 for (const engine of engines) {
@@ -140,8 +151,23 @@ for (const engine of engines) {
         await page.goto(`${base}/dream-chapter`, { waitUntil: "domcontentloaded" });
         const dreams = page.locator('#cast-roster [data-deceased="true"]');
         await dreams.first().waitFor({ timeout: 30000 });
-        assert.equal(await dreams.count(), 2);
-        for (let i = 0; i < 2; i++) {
+        assert.equal(await dreams.count(), expectedDreamDeaths.length);
+        const renderedDreamDeaths = await dreams.evaluateAll((cards) =>
+          cards.map((el) => ({
+            name: el.querySelector("h3")?.textContent.trim(),
+            death: el.querySelector(".dream-roster-death")?.textContent.trim(),
+            quote: el
+              .querySelector(".dream-annex-quote blockquote p")
+              ?.textContent.trim()
+              .replace(/^「|」$/g, ""),
+          })),
+        );
+        assert.deepEqual(
+          renderedDreamDeaths,
+          expectedDreamDeaths,
+          `${engine} ${width}: Dream deaths match the canon roster`,
+        );
+        for (let i = 0; i < expectedDreamDeaths.length; i++) {
           const card = dreams.nth(i);
           await card.scrollIntoViewIfNeeded();
           const bounds = await card.evaluate((el) => {
