@@ -1,11 +1,8 @@
 import { createServerFn } from "@tanstack/react-start";
-import { createFileRoute } from "@tanstack/react-router";
-import { ArrowLeft, ArrowRight, LogOut } from "lucide-react";
-import { useEffect, useRef, useState, useSyncExternalStore, type FormEvent } from "react";
-import { authClient, GROK_PROVIDERS, signIn, signOut } from "@/lib/auth/client";
-import { SITE_PASSWORD_MAX, SITE_PASSWORD_MIN } from "@/lib/auth/email-password";
+import { createFileRoute, lazyRouteComponent } from "@tanstack/react-router";
 import { accountReturnLocation } from "@/lib/auth/account-return";
-import { useCurrentUserState } from "@/lib/auth/use-current-user";
+import { importWithRetry } from "@/lib/chunk-retry.js";
+import { loadWhileOnLoginPage } from "@/lib/login-page-load";
 import loginStyles from "@/styles-account-login.css?url";
 
 const loadLoginMode = createServerFn({ method: "GET" }).handler(async () => {
@@ -13,6 +10,20 @@ const loadLoginMode = createServerFn({ method: "GET" }).handler(async () => {
   if (!authConfigured) return "unavailable" as const;
   return localSiteAuth ? ("local" as const) : ("broker" as const);
 });
+
+async function loadLoginPage(): Promise<typeof import("@/components/account/login-page")> {
+  const load = () => import("@/components/account/login-page");
+  if (typeof window === "undefined") return load();
+
+  return loadWhileOnLoginPage(window, (isLeaving) =>
+    importWithRetry(load, {
+      attempts: 2,
+      timeoutMs: 0,
+      base: import.meta.url,
+      isCancelled: isLeaving,
+    }),
+  );
+}
 
 export const Route = createFileRoute("/login")({
   validateSearch: (search: Record<string, unknown>) => ({
@@ -27,270 +38,6 @@ export const Route = createFileRoute("/login")({
     ],
     links: [{ rel: "stylesheet", href: loginStyles }],
   }),
-  component: Login,
+  codeSplitGroupings: [],
+  component: lazyRouteComponent(loadLoginPage, "Login"),
 });
-
-// As on the gallery: the browser's session cache may already have resolved
-// while this route hydrates. Keep the server's neutral "checking" state for
-// that first render so the markup matches, then show the real session.
-const subscribeToHydration = () => () => {};
-const isClientSnapshot = () => true;
-const isServerSnapshot = () => false;
-
-function Login() {
-  const { returnTo, authError } = Route.useSearch();
-  const loginMode = Route.useLoaderData();
-  const { user, isPending: sessionPending, sessionError, retrySession } = useCurrentUserState();
-  const isPending =
-    !useSyncExternalStore(subscribeToHydration, isClientSnapshot, isServerSnapshot) ||
-    sessionPending;
-  const [registering, setRegistering] = useState(false);
-  const [pending, setPending] = useState(false);
-  const [error, setError] = useState<string | null>(
-    authError ? "ログインが完了しませんでした。もう一度お試しください。" : null,
-  );
-  const signedIn = Boolean(!isPending && user && !user.isDevFallback);
-  // Disabling the control that sent a request drops its focus to the page;
-  // when the request fails (or Back restores the page), give it back.
-  const focusAfterPending = useRef<HTMLElement | null>(null);
-  const rememberFocus = () => {
-    focusAfterPending.current =
-      document.activeElement instanceof HTMLElement ? document.activeElement : null;
-  };
-  useEffect(() => {
-    if (pending) return;
-    const target = focusAfterPending.current;
-    focusAfterPending.current = null;
-    const active = document.activeElement;
-    if (target?.isConnected && (!active || active === document.body)) {
-      target.focus({ preventScroll: true });
-    }
-  }, [pending]);
-
-  // Back from the sign-in provider (or from where a sign-out went) restores
-  // this page from the back/forward cache with the redirect still pending.
-  useEffect(() => {
-    const onPageShow = (event: PageTransitionEvent) => {
-      if (event.persisted) setPending(false);
-    };
-    window.addEventListener("pageshow", onPageShow);
-    return () => window.removeEventListener("pageshow", onPageShow);
-  }, []);
-
-  async function submit(providerId: string) {
-    rememberFocus();
-    setPending(true);
-    setError(null);
-    const errorSearch = new URLSearchParams({ returnTo, authError: "failed" });
-    try {
-      await signIn(providerId, {
-        callbackURL: returnTo,
-        errorCallbackURL: "/login?" + errorSearch.toString(),
-      });
-    } catch {
-      setPending(false);
-      setError("ログインが完了しませんでした。もう一度お試しください。");
-    }
-  }
-
-  async function submitCredentials(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault();
-    if (pending) return;
-    const form = new FormData(event.currentTarget);
-    const email = String(form.get("email") ?? "").trim();
-    const password = String(form.get("password") ?? "");
-
-    rememberFocus();
-    setPending(true);
-    setError(null);
-    try {
-      const { data, error: failure } = registering
-        ? await authClient.signUp.email({
-            name: String(form.get("displayName") ?? "").trim(),
-            email,
-            password,
-          })
-        : await authClient.signIn.email({ email, password });
-
-      if (failure || !data) {
-        if (failure?.status === 429) {
-          setError("試行回数の上限に達しました。少し待ってからもう一度お試しください。");
-        } else if (!registering && failure?.code === "INVALID_EMAIL_OR_PASSWORD") {
-          setError("メールアドレスまたはパスワードが正しくありません。");
-        } else {
-          setError(
-            registering
-              ? "登録できませんでした。入力内容を確認して、もう一度お試しください。"
-              : "ログインできませんでした。もう一度お試しください。",
-          );
-        }
-        setPending(false);
-        return;
-      }
-
-      // Refresh session-dependent server reads without leaving the completed login in Back history.
-      window.location.replace(returnTo);
-    } catch {
-      setPending(false);
-      setError("通信に失敗しました。接続を確認して、もう一度お試しください。");
-    }
-  }
-
-  async function leave() {
-    rememberFocus();
-    setPending(true);
-    setError(null);
-    try {
-      await signOut(returnTo);
-    } catch {
-      setPending(false);
-      setError("ログアウトが完了しませんでした。もう一度お試しください。");
-    }
-  }
-
-  return (
-    <main className="dw-account" id="main-content" tabIndex={-1} data-skip-native-target="">
-      <div className="dw-account-card">
-        <div className="dw-account-head">
-          <a className="dw-account-back" href={returnTo}>
-            <ArrowLeft size={16} aria-hidden="true" /> 元のページに戻る
-          </a>
-          <span className="dw-account-kicker" lang="en">
-            {signedIn ? "MEMBER ACCOUNT" : registering ? "REGISTRATION" : "CREDENTIAL"}
-          </span>
-        </div>
-        <h1>{signedIn ? "アカウント" : registering ? "会員登録" : "ログイン"}</h1>
-        {error && (
-          <p className="dw-account-error" role="alert">
-            {error}
-          </p>
-        )}
-        {loginMode === "unavailable" ? (
-          <p className="dw-account-status" role="status">
-            この環境ではログインを利用できません。
-          </p>
-        ) : isPending ? (
-          <p className="dw-account-status" role="status">
-            ログイン状態を確認しています。
-          </p>
-        ) : sessionError ? (
-          <div className="dw-account-actions">
-            <p className="dw-account-error" role="alert">
-              ログイン状態を確認できませんでした。
-            </p>
-            <button type="button" onClick={() => void retrySession?.()}>
-              <span>もう一度確認する</span>
-              <ArrowRight size={17} aria-hidden="true" />
-            </button>
-          </div>
-        ) : signedIn ? (
-          <div className="dw-account-actions">
-            <p className="dw-account-status">ログイン済み</p>
-            <a className="dw-account-action-link is-primary" href={returnTo}>
-              <span>元のページへ進む</span>
-              <ArrowRight size={17} aria-hidden="true" />
-            </a>
-            <button type="button" disabled={pending} onClick={() => void leave()}>
-              <span>ログアウト</span>
-              <LogOut size={17} aria-hidden="true" />
-            </button>
-          </div>
-        ) : loginMode === "local" ? (
-          <form
-            className="dw-account-actions dw-account-form"
-            aria-busy={pending}
-            onSubmit={submitCredentials}
-          >
-            {registering && (
-              <label>
-                表示名
-                <input
-                  name="displayName"
-                  autoComplete="nickname"
-                  required
-                  // Sent trimmed: spaces alone (full-width included) would register an empty name.
-                  pattern=".*\S.*"
-                  maxLength={80}
-                  disabled={pending}
-                />
-              </label>
-            )}
-            <label>
-              メールアドレス
-              <input
-                name="email"
-                type="email"
-                autoComplete="username"
-                required
-                maxLength={254}
-                disabled={pending}
-              />
-            </label>
-            <label>
-              パスワード{registering && `（${SITE_PASSWORD_MIN}文字以上）`}
-              <input
-                name="password"
-                type="password"
-                autoComplete={registering ? "new-password" : "current-password"}
-                minLength={registering ? SITE_PASSWORD_MIN : undefined}
-                maxLength={SITE_PASSWORD_MAX}
-                required
-                disabled={pending}
-              />
-            </label>
-            <button type="submit" className="is-primary" disabled={pending}>
-              <span>{registering ? "登録してログイン" : "ログイン"}</span>
-              <ArrowRight size={17} aria-hidden="true" />
-            </button>
-            <button
-              className="dw-account-mode"
-              type="button"
-              disabled={pending}
-              onClick={() => {
-                setError(null);
-                setRegistering(!registering);
-              }}
-            >
-              {registering ? "ログインに戻る" : "会員登録へ"}
-            </button>
-            {pending && (
-              <p className="dw-account-status" role="status">
-                {registering ? "会員登録を処理しています。" : "ログインしています。"}
-              </p>
-            )}
-          </form>
-        ) : (
-          <div className="dw-account-actions" aria-busy={pending}>
-            {GROK_PROVIDERS.map(({ providerId, label }) => (
-              <button
-                type="button"
-                className="is-primary"
-                key={providerId}
-                disabled={pending}
-                onClick={() => void submit(providerId)}
-              >
-                <span>{label}でログイン</span>
-                <ArrowRight size={17} aria-hidden="true" />
-              </button>
-            ))}
-            {pending && (
-              <p className="dw-account-status" role="status">
-                ログインを待っています。
-              </p>
-            )}
-          </div>
-        )}
-        <nav className="dw-account-destinations" aria-label="サイト内の移動">
-          <a className="dw-account-action-link" href="/">
-            <span>ホームへ戻る</span>
-            <ArrowRight size={16} aria-hidden="true" />
-          </a>
-          <a className="dw-account-action-link" href="/world">
-            <span>Deception World 本編へ</span>
-            <ArrowRight size={16} aria-hidden="true" />
-          </a>
-        </nav>
-      </div>
-    </main>
-  );
-}

@@ -63,7 +63,7 @@ test("API routes answer unsupported methods with 405 naming their real methods",
 });
 
 test("small regressions stay fixed", () => {
-  const login = read("src/routes/login.tsx");
+  const login = read("src/components/account/login-page.tsx");
   assert.match(login, /if \(event\.persisted\) setPending\(false\)/);
   assert.match(login, /addEventListener\("pageshow", onPageShow\)/);
   assert.match(read("src/routes/__root.tsx"), /name: "robots", content: "noindex"/);

@@ -90,6 +90,13 @@ const browserSuites = [
     areas: ["navigation"],
   },
   {
+    id: "login-chunk-navigation",
+    match: /^src\/(?:routes\/login\.tsx|components\/account\/login-page\.tsx|lib\/login-page-load\.ts)$/,
+    browsers: ["chrome", "webkit"],
+    requiresProductionBuild: true,
+    localOnly: true,
+  },
+  {
     id: "route-error-recovery",
     areas: ["navigation"],
     requiresProductionBuild: true,

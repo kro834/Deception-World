@@ -21,6 +21,7 @@ function fixture(t) {
     "discussion-picture-recovery",
     "extreme-entry-readiness",
     "route-history",
+    "login-chunk-navigation",
     "route-error-recovery",
     "route-warmup-deadline",
     "world-section-nav",
@@ -81,6 +82,9 @@ test("recovery scenarios follow the specific controls and use the loopback previ
     ["src/styles-ring-chrome.css", "orbit-menu-dossier"],
     ["src/components/dream-chapter/dream-story-navigation.tsx", "dream-reader-navigation"],
     ["src/components/transformation-lab/lab-stage.tsx", "transformation-lab-comparison"],
+    ["src/routes/login.tsx", "login-chunk-navigation"],
+    ["src/lib/login-page-load.ts", "login-chunk-navigation"],
+    ["src/components/account/login-page.tsx", "login-chunk-navigation"],
     ["src/components/search/use-quick-search-catalogue.ts", "quick-search-recovery"],
     ["src/components/search/recover-search-catalogue.ts", "quick-search-recovery"],
     ["src/components/command-deck/command-deck.tsx", "command-deck"],
@@ -93,6 +97,9 @@ test("recovery scenarios follow the specific controls and use the loopback previ
     const plan = planChecks({ root, files: [file] });
     const check = plan.checks.find((entry) => entry.id === `verify-${id}`);
     assert.ok(check?.localOnly, file);
+    if (id === "login-chunk-navigation" || id === "quick-search-recovery") {
+      assert.deepEqual(check.browsers, ["chrome", "webkit"]);
+    }
     assert.equal(check.baseUrlEnv, "BASE_URL");
     assert.deepEqual(check.args, [`scripts/verify-${id}.mjs`]);
     const explicit = planChecks({ root, files: check.args });

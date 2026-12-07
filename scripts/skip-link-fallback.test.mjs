@@ -38,7 +38,7 @@ test("the SSR skip link resolves real, focusable content across affected route l
   const targets = [
     ["/download", "export-heading", "../routes/download.tsx"],
     ["/form-archive", "form-archive-main", "../routes/form-archive.tsx"],
-    ["/login", "main-content", "../routes/login.tsx"],
+    ["/login", "main-content", "account/login-page.tsx"],
     ["/search", "search-title", "search/search-page.tsx"],
     ["/staff-registration", "staff-registration-title", "../routes/staff-registration.tsx"],
     ["/dream-chapter", "dream-title", "dream-chapter/dream-chapter.tsx"],
