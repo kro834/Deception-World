@@ -1768,7 +1768,11 @@ export function GalleryPage() {
             data-gallery-density={display.preferences.density}
             ref={gridRef}
           >
-            {works.map((work) => {
+            {works.map((work, index) => {
+              // Native lazy loading can start the first request before the
+              // visitor taps the collection link. Keep that thumbnail ahead
+              // of the later rows even when its request is already in flight.
+              const firstThumbnail = index === 0;
               const discussionTarget = discussionGalleryTarget(work.id);
               const artwork = (
                 <a
@@ -1789,6 +1793,7 @@ export function GalleryPage() {
                         width={work.width}
                         height={work.height}
                         loading="lazy"
+                        fetchPriority={firstThumbnail && work.communityVariants?.length ? "high" : undefined}
                         decoding="async"
                       />
                     ) : (
@@ -1800,6 +1805,7 @@ export function GalleryPage() {
                         width={work.width}
                         height={work.height}
                         loading="lazy"
+                        fetchPriority={firstThumbnail ? "high" : undefined}
                         decoding="async"
                       />
                     )}
