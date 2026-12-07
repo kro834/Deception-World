@@ -37,6 +37,7 @@ import {
 import { createReadyPosterLoader } from "@/lib/ready-poster-loader";
 import { dossierImage } from "@/lib/dossier-images";
 import { FilmTextScan } from "@/components/cinematic/film-text-scan";
+import { ThemeVideo } from "@/components/cinematic/theme-video";
 import {
   DREAM_AGENT_ROSTER,
   DREAM_CASE_NOTES,
@@ -1656,6 +1657,12 @@ export function DreamChapter() {
       </section>
 
       <ScreeningEndedNotice />
+
+      <ThemeVideo
+        theme="op"
+        title="Chevon「FLASH BACK!!!!!!!!」"
+        videoId="9qevjbq4ELM"
+      />
 
       <div className="dream-opening-desk">
         <section className="dream-prologue" id="prologue" aria-labelledby="prologue-title">

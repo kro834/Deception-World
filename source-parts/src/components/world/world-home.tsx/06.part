@@ -288,6 +288,12 @@
 
       <WorldAnnexRecords />
 
+      <ThemeVideo
+        theme="ed"
+        title="なとり「ヘルプミーテイクミー」"
+        videoId="fglwAtunAj4"
+      />
+
       <section className="finale-section" data-performance-region>
         <div className="finale-sticky">
           <div className="finale-backdrop" aria-hidden="true">

@@ -77,10 +77,16 @@
             </p>
           </div>
         </ArtworkStage>
-        <a className="scroll-cue" href="#story" aria-label="ストーリー">
+        <a className="scroll-cue" href="#op" aria-label="オープニング">
           <i />
         </a>
       </section>
+
+      <ThemeVideo
+        theme="op"
+        title="なとり「SPEED」"
+        videoId="4Qh2xfLqa0g"
+      />
 
       <section className="story-section" id="story">
         <div className="section-index" data-film-reveal>

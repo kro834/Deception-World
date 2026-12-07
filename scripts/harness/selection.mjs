@@ -336,6 +336,9 @@ function normalizePath(root, file) {
 function areaNames(path) {
   if (path === "t3.json") return ["harness"];
   if (path === "src/routes/index.tsx" || path === "src/glsl.d.ts") return ["opening"];
+  if (/^src\/(?:components\/cinematic\/theme-video\.tsx|styles-theme-video\.css)$/.test(path)) {
+    return ["world", "dream"];
+  }
   if (path.startsWith("src/routes/api/gallery/")) return ["gallery"];
   if (
     /^(?:server|migrations|supabase|src\/lib\/auth|src\/routes\/api)(?:\/|$)|^src\/lib\/(?:db|method-not-allowed|site-operator\.server|site-postgres-config)\./.test(
