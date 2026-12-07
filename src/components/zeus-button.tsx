@@ -2070,17 +2070,27 @@ function ZeusButton({
       revealAfterScroll();
       cancelPlacement();
     };
-    /* A sheet with a dock (the quick search) grows and shrinks with its
-       results as the reader types, without a scroll: its band moves, so the
-       button follows it once the sheet settles (its rise is 0.24s). */
+    // A phone reserves the end of its search footer for the undragged
+    // button. Move its hit target with the footer, before the reader can tap
+    // a newly exposed result. A free button still settles with the sheet.
     const dockSheet = buttonRef.current?.closest("dialog");
     let dockTimer: number | null = null;
     const followDock = () => {
       if (dockTimer != null) window.clearTimeout(dockTimer);
+      dockTimer = null;
+      if (activePointer.current != null) return;
+      const ownedPhoneDock = () =>
+        preferredPosition.current === arrivedAt.current && window.innerWidth <= 640;
+      if (ownedPhoneDock()) {
+        glideNext.current = false;
+        schedulePlacement();
+      }
+      // The entrance also moves the band by transform, which does not resize it.
+      // Reconcile that final position once after its 240 ms animation.
       dockTimer = window.setTimeout(() => {
         dockTimer = null;
         if (activePointer.current != null) return;
-        glideNext.current = true;
+        glideNext.current = !ownedPhoneDock();
         schedulePlacement();
       }, 280);
     };

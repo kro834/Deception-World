@@ -11,12 +11,13 @@ const browser = await (engine === "webkit"
 const shellChunk = /\/assets\/quick-search-dialog-[^/]+\.js(?:\?.*)?$/;
 const archiveChunk = /\/assets\/search-data-[^/]+\.js(?:\?.*)?$/;
 
-async function run(name, check) {
+async function run(name, check, options = {}) {
   const context = await browser.newContext({
     viewport: { width: 390, height: 844 },
     hasTouch: true,
     reducedMotion: "reduce",
     serviceWorkers: "block",
+    ...options,
   });
   try {
     const page = await context.newPage();
@@ -86,6 +87,54 @@ try {
         assert.equal(new URL(page.url()).pathname, "/library");
       }
     });
+  }
+
+  for (const width of [320, 390]) {
+    await run(
+      `results keep the first tap when the phone footer moves at ${width}px`,
+      async (page) => {
+        await page.locator(".zeus-button").first().waitFor();
+        await page.keyboard.press("Control+k");
+        const input = page.getByRole("combobox", { name: "資料を検索" });
+        await input.waitFor();
+        const handle = await page.waitForFunction(() => {
+          const orb = document.querySelector("dialog.quick-search[open] > .zeus-button");
+          const footer = document.querySelector("dialog[open] .quick-search-foot");
+          if (!orb || !footer) return false;
+          const box = orb.getBoundingClientRect();
+          const band = footer.getBoundingClientRect();
+          const x = Math.round(box.left + box.width / 2);
+          const y = Math.round(box.top + box.height / 2);
+          return y >= band.top && y <= band.bottom && orb.contains(document.elementFromPoint(x, y))
+            ? { x, y }
+            : false;
+        });
+        const point = await handle.jsonValue();
+        await input.fill("zeus");
+        const next = await page.waitForFunction(({ x, y }) => {
+          return document
+            .elementsFromPoint(x, y)
+            .map((element) => element.closest("a.is-record"))
+            .find(Boolean)?.href;
+        }, point);
+        const href = await next.jsonValue();
+        // The next painted frame must give the exposed row its real hit target.
+        await page.evaluate(
+          () => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done))),
+        );
+        assert.equal(
+          await page.evaluate(
+            ({ x, y }) => document.elementFromPoint(x, y)?.closest("a")?.href,
+            point,
+          ),
+          href,
+          "a newly displayed result is covered by the previous footer position",
+        );
+        await page.touchscreen.tap(point.x, point.y);
+        await page.waitForURL(href, { waitUntil: "domcontentloaded" });
+      },
+      { viewport: { width, height: 844 }, isMobile: true, reducedMotion: "no-preference" },
+    );
   }
 
   await run("archive retry retains the input", async (page) => {
