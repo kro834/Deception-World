@@ -256,3 +256,51 @@
   overflow: hidden;
   overscroll-behavior: none;
 }
+/* === Wave-28: src/styles-other-artwork.css === */
+@keyframes w28-artwork-reveal {
+  from { opacity: 0; translate: 0 10px; scale: 0.98; }
+  to { opacity: 1; translate: 0 0; scale: 1; }
+}
+.other-artwork-card {
+  border: 1px solid rgba(226, 202, 152, 0.3);
+  box-shadow: inset 0 1px 0 rgba(250, 238, 208, 0.2), 0 12px 32px rgba(4, 6, 12, 0.42);
+}
+.other-artwork-dialog,
+.other-artwork-viewer {
+  border: 1px solid rgba(232, 208, 158, 0.44);
+  box-shadow: inset 0 1px 0 rgba(255, 246, 222, 0.24), 0 18px 40px rgba(2, 4, 10, 0.56);
+}
+.other-card-copy {
+  border-top: 1px solid rgba(226, 202, 152, 0.24);
+  background-image: linear-gradient(180deg, rgba(16, 18, 26, 0.88), rgba(10, 12, 18, 0.94));
+}
+.other-artwork-card:focus-visible,
+.other-artwork-dialog:focus-visible {
+  outline: 2px solid #ecd29a;
+  outline-offset: 2px;
+}
+@media (prefers-reduced-motion: no-preference) {
+  html:not([data-world-effects="economy"]) .other-artwork-card,
+  html:not([data-world-effects="economy"]) .other-artwork-viewer {
+    animation: w28-artwork-reveal 440ms cubic-bezier(0.22, 1, 0.36, 1) backwards;
+  }
+  html:not([data-world-effects="economy"]) .other-artwork-card {
+    transition: border-color 240ms ease, box-shadow 240ms ease, translate 240ms cubic-bezier(0.22, 1, 0.36, 1);
+  }
+}
+@media (hover: hover) and (pointer: fine) {
+  .other-artwork-card:hover {
+    border-color: rgba(244, 222, 174, 0.66);
+    box-shadow: inset 0 1px 0 rgba(255, 246, 222, 0.32), 0 16px 36px rgba(6, 8, 16, 0.5);
+  }
+}
+@media (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) {
+  html:not([data-world-effects="economy"]) .other-artwork-card:hover {
+    translate: 0 -3px;
+  }
+}
+@media (forced-colors: active) {
+  .other-artwork-card, .other-artwork-dialog, .other-artwork-viewer, .other-card-copy {
+    border: 1px solid CanvasText; box-shadow: none; background-image: none;
+  }
+}

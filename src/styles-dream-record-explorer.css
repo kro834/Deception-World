@@ -1119,3 +1119,51 @@
   font: 600 14px/1.6 var(--ts-latin);
   font-variant-numeric: tabular-nums;
 }
+/* === Wave-24: src/styles-dream-record-explorer.css === */
+@keyframes w24RecordReveal {
+  from { opacity: 0; translate: 0 9px; scale: 0.99; }
+  to { opacity: 1; translate: 0 0; scale: 1; }
+}
+.dream-record-collection,
+.dream-record-active-filters {
+  border-color: rgba(218, 178, 96, 0.32);
+  box-shadow: inset 0 1px 0 rgba(242, 212, 140, 0.2), 0 8px 22px rgba(8, 6, 10, 0.4);
+}
+.dream-record-card {
+  border-color: rgba(218, 178, 96, 0.38);
+  box-shadow: inset 0 1px 0 rgba(245, 220, 156, 0.26), inset 0 -1px 0 rgba(186, 48, 42, 0.26), 0 10px 26px rgba(8, 6, 10, 0.48);
+}
+.dream-record-clues,
+.dream-record-empty {
+  border-color: rgba(186, 48, 42, 0.36);
+  box-shadow: inset 0 1px 0 rgba(240, 206, 128, 0.18), 0 8px 20px rgba(8, 6, 10, 0.38);
+}
+.dream-record-card:focus-within,
+.dream-record-card a:focus-visible,
+.dream-record-active-filters button:focus-visible {
+  outline: 2px solid #e6c278;
+  outline-offset: 2px;
+  box-shadow: 0 0 0 4px rgba(186, 48, 42, 0.38), 0 12px 26px rgba(8, 6, 10, 0.46);
+}
+@media (prefers-reduced-motion: no-preference) {
+  html:not([data-world-effects="economy"]) .dream-record-card,
+  html:not([data-world-effects="economy"]) .dream-record-empty {
+    animation: w24RecordReveal 340ms cubic-bezier(0.22, 1, 0.36, 1) backwards;
+  }
+  html:not([data-world-effects="economy"]) .dream-record-card {
+    transition: border-color 220ms ease, box-shadow 240ms ease, translate 220ms cubic-bezier(0.22, 1, 0.36, 1), scale 220ms cubic-bezier(0.22, 1, 0.36, 1);
+  }
+}
+@media (hover: hover) and (pointer: fine) {
+  .dream-record-card:hover {
+    border-color: rgba(242, 210, 134, 0.76);
+    box-shadow: inset 0 1px 0 rgba(252, 232, 178, 0.4), inset 0 -1px 0 rgba(214, 66, 56, 0.48), 0 16px 34px rgba(10, 6, 12, 0.56);
+  }
+}
+@media (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) {
+  html:not([data-world-effects="economy"]) .dream-record-card:hover { translate: 0 -3px; scale: 1.008; }
+}
+@media (forced-colors: active) {
+  .dream-record-card, .dream-record-collection, .dream-record-active-filters, .dream-record-clues, .dream-record-empty { border: 1px solid CanvasText; box-shadow: none; }
+  .dream-record-card a:focus-visible, .dream-record-active-filters button:focus-visible { outline: 2px solid Highlight; }
+}

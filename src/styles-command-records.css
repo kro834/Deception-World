@@ -1669,3 +1669,47 @@ html[data-family="library"] body .library-page.library-atelier:not(#p5l#p5l#p5l)
     display: none;
   }
 }
+/* === Wave-23: src/styles-command-records.css === */
+@keyframes w23RecordsPrism {
+  from { opacity: 0; translate: 0 7px; }
+  to { opacity: 1; translate: 0 0; }
+}
+.command-records {
+  border: 1px solid rgba(214, 184, 122, 0.3);
+  background-image: linear-gradient(155deg, rgba(17, 23, 32, 0.94), rgba(10, 14, 22, 0.96));
+  box-shadow: inset 0 1px 0 rgba(180, 228, 242, 0.16), 0 16px 36px rgba(4, 7, 14, 0.44);
+}
+.library-active-filters {
+  border: 1px solid rgba(144, 208, 228, 0.26);
+  box-shadow: inset 0 1px 0 rgba(212, 242, 252, 0.14);
+}
+.inquiry-choice, .inquiry-guide-jump, .inquiry-source-link {
+  border: 1px solid rgba(214, 184, 122, 0.28);
+  box-shadow: inset 0 1px 0 rgba(244, 226, 184, 0.14), 0 8px 20px rgba(4, 7, 14, 0.3);
+}
+.inquiry-choice:focus-visible,
+.inquiry-guide-jump:focus-visible,
+.inquiry-source-link:focus-visible {
+  outline: 2px solid #8fd2e8;
+  outline-offset: 2px;
+  box-shadow: 0 0 0 4px rgba(143, 210, 232, 0.24);
+}
+@media (hover: hover) and (pointer: fine) {
+  .inquiry-choice:hover, .inquiry-guide-jump:hover, .inquiry-source-link:hover {
+    border-color: rgba(154, 216, 236, 0.56);
+    box-shadow: inset 0 1px 0 rgba(220, 246, 255, 0.22), 0 14px 28px rgba(4, 7, 14, 0.44);
+  }
+}
+@media (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) {
+  html:not([data-world-effects="economy"]) .inquiry-choice:hover,
+  html:not([data-world-effects="economy"]) .inquiry-guide-jump:hover,
+  html:not([data-world-effects="economy"]) .inquiry-source-link:hover { translate: 0 -2px; }
+}
+@media (prefers-reduced-motion: no-preference) {
+  html:not([data-world-effects="economy"]) .command-records { animation: w23RecordsPrism 400ms cubic-bezier(0.22, 1, 0.36, 1) backwards; }
+  html:not([data-world-effects="economy"]) :is(.inquiry-choice, .inquiry-guide-jump, .inquiry-source-link) { transition: border-color 200ms ease, box-shadow 220ms ease, translate 200ms ease; }
+}
+@media (forced-colors: active) {
+  .command-records, .library-active-filters, .inquiry-choice, .inquiry-guide-jump, .inquiry-source-link { border-color: CanvasText; background-image: none; box-shadow: none; }
+  .inquiry-choice:focus-visible, .inquiry-guide-jump:focus-visible, .inquiry-source-link:focus-visible { outline-color: Highlight; box-shadow: none; }
+}

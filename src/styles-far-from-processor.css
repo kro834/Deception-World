@@ -556,3 +556,49 @@ html:is([data-world-effects="economy"], [data-rzn-constrained])
   #top.ffs-page #p16 .ffs-p16-core-specular { display: none; }
   #top.ffs-page #p16 .ffs-p16-trio-track { border: 1px solid CanvasText; }
 }
+/* === Wave-25: src/styles-far-from-processor.css === */
+@keyframes w25P16Land {
+  from { opacity: 0; translate: 0 12px; scale: 0.985; }
+  to { opacity: 1; translate: 0 0; scale: 1; }
+}
+.ffs-p16-comparator, .ffs-p16-core {
+  border: 1px solid rgba(232, 207, 160, 0.36);
+  background-image: linear-gradient(150deg, rgba(14, 19, 24, 0.94), rgba(18, 26, 32, 0.88));
+  box-shadow: 0 16px 36px rgba(4, 10, 14, 0.56), inset 0 1px 0 rgba(246, 228, 192, 0.24);
+}
+.ffs-p16-figures, .ffs-p16-generations, .ffs-calls {
+  border: 1px solid rgba(92, 224, 230, 0.28);
+  box-shadow: inset 0 1px 0 rgba(148, 240, 244, 0.16), 0 10px 24px rgba(4, 10, 14, 0.38);
+}
+.ffs-p16-comparator :is(button, a, summary):focus-visible,
+.ffs-p16-generations :is(button, a, summary):focus-visible,
+.ffs-calls :is(button, a, summary):focus-visible {
+  outline: 2px solid #5ce0e6; outline-offset: 2px;
+  box-shadow: 0 0 0 4px rgba(232, 207, 160, 0.3);
+}
+@media (prefers-reduced-motion: no-preference) {
+  html:not([data-world-effects="economy"]) .ffs-p16-comparator,
+  html:not([data-world-effects="economy"]) .ffs-p16-core,
+  html:not([data-world-effects="economy"]) .ffs-p16-figures,
+  html:not([data-world-effects="economy"]) .ffs-p16-generations {
+    animation: w25P16Land 460ms cubic-bezier(0.22, 1, 0.36, 1) backwards;
+    transition: border-color 220ms ease, box-shadow 240ms ease, translate 220ms cubic-bezier(0.22, 1, 0.36, 1);
+  }
+}
+@media (hover: hover) and (pointer: fine) {
+  .ffs-p16-core:hover, .ffs-p16-figures:hover, .ffs-calls:hover {
+    border-color: rgba(112, 232, 238, 0.62);
+    box-shadow: 0 18px 40px rgba(4, 10, 14, 0.62), 0 0 24px rgba(232, 207, 160, 0.2), inset 0 1px 0 rgba(250, 236, 206, 0.34);
+  }
+}
+@media (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) {
+  html:not([data-world-effects="economy"]) .ffs-p16-core:hover,
+  html:not([data-world-effects="economy"]) .ffs-p16-figures:hover { translate: 0 -2px; }
+}
+@media (forced-colors: active) {
+  .ffs-p16-comparator, .ffs-p16-core, .ffs-p16-figures, .ffs-p16-generations, .ffs-calls {
+    background-image: none; border-color: CanvasText; box-shadow: none;
+  }
+  .ffs-p16-comparator :is(button, a, summary):focus-visible,
+  .ffs-calls :is(button, a, summary):focus-visible { outline: 2px solid Highlight; }
+}

@@ -1338,3 +1338,46 @@ html[data-family="gallery"] body .gallery-page:not(#p2#p2#p2#p2) .gallery-footer
     -webkit-text-fill-color: CanvasText;
   }
 }
+/* === Wave-23: src/styles-command-gallery.css === */
+@keyframes w23GalleryLuminance {
+  from { opacity: 0; translate: 0 6px; }
+  to { opacity: 1; translate: 0 0; }
+}
+.gallery-browse-panel, .gallery-artwork-intro, .gallery-account {
+  border: 1px solid rgba(218, 184, 114, 0.32);
+  background-image: linear-gradient(160deg, rgba(24, 21, 17, 0.94), rgba(13, 12, 10, 0.96));
+  box-shadow: inset 0 1px 0 rgba(248, 228, 176, 0.18), 0 16px 36px rgba(6, 5, 3, 0.46);
+}
+.gallery-collection-heading {
+  border-bottom: 1px solid rgba(224, 190, 118, 0.34);
+  color: #f3dfad;
+}
+.exhibition-room-entry {
+  border: 1px solid rgba(218, 184, 114, 0.28);
+  box-shadow: inset 0 1px 0 rgba(248, 228, 176, 0.16), 0 12px 28px rgba(6, 5, 3, 0.36);
+}
+.gallery-browse-panel :is(a, button):focus-visible,
+.gallery-account :is(a, button):focus-visible,
+.exhibition-room-entry:focus-visible,
+.exhibition-room-entry :is(a, button):focus-visible {
+  outline: 2px solid #eccf88;
+  outline-offset: 3px;
+  box-shadow: 0 0 0 4px rgba(236, 207, 136, 0.24);
+}
+@media (hover: hover) and (pointer: fine) {
+  .exhibition-room-entry:hover, .gallery-account:hover {
+    border-color: rgba(238, 206, 136, 0.58);
+    box-shadow: inset 0 1px 0 rgba(252, 236, 192, 0.26), 0 20px 40px rgba(6, 5, 3, 0.52);
+  }
+}
+@media (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) {
+  html:not([data-world-effects="economy"]) .exhibition-room-entry:hover { translate: 0 -2px; }
+}
+@media (prefers-reduced-motion: no-preference) {
+  html:not([data-world-effects="economy"]) :is(.gallery-browse-panel, .gallery-artwork-intro) { animation: w23GalleryLuminance 440ms cubic-bezier(0.22, 1, 0.36, 1) backwards; }
+  html:not([data-world-effects="economy"]) :is(.exhibition-room-entry, .gallery-account) { transition: border-color 220ms ease, box-shadow 240ms ease, translate 220ms ease; }
+}
+@media (forced-colors: active) {
+  .gallery-browse-panel, .gallery-collection-heading, .gallery-artwork-intro, .gallery-account, .exhibition-room-entry { border-color: CanvasText; background-image: none; box-shadow: none; }
+  .gallery-browse-panel :is(a, button):focus-visible, .gallery-account :is(a, button):focus-visible, .exhibition-room-entry:focus-visible, .exhibition-room-entry :is(a, button):focus-visible { outline-color: Highlight; box-shadow: none; }
+}
