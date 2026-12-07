@@ -6,6 +6,7 @@ import { PORTRAIT, type PortraitSources } from "./use-teloboros-portrait-armor";
 
 const MASK_WIDTH = 114;
 const MASK_HEIGHT = 152;
+const PAINT_ASSET_WAIT_MS = 1800;
 const clamp = (value: number) => Math.max(0, Math.min(1, value));
 
 function handoff(x: number, y: number) {
@@ -85,7 +86,11 @@ function createPortraitPainter(canvas: HTMLCanvasElement, art: DecodedPortraits)
   mask.width = MASK_WIDTH;
   mask.height = MASK_HEIGHT;
   const maskContext = mask.getContext("2d");
-  if (!output || !blend || !maskContext) return null;
+  if (!output || !blend || !maskContext) {
+    incoming.width = incoming.height = 0;
+    mask.width = mask.height = 0;
+    return null;
+  }
 
   const { cells, handoffMask, firstHandoff, lastHandoff } = (portraitField ??= buildPortraitField());
   const pixels = maskContext.createImageData(MASK_WIDTH, MASK_HEIGHT);
@@ -101,6 +106,7 @@ function createPortraitPainter(canvas: HTMLCanvasElement, art: DecodedPortraits)
       needsResize = true;
     },
     paint(progress: number) {
+      if (output.isContextLost?.() || blend.isContextLost?.() || maskContext.isContextLost?.()) return false;
       if (needsResize) {
         const displayWidth = canvas.clientWidth;
         const displayHeight = canvas.clientHeight;
@@ -170,13 +176,20 @@ export function PortraitArmor({ form, from, sources, onSettle }: {
     let stale = false;
     const max = new Image();
     const ultra = new Image();
+    const complete = (art: DecodedPortraits | null) => {
+      if (stale) return;
+      stale = true;
+      window.clearTimeout(timeout);
+      setDecoded({ sources, art });
+    };
+    const timeout = window.setTimeout(() => complete(null), PAINT_ASSET_WAIT_MS);
     max.src = sources.max;
     ultra.src = sources.ultra;
     void Promise.all([max.decode(), ultra.decode()]).then(
-      () => { if (!stale) setDecoded({ sources, art: { max, ultra } }); },
-      () => { if (!stale) setDecoded({ sources, art: null }); },
+      () => complete({ max, ultra }),
+      () => complete(null),
     );
-    return () => { stale = true; };
+    return () => { stale = true; window.clearTimeout(timeout); };
   }, [sources]);
 
   useLayoutEffect(() => {
@@ -199,8 +212,9 @@ export function PortraitArmor({ form, from, sources, onSettle }: {
 
   useLayoutEffect(() => {
     const node = overlay.current;
+    const surface = canvas.current;
     const motion = playhead.current;
-    if (!node || !motion || decoded?.sources !== sources) return;
+    if (!node || !surface || !motion || decoded?.sources !== sources) return;
     const layer = painter.current;
     if (!layer) {
       onSettle(form);
@@ -209,20 +223,26 @@ export function PortraitArmor({ form, from, sources, onSettle }: {
 
     const end = form === "ultra" ? 1 : 0;
     let frame = 0;
+    const settle = () => {
+      cancelAnimationFrame(frame);
+      delete node.dataset.ready;
+      onSettle(form);
+    };
     const paint = (now: number) => {
       const previous = lastPaint.current;
       const progress = motion.follow(end, previous === undefined ? 0 : now - previous);
       lastPaint.current = now;
-      if (!layer.paint(progress)) {
-        onSettle(form);
-        return;
-      }
+      if (!layer.paint(progress)) return settle();
       if (!node.hasAttribute("data-ready")) node.dataset.ready = "";
       if (motion.settled) onSettle(form);
       else frame = requestAnimationFrame(paint);
     };
+    surface.addEventListener("contextlost", settle, { once: true });
     frame = requestAnimationFrame(paint);
-    return () => cancelAnimationFrame(frame);
+    return () => {
+      cancelAnimationFrame(frame);
+      surface.removeEventListener("contextlost", settle);
+    };
   }, [form, onSettle, decoded, sources]);
 
   return (

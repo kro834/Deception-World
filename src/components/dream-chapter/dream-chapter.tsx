@@ -16,6 +16,7 @@ import { useRouter, useRouterState } from "@tanstack/react-router";
 import { GuardedLink } from "@/components/load-gate";
 import { DREAM_CHAPTER_HERO_ART, DREAM_CHAPTER_LOGO, WORLD_ENTER_ASSETS } from "@/lib/asset-loader";
 import { bootLiquidGlassAfterPaint } from "@/lib/liquid/boot-after-paint";
+import { DreamLiquidOptics } from "./dream-liquid-optics";
 import { LiquidPointerGlow } from "@/components/world/liquid-rail";
 import { settlePickupScroll } from "@/components/world/pickup-scroll-reset";
 import { SideMenuLayer, SideMenuTrigger } from "@/components/world/world-chrome";
@@ -1589,6 +1590,7 @@ export function DreamChapter() {
       <SideMenuLayer context="movie" open={menuOpen} onOpenChange={setMenuOpen} />
 
       <DreamSectionNav />
+      <DreamLiquidOptics pageRef={pageRef} />
 
       <section
         ref={heroRef}

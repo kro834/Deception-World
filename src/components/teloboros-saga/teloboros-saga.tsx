@@ -1,4 +1,5 @@
-import { Fragment, useEffect, useRef, useState } from "react";
+import { Fragment, useEffect, useLayoutEffect, useRef, useState } from "react";
+import { useRouterState } from "@tanstack/react-router";
 import { GuardedLink } from "@/components/load-gate";
 import { SagaChapterToggle } from "@/components/special/saga-chapter-header";
 import { SagaChapterMap } from "@/components/special/saga-chapter-map";
@@ -7,7 +8,7 @@ import { useWorldMode } from "@/components/world/use-world-mode";
 import { WORLD_ENTER_ASSETS } from "@/lib/asset-loader";
 import { mountLocalNavCurrent } from "@/lib/local-nav-current";
 import { nameWords } from "@/lib/name-breaks";
-import { getTeloborosForm, selectTeloborosForm } from "@/lib/teloboros-form-selection";
+import { getTeloborosForm, restoreTeloborosForm, selectTeloborosForm } from "@/lib/teloboros-form-selection";
 import { mountTeloborosSparkle } from "@/lib/teloboros-sparkle";
 import { PortraitArmor } from "./teloboros-portrait-armor";
 import { PORTRAIT, usePortraitArmor } from "./use-teloboros-portrait-armor";
@@ -116,10 +117,21 @@ function Hero({ form, choose }: { form: TeloborosForm; choose: (form: TeloborosF
 export function TeloborosSaga() {
   useWorldMode();
   const [menuOpen, setMenuOpen] = useState(false);
-  const [form, setForm] = useState(getTeloborosForm);
+  const [{ form, initialForm }, setSelection] = useState<{ form: TeloborosForm; initialForm?: TeloborosForm }>(
+    () => ({ form: getTeloborosForm() }),
+  );
+  const historyKey = useRouterState({ select: ({ location }) =>
+    location.pathname === "/rexonance-saga-s-quasar" ? location.state.__TSR_key : undefined,
+  });
+  useLayoutEffect(() => {
+    const restored = restoreTeloborosForm(historyKey);
+    selectTeloborosForm(restored, historyKey);
+    setSelection((current) => ({ form: restored, initialForm: current.initialForm ?? restored }));
+  }, [historyKey]);
   const chooseForm = (next: TeloborosForm) => {
-    selectTeloborosForm(next);
-    setForm(next);
+    if (getTeloborosForm() === next) return;
+    selectTeloborosForm(next, historyKey);
+    setSelection((current) => current.form === next ? current : { ...current, form: next });
   };
   const nav = useRef<HTMLElement>(null);
   useEffect(() => mountLocalNavCurrent(nav.current), []);
@@ -144,7 +156,7 @@ export function TeloborosSaga() {
         <i className="tb-trail" aria-hidden="true"><i /></i>
       </header>
       <SideMenuLayer context="teloboros" open={menuOpen} onOpenChange={setMenuOpen} />
-      <Hero form={form} choose={chooseForm} />
+      <Hero key={initialForm ?? form} form={form} choose={chooseForm} />
       <div className="tb-reading-band">
         <QuasarLimb dip="down" tone="night" />
         <SagaChapterMap className="tb-chapter-map tb-inner" label="エスクエーサーの章案内" chapters={chapters} />
@@ -164,7 +176,7 @@ export function TeloborosSaga() {
         </section>
         <QuasarLimb dip="up" tone="night" />
       </div>
-      <TeloborosAssembly form={form} onFormChange={chooseForm} />
+      <TeloborosAssembly form={form} formReady={initialForm !== undefined} onFormChange={chooseForm} />
       <TeloborosForms form={form} onFormChange={chooseForm} />
       <TeloborosTrio />
       <div className="tb-instrument-band">

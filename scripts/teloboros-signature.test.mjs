@@ -180,16 +180,16 @@ test("形態の切り替えは原文の形態段階だけを見せ、ページ�
     for (const text of visible) assert.ok(allowed.has(text), text);
   }
   // One form state for the whole page: the section takes the page's and gives choices back to it.
-  assert.match(page, /<TeloborosAssembly form=\{form\} onFormChange=\{(\w+)\} \/>\s*<TeloborosForms form=\{form\} onFormChange=\{\1\} \/>/);
+  assert.match(page, /<TeloborosAssembly form=\{form\} formReady=\{initialForm !== undefined\} onFormChange=\{(\w+)\} \/>\s*<TeloborosForms form=\{form\} onFormChange=\{\1\} \/>/);
   assert.doesNotMatch(forms, /useState<TeloborosForm>\((?!form\))/);
   // Both views share the same assembly. The still tiers settle the portrait
   // directly and the stars gather and disperse around the moving plates.
   for (const view of [page, forms]) assert.match(view, /activeAssembly && <PortraitArmor form=\{form\} from=\{displayed\} sources=\{activeAssembly\}/);
   assert.match(portraitHook, /useState<TeloborosForm>\(form\)/);
-  assert.match(portraitHook, /if \(!canAnimatePortrait\(\) \|\| !max \|\| !ultra\) \{\s*settleArmor\(form\);\s*return;/);
+  assert.match(portraitHook, /if \(awaitLoad \|\| !canAnimatePortrait\(\) \|\| !max \|\| !ultra\) \{\s*settleArmor\(form\);\s*return;/);
   assert.match(portraitHook, /pageHeld\.current \|\| document\.hidden \|\| document\.documentElement\.dataset\.routeCover \|\| !ultraStarsAllowed\(\)/);
   assert.match(portraitHook, /kind: form === "ultra" \? "gather" : "disperse"/);
-  assert.match(portraitHook, /cancelled = true;\s*stopWatching\.current\?\.\(\)/);
+  assert.match(portraitHook, /cancelled = true;\s*clearDeadline\(\);\s*stopWatching\.current\?\.\(\)/);
   assert.match(portraitArmor, /drawDispersalCells\(output, cells, artWidth, artHeight, progress\)/);
   for (const form of ["max", "ultra"]) {
     const html = renderToStaticMarkup(React.createElement(TeloborosForms, { form, onFormChange() {} }));

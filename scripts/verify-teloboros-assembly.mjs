@@ -24,6 +24,40 @@ async function previewPage(browser, options) {
   return page;
 }
 
+async function checkPortraitRecovery(browser, profile, name) {
+  const page = await previewPage(browser, profile);
+  const errors = [];
+  page.on("pageerror", (error) => errors.push(error.message));
+  let release;
+  const network = new Promise((resolve) => { release = resolve; });
+  await page.route(/\/teloboros-saga\/ultra-portrait[^/]*\.webp/, async (route) => {
+    await network;
+    await route.continue();
+  });
+  try {
+    await page.goto(url, { waitUntil: "domcontentloaded" });
+    await page.locator('#assembly[data-enhanced="true"]').waitFor({ state: "attached" });
+    const hero = page.locator(".tb-hero");
+    await hero.getByRole("button", { name: "ウルトラ", exact: true }).tap();
+    await hero.getByRole("button", { name: "原画を再読み込み" }).waitFor({ timeout: 12000 });
+    assert.equal(await hero.getAttribute("data-form"), "max", name + " a stalled portrait leaves the painted Max visible");
+    release();
+    await page.waitForSelector('.tb-hero[data-form="ultra"] img[data-visible="true"]');
+    assert.equal(await hero.locator(".tb-portrait-armor").count(), 0, name + " a late request settles without restarting the effect");
+    await hero.getByRole("button", { name: "マックス", exact: true }).tap();
+    const surface = hero.locator(".tb-portrait-armor[data-ready] canvas");
+    await surface.waitFor();
+    await surface.dispatchEvent("contextlost");
+    await page.waitForSelector('.tb-hero[data-form="max"] img[data-visible="true"]');
+    await surface.waitFor({ state: "detached" });
+    assert.deepEqual(errors, [], name + " portrait graphics fallback raises no uncaught errors");
+    console.log(name + " recovered from a stalled portrait and a lost portrait canvas");
+  } finally {
+    release();
+    await page.close();
+  }
+}
+
 async function checkTouchReturns(browser, profile, name) {
   const page = await previewPage(browser, profile);
   const errors = [];
@@ -72,8 +106,54 @@ async function checkTouchReturns(browser, profile, name) {
   }
 }
 
+async function checkDocumentReturn(browser, profile, name) {
+  const page = await previewPage(browser, profile);
+  const errors = [];
+  page.on("pageerror", (error) => errors.push(error.message));
+  const assembly = page.locator('#assembly[data-enhanced="true"]');
+  try {
+    await page.goto(url, { waitUntil: "domcontentloaded" });
+    await assembly.waitFor({ state: "attached" });
+    await assembly.evaluate((section) => scrollTo(0, scrollY + section.getBoundingClientRect().top + 320));
+    await assembly.locator('[data-assembly-form="ultra"]').tap();
+    await assembly.locator('input[type="range"]').evaluate((range) => {
+      range.value = "613";
+      range.dispatchEvent(new Event("input", { bubbles: true }));
+    });
+    const key = await page.evaluate(() => {
+      document.documentElement.dataset.qaDocument = "before";
+      return history.state?.__TSR_key;
+    });
+    assert.ok(key, name + " has a history entry to restore");
+
+    await page.goto(new URL("/world", url).href, { waitUntil: "domcontentloaded" });
+    await page.goBack({ waitUntil: "domcontentloaded" });
+    await page.waitForFunction(() => {
+      const restored = document.querySelector('#assembly[data-enhanced="true"][data-mode="manual"][data-form="ultra"]');
+      return restored?.querySelector('input[type="range"]').value === "613";
+    });
+    await page.locator('.tb-hero[data-form="ultra"]').waitFor({ state: "attached" });
+    const returned = await page.evaluate(() => ({
+      key: history.state?.__TSR_key,
+      restoredDocument: document.documentElement.dataset.qaDocument === "before",
+      navigation: performance.getEntriesByType("navigation")[0]?.type,
+    }));
+    assert.equal(returned.key, key, name + " restored the same entry");
+    if (name === "chrome") assert.equal(returned.restoredDocument, false, "Chrome recreated the document with BFCache disabled");
+    if (!returned.restoredDocument) assert.equal(returned.navigation, "back_forward");
+
+    await page.reload({ waitUntil: "domcontentloaded" });
+    await assembly.waitFor({ state: "attached" });
+    assert.equal(await assembly.getAttribute("data-form"), "max", name + " explicit reload starts at Max");
+    assert.deepEqual(errors, [], name + " no uncaught errors during document restoration and reload");
+    console.log(name + " restored 61.3% through document history (" + (returned.restoredDocument ? "BFCache" : "recreated") + ") and reset on reload");
+  } finally {
+    await page.close();
+  }
+}
+
 for (const [name, engine, width, height] of [["chrome", chromium, 320, 568], ["webkit", webkit, 390, 844]]) {
-  const browser = await engine.launch(name === "chrome" ? { channel: "chrome" } : {});
+  const browser = await engine.launch(name === "chrome" ? { channel: "chrome", args: ["--disable-back-forward-cache"] } : {});
   try {
     const profile = { viewport: { width, height }, hasTouch: true, isMobile: true };
     const page = await previewPage(browser, profile);
@@ -388,6 +468,8 @@ for (const [name, engine, width, height] of [["chrome", chromium, 320, 568], ["w
     } else console.log(name + " skipped WebGL loss injection (live skin or extension unavailable)");
     await page.close();
     await checkTouchReturns(browser, profile, name);
+    await checkDocumentReturn(browser, profile, name);
+    await checkPortraitRecovery(browser, profile, name);
 
     const staticPage = await previewPage(browser, { ...profile, javaScriptEnabled: false });
     // "load", not "domcontentloaded": without scripts the stylesheets can still be
