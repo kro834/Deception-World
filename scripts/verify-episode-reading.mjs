@@ -98,7 +98,7 @@ async function verifyEpisodeReading(page) {
   assert.equal(await previewTabs.first().getAttribute("aria-selected"), "true");
 }
 
-async function verifyEpisodeGalleryKeyboard(page) {
+async function verifyEpisodeGalleryKeyboard(page, nextControlKey) {
   await page.goto(new URL("/world/ep/06#ep-gallery", base).href);
   await waitForEpisode(page, "06");
 
@@ -110,7 +110,7 @@ async function verifyEpisodeGalleryKeyboard(page) {
     document.querySelector("#ep-gallery [role=tab]:last-child")
       ?.matches('[aria-selected="true"]:focus'),
   );
-  await page.keyboard.press("Tab");
+  await page.keyboard.press(nextControlKey);
   assert.equal(
     await panel.getByRole("button", { name: "空を背にのコメントを開く" })
       .evaluate((button) => button === document.activeElement),
@@ -126,6 +126,8 @@ for (const [engine, options, widths] of [
   [webkit, {}, [320, 820]],
 ]) {
   const browser = await engine.launch(options);
+  // Exercise the same button-focus order using the macOS WebKit key mode.
+  const nextControlKey = engine === webkit && process.platform === "darwin" ? "Alt+Tab" : "Tab";
   try {
     for (const width of widths) {
       const page = await browser.newPage({
@@ -134,7 +136,7 @@ for (const [engine, options, widths] of [
       });
       try {
         await verifyEpisodeReading(page);
-        await verifyEpisodeGalleryKeyboard(page);
+        await verifyEpisodeGalleryKeyboard(page, nextControlKey);
         console.log(`${engine.name()} ${width}px: contents, keyboard, teaser, synopsis, Back`);
       } finally {
         await page.close();
