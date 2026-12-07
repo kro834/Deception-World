@@ -89,7 +89,12 @@ import {
 import { GALLERY_TITLES_KEY, readGalleryTitles, type GalleryTitles } from "./gallery-titles";
 import { GalleryEntryPrint } from "./gallery-entry-print";
 import { galleryStageSizes, rememberGalleryNativeLoad } from "./gallery-image-delivery";
-import { galleryGridImage, prioritizeGalleryFirstRow } from "./gallery-grid-image";
+import {
+  disposeGalleryFirstRowPriorityController,
+  galleryGridImage,
+  handoffGalleryFirstRowPriorityBridge,
+  prioritizeGalleryFirstRow,
+} from "./gallery-grid-image";
 import { createGalleryCommunityRefresh } from "./gallery-community-refresh";
 
 function revealGalleryControl(control: HTMLElement | null, action?: HTMLElement | null) {
@@ -239,13 +244,17 @@ export function GalleryPage() {
   const favoritesFilterRef = useRef<HTMLButtonElement>(null);
   const gridRef = useRef<HTMLDivElement>(null);
   useLayoutEffect(() => {
+    handoffGalleryFirstRowPriorityBridge();
     const prioritizeLinkedCollection = () => {
       if (window.location.hash === "#gallery-collection")
-        prioritizeGalleryFirstRow(gridRef.current);
+        prioritizeGalleryFirstRow(gridRef.current, false);
     };
     prioritizeLinkedCollection();
     window.addEventListener("hashchange", prioritizeLinkedCollection);
-    return () => window.removeEventListener("hashchange", prioritizeLinkedCollection);
+    return () => {
+      window.removeEventListener("hashchange", prioritizeLinkedCollection);
+      disposeGalleryFirstRowPriorityController();
+    };
   }, []);
   const selectionFiltersRef = useRef<HTMLElement>(null);
   const selectionStageRef = useRef<HTMLDivElement>(null);

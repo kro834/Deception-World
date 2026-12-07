@@ -386,7 +386,14 @@ test("hero entrances share one responsive navigation without changing their dest
     /<nav className="gallery-screening-nav" aria-label="ギャラリーの入口">([\s\S]*?)<\/nav>/,
   )?.[1];
   assert.ok(actions);
-  assert.match(actions, /className="gallery-enter" href="#gallery-collection"/);
+  const collectionEntry = actions.match(
+    /<a\b(?=[\s\S]*?className="gallery-enter")(?=[\s\S]*?href="#gallery-collection")[^>]*>/,
+  )?.[0];
+  const toursEntry = actions.match(/<Link\s+to="\/gallery-tours">/)?.[0];
+  assert.ok(collectionEntry, "作品一覧はネイティブのcollection anchorを使う");
+  assert.ok(toursEntry, "鑑賞ツアーの遷移先を保つ");
+  assert.ok(actions.indexOf(collectionEntry) < actions.indexOf(toursEntry));
+  assert.doesNotMatch(collectionEntry, /preventDefault/);
   assert.match(actions, /<Link to="\/gallery-tours">/);
   assert.match(rule(stageCss, ".gallery-screening-nav"), /display:\s*flex;/);
   for (const selector of [

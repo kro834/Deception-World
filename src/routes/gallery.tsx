@@ -10,6 +10,7 @@ import galleryStageCssUrl from "@/styles-gallery-stage.css?url";
 import ringGalleryCssUrl from "@/styles-ring-gallery.css?url";
 import discussionStyles from "@/styles-discussion.css?url";
 import { GALLERY_HERO_PRELOAD_SCRIPT } from "@/components/gallery/gallery-hero-preload";
+import { galleryFirstRowPriorityBridgeScript } from "@/components/gallery/gallery-grid-image";
 
 export const Route = createFileRoute("/gallery")({
   component: GalleryPage,
@@ -37,6 +38,10 @@ export const Route = createFileRoute("/gallery")({
       scripts: import.meta.env.SSR
         ? [
             { id: "gallery-early-artwork", children: GALLERY_HERO_PRELOAD_SCRIPT },
+            {
+              id: "gallery-first-row-priority",
+              children: galleryFirstRowPriorityBridgeScript(),
+            },
           ]
         : [],
       meta: [...(head.meta ?? []), { name: "theme-color", content: "#07080c" }],
