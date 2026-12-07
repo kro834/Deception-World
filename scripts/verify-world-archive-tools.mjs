@@ -27,13 +27,17 @@ const scenarios = [
 );
 const people = ["dante", "luna", "terra", "yoake-mamori"];
 
-async function ready(page) {
+async function routeReady(page) {
   await page.waitForFunction(
     () =>
       document.documentElement.dataset.scrollMotionReady === "true" &&
       !document.documentElement.hasAttribute("data-loading") &&
       !document.documentElement.hasAttribute("data-route-scroll-settling"),
   );
+}
+
+async function ready(page) {
+  await routeReady(page);
   await page.waitForTimeout(200);
 }
 
@@ -251,7 +255,18 @@ try {
     eventMap.searchParams.set("q", "古いソファー シエル");
     await page.goto(eventMap.href);
     assert.match(await page.locator(".wm-event-excerpt").innerText(), /マキャベルゴアナイトメアが近づき/);
+    // The server-rendered map can be present inside a hidden route before the
+    // world runtime reveals it; reading its text does not establish readiness.
+    await routeReady(page);
+    const mapFilters = page.locator(".wm-filters button");
+    assert.equal(await mapFilters.count(), 6, "all map kind filters are present");
     await geometry(page, ".wm-filters button");
+    const allKinds = page.locator('.wm-filters button[data-kind="all"]');
+    const eventKind = page.locator('.wm-filters button[data-kind="event"]');
+    await allKinds.click();
+    assert.equal(await allKinds.getAttribute("aria-pressed"), "true");
+    await eventKind.click();
+    assert.equal(await eventKind.getAttribute("aria-pressed"), "true");
     const eventSource = page.locator('a.wm-source[href="/world#wa-event-05-04"]');
     await eventSource.press("Enter");
     await page.waitForURL("**/world#wa-event-05-04");

@@ -2074,6 +2074,7 @@ function ZeusButton({
     // button. Move its hit target with the footer, before the reader can tap
     // a newly exposed result. A free button still settles with the sheet.
     const dockSheet = buttonRef.current?.closest("dialog");
+    const dockBand = dockSheet?.querySelector(ZEUS_DOCK_SELECTOR);
     let dockTimer: number | null = null;
     const followDock = () => {
       if (dockTimer != null) window.clearTimeout(dockTimer);
@@ -2083,10 +2084,15 @@ function ZeusButton({
         preferredPosition.current === arrivedAt.current && window.innerWidth <= 640;
       if (ownedPhoneDock()) {
         glideNext.current = false;
-        schedulePlacement();
+        if (railLocked()) schedulePlacement();
+        else if (!placementSuspended && !document.hidden) {
+          // ResizeObserver runs before paint. Scheduling another frame leaves
+          // the old button over the newly exposed results for one frame.
+          placeButton(preferredPosition.current);
+        }
       }
       // The entrance also moves the band by transform, which does not resize it.
-      // Reconcile that final position once after its 240 ms animation.
+      // Reconcile its position after the initial movement.
       dockTimer = window.setTimeout(() => {
         dockTimer = null;
         if (activePointer.current != null) return;
@@ -2095,10 +2101,11 @@ function ZeusButton({
       }, 280);
     };
     const dockObserver =
-      dockSheet?.querySelector(ZEUS_DOCK_SELECTOR) && typeof ResizeObserver === "function"
+      dockBand && typeof ResizeObserver === "function"
         ? new ResizeObserver(followDock)
         : null;
     if (dockSheet) dockObserver?.observe(dockSheet);
+    if (dockBand) dockObserver?.observe(dockBand);
     /* 2026-10-31 QA: a page whose controls lay out after the first placement
        (/gallery's preview filmstrip, on a busy phone) left the button on them
        until the reader scrolled. While the page is arriving, a change in its
