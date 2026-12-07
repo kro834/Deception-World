@@ -50,9 +50,11 @@ async function withinViewport(page, locator, label) {
     await page.waitForFunction(
       (id) => {
         const node = document.getElementById(id);
-        if (!node || !node.getClientRects().length) return false;
+        // A dossier's reveal can place the chapter on screen a frame or two
+        // before the text becomes visible. Both conditions must hold together.
+        if (!node || getComputedStyle(node).visibility !== "visible") return false;
         const rect = node.getBoundingClientRect();
-        return rect.top >= 0 && rect.top < innerHeight;
+        return rect.width > 0 && rect.height > 0 && rect.top >= 0 && rect.top < innerHeight;
       },
       await locator.getAttribute("id"),
     );
