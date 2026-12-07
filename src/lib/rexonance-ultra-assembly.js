@@ -50,46 +50,46 @@ export function ultraOffset(plate, p) {
 
 const AXIS = 568.4; // 2 × the reactor's x (284.2): left and right mirror on it.
 const m = (seeds) => seeds.map(([x, y]) => [AXIS - x, y]);
-// A plate knits from its anchor while it hovers off its seat (`lead`
-// before `at`), then docks at `at`. The tail and ribbons (small amplitude)
-// grow in place from their roots instead.
-const plate = (at, anchor, seeds, from, amp = 38, spread = 0.03) => ({
+// A plate knits from its anchor while it hovers just off its seat (`lead`
+// before `at`), then docks at `at`. The belt, the crown, the tail and the
+// ribbons (small amplitude) grow in place from their roots instead, with a
+// crisper fill so they are solid behind their front.
+const plate = (at, anchor, seeds, from, amp = 20, spread = 0.014) => ({
   at,
   anchor,
   seeds,
   from,
   amp,
   spread,
-  lead: amp > 20 ? 0.05 : 0,
+  lead: amp > 10 ? 0.05 : 0,
+  fill: amp > 10 ? ULTRA_FILL : 0.025,
 });
 const pair = (at, gap, anchor, seeds, from, amp, spread) => [
   plate(at, anchor, seeds, from, amp, spread),
   plate(at + gap, [AXIS - anchor[0], anchor[1]], m(seeds), [-from[0], from[1]], amp, spread),
 ];
 /** The docking order: reactor out, then down the body, the head, and last
- * the tail and ribbons, which grow from their roots (small amplitude). */
+ * the tail and ribbons, which grow from their roots. Each shoulder comes
+ * whole (roundel and feathers); the right one's seeds stand clear of the
+ * tail rising behind it, the left ribbon's take the gold whip. */
 export const ULTRA_PLATES = [
-  plate(0.19, [284, 276], [[284, 280], [284, 236]], [0, 1], 26),
-  plate(0.215, [284, 322], [[284, 345], [238, 330], [330, 330]], [0, 1], 28),
-  ...pair(0.232, 0.016, [183, 228], [[183, 228]], [-0.8, -0.6], 42),
-  // The fans: the right one stands clear of the tail rising behind it.
-  plate(0.268, [162, 214], [[100, 180], [70, 250], [140, 150]], [-0.92, -0.4], 44),
-  plate(0.284, [406, 214], [[470, 190], [500, 250], [455, 215]], [0.92, -0.4], 44),
-  // The belt knits in place over the driver, which is worn from the start.
-  plate(0.302, [284, 414], [[284, 418], [214, 421], [354, 421]], [0, -1], 6, 0.05),
-  ...pair(0.33, 0.016, [140, 302], [[125, 330], [104, 400], [112, 452]], [-1, 0], 40),
-  ...pair(0.366, 0.016, [112, 470], [[98, 500], [104, 548]], [-1, 0.3], 38),
-  ...pair(0.4, 0.016, [226, 470], [[215, 520], [206, 592]], [-1, 0.2], 38),
-  plate(0.438, [284, 452], [[284, 522], [284, 622], [284, 722]], [0, -1], 34),
-  ...pair(0.462, 0.016, [182, 690], [[182, 690]], [-1, 0.2], 40),
-  ...pair(0.498, 0.016, [180, 762], [[165, 800], [160, 862]], [-0.8, 0.6], 40),
-  ...pair(0.534, 0.016, [150, 930], [[146, 962], [120, 1004]], [0, 1], 36),
-  plate(0.582, [284, 204], [[284, 152], [284, 100], [250, 172], [318, 172]], [0, -1], 30),
-  // The crown grows up from the brow (inside the entry's frame).
-  plate(0.622, [284, 96], [[284, 40], [245, 46], [323, 46], [284, 76]], [0, 1], 6, 0.05),
-  plate(0.652, [372, 176], [[385, 150], [395, 105], [420, 60], [455, 30], [500, 40], [530, 90], [540, 150], [530, 215], [515, 270]], [0.6, -0.8], 12, 0.085),
-  plate(0.684, [122, 330], [[60, 420], [40, 560], [60, 700], [90, 822], [30, 600]], [-1, 0.3], 12, 0.085),
-  plate(0.702, [446, 330], [[505, 430], [530, 560], [520, 700], [490, 842]], [1, 0.3], 12, 0.085),
+  plate(0.19, [284, 276], [[284, 280], [284, 236]], [0, 1], 16),
+  plate(0.215, [284, 322], [[284, 345], [238, 330], [330, 330]], [0, 1], 16),
+  plate(0.238, [183, 228], [[183, 228], [100, 180], [70, 250], [140, 150]], [-0.8, -0.6], 22),
+  plate(0.256, [385, 228], [[385, 228], [470, 190], [455, 215], [428, 150]], [0.8, -0.6], 22),
+  plate(0.3, [284, 414], [[284, 418], [214, 421], [354, 421]], [0, -1], 6, 0.05),
+  ...pair(0.33, 0.016, [140, 302], [[125, 330], [104, 400], [112, 452]], [-1, 0], 20),
+  ...pair(0.366, 0.016, [112, 470], [[98, 500], [104, 548]], [-1, 0.3], 18),
+  ...pair(0.4, 0.016, [226, 470], [[215, 520], [206, 592]], [-1, 0.2], 18),
+  plate(0.438, [284, 452], [[284, 522], [284, 622], [284, 722]], [0, -1], 16),
+  ...pair(0.462, 0.016, [182, 690], [[182, 690]], [-1, 0.2], 18),
+  ...pair(0.498, 0.016, [180, 762], [[165, 800], [160, 862]], [-0.8, 0.6], 18),
+  ...pair(0.534, 0.016, [150, 930], [[146, 962], [120, 1004]], [0, 1], 18),
+  plate(0.574, [284, 204], [[284, 152], [284, 100], [250, 172], [318, 172]], [0, -1], 16),
+  plate(0.61, [284, 96], [[284, 40], [245, 46], [323, 46], [284, 76]], [0, 1], 6, 0.05),
+  plate(0.636, [372, 176], [[385, 150], [395, 105], [420, 60], [455, 30], [500, 40], [530, 90], [540, 150], [530, 215], [515, 270], [505, 240], [495, 200]], [0.6, -0.8], 6, 0.07),
+  plate(0.652, [122, 330], [[60, 420], [40, 560], [60, 700], [90, 822], [30, 600], [65, 490], [50, 530], [35, 640]], [-1, 0.3], 6, 0.07),
+  plate(0.668, [446, 330], [[505, 430], [530, 560], [520, 700], [490, 842]], [1, 0.3], 6, 0.07),
 ];
 /** The gems, lit in this order at the climax. */
 const GEMS = [
@@ -97,8 +97,14 @@ const GEMS = [
   [353, 556, 14], [182, 690, 15], [386, 690, 15], [131, 962, 12], [437, 962, 12], [284, 78, 12],
 ];
 // The palette of the owner's ULTRA painting: violet, magenta, cyan, the
-// emerald of its gems, its gold trim, and a pale lilac highlight.
+// emerald of its gems, its gold trim, a pale lilac highlight, and (atlas
+// slot 8) the indigo of its body. Free-flying cells use only indigo,
+// violet and emerald; cells forming on the suit take their own colour.
 const PALETTE = ["#9b6bff", "#ff62d4", "#4fd6ff", "#3dff9e", "#ffd27a", "#efe6ff"];
+const INDIGO = "#5a63ff";
+const FREE = [8, 0, 3];
+/** A cell's colour, for a cell in flight: indigo, violet or emerald. */
+const FLIGHT = [0, 0, 8, 3, 3, 0, 0, 0, 8];
 const SPRITE = 32;
 /** The sprite atlas's opacity steps. */
 const LEVELS = 16;
@@ -106,7 +112,7 @@ const LEVELS = 16;
 export const ULTRA_SLOTS = 8;
 const SLOTS = ULTRA_SLOTS;
 const GATHER = 200;
-const STREAM = 12;
+const STREAM = 10;
 const RING = 42;
 const SHED = 64;
 const KNIT_MAX = 300;
@@ -145,6 +151,7 @@ export function createUltraAssembly(doc, grid) {
   const anchorX = new Float32Array(P);
   const anchorY = new Float32Array(P);
   const amp = new Float32Array(P);
+  const fillOf = Float32Array.from(ULTRA_PLATES, (spec) => spec.fill);
   ULTRA_PLATES.forEach((spec, r) => {
     anchorX[r] = spec.anchor[0] * ux;
     anchorY[r] = spec.anchor[1] * uy;
@@ -153,7 +160,7 @@ export function createUltraAssembly(doc, grid) {
   const openAt = Float32Array.from(ULTRA_PLATES, (spec) => spec.at - spec.lead);
   const gemX = Float32Array.from(GEMS, (gem) => gem[0] * ux);
   const gemY = Float32Array.from(GEMS, (gem) => gem[1] * uy);
-  const gemSize = Float32Array.from(GEMS, (gem) => gem[2] * unit);
+  const gemSize = Float32Array.from(GEMS, (gem) => gem[2] * 1.35 * unit);
   const make = (width, height) => Object.assign(doc.createElement("canvas"), { width, height });
   const canvases = [];
   const keep = (c) => (canvases.push(c), c);
@@ -176,15 +183,16 @@ export function createUltraAssembly(doc, grid) {
   // sprite is drawn with whole-pixel geometry and no globalAlpha change —
   // every argument a small integer (doubles passed to canvas calls are
   // boxed, and a frame draws a few hundred sprites).
-  const row = make(SPRITE * 8, SPRITE);
+  const row = make(SPRITE * 9, SPRITE);
   const paint = row.getContext("2d");
   if (paint) {
-    for (let k = 0; k < 6; k++) {
+    for (const k of [0, 1, 2, 3, 4, 5, 8]) {
+      const tone = k === 8 ? INDIGO : PALETTE[k];
       const cx = k * SPRITE + SPRITE / 2;
       const glow = paint.createRadialGradient(cx, SPRITE / 2, 0, cx, SPRITE / 2, SPRITE / 2);
-      glow.addColorStop(0, PALETTE[k]);
-      glow.addColorStop(0.45, PALETTE[k] + "66");
-      glow.addColorStop(1, PALETTE[k] + "00");
+      glow.addColorStop(0, tone);
+      glow.addColorStop(0.45, tone + "66");
+      glow.addColorStop(1, tone + "00");
       paint.fillStyle = glow;
       paint.fillRect(k * SPRITE, 0, SPRITE, SPRITE);
       // The cell itself: a flat-topped hexagon with a bright rim.
@@ -197,7 +205,7 @@ export function createUltraAssembly(doc, grid) {
         else paint.lineTo(x, y);
       }
       paint.closePath();
-      paint.fillStyle = PALETTE[k];
+      paint.fillStyle = tone;
       paint.globalAlpha = 0.55;
       paint.fill();
       paint.globalAlpha = 1;
@@ -225,7 +233,7 @@ export function createUltraAssembly(doc, grid) {
     paint.fillRect(gx - 15, SPRITE / 2 - 0.75, 30, 1.5);
     paint.fillRect(gx - 0.75, 1, 1.5, SPRITE - 2);
   }
-  const atlas = keep(make(SPRITE * 8, SPRITE * LEVELS));
+  const atlas = keep(make(SPRITE * 9, SPRITE * LEVELS));
   const stamp = atlas.getContext("2d");
   if (stamp) {
     for (let level = 0; level < LEVELS; level++) {
@@ -284,21 +292,12 @@ export function createUltraAssembly(doc, grid) {
   const gSize = new Float32Array(GATHER);
   const gHue = new Uint8Array(GATHER);
   for (let j = 0; j < GATHER; j++) {
-    // Starts anywhere in the (padded) frame, away from the reactor; every
-    // one is already in flight at p = 0, so the first frame is never empty.
-    let x = 0;
-    let y = 0;
-    for (let tries = 0; tries < 6; tries++) {
-      x = -pad * 0.85 + rand(j * 7 + tries) * (w + pad * 1.7);
-      y = h * 0.04 + rand(j * 13 + tries + 300) * h * 0.92;
-      if (Math.hypot(x - core[0], y - core[1]) > 150 * unit) break;
-    }
-    gx0[j] = x;
-    gy0[j] = y;
+    // Every one is already in flight at p = 0, so the first frame is never
+    // empty; where each starts is set at registration (on the suit's edge).
     gAt[j] = 0.045 + 0.13 * rand(j + 900);
-    gSpin[j] = (rand(j + 1200) < 0.5 ? -1 : 1) * (1.2 + 1.6 * rand(j + 1500));
-    gSize[j] = (5 + 6 * rand(j + 1800)) * unit;
-    gHue[j] = [0, 1, 2, 3, 5][Math.floor(rand(j + 2100) * 5)];
+    gSpin[j] = (rand(j + 1200) < 0.5 ? -1 : 1) * (0.8 + 1.1 * rand(j + 1500));
+    gSize[j] = (3.6 + 3.6 * rand(j + 1800)) * unit;
+    gHue[j] = FREE[Math.floor(rand(j + 2100) * FREE.length)];
   }
   const shedCell = new Int32Array(SHED);
 
@@ -327,6 +326,62 @@ export function createUltraAssembly(doc, grid) {
       solid[i] = a > 160 ? 2 : a > 8 ? 1 : 0;
       colour[i] = alpha ? hue(alpha[i * 4], alpha[i * 4 + 1], alpha[i * 4 + 2]) : 0;
       if (solid[i] && dist[i] > far[best]) far[best] = dist[i];
+    }
+    // No plate keeps a stray island: a painted patch cut off from its
+    // plate's main body joins the neighbour it borders most.
+    const seen = new Int32Array(n).fill(-1);
+    const queue = new Int32Array(n);
+    const sizes = [];
+    for (let i = 0; i < n; i++) {
+      if (!solid[i] || seen[i] >= 0) continue;
+      const id = sizes.length;
+      let head = 0;
+      let tail = 0;
+      queue[tail++] = i;
+      seen[i] = id;
+      while (head < tail) {
+        const c = queue[head++];
+        const x = c % cols;
+        for (const nb of [x > 0 ? c - 1 : -1, x < cols - 1 ? c + 1 : -1, c - cols, c + cols])
+          if (nb >= 0 && nb < n && solid[nb] && seen[nb] < 0 && plateOf[nb] === plateOf[i]) {
+            seen[nb] = id;
+            queue[tail++] = nb;
+          }
+      }
+      sizes.push(tail);
+    }
+    const main = new Int32Array(P);
+    for (let i = 0; i < n; i++) if (solid[i] && sizes[seen[i]] > main[plateOf[i]]) main[plateOf[i]] = sizes[seen[i]];
+    for (let pass = 0, moved = 1; pass < 60 && moved; pass++) {
+      moved = 0;
+      for (let i = 0; i < n; i++) {
+        if (!solid[i] || seen[i] === -2 || sizes[seen[i]] >= Math.max(24, main[plateOf[i]] * 0.25)) continue;
+        const votes = new Map();
+        const x = i % cols;
+        for (const nb of [x > 0 ? i - 1 : -1, x < cols - 1 ? i + 1 : -1, i - cols, i + cols])
+          if (nb >= 0 && nb < n && solid[nb] && plateOf[nb] !== plateOf[i])
+            votes.set(plateOf[nb], (votes.get(plateOf[nb]) || 0) + 1);
+        let pick = -1;
+        let most = 0;
+        for (const [r, v] of votes)
+          if (v > most) {
+            most = v;
+            pick = r;
+          }
+        if (pick >= 0) {
+          plateOf[i] = pick;
+          seen[i] = -2;
+          moved += 1;
+        }
+      }
+    }
+    // (Cells that moved take their new plate's anchor distance.)
+    for (let i = 0; i < n; i++) {
+      if (seen[i] !== -2) continue;
+      const x = ((i % cols) + 0.5) * cw - pad;
+      const y = (Math.floor(i / cols) + 0.5) * ch;
+      dist[i] = Math.hypot(x - anchorX[plateOf[i]], y - anchorY[plateOf[i]]);
+      if (dist[i] > far[plateOf[i]]) far[plateOf[i]] = dist[i];
     }
     box.fill(-1);
     for (let i = 0; i < n; i++) {
@@ -373,6 +428,16 @@ export function createUltraAssembly(doc, grid) {
     const all = bins.flat();
     for (let j = 0; j < SHED; j++)
       shedCell[j] = all.length ? all[Math.floor(rand(j + 9100) * all.length)] : 0;
+    // The build-up's swarm starts just off the suit's own edge.
+    for (let j = 0; j < GATHER; j++) {
+      const i = all.length ? all[Math.floor(rand(j * 7 + 11) * all.length)] : 0;
+      const x = ((i % cols) + 0.5) * cw - pad;
+      const y = (Math.floor(i / cols) + 0.5) * ch;
+      const len = Math.hypot(x - core[0], y - core[1]) || 1;
+      const out = (18 + 52 * rand(j * 13 + 300)) * unit;
+      gx0[j] = x + ((x - core[0]) / len) * out;
+      gy0[j] = y + ((y - core[1]) / len) * out;
+    }
   }
 
   // A sprite's x, y, size and alpha travel in this typed array, not as
@@ -431,7 +496,7 @@ export function createUltraAssembly(doc, grid) {
     const coat = coatPixels?.data;
     for (let i = 0; i < n; i++) {
       const r = plateOf[i];
-      const f = smooth((p - beatsRef[i]) / ULTRA_FILL);
+      const f = smooth((p - beatsRef[i]) / fillOf[r]);
       const k = slotOf[r];
       const t = tOf[r];
       const settled = t >= 1 || (k < 0 && p >= openAt[r]);
@@ -442,7 +507,9 @@ export function createUltraAssembly(doc, grid) {
         const flight = slots[k].pixels?.data;
         if (flight) flight[o] = 255 * f;
       }
-      if (!quiet && f > 0.06 && f < 0.94 && solid[i] && knit[i] < 0.6 && knits < KNIT_MAX)
+      // The knitting front flares only where a cell forms on the suit
+      // (in place), never as a loose cloud round a plate still in flight.
+      if (!quiet && k < 0 && f > 0.12 && f < 0.88 && solid[i] === 2 && knit[i] < 0.45 && knits < KNIT_MAX)
         knitList[knits++] = i;
     }
     for (let k = 0; k < SLOTS; k++)
@@ -504,9 +571,9 @@ export function createUltraAssembly(doc, grid) {
     const sweep = (p - 0.762) / 0.085;
     if (sweep > 0 && sweep < 1) {
       ctx.globalCompositeOperation = "source-atop";
-      ctx.globalAlpha = 0.42 * Math.sin(Math.PI * sweep);
+      ctx.globalAlpha = 0.3 * Math.sin(Math.PI * sweep);
       const yb = h * (1.05 - 1.2 * smooth(sweep));
-      ctx.drawImage(band, -pad, yb - 70, w + pad * 2, 140);
+      ctx.drawImage(band, -pad, yb - 55, w + pad * 2, 110);
     }
 
     ctx.globalCompositeOperation = "lighter";
@@ -575,24 +642,26 @@ export function createUltraAssembly(doc, grid) {
         spr[1] = cy + Math.sin(a) * radius * 0.8;
         spr[2] = 7 * unit * (1 - 0.45 * ring);
         spr[3] = 0.9 * (1 - ring);
-        sprite(ctx, j % 3 === 0 ? 3 : j % 3 === 1 ? 0 : 2);
+        sprite(ctx, FREE[j % 3]);
       }
     }
     if (!quiet) {
       for (let r = 0; r < P; r++) {
         const spec = ULTRA_PLATES[r];
-        // The stream: cells from the reactor to the plate, arriving as it
-        // begins to form (at its current offset).
+        // The stream: one tight packet of cells from the reactor to the
+        // plate, on one shared arc, arriving as it begins to form (at its
+        // current offset).
+        const side = anchorX[r] < cx ? -1 : 1;
         for (let j = 0; j < STREAM; j++) {
-          const launch = spec.at - spec.lead - 0.045 + 0.034 * rand(r * 17 + j);
-          const u = (p - launch) / 0.045;
+          const launch = spec.at - spec.lead - 0.034 + 0.012 * rand(r * 17 + j);
+          const u = (p - launch) / 0.034;
           if (u <= 0 || u >= 1) continue;
           const i = streamCell[r * STREAM + j];
           const ex = cellX(i) + dx[r];
           const ey = cellY(i) + dy[r];
-          const sx = cx + (rand(r * 3 + j * 11) - 0.5) * 20 * unit;
-          const sy = cy + (rand(r * 5 + j * 13) - 0.5) * 20 * unit;
-          const curl = (rand(r * 7 + j * 3 + 1) - 0.5) * 0.7;
+          const sx = cx + (rand(r * 3 + j * 11) - 0.5) * 10 * unit;
+          const sy = cy + (rand(r * 5 + j * 13) - 0.5) * 10 * unit;
+          const curl = side * 0.22 + (rand(r * 7 + j * 3 + 1) - 0.5) * 0.06;
           const mx = (sx + ex) / 2 - (ey - sy) * curl;
           const my = (sy + ey) / 2 + (ex - sx) * curl;
           const e = u * (2 - u);
@@ -600,9 +669,9 @@ export function createUltraAssembly(doc, grid) {
           const y = (1 - e) * (1 - e) * sy + 2 * (1 - e) * e * my + e * e * ey;
           spr[0] = x;
           spr[1] = y;
-          spr[2] = (5 + 3.5 * rand(r + j * 19)) * unit;
-          spr[3] = Math.sqrt(Math.sin(Math.PI * u));
-          sprite(ctx, colour[i]);
+          spr[2] = (3.6 + 2 * rand(r + j * 19)) * unit;
+          spr[3] = 0.9 * Math.sqrt(Math.sin(Math.PI * u));
+          sprite(ctx, FLIGHT[colour[i]]);
         }
         // The contact: sparks thrown from the anchor as it seats.
         const t = tOf[r];
@@ -617,7 +686,7 @@ export function createUltraAssembly(doc, grid) {
             spr[1] = ay + Math.sin(a) * d;
             spr[2] = 3.4 * unit * (1 - 0.5 * v);
             spr[3] = 0.9 * (1 - v);
-            sprite(ctx, j % 2 ? 5 : 3);
+            sprite(ctx, j % 2 ? 0 : 3);
           }
         }
       }
@@ -627,7 +696,7 @@ export function createUltraAssembly(doc, grid) {
         const i = knitList[k];
         const r = plateOf[i];
         const moving = slotOf[r] >= 0;
-        const f = smooth((p - beatsRef[i]) / ULTRA_FILL);
+        const f = smooth((p - beatsRef[i]) / fillOf[r]);
         spr[0] = cellX(i) + knitX[i] + (moving ? dx[r] : 0);
         spr[1] = cellY(i) + knitY[i] + (moving ? dy[r] : 0);
         spr[2] = size * (0.7 + 0.6 * knit[i]);
@@ -659,7 +728,7 @@ export function createUltraAssembly(doc, grid) {
           spr[1] = y + (oy / len) * d - 30 * unit * shed;
           spr[2] = 3.4 * unit;
           spr[3] = 0.8 * Math.sin(Math.PI * shed);
-          sprite(ctx, colour[i]);
+          sprite(ctx, FLIGHT[colour[i]]);
         }
       }
     }

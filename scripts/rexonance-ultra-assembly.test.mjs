@@ -17,11 +17,14 @@ test("ULTRA docks reactor-out in a fixed order and rests before the art-exact fr
   assert.deepEqual([...starts].sort((a, b) => a - b), starts, "plates start in order");
   // The chest around the reactor first; the tail and the ribbons last.
   assert.deepEqual(ULTRA_PLATES[0].anchor, [284, 276]);
-  assert.ok(ULTRA_PLATES.slice(-3).every((plate) => plate.amp < 20 && plate.lead === 0));
+  assert.ok(ULTRA_PLATES.slice(-3).every((plate) => plate.amp <= 10 && plate.lead === 0));
+  // The tail and ribbons are whole before the climax begins (no ghosts under its light).
+  for (const plate of ULTRA_PLATES.slice(-3)) assert.ok(plate.at + plate.spread + plate.fill <= 0.765);
   for (const plate of ULTRA_PLATES) {
     // Docked and filled before every effect is quiet, and quiet before 0.86.
     assert.ok(plate.at + ULTRA_DOCK <= ULTRA_QUIET, `docked by ${ULTRA_QUIET}`);
-    assert.ok(Math.min(0.79, plate.at - plate.lead + plate.spread) + ULTRA_FILL <= ULTRA_QUIET);
+    assert.ok(Math.min(0.79, plate.at - plate.lead + plate.spread) + plate.fill <= ULTRA_QUIET);
+    assert.ok(plate.fill <= ULTRA_FILL);
   }
   assert.ok(ULTRA_QUIET < 0.86);
 });
