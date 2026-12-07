@@ -1,5 +1,6 @@
 import { lazy, Suspense, useEffect } from "react";
 import { createFileRoute } from "@tanstack/react-router";
+import { loadDashboard } from "@/components/command-deck/command-deck-loader";
 import { DeferredDisplayFonts } from "@/components/site-display-fonts";
 import { importWithRetry } from "@/lib/chunk-retry.js";
 import { COMMAND_DECK_LEAD_POSTER, commandDeckArtworkSizes } from "@/lib/command-deck-poster";
@@ -22,16 +23,6 @@ import ringHomeCssUrl from "../styles-ring-home.css?url";
 import nameWordsCssUrl from "../styles-name-words.css?url";
 import fontSubsetsDisplayCssUrl from "../styles-font-subsets-display.css?url";
 
-// Start the dashboard as soon as its route resolves. React joins the same
-// promise on hydration instead of starting a second turn of module requests.
-const importDashboard = () => import("@/components/command-deck/command-deck");
-let dashboardModule: ReturnType<typeof importDashboard> | undefined;
-function loadDashboard() {
-  return (dashboardModule ??= importWithRetry(importDashboard).catch((error) => {
-    dashboardModule = undefined;
-    throw error;
-  }));
-}
 const CommandDeck = lazy(() => loadDashboard().then((module) => ({ default: module.CommandDeck })));
 const TitleSequence = lazy(() =>
   importWithRetry(() => import("@/components/cinematic/title-sequence")).then((module) => ({
