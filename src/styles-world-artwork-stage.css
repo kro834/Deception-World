@@ -601,7 +601,7 @@ html[data-world-effects="economy"]
 }
 
 .world-assembly-heading h2 span {
-  font-size: 0.64em;
+  font-size: max(12px, 0.64em);
   color: #b1ddef;
 }
 
@@ -698,7 +698,7 @@ html[data-world-effects="economy"]
 .world-assembly-scene i {
   font-style: normal;
   color: var(--scene-light);
-  font-size: 0.84em;
+  font-size: max(12px, 0.84em);
 }
 
 .world-exploration-index {
@@ -1761,7 +1761,7 @@ html[data-family="world"]:root
     #top.world-artwork-hero
     .world-stage-controls
     output {
-    font-size: 11px !important;
+    font-size: 12px !important;
     letter-spacing: 0.04em;
   }
 
@@ -1856,7 +1856,7 @@ html[data-family="world"]:root
     min-height: 44px;
     padding: 0 8px;
     font-family: var(--world-latin-etch);
-    font-size: 11px;
+    font-size: 12px;
     font-weight: 400;
     line-height: 1;
     letter-spacing: 0.04em;
@@ -1871,7 +1871,7 @@ html[data-family="world"]:root
     content: counter(dw-chapter, decimal-leading-zero);
     color: rgb(122 232 255 / 62%);
     font-family: var(--world-latin-etch);
-    font-size: 11px;
+    font-size: 12px;
     letter-spacing: 0.08em;
     font-variant-numeric: tabular-nums;
   }
@@ -3111,7 +3111,9 @@ html[data-world-effects="economy"][data-family="world"]:root
       and without adding any :has() selectors.
    ================================================================ */
 
-/* 9a. Keep the portrait-phone 01 story numeral luminous over the obsidian story plate. */
+/* 9a. Portrait-phone 01 story numeral: the story plate is the light manuscript
+   (fe8e810b), so the numeral takes the manuscript's dark gold ink (#674518,
+   the same ink as the heading emphasis) instead of champagne gold (1.2:1). */
 @media (max-width: 719px) and (orientation: portrait) and (forced-colors: none) {
   html[data-family="world"]:root
     body
@@ -3119,7 +3121,7 @@ html[data-world-effects="economy"][data-family="world"]:root
     > #story.story-section:not(#dz-p1)
     > .section-index
     > span {
-    color: #f0cf86;
+    color: #674518;
   }
 }
 
@@ -3727,5 +3729,81 @@ html[data-world-effects="economy"][data-family="world"]:root
     border-left-color: CanvasText;
     color: CanvasText;
     text-shadow: none;
+  }
+}
+
+/* ================================================================
+   10. Visibility pass 2026-12-07 (World page only, no copy change)
+   The ring map's labels, the 六詠 plate's captions and the footer doors
+   were set at 10-11px in styles-ring-world.css. These overrides lift
+   them to the 12px floor with one more :not(#r) than the ring rules
+   (so their selectors and values stay as they are), and give the
+   selected column/六詠 tab's numeral a clear ink over the tab's lit plate
+   (3.6:1 before).
+   ================================================================ */
+html[data-family="world"]:not(#r):not(#r):not(#r):not(#r):not(#r):not(#r) body .ws-map > li .ws-map-label {
+  font-size: clamp(12px, 1.1vw, 15px);
+}
+
+/* 1px more type per label is paid for with the same ring's width, so no
+   label gains a line (the ring map is a fixed circle). */
+@media (max-width: 1090px) {
+  html[data-family="world"]:not(#r):not(#r):not(#r):not(#r):not(#r):not(#r) body .ws-map > li .ws-map-label {
+    max-width: min(15em, calc(var(--ws-ring-size) * 0.44));
+  }
+}
+
+html[data-family="world"]:not(#r):not(#r):not(#r):not(#r):not(#r):not(#r) body .ws-map > li .ws-map-label > b {
+  font-size: max(12px, 0.78em);
+}
+
+html[data-family="world"]:not(#r):not(#r):not(#r):not(#r):not(#r):not(#r)
+  body
+  #manager-archive:has(.manager-archive-panel.is-managers)
+  > .threat-copy
+  > p {
+  font-size: clamp(12px, 1vw, 13px);
+}
+
+html[data-family="world"]:not(#r):not(#r):not(#r):not(#r):not(#r):not(#r)
+  body
+  main.site-shell
+  > footer
+  > .ws-doors
+  > a
+  > span {
+  font-size: clamp(12px, 1.15vw, 15px);
+}
+
+@media (max-width: 560px) {
+  html[data-family="world"]:not(#r):not(#r):not(#r):not(#r):not(#r):not(#r)
+    body
+    #manager-archive
+    .manager-archive-panel.is-managers
+    .signal-array
+    > .signal
+    > :is(span, b) {
+    font-size: 12px;
+  }
+}
+
+html[data-family="world"]:root:not(#r):not(#r) body main.site-shell.film-edition.mirage-edition
+  :is(.world-column-index > .world-column-tabs, #manager-archive .manager-archive-tabs)
+  > button[role="tab"][aria-selected="true"]
+  > small {
+  color: #f4f7ff;
+}
+
+@media (forced-colors: none) {
+  /* The selected rider tab's numeral sat at 58% tab tone over the tab's own
+     blue plate (4.2:1 at 14px); it now takes a lighter mix of the same tone. */
+  html[data-family="world"]:not([data-button-style="liquid"]):not(#r):not(#r):not(#r):not(#r):not(#r):not(#r)
+    body
+    main.site-shell
+    #riders
+    .rider-tabs
+    > button[role="tab"][aria-selected="true"]
+    > small {
+    color: color-mix(in srgb, var(--tab-tone, #7ae8ff) 18%, #fff) !important;
   }
 }
