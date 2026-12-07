@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import test from "node:test";
 import { createTeloborosEntryPlayback, getTeloborosForm, selectTeloborosForm } from "../src/lib/teloboros-form-selection.ts";
+import { readTeloborosHistory, saveTeloborosHistory } from "../src/lib/teloboros-history.ts";
 import { ASSEMBLY_BEATS } from "../src/lib/rexonance-resonance.js";
 import {
   REXONANCE_ENTRY_TIMINGS,
@@ -148,6 +149,48 @@ test("entry snapshots the current form without changing the next entry's selecti
   assert.equal(await first.promise, "cancelled");
   assert.equal(await second.promise, "skipped");
   assert.equal(getTeloborosForm(), "max");
+});
+
+test("a rebuilt history document only recovers the selected form and pause from its own entry", (t) => {
+  const pathname = "/rexonance-saga-s-quasar";
+  const href = "https://preview.example" + pathname;
+  let storage;
+  const navigation = { name: href, type: "navigate" };
+  const window = {
+    performance: { getEntriesByType: () => [navigation] },
+    history: { state: { __TSR_key: "entry" } },
+    location: { pathname },
+    sessionStorage: {
+      getItem: () => storage,
+      setItem: (_, value) => { storage = value; },
+    },
+  };
+  Object.defineProperty(globalThis, "window", { configurable: true, value: window });
+  t.after(() => { delete globalThis.window; });
+  saveTeloborosHistory("entry", { form: "ultra" });
+  saveTeloborosHistory("entry", { checkpoint: { form: "ultra", progress: 0.613 } });
+  assert.equal(readTeloborosHistory("entry"), undefined);
+  navigation.type = "reload";
+  assert.equal(readTeloborosHistory("entry"), undefined);
+  navigation.type = "back_forward";
+  assert.deepEqual(readTeloborosHistory("entry"), {
+    key: "entry", form: "ultra", checkpoint: { form: "ultra", progress: 0.613 },
+  });
+  assert.equal(readTeloborosHistory("other"), undefined);
+  navigation.name = "https://preview.example/world";
+  assert.equal(readTeloborosHistory("entry"), undefined);
+  navigation.name = href;
+  saveTeloborosHistory("entry", { checkpoint: undefined });
+  assert.deepEqual(readTeloborosHistory("entry"), { key: "entry", form: "ultra", checkpoint: undefined });
+
+  for (let index = 0; index < 12; index++) saveTeloborosHistory("visit-" + index, { form: "max" });
+  assert.equal(readTeloborosHistory("entry"), undefined, "the oldest prior entry is evicted");
+  window.history.state.__TSR_key = "visit-11";
+  assert.equal(readTeloborosHistory("visit-11").form, "max");
+  storage = "invalid JSON";
+  assert.equal(readTeloborosHistory("visit-11"), undefined);
+  delete window.sessionStorage;
+  assert.doesNotThrow(() => saveTeloborosHistory("visit-11", { form: "ultra" }));
 });
 
 test("a superseding entry gets fresh renderer state even when both requests pick the same form", async () => {

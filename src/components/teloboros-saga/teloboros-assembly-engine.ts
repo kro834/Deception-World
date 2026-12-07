@@ -104,7 +104,16 @@ export function assemblyEngineProgress(progress: number, form: AssemblyForm) {
   return 0.915 + (p - ULTRA_UPGRADE_BEGIN) * (0.975 - 0.915) / (ULTRA_UPGRADE_END - ULTRA_UPGRADE_BEGIN);
 }
 
-type Renderer = { prepare: () => void; draw: (progress: number, reduced: boolean, detail: boolean) => void; resize: () => void; invalidate: () => void; release: () => void; leave: (end: (completed: boolean) => void) => boolean; cancelLeave: () => void };
+type Renderer = {
+  prepare(): void;
+  draw(progress: number, reduced: boolean, detail: boolean): void;
+  resize(): void;
+  invalidate(): void;
+  resetStill(): void;
+  release(): void;
+  leave(end: (completed: boolean) => void): boolean;
+  cancelLeave(): void;
+};
 
 function cameraOffset(viewport: number, size: number, point: number) {
   return size <= viewport ? (viewport - size) / 2
@@ -134,7 +143,7 @@ function makeEngineRenderer(
   root: HTMLElement,
   figure: HTMLElement,
   obscured: () => boolean,
-  onReady: (ready: boolean) => void,
+  onChange: (ready: boolean, failed: boolean) => void,
 ): Renderer | null {
   const host = root.querySelector<HTMLElement>(".tb-assembly__engine");
   const stage = root.querySelector<HTMLElement>(".tb-assembly__stage");
@@ -149,9 +158,23 @@ function makeEngineRenderer(
   let released = false;
   let cssWidth = 1;
   let cssHeight = 1;
-  const sync = () => onReady(host.dataset.rznLoad === "ready" && host.dataset.rznDrawnAt !== undefined);
+  let ready = false;
+  let failed = false;
+  const sync = () => {
+    const nextReady = host.dataset.rznLoad === "ready" && host.dataset.rznState === "live" &&
+      host.dataset.rznDrawnAt !== undefined && !host.dataset.rznArming;
+    const nextFailed = host.dataset.rznLoad === "error";
+    if (ready === nextReady && failed === nextFailed) return;
+    ready = nextReady;
+    failed = nextFailed;
+    onChange(ready, failed);
+  };
+  const invalidate = () => {
+    painted = NaN;
+    onChange(ready, failed);
+  };
   const observer = new MutationObserver(sync);
-  observer.observe(host, { attributes: true, attributeFilter: ["data-rzn-load", "data-rzn-drawn-at"] });
+  observer.observe(host, { attributes: true, attributeFilter: ["data-rzn-load", "data-rzn-state", "data-rzn-drawn-at", "data-rzn-arming"] });
   // The engine's chunk is fetched once the page is idle and never while the
   // route cover is up (the entry's own engine is preparing under it).
   let idle = 0;
@@ -179,33 +202,28 @@ function makeEngineRenderer(
         void import("./teloboros-suit-surge.ts").then(
           (layer) => {
             if (released) return;
-            const again = () => {
-              painted = NaN;
-              sync();
-            };
             surge = layer.mountTeloborosSurge(host, {
               msAt: (progress) => progress * ASSEMBLY_DURATION_MS,
               chargeMs: 720,
               pace: "scroll",
               buildArt: true,
-              onChange: again,
+              onChange: invalidate,
               // The armour grows as S-Quasar's skin (the page's scene only).
               skin: true,
               // …and the fire's fragments return as flocks.
               flocks: true,
             });
-            again();
+            invalidate();
           },
           // (Without the layer the engine's own suit-up plays.)
           () => undefined,
         );
       },
-      () => {
-        window.clearTimeout(stalled);
-        loading = false;
-        if (!released) host.dataset.rznLoad = "error";
-      },
-    );
+    ).catch(() => {
+      window.clearTimeout(stalled);
+      loading = false;
+      if (!released) host.dataset.rznLoad = "error";
+    });
   };
   const schedule = () => {
     if (released || loading || dispose || idle || obscured()) return;
@@ -230,19 +248,20 @@ function makeEngineRenderer(
   const still = root.querySelector<HTMLImageElement>(".tb-assembly__still");
   let decoded = "";
   let decoding = "";
+  let stillRevision = 0;
   const stillDecoded = () => {
     // (Where a picture cannot be asked to decode, it is shown as before.)
     if (!still || typeof still.decode !== "function") return true;
     const source = still.src;
     if (decoded === source) return true;
     if (decoding !== source) {
+      const revision = stillRevision;
       decoding = source;
       still.loading = "eager";
       const done = (ready: boolean) => {
-        if (released || decoding !== source || still.src !== source) return;
+        if (released || revision !== stillRevision || still.src !== source) return;
         if (ready) decoded = source;
-        painted = NaN;
-        sync();
+        invalidate();
       };
       // Keep the engine visible if the high-resolution drawing fails. A
       // stale decode from a previous choice must never hide the live suit.
@@ -287,6 +306,11 @@ function makeEngineRenderer(
     draw,
     resize,
     invalidate: () => { painted = NaN; },
+    resetStill: () => {
+      stillRevision++;
+      decoded = decoding = "";
+      delete root.dataset.end;
+    },
     // The suit leaves (the layer's retract), where the layer can play it.
     leave: (end) => {
       const begun = surge?.leave((completed) => {
@@ -354,6 +378,8 @@ export function mountTeloborosAssembly(root: HTMLElement, options: { form: Assem
     reduced: still0,
   };
   let renderer: Renderer | null = null;
+  let canvasReady = false;
+  let engineFailed = false;
   let detail = false;
   let frame = 0;
   let last = 0;
@@ -391,7 +417,7 @@ export function mountTeloborosAssembly(root: HTMLElement, options: { form: Assem
     range.setAttribute("aria-valuetext", `${Math.round(state.progress * 100)}%、${ASSEMBLY_PHASES[phase].label}`);
     play.textContent = state.mode === "play" ? "一時停止" : state.progress >= 0.999 ? "もう一度再生" : "再生";
     play.setAttribute("aria-pressed", String(state.mode === "play"));
-    play.disabled = !renderer || state.reduced;
+    play.disabled = !renderer || state.reduced || engineFailed;
     if (zoom) zoom.disabled = !renderer;
     link.hidden = state.mode === "scroll" || state.reduced;
     if (output) output.textContent = String(Math.round(state.progress * 100)).padStart(3, "0");
@@ -431,7 +457,7 @@ export function mountTeloborosAssembly(root: HTMLElement, options: { form: Assem
       dirty ||= next.progress !== state.progress;
       state = next;
       if (morph.active && state.progress < 0.975) morph.settle();
-    } else if (state.mode === "play" && renderer) {
+    } else if (state.mode === "play" && canvasReady) {
       state = reduceAssembly(state, { type: "tick", elapsed: last ? now - last : 0 });
       dirty = true;
     }
@@ -442,7 +468,7 @@ export function mountTeloborosAssembly(root: HTMLElement, options: { form: Assem
       if (!leaving) delete root.dataset.leaving;
       dirty = false;
     }
-    if (state.mode === "play" && renderer) schedule();
+    if (state.mode === "play" && canvasReady) schedule();
     else last = 0;
     // The playhead still easing onto the scroll: the next frame follows on.
     if (state.mode === "scroll" && !head.settled) schedule();
@@ -459,6 +485,7 @@ export function mountTeloborosAssembly(root: HTMLElement, options: { form: Assem
     root.dataset.form = form;
     host.dataset.form = engineForm(form);
     if (still.getAttribute("src") !== ASSEMBLY_FORMS[form].src) {
+      renderer?.resetStill();
       still.removeAttribute("srcset");
       still.src = ASSEMBLY_FORMS[form].src;
     }
@@ -516,8 +543,12 @@ export function mountTeloborosAssembly(root: HTMLElement, options: { form: Assem
   };
   const mountRenderer = () => {
     if (renderer || disposed) return;
-    renderer = makeEngineRenderer(root, figure, obscured, (ready) => {
+    renderer = makeEngineRenderer(root, figure, obscured, (ready, failed) => {
       if (disposed) return;
+      if (!ready) last = 0;
+      canvasReady = ready;
+      engineFailed = failed;
+      if (failed && state.mode === "play") state = reduceAssembly(state, { type: "pause" });
       if (ready) root.dataset.render = "canvas";
       else delete root.dataset.render;
       dirty = true;
@@ -529,6 +560,7 @@ export function mountTeloborosAssembly(root: HTMLElement, options: { form: Assem
   const dropRenderer = () => {
     renderer?.release();
     renderer = null;
+    canvasReady = engineFailed = false;
     detail = false;
     if (zoom) zoom.textContent = "接合を拡大";
     delete root.dataset.render;
@@ -581,7 +613,7 @@ export function mountTeloborosAssembly(root: HTMLElement, options: { form: Assem
     if (form in ASSEMBLY_FORMS && form !== selected) {
       // The section's own Ultra control plays its assembly from the undersuit.
       // A choice elsewhere only changes the selected form via setForm.
-      if (form === "ultra" && figureVisible() && assemblyMotionAllowed()) {
+      if (form === "ultra" && !engineFailed && figureVisible() && assemblyMotionAllowed()) {
         showForm(form);
         last = 0;
         dispatch({ type: "seek", progress: 0 });
@@ -623,7 +655,11 @@ export function mountTeloborosAssembly(root: HTMLElement, options: { form: Assem
   listen(window, "scroll", () => {
     if (!observer) visibility();
     if (morph.active && !figureVisible()) morph.settle();
-    if (state.mode === "scroll") { dirty = true; schedule(); }
+    if (state.mode === "scroll") {
+      if (leaving && scrollProgress() < 0.999) renderer?.cancelLeave();
+      dirty = true;
+      schedule();
+    }
   });
   listen(window, "resize", () => { needsResize = true; head.reset(); visibility(); });
   listen(document, "visibilitychange", visibility);

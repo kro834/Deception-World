@@ -4,6 +4,7 @@ import { startUltraStars, ultraStarsAllowed } from "./teloboros-ultra";
 
 export const PORTRAIT = { width: 1086, height: 1448 } as const;
 export type PortraitSources = Record<TeloborosForm, string>;
+const PORTRAIT_WAIT_MS = 8000;
 
 export function usePortraitArmor<Stage extends HTMLElement>(form: TeloborosForm, attempt = 0) {
   const [displayed, setDisplayed] = useState<TeloborosForm>(form);
@@ -23,13 +24,16 @@ export function usePortraitArmor<Stage extends HTMLElement>(form: TeloborosForm,
 
   const settleArmor = useCallback((target: TeloborosForm) => {
     if (wanted.current !== target) return;
-    shown.current = target;
     active.current = false;
     stopWatching.current?.();
     stopWatching.current = null;
     stars.current?.stop();
     stars.current = null;
-    setDisplayed(target);
+    const image = portraits.current[target];
+    if (image?.naturalWidth) {
+      shown.current = target;
+      setDisplayed(target);
+    } else if (image?.complete) setUnavailable(target);
     setActiveAssembly(null);
   }, []);
 
@@ -49,6 +53,7 @@ export function usePortraitArmor<Stage extends HTMLElement>(form: TeloborosForm,
 
   useEffect(() => {
     let cancelled = false;
+    let deadline = 0;
     setUnavailable(null);
 
     const figure = stage.current;
@@ -56,16 +61,22 @@ export function usePortraitArmor<Stage extends HTMLElement>(form: TeloborosForm,
     if (!figure || !portrait) return;
 
     const isCurrent = () => !cancelled && wanted.current === form;
+    const clearDeadline = () => { window.clearTimeout(deadline); deadline = 0; };
+    let awaitLoad = false;
     const markFailure = () => {
+      clearDeadline();
+      awaitLoad = true;
       if (isCurrent()) setUnavailable(form);
     };
-    let awaitLoad = false;
     const loaded = () => {
       if (!isCurrent()) return;
       setUnavailable(null);
       // A responsive candidate can replace the one decode() was waiting for.
       // Its eventual load must still finish the requested form change.
-      if (awaitLoad) settleArmor(form);
+      if (awaitLoad || (!active.current && shown.current !== form && !deadline)) {
+        clearDeadline();
+        settleArmor(form);
+      }
     };
     portrait.addEventListener("load", loaded);
     portrait.addEventListener("error", markFailure);
@@ -114,12 +125,16 @@ export function usePortraitArmor<Stage extends HTMLElement>(form: TeloborosForm,
       } else settleArmor(form);
     } else if (shown.current !== form) {
       // Wait for the responsive candidate before replacing any part of the portrait.
+      deadline = window.setTimeout(markFailure, PORTRAIT_WAIT_MS);
       void portrait.decode().then(
         () => {
           if (!isCurrent()) return;
+          clearDeadline();
+          setUnavailable(null);
+          if (shown.current === form) return;
           const max = portraits.current.max?.currentSrc;
           const ultra = portraits.current.ultra?.currentSrc;
-          if (!canAnimatePortrait() || !max || !ultra) {
+          if (awaitLoad || !canAnimatePortrait() || !max || !ultra) {
             settleArmor(form);
             return;
           }
@@ -142,6 +157,7 @@ export function usePortraitArmor<Stage extends HTMLElement>(form: TeloborosForm,
           if (!portrait.complete) {
             awaitLoad = true;
           } else if (portrait.naturalWidth > 0) {
+            clearDeadline();
             settleArmor(form);
           } else {
             markFailure();
@@ -151,6 +167,7 @@ export function usePortraitArmor<Stage extends HTMLElement>(form: TeloborosForm,
     }
     return () => {
       cancelled = true;
+      clearDeadline();
       stopWatching.current?.();
       stopWatching.current = null;
       portrait.removeEventListener("load", loaded);

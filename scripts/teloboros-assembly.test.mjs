@@ -436,7 +436,7 @@ function environment({ reduced = false, covered = false, decodeStill, checkpoint
   return {
     root, host, stage, figure, still, range, play, zoom, link, output, description, phases, forms, frames, idle, media, win, doc, html, observers, controller, changes, mutate,
     frame(now = 16) { const queued = [...frames.values()]; frames.clear(); queued.forEach((fn) => fn(now)); },
-    ready() { host.dataset.rznLoad = "ready"; host.dataset.rznDrawnAt = "0"; mutate(host); },
+    ready() { host.dataset.rznState = "live"; host.dataset.rznLoad = "ready"; host.dataset.rznDrawnAt = "0"; mutate(host); },
     restore() {
       controller.dispose();
       for (const [name, descriptor] of original) {
@@ -709,6 +709,53 @@ test("the assembly Ultra button starts from the undersuit even at the finished p
   } finally { env.restore(); }
 });
 
+test("queued Ultra playback waits for the first visible canvas and ignores subsequent draw notifications", () => {
+  const env = environment();
+  try {
+    env.frame();
+    env.forms[1].fire("click");
+    env.frame(100);
+    assert.equal(env.root.dataset.mode, "play");
+    assert.equal(env.frames.size, 0, "no clock runs on the stand-in");
+    env.host.dataset.rznArming = "under";
+    env.ready();
+    assert.equal(env.root.dataset.render, undefined);
+    assert.equal(env.frames.size, 0);
+    delete env.host.dataset.rznArming;
+    env.mutate(env.host);
+    env.frame(18000);
+    assert.equal(env.range.value, "0", "loading time is excluded");
+    env.frame(18032);
+    assert.ok(Number(env.range.value) > 0);
+    env.play.fire("click");
+    env.frame(18048);
+    env.host.dataset.rznDrawnAt = "0.01";
+    env.mutate(env.host);
+    assert.equal(env.frames.size, 0, "a paused engine's paint acknowledgment is not another UI frame");
+  } finally { env.restore(); }
+});
+
+test("an asset failure cancels queued playback and keeps the phase controls available until recovery", () => {
+  const env = environment();
+  try {
+    env.forms[1].fire("click");
+    env.host.dataset.rznLoad = "error";
+    env.mutate(env.host);
+    env.frame();
+    assert.equal(env.root.dataset.mode, "manual");
+    assert.equal(env.play.disabled, true);
+    assert.equal(env.frames.size, 0);
+    env.phases[2].fire("click");
+    env.frame();
+    const pose = env.range.value;
+    env.ready();
+    env.frame(16000);
+    assert.equal(env.play.disabled, false);
+    assert.equal(env.range.value, pose);
+    assert.equal(env.frames.size, 0);
+  } finally { env.restore(); }
+});
+
 test("an engine that fails leaves the complete artwork and usable phase controls", () => {
   const env = environment();
   try {
@@ -723,6 +770,34 @@ test("an engine that fails leaves the complete artwork and usable phase controls
       env.frame(32 + i * 16);
       assert.equal(env.description.textContent, ASSEMBLY_PHASES[i].detail);
     }
+  } finally { env.restore(); }
+});
+
+test("changing away and back before the next decode ignores the old request for the same URL", async () => {
+  const requests = [];
+  const env = environment({ decodeStill: () => new Promise(resolve => requests.push(resolve)) });
+  try {
+    env.ready();
+    env.range.value = "1000";
+    env.range.fire("input");
+    env.frame();
+    assert.equal(requests.length, 1);
+    env.range.value = "200";
+    env.range.fire("input");
+    env.controller.setForm("ultra");
+    env.controller.setForm("max");
+    env.range.value = "1000";
+    env.range.fire("input");
+    env.frame();
+    assert.equal(requests.length, 2);
+    requests[0]();
+    await Promise.resolve();
+    env.frame();
+    assert.equal(env.root.dataset.end, undefined);
+    requests[1]();
+    await Promise.resolve();
+    env.frame();
+    assert.equal(env.root.dataset.end, "true");
   } finally { env.restore(); }
 });
 
