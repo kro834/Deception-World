@@ -18,7 +18,55 @@ async function drawn(page, count, at = progress) {
   );
 }
 
+
+async function checkSlowFormLink() {
+  const page = await browser.newPage({
+    viewport: { width: 320, height: 740 },
+    isMobile: true,
+    hasTouch: true,
+  });
+  const engine = /\/(?:src\/lib\/meta-unitas-rx-engine\.ts|assets\/meta-unitas-rx-engine-[\w-]+\.js)(?:\?|$)/;
+  let release;
+  const gate = new Promise((resolve) => { release = resolve; });
+  const retry = page.getByRole("button", { name: "再読み込み", exact: true });
+  const slider = page.getByRole("slider");
+  const stage = page.locator(".lab-engine[data-form=ultra][data-zoom=head]");
+  const targetProgress = "0.945";
+  await page.route(engine, async (route) => {
+    await gate;
+    await route.continue();
+  });
+  try {
+    const intercepted = page.waitForRequest(engine);
+    await page.goto(url + "?rider=meta-unitas&form=ultra&zoom=head&at=" + targetProgress, {
+      waitUntil: "domcontentloaded",
+    });
+    await intercepted;
+    await stage.waitFor();
+    await retry.waitFor({ timeout: 12000 });
+    assert.equal(await slider.inputValue(), targetProgress, "the slow asset keeps the requested beat");
+    assert.equal(await page.evaluate(() => document.documentElement.scrollWidth), 320);
+
+    release();
+    await drawn(page, 1, targetProgress);
+    await retry.waitFor({ state: "detached" });
+    assert.equal(await slider.inputValue(), targetProgress, "the late response does not start playback");
+
+    await page.getByRole("link", { name: /設定資料へ/ }).tap();
+    await page.waitForURL("**/meta-unitas-saga#armor");
+    await page.goBack({ waitUntil: "domcontentloaded" });
+    await stage.waitFor();
+    assert.equal(await slider.inputValue(), targetProgress);
+    assert.equal(new URL(page.url()).searchParams.get("at"), targetProgress);
+    console.log("Passed slow-load recovery and dossier Back with the exact form and beat.");
+  } finally {
+    release();
+    await page.close();
+  }
+}
+
 try {
+  await checkSlowFormLink();
   const page = await browser.newPage({
     viewport: { width: 768, height: 1024 },
     isMobile: true,

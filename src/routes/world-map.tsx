@@ -75,7 +75,9 @@ function WorldMapRoute() {
             view: previous.view,
             ...patch,
           }),
-          replace: Boolean(patch.q !== undefined),
+          // Typing replaces the current query. A chronology shortcut also clears
+          // the query, but must keep the filtered workspace as the Back destination.
+          replace: patch.q !== undefined && Object.keys(patch).length === 1,
           resetScroll: false,
         });
       }}

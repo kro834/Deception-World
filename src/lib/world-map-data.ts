@@ -8,7 +8,7 @@ import { FORM_ARCHIVE_FORMS } from "../components/search/form-archive-index.ts";
 
 import { LIBRARY_ENTRIES } from "./library-data.ts";
 import { DREAM_CHAPTERS } from "./dream-chapter-index.ts";
-import { isEpisodePageNo } from "./episode-route-meta.ts";
+import { EPISODE_ROUTE_META, isEpisodePageNo } from "./episode-route-meta.ts";
 import { clipMapQuery } from "./world-map-search.ts";
 import {
   DREAM_CAST_ROSTER,
@@ -441,6 +441,17 @@ const epEventIds = (no: string, start = 0, end?: number) => {
 const ep5Has20261206Canon =
   (WORLD_EPISODE_NOTES.find((item) => item.no === "05")?.synopsis.length ?? 0) >= 27;
 
+const latestPublishedEpisode = EPISODE_ROUTE_META.at(-1)?.no;
+const continuationEpisodes = WORLD_EPISODE_NOTES.slice(5).map((episode, index) => {
+  const latest = episode.no === latestPublishedEpisode;
+  return {
+    episode,
+    latest,
+    order: String(index + 7).padStart(2, "0"),
+    label: `${latest ? "最新 " : ""}EP${Number(episode.no)}『${episode.title}』`,
+  };
+});
+
 export const WORLD_MAP_CHRONO_PRESETS: readonly ChronoPreset[] = [
   {
     id: "preset-myth",
@@ -485,11 +496,21 @@ export const WORLD_MAP_CHRONO_PRESETS: readonly ChronoPreset[] = [
   {
     id: "preset-ep5",
     order: "06",
-    label: "最新 EP5『来訪』",
+    label: "EP5『来訪』",
     eraId: "era-main-ep5-arrival",
     node: "chapter:05",
     accent: "arrival",
   },
+  ...continuationEpisodes
+    .filter(({ episode }) => isEpisodePageNo(episode.no))
+    .map(({ episode, order, label }): ChronoPreset => ({
+      id: `preset-ep-${episode.no}`,
+      order,
+      label,
+      eraId: `era-main-ep-${episode.no}`,
+      node: `chapter:${episode.no}`,
+      accent: "continuation",
+    })),
 ];
 
 export const WORLD_MAP_TIMELINE_ERAS: readonly TimelineEra[] = [
@@ -669,9 +690,9 @@ export const WORLD_MAP_TIMELINE_ERAS: readonly TimelineEra[] = [
   {
     id: "era-main-ep5-arrival",
     order: "ERA 06",
-    kicker: "LATEST / EPISODE 05 — ALL FRONTS",
-    period: "最新 EP5『来訪』",
-    title: "最新EP5『来訪』全戦線",
+    kicker: "EPISODE 05 — ALL FRONTS",
+    period: "EP5『来訪』",
+    title: "EP5『来訪』全戦線",
     summary:
       "崩壊する異界からの撤退直後、第二の“犬”ヴァルグの侵攻が現実と内なる海の全戦線へ同時波及する。アラスカでの敗退と管理人ローアの消滅を経て、英国支部地下からストーンヘンジへステージセレクト転移したジェームズ・慶弥・真守・千桐・華火の5人はヴァルグを右腕自断へ追い詰めるが、ヴァルグは『イサクのマスターピース』を捕食して満腹へ到達し、保温の現実改変解除による3日間の地球凍結と『亡界』『滅界』、さらに虚無の断絶帯や『原圧(699)』『原圧(598)』偏心収束・五条の『滅界』で5人を零距離の絶体絶命へ追い込む。一方、内なる海『死者の研究室』では悠真とシエルが和解して緑の炎『再定義』でフェイブルを救出し、外部『ヴィンクルム』借用を自ら断って『i-2』の『KHAOS DeuX』『KOSMOS DeuX』・マキャベル《拒絶》絶縁・『SA-GA OS 5.5』を統合、本物のベルの形見『ステラコア』と内なる二重の『ヴィンクルム』から『レクソナンスコア』を創生し、『仮面ライダーレクソナンスサーガ』へ初変身して次元隔壁を撃ち抜きストーンヘンジへ跳ぶ。",
     sourceHref: "/world#wa-episode-05",
@@ -755,13 +776,13 @@ export const WORLD_MAP_TIMELINE_ERAS: readonly TimelineEra[] = [
       },
     ],
   },
-  ...WORLD_EPISODE_NOTES.slice(5).map(
-    (ep, idx): TimelineEra => ({
+  ...continuationEpisodes.map(
+    ({ episode: ep, latest, order, label }): TimelineEra => ({
       id: `era-main-ep-${ep.no}`,
-      order: `ERA ${String(7 + idx).padStart(2, "0")}`,
-      kicker: `CONTINUATION / EPISODE ${ep.no} "${ep.title}"`,
-      period: `続章 EP${ep.no}`,
-      title: `続章EP${ep.no}『${ep.title}』：${ep.stage}`,
+      order: `ERA ${order}`,
+      kicker: `${latest ? "LATEST" : "CONTINUATION"} / EPISODE ${ep.no} "${ep.title}"`,
+      period: label,
+      title: `${latest ? "" : "続章 "}${label}：${ep.stage}`,
       summary: ep.synopsis[0] ?? "",
       sourceHref: `/world#wa-episode-${ep.no}`,
       sourceLabel: `EP${ep.no}「${ep.title}」全${ep.synopsis.length}記録を読む`,

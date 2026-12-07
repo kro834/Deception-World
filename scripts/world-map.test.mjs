@@ -159,6 +159,17 @@ test("reselecting a World Map control never adds a phantom Back entry at a short
   change({ q: "6" });
   assert.equal(requests.length, 4);
   assert.equal(requests[3].replace, true, "typing keeps its replace-only editing history");
+
+  change = visit("?q=6&kind=event&view=list");
+  change({ q: "", kind: "all", node: "chapter:05", view: "timeline" });
+  assert.equal(requests.length, 5);
+  assert.equal(requests[4].replace, false, "Back must return to the filtered workspace");
+  assert.deepEqual(requests[4].search({ q: "6", kind: "event", view: "list" }), {
+    q: "",
+    kind: "all",
+    node: "chapter:05",
+    view: "timeline",
+  });
 });
 
 test("canonical dossier paths, lab links and episode direct links preserve identities", () => {
@@ -446,4 +457,22 @@ test("chronology bridge edges, presets and 2026-12-06 canonical timeline eras st
       for (const id of front.nodeIds) assert.ok(nodeIds.has(id), `${front.id}: ${id}`);
     }
   }
+});
+
+test("only the latest published episode receives the latest chronology label", () => {
+  const { EPISODE_ROUTE_META } = load("src/lib/episode-route-meta.ts");
+  const latest = EPISODE_ROUTE_META.at(-1);
+  const label = `最新 EP${Number(latest.no)}『${latest.title}』`;
+  const presets = graph.WORLD_MAP_CHRONO_PRESETS.filter((preset) => preset.label.startsWith("最新"));
+  const eras = graph.WORLD_MAP_TIMELINE_ERAS.filter((era) => era.period.startsWith("最新"));
+  assert.deepEqual(presets.map((preset) => preset.label), [label]);
+  assert.deepEqual(eras.map((era) => era.period), [label]);
+  assert.equal(presets[0].node, `chapter:${latest.no}`);
+  assert.equal(presets[0].eraId, eras[0].id);
+  assert.equal(eras[0].sourceHref, `/world#wa-episode-${latest.no}`);
+  assert.equal(eras[0].episodeHref, `/world/ep/${latest.no}`);
+  assert.equal(
+    graph.WORLD_MAP_TIMELINE_ERAS.find((era) => era.id === "era-main-ep5-arrival").period,
+    "EP5『来訪』",
+  );
 });

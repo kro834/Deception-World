@@ -46,6 +46,8 @@ function retainFrame(runway: HTMLElement, target: HTMLCanvasElement) {
 // the engine under one more fresh URL.
 const loadLabAssembly = keepRetriedImport(() => import("@/lib/rexonance-resonance.js"));
 
+const SLOW_STAGE_MS = 8000;
+
 export function LabStage({
   rider,
   form,
@@ -70,6 +72,7 @@ export function LabStage({
   const sharedFormClock = comparing && rider === "far-from";
   const [brokenImage, setBrokenImage] = useState("");
   const [status, setStatus] = useState("loading");
+  const [slow, setSlow] = useState(false);
   const [attempt, setAttempt] = useState(0);
   const [fallback, setFallback] = useState<Record<string, string>>({});
   const formLabel = LAB_FORMS[rider].find(([key]) => key === form)?.[1];
@@ -199,12 +202,20 @@ export function LabStage({
       readyCallback.current(false);
     };
   }, [rider, attempt, sharedFormClock]);
+  const isPending = status !== "ready" && status !== "static";
+  const loading = isPending && status !== "error";
+  useEffect(() => {
+    setSlow(false);
+    if (!loading) return;
+    // Keep the slow load in flight so a late response can finish normally.
+    const timer = window.setTimeout(() => setSlow(true), SLOW_STAGE_MS);
+    return () => window.clearTimeout(timer);
+  }, [loading, rider, form, attempt]);
   const retry = () => {
     title.current?.focus({ preventScroll: true });
     setBrokenImage("");
     setAttempt((value) => value + 1);
   };
-  const isPending = status !== "ready" && status !== "static";
   const showHeld = isPending && Boolean(retainedLabel.current);
   const staticSrc = fallback[form] || fallback.standard;
   const showArt = !showHeld && (status === "static" || status === "error") &&
@@ -273,6 +284,11 @@ export function LabStage({
             </>
           ) : status === "static" ? (
             "動きを抑える設定のため完成形を表示しています。"
+          ) : slow ? (
+            <>
+              変身素材の読み込みに時間がかかっています。
+              <button onClick={retry}>再読み込み</button>
+            </>
           ) : (
             "変身素材を準備中…"
           )}
