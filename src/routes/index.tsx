@@ -1,6 +1,6 @@
 import { lazy, Suspense, useEffect } from "react";
 import { createFileRoute } from "@tanstack/react-router";
-import { DeferredDisplayFonts } from "@/components/deferred-display-fonts";
+import { DeferredDisplayFonts } from "@/components/site-display-fonts";
 import { importWithRetry } from "@/lib/chunk-retry.js";
 import { COMMAND_DECK_LEAD_POSTER, commandDeckArtworkSizes } from "@/lib/command-deck-poster";
 

@@ -10,7 +10,7 @@ import {
 } from "react";
 import { GALLERY_CURTAIN_STICKERS } from "@/components/gallery/gallery-curtain-stickers";
 import { scheduleGalleryStickerWarmup } from "@/lib/gallery-sticker-warmup";
-import { DeferredDisplayFonts } from "@/components/deferred-display-fonts";
+import { DeferredDisplayFonts } from "@/components/site-display-fonts";
 import {
   createRootRoute,
   HeadContent,

@@ -128,7 +128,7 @@ test("episode and gallery first paint use local faces and defer only the Unicode
   for (const route of ["/world_/ep/$no", "/gallery"]) {
     assert.deepEqual(expand(styles(route)), expected, route);
   }
-  const deferred = read("src/components/deferred-display-fonts.tsx");
+  const deferred = read("src/components/site-display-fonts.tsx");
   assert.match(deferred, /readyState === "complete"/);
   assert.match(deferred, /addEventListener\("load", load/);
   assert.match(deferred, /local\.before\(link\)/);
