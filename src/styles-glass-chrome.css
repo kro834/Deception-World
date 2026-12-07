@@ -132,6 +132,16 @@ html[data-glass-ready]:not([data-button-style="liquid"])
   a[aria-current]:not([aria-current="false"]) {
   border-color: transparent !important;
   background: transparent !important;
+}
+/* Its glow goes too, but a keyboard focus keeps its halo. */
+html[data-glass-ready]:not([data-button-style="liquid"])
+  body
+  nav#saga-reading-chapters#saga-reading-chapters[data-glass-lens]
+  a[aria-current]:not([aria-current="false"]):not(:focus-visible),
+html[data-glass-ready]:not([data-button-style="liquid"])
+  body
+  .dossier-reader-links.dossier-reader-links[data-glass-lens]
+  a[aria-current]:not([aria-current="false"]):not(:focus-visible) {
   box-shadow: none !important;
 }
 

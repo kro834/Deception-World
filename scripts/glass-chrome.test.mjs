@@ -91,6 +91,9 @@ test("the current tab drops its pill only once the script has drawn the lens", (
     assert.match(part, /html\[data-glass-ready\]/);
     assert.match(part, /\[data-glass-lens\]/);
   }
+  // A keyboard focus keeps its halo on the current tab.
+  const glow = rules().find(([, body]) => /box-shadow: none !important/.test(body));
+  for (const part of split(glow[0])) assert.match(part, /:not\(:focus-visible\)/);
   // Refraction is an opt-in the script sets, never a requirement.
   assert.match(css, /\[data-glass-refract\][^{]*\{[^}]*backdrop-filter: url\(#dw-glass-lens\)/);
 });

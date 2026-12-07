@@ -125,14 +125,14 @@ export function watchGlassChrome(doc = document) {
     ? new view.ResizeObserver((entries) => {
       for (const entry of entries) {
         lenses.delete(entry.target);
-        measure(entry.target);
+        measure(entry.target, true);
       }
     })
     : null;
   /** @type {WeakSet<Element>} */
   const watched = new WeakSet();
-  /** @param {Element} track */
-  const measure = (track) => {
+  /** @param {Element} track @param {boolean} [resized] a new size: re-anchor, no swell */
+  const measure = (track, resized = false) => {
     const el = /** @type {HTMLElement} */ (track);
     const link = /** @type {HTMLElement | null} */ (el.querySelector('a[aria-current]:not([aria-current="false"])'));
     if (!link || optedOut() || plain.matches || link.offsetWidth === 0 || el.offsetWidth === 0) {
@@ -164,21 +164,28 @@ export function watchGlassChrome(doc = document) {
       el.setAttribute("data-glass-lens", "");
       return;
     }
+    if (resized) return;
     // A travel: swell while it moves.
     view.clearTimeout(swells.get(el) ?? 0);
     el.setAttribute("data-lens-moving", "");
     swells.set(el, view.setTimeout(() => el.removeAttribute("data-lens-moving"), LENS_SWELL_MS));
   };
+  // A new track is measured once; after that only its aria-current changes
+  // (the observer) and its size changes (the resize observer) measure it,
+  // so the page's other DOM work costs one query, never a layout read.
   let scanQueued = 0;
+  /** @type {Set<Element>} */
+  const pending = new Set();
   const scan = () => {
     scanQueued = 0;
     for (const track of doc.querySelectorAll(TRACKS)) {
-      if (resize && !watched.has(track)) {
-        watched.add(track);
-        resize.observe(track);
-      }
-      measure(track);
+      if (watched.has(track)) continue;
+      watched.add(track);
+      resize?.observe(track);
+      pending.add(track);
     }
+    for (const track of pending) if (track.isConnected) measure(track);
+    pending.clear();
   };
   const queueScan = () => {
     if (!scanQueued) scanQueued = view.requestAnimationFrame(scan);
@@ -220,7 +227,13 @@ export function watchGlassChrome(doc = document) {
       if (record.type === "attributes" && record.attributeName === "open") {
         const t = /** @type {HTMLElement} */ (record.target);
         if (t.hasAttribute("open") && t.matches(GROWS)) origin(t);
-      } else if (record.type === "attributes" || !specOnly(record)) queueScan();
+      } else if (record.type === "attributes") {
+        const track = /** @type {Element} */ (record.target).closest(TRACKS);
+        if (track && watched.has(track)) {
+          pending.add(track);
+          queueScan();
+        }
+      } else if (!specOnly(record)) queueScan();
     }
   });
   /** The specular's own moves are not the page changing. @param {MutationRecord} record */
@@ -307,7 +320,7 @@ function lensFilter(doc) {
   const map =
     "<svg xmlns='http://www.w3.org/2000/svg' width='200' height='60'>" +
     "<defs><linearGradient id='x' x1='0' x2='1'><stop offset='0' stop-color='#f00'/>" +
-    "<stop offset='.16' stop-color='#800000'/><stop offset='.84' stop-color='#800000'/>" +
+    "<stop offset='.12' stop-color='#800000'/><stop offset='.88' stop-color='#800000'/>" +
     "<stop offset='1' stop-color='#000'/></linearGradient>" +
     "<linearGradient id='y' y1='0' y2='1' x1='0' x2='0'><stop offset='0' stop-color='#0f0'/>" +
     "<stop offset='.3' stop-color='#008000'/><stop offset='.7' stop-color='#008000'/>" +
@@ -317,7 +330,7 @@ function lensFilter(doc) {
   svg.innerHTML =
     `<filter id="${FILTER_ID}" x="0" y="0" width="1" height="1" color-interpolation-filters="sRGB">` +
     `<feImage href="data:image/svg+xml,${encodeURIComponent(map)}" preserveAspectRatio="none" result="map"/>` +
-    `<feDisplacementMap in="SourceGraphic" in2="map" scale="10" xChannelSelector="R" yChannelSelector="G"/>` +
+    `<feDisplacementMap in="SourceGraphic" in2="map" scale="7" xChannelSelector="R" yChannelSelector="G"/>` +
     `</filter>`;
   return svg;
 }
