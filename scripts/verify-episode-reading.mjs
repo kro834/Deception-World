@@ -29,7 +29,7 @@ async function verifyEpisodeReading(page) {
   }
 
   const synopsis = page.locator(".ep-story-more");
-  await synopsis.locator("summary").click();
+  await synopsis.locator(":scope > summary").click();
   assert.equal(await synopsis.evaluate((node) => node.open), true);
 
   const toc = page.getByRole("navigation", { name: "このエピソードの目次" });

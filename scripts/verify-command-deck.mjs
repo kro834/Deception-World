@@ -265,7 +265,8 @@ async function checkArtworkRecovery(page) {
   await waitForArtwork(page, "world", 0);
   await recovery.waitFor({ state: "detached" });
 
-  const dreamPrint = /\/dream-chapter-poster-05-delivery\.webp(?:\?|$)/;
+  // Hold whichever delivery size this viewport selects for the first Dream print.
+  const dreamPrint = /\/(?:work-posters\/dream-1-384|dream-chapter-poster-05-(?:768|1088|delivery))\.webp(?:\?|$)/;
   const unavailable = holdUntilReleased(page, dreamPrint, { fail: true });
   await unavailable.armed;
   const dreamRequest = page.waitForRequest(dreamPrint);
