@@ -1,5 +1,8 @@
 // All coordinates are in the original suit painting. Excelsior's ribbons
 // extend beyond that frame, on a sheet with a margin at either side.
+// ULTRA has its own choreography (rexonance-ultra-assembly.js) on this grid.
+import { createUltraAssembly } from "./rexonance-ultra-assembly.js";
+
 const smooth = (t) => {
   const u = Math.min(1, Math.max(0, t));
   return u * u * (3 - 2 * u);
@@ -48,10 +51,13 @@ export function createRexonanceDirectAssembly(doc, size, core, pad, coarse) {
     heat.fillRect(0, 0, 48, 48);
   }
   const pixels = brush?.createImageData(cols, rows);
+  // The shared layers ULTRA draws through (one object, made once).
+  const layers = { mask, brush, pixels, wearer, coating, body, plateCanvas: plate };
   const beats = new Float32Array(cols * rows);
   let source,
     key,
-    particles = [];
+    particles = [],
+    ultra = null;
   function register(form, target) {
     source = target;
     key = form;
@@ -71,6 +77,11 @@ export function createRexonanceDirectAssembly(doc, size, core, pad, coarse) {
       const y = ((Math.floor(i / cols) + 0.5) * h) / rows;
       beats[i] = Math.min(0.775, rexonanceLanding(form, x / w, y / h, core[0] / w, core[1] / h));
       if (alpha && alpha[i * 4 + 3] > 160) sites.push(i);
+    }
+    if (form === "ultra") {
+      ultra ??= createUltraAssembly(doc, { cols, rows, wide, pad, w, h, core });
+      ultra.register(alpha, beats);
+      return;
     }
     for (let j = 0; sites.length && j < (coarse ? 84 : 164); j++) {
       const i = sites[Math.floor(rand(j) * sites.length)];
@@ -97,6 +108,10 @@ export function createRexonanceDirectAssembly(doc, size, core, pad, coarse) {
         return;
       }
       if (target !== source || key !== form) register(form, target);
+      if (form === "ultra") {
+        ultra.draw(ctx, p, layers, under, driver, target);
+        return;
+      }
       for (let i = 0; i < beats.length; i++)
         pixels.data[i * 4 + 3] = 255 * smooth((p - beats[i]) / 0.082);
       brush.putImageData(pixels, 0, 0);
@@ -118,8 +133,7 @@ export function createRexonanceDirectAssembly(doc, size, core, pad, coarse) {
       const settle = 1 - smooth((p - 0.79) / 0.07);
       for (const { x, y, t, a, s } of particles) {
         const dt = p - t;
-        // Ultra sheds broken surface cells while the larger swarm flows in.
-        const incoming = form !== "max" && !(form === "ultra" && s < 3.4);
+        const incoming = form !== "max";
         const u = incoming ? (dt + 0.23) / 0.27 : (dt + 0.06) / 0.2;
         if (form === "max") {
           const burning = (dt + 0.18) / 0.22;
@@ -151,30 +165,16 @@ export function createRexonanceDirectAssembly(doc, size, core, pad, coarse) {
             ? s < 5
               ? "#60ff80"
               : "#d4ff97"
-            : form === "ultra"
-              ? s < 5
-                ? "#bd91ff"
-                : "#ece0ff"
-              : s < 5
-                ? "#8effcc"
-                : "#f1fff6";
+            : s < 5
+              ? "#8effcc"
+              : "#f1fff6";
         ctx.beginPath();
         const px = x + dx,
           py = y + dy;
-        if (form === "ultra") {
-          for (let k = 0; k < 6; k++) {
-            const theta = (k * Math.PI) / 3 + a * travel;
-            const xx = px + s * Math.cos(theta),
-              yy = py + s * Math.sin(theta);
-            if (k === 0) ctx.moveTo(xx, yy);
-            else ctx.lineTo(xx, yy);
-          }
-        } else {
-          ctx.moveTo(px, py - s * (form === "max" ? 2.7 : 1.9));
-          ctx.lineTo(px + s * 0.8, py);
-          ctx.lineTo(px, py + s);
-          ctx.lineTo(px - s * 0.8, py);
-        }
+        ctx.moveTo(px, py - s * (form === "max" ? 2.7 : 1.9));
+        ctx.lineTo(px + s * 0.8, py);
+        ctx.lineTo(px, py + s);
+        ctx.lineTo(px - s * 0.8, py);
         ctx.closePath();
         ctx.fill();
       }
@@ -182,6 +182,8 @@ export function createRexonanceDirectAssembly(doc, size, core, pad, coarse) {
     },
     dispose() {
       for (const c of [mask, body, plate, ember]) c.width = c.height = 0;
+      ultra?.dispose();
+      ultra = null;
       particles = [];
       source = null;
     },

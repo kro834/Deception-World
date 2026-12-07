@@ -1,0 +1,602 @@
+// ULTRA's own suit-up on the direct assembly's grid (2026-12-07, owner:
+// 「レクソナンス・ウルトラの装着アニメーションを大幅にブラッシュアップして」).
+// The same p domain and the same art-exact frame from 0.86 (the caller draws
+// the painting itself there); before it, five beats:
+//   build-up  0–0.16   hex nanites spiral into the reactor, which charges;
+//   ignition  0.15–0.26 one emerald bloom (local, never white, never red)
+//                       and a ring of cells thrown out from the core;
+//   docking   0.17–0.84 the plates in a fixed order, each fed by a stream
+//                       of cells from the reactor, knitting from its anchor
+//                       and springing onto its seat (overshoot, then rest);
+//   climax    0.75–0.855 the gems light in turn, a violet light runs up the
+//                       finished suit, the spare cells shed;
+//   settle    ≥ 0.855  nothing but the painting (exactly zero effects).
+// All coordinates are the suit painting's (571 × 1040). Everything is made
+// at registration; a frame allocates nothing.
+
+const smooth = (t) => {
+  const u = Math.min(1, Math.max(0, t));
+  return u * u * (3 - 2 * u);
+};
+const rand = (i) => {
+  const n = Math.sin(i * 91.7311 + 17.3) * 43758.5453;
+  return n - Math.floor(n);
+};
+
+/** The plate's docking window, in progress. */
+export const ULTRA_DOCK = 0.09;
+/** A cell's own fill, in progress. */
+export const ULTRA_FILL = 0.04;
+/** From here on every effect is zero (the caller switches to the art at 0.86). */
+export const ULTRA_QUIET = 0.855;
+
+/** The spring a plate docks on, t over its window: from its whole offset
+ * onto the seat by a quarter of the window, about a fifth past it, then
+ * still — C1 at both ends. */
+export const ultraSpring = (t) =>
+  t <= 0 ? 1 : t >= 1 ? 0 : Math.exp(-3.6 * t) * Math.cos(6.91 * t) * (1 - smooth((t - 0.6) / 0.4));
+const spring = ultraSpring;
+/** A plate's offset (in its amplitudes) at p: hovering off its seat while it
+ * knits, drawn in ever faster (1.3 → 1, meeting the spring's own speed, so
+ * the path is C1 into the dock), then the spring. */
+export function ultraOffset(plate, p) {
+  const t = (p - plate.at) / ULTRA_DOCK;
+  if (t > 0) return spring(t);
+  if (!(plate.lead > 0)) return 1;
+  const tau = Math.min(1, (plate.at - p) / plate.lead);
+  const k = (3.6 * plate.lead) / (0.3 * ULTRA_DOCK);
+  return 1 + 0.3 * (1 - Math.pow(1 - tau, k));
+}
+
+const AXIS = 568.4; // 2 × the reactor's x (284.2): left and right mirror on it.
+const m = (seeds) => seeds.map(([x, y]) => [AXIS - x, y]);
+// A plate knits from its anchor while it hovers off its seat (`lead`
+// before `at`), then docks at `at`. The tail and ribbons (small amplitude)
+// grow in place from their roots instead.
+const plate = (at, anchor, seeds, from, amp = 38, spread = 0.03) => ({
+  at,
+  anchor,
+  seeds,
+  from,
+  amp,
+  spread,
+  lead: amp > 20 ? 0.05 : 0,
+});
+const pair = (at, gap, anchor, seeds, from, amp, spread) => [
+  plate(at, anchor, seeds, from, amp, spread),
+  plate(at + gap, [AXIS - anchor[0], anchor[1]], m(seeds), [-from[0], from[1]], amp, spread),
+];
+/** The docking order: reactor out, then down the body, the head, and last
+ * the tail and ribbons, which grow from their roots (small amplitude). */
+export const ULTRA_PLATES = [
+  plate(0.19, [284, 276], [[284, 280], [284, 236]], [0, 1], 26),
+  plate(0.215, [284, 322], [[284, 345], [238, 330], [330, 330]], [0, 1], 28),
+  ...pair(0.232, 0.016, [183, 228], [[183, 228]], [-0.8, -0.6], 42),
+  // The fans: the right one stands clear of the tail rising behind it.
+  plate(0.268, [162, 214], [[100, 180], [70, 250], [140, 150]], [-0.92, -0.4], 44),
+  plate(0.284, [406, 214], [[470, 190], [500, 250], [455, 215]], [0.92, -0.4], 44),
+  plate(0.302, [284, 414], [[284, 418], [214, 421], [354, 421]], [0, -1], 24),
+  ...pair(0.33, 0.016, [140, 302], [[125, 330], [104, 400], [112, 452]], [-1, 0], 40),
+  ...pair(0.366, 0.016, [112, 470], [[98, 500], [104, 548]], [-1, 0.3], 38),
+  ...pair(0.4, 0.016, [226, 470], [[215, 520], [206, 592]], [-1, 0.2], 38),
+  plate(0.438, [284, 452], [[284, 522], [284, 622], [284, 722]], [0, -1], 34),
+  ...pair(0.462, 0.016, [182, 690], [[182, 690]], [-1, 0.2], 40),
+  ...pair(0.498, 0.016, [180, 762], [[165, 800], [160, 862]], [-0.8, 0.6], 40),
+  ...pair(0.534, 0.016, [150, 930], [[146, 962], [120, 1004]], [0, 1], 36),
+  plate(0.582, [284, 204], [[284, 152], [284, 100], [250, 172], [318, 172]], [0, -1], 30),
+  plate(0.622, [284, 96], [[284, 40], [245, 46], [323, 46], [284, 76]], [0, -1], 24),
+  plate(0.652, [372, 176], [[385, 150], [395, 105], [420, 60], [455, 30], [500, 40], [530, 90], [540, 150], [530, 215], [515, 270]], [0.6, -0.8], 12, 0.085),
+  plate(0.684, [122, 330], [[60, 420], [40, 560], [60, 700], [90, 822], [30, 600]], [-1, 0.3], 12, 0.085),
+  plate(0.702, [446, 330], [[505, 430], [530, 560], [520, 700], [490, 842]], [1, 0.3], 12, 0.085),
+];
+/** The gems, lit in this order at the climax. */
+const GEMS = [
+  [284, 276, 22], [183, 228, 18], [385, 228, 18], [284, 412, 18], [215, 556, 14],
+  [353, 556, 14], [182, 690, 15], [386, 690, 15], [131, 962, 12], [437, 962, 12], [284, 78, 12],
+];
+// The palette of the owner's ULTRA painting: violet, magenta, cyan, the
+// emerald of its gems, its gold trim, and a pale lilac highlight.
+const PALETTE = ["#9b6bff", "#ff62d4", "#4fd6ff", "#3dff9e", "#ffd27a", "#efe6ff"];
+const SPRITE = 32;
+/** Moving plates drawn at once (the schedule never needs more). */
+export const ULTRA_SLOTS = 8;
+const SLOTS = ULTRA_SLOTS;
+const GATHER = 200;
+const STREAM = 12;
+const RING = 42;
+const SHED = 64;
+const KNIT_MAX = 300;
+const SPARKS = 8;
+
+function hue(r, g, b) {
+  if (g > 120 && g > r * 1.15 && g > b * 1.05) return 3;
+  if (r > 150 && g > 110 && b < r * 0.7) return 4;
+  if (r + g + b > 600) return 5;
+  if (r > b * 1.05 && r > g * 1.3) return 1;
+  if (b > r && g > r * 0.9 && g > 90) return 2;
+  return 0;
+}
+
+/**
+ * ULTRA's choreography over the direct assembly's grid and layers. `grid`:
+ * { cols, rows, wide, pad, w, h, core } and the shared layers (the landing
+ * mask, its context and pixels, the wearer and coating canvases).
+ */
+export function createUltraAssembly(doc, grid) {
+  const { cols, rows, wide, pad, w, h, core } = grid;
+  const n = cols * rows;
+  const cw = wide / cols;
+  const ch = h / rows;
+  const P = ULTRA_PLATES.length;
+  // The choreography is authored on the 571 × 1040 painting; any other
+  // frame scales it (the unit: one painting pixel across).
+  const ux = w / 571;
+  const uy = h / 1040;
+  const unit = ux;
+  // Every seed of every plate, flat: x, y, plate.
+  const seedList = ULTRA_PLATES.flatMap((spec, r) => spec.seeds.map(([x, y]) => [x * ux, y * uy, r]));
+  const seedX = Float32Array.from(seedList, (seed) => seed[0]);
+  const seedY = Float32Array.from(seedList, (seed) => seed[1]);
+  const seedPlate = Uint8Array.from(seedList, (seed) => seed[2]);
+  const anchorX = new Float32Array(P);
+  const anchorY = new Float32Array(P);
+  const amp = new Float32Array(P);
+  ULTRA_PLATES.forEach((spec, r) => {
+    anchorX[r] = spec.anchor[0] * ux;
+    anchorY[r] = spec.anchor[1] * uy;
+    amp[r] = spec.amp * unit;
+  });
+  const openAt = Float32Array.from(ULTRA_PLATES, (spec) => spec.at - spec.lead);
+  const gemX = Float32Array.from(GEMS, (gem) => gem[0] * ux);
+  const gemY = Float32Array.from(GEMS, (gem) => gem[1] * uy);
+  const gemSize = Float32Array.from(GEMS, (gem) => gem[2] * unit);
+  const make = (width, height) => Object.assign(doc.createElement("canvas"), { width, height });
+  const canvases = [];
+  const keep = (c) => (canvases.push(c), c);
+
+  // The in-place coat (settled plates) and one flight mask per moving plate.
+  const coatMask = keep(make(cols, rows));
+  const coatBrush = coatMask.getContext("2d");
+  const coatPixels = coatBrush?.createImageData(cols, rows);
+  const slots = [];
+  for (let k = 0; k < SLOTS; k++) {
+    const mask = keep(make(cols, rows));
+    const brush = mask.getContext("2d");
+    const sheet = keep(make(1, 1));
+    slots.push({ mask, brush, pixels: brush?.createImageData(cols, rows), sheet, ink: sheet.getContext("2d"), plate: -1 });
+  }
+
+  // Sprites: six hex cells (one per palette colour), an emerald bloom and a
+  // light band, drawn once.
+  const atlas = keep(make(SPRITE * 8, SPRITE));
+  const paint = atlas.getContext("2d");
+  if (paint) {
+    for (let k = 0; k < 6; k++) {
+      const cx = k * SPRITE + SPRITE / 2;
+      const glow = paint.createRadialGradient(cx, SPRITE / 2, 0, cx, SPRITE / 2, SPRITE / 2);
+      glow.addColorStop(0, PALETTE[k]);
+      glow.addColorStop(0.45, PALETTE[k] + "66");
+      glow.addColorStop(1, PALETTE[k] + "00");
+      paint.fillStyle = glow;
+      paint.fillRect(k * SPRITE, 0, SPRITE, SPRITE);
+      // The cell itself: a flat-topped hexagon with a bright rim.
+      paint.beginPath();
+      for (let v = 0; v < 6; v++) {
+        const a = (v * Math.PI) / 3;
+        const x = cx + 7.5 * Math.cos(a);
+        const y = SPRITE / 2 + 7.5 * Math.sin(a);
+        if (v === 0) paint.moveTo(x, y);
+        else paint.lineTo(x, y);
+      }
+      paint.closePath();
+      paint.fillStyle = PALETTE[k];
+      paint.globalAlpha = 0.55;
+      paint.fill();
+      paint.globalAlpha = 1;
+      paint.strokeStyle = "#ffffff";
+      paint.lineWidth = 1.4;
+      paint.stroke();
+    }
+    // 6: the emerald bloom; 7: a four-point glint.
+    const bx = 6 * SPRITE + SPRITE / 2;
+    const bloom = paint.createRadialGradient(bx, SPRITE / 2, 0, bx, SPRITE / 2, SPRITE / 2);
+    bloom.addColorStop(0, "rgba(226,255,240,0.95)");
+    bloom.addColorStop(0.25, "rgba(61,255,158,0.7)");
+    bloom.addColorStop(0.6, "rgba(120,90,255,0.22)");
+    bloom.addColorStop(1, "rgba(120,90,255,0)");
+    paint.fillStyle = bloom;
+    paint.fillRect(6 * SPRITE, 0, SPRITE, SPRITE);
+    const gx = 7 * SPRITE + SPRITE / 2;
+    const glint = paint.createRadialGradient(gx, SPRITE / 2, 0, gx, SPRITE / 2, SPRITE / 2);
+    glint.addColorStop(0, "rgba(240,255,246,1)");
+    glint.addColorStop(0.3, "rgba(61,255,158,0.55)");
+    glint.addColorStop(1, "rgba(61,255,158,0)");
+    paint.fillStyle = glint;
+    paint.fillRect(7 * SPRITE, 0, SPRITE, SPRITE);
+    paint.fillStyle = "#f3fff8";
+    paint.fillRect(gx - 15, SPRITE / 2 - 0.75, 30, 1.5);
+    paint.fillRect(gx - 0.75, 1, 1.5, SPRITE - 2);
+  }
+  // The climax's light: a vertical band, violet into cyan, made once.
+  const band = keep(make(1, 64));
+  const bandInk = band.getContext("2d");
+  if (bandInk) {
+    const image = bandInk.createImageData(1, 64);
+    for (let y = 0; y < 64; y++) {
+      const t = y / 63;
+      const a = Math.sin(Math.PI * t) ** 2;
+      image.data[y * 4] = Math.round(150 - 70 * t);
+      image.data[y * 4 + 1] = Math.round(110 + 110 * t);
+      image.data[y * 4 + 2] = 255;
+      image.data[y * 4 + 3] = Math.round(255 * a);
+    }
+    bandInk.putImageData(image, 0, 0);
+  }
+
+  // Per cell (made at registration).
+  const plateOf = new Uint8Array(n);
+  const colour = new Uint8Array(n);
+  const solid = new Uint8Array(n);
+  const knit = new Float32Array(n);
+  const knitX = new Float32Array(n);
+  const knitY = new Float32Array(n);
+  for (let i = 0; i < n; i++) {
+    knit[i] = rand(i + 4096);
+    // Off the grid: each cell's flare a little off its centre.
+    knitX[i] = (rand(i + 20000) - 0.5) * 0.6 * cw;
+    knitY[i] = (rand(i + 30000) - 0.5) * 0.6 * ch;
+  }
+  const knitList = new Int32Array(KNIT_MAX);
+  // Per plate.
+  const box = new Int32Array(P * 4); // c0, r0, c1, r1 over its painted cells
+  const dx = new Float32Array(P);
+  const dy = new Float32Array(P);
+  const tOf = new Float32Array(P);
+  const slotOf = new Int8Array(P).fill(-1);
+  const streamCell = new Int32Array(P * STREAM);
+  // The build-up's swarm, the ring and the shed cells.
+  const gx0 = new Float32Array(GATHER);
+  const gy0 = new Float32Array(GATHER);
+  const gAt = new Float32Array(GATHER);
+  const gSpin = new Float32Array(GATHER);
+  const gSize = new Float32Array(GATHER);
+  const gHue = new Uint8Array(GATHER);
+  for (let j = 0; j < GATHER; j++) {
+    // Starts anywhere in the (padded) frame, away from the reactor; every
+    // one is already in flight at p = 0, so the first frame is never empty.
+    let x = 0;
+    let y = 0;
+    for (let tries = 0; tries < 6; tries++) {
+      x = -pad * 0.85 + rand(j * 7 + tries) * (w + pad * 1.7);
+      y = h * 0.04 + rand(j * 13 + tries + 300) * h * 0.92;
+      if (Math.hypot(x - core[0], y - core[1]) > 150 * unit) break;
+    }
+    gx0[j] = x;
+    gy0[j] = y;
+    gAt[j] = 0.045 + 0.13 * rand(j + 900);
+    gSpin[j] = (rand(j + 1200) < 0.5 ? -1 : 1) * (1.2 + 1.6 * rand(j + 1500));
+    gSize[j] = (5 + 6 * rand(j + 1800)) * unit;
+    gHue[j] = [0, 1, 2, 3, 5][Math.floor(rand(j + 2100) * 5)];
+  }
+  const shedCell = new Int32Array(SHED);
+
+  let beatsRef = new Float32Array(n);
+  function assign(alpha, beats) {
+    // Each cell to its plate: the nearest seed (all cells, so the wearer
+    // clears everywhere), its landing: the plate's start plus its distance
+    // from the plate's anchor, across the plate's spread.
+    const far = new Float32Array(P);
+    const dist = new Float32Array(n);
+    for (let i = 0; i < n; i++) {
+      const x = ((i % cols) + 0.5) * cw - pad;
+      const y = (Math.floor(i / cols) + 0.5) * ch;
+      let best = 0;
+      let bestD = Infinity;
+      for (let e = 0; e < seedX.length; e++) {
+        const d = (x - seedX[e]) * (x - seedX[e]) + (y - seedY[e]) * (y - seedY[e]);
+        if (d < bestD) {
+          bestD = d;
+          best = seedPlate[e];
+        }
+      }
+      plateOf[i] = best;
+      dist[i] = Math.hypot(x - anchorX[best], y - anchorY[best]);
+      const a = alpha ? alpha[i * 4 + 3] : 255;
+      solid[i] = a > 160 ? 2 : a > 8 ? 1 : 0;
+      colour[i] = alpha ? hue(alpha[i * 4], alpha[i * 4 + 1], alpha[i * 4 + 2]) : 0;
+      if (solid[i] && dist[i] > far[best]) far[best] = dist[i];
+    }
+    box.fill(-1);
+    for (let i = 0; i < n; i++) {
+      const r = plateOf[i];
+      const { at, spread, lead } = ULTRA_PLATES[r];
+      beats[i] = Math.min(0.79, at - lead + spread * Math.min(1, dist[i] / (far[r] || 1)));
+      if (!solid[i]) continue;
+      const c = i % cols;
+      const q = Math.floor(i / cols);
+      const b = r * 4;
+      if (box[b] < 0 || c < box[b]) box[b] = c;
+      if (box[b + 1] < 0 || q < box[b + 1]) box[b + 1] = q;
+      if (c > box[b + 2]) box[b + 2] = c;
+      if (q > box[b + 3]) box[b + 3] = q;
+    }
+    // The flight sheets fit the largest plate.
+    let sw = 1;
+    let sh = 1;
+    for (let r = 0; r < P; r++) {
+      if (box[r * 4] < 0) continue;
+      sw = Math.max(sw, Math.ceil((box[r * 4 + 2] - box[r * 4] + 1) * cw));
+      sh = Math.max(sh, Math.ceil((box[r * 4 + 3] - box[r * 4 + 1] + 1) * ch));
+    }
+    for (const slot of slots)
+      if (slot.sheet.width < sw || slot.sheet.height < sh) {
+        slot.sheet.width = sw;
+        slot.sheet.height = sh;
+      }
+    // Each plate's stream lands on its own painted cells.
+    const bins = Array.from({ length: P }, () => []);
+    for (let i = 0; i < n; i++) if (solid[i] === 2) bins[plateOf[i]].push(i);
+    for (let r = 0; r < P; r++) {
+      const cells = bins[r].length ? bins[r] : [Math.floor(n / 2)];
+      for (let j = 0; j < STREAM; j++)
+        streamCell[r * STREAM + j] = cells[Math.floor(rand(r * 31 + j * 5 + 7000) * cells.length)];
+    }
+    const all = bins.flat();
+    for (let j = 0; j < SHED; j++)
+      shedCell[j] = all.length ? all[Math.floor(rand(j + 9100) * all.length)] : 0;
+  }
+
+  const sprite = (ctx, k, x, y, size, alpha) => {
+    if (alpha <= 0.004) return;
+    ctx.globalAlpha = alpha > 1 ? 1 : alpha;
+    ctx.drawImage(atlas, k * SPRITE, 0, SPRITE, SPRITE, x - size, y - size, size * 2, size * 2);
+  };
+  const cellX = (i) => ((i % cols) + 0.5) * cw - pad;
+  const cellY = (i) => (Math.floor(i / cols) + 0.5) * ch;
+
+  function draw(ctx, p, layers, under, driver, target) {
+    const mask = layers.mask;
+    const brush = layers.brush;
+    const pixels = layers.pixels;
+    const wearer = layers.wearer;
+    const coating = layers.coating;
+    const quiet = p >= ULTRA_QUIET;
+    // The plates' state at p. A moving plate keeps its flight slot until it
+    // rests; a slot taken afresh is cleared once.
+    for (let r = 0; r < P; r++) {
+      const spec = ULTRA_PLATES[r];
+      const t = (p - spec.at) / ULTRA_DOCK;
+      tOf[r] = t;
+      const s = ultraOffset(spec, p);
+      dx[r] = spec.from[0] * amp[r] * s;
+      dy[r] = spec.from[1] * amp[r] * s;
+      const moving = p >= openAt[r] && t < 1 && box[r * 4] >= 0;
+      if (!moving && slotOf[r] >= 0) {
+        slots[slotOf[r]].plate = -1;
+        slotOf[r] = -1;
+      }
+    }
+    for (let r = 0; r < P; r++) {
+      const t = tOf[r];
+      if (slotOf[r] >= 0 || !(p >= openAt[r] && t < 1 && box[r * 4] >= 0)) continue;
+      for (let k = 0; k < SLOTS; k++) {
+        if (slots[k].plate >= 0) continue;
+        slots[k].plate = r;
+        slotOf[r] = k;
+        slots[k].pixels?.data.fill(0);
+        break;
+      }
+    }
+    // The masks: the wearer clears under each settled cell (and under a
+    // moving plate as it closes on its seat), the coat holds the settled
+    // cells, each flight mask its moving plate's cells.
+    let knits = 0;
+    const data = pixels.data;
+    const coat = coatPixels?.data;
+    for (let i = 0; i < n; i++) {
+      const r = plateOf[i];
+      const f = smooth((p - beatsRef[i]) / ULTRA_FILL);
+      const k = slotOf[r];
+      const t = tOf[r];
+      const settled = t >= 1 || (k < 0 && p >= openAt[r]);
+      const o = i * 4 + 3;
+      data[o] = 255 * (settled ? f : t > 0 ? f * smooth((t - 0.35) / 0.5) : 0);
+      if (coat) coat[o] = settled ? 255 * f : 0;
+      if (k >= 0) {
+        const flight = slots[k].pixels?.data;
+        if (flight) flight[o] = 255 * f;
+      }
+      if (!quiet && f > 0.06 && f < 0.94 && solid[i] && knit[i] < 0.6 && knits < KNIT_MAX)
+        knitList[knits++] = i;
+    }
+    for (let k = 0; k < SLOTS; k++)
+      if (slots[k].plate >= 0 && slots[k].pixels) slots[k].brush.putImageData(slots[k].pixels, 0, 0);
+    if (coatPixels) coatBrush.putImageData(coatPixels, 0, 0);
+    brush.putImageData(pixels, 0, 0);
+
+    wearer.clearRect(0, 0, wide, h);
+    wearer.drawImage(under, pad, 0, w, h);
+    if (driver) wearer.drawImage(driver, pad, 0, w, h);
+    wearer.globalCompositeOperation = "destination-out";
+    wearer.drawImage(mask, 0, 0, wide, h);
+    wearer.globalCompositeOperation = "source-over";
+    coating.clearRect(0, 0, wide, h);
+    coating.drawImage(target, pad, 0, w, h);
+    coating.globalCompositeOperation = "destination-in";
+    coating.drawImage(coatMask, 0, 0, wide, h);
+    coating.globalCompositeOperation = "source-over";
+    ctx.drawImage(layers.body, -pad, 0);
+    ctx.drawImage(layers.plateCanvas, -pad, 0);
+
+    ctx.save();
+    // The moving plates: each cut from the painting by its own flight mask,
+    // drawn at its spring offset, with the light of its arrival on it.
+    const tw = target.naturalWidth || target.width || w;
+    const th = target.naturalHeight || target.height || h;
+    for (let k = 0; k < SLOTS; k++) {
+      const slot = slots[k];
+      const r = slot.plate;
+      if (r < 0) continue;
+      const b = r * 4;
+      const c0 = box[b];
+      const q0 = box[b + 1];
+      const cs = box[b + 2] - c0 + 1;
+      const qs = box[b + 3] - q0 + 1;
+      const x = c0 * cw - pad;
+      const y = q0 * ch;
+      const bw = cs * cw;
+      const bh = qs * ch;
+      const ink = slot.ink;
+      if (!ink) continue;
+      ink.clearRect(0, 0, slot.sheet.width, slot.sheet.height);
+      ink.drawImage(target, (x * tw) / w, (y * th) / h, (bw * tw) / w, (bh * th) / h, 0, 0, bw, bh);
+      ink.globalCompositeOperation = "destination-in";
+      ink.drawImage(slot.mask, c0, q0, cs, qs, 0, 0, bw, bh);
+      ink.globalCompositeOperation = "source-over";
+      const t = tOf[r];
+      ctx.globalAlpha = 1;
+      ctx.drawImage(slot.sheet, 0, 0, bw, bh, x + dx[r], y + dy[r], bw, bh);
+      // Charged while it knits and arrives, a pulse at the contact, cooled by the rest.
+      const glow = 0.42 * (1 - smooth(t / 0.55)) + 0.3 * Math.max(0, 1 - Math.abs(t - 0.24) / 0.12);
+      if (glow > 0.01) {
+        ctx.globalCompositeOperation = "lighter";
+        ctx.globalAlpha = glow;
+        ctx.drawImage(slot.sheet, 0, 0, bw, bh, x + dx[r], y + dy[r], bw, bh);
+        ctx.globalCompositeOperation = "source-over";
+      }
+    }
+
+    // The climax's light, up the finished suit and only on it.
+    const sweep = (p - 0.762) / 0.085;
+    if (sweep > 0 && sweep < 1) {
+      ctx.globalCompositeOperation = "source-atop";
+      ctx.globalAlpha = 0.42 * Math.sin(Math.PI * sweep);
+      const yb = h * (1.05 - 1.2 * smooth(sweep));
+      ctx.drawImage(band, -pad, yb - 70, w + pad * 2, 140);
+    }
+
+    ctx.globalCompositeOperation = "lighter";
+    const cx = core[0];
+    const cy = core[1];
+    // Build-up: the swarm spirals into the reactor.
+    if (p < 0.2) {
+      for (let j = 0; j < GATHER; j++) {
+        const u = (p - (gAt[j] - 0.22)) / 0.22;
+        if (u <= 0 || u >= 1) continue;
+        const e = u * u;
+        const turn = gSpin[j] * e;
+        const c = Math.cos(turn);
+        const sn = Math.sin(turn);
+        const rx = (gx0[j] - cx) * (1 - e);
+        const ry = (gy0[j] - cy) * (1 - e);
+        const x = cx + rx * c - ry * sn;
+        const y = cy + rx * sn + ry * c;
+        const a = Math.min(1, u / 0.12) * (1 - smooth((u - 0.8) / 0.2));
+        sprite(ctx, gHue[j], x, y, gSize[j] * (1 - 0.45 * e), a);
+        // Its wake, a step back along the spiral.
+        const back = Math.max(0, u - 0.09);
+        const eb = back * back;
+        const tb = gSpin[j] * eb;
+        const cb = Math.cos(tb);
+        const sb = Math.sin(tb);
+        const bx = (gx0[j] - cx) * (1 - eb);
+        const by = (gy0[j] - cy) * (1 - eb);
+        sprite(ctx, gHue[j], cx + bx * cb - by * sb, cy + bx * sb + by * cb, gSize[j] * 0.55 * (1 - 0.45 * eb), a * 0.45);
+      }
+    }
+    // The reactor charges, ignites once, and is covered by its plate.
+    const charge = smooth(p / 0.16) * (1 - smooth((p - 0.2) / 0.06));
+    if (charge > 0) sprite(ctx, 6, cx, cy, (14 + 34 * charge) * unit, 0.35 + 0.45 * charge);
+    const ignite = (p - 0.152) / 0.08;
+    if (ignite > 0 && ignite < 1) {
+      const swell = Math.sin(Math.PI * Math.min(1, ignite * 2.2)) * (1 - smooth((ignite - 0.4) / 0.6));
+      sprite(ctx, 6, cx, cy, (40 + 70 * smooth(ignite)) * unit, 0.6 * swell);
+    }
+    // The ring the ignition throws out.
+    const ring = (p - 0.155) / 0.105;
+    if (ring > 0 && ring < 1) {
+      const radius = (18 + 300 * (1 - (1 - ring) * (1 - ring))) * unit;
+      for (let j = 0; j < RING; j++) {
+        const a = (j / RING) * Math.PI * 2 + rand(j + 5000) * 0.12;
+        sprite(ctx, j % 3 === 0 ? 3 : j % 3 === 1 ? 0 : 2, cx + Math.cos(a) * radius * 0.86, cy + Math.sin(a) * radius * 0.8, 7 * unit * (1 - 0.45 * ring), 0.9 * (1 - ring));
+      }
+    }
+    if (!quiet) {
+      for (let r = 0; r < P; r++) {
+        const spec = ULTRA_PLATES[r];
+        // The stream: cells from the reactor to the plate, arriving as it
+        // begins to form (at its current offset).
+        for (let j = 0; j < STREAM; j++) {
+          const launch = spec.at - spec.lead - 0.045 + 0.034 * rand(r * 17 + j);
+          const u = (p - launch) / 0.045;
+          if (u <= 0 || u >= 1) continue;
+          const i = streamCell[r * STREAM + j];
+          const ex = cellX(i) + dx[r];
+          const ey = cellY(i) + dy[r];
+          const sx = cx + (rand(r * 3 + j * 11) - 0.5) * 20 * unit;
+          const sy = cy + (rand(r * 5 + j * 13) - 0.5) * 20 * unit;
+          const curl = (rand(r * 7 + j * 3 + 1) - 0.5) * 0.7;
+          const mx = (sx + ex) / 2 - (ey - sy) * curl;
+          const my = (sy + ey) / 2 + (ex - sx) * curl;
+          const e = u * (2 - u);
+          const x = (1 - e) * (1 - e) * sx + 2 * (1 - e) * e * mx + e * e * ex;
+          const y = (1 - e) * (1 - e) * sy + 2 * (1 - e) * e * my + e * e * ey;
+          sprite(ctx, colour[i], x, y, (5 + 3.5 * rand(r + j * 19)) * unit, Math.sqrt(Math.sin(Math.PI * u)));
+        }
+        // The contact: sparks thrown from the anchor as it seats.
+        const t = tOf[r];
+        if (t > 0.2 && t < 0.44 && spec.amp > 20) {
+          const v = (t - 0.2) / 0.24;
+          const ax = anchorX[r] + dx[r];
+          const ay = anchorY[r] + dy[r];
+          for (let j = 0; j < SPARKS; j++) {
+            const a = (j / SPARKS) * Math.PI * 2 + r;
+            const d = (8 + 46 * v) * unit;
+            sprite(ctx, j % 2 ? 5 : 3, ax + Math.cos(a) * d, ay + Math.sin(a) * d, 3.4 * unit * (1 - 0.5 * v), 0.9 * (1 - v));
+          }
+        }
+      }
+      // The knitting front: each forming cell flares as it locks.
+      const size = Math.max(cw, ch) * 0.78;
+      for (let k = 0; k < knits; k++) {
+        const i = knitList[k];
+        const r = plateOf[i];
+        const moving = slotOf[r] >= 0;
+        const f = smooth((p - beatsRef[i]) / ULTRA_FILL);
+        sprite(ctx, colour[i], cellX(i) + knitX[i] + (moving ? dx[r] : 0), cellY(i) + knitY[i] + (moving ? dy[r] : 0), size * (0.7 + 0.6 * knit[i]), 0.9 * Math.sin(Math.PI * f));
+      }
+      // Climax: the gems light in turn; the spare cells shed outward.
+      // (The last ends at 0.848, before the quiet.)
+      for (let g = 0; g < GEMS.length; g++) {
+        const u = (p - (0.758 + 0.005 * g)) / 0.04;
+        if (u <= 0 || u >= 1) continue;
+        sprite(ctx, 7, gemX[g], gemY[g], gemSize[g] * (0.8 + 0.5 * Math.sin(Math.PI * u)), Math.sin(Math.PI * u));
+      }
+      const shed = (p - 0.79) / 0.065;
+      if (shed > 0 && shed < 1) {
+        for (let j = 0; j < SHED; j++) {
+          const i = shedCell[j];
+          const x = cellX(i);
+          const y = cellY(i);
+          const ox = x - cx;
+          const oy = y - cy;
+          const len = Math.hypot(ox, oy) || 1;
+          const d = 40 * unit * smooth(shed) * (0.6 + 0.8 * rand(j + 9500));
+          sprite(ctx, colour[i], x + (ox / len) * d, y + (oy / len) * d - 30 * unit * shed, 3.4 * unit, 0.8 * Math.sin(Math.PI * shed));
+        }
+      }
+    }
+    ctx.restore();
+  }
+
+  return {
+    register(alpha, beats) {
+      beatsRef = beats;
+      assign(alpha, beats);
+    },
+    draw,
+    dispose() {
+      for (const c of canvases) c.width = c.height = 0;
+    },
+  };
+}
