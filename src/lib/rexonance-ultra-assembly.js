@@ -127,6 +127,67 @@ function hue(r, g, b) {
   return 0;
 }
 
+// Label the original four-connected painted regions before changing any owner.
+// The queue retains each region as one contiguous span for voting and transfer.
+export function reassignUltraRegions(plateOf, solid, cols) {
+  const n = plateOf.length;
+  const seen = new Uint8Array(n);
+  const cells = new Int32Array(n);
+  const starts = [0];
+  const largest = new Int32Array(ULTRA_PLATES.length);
+  let end = 0;
+
+  function enqueue(i, owner) {
+    if (!seen[i] && solid[i] && plateOf[i] === owner) {
+      seen[i] = 1;
+      cells[end++] = i;
+    }
+  }
+
+  for (let i = 0; i < n; i++) {
+    if (seen[i] || !solid[i]) continue;
+    const start = end;
+    const owner = plateOf[i];
+    enqueue(i, owner);
+    for (let cursor = start; cursor < end; cursor++) {
+      const cell = cells[cursor];
+      const x = cell % cols;
+      if (x > 0) enqueue(cell - 1, owner);
+      if (x + 1 < cols) enqueue(cell + 1, owner);
+      if (cell >= cols) enqueue(cell - cols, owner);
+      if (cell + cols < n) enqueue(cell + cols, owner);
+    }
+    largest[owner] = Math.max(largest[owner], end - start);
+    starts.push(end);
+  }
+
+  const votes = new Int32Array(ULTRA_PLATES.length);
+  for (let region = 0; region + 1 < starts.length; region++) {
+    const start = starts[region];
+    const stop = starts[region + 1];
+    const owner = plateOf[cells[start]];
+    if (stop - start >= Math.max(24, largest[owner] * 0.25)) continue;
+    votes.fill(0);
+    for (let j = start; j < stop; j++) {
+      const cell = cells[j];
+      const x = cell % cols;
+      if (x > 0 && solid[cell - 1]) votes[plateOf[cell - 1]]++;
+      if (x + 1 < cols && solid[cell + 1]) votes[plateOf[cell + 1]]++;
+      if (cell >= cols && solid[cell - cols]) votes[plateOf[cell - cols]]++;
+      if (cell + cols < n && solid[cell + cols]) votes[plateOf[cell + cols]]++;
+    }
+    votes[owner] = 0;
+    let winner = owner;
+    // Equal borders use the plate order from the authored docking schedule.
+    for (let r = 0; r < votes.length; r++) {
+      if (votes[r] > votes[winner]) winner = r;
+    }
+    if (winner !== owner) {
+      for (let j = start; j < stop; j++) plateOf[cells[j]] = winner;
+    }
+  }
+}
+
 /**
  * ULTRA's choreography over the direct assembly's grid and layers. `grid`:
  * { cols, rows, wide, pad, w, h, core } and the shared layers (the landing
@@ -321,67 +382,18 @@ export function createUltraAssembly(doc, grid) {
         }
       }
       plateOf[i] = best;
-      dist[i] = Math.hypot(x - anchorX[best], y - anchorY[best]);
       const a = alpha ? alpha[i * 4 + 3] : 255;
       solid[i] = a > 160 ? 2 : a > 8 ? 1 : 0;
       colour[i] = alpha ? hue(alpha[i * 4], alpha[i * 4 + 1], alpha[i * 4 + 2]) : 0;
-      if (solid[i] && dist[i] > far[best]) far[best] = dist[i];
     }
-    // No plate keeps a stray island: a painted patch cut off from its
-    // plate's main body joins the neighbour it borders most.
-    const seen = new Int32Array(n).fill(-1);
-    const queue = new Int32Array(n);
-    const sizes = [];
+    reassignUltraRegions(plateOf, solid, cols);
+    // Normalize landing times against the final painted extent of each plate.
     for (let i = 0; i < n; i++) {
-      if (!solid[i] || seen[i] >= 0) continue;
-      const id = sizes.length;
-      let head = 0;
-      let tail = 0;
-      queue[tail++] = i;
-      seen[i] = id;
-      while (head < tail) {
-        const c = queue[head++];
-        const x = c % cols;
-        for (const nb of [x > 0 ? c - 1 : -1, x < cols - 1 ? c + 1 : -1, c - cols, c + cols])
-          if (nb >= 0 && nb < n && solid[nb] && seen[nb] < 0 && plateOf[nb] === plateOf[i]) {
-            seen[nb] = id;
-            queue[tail++] = nb;
-          }
-      }
-      sizes.push(tail);
-    }
-    const main = new Int32Array(P);
-    for (let i = 0; i < n; i++) if (solid[i] && sizes[seen[i]] > main[plateOf[i]]) main[plateOf[i]] = sizes[seen[i]];
-    for (let pass = 0, moved = 1; pass < 60 && moved; pass++) {
-      moved = 0;
-      for (let i = 0; i < n; i++) {
-        if (!solid[i] || seen[i] === -2 || sizes[seen[i]] >= Math.max(24, main[plateOf[i]] * 0.25)) continue;
-        const votes = new Map();
-        const x = i % cols;
-        for (const nb of [x > 0 ? i - 1 : -1, x < cols - 1 ? i + 1 : -1, i - cols, i + cols])
-          if (nb >= 0 && nb < n && solid[nb] && plateOf[nb] !== plateOf[i])
-            votes.set(plateOf[nb], (votes.get(plateOf[nb]) || 0) + 1);
-        let pick = -1;
-        let most = 0;
-        for (const [r, v] of votes)
-          if (v > most) {
-            most = v;
-            pick = r;
-          }
-        if (pick >= 0) {
-          plateOf[i] = pick;
-          seen[i] = -2;
-          moved += 1;
-        }
-      }
-    }
-    // (Cells that moved take their new plate's anchor distance.)
-    for (let i = 0; i < n; i++) {
-      if (seen[i] !== -2) continue;
+      const r = plateOf[i];
       const x = ((i % cols) + 0.5) * cw - pad;
       const y = (Math.floor(i / cols) + 0.5) * ch;
-      dist[i] = Math.hypot(x - anchorX[plateOf[i]], y - anchorY[plateOf[i]]);
-      if (dist[i] > far[plateOf[i]]) far[plateOf[i]] = dist[i];
+      dist[i] = Math.hypot(x - anchorX[r], y - anchorY[r]);
+      if (solid[i] && dist[i] > far[r]) far[r] = dist[i];
     }
     box.fill(-1);
     for (let i = 0; i < n; i++) {

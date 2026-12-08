@@ -6,6 +6,8 @@ import {
   ULTRA_PLATES,
   ULTRA_QUIET,
   ULTRA_SLOTS,
+  createUltraAssembly,
+  reassignUltraRegions,
   ultraOffset,
   ultraSpring,
 } from "../src/lib/rexonance-ultra-assembly.js";
@@ -70,4 +72,48 @@ test("a plate's path is continuous with continuous speed from hover into the doc
     assert.ok(Math.abs(before - after) < Math.abs(after) * 0.02 + 0.5, `${before} vs ${after}`);
     if (plate.lead > 0) assert.ok(Math.abs(speed(open + 3 * h)) < 0.5, "the hover starts at rest");
   }
+});
+
+test("registration gives both cells of a connected ULTRA region one docking window", () => {
+  const grid = { cols: 12, rows: 8, w: 571, h: 1040, wide: 571, pad: 0, core: [284, 276] };
+  const doc = { createElement: () => ({ getContext: () => null }) };
+  const scene = createUltraAssembly(doc, grid);
+  const beats = new Float32Array(grid.cols * grid.rows);
+  const rgba = new Uint8Array(beats.length * 4);
+  // The vertical pair at (3, 2) and (3, 3) starts on plate 5. Its right
+  // edges border plates 1 and 4. Their docking windows do not overlap.
+  for (const cell of [27, 39, 28, 40]) rgba[cell * 4 + 3] = 255;
+  scene.register(rgba, beats);
+  const { at, lead, spread } = ULTRA_PLATES[1];
+  for (const cell of [27, 39]) {
+    assert.ok(beats[cell] >= at - lead - 1e-6 && beats[cell] <= at - lead + spread + 1e-6,
+      `cell ${cell} docks at ${beats[cell]}`);
+  }
+  scene.dispose();
+});
+
+test("a stray region moves as a whole to the longest painted border", () => {
+  const cols = 12;
+  const owners = Uint8Array.from({ length: 96 }, (_, i) => (i % cols < 6 ? 0 : 2));
+  const solid = new Uint8Array(96).fill(2);
+  const left = 3 * cols + 5;
+  owners[left] = owners[left + 1] = 1;
+  solid[left - cols] = 0; // Two painted edges to plate 0, three to plate 2.
+  const expected = owners.slice();
+  expected[left] = expected[left + 1] = 2;
+  reassignUltraRegions(owners, solid, cols);
+  assert.deepEqual(owners, expected);
+});
+
+test("transparent gaps, diagonals and row ends do not join regions", () => {
+  const owners = new Uint8Array(96);
+  const solid = new Uint8Array(96);
+  for (const i of [11, 12, 25]) {
+    owners[i] = i === 11 ? 1 : i === 12 ? 2 : 3;
+    solid[i] = 1;
+  }
+  owners[13] = 4; // Transparent neighbour of cells 12 and 25.
+  const expected = owners.slice();
+  reassignUltraRegions(owners, solid, 12);
+  assert.deepEqual(owners, expected);
 });
