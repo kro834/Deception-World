@@ -84,6 +84,51 @@ const managerWebp = new Set(["/manager-lejas.jpeg"]);
 type HeroVariant = { path: string; width: number; build?: boolean };
 type HeroImage = { source: string; variants: HeroVariant[]; aspect: number };
 
+// The rider dossier's compact opening portrait and the orbit's decorative
+// form preview are not the full pictures in the identity and form records.
+// Keep each artwork's canonical src and full delivery candidate; only these
+// two small surfaces and their navigation warmups ask for the smaller files.
+export const RIDER_PORTRAIT_IMAGES: Record<string, Pick<HeroImage, "source" | "variants">> = {};
+for (const source of [
+  "/civilian-yuma-20260826.jpeg",
+  "/civilian-bell-20260826.jpeg",
+  "/civilian-leddic.jpeg",
+]) {
+  const portrait = PORTRAIT_THUMBNAILS[source];
+  RIDER_PORTRAIT_IMAGES[source] = { source, variants: portrait.variants };
+}
+for (const [source, full, width] of [
+  ["/civilian-cipher.jpeg", "/civilian-cipher-delivery.webp", 960],
+  ["/rider-cipher.jpeg", "/rider-cipher-delivery.webp", 1024],
+  ["/rider-profile-leddic.jpeg", "/rider-profile-leddic-delivery.webp", 1200],
+  ["/rider-profile-realm.jpeg", "/rider-profile-realm-delivery.webp", 1221],
+  ["/saga-extreme-middle-20261006.jpeg", "/saga-extreme-middle-20261006.webp", 1023],
+] as const) {
+  RIDER_PORTRAIT_IMAGES[source] = {
+    source,
+    variants: [
+      { path: full.replace(/\.webp$/, "-640.webp"), width: 640, build: true },
+      { path: full, width },
+    ],
+  };
+}
+
+// Match the D1 ring (styles-ring-dossier.css), not a full-screen portrait.
+// The phone figure is 1.42 × min(158px, 50vw − 46px); allow a little extra
+// for cover crops, rounding, and the stage's inner-edge borders. On split
+// layouts the largest portrait is 1.38 × 290px; the stacked layout is ~196px.
+export const RIDER_PORTRAIT_SIZES =
+  "(max-width: 560px) clamp(172px, calc(71vw - 59px), 236px), (min-width: 1100px) and (min-height: 540px) 412px, (min-width: 900px) and (min-height: 600px) and (orientation: landscape) 412px, 210px";
+
+export function riderPortraitImage(source: string): { srcSet?: string; sizes?: string } {
+  const picture = RIDER_PORTRAIT_IMAGES[source.split("?")[0]];
+  if (!picture) return {};
+  return {
+    srcSet: picture.variants.map(({ path, width }) => `${path} ${width}w`).join(", "),
+    sizes: RIDER_PORTRAIT_SIZES,
+  };
+}
+
 // The character files' hero portraits (five managers, テラ and ルナ) loaded
 // their full delivery file at every size (up to 362 KB for a 517 px frame).
 // They gain a 720 px candidate (テラ and ルナ reuse the cast wall's 360 and

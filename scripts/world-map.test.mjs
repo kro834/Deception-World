@@ -91,6 +91,23 @@ test("search, kind filters and invalid shared URLs are deterministic", () => {
     "person:bell",
   );
 });
+test("Cipher's published civilian names find its existing dossier, not a second person", () => {
+  const library = load("src/lib/library-data.ts");
+  const cipher = graph.WORLD_MAP_NODES.find((node) => node.id === "dossier:cipher");
+  for (const query of [
+    "リュシアン",
+    ...library.CIPHER_CIVILIAN_ALIASES,
+    "LUCIEN VALE\u0300RE",
+    "サイファー",
+    "ｻｲﾌｧｰ",
+  ]) {
+    assert.deepEqual(graph.filterMapNodes(query, "person"), [cipher], query);
+  }
+  assert.ok(graph.filterMapNodes("リュシアン", "all").includes(cipher));
+  assert.equal(graph.worldMapHrefForDossier("/riders/cipher"), "/world-map?node=dossier%3Acipher");
+  assert.equal(cipher.title, "仮面ライダーサイファー");
+  assert.equal(cipher.href, "/riders/cipher");
+});
 test("a long shared query is cut without splitting a surrogate pair", () => {
   const cut = graph.validateMapSearch({ q: `${"a".repeat(119)}\u{1F600}b` }).q;
   assert.equal(cut, "a".repeat(119));

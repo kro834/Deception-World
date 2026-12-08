@@ -1,4 +1,5 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { defaultStringifySearch } from "@tanstack/react-router";
 import { withWordBreaks } from "@/lib/name-breaks";
 import { SideMenuLayer, SideMenuTrigger } from "@/components/world/world-chrome";
 import { GuardedLink } from "@/components/load-gate";
@@ -22,6 +23,11 @@ import {
 
 export type MapViewMode = "map" | "list" | "timeline";
 type State = { q: string; kind: MapKind | "all"; node: string };
+const DISPLAY_MODES = [
+  ["map", "関係図"],
+  ["list", "接続一覧"],
+  ["timeline", "正史時系列"],
+] as const;
 type LabelPlace = {
   x: number;
   y: number;
@@ -932,29 +938,41 @@ export function WorldMap({
               ),
             )}
           </div>
-          <div className="wm-display-mode" role="group" aria-label="表示形式">
-            <button
-              type="button"
-              aria-pressed={isMap}
-              onClick={() => onChange({ view: undefined })}
-            >
-              関係図
-            </button>
-            <button
-              type="button"
-              aria-pressed={isList}
-              onClick={() => onChange({ view: "list" })}
-            >
-              接続一覧
-            </button>
-            <button
-              type="button"
-              aria-pressed={isTimeline}
-              onClick={() => onChange({ view: "timeline" })}
-            >
-              正史時系列
-            </button>
-          </div>
+          {/* A visible control already works before React has attached. After
+              hydration, keep the existing in-page navigation and Back behavior. */}
+          <form
+            className="wm-display-mode"
+            role="group"
+            aria-label="表示形式"
+            action="/world-map"
+            method="get"
+          >
+            <input
+              type="hidden"
+              name="q"
+              value={new URLSearchParams(defaultStringifySearch({ q })).get("q") ?? ""}
+            />
+            <input type="hidden" name="kind" value={kind} />
+            <input type="hidden" name="node" value={node} />
+            {DISPLAY_MODES.map(([target, label]) => {
+              const view = target === "map" ? undefined : target;
+              return (
+                <button
+                  key={target}
+                  type={mode === target ? "button" : "submit"}
+                  name={view ? "view" : undefined}
+                  value={view}
+                  aria-pressed={mode === target}
+                  onClick={(event) => {
+                    event.preventDefault();
+                    onChange({ view });
+                  }}
+                >
+                  {label}
+                </button>
+              );
+            })}
+          </form>
           <nav className="wm-chrono-presets" aria-label="正史時代クイックバー">
             {WORLD_MAP_CHRONO_PRESETS.map((preset) => (
               <button

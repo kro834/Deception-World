@@ -10,6 +10,7 @@ export function readButtonStyle(): ButtonStyle;
 export function applyButtonStyle(style: ButtonStyle): void;
 export function setButtonStyle(style: ButtonStyle): void;
 export function getButtonStyleSnapshot(): ButtonStyle;
+export function getButtonStyleStatusSnapshot(): ButtonStyle | "pending" | "error";
 export function getButtonStyleServerSnapshot(): ButtonStyle;
 export function subscribeButtonStyle(notify: () => void): () => void;
 export type GlassVariant = "clear" | "tinted";

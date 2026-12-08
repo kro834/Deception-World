@@ -1,7 +1,15 @@
 import assert from "node:assert/strict";
 import { readFileSync, statSync } from "node:fs";
 import test from "node:test";
-import { dossierImageSources, dossierImage } from "../src/lib/dossier-images.ts";
+import sharp from "sharp";
+import {
+  dossierImageSources,
+  dossierImage,
+  RIDER_PORTRAIT_IMAGES,
+  RIDER_PORTRAIT_SIZES,
+  riderPortraitImage,
+} from "../src/lib/dossier-images.ts";
+import discussionAssets from "../src/lib/discussion/image-assets.generated.ts";
 
 test("dossier and episode delivery assets retain originals and reduce transfer size", () => {
   for (const source of dossierImageSources) {
@@ -63,4 +71,45 @@ test("the 六詠 riders' and Realm's Earth/Moon form pickups are delivered as We
     // q80 (scripts/build-dossier-images.mjs): about a third of the supplied JPEG.
     assert.ok(statSync(output).size < statSync(original).size * 0.45, source);
   }
+});
+
+test("small rider portraits retain full record art, crop aspect and artwork discussion IDs", async () => {
+  const publicFile = (path) => new URL(`../public${path}`, import.meta.url);
+  assert.equal(Object.keys(RIDER_PORTRAIT_IMAGES).length, 8);
+  assert.deepEqual(riderPortraitImage("/character-james-20260829.webp"), {});
+  for (const [source, { variants }] of Object.entries(RIDER_PORTRAIT_IMAGES)) {
+    const output = riderPortraitImage(`${source}?v=test`);
+    const full = variants.at(-1);
+    const original = await sharp(publicFile(source).pathname).metadata();
+    assert.equal(dossierImage(source).srcSet, full.path, "the full record remains unchanged");
+    assert.equal(output.sizes, RIDER_PORTRAIT_SIZES);
+    assert.equal(output.srcSet, variants.map(({ path, width }) => `${path} ${width}w`).join(", "));
+    assert.ok(discussionAssets[source]);
+    for (const rendition of variants) {
+      const { width, height, format } = await sharp(publicFile(rendition.path).pathname).metadata();
+      assert.equal(format, "webp", rendition.path);
+      assert.equal(width, rendition.width, rendition.path);
+      assert.ok(Math.abs(height - (original.height * width) / original.width) <= 1, rendition.path);
+      assert.equal(discussionAssets[rendition.path], discussionAssets[source], rendition.path);
+      if (rendition !== full) {
+        assert.ok(statSync(publicFile(rendition.path)).size < statSync(publicFile(full.path)).size);
+      }
+    }
+  }
+});
+
+test("the little hero and orbit share responsive warmups while the identity and records stay full", () => {
+  const hero = readFileSync(
+    new URL("../src/components/world/rider-page.tsx", import.meta.url),
+    "utf8",
+  );
+  const orbit = readFileSync(
+    new URL("../src/components/world/dossier-orbit.tsx", import.meta.url),
+    "utf8",
+  );
+  const loader = readFileSync(new URL("../src/lib/asset-loader.ts", import.meta.url), "utf8");
+  assert.equal(hero.match(/riderPortraitImage\(rider\.civilianImg\)/g).length, 1);
+  assert.match(hero, /id="identity-records"[\s\S]*?dossierImage\(rider\.civilianImg\)\.srcSet/);
+  assert.match(orbit, /\.\.\.riderPortraitImage\(src\)/);
+  assert.match(loader, /\.\.\.riderPortraitImage\(url\)/);
 });

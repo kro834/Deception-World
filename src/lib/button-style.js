@@ -1,19 +1,20 @@
 export const BUTTON_STYLE_STORAGE_KEY = "dw-button-style";
 export const BUTTON_STYLE_ATTRIBUTE = "data-button-style";
+const BUTTON_STYLE_LOAD_ATTRIBUTE = "data-button-style-load";
 
 export const GLASS_VARIANT_STORAGE_KEY = "dw-glass-variant";
 export const GLASS_VARIANT_ATTRIBUTE = "data-glass-variant";
 
 export const LIQUID_LENS_ATTRIBUTE = "data-liquid-lens";
 
-/** Applied while <head> is parsed (before first paint): only "liquid" sets the
-    style attribute, and only "tinted" the glass's variant (Clear, the
+/** Applied while <head> is parsed (before first paint): only "liquid" requests the
+    optional sheets, and only "tinted" the glass's variant (Clear, the
     default, sets nothing). With "liquid" it also decides the lens
     (html[data-liquid-lens]) with lensSupported()'s checks in
     src/lib/liquid-glass.ts (a Chromium that draws url() in backdrop-filter)
     and the defs' reduced-transparency check, so the material does not change
     once the page has hydrated. Economy is the sheet's own guard. */
-export const BUTTON_STYLE_SCRIPT = `(function(){try{var r=document.documentElement,s=window.localStorage;if(s.getItem(${JSON.stringify(BUTTON_STYLE_STORAGE_KEY)})==="liquid"){r.setAttribute(${JSON.stringify(BUTTON_STYLE_ATTRIBUTE)},"liquid");try{var n=navigator.userAgentData,w=window;if(n&&Array.isArray(n.brands)&&w.CSS&&CSS.supports&&CSS.supports("backdrop-filter","url(#a) blur(1px)")&&!(w.matchMedia&&w.matchMedia("(prefers-reduced-transparency: reduce)").matches))r.setAttribute(${JSON.stringify(LIQUID_LENS_ATTRIBUTE)},"");}catch(_){}}else r.removeAttribute(${JSON.stringify(BUTTON_STYLE_ATTRIBUTE)});if(s.getItem(${JSON.stringify(GLASS_VARIANT_STORAGE_KEY)})==="tinted")r.setAttribute(${JSON.stringify(GLASS_VARIANT_ATTRIBUTE)},"tinted");else r.removeAttribute(${JSON.stringify(GLASS_VARIANT_ATTRIBUTE)});}catch(_){}})();`;
+export const BUTTON_STYLE_SCRIPT = `(function(){try{var r=document.documentElement,s=window.localStorage;if(s.getItem(${JSON.stringify(BUTTON_STYLE_STORAGE_KEY)})==="liquid"){r.setAttribute(${JSON.stringify(BUTTON_STYLE_LOAD_ATTRIBUTE)},"pending");try{var n=navigator.userAgentData,w=window;if(n&&Array.isArray(n.brands)&&w.CSS&&CSS.supports&&CSS.supports("backdrop-filter","url(#a) blur(1px)")&&!(w.matchMedia&&w.matchMedia("(prefers-reduced-transparency: reduce)").matches))r.setAttribute(${JSON.stringify(LIQUID_LENS_ATTRIBUTE)},"");}catch(_){}}else r.removeAttribute(${JSON.stringify(BUTTON_STYLE_ATTRIBUTE)});if(s.getItem(${JSON.stringify(GLASS_VARIANT_STORAGE_KEY)})==="tinted")r.setAttribute(${JSON.stringify(GLASS_VARIANT_ATTRIBUTE)},"tinted");else r.removeAttribute(${JSON.stringify(GLASS_VARIANT_ATTRIBUTE)});}catch(_){}})();`;
 
 /** @param {string | null | undefined} value */
 export function normalizeButtonStyle(value) {
@@ -33,52 +34,88 @@ export function readButtonStyle() {
    in the cascade, only when the option is on. */
 export const LIQUID_GLASS_SHEETS_GLOBAL = "__dwLiquidGlassSheets";
 
-/** The head script that owns the glass's stylesheet links. It runs after
-    BUTTON_STYLE_SCRIPT, while <head> is parsed. With the option on it links
-    the sheets at once, before `before` (the sheet that follows the glass in
-    the cascade), marked render-blocking, so the first paint already has them.
-    It also leaves a loader on window for the side menu's switch: the loader
-    links the sheets once and calls back when all three have loaded. A sheet
-    that fails to load leaves, so the next call links it again in its place.
+/** Install the same loader for first paint and for the settings switch.
+    Saved preferences start immediately but optional CSS never blocks rendering.
+    Only all three load events may enable the material. Unfinished links are
+    removed on failure/cancel/timeout; successful siblings retain cascade order.
     @param {readonly string[]} sheets @param {string} before */
 export function liquidGlassSheetsScript(sheets, before) {
-  return `(function(u,b){try{var d=document,w=window,k=${JSON.stringify(LIQUID_GLASS_SHEETS_GLOBAL)},s=null,a=null,p,x=function(i,e){return function(){if(s[i]===e){s[i]=null;if(e.parentNode)e.parentNode.removeChild(e)}}};if(w[k])return;w[k]=function(done){try{var i,j,l,e,r;if(!s){s=[];l=d.querySelectorAll('link[rel="stylesheet"]');for(i=0;i<l.length;i++)if(l[i].getAttribute("href")===b){a=l[i];break}p=a?a.parentNode:d.head}for(i=0;i<u.length;i++)if(!s[i]){r=a;for(j=i+1;j<u.length;j++)if(s[j]){r=s[j];break}if(r&&r.parentNode!==p)r=null;e=d.createElement("link");e.rel="stylesheet";e.setAttribute("data-precedence","default");e.setAttribute("data-liquid-glass-sheet","");e.setAttribute("blocking","render");e.href=u[i];e.addEventListener("error",x(i,e));p.insertBefore(e,r);s[i]=e}if(!done)return;var n=0,c=false,f=function(){if(!c){c=true;done()}},g=function(){if(++n>=s.length)f()};for(i=0;i<s.length;i++){if(s[i].sheet)n++;else{s[i].addEventListener("load",g);s[i].addEventListener("error",g)}}if(n>=s.length)f();else w.setTimeout(f,4000)}catch(_){if(done)done()}};if(d.documentElement.getAttribute(${JSON.stringify(BUTTON_STYLE_ATTRIBUTE)})==="liquid")w[k]()}catch(_){}})(${JSON.stringify(sheets)},${JSON.stringify(before)});`;
+  return `(function(urls,before,key,style,status){
+    var w=window,d=document,root=d.documentElement,links=[],loaded=[],active=false,timer;
+    if(w[key])return;
+    function finish(state){
+      active=false;
+      w.clearTimeout(timer);
+      for(var i=0;i<links.length;i++){
+        var link=links[i];
+        if(link&&!loaded[i]){
+          links[i]=null;
+          if(link.parentNode)link.parentNode.removeChild(link);
+        }
+      }
+      if(state==="liquid")root.setAttribute(style,state);else root.removeAttribute(style);
+      if(state==="error")root.setAttribute(status,state);else root.removeAttribute(status);
+      w.dispatchEvent(new Event("dw-button-style-change"));
+    }
+    function ready(){
+      for(var i=0;i<urls.length;i++)if(!loaded[i])return;
+      finish("liquid");
+    }
+    function install(i,parent,next){
+      var link=d.createElement("link");
+      links[i]=link;
+      link.rel="stylesheet";
+      link.setAttribute("data-precedence","default");
+      link.setAttribute("data-liquid-glass-sheet","");
+      link.addEventListener("load",function(){
+        if(links[i]!==link||!active)return;
+        loaded[i]=true;
+        ready();
+      });
+      link.addEventListener("error",function(){
+        if(links[i]===link&&active)finish("error");
+      });
+      link.href=urls[i];
+      parent.insertBefore(link,next);
+    }
+    function request(on){
+      if(!on){finish("default");return;}
+      if(active||root.getAttribute(style)==="liquid")return;
+      active=true;
+      root.setAttribute(status,"pending");
+      try{
+        var all=d.querySelectorAll('link[rel="stylesheet"]'),anchor=null,i,j,next;
+        for(i=0;i<all.length;i++)if(all[i].getAttribute("href")===before){anchor=all[i];break;}
+        var parent=anchor?anchor.parentNode:d.head;
+        timer=w.setTimeout(function(){if(active)finish("error");},4000);
+        for(i=0;i<urls.length;i++){
+          if(links[i]&&links[i].parentNode===parent)continue;
+          loaded[i]=false;
+          next=anchor;
+          for(j=i+1;j<urls.length;j++)if(links[j]&&links[j].parentNode===parent){next=links[j];break;}
+          install(i,parent,next);
+        }
+        ready();
+      }catch(_){finish("error");}
+    }
+    w[key]=request;
+    if(root.getAttribute(status)==="pending")request(true);
+  })(${JSON.stringify(sheets)},${JSON.stringify(before)},${JSON.stringify(LIQUID_GLASS_SHEETS_GLOBAL)},${JSON.stringify(BUTTON_STYLE_ATTRIBUTE)},${JSON.stringify(BUTTON_STYLE_LOAD_ATTRIBUTE)});`;
 }
-
-/* The style the page should end on. A switch flipped back before the sheets
-   have arrived must not turn the glass on afterwards. */
-let wantedButtonStyle = "default";
 
 /** @param {"liquid" | "default"} style */
 export function applyButtonStyle(style) {
   if (typeof document === "undefined") return;
-  wantedButtonStyle = style === "liquid" ? "liquid" : "default";
-  if (style !== "liquid") {
-    delete document.documentElement.dataset.buttonStyle;
-    return;
+  const request = /** @type {any} */ (window)[LIQUID_GLASS_SHEETS_GLOBAL];
+  if (typeof request === "function") {
+    request(style === "liquid");
+  } else {
+    // Missing bootstrap is a load failure, never evidence of a usable material.
+    const root = document.documentElement;
+    root.removeAttribute(BUTTON_STYLE_ATTRIBUTE);
+    if (style === "liquid") root.setAttribute(BUTTON_STYLE_LOAD_ATTRIBUTE, "error");
+    else root.removeAttribute(BUTTON_STYLE_LOAD_ATTRIBUTE);
   }
-  if (document.documentElement.dataset.buttonStyle === "liquid") return;
-  const turnOn = () => {
-    if (wantedButtonStyle !== "liquid") return;
-    document.documentElement.dataset.buttonStyle = "liquid";
-  };
-  /** @type {unknown} */
-  const load = /** @type {any} */ (window)[LIQUID_GLASS_SHEETS_GLOBAL];
-  if (typeof load !== "function") {
-    turnOn();
-    return;
-  }
-  // The attribute waits for the sheets: other sheets and the lens read it,
-  // and the glass must not be half-dressed for a frame. Already loaded, the
-  // loader calls back at once, so the switch stays synchronous.
-  let waited = false;
-  let settled = false;
-  load(() => {
-    settled = true;
-    turnOn();
-    if (waited) window.dispatchEvent(new Event("dw-button-style-change"));
-  });
-  waited = !settled;
 }
 
 /** @param {"liquid" | "default"} style */
@@ -100,6 +137,13 @@ export function getButtonStyleSnapshot() {
   return document.documentElement.dataset.buttonStyle === "liquid" ? "liquid" : "default";
 }
 
+/** A requested style is not necessarily the applied style. */
+export function getButtonStyleStatusSnapshot() {
+  if (typeof document === "undefined") return "default";
+  const load = document.documentElement.getAttribute(BUTTON_STYLE_LOAD_ATTRIBUTE);
+  return load === "pending" || load === "error" ? load : getButtonStyleSnapshot();
+}
+
 export const getButtonStyleServerSnapshot = () => "default";
 
 /** Follows other tabs: a storage event re-applies the stored value. @param {() => void} notify */
@@ -111,8 +155,8 @@ export function subscribeButtonStyle(notify) {
       event.key !== GLASS_VARIANT_STORAGE_KEY
     )
       return;
-    applyButtonStyle(readButtonStyle());
-    applyGlassVariant(readGlassVariant());
+    if (event.key === null || event.key === BUTTON_STYLE_STORAGE_KEY) applyButtonStyle(readButtonStyle());
+    if (event.key === null || event.key === GLASS_VARIANT_STORAGE_KEY) applyGlassVariant(readGlassVariant());
     notify();
   };
   window.addEventListener("storage", onStorage);

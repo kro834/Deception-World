@@ -8,7 +8,7 @@ import {
   sideOpensForms,
 } from "@/lib/cast-side";
 import { sideArtFor } from "@/lib/cast-side-pairs";
-import { dossierImage, formPickupImage } from "@/lib/dossier-images";
+import { dossierImage, formPickupImage, riderPortraitImage } from "@/lib/dossier-images";
 
 /* The exploded-view dossier (分解図, owner 2026-11-23: 「m1 d1で。」).
    The file's parts (人物紹介, 関連記録, 人物資料, 変身記録) orbit the figure
@@ -141,6 +141,7 @@ export function DossierOrbit({
             src,
             srcSet: art?.getAttribute("srcset") ?? undefined,
             sizes: art?.getAttribute("sizes") ?? undefined,
+            ...riderPortraitImage(src),
           }
         : null,
     );

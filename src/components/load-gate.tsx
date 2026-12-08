@@ -36,6 +36,7 @@ type OpeningHandoffLayerComponent = ComponentType<{
 }>;
 
 import { preloadAssets, warmedSource } from "@/lib/asset-loader";
+import { dossierImage, riderPortraitImage } from "@/lib/dossier-images";
 import {
   failedChunkUrl,
   importWithRetry,
@@ -469,6 +470,7 @@ type CineScene = {
   artRect: CineRect | null;
   artPosition: string;
   file: string | null;
+  filePicture?: { src: string; srcSet: string; sizes?: string };
   cover: number;
   reveal: number;
 };
@@ -924,10 +926,22 @@ function composeScene({
     controlRect ??
     pressed?.rect ??
     centredRect(160, 120);
-  // The destination's picture as the warm-up fetched it (a rider's delivery
-  // WebP): a CSS background cannot follow the srcset, and naming the JPEG
-  // fetched the same picture a second time.
-  const file = DETAIL_ROUTE.test(to) && isImageAsset(assets[0]) ? warmedSource(assets[0]) : null;
+  // On a cold tap the responsive warm-up may not have picked anything yet.
+  // Give the held file the same browser candidates as the hero instead of
+  // guessing the original JPEG in a CSS background.
+  const fileSource =
+    frameKind !== "seal" && !art && DETAIL_ROUTE.test(to) && isImageAsset(assets[0])
+      ? assets[0]
+      : null;
+  const responsive = fileSource && riderPortraitImage(fileSource);
+  const filePicture =
+    fileSource && responsive && responsive.srcSet
+      ? {
+          src: dossierImage(fileSource).srcSet ?? fileSource,
+          srcSet: responsive.srcSet,
+          sizes: responsive.sizes,
+        }
+      : undefined;
   const frame =
     frameKind === "screen"
       ? screenFrame()
@@ -957,7 +971,8 @@ function composeScene({
     artPosition: art?.position ?? "center",
     // Without a picture to lift, the held frame shows the destination's
     // file; a cut-in keeps it under its stage for the reveal.
-    file: frameKind !== "seal" && !art ? file : null,
+    file: fileSource && !filePicture ? warmedSource(fileSource) : null,
+    filePicture,
     cover: timings.cover,
     reveal: timings.reveal,
   };
@@ -1059,7 +1074,7 @@ function sceneStyle(scene: CineScene | null | undefined): CSSProperties | undefi
 function dockGeometry(scene: CineScene) {
   const p = scene.plate;
   const f = scene.hold ?? scene.frame;
-  if (!p || !(scene.art || scene.file) || scene.tier !== "full") return null;
+  if (!p || !(scene.art || scene.file || scene.filePicture) || scene.tier !== "full") return null;
   const scale = Math.max(p.w / f.w, p.h / f.h);
   const tx = p.x + p.w / 2 - f.x - (f.w * scale) / 2;
   const ty = p.y + p.h / 2 - f.y - (f.h * scale) / 2;
@@ -1143,7 +1158,7 @@ function cineClass(scene: CineScene | null | undefined) {
   return ` has-cine is-cine-${scene.kind} is-cine-${scene.tier}${scene.art ? " has-carry-art" : ""}${
     scene.art && !scene.artRect ? " has-carry-far" : ""
   }${
-    scene.file ? " has-carry-file" : ""
+    scene.file || scene.filePicture ? " has-carry-file" : ""
   }${scene.landing ? " has-landing" : ""}${dockGeometry(scene) ? " has-dock" : ""}`;
 }
 
@@ -1157,10 +1172,16 @@ function CineLayers({ scene }: { scene: CineScene | null | undefined }) {
         <i className="is-top" />
         <i className="is-bottom" />
       </span>
-      {scene.art || scene.file ? (
+      {scene.art || scene.file || scene.filePicture ? (
         <span className="dwc-carry" aria-hidden="true">
           {scene.art ? <i className="is-art" /> : null}
-          {scene.file ? <i className="is-file" /> : null}
+          {scene.file || scene.filePicture ? (
+            <i className="is-file">
+              {scene.filePicture ? (
+                <img {...scene.filePicture} alt="" decoding="async" />
+              ) : null}
+            </i>
+          ) : null}
         </span>
       ) : null}
       <span className="dwc-lock" aria-hidden="true">

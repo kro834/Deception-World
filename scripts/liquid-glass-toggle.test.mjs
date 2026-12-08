@@ -6,6 +6,10 @@ import {
   BUTTON_STYLE_SCRIPT,
   BUTTON_STYLE_STORAGE_KEY,
   getButtonStyleServerSnapshot,
+  getButtonStyleSnapshot,
+  getButtonStyleStatusSnapshot,
+  readButtonStyle,
+  setButtonStyle,
   normalizeButtonStyle,
 } from "../src/lib/button-style.js";
 
@@ -52,7 +56,7 @@ test("the head script decides the lens before the first paint, with the defs' ch
   assert.equal(lens("liquid", { clearer: true }), false);
   // The option off: no lens, no style.
   assert.equal(lens(null), false);
-  assert.equal(runEarly("liquid", { env: engine() }).get("data-button-style"), "liquid");
+  assert.equal(runEarly("liquid", { env: engine() }).has("data-button-style"), false);
   // The economy guard stays the sheet's: every lens rule wants :not(economy).
   const defs = read("src/components/liquid-glass-defs.tsx");
   assert.match(defs, /if \(lensSupported\(window\) && !clearer\) root\.setAttribute\(LIQUID_LENS_ATTRIBUTE/);
@@ -68,8 +72,9 @@ test("the key and values are pinned", () => {
   assert.equal(getButtonStyleServerSnapshot(), "default");
 });
 
-test("the early head script sets data-button-style only for liquid, and never throws", () => {
-  assert.equal(runEarly("liquid").get("data-button-style"), "liquid");
+test("the early head script requests but never applies unverified glass", () => {
+  assert.equal(runEarly("liquid").get("data-button-style-load"), "pending");
+  assert.equal(runEarly("liquid").has("data-button-style"), false);
   assert.equal(runEarly("default").has("data-button-style"), false);
   assert.equal(runEarly(null).has("data-button-style"), false);
   assert.equal(runEarly("liquid", { denied: true }).has("data-button-style"), false);
@@ -82,8 +87,7 @@ test("the root route runs the script in the head scripts", () => {
 
 test("storage access is guarded and tabs sync through the storage event", () => {
   const src = read("src/lib/button-style.js");
-  assert.match(src, /dataset\.buttonStyle = "liquid"/);
-  assert.match(src, /delete document\.documentElement\.dataset\.buttonStyle/);
+  assert.match(src, /if\(state==="liquid"\)root\.setAttribute\(style,state\);else root\.removeAttribute\(style\);/);
   assert.match(src, /addEventListener\("storage"/);
   const accesses = src.match(/localStorage\.(get|set|remove)Item/g).length;
   const tries = src.match(/\btry\s*\{/g).length;
@@ -108,5 +112,42 @@ test("the switch reuses the Zeus toggle styling for its checked state", () => {
       read(file),
       /side-panel-zeus-toggle:is\(\[aria-pressed="true"\], \[aria-checked="true"\]\)/,
     );
+  }
+});
+
+
+// No bootstrap (e.g. blocked inline script): saving intent must not masquerade
+// as an applied material, nor prevent reverting to a normal saved preference.
+test("desired, pending/error and applied style snapshots are independent", () => {
+  const attrs = new Map();
+  const storage = new Map();
+  const saved = [globalThis.window, globalThis.document];
+  try {
+    globalThis.window = Object.assign(new EventTarget(), {
+      localStorage: {
+        getItem: (key) => storage.get(key) ?? null,
+        setItem: (key, value) => storage.set(key, value),
+        removeItem: (key) => storage.delete(key),
+      },
+    });
+    globalThis.document = { documentElement: {
+      dataset: {},
+      setAttribute: (key, value) => attrs.set(key,value),
+      removeAttribute: (key) => attrs.delete(key),
+      getAttribute: (key) => attrs.get(key) ?? null,
+    } };
+    setButtonStyle("liquid");
+    assert.equal(readButtonStyle(), "liquid");
+    assert.equal(getButtonStyleSnapshot(), "default");
+    assert.equal(getButtonStyleStatusSnapshot(), "error");
+    attrs.set("data-button-style-load", "pending");
+    assert.equal(getButtonStyleStatusSnapshot(), "pending");
+    assert.equal(getButtonStyleSnapshot(), "default");
+    setButtonStyle("default");
+    assert.equal(readButtonStyle(), "default");
+    assert.equal(getButtonStyleStatusSnapshot(), "default");
+  } finally {
+    if (saved[0] === undefined) delete globalThis.window; else globalThis.window = saved[0];
+    if (saved[1] === undefined) delete globalThis.document; else globalThis.document = saved[1];
   }
 });

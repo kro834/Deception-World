@@ -11,7 +11,7 @@ const ILLUSIONCULUM_RX_UNDERSUIT = "/illusionculum-suit-20261023/undersuit-cosmi
 const META_UNITAS_RX_UNDERSUIT = "/meta-unitas-rx-suit-20261023/undersuit-cosmic-20261205.webp";
 const TELOBOROS_RX_UNDERSUIT = "/teloboros-rx-suit-20261203/undersuit-cosmic-20261205.webp";
 const META_UNITAS_RX_DRIVER_STANDIN = "/meta-unitas-rx-suit-20261023/driver-standin.webp";
-import { dossierImage } from "./dossier-images.ts";
+import { dossierImage, riderPortraitImage } from "./dossier-images.ts";
 import { DREAM_COVER_IMAGE, DREAM_COVER_LOGO, posterImage } from "./thumbnail-images.ts";
 
 const KNOWN_BYTES: Record<string, number> = {
@@ -120,7 +120,7 @@ function responsiveImage(url: string) {
   if (url === META_UNITAS_KEY_VISUAL.src) return metaUnitasImage("middle");
   if (url === TELOBOROS_FORMS.max.portrait)
     return { srcSet: TELOBOROS_FORMS.max.srcSet, sizes: TELOBOROS_PORTRAIT_SIZES };
-  return { ...dossierImage(url), ...rexonanceImage(url) };
+  return { ...dossierImage(url), ...riderPortraitImage(url), ...rexonanceImage(url) };
 }
 
 const warmed = new Set<string>();

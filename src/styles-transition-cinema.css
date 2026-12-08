@@ -235,6 +235,14 @@ html body .load-gate.has-cine > .dwc-carry > i.is-file {
   background: var(--file) var(--plate-position, 50% 18%) / cover no-repeat;
 }
 
+html body .load-gate.has-cine > .dwc-carry > i.is-file > img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: var(--plate-position, 50% 18%);
+}
+
 /* The carried image remains the original artwork. Its temporary optical
    plate adds a bevel and off-axis reflection, not a filter on the image.
    The reflection is bounded by the existing file box, and leaves before

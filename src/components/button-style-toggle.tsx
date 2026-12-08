@@ -1,7 +1,7 @@
 import { useSyncExternalStore } from "react";
 import {
   getButtonStyleServerSnapshot,
-  getButtonStyleSnapshot,
+  getButtonStyleStatusSnapshot,
   getGlassVariantServerSnapshot,
   getGlassVariantSnapshot,
   setButtonStyle,
@@ -25,7 +25,7 @@ const VARIANTS = [
 export function ButtonStyleToggle() {
   const style = useSyncExternalStore(
     subscribeButtonStyle,
-    getButtonStyleSnapshot,
+    getButtonStyleStatusSnapshot,
     getButtonStyleServerSnapshot,
   );
   const variant = useSyncExternalStore(
@@ -41,17 +41,25 @@ export function ButtonStyleToggle() {
         role="switch"
         aria-checked={on}
         className="side-panel-zeus-toggle side-panel-glass-toggle"
-        onClick={() => setButtonStyle(on ? "default" : "liquid")}
+        onClick={() => setButtonStyle(on || style === "pending" ? "default" : "liquid")}
       >
         <span>
           <b>ボタン：リキッドグラス</b>
-          <small>ガラス風の質感</small>
+          <small aria-live="polite">
+            {style === "pending" ? "読み込み中 · タップで取消" :
+              style === "error" ? "読み込めませんでした · タップで再試行" : "ガラス風の質感"}
+          </small>
         </span>
         <i aria-hidden="true">
           <em>{on ? "ON" : "OFF"}</em>
           <u />
         </i>
       </button>
+      {style === "error" && (
+        <button type="button" onClick={() => setButtonStyle("default")}>
+          通常表示のままにする
+        </button>
+      )}
       {on && (
         <fieldset aria-label="ガラスの見え方" className="side-panel-glass-variant">
           <legend>ガラスの見え方</legend>

@@ -237,12 +237,23 @@ function runGlassScript(children, hrefs, { liquid }) {
     },
   };
   for (const link of links) link.parentNode = head;
-  const window = { setTimeout: () => 0 };
+  const attrs = new Map(liquid ? [["data-button-style-load", "pending"]] : []);
+  const timers = new Map();
+  let nextTimer = 0;
+  const window = {
+    setTimeout(fn) { timers.set(++nextTimer, fn); return nextTimer; },
+    clearTimeout(id) { timers.delete(id); },
+    dispatchEvent() {},
+  };
   runInNewContext(children, {
-    window,
+    window, Event,
     document: {
       head,
-      documentElement: { getAttribute: () => (liquid ? "liquid" : null) },
+      documentElement: {
+        getAttribute: (key) => attrs.get(key) ?? null,
+        setAttribute: (key, value) => attrs.set(key, value),
+        removeAttribute: (key) => attrs.delete(key),
+      },
       querySelectorAll: () => links.filter((link) => !made.includes(link)),
       createElement: () => {
         const attributes = {};
@@ -269,7 +280,8 @@ function runGlassScript(children, hrefs, { liquid }) {
       },
     },
   });
-  return { links, made, load: window[buttonStyle.LIQUID_GLASS_SHEETS_GLOBAL] };
+  return { links, made, attrs, load: window[buttonStyle.LIQUID_GLASS_SHEETS_GLOBAL],
+    expire: () => { for (const callback of [...timers.values()]) callback(); } };
 }
 
 test("no page links the liquid glass sheets until the option is on", () => {
@@ -296,7 +308,7 @@ test("with the option on the glass sheets take their old place in the cascade, i
     assert.deepEqual(on.made.map((link) => link.href), GLASS_SHEETS);
     for (const link of on.made) {
       assert.equal(link.rel, "stylesheet");
-      assert.equal(link.attributes.blocking, "render", "the first paint waits for the glass");
+      assert.equal(link.attributes.blocking, undefined, "optional sheets must not block first paint");
     }
     const order = on.links.map((link) => link.href);
     const first = order.indexOf(GLASS_SHEETS[0]);
@@ -318,22 +330,21 @@ test("with the option on the glass sheets take their old place in the cascade, i
 test("the switch links the sheets once and turns the glass on only when all three have loaded", () => {
   const [children] = glassScript("/world");
   const page = runGlassScript(children, styles("/world"), { liquid: false });
-  let done = 0;
-  page.load(() => (done += 1));
+  page.load(true);
   assert.equal(page.made.length, 3);
-  assert.equal(done, 0);
+  assert.equal(page.attrs.get("data-button-style-load"), "pending");
   page.made[0].load();
   page.made[1].load();
-  assert.equal(done, 0);
+  assert.equal(page.attrs.has("data-button-style"), false);
   page.made[2].load();
-  assert.equal(done, 1);
-  // A second switch reuses the loaded sheets and answers at once.
-  page.load(() => (done += 1));
+  assert.equal(page.attrs.get("data-button-style"), "liquid");
+  assert.equal(page.attrs.has("data-button-style-load"), false);
+  // After switching off, healthy cached links can answer the next request at once.
+  page.load(false);
+  assert.equal(page.attrs.has("data-button-style"), false);
+  page.load(true);
   assert.equal(page.made.length, 3);
-  assert.equal(done, 2);
-  const source = read("src/lib/button-style.js");
-  assert.match(source, /load\(\(\) => \{\s*settled = true;\s*turnOn\(\);/);
-  assert.match(source, /if \(wantedButtonStyle !== "liquid"\) return;/);
+  assert.equal(page.attrs.get("data-button-style"), "liquid");
 });
 
 test("a glass sheet that failed to load is linked again, in its place, by the next switch", () => {
@@ -344,14 +355,52 @@ test("a glass sheet that failed to load is linked again, in its place, by the ne
   page.made[2].load();
   page.made[1].fail();
   assert.ok(!page.links.includes(page.made[1]), "the failed link leaves");
-  let done = 0;
-  page.load(() => (done += 1));
+  assert.equal(page.attrs.get("data-button-style-load"), "error");
+  assert.equal(page.attrs.has("data-button-style"), false);
+  page.load(true);
   assert.equal(page.made.length, 4);
   assert.equal(page.made[3].href, GLASS_SHEETS[1]);
   const order = page.links.map((link) => link.href);
   const first = order.indexOf(GLASS_SHEETS[0]);
   assert.deepEqual(order.slice(first, first + 3), GLASS_SHEETS);
-  assert.equal(done, 0);
+  assert.equal(page.attrs.has("data-button-style"), false);
   page.made[3].load();
-  assert.equal(done, 1);
+  assert.equal(page.attrs.get("data-button-style"), "liquid");
+});
+
+test("a timeout cannot apply partial glass; stale events cannot settle a retry", () => {
+  const [children] = glassScript("/world");
+  for (const liquid of [false, true]) {
+    const p = runGlassScript(children, styles("/world"), { liquid });
+    if (!liquid) p.load(true);
+    const [a,b,c] = p.made;
+    a.load(); b.load(); p.expire();
+    assert.equal(p.attrs.get("data-button-style-load"), "error");
+    assert.equal(p.attrs.has("data-button-style"), false);
+    p.load(true);
+    c.load(); c.fail();
+    assert.equal(p.attrs.get("data-button-style-load"), "pending");
+    assert.equal(p.attrs.has("data-button-style"), false);
+    p.made[3].load();
+    assert.equal(p.attrs.get("data-button-style"), "liquid");
+    p.expire();
+    assert.equal(p.attrs.get("data-button-style"), "liquid");
+  }
+});
+
+test("cancel removes unfinished sheets and ignores late load/error/timeouts", () => {
+  const [children] = glassScript("/world");
+  const p = runGlassScript(children, styles("/world"), { liquid: false });
+  p.load(true);
+  const stale = [...p.made];
+  p.load(false);
+  assert.equal(p.attrs.size, 0);
+  assert.ok(stale.every((link) => !p.links.includes(link)));
+  p.expire();
+  for (const l of stale) { l.load(); l.fail(); }
+  assert.equal(p.attrs.size, 0);
+  p.load(true);
+  assert.equal(p.made.length, 6);
+  for (const l of p.made.slice(3)) l.load();
+  assert.equal(p.attrs.get("data-button-style"), "liquid");
 });

@@ -6,7 +6,7 @@ import {
 } from "../components/world/world-annex-data.ts";
 import { FORM_ARCHIVE_FORMS } from "../components/search/form-archive-index.ts";
 
-import { LIBRARY_ENTRIES } from "./library-data.ts";
+import { CIPHER_CIVILIAN_ALIASES, LIBRARY_ENTRIES } from "./library-data.ts";
 import { DREAM_CHAPTERS } from "./dream-chapter-index.ts";
 import { EPISODE_ROUTE_META, isEpisodePageNo } from "./episode-route-meta.ts";
 import { clipMapQuery } from "./world-map-search.ts";
@@ -341,7 +341,10 @@ export function filterMapNodes(query: string, kind: string) {
   return WORLD_MAP_NODES.filter((node) => {
     if (kind !== "all" && node.kind !== kind) return false;
     if (terms.length === 0) return true;
-    const record = `${node.title} ${node.subtitle} ${node.excerpt ?? ""} ${node.dossierTitle ?? ""}`
+    // Search-only: these public names belong to the existing Cipher dossier.
+    // Do not create another person or infer appearances from an alias.
+    const names = node.id === "dossier:cipher" ? CIPHER_CIVILIAN_ALIASES.join(" ") : "";
+    const record = `${node.title} ${node.subtitle} ${node.excerpt ?? ""} ${node.dossierTitle ?? ""} ${names}`
       .normalize("NFKC")
       .toLocaleLowerCase("ja");
     return terms.every((term) => record.includes(term));

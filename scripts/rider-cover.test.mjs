@@ -1,15 +1,16 @@
 // Covered entries into a character file fetch each picture once
-// (2026-09-30). The route cover paints the destination as a CSS background
-// (load-gate composeScene, --file), which cannot follow a srcset: it asks the
-// asset loader for the file the warm-up picked, so the cover, the warm-up and
-// the hero share one request. The World's RELATED cards warm only what the
+// (2026-09-30). A single-file cover uses the same delivery background as
+// the hero. A responsive cover uses a real image with the exact same set
+// and sizes as the hero and warm-up, even on a first tap before any decode. The World's RELATED cards warm only what the
 // file shows on arrival (its hero), not a form pickup that loads lazily.
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
+import { stripTypeScriptTypes } from "node:module";
+import { runInNewContext } from "node:vm";
 import test from "node:test";
 
 import { preloadAssets, warmedSource } from "../src/lib/asset-loader.ts";
-import { dossierImage } from "../src/lib/dossier-images.ts";
+import { dossierImage, riderPortraitImage } from "../src/lib/dossier-images.ts";
 
 const read = (path) => readFileSync(new URL(`../${path}`, import.meta.url), "utf8");
 const loadGate = read("src/components/load-gate.tsx");
@@ -29,10 +30,8 @@ const navEntries = (list) => {
 };
 
 test("the cover paints the file the warm-up fetched", () => {
-  assert.match(
-    loadGate,
-    /const file =\s*DETAIL_ROUTE\.test\(to\) && isImageAsset\(assets\[0\]\) \? warmedSource\(assets\[0\]\) : null;/,
-  );
+  assert.match(loadGate, /file: fileSource && !filePicture \? warmedSource\(fileSource\) : null/);
+  assert.match(loadGate, /<img \{\.\.\.scene\.filePicture\} alt="" decoding="async" \/>/);
   assert.match(loadGate, /import \{ preloadAssets, warmedSource \} from "@\/lib\/asset-loader";/);
   // The cover still carries it as its --file background, at the same place.
   assert.match(
@@ -41,21 +40,94 @@ test("the cover paints the file the warm-up fetched", () => {
   );
 });
 
-test("every rider's cover file is the delivery file its hero shows", () => {
+test("every rider's cover and warm-up use only the files its hero can show", async (t) => {
+  const originalImage = globalThis.Image;
+  t.after(() => {
+    if (originalImage) globalThis.Image = originalImage;
+    else delete globalThis.Image;
+  });
+  const sceneCode = loadGate.slice(
+    loadGate.indexOf("function composeScene("),
+    loadGate.indexOf("// Zeus's seal:"),
+  );
+  const compose = (to, first, warm, frameKind = "file") => {
+    const frame = { x: 0, y: 0, w: 120, h: 240 };
+    const context = {
+      window: { innerWidth: 390 },
+      takePress: () => null,
+      visibleRect: () => null,
+      centredRect: () => frame,
+      screenFrame: () => frame,
+      restingPortrait: () => frame,
+      identityFrame: () => frame,
+      sealSize: () => [120, 120],
+      isImageAsset: () => true,
+      DETAIL_ROUTE: /^\/riders\//,
+      dossierImage,
+      riderPortraitImage,
+      warmedSource: warm,
+    };
+    runInNewContext(stripTypeScriptTypes(sceneCode), context);
+    return context.composeScene({
+      tier: "full",
+      kind: "flip",
+      frameKind,
+      timings: { cover: 800, reveal: 800 },
+      assets: [first],
+      to,
+    });
+  };
+  assert.match(riderPage, /\.\.\.riderPortraitImage\(rider\.civilianImg\)/);
   const riders = navEntries("RIDER_NAV");
   assert.equal(riders.length, 8);
   for (const { href, first } of riders) {
     const id = href.split("/").pop();
     const block = riderPage.slice(riderPage.indexOf(`id: "${id}",`));
     const civilian = block.match(/civilianImg: "([^"]+)"/)[1];
-    // The hero's one candidate (rider-page.tsx): the delivery WebP, or
-    // James's own WebP on the over-zeztz file.
-    const hero =
+    const full =
       id === "over-zeztz" ? "/character-james-20260829.webp" : dossierImage(civilian).srcSet;
-    assert.ok(hero && /\.webp$/.test(hero), `${id}: hero ${hero}`);
-    assert.equal(warmedSource(first), hero, `${id}: the cover asks for ${hero}`);
-    const warm = dossierImage(first).srcSet ?? first;
-    assert.equal(warm, hero, `${id}: the warm-up asks for ${hero}`);
+    const hero = riderPortraitImage(civilian);
+    assert.ok(full && /\.webp$/.test(full), `${id}: hero ${full}`);
+    if (!hero.srcSet) {
+      assert.equal(warmedSource(first), full, `${id}: cover and hero use the same file`);
+      assert.equal(dossierImage(first).srcSet ?? first, full, `${id}: warm-up also uses that file`);
+      assert.equal(compose(href, first, warmedSource).file, full);
+      continue;
+    }
+    const cold = compose(href, first, () => assert.fail(`${id}: guessed a cold source`));
+    assert.equal(cold.file, null);
+    assert.equal(cold.filePicture.src, full);
+    assert.equal(cold.filePicture.srcSet, hero.srcSet);
+    assert.equal(cold.filePicture.sizes, hero.sizes);
+    const seal = compose(
+      href,
+      first,
+      () => assert.fail(`${id}: cover used a seal's unused source`),
+      "seal",
+    );
+    assert.equal(seal.file, null);
+    assert.equal(seal.filePicture, undefined);
+    for (const [i, rendition] of hero.srcSet.split(", ").entries()) {
+      const [candidate, width] = rendition.split(" ");
+      const target = `${first}?riderCoverCandidate=${i}`;
+      globalThis.Image = class {
+        naturalWidth = 0;
+        srcset = "";
+        sizes = "";
+        src = "";
+        get currentSrc() {
+          return this.srcset ? `http://x.test${candidate}` : this.src;
+        }
+        async decode() {
+          assert.equal(this.src, target);
+          assert.equal(this.srcset, hero.srcSet, `${id}: warm-up candidate set`);
+          assert.equal(this.sizes, hero.sizes, `${id}: warm-up layout hint`);
+          this.naturalWidth = parseInt(width, 10);
+        }
+      };
+      await preloadAssets([target], () => undefined);
+      assert.equal(warmedSource(target), `http://x.test${candidate}`);
+    }
   }
 });
 

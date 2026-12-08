@@ -17,6 +17,8 @@ export const LIBRARY_KINDS = {
   person: "人物資料",
   chapter: "夢の章",
 } as const;
+export const CIPHER_CIVILIAN_ALIASES = ["リュシアン・ヴァレール", "Lucien Valère"] as const;
+
 const person = (id: string, title: string, path: string, aliases: string[] = []): LibraryEntry => ({
   id,
   title,
@@ -94,7 +96,7 @@ export const LIBRARY_ENTRIES: readonly LibraryEntry[] = [
     "James Smith",
   ]),
   person("cipher", "仮面ライダーサイファー", "/riders/cipher", [
-    "cipher", "サイファー", "リュシアン・ヴァレール", "Lucien Valère",
+    "cipher", "サイファー", ...CIPHER_CIVILIAN_ALIASES,
   ]),
   person("zeus", "ゼウス", "/managers/zeus", ["zeus", "六詠"]),
   person("rex-loi", "レックス・ロワ", "/managers/rex-loi", ["rex loi", "レックスロワ", "六詠"]),

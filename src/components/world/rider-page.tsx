@@ -2,7 +2,7 @@
 import { useEffect, useRef, type CSSProperties } from "react";
 import { GuardedLink } from "@/components/load-gate";
 import { FINAL_STAGE_ENTER_ASSETS, TELOBOROS_SAGA_ENTER_ASSETS } from "@/lib/asset-loader";
-import { dossierImage } from "@/lib/dossier-images";
+import { dossierImage, riderPortraitImage } from "@/lib/dossier-images";
 import { useImageRecovery } from "@/lib/image-recovery";
 import { REXONANCE_CALLS } from "@/lib/rexonance-calls";
 import {
@@ -1710,12 +1710,9 @@ export function RiderPage({ id }: { id: string }) {
           <div className="manager-portrait-frame">
             <img
               src={rider.civilianImg}
-              srcSet={
-                rider.id === "over-zeztz"
-                  ? "/character-james-20260829.webp"
-                  : dossierImage(rider.civilianImg).srcSet
-              }
-              sizes="(max-width: 760px) 92vw, (max-width: 1120px) 46vw, 520px"
+              {...(rider.id === "over-zeztz"
+                ? { srcSet: "/character-james-20260829.webp" }
+                : { ...dossierImage(rider.civilianImg), ...riderPortraitImage(rider.civilianImg) })}
               alt={`${rider.civilian.name}の変身前ビジュアル`}
               style={{
                 objectPosition: `var(--dossier-portrait-position, ${rider.civilianPos ?? "center"})`,

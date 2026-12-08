@@ -49,7 +49,8 @@
   outline-offset: 3px;
 }
 
-.theme-video iframe {
+.theme-video iframe,
+.theme-video-placeholder {
   display: block;
   box-sizing: content-box;
   width: 100%;

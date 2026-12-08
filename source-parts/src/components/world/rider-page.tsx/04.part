@@ -1,3 +1,5 @@
+          },
+          {
             name: "ゼッツエグゾスキム",
             body: "仮面ライダーオーバーゼッツの強化被膜。全身を包み込むことで変身者の内なる力を具現化し、精神と肉体の脆弱性を補完する。",
           },
@@ -372,12 +374,9 @@ export function RiderPage({ id }: { id: string }) {
           <div className="manager-portrait-frame">
             <img
               src={rider.civilianImg}
-              srcSet={
-                rider.id === "over-zeztz"
-                  ? "/character-james-20260829.webp"
-                  : dossierImage(rider.civilianImg).srcSet
-              }
-              sizes="(max-width: 760px) 92vw, (max-width: 1120px) 46vw, 520px"
+              {...(rider.id === "over-zeztz"
+                ? { srcSet: "/character-james-20260829.webp" }
+                : { ...dossierImage(rider.civilianImg), ...riderPortraitImage(rider.civilianImg) })}
               alt={`${rider.civilian.name}の変身前ビジュアル`}
               style={{
                 objectPosition: `var(--dossier-portrait-position, ${rider.civilianPos ?? "center"})`,
