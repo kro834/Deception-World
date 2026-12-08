@@ -138,8 +138,7 @@ const IN = "data-ring-in";
 const ENTER = ".ring-enter";
 const SCROLL_ATTR = "data-ring-scroll";
 const SCROLL = `[${SCROLL_ATTR}]`;
-const BOUNCE = "ring-bounce";
-const BOUNCE_SELECTOR = `.${BOUNCE}`;
+const BOUNCE_SELECTOR = ".ring-bounce";
 const SAFETY_MS = 2500;
 const GLASS = ".ring-glass";
 const WATCHED = `${ENTER}, ${GLASS}, ${BOUNCE_SELECTOR}`;
@@ -338,12 +337,18 @@ export function watchRingMotion(doc = document) {
         if (!el.hasAttribute("data-ring-seen")) glassNear.observe(el);
         glassLive.observe(el);
       }
-      if (el.matches(BOUNCE_SELECTOR)) bounceIO.observe(el);
+      if (el instanceof view.HTMLElement && el.matches(BOUNCE_SELECTOR)) {
+        bounceTargets.add(el);
+        bounceIO.observe(el);
+      }
     }
   };
 
-  const onVisibility = () =>
-    root.toggleAttribute("data-ring-hidden", doc.visibilityState === "hidden");
+  const onVisibility = () => {
+    const hidden = doc.visibilityState === "hidden";
+    root.toggleAttribute("data-ring-hidden", hidden);
+    if (hidden) resetKick();
+  };
 
   // The opening uses its own dive artwork. Warm the shared route cover when
   // the reader enters the site, or after idle for a direct visit to a page.
@@ -369,78 +374,92 @@ export function watchRingMotion(doc = document) {
         : view.setTimeout(fetchCover, 1800);
   };
 
-  // Live collections: a ring a later commit adds is fed on the next frame.
-  const bounceElements = doc.getElementsByClassName(BOUNCE);
+  /** @type {Set<HTMLElement>} */
+  const bounceTargets = new Set();
+  // Every tracked ornament remembers its last painted value. Leaving the
+  // observer window releases it immediately, including during a fast flick.
+  /** @type {Map<HTMLElement, string | null>} */
+  const bounceNear = new Map();
   const kick = { x: 0, v: 0 };
   let frame = 0;
-  let lastTop = root.scrollTop;
+  let lastTop = Math.max(0, root.scrollTop);
   let lastScrollAt = 0;
   let lastFrameAt = 0;
   let pull = 0;
-  let wroteKick = false;
 
-  // The scroll rings, queried once and again only after the DOM changed
-  // around them: a scroll frame must not search the document.
+  // A scroll frame must not query the document for the progress rings.
   /** @type {Element[] | null} */
   let rings = null;
-  const writeProgress = () => {
+  const writeProgress = (top = root.scrollTop) => {
     rings ??= Array.from(doc.querySelectorAll(SCROLL));
-    if (!rings.length) return;
-    const max = root.scrollHeight - root.clientHeight;
-    const value = (max > 0 ? Math.min(1, Math.max(0, root.scrollTop / max)) : 0).toFixed(4);
+    if (!rings.length) return undefined;
+    const max = Math.max(0, root.scrollHeight - root.clientHeight);
+    const value = (max > 0 ? Math.min(1, Math.max(0, top / max)) : 0).toFixed(4);
     for (const ring of rings) {
       const style = /** @type {HTMLElement} */ (ring).style;
       if (style.getPropertyValue("--ring-p") !== value) style.setProperty("--ring-p", value);
     }
+    return max;
   };
 
-  // A write restyles, repaints and commits the page, so the kick is written
-  // only to the bouncing elements within half a screen of the viewport (2026-11-29:
-  // one off-screen halo cost a third of the main thread while a long page
-  // scrolled). One that comes near is fed on the next step; when the spring
-  // rests every element is cleared.
-  /** @type {Set<Element>} */
-  const bounceNear = new Set();
+  /** @param {HTMLElement} el */
+  const releaseBounce = (el) => {
+    if (bounceNear.get(el)) el.style.removeProperty("--ring-kick");
+    bounceNear.delete(el);
+  };
+
   const bounceIO = new view.IntersectionObserver(
     (entries) => {
       for (const entry of entries) {
-        if (entry.isIntersecting) bounceNear.add(entry.target);
-        else bounceNear.delete(entry.target);
+        if (!(entry.target instanceof view.HTMLElement)) continue;
+        const el = entry.target;
+        if (entry.isIntersecting && bounceTargets.has(el) && el.isConnected) {
+          if (!bounceNear.has(el)) bounceNear.set(el, null);
+        } else releaseBounce(el);
       }
+      if (bounceNear.size === 0) resetKick();
     },
     { rootMargin: "50% 0px", threshold: 0 },
   );
 
   /** @param {string | null} value */
   const writeKick = (value) => {
-    if (value === null) {
-      for (let i = 0; i < bounceElements.length; i += 1)
-        /** @type {HTMLElement} */ (bounceElements[i]).style.removeProperty("--ring-kick");
-    } else
-      for (const el of bounceNear)
-        /** @type {HTMLElement} */ (el).style.setProperty("--ring-kick", value);
-    wroteKick = value !== null;
+    for (const [el, painted] of bounceNear) {
+      if (painted === value) continue;
+      if (value === null) el.style.removeProperty("--ring-kick");
+      else el.style.setProperty("--ring-kick", value);
+      bounceNear.set(el, value);
+    }
   };
+
+  const resetKick = () => {
+    kick.x = 0;
+    kick.v = 0;
+    pull = 0;
+    lastScrollAt = 0;
+    lastFrameAt = 0;
+    writeKick(null);
+  };
+
+  const canKick = () =>
+    bounceNear.size > 0 && doc.visibilityState !== "hidden" && bounces();
 
   /** @param {number} now */
   const tick = (now) => {
     frame = 0;
     // Scroll writes the progress itself; this is for a ring the page added.
     if (rings === null) writeProgress();
-    if (!bounceElements.length || !bounces()) {
-      if (wroteKick) writeKick(null);
+    if (!canKick()) {
+      resetKick();
       return;
     }
     const dt = lastFrameAt ? (now - lastFrameAt) / 1000 : 1 / 60;
     lastFrameAt = now;
-    // The pull decays once the scroll stops, so the spring is released to rest.
+    // Once scrolling stops, the spring settles in place.
     if (now - lastScrollAt > 48) pull = 0;
     ringSpringStep(kick, pull, RING_SPRINGS.bounce, dt);
     if (pull === 0 && Math.abs(kick.x) < KICK_REST && Math.abs(kick.v) < KICK_REST * 20) {
-      kick.x = 0;
-      kick.v = 0;
-      lastFrameAt = 0;
-      writeKick(null);
+      resetKick();
       return;
     }
     writeKick(`${kick.x.toFixed(2)}px`);
@@ -448,23 +467,24 @@ export function watchRingMotion(doc = document) {
   };
 
   const onScroll = () => {
+    const top = Math.max(0, root.scrollTop);
+    // Share the scroll sample with the progress ring. Write in the event, so
+    // the page's frame callbacks can flush it with their own work.
+    const max = writeProgress(top);
+    const position = max === undefined ? top : Math.min(top, max);
+    const distance = position - lastTop;
+    lastTop = position;
+    if (!canKick()) {
+      lastScrollAt = 0;
+      return;
+    }
+    if (!distance) return;
     const now = view.performance.now();
-    const top = root.scrollTop;
-    const elapsed = Math.max(8, now - (lastScrollAt || now - 16));
-    const speed = (top - lastTop) / elapsed;
-    lastTop = top;
+    const elapsed = lastScrollAt ? Math.max(8, now - lastScrollAt) : 16;
     lastScrollAt = now;
-    // Content lags behind the direction of travel: scrolling down pulls it down.
-    pull = Math.max(-KICK_MAX, Math.min(KICK_MAX, speed * KICK_GAIN));
-    // The scroll events of a frame run before its animation callbacks, so the
-    // ring's progress is written first and the page's own readers flush it
-    // with their own work. Written in a frame callback of its own, after
-    // those readers, it cost a second style, paint and commit pass in every
-    // scrolled frame (2026-11-29). A frame is asked for only when a bouncing
-    // element has a spring to step (the page's later frames settle it).
-    writeProgress();
-    if (frame) return;
-    if (bounceElements.length || wroteKick) frame = view.requestAnimationFrame(tick);
+    // Clamp native overscroll at the document edge before applying the spring.
+    pull = Math.max(-KICK_MAX, Math.min(KICK_MAX, (distance / elapsed) * KICK_GAIN));
+    if (!frame) frame = view.requestAnimationFrame(tick);
   };
 
   // ---- Linked sections: the pulley-and-thread chain -----------------------
@@ -1309,6 +1329,7 @@ export function watchRingMotion(doc = document) {
 
   const mo = new view.MutationObserver((records) => {
     let ring = false;
+    let removed = false;
     for (const record of records) {
       if (record.type === "attributes") {
         // A late-hydrating menu registers progress after its button commits.
@@ -1331,12 +1352,24 @@ export function watchRingMotion(doc = document) {
         if (!rec || rec.near) queueLinkScan();
         if (!ring && (el.matches(SCROLL) || el.querySelector(SCROLL))) ring = true;
       }
-      if (record.removedNodes.length) queueLinkScan();
+      if (record.removedNodes.length) {
+        removed = true;
+        queueLinkScan();
+      }
       for (const node of record.removedNodes) {
         if (ring || node.nodeType !== 1) continue;
         const el = /** @type {Element} */ (node);
         if (el.matches(SCROLL) || el.querySelector(SCROLL)) ring = true;
       }
+    }
+    if (removed) {
+      for (const el of bounceTargets) {
+        if (el.isConnected) continue;
+        bounceTargets.delete(el);
+        bounceIO.unobserve(el);
+        releaseBounce(el);
+      }
+      if (bounceNear.size === 0) resetKick();
     }
     if (!ring) return;
     rings = null;
@@ -1429,7 +1462,9 @@ export function watchRingMotion(doc = document) {
     view.removeEventListener("scroll", onScroll);
     view.removeEventListener("resize", onScroll);
     if (frame) view.cancelAnimationFrame(frame);
-    if (wroteKick) writeKick(null);
+    resetKick();
+    bounceNear.clear();
+    bounceTargets.clear();
     for (const ring of doc.querySelectorAll(SCROLL))
       /** @type {HTMLElement} */ (ring).style.removeProperty("--ring-p");
     rings = null;

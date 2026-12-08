@@ -9,6 +9,7 @@ import {
 } from "@/lib/discussion/registry";
 import { DiscussionDialog, PageDiscussion } from "./discussion";
 import discussionStyles from "@/styles-discussion.css?url";
+import { mountDiscussionMarks } from "./discussion-marks";
 
 const IMAGE_ANCHOR = "discussion-picture-";
 const NO_MARK = [
@@ -24,7 +25,6 @@ const NO_MARK = [
   "[role='tab']",
   "dialog",
 ].join(", ");
-const TOUCH_SIZE = 44;
 const POSTER_DOCK_READY = "data-poster-discussion-ready";
 
 interface Picture {
@@ -160,86 +160,7 @@ function PictureMarks({
   useEffect(() => {
     const host = layer.current;
     if (!host || !floating.length) return;
-    const buttons = Array.from(host.querySelectorAll<HTMLButtonElement>("button"));
-    const nearby = new Set<Element>();
-    let frame = 0;
-
-    const update = () => {
-      frame = 0;
-      const blocked = document.documentElement.matches(
-        "[data-loading], [data-side-menu-open], [data-dialog-open]",
-      );
-      // Read geometry for the visible images before writing any styles.
-      const positions = floating.map(({ image }) => {
-        if (blocked || !nearby.has(image) || image.closest(NO_MARK)) return null;
-        const box = image.getBoundingClientRect();
-        if (box.width < 108 || box.height < 72) return null;
-        const x = Math.floor(box.right - TOUCH_SIZE - 4);
-        const y = Math.floor(box.bottom - TOUCH_SIZE - 4);
-        if (
-          x < 0 ||
-          y < 0 ||
-          x + TOUCH_SIZE > window.innerWidth ||
-          y + TOUCH_SIZE > window.innerHeight
-        )
-          return null;
-        // The cast turn's edge (data-turn-edge) is the picture's own rim, not
-        // a cover over it: its strip reaches the mark's centre on a wider
-        // picture (レジャス at 1440), and the mark above it still takes the tap.
-        const top = document
-          .elementsFromPoint(x + TOUCH_SIZE / 2, y + TOUCH_SIZE / 2)
-          .find((candidate) => !host.contains(candidate) && !candidate.matches("[data-turn-edge]"));
-        if (!top || (top !== image && !top.contains(image))) return null;
-        const style = window.getComputedStyle(image);
-        if (style.visibility !== "visible" || Number(style.opacity) < 0.6) return null;
-        // A layout keeps a group of pictures unmarked where they sit at the
-        // size marks begin at, so that not just some of them carry one
-        // (--discussion-mark: none; the 六詠 ring on a phone).
-        if (style.getPropertyValue("--discussion-mark").trim() === "none") return null;
-        return { x, y };
-      });
-      buttons.forEach((button, index) => {
-        const position = positions[index];
-        if (button.hidden === Boolean(position)) button.hidden = !position;
-        if (!position) return;
-        const transform = `translate(${position.x}px, ${position.y}px)`;
-        if (button.style.transform !== transform) button.style.transform = transform;
-      });
-    };
-    const schedule = () => {
-      if (!frame) frame = window.requestAnimationFrame(update);
-    };
-    const intersection =
-      typeof IntersectionObserver === "undefined"
-        ? null
-        : new IntersectionObserver((entries) => {
-            for (const entry of entries) {
-              if (entry.isIntersecting) nearby.add(entry.target);
-              else nearby.delete(entry.target);
-            }
-            schedule();
-          });
-    floating.forEach(({ image }) => {
-      if (intersection) intersection.observe(image);
-      else nearby.add(image);
-    });
-    const chrome = new MutationObserver(schedule);
-    chrome.observe(document.documentElement, {
-      attributes: true,
-      // data-side: a finished cast turn swaps which faces are shown
-      // (html[data-side], the cast turn), with no scroll to re-measure on.
-      attributeFilter: ["data-loading", "data-side-menu-open", "data-dialog-open", "data-side"],
-    });
-    const events = ["scroll", "resize", "load", "transitionend"] as const;
-    for (const event of events)
-      window.addEventListener(event, schedule, { capture: true, passive: true });
-    schedule();
-    return () => {
-      window.cancelAnimationFrame(frame);
-      intersection?.disconnect();
-      chrome.disconnect();
-      for (const event of events) window.removeEventListener(event, schedule, true);
-    };
+    return mountDiscussionMarks(host, floating.map(({ image }) => image), NO_MARK);
   }, [floating]);
 
   function mark(picture: Picture) {
@@ -266,7 +187,11 @@ function PictureMarks({
 
   return (
     <>
-      <div className="discussion-mark-layer" ref={layer}>{floating.map(mark)}</div>
+      {floating.length > 0 &&
+        createPortal(
+          <div className="discussion-mark-layer" ref={layer}>{floating.map(mark)}</div>,
+          document.body,
+        )}
       {pictures.map((picture) =>
         picture.dock?.hasAttribute(POSTER_DOCK_READY)
           ? createPortal(mark(picture), picture.dock, picture.anchor)

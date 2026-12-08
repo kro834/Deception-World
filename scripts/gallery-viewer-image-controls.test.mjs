@@ -30,6 +30,21 @@ test("zoom observes the canvas and waits for extent changes before remembering p
   assert.match(source, /previous\.scrollHeight !== next\.scrollHeight/);
 });
 
+test("panning records position without rerendering a regular image or the same tile crop", () => {
+  const source = readFileSync(
+    new URL("../src/components/gallery/gallery-viewer-image.tsx", import.meta.url),
+    "utf8",
+  );
+  const scroll = source.slice(source.indexOf("onScroll={(event)"), source.indexOf("onKeyDown={(event)"));
+  assert.match(scroll, /viewingPositionRef\.current = next/);
+  assert.match(
+    scroll,
+    /if \(tiled && \(previous\?\.left !== next\.left \|\| previous\?\.top !== next\.top\)\)\s+setDetailViewport\(next\)/,
+  );
+  assert.equal([...scroll.matchAll(/setDetailViewport\(/g)].length, 1);
+  assert.doesNotMatch(source, /setDetailViewport\(readViewport/);
+});
+
 test("enlargement centres measured scrollable artwork even when extents are not exactly double", () => {
   assert.deepEqual(galleryImageResizePosition(null, viewport), { left: 150, top: 250 });
   assert.deepEqual(

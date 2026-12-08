@@ -1,50 +1,221 @@
-// The ring helper's scroll path (2026-11-29, im-perf). Every write to the
-// document in a scrolled frame restyles, repaints and commits the page, so the
-// helper keeps its writes to the least that is visible: the progress ring is
-// written in the scroll event (before the page's frame callbacks flush
-// anything), and the scroll bounce reaches only the elements near the screen.
 import assert from "node:assert/strict";
-import { readFileSync } from "node:fs";
 import test from "node:test";
+import { watchRingMotion } from "../src/lib/ring-motion.js";
 
-const helper = readFileSync(new URL("../src/lib/ring-motion.js", import.meta.url), "utf8");
-const code = helper.replace(/^\s*\/\/.*$/gm, "");
+class Events {
+  listeners = new Map();
 
-const bodyOf = (name) => {
-  const start = code.indexOf(`const ${name} = `);
-  assert.ok(start >= 0, `${name} exists`);
-  const open = code.indexOf("{", code.indexOf("=>", start));
-  let depth = 0;
-  for (let i = open; i < code.length; i += 1) {
-    if (code[i] === "{") depth += 1;
-    else if (code[i] === "}" && --depth === 0) return code.slice(open, i + 1);
+  addEventListener(type, handler) {
+    const handlers = this.listeners.get(type) ?? new Set();
+    handlers.add(handler);
+    this.listeners.set(type, handlers);
   }
-  throw new Error(`${name} is not closed`);
-};
 
-test("the scroll event writes the progress ring itself, and asks for a frame only to settle a spring", () => {
-  const onScroll = bodyOf("onScroll");
-  assert.match(onScroll, /writeProgress\(\)/);
-  // No frame callback is asked for on a page with no bouncing element to step.
-  assert.match(onScroll, /if \(bounceElements\.length \|\| wroteKick\) frame = view\.requestAnimationFrame\(tick\)/);
-  assert.doesNotMatch(onScroll, /rings\.length/);
-  // The frame callback no longer rewrites the progress each frame: only a ring the page added.
-  const tick = bodyOf("tick");
-  assert.match(tick, /if \(rings === null\) writeProgress\(\)/);
+  removeEventListener(type, handler) {
+    this.listeners.get(type)?.delete(handler);
+  }
+
+  emit(type) {
+    for (const handler of this.listeners.get(type) ?? []) handler();
+  }
+}
+
+class Element {
+  isConnected = true;
+  attributes = new Map();
+  values = new Map();
+  writes = [];
+  style = {
+    setProperty: (key, value) => {
+      this.values.set(key, value);
+      this.writes.push([key, value]);
+    },
+    removeProperty: (key) => {
+      this.values.delete(key);
+      this.writes.push([key, null]);
+    },
+    getPropertyValue: (key) => this.values.get(key) ?? "",
+  };
+
+  constructor(selectors = [], children = []) {
+    this.selectors = selectors;
+    this.children = children;
+  }
+
+  matches(query) {
+    return query.split(", ").some((selector) => this.selectors.includes(selector));
+  }
+
+  querySelectorAll(query) {
+    return this.children.filter((child) => child.isConnected && child.matches(query));
+  }
+
+  querySelector(query) {
+    return this.querySelectorAll(query)[0] ?? null;
+  }
+
+  setAttribute(name, value) { this.attributes.set(name, value); }
+  getAttribute(name) { return this.attributes.get(name) ?? null; }
+  removeAttribute(name) { this.attributes.delete(name); }
+  hasAttribute(name) { return this.attributes.has(name); }
+  toggleAttribute(name, enabled) {
+    if (enabled) this.setAttribute(name, "");
+    else this.removeAttribute(name);
+  }
+}
+
+function setup() {
+  const near = new Element([".ring-bounce"]);
+  const far = new Element([".ring-bounce"]);
+  const progress = new Element(["[data-ring-scroll]"]);
+  const root = new Element();
+  const body = new Element([], [near, far, progress]);
+  let clock = 100;
+  let scrollTop = 0;
+  let scrollReads = 0;
+  let handle = 0;
+  let mutate;
+  const observers = [];
+  const frames = new Map();
+  const preference = Object.assign(new Events(), { matches: false });
+  Object.defineProperties(root, {
+    scrollTop: { get() { scrollReads += 1; return scrollTop; } },
+    scrollHeight: { value: 1800 },
+    clientHeight: { value: 800 },
+  });
+  const view = Object.assign(new Events(), {
+    Element,
+    HTMLElement: Element,
+    IntersectionObserver: class {
+      observed = new Set();
+      constructor(callback, options) {
+        this.callback = callback;
+        this.options = options;
+        observers.push(this);
+      }
+      observe(element) { this.observed.add(element); }
+      unobserve(element) { this.observed.delete(element); }
+      disconnect() { this.observed.clear(); }
+    },
+    MutationObserver: class {
+      constructor(callback) { mutate = callback; }
+      observe() {}
+      disconnect() {}
+    },
+    performance: { now: () => clock },
+    requestAnimationFrame(callback) {
+      frames.set(++handle, callback);
+      return handle;
+    },
+    cancelAnimationFrame(id) { frames.delete(id); },
+    setTimeout() { return ++handle; },
+    clearTimeout() {},
+    matchMedia: () => preference,
+  });
+  const doc = Object.assign(new Events(), {
+    defaultView: view,
+    documentElement: root,
+    body,
+    readyState: "loading",
+    visibilityState: "visible",
+    querySelectorAll: (query) => body.querySelectorAll(query),
+  });
+  const dispose = watchRingMotion(doc);
+  const bounceObserver = observers.find(({ options }) => options.rootMargin === "50% 0px");
+  assert.deepEqual([...bounceObserver.observed], [near, far]);
+
+  return {
+    near,
+    far,
+    progress,
+    root,
+    preference,
+    frames,
+    doc,
+    dispose,
+    scrollReads: () => scrollReads,
+    intersect(element, isIntersecting) {
+      bounceObserver.callback([{ target: element, isIntersecting }]);
+    },
+    scroll(next) {
+      scrollTop = next;
+      clock += 16;
+      view.emit("scroll");
+    },
+    step() {
+      clock += 16;
+      const scheduled = [...frames.values()];
+      frames.clear();
+      for (const callback of scheduled) callback(clock);
+    },
+    remove(element) {
+      element.isConnected = false;
+      mutate([{ type: "childList", target: body, addedNodes: [], removedNodes: [element] }]);
+      assert.ok(!bounceObserver.observed.has(element));
+    },
+  };
+}
+
+test("a scroll reads one offset, writes progress immediately, and leaves offscreen ornaments idle", () => {
+  const rings = setup();
+  const before = rings.scrollReads();
+  rings.scroll(120);
+  assert.equal(rings.scrollReads() - before, 1);
+  assert.equal(rings.progress.values.get("--ring-p"), "0.1200");
+  assert.equal(rings.frames.size, 0);
+  assert.deepEqual(rings.near.writes, []);
+  assert.deepEqual(rings.far.writes, []);
+  rings.dispose();
 });
 
-test("the scroll bounce is written only to the bouncing elements near the screen", () => {
-  const writeKick = bodyOf("writeKick");
-  assert.match(writeKick, /for \(const el of bounceNear\)/);
-  assert.doesNotMatch(writeKick.replace(/removeProperty[^;]*;/, ""), /bounceElements\[i\]\)\.style\.setProperty/);
-  // Near means half a screen around the viewport, by an observer of its own.
-  assert.match(code, /bounceIO = new view\.IntersectionObserver/);
-  assert.match(code, /rootMargin: "50% 0px"/);
-  // Every element the spring wrote is cleared when it rests.
-  assert.match(writeKick, /value === null/);
-  assert.match(writeKick, /bounceElements\[i\]\)\.style\.removeProperty\("--ring-kick"\)/);
-  // New ring-bounce elements join the observer through the same single query as the enters and glass rings.
-  assert.match(code, /const found =/);
-  assert.match(code, /if \(el\.matches\(BOUNCE_SELECTOR\)\) bounceIO\.observe\(el\)/);
-  assert.match(code, /bounceIO\.disconnect\(\)/);
+test("a moving ring clears its offset on exit; a re-entering ring starts at rest", () => {
+  const rings = setup();
+  rings.intersect(rings.near, true);
+  rings.scroll(300);
+  assert.equal(rings.frames.size, 1);
+  rings.step();
+  assert.ok(parseFloat(rings.near.values.get("--ring-kick")) > 0);
+  assert.deepEqual(rings.far.writes, []);
+  rings.intersect(rings.near, false);
+  assert.equal(rings.near.values.has("--ring-kick"), false);
+  rings.step();
+  assert.equal(rings.frames.size, 0);
+  rings.intersect(rings.near, true);
+  rings.scroll(300);
+  assert.equal(rings.frames.size, 0);
+  rings.scroll(340);
+  rings.step();
+  rings.remove(rings.near);
+  assert.equal(rings.near.values.has("--ring-kick"), false);
+  rings.dispose();
+});
+
+test("rubber-band overscroll and suppressed motion do not start an ornament spring", () => {
+  const rings = setup();
+  rings.intersect(rings.near, true);
+  rings.scroll(-30);
+  assert.equal(rings.frames.size, 0);
+  rings.preference.matches = true;
+  rings.scroll(120);
+  assert.equal(rings.progress.values.get("--ring-p"), "0.1200");
+  assert.equal(rings.frames.size, 0);
+  rings.preference.matches = false;
+  rings.root.setAttribute("data-world-effects", "economy");
+  rings.scroll(1000);
+  assert.equal(rings.frames.size, 0);
+  rings.root.removeAttribute("data-world-effects");
+  rings.scroll(1040);
+  assert.equal(rings.frames.size, 0);
+  assert.equal(rings.progress.values.get("--ring-p"), "1.0000");
+  rings.scroll(900);
+  rings.step();
+  assert.ok(parseFloat(rings.near.values.get("--ring-kick")) < 0);
+  rings.doc.visibilityState = "hidden";
+  rings.doc.emit("visibilitychange");
+  assert.equal(rings.root.hasAttribute("data-ring-hidden"), true);
+  assert.equal(rings.near.values.has("--ring-kick"), false);
+  rings.step();
+  assert.equal(rings.frames.size, 0);
+  assert.deepEqual(rings.far.writes, []);
+  rings.dispose();
 });

@@ -195,15 +195,17 @@ export function GalleryViewerImage({
       wasZoomedRef.current = false;
       return;
     }
-    wasZoomedRef.current = true;
     const artwork = { width: work.width, height: work.height };
-    viewport.scrollTo({
-      ...galleryImageResizePosition(null, readViewport(viewport), artwork),
-      behavior: "instant",
-    });
-    viewingPositionRef.current = readViewport(viewport);
-    setDetailViewport(readViewport(viewport));
-    viewport.focus({ preventScroll: true });
+    if (!wasZoomedRef.current) {
+      viewport.scrollTo({
+        ...galleryImageResizePosition(null, readViewport(viewport), artwork),
+        behavior: "instant",
+      });
+      viewingPositionRef.current = readViewport(viewport);
+      viewport.focus({ preventScroll: true });
+      wasZoomedRef.current = true;
+    }
+    if (tiled) setDetailViewport(viewingPositionRef.current);
     if (typeof ResizeObserver === "undefined") return;
     const observer = new ResizeObserver(() => {
       const next = readViewport(viewport);
@@ -221,7 +223,7 @@ export function GalleryViewerImage({
         behavior: "instant",
       });
       viewingPositionRef.current = readViewport(viewport);
-      setDetailViewport(readViewport(viewport));
+      if (tiled) setDetailViewport(viewingPositionRef.current);
     });
     observer.observe(viewport);
     // WebKit can expose the enlarged canvas one layout after the viewport.
@@ -229,7 +231,7 @@ export function GalleryViewerImage({
     const canvas = viewport.querySelector(".gallery-image-canvas");
     if (canvas) observer.observe(canvas);
     return () => observer.disconnect();
-  }, [zoomed, work.width, work.height]);
+  }, [zoomed, tiled, work.width, work.height]);
 
   return (
     <div
@@ -281,8 +283,11 @@ export function GalleryViewerImage({
               previous.scrollHeight !== next.scrollHeight)
           )
             return;
+          // The regular image is panned by the browser. Only the tile
+          // renderer needs React state when the visible crop moves.
           viewingPositionRef.current = next;
-          setDetailViewport(next);
+          if (tiled && (previous?.left !== next.left || previous?.top !== next.top))
+            setDetailViewport(next);
         }}
         onKeyDown={(event) => {
           if (!zoomed || event.target !== event.currentTarget) return;
@@ -293,7 +298,7 @@ export function GalleryViewerImage({
           event.preventDefault();
           event.currentTarget.scrollTo({ ...position, behavior: "instant" });
           viewingPositionRef.current = readViewport(event.currentTarget);
-          setDetailViewport(readViewport(event.currentTarget));
+          if (tiled) setDetailViewport(viewingPositionRef.current);
         }}
         onTouchStart={(event) => {
           const touch = event.touches[0];

@@ -1,5 +1,5 @@
 import { Heart, MessageCircle } from "lucide-react";
-import { useEffect, useId, useRef, useState, type FormEvent, type KeyboardEvent } from "react";
+import { useEffect, useId, useLayoutEffect, useRef, useState, type FormEvent, type KeyboardEvent } from "react";
 import { createPortal } from "react-dom";
 import { useRouter } from "@tanstack/react-router";
 import { accountReturnLocation } from "@/lib/auth/account-return";
@@ -18,6 +18,7 @@ import {
 } from "@/lib/discussion/contract";
 
 import { discussionAnchor } from "./discussion-anchor";
+import { watchDiscussionViewport } from "./discussion-viewport";
 
 type TargetChange<T> = T extends unknown ? Omit<T, "target"> : never;
 type Change = TargetChange<DiscussionMutation>;
@@ -802,15 +803,24 @@ export function DiscussionDialog({
   const router = useRouter();
   const dialogRef = useRef<HTMLDialogElement>(null);
   const closeRef = useRef<HTMLButtonElement>(null);
+  const releaseViewportRef = useRef<(() => void) | null>(null);
   const onCloseRef = useRef(onClose);
   onCloseRef.current = onClose;
   const titleId = useId();
 
-  useEffect(() => {
+  useLayoutEffect(() => {
     const dialog = dialogRef.current;
     if (!dialog) return;
     const release = acquireViewportScrollLock({ freezeBody: true });
-    dialog.showModal();
+    try {
+      dialog.showModal();
+    } catch {
+      release();
+      onCloseRef.current();
+      return;
+    }
+    const stopFollowingViewport = watchDiscussionViewport(dialog);
+    releaseViewportRef.current = release;
     closeRef.current?.focus({ preventScroll: true });
     // The root and an episode page stay mounted across Back/Forward, which
     // would leave this dialog (and its frozen page offset) over the restored
@@ -828,13 +838,17 @@ export function DiscussionDialog({
     });
     return () => {
       stopHistory();
+      stopFollowingViewport();
       if (dialog.open) dialog.close();
+      releaseViewportRef.current = null;
       release();
     };
   }, [router]);
 
   const close = () => {
     dialogRef.current?.close();
+    // The opener can take focus during onClose. Restore the page first.
+    releaseViewportRef.current?.();
     clearDiscussionHash(anchor);
     onClose();
   };
@@ -850,7 +864,7 @@ export function DiscussionDialog({
       event.currentTarget.querySelectorAll<HTMLElement>(
         "a[href], button:not(:disabled), textarea:not(:disabled), summary",
       ),
-    );
+    ).filter((control) => control.getClientRects().length > 0 && !control.closest("[inert]"));
     if (!controls.length) return;
     const focused = document.activeElement;
     const active = controls.indexOf(focused as HTMLElement);
@@ -919,6 +933,7 @@ export function ImageDiscussion({
 }) {
   const triggerRef = useRef<HTMLButtonElement>(null);
   const [open, setOpen] = useState(false);
+  const showLabel = placement === "cover" || placement === "viewer";
 
   useEffect(() => {
     if (!returnTarget && !resume) return;
@@ -954,12 +969,14 @@ export function ImageDiscussion({
         ref={triggerRef}
         className={`discussion-trigger discussion-trigger--${placement}`}
         aria-haspopup="dialog"
+        data-discussion-labeled={showLabel ? "" : undefined}
         aria-label={`${title}のコメントを開く`}
         title={`${title}のコメントを開く`}
         onClick={() => setOpen(true)}
       >
         <span>
           <MessageCircle size={18} aria-hidden="true" />
+          {showLabel && <strong className="discussion-trigger-label" aria-hidden="true">コメント</strong>}
         </span>
       </button>
       {open && (

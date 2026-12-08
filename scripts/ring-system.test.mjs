@@ -155,7 +155,7 @@ test("the glass rings turn only on screen in a visible tab, all four layers on e
   // The helper marks seen/live, flags a hidden tab and fetches the cover on idle.
   assert.match(helper, /setAttribute\("data-ring-seen", ""\)/);
   assert.match(helper, /toggleAttribute\("data-ring-live", entry\.isIntersecting\)/);
-  assert.match(helper, /toggleAttribute\("data-ring-hidden", doc\.visibilityState === "hidden"\)/);
+  assert.match(helper, /const hidden = doc\.visibilityState === "hidden";\s*root\.toggleAttribute\("data-ring-hidden", hidden\)/);
   assert.match(helper, /requestIdleCallback\(fetchCover/);
   assert.match(helper, /if \(!bounces\(\) \|\| saver\?\.saveData\) return;/);
   // Every picture the sheets name exists, and the generator is kept beside them.

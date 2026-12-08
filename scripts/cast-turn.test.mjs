@@ -309,10 +309,10 @@ test("the turn's stylesheet: no 3D context, no filter animation, no red; reduced
 });
 
 test("the site's picture marks: a turn edge is the picture's rim, and the phone ring carries none", () => {
-  const marks = read("src/components/discussion/site-discussion.tsx");
+  const marks = read("src/components/discussion/discussion-marks.ts");
   // The edge's strip reaches a mark's centre on a wider picture (レジャス at
   // 1440): the mark's own cover test passes over it.
-  assert.match(marks, /!candidate\.matches\("\[data-turn-edge\]"\)/);
+  assert.match(marks, /!node\.matches\("\[data-turn-edge\]"\)/);
   assert.match(read("src/components/turn-card/turn-edges.tsx"), /data-turn-edge=""/);
   // The phone ring's pictures sit at the size marks begin at; the sheet
   // keeps all of them unmarked through the property the marks read.
