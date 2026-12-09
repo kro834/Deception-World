@@ -5,6 +5,13 @@ export function loadDirectFormSheets<T>(
   picture: (url: string, priority: "high") => Promise<T>,
 ): Promise<Record<string, T>>;
 type Form = "max" | "ultra" | "excelsior";
+export const ULTRA_ENTRY: {
+  readonly build: readonly [number, number];
+  readonly surge: readonly [number, number];
+  readonly burn: readonly [number, number];
+};
+export const ULTRA_ENTRY_MORE: { readonly fine: number; readonly coarse: number };
+export const ULTRA_ENTRY_INRUSH: { readonly fine: number; readonly coarse: number };
 export function rexonanceLanding(
   form: Form,
   x: number,
@@ -26,6 +33,8 @@ export function createRexonanceDirectAssembly(
     under: CanvasImageSource,
     driver: CanvasImageSource | null,
     target: CanvasImageSource | null,
+    /** ULTRA only: the standard suit's art (its suit-up, then the burn). */
+    standard?: CanvasImageSource | null,
   ): void;
   dispose(): void;
 };

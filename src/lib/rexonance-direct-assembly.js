@@ -1,7 +1,9 @@
 // All coordinates are in the original suit painting. Excelsior's ribbons
 // extend beyond that frame, on a sheet with a margin at either side.
-// ULTRA has its own choreography (rexonance-ultra-assembly.js) on this grid.
-import { createUltraAssembly } from "./rexonance-ultra-assembly.js";
+// ULTRA (owner, 2026-12-09) is the standard suit-up with more nanites from
+// partway, completed by a burn into ULTRA (rexonance-ultra-burn.js).
+import { createRexonanceUltraBurn } from "./rexonance-ultra-burn.js";
+import { ULTRA_INRUSH, createRexonanceUltraInrush, ultraInrushGain } from "./rexonance-ultra-inrush.js";
 
 const smooth = (t) => {
   const u = Math.min(1, Math.max(0, t));
@@ -19,6 +21,25 @@ export async function loadDirectFormSheets(sources, key, intermediate, picture) 
   return Object.fromEntries(entries);
 }
 
+/** ULTRA's selected entry on its progress (the art-exact frame from .86):
+ * the standard suit forms from the reactor over `build` (the scroll's own
+ * landing, compressed); from partway the nanites grow in number (`surge`:
+ * the extra flights land over it, so they first show about .23 earlier, and
+ * the inrush swarm, ULTRA_INRUSH.entry, pours in round them); then the
+ * finished standard suit burns into ULTRA over `burn`. */
+export const ULTRA_ENTRY = Object.freeze({
+  build: Object.freeze([0.05, 0.42]),
+  surge: Object.freeze([0.28, 0.5]),
+  burn: Object.freeze([0.46, 0.845]),
+});
+/** The entry's inrush: points in the air at full gain (fine, coarse). */
+export const ULTRA_ENTRY_INRUSH = Object.freeze({ fine: 700, coarse: 320 });
+/** The extra nanites' share of the standard flights (fine, coarse pointer). */
+export const ULTRA_ENTRY_MORE = Object.freeze({ fine: 0.95, coarse: 0.75 });
+const ultraBuild = (beat) =>
+  ULTRA_ENTRY.build[0] +
+  (ULTRA_ENTRY.build[1] - ULTRA_ENTRY.build[0]) * Math.min(1, Math.max(0, (beat - 0.1) / 0.675));
+
 export function rexonanceLanding(form, x, y, coreX, coreY) {
   const r = Math.hypot((x - coreX) * 0.74, y - coreY);
   if (form === "excelsior") return 0.11 + 0.65 * y + 0.035 * Math.sin(x * 21 + y * 13);
@@ -29,6 +50,8 @@ export function rexonanceLanding(form, x, y, coreX, coreY) {
 export function createRexonanceDirectAssembly(doc, size, core, pad, coarse) {
   const { width: w, height: h } = size;
   const wide = w + pad * 2;
+  // The entry canvas's reach about the figure (figure px): whence the inrush.
+  const INRUSH_BOUNDS = new Float32Array([-pad, -h * 0.05, w + pad, h * 1.02]);
   const cols = coarse ? 72 : 108,
     rows = Math.ceil((cols * h) / wide);
   const make = (width, height) => Object.assign(doc.createElement("canvas"), { width, height });
@@ -51,16 +74,16 @@ export function createRexonanceDirectAssembly(doc, size, core, pad, coarse) {
     heat.fillRect(0, 0, 48, 48);
   }
   const pixels = brush?.createImageData(cols, rows);
-  // The shared layers ULTRA draws through (one object, made once).
-  const layers = { mask, brush, pixels, wearer, coating, body, plateCanvas: plate };
   const beats = new Float32Array(cols * rows);
   let source,
     key,
     particles = [],
-    ultra = null;
-  function register(form, target) {
+    burn = null,
+    inrush = null;
+  // `staged`: ULTRA built as the standard suit (target is the standard's art).
+  function register(form, target, staged = false) {
     source = target;
-    key = form;
+    key = staged ? "ultra-standard" : form;
     particles = [];
     const x0 = form === "excelsior" ? 0 : pad;
     brush.clearRect(0, 0, cols, rows);
@@ -76,26 +99,56 @@ export function createRexonanceDirectAssembly(doc, size, core, pad, coarse) {
       const x = (((i % cols) + 0.5) * wide) / cols - pad;
       const y = ((Math.floor(i / cols) + 0.5) * h) / rows;
       beats[i] = Math.min(0.775, rexonanceLanding(form, x / w, y / h, core[0] / w, core[1] / h));
+      if (staged) beats[i] = ultraBuild(beats[i]);
       if (alpha && alpha[i * 4 + 3] > 160) sites.push(i);
     }
-    if (form === "ultra") {
-      ultra ??= createUltraAssembly(doc, { cols, rows, wide, pad, w, h, core });
-      ultra.register(alpha, beats);
-      return;
-    }
-    for (let j = 0; sites.length && j < (coarse ? 84 : 164); j++) {
+    const base = coarse ? 84 : 164;
+    for (let j = 0; sites.length && j < base; j++) {
       const i = sites[Math.floor(rand(j) * sites.length)];
       particles.push({
         x: (((i % cols) + 0.5) * wide) / cols - pad,
         y: ((Math.floor(i / cols) + 0.5) * h) / rows,
         t: beats[i],
         a: rand(j + 180) * Math.PI * 2,
-        s: 2 + rand(j + 370) * 6,
+        // (ULTRA's at the nanites' own fine grain: owner, 2026-11-21.)
+        s: staged ? 1.6 + rand(j + 370) * 2.4 : 2 + rand(j + 370) * 6,
+        more: false,
+      });
+    }
+    if (!staged) return;
+    // The inrush lands where the armour does (made once per registration).
+    if (sites.length && !inrush) {
+      const landings = new Float32Array(Math.min(600, sites.length) * 2);
+      for (let k = 0; k < landings.length; k += 2) {
+        const i = sites[Math.floor(rand(k + 2011) * sites.length)];
+        landings[k] = (((i % cols) + 0.5) * wide) / cols - pad;
+        landings[k + 1] = ((Math.floor(i / cols) + 0.5) * h) / rows;
+      }
+      inrush = createRexonanceUltraInrush(
+        doc,
+        landings,
+        core,
+        coarse ? ULTRA_ENTRY_INRUSH.coarse : ULTRA_ENTRY_INRUSH.fine,
+      );
+    }
+    // ULTRA's increase: more flights, landing over the surge, in its violet
+    // and cyan (allocated here, once, like the rest).
+    const [from, to] = ULTRA_ENTRY.surge;
+    const more = Math.round(base * (coarse ? ULTRA_ENTRY_MORE.coarse : ULTRA_ENTRY_MORE.fine));
+    for (let j = 0; sites.length && j < more; j++) {
+      const i = sites[Math.floor(rand(j + 911) * sites.length)];
+      particles.push({
+        x: (((i % cols) + 0.5) * wide) / cols - pad,
+        y: ((Math.floor(i / cols) + 0.5) * h) / rows,
+        t: from + (to - from) * rand(j + 1290),
+        a: rand(j + 1530) * Math.PI * 2,
+        s: 1.6 + rand(j + 1770) * 2.4,
+        more: true,
       });
     }
   }
   return {
-    draw(ctx, p, form, under, driver, target) {
+    draw(ctx, p, form, under, driver, target, standard = null) {
       const left = form === "excelsior" ? -pad : 0;
       const width = w - left * 2;
       if (target && p >= 0.86) {
@@ -107,10 +160,18 @@ export function createRexonanceDirectAssembly(doc, size, core, pad, coarse) {
         if (driver) ctx.drawImage(driver, 0, 0, w, h);
         return;
       }
-      if (target !== source || key !== form) register(form, target);
-      if (form === "ultra") {
-        ultra.draw(ctx, p, layers, under, driver, target);
-        return;
+      // ULTRA with the standard suit's art in hand: the standard suit-up,
+      // then the burn. (Without it: the radial reveal of ULTRA's art.)
+      const staged = form === "ultra" && Boolean(standard);
+      const built = staged ? standard : target;
+      if (built !== source || key !== (staged ? "ultra-standard" : form)) {
+        register(form, built, staged);
+        // (The burn reads the two suits on this registration frame, not on
+        // its own first one.)
+        if (staged && target) {
+          burn ??= createRexonanceUltraBurn(doc, size, core, coarse);
+          burn.prepare(standard, target);
+        }
       }
       for (let i = 0; i < beats.length; i++)
         pixels.data[i * 4 + 3] = 255 * smooth((p - beats[i]) / 0.082);
@@ -122,7 +183,7 @@ export function createRexonanceDirectAssembly(doc, size, core, pad, coarse) {
       wearer.drawImage(mask, 0, 0, wide, h);
       wearer.globalCompositeOperation = "source-over";
       coating.clearRect(0, 0, wide, h);
-      coating.drawImage(target, left + pad, 0, width, h);
+      coating.drawImage(built, left + pad, 0, width, h);
       coating.globalCompositeOperation = "destination-in";
       coating.drawImage(mask, 0, 0, wide, h);
       coating.globalCompositeOperation = "source-over";
@@ -131,7 +192,7 @@ export function createRexonanceDirectAssembly(doc, size, core, pad, coarse) {
       ctx.save();
       ctx.globalCompositeOperation = "lighter";
       const settle = 1 - smooth((p - 0.79) / 0.07);
-      for (const { x, y, t, a, s } of particles) {
+      for (const { x, y, t, a, s, more } of particles) {
         const dt = p - t;
         const incoming = form !== "max";
         const u = incoming ? (dt + 0.23) / 0.27 : (dt + 0.06) / 0.2;
@@ -165,9 +226,13 @@ export function createRexonanceDirectAssembly(doc, size, core, pad, coarse) {
             ? s < 5
               ? "#60ff80"
               : "#d4ff97"
-            : s < 5
-              ? "#8effcc"
-              : "#f1fff6";
+            : more
+              ? s < 2.8
+                ? "#c9a2ff"
+                : "#9ef0ff"
+              : s < 5
+                ? "#8effcc"
+                : "#f1fff6";
         ctx.beginPath();
         const px = x + dx,
           py = y + dy;
@@ -179,11 +244,25 @@ export function createRexonanceDirectAssembly(doc, size, core, pad, coarse) {
         ctx.fill();
       }
       ctx.restore();
+      if (!staged) return;
+      // The swarm pouring in from beyond the frame and out of the reactor.
+      if (inrush) {
+        inrush.draw(ctx, ultraInrushGain(p, ULTRA_INRUSH.entry), p * 3.09, 2.6, INRUSH_BOUNDS);
+        ctx.globalCompositeOperation = "source-over";
+      }
+      // The finished standard suit burns into ULTRA.
+      const [from, to] = ULTRA_ENTRY.burn;
+      const u = (p - from) / (to - from);
+      if (u <= 0) return;
+      burn ??= createRexonanceUltraBurn(doc, size, core, coarse);
+      burn.draw(ctx, Math.min(1, u), standard, target, p * 3.1);
     },
     dispose() {
       for (const c of [mask, body, plate, ember]) c.width = c.height = 0;
-      ultra?.dispose();
-      ultra = null;
+      burn?.dispose();
+      burn = null;
+      inrush?.dispose();
+      inrush = null;
       particles = [];
       source = null;
     },

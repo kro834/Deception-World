@@ -1,7 +1,7 @@
 import type { RexonanceStage } from "./rexonance-calls";
 import { REXONANCE_FORM_FIGURES } from "./rexonance-forms";
 import { releasePendingImage } from "./release-pending-images.js";
-import { REXONANCE_SUIT_UNDERSUIT } from "./rexonance-suit";
+import { REXONANCE_SUIT_FIGURE, REXONANCE_SUIT_UNDERSUIT } from "./rexonance-suit";
 
 export type SelectedRexonanceStage = Exclude<RexonanceStage, "standard">;
 export const REXONANCE_ENTRY_DRIVER = "/rexonance-zenith-20261023/driver-standin.webp";
@@ -27,13 +27,16 @@ export async function prepareSelectedRexonanceEntry(
   signal: AbortSignal,
 ) {
   try {
-    const [renderer, wearer, driver, target] = await Promise.all([
+    const [renderer, wearer, driver, target, standard] = await Promise.all([
       import("./rexonance-direct-assembly.js"),
       decode(REXONANCE_SUIT_UNDERSUIT, signal),
       decode(REXONANCE_ENTRY_DRIVER, signal),
       decode(REXONANCE_FORM_FIGURES[stage], signal),
+      // ULTRA is the standard suit-up burnt into ULTRA (owner, 2026-12-09):
+      // it also needs the standard suit's art.
+      stage === "ultra" ? decode(REXONANCE_SUIT_FIGURE, signal) : null,
     ]);
-    return { renderer, wearer, driver, target };
+    return { renderer, wearer, driver, target, standard };
   } catch {
     return null;
   }

@@ -416,7 +416,9 @@ test("the play's chunk is fetched on demand, by Rexonance's own pages only", asy
   );
   assert.match(
     read("src/components/rexonance-saga/rexonance-suit-surge.tsx"),
-    /if \(q > 0\.4 && \(direct \|\| form !== "standard" \|\| \(formOn && formOn !== form\)\)\)\s*askBurst\("standard", "max", "ultra"\);/,
+    // (ULTRA's own suit-up ends in the scene's burn, owner 2026-12-09: only a
+    // later change from it asks for the play.)
+    /if \(\s*q > 0\.4 &&\s*\(direct \|\| \(form !== "standard" && form !== "ultra"\) \|\| \(formOn && formOn !== form\)\)\s*\)\s*askBurst\("standard", "max", "ultra"\);/,
   );
   // (Every form's art, once one is asked for: from MAX the lab's or the
   // scene's next pick, ULTRA, found its art not yet fetched and was cut.)

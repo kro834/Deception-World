@@ -94,6 +94,36 @@ export function skinBudget(environment: BudgetEnvironment = globalThis): SkinBud
     : { samples: 2500, ratio: 2, large: 25, fine: 220 };
 }
 
+/** ULTRA's increase (owner, 2026-12-09: 「普通のレクソナンスサーガを基準に
+ * ナノマシンを途中から増量し」): on the scroll, ULTRA plays the standard
+ * suit-up, and from partway through (`ramp`, its progress: with the body
+ * front about half way up) a second set of cells joins the first — this
+ * share of the device's own budget, at the same grain and from the same
+ * sheet, shed with the same governor. The lightweight tiers take less. */
+export const SKIN_ULTRA_MORE = {
+  ramp: [0.42, 0.52],
+  full: { large: 1, fine: 1.25 },
+  light: { large: 0.6, fine: 0.75 },
+  /** The second set's seeds start here (SkinCells' salt). */
+  salt: 4099,
+  /** A lightweight tier's two sets together stay within the full tier's
+   * own single budget (skinBudget's): no touch device on the lightweight
+   * renderer draws more cells than a desktop drew before. */
+  cap: { large: 44, fine: 400 },
+} as const;
+/** The second set's size for a budget (allocated once, with the first). */
+export function skinUltraMore(budget: SkinBudget) {
+  const { cap } = SKIN_ULTRA_MORE;
+  const full = budget.large >= cap.large;
+  const share = full ? SKIN_ULTRA_MORE.full : SKIN_ULTRA_MORE.light;
+  const fit = (n: number, of: number, limit: number) =>
+    Math.round(full ? n * of : Math.min(n * of, Math.max(0, limit - n)));
+  return {
+    large: fit(budget.large, share.large, cap.large),
+    fine: fit(budget.fine, share.fine, cap.fine),
+  };
+}
+
 /** The canvas's quality at each of the crescendo governor's levels. */
 export const SKIN_QUALITY = [1, 1, 0.75, 0.55] as const;
 
@@ -324,6 +354,9 @@ export const SKIN_SCROLL: SkinTimeline = {
 
 const spanOf = (x: number, [from, to]: readonly [number, number]) =>
   clamp01((x - from) / (to - from));
+
+/** The second set's gain at scroll progress q (0 before the increase). */
+export const skinUltraGain = (q: number) => smooth(spanOf(q, SKIN_ULTRA_MORE.ramp));
 
 /** The skin at clock x (the entry's canonical ms or the scroll's progress).
  * Monotone and continuous in x, so a reversed clock retreats over the same
@@ -700,6 +733,9 @@ export class SkinCells {
   private memoField: SkinField | null = null;
   private pose = new Float32Array(POSE);
   private burst: Float32Array;
+  /** Offsets every slot's seed: a second set of cells (ULTRA's increase)
+   * flies its own flights, never the first set's again. 0: as it was. */
+  private salt: number;
 
   /** `cell`: figure px per field cell; `figure`: the figure's size. */
   constructor(
@@ -709,8 +745,10 @@ export class SkinCells {
     cell: number,
     figure: readonly [number, number],
     clasps?: { current: CanvasImageSource | null },
+    salt = 0,
   ) {
     this.clasps = clasps;
+    this.salt = salt;
     this.large = Math.max(0, Math.floor(large));
     this.fine = Math.max(0, Math.floor(fine));
     this.count = this.large + this.fine;
@@ -721,13 +759,13 @@ export class SkinCells {
     for (let i = 0; i < this.count; i += 1) {
       const o = i * SLOT;
       const s = this.slots;
-      s[o] = hash3(i, 1, 1);
-      s[o + 1] = hash3(i, 2, 1);
-      s[o + 2] = hash3(i, 3, 1);
-      s[o + 3] = hash3(i, 4, 1);
+      s[o] = hash3(i + this.salt, 1, 1);
+      s[o + 1] = hash3(i + this.salt, 2, 1);
+      s[o + 2] = hash3(i + this.salt, 3, 1);
+      s[o + 3] = hash3(i + this.salt, 4, 1);
       // Under half a turn of spiral, either way.
-      s[o + 4] = (hash3(i, 5, 1) < 0.5 ? -1 : 1) * (0.25 + 0.55 * hash3(i, 6, 1));
-      s[o + 5] = (hash3(i, 7, 1) < 0.5 ? -1 : 1) * (0.7 + 1.5 * hash3(i, 8, 1));
+      s[o + 4] = (hash3(i + this.salt, 5, 1) < 0.5 ? -1 : 1) * (0.25 + 0.55 * hash3(i + this.salt, 6, 1));
+      s[o + 5] = (hash3(i + this.salt, 7, 1) < 0.5 ? -1 : 1) * (0.7 + 1.5 * hash3(i + this.salt, 8, 1));
       // (A plate's rim: ice for two in five, then pink, white, gold.)
       s[o + 6] =
         i < this.large
@@ -738,9 +776,9 @@ export class SkinCells {
               ? 2
               : 0;
       // Behind the figure: a speck in five, a plate in three or so.
-      s[o + 7] = hash3(i, 9, 1) < (i < this.large ? 0.32 : 0.22) ? 1 : 0;
-      s[o + 8] = hash3(i, 10, 1) * 6.2832;
-      s[o + 9] = hash3(i, 11, 1) < 0.14 ? 1 : 0;
+      s[o + 7] = hash3(i + this.salt, 9, 1) < (i < this.large ? 0.32 : 0.22) ? 1 : 0;
+      s[o + 8] = hash3(i + this.salt, 10, 1) * 6.2832;
+      s[o + 9] = hash3(i + this.salt, 11, 1) < 0.14 ? 1 : 0;
     }
     this.memo = new Float64Array(this.count * 2 * MEMO);
     this.memoKey = new Float64Array(this.count * 2).fill(Number.NaN);
@@ -790,14 +828,14 @@ export class SkinCells {
     // and for the middle of the chest.
     const angle =
       wave || Math.hypot(dx, dy) < 24
-        ? hash3(i, key, 21) * 6.2832
-        : Math.atan2(dy, dx) + (hash3(i, key, 21) - 0.5) * 2.4;
+        ? hash3(i + this.salt, key, 21) * 6.2832
+        : Math.atan2(dy, dx) + (hash3(i + this.salt, key, 21) - 0.5) * 2.4;
     // (The wave from a ring close round the figure: seen whole, closing.)
     const reach = wave
-      ? 190 + 150 * hash3(i, key, 22)
+      ? 190 + 150 * hash3(i + this.salt, key, 22)
       : this.slots[i * SLOT + 9]
-        ? 420 + 150 * hash3(i, key, 22)
-        : (big ? 170 : 110) + 220 * hash3(i, key, 22);
+        ? 420 + 150 * hash3(i + this.salt, key, 22)
+        : (big ? 170 : 110) + 220 * hash3(i + this.salt, key, 22);
     this.memo[m + 3] = tx + Math.cos(angle) * reach;
     this.memo[m + 4] = ty + Math.sin(angle) * reach;
   }
@@ -839,10 +877,10 @@ export class SkinCells {
       if (!timeline || big || i % 5 > 3) return false;
       // The last wave: one landing each, anywhere on the armour.
       const [from, to] = timeline.cells.wave;
-      const land = from + (to - from) * hash3(i, 31, 3);
+      const land = from + (to - from) * hash3(i + this.salt, 31, 3);
       const total = field.bodySamples + field.headSamples;
       if (!total) return false;
-      const at = Math.min(total - 1, Math.floor(hash3(i, 32, 3) * total)) * SKIN_SAMPLE;
+      const at = Math.min(total - 1, Math.floor(hash3(i + this.salt, 32, 3) * total)) * SKIN_SAMPLE;
       memo[m + 1] = samples[at] * cell;
       memo[m + 2] = samples[at + 1] * cell;
       this.origin(i, 0, memo[m + 1], memo[m + 2], true, m);
@@ -864,8 +902,8 @@ export class SkinCells {
       const bodyOn = body >= 0 && body <= most(false);
       const crownOn = crown >= 0 && crown <= most(true);
       if (!bodyOn && !crownOn) return false;
-      const head = crownOn && (!bodyOn || hash3(i, key, 12) < 0.5);
-      const at = this.sampleAt(field, head, head ? crown : body, hash3(i, key, 13));
+      const head = crownOn && (!bodyOn || hash3(i + this.salt, key, 12) < 0.5);
+      const at = this.sampleAt(field, head, head ? crown : body, hash3(i + this.salt, key, 13));
       if (at < 0) return false;
       memo[m + 1] = samples[at] * cell;
       memo[m + 2] = samples[at + 1] * cell;
@@ -884,8 +922,8 @@ export class SkinCells {
       const bodyOn = body >= 0 && body <= most(false);
       const crownOn = crown >= 0 && crown <= most(true);
       if (!bodyOn && !crownOn) return false;
-      const head = crownOn && (!bodyOn || hash3(i, key, 12) < 0.5);
-      const at = this.sampleAt(field, head, head ? crown : body, hash3(i, key, 13));
+      const head = crownOn && (!bodyOn || hash3(i + this.salt, key, 12) < 0.5);
+      const at = this.sampleAt(field, head, head ? crown : body, hash3(i + this.salt, key, 13));
       if (at < 0) return false;
       memo[m + 1] = samples[at] * cell;
       memo[m + 2] = samples[at + 1] * cell;

@@ -1,4 +1,6 @@
 import { loadDirectFormSheets, createRexonanceDirectAssembly, createRexonanceWearerFit } from "./rexonance-direct-assembly.js";
+import { createRexonanceUltraBurn } from "./rexonance-ultra-burn.js";
+import { ultraInrushHud } from "./rexonance-ultra-inrush.js";
 import { usesTouchBudget } from "./rendering-profile.js";
 import { refinedNaniteKit } from "./nanite-surface-assets.js";
 import {
@@ -1647,6 +1649,17 @@ const BURSTS = [
 // engulf is getting a longer runway, owner 2026-10-21).
 const NANITE_FLAME_START = REXONANCE_SCROLL_FLAME.start;
 const NANITE_FLAME_SPAN = REXONANCE_SCROLL_FLAME.span;
+/** ULTRA's burn on the runway (rexonance-ultra-burn.js): the form window,
+ * the fire out a moment before its exact art (ASSEMBLY_BEATS.form). */
+// (It kindles with the standard suit's light, B.light, and runs through the
+// form beat: long enough that a reader scrolling past sees the body burn.)
+export const ULTRA_SCROLL_BURN = Object.freeze([0.9, 0.972]);
+/** From here ULTRA's burn is readied in idle time (the armour closing). */
+export const ULTRA_BURN_WARM = 0.8;
+/** ULTRA's completion light (its aura and crown, CSS) blooms in with its
+ * fire over this span, to be whole as its exact art lands: the scene sets
+ * the runway's --rzn-ultra-kindle (0 → 1, in steps of 1/50). */
+export const ULTRA_SCROLL_AURA = Object.freeze([0.92, 0.972]);
 /**
  * Mounts the suit-up scene on its runway. `config`: { figure, undersuit,
  * size: { width, height }, pieces: [{ id, group, x, y, w, h, seat }],
@@ -1673,9 +1686,18 @@ export function mountRexonanceAssembly(runway, config, environment = window) {
   const directRexonance = config.forms && !formChain;
   const directSelected = () => {
     const key = runway.dataset.form;
-    return directRexonance && (key === "max" || key === "ultra" || key === "excelsior") && config.forms[key];
+    return directRexonance && (key === "max" || key === "excelsior") && config.forms[key];
   };
-  let directAssembly = null, wearerFit = null;
+  // ULTRA (owner, 2026-12-09: 「普通のレクソナンスサーガを基準にナノマシンを途中
+  // から増量し、燃える様なエフェクトと共に完了します。」) plays the standard
+  // suit-up itself, every beat of it; once the suit is lit its finished
+  // armour burns into ULTRA over the form window (rexonance-ultra-burn.js),
+  // and from the window's end the frame is ULTRA's exact art. (The nanites'
+  // increase is the page's surge layer's: rexonance-suit-surge.tsx.)
+  const ultraSelected = () =>
+    directRexonance && runway.dataset.form === "ultra" && Boolean(config.forms.ultra);
+  let directAssembly = null, wearerFit = null, ultraBurn = null, ultraWarming = false;
+  let ultraKindled = 0;
   const REACTOR_R = config.reactorRadius ?? REACTOR_RADIUS;
   // The fire's end tone (rexonance-fire/fire-tuning.js FIRE_TONES): the
   // clean combustion Rexonance ends in by default, gold for FAR FROM.
@@ -3647,6 +3669,23 @@ export function mountRexonanceAssembly(runway, config, environment = window) {
       lastDrawMs = (environment.performance?.now?.() ?? 0) - started;
       return;
     }
+    // ULTRA's art is fetched from the start of its suit-up (its burn needs
+    // it at the form window); from the window's end its exact art alone.
+    const ultraArt = ultraSelected() ? directFigures("ultra")?.ultra : null;
+    if (ultraArt && progress >= B.form[1]) {
+      if (field && fieldProgress >= 0) {
+        fieldProgress = -1;
+        field.clear();
+      }
+      coveredDrawn = false;
+      drawnVs = view.scale;
+      drawnVx = view.x;
+      drawnVy = view.y;
+      context.setTransform(view.scale, 0, 0, view.scale, view.x, view.y);
+      context.drawImage(ultraArt, 0, 0, config.size.width, config.size.height);
+      lastDrawMs = (environment.performance?.now?.() ?? 0) - started;
+      return;
+    }
     const selected = selectedGeneration(formKey);
     if (selected) {
       if (!releaseFormArt && config.forms.prepare) releaseFormArt = config.forms.prepare();
@@ -3665,6 +3704,22 @@ export function mountRexonanceAssembly(runway, config, environment = window) {
     // decoded. Waiting for the final form beat here would deadlock it.
     if (config.directProgress && formKey && formKey !== "standard") formFigures();
     const seal = smooth(span(progress, B.seal));
+    // (Its canvases, sprites and the two suits' registration are made in
+    // idle time while the armour closes (under the skin too), not on the burn's
+    // first frame.)
+    if (ultraArt && !ultraBurn && !ultraWarming && images.figure && progress > ULTRA_BURN_WARM) {
+      ultraWarming = true;
+      const warm = () => {
+        ultraWarming = false;
+        const art = ultraSelected() ? directFigures("ultra")?.ultra : null;
+        if (disposed || !live || ultraBurn || !art || !images?.figure) return;
+        ultraBurn = createRexonanceUltraBurn(document, config.size, config.core, coarse.matches);
+        ultraBurn.prepare(images.figure, art);
+      };
+      if (typeof environment.requestIdleCallback === "function")
+        environment.requestIdleCallback(warm, { timeout: 500 });
+      else environment.setTimeout(warm, 0);
+    }
     // Hidden whole under a page's own layer (`covered`): nothing is drawn.
     coveredDrawn = Boolean(coveredAt && !wire && nano && coveredAt(progress, runway));
     if (coveredDrawn) {
@@ -4275,6 +4330,21 @@ export function mountRexonanceAssembly(runway, config, environment = window) {
       }
     }
     context.globalAlpha = 1;
+    // ULTRA's completion light blooms in with its fire (ULTRA_SCROLL_AURA).
+    const kindled = ultraArt ? Math.round(50 * smooth(span(progress, ULTRA_SCROLL_AURA))) : 0;
+    if (kindled !== ultraKindled) {
+      ultraKindled = kindled;
+      if (kindled) runway.style?.setProperty?.("--rzn-ultra-kindle", String(kindled / 50));
+      else runway.style?.removeProperty?.("--rzn-ultra-kindle");
+    }
+    // ULTRA: the finished standard suit burns into ULTRA.
+    if (ultraArt && progress > ULTRA_SCROLL_BURN[0] && images.figure) {
+      ultraBurn ??= createRexonanceUltraBurn(document, config.size, config.core, coarse.matches);
+      context.globalCompositeOperation = "source-over";
+      ultraBurn.draw(context, span(progress, ULTRA_SCROLL_BURN), images.figure, ultraArt, flameClock);
+      context.globalAlpha = 1;
+      context.globalCompositeOperation = "source-over";
+    }
     // A page's own accents over the figure (allocation-free by contract).
     if (accents?.front) {
       accents.front(context, progress, calm, W, H);
@@ -4335,7 +4405,7 @@ export function mountRexonanceAssembly(runway, config, environment = window) {
       else environment.setTimeout(warmForms, 300);
     }
     const form = runway.dataset.form || "standard";
-    const direct = Boolean(directSelected() || selectedGeneration(form));
+    const direct = Boolean(directSelected() || selectedGeneration(form) || ultraSelected());
     const formReady = direct ? directArt.has(form) : form === "standard" || Boolean(formsState?.[form]);
     if (progress === hud.progress && form === hud.form && formReady === hud.formReady) return;
     hud.progress = progress;
@@ -4418,7 +4488,21 @@ export function mountRexonanceAssembly(runway, config, environment = window) {
       // chips (they stayed dark until the lock). One write per percent.
       runway.style?.setProperty?.("--rzn-glow", (Number(share) / 100).toFixed(2));
     }
-    if (counter) {
+    if (counter && ultraSelected()) {
+      // ULTRA's increase (rexonance-ultra-inrush.js): the swarm that joins
+      // adds to the total, and as it lands to the count.
+      const [more, joined] = ultraInrushHud(progress, plan.tiles.length);
+      const landedCount = landedBy(progress) + more;
+      const key = -(landedCount * 65536 + joined) - 1;
+      if (key !== hud.landedCount) {
+        hud.landedCount = key;
+        const count = `${grouped(landedCount)} / ${grouped(plan.tiles.length + joined)}`;
+        if (count !== hud.count) {
+          hud.count = count;
+          writeText(counter, count);
+        }
+      }
+    } else if (counter) {
       const landedCount = landedBy(progress);
       if (landedCount !== hud.landedCount) {
         hud.landedCount = landedCount;
@@ -4644,7 +4728,10 @@ export function mountRexonanceAssembly(runway, config, environment = window) {
   let restCalm = false;
   let restStep = 0;
   let restStamp = -Infinity;
-  const burningAt = (q) => !directSelected() && naniteFlameEnvelope((q - NANITE_FLAME_START) / NANITE_FLAME_SPAN) > 0;
+  const burningAt = (q) =>
+    (!directSelected() && naniteFlameEnvelope((q - NANITE_FLAME_START) / NANITE_FLAME_SPAN) > 0) ||
+    // ULTRA's burn flows at rest too.
+    (ultraSelected() && q > ULTRA_SCROLL_BURN[0] && q < ULTRA_SCROLL_BURN[1]);
   const REST_FRAME_MS = 1000 / 60;
   const REST_TOUCH_FRAME_MS = 1000 / 31;
   const render = (stamp) => {
@@ -4862,6 +4949,8 @@ export function mountRexonanceAssembly(runway, config, environment = window) {
     if (percent) writeText(percent, restPercent);
     if (counter) writeText(counter, restCount);
     runway.style?.removeProperty?.("--rzn-glow");
+    runway.style?.removeProperty?.("--rzn-ultra-kindle");
+    ultraKindled = 0;
   };
   const showLoading = () => {
     if (live || runway.dataset.rznState === "loading") return;
@@ -5104,6 +5193,8 @@ export function mountRexonanceAssembly(runway, config, environment = window) {
     wearerFit = null;
     directAssembly?.dispose();
     directAssembly = null;
+    ultraBurn?.dispose();
+    ultraBurn = null;
     wire?.release();
     wire = null;
     releasePrimers();

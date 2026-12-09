@@ -60,7 +60,7 @@ export function RexonanceSelectedEntry({
         setFallback(true);
         return;
       }
-      const { wearer, driver, target, renderer } = prepared;
+      const { wearer, driver, target, standard, renderer } = prepared;
       try {
         const scene = renderer.createRexonanceDirectAssembly(
           canvas.ownerDocument,
@@ -78,7 +78,7 @@ export function RexonanceSelectedEntry({
             context.setTransform(1, 0, 0, 1, 0, 0);
             context.clearRect(0, 0, span, height);
             context.translate(pad, 0);
-            scene.draw(context, progress, stage, wearer, driver, target);
+            scene.draw(context, progress, stage, wearer, driver, target, standard);
           } catch {
             setFallback(true);
             setPainted(false);

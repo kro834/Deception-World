@@ -530,8 +530,10 @@ const RexonanceSuitUp = memo(function RexonanceSuitUp({
   // タイプにもどして。」 — the scroll suit-up plays the engine on its own clock
   // and its own steady camera again; the bank's direction stays on the entry.
   useEffect(() => mountRexonanceAssembly(runwayRef.current, SUIT_UP), []);
-  // The surge layer over the live scene (Rexonance's own; the engine is shared).
-  useScrollSurge(runwayRef, stage === "standard");
+  // The surge layer over the live scene (Rexonance's own; the engine is
+  // shared). ULTRA plays the standard suit-up with it (owner, 2026-12-09),
+  // and its nanites' increase is this layer's.
+  useScrollSurge(runwayRef, stage === "standard" || stage === "ultra");
   useEffect(() => {
     if (replayForm.current !== stage) return;
     replayForm.current = null;

@@ -3241,6 +3241,35 @@ html[data-family="special"]
   opacity: 0.95;
 }
 
+/* ULTRA's completion light blooms in with its fire: the scroll scene sets
+   the runway's --rzn-ultra-kindle (0 → 1) over its burn, so the aura and
+   crown are whole as the exact art lands instead of switching on after the
+   fire (2026-12-09). Without the variable (no scene) they wait as before. */
+html[data-family="special"]
+  body
+  .rxs-page.rxs-page.rxs-rexonance-page
+  > .rzn-suitup[data-form="ultra"][data-rzn-state]:not([data-rzn-form-complete])
+  > .rzn-frame
+  > .rzn-aura {
+  background:
+    radial-gradient(ellipse at 30% 42%, rgb(var(--rzn-ice) / 32%), transparent 50%),
+    radial-gradient(ellipse at 70% 42%, rgb(var(--rzn-pink) / 30%), transparent 50%),
+    radial-gradient(ellipse at 50% 22%, rgb(var(--rzn-gold) / 22%), transparent 44%),
+    radial-gradient(ellipse at 50% 54%, rgb(var(--rzn-violet) / 20%), transparent 56%);
+  opacity: calc(0.95 * var(--rzn-ultra-kindle, 0));
+  scale: calc(0.94 + 0.06 * var(--rzn-ultra-kindle, 0));
+}
+
+html[data-family="special"]
+  body
+  .rxs-page.rxs-page.rxs-rexonance-page
+  > .rzn-suitup[data-form="ultra"][data-rzn-state]:not([data-rzn-form-complete])
+  > .rzn-frame
+  > .rzn-crown {
+  opacity: calc(0.84 * var(--rzn-ultra-kindle, 0));
+  scale: calc(0.9 + 0.1 * var(--rzn-ultra-kindle, 0));
+}
+
 html[data-family="special"]
   body
   .rxs-page.rxs-page.rxs-rexonance-page

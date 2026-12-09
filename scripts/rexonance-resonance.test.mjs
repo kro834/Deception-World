@@ -14,6 +14,7 @@ import {
   rewindAssemblyGold,
   planAssemblyGold,
   ASSEMBLY_BEATS,
+  ULTRA_SCROLL_BURN,
 } from "../src/lib/rexonance-resonance.js";
 
 /* 2026-10-10 rx11: Rexonance, RESONANCE — the page made dynamic
@@ -256,9 +257,9 @@ function scrollAssemblyEnvironment() {
             ? (...args) => ({
                 data: new Uint8ClampedArray(args.at(-2) * args.at(-1) * 4).fill(255),
               })
-            : key === "createRadialGradient"
+            : key === "createRadialGradient" || key === "createLinearGradient"
               ? (...args) => {
-                  calls.push({ target: c, method: "createRadialGradient", args });
+                  calls.push({ target: c, method: key, args });
                   return { addColorStop() {} };
                 }
               : (...args) => calls.push({ target: c, method: key, args }),
@@ -688,6 +689,56 @@ test("completed advanced forms draw exact prepared art without loose particles o
       dispose();
     }
   }
+});
+
+test("ULTRA's scroll suit-up is the standard one, burnt into ULTRA's exact art at its end", async () => {
+  const frameAt = async (form, q) => {
+    const t = scrollAssemblyEnvironment();
+    t.runway.dataset.form = form;
+    const dispose = mountRexonanceAssembly(
+      t.runway,
+      {
+        figure: "/figure",
+        undersuit: "/undersuit",
+        size: { width: 60, height: 120 },
+        pieces: [{ id: "leg", group: "legs", x: 0, y: 0, w: 60, h: 120, seat: [30, 90] }],
+        core: [30, 60],
+        visor: [30, 10],
+        glow: [],
+        forms: { max: "/max", ultra: "/ultra", excelsior: "/excelsior", pad: 120 },
+      },
+      t.env,
+    );
+    try {
+      t.observers[0].callback([{ isIntersecting: true }]);
+      for (let i = 0; i < 100 && t.runway.dataset.rznState !== "live"; i += 1)
+        await new Promise((resolve) => setTimeout(resolve, 5));
+      t.scroll(q);
+      await new Promise((resolve) => setTimeout(resolve, 0));
+      const calls = [...t.frame(), ...t.settle()];
+      return { calls, canvas: t.canvas, runway: t.runway };
+    } finally {
+      dispose();
+    }
+  };
+  const drew = (calls, url) => calls.some((c) => c.method === "drawImage" && c.args[0]?.url === url);
+  // Before the form beat ULTRA's art is not on screen: the standard suit stands
+  // (the burn is readied off screen, in idle time).
+  const before = await frameAt("ultra", ULTRA_SCROLL_BURN[0] - 0.01);
+  assert.ok(
+    !before.calls.some((c) => c.target === before.canvas && c.method === "drawImage" && c.args[0]?.url === "/ultra"),
+  );
+  // In it, the standard suit burns into ULTRA, scrubbed by the scroll.
+  const burning = await frameAt("ultra", (ULTRA_SCROLL_BURN[0] + ULTRA_SCROLL_BURN[1]) / 2);
+  assert.ok(drew(burning.calls, "/ultra"), "ULTRA is laid in behind the front");
+  assert.ok(
+    burning.calls.some((c) => c.target === burning.canvas && c.method === "drawImage" && c.args[0]?.url === undefined),
+    "through the burn's own layers",
+  );
+  assert.equal(burning.runway.dataset.rznFormComplete === "true", false);
+  // MAX's ending is untouched by it.
+  const max = await frameAt("max", (ULTRA_SCROLL_BURN[0] + ULTRA_SCROLL_BURN[1]) / 2);
+  assert.ok(!drew(max.calls, "/ultra"));
 });
 
 test("each direct assembly reverses its local landing mask and keeps its wide source registration", () => {

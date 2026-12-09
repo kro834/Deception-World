@@ -61,6 +61,7 @@ import {
   SKIN_CELL_SHEET,
   SKIN_CELL_SIZE,
   SKIN_RETRACT_CELLS,
+  SKIN_ULTRA_MORE,
   SKIN_WHOLE,
   SkinCells,
   buildSkinCellSheet,
@@ -73,6 +74,8 @@ import {
   skinRetractFrame,
   skinRetractReach,
   skinSamples,
+  skinUltraGain,
+  skinUltraMore,
 } from "../src/lib/rexonance-suit-skin.ts";
 import {
   SKIN_FIELD_FILE,
@@ -1086,6 +1089,64 @@ test("the cells: budgeted per device in two sizes, shed by the governor, none un
   const bare = new SkinCells(phone.large, phone.fine, null, CELL, FIGURE);
   bare.draw(spriteContext(), spriteContext(), field, SKIN_ENTRY, 900, 5000, PHONE_SCALE, HEX);
   assert.equal(bare.live, 0);
+});
+
+test("ULTRA's increase: a second set of the same cells from partway, within the device budgets", () => {
+  // (Owner, 2026-12-09: 「…ナノマシンを途中から増量し…」.)
+  const desktop = skinBudget(cellDevice(false, 1440, 900));
+  const tablet = skinBudget(cellDevice(true, 820, 1180));
+  const phone = skinBudget(cellDevice(true, 390, 844));
+  const low = skinBudget(cellDevice(true, 390, 844, 4));
+  const full = skinUltraMore(desktop);
+  assert.deepEqual(SKIN_ULTRA_MORE.cap, { large: desktop.large, fine: desktop.fine });
+  assert.ok(full.large >= desktop.large && full.fine > desktop.fine, "the full budget doubles them or more");
+  for (const budget of [tablet, phone, low]) {
+    const more = skinUltraMore(budget);
+    assert.ok(more.large > 0 && more.fine > 0);
+    assert.ok(more.large / budget.large < full.large / desktop.large, "lighter on a lightweight touch device");
+    assert.ok(more.fine / budget.fine < full.fine / desktop.fine);
+    // A lightweight device never draws more cells than a desktop drew before.
+    assert.ok(budget.large + more.large <= desktop.large && budget.fine + more.fine <= desktop.fine);
+  }
+  // From partway: none before the ramp, all after it, monotone, inside the
+  // body's growth and done before the light.
+  const [from, to] = SKIN_ULTRA_MORE.ramp;
+  assert.ok(from > SKIN_SCROLL.body[0] && to < SKIN_SCROLL.body[1] && to < SKIN_SCROLL.light);
+  assert.equal(skinUltraGain(0), 0);
+  assert.equal(skinUltraGain(from), 0);
+  assert.equal(skinUltraGain(to), 1);
+  assert.equal(skinUltraGain(1), 1);
+  for (let q = 0, last = 0; q <= 1; q += 0.01) {
+    assert.ok(skinUltraGain(q) >= last);
+    last = skinUltraGain(q);
+  }
+  // The second set flies its own flights; a salt of 0 is the first set as it was.
+  const field = skinSamples(cellRgba, W, H, phone.samples);
+  const run = (...salt) => {
+    const cells = new SkinCells(phone.large, phone.fine, SHEET, CELL, FIGURE, undefined, ...salt);
+    const [back, front] = [spriteContext(), spriteContext()];
+    cells.draw(back, front, field, SKIN_SCROLL, 0.5, 5000, PHONE_SCALE, HEX);
+    return [...back.calls, ...front.calls].map((c) => [c.sx, c.sy, c.sw, c.dx, c.dy, c.dw, c.alpha]);
+  };
+  const first = run();
+  assert.ok(first.length > 0);
+  assert.deepEqual(run(0), first);
+  const second = run(SKIN_ULTRA_MORE.salt);
+  assert.ok(second.length > 0);
+  assert.notDeepEqual(second, first);
+  // The same sprites at the same grain (no new, chunkier cell).
+  const regions = new Set(first.map((c) => c[2]));
+  assert.ok(second.every((c) => regions.has(c[2])));
+  const largest = (calls) => Math.max(...calls.map((c) => c[5]));
+  assert.ok(largest(second) <= SKIN_CELL_SIZE.large[1] * 1.6 && largest(first) <= SKIN_CELL_SIZE.large[1] * 1.6);
+  // The scroll draws it for ULTRA only, on the same clock, shed by the same governor.
+  const surge = read("src/components/rexonance-saga/rexonance-suit-surge.tsx");
+  assert.equal(
+    surge.match(/grown\.lib\.SKIN_CELL_SHARE\[crescendo \? crescendo\.engine\.governor\.level : 0\](?:,| \*)/g).length,
+    3,
+    "the cells, ULTRA's second set and its inrush",
+  );
+  assert.match(surge, /const moreGain = form === "ultra" && !leaving \? grown\.lib\.skinUltraGain\(q\) : 0;/);
 });
 
 test("the cells are sprites from a sheet drawn once: no stroke, no line, no trail in a frame", () => {

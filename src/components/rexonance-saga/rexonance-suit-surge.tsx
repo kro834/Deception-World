@@ -8,6 +8,13 @@ import {
   REXONANCE_SUIT_SNAP,
 } from "@/lib/rexonance-calls";
 import { createRexonanceWearerFit } from "@/lib/rexonance-direct-assembly.js";
+import {
+  createRexonanceUltraInrush,
+  ultraInrushCount,
+  ultraInrushGain,
+  ultraInrushRoom,
+  type UltraInrush,
+} from "@/lib/rexonance-ultra-inrush.js";
 import { entryCanonicalTime } from "@/lib/rexonance-ignition.js";
 import {
   SURGE_GROUPS,
@@ -221,6 +228,11 @@ type Skin = {
   ratio: number;
   /** The cells the front takes in from the air (SkinCells). */
   cells: SkinCells;
+  /** The scroll's second set (ULTRA's increase, SKIN_ULTRA_MORE); null on
+   * the call's entry. */
+  more: SkinCells | null;
+  /** ULTRA's inrush (rexonance-ultra-inrush.js); null on the call's entry. */
+  inrush: UltraInrush | null;
 };
 /** The call's cells fade in over this long once the skin engages. */
 const CELLS_IN_MS = 200;
@@ -392,6 +404,31 @@ function mountSkin(
       renderer = null;
       return;
     }
+    const sheet = (width: number, height: number) => {
+      const made = document.createElement("canvas");
+      made.width = width;
+      made.height = height;
+      return made;
+    };
+    // ULTRA's increase is the scroll's (the call's entry has its own ULTRA).
+    const more = under ? lib.skinUltraMore(budget) : null;
+    // Its inrush lands on the skin's own samples (figure px).
+    let inrush: UltraInrush | null = null;
+    if (under) {
+      const cell = REXONANCE_SUIT_SIZE.width / field.w;
+      const total = field.bodySamples + field.headSamples;
+      const landings = new Float32Array(total * 2);
+      for (let i = 0; i < total; i += 1) {
+        landings[i * 2] = (field.samples[i * lib.SKIN_SAMPLE] + 0.5) * cell;
+        landings[i * 2 + 1] = (field.samples[i * lib.SKIN_SAMPLE + 1] + 0.5) * cell;
+      }
+      inrush = createRexonanceUltraInrush(
+        document,
+        landings,
+        REXONANCE_SUIT_MARKS.core,
+        ultraInrushCount(budget),
+      );
+    }
     ready({
       lib,
       renderer,
@@ -401,16 +438,23 @@ function mountSkin(
       cells: new lib.SkinCells(
         budget.large,
         budget.fine,
-        lib.buildSkinCellSheet((width, height) => {
-          const sheet = document.createElement("canvas");
-          sheet.width = width;
-          sheet.height = height;
-          return sheet;
-        }),
+        lib.buildSkinCellSheet(sheet),
         REXONANCE_SUIT_SIZE.width / field.w,
         [REXONANCE_SUIT_SIZE.width, REXONANCE_SUIT_SIZE.height],
         prepareRexonanceClasps(),
       ),
+      more: more
+        ? new lib.SkinCells(
+            more.large,
+            more.fine,
+            lib.buildSkinCellSheet(sheet),
+            REXONANCE_SUIT_SIZE.width / field.w,
+            [REXONANCE_SUIT_SIZE.width, REXONANCE_SUIT_SIZE.height],
+            prepareRexonanceClasps(),
+            lib.SKIN_ULTRA_MORE.salt,
+          )
+        : null,
+      inrush,
     });
   })().catch(() => undefined);
   return () => {
@@ -812,6 +856,17 @@ export function mountScrollSurge(runway: HTMLElement, options: ScrollSurgeOption
     let crescendoClock: InstanceType<CrescendoLib["CrescendoScrollClock"]> | null = null;
     let dropCrescendo = () => {};
     const still = layerBox.querySelector<HTMLImageElement>(":scope > img.rzn-still");
+    // The standard suit's own picture, where the still shows ULTRA's (its
+    // crescendo's lines are the standard's: ULTRA's suit-up is the standard).
+    let standard: HTMLImageElement | null = null;
+    const standardStill = () => {
+      if (!standard) {
+        standard = new Image();
+        standard.decoding = "async";
+        standard.src = REXONANCE_SUIT_FIGURE;
+      }
+      return standard;
+    };
     const skinBox = layerBox.querySelector<HTMLElement>(":scope > .rzn-surge.is-skin");
     const skinCanvas = skinBox?.querySelector<HTMLCanvasElement>("canvas") ?? null;
     let skin: Skin | null = null;
@@ -905,6 +960,8 @@ export function mountScrollSurge(runway: HTMLElement, options: ScrollSurgeOption
     let burst: { play: FormBurstPlay; from: string; to: string; leaving: number } | null = null;
     let burstAsked = false;
     let formOn = "";
+    // The playhead came up through the suit-up (not a form picked at its end).
+    let rising = false;
     let gone = false;
     const formArt = new Map<string, HTMLImageElement | null>();
     const formLoaders = new Set<HTMLImageElement>();
@@ -1038,7 +1095,13 @@ export function mountScrollSurge(runway: HTMLElement, options: ScrollSurgeOption
           });
         dropCrescendo = mountCrescendo(
           engine,
-          runway.dataset.form === "standard" ? paintSuit(still) : null,
+          // (ULTRA is the standard suit until its burn: the standard's lines,
+          // from the standard's own picture — the still shows ULTRA's.)
+          runway.dataset.form === "standard"
+            ? paintSuit(still)
+            : runway.dataset.form === "ultra"
+              ? paintSuit(standardStill())
+              : null,
           (made) => {
             crescendo = made;
             crescendoClock = new made.lib.CrescendoScrollClock(windows, pieceWindows);
@@ -1075,16 +1138,29 @@ export function mountScrollSurge(runway: HTMLElement, options: ScrollSurgeOption
       // whose form is picked in place — the lab.) Every form's art, once a
       // change may play: the next pick (MAX, then ULTRA) finds its art here
       // and is played, not cut straight to the new form (owner, 2026-11-13).
-      if (q > 0.4 && (direct || form !== "standard" || (formOn && formOn !== form)))
+      // (ULTRA's own suit-up ends in the scene's burn, not in a play: only a
+      // later change from it needs one.)
+      if (
+        q > 0.4 &&
+        (direct || (form !== "standard" && form !== "ultra") || (formOn && formOn !== form))
+      )
         askBurst("standard", "max", "ultra");
       if (q < FORM_STRETCH[0]) {
         // Not there yet, or scrolled back: the standard suit stands.
         endBurst();
         formOn = "standard";
+        rising = true;
       } else if (!formOn) {
         // Come upon at its end: the form is simply there.
         formOn = form;
+      } else if (rising && !burst && formOn === "standard" && form === "ultra") {
+        // ULTRA's suit-up reaching its end (owner, 2026-12-09): the scene
+        // burns the standard suit into ULTRA itself (rexonance-ultra-burn.js)
+        // on the playhead; no play is laid over it.
+        formOn = form;
+        rising = false;
       } else {
+        rising = false;
         if (burst && burst.to !== form) {
           // Another form picked mid-play: this one ends where it is, and
           // the next starts from whichever form was on screen.
@@ -1176,7 +1252,10 @@ export function mountScrollSurge(runway: HTMLElement, options: ScrollSurgeOption
         (frame.swarm > 0.01 && frame.implode < 1) ||
         shellOn ||
         leaving ||
-        Boolean(grown && grown.cells.live > 0);
+        Boolean(
+          grown &&
+            (grown.cells.live > 0 || (grown.more?.live ?? 0) > 0 || (grown.inrush?.live ?? 0) > 0),
+        );
       // The crescendo's events strike on the same playhead, every frame.
       const pass =
         crescendo && crescendoClock
@@ -1246,11 +1325,44 @@ export function mountScrollSurge(runway: HTMLElement, options: ScrollSurgeOption
               1,
               surfaces.ratio,
             );
+            // ULTRA: more of them from partway (SKIN_ULTRA_MORE), the same
+            // cells on the same clock, faded in, shed with the same governor.
+            const more = grown.more;
+            const moreGain = form === "ultra" && !leaving ? grown.lib.skinUltraGain(q) : 0;
+            if (more && moreGain > 0 && q < grown.lib.SKIN_SCROLL.light)
+              more.draw(
+                surfaces.back,
+                surfaces.front,
+                grown.field,
+                grown.lib.SKIN_SCROLL,
+                q,
+                now,
+                surfaces.scale,
+                grown.renderer.hex,
+                cellBounds(surfaces),
+                grown.lib.SKIN_CELL_SHARE[crescendo ? crescendo.engine.governor.level : 0],
+                moreGain,
+                surfaces.ratio,
+              );
+            else more?.clear();
+            // …and the swarm that rushes in to make them (owner: 「途中から
+            // 増量」), on the same governor.
+            const rushGain = form === "ultra" && !leaving ? ultraInrushGain(q) : 0;
+            grown.inrush?.draw(
+              surfaces.front,
+              rushGain,
+              now / 1000,
+              px,
+              cellBounds(surfaces),
+              grown.lib.SKIN_CELL_SHARE[crescendo ? crescendo.engine.governor.level : 0] *
+                ultraInrushRoom(px),
+            );
             if (shellOn)
               grown.lib.drawSkinDroplets(surfaces.front, grown.field, growing, cell, now, px);
             surfaces.back.globalCompositeOperation = "source-over";
             surfaces.front.globalCompositeOperation = "source-over";
           } else if (grown.cells.live) grown.cells.clear();
+          if (!surfaces) grown.more?.clear();
         } else if (bursting) showClassic(0);
         else showClassic(1);
         // Keep the surrounding effects off the active face before drawing
@@ -1370,6 +1482,7 @@ export function mountScrollSurge(runway: HTMLElement, options: ScrollSurgeOption
       // canvas plays the next rider): no leave, no flag, no held opacity.
       gone = true;
       releaseLoaders(formLoaders);
+      releasePendingImage(standard);
       stop();
       flagCovered(false);
       if (snapFrame) cancelAnimationFrame(snapFrame);
