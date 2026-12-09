@@ -640,9 +640,6 @@ html[data-button-style="liquid"]
   body
   .side-panel-glass-variant:not(#lg-glass):not(#lg-glass):not(#lg-glass) {
   grid-column: 1 / -1;
-  display: flex;
-  align-items: center;
-  gap: 8px;
   margin: 0;
   padding: 10px 0;
   border: 0;
@@ -662,10 +659,12 @@ html[data-button-style="liquid"]
 
 html[data-button-style="liquid"]
   body
-  .side-panel-glass-variant
+  .side-panel-glass-segments
   > button:not(#lg-glass):not(#lg-glass):not(#lg-glass) {
   min-height: 44px;
-  padding: 8px 14px;
+  position: relative;
+  z-index: 1;
+  padding: 8px 12px;
   border: 1px solid currentColor;
   border-radius: 999px;
   color: inherit;
@@ -676,9 +675,95 @@ html[data-button-style="liquid"]
 
 html[data-button-style="liquid"]
   body
-  .side-panel-glass-variant
+  .side-panel-glass-segments
   > button[aria-pressed="true"]:not(#lg-glass):not(#lg-glass):not(#lg-glass) {
   background: #ffffff24;
+}
+
+/* One travelling lens for both choices. The labels and their focus rings
+   paint above it; the pressed buttons remain the source of selection. */
+html[data-button-style="liquid"] .side-panel-glass-segments {
+  position: relative;
+  isolation: isolate;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 4px;
+  width: min(100%, 240px);
+}
+
+html[data-button-style="liquid"]:not([data-world-effects="economy"])
+  .side-panel-glass-segments:has(> button[aria-pressed="true"]) {
+  border-radius: 999px;
+  background: rgb(4 10 22 / 0.3);
+  box-shadow: inset 0 0 0 1px rgb(212 238 255 / 0.16);
+}
+
+html[data-button-style="liquid"]:not([data-world-effects="economy"])
+  .side-panel-glass-segments:has(> button[aria-pressed="true"])::before {
+  content: "";
+  position: absolute;
+  inset: 0 auto 0 0;
+  width: calc(50% - 2px);
+  border-radius: inherit;
+  pointer-events: none;
+  background:
+    radial-gradient(ellipse at 26% 0%, rgb(255 255 255 / 0.25), transparent 60%),
+    linear-gradient(170deg, rgb(178 222 250 / 0.17), rgb(152 194 232 / 0.07));
+  box-shadow:
+    inset 0 1px 0 rgb(247 252 255 / 0.72),
+    inset 0 0 0 1px rgb(209 237 255 / 0.31),
+    inset 0 -2px 5px rgb(130 222 255 / 0.17),
+    0 4px 9px rgb(0 0 0 / 0.3);
+  transform: translateX(0);
+}
+
+html[data-button-style="liquid"]:not([data-world-effects="economy"])
+  .side-panel-glass-segments:has(> button:nth-child(2)[aria-pressed="true"])::before {
+  transform: translateX(calc(100% + 4px));
+}
+
+html[data-button-style="liquid"]:not([data-world-effects="economy"])
+  body
+  .side-panel-glass-segments:has(> button[aria-pressed="true"])
+  > button:not(#lg-glass):not(#lg-glass):not(#lg-glass) {
+  border-color: transparent;
+  background: transparent;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  html[data-button-style="liquid"]:not([data-world-effects="economy"])
+    .side-panel-glass-segments:has(> button[aria-pressed="true"])::before {
+    transition: transform 380ms cubic-bezier(0.22, 1.17, 0.36, 1);
+  }
+}
+
+/* Positive overrides also work on engines that do not expose one of these
+   preference queries (in those engines a negated query may not match). */
+@media (prefers-reduced-transparency: reduce), (prefers-contrast: more), (forced-colors: active) {
+  html[data-button-style="liquid"]:not([data-world-effects="economy"])
+    .side-panel-glass-segments:has(> button[aria-pressed="true"]) {
+    background: none;
+    box-shadow: none;
+  }
+
+  html[data-button-style="liquid"]:not([data-world-effects="economy"])
+    .side-panel-glass-segments:has(> button[aria-pressed="true"])::before {
+    content: none;
+  }
+
+  html[data-button-style="liquid"]:not([data-world-effects="economy"])
+    body
+    .side-panel-glass-segments:has(> button[aria-pressed="true"])
+    > button:not(#lg-glass):not(#lg-glass):not(#lg-glass) {
+    border-color: currentColor;
+  }
+
+  html[data-button-style="liquid"]:not([data-world-effects="economy"])
+    body
+    .side-panel-glass-segments:has(> button[aria-pressed="true"])
+    > button[aria-pressed="true"]:not(#lg-glass):not(#lg-glass):not(#lg-glass) {
+    background: #ffffff24;
+  }
 }
 
 /* ---------------------------------------------------------------
@@ -1250,6 +1335,15 @@ html[data-button-style="liquid"][data-world-effects="economy"][data-press-ready]
 
 /* Forced colours: the system's button, outlined, nothing sampled or drawn. */
 @media (forced-colors: active) {
+  /* Keep the selected segment distinguishable without gradients. */
+  html[data-button-style="liquid"]
+    body
+    .side-panel-glass-segments
+    > button[aria-pressed="true"]:not(#lg-glass):not(#lg-glass):not(#lg-glass) {
+    border: 2px solid Highlight;
+    color: Highlight;
+  }
+
   html[data-button-style="liquid"]
     body
     :is(

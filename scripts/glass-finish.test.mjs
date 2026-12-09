@@ -130,7 +130,7 @@ test("Clear / Tinted: applied before paint, pinned values, accessibility still w
   assert.doesNotMatch(toggle, /style=\{/);
   assert.match(
     glass,
-    /\.side-panel-glass-variant\s*> button:not\(#lg-glass\):not\(#lg-glass\):not\(#lg-glass\) \{\s*min-height: 44px;/,
+    /\.side-panel-glass-segments\s*> button:not\(#lg-glass\):not\(#lg-glass\):not\(#lg-glass\) \{\s*min-height: 44px;/,
   );
   assert.match(glass, /\.side-panel-glass-variant:not\(#lg-glass\):not\(#lg-glass\):not\(#lg-glass\) \{\s*grid-column: 1 \/ -1;/);
   const tinted = glass.slice(glass.indexOf("@media not (prefers-reduced-transparency: reduce)"));

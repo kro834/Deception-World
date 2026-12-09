@@ -63,16 +63,18 @@ export function ButtonStyleToggle() {
       {on && (
         <fieldset aria-label="ガラスの見え方" className="side-panel-glass-variant">
           <legend>ガラスの見え方</legend>
-          {VARIANTS.map(([value, label]) => (
-            <button
-              key={value}
-              type="button"
-              aria-pressed={variant === value}
-              onClick={() => setGlassVariant(value)}
-            >
-              {label}
-            </button>
-          ))}
+          <div className="side-panel-glass-segments">
+            {VARIANTS.map(([value, label]) => (
+              <button
+                key={value}
+                type="button"
+                aria-pressed={variant === value}
+                onClick={() => setGlassVariant(value)}
+              >
+                {label}
+              </button>
+            ))}
+          </div>
         </fieldset>
       )}
     </>
