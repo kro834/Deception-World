@@ -163,12 +163,19 @@ export function createRexonanceUltraInrush(doc, landings, core, count) {
   // The landings in a spatial order (bands of the figure, left to right in
   // each), so a packet's points land on one patch: neighbours in `order`
   // are neighbours on the body. (Made once.)
+  // (Sorted as packed numeric keys — band, x, index — in one typed array:
+  // no comparator, quick even for the skin's many thousand samples.)
   const order = new Uint32Array(sites);
   {
-    const keys = Array.from({ length: sites }, (_, k) => k);
-    const band = (k) => Math.floor((landings[k * 2 + 1] - top) / 28);
-    keys.sort((a, b) => band(a) - band(b) || landings[a * 2] - landings[b * 2]);
-    order.set(keys);
+    const SLOT = 2 ** 21;
+    const keys = new Float64Array(sites);
+    for (let k = 0; k < sites; k += 1) {
+      const band = Math.max(0, Math.floor((landings[k * 2 + 1] - top) / 28));
+      const x = Math.max(0, Math.min(4095, Math.floor(landings[k * 2] - left)));
+      keys[k] = (band * 4096 + x) * SLOT + k;
+    }
+    keys.sort();
+    for (let k = 0; k < sites; k += 1) order[k] = keys[k] % SLOT;
   }
   // Per point (point i: current ULTRA_INRUSH.order[i % K], its rank in the
   // current i / K, its packet the rank's remainder by `packets`): its
