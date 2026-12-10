@@ -61,8 +61,10 @@ export const MAX_BLAST = Object.freeze({
   clear: Object.freeze([0.66, 0.95]),
   /** Nothing of the play after this. */
   quiet: 0.96,
-  /** Flame sites (fine, coarse): two tongues each, and now and then an ember. */
-  sites: Object.freeze({ fine: 320, coarse: 180 }),
+  /** Flame sites on the outline and the floor (fine, coarse): two tongues
+   * each, and now and then an ember. (Over the body the fire is one sheet:
+   * the curtain, never tufts dotted over it.) */
+  sites: Object.freeze({ fine: 220, coarse: 130 }),
   /** Plates of the old armour blown off (fine, coarse). */
   plates: Object.freeze({ fine: 120, coarse: 64 }),
   /** Sparks thrown out by the blast (fine, coarse). */
@@ -239,6 +241,21 @@ export function createRexonanceMaxBlast(doc, size, core, coarse = false) {
   const smoked = make(W, H);
   const kindled = make(W, H);
   const sheet = make(SHEET_W, SHEET_H);
+  // The fire over the body, one sheet of it: a curtain of tongues (half
+  // scale, tiling upward) drawn through the plume (the figure's shape drawn
+  // up into the air above it, quarter scale) where the fire has caught.
+  const HEAD = Math.round(H * 0.18);
+  const headRows = Math.ceil((rows * HEAD) / H);
+  const curtainW = Math.ceil(W / 2);
+  const curtainH = Math.ceil(H / 2);
+  const burnH = Math.ceil((H + HEAD) / 2);
+  const plumeW = Math.ceil(W / 4);
+  const plumeH = Math.ceil((H + HEAD) / 4);
+  const curtain = make(curtainW, curtainH);
+  const burn = make(curtainW, burnH);
+  const plume = make(plumeW, plumeH);
+  const outline = make(plumeW, plumeH);
+  const fireCanvas = make(cols, rows + headRows);
   // (The masks are drawn from every frame: on the GPU. The suits are read
   // back once, at registration, from a canvas of their own.)
   const probe = make(cols, rows);
@@ -250,12 +267,17 @@ export function createRexonanceMaxBlast(doc, size, core, coarse = false) {
   const soot = charred.getContext("2d");
   const smoke = smoked.getContext("2d");
   const kindleBrush = kindled.getContext("2d");
+  const burnBrush = burn.getContext("2d");
+  const fireBrush = fireCanvas.getContext("2d");
   const revealPixels = revealBrush?.createImageData(cols, rows) ?? null;
   const charPixels = charBrush?.createImageData(cols, rows) ?? null;
   const glowPixels = glowBrush?.createImageData(cols, rows) ?? null;
+  const firePixels = fireBrush?.createImageData(cols, rows + headRows) ?? null;
   // Per cell: when the front reaches it, and its reach from the reactor.
   const at = new Float32Array(cols * rows);
   const reachOf = new Float32Array(cols * rows);
+  // Per column: when the fire above it catches (its topmost armour's).
+  const headAt = new Float32Array(cols);
   const pick = coarse ? "coarse" : "fine";
   // Per site: x, y, when it catches, its flames' height (negative: inside
   // the silhouette), its seed, its rate, its ember's rise (0: none).
@@ -271,6 +293,37 @@ export function createRexonanceMaxBlast(doc, size, core, coarse = false) {
   let floorY = H;
   const paint = sheet.getContext("2d");
   if (paint) paintSheet(paint);
+  const weave = curtain.getContext("2d");
+  if (weave) paintCurtain(weave);
+  // The curtain: tongues packed edge to edge and overlapping, every tone,
+  // painted once; it wraps top to bottom, so it can rise for ever.
+  function paintCurtain(brush) {
+    brush.globalCompositeOperation = "screen";
+    const count = Math.round((curtainW * curtainH) / 520);
+    for (let j = 0; j < count; j += 1) {
+      const h = 30 + 50 * hash(j, 63);
+      const w = h * 0.95;
+      const x = hash(j, 61) * curtainW;
+      const y = hash(j, 62) * curtainH;
+      const tone = hash(j, 64) < 0.06 ? 2 : hash(j, 64) < 0.6 ? 0 : 1;
+      const shape = Math.floor(hash(j, 65) * SHAPES);
+      brush.globalAlpha = 0.45 + 0.4 * hash(j, 66);
+      for (const wrap of [-curtainH, 0, curtainH])
+        brush.drawImage(
+          sheet,
+          (tone * SHAPES + shape) * LICK_W,
+          0,
+          LICK_W,
+          LICK_H,
+          x - w / 2,
+          y + wrap - h,
+          w,
+          h,
+        );
+    }
+    brush.globalAlpha = 1;
+    brush.globalCompositeOperation = "source-over";
+  }
   let from = null;
   let to = null;
 
@@ -341,8 +394,44 @@ export function createRexonanceMaxBlast(doc, size, core, coarse = false) {
       smoke.fillRect(0, 0, W, H);
       smoke.globalCompositeOperation = "source-over";
     }
-    // The flame sites: on the silhouette (open above or beside), all over
-    // the body (the whole figure burns, the face too), and on the floor.
+    // The plume: both suits' shape (quarter scale, below the headroom),
+    // drawn up into the air above it, fading as it rises: where the fire's
+    // sheet can be.
+    const outlineBrush = outline.getContext("2d");
+    const plumeBrush = plume.getContext("2d");
+    if (outlineBrush && plumeBrush) {
+      const top = (HEAD / 4) * (plumeH / ((H + HEAD) / 4));
+      const figH = plumeH - top;
+      outlineBrush.globalCompositeOperation = "source-over";
+      outlineBrush.clearRect(0, 0, plumeW, plumeH);
+      outlineBrush.drawImage(standard, 0, top, plumeW, figH);
+      outlineBrush.drawImage(max, 0, top, plumeW, figH);
+      outlineBrush.globalCompositeOperation = "source-in";
+      outlineBrush.fillStyle = "#fff";
+      outlineBrush.fillRect(0, 0, plumeW, plumeH);
+      outlineBrush.globalCompositeOperation = "source-over";
+      plumeBrush.globalCompositeOperation = "source-over";
+      plumeBrush.clearRect(0, 0, plumeW, plumeH);
+      const steps = 12;
+      for (let k = steps; k >= 0; k -= 1) {
+        plumeBrush.globalAlpha = Math.pow(1 - k / (steps + 1), 2.6);
+        const dy = (k * top) / steps;
+        const dx = k ? 0.5 : 0;
+        plumeBrush.drawImage(outline, -dx, -dy);
+        plumeBrush.drawImage(outline, dx, -dy);
+      }
+      plumeBrush.globalAlpha = 1;
+    }
+    for (let c = 0; c < cols; c += 1) {
+      headAt[c] = at[c];
+      for (let r = 0; r < rows; r += 1)
+        if (solid(r * cols + c)) {
+          headAt[c] = at[r * cols + c];
+          break;
+        }
+    }
+    // The flame sites: on the silhouette (open above or beside) and on the
+    // floor.
     const edges = [];
     const inside = [];
     const empty = (k) => !alpha || alpha[k * 4 + 3] < 60;
@@ -369,7 +458,7 @@ export function createRexonanceMaxBlast(doc, size, core, coarse = false) {
         sites[o + 2] = MAX_BLAST.floor[0] + (MAX_BLAST.floor[1] - MAX_BLAST.floor[0]) * out;
         sites[o + 3] = (34 + 70 * hash(j, 5) * hash(j, 5)) * (1 - 0.45 * out);
       } else {
-        const pool = (j % 20 < 12 && edges.length) || !inside.length ? edges : inside;
+        const pool = edges.length ? edges : inside;
         if (!pool.length) break;
         const i = pool[Math.floor(hash(j, 1) * pool.length)];
         sites[o] = cx(i) + (hash(j, 3) - 0.5) * (W / cols);
@@ -504,6 +593,7 @@ export function createRexonanceMaxBlast(doc, size, core, coarse = false) {
         !revealPixels ||
         !charPixels ||
         !glowPixels ||
+        !firePixels ||
         !revealBrush ||
         !charBrush ||
         !glowBrush ||
@@ -528,6 +618,16 @@ export function createRexonanceMaxBlast(doc, size, core, coarse = false) {
       let whole = true;
       let charring = false;
       let glowing = false;
+      let burning = 0;
+      const flame = firePixels.data;
+      for (let c = 0; c < cols; c += 1) {
+        const f = 255 * maxBlastFire(u, headAt[c]);
+        for (let r = 0; r < headRows; r += 1) {
+          const o = (r * cols + c) * 4;
+          flame[o] = flame[o + 1] = flame[o + 2] = 255;
+          flame[o + 3] = f;
+        }
+      }
       for (let i = 0; i < at.length; i += 1) {
         const o = i * 4;
         const m = 255 * maxBlastReveal(u, reachOf[i]);
@@ -538,6 +638,11 @@ export function createRexonanceMaxBlast(doc, size, core, coarse = false) {
         char[o + 3] = c;
         if (c > 0) charring = true;
         lit[o] = lit[o + 1] = lit[o + 2] = 255;
+        const f = maxBlastFire(u, at[i]);
+        const q = o + headRows * cols * 4;
+        flame[q] = flame[q + 1] = flame[q + 2] = 255;
+        flame[q + 3] = 255 * f;
+        if (f > burning) burning = f;
         const g = 255 * maxBlastGlow(u, at[i]) * (1 - m / 255);
         lit[o + 3] = g;
         if (g > 0) glowing = true;
@@ -639,6 +744,62 @@ export function createRexonanceMaxBlast(doc, size, core, coarse = false) {
           W * (0.16 + 0.42 * floorLit),
           H * 0.035,
         );
+      }
+      // The fire over the body: one sheet of it, rising, wherever it has
+      // caught (higher as it swells and roars up with the blast).
+      if (burning > 0.01 && burnBrush && fireBrush) {
+        fireBrush.putImageData(firePixels, 0, 0);
+        burnBrush.globalCompositeOperation = "source-over";
+        burnBrush.globalAlpha = 1;
+        burnBrush.clearRect(0, 0, curtainW, burnH);
+        const rise = (clock * H * 0.2) % curtainH;
+        for (let y = -rise; y < burnH; y += curtainH) burnBrush.drawImage(curtain, 0, y);
+        burnBrush.globalCompositeOperation = "screen";
+        burnBrush.globalAlpha = 0.5;
+        burnBrush.save();
+        burnBrush.translate(curtainW, 0);
+        burnBrush.scale(-1, 1);
+        const rise2 = (clock * H * 0.29 + curtainH * 0.37) % curtainH;
+        for (let y = -rise2; y < burnH; y += curtainH) burnBrush.drawImage(curtain, 0, y);
+        burnBrush.restore();
+        burnBrush.globalAlpha = 1;
+        burnBrush.globalCompositeOperation = "destination-in";
+        // (The plume fades out before the curtain's top: never cut flat.)
+        const plumeTall = (H + HEAD) / 2;
+        burnBrush.drawImage(
+          plume,
+          0,
+          0,
+          plumeW,
+          plumeH,
+          0,
+          (H + HEAD) / 2 - plumeTall,
+          W / 2,
+          plumeTall,
+        );
+        const fireTop = (headRows * H) / rows;
+        burnBrush.drawImage(
+          fireCanvas,
+          0,
+          0,
+          cols,
+          rows + headRows,
+          0,
+          (HEAD - fireTop) / 2,
+          W / 2,
+          (H + fireTop) / 2,
+        );
+        burnBrush.globalCompositeOperation = "source-over";
+        ctx.save();
+        if (bounds) {
+          ctx.beginPath();
+          ctx.rect(reachL, reachT, reachR - reachL, reachB - reachT);
+          ctx.clip();
+        }
+        ctx.globalCompositeOperation = "screen";
+        ctx.globalAlpha = Math.min(1, 0.6 + 0.25 * swell + 0.2 * roar);
+        ctx.drawImage(burn, 0, 0, curtainW, burnH, 0, -HEAD, curtainW * 2, burnH * 2);
+        ctx.restore();
       }
       // The flames: each site a hot root and two tongues that grow, flicker,
       // tear off and lift away (each time another shape); an ember now and
@@ -826,6 +987,9 @@ export function createRexonanceMaxBlast(doc, size, core, coarse = false) {
       layer.drawImage(revealCanvas, 0, 0, W, H);
       layer.drawImage(charCanvas, 0, 0, W, H);
       layer.drawImage(glowCanvas, 0, 0, W, H);
+      layer.drawImage(curtain, 0, 0);
+      layer.drawImage(plume, 0, 0);
+      layer.drawImage(fireCanvas, 0, 0);
       layer.drawImage(sheet, 0, 0);
       layer.clearRect(0, 0, W, H);
     },
@@ -840,6 +1004,11 @@ export function createRexonanceMaxBlast(doc, size, core, coarse = false) {
         smoked,
         kindled,
         sheet,
+        curtain,
+        burn,
+        plume,
+        outline,
+        fireCanvas,
       ])
         c.width = c.height = 0;
       from = to = null;
