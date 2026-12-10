@@ -3,6 +3,8 @@ export const MAX_BLAST: {
   readonly front: readonly [number, number];
   readonly floor: readonly [number, number];
   readonly catch: number;
+  readonly lead: number;
+  readonly band: readonly [number, number];
   readonly charLag: number;
   readonly charRun: number;
   readonly swell: readonly [number, number];
@@ -22,6 +24,7 @@ export function maxFlameColour(t: number, alpha?: number): string;
 export function maxBlastReach(x: number, y: number, core: readonly [number, number]): number;
 export function maxBlastLit(r: number): number;
 export function maxBlastFire(u: number, at: number): number;
+export function maxBlastGlow(u: number, at: number): number;
 export function maxBlastChar(u: number, at: number): number;
 export function maxBlastReveal(u: number, r: number): number;
 export function maxBlastSwell(u: number): number;
