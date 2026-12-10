@@ -658,6 +658,41 @@ test("ULTRA's inrush builds a current at a time, in packets, and the governor th
   swarm.dispose();
 });
 
+test("ULTRA's inrush lands over the whole figure, the torso and legs as much as the head", () => {
+  // A figure's landings, evenly over it (x 150–420, y 100–1000).
+  const points = [];
+  for (let y = 100; y < 1000; y += 7) for (let x = 150; x < 420; x += 7) points.push(x, y);
+  const { document } = recordingDocument();
+  const swarm = createRexonanceUltraInrush(document, new Float32Array(points), [284, 275], 1100);
+  // Where the points arrive (their heads in the last tenth of a flight,
+  // read as the sprites drawn at full size near a landing: every sprite of
+  // a point's grain, by height).
+  const thirds = [0, 0, 0];
+  const sink = new Proxy(
+    { globalAlpha: 1, globalCompositeOperation: "source-over" },
+    {
+      get: (t, key) =>
+        key in t
+          ? t[key]
+          : key === "drawImage"
+            ? (...args) => {
+                if (args[7] >= ULTRA_INRUSH.bloom * 0.4) return;
+                const y = args[6] + args[8] / 2;
+                if (y >= 100 && y < 1000) thirds[Math.min(2, Math.floor((y - 100) / 300))] += t.globalAlpha;
+              }
+            : () => {},
+      set: (t, key, value) => ((t[key] = value), true),
+    },
+  );
+  for (let clock = 1; clock < 7; clock += 0.2) swarm.draw(sink, 1, clock, 1, [-150, -50, 720, 1040], 1);
+  const total = thirds[0] + thirds[1] + thirds[2];
+  // The head and shoulders do not take it all: the torso and the legs are
+  // each lit by a fair share of the swarm.
+  assert.ok(thirds[1] / total > 0.22 && thirds[2] / total > 0.22, thirds.map((v) => (v / total).toFixed(2)).join(" "));
+  assert.ok(thirds[0] / total < 0.5);
+  swarm.dispose();
+});
+
 test("ULTRA's HUD counts the nanites that join: its total doubles the standard's", () => {
   const total = 2454;
   assert.deepEqual(ultraInrushHud(0.3, total), [0, 0]);
