@@ -131,8 +131,9 @@ export const ultraBurnBand = (u, at) =>
 export const ultraBurnHeat = (u) => smooth(u / 0.12) * (1 - smooth((u - 0.5) / (ULTRA_BURN.quiet - 0.5)));
 /** The blaze's swell at u: 0 → 1 (the whole suit ablaze) → 0. */
 export const ultraBurnBlaze = (u) => {
-  const [rise, peak, settle] = ULTRA_BURN.blaze;
-  return smooth((u - rise) / (peak - rise)) * (1 - smooth((u - peak) / (settle - peak)));
+  // (Read by index: called once a frame, it makes nothing.)
+  const b = ULTRA_BURN.blaze;
+  return smooth((u - b[0]) / (b[1] - b[0])) * (1 - smooth((u - b[1]) / (b[2] - b[1])));
 };
 /** An ember's life on a cell the front passes at `at`: it is born with the
  * flames there and outlives them by ULTRA_BURN.embers. */

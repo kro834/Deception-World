@@ -226,7 +226,8 @@ export function createRexonanceUltraInrush(doc, landings, core, count) {
       // the same share of every one of them.
       const keep = clamp01(share);
       for (let r = 0; r < K; r += 1) shown[r] = perCurrent * keep * ultraInrushCurrent(gain, r);
-      const [cx, cy] = core;
+      const cx = core[0];
+      const cy = core[1];
       // Where a current may start: beside and above the figure, inside the
       // canvas, never under the head's top or the feet.
       const x0 = Math.max(bounds ? bounds[0] : -Infinity, left - wide * 0.16);
