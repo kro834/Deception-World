@@ -39,7 +39,7 @@ export const ULTRA_BURN = Object.freeze({
   reveal: 0.2,
   /** The fire on a cell catches this long before the front, burns on full
    * for `hold` after it and is out `rimFade` after it. */
-  rimLead: 0.1,
+  rimLead: 0.14,
   hold: 0.42,
   rimFade: 0.46,
   /** Sooty forest green to complete combustion (the cells the front
@@ -614,7 +614,7 @@ export function createRexonanceUltraBurn(doc, size, core, coarse = false) {
             const fork = (k ? 1 : -1) * tall * 0.06 * (0.5 + phase);
             const skew = bend + (k ? 0.05 : -0.05) * (0.4 + phase);
             const shape = (((life * 5 + k * 3 + Math.floor(seed * 97)) % SHAPES) + SHAPES) % SHAPES;
-            ctx.globalAlpha = fire * strength * smooth(phase / 0.12) * (1 - tear * tear);
+            ctx.globalAlpha = 0.9 * fire * strength * smooth(phase / 0.12) * (1 - tear * tear);
             ctx.save();
             ctx.translate(x + fork, y - lift);
             ctx.transform(1, 0, -skew, 1, 0, 0);
