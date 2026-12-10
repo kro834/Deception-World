@@ -32,31 +32,31 @@ export const ULTRA_BURN = Object.freeze({
    * (from the core outward, faster upward: fire climbs). It runs fast, so
    * that the whole suit stands in fire together (the blaze) before the
    * fire dies back from the core outward. */
-  front: Object.freeze([0.04, 0.3]),
+  front: Object.freeze([0.04, 0.34]),
   /** ULTRA begins to show this long after the front reaches a cell (the
    * old armour catches first), and is whole there `reveal` later. */
   lag: 0.03,
   reveal: 0.12,
   /** The fire on a cell catches this long before the front, burns on full
    * for `hold` after it and is out `rimFade` after it. */
-  rimLead: 0.05,
-  hold: 0.36,
-  rimFade: 0.5,
+  rimLead: 0.08,
+  hold: 0.38,
+  rimFade: 0.46,
   /** Sooty forest green to complete combustion (the cells the front
    * reaches late catch clean). */
   clean: Object.freeze([0.03, 0.24]),
   /** The blaze: the flames swell as the whole suit catches (rise, peak,
    * settle), up to `swell` taller at the peak. */
-  blaze: Object.freeze([0.14, 0.36, 0.66]),
+  blaze: Object.freeze([0.14, 0.38, 0.66]),
   swell: 0.34,
   /** An ember outlives its flames by this much (the last of them rise as
    * the fire dies, flung higher: `release`). */
-  embers: 0.08,
+  embers: 0.075,
   release: 0.7,
   /** Once ULTRA is whole, the cut eases from the old armour ULTRA does not
    * cover to all of it, under the dying fire: from the end of this the
    * frame is composed exactly as at the hand-over to ULTRA's art. */
-  settle: Object.freeze([0.5, 0.78]),
+  settle: Object.freeze([0.52, 0.78]),
   /** The flame sites on the armour (fine, coarse): each burns as a hot
    * root, two licks and an ember, on the wall clock. */
   sites: Object.freeze({ fine: 300, coarse: 170 }),
@@ -151,8 +151,11 @@ const ROOT = 32;
 const ROOT_X = TONES * SHAPES * LICK_W;
 const GLOW = 64;
 const GLOW_X = ROOT_X + TONES * ROOT;
+// The heat glow in steps of combustion (sooty to clean): it turns from green
+// to cyan by small steps, never all at once.
+const GLOWS = 6;
 const EMBER = 16;
-const EMBER_X = GLOW_X + 2 * GLOW;
+const EMBER_X = GLOW_X + GLOWS * GLOW;
 const EMBERS = 3;
 const SHEET_W = EMBER_X + EMBERS * EMBER;
 /** The tongues' sprite layout (paintFlameTongues). */
@@ -265,11 +268,11 @@ function paintSheet(paint) {
       [1, ultraFlameColour(0.2, c, 0)],
     ]);
   }
-  for (let k = 0; k < 2; k += 1)
+  for (let k = 0; k < GLOWS; k += 1)
     radial(paint, GLOW_X + k * GLOW + GLOW / 2, GLOW / 2, GLOW / 2, [
-      [0, ultraFlameColour(0.75, k, 0.55)],
-      [0.45, ultraFlameColour(0.45, k, 0.2)],
-      [1, ultraFlameColour(0.1, k, 0)],
+      [0, ultraFlameColour(0.75, k / (GLOWS - 1), 0.55)],
+      [0.45, ultraFlameColour(0.45, k / (GLOWS - 1), 0.2)],
+      [1, ultraFlameColour(0.1, k / (GLOWS - 1), 0)],
     ]);
   // The embers as they cool: white-hot, cyan, violet.
   const embers = ["236 252 255", "158 240 255", "201 162 255"];
@@ -513,7 +516,7 @@ export function createRexonanceUltraBurn(doc, size, core, coarse = false) {
       // over it.
       const heat = ultraBurnHeat(u);
       if (heat > 0.004) {
-        const kind = combustion < 0.5 ? 0 : 1;
+        const kind = Math.round(combustion * (GLOWS - 1));
         ctx.globalCompositeOperation = "destination-over";
         ctx.globalAlpha = 0.85 * heat;
         ctx.drawImage(sheet, GLOW_X + kind * GLOW, 0, GLOW, GLOW, -W * 0.3, -H * 0.08, W * 1.6, H * 1.16);
@@ -558,7 +561,12 @@ export function createRexonanceUltraBurn(doc, size, core, coarse = false) {
         if (fire > 0.01) {
           // Its colour: the burn's, a step cooler at some sites.
           const c = Math.max(0.85 * combustion, ultraCombustion(at + 0.03));
-          const tone = Math.max(0, Math.min(TONES - 1, Math.round(c * (TONES - 1)) - ((seed * 7.1) % 1 < 0.3 ? 1 : 0)));
+          // (Each site turns to the next tone at its own moment: the fire
+          // clears by a scatter of small changes, never all at once.)
+          const tone = Math.max(
+            0,
+            Math.min(TONES - 1, Math.floor(c * (TONES - 1) + ((seed * 3.7) % 1)) - ((seed * 7.1) % 1 < 0.3 ? 1 : 0)),
+          );
           const root = tall * 0.55 * (0.85 + 0.15 * Math.sin(clock * 13 * rate + seed * 40));
           ctx.globalAlpha = 0.62 * fire * strength;
           ctx.drawImage(sheet, ROOT_X + tone * ROOT, 0, ROOT, ROOT, x - root / 2, y - root * 0.6, root, root);
