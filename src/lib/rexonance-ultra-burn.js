@@ -29,8 +29,10 @@ import { RAMP_CLEAN, RAMP_SOOTY } from "./rexonance-fire/fire-tuning.js";
 /** The burn's beats, in its own progress u (0 → 1). */
 export const ULTRA_BURN = Object.freeze({
   /** The front leaves the reactor, and has reached the farthest armour
-   * (from the core outward, faster upward: fire climbs). */
-  front: Object.freeze([0.05, 0.5]),
+   * (from the core outward, faster upward: fire climbs). It runs fast, so
+   * that the whole suit stands in fire together (the blaze) before the
+   * fire dies back from the core outward. */
+  front: Object.freeze([0.04, 0.3]),
   /** ULTRA begins to show this long after the front reaches a cell (the
    * old armour catches first), and is whole there `reveal` later. */
   lag: 0.03,
@@ -38,11 +40,19 @@ export const ULTRA_BURN = Object.freeze({
   /** The fire on a cell catches this long before the front, burns on full
    * for `hold` after it and is out `rimFade` after it. */
   rimLead: 0.05,
-  hold: 0.26,
-  rimFade: 0.4,
+  hold: 0.36,
+  rimFade: 0.5,
   /** Sooty forest green to complete combustion (the cells the front
    * reaches late catch clean). */
-  clean: Object.freeze([0.04, 0.3]),
+  clean: Object.freeze([0.03, 0.24]),
+  /** The blaze: the flames swell as the whole suit catches (rise, peak,
+   * settle), up to `swell` taller at the peak. */
+  blaze: Object.freeze([0.14, 0.36, 0.66]),
+  swell: 0.34,
+  /** An ember outlives its flames by this much (the last of them rise as
+   * the fire dies, flung higher: `release`). */
+  embers: 0.08,
+  release: 0.7,
   /** The flame sites on the armour (fine, coarse): each burns as a hot
    * root, two licks and an ember, on the wall clock. */
   sites: Object.freeze({ fine: 300, coarse: 170 }),
@@ -115,6 +125,16 @@ export const ultraBurnBand = (u, at) =>
   smooth((u - at + ULTRA_BURN.rimLead) / ULTRA_BURN.rimLead) * (1 - smooth((u - at) / 0.05));
 /** The whole burn's heat (its glow round the figure). */
 export const ultraBurnHeat = (u) => smooth(u / 0.12) * (1 - smooth((u - 0.5) / (ULTRA_BURN.quiet - 0.5)));
+/** The blaze's swell at u: 0 → 1 (the whole suit ablaze) → 0. */
+export const ultraBurnBlaze = (u) => {
+  const [rise, peak, settle] = ULTRA_BURN.blaze;
+  return smooth((u - rise) / (peak - rise)) * (1 - smooth((u - peak) / (settle - peak)));
+};
+/** An ember's life on a cell the front passes at `at`: it is born with the
+ * flames there and outlives them by ULTRA_BURN.embers. */
+export const ultraBurnEmbers = (u, at) =>
+  smooth((u - at + ULTRA_BURN.rimLead) / ULTRA_BURN.rimLead) *
+  (1 - smooth((u - at - ULTRA_BURN.rimFade) / ULTRA_BURN.embers));
 
 // The sheet: the tongues (SHAPES shapes, one row of them per step of
 // combustion), the hot roots, the heat glows (sooty, clean) and the embers
@@ -129,10 +149,11 @@ const GLOW = 64;
 const GLOW_X = ROOT_X + TONES * ROOT;
 const EMBER = 16;
 const EMBER_X = GLOW_X + 2 * GLOW;
-const SHEET_W = EMBER_X + 2 * EMBER;
+const EMBERS = 3;
+const SHEET_W = EMBER_X + EMBERS * EMBER;
 /** The tongues' sprite layout (paintFlameTongues). */
 export const FLAME_TONGUES = Object.freeze({ shapes: SHAPES, width: LICK_W, height: LICK_H });
-const STRIDE = 7;
+const STRIDE = 8;
 const RIM_STEPS = 16;
 const TAU = Math.PI * 2;
 
@@ -143,8 +164,11 @@ const TAU = Math.PI * 2;
 /** The tongues' sprites (FLAME_TONGUES: SHAPES shapes, `tones` rows of
  * them side by side, LICK_W × LICK_H each) painted into `image`, coloured
  * by `colour(tone, t)` (t: 0 the fringe, 1 the inner cone; an rgb triple,
- * 0 – 1). Made once (rexonance-max-blast.js paints MAX's with it). */
-export function paintFlameTongues(image, tones, colour) {
+ * 0 – 1). Made once (rexonance-max-blast.js paints MAX's with it).
+ * `layered` (ULTRA's): the heat in layers — a white-hot inner cone held
+ * further up, the body round it, and the cool fringe as a soft halo round
+ * the tongue and its tip; left unset, the tongues are painted as before. */
+export function paintFlameTongues(image, tones, colour, layered = false) {
   const TONES = tones;
   const data = image.data;
   const stride = image.width * 4;
@@ -177,8 +201,18 @@ export function paintFlameTongues(image, tones, colour) {
         const x = px + 0.5;
         const d = split > 0 ? Math.min(Math.abs(x - centre - split), Math.abs(x - centre + split)) : Math.abs(x - centre);
         const body = width > 0.01 ? clamp01(1 - d / width) : 0;
-        const t = clamp01(Math.pow(body, 0.75) * cool);
-        const alpha = body > 0 ? Math.round(255 * Math.pow(body, 0.9) * (0.34 + 0.66 * t) * foot) : 0;
+        let t = clamp01(Math.pow(body, 0.75) * cool);
+        let alpha = body > 0 ? Math.round(255 * Math.pow(body, 0.9) * (0.34 + 0.66 * t) * foot) : 0;
+        if (layered) {
+          // Core → body → tip: hotter for longer up the middle, and the
+          // fringe a soft violet halo just outside the body.
+          const hot = clamp01(Math.pow(body, 0.55) * (1.12 - 1.02 * Math.pow(v, 0.75)));
+          const halo = width > 0.01 ? clamp01(1 - d / (width * 1.75)) : 0;
+          const lit = body > 0 ? Math.pow(body, 0.8) * (0.42 + 0.58 * hot) * foot : 0;
+          const fringe = halo * halo * 0.3 * (0.55 + 0.45 * v) * foot;
+          t = lit >= fringe ? hot : 0.03;
+          alpha = Math.round(255 * Math.max(lit, fringe));
+        }
         const k = Math.round(t * (STEPS - 1));
         for (let tone = 0; tone < TONES; tone += 1) {
           const o = py * stride + ((tone * SHAPES + shape) * LICK_W + px) * 4;
@@ -202,20 +236,28 @@ function paintSheet(paint) {
   const tongues = paint.createImageData(ROOT_X, LICK_H);
   if (tongues?.data) {
     // (One table per step of combustion, sooty to clean.)
-    paintFlameTongues(tongues, TONES, (tone, t) => {
-      const a = ramp(RAMP_SOOTY, t);
-      const b = ramp(RAMP_CLEAN, t);
-      const c = tone / (TONES - 1);
-      return [0, 1, 2].map((ch) => a[ch + 1] + (b[ch + 1] - a[ch + 1]) * c);
-    });
+    paintFlameTongues(
+      tongues,
+      TONES,
+      (tone, heat) => {
+        // (The coolest tenth is the fringe's own violet.)
+        const t = clamp01((heat - 0.1) / 0.9);
+        const a = ramp(RAMP_SOOTY, t);
+        const b = ramp(RAMP_CLEAN, t);
+        const c = tone / (TONES - 1);
+        return [0, 1, 2].map((ch) => a[ch + 1] + (b[ch + 1] - a[ch + 1]) * c);
+      },
+      true,
+    );
     paint.putImageData(tongues, 0, 0);
   }
   paint.globalCompositeOperation = "lighter";
   for (let tone = 0; tone < TONES; tone += 1) {
     const c = tone / (TONES - 1);
     radial(paint, ROOT_X + tone * ROOT + ROOT / 2, ROOT / 2, ROOT / 2, [
-      [0, ultraFlameColour(1, c, 0.9)],
-      [0.3, ultraFlameColour(0.7, c, 0.45)],
+      [0, ultraFlameColour(1, c, 1)],
+      [0.22, ultraFlameColour(0.88, c, 0.62)],
+      [0.55, ultraFlameColour(0.5, c, 0.2)],
       [1, ultraFlameColour(0.2, c, 0)],
     ]);
   }
@@ -225,8 +267,9 @@ function paintSheet(paint) {
       [0.45, ultraFlameColour(0.45, k, 0.2)],
       [1, ultraFlameColour(0.1, k, 0)],
     ]);
-  const embers = ["158 240 255", "201 162 255"];
-  for (let k = 0; k < 2; k += 1)
+  // The embers as they cool: white-hot, cyan, violet.
+  const embers = ["236 252 255", "158 240 255", "201 162 255"];
+  for (let k = 0; k < EMBERS; k += 1)
     radial(paint, EMBER_X + k * EMBER + EMBER / 2, EMBER / 2, EMBER / 2, [
       [0, "rgb(255 255 255 / 1)"],
       [0.22, `rgb(${embers[k]} / 0.9)`],
@@ -245,17 +288,22 @@ export function createRexonanceUltraBurn(doc, size, core, coarse = false) {
   const maskCanvas = make(cols, rows);
   const rimCanvas = make(cols, rows);
   const scratch = make(W, H);
+  // The old armour that ULTRA does not cover (made once per pair of suits):
+  // all that is cut away as the front passes, so that where both suits are
+  // armour the one fades into the other and the figure never thins.
+  const leftover = make(W, H);
   const sheet = make(SHEET_W, LICK_H);
   const maskBrush = maskCanvas.getContext("2d", { willReadFrequently: true });
   const rimBrush = rimCanvas.getContext("2d");
   const layer = scratch.getContext("2d");
+  const rest = leftover.getContext("2d");
   const maskPixels = maskBrush?.createImageData(cols, rows) ?? null;
   const rimPixels = rimBrush?.createImageData(cols, rows) ?? null;
   const at = new Float32Array(cols * rows);
   // Each cell's armour (either suit's alpha): the ignition line on it only.
   const solid = new Uint8Array(cols * rows);
   // Per site: x, y (figure px), when the front reaches it, its flames'
-  // height, its seed, its rate, and its ember's rise (0: none).
+  // height, its seed, its rate, its ember's rise and its ember's drift.
   const sites = new Float32Array((coarse ? ULTRA_BURN.sites.coarse : ULTRA_BURN.sites.fine) * STRIDE);
   let siteCount = 0;
   // The ignition line's colours, sooty to clean, as bytes (made once).
@@ -276,6 +324,14 @@ export function createRexonanceUltraBurn(doc, size, core, coarse = false) {
     from = standard;
     to = ultra;
     siteCount = 0;
+    if (rest) {
+      rest.globalCompositeOperation = "source-over";
+      rest.clearRect(0, 0, W, H);
+      rest.drawImage(standard, 0, 0, W, H);
+      rest.globalCompositeOperation = "destination-out";
+      rest.drawImage(ultra, 0, 0, W, H);
+      rest.globalCompositeOperation = "source-over";
+    }
     if (!maskBrush) return;
     // Both suits' armour together, read once at the cells' grain (drawn
     // straight into the small readable canvas: no full-size read back).
@@ -321,17 +377,24 @@ export function createRexonanceUltraBurn(doc, size, core, coarse = false) {
       sites[o + 1] = cy(i) + (hash(j, 4) - 0.5) * (H / rows);
       sites[o + 2] = at[i];
       // Its flames' height (figure px): taller off the silhouette, smaller
-      // on the head.
+      // on the head, and gathered into plumes (tall together over the
+      // shoulders and the crest, lower between), not an even veil.
       // (Inside the silhouette, shorter: negative, so they burn fainter.)
+      const plume =
+        0.72 + 0.56 * smooth(0.5 + 0.5 * Math.sin(cx(i) * 0.034 + 1.1) * Math.cos(cy(i) * 0.013 - 0.6));
       sites[o + 3] =
         pool === edges
           ? (50 + 140 * hash(j, 5) * hash(j, 5)) *
+            plume *
             (cy(i) < H * 0.2 ? 0.8 : 1) *
             (alpha && (i < cols || empty(i - cols)) ? 1.3 : 0.85)
           : -(30 + 44 * hash(j, 5));
       sites[o + 4] = hash(j, 6);
       sites[o + 5] = slow + (fast - slow) * hash(j, 7);
-      sites[o + 6] = hash(j, 8) < 0.6 ? 60 + 110 * hash(j, 10) : 0;
+      // Every site sheds embers: how high one rises, and its drift (the
+      // draught leans them, a little, either way).
+      sites[o + 6] = 60 + 110 * hash(j, 10);
+      sites[o + 7] = (hash(j, 11) - 0.5) * 0.5;
       siteCount += 1;
     }
   }
@@ -390,9 +453,10 @@ export function createRexonanceUltraBurn(doc, size, core, coarse = false) {
       }
       ctx.globalAlpha = 1;
       if (whole) {
-        // Burnt through: the old armour out, ULTRA in, as they are.
+        // Burnt through: the old armour ULTRA does not cover out, ULTRA in,
+        // as they are.
         ctx.globalCompositeOperation = "destination-out";
-        ctx.drawImage(standard, 0, 0, W, H);
+        ctx.drawImage(rest ? leftover : standard, 0, 0, W, H);
         ctx.globalCompositeOperation = "source-over";
         ctx.drawImage(ultra, 0, 0, W, H);
       } else if (right >= 0) {
@@ -403,20 +467,22 @@ export function createRexonanceUltraBurn(doc, size, core, coarse = false) {
         const y = Math.max(0, Math.floor((top - 1) * ch));
         const w = Math.min(W, Math.ceil((right + 2) * cw)) - x;
         const h = Math.min(H, Math.ceil((bottom + 2) * ch)) - y;
-        // The old armour goes where the front has passed (its own pixels
-        // only: the scene's light round it stays)…
+        // The old armour goes where the front has passed and ULTRA does
+        // not cover it (its own pixels only: the scene's light round it
+        // stays)…
         layer.save();
         layer.beginPath();
         layer.rect(x, y, w, h);
         layer.clip();
         layer.globalCompositeOperation = "source-over";
         layer.clearRect(x, y, w, h);
-        layer.drawImage(standard, 0, 0, W, H);
+        layer.drawImage(rest ? leftover : standard, 0, 0, W, H);
         layer.globalCompositeOperation = "destination-in";
         layer.drawImage(maskCanvas, 0, 0, W, H);
         ctx.globalCompositeOperation = "destination-out";
         ctx.drawImage(scratch, x, y, w, h, x, y, w, h);
-        // …and ULTRA takes its place.
+        // …and ULTRA takes its place (over the old armour where both are
+        // armour: the one fades into the other, opaque throughout).
         layer.globalCompositeOperation = "source-over";
         layer.clearRect(x, y, w, h);
         layer.drawImage(ultra, 0, 0, W, H);
@@ -456,73 +522,90 @@ export function createRexonanceUltraBurn(doc, size, core, coarse = false) {
       }
       // The flames: each site burns as a hot root on the armour and two
       // tongues that grow off it, flicker, rise and tear away, over and
-      // over on the wall clock (each time another shape); an ember drifts
-      // up off it now and then.
+      // over on the wall clock (each time another shape); they swell as the
+      // whole suit catches (the blaze) and gutter as they die. Each site
+      // sheds an ember now and then.
+      const swell = 1 + ULTRA_BURN.swell * ultraBurnBlaze(u);
       ctx.globalCompositeOperation = "screen";
       for (let j = 0; j < siteCount; j += 1) {
         const o = j * STRIDE;
-        const fire = ultraBurnRim(u, sites[o + 2]);
-        if (fire <= 0.01) continue;
+        const at = sites[o + 2];
+        const fire = ultraBurnRim(u, at);
+        const glow = ultraBurnEmbers(u, at);
+        if (glow <= 0.01) continue;
         const x = sites[o];
         const y = sites[o + 1];
         const edge = sites[o + 3] > 0;
-        const tall = Math.abs(sites[o + 3]) * (0.55 + 0.45 * fire);
-        const strength = edge ? 1 : 0.45;
+        const tall = Math.abs(sites[o + 3]) * (0.55 + 0.45 * fire) * swell;
+        // (Flames inside the silhouette lick over the armour faintly: the
+        // suit shows through its fire, never a milky veil.)
+        const strength = edge ? 1 : 0.32;
         const seed = sites[o + 4];
         const rate = sites[o + 5];
-        // Its colour: the burn's, a step cooler at some sites.
-        const c = Math.max(0.85 * combustion, ultraCombustion(sites[o + 2] + 0.03));
-        const tone = Math.max(0, Math.min(TONES - 1, Math.round(c * (TONES - 1)) - ((seed * 7.1) % 1 < 0.3 ? 1 : 0)));
-        const root = tall * 0.5 * (0.85 + 0.15 * Math.sin(clock * 13 * rate + seed * 40));
-        ctx.globalAlpha = 0.5 * fire * strength;
-        ctx.drawImage(sheet, ROOT_X + tone * ROOT, 0, ROOT, ROOT, x - root / 2, y - root * 0.6, root, root);
-        // Its lean: slow turbulence, a little; a tongue bends from its root
-        // (which stays put on the armour), the more the higher it reaches.
-        const bend = 0.12 * (Math.sin(clock * 1.7 + seed * 37) + 0.6 * Math.sin(clock * 3.1 + seed * 23));
-        // A fast flicker on top of each tongue's own life.
-        const flicker = 0.86 + 0.14 * Math.sin(clock * 17 * rate + seed * 53);
-        for (let k = 0; k < 2; k += 1) {
-          const turn = clock * rate + seed + k * 0.5;
-          const life = Math.floor(turn);
-          const phase = turn - life;
-          // It swells up fast, then its tip tears off and lifts away,
-          // thinning.
-          const grow = smooth(phase / 0.35);
-          const tear = smooth((phase - 0.55) / 0.45);
-          const h = tall * (0.35 + 0.75 * grow) * flicker * (k ? 0.72 : 1) * (1 - 0.35 * tear);
-          if (h < 2) continue;
-          const w = h * 0.56 * (1 - 0.4 * tear);
-          const lift = tall * 0.55 * tear;
-          const fork = (k ? 1 : -1) * tall * 0.06 * (0.5 + phase);
-          const skew = bend + (k ? 0.05 : -0.05) * (0.4 + phase);
-          const shape = (((life * 5 + k * 3 + Math.floor(seed * 97)) % SHAPES) + SHAPES) % SHAPES;
-          ctx.globalAlpha = fire * strength * smooth(phase / 0.12) * (1 - tear * tear);
-          ctx.save();
-          ctx.translate(x + fork, y - lift);
-          ctx.transform(1, 0, -skew, 1, 0, 0);
-          ctx.drawImage(sheet, (tone * SHAPES + shape) * LICK_W, 0, LICK_W, LICK_H, -w / 2, -h * 0.94, w, h);
-          ctx.restore();
+        if (fire > 0.01) {
+          // Its colour: the burn's, a step cooler at some sites.
+          const c = Math.max(0.85 * combustion, ultraCombustion(at + 0.03));
+          const tone = Math.max(0, Math.min(TONES - 1, Math.round(c * (TONES - 1)) - ((seed * 7.1) % 1 < 0.3 ? 1 : 0)));
+          const root = tall * 0.55 * (0.85 + 0.15 * Math.sin(clock * 13 * rate + seed * 40));
+          ctx.globalAlpha = 0.62 * fire * strength;
+          ctx.drawImage(sheet, ROOT_X + tone * ROOT, 0, ROOT, ROOT, x - root / 2, y - root * 0.6, root, root);
+          // Its lean: slow turbulence, a little; a tongue bends from its root
+          // (which stays put on the armour), the more the higher it reaches.
+          const bend = 0.12 * (Math.sin(clock * 1.7 + seed * 37) + 0.6 * Math.sin(clock * 3.1 + seed * 23));
+          // A fast flicker on top of each tongue's own life.
+          const flicker = 0.86 + 0.14 * Math.sin(clock * 17 * rate + seed * 53);
+          // As it dies it gutters: lower, and its tips tear off sooner.
+          const gutter = 1 - fire;
+          for (let k = 0; k < 2; k += 1) {
+            const turn = clock * rate + seed + k * 0.5;
+            const life = Math.floor(turn);
+            const phase = turn - life;
+            // It swells up fast, then its tip tears off and lifts away,
+            // thinning.
+            const grow = smooth(phase / 0.35);
+            const tear = smooth((phase - 0.55 + 0.25 * gutter) / 0.45);
+            const h = tall * (0.35 + 0.75 * grow) * flicker * (k ? 0.72 : 1) * (1 - 0.35 * tear);
+            if (h < 2) continue;
+            const w = h * 0.56 * (1 - 0.4 * tear);
+            const lift = tall * 0.55 * tear;
+            const fork = (k ? 1 : -1) * tall * 0.06 * (0.5 + phase);
+            const skew = bend + (k ? 0.05 : -0.05) * (0.4 + phase);
+            const shape = (((life * 5 + k * 3 + Math.floor(seed * 97)) % SHAPES) + SHAPES) % SHAPES;
+            ctx.globalAlpha = fire * strength * smooth(phase / 0.12) * (1 - tear * tear);
+            ctx.save();
+            ctx.translate(x + fork, y - lift);
+            ctx.transform(1, 0, -skew, 1, 0, 0);
+            ctx.drawImage(sheet, (tone * SHAPES + shape) * LICK_W, 0, LICK_W, LICK_H, -w / 2, -h * 0.94, w, h);
+            ctx.restore();
+          }
         }
-        const rise = sites[o + 6];
-        if (rise > 0) {
-          const turn = clock * rate * 0.42 + seed * 7.3;
-          const phase = turn - Math.floor(turn);
-          const spark = 2.2 + 2.4 * ((seed * 13.7) % 1);
-          ctx.globalCompositeOperation = "lighter";
-          ctx.globalAlpha = 0.9 * fire * Math.pow(1 - phase, 1.4) * smooth(phase / 0.08);
-          ctx.drawImage(
-            sheet,
-            EMBER_X + (j & 1) * EMBER,
-            0,
-            EMBER,
-            EMBER,
-            x + Math.sin(phase * 5 + seed * TAU) * tall * 0.18 - spark / 2,
-            y - tall * 0.5 - rise * phase - spark / 2,
-            spark,
-            spark,
-          );
-          ctx.globalCompositeOperation = "screen";
-        }
+        // Its ember: thrown up off the flames' tips by the draught, fast at
+        // first and slowing as the air drags it (1 − (1 − a)^2.4), drifting
+        // and swirling more the higher it goes, shrinking and cooling
+        // white-hot → cyan → violet. As the fire dies the last of them are
+        // flung higher (the release).
+        const turn = clock * rate * 0.5 + seed * 7.3;
+        const age = turn - Math.floor(turn);
+        const reach = sites[o + 6] * (1 + ULTRA_BURN.release * (1 - fire)) * (edge ? 1 : 0.7);
+        const rise = reach * (1 - Math.pow(1 - age, 2.4));
+        const sway =
+          sites[o + 7] * reach * age + Math.sin(age * 6.5 + seed * TAU) * (3 + 12 * age) * (0.6 + 0.4 * swell);
+        const spark = (2.6 + 2.8 * ((seed * 13.7) % 1)) * (1.15 - 0.6 * age);
+        const twinkle = 0.72 + 0.28 * Math.sin(clock * 29 + seed * 91);
+        ctx.globalCompositeOperation = "lighter";
+        ctx.globalAlpha = 0.95 * glow * Math.pow(1 - age, 1.2) * smooth(age / 0.06) * twinkle;
+        ctx.drawImage(
+          sheet,
+          EMBER_X + (age < 0.22 ? 0 : age < 0.55 ? 1 : 2) * EMBER,
+          0,
+          EMBER,
+          EMBER,
+          x + sway - spark / 2,
+          y - tall * 0.35 - rise - spark / 2,
+          spark,
+          spark,
+        );
+        ctx.globalCompositeOperation = "screen";
       }
       ctx.globalAlpha = 1;
       ctx.globalCompositeOperation = "source-over";
@@ -538,13 +621,14 @@ export function createRexonanceUltraBurn(doc, size, core, coarse = false) {
       layer.globalCompositeOperation = "source-over";
       layer.drawImage(standard, 0, 0, W, H);
       layer.drawImage(ultra, 0, 0, W, H);
+      layer.drawImage(leftover, 0, 0, W, H);
       layer.drawImage(maskCanvas, 0, 0, W, H);
       layer.drawImage(rimCanvas, 0, 0, W, H);
       layer.drawImage(sheet, 0, 0);
       layer.clearRect(0, 0, W, H);
     },
     dispose() {
-      for (const c of [maskCanvas, rimCanvas, scratch, sheet]) c.width = c.height = 0;
+      for (const c of [maskCanvas, rimCanvas, scratch, leftover, sheet]) c.width = c.height = 0;
       from = to = null;
       siteCount = 0;
     },

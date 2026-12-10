@@ -7,10 +7,14 @@ import assert from "node:assert/strict";
 import { existsSync, readFileSync, readdirSync } from "node:fs";
 import test from "node:test";
 import {
+  FLAME_TONGUES,
   ULTRA_BURN,
   createRexonanceUltraBurn,
+  paintFlameTongues,
   ultraBurnAt,
   ultraBurnBand,
+  ultraBurnBlaze,
+  ultraBurnEmbers,
   ultraBurnHeat,
   ultraBurnReach,
   ultraBurnReveal,
@@ -176,9 +180,9 @@ test("the burn replaces the standard suit with ULTRA behind its front and alloca
     main.calls.length = 0;
     burn.draw(sink, u, standard, ultra, u * 3);
     // (The mask is the first image the burn made; once every cell is burnt
-    // through it is not uploaded, and the two suits are swapped as they are.)
+    // through it is not uploaded, and ULTRA's art is laid in as it is.)
     const put = calls.find((c) => c.method === "putImageData" && c.args[0] === images[0]);
-    const whole = main.calls.some((c) => c.method === "drawImage" && c.args[0] === standard && c.mode === "destination-out");
+    const whole = main.calls.some((c) => c.method === "drawImage" && c.args[0] === ultra && c.mode === "source-over");
     masks.push(Array.from(images[0].data.filter((_, i) => i % 4 === 3)));
     assert.ok(put || whole, `the front is drawn at ${u}`);
     return main.calls;
@@ -275,6 +279,86 @@ test("the fine tier burns with more tongues than the coarse one, within a fixed 
   // Each site is at most four sprites (its root, two licks and an ember),
   // with the reactor's kindle and the ignition line beside them.
   assert.ok(fine <= 4 * ULTRA_BURN.sites.fine + 2 && coarse <= 4 * ULTRA_BURN.sites.coarse + 2);
+});
+
+test("the burn swells to a blaze, gutters, and its last embers are out before the quiet", () => {
+  const B = ULTRA_BURN;
+  // The whole suit stands in fire together: every cell has caught before
+  // the first (the reactor's) begins to die.
+  assert.ok(B.front[1] + 0.02 < B.front[0] + B.hold, "a moment when the whole suit burns");
+  assert.ok(B.blaze[0] < B.blaze[1] && B.blaze[1] < B.blaze[2] && B.blaze[2] < B.quiet);
+  assert.ok(B.blaze[1] >= B.front[1] && B.blaze[1] <= B.front[0] + B.hold, "it peaks while all of it burns");
+  assert.equal(ultraBurnBlaze(0), 0);
+  assert.equal(ultraBurnBlaze(B.blaze[1]), 1);
+  assert.equal(ultraBurnBlaze(B.blaze[2]), 0);
+  assert.ok(B.swell > 0 && B.swell <= 0.5, "taller, never a jump");
+  // The embers are born with the flames and outlive them a little: the last
+  // are out before the quiet, so nothing pops away there.
+  const lastAt = B.front[1] + 0.011;
+  assert.ok(lastAt + B.rimFade + B.embers <= B.quiet - 0.02);
+  for (const at of [B.front[0], 0.17, lastAt]) {
+    assert.ok(ultraBurnEmbers(at - B.rimLead, at) < 1e-9);
+    assert.ok(ultraBurnEmbers(at + B.rimFade, at) > 0.99, "still glowing as the flames go out");
+    assert.ok(ultraBurnEmbers(at + B.rimFade + B.embers, at) < 1e-9);
+    for (let u = 0; u <= 1; u += 0.01) assert.ok(ultraBurnEmbers(u, at) >= ultraBurnRim(u, at) - 1e-9);
+  }
+});
+
+test("the old armour is cut only where ULTRA does not cover it: the figure never thins", () => {
+  const { document, calls } = recordingDocument();
+  const burn = createRexonanceUltraBurn(document, SIZE, CORE, true);
+  const standard = { art: "standard" };
+  const ultra = { art: "ultra" };
+  burn.prepare(standard, ultra);
+  // The leftover: the standard suit with ULTRA's own pixels cut out of it.
+  const leftover = calls.find((c) => c.method === "drawImage" && c.args[0] === standard)?.target;
+  assert.ok(leftover);
+  const made = calls.filter((c) => c.target === leftover && c.method === "drawImage");
+  assert.deepEqual(
+    made.slice(0, 2).map((c) => [c.args[0], c.mode]),
+    [
+      [standard, "source-over"],
+      [ultra, "destination-out"],
+    ],
+  );
+  const main = { calls: [] };
+  const sink = new Proxy(
+    { globalAlpha: 1, globalCompositeOperation: "source-over" },
+    {
+      get: (t, key) =>
+        key in t ? t[key] : (...args) => main.calls.push({ method: key, args, alpha: t.globalAlpha, mode: t.globalCompositeOperation }),
+      set: (t, key, value) => ((t[key] = value), true),
+    },
+  );
+  for (const u of [0.1, 0.2, 0.3, 0.6, 0.99]) {
+    calls.length = 0;
+    main.calls.length = 0;
+    burn.draw(sink, u, standard, ultra, 1);
+    // Never the standard suit itself: that would thin the figure where the
+    // two suits overlap (alpha 1 − m + m² mid-way).
+    assert.ok(!main.calls.some((c) => c.args[0] === standard && c.mode === "destination-out"), `${u}`);
+    assert.ok(!calls.some((c) => c.args[0] === standard && c.method === "drawImage"), `${u}`);
+  }
+  burn.dispose();
+});
+
+test("ULTRA's layered tongues leave MAX's painter exactly as it was", () => {
+  const tones = 3;
+  const w = FLAME_TONGUES.shapes * FLAME_TONGUES.width * tones;
+  const h = FLAME_TONGUES.height;
+  const paint = (...layered) => {
+    const image = { width: w, height: h, data: new Uint8ClampedArray(w * h * 4) };
+    paintFlameTongues(image, tones, (tone, t) => [t, 0.5 * t + 0.2 * tone, 1 - t], ...layered);
+    let x = 2166136261;
+    for (const v of image.data) x = Math.imul(x ^ v, 16777619) >>> 0;
+    return x.toString(16);
+  };
+  assert.deepEqual(FLAME_TONGUES, { shapes: 6, width: 40, height: 128 });
+  // (The checksum of 5f229e20's painter: MAX's tongues, byte for byte.)
+  assert.equal(paint(), "4980a48c");
+  assert.equal(paint(false), "4980a48c");
+  assert.notEqual(paint(true), "4980a48c");
+  assert.match(read("src/lib/rexonance-max-blast.js"), /paintFlameTongues\(tongues, TONES, \(tone, t\) => ramp\(RAMP_SOOTY, t \* HEAT\[tone\]\)\.slice\(1\)\);/);
 });
 
 test("the scroll burns inside the form beat and is out before the exact ULTRA art", () => {

@@ -6,6 +6,10 @@ export const ULTRA_BURN: {
   readonly hold: number;
   readonly rimFade: number;
   readonly clean: readonly [number, number];
+  readonly blaze: readonly [number, number, number];
+  readonly swell: number;
+  readonly embers: number;
+  readonly release: number;
   readonly sites: { readonly fine: number; readonly coarse: number };
   readonly rate: readonly [number, number];
   readonly quiet: number;
@@ -23,6 +27,8 @@ export function ultraBurnReveal(u: number, at: number): number;
 export function ultraBurnRim(u: number, at: number): number;
 export function ultraBurnBand(u: number, at: number): number;
 export function ultraBurnHeat(u: number): number;
+export function ultraBurnBlaze(u: number): number;
+export function ultraBurnEmbers(u: number, at: number): number;
 export function createRexonanceUltraBurn(
   doc: Document,
   size: { width: number; height: number },
@@ -42,9 +48,11 @@ export function createRexonanceUltraBurn(
 /** The tongues' sheet geometry (shapes per tone, a tongue's cell). */
 export const FLAME_TONGUES: { readonly shapes: number; readonly width: number; readonly height: number };
 /** Paints `tones` rows of the tongues into `image`, coloured by `colour`
- * (tone, temperature 0 – 1) → rgb 0 – 1. */
+ * (tone, temperature 0 – 1) → rgb 0 – 1; `layered` (ULTRA's): the heat in
+ * layers, the fringe a halo (unset: as MAX's). */
 export function paintFlameTongues(
   image: ImageData,
   tones: number,
   colour: (tone: number, t: number) => readonly number[],
+  layered?: boolean,
 ): void;
