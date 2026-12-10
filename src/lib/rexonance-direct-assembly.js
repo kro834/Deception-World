@@ -1,7 +1,10 @@
 // All coordinates are in the original suit painting. Excelsior's ribbons
 // extend beyond that frame, on a sheet with a margin at either side.
 // ULTRA (owner, 2026-12-09) is the standard suit-up with more nanites from
-// partway, completed by a burn into ULTRA (rexonance-ultra-burn.js).
+// partway, completed by a burn into ULTRA (rexonance-ultra-burn.js). MAX
+// (owner, 2026-11-12 and 2026-12-09) is the standard suit-up, burnt by green
+// fire and blown apart into MAX (rexonance-max-blast.js).
+import { createRexonanceMaxBlast } from "./rexonance-max-blast.js";
 import { createRexonanceUltraBurn } from "./rexonance-ultra-burn.js";
 import { ULTRA_INRUSH, createRexonanceUltraInrush, ultraInrushGain } from "./rexonance-ultra-inrush.js";
 
@@ -36,9 +39,17 @@ export const ULTRA_ENTRY = Object.freeze({
 export const ULTRA_ENTRY_INRUSH = Object.freeze({ fine: 700, coarse: 320 });
 /** The extra nanites' share of the standard flights (fine, coarse pointer). */
 export const ULTRA_ENTRY_MORE = Object.freeze({ fine: 0.95, coarse: 0.75 });
-const ultraBuild = (beat) =>
-  ULTRA_ENTRY.build[0] +
-  (ULTRA_ENTRY.build[1] - ULTRA_ENTRY.build[0]) * Math.min(1, Math.max(0, (beat - 0.1) / 0.675));
+/** MAX's selected entry on its progress (the art-exact frame from .86): the
+ * standard suit forms from the reactor over `build`, as ULTRA's does; then
+ * green fire burns the finished suit and it explodes apart into MAX over
+ * `blast` (MAX_BLAST's beats). */
+export const MAX_ENTRY = Object.freeze({
+  build: Object.freeze([0.05, 0.42]),
+  blast: Object.freeze([0.44, 0.85]),
+});
+const stagedBuild = (range, beat) =>
+  range[0] + (range[1] - range[0]) * Math.min(1, Math.max(0, (beat - 0.1) / 0.675));
+const ultraBuild = (beat) => stagedBuild(ULTRA_ENTRY.build, beat);
 
 export function rexonanceLanding(form, x, y, coreX, coreY) {
   const r = Math.hypot((x - coreX) * 0.74, y - coreY);
@@ -52,6 +63,8 @@ export function createRexonanceDirectAssembly(doc, size, core, pad, coarse) {
   const wide = w + pad * 2;
   // The entry canvas's reach about the figure (figure px): whence the inrush.
   const INRUSH_BOUNDS = new Float32Array([-pad, -h * 0.05, w + pad, h * 1.02]);
+  // …and MAX's blast's (its top: the caller's room above the figure).
+  const BLAST_BOUNDS = new Float32Array([-pad, 0, w + pad, h]);
   const cols = coarse ? 72 : 108,
     rows = Math.ceil((cols * h) / wide);
   const make = (width, height) => Object.assign(doc.createElement("canvas"), { width, height });
@@ -79,11 +92,13 @@ export function createRexonanceDirectAssembly(doc, size, core, pad, coarse) {
     key,
     particles = [],
     burn = null,
-    inrush = null;
-  // `staged`: ULTRA built as the standard suit (target is the standard's art).
+    inrush = null,
+    blast = null;
+  // `staged`: ULTRA or MAX built as the standard suit (target is the
+  // standard's art).
   function register(form, target, staged = false) {
     source = target;
-    key = staged ? "ultra-standard" : form;
+    key = staged ? `${form}-standard` : form;
     particles = [];
     const x0 = form === "excelsior" ? 0 : pad;
     brush.clearRect(0, 0, cols, rows);
@@ -98,8 +113,8 @@ export function createRexonanceDirectAssembly(doc, size, core, pad, coarse) {
     for (let i = 0; i < beats.length; i++) {
       const x = (((i % cols) + 0.5) * wide) / cols - pad;
       const y = ((Math.floor(i / cols) + 0.5) * h) / rows;
-      beats[i] = Math.min(0.775, rexonanceLanding(form, x / w, y / h, core[0] / w, core[1] / h));
-      if (staged) beats[i] = ultraBuild(beats[i]);
+      beats[i] = Math.min(0.775, rexonanceLanding(staged ? "standard" : form, x / w, y / h, core[0] / w, core[1] / h));
+      if (staged) beats[i] = form === "max" ? stagedBuild(MAX_ENTRY.build, beats[i]) : ultraBuild(beats[i]);
       if (alpha && alpha[i * 4 + 3] > 160) sites.push(i);
     }
     const base = coarse ? 84 : 164;
@@ -115,7 +130,7 @@ export function createRexonanceDirectAssembly(doc, size, core, pad, coarse) {
         more: false,
       });
     }
-    if (!staged) return;
+    if (!staged || form !== "ultra") return;
     // The inrush lands where the armour does (made once per registration).
     if (sites.length && !inrush) {
       const landings = new Float32Array(Math.min(600, sites.length) * 2);
@@ -148,7 +163,7 @@ export function createRexonanceDirectAssembly(doc, size, core, pad, coarse) {
     }
   }
   return {
-    draw(ctx, p, form, under, driver, target, standard = null) {
+    draw(ctx, p, form, under, driver, target, standard = null, room = 0) {
       const left = form === "excelsior" ? -pad : 0;
       const width = w - left * 2;
       if (target && p >= 0.86) {
@@ -160,17 +175,23 @@ export function createRexonanceDirectAssembly(doc, size, core, pad, coarse) {
         if (driver) ctx.drawImage(driver, 0, 0, w, h);
         return;
       }
-      // ULTRA with the standard suit's art in hand: the standard suit-up,
-      // then the burn. (Without it: the radial reveal of ULTRA's art.)
-      const staged = form === "ultra" && Boolean(standard);
+      // ULTRA or MAX with the standard suit's art in hand: the standard
+      // suit-up, then the burn (ULTRA) or the green fire and the blast (MAX).
+      // (Without it: the radial reveal of the form's art.)
+      const staged = (form === "ultra" || form === "max") && Boolean(standard);
       const built = staged ? standard : target;
-      if (built !== source || key !== (staged ? "ultra-standard" : form)) {
+      // (The standard's own flights, at the nanites' fine grain.)
+      const look = staged ? "standard" : form;
+      if (built !== source || key !== (staged ? `${form}-standard` : form)) {
         register(form, built, staged);
         // (The burn reads the two suits on this registration frame, not on
         // its own first one.)
-        if (staged && target) {
+        if (staged && target && form === "ultra") {
           burn ??= createRexonanceUltraBurn(doc, size, core, coarse);
           burn.prepare(standard, target);
+        } else if (staged && target) {
+          blast ??= createRexonanceMaxBlast(doc, size, core, coarse);
+          blast.prepare(standard, target);
         }
       }
       for (let i = 0; i < beats.length; i++)
@@ -194,9 +215,9 @@ export function createRexonanceDirectAssembly(doc, size, core, pad, coarse) {
       const settle = 1 - smooth((p - 0.79) / 0.07);
       for (const { x, y, t, a, s, more } of particles) {
         const dt = p - t;
-        const incoming = form !== "max";
+        const incoming = look !== "max";
         const u = incoming ? (dt + 0.23) / 0.27 : (dt + 0.06) / 0.2;
-        if (form === "max") {
+        if (look === "max") {
           const burning = (dt + 0.18) / 0.22;
           if (burning > 0 && burning < 1) {
             const flame = Math.sin(burning * Math.PI);
@@ -217,12 +238,12 @@ export function createRexonanceDirectAssembly(doc, size, core, pad, coarse) {
         const dy =
           form === "excelsior"
             ? -h * travel * 0.28
-            : form === "max"
+            : look === "max"
               ? (y - core[1]) * travel * 0.38 - s * travel * 5
               : Math.sin(a) * h * travel * 0.38;
         ctx.globalAlpha = Math.sin(u * Math.PI) * 0.88 * settle;
         ctx.fillStyle =
-          form === "max"
+          look === "max"
             ? s < 5
               ? "#60ff80"
               : "#d4ff97"
@@ -236,7 +257,7 @@ export function createRexonanceDirectAssembly(doc, size, core, pad, coarse) {
         ctx.beginPath();
         const px = x + dx,
           py = y + dy;
-        ctx.moveTo(px, py - s * (form === "max" ? 2.7 : 1.9));
+        ctx.moveTo(px, py - s * (look === "max" ? 2.7 : 1.9));
         ctx.lineTo(px + s * 0.8, py);
         ctx.lineTo(px, py + s);
         ctx.lineTo(px - s * 0.8, py);
@@ -245,6 +266,16 @@ export function createRexonanceDirectAssembly(doc, size, core, pad, coarse) {
       }
       ctx.restore();
       if (!staged) return;
+      if (form === "max") {
+        // The finished standard suit burns in green fire and blows apart.
+        const [from, to] = MAX_ENTRY.blast;
+        const u = (p - from) / (to - from);
+        if (u <= 0) return;
+        blast ??= createRexonanceMaxBlast(doc, size, core, coarse);
+        BLAST_BOUNDS[1] = -room;
+        blast.draw(ctx, Math.min(1, u), standard, target, p * 3.1, BLAST_BOUNDS);
+        return;
+      }
       // The swarm pouring in from beyond the frame and out of the reactor.
       if (inrush) {
         inrush.draw(ctx, ultraInrushGain(p, ULTRA_INRUSH.entry), p * 3.09, 2.6, INRUSH_BOUNDS);
@@ -261,6 +292,8 @@ export function createRexonanceDirectAssembly(doc, size, core, pad, coarse) {
       for (const c of [mask, body, plate, ember]) c.width = c.height = 0;
       burn?.dispose();
       burn = null;
+      blast?.dispose();
+      blast = null;
       inrush?.dispose();
       inrush = null;
       particles = [];

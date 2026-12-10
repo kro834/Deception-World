@@ -582,7 +582,9 @@ test("standard reactor glow waits for sealed armor and selecting MAX requests on
     t.mutationObservers[0].callback();
     t.scroll(0.916);
     t.settle();
-    assert.equal(t.runway.dataset.rznPhase, "ignite");
+    // MAX plays the standard suit-up and evolves in the form window (its
+    // green fire and blast, 2026-12-09), as ULTRA does.
+    assert.equal(t.runway.dataset.rznPhase, "evolve");
     assert.deepEqual(t.imageSources, ["/figure", "/undersuit", "/max"]);
     await new Promise((resolve) => setTimeout(resolve, 0));
     t.scroll(0.975);

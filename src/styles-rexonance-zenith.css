@@ -3213,6 +3213,32 @@ html[data-family="special"]
     inset 0 0 26px rgb(var(--rzn-gold) / 16%);
 }
 
+/* MAX's likewise (2026-12-09): the scene sets --rzn-max-kindle (0 → 1) as
+   the blast clears off MAX, so its light is whole as the exact art lands. */
+html[data-family="special"]
+  body
+  .rxs-page.rxs-page.rxs-rexonance-page
+  > .rzn-suitup[data-form="max"][data-rzn-state]:not([data-rzn-form-complete])
+  > .rzn-frame
+  > .rzn-aura {
+  background:
+    radial-gradient(ellipse at 34% 44%, rgb(var(--rzn-emerald) / 30%), transparent 50%),
+    radial-gradient(ellipse at 66% 42%, rgb(var(--rzn-ice) / 22%), transparent 48%),
+    radial-gradient(ellipse at 50% 24%, rgb(var(--rzn-gold) / 18%), transparent 42%);
+  opacity: calc(0.92 * var(--rzn-max-kindle, 0));
+  scale: calc(0.94 + 0.06 * var(--rzn-max-kindle, 0));
+}
+
+html[data-family="special"]
+  body
+  .rxs-page.rxs-page.rxs-rexonance-page
+  > .rzn-suitup[data-form="max"][data-rzn-state]:not([data-rzn-form-complete])
+  > .rzn-frame
+  > .rzn-crown {
+  opacity: calc(0.84 * var(--rzn-max-kindle, 0));
+  scale: calc(0.9 + 0.1 * var(--rzn-max-kindle, 0));
+}
+
 html[data-family="special"]
   body
   .rxs-page.rxs-page.rxs-rexonance-page

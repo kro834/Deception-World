@@ -1,5 +1,6 @@
 import { loadDirectFormSheets, createRexonanceDirectAssembly, createRexonanceWearerFit } from "./rexonance-direct-assembly.js";
 import { createRexonanceUltraBurn } from "./rexonance-ultra-burn.js";
+import { createRexonanceMaxBlast } from "./rexonance-max-blast.js";
 import { ultraInrushHud } from "./rexonance-ultra-inrush.js";
 import { usesTouchBudget } from "./rendering-profile.js";
 import { refinedNaniteKit } from "./nanite-surface-assets.js";
@@ -1660,6 +1661,15 @@ export const ULTRA_BURN_WARM = 0.8;
  * fire over this span, to be whole as its exact art lands: the scene sets
  * the runway's --rzn-ultra-kindle (0 → 1, in steps of 1/50). */
 export const ULTRA_SCROLL_AURA = Object.freeze([0.92, 0.972]);
+/** MAX's completion on the runway (rexonance-max-blast.js; owner,
+ * 2026-11-12: 「緑の炎に焼かれて爆散して変身する」): the finished standard
+ * suit catches Rexonance's green fire with its light, burns whole, explodes
+ * apart and MAX stands in the blast as the fire clears, out a moment before
+ * its exact art (ASSEMBLY_BEATS.form). */
+export const MAX_SCROLL_BLAST = Object.freeze([0.9, 0.973]);
+/** MAX's completion light blooms in as it stands in the blast (the runway's
+ * --rzn-max-kindle, 0 → 1 in steps of 1/50). */
+export const MAX_SCROLL_AURA = Object.freeze([0.94, 0.973]);
 /**
  * Mounts the suit-up scene on its runway. `config`: { figure, undersuit,
  * size: { width, height }, pieces: [{ id, group, x, y, w, h, seat }],
@@ -1686,7 +1696,7 @@ export function mountRexonanceAssembly(runway, config, environment = window) {
   const directRexonance = config.forms && !formChain;
   const directSelected = () => {
     const key = runway.dataset.form;
-    return directRexonance && (key === "max" || key === "excelsior") && config.forms[key];
+    return directRexonance && key === "excelsior" && config.forms[key];
   };
   // ULTRA (owner, 2026-12-09: 「普通のレクソナンスサーガを基準にナノマシンを途中
   // から増量し、燃える様なエフェクトと共に完了します。」) plays the standard
@@ -1698,6 +1708,16 @@ export function mountRexonanceAssembly(runway, config, environment = window) {
     directRexonance && runway.dataset.form === "ultra" && Boolean(config.forms.ultra);
   let directAssembly = null, wearerFit = null, ultraBurn = null, ultraWarming = false;
   let ultraKindled = 0;
+  // MAX (owner, 2026-11-12: 「レクソナンスサーガ・マックスは緑の炎に焼かれて
+  // 爆散して変身する。」; 2026-12-09: 「マックスへの変身アニメーションも大幅に
+  // 改善して。」) also plays the standard suit-up, every beat of it; once the
+  // suit is lit it burns in Rexonance's green fire and explodes apart into
+  // MAX over the form window (rexonance-max-blast.js), and from the window's
+  // end the frame is MAX's exact art.
+  const maxSelected = () =>
+    directRexonance && runway.dataset.form === "max" && Boolean(config.forms.max);
+  let maxBlast = null, maxWarming = false;
+  let maxKindled = 0;
   const REACTOR_R = config.reactorRadius ?? REACTOR_RADIUS;
   // The fire's end tone (rexonance-fire/fire-tuning.js FIRE_TONES): the
   // clean combustion Rexonance ends in by default, gold for FAR FROM.
@@ -3672,7 +3692,9 @@ export function mountRexonanceAssembly(runway, config, environment = window) {
     // ULTRA's art is fetched from the start of its suit-up (its burn needs
     // it at the form window); from the window's end its exact art alone.
     const ultraArt = ultraSelected() ? directFigures("ultra")?.ultra : null;
-    if (ultraArt && progress >= B.form[1]) {
+    const maxArt = maxSelected() ? directFigures("max")?.max : null;
+    const finalArt = ultraArt ?? maxArt;
+    if (finalArt && progress >= B.form[1]) {
       if (field && fieldProgress >= 0) {
         fieldProgress = -1;
         field.clear();
@@ -3682,7 +3704,7 @@ export function mountRexonanceAssembly(runway, config, environment = window) {
       drawnVx = view.x;
       drawnVy = view.y;
       context.setTransform(view.scale, 0, 0, view.scale, view.x, view.y);
-      context.drawImage(ultraArt, 0, 0, config.size.width, config.size.height);
+      context.drawImage(finalArt, 0, 0, config.size.width, config.size.height);
       lastDrawMs = (environment.performance?.now?.() ?? 0) - started;
       return;
     }
@@ -3715,6 +3737,20 @@ export function mountRexonanceAssembly(runway, config, environment = window) {
         if (disposed || !live || ultraBurn || !art || !images?.figure) return;
         ultraBurn = createRexonanceUltraBurn(document, config.size, config.core, coarse.matches);
         ultraBurn.prepare(images.figure, art);
+      };
+      if (typeof environment.requestIdleCallback === "function")
+        environment.requestIdleCallback(warm, { timeout: 500 });
+      else environment.setTimeout(warm, 0);
+    }
+    // (MAX's, the same way.)
+    if (maxArt && !maxBlast && !maxWarming && images.figure && progress > ULTRA_BURN_WARM) {
+      maxWarming = true;
+      const warm = () => {
+        maxWarming = false;
+        const art = maxSelected() ? directFigures("max")?.max : null;
+        if (disposed || !live || maxBlast || !art || !images?.figure) return;
+        maxBlast = createRexonanceMaxBlast(document, config.size, config.core, coarse.matches);
+        maxBlast.prepare(images.figure, art);
       };
       if (typeof environment.requestIdleCallback === "function")
         environment.requestIdleCallback(warm, { timeout: 500 });
@@ -4345,6 +4381,21 @@ export function mountRexonanceAssembly(runway, config, environment = window) {
       context.globalAlpha = 1;
       context.globalCompositeOperation = "source-over";
     }
+    // MAX's completion light blooms in as it stands in the blast.
+    const maxKindle = maxArt ? Math.round(50 * smooth(span(progress, MAX_SCROLL_AURA))) : 0;
+    if (maxKindle !== maxKindled) {
+      maxKindled = maxKindle;
+      if (maxKindle) runway.style?.setProperty?.("--rzn-max-kindle", String(maxKindle / 50));
+      else runway.style?.removeProperty?.("--rzn-max-kindle");
+    }
+    // MAX: the finished standard suit burns in green fire and explodes apart.
+    if (maxArt && progress > MAX_SCROLL_BLAST[0] && images.figure) {
+      maxBlast ??= createRexonanceMaxBlast(document, config.size, config.core, coarse.matches);
+      context.globalCompositeOperation = "source-over";
+      maxBlast.draw(context, span(progress, MAX_SCROLL_BLAST), images.figure, maxArt, flameClock);
+      context.globalAlpha = 1;
+      context.globalCompositeOperation = "source-over";
+    }
     // A page's own accents over the figure (allocation-free by contract).
     if (accents?.front) {
       accents.front(context, progress, calm, W, H);
@@ -4405,7 +4456,7 @@ export function mountRexonanceAssembly(runway, config, environment = window) {
       else environment.setTimeout(warmForms, 300);
     }
     const form = runway.dataset.form || "standard";
-    const direct = Boolean(directSelected() || selectedGeneration(form) || ultraSelected());
+    const direct = Boolean(directSelected() || selectedGeneration(form) || ultraSelected() || maxSelected());
     const formReady = direct ? directArt.has(form) : form === "standard" || Boolean(formsState?.[form]);
     if (progress === hud.progress && form === hud.form && formReady === hud.formReady) return;
     hud.progress = progress;
@@ -4731,7 +4782,8 @@ export function mountRexonanceAssembly(runway, config, environment = window) {
   const burningAt = (q) =>
     (!directSelected() && naniteFlameEnvelope((q - NANITE_FLAME_START) / NANITE_FLAME_SPAN) > 0) ||
     // ULTRA's burn flows at rest too.
-    (ultraSelected() && q > ULTRA_SCROLL_BURN[0] && q < ULTRA_SCROLL_BURN[1]);
+    (ultraSelected() && q > ULTRA_SCROLL_BURN[0] && q < ULTRA_SCROLL_BURN[1]) ||
+    (maxSelected() && q > MAX_SCROLL_BLAST[0] && q < MAX_SCROLL_BLAST[1]);
   const REST_FRAME_MS = 1000 / 60;
   const REST_TOUCH_FRAME_MS = 1000 / 31;
   const render = (stamp) => {
@@ -4951,6 +5003,8 @@ export function mountRexonanceAssembly(runway, config, environment = window) {
     runway.style?.removeProperty?.("--rzn-glow");
     runway.style?.removeProperty?.("--rzn-ultra-kindle");
     ultraKindled = 0;
+    runway.style?.removeProperty?.("--rzn-max-kindle");
+    maxKindled = 0;
   };
   const showLoading = () => {
     if (live || runway.dataset.rznState === "loading") return;
@@ -5195,6 +5249,8 @@ export function mountRexonanceAssembly(runway, config, environment = window) {
     directAssembly = null;
     ultraBurn?.dispose();
     ultraBurn = null;
+    maxBlast?.dispose();
+    maxBlast = null;
     wire?.release();
     wire = null;
     releasePrimers();

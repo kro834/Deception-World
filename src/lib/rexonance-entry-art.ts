@@ -32,9 +32,10 @@ export async function prepareSelectedRexonanceEntry(
       decode(REXONANCE_SUIT_UNDERSUIT, signal),
       decode(REXONANCE_ENTRY_DRIVER, signal),
       decode(REXONANCE_FORM_FIGURES[stage], signal),
-      // ULTRA is the standard suit-up burnt into ULTRA (owner, 2026-12-09):
-      // it also needs the standard suit's art.
-      stage === "ultra" ? decode(REXONANCE_SUIT_FIGURE, signal) : null,
+      // ULTRA is the standard suit-up burnt into ULTRA, MAX the standard
+      // suit-up burnt in green fire and blown apart (owner, 2026-12-09):
+      // they also need the standard suit's art.
+      stage === "ultra" || stage === "max" ? decode(REXONANCE_SUIT_FIGURE, signal) : null,
     ]);
     return { renderer, wearer, driver, target, standard };
   } catch {

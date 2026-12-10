@@ -1,0 +1,300 @@
+// REXONANCE MAX's transformation (owner, 2026-11-12: 「レクソナンスサーガ・マックス
+// は緑の炎に焼かれて爆散して変身する。」; 2026-12-09: 「マックスへの変身アニメーショ
+// ンも大幅に改善して。」). The standard suit-up, then the finished suit burns in
+// Rexonance's forest-green fire, explodes apart, and MAX stands in the blast
+// as the fire clears (src/lib/rexonance-max-blast.js), in the scroll and in
+// the selected entry.
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+import test from "node:test";
+import {
+  MAX_BLAST,
+  createRexonanceMaxBlast,
+  maxBlastChar,
+  maxBlastFire,
+  maxBlastFlash,
+  maxBlastHeat,
+  maxBlastLit,
+  maxBlastReach,
+  maxBlastReveal,
+  maxBlastRoar,
+  maxBlastShade,
+  maxBlastSwell,
+  maxFlameColour,
+} from "../src/lib/rexonance-max-blast.js";
+import { MAX_ENTRY, ULTRA_ENTRY, createRexonanceDirectAssembly } from "../src/lib/rexonance-direct-assembly.js";
+import {
+  ASSEMBLY_BEATS,
+  MAX_SCROLL_AURA,
+  MAX_SCROLL_BLAST,
+  ULTRA_SCROLL_BURN,
+} from "../src/lib/rexonance-resonance.js";
+import { REXONANCE_MOVIE_CLIPS } from "../src/lib/rexonance-movie-clips.ts";
+
+const read = (path) => readFileSync(new URL(`../${path}`, import.meta.url), "utf8");
+const SIZE = { width: 60, height: 120 };
+const CORE = [30, 30];
+// A canvas reaching 8 px above the figure, 12 beside it, none below.
+const BOUNDS = new Float32Array([-12, -8, 72, 120]);
+
+/** A document whose canvases record every call and count what is made. */
+function recordingDocument() {
+  const calls = [];
+  const made = { canvases: 0, imageData: 0, gradients: 0, reads: 0 };
+  const createElement = () => {
+    made.canvases += 1;
+    const canvas = { width: 0, height: 0 };
+    const state = { globalAlpha: 1, globalCompositeOperation: "source-over", fillStyle: "" };
+    const gradient = () => ((made.gradients += 1), { addColorStop() {} });
+    const ctx = new Proxy(state, {
+      get(target, key) {
+        if (key in target) return target[key];
+        if (key === "canvas") return canvas;
+        if (key === "createImageData")
+          return (w, h) => ((made.imageData += 1), { width: w, height: h, data: new Uint8ClampedArray(w * h * 4) });
+        if (key === "getImageData")
+          return (x, y, w, h) => ((made.reads += 1), { data: new Uint8ClampedArray(w * h * 4).fill(255) });
+        if (key === "createRadialGradient" || key === "createLinearGradient") return gradient;
+        return (...args) =>
+          calls.push({ target: canvas, method: key, args, alpha: target.globalAlpha, mode: target.globalCompositeOperation, fill: target.fillStyle });
+      },
+      set(target, key, value) {
+        target[key] = value;
+        return true;
+      },
+    });
+    canvas.getContext = () => ctx;
+    return canvas;
+  };
+  return { document: { createElement }, calls, made };
+}
+
+/** The caller's canvas: records its calls (with the translate in force). */
+function sink() {
+  const drawn = [];
+  const state = { globalAlpha: 1, globalCompositeOperation: "source-over", fillStyle: "", at: [0, 0] };
+  const ctx = new Proxy(state, {
+    get(t, key) {
+      if (key in t) return t[key];
+      if (key === "createRadialGradient" || key === "createLinearGradient") return () => ({ addColorStop() {} });
+      if (key === "translate") return (x, y) => ((t.at = [t.at[0] + x, t.at[1] + y]), drawn.push({ method: key, args: [x, y] }));
+      if (key === "save") return () => ((t.saved = t.at), drawn.push({ method: key }));
+      if (key === "restore") return () => ((t.at = t.saved ?? [0, 0]), drawn.push({ method: key }));
+      return (...args) => drawn.push({ method: key, args, mode: t.globalCompositeOperation, alpha: t.globalAlpha, fill: t.fillStyle, at: t.at });
+    },
+    set(t, key, value) {
+      t[key] = value;
+      return true;
+    },
+  });
+  return { ctx, drawn };
+}
+
+test("the play's beats: kindle, the whole figure burns, white heat, the blast, MAX in the fire, out", () => {
+  const B = MAX_BLAST;
+  // It kindles slowly at the reactor; the front has covered the whole
+  // figure (and the floor) before the heat swells.
+  assert.ok(B.ignite[0] === 0 && B.ignite[1] > B.front[0] && B.front[0] > 0);
+  assert.ok(B.front[1] - B.front[0] >= 0.3, "the fire spreads over a third of the play");
+  assert.ok(B.floor[0] > B.front[0] && B.floor[1] <= B.front[1]);
+  assert.ok(B.front[1] + B.catch <= B.swell[1], "everything is fully alight by the swell's height");
+  // The blast comes out of the swell; MAX is revealed from it; the fire on
+  // MAX subsides slowly (longer than it took to spread) and is out before
+  // the quiet, before u = 1 (the caller's exact art).
+  assert.equal(B.swell[1], B.burst);
+  assert.equal(B.flash[0], B.burst);
+  assert.ok(B.reveal[0] >= B.burst && B.reveal[1] <= B.clear[0] + 0.03);
+  assert.ok(B.clear[1] - B.clear[0] >= 0.25, "slow extinction");
+  assert.ok(B.clear[1] < B.quiet && B.quiet < 1);
+  assert.ok(B.sites.coarse < B.sites.fine && B.plates.coarse < B.plates.fine && B.sparks.coarse < B.sparks.fine);
+  assert.ok(B.rate[0] > 0 && B.rate[0] < B.rate[1]);
+  // Fire climbs: the same distance above the reactor is reached first.
+  assert.ok(maxBlastReach(30, 0, CORE) < maxBlastReach(30, 60, CORE));
+  assert.equal(maxBlastLit(0), B.front[0]);
+  assert.equal(maxBlastLit(1), B.front[1]);
+  for (const at of [maxBlastLit(0), maxBlastLit(0.5), maxBlastLit(1)]) {
+    assert.equal(maxBlastFire(at - 0.001, at), 0, "nothing burns before the front");
+    assert.ok(maxBlastFire(B.swell[1] - 0.02, at) > 0.99, "the whole figure burns at full");
+    assert.ok(maxBlastFire(B.burst + 0.02, at) > 0.99, "it still burns as MAX stands in the blast");
+    assert.equal(maxBlastFire(B.clear[1], at), 0);
+    assert.equal(maxBlastFire(1, at), 0);
+    assert.ok(maxBlastChar(B.burst, at) > 0.99, "the old armour is charred before it blows");
+  }
+  // MAX shows only from the blast, core first, and is whole after it.
+  assert.equal(maxBlastReveal(B.burst - 0.001, 0), 0);
+  assert.ok(maxBlastReveal(B.reveal[0] + 0.03, 0) > 0.99);
+  assert.ok(maxBlastReveal(B.reveal[0] + 0.03, 1) < 0.01);
+  assert.equal(maxBlastReveal(B.reveal[1], 1), 1);
+  // Monotone in u (a scroll scrubs it both ways).
+  for (const r of [0, 0.5, 1]) {
+    let last = 0;
+    for (let u = 0; u <= 1; u += 0.005) {
+      const v = maxBlastReveal(u, r);
+      assert.ok(v >= last - 1e-12);
+      last = v;
+    }
+  }
+  // The heat: white at the reactor before the blast, a flash at it, gone.
+  assert.equal(maxBlastSwell(B.swell[0]), 0);
+  assert.ok(maxBlastSwell(B.burst - 0.001) > 0.99);
+  assert.equal(maxBlastSwell(B.burst), 0);
+  assert.ok(maxBlastFlash(B.burst) > 0.5, "the flash is up at the blast itself");
+  assert.equal(maxBlastFlash(B.flash[1] + 0.001), 0);
+  assert.ok(maxBlastRoar(B.burst + 0.01) > 0.99 && maxBlastRoar(B.burst - 0.001) === 0);
+  assert.equal(maxBlastRoar(B.quiet), 0);
+  // MAX is dark in its fire at first and its colours come up as it clears.
+  assert.equal(maxBlastShade(B.reveal[0] - 0.001), 0);
+  assert.ok(maxBlastShade(B.reveal[0]) > 0 && maxBlastShade(B.reveal[0]) <= B.shade);
+  assert.equal(maxBlastShade(B.clear[1]), 0);
+  assert.equal(maxBlastHeat(0), 0);
+  assert.equal(maxBlastHeat(B.quiet), 0);
+});
+
+test("the fire is Rexonance's forest green: never gold, never lime, pale only at its core", () => {
+  const rgb = (t) => maxFlameColour(t).match(/\d+/g).slice(0, 3).map(Number);
+  for (let t = 0; t <= 1.0001; t += 0.05) {
+    const [r, g, b] = rgb(t);
+    assert.ok(g >= r && g >= b, `${t}: green leads (${r} ${g} ${b})`);
+    assert.ok(r < 0.9 * g || t > 0.9, `${t}: no gold or lime (${r} ${g})`);
+  }
+  // The body of the fire is a forest green, not a bright lime.
+  const [r, g, b] = rgb(0.6);
+  assert.ok(g < 200 && r < 80 && b < 90, `${r} ${g} ${b}`);
+  // The module paints no gold of its own.
+  const source = read("src/lib/rexonance-max-blast.js");
+  assert.doesNotMatch(source, /gold|#ffd|#fc[0-9a-f]|rgb\(2[0-5]\d 2[01]\d \d{1,2} /i);
+  assert.match(source, /RAMP_SOOTY/);
+  // Fine points, no streaks: nothing is stroked but the plates' rims, once.
+  assert.doesNotMatch(source, /lineTo\([^)]*\)[\s\S]{0,80}stroke\(\)[\s\S]{0,40}\/\/ trail/);
+});
+
+test("the renderer makes everything once; a frame allocates nothing and the body never moves", () => {
+  for (const coarse of [false, true]) {
+    const { document, made, calls } = recordingDocument();
+    const blast = createRexonanceMaxBlast(document, SIZE, CORE, coarse);
+    const standard = { art: "standard" };
+    const max = { art: "max" };
+    const { ctx, drawn } = sink();
+    blast.prepare(standard, max);
+    const before = { ...made };
+    const steps = [0.02, 0.1, 0.3, 0.5, 0.57, 0.58, 0.6, 0.65, 0.7, 0.8, 0.9, 0.97, 0.3, 0.6];
+    let tongues = 0;
+    for (const [k, u] of steps.entries()) {
+      drawn.length = calls.length = 0;
+      blast.draw(ctx, u, standard, max, 1.3 + k * 0.1, BOUNDS);
+      for (const c of drawn.filter((c) => c.method === "drawImage" && (c.args[0] === standard || c.args[0] === max)))
+        assert.deepEqual(c.args.slice(1), [0, 0, SIZE.width, SIZE.height], `the art stays put at ${u}`);
+      // No flame climbs past the canvas (its room above the figure)…
+      for (const c of drawn.filter((c) => c.method === "drawImage" && c.args.length === 9 && c.args[3] === 40 && c.args[4] === 128)) {
+        tongues += 1;
+        assert.ok(c.at[1] + c.args[6] >= -8 - 1e-6, `${u}: tip ${c.at[1] + c.args[6]}`);
+      }
+      // …and no glow or ring is cut by its edges (untransformed sprites
+      // wider than a tongue: the glows, 64 px, and the ring, 128).
+      for (const c of drawn.filter((c) => c.method === "drawImage" && c.args.length === 9 && c.args[3] === c.args[4] && c.args[3] >= 64 && c.at[0] === 0 && c.at[1] === 0)) {
+        const [x, y, w, h] = c.args.slice(5);
+        assert.ok(x >= -12 - 1e-6 && y >= -8 - 1e-6 && x + w <= 72 + 1e-6 && y + h <= 120 + 1e-6, `${u}: ${[x, y, w, h]}`);
+      }
+      // After the quiet nothing of the play is drawn but the art.
+      if (u >= MAX_BLAST.quiet) assert.ok(drawn.every((c) => c.method !== "drawImage" || c.args[0] === standard || c.args[0] === max));
+    }
+    assert.ok(tongues > 0);
+    assert.deepEqual(made, before, "no canvases, image data or gradients per frame");
+    assert.equal(made.reads, before.reads);
+    blast.dispose();
+  }
+});
+
+test("the scroll: the standard suit-up, then the blast in the form beat, MAX's exact art at its end", () => {
+  // It kindles once the suit is sealed and lit, and is out before the exact
+  // art (the form beat's end), over the same window as ULTRA's burn.
+  assert.ok(MAX_SCROLL_BLAST[0] >= ASSEMBLY_BEATS.seal[1]);
+  assert.ok(MAX_SCROLL_BLAST[1] < ASSEMBLY_BEATS.form[1]);
+  assert.ok(MAX_SCROLL_BLAST[1] - MAX_SCROLL_BLAST[0] >= 0.05);
+  assert.equal(MAX_SCROLL_BLAST[0], ULTRA_SCROLL_BURN[0]);
+  assert.ok(MAX_SCROLL_AURA[0] > MAX_SCROLL_BLAST[0] && MAX_SCROLL_AURA[1] <= ASSEMBLY_BEATS.form[1]);
+  const scene = read("src/lib/rexonance-resonance.js");
+  // MAX is no longer the direct renderer's radial reveal in the scroll.
+  assert.match(scene, /return directRexonance && key === "excelsior" && config\.forms\[key\];/);
+  assert.match(scene, /const maxSelected = \(\) =>\s*directRexonance && runway\.dataset\.form === "max"/);
+  assert.match(scene, /maxArt && progress > MAX_SCROLL_BLAST\[0\] && images\.figure/);
+  assert.match(scene, /maxBlast\.draw\(context, span\(progress, MAX_SCROLL_BLAST\), images\.figure, maxArt, flameClock\)/);
+  // (Made and registered in idle time before the blast, like ULTRA's burn.)
+  assert.match(scene, /maxArt && !maxBlast && !maxWarming && images\.figure && progress > ULTRA_BURN_WARM/);
+  assert.match(scene, /maxBlast\?\.dispose\(\)/);
+  // MAX's completion light blooms in as the fire clears.
+  const css = read("src/styles-rexonance-zenith.css");
+  const rules = css.match(/[^{}]*\{[^{}]*--rzn-max-kindle[^{}]*\}/g) ?? [];
+  assert.equal(rules.length, 2);
+  for (const rule of rules) assert.match(rule, /\.rzn-suitup\[data-form="max"\]\[data-rzn-state\]:not\(\[data-rzn-form-complete\]\)/);
+  // The page's surge plays MAX's standard suit-up; the scene's blast, not
+  // the form-burst play, completes it (a later change still plays).
+  assert.match(
+    read("src/components/rexonance-saga/rexonance-saga.tsx"),
+    /useScrollSurge\(runwayRef, stage === "standard" \|\| stage === "ultra" \|\| stage === "max"\);/,
+  );
+  const surge = read("src/components/rexonance-saga/rexonance-suit-surge.tsx");
+  assert.match(surge, /rising && !burst && formOn === "standard" && \(form === "ultra" \|\| form === "max"\)/);
+  assert.match(surge, /runway\.dataset\.form === "ultra" \|\| runway\.dataset\.form === "max"\s*\? paintSuit\(standardStill\(\)\)/);
+  // ULTRA's increase stays ULTRA's.
+  assert.match(surge, /form === "ultra" && !leaving \? grown\.lib\.skinUltraGain\(q\) : 0/);
+  assert.match(surge, /form === "ultra" && !leaving \? ultraInrushGain\(q\) : 0/);
+});
+
+test("the selected entry: the standard suit-up, the green fire and the blast, then MAX's art", () => {
+  const E = MAX_ENTRY;
+  assert.deepEqual([...E.build], [...ULTRA_ENTRY.build]);
+  assert.ok(E.build[1] <= E.blast[0] && E.blast[1] < 0.86, "out before the art-exact frame");
+  const run = (standard, room) => {
+    const { document } = recordingDocument();
+    const direct = createRexonanceDirectAssembly(document, SIZE, CORE, 12, false);
+    const { ctx, drawn } = sink();
+    const under = { art: "under" };
+    const target = { art: "max" };
+    const frames = {};
+    for (const p of [0.3, 0.4, 0.55, 0.7, 0.75, 0.9]) {
+      drawn.length = 0;
+      direct.draw(ctx, p, "max", under, null, target, standard, room);
+      frames[p] = [...drawn];
+    }
+    direct.dispose();
+    return { frames, target };
+  };
+  const standard = { art: "standard" };
+  const { frames, target } = run(standard, 20);
+  const uses = (frame, art) => frame.some((c) => c.method === "drawImage" && c.args[0] === art);
+  // The standard suit builds; MAX is not on screen yet…
+  assert.ok(!uses(frames[0.3], target));
+  // …at the nanites' fine grain, in the standard's own light (no ULTRA
+  // violet or cyan, no MAX green confetti)…
+  const fills = new Set(frames[0.3].filter((c) => c.method === "fill").map((c) => c.fill));
+  for (const fill of ["#c9a2ff", "#9ef0ff", "#60ff80", "#d4ff97"]) assert.ok(!fills.has(fill), fill);
+  // …then burns (forest light drawn with screen) and blows apart into MAX.
+  assert.ok(frames[0.55].some((c) => c.method === "drawImage" && c.mode === "screen"));
+  assert.ok(frames[0.75].some((c) => c.method === "drawImage" && c.mode === "destination-out"));
+  assert.ok(uses(frames[0.75], target));
+  // The art-exact frame.
+  assert.deepEqual(
+    frames[0.9].filter((c) => c.method === "drawImage").map((c) => c.args[0]),
+    [target],
+  );
+  // Without the standard art (still decoding), MAX keeps its own reveal.
+  const alone = run(null);
+  assert.ok(!alone.frames[0.55].some((c) => c.method === "drawImage" && c.mode === "screen"));
+  // The entry hands the standard suit to MAX, and room above the figure.
+  assert.match(read("src/lib/rexonance-entry-art.ts"), /stage === "ultra" \|\| stage === "max" \? decode\(REXONANCE_SUIT_FIGURE/);
+  const entry = read("src/components/rexonance-saga/rexonance-selected-entry.tsx");
+  assert.match(entry, /const headroom = stage === "max" \? REXONANCE_MAX_ENTRY_HEADROOM : 0;/);
+  assert.match(entry, /context\.translate\(pad, headroom\);/);
+});
+
+test("MAX's movie clips name the new beats in plain Japanese", () => {
+  const max = REXONANCE_MOVIE_CLIPS.max;
+  assert.deepEqual(
+    max.map((clip) => clip.label),
+    ["装甲の装着", "マスクの収束", "緑の炎に焼かれて爆散"],
+  );
+  for (const clip of max) assert.ok(clip.from < clip.to && clip.from >= 0 && clip.to <= 1);
+  const blast = max.at(-1);
+  assert.ok(blast.from <= MAX_SCROLL_BLAST[0] && blast.to >= MAX_SCROLL_BLAST[1]);
+});

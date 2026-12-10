@@ -286,7 +286,9 @@ test("the scroll burns inside the form beat and is out before the exact ULTRA ar
   assert.ok(ULTRA_SCROLL_BURN[1] - ULTRA_SCROLL_BURN[0] >= 0.05);
   const scene = read("src/lib/rexonance-resonance.js");
   assert.match(scene, /createRexonanceUltraBurn\(document, config\.size, config\.core, coarse\.matches\)/);
-  assert.match(scene, /ultraArt && progress >= B\.form\[1\]/);
+  // (MAX's exact art lands the same way: rexonance-max-blast.test.mjs.)
+  assert.match(scene, /const finalArt = ultraArt \?\? maxArt;/);
+  assert.match(scene, /finalArt && progress >= B\.form\[1\]/);
   assert.match(scene, /ultraArt && progress > ULTRA_SCROLL_BURN\[0\] && images\.figure/);
   assert.doesNotMatch(scene, /rexonance-ultra-assembly/);
   // ULTRA's completion light blooms in with the fire, whole by its end (the
@@ -369,8 +371,10 @@ test("the selected entry: the standard suit-up, more nanites from partway, the b
   const coarse = run("ultra", standard, true);
   assert.ok(extra(coarse.frames[0.4]) < extra(staged.frames[0.4]));
   assert.ok(swarm(coarse.frames[0.4]) < swarm(staged.frames[0.4]));
-  // MAX and EXCELSIOR never see the standard suit, the extra nanites or the burn.
-  for (const form of ["max", "excelsior"]) {
+  // EXCELSIOR never sees the standard suit, the extra nanites or the burn
+  // (MAX sees the standard suit and its own blast, never ULTRA's nanites or
+  // burn: rexonance-max-blast.test.mjs).
+  for (const form of ["excelsior"]) {
     const other = run(form, standard);
     for (const p of [0.3, 0.4, 0.55, 0.7]) {
       assert.ok(!uses(other.frames[p], standard), `${form} ${p}`);
@@ -387,17 +391,17 @@ test("the selected entry: the standard suit-up, more nanites from partway, the b
   // The entry hands the standard suit to ULTRA only.
   const art = read("src/lib/rexonance-entry-art.ts");
   assert.match(art, /stage === "ultra"/);
-  assert.match(read("src/components/rexonance-saga/rexonance-selected-entry.tsx"), /target, standard\)/);
+  assert.match(read("src/components/rexonance-saga/rexonance-selected-entry.tsx"), /target, standard, headroom\)/);
 });
 
 test("the scroll's ULTRA plays the standard surge, and its own burn instead of the form burst", () => {
   assert.match(
     read("src/components/rexonance-saga/rexonance-saga.tsx"),
-    /useScrollSurge\(runwayRef, stage === "standard" \|\| stage === "ultra"\);/,
+    /useScrollSurge\(runwayRef, stage === "standard" \|\| stage === "ultra" \|\| stage === "max"\);/,
   );
   const surge = read("src/components/rexonance-saga/rexonance-suit-surge.tsx");
   assert.match(surge, /form === "ultra" && !leaving \? grown\.lib\.skinUltraGain\(q\) : 0/);
-  assert.match(surge, /rising && !burst && formOn === "standard" && form === "ultra"/);
+  assert.match(surge, /rising && !burst && formOn === "standard" && \(form === "ultra" \|\| form === "max"\)/);
   assert.match(surge, /lib\.SKIN_ULTRA_MORE\.salt/);
 });
 

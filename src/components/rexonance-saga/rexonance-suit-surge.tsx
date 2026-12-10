@@ -856,8 +856,9 @@ export function mountScrollSurge(runway: HTMLElement, options: ScrollSurgeOption
     let crescendoClock: InstanceType<CrescendoLib["CrescendoScrollClock"]> | null = null;
     let dropCrescendo = () => {};
     const still = layerBox.querySelector<HTMLImageElement>(":scope > img.rzn-still");
-    // The standard suit's own picture, where the still shows ULTRA's (its
-    // crescendo's lines are the standard's: ULTRA's suit-up is the standard).
+    // The standard suit's own picture, where the still shows ULTRA's or MAX's
+    // (its crescendo's lines are the standard's: their suit-ups are the
+    // standard's).
     let standard: HTMLImageElement | null = null;
     const standardStill = () => {
       if (!standard) {
@@ -1095,11 +1096,12 @@ export function mountScrollSurge(runway: HTMLElement, options: ScrollSurgeOption
           });
         dropCrescendo = mountCrescendo(
           engine,
-          // (ULTRA is the standard suit until its burn: the standard's lines,
-          // from the standard's own picture — the still shows ULTRA's.)
+          // (ULTRA and MAX are the standard suit until their burns: the
+          // standard's lines, from the standard's own picture — the still
+          // shows the form's.)
           runway.dataset.form === "standard"
             ? paintSuit(still)
-            : runway.dataset.form === "ultra"
+            : runway.dataset.form === "ultra" || runway.dataset.form === "max"
               ? paintSuit(standardStill())
               : null,
           (made) => {
@@ -1138,11 +1140,13 @@ export function mountScrollSurge(runway: HTMLElement, options: ScrollSurgeOption
       // whose form is picked in place — the lab.) Every form's art, once a
       // change may play: the next pick (MAX, then ULTRA) finds its art here
       // and is played, not cut straight to the new form (owner, 2026-11-13).
-      // (ULTRA's own suit-up ends in the scene's burn, not in a play: only a
-      // later change from it needs one.)
+      // (ULTRA's and MAX's own suit-ups end in the scene's burns, not in a
+      // play: only a later change from them needs one.)
       if (
         q > 0.4 &&
-        (direct || (form !== "standard" && form !== "ultra") || (formOn && formOn !== form))
+        (direct ||
+          (form !== "standard" && form !== "ultra" && form !== "max") ||
+          (formOn && formOn !== form))
       )
         askBurst("standard", "max", "ultra");
       if (q < FORM_STRETCH[0]) {
@@ -1153,10 +1157,11 @@ export function mountScrollSurge(runway: HTMLElement, options: ScrollSurgeOption
       } else if (!formOn) {
         // Come upon at its end: the form is simply there.
         formOn = form;
-      } else if (rising && !burst && formOn === "standard" && form === "ultra") {
+      } else if (rising && !burst && formOn === "standard" && (form === "ultra" || form === "max")) {
         // ULTRA's suit-up reaching its end (owner, 2026-12-09): the scene
         // burns the standard suit into ULTRA itself (rexonance-ultra-burn.js)
-        // on the playhead; no play is laid over it.
+        // on the playhead; no play is laid over it. MAX's likewise: the scene
+        // burns it in green fire and blows it apart (rexonance-max-blast.js).
         formOn = form;
         rising = false;
       } else {

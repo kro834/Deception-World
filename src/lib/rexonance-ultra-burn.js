@@ -130,6 +130,8 @@ const GLOW_X = ROOT_X + TONES * ROOT;
 const EMBER = 16;
 const EMBER_X = GLOW_X + 2 * GLOW;
 const SHEET_W = EMBER_X + 2 * EMBER;
+/** The tongues' sprite layout (paintFlameTongues). */
+export const FLAME_TONGUES = Object.freeze({ shapes: SHAPES, width: LICK_W, height: LICK_H });
 const STRIDE = 7;
 const RIM_STEPS = 16;
 const TAU = Math.PI * 2;
@@ -138,20 +140,22 @@ const TAU = Math.PI * 2;
 // sprite's foot, round and white-hot there, drawn out upward into a fine
 // wavering tip that cools through cyan-blue into the violet fringe; some
 // fork. Each shape wavers its own way (so no two neighbours match).
-function paintTongues(image) {
+/** The tongues' sprites (FLAME_TONGUES: SHAPES shapes, `tones` rows of
+ * them side by side, LICK_W × LICK_H each) painted into `image`, coloured
+ * by `colour(tone, t)` (t: 0 the fringe, 1 the inner cone; an rgb triple,
+ * 0 – 1). Made once (rexonance-max-blast.js paints MAX's with it). */
+export function paintFlameTongues(image, tones, colour) {
+  const TONES = tones;
   const data = image.data;
   const stride = image.width * 4;
   const reach = (v) => smooth(v / 0.16);
-  // The fire's colours by temperature, one table per step of combustion.
+  // The fire's colours by temperature, one table per tone.
   const STEPS = 64;
   const colours = new Uint8Array(TONES * STEPS * 3);
   for (let tone = 0; tone < TONES; tone += 1)
     for (let k = 0; k < STEPS; k += 1) {
-      const a = ramp(RAMP_SOOTY, k / (STEPS - 1));
-      const b = ramp(RAMP_CLEAN, k / (STEPS - 1));
-      const c = tone / (TONES - 1);
-      for (let ch = 0; ch < 3; ch += 1)
-        colours[(tone * STEPS + k) * 3 + ch] = Math.round(255 * (a[ch + 1] + (b[ch + 1] - a[ch + 1]) * c));
+      const rgb = colour(tone, k / (STEPS - 1));
+      for (let ch = 0; ch < 3; ch += 1) colours[(tone * STEPS + k) * 3 + ch] = Math.round(255 * rgb[ch]);
     }
   for (let shape = 0; shape < SHAPES; shape += 1) {
     const amp = LICK_W * (0.06 + 0.12 * hash(shape, 21));
@@ -197,7 +201,13 @@ function radial(paint, x, y, r, stops) {
 function paintSheet(paint) {
   const tongues = paint.createImageData(ROOT_X, LICK_H);
   if (tongues?.data) {
-    paintTongues(tongues);
+    // (One table per step of combustion, sooty to clean.)
+    paintFlameTongues(tongues, TONES, (tone, t) => {
+      const a = ramp(RAMP_SOOTY, t);
+      const b = ramp(RAMP_CLEAN, t);
+      const c = tone / (TONES - 1);
+      return [0, 1, 2].map((ch) => a[ch + 1] + (b[ch + 1] - a[ch + 1]) * c);
+    });
     paint.putImageData(tongues, 0, 0);
   }
   paint.globalCompositeOperation = "lighter";

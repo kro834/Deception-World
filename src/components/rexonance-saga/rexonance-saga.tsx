@@ -532,8 +532,9 @@ const RexonanceSuitUp = memo(function RexonanceSuitUp({
   useEffect(() => mountRexonanceAssembly(runwayRef.current, SUIT_UP), []);
   // The surge layer over the live scene (Rexonance's own; the engine is
   // shared). ULTRA plays the standard suit-up with it (owner, 2026-12-09),
-  // and its nanites' increase is this layer's.
-  useScrollSurge(runwayRef, stage === "standard" || stage === "ultra");
+  // and its nanites' increase is this layer's; MAX too, before the scene's
+  // green fire burns the finished suit and blows it apart.
+  useScrollSurge(runwayRef, stage === "standard" || stage === "ultra" || stage === "max");
   useEffect(() => {
     if (replayForm.current !== stage) return;
     replayForm.current = null;

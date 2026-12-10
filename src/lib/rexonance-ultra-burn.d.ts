@@ -39,3 +39,12 @@ export function createRexonanceUltraBurn(
   prepare(standard: CanvasImageSource, ultra: CanvasImageSource): void;
   dispose(): void;
 };
+/** The tongues' sheet geometry (shapes per tone, a tongue's cell). */
+export const FLAME_TONGUES: { readonly shapes: number; readonly width: number; readonly height: number };
+/** Paints `tones` rows of the tongues into `image`, coloured by `colour`
+ * (tone, temperature 0 – 1) → rgb 0 – 1. */
+export function paintFlameTongues(
+  image: ImageData,
+  tones: number,
+  colour: (tone: number, t: number) => readonly number[],
+): void;

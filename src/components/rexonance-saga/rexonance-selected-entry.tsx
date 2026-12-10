@@ -14,6 +14,9 @@ import {
 } from "@/lib/rexonance-suit";
 
 const LAST_FRAME_MS = REXONANCE_ENTRY_SUIT_COVER_MS - 120;
+/** MAX's canvas reaches this far above the figure (figure px): its green
+ * fire climbs over the head (rexonance-max-blast.js), not cut at the box. */
+export const REXONANCE_MAX_ENTRY_HEADROOM = 200;
 const LATE_ASSET_MS = 410;
 
 function entryProgress(elapsed: number) {
@@ -36,12 +39,14 @@ export function RexonanceSelectedEntry({
   const pad = REXONANCE_FORM_PAD;
   const { width, height } = REXONANCE_SUIT_SIZE;
   const span = width + pad * 2;
+  const headroom = stage === "max" ? REXONANCE_MAX_ENTRY_HEADROOM : 0;
+  const tall = height + headroom;
 
   useEffect(() => {
     const canvas = canvasRef.current;
     if (!motion || !canvas || !art) return;
     canvas.width = span;
-    canvas.height = height;
+    canvas.height = tall;
     const context = canvas.getContext("2d");
     if (!context) {
       setFallback(true);
@@ -76,9 +81,9 @@ export function RexonanceSelectedEntry({
           const progress = entryProgress(elapsed);
           try {
             context.setTransform(1, 0, 0, 1, 0, 0);
-            context.clearRect(0, 0, span, height);
-            context.translate(pad, 0);
-            scene.draw(context, progress, stage, wearer, driver, target, standard);
+            context.clearRect(0, 0, span, tall);
+            context.translate(pad, headroom);
+            scene.draw(context, progress, stage, wearer, driver, target, standard, headroom);
           } catch {
             setFallback(true);
             setPainted(false);
@@ -102,7 +107,7 @@ export function RexonanceSelectedEntry({
       release?.();
       canvas.width = canvas.height = 0;
     };
-  }, [art, height, motion, pad, span, stage]);
+  }, [art, headroom, motion, pad, span, stage, tall]);
 
   const still = !motion || fallback;
   const showArmour = still && !missingStill;
@@ -150,8 +155,14 @@ export function RexonanceSelectedEntry({
             ref={canvasRef}
             className="rx-suit-selected-canvas"
             width={span}
-            height={height}
-            style={{ ...style(span), visibility: painted ? "visible" : "hidden" }}
+            height={tall}
+            style={{
+              ...style(span),
+              // (MAX's reaches above the figure's box: the same scale.)
+              top: `${(-100 * headroom) / height}%`,
+              height: `${(100 * tall) / height}%`,
+              visibility: painted ? "visible" : "hidden",
+            }}
           />
         )}
       </div>
