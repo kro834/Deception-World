@@ -10,6 +10,14 @@
    come from above and beside the figure, never from under it (the HUD sits
    there). Their number grows with the increase's gain; the body never moves.
 
+   Brushed up (2026-12-10: 「さらにブラッシュアップして」): the increase builds in
+   steps, a current at a time (each one that joins pours in beside the
+   others: the swarm visibly grows), and each current runs in packets, a
+   stream of points on near-parallel arcs to one patch of the body (or into
+   the reactor) and then the next: mass arriving in waves, not drizzle. The
+   points are drawn in towards the body, quickening as they land, so their
+   trails are longest where they strike.
+
    One renderer serves the scroll's surge layer (rexonance-suit-surge.tsx, on
    its front canvas, in figure px) and the selected entry's direct renderer
    (rexonance-direct-assembly.js). Each point's flight is a closed form of
@@ -37,8 +45,19 @@ export const ULTRA_INRUSH = Object.freeze({
     Object.freeze([-3.0, -0.3]),
     Object.freeze([-0.14, 0.3]),
   ]),
-  /** Of the points, the share that lands on the reactor. */
+  /** Of the points, the share that lands on the reactor (whole packets). */
   reactor: 0.25,
+  /** Each current's packets in flight at once (one in `packets` pours into
+   * the reactor), and how far a packet's stream draws out behind its head
+   * (of a flight). */
+  packets: 6,
+  stream: 0.5,
+  /** The currents join one after another as the gain grows: the next a
+   * step of the gain after the last, each filling over `ramp`. */
+  stagger: Object.freeze({ step: 0.11, ramp: 0.3 }),
+  /** The order they join in (indices into `currents`): overhead first, then
+   * either side by turns. */
+  order: Object.freeze([2, 0, 4, 1, 3, 5, 6]),
   /** The points in the air at full gain, per tier: the full renderer (a
    * desktop, or a touch screen in high quality), the lightweight one, a
    * low-memory phone. Each is drawn with its wake (three sprites). */
@@ -65,6 +84,11 @@ const hash = (i, salt) => {
 /** The increase's gain at progress q of a clock ({ in, out }). */
 export const ultraInrushGain = (q, beats = ULTRA_INRUSH.scroll) =>
   smooth(span(q, beats.in)) * (1 - smooth(span(q, beats.out)));
+
+/** How far the r-th current to join (ULTRA_INRUSH.order) has filled at
+ * the increase's gain: each joins a step after the last. */
+export const ultraInrushCurrent = (gain, r) =>
+  clamp01((gain - r * ULTRA_INRUSH.stagger.step) / ULTRA_INRUSH.stagger.ramp);
 
 /** ULTRA's HUD: the nanites the increase adds to the count and to the
  * total at progress q, for a standard total of `total` (ULTRA doubles it).
@@ -95,9 +119,12 @@ export const ultraInrushCount = (budget) =>
 // hint of ULTRA's violet and cyan.
 const SPOT = 16;
 const TONES = ["232 238 255", "236 242 255", "214 228 255", "170 232 255", "205 178 255"];
-const STRIDE = 7;
+const STRIDE = 9;
 const STREAK = "rgb(196 222 255)";
-const STREAK_ALPHA = [0.06, 0.12, 0.2];
+const STREAK_ALPHA = [0.07, 0.14, 0.24];
+/** A point's way along its arc at u (0 → 1 of its flight): drawn in,
+ * quickening as it lands. */
+const along = (u) => u * (0.4 + 0.6 * u);
 
 /** `landings`: figure px (x, y pairs) of the body the points land on;
  * `core`: the reactor; `count`: points in the air at full gain. */
@@ -132,25 +159,52 @@ export function createRexonanceUltraInrush(doc, landings, core, count) {
   }
   const tall = Math.max(1, bottom - top);
   const wide = Math.max(1, right - left);
-  // Per point: its current's direction (with its own spread), its reach
-  // (mostly near), its flight (s), its phase, its swirl, its size, its tone
-  // (+8: it lands on the reactor).
-  const seeds = new Float32Array(count * STRIDE);
+
+  // The landings in a spatial order (bands of the figure, left to right in
+  // each), so a packet's points land on one patch: neighbours in `order`
+  // are neighbours on the body. (Made once.)
+  const order = new Uint32Array(sites);
+  {
+    const keys = Array.from({ length: sites }, (_, k) => k);
+    const band = (k) => Math.floor((landings[k * 2 + 1] - top) / 28);
+    keys.sort((a, b) => band(a) - band(b) || landings[a * 2] - landings[b * 2]);
+    order.set(keys);
+  }
+  // Per point (point i: current ULTRA_INRUSH.order[i % K], its rank in the
+  // current i / K, its packet the rank's remainder by `packets`): its
+  // current's direction (with a little spread), its packet's reach, its
+  // current's flight (s) and phase (the packet's, less its lag in the
+  // stream), its current's swirl, its size, its tone (+8: its packet pours
+  // into the reactor), its place across the stream (−1 → 1) and its
+  // landing's offset in the packet's patch.
   const currents = ULTRA_INRUSH.currents;
+  const K = currents.length;
+  const P = ULTRA_INRUSH.packets;
+  const seeds = new Float32Array(count * STRIDE);
   for (let i = 0; i < count; i += 1) {
     const o = i * STRIDE;
-    const [angle, swirl] = currents[i % currents.length];
-    const near = hash(i, 8);
-    seeds[o] = angle + (hash(i, 1) - 0.5) * 0.44;
-    seeds[o + 1] = (0.14 + 0.44 * near * near) * tall;
+    const c = ULTRA_INRUSH.order[i % K];
+    const rank = Math.floor(i / K);
+    const packet = rank % P;
+    const [angle, swirl] = currents[c];
+    const near = hash(c * 7 + packet, 8);
+    seeds[o] = angle + (hash(i, 1) - 0.5) * 0.16;
+    seeds[o + 1] = (0.16 + 0.4 * near * near) * tall * (0.94 + 0.12 * hash(i, 2));
     seeds[o + 2] =
-      ULTRA_INRUSH.flight[0] + (ULTRA_INRUSH.flight[1] - ULTRA_INRUSH.flight[0]) * hash(i, 2);
-    seeds[o + 3] = hash(i, 3);
-    seeds[o + 4] = swirl * (0.8 + 0.4 * hash(i, 4));
+      ULTRA_INRUSH.flight[0] + (ULTRA_INRUSH.flight[1] - ULTRA_INRUSH.flight[0]) * hash(c, 2);
+    seeds[o + 3] = hash(c, 3) + packet / P - ULTRA_INRUSH.stream * hash(i, 3);
+    seeds[o + 4] = swirl * (0.95 + 0.1 * hash(i, 4));
     seeds[o + 5] = 0.8 + hash(i, 5) * hash(i, 5);
     const t = hash(i, 6);
-    seeds[o + 6] = (t < 0.6 ? Math.floor(t / 0.2) : t < 0.85 ? 3 : 4) + (hash(i, 7) < ULTRA_INRUSH.reactor ? 8 : 0);
+    seeds[o + 6] =
+      (t < 0.6 ? Math.floor(t / 0.2) : t < 0.85 ? 3 : 4) +
+      (packet < Math.round(P * ULTRA_INRUSH.reactor) ? 8 : 0);
+    seeds[o + 7] = hash(i, 7) * 2 - 1;
+    seeds[o + 8] = Math.round((hash(i, 9) - 0.5) * 52);
   }
+  // Per current (by when it joins): the points it shows this frame.
+  const shown = new Float32Array(K);
+  const perCurrent = Math.ceil(count / K);
   // Per point drawn: its streak's tail, bend and head on its arc (figure
   // px), and how bright it is (0–2); made once, filled each frame.
   const streaks = new Float32Array(count * 6);
@@ -168,7 +222,10 @@ export function createRexonanceUltraInrush(doc, landings, core, count) {
     draw(ctx, gain, clock, point, bounds, share = 1) {
       live = 0;
       if (!(gain > 0.004) || !sites || !paint) return;
-      const n = Math.floor(count * clamp01(gain) * clamp01(share));
+      // The currents join one after another (the build); the governor sheds
+      // the same share of every one of them.
+      const keep = clamp01(share);
+      for (let r = 0; r < K; r += 1) shown[r] = perCurrent * keep * ultraInrushCurrent(gain, r);
       const [cx, cy] = core;
       // Where a current may start: beside and above the figure, inside the
       // canvas, never under the head's top or the feet.
@@ -177,6 +234,8 @@ export function createRexonanceUltraInrush(doc, landings, core, count) {
       const y0 = Math.max(bounds ? bounds[1] : -Infinity, top + tall * 0.06);
       const y1 = Math.min(bounds ? bounds[3] : Infinity, bottom - tall * 0.04);
       const fade = Math.min(1, gain * 2.5);
+      // (More of them, a little heavier: the mass arriving.)
+      const heft = 0.88 + 0.12 * clamp01(gain);
       ctx.globalCompositeOperation = "lighter";
       // The reactor blooms as it takes them in.
       const bloom = ULTRA_INRUSH.bloom * (0.55 + 0.45 * fade) * (0.9 + 0.1 * Math.sin(clock * 9));
@@ -185,42 +244,73 @@ export function createRexonanceUltraInrush(doc, landings, core, count) {
         ctx.globalAlpha = (k ? 0.4 : 0.28) * fade;
         ctx.drawImage(sheet, (k ? 3 : 4) * SPOT, 0, SPOT, SPOT, cx - d / 2, cy - d / 2, d, d);
       }
-      for (let i = 0; i < n; i += 1) {
+      for (let i = 0; i < count; i += 1) {
+        const r = i % K;
+        const rank = (i - r) / K;
+        const join = shown[r] - rank;
+        if (join <= 0) continue;
         const o = i * STRIDE;
         const turn = clock / seeds[o + 2] + seeds[o + 3];
         const cycle = Math.floor(turn);
         const u = turn - cycle;
         // In from nothing; it flares on the body as it is absorbed.
-        const alpha = smooth(u / 0.12) * (1 - smooth((u - 0.9) / 0.1)) * fade;
+        const alpha = smooth(u / 0.12) * (1 - smooth((u - 0.9) / 0.1)) * fade * (join < 1 ? join : 1);
         if (alpha <= 0.01) continue;
-        // Its landing for this flight: on the body, or on the reactor.
+        // Its landing for this flight: its packet's patch of the body (the
+        // packet's own, this time round), or the reactor.
         const onCore = seeds[o + 6] >= 8;
-        const site = Math.floor(hash(i * 31 + cycle, 9) * sites) * 2;
-        const lx = onCore ? cx + (hash(i, 11) - 0.5) * 36 : landings[site];
-        const ly = onCore ? cy + (hash(i, 12) - 0.5) * 36 : landings[site + 1];
-        // Its start: its current's way out from the landing, kept in reach.
+        const packet = (rank % P) + r * P;
+        const centre = Math.floor(hash(packet * 31 + cycle, 9) * sites);
+        let slot = centre + seeds[o + 8];
+        slot = slot < 0 ? 0 : slot >= sites ? sites - 1 : slot;
+        const site = order[slot] * 2;
+        const lx = onCore ? cx + seeds[o + 7] * 16 : landings[site];
+        const ly = onCore ? cy + (hash(i, 12) - 0.5) * 32 : landings[site + 1];
+        // Its start: its current's way out from the landing, spread across
+        // the stream, and drawn in along that way until it is in reach (so a
+        // stream keeps its breadth at the canvas's edge).
         const reach = seeds[o + 1] * (onCore ? 1.25 : 1);
-        const a = seeds[o] + (hash(i * 17 + cycle, 13) - 0.5) * 0.2;
+        const a = seeds[o] + (hash(packet * 17 + cycle, 13) - 0.5) * 0.2;
+        const across = seeds[o + 7] * 34;
         let sx = lx + Math.cos(a) * reach;
         let sy = ly + Math.sin(a) * reach;
+        let inReach = 1;
+        if (sx < x0) inReach = Math.min(inReach, (lx - x0) / (lx - sx));
+        if (sx > x1) inReach = Math.min(inReach, (x1 - lx) / (sx - lx));
+        if (sy < y0) inReach = Math.min(inReach, (ly - y0) / (ly - sy));
+        if (sy > y1) inReach = Math.min(inReach, (y1 - ly) / (sy - ly));
+        if (inReach < 1) {
+          inReach = inReach > 0 ? inReach : 0;
+          sx = lx + (sx - lx) * inReach;
+          sy = ly + (sy - ly) * inReach;
+        }
+        // (Across the stream after: it keeps its breadth, and stays in
+        // reach and above the feet.)
+        sx -= Math.sin(a) * across;
+        sy += Math.cos(a) * across;
         sx = sx < x0 ? x0 : sx > x1 ? x1 : sx;
         sy = sy < y0 ? y0 : sy > y1 ? y1 : sy;
-        // Along its current's arc, slowing as it lands.
+        // A short way in reads as a speck at its landing: it fades.
+        const way = Math.abs(sx - lx) + Math.abs(sy - ly);
+        // Along its current's arc, drawn in and quickening as it lands.
         const dx = lx - sx;
         const dy = ly - sy;
         const swirl = seeds[o + 4];
         const mx = sx + dx * 0.5 - dy * swirl;
-        const my = sy + dy * 0.5 + dx * swirl;
+        // (Its bend never dips under the feet: the arc stays within its
+        // three points.)
+        const bend = sy + dy * 0.5 + dx * swirl;
+        const my = bend > bottom ? bottom : bend;
         const flare = smooth((u - 0.8) / 0.1);
-        const size = point * 5 * seeds[o + 5] * (1 + 0.8 * flare);
+        const size = point * 5 * seeds[o + 5] * (1 + 0.6 * flare) * heft;
+        const lit = alpha * (0.7 * smooth(way / 70) + 0.16);
         const tone = (seeds[o + 6] % 8) * SPOT;
-        // Where it is on its arc (slowing as it lands), and its wake: two
-        // fainter points behind it on the arc, as far back as it is fast,
-        // and a fine streak of its path behind them.
-        const go = 1 - (1 - u) * (1 - u);
-        const wake = 0.02 + 0.1 * (1 - u) * (1 - u);
+        // Where it is on its arc, and its wake: two fainter points behind it
+        // where it was a moment ago (far back when it is fast), and a fine
+        // streak of its path behind them.
+        const go = along(u);
         {
-          const t0 = Math.max(0, go - 2.5 * wake);
+          const t0 = along(Math.max(0, u - 0.16));
           const r0 = 1 - t0;
           const px = r0 * r0 * sx + 2 * r0 * t0 * mx + t0 * t0 * lx;
           const py = r0 * r0 * sy + 2 * r0 * t0 * my + t0 * t0 * ly;
@@ -231,19 +321,19 @@ export function createRexonanceUltraInrush(doc, landings, core, count) {
           streaks[s6 + 1] = py;
           streaks[s6 + 2] = px + half * 2 * (r0 * (mx - sx) + t0 * (lx - mx));
           streaks[s6 + 3] = py + half * 2 * (r0 * (my - sy) + t0 * (ly - my));
-          const r = 1 - go;
-          streaks[s6 + 4] = r * r * sx + 2 * r * go * mx + go * go * lx;
-          streaks[s6 + 5] = r * r * sy + 2 * r * go * my + go * go * ly;
-          levels[live] = alpha > 0.66 ? 2 : alpha > 0.33 ? 1 : 0;
+          const rr = 1 - go;
+          streaks[s6 + 4] = rr * rr * sx + 2 * rr * go * mx + go * go * lx;
+          streaks[s6 + 5] = rr * rr * sy + 2 * rr * go * my + go * go * ly;
+          levels[live] = lit > 0.66 ? 2 : lit > 0.33 ? 1 : 0;
         }
         for (let k = 0; k < 3; k += 1) {
-          const e = go - k * wake;
-          if (e <= 0) break;
-          const r = 1 - e;
-          const x = r * r * sx + 2 * r * e * mx + e * e * lx;
-          const y = r * r * sy + 2 * r * e * my + e * e * ly;
+          if (k && u - k * 0.04 <= 0) break;
+          const e = k ? along(u - k * 0.04) : go;
+          const rr = 1 - e;
+          const x = rr * rr * sx + 2 * rr * e * mx + e * e * lx;
+          const y = rr * rr * sy + 2 * rr * e * my + e * e * ly;
           const d = size * (k ? 1 - 0.22 * k : 1);
-          ctx.globalAlpha = alpha * (k ? 0.62 - 0.26 * k : 1);
+          ctx.globalAlpha = lit * (k ? 0.62 - 0.26 * k : 1);
           ctx.drawImage(sheet, tone, 0, SPOT, SPOT, x - d / 2, y - d / 2, d, d);
         }
         live += 1;

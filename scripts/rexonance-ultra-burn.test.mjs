@@ -34,6 +34,7 @@ import {
   ULTRA_INRUSH,
   createRexonanceUltraInrush,
   ultraInrushCount,
+  ultraInrushCurrent,
   ultraInrushRoom,
   ultraInrushGain,
   ultraInrushHud,
@@ -600,6 +601,44 @@ test("ULTRA's inrush: from partway, a swarm that visibly thickens and lands on t
   assert.ok(near > 20, `landing ${near}`);
   // Nothing made per frame.
   assert.deepEqual(made, after);
+  swarm.dispose();
+});
+
+test("ULTRA's inrush builds a current at a time, in packets, and the governor thins every current alike", () => {
+  const I = ULTRA_INRUSH;
+  const K = I.currents.length;
+  // Every current joins, once each, overhead first; the last is whole at full gain.
+  assert.deepEqual([...I.order].sort((a, b) => a - b), I.currents.map((_, k) => k));
+  assert.ok(Math.sin(I.currents[I.order[0]][0]) < -0.9, "the first pours in from overhead");
+  assert.equal(ultraInrushCurrent(0, 0), 0);
+  assert.equal(ultraInrushCurrent(1, K - 1), 1);
+  for (let r = 1; r < K; r += 1) {
+    // Each joins after the one before it: a visible build, not one ramp.
+    assert.equal(ultraInrushCurrent((r - 1) * I.stagger.step + 1e-9, r), 0);
+    for (let g = 0; g <= 1; g += 0.05) assert.ok(ultraInrushCurrent(g, r) <= ultraInrushCurrent(g, r - 1));
+  }
+  const joined = (gain) => I.order.filter((_, r) => ultraInrushCurrent(gain, r) > 0).length;
+  assert.ok(joined(0.12) <= 2 && joined(0.4) >= 4 && joined(0.7) === K);
+  // Packets: a few in flight per current, whole packets into the reactor.
+  assert.ok(I.packets >= 3 && I.packets <= 8 && I.stream > 0 && I.stream < 1);
+  assert.ok(Math.round(I.packets * I.reactor) >= 1);
+  // The governor's share thins each current alike (none is dropped whole).
+  const { document } = recordingDocument();
+  const landings = new Float32Array(Array.from({ length: 80 }, (_, k) => (k % 2 ? 40 + k : 20 + (k % 7) * 3)));
+  const swarm = createRexonanceUltraInrush(document, landings, CORE, 700);
+  const sink = new Proxy(
+    { globalAlpha: 1, globalCompositeOperation: "source-over" },
+    { get: (t, key) => (key in t ? t[key] : () => {}), set: (t, key, value) => ((t[key] = value), true) },
+  );
+  let full = 0;
+  let half = 0;
+  for (let clock = 0.5; clock < 6; clock += 0.37) {
+    swarm.draw(sink, 1, clock, 1, [-100, -100, 160, 220], 1);
+    full += swarm.live;
+    swarm.draw(sink, 1, clock, 1, [-100, -100, 160, 220], 0.5);
+    half += swarm.live;
+  }
+  assert.ok(half > full * 0.4 && half < full * 0.6, `${half} of ${full}`);
   swarm.dispose();
 });
 

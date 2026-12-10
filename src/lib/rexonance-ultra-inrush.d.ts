@@ -6,11 +6,16 @@ export const ULTRA_INRUSH: {
   readonly flight: Span;
   readonly currents: readonly (readonly [number, number])[];
   readonly reactor: number;
+  readonly packets: number;
+  readonly stream: number;
+  readonly stagger: { readonly step: number; readonly ramp: number };
+  readonly order: readonly number[];
   readonly count: { readonly full: number; readonly light: number; readonly low: number };
   readonly bloom: number;
   readonly room: number;
 };
 export function ultraInrushGain(q: number, beats?: Beats): number;
+export function ultraInrushCurrent(gain: number, r: number): number;
 export function ultraInrushHud(q: number, total: number): [number, number];
 export function ultraInrushCount(budget: { large: number }): number;
 export function ultraInrushRoom(point: number): number;
