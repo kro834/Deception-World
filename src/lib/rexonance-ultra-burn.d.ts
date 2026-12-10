@@ -10,6 +10,7 @@ export const ULTRA_BURN: {
   readonly swell: number;
   readonly embers: number;
   readonly release: number;
+  readonly settle: readonly [number, number];
   readonly sites: { readonly fine: number; readonly coarse: number };
   readonly rate: readonly [number, number];
   readonly quiet: number;

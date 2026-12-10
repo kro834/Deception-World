@@ -253,8 +253,11 @@ export function createRexonanceUltraInrush(doc, landings, core, count) {
         const turn = clock / seeds[o + 2] + seeds[o + 3];
         const cycle = Math.floor(turn);
         const u = turn - cycle;
-        // In from nothing; it flares on the body as it is absorbed.
-        const alpha = smooth(u / 0.12) * (1 - smooth((u - 0.9) / 0.1)) * fade * (join < 1 ? join : 1);
+        // In from nothing, brightening as it nears the body (the air above
+        // the shoulders, where the currents cross, stays clear); it flares
+        // on the body as it is absorbed.
+        const alpha =
+          smooth(u / 0.22) * (0.4 + 0.6 * u) * (1 - smooth((u - 0.9) / 0.1)) * fade * (join < 1 ? join : 1);
         if (alpha <= 0.01) continue;
         // Its landing for this flight: its packet's patch of the body (the
         // packet's own, this time round), or the reactor.

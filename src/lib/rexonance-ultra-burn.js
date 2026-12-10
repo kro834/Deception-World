@@ -53,6 +53,10 @@ export const ULTRA_BURN = Object.freeze({
    * the fire dies, flung higher: `release`). */
   embers: 0.08,
   release: 0.7,
+  /** Once ULTRA is whole, the cut eases from the old armour ULTRA does not
+   * cover to all of it, under the dying fire: from the end of this the
+   * frame is composed exactly as at the hand-over to ULTRA's art. */
+  settle: Object.freeze([0.5, 0.78]),
   /** The flame sites on the armour (fine, coarse): each burns as a hot
    * root, two licks and an ember, on the wall clock. */
   sites: Object.freeze({ fine: 300, coarse: 170 }),
@@ -453,10 +457,19 @@ export function createRexonanceUltraBurn(doc, size, core, coarse = false) {
       }
       ctx.globalAlpha = 1;
       if (whole) {
-        // Burnt through: the old armour ULTRA does not cover out, ULTRA in,
-        // as they are.
+        // Burnt through: the old armour ULTRA does not cover out (then,
+        // under the dying fire, all of it), ULTRA in, as they are.
+        const all = rest ? smooth((u - ULTRA_BURN.settle[0]) / (ULTRA_BURN.settle[1] - ULTRA_BURN.settle[0])) : 1;
         ctx.globalCompositeOperation = "destination-out";
-        ctx.drawImage(rest ? leftover : standard, 0, 0, W, H);
+        if (all < 1) {
+          ctx.globalAlpha = 1 - all;
+          ctx.drawImage(leftover, 0, 0, W, H);
+        }
+        if (all > 0) {
+          ctx.globalAlpha = all;
+          ctx.drawImage(standard, 0, 0, W, H);
+        }
+        ctx.globalAlpha = 1;
         ctx.globalCompositeOperation = "source-over";
         ctx.drawImage(ultra, 0, 0, W, H);
       } else if (right >= 0) {

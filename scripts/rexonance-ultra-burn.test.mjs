@@ -331,14 +331,30 @@ test("the old armour is cut only where ULTRA does not cover it: the figure never
       set: (t, key, value) => ((t[key] = value), true),
     },
   );
-  for (const u of [0.1, 0.2, 0.3, 0.6, 0.99]) {
+  const B = ULTRA_BURN;
+  // ULTRA is whole before the cut eases to the whole old armour, and that
+  // is done while the fire still burns.
+  assert.ok(B.front[1] + 0.011 + B.lag + B.reveal < B.settle[0] && B.settle[0] < B.settle[1]);
+  assert.ok(B.settle[1] < B.front[1] + B.rimFade && B.settle[1] < B.quiet);
+  const cut = (u) => {
     calls.length = 0;
     main.calls.length = 0;
     burn.draw(sink, u, standard, ultra, 1);
+    return main.calls.filter((c) => c.method === "drawImage" && c.mode === "destination-out");
+  };
+  for (const u of [0.1, 0.2, 0.3, 0.45, B.settle[0]]) {
     // Never the standard suit itself: that would thin the figure where the
     // two suits overlap (alpha 1 − m + m² mid-way).
-    assert.ok(!main.calls.some((c) => c.args[0] === standard && c.mode === "destination-out"), `${u}`);
+    assert.ok(!cut(u).some((c) => c.args[0] === standard), `${u}`);
     assert.ok(!calls.some((c) => c.args[0] === standard && c.method === "drawImage"), `${u}`);
+  }
+  // From the settle's end, the frame is cut as at the hand-over: the whole
+  // old armour out, ULTRA in, as they are.
+  for (const u of [B.settle[1], 0.95, 0.99]) {
+    const made = cut(u);
+    assert.equal(made.length, 1, `${u}`);
+    assert.equal(made[0].args[0], standard);
+    assert.equal(made[0].alpha, 1);
   }
   burn.dispose();
 });
