@@ -32,23 +32,23 @@ export const ULTRA_BURN = Object.freeze({
    * (from the core outward, faster upward: fire climbs). It runs fast, so
    * that the whole suit stands in fire together (the blaze) before the
    * fire dies back from the core outward. */
-  front: Object.freeze([0.04, 0.34]),
+  front: Object.freeze([0.04, 0.4]),
   /** ULTRA begins to show this long after the front reaches a cell (the
    * old armour catches first), and is whole there `reveal` later. */
   lag: 0.03,
-  reveal: 0.12,
+  reveal: 0.2,
   /** The fire on a cell catches this long before the front, burns on full
    * for `hold` after it and is out `rimFade` after it. */
-  rimLead: 0.08,
-  hold: 0.38,
+  rimLead: 0.1,
+  hold: 0.42,
   rimFade: 0.46,
   /** Sooty forest green to complete combustion (the cells the front
    * reaches late catch clean). */
-  clean: Object.freeze([0.03, 0.24]),
+  clean: Object.freeze([0.03, 0.36]),
   /** The blaze: the flames swell as the whole suit catches (rise, peak,
    * settle), up to `swell` taller at the peak. */
-  blaze: Object.freeze([0.14, 0.38, 0.66]),
-  swell: 0.34,
+  blaze: Object.freeze([0.16, 0.43, 0.7]),
+  swell: 0.28,
   /** An ember outlives its flames by this much (the last of them rise as
    * the fire dies, flung higher: `release`). */
   embers: 0.075,
@@ -56,14 +56,15 @@ export const ULTRA_BURN = Object.freeze({
   /** Once ULTRA is whole, the cut eases from the old armour ULTRA does not
    * cover to all of it, under the dying fire: from the end of this the
    * frame is composed exactly as at the hand-over to ULTRA's art. */
-  settle: Object.freeze([0.52, 0.78]),
+  settle: Object.freeze([0.66, 0.84]),
   /** The flame sites on the armour (fine, coarse): each burns as a hot
    * root, two licks and an ember, on the wall clock. */
   sites: Object.freeze({ fine: 300, coarse: 170 }),
   /** A lick's rate (cycles a second, slowest to fastest). */
   rate: Object.freeze([1.4, 2.5]),
-  /** No fire after this. */
-  quiet: 0.92,
+  /** No fire after this (the last embers settle until just before it, so
+   * the suit is never still for long before ULTRA's art). */
+  quiet: 0.97,
 });
 
 const clamp01 = (v) => (v < 0 ? 0 : v > 1 ? 1 : v);
@@ -124,11 +125,11 @@ export const ultraBurnReveal = (u, at) => smooth((u - at - ULTRA_BURN.lag) / ULT
 export const ultraBurnRim = (u, at) =>
   smooth((u - at + ULTRA_BURN.rimLead) / ULTRA_BURN.rimLead) *
   (1 - smooth((u - at - ULTRA_BURN.hold) / (ULTRA_BURN.rimFade - ULTRA_BURN.hold)));
-/** The front's ignition line on a cell: a thin band that runs out with it. */
-export const ultraBurnBand = (u, at) =>
-  smooth((u - at + ULTRA_BURN.rimLead) / ULTRA_BURN.rimLead) * (1 - smooth((u - at) / 0.05));
+/** The front's ignition line on a cell: a thin band that runs out with it
+ * (narrow and soft: a line of light, never a ring of the armour lit up). */
+export const ultraBurnBand = (u, at) => smooth((u - at + 0.035) / 0.035) * (1 - smooth((u - at) / 0.04));
 /** The whole burn's heat (its glow round the figure). */
-export const ultraBurnHeat = (u) => smooth(u / 0.12) * (1 - smooth((u - 0.5) / (ULTRA_BURN.quiet - 0.5)));
+export const ultraBurnHeat = (u) => smooth(u / 0.3) * (1 - smooth((u - 0.5) / (ULTRA_BURN.quiet - 0.5)));
 /** The blaze's swell at u: 0 → 1 (the whole suit ablaze) → 0. */
 export const ultraBurnBlaze = (u) => {
   // (Read by index: called once a frame, it makes nothing.)
@@ -161,7 +162,7 @@ const EMBERS = 3;
 const SHEET_W = EMBER_X + EMBERS * EMBER;
 /** The tongues' sprite layout (paintFlameTongues). */
 export const FLAME_TONGUES = Object.freeze({ shapes: SHAPES, width: LICK_W, height: LICK_H });
-const STRIDE = 8;
+const STRIDE = 9;
 const RIM_STEPS = 16;
 const TAU = Math.PI * 2;
 
@@ -403,7 +404,25 @@ export function createRexonanceUltraBurn(doc, size, core, coarse = false) {
       // draught leans them, a little, either way).
       sites[o + 6] = 60 + 110 * hash(j, 10);
       sites[o + 7] = (hash(j, 11) - 0.5) * 0.5;
+      sites[o + 8] = 1;
       siteCount += 1;
+    }
+    evenOut();
+  }
+
+  // Where the flame sites crowd (the tail, the cape's edges: thin armour is
+  // all silhouette), each burns fainter, so the fire is as dense there as
+  // anywhere and never burns the art out to white. (At registration.)
+  function evenOut() {
+    const cell = 36;
+    for (let j = 0; j < siteCount; j += 1) {
+      const o = j * STRIDE;
+      let crowd = 0;
+      for (let k = 0; k < siteCount; k += 1) {
+        const p = k * STRIDE;
+        if (Math.abs(sites[p] - sites[o]) < cell && Math.abs(sites[p + 1] - sites[o + 1]) < cell * 1.4) crowd += 1;
+      }
+      sites[o + 8] = Math.max(0.5, Math.min(1, 2.6 / Math.sqrt(crowd)));
     }
   }
 
@@ -455,7 +474,7 @@ export function createRexonanceUltraBurn(doc, size, core, coarse = false) {
           rim[o] = rimTone[k];
           rim[o + 1] = rimTone[k + 1];
           rim[o + 2] = rimTone[k + 2];
-          rim[o + 3] = (60 / 255) * r;
+          rim[o + 3] = (40 / 255) * r;
           lit = true;
         } else rim[o + 3] = 0;
       }
@@ -524,7 +543,7 @@ export function createRexonanceUltraBurn(doc, size, core, coarse = false) {
       }
       ctx.globalCompositeOperation = "screen";
       // The reactor kindles first, in Rexonance's green.
-      const kindle = smooth(u / 0.04) * (1 - smooth((u - 0.06) / 0.18));
+      const kindle = smooth(u / 0.09) * (1 - smooth((u - 0.08) / 0.18));
       if (kindle > 0.004) {
         const r = 40 + 40 * smooth(u / 0.16);
         ctx.globalAlpha = 0.75 * kindle;
@@ -556,7 +575,7 @@ export function createRexonanceUltraBurn(doc, size, core, coarse = false) {
         const tall = Math.abs(sites[o + 3]) * (0.55 + 0.45 * fire) * swell;
         // (Flames inside the silhouette lick over the armour faintly: the
         // suit shows through its fire, never a milky veil.)
-        const strength = edge ? 1 : 0.32;
+        const strength = (edge ? 1 : 0.32) * sites[o + 8];
         const seed = sites[o + 4];
         const rate = sites[o + 5];
         if (fire > 0.01) {
@@ -569,7 +588,7 @@ export function createRexonanceUltraBurn(doc, size, core, coarse = false) {
             Math.min(TONES - 1, Math.floor(c * (TONES - 1) + ((seed * 3.7) % 1)) - ((seed * 7.1) % 1 < 0.3 ? 1 : 0)),
           );
           const root = tall * 0.55 * (0.85 + 0.15 * Math.sin(clock * 13 * rate + seed * 40));
-          ctx.globalAlpha = 0.62 * fire * strength;
+          ctx.globalAlpha = 0.55 * fire * strength;
           ctx.drawImage(sheet, ROOT_X + tone * ROOT, 0, ROOT, ROOT, x - root / 2, y - root * 0.6, root, root);
           // Its lean: slow turbulence, a little; a tongue bends from its root
           // (which stays put on the armour), the more the higher it reaches.
@@ -609,13 +628,19 @@ export function createRexonanceUltraBurn(doc, size, core, coarse = false) {
         const turn = clock * rate * 0.5 + seed * 7.3;
         const age = turn - Math.floor(turn);
         const reach = sites[o + 6] * (1 + ULTRA_BURN.release * (1 - fire)) * (edge ? 1 : 0.7);
-        const rise = reach * (1 - Math.pow(1 - age, 2.4));
+        // (Once its flames are out the draught dies: it rises less and,
+        // cooling, sinks a little at the end — the last embers settle.)
+        const out = 1 - fire;
+        const rise = reach * (1 - Math.pow(1 - age, 2.4)) - out * 46 * age * age;
         const sway =
           sites[o + 7] * reach * age + Math.sin(age * 6.5 + seed * TAU) * (3 + 12 * age) * (0.6 + 0.4 * swell);
-        const spark = (2.6 + 2.8 * ((seed * 13.7) % 1)) * (1.15 - 0.6 * age);
-        const twinkle = 0.72 + 0.28 * Math.sin(clock * 29 + seed * 91);
+        // A spark: drawn out along its flight while it is fast, round as
+        // it slows.
+        const spark = (3.6 + 3.6 * ((seed * 13.7) % 1)) * (1.15 - 0.55 * age);
+        const streak = spark * (1 + 1.8 * Math.pow(1 - age, 2.4) * (1 - 0.6 * out));
+        const twinkle = 0.75 + 0.25 * Math.sin(clock * 23 + seed * 91);
         ctx.globalCompositeOperation = "lighter";
-        ctx.globalAlpha = 0.95 * glow * Math.pow(1 - age, 1.2) * smooth(age / 0.06) * twinkle;
+        ctx.globalAlpha = glow * Math.pow(1 - age, 1.1) * smooth(age / 0.06) * twinkle;
         ctx.drawImage(
           sheet,
           EMBER_X + (age < 0.22 ? 0 : age < 0.55 ? 1 : 2) * EMBER,
@@ -623,9 +648,9 @@ export function createRexonanceUltraBurn(doc, size, core, coarse = false) {
           EMBER,
           EMBER,
           x + sway - spark / 2,
-          y - tall * 0.35 - rise - spark / 2,
+          y - tall * 0.35 - rise - streak / 2,
           spark,
-          spark,
+          streak,
         );
         ctx.globalCompositeOperation = "screen";
       }
