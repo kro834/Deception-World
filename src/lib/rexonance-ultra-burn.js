@@ -49,9 +49,11 @@ export const ULTRA_BURN = Object.freeze({
    * settle), up to `swell` taller at the peak. */
   blaze: Object.freeze([0.16, 0.43, 0.7]),
   swell: 0.28,
-  /** An ember outlives its flames by this much (the last of them rise as
-   * the fire dies, flung higher: `release`). */
-  embers: 0.075,
+  /** The embers outlive the flames: every site sheds them until the whole
+   * fire is out, and they die away over this much before the quiet (the
+   * last of them rise as the fire dies, flung higher: `release`, and
+   * settle). */
+  embers: 0.07,
   release: 0.7,
   /** Once ULTRA is whole, the cut eases from the old armour ULTRA does not
    * cover to all of it, under the dying fire: from the end of this the
@@ -140,7 +142,7 @@ export const ultraBurnBlaze = (u) => {
  * flames there and outlives them by ULTRA_BURN.embers. */
 export const ultraBurnEmbers = (u, at) =>
   smooth((u - at + ULTRA_BURN.rimLead) / ULTRA_BURN.rimLead) *
-  (1 - smooth((u - at - ULTRA_BURN.rimFade) / ULTRA_BURN.embers));
+  (1 - smooth((u - ULTRA_BURN.quiet + 0.02 + ULTRA_BURN.embers) / ULTRA_BURN.embers));
 
 // The sheet: the tongues (SHAPES shapes, one row of them per step of
 // combustion), the hot roots, the heat glows (sooty, clean) and the embers
@@ -281,8 +283,8 @@ function paintSheet(paint) {
   for (let k = 0; k < EMBERS; k += 1)
     radial(paint, EMBER_X + k * EMBER + EMBER / 2, EMBER / 2, EMBER / 2, [
       [0, "rgb(255 255 255 / 1)"],
-      [0.22, `rgb(${embers[k]} / 0.9)`],
-      [0.55, `rgb(${embers[k]} / 0.25)`],
+      [0.3, `rgb(${embers[k]} / 0.95)`],
+      [0.62, `rgb(${embers[k]} / 0.3)`],
       [1, `rgb(${embers[k]} / 0)`],
     ]);
 }
@@ -402,7 +404,7 @@ export function createRexonanceUltraBurn(doc, size, core, coarse = false) {
       sites[o + 5] = slow + (fast - slow) * hash(j, 7);
       // Every site sheds embers: how high one rises, and its drift (the
       // draught leans them, a little, either way).
-      sites[o + 6] = 60 + 110 * hash(j, 10);
+      sites[o + 6] = 110 + 190 * hash(j, 10);
       sites[o + 7] = (hash(j, 11) - 0.5) * 0.5;
       sites[o + 8] = 1;
       siteCount += 1;
@@ -636,11 +638,13 @@ export function createRexonanceUltraBurn(doc, size, core, coarse = false) {
           sites[o + 7] * reach * age + Math.sin(age * 6.5 + seed * TAU) * (3 + 12 * age) * (0.6 + 0.4 * swell);
         // A spark: drawn out along its flight while it is fast, round as
         // it slows.
-        const spark = (3.6 + 3.6 * ((seed * 13.7) % 1)) * (1.15 - 0.55 * age);
+        const spark = (4.2 + 4 * ((seed * 13.7) % 1)) * (1.15 - 0.55 * age);
         const streak = spark * (1 + 1.8 * Math.pow(1 - age, 2.4) * (1 - 0.6 * out));
         const twinkle = 0.75 + 0.25 * Math.sin(clock * 23 + seed * 91);
         ctx.globalCompositeOperation = "lighter";
-        ctx.globalAlpha = glow * Math.pow(1 - age, 1.1) * smooth(age / 0.06) * twinkle;
+        // (Fainter inside the blaze, where they would only add to its light;
+        // they show as the fire dies and the last of them settle.)
+        ctx.globalAlpha = glow * (0.55 + 0.45 * out) * Math.pow(1 - age, 1.1) * smooth(age / 0.06) * twinkle;
         ctx.drawImage(
           sheet,
           EMBER_X + (age < 0.22 ? 0 : age < 0.55 ? 1 : 2) * EMBER,

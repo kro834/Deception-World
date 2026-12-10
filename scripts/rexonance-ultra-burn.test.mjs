@@ -293,14 +293,16 @@ test("the burn swells to a blaze, gutters, and its last embers are out before th
   assert.equal(ultraBurnBlaze(B.blaze[1]), 1);
   assert.equal(ultraBurnBlaze(B.blaze[2]), 0);
   assert.ok(B.swell > 0 && B.swell <= 0.5, "taller, never a jump");
-  // The embers are born with the flames and outlive them a little: the last
-  // are out before the quiet, so nothing pops away there.
+  // The embers are born with the flames and outlive them: every site sheds
+  // them until the whole fire is out (no still gap before ULTRA's art), and
+  // the last are out just before the quiet, so nothing pops away there.
   const lastAt = B.front[1] + 0.011;
-  assert.ok(lastAt + B.rimFade + B.embers <= B.quiet - 0.02);
+  assert.ok(lastAt + B.rimFade <= B.quiet - 0.02 - B.embers, "the last flames are out before the embers fade");
   for (const at of [B.front[0], 0.17, lastAt]) {
     assert.ok(ultraBurnEmbers(at - B.rimLead, at) < 1e-9);
     assert.ok(ultraBurnEmbers(at + B.rimFade, at) > 0.99, "still glowing as the flames go out");
-    assert.ok(ultraBurnEmbers(at + B.rimFade + B.embers, at) < 1e-9);
+    assert.ok(ultraBurnEmbers(B.quiet - 0.02 - B.embers, at) > 0.99, "until the whole fire is out");
+    assert.ok(ultraBurnEmbers(B.quiet - 0.02, at) < 1e-9);
     for (let u = 0; u <= 1; u += 0.01) assert.ok(ultraBurnEmbers(u, at) >= ultraBurnRim(u, at) - 1e-9);
   }
 });
