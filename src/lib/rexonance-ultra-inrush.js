@@ -45,8 +45,9 @@ export const ULTRA_INRUSH = Object.freeze({
     Object.freeze([-3.0, -0.3]),
     Object.freeze([-0.14, 0.3]),
   ]),
-  /** Of the points, the share that lands on the reactor (whole packets). */
-  reactor: 0.17,
+  /** Of the points, the share that pours out of the reactor (whole
+   * packets) and runs down over the armour to land on it. */
+  reactor: 0.34,
   /** Each current's packets in flight at once (one in `packets` pours into
    * the reactor), and how far a packet's stream draws out behind its head
    * (of a flight). */
@@ -291,31 +292,40 @@ export function createRexonanceUltraInrush(doc, landings, core, count) {
         const u = Math.pow(turn - cycle, seeds[o + 10]);
         // In from nothing, brightening as it nears the body; it flares on
         // the body as it is absorbed.
+        // (Those poured out of the reactor come up out of its light more
+        // slowly: they do not mass white over it.)
+        const fromCore = seeds[o + 6] >= 8;
         const alpha =
-          smooth(u / 0.16) * (0.7 + 0.3 * u) * (1 - smooth((u - 0.93) / 0.07)) * fade * (join < 1 ? join : 1);
+          smooth(u / (fromCore ? 0.4 : 0.16)) *
+          (0.8 + 0.2 * u) *
+          (1 - smooth((u - 0.93) / 0.07)) *
+          fade *
+          (join < 1 ? join : 1);
         if (alpha <= 0.01) continue;
         // Its landing for this flight: its packet's patch of the body (the
         // packet's own, this time round), or the reactor.
-        const onCore = seeds[o + 6] >= 8;
+        const onCore = fromCore;
         const packet = (rank % P) + r * P;
         // The packet's band (evenly down the figure) and its place across
         // it; each point a band either side and a little across.
         // (Weighted down the figure: the torso and legs, where the most
         // armour is still to come, take the most.)
-        let band = Math.floor(Math.pow(hash(packet * 31 + cycle, 9), 0.7) * filled) + seeds[o + 8];
+        // (Those poured out of the reactor spread out from it, up over the
+        // shoulders and head as much as down.)
+        let band = Math.floor(Math.pow(hash(packet * 31 + cycle, 9), onCore ? 1.5 : 1) * filled) + seeds[o + 8];
         band = bands[band < 0 ? 0 : band >= filled ? filled - 1 : band];
         let along_ = hash(packet * 29 + cycle, 10) + seeds[o + 9];
         along_ = along_ < 0 ? 0 : along_ > 0.999 ? 0.999 : along_;
         const site = order[bandFirst[band] + Math.floor(along_ * bandSize[band])] * 2;
-        const lx = onCore ? cx + seeds[o + 7] * 16 : landings[site];
-        const ly = onCore ? cy + (hash(i, 12) - 0.5) * 32 : landings[site + 1];
+        const lx = landings[site];
+        const ly = landings[site + 1];
         // Its start: its current's way out from the landing, spread across
         // the stream, and drawn in along that way until it is in reach (so a
         // stream keeps its breadth at the canvas's edge).
         // (Lower on the body, a shorter way in: the torso and legs are
         // reached from beside them, not across the whole figure.)
         const depth = (ly - top) / tall;
-        const reach = seeds[o + 1] * (onCore ? 1.25 : 1 - 0.2 * (depth > 0 ? depth : 0));
+        const reach = seeds[o + 1] * (1 - 0.2 * (depth > 0 ? depth : 0));
         const a = seeds[o] + (hash(packet * 17 + cycle, 13) - 0.5) * 0.2;
         const across = seeds[o + 7] * 34;
         // No current starts above the head's top: one that would comes in
@@ -331,6 +341,12 @@ export function createRexonanceUltraInrush(doc, landings, core, count) {
         }
         let sx = lx + cos * reach;
         let sy = ly + sin * reach;
+        if (onCore) {
+          // Its packet pours out of the reactor instead, and runs down over
+          // the armour to its patch (the reactor blooms as it throws them).
+          sx = cx + seeds[o + 7] * 22;
+          sy = cy + (hash(i, 12) - 0.5) * 26;
+        }
         let inReach = 1;
         if (sx < x0) inReach = Math.min(inReach, (lx - x0) / (lx - sx));
         if (sx > x1) inReach = Math.min(inReach, (x1 - lx) / (sx - lx));
@@ -343,8 +359,10 @@ export function createRexonanceUltraInrush(doc, landings, core, count) {
         }
         // (Across the stream after: it keeps its breadth, and stays in
         // reach and above the feet.)
-        sx -= Math.sin(a) * across;
-        sy += Math.cos(a) * across;
+        if (!onCore) {
+          sx -= Math.sin(a) * across;
+          sy += Math.cos(a) * across;
+        }
         sx = sx < x0 ? x0 : sx > x1 ? x1 : sx;
         sy = sy < y0 ? y0 : sy > y1 ? y1 : sy;
         // A short way in reads as a speck at its landing: it fades.
@@ -360,7 +378,8 @@ export function createRexonanceUltraInrush(doc, landings, core, count) {
         const my = bend > bottom ? bottom : bend;
         const flare = smooth((u - 0.8) / 0.1);
         const size = point * 5 * seeds[o + 5] * (1 + 0.8 * flare) * heft;
-        const lit = alpha * (0.78 * smooth(way / 40) + 0.3) * grain;
+        // (Never over 1: the canvas ignores a larger alpha and keeps the last.)
+        const lit = Math.min(1, alpha * (0.72 * smooth(way / 40) + 0.4) * grain);
         const tone = (seeds[o + 6] % 8) * SPOT;
         // Where it is on its arc, and its wake: two fainter points behind it
         // where it was a moment ago (far back when it is fast), and a fine

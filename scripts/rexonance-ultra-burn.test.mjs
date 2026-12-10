@@ -679,7 +679,10 @@ test("ULTRA's inrush lands over the whole figure, the torso and legs as much as 
           : key === "drawImage"
             ? (...args) => {
                 if (args[7] >= ULTRA_INRUSH.bloom * 0.4) return;
+                const x = args[5] + args[7] / 2;
                 const y = args[6] + args[8] / 2;
+                // (The reactor's own neighbourhood aside: its bloom is its own.)
+                if (Math.hypot(x - 284, y - 275) < 90) return;
                 if (y >= 100 && y < 1000) thirds[Math.min(2, Math.floor((y - 100) / 300))] += t.globalAlpha;
               }
             : () => {},
