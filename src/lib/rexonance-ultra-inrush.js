@@ -289,7 +289,10 @@ export function createRexonanceUltraInrush(doc, landings, core, count) {
         const o = i * STRIDE;
         const turn = clock / seeds[o + 2] + seeds[o + 3];
         const cycle = Math.floor(turn);
-        const u = Math.pow(turn - cycle, seeds[o + 10]);
+        // (Its pace: the flight's time warped a little either way — a
+        // quadratic warp, cheaper than a power each point each frame.)
+        const t = turn - cycle;
+        const u = t + (1 - seeds[o + 10]) * 1.2 * t * (1 - t);
         // In from nothing, brightening as it nears the body; it flares on
         // the body as it is absorbed.
         // (Those poured out of the reactor come up out of its light more
@@ -312,9 +315,13 @@ export function createRexonanceUltraInrush(doc, landings, core, count) {
         // armour is still to come, take the most.)
         // (Those poured out of the reactor spread out from it, up over the
         // shoulders and head as much as down.)
-        let band = Math.floor(Math.pow(hash(packet * 31 + cycle, 9), onCore ? 1.5 : 1) * filled) + seeds[o + 8];
+        // (One hash a point: the packet's band, its place across it and its
+        // jitter all come from it.)
+        const h = hash(packet * 31 + cycle, 9);
+        let band = Math.floor((onCore ? h * Math.sqrt(h) : h) * filled) + seeds[o + 8];
         band = bands[band < 0 ? 0 : band >= filled ? filled - 1 : band];
-        let along_ = hash(packet * 29 + cycle, 10) + seeds[o + 9];
+        const across_ = h * 7.31;
+        let along_ = across_ - Math.floor(across_) + seeds[o + 9];
         along_ = along_ < 0 ? 0 : along_ > 0.999 ? 0.999 : along_;
         const site = order[bandFirst[band] + Math.floor(along_ * bandSize[band])] * 2;
         const lx = landings[site];
@@ -326,7 +333,8 @@ export function createRexonanceUltraInrush(doc, landings, core, count) {
         // reached from beside them, not across the whole figure.)
         const depth = (ly - top) / tall;
         const reach = seeds[o + 1] * (1 - 0.2 * (depth > 0 ? depth : 0));
-        const a = seeds[o] + (hash(packet * 17 + cycle, 13) - 0.5) * 0.2;
+        const jitter = h * 3.17;
+        const a = seeds[o] + (jitter - Math.floor(jitter) - 0.5) * 0.2;
         const across = seeds[o + 7] * 34;
         // No current starts above the head's top: one that would comes in
         // lower and more from the side instead (so the streams do not pile
@@ -345,7 +353,7 @@ export function createRexonanceUltraInrush(doc, landings, core, count) {
           // Its packet pours out of the reactor instead, and runs down over
           // the armour to its patch (the reactor blooms as it throws them).
           sx = cx + seeds[o + 7] * 22;
-          sy = cy + (hash(i, 12) - 0.5) * 26;
+          sy = cy + seeds[o + 9] * 65;
         }
         let inReach = 1;
         if (sx < x0) inReach = Math.min(inReach, (lx - x0) / (lx - sx));
@@ -402,7 +410,9 @@ export function createRexonanceUltraInrush(doc, landings, core, count) {
           streaks[s6 + 5] = rr * rr * sy + 2 * rr * go * my + go * go * ly;
           levels[live] = lit > 0.66 ? 2 : lit > 0.33 ? 1 : 0;
         }
-        for (let k = 0; k < 3; k += 1) {
+        // (The second, faintest wake point only once it is fast.)
+        const wakes = u > 0.45 ? 3 : 2;
+        for (let k = 0; k < wakes; k += 1) {
           if (k && u - k * 0.04 <= 0) break;
           const e = k ? along(u - k * 0.04) : go;
           const rr = 1 - e;
