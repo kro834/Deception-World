@@ -15,10 +15,8 @@ export const MAX_BLAST: {
   readonly shade: number;
   readonly clear: readonly [number, number];
   readonly quiet: number;
-  readonly sites: { readonly fine: number; readonly coarse: number };
   readonly plates: { readonly fine: number; readonly coarse: number };
   readonly sparks: { readonly fine: number; readonly coarse: number };
-  readonly rate: readonly [number, number];
 };
 export function maxFlameColour(t: number, alpha?: number): string;
 export function maxBlastReach(x: number, y: number, core: readonly [number, number]): number;

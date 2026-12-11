@@ -106,8 +106,7 @@ test("the play's beats: kindle, the whole figure burns, white heat, the blast, M
   assert.ok(B.reveal[0] >= B.burst && B.reveal[1] <= B.clear[0] + 0.03);
   assert.ok(B.clear[1] - B.clear[0] >= 0.25, "slow extinction");
   assert.ok(B.clear[1] < B.quiet && B.quiet < 1);
-  assert.ok(B.sites.coarse < B.sites.fine && B.plates.coarse < B.plates.fine && B.sparks.coarse < B.sparks.fine);
-  assert.ok(B.rate[0] > 0 && B.rate[0] < B.rate[1]);
+  assert.ok(B.plates.coarse < B.plates.fine && B.sparks.coarse < B.sparks.fine);
   // Fire climbs: the same distance above the reactor is reached first.
   assert.ok(maxBlastReach(30, 0, CORE) < maxBlastReach(30, 60, CORE));
   assert.equal(maxBlastLit(0), B.front[0]);
@@ -178,17 +177,26 @@ test("the renderer makes everything once; a frame allocates nothing and the body
     blast.prepare(standard, max);
     const before = { ...made };
     const steps = [0.02, 0.1, 0.3, 0.5, 0.57, 0.58, 0.6, 0.65, 0.7, 0.8, 0.9, 0.97, 0.3, 0.6];
-    let tongues = 0;
+    let sheets = 0;
     for (const [k, u] of steps.entries()) {
       drawn.length = calls.length = 0;
       blast.draw(ctx, u, standard, max, 1.3 + k * 0.1, BOUNDS);
       for (const c of drawn.filter((c) => c.method === "drawImage" && (c.args[0] === standard || c.args[0] === max)))
         assert.deepEqual(c.args.slice(1), [0, 0, SIZE.width, SIZE.height], `the art stays put at ${u}`);
-      // No flame climbs past the canvas (its room above the figure)…
-      for (const c of drawn.filter((c) => c.method === "drawImage" && c.args.length === 9 && c.args[3] === 40 && c.args[4] === 128)) {
-        tongues += 1;
-        assert.ok(c.at[1] + c.args[6] >= -8 - 1e-6, `${u}: tip ${c.at[1] + c.args[6]}`);
+      // The fire is one sheet over the whole figure, rising above it, inside
+      // the canvas's reach (clipped to it); no flame is drawn on its own
+      // (owner, 2026-12-11: 「点々としています。全体で燃える様に」).
+      const fire = drawn.filter(
+        (c) => c.method === "drawImage" && c.args.length === 9 && c.mode === "screen" && c.args[5] === 0 && c.args[7] === SIZE.width && c.args[6] < 0,
+      );
+      if (u > 0.2 && u < MAX_BLAST.clear[0]) assert.equal(fire.length, 1, `${u}: one sheet of fire`);
+      if (fire.length) {
+        sheets += 1;
+        assert.ok(drawn.some((c) => c.method === "clip"), `${u}: the sheet stays inside the canvas`);
       }
+      // (No embers: the sheet's little square sprites, 16 px, before the blast.)
+      const sprites = drawn.filter((c) => c.method === "drawImage" && c.args.length === 9 && c.args[3] === 16 && c.args[4] === 16 && u < MAX_BLAST.burst);
+      assert.equal(sprites.length, 0, `${u}: no flame of its own before the blast`);
       // …and no glow or ring is cut by its edges (untransformed sprites
       // wider than a tongue: the glows, 64 px, and the ring, 128).
       for (const c of drawn.filter((c) => c.method === "drawImage" && c.args.length === 9 && c.args[3] === c.args[4] && c.args[3] >= 64 && c.at[0] === 0 && c.at[1] === 0)) {
@@ -198,7 +206,7 @@ test("the renderer makes everything once; a frame allocates nothing and the body
       // After the quiet nothing of the play is drawn but the art.
       if (u >= MAX_BLAST.quiet) assert.ok(drawn.every((c) => c.method !== "drawImage" || c.args[0] === standard || c.args[0] === max));
     }
-    assert.ok(tongues > 0);
+    assert.ok(sheets > 0);
     assert.deepEqual(made, before, "no canvases, image data or gradients per frame");
     assert.equal(made.reads, before.reads);
     blast.dispose();

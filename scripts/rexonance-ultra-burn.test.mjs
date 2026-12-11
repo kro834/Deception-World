@@ -377,7 +377,9 @@ test("ULTRA's layered tongues leave MAX's painter exactly as it was", () => {
   assert.equal(paint(), "4980a48c");
   assert.equal(paint(false), "4980a48c");
   assert.notEqual(paint(true), "4980a48c");
-  assert.match(read("src/lib/rexonance-max-blast.js"), /paintFlameTongues\(tongues, TONES, \(tone, t\) => ramp\(RAMP_SOOTY, t \* HEAT\[tone\]\)\.slice\(1\)\);/);
+  // (MAX no longer paints tongues: since 2026-12-11 it burns as one fire
+  // over the whole figure, owner: 「点々としています。全体で燃える様に」.)
+  assert.doesNotMatch(read("src/lib/rexonance-max-blast.js"), /paintFlameTongues|FLAME_TONGUES/);
 });
 
 test("the scroll burns inside the form beat and is out before the exact ULTRA art", () => {
