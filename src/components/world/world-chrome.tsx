@@ -528,7 +528,15 @@ function MenuSectionLink({
           event.altKey
         )
           return;
-        const revisit = event.currentTarget.href === window.location.href;
+        // The router serializes a shared URL's %20 as +. Compare the query
+        // in that form, keeping parameter order and literal + (%2B) intact.
+        const current = new URL(window.location.href);
+        const destination = new URL(event.currentTarget.href);
+        const revisit =
+          current.origin === destination.origin &&
+          current.pathname === destination.pathname &&
+          current.hash === destination.hash &&
+          current.searchParams.toString() === destination.searchParams.toString();
         const moveFocus = event.detail === 0;
         cancelFocus.current?.();
         onNavigate();

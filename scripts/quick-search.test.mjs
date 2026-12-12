@@ -67,6 +67,7 @@ function searchFixture(fullPage = false, { runEffects = false, ResizeObserver } 
   const refs = [];
   const frames = [];
   const events = [];
+  const surfaceEvents = [];
   const onClose = () => events.push(["close"]);
   const effects = [];
   const layoutEffects = [];
@@ -96,9 +97,11 @@ function searchFixture(fullPage = false, { runEffects = false, ResizeObserver } 
   runInNewContext(fullPage ? compiledPage : compiledDialog, {
     exports,
     ResizeObserver,
+    Event,
     performance: { now: () => now },
     URLSearchParams,
     document: {
+      dispatchEvent: (event) => surfaceEvents.push(event.type),
       getElementById: (id) => ({
         scrollIntoView: ({ block }) => events.push(["scroll", id, block]),
       }),
@@ -160,6 +163,7 @@ function searchFixture(fullPage = false, { runEffects = false, ResizeObserver } 
           jsx: (type, props) => ({ type, props }),
           jsxs: (type, props) => ({ type, props }),
         };
+      if (name === "@/lib/zeus-surface") return { ZEUS_SEARCH_RING_EVENT: "search-ring" };
       if (name === "@/components/load-gate")
         return { useLoadGate: () => ({ go: (options) => events.push(["go", options]) }) };
       if (name === "./quick-search-shortcut") return { QUICK_SEARCH_QUERY_LIMIT: 120 };
@@ -266,6 +270,7 @@ function searchFixture(fullPage = false, { runEffects = false, ResizeObserver } 
   render();
   return {
     events,
+    surfaceEvents,
     frames,
     leave: (name) => listeners.dispatchEvent(new Event(name)),
     find,
@@ -679,6 +684,29 @@ test("holding Escape clears once and a fresh press closes even without a native 
   assert.equal(dialog.press("Escape"), true, "handle the second press on the search input");
   assert.equal(modal.open, false);
   assert.deepEqual(dialog.events, [["close"]]);
+});
+
+test("only a change to the visible category buttons announces a new search ring layout", () => {
+  const page = searchFixture(true);
+  assert.deepEqual(page.surfaceEvents, []);
+  page.type("ゼウス");
+  assert.deepEqual(page.surfaceEvents, ["search-ring"], "the categories shrink to the compact ring");
+  page.type("ライダー");
+  page.type("ライダー ");
+  assert.equal(page.surfaceEvents.length, 1, "the same controls do not rescan the page on each key");
+  page.type("該当なし");
+  assert.equal(page.surfaceEvents.length, 2, "the last matching category disappeared");
+  page.type("");
+  assert.equal(page.surfaceEvents.length, 3, "browsing restores the full ring");
+});
+
+test("setting or clearing a search filter also changes the targets beside the ring", () => {
+  const page = searchFixture(true);
+  page.type("ゼウス");
+  page.click((node) => node.props?.["data-category-id"] === "people");
+  assert.equal(page.surfaceEvents.length, 2, "the clear-filter button appears");
+  page.click((node) => node.props?.["data-category-id"] === "all");
+  assert.equal(page.surfaceEvents.length, 3, "the clear-filter button disappears");
 });
 
 test("holding Escape after deselecting a full-search result keeps the query", () => {

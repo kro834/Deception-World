@@ -286,6 +286,43 @@ try {
   await landscape.close();
   console.log(`PASS ${engine}/667×375: clearing an empty search returns to the visible field`);
 
+  // A tap near the right edge of 世界・用語 used to activate the floating
+  // button while it waited for the page entrance to settle. Use a physical
+  // coordinate so Playwright cannot retry until the obstruction has moved.
+  const touch = await browser.newPage({
+    viewport: { width: 844, height: 390 },
+    hasTouch: true,
+    isMobile: true,
+    deviceScaleFactor: 3,
+    reducedMotion: "no-preference",
+  });
+  await ready(touch, "/search");
+  await touch.locator(".zeus-button").waitFor();
+  const query = touch.locator("#record-query");
+  await query.evaluate((field) => field.scrollIntoView({ block: "center", behavior: "instant" }));
+  await query.tap();
+  await query.fill("zeus");
+  const world = touch.locator('.search-ring.is-compact [data-category-id="world"]');
+  await world.waitFor();
+  await touch.waitForTimeout(550);
+  const point = await world.evaluate((button) => {
+    const rect = button.getBoundingClientRect();
+    const x = Math.round(rect.right - 8);
+    const y = Math.round(rect.bottom - 9);
+    return { x, y, reachable: button.contains(document.elementFromPoint(x, y)) };
+  });
+  assert.ok(point.reachable, "the world filter accepts a tap near its outside edge");
+  await touch.touchscreen.tap(point.x, point.y);
+  await touch.waitForURL((url) =>
+    url.pathname === "/search" && url.searchParams.get("q") === "zeus" &&
+    url.searchParams.get("category") === "world",
+  );
+  assert.equal(await world.getAttribute("aria-pressed"), "true");
+  await overflow(touch);
+  await touch.close();
+  report.push({ width: 844, height: 390, worldFilter: point });
+  console.log(`PASS ${engine}/844×390: a single tap filters the compact ring`);
+
   for (const mode of engine === "chromium" ? ["economy", "forced-colors"] : ["economy"]) {
     const page = await browser.newPage({
       viewport: { width: 320, height: 568 },

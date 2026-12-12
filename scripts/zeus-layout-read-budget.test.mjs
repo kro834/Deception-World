@@ -371,6 +371,78 @@ test("dialog body text counts before page end without scanning the covered page"
   );
 });
 
+test("a crowded landscape search uses the gap below the input before covering 検索結果", () => {
+  const { exports: policy, fixture, Element, Button } = runtime();
+  // Rounded /search geometry at 844×390 after typing "zeus". The map and
+  // categories fill the right edge, and the left steps land on the title.
+  const row = new Element("row", rect(53, 177, 434, 66), {
+    selectors: ['.search-page[data-search-mode="find"] .search-input-row'],
+  });
+  const controls = [
+    row,
+    new Button("world", rect(678, 198, 109, 44)),
+    new Button("people", rect(714, 148, 73, 44)),
+    new Element("map", rect(680, 321, 132, 44)),
+  ];
+  const bar = new Element("bar", rect(0, 0, 844, 76));
+  const button = new Button("ciel", rect(12, 290, 60, 60));
+  const title = new Element("heading", rect(32, 326, 90, 32)).word("検索結果");
+  const words = [title];
+  fixture.document = {
+    documentElement: {},
+    scrollingElement: { scrollTop: 57, scrollHeight: 1542 },
+    elementFromPoint: () => bar,
+    querySelectorAll: (s) => (s === policy.controls ? controls : s === policy.words ? words : []),
+    createTreeWalker(element) {
+      const nodes = [...element.nodes];
+      return { nextNode: () => nodes.shift() };
+    },
+    createRange() {
+      let node;
+      return {
+        selectNodeContents(next) {
+          node = next;
+        },
+        getClientRects: () => [node.rect],
+      };
+    },
+  };
+  fixture.window = {
+    innerHeight: 390,
+    getComputedStyle: (el) => ({ position: el === bar ? "fixed" : "relative" }),
+  };
+  const home = Object.freeze({ x: 802, y: 320 });
+  const fallback = { x: 42, y: 320 };
+  function place({ preferred = home, dropped = false, minX = 42, scale = 1 } = {}) {
+    fixture.window.visualViewport = { scale };
+    return plain(
+      policy.choose({
+        buttonRef: { current: button },
+        getViewport: () => ({ width: 844, height: 390, offsetLeft: 0, offsetTop: 0 }),
+        restingSize: () => ({ width: 60, height: 60 }),
+        readBounds: () => ({ minX, maxX: 802, minY: 42, maxY: 348 }),
+        stepAway: { current: null },
+        droppedHere: { current: dropped },
+        preferred,
+      }),
+    );
+  }
+  assert.deepEqual(place(), { x: 42, y: 285 });
+  assert.equal(row.reads, 1, "reuse the measured row");
+  assert.deepEqual(place({ minX: 77 }), { x: 77, y: 285 }, "honour the safe area");
+  assert.deepEqual(place({ scale: 1.5 }), fallback, "leave pinch zoom alone");
+  assert.deepEqual(place({ preferred: fallback, dropped: true }), fallback, "respect a drop");
+  const custom = Object.freeze({ x: 520, y: 320 });
+  assert.deepEqual(place({ preferred: custom }), custom, "keep a clear saved position");
+  row.rect = rect(53, 174, 434, 66);
+  assert.deepEqual(place(), { x: 42, y: 282 }, "follow the row as it moves");
+  words.push(new Element("label", rect(14, 264, 40, 12)).word("分類"));
+  assert.deepEqual(place(), fallback, "never use the extra step over text");
+  words.pop();
+  row.selectors.clear();
+  assert.deepEqual(place(), fallback, "other pages keep their original fallback");
+});
+
 test("when the keyboard leaves no free step, search keeps the clear and close targets usable", () => {
   const { exports: policy, fixture, Element, Button } = runtime();
   // 320px wide, 150px visible. The 44px clear button is centred at (270,95).

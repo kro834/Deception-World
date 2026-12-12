@@ -166,6 +166,7 @@ function mount({ reduced = false, control = null, animations = null, page = fals
           jsx: (type, props) => ({ type, props }),
           jsxs: (type, props) => ({ type, props }),
         };
+      if (name === "@/lib/zeus-surface") return { ZEUS_SEARCH_RING_EVENT: "search-ring" };
       if (name === "@/lib/zeus-drag") return geometry;
       if (name === "@/lib/viewport-resize") return resize;
       if (name === "@/lib/rendering-profile.js") return { isAndroidRenderer };
@@ -243,6 +244,38 @@ function mount({ reduced = false, control = null, animations = null, page = fals
 const round = ({ x, y }) => ({ x: Math.round(x), y: Math.round(y) });
 // Home is (312, 675); a control there sends the button one step up (to 587).
 const HOME_CONTROL = { left: 290, right: 336, top: 655, bottom: 695, width: 46, height: 40 };
+
+test("a reshaped search ring frees its new tap targets on the next frame", () => {
+  const ui = mount({ control: HOME_CONTROL });
+  const before = ui.controlScans();
+  ui.doc.dispatchEvent(new Event("search-ring"));
+  ui.doc.dispatchEvent(new Event("search-ring"));
+  assert.equal(ui.controlScans(), before);
+  ui.flushFrames();
+  assert.equal(ui.controlScans(), before + 1, "coalesce changes in one frame");
+  assert.deepEqual(round(ui.center()), { x: 312, y: 587 }, "do not wait over the new button");
+  assert.equal(ui.saved.length, 0, "the reader's own position did not change");
+  ui.unmount();
+  ui.doc.dispatchEvent(new Event("search-ring"));
+  ui.flushFrames();
+  assert.equal(ui.controlScans(), before + 1, "remove the search layout listener on teardown");
+});
+
+test("a new search layout supersedes a pending scroll check even after a long frame", () => {
+  for (const timerFirst of [true, false]) {
+    const ui = mount({ control: HOME_CONTROL });
+    const before = ui.controlScans();
+    ui.win.dispatchEvent(new Event("scroll"));
+    ui.doc.dispatchEvent(new Event("search-ring"));
+    if (timerFirst) ui.flushTimers();
+    ui.flushFrames();
+    assert.deepEqual(round(ui.center()), { x: 312, y: 587 }, "no fade delay over a target");
+    ui.flushTimers();
+    ui.flushFrames();
+    assert.equal(ui.controlScans(), before + 1, "only the new layout needs measuring");
+    ui.unmount();
+  }
+});
 
 test("a step off a control fades out in place, moves hidden, and fades back in", () => {
   const ui = mount({ control: HOME_CONTROL });

@@ -103,6 +103,34 @@ test("the quick-search panel stays opaque when economy and accessibility prefere
   }
 });
 
+for (const [feature, background] of [
+  ["prefers-reduced-transparency: reduce", "rgb(10 16 26)"],
+  ["prefers-contrast: more", "rgb(10 16 26)"],
+  ["forced-colors: active", "Canvas"],
+]) {
+  test(`the phone chapter popover is opaque and unfiltered with ${feature}`, () => {
+    const panels = [];
+    postcss.parse(css).walkRules((rule) => {
+      if (rule.selector.endsWith("#saga-reading-chapters")) panels.push(rule);
+    });
+    const glass = panels.find((rule) => rule.parent.params === "(max-width: 1099.98px)");
+    const fallback = panels.find((rule) => rule.parent.params?.includes(feature));
+    assert.ok(glass && fallback, "both the glass and its fallback must be present");
+    // Match the glass's specificity and importance so later source order
+    // wins. The economy guard must add no weight.
+    assert.ok(panels.indexOf(fallback) > panels.indexOf(glass));
+    const weight = (rule) => specificity(rule.selector.replace(/\s+/g, " "));
+    assert.deepEqual(weight(fallback), weight(glass));
+    for (const prop of ["background", "-webkit-backdrop-filter", "backdrop-filter"]) {
+      const ordinary = glass.nodes.find((decl) => decl.prop === prop);
+      const accessible = fallback.nodes.find((decl) => decl.prop === prop);
+      assert.match(ordinary.value, prop === "background" ? /linear-gradient/ : /blur\(20px\)/);
+      assert.equal(accessible?.value, prop === "background" ? background : "none", prop);
+      assert.equal(!!accessible.important, !!ordinary.important, prop);
+    }
+  });
+}
+
 test("forced colours clear the quick-search magnifier's focus glow", () => {
   const filters = [];
   postcss.parse(read("src/styles-quick-search.css")).walkDecls("filter", (decl) => {

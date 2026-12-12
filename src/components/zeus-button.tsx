@@ -12,7 +12,7 @@ import {
 import { createPortal } from "react-dom";
 import { useRouterState } from "@tanstack/react-router";
 import { useLoadGate } from "@/components/load-gate";
-import { ZEUS_SURFACE_EVENT } from "@/lib/zeus-surface";
+import { ZEUS_SEARCH_RING_EVENT, ZEUS_SURFACE_EVENT } from "@/lib/zeus-surface";
 import { guardTapThrough } from "@/lib/tap-through-guard";
 import { createViewportResizeFilter } from "@/lib/viewport-resize";
 import { isAndroidRenderer } from "@/lib/rendering-profile.js";
@@ -189,6 +189,7 @@ const ZEUS_AVOID_SELECTOR = [
   // 03 at 375px, over the chapter's picture.
   ".ws-map > li > a",
   ".search-ring button",
+  ".search-active-filter button",
   ".gallery-tour-ring-node",
   ".lab-ring button",
   ".library-card-actions button",
@@ -1537,6 +1538,25 @@ function ZeusButton({
       for (const controlRect of readFrameAvoid((entry) => entry.controls)) {
         controls.push({ control: button, rect: controlRect as DOMRect });
       }
+      // On short screens with the categories beside the search field, the
+      // map can block one edge and the results title the other. Try the gap
+      // below the field last, as a clear-only step like the far rows.
+      if (
+        controlRoot === document &&
+        !droppedHere.current &&
+        viewport.width >= 741 &&
+        viewport.height <= 500 &&
+        Math.abs((window.visualViewport?.scale ?? 1) - 1) <= 0.01
+      ) {
+        const row = controls.find(({ control }) =>
+          control.closest('.search-page[data-search-mode="find"] .search-input-row'),
+        )?.rect;
+        if (row) {
+          candidates.push(
+            clampZeusCenter(bounds.minX, row.bottom + ZEUS_STACK_GAP + rect.height / 2, bounds),
+          );
+        }
+      }
       const candidateRects = candidates.map((candidate) => ({
         left: candidate.x - rect.width / 2,
         right: candidate.x + rect.width / 2,
@@ -2011,6 +2031,19 @@ function ZeusButton({
         Math.max(settleMs, 220),
       );
     };
+    // The new category buttons already accept taps. Free them on the next
+    // frame, without waiting for a disclosure animation or a scroll.
+    const onSearchRingChange = () => {
+      if (activePointer.current != null || dockNext.current || buttonRef.current?.closest("dialog"))
+        return;
+      // Supersede a stale scroll/entrance check, including a timer due
+      // before the next frame. Keep an already scheduled frame.
+      if (placementTimer.current != null) window.clearTimeout(placementTimer.current);
+      placementTimer.current = null;
+      entranceSince.current = null;
+      glideNext.current = false;
+      schedulePlacement();
+    };
     // A dossier dialog scrolls inside itself, not the window. Only a scroll
     // inside the dialog that holds the button counts; page rails do not.
     const onInnerScroll = (event: Event) => {
@@ -2196,6 +2229,7 @@ function ZeusButton({
     window.visualViewport?.addEventListener("scroll", onScroll, { passive: true });
     document.addEventListener("toggle", onLayoutChange, { capture: true, passive: true });
     document.addEventListener(ZEUS_SURFACE_EVENT, onLayoutChange);
+    document.addEventListener(ZEUS_SEARCH_RING_EVENT, onSearchRingChange);
     document.addEventListener("scroll", onInnerScroll, { capture: true, passive: true });
     return () => {
       placementSuspended = true;
@@ -2209,6 +2243,7 @@ function ZeusButton({
       lookAgain.current = () => {};
       document.removeEventListener("toggle", onLayoutChange, { capture: true });
       document.removeEventListener(ZEUS_SURFACE_EVENT, onLayoutChange);
+      document.removeEventListener(ZEUS_SEARCH_RING_EVENT, onSearchRingChange);
       document.removeEventListener("scroll", onInnerScroll, { capture: true });
       window.removeEventListener("resize", onResize);
       window.removeEventListener("scroll", onScroll);

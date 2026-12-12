@@ -137,7 +137,7 @@ test("archive is a single research destination, and same-page links preserve act
 
 const currentHref = "https://deception.invalid/search?q=zeus#record-results-heading";
 
-function menuLinkFixture() {
+function menuLinkFixture(href = currentHref, destination = currentHref) {
   const source = readFileSync(
     new URL("../src/components/world/world-chrome.tsx", import.meta.url),
     "utf8",
@@ -165,7 +165,8 @@ function menuLinkFixture() {
   const pending = [];
   const context = {
     Link: "router-link",
-    window: { location: { href: currentHref } },
+    URL,
+    window: { location: { href } },
     useRouter: () => ({}),
     useRef: (current) => ({ current }),
     useEffect: () => {},
@@ -177,9 +178,10 @@ function menuLinkFixture() {
   };
   vm.runInNewContext(compiled, context);
   let closes = 0;
+  const target = new URL(destination);
   const link = context.render({
-    pathname: "/search",
-    id: "record-results-heading",
+    pathname: target.pathname,
+    id: target.hash.slice(1),
     label: "検索結果",
     code: "RESULTS",
     onNavigate: () => closes++,
@@ -242,6 +244,42 @@ test("reselecting the same menu URL skips history and moves focus only for keybo
     assert.equal(link.pending[0].moveFocus, detail === 0);
   }
 });
+
+for (const detail of [0, 1]) {
+  const input = detail === 0 ? "keyboard" : "tap";
+  test(`library ${input} recognizes a chapter revisit across space encodings only`, () => {
+    const page = "https://deception.invalid/library";
+    const entry = `${page}?kind=chapter&q=CASE%202#my-library`;
+    const canonical = `${page}${defaultStringifySearch(defaultParseSearch(new URL(entry).search))}#my-library`;
+    assert.equal(canonical, `${page}?kind=chapter&q=CASE+2#my-library`);
+    for (const [href, revisit] of [
+      [entry, true],
+      [entry.replace("%20", "%2B"), false],
+      [entry.replace("kind=chapter&q=CASE%202", "q=CASE%202&kind=chapter"), false],
+      [entry.replace("#my-library", "#library-browser"), false],
+    ]) {
+      const link = menuLinkFixture(href, canonical);
+      let prevented = false;
+      link.props.onClick({
+        button: 0,
+        detail,
+        currentTarget: { href: canonical },
+        preventDefault() {
+          prevented = true;
+        },
+      });
+      assert.equal(link.closes(), 1);
+      assert.equal(prevented, revisit || detail === 0, href);
+      if (revisit || detail === 0) {
+        assert.equal(link.pending.length, 1, href);
+        assert.equal(link.pending[0].moveFocus, detail === 0, href);
+        assert.equal(typeof link.pending[0].navigate, revisit ? "undefined" : "function", href);
+      } else {
+        assert.equal(link.pending.length, 0, "a new tap destination uses ordinary link navigation");
+      }
+    }
+  });
+}
 
 test("dossier current-file priority remains intact outside page-local menu contexts", () => {
   const f = fixture();

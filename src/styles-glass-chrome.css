@@ -160,9 +160,10 @@ html:not([data-button-style="liquid"])
 }
 /* The phone chapter popover (it already drops from its toggle on a spring,
    src/styles-saga-reading.css): a small floating glass sheet. Its own rules
-   weigh up to five ids, hence !important. */
+   weigh up to five ids, hence !important. Keep the economy exclusion
+   weightless so the opaque backgrounds and filter resets below win. */
 @media (max-width: 1099.98px) {
-  html:not([data-world-effects="economy"]):not([data-button-style="liquid"])
+  html:where(:not([data-world-effects="economy"])):not([data-button-style="liquid"])
     body
     #top
     .rxs-local-nav[data-chapters-open="true"]
@@ -302,6 +303,15 @@ html[data-glass-ready="still"]:not([data-button-style="liquid"])
     dialog.quick-search:not(#glass-pad) .quick-search-panel {
     border: 1px solid CanvasText;
     background: Canvas;
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+  }
+  html:not([data-button-style="liquid"])
+    body
+    #top
+    .rxs-local-nav[data-chapters-open="true"]
+    #saga-reading-chapters {
+    background: Canvas !important;
     -webkit-backdrop-filter: none;
     backdrop-filter: none;
   }

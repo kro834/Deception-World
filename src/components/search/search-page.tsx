@@ -34,6 +34,7 @@ import { isSearchCompositionKey, placeLabel, stepActive } from "./search-ui-help
 import { ScreeningEndedBadge, isScreeningEnded } from "@/components/screening-ended";
 import { useOpenResult } from "./use-open-result";
 import { recordReturnCardId } from "@/lib/record-return-state";
+import { ZEUS_SEARCH_RING_EVENT } from "@/lib/zeus-surface";
 
 const PAGE_SIZE = 24;
 const GROUP_PREVIEW = 4;
@@ -138,6 +139,17 @@ export function SearchPage({
   const shownCategories = SEARCH_CATEGORIES.filter(
     (item) => !trimmed || item.id === "all" || item.id === category || counts.has(item.id),
   );
+  // Recheck the floating button only when the orbit compacts, expands or
+  // changes its visible categories. Most edits leave its layout unchanged.
+  const ringLayout = trimmed
+    ? `find ${category} ${shownCategories.map((item) => item.id).join(" ")}`
+    : `browse ${category}`;
+  const previousRingLayout = useRef(ringLayout);
+  useLayoutEffect(() => {
+    if (previousRingLayout.current === ringLayout) return;
+    previousRingLayout.current = ringLayout;
+    document.dispatchEvent(new Event(ZEUS_SEARCH_RING_EVENT));
+  }, [ringLayout]);
   const categoryShare = all.length ? Number((filtered.length / all.length).toFixed(4)) : 0;
   const suggestions = useMemo(
     () => (trimmed && !all.length ? suggestSearchQueries(SEARCH_DOCUMENTS, trimmed) : []),
