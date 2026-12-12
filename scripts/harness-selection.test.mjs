@@ -18,6 +18,7 @@ function fixture(t) {
   for (const name of [
     "opening-controls",
     "command-deck",
+    "command-deck-poster",
     "discussion-picture-recovery",
     "extreme-entry-readiness",
     "route-history",
@@ -114,6 +115,56 @@ test("recovery scenarios follow the specific controls and use the loopback previ
     const explicit = planChecks({ root, files: check.args });
     assert.ok(explicit.checks.some((entry) => entry.id === check.id));
     assert.ok(!explicit.warnings.some((warning) => warning.includes("no harness adapter")));
+  }
+});
+
+test("a command deck poster policy edit selects the dedicated WebKit and existing dashboard checks", (t) => {
+  const { root } = fixture(t);
+  const plan = planChecks({ root, files: ["src/lib/command-deck-poster.ts"] });
+  assert.deepEqual(plan.unknownFiles, []);
+  const browser = plan.checks.filter(({ kind }) => kind === "browser");
+  assert.deepEqual(browser.map(({ id }) => id), [
+    "verify-command-deck-poster",
+    "verify-command-deck",
+    "verify-opening-controls",
+  ]);
+  const [poster, dashboard] = browser;
+  assert.deepEqual(poster.args, ["scripts/verify-command-deck-poster.mjs"]);
+  assert.deepEqual(poster.browsers, ["webkit"]);
+  assert.deepEqual(poster.env, { PW_BROWSER: "webkit", PW_BROWSER_CHANNEL: "" });
+  assert.equal(poster.baseUrlEnv, "BASE_URL");
+  assert.equal(poster.localOnly, true);
+  assert.equal(poster.requiresProductionBuild, true);
+  assert.equal(poster.timeoutMs, 180_000);
+  assert.deepEqual(dashboard.browsers, ["chrome", "webkit"]);
+  assert.equal(dashboard.artifactDirEnv, "DECK_SHOTS_DIR");
+});
+
+test("the deck poster verifier follows the responsive image dependencies, not unrelated opening changes", (t) => {
+  const { root } = fixture(t);
+  const id = "verify-command-deck-poster";
+  for (const path of [
+    "src/routes/index.tsx",
+    "src/components/command-deck/command-deck.tsx",
+    "src/components/artwork-stage/use-decoded-artwork-frames.ts",
+    "src/styles-command-deck-works.css",
+    "src/styles-artwork-stage.css",
+    "public/deception-world-poster-delivery-640.webp",
+    "public/work-posters/world-1-384.webp",
+    "scripts/verify-command-deck-poster.mjs",
+  ]) {
+    const plan = planChecks({ root, files: [path] });
+    assert.equal(plan.checks.filter((check) => check.id === id).length, 1, path);
+    assert.ok(!plan.warnings.some((warning) => warning.includes("no harness adapter")), path);
+  }
+  for (const path of [
+    "src/lib/opening-audio.ts",
+    "src/components/gallery/gallery-page.tsx",
+    "src/lib/command-deck-poster-legacy.ts",
+    "public/work-posters/world-1-384.webp.bak",
+  ]) {
+    const plan = planChecks({ root, files: [path] });
+    assert.ok(!plan.checks.some((check) => check.id === id), path);
   }
 });
 

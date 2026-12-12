@@ -70,12 +70,26 @@ const releaseTestAreas = ["delivery", "harness"];
 
 const dreamLegibilityWidths = "320,390,768,1024,1194,1440";
 
+// The lead-image policy is shared by the server preload and the mounted deck.
+const commandDeckSource =
+  /^src\/(?:components\/command-deck\/|lib\/command-deck-poster\.ts$|styles-command-deck[^/]*\.css$)/;
+const leadPosterDependency =
+  /^(?:src\/(?:components\/(?:command-deck|artwork-stage)\/|lib\/command-deck-poster\.ts$|routes\/index\.tsx$|styles-(?:command-deck[^/]*|artwork-stage)\.css$)|public\/(?:deception-world-poster-delivery(?:-\d+)?|work-posters\/world-1-384)\.webp$)/;
+
 // Each entry describes a checked-in verifier that propagates failed assertions.
 // The existing scripts differ in URL, engine and screenshot environment names.
 const browserSuites = [
   {
+    id: "command-deck-poster",
+    match: leadPosterDependency,
+    browsers: ["webkit"],
+    env: { PW_BROWSER: "webkit", PW_BROWSER_CHANNEL: "" },
+    requiresProductionBuild: true,
+    localOnly: true,
+  },
+  {
     id: "command-deck",
-    match: /(?:\/components\/command-deck\/|\/styles-command-deck[^/]*\.css$)/,
+    match: commandDeckSource,
     browsers: ["chrome", "webkit"],
     requiresProductionBuild: true,
     localOnly: true,
