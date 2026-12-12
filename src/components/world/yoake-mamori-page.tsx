@@ -66,9 +66,10 @@ export function YoakeMamoriPage() {
             <span className="dossier-file-numeral" aria-hidden="true">
               05
             </span>
-            <h1 id="main" tabIndex={-1} data-skip-native-target="">
-              <small>よあけまもりのみこと</small>
+            {/* Read the name and its pronunciation in the same order as the two visible lines. */}
+            <h1 id="main" tabIndex={-1} data-skip-native-target="" style={{ flexDirection: "column" }}>
               <span className="manager-display-name">夜明護尊</span>
+              <small>よあけまもりのみこと</small>
             </h1>
             <p className="manager-title">武、風、理解の神</p>
           </header>

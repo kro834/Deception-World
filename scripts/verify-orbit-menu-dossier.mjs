@@ -429,6 +429,23 @@ try {
       const tabs = await page.locator('.dossier-orbit [role="tab"]').count();
       check(`${path}: ${count} parts on the orbit`, tabs === count, String(tabs));
       check(`${path}: no sideways overflow`, (await overflow(page)) <= 0);
+      if (path === "/characters/yoake-mamori") {
+        const name = page.getByRole("heading", {
+          level: 1,
+          name: "夜明護尊 よあけまもりのみこと",
+          exact: true,
+        });
+        check(
+          "The dossier heading gives the name before the reading on screen and in the accessibility tree",
+          (await name.count()) === 1 &&
+            (await name.evaluate((heading) => {
+              const first = heading.querySelector(":scope > .manager-display-name");
+              const reading = first?.nextElementSibling;
+              return reading?.matches("small") &&
+                first.getBoundingClientRect().bottom <= reading.getBoundingClientRect().top;
+            })),
+        );
+      }
       // 2026-11-23: the tabs pattern. Every tab names a panel that exists.
       const panels = await page.evaluate(() =>
         [...document.querySelectorAll('.dossier-orbit [role="tab"]')].map((tab) => {
