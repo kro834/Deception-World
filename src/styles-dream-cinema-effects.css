@@ -590,6 +590,23 @@ html[data-family="dream"]
     0 6px 14px rgb(0 0 0 / 44%);
   font-size: 12px;
   text-decoration: none;
+  word-break: keep-all;
+}
+
+/* Narrow consoles (phones, iPad portrait side column): two columns so
+   「ドルミネンス」 never breaks mid-word and the four stamps stay equal. */
+html[data-family="dream"]
+  main#top.dream-page.dream-page.dream-image-cinema
+  .dream-cinema-console-body {
+  container-type: inline-size;
+}
+
+@container (max-width: 379px) {
+  html[data-family="dream"]
+    main#top.dream-page.dream-page.dream-image-cinema
+    .dream-cinema-scene-trail {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
 }
 
 html[data-family="dream"]

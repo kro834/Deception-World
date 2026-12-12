@@ -442,3 +442,10 @@
     border: 2px solid Highlight;
   }
 }
+
+/* Touch phones have no Esc key: the chip is for keyboard and fine-pointer users. */
+@media (hover: none) and (pointer: coarse) {
+  .dream-page.dream-page .dream-glossary-search-esc {
+    display: none;
+  }
+}

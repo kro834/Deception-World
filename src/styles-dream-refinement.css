@@ -404,52 +404,9 @@ html[data-world-effects="economy"] .dream-page.dream-page .dream-prologue-card {
     color: #fae1a4;
   }
 
-  html[data-family="dream"]
-    body
-    main#top.dream-page:not(#v4dr#v4dr#v4dr)
-    .dream-story-case[open] {
-    background: #f3ead7;
-    border-color: #a47b36;
-  }
-
-  html[data-family="dream"]
-    body
-    main#top.dream-page:not(#v4dr#v4dr#v4dr)
-    .dream-story-case[open]
-    > summary,
-  html[data-family="dream"]
-    body
-    main#top.dream-page:not(#v4dr#v4dr#v4dr)
-    .dream-story-case[open]
-    .dream-story-case-body {
-    background: #f3ead7;
-    color: #1f1423;
-  }
-
-  html[data-family="dream"]
-    body
-    main#top.dream-page:not(#v4dr#v4dr#v4dr)
-    .dream-story-case[open]
-    .dream-story-case-body
-    p {
-    color: #201423;
-  }
-
-  html[data-family="dream"]
-    body
-    main#top.dream-page:not(#v4dr#v4dr#v4dr)
-    .dream-story-case[open]
-    .dream-story-case-number {
-    color: #4a3948;
-  }
-
-  html[data-family="dream"]
-    body
-    main#top.dream-page:not(#v4dr#v4dr#v4dr)
-    .dream-story-case[open]
-    :is(.dream-story-case-number b, .dream-story-case-toggle) {
-    color: #6b222a;
-  }
+  /* An opened chapter keeps the karakuri lacquer sheet (dark summary, body
+     and light ink, docs/dream-readability-20261022.md). No paper override
+     here: it left the image-cinema light title and links on cream. */
 
   html[data-family="dream"]
     body
@@ -466,20 +423,8 @@ html[data-world-effects="economy"] .dream-page.dream-page .dream-prologue-card {
     color: #fcf5e6;
   }
 
-  html[data-family="dream"]
-    body
-    main#top.dream-page:not(#v4dr#v4dr#v4dr)
-    #glossary {
-    --ts-kin: #6b4c1b;
-    --ts-kin-light: #6e272f;
-    --ts-kin-deep: #856128;
-    --ts-kinari: #201524;
-    --ts-zoge: #342537;
-    --ts-ginnezu: #4c3d4b;
-    --ts-shu: #8f2f29;
-    --ts-shu-text: #762b25;
-    color: #201524;
-  }
+  /* The glossary keeps zenith's night palette and gilt heading too; paper ink
+     tokens here turned its heading and speaker credits dark on dark. */
 }
 
 @media (forced-colors: active) {

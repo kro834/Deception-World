@@ -17,6 +17,19 @@
   cursor: pointer;
 }
 
+/* The word stays a line of text, but its hit box is a full 44px tall. The
+   negative block margin gives it back the 39.2px of line height the inline word
+   took before (44px - 2 x 2.4px), so the reading text keeps its line spacing. */
+.dream-reading-room button.dream-scene-word {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  box-sizing: border-box;
+  min-width: 44px;
+  min-height: 44px;
+  margin-block: -2.4px;
+}
+
 .dream-reading-room button.dream-scene-word[aria-expanded="true"] {
   background-color: color-mix(in srgb, var(--room-gilt, #cfa156) 16%, transparent);
 }

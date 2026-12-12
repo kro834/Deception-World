@@ -4,6 +4,26 @@
 @import "./styles-ring-dream.css";
 @import "./styles-theme-video.css";
 
+/* 目次: the title sits centred in its 52px row and the list follows it
+   directly. The row's slack used to hang under the title and the nav added
+   12px more before the first rule, leaving about 43px of empty velvet. The
+   disclosure stays native; only its padding and the nav's top padding change. */
+html[data-family="dream"]
+  main#top.dream-page.dream-page.dream-image-cinema
+  .dream-opening-tools
+  .dream-contents
+  > summary {
+  padding-block: 16px;
+}
+
+html[data-family="dream"]
+  main#top.dream-page.dream-page.dream-image-cinema
+  .dream-opening-tools
+  .dream-contents
+  > nav {
+  padding-block-start: 0;
+}
+
 /* Dream's lacquer, not a new theme. Keep all glass behind the existing
    controls; keep their hit boxes, original artwork and text. */
 .dream-poster-optics {

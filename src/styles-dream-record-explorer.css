@@ -763,6 +763,16 @@
     inset 0 2px 8px rgb(0 0 0 / 68%),
     inset 0 0 0 1px rgb(243 224 176 / 26%),
     0 12px 28px rgb(0 0 0 / 38%);
+  outline: 2px solid #f0d594;
+  outline-offset: 3px;
+}
+
+/* The wrapper carries the single focus ring; the bare input draws none. The
+   shared HUD focus rule (dg-focus-lock animation, cyan halo box-shadow) would
+   otherwise keep a second ring on the input, hence !important. */
+.dream-page.dream-page #dream-record-explorer .dream-record-search-field input:focus-visible {
+  outline: none !important;
+  box-shadow: none !important;
 }
 
 .dream-page.dream-page #dream-record-explorer .dream-record-search-field > span {

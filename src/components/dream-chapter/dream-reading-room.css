@@ -773,6 +773,15 @@
     letter-spacing: 0;
   }
 }
+/* On the narrowest phones the chapter select needs the whole row: beside the
+   display fold it kept under 136px, which cut "CASE 0「交わる」". The fold
+   drops to its own row below it (its buttons then also keep their full width
+   while the fold is closed). */
+@media (max-width: 374px) {
+  .dream-reading-sidebar {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
 /* A laptop or an iPad on its side: the six chapters, the paragraph pills and
    the display fold fit the sidebar without its own scroll. */
 @media (min-width: 761px) and (max-height: 960px) {

@@ -223,6 +223,23 @@ try {
         ),
       );
       await page.screenshot({ path: `${output}/${width}-case-${i}.png` });
+      // The opened reading sheet itself: epigraph, prose and the chapter's own
+      // links are read on the sheet's final surface, not only its summary.
+      const sheet = `${selector} .dream-story-case-body`;
+      for (const child of ["> h3", "> p"]) {
+        checks.push(await contrast(page, `${sheet} ${child}`, sheet));
+      }
+      await view(page, `${selector} .dream-reader-footer`);
+      for (const child of [
+        ".dream-reader-related > a:nth-child(1)",
+        ".dream-reader-related > a:nth-child(2)",
+        ".dream-reader-return",
+      ]) {
+        checks.push(await contrast(page, `${sheet} ${child}`, sheet));
+      }
+      const step = `${sheet} .dream-reader-pagination > a:not(.dream-reader-return)`;
+      checks.push(await contrast(page, `${step} > span`, step));
+      await page.screenshot({ path: `${output}/${width}-case-${i}-footer.png` });
     }
     // Exercise the scroll timeline too. Expanding a long chapter must not
     // dim its identifying number until a distant scroll position is reached.
@@ -285,6 +302,88 @@ try {
         "#glossary .dream-archive-fold > summary",
       ),
     );
+    // 引用と思索 sits on the chapter's dark lacquer, so its notebook palette must be
+    // cast for that surface (it once kept navy and 海老茶 ink on paper: 1.8-1.9:1).
+    // Every normal-size heading, hint, label and field is held to 4.5:1 on what is
+    // painted under it, including the empty-state boxes and the form fields.
+    await view(page, "#dream-research-notes .dream-research-header");
+    const notes = "#dream-research-notes";
+    for (const [foreground, surface] of [
+      [`${notes} h2`, notes],
+      [`${notes} .dream-research-lead`, notes],
+      [`${notes} .dream-research-guide`, notes],
+      [`${notes} > button`, `${notes} > button`],
+      [`${notes} .dream-research-ledger > summary`, `${notes} .dream-research-ledger > summary`],
+      [`${notes} .dream-research-empty`, `${notes} .dream-research-empty`],
+      [`${notes} h3`, notes],
+      [`${notes} .dream-research-slot > label`, `${notes} .dream-research-slot`],
+      [`${notes} .dream-research-slot select`, `${notes} .dream-research-slot select`],
+      [`${notes} .dream-research-thought-label`, notes],
+      [`${notes} #dream-research-thought`, `${notes} #dream-research-thought`],
+      [`${notes} .dream-research-submit`, `${notes} .dream-research-submit`],
+    ]) {
+      checks.push(await contrast(page, foreground, surface));
+    }
+    await page.screenshot({ path: `${output}/${width}-research-notes.png` });
+
+    // The same surface with saved work in it: the cards, their source line, the
+    // note that no longer resolves, the saved thought and the links and buttons
+    // beside it. Two stored quotes that match no current text, and a note pairing them.
+    await page.evaluate(
+      (record) => {
+        localStorage.setItem("dream-research-notes-v1", JSON.stringify(record));
+      },
+      {
+        version: 1,
+        quotes: [
+          { id: "legibility-a", caseNo: "0", paragraph: 1, text: "保存した一節の写し" },
+          { id: "legibility-b", caseNo: "1", paragraph: 2, text: "もう一つの一節の写し" },
+        ],
+        notes: [
+          {
+            id: "legibility-n",
+            quoteIds: ["legibility-a", "legibility-b"],
+            thought: "二つを読み比べた覚え書き",
+          },
+        ],
+      },
+    );
+    await page.reload({ waitUntil: "load" });
+    await page.waitForFunction(() => {
+      const button = document.querySelector(".dream-stage-lantern");
+      return button && Object.keys(button).some((key) => key.startsWith("__reactProps"));
+    });
+    await view(page, "#dream-research-notes .dream-research-quotes");
+    for (const [foreground, surface] of [
+      [`${notes} .dream-research-ledger > summary`, `${notes} .dream-research-ledger > summary`],
+      [`${notes} .dream-research-quotes blockquote`, `${notes} .dream-research-quotes blockquote`],
+      [
+        `${notes} .dream-research-quotes .dream-research-source`,
+        `${notes} .dream-research-quotes > li`,
+      ],
+      [
+        `${notes} .dream-research-quotes .dream-research-unresolved`,
+        `${notes} .dream-research-quotes .dream-research-unresolved`,
+      ],
+      [
+        `${notes} .dream-research-quotes .dream-research-delete`,
+        `${notes} .dream-research-quotes .dream-research-delete`,
+      ],
+      [
+        `${notes} .dream-research-paired-quote blockquote`,
+        `${notes} .dream-research-paired-quote blockquote`,
+      ],
+      [`${notes} .dream-research-thought`, `${notes} .dream-research-thought`],
+      [`${notes} .dream-research-note-actions a`, `${notes} .dream-research-note-actions a`],
+      [
+        `${notes} .dream-research-note-actions .dream-research-delete`,
+        `${notes} .dream-research-note-actions .dream-research-delete`,
+      ],
+    ]) {
+      checks.push(await contrast(page, foreground, surface));
+    }
+    await page.screenshot({ path: `${output}/${width}-research-notes-saved.png` });
+
     const overflow = await page.evaluate(() => document.documentElement.scrollWidth - innerWidth);
     assert.ok(overflow <= 1, `${width}: page overflow ${overflow}`);
     const fonts = await page.evaluate(() => [
