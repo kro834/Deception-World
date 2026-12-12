@@ -9,7 +9,12 @@ import {
   type MouseEvent,
 } from "react";
 import { useLoadGate } from "@/components/load-gate";
-import { acquireViewportScrollLock } from "@/lib/viewport-scroll-lock.js";
+import {
+  acquireQuickSearchViewport,
+  resetSearchScroll,
+  revealQuickSearchItem,
+  watchQuickSearchDeparture,
+} from "./quick-search-viewport";
 import { QUICK_SEARCH_QUERY_LIMIT, quickSearchBlocked } from "./quick-search-shortcut";
 import { SEARCH_CATEGORIES } from "@/lib/search-categories";
 import { useQuickSearchCatalogue } from "./use-quick-search-catalogue";
@@ -60,11 +65,12 @@ export default function QuickSearchDialog({
   const dialogRef = useRef<HTMLDialogElement>(null);
   const inputRef = useRef<HTMLInputElement>(null);
   const listRef = useRef<HTMLDivElement>(null);
-  const releaseScrollRef = useRef<(() => void) | null>(null);
+  const releaseViewportRef = useRef<(() => void) | null>(null);
   const dismissTimerRef = useRef<number | null>(null);
   const backdropPressRef = useRef(false);
   const [draft, setDraft] = useState("");
   const [active, setActive] = useState(-1);
+  const [inputFocused, setInputFocused] = useState(false);
   const [composing, setComposing] = useState(false);
   const compositionEndedRef = useRef(-Infinity);
   const typed = useDeferredValue(draft);
@@ -72,8 +78,11 @@ export default function QuickSearchDialog({
   const query = draft.trim();
   const { documents, failed, retry } = useQuickSearchCatalogue(open && Boolean(query));
   const pendingQuery = useRef<string | null>(null);
+  const navigationFrame = useRef<number | null>(null);
   const updateDraft = (next: string) => {
     pendingQuery.current = null;
+    // A synchronous result update must not scroll the new list to the old index.
+    if (next.trim() !== query) setActive(-1);
     setDraft(next);
   };
   const recent = useRecentSearches();
@@ -87,19 +96,43 @@ export default function QuickSearchDialog({
     dismissTimerRef.current = null;
     delete dialog.dataset.closing;
     backdropPressRef.current = false;
-    releaseScrollRef.current?.();
-    releaseScrollRef.current = null;
+    releaseViewportRef.current?.();
+    releaseViewportRef.current = null;
     if (dialog.open) dialog.close();
   }, []);
+
+  useEffect(() => {
+    const cancelNavigation = () => {
+      pendingQuery.current = null;
+      if (navigationFrame.current !== null) window.cancelAnimationFrame(navigationFrame.current);
+      navigationFrame.current = null;
+    };
+    const stop = watchQuickSearchDeparture(window, () => {
+      cancelNavigation();
+      const dialog = dialogRef.current;
+      if (!dialog?.open) return;
+      closeDialog(dialog);
+      onClose();
+    });
+    // An ordinary close must allow the selected result to open on the next
+    // frame. Only leaving this route or traversing history cancels that handoff.
+    return () => {
+      stop();
+      cancelNavigation();
+    };
+  }, [closeDialog, onClose, pathname]);
 
   const closeThen = useCallback(
     (action: () => void) => {
       const dialog = dialogRef.current;
-      if (dialog?.dataset.closing === "true") return;
+      if (dialog?.dataset.closing === "true" || navigationFrame.current !== null) return;
       if (dialog) closeDialog(dialog);
       onClose();
       // Release modal focus and page scroll before starting a navigation.
-      window.requestAnimationFrame(action);
+      navigationFrame.current = window.requestAnimationFrame(() => {
+        navigationFrame.current = null;
+        if (!dialog?.open) action();
+      });
     },
     [closeDialog, onClose],
   );
@@ -128,7 +161,7 @@ export default function QuickSearchDialog({
       onClose();
       return;
     }
-    releaseScrollRef.current = acquireViewportScrollLock();
+    releaseViewportRef.current = acquireQuickSearchViewport(dialog);
     setComposing(false);
     setActive(-1);
     // A history notice belongs to the visit that cleared it, not to a reopen.
@@ -138,51 +171,10 @@ export default function QuickSearchDialog({
     inputRef.current?.focus({ preventScroll: true });
     if (seed) setDraft(seed);
     else inputRef.current?.select();
-    if (listRef.current) listRef.current.scrollTop = 0;
+    resetSearchScroll(listRef.current);
     pendingQuery.current = submitted && seed.trim() ? seed.trim() : null;
     return () => closeDialog(dialog);
   }, [closeDialog, onClose, open, pathname, takeSeed]);
-
-  useEffect(() => {
-    const dialog = dialogRef.current;
-    const viewport = window.visualViewport;
-    if (!open || !dialog || !viewport) return;
-    let frame = 0;
-    const reset = () => {
-      dialog.style.removeProperty("--qs-visible-height");
-      dialog.style.removeProperty("--qs-visible-top");
-      delete dialog.dataset.keyboardViewport;
-    };
-    const measure = () => {
-      frame = 0;
-      // Safari can leave dvh unchanged when the software keyboard opens.
-      // Pinch zoom keeps its native pan and zoom behavior.
-      if (Math.abs(viewport.scale - 1) > 0.01 || window.innerHeight - viewport.height < 88) {
-        reset();
-        return;
-      }
-      dialog.style.setProperty("--qs-visible-height", `${Math.floor(viewport.height)}px`);
-      dialog.style.setProperty(
-        "--qs-visible-top",
-        `${Math.max(0, Math.round(viewport.offsetTop))}px`,
-      );
-      dialog.dataset.keyboardViewport = "true";
-    };
-    const queue = () => {
-      if (!frame) frame = window.requestAnimationFrame(measure);
-    };
-    measure();
-    viewport.addEventListener("resize", queue);
-    viewport.addEventListener("scroll", queue);
-    window.addEventListener("resize", queue);
-    return () => {
-      if (frame) window.cancelAnimationFrame(frame);
-      viewport.removeEventListener("resize", queue);
-      viewport.removeEventListener("scroll", queue);
-      window.removeEventListener("resize", queue);
-      reset();
-    };
-  }, [open]);
 
   const results = useMemo(
     () => (documents && trimmed ? searchDocuments(documents, trimmed) : []),
@@ -214,7 +206,13 @@ export default function QuickSearchDialog({
         if (left <= 0) break;
         const items: Option[] = group.results
           .slice(0, Math.min(PER_GROUP, left))
-          .map((result) => ({ kind: "result", id: `qs-${result.document.id}`, result }));
+          .map((result) => ({
+            kind: "result",
+            // A glossary term may contain spaces. Keep a single IDREF and
+            // escape literal percent signs so " " and "%20" stay distinct.
+            id: `qs-${result.document.id.replace(/[%\s]/g, encodeURIComponent)}`,
+            result,
+          }));
         left -= items.length;
         parts.push({
           label: categoryLabel(group.category),
@@ -250,25 +248,49 @@ export default function QuickSearchDialog({
   }, [recent, results, trimmed]);
 
   useEffect(() => {
-    setActive(-1);
-    if (listRef.current) listRef.current.scrollTop = 0;
+    resetSearchScroll(listRef.current);
   }, [query]);
   // The highlight is an index: when the list changes under the same query
   // (history cleared here or in another tab), it no longer names the option
   // that was picked, so Enter must not open whatever now sits there.
-  useEffect(() => setActive(-1), [options]);
+  // Closing must retire the selection before a new session can reveal it.
+  useEffect(() => setActive(-1), [options, open]);
   const visibleCount = options.filter((option) => option.kind === "result").length;
   const activeOption = query === trimmed && active >= 0 ? options[active] : undefined;
   useEffect(() => {
+    const input = inputRef.current;
     const list = listRef.current;
     const row = activeOption && list?.ownerDocument.getElementById(activeOption.id);
-    if (!list || !row) return;
-    const bounds = list.getBoundingClientRect();
-    const { top, bottom } = row.getBoundingClientRect();
-    if (top < bounds.top) list.scrollTop += top - bounds.top;
-    else if (bottom > bounds.bottom)
-      list.scrollTop += Math.min(top - bounds.top, bottom - bounds.bottom);
-  }, [activeOption]);
+    if (!open || !row) {
+      // History can change in another tab without a new query. Keep both
+      // the input and its clear button in view while the field owns focus.
+      const field = input?.parentElement;
+      if (field?.hasAttribute("data-keep-query")) {
+        field.removeAttribute("data-keep-query");
+        if (open && field.contains(list?.ownerDocument.activeElement ?? null))
+          resetSearchScroll(list);
+      }
+      return;
+    }
+    if (!inputFocused || !input || !list) return;
+    const panel = list.parentElement;
+    // In a short viewport, CSS lets the list expand into the
+    // scrollable panel. Stay inside that surface instead of moving the page.
+    const reveal = () => {
+      // A queued resize may outlive a Tab to another control or a cleared selection.
+      if (list.ownerDocument.activeElement !== input) return;
+      if (input.getAttribute("aria-activedescendant") !== row.id) return;
+      const scroller = panel && window.getComputedStyle(list).overflowY === "visible" ? panel : list;
+      revealQuickSearchItem(scroller, row, list, input.parentElement);
+    };
+    reveal();
+    // Rotation and keyboard dismissal can change the scroller without a new selection.
+    if (typeof ResizeObserver === "undefined") return;
+    const observer = new ResizeObserver(reveal);
+    observer.observe(list);
+    if (panel) observer.observe(panel);
+    return () => observer.disconnect();
+  }, [activeOption, inputFocused, open]);
 
   const finishClosing = (dialog: HTMLDialogElement) => {
     closeDialog(dialog);
@@ -316,7 +338,8 @@ export default function QuickSearchDialog({
   };
 
   const onKeyDown = (event: KeyboardEvent<HTMLInputElement>) => {
-    if (dialogRef.current?.dataset.closing === "true") {
+    // A held Escape must not cancel the dialog after clearing the field.
+    if (dialogRef.current?.dataset.closing === "true" || (event.key === "Escape" && event.repeat)) {
       event.preventDefault();
       return;
     }
@@ -328,6 +351,7 @@ export default function QuickSearchDialog({
     if (event.key === "ArrowDown" || event.key === "ArrowUp") {
       event.preventDefault();
       if (query !== trimmed) return;
+      if (event.key === "ArrowUp" && active === 0) resetSearchScroll(listRef.current);
       setActive((current) =>
         stepActive(current, options.length, event.key === "ArrowDown" ? 1 : -1),
       );
@@ -347,10 +371,12 @@ export default function QuickSearchDialog({
       }
       const target = activeOption ?? (trimmed && results.length ? options.at(-1) : undefined);
       if (target) choose(target, true);
-    } else if (event.key === "Escape" && draft) {
-      // First Escape clears the field; the next one closes.
+    } else if (event.key === "Escape") {
+      // WebKit can consume Escape in an empty search input without sending
+      // a dialog cancel event. Use the same dismissal as the close button.
       event.preventDefault();
-      updateDraft("");
+      if (draft) updateDraft("");
+      else dismiss();
     }
   };
 
@@ -437,6 +463,8 @@ export default function QuickSearchDialog({
             autoCapitalize="off"
             spellCheck={false}
             enterKeyHint="search"
+            onFocus={() => setInputFocused(true)}
+            onBlur={() => setInputFocused(false)}
             onChange={(event) => updateDraft(event.target.value)}
             onCompositionStart={() => {
               pendingQuery.current = null;
@@ -597,6 +625,7 @@ export default function QuickSearchDialog({
               <button
                 type="button"
                 onClick={() => {
+                  resetSearchScroll(listRef.current);
                   inputRef.current?.focus({ preventScroll: true });
                   retry();
                 }}

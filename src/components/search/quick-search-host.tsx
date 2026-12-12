@@ -10,6 +10,7 @@ import {
   QUICK_SEARCH_QUERY_LIMIT,
   quickSearchBlocked,
 } from "./quick-search-shortcut";
+import { acquireQuickSearchViewport, watchQuickSearchDeparture } from "./quick-search-viewport";
 import { warmQuickSearchCatalogue } from "./use-quick-search-catalogue";
 
 import quickSearchCssUrl from "../../styles-quick-search.css?url";
@@ -29,11 +30,26 @@ function QuickSearchUnavailable({ open, pathname, takeSeed, onClose }: QuickSear
       onClose();
       return;
     }
-    dialog.showModal();
+    try {
+      dialog.showModal();
+    } catch {
+      onClose();
+      return;
+    }
+    const releaseViewport = acquireQuickSearchViewport(dialog);
     field.value = takeSeed().text;
     field.focus({ preventScroll: true });
-    return () => {
+    const dispose = () => {
+      releaseViewport();
       if (dialog.open) dialog.close();
+    };
+    const stop = watchQuickSearchDeparture(window, () => {
+      dispose();
+      onClose();
+    });
+    return () => {
+      stop();
+      dispose();
     };
   }, [onClose, open, pathname, takeSeed]);
   return (
@@ -59,12 +75,15 @@ function QuickSearchUnavailable({ open, pathname, takeSeed, onClose }: QuickSear
             type="search"
             name="q"
             aria-label="資料を検索"
+            aria-describedby="quick-search-error"
             maxLength={QUICK_SEARCH_QUERY_LIMIT}
             enterKeyHint="search"
           />
         </div>
         <div className="quick-search-empty">
-          <p role="status">クイック検索を読み込めませんでした。</p>
+          <p id="quick-search-error" role="status">
+            クイック検索を読み込めませんでした。
+          </p>
           <button type="submit">全文検索を開く</button>
         </div>
       </form>
@@ -131,10 +150,21 @@ export function QuickSearchHost() {
       setOpenPath(path);
       return true;
     };
+    const pendingInputBlocked = (target: EventTarget | null) =>
+      isTypingTarget(target) || quickSearchBlocked(document, pathnameRef.current);
+    const dialogIsOpen = () => document.querySelector("dialog.quick-search[open]") !== null;
+    const onFocusIn = (event: FocusEvent) => {
+      // An editor or another modal can take focus before the lazy dialog opens.
+      if (pendingRef.current !== null && !dialogIsOpen() && pendingInputBlocked(event.target))
+        close();
+    };
     const onKeyDown = (event: KeyboardEvent) => {
       if (pendingRef.current !== null) {
-        if (document.querySelector("dialog.quick-search[open]")) {
+        if (dialogIsOpen()) {
           pendingRef.current = null;
+        } else if (pendingInputBlocked(event.target)) {
+          close();
+          return;
         } else if (
           !event.defaultPrevented &&
           !event.ctrlKey &&
@@ -143,15 +173,17 @@ export function QuickSearchHost() {
           !event.isComposing &&
           event.keyCode !== 229
         ) {
-          if (event.key === "Escape") {
-            event.preventDefault();
+          // Tab hands the next keystroke to another page control. Do not
+          // let the delayed dialog steal focus or submit its buffered text.
+          if (event.key === "Escape" || event.key === "Tab") {
+            if (event.key === "Escape") event.preventDefault();
             close();
             return;
           }
           if (event.key === "Enter") {
             // The old link or button still has focus until the chunk paints.
             event.preventDefault();
-            pendingSubmitRef.current = Boolean(pendingRef.current.trim());
+            if (!event.repeat) pendingSubmitRef.current = Boolean(pendingRef.current.trim());
             return;
           }
           if (event.key === "Backspace" || Array.from(event.key).length === 1) {
@@ -171,9 +203,15 @@ export function QuickSearchHost() {
       if (!isQuickSearchShortcut(event) || isTypingTarget(event.target)) return;
       if (show()) event.preventDefault();
     };
+    const stop = watchQuickSearchDeparture(window, () => {
+      if (pendingRef.current !== null) close();
+    });
+    window.addEventListener("focusin", onFocusIn, true);
     window.addEventListener("keydown", onKeyDown);
     window.addEventListener(QUICK_SEARCH_OPEN_EVENT, show);
     return () => {
+      stop();
+      window.removeEventListener("focusin", onFocusIn, true);
       window.removeEventListener("keydown", onKeyDown);
       window.removeEventListener(QUICK_SEARCH_OPEN_EVENT, show);
     };

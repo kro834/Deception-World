@@ -118,8 +118,14 @@ export function LiquidGlassDefs() {
   useEffect(() => {
     if (!on) return;
     const root = document.documentElement;
-    const clearer = window.matchMedia?.("(prefers-reduced-transparency: reduce)").matches;
-    if (lensSupported(window) && !clearer) root.setAttribute(LIQUID_LENS_ATTRIBUTE, "");
+    const transparency = window.matchMedia?.("(prefers-reduced-transparency: reduce)");
+    const syncLens = () => {
+      const clearer = transparency?.matches;
+      if (lensSupported(window) && !clearer) root.setAttribute(LIQUID_LENS_ATTRIBUTE, "");
+      else root.removeAttribute(LIQUID_LENS_ATTRIBUTE);
+    };
+    // The preference may have changed since the head script ran.
+    syncLens();
     const stopPointer = watchLiquidPointer(document);
     // The selection controls' pills, bezels and rail chrome
     // (styles-liquid-glass-controls.css).
@@ -128,7 +134,17 @@ export function LiquidGlassDefs() {
     const stopHold = watchLiquidHold(document);
     // The curvature: each control's own bezel, its lens (Chromium, after
     // the attribute above is set) and its rim light (liquid-glass-curvature.ts).
-    const stopCurvature = watchLiquidCurvature(document);
+    let stopCurvature = watchLiquidCurvature(document);
+    // Curvature reads the lens flag once when it builds the shape filters.
+    // On a live change replace just that watcher, including a pending import.
+    const refreshLens = () => {
+      const before = root.hasAttribute(LIQUID_LENS_ATTRIBUTE);
+      syncLens();
+      if (before === root.hasAttribute(LIQUID_LENS_ATTRIBUTE)) return;
+      stopCurvature();
+      stopCurvature = watchLiquidCurvature(document);
+    };
+    if (lensSupported(window)) transparency?.addEventListener?.("change", refreshLens);
     // The backdrop under each control: light or dark, busy or plain
     // (liquid-glass-tone.ts), so the glass adapts as Liquid Glass does.
     const stopTone = watchLiquidTone(document);
@@ -136,6 +152,7 @@ export function LiquidGlassDefs() {
     // allowed) the tilt lean it a little (liquid-glass-light.ts).
     const stopLight = watchLiquidLight(document);
     return () => {
+      transparency?.removeEventListener?.("change", refreshLens);
       stopLight();
       stopTone();
       stopPointer();

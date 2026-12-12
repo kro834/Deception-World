@@ -528,15 +528,19 @@ function MenuSectionLink({
           event.altKey
         )
           return;
+        const revisit = event.currentTarget.href === window.location.href;
+        const moveFocus = event.detail === 0;
         cancelFocus.current?.();
         onNavigate();
-        if (event.detail !== 0) return;
+        if (!moveFocus && !revisit) return;
         event.preventDefault();
         cancelFocus.current = focusMenuSectionAfterNavigation({
           pathname,
           id,
-          navigate: () =>
-            router.navigate({ to: pathname, hash: id, search: (previous) => previous }),
+          moveFocus,
+          navigate: revisit
+            ? undefined
+            : () => router.navigate({ to: pathname, hash: id, search: (previous) => previous }),
           watchNavigation: (listener) =>
             router.subscribe("onBeforeNavigate", ({ toLocation }) =>
               listener(toLocation.pathname, toLocation.hash),

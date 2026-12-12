@@ -1503,7 +1503,17 @@ function ZeusButton({
       // Inside a dialog only its own controls count, as with its words: the
       // page behind it is covered and cannot be pressed.
       const controlRoot: ParentNode = button.closest("dialog") ?? document;
-      const controls = Array.from(controlRoot.querySelectorAll<HTMLElement>(ZEUS_AVOID_SELECTOR))
+      const search = controlRoot !== document ? button.closest<HTMLElement>("dialog.quick-search") : null;
+      const shortSearch =
+        search &&
+        (search.dataset.keyboardViewport === "true" || search.dataset.shortViewport !== undefined) &&
+        Math.abs((window.visualViewport?.scale ?? 1) - 1) <= 0.01;
+      // When the outer field exceeds the 45% limit, its smaller controls
+      // still need their own hit areas. Leave pinch zoom to the browser.
+      const selector = shortSearch
+        ? `${ZEUS_AVOID_SELECTOR},.quick-search-field input,.quick-search-clear`
+        : ZEUS_AVOID_SELECTOR;
+      const controls = Array.from(controlRoot.querySelectorAll<HTMLElement>(selector))
         .filter((control) => control !== button && !button.contains(control))
         .filter((control) => !(control instanceof HTMLButtonElement && control.disabled))
         // Closed/disconnected controls have no drawn box. Keep the no-option
@@ -1527,7 +1537,6 @@ function ZeusButton({
       for (const controlRect of readFrameAvoid((entry) => entry.controls)) {
         controls.push({ control: button, rect: controlRect as DOMRect });
       }
-      const gap = 10;
       const candidateRects = candidates.map((candidate) => ({
         left: candidate.x - rect.width / 2,
         right: candidate.x + rect.width / 2,
@@ -1555,7 +1564,7 @@ function ZeusButton({
         viewport.offsetLeft + viewport.width / 2,
         bounds.minY - rect.height / 2 + 4,
       );
-      const blocked = (candidateRect: ZeusRect) =>
+      const blocked = (candidateRect: ZeusRect, gap = 10) =>
         controls.some(
           ({ rect: controlRect }) =>
             candidateRect.left < controlRect.right + gap &&
@@ -1637,6 +1646,26 @@ function ZeusButton({
         if (!fallback || score < fallback.score) fallback = { candidate, score };
       }
       if (nearMiss) return nearMiss;
+      // When space is short the 10px gaps alone can rule out every spot.
+      // Retry in order, keeping a reader's spot if the controls fit.
+      if (!fallback && shortSearch) {
+        const fit = candidateRects.findIndex(
+          (box, index) =>
+            !blocked(box, 0) &&
+            (index === 0 || (!(topBar && meetsAny(box, [topBar])) && coveredWords(box, 0) === 0)),
+        );
+        if (fit >= 0) return candidates[fit];
+        // Keep the results heading clear by using the upper leading corner.
+        // Once that reaches the middle half of the field (the typed line),
+        // use whichever leading corner is farther from the text.
+        const field = controls.find(({ control }) => control.closest(".quick-search-field"))?.rect;
+        if (field) {
+          const above =
+            bounds.minY + rect.height / 2 <= field.top + field.height / 4 ||
+            field.top - bounds.minY >= bounds.maxY - field.bottom;
+          return { x: bounds.minX, y: above ? bounds.minY : bounds.maxY };
+        }
+      }
       // No spot clear of the words and controls (a spot the reader dropped it
       // on is theirs, and never counts as crowded).
       if (report && !droppedHere.current) report.crowded = true;

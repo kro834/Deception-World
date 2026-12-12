@@ -5,6 +5,13 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import test from "node:test";
+import { getEventListeners } from "node:events";
+import { runInNewContext } from "node:vm";
+import postcss from "postcss";
+import ts from "typescript";
+import { specificity } from "./glass-selector-buckets.mjs";
+import { watchGlassChrome } from "../src/lib/glass-chrome.js";
+import { sagaReadingChapters } from "../src/lib/saga-reading-chapters.ts";
 
 const read = (file) => readFileSync(new URL("../" + file, import.meta.url), "utf8");
 const css = read("src/styles-glass-chrome.css").replace(/\/\*[\s\S]*?\*\//g, "");
@@ -76,6 +83,60 @@ test("every tier has its answer", () => {
   assert.match(css, /@media \(prefers-reduced-motion: no-preference\)\s*\{[\s\S]*animation: glass-grow/);
 });
 
+test("the quick-search panel stays opaque when economy and accessibility preferences overlap", () => {
+  const paints = [];
+  postcss.parse(css).walkDecls("background", (decl) => {
+    const rule = decl.parent;
+    if (rule.selector.endsWith(".quick-search-panel")) paints.push({
+      media: rule.parent.params ?? "",
+      weight: specificity(rule.selector.replace(/\s+/g, " ")),
+      value: decl.value,
+    });
+  });
+  const economy = paints.findIndex((paint) => paint.value.includes("/ 0.94"));
+  assert.ok(economy >= 0);
+  for (const feature of ["prefers-reduced-transparency: reduce", "prefers-contrast: more", "forced-colors: active"]) {
+    const fallback = paints.findIndex((paint) => paint.media.includes(feature));
+    assert.ok(fallback > economy, feature);
+    assert.deepEqual(paints[fallback].weight, paints[economy].weight, feature);
+    assert.equal(paints[fallback].value, feature.startsWith("forced") ? "Canvas" : "rgb(var(--qs-ink-rgb, 6 13 23))");
+  }
+});
+
+test("forced colours clear the quick-search magnifier's focus glow", () => {
+  const filters = [];
+  postcss.parse(read("src/styles-quick-search.css")).walkDecls("filter", (decl) => {
+    const rule = decl.parent;
+    if (rule.selector === ".quick-search-field:focus-within svg")
+      filters.push([rule.parent.params, decl.value]);
+  });
+  assert.match(filters[0][1], /drop-shadow/);
+  assert.deepEqual(filters.at(-1), ["(forced-colors: active)", "none"]);
+});
+
+test("forced colours keep the full-search bar opaque and its magnifier legible", () => {
+  const sheet = postcss.parse(read("src/styles-search.css"));
+  for (const [target, expected] of [
+    ["> header.search-topbar", { background: "Canvas" }],
+    [".search-input-row > svg", { color: "CanvasText", filter: "none" }],
+  ]) {
+    for (const [prop, value] of Object.entries(expected)) {
+      const paints = [];
+      sheet.walkDecls(prop, (decl) => {
+        const selector = decl.parent.selector.replace(/\s+/g, " ");
+        if (selector.endsWith(target)) paints.push({ selector, media: decl.parent.parent, value: decl.value });
+      });
+      const ordinary = paints.findLast((paint) => paint.media === sheet);
+      const forced = paints.at(-1);
+      assert.equal(forced.selector, ordinary.selector);
+      assert.equal(forced.media.name, "media");
+      assert.equal(forced.media.params, "(forced-colors: active)");
+      assert.equal(forced.media.parent.type, "root");
+      assert.equal(forced.value, value);
+    }
+  }
+});
+
 test("the older optional glass keeps the chrome to itself", () => {
   for (const [sel] of rules()) {
     if (/^(from|to|\d+%)$/.test(sel) || sel === ".glass-spec" || sel.startsWith(":where(")) continue;
@@ -108,4 +169,203 @@ test("the script answers the pointer once a frame and nothing at rest", () => {
   assert.doesNotMatch(js, /setInterval/);
   // Lens and panels are measured from layout, not on every frame.
   assert.doesNotMatch(js, /requestAnimationFrame\(scan\)[\s\S]*requestAnimationFrame\(scan\)[\s\S]*requestAnimationFrame\(scan\)/);
+});
+
+// The compact Saga menu is a two-column grid. While it is open, scrolling
+// the document can take the observer straight from 01 to 03 in one frame.
+function chapterMenu() {
+  const attrs = new Map();
+  const style = new Map();
+  const track = {
+    isConnected: true,
+    offsetLeft: 8, offsetTop: 60, clientLeft: 1, clientTop: 1, offsetWidth: 302,
+    hasAttribute: (name) => attrs.has(name),
+    setAttribute: (name, value) => attrs.set(name, value),
+    removeAttribute: (name) => attrs.delete(name),
+    style: { setProperty: (name, value) => style.set(name, value) },
+    querySelector: () => links.find((link) => link.current),
+    querySelectorAll: () => links,
+  };
+  const records = [];
+  const links = sagaReadingChapters("illusionculum").map(({ hash }, i) => ({
+    offsetParent: track, offsetLeft: 9 + 144 * (i % 2), offsetTop: 9 + 48 * Math.floor(i / 2),
+    offsetWidth: 140, offsetHeight: 44,
+    closest: () => track,
+    getAttribute: (name) => name === "href" ? "#" + hash : null,
+    setAttribute(name, value) {
+      assert.equal(name, "aria-current");
+      this.current = value;
+      records.push({ type: "attributes", attributeName: name, target: this });
+    },
+    removeAttribute(name) { this.setAttribute(name, null); },
+  }));
+  let mutate, cross;
+  const observations = new Map();
+  const frames = new Map(), timers = new Map(), media = [];
+  let id = 0;
+  const view = Object.assign(new EventTarget(), {
+    navigator: {},
+    MutationObserver: class {
+      constructor(callback) { mutate = callback; }
+      observe(target, options) { observations.set(target, options); }
+      disconnect() { observations.clear(); }
+    },
+    matchMedia(query) {
+      const result = Object.assign(new EventTarget(), { media: query, matches: false });
+      media.push(result);
+      return result;
+    },
+    requestAnimationFrame(fn) { frames.set(++id, fn); return id; },
+    cancelAnimationFrame: (key) => frames.delete(key),
+    setTimeout(fn) { timers.set(++id, fn); return id; },
+    clearTimeout: (key) => timers.delete(key),
+  });
+  const rootAttrs = new Map();
+  const root = {
+    clientHeight: 390,
+    getAttribute: (name) => rootAttrs.get(name) ?? null,
+    setAttribute: (name, value) => rootAttrs.set(name, value),
+    removeAttribute: (name) => rootAttrs.delete(name),
+  };
+  const doc = Object.assign(new EventTarget(), {
+    defaultView: view, documentElement: root, body: {},
+    createElement: () => ({ setAttribute() {}, remove() {} }),
+    querySelectorAll: () => [track],
+    getElementById: (hash) => links.find((link) => link.getAttribute("href") === "#" + hash),
+  });
+  const context = {
+    exports: {}, window: view, document: doc,
+    IntersectionObserver: class {
+      constructor(callback) { cross = callback; }
+      observe() {}
+      disconnect() {}
+    },
+  };
+  runInNewContext(ts.transpileModule(read("src/lib/local-nav-current.ts"), {
+    compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022 },
+  }).outputText, context);
+  const stop = context.exports.mountLocalNavCurrent(track);
+  const dispose = watchGlassChrome(doc);
+  function flush() {
+    const callbacks = [...frames.values()];
+    frames.clear();
+    for (const callback of callbacks) callback();
+    assert.equal(frames.size, 0);
+  }
+  function select(index) {
+    cross(links.map((target, i) => ({ target, isIntersecting: i === index })));
+    mutate(records.splice(0));
+    assert.equal(frames.size, 1);
+    flush();
+  }
+  return {
+    attrs, style, links, timers, select, flush, rootAttrs,
+    rootWatch: observations.get(root),
+    bodyWatch: observations.get(doc.body),
+    buttonStyle(value) {
+      root.getAttribute = (name) => name === "data-button-style" ? value : null;
+      mutate([{ type: "attributes", attributeName: "data-button-style", target: root }]);
+      flush();
+    },
+    plain: media.find((m) => m.media.includes("prefers-reduced-transparency")),
+    calm: media.find((m) => m.media.includes("prefers-reduced-motion")),
+    cleanup() { dispose(); stop(); },
+  };
+}
+
+test("the chapter lens follows same-column jumps and centres a differently sized link", () => {
+  const menu = chapterMenu();
+  const { style, links, attrs } = menu;
+  menu.select(0);
+  assert.equal(style.get("--lens-y"), "8px");
+  menu.select(2);
+  assert.equal(links[2].current, "location");
+  assert.equal(style.get("--lens-y"), "56px");
+  assert.ok(attrs.has("data-lens-moving"));
+  links[4].offsetWidth = 126;
+  links[4].offsetHeight = 48;
+  menu.select(4);
+  assert.equal(style.get("--lens-x"), "1px");
+  assert.equal(style.get("--lens-y"), "104px");
+  assert.equal(style.get("--lens-h"), "48px");
+  assert.equal(style.get("--lens-sx"), "0.9");
+  menu.cleanup();
+  assert.equal(menu.timers.size, 0);
+});
+
+test("live transparency, contrast and forced colour changes hand selection back to the current link", () => {
+  const menu = chapterMenu();
+  const { plain, attrs, timers, style, rootWatch, bodyWatch } = menu;
+  assert.equal(rootWatch?.attributes, true);
+  assert.deepEqual(rootWatch.attributeFilter, ["data-button-style"]);
+  assert.equal(bodyWatch?.attributes, true);
+  assert.equal(bodyWatch.subtree, true);
+  assert.equal(bodyWatch.childList, true);
+  assert.deepEqual(new Set(bodyWatch.attributeFilter), new Set(["aria-current", "open"]));
+  assert.match(plain.media, /prefers-contrast: more.*forced-colors: active/);
+  menu.select(0);
+  menu.select(1);
+  assert.equal(timers.size, 1);
+  plain.matches = true;
+  plain.dispatchEvent(new Event("change"));
+  menu.flush();
+  assert.equal(attrs.has("data-glass-lens"), false);
+  assert.equal(attrs.has("data-lens-moving"), false);
+  assert.equal(timers.size, 0);
+  menu.select(4);
+  plain.matches = false;
+  plain.dispatchEvent(new Event("change"));
+  menu.flush();
+  assert.ok(attrs.has("data-glass-lens"));
+  assert.equal(style.get("--lens-y"), "104px");
+  assert.equal(timers.size, 0);
+  menu.buttonStyle("liquid");
+  assert.equal(attrs.has("data-glass-lens"), false);
+  menu.buttonStyle(null);
+  assert.ok(attrs.has("data-glass-lens"));
+  menu.cleanup();
+  assert.equal(getEventListeners(plain, "change").length, 0);
+});
+
+test("reduced motion stops lens travel and swelling, including a preference change mid-flight", () => {
+  const menu = chapterMenu();
+  menu.select(0);
+  menu.select(2);
+  assert.equal(menu.timers.size, 1);
+  menu.calm.matches = true;
+  menu.calm.dispatchEvent(new Event("change"));
+  assert.equal(menu.timers.size, 0, "stop the in-flight swell immediately");
+  assert.equal(menu.attrs.has("data-lens-moving"), false);
+  assert.equal(menu.rootAttrs.get("data-glass-ready"), "still");
+  menu.select(0);
+  menu.select(1);
+  assert.equal(menu.timers.size, 0);
+  assert.equal(menu.attrs.has("data-lens-moving"), false);
+  assert.equal(menu.style.get("--lens-x"), "152px");
+  menu.calm.matches = false;
+  menu.calm.dispatchEvent(new Event("change"));
+  assert.equal(menu.rootAttrs.get("data-glass-ready"), "");
+  menu.select(0);
+  assert.equal(menu.timers.size, 1);
+  menu.cleanup();
+  assert.equal(getEventListeners(menu.calm, "change").length, 0);
+  assert.equal(menu.rootAttrs.has("data-glass-ready"), false);
+  const lens = [];
+  postcss.parse(css).walkRules((rule) => {
+    const selector = rule.selector.replace(/\s+/g, " ");
+    if (/\[data-(?:glass-lens|lens-moving)\]::after$/.test(selector))
+      lens.push({ selector, body: rule.toString(), parent: rule.parent });
+  });
+  assert.ok(lens.some(({ selector, body, parent }) =>
+    selector.includes('[data-glass-ready="still"]') && parent.type === "root" &&
+    /transition: none/.test(body)), "the live preference also works with cached WebKit media rules");
+  for (const [animated, reduced] of [[/translate 620ms/, /transition: none/], [/1\.08/, /scale: var\(--lens-sx, 1\) 1;/]]) {
+    const index = lens.findIndex(({ body }) => animated.test(body));
+    assert.ok(index >= 0);
+    const fallback = lens.slice(index + 1).find(({ selector, body }) =>
+      selector === lens[index].selector && reduced.test(body));
+    assert.equal(fallback?.parent.name, "media");
+    assert.equal(fallback.parent.params, "(prefers-reduced-motion: reduce)");
+    assert.equal(fallback.parent.parent.type, "root");
+  }
 });

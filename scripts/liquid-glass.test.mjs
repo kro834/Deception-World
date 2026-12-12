@@ -1,6 +1,8 @@
 import assert from "node:assert/strict";
+import { getEventListeners } from "node:events";
 import { readFileSync } from "node:fs";
 import test from "node:test";
+import { runInNewContext } from "node:vm";
 import ts from "typescript";
 
 const read = (file) => readFileSync(new URL("../" + file, import.meta.url), "utf8");
@@ -129,6 +131,124 @@ test("the lens is Chromium-only and never in economy; blur and specular are the 
   assert.match(defs, /lensSupported\(window\) && !clearer/);
   assert.match(defs, /id="dw-liquid-lens-capsule"/);
   assert.match(defs, /id="dw-liquid-lens-round"/);
+});
+
+test("live transparency changes replace only the lens and cancel stale curvature imports", async () => {
+  const lib = await loadLib();
+  const compiled = ts.transpileModule(defs, {
+    fileName: "liquid-glass-defs.tsx",
+    compilerOptions: {
+      module: ts.ModuleKind.CommonJS,
+      target: ts.ScriptTarget.ES2022,
+      jsx: ts.JsxEmit.ReactJSX,
+    },
+  }).outputText;
+  const preference = Object.assign(new EventTarget(), { matches: true });
+  const change = (matches) => {
+    preference.matches = matches;
+    preference.dispatchEvent(new Event("change"));
+  };
+  const settle = () => new Promise((resolve) => setImmediate(resolve));
+  // The head script ran before the user turned Reduce Transparency on.
+  const attrs = new Map([[lib.LIQUID_LENS_ATTRIBUTE, ""], [lib.BUTTON_STYLE_ATTRIBUTE, "liquid"]]);
+  const lens = () => attrs.has(lib.LIQUID_LENS_ATTRIBUTE);
+  const documentElement = {
+    hasAttribute: (key) => attrs.has(key),
+    getAttribute: (key) => attrs.get(key) ?? null,
+    setAttribute: (key, value) => attrs.set(key, value),
+    removeAttribute: (key) => attrs.delete(key),
+  };
+  const window = {
+    navigator: { userAgentData: { brands: [] } },
+    CSS: { supports: () => true },
+    matchMedia: (query) => {
+      assert.equal(query, "(prefers-reduced-transparency: reduce)");
+      return preference;
+    },
+  };
+  // Run the actual effect and lazy imports, stubbing the watchers' work.
+  const events = [];
+  const watch = (name) => () => {
+    events.push(name === "Curvature" ? `Curvature:${lens()}` : name);
+    return () => events.push(`stop:${name}`);
+  };
+  let on = false;
+  let mount, start, styleChanged;
+  class MutationObserver {
+    constructor(callback) { this.callback = callback; }
+    observe(target, options) {
+      assert.equal(target, documentElement);
+      assert.equal(options.attributes, true);
+      assert.deepEqual([...options.attributeFilter], [lib.BUTTON_STYLE_ATTRIBUTE]);
+      styleChanged = this.callback;
+    }
+    disconnect() { styleChanged = null; }
+  }
+  const modules = {
+    react: {
+      useState: () => [on, (value) => { on = value; }],
+      useEffect(fn, deps) { if (deps.length) start = fn; else mount = fn; },
+    },
+    "react/jsx-runtime": { jsx: () => {}, jsxs: () => {} },
+    "@/lib/liquid-glass": { ...lib, watchLiquidPointer: watch("Pointer") },
+  };
+  for (const name of ["Controls", "Hold", "Curvature", "Tone", "Light"]) {
+    modules[`@/lib/liquid-glass-${name.toLowerCase()}`] = { [`watchLiquid${name}`]: watch(name) };
+  }
+  const exports = {};
+  runInNewContext(compiled, {
+    exports, window, MutationObserver, document: { documentElement }, require: (name) => modules[name],
+  });
+  exports.LiquidGlassDefs();
+  assert.equal(start(), undefined);
+  assert.equal(getEventListeners(preference, "change").length, 0);
+  const disconnect = mount();
+  assert.equal(on, true, "the initial sync reads the applied style");
+  assert.equal(typeof styleChanged, "function");
+  exports.LiquidGlassDefs();
+  const stop = start();
+  assert.equal(lens(), false, "stale pre-paint flag cleared immediately");
+  assert.equal(getEventListeners(preference, "change").length, 1);
+  await settle();
+  assert.ok(events.includes("Curvature:false"));
+  events.length = 0;
+  change(true);
+  await settle();
+  assert.deepEqual(events, [], "an unchanged preference keeps the current watcher");
+  change(false);
+  change(true); // Supersede two pending imports before either can attach.
+  change(false);
+  assert.equal(lens(), true);
+  await settle();
+  change(true);
+  assert.equal(lens(), false);
+  await settle();
+  assert.deepEqual(events, ["stop:Curvature", "Curvature:true", "stop:Curvature", "Curvature:false"]);
+  events.length = 0;
+  change(false);
+  stop(); // The lazy import has not resolved yet.
+  const stops = ["Controls", "Curvature", "Hold", "Light", "Pointer", "Tone"].map((name) => "stop:" + name);
+  assert.deepEqual(events.sort(), stops);
+  assert.equal(getEventListeners(preference, "change").length, 0);
+  assert.equal(lens(), false);
+  events.length = 0;
+  await settle();
+  assert.deepEqual(events, [], "nothing reattaches after disposal");
+
+  window.navigator = {}; // Engine without SVG backdrop support.
+  const stopFallback = start();
+  assert.equal(lens(), false);
+  assert.equal(getEventListeners(preference, "change").length, 0);
+  await settle();
+  assert.ok(events.includes("Curvature:false"), "the rim still renders");
+  events.length = 0;
+  documentElement.removeAttribute(lib.BUTTON_STYLE_ATTRIBUTE);
+  styleChanged();
+  assert.equal(on, false);
+  stopFallback();
+  assert.deepEqual(events.sort(), stops);
+  disconnect();
+  assert.equal(styleChanged, null);
 });
 
 test("motion, economy, forced colours and touch budgets", () => {

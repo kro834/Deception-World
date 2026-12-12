@@ -36,7 +36,110 @@ async function verify(engine) {
     }
   }
 
+  async function openKeyboardSearch(page) {
+    await page.getByRole("button", { name: "メニューを開く" }).tap();
+    await page.locator(".side-panel-quick-search:visible").first().tap();
+    const dialog = page.locator("dialog.quick-search[open]");
+    const input = dialog.getByRole("combobox", { name: "資料を検索" });
+    await input.fill("zeus");
+    await dialog.locator("#qs-all").waitFor();
+    // A desktop runner cannot summon the iOS keyboard. Only its visible
+    // rectangle is synthetic. Use the shipped CSS, real keys and hit testing.
+    async function keyboard(height, offsetTop) {
+      await page.evaluate(({ height, offsetTop }) => {
+        const v = window.visualViewport;
+        Object.defineProperties(v, {
+          height: { configurable: true, value: height },
+          offsetTop: { configurable: true, value: offsetTop },
+        });
+        v.dispatchEvent(new Event("resize"));
+      }, { height, offsetTop });
+      await page.waitForFunction(() => {
+        const panel = document.querySelector("dialog.quick-search[open] .quick-search-panel")
+          ?.getBoundingClientRect();
+        const v = window.visualViewport;
+        return panel && panel.top >= v.offsetTop && panel.bottom <= v.offsetTop + v.height;
+      }, null, { timeout: 5000 });
+    }
+    async function reachable(...selectors) {
+      await page.waitForFunction((selectors) => {
+        const panel = document.querySelector("dialog.quick-search[open] .quick-search-panel");
+        if (!panel) return false;
+        const frame = panel.getBoundingClientRect();
+        return selectors.every((selector) => {
+          const el = panel.querySelector(selector);
+          if (!el) return false;
+          const r = el.getBoundingClientRect();
+          return r.top >= frame.top && r.bottom <= frame.bottom &&
+            el.contains(document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2));
+        });
+      }, selectors, { timeout: 5000 });
+    }
+    return { dialog, input, keyboard, reachable };
+  }
+
   try {
+    await run(
+      "the landscape keyboard leaves the active option and controls reachable",
+      async (page) => {
+        const { dialog, input, keyboard, reachable } = await openKeyboardSearch(page);
+        await keyboard(200, 24);
+        await reachable("input:focus");
+        await page.keyboard.press("ArrowUp");
+        await reachable("#qs-all[aria-selected=true]");
+        await page.keyboard.press("Tab");
+        await reachable(".quick-search-clear:focus");
+        await page.keyboard.press("Tab");
+        await reachable(".quick-search-full:focus");
+        await page.keyboard.press("Shift+Tab");
+        await page.keyboard.press("Shift+Tab");
+        // Check in a single frame: the caret and its selected link must both be reachable.
+        await reachable('input:focus[aria-activedescendant="qs-all"]', "#qs-all[aria-selected=true]");
+        // A swipe to the bottom must not tuck the last link under the focused field.
+        const panel = dialog.locator(".quick-search-panel");
+        await panel.evaluate((el) => { el.scrollTop = el.scrollHeight; });
+        await reachable("input:focus", "#qs-all[aria-selected=true]", ".quick-search-full");
+        assert.ok(await panel.evaluate((el) =>
+          Math.abs(el.scrollHeight - el.clientHeight - el.scrollTop) <= 1 &&
+          el.querySelector("#qs-all").getBoundingClientRect().top >=
+            el.querySelector(".quick-search-field").getBoundingClientRect().bottom + 4,
+        ), "the last option clears the focused field at the scroll limit");
+        await keyboard(150, 0);
+        await reachable("#qs-all[aria-selected=true]");
+        await page.keyboard.press("ArrowDown");
+        await reachable("#qs-manager-zeus[aria-selected=true]");
+        await page.keyboard.press("ArrowUp");
+        await reachable("input:focus");
+        assert.equal(await input.getAttribute("aria-activedescendant"), null);
+        await page.keyboard.press("ArrowUp");
+        await reachable("#qs-all[aria-selected=true]");
+        await dialog.locator(".quick-search-close").tap();
+        await dialog.waitFor({ state: "hidden" });
+        await page.keyboard.press("Control+k");
+        await reachable("input:focus");
+        assert.equal(await input.getAttribute("aria-activedescendant"), null);
+        assert.equal(await dialog.locator(".quick-search-panel").evaluate((el) => el.scrollTop), 0);
+      },
+      { viewport: { width: 844, height: 390 }, isMobile: true },
+    );
+
+    await run(
+      "the floating button leaves clear and close available above a short keyboard",
+      async (page) => {
+        const { dialog, input, keyboard, reachable } = await openKeyboardSearch(page);
+        await dialog.locator(".zeus-button").waitFor();
+        await keyboard(150, 0);
+        await reachable(".quick-search-close");
+        await reachable(".quick-search-clear");
+        await dialog.locator(".quick-search-clear").tap();
+        assert.equal(await input.inputValue(), "");
+        await reachable("input:focus");
+        await dialog.locator(".quick-search-close").tap();
+        await dialog.waitFor({ state: "hidden" });
+      },
+      { viewport: { width: 320, height: 740 }, isMobile: true },
+    );
+
     await run("a real key starts one shared archive request while the dialog is loading", async (page) => {
       const gate = Promise.withResolvers();
       let requests = 0;
@@ -240,6 +343,11 @@ async function verify(engine) {
     });
 
     await run("shell failure supports a native search and return", async (page) => {
+      const overflow = () => page.evaluate(() => [
+        document.documentElement.style.overflow,
+        document.body.style.overflow,
+      ]);
+      const before = await overflow();
       let release;
       const gate = new Promise((resolve) => {
         release = resolve;
@@ -261,6 +369,7 @@ async function verify(engine) {
       const form = page.locator('dialog[open] form[action="/search"]');
       await form.waitFor();
       assert.equal(await form.getByRole("searchbox").inputValue(), "zeus");
+      assert.deepEqual(await overflow(), ["hidden", "hidden"]);
       blocked = false;
       await form.getByRole("button", { name: "全文検索を開く" }).click();
       await page.waitForURL(
@@ -270,6 +379,8 @@ async function verify(engine) {
       await page.goBack({ waitUntil: "domcontentloaded" });
       assert.equal(new URL(page.url()).pathname, "/library", "Back restores the source document");
       await page.locator(".library-topbar .side-panel-trigger").waitFor();
+      await form.waitFor({ state: "hidden" });
+      assert.deepEqual(await overflow(), before);
     });
   } finally {
     await browser.close();

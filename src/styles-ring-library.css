@@ -394,6 +394,7 @@ html[data-family="library"] body .search-input-row:not(#ring-x#ring-x) {
   padding-inline: 20px 8px;
 }
 
+html[data-family="library"] body .library-browse-controls #library-search,
 html[data-family="library"] body .search-form #record-query {
   scroll-margin-block: calc(var(--sh-bar-h, 76px) + env(safe-area-inset-top, 0px) + 10px) 12px;
 }

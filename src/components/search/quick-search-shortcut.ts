@@ -9,11 +9,13 @@ export type ShortcutEvent = {
   shiftKey?: boolean;
   defaultPrevented: boolean;
   isComposing?: boolean;
+  keyCode?: number;
   repeat?: boolean;
 };
 
 export function isQuickSearchShortcut(event: ShortcutEvent): boolean {
-  if (event.defaultPrevented || event.isComposing || event.repeat) return false;
+  if (event.defaultPrevented || event.isComposing || event.keyCode === 229 || event.repeat)
+    return false;
   if (event.key === "/" && !event.ctrlKey && !event.metaKey && !event.altKey) return true;
   return (
     (event.key === "k" || event.key === "K") &&

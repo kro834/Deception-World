@@ -5,6 +5,7 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import test from "node:test";
+import { specificity } from "./glass-selector-buckets.mjs";
 
 const read = (path) => readFileSync(new URL(`../${path}`, import.meta.url), "utf8");
 const css = read("src/styles-liquid-glass-surfaces.css");
@@ -39,6 +40,9 @@ function rules(text) {
   return out;
 }
 const all = rules(clean);
+const glassRules = (path) => rules(read(path).replace(/\/\*[\s\S]*?\*\//g, ""));
+const buttons = glassRules("src/styles-liquid-glass.css");
+const controls = glassRules("src/styles-liquid-glass-controls.css");
 const block = (name) => {
   const match = css.match(new RegExp(`/\\* lgs:${name} \\*/([\\s\\S]*?)/\\* /lgs:${name} \\*/`));
   assert.ok(match, `lgs:${name} list`);
@@ -82,6 +86,19 @@ test("the shells, panels and wells keep their backing and sample nothing", () =>
     }
     assert.doesNotMatch(body, /(^|[;\s])background\s*:/, selector);
   }
+});
+
+test("the glass quick-search field outlines input focus independently of its fixed rim and clear button", () => {
+  const quick = rules(read("src/styles-quick-search.css").replace(/\/\*[\s\S]*?\*\//g, ""));
+  const ring = quick.find(
+    ({ selector }) =>
+      selector ===
+      'html[data-button-style="liquid"] dialog.quick-search .quick-search-field:has(> input[type="search"]:focus-visible)',
+  );
+  assert.ok(ring, "the regular and recovery inputs share the same field indicator");
+  assert.deepEqual(ring.at, ["@media (forced-colors: none)"]);
+  assert.match(ring.body, /outline: 2px solid var\(--qs-focus\);/);
+  assert.match(ring.body, /outline-offset: 2px;/);
 });
 
 test("only the bars go translucent, on a mouse or trackpad, never on the compact chrome", () => {
@@ -143,6 +160,56 @@ test("reduced transparency is near-solid; old engines too", () => {
   assert.match(reduced.body, /--lgs-dim: 1/);
   const old = all.find((r) => r.at.some((a) => a.startsWith("@supports not")));
   assert.match(old.body, /--lgs-bar-a: 0\.9[5-9]/);
+});
+
+// Declarations of equal importance. The fallback must win on the element
+// itself even while a more specific visual state (hold, economy) matches.
+function assertWins(sheet, fallback, ordinary) {
+  assert.ok(fallback && ordinary, "both paint rules exist");
+  const weight = specificity(fallback.selector);
+  const other = specificity(ordinary.selector);
+  const delta = weight.map((n, i) => n - other[i]).find((n) => n !== 0);
+  assert.ok((delta ?? sheet.indexOf(fallback) - sheet.indexOf(ordinary)) > 0,
+    `${fallback.selector} must override ${ordinary.selector}`);
+}
+
+test("the held rail and economy bar respect the accessibility overrides", () => {
+  const rail = controls.filter((r) => r.selector.includes(".liquid-selection-surface"));
+  const held = rail.find((r) => r.body.includes("rgb(255 255 255 / 0.03) !important"));
+  assert.match(held.selector, /\[data-liquid-held="true"\]/);
+  assertWins(rail, rail.find((r) => r.body.includes("rgb(24 44 60 / 0.95) !important")), held);
+  assertWins(rail, rail.find((r) => r.body.includes("background: Highlight !important")), held);
+  assertWins(all, all.find((r) => r.body.includes("--lgs-blur: 0px")),
+    all.find((r) => r.body.includes("--lgs-blur: 12px")));
+});
+
+test("fine pointers keep their blur on engines without the preference queries", () => {
+  const fine = ["@media (hover: hover) and (pointer: fine)"];
+  const pill = controls.find((r) => r.body.includes("backdrop-filter: blur(4px)"));
+  assert.deepEqual(pill.at, fine);
+  const segments = controls.filter((r) => r.selector.includes('[data-lg-seg="before"]') && r.body.includes("backdrop-filter: none"));
+  for (const query of ["prefers-reduced-transparency: reduce", "forced-colors: active"])
+    assertWins(controls, segments.find((r) => r.at.includes(`@media (${query})`)), pill);
+  const bars = all.filter((r) => r.body.includes("blur(var(--lgs-blur))"));
+  const system = all.find((r) => r.at.includes("@media (forced-colors: active)") && r.body.includes("Canvas !important"));
+  assert.equal(bars.length, 2);
+  for (const bar of bars) {
+    assert.deepEqual(bar.at, fine);
+    assertWins(all, system, bar);
+  }
+  assertWins(all, bars.find((r) => r.selector.includes("[data-liquid-lens]")),
+    bars.find((r) => !r.selector.includes("[data-liquid-lens]")));
+});
+
+test("forced colours exclude the capsule and round optics and clear economy shadows", () => {
+  const lenses = buttons.filter((r) => r.body.includes("backdrop-filter: var(--lg-lens-stage"));
+  assert.equal(lenses.length, 2);
+  for (const rule of lenses)
+    assert.ok(rule.at.includes("@media not (forced-colors: active)"), rule.selector);
+  const shadows = buttons.filter((r) => r.selector.includes(".quick-search-close") && r.body.includes("box-shadow:"));
+  const forced = shadows.find((r) => r.at.includes("@media (forced-colors: active)"));
+  assert.match(forced.body, /box-shadow: none !important/);
+  assertWins(shadows, forced, shadows.find((r) => r.selector.includes('[data-world-effects="economy"]')));
 });
 
 test("forced colours: system colours on every glassed surface, nothing painted", () => {

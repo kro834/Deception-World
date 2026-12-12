@@ -4,6 +4,7 @@ import { readFileSync } from "node:fs";
 import test from "node:test";
 import { runInNewContext } from "node:vm";
 import ts from "typescript";
+import * as quickSearchViewport from "../src/components/search/quick-search-viewport.ts";
 import {
   isQuickSearchShortcut,
   isTypingTarget,
@@ -45,24 +46,37 @@ const compile = (file) =>
 const compiledDialog = compile("quick-search-dialog");
 const compiledPage = compile("search-page");
 
-function searchFixture(fullPage = false, { runEffects = false } = {}) {
+function searchFixture(fullPage = false, { runEffects = false, ResizeObserver } = {}) {
   const states = [];
   const effectDeps = [];
+  const cleanups = [];
+  const listeners = new EventTarget();
   let effectIndex = 0;
   const memos = [];
   let memoIndex = 0;
+  function memoize(calculate, deps) {
+    const index = memoIndex++;
+    const previous = memos[index];
+    if (runEffects && previous && deps.every((value, at) => Object.is(value, previous.deps[at])))
+      return previous.value;
+    memos[index] = { deps, value: calculate() };
+    return memos[index].value;
+  }
   let recentList = [];
   let changed = false;
   const refs = [];
   const frames = [];
   const events = [];
+  const onClose = () => events.push(["close"]);
   const effects = [];
   const layoutEffects = [];
   let stateIndex = 0;
   let refIndex = 0;
   let tree;
+  let open = true;
   let now = 1000;
   let query = "";
+  let category = "all";
   const documents = [];
   let catalogue = { documents, failed: false, retry: () => events.push(["retry"]) };
   let deferredQuery;
@@ -72,13 +86,30 @@ function searchFixture(fullPage = false, { runEffects = false } = {}) {
   const searchResults = new Map([
     ["ゼウス", [result]],
     ["ライダー", [nextResult]],
+    [
+      "六詠",
+      Array.from({ length: 6 }, (_, index) => ({
+        document: { ...result.document, id: `person-${index}` },
+      })),
+    ],
   ]);
   runInNewContext(fullPage ? compiledPage : compiledDialog, {
     exports,
+    ResizeObserver,
     performance: { now: () => now },
     URLSearchParams,
-    document: { getElementById: () => null },
+    document: {
+      getElementById: (id) => ({
+        scrollIntoView: ({ block }) => events.push(["scroll", id, block]),
+      }),
+    },
     window: {
+      addEventListener: listeners.addEventListener.bind(listeners),
+      removeEventListener: listeners.removeEventListener.bind(listeners),
+      cancelAnimationFrame(id) {
+        frames.splice(id - 1, 1);
+      },
+      getComputedStyle: (node) => node.style,
       requestAnimationFrame: (action) => frames.push(action),
       setTimeout: () => 1,
       clearTimeout() {},
@@ -99,18 +130,8 @@ function searchFixture(fullPage = false, { runEffects = false } = {}) {
             ];
           },
           useRef: (current) => (refs[refIndex++] ??= { current }),
-          useMemo(calculate, deps) {
-            const index = memoIndex++;
-            const previous = memos[index];
-            if (
-              runEffects &&
-              previous &&
-              deps.every((value, at) => Object.is(value, previous.deps[at]))
-            )
-              return previous.value;
-            memos[index] = { deps, value: calculate() };
-            return memos[index].value;
-          },
+          useMemo: memoize,
+          useCallback: (callback, deps) => memoize(() => callback, deps),
           useDeferredValue: (value) => deferredQuery ?? value,
           useLayoutEffect(callback, deps) {
             const index = effectIndex++;
@@ -126,9 +147,11 @@ function searchFixture(fullPage = false, { runEffects = false } = {}) {
             const previous = effectDeps[index];
             if (previous && deps.every((value, at) => Object.is(value, previous[at]))) return;
             effectDeps[index] = deps;
-            effects.push(callback);
+            effects.push(() => {
+              cleanups[index]?.();
+              cleanups[index] = callback();
+            });
           },
-          useCallback: (callback) => callback,
           useId: () => "search",
           memo: (component) => component,
         };
@@ -139,11 +162,10 @@ function searchFixture(fullPage = false, { runEffects = false } = {}) {
         };
       if (name === "@/components/load-gate")
         return { useLoadGate: () => ({ go: (options) => events.push(["go", options]) }) };
-      if (name === "@/lib/viewport-scroll-lock.js")
-        return { acquireViewportScrollLock: () => () => {} };
       if (name === "./quick-search-shortcut") return { QUICK_SEARCH_QUERY_LIMIT: 120 };
       if (name === "@tanstack/react-router")
         return { useRouter: () => ({ navigate: (options) => events.push(["router", options]) }) };
+      if (name === "./quick-search-viewport") return quickSearchViewport;
       if (name === "./use-quick-search-catalogue") return { useQuickSearchCatalogue: () => catalogue };
       if (name === "./search-data" || name === "@/lib/search-categories")
         return { SEARCH_DOCUMENTS: [], SEARCH_CATEGORIES: [{ id: "all" }, { id: "people" }] };
@@ -175,7 +197,7 @@ function searchFixture(fullPage = false, { runEffects = false } = {}) {
         };
       if (name === "@/components/world/use-world-mode") return { useWorldMode() {} };
       if (name === "@/lib/record-return-state") return { recordReturnCardId: (_surface, id) => id };
-      if (name === "@/lib/record-art") return { documentArt: () => ({}) };
+      if (name === "@/lib/record-art") return { documentArt: () => ({}), pathArt: () => ({}) };
       if (
         name === "./search-ui" ||
         name === "@/lib/record-images" ||
@@ -192,18 +214,22 @@ function searchFixture(fullPage = false, { runEffects = false } = {}) {
     tree = fullPage
       ? exports.SearchPage({
           query,
-          category: "all",
+          category,
           shown: 24,
+          onCategoryChange: (value) => {
+            category = value;
+            events.push(["category", value]);
+          },
           onQueryChange: (value) => {
             query = value;
             events.push(["query", value]);
           },
         })
       : exports.default({
-          open: true,
+          open,
           pathname: "/world",
           takeSeed: () => ({ text: "", submitted: false }),
-          onClose: () => events.push(["close"]),
+          onClose,
         });
     changed = false;
     for (const effect of layoutEffects.splice(0)) effect();
@@ -241,8 +267,19 @@ function searchFixture(fullPage = false, { runEffects = false } = {}) {
   return {
     events,
     frames,
+    leave: (name) => listeners.dispatchEvent(new Event(name)),
     find,
     press,
+    setOpen(value) {
+      open = value;
+      render();
+    },
+    inputFocus(focused) {
+      const { props } = find((node) => node.type === "input");
+      if (focused) props.onFocus?.();
+      else props.onBlur?.();
+      render();
+    },
     advance(ms) {
       now += ms;
     },
@@ -250,6 +287,7 @@ function searchFixture(fullPage = false, { runEffects = false } = {}) {
       catalogue = { ...catalogue, documents: status === "ready" ? documents : null, failed: status === "failed" };
       render();
     },
+    searchResults,
     setRecent(list) {
       recentList = list;
       render();
@@ -276,6 +314,7 @@ function searchFixture(fullPage = false, { runEffects = false } = {}) {
           prevented = true;
         },
       });
+      if (fullPage) render();
       return prevented;
     },
     flushFrame() {
@@ -286,6 +325,271 @@ function searchFixture(fullPage = false, { runEffects = false } = {}) {
 }
 
 const quickSearchFixture = () => searchFixture();
+
+function quickSearchLayout(mode, ResizeObserver) {
+  const dialog = searchFixture(false, { runEffects: true, ResizeObserver });
+  const panel = {
+    clientTop: 1,
+    clientHeight: mode === "panel" ? 182 : 372,
+    scrollTop: 0,
+    getBoundingClientRect() {
+      return { top: 32, bottom: 32 + this.clientHeight + 2 };
+    },
+  };
+  const list = {
+    parentElement: panel,
+    style: { overflowY: mode === "panel" ? "visible" : "auto" },
+    scrollTop: 0,
+    clientTop: 1,
+    clientHeight: mode === "panel" ? 360 : 120,
+    getBoundingClientRect() {
+      const top = 146 - panel.scrollTop;
+      return { top, bottom: top + this.clientHeight + 1 };
+    },
+    ownerDocument: {
+      getElementById(id) {
+        return {
+          id,
+          getBoundingClientRect() {
+            const y = list.getBoundingClientRect().top + 1 - list.scrollTop;
+            if (id === "qs-all") return { top: y + 300, bottom: y + 348 };
+            assert.ok(id === "qs-zeus" || id === "qs-rider");
+            return { top: y + 38, bottom: y + 140 };
+          },
+        };
+      },
+    },
+  };
+  dialog.find((node) => node.props?.id === "quick-search-list").props.ref.current = list;
+  const field = () => dialog.find((node) => node.type === "input").props;
+  const input = {
+    getAttribute: (name) => field()[name] ?? null,
+    focus() {
+      list.ownerDocument.activeElement = input;
+    },
+  };
+  field().ref.current = input;
+  const focus = (className) => {
+    if (className) {
+      list.ownerDocument.activeElement = dialog.find((node) => node.props?.className === className);
+      assert.ok(list.ownerDocument.activeElement);
+    } else input.focus();
+    dialog.inputFocus(!className);
+  };
+  focus();
+  dialog.type("ゼウス");
+  const bounds = (id) => list.ownerDocument.getElementById(id).getBoundingClientRect();
+  return { dialog, panel, list, bounds, focus };
+}
+
+test("ArrowUp from the first row brings the field back above a landscape keyboard", () => {
+  const { dialog, panel } = quickSearchLayout("panel");
+  panel.clientHeight = 132;
+  dialog.press("ArrowDown");
+  assert.ok(panel.scrollTop > 100, "first row has moved the field out of view");
+  dialog.press("ArrowUp");
+  assert.equal(
+    dialog.find((node) => node.type === "input").props["aria-activedescendant"],
+    undefined,
+  );
+  assert.equal(panel.scrollTop, 0);
+});
+
+test("editing or returning from a result exposes the field in a short split window", () => {
+  const { dialog, panel } = quickSearchLayout("panel");
+  // A fine pointer in an 844×150 window has a 76px scrollport below the
+  // normal dialog margin. Its 52px field starts 91px down the content.
+  panel.clientHeight = 76;
+  panel.parentElement = { hasAttribute: (name) => name === "data-short-viewport" };
+  panel.querySelector = () => ({
+    getBoundingClientRect: () => ({
+      top: 124 - panel.scrollTop,
+      bottom: 176 - panel.scrollTop,
+    }),
+  });
+  dialog.type("ライダー");
+  assert.equal(panel.scrollTop, 67, "an edit shows the whole field");
+  let offset = panel.scrollTop;
+  const moves = [];
+  Object.defineProperty(panel, "scrollTop", {
+    get: () => offset,
+    set: (value) => { moves.push(value); offset = value; },
+  });
+  dialog.type("ゼウス");
+  assert.deepEqual(moves, [], "editing an already visible field cannot bounce via the top");
+  dialog.press("ArrowDown");
+  assert.ok(panel.scrollTop > 100);
+  dialog.press("ArrowUp");
+  assert.equal(panel.scrollTop, 67, "returning to the field keeps it above the fold");
+});
+
+test("retiring a selected result releases the compact field without stealing another control's scroll", () => {
+  const { dialog, panel, list, focus } = quickSearchLayout("panel");
+  let pinned = false;
+  const field = {
+    offsetHeight: 50,
+    contains: (node) => node === input || node?.props?.className === "quick-search-clear",
+    hasAttribute: (name) => name === "data-keep-query" && pinned,
+    toggleAttribute(name, value) {
+      assert.equal(name, "data-keep-query");
+      pinned = value;
+    },
+    removeAttribute(name) { this.toggleAttribute(name, false); },
+  };
+  const input = list.ownerDocument.activeElement;
+  input.parentElement = field;
+  input.getBoundingClientRect = () => ({
+    top: 91 - panel.scrollTop, bottom: 135 - panel.scrollTop,
+  });
+  panel.parentElement = { hasAttribute: (attr) => attr === "data-short-viewport" };
+  panel.querySelector = () => input;
+
+  dialog.press("ArrowUp");
+  assert.equal(pinned, true);
+  assert.ok(panel.scrollTop > 0);
+  dialog.setRecent(["別タブ"]);
+  assert.equal(pinned, false, "a replaced option cannot leave the field stuck");
+  assert.equal(panel.scrollTop, 0, "the editing caret comes back into view");
+
+  dialog.press("ArrowUp");
+  focus("quick-search-clear");
+  assert.equal(pinned, true);
+  assert.ok(panel.scrollTop > 0);
+  dialog.setRecent(["別タブで更新"]);
+  assert.equal(pinned, false);
+  assert.equal(panel.scrollTop, 0, "the clear button stays visible while it owns focus");
+
+  focus();
+
+  dialog.press("ArrowUp");
+  assert.equal(pinned, true);
+  focus("quick-search-full");
+  panel.scrollTop = 350;
+  dialog.setRecent([]);
+  assert.equal(pinned, false);
+  assert.equal(panel.scrollTop, 350, "changing history leaves the focused footer alone");
+
+  focus();
+  dialog.press("ArrowUp");
+  assert.equal(pinned, true);
+  dialog.setOpen(false);
+  assert.equal(pinned, false, "the next session starts with no sticky field");
+  assert.ok(panel.scrollTop > 0, "closing the sheet does not scroll it");
+});
+
+test("reopening the sheet cannot scroll it to a previous session's highlighted option", () => {
+  const { dialog, panel } = quickSearchLayout("panel");
+  dialog.press("ArrowUp");
+  assert.ok(panel.scrollTop > 0);
+  dialog.setOpen(false);
+  panel.scrollTop = 0;
+  dialog.setOpen(true);
+  assert.equal(panel.scrollTop, 0);
+});
+
+function observedQuickSearch() {
+  const listeners = new Map();
+  class Observer {
+    constructor(callback) {
+      this.callback = callback;
+    }
+    observe(node) {
+      listeners.set(node, this.callback);
+    }
+    disconnect() {
+      for (const [node, callback] of listeners) {
+        if (callback === this.callback) listeners.delete(node);
+      }
+    }
+  }
+  return { ...quickSearchLayout("panel", Observer), listeners };
+}
+
+test("a resize cannot scroll the clear button or footer out of view after Tab", () => {
+  const { dialog, panel, bounds, focus, listeners } = observedQuickSearch();
+  dialog.press("ArrowUp");
+  const pending = listeners.get(panel);
+  focus("quick-search-clear");
+  panel.scrollTop = 0;
+  panel.clientHeight = 132;
+  pending();
+  assert.equal(panel.scrollTop, 0, "a queued resize must leave the clear button in view");
+  assert.equal(listeners.size, 0);
+
+  focus();
+  assert.equal(bounds("qs-all").bottom, 165, "returning to the field reveals its selection");
+  dialog.press("ArrowDown");
+  const first = listeners.get(panel);
+  focus("quick-search-full");
+  panel.scrollTop = 350;
+  panel.clientHeight = 182;
+  first();
+  assert.equal(panel.scrollTop, 350, "footer focus wins over the highlighted first row");
+  focus();
+  assert.equal(bounds("qs-zeus").top, 33);
+  dialog.press("ArrowUp");
+  first();
+  assert.equal(panel.scrollTop, 0, "a late callback cannot revive a cleared highlight");
+  panel.scrollTop = 70;
+  focus("quick-search-full");
+  focus();
+  assert.equal(panel.scrollTop, 70, "refocusing without a selection leaves manual scroll alone");
+  assert.equal(listeners.size, 0);
+});
+
+test("the active option follows the scroll area across keyboard and orientation changes", () => {
+  const { dialog, panel, list, bounds, listeners } = observedQuickSearch();
+  const end = (node) => node.getBoundingClientRect().top + node.clientTop + node.clientHeight;
+  dialog.press("ArrowUp");
+  assert.equal(bounds("qs-all").bottom, end(panel));
+
+  // Keyboard closes. The panel now fits and the list becomes the scroller.
+  Object.assign(panel, { scrollTop: 0, clientHeight: 372 });
+  list.style.overflowY = "auto";
+  list.clientHeight = 120;
+  listeners.get(list)?.();
+  assert.equal(bounds("qs-all").bottom, end(list));
+  assert.equal(panel.scrollTop, 0);
+
+  // The keyboard returns, then the visible area shrinks with the same list.
+  Object.assign(list, { scrollTop: 0, clientHeight: 360 });
+  list.style.overflowY = "visible";
+  panel.clientHeight = 182;
+  listeners.get(panel)?.();
+  assert.equal(bounds("qs-all").bottom, end(panel));
+  panel.clientHeight = 132;
+  listeners.get(panel)?.();
+  assert.equal(bounds("qs-all").bottom, end(panel));
+  assert.equal(list.scrollTop, 0);
+
+  dialog.press("ArrowDown");
+  dialog.press("ArrowUp");
+  panel.scrollTop = 70;
+  panel.clientHeight = 180;
+  listeners.get(panel)?.();
+  assert.equal(panel.scrollTop, 70, "manual reading survives a resize with no selection");
+  assert.equal(listeners.size, 0);
+});
+
+for (const mode of ["list", "panel"]) {
+  test(`quick-search arrows and edits scroll the ${mode} that contains the results`, () => {
+    const { dialog, panel, list, bounds } = quickSearchLayout(mode);
+    const target = mode === "panel" ? panel : list;
+    const other = mode === "panel" ? list : panel;
+    const start = target.getBoundingClientRect().top + target.clientTop;
+    dialog.press("ArrowUp");
+    assert.equal(bounds("qs-all").bottom, start + target.clientHeight, "last row above lower border");
+    dialog.press("ArrowDown");
+    assert.equal(bounds("qs-zeus").top, start, "wrapped row below upper border");
+    assert.equal(other.scrollTop, 0);
+    dialog.type("ライダー");
+    assert.equal(target.scrollTop, 0, "a new query returns to its field and first results");
+    dialog.catalogue("failed");
+    panel.scrollTop = 90;
+    dialog.click((node) => node.type === "button" && node.props.children === "再試行");
+    assert.equal(panel.scrollTop, 0, "retry returns to the focused field");
+  });
+}
 
 for (const selection of ["query Enter", "all-results arrow selection"]) {
   test(`${selection} requests destination focus only after the quick dialog closes`, () => {
@@ -357,6 +661,59 @@ test("IME confirmation and Enter without results do not launch all-results navig
   assert.equal(dialog.frames.length, 0);
 });
 
+test("holding Escape clears once and a fresh press closes even without a native cancel event", () => {
+  const dialog = quickSearchFixture();
+  const modal = {
+    ownerDocument: { documentElement: { dataset: { worldEffects: "economy" } } },
+    dataset: {},
+    open: true,
+    close() { this.open = false; },
+  };
+  dialog.find((node) => node.type === "dialog").props.ref.current = modal;
+  dialog.type("ゼウス");
+  assert.equal(dialog.press("Escape"), true);
+  assert.equal(dialog.find((node) => node.type === "input").props.value, "");
+  assert.equal(dialog.press("Escape", { repeat: true }), true, "block native dialog cancel");
+  assert.deepEqual(dialog.events, []);
+  assert.equal(modal.open, true);
+  assert.equal(dialog.press("Escape"), true, "handle the second press on the search input");
+  assert.equal(modal.open, false);
+  assert.deepEqual(dialog.events, [["close"]]);
+});
+
+test("holding Escape after deselecting a full-search result keeps the query", () => {
+  const page = searchFixture(true);
+  const input = () => page.find((node) => node.type === "input").props;
+  page.type("ゼウス");
+  page.press("ArrowDown");
+  assert.ok(input()["aria-activedescendant"]);
+  assert.equal(page.press("Escape"), true);
+  assert.equal(input()["aria-activedescendant"], undefined);
+  assert.equal(page.press("Escape", { repeat: true }), true);
+  assert.equal(input().value, "ゼウス");
+  assert.equal(page.press("Escape"), true);
+  assert.equal(input().value, "");
+});
+
+for (const full of [false, true]) {
+  test(`a held IME Escape preserves the committed ${full ? "full" : "quick"} search query`, () => {
+    const search = searchFixture(full);
+    const value = () => search.find((node) => node.type === "input").props.value;
+    search.startComposition();
+    search.type("ぜうす");
+    assert.equal(search.press("Escape", { keyCode: 229, isComposing: true }), true);
+    search.endComposition("ゼウス");
+    search.advance(1);
+    assert.equal(search.press("Escape", { keyCode: 27 }), true);
+    assert.equal(value(), "ゼウス");
+    search.advance(350);
+    assert.equal(search.press("Escape", { keyCode: 27, repeat: true }), true);
+    assert.equal(value(), "ゼウス");
+    assert.equal(search.press("Escape", { keyCode: 27 }), true);
+    assert.equal(value(), "");
+  });
+}
+
 test("a held IME confirmation Enter cannot submit; a fresh Enter uses the committed query", () => {
   const dialog = quickSearchFixture();
   dialog.startComposition();
@@ -400,6 +757,27 @@ test("leaving a fresh full-search draft through a route link first commits the f
     link.props.beforeNavigate();
     assert.deepEqual(page.events, [["query", "六詠"]], "one replace per draft");
   }
+});
+
+test("a glossary term with spaces points to one quick-search option and opens its original record", async () => {
+  const { DREAM_GLOSSARY } = await import("../src/components/dream-chapter/dream-chapter-data.ts");
+  const { term } = DREAM_GLOSSARY.find((entry) => entry.term.startsWith("ノクスドライバー"));
+  const id = "dream-term-" + term;
+  const record = { document: { id, category: "world", to: "/dream-chapter", hash: "glossary" } };
+  const encoded = { document: { ...record.document, id: id.replaceAll(" ", "%20") } };
+  const dialog = quickSearchFixture();
+  dialog.searchResults.set("ノクス", [record, encoded]);
+  dialog.type("ノクス");
+  dialog.press("ArrowDown");
+  const activeId = dialog.find((node) => node.type === "input").props["aria-activedescendant"];
+  assert.match(activeId, /^\S+$/);
+  const option = dialog.find((node) => node.props?.id === activeId);
+  assert.equal(option.props.active, true);
+  assert.equal(option.props.result, record);
+  assert.notEqual(dialog.find((node) => node.props?.result === encoded).props.id, activeId);
+  dialog.press("Enter");
+  dialog.flushFrame();
+  assert.equal(dialog.events.at(-1)[1].document.id, id);
 });
 
 test("Enter uses the current query when the highlighted result belongs to the previous query", () => {
@@ -471,6 +849,89 @@ test("full search submits the current draft while the previously selected result
   assert.equal(fromKeyboard, true);
   assert.equal(source.cardId, "rider");
   assert.equal(source.search.q, "ライダー");
+});
+
+function fullSearchWithGroup() {
+  const page = searchFixture(true, { runEffects: true });
+  const input = () => page.find((node) => node.props?.id === "record-query").props;
+  input().ref.current = {
+    focus: ({ preventScroll }) => page.events.push(["focus", preventScroll]),
+    scrollIntoView: ({ block, behavior }) => page.events.push(["field", block, behavior]),
+  };
+  page.type("六詠");
+  return { page, input };
+}
+
+test("opening a category by keyboard cannot scroll to the record at the old preview index", () => {
+  const { page, input } = fullSearchWithGroup();
+  for (let i = 0; i < 5; i++) page.press("ArrowDown");
+  assert.equal(input()["aria-activedescendant"], "search-records-more-people");
+  page.events.length = 0;
+  assert.equal(page.press("Enter"), true);
+  assert.deepEqual(page.events, [
+    ["category", "people"],
+    ["focus", true],
+    ["field", "nearest", "instant"],
+  ]);
+  assert.equal(input()["aria-activedescendant"], undefined);
+  page.press("ArrowDown");
+  assert.equal(input()["aria-activedescendant"], "person-0");
+  assert.deepEqual(page.events.at(-1), ["scroll", "person-0", "nearest"]);
+});
+
+test("Escape from the last option and Up from the first reveal the full-search field", () => {
+  for (const [select, release] of [
+    ["ArrowUp", "Escape"],
+    ["ArrowDown", "ArrowUp"],
+  ]) {
+    const { page, input } = fullSearchWithGroup();
+    page.press(select);
+    assert.ok(input()["aria-activedescendant"]);
+    assert.equal(page.press(release), true);
+    assert.equal(input()["aria-activedescendant"], undefined);
+    assert.equal(input().value, "六詠");
+    assert.deepEqual(page.events.at(-1), ["field", "nearest", "instant"]);
+  }
+});
+
+test("a category button or a new draft cannot inherit a full-search highlight", () => {
+  const filtered = fullSearchWithGroup();
+  filtered.page.press("ArrowUp");
+  filtered.page.events.length = 0;
+  filtered.page.click((node) => node.props?.["data-category-id"] === "people");
+  assert.deepEqual(filtered.page.events, [["category", "people"]]);
+  assert.equal(filtered.input()["aria-activedescendant"], undefined);
+
+  const edited = fullSearchWithGroup();
+  edited.page.press("ArrowDown");
+  edited.page.events.length = 0;
+  edited.page.type("ゼウス");
+  edited.page.type("ゼウス様");
+  assert.deepEqual(edited.page.events, [["field", "nearest", "instant"]]);
+  assert.equal(edited.input()["aria-activedescendant"], undefined);
+});
+
+test("an unchanged filtered highlight stays still and ends when focus leaves full search", () => {
+  const { page, input } = fullSearchWithGroup();
+  page.click((node) => node.props?.["data-category-id"] === "people");
+  page.press("ArrowUp");
+  assert.equal(input()["aria-activedescendant"], "person-5");
+  page.events.length = 0;
+
+  page.setRecent(["ゼウス"]);
+  assert.equal(input()["aria-activedescendant"], "person-5");
+  assert.deepEqual(page.events, [], "updating history does not scroll the same selection again");
+
+  page.inputFocus(false);
+  page.setRecent(["ライダー"]);
+  page.inputFocus(true);
+  assert.equal(input()["aria-activedescendant"], undefined);
+  assert.deepEqual(page.events, []);
+  assert.equal(page.press("Enter"), false, "returning to the field submits the draft");
+  assert.deepEqual(page.events, [
+    ["remember", "六詠"],
+    ["query", "六詠"],
+  ]);
 });
 
 test("a highlight does not move onto another option when the history list changes", () => {
@@ -741,5 +1202,21 @@ test("editing, clearing, IME and a failed archive cannot submit an earlier query
     }
     dialog.catalogue("ready");
     assert.equal(dialog.frames.length, 0, change);
+  }
+});
+
+test("leaving the page cancels both loading and next-frame search navigation", () => {
+  for (const event of ["popstate", "pagehide"]) {
+    for (const loading of [true, false]) {
+      const dialog = searchFixture(false, { runEffects: true });
+      if (loading) dialog.catalogue("loading");
+      dialog.type("ゼウス");
+      dialog.press("Enter");
+      assert.equal(dialog.frames.length, loading ? 0 : 1);
+      dialog.leave(event);
+      if (loading) dialog.catalogue("ready");
+      assert.equal(dialog.frames.length, 0, event);
+      assert.equal(dialog.events.some(([kind]) => kind === "go"), false);
+    }
   }
 });

@@ -155,6 +155,12 @@ export function LibraryHub({
       id="my-library"
       aria-labelledby="library-hub-title"
       onKeyDown={(event) => {
+        // Focus can move to a confirmation or the next remove button before
+        // Enter is released. Require a fresh press to activate that button.
+        if (event.key === "Enter" && event.repeat && event.target instanceof HTMLButtonElement) {
+          event.preventDefault();
+          return;
+        }
         if (event.key === "Escape" && confirming) {
           event.preventDefault();
           setConfirming(null);

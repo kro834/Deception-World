@@ -135,6 +135,8 @@ test("archive is a single research destination, and same-page links preserve act
   assert.match(source, /search=\{\(previous\) => previous\}/);
 });
 
+const currentHref = "https://deception.invalid/search?q=zeus#record-results-heading";
+
 function menuLinkFixture() {
   const source = readFileSync(
     new URL("../src/components/world/world-chrome.tsx", import.meta.url),
@@ -160,12 +162,17 @@ function menuLinkFixture() {
       },
     },
   ).outputText;
+  const pending = [];
   const context = {
     Link: "router-link",
+    window: { location: { href: currentHref } },
     useRouter: () => ({}),
     useRef: (current) => ({ current }),
     useEffect: () => {},
-    focusMenuSectionAfterNavigation: () => () => {},
+    focusMenuSectionAfterNavigation(options) {
+      pending.push(options);
+      return () => {};
+    },
     React: { createElement: (type, props) => ({ type, props }) },
   };
   vm.runInNewContext(compiled, context);
@@ -177,7 +184,7 @@ function menuLinkFixture() {
     code: "RESULTS",
     onNavigate: () => closes++,
   });
-  return { ...link, closes: () => closes };
+  return { ...link, pending, closes: () => closes };
 }
 
 test("real local-link query callback preserves numeric, symbolic and literally quoted search strings", () => {
@@ -202,12 +209,38 @@ test("local menu activation closes once; modified clicks preserve native behavio
     { button: 1 },
     { defaultPrevented: true },
   ]) {
-    link.props.onClick({ button: 0, ...variant });
+    link.props.onClick({ button: 0, currentTarget: { href: currentHref }, ...variant });
   }
   assert.equal(link.closes(), 0);
-  link.props.onClick({ button: 0, detail: 0, preventDefault() {} });
+  assert.equal(link.pending.length, 0);
+  const currentTarget = { href: currentHref.replace("zeus", "saga") };
+  link.props.onClick({ button: 0, detail: 1, currentTarget });
   assert.equal(link.closes(), 1);
+  assert.equal(link.pending.length, 0, "a different URL keeps ordinary link navigation");
+  link.props.onClick({ button: 0, detail: 0, currentTarget, preventDefault() {} });
+  assert.equal(link.closes(), 2);
+  assert.equal(typeof link.pending[0].navigate, "function");
   assert.equal(link.props.hash, "record-results-heading");
+});
+
+test("reselecting the same menu URL skips history and moves focus only for keyboard activation", () => {
+  for (const detail of [0, 1]) {
+    const link = menuLinkFixture();
+    let prevented = false;
+    link.props.onClick({
+      button: 0,
+      detail,
+      currentTarget: { href: currentHref },
+      preventDefault() {
+        prevented = true;
+      },
+    });
+    assert.equal(prevented, true);
+    assert.equal(link.closes(), 1);
+    assert.equal(link.pending.length, 1);
+    assert.equal(link.pending[0].navigate, undefined);
+    assert.equal(link.pending[0].moveFocus, detail === 0);
+  }
 });
 
 test("dossier current-file priority remains intact outside page-local menu contexts", () => {

@@ -214,9 +214,9 @@ html[data-button-style="liquid"]
   ) {
   --lg-tint: 122 232 255;
   --lg-tint-a: 0.08;
-  /* --lg-veil-add: a press deepens the veil from wherever it rests (clear,
-     tinted or busy), never below it. */
-  --lg-fill: rgb(12 18 26 / calc(var(--lg-fill-alpha) + var(--lg-veil-add, 0)));
+  /* Busy and Tinted set the alpha on individual controls. Resolve the
+     fallback here so it wins even there, then deepen the veil on press. */
+  --lg-fill: rgb(12 18 26 / calc(var(--lg-fallback-fill-alpha, var(--lg-fill-alpha)) + var(--lg-veil-add, 0)));
   --lg-sheen: 0.05;
   --lg-glow: 0;
   --lg-rim: 0.7;
@@ -332,59 +332,61 @@ html[data-button-style="liquid"]
 
 /* The lens (Chromium). The capsule map suits the chips and plates; the
    round map the icon buttons. Displacement first, then the blur. */
-html[data-button-style="liquid"][data-liquid-lens]:not([data-world-effects="economy"])
-  body
-  :is(
-    .topbar nav a,
-    .manager-back,
-    .dream-back-link,
-    .rxs-footer-return,
-    .primary-action,
-    .poster-shuffle,
-    .poster-reset,
-    .poster-lock,
-    .cine-btn,
-    .cine-skip,
-    .rw-skip,
-    .rw-replay,
-    .rw-redive-button,
-    .ios-slide-open,
-    .form-pickup-close,
-    .form-pickup-end-close,
-    .rider-nightmare-dialog-close,
-    .world-column-dialog-close,
-    .rw-close,
-    .rider-special-site-link,
-    .command-deck-header-nav a,
-    .command-deck-scene-buttons > a,
-    .command-deck-enter,
-    .command-deck-down,
-    .command-deck-art-controls,
-    .command-deck-gallery-link,
-    .rxs-local-nav nav a,
-    .rxe-hero-primary,
-    .rxe-hero-secondary,
-    .exo-door
-  ):not(#lg-glass):not(#lg-glass):not(#lg-glass) {
-  -webkit-backdrop-filter: var(--lg-lens-stage, var(--lg-lens, url(#dw-liquid-lens-capsule))) blur(calc(var(--lg-blur) * var(--lg-mat))) saturate(var(--lg-sat)) !important;
-  backdrop-filter: var(--lg-lens-stage, var(--lg-lens, url(#dw-liquid-lens-capsule))) blur(calc(var(--lg-blur) * var(--lg-mat))) saturate(var(--lg-sat)) !important;
-}
+@media not (forced-colors: active) {
+  html[data-button-style="liquid"][data-liquid-lens]:not([data-world-effects="economy"])
+    body
+    :is(
+      .topbar nav a,
+      .manager-back,
+      .dream-back-link,
+      .rxs-footer-return,
+      .primary-action,
+      .poster-shuffle,
+      .poster-reset,
+      .poster-lock,
+      .cine-btn,
+      .cine-skip,
+      .rw-skip,
+      .rw-replay,
+      .rw-redive-button,
+      .ios-slide-open,
+      .form-pickup-close,
+      .form-pickup-end-close,
+      .rider-nightmare-dialog-close,
+      .world-column-dialog-close,
+      .rw-close,
+      .rider-special-site-link,
+      .command-deck-header-nav a,
+      .command-deck-scene-buttons > a,
+      .command-deck-enter,
+      .command-deck-down,
+      .command-deck-art-controls,
+      .command-deck-gallery-link,
+      .rxs-local-nav nav a,
+      .rxe-hero-primary,
+      .rxe-hero-secondary,
+      .exo-door
+    ):not(#lg-glass):not(#lg-glass):not(#lg-glass) {
+    -webkit-backdrop-filter: var(--lg-lens-stage, var(--lg-lens, url(#dw-liquid-lens-capsule))) blur(calc(var(--lg-blur) * var(--lg-mat))) saturate(var(--lg-sat)) !important;
+    backdrop-filter: var(--lg-lens-stage, var(--lg-lens, url(#dw-liquid-lens-capsule))) blur(calc(var(--lg-blur) * var(--lg-mat))) saturate(var(--lg-sat)) !important;
+  }
 
-html[data-button-style="liquid"][data-liquid-lens]:not([data-world-effects="economy"])
-  body
-  :is(
-    .side-panel-trigger:not(:is([data-ipad-menu="compact"]:is([data-ipad-menu-scrolled="true"], [data-ipad-menu-motion]), [data-phone-landscape-menu="true"]:is([data-phone-landscape-hidden="true"], [data-phone-landscape-motion])) *),
-    .episode-controls button,
-    .episode-pickup-plus,
-    .side-panel-close,
-    .site-announcement-close,
-    .episode-pickup-close,
-    .dream-dossier-close,
-    .quick-search-close,
-    .zeus-button:not([data-dragging="true"])
-  ):not(#lg-glass):not(#lg-glass):not(#lg-glass) {
-  -webkit-backdrop-filter: var(--lg-lens-stage, var(--lg-lens, url(#dw-liquid-lens-round))) blur(calc(var(--lg-blur) * var(--lg-mat))) saturate(var(--lg-sat)) !important;
-  backdrop-filter: var(--lg-lens-stage, var(--lg-lens, url(#dw-liquid-lens-round))) blur(calc(var(--lg-blur) * var(--lg-mat))) saturate(var(--lg-sat)) !important;
+  html[data-button-style="liquid"][data-liquid-lens]:not([data-world-effects="economy"])
+    body
+    :is(
+      .side-panel-trigger:not(:is([data-ipad-menu="compact"]:is([data-ipad-menu-scrolled="true"], [data-ipad-menu-motion]), [data-phone-landscape-menu="true"]:is([data-phone-landscape-hidden="true"], [data-phone-landscape-motion])) *),
+      .episode-controls button,
+      .episode-pickup-plus,
+      .side-panel-close,
+      .site-announcement-close,
+      .episode-pickup-close,
+      .dream-dossier-close,
+      .quick-search-close,
+      .zeus-button:not([data-dragging="true"])
+    ):not(#lg-glass):not(#lg-glass):not(#lg-glass) {
+    -webkit-backdrop-filter: var(--lg-lens-stage, var(--lg-lens, url(#dw-liquid-lens-round))) blur(calc(var(--lg-blur) * var(--lg-mat))) saturate(var(--lg-sat)) !important;
+    backdrop-filter: var(--lg-lens-stage, var(--lg-lens, url(#dw-liquid-lens-round))) blur(calc(var(--lg-blur) * var(--lg-mat))) saturate(var(--lg-sat)) !important;
+  }
 }
 
 /* ---------------------------------------------------------------
@@ -575,7 +577,7 @@ html[data-button-style="liquid"] body [data-lg-busy]:not(#lg-glass):not(#lg-glas
 html[data-button-style="liquid"]
   body
   [data-lg-tone="light"]:not(.zeus-button):not(#lg-glass):not(#lg-glass):not(#lg-glass) {
-  --lg-fill: rgb(250 251 253 / 0.58);
+  --lg-fill: rgb(250 251 253 / var(--lg-fallback-fill-alpha, 0.58));
   --lg-tint-a: 0.05;
   --lg-sheen: 0.1;
   --lg-shadow-a: 0.18;
@@ -1171,7 +1173,8 @@ html[data-button-style="liquid"][data-world-effects="economy"] {
   --lg-sat: 1.4;
 }
 
-html[data-button-style="liquid"][data-world-effects="economy"]
+/* Keep the shadow level with the material so forced colours can clear it. */
+html[data-button-style="liquid"]:where([data-world-effects="economy"])
   body
   :is(
     .topbar nav a,
@@ -1231,7 +1234,7 @@ html[data-button-style="liquid"][data-world-effects="economy"][data-press-ready]
    legibility on its own. */
 @supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
   html[data-button-style="liquid"] {
-    --lg-fill-alpha: 0.84;
+    --lg-fallback-fill-alpha: 0.84;
   }
 }
 
@@ -1242,14 +1245,14 @@ html[data-button-style="liquid"][data-world-effects="economy"][data-press-ready]
 @media (prefers-reduced-transparency: reduce) {
   html[data-button-style="liquid"] {
     --lg-blur: 14px;
-    --lg-fill-alpha: 0.84;
+    --lg-fallback-fill-alpha: 0.84;
   }
 }
 
 @media (prefers-contrast: more), (forced-colors: active) {
-  html[data-button-style="liquid"]
-    body
-    :is(.cine-btn-primary, .command-deck-enter, .command-deck-scene-buttons > a):focus-visible {
+  /* Only the glass rules below consume these properties. Every glass
+     button and link needs a focus ring distinct from its resting edge. */
+  html[data-button-style="liquid"] body :is(button, a):focus-visible {
     --lg-keyboard-outline: 2px solid var(--lg-keyboard-ink);
     --lg-keyboard-offset: 3px;
   }

@@ -17,7 +17,8 @@
 //   --lens-sx for its current link (aria-current). The sheet draws the lens
 //   on the track's free ::after and springs it to the new link; a move
 //   marks data-lens-moving for LENS_SWELL_MS so it swells while it travels.
-//   Measured when aria-current changes, a track appears or a track resizes.
+//   Measured when aria-current or display preferences change, a track
+//   appears or a track resizes.
 // - Origin: the quick search panel grows out of the control that opened
 //   it. The last pointerdown's point is kept, and when
 //   one of those dialogs opens its --glass-ox / --glass-oy say where that
@@ -119,10 +120,18 @@ export function watchGlassChrome(doc = document) {
   };
 
   /* ---- lens ---- */
-  /** @type {WeakMap<Element, { x: number, w0: number }>} */
+  /** @type {WeakMap<Element, { x: number, y: number, width: number, height: number, w0: number }>} */
   const lenses = new WeakMap();
-  /** @type {WeakMap<Element, number>} */
-  const swells = new WeakMap();
+  /** @type {Map<Element, number>} */
+  const swells = new Map();
+  /** @param {Element} track */
+  const stopSwell = (track) => {
+    const timer = swells.get(track);
+    if (timer === undefined) return;
+    view.clearTimeout(timer);
+    swells.delete(track);
+    track.removeAttribute("data-lens-moving");
+  };
   const resize = typeof view.ResizeObserver === "function"
     ? new view.ResizeObserver((entries) => {
       for (const entry of entries) {
@@ -138,6 +147,7 @@ export function watchGlassChrome(doc = document) {
     const el = /** @type {HTMLElement} */ (track);
     const link = /** @type {HTMLElement | null} */ (el.querySelector('a[aria-current]:not([aria-current="false"])'));
     if (!link || optedOut() || plain.matches || link.offsetWidth === 0 || el.offsetWidth === 0) {
+      stopSwell(el);
       el.removeAttribute("data-glass-lens");
       lenses.delete(el);
       return;
@@ -150,10 +160,9 @@ export function watchGlassChrome(doc = document) {
     const y = chainTop(link) - chainTop(el) - el.clientTop;
     const was = lenses.get(el);
     const w0 = was ? was.w0 : r.width;
-    if (was && Math.abs(was.x - x) < 0.5 && el.hasAttribute("data-glass-lens")) {
-      el.style.setProperty("--lens-sx", `${r.width / w0}`);
-      return;
-    }
+    // Two rows of the compact chapter grid can share a column.
+    if (was && was.x === x && was.y === y && was.width === r.width &&
+        was.height === r.height && el.hasAttribute("data-glass-lens")) return;
     // The lens scales about its centre, so its box starts half the width
     // change earlier.
     el.style.setProperty("--lens-x", `${x + (r.width - w0) / 2}px`);
@@ -161,36 +170,45 @@ export function watchGlassChrome(doc = document) {
     el.style.setProperty("--lens-w0", `${w0}px`);
     el.style.setProperty("--lens-h", `${r.height}px`);
     el.style.setProperty("--lens-sx", `${r.width / w0}`);
-    lenses.set(el, { x, w0 });
+    lenses.set(el, { x, y, ...r, w0 });
     if (!el.hasAttribute("data-glass-lens")) {
       el.setAttribute("data-glass-lens", "");
       return;
     }
-    if (resized) return;
+    if (resized || calm.matches) {
+      stopSwell(el);
+      return;
+    }
     // A travel: swell while it moves.
     view.clearTimeout(swells.get(el) ?? 0);
     el.setAttribute("data-lens-moving", "");
-    swells.set(el, view.setTimeout(() => el.removeAttribute("data-lens-moving"), LENS_SWELL_MS));
+    swells.set(el, view.setTimeout(() => stopSwell(el), LENS_SWELL_MS));
   };
-  // A new track is measured once; after that only its aria-current changes
-  // (the observer) and its size changes (the resize observer) measure it,
-  // so the page's other DOM work costs one query, never a layout read.
+  // Ordinary DOM changes only discover new tracks. Revisit existing tracks
+  // on a selection, size or display preference change.
   let scanQueued = 0;
+  let refreshAll = false;
   /** @type {Set<Element>} */
   const pending = new Set();
   const scan = () => {
     scanQueued = 0;
     for (const track of doc.querySelectorAll(TRACKS)) {
-      if (watched.has(track)) continue;
-      watched.add(track);
-      resize?.observe(track);
+      if (!watched.has(track)) {
+        watched.add(track);
+        resize?.observe(track);
+      } else if (!refreshAll) continue;
       pending.add(track);
     }
+    refreshAll = false;
     for (const track of pending) if (track.isConnected) measure(track);
     pending.clear();
   };
   const queueScan = () => {
     if (!scanQueued) scanQueued = view.requestAnimationFrame(scan);
+  };
+  const refreshTracks = () => {
+    refreshAll = true;
+    queueScan();
   };
 
   /* ---- origin ---- */
@@ -232,7 +250,9 @@ export function watchGlassChrome(doc = document) {
 
   const observer = new view.MutationObserver((records) => {
     for (const record of records) {
-      if (record.type === "attributes" && record.attributeName === "open") {
+      if (record.target === root) {
+        refreshTracks();
+      } else if (record.type === "attributes" && record.attributeName === "open") {
         const t = /** @type {HTMLElement} */ (record.target);
         if (t.hasAttribute("open") && t.matches(GROWS)) origin(t);
       } else if (record.type === "attributes") {
@@ -269,18 +289,32 @@ export function watchGlassChrome(doc = document) {
   doc.addEventListener("keydown", onKey, { passive: true, capture: true });
   view.addEventListener("scroll", onScroll, { passive: true, capture: true });
   doc.addEventListener("visibilitychange", onScroll);
+  // Some WebKit builds notify matchMedia before they update the lens's
+  // pseudo-element rules. Stop any transition and its swell in the same turn.
+  const syncMotion = () => {
+    root.setAttribute("data-glass-ready", calm.matches ? "still" : "");
+    if (!calm.matches) return;
+    release();
+    for (const track of swells.keys()) stopSwell(track);
+  };
+  calm.addEventListener?.("change", syncMotion);
+  plain.addEventListener?.("change", refreshTracks);
+  observer.observe(root, { attributes: true, attributeFilter: ["data-button-style"] });
   observer.observe(doc.body, {
     subtree: true,
     childList: true,
     attributes: true,
     attributeFilter: ["aria-current", "open"],
   });
-  root.setAttribute("data-glass-ready", "");
+  syncMotion();
   scan();
 
   return () => {
     release();
     if (scanQueued) view.cancelAnimationFrame(scanQueued);
+    calm.removeEventListener?.("change", syncMotion);
+    plain.removeEventListener?.("change", refreshTracks);
+    for (const track of swells.keys()) stopSwell(track);
     observer.disconnect();
     resize?.disconnect();
     doc.removeEventListener("pointermove", onMove);

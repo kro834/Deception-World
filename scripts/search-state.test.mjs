@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+import { defaultParseSearch } from "@tanstack/react-router";
 import { validateSearchState } from "../src/components/search/search-state.ts";
 
 test("coerces primitive query values and rejects arrays and objects", () => {
@@ -12,6 +13,14 @@ test("coerces primitive query values and rejects arrays and objects", () => {
   // The cut never leaves half of a surrogate pair (it would come back as U+FFFD).
   assert.equal(validateSearchState({ q: `${"x".repeat(119)}𠮷` }).q, "x".repeat(119));
   assert.equal(validateSearchState({ q: `${"x".repeat(118)}𠮷y` }).q, `${"x".repeat(118)}𠮷`);
+});
+
+test("JSON-quoted search URLs keep complete characters and repair unpaired surrogates", () => {
+  const q = JSON.stringify("資料\ud800𠮷\udc00🔎");
+  const parsed = defaultParseSearch("?" + new URLSearchParams({ q }));
+  const { q: query } = validateSearchState(parsed);
+  assert.equal(query, "資料\ufffd𠮷\ufffd🔎");
+  assert.equal(decodeURIComponent(encodeURIComponent(query)), query);
 });
 
 test("keeps only recognized categories and lets the page default unknown values to all", () => {

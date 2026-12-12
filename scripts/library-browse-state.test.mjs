@@ -7,6 +7,7 @@ import { defaultParseSearch, defaultStringifySearch } from "@tanstack/react-rout
 import { LIBRARY_ENTRIES, LIBRARY_KINDS, searchLibrary } from "../src/lib/library-data.ts";
 import * as browse from "../src/lib/library-browse-state.ts";
 import { filterLibraryBrowse } from "../src/lib/library-browse-filter.ts";
+import { isSearchCompositionKey } from "../src/components/search/search-ui-helpers.ts";
 import * as guides from "../src/lib/inquiry-guides.ts";
 
 const plain = (value) => JSON.parse(JSON.stringify(value));
@@ -258,6 +259,7 @@ function mount(initial = {}, savedState = {}) {
       if (name === "@/lib/record-images") return { recordImage: (src) => ({ src }) };
       if (name === "@/lib/library-browse-state") return browse;
       if (name === "@/lib/library-browse-filter") return { filterLibraryBrowse };
+      if (name === "@/components/search/search-ui-helpers") return { isSearchCompositionKey };
       if (name === "@/lib/record-arrival")
         return { watchRecordArrival: (...args) => arrivals.push(args) };
       // Owner (2026-10-21): the opener hands the landing ring's sheet to the arrival watcher.
@@ -618,6 +620,37 @@ test("IME never debounces or submits a confirming Enter; finished text writes on
   assert.equal(h.writes[0].selection.q, "シエル");
 });
 
+test("Escape just after composition leaves the library query and filters intact", () => {
+  const h = mount({ query: "サーガ", kind: "person", scope: "saved" });
+  const escape = (time, repeat = false) => {
+    h.time(time);
+    let prevented = false;
+    h.field().props.onKeyDown({
+      key: "Escape",
+      repeat,
+      nativeEvent: { key: "Escape", keyCode: 27, isComposing: false },
+      preventDefault() {
+        prevented = true;
+      },
+    });
+    h.render();
+    return prevented;
+  };
+  h.field().props.onCompositionStart();
+  h.input("サーガし");
+  h.field().props.onCompositionEnd({ currentTarget: { value: "サーガ" } });
+  h.render();
+  assert.equal(escape(1001), true, "prevent the native search clear");
+  assert.equal(escape(1049), true);
+  assert.equal(escape(1350, true), true);
+  assert.equal(h.field().props.value, "サーガ");
+  assert.deepEqual(h.writes, []);
+  assert.equal(escape(1400), true, "a fresh Escape clears only the query");
+  assert.equal(h.field().props.value, "");
+  assert.deepEqual(plain(h.writes[0].selection), { q: "", kind: "person", scope: "saved" });
+  assert.equal(escape(1500), false, "the page keeps Escape from an empty field");
+});
+
 test("Back/Forward cancels pending text, and reload starts from validated URL state", () => {
   const h = mount({ query: "サーガ", kind: "person", scope: "saved" });
   assert.equal(h.field().props.value, "サーガ");
@@ -662,6 +695,33 @@ test("kind and saved facets write the latest draft atomically and reset explicit
   );
   h.button("条件をリセット").props.onClick();
   assert.deepEqual(plain(h.writes.at(-1).selection), { q: "", kind: "all", scope: "all" });
+});
+
+test("both filter resets reveal the library field below the bar without scrolling on edits", () => {
+  for (const label of ["検索条件をクリア", "条件をリセット"]) {
+    const h = mount({ query: "該当なし", kind: "person", scope: "saved" });
+    const actions = [];
+    h.field().props.ref.current = {
+      focus: (options) => actions.push(["focus", plain(options)]),
+      scrollIntoView: (options) => actions.push(["reveal", plain(options)]),
+    };
+    h.input("該当なし2");
+    assert.deepEqual(actions, []);
+    h.button(label).props.onClick();
+    h.acknowledge();
+    h.flush();
+    assert.deepEqual(actions, [
+      ["focus", { preventScroll: true }],
+      ["reveal", { block: "nearest", inline: "nearest", behavior: "instant" }],
+    ]);
+    assert.equal(h.writes.length, 1);
+    assert.deepEqual(plain(h.writes[0].selection), { q: "", kind: "all", scope: "all" });
+  }
+  const css = readFileSync(new URL("../src/styles-ring-library.css", import.meta.url), "utf8");
+  assert.match(
+    css,
+    /#library-search[^{]*\{[^}]*scroll-margin-block:[^;]*--sh-bar-h[^;]*safe-area-inset-top/,
+  );
 });
 
 test("visual kind entrances preserve the current words and saved scope, then focus the results", () => {
@@ -771,7 +831,7 @@ test("a failed save keeps the known saved shelf and the original button focus", 
   assert.equal(text(h.tree()).includes("保存データを利用できません"), false);
 });
 
-test("library navigation preserves guide and hash while canonicalizing filter writes", () => {
+test("library filters preserve the guide and hash without jumping back to the anchor", () => {
   const exported = {};
   const calls = [];
   runInNewContext(compile("src/components/library/library-route-page.tsx"), {
@@ -801,12 +861,20 @@ test("library navigation preserves guide and hash while canonicalizing filter wr
   assert.equal(calls[0].hash, true);
   assert.equal(calls[0].replace, true);
   assert.equal(calls[0].resetScroll, false);
+  assert.equal(calls[0].hashScrollIntoView, false, "typing keeps the focused field in view");
   page.props.onGuideChange("forms");
   assert.deepEqual(
     plain(calls[1].search({ q: "サーガ", kind: "person", scope: "saved", guide: "keepers" })),
     { q: "サーガ", kind: "person", scope: "saved", guide: "forms" },
   );
   assert.equal(calls[1].hash, true);
+  assert.equal(calls[1].hashScrollIntoView, false, "opening a question stays at its button");
+  assert.equal(calls[1].resetScroll, false);
+  page.props.onBrowseChange({ q: "シエル", kind: "person", scope: "all" }, { replace: false });
+  assert.equal(calls[2].replace, false);
+  assert.equal(calls[2].hash, true);
+  assert.equal(calls[2].resetScroll, false);
+  assert.equal(calls[2].hashScrollIntoView, false, "changing a facet keeps its own position");
 });
 
 test("full-text departure waits for pending shelf query; modifier clicks stay native", async () => {

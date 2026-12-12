@@ -2342,6 +2342,16 @@
     .world.search-page,
     html body .world.search-page.search-observatory[data-search-page][data-search-mode]
   )
+    .search-input-row
+    > svg {
+    color: CanvasText;
+    filter: none;
+  }
+
+  :is(
+    .world.search-page,
+    html body .world.search-page.search-observatory[data-search-page][data-search-mode]
+  )
     .search-input-row:focus-within {
     outline-color: Highlight;
     box-shadow: none;
@@ -2725,6 +2735,11 @@ html body .world.search-page.search-observatory:not(#p5s#p5s#p5s) .dxl-art[data-
 }
 
 @media (forced-colors: active) {
+  /* Without its gradients the bar must still cover scrolling text. */
+  html body .world.search-page.search-observatory:not(#p5s#p5s#p5s) > header.search-topbar {
+    background: Canvas;
+  }
+
   html body .world.search-page.search-observatory:not(#p5s#p5s#p5s) .dxl-art[data-sigil] > b {
     display: block;
   }

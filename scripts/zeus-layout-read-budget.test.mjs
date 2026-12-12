@@ -370,3 +370,100 @@ test("dialog body text counts before page end without scanning the covered page"
     "ordinary page prose is unchanged",
   );
 });
+
+test("when the keyboard leaves no free step, search keeps the clear and close targets usable", () => {
+  const { exports: policy, fixture, Element, Button } = runtime();
+  // 320px wide, 150px visible. The 44px clear button is centred at (270,95).
+  const field = new Element("field", rect(25, 65, 270, 60), { selectors: [".quick-search-field"] });
+  const close = new Button("close", rect(220, 15, 75, 44));
+  const button = new Button("ciel", rect(248, 78, 60, 60));
+  const input = field.append(new Element("input", rect(64, 69, 176, 52)));
+  const clear = field.append(new Button("clear", rect(248, 73, 44, 44)));
+  const words = [];
+  const dialog = {
+    dataset: { keyboardViewport: "true" },
+    querySelectorAll: (selector) => {
+      if (selector === policy.words) return words;
+      if (!selector.startsWith(policy.controls)) return [];
+      return selector.includes(".quick-search-clear") && selector.includes(".quick-search-field input")
+        ? [close, field, input, clear]
+        : [close, field];
+    },
+  };
+  fixture.document = {
+    documentElement: {},
+    scrollingElement: { scrollTop: 0, scrollHeight: 2000 },
+    createTreeWalker(element) {
+      const nodes = [...element.nodes];
+      return { nextNode: () => nodes.shift() };
+    },
+    createRange() {
+      let node;
+      return {
+        selectNodeContents(next) { node = next; },
+        getClientRects: () => [node.rect],
+      };
+    },
+  };
+  fixture.window = {
+    innerHeight: 740,
+    getComputedStyle: () => ({ visibility: "visible", pointerEvents: "auto" }),
+  };
+  function place({
+    height = 150, top = 0, search = true, dropped = false, x = 278, y = height - 42,
+    width = 320, left = 0, scale = 1, origin = 65, shift = 0,
+  } = {}) {
+    fixture.window.visualViewport = { scale };
+    button.closest = (s) => (s === "dialog" || (search && s === "dialog.quick-search") ? dialog : null);
+    field.rect = rect(25, top + origin, 270, 60);
+    input.rect = rect(64, top + origin + 4, 176, 52);
+    clear.rect = rect(248, top + origin + 8, 44, 44);
+    close.rect = rect(220, top + 15 + shift, 75, 44);
+    const preferred = Object.freeze({ x, y: top + y });
+    return plain(policy.choose({
+      buttonRef: { current: button },
+      getViewport: () => ({ width, height, offsetLeft: left, offsetTop: top }),
+      restingSize: () => ({ width: 60, height: 60 }),
+      readBounds: () => ({ minX: left + 42, maxX: left + width - 42, minY: top + 42, maxY: top + height - 42 }),
+      stepAway: { current: null },
+      droppedHere: { current: dropped },
+      preferred,
+    }));
+  }
+  for (const top of [0, 24]) {
+    for (const height of [150, 130]) {
+      const spot = place({ height, top });
+      assert.ok(spot.x + 30 < 248, "clear remains fully exposed");
+      assert.ok(spot.x + 30 < close.rect.left, "close remains fully exposed");
+      assert.ok(spot.y + 30 < top + 95, "field centre remains clear");
+      assert.deepEqual(spot, { x: 42, y: top + 42 }, "within the existing safe insets");
+    }
+  }
+  assert.deepEqual(place({ dropped: true }), { x: 42, y: 42 }, "drops still yield to controls");
+  assert.deepEqual(place({ height: 240, x: 120, dropped: true }), { x: 120, y: 198 }, "clear drop stays put");
+  assert.deepEqual(place({ height: 240 }), { x: 278, y: 198 }, "ordinary placement stays put");
+  assert.deepEqual(place({ search: false }), { x: 278, y: 108 }, "other dialogs retain their fallback");
+  assert.equal(field.reads, 8, "the rescue reuses the existing field rectangle");
+  assert.deepEqual(place({ height: 200, top: 24 }), { x: 278, y: 182 }, "3px of real clearance is enough");
+  assert.deepEqual(place({ height: 197, x: 112, dropped: true }), { x: 112, y: 155 }, "keep an exact-fit drop");
+  assert.deepEqual(place({ height: 200, x: 160, y: 100 }), { x: 160, y: 158 }, "use the next clear step before the corner");
+  words.push(new Element("heading", rect(130, 146, 60, 24)).word("資料"));
+  assert.deepEqual(place({ height: 200, x: 160, y: 100 }), { x: 42, y: 42 }, "skip a step over the heading");
+  words.pop();
+  assert.deepEqual(place({ height: 168 }), { x: 42, y: 42 }, "keep the leading text clear of a lower rescue");
+  assert.deepEqual(place({ height: 150, origin: 20, shift: -45 }), { x: 42, y: 108 }, "scrolling the header out leaves the bottom safer");
+  assert.deepEqual(place({ height: 196 }), { x: 42, y: 42 }, "avoid placing over the results heading");
+  assert.deepEqual(
+    place({ height: 168, origin: 45, shift: -20 }),
+    { x: 42, y: 126 },
+    "a partly scrolled input keeps its first character clear",
+  );
+  // A stale keyboard flag can remain until the next animation frame during pinch zoom.
+  const zoom = { width: 100, height: 231, left: 220, scale: 3.2, origin: 96, shift: 13 };
+  assert.deepEqual(place(zoom), { x: 278, y: 189 }, "pinching to the right must never put the rescue over close");
+  delete dialog.dataset.keyboardViewport;
+  assert.deepEqual(place({ height: 200 }), { x: 278, y: 158 }, "a full-size dialog keeps the original placement");
+  dialog.dataset.shortViewport = "";
+  assert.deepEqual(place({ height: 150, origin: 69 }), { x: 42, y: 42 }, "a resized layout also keeps clear exposed");
+  assert.deepEqual(place(zoom), { x: 278, y: 189 }, "a short dialog still leaves pinch zoom to the browser");
+});

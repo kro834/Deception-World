@@ -1,22 +1,24 @@
-/** Keep keyboard reading order after a menu's local-fragment navigation.
- * Pending focus belongs to one activation and yields to any later intent. */
+/** A menu activation yields to any later intent while its destination settles. */
 export function focusMenuSectionAfterNavigation({
   pathname,
   id,
   navigate,
+  moveFocus = true,
   watchNavigation,
   doc = document,
   win = window,
 }: {
   pathname: string;
   id: string;
-  navigate: () => Promise<unknown>;
+  /** Omit for the current URL. The router would restore the old scroll position. */
+  navigate?: () => Promise<unknown>;
+  moveFocus?: boolean;
   watchNavigation: (listener: (pathname: string, hash: string) => void) => () => void;
   doc?: Document;
   win?: Window;
 }): () => void {
   let cancelled = false;
-  let firstNavigation = true;
+  let firstNavigation = Boolean(navigate);
   let frame = 0;
   let attempts = 0;
   let clearTemporaryFocus: (() => void) | undefined;
@@ -53,14 +55,15 @@ export function focusMenuSectionAfterNavigation({
     if (cancelled || win.location.pathname !== pathname || hash !== id) return cancel();
     const target = doc.getElementById(id);
     if (!target?.isConnected) return cancel();
-    // React releases the dialog's inert siblings and optional opener focus
-    // in its close cleanup. Do not compete with that cleanup or scroll again.
+    // React releases scroll lock, inert siblings and opener focus when the menu closes.
     if (doc.documentElement.dataset.sideMenuOpen === "true" || target.closest("[inert]")) {
       if (++attempts < 12) frame = win.requestAnimationFrame(focus);
       else cancel();
       return;
     }
     stopPending();
+    if (!navigate) target.scrollIntoView({ block: "start" });
+    if (!moveFocus) return;
     if (!target.matches("a[href],button,input,select,textarea,summary,[tabindex]")) {
       target.setAttribute("tabindex", "-1");
       target.setAttribute("data-route-focus", "true");
@@ -78,7 +81,7 @@ export function focusMenuSectionAfterNavigation({
   // Close has already been requested. Start the router after this click,
   // keeping synchronous failures and aborted navigations out of the UI.
   void Promise.resolve()
-    .then(() => (cancelled ? undefined : navigate()))
+    .then(() => (cancelled ? undefined : navigate?.()))
     .then(() => {
       firstNavigation = false;
       if (!cancelled) frame = win.requestAnimationFrame(focus);

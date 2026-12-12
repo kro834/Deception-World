@@ -1,10 +1,11 @@
 import { useSyncExternalStore } from "react";
+import { clipSearchQuery } from "./search-state.ts";
 
 /** Recent site-search queries, newest first, kept in this browser only. */
 export const RECENT_SEARCH_KEY = "dw-search-recent-v1";
 export const RECENT_SEARCH_LIMIT = 8;
-const MAX_QUERY_LENGTH = 120;
 
+const cleanQuery = (value: string) => clipSearchQuery(value.replace(/\s+/g, " ").trim());
 const fold = (value: string) => value.normalize("NFKC").toLowerCase().replace(/\s+/g, " ").trim();
 
 export function parseRecentSearches(raw: string | null): string[] {
@@ -16,7 +17,7 @@ export function parseRecentSearches(raw: string | null): string[] {
     const list: string[] = [];
     for (const item of data) {
       if (typeof item !== "string") continue;
-      const query = item.replace(/\s+/g, " ").trim().slice(0, MAX_QUERY_LENGTH);
+      const query = cleanQuery(item);
       if (!query || seen.has(fold(query))) continue;
       seen.add(fold(query));
       list.push(query);
@@ -29,7 +30,7 @@ export function parseRecentSearches(raw: string | null): string[] {
 }
 
 export function pushRecentSearch(list: readonly string[], query: string): string[] {
-  const clean = query.replace(/\s+/g, " ").trim().slice(0, MAX_QUERY_LENGTH);
+  const clean = cleanQuery(query);
   if (!clean) return [...list];
   return [clean, ...list.filter((item) => fold(item) !== fold(clean))].slice(
     0,

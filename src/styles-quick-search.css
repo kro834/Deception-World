@@ -827,10 +827,10 @@ dialog.quick-search :is(button, a):focus-visible {
   }
 }
 
-/* A phone rotated sideways keeps the sheet inside both notch insets. The
-   compact head/field leave a useful result row even with a 375px viewport. */
+/* A phone rotated sideways keeps the sheet inside both notch insets.
+   Keep the iPad exclusion weightless so the keyboard geometry below wins. */
 @media (orientation: landscape) and (max-height: 500px) and (max-width: 980px) and (pointer: coarse) {
-  html:not([data-ipad-viewport="contained"]) dialog.quick-search {
+  html:where(:not([data-ipad-viewport="contained"])) dialog.quick-search {
     --qs-top: max(8px, env(safe-area-inset-top, 0px));
     left: max(12px, env(safe-area-inset-left, 0px));
     right: max(12px, env(safe-area-inset-right, 0px));
@@ -844,19 +844,20 @@ dialog.quick-search :is(button, a):focus-visible {
     margin: var(--qs-top) auto auto;
     max-height: calc(100dvh - var(--qs-top) - max(8px, env(safe-area-inset-bottom, 0px)));
   }
-  html:not([data-ipad-viewport="contained"]) dialog.quick-search .quick-search-panel {
+  html:where(:not([data-ipad-viewport="contained"])) dialog.quick-search .quick-search-panel {
     max-height: calc(100dvh - var(--qs-top) - max(8px, env(safe-area-inset-bottom, 0px)));
   }
-  html:not([data-ipad-viewport="contained"]) dialog.quick-search .quick-search-head {
+  html:where(:not([data-ipad-viewport="contained"])) dialog.quick-search .quick-search-head {
     padding: 8px 12px 0;
   }
-  html:not([data-ipad-viewport="contained"]) dialog.quick-search .quick-search-field {
+  html:where(:not([data-ipad-viewport="contained"])) dialog.quick-search .quick-search-field {
     min-height: 44px;
     margin: 8px 12px;
   }
-  html:not([data-ipad-viewport="contained"]) dialog.quick-search .quick-search-field input {
+  html:where(:not([data-ipad-viewport="contained"])) dialog.quick-search .quick-search-field input {
     min-height: 44px;
   }
+
 }
 
 dialog.quick-search[data-keyboard-viewport="true"] {
@@ -867,8 +868,36 @@ dialog.quick-search[data-keyboard-viewport="true"] {
 }
 dialog.quick-search[data-keyboard-viewport="true"] .quick-search-panel {
   max-height: var(--qs-keyboard-space);
+}
+dialog.quick-search:is([data-keyboard-viewport="true"], [data-short-viewport]) .quick-search-panel {
   overflow: auto;
   overscroll-behavior: contain;
+}
+/* Keep one scroller if the keyboard or a split window leaves too little
+   space for a result between the field and footer. */
+dialog.quick-search:is([data-keyboard-viewport="true"], [data-short-viewport]) .quick-search-field {
+  flex-shrink: 0;
+}
+dialog.quick-search[data-short-viewport] .quick-search-field[data-keep-query]:focus-within {
+  position: sticky;
+  top: 4px;
+  z-index: 2;
+}
+dialog.quick-search[data-short-viewport] .quick-search-list {
+  flex: none;
+  overflow: visible;
+}
+/* Touch hides the key guide. In a wide, short sheet the count and link
+   can share a line, leaving the last result clear of the pinned field.
+   Keep the phone dock and wrapping for larger text. */
+@media (pointer: coarse) and (min-width: 641px) {
+  dialog.quick-search[data-short-viewport] .quick-search-foot {
+    justify-content: flex-start;
+    padding-block: 6px;
+  }
+  dialog.quick-search[data-short-viewport] .quick-search-foot > #quick-search-hint {
+    flex: 0 1 auto;
+  }
 }
 dialog.quick-search[data-keyboard-viewport="true"] .quick-search-head {
   padding-block: 6px 0;
@@ -1045,6 +1074,9 @@ dialog.quick-search[data-keyboard-viewport="true"] .quick-search-list {
   }
   .quick-search-head > p {
     grid-template-columns: minmax(0, 1fr);
+  }
+  .quick-search-field:focus-within svg {
+    filter: none;
   }
   dialog.quick-search :is(.quick-search-close, .quick-search-empty button, kbd) {
     border: 1px solid ButtonText;
@@ -1821,6 +1853,14 @@ dialog.quick-search
   dialog.quick-search .quick-search-full > span {
     display: inline-block;
     color: var(--qs-gold);
+  }
+
+  /* The glass surface fixes the field's border and shadow. The clear button
+     keeps its own ring when focus leaves either search input. */
+  html[data-button-style="liquid"] dialog.quick-search
+    .quick-search-field:has(> input[type="search"]:focus-visible) {
+    outline: 2px solid var(--qs-focus);
+    outline-offset: 2px;
   }
 
   /* Unified #fff0b5 dual optical :focus-visible halos */

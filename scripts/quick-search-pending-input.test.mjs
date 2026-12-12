@@ -3,9 +3,12 @@ import { readFileSync } from "node:fs";
 import test from "node:test";
 import { runInNewContext } from "node:vm";
 import ts from "typescript";
+import * as quickSearchViewport from "../src/components/search/quick-search-viewport.ts";
 import {
   isQuickSearchShortcut,
+  isTypingTarget,
   QUICK_SEARCH_QUERY_LIMIT,
+  quickSearchBlocked,
 } from "../src/components/search/quick-search-shortcut.ts";
 
 const compiled = ts.transpileModule(
@@ -13,7 +16,9 @@ const compiled = ts.transpileModule(
   { compilerOptions: { module: ts.ModuleKind.CommonJS, jsx: ts.JsxEmit.ReactJSX } },
 ).outputText;
 
-// Run the real host's keyboard listener while its lazy child has not painted.
+const input = { closest: (selector) => (selector.includes("input") ? {} : null) };
+
+// Run the real host's keyboard and focus listeners while its lazy child has not painted.
 function hostFixture() {
   const states = [],
     refs = [],
@@ -28,6 +33,7 @@ function hostFixture() {
     effectIndex = 0;
   let pathname = "/world",
     dialogOpen = false,
+    blocker,
     tree;
   const exports = {};
   runInNewContext(compiled, {
@@ -36,8 +42,17 @@ function hostFixture() {
       addEventListener: (name, callback) => listeners.set(name, callback),
       removeEventListener: (name) => listeners.delete(name),
     },
-    document: { querySelector: () => (dialogOpen ? {} : null) },
+    document: {
+      documentElement: { hasAttribute: (name) => name === "data-loading" && blocker === "loading" },
+      querySelector: (selector) => {
+        if (selector === "dialog.quick-search[open]") return dialogOpen ? {} : null;
+        if (selector.startsWith("dialog[open]") && (dialogOpen || blocker === "modal")) return {};
+        if (selector.startsWith("#site-side-panel") && blocker === "menu") return {};
+        return null;
+      },
+    },
     require(name) {
+      if (name === "./quick-search-viewport") return quickSearchViewport;
       if (name === "./use-quick-search-catalogue")
         return { warmQuickSearchCatalogue: () => catalogueRequests++ };
       if (name === "react")
@@ -72,8 +87,8 @@ function hostFixture() {
         return {
           isQuickSearchShortcut,
           QUICK_SEARCH_QUERY_LIMIT,
-          isTypingTarget: () => false,
-          quickSearchBlocked: () => false,
+          isTypingTarget,
+          quickSearchBlocked,
         };
       throw new Error(`Unexpected dependency: ${name}`);
     },
@@ -104,12 +119,29 @@ function hostFixture() {
       render();
       return prevented;
     },
+    leave(event) {
+      listeners.get(event)?.();
+      render();
+    },
     route(next) {
       pathname = next;
       render();
     },
+    openFromMenu() {
+      listeners.get("dw:quick-search")();
+      render();
+    },
+    focus(target) {
+      listeners.get("focusin")?.({ target });
+      render();
+    },
+    block(kind) {
+      blocker = kind;
+    },
     painted() {
       dialogOpen = true;
+      // showModal() moves focus before the opening effect consumes the seed.
+      listeners.get("focusin")?.({ target: input });
       return render().takeSeed().text;
     },
     close() {
@@ -175,6 +207,18 @@ test("Escape cancels a pending open and leaves later page keys alone", () => {
   assert.equal(host.props().open, true);
 });
 
+test("Tab releases pending search and leaves Enter to the newly focused page control", () => {
+  for (const shiftKey of [false, true]) {
+    const host = hostFixture();
+    host.key("k", { ctrlKey: true });
+    if (shiftKey) for (const key of "zeus") host.key(key);
+    assert.equal(host.key("Tab", { shiftKey }), false);
+    assert.equal(host.key("Enter"), false);
+    assert.equal(host.props().open, false);
+    assert.equal(host.props().takeSeed().text, "");
+  }
+});
+
 test("composition, modified keys and already-handled keys do not edit the pending text", () => {
   const host = hostFixture();
   host.key("/");
@@ -192,6 +236,17 @@ test("composition, modified keys and already-handled keys do not edit the pendin
   assert.equal(host.props().open, true);
 });
 
+test("IME keys marked only by keyCode 229 neither open nor retrigger quick search", () => {
+  const host = hostFixture();
+  const ime = { isComposing: false, keyCode: 229 };
+  assert.equal(host.key("/", ime), false);
+  assert.equal(host.props(), undefined);
+  host.key("/");
+  host.key("z");
+  assert.equal(host.key("k", { ...ime, metaKey: true }), false);
+  assert.equal(host.painted(), "z");
+});
+
 test("closing before the dialog paints or changing routes ends pending key capture", () => {
   const closed = hostFixture();
   closed.key("/");
@@ -205,6 +260,50 @@ test("closing before the dialog paints or changing routes ends pending key captu
   assert.equal(routed.key("b"), false);
   assert.equal(routed.props().open, false);
   assert.equal(routed.props().takeSeed().text, "");
+});
+
+test("focusing the library input abandons a pending search and submit before another key", () => {
+  const host = hostFixture();
+  host.route("/library");
+  assert.equal(host.key("k", { ctrlKey: true }), true);
+  host.key("z");
+  host.key("Enter");
+  host.focus(input);
+  assert.equal(host.props().open, false);
+  for (const key of ["e", "/", "Enter"]) assert.equal(host.key(key, { target: input }), false);
+  assert.deepEqual({ ...host.props().takeSeed() }, { text: "", submitted: false });
+});
+
+test("a new editor keeps its first key even if no focus event was observed", () => {
+  const target = { isContentEditable: true, closest: () => null };
+  for (const key of ["z", "Backspace", "Enter", "Escape"]) {
+    const host = hostFixture();
+    host.key("/");
+    assert.equal(host.key(key, { target }), false, key);
+    assert.equal(host.props().open, false);
+    assert.equal(host.requests(), 0);
+  }
+});
+
+test("a new modal, side menu or load cover keeps its keys and ends the pending search", () => {
+  for (const blocker of ["modal", "menu", "loading"]) {
+    const host = hostFixture();
+    host.key("/");
+    host.key("z");
+    host.block(blocker);
+    assert.equal(host.key("Escape"), false, blocker);
+    assert.equal(host.props().open, false);
+    assert.equal(host.props().takeSeed().text, "");
+  }
+});
+
+test("a menu opener regaining focus and the dialog's own autofocus preserve the seed", () => {
+  const host = hostFixture();
+  host.openFromMenu();
+  for (const key of "zeus") host.key(key);
+  host.focus({ closest: () => null });
+  assert.equal(host.painted(), "zeus");
+  assert.equal(host.props().open, true);
 });
 
 test("a second open request preserves the buffer and the input length limit", () => {
@@ -231,4 +330,28 @@ test("only a buffered search character starts the archive before the dialog open
   host.key("Enter");
   assert.equal(host.requests(), 1);
   assert.equal(host.painted(), "zeus");
+});
+
+
+test("history and pagehide discard an in-flight open, including its queued submission", () => {
+  for (const event of ["popstate", "pagehide"]) {
+    const host = hostFixture();
+    host.key("/");
+    host.key("z");
+    host.key("Enter");
+    host.leave(event);
+    assert.equal(host.props().open, false, event);
+    assert.deepEqual({ ...host.props().takeSeed() }, { text: "", submitted: false });
+    assert.equal(host.key("x"), false);
+    host.key("/");
+    assert.equal(host.painted(), "");
+  }
+});
+
+test("holding Enter while the palette loads never submits an unconfirmed query", () => {
+  const host = hostFixture();
+  host.key("/");
+  host.key("z");
+  assert.equal(host.key("Enter", { repeat: true }), true, "the previous link stays inert");
+  assert.deepEqual({ ...host.props().takeSeed() }, { text: "z", submitted: false });
 });

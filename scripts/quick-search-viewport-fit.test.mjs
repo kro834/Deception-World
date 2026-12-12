@@ -14,9 +14,12 @@ const maximum = panel.match(/max-height:\s*([^;]+);/)[1];
 function length(
   value,
   height,
-  { topInset = 0, bottomInset = 0, topOffset = top, bottomOffset = "0px" } = {},
+  { topInset = 0, bottomInset = 0, topOffset = top, bottomOffset = "0px", keyboard } = {},
 ) {
   const expression = value
+    .replaceAll("var(--qs-keyboard-space)", keyboard?.space)
+    .replaceAll("var(--qs-visible-height)", `${keyboard?.height}px`)
+    .replaceAll("var(--qs-visible-top)", `${keyboard?.top}px`)
     .replaceAll("var(--qs-top)", topOffset)
     .replaceAll("var(--qs-bottom)", bottomOffset)
     .replaceAll("env(safe-area-inset-top, 0px)", `${topInset}px`)
@@ -28,6 +31,56 @@ function length(
   assert.match(expression.replace(/Math\.(min|max)/g, ""), /^[0-9.\s()+,*\-/]+$/);
   return Function(`return (${expression})`)();
 }
+
+const landscape = css.match(
+  /@media \(orientation: landscape\) and \(max-height: 500px\) and \(max-width: 980px\) and \(pointer: coarse\) \{([\s\S]*?)\n\}/,
+)[1];
+
+test("short landscape geometry yields to the keyboard on both sheet and panel", () => {
+  // The iPad exclusion used to add a class of specificity, beating the later
+  // keyboard selectors even though both sets of lengths were correct alone.
+  const geometry = [...landscape.matchAll(/([^{}]+)\{[^{}]*max-height:[^{}]*\}/g)];
+  assert.deepEqual(
+    geometry.map(([, selector]) => selector.trim()),
+    [
+      'html:where(:not([data-ipad-viewport="contained"])) dialog.quick-search',
+      'html:where(:not([data-ipad-viewport="contained"])) dialog.quick-search .quick-search-panel',
+    ],
+  );
+  const [, sheet, panel] = css.match(
+    /dialog\.quick-search\[data-keyboard-viewport="true"\] \{([^}]+)\}\s*dialog\.quick-search\[data-keyboard-viewport="true"\] \.quick-search-panel \{([^}]+)\}/,
+  );
+  const keyboard = {
+    height: 200,
+    top: 24,
+    space: sheet.match(/--qs-keyboard-space:\s*([^;]+);/)[1],
+  };
+  const topOffset = sheet.match(/--qs-top:\s*([^;]+);/)[1];
+  for (const topInset of [0, 32]) {
+    const dimensions = { keyboard, topOffset, topInset };
+    const y = length(sheet.match(/margin-top:\s*([^;]+);/)[1], 390, dimensions);
+    assert.equal(y, keyboard.top + Math.max(8, topInset));
+    for (const box of [sheet, panel]) {
+      const available = length(box.match(/max-height:\s*([^;]+);/)[1], 390, dimensions);
+      assert.equal(y + available, keyboard.top + keyboard.height - 8);
+    }
+  }
+});
+
+test("short panels use one scroller with both overlaid and layout-resizing keyboards", () => {
+  assert.match(
+    css,
+    /dialog\.quick-search:is\(\[data-keyboard-viewport="true"\], \[data-short-viewport\]\) \.quick-search-panel \{[^}]*overflow: auto;[^}]*overscroll-behavior: contain;/,
+  );
+  assert.match(
+    css,
+    /\[data-short-viewport\]\s+\.quick-search-list \{[^}]*flex: none;[^}]*overflow: visible;/,
+  );
+  assert.match(
+    css,
+    /:is\(\[data-keyboard-viewport="true"\], \[data-short-viewport\]\) \.quick-search-field \{[^}]*flex-shrink: 0;/,
+  );
+});
 
 for (const height of [320, 600, 700, 834, 1194]) {
   test(`quick-search results and footer fit a ${height}px landscape/split viewport`, () => {

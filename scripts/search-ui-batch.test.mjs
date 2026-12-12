@@ -55,6 +55,30 @@ async function withStore(action, initial = ["既存の検索"]) {
   }
 }
 
+test("reading old history repairs quick-search links without writing back", async () => {
+  const prefix = "あ".repeat(119);
+  const initial = [prefix + "𠮷", "A\ud800B\udc00", "a\ufffdb\ufffd", "🔎"];
+  await withStore(({ store, data, calls }) => {
+    const queries = store.readRecentSearches();
+    for (const query of queries) assert.doesNotThrow(() => encodeURIComponent(query));
+    assert.deepEqual(queries, [prefix, "A\ufffdB\ufffd", "🔎"]);
+    assert.equal(data.get(store.RECENT_SEARCH_KEY), JSON.stringify(initial));
+    assert.deepEqual(calls, { set: 0, remove: 0 });
+  }, initial);
+});
+
+test("saving history keeps intact characters at the 120-unit limit and never stores halves", async () => {
+  await withStore(({ store, data }) => {
+    const prefix = "あ".repeat(118);
+    store.rememberSearch("ゼ\ud800ウス");
+    store.rememberSearch(prefix + "𠮷余");
+    store.rememberSearch(prefix + "い𠮷");
+    const expected = [prefix + "い", prefix + "𠮷", "ゼ\ufffdウス"];
+    assert.deepEqual(JSON.parse(data.get(store.RECENT_SEARCH_KEY)), expected);
+    assert.deepEqual(store.readRecentSearches(), expected);
+  }, []);
+});
+
 test("individual deletion loads saved history and only removes the requested folded query", async () => {
   await withStore(
     ({ store, data }) => {

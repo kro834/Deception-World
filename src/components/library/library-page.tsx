@@ -39,6 +39,7 @@ import {
   type LibraryBrowseSelection,
 } from "@/lib/library-browse-state";
 import { filterLibraryBrowse } from "@/lib/library-browse-filter";
+import { isSearchCompositionKey } from "@/components/search/search-ui-helpers";
 import { setBookmark, useLibraryStore } from "./library-store";
 import { LibraryHub } from "./library-hub";
 import { RecordArtFrame } from "./record-art";
@@ -423,6 +424,7 @@ export function LibraryPage({
     setQuery("");
     void writeBrowse({ q: "", kind: "all", scope: "all" }).catch(() => undefined);
     inputRef.current?.focus({ preventScroll: true });
+    inputRef.current?.scrollIntoView({ block: "nearest", inline: "nearest", behavior: "instant" });
   };
   const changeKind = (next: LibraryKind | "all") => {
     openSequenceRef.current += 1;
@@ -711,16 +713,22 @@ export function LibraryPage({
                       setQuery(event.currentTarget.value);
                     }}
                     onKeyDown={(event) => {
-                      const composingKey =
-                        composingRef.current ||
-                        event.nativeEvent.isComposing ||
-                        event.nativeEvent.keyCode === 229;
-                      // A key held past compositionend is still the original IME
-                      // confirmation. Only a new Enter press submits the form.
-                      if (event.key === "Enter" && (composingKey || event.repeat)) event.preventDefault();
-                      // Escape clears the words (as on /search); an empty field
-                      // leaves Escape to the page.
-                      if (event.key === "Escape" && !composingKey && draft) {
+                      if (event.key !== "Enter" && (event.key !== "Escape" || !draft)) return;
+                      // The IME's final key can arrive after compositionend. Keep
+                      // a held key from submitting or clearing the committed text.
+                      if (
+                        event.repeat ||
+                        isSearchCompositionKey(
+                          event.nativeEvent,
+                          composingRef.current,
+                          compositionEndedRef.current,
+                          performance.now(),
+                        )
+                      ) {
+                        event.preventDefault();
+                        return;
+                      }
+                      if (event.key === "Escape") {
                         event.preventDefault();
                         setQuery("");
                         void writeBrowse({ ...selection(), q: "" }).catch(() => undefined);

@@ -78,6 +78,7 @@ function harness({
   runInNewContext(compile("src/components/library/library-hub.tsx"), {
     exports: exported,
     HTMLElement: Element,
+    HTMLButtonElement: Element,
     document: { getElementById: (id) => targets.get(id) },
     require(name) {
       if (name === "react")
@@ -180,6 +181,21 @@ function harness({
       node.props.onClick({ currentTarget: new Element(node) });
       render();
     },
+    enter(label, repeat = false) {
+      const node = this.buttons(label)[0];
+      assert.ok(node, `button ${label}`);
+      let prevented = false;
+      tree.props.onKeyDown({
+        target: new Element(node),
+        key: "Enter",
+        repeat,
+        preventDefault() {
+          prevented = true;
+        },
+      });
+      // Model the native button click only if keydown was not cancelled.
+      if (!prevented) this.click(label);
+    },
     remove(id) {
       const row = nodes(tree, (node) => node.props?.id === `library-saved-${id}`)[0];
       nodes(row, (node) => node.type === "button")[0].props.onClick();
@@ -219,6 +235,33 @@ test("removing a saved row transfers focus to a remaining control or the shelf h
   h.remove(sampleIds[1]);
   assert.equal(h.focuses.at(-1), "library-shelf-title");
 });
+
+test("holding Enter through a bookmark removal leaves the next focused row intact", () => {
+  const h = harness({ ids: sampleIds.slice(0, 2) });
+  h.enter("解除");
+  assert.equal(h.focuses.at(-1), `${data.LIBRARY_ENTRIES[1].title}のしおりを解除`);
+  h.enter("解除", true);
+  assert.deepEqual(h.props.saved.bookmarks, [sampleIds[1]]);
+  h.enter("解除");
+  assert.equal(h.rows().length, 0);
+});
+
+for (const [opener, confirm] of [
+  ["しおりをすべて解除", "すべて解除する"],
+  ["すべて消去", "本当に消去する"],
+]) {
+  test(`${opener} requires a new Enter press after the confirmation receives focus`, () => {
+    const h = harness();
+    h.enter(opener);
+    assert.equal(h.focuses.at(-1), h.buttons(confirm)[0].props.id);
+    h.enter(confirm, true);
+    assert.deepEqual(h.props.saved.bookmarks, sampleIds);
+    assert.equal(h.props.saved.recent.length, 1);
+    assert.ok(text(h.tree).includes("シエル"));
+    h.enter(confirm);
+    assert.equal(h.rows().length, 0);
+  });
+}
 
 test("a denied bookmark removal preserves the row and does not move focus", () => {
   const h = harness({ ids: [sampleIds[0]], librarySucceeds: false });

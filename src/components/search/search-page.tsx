@@ -93,7 +93,11 @@ export function SearchPage({
   useWorldMode();
   const [menuOpen, setMenuOpen] = useState(false);
   const [draft, setDraft] = useState(query);
-  const [active, setActive] = useState(-1);
+  const [selection, setSelection] = useState<{
+    draft: string;
+    category: string;
+    index: number;
+  } | null>(null);
   const [composing, setComposing] = useState(false);
   const compositionEndedRef = useRef(-Infinity);
   const writtenRef = useRef(query);
@@ -174,8 +178,10 @@ export function SearchPage({
     return { groups: sections, options: list };
   }, [all, category, filtered, listboxId, shown, trimmed]);
 
-  // A new query or kind starts again from the field.
-  useEffect(() => setActive(-1), [draft, category]);
+  // Before effects run, an old index could already name a different card.
+  const active =
+    selection?.draft === draft && selection.category === category ? selection.index : -1;
+  useEffect(() => setSelection(null), [draft, category]);
 
   // Back/Forward or a link changed ?q=: show it. Our own writes are skipped.
   useEffect(() => {
@@ -206,10 +212,19 @@ export function SearchPage({
   };
 
   const activeOption = resultsCurrent && active >= 0 ? options[active] : undefined;
+  const activeId = activeOption?.id;
   useEffect(() => {
-    if (!activeOption) return;
-    document.getElementById(activeOption.id)?.scrollIntoView({ block: "nearest" });
-  }, [activeOption]);
+    if (!activeId) return;
+    document.getElementById(activeId)?.scrollIntoView({ block: "nearest" });
+  }, [activeId]);
+
+  const revealInput = () =>
+    inputRef.current?.scrollIntoView({ block: "nearest", behavior: "instant" });
+
+  const editDraft = (value: string) => {
+    if (activeOption && value !== draft) revealInput();
+    setDraft(value);
+  };
 
   const setQuery = (value: string, focus = true) => {
     window.clearTimeout(queryTimerRef.current);
@@ -219,7 +234,7 @@ export function SearchPage({
     onQueryChange(value);
     if (focus && inputRef.current) {
       inputRef.current.focus({ preventScroll: true });
-      inputRef.current.scrollIntoView({ block: "nearest", behavior: "instant" });
+      revealInput();
     }
   };
 
@@ -267,15 +282,17 @@ export function SearchPage({
   const choose = (option: Option, fromKeyboard: boolean) => {
     if (option.kind === "result") open(option.result, fromKeyboard);
     else if (resultsCurrent) {
+      setSelection(null);
       onCategoryChange(option.category);
       inputRef.current?.focus({ preventScroll: true });
+      if (fromKeyboard) revealInput();
     }
   };
 
   const onKeyDown = (event: KeyboardEvent<HTMLInputElement>) => {
-    // Holding the IME's confirmation key must not become a second form
-    // submission after compositionend (or activate a highlighted result).
-    if (event.key === "Enter" && event.repeat) {
+    // A held key must not submit after IME confirmation or clear the
+    // query after deselecting a result.
+    if (event.repeat && (event.key === "Enter" || event.key === "Escape")) {
       event.preventDefault();
       return;
     }
@@ -287,16 +304,17 @@ export function SearchPage({
     if (event.key === "ArrowDown" || event.key === "ArrowUp") {
       event.preventDefault();
       if (!resultsCurrent) return;
-      setActive((current) =>
-        stepActive(current, options.length, event.key === "ArrowDown" ? 1 : -1),
-      );
+      const index = stepActive(active, options.length, event.key === "ArrowDown" ? 1 : -1);
+      setSelection(index < 0 ? null : { draft, category, index });
+      if (index < 0 && active >= 0) revealInput();
     } else if (event.key === "Enter" && activeOption) {
       event.preventDefault();
       choose(activeOption, true);
     } else if (event.key === "Escape") {
       if (activeOption) {
         event.preventDefault();
-        setActive(-1);
+        setSelection(null);
+        revealInput();
       } else if (draft) {
         event.preventDefault();
         setQuery("");
@@ -373,12 +391,13 @@ export function SearchPage({
                   spellCheck={false}
                   enterKeyHint="search"
                   aria-describedby="record-query-help"
-                  onChange={(event) => setDraft(event.target.value)}
+                  onBlur={() => setSelection(null)}
+                  onChange={(event) => editDraft(event.target.value)}
                   onCompositionStart={() => setComposing(true)}
                   onCompositionEnd={(event) => {
                     setComposing(false);
                     compositionEndedRef.current = performance.now();
-                    setDraft(event.currentTarget.value);
+                    editDraft(event.currentTarget.value);
                   }}
                   onKeyDown={onKeyDown}
                 />

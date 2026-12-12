@@ -25,6 +25,8 @@ export function LibraryRoutePage() {
         return navigate({
           search: (previous) => validateLibraryBrowseSearch({ ...previous, ...next }),
           hash: true,
+          // A filter write keeps the fragment without revisiting its anchor.
+          hashScrollIntoView: false,
           replace,
           resetScroll: false,
         });
@@ -36,6 +38,7 @@ export function LibraryRoutePage() {
             navigate({
               search: (previous) => ({ ...previous, guide: next?.id }),
               hash: true,
+              hashScrollIntoView: false,
               resetScroll: false,
             }),
           ).catch(() => undefined);

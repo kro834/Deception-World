@@ -240,8 +240,8 @@ html:not([data-button-style="liquid"]) body dialog.quick-search::backdrop {
 }
 
 /* ---- Tiers ---- */
-/* Economy: flat translucent fills, no backdrop work. */
-html[data-world-effects="economy"]:not([data-button-style="liquid"])
+/* Keep economy level with the opaque panel fallbacks below. */
+html:where([data-world-effects="economy"]):not([data-button-style="liquid"])
   body
   dialog.quick-search:not(#glass-pad) .quick-search-panel {
   background: rgb(var(--qs-ink-rgb, 6 13 23) / 0.94);
@@ -255,12 +255,20 @@ html[data-world-effects="economy"][data-glass-ready]:not([data-button-style="liq
   -webkit-backdrop-filter: none;
   backdrop-filter: none;
 }
+/* Keep a live change effective even with a cached WebKit media rule. */
+html[data-glass-ready="still"]:not([data-button-style="liquid"])
+  body
+  :is(nav#saga-reading-chapters, .dossier-reader-links)[data-glass-lens]::after {
+  transition: none;
+}
 /* Reduced motion: the lens and the panels arrive without a spring. */
 @media (prefers-reduced-motion: reduce) {
-  html[data-glass-ready] :is(nav#saga-reading-chapters, .dossier-reader-links)[data-glass-lens]::after {
+  html[data-glass-ready]:not([data-button-style="liquid"])
+    body
+    :is(nav#saga-reading-chapters, .dossier-reader-links)[data-glass-lens]::after {
     transition: none;
   }
-  html[data-glass-ready]
+  html[data-glass-ready]:not([data-button-style="liquid"])
     body
     :is(nav#saga-reading-chapters, .dossier-reader-links)[data-glass-lens][data-lens-moving]::after {
     scale: var(--lens-sx, 1) 1;

@@ -127,11 +127,12 @@ html[data-button-style="liquid"]
 /* A mouse or trackpad screen: the bar turns to glass over a darkened blur.
    Not on the iPad compact or phone-landscape chrome (their bars are solid
    by contract, and a backdrop-filter would make the bar the containing
-   block of the fixed menu button inside it). */
+   block of the fixed menu button inside it). Keep these exclusions
+   weightless so the forced-colour rule can reset both kinds of blur. */
 @media (hover: hover) and (pointer: fine) {
-  html[data-button-style="liquid"]:not([data-ipad-menu="compact"]):not(
-      [data-phone-landscape-menu="true"]
-    ):not([data-lg-touch])
+  html[data-button-style="liquid"]:where(
+      :not([data-ipad-menu="compact"]):not([data-phone-landscape-menu="true"]):not([data-lg-touch])
+    )
     body
     :is(
       .topbar,
@@ -156,9 +157,11 @@ html[data-button-style="liquid"]
   }
 
   /* Chromium: the bar's ends bend the page passing under them. */
-  html[data-button-style="liquid"][data-liquid-lens]:not([data-world-effects="economy"]):not(
-      [data-ipad-menu="compact"]
-    ):not([data-phone-landscape-menu="true"]):not([data-lg-touch])
+  html[data-button-style="liquid"][data-liquid-lens]:where(
+      :not([data-world-effects="economy"]):not([data-ipad-menu="compact"]):not(
+        [data-phone-landscape-menu="true"]
+      ):not([data-lg-touch])
+    )
     body
     :is(
       .topbar,
@@ -360,7 +363,7 @@ html[data-button-style="liquid"] body .zeus-button:not(#lg-glass):not(#lg-glass)
 
 /* Economy: no lens (its rule requires :not(economy)), no chromatic rim, no
    bezel, no halo: blur and the specular rim only. */
-html[data-button-style="liquid"][data-world-effects="economy"] {
+html[data-button-style="liquid"]:where([data-world-effects="economy"]) {
   --lgs-blur: 12px;
   --lgs-bar: inset 0 -1px 0 rgb(255 255 255 / 0.18), 0 10px 24px -14px rgb(0 0 0 / 0.7);
 }

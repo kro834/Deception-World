@@ -3,11 +3,11 @@ import test from "node:test";
 import { focusMenuSectionAfterNavigation } from "../src/lib/menu-section-focus.ts";
 
 const flush = () => new Promise((resolve) => setImmediate(resolve));
-function fixture({ existingTabindex = false, reject = false } = {}) {
+function fixture({ existingTabindex = false, reject = false, revisit = false, moveFocus = true } = {}) {
   const doc = new EventTarget();
   doc.documentElement = { dataset: { sideMenuOpen: "true" } };
   const win = new EventTarget();
-  win.location = { pathname: "/search", hash: "#search-title" };
+  win.location = { pathname: "/search", hash: revisit ? "#record-results-heading" : "#search-title" };
   let serial = 0,
     frames = new Map(),
     listener,
@@ -20,6 +20,8 @@ function fixture({ existingTabindex = false, reject = false } = {}) {
   target.closest = () => (doc.documentElement.dataset.sideMenuOpen === "true" ? {} : null);
   target.setAttribute = (name, value) => attrs.set(name, value);
   target.removeAttribute = (name) => attrs.delete(name);
+  target.scrolls = [];
+  target.scrollIntoView = (options) => target.scrolls.push(options);
   target.focus = (options) => {
     doc.activeElement = target;
     target.focusOptions = options;
@@ -41,7 +43,8 @@ function fixture({ existingTabindex = false, reject = false } = {}) {
         listener = undefined;
       };
     },
-    navigate() {
+    moveFocus,
+    navigate: revisit ? undefined : () => {
       navigations++;
       if (reject) throw new Error("navigation cancelled");
       win.location.hash = "#record-results-heading";
@@ -86,6 +89,7 @@ test("keyboard focus waits for navigation and menu release without changing the 
   f.unlock();
   f.frame();
   assert.equal(f.doc.activeElement, f.target);
+  assert.deepEqual(f.target.scrolls, [], "the router already scrolled to a new destination");
   assert.equal(f.target.focusOptions.preventScroll, true);
   assert.equal(f.attrs.get("tabindex"), "-1");
   assert.equal(f.watchCount(), 0);
@@ -94,6 +98,32 @@ test("keyboard focus waits for navigation and menu release without changing the 
   f.attrs.set("tabindex", "0");
   f.cancel();
   assert.equal(f.attrs.get("tabindex"), "0", "later focusability is not removed by old cleanup");
+});
+
+test("the same chapter scrolls once after menu release, with keyboard-only focus", async () => {
+  for (const moveFocus of [false, true]) {
+    const f = fixture({ revisit: true, moveFocus });
+    await f.finish();
+    f.frame();
+    assert.deepEqual(f.target.scrolls, []);
+    f.unlock();
+    f.frame();
+    f.frame();
+    assert.deepEqual(f.target.scrolls, [{ block: "start" }]);
+    assert.equal(f.doc.activeElement, moveFocus ? f.target : undefined);
+    assert.equal(f.attrs.has("tabindex"), moveFocus);
+    assert.equal(f.watchCount(), 0);
+  }
+});
+
+test("new intent cancels a pending return to the same chapter", async () => {
+  const f = fixture({ revisit: true });
+  await f.finish();
+  f.doc.dispatchEvent(new Event("wheel"));
+  f.unlock();
+  f.frame();
+  assert.deepEqual(f.target.scrolls, []);
+  assert.equal(f.doc.activeElement, undefined);
 });
 
 test("existing target tabindex stays intact through blur and cancellation", async () => {

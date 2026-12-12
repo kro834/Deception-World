@@ -1042,10 +1042,11 @@ html[data-button-style="liquid"]
   }
 }
 
-/* Held, the lens's rim brightens and it lifts off the groove. */
+/* Held, the lens's rim brightens and it lifts off the groove. Keep this
+   paint at rest's weight so the accessibility fills below still win. */
 html[data-button-style="liquid"]
   body
-  .liquid-swipe-tabs[data-liquid-held="true"]
+  .liquid-swipe-tabs:where([data-liquid-held="true"])
   > .liquid-selection-lens
   > .liquid-selection-surface:not(#lg-glass):not(#lg-glass):not(#lg-glass):not(#lg-glass):not(#lg-glass) {
   /* the clear lens: the grey drains away (the tabs under it show through), a
@@ -1130,10 +1131,11 @@ html[data-button-style="liquid"]
 
 /* A mouse or trackpad: the pills and the selects sample their backdrop (a
    small blur). Touch screens draw them from their fill alone: no extra
-   backdrop layers under a finger, however many pills a page holds. */
+   backdrop layers under a finger, however many pills a page holds.
+   Match the weight of the reduced and forced-colour fallbacks below. */
 @media (hover: hover) and (pointer: fine) {
-  html[data-button-style="liquid"]:not([data-world-effects="economy"]) body [data-lg-seg-mode="pill"][data-lg-seg="before"]:not(#lg-glass):not(#lg-glass):not(#lg-glass)::before,
-  html[data-button-style="liquid"]:not([data-world-effects="economy"]) body [data-lg-seg-mode="pill"][data-lg-seg="after"]:not(#lg-glass):not(#lg-glass):not(#lg-glass)::after {
+  html[data-button-style="liquid"]:not([data-world-effects="economy"]) body :where([data-lg-seg-mode="pill"][data-lg-seg="before"]):not(#lg-glass):not(#lg-glass):not(#lg-glass)::before,
+  html[data-button-style="liquid"]:not([data-world-effects="economy"]) body :where([data-lg-seg-mode="pill"][data-lg-seg="after"]):not(#lg-glass):not(#lg-glass):not(#lg-glass)::after {
     -webkit-backdrop-filter: blur(4px) saturate(1.7) brightness(1.08);
     backdrop-filter: blur(4px) saturate(1.7) brightness(1.08);
   }

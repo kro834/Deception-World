@@ -81,7 +81,7 @@ test("the sheet adapts: busy deepens the veil and shadow, a light backdrop flips
   assert.match(busy.body, /--lg-shadow-a: 0\.52;/);
   const light = rules(glass).find(({ selector }) => /^html[^{]*\[data-lg-tone="light"\]:not\(\.zeus-button\)/.test(selector));
   assert.ok(light, "light rule");
-  assert.match(light.body, /--lg-fill: rgb\(250 251 253 \/ 0\.58\);/);
+  assert.match(light.body, /--lg-fill:\s*rgb\(250 251 253 \/ var\(--lg-fallback-fill-alpha,\s*0\.58\)\);/);
   assert.match(light.body, /color: rgb\(18 22 28\) !important;/);
   assert.match(light.body, /--lg-shadow-a: 0\.18;/);
   // The material reads the shadow strength and the regular veil.
@@ -162,8 +162,19 @@ test("materialize: the glass lenses in with its dialog, only under full motion",
   assert.match(glass, /rgb\(255 255 255 \/ calc\(var\(--lg-sheen\) \* var\(--lg-mat\)\)\)/);
 });
 
-test("accessibility: frostier under reduced transparency, black and white with a border under increased contrast", () => {
-  assert.match(glass, /@media \(prefers-reduced-transparency: reduce\) \{\s*html\[data-button-style="liquid"\] \{\s*--lg-blur: 14px;\s*--lg-fill-alpha: 0\.84;/);
+test("reduced transparency and missing backdrop sampling override the local busy and light fills", () => {
+  assert.match(glass, /@media \(prefers-reduced-transparency: reduce\) \{\s*html\[data-button-style="liquid"\] \{\s*--lg-blur: 14px;\s*--lg-fallback-fill-alpha: 0\.84;/);
+  assert.match(
+    glass,
+    /@supports not \(\(backdrop-filter: blur\(1px\)\) or \(-webkit-backdrop-filter: blur\(1px\)\)\) \{\s*html\[data-button-style="liquid"\] \{\s*--lg-fallback-fill-alpha: 0\.84;/,
+  );
+  // Only these two gates supply the override. A local alpha still controls
+  // the regular Clear and Tinted states, including a press on busy artwork.
+  assert.equal(clean(glass).match(/--lg-fallback-fill-alpha:/g).length, 2);
+  assert.match(glass, /\[data-glass-variant="tinted"\]\s*body\s*\[data-lg-tone="light"\][^{]*\{\s*--lg-fill: rgb\(250 251 253 \/ 0\.84\);/);
+});
+
+test("accessibility: black and white with a border under increased contrast", () => {
   const start = glass.indexOf("@media (prefers-contrast: more) {");
   assert.ok(start >= 0, "an increased-contrast block");
   const more = glass.slice(start, glass.indexOf("\n}\n", start) + 3);
@@ -176,6 +187,25 @@ test("accessibility: frostier under reduced transparency, black and white with a
     if (selector && !selector.startsWith("@")) assert.match(selector, /html\[data-button-style="liquid"\]/, selector);
 });
 
+test("keyboard focus lifts the glass edge on the quick-search close button in both contrast modes", () => {
+  // Both the loaded dialog and the fallback search form have this control.
+  for (const name of ["quick-search-dialog", "quick-search-host"]) {
+    assert.match(read(`src/components/search/${name}.tsx`), /<button\b[^>]*className="quick-search-close"/);
+  }
+  assert.match(
+    clean(glass),
+    /@media \(prefers-contrast: more\), \(forced-colors: active\) \{\s*html\[data-button-style="liquid"\] body :is\(button, a\):focus-visible \{\s*--lg-keyboard-outline: 2px solid var\(--lg-keyboard-ink\);\s*--lg-keyboard-offset: 3px;/,
+  );
+  const edges = rules(glass).filter(({ body }) => body.includes("outline: var(--lg-keyboard-outline,"));
+  assert.equal(edges.length, 2);
+  for (const { selector, body } of edges) {
+    assert.match(selector, /\.quick-search-close\b/);
+    assert.match(body, /outline-offset: var\(--lg-keyboard-offset, -1(?:\.5)?px\);/);
+  }
+  assert.match(edges[0].body, /--lg-keyboard-ink: white;/);
+  assert.match(edges[1].body, /--lg-keyboard-ink: Highlight;/);
+});
+
 test("art that hit testing skips still counts as busy, and a press never thins a veil", () => {
   // /world's poster is pointer-events: none under its buttons: the estimate
   // looks for a stack node's own media child over the point.
@@ -183,7 +213,7 @@ test("art that hit testing skips still counts as busy, and a press never thins a
   assert.match(toneSource, /pointerEvents === "none"\) return media;/);
   assert.match(toneSource, /const hit = mediaUnder\(node, el, x, y\) \?\? node;/);
   // The press deepens the veil from its rest (busy, Tinted), by an addend.
-  assert.match(glass, /--lg-fill: rgb\(12 18 26 \/ calc\(var\(--lg-fill-alpha\) \+ var\(--lg-veil-add, 0\)\)\);/);
+  assert.match(glass, /--lg-fill: rgb\(12 18 26 \/ calc\(var\(--lg-fallback-fill-alpha, var\(--lg-fill-alpha\)\) \+ var\(--lg-veil-add, 0\)\)\);/);
   assert.match(glass, /--lg-rim: 1;\s*--lg-veil-add: 0\.06;\s*\}/);
   assert.doesNotMatch(glass, /--lg-fill-alpha: 0\.36;/);
   // Tinted: busy deeper still, and the bar chips keep less lift under their words.

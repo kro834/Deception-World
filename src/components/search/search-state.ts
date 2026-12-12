@@ -6,18 +6,21 @@ const MAX_QUERY_LENGTH = 120;
 
 export type SearchState = { q?: string; category?: string; shown?: number };
 
-/** The first 120 UTF-16 units, without splitting a surrogate pair (a lone
- * half is written back to the URL as U+FFFD and then matches nothing). */
-function clipQuery(value: string): string {
-  const clipped = value.slice(0, MAX_QUERY_LENGTH);
-  return /[\uD800-\uDBFF]$/.test(clipped) ? clipped.slice(0, -1) : clipped;
+/** Drop a pair cut by the 120-unit limit. JSON in URLs and saved history
+ * can also contain lone halves that throw in encodeURIComponent. With the
+ * Unicode flag, the second pattern leaves complete pairs intact. */
+export function clipSearchQuery(value: string): string {
+  return value
+    .slice(0, MAX_QUERY_LENGTH)
+    .replace(/[\uD800-\uDBFF]$/u, "")
+    .replace(/[\uD800-\uDFFF]/gu, "\uFFFD");
 }
 
 export function validateSearchState(search: Record<string, unknown>): SearchState {
   const query = search.q;
   const q =
     query === null || ["string", "number", "boolean"].includes(typeof query)
-      ? clipQuery(String(query))
+      ? clipSearchQuery(String(query))
       : undefined;
   const category = isSearchCategory(search.category)
     ? String(search.category)
