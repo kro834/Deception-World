@@ -8,7 +8,7 @@ import {
 } from "../src/lib/rexonance-reading-position.ts";
 
 /** A page whose runway moves when the window turns, under stub globals. */
-function rotatingPage({ movieState = null } = {}) {
+function rotatingPage({ movieState = null, still = false } = {}) {
   const saved = {};
   const globals = {
     innerWidth: 390,
@@ -20,30 +20,62 @@ function rotatingPage({ movieState = null } = {}) {
   const frames = [];
   const scrolls = [];
   let runwayTop = 8000;
+  const pin = () => (globals.innerWidth === 390 ? 70 : 56);
+  const margin = () => pin() + 24;
+  const frame = {
+    get offsetHeight() {
+      return Math.min(globals.innerHeight - pin(), 1100);
+    },
+  };
+  const runwayHeight = () => (still ? frame.offsetHeight + 2 : 3000);
   const section = (id, top, height) => ({
     id,
+    querySelector: (selector) =>
+      id === "assembly-runway" && selector === ".rzn-frame" ? frame : null,
     get offsetHeight() {
       return height();
     },
     getBoundingClientRect: () => ({ top: top() - globals.scrollY }),
   });
   const sections = [
-    section("assembly", () => runwayTop - 700, () => 700),
-    section("assembly-runway", () => runwayTop, () => 3000),
+    section(
+      "p14",
+      () => runwayTop - 2700,
+      () => 2000,
+    ),
+    section(
+      "assembly",
+      () => runwayTop - 700,
+      () => 700,
+    ),
+    section("assembly-runway", () => runwayTop, runwayHeight),
+    section(
+      "stages",
+      () => runwayTop + runwayHeight() + 128.4,
+      () => 2000,
+    ),
   ];
   const control = { dataset: { state: movieState ?? "idle" } };
   const page = {
     querySelectorAll: () => sections,
     querySelector: (selector) =>
-      selector === '.rzn-movie[data-state="playing"]' && control.dataset.state === "playing" ? control : null,
+      selector === '.rzn-movie[data-state="playing"]' && control.dataset.state === "playing"
+        ? control
+        : null,
   };
   const stubs = {
     ...globals,
+    getComputedStyle: (el) =>
+      el === frame
+        ? { position: still ? "relative" : "sticky", top: still ? "auto" : `${pin()}px` }
+        : { scrollMarginTop: el.id === "assembly-runway" ? "0px" : `${margin()}px` },
     requestAnimationFrame: (callback) => frames.push(callback),
-    cancelAnimationFrame: () => {},
+    cancelAnimationFrame: (id) => {
+      if (id) frames[id - 1] = () => {};
+    },
     scrollTo: ({ top }) => {
       scrolls.push(top);
-      stubs.scrollY = top;
+      globals.scrollY = top;
     },
     addEventListener: (type, callback) => listeners.set(type, callback),
     removeEventListener: (type) => listeners.delete(type),
@@ -78,17 +110,83 @@ function rotatingPage({ movieState = null } = {}) {
     listeners,
     restore,
     /** The window turns: wider, the runway higher up. */
-    rotate() {
+    rotate(height = 390) {
       globals.innerWidth = 844;
-      globals.innerHeight = 390;
+      globals.innerHeight = height;
       runwayTop = 6000;
       listeners.get("resize")?.();
     },
-    flushFrames() {
-      for (let k = 0; k < 4 && frames.length; k += 1) frames.splice(0).forEach((frame) => frame(0));
+    flushFrames(count = 4) {
+      for (let k = 0; k < count && frames.length; k += 1)
+        frames.splice(0).forEach((frame) => frame(0));
     },
   };
 }
+
+test("chapter landings below the fixed header survive a turn on both sides of the runway", () => {
+  for (const [id, still] of [
+    ["assembly", false],
+    ["stages", false],
+    ["stages", true],
+  ]) {
+    const t = rotatingPage({ still });
+    try {
+      const landing = () => {
+        const target = t.page.querySelectorAll().find((el) => el.id === id);
+        return (
+          target.getBoundingClientRect().top +
+          t.globals.scrollY -
+          parseFloat(getComputedStyle(target).scrollMarginTop)
+        );
+      };
+      t.globals.scrollY = Math.round(landing());
+      const dispose = mountRexonanceReadingPosition(t.page);
+      t.rotate();
+      t.flushFrames();
+      assert.ok(Math.abs(t.scrolls.at(-1) - landing()) <= 1, `${id}, still=${still}`);
+      dispose();
+    } finally {
+      t.restore();
+    }
+  }
+});
+
+test("a movie starting or a gesture during a turn takes precedence over a pending restore", () => {
+  for (const event of ["play", "pointerdown", "wheel", "touchstart", "keydown"]) {
+    const t = rotatingPage();
+    try {
+      const dispose = mountRexonanceReadingPosition(t.page);
+      t.rotate();
+      t.flushFrames(1);
+      if (event === "play") t.control.dataset.state = "playing";
+      else t.listeners.get(event)();
+      t.flushFrames();
+      assert.deepEqual(t.scrolls, [], event);
+      dispose();
+    } finally {
+      t.restore();
+    }
+  }
+});
+
+test("a paused suit-up keeps the movie's exact progress when the sticky frame hits its height cap", () => {
+  for (const progress of [0, 0.48, 0.91, 1]) {
+    const t = rotatingPage({ movieState: "paused" });
+    try {
+      t.globals.scrollY = 8000 - 70 + progress * (3000 - (844 - 70));
+      const dispose = mountRexonanceReadingPosition(t.page);
+      t.rotate(1440);
+      t.flushFrames();
+      assert.ok(
+        Math.abs(t.scrolls.at(-1) - (6000 - 56 + progress * (3000 - 1100))) <= 1,
+        `q=${progress}`,
+      );
+      dispose();
+    } finally {
+      t.restore();
+    }
+  }
+});
 
 test("a turned window keeps the reader's place in the suit-up — unless the auto transformation movie plays, which keeps it itself", () => {
   for (const movieState of ["idle", "paused", "playing"]) {
@@ -98,7 +196,11 @@ test("a turned window keeps the reader's place in the suit-up — unless the aut
       t.rotate();
       t.flushFrames();
       if (movieState === "playing")
-        assert.deepEqual(t.scrolls, [], "the movie places the page each frame: no restore under it");
+        assert.deepEqual(
+          t.scrolls,
+          [],
+          "the movie places the page each frame: no restore under it",
+        );
       else assert.equal(t.scrolls.length, 1, `${movieState}: the place is restored`);
       dispose();
     } finally {

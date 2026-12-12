@@ -6,11 +6,13 @@ export function rexonanceReadingAnchor(
   segments: readonly Segment[],
   y: number,
 ): ReadingAnchor | null {
-  const segment = [...segments].reverse().find((item) => y >= item.top);
+  // The browser rounds a fragment landing to a device pixel. It can sit a
+  // fraction of a CSS pixel before the chapter or the end of the movie.
+  const segment = [...segments].reverse().find((item) => y >= item.top - 1);
   if (!segment) return null;
   return {
     id: segment.id,
-    fraction: Math.max(0, Math.min(1, (y - segment.top) / Math.max(1, segment.span))),
+    fraction: y <= segment.top + 1 ? 0 : Math.min(1, (y - segment.top) / Math.max(1, segment.span)),
   };
 }
 
@@ -44,23 +46,35 @@ export function mountRexonanceReadingPosition(page: HTMLElement) {
   let disposed = false;
   const measure = () => {
     const sections = [
-      // Performance/P14 live inside the persistent hero's script column,
-      // not directly under main. Keep those reading chapters as well.
       ...page.querySelectorAll<HTMLElement>(".rxs-section[id], #assembly, #assembly-runway"),
     ]
-      .map((el) => ({
-        id: el.id,
-        top: el.getBoundingClientRect().top + scrollY,
-        height: el.offsetHeight,
-      }))
+      .flatMap((el) => {
+        const top = el.getBoundingClientRect().top + scrollY;
+        const height = el.offsetHeight;
+        const frame =
+          el.id === "assembly-runway" ? el.querySelector<HTMLElement>(".rzn-frame") : null;
+        const style = frame && getComputedStyle(frame);
+        if (frame && style?.position === "sticky" && height > frame.offsetHeight) {
+          // Match the movie and scroll renderer, including the frame's
+          // height cap. Give the interval from the final frame to the
+          // next chapter its own span so it cannot stretch the movie.
+          const start = top - (parseFloat(style.top) || 0);
+          const travel = height - frame.offsetHeight;
+          return [
+            { id: el.id, top: start, height: travel },
+            { id: "assembly-replay", top: start + travel, height: frame.offsetHeight },
+          ];
+        }
+        // A native chapter link lands below the fixed bar. At #stages this
+        // offset otherwise puts the reader back on the previous runway.
+        const margin = parseFloat(getComputedStyle(el).scrollMarginTop) || 0;
+        return [{ id: el.id, top: top - margin, height }];
+      })
       .sort((a, b) => a.top - b.top);
     return sections.map((section, i) => ({
       id: section.id,
       top: section.top,
-      span:
-        section.id === "assembly-runway"
-          ? Math.max(1, section.height - innerHeight)
-          : Math.max(1, (sections[i + 1]?.top ?? section.top + section.height) - section.top),
+      span: Math.max(1, (sections[i + 1]?.top ?? section.top + section.height) - section.top),
     }));
   };
   const cancel = () => {
@@ -100,6 +114,7 @@ export function mountRexonanceReadingPosition(page: HTMLElement) {
     if (!restoring) y = scrollY;
   };
   // An actual new gesture always wins over restoring the previous one.
+  const gestures = ["pointerdown", "touchstart", "wheel", "keydown"] as const;
   const interrupt = () => {
     if (restoring) {
       cancel();
@@ -112,7 +127,7 @@ export function mountRexonanceReadingPosition(page: HTMLElement) {
   observer.observe(page);
   window.addEventListener("resize", resize);
   window.addEventListener("scroll", scroll, { passive: true });
-  for (const event of ["touchstart", "wheel", "keydown"] as const)
+  for (const event of gestures)
     window.addEventListener(event, interrupt, { passive: true });
   return () => {
     disposed = true;
@@ -120,7 +135,6 @@ export function mountRexonanceReadingPosition(page: HTMLElement) {
     observer.disconnect();
     window.removeEventListener("resize", resize);
     window.removeEventListener("scroll", scroll);
-    for (const event of ["touchstart", "wheel", "keydown"] as const)
-      window.removeEventListener(event, interrupt);
+    for (const event of gestures) window.removeEventListener(event, interrupt);
   };
 }
