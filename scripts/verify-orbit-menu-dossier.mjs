@@ -266,6 +266,21 @@ try {
     );
     check(`${width}: the deep link's target is on screen`, top > 0 && top < height * 0.6, `${top}`);
 
+    // A skip should only move focus. The orbit follows other links one frame later.
+    const historyLength = await page.evaluate(() => history.length);
+    await page.locator(".dw-skip-link").press("Enter");
+    await page.evaluate(
+      () => new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve))),
+    );
+    check(
+      `${width}: skip focuses the name without closing the linked chapter`,
+      (await page.locator("h1#main:focus").isVisible()) &&
+        (await part(page)) === "dossier-index" &&
+        (await page.locator("#character-section-02").isVisible()) &&
+        new URL(page.url()).hash === "#character-section-02" &&
+        (await page.evaluate(() => history.length)) === historyLength,
+    );
+
     await page.goto(`${base}/riders/saga`, { waitUntil: "networkidle" });
     await settle(page, 1500);
     check(`${width}: a file opens on 人物紹介`, (await part(page)) === "dossier-profile");

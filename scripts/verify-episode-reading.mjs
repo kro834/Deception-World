@@ -29,8 +29,22 @@ async function verifyEpisodeReading(page) {
   }
 
   const synopsis = page.locator(".ep-story-more");
-  await synopsis.locator(":scope > summary").click();
+  const toggle = synopsis.locator(":scope > summary");
+  await toggle.click();
   assert.equal(await synopsis.evaluate((node) => node.open), true);
+  await toggle.click();
+  assert.equal(await synopsis.evaluate((node) => node.open), false);
+  await toggle.press("Enter");
+  assert.equal(await synopsis.evaluate((node) => node.open), true);
+  // Expanding the story must not send keyboard focus past the newly opened scenes.
+  const control = await toggle.boundingBox();
+  const continuation = await synopsis.locator(".ep-prose > p").first().boundingBox();
+  const bar = await page.locator(".manager-topbar").boundingBox();
+  assert.ok(await toggle.evaluate((node) => node === document.activeElement));
+  assert.ok(control && continuation && control.y + control.height <= continuation.y);
+  assert.ok(
+    bar && control.y >= bar.y + bar.height && control.y + control.height <= page.viewportSize().height,
+  );
 
   const toc = page.getByRole("navigation", { name: "このエピソードの目次" });
   await toc.getByRole("link", { name: "画像集" }).press("Enter");
@@ -98,6 +112,41 @@ async function verifyEpisodeReading(page) {
   assert.equal(await previewTabs.first().getAttribute("aria-selected"), "true");
 }
 
+async function verifyEnlargedStory(page) {
+  await page.goto(new URL("/world/ep/05#ep-story", base).href);
+  await waitForEpisode(page, "05");
+  await page.locator(".ep-story-more > summary").press("Enter");
+  const paragraphs = page.locator("#ep-story .ep-prose > p");
+  await paragraphs.last().waitFor({ state: "visible" });
+  const blocks = await page.locator("#ep-story .ep-prose").all();
+  const readingOrder = () => Promise.all(blocks.map((block) => block.ariaSnapshot()));
+  const original = await readingOrder();
+  await page.evaluate(() => {
+    document.documentElement.style.fontSize = "200%";
+  });
+  await page.waitForFunction(() => {
+    const lead = document.querySelector(".ep-lead");
+    const scenes = document.querySelectorAll("#ep-story .ep-prose > p");
+    return (
+      parseFloat(getComputedStyle(lead).fontSize) > 30 &&
+      [...scenes].every((node) => node.scrollWidth <= node.clientWidth + 1)
+    );
+  });
+  await page.evaluate(() => document.fonts.ready);
+  assert.deepEqual(await readingOrder(), original, "zoom preserves the prose and inline links");
+  // The outer shell clips overflow, so check the lines and column individually.
+  const overflow = await paragraphs.evaluateAll((nodes) => {
+    const column = document.querySelector(".ep-story-layout").getBoundingClientRect();
+    return nodes
+      .filter((node) => {
+        const box = node.getBoundingClientRect();
+        return box.left < column.left - 1 || box.right > column.right + 1;
+      })
+      .map((node) => node.id);
+  });
+  assert.deepEqual(overflow, [], "200% text fits each scene, including the continuation");
+}
+
 async function verifyEpisodeGalleryKeyboard(page, nextControlKey) {
   await page.goto(new URL("/world/ep/06#ep-gallery", base).href);
   await waitForEpisode(page, "06");
@@ -137,6 +186,7 @@ for (const [engine, options, widths] of [
       try {
         await verifyEpisodeReading(page);
         await verifyEpisodeGalleryKeyboard(page, nextControlKey);
+        if (width === 320) await verifyEnlargedStory(page);
         console.log(`${engine.name()} ${width}px: contents, keyboard, teaser, synopsis, Back`);
       } finally {
         await page.close();

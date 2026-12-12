@@ -1625,6 +1625,15 @@ html[data-family="dossier"]
   background: none;
 }
 
+html[data-family="dossier"] #identity-records .rider-nightmare-card-copy {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+/* Keep the two protected parts of the long name on separate lines if needed. */
+html[data-family="dossier"] #identity-records .rider-nightmare-card-copy h2 span {
+  word-break: normal;
+}
+
 html[data-family="dossier"]
   main.manager-page.manager-page.manager-page
   #identity-records
@@ -1654,7 +1663,7 @@ html[data-family="dossier"]
   h2 {
   margin: 2px 0 4px;
   color: var(--sd-text);
-  font: 700 clamp(22px, 6vw, 28px) / 1.35 var(--sd-display);
+  font: 700 clamp(1.375rem, 6vw, 1.75rem) / 1.35 var(--sd-display);
   letter-spacing: 0.02em;
   text-shadow: none;
 }
@@ -1682,7 +1691,7 @@ html[data-family="dossier"]
   p {
   margin: 0;
   color: var(--sd-text-2);
-  font: 400 14px/1.9 var(--sd-body);
+  font: 400 0.875rem/1.9 var(--sd-body);
   letter-spacing: 0.03em;
 }
 

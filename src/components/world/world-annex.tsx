@@ -17,6 +17,7 @@ import { wordPortalRecord } from "@/lib/word-portal-text";
 import { wordPortalPart } from "@/lib/word-portal-records";
 import { WorldCastDirectory } from "./world-cast-directory";
 import { useWorldCastDirectory } from "./use-world-cast-directory";
+import { useReadingFit } from "./use-reading-fit";
 import { matchesCastDirectoryFilter } from "./world-cast-directory-model";
 import {
   WORLD_BRIEF,
@@ -684,6 +685,7 @@ function QuoteRail({ children }: { children: ReactNode }) {
 
 /** 06 ARCHIVE LOG: episode synopses and source dialogue, then the glossary. */
 export function EpisodeNotes() {
+  useReadingFit("notes");
   const notesRef = useRef<HTMLDivElement>(null);
   useEffect(function restoreEpisodeIndexOnHistory() {
     return mountChapterHistoryReturn(
@@ -728,18 +730,20 @@ export function EpisodeNotes() {
                   />
                 </span>
               ) : null}
-              <p className="wa-episode-head">
-                <span>
-                  EPISODE <b>{episode.no}</b>
-                </span>
-                <strong lang={episode.titleLang}>{episode.title}</strong>
+              <div className="wa-episode-head">
+                <h3>
+                  <span>
+                    EPISODE <b>{episode.no}</b>
+                  </span>
+                  <strong lang={episode.titleLang}>{episode.title}</strong>
+                </h3>
                 <small>
                   <i lang="en" className="visually-hidden">
                     STAGE
                   </i>
                   {episode.stage}
                 </small>
-              </p>
+              </div>
               {/* The notes and the lines as one column beside the art on
                       wide screens; below 900px both wrappers are
                       display: contents (the plate's own stack). */}

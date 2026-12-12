@@ -1403,6 +1403,11 @@ html[data-family="world"] main.site-shell.film-edition.mirage-edition :is(h1, h2
   text-wrap: balance;
 }
 
+html[data-family="world"] main.site-shell.film-edition.mirage-edition .wa-episode-head {
+  word-break: auto-phrase;
+  text-wrap-style: pretty;
+}
+
 /* ---------- 1. Hero: the Japanese line leads ---------- */
 html[data-family="world"] #top.world-artwork-hero .world-stage-identity {
   margin-bottom: clamp(14px, 1.6vw, 26px);
@@ -2919,6 +2924,7 @@ html[data-family="world"]:root
     > .world-annex#episode-notes:not(#dz-p1)
     .wa-plate.wa-episode
     .wa-episode-head
+    > :where(h3)
     > span {
     color: color-mix(in srgb, var(--wa-ep-tone, #a4e2f3) 64%, #f0cf86 36%);
   }
@@ -2929,6 +2935,7 @@ html[data-family="world"]:root
     > .world-annex#episode-notes:not(#dz-p1)
     .wa-plate.wa-episode
     .wa-episode-head
+    > :where(h3)
     > span
     b {
     color: #f4dca0;
@@ -3023,6 +3030,7 @@ html[data-family="world"]:root
     > .world-annex#episode-notes:not(#dz-p1)
     .wa-plate.wa-episode
     .wa-episode-head
+    > :where(h3)
     > span::after {
     background: linear-gradient(
       90deg,
@@ -3038,6 +3046,7 @@ html[data-family="world"]:root
     > .world-annex#episode-notes:not(#dz-p1)
     .wa-plate.wa-episode
     .wa-episode-head
+    > :where(h3)
     > strong {
     text-shadow:
       0 4px 20px rgb(0 0 0 / 66%),

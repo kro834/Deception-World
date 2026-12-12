@@ -30,6 +30,7 @@ import { CastTurnCard } from "@/components/turn-card/turn-face";
 import { CastTurnEdge } from "@/components/turn-card/turn-edges";
 import { useTurnGroup } from "@/components/turn-card/use-turn-group";
 import { useWorldMode } from "./use-world-mode";
+import { useReadingFit } from "./use-reading-fit";
 import { DossierTopbar } from "./world-chrome";
 import { UiVectorIcon } from "./ui-vector-icon";
 import { WordPortalText } from "@/components/portal/word-portal-text";
@@ -425,6 +426,7 @@ function episodeHeroSizes({ width, height }: EpisodePageData["key"]): string {
 
 export function EpisodePage({ no }: { no: string }) {
   useWorldMode();
+  useReadingFit("episode", no);
   const castId = useId();
   const castGroup = useTurnGroup<HTMLUListElement>();
   const mainRef = useRef<HTMLElement>(null);

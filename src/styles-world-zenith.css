@@ -990,6 +990,7 @@ html[data-family="world"]:root
     main.site-shell.film-edition.mirage-edition
     > #episode-notes
     .wa-episode-head
+    > :where(h3)
     > span {
     display: flex;
     align-items: center;
@@ -1003,6 +1004,7 @@ html[data-family="world"]:root
     main.site-shell.film-edition.mirage-edition
     > #episode-notes
     .wa-episode-head
+    > :where(h3)
     > span
     b {
     color: var(--sw-gold);
@@ -1013,12 +1015,12 @@ html[data-family="world"]:root
     main.site-shell.film-edition.mirage-edition
     > #episode-notes
     .wa-episode-head
+    > :where(h3)
     > strong {
     margin: clamp(10px, 1.2vw, 16px) 0 10px;
-    font-size: clamp(30px, 3.3vw, 50px);
+    font-size: clamp(1.875rem, 3.3vw, 3.125rem);
     letter-spacing: 0.05em;
     line-height: 1.08;
-    overflow-wrap: normal;
   }
 
   html[data-family="world"]:root
@@ -1027,7 +1029,7 @@ html[data-family="world"]:root
     > #episode-notes
     .wa-episode-head
     > small {
-    font-size: 14px;
+    font-size: 0.875rem;
   }
 
   html[data-family="world"]:root
@@ -1223,6 +1225,7 @@ html[data-family="world"]:root
     main.site-shell.film-edition.mirage-edition
     > #episode-notes
     .wa-episode-head
+    > :where(h3)
     > span::after {
     content: "";
     flex: 1;
@@ -1241,6 +1244,7 @@ html[data-family="world"]:root
     main.site-shell.film-edition.mirage-edition
     > #episode-notes
     .wa-episode-head
+    > :where(h3)
     > strong {
     text-shadow:
       0.05em 0.02em 0 rgb(255 79 195 / 30%),

@@ -6,6 +6,7 @@ import { bootLiquidGlassAfterPaint, scheduleLiquidGlassBoot } from "@/lib/liquid
 import { MANAGER_ASSETS, WORLD_ENTER_ASSETS } from "@/lib/asset-loader";
 import { GuardedLink, useLoadGate } from "@/components/load-gate";
 import { useWorldMode } from "./use-world-mode";
+import { useReadingFit } from "./use-reading-fit";
 import { LiquidLens, LiquidPointerGlow } from "./liquid-rail";
 import { SideMenuLayer, SideMenuTrigger } from "./world-chrome";
 import { RELATED_NAV, RIDER_NAV, NameText } from "./dossier-nav";
@@ -1067,6 +1068,7 @@ function openingHandoffHolds() {
 
 export function WorldHome() {
   useWorldMode();
+  useReadingFit("story");
   const { go, notifyOpeningDestination } = useLoadGate();
   const router = useRouter();
   const locationHash = useRouterState({ select: (state) => state.location.hash });

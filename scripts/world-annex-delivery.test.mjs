@@ -10,8 +10,9 @@ import {
   RouterContextProvider,
 } from "@tanstack/react-router";
 import { createServer } from "vite";
+import { WORLD_EPISODE_NOTES } from "../src/components/world/world-annex-data.ts";
 
-test("the deferred annex serves its complete HTML to a reader before hydration", async () => {
+test("the deferred annex serves its complete HTML to a reader before hydration", async (t) => {
   const root = fileURLToPath(new URL("../", import.meta.url));
   const server = await createServer({
     root,
@@ -49,6 +50,20 @@ test("the deferred annex serves its complete HTML to a reader before hydration",
     assert.ok(html.includes("しかし、賞賛と許容は同義ではありません"));
     assert.equal((html.match(/<details class="wa-profile"/g) ?? []).length, 14);
     assert.doesNotMatch(html, /Switched to client rendering|資料の読み込みに失敗/);
+
+    await t.test("each episode exposes its number and title as one heading before the stage", () => {
+      const episodeHeading =
+        /<div class="wa-episode-head"><h3><span>EPISODE <b>(\d{2})<\/b><\/span><strong(?: lang="(en)")?>([^<]+)<\/strong><\/h3><small><i lang="en" class="visually-hidden">STAGE<\/i>[^<]+<\/small><\/div>/g;
+      const headings = [...html.matchAll(episodeHeading)].map(([, no, titleLang, title]) => ({
+        no,
+        titleLang,
+        title,
+      }));
+      assert.deepEqual(
+        headings,
+        WORLD_EPISODE_NOTES.map(({ no, titleLang, title }) => ({ no, titleLang, title })),
+      );
+    });
   } finally {
     await server.close();
   }

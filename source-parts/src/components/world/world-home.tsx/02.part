@@ -508,6 +508,7 @@ function openingHandoffHolds() {
 
 export function WorldHome() {
   useWorldMode();
+  useReadingFit("story");
   const { go, notifyOpeningDestination } = useLoadGate();
   const router = useRouter();
   const locationHash = useRouterState({ select: (state) => state.location.hash });

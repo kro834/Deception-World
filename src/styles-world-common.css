@@ -56,3 +56,67 @@
     }
   }
 }
+
+/* In a text-only zoom the viewport can stay put while a name becomes
+   wider than a whole line. Measure the actual prose column, including the
+   inset first scene. Keep the normal inline treatment on wider lines. */
+#story .story-copy > p[data-text-reveal="copy"],
+#episode-notes .wa-episode-synopsis > p,
+#ep-story .ep-prose > p,
+#dossier-index .manager-copy-body > p,
+#identity-records :is(figcaption, .rider-nightmare-card-copy) > h2,
+#identity-records figcaption > p:not(:first-child),
+#identity-records .rider-partner-copy > p {
+  container: world-reading-line / inline-size;
+  overflow-wrap: anywhere;
+}
+
+/* The global reduced-motion duration is short but nonzero. WebKit otherwise
+   transitions inherited text sizes one inline ancestor at a time, leaving
+   the name at its old width when the paragraph is measured. */
+@media (prefers-reduced-motion: reduce) {
+  :is(
+      #story .story-copy,
+      #episode-notes .wa-episode-synopsis,
+      #ep-story .ep-prose,
+      #dossier-index .manager-copy-body,
+      #identity-records
+    )
+    :is(p, h2)
+    :is(span, dw-t, dw-u, a.wp-term) {
+    transition-property: none;
+  }
+}
+
+/* Prose units are capped at 12em before tracking. On narrower lines,
+   include both brackets when measuring the width of a quoted name. */
+@container world-reading-line (inline-size < 13em) {
+  :is(p, h2) dw-u {
+    text-spacing-trim: space-all;
+  }
+
+  /* Without the fitter, keep an emergency break for long names. */
+  @media (scripting: none) {
+    :is(p, h2) dw-u {
+      white-space: normal;
+      word-break: keep-all;
+      overflow-wrap: anywhere;
+    }
+  }
+
+  :is(p, h2) dw-u[data-reading-wrap] {
+    white-space: normal;
+    word-break: keep-all;
+    overflow-wrap: anywhere;
+  }
+}
+
+/* The longer half of this name needs seven full-width letters plus tracking.
+   Let it fit even while the related record is opening at enlarged text. */
+@container world-reading-line (inline-size < 8em) {
+  #identity-records .rider-nightmare-card-copy h2 dw-u {
+    white-space: normal;
+    word-break: keep-all;
+    overflow-wrap: anywhere;
+  }
+}

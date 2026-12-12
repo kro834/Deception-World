@@ -1,5 +1,6 @@
 import { useEffect, useLayoutEffect, useRef, useState, type KeyboardEvent } from "react";
 import { useRouterState } from "@tanstack/react-router";
+import { useReadingFit } from "./use-reading-fit";
 import { DOSSIER_ARCHIVE_SOURCE_SELECTOR } from "@/lib/dossier-origin";
 import {
   CAST_SIDE_ATTRIBUTE,
@@ -78,6 +79,7 @@ export function DossierOrbit({
   // file opens on 変身記録, its figure the file's own rider record. The art
   // is known from the address, so it is in the server's markup.
   const pathname = useRouterState({ select: (state) => state.location.pathname });
+  useReadingFit("dossier", pathname);
   const sideArt = sideArtFor(pathname);
   const navRef = useRef<HTMLElement | null>(null);
   const quietPart = useRef<string | null>(null);
@@ -304,6 +306,8 @@ export function DossierOrbit({
       const link = origin?.closest<HTMLAnchorElement>("a[href*='#']");
       if (!link || (link.target && link.target !== "_self") || link.hasAttribute("download"))
         return;
+      // The shared skip link focuses the current content and keeps its hash.
+      if (link.classList.contains("dw-skip-link")) return;
       const url = new URL(link.href, window.location.href);
       if (
         url.origin !== window.location.origin ||
