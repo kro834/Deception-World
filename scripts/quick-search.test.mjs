@@ -45,6 +45,9 @@ const compile = (file) =>
   }).outputText;
 const compiledDialog = compile("quick-search-dialog");
 const compiledPage = compile("search-page");
+const compiledRecentFocus = ts.transpileModule(read("src/components/search/use-recent-search-focus.ts"), {
+  compilerOptions: { module: ts.ModuleKind.CommonJS },
+}).outputText;
 
 function searchFixture(fullPage = false, { runEffects = false, ResizeObserver } = {}) {
   const states = [];
@@ -117,7 +120,12 @@ function searchFixture(fullPage = false, { runEffects = false, ResizeObserver } 
       setTimeout: () => 1,
       clearTimeout() {},
     },
-    require: (name) => {
+    require: function loadModule(name) {
+      if (name === "./use-recent-search-focus") {
+        const hook = {};
+        runInNewContext(compiledRecentFocus, { exports: hook, require: loadModule });
+        return hook;
+      }
       if (name === "react")
         return {
           useState: (initial) => {
@@ -183,6 +191,10 @@ function searchFixture(fullPage = false, { runEffects = false, ResizeObserver } 
       if (name === "./search-recent")
         return {
           useRecentSearches: () => recentList,
+          forgetSearch: (term) => {
+            recentList = recentList.filter((query) => query !== term);
+            return true;
+          },
           clearRecentSearches: () => {
             recentList = [];
             return true;
@@ -400,6 +412,38 @@ test("ArrowUp from the first row brings the field back above a landscape keyboar
   assert.equal(panel.scrollTop, 0);
 });
 
+test("clearing recent queries from the foot reveals even an already focused input", () => {
+  const { dialog, panel, list } = quickSearchLayout("panel");
+  const input = list.ownerDocument.activeElement;
+  dialog.type("");
+  dialog.setRecent(["六詠", "ゼウス"]);
+  panel.scrollTop = 190;
+  dialog.click((node) => node.type === "button" && node.props.children === "検索履歴を消す");
+  dialog.setRecent([]);
+  assert.equal(list.ownerDocument.activeElement, input);
+  assert.equal(panel.scrollTop, 0, "focus alone would leave the field above the visible panel");
+});
+
+test("clearing history in another tab recovers focus from a removed dialog action", () => {
+  const { dialog, panel, list } = quickSearchLayout("panel");
+  const doc = list.ownerDocument;
+  const input = doc.activeElement;
+  dialog.type("");
+  dialog.setRecent(["六詠"]);
+  const { ref } = dialog.find((node) => node.props?.children === "検索履歴を消す").props;
+  const button = { ownerDocument: doc, isConnected: true };
+  doc.activeElement = button;
+  doc.body = {};
+  panel.scrollTop = 190;
+  const release = ref(button);
+  release();
+  button.isConnected = false;
+  doc.activeElement = doc.body;
+  dialog.setRecent([]);
+  assert.equal(doc.activeElement, input);
+  assert.equal(panel.scrollTop, 0);
+});
+
 test("editing or returning from a result exposes the field in a short split window", () => {
   const { dialog, panel } = quickSearchLayout("panel");
   // A fine pointer in an 844×150 window has a 76px scrollport below the
@@ -453,26 +497,35 @@ test("retiring a selected result releases the compact field without stealing ano
   assert.equal(pinned, true);
   assert.ok(panel.scrollTop > 0);
   dialog.setRecent(["別タブ"]);
+  assert.equal(pinned, true, "history does not replace a search result");
+  dialog.catalogue("loading");
   assert.equal(pinned, false, "a replaced option cannot leave the field stuck");
   assert.equal(panel.scrollTop, 0, "the editing caret comes back into view");
+  dialog.catalogue("ready");
 
   dialog.press("ArrowUp");
   focus("quick-search-clear");
   assert.equal(pinned, true);
   assert.ok(panel.scrollTop > 0);
   dialog.setRecent(["別タブで更新"]);
+  assert.equal(pinned, true);
+  dialog.catalogue("loading");
   assert.equal(pinned, false);
   assert.equal(panel.scrollTop, 0, "the clear button stays visible while it owns focus");
+  dialog.catalogue("ready");
 
   focus();
-
   dialog.press("ArrowUp");
   assert.equal(pinned, true);
   focus("quick-search-full");
   panel.scrollTop = 350;
   dialog.setRecent([]);
-  assert.equal(pinned, false);
+  assert.equal(pinned, true);
   assert.equal(panel.scrollTop, 350, "changing history leaves the focused footer alone");
+  dialog.catalogue("loading");
+  assert.equal(pinned, false);
+  assert.equal(panel.scrollTop, 350, "changing results leaves the focused footer alone");
+  dialog.catalogue("ready");
 
   focus();
   dialog.press("ArrowUp");
@@ -890,6 +943,56 @@ function fullSearchWithGroup() {
   return { page, input };
 }
 
+for (const action of ["reuse", "remove", "clear"]) {
+  test(`a remote update restores focus only if the focused recent ${action} control is gone`, () => {
+    const { page } = fullSearchWithGroup();
+    page.type("");
+    page.setRecent(["六詠"]);
+    const control = () => page.find((node) => node.type === "button" &&
+      (action === "reuse" ? node.props.children === "六詠" : node.props.className === `search-recent-${action}`));
+    const doc = { body: {} };
+    const button = { ownerDocument: doc, isConnected: true };
+    const { ref } = control().props;
+    page.events.length = 0;
+    doc.activeElement = button;
+    const detach = ref(button);
+    page.setRecent(["六詠", "ゼウス"]);
+    assert.equal(control().props.ref, ref, "a retained control keeps the same ref");
+    detach();
+    button.isConnected = false;
+    doc.activeElement = {};
+    page.setRecent([]);
+    assert.deepEqual(page.events, [], "focus has already moved elsewhere");
+    doc.activeElement = doc.body;
+    page.setRecent(["六詠"]);
+    assert.deepEqual(page.events, [], "a stale removal cannot move focus later");
+    button.isConnected = true;
+    doc.activeElement = button;
+    control().props.ref(button)();
+    button.isConnected = false;
+    doc.activeElement = doc.body;
+    page.setRecent([]);
+    assert.deepEqual(page.events, [["focus", true], ["field", "nearest", "instant"]]);
+  });
+}
+
+for (const action of ["remove", "clear"]) {
+  test(`full search reveals the input after ${action} at the end of the recent list`, () => {
+    const { page } = fullSearchWithGroup();
+    page.type("");
+    page.setRecent(Array.from({ length: 8 }, (_, i) => `資料${i}`));
+    page.events.length = 0;
+    page.click((node) => node.props?.className === `search-recent-${action}` &&
+      (action === "clear" || node.props["aria-label"].includes("資料7")));
+    assert.deepEqual(page.events, [["focus", true], ["field", "nearest", "instant"]]);
+    assert.equal(
+      page.find((node) => node.props?.className === "search-recent-notice").props.children,
+      action === "remove" ? "最近の検索から「資料7」を削除しました。" : "検索履歴を消去しました。",
+    );
+    assert.equal(Boolean(page.find((node) => node.props?.className === "search-recent-term")), action === "remove");
+  });
+}
+
 test("opening a category by keyboard cannot scroll to the record at the old preview index", () => {
   const { page, input } = fullSearchWithGroup();
   for (let i = 0; i < 5; i++) page.press("ArrowDown");
@@ -960,6 +1063,24 @@ test("an unchanged filtered highlight stays still and ends when focus leaves ful
     ["remember", "六詠"],
     ["query", "六詠"],
   ]);
+});
+
+test("another tab updating recent queries cannot change where Enter opens a search result", () => {
+  const dialog = searchFixture(false, { runEffects: true });
+  dialog.type("ゼウス");
+  dialog.press("ArrowDown");
+  const active = () => dialog.find((node) => node.type === "input").props["aria-activedescendant"];
+  assert.equal(active(), "qs-zeus");
+  for (const updated of [["ライダー"], ["六詠", "ライダー"], []]) {
+    dialog.setRecent(updated);
+    assert.equal(active(), "qs-zeus", "the active result has not changed");
+  }
+  dialog.press("Enter");
+  dialog.flushFrame();
+  const [action, result, fromKeyboard] = dialog.events.at(-1);
+  assert.equal(action, "open");
+  assert.equal(result.document.to, "/managers/zeus");
+  assert.equal(fromKeyboard, true);
 });
 
 test("a highlight does not move onto another option when the history list changes", () => {

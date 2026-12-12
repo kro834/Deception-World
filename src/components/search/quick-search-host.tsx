@@ -11,6 +11,7 @@ import {
   quickSearchBlocked,
 } from "./quick-search-shortcut";
 import { acquireQuickSearchViewport, watchQuickSearchDeparture } from "./quick-search-viewport";
+import { isSearchCompositionKey } from "./search-ui-helpers";
 import { warmQuickSearchCatalogue } from "./use-quick-search-catalogue";
 
 import quickSearchCssUrl from "../../styles-quick-search.css?url";
@@ -22,6 +23,10 @@ type QuickSearchProps = Parameters<Awaited<ReturnType<typeof importQuickSearch>>
 function QuickSearchUnavailable({ open, pathname, takeSeed, onClose }: QuickSearchProps) {
   const dialogRef = useRef<HTMLDialogElement>(null);
   const fieldRef = useRef<HTMLInputElement>(null);
+  const composingRef = useRef(false);
+  const compositionEndedRef = useRef(-Infinity);
+  const isCompositionKey = (event: Parameters<typeof isSearchCompositionKey>[0]) =>
+    isSearchCompositionKey(event, composingRef.current, compositionEndedRef.current, performance.now());
   useEffect(() => {
     const dialog = dialogRef.current;
     const field = fieldRef.current;
@@ -37,6 +42,8 @@ function QuickSearchUnavailable({ open, pathname, takeSeed, onClose }: QuickSear
       return;
     }
     const releaseViewport = acquireQuickSearchViewport(dialog);
+    composingRef.current = false;
+    compositionEndedRef.current = -Infinity;
     field.value = takeSeed().text;
     field.focus({ preventScroll: true });
     const dispose = () => {
@@ -57,6 +64,13 @@ function QuickSearchUnavailable({ open, pathname, takeSeed, onClose }: QuickSear
       ref={dialogRef}
       className="quick-search"
       aria-labelledby="quick-search-unavailable"
+      onCancel={(event) => {
+        if (
+          event.currentTarget.ownerDocument.activeElement === fieldRef.current &&
+          isCompositionKey({ key: "Escape" })
+        )
+          event.preventDefault();
+      }}
       onClose={(event) => {
         if (!event.currentTarget.open) onClose();
       }}
@@ -78,6 +92,27 @@ function QuickSearchUnavailable({ open, pathname, takeSeed, onClose }: QuickSear
             aria-describedby="quick-search-error"
             maxLength={QUICK_SEARCH_QUERY_LIMIT}
             enterKeyHint="search"
+            onCompositionStart={() => {
+              composingRef.current = true;
+            }}
+            onCompositionEnd={() => {
+              composingRef.current = false;
+              compositionEndedRef.current = performance.now();
+            }}
+            onKeyDown={(event) => {
+              if (event.key !== "Escape" && event.key !== "Enter") return;
+              if (event.repeat || isCompositionKey(event.nativeEvent)) {
+                event.preventDefault();
+                return;
+              }
+              // WebKit can swallow Escape in an empty search field. A fresh
+              // Enter still belongs to the browser's native GET form.
+              if (event.key === "Escape") {
+                event.preventDefault();
+                if (event.currentTarget.value) event.currentTarget.value = "";
+                else onClose();
+              }
+            }}
           />
         </div>
         <div className="quick-search-empty">

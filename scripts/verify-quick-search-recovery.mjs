@@ -79,6 +79,78 @@ async function verify(engine) {
   }
 
   try {
+    await run("a recent search in another tab keeps the selected record and Enter destination", async (page) => {
+      const other = await page.context().newPage();
+      await other.goto(new URL("/favicon.svg", base).href);
+      await page.bringToFront();
+      const { dialog, input } = await openKeyboardSearch(page);
+      await input.press("ArrowDown");
+      const selected = dialog.locator("#qs-manager-zeus[aria-selected=true]");
+      await selected.waitFor();
+      const destination = new URL(await selected.getAttribute("href"), base);
+      await page.evaluate(() => {
+        window.addEventListener("storage", function changed(event) {
+          if (!event.isTrusted || event.key !== "dw-search-recent-v1") return;
+          window.removeEventListener("storage", changed);
+          requestAnimationFrame(() => requestAnimationFrame(() => {
+            window.recentSearchChanged = true;
+          }));
+        });
+      });
+      await other.evaluate(() => localStorage.setItem("dw-search-recent-v1", JSON.stringify(["六詠"])));
+      await page.waitForFunction(() => window.recentSearchChanged === true);
+      assert.equal(await input.getAttribute("aria-activedescendant"), "qs-manager-zeus");
+      await page.keyboard.press("Enter");
+      await page.waitForURL((url) => url.pathname === destination.pathname);
+    });
+
+    await run(
+      "removing the focused history control in another tab returns to a visible search field",
+      async (page) => {
+        const other = await page.context().newPage();
+        await other.goto(new URL("/favicon.svg", base).href);
+        await page.bringToFront();
+        const changeHistory = (terms) => other.evaluate((terms) => {
+          if (terms.length) localStorage.setItem("dw-search-recent-v1", JSON.stringify(terms));
+          else localStorage.removeItem("dw-search-recent-v1");
+        }, terms);
+        const terms = Array.from({ length: 8 }, (_, i) => `仮面ライダー ディセプション ${i}`);
+        await changeHistory(terms);
+        const { input, dialog, keyboard, reachable } = await openKeyboardSearch(page);
+        await input.press("Escape");
+        await keyboard(200, 24);
+        const clear = dialog.getByRole("button", { name: "検索履歴を消す" });
+        await clear.focus();
+        await reachable(".quick-search-foot button");
+        await changeHistory([]);
+        await clear.waitFor({ state: "detached" });
+        assert.ok(await input.evaluate((el) => document.activeElement === el));
+        await reachable("input");
+        await keyboard(390, 0);
+        await dialog.locator(".quick-search-full").click();
+        await page.waitForURL((url) => url.pathname === "/search");
+        await changeHistory(terms);
+        const last = page.locator(".search-recent-remove").nth(7);
+        await last.focus();
+        await changeHistory(terms.slice(0, 7));
+        await last.waitFor({ state: "detached" });
+        await page.waitForFunction(() => {
+          const input = document.querySelector("#record-query");
+          if (!input || document.activeElement !== input) return false;
+          const r = input.getBoundingClientRect();
+          return r.top >= 0 && r.bottom <= innerHeight &&
+            [r.top + 4, r.bottom - 4].every((y) =>
+              document.elementFromPoint(r.left + r.width / 2, y) === input);
+        });
+        const submit = page.locator(".search-submit");
+        await submit.focus();
+        await changeHistory([]);
+        await page.locator(".search-recent").waitFor({ state: "detached" });
+        assert.ok(await submit.evaluate((el) => document.activeElement === el));
+      },
+      { viewport: { width: 844, height: 390 }, isMobile: true },
+    );
+
     await run(
       "the landscape keyboard leaves the active option and controls reachable",
       async (page) => {
@@ -340,6 +412,33 @@ async function verify(engine) {
       await retry.click();
       await page.locator("dialog.quick-search a.is-record").first().waitFor();
       assert.equal(await input.evaluate((el) => el === document.activeElement), true);
+    });
+
+    await run("a failed search shell clears before Escape releases the dialog", async (page) => {
+      await page.route(shellChunk, (route) => route.abort());
+      const overflow = () => page.evaluate(() => [
+        document.documentElement.style.overflow,
+        document.body.style.overflow,
+      ]);
+      const before = await overflow();
+      const trigger = page.locator(".library-topbar .side-panel-trigger");
+      await trigger.focus();
+      await page.keyboard.press("Control+k");
+      const form = page.locator('dialog[open] form[action="/search"]');
+      const field = form.getByRole("searchbox");
+      await field.fill("zeus");
+      await page.keyboard.down("Escape");
+      try {
+        await page.keyboard.down("Escape");
+        assert.equal(await field.inputValue(), "");
+        assert.deepEqual(await overflow(), ["hidden", "hidden"]);
+      } finally {
+        await page.keyboard.up("Escape");
+      }
+      await page.keyboard.press("Escape");
+      await form.waitFor({ state: "hidden" });
+      assert.deepEqual(await overflow(), before);
+      assert.ok(await trigger.evaluate((el) => document.activeElement === el));
     });
 
     await run("shell failure supports a native search and return", async (page) => {

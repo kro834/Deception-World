@@ -4,6 +4,7 @@ import test from "node:test";
 import { runInNewContext } from "node:vm";
 import ts from "typescript";
 import * as quickSearchViewport from "../src/components/search/quick-search-viewport.ts";
+import { isSearchCompositionKey } from "../src/components/search/search-ui-helpers.ts";
 import {
   isQuickSearchShortcut,
   isTypingTarget,
@@ -52,6 +53,7 @@ function hostFixture() {
       },
     },
     require(name) {
+      if (name === "./search-ui-helpers") return { isSearchCompositionKey };
       if (name === "./quick-search-viewport") return quickSearchViewport;
       if (name === "./use-quick-search-catalogue")
         return { warmQuickSearchCatalogue: () => catalogueRequests++ };
@@ -354,4 +356,130 @@ test("holding Enter while the palette loads never submits an unconfirmed query",
   host.key("z");
   assert.equal(host.key("Enter", { repeat: true }), true, "the previous link stays inert");
   assert.deepEqual({ ...host.props().takeSeed() }, { text: "z", submitted: false });
+});
+
+// Reject the actual lazy loader so the tests exercise the native GET form,
+// not the full dialog or the pre-open keyboard buffer.
+async function unavailableForm() {
+  let load, mount;
+  let now = 1000;
+  let closes = 0;
+  const view = new EventTarget();
+  const jsx = (type, props) => ({ type, props });
+  runInNewContext(compiled, {
+    exports: {},
+    window: view,
+    performance: { now: () => now },
+    require(name) {
+      if (name === "react")
+        return {
+          lazy: (loader) => (load = loader),
+          useRef: (current) => ({ current }),
+          useEffect: (effect) => (mount = effect),
+        };
+      if (name === "react/jsx-runtime") return { jsx, jsxs: jsx };
+      if (name === "./quick-search-events")
+        return { loadQuickSearchForOpen: () => Promise.reject(new Error("offline")) };
+      if (name === "./quick-search-shortcut") return { quickSearchBlocked, QUICK_SEARCH_QUERY_LIMIT };
+      if (name === "./search-ui-helpers") return { isSearchCompositionKey };
+      if (name === "./quick-search-viewport")
+        return {
+          ...quickSearchViewport,
+          acquireQuickSearchViewport: (dialog) => quickSearchViewport.acquireQuickSearchViewport(dialog, view),
+        };
+      return {};
+    },
+  });
+  const { default: Fallback } = await load();
+  const dialog = Fallback({
+    open: true,
+    pathname: "/library",
+    takeSeed: () => ({ text: "ゼウス", submitted: false }),
+    onClose: () => closes++,
+  }).props;
+  const form = dialog.children.find((child) => child.type === "form").props;
+  const row = form.children.find((child) => child.props.className === "quick-search-field");
+  const input = row.props.children.props;
+  const doc = { documentElement: { hasAttribute: () => false }, querySelector: () => null };
+  const field = { focus: () => (doc.activeElement = field) };
+  input.ref.current = field;
+  dialog.ref.current = {
+    ownerDocument: doc,
+    showModal() { this.open = true; },
+    close() { this.open = false; },
+  };
+  const dispose = mount();
+  const key = (key, overrides = {}) => {
+    let prevented = false;
+    input.onKeyDown?.({
+      key,
+      repeat: Boolean(overrides.repeat),
+      nativeEvent: { key, ...overrides },
+      currentTarget: field,
+      preventDefault: () => (prevented = true),
+    });
+    return prevented;
+  };
+  return {
+    dialog, form, input, field, key, dispose,
+    closes: () => closes,
+    advance: (ms) => (now += ms),
+  };
+}
+
+test("fallback Escape clears once and then closes without waiting for native cancel", async () => {
+  const { field, key, closes, dispose } = await unavailableForm();
+  assert.equal(field.value, "ゼウス");
+  assert.equal(key("Escape"), true);
+  assert.equal(field.value, "");
+  assert.equal(key("Escape", { repeat: true }), true);
+  assert.equal(closes(), 0);
+  assert.equal(key("Escape"), true);
+  assert.equal(closes(), 1);
+  dispose();
+});
+
+test("fallback IME confirmation and held keys leave the next genuine GET available", async () => {
+  const { form, input, field, key, advance, closes, dispose } = await unavailableForm();
+  assert.equal(form.method, "get");
+  assert.equal(form.action, "/search");
+  assert.equal(input.name, "q");
+  assert.equal(form.onSubmit, undefined);
+  for (const k of ["Enter", "Escape"]) {
+    assert.equal(key(k, { keyCode: 229 }), true);
+    assert.equal(key(k, { isComposing: true }), true);
+    assert.equal(key(k, { repeat: true }), true);
+  }
+  input.onCompositionStart();
+  assert.equal(key("Escape"), true);
+  assert.equal(key("Enter"), true);
+  input.onCompositionEnd();
+  advance(49);
+  assert.equal(key("Escape"), true);
+  assert.equal(key("Enter"), true);
+  assert.equal(field.value, "ゼウス");
+  assert.equal(closes(), 0);
+  advance(1);
+  for (const k of ["Enter", "Tab", "Backspace", "a"]) assert.equal(key(k), false);
+  dispose();
+});
+
+test("fallback native cancel is protected only while the input owns IME confirmation", async () => {
+  const { dialog, input, field, advance, dispose } = await unavailableForm();
+  const modal = dialog.ref.current;
+  const cancel = () => {
+    let prevented = false;
+    dialog.onCancel?.({ currentTarget: modal, preventDefault: () => (prevented = true) });
+    return prevented;
+  };
+  input.onCompositionStart?.();
+  assert.equal(cancel(), true);
+  input.onCompositionEnd();
+  assert.equal(cancel(), true);
+  modal.ownerDocument.activeElement = { tagName: "BUTTON" };
+  assert.equal(cancel(), false);
+  field.focus();
+  advance(50);
+  assert.equal(cancel(), false);
+  dispose();
 });

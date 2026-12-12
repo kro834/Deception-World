@@ -33,6 +33,7 @@ import { Highlighted, HighlightedName, ResultOption } from "./search-ui";
 import { isSearchCompositionKey, placeLabel, stepActive } from "./search-ui-helpers";
 import { ScreeningEndedBadge, isScreeningEnded } from "@/components/screening-ended";
 import { useOpenResult } from "./use-open-result";
+import { useRecentSearchFocus } from "./use-recent-search-focus";
 import { recordReturnCardId } from "@/lib/record-return-state";
 import { ZEUS_SEARCH_RING_EVENT } from "@/lib/zeus-surface";
 
@@ -233,6 +234,14 @@ export function SearchPage({
   const revealInput = () =>
     inputRef.current?.scrollIntoView({ block: "nearest", behavior: "instant" });
 
+  // The last recent-search controls can be a full screen below the field.
+  // Its scroll margin keeps the caret clear of the fixed header.
+  const focusInput = () => {
+    inputRef.current?.focus({ preventScroll: true });
+    revealInput();
+  };
+  const recentControlRef = useRecentSearchFocus(focusInput);
+
   const editDraft = (value: string) => {
     if (activeOption && value !== draft) revealInput();
     setDraft(value);
@@ -244,10 +253,7 @@ export function SearchPage({
     setDraft(value);
     writtenRef.current = value;
     onQueryChange(value);
-    if (focus && inputRef.current) {
-      inputRef.current.focus({ preventScroll: true });
-      revealInput();
-    }
+    if (focus) focusInput();
   };
 
   const focusResults = () => {
@@ -438,10 +444,11 @@ export function SearchPage({
                 <span>最近の検索</span>
                 {recent.map((term) => (
                   <div key={term} className="search-recent-term">
-                    <button type="button" onClick={() => setQuery(term)}>
+                    <button ref={recentControlRef} type="button" onClick={() => setQuery(term)}>
                       {term}
                     </button>
                     <button
+                      ref={recentControlRef}
                       type="button"
                       className="search-recent-remove"
                       aria-label={`最近の検索から「${term}」を削除`}
@@ -452,7 +459,7 @@ export function SearchPage({
                             ? `最近の検索から「${term}」を削除しました。`
                             : "この画面の履歴から削除しました。保存先を更新できないため、再読み込みすると戻る場合があります。",
                         );
-                        inputRef.current?.focus({ preventScroll: true });
+                        focusInput();
                       }}
                     >
                       <span aria-hidden="true">×</span>
@@ -460,6 +467,7 @@ export function SearchPage({
                   </div>
                 ))}
                 <button
+                  ref={recentControlRef}
                   type="button"
                   className="search-recent-clear"
                   onClick={() => {
@@ -469,7 +477,7 @@ export function SearchPage({
                         ? "検索履歴を消去しました。"
                         : "この画面の履歴を消去しました。保存先を更新できないため、再読み込みすると戻る場合があります。",
                     );
-                    inputRef.current?.focus({ preventScroll: true });
+                    focusInput();
                   }}
                 >
                   履歴を消す

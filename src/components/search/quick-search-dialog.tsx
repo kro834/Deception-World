@@ -29,6 +29,7 @@ import { Highlighted, HighlightedName, ResultOption } from "./search-ui";
 import { isSearchCompositionKey, placeLabel, stepActive } from "./search-ui-helpers";
 import { ScreeningEndedBadge, isScreeningEnded } from "@/components/screening-ended";
 import { useOpenResult } from "./use-open-result";
+import { useRecentSearchFocus } from "./use-recent-search-focus";
 import { documentArt } from "@/lib/record-art";
 import { recordImage } from "@/lib/record-images";
 import quickSearchCssUrl from "../../styles-quick-search.css?url";
@@ -87,6 +88,13 @@ export default function QuickSearchDialog({
   };
   const recent = useRecentSearches();
   const [recentNotice, setRecentNotice] = useState("");
+  const focusAfterClear = () => {
+    if (!open || dialogRef.current?.dataset.closing === "true") return;
+    // A touch press may leave the field focused above the scrolled panel.
+    resetSearchScroll(listRef.current);
+    inputRef.current?.focus({ preventScroll: true });
+  };
+  const recentControlRef = useRecentSearchFocus(focusAfterClear);
   const openResult = useOpenResult();
   const { go } = useLoadGate();
 
@@ -197,6 +205,9 @@ export default function QuickSearchDialog({
     if (results.length) openAllResults(query, true);
   }, [composing, documents, failed, open, openAllResults, query, results.length, trimmed]);
 
+  // A storage event in another tab must not change where Enter takes the
+  // reader. Only the empty palette actually lists recent queries.
+  const recentOptions = trimmed ? null : recent;
   const { sections, options } = useMemo(() => {
     const list: Option[] = [];
     const parts: { label: string; items: Option[] }[] = [];
@@ -226,8 +237,8 @@ export default function QuickSearchDialog({
         list.push(all);
       }
     } else {
-      if (recent.length) {
-        const items: Option[] = recent.map((query, index) => ({
+      if (recentOptions?.length) {
+        const items: Option[] = recentOptions.map((query, index) => ({
           kind: "recent",
           id: `qs-recent-${index}`,
           query,
@@ -245,7 +256,7 @@ export default function QuickSearchDialog({
       list.push(...links);
     }
     return { sections: parts, options: list };
-  }, [recent, results, trimmed]);
+  }, [recentOptions, results, trimmed]);
 
   useEffect(() => {
     resetSearchScroll(listRef.current);
@@ -679,6 +690,7 @@ export default function QuickSearchDialog({
           </a>
           {!trimmed && recent.length ? (
             <button
+              ref={recentControlRef}
               type="button"
               onClick={() => {
                 const persisted = clearRecentSearches();
@@ -687,7 +699,7 @@ export default function QuickSearchDialog({
                     ? "検索履歴を消去しました。"
                     : "この画面の履歴を消去しました。保存先を更新できないため、再読み込みすると戻る場合があります。",
                 );
-                inputRef.current?.focus();
+                focusAfterClear();
               }}
             >
               検索履歴を消す
