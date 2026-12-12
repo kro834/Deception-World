@@ -68,6 +68,8 @@ const specialAreas = [
 ];
 const releaseTestAreas = ["delivery", "harness"];
 
+const dreamLegibilityWidths = "320,390,768,1024,1194,1440";
+
 // Each entry describes a checked-in verifier that propagates failed assertions.
 // The existing scripts differ in URL, engine and screenshot environment names.
 const browserSuites = [
@@ -205,6 +207,27 @@ const browserSuites = [
     areas: ["dream"],
     env: { PW_ENGINE: "chromium" },
     requiresProductionBuild: true,
+  },
+  {
+    id: "dream-legibility",
+    match: /^src\/(?:styles-(?:(?:stage-|ring-|font-subsets-)?dream(?:-[^/]+)?|reading-astra|tablet-reading)\.css|components\/dream-chapter\/.+\.(?:css|tsx)|routes\/dream-chapter\.tsx)$/,
+    artifactDirEnv: "AUDIT_OUT",
+    requiresProductionBuild: true,
+    localOnly: true,
+    timeoutMs: 600_000,
+    // The runner starts one process per check. This verifier reads one BROWSER.
+    variants: [
+      { env: { BROWSER: "chrome", PW_WIDTHS: dreamLegibilityWidths, FORCED_COLORS: "0" } },
+      {
+        suffix: "-forced-colors",
+        env: { BROWSER: "chrome", PW_WIDTHS: "320", FORCED_COLORS: "1" },
+      },
+      {
+        suffix: "-webkit",
+        browsers: ["webkit"],
+        env: { BROWSER: "webkit", PW_WIDTHS: dreamLegibilityWidths, FORCED_COLORS: "0" },
+      },
+    ],
   },
   {
     id: "dream-reader-navigation",
@@ -389,7 +412,7 @@ function mentionsFile(root, test, content, file) {
   );
 }
 
-function browserCheck(suite, reason) {
+function browserCheck(suite, reason, variant) {
   const {
     id,
     env = {},
@@ -401,13 +424,13 @@ function browserCheck(suite, reason) {
     timeoutMs = browserTimeoutMs,
   } = suite;
   return {
-    id: `verify-${id}`,
+    id: `verify-${id}${variant.suffix ?? ""}`,
     kind: "browser",
     command: process.execPath,
     args: [`scripts/verify-${id}.mjs`],
-    env: { PW_BROWSER_CHANNEL: "chrome", ...env },
+    env: { PW_BROWSER_CHANNEL: "chrome", ...env, ...variant.env },
     baseUrlEnv,
-    browsers,
+    browsers: variant.browsers ?? browsers,
     artifactDirEnv,
     localOnly,
     requiresProductionBuild,
@@ -582,7 +605,9 @@ export function planChecks({ files, root = repositoryRoot, full = false }) {
         : matchesAreas.length
           ? `Affected area: ${matchesAreas.join(", ")}`
           : "Affected source or assets";
-    checks.push(browserCheck(suite, reason));
+    for (const variant of suite.variants ?? [{}]) {
+      checks.push(browserCheck(suite, reason, variant));
+    }
   }
 
   return {

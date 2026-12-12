@@ -36,6 +36,7 @@ function fixture(t) {
     "archive-query-hydration",
     "orbit-menu-dossier",
     "dream-reader-navigation",
+    "dream-legibility",
     "transformation-lab-comparison",
     "dream-chapter-stage",
     "dream-navigation-recovery",
@@ -193,6 +194,61 @@ test("root and shared styles route to the cross-page checks", (t) => {
       path,
     );
   }
+});
+
+test("Dream legibility runs each palette and engine in its own audit directory", (t) => {
+  const { root } = fixture(t);
+  const script = "scripts/verify-dream-legibility.mjs";
+  const styles = [
+    "src/components/dream-chapter/dream-reading-room.css",
+    "src/components/dream-chapter/dream-research-notes.css",
+    "src/components/dream-chapter/dream-scene-reference.css",
+    "src/styles-dream-cinema-effects.css",
+    "src/styles-dream-extra.css",
+    "src/styles-dream-glossary-search.css",
+    "src/styles-dream-record-explorer.css",
+    "src/styles-dream-refinement.css",
+    "src/styles-dream-route-finish.css",
+  ];
+  const audits = (files) => {
+    const plan = planChecks({ root, files });
+    assert.ok(!plan.warnings.some((warning) => warning.includes("no harness adapter")));
+    return plan.checks.filter((check) => check.args.includes(script));
+  };
+  const expected = [
+    ["verify-dream-legibility", "chrome", "0", "320,390,768,1024,1194,1440"],
+    ["verify-dream-legibility-forced-colors", "chrome", "1", "320"],
+    ["verify-dream-legibility-webkit", "webkit", "0", "320,390,768,1024,1194,1440"],
+  ];
+  for (const path of [
+    ...styles,
+    "src/routes/dream-chapter.tsx",
+    "src/components/dream-chapter/dream-chapter.tsx",
+    "src/styles-dream-karakuri.css",
+    script,
+  ]) {
+    const checks = audits([path]);
+    assert.deepEqual(
+      checks.map(({ id, env }) => [id, env.BROWSER, env.FORCED_COLORS, env.PW_WIDTHS]),
+      expected,
+      path,
+    );
+    for (const check of checks) {
+      assert.equal(check.kind, "browser");
+      assert.deepEqual(check.args, [script]);
+      assert.deepEqual(check.browsers, [check.env.BROWSER]);
+      assert.equal(check.baseUrlEnv, "BASE_URL");
+      assert.equal(check.artifactDirEnv, "AUDIT_OUT");
+      assert.equal(check.requiresProductionBuild, true);
+      assert.equal(check.localOnly, true);
+      assert.equal(check.timeoutMs, 600_000);
+    }
+  }
+  assert.equal(audits([...styles, script]).length, expected.length);
+  assert.deepEqual(audits(["src/styles-gallery.css", "src/styles-dreamlike.css"]), []);
+  rmSync(join(root, script));
+  const missing = planChecks({ root, files: styles });
+  assert.deepEqual(missing.unavailableChecks.map((check) => check.script), [script]);
 });
 
 test("Dream stage uses its original BASE and output variable names", (t) => {

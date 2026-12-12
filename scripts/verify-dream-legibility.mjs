@@ -171,6 +171,12 @@ try {
     }
     const page = await context.newPage();
     currentPage = page;
+    if (forcedColors) {
+      assert.ok(
+        await page.evaluate(() => matchMedia("(forced-colors: active)").matches),
+        "Forced colors requested but not active",
+      );
+    }
     page.setDefaultTimeout(20000);
     page.on("pageerror", (error) => report.errors.push(error.message));
     await page.goto(new URL("/dream-chapter", base).href, { waitUntil: "load" });
