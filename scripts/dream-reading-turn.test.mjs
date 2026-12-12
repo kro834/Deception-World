@@ -65,6 +65,7 @@ function createRoomHarness(initialCase = "1") {
           validateDreamReaderState,
         };
       if (specifier === "./dream-quote-range") return { selectDreamQuoteRange };
+      if (specifier === "./dream-dialog-history") return { claimDreamDialogEntry: () => () => {} };
       if (specifier === "./dream-chapter-data") return { DREAM_CASES, DREAM_CHARACTERS };
       return require(specifier);
     },

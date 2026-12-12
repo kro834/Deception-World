@@ -85,6 +85,7 @@ import { DreamCinemaEffects } from "./dream-cinema-effects";
 import { DreamStageLantern } from "./dream-stage-lantern";
 import { DreamGlossarySearch } from "./dream-glossary-search";
 import { DreamDossierGuide } from "./dream-dossier-guide";
+import { claimDreamDialogEntry, watchDreamDialogEntries } from "./dream-dialog-history";
 import { noteBackdropPress, pressBeganOnBackdrop } from "@/lib/backdrop-press";
 import {
   DreamChapterCompanion,
@@ -589,6 +590,8 @@ function CharacterDialog({
     const dialog = dialogRef.current;
     if (!dialog || !character) return;
     linkDismissed.current = false;
+    // Back closes only this file (owner, 2026-12-12); claimed before the lock.
+    const releaseEntry = claimDreamDialogEntry(router);
     if (!dialog.open) dialog.showModal();
     const unlockViewport = lockDreamViewport();
     const stopSettling = settlePickupScroll(
@@ -621,6 +624,7 @@ function CharacterDialog({
       stopSettling();
       if (dialog.open) dialog.close();
       unlockViewport();
+      releaseEntry(linkDismissed.current ? "navigation" : undefined);
       if (linkDismissed.current) {
         // The link's destination now owns the focus position: handing focus
         // back to the opening card would take it away from there.
@@ -912,6 +916,8 @@ function DolminenceDialog({
     const dialog = dialogRef.current;
     if (!dialog || !record) return;
     linkDismissed.current = false;
+    // Back closes only this file (owner, 2026-12-12); claimed before the lock.
+    const releaseEntry = claimDreamDialogEntry(router);
     if (!dialog.open) dialog.showModal();
     const unlockViewport = lockDreamViewport();
     const stopSettling = settlePickupScroll(
@@ -943,6 +949,7 @@ function DolminenceDialog({
       stopSettling();
       if (dialog.open) dialog.close();
       unlockViewport();
+      releaseEntry(linkDismissed.current ? "navigation" : undefined);
       if (linkDismissed.current) {
         // The link's destination now owns the focus position: handing focus
         // back to the opening card would take it away from there.
@@ -1005,6 +1012,10 @@ function DolminenceDialog({
 
 export function DreamChapter() {
   useWorldMode();
+  const router = useRouter();
+  // Dialogs' own entries (dream-dialog-history.ts): one left behind by a
+  // reload or a link inside the dialog is passed over, not spent by a Back.
+  useEffect(() => watchDreamDialogEntries(router), [router]);
   const dossierHash = useRouterState({ select: (state) => state.location.hash });
   const [menuOpen, setMenuOpen] = useState(false);
   const [posterIndex, setPosterIndex] = useState(0);

@@ -347,8 +347,10 @@ async function room(page, label, small) {
   await page.keyboard.press("Escape");
   await page.locator(".dream-reading-room").waitFor({ state: "detached" });
 
-  // A native chapter link supplies a real prior history entry. Back dismisses
-  // the modal and then restores that previous page position.
+  // A native chapter link supplies a real prior history entry. Owner,
+  // 2026-12-12 (「1はやって」): Back first closes only the room and keeps the
+  // reader at #dream-case-1 where they opened it; the next Back restores that
+  // previous page position (before, one Back did both).
   await ready(page, "#dream-chapter-index");
   const chapterLink = page.locator('.dream-reader-index a[href="#dream-case-1"]');
   await chapterLink.scrollIntoViewIfNeeded();
@@ -356,9 +358,20 @@ async function room(page, label, small) {
   const beforeCaseY = await page.evaluate(() => scrollY);
   await nativeArrival(page, chapterLink, "#dream-case-1", true);
   await openRoom(page);
+  // Opening may first bring the launcher into view; the frozen page holds the
+  // offset the room actually opened over.
+  const caseY = await page.evaluate(() => -parseFloat(document.body.style.top || "0"));
+  await page.goBack();
+  await page.locator(".dream-reading-room").waitFor({ state: "detached" });
+  await settled(page);
+  const roomClosed = await page.evaluate(() => ({ hash: location.hash, scrollY }));
+  assert.equal(roomClosed.hash, "#dream-case-1", `${label}: Back closes only the room`);
+  assert.ok(
+    Math.abs(roomClosed.scrollY - caseY) <= 8,
+    `${label}: Back keeps the room's opening offset (${roomClosed.scrollY}/${caseY})`,
+  );
   await page.goBack();
   await page.waitForFunction(() => location.hash === "#dream-chapter-index");
-  await page.locator(".dream-reading-room").waitFor({ state: "detached" });
   await settled(page);
   const afterBack = await page.evaluate(() => ({
     scrollY,

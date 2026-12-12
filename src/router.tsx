@@ -28,6 +28,16 @@ function readerScrolledBeforeFirstRender() {
   return (navigation?.type ?? "navigate") === "navigate" && window.scrollY > 0;
 }
 
+/* A Dream dialog's own history entry (owner, 2026-12-12: Back closes only the
+   dialog): while it is pushed, or stepped back over by Back/×, the dialog's
+   scroll unlock already puts the page at the reader's place. */
+function dreamDialogHoldsScroll() {
+  return (
+    typeof document !== "undefined" &&
+    document.documentElement.hasAttribute("data-dream-dialog-history")
+  );
+}
+
 export function getRouter() {
   return createRouter({
     routeTree,
@@ -39,7 +49,7 @@ export function getRouter() {
       location.pathname !== "/gallery" ||
       typeof document === "undefined" ||
       !document.body.hasAttribute("data-gallery-viewer-lock")
-        ? !readerScrolledBeforeFirstRender()
+        ? !dreamDialogHoldsScroll() && !readerScrolledBeforeFirstRender()
         : false,
     // Restore Back/Forward positions in one jump. A smooth restore is
     // cancelled by the first layout shift of the returning page.

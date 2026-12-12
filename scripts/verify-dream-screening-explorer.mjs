@@ -421,12 +421,19 @@ async function testScreeningRoom(context, viewport) {
     undefined,
   );
 
-  // Browser Back dismisses the top-layer room and releases the viewport lock before restoration.
+  // Browser Back dismisses the top-layer room and releases the viewport lock.
+  // Owner, 2026-12-12 (「1はやって」): Back closes only the room and stays on
+  // #posters where it was opened; the next Back returns to #chronicle (before,
+  // one Back did both).
   await activate(trigger, viewport);
   await page.locator(".dream-screening-dialog[open]").waitFor({ state: "visible" });
   await page.goBack({ waitUntil: "domcontentloaded" });
-  await page.waitForURL("**/dream-chapter#chronicle");
   await page.waitForFunction(() => !document.querySelector(".dream-screening-dialog"));
+  assert.equal(
+    await page.evaluate(() => location.hash),
+    "#posters",
+    "Back closes only the screening room",
+  );
   const unlocked = await page.evaluate(() => ({
     flag: document.documentElement.dataset.dreamDialogOpen,
     rootOverflow: getComputedStyle(document.documentElement).overflowY,
@@ -438,6 +445,8 @@ async function testScreeningRoom(context, viewport) {
   assert.notEqual(unlocked.bodyOverflow, "hidden", "Back releases the body scroll lock");
   assert.notEqual(unlocked.bodyPosition, "fixed", "Back releases the frozen body position");
   await noHorizontalOverflow(page, `${viewport.name} after Back`);
+  await page.goBack({ waitUntil: "domcontentloaded" });
+  await page.waitForFunction(() => location.hash === "#chronicle");
   assert.deepEqual(errors, [], `${viewport.name} screening room has no page errors`);
   await page.screenshot({ path: `${output}/${viewport.name}-screening-room.png` });
   await page.close();

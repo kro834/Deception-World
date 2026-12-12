@@ -44,6 +44,7 @@ function loadRoom(localStorage) {
           validateDreamReaderState,
         };
       if (specifier === "./dream-quote-range") return { selectDreamQuoteRange };
+      if (specifier === "./dream-dialog-history") return { claimDreamDialogEntry: () => () => {} };
       if (specifier === "./dream-chapter-data") return { DREAM_CASES, DREAM_CHARACTERS };
       if (specifier.endsWith(".css")) return {};
       return require(specifier);
@@ -265,4 +266,54 @@ test("denied or malformed storage keeps the room readable and the page reader us
   controller.setSize("large");
   assert.equal(states.at(-1).size, "large");
   controller.dispose();
+});
+
+// 2026-12-12 (owner: 「2もやって」): the shared movable Zeus button portals into
+// whichever dialog is open. Dream's full-screen sheets (the dossier, the
+// reading room and the viewing room) own every control on their surface, so
+// the button is display:none while one is open and comes back, unmoved, when
+// it closes. The dossier covered its 第二図版拡大 pill and plate carousel.
+test("every full-screen Dream dialog hides the portalled Zeus button", () => {
+  const css = (path) => readFileSync(new URL(`../src/${path}`, import.meta.url), "utf8");
+  const sheets = {
+    ".dream-dossier-dialog": css("styles-dream-chapter.css"),
+    ".dream-reading-room": css("components/dream-chapter/dream-reading-room.css"),
+    ".dream-screening-dialog": css("components/dream-chapter/dream-screening-room.css"),
+  };
+  for (const [dialog, sheet] of Object.entries(sheets)) {
+    const rule = new RegExp(`${dialog.replace(".", "\\.")} > \\.zeus-button \\{([^}]*)\\}`).exec(
+      sheet,
+    );
+    assert.ok(rule, `${dialog} hides its portalled Zeus button`);
+    assert.match(
+      rule[1],
+      /display: none;/,
+      `${dialog}: removed from layout, focus and the a11y tree`,
+    );
+    assert.doesNotMatch(rule[1], /!important|opacity|visibility|transform|position/);
+  }
+  // The button's own logic is untouched: Dream's dialogs are matched by CSS on
+  // the portal the component already uses, never by a route or dialog list in it.
+  const zeus = readFileSync(new URL("../src/components/zeus-button.tsx", import.meta.url), "utf8");
+  assert.doesNotMatch(zeus, /dream-dossier-dialog|dream-reading-room|dream-screening-dialog/);
+  // Every Dream <dialog> in the route is one of the three covered above.
+  const dialogs = [
+    "dream-chapter.tsx",
+    "dream-reading-room.tsx",
+    "dream-screening-room.tsx",
+  ].flatMap((name) =>
+    [...source(name).matchAll(/<dialog[^>]*?className="([^"]+)"/gs)].map((match) => match[1]),
+  );
+  assert.deepEqual(
+    [
+      ...new Set(
+        dialogs
+          .flatMap((value) => value.split(/\s+/))
+          .filter((name) => /^dream-(dossier-dialog|reading-room|screening-dialog)$/.test(name)),
+      ),
+    ].sort(),
+    [".dream-dossier-dialog", ".dream-reading-room", ".dream-screening-dialog"]
+      .map((name) => name.slice(1))
+      .sort(),
+  );
 });

@@ -17,6 +17,66 @@ async function ready(page) {
   );
 }
 
+// The floating Zeus button: whether it is drawn, and where. While a dossier is
+// open it must not be drawn, focusable or announced (display:none inside the
+// dialog it portals into); on close it is back on the page where it was.
+async function zeusState(page) {
+  return page.evaluate(() => {
+    const button = document.querySelector(".zeus-button");
+    if (!button) return { shown: false, rect: null };
+    const rect = button.getBoundingClientRect();
+    return {
+      shown:
+        button.checkVisibility({ visibilityProperty: true }) && rect.width > 0 && rect.height > 0,
+      inDialog: Boolean(button.closest("dialog")),
+      rect: [rect.x, rect.y, rect.width, rect.height].map(Math.round),
+    };
+  });
+}
+
+/* After a dossier closes, Zeus remounts on the page (its portal follows the
+   open dialog) and then settles its placement: a remount is drawn at the
+   button's default spot until its next placement, which moves it home behind
+   two hidden frames (zeus-button.tsx startFade). Reading in the middle of
+   that hand-off saw a hidden or not-yet-placed button, on a tree with or
+   without the Dream dialog history entry alike. So wait for the settled state
+   -- on the page, drawn, no relocation pending, exactly where it was before
+   the dossier opened -- and require it to hold for 300 ms. A button that never
+   comes back, or comes back anywhere else, still fails here. */
+async function zeusSettledAt(page, rect, label) {
+  try {
+    await page.waitForFunction(
+      (expected) => {
+        const button = document.querySelector(".zeus-button");
+        const box = button?.getBoundingClientRect();
+        const home =
+          button &&
+          !button.closest("dialog") &&
+          !button.dataset.relocating &&
+          button.checkVisibility({ visibilityProperty: true }) &&
+          [box.x, box.y, box.width, box.height].map(Math.round).join() === expected.join();
+        if (!home) {
+          delete window.__zeusHomeSince;
+          return false;
+        }
+        window.__zeusHomeSince ??= performance.now();
+        return performance.now() - window.__zeusHomeSince >= 300;
+      },
+      rect,
+      { polling: "raf", timeout: 3000 },
+    );
+  } catch {
+    assert.fail(
+      `${label}: the Zeus button is back where it was ${JSON.stringify({ expected: rect, actual: await zeusState(page) })}`,
+    );
+  }
+  const state = await zeusState(page);
+  assert.equal(state.shown, true, `${label}: the Zeus button is shown`);
+  assert.equal(state.inDialog, false, `${label}: the Zeus button is back on the page`);
+  assert.deepEqual(state.rect, rect, `${label}: back where it was, size unchanged`);
+  return state;
+}
+
 async function openedGuide(page) {
   const dialog = page.locator("dialog[open]");
   await dialog.waitFor();
@@ -113,13 +173,35 @@ try {
     }
     await page.goto(`${base}/dream-chapter`);
     await ready(page);
+    await page.waitForSelector(".zeus-button");
     const trigger = page.locator("#dream-character-ciel");
     await trigger.evaluate((node) => node.scrollIntoView({ behavior: "instant", block: "center" }));
     await page.waitForTimeout(150);
     const departure = await page.evaluate(() => ({ y: scrollY, hash: location.hash }));
+    // The button steps clear of the words under it as the page scrolls; let it
+    // settle at the departure offset, which the dossier restores on close.
+    await page.waitForTimeout(2200);
+    const zeusBefore = await zeusState(page);
+    assert.equal(zeusBefore.shown, true, "the Zeus button is on the page before a dossier opens");
     await trigger.focus();
     await page.keyboard.press("Enter");
     let { dialog, guide } = await openedGuide(page);
+    // 2026-12-12 (owner): the button leaves while the dossier is open: not drawn,
+    // not reachable by Tab, not hit by a tap where it was.
+    const zeusOpen = await zeusState(page);
+    assert.equal(
+      zeusOpen.shown,
+      false,
+      `Zeus hidden in the open dossier ${JSON.stringify(zeusOpen)}`,
+    );
+    for (let step = 0; step < 30; step += 1) {
+      await page.keyboard.press("Tab");
+      assert.equal(
+        await page.evaluate(() => document.activeElement?.classList.contains("zeus-button")),
+        false,
+        "Tab never lands on the hidden Zeus button",
+      );
+    }
     const sections = await dialog.locator(".dream-dossier-sections > section > header h3").count();
     assert.equal(
       await guide.locator("option").count(),
@@ -133,7 +215,7 @@ try {
     await jump(page, guide, 0);
     await page.keyboard.press("Escape");
     await dialog.waitFor({ state: "detached" });
-    await page.waitForTimeout(100);
+    await zeusSettledAt(page, zeusBefore.rect, "after Esc");
     const returned = await page.evaluate(() => ({
       y: scrollY,
       hash: location.hash,
@@ -144,6 +226,46 @@ try {
     assert.equal(returned.hash, departure.hash);
     assert.equal(returned.focused, "dream-character-ciel");
     assert.notEqual(returned.locked, "fixed");
+
+    // The same return after the other ways out: ×, the backdrop (where the
+    // sheet leaves one) and Back, which since 2026-12-12 closes only the file.
+    const closes = { escape: "passed" };
+    for (const way of ["close button", "backdrop", "Back"]) {
+      await trigger.click();
+      const reopened = page.locator(".dream-dossier-dialog[open]");
+      await reopened.waitFor();
+      await page.waitForTimeout(300);
+      assert.equal((await zeusState(page)).shown, false, `Zeus hidden in the dossier (${way})`);
+      if (way === "close button") await reopened.locator(".dream-dossier-close").click();
+      else if (way === "Back") await page.evaluate(() => history.back());
+      else {
+        const point = await page.evaluate(() => {
+          const dialog = document.querySelector(".dream-dossier-dialog[open]");
+          for (const [x, y] of [
+            [4, innerHeight / 2],
+            [innerWidth - 4, innerHeight / 2],
+            [innerWidth / 2, 4],
+            [innerWidth / 2, innerHeight - 4],
+          ])
+            if (document.elementFromPoint(x, y) === dialog) return { x, y };
+          return null;
+        });
+        if (!point) {
+          closes[way] = "skipped: the sheet covers the screen";
+          await page.keyboard.press("Escape");
+        } else await page.mouse.click(point.x, point.y);
+      }
+      await reopened.waitFor({ state: "detached" });
+      await zeusSettledAt(page, zeusBefore.rect, `after ${way}`);
+      const back = await page.evaluate(() => ({ y: scrollY, hash: location.hash }));
+      assert.ok(
+        Math.abs(back.y - departure.y) <= 2,
+        `${way}: ${JSON.stringify({ departure, back })}`,
+      );
+      assert.equal(back.hash, departure.hash, `${way} keeps the reader on the page`);
+      closes[way] ??= "passed";
+    }
+    console.log(JSON.stringify({ viewport, zeusReturn: closes }));
 
     // A direct record fragment and an in-dialog switch exercise the two dossier families.
     await page.goto(`${base}/dream-chapter#dream-character-ciel`);

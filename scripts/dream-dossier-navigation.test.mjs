@@ -108,6 +108,10 @@ function mountDialog(name, record, keyboard = true) {
       return () => subscribers.delete(subscriber);
     } } }),
     lockDreamViewport: () => { events.push("lock"); return () => events.push("unlock"); },
+    claimDreamDialogEntry: () => {
+      events.push("claim-entry");
+      return (reason) => events.push(reason ? `release-entry:${reason}` : "release-entry");
+    },
     settlePickupScroll: () => () => events.push("stop-settling"),
     noteBackdropPress: () => {}, pressBeganOnBackdrop: () => false,
     document: { activeElement: trigger }, HTMLElement: Element,
@@ -125,6 +129,9 @@ for (const [name, record] of [["CharacterDialog", data.DREAM_CHARACTERS[1]], ["D
     const ui = mountDialog(name, record);
     assert.equal(ui.dialog.open, true);
     assert.ok(ui.events.includes("focus:close"));
+    // Owner, 2026-12-12 (「1はやって」): the file takes its own history entry,
+    // claimed before the lock freezes the reader's offset.
+    assert.deepEqual(ui.events.slice(0, 3), ["claim-entry", "show", "lock"]);
     let prevented = false;
     ui.tree.props.onCancel({ preventDefault: () => { prevented = true; } });
     assert.equal(prevented, true);
@@ -133,11 +140,14 @@ for (const [name, record] of [["CharacterDialog", data.DREAM_CHARACTERS[1]], ["D
     assert.equal(ui.dialog.open, false);
     assert.ok(ui.events.includes("focus:trigger"));
     assert.equal(ui.subscribers.size, 0);
+    // Escape/× give the entry back after the unlock, so no stray entry remains.
+    assert.ok(ui.events.indexOf("release-entry") > ui.events.indexOf("unlock"));
     const closeUi = mountDialog(name, record);
     closeUi.tree.props.children.props.children[0].props.onClick({ detail: 0 });
     assert.ok(closeUi.events.includes("close-state"));
     closeUi.cleanup();
     assert.ok(closeUi.events.includes("focus:trigger"));
+    assert.equal(closeUi.events.filter((event) => event === "release-entry").length, 1);
   });
 
   test(`${name}: browser history cancels settling and releases the old page without restoring its trigger`, () => {
@@ -149,6 +159,8 @@ for (const [name, record] of [["CharacterDialog", data.DREAM_CHARACTERS[1]], ["D
       ui.cleanup();
       assert.ok(!ui.events.includes("focus:trigger"));
       assert.equal(ui.subscribers.size, 0);
+      // The traversal already left the entry; release only forgets it.
+      assert.deepEqual(ui.events.filter((event) => event.startsWith("release-entry")), ["release-entry"]);
     }
   });
 

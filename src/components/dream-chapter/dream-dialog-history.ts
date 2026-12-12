@@ -1,0 +1,168 @@
+import type { RouterHistory } from "@tanstack/react-router";
+
+/*
+ * One history entry per open Dream dialog (owner, 2026-12-12: asked
+ * 「人物資料や読書室を開いたまま「戻る」をすると、ページごと前のページに戻って
+ * しまいます。資料だけ閉じるように変えますか?」, answered 「1はやって」).
+ *
+ * Opening a full-screen Dream dialog (dossier, classified file, reading room,
+ * screening room) pushes a copy of the current entry. Back or the iOS edge
+ * swipe pops only that copy: the dialog's own history subscriber closes it and
+ * the reader stays where they were on the page; a second Back leaves the page.
+ * Closing by ×, Esc or the backdrop steps back over the copy, so no stray entry
+ * is left for a later Back to spend doing nothing. Moving from one dossier to
+ * another inside the dialog keeps the same single entry.
+ */
+
+const ENTRY_KEY = "dreamDialogEntry";
+/** While set, the router leaves the page offset to the dialog's own unlock. */
+export const DREAM_DIALOG_HISTORY_HOLD = "data-dream-dialog-history";
+
+type DreamHistory = Pick<
+  RouterHistory,
+  "location" | "push" | "back" | "forward" | "flush" | "subscribe"
+>;
+
+let claims = 0;
+// Token of the entry these dialogs pushed (or adopted) and still sit on.
+let ownToken: string | null = null;
+let releaseTimer: ReturnType<typeof setTimeout> | undefined;
+// Entries left by Back/×: Forward onto one returns to the page beneath it.
+const closedTokens = new Set<string>();
+// The router key of the page entry each dialog entry was pushed from.
+const pushedFrom = new Map<string, unknown>();
+let tokenSeed = 0;
+
+const stateOf = (history: DreamHistory) =>
+  history.location.state as unknown as Record<string, unknown> | undefined;
+
+function entryToken(history: DreamHistory): string | null {
+  const token = stateOf(history)?.[ENTRY_KEY];
+  return typeof token === "string" ? token : null;
+}
+
+function usable(history: Partial<DreamHistory> | undefined): history is DreamHistory {
+  return (
+    typeof window !== "undefined" &&
+    !!history?.location &&
+    typeof history.push === "function" &&
+    typeof history.back === "function"
+  );
+}
+
+type RenderedEvent = { toLocation?: { state?: unknown } } | undefined;
+
+let holdRelease: (() => void) | null = null;
+/**
+ * Keep router scroll restoration off until the traversal it answers has
+ * rendered: the first render whose entry `arrived` accepts. An unrelated
+ * render that lands before the browser's popstate must not end it early.
+ */
+function holdRouterScroll(router: RouterLike, arrived: (token: string | null) => boolean) {
+  holdRelease?.();
+  const root = document.documentElement;
+  root.setAttribute(DREAM_DIALOG_HISTORY_HOLD, "");
+  const subscription: { stop?: () => void } = {};
+  const timer = setTimeout(() => holdRelease?.(), 1000);
+  const release = () => {
+    if (holdRelease !== release) return;
+    holdRelease = null;
+    clearTimeout(timer);
+    subscription.stop?.();
+    root.removeAttribute(DREAM_DIALOG_HISTORY_HOLD);
+  };
+  holdRelease = release;
+  subscription.stop = router.subscribe?.("onRendered", (event) => {
+    const token = (event?.toLocation?.state as Record<string, unknown> | undefined)?.[ENTRY_KEY];
+    if (arrived(typeof token === "string" ? token : null)) release();
+  });
+}
+
+type RouterLike = {
+  history: Partial<DreamHistory>;
+  subscribe?: (event: "onRendered", listener: (event: RenderedEvent) => void) => () => void;
+};
+
+/**
+ * Claim the dialog entry before the scroll lock freezes the page: the router
+ * files the reader's offset for the entry beneath as this push leaves it.
+ * The returned release takes "navigation" when a link inside the dialog
+ * closed it (that link's destination now sits above the entry).
+ */
+export function claimDreamDialogEntry(router: RouterLike) {
+  const history = router.history;
+  if (!usable(history)) return () => {};
+  claims += 1;
+  clearTimeout(releaseTimer);
+  releaseTimer = undefined;
+  const current = entryToken(history);
+  if (current && (current === ownToken || claims === 1)) {
+    // Another Dream dialog took over the open entry, or a reload left this
+    // page on one: reuse it rather than stacking a second.
+    ownToken = current;
+    closedTokens.delete(current);
+  } else {
+    const here = history.location;
+    const token = `${Date.now().toString(36)}-${(tokenSeed += 1)}`;
+    pushedFrom.set(token, stateOf(history)?.__TSR_key);
+    holdRouterScroll(router, (arrived) => arrived === token);
+    history.push(here.href, {
+      ...here.state,
+      [ENTRY_KEY]: token,
+      __hashScrollIntoViewOptions: false,
+    } as typeof here.state);
+    // Commit before any later step back can be queued against the old entry.
+    history.flush?.();
+    ownToken = token;
+  }
+  let released = false;
+  return (reason?: "navigation") => {
+    if (released) return;
+    released = true;
+    claims -= 1;
+    const token = ownToken;
+    if (reason === "navigation") {
+      ownToken = null;
+      return;
+    }
+    clearTimeout(releaseTimer);
+    // A dossier that opens another in its place releases and claims within
+    // one commit; only a release nothing takes over again steps back.
+    releaseTimer = setTimeout(() => {
+      releaseTimer = undefined;
+      if (claims > 0 || !token || ownToken !== token) return;
+      ownToken = null;
+      closedTokens.add(token);
+      if (entryToken(history) !== token) return; // Back already left it.
+      holdRouterScroll(router, (arrived) => arrived !== token);
+      history.back();
+    }, 0);
+  };
+}
+
+/**
+ * Page-level care for entries no dialog holds any more: a reload with a dialog
+ * open, or coming Back past one a link inside the dialog left behind. Arriving
+ * on such an entry from above continues to the page beneath it (the same
+ * address); arriving from that page goes on to the link's destination, unless
+ * Back or × closed the dialog there, so no press seems to do nothing.
+ * The direction is read from where the reader came from, not the router's
+ * action: a native #fragment entry carries no router index, so the router can
+ * report a Back onto this entry as a Forward.
+ */
+export function watchDreamDialogEntries(router: RouterLike) {
+  const history = router.history;
+  if (!usable(history) || typeof history.subscribe !== "function") return () => {};
+  if (claims === 0 && entryToken(history)) history.back();
+  let previousKey = stateOf(history)?.__TSR_key;
+  return history.subscribe(({ action }) => {
+    const cameFrom = previousKey;
+    previousKey = stateOf(history)?.__TSR_key;
+    if (claims > 0 || !["BACK", "FORWARD", "GO"].includes(action.type)) return;
+    const token = entryToken(history);
+    if (!token || token === ownToken) return;
+    const fromBeneath = pushedFrom.has(token) && pushedFrom.get(token) === cameFrom;
+    if (fromBeneath && !closedTokens.has(token)) history.forward();
+    else history.back();
+  });
+}

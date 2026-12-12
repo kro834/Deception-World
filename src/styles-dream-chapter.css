@@ -1167,6 +1167,15 @@ html[data-page-scrolled] .dream-site-header {
   -webkit-backdrop-filter: blur(18px);
 }
 
+/* The shared movable control portals into open dialogs. The dossier is a
+   full-screen sheet with its own close plate, plate pills and links, and the
+   button sat over the 第二図版拡大 pill and the plate carousel (2026-12-12), so
+   it leaves while the dossier is open and returns, unchanged, when it closes.
+   The reading and viewing rooms hide it the same way (their own CSS). */
+.dream-dossier-dialog > .zeus-button {
+  display: none;
+}
+
 .dream-dossier-shell {
   position: relative;
   width: min(1560px, calc(100% - clamp(20px, 5vw, 82px)));

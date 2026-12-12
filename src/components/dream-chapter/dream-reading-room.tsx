@@ -1,6 +1,7 @@
 import { Fragment, useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { useRouter } from "@tanstack/react-router";
 import { acquireViewportScrollLock } from "@/lib/viewport-scroll-lock.js";
+import { claimDreamDialogEntry } from "./dream-dialog-history";
 import {
   DREAM_READER_DEFAULTS,
   DREAM_READER_STORAGE_KEY,
@@ -364,6 +365,8 @@ export function DreamReadingRoom({ trigger, onClose, personTarget, resume }: Pro
           pathname: window.location.pathname,
         }
       : null;
+    // Back closes only the room (owner, 2026-12-12); claimed before the lock.
+    const releaseEntry = claimDreamDialogEntry(router);
     const releaseScroll = acquireViewportScrollLock({ freezeBody: true });
     html.dataset.dreamDialogOpen = "true";
     modal.showModal();
@@ -379,7 +382,9 @@ export function DreamReadingRoom({ trigger, onClose, personTarget, resume }: Pro
       else html.dataset.dreamDialogOpen = previousFlag;
       if (closing.current && !historyDismissed) restoreReadingOrigin(trigger, origin);
     };
+    let followedAnchor = false;
     const dismissForAnchor = () => {
+      followedAnchor = true;
       historyDismissed = true;
       close();
       release();
@@ -407,6 +412,7 @@ export function DreamReadingRoom({ trigger, onClose, personTarget, resume }: Pro
       release();
       modal.removeEventListener("click", onAnchorClick);
       window.removeEventListener("hashchange", dismissForAnchor);
+      releaseEntry(followedAnchor ? "navigation" : undefined);
       if (window.location.pathname === origin?.pathname) {
         if (!historyDismissed && trigger?.isConnected) trigger.focus({ preventScroll: true });
       }

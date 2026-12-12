@@ -1836,7 +1836,12 @@ test("the control's chunk: retried, imported early on approach or intent, never 
   // A slow connection's late first render keeps a reader who already scrolled
   // (to the runway, say) where they are: a fresh entry, no #section.
   const router = read("src/router.tsx");
-  assert.match(router, /\? !readerScrolledBeforeFirstRender\(\)\s*: false,/);
+  // 2026-12-12: a Dream dialog's own history entry (owner: Back closes only
+  // the dialog) may hold restoration first; the first-render rule is unchanged.
+  assert.match(
+    router,
+    /\? !dreamDialogHoldsScroll\(\) && !readerScrolledBeforeFirstRender\(\)\s*: false,/,
+  );
   assert.match(router, /\(navigation\?\.type \?\? "navigate"\) === "navigate" && window\.scrollY > 0/);
   assert.match(router, /if \(window\.location\.hash\.length > 1\) return false;/);
   // The guide's retry no longer needs the runway near (its button stands above it).

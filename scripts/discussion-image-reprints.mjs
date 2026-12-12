@@ -185,7 +185,10 @@ export const confirmedDiscussionReprints = [
   ],
   [
     ["/character-yoake-mamori.jpeg", "30b2a3e4c886aeb0b73a74014d1fbe6a"],
-    ["/dream-chapter-keiya.jpeg", "4cff11962bdadae25469099d65fb831a"],
+    // 2026-12-12: the owner sent the same picture without the TikTok watermark
+    // (@khanh123_ydao, lower right) for the Dream dossier; the bytes are his file as
+    // supplied (736 × 976). Pinned encoding was 4cff11962bdadae25469099d65fb831a.
+    ["/dream-chapter-keiya.jpeg", "9156d89c2c8af4d67d2f30b2b10c3cb8"],
   ],
   [
     ["/character-luna.jpeg", "c2687852ed8ef23244ecb21c7e54c524"],

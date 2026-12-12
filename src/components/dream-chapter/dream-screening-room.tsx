@@ -12,6 +12,7 @@ import { createReadyPosterLoader } from "@/lib/ready-poster-loader";
 import { posterImage, preparePosterImage } from "@/lib/thumbnail-images";
 import { acquireViewportScrollLock } from "@/lib/viewport-scroll-lock.js";
 import { createScreeningSelection } from "./dream-screening-selection.js";
+import { claimDreamDialogEntry } from "./dream-dialog-history";
 
 type DreamScreeningRoomProps = {
   initialIndex: number;
@@ -138,6 +139,8 @@ export function DreamScreeningRoom({ initialIndex, trigger, onClose }: DreamScre
     const oldDialogFlag = root.dataset.dreamDialogOpen;
     // showModal's native autofocus may scroll the document. Capture the
     // departure position before it (and before any style-affecting flag).
+    // Back closes only the room (owner, 2026-12-12); claimed before the lock.
+    const releaseEntry = claimDreamDialogEntry(router);
     const releaseScroll = acquireViewportScrollLock({ freezeBody: true });
     root.dataset.dreamDialogOpen = "true";
     dialog.showModal();
@@ -168,6 +171,7 @@ export function DreamScreeningRoom({ initialIndex, trigger, onClose }: DreamScre
       loaderRef.current?.dispose();
       loaderRef.current = null;
       releaseViewport();
+      releaseEntry();
       if (!historyDismissed && trigger?.isConnected) {
         window.requestAnimationFrame(() => trigger.focus({ preventScroll: true }));
       }
