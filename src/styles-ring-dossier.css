@@ -1292,7 +1292,9 @@ html[data-family="dossier"]:not(#r):not(#r):not(#r):not(#r):not(#r)
 /* This source belongs to the form records and stays beside their selector. */
 html[data-family="dossier"] main.manager-page .dossier-form-archive {
   display: flex;
+  flex-wrap: wrap;
   justify-content: flex-end;
+  min-width: 0;
   padding: 4px var(--sd-pad) 12px;
 }
 

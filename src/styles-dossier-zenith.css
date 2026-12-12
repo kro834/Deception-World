@@ -341,7 +341,7 @@ html[data-family="dossier"]
 }
 
 /* Narrow phones: two cells a row, so 205.6t／測定不能 keeps its figure. */
-@media (max-width: 420px) {
+@media (max-width: 520px) {
   html[data-family="dossier"]
     main.manager-page.manager-page.manager-page
     .form-pickup-record

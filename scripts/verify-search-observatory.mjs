@@ -22,6 +22,41 @@ async function ready(page, path) {
       ),
   );
   await page.evaluate(() => document.fonts.ready);
+  if (page.viewportSize()?.width === 320 && path.startsWith("/search")) {
+    await checkNarrowHeading(page);
+  }
+}
+
+async function checkNarrowHeading(page) {
+  const metrics = await page.locator("#search-title").evaluate((title) => {
+    const brand = document.querySelector(".search-brand");
+    const door = document.querySelector(".search-library-door");
+    const subtitle = door.querySelector("span > span");
+    // The brand's first line is a bare text node, separate from the section label.
+    function lines(node) {
+      const range = document.createRange();
+      range.selectNodeContents(node);
+      return new Set([...range.getClientRects()].filter((r) => r.width > 0).map((r) => r.top)).size;
+    }
+    const heading = title.getBoundingClientRect();
+    const link = door.getBoundingClientRect();
+    return {
+      title: title.textContent,
+      titleLines: lines(title),
+      wordmarkLines: lines(brand.firstChild),
+      sectionLines: lines(brand.querySelector("span")),
+      subtitleLines: lines(subtitle),
+      fits: [title, brand, door].every((el) => el.scrollWidth <= el.clientWidth)
+        && (heading.right <= link.left || heading.bottom <= link.top)
+        && link.right <= innerWidth,
+    };
+  });
+  assert.equal(metrics.title, "記録の先へ。");
+  assert.equal(metrics.titleLines, 1, "the full heading fits on one line at 320px");
+  assert.equal(metrics.wordmarkLines, 1, "the wordmark stays together above the section name");
+  assert.equal(metrics.sectionLines, 1, "the section name remains visible");
+  assert.ok(metrics.subtitleLines > 0, "the library link keeps its description");
+  assert.ok(metrics.fits, "the heading and library link fit without clipping or overlap");
 }
 
 async function overflow(page) {

@@ -2235,6 +2235,14 @@
   }
 }
 
+/* Keep the wordmark and the section name on their own lines next to the menu. */
+@media (max-width: 355px) {
+  html[data-family="library"] body .search-page[data-search-page] > header.search-topbar > a.search-brand {
+    column-gap: 8px;
+    letter-spacing: 0.05em;
+  }
+}
+
 @media (max-width: 360px) {
   html[data-family="library"]
     body
@@ -3107,14 +3115,14 @@ html[data-family="library"] .world.search-page[data-search-page] .search-ring bu
 /* Keep the title readable beside the library link on the narrowest phones. */
 @media (max-width: 360px) {
   html[data-family="library"] body .world.search-page.search-observatory[data-search-page][data-search-mode="find"] .search-intro > div {
-    grid-template-columns: minmax(0, 1fr) minmax(0, 172px);
-    gap: 10px;
+    grid-template-columns: fit-content(53%) minmax(0, 1fr);
+    gap: 8px;
   }
 
   html[data-family="library"] body .world.search-page.search-observatory[data-search-page][data-search-mode="find"] .search-library-door {
     min-width: 0;
     gap: 6px;
-    padding-inline: 10px;
+    --search-door-padding-inline: 10px;
   }
 
   html[data-family="library"] body .world.search-page.search-observatory[data-search-page][data-search-mode="find"] .search-library-door > span:first-child {
