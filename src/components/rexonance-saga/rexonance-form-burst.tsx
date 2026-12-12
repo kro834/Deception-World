@@ -4,6 +4,7 @@ import {
   formBurst,
   formBurstCalm,
   formBurstKind,
+  shouldPlayPanelBurst,
 } from "@/lib/rexonance-form-burst-loader";
 import { releasePendingImage } from "@/lib/release-pending-images";
 
@@ -18,8 +19,8 @@ import { releasePendingImage } from "@/lib/release-pending-images";
    them) and the next starts from the form last on screen.
 
    Reduced motion, economy, no WebGL: the two pictures cross-fade, briefly.
-   The page mounts this only once the play's chunk is here (or for the
-   cross-fade); until then its own overwrite (FormMorph) changes the form. */
+   MAX can load the play alongside the paintings on a first pick. Other
+   changes use the page's overwrite (FormMorph) until the chunk arrives. */
 
 /** The body in the panel's paintings, under the figure's matte baked from
  * them (scripts/build-rexonance-form-burst-matte.mjs) ([x0, y0, x1, y1, r]: x and r in the
@@ -90,7 +91,7 @@ export function useFormBurstNear(near: RefObject<Element | null>, mounted: boole
 
 /** Whether this layer changes the form (else the page's own overwrite). */
 export const formBurstPlays = (from: string, to: string) =>
-  Boolean(formBurstKind(from, to)) && (Boolean(formBurst.stage) || formBurstCalm());
+  shouldPlayPanelBurst(from, to, Boolean(formBurst.stage), formBurstCalm());
 
 export function RexonanceFormBurst({
   from,
@@ -124,8 +125,8 @@ export function RexonanceFormBurst({
       return;
     }
     const old = pictures[origin];
-    const stage = formBurstCalm() ? null : formBurst.stage;
-    if (!stage) {
+    const pendingStage = formBurstCalm() ? null : formBurst.stage ?? formBurst.load();
+    if (!pendingStage) {
       // The cross-fade: the old picture, laid over the new, fades out.
       settle();
       if (typeof img.animate !== "function") return;
@@ -167,7 +168,7 @@ export function RexonanceFormBurst({
       };
     }
     let cancelled = false;
-    let play: ReturnType<typeof stage.playFormBurst> = null;
+    let play: import("@/lib/rexonance-form-burst-stage").FormBurstPlay | null = null;
     const target = {
       src: img.getAttribute("src")!,
       srcSet: img.getAttribute("srcset"),
@@ -231,9 +232,15 @@ export function RexonanceFormBurst({
       delete figure.dataset.rxfBurst;
       settle();
     };
-    void Promise.all([load(old.image), load(pictures[to].image)]).then(([a, b]) => {
+    // A stalled chunk must not hold the old armour indefinitely.
+    const timeout = window.setTimeout(() => {
+      cancelled = true;
+      plain();
+    }, 6000);
+    void Promise.all([load(old.image), load(pictures[to].image), pendingStage]).then(([a, b, stage]) => {
       if (cancelled) return;
-      if (!a || !b) {
+      window.clearTimeout(timeout);
+      if (!a || !b || !stage || formBurstCalm() || document.hidden) {
         plain();
         return;
       }
@@ -302,6 +309,7 @@ export function RexonanceFormBurst({
       cancelled = true;
       play?.cancel();
       play = null;
+      window.clearTimeout(timeout);
       for (const image of loaders) releasePendingImage(image);
       loaders.clear();
       restore();

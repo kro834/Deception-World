@@ -40,6 +40,7 @@ import {
   FORM_BURST_FADE_MS,
   createFormBurstLoader,
   formBurstKind,
+  shouldPlayPanelBurst,
 } from "../src/lib/rexonance-form-burst-loader.ts";
 
 const root = fileURLToPath(new URL("..", import.meta.url));
@@ -347,6 +348,15 @@ test("a new pick mid-play hands on cleanly, in the panel and on the scene", () =
   assert.deepEqual([Number(from), Number(to)], ASSEMBLY_BEATS.form);
 });
 
+test("a cold MAX pick requests its fire immediately without changing other transitions", () => {
+  for (const from of ["standard", "ultra"]) assert.equal(shouldPlayPanelBurst(from, "max", false, false), true);
+  assert.equal(shouldPlayPanelBurst("max", "max", true, false), false);
+  assert.equal(shouldPlayPanelBurst("excelsior", "max", false, false), false);
+  assert.equal(shouldPlayPanelBurst("standard", "ultra", false, false), false);
+  assert.equal(shouldPlayPanelBurst("standard", "ultra", true, false), true);
+  assert.equal(shouldPlayPanelBurst("max", "standard", false, true), true);
+});
+
 test("reduced motion and economy: no play, a short cross-fade", () => {
   assert.equal(formBurstBudget(media(["reduce"])), null);
   assert.ok(FORM_BURST_FADE_MS >= 150 && FORM_BURST_FADE_MS <= 300);
@@ -358,7 +368,7 @@ test("reduced motion and economy: no play, a short cross-fade", () => {
   const stage = read("src/lib/rexonance-form-burst-stage.ts");
   assert.match(stage, /const budget = formBurstBudget\(\);[\s\S]*?if \(!budget \|\| [^)]*\) return null;/);
   const panel = read("src/components/rexonance-saga/rexonance-form-burst.tsx");
-  assert.match(panel, /const stage = formBurstCalm\(\) \? null : formBurst\.stage;\s*if \(!stage\) \{/);
+  assert.match(panel, /const pendingStage = formBurstCalm\(\) \? null : formBurst\.stage \?\? formBurst\.load\(\);\s*if \(!pendingStage\) \{/);
   assert.match(
     panel,
     /over\.animate\(\[\{ opacity: 1 \}, \{ opacity: 0 \}\], \{\s*duration: FORM_BURST_FADE_MS,/,

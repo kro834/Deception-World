@@ -19,6 +19,13 @@ export function formBurstKind(from: string, to: string): FormBurstKind | null {
   return to === "standard" ? "release" : (to as FormBurstKind);
 }
 
+// A first MAX pick can start loading its fire before the near observer
+// has finished. Other changes keep the panel's overwrite while cold.
+export function shouldPlayPanelBurst(from: string, to: string, ready: boolean, calm: boolean) {
+  const kind = formBurstKind(from, to);
+  return kind !== null && (kind === "max" || ready || calm);
+}
+
 /** Reduced motion, economy, no WebGL: the forms cross-fade over this. */
 export const FORM_BURST_FADE_MS = 240;
 
