@@ -40,7 +40,6 @@ import {
   FORM_BURST_FADE_MS,
   createFormBurstLoader,
   formBurstKind,
-  shouldPlayPanelBurst,
 } from "../src/lib/rexonance-form-burst-loader.ts";
 
 const root = fileURLToPath(new URL("..", import.meta.url));
@@ -348,13 +347,18 @@ test("a new pick mid-play hands on cleanly, in the panel and on the scene", () =
   assert.deepEqual([Number(from), Number(to)], ASSEMBLY_BEATS.form);
 });
 
-test("a cold MAX pick requests its fire immediately without changing other transitions", () => {
-  for (const from of ["standard", "ultra"]) assert.equal(shouldPlayPanelBurst(from, "max", false, false), true);
-  assert.equal(shouldPlayPanelBurst("max", "max", true, false), false);
-  assert.equal(shouldPlayPanelBurst("excelsior", "max", false, false), false);
-  assert.equal(shouldPlayPanelBurst("standard", "ultra", false, false), false);
-  assert.equal(shouldPlayPanelBurst("standard", "ultra", true, false), true);
-  assert.equal(shouldPlayPanelBurst("max", "standard", false, true), true);
+test("a first pick of any supported form requests its burst even before preloading", () => {
+  const panel = read("src/components/rexonance-saga/rexonance-form-burst.tsx");
+  assert.match(panel, /const formBurstPlays = [^;]+=>\s*formBurstKind\(from, to\) !== null;/);
+  assert.match(panel, /const pendingStage = formBurstCalm\(\) \? null : formBurst.stage \?\? formBurst.load\(\)/);
+});
+
+test("WebKit: wait for the selected file to reload before decoding and handing it to WebGL", () => {
+  const panel = read("src/components/rexonance-saga/rexonance-form-burst.tsx");
+  const load = panel.slice(panel.indexOf("const load = (src:"), panel.indexOf("const plain ="));
+  const finish = load.slice(load.indexOf("const finish"), load.indexOf("const timeout"));
+  assert.doesNotMatch(finish, /image\.src =|removeAttribute/);
+  assert.match(load, /image\.onload = \(\) => \{[\s\S]*?if \(image\.srcset && image\.currentSrc\) \{[\s\S]*?image\.removeAttribute\("srcset"\);[\s\S]*?if \(!image\.complete \|\| !image\.naturalWidth\) return;\s*\}\s*image\.onload = null;[\s\S]*?image\.decode/);
 });
 
 test("reduced motion and economy: no play, a short cross-fade", () => {
@@ -557,9 +561,9 @@ test("the fire is this change's alone: it never lingers on a figure", () => {
   assert.match(read("src/lib/rexonance-form-burst-stage.ts"), /from "\.\/rexonance-fire\/fire-noise\.js"/);
 });
 
-test("the 03 panel's MAX layers the flame and blast, while cut-out MAX keeps its additive fire", () => {
+test("panel fire follows all three forms while cut-out MAX keeps its additive fire", () => {
   const stage = read("src/lib/rexonance-form-burst-stage.ts");
-  assert.match(stage, /const panelFire = kind === "max" && body !== "alpha" && "matte" in body;/);
+  assert.match(stage, /const panelFire = body !== "alpha" && "matte" in body;/);
   assert.match(stage, /renderer\.render\(frame, wall \/ 1000, rect, shape, options\.origin, hex, panelFire\)/);
   assert.match(stage, /uniform bool uPanelFire;/);
   assert.match(stage, /const UNIFORMS = \[[^\]]*"uPanelFire"/);
@@ -580,7 +584,9 @@ test("the 03 panel's MAX layers the flame and blast, while cut-out MAX keeps its
   assert.match(cutout, /fireRgb \+= ramp\(clamp\(bd/);
   assert.match(cutout, /rgb = rgb \* \(1\.0 - min\(1\.0, absorb\)\) \+ fireRgb/);
   assert.match(cutout, /rgb \+= vec3\(0\.8, 1\.0, 0\.86\) \* flash/);
-  assert.doesNotMatch(stage.slice(max.index + max[0].length).split("/* ---------------- the renderer")[0], /\buPanelFire\b/);
+  const rest = stage.slice(max.index + max[0].length).split("/* ---------------- the renderer")[0];
+  assert.match(rest, /if \(uPanelFire && mode > 0\.5\) \{\s*float front = uForm\.x;[\s\S]*?rgb = mix\(rgb, color, flame\);\s*alpha = max\(alpha, flame\);\s*\}\s*\/\/ The last moments/);
+  assert.equal(rest.match(/\buPanelFire\b/g)?.length, 1);
 });
 
 test("the flashes are local and capped, and a second apart", () => {

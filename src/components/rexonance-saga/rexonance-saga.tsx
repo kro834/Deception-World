@@ -94,10 +94,10 @@ const STAGES: Record<
   }
 > = {
   standard: {
-    label: "レクソナンス",
+    label: "ハイ",
     code: "HIGH",
     image: REXONANCE_SITE_ARTWORK.standard,
-    alt: "仮面ライダーレクソナンスサーガの全身ビジュアル",
+    alt: "仮面ライダーレクソナンスサーガ ハイの全身ビジュアル",
     title: "無限出力が、平常運転。",
     lede: "精神的成長に伴う適合値の急上昇によって第五の犬として完全覚醒した悠真が、自身に備わる『終焉』を完全制御した姿です。",
     points: ["終焉の完全制御", "自己共鳴型システム", "標準カタログ値を公開"],
@@ -2310,13 +2310,7 @@ export function RexonanceSaga() {
                     <i />
                     <i />
                   </i>
-                  {/* The form change (owner, 2026-10-11): MAX overwrites the
-                  finished Rexonance with cells; ULTRA runs to MAX briefly,
-                  overwrites it again and generates its additional parts. */}
-                  {/* The form burst (owner, 2026-11-12): to MAX it is burned
-                  by green fire and explodes apart; to ULTRA it explodes apart
-                  and takes the cells in; back to Rexonance the front draws
-                  back. Until its chunk is here, the overwrite above. */}
+                  {/* The panel's fire follows the selected form, including a cold first pick. */}
                   {morphFrom.current === stage ? null : formBurstPlays(morphFrom.current, stage) ? (
                     <RexonanceFormBurst
                       from={morphFrom.current}

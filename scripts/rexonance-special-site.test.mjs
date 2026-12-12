@@ -51,7 +51,7 @@ test("Rexonance special site preserves published performance and stage definitio
   for (const value of ["372.2t", "483.5t", "6000m", "0.00021秒", "650", "900"]) {
     assert.match(component, new RegExp(value.replace(".", "\\.")));
   }
-  for (const stage of ["レクソナンス", "マックス", "ウルトラ", "単一実在収束", "60秒間"]) {
+  for (const stage of ["ハイ", "マックス", "ウルトラ", "単一実在収束", "60秒間"]) {
     assert.match(component, new RegExp(stage));
   }
   // Owner's revised canon centers Yuma's awakened, self-controlled 終焉.
@@ -380,7 +380,7 @@ test("Rexonance navigation uses its dedicated cyan-pink route dive", () => {
 });
 
 test("Rexonance stage switching uses one animated Liquid Glass selector", () => {
-  assert.match(component, /label: "レクソナンス"/);
+  assert.match(component, /standard: \{\s*label: "ハイ",\s*code: "HIGH"/);
   // Owner (2026-10-24): one form-slider shape (src/components/special/form-slider.tsx).
   assert.match(component, /import \{ FormSlider \} from "@\/components\/special\/form-slider"/);
   assert.match(component, /import \{ initRail \}/);

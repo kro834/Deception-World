@@ -4,23 +4,13 @@ import {
   formBurst,
   formBurstCalm,
   formBurstKind,
-  shouldPlayPanelBurst,
 } from "@/lib/rexonance-form-burst-loader";
 import { releasePendingImage } from "@/lib/release-pending-images";
 
-/* REXONANCE FORM BURST over the 03 panel's art (owner, 2026-11-12; the play
-   is rexonance-form-burst.ts): to MAX the picture on the panel is burned by
-   green fire and explodes apart; to ULTRA it explodes apart and takes the
-   cells in; back to Rexonance the front draws back into the reactor. The
-   layer lies exactly over the new form's picture (its fit, its position,
-   its lean), holds the old form's until its own first frame is drawn, and
-   clears to the picture itself. A new pick re-keys the panel's figure: this
-   layer is removed whole (its canvases, its context, its particles with
-   them) and the next starts from the form last on screen.
-
-   Reduced motion, economy, no WebGL: the two pictures cross-fade, briefly.
-   MAX can load the play alongside the paintings on a first pick. Other
-   changes use the page's overwrite (FormMorph) until the chunk arrives. */
+/* In the forms panel, green fire covers MAX, traces ULTRA's assembly
+   and draws back into HIGH's reactor. A first pick loads the play and
+   paintings together. A new pick disposes the previous layer and starts
+   from the last form shown. Reduced motion and economy use a short fade. */
 
 /** The body in the panel's paintings, under the figure's matte baked from
  * them (scripts/build-rexonance-form-burst-matte.mjs) ([x0, y0, x1, y1, r]: x and r in the
@@ -90,8 +80,7 @@ export function useFormBurstNear(near: RefObject<Element | null>, mounted: boole
 }
 
 /** Whether this layer changes the form (else the page's own overwrite). */
-export const formBurstPlays = (from: string, to: string) =>
-  shouldPlayPanelBurst(from, to, Boolean(formBurst.stage), formBurstCalm());
+export const formBurstPlays = (from: string, to: string) => formBurstKind(from, to) !== null;
 
 export function RexonanceFormBurst({
   from,
@@ -203,16 +192,20 @@ export function RexonanceFormBurst({
           settled = true;
           window.clearTimeout(timeout);
           image.onload = image.onerror = null;
-          if (ok && !cancelled && image.naturalWidth > 0) {
-            // The delivery file the panel shows, not a second original.
-            if (image.currentSrc) image.src = image.currentSrc;
-            image.removeAttribute("srcset");
-            image.removeAttribute("sizes");
-            resolve(image);
-          } else resolve(null);
+          resolve(ok && !cancelled && image.naturalWidth > 0 ? image : null);
         };
         const timeout = window.setTimeout(() => finish(false), 6000);
         image.onload = () => {
+          // Pin the selected delivery file at its real pixel size before
+          // decoding. WebKit can reset naturalWidth to zero during this
+          // switch, even for a cached file. Wait for its new load if so.
+          if (image.srcset && image.currentSrc) {
+            image.src = image.currentSrc;
+            image.removeAttribute("srcset");
+            image.removeAttribute("sizes");
+            if (!image.complete || !image.naturalWidth) return;
+          }
+          image.onload = null;
           void Promise.resolve()
             .then(() => image.decode?.())
             .then(

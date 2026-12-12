@@ -67,7 +67,7 @@ const f = (x: number) => x.toFixed(4);
 // front, its heat, the emitters' lighting, their bloom. uLate: the glint,
 // the unbuilt body, the aura, the settle. uFlow / uDrift: the clock's
 // drifts, wrapped. uClock: flicker, seconds (wrapped), the mode.
-// uPanelFire: layered fire drawn over the 03 panel's MAX painting.
+// uPanelFire: layered fire drawn over the form panel's paintings.
 const FRAGMENT = `#ifdef GL_FRAGMENT_PRECISION_HIGH
 precision highp float;
 #else
@@ -435,6 +435,24 @@ void main() {
     float corePulse = exp(-fn * fn * 40.0) + 0.28 * exp(-pow((fn - 0.12 * (1.0 - uFire.w)) / 0.045, 2.0));
     rgb += mix(ICE, vec3(0.88, 0.95, 1.0), 0.35) * uFire.w * corePulse * 0.58 * to.a;
   }
+  // In the painting, follow ULTRA's assembly outwards and HIGH's return
+  // inwards. Use the existing front so the flame never outruns the cells.
+  if (uPanelFire && mode > 0.5) {
+    float front = uForm.x;
+    float burn = smoothstep(0.0, 0.14, front) * (1.0 - smoothstep(1.08, WHOLE, front));
+    float height = min(lift, dOut * 3.5);
+    float sway = (nw.r - 0.5) * 0.15 + (nw.b - 0.5) * 0.08;
+    vec4 plume = texture2D(uNoise, vec2((pw.x + sway) * 1.55, pw.y * 0.52 + uFlow.x));
+    vec4 folds = texture2D(uNoise, vec2((pw.x + sway * 1.4) * 3.1, pw.y * 1.35 + uFlow.y));
+    float heat = (plume.r * 0.5 + plume.g * 0.22 + folds.g * 0.28 - 0.5) * 2.4 + 0.5;
+    float edge = abs(fn - front + (nw.g - 0.5) * 0.25);
+    float fuel = burn * (1.0 - smoothstep(0.04, 0.32, height));
+    float streak = heat - smoothstep(0.04, 0.46, edge) - height * 1.6;
+    float flame = fuel * smoothstep(-0.22, 0.57, streak) * 0.92;
+    vec3 color = ramp(clamp(streak, 0.0, 1.0));
+    rgb = mix(rgb, color, flame);
+    alpha = max(alpha, flame);
+  }
   // The last moments: the new form's art, exactly.
   rgb = mix(rgb, settled.rgb, uLate.w);
   alpha = mix(alpha, settled.a, uLate.w);
@@ -772,7 +790,7 @@ export function playFormBurst(options: FormBurstOptions): FormBurstPlay | null {
   const fw = Math.max(8, Math.round(FIELD_H * aspect));
   let cover: Float32Array | null = null;
   const body = options.body;
-  const panelFire = kind === "max" && body !== "alpha" && "matte" in body;
+  const panelFire = body !== "alpha" && "matte" in body;
   if (body === "alpha") {
     const scratch = makeCanvas(fw, FIELD_H);
     const context = scratch.getContext("2d", { willReadFrequently: true });
