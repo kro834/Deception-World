@@ -1701,6 +1701,65 @@ test("a far jump never paints the finished still first: the stand-in is the moti
   }
 });
 
+test("the Rexonance stand-in follows both ways inside one intersection while preparation waits", () => {
+  const t = environment({ idleHeld: true });
+  t.runway.id = "assembly-runway";
+  let measures = 0;
+  const style = t.env.getComputedStyle;
+  t.env.getComputedStyle = (node) => {
+    measures += 1;
+    return style(node);
+  };
+  t.scrollTo(1);
+  const dispose = mountRexonanceAssembly(t.runway, engineConfig, t.env);
+  const check = (finished) => {
+    assert.equal(t.runway.dataset.rznState, finished ? undefined : "loading");
+    assert.equal(t.percent.textContent, finished ? "100" : "000");
+    assert.equal(t.counter.textContent, finished ? "ONLINE" : "STANDBY");
+    assert.equal(t.frames.size, 0, "no continuous redraw during preparation");
+    assert.equal(t.calls.length, 0, "the stand-in does not paint a canvas");
+  };
+  try {
+    // Arrive from 03, then drag back to the beginning without leaving the
+    // runway. The near observer has no more threshold crossings to report.
+    t.observers[0].callback([
+      { isIntersecting: true, boundingClientRect: { top: -1800, bottom: 900 } },
+    ]);
+    t.flush();
+    check(true);
+    t.scrollTo(0);
+    check(false);
+    t.scrollTo(1);
+    check(true);
+    assert.equal(measures, 1, "the pin and travel stay cached across scrolls");
+    // The sticky frame ends above the viewport bottom. A resize puts us
+    // back inside the runway even though its bottom is still in view.
+    t.runway.querySelector(".rzn-frame").offsetHeight -= 100;
+    for (let k = 0; k < 8; k++) t.listeners.get("window:resize")({ type: "resize" });
+    assert.equal(t.frames.size, 1);
+    assert.equal(measures, 1, "the resize handler does not read layout");
+    t.flush();
+    assert.equal(measures, 2);
+    check(false);
+    t.listeners.get("window:scroll")();
+    t.runway.ownerDocument.hidden = true;
+    t.listeners.get("document:visibilitychange")();
+    assert.equal(t.listeners.has("window:scroll"), false);
+    assert.equal(t.frames.size, 0);
+    t.scrollTo(1.1);
+    t.runway.ownerDocument.hidden = false;
+    t.listeners.get("document:visibilitychange")();
+    t.flush();
+    check(true);
+    t.listeners.get("window:scroll")();
+    t.observers[0].callback([{ isIntersecting: false }]);
+    assert.equal(t.listeners.has("window:scroll"), false);
+    check(false);
+  } finally {
+    dispose();
+  }
+});
+
 // A media query list as Chromium keeps it: reading `.matches` refreshes its
 // cached result, so a change read before the next style recalc never fires
 // the list's change event (sweep 2, F24).

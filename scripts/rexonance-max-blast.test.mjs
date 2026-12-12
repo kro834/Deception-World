@@ -30,6 +30,7 @@ import {
   ULTRA_SCROLL_BURN,
 } from "../src/lib/rexonance-resonance.js";
 import { REXONANCE_MOVIE_CLIPS } from "../src/lib/rexonance-movie-clips.ts";
+import { createRexonanceUltraBurn } from "../src/lib/rexonance-ultra-burn.js";
 
 const read = (path) => readFileSync(new URL(`../${path}`, import.meta.url), "utf8");
 const SIZE = { width: 60, height: 120 };
@@ -102,6 +103,54 @@ function sink() {
   });
   return { ctx, drawn };
 }
+
+test("MAX and ULTRA clear the filter footprint before clipping a shrinking armour mask", () => {
+  for (const make of [createRexonanceMaxBlast, createRexonanceUltraBurn]) {
+    for (const coarse of [false, true]) {
+      const { document, calls } = recordingDocument();
+      const effect = make(document, SIZE, CORE, coarse);
+      const standard = {};
+      const next = {};
+      const { ctx, drawn } = sink();
+      const paint = (u) => {
+        calls.length = drawn.length = 0;
+        effect.draw(ctx, u, standard, next, 4.1);
+        const transfers = drawn.filter(
+          ({ method, args }) =>
+            method === "drawImage" && args.length === 9 &&
+            args[0].width === SIZE.width && args[0].height === SIZE.height,
+        );
+        assert.ok(transfers.length, `${make.name} must draw masked armour at ${u}`);
+        for (const { args: [source, x, y, w, h] } of transfers) {
+          const pass = calls.filter(({ target }) => target === source);
+          assert.equal(
+            pass.filter(({ method }) => method === "clearRect").length,
+            transfers.filter(({ args }) => args[0] === source).length,
+            "clear once per cut, including its border on the first pass",
+          );
+          const clip = pass.findIndex(({ method }) => method === "clip");
+          assert.ok(clip > 0);
+          assert.equal(pass[clip - 1].method, "rect");
+          assert.deepEqual(pass[clip - 1].args, [x, y, w, h], "the visible bounds stay fixed");
+          // A clear inside the clip cannot remove the last pose just outside it.
+          assert.ok(
+            pass.slice(0, clip).some(({ method, args: [l, t, width, height] }) =>
+              method === "clearRect" && l <= Math.max(0, x - 2) && t <= Math.max(0, y - 2) &&
+              l + width >= Math.min(SIZE.width, x + w + 2) &&
+              t + height >= Math.min(SIZE.height, y + h + 2),
+            ),
+            `${make.name}: the filter must sample transparent neighbours at ${u}`,
+          );
+        }
+        return transfers[0].args[3] * transfers[0].args[4];
+      };
+      const wide = paint(0.46);
+      assert.ok(paint(0.16) < wide, "scrolling back exposes the earlier frame's edges");
+      assert.equal(paint(0.46), wide);
+      effect.dispose();
+    }
+  }
+});
 
 test("the play's beats: kindle, the whole figure burns, white heat, the blast, MAX in the fire, out", () => {
   const B = MAX_BLAST;

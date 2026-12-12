@@ -468,12 +468,14 @@ export function createRexonanceMaxBlast(doc, size, core, coarse = false) {
     }
   }
 
+  let scratchDirty = false;
   // Draws `art` through `mask` (cells) into the scratch layer within x, y,
   // w, h (figure px).
   // (`over`, at `overAlpha`: drawn over the art first, on its own shape.)
   const masked = (art, maskCanvas, x, y, w, h, over = null, overAlpha = 0) => {
     layer.globalCompositeOperation = "source-over";
-    layer.clearRect(x, y, w, h);
+    if (scratchDirty) layer.clearRect(x, y, w, h);
+    scratchDirty = true;
     layer.drawImage(art, 0, 0, W, H);
     if (over && overAlpha > 0.004) {
       layer.globalAlpha = overAlpha;
@@ -588,6 +590,11 @@ export function createRexonanceMaxBlast(doc, size, core, coarse = false) {
         const y = Math.max(0, Math.floor((top - 1) * ch));
         const w = Math.min(W, Math.ceil((right + 2) * cw)) - x;
         const h = Math.min(H, Math.ceil((bottom + 2) * ch)) - y;
+        // A scaled draw can sample just outside its source rectangle. On a
+        // reverse scrub the previous, wider mask still occupies that border.
+        // Clear it before the clip, keeping the actual cut-out unchanged.
+        layer.clearRect(x - 2, y - 2, w + 4, h + 4);
+        scratchDirty = false;
         layer.save();
         layer.beginPath();
         layer.rect(x, y, w, h);

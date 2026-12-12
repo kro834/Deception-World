@@ -505,6 +505,9 @@ export function createRexonanceUltraBurn(doc, size, core, coarse = false) {
         const y = Math.max(0, Math.floor((top - 1) * ch));
         const w = Math.min(W, Math.ceil((right + 2) * cw)) - x;
         const h = Math.min(H, Math.ceil((bottom + 2) * ch)) - y;
+        // As in MAX, the scaled transfer can sample a previous, wider
+        // mask on a reverse scrub. Clear its border before clipping.
+        layer.clearRect(x - 2, y - 2, w + 4, h + 4);
         // The old armour goes where the front has passed and ULTRA does
         // not cover it (its own pixels only: the scene's light round it
         // stays)…
@@ -513,7 +516,6 @@ export function createRexonanceUltraBurn(doc, size, core, coarse = false) {
         layer.rect(x, y, w, h);
         layer.clip();
         layer.globalCompositeOperation = "source-over";
-        layer.clearRect(x, y, w, h);
         layer.drawImage(rest ? leftover : standard, 0, 0, W, H);
         layer.globalCompositeOperation = "destination-in";
         layer.drawImage(maskCanvas, 0, 0, W, H);

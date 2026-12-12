@@ -2420,7 +2420,10 @@ export function mountRexonanceAssembly(runway, config, environment = window) {
     generation += 1;
     environment.clearTimeout(retryTimer);
     retryTimer = retryCount = 0;
-    if (!live) runway.dataset.rznLoad = motionAllowed() ? "waiting" : "static";
+    if (!live) {
+      listen(false);
+      runway.dataset.rznLoad = motionAllowed() ? "waiting" : "static";
+    }
     idleFallbackGeneration = -1;
     fallbackUntil = 0;
     for (const cancel of idleJobs.values()) cancel();
@@ -4788,7 +4791,18 @@ export function mountRexonanceAssembly(runway, config, environment = window) {
   const REST_TOUCH_FRAME_MS = 1000 / 31;
   const render = (stamp) => {
     frame = 0;
-    if (disposed || !live || document.hidden) return;
+    if (disposed || document.hidden) return;
+    if (!live) {
+      // The runway can stay intersecting from 03 all the way back to the
+      // start. Follow the same sticky travel as the first live frame, with
+      // a pixel of tolerance for rounding at its end.
+      if (listening) {
+        if (!travel) measureRunway();
+        nearPast = pinTop - runway.getBoundingClientRect().top >= travel - 1;
+        standIn();
+      }
+      return;
+    }
     // ResizeObserver can be delayed across WebKit restoration. The first
     // animation frame may establish geometry without waiting indefinitely.
     if (!view && !measure()) return;
@@ -4929,10 +4943,13 @@ export function mountRexonanceAssembly(runway, config, environment = window) {
     }, CALM_MS);
   };
   const schedule = () => {
-    if (!frame && live && near && pageActive && !document.hidden)
+    if (!frame && (live || listening) && near && pageActive && !document.hidden)
       frame = environment.requestAnimationFrame(render);
   };
-  const onScroll = () => schedule();
+  const onScroll = (event) => {
+    if (!live && event?.type === "resize") travel = 0;
+    schedule();
+  };
   const relayout = () => {
     if (!live) return;
     if (measure()) {
@@ -5305,13 +5322,19 @@ export function mountRexonanceAssembly(runway, config, environment = window) {
     // Load alongside this scene's existing warm-up, never on global startup
     // and never as a prerequisite for its plates, call clock or navigation.
     if (FIRE) void warmNaniteFlame(environment);
-    // (The stand-in is the near observer's and sync's, round 4: the warm
-    // preparation far away never changes the picture.)
+    // The warm preparation far away never changes the picture.
     if (plan && settled && buffers) {
       if (!near || caughtUp(arrival())) {
         goLive();
         return;
       }
+    }
+    // On the Rexonance scroll runway only, share the live scroll/resize
+    // listener and its frame while waiting for the scene to be ready.
+    if (near && runway.id === "assembly-runway" && !listening) {
+      travel = 0;
+      listen(true);
+      schedule();
     }
     if (preparing) return;
     if (retryTimer) return;
@@ -5345,14 +5368,18 @@ export function mountRexonanceAssembly(runway, config, environment = window) {
         if (token !== generation) return;
         loading = null;
         if (disposed || live) return;
-        restHud();
         if (retryCount < 2 && pageActive && !document.hidden && motionAllowed()) {
+          if (!listening) restHud();
           retryCount += 1;
           retryTimer = environment.setTimeout(() => {
             retryTimer = 0;
             if (near || warm || eager) wake();
           }, retryCount * 250);
-        } else runway.dataset.rznLoad = "error";
+        } else {
+          listen(false);
+          restHud();
+          runway.dataset.rznLoad = "error";
+        }
       })
       .finally(() => {
         if (token === generation) preparing = null;
@@ -5416,7 +5443,7 @@ export function mountRexonanceAssembly(runway, config, environment = window) {
             if (disposed) return;
             standIn();
             if (near) wake();
-            listen(near && live);
+            if (!near || live) listen(near);
             schedule();
           },
           { rootMargin: "25% 0px 25% 0px" },
