@@ -38,9 +38,11 @@ export function rexonanceMoviePlaying(page: ParentNode) {
  * after resize/ResizeObserver, not on each scrolling animation frame. While
  * the auto transformation movie plays, the movie keeps the place. */
 export function mountRexonanceReadingPosition(page: HTMLElement) {
+  const pathname = window.location.pathname;
   let width = innerWidth;
   let y = scrollY;
   let segments: Segment[] = [];
+  let previous: Segment[] = [];
   let frame = 0;
   let restoring = false;
   let disposed = false;
@@ -90,25 +92,78 @@ export function mountRexonanceReadingPosition(page: HTMLElement) {
       segments = measure();
     });
   };
-  const resize = () => {
-    if (width === innerWidth || (visualViewport?.scale ?? 1) !== 1) return;
-    const anchor = rexonanceReadingAnchor(segments, y);
-    width = innerWidth;
+  const restore = (anchor: ReadingAnchor | null, expected?: number) => {
     cancel();
     restoring = true;
+    const hash = window.location.hash;
+    let lastTop: number | undefined;
+    // On WebKit, the header reserve and the cards above the chapter can
+    // each change one frame after the first landing. Only follow a moving
+    // chapter start, never a movie position or a reader inside a section.
+    let follow =
+      anchor?.fraction === 0 && anchor.id !== "assembly-runway" && anchor.id !== "assembly-replay"
+        ? 2
+        : 0;
+    const align = () => {
+      frame = 0;
+      if (disposed) return;
+      segments = measure();
+      const top = anchor && rexonanceReadingOffset(segments, anchor);
+      const keep =
+        window.location.pathname === pathname &&
+        window.location.hash === hash &&
+        (visualViewport?.scale ?? 1) === 1 &&
+        (expected == null || Math.abs(scrollY - expected) <= 1) &&
+        !rexonanceMoviePlaying(page);
+      if (keep && typeof top === "number" && top !== lastTop) {
+        if (lastTop == null || Math.abs(scrollY - top) > 1) scrollTo({ top, behavior: "instant" });
+        lastTop = top;
+        expected = scrollY;
+        if (follow > 0) {
+          follow -= 1;
+          frame = requestAnimationFrame(align);
+        }
+      }
+      y = scrollY;
+      restoring = frame !== 0;
+    };
     frame = requestAnimationFrame(() => {
-      frame = requestAnimationFrame(() => {
-        frame = 0;
-        if (disposed) return;
-        const next = measure();
-        const top = anchor && rexonanceReadingOffset(next, anchor);
-        if (typeof top === "number" && !rexonanceMoviePlaying(page))
-          scrollTo({ top, behavior: "instant" });
-        y = scrollY;
-        segments = next;
-        restoring = false;
-      });
+      frame = requestAnimationFrame(align);
     });
+  };
+  const turn = () => {
+    if (width === innerWidth || (visualViewport?.scale ?? 1) !== 1) return false;
+    previous = segments;
+    width = innerWidth;
+    return true;
+  };
+  const resize = () => {
+    if (!turn()) return;
+    // A movie can place its final frame and stop before align runs.
+    // Refresh the layout without restoring its pre-turn progress.
+    restore(rexonanceMoviePlaying(page) ? null : rexonanceReadingAnchor(segments, y));
+  };
+  const followHistory = () => {
+    // History can arrive between a width change and its resize event. The
+    // restored position replaces the movie's last scroll in either order.
+    y = scrollY;
+    const turned = turn();
+    const { hash } = window.location;
+    const id = hash.slice(1);
+    // Only recognise a pixel-rounded chapter start from the last layout.
+    // A reader's scroll within a chapter belongs to history as saved.
+    if (
+      (visualViewport?.scale ?? 1) === 1 &&
+      window.location.pathname === pathname &&
+      id !== "assembly-runway" &&
+      id !== "assembly-replay" &&
+      previous.some((item) => item.id === id && Math.abs(item.top - y) <= 1)
+    ) {
+      restore({ id, fraction: 0 }, y);
+    } else if (turned || restoring) {
+      cancel();
+      refresh();
+    }
   };
   const scroll = () => {
     if (!restoring) y = scrollY;
@@ -122,19 +177,33 @@ export function mountRexonanceReadingPosition(page: HTMLElement) {
       refresh();
     }
   };
+  // The seek moves the page synchronously. Its input can arrive before
+  // either scroll or resize, even after it has measured the new runway.
+  const seek = (event: Event) => {
+    if (event.target !== page.querySelector(".rzn-movie-seek input")) return;
+    const turned = turn();
+    if (restoring) interrupt();
+    else {
+      y = scrollY;
+      if (turned) refresh();
+    }
+  };
   segments = measure();
   const observer = new ResizeObserver(refresh);
   observer.observe(page);
   window.addEventListener("resize", resize);
+  window.addEventListener("popstate", followHistory);
   window.addEventListener("scroll", scroll, { passive: true });
-  for (const event of gestures)
-    window.addEventListener(event, interrupt, { passive: true });
+  page.addEventListener("input", seek, { passive: true });
+  for (const event of gestures) window.addEventListener(event, interrupt, { passive: true });
   return () => {
     disposed = true;
     cancel();
     observer.disconnect();
     window.removeEventListener("resize", resize);
+    window.removeEventListener("popstate", followHistory);
     window.removeEventListener("scroll", scroll);
+    page.removeEventListener("input", seek);
     for (const event of gestures) window.removeEventListener(event, interrupt);
   };
 }

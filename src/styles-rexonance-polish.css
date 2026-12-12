@@ -150,7 +150,7 @@ html[data-mode="world"]:has(.rxs-rexonance-page) {
 /* Native keyboard focus scrolls a control into view too. The side menu keeps
    its own inner scroller; only this page's hero and sections get the offset. */
 .rxs-page.rxs-rexonance-page
-  :is(.rxs-hero, .rxs-section)
+  :is(.rxs-hero, .rxs-section, .rxs-assembly-heading)
   :is(a[href], button, input, select, [tabindex="0"]) {
   scroll-margin-block-start: calc(var(--rxs-local-nav-reserve, 62px) + 12px);
   scroll-margin-block-end: 16px;

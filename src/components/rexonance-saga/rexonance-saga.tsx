@@ -5,7 +5,7 @@ import { RexonanceCallSequence } from "./rexonance-call-sequence";
 import { RexonanceAperture } from "./rexonance-aperture";
 import { REXONANCE_MOVIE_CLIPS } from "@/lib/rexonance-movie-clips";
 import { AssemblyMovie } from "./rexonance-assembly-movie";
-import { requestAssemblyRestart } from "@/lib/rexonance-assembly-replay";
+import { REXONANCE_CHAPTER_EVENT, requestAssemblyRestart } from "@/lib/rexonance-assembly-replay";
 import { ScrollSkinCanvas, ScrollSurgeCanvas, useScrollSurge } from "./rexonance-suit-surge";
 import {
   REXONANCE_ASSEMBLY_PHASES,
@@ -1677,6 +1677,9 @@ export function RexonanceSaga() {
       if (latestStageRef.current === nextStage) return;
       latestStageRef.current = nextStage;
       selectRexonanceStage(nextStage);
+      // A change in the stages chapter supersedes any delayed movie, even
+      // if the reader returns to its form. The assembly picker owns its replay.
+      pageRef.current?.querySelector(".rzn-movie")?.dispatchEvent(new Event(REXONANCE_CHAPTER_EVENT));
       const motionAllowed = !(
         document.hidden ||
         window.matchMedia("(prefers-reduced-motion: reduce)").matches ||

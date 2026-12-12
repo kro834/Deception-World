@@ -3,7 +3,12 @@ import { readFileSync } from "node:fs";
 import test, { mock } from "node:test";
 import postcss from "postcss";
 import { REXONANCE_MOVIE_CLIPS } from "../src/lib/rexonance-movie-clips.ts";
-import { requestAssemblyRestart } from "../src/lib/rexonance-assembly-replay.ts";
+import {
+  REXONANCE_CHAPTER_EVENT,
+  requestAssemblyRestart,
+  watchQueuedAssemblyRestart,
+  watchRexonanceMovieNavigation,
+} from "../src/lib/rexonance-assembly-replay.ts";
 import {
   MOVIE_DURATION_MS,
   MOVIE_FIGURE_ASPECT,
@@ -364,6 +369,67 @@ test("再生 plays the suit-up from the runway's start to its end over the movie
   assert.equal(t.control.dataset.shown, undefined);
 });
 
+test("Rexonance resumes where the reader scrolled back after the movie ended", () => {
+  for (const action of ["wheel", "touch", "key", "scrollbar"]) {
+    const t = environment();
+    t.runway.id = "assembly-runway";
+    const dispose = mountAssemblyMovie(t.control, t.runway, t.env);
+    try {
+      t.observers[0].callback([{ isIntersecting: true }]);
+      t.play.fire("click");
+      for (let i = 0; i < 60 * 24 + 5; i++) t.tick();
+      assert.equal(t.control.dataset.state, "ended");
+      const end = t.scrollY();
+      t.user.scroll(end - 0.5);
+      assert.equal(t.control.dataset.state, "ended", "a rounded endpoint is still the end");
+      if (action === "wheel") t.user.wheel();
+      if (action === "touch") t.user.drag();
+      if (action === "key") t.user.key("PageUp");
+      t.user.scroll(end - t.travel / 2);
+      assert.equal(t.seek.getAttribute("aria-valuetext"), "50%");
+      assert.equal(t.control.dataset.state, "paused", action);
+      assert.equal(t.frames.size, 0, "a scrub does not start playback");
+      t.mini.fire("click");
+      t.tick();
+      assert.equal(t.progress(), 0.5, action);
+      assert.equal(t.control.dataset.state, "playing");
+      t.restart.fire("click");
+      assert.equal(t.progress(), 0, "最初から still restarts");
+      t.seek.value = String(MOVIE_SEEK_STEPS);
+      t.seek.fire("input");
+      t.tick();
+      t.user.scroll(end - 0.5);
+      t.play.fire("click");
+      assert.equal(t.progress(), 0, "再生 at the rounded end plays again");
+    } finally {
+      dispose();
+    }
+  }
+});
+
+test("the stopped Rexonance seek follows a height change with no scroll event", () => {
+  const t = environment();
+  t.runway.id = "assembly-runway";
+  const dispose = mountAssemblyMovie(t.control, t.runway, t.env);
+  try {
+    t.observers[0].callback([{ isIntersecting: true }]);
+    t.play.fire("click");
+    for (let i = 0; i < 60 * 24 + 5; i++) t.tick();
+    const before = t.scrolls.length;
+    t.runway.offsetHeight += t.travel;
+    t.windowListeners.get("resize")({ type: "resize" });
+    assert.equal(t.seek.getAttribute("aria-valuetext"), "50%");
+    assert.equal(t.seek.value, String(MOVIE_SEEK_STEPS / 2));
+    assert.equal(t.control.dataset.state, "paused");
+    assert.equal(t.frames.size, 0);
+    assert.equal(t.scrolls.length, before, "no automatic scroll to the old position");
+    t.play.fire("click");
+    assert.equal(t.scrollY(), t.top - t.pinTop + t.travel);
+  } finally {
+    dispose();
+  }
+});
+
 test("the speeds: 0.5×, 1×, 1.5× and 2× scale the clock, a radio group with roving focus and arrow keys", () => {
   const t = environment();
   const dispose = mountAssemblyMovie(t.control, t.runway, t.env);
@@ -445,6 +511,228 @@ test("the reader's own input pauses the movie and hands the scroll back: wheel, 
   }
   for (const key of ["ArrowUp", "ArrowDown", "PageUp", "PageDown", "Home", "End", " "])
     assert.ok(MOVIE_SCROLL_KEYS.has(key), key);
+});
+
+test("Rexonance honours a chapter jump before the controller mounts and while the suit loads", () => {
+  const t = environment({ load: "preparing" });
+  const chapter = element("a");
+  chapter.closest = () => chapter;
+  const click = (extra) => t.documentListeners.get("click")({ target: chapter, button: 0, ...extra });
+  let cancelled = 0;
+  t.control.dataset.site = "far-from";
+  watchRexonanceMovieNavigation(t.control, t.env, () => cancelled++)();
+  assert.equal(t.documentListeners.size + t.windowListeners.size, 0);
+  t.control.dataset.site = "rexonance";
+  const stopWaiting = watchRexonanceMovieNavigation(t.control, t.env, () => cancelled++);
+  for (const modifier of ["altKey", "ctrlKey", "shiftKey", "metaKey", "defaultPrevented"])
+    click({ [modifier]: true });
+  click({ button: 1 });
+  assert.equal(cancelled, 0, "modified clicks and replay's cancelled fallback keep the request");
+  click();
+  assert.equal(cancelled, 1);
+  stopWaiting();
+  assert.equal(t.documentListeners.size + t.windowListeners.size, 0);
+
+  const dispose = mountAssemblyMovie(t.control, t.runway, t.env);
+  try {
+    assert.equal(requestAssemblyRestart(t.runway), true);
+    t.windowListeners.get("hashchange")();
+    t.setLoad("ready");
+    assert.equal(t.control.dataset.state, "idle");
+    assert.equal(t.scrolls.length, 0);
+  } finally {
+    dispose();
+  }
+  assert.equal(t.documentListeners.size + t.windowListeners.size, 0);
+});
+
+test("a router chapter selection cancels a pending or active Rexonance replay without a hashchange", () => {
+  const t = environment({ load: "preparing" });
+  let cancelled = 0;
+  t.control.dataset.site = "rexonance";
+  const stopWaiting = watchQueuedAssemblyRestart(t.control, t.env, () => cancelled++);
+  t.control.fire(REXONANCE_CHAPTER_EVENT);
+  stopWaiting();
+  assert.equal(cancelled, 1);
+  assert.equal(t.control.listeners.size, 0);
+
+  const dispose = mountAssemblyMovie(t.control, t.runway, t.env);
+  try {
+    requestAssemblyRestart(t.runway);
+    t.control.fire(REXONANCE_CHAPTER_EVENT);
+    t.setLoad("ready");
+    assert.equal(t.control.dataset.state, "idle");
+    assert.equal(t.scrolls.length, 0);
+    requestAssemblyRestart(t.runway);
+    assert.equal(t.control.dataset.state, "playing");
+    t.control.fire(REXONANCE_CHAPTER_EVENT);
+    assert.equal(t.control.dataset.state, "paused");
+    assert.equal(t.frames.size, 0);
+  } finally {
+    dispose();
+  }
+  assert.equal(t.control.listeners.size, 0);
+});
+
+test("only page scroll gestures cancel a Rexonance restart during the controller download", () => {
+  const t = environment();
+  const listeners = t.windowListeners;
+  let cancelled = 0;
+  const stop = () => cancelled++;
+  t.control.dataset.site = "far-from";
+  watchQueuedAssemblyRestart(t.control, t.env, stop)();
+  assert.equal(listeners.size + t.documentListeners.size, 0);
+  t.control.dataset.site = "rexonance";
+  const dispose = watchQueuedAssemblyRestart(t.control, t.env, stop);
+  const wheel = (extra) => listeners.get("wheel")({ deltaX: 0, deltaY: -1200, ...extra });
+  const touch = (clientX, clientY) => ({ clientX, clientY });
+  const begin = (...touches) => listeners.get("touchstart")({ touches });
+  const move = (...touches) => listeners.get("touchmove")({ touches });
+  for (const key of ["ctrlKey", "altKey", "metaKey", "shiftKey", "defaultPrevented"])
+    wheel({ [key]: true });
+  wheel({ deltaX: 100, deltaY: 1 });
+  wheel({ target: { closest: () => t.clip } });
+  begin(touch(0, 0));
+  move(touch(0, 10));
+  move(touch(50, 20));
+  begin(touch(0, 0), touch(0, 30));
+  move(touch(0, 20));
+  assert.equal(cancelled, 0, "zoom, native controls, taps and lateral gestures keep the request");
+  assert.equal(listeners.has("scroll"), false, "layout and automatic scrolling never cancel it");
+  wheel();
+  assert.equal(cancelled, 1);
+  begin(touch(0, 50));
+  move(touch(5, 30));
+  assert.equal(cancelled, 2);
+  dispose();
+  assert.equal(listeners.size + t.documentListeners.size, 0);
+});
+
+test("only keys scrolling the page cancel a Rexonance restart before the controller arrives", () => {
+  const t = environment();
+  t.control.dataset.site = "rexonance";
+  let cancelled = 0;
+  const dispose = watchQueuedAssemblyRestart(t.control, t.env, () => cancelled++);
+  const item = (kind) => ({ closest: (selector) => selector.split(", ").includes(kind) ? {} : null });
+  const press = (key, target, extra) => {
+    const event = { type: "keydown", key, target, ...extra };
+    t.documentListeners.get("keydown")?.(event);
+    t.windowListeners.get("keydown")?.(event);
+  };
+  try {
+    for (const modifier of ["ctrlKey", "metaKey", "altKey", "defaultPrevented"])
+      press("End", t.runway, { [modifier]: true });
+    for (const kind of ["select", "textarea", "input", '[role="tab"]', "dialog", "#site-side-panel"])
+      press("PageDown", item(kind));
+    press(" ", item("button"));
+    assert.equal(cancelled, 0);
+    for (const key of MOVIE_SCROLL_KEYS) press(key, item("a"));
+    assert.equal(cancelled, MOVIE_SCROLL_KEYS.size);
+    press(" ", item("a"), { shiftKey: true });
+    assert.equal(cancelled, MOVIE_SCROLL_KEYS.size + 1);
+  } finally {
+    dispose();
+  }
+  assert.equal(t.windowListeners.size + t.documentListeners.size, 0);
+});
+
+test("page keys during the suit's retraction keep a pending replay from taking the page back", () => {
+  const t = environment();
+  t.control.dataset.site = "rexonance";
+  let done;
+  t.runway.addEventListener(MOVIE_LEAVE_EVENT, (event) => {
+    event.preventDefault();
+    done = event.detail.done;
+  });
+  const dispose = mountAssemblyMovie(t.control, t.runway, t.env);
+  try {
+    requestAssemblyRestart(t.runway);
+    t.user.key("PageDown");
+    done(true);
+    assert.ok(t.sent.includes(MOVIE_LEAVE_CANCEL_EVENT));
+    assert.equal(t.scrolls.length, 0);
+    assert.equal(t.frames.size, 0);
+  } finally {
+    dispose();
+  }
+});
+
+test("an unpin recorded before a new Rexonance form choice cannot cancel that choice", () => {
+  for (const load of ["ready", "preparing"]) {
+    const t = environment({ load });
+    t.control.dataset.site = "rexonance";
+    const dispose = mountAssemblyMovie(t.control, t.runway, t.env);
+    try {
+      const observer = t.observers[0];
+      observer.callback([{ isIntersecting: true }]);
+      // Focus moved to the form field above the frame. The unpin is
+      // recorded, but the observer callback has not run yet.
+      const pending = [{ isIntersecting: false }];
+      observer.takeRecords = () => pending.splice(0);
+      assert.equal(requestAssemblyRestart(t.runway), true);
+      observer.callback(observer.takeRecords());
+      assert.equal(t.control.dataset.shown, undefined);
+      if (load === "preparing") t.setLoad("ready");
+      observer.callback([{ isIntersecting: true }]);
+      assert.equal(t.control.dataset.state, "playing", load);
+      observer.callback([{ isIntersecting: false }]);
+      assert.equal(t.control.dataset.state, "idle", "a later unpin still releases playback");
+      assert.equal(t.frames.size, 0);
+    } finally {
+      dispose();
+    }
+  }
+});
+
+test("a form waiting for the scene survives only an unpin that had already happened", () => {
+  for (const top of [522, 62]) {
+    const t = environment({ load: "preparing" });
+    t.control.dataset.site = "rexonance";
+    const dispose = mountAssemblyMovie(t.control, t.runway, t.env);
+    try {
+      const observer = t.observers[0];
+      observer.callback([{ isIntersecting: true }]);
+      observer.takeRecords = () => [];
+      t.frame.getBoundingClientRect = () => ({ top, bottom: top + 800, height: 800 });
+      requestAssemblyRestart(t.runway);
+      observer.callback([{ isIntersecting: false }]);
+      t.setLoad("ready");
+      assert.equal(t.control.dataset.state, top === 522 ? "playing" : "idle");
+      assert.equal(t.scrolls.length, top === 522 ? 1 : 0);
+    } finally {
+      dispose();
+    }
+  }
+});
+
+test("Rexonance only releases the movie's scroll when Tab actually moves focus outside it", () => {
+  const t = environment();
+  t.control.dataset.site = "rexonance";
+  const dispose = mountAssemblyMovie(t.control, t.runway, t.env);
+  const link = element("a");
+  const tab = (target, extra) => {
+    t.documentListeners.get("keydown")({ type: "keydown", key: "Tab", ...extra });
+    t.documentListeners.get("focusin")({ target });
+    t.documentListeners.get("keyup")({ type: "keyup", key: "Tab" });
+  };
+  try {
+    for (const extra of [{}, { shiftKey: true }, { altKey: true }]) {
+      requestAssemblyRestart(t.runway);
+      tab(t.seek, extra);
+      tab(link, { ctrlKey: true });
+      tab(link, { metaKey: true });
+      tab(link, { defaultPrevented: true });
+      t.documentListeners.get("focusin")({ target: link });
+      assert.equal(t.control.dataset.state, "playing");
+      tab(link, extra);
+      assert.equal(t.control.dataset.state, "paused");
+      const held = t.scrolls.length;
+      t.tick();
+      assert.equal(t.scrolls.length, held);
+    }
+  } finally {
+    dispose();
+  }
 });
 
 test("a key that is not the page's scroll keeps the movie playing: shortcuts, a field's own keys, Space on a button", () => {
@@ -1750,6 +2038,44 @@ test("Far From plays distinct subpixel fire frames and returns the runway to the
   assert.equal(t.control.dataset.state, "paused");
   assert.equal(values.at(-1), null);
   dispose();
+});
+
+test("native arrows can visit each movie excerpt and leave the same excerpt available for replay", () => {
+  const t = environment({ withClips: true });
+  t.control.dataset.site = "rexonance";
+  const dispose = mountAssemblyMovie(t.control, t.runway, t.env);
+  const choose = ({ label, from, to }) => {
+    t.clip.value = label;
+    t.clip.selectedOptions = [{ dataset: { from: String(from), to: String(to) } }];
+    t.clip.fire("change");
+    assert.ok(Math.abs(t.progress() - from) < 0.001);
+  };
+  try {
+    t.toggle.fire("click");
+    for (const clip of REXONANCE_MOVIE_CLIPS.standard) {
+      t.clip.fire("keydown", { key: "ArrowDown" });
+      choose(clip);
+      t.clip.fire("keyup", { key: "ArrowDown" });
+      assert.equal(t.clip.value, clip.label);
+      assert.equal(t.control.dataset.open, "true");
+    }
+    t.clip.fire("blur");
+    assert.equal(t.clip.value, "");
+    const clip = REXONANCE_MOVIE_CLIPS.standard[1];
+    for (const open of ["pointerdown", "keydown"]) {
+      t.clip.fire("keydown", { key: "ArrowUp" });
+      choose(clip);
+      t.clip.fire("keyup", { key: "ArrowUp" });
+      t.clip.fire(open, { key: "ArrowDown", altKey: true });
+      assert.equal(t.clip.value, "");
+      choose(clip);
+      assert.equal(t.clip.value, "");
+      assert.equal(t.control.dataset.open, undefined);
+    }
+  } finally {
+    dispose();
+  }
+  assert.equal(t.clip.listeners.size, 0);
 });
 
 test("form-specific excerpts stop at their own endpoint and replay without changing the full movie", () => {

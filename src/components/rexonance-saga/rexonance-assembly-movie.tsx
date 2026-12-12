@@ -1,8 +1,11 @@
 import {
   assemblyRestartAllowed,
   requestAssemblyRestart,
+  REXONANCE_CHAPTER_EVENT,
   REXONANCE_RESTART_EVENT,
+  watchQueuedAssemblyRestart,
 } from "@/lib/rexonance-assembly-replay";
+import { useRouter } from "@tanstack/react-router";
 import { useEffect, useId, useRef, type RefObject } from "react";
 import { importWithRetry } from "@/lib/chunk-retry.js";
 import type { AssemblyMovieClip } from "@/lib/rexonance-movie-clips";
@@ -73,6 +76,19 @@ export function AssemblyMovie({
   site: "rexonance" | "far-from" | "illusionculum" | "meta-unitas";
 }) {
   const ref = useRef<HTMLDivElement | null>(null);
+  const router = useRouter();
+  useEffect(() => {
+    if (site !== "rexonance") return;
+    // The menu and search navigate through the router. Neither a pushState
+    // nor choosing the same chapter again sends a native hashchange.
+    return router.subscribe("onBeforeNavigate", ({ fromLocation, toLocation }) => {
+      if (toLocation.pathname !== "/rexonance-saga") return;
+      // Back can clear the hash. Stop before the next movie tick overwrites
+      // the restored scroll while the browser is still delivering hashchange.
+      if (toLocation.hash || (fromLocation?.pathname === toLocation.pathname && fromLocation.hash))
+        ref.current?.dispatchEvent(new Event(REXONANCE_CHAPTER_EVENT));
+    });
+  }, [router, site]);
   useEffect(() => {
     const control = ref.current;
     const runway = runwayRef.current;
@@ -81,6 +97,12 @@ export function AssemblyMovie({
     let dispose: (() => void) | null = null;
     let loading = false;
     let queuedRestart = false;
+    let stopNavigation: (() => void) | undefined;
+    const clearRestart = () => {
+      queuedRestart = false;
+      stopNavigation?.();
+      stopNavigation = undefined;
+    };
     let cancelFallbackReload: (() => void) | undefined;
     let idleId = 0;
     let timer = 0;
@@ -159,7 +181,7 @@ export function AssemblyMovie({
           try {
             dispose = module.mountAssemblyMovie(control, runway);
             if (queuedRestart) {
-              queuedRestart = false;
+              clearRestart();
               requestAssemblyRestart(runway);
             }
           } catch (error) {
@@ -190,10 +212,11 @@ export function AssemblyMovie({
       if (!assemblyRestartAllowed(runway, window)) return;
       event.preventDefault();
       queuedRestart = true;
+      stopNavigation ??= watchQueuedAssemblyRestart(control, window, clearRestart);
       start();
     };
     const cancelQuietRestart = () => {
-      if (queuedRestart && !assemblyRestartAllowed(runway, window)) queuedRestart = false;
+      if (queuedRestart && !assemblyRestartAllowed(runway, window)) clearRestart();
     };
     const motion = window.matchMedia("(prefers-reduced-motion: reduce), (forced-colors: active)");
     const preferences = new MutationObserver(cancelQuietRestart);
@@ -225,6 +248,7 @@ export function AssemblyMovie({
     control.addEventListener("focusin", start);
     return () => {
       disposed = true;
+      clearRestart();
       runway.removeEventListener(REXONANCE_RESTART_EVENT, replay);
       preferences.disconnect();
       motion.removeEventListener("change", cancelQuietRestart);

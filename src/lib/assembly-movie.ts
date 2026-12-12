@@ -51,7 +51,14 @@
 
 import { advanceFarFromPlayback, FAR_FROM_FORM_WINDOW } from "./far-from-form-playback.ts";
 import { createOnlineReload } from "./reload-when-online.ts";
-import { assemblyRestartAllowed, REXONANCE_RESTART_EVENT } from "./rexonance-assembly-replay.ts";
+import {
+  assemblyRestartAllowed,
+  MOVIE_SCROLL_KEYS,
+  MOVIE_TOUCH_SLOP,
+  scrollsThePage,
+  REXONANCE_RESTART_EVENT,
+  watchRexonanceMovieNavigation,
+} from "./rexonance-assembly-replay.ts";
 
 /** The movie's base length at 1× (ms): the suit-up's twelve beats at a pace
  * the eye can follow — the fire about 3 s, each armour group about 3 s,
@@ -77,24 +84,6 @@ export const MOVIE_SHOW_AT = 0.6;
 export const MOVIE_SHOW_THRESHOLDS: readonly number[] = Object.freeze(
   Array.from({ length: 21 }, (_, k) => k / 20),
 );
-/** The keys that scroll a page: pressed outside the control, they pause. */
-export const MOVIE_SCROLL_KEYS: ReadonlySet<string> = new Set([
-  "ArrowUp",
-  "ArrowDown",
-  "PageUp",
-  "PageDown",
-  "Home",
-  "End",
-  " ",
-  "Spacebar",
-]);
-/** Elements that take the scroll keys for themselves (outside the control):
- * a press there is not the reader scrolling the page. */
-const MOVIE_KEY_FIELDS =
-  'input, textarea, select, [contenteditable]:not([contenteditable="false"]), [role="textbox"], [role="searchbox"], [role="combobox"], [role="listbox"], [role="option"], [role="slider"], [role="spinbutton"], [role="radio"], [role="tab"], [role="menuitem"]';
-/** Elements Space presses (their arrows still scroll the page). */
-const MOVIE_KEY_BUTTONS = 'button, summary, [role="button"], [role="checkbox"], [role="switch"]';
-
 /** How long (ms) the opened sheet waits, untouched, before it closes. */
 export const MOVIE_IDLE_COLLAPSE_MS = 4000;
 /** The figure's picture: height over width (the canvas and the stills). */
@@ -113,9 +102,7 @@ export const MOVIE_MAX_STEP_MS = 1000;
 /** How long (ms) after a resize or a rotation a scroll the movie did not
  * make is still the layout settling, not the reader. */
 export const MOVIE_RESIZE_GRACE_MS = 700;
-/** How far (px) a touch must move before it reads as the reader's scroll
- * (a tap is not one). */
-export const MOVIE_TOUCH_SLOP = 10;
+export { MOVIE_SCROLL_KEYS, MOVIE_TOUCH_SLOP };
 /** A queued 再生's retries of a failed preparation (ms before each): when
  * they run out the control reads 再読み込み. */
 export const MOVIE_LOAD_RETRY_DELAYS: readonly number[] = Object.freeze([
@@ -356,9 +343,13 @@ export function mountAssemblyMovie(
     if (next > 0) control.dataset.lifted = "true";
     else delete control.dataset.lifted;
   };
+  const rexonance = runway.id === "assembly-runway";
   const readProgress = () => {
     if (travel <= 0) return 1;
-    return clamp01((pinTop - runway.getBoundingClientRect().top) / travel);
+    const distance = pinTop - runway.getBoundingClientRect().top;
+    // A fractional pin can put the final frame just short of its CSS pixel.
+    if (rexonance && distance >= travel - 1) return 1;
+    return clamp01(distance / travel);
   };
   const maxScroll = () =>
     Math.max(0, (document.documentElement?.scrollHeight ?? 0) - environment.innerHeight);
@@ -379,6 +370,15 @@ export function mountAssemblyMovie(
     if (seek.value !== value) seek.value = value;
     const text = `${Math.round(q * 100)}%`;
     if (seek.getAttribute("aria-valuetext") !== text) seek.setAttribute("aria-valuetext", text);
+  };
+
+  // After a finished movie, scrolling back is a seek too. The next 再生
+  // resumes from this position, while 最初から keeps its explicit restart.
+  const syncStoppedSeek = () => {
+    if (travel <= 0) measure();
+    const at = readProgress();
+    if (rexonance && state === "ended" && at < 1) setState("paused");
+    syncSeek(at);
   };
 
   /* ---------------- the clock ---------------- */
@@ -621,6 +621,18 @@ export function mountAssemblyMovie(
     onlineReload.cancel();
     if (still() || !assemblyRestartAllowed(runway, environment)) return;
     event.preventDefault();
+    // Returning to the form picker can unpin the frame before the observer
+    // runs. Apply that earlier visibility change before starting the new form.
+    if (control.dataset.site === "rexonance" && showObserver) {
+      syncShown(showObserver.takeRecords?.() ?? []);
+      // A scene still loading will not scroll back to the pin immediately.
+      // Focus may already have moved it out before the next observer sample.
+      if (shown && !ready()) {
+        const box = frame.getBoundingClientRect();
+        const seen = Math.min(box.bottom, environment.innerHeight) - Math.max(0, box.top);
+        if (!enoughVisible(box.height, seen, environment.innerHeight)) setShown(false);
+      }
+    }
     clipEnd = 1;
     collapse(true);
     request(0, true);
@@ -737,17 +749,33 @@ export function mountAssemblyMovie(
   };
 
   /* ---------------- the seek ---------------- */
+  // A closed native select commits on every arrow press. Keep its position
+  // and focus for the next arrow, then re-arm the same clip for replay when
+  // the reader leaves the field or opens the picker.
+  let steppingClip = false;
+  const resetClip = () => {
+    steppingClip = false;
+    if (clip) clip.value = "";
+  };
+  const onClipKey = (event: KeyboardEvent) => {
+    steppingClip = false;
+    if (event.type !== "keydown" || event.defaultPrevented || event.ctrlKey || event.metaKey) return;
+    const arrow = ["ArrowUp", "ArrowDown", "ArrowLeft", "ArrowRight"].includes(event.key);
+    if ((event.altKey && arrow) || ["Enter", " ", "F4"].includes(event.key)) resetClip();
+    else if (!event.altKey && !event.shiftKey)
+      steppingClip = arrow || ["Home", "End", "PageUp", "PageDown"].includes(event.key);
+  };
   const onClip = () => {
     const option = clip?.selectedOptions[0];
     if (!clip || !option) return;
     const from = Number(option.dataset.from);
     const to = Number(option.dataset.to);
-    clip.value = "";
+    if (!steppingClip) clip.value = "";
     if (!(from >= 0 && from < to && to <= 1) || !ready() || !assemblyRestartAllowed(strip, environment)) return;
     dropLeave();
     clipForm = runway.dataset.form;
     clipEnd = to;
-    collapse(true);
+    if (!steppingClip) collapse(true);
     start(from);
   };
   const onSeekInput = () => {
@@ -784,17 +812,6 @@ export function mountAssemblyMovie(
 
   /* ---------------- the reader's own input ---------------- */
   const outside = (event: Event) => !control.contains(event.target as Node | null);
-  /** A scroll key that is the page's: not a shortcut (Ctrl, ⌘ or Alt held),
-   * and not a key the focused element takes for itself — a field's own
-   * (typing, a slider's or a list's arrows), or Space pressing a button. */
-  const scrollsThePage = (event: KeyboardEvent) => {
-    if (event.ctrlKey || event.metaKey || event.altKey) return false;
-    const target = event.target as Element | null;
-    if (typeof target?.closest !== "function") return true;
-    if (target.closest(MOVIE_KEY_FIELDS)) return false;
-    const space = event.key === " " || event.key === "Spacebar";
-    return !(space && target.closest(MOVIE_KEY_BUTTONS));
-  };
   /** The reader's own scroll: the movie's turn is over. */
   const yieldToReader = () => {
     clipEnd = 1;
@@ -837,10 +854,10 @@ export function mountAssemblyMovie(
     touchStart = null;
   };
   const onKey = (event: KeyboardEvent) => {
+    const retracting = leaving && control.dataset.site === "rexonance" && !event.defaultPrevented;
     if (
-      (state === "playing" || state === "loading" || queuedRestart) &&
+      (state === "playing" || state === "loading" || queuedRestart || retracting) &&
       outside(event) &&
-      MOVIE_SCROLL_KEYS.has(event.key) &&
       scrollsThePage(event)
     )
       yieldToReader();
@@ -872,10 +889,7 @@ export function mountAssemblyMovie(
       }
       return;
     }
-    if (shown) {
-      if (travel <= 0) measure();
-      syncSeek(readProgress());
-    }
+    if (shown) syncStoppedSeek();
   };
   const onResize = () => {
     // The layout settles over the next frames (the runway's height follows
@@ -886,6 +900,9 @@ export function mountAssemblyMovie(
     else travel = 0;
     syncLoad();
     if (shown) {
+      // A height-only change can move the end without a scroll event.
+      if (rexonance && state !== "playing" && !scrubbing && control.dataset.tier === "motion")
+        syncStoppedSeek();
       place();
       clearRails();
     }
@@ -1021,25 +1038,26 @@ export function mountAssemblyMovie(
    * window (a frame taller than a short landscape window is pinned while
    * only part of it can show). An entry crossing a threshold on its way out
    * still intersects: the share decides, never isIntersecting alone. */
+  const enoughVisible = (height: number, seen: number, viewport: number) => {
+    const room = Math.min(height, viewport);
+    return room <= 0 || seen / room >= MOVIE_SHOW_AT - 0.001;
+  };
   const inView = (entry: IntersectionObserverEntry) => {
     if (!entry.isIntersecting) return false;
     const box = entry.boundingClientRect;
     const seen = entry.intersectionRect?.height;
     if (!box || typeof seen !== "number") return true;
-    const room = Math.min(box.height, entry.rootBounds?.height ?? box.height);
-    return room <= 0 || seen / room >= MOVIE_SHOW_AT - 0.001;
+    return enoughVisible(box.height, seen, entry.rootBounds?.height ?? box.height);
+  };
+  const syncShown = (entries: IntersectionObserverEntry[]) => {
+    for (const entry of entries) {
+      const next = inView(entry);
+      if (next !== shown) setShown(next);
+    }
   };
   const showObserver =
     typeof environment.IntersectionObserver === "function"
-      ? new environment.IntersectionObserver(
-          (entries) => {
-            for (const entry of entries) {
-              const next = inView(entry);
-              if (next !== shown) setShown(next);
-            }
-          },
-          { threshold: [...MOVIE_SHOW_THRESHOLDS] },
-        )
+      ? new environment.IntersectionObserver(syncShown, { threshold: [...MOVIE_SHOW_THRESHOLDS] })
       : null;
   showObserver?.observe(frame);
   if (!showObserver) setShown(true);
@@ -1048,6 +1066,7 @@ export function mountAssemblyMovie(
   const initial = radios.findIndex((radio) => radio.getAttribute("aria-checked") === "true");
   choose(initial < 0 ? radios.findIndex((radio) => speedOf(radio) === 1) : initial);
   syncLoad();
+  const stopNavigation = watchRexonanceMovieNavigation(control, environment, yieldToReader);
   play.addEventListener("click", onPlay);
   mini?.addEventListener("click", onPlay);
   toggle?.addEventListener("click", onToggle);
@@ -1063,6 +1082,10 @@ export function mountAssemblyMovie(
     radio.addEventListener("keydown", onRadioKey);
   }
   clip?.addEventListener("change", onClip);
+  clip?.addEventListener("keydown", onClipKey);
+  clip?.addEventListener("keyup", onClipKey);
+  clip?.addEventListener("blur", resetClip);
+  clip?.addEventListener("pointerdown", resetClip);
   seek?.addEventListener("input", onSeekInput);
   seek?.addEventListener("pointerdown", onSeekDown);
   seek?.addEventListener("pointerup", onSeekUp);
@@ -1099,6 +1122,7 @@ export function mountAssemblyMovie(
     loadObserver?.disconnect();
     showObserver?.disconnect();
     clearIdle();
+    stopNavigation();
     play.removeEventListener("click", onPlay);
     mini?.removeEventListener("click", onPlay);
     toggle?.removeEventListener("click", onToggle);
@@ -1114,6 +1138,11 @@ export function mountAssemblyMovie(
       radio.removeEventListener("keydown", onRadioKey);
     }
     clip?.removeEventListener("change", onClip);
+    clip?.removeEventListener("keydown", onClipKey);
+    clip?.removeEventListener("keyup", onClipKey);
+    clip?.removeEventListener("blur", resetClip);
+    clip?.removeEventListener("pointerdown", resetClip);
+    resetClip();
     if (clip) clip.disabled = true;
     seek?.removeEventListener("input", onSeekInput);
     seek?.removeEventListener("pointerdown", onSeekDown);
