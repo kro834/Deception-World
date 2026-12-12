@@ -466,6 +466,19 @@ function artworkControls(ui) {
   };
 }
 
+test("the dashboard preload and lead print can reuse the World selector's 384px cover", () => {
+  const ui = runtime();
+  const tab = find(ui.tree, (node) => node.props?.id === "command-deck-tab-world");
+  const cover = find(tab, (node) => node.props?.className === "command-deck-work-cover");
+  const lead = artworkControls(ui).current.props.children.props;
+  const candidate = "/work-posters/world-1-384.webp 384w";
+  assert.ok(cover.props.srcSet.split(/,\s*/).includes(candidate));
+  assert.ok(lead.srcSet.split(/,\s*/).includes(candidate));
+  assert.equal(lead.srcSet, poster.COMMAND_DECK_LEAD_POSTER.srcSet);
+  assert.equal(lead.sizes, poster.commandDeckArtworkSizes(lead.width, lead.height));
+  ui.unmount();
+});
+
 test("the initial full image stays behind its matching preview until it loads", () => {
   const ui = runtime();
   const art = artworkControls(ui);

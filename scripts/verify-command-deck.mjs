@@ -366,6 +366,31 @@ for (const engine of engines) {
       }
     }
 
+    if (engine === "chromium") {
+      // Mobile preloading can select an extra, larger print before first layout.
+      const page = await browser.newPage({
+        viewport: { width: 375, height: 667 },
+        isMobile: true,
+        deviceScaleFactor: 3,
+      });
+      try {
+        const prints = [];
+        page.on("request", (request) => {
+          const path = new URL(request.url()).pathname;
+          if (/^\/(?:deception-world-poster-delivery(?:-\d+)?|work-posters\/world-1-384)\.webp$/.test(path)) {
+            prints.push(path);
+          }
+        });
+        await page.goto(base);
+        await waitForArtwork(page, "world", 0);
+        await page.locator("#command-deck-tab-world .command-deck-work-cover").evaluate((image) => image.decode());
+        assert.deepEqual(prints, ["/work-posters/world-1-384.webp"]);
+        results.push({ engine, flow: "mobile-shared-lead-poster", pass: true });
+      } finally {
+        await page.close();
+      }
+    }
+
     const artworkContext = await browser.newContext({
       viewport: { width: 390, height: 844 },
       // The Dream tab already has the 384w print. A denser screen requests a
