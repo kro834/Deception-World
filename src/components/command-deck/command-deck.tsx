@@ -606,6 +606,7 @@ export function CommandDeck({ onReplay }: { onReplay?: () => void }) {
   const [posterFailure, setPosterFailure] = useState<number | null>(null);
   const [brokenArtworkKey, setBrokenArtworkKey] = useState<number | null>(null);
   const [firstArtworkReady, setFirstArtworkReady] = useState(false);
+  const [leadCoverFailed, setLeadCoverFailed] = useState(false);
   const scene = SCENES[sceneIndex];
   const activeFrame = frames.current;
   const shown = DECK_ARTWORK[activeFrame.index];
@@ -956,9 +957,18 @@ export function CommandDeck({ onReplay }: { onReplay?: () => void }) {
               >
                 <CommittedImage
                   className="command-deck-work-cover"
-                  src={`/work-posters/${item.id}-1-384.webp`}
-                  srcSet={`/work-posters/${item.id}-1-112.webp 112w, /work-posters/${item.id}-1-384.webp 384w`}
-                  sizes="(min-width: 1260px) 235px, (min-width: 660px) 19vw, 30vw"
+                  {...(item.id === "world" && !leadCoverFailed
+                    ? {
+                        // Share the preloaded print at every density. Keep the
+                        // independent thumbnail available if that print fails.
+                        ...imageProps(item.artwork[0]),
+                        onError: () => setLeadCoverFailed(true),
+                      }
+                    : {
+                        src: `/work-posters/${item.id}-1-384.webp`,
+                        srcSet: `/work-posters/${item.id}-1-112.webp 112w, /work-posters/${item.id}-1-384.webp 384w`,
+                        sizes: "(min-width: 1260px) 235px, (min-width: 660px) 19vw, 30vw",
+                      })}
                   alt=""
                   width={item.artwork[0].width}
                   height={item.artwork[0].height}

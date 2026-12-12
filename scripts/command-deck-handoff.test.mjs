@@ -476,6 +476,14 @@ test("the dashboard preload and lead print can reuse the World selector's 384px 
   assert.ok(lead.srcSet.split(/,\s*/).includes(candidate));
   assert.equal(lead.srcSet, poster.COMMAND_DECK_LEAD_POSTER.srcSet);
   assert.equal(lead.sizes, poster.commandDeckArtworkSizes(lead.width, lead.height));
+  assert.equal(cover.props.srcSet, lead.srcSet);
+  assert.equal(cover.props.sizes, lead.sizes);
+  cover.props.onError();
+  const retryTab = find(ui.render(), (node) => node.props?.id === "command-deck-tab-world");
+  const fallback = find(retryTab, (node) => node.props?.className === "command-deck-work-cover");
+  assert.equal(fallback.props.src, "/work-posters/world-1-384.webp");
+  assert.doesNotMatch(fallback.props.srcSet, /deception-world-poster-delivery/);
+  assert.equal(fallback.props.onError, undefined);
   ui.unmount();
 });
 
