@@ -413,9 +413,29 @@ const UNIFORMS = [
   "uKeep",
 ];
 
+// Linking does not submit a draw. When the skin covers the field before
+// its first lit frame, the compositor can end up waiting for both cold
+// pipelines on the first frame back. Submit a small, *rasterized* prefix
+// on the real target. Zero charge or offscreen vertices would skip it.
+// uAlpha is applied after the visibility test, so the additive blend adds
+// transparent black. The first live draw sets every uniform afresh.
+function primeSurface({ gl, location: L, width, height }) {
+  gl.viewport(0, 0, width, height);
+  gl.uniform1f(L.uWake, 1);
+  gl.uniform1f(L.uCharge, 1);
+  gl.uniform1f(L.uSettle, 1);
+  gl.uniform1f(L.uEdge, 1);
+  gl.uniform1f(L.uAlpha, 0);
+  gl.uniform4f(L.uTake, 4, 1, 1, 0);
+  gl.uniform2f(L.uSize, width, height);
+  gl.uniform3f(L.uView, Math.min(64, width / 2, height / 2), width / 2, height / 2);
+  gl.drawElements(gl.TRIANGLES, 32 * FIELD_GL.indicesPerParticle, gl.UNSIGNED_SHORT, 0);
+  gl.flush();
+}
+
 // One canvas: its context, program and buffers (`vertexBytes()` the
 // particles' bytes, built once for every surface). Rebuilt after a restore.
-function createSurface(canvas, side, count, vertexBytes, vertexSource = FIELD_VERTEX_SHADER) {
+function createSurface(canvas, side, count, vertexBytes, vertexSource, prime) {
   const gl = fieldContext(canvas);
   if (!gl) return null;
   const surface = {
@@ -487,6 +507,7 @@ function createSurface(canvas, side, count, vertexBytes, vertexSource = FIELD_VE
     gl.enable(gl.BLEND);
     gl.blendFunc(gl.ONE, gl.ONE);
     gl.clearColor(0, 0, 0, 0);
+    if (prime && surface.width) primeSurface(surface);
     surface.ready = true;
   };
   surface.onLost = (event) => {
@@ -542,7 +563,8 @@ function releaseSurface(surface) {
  * stagger share); the fire's own fragments by default. `tones` is the
  * layer's palette (FIELD_TONES by default; another scene passes its own
  * ice, pink and white triples and lead thresholds). Null when WebGL is
- * unavailable.
+ * unavailable. With `prime`, submit a transparent prefix once per sized
+ * context, including on restore, for a scene that starts under cover.
  */
 export function createFieldLayer({
   document: doc = globalThis.document,
@@ -550,6 +572,7 @@ export function createFieldLayer({
   take,
   count = null,
   front = !coarse,
+  prime = false,
   className = "",
   fragment = fieldFragment,
   tones = FIELD_TONES,
@@ -573,7 +596,7 @@ export function createFieldLayer({
     if (!canvas) return null;
     if (className) canvas.className = `${className} is-${side > 0 ? "front" : "back"}`;
     if (canvas.dataset) canvas.dataset.side = side > 0 ? "front" : "back";
-    const surface = createSurface(canvas, side, n, bytesOf, vertexSource);
+    const surface = createSurface(canvas, side, n, bytesOf, vertexSource, prime);
     if (!surface) {
       canvas.width = canvas.height = 0;
       return null;
@@ -619,8 +642,10 @@ export function createFieldLayer({
       for (const surface of surfaces) {
         if (surface.canvas.width !== w) surface.canvas.width = w;
         if (surface.canvas.height !== h) surface.canvas.height = h;
+        const firstSize = !surface.width;
         surface.width = w;
         surface.height = h;
+        if (prime && firstSize && surface.ready && !surface.lost) primeSurface(surface);
       }
     },
     /**

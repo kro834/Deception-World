@@ -67,6 +67,7 @@ const f = (x: number) => x.toFixed(4);
 // front, its heat, the emitters' lighting, their bloom. uLate: the glint,
 // the unbuilt body, the aura, the settle. uFlow / uDrift: the clock's
 // drifts, wrapped. uClock: flicker, seconds (wrapped), the mode.
+// uPanelFire: layered fire drawn over the 03 panel's MAX painting.
 const FRAGMENT = `#ifdef GL_FRAGMENT_PRECISION_HIGH
 precision highp float;
 #else
@@ -88,6 +89,7 @@ uniform vec4 uFlow;
 uniform vec4 uDrift;
 uniform vec3 uClock;
 uniform vec2 uHex;
+uniform bool uPanelFire;
 const float BAND = ${f(FORM_BURST_BAND)};
 const float WHOLE = ${f(FORM_BURST_WHOLE)};
 const vec3 ICE = vec3(0.59, 0.925, 1.0);
@@ -97,6 +99,9 @@ float hash(vec2 p) {
   p += dot(p, p + 45.32);
   return fract(p.x * p.y);
 }
+// Signed distances on either side of a ring. GLSL pow is undefined
+// for negative bases, even with an exponent of 2.
+float gaussian(float x) { return exp(-x * x); }
 float luma(vec3 c) { return dot(c, vec3(0.299, 0.587, 0.114)); }
 // The armour's emitters: its coloured light (never its gold).
 float emitter(vec3 c) {
@@ -187,22 +192,49 @@ void main() {
     float kindling = (1.0 - fresh) * (1.0 - fresh) * 0.6;
     vec4 nf = texture2D(uNoise, pw * 1.1 + vec2(0.0, uDrift.y));
     float flick = (1.0 + uClock.x) * (0.85 + 0.3 * nf.g);
-    float thr = mix(0.2, 1.0, pow(fall, 1.25)) + kindling;
-    float core = smoothstep(thr, thr + 0.1, n);
-    float halo = smoothstep(thr - 0.16, thr + 0.1, n);
-    float wisp = smoothstep(0.54, 0.82, sb.r * 0.56 + ss.a * 0.44) * (1.0 - fall * 0.85);
-    float plume = (core * 0.68 + halo * 0.24 + wisp * 0.14) * air * (1.0 - smoothstep(0.7, 1.0, fall));
-    float plumeHeat = (0.42 + 0.58 * clamp((n - thr) / 0.34, 0.0, 1.0) + wisp * 0.15) * (1.0 - 0.74 * fall);
-    float rim = (exp(-din / 0.028) + 0.32 * exp(-din / 0.012)) * skin * (0.3 + 0.7 * smoothstep(0.28, 0.74, n));
-    // Over the armour the fire is thin: the char shows through it.
-    float sheet = (0.06 + 0.94 * smoothstep(0.5 + kindling, 0.84 + kindling, nS)) * skin;
-    float coreIgnite = exp(-fn * fn * 18.0) * (uFire.y * 0.28 + uFire.w * 0.65) * skin;
-    float dens = min(1.0, plume + rim * 0.52 + sheet * 0.5 + coreIgnite * 0.35) * lit * uFire.y;
-    float np = texture2D(uNoise, pw * 0.9 + vec2(0.0, uDrift.z)).r;
-    float temp = clamp((plume * plumeHeat + rim * 0.82 + sheet * 0.64 + coreIgnite * 0.5) * lit * flare * flick * (0.68 + 0.32 * np), 0.0, 1.0);
-    temp = min(1.0, temp + uFire.w * 0.44 * dens);
-    vec3 E = ramp(temp) * clamp(dens * flick, 0.0, 1.0);
-    float absorb = dens * (1.0 - 0.5 * temp) * 0.3;
+    vec3 fireRgb;
+    float fireAlpha = 0.0;
+    float absorb = 0.0;
+    if (uPanelFire) {
+      float fuel = lit * uFire.y * min(1.13, flare * flick);
+      // A broad, cooler veil carries the narrow hot folds. Their different
+      // thresholds leave gaps even at the roots, where the plume is densest.
+      float thr = mix(0.39, 1.0, pow(fall, 1.25)) + kindling;
+      float veil = smoothstep(thr - 0.16, thr + 0.13, n);
+      float tongues = smoothstep(thr + 0.05, thr + 0.28, n);
+      float folds = smoothstep(0.32, 0.72, sa.g * 0.7 + sb.b * 0.3);
+      float wisp = smoothstep(0.51, 0.79, sb.r * 0.56 + ss.a * 0.44) * (1.0 - fall * 0.85);
+      float plumeAlpha = (veil * 0.27 + tongues * 0.51 + wisp * 0.10) * (1.0 - smoothstep(0.7, 1.0, fall));
+      float plumeHeat = (0.34 + tongues * (0.32 + 0.38 * folds) + wisp * 0.13 + uFire.w * 0.15) * (1.0 - 0.58 * fall);
+      // The cool gaps and the thin sheet over the armour let the char show through.
+      float rim = exp(-din / 0.028) * (0.18 + 0.82 * smoothstep(0.34, 0.76, n));
+      float sheet = smoothstep(0.43 + kindling, 0.73 + kindling, nS);
+      // Only where the two rising currents meet does the sheet burn white.
+      float crest = smoothstep(0.57, 0.81, nS - kindling) * smoothstep(0.27, 0.7, n);
+      float coreIgnite = exp(-fn * fn * 26.0) * (uFire.y * 0.28 + uFire.w * 0.65);
+      float sheetAlpha = sheet * 0.46 + crest * 0.22 + rim * 0.15 + coreIgnite * 0.05;
+      float sheetHeat = 0.26 + sheet * 0.38 + crest * 0.41 + rim * 0.26 + coreIgnite * 0.18;
+      fireAlpha = mix(plumeAlpha, sheetAlpha, skin) * fuel;
+      fireRgb = mix(ramp(plumeHeat) * plumeAlpha, ramp(sheetHeat) * sheetAlpha, skin) * fuel;
+    } else {
+      // The lab and scroll scene keep the additive fire around the cut-out art.
+      float thr = mix(0.2, 1.0, pow(fall, 1.25)) + kindling;
+      float core = smoothstep(thr, thr + 0.1, n);
+      float halo = smoothstep(thr - 0.16, thr + 0.1, n);
+      float wisp = smoothstep(0.54, 0.82, sb.r * 0.56 + ss.a * 0.44) * (1.0 - fall * 0.85);
+      float plume = (core * 0.68 + halo * 0.24 + wisp * 0.14) * air * (1.0 - smoothstep(0.7, 1.0, fall));
+      float plumeHeat = (0.42 + 0.58 * clamp((n - thr) / 0.34, 0.0, 1.0) + wisp * 0.15) * (1.0 - 0.74 * fall);
+      float rim = (exp(-din / 0.028) + 0.32 * exp(-din / 0.012)) * skin * (0.3 + 0.7 * smoothstep(0.28, 0.74, n));
+      // Over the armour the fire is thin: the char shows through it.
+      float sheet = (0.06 + 0.94 * smoothstep(0.5 + kindling, 0.84 + kindling, nS)) * skin;
+      float coreIgnite = exp(-fn * fn * 18.0) * (uFire.y * 0.28 + uFire.w * 0.65) * skin;
+      float dens = min(1.0, plume + rim * 0.52 + sheet * 0.5 + coreIgnite * 0.35) * lit * uFire.y;
+      float np = texture2D(uNoise, pw * 0.9 + vec2(0.0, uDrift.z)).r;
+      float temp = clamp((plume * plumeHeat + rim * 0.82 + sheet * 0.64 + coreIgnite * 0.5) * lit * flare * flick * (0.68 + 0.32 * np), 0.0, 1.0);
+      temp = min(1.0, temp + uFire.w * 0.44 * dens);
+      fireRgb = ramp(temp) * clamp(dens * flick, 0.0, 1.0);
+      absorb = dens * (1.0 - 0.5 * temp) * 0.3;
+    }
     // The blast: the fire thrown out from the reactor, hollowing as it goes.
     if (uBlast.z > 0.0) {
       float far = length(fromCore);
@@ -212,12 +244,22 @@ void main() {
       float nbv = nb.r * 0.5 + nb.g * 0.32 + nb.b * 0.18;
       float shell = 1.0 - smoothstep(rb * 0.45, rb, far + (nbv - 0.5) * 0.6 * uShape.z);
       float hollow = smoothstep(rb * 0.2, rb * 0.85, far + (nb.a - 0.5) * 0.2 * uShape.z);
-      float shock = exp(-pow((far - rb * 0.76) / max(0.001, 0.085 * uShape.z), 2.0)) * (1.0 - 0.55 * uBlast.y);
-      float bd = (shell * mix(1.0, hollow, smoothstep(0.15, 0.7, uBlast.y))
-        * smoothstep(0.3, 0.62, nbv + 0.34 * (1.0 - uBlast.y)) + shock * 0.34) * uBlast.z;
-      bd *= mix(smoothstep(0.0, 0.2, margin.x) * smoothstep(0.0, 0.32, margin.y), 1.0, opaque);
-      E += ramp(clamp(bd * (0.86 - 0.42 * uBlast.y) + shock * 0.22, 0.0, 1.0)) * bd;
-      absorb += bd * 0.2;
+      float shock = gaussian((far - rb * 0.76) / max(0.001, 0.085 * uShape.z)) * (1.0 - 0.55 * uBlast.y);
+      float cloud = shell * mix(1.0, hollow, smoothstep(0.15, 0.7, uBlast.y));
+      float blastWindow = mix(smoothstep(0.0, 0.2, margin.x) * smoothstep(0.0, 0.32, margin.y), 1.0, opaque);
+      if (uPanelFire) {
+        float curls = smoothstep(0.36, 0.71, nbv + (nb.a - 0.5) * 0.3);
+        float blastAlpha = (cloud * (0.12 + 0.51 * curls) + shock * (0.08 + 0.24 * curls)) * uBlast.z;
+        blastAlpha *= blastWindow;
+        float blastHeat = 0.34 + (0.19 + 0.46 * curls + shock * 0.25) * (1.0 - 0.56 * uBlast.y);
+        fireRgb = mix(fireRgb, ramp(blastHeat), blastAlpha);
+        fireAlpha = fireAlpha + (1.0 - fireAlpha) * blastAlpha;
+      } else {
+        float bd = (cloud * smoothstep(0.3, 0.62, nbv + 0.34 * (1.0 - uBlast.y)) + shock * 0.34) * uBlast.z;
+        bd *= blastWindow;
+        fireRgb += ramp(clamp(bd * (0.86 - 0.42 * uBlast.y) + shock * 0.22, 0.0, 1.0)) * bd;
+        absorb += bd * 0.2;
+      }
     }
     // Heat shimmer: the picture swims a little where the fire stands.
     float haze = uFire.y * lit * (1.0 - smoothstep(0.0, 0.3, dOut)) * 0.006;
@@ -236,11 +278,20 @@ void main() {
       + smoothstep(0.86, 0.97, subRidge) * smoothstep(0.45, 0.66, ns.a) * 0.42);
     vec3 charred = mix(fc, vec3(luma(fc)) * vec3(0.15, 0.19, 0.16) + vec3(0.0, 0.014, 0.005), heat * 0.93 * body);
     vec3 seamTint = mix(vec3(0.24, 0.98, 0.44), vec3(0.82, 1.0, 0.84), clamp(uFire.w * 0.7 + seam * 0.35, 0.0, 1.0));
-    charred += seamTint * (trim * 0.76 + seam) * heat * body * (0.62 + 0.72 * nf.g) * (1.0 + uFire.w * 1.3);
-    charred += ramp(0.64) * 0.27 * lit * uFire.y * (1.0 - heat * 0.55) * mix(1.0, 0.5 + 0.5 * body, opaque);
-    float reactorSpike = exp(-fn * fn * 16.0) * uFire.w * uFire.w * 0.85 * body;
-    charred += vec3(0.88, 1.0, 0.92) * reactorSpike;
-    charred = mix(charred, vec3(0.88, 1.0, 0.92), uFire.w * 0.68 * body * (0.35 + 0.65 * trim));
+    if (uPanelFire) {
+      float hotSeams = (trim * 0.87 + seam * 0.85) * heat * body * (0.72 + 0.42 * nf.g) * (1.0 + uFire.w * 0.4);
+      charred = mix(charred, seamTint, min(1.0, hotSeams));
+      float spill = mix(1.0, exp(-dOut / 0.12), opaque) * lit * uFire.y;
+      charred += ramp(0.61) * 0.18 * spill * (1.0 - heat * 0.55);
+      float whiteHeat = uFire.w * body * (trim * 0.15 + exp(-fn * fn * 26.0) * uFire.w * 0.84);
+      charred = mix(charred, vec3(0.88, 1.0, 0.92), whiteHeat);
+    } else {
+      charred += seamTint * (trim * 0.76 + seam) * heat * body * (0.62 + 0.72 * nf.g) * (1.0 + uFire.w * 1.3);
+      charred += ramp(0.64) * 0.27 * lit * uFire.y * (1.0 - heat * 0.55) * mix(1.0, 0.5 + 0.5 * body, opaque);
+      float reactorSpike = exp(-fn * fn * 16.0) * uFire.w * uFire.w * 0.85 * body;
+      charred += vec3(0.88, 1.0, 0.92) * reactorSpike;
+      charred = mix(charred, vec3(0.88, 1.0, 0.92), uFire.w * 0.68 * body * (0.35 + 0.65 * trim));
+    }
     // It breaks up in cells, from the reactor out.
     vec2 id = hexCell(pw, uHex.y);
     // (Capped: every point of the canvas is gone by the shatter's end.)
@@ -251,25 +302,33 @@ void main() {
     vec3 tc = to.rgb / max(to.a, 0.001);
     float fnR = fn + (ns.r - 0.5) * 0.3;
     float shown = max(opaque, smoothstep(0.0, 0.12, uForm.x - fnR));
-    float lip = exp(-pow((uForm.x - fnR - 0.05) / 0.07, 2.0)) * step(0.001, uForm.x) * step(uForm.x, WHOLE - 0.01);
+    float lip = gaussian((uForm.x - fnR - 0.05) / 0.07) * step(0.001, uForm.x) * step(uForm.x, WHOLE - 0.01);
     float glowing = emitter(tc);
     float litE = uForm.z < 0.0 ? 0.0 : smoothstep(0.0, 0.12, uForm.z - fn);
-    float wave = uForm.z < 0.0 ? 0.0 : exp(-pow((uForm.z - fn) / 0.16, 2.0));
+    float wave = uForm.z < 0.0 ? 0.0 : gaussian((uForm.z - fn) / 0.16);
     vec3 nc = held(tc, glowing * (1.0 - litE) * 0.6) + (tc + vec3(0.32, 0.95, 0.52) * 0.24) * glowing * wave * 0.95;
     vec3 hot = nc * 1.18 + vec3(0.24, 0.84, 0.42) * (0.16 + 0.36 * luma(tc));
     nc = mix(nc, hot, uForm.y * (0.52 + 0.26 * ns.g) * body);
     nc += mix(vec3(0.52, 1.0, 0.66), vec3(0.86, 1.0, 0.88), lip) * lip * 0.86;
-    float glint = uLate.x < -0.5 ? 0.0 : exp(-pow((a.x * 0.4 + a.y - uLate.x) / 0.05, 2.0));
+    float glint = uLate.x < -0.5 ? 0.0 : gaussian((a.x * 0.4 + a.y - uLate.x) / 0.05);
     nc += vec3(0.9, 1.0, 0.94) * glint * 0.58 * (0.25 + luma(tc));
     float newA = to.a * shown;
     rgb = charred * oldA + nc * newA * (1.0 - oldA);
     alpha = oldA + newA * (1.0 - oldA);
-    E *= window;
-    rgb = rgb * (1.0 - min(1.0, absorb)) + E;
-    alpha = alpha + (1.0 - alpha) * min(1.0, max(max(E.r, max(E.g, E.b)), absorb * window));
     float flash = uBlast.w * exp(-dot(fromCore, fromCore) / (uShape.y * uShape.y) * 6.0) * window;
-    rgb += vec3(0.8, 1.0, 0.86) * flash;
-    alpha = max(alpha, flash);
+    if (uPanelFire) {
+      // The flame and blast cover each other and the art like translucent layers.
+      rgb = rgb * (1.0 - fireAlpha * window) + fireRgb * window;
+      alpha = alpha + (1.0 - alpha) * fireAlpha * window;
+      rgb = mix(rgb, vec3(0.8, 1.0, 0.86), flash);
+      alpha = alpha + (1.0 - alpha) * flash;
+    } else {
+      fireRgb *= window;
+      rgb = rgb * (1.0 - min(1.0, absorb)) + fireRgb;
+      alpha = alpha + (1.0 - alpha) * min(1.0, max(max(fireRgb.r, max(fireRgb.g, fireRgb.b)), absorb * window));
+      rgb += vec3(0.8, 1.0, 0.86) * flash;
+      alpha = max(alpha, flash);
+    }
   } else if (mode < 1.5) {
     // ---- ULTRA: it explodes apart, and takes the cells in. ----
     vec4 from = inArt(texture2D(uFrom, clamp(a, 0.0, 1.0)), a);
@@ -400,6 +459,7 @@ const UNIFORMS = [
   "uDrift",
   "uClock",
   "uHex",
+  "uPanelFire",
 ] as const;
 
 const wrap = (x: number) => x - Math.floor(x);
@@ -535,6 +595,7 @@ class FormBurstRenderer {
     shape: readonly [number, number, number, number],
     origin: readonly [number, number],
     hex: readonly [number, number],
+    panelFire: boolean,
   ) {
     const gl = this.gl;
     if (this.lost) return;
@@ -559,6 +620,7 @@ class FormBurstRenderer {
       frame.mode,
     );
     gl.uniform2f(u.uHex, hex[0], hex[1]);
+    gl.uniform1i(u.uPanelFire, Number(panelFire));
     gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
   }
 
@@ -710,6 +772,7 @@ export function playFormBurst(options: FormBurstOptions): FormBurstPlay | null {
   const fw = Math.max(8, Math.round(FIELD_H * aspect));
   let cover: Float32Array | null = null;
   const body = options.body;
+  const panelFire = kind === "max" && body !== "alpha" && "matte" in body;
   if (body === "alpha") {
     const scratch = makeCanvas(fw, FIELD_H);
     const context = scratch.getContext("2d", { willReadFrequently: true });
@@ -880,7 +943,7 @@ export function playFormBurst(options: FormBurstOptions): FormBurstPlay | null {
     rect[3] = artBox.height / figureBox.height;
     // The liquid's cells: the suit-up skin's (8.5 figure px, or 4 on screen).
     hex[0] = Math.max(8.5, (4 * 571 * options.unit) / Math.max(1, artBox.height * figureRatio));
-    renderer.render(frame, wall / 1000, rect, shape, options.origin, hex);
+    renderer.render(frame, wall / 1000, rect, shape, options.origin, hex, panelFire);
     if (context) {
       context.setTransform(1, 0, 0, 1, 0, 0);
       context.clearRect(0, 0, air.width, air.height);

@@ -779,6 +779,7 @@ function mockGL({ version = "WebGL 1.0 (mock)", compile = true, link = true } = 
     clearColor: () => {},
     viewport: (...args) => calls.push(["viewport", ...args]),
     clear: () => calls.push(["clear"]),
+    flush: () => calls.push(["flush"]),
     uniform1f: (location, value) => calls.push(["uniform1f", location.name, value]),
     uniform2f: (location, ...values) => calls.push(["uniform2f", location.name, ...values]),
     uniform3f: (location, ...values) => calls.push(["uniform3f", location.name, ...values]),
@@ -977,6 +978,45 @@ test("feature detection takes a real context only; a stand-in or a refusal leave
   assert.ok(noScene.canvases.every((canvas) => canvas.width === 0 && canvas.height === 0));
 });
 
+test("a covered restart submits a transparent field once per sized context, without changing the live draw", () => {
+  const take = fieldTake(11);
+  const fine = mockDocument();
+  const plain = mockDocument();
+  const layer = createFieldLayer({ ...fine, take, prime: true });
+  const control = createFieldLayer({ ...plain, take });
+  const draws = (c) => c.gl.calls.filter(([name]) => name === "drawElements");
+  layer.resize(0, 0);
+  for (const c of fine.canvases) assert.equal(draws(c).length, 0);
+  for (const target of [layer, control]) {
+    target.resize(800, 600);
+    target.resize(800, 600);
+    target.resize(700, 500);
+  }
+  for (const c of plain.canvases) assert.equal(draws(c).length, 0);
+  for (const c of fine.canvases) {
+    const uniforms = Object.fromEntries(
+      c.gl.calls.filter(([name]) => name === "uniform1f").map(([, key, value]) => [key, value]),
+    );
+    assert.equal(uniforms.uAlpha, 0);
+    assert.equal(uniforms.uWake * uniforms.uSettle * uniforms.uCharge, 1);
+    assert.equal(draws(c).length, 1);
+    assert.equal(draws(c)[0][2], 32 * FIELD_GL.indicesPerParticle);
+    assert.equal(c.gl.calls.at(-1)[0], "flush");
+    c.listeners.get("webglcontextlost")({ preventDefault() {} });
+    layer.resize(700, 500);
+    assert.equal(draws(c).length, 1);
+    c.listeners.get("webglcontextrestored")();
+    assert.equal(draws(c).length, 2);
+  }
+  const state = fieldState(sampleScore(), 300, fieldStateBuffer());
+  for (const c of [...fine.canvases, ...plain.canvases]) c.gl.calls.length = 0;
+  for (const target of [layer, control]) target.render(state, 0.5, 100, 20, H, 1);
+  for (const [i, c] of fine.canvases.entries())
+    assert.deepEqual(c.gl.calls, plain.canvases[i].gl.calls);
+  layer.release();
+  control.release();
+});
+
 test("the layer draws a quality prefix through both surfaces, clears when uncharged, and releases everything", () => {
   const take = fieldTake(11);
   const fine = mockDocument();
@@ -1093,6 +1133,7 @@ test("the layer draws a quality prefix through both surfaces, clears when unchar
 test("both scenes compose the field lazily, through their own clocks, and release it", () => {
   const scroll = read("src/lib/rexonance-resonance.js");
   const entry = read("src/components/rexonance-saga/rexonance-suit-nanites.tsx");
+  assert.match(scroll, /prime: Boolean\(directRexonance && coveredAt && !config\.directProgress\)/);
   const calls = read("src/styles-rexonance-calls.css");
   const zenith = read("src/styles-rexonance-zenith.css");
   // The scroll scene: its module with the swarm's (optional), its take at

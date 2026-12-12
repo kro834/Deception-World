@@ -547,6 +547,32 @@ test("the fire is this change's alone: it never lingers on a figure", () => {
   assert.match(read("src/lib/rexonance-form-burst-stage.ts"), /from "\.\/rexonance-fire\/fire-noise\.js"/);
 });
 
+test("the 03 panel's MAX layers the flame and blast, while cut-out MAX keeps its additive fire", () => {
+  const stage = read("src/lib/rexonance-form-burst-stage.ts");
+  assert.match(stage, /const panelFire = kind === "max" && body !== "alpha" && "matte" in body;/);
+  assert.match(stage, /renderer\.render\(frame, wall \/ 1000, rect, shape, options\.origin, hex, panelFire\)/);
+  assert.match(stage, /uniform bool uPanelFire;/);
+  assert.match(stage, /const UNIFORMS = \[[^\]]*"uPanelFire"/);
+  assert.match(stage, /gl\.uniform1i\(u\.uPanelFire, Number\(panelFire\)\)/);
+  assert.match(read("src/components/rexonance-saga/rexonance-form-burst.tsx"), /body: \{ matte: stage\.FORM_BURST_PANEL_MATTE,/);
+  assert.match(read("src/components/rexonance-saga/rexonance-suit-surge.tsx"), /body: "alpha"/);
+  const max = stage.match(/if \(mode < 0\.5\) \{([\s\S]+?)\} else if \(mode < 1\.5\) \{/);
+  assert.ok(max, "MAX has its own shader branch before ULTRA");
+  const variants = [...max[1].matchAll(/if \(uPanelFire\) \{([^}]+)\} else \{([^}]+)\}/g)];
+  const panel = variants.map((variant) => variant[1]).join("\n");
+  const cutout = variants.map((variant) => variant[2]).join("\n");
+  assert.match(panel, /float veil = smoothstep\(thr - /);
+  assert.match(panel, /float tongues = smoothstep\(thr \+ /);
+  assert.match(panel, /float plumeHeat = [^;]*\btongues\b[^;]*\bfolds\b/);
+  assert.match(panel, /fireRgb = mix\(fireRgb, ramp\(blastHeat\), blastAlpha\)/);
+  assert.match(panel, /rgb = rgb \* \(1\.0 - fireAlpha \* window\) \+ fireRgb \* window/);
+  assert.match(panel, /rgb = mix\(rgb, vec3\([^;]+, flash\)/);
+  assert.match(cutout, /fireRgb \+= ramp\(clamp\(bd/);
+  assert.match(cutout, /rgb = rgb \* \(1\.0 - min\(1\.0, absorb\)\) \+ fireRgb/);
+  assert.match(cutout, /rgb \+= vec3\(0\.8, 1\.0, 0\.86\) \* flash/);
+  assert.doesNotMatch(stage.slice(max.index + max[0].length).split("/* ---------------- the renderer")[0], /\buPanelFire\b/);
+});
+
 test("the flashes are local and capped, and a second apart", () => {
   assert.ok(FORM_BURST_FLASH <= 0.6);
   for (const kind of ["max", "ultra", "release"])

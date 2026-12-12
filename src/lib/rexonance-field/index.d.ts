@@ -262,6 +262,7 @@ export function createFieldLayer(options: {
   take: FieldTake;
   count?: number | null;
   front?: boolean;
+  prime?: boolean;
   className?: string;
   fragment?: FieldFragment;
   tones?: FieldTones;

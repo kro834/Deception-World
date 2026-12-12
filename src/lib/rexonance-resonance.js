@@ -5128,6 +5128,9 @@ export function mountRexonanceAssembly(runway, config, environment = window) {
       coarse: coarse.matches,
       take: fieldTake,
       className: "rzn-field",
+      // The picker can restart in MAX or ULTRA *after* this layer was
+      // built. Their lead-in can go under the skin before any lit frame.
+      prime: Boolean(directRexonance && coveredAt && !config.directProgress),
       // The page's field tones (FAR FROM: ice, gold, white); the fire's own
       // (FIELD_TONES) when the config names none.
       ...(palette.field ? { tones: palette.field } : {}),
