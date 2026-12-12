@@ -891,6 +891,14 @@ dialog.quick-search[data-short-viewport] .quick-search-list {
    can share a line, leaving the last result clear of the pinned field.
    Keep the phone dock and wrapping for larger text. */
 @media (pointer: coarse) and (min-width: 641px) {
+  /* The shortcut grid and the list normally leave two bottom gutters.
+     On a short sheet keep one gap so the last tiles clear the footer. */
+  dialog.quick-search[data-short-viewport] .quick-search-list:has(> [data-kind="link"]) {
+    padding-bottom: 4px;
+  }
+  dialog.quick-search[data-short-viewport] .quick-search-group[data-kind="link"] {
+    padding-bottom: 0;
+  }
   dialog.quick-search[data-short-viewport] .quick-search-foot {
     justify-content: flex-start;
     padding-block: 6px;

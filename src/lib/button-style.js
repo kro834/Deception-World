@@ -21,11 +21,31 @@ export function normalizeButtonStyle(value) {
   return value === "liquid" ? "liquid" : "default";
 }
 
-export function readButtonStyle() {
+// A missing key means the default. A failed read says nothing about the choice.
+/** @param {string} key */
+function readStored(key) {
   try {
-    return normalizeButtonStyle(window.localStorage.getItem(BUTTON_STYLE_STORAGE_KEY));
+    return window.localStorage.getItem(key);
   } catch {
-    return "default";
+    return undefined;
+  }
+}
+
+export function readButtonStyle() {
+  return normalizeButtonStyle(readStored(BUTTON_STYLE_STORAGE_KEY));
+}
+
+// If a write fails, protect that choice on this page until it can be saved.
+// The other preference can still follow changes in another tab.
+const pageOnly = new Set();
+/** @param {string} key @param {string | null} value */
+function savePreference(key, value) {
+  try {
+    if (value === null) window.localStorage.removeItem(key);
+    else window.localStorage.setItem(key, value);
+    pageOnly.delete(key);
+  } catch {
+    pageOnly.add(key);
   }
 }
 
@@ -109,6 +129,9 @@ export function applyButtonStyle(style) {
   const request = /** @type {any} */ (window)[LIQUID_GLASS_SHEETS_GLOBAL];
   if (typeof request === "function") {
     request(style === "liquid");
+    // The loader already notified on completion, including a synchronous
+    // cache hit or cancellation. Only an outstanding request needs a signal.
+    if (getButtonStyleStatusSnapshot() !== "pending") return;
   } else {
     // Missing bootstrap is a load failure, never evidence of a usable material.
     const root = document.documentElement;
@@ -116,19 +139,14 @@ export function applyButtonStyle(style) {
     if (style === "liquid") root.setAttribute(BUTTON_STYLE_LOAD_ATTRIBUTE, "error");
     else root.removeAttribute(BUTTON_STYLE_LOAD_ATTRIBUTE);
   }
+  window.dispatchEvent(new Event("dw-button-style-change"));
 }
 
 /** @param {"liquid" | "default"} style */
 export function setButtonStyle(style) {
   const next = normalizeButtonStyle(style);
-  try {
-    if (next === "liquid") window.localStorage.setItem(BUTTON_STYLE_STORAGE_KEY, "liquid");
-    else window.localStorage.removeItem(BUTTON_STYLE_STORAGE_KEY);
-  } catch {
-    /* storage denied: the style still applies for this page view */
-  }
+  savePreference(BUTTON_STYLE_STORAGE_KEY, next === "liquid" ? next : null);
   applyButtonStyle(next);
-  window.dispatchEvent(new Event("dw-button-style-change"));
 }
 
 /** The attribute is the single source of truth, so the snapshot is a primitive. */
@@ -146,24 +164,68 @@ export function getButtonStyleStatusSnapshot() {
 
 export const getButtonStyleServerSnapshot = () => "default";
 
-/** Follows other tabs: a storage event re-applies the stored value. @param {() => void} notify */
+/** @param {string} key @param {string} current */
+function readForSync(key, current) {
+  if (pageOnly.has(key)) return current;
+  const stored = readStored(key);
+  return stored === undefined ? current : stored;
+}
+
+function syncPreferences() {
+  // Pending and failed loads already represent a request for liquid glass.
+  // Only the reader's retry should restart a failed request.
+  const requested = getButtonStyleStatusSnapshot() === "default" ? "default" : "liquid";
+  const currentVariant = getGlassVariantSnapshot();
+
+  // A queued event can predate another edit. Read both current values and
+  // settle the tint before the loader can synchronously publish a style.
+  const style = normalizeButtonStyle(readForSync(BUTTON_STYLE_STORAGE_KEY, requested));
+  const variant = normalizeGlassVariant(readForSync(GLASS_VARIANT_STORAGE_KEY, currentVariant));
+  if (variant !== currentVariant) applyGlassVariant(variant);
+  if (style !== requested) applyButtonStyle(style);
+  else if (variant !== currentVariant) window.dispatchEvent(new Event("dw-button-style-change"));
+}
+
+/** @param {StorageEvent} event */
+function onStorage(event) {
+  if (
+    event.key !== null &&
+    event.key !== BUTTON_STYLE_STORAGE_KEY &&
+    event.key !== GLASS_VARIANT_STORAGE_KEY
+  )
+    return;
+  try {
+    if (event.storageArea && event.storageArea !== window.localStorage) return;
+  } catch {
+    return;
+  }
+  syncPreferences();
+}
+
+/** @param {PageTransitionEvent} event */
+function onPageShow(event) {
+  if (event.persisted) syncPreferences();
+}
+
+// The root, switch and tint controls share one storage and history listener.
+const subscribers = new Set();
+/** @param {() => void} notify */
 export function subscribeButtonStyle(notify) {
-  const onStorage = (/** @type {StorageEvent} */ event) => {
-    if (
-      event.key !== null &&
-      event.key !== BUTTON_STYLE_STORAGE_KEY &&
-      event.key !== GLASS_VARIANT_STORAGE_KEY
-    )
-      return;
-    if (event.key === null || event.key === BUTTON_STYLE_STORAGE_KEY) applyButtonStyle(readButtonStyle());
-    if (event.key === null || event.key === GLASS_VARIANT_STORAGE_KEY) applyGlassVariant(readGlassVariant());
-    notify();
-  };
-  window.addEventListener("storage", onStorage);
-  window.addEventListener("dw-button-style-change", notify);
+  const listener = () => notify();
+  subscribers.add(listener);
+  window.addEventListener("dw-button-style-change", listener);
+  if (subscribers.size === 1) {
+    window.addEventListener("storage", onStorage);
+    window.addEventListener("pageshow", onPageShow);
+    syncPreferences();
+  }
   return () => {
-    window.removeEventListener("storage", onStorage);
-    window.removeEventListener("dw-button-style-change", notify);
+    window.removeEventListener("dw-button-style-change", listener);
+    subscribers.delete(listener);
+    if (!subscribers.size) {
+      window.removeEventListener("storage", onStorage);
+      window.removeEventListener("pageshow", onPageShow);
+    }
   };
 }
 
@@ -186,22 +248,13 @@ function applyGlassVariant(variant) {
 /** @param {"clear" | "tinted"} variant */
 export function setGlassVariant(variant) {
   const next = normalizeGlassVariant(variant);
-  try {
-    if (next === "tinted") window.localStorage.setItem(GLASS_VARIANT_STORAGE_KEY, "tinted");
-    else window.localStorage.removeItem(GLASS_VARIANT_STORAGE_KEY);
-  } catch {
-    /* storage denied: the variant still applies for this page view */
-  }
+  savePreference(GLASS_VARIANT_STORAGE_KEY, next === "tinted" ? next : null);
   applyGlassVariant(next);
   window.dispatchEvent(new Event("dw-button-style-change"));
 }
 
 export function readGlassVariant() {
-  try {
-    return normalizeGlassVariant(window.localStorage.getItem(GLASS_VARIANT_STORAGE_KEY));
-  } catch {
-    return "clear";
-  }
+  return normalizeGlassVariant(readStored(GLASS_VARIANT_STORAGE_KEY));
 }
 
 export function getGlassVariantSnapshot() {

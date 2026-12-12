@@ -12,8 +12,9 @@ function itemEdges(scroller: HTMLElement, item: Element, list?: HTMLElement) {
   const origin = moving ? moving.getBoundingClientRect().top : bounds.top;
   const offset = moving ? moving.offsetTop - scroller.scrollTop : -scroller.clientTop;
   const above = (rect.top - origin) / scale + offset;
-  const below = (rect.bottom - origin) / scale + offset - scroller.clientHeight;
-  return { above, below };
+  const height = scroller.clientHeight;
+  const below = (rect.bottom - origin) / scale + offset - height;
+  return { above, below, height };
 }
 
 export function revealQuickSearchItem(
@@ -22,7 +23,7 @@ export function revealQuickSearchItem(
   list?: HTMLElement,
   field?: HTMLElement | null,
 ) {
-  const { above: top, below } = itemEdges(scroller, item, list);
+  const { above: top, below, height } = itemEdges(scroller, item, list);
   // In a single scrolling panel, keep the query beside its active option
   // whenever both fit. Leave 4px above and below the field for its ring.
   const reserve = field && scroller === list?.parentElement ? field.offsetHeight + 8 : 0;
@@ -33,6 +34,8 @@ export function revealQuickSearchItem(
   // If the item itself is taller than the viewport, keep its start visible.
   if (above < 0) scroller.scrollTop += Math.floor(above);
   else if (below > 0) scroller.scrollTop += Math.min(Math.floor(above), Math.ceil(below));
+  // The observer can use the same layout measurement to isolate the pinned field.
+  return keepQuery ? height - reserve : 0;
 }
 
 /** Show the heading on a new query unless it would hide the caret.

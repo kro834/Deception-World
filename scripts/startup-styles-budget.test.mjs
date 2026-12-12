@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import { getEventListeners } from "node:events";
 import { readFileSync } from "node:fs";
 import { runInNewContext } from "node:vm";
 import test from "node:test";
@@ -240,11 +241,10 @@ function runGlassScript(children, hrefs, { liquid }) {
   const attrs = new Map(liquid ? [["data-button-style-load", "pending"]] : []);
   const timers = new Map();
   let nextTimer = 0;
-  const window = {
+  const window = Object.assign(new EventTarget(), {
     setTimeout(fn) { timers.set(++nextTimer, fn); return nextTimer; },
     clearTimeout(id) { timers.delete(id); },
-    dispatchEvent() {},
-  };
+  });
   runInNewContext(children, {
     window, Event,
     document: {
@@ -280,7 +280,7 @@ function runGlassScript(children, hrefs, { liquid }) {
       },
     },
   });
-  return { links, made, attrs, load: window[buttonStyle.LIQUID_GLASS_SHEETS_GLOBAL],
+  return { window, links, made, attrs, load: window[buttonStyle.LIQUID_GLASS_SHEETS_GLOBAL],
     expire: () => { for (const callback of [...timers.values()]) callback(); } };
 }
 
@@ -403,4 +403,187 @@ test("cancel removes unfinished sheets and ignores late load/error/timeouts", ()
   assert.equal(p.made.length, 6);
   for (const l of p.made.slice(3)) l.load();
   assert.equal(p.attrs.get("data-button-style"), "liquid");
+});
+
+const styleKey = buttonStyle.BUTTON_STYLE_STORAGE_KEY;
+const variantKey = buttonStyle.GLASS_VARIANT_STORAGE_KEY;
+
+// Exercise the real settings subscribers and the head loader on the same page.
+function glassPage(t) {
+  const page = runGlassScript(glassScript("/library")[0], styles("/library"), { liquid: false });
+  const saved = new Map();
+  const denied = { read: false, write: false };
+  const localStorage = {
+    getItem(key) {
+      if (denied.read) throw new Error("blocked");
+      return saved.get(key) ?? null;
+    },
+    setItem(key, value) {
+      if (denied.write) throw new Error("full");
+      saved.set(key, value);
+    },
+    removeItem(key) {
+      if (denied.write) throw new Error("blocked");
+      saved.delete(key);
+    },
+  };
+  const previous = [globalThis.window, globalThis.document];
+  globalThis.window = Object.assign(page.window, { localStorage, sessionStorage: {} });
+  globalThis.document = {
+    documentElement: {
+      getAttribute: (name) => page.attrs.get(name) ?? null,
+      dataset: {
+        get buttonStyle() {
+          return page.attrs.get("data-button-style");
+        },
+      },
+    },
+  };
+  const stops = [];
+  t.after(() => {
+    for (const stop of stops) stop();
+    if (previous[0] === undefined) delete globalThis.window;
+    else globalThis.window = previous[0];
+    if (previous[1] === undefined) delete globalThis.document;
+    else globalThis.document = previous[1];
+  });
+  const state = () => [
+    buttonStyle.getButtonStyleStatusSnapshot(),
+    buttonStyle.getGlassVariantSnapshot(),
+  ];
+  const subscribe = (fn = () => {}) => stops.push(buttonStyle.subscribeButtonStyle(fn));
+  const show = (persisted = true) =>
+    page.window.dispatchEvent(Object.assign(new Event("pageshow"), { persisted }));
+  const storage = (key, storageArea = localStorage, newValue = null) =>
+    page.window.dispatchEvent(Object.assign(new Event("storage"), { key, storageArea, newValue }));
+  return { ...page, saved, denied, state, subscribe, stops, show, storage };
+}
+
+test("Back restores both glass choices, still waiting for all sheets, and keeps tint while off", (t) => {
+  const p = glassPage(t);
+  const changes = [];
+  p.subscribe(() => changes.push(p.state()));
+  p.saved.set(styleKey, "liquid");
+  p.saved.set(variantKey, "tinted");
+  p.show(false);
+  assert.deepEqual(p.state(), ["default", "clear"]);
+  p.show();
+  assert.deepEqual(p.state(), ["pending", "tinted"]);
+  assert.equal(p.made.length, 3);
+  p.made[0].load();
+  p.made[1].load();
+  p.show();
+  assert.equal(buttonStyle.getButtonStyleSnapshot(), "default");
+  p.made[2].load();
+  assert.deepEqual(p.state(), ["liquid", "tinted"]);
+  p.saved.delete(styleKey);
+  p.show();
+  assert.deepEqual(p.state(), ["default", "tinted"]);
+  buttonStyle.setButtonStyle("liquid");
+  assert.deepEqual(p.state(), ["liquid", "tinted"]);
+  buttonStyle.setButtonStyle("default");
+  assert.equal(p.saved.get(variantKey), "tinted");
+  assert.equal(p.made.length, 3);
+  assert.deepEqual(changes, [
+    ["pending", "tinted"],
+    ["liquid", "tinted"],
+    ["default", "tinted"],
+    ["liquid", "tinted"],
+    ["default", "tinted"],
+  ]);
+});
+
+test("subscriptions share tab sync, reconcile a missed edit, and publish one coherent clear", (t) => {
+  const p = glassPage(t);
+  p.saved.set(variantKey, "tinted");
+  const changes = [];
+  for (let i = 0; i < 3; i++) p.subscribe(() => changes.push(p.state()));
+  assert.deepEqual(p.state(), ["default", "tinted"], "edit between head and hydration");
+  for (const name of ["storage", "pageshow"])
+    assert.equal(getEventListeners(p.window, name).length, 1);
+  p.saved.set(styleKey, "liquid");
+  p.storage(null, p.window.sessionStorage);
+  p.storage("unrelated");
+  assert.equal(p.made.length, 0);
+  p.storage(styleKey); // A queued removal is older than the current saved choice.
+  for (const link of p.made) link.load();
+  assert.deepEqual(p.state(), ["liquid", "tinted"]);
+  changes.length = 0;
+  p.saved.clear();
+  p.storage(null);
+  assert.deepEqual(changes, Array(3).fill(["default", "clear"]));
+  p.storage(styleKey, p.window.localStorage, "liquid");
+  p.show();
+  assert.equal(changes.length, 3, "unchanged snapshots stay quiet");
+  p.stops.pop()();
+  p.saved.set(variantKey, "tinted");
+  p.storage(variantKey);
+  assert.deepEqual(changes.slice(3), Array(2).fill(["default", "tinted"]));
+  while (p.stops.length) p.stops.pop()();
+  for (const name of ["storage", "pageshow", "dw-button-style-change"])
+    assert.equal(getEventListeners(p.window, name).length, 0);
+});
+
+test("denied storage keeps this page's choices independently until they can be saved", (t) => {
+  const p = glassPage(t);
+  p.subscribe();
+  p.denied.write = true;
+  buttonStyle.setButtonStyle("liquid");
+  for (const link of p.made) link.load();
+  buttonStyle.setGlassVariant("tinted");
+  p.show();
+  p.storage(null);
+  assert.equal(p.saved.size, 0);
+  assert.deepEqual(p.state(), ["liquid", "tinted"]);
+  p.denied.write = false;
+  buttonStyle.setGlassVariant("tinted");
+  p.saved.delete(variantKey);
+  p.show();
+  assert.deepEqual(p.state(), ["liquid", "clear"]);
+  buttonStyle.setButtonStyle("liquid");
+  buttonStyle.setGlassVariant("tinted");
+  p.denied.read = true;
+  p.storage(null);
+  p.show();
+  assert.deepEqual(p.state(), ["liquid", "tinted"]);
+  p.denied.read = false;
+  p.denied.write = true;
+  buttonStyle.setButtonStyle("default");
+  buttonStyle.setGlassVariant("clear");
+  p.show();
+  p.storage(null);
+  assert.deepEqual(p.state(), ["default", "clear"]);
+  p.denied.write = false;
+  buttonStyle.setButtonStyle("default");
+  buttonStyle.setGlassVariant("clear");
+  assert.equal(p.saved.size, 0);
+  p.saved.set(styleKey, "liquid");
+  Object.defineProperty(p.window, "localStorage", {
+    get() {
+      throw new Error("blocked");
+    },
+  });
+  p.storage(styleKey);
+  p.show();
+  assert.deepEqual(p.state(), ["default", "clear"]);
+});
+
+test("restore respects a failed choice, manual retry and cancellation while away", (t) => {
+  const p = glassPage(t);
+  p.subscribe();
+  buttonStyle.setButtonStyle("liquid");
+  p.made[0].load();
+  p.made[1].fail();
+  p.show();
+  p.storage(styleKey);
+  assert.deepEqual(p.state(), ["error", "clear"]);
+  assert.equal(p.made.length, 3, "no unsolicited retry");
+  buttonStyle.setButtonStyle("liquid");
+  assert.deepEqual(p.state(), ["pending", "clear"]);
+  assert.equal(p.made.length, 5, "the successful sheet is reused");
+  p.saved.delete(styleKey);
+  p.show();
+  for (const link of p.made.slice(3)) link.load();
+  p.expire();
+  assert.deepEqual(p.state(), ["default", "clear"]);
 });

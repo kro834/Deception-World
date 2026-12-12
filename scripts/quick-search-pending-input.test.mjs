@@ -19,7 +19,21 @@ const compiled = ts.transpileModule(
 
 const input = { closest: (selector) => (selector.includes("input") ? {} : null) };
 
-// Run the real host's keyboard and focus listeners while its lazy child has not painted.
+class PageElement {
+  constructor(selectors, parent = null) {
+    this.selectors = selectors;
+    this.parent = parent;
+  }
+  matches(selector) {
+    return selector.split(",").some((part) => this.selectors.includes(part.trim()));
+  }
+  closest(selector) {
+    if (this.matches(selector)) return this;
+    return this.parent?.closest(selector) ?? null;
+  }
+}
+
+// Run the real host's listeners while its lazy child has not painted.
 function hostFixture() {
   const states = [],
     refs = [],
@@ -39,6 +53,7 @@ function hostFixture() {
   const exports = {};
   runInNewContext(compiled, {
     exports,
+    Element: PageElement,
     window: {
       addEventListener: (name, callback) => listeners.set(name, callback),
       removeEventListener: (name) => listeners.delete(name),
@@ -105,6 +120,20 @@ function hostFixture() {
   return {
     props: render,
     requests: () => catalogueRequests,
+    activate(target, overrides = {}) {
+      const event = {
+        type: "click",
+        target,
+        isTrusted: true,
+        button: 0,
+        detail: 1,
+        preventDefault: () => assert.fail("the original action must run"),
+        stopPropagation: () => assert.fail("the original action must reach its target"),
+        ...overrides,
+      };
+      listeners.get(event.type)?.(event);
+      render();
+    },
     key(key, overrides = {}) {
       let prevented = false;
       listeners.get("keydown")({
@@ -140,10 +169,11 @@ function hostFixture() {
     block(kind) {
       blocker = kind;
     },
-    painted() {
+    painted(beforeSeed) {
       dialogOpen = true;
       // showModal() moves focus before the opening effect consumes the seed.
       listeners.get("focusin")?.({ target: input });
+      beforeSeed?.();
       return render().takeSeed().text;
     },
     close() {
@@ -219,6 +249,89 @@ test("Tab releases pending search and leaves Enter to the newly focused page con
     assert.equal(host.props().open, false);
     assert.equal(host.props().takeSeed().text, "");
   }
+});
+
+test("clicking a bookmark releases Space and Enter to that same button", () => {
+  const host = hostFixture();
+  host.route("/library");
+  const target = new PageElement(["button"]);
+  host.key("k", { ctrlKey: true, target });
+  for (const key of "zeus") host.key(key, { target });
+  host.focus(target);
+  assert.equal(host.props().open, true, "focus alone can be the menu returning to its opener");
+  host.activate(target);
+  assert.equal(host.key(" ", { target }), false);
+  assert.equal(host.key("Enter", { target }), false);
+  assert.equal(host.props().open, false);
+  assert.deepEqual({ ...host.props().takeSeed() }, { text: "", submitted: false });
+});
+
+test("a tap or assistive activation cancels even a queued submit without a focus event", () => {
+  for (const selector of ["button", "a[href]", "summary", '[role="button"]', "input"]) {
+    const host = hostFixture();
+    host.key("/");
+    for (const key of "zeus") host.key(key);
+    host.key("Enter");
+    const action = new PageElement([selector]);
+    const target = selector === "input" ? action : new PageElement(["span"], action);
+    host.activate(target, selector === "button" ? { pointerType: "touch" } : { detail: 0 });
+    assert.equal(host.props().open, false, selector);
+    host.key("k", { metaKey: true });
+    assert.deepEqual({ ...host.props().takeSeed() }, { text: "", submitted: false }, selector);
+  }
+});
+
+test("scrolling, disabled controls and other non-activations preserve a pending search", () => {
+  const host = hostFixture();
+  const button = new PageElement(["button"]);
+  host.key("/");
+  host.key("z");
+  host.key("Enter");
+  host.activate(button, { type: "pointerdown", pointerType: "touch" });
+  host.activate(button, { type: "pointercancel", pointerType: "touch" });
+  host.activate(new PageElement(["div"]));
+  for (const state of [":disabled", '[aria-disabled="true"]', "[inert]"]) {
+    host.activate(new PageElement(["span"], new PageElement(["button", state])));
+  }
+  for (const overrides of [
+    { isTrusted: false },
+    { defaultPrevented: true },
+    { button: 1 },
+    { button: 2 },
+    { ctrlKey: true },
+    { altKey: true },
+    { shiftKey: true },
+    { metaKey: true },
+  ])
+    host.activate(new PageElement(["a[href]"]), overrides);
+  assert.equal(host.props().open, true);
+  assert.deepEqual({ ...host.props().takeSeed() }, { text: "z", submitted: true });
+});
+
+test("a page form keeps its own submission even before the first buffered character", () => {
+  const host = hostFixture();
+  const form = new PageElement(["form"]);
+  const button = new PageElement(["button"], form);
+  host.key("k", { ctrlKey: true });
+  host.activate(button, { isTrusted: false });
+  assert.equal(host.props().open, true);
+  host.activate(button, { detail: 0 });
+  host.activate(form, { type: "submit", submitter: button });
+  assert.equal(host.props().open, false);
+  assert.equal(host.requests(), 0);
+});
+
+test("the menu's search action and the open dialog's GET controls keep their own input", () => {
+  const host = hostFixture();
+  const opener = new PageElement(["button", ".side-panel-quick-search"]);
+  host.openFromMenu();
+  host.key("z");
+  host.activate(new PageElement(["svg"], opener));
+  host.openFromMenu();
+  const submit = new PageElement(["button"], new PageElement(["form"]));
+  assert.equal(host.painted(() => host.activate(submit, { detail: 0 })), "z");
+  host.activate(submit);
+  assert.equal(host.props().open, true);
 });
 
 test("composition, modified keys and already-handled keys do not edit the pending text", () => {

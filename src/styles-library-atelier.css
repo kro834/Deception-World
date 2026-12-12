@@ -2958,6 +2958,8 @@ html[data-family="library"]
     color: CanvasText !important;
   }
 
+  /* Chromium's Canvas backplate can hide HighlightText. Paint the system
+     pair on the selected button and reserve the outer ring for focus. */
   html[data-family="library"]
     .world.command-records.library-page:is(.library-atelier, .library-screening-room)
     :is(
@@ -2965,10 +2967,26 @@ html[data-family="library"]
       .library-filter-row > button[aria-pressed="true"],
       .library-card-actions > button[aria-pressed="true"]
     ):not(#ring-x#ring-x#w11-lib) {
+    forced-color-adjust: none;
     border: 2px solid Highlight !important;
     background: Highlight !important;
     box-shadow: none !important;
     color: HighlightText !important;
+    text-shadow: none;
+    outline: none;
+    outline-offset: 3px;
+  }
+
+  html[data-family="library"]
+    .world.command-records.library-page:is(.library-atelier, .library-screening-room)
+    #library-main
+    :is(.library-scope-row, .library-filter-row)
+    > button[aria-pressed="true"]
+    > span {
+    border-color: currentColor;
+    background: transparent;
+    color: inherit;
+    opacity: 1;
   }
 
   html[data-family="library"]

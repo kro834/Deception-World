@@ -71,6 +71,7 @@ export default function QuickSearchDialog({
   const backdropPressRef = useRef(false);
   const [draft, setDraft] = useState("");
   const [active, setActive] = useState(-1);
+  const hadSelection = useRef(false);
   const [inputFocused, setInputFocused] = useState(false);
   const [composing, setComposing] = useState(false);
   const compositionEndedRef = useRef(-Infinity);
@@ -272,35 +273,65 @@ export default function QuickSearchDialog({
     const input = inputRef.current;
     const list = listRef.current;
     const row = activeOption && list?.ownerDocument.getElementById(activeOption.id);
+    const field = input?.parentElement;
     if (!open || !row) {
-      // History can change in another tab without a new query. Keep both
-      // the input and its clear button in view while the field owns focus.
-      const field = input?.parentElement;
-      if (field?.hasAttribute("data-keep-query")) {
-        field.removeAttribute("data-keep-query");
-        if (open && field.contains(list?.ownerDocument.activeElement ?? null))
-          resetSearchScroll(list);
-      }
+      // A history change can retire the selection even when the field was
+      // too tall to pin. Refocusing without a selection preserves manual scroll.
+      if (!hadSelection.current) return;
+      hadSelection.current = false;
+      field?.removeAttribute("data-keep-query");
+      if (
+        open &&
+        dialogRef.current?.dataset.closing !== "true" &&
+        field?.contains(list?.ownerDocument.activeElement ?? null)
+      )
+        resetSearchScroll(list);
       return;
     }
+    hadSelection.current = true;
     if (!inputFocused || !input || !list) return;
     const panel = list.parentElement;
+    const isLink = activeOption?.kind === "all" || activeOption?.kind === "link";
+    let overlap: IntersectionObserver | undefined;
+    let retired = false;
+    const ownsSelection = () =>
+      !retired &&
+      list.ownerDocument.activeElement === input &&
+      input.getAttribute("aria-activedescendant") === row.id;
     // In a short viewport, CSS lets the list expand into the
     // scrollable panel. Stay inside that surface instead of moving the page.
     const reveal = () => {
-      // A queued resize may outlive a Tab to another control or a cleared selection.
-      if (list.ownerDocument.activeElement !== input) return;
-      if (input.getAttribute("aria-activedescendant") !== row.id) return;
+      if (!ownsSelection()) return;
+      overlap?.disconnect();
+      overlap = undefined;
       const scroller = panel && window.getComputedStyle(list).overflowY === "visible" ? panel : list;
-      revealQuickSearchItem(scroller, row, list, input.parentElement);
+      const space = revealQuickSearchItem(scroller, row, list, field);
+      if (!space || !field || !isLink || typeof IntersectionObserver === "undefined") return;
+      // The field and selected link fit, but a swipe can bring the footer
+      // in underneath them. Yield only while the link crosses the pinned
+      // field's strip. Exclude its last pixel so touching edges don't count.
+      overlap = new IntersectionObserver(
+        (entries, source) => {
+          if (source !== overlap || !ownsSelection()) return;
+          field.toggleAttribute("data-keep-query", !entries[entries.length - 1].isIntersecting);
+        },
+        { root: scroller, rootMargin: `0px 0px -${space + 1}px 0px` },
+      );
+      overlap.observe(row);
     };
     reveal();
     // Rotation and keyboard dismissal can change the scroller without a new selection.
-    if (typeof ResizeObserver === "undefined") return;
-    const observer = new ResizeObserver(reveal);
-    observer.observe(list);
-    if (panel) observer.observe(panel);
-    return () => observer.disconnect();
+    const observer = typeof ResizeObserver === "undefined" ? null : new ResizeObserver(reveal);
+    observer?.observe(list);
+    if (panel) observer?.observe(panel);
+    if (field && isLink) observer?.observe(field);
+    return () => {
+      retired = true;
+      observer?.disconnect();
+      overlap?.disconnect();
+      // A Tab to the field's clear button must retain the original pin.
+      if (overlap) field?.toggleAttribute("data-keep-query", true);
+    };
   }, [activeOption, inputFocused, open]);
 
   const finishClosing = (dialog: HTMLDialogElement) => {

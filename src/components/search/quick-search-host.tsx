@@ -193,6 +193,33 @@ export function QuickSearchHost() {
       if (pendingRef.current !== null && !dialogIsOpen() && pendingInputBlocked(event.target))
         close();
     };
+    const onPageClick = (event: MouseEvent) => {
+      // Wait for activation. A touch may just scroll, and assistive clicks
+      // need no pointer or focus change. Leave the page's own action intact.
+      if (
+        pendingRef.current === null ||
+        !event.isTrusted ||
+        event.defaultPrevented ||
+        event.button !== 0 ||
+        event.ctrlKey ||
+        event.metaKey ||
+        event.altKey ||
+        event.shiftKey ||
+        !(event.target instanceof Element)
+      )
+        return;
+      const control = event.target.closest(
+        'button, a[href], summary, input, select, textarea, [role="button"], [role="link"]',
+      );
+      if (
+        !control ||
+        control.matches(":disabled") ||
+        control.closest('.side-panel-quick-search, [aria-disabled="true"], [inert]') ||
+        dialogIsOpen()
+      )
+        return;
+      close();
+    };
     const onKeyDown = (event: KeyboardEvent) => {
       if (pendingRef.current !== null) {
         if (dialogIsOpen()) {
@@ -242,11 +269,13 @@ export function QuickSearchHost() {
       if (pendingRef.current !== null) close();
     });
     window.addEventListener("focusin", onFocusIn, true);
+    window.addEventListener("click", onPageClick, true);
     window.addEventListener("keydown", onKeyDown);
     window.addEventListener(QUICK_SEARCH_OPEN_EVENT, show);
     return () => {
       stop();
       window.removeEventListener("focusin", onFocusIn, true);
+      window.removeEventListener("click", onPageClick, true);
       window.removeEventListener("keydown", onKeyDown);
       window.removeEventListener(QUICK_SEARCH_OPEN_EVENT, show);
     };

@@ -126,6 +126,24 @@ async function verify(engine) {
         await clear.waitFor({ state: "detached" });
         assert.ok(await input.evaluate((el) => document.activeElement === el));
         await reachable("input");
+        // With an empty query the two final shortcuts share a grid row.
+        const panel = dialog.locator(".quick-search-panel");
+        for (const [id, height] of [["qs-link-dream-chapter", 150], ["qs-link-world", 170]]) {
+          await keyboard(height, 0);
+          await page.keyboard.press("ArrowUp");
+          await reachable("input:focus", `#${id}[aria-selected=true]`);
+          await panel.evaluate((el) => { el.scrollTop = el.scrollHeight; });
+          await reachable(`#${id}[aria-selected=true]`, ".quick-search-full");
+          assert.equal(await input.getAttribute("aria-activedescendant"), id);
+        }
+        await keyboard(200, 0);
+        await panel.evaluate((el) => { el.scrollTop = el.scrollHeight; });
+        await reachable("input:focus", "#qs-link-world[aria-selected=true]", ".quick-search-full");
+        // A smaller keyboard viewport cannot pin the field beside a tile.
+        await keyboard(125, 0);
+        await reachable("#qs-link-world[aria-selected=true]");
+        await changeHistory(terms.slice(0, 1));
+        await reachable("input:focus:not([aria-activedescendant])");
         await keyboard(390, 0);
         await dialog.locator(".quick-search-full").click();
         await page.waitForURL((url) => url.pathname === "/search");
@@ -177,7 +195,16 @@ async function verify(engine) {
             el.querySelector(".quick-search-field").getBoundingClientRect().bottom + 4,
         ), "the last option clears the focused field at the scroll limit");
         await keyboard(150, 0);
-        await reachable("#qs-all[aria-selected=true]");
+        await reachable('input:focus[aria-activedescendant="qs-all"]', "#qs-all[aria-selected=true]");
+        // At this height only two of the three controls fit. Let a manual
+        // scroll expose the final option and footer without retiring the selection.
+        await panel.evaluate((el) => { el.scrollTop = el.scrollHeight; });
+        await reachable("#qs-all[aria-selected=true]", ".quick-search-full");
+        assert.equal(await input.getAttribute("aria-activedescendant"), "qs-all");
+        assert.ok(await panel.evaluate((el) =>
+          Math.abs(el.scrollHeight - el.clientHeight - el.scrollTop) <= 1 &&
+          el.querySelector("input:focus") !== null,
+        ), "a swipe leaves the panel at its limit and the query focused");
         await page.keyboard.press("ArrowDown");
         await reachable("#qs-manager-zeus[aria-selected=true]");
         await page.keyboard.press("ArrowUp");

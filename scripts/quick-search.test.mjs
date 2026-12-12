@@ -49,7 +49,7 @@ const compiledRecentFocus = ts.transpileModule(read("src/components/search/use-r
   compilerOptions: { module: ts.ModuleKind.CommonJS },
 }).outputText;
 
-function searchFixture(fullPage = false, { runEffects = false, ResizeObserver } = {}) {
+function searchFixture(fullPage = false, { runEffects = false, ResizeObserver, IntersectionObserver } = {}) {
   const states = [];
   const effectDeps = [];
   const cleanups = [];
@@ -100,6 +100,7 @@ function searchFixture(fullPage = false, { runEffects = false, ResizeObserver } 
   runInNewContext(fullPage ? compiledPage : compiledDialog, {
     exports,
     ResizeObserver,
+    IntersectionObserver,
     Event,
     performance: { now: () => now },
     URLSearchParams,
@@ -343,8 +344,8 @@ function searchFixture(fullPage = false, { runEffects = false, ResizeObserver } 
 
 const quickSearchFixture = () => searchFixture();
 
-function quickSearchLayout(mode, ResizeObserver) {
-  const dialog = searchFixture(false, { runEffects: true, ResizeObserver });
+function quickSearchLayout(mode, ResizeObserver, IntersectionObserver) {
+  const dialog = searchFixture(false, { runEffects: true, ResizeObserver, IntersectionObserver });
   const panel = {
     clientTop: 1,
     clientHeight: mode === "panel" ? 182 : 372,
@@ -370,6 +371,8 @@ function quickSearchLayout(mode, ResizeObserver) {
           getBoundingClientRect() {
             const y = list.getBoundingClientRect().top + 1 - list.scrollTop;
             if (id === "qs-all") return { top: y + 300, bottom: y + 348 };
+            if (id === "qs-link-dream-chapter" || id === "qs-link-world")
+              return { top: y + 300, bottom: y + 362 };
             assert.ok(id === "qs-zeus" || id === "qs-rider");
             return { top: y + 38, bottom: y + 140 };
           },
@@ -535,6 +538,43 @@ test("retiring a selected result releases the compact field without stealing ano
   assert.ok(panel.scrollTop > 0, "closing the sheet does not scroll it");
 });
 
+test("retiring an unpinned selection recovers the editing field only once", () => {
+  const { dialog, panel, list, focus } = quickSearchLayout("panel");
+  const input = list.ownerDocument.activeElement;
+  let pinned = false;
+  input.parentElement = {
+    offsetHeight: 50,
+    contains: (node) => node === input || node?.props?.className === "quick-search-clear",
+    hasAttribute: () => pinned,
+    toggleAttribute: (_, enabled) => { pinned = enabled; },
+    removeAttribute: () => { pinned = false; },
+  };
+  panel.clientHeight = 107;
+  dialog.type("");
+  dialog.press("ArrowUp");
+  assert.equal(input.getAttribute("aria-activedescendant"), "qs-link-dream-chapter");
+  assert.equal(pinned, false);
+  assert.ok(panel.scrollTop > 0);
+  dialog.setRecent(["別タブ"]);
+  assert.equal(input.getAttribute("aria-activedescendant"), null);
+  assert.equal(panel.scrollTop, 0, "the focused caret returns even without a sticky field");
+  panel.scrollTop = 80;
+  dialog.setRecent([]);
+  focus("quick-search-full");
+  focus();
+  assert.equal(panel.scrollTop, 80, "history and refocus leave an unselected reader alone");
+
+  panel.clientHeight = 132;
+  input.parentElement.offsetHeight = 84;
+  dialog.type("ゼウス");
+  dialog.press("ArrowUp");
+  assert.equal(pinned, false);
+  focus("quick-search-clear");
+  assert.ok(panel.scrollTop > 0);
+  dialog.catalogue("loading");
+  assert.equal(panel.scrollTop, 0, "the clear button also recovers after text enlargement");
+});
+
 test("reopening the sheet cannot scroll it to a previous session's highlighted option", () => {
   const { dialog, panel } = quickSearchLayout("panel");
   dialog.press("ArrowUp");
@@ -545,7 +585,7 @@ test("reopening the sheet cannot scroll it to a previous session's highlighted o
   assert.equal(panel.scrollTop, 0);
 });
 
-function observedQuickSearch() {
+function observedQuickSearch(IntersectionObserver) {
   const listeners = new Map();
   class Observer {
     constructor(callback) {
@@ -560,8 +600,92 @@ function observedQuickSearch() {
       }
     }
   }
-  return { ...quickSearchLayout("panel", Observer), listeners };
+  return { ...quickSearchLayout("panel", Observer, IntersectionObserver), listeners };
 }
+
+test("a swipe past the pinned field reveals the final option without changing scroll or focus", () => {
+  let sample;
+  class Intersection {
+    constructor(callback, { root, rootMargin }) {
+      assert.equal(root, panel);
+      this.bottom = panel.clientHeight + parseFloat(rootMargin.split(" ")[2]);
+      this.callback = callback;
+    }
+    observe(row) {
+      assert.equal(row.id, input.getAttribute("aria-activedescendant"));
+      sample = () => this.sample(row.id);
+    }
+    disconnect() { sample = null; }
+    sample(id) {
+      const { top, bottom } = bounds(id);
+      const y = panel.getBoundingClientRect().top + panel.clientTop;
+      this.callback([{ isIntersecting: bottom >= y && top <= y + this.bottom }], this);
+    }
+  }
+  const { dialog, panel, list, bounds, listeners, focus } = observedQuickSearch(Intersection);
+  const input = list.ownerDocument.activeElement;
+  let pinned = false;
+  input.parentElement = {
+    offsetHeight: 50,
+    contains: (node) => node === input,
+    hasAttribute: () => pinned,
+    removeAttribute: () => { pinned = false; },
+    toggleAttribute(name, value) {
+      assert.equal(name, "data-keep-query");
+      pinned = value;
+    },
+  };
+  dialog.press("ArrowUp");
+  // Extra 69px after the last row for list padding and the footer.
+  const height = panel.scrollTop + panel.clientHeight + 69;
+  panel.scrollTop = height - panel.clientHeight;
+  sample?.();
+  assert.equal(pinned, true, "182px leaves room for all three controls");
+  panel.clientHeight = 132;
+  listeners.get(panel)();
+  sample?.();
+  assert.equal(pinned, true, "the caret stays beside the selected row after rotation");
+  const selected = panel.scrollTop;
+  panel.scrollTop = height - panel.clientHeight;
+  sample?.();
+  assert.equal(pinned, false, "the sticky input cannot cover the last option");
+  assert.equal(panel.scrollTop, height - panel.clientHeight);
+  assert.equal(list.ownerDocument.activeElement, input);
+  assert.equal(input.getAttribute("aria-activedescendant"), "qs-all");
+  panel.scrollTop = selected;
+  sample?.();
+  assert.equal(pinned, true, "scrolling back restores the field");
+  panel.scrollTop = height - panel.clientHeight;
+  const stale = sample;
+  stale();
+  focus("quick-search-clear");
+  assert.equal(sample, null);
+  stale();
+  assert.equal(pinned, true, "a queued crossing cannot hide the focused clear button");
+  focus();
+  input.parentElement.offsetHeight = 84;
+  listeners.get(input.parentElement)();
+  assert.equal(sample, null, "an enlarged field and row no longer fit together");
+  assert.equal(pinned, false);
+  input.parentElement.offsetHeight = 50;
+  listeners.get(input.parentElement)();
+  assert.equal(pinned, true);
+  dialog.press("ArrowDown");
+  assert.equal(sample, null, "records need no overlap observer");
+
+  dialog.type("");
+  for (const [id, size] of [["qs-link-dream-chapter", 132], ["qs-link-world", 152]]) {
+    panel.clientHeight = size;
+    dialog.press("ArrowUp");
+    assert.equal(input.getAttribute("aria-activedescendant"), id);
+    assert.equal(pinned, true);
+    // Both tiles occupy the same final grid row with 8px extra padding.
+    const rowEnd = bounds(id).bottom - panel.getBoundingClientRect().top - panel.clientTop;
+    panel.scrollTop += rowEnd + 69 + 8 - size;
+    sample?.();
+    assert.equal(pinned, false, id + " clears the field at the scroll limit");
+  }
+});
 
 test("a resize cannot scroll the clear button or footer out of view after Tab", () => {
   const { dialog, panel, bounds, focus, listeners } = observedQuickSearch();
