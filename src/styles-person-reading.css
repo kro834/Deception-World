@@ -83,6 +83,7 @@ html[data-family="dossier"] main:has(> #dossier-profile) #dossier-index .manager
 }
 
 html[data-family="dossier"] main:has(> #dossier-profile) #dossier-index .manager-copy-body {
+  grid-template-columns: minmax(0, 1fr);
   max-inline-size: none;
   min-inline-size: 0;
   gap: 1.05em;

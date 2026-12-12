@@ -1277,7 +1277,7 @@ html[data-family="dossier"]
   a
   .dossier-contents-copy
   b {
-  font: 600 15px/1.55 var(--sd-display);
+  font: 600 0.9375rem/1.55 var(--sd-display);
   letter-spacing: 0.02em;
 }
 

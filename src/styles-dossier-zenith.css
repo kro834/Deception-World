@@ -4769,8 +4769,14 @@ html[data-family="dossier"] main.manager-page {
   --dossier-copy: #f0f5fc;
   --dossier-index-ink: #dce8f5;
   --dossier-gutter: clamp(20px, 3vw, 40px);
-  --dossier-chapter-title-size: clamp(22px, 2.3vw, 32px);
+  --dossier-chapter-title-size: clamp(1.375rem, 2.3vw, 2rem);
   --dossier-chapter-title-leading: 1.4;
+}
+
+@supports (font-size: calc(1px * (1rem / 16px))) {
+  html[data-family="dossier"] main.manager-page {
+    --dossier-chapter-title-size: clamp(1.375rem, calc(2.3vw * (1rem / 16px)), 2rem);
+  }
 }
 
 html[data-family="dossier"]

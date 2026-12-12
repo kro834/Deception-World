@@ -13,6 +13,20 @@ test("episode prose is justified and set flush", () => {
   assert.ok(prose, "the episode prose rule");
   assert.match(prose, /text-align: justify;/);
   assert.match(prose, /word-break: normal;/);
+  assert.match(prose, /overflow-wrap: anywhere;/);
+});
+
+test("episode story tracks shrink and keep the disclosure before its content", () => {
+  for (const name of ["ep-story-layout", "ep-prose", "ep-story-more"]) {
+    const rule = css.match(new RegExp(String.raw`\.episode-page \.${name} \{[^}]*\}`))?.[0];
+    assert.ok(rule, `the ${name} rule`);
+    assert.match(rule, /grid-template-columns: minmax\(0, 1fr\);/);
+  }
+  const summaries = [...css.matchAll(/\.ep-story-more[^\n{]*> summary[^\n{]*\{([^}]*)\}/g)];
+  assert.ok(summaries.length > 0, "the disclosure rules");
+  for (const [, declarations] of summaries) {
+    assert.doesNotMatch(declarations, /\border:/);
+  }
 });
 
 // The episode index pills were 40px tall, under the 44px touch target.

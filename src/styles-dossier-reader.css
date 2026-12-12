@@ -1192,3 +1192,24 @@ html[data-family="dossier"][data-world-effects="economy"]
     outline-offset: 2px;
   }
 }
+
+/* These reading columns can become narrower than a protected 12em phrase
+   without a viewport resize (text zoom). Preserve shorter names and reserve
+   both Japanese brackets' full advances when deciding where to wrap. */
+:where(
+  #story .story-copy > p[data-text-reveal="copy"],
+  #ep-story .ep-prose > p,
+  #dossier-index .manager-copy-body > p
+) {
+  container: reading-line / inline-size;
+}
+
+@container reading-line (inline-size < 13em) {
+  dw-u,
+  dw-u[data-dw-fit] {
+    white-space: normal;
+    word-break: keep-all;
+    overflow-wrap: anywhere;
+    text-spacing-trim: space-all;
+  }
+}

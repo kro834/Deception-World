@@ -573,6 +573,7 @@ main.manager-page.episode-page::before {
 /* ---------- Story: Asymmetric Magazine Monograph ---------- */
 .episode-page .ep-story-layout {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: clamp(24px, 4vw, 64px);
   align-items: start;
 }
@@ -698,6 +699,7 @@ main.manager-page.episode-page::before {
 
 .episode-page .ep-prose {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: 1.4em;
   max-width: 47em;
 }
@@ -714,6 +716,7 @@ main.manager-page.episode-page::before {
      phrases off the line end and justification spread the gap (76 of 139
      lines on EP.06 at 375 opened 1.5em and wider). */
   word-break: normal;
+  overflow-wrap: anywhere;
 }
 
 .episode-page .ep-prose .ep-lead {
@@ -755,6 +758,7 @@ main.manager-page.episode-page::before {
 
 .episode-page .ep-story-more {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: 1.4em;
   margin-top: 6px;
 }
@@ -772,7 +776,9 @@ main.manager-page.episode-page::before {
 .episode-page .ep-story-more > summary {
   display: inline-flex;
   width: fit-content;
+  max-width: 100%;
   min-height: 46px;
+  flex-wrap: wrap;
   align-items: center;
   gap: 11px;
   padding: 0 20px 0 24px;
@@ -832,10 +838,6 @@ main.manager-page.episode-page::before {
 
 .episode-page .ep-story-more[open] .ep-story-more-close {
   display: inline;
-}
-
-.episode-page .ep-story-more[open] > summary {
-  order: 2;
 }
 
 .episode-page .ep-pending {
