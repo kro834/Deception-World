@@ -183,11 +183,11 @@ test("world records and six Dream chapters use the published text without invent
 test("published World and Dream scene hits open their actual reading paragraphs", () => {
   const search = (query, id) => searchDocuments(SEARCH_DOCUMENTS, query, "story")
     .find(({ document }) => document.id === id);
-  const worldScene = search("極小主権宇宙", "world-episode-06");
+  const worldScene = search("太陽の熱の一部", "world-episode-06");
   assert.equal(worldScene?.document.to, "/world/ep/06");
   assert.equal(worldScene?.hash, "ep-scene-09");
   assert.equal(worldScene?.section, "場面 9");
-  assert.match(worldScene?.snippet, /極小主権宇宙/);
+  assert.match(worldScene?.snippet, /太陽の熱の一部/);
   const dreamScene = search("ロストナイトメア ベルベットルーム", "dream-case-0");
   assert.equal(dreamScene?.document.to, "/dream-chapter");
   assert.equal(dreamScene?.hash, "dream-case-0-paragraph-1");

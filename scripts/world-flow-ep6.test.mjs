@@ -62,8 +62,8 @@ test("EP6 follows the Stonehenge rescue, interrupted digestion and return to the
   assert.equal(ep6.synopsis.length, 14);
   assert.match(story, /五条の『滅界』.*左足首.*右足[\s\S]*回復[\s\S]*白い壁.*次元隔壁/);
   assert.match(story, /デウスシフト・レクソナンスパーク/);
-  assert.match(story, /供給大動脈を断ち[\s\S]*消化を止め.*太陽の熱の一部.*凍結が止まる/);
-  assert.match(story, /界外へ退いた[\s\S]*慶弥はもう両足[\s\S]*赤い血の海.*シルクハット/);
+  assert.match(story, /供給大動脈を断ち[\s\S]*消化だった.*太陽の熱の一部.*凍結が止まった/);
+  assert.match(story, /界外へ退いた[\s\S]*慶弥はもう、両足[\s\S]*赤い血の海.*シルクハット/);
 
   // L19841–19853 and L21218–21225 in the December 12 export replace the earlier outline.
   assert.match(ep6.synopsis.at(-1), /華火.*管理人.*慶弥.*六詠.*千桐.*警察官.*三人/);

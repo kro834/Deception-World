@@ -25,14 +25,14 @@ import { wordPortalNodes, wordPortalRecord } from "../src/lib/word-portal-text.t
 
 const read = (path) => readFileSync(new URL(`../${path}`, import.meta.url), "utf8");
 
-/** The 24 marks of batch 1 (PLAN.md §5): name ¶n, first mention per record. */
+/** The 25 marks after the December 12 EP.06 revision: name ¶n, first mention per record. */
 const FIXTURE = {
   "01": "月城悠真 1|ベル・アレイン 1|ローア 2|レックス・ロワ 2|リームー 2|無神千桐 3|在原華火 3|紅城真守 3|ジェームズ・スミス 3",
   "02": "ローア 1|リームー 1",
   "03": "リームー 1|シュザ 1|夜明護尊 2|ローア 3|月城悠真 8",
   "04": "ローア 1|夜明護尊 2|シュザ 6|無神千桐 15",
   "05": "シュザ 1|月城悠真 10|ローア 10",
-  "06": "ローア 4",
+  "06": "月城悠真 3|ローア 12",
 };
 
 test("the marked names are the roster rows filed under a dossier, nothing else", () => {
@@ -84,7 +84,7 @@ test("each episode record marks the first whole-unit mention of each name", () =
     assert.equal(marks.join("|"), FIXTURE[episode.no], `EP.${episode.no}`);
     total += marks.length;
   }
-  assert.equal(total, 24);
+  assert.equal(total, 25);
   // Cached per record: the same paragraphs array gives the same parts.
   const first = WORLD_EPISODE_NOTES[0].synopsis;
   assert.equal(wordPortalRecord(first), wordPortalRecord(first));
@@ -955,7 +955,7 @@ const B2_FIXTURE = {
     "03": "管理権限 3|マキャベルゴアナイトメア 3|脚本 7",
     "04": "ネクストピース 1|反管理権限 4|管理権限 8|ナイトメア 9",
     "05": "ナイトメア 2|マキャベルゴアナイトメア 4|反管理権限 5|管理権限 11",
-    "06": "反管理権限 3",
+    "06": "反管理権限 6",
   },
 };
 /** A record's marks of one kind in reading order: "name ¶n". */
@@ -1009,7 +1009,7 @@ test("b2 (b2): the synopsis records mark places and terms as the term map says",
       (sum, episode) => sum + kindMarks(wordPortalRecord(episode.synopsis), kind).length,
       0,
     );
-  assert.equal(count("person"), 24);
+  assert.equal(count("person"), 25);
   assert.equal(count("place"), 9);
   assert.equal(count("term"), 13);
 });
