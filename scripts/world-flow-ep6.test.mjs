@@ -45,7 +45,7 @@ test("EP5 ends with Stonehenge 5-rider defence, Masterpiece satiety, Dead's Labo
   );
 });
 
-test("EP6 connects from sated Varg to the Inverse breach, the Alaska duel and the unopened file", () => {
+test("EP6 follows the Stonehenge rescue, interrupted digestion and return to the red sea", () => {
   assert.ok(ep6, "EP6 exists");
   assert.equal(ep6.title, "REXONANCE");
   assert.equal(ep6.lines.length, 0);
@@ -58,16 +58,17 @@ test("EP6 connects from sated Varg to the Inverse breach, the Alaska duel and th
   assert.match(story, /亡界/);
   assert.match(story, /滅界/);
   assert.match(story, /反管理権限/);
-  assert.match(story, /インバースを崩壊させる|インバース.*崩壊/);
-  assert.match(story, /一人アラスカの雪原|アラスカの雪原/);
+  assert.equal(ep6.stage, "ストーンヘンジ・赤い血の海");
+  assert.equal(ep6.synopsis.length, 14);
+  assert.match(story, /五条の『滅界』.*左足首.*右足[\s\S]*回復[\s\S]*白い壁.*次元隔壁/);
   assert.match(story, /デウスシフト・レクソナンスパーク/);
-  assert.match(story, /深紅冠と内部のガヴごと消えていく/);
-  assert.match(ep6.synopsis.at(-1), /【寝てから開けろ】/);
+  assert.match(story, /供給大動脈を断ち[\s\S]*消化を止め.*太陽の熱の一部.*凍結が止まる/);
+  assert.match(story, /界外へ退いた[\s\S]*慶弥はもう両足[\s\S]*赤い血の海.*シルクハット/);
 
-  // Bell's soul via Lore's receptacle into the Legends Edge hilt and Terra's drift stay in EP6.
-  assert.match(story, /受け口/);
-  assert.match(story, /『?レジェンズエッジ』?の柄/);
-  assert.match(story, /テラたち一部の死者は喰われずに済み、虚数空間へ流されていく/);
+  // L19841–19853 and L21218–21225 in the December 12 export replace the earlier outline.
+  assert.match(ep6.synopsis.at(-1), /華火.*管理人.*慶弥.*六詠.*千桐.*警察官.*三人/);
+  assert.doesNotMatch(story, /インバース.*崩壊|アラスカの雪原|深紅冠と内部のガヴ|寝てから開けろ/);
+  assert.doesNotMatch(story, /テラたち.*虚数空間|ヴァルグの消失/);
 
   // Contradictory hungry-Varg, lucid-dream, Fable-pre-death remnants and EP7+ spoilers stay out.
   assert.doesNotMatch(

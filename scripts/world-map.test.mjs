@@ -453,7 +453,8 @@ test("chronology bridge edges, presets and 2026-12-06 canonical timeline eras st
   assert.ok(stonehenge.summary.includes("ストーンヘンジ"));
   assert.ok(stonehenge.summary.includes("リュシアン不在"));
   assert.ok(stonehenge.summary.includes("イサクのマスターピース"));
-  assert.ok(stonehenge.summary.includes("3日間の地球凍結"));
+  assert.match(stonehenge.summary, /約三日で地球が凍りつく/);
+  assert.match(stonehenge.summary, /千桐は.*華火を受け止めた/);
   assert.ok(!stonehenge.nodeIds.includes("dossier:cipher"));
   assert.ok(deadLab.summary.includes("死者の研究室"));
   assert.ok(deadLab.summary.includes("再定義"));

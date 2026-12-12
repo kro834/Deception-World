@@ -50,7 +50,8 @@ test("2026-12-06 EP5 second half: Stonehenge 5-rider defence without Lucien, Mas
   assert.match(tail, /高速化/);
   assert.match(tail, /白い虚無の断絶帯/);
   assert.match(tail, /原圧\(699\)/);
-  assert.match(tail, /灬フォーム/);
+  assert.match(tail, /華火を受け止めたのは、千桐.*華火の呼びかけ.*灬フォーム/);
+  assert.match(tail, /約三日で地球が凍りつく/);
   assert.match(tail, /フィジカムウイング/);
   assert.match(tail, /レムウイング/);
   assert.match(tail, /原圧\(598\)/);
@@ -90,7 +91,7 @@ test("2026-12-06 EP5 second half: Stonehenge 5-rider defence without Lucien, Mas
   );
 });
 
-test("2026-12-06 EP6 connection: sated Varg, 亡界/滅界, 反管理権限, 受け口, レジェンズエッジの柄, and 【寝てから開けろ】 without old contradictions", () => {
+test("2026-12-12 EP6 continues from the laboratory and ends with the three replies before EP7", () => {
   assert.ok(ep6, "EP6 note must exist");
   const story = ep6.synopsis.join("\n");
 
@@ -101,12 +102,14 @@ test("2026-12-06 EP6 connection: sated Varg, 亡界/滅界, 反管理権限, 受
   assert.match(story, /亡界/);
   assert.match(story, /滅界/);
   assert.match(story, /反管理権限/);
-  assert.match(story, /受け口/);
-  assert.match(story, /『?レジェンズエッジ』?の柄/);
+  const laboratory = ep5.synopsis.slice(18).join("\n");
+  assert.match(laboratory, /受け口/);
+  assert.match(laboratory, /『?レジェンズエッジ』?の柄/);
   assert.match(story, /ステラコア/);
   assert.match(story, /レクソナンスコア/);
   assert.match(story, /次元隔壁/);
-  assert.match(ep6.synopsis.at(-1), /【寝てから開けろ】/);
+  assert.match(story, /満腹のヴァルグ[\s\S]*遡及終焉[\s\S]*供給大動脈を断ち[\s\S]*界外へ退いた/);
+  assert.match(ep6.synopsis.at(-1), /華火.*慶弥.*千桐.*悠真/);
 
   assert.doesNotMatch(
     story,

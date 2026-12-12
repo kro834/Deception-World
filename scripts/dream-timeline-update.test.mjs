@@ -152,7 +152,7 @@ test("November 29 titles and complete passages match their physical source lines
   assert.equal(lines.slice(64865).join("").trim(), '"');
 });
 
-test("December 6 appends Case 5 climax fronts and updates crossings while keeping battles unfinished", () => {
+test("December 12 preserves Case 5 links and follows the unfinished battles through the hostage threat", () => {
   const climax = DREAM_CASES[5].paragraphs.slice(40, 46);
   assert.equal(DREAM_CASES[5].paragraphs.length, 46);
   assert.equal(climax.length, 6);
@@ -169,19 +169,19 @@ test("December 6 appends Case 5 climax fronts and updates crossings while keepin
   // 第42段落（index 41）: 音澄宙 ライドワッター・マイスドライバー・ライドエグズ1 仮面ライダーマイス vs 毘羯羅
   assert.match(
     climax[1],
-    /ライドワッター.*音澄宙.*マイスドライバー.*ライドエグズ1.*仮面ライダーマイス.*毘羯羅/,
+    /ライドワッター.*音澄宙.*寝言.*胸の『マイスドライバー』.*ライドエグズ1.*仮面ライダーマイス.*毘羯羅/,
   );
 
-  // 第43段落（index 42）: ロードケイオスへG4レムノン（GZ-10オロチ）が時間差高周波斬撃で介入し、朽ちゆく身体で狗瓦へ最後の勝負
+  // The interception precedes the delayed slash (L65619–65750).
   assert.match(
     climax[2],
     /ロードケイオス.*GZ-10オロチ.*コードレムノン.*仮面ライダーG4.*時間差.*高周波斬撃.*狗瓦.*最後の勝負/,
   );
 
-  // 第44段落（index 43）: 如月狡『凶星・幻想郷が終わる日』へ霊夢（夢想封印）と魔理沙（マスタースパーク）が立ち向かう
+  // The spell follows the Master Spark and the wound to Reimu’s shoulder (L65103–65240).
   assert.match(
     climax[3],
-    /如月狡.*凶星・幻想郷が終わる日.*霊夢.*魔理沙.*夢想封印.*マスタースパーク/,
+    /霊夢.*魔理沙.*マスタースパーク.*如月狡.*夢想封印.*左肩.*凶星・幻想郷が終わる日.*大幣/,
   );
 
   // 第45段落（index 44）: ロードナイト『アグノストゴアナイトメア』＆地獄絵図の明晰夢 vs ディルクルムサーガ（ユナイトエッジ＋STELLA＋MULTI）
@@ -193,7 +193,7 @@ test("December 6 appends Case 5 climax fronts and updates crossings while keepin
   // 第46段落（index 45）: 未完成のノクスドライバー＆ヴォイドカプセム、クロク『仮面ライダークロノス』ポーズ vs 慶弥（夜明護尊・時間停止）＆夕夏＆サヨ
   assert.match(
     climax[5],
-    /ノクスドライバー.*ヴォイドカプセム.*クロク.*仮面ライダークロノス.*ポーズ.*夜明護尊.*時間停止.*夕夏.*サヨ.*火花を散らしていた。$/,
+    /ノクスドライバー.*ヴォイドカプセム.*クロク.*仮面ライダークロノス.*ポーズ.*夜明護尊.*時間停止.*夕夏.*サヨ.*弾を止めた.*人質.*クリティカルクルセイド』が迫る。$/,
   );
 
   // 未完ガード: 決着・救出完了・全員帰還・全快表現を含めない
@@ -217,6 +217,6 @@ test("December 6 appends Case 5 climax fronts and updates crossings while keepin
   );
   assert.match(
     DREAM_STORY_CROSSINGS[2].body,
-    /ロードケイオス.*コードレムノン.*仮面ライダーG4.*時間差.*高周波斬撃.*狗瓦.*最後の剣士としての勝負/,
+    /ロードケイオス.*コードレムノン.*仮面ライダーG4.*割って入った.*時間差.*高周波斬撃.*狗瓦.*剣士として最後の勝負/,
   );
 });
