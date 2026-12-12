@@ -124,6 +124,10 @@ test("episode source, styles, and verifier changes select the reading browser ch
     "src/components/world/episode-pages-data.ts",
     "src/styles-episode-page.css",
     "scripts/verify-episode-reading.mjs",
+    "scripts/world-reading-scale.mjs",
+    "src/components/world/use-reading-fit.ts",
+    "src/styles-world-astra.css",
+    "src/styles-person-reading.css",
   ]) {
     const plan = planChecks({ root, files: [path] });
     const check = plan.checks.find(({ id }) => id === "verify-episode-reading");

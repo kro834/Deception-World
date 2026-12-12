@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import { chromium, webkit } from "playwright";
+import { verifyReadingScale } from "./world-reading-scale.mjs";
 
 const base = process.env.BASE_URL ?? "http://127.0.0.1:4473";
 
@@ -170,14 +171,21 @@ async function verifyEpisodeGalleryKeyboard(page, nextControlKey) {
   assert.ok(stage.y + stage.height <= strip.y);
 }
 
+// Keep both engines and the original navigation suite by default.
+const chromiumOptions = process.env.PW_CHROMIUM_EXECUTABLE
+  ? { executablePath: process.env.PW_CHROMIUM_EXECUTABLE }
+  : { channel: process.env.PW_BROWSER_CHANNEL ?? "chrome" };
 for (const [engine, options, widths] of [
-  [chromium, { channel: process.env.PW_BROWSER_CHANNEL ?? "chrome" }, [320, 1440]],
+  [chromium, chromiumOptions, [320, 1440]],
   [webkit, {}, [320, 820]],
 ]) {
+  if (engine === webkit && process.argv.includes("--chromium-only")) continue;
   const browser = await engine.launch(options);
   // Exercise the same button-focus order using the macOS WebKit key mode.
   const nextControlKey = engine === webkit && process.platform === "darwin" ? "Alt+Tab" : "Tab";
   try {
+    await verifyReadingScale(browser, base, waitForEpisode);
+    if (process.argv.includes("--scale-only")) continue;
     for (const width of widths) {
       const page = await browser.newPage({
         viewport: { width, height: 820 },

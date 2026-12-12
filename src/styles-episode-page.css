@@ -748,6 +748,17 @@ main.manager-page.episode-page::before {
   line-height: 1.98;
 }
 
+/* Match the World story's text-only scaling. Without the rem ratio, the
+   viewport term can hold the body at its original size as the root grows. */
+@supports (font-size: calc(1px * (1rem / 16px))) {
+  .episode-page .ep-prose p {
+    font-size: clamp(0.96rem, calc(2.2vw * (1rem / 16px)), 1.055rem);
+  }
+  .episode-page .ep-prose .ep-lead {
+    font-size: clamp(1.03rem, calc(2.6vw * (1rem / 16px)), 1.18rem);
+  }
+}
+
 @media (min-width: 760px) {
   .episode-page .ep-story > .ep-story-layout > .ep-prose > p:not(.ep-lead),
   .episode-page .ep-story-more > .ep-prose > p {

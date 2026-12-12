@@ -117,7 +117,8 @@ const browserSuites = [
   {
     id: "episode-reading",
     match:
-      /^src\/(?:routes\/world_\.ep\.\$no\.tsx|components\/world\/episode-pages?(?:-data)?\.tsx?|styles-episode-page\.css)$/,
+      /^(?:scripts\/world-reading-scale\.mjs|src\/(?:routes\/world_\.ep\.\$no\.tsx|components\/world\/(?:episode-pages?(?:-data)?\.tsx?|world-home\.tsx|use-reading-fit\.ts|dossier-reader\.tsx)|styles-(?:episode-page|world-astra|world-common|dossier-reader|dossier-zenith|stage-dossier|person-reading)\.css))$/,
+    timeoutMs: 900_000,
     browsers: ["chrome", "webkit"],
   },
   {
