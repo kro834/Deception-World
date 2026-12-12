@@ -40,6 +40,7 @@ const BOUNDS = new Float32Array([-12, -8, 72, 120]);
 /** A document whose canvases record every call and count what is made. */
 function recordingDocument() {
   const calls = [];
+  const pixelReads = [];
   const made = { canvases: 0, imageData: 0, gradients: 0, reads: 0 };
   const createElement = () => {
     made.canvases += 1;
@@ -51,7 +52,19 @@ function recordingDocument() {
         if (key in target) return target[key];
         if (key === "canvas") return canvas;
         if (key === "createImageData")
-          return (w, h) => ((made.imageData += 1), { width: w, height: h, data: new Uint8ClampedArray(w * h * 4) });
+          return (w, h) => {
+            const pixels = new Uint8ClampedArray(w * h * 4);
+            const index = made.imageData++;
+            pixelReads[index] = 0;
+            return {
+              width: w,
+              height: h,
+              get data() {
+                pixelReads[index]++;
+                return pixels;
+              },
+            };
+          };
         if (key === "getImageData")
           return (x, y, w, h) => ((made.reads += 1), { data: new Uint8ClampedArray(w * h * 4).fill(255) });
         if (key === "createRadialGradient" || key === "createLinearGradient") return gradient;
@@ -66,7 +79,7 @@ function recordingDocument() {
     canvas.getContext = () => ctx;
     return canvas;
   };
-  return { document: { createElement }, calls, made };
+  return { document: { createElement }, calls, made, pixelReads };
 }
 
 /** The caller's canvas: records its calls (with the translate in force). */
@@ -165,6 +178,41 @@ test("the fire is Rexonance's forest green: never gold, never lime, pale only at
   assert.match(source, /RAMP_SOOTY/);
   // Fine points, no streaks: nothing is stroked but the plates' rims, once.
   assert.doesNotMatch(source, /lineTo\([^)]*\)[\s\S]{0,80}stroke\(\)[\s\S]{0,40}\/\/ trail/);
+});
+
+test("completed reveal skips armour masks while CPU fire keeps moving and seeks back", () => {
+  const { document, pixelReads, calls } = recordingDocument();
+  const blast = createRexonanceMaxBlast(document, SIZE, CORE, false);
+  const standard = {};
+  const max = {};
+  const { ctx, drawn } = sink();
+  blast.prepare(standard, max);
+  // Jump straight into the aftermath with no earlier flame to keep it alive.
+  const cold = pixelReads.slice();
+  blast.draw(ctx, 0.72, standard, max, 0.5, BOUNDS);
+  assert.deepEqual(pixelReads.slice(0, 3), cold.slice(0, 3));
+  assert.ok(pixelReads[3] > cold[3]);
+
+  const partial = (MAX_BLAST.reveal[0] + MAX_BLAST.reveal[1]) / 2;
+  blast.draw(ctx, partial, standard, max, 1, BOUNDS);
+  const before = pixelReads.slice();
+
+  for (const u of [MAX_BLAST.reveal[1], 0.72]) {
+    drawn.length = 0;
+    blast.draw(ctx, u, standard, max, 2 * u, BOUNDS);
+    assert.ok(drawn.some((c) => c.method === "drawImage" && c.args[0] === max));
+    assert.deepEqual(pixelReads.slice(0, 3), before.slice(0, 3));
+  }
+  assert.ok(pixelReads[3] > before[3], "the fallback heat field still animates");
+  drawn.length = 0;
+  blast.draw(ctx, partial, standard, max, 2, BOUNDS);
+  assert.deepEqual(pixelReads.slice(0, 3), before.slice(0, 3));
+  assert.ok(drawn.some((c) => c.method === "drawImage" && c.mode === "destination-out"));
+  assert.ok(!drawn.some((c) => c.method === "drawImage" && c.args[0] === max));
+  calls.length = 0;
+  blast.draw(ctx, partial - 0.01, standard, max, 2.1, BOUNDS);
+  assert.ok(pixelReads[0] > before[0]);
+  assert.equal(calls.filter((c) => c.method === "putImageData").length, 4, "three masks plus CPU fire");
 });
 
 test("the renderer makes everything once; a frame allocates nothing and the body never moves", () => {

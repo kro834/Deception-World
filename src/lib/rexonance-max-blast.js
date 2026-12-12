@@ -270,6 +270,10 @@ export function createRexonanceMaxBlast(doc, size, core, coarse = false) {
   const charPixels = charBrush?.createImageData(cols, rows) ?? null;
   const glowPixels = glowBrush?.createImageData(cols, rows) ?? null;
   const firePixels = fireBrush?.createImageData(cols, fieldRows) ?? null;
+  // Only alpha varies. All three mask colours are white throughout the play.
+  revealPixels?.data.fill(255);
+  charPixels?.data.fill(255);
+  glowPixels?.data.fill(255);
   // Per cell: when the front reaches it, and its reach from the reactor.
   const at = new Float32Array(cols * rows);
   const reachOf = new Float32Array(cols * rows);
@@ -282,6 +286,7 @@ export function createRexonanceMaxBlast(doc, size, core, coarse = false) {
   let plateCount = 0;
   let sparkCount = 0;
   let floorY = H;
+  let firstIgnition = Infinity;
   const paint = sheet.getContext("2d");
   if (paint) paintSheet(paint);
   let from = null;
@@ -359,7 +364,13 @@ export function createRexonanceMaxBlast(doc, size, core, coarse = false) {
       smoke.fillRect(0, 0, W, H);
       smoke.globalCompositeOperation = "source-over";
     }
-    for (let i = 0; i < body.length; i += 1) body[i] = solid(i) ? 1 : 0;
+    // Fire strength decreases with arrival time. The earliest solid cell
+    // gives the CPU fallback its peak even when no masks are needed.
+    firstIgnition = Infinity;
+    for (let i = 0; i < body.length; i += 1) {
+      body[i] = solid(i) ? 1 : 0;
+      if (body[i]) firstIgnition = Math.min(firstIgnition, at[i]);
+    }
     field.fill(0);
     maskProgress = -1;
     stepped = -1;
@@ -520,8 +531,11 @@ export function createRexonanceMaxBlast(doc, size, core, coarse = false) {
       }
       if (standard !== from || max !== to) register(standard, max);
       const gpuFire = fireGL?.available();
-      const updateMasks = !gpuFire || maskProgress !== u;
-      let burning = 0;
+      // A completed reveal draws the art directly. Leave the last partial
+      // pose intact so a backwards seek can reuse its masks and bounds.
+      const revealed = u >= MAX_BLAST.reveal[1];
+      const revealing = u > MAX_BLAST.reveal[0];
+      const updateMasks = !revealed && maskProgress !== u;
       if (updateMasks) {
         maskProgress = u;
         const reveal = revealPixels.data;
@@ -536,15 +550,12 @@ export function createRexonanceMaxBlast(doc, size, core, coarse = false) {
         glowing = false;
         for (let i = 0; i < at.length; i += 1) {
           const o = i * 4;
-          const m = 255 * maxBlastReveal(u, reachOf[i]);
-          reveal[o] = reveal[o + 1] = reveal[o + 2] = char[o] = char[o + 1] = char[o + 2] = 255;
-          reveal[o + 3] = m;
+          const m = revealing ? 255 * maxBlastReveal(u, reachOf[i]) : 0;
+          if (revealing) reveal[o + 3] = m;
           if (m < 255) whole = false;
           const c = 255 * 0.85 * maxBlastChar(u, at[i]) * (1 - m / 255);
           char[o + 3] = c;
           if (c > 0) charring = true;
-          lit[o] = lit[o + 1] = lit[o + 2] = 255;
-          if (!gpuFire && body[i]) burning = Math.max(burning, maxBlastFire(u, at[i]));
           const g = 255 * maxBlastGlow(u, at[i]) * (1 - m / 255);
           lit[o + 3] = g;
           if (g > 0) glowing = true;
@@ -560,7 +571,7 @@ export function createRexonanceMaxBlast(doc, size, core, coarse = false) {
       }
       ctx.globalAlpha = 1;
       const shade = maxBlastShade(u);
-      if (whole) {
+      if (revealed || whole) {
         ctx.globalCompositeOperation = "destination-out";
         ctx.drawImage(standard, 0, 0, W, H);
         ctx.globalCompositeOperation = "source-over";
@@ -598,7 +609,7 @@ export function createRexonanceMaxBlast(doc, size, core, coarse = false) {
           ctx.drawImage(scratch, x, y, w, h, x, y, w, h);
           ctx.globalAlpha = 1;
         }
-        if (u > MAX_BLAST.reveal[0]) {
+        if (revealing) {
           if (updateMasks) revealBrush.putImageData(revealPixels, 0, 0);
           // …and is blown off: the old armour's pixels go (the scene's light
           // round them stays)…
@@ -658,11 +669,9 @@ export function createRexonanceMaxBlast(doc, size, core, coarse = false) {
         if (cpuFire) {
           fireGL.dispose();
           fireGL = null;
-          for (let i = 0; i < at.length; i += 1)
-            if (body[i]) burning = Math.max(burning, maxBlastFire(u, at[i]));
         }
       }
-      if (cpuFire && (burning > 0.01 || smouldering) && fireBrush) {
+      if (cpuFire && fireBrush && (smouldering || maxBlastFire(u, firstIgnition) > 0.01)) {
         const steps =
           stepped < 0 ? 1 : Math.max(1, Math.min(3, Math.round((clock - stepped) * 60)));
         stepped = clock;
