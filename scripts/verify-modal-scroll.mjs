@@ -19,12 +19,18 @@ function record(viewport, check, details = {}) {
   results.push({ engine, viewport: viewport.name, check, ...details });
 }
 
-async function scrollElement(page, locator, direction = 1) {
-  const box = await locator.boundingBox();
+async function scrollElement(page, locator, direction = 1, surface = locator) {
+  const box = await surface.boundingBox();
   assert.ok(box, "scroll target is visible");
   const x = box.x + Math.min(100, Math.max(16, box.width / 2));
   // Start over visible body content rather than a sticky header/control row.
   const y = box.y + Math.max(36, box.height - 96);
+  if (surface !== locator) {
+    assert.ok(
+      await surface.evaluate((el, { x, y }) => el.contains(document.elementFromPoint(x, y)), { x, y }),
+      "the swipe starts on a visible menu group",
+    );
+  }
   const before = await locator.evaluate((element) => element.scrollTop);
 
   if (!isWebKit) {
@@ -191,6 +197,12 @@ async function checkDialogFlag(page, viewport) {
   );
 
   await waitRoute(page, "/riders/saga");
+  // The rider dossier starts on a different page. Choose the record
+  // before testing the keyboard action on its slide-to-open control.
+  await page.waitForFunction(() => document.documentElement.dataset.scrollMotionReady === "true");
+  await page.locator('.dossier-reader a[href="#identity-records"]').click();
+  const nightmare = page.locator(".rider-nightmare-pickup-button");
+  await nightmare.waitFor({ state: "visible" });
   await bring(".rider-nightmare-pickup-button");
   await page.waitForTimeout(160);
   await expectDialogFlag(
@@ -198,7 +210,8 @@ async function checkDialogFlag(page, viewport) {
     viewport,
     "rider nightmare",
     async () => {
-      await page.locator(".rider-nightmare-pickup-button").focus();
+      await nightmare.focus();
+      assert.ok(await nightmare.evaluate((el) => el === document.activeElement));
       await page.keyboard.press("Enter");
     },
     escape,
@@ -223,7 +236,12 @@ async function checkSidePanel(page, viewport) {
     clientHeight: element.clientHeight,
   }));
   if (panelMetrics.scrollHeight > panelMetrics.clientHeight) {
-    const panelScroll = await scrollElement(page, panel);
+    // On phones the bottom dial handles a swipe as a region change. Scroll
+    // the visible destinations themselves and keep the same region active.
+    const region = await panel.getAttribute("data-orbit-region");
+    const group = panel.locator(".side-panel-group:visible").first();
+    const panelScroll = await scrollElement(page, panel, 1, group);
+    assert.equal(await panel.getAttribute("data-orbit-region"), region);
     record(viewport, "side panel scroll", panelScroll);
   } else {
     record(viewport, "side panel scroll (content fits)", panelMetrics);
@@ -328,6 +346,36 @@ async function checkSidePanel(page, viewport) {
   assert.equal(lockedWhileMenuOpen.bodyOverflow, "hidden", "body unlocked while menu remained open");
   record(viewport, "announcement close keeps menu background locked", lockedWhileMenuOpen);
 
+  // Once the child dialog closes, the same physical key can repeat on its
+  // trigger. Keep the parent open, focused and in place until another action.
+  const trigger = panel.locator(".side-panel-announcement-trigger");
+  await trigger.press("Enter");
+  await announcement.waitFor({ state: "visible" });
+  await page.keyboard.down("Escape");
+  try {
+    await announcement.waitFor({ state: "hidden" });
+    await page.waitForFunction(() =>
+      document.activeElement?.matches(".side-panel-announcement-trigger"),
+    );
+    const beforeRepeat = await panel.evaluate((node) => node.scrollTop);
+    await page.keyboard.down("Escape");
+    const afterRepeat = await page.evaluate(() => new Promise((done) => {
+      requestAnimationFrame(() => {
+        const panel = document.querySelector("#site-side-panel");
+        done({
+          open: panel?.dataset.open,
+          scroll: panel?.scrollTop,
+          focused: document.activeElement?.matches(".side-panel-announcement-trigger"),
+          overflow: getComputedStyle(document.body).overflow,
+        });
+      });
+    }));
+    assert.deepEqual(afterRepeat, { open: "true", scroll: beforeRepeat, focused: true, overflow: "hidden" });
+    record(viewport, "held Escape dismisses only the announcement", { beforeRepeat });
+  } finally {
+    await page.keyboard.up("Escape");
+  }
+
   await panel.locator(".side-panel-close").click();
   await panel.waitFor({ state: "hidden" });
   const unlocked = await page.evaluate(() => ({
@@ -379,6 +427,7 @@ async function checkArchiveFromMenu(page, viewport) {
   await page.locator(".side-panel-trigger").click();
   const panel = page.locator(".side-panel[data-open='true']");
   await panel.waitFor({ state: "visible" });
+  await showMenuRow(page, '.side-panel-links a[href="/form-archive"]');
   await panel.locator("a[href='/form-archive']").first().click();
   await page.waitForURL(/\/form-archive/);
   const frame = page.locator("#form-archive-frame");

@@ -375,7 +375,8 @@ function tonePage() {
         getImageData: () => ({ data: [...art.colour, 255] }),
       }),
     }),
-    elementsFromPoint: (_x, y) => {
+    elementsFromPoint: (x, y) => {
+      if (x < 0 || x >= view.innerWidth || y < 0 || y >= view.innerHeight) return [];
       const pageY = y + scrollY;
       const under = pageY >= art.top && pageY <= art.top + art.height ? [art] : [];
       const over = controls.filter((c) => pageY >= c.pageTop && pageY <= c.pageTop + 44);
@@ -482,6 +483,101 @@ test("a control below the fold is read as it comes into view, and is busy over a
   assert.equal(below.getAttribute("data-lg-tone"), null);
   assert.equal(page.timers.size, 0, "no timer left behind");
   assert.equal(page.listeners.size, 0, "no listener left behind");
+});
+
+for (const edge of ["top", "bottom"]) {
+  test(`the episode + samples its art after pausing just inside the ${edge} edge`, async () => {
+    const lib = await loadTone();
+    const page = tonePage();
+    page.art.top = 2000;
+    page.art.height = 182;
+    page.art.colour = [245, 240, 236];
+    const plus = page.control("plus", 2012);
+    page.controls.push(plus);
+    const stop = lib.watchLiquidTone(page.doc);
+    page.advance(1);
+    // The observer fires in its margin. It won't fire again on first
+    // contact with the viewport or once the button is fully visible.
+    const fromTop = edge === "top";
+    const height = page.view.innerHeight;
+    page.scrollTo(plus.pageTop - (fromTop ? -80 : height + 40));
+    page.intersect(160);
+    page.advance(40);
+    const moveTo = (top) => {
+      page.scrollTo(plus.pageTop - top);
+      page.listeners.get("scroll")();
+      page.advance(500);
+    };
+    moveTo(fromTop ? 9 - 44 : height - 9);
+    assert.equal(page.timers.size, 0, "no polling while paused at the edge");
+    moveTo(fromTop ? 80 : height - 180);
+    assert.equal(plus.hasAttribute("data-lg-busy"), true);
+    assert.equal(plus.getAttribute("data-lg-tone"), "light");
+    const once = page.reads.get("plus");
+    moveTo(height / 2);
+    assert.equal(page.reads.get("plus"), once, "no more reads while in view");
+    stop();
+  });
+}
+
+for (const edge of ["left", "right"]) {
+  test(`a rail reveals the artwork under a button clipped at its ${edge} edge`, async () => {
+    const lib = await loadTone();
+    const page = tonePage();
+    page.art.height = 400;
+    page.art.colour = [252, 252, 252];
+    const plus = page.control("plus", 122);
+    page.controls.push(plus);
+    // The button is inside the viewport even when the scrollable rail
+    // clips its artwork. Only expose the visible fraction to hit testing.
+    let fraction = 0;
+    const stack = page.doc.elementsFromPoint;
+    page.doc.elementsFromPoint = (x, y) => {
+      const along = (x - 20) / 120;
+      return (edge === "left" ? 1 - along : along) <= fraction ? stack(x, y) : [];
+    };
+    const stop = lib.watchLiquidTone(page.doc);
+    page.advance(1);
+    const thresholds = [page.io().options.threshold ?? 0].flat();
+    const slide = (next) => {
+      const crossed = !fraction || thresholds.some((t) => (fraction < t) !== (next < t));
+      fraction = next;
+      if (crossed) page.io().fn([{ target: plus, isIntersecting: true, intersectionRatio: next }]);
+      page.listeners.get("scroll")();
+      page.advance(500);
+    };
+    slide(0.1);
+    slide(1);
+    assert.equal(plus.hasAttribute("data-lg-busy"), true);
+    assert.equal(plus.getAttribute("data-lg-tone"), "light");
+    const reads = page.reads.get("plus");
+    slide(0.1);
+    assert.equal(page.reads.get("plus"), reads, "departing artwork needs no new estimate");
+    assert.equal(page.timers.size, 0);
+    stop();
+  });
+}
+
+test("a fixed button with its centre permanently off screen samples its visible part only at rest", async () => {
+  const lib = await loadTone();
+  const page = tonePage();
+  page.art.height = 800;
+  const pinned = page.control("pinned", -35);
+  page.controls.push(pinned);
+  const computed = page.view.getComputedStyle;
+  page.view.getComputedStyle = (el) => el === pinned ? { position: "fixed" } : computed(el);
+  const stop = lib.watchLiquidTone(page.doc);
+  page.advance(1);
+  page.intersect(160);
+  page.advance(40);
+  assert.equal(pinned.hasAttribute("data-lg-busy"), true);
+  page.listeners.get("scroll")();
+  page.advance(lib.SCROLL_REST_MS - 1);
+  assert.equal(page.reads.get("pinned"), 1, "not in the scroll peek queue");
+  page.advance(1000);
+  assert.equal(page.reads.get("pinned"), 2);
+  assert.equal(page.timers.size, 0);
+  stop();
 });
 
 test("the poster switching re-reads the controls over it, and only those", async () => {

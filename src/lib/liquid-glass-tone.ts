@@ -47,6 +47,9 @@ export const SCROLL_REST_MS = 160;
 export const SCROLL_PEEK_MS = 120;
 /** How far past the screen a control counts as coming into view. */
 export const NEAR_MARGIN = "40% 0px";
+// A rail can clip the 20%, 50% and 80% sample points even when the entire
+// button is inside the viewport. Revisit it once those points are exposed.
+const SAMPLE_COVERAGE = 0.85;
 /** How long the art must be still before the controls over it look again. */
 export const ART_SETTLE_MS = 320;
 /** Estimates per frame. */
@@ -226,10 +229,19 @@ export function watchLiquidTone(doc: Document = document) {
     }
     // Off screen (only near it): no pixels to read yet; the scroll's timer
     // brings it back once it is on.
-    if (box.bottom < 0 || box.top > view!.innerHeight || box.right < 0 || box.left > view!.innerWidth)
+    const height = view!.innerHeight;
+    if (box.bottom <= 0 || box.top >= height || box.right < 0 || box.left > view!.innerWidth)
       return null;
+    // A sliver can enter before the sample row. An empty hit stack there
+    // would mark the control plain and stop looking as it scrolls into view.
+    // A pinned control may never move further in, so sample its visible
+    // part instead. It will be read again at scroll rest as usual.
+    let y = box.top + box.height / 2;
+    if (y < 0 || y >= height) {
+      if (!entry.pinned) return null;
+      y = (Math.max(0, box.top) + Math.min(height, box.bottom)) / 2;
+    }
     nearing.delete(el);
-    const y = box.top + box.height / 2;
     const points = [0.2, 0.5, 0.8].map((f) => sampleAt(el, box.left + box.width * f, y));
     const n = points.length;
     const avg = points.reduce(
@@ -325,15 +337,16 @@ export function watchLiquidTone(doc: Document = document) {
               const el = io.target as HTMLElement;
               const entry = tracked.get(el);
               if (!entry) continue;
+              const wasNear = entry.near;
               entry.near = io.isIntersecting;
               if (!io.isIntersecting) {
                 nearing.delete(el);
                 continue;
               }
-              look(el);
+              if (!wasNear || io.intersectionRatio >= SAMPLE_COVERAGE) look(el);
             }
           },
-          { rootMargin: NEAR_MARGIN },
+          { rootMargin: NEAR_MARGIN, threshold: [0, SAMPLE_COVERAGE] },
         )
       : null;
 

@@ -1460,9 +1460,11 @@ export function SideMenuLayer({
 
   const onPanelKeyDown = (event: KeyboardEvent<HTMLElement>) => {
     if (!controlled || !isOpen) return;
+    // A held Escape can follow focus back from the announcement dialog.
     if (event.key === "Escape") {
       event.preventDefault();
       event.stopPropagation();
+      if (event.repeat) return;
       sideMenuRestoreFocusRef.current = true;
       close();
       return;

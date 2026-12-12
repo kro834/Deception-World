@@ -70,9 +70,10 @@ function mount({ open = true, announcementOpen = false } = {}) {
       return {};
     },
   });
-  exports.SideMenuLayer({ open, onOpenChange: (value) => changes.push(value) });
+  const layer = exports.SideMenuLayer({ open, onOpenChange: (value) => changes.push(value) });
   const cleanups = effects.map((callback) => callback()).filter(Boolean);
   return {
+    layer,
     history: (type) => subscribers.forEach((callback) => callback({ action: { type } })),
     changes,
     stateChanges,
@@ -97,6 +98,30 @@ test("history also dismisses a nested announcement instead of retaining a modal 
   const ui = mount({ open: false, announcementOpen: true });
   ui.history("BACK");
   assert.ok(ui.stateChanges.some(({ index, value }) => index === 0 && value === false));
+  ui.unmount();
+});
+
+test("holding Escape after dismissing an announcement leaves the menu open until a fresh press", () => {
+  const ui = mount({ announcementOpen: true });
+  const panel = ui.layer.props.children.find((child) => child.type === "aside");
+  const dialog = ui.layer.props.children.find((child) => child.type === "dialog");
+  const cancel = new Event("cancel", { cancelable: true });
+  dialog.props.onCancel(cancel);
+  assert.equal(cancel.defaultPrevented, true);
+  assert.ok(ui.stateChanges.some(({ index, value }) => index === 0 && value === false));
+  assert.deepEqual(ui.changes, []);
+
+  // Focus returns to the announcement trigger, so the next keydown reaches the panel.
+  const escape = (repeat) => {
+    const key = new Event("keydown", { bubbles: true, cancelable: true });
+    panel.props.onKeyDown(Object.assign(key, { key: "Escape", repeat }));
+    assert.equal(key.defaultPrevented, true);
+    assert.equal(key.cancelBubble, true);
+  };
+  escape(true);
+  assert.deepEqual(ui.changes, [], "a repeat must not dismiss the parent");
+  escape(false);
+  assert.deepEqual(ui.changes, [false]);
   ui.unmount();
 });
 

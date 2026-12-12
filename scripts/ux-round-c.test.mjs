@@ -79,10 +79,10 @@ test("the back gesture closes the menu through a feature-detected CloseWatcher",
   assert.match(cleanup, /^return \(\) => \{\s*watcher\?\.destroy\(\);/);
   // No history entries: the menu never pushes a state to catch Back.
   assert.doesNotMatch(chrome, /history\.(pushState|replaceState)/);
-  // Esc inside the menu is the panel's own and is cancelled, so it closes once.
+  // Always cancel Escape for CloseWatcher. Only a fresh press closes the panel.
   assert.match(
     chrome,
-    /if \(event\.key === "Escape"\) \{\s*event\.preventDefault\(\);\s*event\.stopPropagation\(\);\s*sideMenuRestoreFocusRef\.current = true;/,
+    /if \(event\.key === "Escape"\) \{\s*event\.preventDefault\(\);\s*event\.stopPropagation\(\);\s*if \(event\.repeat\) return;\s*sideMenuRestoreFocusRef\.current = true;\s*close\(\);/,
   );
 });
 
