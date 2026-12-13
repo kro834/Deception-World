@@ -3,7 +3,7 @@
    this sheet intentionally does not style portraits, stats or comparisons. */
 main.manager-page.manager-page:not(.is-sovereign) .manager-copy-section {
   --record-ink: #17252f;
-  --record-copy: #334653;
+  --record-copy: #253a48;
   --record-accent: color-mix(in srgb, var(--manager-accent, #205b6a) 35%, #163641);
   --record-foil: #88714b;
   color: var(--record-ink);
