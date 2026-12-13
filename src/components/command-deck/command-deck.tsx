@@ -298,6 +298,14 @@ function CommittedImage({
         if (value === undefined) node.removeAttribute(name);
         else if (node.getAttribute(name) !== value) node.setAttribute(name, value);
       };
+      if (srcSet === undefined && node.getAttribute("srcset") !== null) {
+        // Pin the selected print before dropping the responsive candidates.
+        // Removing sizes first lets WebKit request a temporary 100vw source.
+        set("src", src);
+        set("srcset", undefined);
+        set("sizes", sizes);
+        return;
+      }
       set("sizes", sizes);
       set("srcset", srcSet);
       set("src", src);

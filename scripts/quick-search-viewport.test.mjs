@@ -51,7 +51,7 @@ function keyboard(initial = {}) {
     view.dispatchEvent(new Event("resize"));
     flush();
   };
-  return { view, viewport, dialog, frames, values, writes: () => writes, change };
+  return { view, viewport, dialog, frames, values, writes: () => writes, change, flush };
 }
 
 test("quick search follows keyboard resize and pan once per frame, including frame zero", () => {
@@ -80,19 +80,20 @@ test("quick search follows keyboard resize and pan once per frame, including fra
 });
 
 test("a focused footer stays visible while the keyboard resizes a scaled panel", () => {
-  const { dialog, view, change } = keyboard();
-  const panel = {
+  const { dialog, view, change, flush } = keyboard();
+  view.HTMLElement = class {};
+  const panel = Object.assign(new EventTarget(), {
     offsetHeight: 200, clientHeight: 198, clientTop: 1, scrollTop: 0,
     getBoundingClientRect: () => ({ top: 32, height: 180 }),
     contains: (item) => item === footer,
-  };
-  const footer = {
+  });
+  const footer = Object.assign(new view.HTMLElement(), {
     matches: () => true,
     getBoundingClientRect: () => ({
       top: 32 + (310 - panel.scrollTop) * 0.9,
       bottom: 32 + (354 - panel.scrollTop) * 0.9,
     }),
-  };
+  });
   let resize;
   view.ResizeObserver = class {
     constructor(callback) { resize = callback; }
@@ -105,6 +106,11 @@ test("a focused footer stays visible while the keyboard resizes a scaled panel",
   resize();
   assert.equal(dialog.short, true);
   assert.equal(panel.scrollTop, 155);
+  panel.scrollTop = 0;
+  const [onFocus] = getEventListeners(panel, "focusin");
+  onFocus({ target: footer });
+  flush();
+  assert.equal(panel.scrollTop, 155, "focus alone brings the footer into view");
   panel.scrollTop = 0;
   dialog.ownerDocument.activeElement = null;
   resize();
@@ -135,6 +141,7 @@ test("a focused footer stays visible while the keyboard resizes a scaled panel",
   release();
   assert.equal(dialog.short, false);
   assert.equal(resize, null);
+  assert.equal(getEventListeners(panel, "focusin").length, 0);
 });
 
 test("a fractional edge stays in view even when the scroller rounds to whole pixels", () => {

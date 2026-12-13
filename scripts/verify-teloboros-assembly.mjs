@@ -399,14 +399,33 @@ for (const [name, engine, width, height] of [["chrome", chromium, 320, 568], ["w
     await changeCanvas.waitFor({ state: "detached" });
     assert.equal(await stage.locator(".tb-assembly__still").getAttribute("src"), "/teloboros-saga/armor.webp?v=20261205", name + " changing the motion preference settles on the intended artwork");
     await page.emulateMedia({ reducedMotion: "no-preference" });
+    await page.waitForSelector('#assembly[data-reduced="false"]');
     const formTabs = page.locator(".tb-forms__tabs");
     const maxTab = formTabs.getByRole("tab", { name: "マックス", exact: true });
     const ultraTab = formTabs.getByRole("tab", { name: "ウルトラ", exact: true });
     await maxTab.click();
+    // The previous assembly and the form gallery share selection. Require a
+    // settled Max portrait before testing an interruption in the other direction.
+    await page.waitForFunction(() => {
+      const stage = document.querySelector('.tb-forms__stage[data-form="max"]');
+      const max = stage?.querySelector('img[data-visible="true"]');
+      return max?.complete && max.naturalWidth > 0 && !stage.querySelector(".tb-portrait-armor");
+    });
     for (const key of ["Control+End", "Shift+ArrowRight"]) {
       await maxTab.press(key);
       assert.equal(await maxTab.getAttribute("aria-selected"), "true", name + " leaves " + key + " to the reader");
     }
+    // Control+End belongs to the browser. Its native scroll may continue
+    // after keyup and otherwise carry the portrait offscreen during End.
+    let stable = 0;
+    let lastY = await page.evaluate(() => scrollY);
+    for (let sample = 0; sample < 30 && stable < 3; sample++) {
+      await page.waitForTimeout(120);
+      const y = await page.evaluate(() => scrollY);
+      stable = Math.abs(y - lastY) < 0.5 ? stable + 1 : 0;
+      lastY = y;
+    }
+    assert.equal(stable, 3, name + " native modifier scroll settles before plain End");
     await maxTab.press("End");
     assert.equal(await ultraTab.getAttribute("aria-selected"), "true", name + " plain End selects Ultra");
     // Interrupt the portrait as soon as its painted surface has taken over.

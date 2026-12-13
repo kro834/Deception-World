@@ -96,6 +96,17 @@ export function acquireQuickSearchViewport(dialog: HTMLDialogElement, view: type
   const panel = dialog.querySelector<HTMLElement>(".quick-search-panel");
   let controls: ResizeObserver | undefined;
   let fitPanel: (() => void) | undefined;
+  let focusFrame: number | null = null;
+  const revealFocusedControl = (event: FocusEvent) => {
+    const target = event.target;
+    if (!panel || !(target instanceof view.HTMLElement) || !target.matches("button, a, input") || !panel.contains(target)) return;
+    if (focusFrame !== null) view.cancelAnimationFrame(focusFrame);
+    focusFrame = view.requestAnimationFrame(() => {
+      focusFrame = null;
+      if (dialog.ownerDocument.activeElement === target) revealQuickSearchItem(panel, target);
+    });
+  };
+  panel?.addEventListener("focusin", revealFocusedControl);
   if (panel && view.ResizeObserver) {
     fitPanel = () => {
       // A split window or interactive-widget=resizes-content can shrink
@@ -126,6 +137,8 @@ export function acquireQuickSearchViewport(dialog: HTMLDialogElement, view: type
   view.addEventListener("resize", queue);
   return () => {
     if (frame !== null) view.cancelAnimationFrame(frame);
+    if (focusFrame !== null) view.cancelAnimationFrame(focusFrame);
+    panel?.removeEventListener("focusin", revealFocusedControl);
     controls?.disconnect();
     viewport.removeEventListener("resize", queue);
     viewport.removeEventListener("scroll", queue);

@@ -485,10 +485,42 @@ function artworkControls(ui) {
   };
 }
 
-function workCover(ui, id = "world") {
+function workCoverElement(ui, id = "world") {
   const tab = find(ui.render(), (node) => node.props?.id === `command-deck-tab-${id}`);
-  return find(tab, (node) => node.props?.className === "command-deck-work-cover").props;
+  return find(tab, (node) => node.props?.className === "command-deck-work-cover");
 }
+
+function workCover(ui, id) {
+  return workCoverElement(ui, id).props;
+}
+
+test("pinning the World cover never exposes a 100vw slot or the old fallback", () => {
+  const ui = runtime();
+  const lead = artworkControls(ui).current.props.children.props;
+  const chosen = "/work-posters/world-1-384.webp";
+  const attrs = new Map();
+  const node = {
+    getAttribute: (key) => attrs.get(key) ?? null,
+    setAttribute: (key, value) => attrs.set(key, value),
+    removeAttribute(key) {
+      attrs.delete(key);
+      // A browser can select a new image after each individual mutation.
+      if (attrs.has("srcset")) assert.equal(attrs.get("sizes"), lead.sizes);
+      else assert.equal(attrs.get("src"), chosen);
+    },
+  };
+  const commit = () => {
+    const cover = workCoverElement(ui);
+    cover.type(cover.props).props.ref(node);
+  };
+  commit();
+  assert.equal(attrs.get("srcset"), lead.srcSet);
+  assert.equal(attrs.get("sizes"), lead.sizes);
+  lead.onLoad({ currentTarget: { currentSrc: chosen } });
+  commit();
+  assert.deepEqual(Object.fromEntries(attrs), { src: chosen });
+  ui.unmount();
+});
 
 test("the World tab shares the pending preview and then the actual selected lead file", async () => {
   const ui = runtime();
