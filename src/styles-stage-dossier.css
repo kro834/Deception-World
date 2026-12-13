@@ -1690,8 +1690,8 @@ html[data-family="dossier"]
   .rider-partner-copy
   p {
   margin: 0;
-  color: var(--sd-text-2);
-  font: 400 0.875rem/1.9 var(--sd-body);
+  color: var(--sd-text);
+  font: 400 1rem/1.85 var(--sd-body);
   letter-spacing: 0.03em;
 }
 
