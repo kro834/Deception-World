@@ -1167,6 +1167,34 @@ test("the manual inspection camera restores the same device-pixel origin after a
   }
 });
 
+test("held detail uses the returned caption layout before ResizeObserver delivery", () => {
+  const env = environment();
+  const { figure, range, stage, win, zoom } = env;
+  const seek = (percent) => {
+    range.value = percent;
+    range.fire("input");
+    env.frame();
+    return stage.style.transform;
+  };
+  try {
+    env.ready();
+    win.devicePixelRatio = 2;
+    figure.box = { ...figure.box, width: 350, height: 525 };
+    win.fire("resize");
+    seek("490");
+    zoom.fire("click");
+    env.frame();
+    const original = stage.style.transform;
+    figure.box = { ...figure.box, height: 514.25 };
+    env.resized(figure);
+    assert.notEqual(seek("810"), original);
+    // The original caption has already changed layout, though WebKit may
+    // deliver ResizeObserver after this first paint at the held playhead.
+    figure.box = { ...figure.box, height: 525 };
+    assert.equal(seek("490"), original);
+  } finally { env.restore(); }
+});
+
 test("zoomed resize uses the fractional figure, not the transformed stage", () => {
   const env = environment();
   const { figure, stage, root, range, zoom, win } = env;

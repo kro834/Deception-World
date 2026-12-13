@@ -1,4 +1,4 @@
-import { useEffect, useId, useRef, useState, type CSSProperties, type KeyboardEvent } from "react";
+import { useEffect, useId, useLayoutEffect, useRef, useState, type CSSProperties, type KeyboardEvent } from "react";
 import { DREAM_CASE_NOTES, DREAM_CASES } from "./dream-chapter-data";
 
 type DreamBridgeAxis = "all" | "reality" | "threshold" | "dreamscape";
@@ -491,6 +491,8 @@ export function DreamChapterStage({
 }) {
   const id = useId();
   const stageRef = useRef<HTMLElement | null>(null);
+  const controlsRef = useRef<HTMLDivElement>(null);
+  const pendingAnchor = useRef<{ index: number; top: number } | null>(null);
   const inViewRef = useRef(false);
   const operatedRef = useRef(false);
   const [bambooReady, setBambooReady] = useState(false);
@@ -549,6 +551,18 @@ export function DreamChapterStage({
     };
   }, []);
 
+  // The three chronology lanes above the stage reflow with the preview.
+  // Keep the visible controls under the reader's hand through this commit.
+  // External chapter changes and native Back have their own destinations.
+  useLayoutEffect(() => {
+    const anchor = pendingAnchor.current;
+    pendingAnchor.current = null;
+    const controls = controlsRef.current;
+    if (!anchor || !controls || selection.index !== anchor.index) return;
+    const delta = controls.getBoundingClientRect().top - anchor.top;
+    if (Math.abs(delta) > 1) window.scrollBy({ top: delta, behavior: "instant" });
+  }, [selection]);
+
   const episode = DREAM_CASES[selection.index];
   const phase = DREAM_CASE_PHASES[selection.index] ?? DREAM_CASE_PHASES[0];
   const note = DREAM_CASE_NOTES[selection.index];
@@ -556,6 +570,11 @@ export function DreamChapterStage({
   const select = (index: number) => {
     const next = Math.max(0, Math.min(DREAM_CASES.length - 1, index));
     const nextNo = DREAM_CASES[next]?.no ?? null;
+    const box = controlsRef.current?.getBoundingClientRect();
+    pendingAnchor.current =
+      box && box.bottom > 0 && box.top < window.innerHeight && next !== selection.index
+        ? { index: next, top: box.top }
+        : null;
     operatedRef.current = true;
     setBambooReady(true);
     setSelection((current) =>
@@ -632,7 +651,7 @@ export function DreamChapterStage({
           </div>
           <span className="dream-chapter-stage-plinth" />
         </div>
-        <div className="dream-chapter-stage-controls">
+        <div ref={controlsRef} className="dream-chapter-stage-controls">
           <div className="dream-chapter-stage-chapters" role="group" aria-label="舞台で章を選ぶ">
             {DREAM_CASES.map((item, index) => (
               <button

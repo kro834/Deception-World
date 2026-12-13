@@ -11,6 +11,30 @@ const browser = await launchPostBrowser();
 console.log(`Discussion post fixtures on ${engine}`);
 after(() => browser.close());
 
+async function leaveWithHome(page) {
+  // Let the browser finish the native Enter scroll and disabling the
+  // focused button. Do not move focus or scroll on the reader's behalf.
+  await page.evaluate(async () => {
+    let last = window.scrollY;
+    for (let frame = 0, stable = 0; frame < 30 && stable < 3; frame++) {
+      await new Promise((resolve) => requestAnimationFrame(resolve));
+      stable = last === window.scrollY ? stable + 1 : 0;
+      last = window.scrollY;
+    }
+  });
+  await page.keyboard.press("Home");
+  try {
+    await page.waitForFunction(() => window.scrollY <= 1);
+  } catch (error) {
+    console.error("Home did not reach the top", await page.evaluate(() => ({
+      y: window.scrollY, focus: document.activeElement?.tagName,
+      height: document.documentElement.scrollHeight, hash: location.hash,
+      overflow: getComputedStyle(document.body).overflow,
+    })));
+    throw error;
+  }
+}
+
 async function fixture(t, {
   signedIn = true, holdViewer, refreshFailures = [], holdRefresh = false, holdRetry, viewport, existing = [],
 } = {}) {
@@ -107,6 +131,8 @@ async function fixture(t, {
   const idle = section.locator('.discussion-content[aria-busy="false"]');
   if (signedIn) await input.waitFor();
   else await section.getByRole("link", { name: "ログインして参加" }).waitFor();
+  await page.waitForLoadState("load");
+  await page.evaluate(async () => { await document.fonts.ready; });
   // A pending initial hash restoration can otherwise undo the reader’s Home key.
   await page.waitForFunction(() =>
     !document.documentElement.matches("[data-loading], [data-route-cover], [data-route-scroll-settling]"),
@@ -138,8 +164,7 @@ async function fixture(t, {
       if (mode === "double") pendingLabel = await submit.innerText();
       if (mode === "move") await section.getByRole("link", { name: "アカウント" }).focus();
       if (mode === "away") {
-        await page.keyboard.press("Home");
-        await page.waitForFunction(() => window.scrollY <= 1);
+        await leaveWithHome(page);
       }
     } finally {
       reply.resolve(outcome);
@@ -355,8 +380,7 @@ test("retrying a receipt never restores focus to a section left with Home", asyn
   try {
     await alert.getByRole("button", { name: "再読み込み" }).press("Enter");
     await section.locator('.discussion-content[aria-busy="true"]').waitFor();
-    await page.keyboard.press("Home");
-    await page.waitForFunction(() => window.scrollY <= 1);
+    await leaveWithHome(page);
   } finally {
     gate.resolve();
   }

@@ -635,3 +635,18 @@
     box-shadow: inset 0 1px 0 rgb(255 244 214 / 0.48), 0 16px 32px -14px rgb(2 6 18 / 0.88), 0 0 24px -8px rgb(240 207 134 / 0.36);
   }
 }
+
+/* A dossier is a complete reading document. Keep offscreen chapters in the
+   accessibility tree while their visual arrival is held, and show a chapter
+   as soon as a reader follows its fragment or focuses one of its controls. */
+@media (prefers-reduced-motion: no-preference) {
+  html[data-dg-ready]:not([data-world-effects="economy"]) #dossier-index .manager-copy-section.dg-reveal {
+    visibility: visible;
+  }
+
+  html[data-dg-ready]:not([data-world-effects="economy"]) #dossier-index .manager-copy-section.dg-reveal:is(:target, :focus-within) {
+    animation: none;
+    opacity: 1;
+    translate: none;
+  }
+}

@@ -32,6 +32,7 @@ import {
   COMMAND_DECK_LEAD_POSTER,
   commandDeckArtworkSizes,
   observeCommandDeckLead,
+  retainCommandDeckLead,
 } from "@/lib/command-deck-poster";
 import { ArtworkStage } from "@/components/artwork-stage/artwork-stage";
 import { PosterDiscussionSlot } from "@/components/artwork-stage/poster-discussion-slot";
@@ -793,7 +794,7 @@ export function CommandDeck({ onReplay }: { onReplay?: () => void }) {
     const image = activeArtworkRef.current;
     if (activeFrame.index === 0 && image?.complete && image.naturalWidth > 0) {
       setFailedCover(null);
-      setLeadSource(image.currentSrc || image.src);
+      setLeadSource(retainCommandDeckLead(image));
     } else if (image?.complete && image.naturalWidth === 0 && image.getAttribute("src")) {
       setBrokenArtworkKey(activeFrame.key);
       setPosterFailure((failed) => failed ?? activeFrame.index);
@@ -1172,9 +1173,7 @@ export function CommandDeck({ onReplay }: { onReplay?: () => void }) {
                             if (active && frame.index === 0) {
                               const image = event.currentTarget;
                               setFailedCover(null);
-                              setLeadSource(
-                                image.currentSrc || image.src || COMMAND_DECK_LEAD_POSTER.fallbackSrc,
-                              );
+                              setLeadSource(retainCommandDeckLead(image));
                             }
                             if (staged) void load(frame, event.currentTarget);
                             else if (active && broken) {

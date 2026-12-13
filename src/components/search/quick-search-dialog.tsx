@@ -57,8 +57,10 @@ export default function QuickSearchDialog({
   pathname,
   takeSeed,
   onClose,
+  session,
 }: {
   open: boolean;
+  session: number;
   pathname: string;
   takeSeed: () => { text: string; submitted: boolean };
   onClose: () => void;
@@ -183,7 +185,7 @@ export default function QuickSearchDialog({
     resetSearchScroll(listRef.current);
     pendingQuery.current = submitted && seed.trim() ? seed.trim() : null;
     return () => closeDialog(dialog);
-  }, [closeDialog, onClose, open, pathname, takeSeed]);
+  }, [closeDialog, onClose, open, pathname, takeSeed, session]);
 
   const results = useMemo(
     () => (documents && trimmed ? searchDocuments(documents, trimmed) : []),

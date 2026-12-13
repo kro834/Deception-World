@@ -19,21 +19,6 @@ main.manager-page.manager-page:not(.is-sovereign) .manager-copy-section {
     0 16px 38px rgb(0 0 0 / 20%);
 }
 
-/* A dossier is a complete reading document. Keep offscreen chapters in the
-   accessibility tree while their visual arrival is held, and show a chapter
-   as soon as a reader follows its fragment or focuses one of its controls. */
-@media (prefers-reduced-motion: no-preference) {
-  #dossier-index .manager-copy-section.dg-reveal {
-    visibility: visible;
-  }
-
-  #dossier-index .manager-copy-section.dg-reveal:is(:target, :focus-within) {
-    animation: none;
-    opacity: 1;
-    translate: none;
-  }
-}
-
 /* One opening spread per person; subsequent records are quiet reading pages.
    The content and section anchors remain identical across both treatments. */
 main.manager-page.manager-page:not(.is-sovereign) .manager-copy-section[data-record-role="lead"] {

@@ -48,6 +48,16 @@ jobs:
       - name: Check all static gates in the common harness
         run: npm run harness -- run --full --no-browser --base-ref 00c344120f90deb7f3b93eb6a287407d75e763f3
 
+      - name: Identify failing static checks
+        if: failure()
+        run: |
+          for log in artifacts/harness/*/logs/*-test.log; do
+            if test -f "$log"; then
+              grep -E -A 14 '^not ok |^✖ ' "$log" | head -c 6000 | sed 's/^/  | /' || true
+              tail -10 "$log" | sed 's/^/  | /'
+            fi
+          done
+
   browser-matrix:
     if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest

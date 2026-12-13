@@ -546,6 +546,38 @@ test("the active World print recovers from a retained landscape source after rot
   assert.equal(observations, after, "an inactive print has no load listener");
 });
 
+test("a loaded World print is shared across rotation without a downgrade and return", () => {
+  const ui = runtime();
+  const lead = artworkControls(ui).current.props.children.props;
+  const sources = lead.srcSet.split(", ");
+  const image = { currentSrc: "", srcset: lead.srcSet };
+  const choose = (pixels) => {
+    const available = image.srcset.split(", ");
+    const entry = available.find((item) => parseInt(item.split(" ")[1], 10) >= pixels);
+    return (entry ?? available.at(-1)).split(" ")[0];
+  };
+  const load = (pixels) => {
+    image.currentSrc = choose(pixels);
+    lead.onLoad({ currentTarget: image });
+    assert.equal(workCover(ui).src, image.currentSrc);
+  };
+  // The first portrait needs 576 pixels. Both views can keep its 640w
+  // file when the 844 x 390 landscape aperture only needs 250 pixels.
+  load(576);
+  assert.equal(image.currentSrc, "/deception-world-poster-delivery-640.webp");
+  assert.equal(choose(250), image.currentSrc);
+  assert.equal(choose(576), image.currentSrc);
+  assert.equal(image.srcset, sources.slice(1).join(", "));
+  load(648);
+  assert.equal(image.currentSrc, "/deception-world-poster-delivery-720.webp");
+  assert.equal(choose(250), image.currentSrc);
+  load(754);
+  assert.equal(image.currentSrc, "/deception-world-poster-delivery.webp");
+  assert.equal(choose(576), image.currentSrc);
+  assert.equal(lead.srcSet, poster.COMMAND_DECK_LEAD_POSTER.srcSet, "a fresh visit keeps all sizes");
+  ui.unmount();
+});
+
 test("pinning the World cover never exposes a 100vw slot or the old fallback", () => {
   const ui = runtime();
   const lead = artworkControls(ui).current.props.children.props;

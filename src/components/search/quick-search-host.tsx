@@ -20,7 +20,7 @@ type QuickSearchProps = Parameters<Awaited<ReturnType<typeof importQuickSearch>>
 
 // This form lives with the host so a failed overlay chunk cannot swallow the
 // request. A native GET also starts with a fresh module map after reconnection.
-function QuickSearchUnavailable({ open, pathname, takeSeed, onClose }: QuickSearchProps) {
+function QuickSearchUnavailable({ open, pathname, takeSeed, onClose, session }: QuickSearchProps) {
   const dialogRef = useRef<HTMLDialogElement>(null);
   const fieldRef = useRef<HTMLInputElement>(null);
   const composingRef = useRef(false);
@@ -58,7 +58,7 @@ function QuickSearchUnavailable({ open, pathname, takeSeed, onClose }: QuickSear
       stop();
       dispose();
     };
-  }, [onClose, open, pathname, takeSeed]);
+  }, [onClose, open, pathname, takeSeed, session]);
   return (
     <dialog
       ref={dialogRef}
@@ -143,6 +143,7 @@ export function QuickSearchHost() {
   const pathname = useRouterState({ select: (state) => state.location.pathname });
   const [mounted, setMounted] = useState(false);
   const [openPath, setOpenPath] = useState<string | null>(null);
+  const [session, setSession] = useState(0);
   // Buffer keys while the lazy dialog loads. The dialog consumes the buffer once.
   const pendingRef = useRef<string | null>(null);
   const pendingSubmitRef = useRef(false);
@@ -180,6 +181,11 @@ export function QuickSearchHost() {
         retryOnOpen = false;
         QuickSearchDialog = lazy(loadQuickSearch);
       }
+      // close() removes the native modal synchronously, but React may batch
+      // its state update with an immediate reopen on the same route. Give
+      // each new opening a generation so the opening effect runs again.
+      if (pendingRef.current === null && !document.querySelector("dialog.quick-search[open]"))
+        setSession((value) => value + 1);
       pendingRef.current ??= "";
       setMounted(true);
       setOpenPath(path);
@@ -262,7 +268,11 @@ export function QuickSearchHost() {
           }
         }
       }
-      if (!isQuickSearchShortcut(event) || isTypingTarget(event.target)) return;
+      // WebKit can briefly leave focus on the just-closed modal's field.
+      // That hidden field must not block the shortcut to reopen the palette.
+      const inClosedSearch = event.target instanceof Element &&
+        Boolean(event.target.closest("dialog.quick-search:not([open])"));
+      if (!isQuickSearchShortcut(event) || (!inClosedSearch && isTypingTarget(event.target))) return;
       if (show()) event.preventDefault();
     };
     const stop = watchQuickSearchDeparture(window, () => {
@@ -285,6 +295,7 @@ export function QuickSearchHost() {
   return (
     <Suspense fallback={null}>
       <QuickSearchDialog
+        session={session}
         open={openPath === pathname}
         pathname={pathname}
         takeSeed={takeSeed}

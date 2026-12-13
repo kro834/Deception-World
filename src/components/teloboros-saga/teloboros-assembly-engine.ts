@@ -118,10 +118,10 @@ type Renderer = {
   cancelLeave(): void;
 };
 
-function cameraOffset(viewport: number, size: number, point: number, ratio: number) {
+function cameraOffset(viewport: number, size: number, point: number, ratio: number, origin: number) {
   const offset = size <= viewport ? (viewport - size) / 2
     : Math.max(viewport - size, Math.min(0, viewport / 2 - point * size));
-  return ratio ? Math.round(offset * ratio) / ratio : offset;
+  return ratio ? Math.round((origin + offset) * ratio) / ratio - origin : offset;
 }
 
 /** Whether full motion is allowed here (the site's terms): the still tiers
@@ -255,10 +255,9 @@ function makeEngineRenderer(
         : window.setTimeout(start, 400);
   };
   schedule();
-  const resize = () => {
-    // The inset stage is transformed by the camera. Its enclosing figure has
-    // the same unzoomed dimensions, including fractional CSS pixels.
-    const box = figure.getBoundingClientRect();
+  // The stage is transformed by the camera; the figure supplies the real
+  // unzoomed dimensions, including fractional CSS pixels.
+  const resize = (box = figure.getBoundingClientRect()) => {
     cssWidth = Math.max(1, box.width);
     cssHeight = Math.max(1, box.height);
     painted = NaN;
@@ -301,6 +300,13 @@ function makeEngineRenderer(
     const p = clampProgress(progress);
     const animationProgress = assemblyEngineProgress(p, root.dataset.form === "ultra" ? "ultra" : "max");
     if (detail) {
+      const ratio = root.dataset.mode === "manual" ? window.devicePixelRatio || 1 : 0;
+      const box = ratio ? figure.getBoundingClientRect() : null;
+      // Seeking changes the caption before this paint. Its grid row can
+      // already have resized while ResizeObserver is still pending.
+      if (box && (Math.max(1, box.width) !== cssWidth || Math.max(1, box.height) !== cssHeight)) {
+        resize(box);
+      }
       // The figure's rect in the stage (object-fit: contain, 2 : 3).
       const h = Math.min(cssHeight, cssWidth * 1.5);
       const w = h / 1.5;
@@ -310,12 +316,10 @@ function makeEngineRenderer(
       while (index < FOCUS.length - 1 && p > FOCUS[index][0]) index++;
       const [from, x0, y0] = FOCUS[index - 1], [to, x1, y1] = FOCUS[index];
       const t = smooth(from, to, p);
-      // Move the canvas stack together. For a held pose, align the artwork
-      // within the figure to the device grid before subtracting its insets.
-      // Scrolling and playback keep their continuous subpixel camera path.
-      const ratio = root.dataset.mode === "manual" ? window.devicePixelRatio || 1 : 0;
-      const x = cameraOffset(cssWidth, w * CLOSE_UP, x0 + (x1 - x0) * t, ratio) - left * CLOSE_UP;
-      const y = cameraOffset(cssHeight, h * CLOSE_UP, y0 + (y1 - y0) * t, ratio) - top * CLOSE_UP;
+      // Snap the artwork's viewport position in a held pose, including
+      // the figure's own fractional position. Motion keeps subpixel travel.
+      const x = cameraOffset(cssWidth, w * CLOSE_UP, x0 + (x1 - x0) * t, ratio, box?.left ?? 0) - left * CLOSE_UP;
+      const y = cameraOffset(cssHeight, h * CLOSE_UP, y0 + (y1 - y0) * t, ratio, box?.top ?? 0) - top * CLOSE_UP;
       if (ratio) stage.style.transform = `translate3d(${x}px, ${y}px, 0) scale(${CLOSE_UP})`;
       else stage.style.transform = `translate(${x}px, ${y}px) scale(${CLOSE_UP})`;
     } else if (stage.style.transform) {

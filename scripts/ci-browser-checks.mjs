@@ -53,7 +53,10 @@ try {
     if (result.code !== 0 || result.error || result.timedOut || result.signal) {
       failed.push(check.id);
       console.error("Failure", check.id, result);
-      const tail = readFileSync(log, "utf8").slice(-4000);
+      const outputText = readFileSync(log, "utf8");
+      for (const match of outputText.matchAll(/^FAIL .+|"status": "fail",\s*"error": .+/gm))
+        console.error("  |", match[0].slice(0, 1000));
+      const tail = outputText.slice(-4000);
       for (const line of tail.split(/[\r\n]/)) console.error("  |", line);
     } else {
       if (check === rx) {

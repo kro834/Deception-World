@@ -1,4 +1,4 @@
-import { useId, useRef } from "react";
+import { useId, useLayoutEffect, useRef } from "react";
 
 type GallerySearchControlsProps = {
   query: string;
@@ -10,6 +10,16 @@ export function GallerySearchControls({ query, onQueryChange }: GallerySearchCon
   const helpId = `${inputId}-help`;
   const inputRef = useRef<HTMLInputElement>(null);
   const composingRef = useRef(false);
+
+  // A visitor can type into the server-rendered search before the first
+  // React event handler attaches. Restore that input on hydration only.
+  const hydrated = useRef(false);
+  useLayoutEffect(() => {
+    if (hydrated.current) return;
+    hydrated.current = true;
+    const value = inputRef.current?.value;
+    if (value && !query) onQueryChange(value);
+  }, [onQueryChange, query]);
 
   return (
     <div className="gallery-search">

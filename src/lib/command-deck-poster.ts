@@ -22,6 +22,21 @@ export const COMMAND_DECK_LEAD_POSTER = {
   srcSet: printSources(0),
 } as const;
 
+// Once the lead and the tab share a loaded print, keep it available across
+// a smaller aperture. Dropping to a smaller file can make both images
+// revalidate the original independently when the viewport grows again.
+// Keep every larger candidate for native upgrades and the size observer.
+export function retainCommandDeckLead(image: HTMLImageElement) {
+  const source = image.currentSrc || image.src || COMMAND_DECK_LEAD_POSTER.fallbackSrc;
+  if (!image.currentSrc || !image.srcset) return source;
+  const selected = prints.find(([path]) => source.endsWith(path));
+  if (selected && image.srcset.includes(`${selected[0]} ${selected[1]}w`)) {
+    const sources = printSources(selected[1]);
+    if (image.srcset !== sources) image.srcset = sources;
+  }
+  return source;
+}
+
 // WebKit can retain the landscape print after the aperture grows again.
 // Keep native selection and the preloaded file unless a completed image is
 // actually short of pixels. naturalWidth is density-corrected, so use the

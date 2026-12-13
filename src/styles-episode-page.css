@@ -721,7 +721,7 @@ main.manager-page.episode-page::before {
 .episode-page .ep-next-teaser {
   margin: 0;
   color: #f5f7fc;
-  font-size: clamp(0.96rem, 2.2vw, 1.055rem);
+  font-size: clamp(0.96em, 2.2vw, 1.055em);
   line-height: 2.04;
   text-align: justify;
   text-justify: inter-character;
@@ -756,19 +756,19 @@ main.manager-page.episode-page::before {
     inset 0 1px 0 rgb(255 255 255 / 18%),
     0 22px 44px -26px rgb(0 0 0 / 84%);
   color: #fafcff;
-  font-size: clamp(1.03rem, 2.6vw, 1.18rem);
+  font-size: clamp(1.03em, 2.6vw, 1.18em);
   font-weight: 500;
   line-height: 1.98;
 }
 
-/* Match the World story's text-only scaling. Without the rem ratio, the
-   viewport term can hold the body at its original size as the root grows. */
+/* Match the World story's text-only scaling. The inherited-size ratio keeps
+   the viewport term from holding the prose at its original size when text grows. */
 @supports (font-size: calc(1px * (1rem / 16px))) {
   .episode-page .ep-prose p {
-    font-size: clamp(0.96rem, calc(2.2vw * (1rem / 16px)), 1.055rem);
+    font-size: clamp(0.96em, calc(2.2vw * (1em / 16px)), 1.055em);
   }
   .episode-page .ep-prose .ep-lead {
-    font-size: clamp(1.03rem, calc(2.6vw * (1rem / 16px)), 1.18rem);
+    font-size: clamp(1.03em, calc(2.6vw * (1em / 16px)), 1.18em);
   }
 }
 
@@ -2062,7 +2062,7 @@ html[data-world-effects="economy"] .episode-page .ep-cast-art {
 
 .episode-page :is(.ep-scene-index, .ep-scene-references) {
   min-width: 0;
-  font-size: 0.875rem;
+  font-size: 0.875em;
   line-height: 1.55;
 }
 
