@@ -974,6 +974,9 @@ export function CommandDeck({ onReplay }: { onReplay?: () => void }) {
                   height={item.artwork[0].height}
                   decoding="async"
                 />
+                <span className="command-deck-work-index" aria-hidden="true">
+                  {String(index + 1).padStart(2, "0")}
+                </span>
                 <span className="command-deck-work-caption">
                   <strong lang="en">{item.name}</strong>
                   <span className="command-deck-scene-ja">

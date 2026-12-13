@@ -1207,3 +1207,195 @@ html .command-deck .command-deck-works .command-deck-art-controls button:active 
     display: none;
   }
 }
+
+/* DW Relay / Command Deck. The original display face is Latin-only; Japanese
+   labels, prose, and the cinematic opening keep their existing font stacks. */
+@font-face {
+  font-family: "DW Relay";
+  src: url("/fonts/dw-relay.woff2") format("woff2");
+  font-style: normal;
+  font-weight: 700;
+  font-display: swap;
+  unicode-range: U+0020-007E;
+}
+
+.command-deck {
+  --deck-relay: "DW Relay", var(--deck-display), sans-serif;
+}
+
+.command-deck .command-deck-brand-mark,
+.command-deck .command-deck-brand strong {
+  font-family: var(--deck-relay);
+  font-weight: 700;
+  text-transform: uppercase;
+}
+.command-deck .command-deck-brand strong {
+  letter-spacing: 0.015em;
+}
+
+.command-deck .command-deck-work-index {
+  font-family: var(--deck-relay);
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  font-variant-numeric: tabular-nums;
+}
+.command-deck .command-deck-work-index {
+  position: absolute;
+  inset: 7px auto auto 8px;
+  padding: 2px 5px;
+  border: 1px solid rgb(210 234 245 / 24%);
+  border-radius: 4px;
+  background: #101821;
+  color: #e6f1fa;
+  font-size: 0.6875rem;
+  line-height: 1.25;
+}
+.command-deck .command-deck-works [data-work="world"] .command-deck-work-index {
+  inset-inline-start: auto;
+  inset-inline-end: 8px;
+}
+.command-deck .command-deck-works .is-selected[data-work="world"] .command-deck-work-index {
+  inset-inline-end: 33px;
+}
+.command-deck .command-deck-works [data-work="dream"] .command-deck-work-index {
+  inset-inline-start: auto;
+  inset-inline-end: 33px;
+}
+.command-deck .command-deck-works .is-selected .command-deck-work-index {
+  border-color: var(--work-accent);
+}
+
+.command-deck:not(#d) .command-deck-works .command-deck-scene-buttons > a {
+  border-radius: 11px;
+}
+.command-deck:not(#d) .command-deck-works .command-deck-scene-buttons > a.is-selected {
+  box-shadow:
+    inset 0 0 0 1px var(--work-accent),
+    inset 0 -3px 0 var(--work-accent);
+}
+.command-deck:not(#d) .command-deck-works .command-deck-scene-buttons > a:focus-visible {
+  outline: 2px solid #fff;
+  outline-offset: -5px;
+}
+
+.command-deck .command-deck-works .command-deck-title h1 {
+  font-family: var(--deck-relay);
+  font-weight: 700;
+  letter-spacing: 0.005em;
+  line-height: 1.02;
+  font-size: clamp(1.6rem, 4.3vw, 4.25rem);
+}
+.command-deck .command-deck-works .command-deck-title h1 span {
+  color: #f4f8fb;
+  -webkit-text-fill-color: currentColor;
+  background: none;
+  text-shadow: 0 3px 18px rgb(0 0 0 / 46%);
+}
+.command-deck .command-deck-works .command-deck-title h1 span + span {
+  color: var(--deck-accent-ink);
+}
+.command-deck:not(#d) .command-deck-works .command-deck-select {
+  justify-items: stretch;
+}
+.command-deck:not(#d) .command-deck-works .command-deck-enter.command-deck-enter {
+  min-block-size: 48px;
+  justify-self: start;
+  border: 1px solid var(--deck-accent);
+  background: linear-gradient(110deg, var(--deck-accent-ink), #eef8fb);
+  color: #0b1520;
+  box-shadow: 0 8px 26px -16px var(--deck-accent);
+}
+.command-deck:not(#d) .command-deck-works .command-deck-enter.command-deck-enter > svg {
+  flex-shrink: 0;
+}
+.command-deck:not(#d) .command-deck-works .command-deck-chapter-links > a {
+  min-block-size: 44px;
+  justify-content: flex-start;
+  border-radius: 8px;
+  padding-inline: clamp(6px, 1vw, 14px);
+  background: rgb(12 20 28 / 82%);
+  text-shadow: none;
+  overflow-wrap: anywhere;
+}
+.command-deck .command-deck-works .command-deck-art-controls > .command-deck-art-count {
+  font-family: var(--deck-relay);
+  font-weight: 700;
+  white-space: nowrap;
+}
+.command-deck .command-deck-works .command-deck-art-controls > .command-deck-art-count b {
+  font-weight: inherit;
+}
+@media (max-width: 659px) {
+  .command-deck .command-deck-works .command-deck-title h1 {
+    font-size: clamp(1.35rem, 6vw, 2.1rem);
+  }
+  .command-deck .command-deck-work-index {
+    font-size: 0.625rem;
+  }
+  .command-deck .command-deck-works [data-work="dream"] .command-deck-work-index {
+    inset-block: auto 5px;
+    inset-inline-end: 6px;
+  }
+}
+@media (min-width: 660px) and (orientation: landscape) and (max-height: 500px) {
+  .command-deck .command-deck-works [data-work="dream"] .command-deck-work-index {
+    inset-block: auto 5px;
+    inset-inline-end: 6px;
+  }
+}
+@media (max-width: 390px) {
+  .command-deck .command-deck-brand strong {
+    font-family: var(--deck-display);
+    text-transform: none;
+  }
+  .command-deck .command-deck-works .command-deck-chapter-links > a {
+    gap: 3px;
+    padding-inline: 5px;
+  }
+}
+@media (forced-colors: active) {
+  .command-deck .command-deck-works .command-deck-title h1 span {
+    color: CanvasText;
+    text-shadow: none;
+  }
+  .command-deck:not(#d) .command-deck-works .command-deck-enter.command-deck-enter,
+  .command-deck:not(#d) .command-deck-works .command-deck-chapter-links > a {
+    color: LinkText;
+    border-color: LinkText;
+    background: Canvas;
+  }
+  .command-deck:not(#d) .command-deck-works .command-deck-scene-buttons > a:focus-visible {
+    outline-color: Highlight;
+  }
+}
+.command-deck:not(#d) .command-deck-works .command-deck-featured-jump > a {
+  border: 1px solid rgb(218 232 246 / 36%);
+  border-radius: 8px;
+  background: #101d28;
+  color: #eaf5fc;
+}
+.command-deck:not(#d) .command-deck-works .command-deck-featured-jump > a:focus-visible {
+  outline: 2px solid currentColor;
+  outline-offset: 2px;
+}
+.command-deck:not(#d) .command-deck-works .command-deck-artwork-stage .artwork-stage__visual {
+  box-shadow: 0 0 0 1px rgb(210 234 245 / 16%), 0 18px 36px -30px #000;
+}
+@media (forced-colors: active) {
+  .command-deck .command-deck-work-index {
+    color: CanvasText;
+    border-color: ButtonText;
+    background: Canvas;
+  }
+  .command-deck:not(#d) .command-deck-works .command-deck-featured-jump > a {
+    color: LinkText;
+    border-color: LinkText;
+    background: Canvas;
+  }
+}
+
+/* The tap target stays full-size while the scene and poster settle. */
+html:not([data-world-effects="economy"]) .command-deck .command-deck-works
+  .command-deck-select .command-deck-chapter-links > a:nth-child(n) {
+  animation: none;
+}
