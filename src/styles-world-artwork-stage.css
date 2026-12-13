@@ -3816,3 +3816,26 @@ html[data-family="world"]:root:not(#r):not(#r) body main.site-shell.film-edition
     color: color-mix(in srgb, var(--tab-tone, #7ae8ff) 18%, #fff) !important;
   }
 }
+
+/* DW Relay is scoped to the poster's Latin branding and frame index.
+   The Japanese film title and the opening handoff focus stay untouched. */
+@font-face {
+  font-family: "DW Relay";
+  src: url("/fonts/dw-relay.woff2") format("woff2");
+  font-style: normal;
+  font-weight: 700;
+  font-display: swap;
+  unicode-range: U+0020-007E;
+}
+html[data-family="world"] #top.world-artwork-hero
+  .world-stage-identity .anime-work-title > b {
+  font-family: "DW Relay", var(--world-latin-display), sans-serif;
+  font-weight: 700;
+  font-style: normal;
+  letter-spacing: 0.08em;
+}
+html[data-family="world"] #top.world-artwork-hero .world-stage-readout output {
+  font-family: "DW Relay", var(--world-latin-display), monospace;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}

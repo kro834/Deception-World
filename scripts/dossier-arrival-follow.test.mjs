@@ -3,7 +3,7 @@ import { readFileSync } from "node:fs";
 import test from "node:test";
 import { settleArrivalsOnScroll } from "../src/lib/dossier-arrival-follow.ts";
 
-const loadGate = readFileSync(new URL("../src/components/load-gate.tsx", import.meta.url), "utf8");
+const loadGate = readFileSync(new URL("../src/components/route-scroll-guards.tsx", import.meta.url), "utf8");
 
 // A document with the arrival's animations at given page positions.
 function fakeView({ scrollY = 0, innerHeight = 844, animations }) {

@@ -13,7 +13,7 @@ import ts from "typescript";
    no reset, and the saved position is applied again once the page can hold
    it (src/components/load-gate.tsx). This runs the shipped functions. */
 
-const gate = readFileSync(new URL("../src/components/load-gate.tsx", import.meta.url), "utf8");
+const gate = readFileSync(new URL("../src/components/route-scroll-landing.ts", import.meta.url), "utf8") + "\n" + readFileSync(new URL("../src/components/route-scroll-guards.tsx", import.meta.url), "utf8");
 const slice = (from, to) => gate.slice(gate.indexOf(from), gate.indexOf(to));
 const code = ts.transpileModule(
   `${slice("const SCROLL_KEYS = new Set([", "let routeScrollMotionLocks")}

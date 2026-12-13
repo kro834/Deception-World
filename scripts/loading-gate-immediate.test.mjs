@@ -121,7 +121,7 @@ test("the form archive dive keeps its cinematic status without a numeric percent
 });
 
 test("the title dive hands asset warming to the covered shared transition", () => {
-  assert.match(gate, /transitionCovered\?: boolean/);
+  assert.match(readFileSync(new URL("../src/components/load-gate-context.tsx", import.meta.url), "utf8"), /transitionCovered\?: boolean/);
   assert.match(title, /assets:\s*WORLD_ENTER_ASSETS/);
   assert.match(title, /transitionCovered:\s*true/);
 });

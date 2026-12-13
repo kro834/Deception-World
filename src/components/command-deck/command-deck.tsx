@@ -36,7 +36,7 @@ import { OPENING_LOGO_FIRST } from "@/lib/opening-logo";
 import { LATEST_PUBLISHED_EPISODE } from "@/lib/episode-route-meta";
 import { launcherTile, posterImage } from "@/lib/thumbnail-images";
 import { rexonanceImage } from "@/lib/rexonance-images";
-import { GuardedLink, useLoadGate } from "@/components/load-gate";
+import { useLoadGate } from "@/components/load-gate-context";
 import { useRouter } from "@tanstack/react-router";
 import { waitForVisualPaint } from "@/lib/visual-paint";
 import { ScreeningEndedBadge, isScreeningEnded } from "@/components/screening-ended";
@@ -325,7 +325,59 @@ function DeckLink({
         : to === "/final-stage"
           ? FINAL_STAGE_ENTER_ASSETS
           : [];
-  return <GuardedLink to={to} hash={hash} assets={assets} {...props} />;
+  const { go, prepare } = useLoadGate();
+  const router = useRouter();
+  const hoverTimer = useRef<number | null>(null);
+  const warmed = useRef<{ href: string; priority: "low" | "high" } | null>(null);
+  const stopHover = () => {
+    if (hoverTimer.current === null) return;
+    window.clearTimeout(hoverTimer.current);
+    hoverTimer.current = null;
+  };
+  useEffect(() => stopHover, []);
+  const warm = (priority: "low" | "high") => {
+    stopHover();
+    const previous = warmed.current;
+    if (previous?.href === href && (previous.priority === "high" || priority === "low")) return;
+    const intent = { href, priority };
+    warmed.current = intent;
+    void prepare?.();
+    void Promise.all([
+      Promise.resolve().then(() => router.preloadRoute({ to })),
+      Promise.resolve().then(() => preloadAssets(assets, () => undefined, priority)),
+    ]).catch(() => {
+      if (warmed.current === intent) warmed.current = null;
+    });
+  };
+  return (
+    <a
+      {...props}
+      href={href}
+      onPointerEnter={(event) => {
+        if (event.pointerType === "touch") return;
+        stopHover();
+        hoverTimer.current = window.setTimeout(() => warm("low"), 85);
+      }}
+      onPointerLeave={stopHover}
+      onFocus={() => warm("low")}
+      onTouchStart={() => warm("high")}
+      onClick={(event) => {
+        if (
+          event.defaultPrevented ||
+          event.button !== 0 ||
+          event.metaKey ||
+          event.ctrlKey ||
+          event.shiftKey ||
+          event.altKey
+        ) return;
+        stopHover();
+        event.preventDefault();
+        event.stopPropagation();
+        if (event.detail !== 0) event.currentTarget.blur();
+        void go({ to, hash, assets, focusDestination: event.detail === 0 });
+      }}
+    />
+  );
 }
 
 /** The primary World door retains the title's existing covered dive. Other
@@ -337,7 +389,7 @@ function DeckWorldEntry({
   logoRef: RefObject<HTMLImageElement | null>;
   children: ReactNode;
 }) {
-  const { beginOpeningHandoff, go } = useLoadGate();
+  const { beginOpeningHandoff, go, prepare } = useLoadGate();
   const router = useRouter();
   const pending = useRef(false);
   const mounted = useRef(true);
@@ -356,6 +408,7 @@ function DeckWorldEntry({
   }, []);
 
   const warmDestination = () => {
+    void prepare?.();
     if (warmed.current) return;
     warmed.current = true;
     void Promise.all([
@@ -365,7 +418,7 @@ function DeckWorldEntry({
       warmed.current = false;
     });
   };
-  const enterWorld = async (keyboard: boolean) => {
+  const enterWorld = async (keyboard: boolean, sourceAnchor: HTMLAnchorElement) => {
     const logo = logoRef.current;
     if (pending.current) return;
     if (!logo) {
@@ -376,6 +429,34 @@ function DeckWorldEntry({
     }
     pending.current = true;
     navigating.current = false;
+    const preparation = prepare?.();
+    if (preparation && preparation !== true) {
+      const href = window.location.href;
+      let cancelled = false;
+      const cancel = () => { cancelled = true; };
+      const cancelOtherLink = (event: globalThis.MouseEvent) => {
+        if (event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+        const link = event.target instanceof Element ? event.target.closest("a[href]") : null;
+        if (link && link !== sourceAnchor) cancel();
+      };
+      window.addEventListener("popstate", cancel);
+      window.addEventListener("pagehide", cancel);
+      document.addEventListener("click", cancelOtherLink, true);
+      const ready = await preparation.finally(() => {
+        window.removeEventListener("popstate", cancel);
+        window.removeEventListener("pagehide", cancel);
+        document.removeEventListener("click", cancelOtherLink, true);
+      });
+      if (!mounted.current || cancelled || window.location.href !== href) {
+        pending.current = false;
+        return;
+      }
+      if (!ready) {
+        pending.current = false;
+        window.location.assign("/world");
+        return;
+      }
+    }
     const measured = logo.getBoundingClientRect();
     const viewport = window.visualViewport;
     const left = viewport?.offsetLeft ?? 0;
@@ -454,7 +535,7 @@ function DeckWorldEntry({
     event.preventDefault();
     event.stopPropagation();
     if (event.detail !== 0) event.currentTarget.blur();
-    void enterWorld(event.detail === 0);
+    void enterWorld(event.detail === 0, event.currentTarget);
   };
   return (
     <a
@@ -974,6 +1055,9 @@ export function CommandDeck({ onReplay }: { onReplay?: () => void }) {
                   height={item.artwork[0].height}
                   decoding="async"
                 />
+                <span className="command-deck-work-index" aria-hidden="true">
+                  {String(index + 1).padStart(2, "0")}
+                </span>
                 <span className="command-deck-work-caption">
                   <strong lang="en">{item.name}</strong>
                   <span className="command-deck-scene-ja">

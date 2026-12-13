@@ -464,7 +464,7 @@ export function TitleSequence() {
   // Visibility can return between the handoff's first paint and navigation.
   // That operation still owns the diving phase; recovery must not cancel it.
   const entryPendingRef = useRef(false);
-  const { beginOpeningHandoff, go } = useLoadGate();
+  const { beginOpeningHandoff, go, prepare } = useLoadGate();
   const router = useRouter();
   phaseRef.current = phase;
 
@@ -908,7 +908,18 @@ export function TitleSequence() {
   }, []);
 
   const enterWorld = useCallback(async () => {
-    if (phaseRef.current !== "complete") return;
+    if (phaseRef.current !== "complete" || entryPendingRef.current) return;
+    const preparation = prepare?.();
+    if (preparation && preparation !== true) {
+      entryPendingRef.current = true;
+      const ready = await preparation;
+      entryPendingRef.current = false;
+      if (!mountedRef.current || phaseRef.current !== "complete") return;
+      if (!ready) {
+        window.location.assign("/world");
+        return;
+      }
+    }
 
     const logo = logoRef.current;
     const hud = hudRef.current;
@@ -961,7 +972,7 @@ export function TitleSequence() {
     } finally {
       entryPendingRef.current = false;
     }
-  }, [beginOpeningHandoff, economyOpening, go, restoreTitleAfterEntry]);
+  }, [beginOpeningHandoff, economyOpening, go, prepare, restoreTitleAfterEntry]);
 
   useEffect(() => {
     const restoreTitleIfNeeded = () => {
