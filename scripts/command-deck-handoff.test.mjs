@@ -52,23 +52,39 @@ function testPosterFrames(index = 0) {
   };
 }
 
-function runtime({ reduced = false, economy = false, scene = 0, viewport, measured } = {}) {
+function runtime({ reduced = false, economy = false, scene = 0, viewport, measured, cold = false } = {}) {
   const paint = deferred(), route = deferred(), cleanups = [], starts = [], navigations = [], warmups = [], cancellations = [];
   const saved = [], backgroundImages = [];
+  const readiness = deferred(), assigned = [];
+  const windowHandlers = new Map(), documentHandlers = new Map();
+  class LinkElement { closest() { return this; } blur() {} }
+  const link = new LinkElement();
   const values = [], refs = [];
   const posterFrames = testPosterFrames(3 * scene);
   let allow = true, failure = false, warmThrows = false, stateIndex, refIndex, effectIndex;
   let tree;
   const jsx = (type, props) => ({ type, props });
   const gate = {
+    ...(cold ? { prepare: () => readiness.promise } : {}),
     beginOpeningHandoff(value) { starts.push(value); return allow; },
     async go(value) { navigations.push(value); if (failure) throw new Error("route cancelled"); await route.promise; },
   };
   const exports = {};
   runInNewContext(code, {
-    exports, CustomEvent, Image: class { constructor() { backgroundImages.push(this); } },
-    window: { innerWidth: 1000, innerHeight: 800, visualViewport: viewport, matchMedia: () => ({ matches: reduced }) },
-    document: { documentElement: { dataset: economy ? { worldEffects: "economy" } : {} }, dispatchEvent: (event) => { cancellations.push(event.type); } },
+    exports, CustomEvent, Element: LinkElement,
+    Image: class { constructor() { backgroundImages.push(this); } },
+    window: {
+      innerWidth: 1000, innerHeight: 800, visualViewport: viewport, matchMedia: () => ({ matches: reduced }),
+      location: { href: "http://local.test/", assign: (href) => assigned.push(href) },
+      addEventListener: (name, fn) => windowHandlers.set(name, fn),
+      removeEventListener: (name) => windowHandlers.delete(name),
+    },
+    document: {
+      documentElement: { dataset: economy ? { worldEffects: "economy" } : {} },
+      dispatchEvent: (event) => { cancellations.push(event.type); },
+      addEventListener: (name, fn) => documentHandlers.set(name, fn),
+      removeEventListener: (name) => documentHandlers.delete(name),
+    },
     require(name) {
       if (name === "@/lib/episode-route-meta") return { LATEST_PUBLISHED_EPISODE };
       if (name === "react") return {
@@ -89,7 +105,7 @@ function runtime({ reduced = false, economy = false, scene = 0, viewport, measur
         },
       };
       if (name === "react/jsx-runtime") return { jsx, jsxs: jsx };
-      if (name === "@/components/load-gate") return { GuardedLink() {}, useLoadGate: () => gate };
+      if (name === "@/components/load-gate-context") return { useLoadGate: () => gate };
       if (name === "@tanstack/react-router") return { useRouter: () => ({ preloadRoute: (value) => { warmups.push(value); if (warmThrows) throw new Error("warmup unavailable"); return Promise.resolve(); } }) };
       if (name === "@/lib/visual-paint") return { waitForVisualPaint: () => paint.promise };
       if (name === "@/lib/asset-loader") return {
@@ -134,12 +150,15 @@ function runtime({ reduced = false, economy = false, scene = 0, viewport, measur
   return {
     get tree() { return tree; },
     render, posterFrames, anchor, entry, starts, navigations, warmups,
-    paint, route, logoRect, cancellations, saved, backgroundImages,
+    paint, route, logoRect, cancellations, saved, backgroundImages, readiness, assigned,
+    fire: (name) => windowHandlers.get(name)?.({ type: name }),
+    otherLink: () => documentHandlers.get("click")?.({ target: new LinkElement(), button: 0 }),
     set allow(value) { allow = value; }, set failure(value) { failure = value; }, set warmThrows(value) { warmThrows = value; },
     unmount() { cleanups.forEach((cleanup) => cleanup?.()); },
     click(extra = {}) {
-      const event = { defaultPrevented: false, button: 0, detail: 1, currentTarget: { blur() {} },
+      const event = { defaultPrevented: false, button: 0, detail: 1, currentTarget: link, target: link,
         preventDefault() { this.defaultPrevented = true; }, stopPropagation() {}, ...extra };
+      documentHandlers.get("click")?.(event);
       anchor.props.onClick(event); return event;
     },
   };
@@ -576,5 +595,40 @@ test("late poster completion cannot overwrite a newer thumbnail choice", async (
   await flush();
   assert.equal(artworkControls(ui).number, "03");
   assert.equal(ui.saved.at(-1).artwork, 2);
+  ui.unmount();
+});
+
+
+test("cold World entry coalesces repeated clicks and waits to paint the cover", async () => {
+  const ui = runtime({ cold: true });
+  ui.click(); ui.click();
+  assert.equal(ui.starts.length, 0);
+  ui.readiness.resolve(true); await flush();
+  assert.equal(ui.starts.length, 1);
+  assert.equal(ui.navigations.length, 0);
+  ui.paint.resolve(); await flush();
+  assert.equal(ui.navigations.length, 1);
+  assert.equal(ui.navigations[0].transitionCovered, true);
+  ui.route.resolve(); await flush(); ui.unmount();
+});
+
+test("cancelled cold clicks do not enter World after the runtime arrives", async () => {
+  for (const event of ["pagehide", "popstate", "another-link"]) {
+    const ui = runtime({ cold: true }); ui.click();
+    if (event === "another-link") ui.otherLink();
+    else ui.fire(event);
+    ui.readiness.resolve(true); await flush();
+    assert.equal(ui.starts.length, 0, event);
+    assert.equal(ui.navigations.length, 0, event);
+    assert.deepEqual(ui.assigned, [], event);
+    ui.unmount();
+  }
+});
+
+test("a failed cold runtime keeps the World door usable as a native navigation", async () => {
+  const ui = runtime({ cold: true }); ui.click(); ui.readiness.resolve(false);
+  await flush();
+  assert.deepEqual(ui.assigned, ["/world"]);
+  assert.equal(ui.starts.length, 0);
   ui.unmount();
 });

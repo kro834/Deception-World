@@ -626,3 +626,21 @@ test("shared CSS, special-site components, DB boundaries, domain utilities and b
   const repoPlan = planChecks({ root: repoRoot, files: repoFiles });
   assert.deepEqual(repoPlan.unknownFiles, []);
 });
+
+
+test("a navigation runtime or deck change selects cold startup checks on both engines", (t) => {
+  const { root, write } = fixture(t);
+  write("scripts/verify-command-deck-startup.mjs");
+  for (const path of [
+    "src/components/load-gate-shell.tsx",
+    "src/components/command-deck/command-deck.tsx",
+    "src/components/route-scroll-landing.ts",
+    "src/routes/__root.tsx",
+    "scripts/verify-command-deck-startup.mjs",
+  ]) {
+    const { checks } = planChecks({ root, files: [path] });
+    const startup = checks.filter((check) => check.id.startsWith("verify-command-deck-startup"));
+    assert.deepEqual(startup.map((check) => check.env.PW_ENGINE), ["chromium", "webkit"], path);
+    assert.ok(startup.every((check) => check.requiresProductionBuild), path);
+  }
+});

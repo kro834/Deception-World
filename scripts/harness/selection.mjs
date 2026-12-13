@@ -97,6 +97,17 @@ const browserSuites = [
     timeoutMs: 600000,
   },
   {
+    id: "command-deck-startup",
+    match: /^(?:src\/(?:components\/(?:command-deck\/|load-gate[^/]*\.tsx$|route-scroll-[^/]+\.tsx?$)|routes\/(?:index|__root)\.tsx$)|scripts\/verify-command-deck-startup\.mjs$)/,
+    localOnly: true,
+    requiresProductionBuild: true,
+    timeoutMs: 120_000,
+    variants: [
+      { env: { PW_ENGINE: "chromium" } },
+      { suffix: "-webkit", browsers: ["webkit"], env: { PW_ENGINE: "webkit" } },
+    ],
+  },
+  {
     id: "opening-controls",
     areas: ["opening"],
     env: { PW_ENGINE: "chrome" },

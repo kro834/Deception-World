@@ -119,7 +119,7 @@ test("EP4 links its six forms and EP5 and EP6 each feature their designated char
 });
 
 test("dossier form hashes bypass the delayed top reset after route arrival", () => {
-  const gate = readFileSync(new URL("../src/components/load-gate.tsx", import.meta.url), "utf8");
+  const gate = readFileSync(new URL("../src/components/route-scroll-landing.ts", import.meta.url), "utf8") + "\n" + readFileSync(new URL("../src/components/route-scroll-guards.tsx", import.meta.url), "utf8");
   const linkPattern = gate.match(/const DOSSIER_SECTION_LINK =\s*([^;]+);/)?.[1];
   const recognized = gate.match(/const isDossierSectionHash =([\s\S]*?);/)?.[1];
   const reset = gate.match(/const resetRouteTop =([\s\S]*?);/)?.[1];

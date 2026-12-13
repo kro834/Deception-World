@@ -5,7 +5,7 @@ import test from "node:test";
 const read = (path) => readFileSync(new URL(`../${path}`, import.meta.url), "utf8");
 
 const router = read("src/router.tsx");
-const loadGate = read("src/components/load-gate.tsx");
+const loadGate = read("src/components/load-gate.tsx") + "\n" + read("src/components/route-scroll-guards.tsx") + "\n" + read("src/components/load-gate-context.tsx");
 const transitions = read("src/styles-route-transitions.css");
 const cutIns = read("src/styles-world/22.css");
 const zeus = read("src/components/zeus-button.tsx");

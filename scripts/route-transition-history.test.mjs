@@ -20,6 +20,10 @@ const source = readFileSync(new URL("../src/components/load-gate.tsx", import.me
 const code = ts.transpileModule(source, {
   compilerOptions: { module: ts.ModuleKind.CommonJS, jsx: ts.JsxEmit.ReactJSX },
 }).outputText;
+const landingCode = ts.transpileModule(
+  readFileSync(new URL("../src/components/route-scroll-landing.ts", import.meta.url), "utf8"),
+  { compilerOptions: { module: ts.ModuleKind.CommonJS } },
+).outputText;
 const riderReturnCode = ts.transpileModule(
   readFileSync(new URL("../src/components/world/rider-return-state.ts", import.meta.url), "utf8"),
   { compilerOptions: { module: ts.ModuleKind.CommonJS } },
@@ -254,6 +258,18 @@ function mount(
   const riderReturn = {};
   runInNewContext(riderReturnCode, { exports: riderReturn, window: win, URL });
   runInNewContext(entryPreparationCode, { exports: entryPreparation, window: win });
+  const landing = {};
+  runInNewContext(landingCode, {
+    exports: landing,
+    window: win,
+    document: doc,
+    KeyboardEvent,
+    PointerEvent,
+    require(name) {
+      if (name === "./world/rider-return-state") return riderReturn;
+      throw new Error(`Unexpected landing dependency: ${name}`);
+    },
+  });
   runInNewContext(code, {
     exports,
     window: win,
@@ -267,6 +283,8 @@ function mount(
     performance: { now: () => 1000 },
     require(name) {
       if (name === "./world/rider-return-state") return riderReturn;
+      if (name === "./route-scroll-landing") return landing;
+      if (name === "./load-gate-context") return { LoadGateContext: { Provider: "provider" } };
       if (name === "react")
         return {
           createContext: () => ({ Provider: "provider" }),

@@ -73,7 +73,8 @@ const LazyLegacyDataRetirement = optionalLazy(
   () => import("@/components/legacy-data-retirement"),
   (m): ComponentType<Record<string, never>> => m.LegacyDataRetirement,
 );
-import { AppGuards as RouteAppGuards, LoadGateProvider } from "@/components/load-gate";
+import { LoadGateProvider } from "@/components/load-gate-shell";
+import { AppGuards as RouteAppGuards } from "@/components/route-scroll-guards";
 import {
   sharedZeusButtonContext,
   ZEUS_BUTTON_ENABLED_KEY,
@@ -201,15 +202,6 @@ function droppable(Part: ComponentType<Record<string, never>>) {
   return DroppablePart;
 }
 
-/* The route scroll guards (src/components/load-gate.tsx AppGuards) place the
-   reader on arrival, reload and Back/Forward. Nothing on the page depends on
-   them to show: without them the router's own scroll restoration and the
-   browser's defaults apply. So a failure there drops them, not the page. The
-   cleanups of their effects that had started run as they unmount, which lets
-   go of the document flags they hold (data-route-restoring,
-   data-route-scroll-settling). They are not retried on the next page: they
-   read the document's reload position once, on their first render, and a
-   remount would take a later page for that reload. */
 const AppGuards = droppable(RouteAppGuards);
 
 /* html[data-dialog-open] stands in for :has(dialog[open]) in the World

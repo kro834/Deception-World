@@ -10,7 +10,7 @@ import test from "node:test";
 const read = (path) =>
   readFileSync(new URL(`../${path}`, import.meta.url), "utf8").replaceAll("\r\n", "\n");
 
-const loadGate = read("src/components/load-gate.tsx");
+const loadGate = read("src/components/load-gate.tsx") + "\n" + read("src/components/route-scroll-landing.ts") + "\n" + read("src/components/route-scroll-guards.tsx");
 
 test("a reader or contents jump in a dossier is aligned again while the page settles", () => {
   assert.match(
