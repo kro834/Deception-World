@@ -45,21 +45,44 @@ jobs:
           node scripts/verify-dream-dialog-history.mjs
           node scripts/verify-rexonance-loading-recovery.mjs
           PW_ENGINE=webkit PW_PROFILE='' node scripts/verify-rexonance-operability.mjs
-      - name: Run the common browser harness and require complete coverage
+      - name: Check all static gates in the common harness
+        run: npm run harness -- run --full --no-browser --base-ref 00c344120f90deb7f3b93eb6a287407d75e763f3
+
+  browser-matrix:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11]
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.sha }}
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npx --no-install playwright install --with-deps webkit
+      - name: Run all planned browser checks across independent runners
         shell: bash
         run: |
           set -euo pipefail
-          npm run harness -- run --full --memory --base-ref HEAD^ --output artifacts/harness/production
-          node --input-type=module <<'JS'
-          import {readFileSync} from 'node:fs';
-          import assert from 'node:assert/strict';
-          const report = JSON.parse(readFileSync('artifacts/harness/production/report.json'));
-          assert.equal(report.status, 'passed');
-          assert.equal(report.coverage.browser, 'passed');
-          JS
+          google-chrome --version
+          npm run --silent harness -- plan --full --memory --base-ref 00c344120f90deb7f3b93eb6a287407d75e763f3 > "$RUNNER_TEMP/plan.json"
+          npm run prebuild
+          node_modules/.bin/vite build
+          export BASE_URL=http://127.0.0.1:4597
+          PREVIEW_PORT=4597 node scripts/preview-production.mjs &
+          server=$!
+          trap 'kill "$server" 2>/dev/null || true' EXIT
+          node scripts/ci-browser-checks.mjs "$RUNNER_TEMP/plan.json" "${{ matrix.shard }}" "${{ strategy.job-total }}"
 
   verify-stage-promote:
-    needs: integration-browser-checks
+    needs: [integration-browser-checks, browser-matrix]
     if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     environment: production
