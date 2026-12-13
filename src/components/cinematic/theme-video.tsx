@@ -12,8 +12,14 @@ export function ThemeVideo({ theme, title, videoId }: ThemeVideoProps) {
   const section = useRef<HTMLElement>(null);
   // Native iframe loading started the distant ED on the initial World visit.
   // Render a same-size stand-in on the server instead, then create its player
-  // only as the section approaches or is linked directly. Keep the OP unchanged.
-  const [nearby, setNearby] = useState(theme !== "ed");
+  // only as the section approaches or is linked directly. OP requires play intent.
+  const [nearby, setNearby] = useState(false);
+  const [playing, setPlaying] = useState<string | null>(null);
+  const player = useRef<HTMLIFrameElement>(null);
+  const playOpening = theme === "op" && playing === videoId;
+  useEffect(() => {
+    if (playOpening) player.current?.focus({ preventScroll: true });
+  }, [playOpening]);
   useEffect(() => {
     if (theme !== "ed" || nearby) return;
     const target = section.current;
@@ -81,13 +87,24 @@ export function ThemeVideo({ theme, title, videoId }: ThemeVideoProps) {
           YouTubeで見る <span aria-hidden="true">↗</span>
         </a>
       </header>
-      {nearby ? (
+      {theme === "op" && !playOpening ? (
+        <button
+          type="button"
+          className="theme-video-placeholder theme-video-play"
+          aria-label={`${title}を再生（YouTube）`}
+          onClick={() => setPlaying(videoId)}
+        >
+          <span aria-hidden="true">▶</span>
+          OPを再生
+        </button>
+      ) : playOpening || nearby ? (
         <iframe
+          ref={player}
           title={`${label} ${title}`}
-          src={`https://${youtubeHost}/embed/${videoId}?playsinline=1`}
-          loading="lazy"
+          src={`https://${youtubeHost}/embed/${videoId}?playsinline=1${playOpening ? "&autoplay=1" : ""}`}
+          loading={playOpening ? "eager" : "lazy"}
           referrerPolicy="strict-origin-when-cross-origin"
-          allow="encrypted-media; picture-in-picture"
+          allow={playOpening ? "autoplay; encrypted-media; picture-in-picture" : "encrypted-media; picture-in-picture"}
           allowFullScreen
         />
       ) : (

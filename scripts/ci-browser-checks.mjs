@@ -1,7 +1,7 @@
 // Each matrix job has a clean checkout and its own production preview.
 // Use the harness plan, locks, environment and time limits without fail-fast.
 import assert from "node:assert/strict";
-import { mkdirSync, readFileSync } from "node:fs";
+import { appendFileSync, mkdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { acquireLock, launch, localUrl, waitForPreview, revision } from "./harness/runtime.mjs";
 
@@ -18,7 +18,17 @@ const shard = Number(index);
 const total = Number(count);
 assert.ok(Number.isInteger(total) && total > 0 && total <= checks.length);
 assert.ok(Number.isInteger(shard) && shard >= 0 && shard < total);
-const selected = checks.filter((_, i) => i % total === shard);
+// The eight independent Chrome contexts share one wall-clock budget. Their
+// time envelope is checked by the next job, including any runner start skew.
+const rx = checks.find((check) => check.id === "verify-rexonance-operability");
+assert.ok(rx && rx.timeoutMs === 180000);
+const profiles = ["desktop", "laptop-breakpoint", "tablet-breakpoint", "fold-cover",
+  "phone-390", "tablet-portrait", "reduced-motion", "forced-colors"];
+assert.ok(total >= profiles.length);
+const source = readFileSync(rx.args[0], "utf8").split("const profiles = [")[1].split("];")[0];
+assert.deepEqual(Array.from(source.matchAll(/name: "([^"]+)"/g), (m) => m[1]), profiles);
+const selected = checks.filter((check, i) => check !== rx && i % total === shard);
+if (profiles[shard]) selected.unshift(rx);
 const output = join(process.env.RUNNER_TEMP, "browser-results");
 mkdirSync(output, { recursive: true });
 const base = localUrl(process.env.BASE_URL);
@@ -34,7 +44,9 @@ try {
     if (check.baseUrlEnv) env[check.baseUrlEnv] = base;
     if (check.artifactDirEnv) env[check.artifactDirEnv] = dir;
     if (check.reportEnv) env[check.reportEnv] = join(dir, "report.json");
-    console.log("Running", check.id);
+    if (check === rx) env.PW_PROFILE = profiles[shard];
+    console.log("Running", check.id, env.PW_PROFILE || "");
+    const start = Date.now();
     const result = await launch(check.command, check.args, {
       cwd, env, log, timeoutMs: check.timeoutMs,
     }).done;
@@ -44,6 +56,13 @@ try {
       const tail = readFileSync(log, "utf8").slice(-4000);
       for (const line of tail.split(/[\r\n]/)) console.error("  |", line);
     } else {
+      if (check === rx) {
+        const end = Date.now();
+        const label = "PASS chromium/" + profiles[shard] + ":";
+        assert.ok(readFileSync(log, "utf8").includes(label), label);
+        appendFileSync(process.env.GITHUB_OUTPUT, `rx${shard}=${start},${end}\n`);
+        console.log(label, start, end);
+      }
       console.log("PASS", check.id);
     }
   }

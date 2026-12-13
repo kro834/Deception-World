@@ -494,6 +494,58 @@ function workCover(ui, id) {
   return workCoverElement(ui, id).props;
 }
 
+test("the active World print recovers from a retained landscape source after rotation", () => {
+  let resize;
+  let observations = 0;
+  let disconnected = false;
+  const view = {
+    devicePixelRatio: 3,
+    ResizeObserver: class {
+      constructor(callback) {
+        resize = (width, height) => callback([{ contentRect: { width, height } }]);
+      }
+      observe(node) { assert.equal(node, image); observations++; }
+      unobserve(node) { assert.equal(node, image); }
+      disconnect() { disconnected = true; }
+    },
+  };
+  const sources = poster.COMMAND_DECK_LEAD_POSTER.srcSet.split(", ");
+  const image = Object.assign(new EventTarget(), {
+    ownerDocument: { defaultView: view },
+    complete: true,
+    naturalWidth: 192,
+    currentSrc: "https://local.test/deception-world-poster-delivery-640.webp",
+    srcset: sources.join(", "),
+  });
+  const stop = poster.observeCommandDeckLead(image);
+  resize(192, 287.984375);
+  image.currentSrc = "https://local.test/work-posters/world-1-384.webp";
+  // A landscape image can finish before layout reports the smaller slot.
+  image.dispatchEvent(new Event("load"));
+  assert.equal(image.srcset, sources.join(", "), "ignore the previous portrait measurement");
+  resize(83.203125, 124.796875);
+  assert.equal(image.srcset, sources.join(", "), "a sufficient print stays untouched");
+  resize(192, 287.984375);
+  assert.equal(image.srcset, sources.slice(1).join(", "), "576px needs the 640w candidate");
+  image.currentSrc = "https://local.test/deception-world-poster-delivery-640.webp";
+  image.complete = false;
+  resize(216, 324);
+  assert.equal(image.srcset, sources.slice(1).join(", "), "do not supersede an in-flight request");
+  image.complete = true;
+  const before = observations;
+  image.dispatchEvent(new Event("load"));
+  assert.equal(observations, before + 1, "a completed request needs a fresh measurement");
+  resize(216, 324);
+  assert.equal(image.srcset, sources.slice(2).join(", "), "648px needs the 720w candidate");
+  resize(380, 570);
+  assert.equal(image.srcset, sources[3], "never exceed the original 1024w ceiling");
+  stop();
+  assert.ok(disconnected);
+  const after = observations;
+  image.dispatchEvent(new Event("load"));
+  assert.equal(observations, after, "an inactive print has no load listener");
+});
+
 test("pinning the World cover never exposes a 100vw slot or the old fallback", () => {
   const ui = runtime();
   const lead = artworkControls(ui).current.props.children.props;

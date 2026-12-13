@@ -1,21 +1,58 @@
 // The dashboard and its document preload must ask for the same poster candidate.
 // Its source remains the existing delivery asset. This module has no catalogue
 // imports, so the route head can use it without pulling all the poster data in.
-const leadSizes = [
-  // Small apertures can share the World selector's cover instead of fetching a second print.
-  "/work-posters/world-1-384.webp 384w",
-  "/deception-world-poster-delivery-640.webp 640w",
-  "/deception-world-poster-delivery-720.webp 720w",
-  "/deception-world-poster-delivery.webp 1024w",
-];
+const prints = [
+  ["/work-posters/world-1-384.webp", 384],
+  ["/deception-world-poster-delivery-640.webp", 640],
+  ["/deception-world-poster-delivery-720.webp", 720],
+  ["/deception-world-poster-delivery.webp", 1024],
+] as const;
+
+const printSources = (minimum: number) =>
+  prints
+    .filter(([, width]) => width >= minimum)
+    .map(([path, width]) => `${path} ${width}w`)
+    .join(", ");
 
 export const COMMAND_DECK_LEAD_POSTER = {
   src: "/deception-world-poster-delivery.webp",
   width: 1024,
   height: 1536,
   fallbackSrc: "/deception-world-poster-delivery-640.webp",
-  srcSet: leadSizes.join(", "),
+  srcSet: printSources(0),
 } as const;
+
+// WebKit can retain the landscape print after the aperture grows again.
+// Keep native selection and the preloaded file unless a completed image is
+// actually short of pixels. naturalWidth is density-corrected, so use the
+// selected file's descriptor for this comparison.
+export function observeCommandDeckLead(image: HTMLImageElement) {
+  const view = image.ownerDocument.defaultView;
+  if (!view?.ResizeObserver) return;
+  const { width, height } = COMMAND_DECK_LEAD_POSTER;
+  const observer = new view.ResizeObserver(([entry]) => {
+    const box = entry.contentRect;
+    const slot = Math.min(box.width, (box.height * width) / height);
+    if (!slot || !image.complete || !image.naturalWidth || !image.currentSrc) return;
+    const current = prints.find(([path]) => image.currentSrc.endsWith(path));
+    const need = Math.min(width, Math.ceil(slot * view.devicePixelRatio));
+    if (!current || current[1] >= need) return;
+    const sources = printSources(need);
+    if (image.srcset !== sources) image.srcset = sources;
+  });
+  // A load can precede the resize notification on rotation. Ask for fresh
+  // geometry even if a request was pending at the last measurement.
+  const remeasure = () => {
+    observer.unobserve(image);
+    observer.observe(image);
+  };
+  observer.observe(image);
+  image.addEventListener("load", remeasure);
+  return () => {
+    observer.disconnect();
+    image.removeEventListener("load", remeasure);
+  };
+}
 
 // The aperture is bounded by both the column width and the height of the
 // projection bay in styles-command-deck-works.css. Account for both so a

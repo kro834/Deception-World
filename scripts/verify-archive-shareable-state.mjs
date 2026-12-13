@@ -41,6 +41,7 @@ async function archiveState(frame) {
 async function checkOpeningChip(frame, expected) {
   // Measure in place. The rail can be below the fold and the tier can be
   // wider than the rail, so neither document visibility nor tier bounds work.
+  await frame.waitForLoadState("domcontentloaded");
   const opening = await frame.evaluate(async () => {
     // The bridge settles on a timer after the controllers' DOMContentLoaded.
     await new Promise((resolve) => setTimeout(resolve, 0));

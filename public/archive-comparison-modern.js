@@ -185,6 +185,8 @@
     const gridA = cardA.querySelector(".viz-grid");
     const gridB = cardB.querySelector(".viz-grid");
     if (!(gridA instanceof HTMLElement) || !(gridB instanceof HTMLElement)) return 0;
+    gridA.style.removeProperty("--compare-row-start");
+    gridB.style.removeProperty("--compare-row-start");
     const rowsA = rowsByLabel(cardA);
     const rowsB = rowsByLabel(cardB);
     const labels = [...rowsA.keys(), ...[...rowsB.keys()].filter((label) => !rowsA.has(label))];
@@ -245,6 +247,15 @@
       );
       cardA.style.setProperty("--compare-lead-height", `${height}px`);
       cardB.style.setProperty("--compare-lead-height", `${height}px`);
+    }
+    // Equal row heights still drift if wrapping above the grids places the
+    // first rows at different positions. Align their real starts after sizing
+    // the headers, leaving the existing fields and reading order intact.
+    if (pairs.length) {
+      const [firstA, firstB] = pairs[0];
+      const offset = firstA.getBoundingClientRect().top - firstB.getBoundingClientRect().top;
+      if (offset < 0) gridA.style.setProperty("--compare-row-start", `${-offset}px`);
+      if (offset > 0) gridB.style.setProperty("--compare-row-start", `${offset}px`);
     }
     return labels.length;
   };
@@ -639,14 +650,13 @@
         decorate(rowB, "tie", label);
       }
     });
-    renderDiff(root, sideA, sideB, cardA, cardB);
-    const alignedRows = alignSpecRows(cardA, cardB);
-
     const sameForm = cardA.dataset.formId === cardB.dataset.formId;
     updateSummary(sideA, leadsA, comparable, sameForm);
     updateSummary(sideB, leadsB, comparable, sameForm);
     sideA.classList.toggle("is-catalog-leader", leadsA > leadsB);
     sideB.classList.toggle("is-catalog-leader", leadsB > leadsA);
+    renderDiff(root, sideA, sideB, cardA, cardB);
+    const alignedRows = alignSpecRows(cardA, cardB);
     root.dataset.catalogComparison = "ready";
     root.dataset.catalogLeads = `${leadsA}:${leadsB}`;
     root.dataset.catalogRowsAligned = String(alignedRows);
@@ -675,6 +685,12 @@
       nearObserver?.disconnect();
       refresh();
       document.fonts?.ready.then(refresh);
+      // Observe only after activation so unopened archives keep their deferred layout.
+      if (resize) {
+        for (const root of roots) {
+          root.querySelectorAll(".compare-card-stack").forEach((stack) => resize.observe(stack));
+        }
+      }
     };
     const refreshIfStarted = () => {
       if (started) refresh();
@@ -685,7 +701,13 @@
       start();
       refresh();
     };
+    const resize = typeof ResizeObserver === "function"
+      ? new ResizeObserver(refreshIfStarted)
+      : null;
     roots.forEach((root) => {
+      root.addEventListener("animationend", (event) => {
+        if (event.target.matches(".compare-form-card")) refreshIfStarted();
+      });
       root.addEventListener("input", refreshOnUse, true);
       root.addEventListener("change", refreshOnUse, true);
       root.addEventListener("click", refreshOnUse, true);

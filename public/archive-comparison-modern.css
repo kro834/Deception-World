@@ -207,6 +207,7 @@
 [id$="saga-form-compare-ios"] .compare-form-card .viz-grid {
   grid-template-columns: minmax(0, 1fr) !important;
   gap: 0.38rem !important;
+  padding-block-start: var(--compare-row-start, 0px);
 }
 
 [id$="saga-form-compare-ios"] .compare-form-card .spec-item {

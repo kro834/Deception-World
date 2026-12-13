@@ -429,7 +429,11 @@ function environment({ reduced = false, covered = false, decodeStill, checkpoint
   install("window", win);
   install("document", doc);
   install("IntersectionObserver", Observer);
-  install("ResizeObserver", Observer);
+  class Resize extends Observer {
+    targets = new Set();
+    observe(target) { this.targets.add(target); }
+  }
+  install("ResizeObserver", Resize);
   install("MutationObserver", Observer);
   const changes = [];
   const controller = mountTeloborosAssembly(root, { form: "max", checkpoint, onFormChange: (form) => changes.push(form) });
@@ -437,6 +441,11 @@ function environment({ reduced = false, covered = false, decodeStill, checkpoint
   return {
     root, host, stage, figure, still, range, play, zoom, link, output, description, phases, forms, frames, idle, media, win, doc, html, observers, controller, changes, mutate,
     frame(now = 16) { const queued = [...frames.values()]; frames.clear(); queued.forEach((fn) => fn(now)); },
+    resized(target) {
+      for (const observer of observers) {
+        if (observer instanceof Resize && observer.targets.has(target)) observer.callback([]);
+      }
+    },
     ready() { host.dataset.rznState = "live"; host.dataset.rznLoad = "ready"; host.dataset.rznDrawnAt = "0"; mutate(host); },
     restore() {
       controller.dispose();
@@ -1120,6 +1129,42 @@ test("reduced motion mounts complete, never fetches the engine, supports still p
     assert.equal(env.frames.size, 0);
     assert.equal(env.range.value, "500");
   } finally { env.restore(); }
+});
+
+test("the manual inspection camera restores the same device-pixel origin after a detour", () => {
+  for (const form of ["max", "ultra"]) {
+    const env = environment();
+    const { controller, figure, range, stage, win, zoom } = env;
+    const seek = (value) => {
+      range.value = value;
+      range.fire("input");
+      env.frame();
+      return stage.style.transform;
+    };
+    try {
+      env.ready();
+      controller.setForm(form);
+      win.devicePixelRatio = 2;
+      figure.box = { ...figure.box, width: 350, height: 525 };
+      win.fire("resize");
+      seek("490");
+      zoom.fire("click");
+      env.frame();
+      const middle = stage.style.transform;
+      assert.notEqual(seek("810"), middle);
+      assert.equal(seek("490"), middle);
+      // Only the available grid row changes. No window or nav resize.
+      figure.box = { ...figure.box, height: 514.25 };
+      env.resized(figure);
+      env.frame();
+      assert.notEqual(stage.style.transform, middle);
+      figure.box = { ...figure.box, height: 525 };
+      env.resized(figure);
+      env.frame();
+      assert.equal(stage.style.transform, middle);
+      assert.equal(middle, "translate3d(-122.5px, -623.5px, 0) scale(2.4)");
+    } finally { env.restore(); }
+  }
 });
 
 test("zoomed resize uses the fractional figure, not the transformed stage", () => {

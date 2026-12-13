@@ -118,9 +118,10 @@ type Renderer = {
   cancelLeave(): void;
 };
 
-function cameraOffset(viewport: number, size: number, point: number) {
-  return size <= viewport ? (viewport - size) / 2
+function cameraOffset(viewport: number, size: number, point: number, ratio: number) {
+  const offset = size <= viewport ? (viewport - size) / 2
     : Math.max(viewport - size, Math.min(0, viewport / 2 - point * size));
+  return ratio ? Math.round(offset * ratio) / ratio : offset;
 }
 
 /** Whether full motion is allowed here (the site's terms): the still tiers
@@ -309,9 +310,14 @@ function makeEngineRenderer(
       while (index < FOCUS.length - 1 && p > FOCUS[index][0]) index++;
       const [from, x0, y0] = FOCUS[index - 1], [to, x1, y1] = FOCUS[index];
       const t = smooth(from, to, p);
-      const x = cameraOffset(cssWidth, w * CLOSE_UP, x0 + (x1 - x0) * t) - left * CLOSE_UP;
-      const y = cameraOffset(cssHeight, h * CLOSE_UP, y0 + (y1 - y0) * t) - top * CLOSE_UP;
-      stage.style.transform = `translate(${x}px, ${y}px) scale(${CLOSE_UP})`;
+      // Move the canvas stack together. For a held pose, align the artwork
+      // within the figure to the device grid before subtracting its insets.
+      // Scrolling and playback keep their continuous subpixel camera path.
+      const ratio = root.dataset.mode === "manual" ? window.devicePixelRatio || 1 : 0;
+      const x = cameraOffset(cssWidth, w * CLOSE_UP, x0 + (x1 - x0) * t, ratio) - left * CLOSE_UP;
+      const y = cameraOffset(cssHeight, h * CLOSE_UP, y0 + (y1 - y0) * t, ratio) - top * CLOSE_UP;
+      if (ratio) stage.style.transform = `translate3d(${x}px, ${y}px, 0) scale(${CLOSE_UP})`;
+      else stage.style.transform = `translate(${x}px, ${y}px) scale(${CLOSE_UP})`;
     } else if (stage.style.transform) {
       stage.style.transform = "";
     }
@@ -816,6 +822,8 @@ export function mountTeloborosAssembly(root: HTMLElement, options: { form: Assem
     schedule();
   }) : null;
   resizeObserver?.observe(root);
+  // A caption can resize the figure's grid row without resizing the runway.
+  resizeObserver?.observe(figure);
   if (nav) resizeObserver?.observe(nav);
   measureInset();
   showForm(options.form);

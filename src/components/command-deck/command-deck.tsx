@@ -28,7 +28,11 @@ import {
 } from "lucide-react";
 import { readLocalHistoryReturn, rememberLocalHistoryReturn } from "@/lib/local-history-return";
 import { readDeckSelection, saveDeckSelection } from "@/lib/command-deck-selection";
-import { COMMAND_DECK_LEAD_POSTER, commandDeckArtworkSizes } from "@/lib/command-deck-poster";
+import {
+  COMMAND_DECK_LEAD_POSTER,
+  commandDeckArtworkSizes,
+  observeCommandDeckLead,
+} from "@/lib/command-deck-poster";
 import { ArtworkStage } from "@/components/artwork-stage/artwork-stage";
 import { PosterDiscussionSlot } from "@/components/artwork-stage/poster-discussion-slot";
 import { useDecodedArtworkFrames } from "@/components/artwork-stage/use-decoded-artwork-frames";
@@ -779,6 +783,11 @@ export function CommandDeck({ onReplay }: { onReplay?: () => void }) {
       artworkRequest.current += 1;
     };
   }, [requestArtwork]);
+
+  useEffect(() => {
+    const image = activeArtworkRef.current;
+    if (image && activeFrame.index === 0 && artIndex === 0) return observeCommandDeckLead(image);
+  }, [activeFrame, artIndex]);
 
   useEffect(() => {
     const image = activeArtworkRef.current;

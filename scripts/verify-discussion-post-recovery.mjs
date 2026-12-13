@@ -107,8 +107,9 @@ async function fixture(t, {
   const idle = section.locator('.discussion-content[aria-busy="false"]');
   if (signedIn) await input.waitFor();
   else await section.getByRole("link", { name: "ログインして参加" }).waitFor();
-  if (viewport) await page.waitForFunction(() =>
-    !document.documentElement.matches("[data-loading], [data-route-cover]"),
+  // A pending initial hash restoration can otherwise undo the reader’s Home key.
+  await page.waitForFunction(() =>
+    !document.documentElement.matches("[data-loading], [data-route-cover], [data-route-scroll-settling]"),
   );
 
   async function send(outcome, mode = "keyboard") {

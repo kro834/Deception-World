@@ -51,6 +51,15 @@ jobs:
   browser-matrix:
     if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
+    outputs:
+      rx0: ${{ steps.browser.outputs.rx0 }}
+      rx1: ${{ steps.browser.outputs.rx1 }}
+      rx2: ${{ steps.browser.outputs.rx2 }}
+      rx3: ${{ steps.browser.outputs.rx3 }}
+      rx4: ${{ steps.browser.outputs.rx4 }}
+      rx5: ${{ steps.browser.outputs.rx5 }}
+      rx6: ${{ steps.browser.outputs.rx6 }}
+      rx7: ${{ steps.browser.outputs.rx7 }}
     strategy:
       fail-fast: false
       matrix:
@@ -68,6 +77,7 @@ jobs:
       - run: npm ci
       - run: npx --no-install playwright install --with-deps webkit
       - name: Run all planned browser checks across independent runners
+        id: browser
         shell: bash
         run: |
           set -euo pipefail
@@ -81,8 +91,31 @@ jobs:
           trap 'kill "$server" 2>/dev/null || true' EXIT
           node scripts/ci-browser-checks.mjs "$RUNNER_TEMP/plan.json" "${{ matrix.shard }}" "${{ strategy.job-total }}"
 
+  browser-deadline:
+    needs: browser-matrix
+    runs-on: ubuntu-latest
+    steps:
+      - name: Require all eight profiles within the original 180 second window
+        env:
+          RESULTS: ${{ toJSON(needs.browser-matrix.outputs) }}
+        run: |
+          node <<'JS'
+          const assert = require('node:assert/strict');
+          const results = JSON.parse(process.env.RESULTS);
+          const spans = Array.from({length: 8}, (_, i) => {
+            const value = results['rx' + i];
+            assert.match(value, /^\d+,\d+$/);
+            const [start, end] = value.split(',').map(Number);
+            assert.ok(end > start && start > 0);
+            return {start, end};
+          });
+          const elapsed = Math.max(...spans.map(s => s.end)) - Math.min(...spans.map(s => s.start));
+          console.log('All eight profiles took', elapsed, 'ms');
+          assert.ok(elapsed <= 180000);
+          JS
+
   verify-stage-promote:
-    needs: [integration-browser-checks, browser-matrix]
+    needs: [integration-browser-checks, browser-matrix, browser-deadline]
     if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     environment: production

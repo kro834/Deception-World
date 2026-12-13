@@ -107,7 +107,7 @@ try {
     if (name === "phone") {
       assert.ok(geometry.controlsBottom <= height, "phone poster controls fit before the fold");
       const opening = await page.locator("#op h2").boundingBox();
-      const player = await page.locator("#op iframe").boundingBox();
+      const player = await page.locator("#op .theme-video-play").boundingBox();
       assert.ok(
         opening && opening.y >= geometry.controlsBottom && opening.y + opening.height <= height,
         "the opening theme title is fully visible below the poster controls",
@@ -117,7 +117,7 @@ try {
           player.height >= 200 &&
           player.y >= opening.y + opening.height &&
           player.y + player.height <= geometry.storyHeadingTop,
-        "the inline opening player sits before the story at its usable height",
+        "the inline opening play control sits before the story at its usable height",
       );
 
       const enter = page.locator('#top .primary-action[href="#story"]');

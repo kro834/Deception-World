@@ -8,7 +8,7 @@ const base = new URL(process.env.BASE_URL || "http://127.0.0.1:18932");
 assert.ok(["http:", "https:"].includes(base.protocol));
 assert.ok(["localhost", "127.0.0.1", "[::1]"].includes(base.hostname));
 const edUrl = "https://www.youtube.com/embed/fglwAtunAj4?playsinline=1";
-const opUrl = "https://www.youtube-nocookie.com/embed/4Qh2xfLqa0g?playsinline=1";
+const opUrl = "https://www.youtube-nocookie.com/embed/4Qh2xfLqa0g?playsinline=1&autoplay=1";
 const watchUrl = "https://www.youtube.com/watch?v=fglwAtunAj4";
 const playerHosts = new Set([new URL(edUrl).hostname, new URL(opUrl).hostname]);
 const edPath = new URL(edUrl).pathname;
@@ -46,6 +46,7 @@ async function worldSession(
     javaScriptEnabled,
   });
   const requests = [];
+  const openingRequests = [];
   const errors = [];
   context.on("weberror", (event) => errors.push(event.error().message));
   await context.routeWebSocket("**/*", (socket) => socket.close());
@@ -53,6 +54,7 @@ async function worldSession(
     const request = route.request();
     const url = new URL(request.url());
     // Count unexpected preloads and alternate query strings even when blocked.
+    if (playerHosts.has(url.hostname) && url.pathname === new URL(opUrl).pathname) openingRequests.push(url.href);
     if (playerHosts.has(url.hostname) && url.pathname === edPath) requests.push(url.href);
     if (!["GET", "HEAD"].includes(request.method())) return route.abort();
     if (url.origin === base.origin) return route.continue();
@@ -74,7 +76,7 @@ async function worldSession(
         <button aria-pressed="false" onclick="this.setAttribute('aria-pressed','true')">Play</button>`,
     });
   });
-  return { context, page: await context.newPage(), requests, errors, phone };
+  return { context, page: await context.newPage(), requests, errors, phone, openingRequests };
 }
 
 // Other sections keep their native observations. For the ED, model either
@@ -337,7 +339,7 @@ async function checkEarlyQuoteFocus() {
 try {
   await checkEarlyQuoteFocus();
   for (const width of [320, 390, 1280]) {
-    const { context, page, requests, errors } = await worldSession(width);
+    const { context, page, requests, errors, openingRequests } = await worldSession(width);
     try {
       if (width === 390) await controlEdObserver(page, "batch");
       await page.goto(new URL("/world", base).href, { waitUntil: "domcontentloaded" });
@@ -357,7 +359,21 @@ try {
         dimensions && dimensions.width > 0 && dimensions.height >= 200,
         "the space is reserved",
       );
-      assert.equal(await page.locator("#op iframe").getAttribute("src"), opUrl);
+      const play = page.locator("#op .theme-video-play");
+      assert.equal(await page.locator("#op iframe").count(), 0);
+      assert.deepEqual(openingRequests, []);
+      const before = await play.boundingBox();
+      const request = page.waitForRequest(opUrl);
+      if (width === 1280) await play.press("Enter");
+      else await play.tap();
+      await request;
+      assert.deepEqual(openingRequests, [opUrl]);
+      const opening = page.locator("#op iframe");
+      assert.equal(await opening.getAttribute("src"), opUrl);
+      await page.waitForFunction(() => document.activeElement === document.querySelector("#op iframe"));
+      const after = await opening.boundingBox();
+      assert.ok(before && after && Math.abs(before.height - after.height) < 1 && Math.abs(before.width - after.width) < 1);
+      assert.ok(after.height >= 200 && after.y + after.height <= (await page.locator("#story h2").first().boundingBox()).y);
       const watch = watchLink(page);
       assert.equal(await watch.getAttribute("href"), watchUrl);
       assert.equal(

@@ -293,6 +293,7 @@ export default function QuickSearchDialog({
     const panel = list.parentElement;
     const isLink = activeOption?.kind === "all" || activeOption?.kind === "link";
     let overlap: IntersectionObserver | undefined;
+    let stopScroll: (() => void) | undefined;
     let retired = false;
     const ownsSelection = () =>
       !retired &&
@@ -304,6 +305,8 @@ export default function QuickSearchDialog({
       if (!ownsSelection()) return;
       overlap?.disconnect();
       overlap = undefined;
+      stopScroll?.();
+      stopScroll = undefined;
       const scroller = panel && window.getComputedStyle(list).overflowY === "visible" ? panel : list;
       const space = revealQuickSearchItem(scroller, row, list, field);
       if (!space || !field || !isLink || typeof IntersectionObserver === "undefined") return;
@@ -318,6 +321,19 @@ export default function QuickSearchDialog({
         { root: scroller, rootMargin: `0px 0px -${space + 1}px 0px` },
       );
       overlap.observe(row);
+      // A WebKit overflow scroll can move a tile across the inset root
+      // without a new intersection entry. Measure the same strip on scroll.
+      const syncPinnedField = () => {
+        if (!ownsSelection()) return;
+        const bounds = scroller.getBoundingClientRect();
+        const scale = bounds.height / scroller.offsetHeight || 1;
+        const top = bounds.top + scroller.clientTop * scale;
+        const bottom = top + (scroller.clientHeight - space - 1) * scale;
+        const item = row.getBoundingClientRect();
+        field.toggleAttribute("data-keep-query", !(item.top < bottom && item.bottom > top));
+      };
+      scroller.addEventListener?.("scroll", syncPinnedField, { passive: true });
+      stopScroll = () => scroller.removeEventListener?.("scroll", syncPinnedField);
     };
     reveal();
     // Rotation and keyboard dismissal can change the scroller without a new selection.
@@ -329,6 +345,7 @@ export default function QuickSearchDialog({
       retired = true;
       observer?.disconnect();
       overlap?.disconnect();
+      stopScroll?.();
       // A Tab to the field's clear button must retain the original pin.
       if (overlap) field?.toggleAttribute("data-keep-query", true);
     };
