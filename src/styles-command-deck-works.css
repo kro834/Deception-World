@@ -1411,3 +1411,16 @@ html:not([data-world-effects="economy"]) .command-deck .command-deck-works
     row-gap: 4px;
   }
 }
+
+@media (min-width: 560px) and (orientation: landscape) and (max-height: 500px) {
+  .command-deck .command-deck-works [data-work="final"] .command-deck-work-index {
+    inset-inline-start: auto;
+    inset-inline-end: 32px;
+  }
+}
+
+@media (max-width: 719px) and (orientation: landscape) and (max-height: 500px) {
+  .command-deck .command-deck-works .command-deck-work-index {
+    display: none;
+  }
+}
