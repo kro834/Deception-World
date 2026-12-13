@@ -578,6 +578,48 @@ test("a loaded World print is shared across rotation without a downgrade and ret
   ui.unmount();
 });
 
+test("a warm minimum World print needs no source writes until upgrade or departure", async () => {
+  const chosen = "https://local.test/work-posters/world-1-384.webp";
+  const larger = "https://local.test/deception-world-poster-delivery-640.webp";
+  for (const end of ["upgrade", "leave"]) {
+    const ui = runtime();
+    const lead = artworkControls(ui).current.props.children.props;
+    const attrs = new Map();
+    const writes = [];
+    const tab = {
+      currentSrc: chosen,
+      getAttribute: (name) => attrs.get(name) ?? null,
+      setAttribute(name, value) { writes.push(name); attrs.set(name, value); },
+      removeAttribute(name) { writes.push(name); attrs.delete(name); },
+    };
+    const commit = () => {
+      const cover = workCoverElement(ui);
+      cover.type(cover.props).props.ref(tab);
+    };
+    commit();
+    assert.equal(attrs.get("srcset"), lead.srcSet);
+    writes.length = 0;
+    const image = {
+      currentSrc: chosen,
+      get srcset() { return lead.srcSet; },
+      set srcset(value) { writes.push(value); },
+    };
+    lead.onLoad({ currentTarget: image });
+    commit();
+    assert.deepEqual(writes, [], "both images already selected the shared 384w file");
+    if (end === "upgrade") {
+      lead.onLoad({ currentTarget: { currentSrc: larger } });
+    } else {
+      artworkControls(ui).choices[1].props.onClick();
+      artworkControls(ui).pending.props.children.props.onLoad({ currentTarget: {} });
+      await flush();
+    }
+    commit();
+    assert.deepEqual(Object.fromEntries(attrs), { src: end === "upgrade" ? larger : chosen });
+    ui.unmount();
+  }
+});
+
 test("pinning the World cover never exposes a 100vw slot or the old fallback", () => {
   const ui = runtime();
   const lead = artworkControls(ui).current.props.children.props;

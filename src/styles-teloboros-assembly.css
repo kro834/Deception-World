@@ -87,6 +87,10 @@ html[data-mode="world"]:not([data-loading]):not([data-dialog-open]):not([data-ra
 .tb-assembly__engine[data-rzn-state="live"][data-rzn-drawn-at]:not([data-rzn-arming]) :is(.rzn-canvas, .rzn-field) { opacity: 1; transition: opacity 240ms cubic-bezier(.2, .7, .2, 1); }
 .tb-assembly__engine[data-rzn-state="live"][data-rzn-drawn-at]:not([data-rzn-arming]) .rzn-under { opacity: 0; transition: opacity 240ms cubic-bezier(.2, .7, .2, 1); }
 .tb-assembly__engine[data-rzn-state="live"][data-rzn-drawn-at]:not([data-rzn-arming]) .rzn-driver-standin { opacity: 0; transition: opacity 80ms linear 160ms; }
+/* Manual inspection is a held frame. The live entry crossfade must not
+   blend the previous phase into the selected pose when the skin hands off. */
+.tb-assembly[data-mode="manual"][data-view="detail"] .tb-assembly__engine
+  :is(.rzn-canvas, .rzn-field, .rzn-under, .rzn-driver-standin) { transition: none !important; }
 @media (prefers-reduced-motion: reduce) {
   .tb-assembly__engine :is(.rzn-canvas, .rzn-field, .rzn-under, .rzn-driver-standin) { transition: none !important; }
 }

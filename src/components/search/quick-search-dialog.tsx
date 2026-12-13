@@ -339,7 +339,17 @@ export default function QuickSearchDialog({
     };
     reveal();
     // Rotation and keyboard dismissal can change the scroller without a new selection.
-    const observer = typeof ResizeObserver === "undefined" ? null : new ResizeObserver(reveal);
+    // observe() queues an initial delivery even when nothing resized.
+    // Replaying reveal after a swipe would bury the footer under the fold.
+    const dimensions = () => [list.clientHeight, list.clientWidth, panel?.clientHeight,
+      panel?.clientWidth, field?.offsetHeight, row.offsetHeight, row.offsetTop].join("/");
+    let measured = dimensions();
+    const observer = typeof ResizeObserver === "undefined" ? null : new ResizeObserver(() => {
+      const next = dimensions();
+      if (next === measured) return;
+      measured = next;
+      reveal();
+    });
     observer?.observe(list);
     if (panel) observer?.observe(panel);
     if (field && isLink) observer?.observe(field);

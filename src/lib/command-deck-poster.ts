@@ -19,6 +19,7 @@ export const COMMAND_DECK_LEAD_POSTER = {
   width: 1024,
   height: 1536,
   fallbackSrc: "/deception-world-poster-delivery-640.webp",
+  smallestSrc: prints[0][0],
   srcSet: printSources(0),
 } as const;
 
@@ -30,6 +31,7 @@ export function retainCommandDeckLead(image: HTMLImageElement) {
   const source = image.currentSrc || image.src || COMMAND_DECK_LEAD_POSTER.fallbackSrc;
   if (!image.currentSrc || !image.srcset) return source;
   const selected = prints.find(([path]) => source.endsWith(path));
+  if (selected === prints[0]) return source;
   if (selected && image.srcset.includes(`${selected[0]} ${selected[1]}w`)) {
     const sources = printSources(selected[1]);
     if (image.srcset !== sources) image.srcset = sources;

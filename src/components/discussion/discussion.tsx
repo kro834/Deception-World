@@ -257,6 +257,24 @@ function DiscussionContent({
   }, [viewer]);
 
   useEffect(() => {
+    if (!busy || !postSignal.current || content.current?.closest("dialog")) return;
+    // Disabling or removing the submit/retry control drops focus to body.
+    // Some browsers still route Home to the former control's scroll box.
+    // Respect a reader leaving the inline thread, even if the receipt arrives
+    // before the browser has finished scrolling.
+    const leaveThread = (event: globalThis.KeyboardEvent) => {
+      if (event.key !== "Home" || event.defaultPrevented || event.isComposing ||
+        event.altKey || event.ctrlKey || event.metaKey || event.shiftKey ||
+        event.target !== document.body || document.activeElement !== document.body ||
+        !busyFocus.current || !postSignal.current || document.querySelector("dialog[open]")) return;
+      busyFocus.current = null;
+      window.scrollTo({ top: 0, behavior: "instant" });
+    };
+    window.addEventListener("keydown", leaveThread);
+    return () => window.removeEventListener("keydown", leaveThread);
+  }, [busy]);
+
+  useEffect(() => {
     const previous = busyFocus.current;
     const root = content.current;
     // A post is acknowledged before its follow-up list read finishes. Reveal

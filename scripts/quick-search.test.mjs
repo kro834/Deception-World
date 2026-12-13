@@ -695,6 +695,9 @@ test("a swipe past the pinned field reveals the final option without changing sc
   panel.scrollTop = height - panel.clientHeight;
   sample?.();
   assert.equal(pinned, false, "the sticky input cannot cover the last option");
+  listeners.get(panel)();
+  sample?.();
+  assert.equal(pinned, false, "an unchanged resize delivery must not undo a swipe to the footer");
   assert.equal(panel.scrollTop, height - panel.clientHeight);
   assert.equal(list.ownerDocument.activeElement, input);
   assert.equal(input.getAttribute("aria-activedescendant"), "qs-all");

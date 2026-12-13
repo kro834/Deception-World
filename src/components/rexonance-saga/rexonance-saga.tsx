@@ -1857,8 +1857,8 @@ export function RexonanceSaga() {
   }, [selectStage, lower]);
 
   // F57: comparison buttons change controlled state without a pointer on the
-  // rail. Synchronise its existing lens API after React commits aria-selected.
-  useEffect(() => {
+  // rail. Queue its measurement after aria-selected commits, before paint.
+  useLayoutEffect(() => {
     stageTabsRef.current?.dispatchEvent(new Event("liquidrelayout"));
   }, [stage]);
 

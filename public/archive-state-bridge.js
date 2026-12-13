@@ -72,17 +72,20 @@
   // timer can outlive pagehide if the frame goes into the back-forward cache.
   let revealOnOpen = ID.test(requestedForm);
   if (revealOnOpen) {
-    window.addEventListener(
-      "pagehide",
-      () => {
-        revealOnOpen = false;
-      },
-      { once: true },
-    );
+    const stop = () => {
+      revealOnOpen = false;
+    };
+    for (const type of ["pagehide", "pointerdown", "touchstart", "wheel", "keydown"]) {
+      window.addEventListener(type, stop, { once: true, passive: true, capture: true });
+    }
   }
+  let lastMove = null;
   const revealChip = (chip) => {
+    if (!revealOnOpen || chip.getAttribute("aria-checked") !== "true") return;
     const rail = chip.closest(".progression");
-    if (!rail || rail.scrollTop || !rail.clientWidth || !rail.clientHeight) return;
+    if (!rail || !rail.clientWidth || !rail.clientHeight) return;
+    const ours = lastMove && rail.scrollLeft === lastMove.x && rail.scrollTop === lastMove.y;
+    if (rail.scrollTop && !ours) return;
     const style = window.getComputedStyle(rail);
     const box = rail.getBoundingClientRect();
     const left = box.left + rail.clientLeft;
@@ -90,12 +93,12 @@
     // The phone rail snaps its first tier to the leading edge on load.
     // That consumes the rail's padding and can leave a nonzero scrollLeft.
     // Keep any other position the browser or reader has already chosen.
-    if (rail.scrollLeft) {
-      const first = rail.querySelector(".stage");
+    if (rail.scrollLeft && !ours) {
+      const aligned = (stage) => stage && Math.abs(stage.getBoundingClientRect().left - left) <= 1;
+      // A layout pass can re-snap to our tier's start, clipping its last card.
       if (
         !style.scrollSnapType.startsWith("x") ||
-        !first ||
-        Math.abs(first.getBoundingClientRect().left - left) > 1
+        (!aligned(rail.querySelector(".stage")) && !(lastMove && aligned(chip.closest(".stage"))))
       ) {
         return;
       }
@@ -104,20 +107,25 @@
     // chip inside the rail alone, even while the rail is below the fold.
     const rect = chip.getBoundingClientRect();
     if (!rect.width || !rect.height) return;
+    const move = (axis, target) => {
+      if (ours && lastMove.axis === axis && lastMove.target === target) return;
+      rail.scrollTo({ [axis]: target, behavior: "instant" });
+      lastMove = { x: rail.scrollLeft, y: rail.scrollTop, axis, target };
+    };
     if (
       style.overflowX === "auto" &&
       rail.scrollWidth > rail.clientWidth &&
       (rect.left < left || rect.right > left + rail.clientWidth)
     ) {
       const x = rail.scrollLeft + rect.left - left - (rail.clientWidth - rect.width) / 2;
-      rail.scrollTo({ left: x, behavior: "instant" });
+      move("left", x);
     } else if (
       style.overflowY === "auto" &&
       rail.scrollHeight > rail.clientHeight &&
       (rect.top < top || rect.bottom > top + rail.clientHeight)
     ) {
-      const y = rect.top - top - (rail.clientHeight - rect.height) / 2;
-      rail.scrollTo({ top: y, behavior: "instant" });
+      const y = rail.scrollTop + rect.top - top - (rail.clientHeight - rect.height) / 2;
+      move("top", y);
     }
   };
 
@@ -194,7 +202,19 @@
         compare.addEventListener(type, readPair);
       }
     }
-    if (revealOnOpen && state.form === requestedForm) revealChip(selected);
+    if (revealOnOpen && state.form === requestedForm) {
+      // The name and typography passes run on the next frame. Check the
+      // resulting geometry again before leaving the rail to the reader.
+      const reveal = () => revealChip(selected);
+      reveal();
+      if (document.readyState !== "complete") {
+        window.addEventListener("load", reveal, { once: true });
+      }
+      window.requestAnimationFrame(() => {
+        reveal();
+        window.requestAnimationFrame(reveal);
+      });
+    }
   };
   // A deferred script runs while readyState is already "interactive", before
   // DOMContentLoaded: a timer queued now could read the chips before the
@@ -213,6 +233,7 @@
     document.addEventListener("DOMContentLoaded", () => window.setTimeout(settleOnce, 0), {
       once: true,
     });
-    window.addEventListener("load", () => window.setTimeout(settleOnce, 0), { once: true });
+    // Load follows the controllers and precedes the parent frame's ready handshake.
+    window.addEventListener("load", settleOnce, { once: true });
   }
 })();

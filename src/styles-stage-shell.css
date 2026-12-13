@@ -3219,13 +3219,13 @@ html[data-family]
 @media (prefers-reduced-motion: no-preference) {
   html[data-family]:not([data-world-effects="economy"]) body #site-side-panel.side-panel {
     transition:
-      translate 0.42s var(--sh-ease),
-      visibility 0.42s;
+      translate 0.3s var(--sh-ease),
+      visibility 0.3s;
   }
 
   /* The tiles keep their art while the sheet slides away: the art is set
      only while it is open (nothing is fetched before the first open), so
-     its exit waits for the slide (0.42s) instead of emptying every plate
+     its exit waits for the slide (0.3s) instead of emptying every plate
      on the close's first frame. The tiles' own colour and press easing
      are kept as they were. */
   html[data-family]:not([data-world-effects="economy"])

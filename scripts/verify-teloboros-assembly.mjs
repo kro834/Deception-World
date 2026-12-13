@@ -353,12 +353,28 @@ for (const [name, engine, width, height] of [["chrome", chromium, 320, 568], ["w
       await magnifier.click();
       assert.equal(await slider.inputValue(), "490");
       assert.equal(await frameAt(490), middle, name + " same armor under the inspection camera");
+      const camera = () => figure.evaluate((el) => ({
+        box: el.getBoundingClientRect().toJSON(),
+        transform: el.querySelector(".tb-assembly__stage")?.style.transform,
+        animations: el.getAnimations({ subtree: true }).map((a) => a.playState),
+      }));
+      const firstCamera = await camera();
       const closeup = await visibleFrame();
       assert.ok(!sameView(closeup, fullView), name + " magnified seating in the viewport");
       await frameAt(810);
       assert.ok(!sameView(await visibleFrame(), closeup), name + " inspection follows the forming part");
       assert.equal(await frameAt(490), middle, name + " same armor after the close-up visits another phase");
-      assert.ok(sameView(await visibleFrame(), closeup), name + " reversible magnification");
+      const returned = await visibleFrame();
+      if (!sameView(returned, closeup)) {
+        let changed = 0, peak = 0;
+        for (let i = 0; i < returned.length; i++) {
+          const diff = Math.abs(returned[i] - closeup[i]);
+          if (diff > 2) changed++;
+          peak = Math.max(peak, diff);
+        }
+        console.error(JSON.stringify({ name, form, firstCamera, after: await camera(), changed, peak }));
+      }
+      assert.ok(sameView(returned, closeup), name + " reversible magnification");
       const full = stage.getByRole("button", { name: "全身に戻す" });
       await full.focus();
       await full.press("Enter");

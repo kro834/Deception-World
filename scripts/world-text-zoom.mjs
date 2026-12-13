@@ -47,6 +47,12 @@ export async function verifyWorldTextZoom(page, selectors, fixedType) {
         // cannot mask overflow by rerunning the initial phrase-fitting pass.
         for (const { node, size } of zoom)
           node.style.setProperty("font-size", `${size * 2}px`, "important");
+        // Force a synchronous root layout before reading descendant styles.
+        // Keep the entire check in the same task, including the exact 2x gate.
+        root.getBoundingClientRect();
+        const rootSize = fontSize(root);
+        if (Math.abs(rootSize - zoom[0].size * 2) > 0.25)
+          problems.push(`root: expected ${zoom[0].size * 2}px, got ${rootSize}px`);
         for (const { node, size, label } of blocks) {
           const enlarged = fontSize(node);
           if (Math.abs(enlarged - size * 2) > 0.25)

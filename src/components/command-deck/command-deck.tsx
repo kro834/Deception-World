@@ -293,8 +293,12 @@ function CommittedImage({
   srcSet,
   sizes,
   imageRef,
+  deferCoverPin,
   ...props
-}: Omit<ComponentProps<"img">, "ref"> & { imageRef?: RefObject<HTMLImageElement | null> }) {
+}: Omit<ComponentProps<"img">, "ref"> & {
+  imageRef?: RefObject<HTMLImageElement | null>;
+  deferCoverPin?: boolean;
+}) {
   const attach = useCallback(
     (node: HTMLImageElement | null) => {
       if (imageRef) imageRef.current = node;
@@ -304,6 +308,14 @@ function CommittedImage({
         else if (node.getAttribute(name) !== value) node.setAttribute(name, value);
       };
       if (srcSet === undefined && node.getAttribute("srcset") !== null) {
+        // Rewriting a matching responsive cover can revalidate the same
+        // URL in WebKit. The smallest active print cannot downsize. Pin it
+        // when leaving the lead, or when the lead upgrades to a larger file.
+        if (
+          deferCoverPin &&
+          node.currentSrc === src &&
+          node.getAttribute("srcset") === COMMAND_DECK_LEAD_POSTER.srcSet
+        ) return;
         // Pin the selected print before dropping the responsive candidates.
         // Removing sizes first lets WebKit request a temporary 100vw source.
         set("src", src);
@@ -315,7 +327,7 @@ function CommittedImage({
       set("srcset", srcSet);
       set("src", src);
     },
-    [src, srcSet, sizes, imageRef],
+    [src, srcSet, sizes, imageRef, deferCoverPin],
   );
   return <img {...props} ref={attach} />;
 }
@@ -713,9 +725,8 @@ export function CommandDeck({ onReplay }: { onReplay?: () => void }) {
   const pending = frames.pending ? DECK_ARTWORK[frames.pending.index] : null;
 
   const waitingForLead = activeFrame.key === 0 && artIndex !== null && !firstArtworkReady;
-  // Use the same candidates and aperture as the preload until the first
-  // print resolves. Pin that file so the tab won't fetch other full prints
-  // on resize after the reader moves to a different work.
+  // The active World tab can share the smallest responsive print until
+  // the lead changes. Other works keep the last loaded World file pinned.
   const worldCover =
     leadSource ??
     (activeFrame.index === 0 && brokenArtworkKey !== activeFrame.key
@@ -1070,6 +1081,9 @@ export function CommandDeck({ onReplay }: { onReplay?: () => void }) {
                     ? {
                         ...(!leadSource && imageProps(item.artwork[0])),
                         src: worldCover,
+                        deferCoverPin:
+                          activeFrame.index === 0 && artIndex === 0 &&
+                          worldCover.endsWith(COMMAND_DECK_LEAD_POSTER.smallestSrc),
                         onError: () => setFailedCover(worldCover),
                       }
                     : {
