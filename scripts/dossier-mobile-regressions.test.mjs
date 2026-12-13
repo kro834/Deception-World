@@ -6,7 +6,7 @@ const worldHome = readFileSync(
   new URL("../src/components/world/world-home.tsx", import.meta.url),
   "utf8",
 );
-const loadGate = readFileSync(new URL("../src/components/route-scroll-guards.tsx", import.meta.url), "utf8") + "\n" + readFileSync(new URL("../src/components/load-gate.tsx", import.meta.url), "utf8");
+const loadGate = readFileSync(new URL("../src/components/route-scroll-guards.tsx", import.meta.url), "utf8") + "\n" + readFileSync(new URL("../src/components/route-scroll-landing.ts", import.meta.url), "utf8") + "\n" + readFileSync(new URL("../src/components/load-gate.tsx", import.meta.url), "utf8");
 const router = readFileSync(new URL("../src/router.tsx", import.meta.url), "utf8");
 const riderPage = readFileSync(
   new URL("../src/components/world/rider-page.tsx", import.meta.url),
