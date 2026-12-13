@@ -413,7 +413,7 @@ test("the layer is mounted by the section's renderer and by the entry, on their 
   assert.ok(entry.indexOf("tbs-surge is-back") < entry.indexOf('className="rzn-under"'));
   assert.ok(entry.indexOf("tbs-surge is-front") > entry.indexOf('className="rzn-canvas"'));
   // Warmed on intent with the engine: the lines are never taken under the cover.
-  const gate = read("src/components/load-gate.tsx");
+  const gate = read("src/components/load-gate-controller.tsx");
   assert.match(gate, /import\("@\/components\/teloboros-saga\/teloboros-suit-surge"\)\s*\.then\(\(\{ warmTeloborosSurge \}\) => warmTeloborosSurge\(\)\)/);
   assert.match(read("src/styles-teloboros-entry.css"), /\[data-fallback\] \.tbe-engine :is\([^)]*\.tbs-surge\)/);
   // Decorative: no text, no label.

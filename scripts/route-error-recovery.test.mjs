@@ -2,30 +2,51 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { runInNewContext } from "node:vm";
 import test from "node:test";
+import { lazyRouteComponent } from "@tanstack/react-router";
+import * as React from "react";
 import ts from "typescript";
-import { renderToStaticMarkup } from "react-dom/server";
+import { renderToStaticMarkup, renderToString } from "react-dom/server";
 import * as jsx from "react/jsx-runtime";
+import { ZEUS_SURFACE_EVENT } from "../src/lib/zeus-surface.ts";
 
-const source = readFileSync(new URL("../src/lib/error-component.tsx", import.meta.url), "utf8");
+const source = readFileSync(new URL("../src/lib/load-error-boundary.tsx", import.meta.url), "utf8");
 const css = readFileSync(new URL("../src/styles-load-error.css", import.meta.url), "utf8");
 const code = ts.transpileModule(source, {
   compilerOptions: { module: ts.ModuleKind.CommonJS, jsx: ts.JsxEmit.ReactJSX },
 }).outputText;
 
-function mount() {
+function mount(server = false) {
   let reloads = 0;
+  let subscribe;
+  const page = new EventTarget();
+  page.document = { activeElement: null };
+  page.location = { reload: () => reloads++ };
+  page.navigator = { onLine: true };
+  const client = {
+    useSyncExternalStore(watch, read) {
+      subscribe = watch;
+      return read();
+    },
+  };
   const exports = {};
   runInNewContext(code, {
     exports,
-    window: { location: { reload: () => reloads++ } },
+    window: server ? undefined : page,
     require: (name) => {
+      if (name === "react") return server ? React : client;
       if (name === "react/jsx-runtime") return jsx;
       if (name === "lucide-react") return { TriangleAlert: () => null };
-      if (name === "@tanstack/react-router") return { Link: "a" };
+      if (name === "@/lib/zeus-surface") return { ZEUS_SURFACE_EVENT };
+      assert.equal(name, "@/styles-load-error.css?url");
       return { default: "/load-error.css" };
     },
   });
-  return { component: exports.AppErrorComponent, reloads: () => reloads };
+  return {
+    component: exports.AppErrorComponent,
+    page,
+    reloads: () => reloads,
+    watch: (notify) => subscribe(notify),
+  };
 }
 
 function find(element, type) {
@@ -61,7 +82,95 @@ test("retry creates a fresh document instead of reusing a rejected module promis
 
 test("the recovery sheet is isolated, static and has visible 48px controls", () => {
   assert.match(source, /href=\{loadErrorCss\}/);
+  const sheet = find(mount().component(), "link");
+  assert.equal(sheet.props.precedence, undefined, "the sheet cannot suspend the error controls");
+  assert.match(source, /min-h-12/, "controls retain touch targets before the sheet loads");
+  const base = readFileSync(new URL("../src/styles.css", import.meta.url), "utf8");
+  assert.match(
+    base,
+    /\.app-load-error-actions :where\(a, button\)\s*\{\s*text-decoration: underline;/,
+  );
   assert.match(css, /min-height: 48px/);
   assert.match(css, /:focus-visible[\s\S]*?outline: 3px solid/);
   assert.doesNotMatch(css, /@keyframes|animation:|backdrop-filter:/);
+});
+
+test("offline recovery waits for a fresh request, even if connectivity changes during a click", () => {
+  const ui = mount();
+  const button = find(ui.component(), "button");
+  let updates = 0;
+  const stop = ui.watch(() => updates++);
+  let moved = 0;
+  ui.page.document.activeElement = {
+    matches: (selector) => selector === ".app-load-error-actions button",
+    closest: (selector) =>
+      selector === "main" && { focus: ({ preventScroll }) => (moved += Number(preventScroll)) },
+  };
+  ui.page.navigator.onLine = false;
+  button.props.onClick();
+  assert.equal(ui.reloads(), 0, "an already rendered control checks again at activation");
+  ui.page.dispatchEvent(new Event("offline"));
+  assert.equal(moved, 1);
+  const offline = ui.component();
+  assert.equal(find(offline, "button").props.disabled, true);
+  assert.match(renderToStaticMarkup(offline), /オフラインです。/);
+  ui.page.navigator.onLine = true;
+  ui.page.dispatchEvent(new Event("online"));
+  assert.equal(updates, 2);
+  assert.equal(moved, 1);
+  assert.equal(ui.reloads(), 0, "restoring connectivity does not reload the current document");
+  const restored = find(ui.component(), "button");
+  assert.equal(restored.props.disabled, false);
+  restored.props.onClick();
+  assert.equal(ui.reloads(), 1);
+  stop();
+  ui.page.dispatchEvent(new Event("offline"));
+  ui.page.dispatchEvent(new Event("online"));
+  assert.equal(updates, 2, "both listeners leave with the error page");
+});
+
+test("the router renders one synchronous error page while the lazy 404 stalls or fails", async () => {
+  const routerSource = readFileSync(new URL("../src/router.tsx", import.meta.url), "utf8");
+  const { outputText } = ts.transpileModule(routerSource, {
+    compilerOptions: { module: ts.ModuleKind.CommonJS, jsx: ts.JsxEmit.ReactJSX },
+  });
+  const exports = {};
+  const missing = Promise.withResolvers();
+  let loads = 0;
+  runInNewContext(outputText, {
+    exports,
+    require(name) {
+      if (name === "@tanstack/react-router") return { createRouter: (o) => o, lazyRouteComponent };
+      if (name === "./routeTree.gen") return {};
+      if (name === "@/lib/route-initial-hash-scroll.js") return { preserveInitialHashScroll: () => false };
+      if (name === "@/lib/load-error-boundary") return { AppErrorComponent: mount(true).component };
+      assert.equal(name, "@/lib/error-component");
+      loads++;
+      return missing.promise;
+    },
+  });
+  const router = exports.getRouter();
+  const render = () =>
+    renderToString(
+      jsx.jsx(router.defaultErrorComponent, {
+        error: new Error("private route details"),
+      }),
+    );
+  const first = render();
+  assert.match(first, /<main id="main" tabindex="-1" data-skip-native-target=""/);
+  assert.match(first, /class="app-load-error-panel/);
+  assert.match(first, /ページを再読み込み/);
+  assert.deepEqual(
+    Array.from(first.matchAll(/<a [^>]*href="([^"]+)"/g), (m) => m[1]),
+    ["/world", "/library", "/search"],
+  );
+  assert.doesNotMatch(first, /private route details|<template|<img|<script|data-precedence/);
+  assert.equal(loads, 0, "normal startup and error recovery never fetch the 404 graph");
+  const preload = router.defaultNotFoundComponent.preload();
+  await new Promise(setImmediate);
+  assert.equal(loads, 1);
+  assert.equal(render(), first);
+  missing.reject(new Error("Failed to fetch dynamically imported module: private URL"));
+  await preload;
+  assert.equal(render(), first);
 });

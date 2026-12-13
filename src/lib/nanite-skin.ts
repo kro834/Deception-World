@@ -101,6 +101,8 @@ export type NaniteSkinInput = {
   readonly style: NaniteSkinStyle;
   readonly timeline: NaniteSkinTimeline;
   readonly prepareFlow?: PrepareNaniteFlow;
+  /** A pose held by the viewer needs the same detail after any detour. */
+  readonly isManualPose?: (context: CanvasRenderingContext2D) => boolean;
   /** The clock for the governor (ms); none in tests. */
   readonly now?: () => number;
 };
@@ -1700,9 +1702,10 @@ export function* prepareNaniteSkin(
     back: boolean,
     px: number,
     device: number,
+    detail = governor.level,
   ) => {
     const lead = front.timing.lead;
-    const share = NANITE_SKIN.levels[governor.level].motes;
+    const share = NANITE_SKIN.levels[detail].motes;
     const from = lowerBound(front.mt, front.motes, q);
     const to = lowerBound(front.mt, front.motes, q + lead);
     batchCount[0] = batchCount[1] = batchCount[2] = 0;
@@ -1769,12 +1772,13 @@ export function* prepareNaniteSkin(
     sy: number,
     liquid: CanvasImageSource,
     clipFormEdges = false,
+    detail = governor.level,
   ) => {
     context.globalCompositeOperation = "source-over";
     context.globalAlpha = 1;
     const [x0, y0, x1, y1] = front.box;
     if (band[2] > band[0])
-      through(context, liquid, 1, 1, 0, band[0], band[1], band[2], band[3], false, undefined, governor.level < 2);
+      through(context, liquid, 1, 1, 0, band[0], band[1], band[2], band[3], false, undefined, detail < 2);
     through(context, art, sx, sy, 1, x0, y0, x1, y1, false);
     if (band[2] > band[0]) {
       context.globalCompositeOperation = "lighter";
@@ -1806,20 +1810,22 @@ export function* prepareNaniteSkin(
     ratio: number,
   ) => {
     stats.drawn = 0;
+    // Keep measuring real costs for motion, even on a manually selected pose.
+    const detail = input.isManualPose?.(context) ? 0 : governor.level;
     const hasSkin = q > suit.first - suit.ahead - suit.timing.lead;
     if (!hasSkin) {
-      stats.drawn = flow?.draw(context, q, governor.level, vs, ratio) ?? 0;
+      stats.drawn = flow?.draw(context, q, detail, vs, ratio) ?? 0;
       finish(2);
       return;
     }
     freshScratch();
     const start = now();
-    const level = NANITE_SKIN.levels[governor.level];
-    if (update(suit, q, level.ripple)) bands(context, suit, input.art, artSX, artSY, metal);
+    const level = NANITE_SKIN.levels[detail];
+    if (update(suit, q, level.ripple)) bands(context, suit, input.art, artSX, artSY, metal, false, detail);
     const device = 1 / Math.max(1e-6, vs);
-    const drawn = flow?.draw(context, q, governor.level, vs, ratio);
+    const drawn = flow?.draw(context, q, detail, vs, ratio);
     if (drawn != null) stats.drawn = drawn;
-    else if (q < suit.last + suit.timing.lead) droplets(context, suit, q, false, ratio * device, device);
+    else if (q < suit.last + suit.timing.lead) droplets(context, suit, q, false, ratio * device, device, detail);
     const cost = now() - start;
     stats.ms = cost;
     if (stats.band) governor.feed(cost);
@@ -2056,6 +2062,7 @@ export function createNaniteSkinGeneration(options: {
   readonly style: NaniteSkinStyle;
   readonly beats: NaniteSkinBeats;
   readonly prepareFlow?: PrepareNaniteFlow;
+  readonly isManualPose?: NaniteSkinInput["isManualPose"];
   readonly changes?: { form: NaniteSkinLayer["form"] } | null;
   readonly onLayer?: (layer: NaniteSkinLayer | null) => void;
 }) {
@@ -2081,6 +2088,7 @@ export function createNaniteSkinGeneration(options: {
           style: options.style,
           timeline,
           prepareFlow: options.prepareFlow,
+          isManualPose: options.isManualPose,
           now,
         });
       } catch {

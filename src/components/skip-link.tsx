@@ -1,6 +1,7 @@
 import type { MouseEvent } from "react";
 import { useRouterState } from "@tanstack/react-router";
 import { isEpisodePageNo } from "@/lib/episode-route-meta";
+import { cancelHashAlignment } from "./route-scroll-guards";
 
 // The tallest sticky header (the World and dossier bars) ends at 76 px.
 const HEADER_CLEARANCE = 96;
@@ -68,6 +69,9 @@ function skipToContent(event: MouseEvent<HTMLAnchorElement>) {
   event.preventDefault();
   const target = skipTarget();
   if (!target) return;
+  // Enter and assistive activation can skip without a prior Tab or pointer
+  // press. The unchanged URL must not scroll back to the old fragment.
+  cancelHashAlignment();
   const focusable = target.matches(
     "a[href],button,input,select,textarea,summary,iframe,[tabindex]",
   );
@@ -120,8 +124,8 @@ export function SkipLink() {
   if (pathname === "/") return null;
   // The episode route's own number check, so a newly published episode
   // needs no change here; an unknown number renders the 404 (#main).
-  const episodeNo = /^\/world\/ep\/([^/]+)$/.exec(pathname)?.[1];
-  const fallbackId = SSR_SKIP_IDS[pathname] ??
+  const episodeNo = /^\/world\/ep\/([^/]+)$/i.exec(pathname)?.[1];
+  const fallbackId = SSR_SKIP_IDS[pathname.toLowerCase()] ??
     (episodeNo !== undefined && isEpisodePageNo(episodeNo) ? "episode-title" : "main");
   return (
     <a className="dw-skip-link" href={`#${fallbackId}`} onClick={skipToContent}>

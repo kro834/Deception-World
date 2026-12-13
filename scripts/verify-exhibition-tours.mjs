@@ -5,7 +5,7 @@ import { chromium, webkit } from "playwright";
 const base = process.env.BASE_URL || "http://127.0.0.1:8145";
 const engine = process.env.PW_BROWSER || "chromium";
 assert.ok(["chromium", "webkit"].includes(engine), "PW_BROWSER must be chromium or webkit");
-const output = `output/playwright/exhibition-tours-${engine}`;
+const output = process.env.OUTPUT_DIR || `output/playwright/exhibition-tours-${engine}`;
 await mkdir(output, { recursive: true });
 const browser = await (engine === "webkit" ? webkit : chromium).launch(
   engine === "chromium" ? { channel: process.env.PW_BROWSER_CHANNEL || "chrome" } : {},

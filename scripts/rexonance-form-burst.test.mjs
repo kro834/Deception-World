@@ -7,8 +7,10 @@
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
 import { readdirSync, readFileSync, statSync } from "node:fs";
+import { stripTypeScriptTypes } from "node:module";
 import test from "node:test";
 import { fileURLToPath } from "node:url";
+import { runInNewContext } from "node:vm";
 import sharp from "sharp";
 import { ASSEMBLY_BEATS } from "../src/lib/rexonance-resonance.js";
 import { skinBudget } from "../src/lib/rexonance-suit-skin.ts";
@@ -314,6 +316,55 @@ test("a play is a closed form of its clock: any moment, in any order, and a cut 
   assert.match(stage, /new IntersectionObserver\(/);
 });
 
+// Run the stage's actual checkout, return and warm-up without a WebGL context.
+function burstRenderers(t) {
+  t.mock.timers.enable({ apis: ["setTimeout"] });
+  const source = read("src/lib/rexonance-form-burst-stage.ts");
+  const start = source.indexOf("const IDLE_MS =");
+  const end = source.indexOf("/* ---------------- the sheets", start);
+  assert.ok(start !== -1 && end > start);
+  const code = stripTypeScriptTypes(source.slice(start, end).replace("export function", "function"));
+  return runInNewContext(`${code}\n;({ takeRenderer, giveRenderer, warmFormBurst, get idle() { return spare; } })`, {
+    setTimeout,
+    clearTimeout,
+    formBurstBudget: () => true,
+    FormBurstRenderer: { create: () => ({ canvas: { remove() {} }, resize() {}, dispose: t.mock.fn() }) },
+  });
+}
+
+for (const overlap of ["another play", "warm-up during play", "a lost second context"]) {
+  test(`the idle burst renderer keeps its original deadline with ${overlap}`, (t) => {
+    const stage = burstRenderers(t);
+    const playing = stage.takeRenderer();
+    if (overlap === "warm-up during play") assert.ok(stage.warmFormBurst());
+    else stage.giveRenderer(stage.takeRenderer());
+    const kept = stage.idle;
+    t.mock.timers.tick(10_000);
+    playing.lost = overlap === "a lost second context";
+    stage.giveRenderer(playing);
+    assert.equal(playing.dispose.mock.callCount(), 1);
+    t.mock.timers.tick(9_999);
+    assert.equal(stage.idle, kept);
+    assert.equal(kept.dispose.mock.callCount(), 0);
+    t.mock.timers.tick(1);
+    assert.equal(kept.dispose.mock.callCount(), 1);
+    assert.equal(stage.idle, null);
+  });
+}
+
+test("the idle burst renderer can be reused past its old deadline", (t) => {
+  const stage = burstRenderers(t);
+  assert.ok(stage.warmFormBurst());
+  const kept = stage.idle;
+  t.mock.timers.tick(10_000);
+  assert.equal(stage.takeRenderer(), kept);
+  stage.giveRenderer(kept);
+  t.mock.timers.tick(19_999);
+  assert.equal(kept.dispose.mock.callCount(), 0);
+  t.mock.timers.tick(1);
+  assert.equal(kept.dispose.mock.callCount(), 1);
+});
+
 test("a new pick mid-play hands on cleanly, in the panel and on the scene", () => {
   const panel = read("src/components/rexonance-saga/rexonance-form-burst.tsx");
   // The panel's figure is keyed by the form: the layer's effect is torn down
@@ -337,7 +388,7 @@ test("a new pick mid-play hands on cleanly, in the panel and on the scene", () =
     surge,
     /if \(burst && burst\.to !== form\) \{[\s\S]*?formOn = burst\.play\.swapped \? burst\.to : burst\.from;\s*endBurst\(\);/,
   );
-  assert.match(surge, /if \(q < FORM_STRETCH\[0\]\) \{[\s\S]*?endBurst\(\);\s*formOn = "standard";/);
+  assert.match(surge, /if \(q < FORM_STRETCH\[1\]\) \{[\s\S]*?endBurst\(\);\s*formOn = "standard";\s*rising = true;/);
   assert.match(surge, /endBurst\(\);\s*formOn = "";\s*\/\/ \(A leave cut short[^\n]*\n\s*endLeave\(true\);/);
   assert.match(surge, /const endBurst = \(\) => \{\s*if \(!burst\) return;\s*burst\.play\.cancel\(\);\s*burst = null;\s*redraw = true;/);
   assert.match(surge, /showClassic\(bursting \? 0 : growing\.classic\)/);
@@ -422,21 +473,18 @@ test("the play's chunk is fetched on demand, by Rexonance's own pages only", asy
   const loader = read("src/lib/rexonance-form-burst-loader.ts");
   assert.match(loader, /createFormBurstLoader\(\(\) => import\("\.\/rexonance-form-burst-stage"\)\)/);
   assert.equal([...loader.matchAll(/^import /gm)].length, 0, "the loader itself imports nothing");
-  // Asked for only where a change may play: near the panel, or the scene
-  // past its middle with a form to change to.
+  // Asked for only where a change may play: near the panel, in the lab
+  // after .4 or over the finished suit on the runway.
   assert.match(
     read("src/components/rexonance-saga/rexonance-form-burst.tsx"),
     /new IntersectionObserver\([\s\S]*?void formBurst\.load\(\)[\s\S]*?\{ rootMargin: "100% 0px" \}/,
   );
-  assert.match(
-    read("src/components/rexonance-saga/rexonance-suit-surge.tsx"),
-    // (ULTRA's and MAX's own suit-ups end in the scene's burns, owner
-    // 2026-12-09: only a later change from them asks for the play.)
-    /if \(\s*q > 0\.4 &&\s*\(direct \|\|\s*\(form !== "standard" && form !== "ultra" && form !== "max"\) \|\|\s*\(formOn && formOn !== form\)\)\s*\)\s*askBurst\("standard", "max", "ultra"\);/,
-  );
+  const surge = read("src/components/rexonance-saga/rexonance-suit-surge.tsx");
+  assert.match(surge, /const warmFor = !leave\.active && \(direct \? q > 0\.4 : q >= FORM_STRETCH\[1\]\) \? form : "";/);
+  assert.match(surge, /if \(warmFor !== askedFor\) \{\s*askedFor = warmFor;\s*if \(warmFor\) askBurst\("standard", "max", "ultra"\);/);
   // (Every form's art, once one is asked for: from MAX the lab's or the
   // scene's next pick, ULTRA, found its art not yet fetched and was cut.)
-  assert.doesNotMatch(read("src/components/rexonance-saga/rexonance-suit-surge.tsx"), /askBurst\("standard", form,/);
+  assert.doesNotMatch(surge, /askBurst\("standard", form,/);
   // The loader: one import shared, a failure may be retried.
   let imports = 0;
   const stage = { playFormBurst: () => null };

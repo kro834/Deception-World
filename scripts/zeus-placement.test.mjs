@@ -192,6 +192,7 @@ test("the audit's controls are stepped off as whole boxes", () => {
     '".mus-table-wrap"',
     '".lab-transport button"',
     '".lab-seek"',
+    '".exhibition-shelf-filters :is(input, select, button)"',
     '".wm-detail :is(a, button)"',
     '".wm-view-controls button"',
     '".wm-display-mode > button"',
@@ -217,6 +218,7 @@ test("the audit's spec text and captions count as words", () => {
     '".tl-part-record p"',
     '".tl-part-record-heading"',
     '".lab-field-label"',
+    '".exhibition-shelf-count"',
     '".wm-index-grid > button"',
   ]) {
     assert.ok(words.includes(selector), selector);

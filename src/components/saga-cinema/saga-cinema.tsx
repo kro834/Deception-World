@@ -414,7 +414,7 @@ export function SagaCinema() {
             </WorldReturn>
             <SideMenuTrigger className="menu-button" open={menuOpen} onOpenChange={setMenuOpen} />
           </header>
-          <main id="main" className="dg-focus-scope">
+          <main id="main" className="dg-focus-scope" tabIndex={-1} data-skip-native-target="">
             <i className="dg-rail" aria-hidden="true" />
             <section
               ref={heroRef}

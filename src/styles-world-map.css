@@ -1,3 +1,23 @@
+/* Without scripting React cannot move its completed stream segment into
+   place. Expose only the map, as the World directory does for its roster. */
+@layer base {
+  @media (scripting: none) {
+    body > div[hidden][id^="S:"]:has(> main#world-map-main.wm-page) {
+      display: block !important;
+    }
+  }
+}
+
+/* The map is readable before useWorldMode runs. Keep the document scrollable
+   during that first paint without overriding the menu or route locks. */
+html:not([data-mode="world"], [data-loading], [data-rail-lock]) body:has(main.wm-page) {
+  height: auto;
+  overflow-x: hidden;
+  overflow-y: auto;
+  overscroll-behavior-y: auto;
+  touch-action: pan-y pinch-zoom;
+}
+
 /* Graph and catalogue share a reading surface; category colors stay inside the diagram. */
 .wm-page {
   --wm-ink: #f5f9fc;
@@ -281,6 +301,11 @@
 }
 
 .wm-search input::-webkit-search-cancel-button {
+  display: none;
+}
+
+/* Follow the live field even while the initial bundle is loading. */
+.wm-search-shell:has(input:placeholder-shown) .wm-search-clear {
   display: none;
 }
 
@@ -594,6 +619,7 @@
   cursor: grabbing;
 }
 
+html:not([data-mode="world"]) .wm-page .wm-canvas svg,
 .wm-canvas svg[data-page-scroll="true"] {
   touch-action: pan-y pinch-zoom;
 }
@@ -925,7 +951,7 @@
     stroke: #050b14;
   }
 
-  .wm-view-controls button:not(:disabled):hover {
+  .wm-view-controls button:not([aria-disabled="true"]):hover {
     background: rgb(122 232 255 / 18%);
     color: #ffffff;
   }
@@ -1058,7 +1084,11 @@
   letter-spacing: 0.06em;
 }
 
-.wm-view-controls button:disabled {
+.wm-view-controls button[aria-disabled="true"] {
+  pointer-events: none;
+}
+
+.wm-view-controls button[aria-disabled="true"]:not(:focus-visible) {
   opacity: 0.35;
   cursor: default;
 }
@@ -2093,7 +2123,7 @@
       .wm-lab-link,
       .wm-search-clear,
       .wm-filters button,
-      .wm-view-controls button:not(:disabled),
+      .wm-view-controls button:not([aria-disabled="true"]),
       .wm-source,
       .wm-detail li > a,
       .wm-index-grid button,
@@ -2111,7 +2141,7 @@
       .wm-back,
       .wm-lab-link,
       .wm-filters button:not([aria-pressed="true"]),
-      .wm-view-controls button:not(:disabled),
+      .wm-view-controls button:not([aria-disabled="true"]),
       .wm-source,
       .wm-detail li,
       .wm-detail li > a,

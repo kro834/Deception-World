@@ -22,7 +22,12 @@ import { settlePickupScroll } from "@/components/world/pickup-scroll-reset";
 import { SideMenuLayer, SideMenuTrigger } from "@/components/world/world-chrome";
 import { useWorldMode } from "@/components/world/use-world-mode";
 import { mountFilmMotion } from "@/lib/film-motion";
-import { holdFragmentPath, mountStableFragmentNavigation } from "@/lib/stable-fragment-navigation";
+import { isDreamMotionLimited } from "@/lib/dream-motion";
+import {
+  holdFragmentPath,
+  mountChronicleReturn,
+  mountStableFragmentNavigation,
+} from "@/lib/stable-fragment-navigation";
 import { DisplayName } from "@/components/name-text";
 import { acquireViewportScrollLock } from "@/lib/viewport-scroll-lock.js";
 import {
@@ -35,6 +40,7 @@ import {
   preparePosterImage,
 } from "@/lib/thumbnail-images";
 import { createReadyPosterLoader } from "@/lib/ready-poster-loader";
+import { useImageRecovery } from "@/lib/image-recovery";
 import { dossierImage } from "@/lib/dossier-images";
 import { FilmTextScan } from "@/components/cinematic/film-text-scan";
 import { ThemeVideo } from "@/components/cinematic/theme-video";
@@ -110,10 +116,12 @@ const DREAM_SECTION_LINKS: readonly { id: DreamSectionId; label: string }[] = [
 // Scroll position belongs to the small act index, not the entire programme.
 // Poster changes likewise do not need to render this navigation again.
 const DreamSectionNav = memo(function DreamSectionNav() {
+  const navRef = useRef<HTMLElement>(null);
   const [activeSection, setActiveSection] = useState<DreamSectionId | null>(null);
 
   useEffect(() => {
-    const sections = DREAM_SECTION_LINKS.map(({ id }) => document.getElementById(id)).filter(
+    const page = navRef.current?.closest("main");
+    const sections = DREAM_SECTION_LINKS.map(({ id }) => page?.querySelector<HTMLElement>(`#${id}`)).filter(
       (section): section is HTMLElement => section != null,
     );
     if (!sections.length) return;
@@ -167,7 +175,7 @@ const DreamSectionNav = memo(function DreamSectionNav() {
   }, []);
 
   return (
-    <nav className="dream-chapter-nav" aria-label="DREAM CHAPTER セクション">
+    <nav className="dream-chapter-nav" aria-label="DREAM CHAPTER セクション" ref={navRef}>
       {DREAM_SECTION_LINKS.map(({ id, label }) => (
         <a key={id} href={`#${id}`} aria-current={activeSection === id ? "location" : undefined}>
           <span>{label}</span>
@@ -1010,6 +1018,22 @@ function DolminenceDialog({
   );
 }
 
+/** Scroll just the poster list, never the document or a newer keyboard target. */
+function revealPosterTab(stage: HTMLElement | null, index: number) {
+  const tab = stage?.querySelector<HTMLElement>(`#dream-poster-tab-${index}`);
+  const list = tab?.parentElement;
+  if (!tab || !list || (list.contains(document.activeElement) && document.activeElement !== tab))
+    return;
+  const frame = list.getBoundingClientRect();
+  const bounds = tab.getBoundingClientRect();
+  // The horizontal rail fades at its trailing edge, the vertical grid does not.
+  const fade = parseFloat(getComputedStyle(list).scrollPaddingInlineEnd) || 0;
+  const left =
+    bounds.left < frame.left || bounds.right > frame.right - fade ? bounds.left - frame.left : 0;
+  const top = Math.min(0, bounds.top - frame.top) + Math.max(0, bounds.bottom - frame.bottom);
+  if (left || top) list.scrollBy({ left, top, behavior: "instant" });
+}
+
 export function DreamChapter() {
   useWorldMode();
   const router = useRouter();
@@ -1024,11 +1048,15 @@ export function DreamChapter() {
   const [posterShuffling, setPosterShuffling] = useState(false);
   const [posterLoading, setPosterLoading] = useState(false);
   const [posterLoadFailed, setPosterLoadFailed] = useState(false);
+  const [posterImageFailed, setPosterImageFailed] = useState(false);
+  const [posterRevision, setPosterRevision] = useState(0);
   const [posterControlsFocused, setPosterControlsFocused] = useState(false);
   const [screeningActive, setScreeningActive] = useState(false);
-  const [posterVisible, setPosterVisible] = useState(false);
+  const [posterInView, setPosterInView] = useState(false);
+  const [pageVisible, setPageVisible] = useState(false);
+  const posterVisible = posterInView && pageVisible;
   const [heroVisible, setHeroVisible] = useState(true);
-  const [posterMotionEnabled, setPosterMotionEnabled] = useState(true);
+  const [posterMotionEnabled, setPosterMotionEnabled] = useState(false);
   const [character, setCharacter] = useState<DreamCharacter | null>(null);
   const [dolminenceRecord, setDolminenceRecord] = useState<DreamDolminence | null>(null);
   const [characterOpenedByKeyboard, setCharacterOpenedByKeyboard] = useState(false);
@@ -1045,6 +1073,7 @@ export function DreamChapter() {
   const pageRef = useRef<HTMLElement | null>(null);
   const heroRef = useRef<HTMLElement | null>(null);
   const posterStageRef = useRef<HTMLDivElement | null>(null);
+  const currentPosterRef = useRef<HTMLImageElement | null>(null);
   const shuffleTimers = useRef<number[]>([]);
   const shuffleActive = useRef(false);
   const shuffleRunId = useRef(0);
@@ -1053,9 +1082,22 @@ export function DreamChapter() {
   const posterLoader = useRef<ReturnType<typeof createReadyPosterLoader> | null>(null);
   const activePoster = DREAM_POSTERS[posterIndex];
   const previousPoster = previousPosterIndex == null ? null : DREAM_POSTERS[previousPosterIndex];
+  // The first image can fail before hydration. Its status is independent of
+  // a newer selection that is still loading or failed to decode.
+  const syncPosterImage = useCallback((image: HTMLImageElement | null) => {
+    currentPosterRef.current = image;
+    if (image) setPosterImageFailed(image.complete && image.naturalWidth === 0);
+  }, []);
+  const posterStatus = posterLoading
+    ? "ポスターを読み込み中です。"
+    : posterLoadFailed || posterImageFailed
+      ? "画像を読み込めませんでした。もう一度選択してください。"
+      : "";
 
+  useImageRecovery(posterStageRef, ".dream-poster-current > img, .dream-poster-thumbnails img");
   useEffect(() => mountFilmMotion(pageRef.current), []);
   useEffect(() => mountStableFragmentNavigation(pageRef.current), []);
+  useEffect(() => mountChronicleReturn(pageRef.current, router), [router]);
 
   // Sync html[data-dream-case] with the chapter currently crossing the reading band.
   useEffect(() => {
@@ -1133,9 +1175,10 @@ export function DreamChapter() {
     const targetCharacter = DREAM_CHARACTERS.find((item) => id === `dream-character-${item.id}`);
     const targetRecord = DREAM_DOLMINENCE.find((item) => id === `dream-dolminence-${item.id}`);
     if (!targetCharacter && !targetRecord) return false;
-    const trigger = document.getElementById(id);
-    if (!(trigger instanceof HTMLButtonElement) || !pageRef.current?.contains(trigger))
-      return false;
+    // The streaming boundary may still hold a hidden copy of the card.
+    // Open and restore focus only within the page that owns this dialog.
+    const trigger = pageRef.current?.querySelector(`#${CSS.escape(id)}`);
+    if (!(trigger instanceof HTMLButtonElement)) return false;
     setMenuOpen(false);
     if (targetCharacter) {
       characterTriggerRef.current = trigger;
@@ -1194,8 +1237,8 @@ export function DreamChapter() {
     }
     if (!page || !id || id === "top") return;
     if (id.startsWith("dream-character-") || id.startsWith("dream-dolminence-")) return;
-    const target = document.getElementById(id);
-    if (!target || !page.contains(target) || !target.closest(".dream-section, .dream-annex")) {
+    const target = page.querySelector<HTMLElement>(`#${CSS.escape(id)}`);
+    if (!target || !target.closest(".dream-section, .dream-annex")) {
       return;
     }
     const release = holdFragmentPath(page, target);
@@ -1246,6 +1289,35 @@ export function DreamChapter() {
     };
   }, []);
 
+  // The opening deck can commit its hash before the covered route mounts.
+  // Recover only a missed arrival, never a reader's scroll or a history restore.
+  useEffect(() => {
+    const root = document.documentElement;
+    if (window.location.hash !== "#posters" || !root.dataset.routeCover) return;
+    const section = pageRef.current?.querySelector<HTMLElement>("#posters");
+    if (!section) return;
+    const arrive = () => {
+      if (root.hasAttribute("data-loading") || root.hasAttribute("data-side-menu-open")) return;
+      observer.disconnect();
+      if (
+        window.location.hash !== "#posters" ||
+        window.scrollY > 1 ||
+        section.getBoundingClientRect().top < window.innerHeight
+      )
+        return;
+      section.scrollIntoView({ block: "start", behavior: "instant" });
+      if (document.activeElement === document.body) {
+        section.tabIndex = -1;
+        section.addEventListener("blur", () => section.removeAttribute("tabindex"), { once: true });
+        section.focus({ preventScroll: true });
+      }
+    };
+    const observer = new MutationObserver(arrive);
+    observer.observe(root, { attributeFilter: ["data-loading", "data-side-menu-open"] });
+    arrive();
+    return () => observer.disconnect();
+  }, []);
+
   useLayoutEffect(() => {
     const page = pageRef.current;
     if (!page) return;
@@ -1288,13 +1360,20 @@ export function DreamChapter() {
   useEffect(() => {
     const media = window.matchMedia("(prefers-reduced-motion: reduce)");
     const sync = () => {
-      const economy = document.documentElement.dataset.worldEffects === "economy";
-      setPosterMotionEnabled(!document.hidden && !media.matches && !economy);
+      // Background tabs pause timers without restarting the current image's
+      // entrance animation on return.
+      setPageVisible(!document.hidden);
+      setPosterMotionEnabled(!media.matches && !isDreamMotionLimited());
     };
     sync();
+    const policy = new MutationObserver(sync);
+    policy.observe(document.documentElement, {
+      attributeFilter: ["data-world-effects", "data-motion-enabled"],
+    });
     document.addEventListener("visibilitychange", sync);
     media.addEventListener?.("change", sync);
     return () => {
+      policy.disconnect();
       document.removeEventListener("visibilitychange", sync);
       media.removeEventListener?.("change", sync);
     };
@@ -1315,10 +1394,10 @@ export function DreamChapter() {
     const stage = posterStageRef.current;
     if (!stage) return;
     if (typeof IntersectionObserver === "undefined") {
-      setPosterVisible(true);
+      setPosterInView(true);
       return;
     }
-    const observer = new IntersectionObserver(([entry]) => setPosterVisible(entry.isIntersecting), {
+    const observer = new IntersectionObserver(([entry]) => setPosterInView(entry.isIntersecting), {
       rootMargin: "80px 0px",
     });
     observer.observe(stage);
@@ -1327,16 +1406,27 @@ export function DreamChapter() {
 
   useEffect(() => {
     if (previousPosterIndex == null) return;
-    const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-    const timer = window.setTimeout(() => setPreviousPosterIndex(null), reduced ? 0 : 720);
+    const timer = window.setTimeout(
+      () => setPreviousPosterIndex(null),
+      posterMotionEnabled ? 720 : 0,
+    );
     return () => window.clearTimeout(timer);
-  }, [previousPosterIndex]);
+  }, [previousPosterIndex, posterMotionEnabled]);
 
   const commitPoster = useCallback((next: number) => {
+    // The initial lazy image can fail independently of the detached loader.
+    // A decoded re-selection must replace that node even on the same tab,
+    // restoring srcset if the one-shot recovery pinned a retry URL.
+    const image = currentPosterRef.current;
+    const replace = image && (image.naturalWidth === 0 || !image.hasAttribute("srcset"));
+    if (replace) setPosterRevision((version) => version + 1);
+    setPosterImageFailed(false);
     setPosterLoadFailed(false);
     setPosterIndex((current) => {
       const wrapped = ((next % DREAM_POSTERS.length) + DREAM_POSTERS.length) % DREAM_POSTERS.length;
-      if (wrapped !== current) setPreviousPosterIndex(current);
+      // The outgoing copy would request the failed URL again, even if a
+      // retry succeeded. Only duplicate the normal responsive picture.
+      if (wrapped !== current) setPreviousPosterIndex(replace ? null : current);
       return wrapped;
     });
   }, []);
@@ -1351,7 +1441,10 @@ export function DreamChapter() {
       void loadPoster(wrapped).then((ready) => {
         if (selection !== posterSelectionId.current) return;
         pendingPosterIndex.current = null;
-        if (ready) commitPoster(wrapped);
+        if (ready) {
+          commitPoster(wrapped);
+          revealPosterTab(posterStageRef.current, wrapped);
+        }
         setPosterLoadFailed(!ready);
         setPosterLoading(false);
       });
@@ -1445,16 +1538,17 @@ export function DreamChapter() {
   ]);
 
   useEffect(() => {
+    // Pausing a running shuffle must not cancel a manual selection that is
+    // still decoding, including one returned from the screening room.
+    if (!shuffleActive.current) return;
     if (
       !posterVisible ||
-      (!posterMotionEnabled && shuffleActive.current) ||
+      !posterMotionEnabled ||
       menuOpen ||
-      screeningActive ||
+      (screeningActive && pendingPosterIndex.current == null) ||
       character != null ||
       dolminenceRecord != null
     ) {
-      // Reduced motion stops an animated shuffle, not a manual selection
-      // started as the desk first scrolls into view.
       cancelShuffle();
     }
   }, [
@@ -1469,7 +1563,9 @@ export function DreamChapter() {
 
   const handleScreeningActive = useCallback(
     (active: boolean) => {
-      if (active) cancelShuffle();
+      // Stop automatic changes without dropping a manual choice that the
+      // launcher is waiting to show. The visibility effect keeps it too.
+      if (active && pendingPosterIndex.current == null) cancelShuffle();
       setScreeningActive(active);
     },
     [cancelShuffle],
@@ -1537,13 +1633,16 @@ export function DreamChapter() {
     const finalReady = loadPoster(finalPoster);
     const finish = (ready: boolean) => {
       if (!shuffleActive.current || shuffleRunId.current !== runId) return;
-      if (ready) commitPoster(finalPoster);
+      if (ready) {
+        commitPoster(finalPoster);
+        revealPosterTab(posterStageRef.current, finalPoster);
+      }
       setPosterLoadFailed(!ready);
       setPosterShuffling(false);
       shuffleActive.current = false;
       shuffleTimers.current = [];
     };
-    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+    if (!posterMotionEnabled) {
       void finalReady.then(finish);
       return;
     }
@@ -1572,7 +1671,14 @@ export function DreamChapter() {
       }, delay);
       shuffleTimers.current.push(timer);
     });
-  }, [cancelShuffle, commitPoster, loadPoster, posterIndex, previousPosterIndex]);
+  }, [
+    cancelShuffle,
+    commitPoster,
+    loadPoster,
+    posterIndex,
+    posterMotionEnabled,
+    previousPosterIndex,
+  ]);
 
   return (
     <main
@@ -1731,6 +1837,7 @@ export function DreamChapter() {
         <div
           ref={posterStageRef}
           className={`dream-poster-stage${posterShuffling ? " is-shuffling" : ""}`}
+          data-poster-motion={posterMotionEnabled ? undefined : "off"}
           data-dream-reveal
           onFocusCapture={() => setPosterControlsFocused(true)}
           onBlurCapture={(event) => {
@@ -1766,7 +1873,8 @@ export function DreamChapter() {
             }}
           >
             <img
-              key={activePoster.src}
+              key={`${activePoster.src}:${posterRevision}`}
+              ref={syncPosterImage}
               src={activePoster.src}
               {...posterImage(activePoster.src, DREAM_CONSOLE_SIZES)}
               alt={activePoster.alt}
@@ -1778,6 +1886,8 @@ export function DreamChapter() {
               }}
               loading="lazy"
               decoding="async"
+              onLoad={() => setPosterImageFailed(false)}
+              onError={() => setPosterImageFailed(true)}
             />
             <figcaption>
               <i
@@ -1788,20 +1898,23 @@ export function DreamChapter() {
               <b>{activePoster.alt}</b>
               <DreamScreeningLauncher
                 index={posterIndex}
+                selecting={posterLoading || posterShuffling}
+                stageVisible={posterInView}
+                interrupted={
+                  posterLoadFailed || menuOpen || character != null || dolminenceRecord != null
+                }
                 onActiveChange={handleScreeningActive}
-                onSelection={selectPoster}
+                onSelection={(selected) => {
+                  const image = currentPosterRef.current;
+                  // Reuse a healthy picture on return. A broken or retry-pinned
+                  // node still needs the normal same-tab recovery path.
+                  if (selected !== posterIndex || !image?.naturalWidth || !image.hasAttribute("srcset"))
+                    selectPoster(selected);
+                }}
               />
             </figcaption>
-            <p
-              className="dream-poster-load-status"
-              role="status"
-              hidden={!posterLoadFailed && !posterLoading}
-            >
-              {posterLoadFailed
-                ? "画像を読み込めませんでした。もう一度選択してください。"
-                : posterLoading
-                  ? "ポスターを読み込み中です。"
-                  : ""}
+            <p className="dream-poster-load-status" role="status" hidden={!posterStatus}>
+              {posterStatus}
             </p>
             <div className="dream-poster-hud">
               <div className="dream-poster-hud-step" role="group" aria-label="ポスター送り">
@@ -1928,7 +2041,7 @@ export function DreamChapter() {
               }
               aria-pressed={posterLocked}
               onClick={(event) => {
-                cancelShuffle();
+                if (shuffleActive.current) cancelShuffle();
                 setPosterLocked((locked) => !locked);
                 if (event.detail !== 0) event.currentTarget.blur();
               }}
@@ -2322,7 +2435,7 @@ export function DreamChapter() {
             <a href="#dream-research-notes">引用と思索</a>
           </nav>
         </div>
-        <DreamStoryIndex />
+        <DreamStoryIndex router={router} />
         <div className="dream-story-layout">
           <ol
             className="dream-story-cases"

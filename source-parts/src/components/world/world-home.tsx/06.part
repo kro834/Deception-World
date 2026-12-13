@@ -49,8 +49,8 @@
                   <img
                     key={r.id}
                     src={r.img}
-                    srcSet={r.img.replace(/\.jpe?g$/i, ".webp")}
-                    sizes="(max-width: 760px) 92vw, (max-width: 1120px) 48vw, 560px"
+                    {...riderArtCandidates(r.img)}
+                    onError={i === riderTab ? (event) => recoverRiderArt(event.currentTarget) : undefined}
                     alt={i === riderTab ? `仮面ライダー${r.ja}のビジュアル` : ""}
                     className={i === riderTab ? "is-on" : ""}
                     style={{ objectPosition: r.pos }}
@@ -114,6 +114,7 @@
                   });
                   return go({
                     to: `/riders/${rider.id}`,
+                    fromRiderControl: true,
                     assets: RIDER_NAV.find((n) => n.id === rider.id)?.assets ?? [rider.img],
                     focusDestination: source === "keyboard",
                   });
@@ -562,4 +563,6 @@ import {
   managerThumbnail,
   posterImage,
   preparePosterImage,
+  recoverRiderArt,
+  riderArtCandidates,
 } from "@/lib/thumbnail-images";

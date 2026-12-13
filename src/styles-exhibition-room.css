@@ -847,6 +847,11 @@ main.exhibition-room-curated {
 }
 
 @media (max-width: 620px) {
+  /* Reserve the third caption line so a shorter selection keeps the shelf in place. */
+  .exhibition-room-curated .exhibition-room-caption p {
+    min-block-size: 3lh;
+  }
+
   .exhibition-room-curated .exhibition-room-heading {
     gap: 12px;
   }

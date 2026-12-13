@@ -37,7 +37,7 @@ const nanites = read("src/components/rexonance-saga/rexonance-suit-nanites.tsx")
 const plan = read("src/components/rexonance-saga/rexonance-suit-plan.ts");
 const component = read("src/components/rexonance-saga/rexonance-call-sequence.tsx");
 const warmup = read("src/lib/rexonance-suit-warmup.ts");
-const gate = read("src/components/load-gate.tsx");
+const gate = read("src/components/load-gate-controller.tsx");
 const groupOf = Object.fromEntries(
   REXONANCE_SUIT_CASCADE.flatMap(({ group, order }) => order.map((id) => [id, group])),
 );

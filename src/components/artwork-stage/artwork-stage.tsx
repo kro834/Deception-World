@@ -49,9 +49,8 @@ export function ArtworkStage({
       loadedArtwork.current = artwork;
       setReadyId(artwork.id);
     } else if (image?.complete && image.currentSrc && failedId !== artwork.id) {
-      // A server-rendered artwork that failed before hydration fired its
-      // error before onErrorCapture existed; show the stage's error instead
-      // of a broken image.
+      // A child with another source handles its own pre-hydration error.
+      if (image.dataset.artworkFallback) return;
       setFailedId(artwork.id);
     }
   }, [artwork, media, failedId]);
@@ -59,6 +58,15 @@ export function ArtworkStage({
   const [reduced, setReduced] = useState(false);
   if (frames.current.id !== artwork.id) {
     setFrames({ current: artwork, previous: media ? frames.current : loadedArtwork.current });
+    if (variant === "gallery") setFailedId(null);
+  } else if (
+    variant === "gallery" &&
+    (frames.current.src !== artwork.src || frames.current.srcSet !== artwork.srcSet)
+  ) {
+    // The same post can receive fresh signed URLs after its last request failed.
+    setFrames({ ...frames, current: artwork });
+    setReadyId(null);
+    setFailedId(null);
   }
   useEffect(() => {
     const query = window.matchMedia("(prefers-reduced-motion: reduce)");
@@ -87,16 +95,14 @@ export function ArtworkStage({
       );
     const timer = window.setTimeout(
       () =>
-        setFrames((value) =>
-          value.current.id === artwork.id ? { ...value, previous: null } : value,
-        ),
+        setFrames((value) => (value === frames ? { ...value, previous: null } : value)),
       short ? 180 : 560,
     );
     return () => {
       window.clearTimeout(timer);
       if (animation) animation.cancel();
     };
-  }, [frames.current.id, frames.previous, economy, reduced, readyId, artwork.id, media, failedId]);
+  }, [frames, economy, reduced, readyId, artwork.id, media, failedId]);
   const draw = (item: StageArtwork) =>
     renderArtwork ? (
       renderArtwork(item)
@@ -180,6 +186,9 @@ export function ArtworkStage({
               }}
               onErrorCapture={(event) => {
                 if (event.currentTarget !== currentImage.current) return;
+                // Capture runs before a responsive child can drop a failed URL.
+                // Keep it mounted while it owns another source to try.
+                if ((event.target as HTMLElement)?.dataset?.artworkFallback) return;
                 setFailedId(artwork.id);
               }}
             >

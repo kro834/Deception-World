@@ -1,4 +1,6 @@
+import { EPISODE_ROUTE_META } from "./episode-route-meta.ts";
 import { SITE_PAGE_ENTRIES } from "./site-page-registry.ts";
+import { EPISODE_THUMBNAILS } from "./thumbnail-images.ts";
 
 /** Pages that used to borrow another page's menu chapters. Only real,
  * existing fragment targets belong here; callers omit currently absent
@@ -6,8 +8,18 @@ import { SITE_PAGE_ENTRIES } from "./site-page-registry.ts";
 export type MenuPageContext = {
   title: string;
   image: string;
+  episode?: { no: string; title: string };
   sections: readonly (readonly [id: string, label: string, code: string])[];
 };
+
+// Also used by the episode's native contents. The menu filters out the
+// gallery when the episode does not render one.
+export const EPISODE_CHAPTERS = [
+  ["ep-story", "あらすじ", "STORY"],
+  ["ep-guide", "解説", "GUIDE"],
+  ["ep-gallery", "画像集", "GALLERY"],
+  ["ep-next", "次回予告", "NEXT EPISODE"],
+] as const;
 
 const MENU_PAGE_SECTIONS: Record<string, MenuPageContext> = {
   "/world-map": {
@@ -65,12 +77,31 @@ const MENU_PAGE_SECTIONS: Record<string, MenuPageContext> = {
       ["gallery-tour-catalogue", "コースを選ぶ", "COURSES"],
     ],
   },
+  "/exhibition": {
+    title: "原画のある展示室",
+    image: "/gallery/g03-480.webp",
+    sections: [
+      ["main", "原画のある、展示室。", "EXHIBITION"],
+      ["exhibition-current-work", "展示する原画", "WORK"],
+      ["exhibition-shelf-heading", "次に飾る一枚を。", "COLLECTION"],
+    ],
+  },
   "/form-archive": {
     title: "FORM ARCHIVE",
     image: "/archive-media/thumbs/realm-royal.webp",
     sections: [["archive-switcher", "フォームアーカイブ", "SAGA / REALM"]],
   },
 };
+
+// Keep the story and gallery modules out of the shared menu.
+for (const { no, title, src } of EPISODE_ROUTE_META) {
+  MENU_PAGE_SECTIONS[`/world/ep/${no}`] = {
+    title: `EP.${no}「${title}」`,
+    episode: { no, title },
+    image: EPISODE_THUMBNAILS[src]?.variants[0]?.path ?? src,
+    sections: EPISODE_CHAPTERS,
+  };
+}
 
 // Reuse the published names already used by search/library. The menu keeps
 // its own light scene images and local chapters, not another page catalogue.
@@ -85,7 +116,11 @@ const MENU_PAGES: Readonly<Record<string, MenuPageContext>> = Object.fromEntries
 );
 
 export function getMenuPageContext(pathname: string): MenuPageContext | undefined {
-  return MENU_PAGES[pathname.replace(/\/$/, "") || "/"];
+  // Match the router's case-insensitive static segments. Keep the episode
+  // parameter verbatim and leave the original pathname for local links.
+  const path = pathname.replace(/\/$/, "") || "/";
+  const episode = /^\/world\/ep\/([^/]+)$/i.exec(path);
+  return MENU_PAGES[episode ? `/world/ep/${episode[1]}` : path.toLowerCase()];
 }
 
 function localHash(href: string | null, pathname: string): string | null {
@@ -138,13 +173,26 @@ export function markCurrentMenuSection(panel: HTMLElement, pathname: string): vo
 }
 
 export function preferredMenuRow(panel: HTMLElement, preferLocal = true): HTMLElement | null {
+  const page = panel.querySelector<HTMLElement>('.side-panel-group a[aria-current="page"]');
+  // A newly opened episode is still on its cover. The first chapter is
+  // marked as a fallback in its contents, but it isn't being read yet.
+  // Prefer the actual story link here. A deep link or scroll into the
+  // episode keeps the local chapter, including on the latest release.
+  const doc = panel.ownerDocument;
+  if (
+    page &&
+    getMenuPageContext(page.getAttribute("href") ?? "")?.episode &&
+    !doc.location?.hash &&
+    doc.defaultView?.scrollY === 0
+  )
+    return page;
   return (
     (preferLocal
       ? panel.querySelector<HTMLElement>(
           '[data-side-menu-sections] .side-panel-links > [aria-current="location"]',
         )
       : null) ??
-    panel.querySelector<HTMLElement>('.side-panel-links > [aria-current="page"]') ??
+    page ??
     panel.querySelector<HTMLElement>('.side-panel-links > [aria-current="location"]')
   );
 }

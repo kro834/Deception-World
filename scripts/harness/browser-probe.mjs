@@ -1,10 +1,11 @@
 #!/usr/bin/env node
 // Independent, sequential browser observations. No quality or animation overrides.
-import { mkdir, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import { performance } from "node:perf_hooks";
 import { requestAllowed } from "./browser-policy.mjs";
-import { observeBrowserConditions } from "./comparison-conditions.mjs";
+import { browserChannel } from "./runtime.mjs";
+import { createProbeWriter, probeActionTimeoutMs as timeout } from "./probe-runtime.mjs";
+import { observeBrowserConditions, transformationProgress } from "./comparison-conditions.mjs";
 import { sampleFrames } from "./frame-sampling.mjs";
 import { settleVisibleArtwork } from "./settle-visible-artwork.mjs";
 
@@ -32,9 +33,9 @@ const validKeys = [
   "scene",
 ];
 const unknown = Object.keys(options).filter((key) => !validKeys.includes(key));
-const routes = (options.routes || "/world,/rexonance-saga").split(",").filter(Boolean);
-const profiles = (options.profiles || "phone,desktop").split(",").filter(Boolean);
-const engines = (options.engines || "chromium,webkit").split(",").filter(Boolean);
+const routes = (options.routes ?? "/world,/rexonance-saga").split(",");
+const profiles = (options.profiles ?? "phone,desktop").split(",");
+const engines = (options.engines ?? "chromium,webkit").split(",");
 const samples = Number(options.samples || 3);
 const scene = options.scene || "hero";
 const profileOptions = {
@@ -91,11 +92,9 @@ try {
     !Number.isInteger(samples) ||
     samples < 1 ||
     samples > 100 ||
-    !routes.length ||
-    !profiles.length ||
-    !engines.length ||
+    [routes, profiles, engines].some((list) => new Set(list).size !== list.length) ||
     routes.some((r) => !r.startsWith("/") || r.startsWith("//") || r.includes("\\")) ||
-    profiles.some((p) => !profileOptions[p]) ||
+    profiles.some((p) => !Object.hasOwn(profileOptions, p)) ||
     engines.some((e) => !["chromium", "webkit"].includes(e))
   )
     throw new Error(
@@ -119,7 +118,7 @@ try {
   process.exit(2);
 }
 const output = options.output;
-await mkdir(output, { recursive: true });
+const writer = await createProbeWriter(output);
 const report = {
   version: 1,
   startedAt: new Date().toISOString(),
@@ -151,15 +150,14 @@ try {
   report.failures.push({ stage: "dependency", error: String(error) });
 }
 const safe = (value) => value.replace(/[^a-zA-Z0-9_-]/g, "_");
-const timeout = 15000;
 if (playwright)
   for (const engine of engines) {
     let browser;
     try {
-      // The repository's existing verifiers use installed Chrome, not a downloaded Chromium.
+      // Installed Chrome is the default. Record an explicit Chromium override.
       browser = await playwright[engine].launch(
         engine === "chromium"
-          ? { channel: process.env.PW_BROWSER_CHANNEL || "chrome", timeout }
+          ? { channel: browserChannel(), timeout }
           : { timeout },
       );
       for (const profile of profiles)
@@ -171,8 +169,15 @@ if (playwright)
                 : ["candidate", "baseline"]
               : ["candidate"];
             for (const side of sides) {
-              const run = { engine, profile, route, sample, side, status: "running", errors: [] };
+              const run = {
+                engine, profile, route, sample, side, status: "running", errors: [],
+                browserVersion: browser.version(),
+                channel: engine === "chromium" ? browserChannel() : null,
+              };
               report.runs.push(run);
+              // Different query strings and fragments can sanitize to the
+              // same text. Each observation owns a unique, bounded prefix.
+              const prefix = `${String(report.runs.length).padStart(4, "0")}-${engine}-${profile}-${safe(route).slice(0, 64)}-${sample}-${side}`;
               let context;
               try {
                 context = await browser.newContext({
@@ -288,7 +293,7 @@ if (playwright)
                   throw new Error(
                     "Animation frame observation window did not complete within 3500ms",
                   );
-                const screenshot = `${safe(engine)}-${safe(profile)}-${safe(route) || "root"}-${sample}-${side}.png`;
+                const screenshot = `${prefix}.png`;
                 const before = performance.now();
                 await page.screenshot({ path: join(output, screenshot), timeout, scale: "css" });
                 run.screenshotMs = performance.now() - before;
@@ -321,7 +326,7 @@ if (playwright)
                   );
                   await page.waitForTimeout(1800);
                   run.sceneScreenshots = [];
-                  for (const progress of [0.06, 0.12, 0.5, 1]) {
+                  for (const progress of transformationProgress) {
                     let actual;
                     for (let attempt = 0; attempt < 3; attempt++) {
                       actual = await page.evaluate(
@@ -350,9 +355,9 @@ if (playwright)
                       });
                       if (Math.abs(actual - progress) < 0.002) break;
                     }
-                    if (Math.abs(actual - progress) >= 0.002)
+                    if (!Number.isFinite(actual) || Math.abs(actual - progress) >= 0.002)
                       throw new Error(`Progress ${progress} not reached: ${actual}`);
-                    const sceneScreenshot = `${safe(engine)}-${safe(profile)}-${safe(route)}-${sample}-${side}-progress-${progress}.png`;
+                    const sceneScreenshot = `${prefix}-progress-${progress}.png`;
                     await page.screenshot({
                       path: join(output, sceneScreenshot),
                       timeout,
@@ -412,7 +417,7 @@ if (playwright)
                     run.failureDiagnosticError = String(diagnosticError);
                   }
                   try {
-                    const screenshot = `${safe(engine)}-${safe(profile)}-${safe(route) || "root"}-${sample}-${side}-failed.png`;
+                    const screenshot = `${prefix}-failed.png`;
                     await failedPage.screenshot({
                       path: join(output, screenshot),
                       timeout: Math.min(timeout, 5000),
@@ -435,16 +440,18 @@ if (playwright)
                 if (context) await context.close().catch(() => {});
               }
             }
+            // Keep all checkpoint I/O outside both sides of a timed pair.
+            await writer.checkpoint(report.runs);
           }
     } catch (error) {
-      report.failures.push({ engine, stage: "launch", error: String(error) });
+      report.failures.push({ engine, stage: browser ? "observation" : "launch", error: String(error) });
     } finally {
       if (browser) await browser.close().catch(() => {});
     }
   }
 report.finishedAt = new Date().toISOString();
 report.status = report.failures.length ? "failed" : "passed";
-await writeFile(join(output, "probe.json"), `${JSON.stringify(report, null, 2)}\n`);
+await writer.finish(report);
 console.log(
   `Browser probe ${report.status}: ${report.runs.length} runs; ${report.failures.length} failures; ${join(output, "probe.json")}`,
 );

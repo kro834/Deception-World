@@ -138,10 +138,10 @@ function bridgeHarness({
   kind = "saga",
   prefix = "",
   embedded = true,
+  ids = ["multi", "last-multi", "rock", "vertex"],
   selected = "multi",
   readyState = "complete",
 } = {}) {
-  const ids = ["multi", "last-multi", "rock", "vertex"];
   const elements = new Map();
   const compare = new FakeElement(`${prefix}saga-form-compare-ios`);
   elements.set(compare.id, compare);
@@ -161,6 +161,7 @@ function bridgeHarness({
     const chip = new FakeElement();
     chip.dataset.formId = id;
     chip.attributes = { "aria-checked": String(id === selected) };
+    chip.closest = () => null;
     return chip;
   });
   const document = new FakeElement();
@@ -173,16 +174,13 @@ function bridgeHarness({
   const posted = [];
   const timers = [];
   const microtasks = [];
-  const window = {
+  const window = Object.assign(new FakeElement(), {
     location: { hash },
     setTimeout: (callback) => timers.push(callback) && timers.length,
     clearTimeout: () => {},
     requestAnimationFrame: (callback) => timers.push(callback),
-    listeners: new Map(),
-    addEventListener(type, callback) {
-      this.listeners.set(type, [...(this.listeners.get(type) ?? []), callback]);
-    },
-  };
+    getComputedStyle: (element) => element.style,
+  });
   window.parent = embedded ? { postMessage: (message) => posted.push(message) } : window;
   const context = vm.createContext({
     window,
@@ -208,7 +206,7 @@ function bridgeHarness({
       flushMicrotasks();
     }
   };
-  return { document, elements, compare, posted, flush, flushMicrotasks, chips };
+  return { window, document, elements, compare, posted, flush, flushMicrotasks, chips };
 }
 
 test("the bridge hands a requested form and pair to the archive before it starts", () => {
@@ -246,6 +244,132 @@ test("the bridge reads the opened form only after the controllers start", () => 
   document.dispatchEvent({ type: "DOMContentLoaded" });
   flush();
   assert.deepEqual(posted, [], "the honoured request stays in the page URL");
+});
+
+// Like the real page, the selector can be well below the fold. Only its
+// internal viewport may move, never the document or keyboard focus.
+function mockRail(
+  { chips, window },
+  { vertical = false, x = 0, y = 0, left = 860, top = 918 } = {},
+) {
+  const moves = [];
+  const rail = {
+    scrollLeft: x,
+    scrollTop: y,
+    clientLeft: 1,
+    clientTop: 2,
+    clientWidth: vertical ? 248 : 370,
+    clientHeight: vertical ? 540 : 224,
+    scrollWidth: vertical ? 248 : 2735,
+    scrollHeight: vertical ? 2337 : 224,
+    style: vertical
+      ? { overflowX: "hidden", overflowY: "auto", scrollSnapType: "none" }
+      : { overflowX: "auto", overflowY: "hidden", scrollSnapType: "x proximity" },
+    getBoundingClientRect: () => ({ left: 9, top: 843 }),
+    querySelector: (selector) => {
+      assert.equal(selector, ".stage");
+      return { getBoundingClientRect: () => ({ left: 10 + 14 - x }) };
+    },
+    scrollTo: (options) => moves.push({ ...options }),
+  };
+  window.scrollTo = window.scrollBy = () => assert.fail("document scroll");
+  for (const chip of chips) {
+    chip.closest = (selector) => (selector === ".progression" ? rail : null);
+    chip.getBoundingClientRect = () => {
+      assert.equal(chip.getAttribute("aria-checked"), "true", "measure the selected chip");
+      return { left, top, width: 108, height: 135, right: left + 108, bottom: top + 135 };
+    };
+    chip.focus = chip.scrollIntoView = () => assert.fail("focus or document scroll");
+  }
+  return { rail, moves };
+}
+
+test("a direct link reveals the selected chip once, inside the rail on either axis", () => {
+  for (const [kind, ids] of [
+    ["saga", ["multi", "last-multi", "illusionculum-ultra"]],
+    ["realm", ["stella", "royal", "royal-nehan"]],
+  ]) {
+    for (const vertical of [false, true]) {
+      const hash = `#form=${ids[2]}&compare=${ids[2]}.${ids[0]}`;
+      const page = bridgeHarness({
+        kind,
+        ids,
+        prefix: kind === "realm" ? "realm--" : "",
+        hash,
+        selected: ids[0],
+        readyState: "interactive",
+      });
+      // Mobile can already be snapped to the first stage at scrollLeft 14.
+      const { moves } = mockRail(page, vertical ? { vertical, left: 12, top: 1665 } : { x: 14 });
+      page.flush();
+      assert.deepEqual(moves, []);
+      for (const chip of page.chips) {
+        chip.attributes["aria-checked"] = String(chip.dataset.formId === ids[2]);
+      }
+      page.document.dispatchEvent({ type: "DOMContentLoaded" });
+      page.flush();
+      page.window.dispatchEvent({ type: "load" });
+      page.window.dispatchEvent({ type: "pageshow", persisted: true });
+      page.flush();
+      assert.deepEqual(
+        moves,
+        [vertical ? { top: 617.5, behavior: "instant" } : { left: 733, behavior: "instant" }],
+        kind,
+      );
+      assert.equal(page.window.location.hash, hash);
+      assert.deepEqual(page.posted, []);
+    }
+  }
+});
+
+test("only an honoured non-default form may move an untouched, clipped rail", () => {
+  for (const [hash, selected, layout] of [
+    ["#form=multi", "multi"],
+    ["#form=bogus", "multi"],
+    ["#compare=rock.vertex", "multi"],
+    ["#form=vertex", "rock"],
+    ["#form=vertex", "vertex", { x: 100 }],
+    ["#form=vertex", "vertex", { vertical: true, y: 1, top: 1665 }],
+    ["#form=vertex", "vertex", { left: 272 }],
+    ["#form=vertex", "vertex", { vertical: true, left: 12, top: 1250 }],
+  ]) {
+    const page = bridgeHarness({ hash, selected });
+    const { moves } = mockRail(page, layout);
+    page.flush();
+    assert.deepEqual(moves, [], hash);
+  }
+  const page = bridgeHarness({ hash: "#form=vertex", selected: "vertex" });
+  const { moves } = mockRail(page, { left: 273 });
+  page.flush();
+  assert.deepEqual(moves, [{ left: 132, behavior: "instant" }], "one pixel clipped");
+});
+
+test("a non-scrolling grid and a manually offset rail without snapping stay put", () => {
+  for (const [x, overflowX] of [
+    [0, "visible"],
+    [14, "auto"],
+  ]) {
+    const page = bridgeHarness({ hash: "#form=vertex", selected: "vertex" });
+    const { rail, moves } = mockRail(page, { x });
+    rail.style = { overflowX, overflowY: "visible", scrollSnapType: "none" };
+    page.flush();
+    assert.deepEqual(moves, []);
+  }
+});
+
+test("a saved frame or a new reader choice supersedes a pending opening scroll", () => {
+  for (const event of ["pagehide", "archive:formchange"]) {
+    const page = bridgeHarness({ hash: "#form=vertex", selected: "vertex" });
+    const { moves } = mockRail(page);
+    if (event === "pagehide") {
+      page.window.dispatchEvent({ type: "pagehide", persisted: true });
+      page.window.dispatchEvent({ type: "pageshow", persisted: true });
+    } else {
+      page.document.dispatchEvent({ type: "archive:formchange", detail: { formId: "vertex" } });
+    }
+    page.flush();
+    assert.deepEqual(moves, [], event);
+  }
 });
 
 test("unknown ids and default pairs are dropped from the page URL", () => {

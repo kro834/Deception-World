@@ -27,7 +27,7 @@ const curtain = readFileSync(
   new URL("../src/components/gallery/gallery-curtain.tsx", import.meta.url),
   "utf8",
 );
-const gate = readFileSync(new URL("../src/components/load-gate.tsx", import.meta.url), "utf8");
+const gate = readFileSync(new URL("../src/components/load-gate-controller.tsx", import.meta.url), "utf8");
 const css = readFileSync(new URL("../src/styles-route-transitions.css", import.meta.url), "utf8");
 
 test("exhibits start numbered and authorized edits publish versioned shared titles with a login return", () => {

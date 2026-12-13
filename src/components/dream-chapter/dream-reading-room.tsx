@@ -5,9 +5,12 @@ import { claimDreamDialogEntry } from "./dream-dialog-history";
 import {
   DREAM_READER_DEFAULTS,
   DREAM_READER_STORAGE_KEY,
-  validateDreamReaderState,
+  readDreamReaderState,
+  watchDreamReaderStorage,
+  type DreamReaderBookmark,
 } from "@/lib/dream-reader-state.js";
 import { selectDreamQuoteRange } from "./dream-quote-range";
+import { dossierImage } from "@/lib/dossier-images";
 import { DREAM_CASES, DREAM_CHARACTERS } from "./dream-chapter-data";
 
 export type DreamTurnDirection = "next" | "prev";
@@ -65,6 +68,20 @@ function restoreReadingOrigin(trigger: HTMLButtonElement | null, origin: Reading
   }
 }
 
+// The phrase runtime can split a paragraph into dw-t > dw-u runs. Keep the
+// same text order for live changes and reopening, excluding the printed folio.
+function readingTextNodes(block: Element): Text[] {
+  const texts: Text[] = [];
+  for (const node of block.childNodes) {
+    if (node.nodeType === Node.TEXT_NODE) {
+      if (node.textContent?.trim()) texts.push(node as Text);
+    } else if ((node as Element).matches?.("dw-t, dw-u, button.dream-scene-word")) {
+      texts.push(...readingTextNodes(node as Element));
+    }
+  }
+  return texts;
+}
+
 // Keep the actual line being read when type size or leading changes. A raw
 // scrollTop (or even a paragraph number) loses the reader inside long paragraphs.
 function captureReadingAnchor(scroller: HTMLDivElement | null): ReadingAnchor {
@@ -80,20 +97,7 @@ function captureReadingAnchor(scroller: HTMLDivElement | null): ReadingAnchor {
   const range = document.createRange();
   // A linked name splits the paragraph into several text nodes. Keep the
   // node on the reading line rather than pinning the opening sentence.
-  const candidates = paragraph
-    ? [...paragraph.childNodes]
-        .flatMap((node) =>
-          node.nodeType === Node.TEXT_NODE
-            ? [node]
-            : (node as Element).matches?.("button.dream-scene-word")
-              ? [...node.childNodes]
-              : [],
-        )
-        .filter(
-          (node): node is Text =>
-            node.nodeType === Node.TEXT_NODE && Boolean(node.textContent?.trim()),
-        )
-    : [];
+  const candidates = paragraph ? readingTextNodes(paragraph) : [];
   const text =
     candidates.find((node) => {
       range.setStart(node, node.length - 1);
@@ -140,8 +144,7 @@ function snapshotRoom(
     const text = anchor.text;
     const block = text.parentElement?.closest<HTMLElement>("[data-room-paragraph]");
     if (block) {
-      const inline = text.parentElement === block ? text : text.parentNode;
-      const slot = Array.from(block.childNodes).findIndex((node) => node === inline);
+      const slot = readingTextNodes(block).indexOf(text);
       if (slot >= 0)
         mark = {
           paragraph: Number(block.dataset.roomParagraph),
@@ -163,10 +166,9 @@ function restoreRoom(scroller: HTMLDivElement, position: DreamRoomPosition) {
     return;
   }
   const block = scroller.querySelector(`[data-room-paragraph="${mark.paragraph}"]`);
-  const child = block?.childNodes[mark.slot];
-  const text = child?.nodeType === Node.TEXT_NODE ? child : child?.firstChild;
-  if (text?.nodeType === Node.TEXT_NODE && mark.offset < (text as Text).length) {
-    restoreReadingAnchor(scroller, { text: text as Text, offset: mark.offset, top: mark.top });
+  const text = block && readingTextNodes(block)[mark.slot];
+  if (text && mark.offset < text.length) {
+    restoreReadingAnchor(scroller, { text, offset: mark.offset, top: mark.top });
   }
 }
 
@@ -246,29 +248,28 @@ function readParagraph(scroller: HTMLDivElement | null, pin: { current: Pin }) {
 
 export function DreamReadingRoom({ trigger, onClose, personTarget, resume }: Props) {
   const router = useRouter();
-  const [initial] = useState(() => {
+  const [saved, setSaved] = useState(() => {
     try {
-      return validateDreamReaderState(
-        JSON.parse(localStorage.getItem(DREAM_READER_STORAGE_KEY) || "null"),
-        DREAM_CASES,
-      );
+      return readDreamReaderState(localStorage, DREAM_CASES);
     } catch {
       return { ...DREAM_READER_DEFAULTS };
     }
   });
   const firstPosition = useRef(personTarget ? null : resume);
-  const [chapter, setChapter] = useState(
-    firstPosition.current?.chapter ?? initial.bookmark?.caseNo ?? "0",
-  );
+  const { bookmark } = saved;
+  const [chapter, setChapter] = useState(firstPosition.current?.chapter ?? bookmark?.caseNo ?? "0");
   const [turnDirection, setTurnDirection] = useState<DreamTurnDirection | null>(null);
   const [paragraph, setParagraph] = useState(
-    firstPosition.current?.paragraph ?? initial.bookmark?.paragraph ?? 1,
+    firstPosition.current?.paragraph ?? bookmark?.paragraph ?? 1,
   );
-  const [bookmark, setBookmark] = useState(initial.bookmark);
-  const [size, setSize] = useState(initial.size);
-  const [spacing, setSpacing] = useState(initial.spacing);
+  // Only the explicit save commits the room's typography edits. Untouched
+  // settings and the bookmark marker can follow another tab while we read.
+  const [draftSize, setDraftSize] = useState<typeof saved.size>();
+  const [draftSpacing, setDraftSpacing] = useState<typeof saved.spacing>();
+  const size = draftSize ?? saved.size;
+  const spacing = draftSpacing ?? saved.spacing;
   const [paper, setPaper] = useState(false);
-  const [status, setStatus] = useState("");
+  const [status, setStatus] = useState<string | DreamReaderBookmark>("");
   const [referenceOpen, setReferenceOpen] = useState(false);
   const referenceTrigger = useRef<HTMLButtonElement>(null);
   const referenceClose = useRef<HTMLButtonElement>(null);
@@ -279,11 +280,37 @@ export function DreamReadingRoom({ trigger, onClose, personTarget, resume }: Pro
   const focusNextHeading = useRef(false);
   const closeButton = useRef<HTMLButtonElement>(null);
   const onCloseRef = useRef<() => void>(() => undefined);
-  const firstLanding = useRef(initial.bookmark?.paragraph ?? 1);
+  const firstLanding = useRef(bookmark?.paragraph ?? 1);
   const pinned = useRef<Pin>(null);
   const readingAnchor = useRef<ReadingAnchor>(null);
   const readingViewport = useRef<ReturnType<typeof watchReadingViewport> | null>(null);
   const closing = useRef(false);
+  const applySaved = useCallback(
+    (next: typeof saved) => {
+      if ((draftSize ?? next.size) !== size || (draftSpacing ?? next.spacing) !== spacing) {
+        readingAnchor.current = captureReadingAnchor(viewport.current);
+      }
+      setStatus((current) =>
+        typeof current === "string" ||
+        (current.caseNo === next.bookmark?.caseNo && current.paragraph === next.bookmark.paragraph)
+          ? current
+          : "",
+      );
+      setSaved(next);
+    },
+    [draftSize, draftSpacing, size, spacing],
+  );
+  useLayoutEffect(
+    () =>
+      watchDreamReaderStorage(() => {
+        try {
+          applySaved(readDreamReaderState(localStorage, DREAM_CASES));
+        } catch {
+          // Keep the current sheet and its unsaved edits if reading is denied.
+        }
+      }),
+    [applySaved],
+  );
   onCloseRef.current = () => {
     const scroller = viewport.current;
     onClose(
@@ -491,13 +518,18 @@ export function DreamReadingRoom({ trigger, onClose, personTarget, resume }: Pro
     const paragraph = readParagraph(viewport.current, pinned);
     setParagraph(paragraph);
     try {
+      const latest = readDreamReaderState(localStorage, DREAM_CASES);
+      const size = draftSize ?? latest.size;
+      const spacing = draftSpacing ?? latest.spacing;
       localStorage.setItem(
         DREAM_READER_STORAGE_KEY,
         JSON.stringify({ version: 1, size, spacing, bookmark: { caseNo: chapter, paragraph } }),
       );
-      setBookmark({ caseNo: chapter, paragraph });
+      applySaved({ size, spacing, bookmark: { caseNo: chapter, paragraph } });
+      setDraftSize(undefined);
+      setDraftSpacing(undefined);
       window.dispatchEvent(new Event("dream-reader-state-change"));
-      setStatus(`CASE ${chapter}・${paragraph}段落目にしおりを保存しました。`);
+      setStatus({ caseNo: chapter, paragraph });
     } catch {
       setStatus("このブラウザーでは保存できません。読書室はこのまま利用できます。");
     }
@@ -615,7 +647,8 @@ export function DreamReadingRoom({ trigger, onClose, personTarget, resume }: Pro
                   aria-pressed={size === "large"}
                   onClick={() => {
                     readingAnchor.current = captureReadingAnchor(viewport.current);
-                    setSize(size === "large" ? "standard" : "large");
+                    const next = size === "large" ? "standard" : "large";
+                    setDraftSize(next === saved.size ? undefined : next);
                   }}
                 >
                   文字を大きく
@@ -625,7 +658,8 @@ export function DreamReadingRoom({ trigger, onClose, personTarget, resume }: Pro
                   aria-pressed={spacing === "comfortable"}
                   onClick={() => {
                     readingAnchor.current = captureReadingAnchor(viewport.current);
-                    setSpacing(spacing === "comfortable" ? "standard" : "comfortable");
+                    const next = spacing === "comfortable" ? "standard" : "comfortable";
+                    setDraftSpacing(next === saved.spacing ? undefined : next);
                   }}
                 >
                   行間を広く
@@ -716,7 +750,13 @@ export function DreamReadingRoom({ trigger, onClose, personTarget, resume }: Pro
                       }}
                     >
                       <figure>
-                        <img src={ciel.portrait} alt={ciel.portraitAlt} width="768" height="1024" />
+                        <img
+                          src={ciel.portrait}
+                          {...dossierImage(ciel.portrait)}
+                          alt={ciel.portraitAlt}
+                          width={1022}
+                          height={1539}
+                        />
                         <figcaption>{ciel.name} · 人物原画</figcaption>
                       </figure>
                       <h4>シエル · 概要</h4>
@@ -792,7 +832,11 @@ export function DreamReadingRoom({ trigger, onClose, personTarget, resume }: Pro
           <button type="button" onClick={save}>
             しおりを保存
           </button>
-          <p role="status">{status}</p>
+          <p role="status">
+            {typeof status === "string"
+              ? status
+              : `CASE ${status.caseNo}・${status.paragraph}段落目にしおりを保存しました。`}
+          </p>
         </footer>
       </div>
     </dialog>

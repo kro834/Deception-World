@@ -1,5 +1,6 @@
 /* eslint-disable react-refresh/only-export-components */
-import { useEffect, useRef, type CSSProperties } from "react";
+import { useEffect, useRef, useState, type CSSProperties } from "react";
+import { useRouter } from "@tanstack/react-router";
 import { GuardedLink } from "@/components/load-gate";
 import { FINAL_STAGE_ENTER_ASSETS, TELOBOROS_SAGA_ENTER_ASSETS } from "@/lib/asset-loader";
 import { dossierImage, riderPortraitImage } from "@/lib/dossier-images";
@@ -26,6 +27,7 @@ import {
 } from "@/lib/rexonance-profile";
 import { DisplayName } from "@/components/name-text";
 import { useWorldMode } from "./use-world-mode";
+import { revealFormPill, useRiderFormHistory } from "./use-rider-form-history";
 import { useDialogHistoryDismiss } from "./use-dialog-history-dismiss";
 import { DossierNav, RIDER_NAV, NameText } from "./dossier-nav";
 import { FormPickup, REX_LOI } from "./manager-stub";
@@ -50,6 +52,8 @@ type RiderDossierForm = {
   sub?: string;
   /** The form switcher's own short label, when it is not the name. */
   pill?: string;
+  /** A bookmark from the announcement, before this form had a numbered record. */
+  formerId?: string;
   calls: string[];
   quote?: string;
   overview?: string[];
@@ -256,7 +260,8 @@ export const RIDER_DOSSIERS: RiderDossier[] = [
           { dt: "KICK", dd: "483.5t" },
           { dt: "JUMP", dd: "6000m" },
           { dt: "100m", dd: "0.00021s／100m" },
-          { dt: "FLIGHT", dd: "測定不能" },
+          // FLIGHT and all rows after it span the full width of the sheet.
+          { dt: "FLIGHT", dd: "測定不能", wide: true },
           // The processors' rows as the owner's spec table states them
           // (canon of 2026-11-23: 主演算／副演算／認識・制御／戦闘OS).
           { dt: "主演算", dd: "50000〜YOPS／∞Core『KHAOS DeuX』" },
@@ -1538,6 +1543,7 @@ export const RIDER_DOSSIERS: RiderDossier[] = [
         system: "エクスサーガドライバー × ラグナロクコア",
         name: "サイファー　ラグナロク",
         pill: "ラグナロク",
+        formerId: "form-record-sealed",
         calls: CIPHER_RAGNAROK_CALLS,
         overview: cipherRagnarokSection("概要"),
         stats: CIPHER_RAGNAROK_STATS,
@@ -1569,6 +1575,113 @@ export const RIDER_DOSSIERS: RiderDossier[] = [
     },
   },
 ];
+
+function formsShareName(forms: RiderDossierForm[]) {
+  const first = forms[0]?.displayName ?? forms[0]?.name;
+  return forms.length > 1 && forms.every((form) => (form.displayName ?? form.name) === first);
+}
+
+function RiderFormPills({
+  forms,
+  owner,
+  partner = false,
+  sealedForm,
+}: {
+  forms: RiderDossierForm[];
+  owner?: string;
+  partner?: boolean;
+  sealedForm?: RiderDossier["sealedForm"];
+}) {
+  const rail = useRef<HTMLElement>(null);
+  const router = useRouter();
+  const [fragment, setFragment] = useState("");
+  const samePickupName = formsShareName(forms);
+
+  // The server never sees the fragment. Read it after hydration, then follow
+  // native fragment links and the router's push/replace and history traversals.
+  useEffect(() => {
+    const sync = (hash: string) => {
+      try {
+        setFragment(decodeURIComponent(hash.replace(/^#/, "")));
+      } catch {
+        setFragment("");
+      }
+    };
+    const readHash = () => sync(window.location.hash);
+    readHash();
+    window.addEventListener("hashchange", readHash);
+    const unsubscribe = router.history.subscribe(({ location }) => sync(location.hash));
+    return () => {
+      window.removeEventListener("hashchange", readHash);
+      unsubscribe();
+    };
+  }, [router]);
+
+  useEffect(() => {
+    const nav = rail.current;
+    const current = nav?.querySelector("a[aria-current]");
+    if (!nav || !current) return;
+    // The orbit may still have the records hidden on a cold arrival. Reveal
+    // the link once the rail has a width, without moving the page or focus.
+    const reveal = () => revealFormPill(nav, nav.querySelector("a:focus-visible") ?? current);
+    reveal();
+    if (typeof ResizeObserver === "undefined") return;
+    const observer = new ResizeObserver(reveal);
+    observer.observe(nav);
+    observer.observe(current);
+    return () => observer.disconnect();
+  }, [fragment]);
+
+  return (
+    <nav
+      ref={rail}
+      className="dossier-form-pills"
+      onFocus={(event) => {
+        if (event.target.matches("a:focus-visible")) {
+          revealFormPill(event.currentTarget, event.target);
+        }
+      }}
+      aria-label={owner ? `${owner}のフォーム切替` : "フォーム切替"}
+    >
+      {forms.map((form, index) => {
+        const id = `${partner ? "partner-form" : "form-record"}-${index + 1}`;
+        const current = fragment === id || (!sealedForm && fragment === form.formerId);
+        return (
+          <a
+            key={id}
+            href={`#${id}`}
+            aria-current={current ? "location" : undefined}
+          >
+            <i aria-hidden="true">{String(index + 1).padStart(2, "0")}</i>
+            <b>
+              <NameText
+                value={
+                  form.pill ??
+                  (samePickupName ? form.sub : undefined) ??
+                  form.displayName ??
+                  form.name
+                }
+                seams
+              />
+            </b>
+          </a>
+        );
+      })}
+      {sealedForm ? (
+        <a
+          href="#form-record-sealed"
+          className="is-sealed"
+          aria-current={fragment === "form-record-sealed" ? "location" : undefined}
+        >
+          <i aria-hidden="true">{String(forms.length + 1).padStart(2, "0")}</i>
+          <b>
+            <NameText value={sealedForm.pill} seams />
+          </b>
+        </a>
+      ) : null}
+    </nav>
+  );
+}
 
 // The form this rider can take too (owner, 2026-12-04): the rider's own
 // picture leads to the form's page, to the block where the rider stands (as
@@ -1622,6 +1735,7 @@ export function RiderPage({ id }: { id: string }) {
   // Hero, form pictures, cards and pickups ask once more after a failed load.
   const pageRef = useRef<HTMLElement>(null);
   useImageRecovery(pageRef);
+  useRiderFormHistory(pageRef);
   const cancelNightmareScrollReset = useRef<(() => void) | null>(null);
   useEffect(
     () => () => {
@@ -1672,13 +1786,8 @@ export function RiderPage({ id }: { id: string }) {
               ? [primaryForm]
               : [];
   const sQuasar = TELOBOROS_TRIO.find((entry) => entry.id === rider.id);
-  const samePickupName =
-    pickupForms.length > 1 &&
-    pickupForms.every(
-      (form) =>
-        (form.displayName ?? form.name) ===
-        (pickupForms[0]?.displayName ?? pickupForms[0]?.name),
-    );
+  const samePickupName = formsShareName(pickupForms);
+  const samePartnerName = formsShareName(partnerForms);
   return (
     <main
       ref={pageRef}
@@ -1710,9 +1819,8 @@ export function RiderPage({ id }: { id: string }) {
           <div className="manager-portrait-frame">
             <img
               src={rider.civilianImg}
-              {...(rider.id === "over-zeztz"
-                ? { srcSet: "/character-james-20260829.webp" }
-                : { ...dossierImage(rider.civilianImg), ...riderPortraitImage(rider.civilianImg) })}
+              {...dossierImage(rider.civilianImg)}
+              {...riderPortraitImage(rider.civilianImg)}
               alt={`${rider.civilian.name}の変身前ビジュアル`}
               style={{
                 objectPosition: `var(--dossier-portrait-position, ${rider.civilianPos ?? "center"})`,
@@ -1939,39 +2047,17 @@ export function RiderPage({ id }: { id: string }) {
             </div>
           ) : null}
           {pickupForms.length > 1 ? (
-            <nav className="dossier-form-pills" aria-label="フォーム切替">
-              {pickupForms.map((form, index) => (
-                <a
-                  key={`${form.name}-${form.sub ?? "base"}`}
-                  href={`#form-record-${index + 1}`}
-                >
-                  <i aria-hidden="true">{String(index + 1).padStart(2, "0")}</i>
-                  <b>
-                    <NameText
-                      value={
-                        form.pill ??
-                        (samePickupName ? form.sub : undefined) ??
-                        form.displayName ??
-                        form.name
-                      }
-                      seams
-                    />
-                  </b>
-                </a>
-              ))}
-              {rider.sealedForm ? (
-                <a href="#form-record-sealed" className="is-sealed">
-                  <i aria-hidden="true">{String(pickupForms.length + 1).padStart(2, "0")}</i>
-                  <b>
-                    <NameText value={rider.sealedForm.pill} seams />
-                  </b>
-                </a>
-              ) : null}
-            </nav>
+            <RiderFormPills
+              forms={pickupForms}
+              owner={partnerForms.length > 1 ? rider.civilian.name : undefined}
+              sealedForm={rider.sealedForm}
+            />
           ) : null}
           {pickupForms.map((form, index) => (
             <FormPickup
               id={`form-record-${index + 1}`}
+              formerId={rider.sealedForm ? undefined : form.formerId}
+              labelWithSub={samePickupName}
               key={`${form.name}-${form.sub ?? "base"}`}
               rider={{
                 img: form.img,
@@ -2088,25 +2174,14 @@ export function RiderPage({ id }: { id: string }) {
               の変身記録
             </h2>
             {partnerForms.length > 1 ? (
-              <nav className="dossier-form-pills" aria-label="フォーム切替">
-                {partnerForms.map((form, index) => (
-                  <a
-                    key={`${form.name}-${form.sub ?? "base"}`}
-                    href={`#partner-form-${index + 1}`}
-                  >
-                    <i aria-hidden="true">{String(index + 1).padStart(2, "0")}</i>
-                    <b>
-                      <NameText value={form.sub ?? form.name} seams />
-                    </b>
-                  </a>
-                ))}
-              </nav>
+              <RiderFormPills forms={partnerForms} owner={rider.partner.name} partner />
             ) : null}
           </header>
           <div className="rider-form-pickup-stack">
             {partnerForms.map((form, index) => (
               <FormPickup
                 id={`partner-form-${index + 1}`}
+                labelWithSub={samePartnerName}
                 key={`${form.name}-${form.sub ?? "base"}`}
                 rider={{
                   img: form.img,

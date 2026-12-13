@@ -3,9 +3,113 @@ import { chromium } from "playwright";
 
 const base = process.env.BASE_URL || "http://127.0.0.1:8082";
 const iframeMode = process.env.IFRAME === "true";
-const browser = await chromium.launch({ channel: "chrome" });
+
+async function assertMobileMetrics(compare, archive) {
+  const rated = compare.locator(".compare-form-card:visible .spec-item[data-compare-result]");
+  const metrics = await rated.evaluateAll((items) =>
+    items.map((item) => {
+      const label = item.querySelector(".text-muted");
+      const value = item.querySelector(".spec-value");
+      const badge = item.querySelector(".spec-compare-badge");
+      const range = document.createRange();
+      range.selectNodeContents(label);
+      const rects = [...range.getClientRects()].filter((rect) => rect.width > 1);
+      return {
+        name: label.textContent.trim(),
+        lines: new Set(rects.map((rect) => Math.round(rect.top))).size,
+        fits: [label, value, badge].every(
+          (node) =>
+            node.clientWidth > 0 &&
+            node.clientHeight > 0 &&
+            node.scrollWidth <= node.clientWidth + 1,
+        ),
+        stacked:
+          value.textContent.trim().length > 0 &&
+          value.scrollHeight <= value.clientHeight + 1 &&
+          badge.getBoundingClientRect().top >= value.getBoundingClientRect().bottom &&
+          badge.getBoundingClientRect().bottom <= item.getBoundingClientRect().bottom + 1,
+      };
+    }),
+  );
+  const target = archive === "saga" ? "マルチ比 P / K / 速 / 演" : "パンチ力";
+  assert.equal(metrics.filter(({ name }) => name === target).length, 2, target);
+  for (const metric of metrics) {
+    assert.ok(
+      metric.lines > 0 && metric.lines <= 2 && metric.fits && metric.stacked,
+      JSON.stringify(metric),
+    );
+  }
+}
+
+async function assertScaledRealmCards(compare, selects, assertPair) {
+  const initial = await compare.evaluate(() => {
+    const style = document.documentElement.style;
+    return [style.fontSize, style.getPropertyPriority("font-size")];
+  });
+  const setFont = (size, priority) =>
+    compare.evaluate(async (_, [value, weight]) => {
+      document.documentElement.style.setProperty("font-size", value, weight);
+      window.dispatchEvent(new Event("resize"));
+      await document.fonts.ready;
+    }, [size, priority]);
+  try {
+    for (const scale of [125, 150, 200]) {
+      await setFont(`${scale}%`, "important");
+      for (const [a, b] of [["stella", "burst"], ["burst", "stella"]]) {
+        await selects.nth(0).selectOption(a);
+        await selects.nth(1).selectOption(b);
+        await assertPair(a, b);
+        const sizes = await compare.locator(".compare-form-card:visible").evaluateAll((cards) =>
+          cards.map((card) => {
+            const copy = [...card.querySelectorAll(".ability-cards > li > span")];
+            const specs = [...card.querySelectorAll(".spec-item")];
+            const rated = specs.filter((item) => item.hasAttribute("data-compare-result"));
+            const bounds = card.getBoundingClientRect();
+            const range = document.createRange();
+            return {
+              form: card.dataset.formId,
+              hasCopy: copy.length > 0 && specs.length > 0,
+              announced: rated.length > 0 && rated.every((item) => {
+                const note = item.querySelector(".sr-only.compare-result-a11y");
+                return note?.textContent.includes(item.dataset.compareNote) &&
+                  note.textContent.includes(item.querySelector(".spec-value").textContent.trim()) &&
+                  item.querySelector('.spec-compare-badge[aria-hidden="true"]') !== null;
+              }),
+              fits: [...copy, ...specs].every((item) => {
+                if (item.scrollWidth > item.clientWidth + 1) return false;
+                // Range includes the deliberately clipped screen-reader description
+                // even though it is not painted. Check it separately above.
+                const text = document.createTreeWalker(item, NodeFilter.SHOW_TEXT);
+                while (text.nextNode()) {
+                  const node = text.currentNode;
+                  if (!node.data.trim() || node.parentElement.closest(".sr-only.compare-result-a11y"))
+                    continue;
+                  range.selectNodeContents(node);
+                  for (const rect of range.getClientRects()) {
+                    if (rect.width && (rect.left < bounds.left - 1 || rect.right > bounds.right + 1))
+                      return false;
+                  }
+                }
+                return true;
+              }),
+            };
+          }),
+        );
+        assert.deepEqual(
+          sizes,
+          [a, b].map((form) => ({ form, hasCopy: true, announced: true, fits: true })),
+          `Realm 320px ${scale}%: ${a} and ${b}`,
+        );
+      }
+    }
+  } finally {
+    await setFont(...initial);
+  }
+}
+
+const browser = await chromium.launch({ channel: process.env.PW_BROWSER_CHANNEL || "chrome" });
 try {
-  for (const width of [320, 390, 1280]) {
+  for (const width of [320, 390, 393, 1280]) {
     for (const archive of ["saga", "realm"]) {
       const page = await browser.newPage({
         viewport: { width, height: width === 320 ? 568 : 844 },
@@ -169,6 +273,40 @@ try {
         await compare.evaluate((node) => node.classList.contains("is-range-scrubbing")),
         false,
       );
+      if (width === 320 && archive === "realm") {
+        await assertScaledRealmCards(compare, selects, assertPair);
+      }
+      if (width === 393) {
+        // With 相手優位 beside it, マルチ比 had only 37px and wrapped to six lines.
+        await selects.nth(0).selectOption(first);
+        await selects.nth(1).selectOption(values[1]);
+        await archiveDocument.evaluate(async () => {
+          await document.fonts.ready;
+        });
+        await assertPair(first, values[1]);
+        await assertMobileMetrics(compare, archive);
+        if (archive === "saga") {
+          await selects.nth(0).selectOption("extreme");
+          await selects.nth(1).selectOption("meta-unitas");
+          const sprint = specRows.filter({
+            has: archiveDocument.getByRole("rowheader", { name: "100m", exact: true }),
+          });
+          const delta = sprint.locator(".compare-diff-delta");
+          const assertSprint = async (leader) => {
+            assert.equal(await sprint.locator(".compare-diff-bar:visible").count(), 2);
+            assert.equal(
+              await delta.locator('[aria-hidden="true"]:visible').innerText(),
+              `${leader} ×3.33`,
+            );
+            assert.ok((await delta.ariaSnapshot()).includes(`フォーム${leader}が優位、3.33倍`));
+          };
+          await assertPair("extreme", "meta-unitas");
+          await assertSprint("B");
+          await compare.locator('[id$="saga-compare-swap-button"]').click();
+          await assertPair("meta-unitas", "extreme");
+          await assertSprint("A");
+        }
+      }
       assert.deepEqual(errors, []);
       console.log(
         `PASS ${archive} ${width}px${iframeMode ? " iframe" : ""}: native select, swap, keyboard range, same-form note, aligned rows`,

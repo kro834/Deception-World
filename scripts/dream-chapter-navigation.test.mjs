@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import { mountDreamChapterNavigation } from "../src/lib/dream-chapter-navigation.js";
 
-function setup(hash = "#cases") {
+function setup(hash = "#cases", router) {
   const rootListeners = new Map();
   const historyListeners = new Map();
   const frames = new Map();
@@ -10,8 +10,10 @@ function setup(hash = "#cases") {
   let focus = 0;
   const landings = [];
   const chapters = Array.from({ length: 6 }, (_, no) => ({
+    id: `dream-case-${no}`,
     dataset: { caseNo: String(no) },
     open: false,
+    getBoundingClientRect: () => ({ top: 1100, bottom: 1400 }),
     closest() {
       return this;
     },
@@ -26,6 +28,14 @@ function setup(hash = "#cases") {
   const chronicle = { ...chapters[3], id: "dream-chronicle-case-3", dataset: {}, open: false };
   const note = { closest: () => null, matches: () => false, focus: () => focus++ };
   const targets = Object.fromEntries(chapters.map((chapter, no) => [`dream-case-${no}`, chapter]));
+  targets["dream-case-0-paragraph-1"] = {
+    matches: (selector) => selector === "[data-dream-reading-paragraph]",
+    closest: () => chapters[0],
+  };
+  targets["dream-case-2-paragraph-3"] = {
+    matches: (selector) => selector === "[data-dream-reading-paragraph]",
+    closest: () => chapters[2],
+  };
   targets["dream-chronicle-case-3"] = chronicle;
   targets["dream-case-note-3"] = note;
   targets["dream-case-note-5"] = { ...note };
@@ -37,6 +47,7 @@ function setup(hash = "#cases") {
     focus: () => focus++,
   };
   for (const [id, target] of Object.entries(targets)) {
+    target.id = id;
     target.scrollIntoView = (options) => {
       assert.deepEqual(options, { block: "start", behavior: "instant" });
       assert.ok(target.closest("details")?.open, "open before aligning the destination");
@@ -44,7 +55,8 @@ function setup(hash = "#cases") {
     };
   }
   const root = {
-    ownerDocument: { getElementById: (id) => targets[id] },
+    ownerDocument: { getElementById: () => ({ hidden: true }) },
+    querySelector: (selector) => targets[selector.slice(1)],
     contains: (target) => Object.values(targets).includes(target) || target?.isLink,
     querySelectorAll: () => chapters.filter((chapter) => chapter.open),
     addEventListener: (name, listener, capture) => {
@@ -71,6 +83,7 @@ function setup(hash = "#cases") {
       latest = value;
     },
     environment,
+    router,
   );
   const click = (href, options = {}) =>
     rootListeners.get("click")({
@@ -90,6 +103,7 @@ function setup(hash = "#cases") {
     });
   return {
     chapters,
+    targets,
     landings,
     chronicle,
     environment,
@@ -106,6 +120,248 @@ function setup(hash = "#cases") {
     frames,
   };
 }
+
+function routedReader({ lateNative = false } = {}) {
+  let history;
+  const listeners = new Map();
+  const router = {
+    history: {
+      subscribe(listener) {
+        history = listener;
+        return () => { history = undefined; };
+      },
+    },
+    subscribe(name, listener) {
+      listeners.set(name, listener);
+      return () => listeners.delete(name);
+    },
+  };
+  const h = setup("#dream-case-2", router);
+  visit(h, "#dream-case-2", "start");
+  const route = (hash, key, action = "PUSH", pathname = "/dream-chapter", index = 0, state = {}) => {
+    const location = (hash, key) => ({
+      pathname, hash: hash.slice(1), href: pathname + hash, state: { __TSR_key: key },
+    });
+    const fromLocation = location(h.environment.location.hash, h.environment.navigation.currentEntry.key);
+    const toLocation = location(hash, key);
+    Object.assign(toLocation.state, state);
+    h.environment.history = { state: toLocation.state };
+    if (action) history?.({ action: { type: action, index }, location: { ...toLocation, hash } });
+    listeners.get("onBeforeNavigate")?.({ fromLocation, toLocation });
+    const traversal = action === "BACK" || action === "FORWARD" || action === "GO";
+    if (traversal && !lateNative) visit(h, hash, key);
+    else {
+      h.environment.location.hash = hash;
+      h.environment.navigation.currentEntry.key = key;
+    }
+    h.environment.location.href = toLocation.href;
+    listeners.get("onResolved")?.({ fromLocation, toLocation });
+    if (traversal && lateNative) visit(h, hash, key);
+  };
+  return {
+    ...h,
+    route,
+    cleanup() {
+      h.cleanup();
+      assert.equal(history, undefined);
+      assert.equal(listeners.size, 0);
+    },
+  };
+}
+
+const scene = "#dream-case-0-paragraph-1";
+
+test("only actual Dream chapter and paragraph hits reveal a case, even on a same-URL revisit", () => {
+  const h = routedReader();
+  h.route(scene, "wrong-page", "PUSH", "/world");
+  h.route("#dream-case-0-paragraph-2", "absent");
+  h.route("#dream-case-note-3", "note");
+  assert.equal(h.chapters[0].open, false);
+  h.route(scene, "hit");
+  assert.equal(h.chapters[0].open, true);
+  assert.equal(h.chapters[2].open, true);
+  h.chapters[0].open = false;
+  h.rootListeners.get("toggle")({ target: { matches: () => true } });
+  assert.equal(h.chapters[0].open, false, "manual close is respected");
+  h.route(scene, "hit", "GO");
+  assert.equal(h.chapters[0].open, false, "a history notification is not a repeated search");
+  h.route(scene, "hit", null);
+  assert.equal(h.chapters[0].open, true);
+  h.chapters[0].open = false;
+  h.route("#dream-case-0", "title");
+  assert.equal(h.chapters[0].open, true, "a chapter title hit opens the actual case");
+  assert.equal(h.frames.size, 0, "focus and scrolling remain with the existing arrival");
+  h.cleanup();
+});
+
+test("removing the guide does not reopen a manually closed search hit", () => {
+  const h = routedReader();
+  h.route(scene, "hit");
+  h.chapters[0].open = false;
+  h.rootListeners.get("toggle")({ target: { matches: () => true } });
+  h.route(scene, "replaced", "REPLACE");
+  h.historyListeners.get("hashchange")();
+  assert.equal(h.chapters[0].open, false);
+  assert.equal(h.frames.size, 0);
+  h.route("#dream-case-1", "changed", "REPLACE");
+  assert.equal(h.chapters[1].open, true);
+  h.cleanup();
+});
+
+test("a result in an already open case updates the index even without a toggle", () => {
+  const h = routedReader();
+  h.chapters[0].open = true;
+  h.rootListeners.get("toggle")({ target: { matches: () => true } });
+  assert.equal(h.state().current, "2");
+  h.route(scene, "hit");
+  assert.deepEqual(h.state(), { current: "0", open: ["0", "2"] });
+  h.cleanup();
+});
+
+test("a native keyboard link after a search retains its own Back opener and Forward target", () => {
+  const h = routedReader();
+  h.route(scene, "hit");
+  const next = followCrossLink(h, "#dream-case-1", "next", ".dream-reader-pagination");
+  h.route(scene, "hit", "BACK");
+  h.flush();
+  assert.equal(next.focused, 1);
+  h.chapters[0].open = false;
+  h.rootListeners.get("toggle")({ target: { matches: () => true } });
+  h.historyListeners.get("hashchange")();
+  assert.equal(h.chapters[0].open, false, "a late hashchange is not an explicit selection");
+  h.route("#dream-case-1", "next", "FORWARD");
+  h.flush();
+  assert.deepEqual(h.landings, ["dream-case-1"]);
+  h.cleanup();
+});
+
+function readingReturn(first = scene, options) {
+  const h = routedReader(options);
+  const chapter = h.chapters[2];
+  const paragraph = h.targets["dream-case-2-paragraph-3"];
+  h.chapters[0].getBoundingClientRect = () => ({ top: -1300, bottom: -100 });
+  const moves = [];
+  let top = 332;
+  chapter.getBoundingClientRect = () => ({ top: top - 500, bottom: top + 550 });
+  chapter.querySelectorAll = () => [paragraph];
+  paragraph.getBoundingClientRect = () => ({ top, bottom: top + 145 });
+  h.environment.scrollBy = ({ top: dy, behavior }) => {
+    assert.equal(behavior, "instant");
+    moves.push(dy);
+    top -= dy;
+  };
+  h.route(first, "hit");
+  return { ...h, moves, place: (y) => { top = y; }, top: () => top };
+}
+
+test("Back keeps the visible paragraph after an earlier search case expands, including repeat traversal", () => {
+  const h = readingReturn();
+  h.route("#dream-case-2", "start", "BACK");
+  h.place(1773);
+  h.flush();
+  assert.equal(h.top(), 332);
+  assert.deepEqual(h.state().open, ["0", "2"]);
+  h.place(212);
+  h.route(scene, "hit", "FORWARD");
+  h.route("#dream-case-2", "start", "BACK");
+  h.place(1773);
+  h.flush();
+  assert.equal(h.top(), 212, "a later Forward records the new reading position");
+  assert.deepEqual(h.moves, [1441, 1561]);
+  assert.equal(h.focus(), 0);
+  h.cleanup();
+});
+
+test("native notifications after router resolution preserve only the same pending Back correction", () => {
+  for (const interrupt of ["none", "wheel", "new-entry"]) {
+    const h = readingReturn(scene, { lateNative: true });
+    h.route("#dream-case-2", "start", "BACK");
+    h.place(1773);
+    if (interrupt === "wheel") h.historyListeners.get("wheel")();
+    if (interrupt === "new-entry") visit(h, "#dream-case-2", "unrelated");
+    h.flush();
+    assert.equal(h.top(), interrupt === "none" ? 332 : 1773, interrupt);
+    h.cleanup();
+  }
+});
+
+test("reading positions survive a later chapter, an earlier chapter and two Back steps", () => {
+  const h = readingReturn("#dream-case-4");
+  h.place(-3000);
+  let headingTop = 126;
+  const fourth = h.chapters[4];
+  fourth.getBoundingClientRect = () => ({ top: headingTop, bottom: headingTop + 960 });
+  fourth.querySelectorAll = () => [];
+  h.route("#dream-case-0", "earlier");
+  h.route("#dream-case-4", "hit", "BACK");
+  headingTop += 1000;
+  h.flush();
+  assert.deepEqual(h.moves, [1000], "a visible heading is the fallback when no paragraph is visible");
+  h.route("#dream-case-2", "start", "BACK");
+  h.place(1332);
+  h.flush();
+  assert.equal(h.top(), 332);
+  assert.deepEqual(h.state().open, ["0", "2", "4"]);
+  h.cleanup();
+});
+
+test("a history jump restores only its exact source entry and route, even after a guide replace", () => {
+  for (const [hash, key, expected] of [
+    ["#dream-case-2", "start", 332],
+    ["#dream-case-2", "other", 1332],
+    ["#dream-case-1", "start", 1332],
+  ]) {
+    const h = readingReturn();
+    h.place(-2000);
+    h.route(scene, "guide-removed", "REPLACE");
+    h.route("#dream-case-4", "later");
+    h.route(hash, key, "GO", "/dream-chapter", -2);
+    h.place(1332);
+    h.flush();
+    assert.equal(h.top(), expected);
+    if (expected === 332) {
+      h.place(215);
+      h.route("#dream-case-4", "later", "GO", "/dream-chapter", 2);
+      h.route(hash, key, "GO", "/dream-chapter", -2);
+      h.place(1332);
+      h.flush();
+      assert.equal(h.top(), 215, "jumping forward remembers the latest reading position");
+    }
+    h.cleanup();
+  }
+});
+
+test("closing the earlier case before Back retains its closed state and avoids a redundant scroll", () => {
+  const h = readingReturn();
+  h.chapters[0].open = false;
+  h.rootListeners.get("toggle")({ target: { matches: () => true } });
+  h.route("#dream-case-2", "start", "BACK");
+  h.flush();
+  assert.equal(h.chapters[0].open, false);
+  assert.deepEqual(h.moves, []);
+  h.cleanup();
+});
+
+test("paragraph correction yields to input, a closed fold, a different entry and unmount", () => {
+  for (const cancel of [
+    (h) => h.historyListeners.get("wheel")(),
+    (h) => h.rootListeners.get("pointerdown")(),
+    (h) => h.rootListeners.get("keydown")(),
+    (h) => { h.chapters[2].open = false; },
+    (h) => { h.environment.navigation.currentEntry.key = "another"; },
+    (h) => { h.environment.location.href = "/dream-chapter?switched#dream-case-2"; },
+    (h) => { delete h.targets["dream-case-2-paragraph-3"]; },
+    (h) => h.cleanup(),
+  ]) {
+    const h = readingReturn();
+    h.route("#dream-case-2", "start", "BACK");
+    h.place(1773);
+    cancel(h);
+    h.flush();
+    assert.deepEqual(h.moves, []);
+    h.cleanup();
+  }
+});
 
 test("initial, native click and history targets open one fold without closing others", () => {
   const h = setup("#dream-case-2");
@@ -354,6 +610,74 @@ function followCrossLink(h, href, key, sourceClass = ".dream-reader-backlinks", 
   return link;
 }
 
+function mixedReturn({ lateNative, searches = 1, skip = false }) {
+  const h = routedReader({ lateNative });
+  const opener = followCrossLink(h, "#dream-case-3", "next", ".dream-reader-pagination");
+  const before = h.focus();
+  h.environment.scrollBy = ({ top, behavior }) => {
+    assert.equal(behavior, "instant");
+    opener.top -= top;
+  };
+  if (searches) {
+    h.rootListeners.get("keydown")({ key: "k", ctrlKey: true });
+    // CASE 3 is visible when search opens. A jump over the search leaves
+    // its position queued for the next Forward to this same chapter.
+    h.chapters[2].getBoundingClientRect = () => ({ top: -1000, bottom: 40 });
+    h.chapters[2].querySelectorAll = () => [];
+    h.chapters[3].getBoundingClientRect = () => ({ top: 126, bottom: 1000 });
+    h.chapters[3].querySelectorAll = () => [];
+    h.route("#dream-case-0", "earlier");
+    opener.top += 1468;
+    if (searches === 2) {
+      h.route("#dream-case-4", "later");
+      h.route("#dream-case-0", "earlier", "BACK");
+      h.flush();
+    }
+    if (!skip) {
+      h.route("#dream-case-3", "next", "BACK");
+      h.flush();
+    }
+    assert.equal(h.focus(), before, "search traversal does not assign chapter-link focus");
+    assert.equal(opener.focused, 0);
+  }
+  h.route("#dream-case-2", "start", skip ? "GO" : "BACK", "/dream-chapter", skip ? -2 : -1);
+  return { h, opener, before };
+}
+
+function checkReturnAndForward(options) {
+  const { h, opener, before } = mixedReturn(options);
+  h.flush();
+  assert.equal(opener.top, 347);
+  assert.equal(opener.focused, 1);
+  h.route("#dream-case-3", "next", "FORWARD");
+  h.flush();
+  assert.equal(h.focus(), before + 1);
+  assert.deepEqual(h.landings, ["dream-case-3"]);
+  h.cleanup();
+}
+
+test("keyboard opener and Forward destination survive zero, one or two searches", () => {
+  for (const lateNative of [false, true]) {
+    for (const searches of [0, 1, 2]) checkReturnAndForward({ lateNative, searches });
+  }
+});
+
+test("Forward after skipping a search aligns the new chapter even with a pending reading position", () => {
+  for (const lateNative of [false, true]) checkReturnAndForward({ lateNative, skip: true });
+});
+
+test("new reading input cancels an opener return after an intervening search", () => {
+  for (const input of ["wheel", "pointerdown", "keydown"]) {
+    const { h, opener } = mixedReturn({ lateNative: true });
+    assert.equal(h.frames.size, 1);
+    (h.historyListeners.get(input) ?? h.rootListeners.get(input))();
+    h.flush();
+    assert.equal(opener.top, 1815);
+    assert.equal(opener.focused, 0);
+    h.cleanup();
+  }
+});
+
 test("keyboard chapter history returns to the index and pagination openers", () => {
   const index = "#dream-chapter-index";
   const case4 = "#dream-case-4";
@@ -494,6 +818,25 @@ test("a new reading gesture cancels the pending return to a synopsis cross-link"
     h.flush();
     assert.equal(link.focused, 0, gesture);
     assert.deepEqual(h.landings, []);
+    h.cleanup();
+  }
+});
+
+test("a Dream dialog's own history entry preserves the reader's manually closed case", () => {
+  for (const lateNative of [false, true]) {
+    const h = routedReader({ lateNative });
+    const hash = "#dream-case-2";
+    const dialog = { dreamDialogEntry: "room" };
+    h.chapters[2].open = false;
+    h.rootListeners.get("toggle")({ target: { matches: () => true } });
+    for (const action of ["PUSH", "FORWARD"]) {
+      h.route(hash, "copy", action, "/dream-chapter", 0, dialog);
+      assert.equal(h.chapters[2].open, false, action);
+      h.route(hash, "start", "BACK");
+      assert.equal(h.chapters[2].open, false, "Back only closes the room");
+    }
+    h.route(hash, "result");
+    assert.equal(h.chapters[2].open, true, "real search still opens the case");
     h.cleanup();
   }
 });

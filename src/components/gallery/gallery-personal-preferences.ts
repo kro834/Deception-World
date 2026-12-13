@@ -1,6 +1,6 @@
 import {
   GALLERY_FAVORITES_KEY,
-  readGalleryFavorites,
+  readGalleryFavoriteList,
   type GalleryFavorites,
 } from "./gallery-discovery.ts";
 import {
@@ -52,7 +52,22 @@ function applyFavoriteIntents(
   return [...next];
 }
 
-/** Read only the changed key; an external update never discards unsaved local choices. */
+function reconcileFavorites(
+  storage: PersonalStorage,
+  current: GalleryPersonalPreferences,
+  artworkIds: readonly string[],
+) {
+  const list = readGalleryFavoriteList(storage, artworkIds, true);
+  const favoriteIntents = { ...current.favoriteIntents };
+  if (list.complete) {
+    for (const [id, wanted] of Object.entries(favoriteIntents)) {
+      if (list.favorites.includes(id) === wanted) delete favoriteIntents[id];
+    }
+  }
+  return { ...list, favoriteIntents };
+}
+
+/** Read only the changed key; keep local choices until the saved value confirms them. */
 export function readGalleryPersonalPreferences(
   storage: PersonalStorage | undefined,
   current: GalleryPersonalPreferences,
@@ -63,19 +78,18 @@ export function readGalleryPersonalPreferences(
   if (key === null || key === GALLERY_FAVORITES_KEY) {
     try {
       if (!storage) throw new Error("Personal storage unavailable");
-      const favorites = applyFavoriteIntents(
-        readGalleryFavorites(storage, artworkIds, true),
-        current.favoriteIntents,
-      );
+      const saved = reconcileFavorites(storage, current, artworkIds);
+      const favorites = applyFavoriteIntents(saved.favorites, saved.favoriteIntents);
       next = {
         ...next,
         favorites,
+        favoriteIntents: saved.favoriteIntents,
         favoriteStatus:
           favorites.length !== current.favorites.length ||
           favorites.some((id, index) => id !== current.favorites[index])
             ? ""
             : current.favoriteStatus,
-        favoriteError: Object.keys(current.favoriteIntents).length ? FAVORITE_UNSAVED : "",
+        favoriteError: Object.keys(saved.favoriteIntents).length ? FAVORITE_UNSAVED : "",
       };
     } catch {
       next.favoriteStatus = "";
@@ -84,13 +98,18 @@ export function readGalleryPersonalPreferences(
         : "保存済みのお気に入りを読み込めません。変更はこの画面に反映できます。";
     }
   }
-  if ((key === null || key === GALLERY_FEATURE_KEY) && !current.featurePending) {
+  if (key === null || key === GALLERY_FEATURE_KEY) {
     try {
       if (!storage) throw new Error("Personal storage unavailable");
-      const featuredId = readGalleryFeature(storage, artworkIds);
+      // Invalid identifiers fall back to null, but cannot confirm a failed removal.
+      const featuredId = current.featurePending
+        ? storage.getItem(GALLERY_FEATURE_KEY)
+        : readGalleryFeature(storage, artworkIds);
+      if (current.featurePending && featuredId !== current.featuredId) return next;
       next = {
         ...next,
         featuredId,
+        featurePending: false,
         featureStatus:
           featuredId !== current.featuredId
             ? "保存済みのトップ作品を反映しました。"
@@ -99,7 +118,9 @@ export function readGalleryPersonalPreferences(
       };
     } catch {
       next.featureStatus = "";
-      next.featureError = "保存済みのトップ作品を読み込めません。変更はこの画面に反映できます。";
+      next.featureError = current.featurePending
+        ? FEATURE_UNSAVED
+        : "保存済みのトップ作品を読み込めません。変更はこの画面に反映できます。";
     }
   }
   return next;
@@ -119,29 +140,32 @@ export function changeGalleryPersonalFavorite(
       favoriteError: "作品を確認できないため、お気に入りを変更できませんでした。",
     };
   }
-  let readable = false;
-  let base = current.favorites;
+  let saved;
   try {
-    if (storage) {
-      base = applyFavoriteIntents(
-        readGalleryFavorites(storage, artworkIds, true),
-        current.favoriteIntents,
-      );
-      readable = true;
-    }
+    if (storage) saved = reconcileFavorites(storage, current, artworkIds);
   } catch {
     // Without a successful read, writing a fallback list could erase saved favorites.
   }
-  const favoriteIntents = { ...current.favoriteIntents, [id]: !base.includes(id) };
-  const favorites = applyFavoriteIntents(base, favoriteIntents);
+  // Another tab may already have made the change offered by the visible control.
+  const base = saved ?? current;
+  const wanted = !current.favorites.includes(id);
+  const favoriteIntents = { ...base.favoriteIntents };
+  // An absent key confirms only an explicit undo of this tab's pending addition.
+  const undoToDefault = saved?.missing && current.favoriteIntents[id] === true && !wanted;
+  if (undoToDefault || (saved?.complete && saved.favorites.includes(id) === wanted))
+    delete favoriteIntents[id];
+  else favoriteIntents[id] = wanted;
+  const favorites = applyFavoriteIntents(base.favorites, favoriteIntents);
   try {
-    if (!storage || !readable) throw new Error("Personal storage unavailable");
-    storage.setItem(GALLERY_FAVORITES_KEY, JSON.stringify(favorites));
+    if (!storage || !saved) throw new Error("Personal storage unavailable");
+    // An explicit undo still tries to write, even if it leaves no pending intent.
+    const changed = id in current.favoriteIntents || Object.keys(favoriteIntents).length > 0;
+    if (changed) storage.setItem(GALLERY_FAVORITES_KEY, JSON.stringify(favorites));
     return {
       ...current,
       favorites,
       favoriteIntents: {},
-      favoriteStatus: "お気に入りをこのブラウザーに保存しました。",
+      favoriteStatus: changed ? "お気に入りをこのブラウザーに保存しました。" : "",
       favoriteError: "",
     };
   } catch {

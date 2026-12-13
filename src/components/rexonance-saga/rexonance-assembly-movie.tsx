@@ -3,6 +3,7 @@ import {
   requestAssemblyRestart,
   REXONANCE_CHAPTER_EVENT,
   REXONANCE_RESTART_EVENT,
+  watchAssemblyRestart,
   watchQueuedAssemblyRestart,
 } from "@/lib/rexonance-assembly-replay";
 import { useRouter } from "@tanstack/react-router";
@@ -96,12 +97,16 @@ export function AssemblyMovie({
     let disposed = false;
     let dispose: (() => void) | null = null;
     let loading = false;
-    let queuedRestart = false;
-    let stopNavigation: (() => void) | undefined;
-    const clearRestart = () => {
-      queuedRestart = false;
-      stopNavigation?.();
-      stopNavigation = undefined;
+    let queuedRestart: ReturnType<typeof watchAssemblyRestart> | null = null;
+    let stopReplayInput: (() => void) | undefined;
+    const cancelRestart = () => {
+      queuedRestart?.stop();
+      queuedRestart = null;
+      stopReplayInput?.();
+      stopReplayInput = undefined;
+    };
+    const cancelQuietRestart = () => {
+      if (queuedRestart && !queuedRestart.allowed()) cancelRestart();
     };
     let cancelFallbackReload: (() => void) | undefined;
     let idleId = 0;
@@ -180,8 +185,10 @@ export function AssemblyMovie({
           delete control.dataset.failed;
           try {
             dispose = module.mountAssemblyMovie(control, runway);
+            // The controller may arrive before the form observer runs.
+            cancelQuietRestart();
             if (queuedRestart) {
-              clearRestart();
+              cancelRestart();
               requestAssemblyRestart(runway);
             }
           } catch (error) {
@@ -211,12 +218,12 @@ export function AssemblyMovie({
       cancelFallbackReload?.();
       if (!assemblyRestartAllowed(runway, window)) return;
       event.preventDefault();
-      queuedRestart = true;
-      stopNavigation ??= watchQueuedAssemblyRestart(control, window, clearRestart);
+      // Only the guide requests another restart. Changing form in 03 drops
+      // the previous request even if the reader later returns to that form.
+      queuedRestart?.stop();
+      queuedRestart = watchAssemblyRestart(site, runway, window, cancelRestart);
+      if (site === "rexonance") stopReplayInput ??= watchQueuedAssemblyRestart(control, window, cancelRestart);
       start();
-    };
-    const cancelQuietRestart = () => {
-      if (queuedRestart && !assemblyRestartAllowed(runway, window)) clearRestart();
     };
     const motion = window.matchMedia("(prefers-reduced-motion: reduce), (forced-colors: active)");
     const preferences = new MutationObserver(cancelQuietRestart);
@@ -224,7 +231,10 @@ export function AssemblyMovie({
       attributes: true,
       attributeFilter: ["data-world-effects"],
     });
-    preferences.observe(runway, { attributes: true, attributeFilter: ["data-rzn-load"] });
+    preferences.observe(runway, {
+      attributes: true,
+      attributeFilter: site === "rexonance" ? ["data-rzn-load", "data-form"] : ["data-rzn-load"],
+    });
     motion.addEventListener("change", cancelQuietRestart);
     document.addEventListener("visibilitychange", cancelQuietRestart);
     runway.addEventListener(REXONANCE_RESTART_EVENT, replay);
@@ -248,7 +258,7 @@ export function AssemblyMovie({
     control.addEventListener("focusin", start);
     return () => {
       disposed = true;
-      clearRestart();
+      cancelRestart();
       runway.removeEventListener(REXONANCE_RESTART_EVENT, replay);
       preferences.disconnect();
       motion.removeEventListener("change", cancelQuietRestart);
@@ -262,7 +272,7 @@ export function AssemblyMovie({
       dispose?.();
       dispose = null;
     };
-  }, [runwayRef]);
+  }, [runwayRef, site]);
   const sheetId = useId();
   return (
     // The control is a fixed layer (styles-assembly-movie.css) holding two

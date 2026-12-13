@@ -8,7 +8,7 @@ const route = read("src/routes/extreme-saga.tsx");
 const menu = read("src/components/world/world-chrome.tsx");
 const styles = read("src/styles-extreme-saga.css");
 const transitions = read("src/styles-route-transitions.css");
-const loadGate = read("src/components/load-gate.tsx");
+const loadGate = read("src/components/load-gate-controller.tsx");
 const loader = read("src/lib/asset-loader.ts");
 
 test("Extreme special site has a route, menu entry, warmup asset, and dedicated transition", () => {

@@ -25,9 +25,9 @@ test("Saga and Realm archives load one shared modern comparison layer", () => {
       "utf8",
     );
     // The spec rows now preserve A/B reading order at every viewport size.
-    // 2026-12-04: bumped with the under-390px card type that keeps words whole.
-    assert.match(html, /archive-comparison-modern\.css\?v=20261204-fit320/);
-    assert.ok(html.includes("/archive-comparison-modern.js?v=20261201-fit"), "shared analyzer URL stays stable");
+    // Refresh the badge layout and the analyzer together in both documents.
+    assert.match(html, /archive-comparison-modern\.css\?v=20261211-badges/);
+    assert.ok(html.includes("/archive-comparison-modern.js?v=20261211-readings"), "shared analyzer URL stays stable");
   }
 });
 

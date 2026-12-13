@@ -19,9 +19,31 @@ const tree = ts.createSourceFile(
   ts.ScriptKind.TSX,
 );
 let effect;
+let commit;
+let returnFromRoom;
+let visibility;
+const screeningCallbacks = new Map();
 function visit(node) {
+  if (
+    ts.isVariableDeclaration(node) &&
+    ["handleScreeningActive", "cancelShuffle", "selectPoster"].includes(node.name.getText(tree))
+  ) {
+    screeningCallbacks.set(node.name.getText(tree), node.initializer.arguments[0].getText(tree));
+  }
+  if (
+    ts.isJsxAttribute(node) &&
+    node.name.getText(tree) === "onSelection" &&
+    node.parent.parent.tagName.getText(tree) === "DreamScreeningLauncher"
+  ) {
+    returnFromRoom = node.initializer.expression.getText(tree);
+  }
+  if (ts.isVariableDeclaration(node) && node.name.getText(tree) === "commitPoster") {
+    commit = node.initializer.arguments[0].getText(tree);
+  }
   if (ts.isCallExpression(node) && node.expression.getText(tree) === "useEffect") {
     const callback = node.arguments[0]?.getText(tree);
+    if (callback?.includes("!posterVisible") && callback.includes("cancelShuffle()"))
+      visibility = callback;
     if (
       callback?.includes("const selection = posterSelectionId.current") &&
       callback.includes("commitPoster(next)")
@@ -122,6 +144,102 @@ function harness(overrides = {}) {
     },
   };
 }
+
+test("opening the room preserves a pending manual choice but still stops shuffle", async () => {
+  assert.equal(screeningCallbacks.size, 3);
+  assert.ok(visibility, "the programme visibility guard must be found");
+  const script = ts.transpileModule(
+    [...screeningCallbacks, ["observe", visibility]]
+      .map(([name, callback]) => `globalThis.${name} = ${callback};`)
+      .join("\n"),
+    { compilerOptions: { target: ts.ScriptTarget.ES2022 } },
+  ).outputText;
+  for (const next of [0, 4, null]) {
+    const pending = Promise.withResolvers();
+    const commits = [];
+    const context = {
+      DREAM_POSTERS: Array(15),
+      posterSelectionId: { current: 0 },
+      pendingPosterIndex: { current: null },
+      shuffleActive: { current: next == null },
+      shuffleRunId: { current: 0 },
+      shuffleTimers: { current: [] },
+      setPosterShuffling() {},
+      setPosterLoadFailed() {},
+      setPosterLoading(value) { context.loading = value; },
+      setScreeningActive(value) { context.screeningActive = value; },
+      posterVisible: true,
+      posterMotionEnabled: true,
+      menuOpen: false,
+      character: null,
+      dolminenceRecord: null,
+      loadPoster: () => pending.promise,
+      posterStageRef: { current: null },
+      revealPosterTab: () => {},
+      commitPoster: (index) => commits.push(index),
+    };
+    runInNewContext(script, context);
+    if (next != null) context.selectPoster(next);
+    context.handleScreeningActive(true);
+    context.observe();
+    assert.equal(context.shuffleActive.current, false);
+    assert.equal(context.loading, next != null);
+    assert.equal(context.pendingPosterIndex.current, next);
+    pending.resolve(true);
+    await settle();
+    assert.deepEqual(commits, next == null ? [] : [next]);
+    assert.equal(context.loading, false);
+  }
+});
+
+test("leaving the room reuses only an unchanged healthy programme image", () => {
+  assert.ok(returnFromRoom, "the actual Dream screening handoff must be found");
+  const script = ts.transpileModule(`globalThis.closeRoom = ${returnFromRoom};`, {
+    compilerOptions: { target: ts.ScriptTarget.ES2022 },
+  }).outputText;
+  for (const [naturalWidth, hasSet] of [[0, true], [0, false], [384, false], [384, true]]) {
+    for (const next of [4, 13]) {
+      const requests = [];
+      const context = {
+        posterIndex: 4,
+        currentPosterRef: { current: { naturalWidth, hasAttribute: (name) => name === "srcset" && hasSet } },
+        selectPoster: (index) => requests.push(index),
+      };
+      runInNewContext(script, context);
+      context.closeRoom(next);
+      assert.deepEqual(requests, next === 4 && naturalWidth && hasSet ? [] : [next]);
+    }
+  }
+});
+
+test("a decoded selection restores a failed or retry-pinned tab without fading its failed URL", () => {
+  assert.ok(commit, "the actual Dream selection callback must be found");
+  const script = ts.transpileModule(`globalThis.commit = ${commit};`, {
+    compilerOptions: { target: ts.ScriptTarget.ES2022 },
+  }).outputText;
+  for (const [naturalWidth, hasSet] of [[0, true], [0, false], [480, false], [480, true]]) {
+    for (const next of [0, 1]) {
+      let index = 0;
+      let revision = 0;
+      let previous = null;
+      const context = {
+        DREAM_POSTERS: ["one", "two"],
+        currentPosterRef: { current: { naturalWidth, hasAttribute: () => hasSet } },
+        setPosterRevision: (update) => { revision = update(revision); },
+        setPosterIndex: (update) => { index = update(index); },
+        setPreviousPosterIndex: (value) => { previous = value; },
+        setPosterImageFailed: (value) => assert.equal(value, false),
+        setPosterLoadFailed: (value) => assert.equal(value, false),
+      };
+      runInNewContext(script, context);
+      context.commit(next);
+      const healthy = naturalWidth > 0 && hasSet;
+      assert.equal(index, next);
+      assert.equal(revision, healthy ? 0 : 1);
+      assert.equal(previous, healthy && next === 1 ? 0 : null);
+    }
+  }
+});
 
 test("autoplay retries a timeout and load failure, then publishes only a decoded retry", async () => {
   const h = harness();

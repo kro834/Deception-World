@@ -6,6 +6,7 @@ type SlideOpenControlProps = {
   ariaControls?: string;
   ariaLabel: string;
   buttonRef?: Ref<HTMLButtonElement>;
+  cancelPendingOnDismissKey?: boolean;
   className?: string;
   expanded?: boolean;
   label?: string;
@@ -49,6 +50,7 @@ export function SlideOpenControl({
   ariaControls,
   ariaLabel,
   buttonRef,
+  cancelPendingOnDismissKey = false,
   className = "",
   expanded,
   label = "詳細を開く",
@@ -238,12 +240,25 @@ export function SlideOpenControl({
   }, [reset]);
 
   useEffect(() => {
-    const enableKeyboardFocus = () => {
+    const onKeyDown = (event: KeyboardEvent) => {
       suppressFocusRing.current = false;
+      // A pointer release blurs the launcher, so listen here for both inputs.
+      // After onOpen, the cover or dialog owns dismissal. Tab always navigates.
+      if (!cancelPendingOnDismissKey || activateTimer.current === null) return;
+      if (event.key !== "Escape" && event.key !== "Tab") return;
+      if (
+        event.defaultPrevented ||
+        event.isComposing ||
+        event.altKey ||
+        event.ctrlKey ||
+        event.metaKey
+      ) return;
+      reset();
+      if (event.key === "Escape") event.preventDefault();
     };
-    document.addEventListener("keydown", enableKeyboardFocus, true);
-    return () => document.removeEventListener("keydown", enableKeyboardFocus, true);
-  }, []);
+    document.addEventListener("keydown", onKeyDown, true);
+    return () => document.removeEventListener("keydown", onKeyDown, true);
+  }, [cancelPendingOnDismissKey, reset]);
 
   const getMetrics = () => {
     const button = internalButtonRef.current;

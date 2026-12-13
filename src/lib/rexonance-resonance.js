@@ -1,6 +1,6 @@
 import { loadDirectFormSheets, createRexonanceDirectAssembly, createRexonanceWearerFit } from "./rexonance-direct-assembly.js";
-import { createRexonanceUltraBurn } from "./rexonance-ultra-burn.js";
-import { createRexonanceMaxBlast } from "./rexonance-max-blast.js";
+import { createRexonanceUltraBurn, ultraBurnEmbers } from "./rexonance-ultra-burn.js";
+import { MAX_BLAST, createRexonanceMaxBlast, maxBlastFire } from "./rexonance-max-blast.js";
 import { ultraInrushHud } from "./rexonance-ultra-inrush.js";
 import { usesTouchBudget } from "./rendering-profile.js";
 import { refinedNaniteKit } from "./nanite-surface-assets.js";
@@ -1706,7 +1706,7 @@ export function mountRexonanceAssembly(runway, config, environment = window) {
   // increase is the page's surge layer's: rexonance-suit-surge.tsx.)
   const ultraSelected = () =>
     directRexonance && runway.dataset.form === "ultra" && Boolean(config.forms.ultra);
-  let directAssembly = null, wearerFit = null, ultraBurn = null, ultraWarming = false;
+  let directAssembly = null, wearerFit = null, ultraBurn = null;
   let ultraKindled = 0;
   // MAX (owner, 2026-11-12: 「レクソナンスサーガ・マックスは緑の炎に焼かれて
   // 爆散して変身する。」; 2026-12-09: 「マックスへの変身アニメーションも大幅に
@@ -1716,7 +1716,38 @@ export function mountRexonanceAssembly(runway, config, environment = window) {
   // end the frame is MAX's exact art.
   const maxSelected = () =>
     directRexonance && runway.dataset.form === "max" && Boolean(config.forms.max);
-  let maxBlast = null, maxWarming = false;
+  let maxBlast = null;
+  let pendingBurn = null;
+  const cancelBurnWarm = () => {
+    const job = pendingBurn;
+    if (!job) return;
+    pendingBurn = null;
+    if (job.idle) environment.cancelIdleCallback?.(job.id);
+    else environment.clearTimeout(job.id);
+  };
+  // The two burns share one idle slot. A late callback must never request
+  // another image or set loading flags on a runway reused by the Lab.
+  const warmBurn = (key) => {
+    cancelBurnWarm();
+    const job = { id: 0, idle: typeof environment.requestIdleCallback === "function", key };
+    pendingBurn = job;
+    const warm = () => {
+      if (pendingBurn !== job) return;
+      pendingBurn = null;
+      if (disposed || !live || !near || !pageActive || document.hidden ||
+          runway.dataset.form !== key || !images?.figure) return;
+      const art = directArt.get(key)?.[key];
+      if (!art) return;
+      if (key === "max" && !maxBlast) {
+        maxBlast = createRexonanceMaxBlast(document, config.size, config.core, coarse.matches);
+        maxBlast.prepare(images.figure, art);
+      } else if (key === "ultra" && !ultraBurn) {
+        ultraBurn = createRexonanceUltraBurn(document, config.size, config.core, coarse.matches);
+        ultraBurn.prepare(images.figure, art);
+      }
+    };
+    job.id = job.idle ? environment.requestIdleCallback(warm, { timeout: 500 }) : environment.setTimeout(warm, 0);
+  };
   let maxKindled = 0;
   const REACTOR_R = config.reactorRadius ?? REACTOR_RADIUS;
   // The fire's end tone (rexonance-fire/fire-tuning.js FIRE_TONES): the
@@ -2420,6 +2451,8 @@ export function mountRexonanceAssembly(runway, config, environment = window) {
     generation += 1;
     environment.clearTimeout(retryTimer);
     retryTimer = retryCount = 0;
+    cancelDirectRetry();
+    cancelBurnWarm();
     if (!live) {
       listen(false);
       runway.dataset.rznLoad = motionAllowed() ? "waiting" : "static";
@@ -3676,6 +3709,11 @@ export function mountRexonanceAssembly(runway, config, environment = window) {
     context.globalCompositeOperation = "source-over";
     context.clearRect(0, 0, canvas.width, canvas.height);
     const formKey = runway.dataset.form;
+    if (pendingBurn && (formKey !== pendingBurn.key || progress <= ULTRA_BURN_WARM || progress >= B.form[1]))
+      cancelBurnWarm();
+    // A seek or form change can skip both cold ends of the blast.
+    if (maxBlast && (formKey !== "max" || progress <= MAX_SCROLL_BLAST[0] || progress >= B.form[1]))
+      maxBlast.resetHeat();
     if (directSelected()) {
       if (field && fieldProgress >= 0) {
         fieldProgress = -1;
@@ -3732,33 +3770,12 @@ export function mountRexonanceAssembly(runway, config, environment = window) {
     // (Its canvases, sprites and the two suits' registration are made in
     // idle time while the armour closes (under the skin too), not on the burn's
     // first frame.)
-    if (ultraArt && !ultraBurn && !ultraWarming && images.figure && progress > ULTRA_BURN_WARM) {
-      ultraWarming = true;
-      const warm = () => {
-        ultraWarming = false;
-        const art = ultraSelected() ? directFigures("ultra")?.ultra : null;
-        if (disposed || !live || ultraBurn || !art || !images?.figure) return;
-        ultraBurn = createRexonanceUltraBurn(document, config.size, config.core, coarse.matches);
-        ultraBurn.prepare(images.figure, art);
-      };
-      if (typeof environment.requestIdleCallback === "function")
-        environment.requestIdleCallback(warm, { timeout: 500 });
-      else environment.setTimeout(warm, 0);
-    }
-    // (MAX's, the same way.)
-    if (maxArt && !maxBlast && !maxWarming && images.figure && progress > ULTRA_BURN_WARM) {
-      maxWarming = true;
-      const warm = () => {
-        maxWarming = false;
-        const art = maxSelected() ? directFigures("max")?.max : null;
-        if (disposed || !live || maxBlast || !art || !images?.figure) return;
-        maxBlast = createRexonanceMaxBlast(document, config.size, config.core, coarse.matches);
-        maxBlast.prepare(images.figure, art);
-      };
-      if (typeof environment.requestIdleCallback === "function")
-        environment.requestIdleCallback(warm, { timeout: 500 });
-      else environment.setTimeout(warm, 0);
-    }
+    const ultraWarming = pendingBurn?.key === "ultra";
+    const maxWarming = pendingBurn?.key === "max";
+    if (ultraArt && !ultraBurn && !ultraWarming && images.figure && progress > ULTRA_BURN_WARM)
+      warmBurn("ultra");
+    if (maxArt && !maxBlast && !maxWarming && images.figure && progress > ULTRA_BURN_WARM)
+      warmBurn("max");
     // Hidden whole under a page's own layer (`covered`): nothing is drawn.
     coveredDrawn = Boolean(coveredAt && !wire && nano && coveredAt(progress, runway));
     if (coveredDrawn) {
@@ -4658,33 +4675,128 @@ export function mountRexonanceAssembly(runway, config, environment = window) {
   const directArt = new Map();
   const directPending = new Map();
   const directRetry = new Map();
+  const stalledDirect = new WeakSet();
+  // Only Rexonance's two completions and S-Quasar's single ULTRA generation.
+  // The other riders' multi-form generations have their own error handling.
+  const retriesDirect = (key) =>
+    (directRexonance && (key === "max" || key === "ultra")) ||
+    (key === "ultra" && wire?.selectedForm?.key === key);
+  const scrollForms = directRexonance && !config.directProgress;
+  let directChoice = runway.dataset.form;
+  let directFailures = 0;
+  let directTimer = 0;
+  let reconnectOnShow = false;
+  const cancelDirectRetry = () => {
+    if (directTimer) environment.clearTimeout(directTimer);
+    directTimer = 0;
+  };
+  const resetDirectRetry = (key) => {
+    cancelDirectRetry();
+    directFailures = 0;
+    reconnectOnShow = false;
+    if (scrollForms) delete runway.dataset.rznFormLoad;
+    // A timed-out request survives automatic retries. After the last wait,
+    // a fresh selection or reconnection must be able to start over.
+    if (directRetry.get(key) === Infinity) inflight.get(config.forms[key])?.abandon();
+    directRetry.delete(key);
+  };
+  // A settled scroll and a transport waiting for its first painting both
+  // stop asking for frames. Reopen the request once, without a polling loop.
+  const canRetryDirect = () =>
+    !disposed && live && near && pageActive && !document.hidden && motionAllowed();
+  // A guide retry above the runway may still be answered. If it failed,
+  // the offscreen timer cannot run: offer another press instead of waiting.
+  const settleGuideRetry = () => {
+    if (scrollForms && !near && runway.dataset.rznFormLoad === "loading" &&
+        Number.isFinite(directRetry.get(directChoice))) {
+      directRetry.set(directChoice, Infinity);
+      runway.dataset.rznFormLoad = "error";
+    }
+  };
+  const armDirectRetry = () => {
+    const key = runway.dataset.form;
+    const at = directRetry.get(key);
+    if (directTimer || !Number.isFinite(at) || !retriesDirect(key) || !canRetryDirect()) return;
+    directTimer = environment.setTimeout(() => {
+      directTimer = 0;
+      if (!canRetryDirect() || runway.dataset.form !== key) return;
+      directRetry.delete(key);
+      // The Lab needs a draw of the standard suit even if its completion
+      // fails, so it can distinguish an available frame from a stalled one.
+      if (config.directProgress && directRexonance) schedule();
+      else directFigures(key);
+    }, Math.max(0, at - clock()));
+  };
   const directFigures = (key, intermediate) => {
     if (!directArt.has(key) && !directPending.has(key) && clock() >= (directRetry.get(key) ?? 0)) {
+      const automatic = retriesDirect(key);
+      if (automatic) {
+        cancelDirectRetry();
+        directRetry.delete(key);
+      }
       if (config.directProgress) {
         runway.dataset.rznFormLoad = "loading";
         delete runway.dataset.rznDrawnAt;
       }
-      const task = loadDirectFormSheets(config.forms, key, intermediate, picture).then((sheets) => {
-        if (disposed) return;
+      const loaded = (sheets) => {
+        if (disposed || directArt.has(key)) return;
         directArt.set(key, sheets);
         if (runway.dataset.form !== key) return;
-        if (config.directProgress) runway.dataset.rznFormLoad = "ready";
+        // Publish readiness on the next draw below, alongside its own
+        // progress. The Lab may still show the previous standard frame.
+        if (automatic) resetDirectRetry(key);
+        else if (config.directProgress) runway.dataset.rznFormLoad = "ready";
         lastProgress = -1;
         schedule();
-      }).catch(() => {
+      };
+      const task = loadDirectFormSheets(config.forms, key, intermediate, picture).then(loaded).catch(() => {
+        if (disposed || directPending.get(key) !== task) return;
+        if (automatic && (!live || runway.dataset.form !== key)) return;
         directRetry.set(key, clock() + 1000);
-        if (!disposed && runway.dataset.form === key && config.directProgress)
+        if (automatic) {
+          // picture's eight-second wait can expire while the original
+          // download continues. Keep a completion in the gap between waits.
+          const held = inflight.get(config.forms[key]);
+          if (held && !stalledDirect.has(held)) {
+            stalledDirect.add(held);
+            held.done.then((image) => loaded({ [key]: image }), () => {});
+          }
+          if (++directFailures <= 2) {
+            settleGuideRetry();
+            armDirectRetry();
+            return;
+          }
+          // Further frames, including a fire flowing at rest, cannot retry
+          // again until the reader reselects the form or goes back online.
+          directRetry.set(key, Infinity);
+        }
+        if (runway.dataset.form === key && (config.directProgress || automatic))
           runway.dataset.rznFormLoad = "error";
-      }).finally(() => directPending.delete(key));
+      }).finally(() => {
+        if (directPending.get(key) === task) directPending.delete(key);
+      });
       directPending.set(key, task);
     }
     const image = directArt.get(key);
-    if (image && config.directProgress) runway.dataset.rznFormLoad = "ready";
+    if (image && config.directProgress && runway.dataset.rznFormLoad !== "ready")
+      runway.dataset.rznFormLoad = "ready";
     return image;
   };
   const formObserver =
     typeof environment.MutationObserver === "function"
       ? new environment.MutationObserver(() => {
+          const next = runway.dataset.form;
+          if (pendingBurn && pendingBurn.key !== next) cancelBurnWarm();
+          if (next !== directChoice && (retriesDirect(directChoice) || retriesDirect(next))) {
+            resetDirectRetry(directChoice);
+            if (config.directProgress) {
+              // A -> B -> A can reuse a pending A. B's draw is never A's.
+              delete runway.dataset.rznDrawnAt;
+              if (!next || next === "standard") delete runway.dataset.rznFormLoad;
+              else runway.dataset.rznFormLoad = directArt.has(next) ? "ready" : "loading";
+            }
+          }
+          directChoice = next;
           // A selected form changes CSS figure limits without changing the
           // canvas's border box, so ResizeObserver alone cannot update fit.
           if (live) measure();
@@ -4784,11 +4896,25 @@ export function mountRexonanceAssembly(runway, config, environment = window) {
   let restStamp = -Infinity;
   const burningAt = (q) =>
     (!directSelected() && naniteFlameEnvelope((q - NANITE_FLAME_START) / NANITE_FLAME_SPAN) > 0) ||
-    // ULTRA's burn flows at rest too.
-    (ultraSelected() && q > ULTRA_SCROLL_BURN[0] && q < ULTRA_SCROLL_BURN[1]) ||
-    (maxSelected() && q > MAX_SCROLL_BLAST[0] && q < MAX_SCROLL_BLAST[1]);
+    // The earliest cell bounds the live embers and fuel. The remaining
+    // glow depends only on progress. The ULTRA painter skips a site once
+    // its embers are at or below 0.01. MAX can still hold residual heat.
+    (ultraSelected() && directArt.has("ultra") && q > ULTRA_SCROLL_BURN[0] &&
+      ultraBurnEmbers(span(q, ULTRA_SCROLL_BURN), 0) > 0.01) ||
+    (maxSelected() && directArt.has("max") &&
+      maxBlastFire(span(q, MAX_SCROLL_BLAST), MAX_BLAST.front[0]) > 0);
   const REST_FRAME_MS = 1000 / 60;
   const REST_TOUCH_FRAME_MS = 1000 / 31;
+  // On long runways a single pixel fits inside the usual deadband. Respect
+  // it in either direction through the fire and the handoff to the exact art.
+  const sameFrame = (q) => {
+    if (q === lastProgress) return true;
+    if (Math.abs(q - lastProgress) >= 0.0005) return false;
+    const furthest = Math.max(q, lastProgress);
+    return !(ultraSelected() && furthest >= ULTRA_SCROLL_BURN[0]) &&
+      !(maxSelected() && furthest >= MAX_SCROLL_BLAST[0]);
+  };
+  let scrollOnly = false;
   const render = (stamp) => {
     frame = 0;
     if (disposed || document.hidden) return;
@@ -4807,6 +4933,9 @@ export function mountRexonanceAssembly(runway, config, environment = window) {
     // animation frame may establish geometry without waiting indefinitely.
     if (!view && !measure()) return;
     const progress = readProgress();
+    // A paused external playhead can move up the page without changing
+    // pose. Check here, after its controller had a chance to send a frame.
+    if (scrollOnly && config.directProgress && !pendingSize && !force && progress === lastProgress) return;
     if (pendingSize) {
       const [width, height] = pendingSize;
       pendingSize = null;
@@ -4851,7 +4980,7 @@ export function mountRexonanceAssembly(runway, config, environment = window) {
       if (
         !force &&
         head.settled &&
-        Math.abs(progress - lastProgress) < 0.0005 &&
+        sameFrame(progress) &&
         // (A page's layer came or went over the resting frame: drawn again.)
         (!coveredAt || coveredDrawn === Boolean(!wire && nano && coveredAt(lastProgress, runway)))
       ) {
@@ -4943,12 +5072,18 @@ export function mountRexonanceAssembly(runway, config, environment = window) {
     }, CALM_MS);
   };
   const schedule = () => {
+    scrollOnly = false;
     if (!frame && (live || listening) && near && pageActive && !document.hidden)
       frame = environment.requestAnimationFrame(render);
   };
-  const onScroll = (event) => {
-    if (!live && event?.type === "resize") travel = 0;
+  const onResize = () => {
+    if (!live) travel = 0;
     schedule();
+  };
+  const onScroll = () => {
+    if (frame) return;
+    schedule();
+    scrollOnly = true;
   };
   const relayout = () => {
     if (!live) return;
@@ -4967,13 +5102,23 @@ export function mountRexonanceAssembly(runway, config, environment = window) {
     if (on === listening) return;
     listening = on;
     if (on) {
+      if (reconnectOnShow) onOnline();
+      armDirectRetry();
       environment.addEventListener("scroll", onScroll, { passive: true });
-      environment.addEventListener("resize", onScroll, { passive: true });
+      environment.addEventListener("resize", onResize, { passive: true });
     } else {
+      cancelDirectRetry();
+      settleGuideRetry();
+      if (pendingBurn) {
+        cancelBurnWarm();
+        force = true;
+      }
       environment.removeEventListener("scroll", onScroll);
-      environment.removeEventListener("resize", onScroll);
+      environment.removeEventListener("resize", onResize);
       if (frame) environment.cancelAnimationFrame(frame);
       frame = 0;
+      // Re-entry at exactly the same progress still owes the calm frame.
+      if (calmTimer && scrollForms) force = true;
       environment.clearTimeout(calmTimer);
       calmTimer = 0;
     }
@@ -5220,6 +5365,7 @@ export function mountRexonanceAssembly(runway, config, environment = window) {
     schedule();
   };
   const goStill = () => {
+    if (retriesDirect(directChoice)) resetDirectRetry(directChoice);
     releaseFormArt?.();
     releaseFormArt = null;
     cancelPreparation();
@@ -5385,6 +5531,22 @@ export function mountRexonanceAssembly(runway, config, environment = window) {
         if (token === generation) preparing = null;
       });
   };
+  // The base suit and the reader's pose are still here. Rexonance's
+  // guide can be above the runway, outside its observer's margin.
+  const retryForm = () => {
+    const key = runway.dataset.form;
+    if (disposed || !live || !pageActive || document.hidden || !motionAllowed()) return;
+    if (key !== directChoice || !retriesDirect(key) || directRetry.get(key) !== Infinity ||
+        runway.dataset.rznFormLoad !== "error") return;
+    resetDirectRetry(key);
+    if (scrollForms) {
+      runway.dataset.rznFormLoad = "loading";
+      directFigures(key);
+      return;
+    }
+    lastProgress = -1;
+    schedule();
+  };
   // The guide's 素材を再読み込み and the movie's retries (owner, 2026-10-23):
   // a fresh start of the preparation, whether or not the runway is near (the
   // guide's button stands above it), its failed module fetch included.
@@ -5412,9 +5574,26 @@ export function mountRexonanceAssembly(runway, config, environment = window) {
     wake();
   };
   const onOnline = () => {
-    if (disposed || !pageActive || document.hidden || !motionAllowed()) return;
+    if (disposed || !motionAllowed()) return;
+    const key = runway.dataset.form;
+    if (!pageActive || document.hidden || (!near && live && retriesDirect(key) && directFailures)) {
+      if (live && retriesDirect(key) && directFailures) reconnectOnShow = true;
+      return;
+    }
+    reconnectOnShow = false;
     if (live) {
       formsRetryAt = 0;
+      const held = retriesDirect(key) && inflight.get(config.forms[key]);
+      // Reconnection can land in the middle of a second wait for the same
+      // stalled download. Retire its waiter before releasing the request.
+      if (held && stalledDirect.has(held)) {
+        directPending.delete(key);
+        held.abandon();
+      }
+      if (!directPending.has(key)) resetDirectRetry(key);
+      // An error from the last offline request may arrive after online.
+      // Give the restored connection its retries without a duplicate fetch.
+      else if (retriesDirect(key)) directFailures = 0;
       directRetry.clear();
       lastProgress = -1;
       schedule();
@@ -5560,6 +5739,8 @@ export function mountRexonanceAssembly(runway, config, environment = window) {
     else if (!earlyId && !earlyListening && document.readyState === "complete") startEarly();
     // Back from a hidden tab: the released layer is remade in idle time.
     if (live) void fieldIdle(generation);
+    if (reconnectOnShow && pageActive) onOnline();
+    armDirectRetry();
     lastProgress = -1;
     schedule();
   };
@@ -5589,6 +5770,7 @@ export function mountRexonanceAssembly(runway, config, environment = window) {
   forcedColors.addEventListener?.("change", onForcedColors);
   document.addEventListener("visibilitychange", sync);
   runway.addEventListener?.("rexonance:assembly-retry", retryAssembly);
+  if (config.directProgress || scrollForms) runway.addEventListener?.("rexonance:assembly-form-retry", retryForm);
   runway.addEventListener?.("rexonance:assembly-wake", wakeAssembly);
   // A page's own layer over the figure came or went (`covered`): the
   // frame is drawn again, at once (the page raises this canvas in the same
@@ -5643,6 +5825,7 @@ export function mountRexonanceAssembly(runway, config, environment = window) {
     forcedColors.removeEventListener?.("change", onForcedColors);
     document.removeEventListener("visibilitychange", sync);
     runway.removeEventListener?.("rexonance:assembly-retry", retryAssembly);
+    if (config.directProgress || scrollForms) runway.removeEventListener?.("rexonance:assembly-form-retry", retryForm);
     runway.removeEventListener?.("rexonance:assembly-wake", wakeAssembly);
     runway.removeEventListener?.("rexonance:assembly-redraw", redrawAssembly);
     if (formShiftKit) runway.removeEventListener?.("rexonance:assembly-film-frame", onFilmFrame);
@@ -5651,6 +5834,8 @@ export function mountRexonanceAssembly(runway, config, environment = window) {
     if (config.directProgress) {
       if (restDrawnAt === undefined) delete runway.dataset.rznDrawnAt;
       else runway.dataset.rznDrawnAt = restDrawnAt;
+    }
+    if (config.directProgress || scrollForms) {
       if (restFormLoad === undefined) delete runway.dataset.rznFormLoad;
       else runway.dataset.rznFormLoad = restFormLoad;
     }

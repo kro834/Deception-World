@@ -20,7 +20,9 @@ const selectedSizes = process.env.PW_VIEWPORTS
       process.env.PW_VIEWPORTS.split(",").includes(`${width}x${height}`),
     )
   : sizes;
-const browser = await engine.launch(engine === chromium ? { channel: "chrome" } : undefined);
+const browser = await engine.launch(
+  engine === chromium ? { channel: process.env.PW_BROWSER_CHANNEL || "chrome" } : undefined,
+);
 const report = [];
 await mkdir(output, { recursive: true });
 
@@ -98,6 +100,154 @@ async function verifyTabCycle(page, room, expectedCount, label) {
   return visited;
 }
 
+async function verifyFrameKeys(page, label, exerciseRetry) {
+  const close = page.locator(".dream-screening-close");
+  const strip = page.locator(".dream-screening-filmstrip");
+  const press = (key) => page.keyboard.press(key);
+  const selected = (index) =>
+    page.waitForFunction(
+      (index) =>
+        document.querySelector(".dream-screening-filmstrip [aria-current=true]")?.dataset
+          .posterIndex === String(index) &&
+        !document.querySelector(".dream-screening-status").textContent,
+      index,
+    );
+  const checkFrame = async (index) => {
+    const focus = await strip.evaluate((node) => {
+      const frame = document.activeElement;
+      const bounds = frame.getBoundingClientRect();
+      const area = node.getBoundingClientRect();
+      return {
+        index: frame.dataset.posterIndex,
+        visible: bounds.left >= area.left - 1 && bounds.right <= area.right + 1,
+      };
+    });
+    assert.equal(focus.index, String(index), `${label}: frame ${index + 1} has focus`);
+    assert.ok(focus.visible, `${label}: frame ${index + 1} is fully visible`);
+  };
+
+  // Start with frame 1 in view. A failed step to frame 15 leaves the picture in place.
+  await page.locator(".dream-screening-zoom").focus();
+  await press("Tab");
+  await checkFrame(0);
+  await close.focus();
+  if (exerciseRetry) {
+    const retry = page.locator(".dream-screening-retry");
+    const pattern = "**/dream-chapter-poster-15-delivery.webp";
+    let fail = true;
+    let release;
+    const gate = new Promise((resolve) => {
+      release = resolve;
+    });
+    const intercept = async (route) => {
+      if (fail) return route.abort();
+      await gate;
+      await route.continue();
+    };
+    await page.route(pattern, intercept);
+    try {
+      await press("ArrowLeft");
+      await retry.waitFor();
+      assert.ok(await close.evaluate((node) => document.activeElement === node));
+      await retry.focus();
+      await press("Enter");
+      await checkFrame(14);
+      await retry.waitFor();
+      // A broken frame can be skipped without losing the keyboard position.
+      await press("ArrowLeft");
+      await selected(13);
+      await checkFrame(13);
+      await press("ArrowRight");
+      await retry.waitFor();
+      await checkFrame(14);
+      await press("ArrowRight");
+      await selected(0);
+      await checkFrame(0);
+      await press("ArrowLeft");
+      await retry.waitFor();
+      fail = false;
+      await retry.focus();
+      await press("ArrowLeft");
+      await checkFrame(14);
+      for (let i = 0; i < 7; i += 1) await press("Shift+Tab");
+      await checkFrame(7);
+      assert.equal(
+        await strip.locator("[aria-current=true]").getAttribute("data-poster-index"),
+        "0",
+      );
+      const left = await strip.evaluate((node) => node.scrollLeft);
+      release();
+      await selected(14);
+      // Smooth movement can start after the first two frames, before the next key interrupts it.
+      const steady = await strip.evaluate(async (node, left) => {
+        const start = performance.now();
+        for (let frame = 0; frame < 4 || performance.now() - start < 100; frame++) {
+          await new Promise(requestAnimationFrame);
+          if (Math.abs(node.scrollLeft - left) > 1) return false;
+        }
+        return true;
+      }, left);
+      assert.ok(steady, `${label}: late decode must not scroll away from the focused frame`);
+      await checkFrame(7);
+    } finally {
+      release();
+      await page.unroute(pattern, intercept);
+    }
+  } else {
+    await press("ArrowLeft");
+    await selected(14);
+    assert.ok(await close.evaluate((node) => document.activeElement === node));
+    await press("Shift+Tab");
+    await checkFrame(14);
+  }
+  if (label === "390x844") {
+    // Poster 15 overflows both phone layouts but fits a large screen at 100%.
+    const point = () =>
+      page.locator(".dream-screening-picture.is-zoomed").evaluate(async (panel) => {
+        await new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done)));
+        const frame = panel.getBoundingClientRect();
+        const art = panel.querySelector("img").getBoundingClientRect();
+        return {
+          x: frame.left + panel.clientLeft + panel.clientWidth / 2 - art.left - art.width / 2,
+          y: frame.top + panel.clientTop + panel.clientHeight / 2 - art.top - art.height / 2,
+          spareHeight: panel.clientHeight - art.height,
+        };
+      });
+    const original = page.viewportSize();
+    await press("z");
+    await press("ArrowRight");
+    await press("ArrowDown");
+    const pan = await point();
+    assert.ok(pan.x > 40 && pan.y > 0, "inspection starts away from the centre");
+    await page.setViewportSize({ width: 844, height: 390 });
+    const rotated = await point();
+    assert.ok(Math.abs(rotated.x - pan.x) <= 2, "rotation keeps the inspected column");
+    assert.ok(Math.abs(rotated.y - pan.y) <= 2, "rotation keeps the inspected row");
+    await page.setViewportSize({ width: 1920, height: 1080 });
+    const wide = await point();
+    assert.ok(wide.spareHeight > 0 && Math.abs(wide.y) <= 1, "short artwork centres vertically");
+    await press("z");
+    await page.setViewportSize(original);
+  }
+  for (const [key, index] of [
+    ["ArrowRight", 0],
+    ["ArrowLeft", 14],
+    ["ArrowRight", 0],
+  ]) {
+    await press(key);
+    await selected(index);
+    await checkFrame(index);
+  }
+  // Visit the far end of the strip during zoom, then return via the viewport.
+  for (const key of ["z", "Shift+Tab", "Shift+Tab"]) await press(key);
+  await checkFrame(14);
+  for (const key of ["Tab", "Tab", "z"]) await press(key);
+  await checkFrame(0);
+  await press("Enter");
+  await selected(0);
+  return { wrap: true, zoomReturn: true, retryAndDelayedTab: exerciseRetry };
+}
+
 try {
   for (const [width, height] of baseline ? [[1440, 900]] : selectedSizes) {
     const label = `${width}x${height}`;
@@ -106,12 +256,10 @@ try {
       reducedMotion: process.env.PW_MOTION === "full" ? "no-preference" : "reduce",
     });
     if (process.env.PW_ECONOMY === "1") {
-      await context.addInitScript(() =>
-        Object.defineProperty(navigator, "connection", {
-          value: { saveData: true },
-          configurable: true,
-        }),
-      );
+      await context.addInitScript((origin) => {
+        if (window !== window.top || location.origin !== origin) return;
+        localStorage.setItem("deception-world:render-quality:v1", "lightweight");
+      }, new URL(base).origin);
     }
     const page = await context.newPage();
     let releaseInitialImage;
@@ -217,8 +365,10 @@ try {
     }
     await page.locator(".dream-screening-picture img").waitFor({ state: "visible" });
     let fullFocus;
+    let frameKeys;
     if (!baseline) {
       fullFocus = await verifyTabCycle(page, room, 20, label);
+      frameKeys = await verifyFrameKeys(page, label, width <= 390 && height >= 640);
       await page.locator(".dream-screening-close").focus();
       await page.keyboard.press("z");
       await page.keyboard.press("z");
@@ -249,7 +399,7 @@ try {
       await context.close();
       continue;
     }
-    const result = { label, before, after, fullFocus, loadingFocus, passed: false };
+    const result = { label, before, after, fullFocus, loadingFocus, frameKeys, passed: false };
     report.push(result);
     assert.match(before.focus, /dream-screening-picture/, `${label}: zoom takes focus`);
     assert.equal(before.tabindex, "0", `${label}: zoom is keyboard reachable`);
@@ -364,6 +514,33 @@ try {
     await page.keyboard.press("Escape");
     await room.waitFor({ state: "detached" });
     await page.waitForFunction(() => document.activeElement?.matches(".dream-screening-trigger"));
+    if (label === "390x844") {
+      // Let the first activation change focus before the second keydown.
+      // The held key must not operate the newly focused button.
+      const holdEnter = async (destination) => {
+        await page.keyboard.down("Enter");
+        await page.locator(`${destination}:focus`).waitFor();
+        await page.keyboard.down("Enter");
+        await page.keyboard.up("Enter");
+        assert.ok(
+          await page.evaluate((selector) => document.activeElement.matches(selector), destination),
+          `held Enter keeps focus on ${destination}`,
+        );
+      };
+      await holdEnter(".dream-screening-close");
+      await room.locator(".dream-screening-zoom:enabled").waitFor();
+      await zoom.focus();
+      await page.keyboard.press("Enter");
+      await page.locator(".dream-screening-picture.is-zoomed:focus").waitFor();
+      await zoom.focus();
+      await holdEnter(".dream-screening-zoom");
+      assert.equal((await sample(page)).zoomed, false, "held Enter leaves zoom once");
+      await page.locator(".dream-screening-close").focus();
+      await holdEnter(".dream-screening-trigger");
+      assert.ok(await trigger.isEnabled(), "held Enter did not start another launch");
+      assert.equal(await room.count(), 0);
+      result.heldEnter = true;
+    }
     assert.deepEqual(errors, [], `${label}: browser errors`);
     result.passed = true;
     await context.close();

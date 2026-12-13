@@ -36,7 +36,7 @@ import { OPENING_LOGO_FIRST } from "@/lib/opening-logo";
 import { LATEST_PUBLISHED_EPISODE } from "@/lib/episode-route-meta";
 import { launcherTile, posterImage } from "@/lib/thumbnail-images";
 import { rexonanceImage } from "@/lib/rexonance-images";
-import { useLoadGate } from "@/components/load-gate-context";
+import { useLoadGate } from "@/components/shared-navigation-context";
 import { useRouter } from "@tanstack/react-router";
 import { waitForVisualPaint } from "@/lib/visual-paint";
 import { ScreeningEndedBadge, isScreeningEnded } from "@/components/screening-ended";
@@ -686,8 +686,9 @@ export function CommandDeck({ onReplay }: { onReplay?: () => void }) {
   const { frames, show, load, settle } = useDecodedArtworkFrames();
   const [posterFailure, setPosterFailure] = useState<number | null>(null);
   const [brokenArtworkKey, setBrokenArtworkKey] = useState<number | null>(null);
-  const [firstArtworkReady, setFirstArtworkReady] = useState(false);
-  const [leadCoverFailed, setLeadCoverFailed] = useState(false);
+  const [leadSource, setLeadSource] = useState<string | null>(null);
+  const [failedCover, setFailedCover] = useState<string | null>(null);
+  const firstArtworkReady = !!leadSource;
   const scene = SCENES[sceneIndex];
   const activeFrame = frames.current;
   const shown = DECK_ARTWORK[activeFrame.index];
@@ -699,6 +700,14 @@ export function CommandDeck({ onReplay }: { onReplay?: () => void }) {
   const pending = frames.pending ? DECK_ARTWORK[frames.pending.index] : null;
 
   const waitingForLead = activeFrame.key === 0 && artIndex !== null && !firstArtworkReady;
+  // Use the same candidates and aperture as the preload until the first
+  // print resolves. Pin that file so the tab won't fetch other full prints
+  // on resize after the reader moves to a different work.
+  const worldCover =
+    leadSource ??
+    (activeFrame.index === 0 && brokenArtworkKey !== activeFrame.key
+      ? "/work-posters/world-1-112.webp"
+      : null);
   const previewIndex = artIndex ?? pending?.artIndex ?? (posterFailure === null ? 0 : DECK_ARTWORK[posterFailure].artIndex);
 
   const rememberSelection = useCallback((selectedScene: number, selectedArtwork: number) => {
@@ -765,8 +774,9 @@ export function CommandDeck({ onReplay }: { onReplay?: () => void }) {
 
   useEffect(() => {
     const image = activeArtworkRef.current;
-    if (activeFrame.key === 0 && image?.complete && image.naturalWidth > 0) {
-      setFirstArtworkReady(true);
+    if (activeFrame.index === 0 && image?.complete && image.naturalWidth > 0) {
+      setFailedCover(null);
+      setLeadSource(image.currentSrc || image.src);
     } else if (image?.complete && image.naturalWidth === 0 && image.getAttribute("src")) {
       setBrokenArtworkKey(activeFrame.key);
       setPosterFailure((failed) => failed ?? activeFrame.index);
@@ -1038,12 +1048,11 @@ export function CommandDeck({ onReplay }: { onReplay?: () => void }) {
               >
                 <CommittedImage
                   className="command-deck-work-cover"
-                  {...(item.id === "world" && !leadCoverFailed
+                  {...(item.id === "world" && worldCover && worldCover !== failedCover
                     ? {
-                        // Share the preloaded print at every density. Keep the
-                        // independent thumbnail available if that print fails.
-                        ...imageProps(item.artwork[0]),
-                        onError: () => setLeadCoverFailed(true),
+                        ...(!leadSource && imageProps(item.artwork[0])),
+                        src: worldCover,
+                        onError: () => setFailedCover(worldCover),
                       }
                     : {
                         src: `/work-posters/${item.id}-1-384.webp`,
@@ -1143,7 +1152,13 @@ export function CommandDeck({ onReplay }: { onReplay?: () => void }) {
                           alt={active ? item.artwork.alt : ""}
                           decoding="async"
                           onLoad={(event) => {
-                            if (active && frame.key === 0) setFirstArtworkReady(true);
+                            if (active && frame.index === 0) {
+                              const image = event.currentTarget;
+                              setFailedCover(null);
+                              setLeadSource(
+                                image.currentSrc || image.src || COMMAND_DECK_LEAD_POSTER.fallbackSrc,
+                              );
+                            }
                             if (staged) void load(frame, event.currentTarget);
                             else if (active && broken) {
                               setBrokenArtworkKey(null);

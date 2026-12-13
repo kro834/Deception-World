@@ -7,7 +7,7 @@ const read = (path) => readFileSync(new URL(`../${path}`, import.meta.url), "utf
 const home = read("src/components/world/world-home.tsx");
 const dossier = read("src/components/world/rider-page.tsx");
 const nav = read("src/components/world/dossier-nav.tsx");
-const gate = read("src/components/load-gate.tsx");
+const gate = read("src/components/load-gate-controller.tsx");
 const worldCss = read("src/styles-world.css");
 const cutInCss = read("src/styles-world/22.css");
 

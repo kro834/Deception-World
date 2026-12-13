@@ -13,7 +13,53 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
+  integration-browser-checks:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.sha }}
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npx --no-install playwright install --with-deps webkit
+      - name: Verify production build and supplemental browser scenarios
+        shell: bash
+        run: |
+          set -euo pipefail
+          google-chrome --version
+          npm run prebuild
+          node_modules/.bin/vite build
+          export BASE_URL=http://127.0.0.1:4597
+          PREVIEW_PORT=4597 node scripts/preview-production.mjs &
+          server=$!
+          trap 'kill "$server" 2>/dev/null || true' EXIT
+          curl --fail --silent --show-error --retry 12 --retry-connrefused --retry-delay 1 "$BASE_URL/" >/dev/null
+          node scripts/verify-startup-bundle.mjs
+          node scripts/verify-opening-audio-lifecycle.mjs
+          node scripts/verify-dream-dialog-history.mjs
+          node scripts/verify-rexonance-loading-recovery.mjs
+          PW_ENGINE=webkit PW_PROFILE='' node scripts/verify-rexonance-operability.mjs
+      - name: Run the common browser harness and require complete coverage
+        shell: bash
+        run: |
+          set -euo pipefail
+          npm run harness -- run --full --memory --base-ref HEAD^ --output artifacts/harness/production
+          node --input-type=module <<'JS'
+          import {readFileSync} from 'node:fs';
+          import assert from 'node:assert/strict';
+          const report = JSON.parse(readFileSync('artifacts/harness/production/report.json'));
+          assert.equal(report.status, 'passed');
+          assert.equal(report.coverage.browser, 'passed');
+          JS
+
   verify-stage-promote:
+    needs: integration-browser-checks
     if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     environment: production

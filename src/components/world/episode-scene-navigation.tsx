@@ -46,9 +46,8 @@ export function EpisodeSceneIndex({
                 if (event.detail === 0) sceneTarget.focus({ preventScroll: true });
               }}
             >
-              <span className="ep-scene-number" aria-label={`場面 ${scene.number}`}>
-                {String(scene.number).padStart(2, "0")}
-              </span>
+              <span className="ep-visually-hidden">場面 </span>
+              <span className="ep-scene-number">{String(scene.number).padStart(2, "0")}</span>
               <span>{episodeSceneExcerpt(scene.text)}</span>
             </a>
           </li>
@@ -84,7 +83,7 @@ export function EpisodeSceneReferences({
       open={initiallyOpen || undefined}
       suppressHydrationWarning
     >
-      <summary aria-label={`場面 ${scene.number} の資料`}>この場面の資料</summary>
+      <summary aria-label={`この場面の資料（場面 ${scene.number}）`}>この場面の資料</summary>
       <ul>
         {destinations.map(({ name, to, hash, ...destination }) => {
           const node = "node" in destination ? destination.node : undefined;

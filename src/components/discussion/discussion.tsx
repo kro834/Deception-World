@@ -1,9 +1,9 @@
 import { Heart, MessageCircle } from "lucide-react";
-import { useEffect, useId, useLayoutEffect, useRef, useState, type FormEvent, type KeyboardEvent } from "react";
+import { useCallback, useEffect, useId, useLayoutEffect, useRef, useState, type FormEvent, type KeyboardEvent } from "react";
 import { createPortal } from "react-dom";
 import { useRouter } from "@tanstack/react-router";
 import { accountReturnLocation } from "@/lib/auth/account-return";
-import { getBearerToken } from "@/lib/auth/client";
+import { authClient, authEnabled, getBearerToken } from "@/lib/auth/client";
 import { acquireViewportScrollLock } from "@/lib/viewport-scroll-lock";
 import {
   DISCUSSION_BODY_MAX,
@@ -22,6 +22,9 @@ import { watchDiscussionViewport } from "./discussion-viewport";
 
 type TargetChange<T> = T extends unknown ? Omit<T, "target"> : never;
 type Change = TargetChange<DiscussionMutation>;
+
+const POST_CONFIRMED = "コメントを投稿しました。";
+const POST_REFRESH_FAILED = "コメント一覧を更新できませんでした。";
 
 const dateFormat = new Intl.DateTimeFormat("ja", { dateStyle: "medium", timeZone: "Asia/Tokyo" });
 const moderationTime = new Intl.DateTimeFormat("ja", {
@@ -103,6 +106,21 @@ function loginHref(anchor: string, returnTo?: string) {
   return `/login?${new URLSearchParams({ returnTo: route.pathname + route.search + route.hash })}`;
 }
 
+// Only the signed-in form needs the shared session subscription. A public
+// discussion read must not start a session request for an anonymous reader.
+function PostAccountWatcher({ onChange }: { onChange: (signedIn: boolean) => void }) {
+  const { data, isPending, isRefetching, error } = authClient.useSession();
+  const previous = useRef<string | null | undefined>(undefined);
+  const account = error?.status === 401 ? null : data?.user?.id ?? null;
+  useLayoutEffect(() => {
+    if (isPending || isRefetching || (error && error.status !== 401)) return;
+    if (error?.status === 401 || (previous.current !== undefined && previous.current !== account))
+      onChange(Boolean(account));
+    previous.current = account;
+  }, [account, isPending, isRefetching, error, onChange]);
+  return null;
+}
+
 function DiscussionContent({
   target,
   anchor = discussionAnchor(target),
@@ -130,7 +148,11 @@ function DiscussionContent({
     action: "edit" | "report" | "delete";
     value: string;
   } | null>(null);
-  const [requestId, setRequestId] = useState<string | null>(null);
+  const [posting, setPosting] = useState(false);
+  const [postListStale, setPostListStale] = useState(false);
+  const pendingPosts = useRef(new Map<string, string>());
+  const postSignal = useRef<AbortSignal | null>(null);
+  const viewerRequest = useRef<AbortController | null>(null);
   const operation = useRef<AbortController | null>(null);
   const moreButton = useRef<HTMLButtonElement>(null);
   const commentsList = useRef<HTMLOListElement>(null);
@@ -141,10 +163,60 @@ function DiscussionContent({
   const restoreAccountFocus = useRef(false);
   const content = useRef<HTMLDivElement>(null);
   const errorRetryButton = useRef<HTMLButtonElement>(null);
+  const status = useRef<HTMLParagraphElement>(null);
   const busyFocus = useRef<{ element: HTMLElement; retry: boolean; keyboard: boolean } | null>(
     null,
   );
   const fieldId = useId();
+
+  const clearPost = useCallback((clearFeedback = true) => {
+    pendingPosts.current.clear();
+    setDraft("");
+    if (!postSignal.current) return;
+    if (operation.current?.signal === postSignal.current) {
+      // A sent post may still land. Detach it from the new member's form
+      // without cancelling the network operation or letting it unlock a new one.
+      operation.current = null;
+      busyFocus.current = null;
+      setBusy(false);
+      setPosting(false);
+    }
+    postSignal.current = null;
+    if (clearFeedback) {
+      setNotice("");
+      setError("");
+    }
+  }, []);
+  useLayoutEffect(() => {
+    if (viewer?.signedIn === false) clearPost(false);
+  }, [viewer?.signedIn, clearPost]);
+
+  const endParticipation = useCallback(() => {
+    // An older viewer read can still say signed in after the session ends.
+    viewerRequest.current?.abort();
+    setViewerRetrying(false);
+    setViewerFailedFor(null);
+    restoreAccountFocus.current = true;
+    setViewer({
+      signedIn: false,
+      canModerate: false,
+      liked: false,
+      likedCommentIds: [],
+      ownCommentIds: [],
+    });
+    setEditor(null);
+    setModeration(null);
+    setModerating(false);
+  }, []);
+
+  const changePostAccount = useCallback((signedIn: boolean) => {
+    clearPost();
+    if (!signedIn) return endParticipation();
+    // Do not let the previous member's viewer request hide the new draft.
+    viewerRequest.current?.abort();
+    setViewer(null);
+    setViewerRetry((attempt) => attempt + 1);
+  }, [clearPost, endParticipation]);
 
   useEffect(() => () => operation.current?.abort(), []);
 
@@ -187,25 +259,55 @@ function DiscussionContent({
   useEffect(() => {
     const previous = busyFocus.current;
     const root = content.current;
-    if (!previous || busy) return;
-    busyFocus.current = null;
+    // A post is acknowledged before its follow-up list read finishes. Reveal
+    // the receipt now, but wait until the form unlocks to restore focus.
+    if (!previous || (busy && (previous.retry || notice !== POST_CONFIRMED))) return;
+    if (!busy) busyFocus.current = null;
     // A control disabled while busy dropped focus to the page: give it back
     // (or, for a keyboard user, to its form's field when the submit stays
     // disabled after a post: a tap must not reopen the on-screen keyboard),
     // or to the new reload button when a reload failed again. Focus moved on
     // by the effects above (a closed editor, the last page) is left alone.
     const active = document.activeElement;
-    if (!root || (active !== document.body && active !== root.closest("dialog"))) return;
+    const dialog = root?.closest("dialog");
+    if (!root || (active !== document.body && active !== dialog)) return;
     const { element, retry, keyboard } = previous;
+    if (postSignal.current) {
+      // A short viewport cannot always fit the response and the form together.
+      // Reveal only a hidden result, leaving the page under a dialog untouched.
+      const result = errorRetryButton.current?.closest("p") ?? status.current;
+      const heading = dialog
+        ? dialog.querySelector(".discussion-dialog-head")
+        : document.querySelector(".manager-topbar, .gallery-topbar");
+      const section = root.closest(".discussion-page");
+      const inset = section ? parseFloat(getComputedStyle(section).scrollMarginTop) || 0 : 0;
+      const top = Math.max(0, heading?.getBoundingClientRect().bottom ?? inset) + 5;
+      // The retry button disappears while loading. Its receipt stays mounted.
+      const origin = (retry ? status.current ?? element : element).getBoundingClientRect();
+      // Scrolling away while waiting can also leave focus on the body.
+      if (document.hidden || origin.bottom <= top || origin.top >= window.innerHeight) return;
+      const bounds = result?.getBoundingClientRect();
+      if (!retry && result && bounds?.height && bounds.top < top) {
+        if (dialog) dialog.scrollTop = 0;
+        else window.scrollBy({ top: bounds.top - top, behavior: "instant" });
+        // The form may now be outside the viewport. Use the receipt as our
+        // reference if the list read fails and adds an alert above it.
+        if (busy) previous.element = result;
+        else if (keyboard) result.focus({ preventScroll: true });
+        return;
+      }
+    }
+    if (busy || (!keyboard && element === status.current)) return;
     const field = keyboard ? element.closest("form")?.querySelector("textarea") : null;
-    const next = [element, field, retry ? errorRetryButton.current : null].find(
+    const receipt = retry && keyboard && notice === POST_CONFIRMED ? status.current : null;
+    const next = [element, field, retry ? errorRetryButton.current : null, receipt].find(
       (candidate): candidate is HTMLElement =>
         candidate instanceof HTMLElement &&
         candidate.isConnected &&
         !(candidate as HTMLButtonElement | HTMLTextAreaElement).disabled,
     );
     next?.focus({ preventScroll: true });
-  }, [busy]);
+  }, [busy, notice]);
 
   useEffect(() => {
     const request = new AbortController();
@@ -222,6 +324,7 @@ function DiscussionContent({
   useEffect(() => {
     if (!discussion) return;
     const request = new AbortController();
+    viewerRequest.current = request;
     const ids = discussion.comments.map(({ id }) => id);
     const batches = [ids.slice(0, 100)];
     for (let start = 100; start < ids.length; start += 100) {
@@ -259,7 +362,10 @@ function DiscussionContent({
       .finally(() => {
         if (!request.signal.aborted) setViewerRetrying(false);
       });
-    return () => request.abort();
+    return () => {
+      request.abort();
+      viewerRequest.current = null;
+    };
   }, [target, discussion, viewerRetry]);
 
   const closeEditorFocus = (id: string) => {
@@ -278,38 +384,77 @@ function DiscussionContent({
   // Re-read from the top as far as the reader had paged, so a refresh after a
   // change or a failure does not drop the pages they had opened.
   async function readLoaded(signal: AbortSignal, loaded: number) {
-    let fresh = await api<DiscussionRead>(target, {}, undefined, signal);
+    // Keep the previous list until every page can be rendered. A malformed
+    // success response must not take the receipt and its reload button with it.
+    const cursors = new Set<string>();
+    const isCount = (value: number) => Number.isSafeInteger(value) && value >= 0;
+    const readPage = async (cursor?: string) => {
+      const page = await api<DiscussionRead>(target, cursor ? { cursor } : {}, undefined, signal);
+      if (
+        !Array.isArray(page?.comments) ||
+        !isCount(page.commentCount) ||
+        !isCount(page.likeCount) ||
+        !page.comments.every(
+          (row) =>
+            typeof row?.id === "string" &&
+            row.id.length > 0 &&
+            typeof row.authorName === "string" &&
+            typeof row.body === "string" &&
+            typeof row.createdAt === "string" &&
+            Number.isFinite(Date.parse(row.createdAt)) &&
+            isCount(row.likeCount),
+        ) ||
+        (page.nextCursor !== null &&
+          (typeof page.nextCursor !== "string" ||
+            !page.nextCursor ||
+            !page.comments.length ||
+            cursors.has(page.nextCursor)))
+      )
+        throw new Error("コメント一覧を読み込めませんでした。");
+      if (page.nextCursor) cursors.add(page.nextCursor);
+      return page;
+    };
+    let fresh = await readPage();
     while (fresh.nextCursor && fresh.comments.length < loaded) {
-      const page = await api<DiscussionRead>(
-        target,
-        { cursor: fresh.nextCursor },
-        undefined,
-        signal,
-      );
+      const page = await readPage(fresh.nextCursor);
       const seen = new Set(fresh.comments.map(({ id }) => id));
-      fresh = {
-        ...page,
-        comments: [...fresh.comments, ...page.comments.filter(({ id }) => !seen.has(id))],
-      };
+      const added = page.comments.filter(({ id }) => !seen.has(id));
+      if (page.nextCursor && !added.length) throw new Error("コメント一覧を読み込めませんでした。");
+      fresh = { ...page, comments: [...fresh.comments, ...added] };
     }
     return fresh;
+  }
+
+  // A second draft can fail before the first post is visible in the list.
+  // Only a successful read from the first page confirms the new count.
+  function replaceDiscussion(next: DiscussionRead) {
+    setDiscussion(next);
+    setPostListStale(false);
   }
 
   const retry = () => {
     setMoreIssue(null);
     const loaded = discussion?.comments.length ?? 0;
-    void run(async (signal) => {
-      setDiscussion(await readLoaded(signal, loaded));
-    });
+    const receipt = notice === POST_CONFIRMED ? notice : "";
+    void run(
+      async (signal) => {
+        const next = await readLoaded(signal, loaded);
+        if (operation.current?.signal === signal) replaceDiscussion(next);
+      },
+      receipt ? () => setError(POST_REFRESH_FAILED) : setError,
+      receipt,
+    );
   };
 
   async function run(
     task: (signal: AbortSignal) => Promise<void>,
     showError: (message: string) => void = setError,
+    pendingNotice = "",
   ) {
     if (operation.current) return;
     const request = new AbortController();
     operation.current = request;
+    postSignal.current = pendingNotice === POST_CONFIRMED ? request.signal : null;
     const focused = document.activeElement;
     let keyboard = false;
     try {
@@ -325,30 +470,19 @@ function DiscussionContent({
         : null;
     setBusy(true);
     setError("");
-    setNotice("");
+    setNotice(pendingNotice);
     try {
       await task(request.signal);
     } catch (failure) {
-      if (!request.signal.aborted) {
-        if (failure instanceof DiscussionApiError && failure.status === 401) {
-          // The signed-in controls go with the session: land on the login link.
-          restoreAccountFocus.current = true;
-          setViewer({
-            signedIn: false,
-            canModerate: false,
-            liked: false,
-            likedCommentIds: [],
-            ownCommentIds: [],
-          });
-          setEditor(null);
-          setModeration(null);
-          setModerating(false);
-        }
+      if (!request.signal.aborted && operation.current === request) {
+        if (failure instanceof DiscussionApiError && failure.status === 401) endParticipation();
         showError(failure instanceof Error ? failure.message : "通信に失敗しました。");
       }
     } finally {
-      operation.current = null;
-      if (!request.signal.aborted) setBusy(false);
+      if (operation.current === request) {
+        operation.current = null;
+        if (!request.signal.aborted) setBusy(false);
+      }
     }
   }
 
@@ -386,7 +520,7 @@ function DiscussionContent({
     });
   }
 
-  function update(change: Change, message: string) {
+  function update(change: Exclude<Change, { action: "post" }>, message: string) {
     void run(async (signal) => {
       const result = await api<DiscussionMutationResult>(target, {}, change, signal);
       setNotice(message);
@@ -394,13 +528,9 @@ function DiscussionContent({
         closeEditorFocus(change.commentId);
       // Only the change made from an editor (or one that took its comment
       // away) closes it: a like or a new post keeps another unsaved edit.
-      if (change.action !== "post" && change.action !== "like") {
+      if (change.action !== "like") {
         const { commentId } = change;
         setEditor((current) => (current?.id === commentId ? null : current));
-      }
-      if (change.action === "post") {
-        setDraft("");
-        setRequestId(null);
       }
       if (change.action === "hide" || change.action === "restore") {
         const [updatedModeration, updatedDiscussion] = await Promise.all([
@@ -408,7 +538,7 @@ function DiscussionContent({
           readLoaded(signal, discussion?.comments.length ?? 0),
         ]);
         setModeration(updatedModeration);
-        setDiscussion(updatedDiscussion);
+        replaceDiscussion(updatedDiscussion);
         return;
       }
       if (change.action === "like") {
@@ -437,7 +567,7 @@ function DiscussionContent({
           };
         });
       }
-      setDiscussion(await readLoaded(signal, discussion?.comments.length ?? 0));
+      replaceDiscussion(await readLoaded(signal, discussion?.comments.length ?? 0));
     });
   }
 
@@ -446,9 +576,41 @@ function DiscussionContent({
     // A second submit before the first re-render must not replace the
     // request id the pending post went out with (a retry would post twice).
     if (isBlankDiscussionText(draft) || operation.current) return;
-    const id = requestId ?? crypto.randomUUID();
-    setRequestId(id);
-    update({ action: "post", body: draft.trim(), requestId: id }, "コメントを投稿しました。");
+    const body = draft.trim();
+    const form = event.currentTarget;
+    let confirmed = false;
+    void run(
+      async (signal) => {
+        postSignal.current = signal;
+        busyFocus.current ??= { element: form, keyboard: false, retry: false };
+        // A lost response can hide a successful post. Keep its ID for this form
+        // even if the reader submits a different draft before retrying the first.
+        const requestId = pendingPosts.current.get(body) ?? globalThis.crypto?.randomUUID?.();
+        if (!requestId) throw new Error("投稿を開始できませんでした。");
+        pendingPosts.current.set(body, requestId);
+        setPosting(true);
+        const result = await api<DiscussionMutationResult>(
+          target,
+          {},
+          { action: "post", body, requestId },
+          signal,
+        );
+        if (signal.aborted || postSignal.current !== signal) return;
+        if (result?.ok !== true) throw new Error("投稿結果を確認できませんでした。");
+        confirmed = true;
+        pendingPosts.current.delete(body);
+        setPosting(false);
+        setDraft("");
+        setNotice(POST_CONFIRMED);
+        setPostListStale(true);
+        const next = await readLoaded(signal, discussion?.comments.length ?? 0);
+        if (!signal.aborted && postSignal.current === signal) replaceDiscussion(next);
+      },
+      (message) => {
+        setPosting(false);
+        setError(confirmed ? POST_REFRESH_FAILED : message);
+      },
+    );
   }
 
   function submitEditor(event: FormEvent<HTMLFormElement>) {
@@ -470,7 +632,7 @@ function DiscussionContent({
   return (
     <div ref={content} className="discussion-content" aria-busy={busy}>
       {error && (
-        <p role="alert">
+        <p role="alert" tabIndex={-1}>
           {error}{" "}
           <button ref={errorRetryButton} type="button" disabled={busy} onClick={retry}>
             再読み込み
@@ -490,13 +652,17 @@ function DiscussionContent({
           </button>
         </p>
       )}
-      <p role="status" className="discussion-status">
+      <p ref={status} tabIndex={-1} role="status" className="discussion-status">
         {notice || (!discussion && !error ? "コメントを読み込んでいます。" : "")}
       </p>
       {discussion && (
         <>
           <div className="discussion-actions">
-            <span>コメント {discussion.commentCount}件</span>
+            <span>
+              {busy && notice === POST_CONFIRMED
+                ? "一覧を更新中…"
+                : `${postListStale ? "更新前" : "コメント"} ${discussion.commentCount}件`}
+            </span>
             {viewer?.signedIn ? (
               <button
                 type="button"
@@ -521,6 +687,7 @@ function DiscussionContent({
           )}
           {viewer?.signedIn && (
             <form className="discussion-form" onSubmit={post}>
+              {authEnabled && <PostAccountWatcher onChange={changePostAccount} />}
               <label htmlFor={fieldId}>コメントを書く</label>
               <textarea
                 id={fieldId}
@@ -528,13 +695,10 @@ function DiscussionContent({
                 required
                 value={draft}
                 disabled={busy}
-                onChange={(event) => {
-                  setDraft(event.target.value);
-                  setRequestId(null);
-                }}
+                onChange={(event) => setDraft(event.target.value)}
               />
               <button type="submit" disabled={busy || isBlankDiscussionText(draft)}>
-                投稿する
+                {posting ? "投稿しています…" : "投稿する"}
               </button>
             </form>
           )}

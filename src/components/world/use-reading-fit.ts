@@ -26,7 +26,9 @@ export function useReadingFit(section: keyof typeof readingBlocks, page?: string
       for (const block of changed) {
         units.push(...block.querySelectorAll("dw-u:not(.visually-hidden *)"));
       }
-      // Restore nowrap before measuring. Keep inline text and links intact.
+      // Once measured, keep names whole unless they exceed the column.
+      // Otherwise an already wrapped name measures no wider than its column.
+      for (const block of changed) block.setAttribute("data-reading-fitted", "");
       for (const unit of units) {
         unit.removeAttribute(FIT_ATTRIBUTE);
         unit.removeAttribute("data-reading-wrap");
@@ -45,8 +47,19 @@ export function useReadingFit(section: keyof typeof readingBlocks, page?: string
           }
         }
       }
+      for (const block of changed) {
+        const size = sizes.get(block);
+        if (size && size.width >= 13.5 * parseFloat(size.font)) {
+          block.removeAttribute("data-reading-fitted");
+        }
+      }
       changed.clear();
-      for (const unit of fit) unit.setAttribute(FIT_ATTRIBUTE, "");
+      // The document-wide pass may clear its own flag after the emergency
+      // wrap takes effect. Keep the measured result until this column changes.
+      for (const unit of fit) {
+        unit.setAttribute(FIT_ATTRIBUTE, "");
+        unit.setAttribute("data-reading-wrap", "");
+      }
       for (const word of overhang) word.setAttribute("data-reading-wrap", "");
     };
     const observer = new ResizeObserver((entries) => {
@@ -55,12 +68,13 @@ export function useReadingFit(section: keyof typeof readingBlocks, page?: string
         const font = getComputedStyle(target).fontSize;
         const previous = sizes.get(target);
         sizes.set(target, { font, width: contentRect.width });
-        // When a column widens, a word may fit on its own before it fits
-        // with its bracket. Recheck either kind of wrap before it is lifted.
+        // On a first narrow layout or after a width change the CSS fallback
+        // can already have prevented scroll overflow. Measure these columns too.
+        const narrow = contentRect.width < 13.5 * parseFloat(font);
         if (
           target.scrollWidth > target.clientWidth + 1 ||
           (previous && previous.font !== font) ||
-          (previous && previous.width !== contentRect.width && target.querySelector(wrappedWords))
+          (previous?.width !== contentRect.width && (narrow || target.hasAttribute("data-reading-fitted") || target.querySelector(wrappedWords)))
         ) {
           changed.add(target);
         }
@@ -68,9 +82,11 @@ export function useReadingFit(section: keyof typeof readingBlocks, page?: string
       // A wrap can change the observed height. Write outside the resize loop.
       if (changed.size && !frame) frame = requestAnimationFrame(refit);
     });
-    for (const block of document.querySelectorAll(readingBlocks[section])) observer.observe(block);
+    const blocks = document.querySelectorAll(readingBlocks[section]);
+    for (const block of blocks) observer.observe(block);
     return () => {
       observer.disconnect();
+      for (const block of blocks) block.removeAttribute("data-reading-fitted");
       if (frame) cancelAnimationFrame(frame);
     };
   }, [section, page]);

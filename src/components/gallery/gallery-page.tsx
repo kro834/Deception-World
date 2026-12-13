@@ -4,6 +4,7 @@ import { getBearerToken } from "@/lib/auth/client";
 import { useCurrentUserState } from "@/lib/auth/use-current-user";
 import { discussionGalleryTarget } from "@/lib/discussion/registry";
 import {
+  galleryCandidateSizes,
   readGalleryStagePreview,
   rememberGalleryStagePreview,
   resolveGalleryStageArtwork,
@@ -36,6 +37,7 @@ import {
   createGalleryAuthClient,
   createGalleryStorageClient,
   deleteCommunityGalleryImage,
+  GalleryPostUnconfirmedError,
   GalleryRequestError,
   galleryNumberFor as numberFor,
   isCommunityGalleryId,
@@ -88,6 +90,7 @@ import {
 } from "./gallery-viewer-state";
 import { GALLERY_TITLES_KEY, readGalleryTitles, type GalleryTitles } from "./gallery-titles";
 import { GalleryEntryPrint } from "./gallery-entry-print";
+import { createGalleryEntryPrintOwner } from "./gallery-entry-print-owner";
 import { galleryStageSizes, rememberGalleryNativeLoad } from "./gallery-image-delivery";
 import {
   disposeGalleryFirstRowPriorityController,
@@ -114,6 +117,28 @@ function revealGalleryControl(control: HTMLElement | null, action?: HTMLElement 
     viewport,
   );
   if (top) header.scrollBy({ top, behavior: "instant" });
+}
+
+function focusGalleryPostAction(button?: HTMLElement | null, showResult = false) {
+  if (!button) return;
+  button.focus({ preventScroll: true });
+  if (document.activeElement !== button) return;
+  // Removing several filenames can leave the focused picker behind the sticky bar.
+  const bar = button.closest(".gallery-page")?.querySelector(".gallery-topbar");
+  const viewport = {
+    top: Math.max(0, bar?.getBoundingClientRect().bottom ?? 0) + 5,
+    bottom: window.innerHeight - 5,
+  };
+  const bounds = button.getBoundingClientRect();
+  const result = showResult && button.closest(".gallery-account")?.querySelector(
+    ":scope > .gallery-personal-message:last-of-type",
+  );
+  // Keep the action in view and expose as much of the result as fits below it.
+  const bottom = result
+    ? Math.min(result.getBoundingClientRect().bottom, bounds.top + viewport.bottom - viewport.top)
+    : bounds.bottom;
+  const top = galleryRevealDelta({ top: bounds.top, bottom: Math.max(bottom, bounds.bottom) }, viewport);
+  if (top) window.scrollBy({ top, behavior: "instant" });
 }
 
 // A visited entry with no temporary selection must still restore the saved artwork.
@@ -144,11 +169,9 @@ export function GalleryPage() {
   );
   const [previewId, setPreviewId] = useState<string | null>(null);
   const [entryPrint] = useState(() =>
-    typeof window === "undefined" ? undefined : window.__galleryEntryPrint,
+    createGalleryEntryPrintOwner(typeof window === "undefined" ? undefined : window.__galleryEntryPrint),
   );
-  useLayoutEffect(() => {
-    if (entryPrint && window.__galleryEntryPrint === entryPrint) delete window.__galleryEntryPrint;
-  }, [entryPrint]);
+  useLayoutEffect(() => entryPrint.mount(window), [entryPrint]);
   const [firstPrintSettled, setFirstPrintSettled] = useState(false);
   useLayoutEffect(() => {
     setPreviewId(readGalleryStagePreview(stageEntry.current));
@@ -211,7 +234,10 @@ export function GalleryPage() {
   const [communityBusy, setCommunityBusy] = useState(false);
   const [communityMessage, setCommunityMessage] = useState("");
   const [communityError, setCommunityError] = useState("");
+  const [communityConfigError, setCommunityConfigError] = useState("");
   const [communityLoadError, setCommunityLoadError] = useState("");
+  const [postRefreshFailed, setPostRefreshFailed] = useState(false);
+  const showPostRefreshError = postRefreshFailed && Boolean(communityLoadError);
   const [accountPermissions, setAccountPermissions] = useState<{
     accountId: string | null;
     viewer: CommunityGalleryViewer;
@@ -224,6 +250,11 @@ export function GalleryPage() {
   const [confirmDelete, setConfirmDelete] = useState(false);
   const communityInputRef = useRef<HTMLInputElement>(null);
   const communityPanelRef = useRef<HTMLDetailsElement>(null);
+  const communityControlsRef = useRef<HTMLDivElement>(null);
+  const chooseImagesRef = useRef<HTMLButtonElement>(null);
+  const postImagesRef = useRef<HTMLButtonElement>(null);
+  const uploadRequest = useRef<AbortController | null>(null);
+  const publicationToCheck = useRef<string | null>(null);
   const communityReloadRef = useRef<(() => Promise<boolean>) | null>(null);
   const [refreshing, setRefreshing] = useState(false);
   const [refreshedAt, setRefreshedAt] = useState("");
@@ -359,6 +390,11 @@ export function GalleryPage() {
     !communityLoaded &&
     !communityLoadError;
   const featureReady = featureResolved && !waitingForFeaturedPost;
+  useLayoutEffect(() => {
+    // A restored preview can win before the parser-started print was ever mounted.
+    if (featureReady && entryPrint.current && entryPrint.current.id !== featured.id)
+      entryPrint.detach();
+  }, [entryPrint, featureReady, featured.id]);
   const selectedPost = communityPosts.find((post) => post.id === selectedId);
   const galleryViewer =
     accountId && accountPermissions?.accountId === accountId ? accountPermissions.viewer : null;
@@ -438,7 +474,7 @@ export function GalleryPage() {
         const config = await readCommunityGalleryConfig();
         if (disposed) return;
         if (!config.ready) {
-          setCommunityError(
+          setCommunityConfigError(
             "共有ギャラリーの接続準備が完了していないため、投稿とタイトル編集は現在利用できません。",
           );
           return;
@@ -456,7 +492,7 @@ export function GalleryPage() {
         await subscription.loaded;
       } catch {
         if (!disposed && !communityConfigRef.current)
-          setCommunityError(
+          setCommunityConfigError(
             "共有ギャラリーの接続に失敗しました。ページを再読み込みしてお試しください。",
           );
       } finally {
@@ -472,8 +508,37 @@ export function GalleryPage() {
     };
   }, []);
 
-  useEffect(() => {
+  // A session may expire in the gallery even before the site account changes.
+  // Nothing from a previous selection (including filenames) belongs to a new one.
+  const submissionOwner = galleryViewer?.signedIn ? accountId : null;
+  useLayoutEffect(() => {
     setPendingImages([]);
+    setPostRefreshFailed(false);
+    setCommunityMessage("");
+    setCommunityError(
+      accountId && publicationToCheck.current === accountId && !submissionOwner
+        ? "ログインし直し、再投稿する前に「みんなの投稿」で公開結果をご確認ください。"
+        : "",
+    );
+    publicationToCheck.current = null;
+    if (uploadRequest.current) {
+      uploadRequest.current = null;
+      communityBusyRef.current = false;
+      setCommunityBusy(false);
+    }
+    return () => uploadRequest.current?.abort();
+  }, [submissionOwner, accountId]);
+
+  useLayoutEffect(() => {
+    if (communityBusy || !communityPanelRef.current?.open || document.hidden) return;
+    // Keep a reader who moved to the summary there when the grid changes height.
+    const summary = communityPanelRef.current.querySelector("summary");
+    if (document.activeElement === summary) focusGalleryPostAction(summary);
+    else if (document.activeElement === communityControlsRef.current)
+      focusGalleryPostAction(postImagesRef.current ?? chooseImagesRef.current, true);
+  }, [communityBusy]);
+
+  useEffect(() => {
     setEditing(false);
     setConfirmDelete(false);
     setTitleSaveFeedback(null);
@@ -483,12 +548,16 @@ export function GalleryPage() {
     const updates = createGalleryCommunityRefresh({
       read: () => readCommunityGallery(getBearerToken() ?? undefined, Boolean(accountId)),
       onSuccess: (collection) => {
+        if (collection.viewer.signedIn) publicationToCheck.current = null;
+        else if (publicationToCheck.current && document.activeElement === communityControlsRef.current)
+          focusGalleryPostAction(communityPanelRef.current?.querySelector("summary"));
         setCommunityPosts(collection.posts);
         setDeletedPosts(collection.deletedPosts ?? []);
         setAccountPermissions({ accountId, viewer: collection.viewer });
         setSharedTitles((current) => mergeCommunityGalleryTitles(current, collection.titles));
         setCommunityLoaded(true);
         setCommunityLoadError("");
+        setPostRefreshFailed(false);
       },
       onError: (error) =>
         setCommunityLoadError(
@@ -1154,55 +1223,94 @@ export function GalleryPage() {
   };
   const addCommunityImages = async (files: File[]) => {
     const reload = communityReloadRef.current;
-    if (!files.length || !galleryViewer?.signedIn || !reload || communityBusyRef.current) return;
+    if (!files.length || !submissionOwner || !communityReady || !reload || communityBusyRef.current)
+      return;
+    setPostRefreshFailed(false);
     if (files.length > 5) {
+      setPendingImages([]);
+      setCommunityMessage("");
       setCommunityError("一度に選べる画像は5枚までです。");
       return;
     }
+    const request = new AbortController();
+    uploadRequest.current = request;
     communityBusyRef.current = true;
+    if (postImagesRef.current === document.activeElement)
+      communityControlsRef.current?.focus({ preventScroll: true });
     setCommunityBusy(true);
-    setCommunityMessage("");
+    setCommunityMessage("処理しています…");
     setCommunityError("");
     let added = 0;
+    let unconfirmed = false;
+    let expired = false;
+    const retryFiles: File[] = [];
     const failures: string[] = [];
     try {
       const storageClient = await createGalleryStorageClient(communityConfigRef.current);
-      for (const file of files) {
-        if (communityReloadRef.current !== reload) return;
+      for (const [index, file] of files.entries()) {
+        if (request.signal.aborted) return;
         setCommunityMessage(
-          `${added + failures.length + 1} / ${files.length}点目の画像を確認して公開しています…`,
+          `${index + 1} / ${files.length}点目の画像を確認して公開しています…`,
         );
+        let prepared: File | undefined;
         try {
-          const prepared = await prepareCommunityUpload(file);
-          if (communityReloadRef.current !== reload) return;
-          await postCommunityGalleryImage(prepared, writeToken(), storageClient);
+          prepared = await prepareCommunityUpload(file);
+          if (request.signal.aborted) return;
+          await postCommunityGalleryImage(prepared, writeToken(), storageClient, request.signal);
           added++;
         } catch (error) {
+          if (request.signal.aborted) return;
           failures.push(
             `${file.name}：${error instanceof Error ? error.message : "投稿できませんでした。"}`,
           );
+          if (error instanceof GalleryPostUnconfirmedError) {
+            unconfirmed = true;
+          } else if (error instanceof GalleryRequestError && error.status === 401) {
+            expired = true;
+            if (index + 1 < files.length) failures.push("残りの画像は送信していません。");
+            break;
+          } else if (
+            prepared &&
+            (!(error instanceof GalleryRequestError) ||
+              [0, 408, 409, 429, 500, 502, 503, 504].includes(error.status))
+          ) {
+            // Keep only files that can be retried safely with explicit confirmation.
+            retryFiles.push(file);
+          }
         }
       }
-      if (communityReloadRef.current !== reload) return;
-      if (added) {
-        await reload();
-        if (communityReloadRef.current !== reload) return;
-        setCategory("community");
-        setQuery("");
-        setFavoritesOnly(false);
-      }
-      setPendingImages([]);
+      if (request.signal.aborted) return;
+      // The upload result is already known even if the list takes time to load.
+      setPendingImages(expired ? [] : retryFiles);
       setCommunityMessage(added ? `${added}点を公開しました。すべての訪問者が見られます。` : "");
-      setCommunityError(
-        failures.slice(0, 3).join("\n") +
-          (failures.length > 3 ? `\nほか${failures.length - 3}点を追加できませんでした。` : ""),
-      );
+      setCommunityError(failures.join("\n"));
+      // Even when the write succeeds, the following list read may be the
+      // first request to discover that the session has expired.
+      publicationToCheck.current = added || unconfirmed ? submissionOwner : null;
+      if (expired && document.activeElement === communityControlsRef.current)
+        focusGalleryPostAction(communityPanelRef.current?.querySelector("summary"));
+      if (added || unconfirmed || expired) {
+        const refreshed = await reload();
+        if (request.signal.aborted) return;
+        setPostRefreshFailed(!refreshed);
+      }
+      if (added || unconfirmed) {
+        // Leave filters the reader changed during the upload alone.
+        setCategory((current) => (current === category ? "community" : current));
+        setQuery((current) => (current === query ? "" : current));
+        setFavoritesOnly((current) => (current === favoritesOnly ? false : current));
+      }
     } catch (error) {
-      if (communityReloadRef.current === reload)
+      if (!request.signal.aborted) {
+        setCommunityMessage("");
         setCommunityError(error instanceof Error ? error.message : "投稿できませんでした。");
+      }
     } finally {
-      communityBusyRef.current = false;
-      if (communityReloadRef.current) setCommunityBusy(false);
+      if (!request.signal.aborted) {
+        uploadRequest.current = null;
+        communityBusyRef.current = false;
+        setCommunityBusy(false);
+      }
     }
   };
   const cancelDelete = () => {
@@ -1419,7 +1527,8 @@ export function GalleryPage() {
             variant="gallery"
             artwork={{
               id: featured.id,
-              src: featured.medium,
+              // Track both signed addresses. The renderer below still tries derivatives first.
+              src: featured.category === "community" ? featured.full : featured.medium,
               srcSet: featured.fullSrcSet ?? featured.srcSet,
               width: featured.width,
               height: featured.height,
@@ -1462,7 +1571,15 @@ export function GalleryPage() {
                           />
                         ) : (
                           <img
+                            sizes={
+                              firstPrintSettled ? galleryCandidateSizes(item.width, item.height) : undefined
+                            }
+                            srcSet={firstPrintSettled ? item.srcSet : undefined}
                             src={firstPrintSettled ? item.preview : undefined}
+                            onError={({ currentTarget }) => {
+                              if (currentTarget.currentSrc !== currentTarget.src)
+                                currentTarget.removeAttribute("srcset");
+                            }}
                             alt=""
                             width={64}
                             height={64}
@@ -1481,9 +1598,10 @@ export function GalleryPage() {
               const print = allArtworks.find((work) => work.id === artwork.id) ?? featured;
               const target =
                 print.id === featured.id && featureReady ? discussionGalleryTarget(print.id) : null;
-              const image = featureReady && entryPrint?.id === print.id ? (
+              const image = featureReady && entryPrint.current?.id === print.id ? (
                 <GalleryEntryPrint
-                  image={entryPrint.image}
+                  image={entryPrint.current.image}
+                  onDetach={entryPrint.detach}
                   alt={print.alt}
                   full={print.full}
                   onSettled={setFirstPrintSettled}
@@ -1498,8 +1616,7 @@ export function GalleryPage() {
                   height={print.height}
                   fetchPriority={print.id === featured.id ? "high" : "low"}
                   decoding="async"
-                  onLoad={() => setFirstPrintSettled(true)}
-                  onError={() => setFirstPrintSettled(true)}
+                  onSettled={setFirstPrintSettled}
                 />
               ) : (
                 <img
@@ -1896,7 +2013,14 @@ export function GalleryPage() {
                 </p>
               )}
               {galleryViewer?.signedIn && (
-                <div className="gallery-personal-controls" aria-busy={communityBusy}>
+                <div
+                  ref={communityControlsRef}
+                  className="gallery-personal-controls"
+                  role="group"
+                  aria-labelledby="gallery-account-title"
+                  tabIndex={-1}
+                  aria-busy={communityBusy}
+                >
                   <div className="gallery-submission-copy">
                     <p id="gallery-community-privacy">
                       投稿した画像はすべての訪問者に公開されます。公開してよい画像を選んでください。
@@ -1925,6 +2049,7 @@ export function GalleryPage() {
                     </details>
                   </div>
                   <button
+                    ref={chooseImagesRef}
                     type="button"
                     className="gallery-personal-add"
                     disabled={!communityReady || communityBusy}
@@ -1939,27 +2064,31 @@ export function GalleryPage() {
                     accept="image/jpeg,image/png,image/webp"
                     multiple
                     hidden
+                    disabled={!communityReady || communityBusy}
                     aria-label="追加する自分の画像を選択"
                     onChange={(event) => {
                       const files = Array.from(event.currentTarget.files ?? []);
                       event.currentTarget.value = "";
-                      if (!files.length) return;
+                      if (!files.length || communityBusyRef.current) return;
+                      publicationToCheck.current = null;
+                      setPostRefreshFailed(false);
+                      setCommunityMessage("");
                       if (files.length > 5) {
+                        setPendingImages([]);
                         setCommunityError("一度に選べる画像は5枚までです。");
                         return;
                       }
                       setPendingImages(files);
                       setCommunityError("");
-                      setCommunityMessage("");
                     }}
                   />
                   {pendingImages.length > 0 && (
                     <div className="gallery-pending-images">
-                      <p>
+                      <p id="gallery-post-confirmation" role="status">
                         {pendingImages.length}
                         点を選択しました。「投稿する」を押すと、すべての訪問者に公開されます。
                       </p>
-                      <ul>
+                      <ul id="gallery-post-files">
                         {pendingImages.map((file, index) => (
                           <li key={`${file.name}-${index}`}>
                             {file.name}（{(file.size / (1024 * 1024)).toFixed(1)}MB）
@@ -1968,20 +2097,26 @@ export function GalleryPage() {
                       </ul>
                       <div className="gallery-viewer-actions">
                         <button
+                          ref={postImagesRef}
                           type="button"
                           className="gallery-personal-add"
+                          aria-describedby="gallery-post-confirmation gallery-post-files"
                           disabled={communityBusy || !communityReady}
                           onClick={() => {
                             void addCommunityImages(pendingImages);
                           }}
                         >
-                          投稿する
+                          {communityBusy ? "処理しています…" : "投稿する"}
                         </button>
                         <button
                           type="button"
                           className="gallery-viewer-close"
                           disabled={communityBusy}
-                          onClick={() => setPendingImages([])}
+                          onClick={(event) => {
+                            setPendingImages([]);
+                            if (event.currentTarget === document.activeElement)
+                              focusGalleryPostAction(chooseImagesRef.current);
+                          }}
                         >
                           選択を取り消す
                         </button>
@@ -2019,9 +2154,10 @@ export function GalleryPage() {
                 {communityMessage}
               </p>
             )}
-            {communityError && (
+            {(communityError || communityConfigError || showPostRefreshError) && (
               <p className="gallery-personal-message is-error" role="alert">
-                {communityError}
+                {communityError || communityConfigError}
+                {showPostRefreshError && " 一覧を更新できませんでした。「更新」で再読み込みしてください。"}
               </p>
             )}
           </section>

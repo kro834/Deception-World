@@ -389,6 +389,7 @@ function environment({ reduced = false, covered = false, decodeStill, checkpoint
   const phases = ASSEMBLY_PHASES.map((_, i) => { const n = new Node(); n.dataset.assemblyPhase = String(i); return n; });
   const forms = ["max", "ultra"].map((form) => { const n = new Node(); n.dataset.assemblyForm = form; return n; });
   const nodes = new Map([[".tb-assembly__still", still], [".tb-assembly__engine", host], [".tb-assembly__stage", stage], [".tb-assembly__figure", figure], ['input[type="range"]', range], ["[data-assembly-play]", play], ["[data-assembly-link]", link], ["output", output], ["[data-assembly-description]", description], ["[data-assembly-zoom]", zoom]]);
+  nodes.set("[data-assembly-status]", new Node());
   root.querySelector = (selector) => nodes.get(selector) ?? null;
   root.querySelectorAll = (selector) => selector === "[data-assembly-phase]" ? phases : forms;
   root.closest = () => null;
@@ -421,7 +422,7 @@ function environment({ reduced = false, covered = false, decodeStill, checkpoint
   const observers = [];
   class Observer {
     constructor(callback) { this.callback = callback; observers.push(this); }
-    observe(target) { this.target = target; }
+    observe(target, options) { this.target = target; this.options = options; }
     disconnect() { this.disconnected = true; }
     emit(isIntersecting) { this.callback([{ isIntersecting }]); }
   }
@@ -457,6 +458,48 @@ test("the engine is fetched only once the page is idle, and never under the rout
     assert.equal(env.root.dataset.render, undefined, "the stand-ins show until the engine has drawn");
     env.ready();
     assert.equal(env.root.dataset.render, "canvas");
+  } finally { env.restore(); }
+});
+
+test("playback updates only the visible readout changes and keeps the progress style on the slider", () => {
+  const env = environment();
+  try {
+    env.ready();
+    env.frame();
+    env.range.value = "402";
+    env.range.fire("input");
+    env.play.fire("click");
+    env.frame(100);
+    const writes = [];
+    for (const node of [env.play, env.description, env.output, ...env.phases]) {
+      let value = node.textContent;
+      Object.defineProperty(node, "textContent", {
+        get: () => value,
+        set: (next) => { writes.push(next); value = next; },
+      });
+      const set = node.setAttribute.bind(node);
+      node.setAttribute = (k, v) => { writes.push(k); set(k, v); };
+    }
+    env.root.style.setProperty = (key) => writes.push(key);
+    let track;
+    env.range.style.setProperty = (key, value) => { if (key === "--assembly-progress") track = value; };
+    env.frame(116);
+    assert.deepEqual(writes, [], "no label, phase or inherited stage style changed");
+    assert.equal(env.range.value, "403");
+    assert.equal(Number(track), 0.402 + 16 / 11500);
+    env.frame(148);
+    assert.equal(env.output.textContent, "041");
+    assert.equal(env.range.getAttribute("aria-valuetext"), "41%、四肢締結");
+    assert.deepEqual(writes, ["041"]);
+    // Two positions can share a rounded percent but belong to different phases.
+    env.range.value = "399";
+    env.range.fire("input");
+    assert.equal(env.range.getAttribute("aria-valuetext"), "40%、装甲形成");
+    env.range.value = "400";
+    env.range.fire("input");
+    assert.equal(env.range.getAttribute("aria-valuetext"), "40%、四肢締結");
+    assert.equal(env.phases[1].getAttribute("aria-pressed"), "false");
+    assert.equal(env.phases[2].getAttribute("aria-pressed"), "true");
   } finally { env.restore(); }
 });
 
@@ -756,6 +799,250 @@ test("an asset failure cancels queued playback and keeps the phase controls avai
   } finally { env.restore(); }
 });
 
+test("a failed Ultra sheet ends the wait for a canvas without disabling Max or losing the pose", () => {
+  const env = environment();
+  try {
+    env.ready();
+    env.frame();
+    const watched = env.observers.find((observer) => observer.target === env.host).options.attributeFilter;
+    assert.ok(watched.includes("data-rzn-form-load") && watched.includes("data-form"));
+    env.zoom.fire("click");
+    env.frame();
+    env.forms[1].fire("click");
+    delete env.host.dataset.rznDrawnAt;
+    env.host.dataset.rznFormLoad = "loading";
+    env.mutate(env.host);
+    env.frame(100);
+    assert.equal(env.root.dataset.mode, "play");
+    assert.equal(env.frames.size, 0);
+    env.host.dataset.rznFormLoad = "error";
+    env.mutate(env.host);
+    env.frame(8300);
+    assert.equal(env.host.dataset.rznLoad, "ready", "only the selected form failed");
+    assert.equal(env.root.dataset.mode, "manual");
+    assert.equal(env.play.disabled, true);
+    assert.equal(env.play.getAttribute("aria-pressed"), "false");
+    assert.equal(env.frames.size, 0);
+    assert.equal(env.stage.style.transform, "", "the still must fit even if the camera was zoomed");
+    assert.equal(env.still.src, ASSEMBLY_FORMS.ultra.src);
+    assert.equal(env.root.dataset.end, "fallback");
+    env.phases[2].fire("click");
+    env.frame();
+    assert.equal(env.range.value, "500");
+    env.forms[0].fire("click");
+    env.ready();
+    env.frame();
+    assert.equal(env.host.dataset.form, "standard");
+    assert.equal(env.play.disabled, false, "a stale Ultra error cannot disable Max");
+    assert.equal(env.root.dataset.render, "canvas");
+    assert.equal(env.root.dataset.end, undefined);
+    assert.equal(env.root.dataset.mode, "manual");
+    assert.equal(env.range.value, "500");
+    assert.equal(env.zoom.textContent, "接合を拡大");
+  } finally { env.restore(); }
+});
+
+test("Max can play from zero after Ultra fails without painting a frame", () => {
+  const env = environment();
+  try {
+    env.ready();
+    env.frame();
+    env.forms[1].fire("click");
+    delete env.host.dataset.rznDrawnAt;
+    env.host.dataset.rznFormLoad = "error";
+    env.mutate(env.host);
+    env.frame(100);
+    assert.equal(env.root.dataset.mode, "manual");
+    assert.equal(env.range.value, "0");
+    assert.equal(env.frames.size, 0);
+    assert.equal(env.play.disabled, true);
+    assert.equal(env.root.dataset.end, "fallback");
+    assert.equal(env.still.src, ASSEMBLY_FORMS.ultra.src);
+
+    // Observe the selection before the engine clears its previous form error.
+    env.forms[0].fire("click");
+    env.mutate(env.host);
+    env.frame(132);
+    assert.equal(env.host.dataset.form, "standard");
+    assert.equal(env.root.querySelector("[data-assembly-status]").textContent, "");
+    assert.equal(env.still.src, ASSEMBLY_FORMS.max.src);
+    assert.equal(env.root.dataset.end, undefined);
+    assert.equal(env.play.disabled, false);
+    env.play.fire("click");
+    env.frame(164);
+    assert.equal(env.range.value, "0", "the engine has not painted Max yet");
+    delete env.host.dataset.rznFormLoad;
+    env.ready();
+    env.frame(12000);
+    assert.equal(env.range.value, "0", "exclude the wait for the first Max frame");
+    env.frame(12032);
+    assert.equal(env.root.dataset.mode, "play");
+    assert.equal(env.root.dataset.render, "canvas");
+    assert.ok(Number(env.range.value) > 0);
+    assert.equal(env.frames.size, 1);
+  } finally { env.restore(); }
+});
+
+test("an Ultra retry keeps the original visible until the same manual pose is drawn again", () => {
+  const env = environment();
+  try {
+    const status = env.root.querySelector("[data-assembly-status]");
+    env.ready();
+    env.frame();
+    env.forms[1].fire("click");
+    delete env.host.dataset.rznDrawnAt;
+    env.host.dataset.rznFormLoad = "error";
+    env.mutate(env.host);
+    env.frame();
+    env.phases[2].fire("click");
+    env.frame();
+    assert.equal(env.root.dataset.end, "fallback");
+    assert.match(status.textContent, /ウルトラ.*再試行/);
+    env.forms[1].fire("click");
+    assert.equal(env.host.events.at(-1), "rexonance:assembly-form-retry");
+    assert.deepEqual(env.changes, ["ultra"], "a retry is not a selection change");
+    env.host.dataset.rznFormLoad = "loading";
+    env.mutate(env.host);
+    env.frame();
+    assert.equal(status.textContent, "");
+    assert.equal(env.root.dataset.end, "fallback");
+    env.host.dataset.rznFormLoad = "ready";
+    env.mutate(env.host);
+    env.frame();
+    assert.equal(env.root.dataset.end, "fallback");
+    env.ready();
+    env.frame();
+    assert.equal(env.root.dataset.end, "fallback", "frame zero is stale after seeking to the third phase");
+    env.host.dataset.rznDrawnAt = "0.5";
+    env.mutate(env.host);
+    env.frame();
+    assert.equal(env.root.dataset.end, undefined);
+    assert.equal(env.root.dataset.render, "canvas");
+    assert.equal(env.range.value, "500");
+    assert.equal(env.root.dataset.mode, "manual");
+    assert.equal(env.play.disabled, false);
+  } finally { env.restore(); }
+});
+
+test("seeking during recovery keeps the Ultra picture until the requested pose reaches the canvas", () => {
+  const env = environment();
+  try {
+    const change = (load, at) => {
+      env.host.dataset.rznFormLoad = load;
+      if (at === undefined) delete env.host.dataset.rznDrawnAt;
+      else env.host.dataset.rznDrawnAt = String(at);
+      env.mutate(env.host);
+    };
+    const seek = (value) => {
+      env.range.value = String(value);
+      env.range.fire("input");
+    };
+    env.ready();
+    env.frame();
+    env.forms[1].fire("click");
+    change("error");
+    env.frame();
+    seek(500);
+    env.frame();
+    change("loading");
+    env.frame();
+    change("ready", 0.5);
+    seek(860); // Newer than the engine's reply, still in the same frame.
+    env.frame();
+    assert.equal(env.root.dataset.end, "fallback");
+    change("ready", 0.86);
+    env.frame();
+    assert.equal(env.root.dataset.end, "fallback", "the upgrade has its own timing");
+    change("ready", assemblyEngineProgress(0.86, "ultra"));
+    env.frame();
+    assert.equal(env.root.dataset.end, undefined);
+    assert.equal(env.root.dataset.render, "canvas");
+    assert.equal(env.range.value, "860");
+    assert.equal(env.frames.size, 0);
+  } finally { env.restore(); }
+});
+
+test("only an explicit Ultra retry asks again for a failed full-size picture", async () => {
+  let attempts = 0;
+  const env = environment({ decodeStill: () => ++attempts === 1 ? Promise.reject(new Error()) : Promise.resolve() });
+  try {
+    env.ready();
+    env.frame();
+    env.forms[1].fire("click");
+    delete env.host.dataset.rznDrawnAt;
+    env.host.dataset.rznFormLoad = "error";
+    env.mutate(env.host);
+    env.frame();
+    await Promise.resolve();
+    env.phases[2].fire("click");
+    env.frame();
+    assert.equal(attempts, 1);
+    assert.equal(env.root.dataset.end, undefined);
+    env.forms[1].fire("click");
+    env.host.dataset.rznFormLoad = "loading";
+    env.mutate(env.host);
+    env.frame();
+    await Promise.resolve();
+    env.frame();
+    assert.equal(attempts, 2);
+    assert.equal(env.root.dataset.end, "fallback");
+    assert.equal(env.frames.size, 0);
+  } finally { env.restore(); }
+});
+
+test("the Ultra original can finish decoding during a retry", async () => {
+  let decoded;
+  const env = environment({ decodeStill: () => new Promise(resolve => { decoded = resolve; }) });
+  try {
+    env.ready();
+    env.frame();
+    env.forms[1].fire("click");
+    delete env.host.dataset.rznDrawnAt;
+    env.host.dataset.rznFormLoad = "error";
+    env.mutate(env.host);
+    env.frame();
+    assert.equal(env.root.dataset.end, undefined, "never cover the stage with an undecoded still");
+    env.host.dataset.rznFormLoad = "loading";
+    env.mutate(env.host);
+    env.frame();
+    decoded();
+    await Promise.resolve();
+    env.frame();
+    assert.equal(env.root.dataset.end, "fallback");
+    env.host.dataset.rznFormLoad = "ready";
+    env.ready();
+    env.frame();
+    assert.equal(env.root.dataset.end, undefined);
+  } finally { env.restore(); }
+});
+
+test("Ultra loading cannot borrow Max's paint acknowledgment or advance during a retry", () => {
+  const env = environment();
+  try {
+    env.ready();
+    env.frame();
+    env.forms[1].fire("click");
+    env.host.dataset.rznFormLoad = "loading";
+    env.mutate(env.host);
+    env.frame(100);
+    env.frame(164);
+    assert.equal(env.range.value, "0");
+    assert.equal(env.root.dataset.render, undefined);
+    assert.equal(env.frames.size, 0);
+    delete env.host.dataset.rznDrawnAt;
+    env.host.dataset.rznFormLoad = "ready";
+    env.mutate(env.host);
+    env.frame(12000);
+    assert.equal(env.range.value, "0", "a loaded image is not yet a painted pose");
+    env.ready();
+    env.frame(13000);
+    assert.equal(env.range.value, "0");
+    env.frame(13032);
+    assert.ok(Number(env.range.value) > 0);
+    assert.equal(env.root.dataset.mode, "play");
+  } finally { env.restore(); }
+});
+
 test("an engine that fails leaves the complete artwork and usable phase controls", () => {
   const env = environment();
   try {
@@ -868,6 +1155,39 @@ test("zoomed resize uses the fractional figure, not the transformed stage", () =
     assert.equal(stage.style.transform, "");
   } finally { env.restore(); }
 });
+
+for (const form of ["max", "ultra"]) {
+  test(`${form} resumes the final excerpt inside the full replay threshold`, () => {
+    const env = environment();
+    try {
+      if (form === "ultra") env.forms[1].fire("click");
+      env.ready();
+      env.phases.at(-1).fire("click");
+      env.play.fire("click");
+      // 1,600 ms into the 1,610 ms excerpt. The full sequence would already replay.
+      for (let now = 16; now <= 1616; now += 16) env.frame(now);
+      env.play.fire("click");
+      const paused = env.controller.checkpoint();
+      assert.equal(paused.form, form);
+      assert.ok(paused.progress >= 0.999 && paused.progress < 1);
+      assert.equal(env.play.textContent, "再開");
+      env.play.fire("click");
+      assert.deepEqual(env.controller.checkpoint(), paused);
+      env.frame(1632);
+      env.frame(1648);
+      assert.equal(env.range.value, "1000");
+      assert.equal(env.play.textContent, "工程を再生");
+      assert.equal(env.frames.size, 0);
+      env.play.fire("click");
+      assert.equal(env.controller.checkpoint().progress, ASSEMBLY_PHASES.at(-1).from);
+      env.range.value = "999";
+      env.range.fire("input");
+      assert.equal(env.play.textContent, "もう一度再生");
+      env.play.fire("click");
+      assert.equal(env.range.value, "0");
+    } finally { env.restore(); }
+  });
+}
 
 test("each named excerpt can be paused and replayed while free seeking releases its endpoint", () => {
   const env = environment();

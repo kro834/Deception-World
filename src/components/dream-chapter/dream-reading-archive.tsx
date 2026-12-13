@@ -1,4 +1,4 @@
-import { useEffect, useId, useState } from "react";
+import { useEffect, useId, useRef, useState } from "react";
 import { DREAM_CASES, DREAM_CAST_ROSTER, DREAM_GLOSSARY } from "./dream-chapter-data";
 import {
   DREAM_AGENT_ADDITIONS,
@@ -10,9 +10,9 @@ import {
   archivePassage,
   buildReadingArchive,
   canonicalArchivePeople,
+  decodeArchiveProgress,
   DREAM_READING_ARCHIVE_KEY,
   matchesArchivePerson,
-  parseArchiveProgress,
   searchReadingArchive,
 } from "./dream-reading-archive-model";
 
@@ -48,15 +48,29 @@ export function DreamReadingArchive() {
   const [progress, setProgress] = useState(0);
   const [query, setQuery] = useState("");
   const [storageMessage, setStorageMessage] = useState("");
+  const unsaved = useRef<number | null>(null);
   useEffect(() => {
-    const read = () => {
+    const read = (event?: StorageEvent) => {
+      if (event && event.key !== DREAM_READING_ARCHIVE_KEY && event.key !== null) return;
+      let areaVerified = false;
       try {
-        const raw = localStorage.getItem(DREAM_READING_ARCHIVE_KEY);
-        const restored = parseArchiveProgress(raw, maximum);
-        setProgress(restored);
-        if (raw && JSON.stringify(restored) !== raw)
-          setStorageMessage("保存された範囲を読み取れなかったため、未指定に戻しました。");
+        const storage = window.localStorage;
+        if (event && event.storageArea !== storage) return;
+        areaVerified = true;
+        // Queued events can describe a range that has since been narrowed.
+        const raw = storage.getItem(DREAM_READING_ARCHIVE_KEY);
+        const restored = decodeArchiveProgress(raw, maximum);
+        // Only an explicitly stored match resolves a failed choice, including 0.
+        if (unsaved.current !== null && (raw === null || restored !== unsaved.current)) return;
+        unsaved.current = null;
+        setProgress(restored ?? 0);
+        setStorageMessage(
+          restored === null ? "保存された範囲を読み取れなかったため、未指定に戻しました。" : "",
+        );
       } catch {
+        // A blocked getter cannot distinguish a session clear from a local change.
+        if ((event && !areaVerified) || unsaved.current !== null) return;
+        setProgress(0);
         setStorageMessage("この環境では範囲を保存できません。この画面では指定できます。");
       }
     };
@@ -66,16 +80,22 @@ export function DreamReadingArchive() {
     const onPageShow = (event: PageTransitionEvent) => {
       if (event.persisted) read();
     };
+    window.addEventListener("storage", read);
     window.addEventListener("pageshow", onPageShow);
-    return () => window.removeEventListener("pageshow", onPageShow);
+    return () => {
+      window.removeEventListener("storage", read);
+      window.removeEventListener("pageshow", onPageShow);
+    };
   }, []);
   const choose = (value: number) => {
     setProgress(value);
     setQuery("");
     try {
-      localStorage.setItem(DREAM_READING_ARCHIVE_KEY, JSON.stringify(value));
+      window.localStorage.setItem(DREAM_READING_ARCHIVE_KEY, JSON.stringify(value));
+      unsaved.current = null;
       setStorageMessage("この端末に読了範囲を保存しました。");
     } catch {
+      unsaved.current = value;
       setStorageMessage("保存できませんでした。この画面では指定した範囲を表示します。");
     }
   };

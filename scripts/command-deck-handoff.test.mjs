@@ -105,7 +105,7 @@ function runtime({ reduced = false, economy = false, scene = 0, viewport, measur
         },
       };
       if (name === "react/jsx-runtime") return { jsx, jsxs: jsx };
-      if (name === "@/components/load-gate-context") return { useLoadGate: () => gate };
+      if (name === "@/components/shared-navigation-context") return { useLoadGate: () => gate };
       if (name === "@tanstack/react-router") return { useRouter: () => ({ preloadRoute: (value) => { warmups.push(value); if (warmThrows) throw new Error("warmup unavailable"); return Promise.resolve(); } }) };
       if (name === "@/lib/visual-paint") return { waitForVisualPaint: () => paint.promise };
       if (name === "@/lib/asset-loader") return {
@@ -484,6 +484,79 @@ function artworkControls(ui) {
     recovery: find(roles, (node) => node.props?.className === "command-deck-poster-recovery"),
   };
 }
+
+function workCover(ui, id = "world") {
+  const tab = find(ui.render(), (node) => node.props?.id === `command-deck-tab-${id}`);
+  return find(tab, (node) => node.props?.className === "command-deck-work-cover").props;
+}
+
+test("the World tab shares the pending preview and then the actual selected lead file", async () => {
+  const ui = runtime();
+  assert.equal(workCover(ui).src, "/work-posters/world-1-112.webp");
+  assert.match(workCover(ui, "dream").srcSet, /dream-1-384\.webp 384w/);
+  const lead = artworkControls(ui).current.props.children.props;
+  assert.equal(lead.srcSet, poster.COMMAND_DECK_LEAD_POSTER.srcSet);
+  assert.equal(workCover(ui).srcSet, lead.srcSet);
+  assert.equal(workCover(ui).sizes, lead.sizes);
+  const chosen = "/deception-world-poster-delivery-720.webp";
+  lead.onLoad({ currentTarget: { currentSrc: chosen, src: lead.src } });
+  assert.equal(workCover(ui).src, chosen);
+  assert.equal(workCover(ui).srcSet, undefined);
+  assert.equal(workCover(ui).sizes, undefined);
+  // Switching away must not leave a second responsive hero watching resize.
+  artworkControls(ui).choices[1].props.onClick();
+  artworkControls(ui).pending.props.children.props.onLoad({ currentTarget: {} });
+  await flush();
+  assert.equal(workCover(ui).src, chosen);
+  assert.equal(workCover(ui).srcSet, undefined);
+  assert.equal(workCover(ui).sizes, undefined);
+  ui.unmount();
+});
+
+test("a failed lead or failed shared cover keeps the independent World tab fallback", () => {
+  for (const failure of ["lead", "cover"]) {
+    const ui = runtime();
+    const lead = artworkControls(ui).current.props.children.props;
+    if (failure === "lead") lead.onError();
+    else {
+      lead.onLoad({ currentTarget: { currentSrc: lead.src } });
+      workCover(ui).onError();
+      assert.ok(artworkControls(ui).shown, "a tab error cannot hide a good print");
+    }
+    const cover = workCover(ui);
+    assert.equal(cover.src, "/work-posters/world-1-384.webp");
+    assert.match(cover.srcSet, /world-1-384\.webp 384w/);
+    assert.equal(cover.onError, undefined);
+    ui.unmount();
+  }
+  const restored = runtime({ scene: 1 });
+  assert.match(workCover(restored).srcSet, /world-1-384\.webp 384w/);
+  restored.unmount();
+});
+
+test("a tab waits for an in-flight lead and can share it again after a cover error", async () => {
+  const ui = runtime();
+  const lead = artworkControls(ui).current.props.children.props;
+  const tabs = find(ui.render(), (node) => node.props?.className === "command-deck-scene-buttons");
+  tabs.props.children[1].props.onClick({ button: 0, preventDefault() {} });
+  assert.equal(workCover(ui).src, "/work-posters/world-1-112.webp");
+  const chosen = "/deception-world-poster-delivery-640.webp";
+  lead.onLoad({ currentTarget: { currentSrc: chosen, src: lead.src } });
+  assert.equal(workCover(ui).src, chosen);
+  workCover(ui).onError();
+  assert.equal(workCover(ui).src, "/work-posters/world-1-384.webp");
+  assert.equal(workCover(ui).onError, undefined);
+  // Loading a new lead is a fresh opportunity, without a retry on the tab itself.
+  ui.posterFrames.settle(ui.posterFrames.frames.pending, true);
+  await flush();
+  const updated = find(ui.render(), (node) => node.props?.className === "command-deck-scene-buttons");
+  updated.props.children[0].props.onClick({ button: 0, preventDefault() {} });
+  ui.posterFrames.settle(ui.posterFrames.frames.pending, true);
+  await flush();
+  artworkControls(ui).current.props.children.props.onLoad({ currentTarget: { currentSrc: chosen } });
+  assert.equal(workCover(ui).src, chosen);
+  ui.unmount();
+});
 
 test("the dashboard preload and lead print can reuse the World selector's 384px cover", () => {
   const ui = runtime();

@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState, type CSSProperties } from "react";
 import { createPortal } from "react-dom";
+import { isDreamMotionLimited } from "@/lib/dream-motion";
 
 const MOODS = [
   { id: "dawn", label: "暁", description: "竹林と結晶の朝光" },
@@ -21,23 +22,14 @@ type Mood = (typeof MOODS)[number]["id"];
 type Connection = EventTarget & { saveData?: boolean };
 
 const MOOD_SET = new Set<string>(MOODS.map((item) => item.id));
-
-function isLimitedPolicy(): boolean {
-  const root = document.documentElement;
-  const effects = root.dataset.worldEffects;
-  return (
-    effects === "economy" ||
-    effects === "saver" ||
-    effects === "static" ||
-    root.dataset.motionEnabled === "false"
-  );
-}
+const MOTION_KEY = "deception-world:dream-cinema-motion:v1";
 
 /** Small, finite effects: no canvas, animation loop, or scroll-frame React updates. */
 export function DreamCinemaEffects() {
   const [hero, setHero] = useState<HTMLElement | null>(null);
   const [mood, setMood] = useState<Mood>("dream");
   const [enabled, setEnabled] = useState(true);
+  const unsaved = useRef(false);
   const [limited, setLimited] = useState(true);
   const [visible, setVisible] = useState(false);
   const [burst, setBurst] = useState(0);
@@ -54,6 +46,52 @@ export function DreamCinemaEffects() {
     document.documentElement.dataset.dreamPhase = next;
   };
 
+  // Only the switch changes this preference. Device limits are temporary.
+  const toggleMotion = () => {
+    const next = !enabled;
+    setEnabled(next);
+    try {
+      window.localStorage.setItem(MOTION_KEY, next ? "on" : "off");
+      unsaved.current = false;
+    } catch {
+      // Keep this visit's choice even if a back/forward restore sees an older value.
+      unsaved.current = true;
+    }
+  };
+
+  useEffect(() => {
+    const restore = (event?: StorageEvent) => {
+      if (event && event.key !== MOTION_KEY && event.key !== null) return;
+      try {
+        const storage = window.localStorage;
+        if (event && event.storageArea !== storage) return;
+        setEnabled(storage.getItem(MOTION_KEY) !== "off");
+        unsaved.current = false;
+      } catch {
+        // Storage is optional. Leave the switch usable in this document.
+      }
+    };
+    const onPageShow = (event: PageTransitionEvent) => {
+      if (event.persisted && !unsaved.current) restore();
+    };
+    restore();
+    window.addEventListener("storage", restore);
+    window.addEventListener("pageshow", onPageShow);
+    return () => {
+      window.removeEventListener("storage", restore);
+      window.removeEventListener("pageshow", onPageShow);
+    };
+  }, []);
+
+  useEffect(() => {
+    if (enabled) return;
+    const root = document.documentElement;
+    root.dataset.dreamMotion = "off";
+    return () => {
+      delete root.dataset.dreamMotion;
+    };
+  }, [enabled]);
+
   useEffect(() => {
     const root = document.documentElement;
     if (!root.dataset.dreamPhase) {
@@ -68,7 +106,7 @@ export function DreamCinemaEffects() {
     const motion = window.matchMedia("(prefers-reduced-motion: reduce)");
     const connection = (navigator as Navigator & { connection?: Connection }).connection;
     const update = () => {
-      setLimited(motion.matches || !!connection?.saveData || isLimitedPolicy());
+      setLimited(motion.matches || !!connection?.saveData || isDreamMotionLimited());
       const externalPhase = root.dataset.dreamPhase;
       if (externalPhase && MOOD_SET.has(externalPhase)) {
         setMood((current) => (current === externalPhase ? current : (externalPhase as Mood)));
@@ -229,11 +267,7 @@ export function DreamCinemaEffects() {
             <button type="button" className="dream-cinema-release" onClick={release}>
               蝶を放つ <span aria-hidden="true">✧</span>
             </button>
-            <button
-              type="button"
-              aria-pressed={enabled}
-              onClick={() => setEnabled((value) => !value)}
-            >
+            <button type="button" aria-pressed={enabled} onClick={toggleMotion}>
               夢境の動き：{enabled ? "入" : "切"}
             </button>
           </div>

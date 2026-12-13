@@ -4,6 +4,8 @@ import vm from "node:vm";
 import ts from "typescript";
 import { defaultParseSearch, defaultStringifySearch } from "@tanstack/react-router";
 import { readFileSync } from "node:fs";
+import { EPISODE_ROUTE_META } from "../src/lib/episode-route-meta.ts";
+import { EPISODE_THUMBNAILS } from "../src/lib/thumbnail-images.ts";
 import {
   getMenuPageContext,
   markCurrentMenuSection,
@@ -19,12 +21,12 @@ function node(href, top = 0, height = 300, width = 600) {
     getBoundingClientRect: () => ({ top, height, width, bottom: top + height }),
   };
 }
-function fixture(path = "/rexonance-saga", activeHref = "#assembly") {
-  const rows = ["top", "assembly", "stages"].map((id) => node(`${path}#${id}`));
+function fixture(path = "/rexonance-saga", activeHref = "#assembly", ids = ["top", "assembly", "stages"]) {
+  const rows = ids.map((id) => node(`${path}#${id}`));
   const sections = new Map([
-    ["top", node(null, -1200, 1800)],
-    ["assembly", node(null, -200)],
-    ["stages", node(null, 700)],
+    [ids[0], node(null, -1200, 1800)],
+    [ids[1], node(null, -200)],
+    [ids[2], node(null, 700)],
   ]);
   const active = activeHref ? [node(activeHref)] : [];
   const doc = {
@@ -66,6 +68,42 @@ test("search, library, tours and archive resolve their own real local targets", 
     assert.equal(getMenuPageContext(`${path}/`), page);
   }
   assert.equal(getMenuPageContext("/world"), undefined);
+});
+
+test("the exhibition menu resolves its own room, selected work and artwork shelf", () => {
+  const page = getMenuPageContext("/exhibition");
+  assert.equal(page?.title, "原画のある展示室");
+  const targets = [
+    ["main", "src/routes/exhibition.tsx"],
+    ["exhibition-current-work", "src/routes/exhibition.tsx"],
+    ["exhibition-shelf-heading", "src/components/exhibition/exhibition-artwork-browser.tsx"],
+  ];
+  assert.deepEqual(page.sections.map(([id]) => id), targets.map(([id]) => id));
+  for (const [id, file] of targets) {
+    const source = readFileSync(new URL(`../${file}`, import.meta.url), "utf8");
+    assert.match(source, new RegExp(`id="${id}"`));
+  }
+});
+
+test("only published episodes get local contents, each with its own title and cover", () => {
+  const source = readFileSync(
+    new URL("../src/components/world/episode-page.tsx", import.meta.url),
+    "utf8",
+  );
+  const headings = [...source.matchAll(/<h2 id="(ep-[a-z]+)-title">([^<]+)<\/h2>/g)].map(
+    ([, id, label]) => [id, label],
+  );
+  assert.equal(headings.length, 4);
+  for (const { no, title, src } of EPISODE_ROUTE_META) {
+    const path = `/world/ep/${no}`;
+    const page = getMenuPageContext(path);
+    assert.equal(page?.title, `EP.${no}「${title}」`, path);
+    assert.equal(page.image, EPISODE_THUMBNAILS[src].variants[0].path, path);
+    assert.deepEqual(page.sections.map(([id, label]) => [id, label]), headings, path);
+    assert.equal(getMenuPageContext(`${path}/`), page);
+  }
+  assert.equal(getMenuPageContext("/world/ep/99"), undefined);
+  assert.equal(getMenuPageContext("/riders/saga"), undefined);
 });
 
 test("the page's current local chapter wins over the duplicate site launcher", () => {
@@ -201,6 +239,24 @@ test("real local-link query callback preserves numeric, symbolic and literally q
   assert.equal(props.search(tour), tour);
 });
 
+test("local menu lookup follows router casing without changing the URL or selected artwork", () => {
+  for (const path of ["/Exhibition", "/Gallery-Tours", "/EX-SAGA-DRIVER", "/World/EP/01"]) {
+    const page = getMenuPageContext(path.toLowerCase());
+    assert.ok(page, path);
+    assert.equal(getMenuPageContext(path), page, path);
+    assert.equal(getMenuPageContext(`${path}/`), page, path);
+  }
+  assert.equal(getMenuPageContext("/World/EP/99"), undefined);
+  for (const pathname of ["/exhibition", "/Exhibition"]) {
+    const destination = new URL(`${pathname}?work=g113#exhibition-shelf-heading`, currentHref);
+    const { props } = menuLinkFixture(destination.href, destination.href);
+    const selected = { work: "g113" };
+    assert.equal(props.to, pathname);
+    assert.equal(props.hash, "exhibition-shelf-heading");
+    assert.equal(props.search(selected), selected);
+  }
+});
+
 test("local menu activation closes once; modified clicks preserve native behavior and the open menu", () => {
   const link = menuLinkFixture();
   for (const variant of [
@@ -286,4 +342,19 @@ test("dossier current-file priority remains intact outside page-local menu conte
   markCurrentMenuSection(f.panel, "/rexonance-saga");
   assert.equal(preferredMenuRow(f.panel, false), f.page);
   assert.equal(preferredMenuRow(f.panel, true), f.rows[1]);
+});
+
+
+test("the story link is selected on the cover and the chapter after a scroll or deep link", () => {
+  const f = fixture("/world/ep/06", "#ep-guide", ["ep-story", "ep-guide", "ep-gallery"]);
+  const doc = f.panel.ownerDocument;
+  doc.defaultView = { scrollY: 0 };
+  doc.location = { hash: "" };
+  markCurrentMenuSection(f.panel, "/world/ep/06");
+  assert.equal(preferredMenuRow(f.panel), f.page);
+  doc.location.hash = "#ep-guide";
+  assert.equal(preferredMenuRow(f.panel), f.rows[1]);
+  doc.location.hash = "";
+  doc.defaultView.scrollY = 830;
+  assert.equal(preferredMenuRow(f.panel), f.rows[1]);
 });

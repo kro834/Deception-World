@@ -328,6 +328,9 @@
     { label: "飛行速度", parts: [["飛行速度", 1]] },
     { label: "演算", parts: [["演算", null]] },
     { label: "演算2", parts: [["演算2", null]] },
+    // Rexonance's live cards name the two processors by role.
+    { label: "主演算", parts: [["演算", null]] },
+    { label: "副演算", parts: [["演算2", null]] },
     { label: "EMP", parts: [["EMP", 1]] },
   ];
   const DIFF_ORDER = [...new Set(DIFF_FIELDS.flatMap((field) => field.parts.map(([name]) => name)))];
@@ -396,6 +399,15 @@
         ? ratio.toFixed(1)
         : ratio.toFixed(2);
 
+  // ジャンプ・100m supplies the distance in the label (秒), 走力 in the
+  // value (s／100m). Check the whole reading since readFigure's unit stops
+  // at the slash. Keep the existing rules for estimates and lower bounds.
+  const sprintSeconds = /^\d+(?:\.\d+)?\s*(?:秒|s\s*\/\s*100m)$/;
+  const sameUnit = (name, a, b) =>
+    name === "100m" && a.exact && b.exact
+      ? sprintSeconds.test(normalize(a.text)) && sprintSeconds.test(normalize(b.text))
+      : a.unit === b.unit;
+
   const diffRow = (name, left, right) => {
     const a = left ?? readFigure("");
     const b = right ?? readFigure("");
@@ -406,7 +418,7 @@
       Number.isFinite(b.number) &&
       a.number > 0 &&
       b.number > 0 &&
-      a.unit === b.unit;
+      sameUnit(name, a, b);
     let lead = "none";
     let shareA = 0;
     let shareB = 0;

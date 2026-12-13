@@ -12,7 +12,9 @@ const base = checkedUrl(process.env.BASE_URL || "http://127.0.0.1:8618");
 const engine = process.env.PW_ENGINE || "webkit";
 const desktop = process.env.ENTRY_PROFILE === "desktop";
 const baseline = process.env.EXPECT_BROKEN === "1";
-const out = `output/playwright/meta-unitas-entry/${baseline ? "baseline" : "fixed"}-${engine}-${desktop ? "desktop" : "phone"}`;
+const out =
+  process.env.OUTPUT_DIR ||
+  `output/playwright/meta-unitas-entry/${baseline ? "baseline" : "fixed"}-${engine}-${desktop ? "desktop" : "phone"}`;
 await mkdir(out, { recursive: true });
 const browser = await (engine === "webkit" ? webkit : chromium).launch(
   engine === "webkit" ? {} : { channel: "chrome" },

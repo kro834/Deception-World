@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { readFileSync } from "node:fs";
+import { runInNewContext } from "node:vm";
 import {
   galleryImagePanPosition,
   galleryImageResizePosition,
@@ -128,6 +129,24 @@ test("a distinct existing thumbnail fills the fit-view gap while the display ima
   );
 });
 
+test("a renewed fallback cannot inherit an expired image's success or error", () => {
+  const source = readFileSync(
+    new URL("../src/components/gallery/gallery-viewer-image.tsx", import.meta.url),
+    "utf8",
+  );
+  const check = source.match(/(const img = mediumRef\.current;[\s\S]*?)\}, \[mediumSource\]\)/)[1];
+  for (const [current, expected] of [
+    [null, "loading"],
+    [{ complete: false }, "loading"],
+    [{ complete: true, naturalWidth: 480 }, "ready"],
+    [{ complete: true, naturalWidth: 0 }, "error"],
+  ]) {
+    const states = [];
+    runInNewContext(check, { mediumRef: { current }, setMediumStatus: (s) => states.push(s) });
+    assert.deepEqual(states, [expected]);
+  }
+});
+
 test("zoom reuses the last successful fit while reserving the standard request for recovery", () => {
   const source = readFileSync(
     new URL("../src/components/gallery/gallery-viewer-image.tsx", import.meta.url),
@@ -142,6 +161,13 @@ test("zoom reuses the last successful fit while reserving the standard request f
     /const holdFittedFrame =[\s\S]*?zoomed &&\s*attempt === 0 &&\s*\(fullStatus === "loading" \|\| \(fullStatus === "error" && mediumStatus === "loading"\)\)/,
   );
   assert.match(source, /\{holdFittedFrame && \(\s*<img[\s\S]*?src=\{fitSourceRef\.current\}/);
+  // A decoded frame may still be usable after its signature changes. Only
+  // a failed fallback should relinquish that URL and retry the current fit.
+  assert.match(source, /const fallbackSource = fittedCommunitySource \?\? work\.full;/);
+  assert.match(source, /loadedCommunityFit \?\? galleryImageRetrySource\(fallbackSource, mediumAttempt\)/);
+  assert.match(source, /setLoadedCommunityFit\(source\);\s+setMediumAttempt\(attempt\)/);
+  assert.match(source, /setLoadedCommunityFit\(mediumSource\);\s+setMediumStatus\("ready"\)/);
+  assert.match(source, /setLoadedCommunityFit\(undefined\);\s+setMediumStatus\("error"\)/);
   assert.match(
     source,
     /\(fullStatus === "error" \|\| \(!holdFittedFrame && \(zoomed \|\| showingMedium\)\)\) && \([\s\S]*?src=\{mediumSource\}/,

@@ -26,6 +26,7 @@
   const posterLoader = useRef<ReturnType<typeof createReadyPosterLoader> | null>(null);
   const episodeProgrammatic = useRef(false);
   const riderTabRef = useRef(riderTab);
+  const riderSelection = useRef({ id: RIDERS[riderTab].id, poster, locked });
   const riderTransitionTimer = useRef<number | null>(null);
   const pausedAmbientAnimations = useRef<Animation[]>([]);
 
@@ -61,8 +62,22 @@
     [],
   );
 
+  // A later pagehide needs the live choices without replaying the original
+  // dossier return whenever the reader changes the rider or the artwork.
+  useLayoutEffect(() => {
+    riderSelection.current = { id: RIDERS[riderTab].id, poster, locked };
+  }, [riderTab, poster, locked]);
+
   useLayoutEffect(() => {
     let stopAlign: (() => void) | undefined;
+    const align = (ticket = readRiderReturn()) => {
+      if (!ticket || ticket.id !== RIDERS[riderTabRef.current]?.id) return;
+      const control = shellRef.current?.querySelector<HTMLButtonElement>(".rider-dossier-open");
+      if (control) {
+        stopAlign?.();
+        stopAlign = restoreRiderControl(ticket, control, () => riderSelection.current);
+      }
+    };
     const restore = () => {
       const ticket = readRiderReturn();
       if (!ticket) return;
@@ -76,22 +91,25 @@
         cancelPosterShuffle();
         const runId = shuffleRunId.current;
         posterRestoring.current = true;
-        void goPoster(storedPoster).then((ready) => {
+        // Returning to the same index only counts as a hit if its print works.
+        // The entry image can already be broken before hydration.
+        const image = shellRef.current?.querySelector<HTMLImageElement>(
+          '#poster-stage .world-stage-image[data-layer="current"]',
+        );
+        const retry = !!(image?.complete && image.naturalWidth === 0 && image.getAttribute("src"));
+        void goPoster(storedPoster, { retry }).then((ready) => {
           if (shuffleRunId.current !== runId) return;
           posterRestoring.current = false;
           setPosterFailure(ready ? null : storedPoster);
         });
       }
       if (ticket.locked != null) setLocked(ticket.locked);
-      const control = shellRef.current?.querySelector<HTMLButtonElement>(".rider-dossier-open");
-      if (control) {
-        stopAlign?.();
-        stopAlign = restoreRiderControl(ticket, control);
-      }
+      align(ticket);
     };
     restore();
     const onPageShow = (event: PageTransitionEvent) => {
-      if (event.persisted) restore();
+      // BFCache kept the reader's live choices. Only resume a matching opener.
+      if (event.persisted) align();
     };
     window.addEventListener("pageshow", onPageShow);
     return () => {

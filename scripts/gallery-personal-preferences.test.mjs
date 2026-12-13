@@ -126,6 +126,165 @@ test("ordinary favorite actions merge persisted changes that arrived before the 
   assert.equal(state.favoriteStatus, "");
 });
 
+test("matching add and remove actions from two tabs do not reverse the visible intent", () => {
+  const target = storage();
+  let state = initial(target);
+  target.values.set(GALLERY_FAVORITES_KEY, '["g03","g01"]');
+  state = changeGalleryPersonalFavorite(target, state, "g01", ids);
+  assert.deepEqual(state.favorites, ["g03", "g01"]);
+  assert.deepEqual(storedFavorites(target), state.favorites);
+
+  target.values.set(GALLERY_FAVORITES_KEY, '["g04"]');
+  state = changeGalleryPersonalFavorite(target, state, "g01", ids);
+  assert.deepEqual(state.favorites, ["g04"]);
+  assert.deepEqual(storedFavorites(target), state.favorites);
+  assert.equal(target.writes, 0);
+});
+
+test("an already saved second favorite cannot replay after recovery and erase a later removal", () => {
+  const target = storage();
+  target.blockedWrite = true;
+  let state = changeGalleryPersonalFavorite(target, initial(target), "g01", ids);
+  target.values.set(GALLERY_FAVORITES_KEY, JSON.stringify([communityId, "g01", "g02"]));
+  state = changeGalleryPersonalFavorite(target, state, "g02", ids);
+  assert.equal(target.writes, 1);
+  assert.equal(state.favoriteError, "");
+  assert.equal(state.favoriteStatus, "");
+  target.values.set(GALLERY_FAVORITES_KEY, JSON.stringify([communityId]));
+  target.blockedWrite = false;
+  state = changeGalleryPersonalFavorite(target, state, "g03", ids);
+  assert.deepEqual(storedFavorites(target), [communityId, "g03"]);
+});
+
+test("a failed undo warns without replaying a confirmed choice over another tab", () => {
+  for (const [initialIds, laterIds] of [
+    [[], ["g01"]],
+    [["g01", "g03"], ["g03"]],
+  ]) {
+    const target = storage();
+    target.values.set(GALLERY_FAVORITES_KEY, JSON.stringify(initialIds));
+    target.blockedWrite = true;
+    let state = changeGalleryPersonalFavorite(target, initial(target), "g01", ids);
+    state = changeGalleryPersonalFavorite(target, state, "g01", ids);
+    assert.equal(target.writes, 2);
+    assert.match(state.favoriteError, /保存できません/);
+    assert.equal(state.favoriteStatus, "");
+    assert.deepEqual(state.favoriteIntents, {});
+    assert.deepEqual(state.favorites, initialIds);
+    target.values.set(GALLERY_FAVORITES_KEY, JSON.stringify(laterIds));
+    target.blockedWrite = false;
+    state = changeGalleryPersonalFavorite(target, state, "g02", ids);
+    assert.deepEqual(storedFavorites(target), [...laterIds, "g02"]);
+    assert.equal(state.favoriteError, "");
+  }
+});
+
+test("a damaged list cannot confirm an outstanding removal or addition", () => {
+  const target = storage();
+  target.values.set(GALLERY_FAVORITES_KEY, '["g03"]');
+  target.blockedWrite = true;
+  let state = changeGalleryPersonalFavorite(target, initial(target), "g01", ids);
+  target.values.set(GALLERY_FAVORITES_KEY, '["g03","g01"]');
+  state = changeGalleryPersonalFavorite(target, state, "g01", ids);
+  assert.match(state.favoriteError, /保存できません/);
+  target.values.set(GALLERY_FAVORITES_KEY, '["g02", 17]');
+  state = changeGalleryPersonalFavorite(target, state, "g02", ids);
+  assert.deepEqual(state.favoriteIntents, { g01: false, g02: true });
+  assert.equal(target.writes, 3);
+});
+
+test("a first-visit undo does not remove a later favorite before its event arrives", () => {
+  const target = storage();
+  target.blockedWrite = true;
+  let state = changeGalleryPersonalFavorite(target, initial(target), "g01", ids);
+  state = changeGalleryPersonalFavorite(target, state, "g01", ids);
+  assert.equal(target.writes, 2);
+  assert.match(state.favoriteError, /保存できません/);
+  assert.deepEqual(state.favoriteIntents, {});
+  target.values.set(GALLERY_FAVORITES_KEY, '["g01"]');
+  target.blockedWrite = false;
+  state = changeGalleryPersonalFavorite(target, state, "g02", ids);
+  assert.deepEqual(storedFavorites(target), ["g01", "g02"]);
+  assert.equal(state.favoriteError, "");
+});
+
+test("an unreadable undo or a passive missing key cannot confirm a favorite removal", () => {
+  for (const source of ["empty", "blocked", "passive"]) {
+    const target = storage();
+    target.blockedWrite = true;
+    let state = changeGalleryPersonalFavorite(target, initial(target), "g01", ids);
+    if (source === "empty") target.values.set(GALLERY_FAVORITES_KEY, "");
+    if (source === "blocked") target.blockedRead = true;
+    if (source === "passive") target.values.set(GALLERY_FAVORITES_KEY, '["g01"]');
+    state = changeGalleryPersonalFavorite(target, state, "g01", ids);
+    target.values.delete(GALLERY_FAVORITES_KEY);
+    target.blockedRead = false;
+    state = readGalleryPersonalPreferences(target, state, ids);
+    assert.deepEqual(state.favoriteIntents, { g01: false }, source);
+    assert.match(state.favoriteError, /保存できません/, source);
+  }
+});
+
+test("confirmed personal edits follow later changes without replaying old membership", () => {
+  const target = storage();
+  target.values.set(GALLERY_FAVORITES_KEY, '["g01"]');
+  let state = initial(target);
+  target.blockedWrite = true;
+  state = changeGalleryPersonalFavorite(target, state, "g01", ids);
+  state = changeGalleryPersonalFavorite(target, state, "g02", ids);
+  state = changeGalleryPersonalFeature(target, state, "g03", ids);
+  target.blockedWrite = false;
+  target.values.set(GALLERY_FAVORITES_KEY, '["g01","g02"]');
+  target.values.set(GALLERY_FEATURE_KEY, "g03");
+  state = readGalleryPersonalPreferences(target, state, ids);
+  assert.deepEqual(state.favoriteIntents, { g01: false });
+  assert.match(state.favoriteError, /保存できません/);
+  assert.equal(state.featurePending, false);
+  assert.equal(state.featureError, "");
+
+  target.values.set(GALLERY_FAVORITES_KEY, "[]");
+  target.values.set(GALLERY_FEATURE_KEY, "g04");
+  state = readGalleryPersonalPreferences(target, state, ids);
+  assert.deepEqual(state.favorites, []);
+  assert.deepEqual(state.favoriteIntents, {});
+  assert.equal(state.favoriteError, "");
+  assert.equal(state.featuredId, "g04");
+  assert.equal(target.writes, 3, "receiving updates never retries a write");
+  target.values.set(GALLERY_FAVORITES_KEY, '["g01"]');
+  state = changeGalleryPersonalFavorite(target, state, "g03", ids);
+  assert.deepEqual(storedFavorites(target), ["g01", "g03"]);
+});
+
+test("damaged or unreadable records cannot confirm favorite and feature removals", () => {
+  const target = storage();
+  target.values.set(GALLERY_FAVORITES_KEY, '["g01"]');
+  target.values.set(GALLERY_FEATURE_KEY, "g02");
+  let state = initial(target);
+  target.blockedWrite = true;
+  state = changeGalleryPersonalFavorite(target, state, "g01", ids);
+  state = changeGalleryPersonalFeature(target, state, null, ids);
+  for (const raw of ["{broken", "null", '[17,"g03"]']) {
+    target.values.set(GALLERY_FAVORITES_KEY, raw);
+    target.values.set(GALLERY_FEATURE_KEY, "bad");
+    state = readGalleryPersonalPreferences(target, state, ids);
+    assert.deepEqual(state.favoriteIntents, { g01: false });
+    assert.equal(state.featurePending, true);
+  }
+  target.values.set(GALLERY_FAVORITES_KEY, "[]");
+  target.values.delete(GALLERY_FEATURE_KEY);
+  target.blockedRead = true;
+  state = readGalleryPersonalPreferences(target, state, ids);
+  assert.match(state.favoriteError, /保存できません/);
+  assert.match(state.featureError, /保存できません/);
+  target.blockedRead = false;
+  state = readGalleryPersonalPreferences(target, state, ids);
+  assert.equal(state.favoriteError, "");
+  assert.equal(state.featureError, "");
+  assert.equal(state.featurePending, false);
+  assert.deepEqual(state.favoriteIntents, {});
+  assert.equal(target.writes, 2);
+});
+
 test("clearing storage in another tab keeps pending local choices and clears ordinary saved choices", () => {
   const target = storage();
   target.values.set(GALLERY_FAVORITES_KEY, '["g03"]');

@@ -26,6 +26,7 @@ export function createReadyPosterLoader(prepare, options = {}) {
       const promise = new Promise((resolve) => { settle = resolve; });
       let finished = false;
       let timer;
+      let decoding;
       const finish = (ready) => {
         if (finished) return;
         finished = true;
@@ -33,21 +34,44 @@ export function createReadyPosterLoader(prepare, options = {}) {
         image.removeEventListener("load", loaded);
         image.removeEventListener("error", failed);
         pending.delete(source);
+        // Detached warm-ups must not select another file on a later resize.
+        // Pin the decoded file (or cancel) before releasing the width set,
+        // otherwise the full-size fallback can start another request.
+        if (!ready) image.src = "";
+        else if (image.currentSrc && image.src !== image.currentSrc) image.src = image.currentSrc;
+        image.removeAttribute?.("srcset");
+        image.removeAttribute?.("sizes");
         settle(ready);
       };
       const failed = () => finish(false);
       const loaded = () => {
+        if (finished || !image.complete) return;
         if (typeof image.decode !== "function") {
-          finish(image.complete && image.naturalWidth > 0);
+          finish(image.naturalWidth > 0);
           return;
         }
-        void image.decode().then(
-          () => finish(image.naturalWidth > 0),
-          () => finish(image.complete && image.naturalWidth > 0),
-        );
+        // A cache hit and its load event can arrive together. A different
+        // responsive candidate needs its own decode, even on the same Image.
+        const candidate = image.currentSrc || image.src;
+        if (decoding?.candidate === candidate) return;
+        const request = { candidate };
+        decoding = request;
+        const decoded = () => {
+          if (finished || decoding !== request) return;
+          decoding = undefined;
+          if (!image.complete || (image.currentSrc || image.src) !== candidate) return;
+          // Preserve the load fallback for browsers that reject decode()
+          // despite a complete image with usable pixels.
+          finish(image.naturalWidth > 0);
+        };
+        try {
+          void image.decode().then(decoded, decoded);
+        } catch {
+          failed();
+        }
       };
       pending.set(source, { promise, image, cancel: failed });
-      image.addEventListener("load", loaded, { once: true });
+      image.addEventListener("load", loaded);
       image.addEventListener("error", failed, { once: true });
       timer = clock.setTimeout(failed, options.timeout ?? 8000);
       prepare(image, source);

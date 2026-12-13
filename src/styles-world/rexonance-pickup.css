@@ -545,6 +545,17 @@
   gap: 12px;
 }
 
+/* A long phrase must not widen either nested grid before the phrase
+   fitter can measure it, especially at a reader's enlarged text size. */
+.is-rexonance-dialog .form-pickup-overview,
+.is-rexonance-dialog .form-pickup-overview > div {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.is-rexonance-dialog :is(.form-pickup-overview, .form-pickup-sections) p {
+  overflow-wrap: anywhere;
+}
+
 .form-pickup-overview > div p {
   margin: 0;
   color: rgba(235, 241, 250, 0.84);
@@ -552,8 +563,10 @@
   line-height: 1.95;
 }
 
+/* Match the card's six short figures, then give the named systems the
+   full measure. The old five-column sheet left 65px for 認識・制御 at 901px. */
 .is-rexonance-dialog .form-pickup-stats {
-  grid-template-columns: repeat(5, minmax(0, 1fr));
+  grid-template-columns: repeat(3, minmax(0, 1fr));
   overflow: hidden;
   border-color: rgba(226, 236, 248, 0.16);
   border-radius: 16px;
@@ -562,21 +575,26 @@
   font-feature-settings: "tnum" 1, "lnum" 1;
 }
 
-.is-rexonance-dialog .form-pickup-stats > div {
+html[data-mode="world"] .is-rexonance-dialog .form-pickup-stats > div {
   min-width: 0;
-  border-color: rgba(226, 236, 248, 0.08);
+  border-right: 1px solid rgba(226, 236, 248, 0.08);
+  border-bottom: 1px solid rgba(226, 236, 248, 0.08);
   background: linear-gradient(160deg, rgba(12, 20, 34, 0.56), rgba(4, 8, 15, 0.72));
 }
 
-.is-rexonance-dialog .form-pickup-stats > div:nth-child(3n) {
-  border-right: 1px solid rgba(226, 236, 248, 0.08);
-}
-
-.is-rexonance-dialog .form-pickup-stats > div:nth-child(5n) {
+html[data-mode="world"] .is-rexonance-dialog .form-pickup-stats > div[data-wide],
+html[data-mode="world"] .is-rexonance-dialog .form-pickup-stats > div[data-wide] ~ div {
+  grid-column: 1 / -1;
   border-right: 0;
 }
 
-.is-rexonance-dialog .form-pickup-stats > div:nth-last-child(-n + 5) {
+@media (min-width: 901px) {
+  html[data-mode="world"] .is-rexonance-dialog .form-pickup-stats > div:nth-child(3n) {
+    border-right: 0;
+  }
+}
+
+html[data-mode="world"] .is-rexonance-dialog .form-pickup-stats > div:last-child {
   border-bottom: 0;
 }
 
@@ -616,6 +634,12 @@
   background: rgba(3, 6, 12, 0.62);
 }
 
+/* The arsenal and finisher each have one entry. Leave paired abilities
+   in their columns and use both columns for a single long entry. */
+.is-rexonance-dialog .form-pickup-sections > section > div:only-child {
+  grid-column: 1 / -1;
+}
+
 .is-rexonance-dialog .form-pickup-sections h3 {
   margin-top: 0;
   color: rgba(246, 248, 255, 0.95);
@@ -646,7 +670,10 @@
 }
 
 .rexonance-weapon-gallery > header h3 {
+  max-width: 100%;
   margin: 0;
+  overflow-wrap: anywhere;
+  text-wrap: balance;
   color: transparent;
   background: linear-gradient(180deg, #ffffff 0%, #eef4fb 48%, #ebd5a7 100%);
   -webkit-background-clip: text;
@@ -664,6 +691,7 @@
 
 .rexonance-weapon-grid figure {
   position: relative;
+  container: rexonance-weapon / inline-size;
   min-width: 0;
   margin: 0;
   overflow: hidden;
@@ -676,8 +704,6 @@
   box-shadow:
     inset 0 1px 0 rgba(255, 255, 255, 0.14),
     0 20px 44px -14px rgba(0, 0, 0, 0.68);
-  content-visibility: auto;
-  contain-intrinsic-size: 480px 320px;
 }
 
 @media (hover: hover) and (pointer: fine) {
@@ -705,10 +731,6 @@
 
 /* A panorama (the テルサークセイバー photo, 2172 x 457) takes a full row at its
    own ratio: no letterbox, no crop, and the box is reserved before it loads. */
-.rexonance-weapon-grid figure.is-strip {
-  contain-intrinsic-size: 960px 262px;
-}
-
 .rexonance-weapon-grid figure.is-strip > div {
   min-height: 0;
   aspect-ratio: 2172 / 457;
@@ -731,9 +753,14 @@
   align-self: center;
 }
 
+/* Defer the artwork inside its existing frame. Captions need their real
+   line count up front so a jump to the end lands on the close button. */
 .rexonance-weapon-grid figure > div {
   position: relative;
   overflow: hidden;
+  content-visibility: auto;
+  width: 100%;
+  aspect-ratio: 16 / 7;
   min-height: 210px;
   background:
     radial-gradient(circle at 50% 50%, rgba(140, 214, 244, 0.06), transparent 60%),
@@ -787,6 +814,7 @@
 
 .rexonance-weapon-grid figcaption small {
   grid-column: 1;
+  overflow-wrap: anywhere;
   color: rgba(140, 214, 244, 0.84);
   font-size: 12px;
   font-weight: 600;
@@ -813,6 +841,27 @@
   font-size: 24px;
   font-weight: 300;
   font-variant-numeric: tabular-nums lining-nums;
+}
+
+/* At larger type the number needs its own row. Keep マークⅡ＆Ⅲ intact
+   and let a longer name use the full caption before breaking inside it. */
+@container rexonance-weapon (max-width: 10em) {
+  .rexonance-weapon-grid figure figcaption {
+    grid-template-columns: minmax(0, 1fr);
+    padding-inline: 8px;
+  }
+
+  .rexonance-weapon-grid figcaption > span {
+    grid-column: 1;
+    grid-row: auto;
+    justify-self: end;
+  }
+
+  .rexonance-weapon-grid figcaption .name-word:not(.name-word--protected),
+  .rexonance-weapon-grid figcaption .name-word:not(.name-word--protected) > dw-u {
+    white-space: normal;
+    word-break: normal;
+  }
 }
 
 /* Astral chronometer spiral gate transition */
@@ -1262,14 +1311,9 @@
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 
-  .is-rexonance-dialog .form-pickup-stats > div,
-  .is-rexonance-dialog .form-pickup-stats > div:nth-child(5n) {
-    border-right: 1px solid rgba(226, 236, 248, 0.08);
-    border-bottom: 1px solid rgba(226, 236, 248, 0.08);
+  html[data-mode="world"] .is-rexonance-dialog .form-pickup-stats > div:nth-child(2n) {
+    border-right: 0;
   }
-
-  .is-rexonance-dialog .form-pickup-stats > div:nth-child(2n) { border-right: 0; }
-  .is-rexonance-dialog .form-pickup-stats > div:nth-last-child(-n + 2) { border-bottom: 0; }
 }
 
 @media (max-width: 700px) {
@@ -1429,19 +1473,19 @@
     padding-right: 0;
   }
 
-  .is-rexonance-dialog .form-pickup-stats {
+  html[data-mode="world"] .is-rexonance-dialog .form-pickup-stats {
     grid-template-columns: 1fr;
   }
 
-  .is-rexonance-dialog .form-pickup-stats > div,
-  .is-rexonance-dialog .form-pickup-stats > div:nth-child(2n),
-  .is-rexonance-dialog .form-pickup-stats > div:nth-last-child(-n + 2) {
+  html[data-mode="world"] .is-rexonance-dialog .form-pickup-stats > div {
     border-right: 0;
-    border-bottom: 1px solid rgba(226, 236, 248, 0.08);
   }
 
-  .is-rexonance-dialog .form-pickup-stats > div:last-child {
-    border-bottom: 0;
+  /* Keep a protected phrase and its opening bracket together. The longest
+     needs 206px at 320px. Share the remaining room across both frames. */
+  .is-rexonance-dialog .form-pickup-sections > section,
+  .is-rexonance-dialog .form-pickup-sections > section > div {
+    padding-inline: clamp(5px, calc(25vw - 75px), 14px);
   }
 
   .rexonance-weapon-grid figure > div,

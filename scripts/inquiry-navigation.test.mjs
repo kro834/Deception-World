@@ -3,6 +3,7 @@ import { readFileSync } from "node:fs";
 import test from "node:test";
 import { runInNewContext } from "node:vm";
 import ts from "typescript";
+import * as worldReading from "../src/lib/world-reading-section.ts";
 
 function compile(path) {
   return ts.transpileModule(readFileSync(new URL(`../${path}`, import.meta.url), "utf8"), {
@@ -33,6 +34,7 @@ function mount(location) {
           useRouter: () => ({ navigate: (options) => calls.push(options) }),
         };
       if (name === "@/lib/inquiry-guides") return guides;
+      if (name === "@/lib/world-reading-section") return worldReading;
       if (name === "./record-return-navigation")
         return { RecordReturnNavigation: Symbol("Record return") };
       if (name === "./scene-return-navigation")
@@ -98,6 +100,34 @@ test("every guide stop offers only its actual neighbours and returns to the same
   }
 });
 
+test("ending a World guide keeps the reader's offset independently of the fragment", () => {
+  for (const hash of ["top", "story", "manager-archive", "riders", "world-column-02", "glossary"]) {
+    const { tree, calls } = mount({ pathname: "/world", search: { guide: "keepers" }, hash });
+    nodes(tree, (node) => node.type === "button")[0].props.onClick();
+    assert.equal(calls[0].hash, hash);
+    assert.equal(calls[0].hashScrollIntoView, false);
+    assert.equal(calls[0].resetScroll, false);
+    assert.equal(calls[0].replace, true);
+  }
+});
+
+test("only reading sections opt out of the router's normal fragment behavior", () => {
+  for (const [pathname, guide, hash, expected] of [
+    ["/managers/rex-loi", "keepers", "dossier-profile", false],
+    ["/riders/saga", "forms", "dossier-profile", false],
+    ["/dream-chapter", "chronology", "cases", false],
+    ["/world", "keepers", "ed", undefined],
+    ["/world", "keepers", "re-dive", undefined],
+    ["/world/ep/05", "chronology", "scene-2", undefined],
+    ["/form-archive", "forms", "other", undefined],
+  ]) {
+    const { tree, calls } = mount({ pathname, search: { guide }, hash });
+    nodes(tree, (node) => node.type === "button")[0].props.onClick();
+    assert.equal(calls[0].hashScrollIntoView, expected);
+    assert.equal(calls[0].hash, hash);
+  }
+});
+
 test("ending the guide preserves the document, anchor and every unrelated query value", () => {
   const search = { guide: "keepers", q: "ゼウス", shown: 48, category: "people" };
   const { tree, calls } = mount({ pathname: "/managers/zeus", search, hash: "dossier-abilities" });
@@ -109,6 +139,7 @@ test("ending the guide preserves the document, anchor and every unrelated query 
   assert.equal(navigation.hash, "dossier-abilities");
   assert.equal(navigation.replace, true);
   assert.equal(navigation.resetScroll, false);
+  assert.equal(navigation.hashScrollIntoView, false);
   const current = { ...search, extra: "added since render" };
   const nextSearch = navigation.search(current);
   assert.equal(nextSearch.guide, undefined);

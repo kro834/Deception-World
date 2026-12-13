@@ -92,3 +92,193 @@ for (const failure of ["error", "timeout"]) {
     await retry;
   });
 }
+
+const launcherCode = ts.transpileModule(
+  readFileSync(
+    new URL("../src/components/dream-chapter/dream-screening-launcher.tsx", import.meta.url),
+    "utf8",
+  ),
+  {
+    compilerOptions: {
+      module: ts.ModuleKind.CommonJS,
+      target: ts.ScriptTarget.ES2022,
+      jsx: ts.JsxEmit.ReactJSX,
+    },
+  },
+).outputText;
+
+// Exercise the actual launcher with the stylesheet above and controlled renders
+// of the still-interactive programme. The room itself is a lazy boundary.
+function mountLauncher(initiallyVisible = true) {
+  const style = setup();
+  const keys = new EventTarget();
+  const active = [];
+  const slots = [];
+  let cursor;
+  let history;
+  let changed;
+  const router = {
+    history: {
+      location: { href: "/dream-chapter#posters" },
+      subscribe(callback) {
+        history = callback;
+        return () => { history = null; };
+      },
+    },
+  };
+  const hooks = {
+    useCallback: (fn) => fn,
+    useRef: (current) => (slots[cursor++] ??= { current }),
+    useState(initial) {
+      const slot = (slots[cursor++] ??= { value: initial });
+      return [slot.value, (update) => {
+        const next = typeof update === "function" ? update(slot.value) : update;
+        if (slot.value !== next) changed = true;
+        slot.value = next;
+      }];
+    },
+    useEffect(effect, deps) {
+      const slot = (slots[cursor++] ??= {});
+      if (slot.deps && deps.every((dep, i) => slot.deps[i] === dep)) return;
+      slot.deps = deps;
+      slot.cleanup?.();
+      slot.cleanup = effect();
+    },
+  };
+  const jsx = (type, props) => ({ type, props });
+  const modules = {
+    react: { ...hooks, useLayoutEffect: hooks.useEffect },
+    "react/jsx-runtime": { jsx, jsxs: jsx },
+    "react-dom": { createPortal: (node) => node },
+    "@tanstack/react-router": { useRouter: () => router },
+    "./dream-screening-style": { prepareScreeningStyle: style.prepare },
+    "@/lib/chunk-retry.js": { keepRetriedImport: () => async () => ({ DreamScreeningRoom: () => null }) },
+  };
+  const context = { exports: {}, document: { body: {} }, AbortController, window: keys, require: (id) => modules[id] };
+  runInNewContext(launcherCode, context);
+  const onActiveChange = (value) => active.push(value);
+  function render(index = 0, selecting = false, interrupted = false, stageVisible = initiallyVisible) {
+    let tree;
+    let passes = 0;
+    do {
+      assert.ok(++passes <= 8, "launcher must reach a stable state");
+      cursor = 0;
+      changed = false;
+      tree = context.exports.DreamScreeningLauncher({
+        index, selecting, interrupted, stageVisible, onActiveChange,
+      });
+    } while (changed);
+    const [button, error, room] = tree.props.children;
+    return { button: button.props, error, room: room?.props };
+  }
+  render().button.onClick();
+  assert.equal(render().button.disabled, true);
+  return {
+    render,
+    active,
+    settle: async (outcome = "onload") => {
+      style.links.at(-1)[outcome]();
+      await new Promise((resolve) => setImmediate(resolve));
+    },
+    keydown: (event) => keys.dispatchEvent(event),
+    cancel(type) {
+      if (type === "Escape") keys.dispatchEvent(Object.assign(new Event("keydown"), { key: type }));
+      else history({ action: { type } });
+    },
+    unmount: () => slots.forEach((slot) => slot.cleanup?.()),
+  };
+}
+
+test("a new programme choice wins whether the stylesheet or the picture arrives first", async () => {
+  for (const cssFirst of [true, false]) {
+    const h = mountLauncher();
+    assert.equal(h.render(0, true).room, undefined);
+    if (!cssFirst) assert.equal(h.render(4).room, undefined);
+    await h.settle();
+    if (cssFirst) assert.equal(h.render(0, true).room, undefined);
+    assert.equal(h.render(4).room.initialIndex, 4);
+    assert.equal(h.render(13).room.initialIndex, 4, "freeze the choice once the room opens");
+    assert.deepEqual(h.active, [true]);
+    h.unmount();
+  }
+});
+
+test("Escape and browser history cancel both stylesheet and picture waits", async () => {
+  for (const action of ["Escape", "BACK", "FORWARD", "GO"]) {
+    for (const cssFirst of [true, false]) {
+      const h = mountLauncher();
+      if (cssFirst) await h.settle();
+      assert.equal(h.render(0, true).room, undefined);
+      h.cancel(action);
+      if (!cssFirst) await h.settle();
+      assert.equal(h.render(4).room, undefined);
+      assert.equal(h.render(4).button.disabled, false);
+      assert.deepEqual(h.active, [true, false]);
+      h.unmount();
+    }
+  }
+});
+
+test("an abandoned opening ignores a late error and a current failure permits retry", async () => {
+  const stale = mountLauncher();
+  stale.unmount();
+  await stale.settle("onerror");
+  assert.deepEqual(stale.active, [true]);
+  const h = mountLauncher();
+  await h.settle("onerror");
+  const failed = h.render(4);
+  assert.ok(failed.error);
+  assert.equal(failed.button.disabled, false);
+  failed.button.onClick();
+  await h.settle();
+  assert.equal(h.render(4).room.initialIndex, 4);
+  assert.deepEqual(h.active, [true, false, true]);
+  h.unmount();
+});
+
+test("a failed programme choice cancels only the opening, before or after CSS", async () => {
+  for (const cssFirst of [true, false]) {
+    const h = mountLauncher();
+    if (cssFirst) await h.settle();
+    assert.equal(h.render(0, true).room, undefined);
+    const failed = h.render(0, false, true);
+    assert.equal(failed.room, undefined);
+    assert.equal(failed.error, null, "only the existing programme error should be shown");
+    assert.equal(failed.button.disabled, false);
+    if (!cssFirst) await h.settle();
+    assert.equal(h.render(4).room, undefined, "late success must not reopen a cancelled session");
+    assert.deepEqual(h.active, [true, false]);
+    h.unmount();
+  }
+});
+
+test("the opening listener leaves handled Escape and IME composition alone", async () => {
+  const h = mountLauncher();
+  const handled = Object.assign(new Event("keydown", { cancelable: true }), { key: "Escape" });
+  handled.preventDefault();
+  h.keydown(handled);
+  h.keydown(Object.assign(new Event("keydown"), { key: "Escape", isComposing: true }));
+  await h.settle();
+  assert.equal(h.render(4).room.initialIndex, 4);
+  assert.deepEqual(h.active, [true]);
+  h.unmount();
+});
+
+test("leaving the programme or opening another panel cancels a pending room only", async () => {
+  for (const otherPanel of [false, true]) {
+    const h = mountLauncher();
+    assert.equal(h.render(0, true).room, undefined);
+    assert.equal(h.render(0, true, otherPanel, otherPanel).button.disabled, false);
+    await h.settle();
+    assert.equal(h.render(4).room, undefined);
+    assert.deepEqual(h.active, [true, false]);
+    h.unmount();
+  }
+  const h = mountLauncher(false);
+  await h.settle();
+  assert.equal(h.render(4).room.initialIndex, 4, "the initial observer result can be late");
+  h.render(4, false, false, true);
+  assert.equal(h.render(4, false, false, false).room.initialIndex, 4, "preserve the open viewer");
+  assert.deepEqual(h.active, [true]);
+  h.unmount();
+});

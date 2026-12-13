@@ -6,7 +6,7 @@ const base = checkedUrl(process.env.BASE_URL || "http://127.0.0.1:8082");
 async function verify(engine) {
   const browser = await (engine === "webkit"
     ? webkit.launch()
-    : chromium.launch({ channel: "chrome" }));
+    : chromium.launch({ channel: process.env.PW_BROWSER_CHANNEL ?? "chrome" }));
   const shellChunk = /\/assets\/quick-search-dialog-[^/]+\.js(?:\?.*)?$/;
   const archiveChunk = /\/assets\/search-data-[^/]+\.js(?:\?.*)?$/;
 
@@ -218,6 +218,21 @@ async function verify(engine) {
         await reachable("input:focus");
         assert.equal(await input.getAttribute("aria-activedescendant"), null);
         assert.equal(await dialog.locator(".quick-search-panel").evaluate((el) => el.scrollTop), 0);
+      },
+      { viewport: { width: 844, height: 390 }, isMobile: true },
+    );
+
+    await run(
+      "returning with Shift+Tab keeps the search caret above a landscape keyboard",
+      async (page) => {
+        const { input, keyboard, reachable } = await openKeyboardSearch(page);
+        await keyboard(200, 24);
+        for (let i = 0; i < 4; i++) await page.keyboard.press("ArrowDown");
+        await reachable("#qs-all[aria-selected=true]");
+        for (const key of ["Tab", "Tab", "Shift+Tab", "Shift+Tab"])
+          await page.keyboard.press(key);
+        await reachable('input:focus[aria-activedescendant="qs-all"]', "#qs-all[aria-selected=true]");
+        assert.equal(await input.inputValue(), "zeus");
       },
       { viewport: { width: 844, height: 390 }, isMobile: true },
     );

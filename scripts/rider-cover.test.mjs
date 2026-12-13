@@ -13,7 +13,7 @@ import { preloadAssets, warmedSource } from "../src/lib/asset-loader.ts";
 import { dossierImage, riderPortraitImage } from "../src/lib/dossier-images.ts";
 
 const read = (path) => readFileSync(new URL(`../${path}`, import.meta.url), "utf8");
-const loadGate = read("src/components/load-gate.tsx");
+const loadGate = read("src/components/load-gate-controller.tsx");
 const nav = read("src/components/world/dossier-nav.tsx");
 const riderPage = read("src/components/world/rider-page.tsx");
 const worldHome = read("src/components/world/world-home.tsx");

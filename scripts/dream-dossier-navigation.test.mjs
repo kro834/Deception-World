@@ -33,8 +33,15 @@ function openFragment(hash, { missing = false, outside = false } = {}) {
   }).outputText, {
     useCallback: (callback) => callback, hash,
     DREAM_CHARACTERS: data.DREAM_CHARACTERS, DREAM_DOLMINENCE: data.DREAM_DOLMINENCE,
-    document: { getElementById: (id) => missing || id !== hash.replace(/^#/, "") ? null : trigger },
-    HTMLButtonElement: Button, pageRef: { current: { contains: () => !outside } },
+    // Simulate a streamed copy preceding the hydrated card in document order.
+    document: { getElementById: () => new Button() },
+    CSS: { escape: (id) => id },
+    HTMLButtonElement: Button,
+    pageRef: { current: {
+      querySelector: (selector) =>
+        !missing && !outside && selector === `#${hash.replace(/^#/, "")}` ? trigger : null,
+      contains: (item) => item === trigger && !outside,
+    } },
     characterTriggerRef: refs.character, dolminenceTriggerRef: refs.dolminence,
     setCharacter: (value) => { result.character = value; },
     setDolminenceRecord: (value) => { result.dolminence = value; },

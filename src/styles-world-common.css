@@ -32,6 +32,22 @@
 @import "./styles-world/32.css";
 @import "./styles-world/33.css";
 
+/* Keep the first layout after text zoom readable before ResizeObserver runs.
+   Inline-block adds spaces between names and prose in the accessibility tree.
+   After measurement only names that actually overflow may break. */
+#ep-story .ep-scene-number + span {
+  container: world-reading-line / inline-size;
+}
+
+@container world-reading-line (inline-size < 13.5em) {
+  :is(#story, #episode-notes, #ep-story, #dossier-index)
+    dw-u:not(.visually-hidden *, [data-reading-fitted] *) {
+    white-space: normal;
+    word-break: keep-all;
+    overflow-wrap: anywhere;
+  }
+}
+
 @layer base {
   @media (scripting: none) {
     /* A streamed document normally moves this segment with React's inline

@@ -18,7 +18,7 @@ import { nameWords } from "@/lib/name-breaks";
 import { compoundSeams, isPhrase } from "@/lib/compound-seams";
 import { dossierImage, formPickupImage } from "@/lib/dossier-images";
 import { useDialogHistoryDismiss } from "./use-dialog-history-dismiss";
-import { FormSignature } from "./form-signature";
+import { FormSignature, settleSignature } from "./form-signature";
 import { FormArrival, FormGate } from "./form-signature-gate";
 import { noteBackdropPress, pressBeganOnBackdrop } from "@/lib/backdrop-press";
 import { WordPortalText } from "@/components/portal/word-portal-text";
@@ -111,11 +111,31 @@ function EntryName({ value }: { value: string }) {
   );
 }
 
-export function FormPickup({ rider: record, id }: { rider: RiderForm; id?: string }) {
+function pickupLabels(record: Pick<RiderForm, "name">, prefix: string) {
+  return {
+    region: `${prefix}${record.name}の記録`,
+    visual: `${prefix}${record.name}のフォームビジュアル`,
+    opener: `${prefix}${record.name}をピックアップ`,
+    dialog: `${prefix}${record.name}`,
+  };
+}
+
+export function FormPickup({
+  rider: record,
+  id,
+  formerId,
+  labelWithSub,
+}: {
+  rider: RiderForm;
+  id?: string;
+  formerId?: string;
+  labelWithSub?: boolean;
+}) {
   const router = useRouter();
   // Name markup marks word boundaries; labels and alt retain exact spelling.
   const rider = record;
   const signatureRef = useFormSignatureArrival(rider.theme);
+  const cancelSignature = useRef<(() => void) | undefined>(undefined);
   const dlg = useRef<HTMLDialogElement>(null);
   const opener = useRef<HTMLButtonElement>(null);
   const pointerOpened = useRef(false);
@@ -129,6 +149,12 @@ export function FormPickup({ rider: record, id }: { rider: RiderForm; id?: strin
   const gateDecoded = useRef(false);
   const [gateActive, setGateActive] = useState(false);
   const riderPrefix = rider.prefix ?? "仮面ライダー";
+  // The same rider name can head several cards. In that case the authored
+  // subtitle identifies each control and its record in the accessibility tree.
+  const labels = pickupLabels(
+    labelWithSub && record.sub ? { name: `${record.name} ${record.sub}` } : record,
+    riderPrefix,
+  );
   const formName = rider.nameParts ? (
     rider.nameParts.map((part) => (
       <span className="form-name-part" key={part}>
@@ -142,6 +168,7 @@ export function FormPickup({ rider: record, id }: { rider: RiderForm; id?: strin
   // The gated themes (Rexonance, Explom, 犭) open through their cover.
   const gate = formGate(rider.theme);
   const resetScroll = () => {
+    cancelSignature.current?.();
     const dialog = dlg.current;
     if (!dialog) return;
     resetPickupScroll(dialog, [".form-pickup-panel"]);
@@ -166,6 +193,8 @@ export function FormPickup({ rider: record, id }: { rider: RiderForm; id?: strin
     }
     // The cover's light comes to rest in the record's own frame (laid out now).
     placeArrival(dialog, rider.theme, gate ? gateScene.current : null);
+    cancelSignature.current?.();
+    cancelSignature.current = settleSignature(dialog);
     cancelScrollReset.current = settlePickupScroll(dialog, [".form-pickup-panel"], () => {
       dialog.focus({ preventScroll: true });
       clearPointerFocus();
@@ -311,6 +340,7 @@ export function FormPickup({ rider: record, id }: { rider: RiderForm; id?: strin
       gatePending.current = false;
       if (gateTimer.current !== null) window.clearTimeout(gateTimer.current);
       gateImage.current = null;
+      cancelSignature.current?.();
       cancelScrollReset.current?.();
     },
     [],
@@ -321,10 +351,14 @@ export function FormPickup({ rider: record, id }: { rider: RiderForm; id?: strin
       id={id}
       className={`form-pickup${isRexonance ? " is-rexonance-pickup" : ""}`}
       data-form-theme={rider.theme}
-      aria-label={`${riderPrefix}${record.name}の記録`}
+      aria-label={labels.region}
       aria-busy={gateActive}
     >
-      <article className="form-pickup-card">
+      <article
+        className="form-pickup-card"
+        id={formerId}
+        style={formerId ? { scrollMarginTop: "inherit" } : undefined}
+      >
         {isRexonance ? (
           <div className="rexonance-card-ornaments" aria-hidden="true">
             <i />
@@ -338,7 +372,7 @@ export function FormPickup({ rider: record, id }: { rider: RiderForm; id?: strin
             src={rider.img}
             {...dossierImage(rider.img)}
             {...formPickupImage(rider.img)}
-            alt={`${riderPrefix}${record.name}のフォームビジュアル`}
+            alt={labels.visual}
             style={{ objectPosition: rider.pos }}
             decoding="async"
             fetchPriority="auto"
@@ -346,8 +380,11 @@ export function FormPickup({ rider: record, id }: { rider: RiderForm; id?: strin
           />
           <SlideOpenControl
             buttonRef={opener}
+            cancelPendingOnDismissKey={
+              id?.startsWith("form-record-") || id?.startsWith("partner-form-")
+            }
             className="form-pickup-plus"
-            ariaLabel={`${riderPrefix}${record.name}をピックアップ`}
+            ariaLabel={labels.opener}
             label="フォーム詳細"
             onOpen={open}
           />
@@ -419,7 +456,7 @@ export function FormPickup({ rider: record, id }: { rider: RiderForm; id?: strin
         className={`form-pickup-dialog dg-focus-scope${isRexonance ? " is-rexonance-dialog" : ""}`}
         data-form-theme={rider.theme}
         tabIndex={-1}
-        aria-label={`${riderPrefix}${record.name}`}
+        aria-label={labels.dialog}
         onKeyDown={(event) => {
           if (!scrollDossierPickup(event, ".form-pickup-panel")) return;
           cancelScrollReset.current?.();

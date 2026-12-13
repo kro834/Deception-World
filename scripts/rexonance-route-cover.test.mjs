@@ -4,7 +4,7 @@ import test from "node:test";
 import { syncRexonanceRouteCover } from "../src/lib/rexonance-route-cover.js";
 
 const loadGateSource = readFileSync(
-  new URL("../src/components/load-gate.tsx", import.meta.url),
+  new URL("../src/components/load-gate-controller.tsx", import.meta.url),
   "utf8",
 );
 const sagaSource = readFileSync(

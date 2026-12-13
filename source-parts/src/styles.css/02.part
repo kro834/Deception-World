@@ -1,3 +1,14 @@
+  letter-spacing: 0.3em;
+}
+
+.cine-cue span {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  transform: translateY(5px);
+}
+
+/* The ice logo arrives, burns, and the prism logo is locked in. */
 .is-playing .cine-cue span:nth-child(1) {
   animation: cue-phase 2.1s ease 0.34s both;
 }

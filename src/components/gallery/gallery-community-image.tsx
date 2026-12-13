@@ -1,4 +1,4 @@
-import { useState, type ComponentPropsWithRef } from "react";
+import { useCallback, useState, type ComponentPropsWithRef } from "react";
 import type { GalleryCollectionArtwork } from "./gallery-community-client";
 
 function failedCommunityImageSource(image: HTMLImageElement, candidates: readonly string[]) {
@@ -10,10 +10,12 @@ function failedCommunityImageSource(image: HTMLImageElement, candidates: readonl
 export function GalleryCommunityImage({
   work,
   responsive,
+  onSettled,
   ...props
 }: Omit<ComponentPropsWithRef<"img">, "src" | "srcSet"> & {
   work: GalleryCollectionArtwork;
   responsive?: boolean;
+  onSettled?: (settled: boolean) => void;
 }) {
   const [failed, setFailed] = useState<string[]>([]);
   const variants = work.communityVariants?.filter(({ url }) => !failed.includes(url)) ?? [];
@@ -21,19 +23,42 @@ export function GalleryCommunityImage({
   const srcSet = responsive
     ? variants.map(({ url, width }) => `${url} ${width}w`).join(", ")
     : undefined;
+  const recover = useCallback(
+    (image: HTMLImageElement) => {
+      const candidate = failedCommunityImageSource(
+        image,
+        work.communityVariants?.map(({ url }) => url) ?? [],
+      );
+      if (!candidate) return false;
+      setFailed((current) => (current.includes(candidate) ? current : [...current, candidate]));
+      return true;
+    },
+    [work.communityVariants],
+  );
+  const inspect = useCallback(
+    (image: HTMLImageElement | null) => {
+      // A featured print may already have settled before event handlers ran.
+      if (!image?.complete || !image.currentSrc) return;
+      if (image.naturalWidth || !recover(image)) onSettled?.(true);
+    },
+    [onSettled, recover],
+  );
   return (
     <img
+      key={onSettled ? srcSet || src : undefined}
       {...props}
+      data-artwork-fallback={onSettled && variants.length ? "true" : undefined}
+      ref={onSettled ? inspect : props.ref}
       src={src}
       srcSet={srcSet}
+      onLoad={(event) => {
+        props.onLoad?.(event);
+        onSettled?.(true);
+      }}
       onError={(event) => {
-        const candidate = failedCommunityImageSource(
-          event.currentTarget,
-          variants.map(({ url }) => url),
-        );
-        if (candidate)
-          setFailed((current) => (current.includes(candidate) ? current : [...current, candidate]));
-        else props.onError?.(event);
+        if (recover(event.currentTarget)) return;
+        props.onError?.(event);
+        onSettled?.(true);
       }}
     />
   );

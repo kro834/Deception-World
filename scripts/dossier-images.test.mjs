@@ -5,6 +5,7 @@ import sharp from "sharp";
 import {
   dossierImageSources,
   dossierImage,
+  RIDER_CIVILIAN_SIZES,
   RIDER_PORTRAIT_IMAGES,
   RIDER_PORTRAIT_SIZES,
   riderPortraitImage,
@@ -75,14 +76,32 @@ test("the 六詠 riders' and Realm's Earth/Moon form pickups are delivered as We
 
 test("small rider portraits retain full record art, crop aspect and artwork discussion IDs", async () => {
   const publicFile = (path) => new URL(`../public${path}`, import.meta.url);
-  assert.equal(Object.keys(RIDER_PORTRAIT_IMAGES).length, 8);
-  assert.deepEqual(riderPortraitImage("/character-james-20260829.webp"), {});
+  assert.equal(Object.keys(RIDER_PORTRAIT_IMAGES).length, 11);
+  const james = "/character-james-20260829.jpg";
+  const jamesWebp = "/character-james-20260829.webp";
+  assert.deepEqual(riderPortraitImage(`${jamesWebp}?v=test`), riderPortraitImage(james));
+  assert.equal(
+    riderPortraitImage(james).srcSet,
+    "/character-james-20260829-360.webp 360w, /character-james-20260829.webp 720w",
+  );
+  for (const name of ["lore", "argenome"]) {
+    const source = `/civilian-${name}.jpeg`;
+    const stem = `/civilian-${name}-delivery`;
+    assert.equal(
+      riderPortraitImage(source).srcSet,
+      `${stem}-360.webp 360w, ${stem}-720.webp 720w, ${stem}.webp ${name === "lore" ? 1200 : 1102}w`,
+    );
+  }
+  assert.deepEqual(riderPortraitImage("/civilian-vandal.jpeg"), {});
   for (const [source, { variants }] of Object.entries(RIDER_PORTRAIT_IMAGES)) {
     const output = riderPortraitImage(`${source}?v=test`);
     const full = variants.at(-1);
     const original = await sharp(publicFile(source).pathname).metadata();
-    assert.equal(dossierImage(source).srcSet, full.path, "the full record remains unchanged");
-    assert.equal(output.sizes, RIDER_PORTRAIT_SIZES);
+    const record = source === james ? jamesWebp : dossierImage(source).srcSet;
+    assert.equal(record, full.path, "the full record remains unchanged");
+    const civilian = source === james || source.startsWith("/civilian-");
+    assert.equal(output.sizes, civilian ? RIDER_CIVILIAN_SIZES : RIDER_PORTRAIT_SIZES);
+    if (civilian) assert.ok(original.width / original.height < 1.38 / 1.68, source);
     assert.equal(output.srcSet, variants.map(({ path, width }) => `${path} ${width}w`).join(", "));
     assert.ok(discussionAssets[source]);
     for (const rendition of variants) {
@@ -98,6 +117,33 @@ test("small rider portraits retain full record art, crop aspect and artwork disc
   }
 });
 
+test("D1 sizes follow the split portrait and preserve the form preview's crop", () => {
+  const phone = "(max-width: 560px) clamp(172px, calc(71vw - 59px), 236px)";
+  const wide = "(min-width: 1100px) and (min-height: 540px)";
+  const tablet = "(min-width: 900px) and (min-height: 600px) and (orientation: landscape)";
+  assert.equal(RIDER_PORTRAIT_SIZES, `${phone}, ${wide} 412px, ${tablet} 412px, 210px`);
+  assert.equal(
+    RIDER_CIVILIAN_SIZES,
+    `${phone}, ${wide} min(412px, 51vh, calc(27vw - 84px)), ${tablet} min(213px, 51vh, calc(28.6vw - 85px)), 210px`,
+  );
+  const { variants } = RIDER_PORTRAIT_IMAGES["/civilian-leddic.jpeg"];
+  const selected = (demand) => variants.find(({ width }) => width >= demand)?.width;
+  const tabletWidth = (width) => Math.min(213, width * 0.286 - 85);
+  const wideWidth = (width) => Math.min(412, width * 0.27 - 84);
+  assert.equal(selected(tabletWidth(977) * 2), 720);
+  assert.equal(selected(wideWidth(1740)), 720);
+  assert.equal(selected(wideWidth(1440)), 360);
+
+  const cipher = RIDER_PORTRAIT_IMAGES["/civilian-cipher.jpeg"].variants;
+  for (const width of [1099, 1100]) {
+    const compact = width < 1100;
+    const frame = ((width * (compact ? 0.38 : 0.36)) / 2 - 62) * 1.38;
+    const estimate = compact ? tabletWidth(width) : wideWidth(width);
+    assert.ok(estimate >= frame, "cover the entire portrait before subtracting its borders");
+    assert.equal(cipher.find((image) => image.width >= estimate * 3)?.width, 640);
+  }
+});
+
 test("the little hero and orbit share responsive warmups while the identity and records stay full", () => {
   const hero = readFileSync(
     new URL("../src/components/world/rider-page.tsx", import.meta.url),
@@ -109,6 +155,10 @@ test("the little hero and orbit share responsive warmups while the identity and 
   );
   const loader = readFileSync(new URL("../src/lib/asset-loader.ts", import.meta.url), "utf8");
   assert.equal(hero.match(/riderPortraitImage\(rider\.civilianImg\)/g).length, 1);
+  assert.match(
+    hero,
+    /id="identity-records"[\s\S]*?rider\.id === "over-zeztz"\s*\? "\/character-james-20260829\.webp"/,
+  );
   assert.match(hero, /id="identity-records"[\s\S]*?dossierImage\(rider\.civilianImg\)\.srcSet/);
   assert.match(orbit, /\.\.\.riderPortraitImage\(src\)/);
   assert.match(loader, /\.\.\.riderPortraitImage\(url\)/);

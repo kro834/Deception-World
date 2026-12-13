@@ -13,7 +13,7 @@ const publicAsset = (name) => new URL(`../public/${name}`, import.meta.url);
 const route = read("src/routes/final-stage.tsx");
 const menu = read("src/components/world/world-chrome.tsx");
 const transitions = read("src/styles-route-transitions.css");
-const loadGate = read("src/components/load-gate.tsx");
+const loadGate = read("src/components/load-gate-controller.tsx");
 const loader = read("src/lib/asset-loader.ts");
 const deployment = read("scripts/verify-public-deployment.mjs");
 const component = readOptional("src/components/final-stage/final-stage.tsx");

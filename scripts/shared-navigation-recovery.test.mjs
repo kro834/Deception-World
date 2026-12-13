@@ -37,17 +37,65 @@ function mountMenu({ pageTop = null, locationTop = null, groupHeight = 600 } = {
   const effects = [];
   const cleanups = [];
   const changes = [];
+  const stateUpdates = [];
   const window = new EventTarget();
   window.innerWidth = 834;
-  const document = {
+  window.innerHeight = 900;
+  const watched = new Map();
+  const records = [];
+  let flushMutations = () => {};
+  class MutationObserver {
+    constructor(callback) {
+      flushMutations = () => callback(this.takeRecords());
+    }
+    observe(target, options) {
+      assert.ok(!options.subtree, "the menu must not watch the whole page");
+      watched.set(target, options);
+    }
+    takeRecords() {
+      return records.splice(0);
+    }
+    disconnect() {
+      watched.clear();
+      this.takeRecords();
+    }
+  }
+  const document = Object.assign(new EventTarget(), {
     documentElement: { dataset: {} },
-    addEventListener() {},
-    removeEventListener() {},
     querySelector: () => null,
     querySelectorAll: () => [],
-  };
-  class Element {
+  });
+  class Element extends EventTarget {
     isConnected = true;
+    #inert = false;
+    inertWrites = 0;
+    get inert() {
+      return this.#inert;
+    }
+    set inert(value) {
+      this.inertWrites++;
+      this.#inert = value;
+      if (watched.get(this)?.attributeFilter?.includes("inert"))
+        records.push({ type: "attributes", target: this, attributeName: "inert" });
+    }
+    matches(selector) {
+      return selector.split(", ").includes(this.selector);
+    }
+    append(child) {
+      child.parentElement?.removeChild(child);
+      child.isConnected = true;
+      child.parentElement = this;
+      this.children.push(child);
+      if (watched.get(this)?.childList)
+        records.push({ type: "childList", target: this, addedNodes: [child], removedNodes: [] });
+    }
+    removeChild(child) {
+      child.isConnected = false;
+      child.parentElement = null;
+      this.children.splice(this.children.indexOf(child), 1);
+      if (watched.get(this)?.childList)
+        records.push({ type: "childList", target: this, addedNodes: [], removedNodes: [child] });
+    }
     style = {
       removeProperty(name) {
         delete this[name];
@@ -77,24 +125,31 @@ function mountMenu({ pageTop = null, locationTop = null, groupHeight = 600 } = {
   panel.getBoundingClientRect = () => ({ top: 0, bottom: 320 });
   panel.contains = (node) => node === panel || node === close;
   panel.ownerDocument = document;
-  panel.parentElement = document.body = new Element();
-  document.body.children = [panel];
+  document.body = new Element();
+  const main = new Element();
+  document.body.append(main);
+  main.append(panel);
+  main.append(opener);
+  const frame = new Element();
+  frame.inert = true;
+  main.append(frame);
   document.activeElement = opener;
   const group = {
     getBoundingClientRect: () => ({ top: 200 - panel.scrollTop, height: groupHeight }),
   };
-  const row = (top) =>
+  const row = (top, href) =>
     top === null
       ? null
       : {
+          getAttribute: (name) => name === "href" ? href : null,
           getBoundingClientRect: () => ({
             top: top - panel.scrollTop,
             bottom: top + 48 - panel.scrollTop,
           }),
           closest: () => group,
         };
-  const pageRow = row(pageTop);
-  const locationRow = row(locationTop);
+  const pageRow = row(pageTop, "/riders/saga");
+  const locationRow = row(locationTop, "/world#riders");
   panel.querySelectorAll = () => [];
   panel.querySelector = (selector) => {
     if (selector.includes('aria-current="page"')) return pageRow;
@@ -107,6 +162,8 @@ function mountMenu({ pageTop = null, locationTop = null, groupHeight = 600 } = {
   window.getComputedStyle = () => ({ paddingBottom: "24px", visibility: "visible" });
   window.requestAnimationFrame = () => 1;
   window.cancelAnimationFrame = () => {};
+  window.clearTimeout = clearTimeout;
+  window.setTimeout = setTimeout;
   const module = load(
     "src/components/world/world-chrome.tsx",
     (name) => {
@@ -114,7 +171,7 @@ function mountMenu({ pageTop = null, locationTop = null, groupHeight = 600 } = {
         return {
           useEffect: (effect) => effects.push(effect),
           useLayoutEffect: (effect) => effects.push(effect),
-          useState: (initial) => [initial, () => {}],
+          useState: (initial) => [initial, (value) => stateUpdates.push(value)],
           useRef: (current) => ({ current }),
         };
       if (name === "react/jsx-runtime")
@@ -128,11 +185,7 @@ function mountMenu({ pageTop = null, locationTop = null, groupHeight = 600 } = {
           useRouterState: ({ select }) =>
             select({ location: { pathname: "/world", hash: "records" } }),
         };
-      if (name === "@/lib/side-menu-swipe-lifecycle.js")
-        return {
-          watchSideMenuSwipeLifecycle: (cancel) =>
-            watchSideMenuSwipeLifecycle(cancel, window, document),
-        };
+      if (name === "@/lib/side-menu-swipe-lifecycle.js") return { watchSideMenuSwipeLifecycle };
       if (name === "@/lib/viewport-scroll-lock.js")
         return { acquireViewportScrollLock: () => () => {} };
       if (name === "./dossier-nav")
@@ -143,7 +196,7 @@ function mountMenu({ pageTop = null, locationTop = null, groupHeight = 600 } = {
       if (name === "@/lib/thumbnail-images") return { launcherTile: () => undefined };
       return {};
     },
-    { window, document, HTMLElement: Element, Node: Element },
+    { window, document, HTMLElement: Element, Node: Element, MutationObserver },
   );
   const tree = module.SideMenuLayer({ open: true, onOpenChange: (open) => changes.push(open) });
   walk(tree, (node) => node.props?.id === "site-side-panel").props.ref.current = panel;
@@ -153,9 +206,21 @@ function mountMenu({ pageTop = null, locationTop = null, groupHeight = 600 } = {
     if (typeof cleanup === "function") cleanups.push(cleanup);
   }
   return {
+    Element,
+    flushMutations,
+    watched,
+    main,
+    frame,
     panel,
     window,
     menuProps: walk(tree, (node) => node.props?.id === "site-side-panel").props,
+    replayLink: walk(tree, (node) => node.props?.search?.opening === true).props,
+    announcementProps: walk(tree, (node) => node.props?.id === "site-announcement-dialog").props,
+    announcementTrigger: walk(
+      tree,
+      (node) => node.props?.["aria-controls"] === "site-announcement-dialog",
+    ).props,
+    stateUpdates,
     pageRow,
     locationRow,
     close,
@@ -170,6 +235,103 @@ function mountMenu({ pageTop = null, locationTop = null, groupHeight = 600 } = {
     unmount: () => cleanups.forEach((cleanup) => cleanup()),
   };
 }
+
+test("an open menu also isolates late siblings and an archive that finishes loading", () => {
+  const menu = mountMenu();
+  const footer = new menu.Element();
+  menu.document.body.append(footer);
+  menu.frame.inert = false;
+  const dialog = new menu.Element();
+  dialog.selector = "dialog";
+  menu.main.append(dialog);
+  menu.flushMutations();
+  assert.equal(footer.inert, true);
+  assert.equal(menu.frame.inert, true);
+  assert.equal(menu.opener.inert, true);
+  assert.equal(dialog.inert, false);
+  assert.equal(menu.panel.inert, false);
+  assert.equal(menu.main.inert, false);
+  menu.flushMutations();
+  menu.closeBy(0);
+  assert.equal(menu.watched.size, 0);
+  assert.equal(menu.opener.inert, false);
+  assert.equal(footer.inert, false);
+  assert.equal(menu.frame.inert, false);
+});
+
+test("menu cleanup respects existing and later inert owners, even before observer delivery", () => {
+  const menu = mountMenu();
+  const late = new menu.Element();
+  menu.main.append(late);
+  menu.flushMutations();
+  assert.equal(late.inert, true);
+  late.inert = true;
+  menu.flushMutations();
+  menu.opener.inert = true;
+  menu.unmount();
+  assert.equal(menu.frame.inert, true);
+  assert.equal(late.inert, true);
+  assert.equal(menu.opener.inert, true);
+  assert.equal(menu.watched.size, 0);
+});
+
+test("menu portals release only their own inert state when moved, removed or reattached", () => {
+  const menu = mountMenu();
+  const body = menu.document.body;
+  const control = new menu.Element();
+  const dialog = new menu.Element();
+  dialog.selector = "dialog";
+  menu.main.append(dialog);
+  body.append(control);
+  menu.flushMutations();
+  assert.equal(control.inert, true);
+  body.append(control);
+  menu.flushMutations();
+  assert.equal(control.inertWrites, 1, "reordering a background control keeps it inert");
+  dialog.append(control);
+  menu.flushMutations();
+  assert.equal(control.inert, false, "an announcement can use the portalled control");
+  body.append(control);
+  menu.flushMutations();
+  assert.equal(control.inert, true);
+  body.removeChild(control);
+  menu.flushMutations();
+  assert.equal(control.inert, false);
+  const writesAfterRemoval = control.inertWrites;
+  menu.opener.inert = true;
+  dialog.append(menu.opener);
+  menu.flushMutations();
+  assert.equal(menu.opener.inert, true, "another owner's lock survives the move");
+  menu.unmount();
+  assert.equal(control.inertWrites, writesAfterRemoval, "no stale release on menu close");
+  assert.equal(menu.opener.inert, true);
+});
+
+test("the menu never observes the inert attribute of its own controls or unrelated markup", () => {
+  const menu = mountMenu();
+  for (const selector of ["dialog", ".side-panel-scrim", "script", "style", "link"]) {
+    const node = new menu.Element();
+    node.selector = selector;
+    menu.main.append(node);
+    menu.flushMutations();
+    assert.equal(node.inert, false, selector);
+    assert.equal(menu.watched.has(node), false, selector);
+  }
+  assert.equal(menu.watched.has(menu.panel), false);
+  menu.unmount();
+});
+
+test("a detached menu never isolates the arriving route while cleanup is pending", () => {
+  const menu = mountMenu();
+  menu.panel.isConnected = false;
+  const nextPage = new menu.Element();
+  menu.document.body.append(nextPage);
+  menu.flushMutations();
+  assert.equal(nextPage.inert, false);
+  menu.unmount();
+  assert.equal(menu.opener.inert, false);
+  assert.equal(menu.watched.size, 0);
+});
 
 test("keyboard closing restores the trigger after a pointer-opened menu", () => {
   const menu = mountMenu();
@@ -186,6 +348,73 @@ test("pointer closing does not force a keyboard focus ring on the trigger", () =
   assert.notEqual(menu.document.activeElement, menu.opener);
   assert.equal(menu.opener.focusOptions, undefined);
   assert.equal(menu.document.documentElement.dataset.sideMenuOpen, undefined);
+});
+
+test("closing during route settling releases the menu lock without changing the cover", () => {
+  const menu = mountMenu();
+  const { dataset } = menu.document.documentElement;
+  dataset.routeCover = "settling";
+  assert.equal(dataset.sideMenuOpen, "true");
+  menu.closeBy(0);
+  assert.equal(dataset.sideMenuOpen, undefined);
+  assert.equal(dataset.routeCover, "settling");
+  assert.equal(menu.document.activeElement, menu.opener);
+});
+
+for (const phase of ["covering", "revealing"]) {
+  test(`menu cleanup leaves the scroll lock with the ${phase} route cover`, () => {
+    const menu = mountMenu();
+    const { dataset } = menu.document.documentElement;
+    dataset.routeCover = phase;
+    menu.closeBy(1);
+    assert.equal(dataset.sideMenuOpen, "true");
+    assert.equal(dataset.routeCover, phase);
+  });
+}
+
+test("opening replay ignores modified, non-primary and already handled clicks", () => {
+  const menu = mountMenu();
+  const writes = [];
+  menu.window.sessionStorage.setItem = (...args) => writes.push(args);
+  for (const key of ["metaKey", "ctrlKey", "shiftKey", "altKey", "defaultPrevented"]) {
+    menu.replayLink.onClick({ button: 0, [key]: true });
+  }
+  menu.replayLink.onClick({ button: 1 });
+  assert.deepEqual(writes, []);
+  assert.deepEqual(menu.changes, []);
+  menu.unmount();
+});
+
+for (const storage of ["available", "blocked"]) {
+  test(`opening replay closes the menu once with session storage ${storage}`, () => {
+    const menu = mountMenu();
+    const writes = [];
+    menu.window.sessionStorage.setItem = (...args) => {
+      writes.push(args);
+      if (storage === "blocked") throw new Error("Storage unavailable");
+    };
+    menu.replayLink.onClick({ button: 0 });
+    assert.deepEqual(writes, [["dw-opening-replay", "1"]]);
+    assert.deepEqual(menu.changes, [false]);
+    menu.unmount();
+  });
+}
+
+test("a queued native close cannot dismiss a reopened announcement", () => {
+  const menu = mountMenu();
+  const dialog = { open: true };
+  menu.announcementTrigger.onClick({ detail: 0 });
+  menu.announcementProps.onCancel({ preventDefault() {} });
+  menu.announcementTrigger.onClick({ detail: 0 });
+  assert.equal(menu.stateUpdates.at(-1), true);
+  menu.stateUpdates.length = 0;
+  menu.announcementProps.onClose({ currentTarget: dialog });
+  assert.deepEqual(menu.stateUpdates, []);
+  dialog.open = false;
+  menu.announcementProps.onClose({ currentTarget: dialog });
+  assert.deepEqual(menu.stateUpdates, [false]);
+  assert.deepEqual(menu.changes, []);
+  menu.unmount();
 });
 
 test("short landscape shows the current World location even when its group is too tall", () => {
@@ -305,4 +534,44 @@ test("rotation drops the captured menu offset and ignores the stale touch releas
   menu.menuProps.onPointerUp({ ...pointer, clientX: 250, timeStamp: 80 });
   assert.deepEqual(menu.changes, []);
   menu.unmount();
+});
+
+test("height changes keep the keyboard row visible until a manual pan or wheel", () => {
+  for (const type of ["touchmove", "wheel"]) {
+    const { panel, Element, window, document, unmount } = mountMenu();
+    const row = new Element();
+    panel.contains = (item) => item === panel || item === row;
+    row.selector = ":focus-visible";
+    row.closest = (selector) => selector === ".side-panel-group" ? panel : null;
+    row.getClientRects = () => [row.getBoundingClientRect()];
+    row.getBoundingClientRect = () => ({ top: 215 - panel.scrollTop, bottom: 260 - panel.scrollTop });
+    window.getComputedStyle = () => ({ scrollPaddingTop: "60px", scrollPaddingBottom: "100px" });
+    const notify = (type, input = {}) =>
+      document.dispatchEvent(
+        Object.defineProperty(Object.assign(new Event(type), input), "target", { value: row }),
+      );
+    window.innerHeight = 360;
+    panel.getBoundingClientRect = () => ({ top: 0, bottom: window.innerHeight });
+    const resize = (height) => {
+      window.innerHeight = height;
+      window.dispatchEvent(new Event("resize"));
+    };
+    document.activeElement = row;
+    resize(320);
+    assert.equal(panel.scrollTop, 40);
+    notify(type, type === "wheel" ? { deltaY: -80 } : { touches: [{}] });
+    panel.scrollTop = 0;
+    resize(300);
+    assert.equal(panel.scrollTop, 0, type);
+    notify("focusin");
+    assert.equal(panel.scrollTop, 60);
+    resize(280);
+    assert.equal(panel.scrollTop, 80, "a new keyboard focus resumes tracking");
+    notify("wheel", { deltaX: 100, deltaY: 0 });
+    notify("wheel", { ctrlKey: true, deltaY: 80 });
+    notify("touchmove", { touches: [{}, {}] });
+    resize(260);
+    assert.equal(panel.scrollTop, 100, "zoom and horizontal input are not vertical pans");
+    unmount();
+  }
 });

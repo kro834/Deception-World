@@ -21,9 +21,9 @@ import { releasePendingImage, releasePendingImages } from "../src/lib/release-pe
 const read = (path) => readFileSync(new URL(`../${path}`, import.meta.url), "utf8");
 
 function loadGatePress() {
-  const source = read("src/components/load-gate.tsx");
+  const source = read("src/components/route-scroll-guards.ts");
   const start = source.indexOf("let lastPress");
-  const end = source.indexOf("function cineTier(", start);
+  const end = source.indexOf("const wait =", start);
   assert.ok(start !== -1 && end > start, "LoadGate's press bookkeeping is where it was");
   const code = `${stripTypeScriptTypes(source.slice(start, end))}
 globalThis.press = { notePress, takePress, current: () => lastPress };`;
@@ -45,7 +45,7 @@ globalThis.press = { notePress, takePress, current: () => lastPress };`;
 }
 
 test("the route-change press is held weakly, so Back or router navigation cannot keep a page", () => {
-  const source = read("src/components/load-gate.tsx");
+  const source = read("src/components/route-scroll-guards.ts") + read("src/components/load-gate-controller.tsx");
   assert.match(source, /let lastPress: \{ target: WeakRef<Element>; at: number \} \| null = null;/);
   assert.match(source, /lastPress = \{ target: new WeakRef\(target\), at: performance\.now\(\) \}/);
   assert.doesNotMatch(source, /lastPress\?\.target\.closest\(/, "every read goes through deref()");

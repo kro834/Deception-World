@@ -142,7 +142,12 @@ test("pending selection still requires an explicit public-post confirmation", ()
   assert.match(pending, /すべての訪問者に公開されます/);
   assert.match(pending, /onClick=\{\(\) => \{\s*void addCommunityImages\(pendingImages\)/);
   assert.match(pending, /投稿する/);
-  assert.match(pending, /onClick=\{\(\) => setPendingImages\(\[\]\)\}/);
+  // Cancelling still clears the selection explicitly and now gives keyboard
+  // focus back to the chooser before its own button disappears.
+  assert.match(
+    pending,
+    /onClick=\{\(event\) => \{\s*setPendingImages\(\[\]\);\s*if \(event\.currentTarget === document\.activeElement\)\s*focusGalleryPostAction\(chooseImagesRef\.current\)/,
+  );
   assert.match(pending, /選択を取り消す/);
 });
 

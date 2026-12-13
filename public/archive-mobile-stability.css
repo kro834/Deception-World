@@ -316,8 +316,13 @@ html[data-embedded-archive][data-archive-kind]
 }
 
 @media (any-pointer: coarse) {
+  [id$="saga-forms-performance-v5"] .archive-wordmark {
+    min-width: 48px;
+    min-height: 48px;
+  }
+
   [id$="saga-forms-performance-v5"]
-    :is(.archive-wordmark, .archive-nav a, .selector-collapse, .detail-nav button) {
+    :is(.archive-nav a, .selector-collapse, .detail-nav button) {
     min-width: 44px;
     min-height: 44px;
   }

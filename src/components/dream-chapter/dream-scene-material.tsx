@@ -1,4 +1,5 @@
 import { useLayoutEffect, useRef, useState } from "react";
+import { dossierImage } from "@/lib/dossier-images";
 import { DREAM_CHARACTERS } from "./dream-chapter-data";
 
 /** The portrait already catalogued for the character named in CASE 0's opening scene. */
@@ -54,7 +55,13 @@ export function DreamSceneMaterial() {
           }}
         >
           <figure>
-            <img src={ciel.portrait} alt={ciel.portraitAlt} width="768" height="1024" />
+            <img
+              src={ciel.portrait}
+              {...dossierImage(ciel.portrait)}
+              alt={ciel.portraitAlt}
+              width={1022}
+              height={1539}
+            />
             <figcaption>{ciel.name} · 人物原画</figcaption>
           </figure>
           <button ref={closer} type="button" onClick={close}>

@@ -1,0 +1,231 @@
+// The scroll layer alone. A parked layer keeps its last frame and releases
+// its animation clock. The movie and scrubber drive ordinary scroll events.
+import assert from "node:assert/strict";
+import test from "node:test";
+import { CRESCENDO_FINALE_MS } from "../src/lib/rexonance-suit-crescendo.ts";
+import { createLabLeave } from "../src/lib/transformation-lab-leave.ts";
+import { mountSurge } from "./rexonance-scroll-surge-fixture.mjs";
+
+function runway(t, options) {
+  const stage = mountSurge(options);
+  t.after(stage.dispose);
+  return stage;
+}
+
+async function atRest(stage) {
+  await stage.tick(12);
+  const { steps, reads, draws } = stage.stats;
+  await stage.tick(60);
+  assert.equal(stage.stats.draws, draws);
+  assert.equal(stage.stats.reads, reads, "no layout reads at rest");
+  assert.equal(stage.stats.steps, steps, "no particle or completion clock at rest");
+  assert.equal(stage.pending, 0);
+}
+
+for (const form of ["max", "ultra"]) {
+  test(`${form} sleeps at both ends and follows scroll through the final pixel in both directions`, async (t) => {
+    const stage = runway(t, { form, q: 0 });
+    await atRest(stage);
+    stage.q = 0.5;
+    await stage.tick(2);
+    assert.equal(stage.stats.progress, 0.5);
+    const before = stage.stats.draws;
+    await stage.tick(4);
+    assert.equal(stage.stats.draws, before + 4, "a paused swarm keeps moving");
+    stage.q = 1;
+    await atRest(stage);
+    for (const q of [0.975, 0.975 - 1 / 2500, 0.975, 0.975 + 1 / 2500, 1]) {
+      stage.q = q;
+      await stage.tick(16);
+      assert.ok(Math.abs(stage.stats.progress - q) < 1e-8, `q=${q}`);
+      assert.equal(stage.pending > 0, q < 0.975);
+    }
+    stage.q = 0;
+    await atRest(stage);
+  });
+}
+
+test("a late skin, loss of its context and a pending effect each get their frames", async (t) => {
+  const ready = Promise.withResolvers();
+  const stage = runway(t, { q: 1, skinReady: ready.promise });
+  await atRest(stage);
+  assert.equal(stage.host.dataset.rznSkin, undefined);
+  ready.resolve();
+  await stage.tick(4);
+  assert.equal(stage.host.dataset.rznSkin, "");
+  assert.equal(stage.pending, 0);
+  stage.renderer.lost = true;
+  stage.canvas.dispatchEvent(new Event("webglcontextlost"));
+  await stage.tick();
+  assert.equal(stage.host.dataset.rznSkin, undefined);
+  stage.q = 0.89;
+  await stage.tick(16);
+  stage.q = 1;
+  await stage.tick(32);
+  assert.ok(stage.pending > 0, "the completion is still playing");
+  const draws = stage.stats.draws;
+  await stage.tick(Math.ceil(CRESCENDO_FINALE_MS * 60 / 1000));
+  assert.ok(stage.stats.draws > draws, "the completion draws even at the end of the runway");
+  await atRest(stage);
+});
+
+test("an interrupted replay answers immediately and a cancelled replay returns to rest", async (t) => {
+  for (const form of ["standard", "ultra"]) {
+    const stage = runway(t, { form, q: 1 });
+    const answers = [];
+    const replay = () => {
+      const event = new CustomEvent("rexonance:assembly-leave", {
+        cancelable: true,
+        detail: { done: (ok) => answers.push(ok) },
+      });
+      stage.host.dispatchEvent(event);
+      assert.ok(event.defaultPrevented);
+    };
+    await atRest(stage);
+    replay();
+    await stage.tick(2);
+    assert.ok(stage.pending > 0);
+    stage.q = 0.4;
+    await stage.tick(2);
+    assert.deepEqual(answers, [false], "the reader took the playhead");
+    stage.q = 1;
+    await atRest(stage);
+    replay();
+    await stage.tick(2);
+    stage.host.dispatchEvent(new Event("rexonance:assembly-leave-cancel"));
+    await atRest(stage);
+    assert.deepEqual(answers, [false, false], "each interrupted leave answered exactly once");
+  }
+});
+
+test("cancelling from a completion answer cannot end the next Rexonance fade", async (t) => {
+  for (const form of ["max", "ultra"]) {
+    const stage = runway(t, { form, q: 1 });
+    const answers = [];
+    const replay = (done) => {
+      const event = new CustomEvent("rexonance:assembly-leave", { cancelable: true, detail: { done } });
+      stage.host.dispatchEvent(event);
+      assert.ok(event.defaultPrevented);
+    };
+    await atRest(stage);
+    replay((ok) => {
+      answers.push(ok);
+      // The movie found a new chapter while validating the successful fade.
+      stage.host.dispatchEvent(new Event("rexonance:assembly-leave-cancel"));
+    });
+    await stage.tick(42);
+    assert.deepEqual(answers, [true], "the first fade answered");
+    replay((ok) => answers.push(ok));
+    await stage.tick(36);
+    assert.deepEqual(answers, [true], "an older hold cannot shorten the second fade");
+    await stage.tick(6);
+    assert.deepEqual(answers, [true, true], "the second fade reaches its own end");
+  }
+});
+
+test("hiding a page cancels a pending replay before the movie can restart the scroll", async (t) => {
+  for (const form of ["max", "ultra", "standard"]) {
+    const stage = runway(t, { form, q: 1 });
+    await atRest(stage);
+    const answers = [];
+    const replay = () => {
+      const event = new CustomEvent("rexonance:assembly-leave", {
+        cancelable: true,
+        detail: {
+          done(ok) {
+            answers.push(ok);
+            if (ok) stage.q = 0;
+          },
+        },
+      });
+      stage.host.dispatchEvent(event);
+      assert.ok(event.defaultPrevented);
+    };
+    replay();
+    await stage.tick(2);
+    // The movie loads after the layer. Its own cancellation is too late if
+    // the layer already answered yes while handling the visibility change.
+    stage.document.hidden = true;
+    stage.document.dispatchEvent(new Event("visibilitychange"));
+    assert.deepEqual(answers, [false], form);
+    assert.equal(stage.q, 1);
+    stage.document.hidden = false;
+    stage.document.dispatchEvent(new Event("visibilitychange"));
+    await stage.tick(190);
+    assert.equal(stage.q, 1);
+    assert.deepEqual(answers, [false], "no delayed replay on return");
+    replay();
+    await stage.tick(110);
+    assert.deepEqual(answers, [false, true], "a new press still works");
+    assert.equal(stage.q, 0);
+  }
+});
+
+test("hidden lab and still-image leaves cancel, a visible page leaving the viewport can continue", async (t) => {
+  for (const direct of [true, false]) {
+    const stage = runway(t, { direct, q: 1 });
+    await stage.tick(4);
+    if (!direct) stage.setReduced(true);
+    const leave = createLabLeave(stage.window);
+    let moves = 0;
+    const ask = () => leave.ask(stage.host, () => moves++);
+    assert.ok(ask());
+    stage.document.hidden = true;
+    stage.document.dispatchEvent(new Event("visibilitychange"));
+    assert.equal(leave.pending, false);
+    stage.document.hidden = false;
+    stage.document.dispatchEvent(new Event("visibilitychange"));
+    await stage.tick(190);
+    assert.equal(moves, 0);
+    assert.ok(ask());
+    if (direct) stage.setVisible(false);
+    await stage.tick(60);
+    assert.equal(moves, 1);
+    assert.equal(leave.pending, false);
+  }
+});
+
+test("a parked page follows restoration, layout, visibility, motion and engine state", async (t) => {
+  const stage = runway(t, { q: 1 });
+  await atRest(stage);
+  stage.place(0.5);
+  stage.window.dispatchEvent(new Event("pageshow"));
+  await stage.tick();
+  assert.equal(stage.stats.progress, 0.5);
+  stage.q = 0;
+  await atRest(stage);
+  stage.place(1);
+  stage.resize();
+  await stage.tick(2);
+  assert.equal(stage.stats.progress, 1);
+  for (const visible of [
+    (on) => stage.setVisible(on),
+    (on) => stage.setReduced(!on),
+    (on) => { stage.host.dataset.rznState = on ? "live" : "loading"; },
+    (on) => {
+      stage.document.hidden = !on;
+      stage.document.dispatchEvent(new Event("visibilitychange"));
+    },
+  ]) {
+    visible(false);
+    stage.q = 0.5;
+    await stage.tick(2);
+    assert.equal(stage.pending, 0);
+    assert.equal(stage.host.dataset.rznSkin, undefined);
+    visible(true);
+    await stage.tick(2);
+    assert.equal(stage.stats.progress, 0.5);
+    assert.equal(stage.host.dataset.rznSkin, "");
+    stage.q = 1;
+    await atRest(stage);
+  }
+});
+
+test("the lab can move its direct clock even without a window scroll", async (t) => {
+  const stage = runway(t, { direct: true, q: 1 });
+  await stage.tick(4);
+  stage.place(0.45);
+  await stage.tick();
+  assert.equal(stage.stats.progress, 0.45);
+  assert.equal(stage.stats.reads, 0);
+});

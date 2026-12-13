@@ -34,6 +34,11 @@ test("probe rejects unsupported engines and profiles before browser launch", () 
     ["--engines", "chromium,firefox"],
     ["--profiles", "watch"],
     ["--profiles", "phone,watch"],
+    ["--profiles", "constructor"],
+    ["--profiles", "phone,phone"],
+    ["--engines", "webkit,webkit"],
+    ["--routes", "/world,/world"],
+    ["--routes", "/world,"],
   ])
     rejected([...valid, ...args]);
 });

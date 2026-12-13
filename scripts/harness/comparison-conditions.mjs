@@ -93,7 +93,66 @@ export function compareConditions(baseline, candidate) {
   };
 }
 
-export function assessProbeConditions(probe) {
+export const transformationProgress = [0.06, 0.12, 0.5, 1];
+
+// Preserve partial probe evidence for diagnosis, but only embed records the
+// HTML report can render. Leave any malformed raw file in the probe directory.
+export function parseProbe(json) {
+  const probe = JSON.parse(json);
+  const record = (row) => row !== null && typeof row === "object" && !Array.isArray(row);
+  if (!Array.isArray(probe?.runs) || !probe.runs.every(record))
+    throw new Error("Invalid browser observations");
+  for (const { sceneScreenshots, metrics } of probe.runs) {
+    if (sceneScreenshots != null && (!Array.isArray(sceneScreenshots) || !sceneScreenshots.every(record)))
+      throw new Error("Invalid scene observations");
+    const tasks = metrics?.longTasks;
+    if (tasks?.supported && (!Array.isArray(tasks.entries) || !tasks.entries.every((task) => Number.isFinite(task?.duration))))
+      throw new Error("Invalid long task observations");
+  }
+  return probe;
+}
+
+// The requested matrix defines the evidence required for success. An entirely
+// missing pair would otherwise leave no row to check.
+export function assertCompleteProbe(probe, { engines, profiles, routes, samples, baseline, scene }) {
+  if (probe?.status !== "passed" || !Array.isArray(probe.runs) || probe.failures?.length)
+    throw new Error("Missing or unsuccessful browser probe evidence");
+  const expected = new Set();
+  for (const engine of engines)
+    for (const profile of profiles)
+      for (const route of routes)
+        for (let sample = 1; sample <= samples; sample++)
+          for (const side of baseline ? ["baseline", "candidate"] : ["candidate"])
+            expected.add(JSON.stringify([engine, profile, route, sample, side]));
+  const screenshots = new Set();
+  function recordImage(file, key) {
+    if (typeof file !== "string" || !/^[\w-]+(?:\.\d+)?\.png$/.test(file) || screenshots.has(file))
+      throw new Error(`Missing or reused screenshot: ${key}`);
+    screenshots.add(file);
+  }
+  for (const run of probe.runs) {
+    const key = JSON.stringify([run.engine, run.profile, run.route, run.sample, run.side]);
+    if (!expected.delete(key)) throw new Error(`Duplicate or unexpected browser observation: ${key}`);
+    if (run.status !== "passed") throw new Error(`Unsuccessful browser observation: ${key}`);
+    if (!Number.isFinite(run.metrics?.frame?.p95Ms))
+      throw new Error(`Missing frame timing: ${key}`);
+    recordImage(run.screenshot, key);
+    if (scene === "transformation") {
+      if (run.sceneScreenshots?.length !== transformationProgress.length)
+        throw new Error(`Missing or extra transformation captures: ${key}`);
+      for (const progress of transformationProgress) {
+        const shot = run.sceneScreenshots.find((s) => s.progress === progress);
+        if (!Number.isFinite(shot?.actual) || Math.abs(shot.actual - progress) >= 0.002)
+          throw new Error(`Progress ${progress} not reached: ${key}`);
+        recordImage(shot.screenshot, key);
+      }
+    }
+  }
+  if (expected.size) throw new Error(`Missing browser observation: ${expected.values().next().value}`);
+  return screenshots;
+}
+
+export function groupProbeRuns(probe) {
   const groups = new Map();
   for (const run of probe?.runs ?? []) {
     const key = JSON.stringify([run.engine, run.profile, run.route, run.sample]);
@@ -104,11 +163,25 @@ export function assessProbeConditions(probe) {
         route: run.route,
         sample: run.sample,
       });
-    groups.get(key)[run.side] = run;
+    const group = groups.get(key);
+    if (!["baseline", "candidate"].includes(run.side) || group[run.side])
+      group.problem = "Duplicate or invalid comparison side";
+    else if (run.status !== "passed") group.problem = "A browser observation failed";
+    else group[run.side] = run;
   }
-  const pairs = [...groups.values()].map(({ baseline, candidate, ...identity }) => ({
+  return [...groups.values()].map(({ baseline, candidate, problem, ...identity }) => ({
     ...identity,
-    ...compareConditions(baseline, candidate),
+    baseline,
+    candidate,
+    conditions: problem
+      ? { status: "not-comparable", reason: problem }
+      : compareConditions(baseline, candidate),
+  }));
+}
+
+export function assessProbeConditions(probe) {
+  const pairs = groupProbeRuns(probe).map(({ engine, profile, route, sample, conditions }) => ({
+    engine, profile, route, sample, ...conditions,
   }));
   const reasons = [
     ...new Set(pairs.filter((pair) => pair.status !== "matched").map((pair) => pair.reason)),

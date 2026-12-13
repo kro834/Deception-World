@@ -76,7 +76,10 @@ function woff2Glyphs(bytes, codePoints) {
     const sub = cmap.subarray(cmap.readUInt32BE(rec + 4));
     assert.equal(sub.readUInt16BE(0), 4);
     const segs = sub.readUInt16BE(6) / 2;
-    const ends = 14, starts = ends + segs * 2 + 2, deltas = starts + segs * 2, ranges = deltas + segs * 2;
+    const ends = 14,
+      starts = ends + segs * 2 + 2,
+      deltas = starts + segs * 2,
+      ranges = deltas + segs * 2;
     return codePoints.map((cp) => {
       for (let s = 0; s < segs; s++) {
         if (cp > sub.readUInt16BE(ends + s * 2)) continue;
@@ -110,9 +113,17 @@ test("special type is small, local, licensed, and loaded on only the two rider r
   assert.ok(total < 12_000, `local subsets are ${total} bytes`);
   // Yuji Syuku has no 犭 (U+72AD); the re-cut file carries one so the form's
   // name, its calls and the seal stay in the brush face.
-  const brush = readFileSync(new URL("../public/fonts/kemonohen-brush-20261204.woff2", import.meta.url));
-  const glyphs = woff2Glyphs(brush, [..."犭フォーム"].map((ch) => ch.codePointAt(0)));
-  assert.ok(glyphs.every((g) => g > 0), `Kemonohen Brush glyphs for 犭フォーム: ${glyphs}`);
+  const brush = readFileSync(
+    new URL("../public/fonts/kemonohen-brush-20261204.woff2", import.meta.url),
+  );
+  const glyphs = woff2Glyphs(
+    brush,
+    [..."犭フォーム"].map((ch) => ch.codePointAt(0)),
+  );
+  assert.ok(
+    glyphs.every((g) => g > 0),
+    `Kemonohen Brush glyphs for 犭フォーム: ${glyphs}`,
+  );
   assert.equal(woff2Glyphs(brush, [0x4e00])[0], 0, "the cmap reader reports a missing character");
   // オーバーゼッツ カスタム's mechanical face (2026-10-24): two more subsets.
   let custom = 0;
@@ -140,4 +151,68 @@ test("special type is small, local, licensed, and loaded on only the two rider r
     head.indexOf("type WorldHeadInput"),
   );
   assert.doesNotMatch(common, /formSignatureCssUrl/);
+});
+
+test("a stalled dialog ornament settles at the CSS deadline without affecting a reopened dialog", async () => {
+  const { runInNewContext } = await import("node:vm");
+  const { default: ts } = await import("typescript");
+  const exports = {};
+  const timers = new Map();
+  const source = read("src/components/world/form-signature.tsx");
+  runInNewContext(
+    ts.transpileModule(source, {
+      compilerOptions: { module: ts.ModuleKind.CommonJS, jsx: ts.JsxEmit.ReactJSX },
+    }).outputText,
+    {
+      exports,
+      require: () => ({}),
+      window: {
+        setTimeout(callback, ms) {
+          assert.equal(ms, 850);
+          timers.set(callback, ms);
+          return callback;
+        },
+        clearTimeout: (callback) => timers.delete(callback),
+      },
+    },
+  );
+  const finished = [];
+  const animation = (animationName, endTime, playState = "running") => ({
+    animationName,
+    playbackRate: 1,
+    playState,
+    effect: { getComputedTiming: () => ({ endTime }) },
+    finish: () => finished.push(animationName),
+  });
+  const dialog = {
+    open: true,
+    isConnected: true,
+    querySelector(selector) {
+      assert.equal(selector, ".form-pickup-panel > .form-signature");
+      return {
+        getAnimations: ({ subtree }) => {
+          assert.equal(subtree, true);
+          return [
+            animation("signature-crack", 540),
+            animation("signature-pressure", 850),
+            animation("signature-paused", 600, "paused"),
+            animation("signature-complete", 480, "finished"),
+            animation("other", 4000),
+          ];
+        },
+      };
+    },
+  };
+  const cancel = exports.settleSignature(dialog);
+  assert.deepEqual(finished, []);
+  cancel();
+  assert.equal(timers.size, 0);
+  exports.settleSignature(dialog);
+  assert.equal(timers.size, 1);
+  for (const callback of timers.keys()) callback();
+  assert.deepEqual(finished, ["signature-crack", "signature-pressure"]);
+  dialog.open = false;
+  for (const callback of timers.keys()) callback();
+  assert.equal(finished.length, 2);
+  assert.equal(exports.settleSignature({ querySelector: () => null }), undefined);
 });

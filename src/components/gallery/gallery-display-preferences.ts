@@ -36,19 +36,52 @@ export function normalizeGalleryDisplayPreferences(value: unknown): GalleryDispl
   };
 }
 
-export function parseGalleryDisplayPreferences(raw: string | null): GalleryDisplayPreferences {
-  if (!raw) return { ...DEFAULT_GALLERY_DISPLAY };
+function parseDisplayRecord(raw: string | null): Record<string, unknown> {
+  if (!raw) return {};
   try {
-    return normalizeGalleryDisplayPreferences(JSON.parse(raw));
+    const input = JSON.parse(raw);
+    return input && typeof input === "object" && !Array.isArray(input) ? input : {};
   } catch {
-    return { ...DEFAULT_GALLERY_DISPLAY };
+    return {};
   }
+}
+
+export function parseGalleryDisplayPreferences(raw: string | null): GalleryDisplayPreferences {
+  return normalizeGalleryDisplayPreferences(parseDisplayRecord(raw));
 }
 
 export function readGalleryDisplayPreferences(
   storage: Pick<DisplayStorage, "getItem">,
 ): GalleryDisplayPreferences {
   return parseGalleryDisplayPreferences(storage.getItem(GALLERY_DISPLAY_KEY));
+}
+
+export type PendingGalleryDisplay = Partial<GalleryDisplayPreferences> | "reset" | null;
+
+/** A fallback default does not confirm an edit, and only an absent key confirms a reset. */
+export function reconcileGalleryDisplay(
+  storage: Pick<DisplayStorage, "getItem">,
+  pending: PendingGalleryDisplay,
+  patch?: Partial<GalleryDisplayPreferences>,
+): { saved: GalleryDisplayPreferences; pending: PendingGalleryDisplay } {
+  const raw = storage.getItem(GALLERY_DISPLAY_KEY);
+  const record = parseDisplayRecord(raw);
+  const saved = normalizeGalleryDisplayPreferences(record);
+  if (pending === "reset") {
+    if (!patch) return { saved, pending: raw === null ? null : pending };
+    pending = raw === null ? null : DEFAULT_GALLERY_DISPLAY;
+  }
+  const remaining = { ...pending, ...patch };
+  for (const key of ["density", "background"] as const) {
+    // An absent key confirms only an explicit undo of this tab's pending edit.
+    const undoToDefault =
+      raw === null &&
+      pending?.[key] !== undefined &&
+      pending[key] !== DEFAULT_GALLERY_DISPLAY[key] &&
+      patch?.[key] === DEFAULT_GALLERY_DISPLAY[key];
+    if (undoToDefault || remaining[key] === record[key]) delete remaining[key];
+  }
+  return { saved, pending: Object.keys(remaining).length ? remaining : null };
 }
 
 /** Keep the requested display usable even when storage is unavailable or full. */

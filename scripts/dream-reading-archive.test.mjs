@@ -1,5 +1,9 @@
 import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
 import test from "node:test";
+import { runInNewContext } from "node:vm";
+import ts from "typescript";
+import * as archive from "../src/components/dream-chapter/dream-reading-archive-model.ts";
 import {
   DREAM_CASES,
   DREAM_CAST_ROSTER,
@@ -10,14 +14,14 @@ import {
   DREAM_CHRONICLE,
   DREAM_GLOSSARY_INDEX,
 } from "../src/components/dream-chapter/dream-chapter-extra-data.ts";
-import {
+const {
   buildReadingArchive,
   canonicalArchivePeople,
   matchesArchivePerson,
   matchesArchiveTerm,
   parseArchiveProgress,
   searchReadingArchive,
-} from "../src/components/dream-chapter/dream-reading-archive-model.ts";
+} = archive;
 
 const events = [
   { no: 1, cast: ["最初の人"], text: "扉を開ける。", lines: "1" },
@@ -46,12 +50,159 @@ test("corrupt, noninteger, foreign-version and out-of-bounds storage safely retu
   assert.equal(parseArchiveProgress("2", 3), 2);
 });
 
-test("archive evidence comes only from the actual CASE paragraphs", async () => {
-  const { readFile } = await import("node:fs/promises");
-  const component = await readFile(
-    new URL("../src/components/dream-chapter/dream-reading-archive.tsx", import.meta.url),
-    "utf8",
-  );
+const component = readFileSync(
+  new URL("../src/components/dream-chapter/dream-reading-archive.tsx", import.meta.url),
+  "utf8",
+);
+
+test("archive restores the latest local range, retaining only explicit unsaved choices", () => {
+  const key = archive.DREAM_READING_ARCHIVE_KEY;
+  const values = new Map([
+    [key, " 2 "],
+    ["unrelated", "keep"],
+  ]);
+  const writes = [];
+  let blocked = false;
+  let readable = true;
+  const storage = {
+    getItem(name) {
+      if (!readable) throw new Error("Denied");
+      return values.get(name) ?? null;
+    },
+    setItem(name, value) {
+      if (blocked) throw new Error("Quota");
+      writes.push([name, value]);
+      values.set(name, value);
+    },
+  };
+  let getterBlocked = false;
+  const window = Object.assign(new EventTarget(), { sessionStorage: {} });
+  Object.defineProperty(window, "localStorage", {
+    get() {
+      if (getterBlocked) throw new Error("Denied");
+      return storage;
+    },
+  });
+  const notify = (name = key, area = storage) =>
+    window.dispatchEvent(
+      Object.assign(new Event("storage"), {
+        key: name,
+        storageArea: area,
+        newValue: name === null ? null : "3",
+      }),
+    );
+  const restore = () =>
+    window.dispatchEvent(Object.assign(new Event("pageshow"), { persisted: true }));
+  const state = [];
+  let effect, choose;
+  const render = (type, props) => {
+    if (type === "select") choose = (value) => props.onChange({ target: { value } });
+  };
+  const modules = {
+    react: {
+      useId: () => "archive",
+      useRef: (current) => ({ current }),
+      useState(initial) {
+        const index = state.push(initial) - 1;
+        return [initial, (value) => (state[index] = value)];
+      },
+      useEffect: (mount) => (effect = mount),
+    },
+    "react/jsx-runtime": { jsx: render, jsxs: render },
+    "./dream-chapter-data": { DREAM_CASES, DREAM_CAST_ROSTER, DREAM_GLOSSARY },
+    "./dream-chapter-extra-data": { DREAM_AGENT_ADDITIONS, DREAM_CHRONICLE, DREAM_GLOSSARY_INDEX },
+    "./dream-reading-archive-model": archive,
+  };
+  const exports = {};
+  const compilerOptions = { module: ts.ModuleKind.CommonJS, jsx: ts.JsxEmit.ReactJSX };
+  runInNewContext(ts.transpileModule(component, { compilerOptions }).outputText, {
+    exports,
+    window,
+    localStorage: storage,
+    require: (name) => modules[name],
+  });
+  exports.DreamReadingArchive();
+  const dispose = effect();
+  assert.deepEqual(state, [2, "", ""], "JSON whitespace does not indicate damage");
+  getterBlocked = true;
+  notify(null, window.sessionStorage);
+  assert.deepEqual(state, [2, "", ""], "an unverifiable session clear cannot seal this range");
+  restore();
+  assert.equal(state[0], 0, "a blocked restore still seals the archive");
+  getterBlocked = false;
+  restore();
+  values.set(key, "1");
+  notify("unrelated");
+  notify(key, {});
+  assert.equal(state[0], 2, "ignore other keys and storage areas");
+  notify();
+  assert.equal(state[0], 1, "a delayed event cannot reopen later paragraphs");
+  values.delete(key);
+  notify();
+  assert.deepEqual(state, [0, "", ""]);
+  values.set(key, "{");
+  notify();
+  assert.match(state[2], /読み取れなかった/);
+  values.set(key, "3");
+  restore();
+  assert.deepEqual(state, [3, "", ""], "a valid restoration clears the old warning");
+  readable = false;
+  restore();
+  assert.equal(state[0], 0, "an unreadable range cannot expose previous evidence");
+  assert.match(state[2], /保存できません/);
+  readable = true;
+  notify();
+  assert.deepEqual(state, [3, "", ""]);
+  values.delete(key);
+  notify(null);
+  assert.equal(state[0], 0);
+  assert.deepEqual(writes, [], "restoring never writes a progress value");
+
+  blocked = true;
+  choose("1");
+  values.set(key, "3");
+  notify();
+  restore();
+  assert.equal(state[0], 1);
+  assert.match(state[2], /保存できませんでした/);
+  for (const refresh of [notify, restore]) {
+    choose("7");
+    values.set(key, "7");
+    readable = false;
+    refresh();
+    assert.match(state[2], /保存できませんでした/);
+    readable = true;
+    refresh();
+    assert.deepEqual(state, [7, "", ""]);
+    values.set(key, "2");
+    refresh();
+    assert.equal(state[0], 2, "a confirmed choice no longer masks a narrower range");
+  }
+  choose("0");
+  values.delete(key);
+  notify();
+  values.set(key, "{");
+  restore();
+  values.set(key, "3");
+  notify();
+  assert.equal(state[0], 0, "neither missing nor damaged data confirms an explicit zero");
+  assert.match(state[2], /保存できませんでした/);
+  blocked = false;
+  choose("2");
+  assert.match(state[2], /保存しました/);
+  values.set(key, "0");
+  notify();
+  assert.deepEqual(state, [0, "", ""], "a later external change clears local confirmation");
+  dispose();
+  values.set(key, "1");
+  notify();
+  restore();
+  assert.equal(state[0], 0);
+  assert.deepEqual(writes, [[key, "2"]]);
+  assert.equal(values.get("unrelated"), "keep");
+});
+
+test("archive evidence comes only from the actual CASE paragraphs", () => {
   assert.match(component, /chapter\.paragraphs\.map/);
   assert.match(component, /buildReadingArchive\(records,/);
   assert.doesNotMatch(component, /buildReadingArchive\(DREAM_CHRONICLE/);

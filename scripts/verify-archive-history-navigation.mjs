@@ -1,9 +1,10 @@
 import assert from "node:assert/strict";
 import { chromium } from "playwright";
+import { browserChannel } from "./harness/runtime.mjs";
 
 const base = process.env.BASE_URL || "http://127.0.0.1:8082";
 const iframeMode = process.env.IFRAME === "true";
-const browser = await chromium.launch({ channel: "chrome" });
+const browser = await chromium.launch({ channel: browserChannel() });
 try {
   for (const width of [390, 1280]) {
     for (const archive of ["saga", "realm"]) {

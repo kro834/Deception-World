@@ -8,10 +8,13 @@ const base = process.env.BASE_URL || "http://127.0.0.1:4578";
 const artifacts = process.env.ARTIFACT_DIR || "/tmp/iphone-edge-menu-qa";
 await mkdir(artifacts, { recursive: true });
 const results = [];
+// The World menu's ORBIT_REGIONS are always present. The rider subgroups
+// and conditionally available rows are not additional tabs.
+const regions = ["find", "sections", "special", "stories", "riders", "information", "system"];
 async function check(name, fn) {
   try {
-    await fn();
-    results.push({ name, status: "pass" });
+    const details = await fn();
+    results.push({ name, status: "pass", ...details });
     console.error("PASS", name);
   } catch (error) {
     results.push({ name, status: "fail", error: error.message });
@@ -94,6 +97,8 @@ for (const [engine, type, device] of browsers) {
           },
     );
     const page = await context.newPage();
+    const errors = [];
+    page.on("pageerror", (error) => errors.push(error.message));
     page.setDefaultTimeout(10000);
     const prefix = `${engine}/${viewport.name}`;
     try {
@@ -129,6 +134,7 @@ for (const [engine, type, device] of browsers) {
           };
         });
         const { heading, scene, close, title } = geometry;
+        assert.ok(heading && scene && close && title, JSON.stringify(geometry));
         if (viewport.name === "320" || viewport.name === "390")
           assert.ok(scene.top - heading.bottom < 100, JSON.stringify(geometry));
         if (viewport.name === "landscape" || viewport.name === "short-landscape") {
@@ -142,10 +148,19 @@ for (const [engine, type, device] of browsers) {
         }
       });
       await check(prefix + " every menu region exposes its destinations", async () => {
-        for (const tab of await page.locator(".command-atlas-index [role=tab]").all()) {
+        const tabs = await page.locator(".command-atlas-index [role=tab]").all();
+        const targets = await Promise.all(tabs.map((tab) => tab.getAttribute("aria-controls")));
+        assert.equal(new Set(targets).size, tabs.length, "Menu tabs must control distinct regions");
+        for (const region of regions) {
+          assert.ok(targets.includes("command-atlas-" + region), "Missing menu tab: " + region);
+        }
+        const visibleLinks = {};
+        for (const [index, tab] of tabs.entries()) {
+          const id = targets[index];
+          assert.match(id, /^command-atlas-[\w-]+$/);
           await tab.click();
-          const id = await tab.getAttribute("aria-controls");
           await page.waitForTimeout(viewport.name === "320" ? 1100 : 350);
+          assert.equal(await tab.getAttribute("aria-selected"), "true", id);
           if (viewport.name === "320") {
             const overlaps = await page.evaluate(() => {
               const items = [
@@ -224,12 +239,13 @@ for (const [engine, type, device] of browsers) {
           const region = page.locator("#" + id);
           assert.ok((await region.locator("a,button,input").count()) > 0, id);
           const links = region.locator("a[href]:visible");
-          if (await links.count()) {
-            const last = links.last();
-            await last.scrollIntoViewIfNeeded();
-            await last.click({ trial: true });
-          }
+          visibleLinks[id] = await links.count();
+          assert.ok(visibleLinks[id] > 0, "No visible destination in " + id);
+          const last = links.last();
+          await last.scrollIntoViewIfNeeded();
+          await last.click({ trial: true });
         }
+        return { visibleLinks };
       });
       if (viewport.name === "short-landscape")
         await check(prefix + " search and selected label fit", async () => {
@@ -324,18 +340,38 @@ for (const [engine, type, device] of browsers) {
         await check(prefix + " swipe closes", async () => {
           if ((await page.locator("#site-side-panel").getAttribute("data-open")) !== "true")
             await open(page);
-          const box = await page.locator("#site-side-panel").boundingBox();
-          await touch(
-            client,
-            viewport.name.includes("landscape")
-              ? viewport.width * 0.55
-              : box.x + Math.min(box.width - 10, 80),
-            viewport.name.includes("landscape") ? viewport.height * 0.9 : viewport.height * 0.68,
-            viewport.name.includes("landscape")
-              ? viewport.width - 4
-              : Math.min(viewport.width - 4, box.x + 260),
-            viewport.name.includes("landscape") ? viewport.height * 0.9 : viewport.height * 0.68,
+          // data-open changes before the panel slides into view. Measuring
+          // mid-slide can put the start outside the screen or send a short
+          // stroke that never crosses the 72px close threshold.
+          await page.waitForFunction(
+            () => {
+              const panel = document.getElementById("site-side-panel");
+              const box = panel?.getBoundingClientRect();
+              return (
+                panel?.dataset.open === "true" &&
+                box.width > 0 &&
+                box.left >= -1 &&
+                box.right <= innerWidth + 1
+              );
+            },
+            null,
+            { timeout: 3000 },
           );
+          const panel = page.locator("#site-side-panel");
+          const box = await panel.boundingBox();
+          const landscape = viewport.name.includes("landscape");
+          const start = landscape ? viewport.width * 0.55 : box.x + Math.min(box.width - 10, 80);
+          const end = landscape ? viewport.width - 4 : Math.min(viewport.width - 4, box.x + 260);
+          const y = viewport.height * (landscape ? 0.9 : 0.68);
+          assert.ok(end - start > 72, "send a full closing swipe");
+          assert.ok(
+            await panel.evaluate(
+              (node, [x, y]) => node.contains(document.elementFromPoint(x, y)),
+              [start, y],
+            ),
+            "the swipe starts on the open menu",
+          );
+          await touch(client, start, y, end, y);
           await closed(page);
         });
         await check(prefix + " horizontal tabs remain actionable", async () => {
@@ -389,6 +425,7 @@ for (const [engine, type, device] of browsers) {
       results.push({ name: prefix + " setup", status: "fail", error: e.message });
     }
     await context.close();
+    await check(prefix + " no uncaught page errors", () => assert.deepEqual(errors, []));
   }
   await browser.close();
 }

@@ -110,8 +110,19 @@ test("the wall, its quote chips and the ID photo ask for the same candidates", (
   );
   assert.equal(
     PORTRAIT_THUMBNAIL_SIZES,
-    "(max-width: 559px) 56vw, (max-width: 899px) 37vw, (max-width: 1099px) 29vw, min(28.3vw, 480px)",
+    "(max-width: 559px) max(56vw, 184px), (max-width: 899px) 37vw, (max-width: 1099px) 29vw, min(28.3vw, 340px)",
   );
+  for (const [key, { variants }] of Object.entries(PORTRAIT_THUMBNAILS)) {
+    assert.equal(portraitThumbnail(key).sizes, PORTRAIT_THUMBNAIL_SIZES, key);
+    // The open 320px profile spans 221px, or up to 287px at 1.3× zoom.
+    const phone = Math.max(0.56 * 320, 184);
+    assert.equal(variants.find((v) => v.width >= phone).width, 360, key);
+    assert.ok(variants.find((v) => v.width >= phone * 2).width >= 287 * 2, key);
+  }
+  // Dossier navigation uses these candidates, but always sizes its own slot.
+  const nav = read("src/components/world/dossier-nav.tsx");
+  assert.match(nav, /const thumbnail = compact \? portraitThumbnail\(/);
+  assert.match(nav, /if \(image\.sizes\) image\.sizes = compact \? "60px" : NAV_PORTRAIT_SIZES;/);
   assert.deepEqual(portraitThumbnail("/unknown.jpeg"), {});
   assert.equal(
     portraitThumbnail("/civilian-lore.jpeg").srcSet,

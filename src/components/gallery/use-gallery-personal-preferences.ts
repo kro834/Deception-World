@@ -7,14 +7,7 @@ import {
   createGalleryPersonalPreferences,
   readGalleryPersonalPreferences,
 } from "./gallery-personal-preferences";
-
-function browserPersonalStorage(): Storage | undefined {
-  try {
-    return window.localStorage;
-  } catch {
-    return undefined;
-  }
-}
+import { browserGalleryStorage, watchGalleryPreferences } from "./gallery-preference-storage";
 
 export function useGalleryPersonalPreferences(artworkIds: readonly string[]) {
   const [preferences, setPreferences] = useState(createGalleryPersonalPreferences);
@@ -23,13 +16,8 @@ export function useGalleryPersonalPreferences(artworkIds: readonly string[]) {
   const loadedRef = useRef(false);
 
   useLayoutEffect(() => {
-    const load = (key: string | null = null) => {
-      const read = readGalleryPersonalPreferences(
-        browserPersonalStorage(),
-        currentRef.current,
-        artworkIds,
-        key,
-      );
+    const load = (storage: Storage | undefined, key: string | null) => {
+      const read = readGalleryPersonalPreferences(storage, currentRef.current, artworkIds, key);
       // The first read restores the saved choice; it is not a change to announce.
       const next = loadedRef.current
         ? read
@@ -38,28 +26,15 @@ export function useGalleryPersonalPreferences(artworkIds: readonly string[]) {
       currentRef.current = next;
       setPreferences(next);
     };
-    load();
+    load(browserGalleryStorage(), null);
     setFeatureResolved(true);
-    const onStorage = (event: StorageEvent) => {
-      if (
-        event.key !== null &&
-        event.key !== GALLERY_FAVORITES_KEY &&
-        event.key !== GALLERY_FEATURE_KEY
-      )
-        return;
-      const storage = browserPersonalStorage();
-      if (!storage || event.storageArea !== storage) return;
-      // Read the latest value: queued storage events can describe an older write.
-      load(event.key);
-    };
-    window.addEventListener("storage", onStorage);
-    return () => window.removeEventListener("storage", onStorage);
+    return watchGalleryPreferences([GALLERY_FAVORITES_KEY, GALLERY_FEATURE_KEY], load);
   }, [artworkIds]);
 
   const changeFavorite = useCallback(
     (id: string) => {
       const next = changeGalleryPersonalFavorite(
-        browserPersonalStorage(),
+        browserGalleryStorage(),
         currentRef.current,
         id,
         artworkIds,
@@ -73,7 +48,7 @@ export function useGalleryPersonalPreferences(artworkIds: readonly string[]) {
   const changeFeature = useCallback(
     (id: string | null) => {
       const next = changeGalleryPersonalFeature(
-        browserPersonalStorage(),
+        browserGalleryStorage(),
         currentRef.current,
         id,
         artworkIds,

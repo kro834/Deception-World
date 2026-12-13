@@ -390,6 +390,20 @@ export default function QuickSearchDialog({
       if (event.key === "Enter" || event.key === "Escape") event.preventDefault();
       return;
     }
+    if (event.key === "Tab") {
+      // Keep the active option when the field can stay pinned beside it.
+      // Otherwise returning with Shift+Tab would hide the caret again.
+      if (
+        activeOption &&
+        !native.altKey &&
+        !native.ctrlKey &&
+        !native.metaKey &&
+        !inputRef.current?.parentElement?.hasAttribute("data-keep-query") &&
+        listRef.current?.parentElement?.parentElement?.hasAttribute("data-short-viewport")
+      )
+        setActive(-1);
+      return;
+    }
     if (event.key === "ArrowDown" || event.key === "ArrowUp") {
       event.preventDefault();
       if (query !== trimmed) return;

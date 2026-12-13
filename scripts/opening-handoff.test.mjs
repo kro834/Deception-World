@@ -5,8 +5,8 @@ import test from "node:test";
 const readSource = (path) =>
   readFileSync(new URL(path, import.meta.url), "utf8").replaceAll("\r\n", "\n");
 
-const gate = readSource("../src/components/load-gate.tsx");
-const context = readSource("../src/components/load-gate-context.tsx");
+const gate = readSource("../src/components/load-gate-controller.tsx");
+const context = readSource("../src/components/shared-navigation-context.ts");
 const title = readSource("../src/components/cinematic/title-sequence.tsx");
 const world = readSource("../src/components/world/world-home.tsx");
 const transitionCss = readSource("../src/styles-route-transitions.css");
@@ -73,6 +73,11 @@ test("the title starts its handoff before visual and route work, with a bounded 
   assert.match(enterWorld, /const preparation = prepare\?\.\(\);\s*if \(preparation && preparation !== true\) \{/);
   assert.match(enterWorld, /if \(!ready\) \{\s*window\.location\.assign\("\/world"\);\s*return;/);
   assert.notEqual(goIndex, -1, "enterWorld must await LoadGate.go");
+  assert.deepEqual(
+    enterWorld.slice(0, beginIndex).match(/\bawait\s+[^;]+/g),
+    ["await preparation"],
+    "only the cold runtime may delay the synchronous handoff",
+  );
   assert.ok(beginIndex < visualAwaitIndex, "handoff starts before waiting for paint");
   assert.ok(beginIndex < goIndex, "handoff start must happen before go");
   assert.doesNotMatch(enterWorld, /await\s+beginOpeningHandoff\s*\(/);
@@ -180,7 +185,7 @@ test("covered navigation waits for destination readiness and is cancellation-saf
   const cancellationEffect = sliceBetween(
     gate,
     "useEffect(() => {\n    const pendingScrollReleases = scrollMotionReleases.current;\n    const cancelTransition",
-    "\n  }, [router, setDocumentLoading]);",
+    "\n  }, [router, setDelayedRoute, setDestinationPending, setDocumentLoading]);",
     "route-transition cancellation effect",
   );
   assert.match(cancellationEffect, /deception-world:cancel-route-transition/);

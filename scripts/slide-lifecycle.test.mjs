@@ -11,7 +11,7 @@ const compiled = ts.transpileModule(
   },
 ).outputText;
 
-function mount({ opensDialog, onOpen: open } = {}) {
+function mount({ opensDialog, onOpen: open, cancelPendingOnDismissKey } = {}) {
   const effects = [];
   const timers = new Map();
   const frames = new Map();
@@ -59,6 +59,7 @@ function mount({ opensDialog, onOpen: open } = {}) {
   const element = exports.SlideOpenControl({
     ariaLabel: "open",
     opensDialog,
+    cancelPendingOnDismissKey,
     onOpen: (source) => {
       opened += 1;
       return open?.(source, win);
@@ -100,6 +101,14 @@ function mount({ opensDialog, onOpen: open } = {}) {
     flush,
     win,
     doc,
+    keydown(key, shiftKey = false, options = {}) {
+      const event = new Event("keydown", { cancelable: true });
+      Object.defineProperties(event, { key: { value: key }, shiftKey: { value: shiftKey } });
+      if (options.prevented) event.preventDefault();
+      else Object.assign(event, options);
+      doc.dispatchEvent(event);
+      return event.defaultPrevented;
+    },
     button,
     frames,
     startDrag: () => element.props.onPointerDown(pointer(29)),
@@ -136,6 +145,70 @@ test("keyboard activation completes only once and cancels its reset frame on unm
   assert.equal(ui.frames.size, 1);
   ui.unmount();
   assert.equal(ui.frames.size, 0);
+});
+
+for (const [key, shift] of [["Tab", false], ["Tab", true], ["Escape", false]]) {
+  test(`rider detail: ${shift ? "Shift+" : ""}${key} abandons the slide before open`, () => {
+    for (const source of ["keyboard", "pointer"]) {
+      const ui = mount({ cancelPendingOnDismissKey: true });
+      if (source === "keyboard") ui.click();
+      else {
+        ui.press(29, "touch");
+        ui.up(29, "touch");
+      }
+      assert.equal(ui.button.dataset.completing, "true", source);
+      assert.equal(ui.keydown(key, shift), key === "Escape", source);
+      ui.flush();
+      assert.equal(ui.opened(), 0, source);
+      assert.equal(ui.button.dataset.completing, "false", source);
+      assert.equal(ui.keydown("Escape"), false, "idle Escape remains available");
+      ui.click();
+      assert.equal(ui.keydown("ArrowDown"), false);
+      ui.flush();
+      assert.equal(ui.opened(), 1, "retry works");
+      assert.equal(ui.keydown("Escape"), false, "the opened dialog or cover handles Escape");
+      ui.unmount();
+    }
+  });
+}
+
+test("a rider launcher leaves keyboard shortcuts, composition and handled keys alone", () => {
+  for (const options of [
+    { isComposing: true },
+    { altKey: true },
+    { ctrlKey: true },
+    { metaKey: true },
+    { prevented: true },
+  ]) {
+    const ui = mount({ cancelPendingOnDismissKey: true });
+    ui.click();
+    assert.equal(ui.keydown("Escape", false, options), !!options.prevented);
+    assert.equal(ui.keydown("Tab", false, options), !!options.prevented);
+    ui.flush();
+    assert.equal(ui.opened(), 1);
+    ui.unmount();
+  }
+});
+
+test("an unmounted rider launcher leaves no delayed opening or dismissal", () => {
+  const ui = mount({ cancelPendingOnDismissKey: true });
+  ui.click();
+  ui.unmount();
+  assert.equal(ui.keydown("Escape"), false);
+  ui.flush();
+  assert.equal(ui.opened(), 0);
+});
+
+test("other slide launchers keep their original behavior during completion", () => {
+  for (const opensDialog of [true, false]) {
+    const ui = mount({ opensDialog });
+    ui.click();
+    assert.equal(ui.keydown("Tab"), false);
+    assert.equal(ui.keydown("Escape"), false);
+    ui.flush();
+    assert.equal(ui.opened(), 1);
+    ui.unmount();
+  }
 });
 
 for (const event of ["blur", "pagehide", "visibilitychange"]) {

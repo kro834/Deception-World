@@ -10,6 +10,10 @@ const archives = [
 ];
 
 test("archive home links retain a 48px hit target while their compact sigil stays 32px", () => {
+  const command = readFileSync(new URL("../public/archive-command.css", import.meta.url), "utf8");
+  const mobile = readFileSync(new URL("../public/archive-mobile-stability.css", import.meta.url), "utf8");
+  assert.match(command, /\.hero-topline \.archive-wordmark \{[^}]*min-height: 48px !important;/);
+  assert.match(mobile, /\.archive-wordmark \{[^}]*min-width: 48px;[^}]*min-height: 48px;/);
   for (const file of archives) {
     const html = readFileSync(file, "utf8");
     assert.match(html, /\.archive-wordmark \{[\s\S]*?box-sizing: border-box;[\s\S]*?min-height: 3rem;/);

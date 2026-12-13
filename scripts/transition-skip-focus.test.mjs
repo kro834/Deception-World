@@ -5,7 +5,7 @@ import test from "node:test";
 import ts from "typescript";
 import { createTransitionDecorationClock } from "../src/lib/transition-decoration-clock.ts";
 
-const source = readFileSync(new URL("../src/components/load-gate.tsx", import.meta.url), "utf8");
+const source = readFileSync(new URL("../src/components/load-gate-controller.tsx", import.meta.url), "utf8");
 const tree = ts.createSourceFile(
   "load-gate.tsx",
   source,

@@ -5,7 +5,10 @@ import test from "node:test";
 import sharp from "sharp";
 import { GALLERY_ARTWORKS } from "../src/components/gallery/gallery-data.ts";
 import { GALLERY_DETAIL } from "../src/components/gallery/gallery-detail-assets.ts";
+import { communityPostToArtwork } from "../src/components/gallery/gallery-community-client.ts";
+import { galleryImageRetrySource } from "../src/components/gallery/gallery-viewer-state.ts";
 import {
+  galleryCommunityFitSource,
   galleryDetailPlan,
   galleryZoomSource,
   galleryVisibleDetailTiles,
@@ -28,6 +31,56 @@ test("fit viewing includes native resolution while grid candidates stay bounded"
     for (const candidate of work.srcSet.split(","))
       assert.ok(Number.parseInt(candidate.trim().split(/\s+/)[1]) <= 900);
   }
+});
+
+const post = {
+  id: "u-fbc9077f-aee6-4083-8037-1f9705174410",
+  sequence: 1,
+  width: 2000,
+  height: 1500,
+  url: "/original.png?sig=1",
+  variants: [1200, 480, 1800, 900, 288].map((width) => ({ width, url: `/${width}.webp?sig=1` })),
+};
+const communityWork = communityPostToArtwork(post);
+const fit = (width, dpr, failed = [], previous, work = communityWork) =>
+  galleryCommunityFitSource(work, width, dpr, failed, previous);
+
+test("community fit waits for layout then picks the smallest sufficient raster at each DPR", () => {
+  assert.equal(fit(null, 2), undefined);
+  assert.equal(fit(0, 1), undefined);
+  assert.equal(fit(270, 1), "/288.webp?sig=1");
+  assert.equal(fit(320, 1), "/480.webp?sig=1");
+  assert.equal(fit(320, 2), "/900.webp?sig=1");
+  assert.equal(fit(320, 3), "/1200.webp?sig=1");
+  assert.equal(fit(450, 2), "/900.webp?sig=1");
+  assert.equal(fit(450.01, 2), "/1200.webp?sig=1");
+  assert.equal(fit(1000, 2), "/1800.webp?sig=1");
+});
+
+test("community fit upgrades on growth and retains a sufficient request until its URL changes", () => {
+  const before = fit(320, 1);
+  const larger = fit(320, 2, [], before);
+  assert.equal(larger, "/900.webp?sig=1");
+  assert.equal(fit(260, 1, [], larger), larger);
+  const refreshed = communityPostToArtwork({
+    ...post,
+    variants: post.variants.map(({ width }) => ({ width, url: `/${width}.webp?sig=2` })),
+  });
+  const updated = fit(320, 1, [before], larger, refreshed);
+  assert.equal(updated, "/480.webp?sig=2");
+  assert.equal(galleryImageRetrySource(updated, 1), "/480.webp?sig=2&retry=1");
+});
+
+test("community fit tries other adequate derivatives then lower resolutions before the original", () => {
+  const failed = [];
+  for (const width of [900, 1200, 1800, 480, 288]) {
+    const candidate = fit(320, 2, failed, failed.at(-1));
+    assert.equal(candidate, `/${width}.webp?sig=1`);
+    failed.push(candidate);
+  }
+  assert.equal(fit(320, 2, failed, failed.at(-1)), post.url);
+  assert.equal(fit(320, 2, [], post.url), "/900.webp?sig=1");
+  assert.equal(fit(320, 2, [], undefined, { full: post.url }), post.url);
 });
 
 test("low-density enlargement reuses the sufficient smaller candidate", () => {

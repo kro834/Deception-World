@@ -54,7 +54,7 @@ test("no source file, browser script or route list links the removed page", () =
 });
 
 test("his cut-in, launcher tile and record are gone from the shared gate and indexes", () => {
-  const gate = read("src/components/load-gate.tsx");
+  const gate = read("src/components/load-gate-controller.tsx");
   assert.doesNotMatch(gate, /"ciel"|ciel-cutin|ciel-ribbons/);
   assert.doesNotMatch(read("src/styles-world/22.css"), /ciel-(cutin|sky|ribbons|star)|cielRibbon|cielStar/);
   const thumbnails = read("src/lib/thumbnail-images.ts");

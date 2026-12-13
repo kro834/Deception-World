@@ -13,6 +13,7 @@ import {
 } from "react";
 import { useRouter, useRouterState } from "@tanstack/react-router";
 import { episodeReadingHistory } from "@/lib/episode-reading-history";
+import { EPISODE_CHAPTERS } from "@/lib/menu-page-context";
 import { isWorldEpisodeSceneId } from "@/lib/episode-scene-paths";
 import {
   EARLY_EPISODE_SCENE_LINK_SCRIPT,
@@ -539,20 +540,13 @@ export function EpisodePage({ no }: { no: string }) {
             ) : null}
           </dl>
           <nav className="ep-hero-steps" aria-label="このエピソードの目次">
-            <a className="ep-step-link" href="#ep-story">
-              あらすじ
-            </a>
-            <a className="ep-step-link" href="#ep-guide">
-              解説
-            </a>
-            {page.stills?.length ? (
-              <a className="ep-step-link" href="#ep-gallery">
-                画像集
-              </a>
-            ) : null}
-            <a className="ep-step-link" href="#ep-next">
-              次回予告
-            </a>
+            {EPISODE_CHAPTERS.filter(([id]) => id !== "ep-gallery" || page.stills?.length).map(
+              ([id, label]) => (
+                <a key={id} className="ep-step-link" href={`#${id}`}>
+                  {label}
+                </a>
+              ),
+            )}
           </nav>
           {coverDiscussion && (
             <ImageDiscussion

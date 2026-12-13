@@ -31,6 +31,12 @@
 
   useEffect(() => {
     syncRail(riderRail.current, riderTab);
+    if (riderTab !== riderTabRef.current) return;
+    // The active image may have failed before hydration or while fading out.
+    const image = shellRef.current?.querySelector<HTMLImageElement>(
+      "#rider-active-panel .rider-visual img.is-on",
+    );
+    if (image?.complete && image.naturalWidth === 0) recoverRiderArt(image);
   }, [riderTab]);
 
   // Only the selected classification's panel is rendered, so only its tab

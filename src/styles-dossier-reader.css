@@ -53,6 +53,8 @@ body:has(> main.manager-page .dossier-reader) {
     inset 0 1px 0 #ffffff0b,
     0 12px 36px #0004;
   font: 500 13px/1.5 var(--dossier-font-jp);
+  /* Keep the 48px navigation targets full-size even on the first animation frame. */
+  --dossier-plate-start-scale: 1;
 }
 @supports (backdrop-filter: blur(12px)) {
   .dossier-reader {
@@ -1042,7 +1044,7 @@ main.manager-page.rider-dossier-page .rider-nightmare-card-shade {
   from {
     opacity: 0;
     translate: 0 8px;
-    scale: 0.99;
+    scale: var(--dossier-plate-start-scale, 0.99);
   }
   to {
     opacity: 1;

@@ -324,7 +324,7 @@ test("Zeus reconciles compact launcher changes immediately without changing the 
   assert.equal(context.preferredPosition.current, position);
   assert.match(
     zeus,
-    /compactMenuObserver\.observe\(root,\s*\{\s*attributes: true,\s*attributeFilter: \["data-ipad-menu", "data-ipad-menu-scrolled", "data-viewport-chrome"\]/,
+    /compactMenuObserver\.observe\(root,\s*\{\s*attributes: true,\s*attributeFilter: \[\s*"data-ipad-menu",\s*"data-ipad-menu-scrolled",\s*"data-viewport-chrome",\s*"data-phone-landscape-hidden",\s*\]/,
   );
   assert.match(
     zeus,

@@ -1,4 +1,4 @@
-import { useEffect, useState, type MouseEvent, type ReactNode, type RefObject } from "react";
+import { useEffect, useLayoutEffect, useRef, useState, type MouseEvent, type ReactNode, type RefObject } from "react";
 
 const LOAD_COPY: Record<string, string> = {
   waiting: "表示設定に合わせて変身演出を準備します。",
@@ -33,6 +33,20 @@ function assemblyStatus(load: string, motionShown: boolean) {
   return LOAD_COPY[key] || LOAD_COPY.waiting;
 }
 
+// Progress is measured from the sticky frame's offset inside the runway.
+// When the retry controls appear or disappear above it, keep that offset
+// through the commit, only while the reader is actually inside the scene.
+function pinnedAssemblyPosition(runway: HTMLElement) {
+  const view = runway.ownerDocument.defaultView;
+  const frame = runway.querySelector<HTMLElement>(".rzn-frame");
+  if (!view || !frame) return null;
+  const pin = parseFloat(view.getComputedStyle(frame).top) || 0;
+  const { top } = runway.getBoundingClientRect();
+  const travel = runway.offsetHeight - frame.offsetHeight;
+  if (travel <= 0 || top > pin || top < pin - travel) return null;
+  return { runway, top, y: view.scrollY, width: view.innerWidth, height: view.innerHeight };
+}
+
 export function RexonanceAssemblyGuide({
   runwayRef,
   calls = [],
@@ -46,16 +60,38 @@ export function RexonanceAssemblyGuide({
   const [load, setLoad] = useState("waiting");
   // Whether the motion picture is up, whether the suit stands complete, and its active phase.
   const [scene, setScene] = useState({ motion: false, complete: false, phase: "prepare" });
+  const pinned = useRef<ReturnType<typeof pinnedAssemblyPosition>>(null);
+  const showRetry = load === "error";
+  useLayoutEffect(() => {
+    const before = pinned.current;
+    pinned.current = null;
+    if (!before || before.runway !== runwayRef.current) return;
+    const view = before.runway.ownerDocument.defaultView;
+    if (!view) return;
+    const shift = before.runway.getBoundingClientRect().top - before.top;
+    // Let native anchoring, a new scroll or a viewport change win.
+    if (!shift || view.scrollY !== before.y ||
+        view.innerWidth !== before.width || view.innerHeight !== before.height) return;
+    view.scrollTo({ top: before.y + shift, behavior: "instant" });
+  }, [showRetry, runwayRef]);
   useEffect(() => {
     const runway = runwayRef.current;
     if (!runway) return;
+    let retry = false;
     const update = () => {
-      const next = runway.dataset.rznLoad || "waiting";
+      const base = runway.dataset.rznLoad || "waiting";
+      const form = runway.dataset.rznFormLoad;
+      // A missing completion need not stop the base suit-up or its movie.
+      const next = base === "ready" && (form === "error" || form === "loading") ? form : base;
       const motion = runway.hasAttribute("data-rzn-state");
       const phase = runway.dataset.rznPhase || "prepare";
       // One announcement per completion: the phase flips on the scroll, the
       // status only when it reaches (or leaves) the finished suit.
       const complete = next === "ready" && phase === "complete";
+      if (retry !== (next === "error")) {
+        retry = next === "error";
+        pinned.current = pinnedAssemblyPosition(runway);
+      }
       setLoad(next);
       setScene((current) =>
         current.motion === motion && current.complete === complete && current.phase === phase
@@ -67,7 +103,7 @@ export function RexonanceAssemblyGuide({
     const observer = new MutationObserver(update);
     observer.observe(runway, {
       attributes: true,
-      attributeFilter: ["data-rzn-load", "data-rzn-state", "data-rzn-phase"],
+      attributeFilter: ["data-rzn-load", "data-rzn-form-load", "data-rzn-state", "data-rzn-phase"],
     });
     return () => observer.disconnect();
   }, [runwayRef]);
@@ -95,7 +131,7 @@ export function RexonanceAssemblyGuide({
         <p className="visually-hidden">
           スクロールの速さで、装着の速さが変わる。装甲の接近から固定、出力の起動までを、自分のペースで。
         </p>
-        <div className={load === "error" ? undefined : "visually-hidden"}>
+        <div className={showRetry ? undefined : "visually-hidden"}>
           <p className="rxs-assembly-status" role="status" aria-live="polite" aria-atomic="true">
             {status}
           </p>
@@ -125,11 +161,15 @@ export function RexonanceAssemblyGuide({
       </div>
       <div className="rxs-assembly-controls">
         {formPicker}
-        {load === "error" ? (
+        {showRetry ? (
           <button
             type="button"
             className="rxs-assembly-retry"
-            onClick={() => runwayRef.current?.dispatchEvent(new Event("rexonance:assembly-retry"))}
+            onClick={() => {
+              const runway = runwayRef.current;
+              const formOnly = runway?.dataset?.rznLoad === "ready" && runway.dataset.rznFormLoad === "error";
+              runway?.dispatchEvent(new Event(formOnly ? "rexonance:assembly-form-retry" : "rexonance:assembly-retry"));
+            }}
           >
             素材を再読み込み
           </button>

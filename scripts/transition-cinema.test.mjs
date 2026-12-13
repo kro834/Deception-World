@@ -4,12 +4,12 @@ import test from "node:test";
 
 // The file shutter (2026-09-29): every covered route change closes onto what
 // was pressed and opens from the destination's portrait frame
-// (src/components/load-gate.tsx, src/styles-transition-cinema.css).
+// (src/components/load-gate-controller.tsx, src/styles-transition-cinema.css).
 
 const read = (path) =>
   readFileSync(new URL(`../${path}`, import.meta.url), "utf8").replaceAll("\r\n", "\n");
 
-const gate = read("src/components/load-gate.tsx");
+const gate = read("src/components/load-gate-controller.tsx");
 const root = read("src/routes/__root.tsx");
 const source = read("src/styles-transition-cinema.css");
 const css = source.replace(/\/\*[\s\S]*?\*\//g, "");
@@ -222,7 +222,7 @@ test("the hand-over: rendered under the still cover, two frames, then data-loadi
 });
 
 test("the shutter closes onto the pressed card and lands on the portrait frame", () => {
-  assert.match(gate, /document\.addEventListener\("pointerdown", notePress, true\);/);
+  assert.match(read("src/components/route-scroll-guards.ts"), /document\.addEventListener\("pointerdown", notePress, true\);/);
   assert.match(
     gate,
     /\.closest\("\.rider-detail"\)\s*\?\.querySelector<HTMLImageElement>\("\.rider-visual img\.is-on"\)/,

@@ -1,6 +1,7 @@
 import { useRef } from "react";
 import { Link, useRouter, useRouterState } from "@tanstack/react-router";
 import { getInquiryGuide, getInquiryStop } from "@/lib/inquiry-guides";
+import { isWorldReadingSection } from "@/lib/world-reading-section";
 import { RecordReturnNavigation } from "./record-return-navigation";
 import { SceneReturnNavigation } from "./scene-return-navigation";
 
@@ -23,6 +24,8 @@ export function InquiryGuideNavigation() {
   const stop = getInquiryStop(guide, location.pathname);
   if (!guide || !stop) return null;
   const index = guide.stops.indexOf(stop);
+  const readingSection =
+    location.pathname === "/world" ? isWorldReadingSection(location.hash) : Boolean(stop.hash);
   const previous = guide.stops[index - 1];
   const next = guide.stops[index + 1];
 
@@ -100,6 +103,9 @@ export function InquiryGuideNavigation() {
               hash: location.hash,
               replace: true,
               resetScroll: false,
+              // Removing only the guide query must not jump back to the
+              // section the reader entered. Hash scrolling is independent of resetScroll.
+              hashScrollIntoView: readingSection ? false : undefined,
             });
           }}
         >

@@ -1,9 +1,10 @@
 // Local production-preview only: BASE_URL=http://127.0.0.1:8082 node scripts/verify-skip-link-fallback.mjs
 import assert from "node:assert/strict";
 import { chromium } from "playwright";
+import { localUrl } from "./harness/runtime.mjs";
+import { EPISODE_ROUTE_META } from "../src/lib/episode-route-meta.ts";
 
-const base = new URL(process.env.BASE_URL || "http://127.0.0.1:8082");
-assert.equal(base.hostname, "127.0.0.1", "skip link verification requires a loopback build");
+const base = localUrl(process.env.BASE_URL || "http://127.0.0.1:8082");
 const targets = [
   ["/download", "export-heading"],
   ["/form-archive", "form-archive-main"],
@@ -11,23 +12,39 @@ const targets = [
   ["/search", "search-title"],
   ["/staff-registration", "staff-registration-title"],
   ["/dream-chapter", "dream-title"],
+  ["/ex-saga-driver", "main"],
   ["/rexonance-saga", "rxs-title"],
+  ["/rexonance-saga-s-quasar", "main"],
   ["/extreme-saga", "exs-title"],
   ["/far-from-saga", "ffs-title"],
   ["/illusionculum-saga", "ics-title"],
   ["/meta-unitas-saga", "mus-title"],
   ["/final-stage", "fst-title"],
   ["/gallery", "gallery-title"],
+  ["/gallery-tours", "main"],
+  ["/exhibition", "main"],
+  ["/saga-cinema", "main"],
   ["/library", "library-main"],
   ["/transformation-lab", "lab-title"],
   ["/world", "top"],
   ["/world-map", "world-map-title"],
-  ...Array.from({ length: 6 }, (_, i) => [`/world/ep/0${i + 1}`, "episode-title"]),
+  ["/World-Map", "world-map-title"],
+  ["/World/EP/01", "episode-title"],
+  ...EPISODE_ROUTE_META.map(({ no }) => [`/world/ep/${no}`, "episode-title"]),
 ];
 for (const [path, id] of targets) {
-  const response = await fetch(new URL(path, base));
-  assert.ok(response.ok, path);
+  // /login without a destination is normalized by the router. Check that
+  // single, local hop explicitly so no redirect can leave the preview.
+  let response = await fetch(new URL(path, base), { redirect: path === "/login" ? "manual" : "error" });
+  if (path === "/login" && response.status === 307) {
+    const destination = "/login?returnTo=%2Fworld";
+    assert.equal(response.headers.get("location"), destination, path);
+    await response.body?.cancel();
+    response = await fetch(new URL(destination, base), { redirect: "error" });
+  }
+  assert.equal(response.status, 200, path);
   const html = await response.text();
+  if (path === "/login") assert.ok(html.includes('class="dw-account-back" href="/world"'), path);
   assert.ok(html.includes(`class="dw-skip-link" href="#${id}"`), path);
   const tag = html.match(new RegExp(`<(?:main|h1|section)\\b[^>]*\\bid="${id}"[^>]*>`))?.[0];
   assert.ok(tag?.includes('tabindex="-1"') && tag.includes("data-skip-native-target"), path);
@@ -44,7 +61,7 @@ try {
   let release;
   await page.route("**/*", async (route) => {
     const request = route.request();
-    if (new URL(request.url()).origin !== base.origin || !["GET", "HEAD"].includes(request.method()))
+    if (new URL(request.url()).origin !== base || !["GET", "HEAD"].includes(request.method()))
       return route.abort();
     if (gate && request.resourceType() === "script") await gate;
     return route.continue();
@@ -56,6 +73,70 @@ try {
   );
   const hasHydrated = () =>
     Object.keys(document.querySelector(".dw-skip-link")).some((key) => key.startsWith("__reactProps$"));
+  const nativeSkipVisible = (attached) => {
+    const target = document.querySelector("#main:target:focus-visible");
+    if (!target || target !== document.activeElement) return false;
+    if (attached && !Object.keys(target).some((key) => key.startsWith("__reactProps$"))) return false;
+    const cinema = location.pathname === "/saga-cinema";
+    const heading = target.matches("h1") ? target : target.querySelector(cinema ? ".hero .logo-crop" : "h1");
+    const header = document.querySelector(".tb-nav-shell, .gallery-topbar, .saga-cinema .site-header");
+    if (!heading || !header) return false;
+    // The cinema focuses the whole main, but its visible ring is around the hero logo.
+    const mark = cinema ? heading : target;
+    const styles = getComputedStyle(mark);
+    const width = parseFloat(styles.outlineWidth);
+    const clearance = mark === heading ? parseFloat(styles.outlineOffset) + width : 0;
+    const bounds = heading.getBoundingClientRect();
+    return (
+      styles.outlineStyle === "solid" && width >= 2 &&
+      bounds.width > 0 && bounds.height > 0 &&
+      bounds.top - clearance >= header.getBoundingClientRect().bottom &&
+      bounds.bottom + clearance <= innerHeight &&
+      (!header.matches(".tb-nav-shell") || target.closest(".tb-hero")?.scrollTop === 0)
+    );
+  };
+  // Before hydration a fragment may scroll correctly yet leave focus on
+  // <body>. Exercise the native keyboard path, including a selected work.
+  const skipOffset = () => {
+    const heading = document.querySelector("#main");
+    const padding = parseFloat(getComputedStyle(document.documentElement).scrollPaddingTop) || 0;
+    return padding + parseFloat(getComputedStyle(heading).scrollMarginBlockStart);
+  };
+  for (const [path, width, height] of [
+    ["/exhibition?work=g113", 390, 844],
+    ["/gallery-tours", 390, 844],
+    ["/saga-cinema", 390, 844],
+    ["/rexonance-saga-s-quasar", 390, 844],
+    ["/rexonance-saga-s-quasar", 1440, 900],
+  ]) {
+    await page.setViewportSize({ width, height });
+    let initialOffset;
+    gate = new Promise((resolve) => { release = resolve; });
+    try {
+      await page.goto(new URL(path, base).href, { waitUntil: "commit" });
+      await page.locator("#main").waitFor();
+      assert.equal(await page.evaluate(hasHydrated), false, path);
+      await page.keyboard.press("Tab");
+      assert.ok(await skip.evaluate((element) => element === document.activeElement), path);
+      await page.keyboard.press("Enter");
+      await page.waitForFunction(nativeSkipVisible, false);
+      initialOffset = await page.evaluate(skipOffset);
+      assert.equal(page.url(), new URL(`${path}#main`, base).href);
+    } finally {
+      release();
+      gate = undefined;
+    }
+    await page.waitForFunction(hasHydrated);
+    if (path === "/rexonance-saga-s-quasar") {
+      // The world sheet starts contributing scroll padding after React
+      // attaches. A late fragment scroll must not add the header twice.
+      await page.waitForFunction(() => document.documentElement.dataset.mode === "world");
+      assert.equal(await page.evaluate(skipOffset), initialOffset, `${path} at ${width}px`);
+    }
+    await page.waitForFunction(nativeSkipVisible, true);
+    assert.equal(page.url(), new URL(`${path}#main`, base).href);
+    console.log(`${width}px ${path}: native keyboard skip and visible focus through hydration passed`);
+  }
   const layout = () => title.evaluate((element) => {
     const bounds = element.getBoundingClientRect();
     const styles = getComputedStyle(element);
@@ -108,6 +189,12 @@ try {
     assert.equal(new URL(page.url()).hash, "#wm-selected-record");
     assert.equal(await page.evaluate(() => history.length), historyBefore);
     assert.deepEqual(await layout(), { focused: true, outline: true, marker: "true", visible: true });
+    // The link keeps the fragment. Its last pending alignment must not
+    // scroll the focused heading back out of view after the first frame.
+    await page.waitForFunction(() => !document.documentElement.hasAttribute("data-route-scroll-settling"));
+    assert.deepEqual(await layout(), { focused: true, outline: true, marker: "true", visible: true });
+    assert.equal(new URL(page.url()).hash, "#wm-selected-record");
+    assert.equal(await page.evaluate(() => history.length), historyBefore);
     console.log(`${width}px: normal/deep native skip, visible focus, hydrated hash and marker passed`);
   }
   console.log(`${targets.length} SSR skip targets verified`);

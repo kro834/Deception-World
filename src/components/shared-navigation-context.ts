@@ -1,8 +1,5 @@
 import { createContext, useContext } from "react";
-import type {
-  OpeningHandoffDestination,
-  OpeningHandoffSource,
-} from "@/components/cinematic/opening-handoff";
+import type { OpeningHandoffDestination, OpeningHandoffSource } from "./cinematic/opening-handoff";
 import type { GuardedSearch } from "@/lib/guarded-href";
 
 export type GoOptions = {
@@ -13,13 +10,14 @@ export type GoOptions = {
   transition?: "dream";
   transitionCovered?: boolean;
   focusDestination?: boolean;
+  fromRiderControl?: boolean;
 };
 
 export type LoadGateApi = {
+  prepare?: () => true | Promise<boolean>;
   go: (opts: GoOptions) => Promise<void>;
   beginOpeningHandoff: (source: OpeningHandoffSource) => boolean;
   notifyOpeningDestination: (destination: OpeningHandoffDestination) => void;
-  prepare?: () => true | Promise<boolean>;
 };
 
 export const LoadGateContext = createContext<LoadGateApi | null>(null);

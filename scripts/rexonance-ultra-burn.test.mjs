@@ -46,7 +46,7 @@ const CORE = [30, 30];
 
 /** A document whose canvases record every call (target, method, args, and
  * the context's alpha and composite at the time), and count what is made. */
-function recordingDocument() {
+function recordingDocument(readPixels = (w, h) => new Uint8ClampedArray(w * h * 4).fill(255)) {
   const calls = [];
   const images = [];
   const made = { canvases: 0, imageData: 0, gradients: 0, reads: 0 };
@@ -67,7 +67,7 @@ function recordingDocument() {
             return image;
           };
         if (key === "getImageData")
-          return (x, y, w, h) => ((made.reads += 1), { data: new Uint8ClampedArray(w * h * 4).fill(255) });
+          return (x, y, w, h) => ((made.reads += 1), { data: readPixels(w, h) });
         if (key === "createRadialGradient" || key === "createLinearGradient") return gradient;
         return (...args) =>
           calls.push({
@@ -175,17 +175,22 @@ test("the burn replaces the standard suit with ULTRA behind its front and alloca
   // The first frame registers the two suits (once).
   burn.draw(sink, 0.2, standard, ultra, 0.1);
   const after = { ...made };
+  const maskCanvas = calls.find((c) => c.method === "putImageData" && c.args[0] === images[0]).target;
+  let progress = 0.2;
   const masks = [];
   const keep = (u) => {
     calls.length = 0;
     main.calls.length = 0;
     burn.draw(sink, u, standard, ultra, u * 3);
-    // (The mask is the first image the burn made; once every cell is burnt
-    // through it is not uploaded, and ULTRA's art is laid in as it is.)
-    const put = calls.find((c) => c.method === "putImageData" && c.args[0] === images[0]);
+    // Both cut and reveal use the same mask, uploaded once per new pose
+    // until the whole suit is laid in as it is.
+    const uploads = calls.filter((c) => c.method === "putImageData" && c.args[0] === images[0]);
+    const uses = calls.filter((c) => c.method === "drawImage" && c.args[0] === maskCanvas && c.mode === "destination-in");
     const whole = main.calls.some((c) => c.method === "drawImage" && c.args[0] === ultra && c.mode === "source-over");
     masks.push(Array.from(images[0].data.filter((_, i) => i % 4 === 3)));
-    assert.ok(put || whole, `the front is drawn at ${u}`);
+    assert.equal(uploads.length, whole || u === progress ? 0 : 1, `mask uploads at ${u}`);
+    assert.equal(uses.length, whole ? 0 : 2, `the front is drawn at ${u}`);
+    progress = u;
     return main.calls;
   };
   let previous = null;
@@ -222,10 +227,90 @@ test("the burn replaces the standard suit with ULTRA behind its front and alloca
   assert.equal(pose(1.2), pose(1.2));
   // No per-frame allocation: nothing made after the first frame.
   assert.deepEqual(made, after);
-  // The same two suits again register nothing; a new pair re-registers.
+  // The same two suits again register nothing.
   const reads = made.reads;
   burn.draw(sink, 0.5, standard, ultra, 1);
   assert.equal(made.reads, reads);
+  burn.dispose();
+});
+
+test("the front follows the scroll exactly while flames and embers keep moving on the clock", () => {
+  for (const coarse of [true, false]) {
+    const { document, calls, made, images } = recordingDocument();
+    const burn = createRexonanceUltraBurn(document, SIZE, CORE, coarse);
+    const standard = {};
+    const ultra = {};
+    const main = document.createElement("canvas");
+    burn.prepare(standard, ultra);
+    const ready = { ...made };
+    const draw = (u, clock, uploads) => {
+      calls.length = 0;
+      burn.draw(main.getContext("2d"), u, standard, ultra, clock);
+      const put = calls.filter((c) => c.method === "putImageData");
+      assert.deepEqual(put.map((c) => images.indexOf(c.args[0])), uploads, `uploads at ${u}, ${clock}`);
+      return calls.filter((c) => c.method === "drawImage");
+    };
+    const first = draw(0.3, 1, [0, 1]);
+    const mask = images[0].data.slice();
+    const line = images[1].data.filter((_, i) => i % 4 === 3);
+    assert.ok(line.some(Boolean));
+    assert.deepEqual(draw(0.3, 1, []), first);
+    const held = draw(0.3, 1.2, []);
+    const sprites = (frame, mode) =>
+      frame.filter((c) => c.target === main && c.args.length === 9 && c.mode === mode);
+    for (const mode of ["screen", "lighter"]) {
+      assert.ok(sprites(first, mode).length > 20);
+      assert.notDeepEqual(sprites(held, mode), sprites(first, mode), mode);
+    }
+    draw(0.3 + Number.EPSILON, 1.2, [0, 1]); // no progress quantisation
+    draw(0.55, 1.2, [0]); // the line is out, the mask still moves
+    assert.notDeepEqual(images[0].data, mask);
+    const whole = draw(0.75, 1.2, []);
+    assert.ok(whole.some((c) => c.target === main && c.args[0] === ultra));
+    assert.ok(images[0].data.every((v) => v === 255));
+    const settled = draw(0.9, 1.2, []);
+    assert.ok(sprites(settled, "lighter").length > 20, "the last embers still rise");
+    assert.notDeepEqual(sprites(draw(0.9, 1.4, []), "lighter"), sprites(settled, "lighter"));
+    assert.deepEqual(draw(0.3, 1, [0, 1]), first, "scrub back through the whole suit");
+    assert.deepEqual(images[0].data, mask);
+    assert.deepEqual(images[1].data.filter((_, i) => i % 4 === 3), line);
+    assert.deepEqual(made, ready);
+    burn.dispose();
+  }
+});
+
+test("changing either suit at held progress replaces the registered front, including an empty silhouette", () => {
+  let empty = false;
+  const { document, calls, made, images } = recordingDocument((w, h) =>
+    new Uint8ClampedArray(w * h * 4).fill(empty ? 0 : 255),
+  );
+  const main = document.createElement("canvas");
+  const burn = createRexonanceUltraBurn(document, SIZE, CORE, true);
+  const standard = {};
+  const ultra = {};
+  const next = {};
+  const draw = (from, to) => {
+    calls.length = 0;
+    burn.draw(main.getContext("2d"), 0.3, from, to, 1);
+    return calls.filter((c) => c.method === "putImageData").map((c) => images.indexOf(c.args[0]));
+  };
+  assert.deepEqual(draw(standard, ultra), [0, 1]);
+  const mask = images[0].data.slice();
+  const line = calls.find((c) => c.method === "putImageData" && c.args[0] === images[1]).target;
+  burn.prepare(standard, ultra);
+  assert.deepEqual(draw(standard, ultra), []);
+  assert.equal(made.reads, 1);
+  empty = true;
+  burn.prepare(standard, next);
+  assert.deepEqual(draw(standard, next), [0]);
+  assert.equal(made.reads, 2);
+  assert.notDeepEqual(images[0].data, mask);
+  assert.ok(!calls.some((c) => c.method === "drawImage" && c.args[0] === line));
+  empty = false;
+  assert.deepEqual(draw({}, next), [0, 1]);
+  assert.equal(made.reads, 3);
+  assert.deepEqual(images[0].data, mask);
+  assert.ok(calls.some((c) => c.target === main && c.method === "drawImage" && c.args[0] === line));
   burn.dispose();
 });
 

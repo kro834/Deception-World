@@ -28,6 +28,73 @@ function load(path, imports = {}) {
   return module.exports;
 }
 const graph = load("src/lib/world-map-data.ts");
+const mapHistoryModule = ts.transpileModule(
+  readFileSync("src/components/world-map/world-map-history.ts", "utf8"),
+  { compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022 } },
+).outputText;
+
+test("Forward restores the map camera when Back beats the last search render", () => {
+  // A confirmed query replaces the entry synchronously but React has not yet
+  // changed the graph. Use the router's real event order without a timer race.
+  function roundTrip(queries) {
+    const api = {};
+    const window = { history: {}, addEventListener() {}, removeEventListener() {} };
+    new Function("window", "document", "require", "exports", mapHistoryModule)(
+      window, { activeElement: null }, () => graph, api,
+    );
+    const entry = (key, q) => ({
+      pathname: "/world-map", href: "/world-map?q=" + q, hash: "", state: { __TSR_key: key },
+    });
+    const events = {};
+    const listen = (event, callback) => {
+      events[event] = callback;
+      return () => delete events[event];
+    };
+    const start = entry("start", "");
+    const previous = entry("previous", "");
+    const router = {
+      history: { location: start, subscribe: (cb) => listen("history", cb) },
+      state: { resolvedLocation: start },
+      subscribe: listen,
+    };
+    const initial = {
+      q: "", page: 2, kind: "all", node: "a", view: { x: 28, y: -7, zoom: 1.3 },
+      size: { width: 350, height: 420 }, recordOrigin: { node: "a", occurrence: 0 },
+    };
+    let pending;
+    const applied = [];
+    const snapshot = { current: initial };
+    const stop = api.watchMapHistory(router, {
+      graph: snapshot, pendingQuery: () => pending,
+      cancelRequests() { pending = undefined; },
+      apply(visit) { applied.push(visit); },
+    });
+    let last;
+    for (const [i, q] of queries.entries()) {
+      pending = q;
+      last = entry("search-" + i, q ?? "other");
+      events.history({ action: { type: "REPLACE" }, location: last });
+    }
+    events.history({ action: { type: "BACK" }, location: previous });
+    events.onBeforeRouteMount({ toLocation: previous });
+    router.state.resolvedLocation = previous;
+    snapshot.current = { ...initial, view: { x: 0, y: 0, zoom: 1 }, page: 0 };
+    events.history({ action: { type: "FORWARD" }, location: last });
+    events.onBeforeRouteMount({ toLocation: last });
+    stop();
+    assert.deepEqual(events, {});
+    return { applied, initial };
+  }
+  for (const queries of [["レ"], ["レ", "レディック"], ["レ", ""]]) {
+    const { applied, initial } = roundTrip(queries);
+    const q = queries.at(-1);
+    assert.deepEqual(applied, [{ ...initial, q, page: q ? 0 : initial.page }]);
+  }
+  // An unrelated redirect must never borrow the departing map's camera.
+  assert.deepEqual(roundTrip([undefined]).applied, []);
+  assert.deepEqual(roundTrip(["レ", undefined]).applied, []);
+});
+
 const sources = load("src/components/world/world-annex-data.ts");
 const forms = load("src/components/search/form-archive-index.ts");
 // Capture navigation requests from the actual route; the logical history

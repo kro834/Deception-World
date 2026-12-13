@@ -21,6 +21,7 @@ export function holdFragmentPath(root, target, environment = window) {
   });
   // One deliberate layout read per navigation, never in a scroll frame.
   target.getBoundingClientRect();
+  let paintFrame = null;
   let quietTimer = 0;
   let limitTimer = 0;
   let clickFallback = 0;
@@ -29,6 +30,7 @@ export function holdFragmentPath(root, target, environment = window) {
   const release = () => {
     if (finished) return;
     finished = true;
+    if (paintFrame !== null) environment.cancelAnimationFrame(paintFrame);
     environment.clearTimeout(quietTimer);
     environment.clearTimeout(limitTimer);
     environment.clearTimeout(clickFallback);
@@ -70,7 +72,7 @@ export function holdFragmentPath(root, target, environment = window) {
   };
   const onScroll = () => {
     environment.clearTimeout(quietTimer);
-    quietTimer = environment.setTimeout(finishWhenIdle, 240);
+    if (paintFrame === null) quietTimer = environment.setTimeout(finishWhenIdle, 240);
   };
   environment.addEventListener("scroll", onScroll, { passive: true });
   environment.addEventListener("pointerdown", onPointerDown, { passive: true });
@@ -81,7 +83,18 @@ export function holdFragmentPath(root, target, environment = window) {
   environment.addEventListener("blur", release);
   environment.addEventListener("pagehide", release);
   limitTimer = environment.setTimeout(finishWhenIdle, 3000);
-  onScroll();
+  // On a cold return, hydration can outlast the quiet timer before the
+  // browser paints the sections above the reader. Let it remember their
+  // actual sizes before restoring content-visibility: auto. Keep the same
+  // hard stop, input cancellation and single layout read.
+  if (target.closest?.("#cases") && environment.requestAnimationFrame) {
+    paintFrame = environment.requestAnimationFrame(() => {
+      paintFrame = environment.requestAnimationFrame(() => {
+        paintFrame = null;
+        onScroll();
+      });
+    });
+  } else onScroll();
   return release;
 }
 
@@ -116,8 +129,9 @@ export function mountStableFragmentNavigation(root, environment = window) {
     } catch {
       return;
     }
-    const target = root.ownerDocument.getElementById(id);
-    if (!target || !root.contains(target)) return;
+    if (!id) return;
+    const target = id === root.id ? root : root.querySelector(`#${environment.CSS.escape(id)}`);
+    if (!target) return;
     cancelRevisit();
     release();
     release = holdFragmentPath(root, target, environment);
@@ -146,5 +160,120 @@ export function mountStableFragmentNavigation(root, environment = window) {
     root.removeEventListener("click", prepare);
     cancelRevisit();
     release();
+  };
+}
+
+// The router restores absolute pixels. After rotation that can put the reader
+// thousands of pixels past the chronicle heading. Only remember exact landings,
+// never a reading position further down the same history entry.
+export function mountChronicleReturn(root, router, environment = window) {
+  if (!root) return () => {};
+  const landings = new Map();
+  const doc = root.ownerDocument;
+  let screening;
+  let dismissedAt;
+  let transfer;
+  let releaseFocus;
+  const leave = router.subscribe("onBeforeNavigate", ({ fromLocation, toLocation }) => {
+    const key = fromLocation?.state.__TSR_key;
+    transfer = undefined;
+    const destination = toLocation?.state.__TSR_key;
+    // A normal Back first leaves the dialog copy for the underlying poster
+    // entry. Only the next departure from that exact entry can use the handoff.
+    const justDismissed = dismissedAt;
+    dismissedAt = undefined;
+    if (
+      destination &&
+      fromLocation?.state.dreamDialogEntry &&
+      fromLocation.hash === "posters" &&
+      toLocation.hash === "posters" &&
+      doc.querySelector(".dream-screening-dialog[open]")
+    ) dismissedAt = destination;
+    // A multi-entry traversal can still leave the open room directly.
+    // The dialog lives in a portal, outside the chapter root.
+    let opener;
+    if (
+      key &&
+      destination &&
+      fromLocation.hash === "posters" &&
+      toLocation.hash === "chronicle" &&
+      (key === justDismissed || doc.querySelector(".dream-screening-dialog[open]"))
+    ) {
+      // Closing the portal can restore native focus to the now off-screen opener.
+      opener = root.querySelector(".dream-screening-trigger:enabled");
+      screening = { posters: key, chronicle: destination };
+    }
+    if (screening) {
+      const from = fromLocation?.hash;
+      const to = toLocation?.hash;
+      if (
+        key &&
+        destination &&
+        from !== to &&
+        screening[from] === key &&
+        screening[to] === destination
+      ) {
+        transfer = { destination, previous: doc.activeElement, from, opener };
+      } else {
+        screening = undefined;
+      }
+    }
+    if (!key || fromLocation.hash !== "chronicle") return;
+    landings.delete(key);
+    const section = root.querySelector("#chronicle");
+    if (!section) return;
+    const margin = parseFloat(environment.getComputedStyle(section).scrollMarginTop);
+    if (Math.abs(section.getBoundingClientRect().top - margin) <= 1) {
+      landings.set(key, { width: environment.innerWidth, y: environment.scrollY });
+    }
+  });
+  // Run synchronously after TanStack's instant restoration. No delayed work
+  // should move the page again after the reader starts scrolling.
+  const arrive = router.subscribe("onRendered", ({ toLocation }) => {
+    const key = toLocation.state.__TSR_key;
+    const pending = transfer;
+    transfer = undefined;
+    const active = doc.activeElement;
+    const returning =
+      pending &&
+      pending.destination === key &&
+      (active === doc.body ||
+        (pending.opener && active === pending.opener) ||
+        (active === pending.previous && root.querySelector("#" + pending.from)?.contains(active)));
+    if (toLocation.hash === "posters" && returning) {
+      const trigger = root.querySelector(".dream-screening-trigger:enabled");
+      const bounds = trigger?.getBoundingClientRect();
+      const nav = root.querySelector(".dream-chapter-nav")?.getBoundingClientRect().bottom ?? 0;
+      if (bounds?.height && bounds.top >= nav && bounds.bottom <= environment.innerHeight)
+        trigger.focus({ preventScroll: true });
+      return;
+    }
+    if (toLocation.hash !== "chronicle") return;
+    const saved = landings.get(key);
+    landings.delete(key);
+    if (!saved || Math.abs(saved.y - environment.scrollY) > 1) return;
+    const section = root.querySelector("#chronicle");
+    if (!section) return;
+    const rotated = saved.width !== environment.innerWidth;
+    if (rotated) section.scrollIntoView({ block: "start", behavior: "instant" });
+    if ((returning || (rotated && active === doc.body)) && !section.hasAttribute("tabindex")) {
+      const top = section.getBoundingClientRect().top;
+      if (top < 0 || top >= environment.innerHeight) return;
+      section.tabIndex = -1;
+      releaseFocus = () => {
+        section.removeEventListener("blur", releaseFocus);
+        section.removeAttribute("tabindex");
+        releaseFocus = undefined;
+      };
+      section.addEventListener("blur", releaseFocus);
+      section.focus({ preventScroll: true });
+    }
+  });
+  return () => {
+    leave();
+    arrive();
+    releaseFocus?.();
+    landings.clear();
+    transfer = screening = undefined;
   };
 }

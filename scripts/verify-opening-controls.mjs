@@ -1,21 +1,26 @@
 // Standalone opening-control browser regression. Run against a built preview or
 // dev server with BASE_URL=http://localhost:8080 and PW_ENGINE=chrome|webkit.
-// Screenshots go to output/playwright/opening-controls. These emulated browser
-// sizes do not constitute physical iPad Safari verification.
+// OUTPUT_DIR defaults to output/playwright/opening-controls.
+// Emulated browser sizes do not constitute physical iPad Safari verification.
 import assert from "node:assert/strict";
 import { mkdirSync } from "node:fs";
 import { join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { chromium, webkit } from "playwright";
+import { browserChannel } from "./harness/runtime.mjs";
 
 const base = process.env.BASE_URL || "http://localhost:8080";
 const requestedEngine = (process.env.PW_ENGINE || "chrome").toLowerCase();
-const engine = requestedEngine === "chromium" ? "chrome" : requestedEngine;
-assert.ok(engine === "chrome" || engine === "webkit", `PW_ENGINE must be chrome or webkit, got ${engine}`);
+assert.ok(
+  ["chrome", "chromium", "webkit"].includes(requestedEngine),
+  `PW_ENGINE must be chrome or webkit, got ${requestedEngine}`,
+);
+const engine = requestedEngine === "webkit" ? "webkit" : browserChannel();
 const browserType = engine === "webkit" ? webkit : chromium;
-const browser = await browserType.launch(engine === "chrome" ? { channel: "chrome" } : {});
-const outputDir = resolve(dirnameOfScript(), "../output/playwright/opening-controls");
+const outputDir =
+  process.env.OUTPUT_DIR || resolve(dirnameOfScript(), "../output/playwright/opening-controls");
 mkdirSync(outputDir, { recursive: true });
+const browser = await browserType.launch(engine === "webkit" ? {} : { channel: engine });
 
 const profiles = [
   { name: "320x568", viewport: { width: 320, height: 568 } },

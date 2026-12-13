@@ -1,6 +1,6 @@
 import { writeFile } from "node:fs/promises";
 import { join } from "node:path";
-import { compareConditions } from "./comparison-conditions.mjs";
+import { groupProbeRuns } from "./comparison-conditions.mjs";
 
 const escape = (value) =>
   String(value ?? "").replace(
@@ -17,17 +17,10 @@ const median = (numbers) => {
 };
 export function compareMetrics(probe) {
   const groups = new Map();
-  for (const run of probe?.runs ?? []) {
-    const key = JSON.stringify([run.engine, run.profile, run.route]);
-    if (!groups.has(key))
-      groups.set(key, {
-        engine: run.engine,
-        profile: run.profile,
-        route: run.route,
-        baseline: [],
-        candidate: [],
-      });
-    if (run.status === "passed") groups.get(key)[run.side]?.push(run);
+  for (const pair of groupProbeRuns(probe)) {
+    const key = JSON.stringify([pair.engine, pair.profile, pair.route]);
+    if (!groups.has(key)) groups.set(key, []);
+    groups.get(key).push(pair);
   }
   const metrics = {
     firstFrameDelay: (r) => r.metrics?.frame?.firstFrameDelayMs,
@@ -39,57 +32,49 @@ export function compareMetrics(probe) {
         ? r.metrics.longTasks.entries.reduce((n, e) => n + e.duration, 0)
         : null,
   };
-  return [...groups.values()].flatMap((group) =>
-    Object.entries(metrics).map(([metric, get]) => {
-      const paired = group.baseline.length && group.candidate.length;
-      const baselineRuns = paired
-        ? group.baseline.filter((r) => group.candidate.some((c) => c.sample === r.sample))
-        : group.baseline;
-      const candidateRuns = paired
-        ? group.candidate.filter((r) => group.baseline.some((b) => b.sample === r.sample))
-        : group.candidate;
-      const conditions = baselineRuns.map((run) => ({
-        sample: run.sample,
-        ...compareConditions(
-          run,
-          candidateRuns.find((candidate) => candidate.sample === run.sample),
-        ),
-      }));
-      const conditionProblems = conditions.filter((condition) => condition.status !== "matched");
-      const conditionsMatch = conditions.length > 0 && !conditionProblems.length;
-      const baselineValues = baselineRuns.map(get).filter(Number.isFinite),
-        candidateValues = candidateRuns.map(get).filter(Number.isFinite);
-      const baseline = median(baselineValues),
-        candidate = median(candidateValues);
+  return [...groups.values()].flatMap((pairs) => {
+    const { engine, profile, route } = pairs[0];
+    const conditions = pairs.map((pair) => ({ sample: pair.sample, ...pair.conditions }));
+    const problems = conditions.filter((condition) => condition.status !== "matched");
+    const twoSides = pairs.some((p) => p.baseline) && pairs.some((p) => p.candidate);
+    return Object.entries(metrics).map(([metric, get]) => {
+      // Keep single-side observations useful. For a delta, compute both
+      // medians from exactly the same sample IDs with a finite value on each.
+      const observations = pairs.map(({ baseline, candidate }) => [
+        baseline && get(baseline),
+        candidate && get(candidate),
+      ]);
+      const usable = twoSides
+        ? observations.filter(([a, b]) => Number.isFinite(a) && Number.isFinite(b))
+        : observations;
+      const baselineValues = usable.map(([a]) => a).filter(Number.isFinite);
+      const candidateValues = usable.map(([, b]) => b).filter(Number.isFinite);
+      const baseline = median(baselineValues);
+      const candidate = median(candidateValues);
+      const reason = problems.length
+        ? [...new Set(problems.map((condition) => condition.reason))].join("; ")
+        : baseline == null || candidate == null
+          ? "No paired finite measurements for this metric"
+          : null;
       return {
-        engine: group.engine,
-        profile: group.profile,
-        route: group.route,
+        engine,
+        profile,
+        route,
         metric,
         baseline,
         candidate,
-        delta:
-          conditionsMatch && baseline != null && candidate != null ? candidate - baseline : null,
+        delta: reason ? null : candidate - baseline,
         conditions,
-        reason: conditionProblems.length
-          ? [...new Set(conditionProblems.map((condition) => condition.reason))].join("; ")
-          : !conditionsMatch
-            ? "No paired observations with verified conditions"
-            : null,
+        reason,
         baselineSamples: baselineValues.length,
         candidateSamples: candidateValues.length,
-        excludedUnpairedRuns:
-          group.baseline.length +
-          group.candidate.length -
-          baselineRuns.length -
-          candidateRuns.length,
-        assessment:
-          !conditionsMatch || baseline == null || candidate == null
-            ? "not-comparable"
-            : "observation-only",
+        excludedUnpairedRuns: twoSides
+          ? observations.flat().filter(Number.isFinite).length - usable.length * 2
+          : 0,
+        assessment: reason ? "not-comparable" : "observation-only",
       };
-    }),
-  );
+    });
+  });
 }
 function artifactLink(path, label) {
   if (!path || path.startsWith("/") || path.includes("..") || path.includes(":"))
@@ -98,10 +83,11 @@ function artifactLink(path, label) {
 }
 export function reportHtml(report) {
   const checks = (report.checks ?? [])
-    .map(
-      (c) =>
-        `<tr><td>${escape(c.id)}</td><td>${escape(c.status)}</td><td>${escape(c.durationMs ?? "")}</td><td>${artifactLink(c.log, "ログ")}</td><td>${escape(c.reason ?? c.error)}</td></tr>`,
-    )
+    .map((c) => {
+      const log = c.log ? artifactLink(c.log, "ログ") : "—";
+      const reason = c.timedOut ? "時間切れ" : c.error ?? c.reason;
+      return `<tr><td>${escape(c.id)}</td><td>${escape(c.status)}</td><td>${escape(c.durationMs ?? "")}</td><td>${log}</td><td>${escape(reason)}</td></tr>`;
+    })
     .join("");
   const metrics = (report.comparisons ?? [])
     .map(

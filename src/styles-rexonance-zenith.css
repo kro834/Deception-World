@@ -3508,6 +3508,90 @@ html[data-family="special"]
   }
 }
 
+/* Keep the 560px frame for the canvas and the scroll distance. Anchor the
+   HUD to the visible foot and leave the 44px playback button beside the
+   form code, clear of the count even on tall, narrow phones. */
+@media (max-width: 375px) and (orientation: portrait) {
+  html[data-family="special"]
+    body
+    .rxs-page.rxs-page.rxs-rexonance-page
+    > .rzn-suitup[data-rzn-state]
+    .rzn-hud {
+    --rzn-gutter: 12px;
+    bottom: max(14px, calc(100% + var(--dxs-nav) - 100svh + 14px));
+  }
+
+  html[data-family="special"]
+    body
+    .rxs-page.rxs-page.rxs-rexonance-page
+    > .rzn-suitup[data-rzn-state]
+    .rzn-stamp {
+    margin-top: 14px;
+  }
+}
+
+/* When the parts would cross the feet, flank the legs in two columns.
+   The floating button sits at 82% of the viewport. At 350px the larger
+   suit leaves less room below its feet, even on a taller screen. */
+@media (max-width: 375px) and (max-height: 680px) and (orientation: portrait),
+  (min-width: 350px) and (max-width: 375px) and (max-height: 900px) and (orientation: portrait) {
+  html[data-family="special"]
+    body
+    .rxs-page.rxs-page.rxs-rexonance-page
+    > .rzn-suitup[data-rzn-state]
+    .rzn-parts {
+    grid-template-columns: repeat(2, max-content);
+    justify-content: space-between;
+    max-width: none;
+    margin-bottom: max(50px, calc(18svh - 70px));
+  }
+}
+
+/* On the shortest screens with the larger suit, the feet reach the last
+   row. Stack the two readings in the free strip at the left of the suit. */
+@media (min-width: 350px) and (max-width: 375px) and (max-height: 639.98px) and (orientation: portrait) {
+  html[data-family="special"]
+    body
+    .rxs-page.rxs-page.rxs-rexonance-page
+    > .rzn-suitup[data-rzn-state]
+    .rzn-hud {
+    grid-template-rows: repeat(4, auto);
+  }
+
+  html[data-family="special"]
+    body
+    .rxs-page.rxs-page.rxs-rexonance-page
+    > .rzn-suitup[data-rzn-state]
+    .rzn-parts {
+    margin-bottom: 12px;
+  }
+
+  html[data-family="special"]
+    body
+    .rxs-page.rxs-page.rxs-rexonance-page
+    > .rzn-suitup[data-rzn-state]
+    .rzn-readout {
+    font-size: 30px;
+  }
+
+  html[data-family="special"]
+    body
+    .rxs-page.rxs-page.rxs-rexonance-page
+    > .rzn-suitup[data-rzn-state]
+    .rzn-nanites {
+    grid-row: 3;
+    grid-column: 1;
+  }
+
+  html[data-family="special"]
+    body
+    .rxs-page.rxs-page.rxs-rexonance-page
+    > .rzn-suitup[data-rzn-state]
+    .rzn-stamp {
+    grid-row: 4;
+  }
+}
+
 /* Compact static phones can show the complete stage below the fixed bar.
    The phase and final call carry the caption without a second HUD kicker. */
 @media (prefers-reduced-motion: reduce) and (max-width: 349.98px) and (max-height: 640px) and (orientation: portrait) {

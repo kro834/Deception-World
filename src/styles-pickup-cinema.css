@@ -1304,6 +1304,41 @@ html[data-mode="world"]
   }
 }
 
+/* At 761px the portrait moves beside the record. Size a rider's arsenal
+   by its reading column so the 12em name still leaves room for the prose. */
+html[data-mode="world"] main.rider-dossier-page
+  .form-pickup-dialog:not(.is-rexonance-dialog, .fst-pickup-dialog)
+  .form-pickup-sections
+  > section.is-arsenal {
+  container: rider-arsenal / inline-size;
+}
+
+@container rider-arsenal (max-width: 32em) {
+  html[data-mode="world"] main.rider-dossier-page
+    .form-pickup-dialog.form-pickup-dialog:not(.is-rexonance-dialog, .fst-pickup-dialog)
+    .form-pickup-sections
+    > section.is-arsenal
+    > div {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+/* Leave more than a lone vowel mark on the next line of an equipment
+   heading when a narrow phone and larger type leave only a few glyphs. */
+@container rider-arsenal (max-width: 9.5em) {
+  html[data-mode="world"] main.rider-dossier-page
+    .form-pickup-dialog:not(.is-rexonance-dialog, .fst-pickup-dialog)
+    .form-pickup-sections > section.is-arsenal h3 {
+    text-wrap: balance;
+  }
+
+  html[data-mode="world"] main.rider-dossier-page
+    .form-pickup-dialog:not(.is-rexonance-dialog, .fst-pickup-dialog)
+    .form-pickup-sections > section.is-arsenal h3 .name-word:not(.name-word--protected) {
+    word-break: normal;
+  }
+}
+
 /* ================================================================
    Form pickups (standard): the other forms, whole, on small stages
    ================================================================ */

@@ -9,7 +9,7 @@ export const VIEWPORT_CHROME_COLORS = {
 // 2026-11-26: /exhibition has the gallery's bar, so it takes the gallery's edge
 // colour and iPad launcher too.
 export function getViewportChrome(pathname) {
-  switch (pathname.replace(/\/$/, "")) {
+  switch (pathname.replace(/\/$/, "").toLowerCase()) {
     case "/gallery":
     case "/gallery-tours":
     case "/exhibition":

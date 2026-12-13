@@ -4,7 +4,7 @@ import { chromium } from "playwright";
 import { checkedUrl } from "./browser-guard.mjs";
 
 const base = checkedUrl(process.env.BASE_URL || "http://127.0.0.1:8574");
-const output = "/private/tmp/dream-screening-recovery";
+const output = process.env.AUDIT_OUT || "output/playwright/dream-screening-recovery";
 await mkdir(output, { recursive: true });
 const browser = await chromium.launch({ channel: process.env.PW_BROWSER_CHANNEL || "chrome" });
 const report = [];
@@ -15,11 +15,7 @@ const shown = async (page) => picture(page).getAttribute("src");
 const dialog = (page) => page.locator(".dream-screening-dialog[open]");
 
 async function waitHydrated(page, requirePosterImage = true) {
-  await page.waitForFunction(() => {
-    const trigger = document.querySelector(".dream-screening-trigger");
-    return document.documentElement.dataset.dreamChapter === "true" &&
-      trigger && Object.keys(trigger).some((key) => key.startsWith("__reactProps"));
-  });
+  await page.locator('html[data-dream-chapter="true"] .dream-screening-trigger:enabled').waitFor();
   await page.locator(".dream-screening-trigger").evaluate((node) =>
     node.scrollIntoView({ block: "center", behavior: "instant" }),
   );
@@ -54,6 +50,111 @@ async function closePage(test) {
 }
 
 try {
+  // Delay real first entry while the rest of the programme remains usable.
+  // Tab also exercises a load failure arriving after the user moved on.
+  for (const intent of ["Escape", "Tab", "poster", "dossier", "summary", "scroll", "retry"]) {
+    const test = await freshPage(`pending-${intent}`);
+    const { page } = test;
+    const trigger = page.locator(".dream-screening-trigger");
+    const dossier = page.locator(".dream-dossier-dialog[open]");
+    const css = "**/*dream-screening-room*.css*";
+    let release;
+    const gate = new Promise((resolve) => {
+      release = resolve;
+    });
+    await page.route(
+      css,
+      async (route) => {
+        await gate;
+        if (intent === "Tab" || intent === "retry") await route.abort();
+        else await route.continue();
+      },
+      { times: 1 },
+    );
+    try {
+      await trigger.focus();
+      assert.ok(
+        await trigger.evaluate((node) => node === document.activeElement),
+        `${test.name}: launcher has keyboard focus before activation`,
+      );
+      await Promise.all([
+        page.waitForRequest(css, { timeout: 6000 }).catch((error) => {
+          throw new Error(`${test.name}: no screening stylesheet request`, { cause: error });
+        }),
+        page.keyboard.press("Enter"),
+      ]);
+      assert.equal(await trigger.isDisabled(), true, "the opening gesture does not cancel itself");
+      if (intent === "retry") {
+        release();
+        await page.locator(".dream-screening-load-error").waitFor();
+        assert.ok(await trigger.evaluate((node) => node === document.activeElement));
+        await page.keyboard.press("Enter");
+        await dialog(page).waitFor();
+        await picture(page).waitFor();
+        assert.equal(await page.locator(".dream-screening-load-error").count(), 0);
+        report.push({ scenario: test.name, passed: true });
+        continue;
+      }
+      if (intent === "scroll") {
+        await page.mouse.wheel(0, 1700);
+        await page.waitForFunction(
+          () => document.querySelector(".dream-poster-stage").getBoundingClientRect().bottom < 0,
+        );
+      } else if (intent === "poster") {
+        await page.locator("#dream-poster-tab-1").click();
+        await page.locator('#dream-poster-tab-1[aria-selected="true"]').waitFor();
+      } else if (intent === "dossier") {
+        await page.locator("#dream-character-keiya").click();
+        await dossier.waitFor();
+      } else if (intent === "summary") {
+        await page.locator("#dream-case-1 > summary").click();
+        await page.locator("#dream-case-1[open]").waitFor();
+      } else await page.keyboard.press(intent);
+      await page.waitForFunction(
+        () => document.querySelector(".dream-screening-trigger:enabled"),
+        undefined,
+        { timeout: 3000 },
+      );
+      const focused = await page.evaluateHandle(() => document.activeElement);
+      if (intent === "Tab")
+        assert.ok(
+          await focused.evaluate(
+            (node) => node.tabIndex >= 0 && !node.matches(".dream-screening-trigger, :disabled"),
+          ),
+          "Tab reaches a different, enabled control",
+        );
+      release();
+      await page.waitForFunction((failed) => {
+        const link = document.querySelector("link[data-dream-screening-style]");
+        return failed ? !link : Boolean(link?.sheet);
+      }, intent === "Tab");
+      await page.evaluate(
+        () => new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve))),
+      );
+      assert.equal(await dialog(page).count(), 0, "the abandoned room stays closed");
+      assert.equal(await page.locator(".dream-screening-load-error").count(), 0);
+      if (intent === "Escape")
+        assert.ok(await trigger.evaluate((node) => node === document.activeElement));
+      if (intent === "Tab")
+        assert.ok(await focused.evaluate((node) => node === document.activeElement));
+      if (intent === "dossier") {
+        assert.equal(await dossier.isVisible(), true);
+        await page.keyboard.press("Escape");
+        await dossier.waitFor({ state: "detached" });
+      }
+      await open(page);
+      assert.equal(
+        await dialog(page).locator('[aria-current="true"]').getAttribute("data-poster-index"),
+        intent === "poster" ? "1" : "0",
+        "retry opens the latest choice",
+      );
+      report.push({ scenario: test.name, passed: true });
+    } finally {
+      release();
+      await closePage(test);
+    }
+  }
+
   // The route may mention the chunk in a manifest, but it must not request it
   // before the user expressly opens the room.
   {

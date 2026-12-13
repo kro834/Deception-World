@@ -1,0 +1,68 @@
+// Runs in the head on a fresh fragment landing. A browser's own fragment
+// jump also scrolls the document, so count only a change in its vertical
+// offset just after a real scrolling gesture. Nothing here moves the page.
+function installInitialHashScroll(environment) {
+  const { hash, href } = environment.location;
+  if (hash.length < 2) return;
+  const [entry] = environment.performance?.getEntriesByType?.("navigation") ?? [];
+  if (entry?.type !== "navigate") return;
+
+  let y = environment.scrollY;
+  let intent = -Infinity;
+  let read = false;
+  const input = (e) => {
+    if (!e.isTrusted || e.defaultPrevented || e.altKey || e.ctrlKey || e.metaKey) return;
+    if (e.type === "wheel" && !e.deltaY) return;
+    if (e.type === "touchmove" && e.touches.length !== 1) return;
+    if (
+      e.type === "keydown" &&
+      // Tab can move the viewport even when leaving an editable field.
+      // Count it only if the document actually scrolls, as for PageDown.
+      e.key !== "Tab" &&
+      (!["ArrowUp", "ArrowDown", "Home", "End", "PageUp", "PageDown", " "].includes(e.key) ||
+        e.target?.closest?.("input, textarea, select, [contenteditable]"))
+    )
+      return;
+    intent = e.timeStamp;
+  };
+  const scroll = (event) => {
+    const elapsed = event.timeStamp - intent;
+    if (event.isTrusted && elapsed >= 0 && elapsed < 500 && Math.abs(environment.scrollY - y) > 1) {
+      read = true;
+      stopInput();
+    }
+    y = environment.scrollY;
+  };
+  const inputs = ["wheel", "touchmove", "keydown"];
+  const exits = ["hashchange", "popstate", "pagehide"];
+  const stopInput = () => {
+    for (const name of inputs) environment.removeEventListener(name, input, true);
+    environment.removeEventListener("scroll", scroll);
+  };
+  const take = () => {
+    if (!read) stopInput();
+    for (const name of exits) environment.removeEventListener(name, take);
+    delete environment.__dwTakeInitialHashScroll;
+    return read && environment.location.href === href ? href : "";
+  };
+  environment.__dwTakeInitialHashScroll = take;
+  // React can stop keydown at document capture while a route is pending.
+  for (const name of inputs)
+    environment.addEventListener(name, input, { capture: true, passive: true });
+  for (const name of exits) environment.addEventListener(name, take);
+  environment.addEventListener("scroll", scroll, { passive: true });
+}
+
+// The initial layout effect and the router's first onRendered callback can
+// arrive in either order. Stop listening at the first and share its decision.
+let readHref;
+export function preserveInitialHashScroll(environment = globalThis.window) {
+  if (!environment) return false;
+  readHref ??= environment.__dwTakeInitialHashScroll?.() ?? "";
+  return !!readHref && readHref === environment.location.href;
+}
+
+// Only the server needs the listener setup. The client reads the result.
+export function initialHashScrollScript() {
+  return `(${installInitialHashScroll.toString()})(window);`;
+}

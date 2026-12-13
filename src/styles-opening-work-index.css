@@ -78,6 +78,12 @@
   letter-spacing: 0;
 }
 
+/* Keep replay's fade but anchor the touch target to the works link from
+   its first frame. The standalone SKIP button enters from 4px below. */
+.cine-stage .cine-toolbar > .cine-skip {
+  transform: none;
+}
+
 .cine-stage:not(.is-playing) .cine-toolbar > .cine-skip {
   visibility: hidden;
 }

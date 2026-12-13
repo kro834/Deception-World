@@ -603,6 +603,52 @@ function observedQuickSearch(IntersectionObserver) {
   return { ...quickSearchLayout("panel", Observer, IntersectionObserver), listeners };
 }
 
+test("Tab in a short palette retains an option when the field fits alongside it", () => {
+  for (const shiftKey of [false, true]) {
+    const { dialog, panel, list, focus } = observedQuickSearch();
+    panel.parentElement = { hasAttribute: (name) => name === "data-short-viewport" };
+    let pinned = false;
+    const field = list.ownerDocument.activeElement;
+    panel.querySelector = (selector) => selector === "input" ? field : null;
+    field.getBoundingClientRect = () => ({ top: 91 - panel.scrollTop, bottom: 135 - panel.scrollTop });
+    field.parentElement = {
+      offsetHeight: 50,
+      removeAttribute(name) { this.toggleAttribute(name, false); },
+      contains(node) { return node === field; },
+      hasAttribute: (name) => name === "data-keep-query" && pinned,
+      toggleAttribute(name, value) {
+        assert.equal(name, "data-keep-query");
+        pinned = value;
+      },
+    };
+    const input = () => dialog.find((node) => node.type === "input").props;
+    dialog.press("ArrowUp");
+    assert.equal(pinned, true);
+    assert.equal(dialog.press("Tab", { shiftKey }), false);
+    focus("quick-search-clear");
+    focus();
+    assert.equal(input()["aria-activedescendant"], "qs-all");
+    assert.equal(input().value, "ゼウス");
+  }
+});
+
+test("Tab retires a row when the short palette cannot also show the field", () => {
+  for (const shiftKey of [false, true]) {
+    const { dialog, panel, focus } = observedQuickSearch();
+    panel.parentElement = { hasAttribute: (name) => name === "data-short-viewport" };
+    const input = () => dialog.find((node) => node.type === "input").props;
+    dialog.press("ArrowUp");
+    assert.equal(input()["aria-activedescendant"], "qs-all");
+    assert.equal(dialog.press("Tab", { shiftKey }), false, "leave native focus order intact");
+    focus("quick-search-clear");
+    panel.scrollTop = 0;
+    focus();
+    assert.equal(panel.scrollTop, 0, "returning to the field must not scroll back to the row");
+    assert.equal(input()["aria-activedescendant"], undefined);
+    assert.equal(input().value, "ゼウス");
+  }
+});
+
 test("a swipe past the pinned field reveals the final option without changing scroll or focus", () => {
   let sample;
   class Intersection {
@@ -1491,5 +1537,62 @@ test("leaving the page cancels both loading and next-frame search navigation", (
       assert.equal(dialog.frames.length, 0, event);
       assert.equal(dialog.events.some(([kind]) => kind === "go"), false);
     }
+  }
+});
+
+test("a menu search waits for focus restoration and cannot cross a history traversal", () => {
+  const chrome = read("src/components/world/world-chrome.tsx");
+  const start = chrome.indexOf("  const openMenuSearch =");
+  const end = chrome.indexOf("\n  const onPanelKeyDown", start);
+  assert.ok(start >= 0 && end > start);
+  const handler = ts.transpileModule(chrome.slice(start, end), {
+    compilerOptions: { target: ts.ScriptTarget.ES2022 },
+  }).outputText;
+  for (const action of ["open", "popstate", "pagehide", "unmount", "repeat"]) {
+    const frames = new Map();
+    const listeners = new Map();
+    const events = [];
+    let next = 0;
+    const sideMenuRestoreFocusRef = { current: false };
+    const cancelMenuSearch = { current: null };
+    const dispatchQuickSearch = () => events.push("search");
+    const open = runInNewContext(handler + "\nopenMenuSearch", {
+      sideMenuRestoreFocusRef,
+      cancelMenuSearch,
+      watchQuickSearchDeparture: quickSearchViewport.watchQuickSearchDeparture,
+      dispatchQuickSearch,
+      openQuickSearch: dispatchQuickSearch,
+      close() {
+        assert.equal(sideMenuRestoreFocusRef.current, true);
+        events.push("close");
+      },
+      window: {
+        location: { href: "https://example.test/world#riders" },
+        requestAnimationFrame(callback) {
+          frames.set(next, callback);
+          return next++;
+        },
+        cancelAnimationFrame: (id) => frames.delete(id),
+        addEventListener(type, fn) {
+          assert(!listeners.has(type), "only one pending handoff");
+          listeners.set(type, fn);
+        },
+        removeEventListener(type, fn) {
+          if (listeners.get(type) === fn) listeners.delete(type);
+        },
+      },
+    });
+    open();
+    assert.deepEqual(events, ["close"]);
+    if (action === "repeat") open();
+    // Same URL, different history entry. No location comparison can detect this.
+    if (action === "unmount") cancelMenuSearch.current?.();
+    else listeners.get(action)?.();
+    const allowed = action === "open" || action === "repeat";
+    assert.equal(frames.size, allowed ? 1 : 0, action);
+    for (const fn of frames.values()) fn();
+    assert.deepEqual(events.filter((event) => event === "search"), allowed ? ["search"] : []);
+    assert.equal(listeners.size, 0);
+    assert.equal(cancelMenuSearch.current, null);
   }
 });

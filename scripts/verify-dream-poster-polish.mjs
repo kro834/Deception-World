@@ -11,6 +11,7 @@ const browser = await browserType.launch(
 const viewports = [
   { name: "phone-320", width: 320, height: 720 },
   { name: "iphone-390", width: 390, height: 844 },
+  { name: "landscape-641", width: 641, height: 390 },
   { name: "tablet-1024", width: 1024, height: 768 },
 ];
 
@@ -32,19 +33,33 @@ async function openPosterArchive(page) {
 async function checkLayout(page, viewport) {
   const figure = page.locator(".dream-poster-current");
   const caption = figure.locator("figcaption");
+  // Scrolling the trigger itself can silently scroll an overflow:hidden
+  // figure. A touch user must be able to reach it by scrolling the page.
+  await figure.evaluate((node) => node.scrollIntoView({ block: "end", behavior: "instant" }));
   const geometry = await figure.evaluate((element) => {
     const figureBounds = element.getBoundingClientRect();
     const captionElement = element.querySelector("figcaption");
     if (!captionElement) throw new Error("poster caption is missing");
     const captionBounds = captionElement.getBoundingClientRect();
+    const trigger = captionElement.querySelector(".dream-screening-trigger");
+    const button = trigger.getBoundingClientRect();
     const borderBottom = Number.parseFloat(getComputedStyle(element).borderBottomWidth) || 0;
     return {
+      triggerInside:
+        element.scrollTop === 0 &&
+        button.height >= 44 &&
+        button.top >= captionBounds.top &&
+        button.bottom <= captionBounds.bottom + 1 &&
+        trigger.contains(
+          document.elementFromPoint(button.x + button.width / 2, button.y + button.height / 2),
+        ),
       figureBottom: figureBounds.bottom,
       captionBottom: captionBounds.bottom,
       borderBottom,
       captionPosition: getComputedStyle(captionElement).position,
     };
   });
+  assert.ok(geometry.triggerInside, `${viewport.name}: screening pass is fully reachable`);
   assert.equal(geometry.captionPosition, "relative", `${viewport.name}: caption left normal flow`);
   assert.ok(
     Math.abs(geometry.captionBottom - (geometry.figureBottom - geometry.borderBottom)) <= 1.5,
@@ -137,6 +152,15 @@ try {
     await checkLayout(page, viewport);
     await checkKeyboardShuffle(page, viewport);
     await checkReducedMotion(page, viewport);
+    // Enlarge only the type, as text zoom does. Read all sizes first so
+    // inherited em units aren't multiplied twice.
+    await page.locator("#posters *").evaluateAll((elements) => {
+      const sizes = elements.map((element) => parseFloat(getComputedStyle(element).fontSize));
+      elements.forEach((element, i) => {
+        element.style.setProperty("font-size", `${2 * sizes[i]}px`, "important");
+      });
+    });
+    await checkLayout(page, { ...viewport, name: `${viewport.name} at 200% text` });
     console.log(`${engine} ${viewport.name}: Dream poster polish passed`);
     await context.close();
   }

@@ -3,13 +3,14 @@ import assert from "node:assert/strict";
 import { mkdir } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
+import { browserChannel } from "./harness/runtime.mjs";
 
 const { chromium, webkit } = await import(process.env.PLAYWRIGHT_MODULE || "playwright");
 const base = process.env.BASE_URL || "http://127.0.0.1:8082";
-const engine = process.env.BROWSER || "chrome";
+const engine = process.env.BROWSER === "webkit" ? "webkit" : browserChannel();
 const browser = await (engine === "webkit"
   ? webkit.launch()
-  : chromium.launch({ channel: "chrome" }));
+  : chromium.launch({ channel: engine }));
 const out = process.env.OUT_DIR || join(tmpdir(), "world-reader-journey");
 await mkdir(out, { recursive: true });
 const report = { engine, version: browser.version(), checks: [] };

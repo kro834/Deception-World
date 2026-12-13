@@ -17,6 +17,19 @@ html[data-family="world"]:root
   background: #070d16;
 }
 
+/* Match the compact bar before its first measurement. The hero must not
+   shrink by 12px after Back/Forward has restored the reading position. */
+@media (max-width: 760px) {
+  html[data-family="world"]:root
+    body
+    main.site-shell.film-edition.mirage-edition
+    > #top.world-artwork-hero {
+    padding-top: calc(
+      var(--film-topbar-height, calc(64px + env(safe-area-inset-top))) + var(--world-stage-top)
+    );
+  }
+}
+
 html[data-family="world"]:root
   body
   main.site-shell.film-edition.mirage-edition

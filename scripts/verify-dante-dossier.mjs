@@ -1,7 +1,13 @@
 import assert from "node:assert/strict";
+import { mkdir } from "node:fs/promises";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 import { chromium, webkit } from "playwright";
 
-const engine = process.env.PW_ENGINE === "webkit" ? webkit : chromium;
+const outputDir = process.env.OUTPUT_DIR || tmpdir();
+await mkdir(outputDir, { recursive: true });
+const engineName = process.env.PW_ENGINE || "chromium";
+const engine = engineName === "webkit" ? webkit : chromium;
 const browser = await engine.launch(engine === chromium ? { channel: "chrome" } : {});
 const base = process.env.BASE_URL || "http://localhost:8082";
 const ready = (page) =>
@@ -80,7 +86,7 @@ async function verifyQuoteClearance() {
       preferred,
       "moving away from a quote must preserve the user's saved position",
     );
-    console.log(`${process.env.PW_ENGINE || "chromium"} 320: the floating button clears quote text`);
+    console.log(`${engineName} 320: the floating button clears quote text`);
   } finally {
     await page.close();
   }
@@ -136,7 +142,7 @@ try {
     // Width-descriptor srcsets report density-corrected naturalWidth, not file pixels.
     assert.ok(await varg.evaluate((img) => img.naturalWidth > 0 && img.currentSrc.includes("character-varg-20261021")));
     assert.equal(await varg.evaluate((img) => getComputedStyle(img).objectFit), "contain");
-    await page.screenshot({ path: `/tmp/varg-${process.env.PW_ENGINE || "chromium"}-${viewport.width}.png` });
+    await page.screenshot({ path: join(outputDir, `varg-${engineName}-${viewport.width}.png`) });
     await page.waitForFunction(
       () => getComputedStyle(document.querySelector(".dante-entry-glitch")).opacity === "0",
     );
@@ -151,7 +157,7 @@ try {
       "page horizontal overflow",
     );
     await page.screenshot({
-      path: `/tmp/dante-${process.env.PW_ENGINE || "chromium"}-${viewport.width}.png`,
+      path: join(outputDir, `dante-${engineName}-${viewport.width}.png`),
     });
     const portrait = page.locator(".manager-portrait-frame img");
     assert.ok(await portrait.evaluate((image) => image.complete && image.naturalWidth > 0));
@@ -169,7 +175,7 @@ try {
       assert.match(await dialog.textContent(), index ? /0.016秒／100m/ : /0.008秒／100m/);
       await dialog.locator(".form-pickup-layout img").evaluate((image) => image.decode());
       await page.screenshot({
-        path: `/tmp/dante-${process.env.PW_ENGINE || "chromium"}-${viewport.width}-${index}.png`,
+        path: join(outputDir, `dante-${engineName}-${viewport.width}-${index}.png`),
       });
       // Zeus is a viewport-fixed portal inside the top-layer dialog; measure
       // the content panel rather than including that floating control.
@@ -205,7 +211,9 @@ try {
       await entry.locator("img").evaluate((img) => img.decode());
       assert.ok(await entry.locator("img").evaluate((img) => img.currentSrc.includes("character-varg-20261021")));
       assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1), "four-tab archive horizontal overflow");
-      await page.screenshot({ path: `/tmp/dogs-fourth-${process.env.PW_ENGINE || "chromium"}-${viewport.width}.png` });
+      await page.screenshot({
+        path: join(outputDir, `dogs-fourth-${engineName}-${viewport.width}.png`),
+      });
       await entry.click();
       await page.waitForURL("**/characters/dante#character-section-04");
       await ready(page);
@@ -217,7 +225,7 @@ try {
     );
     assert.deepEqual(errors, []);
     console.log(
-      `${process.env.PW_ENGINE || "chromium"} ${viewport.width}: portrait, modes, navigation, overflow, reduced motion passed`,
+      `${engineName} ${viewport.width}: portrait, modes, navigation, overflow, reduced motion passed`,
     );
     await page.close();
   }

@@ -18,6 +18,7 @@ import {
   prepareNaniteSkin,
 } from "../src/lib/nanite-skin.ts";
 import { ASSEMBLY_BEATS } from "../src/lib/rexonance-resonance.js";
+import { teloborosSkinGeneration } from "../src/lib/teloboros-rx-engine.ts";
 
 /* The nanite skin (owner, 2026-11-11: 「ナノマシン感が全くない」; then: as
    smooth and fine as a nanotech suit growing from one housing on the
@@ -375,6 +376,43 @@ test("slow frames thin the droplets; the surface stays whole", () => {
   assert.ok(layer.stats.drawn < full * 0.6, `${layer.stats.drawn} of ${full}`);
   assert.ok(layer.stats.drawn > full * 0.2, "never to nothing");
   assert.equal(layer.stats.band, band, "the bands are the same");
+  layer.release();
+});
+
+test("S-Quasar holds the same manual pose across slow seeks and still adapts in motion", (t) => {
+  let time = 0;
+  t.mock.method(performance, "now", () => time);
+  const layer = run(teloborosSkinGeneration.prepare({
+    document: fakeDocument(figurePixel),
+    size: SIZE,
+    plan: { tiles: figureTiles(), tile: 10 },
+    core: [120, 120],
+    visor: [120, 45],
+    coarse: true,
+    unlit: {},
+  }));
+  const calls = [];
+  const context = fakeContext(calls, figurePixel);
+  let manual = true;
+  context.canvas = {
+    closest: (selector) => manual && selector === '.tb-assembly[data-mode="manual"]' ? {} : null,
+  };
+  context.drawImage = () => { time += 3; };
+  const pose = (q) => {
+    calls.length = 0;
+    layer.draw(context, q, false, 1, 1);
+    return calls.filter(([op]) => op === "rect");
+  };
+  const middle = pose(0.49);
+  assert.ok(middle.length > 0);
+  // The engine skips the skin once sealed. Visit the fire, build and seal again.
+  for (const q of [0.49, 0.3, 0.49, 0.06, 0.49, 0.88, 0.3, 0.49, 0.06]) pose(q);
+  assert.ok(layer.level > 0, "the real frame costs still reach the governor");
+  assert.deepEqual(pose(0.49), middle);
+  manual = false;
+  assert.ok(pose(0.49).length < middle.length, "motion can still thin the droplets");
+  manual = true;
+  assert.deepEqual(pose(0.49), middle);
   layer.release();
 });
 

@@ -115,6 +115,7 @@ test("reader never advertises optional sections that are absent", () => {
   );
   assert.match(basic, /href="#dossier-profile"/);
   assert.match(basic, /href="#dossier-index"/);
+  assert.doesNotMatch(basic, /aria-current/, "static links do not guess the current section");
   assert.doesNotMatch(basic, /href="#(?:form-records|identity-records)"/);
   const full = renderToStaticMarkup(
     React.createElement(exports.DossierReader, { name: "シエル", identity: true, forms: true }),
@@ -192,7 +193,9 @@ function mountReaderPosition() {
           : // 2026-11-23: the dossier orbit is stubbed, as in the fixture above.
             name === "./dossier-orbit"
             ? { DossierOrbit: () => null }
-            : createRequire(import.meta.url)(name),
+            : name === "@tanstack/react-router"
+              ? { useHydrated: () => true }
+              : createRequire(import.meta.url)(name),
       document: {
         documentElement: root,
         getElementById: (id) => sections.find((section) => section.id === id) ?? null,

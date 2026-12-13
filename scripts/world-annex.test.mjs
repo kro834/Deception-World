@@ -185,7 +185,24 @@ test("world-home preserves its layout and copy outside explicitly approved edits
   // Compare the original counter (including all its attributes and content).
   const dockedReadout = /<div className="world-stage-readout">\s*(<output[\s\S]*?<\/output>)\s*<PosterDiscussionSlot \/>\s*<\/div>/;
   assert.equal(homeView.split(dockedReadout).length, 3, "one docked counter");
+  // 02 shares only the image delivery attributes with its warm-up. Pin the
+  // exact slot, then compare all other markup against the original hashes.
+  const riderDelivery = "src={r.img}\n                    {...riderArtCandidates(r.img)}";
+  assert.equal(homeView.split(riderDelivery).length, 2, "one rider image delivery slot");
+  // Before the other manager groups mount, their placeholder tabs cannot
+  // point to absent panels. Account only for those three missing IDREFs,
+  // leaving both historical markup hashes and all other attributes intact.
+  const placeholderTabs = /id="manager-tab-([123])"\s+type="button"\s+role="tab"\s+tabIndex=\{-1\}\s+aria-selected="false"(?=\s+style=)/g;
+  assert.deepEqual([...homeView.matchAll(placeholderTabs)].map((m) => m[1]), ["1", "2", "3"]);
+  assert.equal(homeView.split('aria-controls="manager-panel-0"').length, 2);
   const preservedHomeView = homeView
+    .replace(placeholderTabs, '$&\n          aria-controls="manager-panel-$1"')
+    .replace(
+      riderDelivery,
+      String.raw`src={r.img}
+                    srcSet={r.img.replace(/\.jpe?g$/i, ".webp")}
+                    sizes="(max-width: 760px) 92vw, (max-width: 1120px) 48vw, 560px"`,
+    )
     .replace('import { ThemeVideo } from "@/components/cinematic/theme-video";\n', "")
     .replace(themeVideo, "")
     .replace(nativeSkipHero, nativeSkipHero.replace(' tabIndex={-1} data-skip-native-target=""', ""))

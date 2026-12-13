@@ -18,11 +18,19 @@ export function mountDreamReadingVisibility(
   root: HTMLElement | null,
   environment?: typeof window,
 ): () => void;
-export function parseDreamReaderHash(hash: string): DreamReaderBookmark | null;
+export { parseDreamReaderHash } from "./dream-reader-hash.js";
 export function validateDreamReaderState(
   value: unknown,
   cases: readonly DreamReaderCase[],
 ): Omit<DreamReaderState, "available">;
+export function readDreamReaderState(
+  storage: Pick<Storage, "getItem">,
+  cases: readonly DreamReaderCase[],
+): Omit<DreamReaderState, "available">;
+export function watchDreamReaderStorage(
+  refresh: () => void,
+  environment?: typeof window,
+): () => void;
 export function mountDreamReader(
   root: HTMLElement | null,
   cases: readonly DreamReaderCase[],

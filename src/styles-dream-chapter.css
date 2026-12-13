@@ -484,7 +484,8 @@ html[data-page-scrolled] .dream-site-header {
 .dream-poster-load-status {
   position: absolute;
   z-index: 3;
-  inset: 16px 16px auto;
+  /* Clear the 12px top inset and the 44px arrow buttons by 8px. */
+  inset: 64px 16px auto;
   margin: 0;
   padding: 10px 14px;
   border: 1px solid #b78e52;
@@ -495,6 +496,14 @@ html[data-page-scrolled] .dream-site-header {
   line-height: 1.6;
   text-align: center;
   pointer-events: none;
+}
+
+@media (max-width: 360px) {
+  /* At double text size, keep the complete notice between the arrows and title. */
+  .dream-poster-load-status {
+    word-break: normal;
+    line-height: 1.4;
+  }
 }
 
 .dream-poster-stage > .dream-poster-previous > img {
@@ -687,6 +696,13 @@ html[data-page-scrolled] .dream-site-header {
 
 .dream-poster-stage.is-shuffling .dream-poster-shuffle b {
   animation: dream-shuffle-symbol 520ms linear infinite;
+}
+
+.dream-poster-stage[data-poster-motion="off"]
+  > :is(.dream-poster-current, .dream-poster-previous)
+  > img,
+.dream-poster-stage[data-poster-motion="off"] .dream-poster-shuffle b {
+  animation: none;
 }
 
 .dream-poster-thumbnails button {

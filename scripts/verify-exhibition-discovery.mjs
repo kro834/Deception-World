@@ -1,15 +1,12 @@
 import assert from "node:assert/strict";
 import { mkdir, writeFile } from "node:fs/promises";
 import { chromium, webkit } from "playwright";
+import { localUrl } from "./harness/runtime.mjs";
 
-const base = process.env.BASE_URL || "http://127.0.0.1:8144";
-assert.ok(
-  ["127.0.0.1", "localhost", "[::1]"].includes(new URL(base).hostname),
-  "Use a local preview",
-);
+const base = localUrl(process.env.BASE_URL || "http://127.0.0.1:8144");
 const engine = process.env.PW_BROWSER || "chromium";
 assert.ok(["chromium", "webkit"].includes(engine), "PW_BROWSER must be chromium or webkit");
-const output = `output/playwright/sol25-discovery/${engine}`;
+const output = process.env.OUTPUT_DIR || `output/playwright/sol25-discovery/${engine}`;
 await mkdir(output, { recursive: true });
 const results = { engine, base, checks: [], errors: [], blockedWrites: [] };
 const record = (name, detail = true) => {
@@ -43,9 +40,15 @@ const settle = (page) =>
     () => new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve))),
   );
 const ready = (page) => page.locator('.gallery-tour-full-image[data-ready="true"]').waitFor();
+async function openTourCatalogue(page) {
+  await page.goto(`${base}/gallery-tours`);
+  // The preview buttons exist in SSR, but their only activation is React's onClick.
+  await page.waitForFunction(() => document.documentElement.dataset.scrollMotionReady === "true");
+}
 async function expectTour(page, tour, work, position = 4) {
   await page.waitForURL(
-    (url) => url.searchParams.get("tour") === tour && url.searchParams.get("work") === work,
+    (url) => url.pathname === "/gallery-tours" &&
+      url.searchParams.get("tour") === tour && url.searchParams.get("work") === work,
   );
   await ready(page);
   assert.match(
@@ -59,9 +62,9 @@ async function expectTour(page, tour, work, position = 4) {
     `${position}点目、${await page.locator(".gallery-tour-full-image").getAttribute("alt")}`,
   );
 }
-async function expectCourseReturn(page, id) {
-  await page.getByRole("button", { name: "← 巡回一覧に戻る", exact: true }).click();
-  await page.waitForURL((url) => !url.searchParams.has("tour") && !url.searchParams.has("work"));
+async function waitForCourseReturn(page, id) {
+  await page.waitForURL((url) => url.pathname === "/gallery-tours" &&
+    !url.searchParams.has("tour") && !url.searchParams.has("work"));
   await page.waitForFunction((tourId) => {
     const heading = document.getElementById(`gallery-tour-title-${tourId}`);
     const card = heading?.closest("article");
@@ -76,6 +79,27 @@ try {
   const shelf = await newPage();
   await shelf.goto(`${base}/exhibition?work=g113`);
   await shelf.waitForLoadState("networkidle");
+  await shelf.getByRole("button", { name: "メニューを開く", exact: true }).click();
+  await shelf.getByRole("tab", { name: "ページ内", exact: true }).click();
+  const chapters = shelf.locator("[data-side-menu-sections] .side-panel-links > a");
+  assert.deepEqual(
+    await chapters.evaluateAll((links) => links.map((link) => link.href)),
+    ["main", "exhibition-current-work", "exhibition-shelf-heading"].map(
+      (id) => `${base}/exhibition?work=g113#${id}`,
+    ),
+  );
+  await chapters.filter({ hasText: "展示する原画" }).press("Enter");
+  await shelf.waitForURL(`${base}/exhibition?work=g113#exhibition-current-work`);
+  await shelf.waitForFunction(() => {
+    const stage = document.getElementById("exhibition-current-work");
+    const bar = document.querySelector(".gallery-topbar");
+    if (!bar || !stage || stage !== document.activeElement) return false;
+    const bounds = stage.getBoundingClientRect();
+    return scrollY > 0 && bounds.top >= bar.getBoundingClientRect().bottom && bounds.top < innerHeight;
+  });
+  const currentWork = shelf.getByRole("combobox", { name: "展示する原画" });
+  assert.equal(await currentWork.inputValue(), "g113");
+  record("the exhibition menu stays in the room and focuses the selected artwork without losing g113");
   const search = shelf.getByRole("searchbox", { name: "作品を探す" });
   const format = shelf.getByRole("combobox", { name: "構図", exact: true });
   const works = shelf.locator(".exhibition-shelf-work");
@@ -188,10 +212,7 @@ try {
   assert.equal(await selection.evaluate((button) => button === document.activeElement), true);
   const after = await shelf.evaluate(() => scrollY);
   assert.ok(Math.abs(before - after) < 2, `Shelf selection moved scroll ${before} → ${after}`);
-  assert.equal(
-    await shelf.getByRole("combobox", { name: "展示する原画" }).inputValue(),
-    selectedId,
-  );
+  assert.equal(await currentWork.inputValue(), selectedId);
   assert.equal(await shelf.locator("#exhibition-current-title").innerText(), selectedTitle);
   record(
     "keyboard selection retains shelf focus and scroll while URL and displayed artwork change",
@@ -214,7 +235,16 @@ try {
   await shelf.screenshot({ path: `${output}/exhibition-stage-return.png` });
 
   const rotated = await newPage();
-  await rotated.goto(`${base}/exhibition`, { waitUntil: "networkidle" });
+  // The router also accepts mixed case. Without the gallery family the
+  // header looks plausible, but its menu button is off screen on a phone.
+  await rotated.goto(`${base}/ExHibition`, { waitUntil: "networkidle" });
+  const opener = rotated.getByRole("button", { name: "メニューを開く", exact: true });
+  await opener.click({ trial: true });
+  assert.ok(await opener.evaluate((button) => {
+    const bounds = button.getBoundingClientRect();
+    return bounds.left >= 0 && bounds.right <= innerWidth;
+  }), "the exhibition menu must fit inside the phone viewport");
+  record("mixed-case exhibition links keep the phone menu reachable");
   const origin = rotated.locator(".exhibition-shelf-work").nth(7);
   await origin.evaluate((button) => {
     window.scrollBy({ top: button.getBoundingClientRect().top - 635, behavior: "instant" });
@@ -236,8 +266,7 @@ try {
 
 
   const tours = await newPage();
-  await tours.goto(`${base}/gallery-tours`);
-  await tours.waitForLoadState("networkidle");
+  await openTourCatalogue(tours);
   // The expected middle works are independent fixtures, not values read from application source.
   const courses = [
     { id: "starlight", title: "星光をたどる", work: "g94" },
@@ -254,7 +283,8 @@ try {
       .click();
     await expectTour(tours, course.id, course.work);
     assert.equal(await tours.locator("main h1").innerText(), course.title);
-    await expectCourseReturn(tours, course.id);
+    await tours.getByRole("button", { name: "← 巡回一覧に戻る", exact: true }).click();
+    await waitForCourseReturn(tours, course.id);
     record(
       `catalogue preview starts exact fourth work and returns focus/scroll to ${course.id}`,
       course.work,
@@ -328,7 +358,7 @@ try {
   await tours.screenshot({ path: `${output}/next-course.png` });
 
   const historyTour = await newPage();
-  await historyTour.goto(`${base}/gallery-tours`);
+  await openTourCatalogue(historyTour);
   await historyTour.locator("#gallery-tour-course-starlight")
     .getByRole("button", { name: /^星光をたどるの4点目/ })
     .click();
@@ -343,26 +373,18 @@ try {
   const previousScroll = await historyTour.evaluate(() => scrollY);
 
   await historyTour.goBack();
-  await historyTour.waitForFunction(
-    () => document.activeElement?.id === "gallery-tour-title-starlight",
-  );
+  await waitForCourseReturn(historyTour, "starlight");
   await historyTour.goForward();
   await expectTour(historyTour, "starlight", "g21", 5);
-  await settle(historyTour);
-  const restored = await historyTour.evaluate(() => {
+  await historyTour.waitForFunction((previousScroll) => {
     const active = document.activeElement;
-    const bounds = active?.getBoundingClientRect();
-    const barBottom = document.querySelector(".gallery-topbar").getBoundingClientRect().bottom;
-    return {
-      scroll: scrollY,
-      focusedInTheatre: !!active?.closest(".gallery-tour-theatre"),
-      visibleHeight: bounds
-        ? Math.min(bounds.bottom, innerHeight) - Math.max(bounds.top, barBottom)
-        : 0,
-    };
-  });
-  assert.ok(Math.abs(restored.scroll - previousScroll) <= 1, JSON.stringify(restored));
-  assert.ok(restored.focusedInTheatre && restored.visibleHeight >= 24, JSON.stringify(restored));
+    const bar = document.querySelector(".gallery-topbar");
+    if (!bar || !active?.closest(".gallery-tour-theatre")) return false;
+    const bounds = active.getBoundingClientRect();
+    const visibleHeight =
+      Math.min(bounds.bottom, innerHeight) - Math.max(bounds.top, bar.getBoundingClientRect().bottom);
+    return Math.abs(scrollY - previousScroll) <= 1 && visibleHeight >= 24;
+  }, previousScroll);
   record("Forward restores the exact work and scroll with visible keyboard focus");
   assert.deepEqual(results.errors, [], "Unexpected page errors");
 } catch (error) {

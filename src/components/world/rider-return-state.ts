@@ -1,12 +1,17 @@
-type RiderReturn = {
+type RiderSelection = {
   id: string;
   poster?: number;
   locked?: boolean;
+};
+
+type ReadingPosition = {
   // The dossier control is visible even when its tall card starts offscreen.
   viewportFraction?: number;
+  partialAtHeight?: number;
   keyboard?: boolean;
 };
 
+type RiderReturn = RiderSelection & ReadingPosition;
 type Entry = { href: string; index: number; value: RiderReturn };
 declare module "@tanstack/history" {
   interface HistoryState {
@@ -42,13 +47,19 @@ export function captureRiderReturn(value: RiderReturn) {
 
 // The router writes this state on the new entry only when this specific
 // navigation commits. A cancelled transition cannot prime a later visit.
-export function riderNavigationState(to: string, hash?: string, keyboard = false) {
+export function riderNavigationState(
+  to: string,
+  hash?: string,
+  keyboard = false,
+  fromRiderControl = false,
+) {
   const index = window.history.state?.__TSR_index;
   if (typeof index !== "number") return undefined;
   const path = window.location.pathname;
   const current = currentEntry()?.value;
   let value: RiderReturn | undefined;
-  if (path === "/world" && current && to === `/riders/${current.id}`) value = current;
+  if (fromRiderControl && path === "/world" && current && to === `/riders/${current.id}`)
+    value = current;
   const rider = /^\/riders\/([^/]+)$/.exec(path);
   if (rider && to === "/world" && hash === "riders-return") {
     value = current ? { ...current, keyboard: keyboard || current.keyboard } : { id: rider[1] };
@@ -65,13 +76,84 @@ export function readRiderReturn() {
   return currentEntry()?.value ?? null;
 }
 
-export function restoreRiderControl(value: RiderReturn, control: HTMLButtonElement) {
-  return restoreReadingControl(value, control);
+// The World entry can outlive its trip to a rider. After the reader goes
+// elsewhere, the router's newer offset wins, but the chosen artwork stays.
+export function retireUnrelatedRiderReturn(previousPathname: string, fileEntry?: Entry) {
+  const value = readRiderReturn();
+  if (value?.viewportFraction == null) return;
+  // The cast directory and episode pickups can open the very same file.
+  // Only a visit made through the button carries its return position.
+  if (previousPathname === `/riders/${value.id}` && fileEntry?.value?.id === value.id) return;
+  retireRiderPosition(value);
+}
+
+function retireRiderPosition(value: RiderReturn) {
+  const selection = { ...value };
+  delete selection.viewportFraction;
+  delete selection.partialAtHeight;
+  delete selection.keyboard;
+  captureRiderReturn(selection);
+}
+
+export function restoreRiderControl(
+  value: RiderReturn,
+  control: HTMLButtonElement,
+  getSelection: () => RiderSelection,
+) {
+  const key = window.history.state?.__TSR_key;
+  const copy = control.closest(".rider-copy-block");
+  const stop = restoreReadingControl(value, control, key, () => {
+    // The entrance is a temporary 14px translation. On a busy renderer it
+    // can finish after the last alignment, leaving the button too high.
+    if (!copy) return 0;
+    const style = window.getComputedStyle(copy);
+    return style.animationName === "riderCopyIn" && style.transform !== "none"
+      ? new window.DOMMatrixReadOnly(style.transform).m42
+      : 0;
+  });
+  if (!key) return stop;
+  // Leaving the document bypasses the route subscription. At departure
+  // remember where the reader left this opener, even after alignment ended.
+  const onPageHide = () => {
+    if (!control.isConnected || window.history.state?.__TSR_key !== key) return;
+    const current = readRiderReturn();
+    if (current?.id !== value.id) return;
+    const selection = getSelection();
+    if (current.viewportFraction == null || selection.id !== current.id) {
+      captureRiderReturn(selection);
+      return;
+    }
+    const viewport = window.visualViewport;
+    const height = viewport?.height ?? window.innerHeight;
+    const top = viewport?.offsetTop ?? 0;
+    const rect = control.getBoundingClientRect();
+    if (!(height > 0 && rect.height > 0)) return;
+    const fraction = (rect.top - top) / height;
+    if (!Number.isFinite(fraction)) return;
+    if (rect.bottom <= top || rect.top >= top + height) {
+      captureRiderReturn(selection);
+      return;
+    }
+    const departure: RiderReturn = {
+      ...selection,
+      viewportFraction: fraction,
+      keyboard: document.activeElement === control,
+    };
+    if (rect.top < top || rect.bottom > top + height) departure.partialAtHeight = height;
+    captureRiderReturn(departure);
+  };
+  window.addEventListener("pagehide", onPageHide, { once: true });
+  return () => {
+    window.removeEventListener("pagehide", onPageHide);
+    stop();
+  };
 }
 
 export function restoreReadingControl(
-  value: { viewportFraction?: number; keyboard?: boolean },
+  value: ReadingPosition,
   control: HTMLElement,
+  entryKey?: string,
+  entranceOffset?: () => number,
 ) {
   const fraction = value.viewportFraction;
   if (fraction == null) return () => {};
@@ -99,16 +181,23 @@ export function restoreReadingControl(
     window.removeEventListener("scroll", schedule);
     window.removeEventListener("resize", schedule);
     viewport?.removeEventListener("resize", schedule);
-    for (const type of inputs) window.removeEventListener(type, stop, true);
+    for (const type of inputs) window.removeEventListener(type, stop, { capture: true });
   };
   const align = () => {
     frame = 0;
     if (!control.isConnected || location.href !== href) return stop();
+    // A jump between two /world#riders entries emits no hashchange.
+    if (entryKey && window.history.state?.__TSR_key !== entryKey) return stop();
     const height = viewport?.height ?? window.innerHeight;
     const rect = control.getBoundingClientRect();
+    const savedTop = height * fraction;
+    // Keep a partially visible button at the edge until a rotation changes
+    // the available height. Then bring the whole control back into view.
     const target =
-      (viewport?.offsetTop ?? 0) + Math.max(0, Math.min(height - rect.height, height * fraction));
-    const delta = rect.top - target;
+      value.partialAtHeight === height
+        ? savedTop
+        : Math.max(0, Math.min(height - rect.height, savedTop));
+    const delta = rect.top - (entranceOffset?.() ?? 0) - (viewport?.offsetTop ?? 0) - target;
     if (Math.abs(delta) > 1) window.scrollBy({ top: delta, behavior: "instant" });
     if (value.keyboard && !focused && !document.documentElement.hasAttribute("data-loading")) {
       control.focus({ preventScroll: true });

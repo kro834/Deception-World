@@ -1836,10 +1836,11 @@ html[data-world-effects="economy"] .site-shell.film-edition.mirage-edition .wa-i
 }
 
 .site-shell.film-edition.mirage-edition .wa-episode-head {
-  grid-template-columns: minmax(0, 1fr);
   position: relative;
   z-index: 1;
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  min-inline-size: 0;
   grid-area: 1 / 1;
   align-self: end;
   justify-self: start;
@@ -1894,10 +1895,10 @@ html[data-world-effects="economy"] .site-shell.film-edition.mirage-edition .wa-i
 }
 
 .site-shell.film-edition.mirage-edition .wa-episode-head small {
-  overflow-wrap: anywhere;
   color: var(--mr-text-2);
   font-size: clamp(12px, 0.8125rem, 1rem);
   line-height: 1.6;
+  overflow-wrap: anywhere;
 }
 
 .site-shell.film-edition.mirage-edition .wa-episode-head small i {

@@ -1,8 +1,12 @@
 import assert from "node:assert/strict";
 import { chromium, webkit } from "playwright";
 import { verifyReadingScale } from "./world-reading-scale.mjs";
+import { localUrl } from "./harness/runtime.mjs";
+import { expect } from "playwright/test";
+import { episodeSceneExcerpt } from "../src/components/world/episode-scenes.ts";
+import { verifyWorldTextZoom } from "./world-text-zoom.mjs";
 
-const base = process.env.BASE_URL ?? "http://127.0.0.1:4473";
+const base = localUrl(process.env.BASE_URL ?? "http://127.0.0.1:4473");
 
 async function waitForEpisode(page, episode) {
   await page.waitForURL((url) => url.pathname === `/world/ep/${episode}`);
@@ -16,6 +20,115 @@ async function waitForEpisode(page, episode) {
       !document.documentElement.hasAttribute("data-loading") &&
       !document.documentElement.hasAttribute("data-route-scroll-settling"),
   );
+}
+
+async function openEpisodeMenu(page) {
+  const readChapters = (links) => links.map((link) => [link.href, link.textContent.trim()]);
+  const toc = page.getByRole("navigation", { name: "このエピソードの目次" });
+  const contents = await toc.getByRole("link").evaluateAll(readChapters);
+  // Both sets of links share a catalogue. Check the actual rendered chapters too.
+  const chapters = await page.locator(".ep-section[id]:not([data-discussion-page])").evaluateAll((nodes) =>
+    nodes.map((section) => [
+      new URL(`#${section.id}`, location.href).href,
+      section.querySelector("h2").textContent.trim(),
+    ]),
+  );
+  assert.deepEqual(contents, chapters, "Episode contents must match the rendered chapters");
+  const number = await page.locator(".ep-hero-no").textContent();
+  const title = await page.locator(".ep-hero-title").textContent();
+  const cover = await page.locator(".ep-hero-art img").getAttribute("srcset");
+  await page.getByRole("button", { name: "メニューを開く", exact: true }).click();
+  await page.getByRole("tab", { name: "ページ内", exact: true }).click();
+  const sections = page.locator("[data-side-menu-sections]");
+  assert.deepEqual(
+    await sections.locator(".side-panel-links > a").evaluateAll(readChapters),
+    contents,
+    "Episode menu chapters must follow this episode's own contents",
+  );
+  assert.equal(await sections.locator("figcaption").textContent(), `${number}「${title}」`);
+  const badge = sections.locator("figure img");
+  await badge.evaluate((image) => image.decode());
+  assert.equal(await badge.getAttribute("src"), cover.split(" ")[0]);
+  return sections;
+}
+
+async function verifyPhoneEpisodeBadge(browser) {
+  // The tall portrait cover uses a coarse pointer layout, unlike a narrow desktop.
+  const page = await browser.newPage({
+    viewport: { width: 390, height: 844 },
+    hasTouch: true,
+    isMobile: true,
+    reducedMotion: "reduce",
+  });
+  try {
+    await page.goto(new URL("/world/ep/01", base).href);
+    await waitForEpisode(page, "01");
+    const sections = await openEpisodeMenu(page);
+    const caption = sections.locator(".command-atlas-scene > figcaption");
+    await caption.waitFor();
+    const layout = await caption.evaluate(async (caption) => {
+      await document.fonts.ready;
+      const card = caption.closest("figure").getBoundingClientRect();
+      const box = caption.getBoundingClientRect();
+      const walker = document.createTreeWalker(caption, NodeFilter.SHOW_TEXT);
+      const range = document.createRange();
+      const lines = [];
+      const overflow = [];
+      for (let node = walker.nextNode(); node; node = walker.nextNode()) {
+        for (let i = 0; i < node.length; i++) {
+          const char = node.data[i];
+          if (/\s/u.test(char)) continue;
+          range.setStart(node, i);
+          range.setEnd(node, i + 1);
+          const rect = range.getBoundingClientRect();
+          if (
+            !rect.width || !rect.height ||
+            rect.left < Math.max(0, card.left, box.left) - 1 ||
+            rect.right > Math.min(innerWidth, card.right, box.right) + 1 ||
+            rect.top < Math.max(0, card.top, box.top) - 1 ||
+            rect.bottom > Math.min(innerHeight, card.bottom, box.bottom) + 1
+          ) {
+            overflow.push(char);
+          }
+          // Japanese punctuation and Latin letters can have different font metrics.
+          const center = (rect.top + rect.bottom) / 2;
+          const line = lines.find(
+            (row) => Math.abs(row.center - center) < Math.min(row.height, rect.height) / 2,
+          );
+          if (line) line.text += char;
+          else lines.push({ center, height: rect.height, text: char });
+        }
+      }
+      return {
+        phone: matchMedia("(pointer: coarse) and (orientation: portrait)").matches,
+        lines: lines.map((row) => row.text),
+        overflow,
+      };
+    });
+    assert.ok(layout.phone && layout.lines.length, "Expected the EP.01 phone cover and title");
+    assert.deepEqual(layout.overflow, [], `EP.01 badge overflow: ${JSON.stringify(layout)}`);
+    assert.ok(
+      !layout.lines.some((line) => /^[「」]+$/u.test(line)),
+      `EP.01 orphaned quotes: ${JSON.stringify(layout)}`,
+    );
+  } finally {
+    await page.close();
+  }
+}
+
+async function waitForReadingSection(page, id) {
+  // Menu navigation deliberately focuses with preventScroll. Check the landing separately.
+  await page.waitForFunction((id) => {
+    const topbar = document.querySelector(".manager-topbar");
+    const section = document.getElementById(id);
+    const heading = section?.querySelector("h2");
+    if (!topbar || !heading || section !== document.activeElement) return false;
+    const bounds = heading.getBoundingClientRect();
+    return (
+      section.getBoundingClientRect().top >= topbar.getBoundingClientRect().bottom &&
+      bounds.height > 0 && bounds.bottom <= innerHeight
+    );
+  }, id);
 }
 
 async function verifyEpisodeReading(page) {
@@ -48,17 +161,14 @@ async function verifyEpisodeReading(page) {
   );
 
   const toc = page.getByRole("navigation", { name: "このエピソードの目次" });
+  const sections = await openEpisodeMenu(page);
+  await sections.getByRole("link", { name: /解説/ }).press("Enter");
+  await page.waitForURL(new URL("/world/ep/03#ep-guide", base).href);
+  await waitForReadingSection(page, "ep-guide");
+  assert.equal(await synopsis.evaluate((node) => node.open), true);
   await toc.getByRole("link", { name: "画像集" }).press("Enter");
   await page.waitForURL((url) => url.hash === "#ep-gallery");
-  await page.waitForFunction(() => {
-    const topbar = document.querySelector(".manager-topbar");
-    const section = document.getElementById("ep-gallery");
-    return (
-      section === document.activeElement &&
-      section.getBoundingClientRect().top >= topbar.getBoundingClientRect().bottom &&
-      section.querySelector("h2").getBoundingClientRect().bottom <= innerHeight
-    );
-  });
+  await waitForReadingSection(page, "ep-gallery");
   assert.equal(await synopsis.evaluate((node) => node.open), true);
 
   const galleryTabs = page.locator("#ep-gallery").getByRole("tab");
@@ -98,6 +208,12 @@ async function verifyEpisodeReading(page) {
   const previewImage = teaser.getByRole("tabpanel").locator("img");
   assert.equal(await previewImage.getAttribute("src"), "/episode-05-arrival.webp");
 
+  // Reusing the same route component must update both the badge and links.
+  await openEpisodeMenu(page);
+  await page.getByRole("tab", { name: "物語", exact: true }).click();
+  await page.locator('#command-atlas-stories a[href="/world#top"]').waitFor();
+  await page.keyboard.press("Escape");
+  await page.locator('#site-side-panel[data-open="true"]').waitFor({ state: "hidden" });
   await page.goBack();
   await waitForEpisode(page, "03");
   assert.equal(new URL(page.url()).hash, "#ep-next");
@@ -111,6 +227,72 @@ async function verifyEpisodeReading(page) {
   await waitForEpisode(page, "03");
   assert.equal(await synopsis.evaluate((node) => node.open), false);
   assert.equal(await previewTabs.first().getAttribute("aria-selected"), "true");
+  await verifySceneReading(page, synopsis);
+}
+
+async function verifySceneReading(page, synopsis) {
+  // Native summaries can expose different roles. Check their computed names directly.
+  const more = synopsis.locator(":scope > summary");
+  await expect(more).toHaveAccessibleName("続きを読む");
+  const index = page.locator(".ep-scene-index");
+  await index.locator(":scope > summary").press("Enter");
+  const scene = synopsis.locator("p#ep-scene-09");
+  const excerpt = episodeSceneExcerpt(await scene.textContent());
+  assert.ok(excerpt);
+  const link = index.getByRole("link", {
+    name: new RegExp(
+      "^場面\\s*09[\\s、。:：・—-]*" + excerpt.replace(/[.*+?^${}()|[\]\\]/g, "\\$&") + "$",
+    ),
+  });
+  await expect(link).toHaveAttribute("href", "#ep-scene-09");
+  await expect(link.locator(".ep-scene-number")).toHaveText("09");
+  await expect(synopsis).toHaveJSProperty("open", false);
+  await link.press("Enter");
+  await page.waitForURL((url) => url.hash === "#ep-scene-09");
+  await expect(synopsis).toHaveJSProperty("open", true);
+  await expect(scene).toBeFocused();
+  await expect(scene).toBeInViewport();
+  await page.waitForFunction(() => {
+    const top = document.getElementById("ep-scene-09").getBoundingClientRect().top;
+    return (
+      top >= document.querySelector(".manager-topbar").getBoundingClientRect().bottom - 1 &&
+      top < innerHeight
+    );
+  });
+  await expect(more).toHaveAccessibleName("閉じる");
+
+  const references = synopsis.locator('[data-episode-scene-references="ep-scene-09"]');
+  const summary = references.locator(":scope > summary");
+  const name = /^この場面の資料\s*[（(]\s*場面\s*9\s*[）)]$/;
+  await expect(references).toHaveJSProperty("open", false);
+  await expect(summary).toHaveAccessibleName(name);
+  await summary.press("Enter");
+  await expect(references).toHaveJSProperty("open", true);
+  await expect(summary).toHaveAccessibleName(name);
+  await verifyWorldTextZoom(page, ["#ep-story .ep-prose > p", ".ep-scene-number + span"]);
+}
+
+async function verifyStaticEpisode(browser) {
+  const page = await browser.newPage({
+    javaScriptEnabled: false,
+    viewport: { width: 320, height: 820 },
+  });
+  try {
+    await page.goto(new URL("/world/ep/05#ep-scene-04", base).href, {
+      waitUntil: "domcontentloaded",
+    });
+    await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
+    await expect(page.locator("#ep-scene-01")).toBeVisible();
+    // Native fragment navigation can open a disclosure automatically.
+    const fold = page.locator(".ep-story-more");
+    if (!(await fold.evaluate((node) => node.open)))
+      await fold.locator("summary").first().press("Enter");
+    await expect(page.locator("#ep-scene-04")).toBeVisible();
+    const prose = page.locator("#ep-story .ep-prose > p");
+    await expect(prose.filter({ visible: true })).toHaveCount(await prose.count());
+  } finally {
+    await page.close();
+  }
 }
 
 async function verifyEnlargedStory(page) {
@@ -186,6 +368,10 @@ for (const [engine, options, widths] of [
   try {
     await verifyReadingScale(browser, base, waitForEpisode);
     if (process.argv.includes("--scale-only")) continue;
+    await verifyPhoneEpisodeBadge(browser);
+    console.log(`${engine.name()} EP.01: portrait menu title and quotes fit the badge`);
+    await verifyStaticEpisode(browser);
+    console.log(`${engine.name()} 320px: episode text without scripts`);
     for (const width of widths) {
       const page = await browser.newPage({
         viewport: { width, height: 820 },
@@ -195,7 +381,7 @@ for (const [engine, options, widths] of [
         await verifyEpisodeReading(page);
         await verifyEpisodeGalleryKeyboard(page, nextControlKey);
         if (width === 320) await verifyEnlargedStory(page);
-        console.log(`${engine.name()} ${width}px: contents, keyboard, teaser, synopsis, Back`);
+        console.log(`${engine.name()} ${width}px: contents, keyboard, teaser, synopsis, scene index, Back`);
       } finally {
         await page.close();
       }

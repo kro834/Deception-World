@@ -29,11 +29,12 @@ try {
         behavior: "instant",
       }),
     );
+    // Read the hit key independently of the renderer frame used by default polling.
     await page.waitForFunction(
       () =>
         !!document.querySelector("#performance .exi-stage > article")?.getAttribute("data-exi-hit"),
       null,
-      { timeout: 700 },
+      { polling: 16, timeout: 700 },
     );
 
     const overview = page.locator(".rxs-p14-overview");

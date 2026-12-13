@@ -5,7 +5,11 @@ import test from "node:test";
 const readSource = (path) =>
   readFileSync(new URL(path, import.meta.url), "utf8").replaceAll("\r\n", "\n");
 
-const gate = readSource("../src/components/load-gate.tsx");
+const gate = [
+  "../src/components/load-gate-controller.tsx",
+  "../src/components/shared-navigation-context.ts",
+  "../src/components/load-gate.tsx",
+].map(readSource).join("\n");
 const title = readSource("../src/components/cinematic/title-sequence.tsx");
 const transitionCss = readSource("../src/styles-route-transitions.css");
 
@@ -121,7 +125,7 @@ test("the form archive dive keeps its cinematic status without a numeric percent
 });
 
 test("the title dive hands asset warming to the covered shared transition", () => {
-  assert.match(readFileSync(new URL("../src/components/load-gate-context.tsx", import.meta.url), "utf8"), /transitionCovered\?: boolean/);
+  assert.match(readFileSync(new URL("../src/components/shared-navigation-context.ts", import.meta.url), "utf8"), /transitionCovered\?: boolean/);
   assert.match(title, /assets:\s*WORLD_ENTER_ASSETS/);
   assert.match(title, /transitionCovered:\s*true/);
 });

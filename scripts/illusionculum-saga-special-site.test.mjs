@@ -296,7 +296,7 @@ test("no secondary labels: no English kickers, counters or helper text on the pa
 });
 
 test("the entry transformation plays in the route transition screen, the owner's calls, once", async () => {
-  const gate = read("src/components/load-gate.tsx");
+  const gate = read("src/components/load-gate-controller.tsx");
   assert.match(gate, /"\/illusionculum-saga": "illusionculum"/);
   assert.match(gate, /illusionculum: ILLUSIONCULUM_ENTRY_TIMINGS,/);
   assert.match(gate, /const IllusionculumEntrySequence =\s*variant === "illusionculum" && scene\?\.tier === "full"\s*\? illusionculumEntrySequence\.cached/);

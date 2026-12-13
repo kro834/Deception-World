@@ -68,10 +68,41 @@ test("the iPad portrait menu starts its rows under the head, not at the screen's
   const block = ring.slice(
     ring.lastIndexOf("@media (min-width: 640px) and (max-width: 1019px) and (min-height: 561px) {"),
   );
-  assert.match(block, /grid-template-rows: 76px auto auto minmax\(0, 1fr\);/);
+  // A zero minimum clips the last row behind the dial on a short tablet.
+  assert.match(block, /grid-template-rows: 76px auto auto minmax\(min-content, 1fr\);/);
   assert.match(block, /> \.side-panel-group \{\s*align-self: start;/);
   // The dial keeps its size there, so the longest list clears its plate.
   assert.doesNotMatch(block, /--orbit-(r|disc):/);
+});
+
+test("every bottom dial keeps keyboard focus between the header and the dial", () => {
+  const ring = read("src/styles-ring-chrome.css");
+  // Match the shared panel rule itself. A phone-only override is insufficient.
+  assert.match(
+    ring,
+    /--orbit-zone:[^{}]*padding: 0 16px var\(--orbit-zone\);[^{}]*scroll-padding-block: var\(--orbit-header\) var\(--orbit-zone\);/,
+  );
+});
+
+test("keyboard-only windows share the compact dial and its search hub with mouse windows", () => {
+  const ring = read("src/styles-ring-chrome.css");
+  const media = [...ring.matchAll(/@media\s+([^{}]+)\{/g)].map((match) => match[1]);
+  const bottom = media.filter((query) => query.includes("(max-width: 639px) and (orientation: portrait)"));
+  assert.ok(bottom.length > 0);
+  for (const query of bottom) assert.ok(query.includes("(max-width: 639px) and (pointer: none)"));
+  const short = media.find((query) => query.includes("(max-width: 639px) and (max-height: 429px)"));
+  for (const pointer of ["none", "fine"]) assert.ok(short?.includes(`(pointer: ${pointer})`));
+});
+
+test("the last grid track extends the scroll range in engines that omit trailing padding", () => {
+  const ring = read("src/styles-ring-chrome.css");
+  const end = ring.match(/\[data-orbit-menu\]::after \{([^}]*)\}/)?.[1] ?? "";
+  assert.match(end, /position: absolute;/);
+  assert.match(end, /grid-area: 4 \/ 1 \/ 5 \/ -1;/);
+  assert.match(end, /inset: 100% auto auto 0;/);
+  assert.match(end, /height: var\(--orbit-zone\);/);
+  assert.match(end, /visibility: hidden;/);
+  assert.match(end, /pointer-events: none;/);
 });
 
 test("the bars' context links share the compact button height and the pill", () => {

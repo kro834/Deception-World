@@ -2,6 +2,8 @@ import assert from "node:assert/strict";
 import { mkdir } from "node:fs/promises";
 import { chromium, webkit } from "playwright";
 import { checkedUrl } from "./browser-guard.mjs";
+import { DREAM_POSTERS } from "../src/components/dream-chapter/dream-chapter-data.ts";
+import { DREAM_PROGRAMME_PRINTS } from "../src/lib/thumbnail-images.ts";
 
 const base = checkedUrl(process.env.BASE_URL || "http://127.0.0.1:8574");
 const engine = process.env.PW_ENGINE === "webkit" ? webkit : chromium;
@@ -177,6 +179,75 @@ async function installScreeningInputTrace(page) {
   });
 }
 
+// Hold only the detached console decode, after the room's own copy has loaded.
+// A reader can scroll on before the smaller console rendition is ready.
+async function checkScreeningReturn(page, viewport, waitForPoster) {
+  await page.keyboard.press("ArrowLeft");
+  await waitForPoster(15);
+  const source = DREAM_POSTERS[14].src;
+  const paths = [source, ...DREAM_PROGRAMME_PRINTS[source].variants.map(({ path }) => path)];
+  const gate = await page.evaluateHandle((paths) => {
+    const decode = HTMLImageElement.prototype.decode;
+    const gate = { held: false };
+    const wait = new Promise((resolve) => {
+      gate.release = () => {
+        HTMLImageElement.prototype.decode = decode;
+        resolve();
+      };
+    });
+    HTMLImageElement.prototype.decode = async function () {
+      await decode.call(this);
+      if (!this.isConnected && paths.includes(new URL(this.currentSrc || this.src).pathname)) {
+        gate.held = true;
+        await wait;
+      }
+    };
+    return gate;
+  }, paths);
+  const stage = page.locator(".dream-poster-stage");
+  try {
+    await activate(page.locator(".dream-screening-close"), viewport);
+    await page.waitForFunction((gate) => gate.held, gate, { timeout: 5000 });
+    const outside = await stage.evaluate(async (node) => {
+      window.scrollBy({ top: node.getBoundingClientRect().bottom + 200, behavior: "instant" });
+      // Wait for the same visibility boundary as the console, then let React apply the change.
+      const entry = await new Promise((resolve) => {
+        const observer = new IntersectionObserver(
+          ([entry]) => {
+            observer.disconnect();
+            resolve(entry);
+          },
+          { rootMargin: "80px 0px" },
+        );
+        observer.observe(node);
+      });
+      await new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)));
+      return !entry.isIntersecting && node.getBoundingClientRect().bottom < -100;
+    });
+    assert.ok(outside, "Poster console is outside its visibility margin");
+    assert.equal(
+      await page
+        .locator('#dream-poster-panel[aria-busy="true"][aria-labelledby="dream-poster-tab-0"]')
+        .count(),
+      1,
+      "The first poster stays on display while the return selection is pending offscreen",
+    );
+  } finally {
+    await gate.evaluate((gate) => gate.release());
+    await gate.dispose();
+  }
+  await page.locator("#dream-poster-panel[aria-busy=false]").waitFor({
+    state: "attached",
+    timeout: 6000,
+  });
+  await stage.evaluate((node) => node.scrollIntoView({ block: "center", behavior: "instant" }));
+  assert.equal(
+    await page.locator(".dream-poster-thumbnails [aria-selected=true]").getAttribute("id"),
+    "dream-poster-tab-14",
+    "Scrolling into the story during decode preserves the poster confirmed in the room",
+  );
+}
+
 async function testScreeningRoom(context, viewport) {
   const page = await context.newPage();
   const failures = [];
@@ -338,39 +409,39 @@ async function testScreeningRoom(context, viewport) {
   await noHorizontalOverflow(page, `${viewport.name} screening room`);
 
   // Exercise thumbnail selection, forward wrap at the final poster, and reverse wrap at the first.
+  const waitForPoster = (number) =>
+    page.waitForFunction((number) => {
+      const selected = document.querySelector(".dream-screening-filmstrip [aria-current=true]");
+      const image = document.querySelector(".dream-screening-picture > img");
+      const count = document.querySelector(".dream-screening-count")?.textContent?.trim();
+      return (
+        selected?.dataset.posterIndex === String(number - 1) &&
+        count === `${String(number).padStart(2, "0")} / 15` &&
+        image?.complete &&
+        image.naturalWidth > 0
+      );
+    }, number);
   await activate(
     page.locator('.dream-screening-filmstrip > button[data-poster-index="0"]'),
     viewport,
   );
-  await page.waitForFunction(() =>
-    document.querySelector(".dream-screening-count")?.textContent?.includes("01"),
-  );
+  await waitForPoster(1);
   await activate(page.locator(".dream-screening-arrow[aria-label='次のポスター']"), viewport);
-  await page.waitForFunction(() =>
-    document.querySelector(".dream-screening-count")?.textContent?.includes("02"),
-  );
+  await waitForPoster(2);
   await activate(
     page.locator('.dream-screening-filmstrip > button[data-poster-index="14"]'),
     viewport,
   );
-  await page.waitForFunction(() =>
-    document.querySelector(".dream-screening-count")?.textContent?.includes("15"),
-  );
+  await waitForPoster(15);
   await activate(page.locator(".dream-screening-arrow[aria-label='次のポスター']"), viewport);
-  await page.waitForFunction(() =>
-    document.querySelector(".dream-screening-count")?.textContent?.includes("01"),
-  );
+  await waitForPoster(1);
   await activate(page.locator(".dream-screening-arrow[aria-label='前のポスター']"), viewport);
-  await page.waitForFunction(() =>
-    document.querySelector(".dream-screening-count")?.textContent?.includes("15"),
-  );
+  await waitForPoster(15);
   await activate(
     page.locator('.dream-screening-filmstrip > button[data-poster-index="0"]'),
     viewport,
   );
-  await page.waitForFunction(() =>
-    document.querySelector(".dream-screening-count")?.textContent?.includes("01"),
-  );
+  await waitForPoster(1);
 
   const image = page.locator(".dream-screening-picture > img");
   const zoom = page.locator(".dream-screening-zoom");
@@ -449,6 +520,14 @@ async function testScreeningRoom(context, viewport) {
   await page.waitForFunction(() => location.hash === "#chronicle");
   assert.deepEqual(errors, [], `${viewport.name} screening room has no page errors`);
   await page.screenshot({ path: `${output}/${viewport.name}-screening-room.png` });
+  if (viewport.name === "390x844" && reducedMotion === "reduce") {
+    await activate(postersLink, viewport);
+    await page.waitForURL("**/dream-chapter#posters", { waitUntil: "domcontentloaded" });
+    await activate(trigger, viewport);
+    await waitForPoster(1);
+    await checkScreeningReturn(page, viewport, waitForPoster);
+    assert.deepEqual(errors, [], "Returning from the screening room has no page errors");
+  }
   await page.close();
   return failures;
 }
@@ -461,8 +540,11 @@ async function testRecordExplorer(context, viewport) {
     waitUntil: "domcontentloaded",
   });
   const explorer = page.locator(".dream-record-explorer");
-  await explorer.waitFor({ state: "visible" });
+  // The streamed, hidden SSR boundary can overlap the mounted route. Inspect
+  // the single explorer only once its filters have real event handlers.
   await waitForHydration(page, ".dream-record-filters select");
+  await explorer.waitFor({ state: "visible" });
+  assert.equal(await explorer.count(), 1, "One Chronicle explorer after hydration");
   await page.waitForFunction(() =>
     Boolean(document.querySelector(".dream-record-count")?.textContent?.match(/^\d+件の記録/)),
   );

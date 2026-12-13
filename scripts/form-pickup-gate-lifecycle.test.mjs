@@ -8,6 +8,10 @@ const compiled = ts.transpileModule(
   readFileSync(new URL("../src/components/world/manager-stub.tsx", import.meta.url), "utf8"),
   { compilerOptions: { module: ts.ModuleKind.CommonJS, jsx: ts.JsxEmit.ReactJSX } },
 ).outputText;
+const compiledOrnament = ts.transpileModule(
+  readFileSync(new URL("../src/components/world/form-signature.tsx", import.meta.url), "utf8"),
+  { compilerOptions: { module: ts.ModuleKind.CommonJS, jsx: ts.JsxEmit.ReactJSX } },
+).outputText;
 const compiledHistory = ts.transpileModule(
   readFileSync(
     new URL("../src/components/world/use-dialog-history-dismiss.ts", import.meta.url),
@@ -27,7 +31,7 @@ const THEMES = [
   { theme: "kemonohen", name: "レディック", cap: 2100, calmCap: 1400 },
 ];
 
-function mount(theme = "rexonance", { reducedMotion = false, economy = false } = {}) {
+function mount(theme = "rexonance", { reducedMotion = false, economy = false, id } = {}) {
   const effects = [],
     timers = new Map(),
     frames = new Map(),
@@ -72,6 +76,11 @@ function mount(theme = "rexonance", { reducedMotion = false, economy = false } =
     document: doc,
     HTMLElement: class HTMLElement {},
     require(name) {
+      if (name === "./form-signature") {
+        const ornament = {};
+        runInNewContext(compiledOrnament, { ...scope, exports: ornament });
+        return ornament;
+      }
       if (name === "./form-signature-state") {
         const signatureExports = {};
         runInNewContext(compiledSignature, { ...scope, exports: signatureExports });
@@ -111,6 +120,7 @@ function mount(theme = "rexonance", { reducedMotion = false, economy = false } =
   };
   runInNewContext(compiled, scope);
   const tree = exports.FormPickup({
+    id,
     rider: {
       theme,
       name: THEMES.find((t) => t.theme === theme)?.name ?? "",
@@ -129,6 +139,9 @@ function mount(theme = "rexonance", { reducedMotion = false, economy = false } =
   const dialog = {
     open: false,
     opens: 0,
+    querySelector() {
+      return null;
+    },
     showModal() {
       this.open = true;
       this.opens += 1;
@@ -157,6 +170,7 @@ function mount(theme = "rexonance", { reducedMotion = false, economy = false } =
     pending.forEach((callback) => callback());
   };
   return {
+    cancelPendingOnDismissKey: control.props.cancelPendingOnDismissKey,
     open: (source = "keyboard") => open(source),
     dialog,
     opener,
@@ -172,6 +186,24 @@ function mount(theme = "rexonance", { reducedMotion = false, economy = false } =
     unmount: () => cleanups.forEach((callback) => callback()),
   };
 }
+
+test("only rider detail forms opt into dismissal before the slide hands over", () => {
+  for (const [theme, id, enabled] of [
+    ["custom", "form-record-3", true],
+    ["explom", "form-record-2", true],
+    ["kemonohen", "partner-form-3", true],
+    ["custom", undefined, false],
+    ["custom", "another-record", false],
+  ]) {
+    const ui = mount(theme, { id });
+    assert.equal(Boolean(ui.cancelPendingOnDismissKey), enabled, theme);
+    ui.open();
+    assert.equal(ui.dialog.open, theme === "custom", "only ungated forms open immediately");
+    ui.flushTimers();
+    assert.equal(ui.dialog.opens, 1);
+    ui.unmount();
+  }
+});
 
 for (const { theme, cap, calmCap } of THEMES) {
   for (const action of ["BACK", "FORWARD", "GO"]) {

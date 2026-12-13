@@ -2,40 +2,68 @@
 import { chromium, webkit } from "playwright";
 import { mkdir, writeFile } from "node:fs/promises";
 import assert from "node:assert/strict";
+import { browserChannel } from "./harness/runtime.mjs";
 
 const base = process.env.BASE_URL || "http://127.0.0.1:8808";
 const dir = process.env.OUT_DIR || "/tmp/compact-menu-motion";
 
 async function placeCompactLauncher(page) {
-  await page.waitForFunction(
-    () => {
-      // Initial scroll restoration can win over a scripted setup jump.
-      // The recorded flight below still uses a single scroll in each direction.
-      if (scrollY < 150) {
-        scrollTo({ top: 850, behavior: "instant" });
-        return false;
-      }
-      const { dataset } = document.documentElement;
-      return (
-        (dataset.ipadMenuScrolled === "true" || dataset.phoneLandscapeHidden === "true") &&
-        !dataset.ipadMenuMotion &&
-        !dataset.phoneLandscapeMotion
-      );
-    },
-    null,
-    { timeout: 20000 },
-  );
+  const layout = await page.evaluateHandle(() => ({ header: null, height: 0, frames: 0 }));
+  try {
+    await page.waitForFunction(
+      (sample) => {
+        const root = document.documentElement;
+        const { dataset } = root;
+        // Initial scroll restoration can win over a scripted setup jump.
+        // The recorded flight below still uses a single scroll in each direction.
+        if (scrollY < 150) {
+          if (dataset.phoneLandscapeMenu === "true") {
+            // The iPhone controller treats a scroll in a resize frame as a new
+            // baseline. Let ResizeObserver and its queued measurement finish
+            // before the jump, inside the same 20-second setup deadline.
+            const header = document.querySelector("[data-phone-landscape-header]");
+            const height = header?.offsetHeight;
+            if (sample.header !== header || sample.height !== height) {
+              sample.header = header;
+              sample.height = height;
+              sample.frames = 0;
+            }
+            if (
+              !height ||
+              height !== parseFloat(root.style.getPropertyValue("--phone-landscape-header-height"))
+            ) {
+              sample.frames = 0;
+              return false;
+            }
+            if (++sample.frames < 4) return false;
+            sample.frames = 0;
+          }
+          scrollTo({ top: 850, behavior: "instant" });
+          return false;
+        }
+        return (
+          (dataset.ipadMenuScrolled === "true" || dataset.phoneLandscapeHidden === "true") &&
+          !dataset.ipadMenuMotion &&
+          !dataset.phoneLandscapeMotion
+        );
+      },
+      layout,
+      { polling: "raf", timeout: 20000 },
+    );
+  } finally {
+    await layout.dispose();
+  }
 }
 
 await mkdir(dir, { recursive: true });
 const results = [];
 for (const [name, engine] of [
-  ["chrome", chromium],
+  [browserChannel(), chromium],
   ["webkit", webkit],
 ]) {
   const browser = await engine.launch({
     headless: true,
-    ...(name === "chrome" ? { channel: "chrome" } : {}),
+    ...(engine === chromium ? { channel: name } : {}),
   });
   try {
     for (const [device, orientation, width, height] of [

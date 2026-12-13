@@ -1,19 +1,26 @@
-import { useEffect, useRef, useState, type ComponentType } from "react";
+import { useEffect, useLayoutEffect, useRef, useState, type ComponentType } from "react";
 import { createPortal } from "react-dom";
 import { useRouter } from "@tanstack/react-router";
 import type { DreamScreeningRoom } from "./dream-screening-room";
 import { prepareScreeningStyle } from "./dream-screening-style";
-import { importWithRetry } from "@/lib/chunk-retry.js";
+import { keepRetriedImport } from "@/lib/chunk-retry.js";
 
 type ScreeningRoom = typeof DreamScreeningRoom;
+const loadScreeningRoom = keepRetriedImport(() => import("./dream-screening-room"));
 
 /** Do not fetch the viewing room or its stylesheet before someone opens it. */
 export function DreamScreeningLauncher({
   index,
+  stageVisible,
+  selecting,
+  interrupted,
   onActiveChange,
   onSelection,
 }: {
   index: number;
+  stageVisible: boolean;
+  selecting: boolean;
+  interrupted: boolean;
   onActiveChange: (active: boolean) => void;
   onSelection: (index: number) => void;
 }) {
@@ -25,7 +32,8 @@ export function DreamScreeningLauncher({
   const [hydrated, setHydrated] = useState(false);
   const triggerRef = useRef<HTMLButtonElement>(null);
   const generation = useRef(0);
-  const pending = useRef(false);
+  const restoreFocus = useRef(false);
+  const seenGallery = useRef(false);
 
   useEffect(() => {
     setHydrated(true);
@@ -34,47 +42,95 @@ export function DreamScreeningLauncher({
     };
   }, []);
 
-  useEffect(
-    () =>
-      router.history.subscribe(({ action }) => {
-        if (!pending.current || !["BACK", "FORWARD", "GO"].includes(action.type)) return;
-        pending.current = false;
-        generation.current += 1;
-        setLoading(false);
-        setFailed(false);
-        onActiveChange(false);
-      }),
-    [onActiveChange, router],
-  );
+  useLayoutEffect(() => {
+    if (!loading) {
+      seenGallery.current = false;
+      // The pending button was disabled. Wait until it can receive focus again.
+      if (restoreFocus.current && document.activeElement === document.body)
+        triggerRef.current?.focus({ preventScroll: true });
+      restoreFocus.current = false;
+      return;
+    }
+    // The programme stays usable while the room downloads. A later choice
+    // must not be covered by the old room or overwritten when it closes.
+    const request = generation.current;
+    const cancel = () => {
+      if (request !== generation.current) return;
+      generation.current += 1;
+      setLoading(false);
+      setInitialIndex(null);
+      setFailed(false);
+      onActiveChange(false);
+    };
+    // A slow download must not cover the next act after the visitor has
+    // scrolled away. The first intersection report can lag the opening tap.
+    if (interrupted || (seenGallery.current && !stageVisible)) {
+      cancel();
+      return;
+    }
+    seenGallery.current = stageVisible;
+    // A choice made before Open may still be decoding. Wait for both the
+    // chosen image and the room. A subsequent action cancels this visit.
+    if (Room && !selecting) {
+      setInitialIndex(index);
+      setLoading(false);
+      return;
+    }
+    const onKey = (event: KeyboardEvent) => {
+      if (event.isComposing || event.defaultPrevented) return;
+      if (event.key === "Escape") {
+        event.preventDefault();
+        restoreFocus.current = true;
+        cancel();
+      } else if (event.key === "Tab") cancel();
+    };
+    const onAction = (event: Event) => {
+      const target = event.target;
+      if (!(target instanceof Element) || triggerRef.current?.contains(target)) return;
+      if (
+        target.closest('button, a[href], summary, input, select, textarea, dialog, [role="dialog"]')
+      )
+        cancel();
+    };
+    const events = new AbortController();
+    const options = { capture: true, signal: events.signal };
+    window.addEventListener("keydown", onKey, options);
+    window.addEventListener("click", onAction, options);
+    window.addEventListener("focusin", onAction, options);
+    window.addEventListener("pagehide", cancel, options);
+    const href = router.history.location.href;
+    const stopHistory = router.history.subscribe(({ action, location }) => {
+      if (action.type !== "REPLACE" || location.href !== href) cancel();
+    });
+    return () => {
+      events.abort();
+      stopHistory();
+    };
+  }, [Room, index, interrupted, loading, onActiveChange, router, selecting, stageVisible]);
 
   const open = async () => {
     const request = ++generation.current;
-    pending.current = true;
-    const selected = index;
+    const hadFocus = document.activeElement === triggerRef.current;
     onActiveChange(true);
+    seenGallery.current = stageVisible;
+    setRoom(null);
     setLoading(true);
     setFailed(false);
     try {
-      // A failed chunk stays failed under its URL, so a plain import() on
-      // the next press would only reject again: fetch it afresh instead.
+      // Keep a recovered chunk for later visits, even if its original URL
+      // remains failed in the browser's module map.
       const [module] = await Promise.all([
-        importWithRetry(() => import("./dream-screening-room"), {
-          isCancelled: () => request !== generation.current,
-        }),
+        loadScreeningRoom({ isCancelled: () => request !== generation.current }),
         prepareScreeningStyle(),
       ]);
       if (request !== generation.current) return;
       setRoom(() => module.DreamScreeningRoom);
-      setInitialIndex(selected);
     } catch {
       if (request !== generation.current) return;
+      restoreFocus.current = hadFocus;
       setFailed(true);
       onActiveChange(false);
-    } finally {
-      if (request === generation.current) {
-        pending.current = false;
-        setLoading(false);
-      }
+      setLoading(false);
     }
   };
 
@@ -89,6 +145,10 @@ export function DreamScreeningLauncher({
         aria-haspopup="dialog"
         aria-busy={!hydrated || loading}
         disabled={!hydrated || loading}
+        onKeyDown={(event) => {
+          // The same Enter can still be held when Close returns focus here.
+          if (event.key === "Enter" && event.repeat) event.preventDefault();
+        }}
         onClick={() => void open()}
       >
         <span aria-hidden="true">⛶</span>

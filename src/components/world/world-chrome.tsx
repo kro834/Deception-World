@@ -46,7 +46,11 @@ import {
   SPECIAL_SITE_SECTIONS,
   type SpecialSiteId,
 } from "@/lib/special-site-sections";
-import { openQuickSearch, prefetchQuickSearch } from "@/components/search/quick-search-events";
+import {
+  openQuickSearch as dispatchQuickSearch,
+  prefetchQuickSearch,
+} from "@/components/search/quick-search-events";
+import { watchQuickSearchDeparture } from "@/components/search/quick-search-viewport";
 import {
   getMenuPageContext,
   markCurrentMenuSection,
@@ -345,6 +349,76 @@ function settleClearOfHeadFade(panel: HTMLElement, keep: HTMLElement | null, cle
 
 type SideMenuCloseWatcher = { onclose: (() => void) | null; destroy(): void };
 
+function focusSelectedOrbitTab(dial: HTMLElement) {
+  dial.querySelector<HTMLElement>('[role="tab"][aria-selected="true"]')?.focus({
+    preventScroll: true,
+  });
+}
+
+// Keep keyboard focus clear of the fixed header and dial, including after
+// a resize. Respect the panel's own scroll padding and leave the page alone.
+function revealFocusedMenuRow(panel: HTMLElement) {
+  const item = panel.ownerDocument.activeElement;
+  if (
+    !item?.matches(":focus-visible") ||
+    !panel.contains(item) ||
+    !item.closest(".side-panel-group") ||
+    !item.getClientRects().length
+  )
+    return;
+  const style = window.getComputedStyle(panel);
+  const viewport = panel.getBoundingClientRect();
+  const top = viewport.top + (parseFloat(style.scrollPaddingTop) || 0);
+  const bottom = viewport.bottom - (parseFloat(style.scrollPaddingBottom) || 0);
+  const row = item.getBoundingClientRect();
+  if (row.top < top) panel.scrollTop -= Math.ceil(top - row.top);
+  else if (row.bottom > bottom) {
+    panel.scrollTop += Math.ceil(Math.min(row.bottom - bottom, row.top - top));
+  }
+}
+
+// A held key can follow focus into the next layer (or back to the opener).
+// One press should perform one action. Tab and arrow keys still repeat.
+function preventRepeatedMenuAction(event: KeyboardEvent<HTMLElement>) {
+  if (!event.repeat || (event.key !== "Enter" && event.key !== "Escape")) return;
+  event.preventDefault();
+  event.stopPropagation();
+}
+
+// A native dialog can tab out to the browser chrome. Keep both directions
+// inside the active notice, including controls portalled from another tree.
+function cycleAnnouncementTab(event: globalThis.KeyboardEvent) {
+  if (
+    event.key !== "Tab" ||
+    event.defaultPrevented ||
+    event.isComposing ||
+    event.keyCode === 229 ||
+    event.ctrlKey ||
+    event.metaKey
+  )
+    return;
+  const dialog = event.currentTarget as HTMLDialogElement;
+  const controls = Array.from(
+    dialog.querySelectorAll<HTMLElement>("button, a[href], [tabindex]"),
+  ).filter(
+    (item) =>
+      item.tabIndex >= 0 &&
+      !item.matches(":disabled") &&
+      !item.closest('[inert], [aria-hidden="true"]') &&
+      item.getClientRects().length > 0 &&
+      getComputedStyle(item).visibility === "visible",
+  );
+  if (!controls.length) return;
+  const index = controls.findIndex((item) => item === dialog.ownerDocument.activeElement);
+  const next = event.shiftKey
+    ? index <= 0
+      ? controls.length - 1
+      : index - 1
+    : (index + 1) % controls.length;
+  event.preventDefault();
+  controls[next].focus();
+}
+
 export function SideMenuTrigger({
   open,
   onOpenChange,
@@ -403,6 +477,7 @@ export function SideMenuTrigger({
       aria-controls="site-side-panel"
       aria-haspopup="dialog"
       aria-label="メニューを開く"
+      onKeyDownCapture={preventRepeatedMenuAction}
       onClick={
         onOpenChange
           ? (event) => {
@@ -755,11 +830,22 @@ export function SideMenuLayer({
     window.cancelAnimationFrame(orbitDragFrameRef.current);
     orbitDragFrameRef.current = 0;
     if (dial?.hasPointerCapture(state.id)) dial.releasePointerCapture(state.id);
-    if (!state.moved) return;
+    if (!state.moved && commit) return; // A normal click chooses the tab.
     const turn = Math.round(commit ? state.turn - state.rotation / ORBIT_STEP_DEG : state.turn);
-    panelRef.current?.removeAttribute("data-orbit-dragging");
-    panelRef.current?.style.setProperty("--orbit-turn", String(turn));
-    setOrbitTurn(turn);
+    if (state.moved) {
+      panelRef.current?.removeAttribute("data-orbit-dragging");
+      panelRef.current?.style.setProperty("--orbit-turn", String(turn));
+      setOrbitTurn(turn);
+    }
+    // Pressing another tab moves mouse focus even when a short drag or
+    // cancellation leaves the selected region unchanged and no click follows.
+    if (
+      (turn - state.turn) % ORBIT_REGIONS.length === 0 &&
+      panelRef.current?.dataset.open === "true" &&
+      dial?.contains(dial.ownerDocument.activeElement)
+    ) {
+      focusSelectedOrbitTab(dial);
+    }
   }
   const onOrbitPointerEnd = (event: PointerEvent<HTMLElement>) => {
     if (orbitPointerRef.current?.id !== event.pointerId) return;
@@ -812,41 +898,20 @@ export function SideMenuLayer({
       (step) => setOrbitTurn((value) => Math.round(value) + step),
     );
     dial.addEventListener("wheel", onWheel, { passive: false });
-    const stopWatching = watchSideMenuSwipeLifecycle(() => finishOrbitDrag(false));
     return () => {
-      stopWatching();
       dial.removeEventListener("wheel", onWheel);
     };
   }, [isOpen]);
-  // The menu opens on the region the reader is in: the page's own row when a
-  // row is current, else this page's sections.
+  // Wheel and drag can change the region while a tab or one of its rows
+  // still has keyboard focus. Leave the header and pointer-only opens alone.
   useLayoutEffect(() => {
-    if (!isOpen) return;
-    const panel = panelRef.current;
-    const group = panel
-      ?.querySelector<HTMLElement>(
-        '.side-panel-group a[aria-current="page"], .side-panel-group a[aria-current="location"]',
-      )
-      ?.closest<HTMLElement>(".side-panel-group")?.dataset?.atlasGroup;
-    const region = group ? (ORBIT_REGION_OF_GROUP[group] ?? group) : "sections";
-    const index = ORBIT_REGIONS.findIndex(([id]) => id === region);
-    // 2026-11-28 (owner: 「サイドメニュー開いたら丸が勝手に一つ動くのを直して」):
-    // the dial is already on the reader's region when the menu appears, not
-    // spun there on the bounce spring. The planets' transition is off for the
-    // two frames this placement takes; turns the reader makes still spring.
-    const raf = typeof window.requestAnimationFrame === "function";
-    panel?.setAttribute?.("data-orbit-snap", "");
-    let frame = raf
-      ? window.requestAnimationFrame(() => {
-          frame = window.requestAnimationFrame(() => panel?.removeAttribute?.("data-orbit-snap"));
-        })
-      : 0;
-    setOrbitTurn(index < 0 ? 1 : index);
-    return () => {
-      if (raf) window.cancelAnimationFrame(frame);
-      panel?.removeAttribute?.("data-orbit-snap");
-    };
-  }, [isOpen, pathname]);
+    const dial = orbitDialRef.current;
+    const active = dial?.ownerDocument.activeElement;
+    if (!isOpen || !dial || !active || !panelRef.current?.contains(active)) return;
+    if (dial.contains(active) || active.closest(".side-panel-group")) {
+      focusSelectedOrbitTab(dial);
+    }
+  }, [isOpen, orbitRegion]);
   // A newly selected phone directory starts at its first row. Opening the
   // menu still restores the reader's own row in the initial region.
   useLayoutEffect(() => {
@@ -953,7 +1018,7 @@ export function SideMenuLayer({
   useEffect(() => {
     if (isOpen && pathname !== "/meta-unitas-saga") prefetchMetaUnitasEntry?.();
   }, [isOpen, pathname]);
-  useEffect(() => {
+  useLayoutEffect(() => {
     if (!isOpen) return;
     try {
       setReDiveReached(window.sessionStorage.getItem("dw-re-dive") === "1");
@@ -1035,6 +1100,37 @@ export function SideMenuLayer({
     if (!isOpen || !panelRef.current || (!isSpecialSite && !menuPage)) return;
     markCurrentMenuSection(panelRef.current, pathname);
   }, [isOpen, pathname, isSpecialSite, menuPage, availableSectionIds]);
+  // Choose after refreshing the chapter marks. A dossier's current chapter
+  // precedes its file in DOM order. The open-time section lists (including
+  // a newly reached RE DIVE) can finish mounting in a second layout pass.
+  const openingRegion = useRef<string | null>(null);
+  useLayoutEffect(() => {
+    const panel = panelRef.current;
+    if (!isOpen || !panel) return;
+    const row = preferredMenuRow(panel, isSpecialSite || Boolean(menuPage));
+    const group = row?.closest<HTMLElement>(".side-panel-group")?.dataset?.atlasGroup;
+    const region = group ? (ORBIT_REGION_OF_GROUP[group] ?? group) : "sections";
+    const selectedIndex = ORBIT_REGIONS.findIndex(([id]) => id === region);
+    const index = selectedIndex < 0 ? 1 : selectedIndex;
+    openingRegion.current = ORBIT_REGIONS[index][0];
+    // 2026-11-28 (owner: 「サイドメニュー開いたら丸が勝手に一つ動くのを直して」):
+    // the dial is already on the reader's region when the menu appears, not
+    // spun there on the bounce spring. The planets' transition is off for the
+    // two frames this placement takes; turns the reader makes still spring.
+    const raf = typeof window.requestAnimationFrame === "function";
+    panel?.setAttribute?.("data-orbit-snap", "");
+    let frame = raf
+      ? window.requestAnimationFrame(() => {
+          frame = window.requestAnimationFrame(() => panel?.removeAttribute?.("data-orbit-snap"));
+        })
+      : 0;
+    setOrbitTurn(index);
+    return () => {
+      openingRegion.current = null;
+      if (raf) window.cancelAnimationFrame(frame);
+      panel?.removeAttribute?.("data-orbit-snap");
+    };
+  }, [isOpen, pathname, isSpecialSite, menuPage, availableSectionIds, reDiveReached]);
   const close = () => onOpenChange?.(false);
   const selectedAnnouncement: SiteAnnouncement | null =
     SITE_ANNOUNCEMENTS.find((notice) => notice.id === selectedAnnouncementId) ?? null;
@@ -1076,18 +1172,13 @@ export function SideMenuLayer({
     });
   }, [announcementOpen, controlled, isOpen, onOpenChange, pathname, locationHash]);
 
-  useEffect(() => {
+  // Wait for the chosen region to be in the layout. A hidden row measures
+  // zero. Consume this placement once, before paint, never on a manual turn.
+  useLayoutEffect(() => {
     if (!controlled || !isOpen) return;
     const panel = panelRef.current;
-    if (!panel) return;
-    const root = document.documentElement;
-    // Pointer activation blurs the trigger before this effect runs. Remember
-    // its identity too, so a later Escape can still return keyboard focus.
-    const previousFocus = sideMenuOpenerRef.current?.isConnected
-      ? sideMenuOpenerRef.current
-      : document.activeElement instanceof HTMLElement
-        ? document.activeElement
-        : null;
+    if (!panel || openingRegion.current !== orbitRegion) return;
+    openingRegion.current = null;
     panel.scrollTop = 0;
     // The reader's own row (a dossier in RIDERS or UNMANAGED) sits below the
     // fold of the long menu on a laptop as on a phone: the menu opens with it
@@ -1127,6 +1218,29 @@ export function SideMenuLayer({
         parseFloat(window.getComputedStyle(panel).paddingBottom) || 24,
       );
     }
+  }, [
+    controlled,
+    isOpen,
+    orbitRegion,
+    isSpecialSite,
+    menuPage,
+    pathname,
+    availableSectionIds,
+    reDiveReached,
+  ]);
+
+  useEffect(() => {
+    if (!controlled || !isOpen) return;
+    const panel = panelRef.current;
+    if (!panel) return;
+    const root = document.documentElement;
+    // Pointer activation blurs the trigger before this effect runs. Remember
+    // its identity too, so a later Escape can still return keyboard focus.
+    const previousFocus = sideMenuOpenerRef.current?.isConnected
+      ? sideMenuOpenerRef.current
+      : document.activeElement instanceof HTMLElement
+        ? document.activeElement
+        : null;
     // Android's back gesture (and Esc from outside the menu) asks the
     // browser's CloseWatcher to close the menu instead of leaving the page.
     // Feature-detected, and no history entries are touched; the panel's own
@@ -1147,7 +1261,19 @@ export function SideMenuLayer({
     }
     root.dataset.sideMenuOpen = "true";
     const releaseViewportScrollLock = acquireViewportScrollLock();
+    let followFocusedRow = true;
+    let alignFrame = 0;
+    let alignTimer = 0;
+    const stopRealignment = () => {
+      window.cancelAnimationFrame(alignFrame);
+      window.clearTimeout(alignTimer);
+    };
+    const alignFocusedRow = () => {
+      if (followFocusedRow && !swipeRef.current && !orbitPointerRef.current)
+        revealFocusedMenuRow(panel);
+    };
     const stopSwipeLifecycle = watchSideMenuSwipeLifecycle(() => {
+      finishOrbitDrag(false);
       const pointerId = swipeRef.current?.id;
       swipeRef.current = null;
       panel.style.removeProperty("translate");
@@ -1155,19 +1281,47 @@ export function SideMenuLayer({
       if (pointerId !== undefined && panel.hasPointerCapture(pointerId)) {
         panel.releasePointerCapture(pointerId);
       }
+    }, window, document, {
+      cancelOnAdditionalTouch: true,
+      onViewportChange: () => {
+        // Firefox can change the scroll range again as the dial is laid
+        // out and the rows wrap. Recheck after layout and once after the
+        // transition, unless the reader has taken over the scroll.
+        stopRealignment();
+        if (!panel.contains(document.activeElement) || !followFocusedRow) return;
+        alignFocusedRow();
+        alignFrame = window.requestAnimationFrame(() => {
+          alignFrame = window.requestAnimationFrame(alignFocusedRow);
+        });
+        alignTimer = window.setTimeout(alignFocusedRow, 360);
+      },
     });
     const containBackgroundScroll = (event: TouchEvent | WheelEvent) => {
       if (!(event.target instanceof Node)) {
         event.preventDefault();
         return;
       }
-      if (panel.contains(event.target)) return;
+      if (panel.contains(event.target)) {
+        // A pan or wheel may leave keyboard focus on a row the reader
+        // deliberately scrolled away from. Do not undo it on toolbar resize.
+        if ("touches" in event) {
+          if (event.touches.length === 1 && !swipeRef.current?.dragging) followFocusedRow = false;
+        } else if (event.deltaY && !event.ctrlKey && !event.metaKey && !event.shiftKey) {
+          followFocusedRow = false;
+        }
+        return;
+      }
       const announcementDialog = announcementRef.current;
       if (announcementDialog?.open && announcementDialog.contains(event.target)) return;
       event.preventDefault();
     };
     const containBackgroundFocus = (event: FocusEvent) => {
-      if (!(event.target instanceof Node) || panel.contains(event.target)) return;
+      if (!(event.target instanceof Node)) return;
+      if (panel.contains(event.target)) {
+        followFocusedRow = true;
+        revealFocusedMenuRow(panel);
+        return;
+      }
       const announcementDialog = announcementRef.current;
       if (announcementDialog?.open && announcementDialog.contains(event.target)) return;
       const focusTarget = sideMenuRestoreFocusRef.current
@@ -1184,8 +1338,14 @@ export function SideMenuLayer({
       passive: false,
     });
     document.addEventListener("focusin", containBackgroundFocus, true);
+    panel.addEventListener("keydown", stopRealignment, true);
+    panel.addEventListener("pointerdown", stopRealignment, true);
     let focusFrame = 0;
     const focusPanel = () => {
+      // The reader may have reached a control or opened a notice before
+      // the first frame or between visibility retries.
+      const active = document.activeElement;
+      if (announcementRef.current?.open || (active !== panel && panel.contains(active))) return;
       // The opening CSS visibility transition can still be hidden on the
       // first frame. Retry after layout rather than leaving focus on body.
       if (window.getComputedStyle(panel).visibility !== "visible") {
@@ -1210,19 +1370,62 @@ export function SideMenuLayer({
     // announcement dialog opened from the menu, the scrim that closes it and
     // non-content nodes. Only the branches set here are released.
     const inerted: HTMLElement[] = [];
-    let node: HTMLElement = panel;
-    while (node !== document.body && node.parentElement) {
-      const parent: HTMLElement = node.parentElement;
-      for (const sibling of Array.from(parent.children)) {
+    const path = new Map<HTMLElement, HTMLElement>();
+    const forget = (target: Node) => {
+      const index = inerted.indexOf(target as HTMLElement);
+      return index < 0 ? null : inerted.splice(index, 1)[0];
+    };
+    const watchInert = (element: HTMLElement) =>
+      background.observe(element, { attributeFilter: ["inert"] });
+    const isolate = (siblings: Iterable<Node>) => {
+      for (const sibling of siblings) {
+        const node = sibling.parentElement && path.get(sibling.parentElement);
+        if (!node) continue;
+        if (sibling !== node && sibling instanceof HTMLElement && sibling.inert) watchInert(sibling);
         if (sibling === node || !(sibling instanceof HTMLElement) || sibling.inert) continue;
         if (sibling.matches("dialog, .side-panel-scrim, script, style, link")) continue;
         sibling.inert = true;
         inerted.push(sibling);
+        watchInert(sibling);
       }
+      // Our synchronous writes must not be mistaken for another owner's.
+      background.takeRecords();
+    };
+    const relinquish = (records: MutationRecord[]) => {
+      for (const record of records) {
+        if (record.type === "attributes") forget(record.target);
+      }
+    };
+    // A footer can mount late, and a loading archive can remove its own
+    // inert flag. Watch just these direct branches, never their subtrees.
+    const background = new MutationObserver((records) => {
+      relinquish(records);
+      if (!panel.isConnected || panel.inert) return;
+      for (const record of records) {
+        if (record.type === "childList") {
+          // A portal may leave the background for the announcement. A move
+          // between background positions in this same batch stays isolated.
+          for (const removed of record.removedNodes) {
+            if (removed.parentElement && path.has(removed.parentElement)) continue;
+            const owned = forget(removed);
+            if (owned) owned.inert = false;
+          }
+        }
+        isolate(record.type === "attributes" ? [record.target] : record.addedNodes);
+      }
+    });
+    let node: HTMLElement = panel;
+    while (node !== document.body && node.parentElement) {
+      const parent: HTMLElement = node.parentElement;
+      path.set(parent, node);
+      background.observe(parent, { childList: true });
+      isolate(parent.children);
       node = parent;
     }
     return () => {
       watcher?.destroy();
+      relinquish(background.takeRecords());
+      background.disconnect();
       if (
         !sideMenuRestoreFocusRef.current &&
         document.activeElement instanceof HTMLElement &&
@@ -1233,12 +1436,17 @@ export function SideMenuLayer({
       // Released before focus returns: an inert opener cannot take it.
       for (const element of inerted) element.inert = false;
       window.cancelAnimationFrame(focusFrame);
+      stopRealignment();
+      panel.removeEventListener("keydown", stopRealignment, true);
+      panel.removeEventListener("pointerdown", stopRealignment, true);
       stopSwipeLifecycle();
       document.removeEventListener("touchmove", containBackgroundScroll, true);
       document.removeEventListener("wheel", containBackgroundScroll, true);
       document.removeEventListener("focusin", containBackgroundFocus, true);
       releaseViewportScrollLock();
-      if (!root.dataset.routeCover) {
+      // LoadGate hands back the scroll lock when settling starts. Its
+      // remaining timer only clears the cover flag, so a later close owns this one.
+      if (!root.dataset.routeCover || root.dataset.routeCover === "settling") {
         delete root.dataset.sideMenuOpen;
       }
       if (sideMenuRestoreFocusRef.current) {
@@ -1265,24 +1473,40 @@ export function SideMenuLayer({
     }
     const releaseViewportScrollLock = acquireViewportScrollLock();
     dialog.scrollTop = 0;
+    // The closed dialog had no scroll box during the layout effect. Reset
+    // the list now, before the reader can interact with a reopened notice.
+    if (announcementStageRef.current) announcementStageRef.current.scrollTop = 0;
     // Focusing the dialog itself prevents WebKit from auto-focusing (and
     // visually latching) the first close control when showModal() runs.
     dialog.focus({ preventScroll: true });
+    dialog.addEventListener("keydown", cycleAnnouncementTab);
 
     return () => {
       if (dialog.open) dialog.close();
       releaseViewportScrollLock();
+      dialog.removeEventListener("keydown", cycleAnnouncementTab);
       if (announcementOpenedByKeyboardRef.current) {
         const returnTarget =
           sidePanel?.dataset.open === "true" && announcementTrigger?.isConnected
             ? announcementTrigger
             : document.querySelector<HTMLButtonElement>(".side-panel-trigger");
         returnTarget?.focus({ preventScroll: true });
-      } else if (
-        document.activeElement instanceof HTMLElement &&
-        dialog.contains(document.activeElement)
-      ) {
-        document.activeElement.blur();
+      } else {
+        if (
+          document.activeElement instanceof HTMLElement &&
+          dialog.contains(document.activeElement)
+        ) {
+          document.activeElement.blur();
+        }
+        // A pointer opener was blurred before showModal. Keep the next Tab
+        // or Escape in the still-open menu without lighting up its button.
+        if (
+          sidePanel?.isConnected &&
+          sidePanel.dataset.open === "true" &&
+          document.activeElement === document.body
+        ) {
+          sidePanel.focus({ preventScroll: true });
+        }
       }
       announcementOpenedByKeyboardRef.current = false;
     };
@@ -1298,7 +1522,12 @@ export function SideMenuLayer({
     const returnId = announcementReturnIdRef.current;
     announcementTransitionFrameRef.current = window.requestAnimationFrame(() => {
       announcementTransitionFrameRef.current = 0;
+      announcementTransitionKeyboardRef.current = false;
+      announcementReturnIdRef.current = null;
       if (!announcementRef.current?.open) return;
+      // Tab may already have reached a control in the new view.
+      const active = document.activeElement;
+      if (active !== announcementRef.current && announcementRef.current.contains(active)) return;
       if (selectedAnnouncement) {
         if (keyboardTransition) announcementBackRef.current?.focus({ preventScroll: true });
         else announcementRef.current.focus({ preventScroll: true });
@@ -1324,8 +1553,6 @@ export function SideMenuLayer({
       } else {
         announcementRef.current.focus({ preventScroll: true });
       }
-      announcementTransitionKeyboardRef.current = false;
-      announcementReturnIdRef.current = null;
     });
     return () => {
       if (announcementTransitionFrameRef.current) {
@@ -1451,11 +1678,29 @@ export function SideMenuLayer({
     if (swipeRef.current?.id === event.pointerId) releaseSwipe();
   };
 
+  const cancelMenuSearch = useRef<(() => void) | null>(null);
+  useLayoutEffect(() => () => cancelMenuSearch.current?.(), [pathname, locationHash]);
+
   const openMenuSearch = () => {
+    cancelMenuSearch.current?.();
     // Let the native dialog remember the page's menu opener before it takes focus.
     sideMenuRestoreFocusRef.current = true;
     close();
-    window.requestAnimationFrame(openQuickSearch);
+    // A traversal can arrive before the search host receives the request,
+    // even if both history entries have the same URL.
+    const cancel = () => {
+      window.cancelAnimationFrame(frame);
+      stop();
+      cancelMenuSearch.current = null;
+    };
+    const stop = watchQuickSearchDeparture(window, cancel);
+    const openQuickSearch = () => {
+      stop();
+      cancelMenuSearch.current = null;
+      dispatchQuickSearch();
+    };
+    const frame = window.requestAnimationFrame(openQuickSearch);
+    cancelMenuSearch.current = cancel;
   };
 
   const onPanelKeyDown = (event: KeyboardEvent<HTMLElement>) => {
@@ -1542,6 +1787,7 @@ export function SideMenuLayer({
         onPointerUp={onPanelPointerUp}
         onPointerCancel={onPanelPointerCancel}
         onLostPointerCapture={onPanelPointerCancel}
+        onKeyDownCapture={preventRepeatedMenuAction}
         onKeyDown={controlled ? onPanelKeyDown : undefined}
       >
         <span className="side-panel-depth" aria-hidden="true">
@@ -1747,7 +1993,16 @@ export function SideMenuLayer({
         >
           <figure className="command-atlas-scene">
             {isOpen && orbitRegion === "sections" ? <AtlasSceneBadge src={atlasScene.image} /> : null}
-            <figcaption>{atlasScene.title}</figcaption>
+            <figcaption>
+              {menuPage?.episode ? (
+                <>
+                  EP.{menuPage.episode.no}
+                  <span className="command-episode-title">「{menuPage.episode.title}」</span>
+                </>
+              ) : (
+                atlasScene.title
+              )}
+            </figcaption>
           </figure>
           <p>このページ</p>
           <div className="side-panel-links dg-focus-scope">
@@ -2284,14 +2539,15 @@ export function SideMenuLayer({
                 // browser Back); asked for from here, it plays in full. A
                 // modified click opens a new tab with its own session, so it
                 // leaves this tab's Back alone.
+                if (e.defaultPrevented) return;
                 if (e.button === 0 && !e.metaKey && !e.ctrlKey && !e.shiftKey && !e.altKey) {
                   try {
                     window.sessionStorage.setItem("dw-opening-replay", "1");
                   } catch {
                     /* storage unavailable: the opening plays anyway */
                   }
+                  if (controlled) close();
                 }
-                if (controlled) close();
               }}
             >
               <span>オープニング</span>
@@ -2305,13 +2561,17 @@ export function SideMenuLayer({
         className="site-announcement-dialog"
         aria-labelledby="site-announcement-hub-title"
         tabIndex={-1}
+        onKeyDownCapture={preventRepeatedMenuAction}
         onPointerDown={noteBackdropPress}
         onClick={onAnnouncementBackdrop}
         onCancel={(event) => {
           event.preventDefault();
           closeAnnouncement(true);
         }}
-        onClose={() => setAnnouncementOpen(false)}
+        onClose={(event) => {
+          // A queued close from the previous opening can arrive after showModal().
+          if (!event.currentTarget.open) setAnnouncementOpen(false);
+        }}
       >
         <section
           className="site-announcement-hub"

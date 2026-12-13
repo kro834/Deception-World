@@ -692,6 +692,8 @@ function environment({
           ? webglContext(id)
           : new Proxy(context2d, {
               get: (ctx, key) => {
+                if (key === "createImageData")
+                  return (width, height) => ({ width, height, data: new Uint8ClampedArray(width * height * 4) });
                 if (key === "setTransform")
                   return (...args) => {
                     calls.push([key, args.length]);
@@ -1013,6 +1015,43 @@ const engineConfig = {
   visor: REXONANCE_SUIT_MARKS.visor,
   glow: [],
 };
+
+test("a one-pixel scrub across the MAX or ULTRA handoff updates both canvas and HUD in either direction", async () => {
+  const forms = { max: "/max.webp", ultra: "/ultra.webp" };
+  for (const form of Object.keys(forms)) {
+    const t = environment();
+    t.runway.dataset.form = form;
+    const travel = 2500;
+    let pixels = travel;
+    t.runway.offsetHeight = t.runway.querySelector(".rzn-frame").offsetHeight + travel;
+    t.runway.getBoundingClientRect = () => ({ top: 63 - pixels, height: t.runway.offsetHeight });
+    const dispose = mountRexonanceAssembly(t.runway, { ...engineConfig, forms }, t.env);
+    try {
+      t.observers[0].callback([{ isIntersecting: true }]);
+      await until(() => t.runway.dataset.rznState === "live" && t.frames.size, "scene ready");
+      t.flush();
+      await until(() => t.frames.size && t.decodedSources.includes(forms[form]), "form ready");
+      t.flush();
+      const lastPixel = Math.ceil(ASSEMBLY_BEATS.form[1] * travel);
+      for (pixels of [lastPixel - 1, lastPixel, lastPixel - 1]) {
+        t.drawCalls.length = 0;
+        t.listeners.get("window:scroll")();
+        for (let i = 0; i < 45 && t.frames.size; i++) t.flush();
+        assert.equal(t.frames.size, 0, "the completed burn settles");
+        const complete = pixels >= lastPixel;
+        assert.equal(t.runway.dataset.rznPhase, complete ? "complete" : "evolve", form);
+        assert.equal(t.runway.dataset.rznFormComplete === "true", complete, form);
+        assert.ok(t.drawCalls.some((call) => call.target === t.canvas.testCanvasId), form);
+      }
+      t.drawCalls.length = 0;
+      t.listeners.get("window:scroll")();
+      t.flush();
+      assert.equal(t.drawCalls.length, 0, "no duplicate draw at the same pixel");
+    } finally {
+      dispose();
+    }
+  }
+});
 
 test("mask holes belong to the ribbon, never the smaller arm box", () => {
   const common = { x: 0, y: 0, seat: [5, 15] };
@@ -2417,6 +2456,466 @@ test("failed optional form loading can retry instead of staying permanently busy
   } finally {
     dispose();
   }
+});
+
+// Hold just the optional paintings. Once the base scene is live, advance its
+// timers independently of its frames: a resting scroll sends no more events.
+async function directScene(test, form, rider = "scroll", progress = 1) {
+  const t = environment();
+  const { env, runway, frames, flush } = t;
+  const requests = [];
+  env.Image = class extends env.Image {
+    set src(value) {
+      if (value !== "/max.webp" && value !== "/ultra.webp") {
+        super.src = value;
+        return;
+      }
+      this._src = value;
+      requests.push(this);
+    }
+  };
+  let changed;
+  env.MutationObserver = class extends env.MutationObserver {
+    observe(node) {
+      if (node === runway) changed = this.callback;
+    }
+  };
+  // The first render can measure its own canvas. No unrelated second frame.
+  delete env.ResizeObserver;
+  env.MessageChannel = MessageChannel;
+  runway.dataset.form = form;
+  let suit = engineConfig;
+  if (rider === "s-quasar")
+    suit = (await import("../src/lib/teloboros-rx-engine.ts")).teloborosAssemblyConfig();
+  if (rider === "meta-unitas")
+    suit = (await import("../src/lib/meta-unitas-rx-engine.ts")).metaUnitasAssemblyConfig();
+  const config = {
+    ...suit,
+    progress: typeof progress === "function" ? progress : () => progress,
+    directProgress: rider !== "scroll",
+    forms: { ...suit.forms, max: "/max.webp", ultra: "/ultra.webp" },
+  };
+  let release = mountRexonanceAssembly(runway, config, env);
+  const dispose = () => {
+    release?.();
+    release = null;
+  };
+  test.after(dispose);
+  const near = (isIntersecting) => t.observers[0].callback([{ isIntersecting }]);
+  near(true);
+  await until(() => runway.dataset.rznState === "live" && frames.size, "base scene ready");
+  let now = 0;
+  const timers = new Set();
+  env.performance = { now: () => now };
+  env.setTimeout = (callback, ms) => {
+    const timer = { callback, at: now + ms };
+    timers.add(timer);
+    return timer;
+  };
+  env.clearTimeout = (timer) => timers.delete(timer);
+  const tick = (ms) => {
+    now += ms;
+    for (const timer of [...timers])
+      if (timer.at <= now && timers.delete(timer)) timer.callback();
+    flush();
+  };
+  const select = (choice) => {
+    runway.dataset.form = choice;
+    changed();
+    flush();
+  };
+  flush();
+  return { ...t, requests, tick, select, near, timers, dispose };
+}
+
+const settleImages = () => new Promise((resolve) => setImmediate(resolve));
+
+test("deferred burn setup never paints offscreen or touches a reused Lab runway", async (test) => {
+  for (const form of ["max", "ultra"]) {
+    const t = await directScene(test, form, "lab", 0.84);
+    const pending = new Map();
+    const idle = form === "max";
+    const queue = (callback) => {
+      const id = {};
+      pending.set(id, callback);
+      return id;
+    };
+    if (idle) {
+      t.env.requestIdleCallback = queue;
+      t.env.cancelIdleCallback = (id) => pending.delete(id);
+    } else {
+      t.env.requestIdleCallback = undefined;
+      const { setTimeout, clearTimeout } = t.env;
+      t.env.setTimeout = (callback, ms) => ms === 0 ? queue(callback) : setTimeout(callback, ms);
+      t.env.clearTimeout = (id) => { if (!pending.delete(id)) clearTimeout(id); };
+    }
+    t.requests[0].onload();
+    await settleImages();
+    t.flush();
+    assert.equal(pending.size, 1);
+    const [old] = pending.values();
+    t.near(false);
+    assert.equal(pending.size, 0);
+    t.near(true);
+    t.flush();
+    assert.equal(pending.size, 1);
+    const [next] = pending.values();
+    const before = t.canvases.length;
+    old();
+    assert.equal(t.canvases.length, before, "a dequeued job cannot replace the current one");
+    t.dispose();
+    assert.equal(pending.size, 0);
+    t.runway.dataset.rznFormLoad = "ready";
+    t.runway.dataset.rznDrawnAt = "0.9400";
+    next();
+    assert.equal(t.runway.dataset.rznFormLoad, "ready");
+    assert.equal(t.runway.dataset.rznDrawnAt, "0.9400");
+    assert.equal(t.requests.length, 1);
+  }
+});
+
+test("a resting MAX or ULTRA keeps the fire moving only while its sheet is here and its flames are alive", async (test) => {
+  for (const form of ["max", "ultra"]) {
+    let q = 0.94;
+    const t = await directScene(test, form, "scroll", () => q);
+    const advance = () => {
+      for (let i = 0; i < 45 && t.frames.size; i++) t.flush();
+    };
+    advance();
+    assert.equal(t.frames.size, 0, form + " cannot burn while the painting is pending");
+    t.requests[0].onload();
+    await settleImages();
+    advance();
+    assert.ok(t.frames.size, form + " starts flowing on load, without a scroll");
+    q = 0.971; // The flames have died, but both progress windows are still open.
+    t.listeners.get("window:scroll")();
+    advance();
+    // Leave before the one calm repaint and return to the same position.
+    t.near(false);
+    t.tick(300);
+    assert.equal(t.timers.size, 0);
+    t.near(true);
+    advance();
+    assert.ok(t.timers.size, "the missed calm repaint is scheduled on re-entry");
+    t.tick(300); // the calm repaint
+    assert.equal(t.frames.size, 0, form + " settles after the last flame");
+    q = form === "max" ? 0.9696 : 0.9682;
+    t.listeners.get("window:scroll")();
+    advance();
+    assert.equal(t.frames.size, 0, "only the progress-driven glow remains");
+    if (form === "max") {
+      q = 0.903;
+      t.listeners.get("window:scroll")();
+      advance();
+      assert.equal(t.frames.size, 0, "the reactor has kindled but the heat is not moving yet");
+    } else {
+      q = 0.968;
+      t.listeners.get("window:scroll")();
+      advance();
+      assert.ok(t.frames.size, "the last visible embers still move");
+    }
+    q = 0.94;
+    t.listeners.get("window:scroll")();
+    advance();
+    assert.ok(t.frames.size, form + " flows again on the way back");
+  }
+});
+
+test("direct art retries MAX and ULTRA at rest and paints the chosen original without a scroll", async (test) => {
+  for (const form of ["max", "ultra"]) {
+    const t = await directScene(test, form);
+    assert.equal(t.requests.length, 1);
+    t.requests[0].onerror();
+    await settleImages();
+    t.tick(999);
+    assert.equal(t.frames.size, 0, "no frame loop while waiting");
+    assert.equal(t.requests.length, 1);
+    t.tick(1);
+    assert.deepEqual(t.requests.map((image) => image._src), [`/${form}.webp`, `/${form}.webp`]);
+    t.requests[1].onload();
+    await settleImages();
+    t.flush();
+    assert.equal(t.drawCalls.at(-1).source, `/${form}.webp`);
+    assert.equal(t.runway.dataset.rznFormComplete, "true");
+  }
+});
+
+test("direct art keeps S-Quasar waiting through two retries, clears stale status and reuses A → B → A requests", async (test) => {
+  const t = await directScene(test, "ultra", "s-quasar");
+  const state = t.runway.dataset;
+  for (let i = 0; i < 3; i++) {
+    assert.equal(state.rznFormLoad, "loading");
+    assert.equal(state.rznDrawnAt, undefined);
+    t.requests[i].onerror();
+    await settleImages();
+    assert.equal(state.rznFormLoad, i === 2 ? "error" : "loading");
+    t.tick(1000);
+  }
+  t.listeners.get("runway:rexonance:assembly-frame")();
+  t.flush();
+  assert.equal(t.requests.length, 3, "a frame cannot restart an exhausted retry budget");
+  t.select("standard");
+  assert.equal(state.rznFormLoad, undefined);
+  assert.equal(state.rznDrawnAt, "1");
+  t.select("ultra");
+  t.select("standard");
+  t.select("ultra");
+  assert.equal(state.rznFormLoad, "loading");
+  assert.equal(state.rznDrawnAt, undefined, "the previous MAX frame does not count");
+  assert.equal(t.requests.length, 4, "one fresh request, reused after re-selection");
+  t.requests[3].onload();
+  await settleImages();
+  assert.equal(state.rznDrawnAt, undefined);
+  t.flush();
+  assert.equal(state.rznFormLoad, "ready");
+  assert.equal(state.rznDrawnAt, "1");
+  assert.equal(t.drawCalls.at(-1).source, "/ultra.webp");
+});
+
+test("direct art suspends retries away from the runway and drops obsolete or disposed work", async (test) => {
+  const t = await directScene(test, "max");
+  t.requests[0].onerror();
+  await settleImages();
+  t.near(false);
+  assert.equal(t.timers.size, 0);
+  t.tick(2000);
+  assert.equal(t.requests.length, 1);
+  t.near(true);
+  t.tick(1000);
+  assert.equal(t.requests.length, 2);
+  t.select("ultra");
+  t.requests[1].onerror();
+  t.requests[2].onerror();
+  await settleImages();
+  t.listeners.get("window:pagehide")();
+  assert.equal(t.timers.size, 0);
+  t.tick(2000);
+  assert.equal(t.requests.length, 3);
+  t.listeners.get("window:pageshow")();
+  t.tick(1000);
+  assert.equal(t.requests[3]._src, "/ultra.webp");
+  t.requests[3].onerror();
+  await settleImages();
+  t.dispose();
+  assert.equal(t.timers.size, 0);
+  t.tick(2000);
+  assert.equal(t.requests.length, 4);
+});
+
+test("a Rexonance form failure leaves the scroll live and can be retried from the guide above it", async (test) => {
+  for (const form of ["max", "ultra"]) {
+    const t = await directScene(test, form);
+    const state = t.runway.dataset;
+    for (let i = 0; i < 3; i++) {
+      t.requests[i].onerror();
+      await settleImages();
+      t.tick(1000);
+    }
+    t.tick(9000);
+    assert.equal(t.requests.length, 3);
+    assert.equal(state.rznLoad, "ready", "the underlying movie remains available");
+    assert.equal(state.rznFormLoad, "error", form);
+    assert.equal(state.rznFormComplete, undefined);
+    t.near(false);
+    const retry = t.listeners.get("runway:rexonance:assembly-form-retry");
+    t.runway.dataset.form = form === "max" ? "ultra" : "max";
+    retry();
+    assert.equal(t.requests.length, 3, "a replay before the form observer cannot retry the old error");
+    t.runway.dataset.form = form;
+    retry();
+    retry();
+    assert.equal(t.requests.length, 4, "one explicit request, even outside the runway");
+    assert.equal(state.rznFormLoad, "loading");
+    t.requests[3].onerror();
+    await settleImages();
+    t.tick(9000);
+    assert.equal(state.rznFormLoad, "error", "a failed offscreen retry does not leave the guide loading");
+    assert.equal(t.requests.length, 4);
+    t.listeners.get("window:online")();
+    t.tick(1000);
+    assert.equal(state.rznFormLoad, "error", "returning online offscreen must not falsely announce readiness");
+    retry();
+    assert.equal(t.requests.length, 5);
+    t.requests[4].onload();
+    await settleImages();
+    assert.equal(t.frames.size, 0, "no offscreen painting");
+    t.near(true);
+    t.flush();
+    assert.equal(t.drawCalls.at(-1).source, "/" + form + ".webp");
+    assert.equal(state.rznFormComplete, "true");
+    assert.equal(state.rznFormLoad, undefined);
+    t.dispose();
+    assert.equal(t.listeners.has("runway:rexonance:assembly-form-retry"), false);
+  }
+});
+
+test("a second tap on S-Quasar Ultra can retry the failed sheet without reloading the engine", async (test) => {
+  let progress = 0.5;
+  const t = await directScene(test, "ultra", "s-quasar", () => progress);
+  for (const request of [0, 1, 2]) {
+    t.requests[request].onerror();
+    await settleImages();
+    t.tick(1000);
+  }
+  const state = t.runway.dataset;
+  assert.equal(state.rznFormLoad, "error");
+  t.listeners.get("runway:rexonance:assembly-retry")();
+  t.flush();
+  assert.equal(t.requests.length, 3, "the guide's base retry is independent");
+  const retry = t.listeners.get("runway:rexonance:assembly-form-retry");
+  retry();
+  retry();
+  t.flush();
+  assert.equal(t.requests.length, 4, "coalesced to one request");
+  assert.equal(state.rznFormLoad, "loading");
+  t.requests[3].onload();
+  await settleImages();
+  t.flush();
+  assert.equal(state.rznDrawnAt, "0.5");
+  assert.equal(state.rznFormLoad, "ready");
+  assert.equal(state.rznLoad, "ready");
+  // Page movement alone must not re-paint the paused pose. The controller
+  // can also send a frame during the very same scroll, or on its own.
+  t.drawCalls.length = 0;
+  t.listeners.get("window:scroll")();
+  t.flush();
+  assert.equal(t.drawCalls.length, 0);
+  t.listeners.get("window:scroll")();
+  progress = 0.51;
+  t.listeners.get("runway:rexonance:assembly-frame")();
+  t.flush();
+  assert.equal(state.rznDrawnAt, "0.51");
+  assert.ok(t.drawCalls.length);
+  t.drawCalls.length = 0;
+  t.listeners.get("runway:rexonance:assembly-frame")();
+  t.listeners.get("window:scroll")();
+  t.flush();
+  assert.ok(t.drawCalls.length, "explicit repaint at the same pose still wins");
+  t.dispose();
+  assert.equal(t.listeners.has("runway:rexonance:assembly-form-retry"), false);
+});
+
+test("direct art reports a drawn Rexonance Lab fallback after terminal failure", async (test) => {
+  for (const [form, progress] of [["max", 0.5], ["ultra", 1]]) {
+    const t = await directScene(test, form, "lab", progress);
+    const state = t.runway.dataset;
+    for (let i = 0; i < 3; i++) {
+      t.requests[i].onerror();
+      await settleImages();
+      t.tick(1000);
+    }
+    assert.equal(state.rznFormLoad, "error");
+    assert.equal(state.rznDrawnAt, String(progress), "the Lab can offer its reload control");
+    t.listeners.get("window:online")();
+    t.flush();
+    assert.equal(state.rznFormLoad, "loading");
+    t.requests[3].onload();
+    await settleImages();
+    assert.equal(state.rznFormLoad, "loading", "the old canvas is not the new painting");
+    t.flush();
+    assert.equal(state.rznFormLoad, "ready");
+    assert.equal(state.rznDrawnAt, String(progress));
+  }
+});
+
+test("direct art keeps a slow request across timeouts and wakes up on a late completion", async (test) => {
+  const t = await directScene(test, "ultra");
+  t.tick(8000);
+  await settleImages();
+  t.tick(1000);
+  assert.equal(t.requests.length, 1, "a timeout is not a network failure");
+  t.tick(8000);
+  await settleImages();
+  t.requests[0].onload();
+  await settleImages();
+  t.tick(1000);
+  assert.equal(t.requests.length, 1, "completion in the retry gap is not lost");
+  assert.equal(t.drawCalls.at(-1).source, "/ultra.webp");
+});
+
+test("direct art handles reconnects on either side of the final error, even while hidden", async (test) => {
+  for (const hidden of [false, true]) {
+    const t = await directScene(test, hidden ? "ultra" : "max");
+    const online = t.listeners.get("window:online");
+    for (let i = 0; i < 2; i++) {
+      t.requests[i].onerror();
+      await settleImages();
+      t.tick(1000);
+    }
+    if (!hidden) online();
+    assert.equal(t.requests.length, 3, "do not double an active transfer");
+    t.requests[2].onerror();
+    await settleImages();
+    if (hidden) {
+      assert.equal(t.runway.dataset.rznFormLoad, "error");
+      t.runway.ownerDocument.hidden = true;
+      t.listeners.get("document:visibilitychange")();
+      online();
+      t.tick(5000);
+      assert.equal(t.requests.length, 3, "wait for the visible page");
+      t.runway.ownerDocument.hidden = false;
+      t.listeners.get("document:visibilitychange")();
+    }
+    t.tick(1000);
+    assert.equal(t.requests.length, 4);
+    t.requests[3].onload();
+    await settleImages();
+    t.flush();
+    assert.equal(t.runway.dataset.rznFormComplete, "true");
+    assert.equal(t.runway.dataset.rznFormLoad, undefined);
+  }
+});
+
+test("direct art restarts a stalled transfer on reconnection during an automatic wait", async (test) => {
+  const t = await directScene(test, "ultra", "lab");
+  const online = t.listeners.get("window:online");
+  online();
+  t.flush();
+  assert.equal(t.requests.length, 1, "an uninterrupted first request is left alone");
+  t.tick(8000);
+  await settleImages();
+  t.tick(1000);
+  assert.equal(t.requests.length, 1, "the automatic wait reuses the original transfer");
+  online();
+  online();
+  t.flush();
+  await settleImages();
+  t.tick(1000);
+  assert.equal(t.requests.length, 2, "only the stalled transfer is replaced, once");
+  assert.equal(t.requests[0].onload, null);
+  assert.equal(t.runway.dataset.rznFormLoad, "loading");
+  t.requests[1].onload();
+  await settleImages();
+  t.flush();
+  assert.equal(t.runway.dataset.rznFormLoad, "ready");
+  assert.equal(t.drawCalls.at(-1).source, "/ultra.webp");
+});
+
+test("direct art restarts a hung transfer once on reconnection after the final timeout", async (test) => {
+  const t = await directScene(test, "max");
+  for (let i = 0; i < 3; i++) {
+    t.tick(8000);
+    await settleImages();
+    t.tick(1000);
+  }
+  assert.equal(t.requests.length, 1);
+  t.listeners.get("window:online")();
+  t.listeners.get("window:online")();
+  t.flush();
+  assert.equal(t.requests.length, 2);
+  t.requests[1].onload();
+  await settleImages();
+  t.flush();
+  assert.equal(t.drawCalls.at(-1).source, "/max.webp");
+});
+
+test("direct art retains Meta Unitas’ own generation error policy", async (test) => {
+  const t = await directScene(test, "ultra", "meta-unitas");
+  t.requests[0].onerror();
+  await settleImages();
+  t.tick(2000);
+  assert.equal(t.runway.dataset.rznFormLoad, "error");
+  assert.equal(t.requests.length, 1);
 });
 
 test("a hidden tab releases partial crop canvases, then resumes from decoded images", async () => {

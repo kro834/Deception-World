@@ -1,7 +1,9 @@
 import assert from "node:assert/strict";
+import { getEventListeners } from "node:events";
 import { readFileSync } from "node:fs";
 import { runInNewContext } from "node:vm";
 import test from "node:test";
+import { getLocationChangeInfo } from "@tanstack/router-core";
 import ts from "typescript";
 import {
   preloadRouteWithDeadline,
@@ -10,18 +12,24 @@ import {
 import { createTransitionDecorationClock } from "../src/lib/transition-decoration-clock.ts";
 import { failedChunkUrl, loaderChunkUrl } from "../src/lib/chunk-retry.js";
 import { guardedHref } from "../src/lib/guarded-href.ts";
+import { isWorldReadingSection } from "../src/lib/world-reading-section.ts";
+import { parseDreamReaderHash } from "../src/lib/dream-reader-hash.js";
 import {
   REXONANCE_ENTRY_BLACKOUT_MS,
   REXONANCE_ENTRY_STILL,
   REXONANCE_ENTRY_TIMINGS,
 } from "../src/lib/rexonance-calls.ts";
 
-const source = readFileSync(new URL("../src/components/load-gate.tsx", import.meta.url), "utf8");
+const source = readFileSync(new URL("../src/components/load-gate-controller.tsx", import.meta.url), "utf8");
 const code = ts.transpileModule(source, {
   compilerOptions: { module: ts.ModuleKind.CommonJS, jsx: ts.JsxEmit.ReactJSX },
 }).outputText;
-const landingCode = ts.transpileModule(
-  readFileSync(new URL("../src/components/route-scroll-landing.ts", import.meta.url), "utf8"),
+const dossierFrameCode = ts.transpileModule(
+  readFileSync(new URL("../src/lib/dossier-anchor-frame.ts", import.meta.url), "utf8"),
+  { compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022 } },
+).outputText;
+const scrollCode = ts.transpileModule(
+  readFileSync(new URL("../src/components/route-scroll-guards.ts", import.meta.url), "utf8"),
   { compilerOptions: { module: ts.ModuleKind.CommonJS } },
 ).outputText;
 const riderReturnCode = ts.transpileModule(
@@ -154,7 +162,14 @@ for (const action of ["BACK", "hidden", "unmount"]) {
 
 function mount(
   pathname = "/world",
-  { preload, prepareCalls, suitReady = false, warmSuit, preparePlan, loadPlan, navigate, warmAssets, getRexonanceStage = () => "standard" } = {},
+  {
+    hiddenPanel = false,
+    navigationType = "navigate",
+    savedWindow,
+    initialScrollY,
+    preload, prepareCalls, suitReady = false, warmSuit, preparePlan, loadPlan, navigate, warmAssets,
+    getRexonanceStage = () => "standard",
+  } = {},
 ) {
   class KeyboardEvent extends Event {
     constructor(type, options = {}) {
@@ -168,7 +183,8 @@ function mount(
     frames = new Map(),
     timers = new Map(),
     timerDelays = new Map(),
-    subscribers = new Set();
+    subscribers = new Set(),
+    renderedSubscribers = new Set();
   const motion = new EventTarget();
   motion.matches = false;
   const observers = new Set();
@@ -181,6 +197,20 @@ function mount(
     }
     disconnect() {
       observers.delete(this);
+    }
+  }
+  const panelObservers = new Set();
+  const panel = { getClientRects: () => (hiddenPanel ? [] : [{}]) };
+  class ResizeObserver {
+    constructor(callback) {
+      this.callback = callback;
+    }
+    observe(target) {
+      assert.equal(target, panel);
+      panelObservers.add(this);
+    }
+    disconnect() {
+      panelObservers.delete(this);
     }
   }
   const navigations = [],
@@ -209,19 +239,43 @@ function mount(
     },
   };
   const doc = new EventTarget();
+  let mains = [{ style: {} }];
+  const heading = {
+    closest: () => null,
+    matches: () => true,
+    focus: () => (doc.activeElement = heading),
+  };
   Object.assign(doc, {
     hidden: false,
+    body: {},
+    getElementsByTagName: (name) => name === "main" ? mains : [],
+    querySelectorAll: (selector) => (selector === "main h1" && mains.length ? [heading] : []),
     documentElement: root,
-    getElementById: (hash) => ({ scrollIntoView: () => alignments.push(hash) }),
+    getElementById: (hash) => ({
+      closest: (selector) => (selector.includes("#dossier-index") ? panel : null),
+      scrollIntoView: () => alignments.push(hash),
+    }),
     querySelector: (selector) => {
       queries.push(selector);
       return null;
     },
   });
+  class History {
+    state = { __TSR_key: "origin", __TSR_index: 0 };
+    replaceState(state) {
+      this.state = structuredClone(state);
+    }
+  }
+  doc.activeElement = doc.body;
   const win = new EventTarget();
   Object.assign(win, {
     location: new URL(pathname, "https://world.example"),
-    history: { state: { __TSR_key: "origin", __TSR_index: 0 } },
+    History,
+    history: new History(),
+    visualViewport: new EventTarget(),
+    scrollY: initialScrollY,
+    scrollTo: ({ top }) => (win.scrollY = top),
+    performance: { getEntriesByType: () => [{ type: navigationType }] },
     matchMedia: () => motion,
     requestAnimationFrame: (callback) => {
       frames.set(++serial, callback);
@@ -240,13 +294,24 @@ function mount(
     },
     clearInterval: (id) => timers.delete(id),
   });
+  const currentLocation = () => ({
+    pathname: win.location.pathname,
+    hash: win.location.hash,
+    href: win.location.href,
+    state: win.history.state,
+  });
   const router = {
     preloadRoute: (destination) => {
       routePreloads.push(destination);
       return preload ? preload(destination) : warmup;
     },
-    subscribe: () => () => undefined,
+    subscribe(type, callback) {
+      assert.equal(type, "onRendered");
+      renderedSubscribers.add(callback);
+      return () => renderedSubscribers.delete(callback);
+    },
     history: {
+      location: currentLocation(),
       subscribe(callback) {
         subscribers.add(callback);
         return () => subscribers.delete(callback);
@@ -254,25 +319,30 @@ function mount(
     },
   };
   const exports = {};
+  // Read the provider's actual JSX again after a transition updates state.
+  // No second effect pass or new router subscriptions are needed.
+  const state = [];
+  let stateSlot = 0;
+  const refs = [];
+  let refSlot = 0;
   const entryPreparation = {};
+  const dossierFrame = {};
+  runInNewContext(dossierFrameCode, {
+    exports: dossierFrame,
+    window: win,
+    document: doc,
+    AbortController,
+    KeyboardEvent,
+    PointerEvent,
+  });
   const riderReturn = {};
   runInNewContext(riderReturnCode, { exports: riderReturn, window: win, URL });
   runInNewContext(entryPreparationCode, { exports: entryPreparation, window: win });
-  const landing = {};
-  runInNewContext(landingCode, {
-    exports: landing,
-    window: win,
-    document: doc,
-    KeyboardEvent,
-    PointerEvent,
-    require(name) {
-      if (name === "./world/rider-return-state") return riderReturn;
-      throw new Error(`Unexpected landing dependency: ${name}`);
-    },
-  });
-  runInNewContext(code, {
+  const scroll = {};
+  const context = {
     exports,
     window: win,
+    History,
     document: doc,
     AbortController,
     Event,
@@ -280,23 +350,27 @@ function mount(
     KeyboardEvent,
     PointerEvent,
     MutationObserver,
+    ResizeObserver,
     performance: { now: () => 1000 },
     require(name) {
+      if (name === "@/lib/dossier-anchor-frame") return dossierFrame;
       if (name === "./world/rider-return-state") return riderReturn;
-      if (name === "./route-scroll-landing") return landing;
-      if (name === "./load-gate-context") return { LoadGateContext: { Provider: "provider" } };
+      if (name === "@/lib/route-initial-hash-scroll.js") return { preserveInitialHashScroll: () => false };
+      if (name === "./route-scroll-guards") return scroll;
+      if (name === "./shared-navigation-context") return { LoadGateContext: { Provider: "provider" } };
       if (name === "react")
         return {
           createContext: () => ({ Provider: "provider" }),
+          useContext: () => tree.props.value,
           lazy: (factory) => factory,
           Suspense: ({ children }) => children,
-          useRef: (current) => ({ current }),
+          useRef: (current) => (refs[refSlot++] ??= { current }),
           useCallback: (callback) => callback,
           useMemo: (callback) => callback(),
           useEffect: (callback) => effects.push(callback),
           useLayoutEffect: (callback) => effects.push(callback),
-          useState: (initial) => [
-            initial,
+          useState: (initial, slot = stateSlot++) => [
+            slot in state ? state[slot] : typeof initial === "function" ? initial() : initial,
             (value) => {
               // A gate's functional update (the blackout's lift) applies to
               // the latest gate; other states' updaters are not gates.
@@ -311,6 +385,7 @@ function mount(
                   gates.push(next);
                 return;
               }
+              state[slot] = value;
               if (value && typeof value === "object" && "active" in value) gates.push(value);
               if (value && typeof value === "object" && "href" in value) fallbacks.push(value);
               if (typeof value === "string") signals.push(value);
@@ -325,7 +400,10 @@ function mount(
       if (name === "@tanstack/react-router")
         return {
           useRouter: () => router,
-          useRouterState: () => pathname,
+          useRouterState: ({ select }) => select({
+            location: { ...router.history.location, hash: win.location.hash.slice(1) },
+          }),
+          useElementScrollRestoration: () => savedWindow,
           useNavigate: () => async (destination) => {
             navigations.push(destination);
             await navigate?.(destination);
@@ -333,10 +411,15 @@ function mount(
         };
       if (name === "@/lib/asset-loader")
         return { preloadAssets: warmAssets ?? (async () => undefined) };
+      if (name === "@/lib/dossier-arrival-follow") return { settleArrivalsOnScroll: () => {} };
+      if (name === "@/lib/world-reading-section") return { isWorldReadingSection };
+      if (name === "@/lib/dream-reader-hash.js") return { parseDreamReaderHash };
       if (name === "@/lib/chunk-retry.js") return { failedChunkUrl, loaderChunkUrl };
       if (name === "@/lib/guarded-href") return { guardedHref };
       if (name === "@/lib/transition-decoration-clock") return { createTransitionDecorationClock };
-      if (name === "@/lib/route-warmup-deadline") return { preloadRouteWithDeadline };
+      if (name === "@/lib/route-warmup-deadline")
+        return { preloadRouteWithDeadline, ROUTE_WARMUP_DEADLINE_MS };
+      if (name === "./skip-link") return { isShownElement: () => true };
       if (name === "@/lib/rexonance-calls")
         return {
           REXONANCE_ENTRY_BLACKOUT_MS,
@@ -379,8 +462,12 @@ function mount(
         };
       return {};
     },
-  });
+  };
+  runInNewContext(scrollCode, { ...context, exports: scroll });
+  runInNewContext(code, context);
   const tree = exports.LoadGateProvider({ children: null });
+  // Arrival tests exercise AppGuards inside the provider.
+  if (win.location.hash || initialScrollY !== undefined) scroll.AppGuards();
   const cleanups = effects.map((callback) => callback()).filter(Boolean);
   const flush = async (queue) => {
     // Dedicated cinematic modules now prepare before requesting their first paint.
@@ -390,8 +477,54 @@ function mount(
     pending.forEach((callback) => callback());
     for (let index = 0; index < 8; index++) await Promise.resolve();
   };
+  const banner = (className) => {
+    stateSlot = 0;
+    refSlot = 0;
+    const rendered = exports.LoadGateProvider({ children: null });
+    const props = rendered.props.children.find((child) => child?.props?.className === className)?.props;
+    return props?.hidden ? undefined : props;
+  };
+  let resolvedLocation = win.location;
   return {
     go: tree.props.value.go,
+    window: win,
+    document: doc,
+    riderReturn,
+    doc,
+    location: win.location,
+    heading,
+    // Hold the existing DOM in place, as React does during a head CSS wait.
+    mountFeedback(status, retry) {
+      const region = (name) => tree.props.children.find((child) => child?.props?.className === name).props;
+      const pending = region("route-load-pending");
+      const delay = region("route-load-delay");
+      const [link, close] = delay.children[1].props.children;
+      assert.ok(pending.hidden && delay.hidden);
+      assert.equal(link.props.href, undefined);
+      pending.ref.current = status;
+      link.props.ref.current = retry;
+      return close.props.onClick;
+    },
+    pendingStatus: () => banner("route-load-pending"),
+    delayAlert: () => banner("route-load-delay"),
+    rendered(href) {
+      const next = new URL(href, resolvedLocation);
+      const change = getLocationChangeInfo(next, resolvedLocation);
+      resolvedLocation = next;
+      renderedSubscribers.forEach((callback) => callback({ type: "onRendered", ...change }));
+    },
+    renderSubscriptions: () => renderedSubscribers.size,
+    showMains(next) {
+      mains = next;
+      observers.forEach((observer) => observer.callback());
+    },
+    fireDelay(delay) {
+      const id = [...timers.keys()].find((key) => timerDelays.get(key) === delay);
+      assert.ok(id, `no timer for ${delay} ms`);
+      const callback = timers.get(id);
+      timers.delete(id);
+      callback();
+    },
     skipDecoration: () => tree.props.children.find((child) => child?.props?.onSkip)?.props.onSkip(),
     root,
     navigations,
@@ -407,6 +540,11 @@ function mount(
     },
     suitWarmHolds: () => suitWarmHolds,
     activeObservers: () => observers.size,
+    panelObservers: () => panelObservers.size,
+    showPanel: () => {
+      hiddenPanel = false;
+      panelObservers.forEach((observer) => observer.callback());
+    },
     pendingTimers: () => timers.size,
     pendingTimerDelays: () => [...timers.keys()].map((id) => timerDelays.get(id)),
     reduceMotion: () => {
@@ -422,7 +560,16 @@ function mount(
       doc.dispatchEvent(new Event("visibilitychange"));
     },
     pagehide: () => win.dispatchEvent(new Event("pagehide")),
-    history: (type) => subscribers.forEach((callback) => callback({ action: { type } })),
+    history(type, href, state) {
+      if (href) {
+        win.location.href = new URL(href, win.location).href;
+        win.history.state = state;
+        router.history.location = currentLocation();
+      }
+      subscribers.forEach((callback) =>
+        callback({ action: { type }, location: router.history.location }),
+      );
+    },
     key: (key, shiftKey = false) =>
       doc.dispatchEvent(new KeyboardEvent("keydown", { key, shiftKey })),
     flushFrames: () => flush(frames),
@@ -830,8 +977,459 @@ test("Back before an immediate route's first frame also cancels its navigation",
   await ui.flushFrames();
   await settleGo(ui, pending);
   assert.equal(ui.navigations.length, 0);
+  assert.equal(ui.pendingStatus(), undefined);
+  assert.ok(!ui.pendingTimerDelays().includes(1000));
   ui.cleanup();
 });
+
+for (const reduced of [false, true]) {
+  test(`slow uncovered navigation offers a non-blocking status (reduced motion: ${reduced})`, async () => {
+    const ui = mount();
+    if (reduced) ui.reduceMotion();
+    const pending = ui.go({ to: "/library" });
+    await flushUntil(ui, () => ui.routePreloads.length === 1, "Library preload starts");
+    assert.equal(ui.pendingStatus(), undefined);
+    assert.ok(ui.pendingTimerDelays().includes(1000));
+    await ui.flushTimers();
+    const status = ui.pendingStatus();
+    assert.equal(status.role, "status");
+    assert.equal(status["aria-live"], "polite");
+    assert.equal(status.children, "ページを読み込んでいます…");
+    assert.equal(status.tabIndex, -1);
+    assert.equal(ui.root.dataset.loading, undefined);
+    assert.equal(ui.root.dataset.routeCover, undefined);
+    assert.equal(ui.navigations.length, 0);
+    ui.releaseWarmup();
+    await pending;
+    assert.equal(ui.pendingStatus(), undefined);
+    assert.equal(ui.navigations.length, 1);
+    ui.cleanup();
+  });
+}
+
+test("a quick direct route clears its timer and a hash jump never starts one", async () => {
+  const ui = mount();
+  ui.reduceMotion();
+  ui.releaseWarmup();
+  await ui.go({ to: "/library" });
+  assert.ok(!ui.pendingTimerDelays().includes(1000));
+  assert.equal(ui.activeObservers(), 0);
+  ui.showMains([]);
+  await ui.flushTimers();
+  assert.equal(ui.pendingStatus(), undefined);
+  const jump = ui.go({ to: "/world", hash: "riders" });
+  assert.ok(!ui.pendingTimerDelays().includes(1000));
+  await settleGo(ui, jump);
+  assert.equal(ui.pendingStatus(), undefined);
+  ui.cleanup();
+});
+
+for (const action of ["commit", "dismiss", "Back", "move"]) {
+  test(`a suspended head can still show and clear native feedback (${action})`, async (t) => {
+    t.mock.timers.enable({ apis: ["setTimeout"] });
+    const ui = mount("/", { navigate: () => new Promise(() => {}) });
+    ui.reduceMotion();
+    ui.releaseWarmup();
+    const status = { hidden: true };
+    const panel = { hidden: true };
+    const retry = {
+      closest: (name) => name === "aside" && panel,
+      focus: () => (ui.doc.activeElement = retry),
+      removeAttribute: (name) => delete retry[name],
+    };
+    const dismiss = ui.mountFeedback(status, retry);
+    const pending = ui.go({ to: "/library", focusDestination: true });
+    await flushUntil(ui, () => ui.navigations.length === 1, "the history entry starts");
+    ui.fireDelay(1000);
+    assert.equal(status.hidden, false);
+    assert.equal(panel.hidden, true);
+    if (action === "move") ui.doc.activeElement = ui.heading;
+    t.mock.timers.tick(ROUTE_WARMUP_DEADLINE_MS);
+    await pending;
+    assert.equal(status.hidden, true);
+    assert.equal(panel.hidden, false);
+    assert.equal(retry.href, "/library");
+    assert.equal(ui.doc.activeElement, action === "move" ? ui.heading : retry);
+    if (action === "dismiss") dismiss();
+    else if (action === "Back") ui.history("BACK");
+    else ui.rendered("/library");
+    assert.ok(panel.hidden);
+    assert.equal(retry.href, undefined);
+    assert.equal(ui.delayAlert(), undefined);
+    ui.cleanup();
+  });
+}
+
+test("a hidden outgoing page keeps one status until the incoming main is attached", async () => {
+  const ui = mount("/");
+  ui.reduceMotion();
+  const pending = ui.go({ to: "/library" });
+  ui.fireDelay(1000);
+  const hidden = { style: {}, parentElement: { style: { display: "none" } } };
+  ui.showMains([hidden]);
+  ui.releaseWarmup();
+  await pending;
+  assert.ok(ui.pendingStatus(), "a resolved navigation can still have an empty outlet");
+  assert.equal(ui.activeObservers(), 1);
+  assert.equal(ui.root.dataset.loading, undefined);
+  ui.showMains([]);
+  assert.ok(ui.pendingStatus());
+  ui.showMains([hidden, { style: {} }]);
+  assert.equal(ui.pendingStatus(), undefined);
+  assert.equal(ui.activeObservers(), 0);
+  assert.ok(!ui.pendingTimerDelays().includes(ROUTE_WARMUP_DEADLINE_MS));
+  ui.cleanup();
+});
+
+for (const end of [
+  "early main",
+  "revealed main",
+  "leave after deadline",
+  "Back",
+  "new route",
+  "unmount",
+]) {
+  test(`a fast commit with an empty outlet retains the original deadline and cleans up on ${end}`, async () => {
+    const ui = mount();
+    ui.reduceMotion();
+    ui.showMains([]);
+    ui.releaseWarmup();
+    await ui.go({ to: "/library" });
+    assert.equal(ui.pendingStatus(), undefined);
+    assert.equal(ui.activeObservers(), 1);
+    if (end === "early main") {
+      ui.showMains([{ style: {} }]);
+    } else {
+      ui.fireDelay(1000);
+      assert.ok(ui.pendingStatus());
+      if (end === "revealed main") {
+        const main = { style: {}, hidden: true };
+        ui.showMains([main]);
+        assert.ok(ui.pendingStatus());
+        main.hidden = false;
+        ui.showMains([main]);
+      } else if (end === "leave after deadline") {
+        ui.fireDelay(ROUTE_WARMUP_DEADLINE_MS);
+        const back = ui.delayAlert().children[1].props.children[1];
+        assert.equal(back.type, "a");
+        assert.equal(back.props.onClick, undefined);
+        assert.equal(ui.activeObservers(), 1);
+        ui.pagehide();
+        assert.equal(ui.delayAlert(), undefined);
+      } else if (end === "Back") ui.history("BACK");
+      else if (end === "new route") ui.rendered("/search");
+      else ui.cleanup();
+    }
+    assert.equal(ui.activeObservers(), 0);
+    assert.ok(
+      !ui.pendingTimerDelays().some((delay) => delay === 1000 || delay === ROUTE_WARMUP_DEADLINE_MS),
+    );
+    if (end !== "unmount") {
+      assert.equal(ui.pendingStatus(), undefined);
+      ui.cleanup();
+    }
+  });
+}
+
+test("an empty outlet keeps a native return to the original page, its search and fragment", async () => {
+  const ui = mount("/search", {
+    navigate: () => {
+      ui.location.href = new URL("/library", ui.location).href;
+    },
+  });
+  ui.reduceMotion();
+  ui.location.search = "?q=SA-GA&kind=story";
+  ui.location.hash = "#results";
+  const source = ui.location.href;
+  ui.showMains([]);
+  ui.releaseWarmup();
+  await ui.go({ to: "/library" });
+  ui.fireDelay(ROUTE_WARMUP_DEADLINE_MS);
+  const [retry, back] = ui.delayAlert().children[1].props.children;
+  assert.equal(retry.props.href, "/library");
+  assert.equal(back.type, "a");
+  assert.equal(back.props.children, "元のページへ戻る");
+  assert.equal(new URL(back.props.href, ui.location).href, source);
+  assert.equal(ui.navigations.length, 1);
+  ui.cleanup();
+});
+
+test("a return link keeps a double slash in the source path on the same site", async () => {
+  const ui = mount("/");
+  ui.location.pathname = "//archive/records";
+  ui.reduceMotion();
+  ui.showMains([]);
+  ui.releaseWarmup();
+  await ui.go({ to: "/library" });
+  ui.fireDelay(ROUTE_WARMUP_DEADLINE_MS);
+  const back = ui.delayAlert().children[1].props.children[1];
+  assert.equal(new URL(back.props.href, ui.location).href, ui.location.href);
+  ui.cleanup();
+});
+
+for (const moved of [false, true]) {
+  test(`an empty outlet offers a native retry until late content arrives (focus moved: ${moved})`, async () => {
+    const ui = mount("/");
+    ui.reduceMotion();
+    ui.showMains([]);
+    ui.releaseWarmup();
+    await ui.go({ to: "/library", focusDestination: true });
+    ui.fireDelay(1000);
+    assert.ok(ui.pendingStatus());
+    const other = {};
+    if (moved) ui.doc.activeElement = other;
+    ui.fireDelay(ROUTE_WARMUP_DEADLINE_MS);
+    assert.equal(ui.pendingStatus(), undefined);
+    assert.equal(ui.delayAlert().role, "alert");
+    assert.doesNotMatch(ui.delayAlert().children[0].props.children, /元の画面/);
+    assert.equal(ui.delayAlert().children[1].props.children[0].props.href, "/library");
+    assert.equal(ui.fallbacks.at(-1).focus, !moved);
+    ui.showMains([{ style: {} }]);
+    assert.equal(ui.doc.activeElement, moved ? other : ui.heading);
+    assert.equal(ui.delayAlert(), undefined);
+    assert.equal(ui.activeObservers(), 0);
+    assert.equal(ui.navigations.length, 1);
+    ui.cleanup();
+  });
+}
+
+for (const action of ["read", "scroll", "Tab", "retry Tab", "other fragment", "Back"]) {
+  test(`a late story section respects the reader's choice during an empty outlet (${action})`, async () => {
+    const ui = mount("/", {
+      navigate: () => {
+        ui.location.href = new URL("/world#story", ui.location).href;
+      },
+    });
+    ui.reduceMotion();
+    ui.showMains([]);
+    ui.releaseWarmup();
+    const back = {};
+    if (action === "retry Tab") {
+      ui.mountFeedback({}, {
+        parentElement: { contains: (element) => element === back },
+        closest: () => null,
+      });
+    }
+    ui.doc.getElementById = () => null;
+    const listeners = () =>
+      ["wheel", "keydown", "touchmove", "pointerdown"].map((name) => getEventListeners(ui.doc, name).length);
+    const before = listeners();
+    await ui.go({ to: "/world", hash: "story", focusDestination: true });
+    ui.fireDelay(1000);
+    assert.equal(ui.pendingStatus().role, "status");
+    assert.equal(ui.doc.activeElement, ui.doc.body);
+    if (action === "scroll") ui.doc.dispatchEvent(new Event("wheel"));
+    if (action === "Tab") ui.key("Tab");
+    if (action === "Back") ui.history("BACK");
+    if (action === "other fragment") ui.location.hash = "#riders";
+    if (action !== "Back") {
+      ui.fireDelay(ROUTE_WARMUP_DEADLINE_MS);
+      assert.equal(ui.delayAlert().children[1].props.children[0].props.href, "/world#story");
+      if (action === "scroll" || action === "Tab") assert.equal(ui.fallbacks.at(-1).focus, false);
+      if (action === "retry Tab") {
+        ui.doc.activeElement = back;
+        ui.key("Tab");
+      }
+    }
+    const story = {
+      ...ui.heading,
+      focus: () => (ui.doc.activeElement = story),
+      scrollIntoView: () => ui.alignments.push("story"),
+    };
+    ui.doc.getElementById = (id) => id === "story" ? story : null;
+    ui.showMains([{ style: {} }]);
+    for (let i = 0; i < 12; i++) {
+      await ui.flushFrames();
+      await ui.flushTimers();
+    }
+    assert.equal(ui.doc.activeElement, action === "read" || action === "retry Tab" ? story : ui.doc.body);
+    assert.deepEqual(ui.alignments, action === "read" ? Array(7).fill("story") : []);
+    assert.equal(ui.delayAlert(), undefined);
+    assert.equal(ui.pendingStatus(), undefined);
+    assert.equal(ui.activeObservers(), 0);
+    assert.deepEqual(listeners(), before);
+    assert.equal(ui.root.dataset.routeScrollSettling, undefined);
+    ui.cleanup();
+  });
+}
+
+test("a retry of the current fragment loads a fresh document without replacing native modified clicks", async () => {
+  const ui = mount("/");
+  ui.reduceMotion();
+  ui.showMains([]);
+  ui.releaseWarmup();
+  await ui.go({ to: "/world", hash: "story" });
+  ui.location.href = new URL("/world#story", ui.location).href;
+  ui.fireDelay(ROUTE_WARMUP_DEADLINE_MS);
+  const retry = ui.delayAlert().children[1].props.children[0];
+  let prevented = 0;
+  let reloads = 0;
+  ui.location.reload = () => reloads++;
+  const click = (options = {}) => retry.props.onClick({
+    button: 0,
+    currentTarget: new URL(retry.props.href, ui.location),
+    preventDefault: () => prevented++,
+    ...options,
+  });
+  click({ ctrlKey: true });
+  click({ button: 1 });
+  click({ defaultPrevented: true });
+  click({ currentTarget: new URL("/library#library-main", ui.location) });
+  click({ currentTarget: new URL("/world?view=works#story", ui.location) });
+  assert.deepEqual([prevented, reloads], [0, 0]);
+  click();
+  assert.deepEqual([prevented, reloads], [1, 1]);
+  ui.location.hash = "#riders";
+  click();
+  assert.deepEqual([prevented, reloads], [2, 2]);
+  ui.cleanup();
+});
+
+test("an uncovered route can wait for navigation, then clears its status before hash alignment", async () => {
+  let finish;
+  const ui = mount("/world", {
+    navigate: () => new Promise((resolve) => { finish = resolve; }),
+  });
+  ui.releaseWarmup();
+  const pending = ui.go({ to: "/library", hash: "library-browser" });
+  await flushUntil(ui, () => ui.navigations.length === 1, "Library navigation starts");
+  await ui.flushTimers();
+  assert.ok(ui.pendingStatus());
+  finish();
+  await flushUntil(ui, () => ui.alignments.length > 0, "the destination is now readable");
+  assert.equal(ui.pendingStatus(), undefined);
+  await settleGo(ui, pending);
+  ui.cleanup();
+});
+
+test("a slow section alignment after a fast document arrival does not raise a new status", async () => {
+  const ui = mount();
+  ui.releaseWarmup();
+  const pending = ui.go({ to: "/library", hash: "library-browser" });
+  await flushUntil(ui, () => ui.alignments.length > 0, "the destination is now readable");
+  await ui.flushTimers();
+  assert.equal(ui.pendingStatus(), undefined);
+  await settleGo(ui, pending);
+  ui.cleanup();
+});
+
+test("a replacement starts its own wait and Back clears its status", async () => {
+  const ui = mount();
+  ui.reduceMotion();
+  const first = ui.go({ to: "/library" });
+  await ui.flushTimers();
+  assert.ok(ui.pendingStatus());
+  const next = ui.go({ to: "/search" });
+  assert.equal(ui.pendingStatus(), undefined);
+  await ui.flushTimers();
+  await first;
+  assert.ok(ui.pendingStatus());
+  ui.history("BACK");
+  await next;
+  assert.equal(ui.pendingStatus(), undefined);
+  ui.releaseWarmup();
+  await ui.flushTimers();
+  assert.equal(ui.navigations.length, 0);
+  assert.equal(ui.fallbacks.length, 0);
+  ui.cleanup();
+});
+
+test("a covered route keeps the pending status for its skip control alone", async () => {
+  const ui = mount();
+  const pending = ui.go({ to: "/gallery" });
+  await ui.flushFrames();
+  await ui.flushFrames();
+  await ui.flushTimers();
+  assert.equal(ui.pendingStatus(), undefined);
+  ui.skipDecoration();
+  assert.ok(ui.pendingStatus());
+  ui.releaseWarmup();
+  await settleGo(ui, pending);
+  assert.equal(ui.pendingStatus(), undefined);
+  ui.cleanup();
+});
+
+test("after a timeout, a plain Library search link retires the alert only when Search renders", async (t) => {
+  t.mock.timers.enable({ apis: ["setTimeout"] });
+  const ui = mount("/library");
+  const pending = ui.go({ to: "/search" });
+  await flushUntil(ui, () => ui.routePreloads.length === 1, "the main search link starts loading");
+  t.mock.timers.tick(ROUTE_WARMUP_DEADLINE_MS);
+  await settleGo(ui, pending);
+  assert.equal(ui.delayAlert()?.role, "alert");
+  ui.releaseWarmup();
+  await ui.flushFrames();
+  assert.ok(ui.delayAlert(), "a late preload alone did not navigate");
+  ui.rendered("/library?q=SA-GA");
+  assert.ok(ui.delayAlert(), "editing the filter keeps the current page");
+  // The inline full-text Link uses the router directly, bypassing go().
+  ui.history("PUSH");
+  assert.ok(ui.delayAlert(), "a history write is not a rendered destination");
+  ui.rendered("/search?q=SA-GA");
+  assert.equal(ui.delayAlert(), undefined);
+  ui.cleanup();
+  assert.equal(ui.renderSubscriptions(), 0);
+});
+
+test("a navigation that renders after its own deadline clears the stale retry alert", async (t) => {
+  t.mock.timers.enable({ apis: ["setTimeout"] });
+  let finish;
+  const ui = mount("/library", {
+    navigate: () => new Promise((resolve) => { finish = resolve; }),
+  });
+  ui.releaseWarmup();
+  const pending = ui.go({ to: "/search" });
+  await flushUntil(ui, () => ui.navigations.length === 1, "navigation has begun");
+  t.mock.timers.tick(ROUTE_WARMUP_DEADLINE_MS);
+  await settleGo(ui, pending);
+  assert.equal(ui.delayAlert()?.role, "alert");
+  ui.rendered("/search");
+  finish();
+  await ui.flushFrames();
+  assert.equal(ui.delayAlert(), undefined);
+  assert.equal(ui.navigations.length, 1);
+  ui.cleanup();
+});
+
+for (const moved of [false, true]) {
+  test(`a Library timeout keeps Search usable and dismissible (focus moved: ${moved})`, async (t) => {
+    t.mock.timers.enable({ apis: ["setTimeout"] });
+    const ui = mount("/search");
+    const link = {};
+    const input = {};
+    ui.doc.activeElement = link;
+    const pending = ui.go({ to: "/library", focusDestination: true });
+    await flushUntil(ui, () => ui.routePreloads.length === 1, "requested Library chunk starts");
+    ui.fireDelay(1000);
+    if (moved) ui.doc.activeElement = input;
+    t.mock.timers.tick(ROUTE_WARMUP_DEADLINE_MS);
+    await settleGo(ui, pending);
+    assert.equal(ui.fallbacks.at(-1).focus, !moved);
+    const alert = ui.delayAlert();
+    assert.match(alert.children[0].props.children, /元の画面/);
+    const close = alert.children[1].props.children[1];
+    assert.equal(close.type, "button");
+    assert.equal(close.props.children, "閉じる");
+    close.props.onClick();
+    assert.equal(ui.delayAlert(), undefined);
+    assert.equal(ui.navigations.length, 0);
+    ui.cleanup();
+  });
+
+  test(`a late Library arrival respects intervening controls (focus moved: ${moved})`, async () => {
+    const ui = mount("/search");
+    const input = {};
+    ui.doc.activeElement = {};
+    const pending = ui.go({ to: "/library", focusDestination: true });
+    await flushUntil(ui, () => ui.routePreloads.length === 1, "Library preload starts");
+    ui.fireDelay(1000);
+    if (moved) ui.doc.activeElement = input;
+    ui.releaseWarmup();
+    await settleGo(ui, pending);
+    assert.equal(ui.doc.activeElement, moved ? input : ui.heading);
+    ui.cleanup();
+  });
+}
 
 test("a slow Library chunk leaves Search and its history intact until the reader retries", async (t) => {
   t.mock.timers.enable({ apis: ["setTimeout"] });
@@ -840,8 +1438,11 @@ test("a slow Library chunk leaves Search and its history intact until the reader
   const pending = ui.go(destination);
   await flushUntil(ui, () => ui.routePreloads.length === 1, "requested Library chunk starts");
   assert.equal(ui.navigations.length, 0);
+  await ui.flushTimers();
+  assert.ok(ui.pendingStatus());
   t.mock.timers.tick(ROUTE_WARMUP_DEADLINE_MS);
   await settleGo(ui, pending);
+  assert.equal(ui.pendingStatus(), undefined);
   assert.equal(ui.fallbacks.at(-1).href, "/library#library-browser");
   ui.releaseWarmup();
   await ui.flushFrames();
@@ -875,6 +1476,152 @@ for (const pathname of [
     ui.cleanup();
   });
 }
+
+test("a hidden dossier chapter gets the full alignment sequence after its panel opens", async () => {
+  const ui = mount("/characters/dante#character-section-04", { hiddenPanel: true });
+  assert.equal(ui.panelObservers(), 1);
+  for (let index = 0; index < 5; index++) await ui.flushFrames();
+  assert.equal(ui.alignments.length, 0, "a hidden part cannot consume the panel's entrance time");
+  ui.showPanel();
+  await ui.flushFrames();
+  assert.equal(ui.panelObservers(), 0);
+  await ui.flushFrames();
+  for (const delay of [90, 150, 240, 420]) {
+    assert.ok(ui.pendingTimerDelays().includes(delay));
+    await ui.flushTimers();
+  }
+  assert.deepEqual(ui.alignments, Array(7).fill("character-section-04"));
+  await ui.flushTimers();
+  assert.equal(ui.root.dataset.routeScrollSettling, undefined);
+  ui.cleanup();
+});
+
+for (const action of ["Tab", "BACK", "pagehide", "unmount", "timeout"]) {
+  test(`${action} ends a hidden dossier wait without a late jump`, async () => {
+    const ui = mount("/characters/dante#character-section-04", { hiddenPanel: true });
+    assert.equal(ui.panelObservers(), 1);
+    if (action === "BACK") ui.history("BACK");
+    else if (action === "pagehide") ui.pagehide();
+    else if (action === "unmount") ui.cleanup();
+    else if (action === "timeout") await ui.flushTimers();
+    else ui.key("Tab");
+    await ui.flushFrames();
+    assert.equal(ui.panelObservers(), 0);
+    ui.showPanel();
+    await ui.flushFrames();
+    await ui.flushTimers();
+    assert.equal(ui.alignments.length, 0);
+    assert.equal(ui.root.dataset.routeScrollSettling, undefined);
+    if (action !== "unmount") ui.cleanup();
+  });
+}
+
+test("visible dossiers and other routes align immediately", () => {
+  for (const [path, hiddenPanel] of [
+    ["/characters/dante#character-section-04", false],
+    ["/world#story", true],
+  ]) {
+    const ui = mount(path, { hiddenPanel });
+    assert.equal(ui.panelObservers(), 0);
+    assert.equal(ui.alignments.length, 1);
+    ui.cleanup();
+  }
+});
+
+test("Back from another file keeps the World selection without replaying rider scroll or focus", (t) => {
+  const ui = mount("/world#riders");
+  t.after(ui.cleanup);
+  const { history } = ui.window;
+  const { captureRiderReturn, riderNavigationState, readRiderReturn } = ui.riderReturn;
+  const selection = { id: "realm", poster: 2, locked: true };
+  const ticket = { ...selection, keyboard: true, viewportFraction: 0.6 };
+  history.state.other = "keep";
+  captureRiderReturn(ticket);
+  const world = history.state;
+  const rider = {
+    __TSR_key: "rider",
+    __TSR_index: 1,
+    ...riderNavigationState("/riders/realm", undefined, true, true),
+  };
+  ui.history("PUSH", "/riders/realm", rider);
+  ui.history("BACK", "/world#riders", world);
+  assert.deepEqual(readRiderReturn(), ticket);
+  ui.history("FORWARD", "/riders/realm", rider);
+  ui.history("BACK", "/world#riders", world);
+  assert.deepEqual(readRiderReturn(), ticket, "Forward then Back restores the control again");
+
+  // Bell's cast entry and the EP 02 pickup also link to Realm. Neither
+  // came from the button, even if both URL paths name the same rider.
+  for (const href of ["/riders/realm?from=cast-roster", "/riders/realm"]) {
+    ui.history("PUSH", href, { __TSR_key: "alternative", __TSR_index: 1 });
+    ui.history("BACK", "/world#riders", world);
+    assert.deepEqual(readRiderReturn(), selection, href);
+  }
+
+  // The reader scrolls up without changing #riders, then opens a manager.
+  ui.history("PUSH", "/managers/rex-loi", { __TSR_key: "manager", __TSR_index: 1 });
+  ui.history("BACK", "/world#riders", world);
+  assert.deepEqual(readRiderReturn(), selection);
+  assert.deepEqual(history.state, {
+    ...world,
+    worldRiderReturn: { ...world.worldRiderReturn, value: selection },
+  });
+});
+
+test("a dossier scrolled before hydration skips the reset and its listeners", (t) => {
+  const provider = mount("/search", { initialScrollY: 0 });
+  const fresh = mount("/characters/dante", { initialScrollY: 0 });
+  const ui = mount("/characters/dante", { initialScrollY: 476 });
+  t.after(provider.cleanup);
+  t.after(fresh.cleanup);
+  t.after(ui.cleanup);
+  // Confirm the same route at the top really arms a reset, and compare
+  // with a non-dossier route so both have the same persistent press handlers.
+  assert.equal(fresh.root.dataset.routeScrollSettling, "true");
+  assert.equal(ui.window.scrollY, 476);
+  assert.equal(ui.root.dataset.routeScrollSettling, undefined);
+  assert.equal(ui.pendingTimers(), provider.pendingTimers());
+  assert.equal(getEventListeners(ui.window.visualViewport, "resize").length, 0);
+  for (const [target, events] of [
+    ["window", ["pagehide", "pageshow", "resize"]],
+    ["document", ["pointerdown", "pointermove", "touchmove", "wheel", "keydown"]],
+  ]) {
+    for (const event of events) {
+      assert.equal(
+        getEventListeners(ui[target], event).length,
+        getEventListeners(provider[target], event).length,
+        event,
+      );
+    }
+  }
+});
+
+test("a cross-document Back with a saved position releases the cold hash hold without jumping", () => {
+  const saved = { scrollX: 0, scrollY: 1807 };
+  for (const [navigationType, savedWindow, expectAlignment] of [
+    ["back_forward", saved, false],
+    ["back_forward", { ...saved, scrollY: 0 }, false],
+    ["back_forward", undefined, true],
+    ["reload", saved, true],
+    ["navigate", saved, true],
+  ]) {
+    for (const path of [
+      "/world#story",
+      "/world#riders-return",
+      "/library#inquiry",
+      "/library#library-browser",
+      "/dream-chapter#cases",
+      "/dream-chapter#dream-chapter-index",
+      "/dream-chapter#dream-case-2",
+      "/dream-chapter#dream-case-2-paragraph-3",
+    ]) {
+      const ui = mount(path, { navigationType, savedWindow });
+      assert.equal(ui.alignments.length, Number(expectAlignment), path);
+      assert.equal(ui.root.dataset.routeScrollSettling === "true", expectAlignment, path);
+      ui.cleanup();
+    }
+  }
+});
 
 test("Back stops a pending in-page alignment before it can pull restored history back", async () => {
   const ui = mount();

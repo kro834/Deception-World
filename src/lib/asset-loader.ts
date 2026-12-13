@@ -1,3 +1,4 @@
+import { DREAM_CHAPTER_HERO_ART, DREAM_CHAPTER_LOGO, WORLD_ENTER_ASSETS } from "./entry-artwork.ts";
 import { preloadIllusionculumAssembly } from "./illusionculum-preload.ts";
 import { rexonanceImage } from "./rexonance-images.ts";
 import { REXONANCE_SITE_ARTWORK } from "./rexonance-site-artwork.ts";
@@ -53,14 +54,7 @@ const KNOWN_BYTES: Record<string, number> = {
   [TELOBOROS_RX_UNDERSUIT]: 86386,
 };
 
-export const WORLD_ENTER_ASSETS = ["/deception-world-poster-delivery.webp"] as const;
-
-// The Dream Chapter's hero art (poster 05) and title logo as delivered
-// (WebP copies of the supplied JPEGs, scripts/build-card-variants.mjs). The
-// entry warm-up and hero preload select the same responsive files as the cover.
-// The full delivery URLs stay available for large screens and projection.
-export const DREAM_CHAPTER_HERO_ART = "/dream-chapter-poster-05-delivery.webp";
-export const DREAM_CHAPTER_LOGO = "/dream-chapter-logo-delivery.webp";
+export { DREAM_CHAPTER_HERO_ART, DREAM_CHAPTER_LOGO, WORLD_ENTER_ASSETS };
 
 export const DREAM_CHAPTER_ENTER_ASSETS = [DREAM_CHAPTER_LOGO, DREAM_CHAPTER_HERO_ART] as const;
 

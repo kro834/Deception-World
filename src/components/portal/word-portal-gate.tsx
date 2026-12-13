@@ -1,7 +1,7 @@
 // 言葉の覗き穴: the only piece in the shell. It hands the marked names the
 // site's navigation and loads the host only once a page has a marked name.
 import { lazy, Suspense, useEffect, useSyncExternalStore, type ReactNode } from "react";
-import { useLoadGate } from "@/components/load-gate-context";
+import { useLoadGate } from "@/components/shared-navigation-context";
 import { importWithRetry } from "@/lib/chunk-retry.js";
 import {
   getServerWordPortalWanted,

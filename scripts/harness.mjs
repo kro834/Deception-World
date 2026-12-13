@@ -1,26 +1,29 @@
 #!/usr/bin/env node
-import { mkdir, readFile, mkdtemp, symlink, rm, readdir, cp, writeFile } from "node:fs/promises";
+import { mkdir, readFile, mkdtemp, symlink, rm, readdir, writeFile } from "node:fs/promises";
 import { existsSync } from "node:fs";
-import { join, resolve, dirname } from "node:path";
-import { createHash } from "node:crypto";
-import { execFileSync } from "node:child_process";
+import { join, resolve } from "node:path";
 import { tmpdir } from "node:os";
 import { fileURLToPath } from "node:url";
 import { planChecks } from "./harness/selection.mjs";
+import { assertCurrentDependencies } from "./harness/dependencies.mjs";
+import { probeTimeoutMs } from "./harness/probe-runtime.mjs";
+import { isWorkspaceFile, prepareWorkspace } from "./harness/workspace.mjs";
 import {
   localUrl,
   git,
   revision,
   changedFiles,
   acquireLock,
+  browserChannel,
   launch,
   freePort,
   waitForPreview,
 } from "./harness/runtime.mjs";
 import { compareMetrics, writeReport } from "./harness/report.mjs";
-import { compareScreenshots } from "./harness/visual-comparison.mjs";
 import {
   assessProbeConditions,
+  assertCompleteProbe,
+  parseProbe,
   assertRequiredComparison,
 } from "./harness/comparison-conditions.mjs";
 
@@ -37,6 +40,7 @@ export function parseArgs(args) {
     "profiles",
     "engines",
     "samples",
+    "timeout-scale",
     "routes",
     "scene",
   ]);
@@ -46,15 +50,19 @@ export function parseArgs(args) {
     profiles: "phone,desktop",
     engines: "chromium,webkit",
     samples: "3",
+    "timeout-scale": "1",
     scene: "hero",
   };
   if (args[0] && !args[0].startsWith("--")) options.mode = args.shift();
   if (!["plan", "run", "compare"].includes(options.mode))
     throw new Error("Expected plan, run or compare");
+  const seen = new Set();
   for (let i = 0; i < args.length; i++) {
     const key = args[i].replace(/^--/, "");
     if (args[i] !== `--${key}` || (!flags.has(key) && !values.has(key)))
       throw new Error(`Unknown option ${args[i]}`);
+    if (seen.has(key)) throw new Error(`Duplicate option --${key}`);
+    seen.add(key);
     if (flags.has(key)) options[key] = true;
     else {
       if (!args[i + 1] || args[i + 1].startsWith("--"))
@@ -72,6 +80,8 @@ export function parseArgs(args) {
     Number(options.samples) > 10
   )
     throw new Error("--samples must be 1..10");
+  if (!/^[1-4]$/.test(options["timeout-scale"]))
+    throw new Error("--timeout-scale must be an integer from 1 to 4");
   if (!["hero", "transformation"].includes(options.scene)) throw new Error("Unknown --scene");
   if (options.engines.split(",").some((engine) => !["chromium", "webkit"].includes(engine)))
     throw new Error("Unknown --engines");
@@ -87,6 +97,17 @@ export function parseArgs(args) {
   ];
   if (options.profiles.split(",").some((profile) => !profiles.includes(profile)))
     throw new Error("Unknown --profiles");
+  for (const name of ["engines", "profiles", "routes", "files"]) {
+    if (!options[name]) continue;
+    const items = options[name].split(",");
+    if (items.some((item) => !item.trim()) || new Set(items).size !== items.length)
+      throw new Error(`Expected unique, nonempty --${name} entries`);
+  }
+  // Validate paths before any builds. Query strings and fragments are meaningful.
+  for (const route of options.routes?.split(",") ?? []) {
+    if (!route.startsWith("/") || route.startsWith("//") || /[\\\t\r\n]/.test(route))
+      throw new Error("Expected same-origin paths beginning with / in --routes");
+  }
   return options;
 }
 const usage = `Deception World development harness
@@ -96,6 +117,7 @@ const usage = `Deception World development harness
 Local production previews are built and started automatically. Compare builds an isolated baseline.
 --base-url / --baseline-url accept loopback origins only. --reuse-build explicitly reuses a build.
 --profiles phone,desktop --engines chromium,webkit --samples 3 --output artifacts/harness/RUN
+--timeout-scale 1..4 extends child process deadlines on slow hosts. The default is 1.
 --no-browser records partial coverage; it is never a full verification result.
 No database migration, publication, model API call, or shared-gallery write is performed.
 `;
@@ -106,19 +128,61 @@ export async function main(args = process.argv.slice(2)) {
     console.log(usage);
     return 0;
   }
+  if (options.mode === "plan") return runHarness(options);
+  const scope =
+    options["no-browser"] && !options.probe && !options.memory && options.mode === "run"
+      ? "worktree"
+      : "repository";
+  const handles = new Set();
+  const controller = new AbortController();
+  const interrupt = () => {
+    controller.abort(new Error("Harness interrupted"));
+    for (const handle of handles) handle.stop();
+  };
+  process.on("SIGINT", interrupt);
+  process.on("SIGTERM", interrupt);
+  try {
+    const releaseLock = acquireLock(root, { scope });
+    try {
+      return await runHarness(options, handles, controller.signal);
+    } finally {
+      releaseLock();
+    }
+  } finally {
+    process.removeListener("SIGINT", interrupt);
+    process.removeListener("SIGTERM", interrupt);
+  }
+}
+
+async function runHarness(options, handles, signal) {
   const change = changedFiles(root, options["base-ref"]);
-  const files = options.files ? options.files.split(",").filter(Boolean) : change.files;
+  const requested = options.files?.split(",") ?? change.files;
+  const files = requested.filter(isWorkspaceFile);
   const plan = planChecks({ files, root, full: options.full });
+  // Scale process deadlines once at the plan or execution boundary. Keep
+  // page actions, sampling windows and preview readiness limits unchanged.
+  const timedCheck = (check) => ({
+    ...check,
+    timeoutMs: Math.min(2 ** 31 - 1, check.timeoutMs * Number(options["timeout-scale"])),
+  });
+  if (files.length !== requested.length)
+    plan.warnings.push("Local environment files were excluded from verification.");
   const currentSha = revision(root, "HEAD");
   const browserChecks = plan.checks.filter((check) => check.kind === "browser");
   const wantsMemory = Boolean(options.memory || plan.areas.includes("rexonance"));
-  if (wantsMemory && !browserChecks.some((c) => c.id === "rexonance-heap"))
+  const heapScript = "scripts/verify-rexonance-heap.mjs";
+  if (wantsMemory && !existsSync(join(root, heapScript))) {
+    const reason = "Selected browser verifier no longer exists";
+    plan.warnings.push(`${reason}: ${heapScript}`);
+    plan.unavailableChecks.push({ id: "rexonance-heap", script: heapScript, reason });
+  } else if (wantsMemory && !browserChecks.some((c) => c.id === "rexonance-heap"))
     browserChecks.push({
       id: "rexonance-heap",
       kind: "browser",
       command: process.execPath,
-      args: ["scripts/verify-rexonance-heap.mjs"],
-      env: {},
+      args: [heapScript],
+      browsers: [browserChannel()],
+      env: { PW_BROWSER_CHANNEL: browserChannel() },
       timeoutMs: 600000,
       reason: options.memory
         ? "Explicit two-warm-up + five-measured-SPA-return forced-GC regression"
@@ -127,16 +191,22 @@ export async function main(args = process.argv.slice(2)) {
     });
   const shouldProbe = Boolean(options.probe || options.mode === "compare");
   const needBrowser = browserChecks.length > 0 || shouldProbe;
+  const routes =
+    options.routes ??
+    (options.scene === "transformation"
+      ? "/rexonance-saga"
+      : plan.probeRoutes.join(",") || "/world,/rexonance-saga");
   if (options.mode === "plan") {
     console.log(
       JSON.stringify(
         {
           ...plan,
-          checks: [...plan.checks.filter((c) => c.kind !== "browser"), ...browserChecks],
+          checks: [...plan.checks.filter((c) => c.kind !== "browser"), ...browserChecks].map(timedCheck),
           files,
           baseSha: change.baseSha,
           revision: currentSha,
           browserProbe: shouldProbe,
+          probeRoutes: routes.split(","),
         },
         null,
         2,
@@ -148,25 +218,16 @@ export async function main(args = process.argv.slice(2)) {
     options.output ??
       join(root, "artifacts/harness", new Date().toISOString().replace(/[:.]/g, "-")),
   );
-  if (existsSync(output) && (await readdir(output)).length)
+  await mkdir(output, { recursive: true });
+  if ((await readdir(output)).length)
     throw new Error(
       `Output directory is not empty: ${output}; choose a fresh directory to preserve evidence.`,
     );
-  const lockScope =
-    options["no-browser"] && !options.probe && !options.memory && options.mode === "run"
-      ? "worktree"
-      : "repository";
-  const releaseLock = acquireLock(root, { scope: lockScope });
-  const handles = new Set();
+  // Two independent worktrees may name the same --output. Only the process
+  // that creates logs may proceed to write a report, including on failure.
+  await mkdir(join(output, "logs"));
   const ownedTrees = [];
   let candidateRoot;
-  let interrupted = false;
-  const interrupt = () => {
-    interrupted = true;
-    for (const handle of handles) handle.stop();
-  };
-  process.on("SIGINT", interrupt);
-  process.on("SIGTERM", interrupt);
   const report = {
     version: 1,
     status: "running",
@@ -176,6 +237,7 @@ export async function main(args = process.argv.slice(2)) {
     baseSha: change.baseSha,
     files,
     areas: plan.areas,
+    probeRoutes: shouldProbe ? routes.split(",") : [],
     unknownFiles: plan.unknownFiles,
     unavailableChecks: plan.unavailableChecks,
     warnings: [...plan.warnings],
@@ -190,14 +252,14 @@ export async function main(args = process.argv.slice(2)) {
       renderQualityEquivalence: "unverified",
       memory: wantsMemory ? "pending" : "not-selected",
     },
-    options,
+    options: options.files ? { ...options, files: files.join(",") } : options,
   };
   let sequence = 0;
   async function execute(check, cwd = root, env = {}) {
-    if (interrupted) throw new Error("Harness interrupted");
+    signal.throwIfAborted();
     const log = `logs/${String(++sequence).padStart(3, "0")}-${check.id.replace(/[^\w-]/g, "_")}.log`;
     const row = {
-      ...check,
+      ...timedCheck(check),
       command: [check.command, ...check.args],
       env: undefined,
       log,
@@ -207,19 +269,34 @@ export async function main(args = process.argv.slice(2)) {
     report.checks.push(row);
     console.log(`[harness] ${check.id}`);
     const start = Date.now();
-    const handle = launch(check.command, check.args, {
-      cwd,
-      env: { ...check.env, ...env },
-      log: join(output, log),
-      timeoutMs: check.timeoutMs,
-    });
+    let handle;
+    try {
+      handle = launch(check.command, check.args, {
+        cwd,
+        env: { ...check.env, ...env },
+        log: join(output, log),
+        timeoutMs: row.timeoutMs,
+      });
+    } catch (error) {
+      Object.assign(row, {
+        status: "failed",
+        error: error.message,
+        durationMs: Date.now() - start,
+      });
+      throw error;
+    }
     handles.add(handle);
     const result = await handle.done;
     handles.delete(handle);
     Object.assign(row, result, {
       durationMs: Date.now() - start,
-      status: result.code === 0 && !result.timedOut && !interrupted ? "passed" : "failed",
+      status:
+        result.code === 0 && !result.error && !result.timedOut && !signal.aborted
+          ? "passed"
+          : "failed",
     });
+    signal.throwIfAborted();
+    if (result.error) throw new Error(`${check.id} failed: ${result.error}`);
     if (row.status === "failed")
       throw new Error(`${check.id} ${result.timedOut ? "timed out" : "failed"}; see ${log}`);
     return row;
@@ -248,40 +325,24 @@ export async function main(args = process.argv.slice(2)) {
     );
   }
   async function materialize(sha, label, overlay = false) {
-    const temp = await mkdtemp(join(tmpdir(), `dw-harness-${label}-`));
+    const temp = await mkdtemp(resolve(tmpdir(), `dw-harness-${label}-`));
     const directory = join(temp, "tree");
-    ownedTrees.push({ temp, directory });
+    const owned = { temp, directory };
+    ownedTrees.push(owned);
+    signal.throwIfAborted();
     git(root, ["worktree", "add", "--detach", directory, sha]);
-    if (overlay) {
-      const names = (args) =>
-        execFileSync("git", args, { cwd: root, encoding: "utf8" }).split("\0").filter(Boolean);
-      const dirty = [
-        ...new Set([
-          ...names(["diff", "--name-only", "--no-renames", "-z", "HEAD"]),
-          ...names(["ls-files", "--others", "--exclude-standard", "-z"]),
-        ]),
-      ].sort();
-      const digest = createHash("sha256");
-      for (const name of dirty) {
-        const source = join(root, name),
-          target = join(directory, name);
-        digest.update(name).update("\0");
-        if (existsSync(source)) {
-          await mkdir(dirname(target), { recursive: true });
-          await cp(source, target, { recursive: true, dereference: false });
-          digest.update(await readFile(source));
-        } else {
-          await rm(target, { force: true, recursive: true });
-          digest.update("deleted");
-        }
-      }
-      report.workspace = {
-        dirtyFiles: dirty,
-        fingerprint: digest.digest("hex"),
-        buildIsolation:
-          "detached HEAD plus current tracked/untracked changes; prebuild only modifies the owned copy",
-      };
+    try {
+      owned.release = acquireLock(directory, { scope: "worktree" });
+    } catch (error) {
+      // A concurrent tool may already be using the newly registered tree.
+      // Never remove a checkout when we could not establish ownership.
+      ownedTrees.pop();
+      report.warnings.push(`Temporary worktree left in place after a lock conflict: ${directory}`);
+      throw error;
     }
+    const workspace = await prepareWorkspace({ root, directory, sha, overlay, signal });
+    if (overlay) report.workspace = workspace;
+    assertCurrentDependencies(root);
     const sameLock = (await readFile(join(root, "package-lock.json"))).equals(
       await readFile(join(directory, "package-lock.json")),
     );
@@ -310,6 +371,7 @@ export async function main(args = process.argv.slice(2)) {
   }
   async function startPreview(cwd, prefix) {
     const port = await freePort();
+    signal.throwIfAborted();
     const handle = launch(process.execPath, [join(root, "scripts/preview-production.mjs")], {
       cwd,
       env: { PREVIEW_ROOT: cwd, PREVIEW_PORT: String(port) },
@@ -319,12 +381,12 @@ export async function main(args = process.argv.slice(2)) {
     handles.add(handle);
     const url = `http://127.0.0.1:${port}`;
     const expectedSha = prefix === "baseline" ? report.baselineRevision : currentSha;
-    const identity = await waitForPreview(url, handle, 30000, expectedSha);
+    const identity = await waitForPreview(url, handle, 30000, expectedSha, signal);
     report[`${prefix}Identity`] = identity;
     return url;
   }
   try {
-    await mkdir(join(output, "logs"), { recursive: true });
+    signal.throwIfAborted();
     if (plan.unavailableChecks.length) {
       report.coverage.browser = "blocked";
       report.checks.push(
@@ -334,6 +396,7 @@ export async function main(args = process.argv.slice(2)) {
         `Required browser verifiers are unavailable: ${plan.unavailableChecks.map((check) => check.script).join(", ")}`,
       );
     }
+    assertCurrentDependencies(root);
     let built = false;
     for (const check of plan.checks.filter((c) => c.kind !== "browser")) {
       if (check.id === "build") {
@@ -354,6 +417,11 @@ export async function main(args = process.argv.slice(2)) {
     if (options["no-browser"]) {
       for (const check of browserChecks)
         report.checks.push({ id: check.id, status: "skipped", reason: "--no-browser" });
+      if (shouldProbe) {
+        report.coverage.comparison = "skipped";
+        report.checks.push({ id: "browser-probe", status: "skipped", reason: "--no-browser" });
+      }
+      if (wantsMemory) report.coverage.memory = "skipped";
       if (needBrowser)
         report.warnings.push("Browser checks were requested or selected but not executed.");
     } else if (needBrowser) {
@@ -365,7 +433,13 @@ export async function main(args = process.argv.slice(2)) {
           "candidate",
         );
       } else {
-        report.candidateIdentity = await waitForPreview(baseUrl, undefined, 10000, currentSha);
+        report.candidateIdentity = await waitForPreview(
+          baseUrl,
+          undefined,
+          10000,
+          currentSha,
+          signal,
+        );
         report.warnings.push(
           "External local preview: its delivered build must be matched separately to the working tree.",
         );
@@ -388,7 +462,6 @@ export async function main(args = process.argv.slice(2)) {
           report.coverage.memory =
             "passed: two warm-up + five measured SPA returns + forced GC, Rexonance page DOM";
       }
-      report.coverage.browser = "passed";
       if (shouldProbe) {
         let baselineUrl = options["baseline-url"];
         if (!baselineUrl && options.mode === "compare") {
@@ -400,36 +473,28 @@ export async function main(args = process.argv.slice(2)) {
         }
         report.baselineUrl = baselineUrl ?? null;
         if (baselineUrl && !report.baselineIdentity) {
-          report.baselineIdentity = await waitForPreview(baselineUrl, undefined, 10000);
+          report.baselineIdentity = await waitForPreview(
+            baselineUrl,
+            undefined,
+            10000,
+            undefined,
+            signal,
+          );
           report.baselineRevision = report.baselineIdentity.sha;
         }
         if (baselineUrl === baseUrl)
           report.warnings.push(
             "Same origin on both sides: this is a control run, not a comparison between revisions.",
           );
-        const areaRoutes = {
-          world: "/world",
-          rexonance: "/rexonance-saga",
-          dream: "/dream-chapter",
-          extreme: "/extreme-saga",
-          gallery: "/gallery",
-          library: "/library",
-          "far-from": "/far-from-saga",
-          illusionculum: "/illusionculum-saga",
-          "meta-unitas": "/meta-unitas-saga",
-          "final-stage": "/final-stage",
-          "saga-cinema": "/saga-cinema",
-          forms: "/ex-saga-driver",
-        };
-        const selected = plan.areas.map((area) => areaRoutes[area]).filter(Boolean);
-        const routes =
-          options.routes ??
-          (options.scene === "transformation"
-            ? "/rexonance-saga"
-            : selected.length
-              ? [...new Set(selected)].join(",")
-              : "/world,/rexonance-saga");
         const probeOutput = join(output, "probe");
+        const matrix = {
+          engines: options.engines.split(","),
+          profiles: options.profiles.split(","),
+          routes: routes.split(","),
+          samples: Number(options.samples),
+          baseline: Boolean(baselineUrl),
+          scene: options.scene,
+        };
         const probeArgs = [
           "scripts/harness/browser-probe.mjs",
           "--base-url",
@@ -448,30 +513,50 @@ export async function main(args = process.argv.slice(2)) {
           options.scene,
         ];
         if (baselineUrl) probeArgs.push("--baseline-url", baselineUrl);
+        let probeCheck;
         try {
-          await execute({
-            id: "browser-probe",
-            kind: "browser",
-            command: process.execPath,
-            args: probeArgs,
-            timeoutMs: 1800000,
-          });
-        } finally {
-          if (existsSync(join(probeOutput, "probe.json"))) {
-            report.probe = JSON.parse(await readFile(join(probeOutput, "probe.json"), "utf8"));
-            report.comparisons = compareMetrics(report.probe);
-            report.visualComparisons = await compareScreenshots(report.probe, probeOutput);
-            report.comparisonConditions = assessProbeConditions(report.probe);
-            report.coverage.comparison = !baselineUrl
-              ? "not-comparable: candidate observation only"
-              : report.probe.status !== "passed"
-                ? report.probe.status
-                : report.comparisonConditions.status !== "matched"
-                  ? "not-comparable: rendering conditions differ, changed, or are unavailable"
-                  : "passed";
+          try {
+            probeCheck = await execute({
+              id: "browser-probe",
+              kind: "browser",
+              browsers: matrix.engines.map((engine) =>
+                engine === "chromium" ? browserChannel() : engine,
+              ),
+              env: { PW_BROWSER_CHANNEL: browserChannel() },
+              command: process.execPath,
+              args: probeArgs,
+              timeoutMs: probeTimeoutMs(matrix),
+            });
+          } finally {
+            // Preserve completed observations even if a later engine failed.
+            const record = join(probeOutput, "probe.json");
+            if (existsSync(record)) report.probe = parseProbe(await readFile(record, "utf8"));
+            else if (existsSync(probeOutput))
+              report.warnings.push(
+                "Check probe/partial-* for any samples saved before the probe stopped.",
+              );
           }
+          assertCompleteProbe(report.probe, matrix);
+          const { compareScreenshots } = await import("./harness/visual-comparison.mjs");
+          report.visualComparisons = await compareScreenshots(report.probe, probeOutput, {
+            requireValidPng: true,
+          });
+          report.comparisons = compareMetrics(report.probe);
+          report.comparisonConditions = assessProbeConditions(report.probe);
+        } catch (error) {
+          if (probeCheck) {
+            probeCheck.status = "failed";
+            probeCheck.error = error.message;
+          }
+          throw error;
         }
+        report.coverage.comparison = !baselineUrl
+          ? "not-comparable: candidate observation only"
+          : report.comparisonConditions.status !== "matched"
+            ? "not-comparable: rendering conditions differ, changed, or are unavailable"
+            : "passed";
       }
+      report.coverage.browser = "passed";
     }
     assertRequiredComparison(options, report.comparisonConditions);
     report.status =
@@ -481,18 +566,30 @@ export async function main(args = process.argv.slice(2)) {
           ? "passed"
           : "no-changes";
   } catch (error) {
-    report.status = interrupted ? "interrupted" : "failed";
+    report.status = signal.aborted ? "interrupted" : "failed";
+    const failed = report.checks.find((row) => row.status === "failed");
+    if (failed?.kind === "browser") report.coverage.browser = report.status;
+    if (failed?.id === "browser-probe") report.coverage.comparison = report.status;
+    if (failed?.id === "rexonance-heap") report.coverage.memory = report.status;
+    if (failed && report.coverage.static === "pending") report.coverage.static = report.status;
     report.errors.push(error.message);
   } finally {
     for (const handle of handles) handle.stop();
     await Promise.all([...handles].map((handle) => handle.done));
-    for (const { temp, directory } of ownedTrees) {
+    for (const { temp, directory, release } of ownedTrees) {
       try {
         if (existsSync(directory)) git(root, ["worktree", "remove", "--force", directory]);
         await rm(temp, { recursive: true, force: true });
       } catch (error) {
         report.warnings.push(`Owned build directory cleanup needs attention: ${error.message}`);
+      } finally {
+        release?.();
       }
+    }
+    if (signal.aborted) {
+      report.status = "interrupted";
+      if (!report.errors.includes(signal.reason.message))
+        report.errors.unshift(signal.reason.message);
     }
     if (["failed", "interrupted"].includes(report.status)) {
       for (const key of Object.keys(report.coverage))
@@ -515,13 +612,7 @@ export async function main(args = process.argv.slice(2)) {
         completed.add(check.id);
       }
     report.finishedAt = new Date().toISOString();
-    try {
-      await writeReport(output, report);
-    } finally {
-      releaseLock();
-      process.removeListener("SIGINT", interrupt);
-      process.removeListener("SIGTERM", interrupt);
-    }
+    await writeReport(output, report);
   }
   console.log(`[harness] ${report.status}: ${join(output, "report.html")}`);
   return ["passed", "partial", "no-changes"].includes(report.status) ? 0 : 1;

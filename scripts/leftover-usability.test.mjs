@@ -13,7 +13,7 @@ const read = (path) =>
 
 const zeus = read("src/components/zeus-button.tsx");
 const skip = read("src/components/skip-link.tsx");
-const loadGate = read("src/components/load-gate.tsx");
+const loadGate = read("src/components/route-scroll-guards.ts");
 const transitions = read("src/styles-route-transitions.css");
 
 test("the Zeus button steps off titles and control labels, measured by their glyphs", () => {
@@ -130,7 +130,7 @@ test("a cold deep link to /world lands in one jump under the header", () => {
   const cold = loadGate.slice(loadGate.indexOf("// A deep link opened from outside the site"));
   assert.match(
     cold,
-    /useLayoutEffect\(\(\) => \{\s*if \(!window\.location\.hash\) return;\s*const releaseScrollMotion = holdManagedScrollMotion\(\);/,
+    /useLayoutEffect\(\(\) => \{\s*if \(!window\.location\.hash\) return;\s*const releaseScrollMotion = holdRouteScrollMotion\(\);/,
   );
   assert.match(
     cold,

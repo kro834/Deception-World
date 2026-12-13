@@ -1,5 +1,5 @@
-import { Suspense, memo, use, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
-import { useRouter } from "@tanstack/react-router";
+import { Suspense, memo, startTransition, use, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { useRouter, type ParsedLocation } from "@tanstack/react-router";
 import { importWithRetry } from "@/lib/chunk-retry.js";
 
 const serverAnnex = import.meta.env.SSR ? await import("./world-annex") : undefined;
@@ -28,10 +28,19 @@ function createReader() {
   return { promise, resolve };
 }
 
-function ChapterBody({ name, reader }: { name: Chapter; reader: ReturnType<typeof createReader> }) {
+function ChapterBody({
+  name,
+  reader,
+  onCommit,
+}: {
+  name: Chapter;
+  reader: ReturnType<typeof createReader>;
+  onCommit: () => void;
+}) {
   // SSR renders the entire document synchronously, including native details and links.
   // During hydration React retains those exact DOM nodes while waiting for the reader.
   const module = serverAnnex ?? cached ?? use(reader.promise);
+  useLayoutEffect(onCommit, [onCommit]);
   const Content = module[name];
   return <Content />;
 }
@@ -46,9 +55,16 @@ const SCROLL_KEYS = new Set([
   " ",
 ]);
 
+// Leaving World can unmount the annex before its import finishes. Remember
+// only explicit interruptions, including a reader who went back to y = 0.
+// An untouched entry can also have a saved offset from the short fallback.
+const interruptedAnchors = new Map<string, string>();
+
 function annexHash(hash: string) {
   try {
     const id = decodeURIComponent(hash.replace(/^#/, ""));
+    // The ED immediately follows these chapters and moves when they expand.
+    if (id === "ed") return id;
     return /^(?:wa-|re-dive(?:$|-)|world-(?:transcript|quotes)-|(?:cast-roster|world-brief|episode-notes|glossary|quotes)(?:$|-))/.test(
       id,
     )
@@ -67,7 +83,7 @@ export const WorldAnnexRecords = memo(function WorldAnnexRecords() {
   const router = useRouter();
   const [reader] = useState(createReader);
   const [failed, setFailed] = useState(false);
-  const pendingAnchor = useRef<string | null>(null);
+  const pendingAnchor = useRef<{ id: string; edFocusMoved?: boolean } | null>(null);
   const [ready, setReady] = useState(false);
   useEffect(() => () => {
     if (location.pathname !== "/world") window.__dwWorldAnnexControls?.dispose();
@@ -87,7 +103,9 @@ export const WorldAnnexRecords = memo(function WorldAnnexRecords() {
           cached = module;
           if (!active) return;
           reader.resolve(module);
-          setReady(true);
+          // An urgent render here replaces the server nodes before React can
+          // hydrate them. A reader may already be tabbing through the quotes.
+          startTransition(() => setReady(true));
         },
         () => {
           if (!active) return;
@@ -107,25 +125,63 @@ export const WorldAnnexRecords = memo(function WorldAnnexRecords() {
             { rootMargin: "900px 0px" },
           )
         : null;
-    const followHash = (raw: string) => {
+    const followHash = (raw: string, state: ParsedLocation["state"] | null, repeat = false) => {
       const id = annexHash(raw);
-      if (!id) return;
-      // A fresh SPA entry initially has only the section headings. Reapply a deep
-      // anchor once the whole document exists. SSR and cached returns already have it.
-      if (!document.querySelector("#cast-roster .wa-roster")) pendingAnchor.current = id;
-      load();
+      const key = state?.__TSR_key;
+      // Selecting the same search hit again can reuse the current entry.
+      if (repeat && key) interruptedAnchors.delete(key);
+      const keepPlace =
+        !repeat &&
+        (state?.__hashScrollIntoViewOptions === false ||
+          (key && interruptedAnchors.get(key) === id));
+      // Only an SPA fallback needs a second landing. SSR and cached entries
+      // already have the full text, even while hydration is pending.
+      pendingAnchor.current =
+        id && !keepPlace && document.querySelector("[data-annex-pending]") ? { id } : null;
+      // ED already has a native landing. Keep its annex load proximity-based.
+      if (id && id !== "ed") load();
     };
-    const routeIntent = () => followHash(location.hash);
-    const unsubscribe = router.subscribe("onBeforeNavigate", ({ toLocation }) => {
-      if (toLocation.pathname === "/world") followHash(toLocation.hash);
+    const routeIntent = () =>
+      followHash(location.pathname === "/world" ? location.hash : "", window.history.state);
+    const unsubscribe = router.subscribe("onBeforeNavigate", ({ fromLocation, toLocation }) => {
+      const repeat =
+        fromLocation?.href === toLocation.href &&
+        fromLocation.state.__TSR_key === toLocation.state.__TSR_key;
+      followHash(toLocation.pathname === "/world" ? toLocation.hash : "", toLocation.state, repeat);
     });
     const cancelAnchor = () => {
+      if (!pendingAnchor.current) return;
+      const key = window.history.state?.__TSR_key;
+      if (key) {
+        interruptedAnchors.set(key, pendingAnchor.current.id);
+        if (interruptedAnchors.size > 64)
+          interruptedAnchors.delete(interruptedAnchors.keys().next().value!);
+      }
       pendingAnchor.current = null;
+    };
+    const cancelOutsidePlayer = (event: PointerEvent) => {
+      if (pendingAnchor.current?.id === "ed" && event.target instanceof Element && event.target.closest("#ed")) return;
+      cancelAnchor();
+    };
+    // Tab can leave the player without a keydown in the parent. Check the
+    // actual focus at expansion time, since it can also return to the iframe.
+    const trackEdFocus = () => {
+      const pending = pendingAnchor.current;
+      if (pending?.id === "ed") pending.edFocusMoved = true;
     };
     // A reader who scrolls on with the keyboard while the chunk loads has left
     // the anchor too, like a wheel or a swipe.
     const cancelAnchorByKey = (event: KeyboardEvent) => {
-      if (event.altKey || event.ctrlKey || event.metaKey || !SCROLL_KEYS.has(event.key)) return;
+      // For ED, a Tab can move out of the iframe and back. At commit
+      // keep the actual focus visible, even when it is no longer in ED.
+      if (event.key === "Tab" && !event.altKey && !event.ctrlKey && !event.metaKey) {
+        if (pendingAnchor.current?.id !== "ed") cancelAnchor();
+        return;
+      }
+      if (event.altKey || !SCROLL_KEYS.has(event.key)) return;
+      const edPageJump =
+        pendingAnchor.current?.id === "ed" && (event.key === "Home" || event.key === "End");
+      if (!edPageJump && (event.ctrlKey || event.metaKey)) return;
       const target = event.target instanceof Element ? event.target : null;
       if (target?.closest("input, textarea, select, [contenteditable]")) return;
       cancelAnchor();
@@ -147,46 +203,69 @@ export const WorldAnnexRecords = memo(function WorldAnnexRecords() {
     routeIntent();
     window.addEventListener("hashchange", routeIntent);
     window.addEventListener("popstate", routeIntent);
+    window.addEventListener("pointerdown", cancelOutsidePlayer, true);
     window.addEventListener("wheel", cancelAnchor, { passive: true });
     window.addEventListener("touchmove", cancelAnchor, { passive: true });
     window.addEventListener("keydown", cancelAnchorByKey, true);
+    window.addEventListener("focusin", trackEdFocus, true);
     return () => {
       active = false;
       observer?.disconnect();
       unsubscribe();
       window.removeEventListener("hashchange", routeIntent);
       window.removeEventListener("popstate", routeIntent);
+      window.removeEventListener("pointerdown", cancelOutsidePlayer, true);
       window.removeEventListener("wheel", cancelAnchor);
       window.removeEventListener("touchmove", cancelAnchor);
       window.removeEventListener("keydown", cancelAnchorByKey, true);
+      window.removeEventListener("focusin", trackEdFocus, true);
     };
   }, [reader, router]);
-  useLayoutEffect(() => {
-    if (!ready) return;
-    const hash = pendingAnchor.current;
+  // Suspense can commit chapters separately, after the module resolves.
+  // Only the last fallback's removal gives even a chapter heading its final position.
+  const onChapterCommit = useCallback(() => {
+    const pending = pendingAnchor.current;
+    if (!pending || document.querySelector("[data-annex-pending]")) return;
     pendingAnchor.current = null;
-    if (hash && annexHash(location.hash) === hash) {
-      document.getElementById(hash)?.scrollIntoView({ behavior: "instant" });
+    if (location.pathname !== "/world" || annexHash(location.hash) !== pending.id) return;
+    const focus = pending.edFocusMoved ? document.activeElement : null;
+    if (focus && !focus.closest("#ed")) {
+      // A skip or tab out can keep #ed in the URL. Keep the new destination
+      // in view even if the chapters above it have grown.
+      if (focus !== document.body) {
+        focus.scrollIntoView({ block: "nearest", behavior: "instant" });
+      }
+      return;
     }
-  }, [ready]);
+    document.getElementById(pending.id)?.scrollIntoView({ behavior: "instant" });
+  }, []);
   const body = (name: Chapter, id: string, title: string) => (
     <Suspense
       fallback={
-        <div className="wa-inner">
+        <div className="wa-inner" data-annex-pending="">
           <header className="wa-heading">
             <h2 id={id}>{title}</h2>
           </header>
+          {/* Without the stream placement script the synopses stay after
+              the footer. The original episode links are already in 03. */}
+          {name === "EpisodeNotes" && (
+            <noscript>
+              <a href="#records" style={{ textDecoration: "underline" }}>
+                判明済みエピソード
+              </a>
+            </noscript>
+          )}
         </div>
       }
     >
-      <ChapterBody name={name} reader={reader} />
+      <ChapterBody name={name} reader={reader} onCommit={onChapterCommit} />
     </Suspense>
   );
   // The chapters keep their element identity when only `failed` changes: an
   // update reaching a boundary still dehydrated (server HTML waiting for the
   // chunk) switches it to client rendering, so a failed load would swap the
   // server-rendered chapters for their one-line fallbacks under the reader.
-  // `ready` still re-renders them, so a pending anchor lands in that commit.
+  // `ready` still re-renders them as soon as the module is available.
   const chapters = useMemo(
     () => (
       <>
@@ -220,7 +299,7 @@ export const WorldAnnexRecords = memo(function WorldAnnexRecords() {
       </>
     ),
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [reader, ready],
+    [reader, ready, onChapterCommit],
   );
   return (
     <>

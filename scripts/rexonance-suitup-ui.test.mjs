@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import { getEventListeners } from "node:events";
 import { readFileSync } from "node:fs";
 import { createRequire } from "node:module";
 import { runInNewContext } from "node:vm";
@@ -6,6 +7,7 @@ import test from "node:test";
 import React from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import ts from "typescript";
+import * as replay from "../src/lib/rexonance-assembly-replay.ts";
 import { REXONANCE_ENTRY_CALLS } from "../src/lib/rexonance-calls.ts";
 
 /* Sweep 2 (2026-10-21), the suit-up's UI: the opening call on phones (F04),
@@ -210,6 +212,13 @@ function loadGuide() {
         if (name === "react")
           return {
             ...React,
+            useRef(current) {
+              const slot = hooks.index++;
+              return (hooks.state[slot] ??= { current });
+            },
+            useLayoutEffect(effect) {
+              hooks.layout = effect;
+            },
             useState(initial) {
               const slot = hooks.index++;
               if (!(slot in hooks.state)) hooks.state[slot] = initial;
@@ -232,6 +241,7 @@ function loadGuide() {
   const render = (props) => {
     hooks.index = 0;
     exports.RexonanceAssemblyGuide(props);
+    hooks.layout?.();
     for (const [slot, effect] of hooks.effects.entries()) {
       if (typeof effect === "function") {
         hooks.effects[slot] = effect() || true;
@@ -245,6 +255,8 @@ function loadGuide() {
 
 const fakeRunway = (attributes) => {
   const runway = {
+    ownerDocument: { defaultView: null },
+    querySelector: () => null,
     attributes: { ...attributes },
     get dataset() {
       const set = {};
@@ -267,6 +279,46 @@ const statusOf = (html) =>
   html.match(/<p class="rxs-assembly-status" role="status"[^>]*>([^<]*)<\/p>/)?.[1];
 const announcementOf = (html) =>
   html.match(/<div class="rxk-sr">[\s\S]*<p role="status" aria-live="polite" aria-atomic="true">([^<]*)<\/p><\/div>/)?.[1];
+
+test("a form error and its recovery preserve pinned progress, while a reader scroll or resize wins", () => {
+  for (const scenario of ["pinned", "guide", "past", "native", "scroll", "resize"]) {
+    const { render, hooks } = loadGuide();
+    const calls = [];
+    const view = {
+      scrollY: 9500, innerWidth: 390, innerHeight: 844,
+      getComputedStyle: () => ({ top: "60px" }),
+      scrollTo({ top, behavior }) {
+        assert.equal(behavior, "instant");
+        calls.push(top);
+        this.scrollY = top;
+      },
+    };
+    let top = scenario === "guide" ? 350 : scenario === "past" ? -2340 : -1900;
+    const runway = Object.assign(fakeRunway({ "data-rzn-load": "ready" }), {
+      ownerDocument: { defaultView: view },
+      offsetHeight: 2980,
+      querySelector: (selector) => selector === ".rzn-frame" ? { offsetHeight: 780 } : null,
+      getBoundingClientRect: () => ({ top }),
+    });
+    const props = { runwayRef: { current: runway } };
+    render(props);
+    runway.set("data-rzn-form-load", "error");
+    hooks.observer.callback();
+    top += 122;
+    if (scenario === "native") { view.scrollY += 122; top -= 122; }
+    if (scenario === "scroll") view.scrollY -= 10;
+    if (scenario === "resize") view.innerWidth = 844;
+    assert.match(render(props), /素材を再読み込み/);
+    assert.deepEqual(calls, scenario === "pinned" ? [9622] : [], scenario);
+    if (scenario !== "pinned") continue;
+    top -= 122;
+    runway.set("data-rzn-form-load", null);
+    hooks.observer.callback();
+    top -= 122;
+    assert.doesNotMatch(render(props), /素材を再読み込み/);
+    assert.deepEqual(calls, [9622, 9500]);
+  }
+});
 
 test("F23: the guide lists the runway's phases and call for assistive technology", () => {
   const { render, hooks } = loadGuide();
@@ -295,6 +347,7 @@ test("F23: the guide lists the runway's phases and call for assistive technology
   assert.doesNotMatch(html, /aria-hidden/);
   // One polite announcement as the suit completes; none on the phases between.
   assert.deepEqual([...hooks.observer.options.attributeFilter].sort(), [
+    "data-rzn-form-load",
     "data-rzn-load",
     "data-rzn-phase",
     "data-rzn-state",
@@ -308,7 +361,14 @@ test("F23: the guide lists the runway's phases and call for assistive technology
   assert.equal(announcementOf(frame), "");
   frame = step({ "data-rzn-phase": "evolve" });
   assert.equal(announcementOf(frame), "");
-  frame = step({ "data-rzn-phase": "complete" });
+  frame = step({ "data-rzn-form-load": "error" });
+  assert.match(statusOf(frame), /素材を読み込めませんでした/);
+  assert.match(frame, /素材を再読み込み/);
+  assert.equal(announcementOf(frame), "");
+  frame = step({ "data-rzn-form-load": "loading" });
+  assert.match(statusOf(frame), /素材を読み込んでいます/);
+  assert.doesNotMatch(frame, /素材を再読み込み/);
+  frame = step({ "data-rzn-form-load": null, "data-rzn-phase": "complete" });
   assert.equal(announcementOf(frame), "装着完了。上へ戻ると分解します。");
   assert.equal(statusOf(frame), "準備完了。下へ進むと装着、上へ戻ると分解します。", "the visible line holds");
   frame = step({ "data-rzn-phase": "ignite" });
@@ -347,6 +407,107 @@ test("F82: the stand-in on screen never reads as the reduced-motion still", () =
   assert.equal(step({ "data-rzn-load": "preparing" }), "装甲とナノマシンの配置を準備しています。");
   assert.equal(step({ "data-rzn-load": "unknown" }), WAITING);
   assert.equal(step({ "data-rzn-load": null, "data-rzn-state": null }), WAITING);
+});
+
+test("a late movie controller honours only the guide's latest uninterrupted replay", async () => {
+  const code = ts.transpileModule(read("src/components/rexonance-saga/rexonance-assembly-movie.tsx"), {
+    compilerOptions: {
+      module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022, jsx: ts.JsxEmit.ReactJSX,
+    },
+  }).outputText;
+  const run = async (action, site = "rexonance") => {
+    const control = Object.assign(new EventTarget(), { dataset: { site } });
+    const runway = Object.assign(new EventTarget(), { dataset: { form: "max", rznLoad: "ready" } });
+    const document = Object.assign(new EventTarget(), { documentElement: { dataset: {} } });
+    const window = Object.assign(new EventTarget(), {
+      document, matchMedia: () => new EventTarget(), requestIdleCallback: () => 1,
+    });
+    const chunk = Promise.withResolvers();
+    const exports = {};
+    const cleanups = [];
+    let navigate, formChanged;
+    runInNewContext(code, {
+      window, document, exports, AbortController, Event,
+      MutationObserver: class {
+        constructor(callback) { this.callback = callback; }
+        observe(node, { attributeFilter }) {
+          if (node === runway && attributeFilter.includes("data-form")) formChanged = this.callback;
+        }
+        disconnect() {}
+      },
+      require(name) {
+        if (name === "react") return {
+          useRef: () => ({ current: control }), useId: () => "sheet",
+          useEffect(effect) { cleanups.push(effect()); },
+        };
+        if (name === "@tanstack/react-router") return {
+          useRouter: () => ({
+            subscribe(event, listener) {
+              assert.equal(event, "onBeforeNavigate");
+              navigate = listener;
+              return () => { navigate = undefined; };
+            },
+          }),
+        };
+        if (name === "@/lib/chunk-retry.js") return { importWithRetry: () => chunk.promise };
+        if (name === "@/lib/rexonance-assembly-replay") return replay;
+        if (name === "@/lib/reload-when-online") return {};
+        return require(name);
+      },
+    });
+    exports.AssemblyMovie({ runwayRef: { current: runway }, site });
+    const restart = () => assert.equal(replay.requestAssemblyRestart(runway), true);
+    const input = (type, detail) => window.dispatchEvent(Object.assign(new Event(type), detail));
+    const starts = [];
+    restart();
+    const chapter = (prevented = false, ctrlKey = false) => {
+      const click = Object.assign(new Event("click", { cancelable: true }), { button: 0, ctrlKey });
+      const link = { getAttribute: (name) => name === "href" ? "#stages" : null };
+      Object.defineProperty(click, "target", { value: { closest: () => link } });
+      if (prevented) click.preventDefault();
+      window.dispatchEvent(click);
+    };
+    action({ runway, restart, input, chapter, navigate, change: () => formChanged?.() });
+    chunk.resolve({
+      mountAssemblyMovie() {
+        const play = () => starts.push(runway.dataset.form);
+        runway.addEventListener(replay.REXONANCE_RESTART_EVENT, play);
+        return () => runway.removeEventListener(replay.REXONANCE_RESTART_EVENT, play);
+      },
+    });
+    await chunk.promise;
+    assert.equal(getEventListeners(window, "wheel").length, 0);
+    for (const dispose of cleanups.reverse()) dispose?.();
+    assert.equal(navigate, undefined);
+    return starts;
+  };
+  assert.deepEqual(await run(({ input }) => input("scroll")), ["max"], "route restoration");
+  assert.deepEqual(await run(({ runway, restart, change }) => {
+    runway.dataset.form = "ultra";
+    restart();
+    change();
+  }), ["ultra"], "the newer guide selection precedes the observer");
+  assert.deepEqual(await run(({ runway, change }) => {
+    runway.dataset.form = "ultra";
+    change();
+    runway.dataset.form = "max";
+    change();
+  }), [], "chapter 03 switched away and back without requesting playback");
+  assert.deepEqual(await run(({ runway }) => { runway.dataset.form = "ultra"; }), [],
+    "mount raced the observer");
+  assert.deepEqual(await run(({ chapter }) => chapter()), [], "形態を見る");
+  assert.deepEqual(await run(({ chapter }) => chapter(true)), ["max"], "footer replay");
+  assert.deepEqual(await run(({ chapter }) => chapter(false, true)), ["max"], "open a new tab");
+  assert.deepEqual(await run(({ navigate }) =>
+    navigate({ toLocation: { pathname: "/rexonance-saga", hash: "stages" } })), []);
+  assert.deepEqual(await run(({ input }) => input("wheel", { deltaX: 0, deltaY: 30 })), []);
+  assert.deepEqual(await run(({ input }) => input("wheel", { deltaX: 30, deltaY: 0 })), ["max"]);
+  assert.deepEqual(await run(({ input }) => input("keydown", { key: "PageDown" })), []);
+  assert.deepEqual(await run(({ input }) => {
+    input("touchstart", { touches: [{ clientX: 10, clientY: 400 }] });
+    input("touchmove", { touches: [{ clientX: 10, clientY: 330 }] });
+  }), []);
+  assert.deepEqual(await run(({ input }) => input("wheel", { deltaX: 0, deltaY: 30 }), "far-from"), ["max"]);
 });
 
 test("F83: the phases call the forms by the page's word, 形態", () => {

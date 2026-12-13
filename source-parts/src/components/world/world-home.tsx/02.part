@@ -187,7 +187,6 @@ const ManagerRail = memo(
           role="tab"
           tabIndex={-1}
           aria-selected="false"
-          aria-controls="manager-panel-1"
           style={{ ["--liquid-accent" as string]: "var(--red)" }}
         >
           <b>管理外</b>
@@ -198,7 +197,6 @@ const ManagerRail = memo(
           role="tab"
           tabIndex={-1}
           aria-selected="false"
-          aria-controls="manager-panel-2"
           style={{ ["--liquid-accent" as string]: "#69df74" }}
         >
           <b>その他</b>
@@ -209,7 +207,6 @@ const ManagerRail = memo(
           role="tab"
           tabIndex={-1}
           aria-selected="false"
-          aria-controls="manager-panel-3"
           style={{ ["--liquid-accent" as string]: "#ed667e" }}
         >
           <b>犬</b>

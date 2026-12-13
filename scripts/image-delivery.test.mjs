@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { createHash } from "node:crypto";
 import { readFileSync, statSync } from "node:fs";
 import test from "node:test";
+import { riderArtCandidates } from "../src/lib/thumbnail-images.ts";
 
 const readSource = (path) => readFileSync(new URL(path, import.meta.url), "utf8");
 
@@ -64,7 +65,7 @@ test("critical images expose explicit priority and responsive delivery hints", (
   const titleSequence = readSource("../src/components/cinematic/title-sequence.tsx");
   const openingHandoff = readSource("../src/components/cinematic/opening-handoff.tsx");
   const worldHome = readSource("../src/components/world/world-home.tsx");
-  const assetLoader = readSource("../src/lib/asset-loader.ts");
+  const entryArtwork = readSource("../src/lib/entry-artwork.ts");
   const riderPage = readSource("../src/components/world/rider-page.tsx");
 
   const openingLogo = readSource("../src/lib/opening-logo.ts");
@@ -77,8 +78,12 @@ test("critical images expose explicit priority and responsive delivery hints", (
   assert.match(openingLogo, /OPENING_LOGO_SIZES = "min\(1120px, 92vw, 117vh\)"/);
   assert.match(titleSequence, /srcSet=\{logo\.srcSet\}[\s\S]*?sizes=\{OPENING_LOGO_SIZES\}[\s\S]*?width=\{OPENING_LOGO_WIDTH\}[\s\S]*?height=\{OPENING_LOGO_HEIGHT\}/);
   assert.match(openingHandoff, /DEFAULT_LOGO_SRC = "\/logo-title-saga-20261016-delivery-1536\.webp"/);
-  assert.match(assetLoader, /WORLD_ENTER_ASSETS = \[[\s\S]*?"\/deception-world-poster-delivery\.webp"/);
-  assert.match(worldHome, /srcSet=\{r\.img\.replace\(\/\\\.jpe\?g\$\/i, "\.webp"\)\}/);
+  assert.match(entryArtwork, /WORLD_ENTER_ASSETS = \[[\s\S]*?"\/deception-world-poster-delivery\.webp"/);
+  assert.match(worldHome, /src=\{r\.img\}\s*\{\.\.\.riderArtCandidates\(r\.img\)\}/);
+  assert.deepEqual(riderArtCandidates("/rider-over-zeztz-thumbnail-20260829.jpg"), {
+    srcSet: "/rider-over-zeztz-thumbnail-20260829-400.webp 400w, /rider-over-zeztz-thumbnail-20260829.webp 720w",
+    sizes: "(max-width: 560px) max(380px, 94vw), 100vw",
+  });
   assert.match(worldHome, /posterImage\(WORLD_ENTER_ASSETS\[0\]\)[\s\S]*?loading="lazy"/);
   assert.match(riderPage, /rider\.id === "over-zeztz"\s*\?\s*"\/character-james-20260829\.webp"/);
 });
@@ -123,7 +128,10 @@ test("World preload, first poster and transition warmup use the same image selec
   const home = readSource("../src/components/world/world-home.tsx");
   assert.match(route, /posterImage\(WORLD_ENTER_ASSETS\[0\]\)/);
   const loader = readSource("../src/lib/asset-loader.ts");
-  assert.match(loader, /WORLD_ENTER_ASSETS = \["\/deception-world-poster-delivery\.webp"\]/);
+  const headAssets = readSource("../src/lib/entry-artwork.ts");
+  assert.match(route, /import \{ WORLD_ENTER_ASSETS \} from "@\/lib\/entry-artwork";/);
+  assert.match(loader, /import \{ [^}]*WORLD_ENTER_ASSETS [^}]*\} from "\.\/entry-artwork\.ts";/);
+  assert.match(headAssets, /WORLD_ENTER_ASSETS = \["\/deception-world-poster-delivery\.webp"\]/);
   assert.match(loader, /url === WORLD_ENTER_ASSETS\[0\]\) return posterImage\(url\)/);
   assert.match(route, /href: poster\.src/);
   assert.match(route, /imageSrcSet: poster\.srcSet/);

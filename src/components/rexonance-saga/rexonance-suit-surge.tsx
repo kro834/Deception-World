@@ -268,16 +268,12 @@ const cellBounds = (layers: { reachX: number; reachUp: number; reachDown: number
 const DRIVER_STANDIN = "/rexonance-zenith-20261023/driver-standin.webp";
 
 /* REXONANCE FORM BURST on the scene (owner, 2026-11-12; the play is
-   rexonance-form-burst.ts): where the scene's end changes form — the scroll
-   or the auto movie reaching it with MAX or ULTRA chosen in 03, the lab's
-   form picked with the scene at its end — the change plays on a layer of
-   its own over the figure, on its own clock (a fire needs its time: the
-   scroll only starts it and, scrolled back, ends it). The shared engine's
-   own overwrite of that stretch (FORM_STRETCH: its ASSEMBLY_BEATS.form) is
-   untouched and stands hidden under the layer, as under the skin; it plays
-   as it did wherever the play cannot (its chunk or pictures late, no WebGL,
-   EXCELSIOR). Once the play is over and the scene's own picture is the new
-   form's, the layer is gone. */
+   rexonance-form-burst.ts). A form picked over a finished suit plays on a
+   layer of its own, on its own clock. MAX and ULTRA now burn into place
+   with the suit-up itself (owner, 2026-12-09). Scrubbing back into that
+   stretch (the engine's ASSEMBLY_BEATS.form) hands the figure back to the
+   scene, which also stands wherever a play cannot (its chunk or pictures
+   late, no WebGL, EXCELSIOR). */
 const FORM_STRETCH = [0.915, 0.975] as const;
 type FormBurstPlay = NonNullable<
   ReturnType<typeof import("@/lib/rexonance-form-burst-stage").playFormBurst>
@@ -315,13 +311,47 @@ const releaseLoaders = (owned: Set<HTMLImageElement>) => {
   owned.clear();
 };
 
+/** The masked field is ready before WebGL is tried. Even if the skin cannot
+ * play, ULTRA's 2D inrush can still land on precisely the same samples. */
+type ClassicInrush = Pick<Skin, "lib" | "inrush"> & { field: SkinField | null; count: number };
+
+function scrollInrush(lib: SkinLib, field: SkinField, count: number) {
+  const cell = REXONANCE_SUIT_SIZE.width / field.w;
+  const total = field.bodySamples + field.headSamples;
+  const landings = new Float32Array(total * 2);
+  for (let i = 0; i < total; i += 1) {
+    landings[i * 2] = (field.samples[i * lib.SKIN_SAMPLE] + 0.5) * cell;
+    landings[i * 2 + 1] = (field.samples[i * lib.SKIN_SAMPLE + 1] + 0.5) * cell;
+  }
+  return createRexonanceUltraInrush(document, landings, REXONANCE_SUIT_MARKS.core, count);
+}
+
+function drawScrollInrush(
+  grown: Pick<Skin, "lib" | "inrush">,
+  surfaces: NonNullable<ReturnType<SurgeEngine["layers"]>>,
+  gain: number,
+  now: number,
+  px: number,
+  crescendo: Crescendo | null,
+) {
+  grown.inrush?.draw(
+    surfaces.front,
+    gain,
+    now / 1000,
+    px,
+    cellBounds(surfaces),
+    grown.lib.SKIN_CELL_SHARE[crescendo ? crescendo.engine.governor.level : 0] *
+      ultraInrushRoom(px),
+  );
+}
+
 /** Loads the skin for a canvas. `under`: the scroll scene, whose classic
  * canvas also carries the undersuit and the driver — the skin then draws
  * them itself while that canvas stands down. Returns its canceller. */
 function mountSkin(
   canvas: HTMLCanvasElement,
   under: boolean,
-  ready: (skin: Skin) => void,
+  ready: (skin: Skin | null, classic?: ClassicInrush) => void,
   seat: EntrySeatMap | null = null,
 ) {
   let cancelled = false;
@@ -398,7 +428,11 @@ function mountSkin(
       base.width = 0;
       base.height = 0;
     }
-    if (!renderer) return;
+    if (!renderer) {
+      if (under && !cancelled)
+        ready(null, { lib, field, count: ultraInrushCount(budget), inrush: null });
+      return;
+    }
     if (cancelled) {
       renderer.dispose();
       renderer = null;
@@ -412,23 +446,7 @@ function mountSkin(
     };
     // ULTRA's increase is the scroll's (the call's entry has its own ULTRA).
     const more = under ? lib.skinUltraMore(budget) : null;
-    // Its inrush lands on the skin's own samples (figure px).
-    let inrush: UltraInrush | null = null;
-    if (under) {
-      const cell = REXONANCE_SUIT_SIZE.width / field.w;
-      const total = field.bodySamples + field.headSamples;
-      const landings = new Float32Array(total * 2);
-      for (let i = 0; i < total; i += 1) {
-        landings[i * 2] = (field.samples[i * lib.SKIN_SAMPLE] + 0.5) * cell;
-        landings[i * 2 + 1] = (field.samples[i * lib.SKIN_SAMPLE + 1] + 0.5) * cell;
-      }
-      inrush = createRexonanceUltraInrush(
-        document,
-        landings,
-        REXONANCE_SUIT_MARKS.core,
-        ultraInrushCount(budget),
-      );
-    }
+    const inrush = under ? scrollInrush(lib, field, ultraInrushCount(budget)) : null;
     ready({
       lib,
       renderer,
@@ -871,6 +889,7 @@ export function mountScrollSurge(runway: HTMLElement, options: ScrollSurgeOption
     const skinBox = layerBox.querySelector<HTMLElement>(":scope > .rzn-surge.is-skin");
     const skinCanvas = skinBox?.querySelector<HTMLCanvasElement>("canvas") ?? null;
     let skin: Skin | null = null;
+    let classicInrush: ClassicInrush | undefined;
     let scrollSwarm: RexonanceScrollSwarm | null = null;
     const syncSwarmClock = () => {
       if (!skin || !scrollSwarm) return;
@@ -959,7 +978,8 @@ export function mountScrollSurge(runway: HTMLElement, options: ScrollSurgeOption
     // The form burst: its play, the pictures it needs, and the form whose
     // art the scene's end now shows ("": not yet known).
     let burst: { play: FormBurstPlay; from: string; to: string; leaving: number } | null = null;
-    let burstAsked = false;
+    let stageAsked = false;
+    let askedFor = "";
     let formOn = "";
     // The playhead came up through the suit-up (not a form picked at its end).
     let rising = false;
@@ -967,13 +987,23 @@ export function mountScrollSurge(runway: HTMLElement, options: ScrollSurgeOption
     const formArt = new Map<string, HTMLImageElement | null>();
     const formLoaders = new Set<HTMLImageElement>();
     const askBurst = (...forms: string[]) => {
-      if (!burstAsked) {
-        burstAsked = true;
-        void formBurst.load().then((stage) => stage?.warmFormBurst());
+      if (!stageAsked) {
+        stageAsked = true;
+        void formBurst.load().then((stage) => {
+          // The scroll may already have left the stretch while loading.
+          if (!stage || !askedFor || gone) stageAsked = false;
+          else stage.warmFormBurst();
+        });
       }
       for (const form of forms) {
         const source = formFigure(form);
         if (!source || formArt.has(form)) continue;
+        // The crescendo's detached image stays on the standard suit even
+        // as the runway's own still changes with the picker.
+        if (form === "standard" && standard?.complete && standard.naturalWidth > 0) {
+          formArt.set(form, standard);
+          continue;
+        }
         formArt.set(form, null);
         void picture(source, formLoaders).then((image) => {
           if (!gone && image) formArt.set(form, image);
@@ -1029,6 +1059,7 @@ export function mountScrollSurge(runway: HTMLElement, options: ScrollSurgeOption
       skin?.renderer.clear();
       skin?.cells.clear();
       // (A form burst cut short: the scene's own picture stands.)
+      askedFor = "";
       endBurst();
       formOn = "";
       // (A leave cut short: the page moves on as it was asked to.)
@@ -1072,7 +1103,7 @@ export function mountScrollSurge(runway: HTMLElement, options: ScrollSurgeOption
         fail(error);
       }
     };
-    /** One frame; false when the scene is not live (stopped). */
+    /** One frame; false when stopped or waiting on the page's next input. */
     const step = (now: number) => {
       if (!live()) {
         stop();
@@ -1086,13 +1117,17 @@ export function mountScrollSurge(runway: HTMLElement, options: ScrollSurgeOption
           scrollSwarm = new RexonanceScrollSwarm(tier.name, surgePieces(), pieceWindows);
           syncSwarmClock();
           redraw = true;
+          wake();
         }).catch(() => undefined);
         // The lines are the standard suit's: another form ends the scene on
         // its own art, so it plays the crescendo without them.
         if (skinCanvas)
-          dropSkin = mountSkin(skinCanvas, true, (made) => {
+          dropSkin = mountSkin(skinCanvas, true, (made, classic) => {
             skin = made;
+            if (made && !made.renderer.lost) skinCanvas.style.visibility = "";
+            classicInrush = classic;
             syncSwarmClock();
+            wake();
           });
         dropCrescendo = mountCrescendo(
           engine,
@@ -1107,6 +1142,7 @@ export function mountScrollSurge(runway: HTMLElement, options: ScrollSurgeOption
           (made) => {
             crescendo = made;
             crescendoClock = new made.lib.CrescendoScrollClock(windows, pieceWindows);
+            wake();
           },
         );
       }
@@ -1136,27 +1172,29 @@ export function mountScrollSurge(runway: HTMLElement, options: ScrollSurgeOption
       lastQ = q;
       // The form burst at the scene's end.
       const form = runway.dataset.form || "standard";
-      // (Asked for only where a change may play: a form chosen, or a stage
-      // whose form is picked in place — the lab.) Every form's art, once a
-      // change may play: the next pick (MAX, then ULTRA) finds its art here
-      // and is played, not cut straight to the new form (owner, 2026-11-13).
-      // (ULTRA's and MAX's own suit-ups end in the scene's burns, not in a
-      // play: only a later change from them needs one.)
-      if (
-        q > 0.4 &&
-        (direct ||
-          (form !== "standard" && form !== "ultra" && form !== "max") ||
-          (formOn && formOn !== form))
-      )
-        askBurst("standard", "max", "ultra");
-      if (q < FORM_STRETCH[0]) {
-        // Not there yet, or scrolled back: the standard suit stands.
+      // The lab warms early for picks in place. On the runway only a
+      // finished suit can change: the standard suit under MAX / ULTRA
+      // during assembly is not a pick. Ready every form for the next pick
+      // (owner, 2026-11-13). A failed request can retry on a new pick or
+      // visit, never on every tick while the playhead stands still.
+      const warmFor = !leave.active && (direct ? q > 0.4 : q >= FORM_STRETCH[1]) ? form : "";
+      if (warmFor !== askedFor) {
+        askedFor = warmFor;
+        if (warmFor) askBurst("standard", "max", "ultra");
+      }
+      if (q < FORM_STRETCH[1]) {
+        // Not yet on the final art, or scrubbed back into the burn. The
+        // scene will finish its own change from the standard suit, even
+        // if the reader picks a form and seeks to the end in one frame.
         endBurst();
         formOn = "standard";
         rising = true;
-      } else if (!formOn) {
-        // Come upon at its end: the form is simply there.
+      } else if (!formOn || leave.active) {
+        // Come upon at its end, or the assembly picker's replay. Remember
+        // the selection so ending a leave cannot trigger a second change.
+        endBurst();
         formOn = form;
+        rising = false;
       } else if (rising && !burst && formOn === "standard" && (form === "ultra" || form === "max")) {
         // ULTRA's suit-up reaching its end (owner, 2026-12-09): the scene
         // burns the standard suit into ULTRA itself (rexonance-ultra-burn.js)
@@ -1172,7 +1210,7 @@ export function mountScrollSurge(runway: HTMLElement, options: ScrollSurgeOption
           formOn = burst.play.swapped ? burst.to : burst.from;
           endBurst();
         }
-        if (burst && burst.play.done && !burst.leaving && (q >= FORM_STRETCH[1] || burst.to === "standard")) {
+        if (burst && burst.play.done && !burst.leaving) {
           // Over, and the scene's own picture is this form's: the scene is
           // raised under the layer, and the layer goes two frames on.
           burst.leaving = 1;
@@ -1258,7 +1296,9 @@ export function mountScrollSurge(runway: HTMLElement, options: ScrollSurgeOption
         shellOn ||
         leaving ||
         Boolean(
-          grown &&
+          // A lost skin's last cell counts must not keep repainting the still.
+          skinLive &&
+            grown &&
             (grown.cells.live > 0 || (grown.more?.live ?? 0) > 0 || (grown.inrush?.live ?? 0) > 0),
         );
       // The crescendo's events strike on the same playhead, every frame.
@@ -1285,6 +1325,7 @@ export function mountScrollSurge(runway: HTMLElement, options: ScrollSurgeOption
         lastDraw = now;
         engine.draw(frame);
         const surfaces = engine.layers();
+        const rushGain = form === "ultra" && !leaving ? ultraInrushGain(q) : 0;
         if (grown && growing && skinCanvas) {
           if (size !== skinPlaced && size) {
             // The figure's box in the frame (the surge's own measure).
@@ -1352,16 +1393,7 @@ export function mountScrollSurge(runway: HTMLElement, options: ScrollSurgeOption
             else more?.clear();
             // …and the swarm that rushes in to make them (owner: 「途中から
             // 増量」), on the same governor.
-            const rushGain = form === "ultra" && !leaving ? ultraInrushGain(q) : 0;
-            grown.inrush?.draw(
-              surfaces.front,
-              rushGain,
-              now / 1000,
-              px,
-              cellBounds(surfaces),
-              grown.lib.SKIN_CELL_SHARE[crescendo ? crescendo.engine.governor.level : 0] *
-                ultraInrushRoom(px),
-            );
+            drawScrollInrush(grown, surfaces, rushGain, now, px, crescendo);
             if (shellOn)
               grown.lib.drawSkinDroplets(surfaces.front, grown.field, growing, cell, now, px);
             surfaces.back.globalCompositeOperation = "source-over";
@@ -1370,6 +1402,21 @@ export function mountScrollSurge(runway: HTMLElement, options: ScrollSurgeOption
           if (!surfaces) grown.more?.clear();
         } else if (bursting) showClassic(0);
         else showClassic(1);
+        // A lost context keeps its original inrush. If WebGL was refused,
+        // make one only when ULTRA actually needs it, then reuse it on seeks.
+        if (!skinLive && surfaces) {
+          if (classicInrush?.field && rushGain > 0) {
+            const { lib, field, count } = classicInrush;
+            classicInrush.inrush = scrollInrush(lib, field, count);
+            classicInrush.field = null;
+          }
+          const source = grown ?? classicInrush;
+          if (source?.inrush && (rushGain > 0 || source.inrush.live > 0)) {
+            const px = 1 / Math.max(0.05, surfaces.scale * surfaces.ratio);
+            drawScrollInrush(source, surfaces, rushGain, now, px, crescendo);
+            surfaces.front.globalCompositeOperation = "source-over";
+          }
+        }
         // Keep the surrounding effects off the active face before drawing
         // the few cheek/visor packets, which protect the eye line themselves.
         if (crescendo && pass && surfaces) crescendo.engine.draw(surfaces, pass, paced);
@@ -1388,9 +1435,17 @@ export function mountScrollSurge(runway: HTMLElement, options: ScrollSurgeOption
           );
         }
       }
-      return true;
+      // At either end the page can keep this frame without reading layout
+      // on every refresh. The movie and scrubber scroll the page too. The
+      // lab's direct clock can change without a scroll, so keep sampling it.
+      const settled =
+        !direct && q === target && (q === 0 || q >= FORM_STRETCH[1]) &&
+        !flowing && !busy && !burst && !leave.active;
+      if (settled) lastStamp = 0;
+      return !settled;
     };
     const wake = () => {
+      if (gone) return;
       if (!raf && !broken && live()) raf = requestAnimationFrame(tick);
     };
     // The suit is asked to leave (the replay link, the movie's play from the
@@ -1420,11 +1475,15 @@ export function mountScrollSurge(runway: HTMLElement, options: ScrollSurgeOption
           if (fading !== mine || leave.over) return;
           window.clearTimeout(fadeTimer);
           leave.finish();
+          // The answer can synchronously cancel this fade.
+          if (fading !== mine) return;
           fadeTimer = window.setTimeout(() => endLeave(true), live() ? 600 : 34);
         };
         void mine[0].finished.then(fadedOut, () => undefined);
         // (An animation that never runs is not waited for.)
         fadeTimer = window.setTimeout(fadedOut, RETRACT_FADE_MS + 400);
+        // A live scene follows any seek during the fade. Still tiers have no clock.
+        wake();
         return true;
       };
       if (!live()) {
@@ -1461,26 +1520,68 @@ export function mountScrollSurge(runway: HTMLElement, options: ScrollSurgeOption
     };
     runway.addEventListener(RETRACT_EVENT, onLeave);
     runway.addEventListener(RETRACT_CANCEL_EVENT, onLeaveCancel);
+    // A resting frame has no next tick to notice that its scene went away.
+    const sync = () => {
+      if (gone || broken) return;
+      // The movie may register its visibility listener after this one.
+      // Cancel first: a successful leave would rewind the hidden page and
+      // start playback on return. This also releases a still image's fade.
+      if (document.hidden && leave.active) endLeave(false);
+      if (shown >= 0 && !live()) stop();
+      else wake();
+    };
     const intersection = new IntersectionObserver((entries) => {
       visible = entries.some((entry) => entry.isIntersecting);
-      if (visible) wake();
+      sync();
     });
     intersection.observe(runway);
-    const state = new MutationObserver(wake);
-    state.observe(runway, { attributes: true, attributeFilter: ["data-rzn-state"] });
-    const resize = new ResizeObserver(() => {
-      size = "";
+    const state = new MutationObserver(() => {
+      // Read the previous painting before the engine draws the new pick.
+      // At the end of the scroll, "evolve" means the scene still shows
+      // standard, even if the burst's own copy of the final art loaded.
+      if (
+        !direct && !burst && (formOn === "max" || formOn === "ultra") &&
+        formOn !== runway.dataset.form && runway.dataset.rznPhase === "evolve"
+      ) formOn = "standard";
+      sync();
     });
+    state.observe(runway, { attributes: true, attributeFilter: ["data-rzn-state", "data-form"] });
+    const relayout = () => {
+      size = "";
+      redraw = true;
+      wake();
+    };
+    const resize = new ResizeObserver(relayout);
     resize.observe(frameBox);
     if (layerBox !== frameBox) resize.observe(layerBox);
     resize.observe(runway);
-    const onVisibility = () => wake();
-    document.addEventListener("visibilitychange", onVisibility);
+    const motion = globalThis.matchMedia?.("(prefers-reduced-motion: reduce)");
+    motion?.addEventListener?.("change", sync);
+    document.addEventListener("visibilitychange", sync);
+    const hideLostSkin = () => {
+      // A lost surface can paint the browser's broken-image placeholder
+      // over the classic scene even after its drawing has stopped.
+      if (skinCanvas) skinCanvas.style.visibility = "hidden";
+      wake();
+    };
+    skinCanvas?.addEventListener("webglcontextlost", hideLostSkin);
+    if (!direct) {
+      window.addEventListener("scroll", wake, { passive: true });
+      window.addEventListener("resize", wake);
+      window.addEventListener("pageshow", relayout);
+    }
     return () => {
       intersection.disconnect();
       state.disconnect();
       resize.disconnect();
-      document.removeEventListener("visibilitychange", onVisibility);
+      motion?.removeEventListener?.("change", sync);
+      document.removeEventListener("visibilitychange", sync);
+      skinCanvas?.removeEventListener("webglcontextlost", hideLostSkin);
+      if (!direct) {
+        window.removeEventListener("scroll", wake);
+        window.removeEventListener("resize", wake);
+        window.removeEventListener("pageshow", relayout);
+      }
       runway.removeEventListener(RETRACT_EVENT, onLeave);
       runway.removeEventListener(RETRACT_CANCEL_EVENT, onLeaveCancel);
       // Nothing of this layer stays on a stage that outlives it (the lab's
@@ -1494,6 +1595,9 @@ export function mountScrollSurge(runway: HTMLElement, options: ScrollSurgeOption
       for (const element of classicLayers()) element.style.transition = "";
       dropCrescendo();
       dropSkin();
+      skin?.inrush?.dispose();
+      classicInrush?.inrush?.dispose();
+      classicInrush = undefined;
       scrollSwarm = null;
       skin = null;
       crescendo = null;

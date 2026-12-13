@@ -99,9 +99,10 @@ test("load failure keeps full document retry and plain recovery links usable wit
     reload: () => reloads++,
   };
   const { AppErrorComponent } = load(
-    "src/lib/error-component.tsx",
+    "src/lib/load-error-boundary.tsx",
     {
-      "@/components/library/recovery-tiles": { RecoveryTiles: () => null },
+      react: { useSyncExternalStore: (_subscribe, read) => read() },
+      "@/lib/zeus-surface": { ZEUS_SURFACE_EVENT: "deception-world:zeus-surface" },
       "lucide-react": { TriangleAlert: () => null },
     },
     { window: { location } },
@@ -110,7 +111,9 @@ test("load failure keeps full document retry and plain recovery links usable wit
   const html = renderToStaticMarkup(tree);
   assert.match(html, /aria-describedby="load-error-description"/);
   for (const path of ["world", "library", "search"]) assert.ok(html.includes(`href="/${path}"`));
-  const actions = tree.props.children[1].props.children.at(-1);
+  const actions = tree.props.children
+    .find((child) => child.props.className?.includes("app-load-error-panel"))
+    .props.children.find((child) => child.props.className?.includes("app-load-error-actions"));
   actions.props.children[0].props.onClick();
   assert.equal(reloads, 1);
   assert.equal(location.href, "https://example.test/dream-chapter?q=record#dream-case-2");

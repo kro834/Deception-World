@@ -17,7 +17,7 @@ const performance = read("src/components/meta-unitas-saga/meta-unitas-performanc
 const parts = read("src/components/meta-unitas-saga/meta-unitas-parts.tsx");
 const route = read("src/routes/meta-unitas-saga.tsx");
 const styles = read("src/styles-meta-unitas-saga.css");
-const gate = read("src/components/load-gate.tsx");
+const gate = read("src/components/load-gate-controller.tsx");
 // Owner (2026-11-20): 「イリュージョンクルムサーガと同等の構成にして。」 — as on
 // /illusionculum-saga, the ウルトラ form is written in katakana on this page
 // (scripts/build-meta-unitas-data.mjs ULTRA_KANA, exact substrings), so the

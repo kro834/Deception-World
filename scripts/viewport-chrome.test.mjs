@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import test from "node:test";
+import { getRouteFamily } from "../src/lib/route-family.js";
 import {
   getViewportChrome,
   getViewportChromeColor,
@@ -16,6 +17,7 @@ test("all three entrances and tours share a route-resolved opaque canvas", () =>
     ["/dream-chapter", "dream"],
     ["/gallery", "gallery"],
     ["/gallery-tours", "gallery"],
+    ["/exhibition", "gallery"],
   ]) {
     assert.equal(getViewportChrome(path), tone);
     assert.equal(getViewportChrome(`${path}/`), tone);
@@ -26,6 +28,26 @@ test("all three entrances and tours share a route-resolved opaque canvas", () =>
   for (const path of ["/", "/library", "/riders/saga", "/dream-chapter/unknown"]) {
     assert.equal(getViewportChrome(path), undefined);
     assert.equal(getViewportChromeColor(path), "#000000");
+  }
+});
+
+test("case-insensitive routes keep their first-paint family and viewport chrome", () => {
+  // /ExHibition still renders the gallery. The utility header pushes its
+  // menu button beyond the right edge of a 390px phone.
+  for (const [route, family, chrome] of [
+    ["/ExHibition", "gallery", "gallery"],
+    ["/GALLERY-Tours/", "gallery", "gallery"],
+    ["/World", "world", "world"],
+    ["/Dream-Chapter", "dream", "dream"],
+    ["/SAGA-cinema", "special", undefined],
+    ["/Library", "library", undefined],
+    ["/Form-Archive", "archive", undefined],
+    ["/Characters/Dante", "dossier", undefined],
+    ["/ExHibition/unknown", "utility", undefined],
+  ]) {
+    assert.equal(getRouteFamily(route), family, route);
+    assert.equal(getViewportChrome(route), chrome, route);
+    assert.equal(getViewportChromeColor(route), getViewportChromeColor(route.toLowerCase()), route);
   }
 });
 

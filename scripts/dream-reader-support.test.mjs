@@ -211,7 +211,8 @@ test("without IntersectionObserver the floating control stays available and no r
   dispose();
 });
 
-function setup(value = null, denied = false) {
+function setup(value = null, denied = false, store = new Map()) {
+  if (value !== null) store.set(DREAM_READER_STORAGE_KEY, value);
   const listeners = new Map();
   const docListeners = new Map();
   const timers = new Map();
@@ -239,8 +240,11 @@ function setup(value = null, denied = false) {
     },
     querySelector: () => ({ getBoundingClientRect: () => ({ bottom: 120 }) }),
     getElementById: (id) => paragraphs.find((p) => p.id === id),
-    addEventListener: (name, listener) => docListeners.set(name, listener),
-    removeEventListener: (name) => docListeners.delete(name),
+    addEventListener: (name, listener, capture) => docListeners.set(name, { listener, capture }),
+    removeEventListener: (name, listener, capture) => {
+      const entry = docListeners.get(name);
+      if (entry?.listener === listener && entry.capture === capture) docListeners.delete(name);
+    },
   };
   const root = {
     ownerDocument: doc,
@@ -253,12 +257,13 @@ function setup(value = null, denied = false) {
     innerHeight: 800,
     location: { hash: "#dream-case-5-paragraph-4" },
     localStorage: {
-      getItem: () => {
+      getItem: (key) => {
         if (denied) throw Error("denied");
-        return value;
+        return store.get(key) ?? null;
       },
       setItem: (key, item) => {
         if (denied) throw Error("denied");
+        store.set(key, item);
         writes.push([key, JSON.parse(item)]);
       },
     },
@@ -272,12 +277,15 @@ function setup(value = null, denied = false) {
   };
   const states = [];
   const controller = mountDreamReader(root, DREAM_CASES, (s) => states.push(s), env);
-  const fire = (name, data = {}) =>
-    (listeners.get(name) ?? docListeners.get(name))?.({
+  const fire = (name, data = {}) => {
+    const entry = docListeners.get(name);
+    if (data.bubbles === false && !entry?.capture) return;
+    (listeners.get(name) ?? entry?.listener)?.({
       type: name,
       target: { closest: () => null },
       ...data,
     });
+  };
   const flush = () => {
     for (const [id, callback] of [...timers]) {
       timers.delete(id);
@@ -440,6 +448,33 @@ test("closing an untouched reading room by pointer protects the bookmark from re
   h.controller.dispose();
 });
 
+test("native room cancellation without a key or click protects the saved paragraph", () => {
+  for (const timerElapsed of [false, true]) {
+    const h = setup(JSON.stringify(saved));
+    h.fire("wheel", { isTrusted: true });
+    h.paragraphs[0].rect = { top: 150, bottom: 650 };
+    h.dialogAttributes.set("data-dream-dialog-open", "true");
+    h.fire("cancel", { bubbles: false, target: { matches: () => false } });
+    assert.equal(h.timers.size, 1, "unrelated cancellation leaves the page reader alone");
+    if (timerElapsed) h.flush();
+    h.fire("cancel", {
+      bubbles: false,
+      target: { matches: (selector) => selector === ".dream-reading-room" },
+    });
+    h.dialogAttributes.delete("data-dream-dialog-open");
+    h.fire("scroll");
+    h.flush();
+    assert.equal(h.writes.length, 0);
+    assert.deepEqual(h.states.at(-1).bookmark, saved.bookmark);
+    h.fire("wheel", { isTrusted: true });
+    h.flush();
+    assert.equal(h.writes.length, 1);
+    assert.deepEqual(h.states.at(-1).bookmark, { caseNo: "5", paragraph: 1 });
+    h.controller.dispose();
+    assert.equal(h.docListeners.size, 0);
+  }
+});
+
 test("resume and other fragment jumps protect the stored target through intermediate scroll positions", () => {
   const h = setup(JSON.stringify(saved));
   h.fire("wheel", { isTrusted: true });
@@ -485,6 +520,434 @@ test("comfort changes and bookmark clearing persist independently and suppress l
   assert.equal(h.listeners.size, 0);
   assert.equal(h.docListeners.size, 0);
   assert.equal(h.timers.size, 0);
+});
+
+test("reader tabs merge edits before storage delivery and never resurrect a removed bookmark", () => {
+  const store = new Map([["other", "keep"]]);
+  const a = setup(JSON.stringify(saved), false, store);
+  const b = setup(null, false, store);
+  a.controller.setSize("standard");
+  b.controller.setSpacing("standard");
+  assert.deepEqual(b.writes.at(-1)[1], { ...saved, size: "standard", spacing: "standard" });
+  a.controller.clearBookmark();
+  b.controller.setSize("large");
+  const latest = { ...saved, spacing: "standard", bookmark: null };
+  assert.deepEqual(JSON.parse(store.get(DREAM_READER_STORAGE_KEY)), latest);
+  const revisit = setup(null, false, store);
+  assert.deepEqual(revisit.states[0], {
+    size: "large",
+    spacing: "standard",
+    bookmark: null,
+    available: true,
+  });
+  assert.equal(revisit.writes.length, 0);
+  a.fire("wheel", { isTrusted: true });
+  a.flush();
+  assert.deepEqual(a.writes.at(-1)[1], {
+    ...latest,
+    bookmark: { caseNo: "5", paragraph: 5 },
+  });
+  assert.equal(store.get("other"), "keep");
+  assert.equal(store.size, 2);
+  for (const tab of [a, b, revisit]) tab.controller.dispose();
+});
+
+test("another tab's type change keeps the same open paragraph on the reading line", () => {
+  for (const mode of ["reading", "closed", "dialog", "arrival", "bookmark-only"]) {
+    const store = new Map();
+    const h = setup(null, false, store);
+    const moves = [];
+    h.env.scrollBy = (options) => moves.push(options);
+    if (mode === "closed") h.fold.open = false;
+    if (mode === "dialog") h.dialogAttributes.set("data-dream-dialog-open", "true");
+    if (mode === "arrival") h.doc.documentElement.matches = () => true;
+    const set = h.root.setAttribute;
+    h.root.setAttribute = (key, value) => {
+      set(key, value);
+      if (key === "data-dream-reader-size") h.paragraphs[3].rect = { top: 400, bottom: 760 };
+    };
+    // y=371 is 31/240 through the paragraph. After the reflow, that
+    // point moves to y=446.5.
+    h.paragraphs[3].rect = { top: 340, bottom: 580 };
+    const edit = mode === "bookmark-only" ? { ...saved, size: "standard", spacing: "standard" } : saved;
+    store.set(DREAM_READER_STORAGE_KEY, JSON.stringify(edit));
+    h.fire("storage", { key: DREAM_READER_STORAGE_KEY, storageArea: h.env.localStorage });
+    assert.equal(moves.length, mode === "reading" ? 1 : 0, mode);
+    if (moves.length) {
+      assert.equal(moves[0].top, 75.5);
+      assert.equal(moves[0].behavior, "instant");
+    }
+    h.flush();
+    assert.deepEqual(h.writes, []);
+    assert.deepEqual(h.states.at(-1).bookmark, edit.bookmark);
+    h.controller.dispose();
+  }
+});
+
+test("reader refreshes only from its own storage area and persisted page restores, without writing", () => {
+  const key = DREAM_READER_STORAGE_KEY;
+  const store = new Map();
+  const h = setup(null, false, store);
+  const storageArea = h.env.localStorage;
+  assert.equal(store.size, 0);
+  h.fire("wheel", { isTrusted: true });
+  store.set(key, JSON.stringify(saved));
+  h.fire("storage", { key, storageArea: {} });
+  h.fire("storage", { key, storageArea: null });
+  h.fire("storage", { key: null });
+  h.fire("storage", { key: "other", storageArea });
+  h.fire("pageshow", { persisted: false });
+  assert.equal(h.states.length, 1);
+  assert.equal(h.timers.size, 1);
+  h.fire("storage", { key, storageArea, newValue: "{stale" });
+  assert.equal(h.attributes.get("data-dream-reader-size"), "large");
+  assert.equal(h.attributes.get("data-dream-reader-spacing"), "comfortable");
+  assert.deepEqual(h.states.at(-1).bookmark, saved.bookmark);
+  h.fire("scroll");
+  h.flush();
+  store.delete(key);
+  h.fire("storage", { key: null, storageArea });
+  assert.deepEqual(h.states.at(-1), h.states[0]);
+  store.set(key, JSON.stringify({ ...saved, spacing: 1 }));
+  h.fire("pageshow", { persisted: true });
+  assert.equal(h.states.at(-1).size, "large");
+  assert.equal(h.states.at(-1).spacing, "standard");
+  store.set(key, "{bad");
+  h.fire("storage", { key, storageArea });
+  assert.deepEqual(h.states.at(-1), h.states[0]);
+  assert.equal(store.get(key), "{bad");
+  assert.equal(h.writes.length, 0);
+  h.controller.dispose();
+  assert.equal(h.listeners.size, 0);
+});
+
+test("a fallback standard is never proof that a failed preference was saved", () => {
+  const key = DREAM_READER_STORAGE_KEY;
+  const store = new Map();
+  const h = setup(JSON.stringify(saved), false, store);
+  const storageArea = h.env.localStorage;
+  storageArea.setItem = () => {
+    throw Error("quota");
+  };
+  h.controller.setSize("standard");
+  h.controller.setSpacing("standard");
+  for (const raw of [
+    null,
+    "{",
+    JSON.stringify({ version: 2, size: "standard", spacing: "standard" }),
+    JSON.stringify({ version: 1 }),
+    JSON.stringify({ version: 1, size: 0, spacing: "other" }),
+  ]) {
+    if (raw === null) store.delete(key);
+    else store.set(key, raw);
+    h.fire("storage", { key, storageArea });
+    h.fire("pageshow", { persisted: true });
+    assert.equal(h.states.at(-1).available, false, raw);
+  }
+  store.set(key, JSON.stringify({ version: 1, size: "standard" }));
+  h.fire("storage", { key, storageArea });
+  store.set(key, JSON.stringify(saved));
+  h.fire("pageshow", { persisted: true });
+  assert.equal(h.states.at(-1).size, "large");
+  assert.equal(h.states.at(-1).spacing, "standard");
+  assert.equal(h.states.at(-1).available, false);
+  store.set(key, JSON.stringify({ ...saved, spacing: "standard" }));
+  h.fire("storage", { key, storageArea });
+  assert.equal(h.states.at(-1).available, true);
+  assert.equal(h.writes.length, 0);
+  h.controller.dispose();
+});
+
+test("undoing a failed first edit cannot replace the next tab's first saved choice", () => {
+  const key = DREAM_READER_STORAGE_KEY;
+  for (const field of ["size", "spacing"]) {
+    const store = new Map();
+    const h = setup(null, false, store);
+    const storageArea = h.env.localStorage;
+    const { setItem } = storageArea;
+    const change = field === "size" ? h.controller.setSize : h.controller.setSpacing;
+    let attempts = 0;
+    storageArea.setItem = () => {
+      attempts++;
+      throw Error("quota");
+    };
+    change(saved[field]);
+    change("standard");
+    assert.equal(attempts, 2);
+    assert.equal(h.states.at(-1).available, false);
+    h.fire("pageshow", { persisted: true });
+    assert.equal(h.states.at(-1).available, false);
+    assert.equal(store.has(key), false);
+    const other = field === "size" ? "spacing" : "size";
+    store.set(key, JSON.stringify({ ...saved, [other]: "standard" }));
+    if (field === "size") {
+      h.fire("storage", { key, storageArea });
+      assert.equal(h.states.at(-1)[field], saved[field]);
+      assert.equal(h.states.at(-1).available, true);
+    }
+    storageArea.setItem = setItem;
+    if (field === "size") h.controller.setSpacing(saved.spacing);
+    else h.controller.setSize(saved.size);
+    assert.deepEqual(h.writes, [[key, saved]]);
+    assert.equal(h.states.at(-1).available, true);
+    h.controller.dispose();
+  }
+});
+
+test("a failed default choice stays pending without an explicit undo on a readable empty store", () => {
+  const key = DREAM_READER_STORAGE_KEY;
+  for (const raw of [null, "{", "null", '{"version":2}', "denied"]) {
+    const store = new Map();
+    const h = setup(raw, false, store);
+    const storageArea = h.env.localStorage;
+    const { getItem } = storageArea;
+    storageArea.setItem = () => {
+      throw Error("quota");
+    };
+    if (raw !== null) h.controller.setSize("large");
+    if (raw === "denied")
+      storageArea.getItem = () => {
+        throw Error("denied");
+      };
+    h.controller.setSize("standard");
+    storageArea.getItem = getItem;
+    store.set(key, JSON.stringify(saved));
+    h.fire("storage", { key, storageArea });
+    assert.equal(h.states.at(-1).size, "standard", raw);
+    assert.equal(h.states.at(-1).available, false, raw);
+    h.controller.dispose();
+  }
+});
+
+test("a second failed edit retires preferences already confirmed on the pre-write read", () => {
+  const key = DREAM_READER_STORAGE_KEY;
+  const store = new Map();
+  const h = setup(JSON.stringify(saved), false, store);
+  const { setItem } = h.env.localStorage;
+  h.env.localStorage.setItem = () => {
+    throw Error("quota");
+  };
+  h.controller.setSize("standard");
+  store.set(key, JSON.stringify({ ...saved, size: "standard" }));
+  h.controller.setSpacing("standard");
+  assert.equal(h.states.at(-1).available, false);
+  store.set(key, JSON.stringify(saved));
+  h.env.localStorage.setItem = setItem;
+  h.controller.clearBookmark();
+  assert.deepEqual(h.writes, [[key, { ...saved, spacing: "standard", bookmark: null }]]);
+  h.controller.dispose();
+});
+
+test("selecting an already confirmed setting does not queue a stale retry", () => {
+  const key = DREAM_READER_STORAGE_KEY;
+  const store = new Map();
+  const h = setup(JSON.stringify(saved), false, store);
+  const { setItem } = h.env.localStorage;
+  let attempts = 0;
+  h.env.localStorage.setItem = () => {
+    attempts++;
+    throw Error("quota");
+  };
+  h.controller.setSize("standard");
+  const matched = { ...saved, size: "standard", spacing: "standard" };
+  store.set(key, JSON.stringify(matched));
+  h.controller.setSpacing("standard");
+  assert.equal(attempts, 1, "both preferences are already present before event delivery");
+  assert.equal(h.states.at(-1).available, true);
+  assert.deepEqual(h.states.at(-1).bookmark, saved.bookmark);
+  store.set(key, JSON.stringify(saved));
+  h.env.localStorage.setItem = setItem;
+  h.controller.clearBookmark();
+  assert.deepEqual(h.writes, [[key, { ...saved, bookmark: null }]]);
+  h.controller.dispose();
+});
+
+test("a matching setting cannot confirm or commit an unsaved scroll position", () => {
+  const h = setup(JSON.stringify(saved));
+  const { setItem } = h.env.localStorage;
+  let attempts = 0;
+  h.env.localStorage.setItem = () => {
+    attempts++;
+    throw Error("quota");
+  };
+  h.fire("wheel", { isTrusted: true });
+  h.flush();
+  h.controller.setSize(saved.size);
+  assert.equal(attempts, 1);
+  assert.equal(h.states.at(-1).available, false);
+  assert.deepEqual(h.states.at(-1).bookmark, { caseNo: "5", paragraph: 5 });
+  h.env.localStorage.setItem = setItem;
+  h.controller.setSpacing("standard");
+  assert.deepEqual(h.writes[0][1], { ...saved, spacing: "standard" });
+  assert.deepEqual(h.states.at(-1).bookmark, saved.bookmark);
+  assert.equal(h.states.at(-1).available, true);
+  h.controller.dispose();
+});
+
+test("a matching preference still commits other pending edits and repairs implicit defaults", () => {
+  const key = DREAM_READER_STORAGE_KEY;
+  const h = setup(JSON.stringify(saved));
+  const { setItem } = h.env.localStorage;
+  h.env.localStorage.setItem = () => {
+    throw Error("quota");
+  };
+  h.controller.setSize("standard");
+  h.env.localStorage.setItem = setItem;
+  h.controller.setSpacing("comfortable");
+  assert.deepEqual(h.writes, [[key, { ...saved, size: "standard" }]]);
+  h.controller.dispose();
+  const malformed = setup("{");
+  malformed.controller.setSize("standard");
+  assert.equal(malformed.writes[0][1].size, "standard");
+  malformed.controller.dispose();
+});
+
+test("a denied read cannot overwrite a bookmark and failed settings retry after quota recovery", () => {
+  const key = DREAM_READER_STORAGE_KEY;
+  const store = new Map();
+  const h = setup(JSON.stringify(saved), false, store);
+  const storageArea = h.env.localStorage;
+  const { getItem, setItem } = storageArea;
+  storageArea.getItem = () => {
+    throw Error("denied");
+  };
+  h.controller.setSize("standard");
+  assert.equal(h.states.at(-1).available, false);
+  assert.equal(h.states.at(-1).size, "standard");
+  assert.equal(h.writes.length, 0);
+  storageArea.getItem = getItem;
+  storageArea.setItem = () => {
+    throw Error("quota");
+  };
+  h.controller.clearBookmark();
+  assert.equal(store.get(key), JSON.stringify(saved));
+  const latest = { ...saved, bookmark: { caseNo: "0", paragraph: 2 } };
+  store.set(key, JSON.stringify(latest));
+  h.fire("storage", { key, storageArea });
+  assert.equal(h.states.at(-1).size, "standard");
+  assert.equal(h.states.at(-1).available, false);
+  storageArea.setItem = setItem;
+  h.controller.setSpacing("standard");
+  assert.deepEqual(h.writes, [[key, { ...latest, size: "standard", spacing: "standard" }]]);
+  assert.equal(h.states.at(-1).available, true);
+  h.controller.dispose();
+});
+
+test("while writes keep failing, a typography edit preserves a local capture or removal", () => {
+  for (const removing of [true, false]) {
+    const h = setup(removing ? JSON.stringify(saved) : null);
+    h.env.localStorage.setItem = () => {
+      throw Error("quota");
+    };
+    if (removing) h.controller.clearBookmark();
+    else {
+      h.fire("wheel", { isTrusted: true });
+      h.flush();
+    }
+    h.controller.setSize(removing ? "standard" : "large");
+    assert.deepEqual(h.states.at(-1).bookmark, removing ? null : { caseNo: "5", paragraph: 5 });
+    assert.equal(h.states.at(-1).available, false);
+    assert.equal(h.writes.length, 0);
+    h.controller.dispose();
+  }
+});
+
+test("a stale remove action cannot clear a different paragraph before its storage event", () => {
+  const key = DREAM_READER_STORAGE_KEY;
+  const store = new Map();
+  const h = setup(JSON.stringify(saved), false, store);
+  const latest = { ...saved, bookmark: { caseNo: "5", paragraph: 2 } };
+  store.set(key, JSON.stringify(latest));
+  h.controller.clearBookmark();
+  assert.deepEqual(h.states.at(-1).bookmark, latest.bookmark);
+  assert.equal(h.writes.length, 0);
+  h.controller.dispose();
+});
+
+test("failed removal only follows the same bookmark until a new reading action supersedes it", () => {
+  const key = DREAM_READER_STORAGE_KEY;
+  for (const action of ["setting", "remote", "room", "scroll"]) {
+    const store = new Map();
+    const h = setup(JSON.stringify(saved), false, store);
+    const storageArea = h.env.localStorage;
+    const { setItem } = storageArea;
+    storageArea.setItem = () => {
+      throw Error("quota");
+    };
+    h.controller.clearBookmark();
+    store.set(key, JSON.stringify({ ...saved, spacing: "standard" }));
+    h.fire("storage", { key, storageArea });
+    h.fire("pageshow", { persisted: true });
+    assert.equal(h.states.at(-1).bookmark, null);
+    assert.equal(h.states.at(-1).available, false);
+    assert.equal(h.writes.length, 0);
+    storageArea.setItem = setItem;
+    const remote = { caseNo: "1", paragraph: 2 };
+    if (action === "remote") store.set(key, JSON.stringify({ ...saved, bookmark: remote }));
+    if (action === "room") h.fire("dream-reader-state-change");
+    if (action === "scroll") {
+      h.fire("wheel", { isTrusted: true });
+      h.flush();
+    }
+    h.controller.setSize("standard");
+    const expected = {
+      setting: null,
+      remote,
+      room: saved.bookmark,
+      scroll: { caseNo: "5", paragraph: 5 },
+    };
+    assert.deepEqual(JSON.parse(store.get(key)).bookmark, expected[action], action);
+    assert.equal(h.states.at(-1).available, true);
+    h.controller.dispose();
+  }
+});
+
+test("a failed capture needs fresh reading intent and is never committed by a setting", () => {
+  for (const retry of [false, true]) {
+    const h = setup();
+    const { setItem } = h.env.localStorage;
+    h.env.localStorage.setItem = () => {
+      throw Error("quota");
+    };
+    h.fire("wheel", { isTrusted: true });
+    h.flush();
+    h.env.localStorage.setItem = setItem;
+    h.fire("scroll");
+    assert.equal(h.timers.size, 0);
+    if (retry) {
+      h.fire("wheel", { isTrusted: true });
+      h.flush();
+    } else h.controller.setSize("large");
+    assert.equal(h.writes.length, 1);
+    assert.deepEqual(h.writes[0][1].bookmark, retry ? { caseNo: "5", paragraph: 5 } : null);
+    h.controller.dispose();
+  }
+});
+
+test("a room save resolves only matching failed preferences and releases them for future changes", () => {
+  const key = DREAM_READER_STORAGE_KEY;
+  const store = new Map();
+  const h = setup(null, false, store);
+  const storageArea = h.env.localStorage;
+  const { setItem } = storageArea;
+  storageArea.setItem = () => {
+    throw Error("quota");
+  };
+  h.controller.setSize("large");
+  h.controller.setSpacing("comfortable");
+  storageArea.setItem = setItem;
+  store.set(key, JSON.stringify({ ...saved, spacing: "standard" }));
+  h.fire("dream-reader-state-change");
+  assert.equal(h.states.at(-1).available, false);
+  assert.equal(h.states.at(-1).spacing, "comfortable");
+  store.set(key, JSON.stringify({ ...saved, size: "standard" }));
+  h.fire("storage", { key, storageArea });
+  assert.equal(h.states.at(-1).size, "standard");
+  assert.equal(h.states.at(-1).available, true);
+  assert.equal(h.writes.length, 0);
+  h.controller.setSpacing("standard");
+  assert.deepEqual(h.writes, [[key, { ...saved, size: "standard", spacing: "standard" }]]);
+  h.controller.dispose();
 });
 
 test("synthetic scroll intent, controls, hidden pages and cancelled timers cannot save a false position", () => {
@@ -540,6 +1003,7 @@ test("paragraph native links open their chapter and use the existing keyboard fo
   const root = {
     ...h.root,
     contains: (node) => node === paragraph || node === h.fold || node.isLink,
+    querySelector: (selector) => selector === `#${paragraph.id}` ? paragraph : null,
     querySelectorAll: () => (h.fold.open ? [h.fold] : []),
     addEventListener: (name, listener) => rootListeners.set(name, listener),
     removeEventListener: (name) => rootListeners.delete(name),

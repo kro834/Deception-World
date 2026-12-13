@@ -1,6 +1,7 @@
 import { warmRexonanceStages } from "@/lib/warm-rexonance-stages";
 import { OTHER_ARTWORK } from "./other-artwork-card";
 import { dossierImage } from "@/lib/dossier-images";
+import { riderArtCandidates } from "@/lib/thumbnail-images";
 
 /* First views of the World's swaps paint their pictures at once (2026-10-03).
    The rider rail mounts a rider's art only when it is chosen, and REVERSE /
@@ -13,14 +14,6 @@ import { dossierImage } from "@/lib/dossier-images";
    at low priority (warmRexonanceStages: never on Save-Data or 2G/3G), and
    not at all in economy rendering. Each warm-up asks for the painted
    element's own candidates, so it fetches the very file the swap paints. */
-
-/** The rider panel <img>'s sizes (world-home.tsx, .rider-visual). */
-export const RIDER_ART_SIZES = "(max-width: 760px) 92vw, (max-width: 1120px) 48vw, 560px";
-
-/** The rider panel <img>'s candidates: its JPEG's WebP copy, as its srcSet. */
-export function riderArtCandidates(source: string) {
-  return { srcSet: source.replace(/\.jpe?g$/i, ".webp"), sizes: RIDER_ART_SIZES };
-}
 
 /** The archive portraits, cheapest first; Varg uses responsive candidates. */
 export const ARCHIVE_TAB_PICTURES: readonly string[] = [

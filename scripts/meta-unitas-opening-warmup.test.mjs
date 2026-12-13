@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import test from "node:test";
 
-const gate = readFileSync(new URL("../src/components/load-gate.tsx", import.meta.url), "utf8");
+const gate = readFileSync(new URL("../src/components/load-gate-controller.tsx", import.meta.url), "utf8");
 test("Meta Unitas loads its entry after the menu opens or the user chooses its link", () => {
   const menu = readFileSync(new URL("../src/components/world/world-chrome.tsx", import.meta.url), "utf8");
   assert.doesNotMatch(gate, /scheduleMetaUnitasEntryWarmup/);

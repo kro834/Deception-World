@@ -126,7 +126,7 @@ test("the calls are the owner's five S-Quasar calls, without 【】, and nothing
 });
 
 test("the route is assigned to the single shared gate", () => {
-  const gate = read("src/components/load-gate.tsx");
+  const gate = read("src/components/load-gate-controller.tsx");
   assert.match(gate, /"\/rexonance-saga-s-quasar": "teloboros"/);
   assert.match(gate, /teloborosPlayback = createTeloborosEntryPlayback\(\)/);
   assert.match(gate, /await clock\.wait\(teloborosPlayback\.promise\)/);
@@ -210,12 +210,12 @@ test("a superseding entry gets fresh renderer state even when both requests pick
     old.cancel();
     latest.cancel();
   }
-  const gate = read("src/components/load-gate.tsx");
+  const gate = read("src/components/load-gate-controller.tsx");
   assert.match(gate, /<TeloborosEntryLayer\s+key=\{teloborosPlayback\.id\}/);
 });
 
 test("backgrounding cancels S-Quasar entry at every motion tier", () => {
-  const gate = read("src/components/load-gate.tsx");
+  const gate = read("src/components/load-gate-controller.tsx");
   const riderRequest = gate.slice(gate.indexOf("if (riderTransitionVariant && !isArchiveTransition)"));
   assert.match(riderRequest, /if \(diveVariant === "teloboros"\) \{\s+if \(document\.hidden\)/);
   assert.ok(riderRequest.indexOf("teloborosTransition.current = requestId") < riderRequest.indexOf("holdManagedScrollMotion()"));
@@ -223,7 +223,7 @@ test("backgrounding cancels S-Quasar entry at every motion tier", () => {
 });
 
 test("the entry renderer, its engine and stylesheet are loaded on demand and warmed on intent", () => {
-  const gate = read("src/components/load-gate.tsx");
+  const gate = read("src/components/load-gate-controller.tsx");
   const style = read("src/components/teloboros-saga/teloboros-entry-style.ts");
   const sequence = read("src/components/teloboros-saga/teloboros-entry-sequence.tsx");
   assert.match(gate, /\(\) => import\("@\/components\/teloboros-saga\/teloboros-entry-sequence"\)/);
@@ -366,7 +366,7 @@ test("the loading screen is the compositor's: a beat writes styles once, a frame
   // (A rate other than 1, or a keyframe that leaves a property out, takes an animation off the compositor in WebKit.)
   assert.ok(!stage.includes("updatePlaybackRate") && !stage.includes("playbackRate"));
   assert.match(stage, /\{ transform: at\(0\.2\), opacity: 1, offset: 0\.2 \},/);
-  assert.match(read("src/components/load-gate.tsx"), /import\("@\/lib\/teloboros-entry-stage"\)\s*\.then\(\(\{ warmTeloborosEntryStage \}\) => warmTeloborosEntryStage\(\)\)/);
+  assert.match(read("src/components/load-gate-controller.tsx"), /import\("@\/lib\/teloboros-entry-stage"\)\s*\.then\(\(\{ warmTeloborosEntryStage \}\) => warmTeloborosEntryStage\(\)\)/);
   const art = read("src/lib/teloboros-entry-stage.ts");
   assert.match(art, /if \(kept\?\.key === key\) return kept;/);
   assert.ok(!art.includes("requestAnimationFrame"));
@@ -406,7 +406,7 @@ test("nothing but the calls is written on the cover, and the still tiers are wor
   assert.match(sequence, /const ARRIVAL_WAIT_MS = (\d+);/);
   assert.ok(Number(sequence.match(/const ARRIVAL_WAIT_MS = (\d+);/)[1]) <= 200);
   // Reduced motion and economy: the still plane instead of the generic dive's mark and captions.
-  const gate = read("src/components/load-gate.tsx");
+  const gate = read("src/components/load-gate-controller.tsx");
   assert.match(gate, /\) : variant === "teloboros" \? \([\s\S]{0,400}<TeloborosStillStage phase=\{phase\} \/>/);
   assert.match(gate, /style=\{metaUnitas \|\| extreme \|\| variant === "teloboros" \? DIVE_STATUS_HIDDEN : undefined\}/);
   assert.match(gate, /import \{ TeloborosStillStage \} from "@\/components\/teloboros-saga\/teloboros-entry-still";/);
@@ -423,7 +423,7 @@ test("nothing but the calls is written on the cover, and the still tiers are wor
 // cover stood flat and empty (verify-route-transitions, prod 53f9aabe). The
 // cover's own ground and the stage's still rings stand in, inline, until they are in.
 test("a first visit's cover is never flat: the ground and the still rings stand in", () => {
-  const gate = read("src/components/load-gate.tsx");
+  const gate = read("src/components/load-gate-controller.tsx");
   const layer = gate.slice(gate.indexOf("function TeloborosEntryLayer("));
   assert.match(layer, /if \(Sequence\) return <Sequence phase=\{phase\} playback=\{playback\} late=\{late\} \/>;[\s\S]{0,400}<TeloborosEntryStandIn \/>/);
   const sequence = read("src/components/teloboros-saga/teloboros-entry-sequence.tsx");

@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { useHydrated } from "@tanstack/react-router";
 import { DossierOrbit } from "./dossier-orbit";
 
 type Chapter = { no: string; title: string; kicker: string };
@@ -83,6 +84,9 @@ export function DossierReader({
   forms?: boolean;
 }) {
   const [active, setActive] = useState("dossier-profile");
+  // The server cannot see a chapter fragment. Until the orbit takes over,
+  // the reader links are ordinary anchors into one continuous document.
+  const hydrated = useHydrated();
   // The exploded-view file (2026-11-23): one part is in the layout at a
   // time, chosen on the orbit round the figure or here. The part chosen is
   // the bar's current destination; the scroll position no longer decides it
@@ -203,7 +207,7 @@ export function DossierReader({
               key={item.id}
               id={`dossier-reader-link-${item.id}`}
               href={`#${item.id}`}
-              aria-current={part === item.id ? "location" : undefined}
+              aria-current={hydrated && part === item.id ? "location" : undefined}
             >
               {item.label}
             </a>

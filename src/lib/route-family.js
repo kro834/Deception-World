@@ -4,7 +4,7 @@
  * left their sheets in the document (route stylesheets persist on client
  * navigation). */
 export function getRouteFamily(pathname) {
-  const path = pathname.replace(/\/$/, "") || "/";
+  const path = pathname.replace(/\/$/, "").toLowerCase() || "/";
   if (path === "/") return "opening";
   if (path === "/world") return "world";
   if (/^\/(?:riders|managers|characters)\/[^/]+$/.test(path)) return "dossier";

@@ -316,7 +316,12 @@ test("reduced motion and economy: the fade is an animation the reduced-motion sh
   // waited for.
   assert.match(fade, /void mine\[0\]\.finished\.then\(fadedOut, \(\) => undefined\);/);
   assert.match(fade, /fadeTimer = window\.setTimeout\(fadedOut, RETRACT_FADE_MS \+ 400\);/);
-  assert.match(fade, /leave\.finish\(\);\s*fadeTimer = window\.setTimeout\(\(\) => endLeave\(true\), live\(\) \? 600 : 34\);/);
+  // If the completion handler cancels this leave synchronously, it cannot
+  // arm an old timer that would finish the next leave.
+  assert.match(
+    fade.replace(/\/\/[^\n]*/g, ""),
+    /leave\.finish\(\);\s*if \(fading !== mine\) return;\s*fadeTimer = window\.setTimeout\(\(\) => endLeave\(true\), live\(\) \? 600 : 34\);/,
+  );
   // The still tiers answer only for the finished figure in view.
   assert.match(surge, /if \(!visible \|\| !still \|\| !reducedMotion\(\)\) return;/);
   assert.match(
@@ -331,7 +336,11 @@ test("the auto movie's scrubber during the suit's leave: the play is dropped and
   const movie = read("src/lib/assembly-movie.ts");
   assert.match(
     movie,
-    /const dropLeave = \(\) => \{\s*if \(!leaving\) return;\s*leaving = 0;\s*afterLeave = null;\s*cancelLater\(leaveTimer\);\s*leaveTimer = 0;\s*send\(MOVIE_LEAVE_CANCEL_EVENT\);\s*\};/,
+    /const clearLeave = \(\) => \{\s*leaving = 0;\s*afterLeave = null;\s*leaveRestart\?\.stop\(\);\s*leaveRestart = null;\s*cancelLater\(leaveTimer\);\s*leaveTimer = 0;\s*\};/,
+  );
+  assert.match(
+    movie,
+    /const dropLeave = \(\) => \{\s*if \(!leaving\) return;\s*clearLeave\(\);\s*send\(MOVIE_LEAVE_CANCEL_EVENT\);\s*\};/,
   );
   const seek = movie.slice(movie.indexOf("const onSeekInput = () => {"), movie.indexOf("const onSeekDown"));
   assert.match(seek, /dropLeave\(\);\s*measure\(\);/);

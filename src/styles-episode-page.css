@@ -4,6 +4,16 @@
    classes so the dossier sheets never reach it.
    Design language: Theatrical Cinema Monograph × Astronomical Obsidian Glass. */
 
+/* Without React's placement script the whole episode stays in its streamed
+   wrapper. Match the base layer of [hidden] and leave native details intact. */
+@layer base {
+  @media (scripting: none) {
+    div[hidden][id^="S:"]:has(> main.episode-page > #ep-story) {
+      display: block !important;
+    }
+  }
+}
+
 main.manager-page.episode-page {
   --ep-tone: #a66aff;
   --ep-gold: #f2dfb0;
@@ -571,6 +581,9 @@ main.manager-page.episode-page::before {
 }
 
 /* ---------- Story: Asymmetric Magazine Monograph ---------- */
+/* A protected name can exceed one line at larger text sizes. Keep the
+   reading column at its available width so phrase-fit can measure the
+   paragraph, including the scenes inside the disclosure. */
 .episode-page .ep-story-layout {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
@@ -2123,6 +2136,12 @@ html[data-world-effects="economy"] .episode-page .ep-cast-art {
   flex: none;
   color: #f2e6c7;
   font-variant-numeric: tabular-nums;
+}
+
+/* The excerpt measures its own line after the fixed scene number. */
+.episode-page .ep-scene-number + span {
+  flex: 1;
+  min-inline-size: 0;
 }
 
 .episode-page .ep-scene-references ul {

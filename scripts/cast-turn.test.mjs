@@ -324,7 +324,7 @@ test("the site's picture marks: a turn edge is the picture's rim, and the phone 
 });
 
 test("the route cover lifts the face a turning card shows", () => {
-  const gate = read("src/components/load-gate.tsx");
+  const gate = read("src/components/load-gate-controller.tsx");
   assert.match(gate, /link\?\.querySelector\("\[data-turn-card\]"\)\n\s*\? \[\.\.\.link\.querySelectorAll<HTMLImageElement>\("img"\)\]\.find\(isShownImage\)/);
   assert.match(gate, /const rect = visibleRect\(image\.closest\("\.turn-clip"\) \?\? image\);/);
 });

@@ -16,6 +16,7 @@ import {
 import { GALLERY_DETAIL } from "./gallery-detail-assets";
 import { GalleryDetailTiles } from "./gallery-detail-tiles";
 import {
+  galleryCommunityFitSource,
   galleryFitSizes,
   galleryZoomSource,
   galleryNativeIsReady,
@@ -57,14 +58,15 @@ export function GalleryViewerImage({
   const [nativeReady, setNativeReady] = useState(() => galleryNativeIsReady(work.full));
   const [detailFull, setDetailFull] = useState(false);
   const [failedCommunityFits, setFailedCommunityFits] = useState<string[]>([]);
+  const [previousCommunityFit, setPreviousCommunityFit] = useState<string>();
+  const [loadedCommunityFit, setLoadedCommunityFit] = useState<string>();
   const isCommunity = work.category === "community";
   const fitSourceRef = useRef(work.medium);
   const fittedCommunitySource = isCommunity
-    ? (work.communityVariants
-        ?.slice()
-        .reverse()
-        .find(({ url }) => !failedCommunityFits.includes(url))?.url ?? work.full)
+    ? galleryCommunityFitSource(work, fitWidth, pixelRatio, failedCommunityFits, previousCommunityFit)
     : work.medium;
+  if (isCommunity && !zoomed && fittedCommunitySource !== previousCommunityFit)
+    setPreviousCommunityFit(fittedCommunitySource);
   const useFullDetail = useCallback(() => setDetailFull(true), []);
   const zoomSource =
     isCommunity || nativeReady
@@ -79,10 +81,11 @@ export function GalleryViewerImage({
   const retryFocusRef = useRef(false);
   const refreshedAfterFailureRef = useRef(false);
   const viewportRef = useRef<HTMLDivElement>(null);
+  const canvasRef = useRef<HTMLDivElement>(null);
   const viewingPositionRef = useRef<GalleryImageViewport | null>(null);
   const wasZoomedRef = useRef(false);
   const touchRef = useRef<{ x: number; y: number; at: number } | null>(null);
-  const fallbackSource = isCommunity && zoomed ? fitSourceRef.current : work.medium;
+  const fallbackSource = fittedCommunitySource ?? work.full;
   const hasSeparateMedium = isCommunity
     ? zoomed && fallbackSource !== work.full
     : fallbackSource !== work.full;
@@ -99,15 +102,18 @@ export function GalleryViewerImage({
       holdFittedFrame && fullStatus === "loading" ? "ready" : mediumStatus,
       hasSeparateMedium,
     );
-  const showThumbnail = galleryImageThumbnailVisible(
-    fullStatus,
-    mediumStatus,
-    zoomed,
-    work.preview,
-    isCommunity ? fittedCommunitySource : work.medium,
-  );
+  const showThumbnail =
+    (!isCommunity ||
+      (fittedCommunitySource && !failedCommunityFits.includes(work.preview))) &&
+    galleryImageThumbnailVisible(
+      fullStatus,
+      mediumStatus,
+      zoomed,
+      work.preview,
+      fittedCommunitySource ?? work.full,
+    );
   const zoomTarget = tiled ? fitSourceRef.current : zoomSource;
-  const activeSource = zoomed ? zoomTarget : fittedCommunitySource;
+  const activeSource = zoomed ? zoomTarget : (fittedCommunitySource ?? work.full);
   const source = fitWidth ? galleryImageRetrySource(activeSource, attempt) : undefined;
   const responsiveSources = (work.fullSrcSet ?? work.srcSet)
     .split(",")
@@ -117,7 +123,10 @@ export function GalleryViewerImage({
       return `${galleryImageRetrySource(path, attempt)} ${descriptor}`;
     })
     .join(", ");
-  const mediumSource = galleryImageRetrySource(fallbackSource, mediumAttempt);
+  // A signature rotation need not discard a decoded picture. Only a failed
+  // fallback needs the latest signed candidate or a cache-busting retry.
+  const mediumSource = loadedCommunityFit ?? galleryImageRetrySource(fallbackSource, mediumAttempt);
+  const communityZoomed = isCommunity && zoomed;
 
   const retry = () => {
     // Both error controls disappear during a retry. Keep keyboard focus inside
@@ -138,27 +147,32 @@ export function GalleryViewerImage({
 
   useEffect(() => {
     const viewport = viewportRef.current;
-    if (!viewport) return;
+    const canvas = isCommunity ? canvasRef.current : null;
+    if (!viewport || communityZoomed) return;
     const measure = () => {
       setPixelRatio(window.devicePixelRatio || 1);
-      const width = Math.min(
-        viewport.clientWidth,
-        (viewport.clientHeight * work.width) / work.height,
+      // Measure inside the mat, ignoring temporary scale transforms during
+      // entrance and selection. The doubled zoom canvas is never measured here.
+      if (canvas && !canvas.clientWidth) return;
+      const bounds = canvas && getComputedStyle(canvas);
+      const fitted = Math.min(
+        bounds ? parseFloat(bounds.width) : viewport.clientWidth,
+        ((bounds ? parseFloat(bounds.height) : viewport.clientHeight) * work.width) / work.height,
       );
-      if (width > 0) setFitWidth(Math.ceil(width));
+      if (fitted > 0) setFitWidth(canvas ? fitted : Math.ceil(fitted));
     };
     measure();
     // The parent opens the native dialog in its effect, after this child mounts.
     const frame = requestAnimationFrame(measure);
     const observer = typeof ResizeObserver === "undefined" ? null : new ResizeObserver(measure);
-    observer?.observe(viewport);
+    observer?.observe(canvas ?? viewport);
     window.addEventListener("resize", measure);
     return () => {
       cancelAnimationFrame(frame);
       observer?.disconnect();
       window.removeEventListener("resize", measure);
     };
-  }, [work.width, work.height]);
+  }, [communityZoomed, isCommunity, work.width, work.height]);
 
   useEffect(() => {
     if (!source) return;
@@ -170,6 +184,7 @@ export function GalleryViewerImage({
   useEffect(() => {
     const img = mediumRef.current;
     if (img?.complete) setMediumStatus(img.naturalWidth ? "ready" : "error");
+    else setMediumStatus("loading");
   }, [mediumSource]);
 
   useEffect(() => {
@@ -336,7 +351,7 @@ export function GalleryViewerImage({
           if (step) onMove(step);
         }}
       >
-        <div className="gallery-image-canvas">
+        <div className="gallery-image-canvas" ref={canvasRef}>
           {showThumbnail && (
             <img
               className="gallery-image-preview"
@@ -379,8 +394,14 @@ export function GalleryViewerImage({
                 height={work.height}
                 decoding="async"
                 draggable={false}
-                onLoad={() => setMediumStatus("ready")}
-                onError={() => setMediumStatus("error")}
+                onLoad={() => {
+                  if (isCommunity) setLoadedCommunityFit(mediumSource);
+                  setMediumStatus("ready");
+                }}
+                onError={() => {
+                  if (isCommunity) setLoadedCommunityFit(undefined);
+                  setMediumStatus("error");
+                }}
               />
             )}
           <img
@@ -408,6 +429,11 @@ export function GalleryViewerImage({
               setFullStatus("ready");
               const loaded = event.currentTarget.currentSrc;
               if (!zoomed) fitSourceRef.current = loaded || work.medium;
+              // The fitted derivative may itself have needed a cache-busting retry.
+              if (isCommunity && !zoomed) {
+                setLoadedCommunityFit(source);
+                setMediumAttempt(attempt);
+              }
               if (!isCommunity && rememberGalleryNativeLoad(work.full, loaded))
                 setNativeReady(true);
             }}

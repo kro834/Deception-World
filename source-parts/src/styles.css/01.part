@@ -441,7 +441,13 @@ html[data-android-renderer] .form-archive-switcher.liquid-swipe-tabs > button {
      finished evaluating. Promote the document scroller from the first DOM
      frame so iOS does not latch the initial gesture to the title screen's
      overflow lock. */
-  body:has(.site-shell, .manager-page, .rider-archive-page, .dw-account) {
+  body:has(.site-shell, .manager-page, .rider-archive-page, .dw-account),
+  html:not([data-mode]) body:has(
+    main [data-skip-native-target],
+    main h1#main[tabindex="-1"],
+    .world > main,
+    div > main#main
+  ) {
     height: auto;
     min-height: 100%;
     overflow-x: hidden;
@@ -450,10 +456,25 @@ html[data-android-renderer] .form-archive-switcher.liquid-swipe-tabs > button {
     touch-action: pan-y pinch-zoom;
   }
 
+  @media (scripting: none) {
+    /* React streams a finished page in a hidden segment and normally moves
+       it into place with an inline script. Reveal just the reading surface,
+       leaving nested fragments and the title's native work links alone. */
+    html:not([data-family="opening"]) body > div[hidden][id^="S:"]:has(> main, > .world > main, main#main) {
+      display: block !important;
+    }
+  }
+
   button:not(:disabled),
   [role="button"]:not(:disabled) {
     cursor: pointer;
   }
+}
+
+/* Keep recovery actions recognizable if a page's link reset has arrived
+   but the error sheet has not. Its button and link rules take precedence. */
+.app-load-error-actions :where(a, button) {
+  text-decoration: underline;
 }
 
 /* ── Cinematic stage ───────────────────────────────────────── */
@@ -469,6 +490,9 @@ html[data-android-renderer] .form-archive-switcher.liquid-swipe-tabs > button {
   width: 100%;
   height: 100dvh;
   overflow: hidden;
+  /* A focus scroll to Replay must not pan the stage into the oversized grain
+     and take SKIP offscreen. Keep hidden as a fallback for older engines. */
+  overflow: clip;
   background: #000;
   color: var(--color-fg);
 }
@@ -2206,14 +2230,3 @@ html[data-android-renderer] .form-archive-switcher.liquid-swipe-tabs > button {
   pointer-events: none;
   color: rgb(232 238 248 / 0.62);
   font: 600 0.5rem/1 var(--font-sans);
-  letter-spacing: 0.3em;
-}
-
-.cine-cue span {
-  position: absolute;
-  inset: 0;
-  opacity: 0;
-  transform: translateY(5px);
-}
-
-/* The ice logo arrives, burns, and the prism logo is locked in. */

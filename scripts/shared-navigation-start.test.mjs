@@ -1,0 +1,194 @@
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+import test from "node:test";
+import {
+  createNavigationStart,
+  NAVIGATION_START_MS,
+} from "../src/lib/shared-navigation-start.ts";
+
+const read = (path) => readFileSync(new URL("../src/" + path, import.meta.url), "utf8");
+
+test("the default dashboard, shell, links, and scroll guards do not import the controller eagerly", () => {
+  for (const file of [
+    "routes/__root.tsx",
+    "components/command-deck/command-deck.tsx",
+    "components/portal/word-portal-gate.tsx",
+    "components/shared-navigation-context.ts",
+    "components/shared-navigation-shell.tsx",
+    "components/load-gate.tsx",
+    "components/route-scroll-guards.ts",
+    "lib/shared-navigation-start.ts",
+  ]) {
+    assert.doesNotMatch(read(file), /(?:from\s*|import\s*)["'][^"']*\/load-gate-controller["']/, file);
+  }
+  const shell = read("components/shared-navigation-shell.tsx");
+  assert.match(shell, /importWithRetry\(\(\) => import\("\.\/load-gate-controller"\)/);
+  assert.match(shell, /<EntryContext.Provider value=\{entry\}>\{children\}/);
+  assert.match(shell, /router.history.subscribe\(start.cancel\)/);
+  for (const event of ["pagehide", "deception-world:cancel-route-transition"]) {
+    assert.ok(shell.includes('addEventListener("' + event + '", start.cancel)'));
+    assert.ok(shell.includes('removeEventListener("' + event + '", start.cancel)'));
+  }
+});
+
+function setup(t) {
+  const original = Object.getOwnPropertyDescriptor(globalThis, "window");
+  const timers = new Map(), frames = [], calls = [], native = [], pending = [];
+  let serial = 0, loads = 0;
+  const location = { href: "https://example.org/", assign: (href) => native.push(href) };
+  Object.defineProperty(globalThis, "window", {
+    value: {
+      location,
+      setTimeout(fn, ms) {
+        timers.set(++serial, { fn, ms });
+        return serial;
+      },
+      clearTimeout(id) { timers.delete(id); },
+      requestAnimationFrame(fn) { frames.push(fn); },
+    },
+    configurable: true,
+  });
+  t.after(() => {
+    if (original) Object.defineProperty(globalThis, "window", original);
+    else delete globalThis.window;
+  });
+  const start = createNavigationStart(() => loads++, (value) => pending.push(value));
+  const api = {
+    go: async (options) => { calls.push(["go", options]); },
+    beginOpeningHandoff(source) { calls.push(["begin", source]); return true; },
+    notifyOpeningDestination(target) { calls.push(["arrived", target]); },
+  };
+  return {
+    ...start, calls, native, pending, timers, frames, location, loads: () => loads,
+    ready: () => start.connect(api),
+    expire() {
+      const [timer] = timers.values();
+      assert.equal(timer.ms, NAVIGATION_START_MS);
+      timer.fn();
+    },
+  };
+}
+
+const story = { to: "/world", hash: "story", focusDestination: true };
+const query = { to: "/library", search: { q: "saga & world" }, hash: "library-main" };
+const covered = { to: "/world", transitionCovered: true, focusDestination: true };
+
+test("a cold keyboard activation waits once and then takes the original SPA path", async (t) => {
+  const f = setup(t);
+  const first = f.api.go(story);
+  await f.api.go(story);
+  assert.equal(f.loads(), 1);
+  assert.deepEqual(f.pending, [true]);
+  assert.deepEqual(f.calls, []);
+  f.ready();
+  await first;
+  assert.deepEqual(f.calls, [["go", story]]);
+  assert.equal(f.timers.size, 0);
+  assert.deepEqual(f.pending, [true, false]);
+  await f.api.go(query);
+  assert.deepEqual(f.calls[1], ["go", query]);
+  assert.deepEqual(f.native, []);
+});
+
+for (const mode of ["missing", "stalled", "already missing"]) {
+  test("native fallback preserves query and fragment once when " + mode, async (t) => {
+    const f = setup(t);
+    if (mode === "already missing") f.connect(null);
+    assert.deepEqual(f.native, []);
+    const request = f.api.go(query);
+    if (mode === "stalled") f.expire();
+    if (mode === "missing") f.connect(null);
+    await request;
+    f.ready();
+    assert.deepEqual(f.native, ["/library?q=saga+%26+world#library-main"]);
+    assert.deepEqual(f.calls, []);
+    assert.equal(f.timers.size, 0);
+  });
+}
+
+for (const mode of ["cancel", "changed location", "superseded", "unmount"]) {
+  test("a pending controller cannot replay a stale activation after " + mode, async (t) => {
+    const f = setup(t);
+    const first = f.api.go(story);
+    if (mode === "changed location") f.location.href += "?view=works";
+    if (mode === "cancel") f.cancel();
+    const second = mode === "superseded" ? f.api.go(query) : null;
+    const detach = f.ready();
+    if (mode === "unmount") detach();
+    await Promise.all([first, second]);
+    assert.deepEqual(f.calls, second ? [["go", query]] : []);
+    assert.deepEqual(f.native, []);
+    assert.equal(f.timers.size, 0);
+  });
+}
+
+for (const mode of ["cancel", "replace", "cancel fallback"]) {
+  test("activation stays canceled between connection and promise continuation: " + mode, async (t) => {
+    const f = setup(t);
+    const first = f.api.go(story);
+    if (mode === "cancel fallback") f.connect(null);
+    else f.ready();
+    if (mode === "replace") await f.api.go(query);
+    else f.cancel();
+    await first;
+    assert.deepEqual(f.calls, mode === "replace" ? [["go", query]] : []);
+    assert.deepEqual(f.native, []);
+    assert.equal(f.timers.size, 0);
+  });
+}
+
+test("a cold opening waits for the actual cover's two paints without remounting the deck", async (t) => {
+  const f = setup(t);
+  const source = { logoSrc: "/title" };
+  assert.ok(f.api.beginOpeningHandoff(source));
+  assert.equal(f.api.beginOpeningHandoff(source), false);
+  const request = f.api.go(covered);
+  f.ready();
+  await Promise.resolve();
+  assert.deepEqual(f.calls, [["begin", source]]);
+  f.frames.shift()();
+  assert.equal(f.calls.length, 1);
+  f.frames.shift()();
+  await request;
+  f.api.notifyOpeningDestination({ path: "/world" });
+  assert.deepEqual(f.calls, [["begin", source], ["go", covered], ["arrived", { path: "/world" }]]);
+  assert.deepEqual(f.native, []);
+});
+
+test("canceling a cold opening before the click's two paints discards the pending source", async (t) => {
+  const f = setup(t);
+  assert.ok(f.api.beginOpeningHandoff({}));
+  f.cancel();
+  await f.api.go(covered);
+  f.ready();
+  assert.deepEqual(f.calls, []);
+  assert.deepEqual(f.native, []);
+});
+
+test("deck intent waits for the mounted controller without starting navigation", async (t) => {
+  const state = setup(t);
+  const a = state.api.prepare();
+  const b = state.api.prepare();
+  assert.equal(state.timers.size, 2);
+  state.ready();
+  assert.deepEqual(await Promise.all([a, b]), [true, true]);
+  assert.equal(state.api.prepare(), true);
+  assert.equal(state.timers.size, 0);
+  assert.deepEqual(state.calls, []);
+  assert.deepEqual(state.pending, []);
+});
+
+test("deck intent releases the caller on failure or after 1500ms", async (t) => {
+  const state = setup(t);
+  const a = state.api.prepare();
+  const [timer] = state.timers.values();
+  assert.equal(timer.ms, 1500);
+  timer.fn();
+  assert.equal(await a, false);
+  const b = state.api.prepare();
+  state.connect(null);
+  assert.equal(await b, false);
+  assert.equal(await state.api.prepare(), false);
+  assert.equal(state.timers.size, 0);
+  assert.deepEqual(state.native, []);
+});

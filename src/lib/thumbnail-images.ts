@@ -54,6 +54,41 @@ export function launcherTile(route: string | null) {
   return route ? LAUNCHER_TILE_IMAGES[route]?.variants[0].path : undefined;
 }
 
+// 02 RIDERS and its warm-up share these files. On phones the panel is at
+// most 470px tall. Portraits cover it with at most 470 × 4/5 = 376px of
+// width or the panel width (inside the page gutters). Keep the 720px WebP
+// for Lore's square art (it covers the full height) and for Realm's detail.
+const riderPanelSets = new Map<string, { small: string; srcSet: string }>();
+for (const id of ["saga", "vandal", "leddic", "argenome", "over-zeztz", "cipher"]) {
+  const { source, variants } = LAUNCHER_TILE_IMAGES[`/riders/${id}`];
+  const small = variants.find((variant) => variant.width === 400);
+  if (small) {
+    riderPanelSets.set(source, {
+      small: small.path,
+      srcSet: `${small.path} 400w, ${source} ${id === "saga" ? 680 : 720}w`,
+    });
+  }
+}
+
+const riderWebp = (source: string) => source.replace(/\.jpe?g$/i, ".webp");
+
+export function riderArtCandidates(source: string) {
+  const full = riderWebp(source);
+  const srcSet = riderPanelSets.get(full)?.srcSet;
+  return srcSet ? { srcSet, sizes: "(max-width: 560px) max(380px, 94vw), 100vw" } : { srcSet: full };
+}
+
+// Retry only a failed 400w selection on the visible panel. Switching to its
+// single WebP prevents a retry loop and preserves the JPEG src for the crop.
+export function recoverRiderArt(image: HTMLImageElement) {
+  const full = riderWebp(image.getAttribute("src") ?? "");
+  const set = riderPanelSets.get(full);
+  if (!set || image.srcset !== set.srcSet || image.currentSrc !== new URL(set.small, image.baseURI).href)
+    return;
+  image.srcset = full;
+  image.removeAttribute("sizes");
+}
+
 const episode = (source: string, full: string, fullWidth: number): ImageSet => {
   const stem = full.replace(/\.webp$/, "");
   return {
@@ -112,10 +147,8 @@ const manager = (stem: string, fullWidth: number): ImageSet => ({
   ],
 });
 
-// Zeus's art is landscape in a portrait slot, so it covers the slot's height:
-// 383 px wide at 1366 px and up, 479 px at 820 (iPad portrait). At DPR 2 that
-// is more than its 640 px card file holds; the card is a plain downscale of
-// /manager-zeus.jpeg (1424 px), so a 960 px step is drawn from that file.
+// Zeus's landscape art covers the ring by height. Keep the 960px step from
+// the larger supplied picture for high-density screens.
 const zeusCard = manager("/manager-zeus-thumb", 640);
 zeusCard.variants.push({
   path: "/manager-zeus-thumb-960.webp",
@@ -124,12 +157,18 @@ zeusCard.variants.push({
   from: "/manager-zeus.jpeg",
 });
 
+// Opus's launcher is the same artwork. Reuse its 240px file without
+// rebuilding it from the card's smaller JPEG.
+const opusCard = manager("/manager-opus-thumb", 640);
+const opusTile = LAUNCHER_TILE_IMAGES["/managers/opus"].variants[0];
+opusCard.variants.unshift({ path: opusTile.path, width: opusTile.width });
+
 export const MANAGER_THUMBNAILS: Record<string, ImageSet & { aspect: number }> = {
   zeus: { ...zeusCard, aspect: 640 / 497 },
   "rex-loi": { ...manager("/manager-rex-loi-thumb", 640), aspect: 640 / 960 },
   shuza: { ...manager("/manager-shuza-thumb", 640), aspect: 640 / 913 },
   "lejas-portrait": { ...manager("/manager-lejas-portrait-thumb", 640), aspect: 640 / 799 },
-  opus: { ...manager("/manager-opus-thumb", 640), aspect: 640 / 851 },
+  opus: { ...opusCard, aspect: 640 / 851 },
   reemu: { ...manager("/manager-reemu-thumb", 540), aspect: 540 / 960 },
 };
 
@@ -138,12 +177,10 @@ export const MANAGER_THUMBNAILS: Record<string, ImageSet & { aspect: number }> =
 // still use it (dossier-images.ts).
 export const CIEL_PORTRAIT_SIZES = "(max-width: 760px) 92vw, (max-width: 1120px) 46vw, 520px";
 
-// The World cast wall (04 CAST FILES) shows the dossiers' own portraits in
-// 4:5 tiles, and its quote chips and the 05 ID photo show the same crops.
-// They loaded the full files (up to 1200 px, 248-456 KB) for tiles of 103-345
-// px; 360 and 720 px candidates are drawn from the files as supplied by
-// scripts/build-portrait-variants.mjs, and the full file stays the largest
-// candidate (for a 3x landscape phone or a 2x desktop with a profile open).
+// The World cast wall (04 CAST FILES) shares its portrait selection with
+// the quote chips and the 05 ID photo. scripts/build-card-variants.mjs
+// draws the 360 and 720px steps from the supplied pictures. Keep the full
+// files available for high-density displays.
 // A source without a delivery copy gets one at its own width (`build`).
 // `sourceWidth`: a supplied file wider than its delivery copy adds a step at
 // its own width (a WebP re-encode of the supplied pixels).
@@ -221,16 +258,38 @@ export const PORTRAIT_THUMBNAILS: Record<string, ImageSet> = {
   ),
 };
 
-// Tiles, measured at 320-1920 px with their crop zoom (up to 1.3): two
-// columns under 560 px, three to 899 px, four to 1099 px, then five, and an
-// opened profile's face at about 28% of the row (at most 480 px).
+// The 04 rings (styles-ring-world.css) are 82% of their column, at most
+// 260px even with PROFILE open. After the 7px inset on each side and up to
+// 1.3× zoom, the largest face is 320px. At 320px an open profile spans
+// the row (221–287px of image). Keep 2x phones above the 360w cutoff
+// even where 56vw alone gives 179.2px. Quotes and the ID reuse this file.
 export const PORTRAIT_THUMBNAIL_SIZES =
-  "(max-width: 559px) 56vw, (max-width: 899px) 37vw, (max-width: 1099px) 29vw, min(28.3vw, 480px)";
+  "(max-width: 559px) max(56vw, 184px), (max-width: 899px) 37vw, (max-width: 1099px) 29vw, min(28.3vw, 340px)";
 
 export function portraitThumbnail(source: string) {
   const set = PORTRAIT_THUMBNAILS[source];
   return set ? { srcSet: srcSet(set), sizes: PORTRAIT_THUMBNAIL_SIZES } : {};
 }
+
+// The console fits the entire drawing, so delivery also needs the height.
+// Keep the Dream page's copy and other route data out of this shared module.
+const DREAM_POSTER_SOURCES = [
+  ["/dream-chapter-poster-01.jpeg", 1126, 1397],
+  ["/dream-chapter-poster-02.jpeg", 1024, 1536],
+  ["/dream-chapter-poster-03.jpeg", 1448, 1086],
+  ["/dream-chapter-poster-04.jpeg", 1448, 1086],
+  ["/dream-chapter-poster-05.jpeg", 1448, 1086],
+  ["/dream-chapter-poster-06.jpeg", 1086, 1448],
+  ["/dream-chapter-poster-07.jpeg", 1024, 1535],
+  ["/dream-chapter-poster-08.jpeg", 1086, 1448],
+  ["/dream-chapter-poster-09.jpeg", 1024, 1280],
+  ["/dream-chapter-poster-10.jpeg", 1280, 720],
+  ["/dream-chapter-poster-11.jpeg", 1280, 960],
+  ["/dream-chapter-poster-12.jpeg", 1254, 1254],
+  ["/dream-chapter-poster-13.jpeg", 1280, 853],
+  ["/dream-chapter-poster-14.jpeg", 1280, 723],
+  ["/dream-chapter-poster-15.jpeg", 1280, 720],
+] as const;
 
 // The World hero's poster deck turns every 5.2s and fetches the next poster:
 // 32 supplied JPEGs of 225-800 KB (11.9 MB for the round). The same file
@@ -240,7 +299,7 @@ export function portraitThumbnail(source: string) {
 // the 1x srcset so warmups and DOM updates select the same resource. The first
 // poster keeps its delivery file, which the opening's handoff and the route
 // preload share, and the two rider key visuals reuse the rider panel's WebPs.
-const POSTER_SOURCES: readonly (readonly [string, number])[] = [
+const POSTER_SOURCES: readonly (readonly [string, number, number?])[] = [
   ["/poster-card-03.jpeg", 1086],
   ["/poster-card-04.jpeg", 1023],
   ["/poster-card-05.jpeg", 1086],
@@ -271,24 +330,7 @@ const POSTER_SOURCES: readonly (readonly [string, number])[] = [
   ["/poster-card-31.jpeg", 1122],
   ["/poster-card-32-20260825.jpeg", 1122],
   ["/poster-card-33.jpeg", 1122],
-  // The Dream Chapter's poster console turns the same way (15 JPEGs of
-  // 190-700 KB). Poster 05's full zoom image also serves as the fallback
-  // for the responsive cover and its preload.
-  ["/dream-chapter-poster-01.jpeg", 1126],
-  ["/dream-chapter-poster-02.jpeg", 1024],
-  ["/dream-chapter-poster-03.jpeg", 1448],
-  ["/dream-chapter-poster-04.jpeg", 1448],
-  ["/dream-chapter-poster-05.jpeg", 1448],
-  ["/dream-chapter-poster-06.jpeg", 1086],
-  ["/dream-chapter-poster-07.jpeg", 1024],
-  ["/dream-chapter-poster-08.jpeg", 1086],
-  ["/dream-chapter-poster-09.jpeg", 1024],
-  ["/dream-chapter-poster-10.jpeg", 1280],
-  ["/dream-chapter-poster-11.jpeg", 1280],
-  ["/dream-chapter-poster-12.jpeg", 1254],
-  ["/dream-chapter-poster-13.jpeg", 1280],
-  ["/dream-chapter-poster-14.jpeg", 1280],
-  ["/dream-chapter-poster-15.jpeg", 1280],
+  ...DREAM_POSTER_SOURCES,
 ];
 
 export const POSTER_IMAGES: Record<string, ImageSet> = {
@@ -347,14 +389,20 @@ const dreamPrint = (number: string, width: number, steps: number[] = []): ImageS
 // The Gallery already delivers these same uncropped illustrations. Reuse its
 // verified reprints rather than storing or encoding the artwork a second time.
 // The last candidate stays the exact file used in the full-resolution viewer.
-function galleryDreamPrint(number: string, width: number, gallery: string, steps: number[]): ImageSet {
-  const set = dreamPrint(number, width);
+function galleryDreamPrint(
+  number: string,
+  width: number,
+  gallery: string,
+  steps: number[],
+  localSteps?: number[],
+): ImageSet {
+  const set = dreamPrint(number, width, localSteps);
   return {
     source: set.source,
     variants: [
       ...steps.map((step) => ({ path: `/gallery/${gallery}-${step}.webp`, width: step })),
-      set.variants.at(-1)!,
-    ],
+      ...(localSteps ? set.variants : [set.variants.at(-1)!]),
+    ].sort((a, b) => a.width - b.width),
   };
 }
 
@@ -384,11 +432,13 @@ export const DREAM_PROGRAMME_PRINTS: Record<string, ImageSet> = {
   "/dream-chapter-poster-07.jpeg": galleryDreamPrint("07", 1024, "g61", [288, 480]),
   "/dream-chapter-poster-08.jpeg": dreamPrint("08", 1086),
   "/dream-chapter-poster-09.jpeg": dreamPrint("09", 1024),
-  "/dream-chapter-poster-10.jpeg": dreamPrint("10", 1280, [768]),
+  // g65 and g49 were printed from the exact supplied JPEGs. Keep the local
+  // 320/768 steps between Gallery reprints, and the original zoom delivery.
+  "/dream-chapter-poster-10.jpeg": galleryDreamPrint("10", 1280, "g65", [480, 900], [768]),
   "/dream-chapter-poster-11.jpeg": dreamPrint("11", 1280),
   "/dream-chapter-poster-12.jpeg": dreamPrint("12", 1254),
   "/dream-chapter-poster-13.jpeg": dreamPrint("13", 1280, [768]),
-  "/dream-chapter-poster-14.jpeg": dreamPrint("14", 1280, [768]),
+  "/dream-chapter-poster-14.jpeg": galleryDreamPrint("14", 1280, "g49", [480, 900], [768]),
   "/dream-chapter-poster-15.jpeg": dreamPrint("15", 1280),
 };
 export const DREAM_PROGRAMME_LOGO: ImageSet = {
@@ -398,17 +448,32 @@ export const DREAM_PROGRAMME_LOGO: ImageSet = {
     { path: "/dream-chapter-logo-delivery.webp", width: 960 },
   ],
 };
-export const DREAM_PROGRAMME_TABS: ImageSet[] = Array.from({ length: 15 }, (_, index) => {
+export const DREAM_PROGRAMME_TABS = Array.from({ length: 15 }, (_, index) => {
   const number = String(index + 1).padStart(2, "0");
+  const source = `/dream-chapter-poster-${number}.jpeg`;
   const stem = `/dream-chapter-poster-thumb-${number}`;
+  const fallback = `${stem}.jpeg`;
+  // The three widescreen posters are cropped to tall tabs. At 390px
+  // and DPR 3 the painted width exceeds 520px. Reuse the programme's
+  // existing medium prints, keeping full zoom deliveries out of the rail.
+  const wide = number === "10" || number === "14"
+    ? DREAM_PROGRAMME_PRINTS[source].variants
+        .filter(({ width }) => width === 480 || width === 768)
+        .map(({ path, width }) => ({ path, width }))
+    : number === "15" ? [{ path: `${stem}-768.webp`, width: 768, build: true }] : [];
   return {
-    source: `/dream-chapter-poster-${number}.jpeg`,
+    source,
+    fallback,
     variants: [
       { path: `${stem}-192.webp`, width: 192, build: true },
-      { path: `${stem}.jpeg`, width: number === "09" ? 256 : 320 },
+      // The cover's 384px print is both smaller and sharper than its 320px JPEG.
+      number === "05"
+        ? DREAM_PROGRAMME_PRINTS[source].variants[0]
+        : { path: fallback, width: number === "09" ? 256 : 320 },
+      ...wide,
     ],
   };
-});
+}) satisfies ImageSet[];
 
 // Cover and preload sizes match the 4:3 printed spread and the painted
 // logo (its outer box is wider than its ink on compact and tablet layouts).
@@ -424,14 +489,71 @@ export const DREAM_COVER_LOGO = {
 // Account for the height of the shallow, cover-cropped still on phones.
 // The projection room omits sizes and retains its full-size zoom image.
 export const DREAM_ACT_STILL_SIZES = "(max-width: 560px) max(205px, 42vw), min(51vw, 748px)";
-export const DREAM_CONSOLE_SIZES = "(max-width: 560px) calc(100vw - 48px), min(75vw, 72vh, 960px)";
+
+// The print is contained inside the frame. A phone has at most 390px of
+// painted height, a stacked tablet 560px. With a side rail the stage is
+// 62svh tall (620px max), including caption, border and mat (at least 122px).
+export function dreamConsoleSizes(source: string, aspect: number) {
+  const cap = (height: number) => `${Math.ceil(height * aspect)}px`;
+  // Retain the phone's original quality threshold for the small JPEG.
+  const phone = "(max-width: 560px) calc(100vw - 48px)";
+  const { variants } = DREAM_PROGRAMME_PRINTS[source];
+  if (variants.length === 2 && variants[0].path.endsWith(".jpeg")) {
+    // With no intermediate print, keep the old 72vh quality floor. On
+    // short landscapes the poster can still fill a 390px-high frame.
+    return `${phone}, max(72vh, ${cap(390)})`;
+  }
+  const ratio = Math.ceil(aspect * 1000) / 1000;
+  return [
+    phone,
+    `(max-width: 640px) min(84vw, ${cap(390)})`,
+    `(max-height: 560px) and (orientation: landscape) min(84vw, ${cap(390)})`,
+    `(min-width: 981px) and (min-height: 600px) and (orientation: landscape) min(calc(84vw - 218px), calc((min(62svh, 620px) - 121px) * ${ratio}))`,
+    `min(84vw, ${cap(560)})`,
+  ].join(", ");
+}
+
+export const DREAM_CONSOLE_SIZES: Readonly<Record<string, string>> = Object.fromEntries(
+  DREAM_POSTER_SOURCES.map(([source, width, height]) => [source, dreamConsoleSizes(source, width / height)]),
+);
+type PosterSizes = string | typeof DREAM_CONSOLE_SIZES;
 
 export function dreamPosterTab(index: number, aspect: number) {
   const set = DREAM_PROGRAMME_TABS[index];
-  return { srcSet: srcSet(set), sizes: `${Math.ceil(100 * Math.max(1, aspect))}px` };
+  // The horizontal rail uses 0.76-ratio buttons with 1px borders. A side
+  // rail has two columns and rows capped at 92px. Cover fills both axes.
+  // Reserve the release spring from 0.95 to hover (1.06) or rest (1).
+  const slot = (width: number, height: number, scale = 1.07) =>
+    `${Math.ceil(Math.max(width, height * aspect) * scale)}px`;
+  const rail = (width: number, scale?: number) => slot(width - 2, width / 0.76 - 2, scale);
+  const hover = "(hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference)";
+  return {
+    srcSet: srcSet(set),
+    sizes: [
+      `(max-width: 640px) ${rail(76)}`,
+      `(max-width: 980px) and ${hover} ${rail(92)}`,
+      `(max-width: 980px) ${rail(92, 1.005)}`,
+      `(min-width: 981px) and (min-height: 600px) and (orientation: landscape) ${slot(85, 90)}`,
+      `${hover} ${rail(104)}`,
+      rail(104, 1.005),
+    ].join(", "),
+  };
 }
 
-export function posterImage(source: string, sizes?: string) {
+export function dreamScreeningTab(index: number, aspect: number) {
+  const set = DREAM_PROGRAMME_TABS[index];
+  // Filmstrip buttons are 56px wide with 1px borders and 2px padding.
+  // Cover can paint a wider source when a landscape poster fills the height.
+  const width = (height: number) => `${Math.ceil(Math.max(50, height * aspect))}px`;
+  return {
+    src: set.fallback,
+    srcSet: srcSet(set),
+    sizes: `(max-height: 520px) and (orientation: landscape) ${width(42)}, (max-width: 540px) ${width(56)}, ${width(58)}`,
+  };
+}
+
+export function posterImage(source: string, slots?: PosterSizes) {
+  const sizes = typeof slots === "string" ? slots : slots?.[source];
   const print = sizes && DREAM_PROGRAMME_PRINTS[source];
   if (print) return { src: print.variants.at(-1)!.path, srcSet: srcSet(print), sizes };
   const set = POSTER_IMAGES[source];
@@ -458,7 +580,7 @@ export function posterImage(source: string, sizes?: string) {
 export function preparePosterImage(
   image: HTMLImageElement,
   source: string,
-  sizes?: string,
+  sizes?: PosterSizes,
 ) {
   const choice = posterImage(source, sizes);
   if (choice.sizes) image.sizes = choice.sizes;
@@ -466,16 +588,18 @@ export function preparePosterImage(
   image.src = choice.src ?? source;
 }
 
-// Card slots (measured 2026-10-15 at 320-2560 px; the STAGE grid): 0.6 as
-// wide as tall, and tall by viewport width: about 82vw - 62 px to 359 px,
-// 51vw - 33 px to 559, 47vw - 9 px to 860, 22vw - 2 px to 1365, then 297 px.
-// The art crops with cover, so it needs the slot's height times its aspect
-// ratio (or the slot's width, for art narrower than the slot).
+// Rex, Shuza and Reemu share a file with the 04 CAST FILES portraits.
+// On phones the open profile fills the row. The unzoomed image occupies
+// 82% of that row (at least 32px of gutters), less the two 7px insets,
+// up to 246px. Portrait tablets can show two columns through 699px.
+// Preserve the STAGE crop allowance through 860px to avoid dropping a
+// quality step, then cover 34% of the row through 899px and 26% beyond.
+// 26% × 82% × 91.2% (after gutters) ≈ 19.5vw. The lower bounds also
+// cover a hovered 六詠 ring, which switches layouts after 560px.
 const managerSizes = (aspect: number) => {
   const k = Math.max(aspect, 0.6);
-  const slot = (vw: number, px: number) =>
-    `calc(${+(vw * k).toFixed(1)}vw - ${Math.floor(px * k)}px)`;
-  return `(max-width: 359px) ${slot(82.1, 62)}, (max-width: 559px) ${slot(50.9, 33)}, (max-width: 860px) ${slot(46.6, 9)}, (max-width: 1365px) ${slot(22.1, 2)}, ${Math.ceil(298 * k)}px`;
+  const tablet = `calc(${+(46.6 * k).toFixed(1)}vw - ${Math.floor(9 * k)}px)`;
+  return `(max-width: 559px) min(246px, calc(82vw - 40px)), (max-width: 699px) and (orientation: portrait) 35vw, (max-width: 860px) max(190px, ${tablet}), (max-width: 899px) 26vw, clamp(180px, calc(19.5vw - 14px), 246px)`;
 };
 
 function srcSet(set: ImageSet) {
@@ -502,9 +626,24 @@ export function briefStageArt(source: string, aspect: number) {
   };
 }
 
+// The remaining three only appear in the 六詠 ring and 05's 44px icons.
+// Diameter: 31.5% of the phone panel (inside the page and panel gutters),
+// then at most 22.5% of 660px. Allow for Lejas's 1.06 crop and up to 1.2x
+// on hover. Zeus needs the diameter times 640/497 to cover the circle.
+const ringSizes =
+  "(max-width: 560px) and (hover: none) calc(35vw - 12px), (max-width: 560px) calc(38vw - 20px), (hover: none) 160px, 180px";
+const zeusRingSizes =
+  "(max-width: 560px) and (hover: none) calc(43vw - 17px), (max-width: 560px) calc(48vw - 20px), (hover: none) 196px, 228px";
+
 export function managerThumbnail(name: keyof typeof MANAGER_THUMBNAILS) {
   const set = MANAGER_THUMBNAILS[name];
-  return { srcSet: srcSet(set), sizes: managerSizes(set.aspect) };
+  const sizes =
+    name === "zeus"
+      ? zeusRingSizes
+      : name === "opus" || name === "lejas-portrait"
+        ? ringSizes
+        : managerSizes(set.aspect);
+  return { srcSet: srcSet(set), sizes };
 }
 
 

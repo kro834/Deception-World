@@ -68,6 +68,59 @@
 
   if (window.parent === window) return;
 
+  // Only the first opening belongs to the shared link. A pending settle
+  // timer can outlive pagehide if the frame goes into the back-forward cache.
+  let revealOnOpen = ID.test(requestedForm);
+  if (revealOnOpen) {
+    window.addEventListener(
+      "pagehide",
+      () => {
+        revealOnOpen = false;
+      },
+      { once: true },
+    );
+  }
+  const revealChip = (chip) => {
+    const rail = chip.closest(".progression");
+    if (!rail || rail.scrollTop || !rail.clientWidth || !rail.clientHeight) return;
+    const style = window.getComputedStyle(rail);
+    const box = rail.getBoundingClientRect();
+    const left = box.left + rail.clientLeft;
+    const top = box.top + rail.clientTop;
+    // The phone rail snaps its first tier to the leading edge on load.
+    // That consumes the rail's padding and can leave a nonzero scrollLeft.
+    // Keep any other position the browser or reader has already chosen.
+    if (rail.scrollLeft) {
+      const first = rail.querySelector(".stage");
+      if (
+        !style.scrollSnapType.startsWith("x") ||
+        !first ||
+        Math.abs(first.getBoundingClientRect().left - left) > 1
+      ) {
+        return;
+      }
+    }
+    // A tier can be wider than the viewport. Centre the actual selected
+    // chip inside the rail alone, even while the rail is below the fold.
+    const rect = chip.getBoundingClientRect();
+    if (!rect.width || !rect.height) return;
+    if (
+      style.overflowX === "auto" &&
+      rail.scrollWidth > rail.clientWidth &&
+      (rect.left < left || rect.right > left + rail.clientWidth)
+    ) {
+      const x = rail.scrollLeft + rect.left - left - (rail.clientWidth - rect.width) / 2;
+      rail.scrollTo({ left: x, behavior: "instant" });
+    } else if (
+      style.overflowY === "auto" &&
+      rail.scrollHeight > rail.clientHeight &&
+      (rect.top < top || rect.bottom > top + rail.clientHeight)
+    ) {
+      const y = rect.top - top - (rail.clientHeight - rect.height) / 2;
+      rail.scrollTo({ top: y, behavior: "instant" });
+    }
+  };
+
   // The pair the markup opens with (Multi / Last Multi, Stella / Royal).
   const defaultPair = () =>
     sides
@@ -99,6 +152,7 @@
   document.addEventListener("archive:formchange", (event) => {
     const detail = event.detail || {};
     if (!ID.test(detail.formId || "")) return;
+    revealOnOpen = false;
     const form = detail.isDefault ? null : detail.formId;
     if (form === state.form) return;
     state.form = form;
@@ -140,6 +194,7 @@
         compare.addEventListener(type, readPair);
       }
     }
+    if (revealOnOpen && state.form === requestedForm) revealChip(selected);
   };
   // A deferred script runs while readyState is already "interactive", before
   // DOMContentLoaded: a timer queued now could read the chips before the

@@ -19,15 +19,22 @@ const flat = (css) => strip(css).replace(/\s+/g, " ");
 test("the World hero's bar fallback is the bar's real height", async () => {
   const programme = flat(await read("src/styles-world-programme.css"));
   const neo = flat(await read("src/styles-world-neo.css"));
+  const stage = flat(await read("src/styles-world-artwork-stage.css"));
   assert.match(
     programme,
     /\.site-shell\.film-edition > \.hero \{[^}]*padding: calc\(var\(--film-topbar-height, 76px\) \+ 32px\) 6vw 56px;/,
   );
   assert.match(neo, /inset: calc\(var\(--film-topbar-height, 76px\) \+ 14px\) 18px 18px;/);
+  assert.match(stage, /#top\.world-artwork-hero \{[^}]*padding: calc\(var\(--film-topbar-height, 76px\) \+ var\(--world-stage-top\)\)/);
+  assert.match(
+    stage,
+    /@media \(max-width: 760px\) \{ [^{]*#top\.world-artwork-hero \{ padding-top: calc\( var\(--film-topbar-height, calc\(64px \+ env\(safe-area-inset-top\)\)\) \+ var\(--world-stage-top\) \);/,
+  );
   // No World rule guesses a desktop bar taller than it is.
   for (const [name, css] of [
     ["programme", programme],
     ["neo", neo],
+    ["stage", stage],
   ]) {
     assert.doesNotMatch(css, /--film-topbar-height, 80px/, name);
   }

@@ -5,23 +5,38 @@
  * @param {() => void} cancel
  * @param {Window & typeof globalThis} [win]
  * @param {Document} [doc]
+ * @param {{ cancelOnAdditionalTouch?: boolean, onViewportChange?: () => void }} [options]
  */
-export function watchSideMenuSwipeLifecycle(cancel, win = window, doc = document) {
+export function watchSideMenuSwipeLifecycle(cancel, win = window, doc = document, options = {}) {
   let width = win.innerWidth;
+  let height = win.innerHeight;
   const onResize = () => {
-    const next = win.innerWidth;
-    if (Math.abs(next - width) >= 1) cancel();
-    width = next;
+    if (win.innerWidth === width && win.innerHeight === height) return;
+    if (Math.abs(win.innerWidth - width) >= 1) cancel();
+    width = win.innerWidth;
+    height = win.innerHeight;
+    options.onViewportChange?.();
   };
   const onVisibility = () => {
     if (doc.hidden) cancel();
   };
+  // Catch a second finger even on the dial (which stops propagation) or
+  // the scrim. The closed iPhone edge gesture already counts touchstart.
+  const onPointerDown = (event) => {
+    if (event.pointerType === "touch" && !event.isPrimary) cancel();
+  };
+  if (options.cancelOnAdditionalTouch) {
+    win.addEventListener("pointerdown", onPointerDown, { capture: true, passive: true });
+  }
   win.addEventListener("resize", onResize, { passive: true });
   win.addEventListener("orientationchange", cancel);
   win.addEventListener("blur", cancel);
   win.addEventListener("pagehide", cancel);
   doc.addEventListener("visibilitychange", onVisibility);
   return () => {
+    if (options.cancelOnAdditionalTouch) {
+      win.removeEventListener("pointerdown", onPointerDown, { capture: true });
+    }
     win.removeEventListener("resize", onResize);
     win.removeEventListener("orientationchange", cancel);
     win.removeEventListener("blur", cancel);

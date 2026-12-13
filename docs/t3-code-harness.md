@@ -30,10 +30,12 @@ Theo Browne 氏の解説記事 [What is a "harness"?](https://t3.gg/blog/post/wh
 ### 2.2 `scripts/t3-worktree.mjs`（ゼロシークレット高速プロビジョニング & Settle 掃除）
 
 - **高速・ゼロシークレット Setup（`node scripts/t3-worktree.mjs setup`）**:
-  - メインチェックアウトの秘匿 `.env` は一切コピーせず（秘密漏洩防止）、`package-lock.json` がバイト一致する場合はメインの `node_modules` をシンボリックリンク共有して数ミリ秒で依存解決を完了します。
+  - メインの `.env` はコピーしません。両方の `package-lock.json` がバイト単位で一致し、メインに `node_modules` があれば、依存ディレクトリをリンクで共有できます。再実行時も照合し、メインを指すリンクが使えなくなった場合はリンクだけを外します。必要に応じて作業ツリー内で `npm ci` を実行します。
+  - 共有中にロックファイルが変わった場合は、ハーネスが検証開始前に停止します。対象の作業ツリーで `node scripts/t3-worktree.mjs setup` を再実行してください。永続保存するレポートは `--output` で全作業ツリーの外に置くと、次の検証でソース差分に混ざりません。
   - 続けてクリーン環境（`DATABASE_URL=""`, `APPLY_DESTRUCTIVE_MIGRATIONS="0"`）で `assemble-source --missing-only`、`build-phrase-terms.mjs`、および `.gitignore` 対象の `build-release-identity.mjs` を実行し、作成直後の worktree から即座に `npm run typecheck` や `npm test` が通る状態を整えます。
 - **メイン保護付き Settle（`node scripts/t3-worktree.mjs settle`）**:
-  - `.git` がファイルであるリンク先 worktree のみを対象に `.vercel/output`・`.tanstack`・`.nitro`・`dist`・`artifacts/harness` を削除し、メインチェックアウト（`.git` ディレクトリ）は自動保護します。
+  - Git に登録されたリンク先で、作業ツリーと Git 管理領域が互いを指していることを確認します。通常の Settle はメインを保護し、実行中の作業ツリーには `worktree-busy` を返します。別の Git ディレクトリを持つメインや、コピーした `.git` ファイルにも注意してください。
+  - 対象は `.vercel/output`・`.tanstack`・`.nitro`・`dist`・`artifacts/harness` です。パス途中のシンボリックリンク、その中に別のチェックアウトや Git インデックス上のファイルがあるディレクトリは除外します。残す証拠は、最初から作業ツリー外の空の専用ディレクトリを `--output` に指定してください。
 
 ### 2.3 `CLAUDE.md` → `@AGENTS.md` 単一正本化
 
@@ -41,12 +43,14 @@ Theo Browne 氏の解説記事 [What is a "harness"?](https://t3.gg/blog/post/wh
 
 ### 2.4 `acquireLock` の二層スコープ排他（静的並列 × ブラウザ直列）
 
-`scripts/harness/runtime.mjs` の `acquireLock(root, { scope })` は実行内容に応じてロック粒度を切り替えます。
+`plan` は読み取り専用です。検証の実行と Setup・Settle は、同じ作業ツリーでは一度に一つに限ります。ブラウザや比較の実行ではリポジトリ共通のロックも取得します。
 
 | 実行モード | 条件 | ロックスコープ | 並列 Worktree 間の挙動 |
 | --- | --- | --- | --- |
-| `npm run harness -- run --no-browser` | `--no-browser` かつ `--probe` / `--memory` なしの `run` | **`worktree`**（各 worktree パス単位） | **並列実行可能**。複数 worktree スレッドで同時に型検査・Lint・単体テストを回してもブロックしない。 |
-| `npm run harness -- run` / `compare` / `--probe` | 実ブラウザ検証・ヒープ検証・フレーム計測を含む実行 | **`repository`**（`--git-common-dir` 単位） | **全 worktree 横断で直列排他**。CPU / GPU 競合によるフレームタイミング汚染を防止。 |
+| `npm run harness -- run --no-browser` | `--probe` / `--memory` なしの静的検証 | `--absolute-git-dir` ごと | 別の作業ツリーでは同時に実行できます。 |
+| `npm run harness -- run` / `compare` / `--probe` / `--memory` | 左記の静的検証以外 | 作業ツリーと `--git-common-dir` の両方 | 同じ Git 管理領域内では一度に一つだけ実行できます。 |
+
+Git 管理領域にロックを置くため、作業ディレクトリへの別名や `TMPDIR` の違いで排他は分かれません。別クローン、単独の検証スクリプト、他の作業ツリーでのビルドや静的検証は同時に動き得ます。比較計測の前に同じマシンの負荷を確認してください。通常の中断には Ctrl+C または SIGTERM を使います。強制終了後は、子プロセスや一時作業ツリーが残っていないか確認してください。
 
 ## 3. 実践運用プレイブック
 

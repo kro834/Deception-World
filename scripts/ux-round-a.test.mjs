@@ -15,7 +15,7 @@ const read = (path) =>
 const guard = read("src/lib/tap-through-guard.ts");
 const zeus = read("src/components/zeus-button.tsx");
 const rising = read("src/components/world/rising-world.tsx");
-const loadGate = read("src/components/load-gate.tsx") + "\n" + read("src/components/route-scroll-guards.tsx");
+const loadGate = read("src/components/route-scroll-guards.ts");
 const layer = read("src/styles-world/25.css");
 const title = read("src/components/cinematic/title-sequence.tsx");
 

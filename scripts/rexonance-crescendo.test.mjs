@@ -369,7 +369,7 @@ test("the new suit-up code is fetched on demand, only by Rexonance's surge layer
   for (const path of walk("src/routes"))
     assert.doesNotMatch(read(path), /rexonance-skin-|suit-crescendo|suit-skin/);
   assert.doesNotMatch(
-    read("src/components/load-gate.tsx"),
+    read("src/components/load-gate-controller.tsx"),
     /rexonance-skin-|suit-crescendo|suit-skin/,
   );
   // The modules themselves import nothing (each is its own chunk).

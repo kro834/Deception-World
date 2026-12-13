@@ -5,7 +5,7 @@ import { chromium, webkit } from "playwright";
 const base = process.env.BASE_URL || "http://127.0.0.1:8289";
 const engine = process.env.PW_ENGINE || "chromium";
 assert.ok(["chromium", "webkit"].includes(engine));
-const out = `output/playwright/astra-search-${engine}`;
+const out = process.env.OUTPUT_DIR || `output/playwright/astra-search-${engine}`;
 await mkdir(out, { recursive: true });
 const browser = await (engine === "webkit"
   ? webkit.launch()

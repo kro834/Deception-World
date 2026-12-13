@@ -2,6 +2,7 @@
 // dossier (分解図), owner 2026-11-23: 「m1 d1で。」
 //   BASE_URL=http://localhost:<port> PW_BROWSER_CHANNEL=chrome node scripts/verify-orbit-menu-dossier.mjs
 import assert from "node:assert/strict";
+import { isDeepStrictEqual } from "node:util";
 import { chromium } from "playwright";
 
 const base = process.env.BASE_URL || "http://127.0.0.1:8082";
@@ -35,7 +36,102 @@ async function openMenu(page) {
   await settle(page, 1500);
 }
 
+async function checkChapterSkip(page, hash) {
+  const label = `${page.viewportSize().width} ${new URL(page.url()).pathname}${hash}`;
+  const entry = () =>
+    page.evaluate(() => ({
+      url: location.href,
+      length: history.length,
+      key: history.state?.__TSR_key,
+      index: history.state?.__TSR_index,
+    }));
+  const main = page.locator("main");
+  const heading = main.getByRole("heading", { level: 1 }).and(page.locator("h1#main"));
+  const checkReading = async (stage) => {
+    const panels = await main.getByRole("tabpanel").evaluateAll((nodes) => nodes.map((n) => n.id));
+    check(
+      `${label}: ${stage} skip, the h1 and only the 人物資料 panel are exposed`,
+      (await heading.isVisible()) && isDeepStrictEqual(panels, ["dossier-index"]),
+      panels.join(),
+    );
+    if (page.viewportSize().width === 390) {
+      // The orbit docks on phones. Check the bar's current link even when
+      // scrolling takes the bar out of the viewport on short screens.
+      const current = await main
+        .locator('.dossier-reader-links > a[aria-current="location"]')
+        .and(main.getByRole("link"))
+        .filter({ visible: true })
+        .evaluateAll((links) => links.map((link) => link.id));
+      check(
+        `${label}: ${stage} skip, the reading bar marks only 人物資料 as current`,
+        isDeepStrictEqual(current, ["dossier-reader-link-dossier-index"]),
+        current.join(),
+      );
+    }
+  };
+  const prose = page.locator(`#dossier-index ${hash} .manager-copy-body > p`);
+  await prose.first().waitFor({ state: "visible" });
+  const text = await prose.allTextContents();
+  const before = await entry();
+  check(
+    `${label}: the chapter is open before skipping`,
+    new URL(before.url).hash === hash &&
+      (await part(page)) === "dossier-index" &&
+      text.length > 0 &&
+      text.every((paragraph) => paragraph.trim()),
+  );
+
+  await checkReading("before");
+  await page.getByRole("link", { name: "本文へスキップ", exact: true }).press("Enter");
+  // The orbit follows fragment clicks on the next frame. Checking immediately
+  // would miss it reopening the profile after the skip has focused the heading.
+  await settle(page);
+  await checkReading("after");
+  check(
+    `${label}: skip focuses the dossier heading`,
+    await heading.and(page.locator(":focus")).isVisible(),
+  );
+  check(
+    `${label}: skip preserves the chapter URL and history entry`,
+    isDeepStrictEqual(await entry(), before),
+  );
+  const selected = page.locator('#dossier-orbit-tab-dossier-index[aria-selected="true"]');
+  const visibleText = await prose.filter({ visible: true }).allTextContents();
+  check(
+    `${label}: skip keeps the selected part and its chapter text`,
+    (await part(page)) === "dossier-index" &&
+      (await selected.count()) === 1 &&
+      isDeepStrictEqual(visibleText, text),
+  );
+}
+
 try {
+  // A streamed dossier must remain a readable document without the orbit.
+  {
+    const page = await browser.newPage({
+      javaScriptEnabled: false,
+      viewport: { width: 320, height: 820 },
+    });
+    try {
+      await page.goto(`${base}/characters/dante#character-section-04`, {
+        waitUntil: "domcontentloaded",
+      });
+      const chapter = page.locator("#character-section-04");
+      const text = page.locator("#dossier-index .manager-copy-body > p");
+      check(
+        "320: script-free dossier keeps its heading, chapters and native anchors",
+        (await page.getByRole("heading", { level: 1 }).isVisible()) &&
+          (await chapter.getByRole("heading", { level: 2 }).isVisible()) &&
+          (await chapter.locator(".manager-copy-body > p").first().isVisible()) &&
+          (await text.filter({ visible: true }).count()) === (await text.count()) &&
+          (await page.locator(".dossier-orbit").isHidden()) &&
+          (await page.locator(".dossier-reader-links a[aria-current]").count()) === 0,
+      );
+    } finally {
+      await page.close();
+    }
+  }
+
   // ---- The dial: mouse drag, wheel, keyboard, and what is in the layout ----
   {
     const page = await browser.newPage({ viewport: { width: 1440, height: 900 } });
@@ -299,6 +395,17 @@ try {
       await page.keyboard.press("End");
       await settle(page, 900);
       check("End goes to the last part", (await part(page)) === "form-records");
+      check(
+        "End keeps the controls and first form in view",
+        await page.evaluate(() => {
+          const active = document.activeElement;
+          const bounds = active.getBoundingClientRect();
+          const form = document.getElementById("form-records").getBoundingClientRect();
+          return active.id === "dossier-reader-link-form-records" &&
+            bounds.top >= 0 && bounds.bottom <= innerHeight &&
+            form.top < innerHeight / 2 && form.bottom > bounds.bottom;
+        }),
+      );
       await page.keyboard.press("Home");
       await settle(page, 900);
       check("Home goes to the first part", (await part(page)) === "dossier-profile");
@@ -358,6 +465,7 @@ try {
       `${width}: a chapter anchor lands inside its part`,
       chapter >= 0 && chapter < height * 0.6,
     );
+    await checkChapterSkip(page, "#character-section-03");
     await openMenu(page);
     await page.evaluate(() => document.getElementById("command-atlas-tab-sections").click());
     await settle(page, 700);
@@ -368,6 +476,8 @@ try {
       (await part(page)) === "form-records",
     );
     check(`${width}: the dossier has no sideways overflow`, (await overflow(page)) <= 0);
+    await page.goto(`${base}/characters/dante#character-section-04`, { waitUntil: "networkidle" });
+    await checkChapterSkip(page, "#character-section-04");
     check(`${width}: no runtime errors`, errors.length === 0, errors.join(" | "));
     await context.close();
   }
@@ -428,6 +538,12 @@ try {
       await settle(page, 1200);
       const tabs = await page.locator('.dossier-orbit [role="tab"]').count();
       check(`${path}: ${count} parts on the orbit`, tabs === count, String(tabs));
+      const orbit = page.locator(".dossier-orbit");
+      const name = await orbit.getAttribute("aria-label");
+      check(
+        `${path}: the tablist exposes the dossier's accessible name`,
+        !!name?.trim() && (await orbit.getByRole("tablist", { name, exact: true }).count()) === 1,
+      );
       check(`${path}: no sideways overflow`, (await overflow(page)) <= 0);
       if (path === "/characters/yoake-mamori") {
         const name = page.getByRole("heading", {
@@ -457,6 +573,23 @@ try {
         }),
       );
       check(`${path}: every tab controls its tabpanel`, panels.every(Boolean), panels.join());
+      if (path === "/characters/yoake-mamori") {
+        const rows = page.locator("#dossier-profile .manager-facts > div");
+        const order = await rows.evaluateAll((facts) =>
+          facts
+            .map((fact, index) => {
+              const { top, left, width, height } = fact.getBoundingClientRect();
+              return { top, left, number: width > 0 && height > 0 ? index + 1 : 0 };
+            })
+            .sort((a, b) => a.top - b.top || a.left - b.left)
+            .map((fact) => fact.number),
+        );
+        check(
+          `${path}: all 13 profile facts read in visual order`,
+          order.length === 13 && order.every((number, index) => number === index + 1),
+          order.join(),
+        );
+      }
       // The shared section chain: a part closed mid-scroll leaves nothing
       // held or invisible behind when it opens again.
       const ids = await page.$$eval('.dossier-orbit [role="tab"]', (els) => els.map((el) => el.id));

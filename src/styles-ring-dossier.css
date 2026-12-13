@@ -1260,24 +1260,42 @@ html[data-family="dossier"]:not(#r):not(#r):not(#r):not(#r):not(#r) body main.ma
   }
 }
 
-/* One part in the layout. */
-html[data-family="dossier"]:not(#r):not(#r):not(#r):not(#r):not(#r)
-  body
-  main.manager-page:has(> .dossier-orbit[data-part="dossier-profile"])
-  > :is(#identity-records, #dossier-index, #form-records, #special-site, .rider-partner-forms),
-html[data-family="dossier"]:not(#r):not(#r):not(#r):not(#r):not(#r)
-  body
-  main.manager-page:has(> .dossier-orbit[data-part="identity-records"])
-  > :is(#dossier-index, #form-records, #special-site, .rider-partner-forms),
-html[data-family="dossier"]:not(#r):not(#r):not(#r):not(#r):not(#r)
-  body
-  main.manager-page:has(> .dossier-orbit[data-part="dossier-index"])
-  > :is(#identity-records, #form-records, #special-site, .rider-partner-forms),
-html[data-family="dossier"]:not(#r):not(#r):not(#r):not(#r):not(#r)
-  body
-  main.manager-page:has(> .dossier-orbit[data-part="form-records"])
-  > :is(#identity-records, #dossier-index) {
-  display: none;
+/* Without scripts the completed dossier stays in React's hidden stream
+   segment. Match the base layer of the [hidden] rule and keep the native
+   reader links in place of the scripted tabs. */
+@media (scripting: none) {
+  @layer base {
+    html[data-family="dossier"] div[hidden][id^="S:"]:has(> main.manager-page > #dossier-profile) {
+      display: block !important;
+    }
+  }
+
+  html[data-family="dossier"] main.manager-page:has(> #dossier-profile) > .dossier-orbit {
+    display: none;
+  }
+}
+
+/* Only the live orbit can switch parts. With scripting disabled, keep
+   every part in its own layout and the document's reading order. */
+@media not all and (scripting: none) {
+  html[data-family="dossier"]:not(#r):not(#r):not(#r):not(#r):not(#r)
+    body
+    main.manager-page:has(> .dossier-orbit[data-part="dossier-profile"])
+    > :is(#identity-records, #dossier-index, #form-records, #special-site, .rider-partner-forms),
+  html[data-family="dossier"]:not(#r):not(#r):not(#r):not(#r):not(#r)
+    body
+    main.manager-page:has(> .dossier-orbit[data-part="identity-records"])
+    > :is(#dossier-index, #form-records, #special-site, .rider-partner-forms),
+  html[data-family="dossier"]:not(#r):not(#r):not(#r):not(#r):not(#r)
+    body
+    main.manager-page:has(> .dossier-orbit[data-part="dossier-index"])
+    > :is(#identity-records, #form-records, #special-site, .rider-partner-forms),
+  html[data-family="dossier"]:not(#r):not(#r):not(#r):not(#r):not(#r)
+    body
+    main.manager-page:has(> .dossier-orbit[data-part="form-records"])
+    > :is(#identity-records, #dossier-index) {
+    display: none;
+  }
 }
 
 /* Outside 人物紹介 the hero keeps the name only. */
@@ -1289,17 +1307,28 @@ html[data-family="dossier"]:not(#r):not(#r):not(#r):not(#r):not(#r)
   display: none;
 }
 
-/* This source belongs to the form records and stays beside their selector. */
+/* Saga has three source links. Wrap whole links so they cannot widen the
+   form cards or push the pickup controls beyond the edge of the page. */
 html[data-family="dossier"] main.manager-page .dossier-form-archive {
   display: flex;
   flex-wrap: wrap;
   justify-content: flex-end;
+  gap: 8px;
   min-width: 0;
   padding: 4px var(--sd-pad) 12px;
 }
 
 html[data-family="dossier"] main.manager-page .dossier-form-archive .dossier-read-link {
+  max-width: 100%;
   margin: 0;
+  overflow-wrap: anywhere;
+}
+
+/* Keep the driver's full label and arrow together at 320px. */
+@media (max-width: 359px) {
+  html[data-family="dossier"] main.manager-page .dossier-form-archive .dossier-read-link {
+    gap: 8px;
+  }
 }
 
 /* The figure: the art in a card at the orbit's centre. */
@@ -1874,6 +1903,21 @@ html[data-family="dossier"]:not(#r):not(#r):not(#r):not(#r):not(#r)
   }
 }
 
+/* The reader has already opened this page. Preserve the saved chapter's
+   position and visibility before and after the reveal observer responds. */
+@media (prefers-reduced-motion: no-preference) {
+  html:not([data-world-effects="economy"]) #dossier-index[data-dossier-restored] .manager-copy-section.dg-reveal[data-dossier-restored] {
+    animation: none;
+    visibility: visible;
+    opacity: 1;
+    translate: none;
+  }
+
+  html:not([data-world-effects="economy"]) main.manager-page:has(> #dossier-index[data-dossier-restored]) > .dossier-reader {
+    animation-duration: 0s;
+  }
+}
+
 @keyframes ring-d1-part {
   from {
     opacity: 0;
@@ -1969,7 +2013,7 @@ html[data-family="dossier"]:not(#r):not(#r):not(#r):not(#r):not(#r)
     ):not(#r)
     body
     main.manager-page:has(> .dossier-orbit)
-    > :is(#identity-records, #dossier-index, #form-records),
+    > :is(#identity-records, #dossier-index, #form-records):not([data-dossier-restored]),
   html[data-family="dossier"]:not([data-world-effects="economy"]):not(#r):not(#r):not(#r):not(
       #r
     ):not(#r)
@@ -2011,7 +2055,7 @@ html[data-family="dossier"]:not(#r):not(#r):not(#r):not(#r):not(#r)
       ):not(#r)
       body
       main.manager-page:has(> .dossier-orbit)
-      > :is(#identity-records, #dossier-index),
+      > :is(#identity-records, #dossier-index):not([data-dossier-restored]),
     html[data-family="dossier"]:not([data-world-effects="economy"]):not(#r):not(#r):not(#r):not(
         #r
       ):not(#r)
@@ -2330,13 +2374,13 @@ html[data-family="dossier"]:not(#r):not(#r):not(#r):not(#r):not(#r)
   letter-spacing: 0.12em;
 }
 
-/* The four reading tabs: 44px targets, and the current one carries a fill. */
+/* The four reading tabs: 48px targets, and the current one carries a fill. */
 html[data-family="dossier"]:not(#r):not(#r):not(#r):not(#r):not(#r)
   body
   main.manager-page
   .dossier-reader-links
   > a {
-  min-height: 44px;
+  min-height: 48px;
 }
 
 html[data-family="dossier"]:not(#r):not(#r):not(#r):not(#r):not(#r)

@@ -293,7 +293,34 @@
   font: 850 0.58rem/1 ui-monospace, "SFMono-Regular", "SF Mono", Menlo, monospace;
   letter-spacing: 0.04em;
   text-align: center;
-  white-space: nowrap;
+  box-sizing: border-box;
+  max-width: 100%;
+  white-space: normal;
+  overflow-wrap: anywhere;
+  text-wrap: balance;
+}
+
+/* Above the phone breakpoint, keep a badge beside the label only when
+   the cell fits both. Use the badge's own em so text-only enlargement
+   works even if the grid's font stays unchanged. At 12em the four-letter
+   badge and its gap still leave about six characters for the label. */
+@media (width > 480px) {
+  @supports (grid-row: calc(1 + sign(1em - 1cqi))) {
+    [id$="saga-form-compare-ios"] .compare-form-card .spec-item[data-compare-result] {
+      container-type: inline-size;
+      column-gap: 0 !important;
+    }
+
+    [id$="saga-form-compare-ios"] .spec-compare-badge {
+      --badge-below: max(0, sign(12em - 100cqi));
+      grid-column: calc(2 - var(--badge-below));
+      grid-row: calc(1 + 2 * var(--badge-below));
+      justify-self: start;
+      /* Keep the original gap beside the label, none on a separate row. */
+      margin-inline-start: calc(0.45rem * (1 - var(--badge-below)));
+      margin-top: calc(0.08rem * var(--badge-below));
+    }
+  }
 }
 
 [id$="saga-form-compare-ios"] .spec-item[data-compare-result="lead"] {
@@ -462,6 +489,11 @@
 
   [id$="saga-form-compare-ios"] .compare-form-card .viz-badge {
     justify-self: start;
+    min-width: 0;
+    max-width: 100%;
+    white-space: normal;
+    overflow-wrap: anywhere;
+    text-wrap: balance;
     font-size: max(11px, 0.6875rem) !important;
   }
 
@@ -507,6 +539,34 @@
   [id$="saga-form-compare-ios"] .compare-form-card .ability-list,
   [id$="saga-form-compare-ios"] .compare-form-card .ability-layout p {
     font-size: max(12px, 0.75rem) !important;
+  }
+}
+
+/* Realm's ability lists are nested grids. A long English heading or
+   phrase must not widen a whole list beyond the edge of its own card. */
+#realm--saga-form-compare-ios .compare-form-card .ability-cards,
+#realm--saga-form-compare-ios .compare-form-card .ability-cards > li {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+#realm--saga-form-compare-ios .compare-form-card .ability-panel h4 {
+  overflow-wrap: anywhere;
+  text-wrap: balance;
+}
+
+/* At 393px the four-character result leaves only 37px for the metric
+   beside it. Keep A and B side by side, with each badge below its value. */
+@media (max-width: 480px) {
+  [id$="saga-form-compare-ios"] .compare-form-card .spec-item {
+    grid-template-columns: minmax(0, 1fr) !important;
+  }
+
+  [id$="saga-form-compare-ios"] .spec-compare-badge {
+    position: static;
+    grid-column: 1;
+    grid-row: 3;
+    justify-self: start;
+    margin-top: 0.08rem;
   }
 }
 
@@ -572,17 +632,8 @@
   }
 
   [id$="saga-form-compare-ios"] .compare-form-card .spec-item {
-    grid-template-columns: minmax(0, 1fr) !important;
     min-height: var(--compare-row-height, 5rem) !important;
     padding: 0.5rem 0.48rem !important;
-  }
-
-  [id$="saga-form-compare-ios"] .spec-compare-badge {
-    position: static;
-    grid-column: 1;
-    grid-row: 3;
-    justify-self: start;
-    margin-top: 0.08rem;
   }
 
   [id$="saga-form-compare-ios"] .compare-advantage-summary {
@@ -952,5 +1003,38 @@
   [id$="saga-form-compare-ios"] .compare-diff-bar i {
     background: CanvasText !important;
     opacity: 1;
+  }
+}
+
+/* The embedded Realm comparison nests each pair of ability lists inside
+   three padded columns. Keep at least two Japanese glyphs on a narrow card
+   as text scales, without shrinking the type or stacking the two forms. */
+@media (max-width: 390px) {
+  #realm--saga-form-compare-ios .compare-form-card {
+    padding-inline: min(0.38rem, 1.9vw) !important;
+  }
+  #realm--saga-form-compare-ios .compare-form-card .realm-ability-panel {
+    padding-inline: min(0.5rem, 2.5vw) !important;
+  }
+  #realm--saga-form-compare-ios .compare-form-card .ability-cards > li {
+    padding-inline: clamp(3px, 7vw - 0.7rem, 0.7rem) !important;
+  }
+  #realm--saga-form-compare-ios .compare-form-card .ability-cards > li > * {
+    min-inline-size: 0;
+    overflow-wrap: anywhere;
+  }
+  #realm--saga-form-compare-ios .compare-form-card .spec-item {
+    padding-inline: min(0.48rem, 2.4vw) !important;
+  }
+  #realm--saga-form-compare-ios .spec-compare-badge {
+    min-width: min(2.45rem, 100%);
+  }
+  #realm--saga-form-compare-ios .compare-form-card dw-u {
+    display: inline-block;
+    max-inline-size: 100%;
+    white-space: normal;
+    overflow-wrap: anywhere;
+    word-break: normal;
+    line-break: strict;
   }
 }

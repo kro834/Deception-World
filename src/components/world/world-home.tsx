@@ -747,7 +747,6 @@ const ManagerRail = memo(
           role="tab"
           tabIndex={-1}
           aria-selected="false"
-          aria-controls="manager-panel-1"
           style={{ ["--liquid-accent" as string]: "var(--red)" }}
         >
           <b>管理外</b>
@@ -758,7 +757,6 @@ const ManagerRail = memo(
           role="tab"
           tabIndex={-1}
           aria-selected="false"
-          aria-controls="manager-panel-2"
           style={{ ["--liquid-accent" as string]: "#69df74" }}
         >
           <b>その他</b>
@@ -769,7 +767,6 @@ const ManagerRail = memo(
           role="tab"
           tabIndex={-1}
           aria-selected="false"
-          aria-controls="manager-panel-3"
           style={{ ["--liquid-accent" as string]: "#ed667e" }}
         >
           <b>犬</b>
@@ -1145,6 +1142,7 @@ export function WorldHome() {
   const posterLoader = useRef<ReturnType<typeof createReadyPosterLoader> | null>(null);
   const episodeProgrammatic = useRef(false);
   const riderTabRef = useRef(riderTab);
+  const riderSelection = useRef({ id: RIDERS[riderTab].id, poster, locked });
   const riderTransitionTimer = useRef<number | null>(null);
   const pausedAmbientAnimations = useRef<Animation[]>([]);
 
@@ -1180,8 +1178,22 @@ export function WorldHome() {
     [],
   );
 
+  // A later pagehide needs the live choices without replaying the original
+  // dossier return whenever the reader changes the rider or the artwork.
+  useLayoutEffect(() => {
+    riderSelection.current = { id: RIDERS[riderTab].id, poster, locked };
+  }, [riderTab, poster, locked]);
+
   useLayoutEffect(() => {
     let stopAlign: (() => void) | undefined;
+    const align = (ticket = readRiderReturn()) => {
+      if (!ticket || ticket.id !== RIDERS[riderTabRef.current]?.id) return;
+      const control = shellRef.current?.querySelector<HTMLButtonElement>(".rider-dossier-open");
+      if (control) {
+        stopAlign?.();
+        stopAlign = restoreRiderControl(ticket, control, () => riderSelection.current);
+      }
+    };
     const restore = () => {
       const ticket = readRiderReturn();
       if (!ticket) return;
@@ -1195,22 +1207,25 @@ export function WorldHome() {
         cancelPosterShuffle();
         const runId = shuffleRunId.current;
         posterRestoring.current = true;
-        void goPoster(storedPoster).then((ready) => {
+        // Returning to the same index only counts as a hit if its print works.
+        // The entry image can already be broken before hydration.
+        const image = shellRef.current?.querySelector<HTMLImageElement>(
+          '#poster-stage .world-stage-image[data-layer="current"]',
+        );
+        const retry = !!(image?.complete && image.naturalWidth === 0 && image.getAttribute("src"));
+        void goPoster(storedPoster, { retry }).then((ready) => {
           if (shuffleRunId.current !== runId) return;
           posterRestoring.current = false;
           setPosterFailure(ready ? null : storedPoster);
         });
       }
       if (ticket.locked != null) setLocked(ticket.locked);
-      const control = shellRef.current?.querySelector<HTMLButtonElement>(".rider-dossier-open");
-      if (control) {
-        stopAlign?.();
-        stopAlign = restoreRiderControl(ticket, control);
-      }
+      align(ticket);
     };
     restore();
     const onPageShow = (event: PageTransitionEvent) => {
-      if (event.persisted) restore();
+      // BFCache kept the reader's live choices. Only resume a matching opener.
+      if (event.persisted) align();
     };
     window.addEventListener("pageshow", onPageShow);
     return () => {
@@ -1708,6 +1723,12 @@ export function WorldHome() {
 
   useEffect(() => {
     syncRail(riderRail.current, riderTab);
+    if (riderTab !== riderTabRef.current) return;
+    // The active image may have failed before hydration or while fading out.
+    const image = shellRef.current?.querySelector<HTMLImageElement>(
+      "#rider-active-panel .rider-visual img.is-on",
+    );
+    if (image?.complete && image.naturalWidth === 0) recoverRiderArt(image);
   }, [riderTab]);
 
   // Only the selected classification's panel is rendered, so only its tab
@@ -2848,8 +2869,8 @@ export function WorldHome() {
                   <img
                     key={r.id}
                     src={r.img}
-                    srcSet={r.img.replace(/\.jpe?g$/i, ".webp")}
-                    sizes="(max-width: 760px) 92vw, (max-width: 1120px) 48vw, 560px"
+                    {...riderArtCandidates(r.img)}
+                    onError={i === riderTab ? (event) => recoverRiderArt(event.currentTarget) : undefined}
                     alt={i === riderTab ? `仮面ライダー${r.ja}のビジュアル` : ""}
                     className={i === riderTab ? "is-on" : ""}
                     style={{ objectPosition: r.pos }}
@@ -2913,6 +2934,7 @@ export function WorldHome() {
                   });
                   return go({
                     to: `/riders/${rider.id}`,
+                    fromRiderControl: true,
                     assets: RIDER_NAV.find((n) => n.id === rider.id)?.assets ?? [rider.img],
                     focusDestination: source === "keyboard",
                   });
@@ -3361,4 +3383,6 @@ import {
   managerThumbnail,
   posterImage,
   preparePosterImage,
+  recoverRiderArt,
+  riderArtCandidates,
 } from "@/lib/thumbnail-images";

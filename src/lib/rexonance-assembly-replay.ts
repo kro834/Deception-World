@@ -34,6 +34,8 @@ export function scrollsThePage(event: KeyboardEvent) {
   return !(space && target.closest(MOVIE_KEY_BUTTONS));
 }
 
+type RestartEnvironment = Pick<Window, "document"> & Partial<Pick<Window, "matchMedia">>;
+
 export function requestAssemblyRestart(runway: HTMLElement | null): boolean {
   return (
     runway !== null &&
@@ -45,7 +47,7 @@ export function requestAssemblyRestart(runway: HTMLElement | null): boolean {
  * the queue and the controller use the current motion preference. */
 export function assemblyRestartAllowed(
   runway: HTMLElement,
-  environment: Pick<Window, "document"> & Partial<Pick<Window, "matchMedia">>,
+  environment: RestartEnvironment,
 ): boolean {
   const { document } = environment;
   return (
@@ -54,6 +56,45 @@ export function assemblyRestartAllowed(
     document.documentElement?.dataset?.worldEffects !== "economy" &&
     !environment.matchMedia?.("(prefers-reduced-motion: reduce), (forced-colors: active)").matches
   );
+}
+
+/** A guide choice may wait first for the movie chunk, then for the scene.
+ * Either wait belongs to the form and chapter where the reader asked. */
+export function watchAssemblyRestart(
+  site: string | undefined,
+  runway: HTMLElement,
+  environment: RestartEnvironment & Pick<Window, "addEventListener" | "removeEventListener">,
+  cancel: () => void,
+) {
+  const allowed = () => assemblyRestartAllowed(runway, environment);
+  if (site !== "rexonance") return { allowed, stop() {} };
+  const { document } = environment;
+  const form = runway.dataset.form;
+  const hash = document.location?.hash;
+  const onHash = () => cancel();
+  // The side menu's GuardedLink stops propagation and uses pushState.
+  // Catch that click before React, including a second jump to the same hash.
+  const onChapter = (event: MouseEvent) => {
+    if (event.defaultPrevented || event.button !== 0 || event.ctrlKey || event.metaKey ||
+        event.shiftKey || event.altKey) return;
+    const link = (event.target as Element | null)?.closest?.('a[href*="#"]:not([download])');
+    if (!link) return;
+    const href = link.getAttribute("href");
+    if (!href?.startsWith("#") && !href?.startsWith(`${document.location?.pathname}#`)) return;
+    if (href === "#assembly" && link.closest?.(".rxs-assembly-footer")) return;
+    const target = link.getAttribute("target");
+    if (!target || target === "_self") cancel();
+  };
+  const capture = { passive: true, capture: true };
+  environment.addEventListener("click", onChapter, capture);
+  environment.addEventListener("hashchange", onHash);
+  return {
+    allowed: () => form === runway.dataset.form && hash === document.location?.hash && allowed(),
+    stop() {
+      environment.removeEventListener("click", onChapter, capture);
+      environment.removeEventListener("hashchange", onHash);
+    },
+  };
 }
 
 /** An explicit chapter jump or Tab to another part of the page hands the

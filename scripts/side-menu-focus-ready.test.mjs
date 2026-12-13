@@ -17,7 +17,8 @@ const tree = ts.createSourceFile(
 );
 
 let focusPanelInitializer;
-function findFocusPanel(node) {
+let announcementLayout;
+function findFocusEffects(node) {
   if (
     ts.isVariableDeclaration(node) &&
     ts.isIdentifier(node.name) &&
@@ -27,10 +28,19 @@ function findFocusPanel(node) {
   ) {
     focusPanelInitializer = node.initializer;
   }
-  ts.forEachChild(node, findFocusPanel);
+  if (
+    ts.isCallExpression(node) &&
+    ts.isIdentifier(node.expression) &&
+    node.expression.text === "useLayoutEffect" &&
+    node.arguments[0]?.getText(tree).includes("announcementTransitionFrameRef")
+  ) {
+    announcementLayout = node.arguments[0];
+  }
+  ts.forEachChild(node, findFocusEffects);
 }
-findFocusPanel(tree);
+findFocusEffects(tree);
 assert.ok(focusPanelInitializer, "focusPanel arrow initializer is present");
+assert.ok(announcementLayout, "the announcement focus effect is present");
 
 const compiledFocusPanel = ts.transpileModule(
   `globalThis.focusPanel = ${focusPanelInitializer.getText(tree)};`,
@@ -51,8 +61,10 @@ function fixture({
     visibility: closeVisibility,
     focus: (options) => focusCalls.push({ target: "close", options }),
   };
+  const row = {};
   const panel = {
     visibility: panelVisibility,
+    contains: (node) => node === panel || node === closeButton || node === row,
     focus: (options) => focusCalls.push({ target: "panel", options }),
     querySelector: (selector) => {
       queriedSelectors.push(selector);
@@ -60,6 +72,8 @@ function fixture({
     },
   };
   const context = {
+    document: { activeElement: null },
+    announcementRef: { current: { open: false } },
     window: {
       getComputedStyle: (element) => {
         styleReads.push(element);
@@ -79,6 +93,7 @@ function fixture({
   vm.runInNewContext(compiledFocusPanel, context);
   return {
     ...context,
+    row,
     closeButton,
     frames,
     focusCalls,
@@ -136,6 +151,86 @@ test("pointer mode focuses the visible panel itself", () => {
   assert.deepEqual(state.queriedSelectors, []);
 });
 
+test("the first opening frame respects a row already focused after a pointer open", () => {
+  const state = fixture({ restoreFocus: false });
+  state.document.activeElement = state.row;
+  state.invoke();
+  assert.deepEqual(state.focusCalls, []);
+  assert.equal(state.frames.size, 0);
+});
+
+test("a keyboard user can move to a row while the close button is becoming visible", () => {
+  const state = fixture({ closeVisibility: "hidden" });
+  state.invoke();
+  state.document.activeElement = state.row;
+  state.closeButton.visibility = "visible";
+  assert.equal(state.runNextFrame(), true);
+  assert.deepEqual(state.focusCalls, []);
+  assert.equal(state.frames.size, 0);
+});
+
+test("an announcement opened during the visibility wait takes priority over menu focus", () => {
+  const state = fixture({ panelVisibility: "hidden" });
+  state.invoke();
+  state.announcementRef.current.open = true;
+  state.panel.visibility = "visible";
+  assert.equal(state.runNextFrame(), true);
+  assert.deepEqual(state.focusCalls, []);
+  assert.equal(state.frames.size, 0);
+});
+
 test("the menu effect cancels its pending animation frame during cleanup", () => {
   assert.match(source, /window\.cancelAnimationFrame\(focusFrame\);/);
 });
+
+const runAnnouncementLayout = ts.transpileModule(`(${announcementLayout.getText(tree)})();`, {
+  compilerOptions: { target: ts.ScriptTarget.ES2022, module: ts.ModuleKind.None },
+}).outputText;
+
+for (const [view, keyboard, expected] of [
+  ["index", false, "dialog"],
+  ["detail", true, "back"],
+  ["return", true, "item"],
+  ["detail", false, "dialog"],
+  ["return", false, "dialog"],
+]) {
+  test(`announcement ${view} (${keyboard ? "keyboard" : "pointer"}) respects Tab before paint`, () => {
+    for (const tabbed of [false, true]) {
+      const state = fixture();
+      const control = (name) => ({
+        name,
+        focus() {
+          state.document.activeElement = this;
+        },
+      });
+      const close = control("close");
+      const back = control("back");
+      const item = control("item");
+      item.dataset = { announcementId: "last" };
+      item.getBoundingClientRect = () => ({ top: 300, bottom: 360 });
+      const stage = { scrollTop: 200, getBoundingClientRect: () => ({ top: 0, bottom: 320 }) };
+      const dialog = Object.assign(control("dialog"), {
+        open: true,
+        contains: (node) => [dialog, close, back, item].includes(node),
+        querySelectorAll: () => [item],
+      });
+      vm.runInNewContext(runAnnouncementLayout, {
+        window: state.window,
+        document: state.document,
+        announcementOpen: true,
+        selectedAnnouncement: view === "detail" ? { id: "last" } : null,
+        announcementRef: { current: dialog },
+        announcementBackRef: { current: back },
+        announcementStageRef: { current: stage },
+        announcementTransitionFrameRef: { current: 0 },
+        announcementTransitionKeyboardRef: { current: keyboard },
+        announcementReturnIdRef: { current: view === "index" ? null : "last" },
+      });
+      if (view === "index") dialog.focus();
+      if (tabbed) close.focus();
+      assert.equal(state.runNextFrame(), true);
+      assert.equal(state.document.activeElement.name, tabbed ? "close" : expected);
+      assert.equal(stage.scrollTop, !tabbed && expected === "item" ? 40 : 0);
+    }
+  });
+}

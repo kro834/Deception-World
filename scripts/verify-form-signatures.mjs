@@ -65,6 +65,15 @@ try {
       hasTouch: scenario.width <= 1024,
       reducedMotion: scenario.motion || "no-preference",
     });
+    // Persist the actual preference before the first paint. A direct attribute
+    // edit can be overwritten when the settings control mounts.
+    if (scenario.economy)
+      await context.addInitScript(() => {
+        localStorage.setItem(
+          "deception-world:render-quality:v1",
+          JSON.stringify({ quality: "lightweight", revision: 1 }),
+        );
+      });
     if (scenario.noObserver)
       await context.addInitScript(() => {
         delete window.IntersectionObserver;
@@ -78,9 +87,7 @@ try {
       await page.goto(`${base}/riders/${theme.route}#${theme.anchor}`, { waitUntil: "networkidle" });
       await page.waitForSelector('html[data-family="dossier"]');
       if (scenario.economy)
-        await page.evaluate(() => {
-          document.documentElement.dataset.worldEffects = "economy";
-        });
+        assert.equal(await page.locator("html").getAttribute("data-world-effects"), "economy");
       const card = page.locator(`section.form-pickup[data-form-theme="${theme.id}"]`);
       assert.equal(await card.count(), 1);
       assert.equal(await card.getAttribute("id"), theme.anchor);

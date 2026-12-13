@@ -1,5 +1,6 @@
 /* eslint-disable react-refresh/only-export-components */
-import { useEffect, useRef, type CSSProperties } from "react";
+import { useEffect, useRef, useState, type CSSProperties } from "react";
+import { useRouter } from "@tanstack/react-router";
 import { GuardedLink } from "@/components/load-gate";
 import { FINAL_STAGE_ENTER_ASSETS, TELOBOROS_SAGA_ENTER_ASSETS } from "@/lib/asset-loader";
 import { dossierImage, riderPortraitImage } from "@/lib/dossier-images";
@@ -26,6 +27,7 @@ import {
 } from "@/lib/rexonance-profile";
 import { DisplayName } from "@/components/name-text";
 import { useWorldMode } from "./use-world-mode";
+import { revealFormPill, useRiderFormHistory } from "./use-rider-form-history";
 import { useDialogHistoryDismiss } from "./use-dialog-history-dismiss";
 import { DossierNav, RIDER_NAV, NameText } from "./dossier-nav";
 import { FormPickup, REX_LOI } from "./manager-stub";
@@ -50,6 +52,8 @@ type RiderDossierForm = {
   sub?: string;
   /** The form switcher's own short label, when it is not the name. */
   pill?: string;
+  /** A bookmark from the announcement, before this form had a numbered record. */
+  formerId?: string;
   calls: string[];
   quote?: string;
   overview?: string[];
@@ -256,7 +260,8 @@ export const RIDER_DOSSIERS: RiderDossier[] = [
           { dt: "KICK", dd: "483.5t" },
           { dt: "JUMP", dd: "6000m" },
           { dt: "100m", dd: "0.00021s／100m" },
-          { dt: "FLIGHT", dd: "測定不能" },
+          // FLIGHT and all rows after it span the full width of the sheet.
+          { dt: "FLIGHT", dd: "測定不能", wide: true },
           // The processors' rows as the owner's spec table states them
           // (canon of 2026-11-23: 主演算／副演算／認識・制御／戦闘OS).
           { dt: "主演算", dd: "50000〜YOPS／∞Core『KHAOS DeuX』" },
@@ -443,3 +448,13 @@ export const RIDER_DOSSIERS: RiderDossier[] = [
         body: [
           "明るく親しみやすく、冗談や軽口で場を動かす一方、意思と理性を不可逆的に失った災害は、過去の善性にかかわらず排除する。外見や出自に惑わされず、共存できるかどうかで判断する。",
         ],
+      },
+      {
+        no: "03",
+        kicker: "外見と戦闘",
+        title: "生身でも、この世界で最強とされる。",
+        body: [
+          "黒く染めた髪、淡い蒼の瞳、長い耳を持ち、白いコートを好む。反射神経、空間認識、情報処理に秀で、初手の必殺技と欺瞞を織り交ぜる。",
+        ],
+      },
+    ],

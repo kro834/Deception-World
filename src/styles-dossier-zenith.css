@@ -2216,6 +2216,15 @@ html[data-family="dossier"]
 
 /* RIKUEI ZENITH (2026-10-23): the 六詠's dossier names and facts. */
 /* ---- The dossier: the name sized to its line ----------------------- */
+/* Resolve the stage's viewport size and each atom's container size as
+   lengths before applying them to type. In WebKit a zoomed page can
+   otherwise apply page zoom twice to vw and cqi inside font-size. */
+@property --dossier-name-size {
+  syntax: "<length>";
+  inherits: false;
+  initial-value: 40px;
+}
+
 html[data-family="dossier"] main.manager-page #dossier-profile .dossier-identity {
   container-type: inline-size;
 }
@@ -2236,7 +2245,22 @@ html[data-family="dossier"]
   .dossier-identity
   .manager-display-name
   .jp-atom {
-  font-size: min(1em, calc(100cqi / (var(--name-len, 4) * 1.08)));
+  --dossier-name-size: calc(100cqi / (var(--name-len, 4) * 1.08));
+  font-size: min(1em, var(--dossier-name-size));
+}
+
+/* Text-only zoom can still make a fitted name wider than its column.
+   Keep the name whole when it fits and allow an emergency break otherwise. */
+@media (max-width: 760px) {
+  html[data-family="dossier"]
+    main.manager-page
+    #dossier-profile
+    .dossier-identity
+    :is(.manager-display-name, .manager-display-name dw-u) {
+    white-space: normal;
+    word-break: keep-all;
+    overflow-wrap: anywhere;
+  }
 }
 
 /* ---- The dossier's facts: values wrap, never cut ------------------- */
@@ -3060,6 +3084,36 @@ html[data-family="dossier"]
     > a {
     flex: 0 0 auto;
   }
+
+  /* Keep the rail scrolling between forms. At larger text sizes a single
+     form can outgrow the rail, so let its name wrap at the existing seams. */
+  html[data-family="dossier"]
+    main.manager-page.manager-page.rider-dossier-page
+    .dossier-form-pills
+    > a {
+    max-width: 100%;
+  }
+
+  html[data-family="dossier"]
+    main.manager-page.manager-page.rider-dossier-page
+    .dossier-form-pills
+    > a
+    > b {
+    min-width: 0;
+    white-space: normal;
+  }
+
+  /* This rail sits inside the partner header without the usual page
+     gutters. Leave the keyboard outline inside the scrollable box. */
+  html[data-family="dossier"]
+    main.manager-page.manager-page.rider-dossier-page
+    .rider-partner-forms
+    > header
+    > .dossier-form-pills {
+    width: calc(100% + 12px);
+    margin: 12px -6px -6px;
+    padding: 6px;
+  }
 }
 
 @supports (grid-template-rows: subgrid) {
@@ -3361,7 +3415,9 @@ html[data-family="dossier"]
     main.manager-page.manager-page.manager-page
     #dossier-index
     .dossier-contents:has(> a:nth-child(4)) {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
+    /* The split stage can leave just 428px for the entire chapter index.
+       Use the stage's 270px card measure and grow it with the title. */
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, max(270px, 16.875rem)), 1fr));
   }
 }
 
@@ -4769,13 +4825,18 @@ html[data-family="dossier"] main.manager-page {
   --dossier-copy: #f0f5fc;
   --dossier-index-ink: #dce8f5;
   --dossier-gutter: clamp(20px, 3vw, 40px);
-  --dossier-chapter-title-size: clamp(1.375rem, 2.3vw, 2rem);
+  /* Keep the 22–32px scale at the default 16px root. Larger reading
+     text adds the same increase to the title even on the fluid part. */
+  --dossier-chapter-title-size: calc(clamp(22px, 2.3vw, 32px) + max(0px, 1.375rem - 22px));
   --dossier-chapter-title-leading: 1.4;
 }
 
 @supports (font-size: calc(1px * (1rem / 16px))) {
   html[data-family="dossier"] main.manager-page {
-    --dossier-chapter-title-size: clamp(1.375rem, calc(2.3vw * (1rem / 16px)), 2rem);
+    --dossier-chapter-title-size: max(
+      clamp(22px, 2.3vw, 32px),
+      clamp(1.375rem, calc(2.3vw * (1rem / 16px)), 2rem)
+    );
   }
 }
 
@@ -5712,15 +5773,15 @@ html[data-family="dossier"]:not(#p3):not(#p3)
     grid-column: 1 / -1;
   }
 
-  /* 夜明護尊's file (the only thirteen-figure list): the divine name's
-     reading and the redacted ability are wider than a cell, so they take
-     the row. */
+  /* 夜明護尊's file: the reading and the redacted ability need full rows.
+     Give the preceding name and age full rows too so dense placement
+     keeps the facts in reading order. */
   html[data-family="dossier"]:not(#p3):not(#p3):not(#p3):not(#p3)
     body
     main.manager-page.manager-page:not(.is-sovereign)
     #dossier-profile
     .manager-facts.manager-facts:has(> div:nth-child(13):last-child)
-    > div:is(:nth-child(4), :nth-child(6)) {
+    > div:nth-child(n + 3):nth-child(-n + 6) {
     grid-column: 1 / -1;
   }
 

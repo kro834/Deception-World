@@ -1,10 +1,70 @@
 import assert from "node:assert/strict";
 import { once } from "node:events";
+import { WriteStream } from "node:fs";
+import { mkdtemp, rm } from "node:fs/promises";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 import test from "node:test";
 import { launch, waitForPreview } from "./harness/runtime.mjs";
 
 const sha = "a".repeat(40);
 const url = "http://127.0.0.1:8082";
+
+test(
+  "stop escalates only within the owned POSIX group when a grandchild has independent pipes",
+  { skip: process.platform === "win32", timeout: 15_000 },
+  async (t) => {
+    const grandchild = `
+      process.on("SIGTERM", () => {});
+      setTimeout(() => {}, 8000);
+      process.send("ready", () => process.disconnect());
+    `;
+    const leader = `
+      const child = require("node:child_process").spawn(
+        process.execPath, ["-e", ${JSON.stringify(grandchild)}],
+        { stdio: ["ignore", "ignore", "ignore", "ipc"] },
+      );
+      child.once("message", () => process.stdout.write("ready"));
+    `;
+    const kill = t.mock.method(process, "kill");
+    const handle = launch(process.execPath, ["-e", leader], { timeoutMs: 0 });
+    t.after(handle.stop);
+    await once(handle.child.stdout, "data", { signal: t.signal });
+    handle.stop();
+    await handle.done;
+    const sent = kill.mock.calls.map((call) => call.arguments).filter(([, signal]) => signal);
+    assert.deepEqual(sent, [
+      [-handle.child.pid, "SIGTERM"],
+      [-handle.child.pid, "SIGKILL"],
+    ]);
+  },
+);
+
+test("an unavailable log directory prevents command startup", async (t) => {
+  const temp = await mkdtemp(join(tmpdir(), "dw-log-"));
+  t.after(() => rm(temp, { recursive: true, force: true }));
+  const log = join(temp, "missing", "child.log");
+  assert.throws(() => launch(process.execPath, ["-e", ""], { log }), { code: "ENOENT" });
+});
+
+test("a log write error stops the child and fails the check", { timeout: 15_000 }, async (t) => {
+  const temp = await mkdtemp(join(tmpdir(), "dw-log-"));
+  t.after(() => rm(temp, { recursive: true, force: true }));
+  const write = WriteStream.prototype._write;
+  t.mock.method(WriteStream.prototype, "_write", function (chunk, encoding, done) {
+    if (chunk.toString() === "simulate disk full") done(new Error("disk full"));
+    else write.call(this, chunk, encoding, done);
+  });
+  const handle = launch(
+    process.execPath,
+    ["-e", "process.stdout.write('simulate disk full');setTimeout(()=>{},8000)"],
+    { log: join(temp, "child.log") },
+  );
+  t.after(handle.stop);
+  const result = await handle.done;
+  assert.equal(result.error, "Log write failed: disk full");
+  assert.notEqual(result.code, 0);
+});
 
 test(
   "stop signals a grandchild holding the output pipe after its group leader exits",

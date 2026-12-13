@@ -4,7 +4,7 @@ import { stripTypeScriptTypes } from "node:module";
 import test from "node:test";
 import { runInNewContext } from "node:vm";
 
-const source = readFileSync(new URL("../src/components/load-gate.tsx", import.meta.url), "utf8");
+const source = readFileSync(new URL("../src/components/load-gate-controller.tsx", import.meta.url), "utf8");
 const start = source.indexOf("function composeScene(");
 const end = source.indexOf("// Zeus's seal:", start);
 assert.ok(start !== -1 && end > start);
@@ -14,6 +14,7 @@ test("a preloaded Rexonance call keeps tier and clock metadata without closing-m
   let measurements = 0;
   const ctx = {
     lastPress: { target: "closing menu" },
+    clearPress: () => { ctx.lastPress = null; },
     centredRect: (w, h) => ({ x: (1440 - w) / 2, y: (900 - h) / 2, w, h }),
     takePress: () => {
       measurements += 1;

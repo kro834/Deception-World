@@ -1,6 +1,10 @@
 import assert from "node:assert/strict";
 import { mkdir } from "node:fs/promises";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 import { chromium, webkit } from "playwright";
+import { WORLD_EPISODE_INDEX } from "../src/components/world/world-record-context.ts";
+import { verifyWorldTextZoom } from "./world-text-zoom.mjs";
 
 // Functional production-build checks, not performance measurements or a claim
 // of physical iOS coverage. Keep the existing rail/return verifiers alongside it.
@@ -10,9 +14,7 @@ const name = engine === webkit ? "webkit" : "chromium";
 // Dream reader and dossier checks. Shift reverses that same native traversal.
 const linkTab = engine === webkit && process.platform === "darwin" ? "Alt+Tab" : "Tab";
 const base = process.env.BASE_URL || "http://127.0.0.1:8271";
-const output = process.env.AUDIT_OUT || `/private/tmp/world-archive-tools-${name}`;
-await mkdir(output, { recursive: true });
-const browser = await engine.launch(engine === chromium ? { channel: "chrome" } : {});
+const output = process.env.AUDIT_OUT || join(tmpdir(), `world-archive-tools-${name}`);
 const scenarios = [
   { width: 320, height: 780 },
   { width: 390, height: 844 },
@@ -24,6 +26,11 @@ const scenarios = [
   { width: 390, height: 844, mode: "economy" },
 ].filter(
   ({ width }) => !process.env.PW_WIDTHS || process.env.PW_WIDTHS.split(",").includes(String(width)),
+);
+assert.ok(scenarios.length, "No World archive profiles matched PW_WIDTHS");
+await mkdir(output, { recursive: true });
+const browser = await engine.launch(
+  engine === chromium ? { channel: process.env.PW_BROWSER_CHANNEL || "chrome" } : {},
 );
 const people = ["dante", "luna", "terra", "yoake-mamori"];
 
@@ -43,6 +50,66 @@ async function ready(page) {
 
 async function show(locator) {
   await locator.evaluate((node) => node.scrollIntoView({ block: "center", behavior: "instant" }));
+}
+
+async function verifyEpisodeHeadings(page, index) {
+  const entries = await index.getByRole("link").evaluateAll((links) =>
+    links.map((link) => ({
+      hash: link.hash,
+      title: link.querySelector(".wr-record-number + span").textContent.trim(),
+    })),
+  );
+  assert.equal(entries.length, 6, "all six episodes in the index");
+  const notes = page.locator("#episode-notes");
+  assert.equal(await notes.getByRole("heading", { level: 2 }).count(), 1, "episode notes heading");
+  const headings = notes.getByRole("heading", { level: 3 });
+  assert.deepEqual(
+    await headings.evaluateAll((nodes) =>
+      nodes.map((node) => ({
+        hash: `#${node.closest(".wa-episode")?.id}`,
+        title: node.querySelector(":scope > strong").textContent.trim(),
+      })),
+    ),
+    entries,
+    "episode headings follow the index in reading order",
+  );
+  // The stage and any extra label must stay outside the accessible heading name.
+  for (const { hash, title } of entries) {
+    assert.match(hash, /^#wa-episode-\d{2}$/);
+    const name = `EPISODE ${hash.slice(-2)} ${title}`;
+    const heading = notes.locator(hash).getByRole("heading", { level: 3, name, exact: true });
+    assert.equal(await heading.count(), 1, `${hash} has one heading named by number and title`);
+  }
+}
+
+async function verifyCharacterReadingOrder(page, person) {
+  const main = page.locator("main.manager-page");
+  // Long files keep their chapter links inside a closed native disclosure.
+  const chapters = await main
+    .locator("#dossier-index .dossier-contents a")
+    .evaluateAll((links) => links.map((link) => link.hash));
+  assert.ok(chapters.length > 0, `${person} has a chapter index`);
+  const articles = main.locator("#dossier-index .manager-copy-section");
+  const title = main.getByRole("heading", { level: 1, name: /\S/ });
+  const headings = articles.getByRole("heading", { level: 2, name: /\S/ });
+  const openings = articles
+    .locator(".manager-copy-body > p:first-of-type")
+    .and(page.getByRole("paragraph"));
+  // The union returns the exposed elements in DOM order, including chapters
+  // below the fold. A plate or a fact table may precede the first paragraph.
+  const order = await title
+    .or(headings)
+    .or(openings)
+    .evaluateAll((nodes) =>
+      nodes.map((node) =>
+        node.localName === "h1" ? "h1" : `#${node.closest("article")?.id} ${node.localName}`,
+      ),
+    );
+  assert.deepEqual(
+    order,
+    ["h1", ...chapters.flatMap((hash) => [`${hash} h2`, `${hash} p`])],
+    `${person} name, chapter headings and prose follow the chapter index`,
+  );
 }
 
 async function withinViewport(page, locator, label) {
@@ -108,6 +175,35 @@ async function geometry(page, selector) {
 }
 
 try {
+  if (scenarios.some(({ width }) => width === 320)) {
+    const page = await browser.newPage({
+      javaScriptEnabled: false,
+      viewport: { width: 320, height: 780 },
+    });
+    try {
+      await page.goto(`${base}/world#episode-notes`, { waitUntil: "domcontentloaded" });
+      const notes = page.locator("#episode-notes");
+      const headings = await notes.getByRole("heading", { level: 3 }).count();
+      // Either the server has placed the chapter inline or the streamed
+      // heading must lead to the six native episode links.
+      if (headings === 0) {
+        const records = notes.getByRole("link", { name: "判明済みエピソード", exact: true });
+        assert.ok(await records.isVisible());
+        await records.press("Enter");
+        await page.waitForURL((url) => url.hash === "#records");
+        const episodes = page.locator("#records a.episode-page-link");
+        assert.equal(await episodes.filter({ visible: true }).count(), 6);
+        await episodes.and(page.locator('[href="/world/ep/05"]')).press("Enter");
+        await page.waitForURL((url) => url.pathname === "/world/ep/05");
+        assert.ok(await page.locator("#ep-scene-01").isVisible());
+      } else {
+        assert.equal(headings, 6);
+      }
+    } finally {
+      await page.close();
+    }
+  }
+
   for (const scenario of scenarios) {
     const label = `${scenario.width}-${scenario.mode || "normal"}`;
     const context = await browser.newContext({
@@ -116,7 +212,7 @@ try {
       reducedMotion: scenario.mode === "reduced" ? "reduce" : "no-preference",
     });
     await context.addInitScript(
-      ({ economy }) => {
+      ({ economy, origin }) => {
         Object.defineProperty(Navigator.prototype, "hardwareConcurrency", {
           get: () => (economy ? 2 : 8),
           configurable: true,
@@ -127,13 +223,13 @@ try {
         });
         // 2026-11-28 (stale since 2026-10-31, 6934a2e7): economy is the reader's
         // saved 軽量 choice only, no longer guessed from cores and memory.
-        if (economy)
+        if (economy && window === window.top && location.origin === origin)
           localStorage.setItem(
             "deception-world:render-quality:v1",
             JSON.stringify({ quality: "lightweight", revision: 1 }),
           );
       },
-      { economy: scenario.mode === "economy" },
+      { economy: scenario.mode === "economy", origin: new URL(base).origin },
     );
     const page = await context.newPage();
     const errors = [];
@@ -195,7 +291,21 @@ try {
     await show(filter("プロフィールのみ"));
     await filter("プロフィールのみ").click();
     await show(episodeIndex);
+    await verifyEpisodeHeadings(page, episodeIndex);
     await geometry(page, ".wr-record-index a");
+    const anchors = WORLD_EPISODE_INDEX.map(({ href }) => href);
+    assert.deepEqual(
+      await episodeIndex.getByRole("link").evaluateAll((links) =>
+        links.map((a) => a.getAttribute("href")),
+      ),
+      anchors,
+    );
+    for (const href of anchors) {
+      assert.ok(
+        await page.locator(`${href} .wr-record-context a`).count(),
+        `${href} has no related record links`,
+      );
+    }
     await episodeIndex.locator('a[href="#wa-episode-03"]').click();
     await withinViewport(page, page.locator("#wa-episode-03"), "episode landing");
     assert.equal(
@@ -225,29 +335,54 @@ try {
     if (scenario.width === 320) {
       await page.goto(`${base}/world#episode-notes`);
       await ready(page);
-      const latest = episodeIndex.locator('a[href="#wa-episode-05"]');
+      await verifyWorldTextZoom(page, [
+        "#story .story-heading > h2",
+        '#story .story-copy > p[data-text-reveal="copy"]',
+        "#story .story-lead-sequel > span",
+        "#episode-notes .wa-episode-head > h3 > strong",
+        "#episode-notes .wa-episode-head > small",
+        "#episode-notes .wa-episode-synopsis > p",
+      ]);
+      const latestHref = anchors.at(-1);
+      const latest = episodeIndex.locator(`a[href="${latestHref}"]`);
       await show(latest);
       await latest.press("Enter");
-      await page.waitForURL("**#wa-episode-05");
-      await withinViewport(page, page.locator("#wa-episode-05"), "latest episode landing");
-      await show(page.locator("#wa-episode-05 .wa-episode-synopsis p").last());
+      await page.waitForURL(`**${latestHref}`);
+      await withinViewport(page, page.locator(latestHref), "latest episode landing");
+      await show(page.locator(`${latestHref} .wa-episode-synopsis p`).last());
       await page.goBack({ waitUntil: "commit" });
       await page.waitForURL("**#episode-notes");
-      await page.waitForFunction(
-        () => document.activeElement?.matches('.wr-record-index a[href="#wa-episode-05"]'),
-      );
+      await page.waitForFunction((href) => {
+        const link = document.activeElement;
+        if (!link?.matches(`.wr-record-index a[href="${href}"]`)) return false;
+        const rect = link.getBoundingClientRect();
+        return rect.bottom > 0 && rect.top < innerHeight;
+      }, latestHref);
       await page.keyboard.press(`Shift+${linkTab}`);
       assert.equal(
         await page.evaluate(() => document.activeElement?.getAttribute("href")),
-        "#wa-episode-04",
+        anchors.at(-2),
       );
       await page.keyboard.press(linkTab);
       assert.equal(
         await page.evaluate(() => document.activeElement?.getAttribute("href")),
-        "#wa-episode-05",
+        latestHref,
       );
       await page.goForward({ waitUntil: "commit" });
-      await page.waitForURL("**#wa-episode-05");
+      await page.waitForURL(`**${latestHref}`);
+      // Forward may restore the reader deep inside the episode. Check history's
+      // own scroll and Tab position before show() can move either one for us.
+      await page.waitForFunction((href) => {
+        if (document.activeElement?.closest(".wr-record-index")) return false;
+        const episode = document.getElementById(href.slice(1));
+        const rect = episode?.getBoundingClientRect();
+        return rect && rect.bottom > 0 && rect.top < innerHeight;
+      }, latestHref);
+      const episodeTerm = page.locator('#wa-episode-06 .wr-record-context a[href="#wa-term-反管理権限"]');
+      await show(episodeTerm);
+      await episodeTerm.press("Enter");
+      await page.waitForURL(new URL("/world#wa-term-反管理権限", base).href);
+      await withinViewport(page, page.locator('[id="wa-term-反管理権限"]'), "EP.06 term landing");
     }
 
     const eventMap = new URL("/world-map", base);
@@ -283,6 +418,16 @@ try {
     for (const person of people) {
       await page.goto(`${base}/characters/${person}?from=cast-roster#dossier-index`);
       await ready(page);
+      await verifyCharacterReadingOrder(page, person);
+      await verifyWorldTextZoom(
+        page,
+        [
+          "#dossier-profile .manager-display-name",
+          "#dossier-index .manager-copy-body > p",
+          "#dossier-index .manager-copy-heading > h2",
+        ],
+        "#dossier-profile .manager-display-name, #dossier-profile .manager-display-name .jp-atom",
+      );
       await geometry(page, ".character-chapter-tools a, .character-related-records a");
       const next = page.locator(".character-chapter-next").first();
       const destination = await next.getAttribute("href");
@@ -333,7 +478,7 @@ try {
     }
     assert.deepEqual(errors, [], `${label}: page errors`);
     console.log(
-      `PASS ${name} ${label}: filters, open profile, native + router hidden target, records, five dossiers, keyboard, cast return and history`,
+      `PASS ${name} ${label}: filters, open profile, native + router hidden target, records, six episode headings, four character reading orders, keyboard, cast return and history`,
     );
     await context.close();
   }

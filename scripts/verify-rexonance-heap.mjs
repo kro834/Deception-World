@@ -38,11 +38,16 @@ async function settle() {
   await page.waitForTimeout(1500);
 }
 
-// A return to Library can resume the shared suit kit's idle preparation. Its
-// partially built canvases are intentionally retained until preparation ends,
-// so sampling mid-job compares different phases rather than leaks. Observe
-// the existing hook: reading ready() neither starts nor releases the kit.
+// The call releases a used kit off-route and preparation parks on Rexonance.
+// Exercise the next visit's real intent on Library so every collection sees
+// the same prepared state. The hook only reads readiness.
 async function settleNanitePreparation() {
+  await page.locator(".side-panel-trigger").first().click();
+  const link = 'a:is([href="/rexonance-saga"], [href="/rexonance-saga#top"])';
+  await showMenuRow(page, link);
+  await page.locator(`.side-panel ${link}`).first().focus();
+  await page.keyboard.press("Escape");
+  await page.locator('#site-side-panel[data-open="true"]').waitFor({ state: "hidden" });
   const handle = await page.waitForFunction(
     () =>
       performance.getEntriesByType("resource").find((entry) =>
@@ -53,7 +58,9 @@ async function settleNanitePreparation() {
   );
   const url = await handle.jsonValue();
   await handle.dispose();
-  const ready = async (hookUrl) => {
+  // Resolve the import once. Playwright polls the immediate return value,
+  // so an async predicate can stop at a truthy Promise resolving to false.
+  const getter = await page.evaluateHandle(async (hookUrl) => {
     const hook = await import(hookUrl);
     // The production chunk minifies export names; its read-only getter has
     // zero parameters, whereas its registration function takes one.
@@ -61,13 +68,18 @@ async function settleNanitePreparation() {
       (value) => typeof value === "function" && value.length === 0,
     );
     if (getters.length !== 1) throw new Error("Unexpected suit-extras hook exports");
-    return getters[0]()?.ready() === true;
-  };
-  await page.waitForFunction(ready, url, { timeout: 120000, polling: 500 });
-  // The published sheets are followed by idle priming on a temporary canvas.
-  // Keep the existing exact cohort assertions to catch unfinished cleanup.
-  await page.waitForTimeout(3000);
-  assert.equal(await page.evaluate(ready, url), true, "nanite preparation must remain ready");
+    return getters[0];
+  }, url);
+  const ready = (getApi) => getApi()?.ready() === true;
+  try {
+    const result = await page.waitForFunction(ready, getter, { timeout: 120000, polling: 500 });
+    await result.dispose();
+    // The published sheets are followed by idle priming on a temporary canvas.
+    await page.waitForTimeout(3000);
+    assert.equal(await page.evaluate(ready, getter), true, "nanite preparation must remain ready");
+  } finally {
+    await getter.dispose();
+  }
 }
 
 async function go(path) {

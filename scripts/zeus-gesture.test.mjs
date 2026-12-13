@@ -7,7 +7,12 @@ import { isAndroidRenderer } from "../src/lib/rendering-profile.js";
 
 const compile = (path) =>
   ts.transpileModule(readFileSync(new URL(`../${path}`, import.meta.url), "utf8"), {
-    compilerOptions: { module: ts.ModuleKind.CommonJS, jsx: ts.JsxEmit.ReactJSX },
+    compilerOptions: {
+      module: ts.ModuleKind.CommonJS,
+      jsx: ts.JsxEmit.ReactJSX,
+      // Match tsconfig so the placement loop can iterate candidates.entries().
+      target: ts.ScriptTarget.ES2022,
+    },
   }).outputText;
 const component = compile("src/components/zeus-button.tsx") + "\nexports.TestButton = ZeusButton;";
 const geometryCode = compile("src/lib/zeus-drag.ts");
@@ -16,7 +21,9 @@ const resizeCode = compile("src/lib/viewport-resize.ts");
 function mount({
   scale = 1,
   android = true,
+  innerWidth = 390,
   innerHeight = 844,
+  position = { x: 0.8, y: 0.8 },
   visualViewport = null,
   secret = false,
   navigating = false,
@@ -112,7 +119,7 @@ function mount({
   const win = new EventTarget(),
     doc = new EventTarget();
   Object.assign(win, {
-    innerWidth: 390,
+    innerWidth,
     innerHeight,
     visualViewport: visualViewport
       ? Object.assign(new EventTarget(), {
@@ -179,7 +186,7 @@ function mount({
     },
   });
   const element = exports.TestButton({
-    position: { x: 0.8, y: 0.8 },
+    position,
     sideMenuOpen: false,
     navigating,
     returnImage: false,
@@ -278,6 +285,34 @@ test("compact-menu geometry changes reconcile without a scroll timer and disconn
   assert.ok(ui.observers.every((observer) => observer.targets.size === 0));
   ui.mutateRoot("data-viewport-chrome", "dream");
   assert.equal(ui.reads(), settledReads, "unmounted observers cannot reposition the button");
+});
+
+test("the landscape iPhone launcher is clear before scroll settling can reveal Zeus", () => {
+  const ui = mount({
+    android: false,
+    innerWidth: 844,
+    innerHeight: 390,
+    position: { x: 0.95, y: 0.82 },
+  });
+  const box = { left: 772, top: 314, right: 832, bottom: 374, width: 60, height: 60 };
+  const launcher = { getBoundingClientRect: () => box, closest: () => null };
+  ui.doc.querySelectorAll = (selector) =>
+    selector.split(",").includes(".side-panel-trigger") ? [launcher] : [];
+  const before = ui.button.getBoundingClientRect();
+  assert.ok(before.left < 802 && before.right > 802 && before.top < 344 && before.bottom > 344);
+  ui.mutateRoot("data-phone-landscape-menu", "true");
+  ui.win.dispatchEvent(new Event("scroll"));
+  ui.mutateRoot("data-phone-landscape-hidden", "true");
+  const after = ui.button.getBoundingClientRect();
+  assert.ok(
+    after.bottom <= box.top || after.right <= box.left || after.left >= box.right,
+    "the complete 60px launcher must be available without a timer or another scroll",
+  );
+  const reads = ui.reads();
+  ui.mutateRoot("data-phone-landscape-hidden", "true");
+  assert.equal(ui.reads(), reads, "ordinary scrolling must not repeat the collision scan");
+  assert.deepEqual(ui.saved, []);
+  ui.unmount();
 });
 
 test("one pointer tap navigates once; a swipe or displaced release never navigates", () => {

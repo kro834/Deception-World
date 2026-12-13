@@ -7,7 +7,7 @@ import test from "node:test";
 const read = (path) => readFileSync(new URL(`../${path}`, import.meta.url), "utf8");
 const warmup = read("src/lib/far-from-entry-warmup.ts");
 const gateModule = read("src/lib/far-from-entry-gate.ts");
-const gate = read("src/components/load-gate.tsx");
+const gate = read("src/components/load-gate-controller.tsx");
 const finalStage = read("src/components/final-stage/final-stage.tsx");
 
 test("every image try is bounded and retried, so a stalled file never holds the warm-up or a later entry", () => {

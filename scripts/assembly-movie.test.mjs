@@ -1494,6 +1494,99 @@ test("selecting forms after asset retries expire never reloads; recovery plays t
     assert.equal(requestAssemblyRestart(t.runway), false);
   }));
 
+test("an explicit replay retries only the missing Rexonance completion, leaving the base engine alone", () => {
+  for (const site of ["rexonance", "far-from", "meta-unitas", "illusionculum"]) {
+    const t = environment();
+    t.control.dataset.site = site;
+    t.runway.dataset.rznFormLoad = "error";
+    const dispose = mountAssemblyMovie(t.control, t.runway, t.env);
+    try {
+      t.observers[0].callback([{ isIntersecting: true }]);
+      t.play.fire("click");
+      assert.equal(t.control.dataset.state, "playing");
+      t.tick();
+      t.document.hidden = true;
+      t.documentListeners.get("visibilitychange")();
+      t.document.hidden = false;
+      t.documentListeners.get("visibilitychange")();
+      assert.equal(t.control.dataset.state, "playing", "visibility resumes the movie without a new manual request");
+      assert.equal(t.sent.includes(MOVIE_RETRY_EVENT), false);
+      assert.equal(t.sent.filter((event) => event === "rexonance:assembly-form-retry").length,
+        site === "rexonance" ? 1 : 0);
+    } finally {
+      dispose();
+    }
+  }
+});
+
+test("a pending Rexonance guide restart yields to chapter 03 before the scene is ready", () => {
+  const run = (interact, site = "rexonance") => {
+    const t = environment({ load: "preparing", withClips: true });
+    t.control.dataset.site = site;
+    t.document.location = { pathname: "/rexonance-saga", hash: "#assembly" };
+    t.runway.dataset.form = "max";
+    // A jump straight over the runway need not cross a show threshold.
+    t.user.scroll(t.top - t.pinTop - 1400);
+    let capture = false;
+    const listen = t.env.addEventListener;
+    t.env.addEventListener = (type, callback, options) => {
+      if (type === "click") capture = options?.capture;
+      listen(type, callback, options);
+    };
+    const dispose = mountAssemblyMovie(t.control, t.runway, t.env);
+    const restart = () => assert.equal(requestAssemblyRestart(t.runway), true);
+    const change = () => {
+      for (const m of t.mutations)
+        if (m.options.attributeFilter.includes("data-form")) m.callback([{ attributeName: "data-form" }]);
+    };
+    const chapter = (href, options = {}) => {
+      // GuardedLink stops bubbling at React's root before updating history.
+      if (href.startsWith("/") && !capture) return;
+      const link = { getAttribute: (key) => key === "href" ? href : null };
+      t.windowListeners.get("click")?.({ button: 0, target: { closest: () => link }, ...options });
+    };
+    try {
+      restart();
+      assert.equal(t.control.dataset.state, "loading");
+      t.user.scroll(t.top - t.pinTop + t.travel + 950);
+      const y = t.scrollY();
+      interact({ ...t, restart, change, chapter });
+      t.setLoad("ready");
+      t.setLoad("ready");
+      const playing = t.control.dataset.state === "playing";
+      assert.equal(t.scrolls.length, playing ? 1 : 0);
+      assert.equal(t.scrollY(), playing ? t.top - t.pinTop : y);
+      assert.equal(t.windowListeners.has("click"), false);
+      assert.equal(t.windowListeners.has("hashchange"), false);
+      return playing;
+    } finally { dispose(); }
+  };
+  assert.equal(run(({ runway, change }) => {
+    runway.dataset.form = "ultra";
+    change();
+    runway.dataset.form = "max";
+    change();
+  }), false, "03 changed form without a new request");
+  for (const before of [true, false])
+    assert.equal(run(({ runway, restart, change }) => {
+      runway.dataset.form = "ultra";
+      if (before) restart();
+      change();
+      if (!before) restart();
+    }), true, "only the new guide request plays");
+  assert.equal(run(({ chapter }) => chapter("#stages")), false);
+  assert.equal(run(({ chapter }) => chapter("/rexonance-saga#stages")), false);
+  assert.equal(run(({ document }) => { document.location.hash = "#stages"; }), false, "pushState");
+  assert.equal(run(({ document, windowListeners }) => {
+    document.location.hash = "#stages";
+    windowListeners.get("hashchange")?.();
+    document.location.hash = "#assembly";
+  }), false, "leaving then returning does not revive a request");
+  assert.equal(run(({ chapter }) => chapter("#stages", { ctrlKey: true })), true);
+  assert.equal(run(({ chapter }) => chapter("/other#stages")), true);
+  assert.equal(run(({ chapter }) => chapter("#stages"), "far-from"), true);
+});
+
 test("the still tier rejects form autoplay and cancels a request queued before motion was reduced", () =>
   withTimers(() => {
     const t = environment({ load: "preparing" });
@@ -2021,6 +2114,151 @@ test("a play from the start asks the runway first: a page whose suit leaves on i
     t.user.wheel();
     assert.equal(cancelled, 0);
     dispose();
+  }
+});
+
+function readyMovieLeave(form, site = "rexonance") {
+  const t = environment({ withClips: true });
+  t.control.dataset.site = site;
+  t.runway.dataset.form = form;
+  t.document.location = { pathname: "/rexonance-saga", hash: "#assembly-replay" };
+  const start = t.top - t.pinTop;
+  t.user.scroll(start + t.travel + 130);
+  const timers = new Map();
+  let timerId = 0;
+  t.env.setTimeout = (callback, delay) => {
+    assert.equal(delay, MOVIE_LEAVE_WAIT_MS);
+    timers.set(++timerId, callback);
+    return timerId;
+  };
+  t.env.clearTimeout = (id) => timers.delete(id);
+  let clickCaptured = false;
+  const listen = t.env.addEventListener;
+  t.env.addEventListener = (type, callback, options) => {
+    if (type === "click") clickCaptured = options?.capture;
+    listen(type, callback);
+  };
+  const answers = [];
+  t.runway.addEventListener(MOVIE_LEAVE_EVENT, (event) => {
+    event.preventDefault();
+    answers.push(event.detail.done);
+  });
+  const dispose = mountAssemblyMovie(t.control, t.runway, t.env);
+  const show = (isIntersecting) => t.observers[0].callback([{ isIntersecting }]);
+  show(true);
+  const replay = () => assert.equal(requestAssemblyRestart(t.runway), true);
+  const change = () => {
+    for (const observer of t.mutations)
+      if (observer.options.attributeFilter.includes("data-form"))
+        observer.callback([{ attributeName: "data-form" }]);
+  };
+  const chapter = (href, { footer = false, ...event } = {}) => {
+    // The guarded side menu's click reaches Window in capture only.
+    if (href.startsWith("/") && !clickCaptured) return;
+    const link = {
+      getAttribute: (key) => key === "href" ? href : null,
+      closest: (selector) => footer && selector === ".rxs-assembly-footer" ? {} : null,
+    };
+    t.windowListeners.get("click")?.({ button: 0, target: { closest: () => link }, ...event });
+  };
+  const settled = () => {
+    assert.equal(timers.size, 0, "no leave timeout remains");
+    assert.equal(t.windowListeners.has("click"), false, "no capture listener remains");
+    assert.equal(t.windowListeners.has("hashchange"), false, "no hash listener remains");
+  };
+  return { ...t, dispose, start, timers, answers, show, replay, change, chapter, settled };
+}
+
+test("a ready Rexonance footer replay yields during the final suit's leave", () => {
+  const actions = {
+    stages: (t) => t.chapter("#stages"),
+    guarded: (t) => {
+      // GuardedLink may jump to the already recorded hash.
+      t.chapter("/rexonance-saga#stages");
+    },
+    hashchange: (t) => {
+      t.document.location.hash = "#stages";
+      t.windowListeners.get("hashchange")?.();
+      t.document.location.hash = "#assembly-replay";
+    },
+    history: (t) => { t.document.location.hash = "#stages"; },
+    pageDown: (t) => t.user.key("PageDown"),
+    wheel: (t) => t.user.wheel(),
+    form: (t) => {
+      t.runway.dataset.form = t.runway.dataset.form === "max" ? "ultra" : "max";
+      t.change();
+    },
+  };
+  for (const form of ["max", "ultra"])
+    for (const [action, move] of Object.entries(actions)) {
+      const t = readyMovieLeave(form);
+      try {
+        if (action === "guarded") t.document.location.hash = "#stages";
+        t.replay();
+        assert.equal(t.answers.length, 1);
+        assert.equal(t.scrolls.length, 0);
+        const [timeout] = t.timers.values();
+        move(t);
+        if (action !== "form") {
+          t.user.scroll(t.scrollY() + 740);
+          t.show(false);
+        }
+        // A surge becoming invisible can answer success, in either order
+        // with the fallback timer. The old replay must still be abandoned.
+        (form === "max" ? t.answers[0] : timeout)(true);
+        (form === "max" ? timeout : t.answers[0])(true);
+        assert.equal(t.scrolls.length, 0, `${form} ${action} did not take back the scroll`);
+        assert.equal(t.control.dataset.state, "idle");
+        assert.equal(t.sent.filter((event) => event === MOVIE_LEAVE_CANCEL_EVENT).length, 1);
+        t.settled();
+      } finally {
+        t.dispose();
+      }
+    }
+});
+
+test("Rexonance leaves keep the latest explicit replay and release it on completion or teardown", () => {
+  for (const action of ["normal", "footer", "modified", "new before observer", "new after observer", "hidden", "dispose", "other rider"]) {
+    const t = readyMovieLeave("max", action === "other rider" ? "far-from" : "rexonance");
+    try {
+      t.replay();
+      const [firstTimeout] = t.timers.values();
+      if (action === "footer") {
+        t.chapter("#assembly", { footer: true });
+        t.replay();
+        assert.equal(t.answers.length, 1, "the same fade is kept");
+        assert.equal(t.timers.size, 1, "the second click keeps only one timer");
+      } else if (action === "modified") {
+        t.chapter("#stages", { ctrlKey: true });
+      } else if (action.startsWith("new")) {
+        t.runway.dataset.form = "ultra";
+        if (action === "new before observer") t.replay();
+        t.change();
+        if (action === "new after observer") {
+          t.replay();
+          t.answers[0](true);
+          firstTimeout();
+          assert.equal(t.scrolls.length, 0, "a stale answer cannot start the new request");
+        }
+      } else if (action === "hidden") {
+        t.document.hidden = true;
+        t.documentListeners.get("visibilitychange")();
+        t.document.hidden = false;
+        t.documentListeners.get("visibilitychange")();
+      } else if (action === "dispose") {
+        t.dispose();
+      } else if (action === "other rider") {
+        t.chapter("#stages");
+        t.document.location.hash = "#stages";
+        t.user.key("PageDown");
+      }
+      t.answers.at(-1)(true);
+      firstTimeout();
+      t.settled();
+      assert.deepEqual(t.scrolls, ["hidden", "dispose"].includes(action) ? [] : [t.start], action);
+    } finally {
+      t.dispose();
+    }
   }
 });
 

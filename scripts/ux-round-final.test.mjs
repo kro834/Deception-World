@@ -10,17 +10,17 @@ import test from "node:test";
 const read = (path) =>
   readFileSync(new URL(`../${path}`, import.meta.url), "utf8").replaceAll("\r\n", "\n");
 
-const loadGate = read("src/components/load-gate.tsx") + "\n" + read("src/components/route-scroll-landing.ts") + "\n" + read("src/components/route-scroll-guards.tsx");
+const loadGate = read("src/components/route-scroll-guards.ts");
 
 test("a reader or contents jump in a dossier is aligned again while the page settles", () => {
   assert.match(
     loadGate,
     /const DOSSIER_SECTION_LINK =\s*\/\^#\(\?:character-section-\[\\w-\]\+\|character-related-records\|dossier-profile\|dossier-index\|identity-records\|form-records\|form-record-\(\?:\\d\+\|sealed\)\|partner-form-\\d\+\|ruler-enigma\|ruler-polaris\)\$\/;/,
   );
-  // The native jump itself runs; the settle starts a frame later, instantly.
+  // Let the native jump run. Only its destination may realign on the next frame.
   assert.match(
     loadGate,
-    /const onClick = \(event: globalThis\.MouseEvent\) => \{\s*if \(event\.defaultPrevented \|\| event\.button !== 0\) return;\s*if \(event\.metaKey \|\| event\.ctrlKey \|\| event\.shiftKey \|\| event\.altKey\) return;\s*if \(!DETAIL_ROUTE\.test\(window\.location\.pathname\)\) return;[\s\S]{0,200}?if \(!DOSSIER_SECTION_LINK\.test\(href\)\) return;\s*const releaseJumpMotion = holdRouteScrollMotion\(\);\s*window\.requestAnimationFrame\(\(\) => \{\s*void settleRouteHash\(href\.slice\(1\)\)\.finally\(\(\) =>\s*window\.setTimeout\(releaseJumpMotion, 360\),\s*\);\s*\}\);\s*\};\s*document\.addEventListener\("click", onClick\);/,
+    /const onClick = \(event: globalThis\.MouseEvent\) => \{\s*if \(event\.defaultPrevented \|\| event\.button !== 0\) return;\s*if \(event\.metaKey \|\| event\.ctrlKey \|\| event\.shiftKey \|\| event\.altKey\) return;\s*if \(!DETAIL_ROUTE\.test\(window\.location\.pathname\)\) return;[\s\S]{0,200}?if \(!DOSSIER_SECTION_LINK\.test\(href\)\) return;\s*cancelJump\?\.\(\);\s*const destination = new URL\(href, window\.location\.href\)\.href;\s*const releaseJumpMotion = holdRouteScrollMotion\(\);\s*cancelJump = scheduleDossierFrame\(\(\) => \{\s*if \(window\.location\.href !== destination\) return releaseJumpMotion\(\);\s*void settleRouteHash\(href\.slice\(1\)\)\.finally\(\(\) =>\s*window\.setTimeout\(releaseJumpMotion, 360\),\s*\);\s*\}, releaseJumpMotion\);\s*\};\s*document\.addEventListener\("click", onClick\);/,
   );
   assert.doesNotMatch(loadGate, /preventDefault\(\);\s*const releaseJumpMotion/);
 });

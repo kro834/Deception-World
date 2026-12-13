@@ -116,7 +116,7 @@ test("改名（2026-12-03）: 見える名前はすべて原文の名前と一�
   assert.equal(TELOBOROS_FORMS.ultra.name, TELOBOROS_NAMES[1].replace(/^《\u3000|\u3000》$/g, ""));
   assert.equal(SITE_PAGES.find((page) => page.id === "teloboros").title, SHORT_NAME);
   assert.equal(SITE_PAGES.find((page) => page.id === "teloboros").path, "/rexonance-saga-s-quasar");
-  const gate = read("src/components/load-gate.tsx");
+  const gate = read("src/components/load-gate-controller.tsx");
   assert.ok(gate.includes(`teloboros: { no: "P18", name: "REXONANCE SAGA S-QUASAR", label: "${SHORT_NAME}" }`));
   assert.ok(gate.includes(`? "${SHORT_NAME}へ到着"`));
   // 2026-12-03 (owner: the transition shows the owner's calls and no other

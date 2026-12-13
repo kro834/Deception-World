@@ -593,7 +593,7 @@ test("rx17: image decode settling after abort cannot poison the later high batch
 });
 
 test("rx17: LoadGate owns warmup pause before every go and releases on settle, history and disposal", () => {
-  const gate = readFileSync(new URL("../src/components/load-gate.tsx", import.meta.url), "utf8");
+  const gate = readFileSync(new URL("../src/components/load-gate-controller.tsx", import.meta.url), "utf8");
   const go = gate.slice(
     gate.indexOf("const go = useCallback"),
     gate.indexOf("const api = useMemo"),

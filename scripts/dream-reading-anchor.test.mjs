@@ -19,9 +19,26 @@ const capture = ast.statements.find(
   (node) => ts.isFunctionDeclaration(node) && node.name?.text === "captureReadingAnchor",
 );
 assert.ok(capture, "the reader captures the text line before typography or viewport changes");
-const code = ts.transpileModule(capture.getText(ast), {
-  compilerOptions: { target: ts.ScriptTarget.ES2022 },
-}).outputText;
+const viewportCode = ts.transpileModule(
+  ast.statements
+    .filter(
+      (node) =>
+        ts.isFunctionDeclaration(node) &&
+        [
+          "visibleParagraph",
+          "readingTextNodes",
+          "captureReadingAnchor",
+          "restoreReadingAnchor",
+          "snapshotRoom",
+          "restoreRoom",
+          "readParagraph",
+          "watchReadingViewport",
+        ].includes(node.name?.text),
+    )
+    .map((node) => node.getText(ast))
+    .join("\n"),
+  { compilerOptions: { target: ts.ScriptTarget.ES2022 } },
+).outputText;
 
 function fixture() {
   let reads = 0;
@@ -57,9 +74,9 @@ function fixture() {
       };
     },
   };
-  const captureAnchor = runInNewContext(`${code}\ncaptureReadingAnchor`, {
+  const captureAnchor = runInNewContext(`${viewportCode}\ncaptureReadingAnchor`, {
     document,
-    Node: { TEXT_NODE: 3 },
+    Node: { ELEMENT_NODE: 1, TEXT_NODE: 3 },
   });
   return { captureAnchor, scroller, text, paragraphs, reads: () => reads };
 }
@@ -108,24 +125,6 @@ test("reader typography reflows synchronously despite global reduced-motion tran
   assert.match(css, /\.dream-reading-scroll\s*\{[^}]*overflow-anchor: none;/);
 });
 
-const viewportCode = ts.transpileModule(
-  ast.statements
-    .filter(
-      (node) =>
-        ts.isFunctionDeclaration(node) &&
-        [
-          "visibleParagraph",
-          "captureReadingAnchor",
-          "restoreReadingAnchor",
-          "readParagraph",
-          "watchReadingViewport",
-        ].includes(node.name?.text),
-    )
-    .map((node) => node.getText(ast))
-    .join("\n"),
-  { compilerOptions: { target: ts.ScriptTarget.ES2022 } },
-).outputText;
-
 function resizingFixture({ observer = true } = {}) {
   let width = 360;
   let height = 537;
@@ -172,6 +171,8 @@ function resizingFixture({ observer = true } = {}) {
     },
     getBoundingClientRect: () => ({ top: 60 }),
     querySelectorAll: () => paragraphs,
+    querySelector: (selector) =>
+      paragraphs.find((p) => selector === `[data-room-paragraph="${p.dataset.roomParagraph}"]`),
     addEventListener(_name, callback) {
       scrollListeners.add(callback);
     },
@@ -191,17 +192,20 @@ function resizingFixture({ observer = true } = {}) {
         setEnd() {},
         getBoundingClientRect() {
           const top =
-            60 + paragraphTop(text.index) + Math.floor(offset / perLine()) * lineHeight - scrollTop;
+            60 +
+            paragraphTop(text.index) +
+            Math.floor(((text.start ?? 0) + offset) / perLine()) * lineHeight -
+            scrollTop;
           return { top, bottom: top + lineHeight };
         },
       };
     },
   };
   const api = runInNewContext(
-    `${viewportCode}\n({ watchReadingViewport, captureReadingAnchor, restoreReadingAnchor })`,
+    `${viewportCode}\n({ watchReadingViewport, captureReadingAnchor, restoreReadingAnchor, snapshotRoom, restoreRoom })`,
     {
       document,
-      Node: { TEXT_NODE: 3 },
+      Node: { ELEMENT_NODE: 1, TEXT_NODE: 3 },
       window: {
         addEventListener(_name, callback) {
           resizeListeners.add(callback);
@@ -273,6 +277,75 @@ function resizingFixture({ observer = true } = {}) {
     },
   };
 }
+
+// The phrase JSX pass splits a paragraph into inline runs. Keep the offsets
+// continuous across nodes so the range can land beyond the first piece.
+function wrapSixthParagraph(f) {
+  const block = f.paragraphs[5];
+  const leaf = (start, textContent) => ({
+    nodeType: 3,
+    textContent,
+    length: textContent.length,
+    index: 5,
+    start,
+    isConnected: true,
+  });
+  const inline = (selector, ...childNodes) => {
+    const element = {
+      nodeType: 1,
+      localName: selector.split(".")[0],
+      childNodes,
+      firstChild: childNodes[0],
+      matches: (list) => list.split(",").some((s) => s.trim() === selector),
+      closest: (s) => (s === "[data-room-paragraph]" ? block : null),
+    };
+    for (const child of childNodes) child.parentElement = child.parentNode = element;
+    return element;
+  };
+  const unit = leaf(17, "永遠亭");
+  const prose = leaf(20, "文".repeat(48));
+  const name = leaf(68, "シエル");
+  block.childNodes = [
+    inline("span.dream-reading-paragraph-number", leaf(0, "06")),
+    inline("dw-t", leaf(0, "文".repeat(17)), inline("dw-u", unit), prose),
+    inline("button.dream-scene-word", inline("dw-u", name)),
+  ];
+  return { unit, prose, name };
+}
+
+test("the reading line follows later dw-t text, dw-u and a wrapped scene button", () => {
+  const f = resizingFixture();
+  const nodes = wrapSixthParagraph(f);
+  for (const [key, delta, offset] of [
+    ["unit", -24, 0],
+    ["prose", 0, 14],
+    ["name", 48, 0],
+  ]) {
+    f.land(6);
+    f.scroll(delta);
+    const anchor = f.captureReadingAnchor(f.scroller);
+    assert.ok(anchor, key);
+    assert.equal(anchor.text, nodes[key], key);
+    assert.equal(anchor.offset, offset);
+    assert.equal(anchor.top, 72);
+  }
+});
+
+test("a reopened room restores the same glyph in rebuilt wrappers, excluding the folio", () => {
+  const f = resizingFixture();
+  const old = wrapSixthParagraph(f);
+  f.land(6);
+  const saved = f.snapshotRoom(f.scroller, "5", 6);
+  assert.ok(saved.mark);
+  assert.deepEqual({ ...saved.mark }, { paragraph: 6, slot: 2, offset: 14, top: 72 });
+  old.prose.isConnected = false;
+  const { prose } = wrapSixthParagraph(f);
+  f.enlargeType();
+  const glyph = { text: prose, offset: saved.mark.offset };
+  assert.notEqual(f.glyphTop(glyph), saved.mark.top);
+  f.restoreRoom(f.scroller, saved);
+  assert.equal(f.glyphTop(glyph), saved.mark.top);
+});
 
 test("viewport reflow restores the saved glyph and moves the explicit paragraph pin", () => {
   const f = resizingFixture();

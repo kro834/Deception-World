@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import {
   holdFragmentPath,
+  mountChronicleReturn,
   mountStableFragmentNavigation,
 } from "../src/lib/stable-fragment-navigation.js";
 
@@ -21,6 +22,7 @@ function setup() {
   };
   const environment = {
     ...events,
+    CSS: { escape: (id) => id },
     setTimeout: (callback, delay) => {
       timers.set(++serial, { callback, delay });
       return serial;
@@ -52,7 +54,8 @@ function setup() {
   };
   let click;
   const root = {
-    ownerDocument: { getElementById: (id) => (id === "cases" ? sections[1] : null) },
+    ownerDocument: { getElementById: () => ({ hidden: true }) },
+    querySelector: (selector) => (selector === "#cases" ? sections[1] : null),
     contains: () => true,
     querySelectorAll: () => sections,
     addEventListener: (_, callback) => {
@@ -131,6 +134,34 @@ test("native fragment navigation measures only the path to its destination once"
   assert.equal(h.listeners.size, 0);
   assert.equal(h.timers.size, 0);
   h.cleanup();
+});
+
+test("a cold Dream reader return cannot release the path before its first paint", () => {
+  for (const end of ["paint", "pagehide", "wheel", "timeout", "unmount"]) {
+    const h = setup();
+    const animation = addAnimationFrames(h);
+    const target = h.sections[1];
+    target.closest = (selector) => (selector === "#cases" ? target : null);
+    const release = holdFragmentPath(h.root, target, h.environment);
+    h.emit("scroll");
+    h.flush(240); // A blocked main thread can let this timer run before the first frame.
+    assert.equal(h.sections[0].style.contentVisibility, "visible", end);
+    animation.flush();
+    h.flush(240);
+    assert.equal(h.sections[0].style.contentVisibility, "visible", end);
+    if (end === "paint") {
+      animation.flush();
+      h.flush(240);
+    } else if (end === "timeout") h.flush(3000);
+    else if (end === "unmount") release();
+    else h.emit(end);
+    assert.equal(h.sections[0].style.contentVisibility, "auto", end);
+    assert.equal(h.reads(), 1, end);
+    assert.equal(animation.frames.size, 0, end);
+    assert.equal(h.timers.size, 0, end);
+    assert.equal(h.listeners.size, 0, end);
+    h.cleanup();
+  }
 });
 
 test("revisiting the current fragment works without changing history", () => {
@@ -411,4 +442,166 @@ test("unmount releases immediately during a press and preserves another owner's 
   );
   assert.equal(h.listeners.size, 0);
   assert.equal(h.timers.size, 0);
+});
+
+test("only an exact chronicle landing returns to its heading after a width change", () => {
+  const listeners = new Map();
+  const router = {
+    subscribe(type, listener) {
+      listeners.set(type, listener);
+      return () => listeners.delete(type);
+    },
+  };
+  const env = {
+    innerWidth: 390,
+    scrollY: 22401,
+    getComputedStyle: () => ({ scrollMarginTop: "120px" }),
+  };
+  let top = 120;
+  let scrolls = 0;
+  let focuses = 0;
+  const section = {
+    getBoundingClientRect: () => ({ top }),
+    scrollIntoView(options) {
+      assert.deepEqual(options, { block: "start", behavior: "instant" });
+      top = 120;
+      scrolls++;
+    },
+    hasAttribute: () => false,
+    addEventListener() {},
+    removeEventListener() {},
+    removeAttribute() {},
+    focus(options) {
+      assert.equal(options.preventScroll, true);
+      focuses++;
+    },
+  };
+  const body = {};
+  const root = {
+    ownerDocument: { activeElement: body, body },
+    querySelector: (selector) => (selector === "#chronicle" ? section : null),
+  };
+  const cleanup = mountChronicleReturn(root, router, env);
+  const location = (key, hash = "chronicle") => ({ hash, state: { __TSR_key: key } });
+  const leave = (key) => listeners.get("onBeforeNavigate")({ fromLocation: location(key) });
+  const arrive = (key, hash) => listeners.get("onRendered")({ toLocation: location(key, hash) });
+  leave("landing");
+  leave("adjusted");
+  leave("same-width");
+  arrive("same-width");
+  top = -1380;
+  leave("reading");
+  env.innerWidth = 844;
+  arrive("reading");
+  arrive("other");
+  arrive("landing", "posters");
+  env.scrollY += 2;
+  arrive("adjusted");
+  assert.equal(scrolls, 0);
+  env.scrollY = 22401;
+  top = -2710;
+  arrive("landing");
+  arrive("landing");
+  assert.equal(scrolls, 1);
+  assert.equal(focuses, 1);
+  cleanup();
+  assert.equal(listeners.size, 0);
+});
+
+test("screening history transfers focus only between its visible keyed destinations", () => {
+  for (const scenario of ["round-trip", "dialog-back", "other-key", "offscreen", "user-focus", "no-room"]) {
+    const listeners = new Map();
+    const router = {
+      subscribe(event, fn) {
+        listeners.set(event, fn);
+        return () => listeners.delete(event);
+      },
+    };
+    const body = {};
+    let room = scenario !== "no-room";
+    const doc = { body, activeElement: body, querySelector: () => room };
+    let blur;
+    const section = {
+      contains: (el) => el === section,
+      getBoundingClientRect: () => ({ top: 120 }),
+      hasAttribute: () => Boolean(blur),
+      addEventListener(type, fn) {
+        blur = fn;
+      },
+      removeEventListener(type, fn) {
+        assert.equal(fn, blur);
+        blur = undefined;
+      },
+      removeAttribute() {},
+      focus(options) {
+        assert.equal(options.preventScroll, true);
+        doc.activeElement = section;
+      },
+    };
+    const trigger = {
+      getBoundingClientRect: () => ({
+        top: scenario === "offscreen" ? 60 : 226,
+        bottom: 270,
+        height: 44,
+      }),
+      focus(options) {
+        assert.equal(options.preventScroll, true);
+        blur?.();
+        doc.activeElement = trigger;
+      },
+    };
+    const nextButton = {};
+    const elements = {
+      "#chronicle": section,
+      "#posters": { contains: (el) => el === nextButton },
+      ".dream-screening-trigger:enabled": trigger,
+      ".dream-chapter-nav": { getBoundingClientRect: () => ({ bottom: 106 }) },
+    };
+    const root = { ownerDocument: doc, querySelector: (selector) => elements[selector] };
+    const env = {
+      innerWidth: 844,
+      innerHeight: 390,
+      scrollY: 19571,
+      getComputedStyle: () => ({ scrollMarginTop: "120px" }),
+    };
+    const dispose = mountChronicleReturn(root, router, env);
+    const a = { hash: "chronicle", state: { __TSR_key: "a" } };
+    const b = { hash: "posters", state: { __TSR_key: "b" } };
+    const leave = (fromLocation, toLocation) =>
+      listeners.get("onBeforeNavigate")({ fromLocation, toLocation });
+    const arrive = (toLocation) => listeners.get("onRendered")({ toLocation });
+    leave(a, b);
+    arrive(b);
+    if (scenario === "dialog-back") {
+      const copy = { hash: "posters", state: { __TSR_key: "copy", dreamDialogEntry: "room" } };
+      leave(b, copy);
+      arrive(copy);
+      leave(copy, b);
+      room = false;
+      doc.activeElement = trigger;
+      arrive(b);
+      assert.equal(doc.activeElement, trigger);
+    }
+    if (scenario === "round-trip") doc.activeElement = { name: "close" };
+    leave(b, a);
+    room = false;
+    if (scenario === "round-trip") doc.activeElement = trigger;
+    arrive(a);
+    assert.equal(doc.activeElement, scenario === "no-room" ? body : section);
+    const target = scenario === "other-key" ? { ...b, state: { __TSR_key: "c" } } : b;
+    leave(a, target);
+    if (scenario === "user-focus") doc.activeElement = nextButton;
+    const before = doc.activeElement;
+    arrive(target);
+    assert.equal(doc.activeElement, ["round-trip", "dialog-back"].includes(scenario) ? trigger : before);
+    if (scenario === "round-trip") {
+      doc.activeElement = nextButton;
+      leave(b, a);
+      arrive(a);
+      assert.equal(doc.activeElement, section);
+    }
+    dispose();
+    assert.equal(blur, undefined);
+    assert.equal(listeners.size, 0);
+  }
 });

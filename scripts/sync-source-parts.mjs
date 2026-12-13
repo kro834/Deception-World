@@ -48,16 +48,25 @@ for (const [relativeTarget, partFiles] of listPartGroups(partsRoot)) {
   const target = resolve(root, relativeTarget);
   if (!existsSync(target)) throw new Error(`Missing authoritative source: ${relativeTarget}`);
   partFiles.sort();
+  const source = readFileSync(target, "utf8");
+  const parts = partFiles.map((part) => readFileSync(part, "utf8"));
+  const assembled = parts.join("");
   if (checkOnly) {
     const normalize = (text) => text.replaceAll("\r\n", "\n");
-    const source = normalize(readFileSync(target, "utf8"));
-    const assembled = normalize(partFiles.map((part) => readFileSync(part, "utf8")).join(""));
-    if (source !== assembled) throw new Error(`Out-of-date source parts: ${relativeTarget}`);
+    if (normalize(source) !== normalize(assembled)) {
+      throw new Error(`Out-of-date source parts: ${relativeTarget}`);
+    }
     synced += 1;
     continue;
   }
-  const chunks = splitAtLineBoundaries(readFileSync(target, "utf8"), partFiles.length);
-  partFiles.forEach((part, index) => writeFileSync(part, chunks[index], "utf8"));
+  // Existing boundaries are valid when they reproduce the exact source.
+  // Only --check tolerates differences in line endings.
+  if (source !== assembled) {
+    const chunks = splitAtLineBoundaries(source, partFiles.length);
+    partFiles.forEach((part, index) => {
+      if (parts[index] !== chunks[index]) writeFileSync(part, chunks[index], "utf8");
+    });
+  }
   console.log(`${relativeTarget}  ${partFiles.length} parts synchronized`);
   synced += 1;
 }

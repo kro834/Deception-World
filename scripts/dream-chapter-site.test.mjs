@@ -14,10 +14,11 @@ const pageSource = readProjectFile("src/components/dream-chapter/dream-chapter.t
 const menuSource = readProjectFile("src/components/world/world-chrome.tsx");
 const styleSource = readProjectFile("src/styles-dream-chapter.css");
 const filmStyleSource = readProjectFile("src/styles-dream-film.css");
-const loadGateSource = readProjectFile("src/components/load-gate.tsx");
+const loadGateSource = readProjectFile("src/components/load-gate-controller.tsx");
 const routeTransitionStyleSource = readProjectFile("src/styles-route-transitions.css");
 const pickupScrollResetSource = readProjectFile("src/components/world/pickup-scroll-reset.ts");
 const assetLoaderSource = readProjectFile("src/lib/asset-loader.ts");
+const entryArtworkSource = readProjectFile("src/lib/entry-artwork.ts");
 
 const routePath = "src/routes/dream-chapter.tsx";
 const posterAssets = Array.from(
@@ -147,8 +148,11 @@ test("Dream Chapter renders its movie logo and maps all four Dolminence records"
   // The logo comes as its delivery WebP (a copy of dream-chapter-logo.jpeg,
   // scripts/delivery-verify.test.mjs), the file the dive warms.
   assert.match(pageSource, /src=\{DREAM_CHAPTER_LOGO\}/);
+  assert.match(assetLoaderSource, /import \{ DREAM_CHAPTER_HERO_ART, DREAM_CHAPTER_LOGO, WORLD_ENTER_ASSETS \} from "\.\/entry-artwork\.ts"/);
+  assert.match(assetLoaderSource, /export \{ DREAM_CHAPTER_HERO_ART, DREAM_CHAPTER_LOGO, WORLD_ENTER_ASSETS \}/);
+  assert.match(assetLoaderSource, /DREAM_CHAPTER_ENTER_ASSETS = \[DREAM_CHAPTER_LOGO, DREAM_CHAPTER_HERO_ART\]/);
   assert.match(
-    assetLoaderSource,
+    entryArtworkSource,
     /DREAM_CHAPTER_LOGO = "\/dream-chapter-logo-delivery\.webp"/,
   );
   assert.match(pageSource, /DREAM_DOLMINENCE\.map/);
@@ -394,7 +398,7 @@ test("Dream Chapter collaboration hero uses approved art without intercepting to
     "the collaboration hero reuses the approved character and bamboo scene",
   );
   assert.match(
-    assetLoaderSource,
+    entryArtworkSource,
     /DREAM_CHAPTER_HERO_ART = "\/dream-chapter-poster-05-delivery\.webp"/,
     "the collaboration hero reuses the approved character and bamboo scene",
   );

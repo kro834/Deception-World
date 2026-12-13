@@ -177,6 +177,7 @@ function mountReaderAtEnd({ scrollend = true } = {}) {
         };
       // 2026-11-23: the reader mounts the dossier orbit beside its bar.
       if (name === "./dossier-orbit") return { DossierOrbit: () => null };
+      if (name === "@tanstack/react-router") return { useHydrated: () => true };
       throw new Error(`Unexpected dependency ${name}`);
     },
     document: {

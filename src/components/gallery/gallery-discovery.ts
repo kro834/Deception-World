@@ -103,17 +103,26 @@ export function readGalleryFavorites(
   artworkIds: readonly string[],
   preserveCommunityIds = false,
 ): GalleryFavorites {
+  return readGalleryFavoriteList(storage, artworkIds, preserveCommunityIds).favorites;
+}
+
+/** Only a complete saved list can confirm a pending removal. */
+export function readGalleryFavoriteList(
+  storage: Pick<Storage, "getItem">,
+  artworkIds: readonly string[],
+  preserveCommunityIds: boolean,
+): { favorites: GalleryFavorites; complete: boolean; missing?: boolean } {
   const raw = storage.getItem(GALLERY_FAVORITES_KEY);
-  if (!raw) return [];
+  if (!raw) return { favorites: [], complete: false, missing: raw === null };
   let parsed: unknown;
   try {
     parsed = JSON.parse(raw);
   } catch {
-    return [];
+    return { favorites: [], complete: false };
   }
-  if (!Array.isArray(parsed)) return [];
+  if (!Array.isArray(parsed)) return { favorites: [], complete: false };
   const knownIds = new Set(artworkIds);
-  return [
+  const favorites = [
     ...new Set(
       parsed.filter(
         (id): id is string =>
@@ -122,6 +131,7 @@ export function readGalleryFavorites(
       ),
     ),
   ];
+  return { favorites, complete: favorites.length === parsed.length };
 }
 
 export function toggleGalleryFavorite(

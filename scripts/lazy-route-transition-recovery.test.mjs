@@ -5,7 +5,7 @@ import { runInNewContext } from "node:vm";
 import ts from "typescript";
 import { failedChunkUrl, loaderChunkUrl } from "../src/lib/chunk-retry.js";
 
-const source = readFileSync(new URL("../src/components/load-gate.tsx", import.meta.url), "utf8");
+const source = readFileSync(new URL("../src/components/load-gate-controller.tsx", import.meta.url), "utf8");
 const deadlineSource = readFileSync(
   new URL("../src/lib/route-warmup-deadline.ts", import.meta.url),
   "utf8",
@@ -276,4 +276,33 @@ test("Illusionculum falls back cleanly on a stalled import and can play on the n
   await stalled;
   assert.equal(context.illusionculumEntrySequence.cached, renderer);
   assert.equal(timers.size, 0);
+});
+
+test("a covered poster jump waits for the real gallery and disconnects on arrival, cancellation or deadline", async () => {
+  for (const end of ["mount", "abort", "deadline"]) {
+    const { context, controller, expire } = fixture();
+    let notify, visible = false, stopped = 0;
+    context.document = { body: {}, getElementById: (id) => id === "posters" && visible };
+    context.MutationObserver = class {
+      constructor(fn) { notify = fn; }
+      observe(root) { assert.equal(root, context.document.body); }
+      disconnect() { stopped++; }
+    };
+    const pending = context.navigateUnderCover(
+      context.router, async () => {}, "/dream-chapter", controller.signal, "posters",
+    );
+    await new Promise(setImmediate);
+    assert.equal(typeof notify, "function");
+    notify();
+    await new Promise(setImmediate);
+    assert.equal(stopped, 0);
+    if (end === "abort") controller.abort();
+    else if (end === "deadline") expire(12000);
+    else {
+      visible = true;
+      notify();
+    }
+    assert.equal(await pending, end === "mount");
+    assert.equal(stopped, 1);
+  }
 });

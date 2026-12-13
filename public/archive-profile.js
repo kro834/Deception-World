@@ -185,7 +185,7 @@
       jump = get("ジャンプ力", "ジャンプ");
       time = get("走力", "100m");
     }
-    const computeParts = [specs.get("演算"), specs.get("演算2")].filter((value) => value != null);
+    const computeParts = [get("主演算", "演算"), get("副演算", "演算2")].filter((value) => value != null);
     const compute = computeParts.length ? computeParts.join(" + ") : undefined;
     const emp = get("EMP");
 

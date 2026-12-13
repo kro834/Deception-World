@@ -829,7 +829,7 @@ test("rx12/rx13: the raster suit — the artwork's plates, delivery-sized, decod
   // builds only if they are decoded (else the finished figure stands), and
   // switches late only during the blackout or inside the suit-up's scan
   // (the suit-up's clock starts after the blackout, owner 2026-11-23).
-  const gate = read("src/components/load-gate.tsx");
+  const gate = read("src/components/load-gate-controller.tsx");
   assert.match(gate, /if \(to === "\/rexonance-saga"\) \{\s*void prepareRexonanceTransition\.prefetch\(\);\s*void warmRexonanceSuit\("high"\);/);
   assert.match(gate, /if \(isRexonanceSuitReady\(\)\) rexonanceSuit = "build";/);
   assert.match(

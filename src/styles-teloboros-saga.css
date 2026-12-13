@@ -30,6 +30,14 @@
 }
 .tb-page :is(button, summary) { cursor: pointer; }
 .tb-page section[id] { scroll-margin-top: calc(var(--tb-nav-offset) + 12px); }
+.tb-page [data-skip-native-target]:target {
+  scroll-margin-block-start: max(calc(96px + env(safe-area-inset-top, 0px)), calc(var(--tb-nav-offset) + 12px));
+}
+/* World adds 96px and the safe area to the root scroll padding on attach.
+   Keep only the extra clearance for the taller phone bar on this heading. */
+html[data-mode="world"] .tb-page [data-skip-native-target]:target {
+  scroll-margin-block-start: max(0px, calc(var(--tb-nav-height) + 12px - 96px));
+}
 .tb-inner {
   width: min(var(--tb-measure), calc(100% - 2 * var(--tb-gutter)));
   margin-inline: auto;
@@ -97,7 +105,8 @@
   display: grid;
   align-items: center;
   min-height: clamp(500px, min(84svh, 55vw), 790px);
-  overflow: hidden;
+  /* A native skip must scroll the document without panning the cover inside its frame. */
+  overflow: clip;
   isolation: isolate;
   background:
     radial-gradient(ellipse at 21% 86%, rgb(var(--tb-light) / 18%), transparent 54%),

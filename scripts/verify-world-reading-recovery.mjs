@@ -1,10 +1,12 @@
 import assert from "node:assert/strict";
 import { chromium, webkit } from "playwright";
 import { checkedUrl } from "./browser-guard.mjs";
+import { browserChannel } from "./harness/runtime.mjs";
 
 const base = checkedUrl(process.env.BASE_URL || "http://127.0.0.1:8082");
 const engine = process.env.PW_ENGINE === "webkit" ? webkit : chromium;
-const browser = await engine.launch(engine === chromium ? { channel: "chrome" } : {});
+const channel = engine === webkit ? "webkit" : browserChannel();
+const browser = await engine.launch(engine === chromium ? { channel } : {});
 const annexModule =
   /\/(?:assets\/world-annex-[\w-]+\.js|src\/components\/world\/world-annex\.tsx)(?:\?|$)/;
 
@@ -43,7 +45,7 @@ async function checkAnnexReload() {
     await page.waitForFunction(() =>
       /^02\s*\//.test(document.querySelector(".wa-quote-controls output")?.textContent),
     );
-    console.log(`World annex failed load and reload: passed (${engine.name()})`);
+    console.log(`World annex failed load and reload: passed (${channel})`);
   } finally {
     await page.close();
   }
@@ -54,12 +56,14 @@ async function checkCastReturn(width, height) {
   const context = await browser.newContext({ viewport: { width, height }, reducedMotion });
   try {
     if (width === 1024) {
-      await context.addInitScript(() =>
+      await context.addInitScript((origin) => {
+        // Only seed the app. Embedded media can have an opaque origin.
+        if (window !== window.top || location.origin !== origin) return;
         localStorage.setItem(
           "deception-world:render-quality:v1",
           JSON.stringify({ quality: "lightweight", revision: 1 }),
-        ),
-      );
+        );
+      }, new URL(base).origin);
     }
     const page = await context.newPage();
     const errors = [];
@@ -68,6 +72,8 @@ async function checkCastReturn(width, height) {
     const hash = width === 320 ? "wa-person-yuma" : "cast-roster";
     await page.goto(new URL(`/world#${hash}`, base).href);
     await ready(page);
+    if (width === 1024)
+      assert.equal(await page.locator("html").getAttribute("data-world-effects"), "economy");
     const filters = page.locator(".wa-directory-controls");
     const rows = page.locator(".wa-roster > li");
     const show = (node) =>
@@ -146,7 +152,7 @@ async function checkCastReturn(width, height) {
     assert.equal(await page.locator(".wa-profile[open]").count(), 0);
     assert.deepEqual(errors, []);
     console.log(
-      `World cast history and fresh index: passed (${engine.name()} ${width}px ${keyboard ? "keyboard" : "pointer"})`,
+      `World cast history and fresh index: passed (${channel} ${width}px ${keyboard ? "keyboard" : "pointer"})`,
     );
   } finally {
     await context.close();
@@ -175,7 +181,7 @@ async function checkRepeatedColumn() {
     );
     assert.equal(await page.locator("#column-tab-2").getAttribute("aria-selected"), "true");
     assert.equal(new URL(page.url()).hash, "#world-column-03");
-    console.log(`World repeated column search: passed (${engine.name()})`);
+    console.log(`World repeated column search: passed (${channel})`);
   } finally {
     await page.close();
   }
@@ -252,7 +258,7 @@ try {
         assert.equal(new URL(page.url()).hash, "#story");
       }
       assert.deepEqual(errors, []);
-      console.log(`World annex early input ${scenario}: passed (${engine.name()})`);
+      console.log(`World annex early input ${scenario}: passed (${channel})`);
     } finally {
       release();
       await page.close();

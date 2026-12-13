@@ -7,6 +7,7 @@ import {
   createGalleryAuthClient,
   deleteCommunityGalleryImage,
   galleryNumberFor,
+  GalleryPostUnconfirmedError,
   GalleryRequestError,
   isCommunityGalleryId,
   mergeCommunityGalleryTitles,
@@ -658,6 +659,87 @@ test("public reads and authenticated writes use the agreed API with bearer token
   assert.equal(calls[7].path, "/api/gallery?includeDeleted=1");
   assert.equal(calls[7].options.headers.has("Authorization"), false);
   assert.equal(calls[7].options.credentials, "same-origin");
+});
+
+test("only a matching public post confirms publication, and an uncertain completion never restarts upload", async (t) => {
+  const init = "/api/gallery/upload";
+  const complete = `${init}/complete`;
+  const file = new File(["raster"], "gallery-upload.webp", { type: "image/webp" });
+  const interrupted = { before: [], [init]: [init], stage: [init, "stage"] };
+  async function attempt(endpoint, response, abortAt) {
+    const owner = new AbortController();
+    if (abortAt === "before") owner.abort();
+    const steps = [];
+    const fetch = t.mock.method(globalThis, "fetch", async (path, { signal }) => {
+      steps.push(path);
+      if (abortAt === path) owner.abort();
+      signal?.throwIfAborted();
+      if (path !== endpoint)
+        return Response.json({ uploadId: id, path: `${id}/source`, token: "stage-token" });
+      if (response instanceof Error) throw response;
+      return response;
+    });
+    const client = {
+      storage: {
+        from: () => ({
+          async uploadToSignedUrl() {
+            steps.push("stage");
+            if (abortAt === "stage") owner.abort();
+            return { error: null };
+          },
+        }),
+      },
+    };
+    try {
+      return await postCommunityGalleryImage(file, undefined, client, owner.signal);
+    } finally {
+      fetch.mock.restore();
+      assert.deepEqual(
+        steps,
+        interrupted[abortAt] ?? (endpoint === init ? [init] : [init, "stage", complete]),
+      );
+    }
+  }
+
+  const failure = (status) =>
+    status === 0 ? new TypeError("Failed to fetch") : Response.json({ error: "応答" }, { status });
+  const rejected = (status) => (error) =>
+    error instanceof GalleryRequestError && error.status === status;
+  for (const status of [0, 408, 409, 503]) {
+    await assert.rejects(attempt(init, failure(status)), rejected(status), `init ${status}`);
+    await assert.rejects(
+      attempt(complete, failure(status)),
+      GalleryPostUnconfirmedError,
+      `complete ${status}`,
+    );
+  }
+  for (const status of [400, 401, 413, 429, 507]) {
+    await assert.rejects(
+      attempt(complete, failure(status)),
+      rejected(status),
+      `complete ${status}`,
+    );
+  }
+  for (const response of [
+    new Response("invalid JSON"),
+    Response.json({}),
+    Response.json({ post: { ...post, id: secondId } }),
+    Response.json({ post: { ...post, deletedAt: post.createdAt } }),
+  ]) {
+    await assert.rejects(attempt(complete, response), GalleryPostUnconfirmedError);
+  }
+  for (const status of [200, 201]) {
+    assert.deepEqual(await attempt(complete, Response.json({ post }, { status })), { post });
+  }
+  // A change of member stops the next step but cannot retract an issued completion.
+  for (const step of Object.keys(interrupted)) {
+    await assert.rejects(
+      attempt(complete, Response.json({ post }), step),
+      { name: "AbortError" },
+      step,
+    );
+  }
+  assert.deepEqual(await attempt(complete, Response.json({ post }), complete), { post });
 });
 
 test("title conflicts expose the latest version and malformed mutations never reach fetch", async (t) => {

@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+import { createRexonanceMaxBlast } from "../src/lib/rexonance-max-blast.js";
 import { createRexonanceMaxFireGL } from "../src/lib/rexonance-max-fire-gl.js";
 import { buildMaxFireField } from "../src/lib/rexonance-max-fire-shader.js";
 
@@ -188,4 +189,68 @@ test("a lost context returns false and clears the fine backing surface on dispos
   assert.ok(!canvas.calls.some(([name]) => name === "drawArrays"));
   fire.dispose();
   assert.deepEqual([canvas.width, canvas.height, canvas.handleLoss], [0, 0, null]);
+});
+
+test("MAX keeps a held pose on the GPU and recovers its fire on the first lost frame", () => {
+  const { doc, canvases } = recordingDocument();
+  const uploads = [];
+  const drawn = [];
+  const context = (canvas) =>
+    new Proxy(
+      {
+        createImageData: (w, h) => ({ data: new Uint8ClampedArray(w * h * 4) }),
+        getImageData: (_x, _y, w, h) => ({ data: new Uint8ClampedArray(w * h * 4).fill(255) }),
+        createRadialGradient: () => ({ addColorStop() {} }),
+        createLinearGradient: () => ({ addColorStop() {} }),
+        putImageData: (pixels) => uploads.push({ canvas, pixels }),
+        drawImage: (source) => {
+          if (!canvas) drawn.push(source);
+        },
+      },
+      { get: (target, key) => target[key] ?? (() => {}) },
+    );
+  const make = doc.createElement;
+  doc.createElement = () => {
+    const canvas = make();
+    const get = canvas.getContext.bind(canvas);
+    canvas.getContext = (type, attrs) => (type === "2d" ? context(canvas) : get(type, attrs));
+    return canvas;
+  };
+  const blast = createRexonanceMaxBlast(doc, { width: WIDTH, height: HEIGHT }, CORE, true);
+  const standard = {};
+  const max = {};
+  const ctx = context(null);
+  const frame = (u, clock) => {
+    uploads.length = drawn.length = 0;
+    blast.draw(ctx, u, standard, max, clock);
+  };
+  frame(0.6, 1);
+  const gpu = canvases.find((canvas) => canvas.version === "webgl2");
+  assert.ok(gpu && drawn.includes(gpu));
+  assert.equal(uploads.length, 3, "only char, glow and reveal");
+  frame(0.7, 2);
+  assert.ok(drawn.includes(gpu));
+  assert.equal(uploads.length, 0, "the reveal is complete");
+  frame(0.6, 3);
+  assert.equal(uploads.length, 0, "same partial reveal reuses its masks after completion");
+  assert.ok(drawn.includes(gpu));
+  frame(0.59, 3.25);
+  assert.equal(uploads.length, 3, "a different partial reveal updates all three masks");
+  frame(0.6, 3.5);
+  assert.equal(uploads.length, 3, "scrubbing restores all masks");
+  frame(0.6, 4);
+  assert.ok(drawn.includes(gpu));
+  assert.equal(uploads.length, 0);
+  gpu.handleLoss();
+  gpu.lost = true;
+  frame(0.6, 4);
+  assert.equal(gpu.width, 0);
+  assert.equal(uploads.length, 1, "only the CPU heat field needs an upload");
+  const [{ canvas, pixels }] = uploads;
+  assert.ok(pixels.data.some((value, i) => i % 4 === 3 && value > 0));
+  assert.ok(drawn.includes(canvas));
+  frame(0.6, 4);
+  assert.equal(uploads.length, 0, "the fallback reuses the same frame");
+  assert.ok(drawn.includes(canvas));
+  blast.dispose();
 });

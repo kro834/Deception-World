@@ -88,6 +88,7 @@ export const TELOBOROS_FORM_TONES = Object.freeze({ ultra: "#c9b8ff" });
 const baseSkinGeneration = createNaniteSkinGeneration({
   style: TELOBOROS_SKIN_STYLE,
   beats: ASSEMBLY_BEATS,
+  isManualPose: (context) => Boolean(context.canvas?.closest?.('.tb-assembly[data-mode="manual"]')),
 });
 
 export const teloborosSkinGeneration = Object.freeze({

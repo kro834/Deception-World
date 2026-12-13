@@ -54,7 +54,7 @@ function Hero({ form, choose }: { form: TeloborosForm; choose: (form: TeloborosF
     <section className="tb-hero" aria-labelledby="main" data-form={displayed}>
       <div className="tb-hero-layout tb-inner">
         <div className="tb-hero-copy">
-          <h1 id="main" tabIndex={-1}>
+          <h1 id="main" tabIndex={-1} data-skip-native-target="">
             <span className="tb-ja-name">
               <span className="tb-rider-series">{SERIES}</span>
               <span className="tb-rider-name">

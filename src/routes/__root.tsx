@@ -73,8 +73,8 @@ const LazyLegacyDataRetirement = optionalLazy(
   () => import("@/components/legacy-data-retirement"),
   (m): ComponentType<Record<string, never>> => m.LegacyDataRetirement,
 );
-import { LoadGateProvider } from "@/components/load-gate-shell";
 import { AppGuards as RouteAppGuards } from "@/components/route-scroll-guards";
+import { LoadGateProvider } from "@/components/shared-navigation-shell";
 import {
   sharedZeusButtonContext,
   ZEUS_BUTTON_ENABLED_KEY,
@@ -118,6 +118,8 @@ import { watchPhraseFit } from "@/lib/phrase-fit.js";
 import { releasePendingImages } from "@/lib/release-pending-images.js";
 import { startPerfHud } from "@/lib/perf-hud-gate.js";
 import { SIDE_MENU_EARLY_INPUT_SCRIPT } from "@/lib/side-menu-early-input.js";
+import { initialHashScrollScript } from "@/lib/route-initial-hash-scroll.js";
+import { STARTUP_RECOVERY_SCRIPT } from "@/lib/startup-recovery.js";
 import { CAST_SIDE_SCRIPT } from "@/lib/cast-side";
 import androidPerformanceCss from "../styles-android-performance.css?url";
 import ios18PerformanceCss from "../styles-ios18-performance.css?url";
@@ -202,6 +204,15 @@ function droppable(Part: ComponentType<Record<string, never>>) {
   return DroppablePart;
 }
 
+/* The route scroll guards (src/components/route-scroll-guards.ts AppGuards) place the
+   reader on arrival, reload and Back/Forward. Nothing on the page depends on
+   them to show: without them the router's own scroll restoration and the
+   browser's defaults apply. So a failure there drops them, not the page. The
+   cleanups of their effects that had started run as they unmount, which lets
+   go of the document flags they hold (data-route-restoring,
+   data-route-scroll-settling). They are not retried on the next page: they
+   read the document's reload position once, on their first render, and a
+   remount would take a later page for that reload. */
 const AppGuards = droppable(RouteAppGuards);
 
 /* html[data-dialog-open] stands in for :has(dialog[open]) in the World
@@ -446,7 +457,14 @@ export const Route = createRootRoute({
         ),
       },
       { children: REXONANCE_LAYOUT_BOOT_SCRIPT },
-      { children: SIDE_MENU_EARLY_INPUT_SCRIPT },
+      // These capture interactions only before the initial document hydrates.
+      ...(import.meta.env.SSR
+        ? [
+            { children: SIDE_MENU_EARLY_INPUT_SCRIPT },
+            { children: STARTUP_RECOVERY_SCRIPT },
+            { children: initialHashScrollScript() },
+          ]
+        : []),
     ],
     links: compactStylesheetGroups([
       // The Zeus button's image, for every route that shows the button. The
@@ -646,7 +664,9 @@ function DreamFontLinks() {
 function DiscussionAfterContent({ pathname }: { pathname: string }) {
   const [ready, setReady] = useState(false);
   useEffect(() => {
-    if (pathname === "/login") return;
+    // This effect runs outside the lazy discussion's error boundary. Without
+    // an observer we cannot follow the loading cover or the dashboard swap.
+    if (pathname === "/login" || typeof MutationObserver !== "function") return;
     const root = document.documentElement;
     let timer = 0;
     let shown = false;
@@ -720,7 +740,7 @@ function LegacyDataRetirement() {
       const id = window.requestIdleCallback(trigger, { timeout: 3000 });
       return () => {
         cancelled = true;
-        window.cancelIdleCallback(id);
+        if (typeof window.cancelIdleCallback === "function") window.cancelIdleCallback(id);
       };
     }
     const timer = window.setTimeout(trigger, 1500);
@@ -787,6 +807,9 @@ function PhoneLandscapeMenu() {
 }
 
 function RootDocument() {
+  useEffect(() => {
+    document.dispatchEvent(new Event("deception-world:startup-ready"));
+  }, []);
   const pathname = useRouterState({ select: (state) => state.location.pathname });
   const deferredDisplayFonts = useRouterState({
     select: ({ matches }) => matches.some((match) => defersDisplayFonts(match.routeId)),
@@ -803,6 +826,26 @@ function RootDocument() {
         <SkipLink />
         <ContentProtection />
         {chrome && <div className="viewport-chrome-cover" aria-hidden="true" />}
+        {/* A slow start can reveal these controls before hydration. */}
+        <aside id="startup-recovery" role="status" hidden suppressHydrationWarning>
+          <p>
+            一部の機能がまだ使えません。
+            <span data-offline="" hidden suppressHydrationWarning>
+              インターネットに接続してください。
+            </span>
+          </p>
+          <div>
+            <button type="button" data-reload="" suppressHydrationWarning>
+              ページを再読み込み
+            </button>
+            <a data-archive="/world" hidden suppressHydrationWarning>
+              WORLD ARCHIVEへ戻る
+            </a>
+            <button type="button" data-dismiss="">
+              閉じる
+            </button>
+          </div>
+        </aside>
         <LegacyDataRetirement />
         <PreviewHostBridge />
         <AuthProvider>

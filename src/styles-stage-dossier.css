@@ -801,7 +801,8 @@ html[data-family="dossier"]
   -webkit-background-clip: text;
   background-clip: text;
   -webkit-text-fill-color: transparent;
-  font: 700 clamp(40px, 11vw, 64px) / 1.08 var(--sd-display);
+  --dossier-name-size: clamp(40px, 11vw, 64px);
+  font: 700 var(--dossier-name-size) / 1.08 var(--sd-display);
   letter-spacing: 0.02em;
   text-shadow: none;
   filter: none;
@@ -1277,7 +1278,7 @@ html[data-family="dossier"]
   a
   .dossier-contents-copy
   b {
-  font: 600 0.9375rem/1.55 var(--sd-display);
+  font: 600 max(15px, 0.9375rem)/1.55 var(--sd-display);
   letter-spacing: 0.02em;
 }
 
@@ -1800,6 +1801,12 @@ html[data-family="dossier"]
 /* ----------------------------------------------------------------
    5. The forms take the stage: one scene per form (phones: art first)
    ---------------------------------------------------------------- */
+/* The partner's switcher scrolls inside the header. Its unwrapped pills
+   must not set the width of the grid track shared by every form. */
+html[data-family="dossier"] main.rider-dossier-page :is(.rider-form-pickup-stack, .rider-partner-forms) {
+  grid-template-columns: minmax(0, 1fr);
+}
+
 html[data-family="dossier"] main.manager-page.manager-page.manager-page > #form-records {
   position: relative;
   z-index: 1;
@@ -2015,6 +2022,19 @@ html[data-family="dossier"]
   right: calc(var(--sd-figure-inset) + 18px);
 }
 
+/* フォーム詳細 is six full-width glyphs at 12px on a 16px button. Allow
+   for tracking and the wider glass thumb, arrows and border. At normal
+   size this stays below the existing width. Text zoom grows the track
+   horizontally, keeping the thumb and lens at their original height. */
+html[data-family="dossier"]
+  main.manager-page.rider-dossier-page
+  .form-pickup-visual
+  > .form-pickup-plus.ios-slide-open {
+  --sd-track-min: min(100% - 36px, var(--slide-thumb-size) + 64px + 4.75em);
+  min-width: var(--sd-track-min);
+  right: min(var(--sd-figure-inset) + 18px, 100% - var(--sd-track-min) - 18px);
+}
+
 html[data-family="dossier"]
   main.manager-page.manager-page.manager-page
   :is(.form-pickup-copy, .rider-special-site-copy) {
@@ -2071,6 +2091,15 @@ html[data-family="dossier"]
   margin: 8px 0 0;
   color: var(--sd-text);
   text-shadow: none;
+}
+
+/* Text-only zoom can make a single name too wide without resizing the
+   viewport. Keep the existing name seams and allow the last-resort break
+   inside an oversized word before the next phrase measurement. */
+html[data-family="dossier"] main.rider-dossier-page .form-pickup-copy > :is(h2, em) .name-word > dw-u {
+  white-space: normal;
+  word-break: keep-all;
+  overflow-wrap: anywhere;
 }
 
 html[data-family="dossier"]
@@ -2171,7 +2200,7 @@ html[data-family="dossier"]
   > .rider-partner-forms
   > header {
   width: auto;
-  max-width: calc(var(--sd-read) + 2 * var(--sd-pad));
+  max-width: min(100%, calc(var(--sd-read) + 2 * var(--sd-pad)));
   margin: 0 auto;
   padding: clamp(40px, 8vw, 72px) var(--sd-pad) 24px;
   border: 0;

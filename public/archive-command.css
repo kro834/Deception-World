@@ -186,7 +186,7 @@ html[data-embedded-archive][data-archive-kind] :is(#saga-forms-performance-v5, #
 
   html[data-embedded-archive][data-archive-kind] :is(#saga-forms-performance-v5, #edition-panel-realm #realm--saga-forms-performance-v5)[id] .hero-topline .archive-wordmark {
     justify-self: start !important;
-    min-height: 44px !important;
+    min-height: 48px !important;
     gap: .45rem !important;
     padding-block: 0 !important;
   }

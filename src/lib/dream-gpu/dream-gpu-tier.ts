@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { isDreamMotionLimited } from "@/lib/dream-motion";
 
 /**
  * Dream chapter GPU tiers, decided at runtime with no flags required:
@@ -13,7 +14,8 @@ export type DreamGpuTier = "A" | "B" | "C";
 
 export function motionAllowed() {
   if (typeof window === "undefined") return false;
-  if (document.documentElement.dataset.worldEffects === "economy") return false;
+  if (document.documentElement.dataset.dreamMotion === "off" || isDreamMotionLimited())
+    return false;
   return window.matchMedia("(prefers-reduced-motion: no-preference)").matches;
 }
 
@@ -48,7 +50,7 @@ export async function detectDreamGpuTier(): Promise<DreamGpuTier> {
   return hasHtmlInCanvas() ? "A" : "B";
 }
 
-/** The current tier; it drops to "C" when economy or reduced motion turns on. */
+/** Static tier while the visitor or the device requests reduced motion. */
 export function useDreamGpuTier(): DreamGpuTier {
   const [tier, setTier] = useState<DreamGpuTier>("C");
   useEffect(() => {
@@ -69,7 +71,7 @@ export function useDreamGpuTier(): DreamGpuTier {
     const observer = new MutationObserver(update);
     observer.observe(document.documentElement, {
       attributes: true,
-      attributeFilter: ["data-world-effects"],
+      attributeFilter: ["data-world-effects", "data-motion-enabled", "data-dream-motion"],
     });
     return () => {
       alive = false;

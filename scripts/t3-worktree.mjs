@@ -3,6 +3,8 @@ import { execFileSync } from "node:child_process";
 import * as fs from "node:fs";
 import * as path from "node:path";
 import { fileURLToPath } from "node:url";
+import { acquireLock, git } from "./harness/runtime.mjs";
+import { dependencyState } from "./harness/dependencies.mjs";
 
 const BOOTSTRAP_SCRIPTS = [
   ["scripts/assemble-source.mjs", ["--missing-only"]],
@@ -30,28 +32,32 @@ function safeRealpath(targetPath) {
 function inspectGitEntry(rootDir) {
   const gitPath = path.join(rootDir, ".git");
   const stat = fs.lstatSync(gitPath, { throwIfNoEntry: false });
-  return {
-    gitPath,
-    exists: Boolean(stat),
-    isLinkedWorktree: Boolean(stat?.isFile()),
-    isMainCheckoutDir: Boolean(stat?.isDirectory()),
-  };
-}
-
-function resolveGitCommonMainRoot(worktreeRoot) {
+  const unknown = { isMainCheckout: false, isLinkedWorktree: false, mainRoot: null };
+  const main = { isMainCheckout: true, isLinkedWorktree: false, mainRoot: rootDir };
+  if (stat?.isDirectory()) return main;
+  if (!stat?.isFile()) return unknown;
+  // Submodules and --separate-git-dir also use a .git file. Only Git's
+  // registered linked tree, with its reciprocal pointer, is safe to clean.
   try {
-    const rawCommonDir = execFileSync("git", ["rev-parse", "--git-common-dir"], {
-      cwd: worktreeRoot,
-      encoding: "utf8",
-      stdio: ["ignore", "pipe", "ignore"],
-    }).trim();
-    if (!rawCommonDir) {
-      return null;
-    }
-    const absCommonDir = safeRealpath(path.resolve(worktreeRoot, rawCommonDir));
-    return safeRealpath(path.dirname(absCommonDir));
+    const paths = execFileSync(
+      "git",
+      ["rev-parse", "--path-format=absolute", "--git-dir", "--git-common-dir", "--show-toplevel"],
+      { cwd: rootDir, env: createCleanCommandEnv(), encoding: "utf8", stdio: ["ignore", "pipe", "ignore"] },
+    ).trimEnd().split(/\r?\n/);
+    if (paths.length !== 3) return unknown;
+    const [gitDir, commonDir, top] = paths.map((p) => fs.realpathSync(p));
+    if (top !== rootDir) return unknown;
+    if (gitDir === commonDir) return main;
+    if (path.dirname(gitDir) !== path.join(commonDir, "worktrees")) return unknown;
+    const pointer = fs.readFileSync(path.join(gitDir, "gitdir"), "utf8").trimEnd();
+    if (fs.realpathSync(path.resolve(gitDir, pointer)) !== gitPath) return unknown;
+    return {
+      isMainCheckout: false,
+      isLinkedWorktree: true,
+      mainRoot: path.basename(commonDir) === ".git" ? path.dirname(commonDir) : null,
+    };
   } catch {
-    return null;
+    return unknown;
   }
 }
 
@@ -63,12 +69,16 @@ export function resolveMainCheckout({
   projectRoot,
   env = process.env,
 } = {}) {
+  const resolvedWorktree = safeRealpath(worktreeRoot);
+  return projectRootFor(resolvedWorktree, inspectGitEntry(resolvedWorktree), projectRoot, env);
+}
+
+function projectRootFor(resolvedWorktree, entry, projectRoot, env) {
   if (typeof projectRoot === "string" && projectRoot.trim() !== "") {
     return safeRealpath(projectRoot.trim());
   }
 
-  const resolvedWorktree = safeRealpath(worktreeRoot);
-  const gitCommonMain = resolveGitCommonMainRoot(resolvedWorktree);
+  const gitCommonMain = entry.mainRoot;
   const envRootRaw = env?.T3CODE_PROJECT_ROOT;
 
   if (typeof envRootRaw === "string" && envRootRaw.trim() !== "") {
@@ -79,15 +89,6 @@ export function resolveMainCheckout({
   }
 
   return gitCommonMain ?? resolvedWorktree;
-}
-
-function areFilesByteIdentical(fileA, fileB) {
-  const statA = fs.statSync(fileA, { throwIfNoEntry: false });
-  const statB = fs.statSync(fileB, { throwIfNoEntry: false });
-  if (!statA?.isFile() || !statB?.isFile() || statA.size !== statB.size) {
-    return false;
-  }
-  return fs.readFileSync(fileA).equals(fs.readFileSync(fileB));
 }
 
 function createCleanCommandEnv(baseEnv = process.env) {
@@ -147,18 +148,20 @@ export function setupWorktree({
   env = process.env,
 } = {}) {
   const resolvedWorktree = safeRealpath(worktreeRoot);
-  const mainRoot = resolveMainCheckout({
-    worktreeRoot: resolvedWorktree,
-    projectRoot,
-    env,
-  });
   const gitEntry = inspectGitEntry(resolvedWorktree);
-  const isMainCheckout =
-    resolvedWorktree === mainRoot ||
-    (gitEntry.isMainCheckoutDir && !gitEntry.isLinkedWorktree);
-  const cleanEnv = createCleanCommandEnv(env);
+  if (!gitEntry.isMainCheckout && !gitEntry.isLinkedWorktree)
+    throw new Error("Setup requires a checkout or registered worktree root.");
+  const mainRoot = projectRootFor(resolvedWorktree, gitEntry, projectRoot, env);
+  const release = acquireLock(resolvedWorktree, { scope: "worktree" });
+  try {
+    return prepareDependencies(resolvedWorktree, mainRoot, gitEntry, runCommands, createCleanCommandEnv(env));
+  } finally {
+    release();
+  }
+}
 
-  if (isMainCheckout) {
+function prepareDependencies(resolvedWorktree, mainRoot, gitEntry, runCommands, cleanEnv) {
+  if (gitEntry.isMainCheckout) {
     const executedScripts = runCommands
       ? runBootstrapScripts(resolvedWorktree, cleanEnv)
       : [];
@@ -176,15 +179,21 @@ export function setupWorktree({
   const wtNodeModules = path.join(resolvedWorktree, "node_modules");
   const mainNodeModules = path.join(mainRoot, "node_modules");
   const wtLock = path.join(resolvedWorktree, "package-lock.json");
-  const mainLock = path.join(mainRoot, "package-lock.json");
-  const existingNodeModules = fs.lstatSync(wtNodeModules, { throwIfNoEntry: false });
+  const { entry, linkedToMain, canShare } = dependencyState(resolvedWorktree, mainRoot);
+  let existingNodeModules = entry;
+  if (existingNodeModules?.isSymbolicLink()) {
+    // Never run npm ci through a stale link into another checkout.
+    if (linkedToMain && !canShare) {
+      fs.unlinkSync(wtNodeModules);
+      existingNodeModules = undefined;
+    } else if (!fs.statSync(wtNodeModules, { throwIfNoEntry: false })?.isDirectory()) {
+      throw new Error("Cannot bootstrap with a broken node_modules link.");
+    }
+  }
 
   let nodeModulesStrategy = "existing";
   if (!existingNodeModules) {
-    const mainNodeModulesStat = fs.statSync(mainNodeModules, { throwIfNoEntry: false });
-    const locksMatch = areFilesByteIdentical(mainLock, wtLock);
-
-    if (locksMatch && mainNodeModulesStat?.isDirectory()) {
+    if (canShare) {
       const symlinkType = process.platform === "win32" ? "junction" : "dir";
       fs.symlinkSync(mainNodeModules, wtNodeModules, symlinkType);
       nodeModulesStrategy = "symlink";
@@ -216,66 +225,60 @@ export function setupWorktree({
   };
 }
 
-/**
- * Reclaim bloated build/harness cache directories inside a settled linked worktree.
- * Strictly refuses to delete inside the main checkout unless force === true.
- */
+// Every segment must be a directory inside this worktree. A lexical
+// prefix check alone would follow e.g. .vercel -> another checkout.
+function cacheDirectories(root) {
+  return SETTLE_CACHE_TARGETS.filter((relativeTarget) => {
+    let current = root;
+    for (const segment of relativeTarget.split("/")) {
+      current = path.join(current, segment);
+      if (!fs.lstatSync(current, { throwIfNoEntry: false })?.isDirectory()) return false;
+    }
+    return true;
+  });
+}
+
+// Caches may contain a checkout or staged files. Leave that whole target
+// alone. Directory entries avoid following symlinks during the scan.
+function containsCheckout(directory) {
+  for (const entry of fs.readdirSync(directory, { withFileTypes: true })) {
+    if (entry.name === ".git") return true;
+    if (entry.isDirectory() && containsCheckout(path.join(directory, entry.name))) return true;
+  }
+  return false;
+}
+
+/** Reclaim transient caches only in an idle, registered worktree. */
 export function settleWorktree({
   worktreeRoot = process.cwd(),
   force = false,
 } = {}) {
-  const resolvedWorktree = safeRealpath(worktreeRoot);
-  const gitEntry = inspectGitEntry(resolvedWorktree);
+  const root = safeRealpath(worktreeRoot);
+  const { isMainCheckout, isLinkedWorktree } = inspectGitEntry(root);
+  const result = { worktreeRoot: root, isMainCheckout, isLinkedWorktree, removed: [] };
+  const skip = (reason) => ({ ...result, skipped: true, reason });
+  if (isMainCheckout && !force) return skip("main-checkout-protected");
+  if (!isMainCheckout && !isLinkedWorktree) return skip("not-a-linked-worktree");
 
-  if (!force) {
-    if (gitEntry.isMainCheckoutDir) {
-      return {
-        worktreeRoot: resolvedWorktree,
-        isMainCheckout: true,
-        isLinkedWorktree: false,
-        skipped: true,
-        reason: "main-checkout-protected",
-        removed: [],
-      };
-    }
-    if (!gitEntry.isLinkedWorktree) {
-      return {
-        worktreeRoot: resolvedWorktree,
-        isMainCheckout: false,
-        isLinkedWorktree: false,
-        skipped: true,
-        reason: "not-a-linked-worktree",
-        removed: [],
-      };
-    }
+  let release;
+  try {
+    release = acquireLock(root, { scope: "worktree" });
+  } catch (error) {
+    if (error.code === "HARNESS_LOCK_BUSY") return skip("worktree-busy");
+    throw error;
   }
-
-  const removed = [];
-  for (const relativeTarget of SETTLE_CACHE_TARGETS) {
-    const absTarget = path.resolve(resolvedWorktree, relativeTarget);
-    const relativeCheck = path.relative(resolvedWorktree, absTarget);
-    if (
-      !relativeCheck ||
-      relativeCheck.startsWith("..") ||
-      path.isAbsolute(relativeCheck)
-    ) {
-      continue;
+  try {
+    const tracked = git(root, ["ls-files", "--cached", "-z", "--", ...SETTLE_CACHE_TARGETS]).split("\0");
+    for (const target of cacheDirectories(root)) {
+      if (tracked.some((file) => file === target || file.startsWith(`${target}/`))) continue;
+      if (containsCheckout(path.join(root, target))) continue;
+      fs.rmSync(path.join(root, target), { recursive: true, force: true });
+      result.removed.push(target);
     }
-    const stat = fs.lstatSync(absTarget, { throwIfNoEntry: false });
-    if (stat) {
-      fs.rmSync(absTarget, { recursive: true, force: true });
-      removed.push(relativeTarget);
-    }
+    return { ...result, skipped: false, reason: null };
+  } finally {
+    release();
   }
-
-  return {
-    worktreeRoot: resolvedWorktree,
-    isMainCheckout: gitEntry.isMainCheckoutDir,
-    isLinkedWorktree: gitEntry.isLinkedWorktree,
-    skipped: false,
-    reason: null,
-    removed,
-  };
 }
 
 /**
@@ -287,30 +290,15 @@ export function worktreeStatus({
   env = process.env,
 } = {}) {
   const resolvedWorktree = safeRealpath(worktreeRoot);
-  const mainRoot = resolveMainCheckout({
-    worktreeRoot: resolvedWorktree,
-    projectRoot,
-    env,
-  });
   const gitEntry = inspectGitEntry(resolvedWorktree);
-  const isMainCheckout =
-    resolvedWorktree === mainRoot ||
-    (gitEntry.isMainCheckoutDir && !gitEntry.isLinkedWorktree);
+  const mainRoot = projectRootFor(resolvedWorktree, gitEntry, projectRoot, env);
+  const isMainCheckout = gitEntry.isMainCheckout;
 
   const nmPath = path.join(resolvedWorktree, "node_modules");
-  const nmStat = fs.lstatSync(nmPath, { throwIfNoEntry: false });
+  const { entry: nmStat, lockfilesMatch } = dependencyState(resolvedWorktree, mainRoot);
   const isSymlink = Boolean(nmStat?.isSymbolicLink());
 
-  const wtLock = path.join(resolvedWorktree, "package-lock.json");
-  const mainLock = path.join(mainRoot, "package-lock.json");
-  const lockfilesMatch =
-    fs.existsSync(wtLock) && fs.existsSync(mainLock)
-      ? areFilesByteIdentical(mainLock, wtLock)
-      : null;
-
-  const presentCaches = SETTLE_CACHE_TARGETS.filter((relPath) =>
-    Boolean(fs.lstatSync(path.join(resolvedWorktree, relPath), { throwIfNoEntry: false })),
-  );
+  const presentCaches = cacheDirectories(resolvedWorktree);
 
   return {
     worktreeRoot: resolvedWorktree,

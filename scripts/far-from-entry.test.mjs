@@ -31,7 +31,7 @@ const plan = read("src/components/far-from-saga/far-from-entry-plan.ts");
 const warmup = read("src/lib/far-from-entry-warmup.ts");
 const page = read("src/components/far-from-saga/far-from-saga.tsx");
 const sheet = read("src/styles-far-from-entry.css");
-const gate = read("src/components/load-gate.tsx");
+const gate = read("src/components/load-gate-controller.tsx");
 const gateModule = read("src/lib/far-from-entry-gate.ts");
 const root = read("src/routes/__root.tsx");
 

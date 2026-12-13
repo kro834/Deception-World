@@ -89,13 +89,16 @@ type HeroImage = { source: string; variants: HeroVariant[]; aspect: number };
 // Keep each artwork's canonical src and full delivery candidate; only these
 // two small surfaces and their navigation warmups ask for the smaller files.
 export const RIDER_PORTRAIT_IMAGES: Record<string, Pick<HeroImage, "source" | "variants">> = {};
-for (const source of [
+for (const key of [
   "/civilian-yuma-20260826.jpeg",
   "/civilian-bell-20260826.jpeg",
+  "/civilian-lore.jpeg",
   "/civilian-leddic.jpeg",
+  "/civilian-argenome.jpeg",
+  "/character-james-20260829.webp",
 ]) {
-  const portrait = PORTRAIT_THUMBNAILS[source];
-  RIDER_PORTRAIT_IMAGES[source] = { source, variants: portrait.variants };
+  const { source, variants } = PORTRAIT_THUMBNAILS[key];
+  RIDER_PORTRAIT_IMAGES[source] = { source, variants };
 }
 for (const [source, full, width] of [
   ["/civilian-cipher.jpeg", "/civilian-cipher-delivery.webp", 960],
@@ -117,15 +120,33 @@ for (const [source, full, width] of [
 // The phone figure is 1.42 × min(158px, 50vw − 46px); allow a little extra
 // for cover crops, rounding, and the stage's inner-edge borders. On split
 // layouts the largest portrait is 1.38 × 290px; the stacked layout is ~196px.
-export const RIDER_PORTRAIT_SIZES =
-  "(max-width: 560px) clamp(172px, calc(71vw - 59px), 236px), (min-width: 1100px) and (min-height: 540px) 412px, (min-width: 900px) and (min-height: 600px) and (orientation: landscape) 412px, 210px";
+const portraitSizes = (wide: string, landscape: string) =>
+  `(max-width: 560px) clamp(172px, calc(71vw - 59px), 236px), (min-width: 1100px) and (min-height: 540px) ${wide}, (min-width: 900px) and (min-height: 600px) and (orientation: landscape) ${landscape}, 210px`;
+// Keep the form preview's original allowance for its own crop.
+export const RIDER_PORTRAIT_SIZES = portraitSizes("412px", "412px");
+
+// The seven civilian pictures are narrower than the split frame (1.38/1.68).
+// Its width is 1.38 × min(290px, 33vh, stage/2 - 62px). The reading sheet
+// gives the stage 36vw at 1100px and above. Below 1100px, split landscapes
+// always fit the tablet sheet's 38vw stage (600-1099px tall, aspect < 2).
+// Keep the crop allowance near the 360w cutoff. Just below the split
+// breakpoint the frame is at most 203px wide. A 213px slot covers it at
+// 3x without fetching the 960w file. The wide stage starts at the same slot.
+export const RIDER_CIVILIAN_SIZES = portraitSizes(
+  "min(412px, 51vh, calc(27vw - 84px))",
+  "min(213px, 51vh, calc(28.6vw - 85px))",
+);
 
 export function riderPortraitImage(source: string): { srcSet?: string; sizes?: string } {
-  const picture = RIDER_PORTRAIT_IMAGES[source.split("?")[0]];
+  // James's navigation and cast tile name the WebP, his file the supplied JPG.
+  const path = source.split("?")[0];
+  const picture = RIDER_PORTRAIT_IMAGES[PORTRAIT_THUMBNAILS[path]?.source ?? path];
   if (!picture) return {};
+  const civilian =
+    picture.source.startsWith("/civilian-") || picture.source === "/character-james-20260829.jpg";
   return {
     srcSet: picture.variants.map(({ path, width }) => `${path} ${width}w`).join(", "),
-    sizes: RIDER_PORTRAIT_SIZES,
+    sizes: civilian ? RIDER_CIVILIAN_SIZES : RIDER_PORTRAIT_SIZES,
   };
 }
 
@@ -209,8 +230,7 @@ export function dossierImage(source: string): { srcSet?: string; sizes?: string 
       sizes: dossierHeroSizes(hero.aspect),
     };
   }
-  // Only the newly responsive partner/related slots. The James hero and
-  // its covered-navigation warm-up intentionally still share one WebP.
+  // Partner/related slots. The rider portraits are selected separately above.
   const portrait =
     path === "/civilian-naikami-chigiri.jpeg" || path === "/character-yoake-mamori.jpeg"
       ? PORTRAIT_THUMBNAILS[path]

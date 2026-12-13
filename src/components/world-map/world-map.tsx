@@ -1,5 +1,14 @@
-import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
-import { defaultStringifySearch } from "@tanstack/react-router";
+import {
+  useCallback,
+  useEffect,
+  useLayoutEffect,
+  useMemo,
+  useRef,
+  useState,
+  type MouseEvent,
+} from "react";
+import { defaultStringifySearch, useRouter } from "@tanstack/react-router";
+import { watchMapHistory, type MapView } from "./world-map-history";
 import { withWordBreaks } from "@/lib/name-breaks";
 import { SideMenuLayer, SideMenuTrigger } from "@/components/world/world-chrome";
 import { GuardedLink } from "@/components/load-gate";
@@ -14,6 +23,7 @@ import {
   WORLD_MAP_TIMELINE_ERAS,
   filterMapNodes,
   mapNeighbors,
+  validateMapSearch,
   worldMapEpisodeHref,
   worldMapLabHref,
   type ChronoPreset,
@@ -28,15 +38,104 @@ const DISPLAY_MODES = [
   ["list", "接続一覧"],
   ["timeline", "正史時系列"],
 ] as const;
+
+// Until React attaches, native GETs pick up edits at submission. Keep Enter
+// in the search field separate from them and quote JSON-like strings as the
+// router does. The script contains no interpolated query or record data.
+const EARLY_MAP_CONTROLS = `{
+  const tools = document.currentScript?.closest(".wm-tools");
+  const field = tools?.querySelector(".wm-search input");
+  if (field) {
+    const early = new AbortController();
+    const options = { signal: early.signal };
+    let beforeComposition = null;
+    field.addEventListener("compositionstart", () => { beforeComposition = field.value; }, options);
+    field.addEventListener("compositionend", () => { beforeComposition = null; }, options);
+    field.addEventListener("wm-ready", (event) => {
+      event.detail.beforeComposition = beforeComposition;
+      early.abort();
+    }, { once: true });
+    tools.addEventListener("formdata", ({ formData }) => {
+      if (!formData.has("q") || field.value === field.defaultValue) return;
+      let value = field.value;
+      try {
+        JSON.parse(value);
+        value = JSON.stringify(value);
+      } catch {}
+      formData.set("q", value);
+    }, { ...options, capture: true });
+    tools.addEventListener("submit", (event) => {
+      if (event.target.id !== "wm-record" || event.submitter?.getAttribute("aria-pressed") !== "true") return;
+      const record = document.getElementById("wm-selected-record");
+      if (!record) return;
+      event.preventDefault();
+      record.scrollTop = 0;
+      record.focus({ preventScroll: true });
+      record.scrollIntoView({ block: record.clientHeight > innerHeight ? "start" : "nearest" });
+    }, options);
+    tools.addEventListener("click", (event) => {
+      const button = event.target.closest("button");
+      if (button?.matches(".wm-search-clear")) {
+        beforeComposition = null;
+        field.value = "";
+        field.focus();
+      } else if (button?.dataset.currentEra) {
+        event.preventDefault();
+        beforeComposition = null;
+        field.value = "";
+        const era = document.getElementById(button.dataset.currentEra);
+        era?.focus({ preventScroll: true });
+        era?.scrollIntoView({ block: "start", inline: "nearest" });
+      }
+    }, options);
+  }
+}`;
+
 type LabelPlace = {
   x: number;
   y: number;
   anchor: "start" | "end" | "middle" | "above" | "below";
   lines: string[];
 };
-type MapView = { x: number; y: number; zoom: number };
 const CENTER: MapView = { x: 0, y: 0, zoom: 1 };
 const COMPACT_PAGE_SIZE = 4;
+const COMPACT_WIDTH = 660;
+
+// Search inputs strip line breaks. Preserve word boundaries in shared queries
+// and don't mistake that presentation change for an edit during hydration.
+const fieldQuery = (q: string) => q.replace(/[\r\n]+/g, " ");
+
+// At fit scale on a narrow screen a touch scrolls the document instead of
+// panning. Don't leave a previously panned graph outside the new viewBox.
+function fitToWidth(view: MapView, width: number) {
+  return width < COMPACT_WIDTH && view.zoom <= 1 && (view.x || view.y)
+    ? { ...CENTER, zoom: view.zoom }
+    : view;
+}
+
+// Prefer the disc and its label together. In a short landscape viewport a
+// wrapped name may not fit at maximum zoom, so keep the focus ring in view.
+function focusShift(
+  bounds: DOMRect,
+  disc: DOMRect,
+  label: DOMRect,
+  low: "left" | "top",
+  high: "right" | "bottom",
+) {
+  const start = Math.min(disc[low], label[low]);
+  const end = Math.max(disc[high], label[high]);
+  if (end - start > bounds[high] - bounds[low] - 8) {
+    const middle = (bounds[low] + bounds[high] - start - end) / 2;
+    return Math.min(bounds[high] - 4 - disc[high], Math.max(bounds[low] + 4 - disc[low], middle));
+  }
+  return Math.max(0, bounds[low] + 4 - start) + Math.min(0, bounds[high] - 4 - end);
+}
+
+function jumpToEra(eraId: string) {
+  const target = document.getElementById(eraId);
+  target?.focus({ preventScroll: true });
+  target?.scrollIntoView({ block: "start", inline: "nearest" });
+}
 
 /** A label's words: the archive's name seams, the フォーム seam and hyphens.
  * Each word keeps its trailing space, so joining them gives the title back. */
@@ -216,6 +315,18 @@ function renderNodeGlyph(kind: MapKind, isCenter: boolean) {
   );
 }
 
+function focusRecord(panel: HTMLElement | null) {
+  if (!panel) return;
+  // The desktop panel scrolls independently. On a phone the record itself
+  // can be taller than the screen, so show its heading and return control.
+  panel.scrollTop = 0;
+  panel.focus({ preventScroll: true });
+  panel.scrollIntoView({
+    block: panel.clientHeight > window.innerHeight ? "start" : "nearest",
+    inline: "nearest",
+  });
+}
+
 export function WorldMap({
   q,
   kind,
@@ -229,6 +340,7 @@ export function WorldMap({
   onChange: (patch: Partial<State> & { view?: "list" | "timeline" }) => void;
 }) {
   useWorldMode();
+  const router = useRouter();
   const mode: MapViewMode = viewMode ?? (listView ? "list" : "map");
   const isList = mode === "list";
   const isTimeline = mode === "timeline";
@@ -239,9 +351,16 @@ export function WorldMap({
   // navigation, and a controlled value that lags its keystrokes is reset by
   // React (the caret jumps, and an IME conversion in progress is broken). A
   // conversion in progress reaches ?q= once, when it is confirmed.
-  const [draft, setDraft] = useState(q);
+  const [draft, setDraft] = useState(() => fieldQuery(q));
+  const matchedQuery = useRef(q);
+  const initialEdit = useRef<string | null | undefined>(undefined);
   const pendingQueries = useRef<string[]>([]);
   const composingQuery = useRef(false);
+  // An edit and a button activation can share a browser task. Preserve the
+  // search as the Back destination before the router batches the next push.
+  const commitQuery = () => {
+    if (pendingQueries.current.length) router.history.flush();
+  };
   const writeQuery = (value: string) => {
     setDraft(value);
     if (composingQuery.current) return;
@@ -251,7 +370,9 @@ export function WorldMap({
     onChange({ q: value });
   };
   useEffect(() => {
-    // Our own writes land in order; anything else (Back/Forward, a link) is shown.
+    if (matchedQuery.current === q) return;
+    matchedQuery.current = q;
+    // Keep newer keystrokes while the router catches up to earlier ones.
     const pending = pendingQueries.current;
     const at = pending.indexOf(q);
     if (at >= 0) {
@@ -259,43 +380,59 @@ export function WorldMap({
       return;
     }
     pending.length = 0;
-    setDraft(q);
+    setDraft(fieldQuery(q));
   }, [q]);
-  const restoredInitialQuery = useRef(false);
+  useLayoutEffect(() => {
+    // Adopt the native value (including an empty string) before the first
+    // controlled render. Publish it only after the router has attached.
+    const field = searchInput.current;
+    if (!field || initialEdit.current !== undefined) return;
+    // A conversion begun before hydration has no React compositionstart.
+    // Keep the candidate in the input but only publish the preceding text.
+    const detail = { beforeComposition: null as string | null };
+    field.dispatchEvent(new CustomEvent("wm-ready", { detail }));
+    composingQuery.current = detail.beforeComposition !== null;
+    const value = detail.beforeComposition ?? field.value;
+    const original = fieldQuery(matchedQuery.current);
+    initialEdit.current = value === original ? null : value;
+    if (field.value !== original) setDraft(field.value);
+  }, []);
   useEffect(() => {
-    if (restoredInitialQuery.current) return;
-    restoredInitialQuery.current = true;
-    // Safari can retain text typed into the server-rendered field before React attaches.
-    const value = searchInput.current?.value;
-    if (value != null && value !== q) {
-      setDraft(value);
-      pendingQueries.current.push(value);
-      onChange({ q: value });
-    }
-  }, [onChange, q]);
+    const value = initialEdit.current;
+    if (value == null) return;
+    initialEdit.current = null;
+    pendingQueries.current.push(value);
+    onChange({ q: value });
+  }, [onChange]);
   const svgRef = useRef<SVGSVGElement>(null);
   const plot = useRef<SVGGElement>(null);
   const detail = useRef<HTMLElement>(null);
   const indexRef = useRef<HTMLElement>(null);
   const timelineRef = useRef<HTMLElement>(null);
+  const [recordOrigin, setRecordOrigin] = useState({ node: "", occurrence: 0 });
+  const graphFocus = useRef<Element | null>(null);
   const requestedFocus = useRef<string | null>(null);
-  const requestedEraJump = useRef<string | null>(null);
+  const requestedEraJump = useRef<ChronoPreset | null>(null);
   const selected = WORLD_MAP_NODES.find((n) => n.id === node) ?? WORLD_MAP_NODES[0];
   useEffect(() => {
     const pending = requestedFocus.current;
     requestedFocus.current = null;
-    if (pending === selected.id) detail.current?.focus();
+    if (pending === selected.id) focusRecord(detail.current);
   }, [selected.id]);
   useEffect(() => {
-    if (!isTimeline || !requestedEraJump.current) return;
-    const eraId = requestedEraJump.current;
+    const preset = requestedEraJump.current;
     requestedEraJump.current = null;
-    const target = document.getElementById(eraId);
-    target?.scrollIntoView({ block: "start", inline: "nearest" });
-  }, [isTimeline, selected.id]);
+    if (isTimeline && preset?.node === selected.id && kind === "all" && !q) {
+      if (composingQuery.current || pendingQueries.current.at(-1)) return;
+      jumpToEra(preset.eraId);
+    }
+  }, [isTimeline, selected.id, kind, q]);
   const neighbors = useMemo(() => mapNeighbors(selected.id), [selected.id]);
-  const results = useMemo(() => filterMapNodes(q, kind), [q, kind]);
   const queryMatches = useMemo(() => filterMapNodes(q, "all"), [q]);
+  const results = useMemo(
+    () => (kind === "all" ? queryMatches : queryMatches.filter((n) => n.kind === kind)),
+    [kind, queryMatches],
+  );
   const kindCounts = useMemo(() => {
     const counts: Record<string, number> = { all: queryMatches.length };
     for (const key of Object.keys(MAP_KINDS)) counts[key] = 0;
@@ -310,6 +447,51 @@ export function WorldMap({
   const [camera, setCamera] = useState({ node: selected.id, view: CENTER });
   const view = camera.node === selected.id ? camera.view : CENTER;
   const [size, setSize] = useState({ width: 1000, height: 720 });
+  const compact = size.width < COMPACT_WIDTH;
+  const [shelf, setShelf] = useState({ node: selected.id, q, kind, page: 0 });
+  const pageCount = Math.ceil(neighborhood.length / COMPACT_PAGE_SIZE);
+  const page =
+    shelf.node === selected.id && shelf.q === q && shelf.kind === kind
+      ? Math.min(shelf.page, Math.max(0, pageCount - 1))
+      : 0;
+
+  // Snapshot the rendered graph, never the transient transform of a drag.
+  const graph = useRef({ node: selected.id, q, kind, page, view, size, recordOrigin });
+  useLayoutEffect(() => {
+    // Reset a new selection's page after it commits. Dropping the old page
+    // earlier unmounts its focused node before React can move it to the centre.
+    if (shelf.page > 0 && graph.current.node !== selected.id && shelf.node !== selected.id)
+      setShelf({ node: selected.id, q, kind, page: 0 });
+    graph.current = { node: selected.id, q, kind, page, view, size, recordOrigin };
+  }, [selected.id, q, kind, page, view, size, recordOrigin, shelf.node, shelf.page]);
+  useLayoutEffect(
+    () =>
+      watchMapHistory(router, {
+        graph,
+        svgRef,
+        graphFocus,
+        pendingQuery: () => pendingQueries.current.at(-1),
+        cancelRequests() {
+          requestedEraJump.current = null;
+          requestedFocus.current = null;
+          // Back can revisit a value skipped during rapid typing, even the same q.
+          if (pendingQueries.current.length) {
+            pendingQueries.current.length = 0;
+            if (!composingQuery.current) setDraft(fieldQuery(graph.current.q));
+          }
+        },
+        apply({ node, q, kind, page, view, size, recordOrigin }) {
+          const box = svgRef.current?.getBoundingClientRect() ?? graph.current.size;
+          const width = Math.round(box.width);
+          const resized = size.width !== width || size.height !== Math.round(box.height);
+          setCamera({ node, view: resized ? fitToWidth(view, width) : view });
+          setShelf({ node, q, kind, page });
+          setRecordOrigin(recordOrigin);
+        },
+      }),
+    [router],
+  );
+
   useLayoutEffect(() => {
     const svg = svgRef.current;
     if (!svg) return;
@@ -317,10 +499,20 @@ export function WorldMap({
       const box = svg.getBoundingClientRect();
       const width = Math.round(box.width);
       const height = Math.round(box.height);
-      if (!width || !height) return;
-      setSize((last) =>
-        last.width === width && last.height === height ? last : { width, height },
-      );
+      const { size: last, node, q, kind, view } = graph.current;
+      if (!width || !height || (last.width === width && last.height === height)) return;
+      const fit = fitToWidth(view, width);
+      if (fit !== view) setCamera({ node, view: fit });
+      const active = document.activeElement;
+      if (active && svg.parentElement?.contains(active) && active.matches(":focus-visible")) {
+        graphFocus.current = active;
+        // Keep the same keyed SVG node mounted when its ring becomes pages.
+        if (last.width >= COMPACT_WIDTH && width < COMPACT_WIDTH && svg.contains(active)) {
+          const index = [...svg.querySelectorAll(".wm-node")].indexOf(active) - 1;
+          if (index >= 0) setShelf({ node, q, kind, page: Math.floor(index / COMPACT_PAGE_SIZE) });
+        }
+      }
+      setSize({ width, height });
     };
     measure();
     const observer = typeof ResizeObserver === "function" ? new ResizeObserver(measure) : null;
@@ -331,16 +523,10 @@ export function WorldMap({
       if (!observer) window.removeEventListener("resize", measure);
     };
   }, [isMap]);
-  const compact = size.width < 660;
+  const pageScroll = compact && view.zoom <= 1;
   const graphWidth = compact ? size.width : 1000;
   const graphHeight = compact ? size.height : 720;
   const unitPx = Math.min(size.width / graphWidth, size.height / graphHeight);
-  const [shelf, setShelf] = useState({ node: selected.id, q, kind, page: 0 });
-  const pageCount = Math.ceil(neighborhood.length / COMPACT_PAGE_SIZE);
-  const page =
-    shelf.node === selected.id && shelf.q === q && shelf.kind === kind
-      ? Math.min(shelf.page, Math.max(0, pageCount - 1))
-      : 0;
   const start = page * COMPACT_PAGE_SIZE;
   const visibleNeighbors = compact
     ? neighborhood.slice(start, start + COMPACT_PAGE_SIZE)
@@ -353,17 +539,29 @@ export function WorldMap({
     next: MapView;
     inverse: DOMMatrix;
   } | null>(null);
-  // A pan belongs to one mounted graph and one chosen node. When the graph
-  // unmounts mid-pan (the list/timeline view, Back/Forward) its pointerup never
-  // arrives, and a pan left open here would make every later one be ignored.
+  // A pan previews a particular graph, camera and screen transform. A second
+  // input can replace any of them before pointerup, even by centring an
+  // already centred camera. Discard the preview when that happens.
   const viewTransform = `translate(${view.x} ${view.y}) scale(${view.zoom})`;
-  const settledTransform = useRef(viewTransform);
-  settledTransform.current = viewTransform;
-  useLayoutEffect(() => {
-    if (!drag.current) return;
+  const cancelPan = useCallback(() => {
+    const active = drag.current;
+    if (!active) return;
     drag.current = null;
-    plot.current?.setAttribute("transform", settledTransform.current);
-  }, [isMap, selected.id]);
+    plot.current?.setAttribute("transform", viewTransform);
+    const svg = svgRef.current;
+    if (svg?.hasPointerCapture(active.pointerId)) svg.releasePointerCapture(active.pointerId);
+  }, [viewTransform]);
+  useLayoutEffect(cancelPan, [
+    camera,
+    cancelPan,
+    isMap,
+    kind,
+    menuOpen,
+    page,
+    q,
+    selected.id,
+    size,
+  ]);
 
   const totalNeighbors = nodes.length - 1;
   const orbitTracks =
@@ -407,7 +605,7 @@ export function WorldMap({
   const pointById = useMemo(() => new Map(points.map((p) => [p.id, p])), [points]);
   const labelPx = (chosen: boolean) => (chosen ? 17 : 12.25) / unitPx;
   const labelPlan = (() => {
-    if (compact) return new Map<string, LabelPlace>();
+    if (compact || !isMap) return new Map<string, LabelPlace>();
     type Box = { l: number; t: number; r: number; b: number };
     const halfWidth = size.width / unitPx / 2;
     const halfHeight = size.height / unitPx / 2;
@@ -519,7 +717,10 @@ export function WorldMap({
     for (let round = 0; round < 3; round += 1) points.forEach((p, i) => i > 0 && placeOne(p, i));
     return plan;
   })();
-  const hitRadius = (base: number) => Math.max(base, 22 / (unitPx * view.zoom));
+  // The viewBox uses rounded measurements. Allow for the half pixel lost at
+  // either dimension so the transparent tap target is at least 44 CSS px.
+  const hitUnit = Math.min((size.width - 0.5) / graphWidth, (size.height - 0.5) / graphHeight);
+  const hitRadius = (base: number) => Math.max(base, 22 / (hitUnit * view.zoom));
   const nearestNodeId = (
     event: { clientX: number; clientY: number; detail: number; target: EventTarget },
     own: string,
@@ -558,30 +759,70 @@ export function WorldMap({
 
   const connections = WORLD_MAP_EDGES.filter((e) => e.from === selected.id || e.to === selected.id);
   const choose = (id: string, focusDetail = false) => {
-    if (focusDetail) {
-      if (id === selected.id) detail.current?.focus();
-      else requestedFocus.current = id;
-    }
+    commitQuery();
+    requestedEraJump.current = null;
+    requestedFocus.current = focusDetail && id !== selected.id ? id : null;
+    if (focusDetail && id === selected.id) focusRecord(detail.current);
     setCamera({ node: id, view: CENTER });
     onChange({ node: id });
   };
+  const recordButton = {
+    type: "submit",
+    form: "wm-record",
+    name: "node",
+    onClick(event: MouseEvent<HTMLButtonElement>) {
+      event.preventDefault();
+      const trigger = event.currentTarget;
+      const timeline = timelineRef.current;
+      if (timeline?.contains(trigger)) {
+        // One record can appear in several eras and under individual fronts.
+        // Keep an ordinal rather than a DOM element across history visits.
+        const copies = [...timeline.querySelectorAll<HTMLButtonElement>(".wm-timeline-node")];
+        const occurrence = copies.filter((b) => b.value === trigger.value).indexOf(trigger);
+        setRecordOrigin({ node: trigger.value, occurrence });
+      }
+      choose(trigger.value, true);
+    },
+  } as const;
+  const prepareRecordJump = (event: MouseEvent<HTMLAnchorElement>) => {
+    if (
+      event.defaultPrevented ||
+      event.button !== 0 ||
+      event.ctrlKey ||
+      event.metaKey ||
+      event.altKey ||
+      event.shiftKey
+    )
+      return;
+    // Keep native fragment navigation and history, but show the panel's start.
+    if (detail.current) detail.current.scrollTop = 0;
+  };
+  const inPreset = (preset: ChronoPreset) =>
+    isTimeline && selected.id === preset.node && kind === "all" && !q;
   const activatePreset = (preset: ChronoPreset) => {
+    requestedFocus.current = null;
     setCamera({ node: preset.node, view: CENTER });
-    requestedEraJump.current = preset.eraId;
-    if (draft) {
-      composingQuery.current = false;
-      setDraft("");
-      pendingQueries.current.push("");
-    }
+    // Clearing a filter can mount the era even if the selection stays the same.
+    // Only an unchanged timeline can jump now without waiting for navigation.
+    const ready = inPreset(preset);
+    requestedEraJump.current = ready ? null : preset;
+    // The last keystroke may already be in history but not in q. Its value now
+    // belongs to Back, so don't mistake a return to it for a pending edit.
+    const raw = router.options.parseSearch(router.history.location.search);
+    const latestQuery =
+      pendingQueries.current.at(-1) ??
+      (typeof raw.q === "number" ? String(raw.q) : validateMapSearch(raw).q);
+    commitQuery();
+    composingQuery.current = false;
+    setDraft("");
+    pendingQueries.current = q ? [""] : [];
     onChange({
       view: "timeline",
       node: preset.node,
       kind: "all",
-      ...(q ? { q: "" } : {}),
+      ...(latestQuery ? { q: "" } : {}),
     });
-    if (isTimeline) {
-      document.getElementById(preset.eraId)?.scrollIntoView({ block: "start", inline: "nearest" });
-    }
+    if (ready) jumpToEra(preset.eraId);
   };
   const changePage = (next: number) => {
     if (next < 0 || next >= pageCount) return;
@@ -590,25 +831,60 @@ export function WorldMap({
   };
   const returnToWorkspace = () => {
     const host = isTimeline ? timelineRef.current : indexRef.current;
-    const target =
-      host?.querySelector<HTMLElement>('button[aria-pressed="true"]') ??
-      host?.querySelector<HTMLElement>("h2");
+    const copies = host?.querySelectorAll<HTMLElement>('button[aria-pressed="true"]');
+    const index = isTimeline && recordOrigin.node === selected.id ? recordOrigin.occurrence : 0;
+    const target = copies?.[index] ?? copies?.[0] ?? host?.querySelector<HTMLElement>("h2");
     target?.focus({ preventScroll: true });
     target?.scrollIntoView({ block: "nearest", inline: "nearest" });
   };
-  const zoom = (by: number) =>
+  const zoom = (by: number) => {
+    const next = Math.max(0.45, Math.min(2, Math.round((view.zoom + by) * 100) / 100));
+    if (next !== view.zoom)
+      setCamera({ node: selected.id, view: fitToWidth({ ...view, zoom: next }, size.width) });
+  };
+  const revealNode = (target: SVGGElement) => {
+    cancelPan();
+    const svg = svgRef.current;
+    const scale = svg?.getScreenCTM()?.a;
+    if (!svg || !scale) return;
+    const bounds = svg.getBoundingClientRect();
+    const disc = target.querySelector(".wm-node-disc")?.getBoundingClientRect();
+    const label = target.querySelector("text")?.getBoundingClientRect();
+    if (!disc || !label) return;
+    const dx = focusShift(bounds, disc, label, "left", "right");
+    const dy = focusShift(bounds, disc, label, "top", "bottom");
+    if (
+      Math.min(disc.top, label.top) + dy < 0 ||
+      Math.max(disc.bottom, label.bottom) + dy > window.innerHeight
+    ) {
+      svg.scrollIntoView({ block: "nearest", inline: "nearest" });
+    }
+    // The diagram translates in viewBox units before applying its zoom.
+    if (Math.abs(dx) < 0.5 && Math.abs(dy) < 0.5) return;
     setCamera({
       node: selected.id,
-      view: {
-        ...view,
-        zoom: Math.max(0.45, Math.min(2, Math.round((view.zoom + by) * 100) / 100)),
-      },
+      view: { ...view, x: view.x + dx / scale, y: view.y + dy / scale },
     });
+  };
+  useLayoutEffect(() => {
+    const active = graphFocus.current;
+    if (!active) return;
+    graphFocus.current = null;
+    const svg = svgRef.current;
+    if (!svg || menuOpen) return;
+    if (!active.isConnected && document.activeElement === document.body) {
+      svg.querySelector<SVGGElement>(".wm-node.is-selected")?.focus({ preventScroll: true });
+      return;
+    }
+    if (active instanceof SVGGElement && active === document.activeElement) revealNode(active);
+  });
   const moveNodeFocus = (index: number) => {
     const list = svgRef.current?.querySelectorAll<SVGGElement>(".wm-node");
     if (!list?.length) return;
     const wrapped = (index + list.length) % list.length;
-    list[wrapped]?.focus();
+    const target = list[wrapped];
+    if (target === document.activeElement) revealNode(target);
+    else target.focus({ preventScroll: true });
   };
   const selectedOptic = KIND_OPTICS[selected.kind];
   const isFiltering = Boolean(q.trim()) || kind !== "all";
@@ -616,6 +892,7 @@ export function WorldMap({
   const matchedIds = useMemo(() => new Set(results.map((n) => n.id)), [results]);
 
   const visibleEras = useMemo(() => {
+    if (!isTimeline) return [];
     const resolveNodes = (ids: readonly string[]) => {
       const seen = new Set<string>();
       const list: MapNode[] = [];
@@ -651,7 +928,7 @@ export function WorldMap({
         (kind === "all" && eraTextHit);
       return { ...era, nodes: eraNodes, fronts, keep };
     }).filter((era) => era.keep);
-  }, [isFiltering, kind, matchedIds, nodeById, q]);
+  }, [isFiltering, isTimeline, kind, matchedIds, nodeById, q]);
 
   // Without a query the shelf is grouped by kind under its own heads; a
   // query keeps its ranked order in one list.
@@ -660,7 +937,7 @@ export function WorldMap({
     : (Object.keys(MAP_KINDS) as MapKind[])
         .map((k) => ({ kind: k, nodes: results.filter((n) => n.kind === k) }))
         .filter((group) => group.nodes.length > 0);
-  const directory = (
+  const directory = !isTimeline && (
     <section
       ref={indexRef}
       className="wm-index"
@@ -672,7 +949,11 @@ export function WorldMap({
           資料から選ぶ
         </h2>
         <span role="status">{results.length} 件</span>
-        {(isFiltering || isList) && <a href="#wm-selected-record">選択中の資料へ ↓</a>}
+        {(isFiltering || isList) && (
+          <a href="#wm-selected-record" onClick={prepareRecordJump}>
+            選択中の資料へ ↓
+          </a>
+        )}
       </div>
       {indexGroups.map((group) => (
         <div className="wm-index-group" data-kind={group.kind} key={group.kind || "ranked"}>
@@ -686,7 +967,8 @@ export function WorldMap({
             {group.nodes.map((n, index) => (
               <button
                 key={n.id}
-                type="button"
+                {...recordButton}
+                value={n.id}
                 data-kind={n.kind}
                 data-work={workOf(n)}
                 data-work-start={
@@ -695,7 +977,6 @@ export function WorldMap({
                     : undefined
                 }
                 aria-pressed={n.id === selected.id}
-                onClick={() => choose(n.id, true)}
               >
                 <IndexSigil node={n} />
                 <small>{MAP_KINDS[n.kind]}</small>
@@ -712,7 +993,21 @@ export function WorldMap({
     </section>
   );
 
-  const timelinePanel = (
+  const timelineNode = (n: MapNode) => (
+    <button
+      key={n.id}
+      {...recordButton}
+      value={n.id}
+      className="wm-timeline-node"
+      data-kind={n.kind}
+      aria-pressed={n.id === selected.id}
+    >
+      <IndexSigil node={n} />
+      <small>{MAP_KINDS[n.kind]}</small>
+      <span>{withWordBreaks(n.title)}</span>
+    </button>
+  );
+  const timelinePanel = isTimeline && (
     <section ref={timelineRef} className="wm-timeline" aria-labelledby="wm-timeline-title">
       <div className="wm-timeline-head">
         <div>
@@ -724,7 +1019,11 @@ export function WorldMap({
         <span className="wm-timeline-status" role="status">
           {visibleEras.length} 時代区分
         </span>
-        <a className="wm-timeline-selected-jump" href="#wm-selected-record">
+        <a
+          className="wm-timeline-selected-jump"
+          href="#wm-selected-record"
+          onClick={prepareRecordJump}
+        >
           選択中の資料へ ↓
         </a>
       </div>
@@ -749,6 +1048,7 @@ export function WorldMap({
                 <li
                   key={era.id}
                   id={era.id}
+                  tabIndex={-1}
                   className="wm-timeline-era"
                   data-accent={era.accent}
                   data-active={hasSelected ? "true" : undefined}
@@ -779,20 +1079,7 @@ export function WorldMap({
                       role="group"
                       aria-label={`${era.period}の主要資料`}
                     >
-                      {era.nodes.map((n) => (
-                        <button
-                          key={n.id}
-                          type="button"
-                          className="wm-timeline-node"
-                          data-kind={n.kind}
-                          aria-pressed={n.id === selected.id}
-                          onClick={() => choose(n.id, true)}
-                        >
-                          <IndexSigil node={n} />
-                          <small>{MAP_KINDS[n.kind]}</small>
-                          <span>{withWordBreaks(n.title)}</span>
-                        </button>
-                      ))}
+                      {era.nodes.map(timelineNode)}
                     </div>
                   )}
 
@@ -823,20 +1110,7 @@ export function WorldMap({
                           <p className="wm-timeline-front-body">{front.summary}</p>
                           {front.nodes.length > 0 && (
                             <div className="wm-timeline-nodes is-compact">
-                              {front.nodes.map((n) => (
-                                <button
-                                  key={n.id}
-                                  type="button"
-                                  className="wm-timeline-node"
-                                  data-kind={n.kind}
-                                  aria-pressed={n.id === selected.id}
-                                  onClick={() => choose(n.id, true)}
-                                >
-                                  <IndexSigil node={n} />
-                                  <small>{MAP_KINDS[n.kind]}</small>
-                                  <span>{withWordBreaks(n.title)}</span>
-                                </button>
-                              ))}
+                              {front.nodes.map(timelineNode)}
                             </div>
                           )}
                         </article>
@@ -857,6 +1131,7 @@ export function WorldMap({
   );
 
   const episodeDirectHref = worldMapEpisodeHref(selected.id);
+  const formQuery = new URLSearchParams(defaultStringifySearch({ q })).get("q") ?? "";
 
   return (
     <>
@@ -905,30 +1180,53 @@ export function WorldMap({
                 placeholder="人物・形態・章を探す"
               />
             </label>
-            {draft ? (
-              <button
-                type="button"
-                className="wm-search-clear"
-                aria-label="検索語をクリア"
-                onClick={() => {
-                  composingQuery.current = false;
-                  writeQuery("");
-                  searchInput.current?.focus();
-                }}
-              >
-                ×
-              </button>
-            ) : null}
+            <button
+              type="button"
+              className="wm-search-clear"
+              aria-label="検索語をクリア"
+              onClick={() => {
+                composingQuery.current = false;
+                writeQuery("");
+                searchInput.current?.focus();
+              }}
+            >
+              ×
+            </button>
           </div>
-          <div className="wm-filters" role="group" aria-label="種類で絞り込み">
+          {/* The clicked submitter supplies the one field that changes. */}
+          <script dangerouslySetInnerHTML={{ __html: EARLY_MAP_CONTROLS }} />
+          <form id="wm-record" action="/world-map#wm-selected-record" method="get" hidden>
+            <input type="hidden" name="q" value={formQuery} />
+            <input type="hidden" name="kind" value={kind} />
+            {!isMap && <input type="hidden" name="view" value={mode} />}
+          </form>
+          <form id="wm-preset" action="/world-map" method="get" hidden>
+            <input type="hidden" name="view" value="timeline" />
+          </form>
+          <form
+            className="wm-filters"
+            role="group"
+            aria-label="種類で絞り込み"
+            action="/world-map"
+            method="get"
+          >
+            <input type="hidden" name="q" value={formQuery} />
+            <input type="hidden" name="node" value={node} />
+            {!isMap && <input type="hidden" name="view" value={mode} />}
             {([["all", "すべて"], ...Object.entries(MAP_KINDS)] as [string, string][]).map(
               ([key, label]) => (
                 <button
                   key={key}
-                  type="button"
+                  type={kind === key ? "button" : "submit"}
+                  name="kind"
+                  value={key}
                   data-kind={key}
                   aria-pressed={kind === key}
-                  onClick={() => onChange({ kind: key as State["kind"] })}
+                  onClick={(event) => {
+                    event.preventDefault();
+                    commitQuery();
+                    onChange({ kind: key as State["kind"] });
+                  }}
                 >
                   <span>{label}</span>
                   <em className="wm-filter-count" aria-hidden="true">
@@ -937,9 +1235,7 @@ export function WorldMap({
                 </button>
               ),
             )}
-          </div>
-          {/* A visible control already works before React has attached. After
-              hydration, keep the existing in-page navigation and Back behavior. */}
+          </form>
           <form
             className="wm-display-mode"
             role="group"
@@ -947,11 +1243,7 @@ export function WorldMap({
             action="/world-map"
             method="get"
           >
-            <input
-              type="hidden"
-              name="q"
-              value={new URLSearchParams(defaultStringifySearch({ q })).get("q") ?? ""}
-            />
+            <input type="hidden" name="q" value={formQuery} />
             <input type="hidden" name="kind" value={kind} />
             <input type="hidden" name="node" value={node} />
             {DISPLAY_MODES.map(([target, label]) => {
@@ -965,6 +1257,7 @@ export function WorldMap({
                   aria-pressed={mode === target}
                   onClick={(event) => {
                     event.preventDefault();
+                    commitQuery();
                     onChange({ view });
                   }}
                 >
@@ -977,10 +1270,18 @@ export function WorldMap({
             {WORLD_MAP_CHRONO_PRESETS.map((preset) => (
               <button
                 key={preset.id}
-                type="button"
+                type="submit"
+                form="wm-preset"
+                formAction={`/world-map#${preset.eraId}`}
+                name="node"
+                value={preset.node}
+                data-current-era={inPreset(preset) ? preset.eraId : undefined}
                 data-accent={preset.accent}
                 aria-pressed={isTimeline && selected.id === preset.node}
-                onClick={() => activatePreset(preset)}
+                onClick={(event) => {
+                  event.preventDefault();
+                  activatePreset(preset);
+                }}
               >
                 <small>{preset.order}</small>
                 <span>{preset.label}</span>
@@ -1004,12 +1305,12 @@ export function WorldMap({
               <svg
                 ref={svgRef}
                 viewBox={`${-graphWidth / 2} ${-graphHeight / 2} ${graphWidth} ${graphHeight}`}
-                data-page-scroll={compact && view.zoom <= 1}
+                data-page-scroll={pageScroll}
                 role="group"
                 aria-label="選択した項目の直接の接続。下の一覧でも同じ項目を選択できます。"
                 onPointerDown={(e) => {
                   if (!e.isPrimary || e.button !== 0 || drag.current) return;
-                  if (e.pointerType === "touch" && compact && view.zoom <= 1) return;
+                  if (e.pointerType === "touch" && pageScroll) return;
                   if ((e.target as Element).closest("[data-node]")) return;
                   const matrix = e.currentTarget.getScreenCTM();
                   if (!matrix) return;
@@ -1049,18 +1350,12 @@ export function WorldMap({
                 onPointerCancel={(e) => {
                   if (drag.current?.pointerId !== e.pointerId) return;
                   drag.current = null;
-                  plot.current?.setAttribute(
-                    "transform",
-                    `translate(${view.x} ${view.y}) scale(${view.zoom})`,
-                  );
+                  plot.current?.setAttribute("transform", viewTransform);
                 }}
                 onLostPointerCapture={(e) => {
                   if (drag.current?.pointerId !== e.pointerId) return;
                   drag.current = null;
-                  plot.current?.setAttribute(
-                    "transform",
-                    `translate(${view.x} ${view.y}) scale(${view.zoom})`,
-                  );
+                  plot.current?.setAttribute("transform", viewTransform);
                 }}
               >
                 <defs>
@@ -1093,7 +1388,7 @@ export function WorldMap({
                     );
                   })}
                 </defs>
-                <g ref={plot} transform={`translate(${view.x} ${view.y}) scale(${view.zoom})`}>
+                <g ref={plot} transform={viewTransform}>
                   {!compact && (
                     <g className="wm-astrolabe" aria-hidden="true">
                       <ellipse rx="430" ry="300" fill="url(#wm-core)" />
@@ -1164,6 +1459,9 @@ export function WorldMap({
                       tabIndex={i === 0 ? 0 : -1}
                       aria-label={`${p.title}、${MAP_KINDS[p.kind]}`}
                       aria-pressed={i === 0}
+                      onFocus={(e) => {
+                        if (e.currentTarget.matches(":focus-visible")) revealNode(e.currentTarget);
+                      }}
                       onClick={(e) => choose(nearestNodeId(e, p.id))}
                       onKeyDown={(e) => {
                         if (e.defaultPrevented || e.altKey || e.ctrlKey || e.metaKey || e.shiftKey)
@@ -1265,7 +1563,7 @@ export function WorldMap({
                   <button
                     type="button"
                     aria-label="縮小"
-                    disabled={view.zoom <= 0.45}
+                    aria-disabled={view.zoom <= 0.45}
                     onClick={() => zoom(-0.15)}
                   >
                     −
@@ -1274,7 +1572,7 @@ export function WorldMap({
                   <button
                     type="button"
                     aria-label="拡大"
-                    disabled={view.zoom >= 2}
+                    aria-disabled={view.zoom >= 2}
                     onClick={() => zoom(0.15)}
                   >
                     ＋
@@ -1287,7 +1585,7 @@ export function WorldMap({
                   </button>
                 </div>
               </div>
-              <a className="wm-detail-jump" href="#wm-selected-record">
+              <a className="wm-detail-jump" href="#wm-selected-record" onClick={prepareRecordJump}>
                 選択中の資料と接続へ <span aria-hidden="true">↓</span>
               </a>
             </section>
@@ -1301,7 +1599,20 @@ export function WorldMap({
             aria-label="選択中の資料"
           >
             {(isList || isTimeline) && (
-              <button type="button" className="wm-index-return" onClick={returnToWorkspace}>
+              <button
+                type="submit"
+                form="wm-record"
+                formAction={
+                  isTimeline ? "/world-map#wm-timeline-title" : "/world-map#wm-index-title"
+                }
+                name="node"
+                value={selected.id}
+                className="wm-index-return"
+                onClick={(event) => {
+                  event.preventDefault();
+                  returnToWorkspace();
+                }}
+              >
                 <span aria-hidden="true">↑ </span>
                 {isTimeline ? "正史時系列へ戻る" : "資料一覧へ戻る"}
               </button>
@@ -1348,7 +1659,7 @@ export function WorldMap({
                     data-kind={other.kind}
                     data-link={LINK_TONE[e.label]}
                   >
-                    <button type="button" onClick={() => choose(other.id, true)}>
+                    <button {...recordButton} value={other.id}>
                       <IndexSigil node={other} />
                       <small>
                         {e.label} / {MAP_KINDS[other.kind]}

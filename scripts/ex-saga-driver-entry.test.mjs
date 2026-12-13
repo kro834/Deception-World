@@ -3,7 +3,7 @@ import { readFileSync } from "node:fs";
 import { test } from "node:test";
 
 const read = (path) => readFileSync(new URL(`../${path}`, import.meta.url), "utf8");
-const gate = read("src/components/load-gate.tsx");
+const gate = read("src/components/load-gate-controller.tsx");
 const entry = read("src/components/ex-saga-driver/ex-saga-driver-entry.tsx");
 const styles = read("src/components/ex-saga-driver/ex-saga-driver-entry.css");
 

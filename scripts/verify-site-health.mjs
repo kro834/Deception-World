@@ -59,6 +59,15 @@ const routes = [
   "/staff-registration",
   "/no-such-record",
 ];
+// The three directory indexes land on different sections of the World page.
+const destinations = new Map([
+  ["/?opening=1", "/?opening=true"],
+  ["/characters", "/world#manager-archive-other"],
+  ["/managers", "/world#manager-archive"],
+  ["/riders", "/world#riders-return"],
+  ["/teloboros-saga", "/rexonance-saga-s-quasar"],
+  ["/login", "/login?returnTo=%2Fworld"],
+]);
 const results = [];
 const browser = await chromium.launch({ channel: process.env.PW_BROWSER_CHANNEL || "chrome" });
 try {
@@ -146,7 +155,21 @@ try {
           missingAnchors: [...new Set(missingAnchors)],
         };
       });
-      const result = { width, route, status: response?.status(), ...scan, pageErrors, httpErrors };
+      const expected = new URL(destinations.get(route) ?? route, baseOrigin);
+      const landed = new URL(page.url());
+      // These pages write the current form or playback state after hydration.
+      if (route === "/form-archive" || route === "/transformation-lab") landed.search = "";
+      const result = {
+        width,
+        route,
+        status: response?.status(),
+        // HTTP omits fragments. Check the full destination after the page settles.
+        documentMatches: response?.url() === expected.origin + expected.pathname + expected.search,
+        pageMatches: landed.href === expected.href,
+        ...scan,
+        pageErrors,
+        httpErrors,
+      };
       results.push(result);
       console.log(JSON.stringify(result));
     }
@@ -155,6 +178,8 @@ try {
   for (const result of results) {
     const label = `${result.width}px ${result.route}`;
     assert.equal(result.status, result.route === "/no-such-record" ? 404 : 200, label);
+    assert.ok(result.documentMatches, `${label}: unexpected document URL`);
+    assert.ok(result.pageMatches, `${label}: unexpected page URL after navigation`);
     assert.ok(result.overflow <= 1, `${label}: horizontal document overflow`);
     for (const key of [
       "duplicateIds",

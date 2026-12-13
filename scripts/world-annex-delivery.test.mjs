@@ -12,30 +12,38 @@ import {
 import { createServer } from "vite";
 import { WORLD_EPISODE_NOTES } from "../src/components/world/world-annex-data.ts";
 
-test("the deferred annex serves its complete HTML to a reader before hydration", async (t) => {
+test("World serves complete annex chapters and valid tab targets before hydration", async (t) => {
   const root = fileURLToPath(new URL("../", import.meta.url));
   const server = await createServer({
     root,
     configFile: false,
+    envDir: false,
     resolve: { alias: { "@": fileURLToPath(new URL("../src", import.meta.url)) } },
     appType: "custom",
     server: { middlewareMode: true, ws: false, hmr: false, watch: null },
     optimizeDeps: { noDiscovery: true, include: [] },
   });
   try {
-    const { WorldAnnexRecords } = await server.ssrLoadModule(
-      "/src/components/world/world-annex-sections.tsx",
-    );
+    const { WorldHome } = await server.ssrLoadModule("/src/components/world/world-home.tsx");
     const { LoadGateProvider } = await server.ssrLoadModule("/src/components/load-gate.tsx");
     const router = createRouter({
       routeTree: createRootRoute({ component: () => null }),
-      history: createMemoryHistory({ initialEntries: ["/"] }),
+      history: createMemoryHistory({ initialEntries: ["/world"] }),
       isServer: true,
     });
     await router.load();
     const html = renderToString(
-      h(RouterContextProvider, { router }, h(LoadGateProvider, null, h(WorldAnnexRecords))),
+      h(RouterContextProvider, { router }, h(LoadGateProvider, null, h(WorldHome))),
     );
+    const ids = [...html.matchAll(/\sid="([^"]+)"/g)].map(([, id]) => id);
+    const controls = [...html.matchAll(/\saria-controls="([^"]+)"/g)].flatMap(([, value]) =>
+      value.split(/\s+/),
+    );
+    assert.ok(controls.includes("manager-panel-0"));
+    assert.deepEqual(controls.filter((id) => !ids.includes(id)), []);
+    for (const chapter of ["cast-roster", "world-brief", "episode-notes", "glossary", "quotes"]) {
+      assert.equal(ids.filter((id) => id === `${chapter}-title`).length, 1, chapter);
+    }
     for (const id of [
       "cast-roster",
       "world-brief",

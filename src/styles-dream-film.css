@@ -217,7 +217,9 @@ html[data-dream-chapter="true"] .dream-hero-copy {
   height: 650px;
   border-radius: 2px;
   display: grid;
-  grid-template-rows: minmax(0, 1fr) 64px;
+  /* The 44px screening pass wraps below the title on phones. Keep it
+     inside the clipped frame without moving the gallery or its arrows. */
+  grid-template-rows: minmax(0, 1fr) minmax(64px, auto);
   background: #100b16;
 }
 .dream-page .dream-poster-stage > figure > img {
@@ -240,6 +242,12 @@ html[data-dream-chapter="true"] .dream-hero-copy {
 .dream-poster-stage figcaption span {
   font-size: 12px;
 }
+/* Let enlarged captions wrap within the frame. Phones already use pretty wrapping. */
+@media (min-width: 761px) {
+  main.dream-page .dream-poster-stage .dream-poster-current figcaption > b {
+    white-space: normal;
+  }
+}
 .dream-poster-thumbnails button,
 .dream-poster-controls button {
   border-radius: 2px;
@@ -257,6 +265,19 @@ html[data-dream-chapter="true"] .dream-hero-copy {
   gap: 24px;
 }
 @media (min-width: 641px) and (max-width: 980px) {
+  .dream-poster-stage {
+    container: dream-poster-stage / inline-size;
+  }
+  /* Three long labels need 14em plus 290px of icons, gaps and insets.
+     Keep SHUFFLE above RESET and LOCK when that row would clip. */
+  @container dream-poster-stage (max-width: calc(14em + 290px)) {
+    .dream-poster-controls {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+    .dream-poster-controls .dream-poster-shuffle {
+      grid-column: 1 / -1;
+    }
+  }
   .dream-page .dream-hero-copy {
     width: min(520px, 65vw);
     margin-right: 32px;
@@ -566,7 +587,8 @@ html[data-dream-chapter="true"] .dream-hero-copy {
     gap: 18px;
   }
   .dream-poster-stage > figure {
-    min-height: 0;
+    /* Enlarged text needs room for the full caption below the artwork. */
+    min-height: 20em;
     height: 480px;
     border-radius: 2px;
   }
@@ -577,9 +599,17 @@ html[data-dream-chapter="true"] .dream-hero-copy {
   }
   .dream-poster-controls {
     grid-template-columns: repeat(2, minmax(0, 1fr));
+    container: dream-poster-controls / inline-size;
   }
   .dream-poster-controls .dream-poster-shuffle {
     grid-column: 1 / -1;
+  }
+  /* Give RESET and LOCK a row each when enlarged type needs it.
+     Toggling to UNLOCK must leave the button under the pointer. */
+  @container dream-poster-controls (max-width: 14em) {
+    .dream-poster-controls > button {
+      grid-column: 1 / -1;
+    }
   }
   .dream-poster-stage figcaption span {
     font-size: 12px;
@@ -709,6 +739,14 @@ html[data-dream-chapter="true"] .dream-hero-copy {
 @media (min-width: 981px) and (max-width: 1280px) {
   .dream-page .dream-hero-actions span {
     white-space: nowrap;
+  }
+}
+
+/* Keep UNLOCK and its glyph together in the narrow two-column controls. */
+@media (max-width: 360px) {
+  main.dream-page .dream-poster-stage .dream-poster-controls button.ios26-glass {
+    gap: 6px;
+    padding-inline: 6px;
   }
 }
 

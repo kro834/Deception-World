@@ -39,7 +39,7 @@ const CORE = [30, 30];
 const BOUNDS = new Float32Array([-12, -8, 72, 120]);
 
 /** A document whose canvases record every call and count what is made. */
-function recordingDocument() {
+function recordingDocument(readPixels = (w, h) => new Uint8ClampedArray(w * h * 4).fill(255)) {
   const calls = [];
   const pixelReads = [];
   const made = { canvases: 0, imageData: 0, gradients: 0, reads: 0 };
@@ -67,7 +67,7 @@ function recordingDocument() {
             };
           };
         if (key === "getImageData")
-          return (x, y, w, h) => ((made.reads += 1), { data: new Uint8ClampedArray(w * h * 4).fill(255) });
+          return (x, y, w, h) => ((made.reads += 1), { data: readPixels(w, h) });
         if (key === "createRadialGradient" || key === "createLinearGradient") return gradient;
         return (...args) =>
           calls.push({ target: canvas, method: key, args, alpha: target.globalAlpha, mode: target.globalCompositeOperation, fill: target.fillStyle });
@@ -307,6 +307,193 @@ test("the renderer makes everything once; a frame allocates nothing and the body
     assert.deepEqual(made, before, "no canvases, image data or gradients per frame");
     assert.equal(made.reads, before.reads);
     blast.dispose();
+  }
+});
+
+test("a held MAX pose reuses its masks but the whole fire still moves; scrubbing restores the masks", () => {
+  for (const coarse of [false, true]) {
+    const { document, made, calls } = recordingDocument();
+    const blast = createRexonanceMaxBlast(document, SIZE, CORE, coarse);
+    const standard = {};
+    const max = {};
+    const { ctx, drawn } = sink();
+    blast.prepare(standard, max);
+    const before = { ...made };
+    const frame = (u, clock) => {
+      calls.length = drawn.length = 0;
+      blast.draw(ctx, u, standard, max, clock, BOUNDS);
+      const uploads = calls.filter((c) => c.method === "putImageData");
+      // Only the heat field extends above the figure.
+      const isHeat = (c) => c.target.height > Math.ceil((c.target.width * SIZE.height) / SIZE.width);
+      const heat = uploads.filter(isHeat);
+      assert.equal(heat.length, 1, `one heat upload at ${u}`);
+      assert.ok(drawn.some((c) => c.method === "drawImage" && c.args[0] === heat[0].target));
+      const masks = calls.filter((c) => c.method === "drawImage" && c.mode === "destination-in");
+      return {
+        heat: heat[0].args[0].data.slice(),
+        masks: masks.map((c) => c.args[0]),
+        updates: uploads.filter((c) => !isHeat(c)).map((c) => c.args[0].data.slice()),
+      };
+    };
+    const start = frame(0.6, 1);
+    assert.equal(start.updates.length, 3, "char, glow and reveal");
+    assert.equal(new Set(start.masks).size, 3);
+    const held = frame(0.6, 1.03);
+    assert.equal(held.updates.length, 0, "no new mask uploads");
+    assert.deepEqual(held.masks, start.masks, "all layers still draw through their masks");
+    assert.notDeepEqual(held.heat, start.heat, "clock-dependent fire is never cached");
+    // A seek may have left the entire burn window without painting u=0 or u=1.
+    blast.resetHeat();
+    blast.resetHeat();
+    const resumed = frame(0.6, 1);
+    assert.equal(resumed.updates.length, 0, "leaving the burn keeps the registered masks");
+    assert.deepEqual(resumed.heat, start.heat, "the fire starts cold at the same pose");
+    assert.deepEqual(frame(0.6, 1.03).heat, held.heat, "the noise restarts with the fire");
+    const moved = frame(0.62, 1.04);
+    assert.notDeepEqual(moved.updates, start.updates);
+    const [begin, end] = MAX_BLAST.reveal;
+    assert.equal(frame(end, 1.05).updates.length, 0, "the last reveal cell is complete");
+    assert.equal(frame(0.7, 1.06).updates.length, 0, "MAX stays fully revealed");
+    assert.deepEqual(frame(0.6, 1.07).updates, start.updates, "reverse restores every mask byte");
+    assert.equal(frame(begin, 1.08).updates.length, 2, "only the char and glow remain");
+    assert.deepEqual(frame(0.6, 1.09).updates, start.updates, "the reveal restarts cleanly");
+    assert.deepEqual(made, before, "no new canvases, image data, gradients or reads");
+    blast.dispose();
+  }
+});
+
+test("changing either suit at the same MAX progress invalidates the old mask geometry", () => {
+  let height = 1;
+  const { document, made, calls } = recordingDocument((w, h) =>
+    new Uint8ClampedArray(w * h * 4).fill(255, 0, w * Math.floor(h * height) * 4),
+  );
+  const blast = createRexonanceMaxBlast(document, SIZE, CORE, true);
+  const { ctx } = sink();
+  const frame = (standard, max) => {
+    calls.length = 0;
+    blast.draw(ctx, 0.6, standard, max, 1, BOUNDS);
+    // The reveal mask erases the old armour and seats MAX through the same canvas.
+    const masks = calls.filter((c) => c.method === "drawImage" && c.mode === "destination-in");
+    assert.equal(masks.length, 4, "char, glow, then two reveal passes");
+    const mask = masks.at(-1).args[0];
+    assert.equal(masks.at(-2).args[0], mask);
+    const upload = calls.find((c) => c.method === "putImageData" && c.target === mask);
+    assert.ok(upload, "a replacement triggers a fresh reveal upload");
+    return upload.args[0].data.slice();
+  };
+  const standard = {};
+  const max = {};
+  const replacement = {};
+  const original = frame(standard, max);
+  height = 0.5;
+  const changed = frame(replacement, max);
+  assert.notDeepEqual(changed, original, "draw notices the new standard");
+  height = 1;
+  const newMax = {};
+  blast.prepare(replacement, newMax);
+  assert.deepEqual(frame(replacement, newMax), original, "prepare notices the new MAX");
+  assert.equal(made.reads, 3, "one registration per art pair");
+  blast.dispose();
+});
+
+// Inspect the sheet actually drawn, including a repaint from a previous upload.
+function fireProbe(coarse, readPixels) {
+  const { document, calls } = recordingDocument(readPixels);
+  const blast = createRexonanceMaxBlast(document, SIZE, CORE, coarse);
+  const { ctx, drawn } = sink();
+  const standard = {};
+  const max = {};
+  let pixels;
+  return {
+    draw(u, clock, art = max) {
+      calls.length = drawn.length = 0;
+      blast.draw(ctx, u, standard, art, clock, BOUNDS);
+      const sheet = drawn.find(
+        (c) => c.method === "drawImage" && c.mode === "screen" &&
+          c.args[5] === 0 && c.args[6] < 0 && c.args[7] === SIZE.width,
+      );
+      if (!sheet) return null;
+      const canvas = sheet.args[0];
+      const upload = calls.find((c) => c.method === "putImageData" && c.target === canvas);
+      if (upload) pixels = upload.args[0].data.slice();
+      return {
+        pixels,
+        uploaded: Boolean(upload),
+        width: canvas.width,
+        height: canvas.height,
+        alpha: sheet.alpha,
+      };
+    },
+    dispose: blast.dispose,
+  };
+}
+
+test("repainting the same MAX frame keeps the fire and its next random step unchanged", () => {
+  for (const coarse of [true, false]) {
+    const probe = fireProbe(coarse);
+    const control = fireProbe(coarse);
+    const first = probe.draw(0.58, 1);
+    assert.deepEqual(first, control.draw(0.58, 1));
+    const repeated = probe.draw(0.58, 1);
+    assert.equal(repeated.uploaded, false);
+    assert.equal(repeated.pixels, first.pixels);
+    const scrub = probe.draw(0.61, 1);
+    assert.ok(scrub.uploaded, "a different pose at the same clock still updates");
+    assert.deepEqual(scrub, control.draw(0.61, 1));
+    assert.deepEqual(probe.draw(0.61, 1.02), control.draw(0.61, 1.02));
+    probe.dispose();
+    control.dispose();
+  }
+});
+
+test("rewinding MAX cools only the receding front, keeping tongues over the lit armour", () => {
+  for (const coarse of [true, false]) {
+    // A band at the reactor and a distant foot at the very last cell.
+    const probe = fireProbe(coarse, (w, h) => {
+      const data = new Uint8ClampedArray(w * h * 4);
+      const row = Math.floor(h / 4);
+      data.fill(255, row * w * 4, (row + 3) * w * 4);
+      data.fill(255, -4);
+      return data;
+    });
+    for (let i = 0; i < 6; i++) probe.draw(0.58, i / 60);
+    const hot = probe.draw(0.58, 6 / 60);
+    assert.ok(hot.pixels.at(-1) > 0, "the foot burns at the peak");
+    const rows = Math.ceil((hot.width * SIZE.height) / SIZE.width);
+    const band = hot.height - rows + Math.floor(rows / 4);
+    const lit = (v, i) => i % 4 === 3 && v > 0;
+    for (const [i, u] of [0.29, 0.28, 0.27].entries()) {
+      const { pixels, width } = probe.draw(u, (7 + i) / 60);
+      assert.ok(pixels.subarray(0, (band - 1) * width * 4).some(lit), "rising heat survives");
+      assert.ok(!pixels.subarray((band + 4) * width * 4).some(lit), "no fire from the unlit foot");
+    }
+    assert.equal(probe.draw(0.02, 0.2), null, "no residual fire before ignition");
+    probe.dispose();
+  }
+});
+
+test("MAX's airborne fire fades through the clearing, with a clean start after quiet or a seek", () => {
+  for (const coarse of [true, false]) {
+    const probe = fireProbe(coarse);
+    const peak = probe.draw(0.58, 0);
+    assert.equal(probe.draw(MAX_BLAST.clear[0], 0.02).alpha, peak.alpha);
+    assert.equal(probe.draw(0.8, 0.03).alpha, peak.alpha, "the blast's afterglow stays intact");
+    const afterglow = probe.draw(0.84, 0.035);
+    assert.ok(afterglow.alpha > peak.alpha * 0.7 && afterglow.alpha < peak.alpha * 0.72);
+    const fading = probe.draw(0.88, 0.04);
+    const last = probe.draw(0.94, 0.06);
+    assert.ok(fading.alpha < afterglow.alpha && fading.alpha > last.alpha);
+    assert.ok(last.alpha > 0 && last.alpha < 0.01, "the last wisps are nearly transparent");
+    assert.equal(probe.draw(MAX_BLAST.clear[1], 0.08), null);
+    for (const u of [0, 0.02, MAX_BLAST.quiet, 1]) {
+      assert.deepEqual(probe.draw(0.58, 0), peak, "a new run starts from a clean field");
+      probe.draw(0.58, 0.02);
+      assert.equal(probe.draw(u, 0.04), null);
+      assert.equal(probe.draw(0.02, 0.06), null);
+    }
+    probe.draw(0.58, 0.02);
+    assert.deepEqual(probe.draw(0.58, 0, {}), peak, "new art starts clean");
+    probe.dispose();
   }
 });
 

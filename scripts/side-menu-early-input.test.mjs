@@ -436,6 +436,50 @@ test("popstate clears an unclaimed activation even if history keeps the same pat
   assert.equal(owner.claim(f.opener), null);
 });
 
+test("Escape cancels a pending keyboard opening without consuming the key or stealing focus", () => {
+  const f = fixture();
+  runInNewContext(SIDE_MENU_EARLY_INPUT_SCRIPT, { window: f.win });
+  f.nativeClick({ detail: 0 });
+  assert.equal(f.win.dispatchEvent({ type: "keydown", key: "Escape", isTrusted: true }), true);
+  const ui = triggerFixture(f);
+  ui.layout();
+  ui.passive();
+  ui.flush();
+  assert.deepEqual(ui.changes, []);
+  assert.equal(f.opener.blurs, 0);
+  assert.ok([...f.listeners.values()].every((entries) => entries.length === 0));
+  ui.click(0);
+  assert.deepEqual(ui.changes, [true]);
+});
+
+test("Escape releases a pending tap and a fresh keyboard activation can still be claimed once", () => {
+  const f = fixture();
+  const owner = installSideMenuEarlyInput(f.win);
+  f.nativeClick();
+  f.win.dispatchEvent({ type: "keydown", key: "Escape", isTrusted: true });
+  assert.equal(f.listeners.get("keydown")?.length ?? 0, 0);
+  f.nativeClick({ detail: 0 });
+  assert.equal(owner.claim(f.opener)?.keyboard, true);
+  assert.equal(owner.claim(f.opener), null);
+  assert.ok([...f.listeners.values()].every((entries) => entries.length === 0));
+});
+
+test("other keys and synthetic, handled, composing or modified Escape leave the request intact", () => {
+  for (const overrides of [
+    { key: "Tab" },
+    { isTrusted: false },
+    { defaultPrevented: true },
+    { isComposing: true },
+    ...["altKey", "ctrlKey", "metaKey", "shiftKey"].map((key) => ({ [key]: true })),
+  ]) {
+    const f = fixture();
+    const owner = installSideMenuEarlyInput(f.win);
+    f.nativeClick();
+    f.win.dispatchEvent({ type: "keydown", key: "Escape", isTrusted: true, ...overrides });
+    assert.equal(owner.claim(f.opener)?.opener, f.opener, JSON.stringify(overrides));
+  }
+});
+
 test("pagehide releases capture and rejects both unclaimed and already claimed activations", () => {
   const f = fixture();
   const owner = installSideMenuEarlyInput(f.win);

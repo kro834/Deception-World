@@ -1,10 +1,8 @@
 import { createRouter, lazyRouteComponent } from "@tanstack/react-router";
+import { AppErrorComponent } from "@/lib/load-error-boundary";
+import { preserveInitialHashScroll } from "@/lib/route-initial-hash-scroll.js";
 import { routeTree } from "./routeTree.gen";
 
-const AppErrorComponent = lazyRouteComponent(
-  () => import("@/lib/error-component"),
-  "AppErrorComponent",
-);
 const NotFoundComponent = lazyRouteComponent(
   () => import("@/lib/error-component"),
   "NotFoundComponent",
@@ -22,6 +20,9 @@ let firstRender = true;
 function readerScrolledBeforeFirstRender() {
   if (!firstRender || typeof window === "undefined") return false;
   firstRender = false;
+  // A fragment alone can move the page before hydration. Only a confirmed
+  // manual scroll after that landing overrides the normal hash restoration.
+  if (preserveInitialHashScroll()) return true;
   if (window.location.hash.length > 1) return false;
   const [navigation] = (window.performance?.getEntriesByType?.("navigation") ??
     []) as PerformanceNavigationTiming[];

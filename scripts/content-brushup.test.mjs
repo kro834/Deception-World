@@ -52,7 +52,22 @@ test("World annex prose is set flush", () => {
 test("rider spec labels sit at the 12px label size in a legible tint", () => {
   const css = after(read("src/styles-ring-dossier.css"), "Brush-up (2026-11-26)");
   assert.match(css, /\.manager-facts\s+dt \{[^}]*font-size: var\(--dw-fs-label, 12px\);/);
-  assert.match(css, /\.dossier-reader-links\s+> a \{\s*min-height: 44px;/);
+  assert.match(css, /\.dossier-reader-links\s+> a \{\s*min-height: 48px;/);
+});
+
+test("dossier reader links stay at least 48px tall during the plate entrance", () => {
+  const css = read("src/styles-dossier-reader.css");
+  const links = block(css, ".dossier-reader-links a");
+  const height = Number(links.match(/min-height:\s*([\d.]+)px;/)?.[1]);
+  const reader = block(css, ".dossier-reader");
+  const keyframes = after(css, "@keyframes w19-dossier-plate-settle").replace(
+    /var\(--dossier-plate-start-scale,\s*([\d.]+)\)/,
+    (_, fallback) => reader.match(/--dossier-plate-start-scale:\s*([\d.]+);/)?.[1] ?? fallback,
+  );
+  for (const phase of ["from", "to"]) {
+    const scale = Number(block(keyframes, phase).match(/scale:\s*([\d.]+);/)?.[1]);
+    assert.ok(height * scale >= 48, phase + " height " + height * scale);
+  }
 });
 
 test("library and search records keep one outline and no empty plates", () => {

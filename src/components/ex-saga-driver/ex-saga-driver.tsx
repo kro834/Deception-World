@@ -151,6 +151,8 @@ export function ExSagaDriverPage() {
   });
   const evalTabRefs = useRef<Array<HTMLButtonElement | null>>([]);
   const baseId = useId();
+  const statePanelId = `${baseId}-panel`;
+  const evalPanelId = `${baseId}-eval-panel`;
 
   const activeState = EX_SAGA_DRIVER_STATES[activeStateId];
   const activeHotspot =
@@ -424,7 +426,7 @@ export function ExSagaDriverPage() {
                           type="button"
                           role="tab"
                           aria-selected={isSelected}
-                          aria-controls={`${baseId}-panel-${stateId}`}
+                          aria-controls={statePanelId}
                           tabIndex={isSelected ? 0 : -1}
                           className="exd-pill"
                           onKeyDown={(e) => onStateTabKeyDown(e, index)}
@@ -470,7 +472,7 @@ export function ExSagaDriverPage() {
                 </div>
 
                 <div
-                  id={`${baseId}-panel-${activeStateId}`}
+                  id={statePanelId}
                   role="tabpanel"
                   aria-labelledby={`${baseId}-tab-${activeStateId}`}
                 >
@@ -747,7 +749,7 @@ export function ExSagaDriverPage() {
                           type="button"
                           role="tab"
                           aria-selected={selected}
-                          aria-controls={`${baseId}-eval-panel-${item.id}`}
+                          aria-controls={evalPanelId}
                           tabIndex={selected ? 0 : -1}
                           className="exd-pill"
                           onKeyDown={(e) => onEvalTabKeyDown(e, idx)}
@@ -762,7 +764,7 @@ export function ExSagaDriverPage() {
                 </div>
 
                 <div
-                  id={`${baseId}-eval-panel-${activeEval.id}`}
+                  id={evalPanelId}
                   role="tabpanel"
                   aria-labelledby={`${baseId}-eval-tab-${activeEval.id}`}
                   className="exd-eval-body"

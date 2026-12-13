@@ -1,6 +1,7 @@
 import {
   useCallback,
   useEffect,
+  useLayoutEffect,
   useRef,
   useState,
   type KeyboardEvent,
@@ -8,8 +9,10 @@ import {
 } from "react";
 import { useRouter } from "@tanstack/react-router";
 import { DREAM_POSTERS } from "./dream-chapter-data";
+import { isDreamMotionLimited } from "@/lib/dream-motion";
 import { createReadyPosterLoader } from "@/lib/ready-poster-loader";
-import { posterImage, preparePosterImage } from "@/lib/thumbnail-images";
+import { useImageRecovery } from "@/lib/image-recovery";
+import { dreamScreeningTab, posterImage, preparePosterImage } from "@/lib/thumbnail-images";
 import { acquireViewportScrollLock } from "@/lib/viewport-scroll-lock.js";
 import { createScreeningSelection } from "./dream-screening-selection.js";
 import { claimDreamDialogEntry } from "./dream-dialog-history";
@@ -20,11 +23,30 @@ type DreamScreeningRoomProps = {
   onClose: (index: number) => void;
 };
 
+const wrapPoster = (index: number) =>
+  ((index % DREAM_POSTERS.length) + DREAM_POSTERS.length) % DREAM_POSTERS.length;
+
+function centerFrame(strip: HTMLElement, frame: HTMLElement, behavior: ScrollBehavior) {
+  // The strip can be inset from the dialog (including the phone safe area).
+  const bounds = frame.getBoundingClientRect();
+  const offset = bounds.left - strip.getBoundingClientRect().left;
+  strip.scrollTo({
+    left: strip.scrollLeft + offset - (strip.clientWidth - bounds.width) / 2,
+    behavior,
+  });
+}
+
+function focusControl(control: HTMLElement | null | undefined) {
+  if (!control) return;
+  control.focus({ preventScroll: true });
+  const strip = control.closest<HTMLElement>(".dream-screening-filmstrip");
+  if (strip) centerFrame(strip, control, "instant");
+}
+
 /** The poster console's explicit, full-picture viewing room. */
 export function DreamScreeningRoom({ initialIndex, trigger, onClose }: DreamScreeningRoomProps) {
   const router = useRouter();
-  const firstIndex =
-    ((initialIndex % DREAM_POSTERS.length) + DREAM_POSTERS.length) % DREAM_POSTERS.length;
+  const firstIndex = wrapPoster(initialIndex);
   const [index, setIndex] = useState(firstIndex);
   const [requestedIndex, setRequestedIndex] = useState<number | null>(firstIndex);
   const [failedIndex, setFailedIndex] = useState<number | null>(null);
@@ -50,6 +72,9 @@ export function DreamScreeningRoom({ initialIndex, trigger, onClose }: DreamScre
     blocked: boolean;
   } | null>(null);
   onCloseRef.current = onClose;
+
+  // Full pictures already have their own explicit retry and decode gate.
+  useImageRecovery(filmstripRef);
 
   if (!selectionRef.current) {
     selectionRef.current = createScreeningSelection(
@@ -84,7 +109,20 @@ export function DreamScreeningRoom({ initialIndex, trigger, onClose }: DreamScre
   const select = useCallback((next: number) => {
     void selectionRef.current?.select(next);
   }, []);
-  const step = (delta: number) => select((pendingIndexRef.current ?? currentIndexRef.current) + delta);
+  const focusFrame = (next: number) =>
+    focusControl(
+      filmstripRef.current?.querySelector<HTMLElement>(`[data-poster-index="${wrapPoster(next)}"]`),
+    );
+  const step = (delta: number, source?: HTMLElement) => {
+    // Enter retries a failed thumbnail. Arrows can still move past it.
+    const from =
+      failedIndex != null && source?.dataset.posterIndex === String(failedIndex)
+        ? failedIndex
+        : currentIndexRef.current;
+    const next = (pendingIndexRef.current ?? from) + delta;
+    if (source) focusFrame(next);
+    select(next);
+  };
 
   const handleTouchStart = (event: TouchEvent<HTMLDivElement>) => {
     if (zoomed || event.touches.length !== 1) {
@@ -132,16 +170,23 @@ export function DreamScreeningRoom({ initialIndex, trigger, onClose }: DreamScre
     swipeRef.current = null;
   };
 
-  useEffect(() => {
+  useLayoutEffect(() => {
     const dialog = dialogRef.current;
     if (!dialog) return;
     const root = document.documentElement;
     const oldDialogFlag = root.dataset.dreamDialogOpen;
+    const oldMinHeight = root.style.minHeight;
+    const oldPriority = root.style.getPropertyPriority("min-height");
+    const { innerWidth, innerHeight } = window;
     // showModal's native autofocus may scroll the document. Capture the
     // departure position before it (and before any style-affecting flag).
+    const pageHeight = root.scrollHeight;
     // Back closes only the room (owner, 2026-12-12); claimed before the lock.
     const releaseEntry = claimDreamDialogEntry(router);
     const releaseScroll = acquireViewportScrollLock({ freezeBody: true });
+    // A reload or a different document can save the page on pagehide before
+    // our listener runs. Keep the scroll range while the body is fixed.
+    root.style.minHeight = `${pageHeight}px`;
     root.dataset.dreamDialogOpen = "true";
     dialog.showModal();
     let released = false;
@@ -149,6 +194,7 @@ export function DreamScreeningRoom({ initialIndex, trigger, onClose }: DreamScre
       if (released) return;
       released = true;
       if (dialog.open) dialog.close();
+      root.style.setProperty("min-height", oldMinHeight, oldPriority);
       releaseScroll();
       if (oldDialogFlag === undefined) delete root.dataset.dreamDialogOpen;
       else root.dataset.dreamDialogOpen = oldDialogFlag;
@@ -158,22 +204,45 @@ export function DreamScreeningRoom({ initialIndex, trigger, onClose }: DreamScre
     // every later choice. Until ready, the stage shows an explicit placeholder.
     void selectionRef.current?.select(firstIndex);
     let historyDismissed = false;
-    const stopHistory = router.history.subscribe(({ action }) => {
-      if (action.type !== "BACK" && action.type !== "FORWARD" && action.type !== "GO") return;
+    const dismissForNavigation = () => {
       historyDismissed = true;
-      // Release the old page offset before the browser restores its destination.
       releaseViewport();
       close();
+    };
+    // The router snapshots scrollY at onBeforeLoad. Restore the real offset
+    // first, including when two different history entries share a fragment.
+    const stopHistory = router.subscribe("onBeforeNavigate", ({ fromLocation, toLocation }) => {
+      if (
+        fromLocation &&
+        (fromLocation.href !== toLocation.href ||
+          fromLocation.state.__TSR_key !== toLocation.state.__TSR_key)
+      )
+        dismissForNavigation();
     });
+    window.addEventListener("pagehide", dismissForNavigation, true);
     return () => {
       stopHistory();
+      window.removeEventListener("pagehide", dismissForNavigation, true);
       selectionRef.current?.invalidate();
       loaderRef.current?.dispose();
       loaderRef.current = null;
       releaseViewport();
       releaseEntry();
-      if (!historyDismissed && trigger?.isConnected) {
-        window.requestAnimationFrame(() => trigger.focus({ preventScroll: true }));
+      if (closingRef.current && !historyDismissed && trigger?.isConnected) {
+        // Preserve the exact departure offset unless reflow after a rotation
+        // left the opener outside the usable area beneath the fixed act bar.
+        if (innerWidth !== window.innerWidth || innerHeight !== window.innerHeight) {
+          const bounds = trigger.getBoundingClientRect();
+          const navBottom =
+            document.querySelector(".dream-chapter-nav")?.getBoundingClientRect().bottom ?? 0;
+          if (bounds.top < navBottom || bounds.bottom > window.innerHeight) {
+            window.scrollBy({
+              top: bounds.top - (navBottom + window.innerHeight - bounds.height) / 2,
+              behavior: "instant",
+            });
+          }
+        }
+        trigger.focus({ preventScroll: true });
       }
     };
   }, [close, firstIndex, router, trigger]);
@@ -182,29 +251,49 @@ export function DreamScreeningRoom({ initialIndex, trigger, onClose }: DreamScre
     const filmstrip = filmstripRef.current;
     const active = filmstrip?.querySelector<HTMLElement>(`[data-poster-index="${index}"]`);
     if (!filmstrip || !active) return;
-    const left = active.offsetLeft - (filmstrip.clientWidth - active.clientWidth) / 2;
-    filmstrip.scrollTo({
-      left,
-      behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches
-        ? "instant"
-        : "smooth",
-    });
+    // A delayed decode must not scroll a newer Tab destination out of sight.
+    const focused = document.activeElement;
+    if (filmstrip.contains(focused) && focused !== active) return;
+    const still =
+      window.matchMedia("(prefers-reduced-motion: reduce)").matches || isDreamMotionLimited();
+    centerFrame(filmstrip, active, still ? "instant" : "smooth");
   }, [index]);
 
-  useEffect(() => {
+  useLayoutEffect(() => {
     const viewport = imageViewportRef.current;
     if (zoomed && viewport) {
-      // The full picture is centred before enlargement; start inspecting the
-      // same centre, rather than the artwork's potentially empty upper corner.
-      viewport.scrollTo({
-        left: (viewport.scrollWidth - viewport.clientWidth) / 2,
-        top: (viewport.scrollHeight - viewport.clientHeight) / 2,
-        behavior: "instant",
-      });
+      // At 100%, the offset from the artwork centre is in CSS pixels. A
+      // rotation can clamp scrollLeft before ResizeObserver runs, so keep
+      // the last inspected point and apply it to the new scroll range.
+      let centreX = 0;
+      let centreY = 0;
+      let panX = 0;
+      let panY = 0;
+      const syncView = () => {
+        const x = (viewport.scrollWidth - viewport.clientWidth) / 2;
+        const y = (viewport.scrollHeight - viewport.clientHeight) / 2;
+        if (x !== centreX || y !== centreY) {
+          centreX = x;
+          centreY = y;
+          viewport.scrollTo({ left: x + panX, top: y + panY, behavior: "instant" });
+        }
+        panX = viewport.scrollLeft - x;
+        panY = viewport.scrollTop - y;
+      };
+      syncView();
       viewport.focus({ preventScroll: true });
+      viewport.addEventListener("scroll", syncView, { passive: true });
+      const resize = typeof ResizeObserver === "undefined" ? null : new ResizeObserver(syncView);
+      if (resize) resize.observe(viewport);
+      else window.addEventListener("resize", syncView);
+      return () => {
+        viewport.removeEventListener("scroll", syncView);
+        if (resize) resize.disconnect();
+        else window.removeEventListener("resize", syncView);
+      };
     } else if (document.activeElement === viewport) {
       const previous = zoomReturnFocusRef.current;
-      (previous?.isConnected ? previous : zoomRef.current)?.focus({ preventScroll: true });
+      focusControl(previous?.isConnected ? previous : zoomRef.current);
     }
   }, [zoomed]);
 
@@ -213,7 +302,7 @@ export function DreamScreeningRoom({ initialIndex, trigger, onClose }: DreamScre
     if (!zoomed) {
       const active = document.activeElement;
       zoomReturnFocusRef.current =
-        active instanceof HTMLElement && dialogRef.current?.contains(active)
+        active instanceof HTMLButtonElement && dialogRef.current?.contains(active)
           ? active
           : zoomRef.current;
     }
@@ -223,6 +312,17 @@ export function DreamScreeningRoom({ initialIndex, trigger, onClose }: DreamScre
 
   const handleKeys = (event: KeyboardEvent<HTMLDialogElement>) => {
     if (event.altKey || event.ctrlKey || event.metaKey) return;
+    // Enter can follow focus from the launcher to Close. Only the step
+    // buttons should keep activating while it is held.
+    if (
+      event.key === "Enter" &&
+      event.repeat &&
+      event.target instanceof HTMLButtonElement &&
+      !event.target.classList.contains("dream-screening-arrow")
+    ) {
+      event.preventDefault();
+      return;
+    }
     if (event.key === "Tab") {
       // WebKit can skip native buttons according to the system's keyboard
       // preference. Keep every viewing control reachable within this modal.
@@ -238,15 +338,7 @@ export function DreamScreeningRoom({ initialIndex, trigger, onClose }: DreamScre
             ? controls.length - 1
             : 0
           : current + (event.shiftKey ? -1 : 1);
-      const next = controls[(nextIndex + controls.length) % controls.length];
-      next.focus({ preventScroll: true });
-      const filmstrip = filmstripRef.current;
-      if (filmstrip?.contains(next)) {
-        filmstrip.scrollTo({
-          left: next.offsetLeft - (filmstrip.clientWidth - next.clientWidth) / 2,
-          behavior: "instant",
-        });
-      }
+      focusControl(controls[(nextIndex + controls.length) % controls.length]);
       return;
     }
     if ((event.key === "z" || event.key === "Z") && imageReady) {
@@ -269,7 +361,14 @@ export function DreamScreeningRoom({ initialIndex, trigger, onClose }: DreamScre
     }
     if (event.key === "ArrowLeft" || event.key === "ArrowRight") {
       event.preventDefault();
-      step(event.key === "ArrowRight" ? 1 : -1);
+      // Keep Enter on the requested frame, including when retry disappears.
+      // Other controls (e.g. Close) keep their normal keyboard focus.
+      const source =
+        event.target instanceof HTMLElement &&
+        event.target.matches("[data-poster-index], .dream-screening-retry")
+          ? event.target
+          : undefined;
+      step(event.key === "ArrowRight" ? 1 : -1, source);
     }
   };
 
@@ -285,6 +384,10 @@ export function DreamScreeningRoom({ initialIndex, trigger, onClose }: DreamScre
         close();
       }}
       onKeyDown={handleKeys}
+      onTouchStartCapture={(event) => {
+        // A second finger can start outside the picture, e.g. on the header.
+        if (event.touches.length > 1) handleTouchCancel();
+      }}
     >
       <div className="dream-screening-shell">
         <header className="dream-screening-header">
@@ -409,10 +512,7 @@ export function DreamScreeningRoom({ initialIndex, trigger, onClose }: DreamScre
               onClick={(event) => {
                 // This button gives way to the loading note: keyboard focus
                 // continues on the picture's own entry in the list.
-                if (document.activeElement === event.currentTarget)
-                  filmstripRef.current
-                    ?.querySelector<HTMLElement>(`[data-poster-index="${failedIndex}"]`)
-                    ?.focus({ preventScroll: true });
+                if (document.activeElement === event.currentTarget) focusFrame(failedIndex);
                 select(failedIndex);
               }}
             >
@@ -436,7 +536,7 @@ export function DreamScreeningRoom({ initialIndex, trigger, onClose }: DreamScre
               onClick={() => select(itemIndex)}
             >
               <img
-                src={`/dream-chapter-poster-thumb-${String(itemIndex + 1).padStart(2, "0")}.jpeg`}
+                {...dreamScreeningTab(itemIndex, item.width / item.height)}
                 alt=""
                 loading="lazy"
                 decoding="async"

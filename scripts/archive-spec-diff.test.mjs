@@ -44,6 +44,41 @@ test("exact figures in one unit get a multiple, from the stronger side", () => {
   assert.equal(row("パンチ", "33.6t", "33.6t", 1).delta, "同値");
 });
 
+test("the 100m difference compares Saga's two spellings of seconds in either order", () => {
+  // Extreme's ジャンプ・100m and Meta Unitas's 走力 print the same unit differently.
+  const a = "0.002秒";
+  const b = "0.0006s／100m";
+  const sprint = row("100m", a, b, -1);
+  assert.equal(sprint.measured, true);
+  assert.equal(sprint.a.text, a);
+  assert.equal(sprint.b.text, b);
+  assert.equal(sprint.delta, "B ×3.33");
+  assert.equal(sprint.spoken, "FORM Bが優位、3.33倍");
+  assert.equal(sprint.shareB, 1);
+  assert.ok(Math.abs(sprint.shareA - 0.3) < 1e-9);
+  assert.equal(row("100m", b, a, -1).delta, "A ×3.33");
+  assert.equal(row("100m", "0.0000196s/100m", "0.0000196秒", -1).delta, "同値");
+});
+
+test("100m aliases require exact seconds and a known distance", () => {
+  for (const [a, b] of [
+    ["0.002秒", "0.0006s/50m"],
+    ["0.002s/100m", "0.0006s/50m"],
+    ["0.002秒", "0.0006s"],
+    ["0.002秒", "0.0006ms/100m"],
+    ["0.002秒", "0.0006s/100m〜"],
+    ["0.1秒（est.）", "0.0006s／100m"],
+    ["0.007秒〜", "0.0006s／100m"],
+    ["測定不能", "0.0006s／100m"],
+  ]) {
+    const sprint = row("100m", a, b, -1);
+    assert.equal(sprint.measured, false, `${a} / ${b}`);
+    assert.equal(sprint.delta, "");
+  }
+  assert.equal(row("飛行速度", "0.002秒", "0.0006s／100m", 1).measured, false);
+  assert.equal(row("100m", "0.1秒（est.）", "0.002秒", -1).delta, "B 優位");
+});
+
 test("bounds, mode switches, other units and 無制限 never get a multiple", () => {
   const bound = row("パンチ", "89.8t〜", "100.5t〜", 1);
   assert.equal(bound.lead, "b");
@@ -113,6 +148,44 @@ test("the archive's own text is shown unchanged and 演算 stays text", () => {
   assert.equal(figures.get("100m").direction, -1);
   // A field with an extra declared value (two kick legs) is not split.
   assert.equal(figures.has("パンチ"), false);
+});
+
+test("Rexonance's live compute rows share the two text-only fields without leaking into MAX or ULTRA", () => {
+  // The deferred revision replaces the comparison cards' original HTML.
+  const update = read("public/rexonance-archive-update.js");
+  const meta = vm.runInNewContext(
+    update.slice(update.indexOf("var FORM_META"), update.indexOf("// BEGIN OWNER_PROFILE_SECTIONS")) +
+      "\nFORM_META",
+  );
+  const figures = (stats) => {
+    const rows = new Map();
+    for (const [label, text] of stats) {
+      rows.set(label, { item: { querySelector: () => ({ nodeType: 3, nodeValue: text }) } });
+    }
+    return helpers(rows).diffFigures({});
+  };
+  const revised = figures(meta.rexonance.stats);
+  const source = new Map(meta.rexonance.stats);
+  const legacy = figures([
+    ["演算", "50000YOPS／∞Core『KHAOS DeuX』"],
+    ["演算2", "9000TOPS／300Core『KOSMOS DeuX』"],
+  ]);
+  assert.deepEqual([...revised.keys()].slice(-3), ["演算", "演算2", "EMP"]);
+  for (const [name, label] of [["演算", "主演算"], ["演算2", "副演算"]]) {
+    assert.equal(revised.get(name).text, source.get(label));
+    assert.equal(revised.get(name).number, null);
+    const result = helpers().diffRow(name, revised.get(name), legacy.get(name));
+    assert.equal(result.b.text, legacy.get(name).text);
+    assert.equal(result.measured, false);
+    assert.equal(result.delta, "");
+    assert.equal(result.spoken, "");
+    assert.equal(result.lead, "none");
+  }
+  const max = figures(meta["rexonance-max"].stats);
+  const ultra = figures(meta["rexonance-ultra"].stats);
+  assert.ok(!max.has("演算") && !max.has("演算2"));
+  assert.equal(ultra.get("演算").text, "REXONANCE SCALER《ULTRA》");
+  assert.equal(ultra.has("演算2"), false);
 });
 
 test("the panel is a labelled table placed before the cards, with new copy only", () => {

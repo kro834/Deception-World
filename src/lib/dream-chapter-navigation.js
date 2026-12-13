@@ -1,9 +1,10 @@
-import { parseDreamReaderHash } from "./dream-reader-state.js";
+import { parseDreamReaderHash } from "./dream-reader-hash.js";
 
 /** Open a chapter before native fragment scrolling measures its position. */
-export function mountDreamChapterNavigation(root, onChange, environment = window) {
+export function mountDreamChapterNavigation(root, onChange, environment = window, router) {
   if (!root) return () => {};
   let focusFrame = 0;
+  let readingFrameKey;
   let focusHash = "";
   let focusTarget = null;
   let syncedHash = null;
@@ -16,6 +17,7 @@ export function mountDreamChapterNavigation(root, onChange, environment = window
     environment.navigation?.currentEntry?.key ?? environment.history?.state?.__TSR_key;
   let historyKey = entryKey();
   const cancelFocus = () => {
+    readingFrameKey = undefined;
     if (focusFrame) environment.cancelAnimationFrame(focusFrame);
     focusFrame = 0;
     landingTarget = null;
@@ -24,6 +26,7 @@ export function mountDreamChapterNavigation(root, onChange, environment = window
     focusTarget = null;
   };
   const scheduleFocus = () => {
+    readingFrameKey = undefined;
     if (focusFrame) environment.cancelAnimationFrame(focusFrame);
     focusFrame = environment.requestAnimationFrame(() => {
       focusFrame = 0;
@@ -63,8 +66,10 @@ export function mountDreamChapterNavigation(root, onChange, environment = window
     const paragraph = parseDreamReaderHash(hash);
     const event = /^#dream-chronicle-event-([1-9]\d*)$/.test(hash);
     if (!match && !paragraph && !event && hash !== "#dream-chapter-index") return null;
-    const target = root.ownerDocument.getElementById(hash.slice(1));
-    if (!target || !root.contains(target)) return null;
+    // Only the validated fragment shapes above can reach this selector.
+    // A hidden streamed copy can precede the live chapter during hydration.
+    const target = root.querySelector(hash);
+    if (!target) return null;
     if (
       paragraph &&
       (!target.matches("[data-dream-reading-paragraph]") ||
@@ -155,7 +160,11 @@ export function mountDreamChapterNavigation(root, onChange, environment = window
     if (location && (event.detail === 0 || hash.startsWith("#dream-chronicle-")))
       focusLocation(location, hash);
   };
+  // A dialog copies the current URL. It is not a new reading destination:
+  // keep the underlying key and the reader's choice of expanded chapters.
+  const dialogEntry = (state) => typeof state?.dreamDialogEntry === "string";
   const onHistory = () => {
+    if (dialogEntry(environment.history?.state)) return;
     const { hash } = environment.location;
     const key = entryKey();
     const previousKey = historyKey;
@@ -171,7 +180,9 @@ export function mountDreamChapterNavigation(root, onChange, environment = window
       !previousLink.toKey && previousLink.fromKey === previousKey;
     if (followedLink) previousLink.toKey = key;
     const traversedEntry = keyChanged && !followedLink;
-    if (hash !== focusHash || traversedEntry) cancelFocus();
+    // The router may already have queued this entry's correction by the
+    // time our native popstate listener runs. Keep processing native links.
+    if (hash !== focusHash || (traversedEntry && key !== readingFrameKey)) cancelFocus();
     const location = sync(hash, changed || traversedEntry);
     if (changed || traversedEntry) {
       // Jumping over entries through the browser's history menu can leave
@@ -231,6 +242,120 @@ export function mountDreamChapterNavigation(root, onChange, environment = window
     // focus before its keydown. A pending frame must not pull it back.
     cancelFocus();
   };
+  // Any later search can open a chapter above this one. Keep the visible
+  // paragraph by source entry, even when Back skips several search results.
+  const readingReturns = new Map();
+  const readingPlace = () => {
+    const middle = environment.innerHeight / 2;
+    let nearest;
+    let heading;
+    for (const chapter of root.querySelectorAll(".dream-story-case[open]")) {
+      const box = chapter.getBoundingClientRect();
+      if (box.top >= environment.innerHeight) break;
+      if (box.bottom <= 0) continue;
+      if (!heading && box.top >= 0) heading = { id: chapter.id, top: box.top };
+      for (const paragraph of chapter.querySelectorAll("[data-dream-reading-paragraph]")) {
+        const { top, bottom } = paragraph.getBoundingClientRect();
+        if (top >= environment.innerHeight) break;
+        if (bottom <= 0 || bottom <= top) continue;
+        const gap = Math.max(0, top - middle, middle - bottom);
+        if (!nearest || gap < nearest.gap) nearest = { id: paragraph.id, top, gap };
+        if (bottom >= middle) return nearest;
+      }
+    }
+    return nearest ?? heading;
+  };
+  const restorePlace = ({ id, top }) => {
+    // An explicit native opener takes precedence. Reuse its cancellation
+    // path so a gesture or another navigation always wins this last frame.
+    if (focusFrame) return;
+    // A completed Back keeps its opener for a late hashchange. It must
+    // not override native Forward when the router resolves first.
+    cancelFocus();
+    const key = entryKey();
+    const href = environment.location.href;
+    readingFrameKey = key;
+    focusHash = environment.location.hash;
+    focusFrame = environment.requestAnimationFrame(() => {
+      focusFrame = 0;
+      readingFrameKey = undefined;
+      if (
+        key !== entryKey() ||
+        href !== environment.location.href ||
+        focusHash !== environment.location.hash
+      ) return;
+      const target = readTarget(`#${id}`)?.target;
+      if (!target?.closest(".dream-story-case")?.open) return;
+      const rect = target.getBoundingClientRect();
+      const dy = rect.top - top;
+      if (rect.bottom > rect.top && Math.abs(dy) > 1)
+        environment.scrollBy({ top: dy, behavior: "instant" });
+    });
+  };
+  // Quick search can select a chapter or paragraph without a native fragment
+  // event. Wait for the browser entry key, but reveal the text before the
+  // router measures it onRendered. Native traversal keeps its own focus stack.
+  let pendingHistory;
+  const stopHistory = router?.history.subscribe(({ action, location }) => {
+    if (dialogEntry(location.state)) {
+      pendingHistory = undefined;
+      return;
+    }
+    pendingHistory = { action, location };
+    // Sample before the new route renders and changes the layout.
+    const forward = action.type === "FORWARD" || (action.type === "GO" && action.index > 0);
+    if (location.pathname !== "/dream-chapter" || (action.type !== "PUSH" && !forward)) return;
+    if (/^#dream-case-[0-5]$/.test(location.hash) || parseDreamReaderHash(location.hash))
+      pendingHistory.place = readingPlace();
+  });
+  const stopRoute = router?.subscribe("onResolved", ({ fromLocation, toLocation }) => {
+    const history = pendingHistory;
+    pendingHistory = undefined;
+    if (toLocation.pathname !== "/dream-chapter" || dialogEntry(toLocation.state)) return;
+    const key = toLocation.state.__TSR_key;
+    const sourceKey = fromLocation?.state.__TSR_key;
+    if (history) {
+      if (history.location.state.__TSR_key !== key) return;
+      if (history.place && sourceKey && sourceKey !== key && fromLocation.pathname === "/dream-chapter") {
+        readingReturns.set(sourceKey, { href: fromLocation.href, ...history.place });
+        if (readingReturns.size > 64) readingReturns.delete(readingReturns.keys().next().value);
+      }
+      // Dismissing a guide only replaces the query. The reader may already
+      // have closed the chapter, and that choice belongs to this entry.
+      if (history.action.type === "REPLACE" && fromLocation?.hash === toLocation.hash) {
+        historyKey = entryKey();
+        return;
+      }
+      if (history.action.type !== "PUSH" && history.action.type !== "REPLACE") {
+        const place = readingReturns.get(key);
+        readingReturns.delete(key);
+        if (place && place.href === toLocation.href) restorePlace(place);
+        return;
+      }
+    } else {
+      // Selecting exactly the current result loads it again without a push.
+      if (fromLocation?.href !== toLocation.href || fromLocation.state.__TSR_key !== key) return;
+    }
+    const hash = `#${toLocation.hash}`;
+    if (hash !== environment.location.hash) return;
+    const chapter = /^#dream-case-([0-5])$/.exec(hash);
+    if (!chapter && !parseDreamReaderHash(hash)) return;
+    const target = readTarget(hash)?.target;
+    if (!target || (chapter && (!target.matches("details") || target.dataset.caseNo !== chapter[1])))
+      return;
+    if (history?.action.type === "PUSH") {
+      // Search has no native opener. Preserve the path back through it
+      // to earlier chapter links without giving the result link focus.
+      if (backLinks.length) {
+        backLinks.push({ from: syncedHash, fromKey: historyKey, to: hash, toKey: entryKey(), link: null });
+        if (backLinks.length > 64) backLinks.shift();
+      }
+      forwardLinks.length = 0;
+    }
+    cancelFocus();
+    historyKey = entryKey();
+    sync(hash);
+  });
   // Capture precedes stable-fragment-navigation's one layout read.
   root.addEventListener("click", onClick, true);
   root.addEventListener("toggle", onToggle, true);
@@ -242,6 +367,8 @@ export function mountDreamChapterNavigation(root, onChange, environment = window
   environment.addEventListener("popstate", onHistory);
   restoreChronicle(sync(), environment.location.hash);
   return () => {
+    stopHistory?.();
+    stopRoute?.();
     root.removeEventListener("click", onClick, true);
     root.removeEventListener("toggle", onToggle, true);
     root.removeEventListener("keydown", cancelFocus, true);

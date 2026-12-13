@@ -7,7 +7,7 @@ const rider = read("src/components/world/rider-page.tsx");
 const riderParts = ["01.part", "02.part", "03.part", "04.part", "05.part"]
   .map((part) => read(`source-parts/src/components/world/rider-page.tsx/${part}`))
   .join("\n");
-const gate = read("src/components/load-gate.tsx");
+const gate = read("src/components/load-gate-controller.tsx");
 const transitionStyles = read("src/styles-world/22.css");
 const partnerStyles = read("src/styles-world/26.css");
 const navigation = read("src/components/world/dossier-nav.tsx");

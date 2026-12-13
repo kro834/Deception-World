@@ -7,7 +7,7 @@ import {
   PICKUP_CINEMA_STYLESHEET_LINK,
   WORLD_STYLESHEET_LINKS,
 } from "@/lib/world-head";
-import { WORLD_ENTER_ASSETS } from "@/lib/asset-loader";
+import { WORLD_ENTER_ASSETS } from "@/lib/entry-artwork";
 import { posterImage } from "@/lib/thumbnail-images";
 import artworkStageCssUrl from "@/styles-artwork-stage.css?url";
 import worldArtworkStageCssUrl from "@/styles-world-artwork-stage.css?url";

@@ -12,27 +12,50 @@ export function ThemeVideo({ theme, title, videoId }: ThemeVideoProps) {
   const section = useRef<HTMLElement>(null);
   // Native iframe loading started the distant ED on the initial World visit.
   // Render a same-size stand-in on the server instead, then create its player
-  // only as the section approaches. The OP keeps its existing path.
+  // only as the section approaches or is linked directly. Keep the OP unchanged.
   const [nearby, setNearby] = useState(theme !== "ed");
   useEffect(() => {
     if (theme !== "ed" || nearby) return;
     const target = section.current;
     if (!target) return;
-    if (!("IntersectionObserver" in window)) {
+    // Hash landings can precede (or get no update from) the observer.
+    const isTarget = () => {
+      try {
+        return decodeURIComponent(window.location.hash.slice(1)) === target.id;
+      } catch {
+        return false;
+      }
+    };
+    if (isTarget() || typeof IntersectionObserver !== "function") {
       setNearby(true);
       return;
     }
-    const observer = new IntersectionObserver(
-      ([entry]) => {
-        if (entry.isIntersecting) {
-          setNearby(true);
-          observer.disconnect();
-        }
-      },
-      { rootMargin: "1000px 0px" },
-    );
-    observer.observe(target);
-    return () => observer.disconnect();
+
+    let active = true;
+    let observer: IntersectionObserver | undefined;
+    const onHashChange = () => {
+      if (isTarget()) setNearby(true);
+    };
+    try {
+      observer = new IntersectionObserver(
+        (entries) => {
+          // A jump can queue both an exit and an entry for this one section.
+          if (active && entries.at(-1)?.isIntersecting) setNearby(true);
+        },
+        { rootMargin: "1000px 0px" },
+      );
+      observer.observe(target);
+    } catch {
+      observer?.disconnect();
+      setNearby(true);
+      return;
+    }
+    window.addEventListener("hashchange", onHashChange);
+    return () => {
+      active = false;
+      observer.disconnect();
+      window.removeEventListener("hashchange", onHashChange);
+    };
   }, [theme, nearby]);
 
   return (
@@ -51,6 +74,7 @@ export function ThemeVideo({ theme, title, videoId }: ThemeVideoProps) {
         </h2>
         <a
           href={`https://www.youtube.com/watch?v=${videoId}`}
+          aria-label={theme === "ed" ? `${title}をYouTubeで見る（別タブ）` : undefined}
           target="_blank"
           rel="noopener noreferrer"
         >

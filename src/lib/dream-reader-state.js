@@ -1,10 +1,8 @@
+import { parseDreamReaderHash } from "./dream-reader-hash.js";
+export { parseDreamReaderHash };
+
 export const DREAM_READER_STORAGE_KEY = "deception-world:dream-reader:v1";
 export const DREAM_READER_DEFAULTS = { size: "standard", spacing: "standard", bookmark: null };
-
-export function parseDreamReaderHash(hash) {
-  const match = /^#dream-case-([0-5])-paragraph-([1-9]\d{0,2})$/.exec(hash || "");
-  return match ? { caseNo: match[1], paragraph: Number(match[2]) } : null;
-}
 
 export function validateDreamReaderState(value, cases) {
   if (!value || value.version !== 1) return { ...DREAM_READER_DEFAULTS };
@@ -20,6 +18,43 @@ export function validateDreamReaderState(value, cases) {
       paragraph <= chapter.paragraphs.length
         ? { caseNo: chapter.no, paragraph }
         : null,
+  };
+}
+
+/** A denied read must abort a write. Malformed JSON, in contrast, can be
+ * replaced on the next deliberate edit. Never repair storage just by reading. */
+function readDreamReaderRecord(storage) {
+  const raw = storage.getItem(DREAM_READER_STORAGE_KEY);
+  if (raw === null) return undefined;
+  try {
+    return JSON.parse(raw);
+  } catch {
+    return null;
+  }
+}
+
+export function readDreamReaderState(storage, cases) {
+  return validateDreamReaderState(readDreamReaderRecord(storage), cases);
+}
+
+export function watchDreamReaderStorage(refresh, environment = window) {
+  const onStorage = (event) => {
+    if (event.key !== DREAM_READER_STORAGE_KEY && event.key !== null) return;
+    try {
+      if (!event.storageArea || event.storageArea !== environment.localStorage) return;
+    } catch {
+      return;
+    }
+    refresh();
+  };
+  const onPageShow = (event) => {
+    if (event.persisted) refresh();
+  };
+  environment.addEventListener("storage", onStorage);
+  environment.addEventListener("pageshow", onPageShow);
+  return () => {
+    environment.removeEventListener("storage", onStorage);
+    environment.removeEventListener("pageshow", onPageShow);
   };
 }
 
@@ -138,34 +173,73 @@ export function mountDreamReader(root, cases, onChange, environment = window) {
   let disposed = false;
   let reading = false;
   let timer = 0;
-  let storage;
-  const publish = () => onChange({ ...state, available });
-  try {
-    storage = environment.localStorage;
-    state = validateDreamReaderState(JSON.parse(storage.getItem(DREAM_READER_STORAGE_KEY)), cases);
-  } catch {
-    // Malformed data can be replaced on the next deliberate action. A denied
-    // storage getter/read keeps the controls usable for this visit.
-    try {
-      storage = environment.localStorage;
-      storage.getItem(DREAM_READER_STORAGE_KEY);
-    } catch {
-      storage = null;
-      available = false;
+  let unsaved = null;
+  const reverted = new Set();
+  let removed = null;
+  let localCapture = false;
+  const samePosition = (a, b) => a?.caseNo === b?.caseNo && a?.paragraph === b?.paragraph;
+  // Only the bookmark the reader actually saw may be removed. A newer
+  // position in another tab cancels the removal, even before its event arrives.
+  const readLatest = (storage, undo) => {
+    const record = readDreamReaderRecord(storage);
+    const latest = validateDreamReaderState(record, cases);
+    // Undo on an empty store still needs a real write or an explicit v1
+    // value to dismiss the warning, but yields to another tab's first choice.
+    if (record === undefined && undo) reverted.add(undo);
+    if (unsaved) {
+      for (const key of Object.keys(unsaved)) {
+        if (record?.version !== 1 || record[key] !== latest[key]) continue;
+        if (record[key] === unsaved[key] || reverted.has(key)) delete unsaved[key];
+      }
+      if (!Object.keys(unsaved).length) unsaved = null;
     }
-  }
+    if (removed && samePosition(removed, latest.bookmark)) latest.bookmark = null;
+    else removed = null;
+    return latest;
+  };
+  const publish = () => onChange({ ...state, available });
   const oldSize = root?.getAttribute("data-dream-reader-size");
   const oldSpacing = root?.getAttribute("data-dream-reader-spacing");
   const apply = () => {
-    root?.setAttribute("data-dream-reader-size", state.size);
-    root?.setAttribute("data-dream-reader-spacing", state.spacing);
+    if (root && root.getAttribute("data-dream-reader-size") !== state.size)
+      root.setAttribute("data-dream-reader-size", state.size);
+    if (root && root.getAttribute("data-dream-reader-spacing") !== state.spacing)
+      root.setAttribute("data-dream-reader-spacing", state.spacing);
   };
-  const persist = () => {
+  const persist = (edit) => {
+    // A queued tab update may already confirm even the current choice.
+    // Only typography can be retried, never a failed position capture.
+    let undo;
+    if (edit.size || edit.spacing) {
+      const key = edit.size ? "size" : "spacing";
+      if (edit[key] === "standard" && unsaved?.[key] && unsaved[key] !== "standard") undo = key;
+      reverted.delete(key);
+      unsaved = { ...unsaved, ...edit };
+    }
     try {
-      storage?.setItem(DREAM_READER_STORAGE_KEY, JSON.stringify({ version: 1, ...state }));
+      const storage = environment.localStorage;
+      const latest = readLatest(storage, undo);
+      const next = { ...latest, ...unsaved, ...edit };
+      if (removed || unsaved || edit.bookmark) {
+        storage.setItem(DREAM_READER_STORAGE_KEY, JSON.stringify({ version: 1, ...next }));
+        localCapture = false;
+      } else if (localCapture) {
+        // A redundant setting click cannot confirm the on-screen position.
+        // Keep it for display only, outside the record passed to setItem.
+        next.bookmark = state.bookmark;
+      }
+      state = next;
+      removed = null;
+      unsaved = null;
+      available = !localCapture;
     } catch {
+      pause();
+      state = { ...state, ...edit };
+      if (edit.bookmark) localCapture = true;
+      if (removed) state.bookmark = null;
       available = false;
     }
+    apply();
     publish();
   };
   const pause = () => {
@@ -175,14 +249,39 @@ export function mountDreamReader(root, cases, onChange, environment = window) {
   };
   const modalOpen = () =>
     root?.ownerDocument.documentElement?.getAttribute?.("data-dream-dialog-open") === "true";
-  const capture = () => {
-    timer = 0;
-    if (!reading || disposed || !root || root.ownerDocument.hidden || modalOpen()) return;
+  const readingArea = () => {
     const nav = root.ownerDocument.querySelector(".dream-chapter-nav");
     const top = Math.max(0, nav?.getBoundingClientRect().bottom || 0) + 20;
     const bottom = environment.innerHeight;
+    return { top, bottom, line: top + (bottom - top) * 0.35 };
+  };
+  // A different tab can change the synopsis typography while this tab
+  // stays on a paragraph. Preserve that paragraph at the bookmark line,
+  // even if its short lines rewrap. Never move a dialog or a route landing.
+  const keepParagraph = () => {
+    if (!root || !environment.scrollBy || modalOpen() ||
+        root.ownerDocument.documentElement?.matches?.("[data-loading], [data-route-scroll-settling]"))
+      return;
+    const { top, bottom, line } = readingArea();
     if (bottom <= top + 44) return;
-    const line = top + (bottom - top) * 0.35;
+    for (const paragraph of root.querySelectorAll("[data-dream-reading-paragraph]")) {
+      if (!paragraph.closest(".dream-story-case")?.open) continue;
+      const box = paragraph.getBoundingClientRect();
+      if (box.top > line || box.bottom <= line) continue;
+      const fraction = (line - box.top) / (box.bottom - box.top);
+      return () => {
+        const after = paragraph.getBoundingClientRect();
+        const delta = after.top + fraction * (after.bottom - after.top) - line;
+        if (after.bottom > after.top && Math.abs(delta) >= 1)
+          environment.scrollBy({ top: delta, behavior: "instant" });
+      };
+    }
+  };
+  const capture = () => {
+    timer = 0;
+    if (!reading || disposed || !root || root.ownerDocument.hidden || modalOpen()) return;
+    const { top, bottom, line } = readingArea();
+    if (bottom <= top + 44) return;
     let candidate = null;
     let distance = Infinity;
     for (const paragraph of root.querySelectorAll("[data-dream-reading-paragraph]")) {
@@ -200,14 +299,9 @@ export function mountDreamReader(root, cases, onChange, environment = window) {
         distance = gap;
       }
     }
-    if (!candidate) return;
-    if (
-      state.bookmark?.caseNo === candidate.caseNo &&
-      state.bookmark?.paragraph === candidate.paragraph
-    )
-      return;
-    state = { ...state, bookmark: candidate };
-    persist();
+    if (!candidate || (available && samePosition(state.bookmark, candidate))) return;
+    removed = null;
+    persist({ bookmark: candidate });
   };
   const queueCapture = () => {
     environment.clearTimeout(timer);
@@ -252,30 +346,45 @@ export function mountDreamReader(root, cases, onChange, environment = window) {
       queueCapture();
     }
   };
+  // Native dialog cancellation can occur without any keyboard or pointer event.
+  const onRoomCancel = (event) => {
+    if (modalOpen() && event.target?.matches?.(".dream-reading-room")) pause();
+  };
   const onVisibility = () => {
     if (root?.ownerDocument.hidden) pause();
   };
-  // The explicit reading room shares this same browser-local bookmark. Read
-  // back through validation; event payloads never become trusted state.
-  const onRoomSave = () => {
+  // Refresh without letting a layout change trigger a pending scroll capture.
+  let initialized = false;
+  const refresh = () => {
+    if (disposed) return;
     pause();
+    const previous = state;
     try {
-      state = validateDreamReaderState(
-        JSON.parse(storage?.getItem(DREAM_READER_STORAGE_KEY)),
-        cases,
-      );
-      apply();
-      publish();
+      const latest = readLatest(environment.localStorage);
+      state = { ...latest, ...unsaved };
+      localCapture = false;
+      available = unsaved === null && removed === null;
     } catch {
-      /* Denied storage leaves the current reader usable. */
+      available = false;
     }
+    const changed = previous.size !== state.size || previous.spacing !== state.spacing;
+    const restore = initialized && changed ? keepParagraph() : undefined;
+    apply();
+    restore?.();
+    initialized = true;
+    publish();
   };
-  apply();
-  publish();
+  const onRoomSave = () => {
+    removed = null;
+    refresh();
+  };
+  refresh();
   const eventTarget = root?.ownerDocument;
   const releaseReadingVisibility = mountDreamReadingVisibility(root, environment);
+  const releaseStorage = root && watchDreamReaderStorage(refresh, environment);
   if (root) {
     eventTarget.addEventListener("click", onClick, true);
+    eventTarget.addEventListener("cancel", onRoomCancel, true);
     eventTarget.addEventListener("keydown", onIntent, true);
     environment.addEventListener("wheel", onIntent, { passive: true });
     environment.addEventListener("touchmove", onIntent, { passive: true });
@@ -290,29 +399,28 @@ export function mountDreamReader(root, cases, onChange, environment = window) {
     setSize(size) {
       if (disposed || !["standard", "large"].includes(size)) return;
       pause();
-      state = { ...state, size };
-      apply();
-      persist();
+      persist({ size });
     },
     setSpacing(spacing) {
       if (disposed || !["standard", "comfortable"].includes(spacing)) return;
       pause();
-      state = { ...state, spacing };
-      apply();
-      persist();
+      persist({ spacing });
     },
     clearBookmark() {
-      if (disposed) return;
+      if (disposed || !state.bookmark) return;
       pause();
-      state = { ...state, bookmark: null };
-      persist();
+      localCapture = false;
+      removed = state.bookmark;
+      persist({});
     },
     dispose() {
       disposed = true;
       pause();
+      releaseStorage?.();
       releaseReadingVisibility();
       if (!root) return;
       eventTarget.removeEventListener("click", onClick, true);
+      eventTarget.removeEventListener("cancel", onRoomCancel, true);
       eventTarget.removeEventListener("keydown", onIntent, true);
       environment.removeEventListener("wheel", onIntent);
       environment.removeEventListener("touchmove", onIntent);

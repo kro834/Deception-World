@@ -52,7 +52,7 @@ test("JPEG delivery preserves source resolution and canonical fallback files", a
   }
   assert.match(dossierImage("/civilian-naikami-chigiri.jpeg").srcSet, /360w, .*720w, .*1050w$/);
   assert.ok(dossierImage("/civilian-naikami-chigiri.jpeg").sizes);
-  // Covered-navigation warmup and the James hero remain the same one-file choice.
+  // The full James record stays separate from the compact rider portrait.
   assert.deepEqual(dossierImage("/character-james-20260829.webp"), {});
 });
 

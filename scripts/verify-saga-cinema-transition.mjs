@@ -4,6 +4,8 @@
 //   BASE_URL=http://localhost:8189 node scripts/verify-saga-cinema-transition.mjs
 //   PW_ENGINE=webkit BASE_URL=http://localhost:8189 node scripts/verify-saga-cinema-transition.mjs
 import assert from "node:assert/strict";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 import { chromium, webkit } from "playwright";
 import { showMenuRow } from "./verify-menu-region.mjs";
 
@@ -132,7 +134,9 @@ async function verifyMenuEntry(page, label, { holdChunk = false } = {}) {
       assert.equal(heldState.loading, true, `${label}: destination stays covered while loading`);
       assert.match(heldState.gate ?? "", /is-covering/u, `${label}: curtain holds before commit`);
       if (engine === "chromium") {
-        await page.screenshot({ path: `/private/tmp/cinema-transition-${page.viewportSize().width}.png` });
+        await page.screenshot({
+          path: join(process.env.OUTPUT_DIR || tmpdir(), `cinema-transition-${page.viewportSize().width}.png`),
+        });
       }
       releaseChunk();
     } else {

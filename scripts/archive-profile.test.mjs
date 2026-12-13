@@ -151,7 +151,7 @@ test("the six axes come from Saga's composite labels and Realm's single ones", (
   assert.equal(lastVinculum.compute.hasYops, true);
   assert.equal(lastVinculum.emp.value, 1);
 
-  // Rexonance after its runtime update: 演算 (YOPS) plus 演算2 (TOPS).
+  // Legacy split labels: 演算 (YOPS) plus 演算2 (TOPS).
   const rexonance = P.extractAxes(
     new Map([
       ["パンチ・キック", "372.2t / 483.5t"],
@@ -199,6 +199,21 @@ test("the six axes come from Saga's composite labels and Realm's single ones", (
   const max = P.extractAxes(new Map([["段階", "レクソナンスの攻撃限界拡張状態"]]));
   for (const key of ["punch", "kick", "jump", "speed", "compute", "emp"])
     assert.equal(P.axisScore(max[key], { min: 1, max: 10 }), null, key);
+});
+
+test("the profile reads both processors from the current Rexonance archive update", () => {
+  const update = read("public/rexonance-archive-update.js");
+  const metadata = update.slice(update.indexOf("var FORM_META ="), update.indexOf("// BEGIN OWNER_PROFILE_SECTIONS"));
+  const forms = vm.runInNewContext(metadata + "\nFORM_META");
+  const compute = (id) => P.extractAxes(new Map(forms[id].stats)).compute;
+
+  const standard = compute("rexonance");
+  assert.equal(standard.display, "50000〜YOPS + 9000TOPS");
+  assert.equal(standard.hasYops, true);
+  assert.equal(standard.yops, 50000);
+  assert.equal(standard.value, 9000);
+  assert.equal(compute("rexonance-max").state, "none");
+  assert.equal(compute("rexonance-ultra").state, "qualitative");
 });
 
 test("the HUD name fit counts the longest run that cannot break", () => {
@@ -321,8 +336,8 @@ test("both archives link the profile sheet last and its script after the analyze
       const deck = html.indexOf("/archive-deck.css?v=20261010-deck");
       const sheetAt = html.indexOf('<link rel="stylesheet" href="/archive-profile.css?v=20261010-rx9">');
       assert.ok(deck > 0 && sheetAt > deck, archive);
-      const modern = html.indexOf("/archive-comparison-modern.js?v=20261201-fit");
-      const script = html.indexOf('<script src="/archive-profile.js?v=20261010-rx9" defer></script>');
+      const modern = html.indexOf("/archive-comparison-modern.js?v=20261211-readings");
+      const script = html.indexOf('<script src="/archive-profile.js?v=20261211-compute" defer></script>');
       assert.ok(modern > 0 && script > modern, archive);
     }
   }

@@ -2134,6 +2134,7 @@ html [data-skip-native-target]:target {
 }
 
 html [data-skip-native-target]:target:focus-visible,
+html .saga-cinema main[data-skip-native-target]:target:focus-visible .logo-crop,
 html .dream-hero-copy:has(> #dream-title[data-skip-native-target]:target:focus-visible) {
   outline: 2px solid rgb(255 240 181 / 80%);
   outline-offset: 8px;
@@ -2208,13 +2209,17 @@ body:has(.load-gate) .zeus-button:not([data-navigating="true"]) {
   pointer-events: none;
 }
 
-/* Only a stalled route warmup shows this; ordinary cinematic arrivals are unchanged. */
-.route-load-delay {
+/* A stalled route warmup and a failed initial load share one recovery panel. */
+.route-load-delay,
+#startup-recovery {
   position: fixed;
   z-index: 2147483200;
   inset-inline: 16px;
   bottom: calc(16px + env(safe-area-inset-bottom, 0px));
   width: min(440px, calc(100% - 32px));
+  max-height: calc(100vh - 32px);
+  max-height: calc(100dvh - 32px - env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px));
+  overflow-y: auto;
   margin-inline: auto;
   padding: 18px;
   border: 1px solid #a0dce9;
@@ -2224,19 +2229,26 @@ body:has(.load-gate) .zeus-button:not([data-navigating="true"]) {
   box-shadow: 0 8px 32px #0009;
 }
 
-.route-load-delay p {
+#startup-recovery button:disabled {
+  opacity: 0.65;
+}
+
+.route-load-delay p,
+#startup-recovery p {
   margin: 0 0 12px;
   line-height: 1.7;
   overflow-wrap: anywhere;
 }
 
-.route-load-delay > div {
+.route-load-delay > div,
+#startup-recovery > div {
   display: flex;
   flex-wrap: wrap;
   gap: 10px;
 }
 
-.route-load-delay :is(a, button) {
+.route-load-delay :is(a, button),
+#startup-recovery :is(a[href], button) {
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -2249,7 +2261,12 @@ body:has(.load-gate) .zeus-button:not([data-navigating="true"]) {
   text-decoration: none;
 }
 
-.route-load-delay :is(a, button):focus-visible {
+#startup-recovery :is(a[href], button) {
+  min-height: 48px;
+}
+
+.route-load-delay :is(a, button):focus-visible,
+#startup-recovery :is(a, button):focus-visible {
   outline: 3px solid #f9e5ad;
   outline-offset: 3px;
 }

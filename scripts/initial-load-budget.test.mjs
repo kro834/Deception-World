@@ -97,7 +97,7 @@ test("opening never downloads the unrelated suit atlas", async (t) => {
     ) > 300_000,
     "the opening keeps more than 300KB of unrelated artwork off its path",
   );
-  const gate = readFileSync(new URL("../src/components/load-gate.tsx", import.meta.url), "utf8");
+  const gate = readFileSync(new URL("../src/components/load-gate-controller.tsx", import.meta.url), "utf8");
   assert.doesNotMatch(gate, /scheduleRexonanceSuitWarm\(\), \[pathname\]/);
   assert.match(gate, /closest\("\.ws-doors"\)[\s\S]*?scheduleRexonanceSuitWarm\(0\)/);
 });
@@ -107,7 +107,7 @@ test("opening never downloads the unrelated suit atlas", async (t) => {
 // 400 ms after the press; the menu's opening now prepares it (its scroller
 // hides the link from an IntersectionObserver, so data-open starts it).
 test("opening the side menu warms the Rexonance call, and nothing does before", () => {
-  const gate = readFileSync(new URL("../src/components/load-gate.tsx", import.meta.url), "utf8");
+  const gate = readFileSync(new URL("../src/components/load-gate-controller.tsx", import.meta.url), "utf8");
   const doorway = gate.slice(
     gate.indexOf("// The dedicated doorway is far below"),
     gate.indexOf("// FAR FROM's entry, speculatively"),

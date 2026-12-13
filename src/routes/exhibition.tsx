@@ -124,7 +124,12 @@ function ExhibitionRoom() {
   return (
     <div className="gallery-page exhibition-page">
       <ExhibitionBar />
-      <main className="exhibition-room exhibition-room-curated dg-focus-scope" id="main">
+      <main
+        className="exhibition-room exhibition-room-curated dg-focus-scope"
+        id="main"
+        tabIndex={-1}
+        data-skip-native-target=""
+      >
         <header className="exhibition-room-heading dg-reveal">
           <i className="exhibition-ring-halo ring-halo ring-bounce" aria-hidden="true" />
           <div className="exhibition-room-heading-copy">

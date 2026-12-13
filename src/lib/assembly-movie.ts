@@ -58,6 +58,7 @@ import {
   scrollsThePage,
   REXONANCE_RESTART_EVENT,
   watchRexonanceMovieNavigation,
+  watchAssemblyRestart,
 } from "./rexonance-assembly-replay.ts";
 
 /** The movie's base length at 1× (ms): the suit-up's twelve beats at a pace
@@ -220,7 +221,7 @@ export function mountAssemblyMovie(
   // A 再生 waiting for the scene: where it starts ("here": wherever the page
   // stands when the scene is ready), its retries, its reminder.
   let queued: number | "here" | null = null;
-  let queuedRestart = false;
+  let queuedRestart: ReturnType<typeof watchAssemblyRestart> | null = null;
   let waitingForOnline = false;
   let retries = 0;
   let retryTimer: unknown = 0;
@@ -477,12 +478,13 @@ export function mountAssemblyMovie(
   }
   function clearQueue() {
     queued = null;
-    queuedRestart = false;
+    queuedRestart?.stop();
+    queuedRestart = null;
     stopWaiting();
   }
   function resumeRestart() {
     if (!queuedRestart || queued === null) return;
-    if (!assemblyRestartAllowed(strip, environment)) {
+    if (!queuedRestart.allowed()) {
       cancelQueue();
       return;
     }
@@ -518,9 +520,34 @@ export function mountAssemblyMovie(
   let leaveCount = 0;
   let leaveTimer: unknown = 0;
   let afterLeave: (() => void) | null = null;
+  let leaveRestart: ReturnType<typeof watchAssemblyRestart> | null = null;
+  const clearLeave = () => {
+    leaving = 0;
+    afterLeave = null;
+    leaveRestart?.stop();
+    leaveRestart = null;
+    cancelLater(leaveTimer);
+    leaveTimer = 0;
+  };
+  /** A play waiting for the page's own leave is dropped (the reader took
+   * the playhead), and the page told to end its sequence. */
+  const dropLeave = () => {
+    if (!leaving) return;
+    clearLeave();
+    send(MOVIE_LEAVE_CANCEL_EVENT);
+  };
+  const followLeave = (then: () => void) => {
+    afterLeave = then;
+    if (control.dataset.site !== "rexonance") return;
+    cancelQueue();
+    // A fresh replay can keep the fade in progress, but belongs to the
+    // form and chapter selected by that latest request.
+    leaveRestart?.stop();
+    leaveRestart = watchAssemblyRestart(control.dataset.site, runway, environment, dropLeave);
+  };
   const leave = (then: () => void) => {
     if (leaving) {
-      afterLeave = then;
+      followLeave(then);
       return true;
     }
     if (typeof CustomEvent !== "function" || typeof runway.dispatchEvent !== "function")
@@ -528,36 +555,35 @@ export function mountAssemblyMovie(
     const token = (leaveCount += 1);
     const done = (ok = true) => {
       if (leaving !== token) return;
-      leaving = 0;
-      cancelLater(leaveTimer);
-      leaveTimer = 0;
+      // A route hash can change via pushState without a hashchange event.
+      if (ok && leaveRestart && !leaveRestart.allowed()) {
+        dropLeave();
+        return;
+      }
       const playAfterLeave = afterLeave;
-      afterLeave = null;
+      clearLeave();
       if (ok && !disposed) playAfterLeave?.();
     };
     const event = new CustomEvent(MOVIE_LEAVE_EVENT, { cancelable: true, detail: { done } });
     runway.dispatchEvent(event);
     if (!event.defaultPrevented) return false;
     leaving = token;
-    afterLeave = then;
+    followLeave(then);
     leaveTimer = later(() => done(true), MOVIE_LEAVE_WAIT_MS);
     return true;
   };
-  /** A play waiting for the page's own leave is dropped (the reader took
-   * the playhead), and the page told to end its sequence. */
-  const dropLeave = () => {
-    if (!leaving) return;
-    leaving = 0;
-    afterLeave = null;
-    cancelLater(leaveTimer);
-    leaveTimer = 0;
-    send(MOVIE_LEAVE_CANCEL_EVENT);
+  // A replay or a new excerpt can retry a missing painting. Restoring
+  // a hidden tab resumes playback without spending more retries.
+  const retryMissingForm = () => {
+    if (control.dataset.site === "rexonance" && runway.dataset.rznFormLoad === "error")
+      send("rexonance:assembly-form-retry");
   };
   /** 再生 (or 最初から) asked for: played now if the scene is ready, else
    * queued until it is, the engine asked to prepare now. */
   const request = (from: number | "here", autoplay = false) => {
     if (disposed || still() || (autoplay && !assemblyRestartAllowed(runway, environment))) return;
     if (ready()) {
+      retryMissingForm();
       const at = from === "here" ? here() : from;
       const startFromBeginning = () => {
         if (autoplay && !assemblyRestartAllowed(runway, environment)) return;
@@ -565,9 +591,11 @@ export function mountAssemblyMovie(
         else request(0, autoplay);
       };
       if (at <= 0 && state !== "playing" && leave(startFromBeginning)) return;
+      if (leaveRestart) dropLeave();
       start(at);
       return;
     }
+    if (leaveRestart) dropLeave();
     // A fresh request gets the whole backoff. Keep in-flight engine work when
     // the picker changes again while the same scene is loading.
     if (state !== "loading") {
@@ -576,7 +604,10 @@ export function mountAssemblyMovie(
     }
     if (state === "playing") stop();
     queued = from;
-    queuedRestart = autoplay;
+    queuedRestart?.stop();
+    queuedRestart = autoplay
+      ? watchAssemblyRestart(control.dataset.site, runway, environment, cancelQueue)
+      : null;
     setState("loading");
     send(MOVIE_WAKE_EVENT);
     if (loadOf() === "error") send(MOVIE_RETRY_EVENT, autoplay);
@@ -772,6 +803,7 @@ export function mountAssemblyMovie(
     const to = Number(option.dataset.to);
     if (!steppingClip) clip.value = "";
     if (!(from >= 0 && from < to && to <= 1) || !ready() || !assemblyRestartAllowed(strip, environment)) return;
+    retryMissingForm();
     dropLeave();
     clipForm = runway.dataset.form;
     clipEnd = to;
@@ -856,7 +888,7 @@ export function mountAssemblyMovie(
   const onKey = (event: KeyboardEvent) => {
     const retracting = leaving && control.dataset.site === "rexonance" && !event.defaultPrevented;
     if (
-      (state === "playing" || state === "loading" || queuedRestart || retracting) &&
+      (state === "playing" || state === "loading" || queuedRestart || leaveRestart || retracting) &&
       outside(event) &&
       scrollsThePage(event)
     )
@@ -967,7 +999,8 @@ export function mountAssemblyMovie(
     // Live as soon as this controller is here: a 再生 before the scene is
     // ready waits for it (読み込み中), never a dead button.
     const enabled = tier === "motion";
-    if (queuedRestart && !assemblyRestartAllowed(runway, environment)) cancelQueue();
+    if (queuedRestart && !queuedRestart.allowed()) cancelQueue();
+    if (leaveRestart && !leaveRestart.allowed()) dropLeave();
     play.disabled = !enabled;
     if (mini) mini.disabled = !enabled;
     // The toggle needs only this controller.
@@ -1009,7 +1042,11 @@ export function mountAssemblyMovie(
     typeof environment.MutationObserver === "function"
       ? new environment.MutationObserver(syncLoad)
       : null;
-  loadObserver?.observe(runway, { attributes: true, attributeFilter: clip ? ["data-rzn-load", "data-form"] : ["data-rzn-load"] });
+  loadObserver?.observe(runway, {
+    attributes: true,
+    attributeFilter: clip || control.dataset.site === "rexonance"
+      ? ["data-rzn-load", "data-form"] : ["data-rzn-load"],
+  });
   const setShown = (next: boolean) => {
     if (disposed) return;
     shown = next;

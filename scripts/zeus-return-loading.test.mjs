@@ -5,7 +5,7 @@ import test from "node:test";
 const source = readFileSync(new URL("../src/components/zeus-button.tsx", import.meta.url), "utf8");
 const root = readFileSync(new URL("../src/routes/__root.tsx", import.meta.url), "utf8");
 const styles = readFileSync(new URL("../src/styles.css", import.meta.url), "utf8");
-const gate = readFileSync(new URL("../src/components/load-gate.tsx", import.meta.url), "utf8");
+const gate = readFileSync(new URL("../src/components/load-gate-controller.tsx", import.meta.url), "utf8");
 
 test("Zeus navigation closes transient UI and uses the shared route controller", () => {
   assert.match(source, /export function ZeusButtonProvider[\s\S]*?const navigatingRef = useRef/);

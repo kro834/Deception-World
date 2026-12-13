@@ -310,9 +310,14 @@ export function createRexonanceUltraBurn(doc, size, core, coarse = false) {
   const rest = leftover.getContext("2d");
   const maskPixels = maskBrush?.createImageData(cols, rows) ?? null;
   const rimPixels = rimBrush?.createImageData(cols, rows) ?? null;
+  maskPixels?.data.fill(255);
   const at = new Float32Array(cols * rows);
   // Each cell's armour (either suit's alpha): the ignition line on it only.
   const solid = new Uint8Array(cols * rows);
+  // The mask and ignition line depend on progress, not on the fire's clock.
+  // Keep their pixels and the mask's bounds while the reader holds the scroll.
+  const front = { progress: -1, whole: false, lit: false, x: 0, y: 0, width: 0, height: 0 };
+  let lastArrival = 0;
   // Per site: x, y (figure px), when the front reaches it, its flames'
   // height, its seed, its rate, its ember's rise and its ember's drift.
   const sites = new Float32Array((coarse ? ULTRA_BURN.sites.coarse : ULTRA_BURN.sites.fine) * STRIDE);
@@ -334,6 +339,7 @@ export function createRexonanceUltraBurn(doc, size, core, coarse = false) {
   function register(standard, ultra) {
     from = standard;
     to = ultra;
+    front.progress = -1;
     siteCount = 0;
     if (rest) {
       rest.globalCompositeOperation = "source-over";
@@ -361,8 +367,10 @@ export function createRexonanceUltraBurn(doc, size, core, coarse = false) {
     let reach = 1;
     for (let i = 0; i < at.length; i += 1)
       if (!alpha || alpha[i * 4 + 3] > 40) reach = Math.max(reach, ultraBurnReach(cx(i), cy(i), core));
+    lastArrival = 0;
     for (let i = 0; i < at.length; i += 1) {
       at[i] = ultraBurnAt(cx(i), cy(i), core, reach) + (hash(i, 9) - 0.5) * 0.02;
+      lastArrival = Math.max(lastArrival, at[i]);
       solid[i] = alpha ? alpha[i * 4 + 3] : 255;
     }
     // The sites: most on the armour's silhouette (open above or beside:
@@ -428,6 +436,65 @@ export function createRexonanceUltraBurn(doc, size, core, coarse = false) {
     }
   }
 
+  function updateFront(u, combustion) {
+    if (u === front.progress) return;
+    front.progress = u;
+    front.lit = false;
+    front.width = 0;
+    const whole = ultraBurnReveal(u, lastArrival) >= 1;
+    if (whole && !front.whole) maskPixels.data.fill(255);
+    front.whole = whole;
+    // After the last cell's ignition line goes out, every earlier one is out too.
+    const light = u < lastArrival || ultraBurnBand(u, lastArrival) > 0;
+    if (whole && !light) return;
+
+    const mask = maskPixels.data;
+    const rim = rimPixels.data;
+    let left = cols;
+    let right = -1;
+    let top = rows;
+    let bottom = -1;
+    for (let i = 0; i < at.length; i += 1) {
+      const o = i * 4;
+      if (!whole) {
+        const m = 255 * ultraBurnReveal(u, at[i]);
+        mask[o + 3] = m;
+        if (m > 0) {
+          const c = i % cols;
+          const row = (i - c) / cols;
+          if (c < left) left = c;
+          if (c > right) right = c;
+          if (row < top) top = row;
+          if (row > bottom) bottom = row;
+        }
+      }
+      if (light) {
+        const r = ultraBurnBand(u, at[i]) * solid[i];
+        if (r > 1) {
+          // The line's colour: sooty as the cell catches, cleaner as the
+          // whole burn does.
+          const c = Math.max(ultraCombustion(at[i]), 0.9 * combustion);
+          const k = Math.round(c * (RIM_STEPS - 1)) * 3;
+          rim[o] = rimTone[k];
+          rim[o + 1] = rimTone[k + 1];
+          rim[o + 2] = rimTone[k + 2];
+          rim[o + 3] = (40 / 255) * r;
+          front.lit = true;
+        } else rim[o + 3] = 0;
+      }
+    }
+    if (right >= 0) {
+      maskBrush.putImageData(maskPixels, 0, 0);
+      const cw = W / cols;
+      const ch = H / rows;
+      front.x = Math.max(0, Math.floor((left - 1) * cw));
+      front.y = Math.max(0, Math.floor((top - 1) * ch));
+      front.width = Math.min(W, Math.ceil((right + 2) * cw)) - front.x;
+      front.height = Math.min(H, Math.ceil((bottom + 2) * ch)) - front.y;
+    }
+    if (front.lit) rimBrush.putImageData(rimPixels, 0, 0);
+  }
+
   return {
     /** Draws the burn at u (0 → 1) over `standard`, which the caller has
      * already drawn at 0, 0, W, H of `ctx` (figure space): ULTRA replaces it
@@ -443,45 +510,9 @@ export function createRexonanceUltraBurn(doc, size, core, coarse = false) {
       }
       if (standard !== from || ultra !== to) register(standard, ultra);
       const combustion = ultraCombustion(u);
-      const mask = maskPixels.data;
-      const rim = rimPixels.data;
-      let lit = false;
-      // The burnt cells' bounds (the passes below touch nothing outside
-      // them), and whether every cell is burnt through.
-      let left = cols;
-      let right = -1;
-      let top = rows;
-      let bottom = -1;
-      let whole = true;
-      for (let i = 0; i < at.length; i += 1) {
-        const o = i * 4;
-        const m = 255 * ultraBurnReveal(u, at[i]);
-        mask[o] = mask[o + 1] = mask[o + 2] = 255;
-        mask[o + 3] = m;
-        if (m < 255) whole = false;
-        if (m > 0) {
-          const c = i % cols;
-          const row = (i - c) / cols;
-          if (c < left) left = c;
-          if (c > right) right = c;
-          if (row < top) top = row;
-          if (row > bottom) bottom = row;
-        }
-        const r = ultraBurnBand(u, at[i]) * solid[i];
-        if (r > 1) {
-          // The line's colour: sooty as the cell catches, cleaner as the
-          // whole burn does.
-          const c = Math.max(ultraCombustion(at[i]), 0.9 * combustion);
-          const k = Math.round(c * (RIM_STEPS - 1)) * 3;
-          rim[o] = rimTone[k];
-          rim[o + 1] = rimTone[k + 1];
-          rim[o + 2] = rimTone[k + 2];
-          rim[o + 3] = (40 / 255) * r;
-          lit = true;
-        } else rim[o + 3] = 0;
-      }
+      updateFront(u, combustion);
       ctx.globalAlpha = 1;
-      if (whole) {
+      if (front.whole) {
         // Burnt through: the old armour ULTRA does not cover out (then,
         // under the dying fire, all of it), ULTRA in, as they are.
         const all = rest ? smooth((u - ULTRA_BURN.settle[0]) / (ULTRA_BURN.settle[1] - ULTRA_BURN.settle[0])) : 1;
@@ -497,14 +528,11 @@ export function createRexonanceUltraBurn(doc, size, core, coarse = false) {
         ctx.globalAlpha = 1;
         ctx.globalCompositeOperation = "source-over";
         ctx.drawImage(ultra, 0, 0, W, H);
-      } else if (right >= 0) {
-        maskBrush.putImageData(maskPixels, 0, 0);
-        const cw = W / cols;
-        const ch = H / rows;
-        const x = Math.max(0, Math.floor((left - 1) * cw));
-        const y = Math.max(0, Math.floor((top - 1) * ch));
-        const w = Math.min(W, Math.ceil((right + 2) * cw)) - x;
-        const h = Math.min(H, Math.ceil((bottom + 2) * ch)) - y;
+      } else if (front.width > 0) {
+        const x = front.x;
+        const y = front.y;
+        const w = front.width;
+        const h = front.height;
         // As in MAX, the scaled transfer can sample a previous, wider
         // mask on a reverse scrub. Clear its border before clipping.
         layer.clearRect(x - 2, y - 2, w + 4, h + 4);
@@ -554,9 +582,8 @@ export function createRexonanceUltraBurn(doc, size, core, coarse = false) {
         ctx.drawImage(sheet, GLOW_X, 0, GLOW, GLOW, core[0] - r, core[1] - r, r * 2, r * 2);
       }
       ctx.globalCompositeOperation = "lighter";
-      if (lit) {
+      if (front.lit) {
         // The ignition line, running out over the armour with the front.
-        rimBrush.putImageData(rimPixels, 0, 0);
         ctx.globalAlpha = 1;
         ctx.drawImage(rimCanvas, 0, 0, W, H);
       }

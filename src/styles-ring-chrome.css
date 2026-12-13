@@ -1090,6 +1090,7 @@ html[data-family]:not([data-family="dream"])
 @media (max-width: 1019px) and (min-height: 561px),
   (max-width: 539px),
   (max-width: 639px) and (orientation: portrait),
+  (max-width: 639px) and (pointer: none),
   (max-width: 639px) and (pointer: fine) {
   #site-side-panel#site-side-panel#site-side-panel#site-side-panel[data-orbit-menu] {
     --orbit-cx: 50%;
@@ -1108,6 +1109,22 @@ html[data-family]:not([data-family="dream"])
     gap: 8px;
     justify-content: stretch;
     padding: 0 16px var(--orbit-zone);
+    scroll-padding-block: var(--orbit-header) var(--orbit-zone);
+  }
+
+  /* Firefox can omit the bottom padding from the scroll range when the
+     grid overflows. Extend the last track by the same amount without
+     adding a grid row, painting a control or catching a touch. */
+  #site-side-panel#site-side-panel#site-side-panel#site-side-panel[data-orbit-menu]::after {
+    content: "";
+    display: block;
+    position: absolute;
+    grid-area: 4 / 1 / 5 / -1;
+    inset: 100% auto auto 0;
+    width: 1px;
+    height: var(--orbit-zone);
+    visibility: hidden;
+    pointer-events: none;
   }
 
   #site-side-panel#site-side-panel#site-side-panel#site-side-panel[data-orbit-menu]
@@ -1444,6 +1461,31 @@ html[data-family]:not([data-family="dream"])
   #site-side-panel#site-side-panel#site-side-panel#site-side-panel[data-orbit-menu] {
     --orbit-r: clamp(80px, 22vw, 104px);
     --orbit-disc: clamp(54px, 15vw, 66px);
+  }
+}
+/* Match ORBIT_SIDE_LAYOUT. A keyboard-only window (pointer: none) uses
+   the same bottom dial as a mouse window. Leave room for a full row. */
+@media (max-width: 639px) and (max-height: 429px) and (pointer: none),
+  (max-width: 639px) and (max-height: 429px) and (pointer: fine),
+  (max-width: 539px) and (max-height: 429px) {
+  #site-side-panel#site-side-panel#site-side-panel#site-side-panel[data-orbit-menu] {
+    --orbit-r: clamp(66px, min(32vw - 22px, var(--orbit-vh) * 0.36 - 48px), 110px);
+    --orbit-disc: clamp(52px, var(--orbit-vh) * 0.16, 58px);
+
+    /* Keep the whole quick-search label inside the small hub. A wrapped
+       label otherwise covers the two lower buttons on WebKit. */
+    & .side-panel-search-dock {
+      top: var(--orbit-cy);
+      translate: -50% -50%;
+      width: calc(var(--orbit-r) * 1.9 - var(--orbit-disc) - 2px);
+    }
+    & .side-panel-search-dock > button { padding-inline: 2px; }
+    & .side-panel-search-dock > button > svg { display: none; }
+    & .side-panel-search-dock > button > span {
+      font-size: clamp(10.5px, var(--orbit-r) * 0.16, 12px);
+      letter-spacing: 0;
+      white-space: nowrap;
+    }
   }
 }
 @media (min-width: 640px) and (max-width: 739px) and (max-height: 560px),
@@ -1838,7 +1880,9 @@ html
    ================================================================ */
 @media (min-width: 640px) and (max-width: 1019px) and (min-height: 561px) {
   #site-side-panel#site-side-panel#site-side-panel#site-side-panel[data-orbit-menu] {
-    grid-template-rows: 76px auto auto minmax(0, 1fr);
+    /* Count the last row in the scroll range even when the tablet is
+       short. Otherwise it overflows into the space reserved for the dial. */
+    grid-template-rows: 76px auto auto minmax(min-content, 1fr);
   }
 
   #site-side-panel#site-side-panel#site-side-panel#site-side-panel[data-orbit-menu]
@@ -2390,6 +2434,7 @@ html:not([data-world-effects="economy"]) .ring-frame-card,
 @media (forced-colors: none) and (max-width: 1019px) and (min-height: 561px),
   (forced-colors: none) and (max-width: 539px),
   (forced-colors: none) and (max-width: 639px) and (orientation: portrait),
+  (forced-colors: none) and (max-width: 639px) and (pointer: none),
   (forced-colors: none) and (max-width: 639px) and (pointer: fine) {
   html body #site-side-panel#site-side-panel#site-side-panel#site-side-panel[data-orbit-menu]
     > .side-panel-depth {
@@ -2614,6 +2659,7 @@ html:not([data-world-effects="economy"]) .ring-frame-card,
 @media (max-width: 1019px) and (min-height: 561px),
   (max-width: 539px),
   (max-width: 639px) and (orientation: portrait),
+  (max-width: 639px) and (pointer: none),
   (max-width: 639px) and (pointer: fine),
   (min-width: 640px) and (max-width: 739px) and (max-height: 560px),
   (pointer: coarse) and (orientation: landscape) and (min-width: 540px) and (max-width: 739px) and (max-height: 560px) {
@@ -3209,7 +3255,6 @@ html:not([data-world-effects="economy"]) .ring-frame-card,
   #site-side-panel#site-side-panel#site-side-panel#site-side-panel[data-orbit-menu] {
     grid-template-rows: var(--orbit-header) repeat(3, auto);
     align-content: start;
-    scroll-padding-block: var(--orbit-header) var(--orbit-zone);
   }
 
   #site-side-panel#site-side-panel#site-side-panel#site-side-panel[data-orbit-menu]
@@ -3296,6 +3341,14 @@ html:not([data-world-effects="economy"]) .ring-frame-card,
       letter-spacing: 0.035em;
       text-wrap: balance;
       overflow-wrap: anywhere;
+    }
+
+    /* Keep the title's opening and closing brackets with the words they enclose. */
+    & .command-atlas-scene .command-episode-title {
+      display: block;
+      font-size: clamp(14px, 4.2vw, 20px);
+      letter-spacing: 0.01em;
+      line-break: strict;
     }
 
     & [data-atlas-group="find"] .side-panel-links > .command-atlas-record {
@@ -3687,6 +3740,7 @@ html:not([data-world-effects="economy"]) .ring-frame-card,
 @media (max-width: 1019px) and (min-height: 561px),
   (max-width: 539px),
   (max-width: 639px) and (orientation: portrait),
+  (max-width: 639px) and (pointer: none),
   (max-width: 639px) and (pointer: fine),
   (min-width: 640px) and (max-width: 739px) and (max-height: 560px),
   (pointer: coarse) and (orientation: landscape) and (min-width: 540px) and (max-width: 739px) and (max-height: 560px) {

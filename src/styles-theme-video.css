@@ -60,3 +60,25 @@
   border-radius: 8px;
   background: #05070c;
 }
+
+/* Keep the player center in reach on short phones. Use the same offset
+   for the link so Tab keeps the landing position and clears its focus ring. */
+@media (max-width: 920px) and (max-height: 560px) and (orientation: landscape) and (scripting: enabled) {
+  #ed.theme-video,
+  #ed.theme-video > header > a {
+    scroll-margin-top: calc(
+      var(--film-topbar-height, calc(var(--sh-bar-h, 64px) + env(safe-area-inset-top, 0px))) + 6px
+    );
+  }
+}
+
+@media (scripting: none) {
+  /* Without the startup script, open the ED directly at the watch link. */
+  html:has(#ed.theme-video:target) {
+    scroll-behavior: auto;
+  }
+
+  #ed.theme-video > .theme-video-placeholder {
+    display: none;
+  }
+}

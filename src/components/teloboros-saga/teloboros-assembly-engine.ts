@@ -41,7 +41,7 @@ export type AssemblyState = {
 };
 export type AssemblyAction =
   | { type: "scroll" | "seek" | "link"; progress: number }
-  | { type: "play" | "pause" }
+  | { type: "play" | "pause" | "resume" }
   | { type: "tick"; elapsed: number }
   | { type: "reduced"; value: boolean };
 
@@ -62,6 +62,8 @@ export function reduceAssembly(state: AssemblyState, action: AssemblyAction): As
       return state.reduced ? state : { ...state, mode: "scroll", progress: clampProgress(action.progress) };
     case "play":
       return state.reduced ? state : { ...state, mode: "play", progress: state.progress >= 0.999 ? 0 : state.progress };
+    case "resume":
+      return state.reduced ? state : { ...state, mode: "play" };
     case "pause":
       return { ...state, mode: "manual" };
     case "tick": {
@@ -110,6 +112,7 @@ type Renderer = {
   resize(): void;
   invalidate(): void;
   resetStill(): void;
+  retryStill(): void;
   release(): void;
   leave(end: (completed: boolean) => void): boolean;
   cancelLeave(): void;
@@ -143,11 +146,13 @@ function makeEngineRenderer(
   root: HTMLElement,
   figure: HTMLElement,
   obscured: () => boolean,
+  acceptsPose: (progress: number) => boolean,
   onChange: (ready: boolean, failed: boolean) => void,
 ): Renderer | null {
   const host = root.querySelector<HTMLElement>(".tb-assembly__engine");
   const stage = root.querySelector<HTMLElement>(".tb-assembly__stage");
   if (!host || !stage) return null;
+  const status = root.querySelector<HTMLElement>("[data-assembly-status]");
   let shown = 0;
   let painted = NaN;
   let dispose: (() => void) | null = null;
@@ -160,11 +165,22 @@ function makeEngineRenderer(
   let cssHeight = 1;
   let ready = false;
   let failed = false;
+  let holdStill = false;
   const sync = () => {
-    const nextReady = host.dataset.rznLoad === "ready" && host.dataset.rznState === "live" &&
-      host.dataset.rznDrawnAt !== undefined && !host.dataset.rznArming;
-    const nextFailed = host.dataset.rznLoad === "error";
+    // Max is the base suit. Only Ultra needs the separately fetched sheet,
+    // and its previous paint must not start the clock while a retry is pending.
+    const formLoad = host.dataset.form === "ultra" ? host.dataset.rznFormLoad : undefined;
+    const nextFailed = host.dataset.rznLoad === "error" || formLoad === "error";
+    const nextReady = !nextFailed && formLoad !== "loading" &&
+      host.dataset.rznLoad === "ready" && host.dataset.rznState === "live" &&
+      host.dataset.rznDrawnAt !== undefined && !host.dataset.rznArming &&
+      (!holdStill || host.dataset.form !== "ultra" || acceptsPose(Number(host.dataset.rznDrawnAt)));
     if (ready === nextReady && failed === nextFailed) return;
+    // The still can finish decoding after a retry has already begun.
+    if (nextFailed) holdStill = true;
+    if (nextFailed || (nextReady && holdStill)) painted = NaN;
+    if (status) status.textContent = formLoad === "error" && host.dataset.rznLoad === "ready"
+      ? "装着演出を読み込めません。「ウルトラ」で再試行" : "";
     ready = nextReady;
     failed = nextFailed;
     onChange(ready, failed);
@@ -174,7 +190,10 @@ function makeEngineRenderer(
     onChange(ready, failed);
   };
   const observer = new MutationObserver(sync);
-  observer.observe(host, { attributes: true, attributeFilter: ["data-rzn-load", "data-rzn-state", "data-rzn-drawn-at", "data-rzn-arming"] });
+  observer.observe(host, {
+    attributes: true,
+    attributeFilter: ["data-form", "data-rzn-form-load", "data-rzn-load", "data-rzn-state", "data-rzn-drawn-at", "data-rzn-arming"],
+  });
   // The engine's chunk is fetched once the page is idle and never while the
   // route cover is up (the entry's own engine is preparing under it).
   let idle = 0;
@@ -207,7 +226,9 @@ function makeEngineRenderer(
               chargeMs: 720,
               pace: "scroll",
               buildArt: true,
-              onChange: invalidate,
+              // Ultra draws its own shell and stars. The late arrival of
+              // a Max layer must not repaint a paused Ultra frame.
+              onChange: () => { if (host.dataset.form !== "ultra") invalidate(); },
               // The armour grows as S-Quasar's skin (the page's scene only).
               skin: true,
               // …and the fire's fragments return as flocks.
@@ -248,6 +269,7 @@ function makeEngineRenderer(
   const still = root.querySelector<HTMLImageElement>(".tb-assembly__still");
   let decoded = "";
   let decoding = "";
+  let rejected = "";
   let stillRevision = 0;
   const stillDecoded = () => {
     // (Where a picture cannot be asked to decode, it is shown as before.)
@@ -258,10 +280,15 @@ function makeEngineRenderer(
       const revision = stillRevision;
       decoding = source;
       still.loading = "eager";
+      if (rejected === source) {
+        rejected = "";
+        if (!still.naturalWidth) still.src = still.getAttribute("src") ?? source;
+      }
       const done = (ready: boolean) => {
         if (released || revision !== stillRevision || still.src !== source) return;
         if (ready) decoded = source;
-        invalidate();
+        else rejected = source;
+        if (ready && (painted >= 0.999 || holdStill)) invalidate();
       };
       // Keep the engine visible if the high-resolution drawing fails. A
       // stale decode from a previous choice must never hide the live suit.
@@ -288,6 +315,12 @@ function makeEngineRenderer(
     } else if (stage.style.transform) {
       stage.style.transform = "";
     }
+    // A seek can land after a paint notification but before this frame.
+    // Check again before lowering the full-size picture.
+    if (holdStill && !failed) {
+      sync();
+      if (ready) holdStill = false;
+    }
     if (painted === p) return;
     painted = p;
     shown = animationProgress;
@@ -295,8 +328,12 @@ function makeEngineRenderer(
     // once it is decoded. Until then the engine's own last frame stands
     // (the hand-over never shows an empty stage); its decode is asked for
     // ahead, as the seal closes.
-    if (p >= 0.86 && stillDecoded() && p >= 0.999) root.dataset.end = "true";
+    // While retrying keep the separate full-size art until the engine
+    // paints this pose. A change of form clears it through resetStill.
+    if (holdStill && stillDecoded()) root.dataset.end = "fallback";
+    else if (p >= 0.86 && stillDecoded() && p >= 0.999) root.dataset.end = "true";
     else delete root.dataset.end;
+    if (failed) return;
     host.dispatchEvent(new Event("rexonance:assembly-frame"));
     surge?.draw(animationProgress);
   };
@@ -307,9 +344,17 @@ function makeEngineRenderer(
     resize,
     invalidate: () => { painted = NaN; },
     resetStill: () => {
+      holdStill = false;
       stillRevision++;
-      decoded = decoding = "";
+      decoded = decoding = rejected = "";
       delete root.dataset.end;
+    },
+    retryStill: () => {
+      // A failed decode stays latched through normal frames. Only another
+      // press on the same suit permits a new request on a visible frame.
+      if (!rejected || !decoding || still?.src !== rejected) return;
+      decoding = "";
+      invalidate();
     },
     // The suit leaves (the layer's retract), where the layer can play it.
     leave: (end) => {
@@ -336,6 +381,7 @@ function makeEngineRenderer(
       surge = null;
       dispose?.();
       dispose = null;
+      if (status) status.textContent = "";
       stage.style.transform = "";
       delete root.dataset.end;
     },
@@ -409,30 +455,60 @@ export function mountTeloborosAssembly(root: HTMLElement, options: { form: Assem
     topInset = nav && (position === "sticky" || position === "fixed") ? nav.getBoundingClientRect().height : 0;
     root.style.setProperty("--assembly-top", `${topInset}px`);
   };
+  // Only the track moves every frame. Keep its inherited style on the input
+  // and leave the stage, labels and phase buttons alone between their beats.
+  let uiProgress = -1;
+  let uiPhase = -1;
+  let uiPercent = -1;
   const updateUi = () => {
-    const phase = assemblyPhase(state.progress);
-    root.dataset.mode = state.mode;
-    root.dataset.reduced = String(state.reduced);
-    root.dataset.phase = String(phase);
-    root.style.setProperty("--assembly-progress", String(state.progress));
-    range.value = String(Math.round(state.progress * 1000));
-    range.setAttribute("aria-valuetext", `${Math.round(state.progress * 100)}%、${ASSEMBLY_PHASES[phase].label}`);
+    if (uiProgress !== state.progress) {
+      uiProgress = state.progress;
+      range.style.setProperty("--assembly-progress", String(uiProgress));
+      const position = String(Math.round(uiProgress * 1000));
+      if (range.value !== position) range.value = position;
+      const phase = assemblyPhase(uiProgress);
+      const percent = Math.round(uiProgress * 100);
+      if (percent !== uiPercent || phase !== uiPhase)
+        range.setAttribute("aria-valuetext", `${percent}%、${ASSEMBLY_PHASES[phase].label}`);
+      if (percent !== uiPercent) {
+        uiPercent = percent;
+        if (output) {
+          const text = String(percent).padStart(3, "0");
+          const node = output.firstChild;
+          if (node?.nodeType === 3 && !node.nextSibling) node.nodeValue = text;
+          else output.textContent = text;
+        }
+      }
+      if (phase !== uiPhase) {
+        uiPhase = phase;
+        root.dataset.phase = String(phase);
+        if (description) description.textContent = ASSEMBLY_PHASES[phase].detail;
+        for (const [i, button] of phases.entries()) {
+          const active = String(i === phase);
+          if (button.dataset.active !== active) button.dataset.active = active;
+          if (button.getAttribute("aria-pressed") !== active) button.setAttribute("aria-pressed", active);
+        }
+      }
+    }
+    if (root.dataset.mode !== state.mode) {
+      root.dataset.mode = state.mode;
+      play.setAttribute("aria-pressed", String(state.mode === "play"));
+    }
+    if (root.dataset.reduced !== String(state.reduced)) root.dataset.reduced = String(state.reduced);
     const playLabel = state.mode === "play" ? "一時停止" : excerpt
       ? (excerptStarted ? "再開" : "工程を再生")
       : state.progress >= 0.999 ? "もう一度再生" : "再生";
-    play.textContent = playLabel;
-    if (excerpt) play.setAttribute("aria-label", excerpt.label + "の" + playLabel);
-    else play.removeAttribute("aria-label");
-    play.setAttribute("aria-pressed", String(state.mode === "play"));
-    play.disabled = !renderer || state.reduced || engineFailed;
-    if (zoom) zoom.disabled = !renderer;
-    link.hidden = state.mode === "scroll" || state.reduced;
-    if (output) output.textContent = String(Math.round(state.progress * 100)).padStart(3, "0");
-    if (description) description.textContent = ASSEMBLY_PHASES[phase].detail;
-    for (const [i, button] of phases.entries()) {
-      button.dataset.active = String(i === phase);
-      button.setAttribute("aria-pressed", String(i === phase));
+    if (play.textContent !== playLabel) play.textContent = playLabel;
+    const label = excerpt ? excerpt.label + "の" + playLabel : null;
+    if (play.getAttribute("aria-label") !== label) {
+      if (label) play.setAttribute("aria-label", label);
+      else play.removeAttribute("aria-label");
     }
+    const disabled = !renderer || state.reduced || engineFailed;
+    if (play.disabled !== disabled) play.disabled = disabled;
+    if (zoom && zoom.disabled !== !renderer) zoom.disabled = !renderer;
+    const hideLink = state.mode === "scroll" || state.reduced;
+    if (link.hidden !== hideLink) link.hidden = hideLink;
   };
   const stop = () => {
     if (frame) window.cancelAnimationFrame(frame);
@@ -561,13 +637,23 @@ export function mountTeloborosAssembly(root: HTMLElement, options: { form: Assem
     morph.settle();
     applyForm(form);
   };
+  const resetZoom = () => {
+    detail = false;
+    if (zoom) zoom.textContent = "接合を拡大";
+    delete root.dataset.view;
+  };
   const mountRenderer = () => {
     if (renderer || disposed) return;
-    renderer = makeEngineRenderer(root, figure, obscured, (ready, failed) => {
+    // While following a scroll the engine may legitimately be a frame
+    // behind. A held pose can wait for the exact frame that was requested.
+    const acceptsPose = (at: number) =>
+      state.mode === "scroll" || at === assemblyEngineProgress(state.progress, displayed);
+    renderer = makeEngineRenderer(root, figure, obscured, acceptsPose, (ready, failed) => {
       if (disposed) return;
       if (!ready) last = 0;
       canvasReady = ready;
       engineFailed = failed;
+      if (failed && detail) resetZoom();
       if (failed && state.mode === "play") state = reduceAssembly(state, { type: "pause" });
       if (ready) root.dataset.render = "canvas";
       else delete root.dataset.render;
@@ -581,10 +667,8 @@ export function mountTeloborosAssembly(root: HTMLElement, options: { form: Assem
     renderer?.release();
     renderer = null;
     canvasReady = engineFailed = false;
-    detail = false;
-    if (zoom) zoom.textContent = "接合を拡大";
+    resetZoom();
     delete root.dataset.render;
-    delete root.dataset.view;
   };
   root.dataset.enhanced = "true";
   for (const button of [...phases, ...forms]) button.disabled = false;
@@ -614,7 +698,8 @@ export function mountTeloborosAssembly(root: HTMLElement, options: { form: Assem
       if (state.reduced || engineFailed || !renderer || obscured()) return;
       if (!excerptStarted) state = reduceAssembly(state, { type: "seek", progress: excerpt.from });
       excerptStarted = true;
-      dispatch({ type: "play" });
+      // The excerpt owns both endpoints, even inside the full replay threshold.
+      dispatch({ type: "resume" });
       return;
     }
     if (state.mode !== "play" && state.progress >= 0.999 && !state.reduced && renderer?.leave(endLeaving)) {
@@ -644,6 +729,12 @@ export function mountTeloborosAssembly(root: HTMLElement, options: { form: Assem
   }));
   forms.forEach((button) => listen(button, "click", () => {
     const form = button.dataset.assemblyForm as AssemblyForm;
+    if (form === selected && form === "ultra") {
+      renderer?.retryStill();
+      if (engineFailed && host.dataset.rznFormLoad === "error")
+        host.dispatchEvent(new Event("rexonance:assembly-form-retry"));
+      return;
+    }
     if (form in ASSEMBLY_FORMS && form !== selected) {
       // The section's own Ultra control plays its assembly from the undersuit.
       // A choice elsewhere only changes the selected form via setForm.

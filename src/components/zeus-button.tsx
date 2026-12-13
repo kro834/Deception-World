@@ -214,6 +214,8 @@ const ZEUS_AVOID_SELECTOR = [
   // panel fills the screen and its words left no clear spot but the buttons.
   ".app-load-error-actions :is(button, a)",
   ".wm-detail",
+  // Keep shelf controls clear even where native field values have no measurable glyphs.
+  ".exhibition-shelf-filters :is(input, select, button)",
   ".exhibition-shelf-work",
   ".search-results-heading p",
   ".search-map-link",
@@ -369,6 +371,7 @@ const ZEUS_AVOID_PAGE_TEXT_SELECTOR = [
   ".tl-part-record p",
   ".tl-part-record-heading",
   ".lab-field-label",
+  ".exhibition-shelf-count",
   // The world map's index rows span the screen but their words sit at the
   // left: counted as words, not as whole boxes, so a spot beside a label
   // stays open (as whole boxes the 111 rows left none and hid the button).
@@ -2190,16 +2193,18 @@ function ZeusButton({
           })
         : null;
     arrivalObserver?.observe(document.body);
-    // The optional iPad launcher moves immediately when its root flags change.
+    // Both the iPad and landscape iPhone launchers move when their root flags change.
     // Waiting for scroll-settle and then gliding would leave this higher-z
     // button over the new menu target. Reconcile only that footprint change,
     // in the mutation microtask, without changing the reader's saved spot.
     const root = document.documentElement;
-    const readCompactMenuFootprint = () =>
-      root.getAttribute("data-ipad-menu") === "compact" &&
-      root.getAttribute("data-ipad-menu-scrolled") === "true"
+    const readCompactMenuFootprint = () => {
+      if (root.getAttribute("data-phone-landscape-hidden") === "true") return "phone-landscape";
+      return root.getAttribute("data-ipad-menu") === "compact" &&
+        root.getAttribute("data-ipad-menu-scrolled") === "true"
         ? (root.getAttribute("data-viewport-chrome") ?? "")
         : "";
+    };
     let compactMenuFootprint = readCompactMenuFootprint();
     const reconcileCompactMenu = () => {
       const nextFootprint = readCompactMenuFootprint();
@@ -2216,7 +2221,12 @@ function ZeusButton({
     const compactMenuObserver = new MutationObserver(reconcileCompactMenu);
     compactMenuObserver.observe(root, {
       attributes: true,
-      attributeFilter: ["data-ipad-menu", "data-ipad-menu-scrolled", "data-viewport-chrome"],
+      attributeFilter: [
+        "data-ipad-menu",
+        "data-ipad-menu-scrolled",
+        "data-viewport-chrome",
+        "data-phone-landscape-hidden",
+      ],
     });
     window.addEventListener("resize", onResize, { passive: true });
     window.addEventListener("scroll", onScroll, { passive: true });

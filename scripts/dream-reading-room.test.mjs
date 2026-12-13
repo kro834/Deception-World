@@ -3,6 +3,7 @@ import test from "node:test";
 import { readFileSync } from "node:fs";
 import { createRequire } from "node:module";
 import { Script, createContext } from "node:vm";
+import { dossierImage } from "../src/lib/dossier-images.ts";
 import { selectDreamQuoteRange } from "../src/components/dream-chapter/dream-quote-range.ts";
 import React from "react";
 import { renderToStaticMarkup } from "react-dom/server";
@@ -11,11 +12,8 @@ import {
   DREAM_CASES,
   DREAM_CHARACTERS,
 } from "../src/components/dream-chapter/dream-chapter-data.ts";
-import {
-  DREAM_READER_STORAGE_KEY,
-  mountDreamReader,
-  validateDreamReaderState,
-} from "../src/lib/dream-reader-state.js";
+import * as reader from "../src/lib/dream-reader-state.js";
+const { mountDreamReader } = reader;
 
 const require = createRequire(import.meta.url);
 const source = (name) =>
@@ -37,12 +35,8 @@ function loadRoom(localStorage) {
       if (specifier === "@tanstack/react-router") return { useRouter: () => ({}) };
       if (specifier === "@/lib/viewport-scroll-lock.js")
         return { acquireViewportScrollLock: () => () => {} };
-      if (specifier === "@/lib/dream-reader-state.js")
-        return {
-          DREAM_READER_STORAGE_KEY,
-          DREAM_READER_DEFAULTS: { size: "standard", spacing: "standard", bookmark: null },
-          validateDreamReaderState,
-        };
+      if (specifier === "@/lib/dream-reader-state.js") return reader;
+      if (specifier === "@/lib/dossier-images") return { dossierImage };
       if (specifier === "./dream-quote-range") return { selectDreamQuoteRange };
       if (specifier === "./dream-dialog-history") return { claimDreamDialogEntry: () => () => {} };
       if (specifier === "./dream-chapter-data") return { DREAM_CASES, DREAM_CHARACTERS };

@@ -1,8 +1,15 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
+import { runInNewContext } from "node:vm";
 import test from "node:test";
-import {
+import ts from "typescript";
+import * as driverData from "../src/components/ex-saga-driver/ex-saga-driver-data.ts";
+import { getMenuPageContext } from "../src/lib/menu-page-context.ts";
+import { SITE_PAGE_ENTRIES } from "../src/lib/site-page-registry.ts";
+import { discussionPageTarget } from "../src/lib/discussion/registry.ts";
+
+const {
   EX_SAGA_COMPATIBLE_CORES,
   EX_SAGA_CONTEXT_RETENTION,
   EX_SAGA_DRIVER_RELEASE,
@@ -12,10 +19,7 @@ import {
   EX_SAGA_EVALUATIONS,
   EX_SAGA_RESEARCH_QUOTES,
   EX_SAGA_SYSTEM_CARD,
-} from "../src/components/ex-saga-driver/ex-saga-driver-data.ts";
-import { getMenuPageContext } from "../src/lib/menu-page-context.ts";
-import { SITE_PAGE_ENTRIES } from "../src/lib/site-page-registry.ts";
-import { discussionPageTarget } from "../src/lib/discussion/registry.ts";
+} = driverData;
 
 const root = resolve(import.meta.dirname, "..");
 const read = (path) => readFileSync(resolve(root, path), "utf8");
@@ -94,6 +98,66 @@ test("/ex-saga-driver is wired into side menu, page registry, and discussion reg
   const pageSource = read("src/components/ex-saga-driver/ex-saga-driver.tsx");
   for (const [id] of menuCtx.sections) {
     assert.ok(pageSource.includes(`id="${id}"`), `section #${id} exists in component`);
+  }
+});
+
+test("each EX-SD11 tab controls its group's live panel before and after selection", () => {
+  const source = read("src/components/ex-saga-driver/ex-saga-driver.tsx");
+  const { outputText } = ts.transpileModule(source, {
+    compilerOptions: {
+      module: ts.ModuleKind.CommonJS,
+      target: ts.ScriptTarget.ES2022,
+      jsx: ts.JsxEmit.ReactJSX,
+    },
+  });
+  const exports = {};
+  const state = [];
+  let slot = 0;
+  const tabs = [];
+  const panels = [];
+  const jsx = (_type, props) => {
+    if (props.role === "tab") tabs.push(props);
+    if (props.role === "tabpanel") panels.push(props);
+  };
+  runInNewContext(outputText, {
+    exports,
+    require(name) {
+      if (name === "./ex-saga-driver-data") return driverData;
+      if (name === "@/components/world/use-world-mode") return { useWorldMode() {} };
+      if (name === "react/jsx-runtime") return { jsx, jsxs: jsx };
+      if (name === "react")
+        return {
+          useId: () => "driver",
+          useRef: (current) => ({ current }),
+          useState(initial) {
+            const index = slot++;
+            return [state[index] ?? initial, (value) => (state[index] = value)];
+          },
+        };
+      return {};
+    },
+  });
+  const render = () => {
+    slot = 0;
+    tabs.length = 0;
+    panels.length = 0;
+    exports.ExSagaDriverPage();
+    assert.equal(tabs.length, EX_SAGA_DRIVER_STATE_ORDER.length + EX_SAGA_EVALUATIONS.length);
+    assert.equal(panels.length, 2);
+    assert.equal(new Set(panels.map((panel) => panel.id)).size, 2);
+    for (const tab of tabs) {
+      const panel = panels.find((item) => item.id === tab["aria-controls"]);
+      assert.ok(panel, `${tab.id} controls missing panel ${tab["aria-controls"]}`);
+      assert.equal(panel["aria-labelledby"] === tab.id, tab["aria-selected"]);
+    }
+  };
+  render();
+  const targets = tabs.map((tab) => tab["aria-controls"]);
+  for (const index of targets.keys()) {
+    tabs[index].onClick();
+    render();
+    assert.equal(tabs[index]["aria-selected"], true);
+    assert.deepEqual(tabs.map((tab) => tab["aria-controls"]), targets);
   }
 });
 

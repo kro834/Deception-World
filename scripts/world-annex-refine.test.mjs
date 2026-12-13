@@ -384,7 +384,22 @@ test("world-annex.tsx keeps its labels and accessibility with the approved episo
   // Each episode heading's list item can receive native fragment focus.
   const castTimeline = ['id="wa-roster-timeline"', 'aria-describedby="wa-roster-timeline"'];
   for (const attr of castTimeline) assert.equal(count(attr), 1, attr);
-  assert.equal(attrs.filter((attr) => !searchAnchors.includes(attr) && !castTimeline.includes(attr)).length, 75);
+  // One native heading identifies the episode by number and title, before the stage.
+  const heads = [...body.matchAll(/<div className="wa-episode-head">([\s\S]*?)<\/div>/g)];
+  assert.equal(heads.length, 1);
+  const head = heads[0][1];
+  assert.deepEqual(
+    [...head.matchAll(/\{episode\.(\w+)\}/g)].map((match) => match[1]),
+    ["no", "titleLang", "title", "stage"],
+  );
+  assert.match(
+    head,
+    /^\s*<h3>\s*<span>\s*EPISODE <b>\{episode\.no\}<\/b>\s*<\/span>\s*<strong lang=\{episode\.titleLang\}>\{episode\.title\}<\/strong>\s*<\/h3>\s*<small>/,
+  );
+  assert.equal(count('role="heading"'), 0);
+  assert.equal(count("aria-level={3}"), 0);
+  const additions = [...searchAnchors, ...castTimeline];
+  assert.equal(attrs.filter((attr) => !additions.includes(attr)).length, 75);
   assert.equal(count("tabIndex={-1}"), 2);
   assert.match(body, /<li\s+key=\{episode\.no\}\s+id=\{`wa-episode-\$\{episode\.no\}`\}[^>]*tabIndex=\{-1\}/);
   assert.equal(count('aria-label="用語の索引"'), 1);

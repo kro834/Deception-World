@@ -255,6 +255,7 @@ export function RexonanceFormBurst({
         };
       };
       const own = img.offsetParent === figure || getComputedStyle(figure).position !== "static";
+      let shown = false;
       figure.dataset.rxfBurst = kind;
       play = stage.playFormBurst({
         kind,
@@ -287,9 +288,12 @@ export function RexonanceFormBurst({
         onShown: () => {
           img.style.visibility = "hidden";
           restore();
+          shown = true;
         },
         onSwap: settle,
         onDone: () => {
+          // Context loss can finish a burst before it draws its first frame.
+          if (!shown) restore();
           img.style.visibility = target.visibility;
           delete figure.dataset.rxfBurst;
           play?.cancel();

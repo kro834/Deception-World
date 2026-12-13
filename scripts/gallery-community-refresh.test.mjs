@@ -234,6 +234,7 @@ function mountEffect({
     communityReloadRef,
     communityBusyRef,
     viewerActiveRef,
+    publicationToCheck: { current: null },
     createGalleryCommunityRefresh: (options) =>
       createGalleryCommunityRefresh({ ...options, now: () => clock }),
     readCommunityGallery: (token, includeDeleted) =>
@@ -244,6 +245,7 @@ function mountEffect({
     setSharedTitles() {},
     setCommunityLoaded() {},
     setCommunityLoadError: (value) => errors.push(value),
+    setPostRefreshFailed() {},
     mergeCommunityGalleryTitles: (old) => old,
   });
   const cleanup = exports.mount();
@@ -265,7 +267,7 @@ function mountEffect({
       for (const { fn } of intervals.values()) fn();
     },
     resolve(index) {
-      reads[index].resolve({ posts: [index], titles: {} });
+      reads[index].resolve({ posts: [index], titles: {}, viewer: { signedIn: Boolean(accountId) } });
     },
   };
 }

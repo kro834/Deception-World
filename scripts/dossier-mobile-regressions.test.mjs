@@ -6,7 +6,7 @@ const worldHome = readFileSync(
   new URL("../src/components/world/world-home.tsx", import.meta.url),
   "utf8",
 );
-const loadGate = readFileSync(new URL("../src/components/route-scroll-guards.tsx", import.meta.url), "utf8") + "\n" + readFileSync(new URL("../src/components/route-scroll-landing.ts", import.meta.url), "utf8") + "\n" + readFileSync(new URL("../src/components/load-gate.tsx", import.meta.url), "utf8");
+const loadGate = readFileSync(new URL("../src/components/route-scroll-guards.ts", import.meta.url), "utf8");
 const router = readFileSync(new URL("../src/router.tsx", import.meta.url), "utf8");
 const riderPage = readFileSync(
   new URL("../src/components/world/rider-page.tsx", import.meta.url),
@@ -101,7 +101,7 @@ test("all rider dossiers return deeper without a doubled fixed-header inset", ()
 
 test("the rider selected before opening a dossier is restored on return", () => {
   assert.match(worldHome, /captureRiderReturn\(\{[\s\S]*?keyboard: source === "keyboard"/);
-  assert.match(worldHome, /restoreRiderControl\(ticket, control\)/);
+  assert.match(worldHome, /restoreRiderControl\(ticket, control, \(\) => riderSelection\.current\)/);
   assert.match(worldHome, /<RiderRail ref=\{riderRail\} initialIndex=\{initialRiderTab\} \/>/);
   assert.match(worldHome, /aria-selected=\{i === initialIndex\}/);
 });

@@ -172,11 +172,13 @@ test("1. reading room marks every CASE paragraph for quote capture and auto-clos
 
 test("2. screening room steps posters on horizontal single-touch swipes and retreats arrows when zoomed", () => {
   const jsxRuntime = require("react/jsx-runtime");
+  let dialogProps = null;
   let stageProps = null;
   let pictureProps = null;
   const arrowProps = [];
 
   const wrapJsx = (factory) => (type, props, key) => {
+    if (type === "dialog") dialogProps = props;
     if (props?.className === "dream-screening-stage") stageProps = props;
     if (props?.className === "dream-screening-arrow") arrowProps.push(props);
     if (
@@ -242,6 +244,18 @@ test("2. screening room steps posters on horizontal single-touch swipes and retr
   });
   pictureProps.onTouchEnd({ changedTouches: [{ identifier: 4, clientX: 40, clientY: 140 }] });
   assert.deepEqual(stepped, [5, 3]);
+
+  // A second finger on the header reaches the dialog, outside the picture.
+  // It can land after a full horizontal move and either finger can lift first.
+  const moved = { identifier: 6, clientX: 130, clientY: 200 };
+  const header = { identifier: 7, clientX: 190, clientY: 34 };
+  for (const touches of [[header], []]) {
+    pictureProps.onTouchStart({ touches: [{ ...moved, clientX: 240 }] });
+    pictureProps.onTouchMove({ touches: [moved] });
+    dialogProps.onTouchStartCapture?.({ touches: [moved, header] });
+    pictureProps.onTouchEnd({ touches, changedTouches: [moved] });
+    assert.deepEqual(stepped, [5, 3], "a second finger outside the picture cancels the swipe");
+  }
 
   const screeningSource = read(SCREENING_ROOM_PATH);
   assert.match(screeningSource, /data-zoomed=\{zoomed \? "true" : undefined\}/);

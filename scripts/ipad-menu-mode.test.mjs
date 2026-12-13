@@ -8,6 +8,7 @@ import {
   getIpadMenuSnapshot,
   readIpadMenuPreference,
   setIpadMenuMode,
+  subscribeIpadMenuMode,
   watchIpadMenuMode,
 } from "../src/lib/ipad-menu-mode.js";
 
@@ -142,6 +143,9 @@ function fixture({
     setItem: (_, value) => {
       preference = value;
     },
+    removeItem: () => {
+      preference = null;
+    },
   };
   const win = {
     scrollY: 100,
@@ -164,9 +168,18 @@ function fixture({
       if (denied) throw new Error("Denied");
       return storage;
     },
-    addEventListener: (name, callback, options) => listeners.set(name, { callback, options }),
-    removeEventListener: (name) => listeners.delete(name),
-    dispatchEvent: (event) => listeners.get(event.type)?.callback(event),
+    addEventListener(name, callback, options) {
+      if (!listeners.has(name)) listeners.set(name, { callbacks: new Set(), options });
+      listeners.get(name).callbacks.add(callback);
+    },
+    removeEventListener(name, callback) {
+      const callbacks = listeners.get(name)?.callbacks;
+      callbacks?.delete(callback);
+      if (!callbacks?.size) listeners.delete(name);
+    },
+    dispatchEvent(event) {
+      for (const callback of listeners.get(event.type)?.callbacks ?? []) callback(event);
+    },
     requestAnimationFrame: (callback) => {
       frames.set(++sequence, callback);
       return sequence;
@@ -232,10 +245,15 @@ function fixture({
     sizeTargets,
     flush,
     notifyStyle: () => notifyStyle([{ target: root, attributeName: "style" }]),
-    notifyRoot: (attributeName) => notifyStyle([{ target: root, attributeName }]),
+    notifyRoot: (...names) =>
+      notifyStyle(names.map((attributeName) => ({ target: root, attributeName }))),
     notifyTree: () => notifyTree([{ target: doc.body, type: "childList" }]),
     notifyResize: () => notifyResize(),
     emit: (type, payload = {}) => win.dispatchEvent({ type, ...payload }),
+    externalChange: (key, newValue) => {
+      if (key === null || key === IPAD_MENU_STORAGE_KEY) preference = newValue;
+      win.dispatchEvent({ type: "storage", key, newValue, storageArea: storage });
+    },
     get disconnected() {
       return disconnected;
     },
@@ -556,14 +574,14 @@ test("replacing a mounted header on the same route reconnects geometry observati
 test("storage changes sync without affecting unrelated preferences or non-iPad browsers", () => {
   const f = fixture();
   const dispose = watchIpadMenuMode(f.win, f.doc);
-  f.emit("storage", { key: "unrelated", newValue: "0" });
+  f.externalChange("unrelated", "0");
   assert.equal(f.attrs.get("data-ipad-menu"), "compact");
-  f.emit("storage", { key: IPAD_MENU_STORAGE_KEY, newValue: "0" });
+  f.externalChange(IPAD_MENU_STORAGE_KEY, "0");
   assert.equal(f.attrs.has("data-ipad-menu"), false);
   assert.equal(f.attrs.has("data-ipad-menu-scrolled"), false);
-  f.emit("storage", { key: IPAD_MENU_STORAGE_KEY, newValue: "1" });
+  f.externalChange(IPAD_MENU_STORAGE_KEY, "1");
   assert.equal(f.attrs.get("data-ipad-menu"), "compact");
-  f.emit("storage", { key: null, newValue: null });
+  f.externalChange(null, null);
   assert.equal(f.attrs.get("data-ipad-menu"), "compact");
   f.emit("storage", { key: IPAD_MENU_STORAGE_KEY, newValue: "0", storageArea: {} });
   assert.equal(f.attrs.get("data-ipad-menu"), "compact");
@@ -585,6 +603,98 @@ test("storage changes sync without affecting unrelated preferences or non-iPad b
     other.flush();
     assert.equal(other.attrs.get("data-ipad-menu"), "compact");
     cleanup();
+  }
+});
+
+test("queued iPad changes and clears use the latest local value without writing it back", () => {
+  const f = fixture();
+  const key = IPAD_MENU_STORAGE_KEY;
+  const storageArea = f.win.localStorage;
+  const saved = new Map([
+    [key, "0"],
+    ["unrelated", "keep"],
+  ]);
+  storageArea.getItem = (name) => saved.get(name) ?? null;
+  storageArea.setItem = (name, value) => saved.set(name, value);
+  const dispose = watchIpadMenuMode(f.win, f.doc);
+  f.flush();
+  // Another tab enabled the menu or cleared storage before our newer OFF.
+  f.emit("storage", { key, newValue: "1", storageArea });
+  assert.equal(f.attrs.get("data-ipad-menu-preference"), "off");
+  f.emit("storage", { key: null, newValue: null, storageArea });
+  assert.equal(f.attrs.has("data-ipad-menu"), false);
+  saved.set(key, "broken");
+  f.emit("storage", { key: null, newValue: null, storageArea: {} });
+  f.emit("storage", { key: null, newValue: null, storageArea: null });
+  f.emit("storage", { key, newValue: "1" });
+  f.emit("storage", { key: "unrelated", newValue: "1", storageArea });
+  assert.equal(f.attrs.has("data-ipad-menu"), false);
+  f.emit("storage", { key, newValue: "broken", storageArea });
+  assert.equal(f.attrs.get("data-ipad-menu"), "compact");
+  assert.equal(saved.get(key), "broken");
+  saved.set(key, "0");
+  f.emit("storage", { key, newValue: "1", storageArea });
+  assert.equal(f.attrs.has("data-ipad-menu"), false);
+  saved.delete(key);
+  f.emit("storage", { key, newValue: null, storageArea });
+  assert.equal(f.attrs.get("data-ipad-menu"), "compact");
+  assert.equal(saved.has(key), false);
+  assert.equal(saved.get("unrelated"), "keep");
+  dispose();
+});
+
+test("only a cached page restore reconciles missed iPad menu changes", () => {
+  const f = fixture();
+  const dispose = watchIpadMenuMode(f.win, f.doc);
+  f.flush();
+  f.win.localStorage.setItem(IPAD_MENU_STORAGE_KEY, "0");
+  f.emit("pageshow", { persisted: false });
+  assert.equal(f.attrs.get("data-ipad-menu"), "compact");
+  f.emit("pageshow", { persisted: true });
+  assert.equal(f.attrs.get("data-ipad-menu-preference"), "off");
+  assert.equal(f.attrs.has("data-ipad-menu-scrolled"), false);
+  f.win.localStorage.setItem(IPAD_MENU_STORAGE_KEY, "broken");
+  f.emit("pageshow", { persisted: true });
+  assert.equal(f.attrs.get("data-ipad-menu"), "compact");
+  assert.equal(f.attrs.has("data-ipad-menu-motion"), false);
+  dispose();
+  assert.equal(f.listeners.has("pageshow"), false);
+});
+
+test("cached restores release an unsaved choice only on an explicit matching iPad value", () => {
+  const key = IPAD_MENU_STORAGE_KEY;
+  for (const [choice, matching, other] of [
+    ["on", "1", "0"],
+    ["off", "0", "1"],
+  ]) {
+    const f = fixture({ preference: other });
+    f.attrs.set("data-ipad-menu-preference", choice);
+    f.attrs.set("data-ipad-menu-unsaved", "true");
+    const dispose = watchIpadMenuMode(f.win, f.doc);
+    const restore = () => f.emit("pageshow", { persisted: true });
+    const storage = f.win.localStorage;
+    const getItem = storage.getItem;
+    storage.getItem = () => {
+      throw new Error("Denied");
+    };
+    restore();
+    assert.equal(f.attrs.get("data-ipad-menu-unsaved"), "true");
+    storage.getItem = getItem;
+    for (const value of [null, "broken", "", other]) {
+      if (value === null) storage.removeItem(key);
+      else storage.setItem(key, value);
+      restore();
+      assert.equal(f.attrs.get("data-ipad-menu-preference"), choice);
+      assert.equal(f.attrs.get("data-ipad-menu-unsaved"), "true");
+    }
+    storage.setItem(key, matching);
+    restore();
+    assert.equal(f.attrs.has("data-ipad-menu-unsaved"), false);
+    assert.equal(f.attrs.get("data-ipad-menu-preference"), choice);
+    storage.setItem(key, other);
+    restore();
+    assert.equal(f.attrs.get("data-ipad-menu-preference"), other === "1" ? "on" : "off");
+    dispose();
   }
 });
 
@@ -651,8 +761,25 @@ test("a failed storage write cannot restore the stale preference on controller r
     dispose = watchIpadMenuMode(f.win, f.doc);
     f.flush();
     assert.equal(getIpadMenuSnapshot(), "off");
+    // A cached-page restore, stale notification or blocked read cannot discard the choice.
+    const storageArea = f.win.localStorage;
+    f.emit("pageshow", { persisted: true });
+    f.emit("storage", { key: null, newValue: null, storageArea });
+    assert.equal(getIpadMenuSnapshot(), "off");
+    const read = storageArea.getItem;
+    storageArea.getItem = () => {
+      throw new Error("Denied");
+    };
+    f.emit("storage", { key: IPAD_MENU_STORAGE_KEY, newValue: "1", storageArea });
+    assert.equal(f.attrs.get("data-ipad-menu-unsaved"), "true");
+    assert.equal(getIpadMenuSnapshot(), "off");
+    storageArea.getItem = read;
+    f.externalChange(null, null);
+    f.externalChange(IPAD_MENU_STORAGE_KEY, "broken");
+    assert.equal(f.attrs.get("data-ipad-menu-unsaved"), "true");
+    assert.equal(getIpadMenuSnapshot(), "off");
     // A real cross-tab preference update still supersedes the temporary choice.
-    f.emit("storage", { key: IPAD_MENU_STORAGE_KEY, newValue: "1" });
+    f.externalChange(IPAD_MENU_STORAGE_KEY, "1");
     assert.equal(getIpadMenuSnapshot(), "on");
   } finally {
     dispose();
@@ -684,6 +811,45 @@ test("late device detection initializes the default and window resize remains a 
   assert.equal(f.attrs.has("data-ipad-menu"), false);
   assert.equal(f.variables.size, 0);
   dispose();
+});
+
+test("late iPad detection notifies the toggle once per batch with the restored choice", () => {
+  const oldWindow = globalThis.window;
+  const oldDocument = globalThis.document;
+  const f = fixture({ ipad: false });
+  globalThis.window = f.win;
+  globalThis.document = f.doc;
+  const dispose = watchIpadMenuMode(f.win, f.doc);
+  const snapshots = [];
+  const unsubscribe = subscribeIpadMenuMode(() => snapshots.push(getIpadMenuSnapshot()));
+  try {
+    f.flush();
+    const viewport = "data-ipad-viewport";
+    f.attrs.set(viewport, "contained");
+    f.notifyRoot(viewport, viewport);
+    f.flush();
+    assert.deepEqual(snapshots, ["on"]);
+    f.attrs.delete(viewport);
+    f.notifyRoot(viewport);
+    f.flush();
+    f.externalChange(IPAD_MENU_STORAGE_KEY, "0");
+    f.emit("pageshow", { persisted: true });
+    assert.deepEqual(snapshots, ["on", "unavailable"]);
+    f.attrs.set(viewport, "contained");
+    f.notifyRoot(viewport);
+    f.flush();
+    f.notifyStyle();
+    assert.equal(f.frames.size, 0);
+    assert.deepEqual(snapshots, ["on", "unavailable", "off"]);
+  } finally {
+    unsubscribe();
+    dispose();
+    if (oldWindow === undefined) delete globalThis.window;
+    else globalThis.window = oldWindow;
+    if (oldDocument === undefined) delete globalThis.document;
+    else globalThis.document = oldDocument;
+  }
+  assert.equal(f.listeners.size, 0);
 });
 
 test("root has one controller and sidebar toggle is accessible and hydration-safe", () => {

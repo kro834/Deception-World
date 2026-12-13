@@ -108,7 +108,7 @@ test("the watchdog bounds a held scene from its first frame", async () => {
 
 test("the route gate awaits scene completion and the renderer waits for a painted engine", () => {
   const read = (file) => readFileSync(new URL(`../${file}`, import.meta.url), "utf8");
-  const gate = read("src/components/load-gate.tsx");
+  const gate = read("src/components/load-gate-controller.tsx");
   const entry = read("src/components/meta-unitas-saga/meta-unitas-entry-sequence.tsx");
   assert.match(gate, /await clock\.wait\(metaUnitasPlayback\.promise\)/);
   assert.match(gate, /!clock\.skipped &&\s*!metaUnitasPlayback &&\s*!farFromPlayback &&\s*!illusionculumPlayback &&\s*coverTimeLeft > 0/);

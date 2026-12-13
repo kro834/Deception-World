@@ -121,16 +121,20 @@ export function archivePassage(event: DreamChronicleEvent) {
       .join("\n")
   );
 }
-export function parseArchiveProgress(raw: string | null, maximum: number) {
-  if (!raw) return 0;
+/** Missing and explicitly unread both mean 0. Only a damaged value warrants a warning. */
+export function decodeArchiveProgress(raw: string | null, maximum: number) {
+  if (raw === null) return 0;
   try {
     const value: unknown = JSON.parse(raw);
     return typeof value === "number" && Number.isInteger(value) && value >= 0 && value <= maximum
       ? value
-      : 0;
+      : null;
   } catch {
-    return 0;
+    return null;
   }
+}
+export function parseArchiveProgress(raw: string | null, maximum: number) {
+  return decodeArchiveProgress(raw, maximum) ?? 0;
 }
 export function buildReadingArchive(
   events: readonly DreamChronicleEvent[],

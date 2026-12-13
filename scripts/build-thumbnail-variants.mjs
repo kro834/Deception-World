@@ -8,11 +8,8 @@
 // that larger supplied file of the same picture instead of the set's source.
 // The variants and their slots are listed in src/lib/thumbnail-images.ts.
 import { readFileSync, writeFileSync } from "node:fs";
-import { chromium } from "playwright";
 import {
-  CIEL_PORTRAIT,
   CIEL_BUTTON_IMAGE,
-  CIEL_THUMBNAIL,
   EPISODE_THUMBNAILS,
   LAUNCHER_TILE_IMAGES,
   MANAGER_THUMBNAILS,
@@ -24,8 +21,6 @@ const jobs = [];
 const sets = [
   ...Object.values(EPISODE_THUMBNAILS).map((set) => [set, 0.84]),
   ...Object.values(MANAGER_THUMBNAILS).map((set) => [set, 0.84]),
-  [CIEL_THUMBNAIL, 0.78],
-  [CIEL_PORTRAIT, 0.8],
   [CIEL_BUTTON_IMAGE, 0.9],
   ...Object.values(LAUNCHER_TILE_IMAGES).map((set) => [set, 0.84]),
   ...Object.values(ZEUS_BUTTON_IMAGES).map((set) => [set, 0.86]),
@@ -44,6 +39,12 @@ for (const [set, quality] of sets) {
   }
 }
 
+if (!jobs.length) {
+  console.log("No matching thumbnail variants.");
+  process.exit(0);
+}
+
+const { chromium } = await import("playwright");
 const browser = await chromium.launch({ channel: process.env.PW_BROWSER_CHANNEL || "chrome" });
 const page = await browser.newPage();
 for (const job of jobs) {

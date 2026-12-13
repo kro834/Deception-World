@@ -20,7 +20,7 @@ const code = compileStageFile("artwork-stage.tsx");
 const projection = {};
 runInNewContext(compileStageFile("poster-projection.ts"), { exports: projection });
 const art = (id) => ({ id, src: `/${id}.webp`, width: 600, height: 900, alt: id });
-function harness({ reduced = false, economy = false, media } = {}) {
+function harness({ reduced = false, economy = false, media, image, variant = "home" } = {}) {
   const state = [],
     effects = [],
     timers = new Map(),
@@ -28,7 +28,7 @@ function harness({ reduced = false, economy = false, media } = {}) {
   let index = 0,
     dirty = false,
     sequence = 0,
-    props = { artwork: art("a"), variant: "home", media },
+    props = { artwork: art("a"), variant, media },
     tree;
   const query = {
     matches: reduced,
@@ -99,7 +99,7 @@ function harness({ reduced = false, economy = false, media } = {}) {
         if (node.props?.ref) {
           const key = node.props.className + props.artwork.id;
           if (!dom.has(key))
-            dom.set(key, { querySelector: () => ({ complete: false, naturalWidth: 0 }) });
+            dom.set(key, { querySelector: () => image ?? { complete: false, naturalWidth: 0 } });
           node.props.ref.current = dom.get(key);
         }
       for (const effect of effects)
@@ -120,8 +120,8 @@ function harness({ reduced = false, economy = false, media } = {}) {
         node?.props.onLoadCapture({ currentTarget: target });
         render();
       },
-      error: () => {
-        node?.props.onErrorCapture({ currentTarget: target });
+      error: (image) => {
+        node?.props.onErrorCapture({ currentTarget: target, target: image });
         render();
       },
     };
@@ -138,8 +138,8 @@ function harness({ reduced = false, economy = false, media } = {}) {
     failed: () => tree.props["data-failed"],
     alerts: () => nodes(tree).filter((node) => node.props?.role === "alert").length,
     render,
-    select(id) {
-      props = { ...props, artwork: art(id) };
+    select(id, sources = {}) {
+      props = { ...props, artwork: { ...art(id), ...sources } };
       return render();
     },
     images: () =>
@@ -222,6 +222,70 @@ test("failed images keep the last visible artwork with an alert and never start 
   assert.deepEqual(stage.images(), ["/c.webp"]);
   assert.equal(stage.alerts(), 0);
 });
+test("a recovering print survives both the initial broken-image check and error capture", () => {
+  const image = {
+    complete: true,
+    currentSrc: "/failed.webp",
+    naturalWidth: 0,
+    dataset: { artworkFallback: "true" },
+  };
+  const stage = harness({ image });
+  assert.equal(stage.alerts(), 0);
+  stage.capture().error(image);
+  assert.equal(stage.failed(), false);
+  image.naturalWidth = 480;
+  stage.load();
+  assert.deepEqual(stage.images(), ["/a.webp"]);
+  image.naturalWidth = 0;
+  image.dataset = {};
+  stage.capture().error(image);
+  assert.equal(stage.alerts(), 1);
+  assert.equal(harness({ image }).alerts(), 1);
+});
+test("gallery retries a fresh signature or a new selection, never an unchanged failure", () => {
+  const stage = harness({ variant: "gallery" });
+  stage.load();
+  stage.select("post", { srcSet: "/post.webp?sig=1 480w" });
+  stage.error();
+  stage.select("post", { srcSet: "/post.webp?sig=1 480w" });
+  assert.equal(stage.alerts(), 1);
+  stage.select("post", { srcSet: "/post.webp?sig=2 480w" });
+  assert.equal(stage.alerts(), 0);
+  assert.deepEqual(stage.images(), ["/a.webp", "/post.webp"]);
+  stage.error();
+  const originalOnly = { src: "/post.webp?sig=3", srcSet: "/post.webp?sig=2 480w" };
+  stage.select("post", originalOnly);
+  assert.equal(stage.alerts(), 0);
+  stage.error();
+  stage.select("pending");
+  stage.select("post", originalOnly);
+  assert.equal(stage.failed(), false);
+  stage.load();
+  stage.finish();
+  assert.deepEqual(stage.images(), ["/post.webp?sig=3"]);
+});
+test("a new gallery signature waits for its own load even during an earlier transition", () => {
+  const stage = harness({ variant: "gallery" });
+  const select = (sig) => stage.select("post", { srcSet: `/post.webp?sig=${sig} 480w` });
+  stage.load();
+  select(1);
+  stage.load();
+  const earlier = [...stage.timers.values()][0];
+  assert.equal(earlier.ms, 560);
+  select(2);
+  stage.error();
+  select(3);
+  assert.equal(stage.waiting(), true);
+  assert.equal(stage.timers.size, 0);
+  earlier.fn();
+  stage.finish();
+  assert.deepEqual(stage.images(), ["/a.webp", "/post.webp"]);
+  stage.load();
+  assert.equal(stage.waiting(), false);
+  assert.equal(stage.timers.size, 1);
+  stage.finish();
+  assert.deepEqual(stage.images(), ["/post.webp"]);
+});
 test("reduced motion preserves slow-loading fallback then swaps immediately without timers", () => {
   const stage = harness({ reduced: true });
   stage.load();
@@ -251,4 +315,86 @@ test("economy waits for load then exits briefly; unmount and caller-owned media 
   custom.select("b");
   assert.deepEqual(custom.images(), ["/owned.webp"]);
   assert.equal(custom.waiting(), false);
+});
+
+function featuredPrint() {
+  const exports = {};
+  let failed = [];
+  const settled = [];
+  const code = ts.transpileModule(
+    readFileSync(
+      new URL("../src/components/gallery/gallery-community-image.tsx", import.meta.url),
+      "utf8",
+    ),
+    {
+      compilerOptions: {
+        module: ts.ModuleKind.CommonJS,
+        target: ts.ScriptTarget.ES2022,
+        jsx: ts.JsxEmit.ReactJSX,
+      },
+    },
+  ).outputText;
+  runInNewContext(code, {
+    exports,
+    URL,
+    require(name) {
+      if (name === "react/jsx-runtime")
+        return { jsx: (type, props, key) => ({ type, ...props, key }) };
+      assert.equal(name, "react");
+      return {
+        useState: () => [
+          failed,
+          (update) => {
+            failed = update(failed);
+          },
+        ],
+        useCallback: (fn) => fn,
+      };
+    },
+  });
+  return {
+    settled,
+    print(sig = 1) {
+      return exports.GalleryCommunityImage({
+        work: {
+          full: "/original.png",
+          communityVariants: [288, 900].map((width) => ({ width, url: `/${width}.webp?s=${sig}` })),
+        },
+        responsive: true,
+        onSettled: (value) => settled.push(value),
+      });
+    },
+  };
+}
+
+test("a featured post skips broken derivatives, including one already broken at mount", () => {
+  const { print, settled } = featuredPrint();
+  const image = {
+    complete: true,
+    naturalWidth: 0,
+    baseURI: "https://local.invalid/",
+    currentSrc: "https://local.invalid/900.webp?s=1",
+  };
+  const first = print();
+  first.ref(image);
+  first.onError({ currentTarget: image });
+  const second = print();
+  assert.notEqual(second.key, first.key);
+  assert.equal(second.srcSet, "/288.webp?s=1 288w");
+  assert.equal(second["data-artwork-fallback"], "true");
+  assert.deepEqual(settled, []);
+  second.onError({ currentTarget: { ...image, currentSrc: "https://local.invalid/288.webp?s=1" } });
+  const original = print();
+  assert.equal(original.src, "/original.png");
+  assert.equal(original["data-artwork-fallback"], undefined);
+  assert.deepEqual(settled, []);
+  original.onError({
+    currentTarget: { ...image, currentSrc: "https://local.invalid/original.png" },
+  });
+  assert.deepEqual(settled, [true]);
+  const renewed = print(2);
+  assert.match(renewed.srcSet, /900.webp\?s=2 900w/);
+  assert.notEqual(renewed.key, first.key);
+  renewed.onLoad({});
+  assert.deepEqual(settled, [true, true]);
 });

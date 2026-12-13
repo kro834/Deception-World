@@ -13,3 +13,24 @@ export function FormSignature({ theme }: { theme?: FormTheme }) {
     </div>
   );
 }
+
+// A costly first paint can leave the document timeline behind wall time.
+// Keep the ornament within its authored duration, even after a stalled frame.
+export function settleSignature(dialog: HTMLDialogElement) {
+  const ornament = dialog.querySelector(".form-pickup-panel > .form-signature");
+  const animations = ornament
+    ?.getAnimations?.({ subtree: true })
+    .filter((a) => "animationName" in a && String(a.animationName).startsWith("signature-"));
+  if (!animations?.length) return;
+  const duration = Math.max(
+    ...animations.map((a) => Number(a.effect?.getComputedTiming().endTime)),
+  );
+  if (!Number.isFinite(duration)) return;
+  const timer = window.setTimeout(() => {
+    if (!dialog.open || !dialog.isConnected) return;
+    for (const animation of animations) {
+      if (animation.playState === "running" && animation.playbackRate > 0) animation.finish();
+    }
+  }, Math.ceil(duration));
+  return () => window.clearTimeout(timer);
+}

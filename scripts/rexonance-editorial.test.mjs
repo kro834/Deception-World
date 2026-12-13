@@ -32,6 +32,8 @@ const component = (name, state = undefined, path = `src/components/rexonance-sag
             ...React,
             memo: (value) => value,
             useEffect() {},
+            useLayoutEffect() {},
+            useRef: (current) => ({ current }),
             useState: (initial) => [
               control.state ?? initial,
               (value) => {

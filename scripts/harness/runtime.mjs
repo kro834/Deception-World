@@ -1,9 +1,20 @@
 import { spawn, execFileSync } from "node:child_process";
-import { createHash, randomUUID } from "node:crypto";
+import { randomUUID } from "node:crypto";
 import { createServer } from "node:net";
-import { createWriteStream, existsSync, readFileSync, writeFileSync, unlinkSync, openSync, closeSync } from "node:fs";
+import {
+  createWriteStream,
+  mkdtempSync,
+  openSync,
+  readdirSync,
+  realpathSync,
+  renameSync,
+  rmdirSync,
+  rmSync,
+  writeFileSync,
+} from "node:fs";
 import { join, resolve } from "node:path";
-import { tmpdir } from "node:os";
+import { finished } from "node:stream/promises";
+import { setTimeout as delay } from "node:timers/promises";
 
 export function localUrl(value) {
   const url = new URL(value);
@@ -11,6 +22,11 @@ export function localUrl(value) {
     throw new Error("Harness targets must be credential-free loopback origins (http://127.0.0.1:PORT).");
   }
   return url.origin;
+}
+
+// Only the explicit Chromium override changes the default Chrome channel.
+export function browserChannel(env = process.env) {
+  return env.PW_BROWSER_CHANNEL === "chromium" ? "chromium" : "chrome";
 }
 
 // Never pass ambient deployment/database credentials to builds or browser tests.
@@ -40,7 +56,14 @@ export function localEnvironment(extra = {}, source = process.env) {
 }
 
 export function git(root, args) {
-  return execFileSync("git", args, { cwd: root, encoding: "utf8", maxBuffer: 8 * 1024 * 1024 }).trim();
+  // Use the same checkout for locking, planning and builds. Inherited GIT_DIR,
+  // GIT_COMMON_DIR and GIT_WORK_TREE may point at a different worktree.
+  return execFileSync("git", args, {
+    cwd: root,
+    env: localEnvironment(),
+    encoding: "utf8",
+    maxBuffer: 8 * 1024 * 1024,
+  }).replace(/\r?\n$/, ""); // Preserve literal whitespace in NUL-delimited paths.
 }
 
 export function revision(root, ref) {
@@ -51,7 +74,7 @@ export function revision(root, ref) {
 
 export function changedFiles(root, baseRef) {
   const baseSha = revision(root, baseRef);
-  const output = (args) => execFileSync("git", args, { cwd: root, encoding: "utf8" }).split("\0").filter(Boolean);
+  const output = (args) => git(root, args).split("\0").filter(Boolean);
   return {
     baseSha,
     files: [
@@ -64,84 +87,162 @@ export function changedFiles(root, baseRef) {
   };
 }
 
+function lockBusy(scope, pid) {
+  const owner = pid ? ` (PID ${pid})` : "";
+  const error = new Error(`Another harness owns this ${scope}${owner}. Try again after it exits.`);
+  return Object.assign(error, { code: "HARNESS_LOCK_BUSY", scope });
+}
+
+function removeOwner(directory, owner) {
+  // A simultaneous stale-owner cleanup may already have installed a successor.
+  // Remove only the observed token and never recursively remove the shared path.
+  if (owner) rmSync(join(directory, owner), { force: true });
+  try {
+    rmdirSync(directory);
+  } catch (error) {
+    if (!["ENOENT", "ENOTEMPTY", "EEXIST"].includes(error.code)) throw error;
+  }
+}
+
+function claimLock(root, scope) {
+  // Resolve against the requested checkout, regardless of inherited Git or TMPDIR settings.
+  const cwd = realpathSync(root);
+  const flag = scope === "worktree" ? "--absolute-git-dir" : "--git-common-dir";
+  const gitDir = git(cwd, ["rev-parse", flag]);
+  const directory = resolve(cwd, gitDir, `dw-harness-${scope}.lock`);
+  const pending = mkdtempSync(`${directory}.`);
+  const owner = `${process.pid}.${randomUUID()}`;
+  try {
+    // Publish a complete, nonempty directory atomically. Rename cannot replace
+    // another nonempty directory, even if both contenders just saw a stale PID.
+    writeFileSync(join(pending, owner), "", { mode: 0o600 });
+    for (let attempt = 0; attempt < 3; attempt++) {
+      try {
+        renameSync(pending, directory);
+        return () => removeOwner(directory, owner);
+      } catch (error) {
+        const windowsConflict = process.platform === "win32" && error.code === "EPERM";
+        if (!windowsConflict && !["EEXIST", "ENOTEMPTY"].includes(error.code)) throw error;
+      }
+      let entries;
+      try {
+        entries = readdirSync(directory);
+      } catch (error) {
+        if (error.code === "ENOENT") continue;
+        throw error;
+      }
+      if (entries.length === 0) {
+        removeOwner(directory);
+        continue;
+      }
+      const [prior] = entries;
+      const match = /^([1-9]\d*)\.[0-9a-f-]{36}$/.exec(prior);
+      if (entries.length !== 1 || !match) throw new Error(`Invalid harness lock: ${directory}`);
+      const pid = Number(match[1]);
+      try {
+        process.kill(pid, 0);
+      } catch (error) {
+        if (error.code === "ESRCH") {
+          removeOwner(directory, prior);
+          continue;
+        }
+        if (error.code !== "EPERM") throw error;
+      }
+      throw lockBusy(scope, pid);
+    }
+    throw lockBusy(scope);
+  } catch (error) {
+    rmSync(pending, { recursive: true, force: true });
+    throw error;
+  }
+}
+
+// A verifier that also runs standalone must not lock out the harness that
+// launched it. Only a direct child of the owner of BOTH locks can share them.
+// The child never deletes either claim. Standalone runs still acquire both.
+export function acquireVerifierLock(root) {
+  if (process.env.T3_VERIFIER_LOCK !== "parent") return acquireLock(root);
+  const cwd = realpathSync(root);
+  for (const scope of ["worktree", "repository"]) {
+    const flag = scope === "worktree" ? "--absolute-git-dir" : "--git-common-dir";
+    const gitDir = git(cwd, ["rev-parse", flag]);
+    const directory = resolve(cwd, gitDir, `dw-harness-${scope}.lock`);
+    const entries = readdirSync(directory);
+    const match = /^([1-9]\d*)\.[0-9a-f-]{36}$/.exec(entries[0]);
+    if (entries.length !== 1 || !match || Number(match[1]) !== process.ppid)
+      throw lockBusy(scope);
+  }
+  return () => {};
+}
+
 export function acquireLock(root, { scope = "repository" } = {}) {
   if (scope !== "repository" && scope !== "worktree") {
     throw new Error(`Unsupported harness lock scope: ${scope}`);
   }
-  const resolvedRoot = resolve(root);
-  const lockKey =
-    scope === "worktree"
-      ? resolvedRoot
-      : resolve(resolvedRoot, git(resolvedRoot, ["rev-parse", "--git-common-dir"]));
-  const prefix = scope === "worktree" ? "dw-harness-wt" : "dw-harness";
-  const file = join(
-    tmpdir(),
-    `${prefix}-${createHash("sha256").update(lockKey).digest("hex").slice(0, 20)}.lock`,
-  );
-  const token = randomUUID();
-  const claim = () => {
-    const fd = openSync(file, "wx", 0o600);
-    closeSync(fd);
-    writeFileSync(
-      file,
-      JSON.stringify({ pid: process.pid, token, scope, startedAt: new Date().toISOString() }),
-    );
-  };
+  const releaseWorktree = claimLock(root, "worktree");
+  if (scope === "worktree") return releaseWorktree;
+  let releaseRepository;
   try {
-    claim();
+    releaseRepository = claimLock(root, "repository");
   } catch (error) {
-    if (error.code !== "EEXIST") throw error;
-    const prior = JSON.parse(readFileSync(file, "utf8"));
-    let alive = true;
-    try {
-      process.kill(prior.pid, 0);
-    } catch (e) {
-      if (e.code === "ESRCH") alive = false;
-    }
-    if (alive) {
-      const message =
-        scope === "worktree"
-          ? `Another harness owns this worktree (PID ${prior.pid}); concurrent runs in the same worktree must be sequential.`
-          : `Another harness owns this repository (PID ${prior.pid}); browser/performance runs must be sequential.`;
-      throw new Error(message);
-    }
-    unlinkSync(file);
-    claim();
+    releaseWorktree();
+    throw error;
   }
   return () => {
-    if (existsSync(file) && JSON.parse(readFileSync(file, "utf8")).token === token) unlinkSync(file);
+    try {
+      releaseRepository();
+    } finally {
+      releaseWorktree();
+    }
   };
 }
 
 export function launch(command, args, { cwd, env = {}, log, timeoutMs = 600000 } = {}) {
-  const stream = log ? createWriteStream(log) : null;
-  const child = spawn(command, args, {
-    cwd,
-    env: localEnvironment(env),
-    shell: false,
-    detached: process.platform !== "win32",
-    stdio: ["ignore", "pipe", "pipe"],
-  });
+  // Open first: a missing or unwritable evidence directory must not leave a
+  // detached command running after an unhandled stream error.
+  const stream = log ? createWriteStream(log, { fd: openSync(log, "w") }) : null;
+  let child;
+  try {
+    const commandEnv = localEnvironment(env);
+    if (cwd && commandEnv.T3CODE_WORKTREE_PATH) commandEnv.T3CODE_WORKTREE_PATH = cwd;
+    child = spawn(command, args, {
+      cwd,
+      env: commandEnv,
+      shell: false,
+      detached: process.platform !== "win32",
+      stdio: ["ignore", "pipe", "pipe"],
+    });
+  } catch (error) {
+    stream?.destroy();
+    throw error;
+  }
   let timedOut = false;
   let closed = false;
   let killTimer;
+  let killDeadline;
+  const stopGraceMs = 2500;
   const kill = (signal) => {
-    if (closed || !child.pid) return;
+    if (closed || !child.pid) return false;
     try {
       if (process.platform === "win32") {
         if (child.exitCode == null && child.signalCode == null) child.kill(signal);
       } else {
         // A descendant may still hold the output pipes after the leader exits.
-        process.kill(-child.pid, signal);
+        return process.kill(-child.pid, signal);
       }
     } catch {
       /* already exited */
     }
+    return false;
   };
   const stop = () => {
     if (closed || killTimer) return;
     kill("SIGTERM");
-    killTimer = setTimeout(() => kill("SIGKILL"), 2500);
+    killDeadline = performance.now() + stopGraceMs;
+    killTimer = setTimeout(() => {
+      killDeadline = undefined;
+      kill("SIGKILL");
+    }, stopGraceMs);
     killTimer.unref();
   };
   const timer =
@@ -155,16 +256,32 @@ export function launch(command, args, { cwd, env = {}, log, timeoutMs = 600000 }
   child.stderr.on("data", (chunk) => stream?.write(chunk));
   const done = new Promise((resolveDone) => {
     let error;
+    const flushed =
+      stream &&
+      finished(stream).catch((cause) => {
+        error = `Log write failed: ${cause.message}`;
+        stop();
+      });
     child.on("error", (e) => {
-      error = e.message;
+      error ??= e.message;
     });
-    child.once("close", (code, signal) => {
-      closed = true;
+    child.once("close", async (code, signal) => {
       clearTimeout(timer);
       clearTimeout(killTimer);
-      const result = { code, signal, timedOut, error: error ?? null };
-      if (stream) stream.end(() => resolveDone(result));
-      else resolveDone(result);
+      stream?.end();
+      // Descendants with independent stdio do not keep the leader's pipes
+      // open. On stop, retain the lock until our group exits or is killed.
+      while (process.platform !== "win32" && killDeadline && kill(0)) {
+        const remaining = killDeadline - performance.now();
+        if (remaining <= 0) {
+          kill("SIGKILL");
+          break;
+        }
+        await delay(Math.min(remaining, 50));
+      }
+      closed = true;
+      await flushed;
+      resolveDone({ code, signal, timedOut, error: error ?? null });
     });
   });
   return { child, done, stop };
@@ -181,11 +298,12 @@ export async function freePort() {
   return port;
 }
 
-export async function waitForPreview(url, processHandle, timeoutMs = 30_000, expectedSha) {
+export async function waitForPreview(url, processHandle, timeoutMs = 30_000, expectedSha, cancel) {
   const identityUrl = new URL("/release-identity.json", localUrl(url));
   const deadline = performance.now() + timeoutMs;
   const child = processHandle?.child;
   const assertRunning = () => {
+    cancel?.throwIfAborted();
     if (child?.exitCode != null || child?.signalCode != null) {
       throw new Error("Preview exited before becoming ready; see preview log");
     }
@@ -194,8 +312,10 @@ export async function waitForPreview(url, processHandle, timeoutMs = 30_000, exp
   while (performance.now() < deadline) {
     assertRunning();
     const remaining = Math.max(1, Math.ceil(deadline - performance.now()));
-    const signal = AbortSignal.timeout(Math.min(1500, remaining));
+    const timeout = AbortSignal.timeout(Math.min(1500, remaining));
+    const signal = cancel ? AbortSignal.any([timeout, cancel]) : timeout;
     const response = await fetch(identityUrl, { signal, redirect: "error" }).catch(() => null);
+    cancel?.throwIfAborted();
     if (response?.ok) {
       const identity = await response.json().catch((error) => {
         if (signal.aborted) return null;
@@ -215,7 +335,10 @@ export async function waitForPreview(url, processHandle, timeoutMs = 30_000, exp
       await response.body.cancel().catch(() => {});
     }
     const pause = Math.min(200, deadline - performance.now());
-    if (pause > 0) await new Promise((resolveWait) => setTimeout(resolveWait, pause));
+    if (pause > 0)
+      await delay(pause, undefined, { signal: cancel }).catch((error) => {
+        throw cancel?.reason ?? error;
+      });
   }
   assertRunning();
   throw new Error("Preview readiness timed out");

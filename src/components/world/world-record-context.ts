@@ -34,13 +34,15 @@ const EPISODE_REFERENCES: Readonly<Record<string, RecordReferences>> = {
   "04": {
     brief: ["rikuei"],
     locations: ["悠真の夢", "碧栄"],
-    terms: ["ネクストピース"],
+    // This list also gates inline glossary links from their first episode.
+    terms: ["ネクストピース", "反管理権限"],
   },
   "05": {
     brief: [],
     locations: ["天守閣", "悠真の夢"],
     terms: ["マキャベルゴアナイトメア"],
   },
+  "06": { brief: ["code"], locations: [], terms: ["反管理権限"] },
 };
 
 const briefLinks = new Map(

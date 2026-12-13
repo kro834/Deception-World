@@ -1,5 +1,6 @@
 import { useEffect, useLayoutEffect, useRef, useState, type KeyboardEvent } from "react";
-import { useRouterState } from "@tanstack/react-router";
+import { useElementScrollRestoration, useRouterState } from "@tanstack/react-router";
+import { isKeyboardDossierLink, scheduleDossierFrame } from "@/lib/dossier-anchor-frame";
 import { useReadingFit } from "./use-reading-fit";
 import { DOSSIER_ARCHIVE_SOURCE_SELECTOR } from "@/lib/dossier-origin";
 import {
@@ -57,6 +58,13 @@ const media = (query: string) =>
   typeof window.matchMedia === "function" &&
   window.matchMedia(query).matches;
 
+// During hydration the streamed, hidden copy can still have the same IDs.
+// Keep roles, hash arrivals and keyboard focus in the mounted file.
+function dossierElement(nav: HTMLElement | null, id: string) {
+  if (!id) return null;
+  return nav?.closest("main")?.querySelector<HTMLElement>(`#${CSS.escape(id)}`) ?? null;
+}
+
 export function DossierOrbit({
   name,
   parts,
@@ -69,6 +77,7 @@ export function DossierOrbit({
   onPart: (part: string) => void;
 }) {
   const count = parts.length;
+  const label = `${name}の資料`;
   const index = Math.max(
     0,
     parts.findIndex((item) => item.id === part),
@@ -101,6 +110,12 @@ export function DossierOrbit({
   );
   const pendingTarget = useRef<{ id: string; focus: boolean } | null>(null);
   const pendingKeyboardTab = useRef<string | null>(null);
+  const pendingRestore = useRef<string | undefined>(undefined);
+  const savedWindow = useElementScrollRestoration({
+    getElement: () => (typeof window === "undefined" ? undefined : window),
+  });
+  const live = useRef({ part, parts, onPart, savedWindow });
+  live.current = { part, parts, onPart, savedWindow };
 
   useEffect(() => {
     setTurn((value) => {
@@ -113,13 +128,18 @@ export function DossierOrbit({
   // The tabs pattern: each part's own section is the tab's panel (2026-11-23).
   // The sections are the pages' markup; only the role and its name are added.
   const partIds = parts.map((item) => item.id).join(" ");
-  useEffect(() => {
+  const profileOpen = part === PROFILE_PART;
+  useLayoutEffect(() => {
     const marked: HTMLElement[] = [];
     for (const id of partIds.split(" ")) {
-      const panel = document.getElementById(id);
+      const panel = dossierElement(navRef.current, id);
       if (!panel || panel.hasAttribute("role")) continue;
-      panel.setAttribute("role", "tabpanel");
-      panel.setAttribute("aria-labelledby", `dossier-orbit-tab-${id}`);
+      // The profile also owns the file's persistent h1. While another part
+      // is open the name stays readable, outside the selected tabpanel.
+      if (id !== PROFILE_PART || profileOpen) {
+        panel.setAttribute("role", "tabpanel");
+        panel.setAttribute("aria-labelledby", `dossier-orbit-tab-${id}`);
+      }
       panel.setAttribute("tabindex", "-1");
       marked.push(panel);
     }
@@ -130,10 +150,10 @@ export function DossierOrbit({
         panel.removeAttribute("tabindex");
       }
     };
-  }, [partIds]);
+  }, [partIds, profileOpen]);
 
   useEffect(() => {
-    const art = document.querySelector<HTMLImageElement>(
+    const art = navRef.current?.closest("main")?.querySelector<HTMLImageElement>(
       "#form-records .form-pickup-visual img, #form-records img",
     );
     const src = art?.getAttribute("src");
@@ -149,6 +169,8 @@ export function DossierOrbit({
     );
   }, []);
 
+  const dockedKey = useRef<((event: globalThis.KeyboardEvent) => void) | null>(null);
+
   // A part change puts its reading at the top: the stage parts begin at the
   // page's top; the form records (full width, under the stage) begin at
   // their own first row. An anchor inside the part is then met exactly.
@@ -156,6 +178,8 @@ export function DossierOrbit({
     if (typeof window === "undefined") return;
     const target = pendingTarget.current;
     pendingTarget.current = null;
+    const restoreKey = pendingRestore.current;
+    pendingRestore.current = undefined;
     const returning = window.history.state?.dossierArchiveReturn;
     if (
       part === "form-records" &&
@@ -193,17 +217,64 @@ export function DossierOrbit({
     if (keyboardTab) {
       // On compact layouts the orbit docks away as soon as a record opens.
       // Keep focus in the matching visible control instead of losing it to <body>.
-      const tab = document.getElementById(`dossier-orbit-tab-${keyboardTab}`);
+      const tab = dossierElement(navRef.current, `dossier-orbit-tab-${keyboardTab}`);
       if (tab?.getClientRects().length) {
+        // At the split stage the full-width records start below the whole orbit.
+        // A hash jump while the records are still hidden can miss that row, or
+        // leave the focused tab behind the header. Keep the keys on the visible
+        // copy of this control until the reader moves focus elsewhere.
+        if (keyboardTab === "form-records" && media(SPLIT_STAGE)) {
+          const link = dossierElement(navRef.current, "dossier-reader-link-form-records");
+          if (link?.getClientRects().length) {
+            dossierElement(navRef.current, keyboardTab)
+              ?.scrollIntoView({ block: "start", behavior: "instant" });
+            link.focus({ preventScroll: true });
+            const handleKey = (event: globalThis.KeyboardEvent) => dockedKey.current?.(event);
+            const detach = () => link.removeEventListener("keydown", handleKey);
+            link.addEventListener("keydown", handleKey);
+            link.addEventListener("blur", detach, { once: true });
+            return () => {
+              detach();
+              link.removeEventListener("blur", detach);
+            };
+          }
+        }
+        if (media(SPLIT_STAGE)) window.scrollTo({ top: 0, behavior: "instant" });
         tab.focus({ preventScroll: true });
         return;
       }
       window.scrollTo({ top: 0, behavior: "instant" });
-      document.getElementById(`dossier-reader-link-${keyboardTab}`)?.focus();
+      dossierElement(navRef.current, `dossier-reader-link-${keyboardTab}`)?.focus();
       return;
     }
+    // The router restored while only the outgoing part (on a new mount,
+    // the short profile) was visible. Retry once with the right part in
+    // layout. A fresh link or a history entry without a saved offset still
+    // lands at its named section.
+    const saved = live.current.savedWindow;
+    if (restoreKey && restoreKey === window.history.state?.__TSR_key && saved) {
+      // The saved offset belongs to the full-size panel. At the spring's
+      // initial scale even a correct offset can miss a chapter by a screen.
+      // Keep this visit still until another part replaces it.
+      const panel = dossierElement(navRef.current, part);
+      panel?.setAttribute("data-dossier-restored", "");
+      window.scrollTo({ top: saved.scrollY, left: saved.scrollX, behavior: "instant" });
+      // A reader can have scrolled beyond the chapter in the URL. Reveal
+      // just the chapters in the restored viewport, before the observer
+      // starts their own 14px rise. Batch the reads before writing markers.
+      const chapters = Array.from(panel?.querySelectorAll(".manager-copy-section.dg-reveal") ?? [])
+        .filter((chapter) => {
+          const box = chapter.getBoundingClientRect();
+          return box.bottom > 0 && box.top < window.innerHeight;
+        });
+      for (const chapter of chapters) chapter.setAttribute("data-dossier-restored", "");
+      return () => {
+        panel?.removeAttribute("data-dossier-restored");
+        for (const chapter of chapters) chapter.removeAttribute("data-dossier-restored");
+      };
+    }
     if (target) {
-      const anchor = document.getElementById(target.id);
+      const anchor = dossierElement(navRef.current, target.id);
       if (anchor) {
         if (target.id === part && !media(SPLIT_STAGE)) {
           window.scrollTo({ top: 0, behavior: "instant" });
@@ -219,8 +290,7 @@ export function DossierOrbit({
       const calm =
         media("(prefers-reduced-motion: reduce)") ||
         document.documentElement.dataset.worldEffects === "economy";
-      document
-        .getElementById("form-records")
+      dossierElement(navRef.current, "form-records")
         ?.scrollIntoView({ block: "start", behavior: calm ? "instant" : "smooth" });
       return;
     }
@@ -265,16 +335,14 @@ export function DossierOrbit({
   // Anchors keep working: a hash inside a part that is out of the layout
   // brings that part in first (deep links, the menu's page sections, the
   // chapter list, the form pills, the reading bar).
-  const live = useRef({ part, parts, onPart });
-  live.current = { part, parts, onPart };
   useEffect(() => {
-    let clickFrame = 0;
+    let cancelClick: (() => void) | undefined;
     // Back/Forward to another page fires popstate here before the router
     // unmounts this file (a rider's own key, or another route): that hash is
     // the next page's, so this file must not change part or scroll for it.
     const pagePath = () => window.location.pathname.replace(/\/+$/, "");
     const path = pagePath();
-    const follow = (hash: string, focus = false) => {
+    const follow = (hash: string, focus = false, restoreKey?: string) => {
       if (pagePath() !== path) return;
       const { part: now, parts: list, onPart: choose } = live.current;
       let id: string;
@@ -283,20 +351,31 @@ export function DossierOrbit({
       } catch {
         return;
       }
-      const target = document.getElementById(id);
+      const target = dossierElement(navRef.current, id);
       if (!target) return;
       const next = partOf(target, list);
       if (!next) return;
       const isPart = list.some((item) => item.id === id);
       if (next === now) {
-        if (isPart && !media(SPLIT_STAGE)) window.scrollTo({ top: 0, behavior: "instant" });
+        // Both popstate and its later hashchange can run after the router
+        // restored this part. Neither should send the reader back to its top.
+        if (!restoreKey && isPart && !media(SPLIT_STAGE)) {
+          window.scrollTo({ top: 0, behavior: "instant" });
+        }
         if (focus) focusAnchor(target);
         return;
       }
+      pendingRestore.current = restoreKey;
       pendingTarget.current = !isPart || focus ? { id, focus } : null;
       choose(next);
     };
-    const onHash = () => follow(window.location.hash);
+    const onHash = () => {
+      const restoreKey =
+        document.documentElement.dataset.routeRestoring === "true"
+          ? window.history.state?.__TSR_key
+          : undefined;
+      follow(window.location.hash, false, restoreKey);
+    };
     // Router links change the hash via pushState, which emits no hashchange.
     // Native links and the side-menu links both keep their normal history.
     const onClick = (event: MouseEvent) => {
@@ -306,7 +385,7 @@ export function DossierOrbit({
       const link = origin?.closest<HTMLAnchorElement>("a[href*='#']");
       if (!link || (link.target && link.target !== "_self") || link.hasAttribute("download"))
         return;
-      // The shared skip link focuses the current content and keeps its hash.
+      // 本文へスキップ focuses the shared heading while keeping the selected part.
       if (link.classList.contains("dw-skip-link")) return;
       const url = new URL(link.href, window.location.href);
       if (
@@ -315,8 +394,9 @@ export function DossierOrbit({
         !url.hash
       )
         return;
-      window.cancelAnimationFrame(clickFrame);
-      clickFrame = window.requestAnimationFrame(() => follow(url.hash, event.detail === 0));
+      cancelClick?.();
+      const focus = isKeyboardDossierLink(event, link);
+      cancelClick = scheduleDossierFrame(() => follow(url.hash, focus));
     };
     if (
       document.documentElement.dataset.routeRestoring === "true" &&
@@ -324,20 +404,20 @@ export function DossierOrbit({
     ) {
       follow("#form-records");
     } else if (window.location.hash) {
-      follow(window.location.hash);
+      onHash();
     }
     window.addEventListener("hashchange", onHash);
     window.addEventListener("popstate", onHash);
     document.addEventListener("click", onClick);
     return () => {
-      window.cancelAnimationFrame(clickFrame);
+      cancelClick?.();
       window.removeEventListener("hashchange", onHash);
       window.removeEventListener("popstate", onHash);
       document.removeEventListener("click", onClick);
     };
   }, []);
 
-  const onKeyDown = (event: KeyboardEvent<HTMLDivElement>) => {
+  const onKeyDown = (event: KeyboardEvent<HTMLDivElement> | globalThis.KeyboardEvent) => {
     // Alt+Arrow is the browser's Back/Forward and Ctrl/Cmd/Shift+Arrow or
     // Home/End belong to the browser or assistive tech: leave them alone.
     if (event.defaultPrevented || event.altKey || event.ctrlKey || event.metaKey || event.shiftKey)
@@ -358,10 +438,14 @@ export function DossierOrbit({
     openPart(parts[next].id, true);
   };
 
+  useLayoutEffect(() => {
+    dockedKey.current = onKeyDown;
+  });
+
   const openPart = (id: string, keyboard: boolean) => {
     if (id === part) {
       if (keyboard) {
-        const panel = document.getElementById(id);
+        const panel = dossierElement(navRef.current, id);
         panel?.scrollIntoView({ block: "start" });
         if (panel) focusAnchor(panel);
       }
@@ -378,7 +462,7 @@ export function DossierOrbit({
       className="dossier-orbit"
       data-part={part}
       data-count={count}
-      aria-label={`${name}の資料`}
+      aria-label={label}
       style={{
         ["--d1-turn" as string]: turn,
         ["--d1-step" as string]: `${360 / count}deg`,
@@ -402,6 +486,7 @@ export function DossierOrbit({
         <div
           className="dossier-orbit-ring"
           role="tablist"
+          aria-label={label}
           aria-orientation="horizontal"
           onKeyDown={onKeyDown}
         >

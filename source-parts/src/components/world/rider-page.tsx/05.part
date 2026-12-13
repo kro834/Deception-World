@@ -1,3 +1,51 @@
+            </span>
+            <h1 id="main" tabIndex={-1} data-skip-native-target="">
+              <span
+                className="manager-display-name"
+                style={{ ["--name-len" as string]: [...rider.civilian.name].length }}
+              >
+                <NameText value={rider.civilian.name} />
+              </span>
+            </h1>
+            <p className="manager-title"># {rider.epithet}</p>
+          </header>
+          <div className="manager-quotes">
+            {rider.quotes.map((q) => (
+              <q key={q}>{q}</q>
+            ))}
+          </div>
+          <dl className="manager-facts">
+            {rider.facts.map((f) => (
+              <div key={f.dt}>
+                <dt>{f.dt}</dt>
+                <dd>
+                  <NameText value={f.dd} seams />
+                </dd>
+              </div>
+            ))}
+          </dl>
+        </div>
+      </section>
+      <DossierReader name={rider.civilian.name} identity forms={pickupForms.length > 0} />
+      <section
+        className={`rider-archive-identity-records${rider.nightmare ? " has-nightmare" : ""}${rider.partner ? " has-partner" : ""}`}
+        id="identity-records"
+        aria-label={rider.partner ? "変身前記録と相棒記録" : "変身前記録"}
+      >
+        <figure className="rider-archive-civilian">
+          <div className="rider-archive-civilian-visual">
+            <img
+              src={rider.civilianImg}
+              srcSet={
+                rider.id === "over-zeztz"
+                  ? "/character-james-20260829.webp"
+                  : dossierImage(rider.civilianImg).srcSet
+              }
+              sizes="(max-width: 760px) 92vw, (max-width: 1120px) 44vw, 520px"
+              alt=""
+              style={{ objectPosition: rider.civilianPos }}
+              loading="lazy"
+              decoding="async"
               fetchPriority="low"
             />
             <i className="rider-archive-civilian-shade" />
@@ -158,39 +206,17 @@
             </div>
           ) : null}
           {pickupForms.length > 1 ? (
-            <nav className="dossier-form-pills" aria-label="フォーム切替">
-              {pickupForms.map((form, index) => (
-                <a
-                  key={`${form.name}-${form.sub ?? "base"}`}
-                  href={`#form-record-${index + 1}`}
-                >
-                  <i aria-hidden="true">{String(index + 1).padStart(2, "0")}</i>
-                  <b>
-                    <NameText
-                      value={
-                        form.pill ??
-                        (samePickupName ? form.sub : undefined) ??
-                        form.displayName ??
-                        form.name
-                      }
-                      seams
-                    />
-                  </b>
-                </a>
-              ))}
-              {rider.sealedForm ? (
-                <a href="#form-record-sealed" className="is-sealed">
-                  <i aria-hidden="true">{String(pickupForms.length + 1).padStart(2, "0")}</i>
-                  <b>
-                    <NameText value={rider.sealedForm.pill} seams />
-                  </b>
-                </a>
-              ) : null}
-            </nav>
+            <RiderFormPills
+              forms={pickupForms}
+              owner={partnerForms.length > 1 ? rider.civilian.name : undefined}
+              sealedForm={rider.sealedForm}
+            />
           ) : null}
           {pickupForms.map((form, index) => (
             <FormPickup
               id={`form-record-${index + 1}`}
+              formerId={rider.sealedForm ? undefined : form.formerId}
+              labelWithSub={samePickupName}
               key={`${form.name}-${form.sub ?? "base"}`}
               rider={{
                 img: form.img,
@@ -307,25 +333,14 @@
               の変身記録
             </h2>
             {partnerForms.length > 1 ? (
-              <nav className="dossier-form-pills" aria-label="フォーム切替">
-                {partnerForms.map((form, index) => (
-                  <a
-                    key={`${form.name}-${form.sub ?? "base"}`}
-                    href={`#partner-form-${index + 1}`}
-                  >
-                    <i aria-hidden="true">{String(index + 1).padStart(2, "0")}</i>
-                    <b>
-                      <NameText value={form.sub ?? form.name} seams />
-                    </b>
-                  </a>
-                ))}
-              </nav>
+              <RiderFormPills forms={partnerForms} owner={rider.partner.name} partner />
             ) : null}
           </header>
           <div className="rider-form-pickup-stack">
             {partnerForms.map((form, index) => (
               <FormPickup
                 id={`partner-form-${index + 1}`}
+                labelWithSub={samePartnerName}
                 key={`${form.name}-${form.sub ?? "base"}`}
                 rider={{
                   img: form.img,

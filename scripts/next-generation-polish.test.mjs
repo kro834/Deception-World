@@ -22,7 +22,7 @@ const [
   sourceSync,
 ] = await Promise.all([
   read("src/components/world/use-world-mode.ts"),
-  read("src/components/load-gate.tsx"),
+  read("src/components/load-gate-controller.tsx"),
   read("src/components/world/world-home.tsx"),
   read("src/components/world/world-chrome.tsx"),
   read("src/components/dream-chapter/dream-chapter.tsx"),

@@ -145,6 +145,201 @@ test("an offline failure waits for the network to come back", () => {
   assert.equal(view.online.size, 0);
 });
 
+test("a new responsive choice cancels the smaller candidate's stale retry", () => {
+  const srcset = "/small.webp 360w, /large.webp 720w";
+  for (const state of ["loading", "ready", "failed"]) {
+    const image = fakeImage({
+      src: "/fallback.webp",
+      srcset,
+      currentSrc: `${ORIGIN}/small.webp`,
+      complete: true,
+    });
+    const root = fakeRoot([image]);
+    const view = fakeView();
+    const stop = watchImageRecovery(root, "img", view);
+    assert.equal(view.timers.size, 1);
+    // During the new fetch currentSrc may still point at the failed file.
+    if (state === "loading") image.complete = false;
+    else image.currentSrc = `${ORIGIN}/large.webp`;
+    if (state === "ready") image.naturalWidth = 720;
+    if (state === "failed") root.fail(image);
+    view.runTimers();
+    if (state === "failed") {
+      assert.equal(image.getAttribute("src"), "/large.webp?retry=1");
+      assert.equal(image.getAttribute("srcset"), null);
+    } else {
+      assert.equal(image.getAttribute("src"), "/fallback.webp", state);
+      assert.equal(image.getAttribute("srcset"), srcset, state);
+    }
+    if (state === "loading") {
+      // Wait for the replacement without making a request for the old URL.
+      assert.equal(view.timers.size, 1);
+      image.complete = true;
+      image.naturalWidth = 720;
+      image.currentSrc = `${ORIGIN}/large.webp`;
+      view.runTimers();
+      assert.equal(image.getAttribute("src"), "/fallback.webp");
+      assert.equal(image.getAttribute("srcset"), srcset);
+    }
+    assert.equal(view.timers.size, 0);
+    stop();
+  }
+});
+
+test("a replacement image failing during the original wait gets its own one retry", () => {
+  for (const onLine of [true, false]) {
+    const image = fakeImage({ src: "/first.webp" });
+    const root = fakeRoot();
+    const view = fakeView({ onLine });
+    const stop = watchImageRecovery(root, "img", view);
+    root.fail(image);
+    image.setAttribute("src", "/second.webp");
+    root.fail(image);
+    assert.equal(view.timers.size + view.online.size, 1);
+    if (onLine) view.runTimers();
+    else view.goOnline();
+    assert.equal(image.getAttribute("src"), "/second.webp?retry=1");
+    root.fail(image);
+    assert.equal(view.timers.size + view.online.size, 0);
+    stop();
+  }
+});
+
+test("a resize can leave a new broken candidate without a second error event", () => {
+  for (const onLine of [true, false]) {
+    const image = fakeImage({
+      src: "/portrait.jpeg",
+      srcset: "/small.webp 360w, /large.webp 720w",
+      currentSrc: `${ORIGIN}/small.webp`,
+      complete: true,
+    });
+    const root = fakeRoot([image]);
+    const view = fakeView({ onLine });
+    const stop = watchImageRecovery(root, "img", view);
+    // Chromium finishes the replacement request without another error here.
+    image.currentSrc = `${ORIGIN}/large.webp`;
+    if (onLine) view.runTimers();
+    else view.goOnline();
+    assert.equal(image.getAttribute("src"), "/large.webp?retry=1");
+    assert.equal(image.getAttribute("srcset"), null);
+    root.fail(image);
+    assert.equal(view.timers.size + view.online.size, 0);
+    stop();
+  }
+});
+
+test("a changed source set or an empty currentSrc is not a failed resize", () => {
+  for (const attr of ["src", "srcset", "currentSrc"]) {
+    const image = fakeImage({
+      src: "/portrait.jpeg",
+      srcset: "/small.webp 360w, /large.webp 720w",
+      currentSrc: `${ORIGIN}/small.webp`,
+      complete: true,
+    });
+    const root = fakeRoot([image]);
+    const view = fakeView();
+    const stop = watchImageRecovery(root, "img", view);
+    if (attr === "src") image.setAttribute("src", "/different.jpeg");
+    if (attr === "srcset") image.setAttribute("srcset", "/different.webp 360w");
+    image.currentSrc = attr === "currentSrc" ? "" : `${ORIGIN}/different.webp`;
+    view.runTimers();
+    assert.equal(image.getAttribute("src"), attr === "src" ? "/different.jpeg" : "/portrait.jpeg");
+    assert.ok(image.getAttribute("srcset"));
+    assert.equal(view.timers.size + view.online.size, 0);
+    stop();
+  }
+});
+
+test("a slow resize can finish silently after the retry delay, even across reconnect", () => {
+  for (const result of ["failed", "ready", "offline", "new-error", "replaced", "detached", "stalled"]) {
+    const image = fakeImage({
+      src: "/portrait.jpeg",
+      srcset: "/small.webp 360w, /large.webp 720w, /largest.webp 960w",
+      currentSrc: `${ORIGIN}/small.webp`,
+      complete: true,
+    });
+    const root = fakeRoot([image]);
+    const view = fakeView();
+    const stop = watchImageRecovery(root, "img", view);
+    image.complete = false;
+    image.currentSrc = "";
+    view.runTimers();
+    assert.equal(view.timers.size, 1, result);
+    assert.equal(image.getAttribute("src"), "/portrait.jpeg");
+    if (result === "detached") {
+      stop();
+      assert.equal(view.timers.size, 0);
+    }
+    if (result === "offline") {
+      view.navigator.onLine = false;
+      view.runTimers();
+      assert.equal(view.online.size, 1);
+      assert.equal(view.timers.size, 0);
+    }
+    if (result !== "stalled") {
+      image.currentSrc = `${ORIGIN}/large.webp`;
+      image.complete = true;
+    }
+    if (result === "ready") image.naturalWidth = 720;
+    if (result === "replaced") image.setAttribute("src", "/replacement.jpeg");
+    if (result === "new-error") {
+      image.currentSrc = `${ORIGIN}/largest.webp`;
+      root.fail(image);
+      assert.equal(view.timers.size, 1);
+    }
+    if (result === "offline") {
+      view.navigator.onLine = true;
+      view.goOnline();
+    }
+    for (let i = 0; i < 10; i++) view.runTimers();
+    assert.equal(view.timers.size + view.online.size, 0, result);
+    const expected = {
+      failed: "/large.webp?retry=1",
+      offline: "/large.webp?retry=1",
+      "new-error": "/largest.webp?retry=1",
+      replaced: "/replacement.jpeg",
+    };
+    assert.equal(image.getAttribute("src"), expected[result] ?? "/portrait.jpeg", result);
+    if (image.getAttribute("src").includes("retry=")) {
+      root.fail(image);
+      assert.equal(view.timers.size, 0);
+    } else assert.ok(image.getAttribute("srcset"));
+    stop();
+  }
+});
+
+test("a connection lost during the delay postpones the one retry until reconnect", () => {
+  const image = fakeImage({ src: "/cover.webp" });
+  const root = fakeRoot();
+  const view = fakeView();
+  const stop = watchImageRecovery(root, "img", view);
+  root.fail(image);
+  view.navigator.onLine = false;
+  view.runTimers();
+  assert.equal(image.getAttribute("src"), "/cover.webp");
+  assert.equal(view.timers.size, 0);
+  assert.equal(view.online.size, 1);
+  view.navigator.onLine = true;
+  view.goOnline();
+  assert.equal(image.getAttribute("src"), "/cover.webp?retry=1");
+  assert.equal(view.online.size, 0);
+  stop();
+});
+
+test("a picture that already recovered on its own is left responsive", () => {
+  const image = fakeImage({ src: "/cover.webp", srcset: "/cover.webp 480w" });
+  const root = fakeRoot();
+  const view = fakeView();
+  const stop = watchImageRecovery(root, "img", view);
+  root.fail(image);
+  image.complete = true;
+  image.naturalWidth = 480;
+  view.runTimers();
+  assert.equal(image.getAttribute("src"), "/cover.webp");
+  assert.equal(image.getAttribute("srcset"), "/cover.webp 480w");
+  stop();
+});
+
 test("a picture already replaced, or a page already left, is not retried", () => {
   const image = fakeImage({ src: "/ep-05.webp", currentSrc: `${ORIGIN}/ep-05.webp` });
   const root = fakeRoot([image]);
@@ -214,4 +409,33 @@ test("the dossier, episode and exhibition pictures are under recovery", () => {
   // The original in the exhibition room keeps its own message and button.
   const room = read("src/routes/exhibition.tsx");
   assert.doesNotMatch(room, /useImageRecovery/);
+});
+
+test("an eager responsive image already changing size at hydration can fail silently", () => {
+  for (const outcome of ["broken", "healthy", "removed", "swapped", "empty", "lazy", "slow", "error"]) {
+    const image = fakeImage({ src: "/original.jpeg", srcset: "/small.webp 360w, /large.webp 720w" });
+    image.setAttribute("loading", outcome === "lazy" ? "lazy" : "eager");
+    const root = fakeRoot([image]);
+    const view = fakeView();
+    const stop = watchImageRecovery(root, "img", view);
+    assert.equal(view.timers.size, outcome === "lazy" ? 0 : 1, outcome);
+    view.runTimers();
+    assert.equal(image.getAttribute("src"), "/original.jpeg", "leave an unfinished request alone");
+    image.currentSrc = outcome === "empty" ? "" : ORIGIN + "/large.webp";
+    image.complete = outcome !== "slow";
+    if (outcome === "healthy") image.naturalWidth = 720;
+    if (outcome === "removed") image.isConnected = false;
+    if (outcome === "swapped") image.setAttribute("srcset", "/other.webp 960w");
+    if (outcome === "error") root.fail(image);
+    for (let tick = 0; tick < 10; tick++) view.runTimers();
+    const retry = outcome === "broken" || outcome === "error";
+    assert.equal(image.getAttribute("src"), retry ? "/large.webp?retry=1" : "/original.jpeg", outcome);
+    assert.equal(Boolean(image.getAttribute("srcset")), !retry);
+    assert.equal(view.timers.size, 0);
+    if (retry) {
+      root.fail(image);
+      assert.equal(view.timers.size, 0, "never enter a retry loop");
+    }
+    stop();
+  }
 });

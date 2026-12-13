@@ -169,8 +169,8 @@ html[data-family="world"]:root
   > .story-copy
   > p {
   color: #d8e4f0;
-  font-size: clamp(0.9375rem, 1.22vw, 1.0625rem);
-  font-size: clamp(0.9375rem, calc(1.22vw * (1rem / 16px)), 1.0625rem);
+  font-size: max(12px, clamp(0.9375rem, 1.22vw, 1.0625rem));
+  font-size: max(12px, clamp(0.9375rem, calc(1.22vw * (1rem / 16px)), 1.0625rem));
   line-height: 2.15;
   letter-spacing: 0.035em;
 }
@@ -181,7 +181,7 @@ html[data-family="world"]:root
   > .story-layout
   > .story-copy
   > .story-lead-sequel {
-  max-inline-size: 100%;
+  max-inline-size: min(100%, 40em);
   min-inline-size: 0;
   display: flex;
   flex-wrap: wrap;
@@ -201,7 +201,7 @@ html[data-family="world"]:root
     inset 0 1px 0 rgb(255 248 232 / 14%),
     0 10px 24px -14px rgb(0 4 12 / 74%);
   color: #eef4fa;
-  font-size: 0.8125rem;
+  font-size: max(12px, 0.8125rem);
   line-height: 1.65;
   letter-spacing: 0.06em;
 }
@@ -213,6 +213,7 @@ html[data-family="world"]:root
   > .story-copy
   > .story-lead-sequel
   > span {
+  /* Keep the two max-content phrases intact until one outgrows the plate. */
   border-color: rgb(240 207 134 / 32%);
   min-inline-size: 0;
   white-space: normal;
@@ -657,7 +658,7 @@ html[data-family="world"]:root
     > .story-layout
     > .story-copy
     > p {
-    font-size: 0.9375rem;
+    font-size: max(12px, 0.9375rem);
     line-height: 2.05;
   }
   html[data-family="world"]:root

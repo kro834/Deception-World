@@ -9,11 +9,9 @@ import {
   DREAM_CASES,
   DREAM_CHARACTERS,
 } from "../src/components/dream-chapter/dream-chapter-data.ts";
+import { dossierImage } from "../src/lib/dossier-images.ts";
 import { selectDreamQuoteRange } from "../src/components/dream-chapter/dream-quote-range.ts";
-import {
-  DREAM_READER_STORAGE_KEY,
-  validateDreamReaderState,
-} from "../src/lib/dream-reader-state.js";
+import * as reader from "../src/lib/dream-reader-state.js";
 
 const require = createRequire(import.meta.url);
 const read = (relPath) => readFileSync(new URL(`../${relPath}`, import.meta.url), "utf8");
@@ -39,18 +37,25 @@ function createRoomHarness(initialCase = "1") {
   }).outputText;
 
   const exports = {};
+  const cleanups = [];
+  const window = new EventTarget();
+  const key = reader.DREAM_READER_STORAGE_KEY;
+  const initial = {
+    version: 1,
+    size: "standard",
+    spacing: "standard",
+    bookmark: { caseNo: initialCase, paragraph: 1 },
+  };
+  const store = new Map([[key, JSON.stringify(initial)]]);
+  window.localStorage = {
+    getItem: (name) => store.get(name) ?? null,
+    setItem: (name, value) => store.set(name, value),
+  };
   const context = createContext({
     exports,
-    localStorage: {
-      getItem: () =>
-        JSON.stringify({
-          version: 1,
-          size: "standard",
-          spacing: "standard",
-          bookmark: { caseNo: initialCase, paragraph: 1 },
-        }),
-      setItem() {},
-    },
+    window,
+    Event,
+    localStorage: window.localStorage,
     require(specifier) {
       if (specifier === "react") return reactProxy;
       if (specifier === "react/jsx-runtime") return jsxRuntime;
@@ -60,10 +65,10 @@ function createRoomHarness(initialCase = "1") {
         return { acquireViewportScrollLock: () => () => {} };
       if (specifier === "@/lib/dream-reader-state.js")
         return {
-          DREAM_READER_STORAGE_KEY,
-          DREAM_READER_DEFAULTS: { size: "standard", spacing: "standard", bookmark: null },
-          validateDreamReaderState,
+          ...reader,
+          watchDreamReaderStorage: (refresh) => reader.watchDreamReaderStorage(refresh, window),
         };
+      if (specifier === "@/lib/dossier-images") return { dossierImage };
       if (specifier === "./dream-quote-range") return { selectDreamQuoteRange };
       if (specifier === "./dream-dialog-history") return { claimDreamDialogEntry: () => () => {} };
       if (specifier === "./dream-chapter-data") return { DREAM_CASES, DREAM_CHARACTERS };
@@ -77,7 +82,10 @@ function createRoomHarness(initialCase = "1") {
     useId: () => ":r0:",
     useRef: (init) => ({ current: init }),
     useEffect: () => {},
-    useLayoutEffect: () => {},
+    useLayoutEffect(effect) {
+      const release = effect();
+      if (release) cleanups.push(release);
+    },
     useCallback: (fn) => fn,
     useState(init) {
       const idx = cursor++;
@@ -124,16 +132,125 @@ function createRoomHarness(initialCase = "1") {
   }
 
   return {
+    key,
+    window,
+    store,
+    initial,
+    dispose() {
+      for (const cleanup of cleanups.splice(0)) cleanup();
+    },
     render(props = { trigger: null, onClose() {} }) {
+      this.dispose();
       cursor = 0;
       const tree = expand(activeReact.createElement(exports.DreamReadingRoom, props));
       return {
         tree,
         findAll: (predicate) => findAll(tree, predicate),
+        click: (label) =>
+          findAll(
+            tree,
+            (n) => n.type === "button" && n.props.children === label,
+          )[0].props.onClick(),
       };
     },
   };
 }
+
+test("open reading room keeps a draft, tracks untouched settings and never follows a remote chapter", () => {
+  const h = createRoomHarness("1");
+  const { key, store, window, initial } = h;
+  h.render().click("行間を広く");
+  assert.deepEqual(JSON.parse(store.get(key)), initial, "typography only saves on explicit save");
+  const remote = { ...initial, size: "large", bookmark: { caseNo: "5", paragraph: 3 } };
+  store.set(key, JSON.stringify(remote));
+  window.dispatchEvent(Object.assign(new Event("storage"), { key }));
+  window.dispatchEvent(Object.assign(new Event("storage"), { key, storageArea: null }));
+  assert.equal(h.render().tree.props["data-size"], "standard");
+  window.dispatchEvent(
+    Object.assign(new Event("storage"), { key, storageArea: window.localStorage }),
+  );
+  const updated = h.render();
+  assert.equal(updated.tree.props["data-size"], "large");
+  assert.equal(updated.tree.props["data-spacing"], "comfortable");
+  assert.equal(updated.findAll((node) => node.props?.["data-bookmarked"])[0], undefined);
+  assert.equal(
+    updated.findAll((node) => node.props?.["data-room-paragraph"])[0].props["data-case-no"],
+    "1",
+  );
+  assert.deepEqual(JSON.parse(store.get(key)), remote);
+
+  // Another write before its event can be delivered must still be preserved.
+  store.set(key, JSON.stringify({ ...remote, size: "standard" }));
+  let notifications = 0;
+  window.addEventListener("dream-reader-state-change", () => notifications++);
+  updated.click("しおりを保存");
+  assert.equal(notifications, 1);
+  assert.deepEqual(JSON.parse(store.get(key)), { ...initial, spacing: "comfortable" });
+  assert.equal(h.render().tree.props["data-size"], "standard");
+  const status = () =>
+    h.render().findAll((node) => node.props?.role === "status")[0].props.children;
+  assert.match(status(), /保存しました/);
+  store.set(key, JSON.stringify({ ...initial, size: "large" }));
+  window.dispatchEvent(Object.assign(new Event("pageshow"), { persisted: true }));
+  assert.match(status(), /保存しました/, "typography alone does not invalidate the bookmark");
+  store.delete(key);
+  window.dispatchEvent(Object.assign(new Event("pageshow"), { persisted: true }));
+  assert.equal(status(), "");
+  assert.equal(h.render().tree.props["data-spacing"], "standard");
+  assert.equal(store.has(key), false);
+  h.dispose();
+});
+
+test("room save waits for a successful read and retains unsaved choices through recovery", () => {
+  const h = createRoomHarness();
+  const { key, window, store, initial } = h;
+  h.render().click("文字を大きく");
+  const { getItem, setItem } = window.localStorage;
+  window.localStorage.getItem = () => {
+    throw Error("denied");
+  };
+  h.render().click("しおりを保存");
+  assert.deepEqual(JSON.parse(store.get(key)), initial);
+  assert.match(
+    h.render().findAll((node) => node.props?.role === "status")[0].props.children,
+    /保存できません/,
+  );
+  window.localStorage.getItem = getItem;
+  window.localStorage.setItem = () => {
+    throw Error("quota");
+  };
+  h.render().click("しおりを保存");
+  assert.equal(h.render().tree.props["data-size"], "large");
+  window.localStorage.setItem = setItem;
+  store.set(key, JSON.stringify({ ...initial, spacing: "comfortable", bookmark: null }));
+  window.dispatchEvent(
+    Object.assign(new Event("storage"), { key, storageArea: window.localStorage }),
+  );
+  assert.match(
+    h.render().findAll((node) => node.props?.role === "status")[0].props.children,
+    /保存できません/,
+  );
+  h.render().click("しおりを保存");
+  assert.deepEqual(JSON.parse(store.get(key)), {
+    ...initial,
+    size: "large",
+    spacing: "comfortable",
+  });
+  h.dispose();
+});
+
+test("CASE 0 opens the same full-size Ciel print as the dossier only on request", () => {
+  const harness = createRoomHarness("0");
+  const initial = harness.render();
+  const ciel = DREAM_CHARACTERS.find(({ id }) => id === "ciel");
+  const portrait = (node) => node.type === "img" && node.props.src === ciel.portrait;
+  assert.equal(initial.findAll(portrait).length, 0);
+  initial.findAll((node) => node.props?.["aria-controls"] === "dream-scene-ciel")[0].props.onClick();
+  const [{ props }] = harness.render().findAll(portrait);
+  assert.equal(props.alt, ciel.portraitAlt);
+  assert.equal(props.srcSet, "/dream-chapter-ciel-delivery.webp");
+  assert.deepEqual([props.width, props.height], [1022, 1539]);
+});
 
 test("DreamReadingRoom sets data-turn-direction='next' | 'prev' across chapter buttons, select and footer pager", () => {
   const harness = createRoomHarness("1");

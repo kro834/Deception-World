@@ -5,7 +5,12 @@ import test from "node:test";
 const read = (path) => readFileSync(new URL(`../${path}`, import.meta.url), "utf8");
 
 const router = read("src/router.tsx");
-const loadGate = read("src/components/load-gate.tsx") + "\n" + read("src/components/route-scroll-guards.tsx") + "\n" + read("src/components/load-gate-context.tsx");
+const loadGate = [
+  "src/components/load-gate-controller.tsx",
+  "src/components/route-scroll-guards.ts",
+  "src/components/shared-navigation-context.ts",
+  "src/components/load-gate.tsx",
+].map(read).join("\n");
 const transitions = read("src/styles-route-transitions.css");
 const cutIns = read("src/styles-world/22.css");
 const zeus = read("src/components/zeus-button.tsx");
@@ -22,7 +27,7 @@ test("Back and Forward into the world keep the reading position; fresh entries s
   );
   assert.match(
     loadGate,
-    /router\.history\.subscribe\(\(\{ action, location \}\) => \{\s*const pop = action\.type === "BACK" \|\| action\.type === "FORWARD" \|\| action\.type === "GO";\s*const repeated = pop && location\.href === previousHref;\s*previousHref = location\.href;/,
+    /router\.history\.subscribe\(\(\{ action, location \}\) => \{\s*const pop = action\.type === "BACK" \|\| action\.type === "FORWARD" \|\| action\.type === "GO";[\s\S]{0,200}?const repeated =\s*pop &&\s*location\.href === previousLocation\.href &&\s*location\.state\.__TSR_key === previousLocation\.state\.__TSR_key;/,
   );
   // A native href="#top" click is a pop onto an unkeyed entry (still a reset);
   // only Back/Forward onto a router-keyed entry keeps the restored position.
@@ -35,9 +40,10 @@ test("Back and Forward into the world keep the reading position; fresh entries s
   // asked for explicitly, so every press jumps instead of gliding up.
   assert.match(
     loadGate,
-    /if \(repeated && location\.pathname === "\/world" && location\.hash === "#top"\) \{\s*setTopRepeat\(\(count\) => count \+ 1\);/,
+    /if \(sameSection \|\| \(repeated && location\.pathname === "\/world" && location\.hash === "#top"\)\) \{\s*setSameSectionVisit\(\(count\) => count \+ 1\);/,
   );
-  assert.match(loadGate, /\}, \[locationHash, pathname, topRepeat\]\);/);
+  assert.match(loadGate, /previousLocation = location;/);
+  assert.match(loadGate, /\}, \[locationHash, pathname, sameSectionVisit\]\);/);
   // Read once and cleared, so a later PUSH to /world still resets.
   assert.match(
     loadGate,
@@ -66,7 +72,12 @@ test("a keyboard activation focuses the destination in every navigation branch",
   );
   assert.match(
     loadGate,
-    /await preloadRouteWithDeadline\(\s*\(\) =>\s*navigate\(\{\s*to,\s*hash,\s*search: navigationSearch \?\? \(changesDocument \? undefined : true\),?\s*\}\),\s*requestSignal,\s*\{ proceedOnError: false \},\s*\);\s*if \(!isCurrent\(\)\) return;\s*if \(!ready\) \{\s*reportDelay\(\);\s*return;\s*\}\s*setDestinationPending\(false\);\s*skipDestinationReady\.current = true;\s*if \(focusDestination \|\| skipFocusRequested\.current\) focusRouteDestination\(hash\);\s*if \(hash\) await settleRouteHash\(hash\);/,
+    /await preloadRouteWithDeadline\(\s*\(\) =>\s*navigate\(\{\s*to,\s*hash,\s*search: navigationSearch \?\? \(changesDocument \? undefined : true\),?\s*\}\),\s*requestSignal,\s*\{ proceedOnError: false \},\s*\);\s*if \(!isCurrent\(\)\) return;\s*if \(!ready\) \{\s*reportDelay\(focusFrom\);\s*return;\s*\}/,
+  );
+  // The keyboard handoff runs only once a visible destination exists.
+  assert.match(
+    loadGate,
+    /stopMainWait\.current = finish;\s*waitingForMain = true;\s*return;\s*\}\s*setDestinationPending\(false\);\s*skipDestinationReady\.current = true;\s*if \(canHandOffFocus\(focusFrom\)\) \{\s*if \(focusDestination \|\| skipFocusRequested\.current\) focusRouteDestination\(hash\);\s*\}\s*if \(hash\) await settleRouteHash\(hash\);/,
   );
   assert.match(loadGate, /target\.focus\(\{ preventScroll: true \}\);/);
   assert.match(transitions, /\[data-route-focus="true"\]:focus \{\s*outline: none;\s*\}/);

@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { mkdtemp, rm } from "node:fs/promises";
+import { mkdtemp, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import sharp from "sharp";
@@ -136,4 +136,18 @@ test("quality condition differences suppress pixel comparison with a reason", as
   assert.equal(result.diffRatio, null);
   assert.equal(result.diffScreenshot, null);
   assert.match(result.reason, /conditions differ: worldEffects/);
+});
+
+test("strict validation rejects a JPEG with a PNG name even when conditions differ", async (t) => {
+  const { dir, run } = await fixture(t);
+  const candidate = run("candidate", "renamed.png");
+  candidate.conditions = candidate.conditionsAfter = { ...observed, worldEffects: "economy" };
+  const jpeg = await sharp(join(dir, "base.png")).jpeg().toBuffer();
+  await writeFile(join(dir, candidate.screenshot), jpeg);
+  await assert.rejects(
+    compareScreenshots({ runs: [run("baseline", "base.png"), candidate] }, dir, {
+      requireValidPng: true,
+    }),
+    /Invalid browser screenshot: renamed\.png/,
+  );
 });

@@ -42,7 +42,13 @@ test("missing selected verifier is visible in plan and fails run and compare bef
         : JSON.parse(await readFile(join(output, "report.json"), "utf8"));
     assert.deepEqual(
       report.unavailableChecks.map((check) => check.id),
-      ["verify-gallery-controls-focus", "verify-gallery-title-recovery", "verify-gallery-viewer-polish"],
+      [
+        "verify-gallery-controls-focus",
+        "verify-gallery-title-recovery",
+        "verify-gallery-viewer-polish",
+        "verify-gallery-dream-preferences",
+        "verify-gallery-post-recovery",
+      ],
     );
     if (mode !== "plan") {
       assert.equal(report.status, "failed");

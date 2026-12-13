@@ -23,6 +23,45 @@ const compiled = ts.transpileModule(
   },
 ).outputText;
 
+test("returning to a broken World poster cannot clear its retry control as a cache hit", async () => {
+  const restore = home.slice(
+    home.indexOf("if (ticket.poster != null"),
+    home.indexOf("if (ticket.locked != null"),
+  );
+  const { outputText } = ts.transpileModule(restore, {
+    compilerOptions: { target: ts.ScriptTarget.ES2022 },
+  });
+  for (const [complete, width, src, retry] of [
+    [true, 0, "/first.webp", true],
+    [true, 900, "/first.webp", false],
+    [false, 0, "/first.webp", false],
+    [true, 0, null, false],
+  ]) {
+    const calls = [];
+    const failures = [];
+    const posterRestoring = { current: false };
+    const image = { complete, naturalWidth: width, getAttribute: () => src };
+    runInNewContext(outputText, {
+      POSTERS: [{}],
+      ticket: { poster: 0 },
+      shellRef: { current: { querySelector: () => image } },
+      cancelPosterShuffle() {},
+      shuffleRunId: { current: 1 },
+      posterRestoring,
+      goPoster(index, options) {
+        calls.push([index, !!options?.retry]);
+        // show() immediately resolves true for the same index without retry.
+        return Promise.resolve(!options?.retry);
+      },
+      setPosterFailure: (index) => failures.push(index),
+    });
+    await Promise.resolve();
+    assert.deepEqual(calls, [[0, retry]]);
+    assert.deepEqual(failures, [retry ? 0 : null]);
+    assert.equal(posterRestoring.current, false);
+  }
+});
+
 function harness({ reducedMotion = true, random = 0, deferPresentation = false } = {}) {
   const timers = [];
   const images = [];

@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { readFileSync, statSync } from "node:fs";
 import test from "node:test";
+import discussionAssets from "../src/lib/discussion/image-assets.generated.ts";
 import {
   EPISODE_THUMBNAILS,
   MANAGER_THUMBNAILS,
@@ -78,17 +79,49 @@ test("episode and manager cards and the Zeus button use the right-sized sets", (
   );
   assert.match(episode.sizes, /^\(max-width: 560px\) calc\(100vw - 84px\),/);
   assert.deepEqual(episodeThumbnail("/unknown.jpeg"), {});
-  // Height-bound artwork asks for the slot height times its aspect ratio.
-  // Re-pinned 2026-10-15: the STAGE grid's slot is 297 px tall from 1366 px (not 179).
-  assert.match(
+  // The six round pictures and 05's icons share a selection. The three
+  // present in 04 keep the larger portrait allowance too.
+  assert.equal(
     managerThumbnail("zeus").sizes,
-    /\(max-width: 860px\) calc\(60vw - 11px\), .*, 384px$/,
+    "(max-width: 560px) and (hover: none) calc(43vw - 17px), (max-width: 560px) calc(48vw - 20px), (hover: none) 196px, 228px",
   );
-  assert.match(
-    managerThumbnail("reemu").sizes,
-    /\(max-width: 860px\) calc\(28vw - 5px\), .*, 179px$/,
+  for (const key of ["opus", "lejas-portrait"]) {
+    assert.equal(
+      managerThumbnail(key).sizes,
+      "(max-width: 560px) and (hover: none) calc(35vw - 12px), (max-width: 560px) calc(38vw - 20px), (hover: none) 160px, 180px",
+    );
+  }
+  assert.equal(
+    managerThumbnail("opus").srcSet,
+    "/manager-opus-240.webp 240w, /manager-opus-thumb-480.webp 480w, /manager-opus-thumb.webp 640w",
   );
-  // Zeus's landscape card covers 383 px at 1366+: a 960 px step from its 1424 px source.
+  assert.ok(discussionAssets["/manager-opus-thumb.jpeg"]);
+  assert.equal(
+    discussionAssets["/manager-opus-240.webp"],
+    discussionAssets["/manager-opus-thumb.jpeg"],
+  );
+  for (const [key, tablet] of Object.entries({
+    "rex-loi": "calc(31.1vw - 6px)",
+    shuza: "calc(32.7vw - 6px)",
+    reemu: "calc(28vw - 5px)",
+  })) {
+    assert.equal(
+      managerThumbnail(key).sizes,
+      `(max-width: 559px) min(246px, calc(82vw - 40px)), (max-width: 699px) and (orientation: portrait) 35vw, (max-width: 860px) max(190px, ${tablet}), (max-width: 899px) 26vw, clamp(180px, calc(19.5vw - 14px), 246px)`,
+      key,
+    );
+    const { variants } = MANAGER_THUMBNAILS[key];
+    const pick = (css, dpr) => variants.find((v) => v.width >= css * dpr) ?? variants.at(-1);
+    const phone = (w) => Math.min(246, 0.82 * w - 40);
+    const desktop = (w) => Math.max(180, Math.min(246, 0.195 * w - 14));
+    assert.equal(pick(phone(320), 2).width, 480, key);
+    assert.equal(pick(phone(390), 1).width, 480, key);
+    assert.equal(pick(phone(390), 2), variants.at(-1), key);
+    assert.equal(pick(phone(430), 3), variants.at(-1), key);
+    assert.equal(pick(desktop(1280), 2).width, 480, key);
+    assert.equal(pick(desktop(1440), 2), variants.at(-1), key);
+  }
+  // Zeus keeps the full 960px candidate drawn from the 1424px source.
   assert.match(
     managerThumbnail("zeus").srcSet,
     /\/manager-zeus-thumb\.webp 640w, \/manager-zeus-thumb-960\.webp 960w$/,

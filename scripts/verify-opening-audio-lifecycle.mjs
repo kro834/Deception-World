@@ -21,8 +21,11 @@ const scenarios = [
 
 async function assertOpeningHitTargets(page, skipExpected = false) {
   const hits = await page.evaluate(() => {
-    const deck = document.querySelector(".cine-replay-slot");
+    const stage = document.querySelector(".cine-stage");
+    const deck = stage.querySelector(".cine-replay-slot");
     const rect = deck.getBoundingClientRect();
+    const enter = deck.querySelector("button.cine-btn-primary");
+    const entry = enter.getBoundingClientRect();
     const ownsPoint = (element) => {
       const box = element.getBoundingClientRect();
       const hit = document.elementFromPoint(box.left + box.width / 2, box.top + box.height / 2);
@@ -30,20 +33,31 @@ async function assertOpeningHitTargets(page, skipExpected = false) {
     };
     const buttons = [...deck.querySelectorAll("button")].filter((button) => {
       const box = button.getBoundingClientRect();
-      return !button.disabled && box.width > 0 && box.height > 0;
+      // Include the reserved ENTER position even while the deck is hidden.
+      return button === enter || (box.width > 0 && box.height > 0);
     });
-    const blank = document.elementFromPoint(rect.left + 4, rect.top + rect.height / 2);
+    // ENTER fills the left edge. Sample the gap, or the single pill's outer corner.
+    const blankX = buttons.length === 2
+      ? (entry.right + buttons[1].getBoundingClientRect().left) / 2
+      : rect.left + 2;
+    const blank = document.elementFromPoint(blankX, rect.top + 2);
     const skip = document.querySelector(".cine-skip");
     const skipBox = skip.getBoundingClientRect();
     return {
       viewport: { width: innerWidth, height: innerHeight },
-      phase: document.querySelector(".cine-stage").className,
+      phase: stage.className,
+      entryState: stage.dataset.openingEntry,
+      deckHidden: deck.getAttribute("aria-hidden"),
+      enterVisible: getComputedStyle(enter).visibility === "visible",
+      enterCenter: { x: entry.left + entry.width / 2, y: entry.top + entry.height / 2 },
+      reducedMotion: matchMedia("(prefers-reduced-motion: reduce)").matches,
       deckPointerEvents: getComputedStyle(deck).pointerEvents,
       blankHitsDeck: blank?.closest(".cine-replay-slot") === deck,
       buttons: buttons.map((button) => {
         const box = button.getBoundingClientRect();
         return {
           label: button.textContent.trim(),
+          disabled: button.disabled,
           ownsPoint: ownsPoint(button),
           width: box.width,
           height: box.height,
@@ -55,6 +69,9 @@ async function assertOpeningHitTargets(page, skipExpected = false) {
             box.bottom > skipBox.top,
         };
       }),
+      stageScroll: [stage.scrollLeft, stage.scrollTop],
+      skipTop: skipBox.top,
+      skipDisabled: skip.disabled,
       skipOwnsPoint: !skip.disabled && ownsPoint(skip),
       skipSize: { width: skipBox.width, height: skipBox.height },
     };
@@ -65,11 +82,18 @@ async function assertOpeningHitTargets(page, skipExpected = false) {
     false,
     "the full-width deck's blank space must not intercept SKIP",
   );
-  assert.ok(hits.buttons.length > 0, "early ENTER remains an available pointer target");
-  assert.ok(
-    hits.buttons.every((button) => button.ownsPoint && button.width >= 44 && button.height >= 44),
-    JSON.stringify(hits),
-  );
+  const detail = JSON.stringify(hits);
+  assert.deepEqual(hits.stageScroll, [0, 0], detail);
+  assert.equal(hits.entryState, skipExpected ? "pending" : "ready", detail);
+  assert.equal(hits.skipDisabled, !skipExpected, detail);
+  assert.equal(hits.deckHidden, String(skipExpected), detail);
+  assert.equal(hits.enterVisible, !skipExpected, detail);
+  assert.equal(hits.buttons.length, skipExpected || hits.reducedMotion ? 1 : 2, detail);
+  for (const button of hits.buttons) {
+    assert.equal(button.disabled, skipExpected, detail);
+    assert.equal(button.ownsPoint, !skipExpected, detail);
+    assert.ok(button.width >= 44 && button.height >= 44, detail);
+  }
   if (skipExpected) {
     assert.equal(hits.skipOwnsPoint, true, JSON.stringify(hits));
     assert.ok(hits.skipSize.width >= 44 && hits.skipSize.height >= 44, JSON.stringify(hits));
@@ -121,13 +145,23 @@ try {
       };
     });
     await page.goto(new URL("/?opening=1", base).href);
-    await page.locator(".cine-stage").waitFor();
-    await assertOpeningHitTargets(page);
+    const startsPlaying = scenario.reducedMotion !== "reduce";
+    await page
+      .locator(startsPlaying ? ".cine-stage.is-playing" : ".cine-stage.is-complete")
+      .waitFor();
+    const initialHits = await assertOpeningHitTargets(page, startsPlaying);
     assert.equal(await page.locator(".cine-always, audio, [aria-keyshortcuts='M']").count(), 0);
     assert.equal(await page.getByRole("button", { name: /音声を(?:オン|オフ)|SOUND/i }).count(), 0);
     await page.keyboard.press("m");
+    if (scenario.name === "early-entry") {
+      // A press at the future entrance must stay on the silent title until SKIP.
+      await page.mouse.click(initialHits.enterCenter.x, initialHits.enterCenter.y);
+      await assertOpeningHitTargets(page, true);
+      await page.getByRole("button", { name: "オープニングをスキップ" }).click();
+      await page.locator(".cine-stage.is-complete").waitFor();
+      await assertOpeningHitTargets(page);
+    }
     if (scenario.replays > 0) {
-      await page.locator(".cine-stage.is-playing").waitFor();
       for (let run = 0; run < scenario.replays; run++) {
         if (run > 0) {
           // Keep the existing 600 ms anti-double-tap guard; it is not an audio gate.

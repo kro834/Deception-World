@@ -215,6 +215,14 @@ export class GalleryRequestError extends Error {
   }
 }
 
+// Retrying the whole upload allocates a new ID. A lost completion response can
+// mean the image was published already, so it must not go back in the picker.
+export class GalleryPostUnconfirmedError extends Error {
+  constructor() {
+    super("投稿の応答を確認できませんでした。再投稿する前に「みんなの投稿」で公開結果をご確認ください。");
+  }
+}
+
 function isCommunityGalleryTitle(value: unknown): value is CommunityGalleryTitle {
   if (!value || typeof value !== "object") return false;
   const entry = value as Partial<CommunityGalleryTitle>;
@@ -512,7 +520,9 @@ export async function postCommunityGalleryImage(
   file: File,
   token?: string,
   client?: SupabaseClient,
+  signal?: AbortSignal,
 ): Promise<{ post: CommunityGalleryPost }> {
+  signal?.throwIfAborted();
   validateCommunityImageFile(file);
   const reservation = await galleryRequest<{ uploadId: string; path: string; token: string }>(
     "/api/gallery/upload",
@@ -533,6 +543,9 @@ export async function postCommunityGalleryImage(
     throw new Error("画像の送信先を確認できませんでした。ページを読み直してください。");
   const storageClient =
     client ?? (await createGalleryStorageClient(await readCommunityGalleryConfig()));
+  // A different member can take over the page while a step is pending. Don't
+  // launch the next step in that session, or interrupt an issued completion.
+  signal?.throwIfAborted();
   // The storage client takes no signal: a stalled upload is given up on here.
   let stalled: ReturnType<typeof setTimeout> | undefined;
   const { error } = await Promise.race([
@@ -551,18 +564,35 @@ export async function postCommunityGalleryImage(
     }),
   ]).finally(() => globalThis.clearTimeout(stalled));
   if (error) throw new Error("画像の送信に失敗しました。接続を確認してお試しください。");
-  const result = await galleryRequest<{ post: CommunityGalleryPost }>(
-    "/api/gallery/upload/complete",
-    {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ uploadId: reservation.uploadId }),
-    },
-    token,
-    90_000,
-  );
-  if (!isCommunityGalleryPost(result.post))
-    throw new Error("投稿の応答を確認できませんでした。再読み込みして公開結果をご確認ください。");
+  signal?.throwIfAborted();
+  let result: { post: CommunityGalleryPost };
+  try {
+    result = await galleryRequest(
+      "/api/gallery/upload/complete",
+      {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ uploadId: reservation.uploadId }),
+      },
+      token,
+      90_000,
+    );
+  } catch (failure) {
+    // The API can fail while constructing a receipt after publication. Keep
+    // explicit refusals (including quota) distinct from that unknown outcome.
+    if (
+      failure instanceof GalleryRequestError &&
+      [400, 401, 403, 404, 410, 413, 415, 429, 507].includes(failure.status)
+    )
+      throw failure;
+    throw new GalleryPostUnconfirmedError();
+  }
+  if (
+    !isCommunityGalleryPost(result.post) ||
+    result.post.id !== reservation.uploadId ||
+    result.post.deletedAt
+  )
+    throw new GalleryPostUnconfirmedError();
   return result;
 }
 export async function updateCommunityGalleryTitle(

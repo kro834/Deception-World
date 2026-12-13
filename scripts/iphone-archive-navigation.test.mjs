@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { readFileSync, readdirSync } from "node:fs";
 import test from "node:test";
 
-const loadGate = readFileSync(new URL("../src/components/load-gate.tsx", import.meta.url), "utf8");
+const loadGate = readFileSync(new URL("../src/components/load-gate-controller.tsx", import.meta.url), "utf8");
 const worldChrome = readFileSync(
   new URL("../src/components/world/world-chrome.tsx", import.meta.url),
   "utf8",

@@ -27,7 +27,7 @@ import {
    deploying in the route transition screen only. */
 
 const read = (path) => readFileSync(new URL(`../${path}`, import.meta.url), "utf8");
-const gate = read("src/components/load-gate.tsx");
+const gate = read("src/components/load-gate-controller.tsx");
 const sequence = read("src/components/extreme-saga/extreme-entry-sequence.tsx");
 const stage = read("src/components/extreme-saga/extreme-entry-stage.tsx");
 const engine = read("src/lib/extreme-suitup-engine.ts");

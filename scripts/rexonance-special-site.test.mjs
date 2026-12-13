@@ -11,7 +11,7 @@ const menu = read("src/components/world/world-chrome.tsx");
 const styles = read("src/styles-rexonance-saga.css");
 const liquidStyles = read("src/styles-world/12.css");
 const transitions = read("src/styles-route-transitions.css");
-const loadGate = read("src/components/load-gate.tsx");
+const loadGate = read("src/components/load-gate-controller.tsx");
 const loader = read("src/lib/asset-loader.ts");
 
 test("revised punch and kick comparisons derive every displayed figure from the catalog", () => {

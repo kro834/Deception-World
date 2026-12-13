@@ -30,6 +30,7 @@ test("every related record resolves to an existing archive target and its unchan
   assert.deepEqual(WORLD_RECORD_CONTEXTS.map(({ no }) => no), ["01", "02", "03", "04", "05", "06"]);
   for (const context of WORLD_RECORD_CONTEXTS) {
     assert.ok(episodeNumbers.has(context.no), context.no);
+    assert.ok(context.groups.length > 0, `EP.${context.no} has no related record navigation`);
     const hrefs = [];
     for (const group of context.groups) {
       assert.ok(["世界と組織", "舞台", "用語集"].includes(group.label), group.label);
@@ -44,6 +45,14 @@ test("every related record resolves to an existing archive target and its unchan
   }
 });
 
+test("EP.06 links to the existing CODE brief and 反管理権限 glossary entry", () => {
+  const episode = WORLD_RECORD_CONTEXTS.find(({ no }) => no === "06");
+  assert.deepEqual(
+    episode.groups.flatMap(({ links }) => links.map(({ href }) => href)),
+    ["#wa-brief-code", "#wa-term-反管理権限"],
+  );
+});
+
 test("episode links retain their story context without creating new canon or destinations", () => {
   const notes = new Map(
     WORLD_EPISODE_NOTES.map((episode) => [episode.no, [episode.stage, ...episode.synopsis].join("")]),
@@ -53,7 +62,18 @@ test("episode links retain their story context without creating new canon or des
       for (const { href, label } of links) {
         // The existing catalogue label names the episode's doorway passage;
         // no replacement prose is introduced by the link.
-        const sourceMention = label === "夢への扉" ? "夢へ通じる扉" : label;
+        let sourceMention = label === "夢への扉" ? "夢へ通じる扉" : label;
+        // The revised EP.06 names the rescued agent, not his organization.
+        // Require the alert, the agent's own identification and the rescue.
+        if (context.no === "06" && href === "#wa-brief-code") {
+          const brief = WORLD_BRIEF.find(({ id }) => id === "code");
+          assert.equal(label, "CODE");
+          assert.match(notes.get("05"), /CODE英国支部から緊急迎撃アラート[^。]*。[^。]*ジェームズ/);
+          assert.ok(brief.said.some(({ by, text }) =>
+            by === "ジェームズ・スミス" && text.includes("『CODE』のエージェント"),
+          ));
+          sourceMention = "真守とジェームズを両腕に抱えて";
+        }
         assert.ok(notes.get(context.no).includes(sourceMention), `${context.no}: ${label}`);
         assert.match(href, /^#wa-(brief|location|term)-/);
       }

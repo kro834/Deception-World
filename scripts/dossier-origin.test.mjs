@@ -67,7 +67,7 @@ test("header and footer returns use reactive URL state, with the original defaul
 });
 
 test("guarded navigation keeps the origin in native links, retry links and every route branch", () => {
-  const gate = read("src/components/load-gate.tsx");
+  const gate = read("src/components/load-gate-controller.tsx") + read("src/components/load-gate.tsx");
   assert.equal(guardedHref("/riders/saga", "forms", CAST_ROSTER_SEARCH), "/riders/saga?from=cast-roster#forms");
   assert.equal(guardedHref("/world", "cast-roster"), "/world#cast-roster");
   assert.equal(guardedHref("/world", undefined, {}), "/world");
@@ -79,7 +79,7 @@ test("guarded navigation keeps the origin in native links, retry links and every
     2,
   );
   assert.equal((gate.match(/await commitCoveredDestination\((?:riderState)?\)/g) ?? []).length, 4);
-  assert.match(gate, /const riderState = riderNavigationState\(to, hash, focusDestination\);\s*if \(!\(await commitCoveredDestination\(riderState\)\)/);
+  assert.match(gate, /const riderState = riderNavigationState\(to, hash, focusDestination, fromRiderControl\);\s*if \(!\(await commitCoveredDestination\(riderState\)\)/);
   assert.match(gate, /search: navigationSearch \?\? \(changesDocument \? undefined : true\)/);
   assert.match(
     gate,

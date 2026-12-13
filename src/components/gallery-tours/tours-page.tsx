@@ -316,7 +316,13 @@ export function GalleryToursPage({
           <SideMenuTrigger open={menuOpen} onOpenChange={setMenuOpen} />
         </div>
       </header>
-      <main id="main" ref={mainRef} className="gallery-tours-main">
+      <main
+        id="main"
+        ref={mainRef}
+        className="gallery-tours-main"
+        tabIndex={-1}
+        data-skip-native-target=""
+      >
         {tour && activeWorkId ? (
           <>
             <GalleryTourTheatre

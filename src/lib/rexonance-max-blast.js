@@ -233,10 +233,17 @@ export function createRexonanceMaxBlast(doc, size, core, coarse = false) {
   const fieldRows = rows + headRows;
   const fireCanvas = make(cols, fieldRows);
   const field = new Float32Array(cols * fieldRows);
-  // Per figure cell: the armour is there (it can burn), and what it feeds
-  // the fire this frame; per column, how fast the heat cools up it.
+  // Per figure cell: the armour is there (it can burn), how much of it has
+  // caught, and what it feeds the fire this frame. Keep the strength in
+  // double precision, before the ripple and the existing Float32 feed.
   const body = new Uint8Array(cols * rows);
+  const fuel = new Float64Array(cols * rows);
   const fed = new Float32Array(cols * rows);
+  // A tongue can be well above its source. Carry that armour cell's index
+  // with the rising heat so rewinding cools just the cells that lost fuel.
+  const origin =
+    body.length <= 65536 ? new Uint16Array(field.length) : new Uint32Array(field.length);
+  // Each column cools at its own rate.
   const cooling = new Float32Array(cols);
   // The fire's colour by heat (0 – 255): the forest ramp, pale only at its
   // hottest.
@@ -245,15 +252,23 @@ export function createRexonanceMaxBlast(doc, size, core, coarse = false) {
     const c = ramp(RAMP_SOOTY, 0.12 + 0.82 * (k / 255));
     for (let ch = 0; ch < 3; ch += 1) fireColours[k * 3 + ch] = Math.round(255 * c[ch + 1]);
   }
-  let noise = 0x2545f491;
+  const initialNoise = 0x2545f491;
+  let noise = initialNoise;
   const random = () => {
     noise ^= noise << 13;
     noise ^= noise >>> 17;
     noise ^= noise << 5;
     return (noise >>> 0) / 4294967296;
   };
-  let stepped = -1;
+  let stepped = null;
   let smouldering = false;
+  function quench() {
+    if (stepped === null) return;
+    field.fill(0);
+    stepped = null;
+    smouldering = false;
+    noise = initialNoise;
+  }
   // (The masks are drawn from every frame: on the GPU. The suits are read
   // back once, at registration, from a canvas of their own.)
   const probe = make(cols, rows);
@@ -270,10 +285,18 @@ export function createRexonanceMaxBlast(doc, size, core, coarse = false) {
   const charPixels = charBrush?.createImageData(cols, rows) ?? null;
   const glowPixels = glowBrush?.createImageData(cols, rows) ?? null;
   const firePixels = fireBrush?.createImageData(cols, fieldRows) ?? null;
-  // Only alpha varies. All three mask colours are white throughout the play.
-  revealPixels?.data.fill(255);
-  charPixels?.data.fill(255);
-  glowPixels?.data.fill(255);
+  for (const mask of [revealPixels, charPixels, glowPixels]) mask?.data.fill(255);
+  const pose = {
+    progress: -1,
+    maskProgress: -1,
+    whole: false,
+    charring: false,
+    glowing: false,
+    x: 0,
+    y: 0,
+    width: 0,
+    height: 0,
+  };
   // Per cell: when the front reaches it, and its reach from the reactor.
   const at = new Float32Array(cols * rows);
   const reachOf = new Float32Array(cols * rows);
@@ -292,14 +315,11 @@ export function createRexonanceMaxBlast(doc, size, core, coarse = false) {
   let from = null;
   let to = null;
   let fireGL = null;
-  // The armouring masks depend only on the scrubbed pose. At rest only
-  // the flame texture animates. Keep the last upload until the pose changes.
-  let maskProgress = -1;
-  let left, right, top, bottom, whole, charring, glowing;
 
   function register(standard, max) {
     from = standard;
     to = max;
+    pose.progress = pose.maskProgress = -1;
     plateCount = sparkCount = 0;
     if (!revealBrush) return;
     // Both suits' armour, read once at the cells' grain.
@@ -371,10 +391,7 @@ export function createRexonanceMaxBlast(doc, size, core, coarse = false) {
       body[i] = solid(i) ? 1 : 0;
       if (body[i]) firstIgnition = Math.min(firstIgnition, at[i]);
     }
-    field.fill(0);
-    maskProgress = -1;
-    stepped = -1;
-    smouldering = false;
+    quench();
     if (!alpha || (fireGL && !fireGL.available())) {
       fireGL?.dispose();
       fireGL = null;
@@ -468,6 +485,89 @@ export function createRexonanceMaxBlast(doc, size, core, coarse = false) {
     }
   }
 
+  // Scrubbing changes these masks and the fuel. At the same progress only
+  // the clock-dependent heat field changes, so the mask canvases stay put.
+  function updatePose(u) {
+    const rewinding = stepped !== null && u < pose.progress && u < MAX_BLAST.clear[0];
+    const wasClearing = pose.progress > MAX_BLAST.clear[0];
+    const revealStarted = u > MAX_BLAST.reveal[0];
+    const revealed = u >= MAX_BLAST.reveal[1];
+    // Keep the last partial pose intact while the final art is shown.
+    const reuseMasks = revealed || u === pose.maskProgress;
+    const reveal = reuseMasks ? null : revealPixels.data;
+    const char = reuseMasks ? null : charPixels.data;
+    const lit = reuseMasks ? null : glowPixels.data;
+    let left = cols;
+    let right = -1;
+    let top = rows;
+    let bottom = -1;
+    let whole = true;
+    let charring = false;
+    let glowing = false;
+    let burning = 0;
+    // After the reveal the shader alone supplies the fire.
+    // Preserve the last partial mask and its bounds during the full reveal.
+    // CPU heat still follows the current progress when seeking backwards.
+    const cells = reuseMasks && fireGL ? 0 : at.length;
+    for (let i = 0; i < cells; i += 1) {
+      const alpha = i * 4 + 3;
+      if (!fireGL) {
+        const strength = body[i] ? maxBlastFire(u, at[i]) : 0;
+        if (rewinding) {
+          // Use the feed buffer for these ratios until the next simulation
+          // step. During clearing the front had covered all the armour.
+          const previous = wasClearing ? 1 : fuel[i];
+          fed[i] = strength < previous ? strength / previous : 1;
+        }
+        fuel[i] = strength;
+        burning = Math.max(burning, strength);
+      }
+      // The centre-out reveal is zero before its beat and complete
+      // everywhere at its end. Only the fire still needs the fuel then.
+      if (reuseMasks) continue;
+      const m = revealStarted ? 255 * maxBlastReveal(u, reachOf[i]) : 0;
+      if (revealStarted) reveal[alpha] = m;
+      if (m < 255) whole = false;
+      const c = 255 * 0.85 * maxBlastChar(u, at[i]) * (1 - m / 255);
+      char[alpha] = c;
+      if (c > 0) charring = true;
+      const g = 255 * maxBlastGlow(u, at[i]) * (1 - m / 255);
+      lit[alpha] = g;
+      if (g > 0) glowing = true;
+      if (m > 0 || c > 0 || g > 0) {
+        const col = i % cols;
+        const row = (i - col) / cols;
+        if (col < left) left = col;
+        if (col > right) right = col;
+        if (row < top) top = row;
+        if (row > bottom) bottom = row;
+      }
+    }
+    // Cool only the heat from armour the front has receded from. Keep
+    // the rest of the sheet moving, including the tongues in the air.
+    if (!burning) quench();
+    else if (rewinding)
+      for (let i = 0; i < field.length; i += 1) field[i] *= fed[origin[i]];
+    pose.progress = u;
+    if (reuseMasks) return;
+    pose.maskProgress = u;
+    pose.whole = whole;
+    pose.charring = charring;
+    pose.glowing = glowing;
+    pose.width = 0;
+    if (whole || right < 0) return;
+
+    const cw = W / cols;
+    const ch = H / rows;
+    pose.x = Math.max(0, Math.floor((left - 1) * cw));
+    pose.y = Math.max(0, Math.floor((top - 1) * ch));
+    pose.width = Math.min(W, Math.ceil((right + 2) * cw)) - pose.x;
+    pose.height = Math.min(H, Math.ceil((bottom + 2) * ch)) - pose.y;
+    if (charring) charBrush.putImageData(charPixels, 0, 0);
+    if (glowing) glowBrush.putImageData(glowPixels, 0, 0);
+    if (revealStarted) revealBrush.putImageData(revealPixels, 0, 0);
+  }
+
   let scratchDirty = false;
   // Draws `art` through `mask` (cells) into the scratch layer within x, y,
   // w, h (figure px).
@@ -511,7 +611,10 @@ export function createRexonanceMaxBlast(doc, size, core, coarse = false) {
       reachT = bounds ? bounds[1] : -Infinity;
       reachR = bounds ? bounds[2] : Infinity;
       reachB = bounds ? bounds[3] : Infinity;
-      if (!(u > 0) || !standard || !max) return;
+      if (!(u > 0) || !standard || !max) {
+        quench();
+        return;
+      }
       if (
         !layer ||
         !revealPixels ||
@@ -532,48 +635,11 @@ export function createRexonanceMaxBlast(doc, size, core, coarse = false) {
         return;
       }
       if (standard !== from || max !== to) register(standard, max);
-      const gpuFire = fireGL?.available();
-      // A completed reveal draws the art directly. Leave the last partial
-      // pose intact so a backwards seek can reuse its masks and bounds.
-      const revealed = u >= MAX_BLAST.reveal[1];
-      const revealing = u > MAX_BLAST.reveal[0];
-      const updateMasks = !revealed && maskProgress !== u;
-      if (updateMasks) {
-        maskProgress = u;
-        const reveal = revealPixels.data;
-        const char = charPixels.data;
-        const lit = glowPixels.data;
-        left = cols;
-        right = -1;
-        top = rows;
-        bottom = -1;
-        whole = true;
-        charring = false;
-        glowing = false;
-        for (let i = 0; i < at.length; i += 1) {
-          const o = i * 4;
-          const m = revealing ? 255 * maxBlastReveal(u, reachOf[i]) : 0;
-          if (revealing) reveal[o + 3] = m;
-          if (m < 255) whole = false;
-          const c = 255 * 0.85 * maxBlastChar(u, at[i]) * (1 - m / 255);
-          char[o + 3] = c;
-          if (c > 0) charring = true;
-          const g = 255 * maxBlastGlow(u, at[i]) * (1 - m / 255);
-          lit[o + 3] = g;
-          if (g > 0) glowing = true;
-          if (m > 0 || c > 0 || g > 0) {
-            const col = i % cols;
-            const row = (i - col) / cols;
-            if (col < left) left = col;
-            if (col > right) right = col;
-            if (row < top) top = row;
-            if (row > bottom) bottom = row;
-          }
-        }
-      }
+      const poseChanged = u !== pose.progress;
+      if (poseChanged) updatePose(u);
       ctx.globalAlpha = 1;
       const shade = maxBlastShade(u);
-      if (revealed || whole) {
+      if (u >= MAX_BLAST.reveal[1] || pose.whole) {
         ctx.globalCompositeOperation = "destination-out";
         ctx.drawImage(standard, 0, 0, W, H);
         ctx.globalCompositeOperation = "source-over";
@@ -583,13 +649,8 @@ export function createRexonanceMaxBlast(doc, size, core, coarse = false) {
           ctx.drawImage(smoked, 0, 0, W, H);
           ctx.globalAlpha = 1;
         }
-      } else if (right >= 0) {
-        const cw = W / cols;
-        const ch = H / rows;
-        const x = Math.max(0, Math.floor((left - 1) * cw));
-        const y = Math.max(0, Math.floor((top - 1) * ch));
-        const w = Math.min(W, Math.ceil((right + 2) * cw)) - x;
-        const h = Math.min(H, Math.ceil((bottom + 2) * ch)) - y;
+      } else if (pose.width > 0) {
+        const { x, y, width: w, height: h } = pose;
         // A scaled draw can sample just outside its source rectangle. On a
         // reverse scrub the previous, wider mask still occupies that border.
         // Clear it before the clip, keeping the actual cut-out unchanged.
@@ -600,24 +661,21 @@ export function createRexonanceMaxBlast(doc, size, core, coarse = false) {
         layer.rect(x, y, w, h);
         layer.clip();
         // The armour chars under the fire…
-        if (charring) {
-          if (updateMasks) charBrush.putImageData(charPixels, 0, 0);
+        if (pose.charring) {
           masked(charred, charCanvas, x, y, w, h);
           ctx.globalCompositeOperation = "source-over";
           ctx.drawImage(scratch, x, y, w, h, x, y, w, h);
         }
         // …lit by it: one continuous light spreading over the armour from
         // the reactor, its edge the hottest (no fire starts on its own).
-        if (glowing) {
-          if (updateMasks) glowBrush.putImageData(glowPixels, 0, 0);
+        if (pose.glowing) {
           masked(kindled, glowCanvas, x, y, w, h);
           ctx.globalCompositeOperation = "screen";
           ctx.globalAlpha = 0.5;
           ctx.drawImage(scratch, x, y, w, h, x, y, w, h);
           ctx.globalAlpha = 1;
         }
-        if (revealing) {
-          if (updateMasks) revealBrush.putImageData(revealPixels, 0, 0);
+        if (u > MAX_BLAST.reveal[0]) {
           // …and is blown off: the old armour's pixels go (the scene's light
           // round them stays)…
           masked(standard, revealCanvas, x, y, w, h);
@@ -653,7 +711,8 @@ export function createRexonanceMaxBlast(doc, size, core, coarse = false) {
       const roar = maxBlastRoar(u);
       // The floor's glow: one band under the feet, spreading outward as the
       // floor catches (its flames stand in it).
-      const floorLit = smooth(span(u, MAX_BLAST.floor)) * (1 - smooth(span(u, MAX_BLAST.clear)));
+      const remaining = 1 - smooth(span(u, MAX_BLAST.clear));
+      const floorLit = smooth(span(u, MAX_BLAST.floor)) * remaining;
       if (floorLit > 0.004) {
         ctx.globalAlpha = 0.55 * Math.min(1, floorLit * 2);
         // (Kept off the canvas's bottom edge, where it would be cut.)
@@ -670,17 +729,23 @@ export function createRexonanceMaxBlast(doc, size, core, coarse = false) {
       // into the air, wherever it has caught (taller and hotter as it
       // swells and roars up with the blast). Nothing is drawn on its own,
       // so nothing reads as a spot.
-      let cpuFire = !gpuFire;
-      if (gpuFire && u > MAX_BLAST.ignite[0] && u < MAX_BLAST.clear[1]) {
-        cpuFire = !fireGL.draw(ctx, u, clock, floorLit, swell, roar, bounds);
-        if (cpuFire) {
+      if (fireGL && u > MAX_BLAST.ignite[0] && u < MAX_BLAST.clear[1]) {
+        if (!fireGL.draw(ctx, u, clock, floorLit, swell, roar, bounds)) {
           fireGL.dispose();
           fireGL = null;
+          // Even a held pose needs CPU fuel immediately on context loss.
+          // Keep the current masks and seed the first step at this progress.
+          for (let i = 0; i < at.length; i += 1) {
+            fuel[i] = body[i] ? maxBlastFire(u, at[i]) : 0;
+          }
         }
       }
-      if (cpuFire && fireBrush && (smouldering || maxBlastFire(u, firstIgnition) > 0.01)) {
+      // A second paint at the very same time and progress reuses this
+      // frame, including its noise sequence. A scrub can change either.
+      const burning = !fireGL && (maxBlastFire(u, firstIgnition) > 0.01 || smouldering) && fireBrush;
+      if (burning && (poseChanged || clock !== stepped)) {
         const steps =
-          stepped < 0 ? 1 : Math.max(1, Math.min(3, Math.round((clock - stepped) * 60)));
+          stepped === null ? 1 : Math.max(1, Math.min(3, Math.round((clock - stepped) * 60)));
         stepped = clock;
         const feed = 0.6 * (1 + 0.3 * swell + 0.35 * roar);
         const cool = 0.019 * (1 - 0.3 * swell - 0.35 * roar);
@@ -688,8 +753,8 @@ export function createRexonanceMaxBlast(doc, size, core, coarse = false) {
         // smooth, so the fire never looks grainy) and each column's
         // cooling (less up some columns than others, those columns
         // wandering: tongues that lick up and fall back, never a ragged row).
-        for (let i = 0; i < body.length; i += 1) {
-          const f = body[i] ? maxBlastFire(u, at[i]) : 0;
+        for (let i = 0; i < fuel.length; i += 1) {
+          const f = fuel[i];
           if (f > 0) {
             const c = i % cols;
             const r = (i - c) / cols;
@@ -711,6 +776,7 @@ export function createRexonanceMaxBlast(doc, size, core, coarse = false) {
               // The heat from the cell below (wavering a cell either way),
               // cooled a little as it climbs…
               let h = 0;
+              let cell = 0;
               if (below >= 0) {
                 const lean = random();
                 const source = Math.min(
@@ -718,14 +784,19 @@ export function createRexonanceMaxBlast(doc, size, core, coarse = false) {
                   Math.max(0, c + (lean < 0.18 ? -1 : lean > 0.82 ? 1 : 0)),
                 );
                 h = field[below + source] - cooling[c] - cool * 0.35 * random();
+                cell = origin[below + source];
               }
               // …and the burning armour feeding it.
               if (figure >= 0) {
-                const f = fed[figure * cols + c];
-                if (f > h) h = f;
+                const here = figure * cols + c;
+                if (fed[here] > h) {
+                  h = fed[here];
+                  cell = here;
+                }
               }
               h = h > 0 ? h : 0;
               field[r * cols + c] = h;
+              origin[r * cols + c] = cell;
               if (h > hottest) hottest = h;
             }
           }
@@ -748,6 +819,8 @@ export function createRexonanceMaxBlast(doc, size, core, coarse = false) {
             pixels[o + 3] = h < 0.05 ? 0 : 255 * Math.pow(Math.min(1, (h - 0.05) / 0.75), 1.2);
           }
         fireBrush.putImageData(firePixels, 0, 0);
+      }
+      if (burning) {
         const fireTop = (headRows * H) / rows;
         ctx.save();
         if (bounds) {
@@ -756,7 +829,9 @@ export function createRexonanceMaxBlast(doc, size, core, coarse = false) {
           ctx.clip();
         }
         ctx.globalCompositeOperation = "screen";
-        ctx.globalAlpha = 0.85;
+        // The fire's feed already subsides. Only in the second half of
+        // clearing, fade the heat still aloft to zero along with the floor.
+        ctx.globalAlpha = 0.85 * smooth(2 * remaining);
         ctx.drawImage(fireCanvas, 0, 0, cols, fieldRows, 0, -fireTop, W, H + fireTop);
         ctx.restore();
       }
@@ -853,6 +928,9 @@ export function createRexonanceMaxBlast(doc, size, core, coarse = false) {
       ctx.globalAlpha = 1;
       ctx.globalCompositeOperation = "source-over";
     },
+    // A seek can skip both cold ends of the play. Forget the previous
+    // fire when the scene leaves MAX, retaining the registered suits.
+    resetHeat: quench,
     /** Registers the two suits ahead of the play (idle time): its first
      * frame then reads nothing back. */
     prepare(standard, max) {

@@ -1,9 +1,14 @@
 import assert from "node:assert/strict";
+import { mkdir } from "node:fs/promises";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 import { chromium, webkit } from "playwright";
 import { showMenuRow } from "./verify-menu-region.mjs";
 
 const base = process.env.BASE_URL || "http://127.0.0.1:8082";
 const engine = process.env.PW_ENGINE || "chromium";
+const outputDir = process.env.OUTPUT_DIR || tmpdir();
+await mkdir(outputDir, { recursive: true });
 const browser = await (engine === "webkit" ? webkit : chromium).launch(
   engine === "webkit" ? {} : { channel: "chrome" },
 );
@@ -310,16 +315,28 @@ try {
       let touchSession = null;
       let overflowBeforeHold = null;
       if (engine === "chromium" && profile.hasTouch) {
+        // A programmatic scroll to the rail isn't a reader's input. The
+        // preceding #system restoration can still move it out from under
+        // a synthetic touch, even after several frames at the same scrollY.
+        await page.waitForFunction(
+          () => !document.documentElement.hasAttribute("data-route-scroll-settling"),
+        );
         await tabs.first().scrollIntoViewIfNeeded();
         overflowBeforeHold = await page.evaluate(() => ({
           root: document.documentElement.style.overflow,
           body: document.body.style.overflow,
         }));
-        const tabBox = await tabs.first().boundingBox();
         touchSession = await context.newCDPSession(page);
+        const { x, y, hit } = await tabs.first().evaluate((tab) => {
+          const box = tab.getBoundingClientRect();
+          const x = box.left + box.width / 2;
+          const y = box.top + box.height / 2;
+          return { x, y, hit: tab.contains(document.elementFromPoint(x, y)) };
+        });
+        assert.ok(hit, "the rotation gesture starts on the first stage tab");
         await touchSession.send("Input.dispatchTouchEvent", {
           type: "touchStart",
-          touchPoints: [{ x: tabBox.x + tabBox.width / 2, y: tabBox.y + tabBox.height / 2 }],
+          touchPoints: [{ x, y }],
         });
         await page.waitForFunction(() => document.documentElement.dataset.railLock === "true");
       }
@@ -354,7 +371,9 @@ try {
     } catch (error) {
       failures.push({ profile: profile.name, message: error.message });
       console.error(`FAIL ${engine}/${profile.name}: ${error.message}`);
-      await page.screenshot({ path: `/tmp/rexonance-operability-${engine}-${profile.name}.png` });
+      await page.screenshot({
+        path: join(outputDir, `rexonance-operability-${engine}-${profile.name}.png`),
+      });
     } finally {
       await context.close();
     }

@@ -22,33 +22,38 @@ export function installSideMenuEarlyInput(environment = globalThis.window) {
     usable(input.opener);
   const clear = () => {
     pending = null;
+    environment.removeEventListener("keydown", onEscape);
   };
   const onVisibility = () => {
     if (environment.document.hidden) clear();
   };
+  const plainInput = (event) =>
+    event.isTrusted &&
+    !event.defaultPrevented &&
+    !event.altKey &&
+    !event.ctrlKey &&
+    !event.metaKey &&
+    !event.shiftKey;
+  const onEscape = (event) => {
+    if (event.key === "Escape" && !event.isComposing && plainInput(event)) clear();
+  };
   const capture = (event) => {
-    if (
-      !event.isTrusted ||
-      event.defaultPrevented ||
-      event.button !== 0 ||
-      event.altKey ||
-      event.ctrlKey ||
-      event.metaKey ||
-      event.shiftKey
-    )
-      return;
+    if (event.button !== 0 || !plainInput(event)) return;
     const opener = event.target?.closest?.(".side-panel-trigger");
     if (!usable(opener) || environment.document.hidden) return;
     // Stop before React's root capture can queue a replay of this same click.
     event.preventDefault();
     event.stopImmediatePropagation();
     if (pending && !valid(pending)) clear();
-    pending ??= {
+    if (pending) return;
+    pending = {
       opener,
       pathname: environment.location.pathname,
       url: environment.location.href,
       keyboard: event.detail === 0,
     };
+    // Listen only while the request is pending. Let other controls handle Escape first.
+    environment.addEventListener("keydown", onEscape);
   };
   const stop = () => {
     if (!capturing) return;

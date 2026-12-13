@@ -1,12 +1,22 @@
 import assert from "node:assert/strict";
+import { fileURLToPath } from "node:url";
 import { chromium, webkit } from "playwright";
+import sharp from "sharp";
+import { DREAM_POSTERS } from "../src/components/dream-chapter/dream-chapter-data.ts";
+import {
+  DREAM_CONSOLE_SIZES,
+  DREAM_PROGRAMME_PRINTS,
+  posterImage,
+} from "../src/lib/thumbnail-images.ts";
 
 // Run against a fresh local preview after the poster assets have been built.
 const base = process.env.BASE_URL || "http://localhost:8082";
 const engine = process.env.PW_ENGINE === "webkit" ? "webkit" : "chromium";
 const browserType = engine === "webkit" ? webkit : chromium;
 const browser = await browserType.launch(
-  engine === "webkit" ? {} : { channel: process.env.PW_BROWSER_CHANNEL || "chrome" },
+  engine === "webkit" ? {} : process.env.PW_CHROMIUM_EXECUTABLE
+    ? { executablePath: process.env.PW_CHROMIUM_EXECUTABLE }
+    : { channel: process.env.PW_BROWSER_CHANNEL || "chrome" },
 );
 
 const viewports = [
@@ -19,7 +29,7 @@ const viewports = [
 const tabs = (page) => page.locator('.dream-poster-thumbnails [role="tab"]');
 const selectedTab = (page) =>
   page.locator('.dream-poster-thumbnails [role="tab"][aria-selected="true"]');
-const posterImage = (page) => page.locator(".dream-poster-current > img");
+const currentImage = (page) => page.locator(".dream-poster-current > img");
 
 async function openPosterArchive(page) {
   await page.goto(new URL("/dream-chapter", base).href, { waitUntil: "domcontentloaded" });
@@ -27,12 +37,13 @@ async function openPosterArchive(page) {
     () =>
       document.documentElement.dataset.dreamChapter === "true" &&
       !document.documentElement.hasAttribute("data-route-scroll-settling") &&
-      document.querySelectorAll('.dream-poster-thumbnails [role="tab"]').length === 15,
+      document.querySelectorAll('.dream-poster-thumbnails [role="tab"]').length === 15 &&
+      document.querySelector(".dream-screening-trigger:not(:disabled)"),
   );
   await page
     .locator(".dream-poster-stage")
     .evaluate((node) => node.scrollIntoView({ block: "center", behavior: "instant" }));
-  await posterImage(page).waitFor({ state: "visible" });
+  await currentImage(page).waitFor({ state: "visible" });
 }
 
 async function safeClick(page, locator) {
@@ -61,31 +72,128 @@ async function safeClick(page, locator) {
   await page.mouse.click(point.x, point.y);
 }
 
+async function assertArtwork(image, index, label, zoomed = false) {
+  const poster = DREAM_POSTERS[index];
+  const stem = `/dream-chapter-poster-${String(index + 1).padStart(2, "0")}`;
+  assert.equal(poster.src, `${stem}.jpeg`, label);
+  const { source, variants } = DREAM_PROGRAMME_PRINTS[poster.src];
+  assert.equal(source, poster.src, label);
+  const full = variants.at(-1);
+  assert.equal(full.path, `${stem}-delivery.webp`, label);
+  const result = await image.evaluate(async (node, checkOrientation) => {
+    await node.decode();
+    const src = node.currentSrc;
+    // naturalWidth on a width-descriptor srcset is density-corrected.
+    // Decode this exact URL alone to read the file's physical dimensions.
+    const file = new Image();
+    file.src = src;
+    await file.decode();
+    const style = getComputedStyle(node);
+    const matrix = style.transform === "none" ? new DOMMatrix() : new DOMMatrix(style.transform);
+    let sample;
+    if (checkOrientation) {
+      const canvas = document.createElement("canvas");
+      canvas.width = canvas.height = 16;
+      const ctx = canvas.getContext("2d");
+      ctx.imageSmoothingQuality = "high";
+      ctx.drawImage(node, 0, 0, 16, 16);
+      sample = Array.from(ctx.getImageData(0, 0, 16, 16).data);
+    }
+    return {
+      decoded: node.complete && node.naturalWidth > 0 && node.currentSrc === src,
+      src,
+      fallback: node.getAttribute("src"),
+      srcSet: node.srcset,
+      sizes: node.sizes,
+      physical: [file.naturalWidth, file.naturalHeight],
+      box: [node.clientWidth, node.clientHeight],
+      alt: node.alt,
+      fit: style.objectFit,
+      position: style.objectPosition,
+      upright:
+        matrix.a > Math.abs(matrix.b) &&
+        matrix.d > Math.abs(matrix.c) &&
+        (!style.rotate || ["none", "0deg"].includes(style.rotate)) &&
+        !style.scale?.includes("-"),
+      sample,
+    };
+  }, index === 8);
+  assert.ok(result.decoded, `${label}: selected poster decoded`);
+  assert.equal(result.alt, poster.alt, label);
+  assert.equal(result.fit, "contain", label);
+  assert.equal(result.position, zoomed || index >= 8 ? "50% 50%" : poster.position, label);
+  assert.ok(result.upright, `${label}: no CSS rotation or reflection`);
+  assert.equal(result.fallback, full.path, label);
+  if (zoomed) {
+    assert.equal(result.srcSet, full.path, label);
+    assert.equal(result.sizes, "", label);
+    assert.deepEqual(result.box, [poster.width, poster.height], `${label}: 100% zoom`);
+    assert.deepEqual(result.physical, [poster.width, poster.height], label);
+  } else {
+    const expected = variants.map(({ path, width }) => `${path} ${width}w`).join(", ");
+    assert.equal(result.srcSet, expected, label);
+    assert.equal(result.sizes, posterImage(poster.src, DREAM_CONSOLE_SIZES).sizes, label);
+  }
+  const candidate = (zoomed ? [full] : variants).find(
+    ({ path }) => new URL(path, base).href === result.src,
+  );
+  assert.ok(candidate, `${label}: unexpected print ${result.src}`);
+  const [width, height] = result.physical;
+  assert.equal(width, candidate.width, `${label}: physical candidate width`);
+  assert.ok(
+    Math.abs(height - (width * poster.height) / poster.width) < 1,
+    `${label}: uncropped proportions`,
+  );
+  if (index === 8) {
+    // The figure in attachment 1 is intentionally upside down. Compare the
+    // decoded pixels to the supplied master, including both ends of the print.
+    const master = await sharp(fileURLToPath(new URL(`../public${source}`, import.meta.url)))
+      .resize(16, 16, { fit: "fill" }).ensureAlpha().raw().toBuffer();
+    const error = (rotate) => master.reduce((sum, value, i) => {
+      const pixel = Math.floor(i / 4);
+      const offset = rotate ? 4 * (master.length / 4 - 1 - pixel) + (i % 4) : i;
+      return sum + Math.abs(value - result.sample[offset]);
+    }, 0);
+    assert.ok(error(false) < error(true), `${label}: preserve poster 09's supplied orientation`);
+  }
+}
+
 async function assertSelectedImage(page, expectedIndex, label) {
   await page.waitForFunction(
     (index) =>
       document.querySelector('.dream-poster-thumbnails [role="tab"][aria-selected="true"]')?.id ===
-      `dream-poster-tab-${index}`,
+        `dream-poster-tab-${index}` &&
+      document.querySelector(".dream-poster-current")?.getAttribute("aria-busy") === "false" &&
+      document.querySelector(".dream-poster-load-status")?.hidden,
     expectedIndex,
   );
   const selected = selectedTab(page);
+  const id = `dream-poster-tab-${expectedIndex}`;
   assert.equal(await selected.count(), 1, `${label}: exactly one poster tab is selected`);
-  assert.equal(await selected.getAttribute("id"), `dream-poster-tab-${expectedIndex}`);
-  const image = posterImage(page);
-  await image.evaluate((node) => node.decode?.().catch(() => undefined));
-  const result = await image.evaluate((node) => ({
-    src: node.currentSrc || node.src,
-    naturalWidth: node.naturalWidth,
-    complete: node.complete,
-  }));
-  assert.ok(result.complete && result.naturalWidth > 0, `${label}: selected poster decoded`);
-  // The poster or, since 2026-09-30, its WebP delivery copy of the same
-  // pixels (posterImage, src/lib/thumbnail-images.ts); poster 05 is the JPEG.
-  const stem = `/dream-chapter-poster-${String(expectedIndex + 1).padStart(2, "0")}`;
-  assert.ok(
-    [`${stem}.jpeg`, `${stem}-delivery.webp`].map((path) => new URL(path, base).href).includes(result.src),
-    `${label}: main poster URL matches its selected thumbnail (${result.src})`,
+  assert.equal(await selected.getAttribute("id"), id);
+  assert.equal(
+    await selected.getAttribute("aria-label"),
+    `${expectedIndex + 1}番: ${DREAM_POSTERS[expectedIndex].alt}`,
   );
+  assert.equal(await page.locator(".dream-poster-current").getAttribute("aria-labelledby"), id);
+  await assertArtwork(currentImage(page), expectedIndex, label);
+}
+
+async function assertScreeningZoom(page, index, label) {
+  await safeClick(page, page.locator(".dream-screening-trigger"));
+  const room = page.locator(".dream-screening-dialog[open]");
+  const image = room.locator(".dream-screening-picture > img");
+  await image.waitFor({ state: "visible" });
+  const selected = room.locator('.dream-screening-filmstrip [aria-current="true"]');
+  assert.equal(await selected.count(), 1, label);
+  assert.equal(await selected.getAttribute("data-poster-index"), String(index), label);
+  const zoom = room.locator(".dream-screening-zoom");
+  await safeClick(page, zoom);
+  assert.equal(await zoom.getAttribute("aria-pressed"), "true", label);
+  await assertArtwork(image, index, `${label}: screening room`, true);
+  await page.keyboard.press("Escape");
+  await room.waitFor({ state: "detached" });
+  await assertSelectedImage(page, index, `${label}: back from zoom`);
 }
 
 async function assertPosterGeometry(page, viewport, expectContain = true) {
@@ -237,7 +345,7 @@ try {
     await assertPosterGeometry(page, viewport, false);
     await assertReachableTargets(page, viewport);
 
-    for (let index = 8; index < 15; index += 1) {
+    for (let index = 0; index < 15; index += 1) {
       await safeClick(page, tabs(page).nth(index));
       await assertSelectedImage(
         page,
@@ -245,6 +353,8 @@ try {
         `${viewport.name}: tab ${String(index + 1).padStart(2, "0")}`,
       );
       await assertPosterGeometry(page, viewport);
+      if ([8, 9, 13].includes(index))
+        await assertScreeningZoom(page, index, `${viewport.name}: poster ${index + 1}`);
     }
 
     await assertKeyboardNavigation(page, viewport);

@@ -1,6 +1,7 @@
 import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { dirname, join, relative, resolve, sep } from "node:path";
 import { fileURLToPath } from "node:url";
+import { browserChannel } from "./runtime.mjs";
 
 const repositoryRoot = fileURLToPath(new URL("../..", import.meta.url));
 const browserTimeoutMs = 180_000;
@@ -12,7 +13,7 @@ const areaStems = {
   opening:
     /^(?:a-opening|cinematic|opening|command-deck|home-directory|ring-home|pwa|grok-pwa|favicon|app-icon|logo-title|atlas-scene-image)(?:[./-]|$)/,
   navigation:
-    /^(?:b-routing|load-gate|loading-gate|load-error|load-while-document-active|not-found|error-component|route|router|side-menu|menu|compact-menu|orbit-menu|local-nav|shared-navigation|stable-fragment|phone-landscape-menu|ipad-menu|ipad-standalone-viewport|transition|tap-through|device-shell|viewport|external-cinema|guarded-href|local-history-return|recovery-tiles|inspect-tablet-layout|download|login|account-login|account|staff-registration|command-support)(?:[./-]|$)/,
+    /^(?:b-routing|load-gate|loading-gate|load-error|load-while-document-active|not-found|error-component|route|router|skip-link|side-menu|iphone-edge-menu|menu|compact-menu|orbit-menu|local-nav|shared-navigation|stable-fragment|phone-landscape-menu|ipad-menu|ipad-standalone-viewport|transition|tap-through|device-shell|viewport|external-cinema|guarded-href|local-history-return|recovery-tiles|inspect-tablet-layout|download|login|account-login|account|staff-registration|command-support)(?:[./-]|$)/,
   world:
     /^(?:c-world|e2-world|stage-world|tablet-world|world|world_\.ep|ring-world|rising|mirage|pickup|re-dive|quote-transcript|episode|turn-card|turn-track|cast-side|cast-turn|build-cast-side|helpers\/cast-side|word-portal|build-word-portal|portal|anime-ui|film-motion|film-direction|motion-edition|orbit-wheel|other-artwork|ready-poster-loader|selection-arrival)(?:[./-]|$)/,
   dossiers:
@@ -26,12 +27,12 @@ const areaStems = {
   dream:
     /^(?:dream|stage-dream|ring-dream|anime-ui|reading-astra|tablet-reading|screening-ended|ready-poster-loader)(?:[./-]|$)/,
   rexonance:
-    /^(?:rexonance|warm-rexonance|rider-rexonance|stage-rexonance|ring-special|capture-movie|assembly-movie|reload-when-online|heap-retainers|rx14|rx17|audit-rexonance-94|(?:detail|probe|report|sample)-rexonance-audit94)(?:[./-]|$)/,
+    /^(?:rexonance|warm-rexonance|rider-rexonance|stage-rexonance|ring-special|capture-movie|assembly-movie|reload-when-online|heap-retainers|rx14|rx17|p14-calibration|audit-rexonance-94|(?:detail|probe|report|sample)-rexonance-audit94)(?:[./-]|$)/,
   "far-from": /^(?:far-from|saga-far-from)(?:[./-]|$)/,
   illusionculum: /^(?:illusionculum|saga-illusionculum|command-special)(?:[./-]|$)/,
   "meta-unitas": /^(?:meta-unitas|saga-meta-unitas|command-special)(?:[./-]|$)/,
   teloboros: /^(?:teloboros|build-teloboros)(?:[./-]|$)/,
-  extreme: /^(?:extreme|stage-extreme|saga-extreme|p14-calibration)(?:[./-]|$)/,
+  extreme: /^(?:extreme|stage-extreme|saga-extreme)(?:[./-]|$)/,
   "final-stage": /^(?:final-stage|stage-final-stage|royal-exhibit)(?:[./-]|$)/,
   special:
     /^(?:special\/|(?:special-site|special-sites|special-overlap|special-control|stage-special|saga-(?:reading|showcase|streamline|chapter|form-selection)|reveal-saga-form-tab|showcase-(?:cinema|elevation)|entry-playback|fitted-(?:form-generation|undersuit)|nanite-(?:skin|surface-assets))(?:[./-]|$))/,
@@ -44,14 +45,14 @@ const areaStems = {
   forms:
     /^(?:form-signature|form-pickup|form-slider|over-zeztz|kemonohen|explom|transformation-lab|ex-saga-driver)(?:[./-]|$)/,
   shared:
-    /^(?:chunk-retry|asset-loader|auto-sized-image|viewport|rendering-profile|device-profile|liquid|glass|frosted-controls|future-interface|button-style|content-protection|press-feedback|dynamic-gui|fx-motion|interaction-choreography|chrome-unify|command-chrome|ring|phrase-terms|phrase|build-phrase-terms|visual-paint|scroll-playhead|startup|measure-startup|site-fonts|site-page-registry|font-subsets|preview-host-bridge|route-css-delivery|legacy-data-retirement|name-text|optional-part-boundary|backdrop-press|compact-stylesheet-groups|dialog-open-flag|image-recovery|name-break-rules|name-breaks|perf-hud|perf-hud-gate|preview-embedder-origin|release-pending-images|render-quality|retired-ultra-mode|thumbnail-images|android-performance|future-spectrum|inner-interface|ios18-performance|ios27-enhancements|saga-streamline|site-chrome|site-display-fonts|site-metric-faces)(?:[./-]|$)/,
+    /^(?:chunk-retry|asset-loader|entry-artwork|auto-sized-image|viewport|rendering-profile|device-profile|liquid|glass|frosted-controls|future-interface|button-style|content-protection|press-feedback|dynamic-gui|fx-motion|interaction-choreography|chrome-unify|command-chrome|ring|phrase-terms|phrase|build-phrase-terms|visual-paint|scroll-playhead|startup|measure-startup|site-fonts|site-page-registry|font-subsets|preview-host-bridge|route-css-delivery|legacy-data-retirement|name-text|optional-part-boundary|backdrop-press|compact-stylesheet-groups|dialog-open-flag|image-recovery|name-break-rules|name-breaks|perf-hud|perf-hud-gate|preview-embedder-origin|release-pending-images|render-quality|retired-ultra-mode|thumbnail-images|android-performance|future-spectrum|inner-interface|ios18-performance|ios27-enhancements|saga-streamline|site-chrome|site-display-fonts|site-metric-faces)(?:[./-]|$)/,
   delivery:
-    /^(?:build-release-identity|build-embedded-archives|brand-check|nanite-surface-assets|vercel|delivery-verify|public-deployment|previous-production-main|switch-vercel-production|destructive-migration|preview-production|production-release|embedded-archives|assemble-source|fetch-source|fetch-public-assets|sync-source-parts|source-parts-parity|migrate)(?:[./-]|$)/,
+    /^(?:build-release-identity|build-thumbnail-variants|build-embedded-archives|brand-check|nanite-surface-assets|vercel|delivery-verify|public-deployment|previous-production-main|switch-vercel-production|destructive-migration|preview-production|production-release|embedded-archives|assemble-source|fetch-source|fetch-public-assets|sync-source-parts|source-parts-parity|migrate)(?:[./-]|$)/,
   harness: /^(?:harness|web-harness|t3-harness|t3-worktree|site-health)(?:[./-]|$)/,
 };
 
 const sharedPaths =
-  /^src\/(?:router\.tsx|routeTree\.gen\.ts|routes\/__root\.tsx|components\/(?:load-gate|skip-link|content-protection|world\/world-chrome)\.tsx|styles(?:-(?:world-addon|world-common|stage|stage-shell|site-astra|name-words|chrome-elevation|route-transitions|route-transition|transition-cinema|control-optics|visual-astra|load-error))?\.css)$/;
+  /^src\/(?:router\.tsx|routeTree\.gen\.ts|routes\/__root\.tsx|components\/(?:load-gate(?:-controller)?|shared-navigation-shell|skip-link|content-protection|world\/world-chrome)\.tsx|components\/(?:route-scroll-guards|shared-navigation-context)\.ts|styles(?:-(?:world-addon|world-common|stage|stage-shell|site-astra|name-words|chrome-elevation|route-transitions|route-transition|transition-cinema|control-optics|visual-astra|load-error))?\.css)$/;
 const configPaths =
   /^(?:\.github\/workflows\/.*|package(?:-lock)?\.json|vite\.config\.ts|tsconfig\.json|eslint\.config\.mjs|vercel\.json|startup\.sh|\.vercelignore|\.env\.example)$/;
 const implementationPaths =
@@ -69,6 +70,82 @@ const specialAreas = [
 const releaseTestAreas = ["delivery", "harness"];
 
 const dreamLegibilityWidths = "320,390,768,1024,1194,1440";
+const areaRoutes = {
+  opening: "/",
+  world: "/world",
+  archive: "/form-archive",
+  gallery: "/gallery",
+  exhibition: "/exhibition",
+  search: "/search",
+  library: "/library",
+  rexonance: "/rexonance-saga",
+  dream: "/dream-chapter",
+  extreme: "/extreme-saga",
+  "far-from": "/far-from-saga",
+  illusionculum: "/illusionculum-saga",
+  "meta-unitas": "/meta-unitas-saga",
+  "final-stage": "/final-stage",
+  "saga-cinema": "/saga-cinema",
+  teloboros: "/rexonance-saga-s-quasar",
+  forms: "/ex-saga-driver",
+  dossiers: "/characters/dante",
+  zeus: "/managers/zeus",
+};
+
+// Some files live under another section's name. Keep its related checks
+// and probe a page that actually loads the changed module or stylesheet.
+const pageSources = new Map([
+  ["src/components/world/lejas-page.tsx", { area: "dossiers", routes: ["/managers/lejas"] }],
+  [
+    "src/components/world/yoake-mamori-page.tsx",
+    { area: "dossiers", routes: ["/characters/yoake-mamori"] },
+  ],
+  [
+    "src/components/world/related-page.tsx",
+    { area: "dossiers", routes: ["/characters/luna", "/characters/terra"] },
+  ],
+  ["src/components/world/rider-page.tsx", { routes: ["/riders/saga"] }],
+  ["src/components/world/manager-stub.tsx", { routes: ["/managers/opus"] }],
+  ["src/styles-world-gallery.css", { area: "gallery", routes: [areaRoutes.gallery] }],
+  ["src/styles-command-directory.css", { area: "world", routes: [areaRoutes.world] }],
+  ["src/components/account/login-page.tsx", { routes: ["/login"] }],
+  ["src/styles-account-login.css", { routes: ["/login", "/staff-registration"] }],
+  ["src/styles-download.css", { routes: ["/download"] }],
+]);
+
+// Choose the page per normalized change, before merging areas. For example,
+// the gallery and tours share checks but have different entry points.
+function probeRoutesFor(source, areas) {
+  const pageSource = pageSources.get(source);
+  if (pageSource) return pageSource.routes;
+  if (/^src\/lib\/menu-(?:page-context|section-focus)\.ts$/.test(source))
+    return ["/exhibition", "/world/ep/01"];
+  if (source === "scripts/verify-exhibition-tours.mjs") return ["/gallery-tours", "/exhibition"];
+  if (/(?:^|\/)(?:styles-|verify-)?gallery-tours?(?:[./-]|$)/.test(source))
+    return ["/gallery-tours"];
+  if (/(?:^|\/)(?:styles-|verify-)?world-map(?:[./-]|$)/.test(source)) return ["/world-map"];
+  if (/(?:^|\/)(?:styles-|verify-)?transformation-lab(?:[./-]|$)/.test(source))
+    return ["/transformation-lab"];
+  if (
+    /\/(?:world_\.ep\.\$no|(?:styles-)?episode-page|episode-route-meta|verify-episode-reading)/.test(
+      source,
+    )
+  )
+    return ["/world/ep/01"];
+  if (/\/(?:cinematic\/title-sequence|styles-opening-|verify-opening-controls)/.test(source))
+    return ["/?opening=1"];
+  if (source === "src/routes/riders/$id.tsx") return ["/riders/saga"];
+  const index = /^src\/routes\/(characters|managers|riders)\/index\.tsx$/.exec(source);
+  if (index) return ["/" + index[1]];
+  if (source === "src/routes/teloboros-saga.tsx") return [areaRoutes.teloboros];
+  const page = /^src\/routes\/((?:(?:characters|managers)\/)?[a-z][a-z0-9-]*)\.tsx$/.exec(source);
+  if (page && areas.length) return [page[1] === "index" ? "/" : "/" + page[1]];
+  const targets = areas.flatMap((area) =>
+    area === "special" ? specialAreas : area === "shared" ? sharedAreas : [area],
+  );
+  if (source === "src/lib/site-page-registry.ts") targets.push("library", "search");
+  return targets.map((area) => areaRoutes[area]).filter(Boolean);
+}
 
 // The lead-image policy is shared by the server preload and the mounted deck.
 const commandDeckSource =
@@ -78,7 +155,115 @@ const leadPosterDependency =
 
 // Each entry describes a checked-in verifier that propagates failed assertions.
 // The existing scripts differ in URL, engine and screenshot environment names.
+// "chromium" accepts PW_BROWSER_CHANNEL. Resolve it to the actual channel in
+// plans and reports. "chrome" and "webkit" are fixed browser requirements.
+// The four readers share a driver and the route guard. A change to an
+// individual reader should run its own real Back/Forward journey.
+const readingHistorySuites = Object.entries({
+  world: /\/(?:world-reading-section|rider-return-state|world-home)\.tsx?$/,
+  dream: /\/(?:dream-story-navigation|dream-chapter-navigation|dream-chapter)\.(?:js|tsx)$/,
+  dossier: /\/(?:dossier-orbit|dossier-anchor-frame|dossier-reader)\.tsx?$/,
+  document: /\/(?:inquiry-navigation|world-reading-section|dream-chapter-navigation)\.(?:js|tsx?)$/,
+}).map(([reader, match]) => ({
+  id: reader + "-reading-history",
+  match,
+  browsers: ["chromium"],
+  requiresProductionBuild: true,
+  localOnly: true,
+  timeoutMs: 900000,
+  readingHistory: true,
+}));
+
+// Exercise the built routes in isolation. Several of these probes deliberately
+// fail image requests, chunks or mock POSTs and must never target a live site.
+const localProductionChecks = [
+  {
+    id: "startup-reading",
+    match:
+      /\/(?:__root|router|load-gate(?:-controller)?|shared-navigation-[^/]+|route-scroll-guards|startup-recovery|entry-artwork|route-initial-hash-scroll)\.(?:[jt]sx?)$/,
+  },
+  {
+    id: "side-menu-input",
+    match:
+      /\/(?:world-chrome|menu-page-context|menu-section-focus|styles-ring-chrome|styles-orbit-menu)\.(?:tsx?|css)$/,
+    env: { MENU_ENGINES: "chrome" },
+  },
+  {
+    id: "rider-portrait-delivery",
+    match:
+      /\/(?:rider-page|dossier-images|thumbnail-images|image-recovery|build-thumbnail-variants)\.(?:mjs|tsx?)$/,
+  },
+  {
+    id: "gallery-dream-preferences",
+    match:
+      /\/(?:gallery-page|gallery-preferences|dream-reader-state|dream-reading-room|dream-story-navigation)\.[jt]sx?$/,
+    env: { T3_VERIFIER_LOCK: "parent" },
+  },
+  ...["discussion", "gallery"].map((area) => ({
+    id: area + "-post-recovery",
+    match:
+      area === "discussion"
+        ? /\/(?:discussion|site-discussion|gallery-discussion-post-fixture)\.(?:mjs|tsx?)$/
+        : /\/(?:gallery-page|gallery-community-client|gallery-discussion-post-fixture)\.(?:mjs|tsx?)$/,
+  })),
+  ...[
+    "motion-preferences",
+    "poster-expansion",
+    "poster-polish",
+    "poster-stepping",
+    "screening-explorer",
+    "screening-keyboard",
+    "screening-recovery",
+  ].map((id) => ({
+    id: "dream-" + id,
+    match:
+      /\/(?:dream-chapter|dream-screening-[^/]+|dream-motion|thumbnail-images|image-recovery|ready-poster-loader|styles-dream-[^/]+)\.(?:[jt]sx?|css)$/,
+    ...(id.startsWith("screening-") ? { artifactDirEnv: "AUDIT_OUT" } : {}),
+  })),
+].map((suite) => ({
+  browsers: ["chromium"],
+  requiresProductionBuild: true,
+  localOnly: true,
+  timeoutMs: 900_000,
+  ...suite,
+}));
+
 const browserSuites = [
+  ...readingHistorySuites,
+  {
+    id: "world-theme-video",
+    match: /\/(?:theme-video|world-annex-sections)\.tsx$|\/styles-theme-video\.css$/,
+    browsers: ["chromium"],
+    requiresProductionBuild: true,
+    localOnly: true,
+    timeoutMs: 480000,
+  },
+  {
+    id: "rider-form-navigation",
+    match: /\/(?:use-rider-form-history|rider-page|slide-open-control)\.tsx?$/,
+    browsers: ["chromium"],
+    requiresProductionBuild: true,
+    localOnly: true,
+  },
+  {
+    id: "archive-comparison-controls",
+    match:
+      /\/(?:archive-comparison[^/]*|(?:saga|realm)-form-archive(?:-embedded)?)\.(?:js|css|html)$/,
+    browsers: ["chromium"],
+    env: { IFRAME: "true" },
+    requiresProductionBuild: true,
+    localOnly: true,
+    timeoutMs: 480000,
+  },
+  {
+    id: "archive-shareable-state",
+    match:
+      /\/(?:form-archive|archive-shareable-state|archive-selection-history|(?:saga|realm)-form-archive(?:-embedded)?)\.(?:tsx?|js|html)$/,
+    browsers: ["chromium"],
+    requiresProductionBuild: true,
+    localOnly: true,
+    timeoutMs: 480000,
+  },
   {
     id: "command-deck-poster",
     match: leadPosterDependency,
@@ -98,7 +283,8 @@ const browserSuites = [
   },
   {
     id: "command-deck-startup",
-    match: /^(?:src\/(?:components\/(?:command-deck\/|load-gate[^/]*\.tsx$|route-scroll-[^/]+\.tsx?$)|routes\/(?:index|__root)\.tsx$)|scripts\/verify-command-deck-startup\.mjs$)/,
+    match:
+      /^(?:src\/(?:components\/(?:command-deck\/|load-gate[^/]*\.tsx$|(?:route-scroll-[^/]+|shared-navigation-(?:shell|context))\.tsx?$)|lib\/shared-navigation-start\.ts$|routes\/(?:index|__root)\.tsx$)|scripts\/verify-command-deck-startup\.mjs$)/,
     localOnly: true,
     requiresProductionBuild: true,
     timeoutMs: 120_000,
@@ -109,46 +295,62 @@ const browserSuites = [
   },
   {
     id: "opening-controls",
+    browsers: ["chromium"],
     areas: ["opening"],
+    artifactDirEnv: "OUTPUT_DIR",
     env: { PW_ENGINE: "chrome" },
   },
   {
     id: "route-history",
+    browsers: ["chromium"],
     areas: ["navigation"],
   },
   {
+    id: "skip-link-fallback",
+    browsers: ["chromium"],
+    match:
+      /^src\/(?:components\/(?:skip-link|gallery-tours\/tours-page|saga-cinema\/saga-cinema|teloboros-saga\/teloboros-saga)\.tsx|routes\/(?:__root|exhibition)\.tsx|styles-(?:route-transitions|press-feedback|chrome-elevation|teloboros-saga)\.css)$/,
+    requiresProductionBuild: true,
+    localOnly: true,
+  },
+  {
     id: "login-chunk-navigation",
-    match: /^src\/(?:routes\/login\.tsx|components\/account\/login-page\.tsx|lib\/load-while-document-active\.ts)$/,
+    match:
+      /^src\/(?:routes\/login\.tsx|components\/account\/login-page\.tsx|lib\/load-while-document-active\.ts)$/,
     browsers: ["chrome", "webkit"],
     requiresProductionBuild: true,
     localOnly: true,
   },
   {
     id: "route-error-recovery",
+    browsers: ["chromium"],
     areas: ["navigation"],
     requiresProductionBuild: true,
     artifactDirEnv: "QA_SCREENSHOT_DIR",
   },
   {
     id: "route-warmup-deadline",
+    browsers: ["chromium"],
     match: /(?:load(?:ing)?-gate|route-warmup-deadline)/,
     requiresProductionBuild: true,
     env: { QA_ONE_CASE: "" },
   },
   {
     id: "world-section-nav",
+    browsers: ["chromium"],
     areas: ["world"],
   },
   {
     id: "episode-reading",
     match:
-      /^(?:scripts\/world-reading-scale\.mjs|src\/(?:routes\/world_\.ep\.\$no\.tsx|components\/world\/(?:episode-pages?(?:-data)?\.tsx?|world-home\.tsx|use-reading-fit\.ts|dossier-reader\.tsx)|styles-(?:episode-page|world-astra|world-common|dossier-reader|dossier-zenith|stage-dossier|person-reading)\.css))$/,
+      /^(?:scripts\/world-reading-scale\.mjs|src\/(?:lib\/(?:menu-page-context|menu-section-focus|episode-route-meta)\.ts|routes\/world_\.ep\.\$no\.tsx|components\/world\/(?:episode-pages?(?:-data)?\.tsx?|world-chrome\.tsx|world-home\.tsx|use-reading-fit\.ts|dossier-reader\.tsx)|styles-(?:episode-page|ring-chrome|world-astra|world-common|dossier-reader|dossier-zenith|stage-dossier|person-reading)\.css))$/,
     timeoutMs: 900_000,
-    browsers: ["chrome", "webkit"],
+    browsers: ["chromium", "webkit"],
   },
   {
     id: "iphone-edge-menu",
-    match: /\/(?:side-menu-edge-swipe(?:\.test)?|verify-iphone-edge-menu)\.[cm]?[jt]s$/,
+    match:
+      /\/(?:side-menu-edge-swipe(?:\.test)?\.[cm]?[jt]s|side-menu-swipe-lifecycle\.js|world-chrome\.tsx|styles-ring-chrome\.css)$/,
     browsers: ["chromium", "webkit"],
     requiresProductionBuild: true,
     artifactDirEnv: "ARTIFACT_DIR",
@@ -156,45 +358,72 @@ const browserSuites = [
     timeoutMs: 600000,
   },
   {
+    id: "compact-menu-motion",
+    match:
+      /\/(?:compact-menu-motion\.js|(?:ipad-menu-mode|phone-landscape-menu)\.(?:js|tsx)|styles-phone-landscape-menu\.css)$/,
+    browsers: ["chromium", "webkit"],
+    requiresProductionBuild: true,
+    artifactDirEnv: "OUT_DIR",
+    localOnly: true,
+  },
+  {
     id: "menu-roster-redesign",
-    match: /\/(?:world-chrome|external-cinema-link|world-annex(?:-data)?|dream-chapter(?:-data)?)\.tsx?$|\/styles-(?:ring-chrome|world-cast-directory|dream-annex)\.css$/,
-    browsers: ["chrome", "webkit"],
+    match:
+      /\/(?:world-chrome|external-cinema-link|world-annex(?:-data)?|dream-chapter(?:-data)?)\.tsx?$|\/styles-(?:ring-chrome|world-cast-directory|dream-annex)\.css$/,
+    browsers: ["chromium", "webkit"],
     localOnly: true,
     requiresProductionBuild: true,
   },
   {
     id: "orbit-menu-dossier",
-    match: /\/(?:styles-ring-chrome|styles-ring-dossier|dossier-orbit)\.(?:css|tsx?)$/,
+    browsers: ["chromium"],
+    match:
+      /\/(?:(?:styles-ring-(?:chrome|dossier)|dossier-orbit)\.(?:css|tsx?)|world-chrome\.tsx|orbit-wheel\.js)$/,
     localOnly: true,
     timeoutMs: 360000,
   },
   {
     id: "world-reader-journey",
+    browsers: ["chromium"],
     match: /(?:world-home|rider-return-state|world-artwork-stage|world-reader-journey)/,
     artifactDirEnv: "OUT_DIR",
   },
   {
     id: "world-reading-recovery",
-    match: /\/(?:use-world-cast-directory|rider-return-state|world-annex(?:-early-input|-sections)?|world-home)\.tsx?$/,
+    browsers: ["chromium"],
+    match:
+      /\/(?:use-world-cast-directory|rider-return-state|world-annex(?:-early-input|-sections)?|world-home)\.tsx?$/,
+    requiresProductionBuild: true,
+    localOnly: true,
+  },
+  {
+    id: "world-map-startup",
+    browsers: ["chromium"],
+    match:
+      /^src\/(?:(?:routes|components\/world-map)\/world-map\.tsx|components\/world-map\/world-map-history\.ts|lib\/world-map-(?:data|search)\.ts|styles-world-map\.css)$/,
     requiresProductionBuild: true,
     localOnly: true,
   },
   {
     id: "world-archive-tools",
+    browsers: ["chromium"],
     timeoutMs: 360000,
-    match: /\/(?:world-map|styles-world-map|world-annex-sections)\.(?:tsx?|css)$/,
+    match:
+      /\/(?:(?:styles-)?world-(?:map|record-context)|world-annex(?:-data|-sections)?)\.(?:tsx?|css)$/,
     artifactDirEnv: "AUDIT_OUT",
     requiresProductionBuild: true,
     localOnly: true,
   },
   {
     id: "archive-history-navigation",
+    browsers: ["chromium"],
     areas: ["archive"],
     env: { IFRAME: "false" },
   },
   {
     id: "dante-dossier",
     areas: ["dossiers"],
+    artifactDirEnv: "OUTPUT_DIR",
     env: { PW_ENGINE: "chromium" },
   },
   {
@@ -219,24 +448,31 @@ const browserSuites = [
   },
   {
     id: "exhibition-tours",
+    browsers: ["chromium"],
     areas: ["exhibition"],
+    artifactDirEnv: "OUTPUT_DIR",
     env: { PW_BROWSER: "chromium" },
   },
   {
     id: "exhibition-discovery",
-    match: /(?:exhibition|gallery-tours|quote-exhibition)/,
+    browsers: ["chromium"],
+    match:
+      /(?:exhibition|gallery-tours|quote-exhibition|\/menu-(?:page-context|section-focus)\.ts$|^src\/lib\/(?:route-family|viewport-chrome)\.js$)/,
+    artifactDirEnv: "OUTPUT_DIR",
     env: { PW_BROWSER: "chromium" },
     localOnly: true,
   },
   {
     id: "dream-navigation-recovery",
+    browsers: ["chromium"],
     areas: ["dream"],
     env: { PW_ENGINE: "chromium" },
     requiresProductionBuild: true,
   },
   {
     id: "dream-legibility",
-    match: /^src\/(?:styles-(?:(?:stage-|ring-|font-subsets-)?dream(?:-[^/]+)?|reading-astra|tablet-reading)\.css|components\/dream-chapter\/.+\.(?:css|tsx)|routes\/dream-chapter\.tsx)$/,
+    match:
+      /^src\/(?:styles-(?:(?:stage-|ring-|font-subsets-)?dream(?:-[^/]+)?|reading-astra|tablet-reading)\.css|components\/dream-chapter\/.+\.(?:css|tsx)|routes\/dream-chapter\.tsx)$/,
     artifactDirEnv: "AUDIT_OUT",
     requiresProductionBuild: true,
     localOnly: true,
@@ -257,6 +493,7 @@ const browserSuites = [
   },
   {
     id: "dream-reader-navigation",
+    browsers: ["chromium"],
     match: /\/(?:dream-chapter|dream-story-navigation)\.tsx$/,
     artifactDirEnv: "AUDIT_OUT",
     requiresProductionBuild: true,
@@ -273,10 +510,12 @@ const browserSuites = [
   {
     id: "rexonance-operability",
     areas: ["rexonance"],
+    artifactDirEnv: "OUTPUT_DIR",
     env: { PW_ENGINE: "chromium", PW_PROFILE: "" },
   },
   {
     id: "extreme-fightcard",
+    browsers: ["chromium"],
     areas: ["extreme"],
     artifactDirEnv: "AUDIT_OUT",
   },
@@ -301,6 +540,7 @@ const browserSuites = [
   {
     id: "meta-unitas-entry",
     areas: ["meta-unitas"],
+    artifactDirEnv: "OUTPUT_DIR",
     browsers: ["webkit"],
     env: { PW_ENGINE: "webkit", ENTRY_PROFILE: "phone", EXPECT_BROKEN: "0" },
   },
@@ -312,7 +552,9 @@ const browserSuites = [
   },
   {
     id: "saga-cinema-transition",
+    browsers: ["chromium"],
     areas: ["saga-cinema"],
+    artifactDirEnv: "OUTPUT_DIR",
     env: { PW_ENGINE: "chromium" },
   },
   {
@@ -323,20 +565,23 @@ const browserSuites = [
   },
   {
     id: "discussion-picture-recovery",
-    match: /(?:\/components\/discussion\/site-discussion\.tsx|\/lib\/discussion\/(?:registry|image-assets\.generated)\.ts)$/,
+    match:
+      /(?:\/components\/discussion\/site-discussion\.tsx|\/lib\/discussion\/(?:registry|image-assets\.generated)\.ts)$/,
     requiresProductionBuild: true,
     localOnly: true,
   },
   {
     id: "quick-search-recovery",
     browsers: ["chrome", "webkit"],
-    match: /\/(?:quick-search[^/]*|use-quick-search-catalogue|recover-search-catalogue|search-data)\.tsx?$/,
+    match:
+      /\/(?:quick-search[^/]*|use-quick-search-catalogue|recover-search-catalogue|search-data)\.tsx?$/,
     requiresProductionBuild: true,
     localOnly: true,
   },
   {
     id: "archive-query-hydration",
-    match: /^src\/(?:routes\/(?:library|search)\.tsx|components\/(?:library\/library|search\/search)-(?:route-)?page\.tsx|lib\/load-while-document-active\.ts)$/,
+    match:
+      /^src\/(?:routes\/(?:library|search)\.tsx|components\/(?:library\/library|search\/search)-(?:route-)?page\.tsx|lib\/load-while-document-active\.ts)$/,
     browsers: ["chrome", "webkit"],
     requiresProductionBuild: true,
     localOnly: true,
@@ -344,6 +589,7 @@ const browserSuites = [
   {
     id: "search-observatory",
     areas: ["search"],
+    artifactDirEnv: "OUTPUT_DIR",
     env: { PW_ENGINE: "chromium" },
   },
   {
@@ -368,9 +614,11 @@ const browserSuites = [
   },
   {
     id: "site-health",
+    browsers: ["chromium"],
     areas: ["far-from", "server", "discussion"],
     timeoutMs: 600_000,
   },
+  ...localProductionChecks,
 ];
 
 function normalizePath(root, file) {
@@ -382,8 +630,17 @@ function normalizePath(root, file) {
   return { original: path, source: path, part: false };
 }
 
+const crossesReaderRoutes = (path) =>
+  path === "scripts/reading-history-browser.mjs" ||
+  path === "scripts/verify-document-reading-history.mjs" ||
+  path === "src/components/route-scroll-guards.ts" ||
+  path === "src/components/load-gate-controller.tsx";
+
 function areaNames(path) {
   if (path === "t3.json") return ["harness"];
+  if (crossesReaderRoutes(path)) return ["navigation", "world", "dossiers", "dream", "library"];
+  // The renamed S-Quasar route mounts TeloborosSaga and still shares Rexonance coverage.
+  if (path === "src/routes/rexonance-saga-s-quasar.tsx") return ["rexonance", "teloboros"];
   if (path === "src/routes/index.tsx" || path === "src/glsl.d.ts") return ["opening"];
   if (/^src\/(?:components\/cinematic\/theme-video\.tsx|styles-theme-video\.css)$/.test(path)) {
     return ["world", "dream"];
@@ -410,6 +667,8 @@ function areaNames(path) {
   const areas = Object.entries(areaStems)
     .filter(([, pattern]) => pattern.test(stem))
     .map(([area]) => area);
+  const pageArea = pageSources.get(path)?.area;
+  if (pageArea && !areas.includes(pageArea)) areas.push(pageArea);
   if (path.startsWith("public/fonts/") || sharedPaths.test(path)) areas.push("shared");
   return areas;
 }
@@ -423,6 +682,12 @@ function listTests(root) {
 }
 
 function mentionsFile(root, test, content, file) {
+  // This test derives its route filenames from SITE_PAGE_ENTRIES at runtime.
+  if (
+    test === "scripts/site-page-registry.test.mjs" &&
+    /^src\/routes\/[a-z][a-z0-9-]*\.tsx$/.test(file)
+  )
+    return true;
   const path = relative(join(root, dirname(test)), join(root, file))
     .split(sep)
     .join("/");
@@ -449,14 +714,21 @@ function browserCheck(suite, reason, variant) {
     requiresProductionBuild = false,
     timeoutMs = browserTimeoutMs,
   } = suite;
+  const targets = (variant.browsers ?? browsers).map((name) =>
+    name === "chromium" ? browserChannel() : name,
+  );
   return {
     id: `verify-${id}${variant.suffix ?? ""}`,
     kind: "browser",
     command: process.execPath,
     args: [`scripts/verify-${id}.mjs`],
-    env: { PW_BROWSER_CHANNEL: "chrome", ...env, ...variant.env },
+    env: {
+      PW_BROWSER_CHANNEL: targets.find((name) => name !== "webkit"),
+      ...env,
+      ...variant.env,
+    },
     baseUrlEnv,
-    browsers: variant.browsers ?? browsers,
+    browsers: targets,
     artifactDirEnv,
     localOnly,
     requiresProductionBuild,
@@ -472,6 +744,7 @@ export function planChecks({ files, root = repositoryRoot, full = false }) {
   const unavailableChecks = [];
   const unknownFiles = new Set();
   const areas = new Set();
+  const probeRoutes = new Set();
   const changes = [];
   for (const file of [...new Set(files)].sort()) {
     const change = normalizePath(root, file);
@@ -486,6 +759,7 @@ export function planChecks({ files, root = repositoryRoot, full = false }) {
     changes.push(change);
     const matchedAreas = areaNames(change.source);
     matchedAreas.forEach((area) => areas.add(area));
+    for (const route of probeRoutesFor(change.source, matchedAreas)) probeRoutes.add(route);
     if (
       !matchedAreas.length &&
       !change.source.endsWith(".test.mjs") &&
@@ -505,11 +779,23 @@ export function planChecks({ files, root = repositoryRoot, full = false }) {
       /^(?:src|server|public|archives)\//.test(source) && !source.endsWith(".test.mjs"),
   );
   const configuration = changes.some(({ source }) => configPaths.test(source));
-  const broad = unknownFiles.size > 0 || configuration || areas.has("server");
+  // Preserve the full gates these shared, formerly unmapped checks received.
+  const crossReader = changes.some(({ source }) => crossesReaderRoutes(source));
+  // Build scripts and shared startup modules retain their broad verification
+  // even when their targeted probes have an adapter.
+  const sharedBuild = changes.some(({ source }) =>
+    /^(?:scripts\/build-thumbnail-variants\.mjs|src\/lib\/entry-artwork\.ts|src\/components\/shared-navigation-[^/]+\.tsx?)$/.test(
+      source,
+    ),
+  );
+  const broad =
+    unknownFiles.size > 0 || configuration || areas.has("server") || crossReader || sharedBuild;
   const allGates = full || broad;
   const gateReason = full
     ? "Full verification requested"
-    : "Build or unmapped change needs broad verification";
+    : crossReader
+      ? "Cross-document reading history needs broad verification"
+      : "Build or unmapped change needs broad verification";
   if (unknownFiles.size) {
     warnings.push(
       `No narrow verification mapping for: ${[...unknownFiles].join(", ")}. Broad checks selected.`,
@@ -611,7 +897,11 @@ export function planChecks({ files, root = repositoryRoot, full = false }) {
     const matchesAreas = suite.areas?.filter((area) => areas.has(area)) ?? [];
     const explicit = changedPaths.includes(script);
     const matchesPath = changedPaths.some(
-      (path) => !path.endsWith(".test.mjs") && suite.match?.test(path),
+      (path) =>
+        !path.endsWith(".test.mjs") &&
+        (suite.match?.test(path) ||
+          (suite.readingHistory &&
+            (crossesReaderRoutes(path) || path === "src/components/load-gate.tsx"))),
     );
     const broadCheck = (full || broad) && suite.id === "site-health";
     if (!explicit && !matchesAreas.length && !matchesPath && !broadCheck) continue;
@@ -639,6 +929,7 @@ export function planChecks({ files, root = repositoryRoot, full = false }) {
   return {
     checks,
     areas: [...areas].sort(),
+    probeRoutes: [...probeRoutes].sort(),
     unknownFiles: [...unknownFiles].sort(),
     warnings,
     unavailableChecks,

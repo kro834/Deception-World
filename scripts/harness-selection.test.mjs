@@ -1,5 +1,14 @@
 import assert from "node:assert/strict";
-import { mkdirSync, mkdtempSync, readdirSync, rmSync, writeFileSync } from "node:fs";
+import { spawnSync } from "node:child_process";
+import {
+  existsSync,
+  mkdirSync,
+  mkdtempSync,
+  readdirSync,
+  readFileSync,
+  rmSync,
+  writeFileSync,
+} from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -16,6 +25,19 @@ function fixture(t) {
   };
   mkdirSync(join(root, "scripts"));
   for (const name of [
+    "startup-reading",
+    "side-menu-input",
+    "rider-portrait-delivery",
+    "gallery-dream-preferences",
+    "discussion-post-recovery",
+    "gallery-post-recovery",
+    "dream-motion-preferences",
+    "dream-poster-expansion",
+    "dream-poster-polish",
+    "dream-poster-stepping",
+    "dream-screening-explorer",
+    "dream-screening-keyboard",
+    "dream-screening-recovery",
     "opening-controls",
     "command-deck",
     "command-deck-poster",
@@ -25,14 +47,29 @@ function fixture(t) {
     "login-chunk-navigation",
     "route-error-recovery",
     "route-warmup-deadline",
+    "skip-link-fallback",
     "world-section-nav",
     "episode-reading",
+    "iphone-edge-menu",
+    "compact-menu-motion",
     "archive-history-navigation",
     "gallery-controls-focus",
     "gallery-title-recovery",
     "gallery-viewer-polish",
     "world-reading-recovery",
+    "world-theme-video",
+    "world-reading-history",
+    "dossier-reading-history",
+    "dream-reading-history",
+    "document-reading-history",
+    "rider-form-navigation",
+    "archive-comparison-controls",
+    "archive-shareable-state",
     "world-archive-tools",
+    "world-map-startup",
+    "exhibition-discovery",
+    "exhibition-tours",
+    "saga-cinema-transition",
     "quick-search-recovery",
     "archive-query-hydration",
     "orbit-menu-dossier",
@@ -42,6 +79,7 @@ function fixture(t) {
     "dream-chapter-stage",
     "dream-navigation-recovery",
     "rexonance-operability",
+    "teloboros-assembly",
     "site-health",
   ]) {
     write(`scripts/verify-${name}.mjs`);
@@ -66,6 +104,7 @@ test("a Gallery edit selects existing area and direct source tests only", (t) =>
     [
       "typecheck", "selected-node-tests", "verify-gallery-controls-focus",
       "verify-gallery-title-recovery", "verify-gallery-viewer-polish",
+      "verify-gallery-dream-preferences", "verify-gallery-post-recovery",
     ],
   );
   assert.deepEqual(plan.checks[1].args, [
@@ -81,8 +120,51 @@ test("recovery scenarios follow the specific controls and use the loopback previ
   const { root } = fixture(t);
   for (const [file, id] of [
     ["src/components/world/world-annex-early-input.ts", "world-reading-recovery"],
+    ["src/components/cinematic/theme-video.tsx", "world-theme-video"],
+    ["src/components/world/world-annex-sections.tsx", "world-theme-video"],
+    ["src/components/world/dossier-orbit.tsx", "dossier-reading-history"],
+    ["src/lib/world-reading-section.ts", "world-reading-history"],
+    ["src/components/dream-chapter/dream-story-navigation.tsx", "dream-reading-history"],
+    ["src/components/library/inquiry-navigation.tsx", "document-reading-history"],
+    ["src/components/world/use-rider-form-history.ts", "rider-form-navigation"],
+    ["public/archive-comparison-modern.css", "archive-comparison-controls"],
+    ["public/realm-form-archive-embedded.html", "archive-shareable-state"],
     ["src/styles-world-map.css", "world-archive-tools"],
+    ["src/components/world/world-record-context.ts", "world-archive-tools"],
+    ["src/components/world/world-record-context.tsx", "world-archive-tools"],
+    ["src/components/world/world-annex-data.ts", "world-archive-tools"],
+    ["src/styles-world-record-context.css", "world-archive-tools"],
+    ["src/routes/world-map.tsx", "world-map-startup"],
+    ["src/components/world-map/world-map.tsx", "world-map-startup"],
+    ["src/components/world-map/world-map-history.ts", "world-map-startup"],
+    ["src/lib/world-map-data.ts", "world-map-startup"],
+    ["src/lib/world-map-search.ts", "world-map-startup"],
+    ["src/styles-world-map.css", "world-map-startup"],
+    ["src/components/skip-link.tsx", "skip-link-fallback"],
+    ["src/routes/__root.tsx", "skip-link-fallback"],
+    ["src/styles-route-transitions.css", "skip-link-fallback"],
+    ["src/styles-press-feedback.css", "skip-link-fallback"],
+    ["src/styles-chrome-elevation.css", "skip-link-fallback"],
+    ["src/components/gallery-tours/tours-page.tsx", "skip-link-fallback"],
+    ["src/components/saga-cinema/saga-cinema.tsx", "skip-link-fallback"],
+    ["src/components/teloboros-saga/teloboros-saga.tsx", "skip-link-fallback"],
+    ["src/routes/exhibition.tsx", "skip-link-fallback"],
+    ["src/lib/route-family.js", "exhibition-discovery"],
+    ["src/lib/viewport-chrome.js", "exhibition-discovery"],
+    ["src/styles-teloboros-saga.css", "skip-link-fallback"],
+    ["src/lib/side-menu-edge-swipe.ts", "iphone-edge-menu"],
+    ["src/lib/side-menu-swipe-lifecycle.js", "iphone-edge-menu"],
+    ["src/components/world/world-chrome.tsx", "iphone-edge-menu"],
+    ["src/styles-ring-chrome.css", "iphone-edge-menu"],
+    ["src/components/world/world-chrome.tsx", "orbit-menu-dossier"],
+    ["src/lib/orbit-wheel.js", "orbit-menu-dossier"],
     ["src/styles-ring-chrome.css", "orbit-menu-dossier"],
+    ["src/lib/compact-menu-motion.js", "compact-menu-motion"],
+    ["src/lib/ipad-menu-mode.js", "compact-menu-motion"],
+    ["src/components/ipad-menu-mode.tsx", "compact-menu-motion"],
+    ["src/lib/phone-landscape-menu.js", "compact-menu-motion"],
+    ["src/components/phone-landscape-menu.tsx", "compact-menu-motion"],
+    ["src/styles-phone-landscape-menu.css", "compact-menu-motion"],
     ["src/components/dream-chapter/dream-story-navigation.tsx", "dream-reader-navigation"],
     ["src/components/transformation-lab/lab-stage.tsx", "transformation-lab-comparison"],
     ["src/routes/login.tsx", "login-chunk-navigation"],
@@ -110,11 +192,49 @@ test("recovery scenarios follow the specific controls and use the loopback previ
     if (["login-chunk-navigation", "quick-search-recovery", "archive-query-hydration"].includes(id)) {
       assert.deepEqual(check.browsers, ["chrome", "webkit"]);
     }
+    if (["world-map-startup", "skip-link-fallback", "compact-menu-motion"].includes(id)) {
+      assert.ok(check.requiresProductionBuild);
+      const channel = check.env.PW_BROWSER_CHANNEL;
+      assert.deepEqual(check.browsers, id === "compact-menu-motion" ? [channel, "webkit"] : [channel]);
+      if (id === "compact-menu-motion") assert.equal(check.artifactDirEnv, "OUT_DIR");
+    }
     assert.equal(check.baseUrlEnv, "BASE_URL");
     assert.deepEqual(check.args, [`scripts/verify-${id}.mjs`]);
     const explicit = planChecks({ root, files: check.args });
     assert.ok(explicit.checks.some((entry) => entry.id === check.id));
     assert.ok(!explicit.warnings.some((warning) => warning.includes("no harness adapter")));
+  }
+});
+
+test("shared reader controls cover all four histories and archive controls exercise the iframe", (t) => {
+  const { root } = fixture(t);
+  for (const file of ["scripts/reading-history-browser.mjs", "src/components/load-gate.tsx"]) {
+    const plan = planChecks({ root, files: [file] });
+    assert.deepEqual(plan.unknownFiles, []);
+    for (const reader of ["world", "dossier", "dream", "document"]) {
+      const check = plan.checks.find(({ id }) => id === `verify-${reader}-reading-history`);
+      assert.ok(check?.requiresProductionBuild && check.localOnly, file + " " + reader);
+    }
+  }
+  for (const file of ["scripts/reading-history-browser.mjs", "scripts/verify-document-reading-history.mjs"]) {
+    const plan = planChecks({ root, files: [file] });
+    for (const id of ["lint", "typecheck", "test", "build", "verify-site-health"]) {
+      assert.ok(plan.checks.some((check) => check.id === id), file + " " + id);
+    }
+  }
+  const plan = planChecks({ root, files: ["public/archive-comparison-modern.css"] });
+  const compare = plan.checks.find(({ id }) => id === "verify-archive-comparison-controls");
+  assert.equal(compare.env.IFRAME, "true");
+  assert.ok(!plan.checks.some(({ id }) => id.endsWith("-reading-history")));
+});
+
+test("shared chapter links select the menus and pages that exercise them", (t) => {
+  const { root } = fixture(t);
+  for (const file of ["src/lib/menu-page-context.ts", "src/lib/menu-section-focus.ts"]) {
+    const plan = planChecks({ root, files: [file] });
+    for (const id of ["verify-episode-reading", "verify-exhibition-discovery"])
+      assert.ok(plan.checks.some((check) => check.id === id), `${file} → ${id}`);
+    assert.deepEqual(plan.probeRoutes, ["/exhibition", "/world/ep/01"]);
   }
 });
 
@@ -173,7 +293,9 @@ test("episode source, styles, and verifier changes select the reading browser ch
   for (const path of [
     "src/components/world/episode-page.tsx",
     "src/components/world/episode-pages-data.ts",
+    "src/components/world/world-chrome.tsx",
     "src/styles-episode-page.css",
+    "src/styles-ring-chrome.css",
     "scripts/verify-episode-reading.mjs",
     "scripts/world-reading-scale.mjs",
     "src/components/world/use-reading-fit.ts",
@@ -184,13 +306,176 @@ test("episode source, styles, and verifier changes select the reading browser ch
     const check = plan.checks.find(({ id }) => id === "verify-episode-reading");
     assert.ok(check, path);
     assert.deepEqual(check.args, ["scripts/verify-episode-reading.mjs"]);
-    assert.deepEqual(check.browsers, ["chrome", "webkit"]);
+    assert.deepEqual(check.browsers, [check.env.PW_BROWSER_CHANNEL, "webkit"]);
     assert.equal(check.baseUrlEnv, "BASE_URL");
-    assert.equal(check.env.PW_BROWSER_CHANNEL, "chrome");
+    assert.equal(
+      check.env.PW_BROWSER_CHANNEL,
+      process.env.PW_BROWSER_CHANNEL === "chromium" ? "chromium" : "chrome",
+    );
     assert.ok(!plan.warnings.some((warning) => warning.includes("no harness adapter")));
   }
   const unrelated = planChecks({ root, files: ["src/components/gallery/gallery-page.tsx"] });
   assert.ok(!unrelated.checks.some(({ id }) => id === "verify-episode-reading"));
+});
+
+test("S-Quasar keeps Rexonance coverage and selects the Teloboros implementation", (t) => {
+  const { root, write } = fixture(t);
+  write("scripts/rexonance-entry.test.mjs");
+  write("scripts/teloboros-assembly.test.mjs");
+  const route = "src/routes/rexonance-saga-s-quasar.tsx";
+  const plan = planChecks({ root, files: [route] });
+  assert.deepEqual(plan.areas, ["rexonance", "teloboros"]);
+  assert.deepEqual(plan.unknownFiles, []);
+  assert.deepEqual(plan.checks.find(({ kind }) => kind === "node").args, [
+    "--test",
+    "./scripts/rexonance-entry.test.mjs",
+    "./scripts/teloboros-assembly.test.mjs",
+  ]);
+  assert.deepEqual(
+    plan.checks.filter(({ kind }) => kind === "browser").map(({ id }) => id),
+    ["verify-rexonance-operability", "verify-teloboros-assembly"],
+  );
+  for (const [file, area] of [
+    ["src/routes/rexonance-saga.tsx", "rexonance"],
+    ["src/routes/teloboros-saga.tsx", "teloboros"],
+  ]) {
+    assert.deepEqual(planChecks({ root, files: [file] }).areas, [area]);
+  }
+});
+
+test("a regular World or login edit does not select the map, skip or menu suites", (t) => {
+  const { root } = fixture(t);
+  const plan = planChecks({ root, files: ["src/routes/world.tsx", "src/routes/login.tsx"] });
+  for (const id of [
+    "world-map-startup",
+    "skip-link-fallback",
+    "iphone-edge-menu",
+    "orbit-menu-dossier",
+    "compact-menu-motion",
+  ]) {
+    assert.ok(!plan.checks.some((check) => check.id === `verify-${id}`), id);
+  }
+});
+
+test("browser plans distinguish configurable channels from pinned Chrome and WebKit", (t) => {
+  const { root, write } = fixture(t);
+  const configurable = [
+    "opening-controls",
+    "route-history",
+    "skip-link-fallback",
+    "route-error-recovery",
+    "route-warmup-deadline",
+    "world-section-nav",
+    "orbit-menu-dossier",
+    "world-reader-journey",
+    "world-reading-recovery",
+    "world-map-startup",
+    "world-archive-tools",
+    "archive-history-navigation",
+    "exhibition-tours",
+    "exhibition-discovery",
+    "dream-navigation-recovery",
+    "dream-reader-navigation",
+    "extreme-fightcard",
+    "saga-cinema-transition",
+    "site-health",
+  ];
+  const paired = [
+    "episode-reading",
+    "iphone-edge-menu",
+    "compact-menu-motion",
+    "menu-roster-redesign",
+  ];
+  const files = [
+    ...configurable,
+    ...paired,
+    "login-chunk-navigation",
+    "gallery-title-recovery",
+    "rexonance-operability",
+    "transformation-lab-comparison",
+  ].map((id) => `scripts/verify-${id}.mjs`);
+  for (const path of files) write(path);
+  const previous = process.env.PW_BROWSER_CHANNEL;
+  t.after(() => {
+    if (previous === undefined) delete process.env.PW_BROWSER_CHANNEL;
+    else process.env.PW_BROWSER_CHANNEL = previous;
+  });
+  for (const [channel, expected] of [
+    [undefined, "chrome"],
+    ["chromium", "chromium"],
+    ["chrome-beta", "chrome"],
+  ]) {
+    if (channel === undefined) delete process.env.PW_BROWSER_CHANNEL;
+    else process.env.PW_BROWSER_CHANNEL = channel;
+    const plan = planChecks({ root, files });
+    const get = (id) => plan.checks.find((item) => item.id === `verify-${id}`);
+    for (const id of [...configurable, ...paired]) {
+      assert.equal(get(id).env.PW_BROWSER_CHANNEL, expected, id);
+      assert.deepEqual(get(id).browsers, paired.includes(id) ? [expected, "webkit"] : [expected], id);
+    }
+    for (const id of ["login-chunk-navigation", "gallery-title-recovery"]) {
+      assert.equal(get(id).env.PW_BROWSER_CHANNEL, "chrome", id);
+      assert.deepEqual(get(id).browsers, ["chrome", "webkit"], id);
+    }
+    assert.deepEqual(get("rexonance-operability").browsers, ["chrome"]);
+    assert.deepEqual(get("transformation-lab-comparison").browsers, ["webkit"]);
+    const visits = planChecks({
+      root,
+      files: ["src/routes/exhibition.tsx", "src/routes/saga-cinema.tsx"],
+    });
+    for (const id of ["exhibition-discovery", "exhibition-tours", "saga-cinema-transition"]) {
+      const check = visits.checks.find((item) => item.id === `verify-${id}`);
+      assert.equal(check.artifactDirEnv, "OUTPUT_DIR");
+      assert.deepEqual(check.env, {
+        PW_BROWSER_CHANNEL: expected,
+        [id === "saga-cinema-transition" ? "PW_ENGINE" : "PW_BROWSER"]: "chromium",
+      });
+    }
+  }
+});
+
+test("screenshot verifiers accept isolated run directories and retain standalone defaults", (t) => {
+  const { root, write } = fixture(t);
+  const defaults = {
+    "opening-controls": join(root, "output/playwright/opening-controls"),
+    "dante-dossier": null,
+    "rexonance-operability": null,
+    "meta-unitas-entry": join(root, "output/playwright/meta-unitas-entry/fixed-webkit-phone"),
+    "search-observatory": join(root, "output/playwright/astra-search-chromium"),
+  };
+  const scripts = Object.keys(defaults).map((id) => `verify-${id}.mjs`);
+  const helpers = ["browser-guard.mjs", "verify-menu-region.mjs", "harness/runtime.mjs"];
+  for (const script of [...scripts, ...helpers]) {
+    write(`scripts/${script}`, readFileSync(new URL(script, import.meta.url)));
+  }
+  // Exercise each verifier's real startup and stop before any browser or network use.
+  write("node_modules/playwright/package.json", '{"type":"module","exports":"./index.js"}');
+  write(
+    "node_modules/playwright/index.js",
+    `const stop = (channel) => { throw new Error("fixture launch boundary: " + channel); };
+     export const chromium = { launch(options) { stop(options.channel); } };
+     export const webkit = { launch() { stop("webkit"); } };`,
+  );
+  const plan = planChecks({ root, files: scripts.map((name) => `scripts/${name}`) });
+  for (const [id, defaultDir] of Object.entries(defaults)) {
+    const check = plan.checks.find((item) => item.id === `verify-${id}`);
+    assert.equal(check.artifactDirEnv, "OUTPUT_DIR", id);
+    const output = join(root, "artifacts", check.id);
+    const temp = join(root, `${id}-temp`);
+    const fallback = defaultDir ?? temp;
+    for (const dir of [output, undefined]) {
+      const run = spawnSync(check.command, check.args, {
+        cwd: root,
+        env: { ...check.env, TMPDIR: temp, TEMP: temp, TMP: temp, [check.artifactDirEnv]: dir },
+        encoding: "utf8",
+        timeout: 10000,
+      });
+      assert.ifError(run.error);
+      assert.ok(run.stderr.includes(`Error: fixture launch boundary: ${check.browsers[0]}`), id);
+      assert.ok(existsSync(dir ?? fallback), id);
+      if (dir) assert.ok(!existsSync(fallback), id);
+    }
+  }
 });
 
 test("source parts and generated paths plan the same checks and deduplicate pairs", (t) => {
@@ -400,10 +685,91 @@ test("documentation-only changes need no application check in targeted mode", (t
   assert.deepEqual(plan, {
     checks: [],
     areas: [],
+    probeRoutes: [],
     unknownFiles: [],
     warnings: [],
     unavailableChecks: [],
   });
+});
+
+test("probes use the affected entry even when several pages share a verification area", (t) => {
+  const { root } = fixture(t);
+  for (const [file, route] of [
+    ["src/routes/rexonance-saga-s-quasar.tsx", "/rexonance-saga-s-quasar"],
+    ["src/routes/teloboros-saga.tsx", "/rexonance-saga-s-quasar"],
+    ["src/components/teloboros-saga/teloboros-saga.tsx", "/rexonance-saga-s-quasar"],
+    ["src/routes/index.tsx", "/"],
+    ["source-parts/src/components/cinematic/title-sequence.tsx/01.part", "/?opening=1"],
+    ["src/routes/exhibition.tsx", "/exhibition"],
+    ["src/components/gallery-tours/tours-page.tsx", "/gallery-tours"],
+    ["src/styles-gallery-tour-theatre.css", "/gallery-tours"],
+    ["src/components/world-map/world-map.tsx", "/world-map"],
+    ["src/components/world/episode-page.tsx", "/world/ep/01"],
+    ["src/routes/world_.ep.$no.tsx", "/world/ep/01"],
+    ["src/routes/form-archive.tsx", "/form-archive"],
+    ["src/components/transformation-lab/lab-stage.tsx", "/transformation-lab"],
+    ["src/routes/ex-saga-driver.tsx", "/ex-saga-driver"],
+    ["src/routes/characters/dante.tsx", "/characters/dante"],
+    ["src/routes/characters/index.tsx", "/characters"],
+    ["src/routes/managers/index.tsx", "/managers"],
+    ["src/routes/riders/index.tsx", "/riders"],
+    ["src/routes/riders/$id.tsx", "/riders/saga"],
+    ["src/routes/search.tsx", "/search"],
+  ]) {
+    assert.deepEqual(planChecks({ root, files: [file] }).probeRoutes, [route], file);
+  }
+  const files = ["src/routes/world.tsx", "src/styles-world-map.css", "src/routes/world-map.tsx"];
+  assert.deepEqual(planChecks({ root, files }).probeRoutes, ["/world", "/world-map"]);
+});
+
+test("page changes select the registry test even when it constructs the route filename", (t) => {
+  const { root, write } = fixture(t);
+  const registryTest = "scripts/site-page-registry.test.mjs";
+  write(registryTest, "for (const page of SITE_PAGE_ENTRIES) read(page.path)");
+  const selectsRegistry = (file) =>
+    planChecks({ root, files: [file] }).checks.some((c) => c.args.includes(`./${registryTest}`));
+  for (const file of [
+    "src/routes/exhibition.tsx",
+    "src/routes/gallery-tours.tsx",
+    "src/routes/meta-unitas-saga.tsx",
+    "src/routes/rexonance-saga-s-quasar.tsx",
+    "src/routes/saga-cinema.tsx",
+    "source-parts/src/routes/exhibition.tsx/01.part",
+  ]) assert.ok(selectsRegistry(file), file);
+  assert.ok(!selectsRegistry("src/components/exhibition/exhibition-bar.tsx"));
+  assert.ok(!selectsRegistry("src/routes/characters/dante.tsx"));
+  const registry = planChecks({ root, files: ["src/lib/site-page-registry.ts"] });
+  assert.deepEqual(registry.probeRoutes, ["/", "/form-archive", "/library", "/search", "/world"]);
+});
+
+test("component and stylesheet probes follow their owning pages and retain related checks", (t) => {
+  const { root, write } = fixture(t);
+  write("scripts/verify-dante-dossier.mjs");
+  write("scripts/verify-extreme-fightcard.mjs");
+  write("scripts/dossier-cinema.test.mjs");
+  for (const [file, routes, areas] of [
+    ["src/components/world/lejas-page.tsx", ["/managers/lejas"], ["dossiers", "world"]],
+    ["src/components/world/yoake-mamori-page.tsx", ["/characters/yoake-mamori"], ["dossiers", "world"]],
+    ["src/components/world/related-page.tsx", ["/characters/luna", "/characters/terra"], ["dossiers", "world"]],
+    ["source-parts/src/components/world/rider-page.tsx/01.part", ["/riders/saga"], ["dossiers"]],
+    ["src/components/world/manager-stub.tsx", ["/managers/opus"], ["dossiers"]],
+    ["src/styles-world-gallery.css", ["/gallery"], ["gallery", "world"]],
+    ["src/styles-command-directory.css", ["/world"], ["dossiers", "world"]],
+    ["src/components/account/login-page.tsx", ["/login"], ["navigation"]],
+    ["src/styles-account-login.css", ["/login", "/staff-registration"], ["navigation"]],
+    ["src/styles-download.css", ["/download"], ["navigation"]],
+  ]) {
+    const plan = planChecks({ root, files: [file] });
+    assert.deepEqual(plan.probeRoutes, routes, file);
+    assert.deepEqual(plan.areas, areas, file);
+    if (areas.includes("dossiers"))
+      assert.ok(plan.checks.some((c) => c.args.includes("./scripts/dossier-cinema.test.mjs")), file);
+  }
+  const p14 = planChecks({ root, files: ["src/styles-p14-calibration.css"] });
+  assert.deepEqual(p14.probeRoutes, ["/rexonance-saga"]);
+  assert.deepEqual(p14.checks.filter((c) => c.kind === "browser").map((c) => c.id), [
+    "verify-rexonance-operability",
+  ]);
 });
 
 test("command-deck, ring, portal, cast-side, sovereign, account, discussion and episode route stems resolve to targeted areas", (t) => {
@@ -503,14 +869,11 @@ test("command-deck, ring, portal, cast-side, sovereign, account, discussion and 
 test("shared CSS, special-site components, DB boundaries, domain utilities and brand-check source-parts map without falling back to unknownFiles", (t) => {
   const { root, write } = fixture(t);
   write("scripts/verify-extreme-fightcard.mjs");
-  write("scripts/verify-teloboros-assembly.mjs");
   write("scripts/verify-special-controls.mjs");
   write("scripts/verify-meta-unitas-entry.mjs");
   write("scripts/verify-royal-exhibit-navigation.mjs");
   write("scripts/verify-dante-dossier.mjs");
   write("scripts/verify-zeus-stability.mjs");
-  write("scripts/verify-exhibition-tours.mjs");
-  write("scripts/verify-saga-cinema-transition.mjs");
 
   const expectedCases = [
     ["src/styles-site-chrome.css", "shared"],
@@ -627,12 +990,59 @@ test("shared CSS, special-site components, DB boundaries, domain utilities and b
   assert.deepEqual(repoPlan.unknownFiles, []);
 });
 
+test("integration checks stay registered and run only against the local production preview", () => {
+  const pairs = [
+    ["src/lib/startup-recovery.js", "startup-reading"],
+    ["src/components/world/world-chrome.tsx", "side-menu-input"],
+    ["src/components/cinematic/theme-video.tsx", "world-theme-video"],
+    ["src/lib/dossier-images.ts", "rider-portrait-delivery"],
+    ["src/components/gallery/gallery-page.tsx", "gallery-post-recovery"],
+    ["src/components/discussion/discussion.tsx", "discussion-post-recovery"],
+    ["src/lib/dream-reader-state.js", "gallery-dream-preferences"],
+    ...[
+      "motion-preferences", "poster-expansion", "poster-polish", "poster-stepping",
+      "screening-explorer", "screening-keyboard", "screening-recovery",
+    ].map((id) => ["src/components/dream-chapter/dream-chapter.tsx", "dream-" + id]),
+  ];
+  for (const [file, id] of pairs) {
+    const explicit = 'scripts/verify-' + id + '.mjs';
+    for (const path of [file, explicit]) {
+      const plan = planChecks({ files: [path] });
+      const check = plan.checks.find((item) => item.id === "verify-" + id);
+      assert.ok(check, path + " must select " + id);
+      assert.equal(check.requiresProductionBuild, true);
+      assert.equal(check.localOnly, true);
+      assert.equal(check.baseUrlEnv, "BASE_URL");
+      assert(!plan.warnings.some((warning) => warning.includes("no harness adapter")));
+      if (id === "gallery-dream-preferences") assert.equal(check.env.T3_VERIFIER_LOCK, "parent");
+    }
+  }
+});
+
+test("splitting navigation and image metadata preserves full gates and history checks", () => {
+  for (const path of [
+    "scripts/build-thumbnail-variants.mjs", "src/lib/entry-artwork.ts",
+    "src/components/route-scroll-guards.ts", "src/components/load-gate-controller.tsx",
+  ]) {
+    const plan = planChecks({ files: [path] });
+    assert.deepEqual(plan.unknownFiles, [], path);
+    const ids = plan.checks.map((check) => check.id);
+    for (const id of ["lint", "typecheck", "test", "build"]) assert.ok(ids.includes(id), path + " " + id);
+    if (path.startsWith("src/components/")) {
+      for (const reader of ["dream", "document", "dossier", "world"])
+        assert.ok(ids.includes("verify-" + reader + "-reading-history"), path + " " + reader);
+    }
+  }
+});
 
 test("a navigation runtime or deck change selects cold startup checks on both engines", (t) => {
   const { root, write } = fixture(t);
   write("scripts/verify-command-deck-startup.mjs");
   for (const path of [
     "src/components/load-gate-shell.tsx",
+    "src/components/shared-navigation-shell.tsx",
+    "src/components/shared-navigation-context.ts",
+    "src/lib/shared-navigation-start.ts",
     "src/components/command-deck/command-deck.tsx",
     "src/components/route-scroll-landing.ts",
     "src/routes/__root.tsx",
@@ -642,5 +1052,6 @@ test("a navigation runtime or deck change selects cold startup checks on both en
     const startup = checks.filter((check) => check.id.startsWith("verify-command-deck-startup"));
     assert.deepEqual(startup.map((check) => check.env.PW_ENGINE), ["chromium", "webkit"], path);
     assert.ok(startup.every((check) => check.requiresProductionBuild), path);
+    assert.ok(startup.every((check) => check.localOnly && check.baseUrlEnv === "BASE_URL"), path);
   }
 });

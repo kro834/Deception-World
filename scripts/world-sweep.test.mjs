@@ -1,6 +1,9 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import test from "node:test";
+import sharp from "sharp";
+import discussionAssets from "../src/lib/discussion/image-assets.generated.ts";
+import { recoverRiderArt, riderArtCandidates } from "../src/lib/thumbnail-images.ts";
 
 /* World and opening finishing sweep (2026-10-03). Each pin keeps one fix:
    the topbar sigil at 561-760px, the first-view warm-ups of the rider art and
@@ -37,10 +40,10 @@ test("first views of the rider rail and the archive tabs paint their pictures: o
   );
   assert.doesNotMatch(home, /new Image\(/);
   // The warm-up asks for the painted element's own candidates.
-  const sizes = home.match(/sizes="(\(max-width: 760px\) 92vw[^"]+)"/)[1];
-  assert.match(warm, new RegExp(`RIDER_ART_SIZES = "${sizes.replace(/[()]/g, "\\$&")}";`));
-  assert.match(home, /srcSet=\{r\.img\.replace\(\/\\\.jpe\?g\$\/i, "\.webp"\)\}/);
-  assert.match(warm, /srcSet: source\.replace\(\/\\\.jpe\?g\$\/i, "\.webp"\), sizes: RIDER_ART_SIZES/);
+  assert.match(home, /src=\{r\.img\}\s*\{\.\.\.riderArtCandidates\(r\.img\)\}/);
+  assert.match(home, /riderArtCandidates,\s*\} from "@\/lib\/thumbnail-images";/);
+  assert.match(warm, /import \{ riderArtCandidates \} from "@\/lib\/thumbnail-images";/);
+  assert.match(warm, /warmRexonanceStages\(riderConsole, order, riderArtCandidates\)/);
   // Every picture the REVERSE and RELATED panels mount, and nothing else.
   const panels = home.slice(home.indexOf('id="manager-panel-1"'), home.indexOf("</GuardedLink>\n                  {Array.from({ length: 1 }"));
   const sources = [...panels.matchAll(/src="(\/[^"]+)"/g)].map((m) => m[1]);
@@ -55,6 +58,65 @@ test("first views of the rider rail and the archive tabs paint their pictures: o
   assert.match(warm, /\.slice\(0, riderArt\.length - 1\)/);
   assert.match(warm, /root\.querySelector\("\.riders-section \.rider-console"\)/);
   assert.match(warm, /root\.querySelector\("#manager-archive"\)/);
+});
+
+test("02 RIDERS: compact portraits match the supplied art and cover the narrow 1x panel", async () => {
+  const riders = home.slice(home.indexOf("const RIDERS = ["), home.indexOf("const COLUMNS ="));
+  const files = [...riders.matchAll(/img: "([^"]+)"/g)].map((match) => match[1]);
+  assert.equal(files.length, 8);
+  const image = (file) => sharp(new URL(`../public${file}`, import.meta.url).pathname).metadata();
+  for (const file of files) {
+    const full = file.replace(/\.jpe?g$/i, ".webp");
+    const delivery = riderArtCandidates(file);
+    assert.ok(discussionAssets[file], file);
+    assert.equal(discussionAssets[full], discussionAssets[file]);
+    if (file === "/rider-loa.jpeg" || file === "/rider-realm.jpeg") {
+      assert.deepEqual(delivery, { srcSet: full }, "Lore and Realm keep their full files");
+      continue;
+    }
+    const small = full.replace(/\.webp$/, "-400.webp");
+    const [tile, original] = await Promise.all([image(small), image(full)]);
+    assert.equal(tile.width, 400);
+    assert.equal(discussionAssets[small], discussionAssets[file]);
+    assert.ok(tile.width / tile.height <= 4 / 5);
+    assert.ok(tile.height >= 470);
+    assert.deepEqual(delivery, {
+      srcSet: `${small} 400w, ${full} ${original.width}w`,
+      sizes: "(max-width: 560px) max(380px, 94vw), 100vw",
+    });
+  }
+});
+
+test("02 RIDERS: only a failed visible 400w file falls back once, keeping the JPEG src", () => {
+  assert.match(home, /onError=\{i === riderTab \? \(event\) => recoverRiderArt\(event\.currentTarget\) : undefined\}/);
+  const active = home.slice(home.indexOf("syncRail(riderRail.current, riderTab)")).split("}, [riderTab]);")[0];
+  assert.match(active, /if \(riderTab !== riderTabRef\.current\) return;/);
+  assert.match(active, /#rider-active-panel \.rider-visual img\.is-on/);
+  assert.match(active, /if \(image\?\.complete && image\.naturalWidth === 0\) recoverRiderArt\(image\)/);
+  assert.doesNotMatch(warm, /recoverRiderArt/);
+  const source = "/rider-saga-rexonance-thumbnail-20260827.jpeg";
+  const full = source.replace(".jpeg", ".webp");
+  const small = source.replace(".jpeg", "-400.webp");
+  const baseURI = "http://127.0.0.1/world";
+  const changes = [];
+  const image = {
+    baseURI,
+    getAttribute: (name) => (name === "src" ? source : null),
+    removeAttribute: (name) => changes.push(name),
+    srcset: riderArtCandidates(source).srcSet,
+  };
+  for (const file of [full, "/rider-vandal-thumbnail-20260827-400.webp", ""]) {
+    image.currentSrc = file && new URL(file, baseURI).href;
+    recoverRiderArt(image);
+    assert.equal(image.srcset, riderArtCandidates(source).srcSet);
+  }
+  image.currentSrc = new URL(small, baseURI).href;
+  recoverRiderArt(image);
+  assert.equal(image.srcset, full);
+  recoverRiderArt(image); // A second event for the discarded candidate.
+  image.currentSrc = new URL(full, baseURI).href;
+  recoverRiderArt(image);
+  assert.deepEqual(changes, ["sizes"]);
 });
 
 test("a typed heading writes itself: the film scan stands down on it", () => {

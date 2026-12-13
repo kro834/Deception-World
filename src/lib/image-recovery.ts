@@ -2,6 +2,9 @@ import { useEffect, type RefObject } from "react";
 
 /** One wait before a failed picture is asked for again. */
 export const IMAGE_RECOVERY_DELAY = 1500;
+// A replacement request can finish without another load/error event. Recheck
+// only a known failure that became pending again, with no extra downloads.
+const RESIZE_CHECK_DELAYS = [250, 500, 1000, 2000, 4000];
 
 /** The gallery viewer's cache-busting retry mark, shared by every recovering image. */
 export function imageRetrySource(source: string, attempt: number): string {
@@ -67,16 +70,28 @@ export function watchImageRecovery(
   delay = IMAGE_RECOVERY_DELAY,
 ): () => void {
   const retried = new WeakMap<RecoveringImage, string>();
-  const pending = new Map<RecoveringImage, () => void>();
-  const recover = (image: RecoveringImage) => {
-    if (pending.has(image) || !image.matches(selector)) return;
+  const pending = new Map<RecoveringImage, { matches: () => boolean; cancel: () => void }>();
+  const recover = (image: RecoveringImage, pendingAtHydration = false) => {
+    const previous = pending.get(image);
+    if (previous?.matches()) return;
+    previous?.cancel();
+    if (!image.matches(selector)) return;
     const attribute = image.getAttribute("src") ?? "";
+    const srcset = image.getAttribute("srcset");
+    const candidate = image.currentSrc || attribute;
+    const wasComplete = image.complete;
     // This element's own retry failed as well.
-    if (retried.get(image) === attribute) return;
-    const found = imageRecoverySource(image.currentSrc || attribute, view.location.origin);
+    if (!srcset && retried.get(image) === attribute) return;
+    const found = imageRecoverySource(candidate, view.location.origin);
     if (!found) return;
-    const next: string = found;
+    // A reused element can change work, or select a different size without
+    // changing src. A second failure should replace only the old reservation.
+    const sameSource = () =>
+      (image.getAttribute("src") ?? "") === attribute &&
+      image.getAttribute("srcset") === srcset;
+    const matches = () => sameSource() && (image.currentSrc || attribute) === candidate;
     let timer: number | undefined;
+    let resizeCheck = 0;
     const settle = () => {
       if (timer !== undefined) view.clearTimeout(timer);
       view.removeEventListener("online", run);
@@ -84,15 +99,35 @@ export function watchImageRecovery(
     };
     function run() {
       settle();
-      // Another picture (the next rider, work or episode) took this element.
-      if (!image.isConnected || (image.getAttribute("src") ?? "") !== attribute) return;
+      // During a new request currentSrc can briefly still name the old file.
+      if (!image.isConnected || !image.matches(selector) || !sameSource() || image.naturalWidth > 0)
+        return;
+      if ((wasComplete || pendingAtHydration) && !image.complete) {
+        if (srcset && resizeCheck < RESIZE_CHECK_DELAYS.length)
+          schedule(RESIZE_CHECK_DELAYS[resizeCheck++]);
+        return;
+      }
+      // A resize can finish with another broken candidate but no second
+      // error event. Only retry that candidate within the same source set.
+      if (pendingAtHydration && !image.currentSrc) return;
+      const next = matches()
+        ? found
+        : srcset && image.complete && imageRecoverySource(image.currentSrc, view.location.origin);
+      if (!next) return;
       retried.set(image, next);
-      image.removeAttribute("srcset");
       image.setAttribute("src", next);
+      image.removeAttribute("srcset");
     }
-    pending.set(image, settle);
-    if (view.navigator.onLine === false) view.addEventListener("online", run);
-    else timer = view.setTimeout(run, delay);
+    function schedule(wait: number) {
+      pending.set(image, { matches, cancel: settle });
+      if (view.navigator.onLine === false) view.addEventListener("online", run);
+      else timer = view.setTimeout(() => {
+        timer = undefined;
+        if (view.navigator.onLine === false) view.addEventListener("online", run);
+        else run();
+      }, wait);
+    }
+    schedule(delay);
   };
   const failed = (event: Event) => {
     const target = event.target as RecoveringImage | null;
@@ -102,18 +137,26 @@ export function watchImageRecovery(
   root.addEventListener("error", failed, true);
   // A server-rendered picture may have failed before this listener existed.
   for (const image of Array.from(root.querySelectorAll(selector))) {
+    // An early error can be followed by a resize before hydration. During
+    // that replacement currentSrc is empty, and a second broken candidate
+    // need not emit an error. Observe eager sources for the same bounded
+    // interval without forcing a download or touching lazy images.
+    const pendingAtHydration =
+      !image.complete &&
+      image.getAttribute("loading") === "eager" &&
+      Boolean(image.getAttribute("srcset"));
     if (
       image.localName === "img" &&
-      image.complete &&
+      (image.complete || pendingAtHydration) &&
       image.naturalWidth === 0 &&
       (image.currentSrc || image.getAttribute("src")) &&
       !/\.svg(?:[?#]|$)/i.test(image.currentSrc || image.getAttribute("src") || "")
     )
-      recover(image);
+      recover(image, pendingAtHydration);
   }
   return () => {
     root.removeEventListener("error", failed, true);
-    for (const settle of Array.from(pending.values())) settle();
+    for (const request of pending.values()) request.cancel();
   };
 }
 

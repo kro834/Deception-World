@@ -670,7 +670,7 @@ const takeRenderer = () => {
   return FormBurstRenderer.create();
 };
 const giveRenderer = (renderer: FormBurstRenderer) => {
-  globalThis.clearTimeout(spareTimer);
+  // An overlapping play or warm-up may already have a spare on its own timer.
   if (spare || renderer.lost) {
     renderer.dispose();
     return;

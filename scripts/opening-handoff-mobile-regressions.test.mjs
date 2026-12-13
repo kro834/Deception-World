@@ -11,7 +11,7 @@ const titleSource = readFileSync(
   "utf8",
 );
 const loadGateSource = readFileSync(
-  new URL("../src/components/load-gate.tsx", import.meta.url),
+  new URL("../src/components/load-gate-controller.tsx", import.meta.url),
   "utf8",
 );
 const transitionCss = readFileSync(

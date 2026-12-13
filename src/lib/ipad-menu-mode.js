@@ -154,19 +154,19 @@ export function watchIpadMenuMode(win = window, doc = document) {
     else root.removeAttribute("data-ipad-menu");
   };
   const loadPreference = () => {
-    const fallback = root.getAttribute("data-ipad-menu-preference") !== "off";
-    // Reads may succeed even when quota/privacy restrictions reject writes.
-    // Never replace the visitor's current choice with that stale stored value.
-    if (root.getAttribute("data-ipad-menu-unsaved") === "true") {
-      applyPreference(fallback);
-      return;
-    }
+    let enabled = root.getAttribute("data-ipad-menu-preference") !== "off";
     try {
-      applyPreference(readIpadMenuPreference(win.localStorage, fallback));
+      const storage = win.localStorage;
+      if (root.getAttribute("data-ipad-menu-unsaved") === "true") {
+        // A missed save in another tab may have confirmed this choice.
+        // A missing or damaged value defaults to ON but cannot confirm it.
+        if (storage.getItem(IPAD_MENU_STORAGE_KEY) === (enabled ? "1" : "0"))
+          root.removeAttribute("data-ipad-menu-unsaved");
+      } else enabled = readIpadMenuPreference(storage, enabled);
     } catch {
-      // Accessing localStorage itself can throw in restricted browsing contexts.
-      applyPreference(fallback);
+      // Keep the in-memory choice if storage is unavailable.
     }
+    applyPreference(enabled);
   };
   const setPixels = (name, value) => {
     const next = `${value}px`;
@@ -358,15 +358,7 @@ export function watchIpadMenuMode(win = window, doc = document) {
       schedule();
     }
   };
-  const storageChanged = (event) => {
-    if (event.key !== null && event.key !== IPAD_MENU_STORAGE_KEY) return;
-    try {
-      if (event.storageArea && event.storageArea !== win.localStorage) return;
-    } catch {
-      return;
-    }
-    root.removeAttribute("data-ipad-menu-unsaved");
-    applyPreference(event.newValue !== "0");
+  const preferenceChanged = () => {
     scrollRequested = false;
     reconcileRequested = true;
     clearMotion();
@@ -374,19 +366,48 @@ export function watchIpadMenuMode(win = window, doc = document) {
     update();
     signal();
   };
+  const storageChanged = (event) => {
+    if (!isIpad() || (event.key !== null && event.key !== IPAD_MENU_STORAGE_KEY)) return;
+    let value;
+    try {
+      const storage = win.localStorage;
+      if (event.storageArea !== storage) return;
+      // Another write can overtake a queued change or clear before delivery.
+      value = storage.getItem(IPAD_MENU_STORAGE_KEY);
+    } catch {
+      return;
+    }
+    if (
+      root.getAttribute("data-ipad-menu-unsaved") === "true" &&
+      (value !== event.newValue || (value !== "0" && value !== "1"))
+    )
+      return;
+    root.removeAttribute("data-ipad-menu-unsaved");
+    const enabled = value !== "0";
+    if (enabled === isEnabled()) return;
+    applyPreference(enabled);
+    preferenceChanged();
+  };
+  // A cached document may have missed storage events.
+  const restored = (event) => {
+    if (!event.persisted || !isIpad()) return;
+    const previous = isEnabled();
+    loadPreference();
+    if (previous !== isEnabled()) preferenceChanged();
+  };
   if (isIpad()) loadPreference();
   update();
   win.addEventListener("scroll", onScroll, { passive: true });
   win.addEventListener(CHANGE_EVENT, scheduleMeasure);
   win.addEventListener("storage", storageChanged);
+  win.addEventListener("pageshow", restored);
   win.addEventListener("resize", scheduleMeasure, { passive: true });
   const observer = new win.MutationObserver((records) => {
     let changed = false;
+    let deviceChanged = false;
     for (const record of records) {
       if (record.target === root && record.attributeName === "data-ipad-viewport") {
-        if (isIpad()) loadPreference();
-        changed = true;
-        measureDirty = true;
+        deviceChanged = true;
       } else if (record.target === root && record.attributeName === "data-world-effects") {
         changed = true;
       } else if (record.target === root && record.attributeName === "data-viewport-chrome") {
@@ -399,7 +420,11 @@ export function watchIpadMenuMode(win = window, doc = document) {
       lastBodyPosition = doc.body.style.position;
       changed = true;
     }
-    if (changed) {
+    if (deviceChanged) {
+      if (isIpad()) loadPreference();
+      // Notify the toggle after restoring the choice. The same event schedules measurement.
+      signal();
+    } else if (changed) {
       scrollRequested = false;
       reconcileRequested = true;
       clearMotion();
@@ -447,6 +472,7 @@ export function watchIpadMenuMode(win = window, doc = document) {
     win.removeEventListener("scroll", onScroll);
     win.removeEventListener(CHANGE_EVENT, scheduleMeasure);
     win.removeEventListener("storage", storageChanged);
+    win.removeEventListener("pageshow", restored);
     win.removeEventListener("resize", scheduleMeasure);
     doc.removeEventListener?.("visibilitychange", cancelMotion);
     reducedMotion?.removeEventListener?.("change", cancelMotion);

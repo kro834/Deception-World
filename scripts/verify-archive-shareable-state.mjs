@@ -38,6 +38,31 @@ async function archiveState(frame) {
   }));
 }
 
+async function checkOpeningChip(frame, expected) {
+  // Measure in place. The rail can be below the fold and the tier can be
+  // wider than the rail, so neither document visibility nor tier bounds work.
+  const opening = await frame.evaluate(async () => {
+    // The bridge settles on a timer after the controllers' DOMContentLoaded.
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    const chip = document.querySelector('.form-chip[aria-checked="true"]');
+    const rail = chip.closest(".progression");
+    const rect = chip.getBoundingClientRect();
+    const box = rail.getBoundingClientRect();
+    const left = box.left + rail.clientLeft;
+    const top = box.top + rail.clientTop;
+    return {
+      form: chip.dataset.formId,
+      inRail:
+        rect.width > 0 && rect.height > 0 &&
+        rect.left >= left - 1 && rect.right <= left + rail.clientWidth + 1 &&
+        rect.top >= top - 1 && rect.bottom <= top + rail.clientHeight + 1,
+      active: document.activeElement?.tagName,
+      scroll: [window.scrollX, window.scrollY],
+    };
+  });
+  assert.deepEqual(opening, { form: expected, inRail: true, active: "BODY", scroll: [0, 0] });
+}
+
 async function waitForSearch(page, expected) {
   await page.waitForFunction((want) => {
     const params = new URL(location.href).searchParams;
@@ -57,6 +82,7 @@ try {
     await page.goto(`${base}/form-archive?form=vertex&compare=rock.vertex`);
     let frame = await ready(page, "saga");
     assert.deepEqual(await archiveState(frame), { form: "vertex", a: "rock", b: "vertex" });
+    await checkOpeningChip(frame, "vertex");
     const historyLength = await page.evaluate(() => history.length);
 
     // Choices replace this entry's URL.
@@ -122,6 +148,50 @@ try {
     frame = await ready(page, "saga");
     assert.deepEqual(await archiveState(frame), { form: "multi", a: "multi", b: "last-multi" });
     await waitForSearch(page, { form: null, compare: null });
+
+    // A fresh Realm link opens near the far end of the selector.
+    await page.goto(`${base}/form-archive?archive=realm&form=royal-nehan`);
+    await checkOpeningChip(await ready(page, "realm"), "royal-nehan");
+
+    // Both processor readings belong to standard Rexonance alone. Check the
+    // shared link's individual profile and the lazy VS radar after a change.
+    await page.goto(`${base}/form-archive?form=rexonance&compare=rexonance.rexonance-max`);
+    frame = await ready(page, "saga");
+    await checkOpeningChip(frame, "rexonance");
+    assert.deepEqual(await archiveState(frame), {
+      form: "rexonance",
+      a: "rexonance",
+      b: "rexonance-max",
+    });
+    const compute = frame.locator(
+      '[data-profile-form="rexonance"] [data-axis="compute"] .archive-profile__reading-value',
+    );
+    await compute.waitFor({ state: "visible" });
+    const standard = "50000〜YOPS + 9000TOPS";
+    assert.equal(await compute.textContent(), standard);
+    // Open the analyzer as a reader does. Its difference table is inserted
+    // lazily above the radar and can move the latter out of the viewport.
+    await frame.locator(".archive-nav:visible").last()
+      .getByRole("link", { name: "2形態比較", exact: true }).press("Enter");
+    await frame.locator("#saga-form-compare-ios .compare-diff-row").first().waitFor();
+    await frame.locator(".archive-versus-profile").evaluate((section) =>
+      section.scrollIntoView({ block: "center", behavior: "instant" }),
+    );
+    const versus = async (name) => {
+      const radar = frame.locator(
+        `.archive-versus-profile svg[aria-label*="A ${name}："][aria-label*="B レクソナンス・マックス："]`,
+      );
+      return (await radar.getAttribute("aria-label")).split("。B ");
+    };
+    const [normal, max] = await versus("レクソナンス");
+    assert.ok(normal.includes(`演算 ${standard}`), normal);
+    assert.match(max, /演算 （記載なし）/);
+    assert.doesNotMatch(max, /[YT]OPS/);
+    await frame.locator("#saga-compare-select-a").selectOption("rexonance-ultra");
+    await waitForSearch(page, { compare: "rexonance-ultra.rexonance-max" });
+    const [ultra] = await versus("レクソナンス・ウルトラ");
+    assert.match(ultra, /演算 REXONANCE SCALER《ULTRA》/);
+    assert.doesNotMatch(ultra, /[YT]OPS/);
 
     assert.deepEqual(errors, [], "no page errors");
     results.push({ width, link: "passed", replace: "passed", reload: "passed", back: "passed" });

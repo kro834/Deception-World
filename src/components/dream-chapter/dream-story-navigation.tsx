@@ -1,4 +1,5 @@
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
+import type { AnyRouter } from "@tanstack/react-router";
 import { mountDreamChapterNavigation } from "@/lib/dream-chapter-navigation.js";
 import {
   DREAM_READER_DEFAULTS,
@@ -204,7 +205,7 @@ function resolveChapterCastLink(
 }
 
 /** The six chapters remain independent native folds; the map names one URL location. */
-export function DreamStoryIndex() {
+export function DreamStoryIndex({ router }: { router: AnyRouter }) {
   const navRef = useRef<HTMLElement>(null);
   const openAllRef = useRef<HTMLButtonElement>(null);
   const [location, setLocation] = useState<{ current: string | null; open: string[] }>({
@@ -227,8 +228,9 @@ export function DreamStoryIndex() {
   const guideNo = guideChoice ?? syncedCase ?? "0";
   const guideCase = DREAM_CASES.find((episode) => episode.no === guideNo) ?? DREAM_CASES[0];
   useLayoutEffect(
-    () => mountDreamChapterNavigation(navRef.current?.closest(".dream-page"), setLocation),
-    [],
+    () =>
+      mountDreamChapterNavigation(navRef.current?.closest(".dream-page"), setLocation, window, router),
+    [router],
   );
   const toggleAllCases = (nextOpen: boolean) => {
     const page = navRef.current?.closest(".dream-page");

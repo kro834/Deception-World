@@ -4,7 +4,7 @@ import { readFileSync } from "node:fs";
 import { createRexonanceTransitionLoader } from "../src/lib/rexonance-transition-loader.ts";
 
 test("the shared gate loads the renderer before cover and retains it through reveal", () => {
-  const gate = readFileSync(new URL("../src/components/load-gate.tsx", import.meta.url), "utf8");
+  const gate = readFileSync(new URL("../src/components/load-gate-controller.tsx", import.meta.url), "utf8");
   const loader = readFileSync(
     new URL("../src/lib/rexonance-transition-loader.ts", import.meta.url),
     "utf8",
