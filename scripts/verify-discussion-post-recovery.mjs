@@ -8,6 +8,8 @@ import {
 const target = "page:world-ep-06";
 const draft = "第6話の感想";
 const browser = await launchPostBrowser();
+// Use WebKit's native button traversal on macOS, as in verify-episode-reading.
+const nextControlKey = engine === "webkit" && process.platform === "darwin" ? "Alt+Tab" : "Tab";
 console.log(`Discussion post fixtures on ${engine}`);
 after(() => browser.close());
 
@@ -153,7 +155,7 @@ async function fixture(t, {
       } else if (mode === "tab") {
         // Let the browser scroll on Tab. Locator.press would give the button focus for us.
         const focused = () => submit.evaluate((node) => node === document.activeElement);
-        for (let n = 0; n < 6 && !(await focused()); n++) await page.keyboard.press("Tab");
+        for (let n = 0; n < 6 && !(await focused()); n++) await page.keyboard.press(nextControlKey);
         assert.ok(await focused(), "Tab did not reach the post button");
         await page.keyboard.press("Enter");
       } else if (mode === "tap") await submit.tap();

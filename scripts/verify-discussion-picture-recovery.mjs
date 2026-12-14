@@ -22,6 +22,72 @@ const hashFor = (id, occurrence = 1) =>
 const registryScript = /\/image-assets\.generated(?:-[\w-]+)?\.(?:js|ts)(?:\?|$)/;
 
 try {
+  // The cover and its close control stay interactive even if the editor
+  // module is delayed, fails to load, or resolves after the reader leaves.
+  const context = await browser.newContext({
+    viewport: { width: 390, height: 844 }, hasTouch: true,
+    reducedMotion: "reduce", serviceWorkers: "block",
+  });
+  const stalled = Promise.withResolvers();
+  try {
+    const page = await context.newPage();
+    page.setDefaultTimeout(12000);
+    let imports = 0;
+    let reads = 0;
+    let fail = false;
+    const errors = [];
+    page.on("pageerror", (error) => errors.push(error.message));
+    const editor = /\/assets\/discussion-(?!shell-|anchor-)[\w-]+\.js(\?|$)|\/discussion\/discussion\.tsx(\?|$)/;
+    await context.route(editor, async (route) => {
+      imports++;
+      if (imports === 1) await stalled.promise;
+      if (fail) return route.fulfill({ status: 503, body: "offline" });
+      return route.continue();
+    });
+    await context.route("**/api/**", async (route) => {
+      const request = route.request();
+      const url = new URL(request.url());
+      assert.equal(request.method(), "GET");
+      if (url.pathname !== "/api/discussion") return route.continue();
+      reads++;
+      return route.fulfill({ json: url.searchParams.get("view") === "viewer"
+        ? { signedIn: false, canModerate: false, liked: false, likedCommentIds: [], ownCommentIds: [] }
+        : { comments: [], commentCount: 0, likeCount: 0, nextCursor: null } });
+    });
+    await page.goto(new URL("/world/ep/06", base).href);
+    await page.waitForFunction(() => document.documentElement.dataset.worldPageVisible === "true");
+    const cover = page.locator(".discussion-trigger--cover").first();
+    await cover.waitFor();
+    assert.equal(imports, 0, "do not load the off-screen post form");
+    const started = page.waitForRequest(editor);
+    await cover.tap();
+    await started;
+    const dialog = page.locator(".discussion-dialog[open]");
+    await dialog.getByRole("status").waitFor();
+    await dialog.getByRole("button", { name: "閉じる", exact: true }).click();
+    await dialog.waitFor({ state: "detached" });
+    fail = true;
+    stalled.resolve();
+    await page.waitForTimeout(500);
+    assert.equal(reads, 0, "closing a stalled thread must not run a late API read");
+    assert.equal(await dialog.count(), 0);
+    await cover.tap();
+    const retry = dialog.getByRole("button", { name: "再読み込み", exact: true });
+    await retry.waitFor();
+    assert.equal(reads, 0);
+    fail = false;
+    await retry.click();
+    await dialog.getByRole("link", { name: "ログインして参加" }).waitFor();
+    assert.ok(reads > 0);
+    await page.keyboard.press("Escape");
+    await dialog.waitFor({ state: "detached" });
+    assert.deepEqual(errors, []);
+    console.log("PASS deferred thread, close while stalled and retry without leaving the picture", engine.name());
+  } finally {
+    stalled.resolve();
+    await context.close();
+  }
+
   for (const path of ["/world", dossier]) {
     const context = await browser.newContext({
       viewport: { width: 390, height: 844 },
