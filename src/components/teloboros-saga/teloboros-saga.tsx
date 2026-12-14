@@ -120,13 +120,19 @@ export function TeloborosSaga() {
   const [{ form, initialForm }, setSelection] = useState<{ form: TeloborosForm; initialForm?: TeloborosForm }>(
     () => ({ form: getTeloborosForm() }),
   );
+  const visitRestored = useRef(false);
   const historyKey = useRouterState({ select: ({ location }) =>
     location.pathname === "/rexonance-saga-s-quasar" ? location.state.__TSR_key : undefined,
   });
   useLayoutEffect(() => {
-    const restored = restoreTeloborosForm(historyKey);
+    // Chapter hashes change the key without starting a new visit. Keep the
+    // active form while moving through them and record it on their entries.
+    const restored = visitRestored.current ? getTeloborosForm() : restoreTeloborosForm(historyKey);
+    if (historyKey) visitRestored.current = true;
     selectTeloborosForm(restored, historyKey);
-    setSelection((current) => ({ form: restored, initialForm: current.initialForm ?? restored }));
+    setSelection((current) => current.form === restored && current.initialForm !== undefined
+      ? current
+      : { form: restored, initialForm: current.initialForm ?? restored });
   }, [historyKey]);
   const chooseForm = (next: TeloborosForm) => {
     if (getTeloborosForm() === next) return;

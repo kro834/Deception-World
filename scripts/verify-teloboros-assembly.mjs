@@ -182,6 +182,34 @@ async function checkDocumentReturn(browser, profile, name) {
   }
 }
 
+async function checkChapterHash(browser, profile, name) {
+  const page = await previewPage(browser, profile);
+  try {
+    await page.goto(url, { waitUntil: "domcontentloaded" });
+    const assembly = page.locator('#assembly[data-enhanced="true"]');
+    await assembly.waitFor({ state: "attached" });
+    const original = await page.evaluate(() => history.state?.__TSR_key);
+    assert.ok(original, name + " initial visit owns a history key");
+    await page.locator(".tb-hero-link").tap();
+    await page.waitForURL((location) => location.hash === "#assembly");
+    const chapter = await page.evaluate(() => history.state?.__TSR_key);
+    assert.ok(chapter && chapter !== original, name + " hash navigation creates a separate key on the same page");
+    await assembly.evaluate((section) => scrollTo({ top: scrollY + section.getBoundingClientRect().top + 320, behavior: "instant" }));
+    const ultra = assembly.locator('[data-assembly-form="ultra"]');
+    await ultra.tap();
+    assert.equal(await ultra.getAttribute("aria-pressed"), "true");
+    await page.goBack({ waitUntil: "commit" });
+    await page.waitForURL((location) => location.pathname === preview.pathname && !location.hash);
+    // Wait for the chapter's React update before reading the selection.
+    await page.evaluate(() => new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve))));
+    assert.equal(await page.evaluate(() => history.state?.__TSR_key), original);
+    assert.equal(await ultra.getAttribute("aria-pressed"), "true", name + " chapter Back retains the active form within this visit");
+    console.log(name + " kept Ultra across chapter hash Back within the same visit");
+  } finally {
+    await page.close();
+  }
+}
+
 for (const [name, engine, width, height] of [["chrome", chromium, 320, 568], ["webkit", webkit, 390, 844]]) {
   const browser = await engine.launch(name === "chrome" ? { channel: "chrome", args: ["--disable-back-forward-cache"] } : {});
   try {
@@ -564,6 +592,7 @@ for (const [name, engine, width, height] of [["chrome", chromium, 320, 568], ["w
     await page.close();
     await checkTouchReturns(browser, profile, name);
     await checkDocumentReturn(browser, profile, name);
+    await checkChapterHash(browser, profile, name);
     await checkPortraitRecovery(browser, profile, name);
 
     const staticPage = await previewPage(browser, { ...profile, javaScriptEnabled: false });
