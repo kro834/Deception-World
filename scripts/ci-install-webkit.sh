@@ -9,7 +9,11 @@ test -s /etc/apt/sources.list.d/ubuntu.sources
   config=$(sudo mktemp /etc/apt/apt.conf.d/99dw-webkit-XXXXXXXX)
   trap 'sudo rm -f -- "$config"' EXIT
   printf '%s\n' 'Dir::Etc::sourcelist "sources.list.d/ubuntu.sources";' \
-    'Dir::Etc::sourceparts "-";' | sudo tee "$config" >/dev/null
+    'Dir::Etc::sourceparts "-";' \
+    'Acquire::http::Timeout "30";' 'Acquire::https::Timeout "30";' \
+    'Acquire::Retries "2";' | sudo tee "$config" >/dev/null
+  echo "Installing Ubuntu dependencies for WebKit"
   npx --no-install playwright install-deps webkit
 )
+echo "Installing the pinned WebKit browser"
 npx --no-install playwright install webkit

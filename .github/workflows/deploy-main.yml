@@ -27,7 +27,9 @@ jobs:
           node-version: 22
           cache: npm
       - run: npm ci
-      - run: bash scripts/ci-install-webkit.sh
+      - name: Install WebKit and Ubuntu dependencies
+        timeout-minutes: 12
+        run: bash scripts/ci-install-webkit.sh
       - name: Verify production build and supplemental browser scenarios
         shell: bash
         run: |
@@ -59,6 +61,9 @@ jobs:
           done
 
   browser-matrix:
+    permissions:
+      contents: read
+      actions: read
     if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     outputs:
@@ -89,9 +94,10 @@ jobs:
           node-version: 22
           cache: npm
       - run: npm ci
-      - run: bash scripts/ci-install-webkit.sh
-      - name: Run all planned browser checks across independent runners
-        id: browser
+      - name: Install WebKit and Ubuntu dependencies
+        timeout-minutes: 12
+        run: bash scripts/ci-install-webkit.sh
+      - name: Prepare browser build
         shell: bash
         run: |
           set -euo pipefail
@@ -99,6 +105,16 @@ jobs:
           npm run --silent harness -- plan --full --memory --base-ref 00c344120f90deb7f3b93eb6a287407d75e763f3 > "$RUNNER_TEMP/plan.json"
           npm run prebuild
           node_modules/.bin/vite build
+      - name: Wait for browser suite peers
+        timeout-minutes: 15
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: node scripts/ci-browser-ready.mjs "${{ matrix.shard }}"
+      - name: Run all planned browser checks across independent runners
+        id: browser
+        shell: bash
+        run: |
+          set -euo pipefail
           export BASE_URL=http://127.0.0.1:4597
           PREVIEW_PORT=4597 node scripts/preview-production.mjs &
           server=$!
