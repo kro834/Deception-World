@@ -138,6 +138,10 @@ function harness({ reduced = false, economy = false, media, image, variant = "ho
     failed: () => tree.props["data-failed"],
     alerts: () => nodes(tree).filter((node) => node.props?.role === "alert").length,
     render,
+    updateMedia(media) {
+      props = { ...props, media };
+      return render();
+    },
     select(id, sources = {}) {
       props = { ...props, artwork: { ...art(id), ...sources } };
       return render();
@@ -397,4 +401,18 @@ test("a featured post skips broken derivatives, including one already broken at 
   assert.notEqual(renewed.key, first.key);
   renewed.onLoad({});
   assert.deepEqual(settled, [true, true]);
+});
+
+test("re-rendering the same poster with fresh JSX does not restart the exit timer", () => {
+  const stage = harness({ media: { type: "img", props: { src: "/a.webp" } } });
+  stage.select("b");
+  const [timer] = stage.timers.keys();
+  assert.equal(stage.timers.get(timer).ms, 560);
+  for (let i = 0; i < 10; i++) {
+    stage.updateMedia({ type: "img", props: { src: "/b.webp" } });
+    assert.deepEqual([...stage.timers.keys()], [timer]);
+  }
+  stage.finish();
+  assert.equal(stage.render().props["data-moving"], false);
+  stage.dispose();
 });

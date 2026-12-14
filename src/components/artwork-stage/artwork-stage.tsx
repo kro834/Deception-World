@@ -77,8 +77,11 @@ export function ArtworkStage({
     query.addEventListener("change", update);
     return () => query.removeEventListener("change", update);
   }, []);
+  // A parent can rebuild its JSX while the same poster is leaving.
+  // Only a change of delivery mode should restart this effect.
+  const hasMedia = Boolean(media);
   useEffect(() => {
-    if (!frames.previous || (!media && (readyId !== artwork.id || failedId === artwork.id))) return;
+    if (!frames.previous || (!hasMedia && (readyId !== artwork.id || failedId === artwork.id))) return;
     if (reduced) {
       setFrames((value) => ({ ...value, previous: null }));
       return;
@@ -102,7 +105,7 @@ export function ArtworkStage({
       window.clearTimeout(timer);
       if (animation) animation.cancel();
     };
-  }, [frames, economy, reduced, readyId, artwork.id, media, failedId]);
+  }, [frames, economy, reduced, readyId, artwork.id, hasMedia, failedId]);
   const draw = (item: StageArtwork) =>
     renderArtwork ? (
       renderArtwork(item)
