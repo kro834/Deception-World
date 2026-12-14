@@ -145,9 +145,18 @@ export function TeloborosSaga() {
     setSelection((current) => current.form === next ? current : { ...current, form: next });
   };
   const nav = useRef<HTMLElement>(null);
-  useEffect(() => mountLocalNavCurrent(nav.current), []);
   const page = useRef<HTMLElement>(null);
-  useEffect(() => (page.current ? mountTeloborosSparkle(page.current) : undefined), []);
+  useEffect(() => {
+    // A history jump can replace both the portrait and the assembly without
+    // unmounting the route. Observe the restored nodes, not the previous visit.
+    if (!initialForm || !page.current) return;
+    const stopChapters = mountLocalNavCurrent(nav.current);
+    const stopSparkle = mountTeloborosSparkle(page.current);
+    return () => {
+      stopChapters();
+      stopSparkle();
+    };
+  }, [visit?.key, initialForm]);
   return (
     <main id="top" ref={page} className="tb-page dg-focus-scope">
       <header className="tb-nav-shell">

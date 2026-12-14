@@ -58,6 +58,20 @@ async function checkPortraitRecovery(browser, profile, name) {
   }
 }
 
+async function checkVisitObservers(page, assembly) {
+  await page.waitForFunction(() =>
+    !document.documentElement.matches("[data-loading], [data-route-cover], [data-route-scroll-settling]"),
+  );
+  await page.evaluate(() => scrollTo({ top: 0, behavior: "instant" }));
+  await page.locator(".tb-hero[data-sq-live] [data-tb-live]").first().waitFor({ state: "attached" });
+  await assembly.evaluate((section) =>
+    scrollTo({ top: scrollY + section.getBoundingClientRect().top + 320, behavior: "instant" }));
+  const current = page.locator('#tb-chapters a[href="#assembly"][aria-current="location"]');
+  await current.waitFor({ state: "visible" });
+  assert.equal(await page.locator("#tb-chapters [aria-current]").count(), 1);
+  await page.locator(".tb-hero[data-sq-live]").waitFor({ state: "detached" });
+}
+
 async function checkTouchReturns(browser, profile, name) {
   const page = await previewPage(browser, profile);
   const errors = [];
@@ -66,7 +80,7 @@ async function checkTouchReturns(browser, profile, name) {
     await page.goto(url, { waitUntil: "domcontentloaded" });
     const assembly = page.locator('#assembly[data-enhanced="true"]');
     await assembly.waitFor({ state: "attached" });
-    await assembly.evaluate((section) => scrollTo({ top: scrollY + section.getBoundingClientRect().top + 320, behavior: "instant" }));
+    await checkVisitObservers(page, assembly);
     await page.waitForSelector('#assembly[data-render="canvas"]');
     const max = assembly.locator('[data-assembly-form="max"]');
     const ultra = assembly.locator('[data-assembly-form="ultra"]');
@@ -152,6 +166,7 @@ async function checkTouchReturns(browser, profile, name) {
       await jump(-2, firstKey, "ultra", "613");
       await jump(2, secondKey, "max", "371");
     }
+    await checkVisitObservers(page, assembly);
     assert.deepEqual(errors, [], name + " no uncaught error during touch stress and history traversal");
     console.log(name + " kept separate Ultra 61.3% and Max 37.1% pauses across rapid touch input, Back/Forward and direct history jumps");
   } finally {
