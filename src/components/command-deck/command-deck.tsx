@@ -1083,6 +1083,9 @@ export function CommandDeck({ onReplay, documentLead = false }: { onReplay?: () 
               >
                 <CommittedImage
                   className="command-deck-work-cover"
+                  // Discover both consumers of the preload together. Attaching
+                  // the second srcset only at hydration can cause a second 304.
+                  documentLead={documentLead && item.id === "world"}
                   {...(item.id === "world" && worldCover && worldCover !== failedCover
                     ? {
                         ...(!leadSource && imageProps(item.artwork[0])),
