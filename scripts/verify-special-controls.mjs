@@ -166,18 +166,31 @@ async function checkFarFromChapterLinks() {
           document.getElementById("p16").before(spacer);
         });
       }
-      await page.waitForFunction((hash) => {
+      // Fonts and the reveal can shift a heading between the first matched
+      // inset and the next paint. Require both measurements to hold together.
+      const gap = await page.evaluate(async (hash) => {
         const heading = document.querySelector(hash);
-        const inset = parseFloat(getComputedStyle(heading).scrollMarginTop);
-        return Math.abs(heading.getBoundingClientRect().top - inset) < 2;
-      }, hash, { timeout: 5000 });
-      const gap = await page.locator(hash).evaluate(async (heading) => {
         const section = heading.closest(".rxs-reveal");
-        await Promise.all(section.getAnimations().map((animation) => animation.finished.catch(() => {})));
-        await new Promise(requestAnimationFrame);
         const bar = document.querySelector(".rxs-local-nav");
-        return heading.getBoundingClientRect().top - bar.getBoundingClientRect().bottom;
-      });
+        const measure = () => {
+          const top = heading.getBoundingClientRect().top;
+          const inset = parseFloat(getComputedStyle(heading).scrollMarginTop);
+          const gap = top - bar.getBoundingClientRect().bottom;
+          if (section.getAnimations().some(a => a.playState === "running") ||
+              location.hash !== hash || document.activeElement !== heading ||
+              Math.abs(top - inset) >= 2 || gap < 0 || gap >= 60) return false;
+          return { gap };
+        };
+        const deadline = performance.now() + 5000;
+        let previous = false;
+        while (performance.now() < deadline) {
+          const current = measure();
+          if (current && previous) return current.gap;
+          previous = current;
+          await new Promise(requestAnimationFrame);
+        }
+        throw new Error(hash + ": heading and navigation did not settle within 5000ms");
+      }, hash);
       assert.ok(gap >= 0 && gap < 60, `${hash}: heading gap ${gap}`);
       await page.locator('.rxs-local-nav a[href="#p16"][aria-current="location"]').waitFor({ state: "visible" });
       if (hash === "#ffs-p16-benchmarks-title")
