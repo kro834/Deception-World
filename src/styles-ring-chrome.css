@@ -1476,8 +1476,10 @@ html[data-family]:not([data-family="dream"])
 /* Keep the opening swipe lane above the left disc on narrow phones. */
 @media (pointer: coarse) and (orientation: portrait) and (max-width: 359px) and (min-height: 430px) {
   #site-side-panel#site-side-panel#site-side-panel#site-side-panel[data-orbit-menu] {
-    --orbit-r: 98px;
-    --orbit-search-width: 100px;
+    --orbit-r: 94px;
+    --orbit-search-width: 90px;
+    & .side-panel-search-dock > button > svg { display: none; }
+    & .side-panel-search-dock > button > span { letter-spacing: 0; }
   }
 }
 
