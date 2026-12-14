@@ -101,10 +101,10 @@ const SCENES = [
   {
     id: "dream",
     name: "Dream",
-    japanese: "夢の章",
+    japanese: "ドリームチャプター",
     title: ["DREAM", "CHAPTER"],
     href: "/dream-chapter",
-    entryLabel: "夢の章へ",
+    entryLabel: "ドリームチャプターへ",
     chronology: "PREQUEL -1 YR ／ 本編一年前・夢境戦役",
     updateBadge: "CASE 1–5 最新改稿盤",
     stageLead: "CASE 1〜CASE 5『Take back the SAKU.』大幅ブラッシュアップ収録。シエルと仲間たちの夢境戦役。",
@@ -123,12 +123,12 @@ const SCENES = [
     artwork: [
       {
         src: "/dream-chapter-poster-05.jpeg",
-        alt: "夢の章のキービジュアル",
+        alt: "ドリームチャプターのキービジュアル",
         width: 1448,
         height: 1086,
       },
-      { src: "/dream-chapter-poster-01.jpeg", alt: "夢の章の絵看板 01", width: 1126, height: 1397 },
-      { src: "/dream-chapter-poster-14.jpeg", alt: "夢の章の絵看板 14", width: 1280, height: 723 },
+      { src: "/dream-chapter-poster-01.jpeg", alt: "ドリームチャプターの絵看板 01", width: 1126, height: 1397 },
+      { src: "/dream-chapter-poster-14.jpeg", alt: "ドリームチャプターの絵看板 14", width: 1280, height: 723 },
     ] satisfies Artwork[],
   },
   {
@@ -178,7 +178,7 @@ const SCENES = [
 const CHRONO_NODES = [
   {
     phase: "PHASE 01 · 本編一年前",
-    title: "夢境戦役（夢の章）",
+    title: "夢境戦役（ドリームチャプター）",
     sub: "CASE 1–5『Take back the SAKU.』最新盤",
     href: "/dream-chapter#dream-case-5",
     tone: "#beb7f7",
@@ -1121,7 +1121,11 @@ export function CommandDeck({ onReplay, documentLead = false }: { onReplay?: () 
                         ステージ
                       </>
                     ) : (
-                      item.japanese
+                      <>
+                        ドリーム
+                        <wbr />
+                        チャプター
+                      </>
                     )}
                   </span>
                 </span>

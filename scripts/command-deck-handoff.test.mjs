@@ -242,7 +242,7 @@ test("each work has three directly selectable posters and names its own entrance
     assert.deepEqual(ui.backgroundImages, [], "a work loads its full artwork only when selected");
     const entry = ui.entry || find(ui.tree, (node) => node.props?.className === "command-deck-enter");
     const text = find(entry, (node) => node.type === "strong").props.children;
-    assert.equal(text, ["世界に入る", "夢の章へ", "ファイナルステージへ"][scene]);
+    assert.equal(text, ["世界に入る", "ドリームチャプターへ", "ファイナルステージへ"][scene]);
     ui.unmount();
   }
 });

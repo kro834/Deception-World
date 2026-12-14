@@ -15,7 +15,7 @@ export type LibraryEntry = {
 export const LIBRARY_KINDS = {
   page: "展示・アーカイブ",
   person: "人物資料",
-  chapter: "夢の章",
+  chapter: "ドリームチャプター",
 } as const;
 export const CIPHER_CIVILIAN_ALIASES = ["リュシアン・ヴァレール", "Lucien Valère"] as const;
 
@@ -119,7 +119,7 @@ export const LIBRARY_ENTRIES: readonly LibraryEntry[] = [
       `case ${no}`,
       `case${no}`,
       motto,
-      "夢の章",
+      "ドリームチャプター",
       "dream chapter",
       "夢境戦役",
       "本編一年前",

@@ -517,7 +517,7 @@ export function LibraryPage({
                 資料を見つける。
               </h1>
               <p className="library-hero-lede">
-                人物の記録、夢の章、展示と世界観アーカイブを横断し、しおりや問いの道標から何度でも再訪できます。
+                人物の記録、ドリームチャプター、展示と世界観アーカイブを横断し、しおりや問いの道標から何度でも再訪できます。
               </p>
               <nav className="library-jump-links" aria-label="資料室内の移動">
                 <a href="#library-browser" onClick={quietFlush}>

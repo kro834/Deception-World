@@ -33,7 +33,7 @@ export const Route = createFileRoute("/library")({
     createWorldHead({
       title: "資料室｜Deception World",
       description:
-        "人物資料、夢の章、展示とアーカイブを横断して探す資料室。しおりと最近見た資料から再訪できます。",
+        "人物資料、ドリームチャプター、展示とアーカイブを横断して探す資料室。しおりと最近見た資料から再訪できます。",
       stylesheetLinks: [
         ...WORLD_CORE_STYLESHEET_LINKS,
         { rel: "stylesheet", href: libraryCssUrl },

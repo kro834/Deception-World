@@ -1338,7 +1338,7 @@ html .command-deck .command-deck-works .command-deck-art-controls button:active 
     font-size: 0.625rem;
   }
   .command-deck .command-deck-works [data-work="dream"] .command-deck-work-index {
-    inset-block: auto 5px;
+    inset-block: auto 41px;
     inset-inline-end: 6px;
   }
 }
@@ -1427,5 +1427,12 @@ html:not([data-world-effects="economy"]) .command-deck .command-deck-works
 @media (max-width: 719px) and (orientation: landscape) and (max-height: 500px) {
   .command-deck .command-deck-works .command-deck-work-index {
     display: none;
+  }
+}
+
+/* Keep the number alongside Dream, clear of both lines of its Japanese title. */
+@media (max-width: 659px) and (orientation: portrait), (max-width: 559px) {
+  .command-deck .command-deck-works [data-work="dream"] .command-deck-scene-ja {
+    max-inline-size: 5.5em;
   }
 }

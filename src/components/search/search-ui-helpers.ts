@@ -7,7 +7,7 @@ export function placeLabel(document: SearchDocument): string {
   if (to.startsWith("/managers/")) return "六詠資料";
   if (to.startsWith("/characters/")) return "人物資料";
   if (to === "/world") return "WORLD";
-  if (to === "/dream-chapter") return "夢の章";
+  if (to === "/dream-chapter") return "ドリームチャプター";
   if (to === "/final-stage") return "FINAL STAGE";
   if (to === "/form-archive")
     return document.search?.archive === "realm" ? "アーカイブ / レルム" : "アーカイブ / サーガ";

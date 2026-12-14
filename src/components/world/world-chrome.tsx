@@ -102,7 +102,7 @@ const SITE_ANNOUNCEMENTS = [
     id: "chronicle-update-20261206",
     sequence: "CHRONICLE BRIEFING 04",
     date: "2026.12.06",
-    title: "夢の章の大幅改稿と本編第五話『来訪』を公開。",
+    title: "ドリームチャプターの大幅改稿と本編第五話『来訪』を公開。",
     image: "/dream-chapter-ciel.jpeg",
     imageAlt: "夢境戦役に挑むシエルの記録ビジュアル",
     width: 1022,

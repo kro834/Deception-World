@@ -1278,7 +1278,7 @@ export function TitleSequence() {
                 <img src="/dream-chapter-poster-thumb-05.jpeg" width={320} height={240} alt="" loading="lazy" decoding="async" />
               </span>
               <span className="cine-work-shortcut-caption">
-                <span className="cine-work-shortcut-title">夢の章</span>
+                <span className="cine-work-shortcut-title">ドリームチャプター</span>
                 <ScreeningEndedBadge />
               </span>
             </GuardedLink>

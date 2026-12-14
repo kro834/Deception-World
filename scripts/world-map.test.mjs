@@ -380,14 +380,14 @@ test("Dream map records have the exact title, subtitle and link from the publish
       id: `dream-organization:${id}`,
       title: name,
       kind: "organization",
-      subtitle: "夢の章 / 組織",
+      subtitle: "ドリームチャプター / 組織",
       href: `/dream-chapter#dream-faction-${id}`,
     })),
     ...dream.DREAM_DOLMINENCE.map(({ id, name, agent }) => ({
       id: `dream-dolminence:${id}`,
       title: name,
       kind: "form",
-      subtitle: `夢の章 / ${agent}`,
+      subtitle: `ドリームチャプター / ${agent}`,
       href: `/dream-chapter#dream-dolminence-${id}`,
     })),
   ];

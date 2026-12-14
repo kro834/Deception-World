@@ -259,7 +259,7 @@ test("only existing words appear in the opening and its handoff", async () => {
         "THE SECOND SAGA",
         "DECEPTION WORLD",
         "作品を選ぶ",
-        "夢の章",
+        "ドリームチャプター",
         "ファイナルステージ",
         "スキップ",
         "ESC",

@@ -92,28 +92,28 @@ export const WORLD_MAP_NODES: readonly MapNode[] = [
     id: "dream-organization:dolminence",
     title: "ドルミネンス",
     kind: "organization" as const,
-    subtitle: "夢の章 / 組織",
+    subtitle: "ドリームチャプター / 組織",
     href: "/dream-chapter#dream-faction-dolminence",
   },
   ...DREAM_FACTIONS.map((f) => ({
     id: `dream-organization:${f.id}`,
     title: f.name,
     kind: "organization" as const,
-    subtitle: "夢の章 / 組織",
+    subtitle: "ドリームチャプター / 組織",
     href: `/dream-chapter#dream-faction-${f.id}`,
   })),
   ...DREAM_DOLMINENCE.map((d) => ({
     id: `dream-dolminence:${d.id}`,
     title: d.name,
     kind: "form" as const,
-    subtitle: `夢の章 / ${d.agent}`,
+    subtitle: `ドリームチャプター / ${d.agent}`,
     href: `/dream-chapter#dream-dolminence-${d.id}`,
   })),
   ...DREAM_CHAPTERS.map((c) => ({
     id: `dream-chapter:${c.no}`,
     title: `CASE ${c.no} / ${c.title}`,
     kind: "chapter" as const,
-    subtitle: "夢の章",
+    subtitle: "ドリームチャプター",
     href: `/dream-chapter#dream-case-${c.no}`,
   })),
   ...WORLD_CAST_ROSTER.filter((p) => publicName(p.name)).map((p) => ({
@@ -570,7 +570,7 @@ export const WORLD_MAP_TIMELINE_ERAS: readonly TimelineEra[] = [
     summary:
       "本編の約1年前。廃墟の碧栄から『幻想郷の夢』へ踏み込んだシエル・東風谷慶弥・怪作は、ベルベットルームのヴァルトマンや幻想郷の住人たちと結びながらドルミネンスおよび縫妖師と激突する。拒絶の悪夢マキャベルと融和してディルクルムサーガへ至ったシエルたちは、奪われた夢主・怪作を奪還すべく決戦『Take back the SAKU.』へ挑む。",
     sourceHref: "/dream-chapter#dream-case-5",
-    sourceLabel: "夢の章 CASE 5「叛く」を読む",
+    sourceLabel: "ドリームチャプター CASE 5「叛く」を読む",
     accent: "dream",
     nodeIds: [
       ...DREAM_CHAPTERS.map((c) => `dream-chapter:${c.no}`),
@@ -607,7 +607,7 @@ export const WORLD_MAP_TIMELINE_ERAS: readonly TimelineEra[] = [
       summary:
         c.no === "5"
           ? "サードアイ授与と十二神将・悪夢軍勢の一斉降下。人里の万津莫（ゼッツ オルデルム）、命蓮寺の音澄宙（マイス）、永遠亭・博麗神社の死闘と並行し、本部ではシエルがアグノストゴアナイトメアを宿すロードナイトと激突、最深部では慶弥・夕夏・サヨがクロク（クロノス）の時間停止に立ち向かう。"
-          : `夢の章 第${c.no}幕の公開記録と登場人物の接続。`,
+          : `ドリームチャプター 第${c.no}幕の公開記録と登場人物の接続。`,
       sourceHref: `/dream-chapter#dream-case-${c.no}`,
       nodeIds: [
         `dream-chapter:${c.no}`,

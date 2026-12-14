@@ -43,7 +43,7 @@ const SHORTCUTS = [
   { id: "search", to: "/search", label: "全文検索" },
   { id: "library", to: "/library", label: "資料室・しおり" },
   { id: "world", to: "/world", label: "ディセプションワールド" },
-  { id: "dream-chapter", to: "/dream-chapter", label: "夢の章" },
+  { id: "dream-chapter", to: "/dream-chapter", label: "ドリームチャプター" },
 ] as const;
 
 type Option =

@@ -25,7 +25,7 @@ export const QUOTE_SCENES = [
     color: "#d4bce6",
     to: "/dream-chapter",
     hash: "dream-case-note-0",
-    source: "夢の章 CASE 0「交わる」",
+    source: "ドリームチャプター CASE 0「交わる」",
   },
   {
     id: "kaisaku",
@@ -38,6 +38,6 @@ export const QUOTE_SCENES = [
     color: "#dece9f",
     to: "/dream-chapter",
     hash: "dream-case-note-1",
-    source: "夢の章 CASE 1「開く」",
+    source: "ドリームチャプター CASE 1「開く」",
   },
 ] as const;

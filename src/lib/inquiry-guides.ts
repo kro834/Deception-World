@@ -92,18 +92,18 @@ export const INQUIRY_GUIDES: readonly InquiryGuide[] = [
   },
   {
     id: "chronology",
-    question: "夢の章から『来訪』へ、時系列はどう繋がる？",
+    question: "ドリームチャプターから『来訪』へ、時系列はどう繋がる？",
     intro: "本編一年前の夢境戦役から、碧栄の惨劇を経た本編の開幕、そして第五話「来訪」へと順番に辿ります。",
     color: "gold",
     stops: [
       {
         id: "dream-cases",
-        title: "夢の章の記録（CASE 0–5）を開く",
+        title: "ドリームチャプターの記録（CASE 0–5）を開く",
         to: "/dream-chapter",
         hash: "cases",
         lookFor: "CASE 5『Take back the SAKU.』を含む、本編一年前の夢境戦役のあらすじと章の言葉を確かめてください。",
         excerpt: "章の言葉",
-        sourceLabel: "夢の章 / エピソード記録",
+        sourceLabel: "ドリームチャプター / エピソード記録",
       },
       {
         id: "world-story",
