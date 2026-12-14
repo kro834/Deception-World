@@ -303,7 +303,7 @@ export default function QuickSearchDialog({
       input.getAttribute("aria-activedescendant") === row.id;
     // In a short viewport, CSS lets the list expand into the
     // scrollable panel. Stay inside that surface instead of moving the page.
-    const reveal = () => {
+    const reveal = (keepEnd = false) => {
       if (!ownsSelection()) return;
       overlap?.disconnect();
       overlap = undefined;
@@ -311,6 +311,7 @@ export default function QuickSearchDialog({
       stopScroll = undefined;
       const scroller = panel && window.getComputedStyle(list).overflowY === "visible" ? panel : list;
       const space = revealQuickSearchItem(scroller, row, list, field);
+      if (keepEnd && scroller === panel) scroller.scrollTop = scroller.scrollHeight - scroller.clientHeight;
       if (!space || !field || !isLink || typeof IntersectionObserver === "undefined") return;
       // The field and selected link fit, but a swipe can bring the footer
       // in underneath them. Yield only while the link crosses the pinned
@@ -335,6 +336,7 @@ export default function QuickSearchDialog({
         { root: scroller, rootMargin: `0px 0px -${space + 1}px 0px` },
       );
       overlap.observe(row);
+      if (keepEnd) syncPinnedField();
       scroller.addEventListener?.("scroll", syncPinnedField, { passive: true });
       stopScroll = () => scroller.removeEventListener?.("scroll", syncPinnedField);
     };
@@ -345,11 +347,23 @@ export default function QuickSearchDialog({
     const dimensions = () => [list.clientHeight, list.clientWidth, panel?.clientHeight,
       panel?.clientWidth, field?.offsetHeight, row.offsetHeight, row.offsetTop].join("/");
     let measured = dimensions();
+    const viewport = () => [panel?.clientHeight, panel?.clientWidth, list.clientWidth, field?.offsetHeight].join("/");
+    let previousViewport = viewport();
+    let limit = panel ? panel.scrollHeight - panel.clientHeight : 0;
     const observer = typeof ResizeObserver === "undefined" ? null : new ResizeObserver(() => {
       const next = dimensions();
       if (next === measured) return;
+      // Late font/layout changes can resize the list after a manual swipe.
+      // Keep the footer at the bottom only for a content resize. A keyboard
+      // resize still has to bring the selected option and field back together.
+      const nextLimit = panel ? panel.scrollHeight - panel.clientHeight : 0;
+      const nextViewport = viewport();
+      const keepEnd = !!panel && isLink && previousViewport === nextViewport && limit > 0 &&
+        Math.min(Math.abs(panel.scrollTop - limit), Math.abs(panel.scrollTop - nextLimit)) <= 1;
+      previousViewport = nextViewport;
+      limit = nextLimit;
       measured = next;
-      reveal();
+      reveal(keepEnd);
     });
     observer?.observe(list);
     if (panel) observer?.observe(panel);

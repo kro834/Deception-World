@@ -728,6 +728,7 @@ test("a swipe past the pinned field reveals the final option without changing sc
   dialog.type("");
   for (const [id, size] of [["qs-link-dream-chapter", 132], ["qs-link-world", 152]]) {
     panel.clientHeight = size;
+    panel.scrollHeight = 553;
     dialog.press("ArrowUp");
     assert.equal(input.getAttribute("aria-activedescendant"), id);
     assert.equal(pinned, true);
@@ -736,6 +737,24 @@ test("a swipe past the pinned field reveals the final option without changing sc
     panel.scrollTop += rowEnd + 69 + 8 - size;
     sample?.();
     assert.equal(pinned, false, id + " clears the field at the scroll limit");
+    assert.equal(panel.scrollTop, panel.scrollHeight - size);
+    // Simulate late font metrics after the reader has exposed the footer.
+    const previous = list.getBoundingClientRect.bind(list);
+    list.clientHeight += 13;
+    list.getBoundingClientRect = () => {
+      const box = previous();
+      return { ...box, top: box.top + 13, bottom: box.bottom + 13 };
+    };
+    panel.scrollHeight += 13;
+    listeners.get(list)();
+    assert.equal(panel.scrollTop, panel.scrollHeight - size, "the footer stays in view");
+    assert.equal(pinned, false);
+    panel.clientWidth = (panel.clientWidth ?? 844) - 100;
+    listeners.get(panel)();
+    assert.ok(panel.scrollTop < panel.scrollHeight - size, "a split-view resize reveals the selection");
+    assert.equal(pinned, true);
+    list.clientHeight -= 13;
+    list.getBoundingClientRect = previous;
   }
 });
 

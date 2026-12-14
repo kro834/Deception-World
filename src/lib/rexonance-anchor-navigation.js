@@ -5,6 +5,7 @@
 export function mountRexonanceAnchorNavigation(root, environment = window, resizeSelector) {
   if (!root || typeof environment.requestAnimationFrame !== "function") return () => {};
   let frame = null;
+  let retry = null;
   let sizeObserver = null;
   let disposed = false;
   let observedHash = null;
@@ -14,6 +15,8 @@ export function mountRexonanceAnchorNavigation(root, environment = window, resiz
   const cancel = () => {
     if (frame !== null) environment.cancelAnimationFrame(frame);
     frame = null;
+    if (retry !== null) environment.clearTimeout(retry);
+    retry = null;
     if (sizeObserver) {
       sizeObserver.disconnect();
       sizeObserver = null;
@@ -57,8 +60,7 @@ export function mountRexonanceAnchorNavigation(root, environment = window, resiz
     }
     if (!id) return;
     cancel();
-    frame = environment.requestAnimationFrame(() => {
-      frame = null;
+    const align = (final) => {
       if (disposed || event.defaultPrevented || root.isConnected === false) return;
       try {
         if (decodeURIComponent(environment.location.hash.slice(1)) !== id) return;
@@ -68,12 +70,31 @@ export function mountRexonanceAnchorNavigation(root, environment = window, resiz
       const target = root.ownerDocument.getElementById(id);
       if (!target || !root.contains(target)) return;
       const margin = parseFloat(environment.getComputedStyle(target).scrollMarginTop) || 0;
-      const top = environment.scrollY + target.getBoundingClientRect().top - margin;
-      environment.scrollTo({ top, left: environment.scrollX, behavior: "auto" });
+      const drift = target.getBoundingClientRect().top - margin;
+      if (final && Math.abs(drift) <= 1) return;
+      environment.scrollTo({
+        top: environment.scrollY + drift,
+        left: environment.scrollX,
+        behavior: final ? "instant" : "auto",
+      });
       followResize(target);
+    };
+    frame = environment.requestAnimationFrame(() => {
+      frame = null;
+      align(false);
     });
+    // WebKit can commit the fragment after the first frame or abort its
+    // jump at the previous chapter. Check once, only for this native click.
+    if (root.classList?.contains("rxs-rexonance-page")) {
+      retry = environment.setTimeout(() => {
+        retry = null;
+        if (frame !== null) environment.cancelAnimationFrame(frame);
+        frame = null;
+        align(true);
+      }, 300);
+    }
   };
-  const interrupts = ["wheel", "pointerdown", "keydown", "blur", "pagehide"];
+  const interrupts = ["wheel", "touchmove", "pointerdown", "keydown", "blur", "pagehide"];
   // A native fragment can receive focus before the route hydrates.
   const focused = root.ownerDocument.activeElement;
   if (resizeSelector && focused?.id && environment.location.hash === "#" + focused.id && root.contains(focused))

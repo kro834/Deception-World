@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import test from "node:test";
 import {
+  guardStageEntrance,
   planStageCall,
   REXONANCE_STAGE_CALL_REST_MS,
   REXONANCE_STAGE_CARD_LEAVE_MS,
@@ -662,4 +663,28 @@ test("a stage card cuts in opaque, so a tap never shows the panel emptied", () =
   for (const { selector } of waits)
     for (const part of splitTopLevel(selector))
       assert.match(part, /#rxs-stage-panel\[data-entrance="card"\]/, part);
+});
+
+test("only overdue finite entrance effects settle, and changing form cancels the guard", () => {
+  const finished = [];
+  const animation = (name, endTime) => ({
+    animationName: name, playState: "running", playbackRate: 1,
+    effect: { getComputedTiming: () => ({ endTime }) },
+    finish: () => finished.push(name),
+  });
+  const effects = [animation("ring", 1580), animation("loop", Infinity), animation("copy", 820)];
+  const panel = { isConnected: true, ownerDocument: { hidden: false }, getAnimations: () => effects };
+  let pending;
+  const clock = {
+    setTimeout(fn, ms) { assert.equal(ms, 2080); pending = fn; return 1; },
+    clearTimeout(id) { assert.equal(id, 1); pending = null; },
+  };
+  const stop = guardStageEntrance(panel, clock);
+  stop();
+  assert.equal(pending, null);
+  guardStageEntrance(panel, clock);
+  effects[2].playState = "paused";
+  effects.push(animation("next", 900));
+  pending();
+  assert.deepEqual(finished, ["ring"]);
 });

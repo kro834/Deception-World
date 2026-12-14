@@ -24,7 +24,7 @@ import {
   REXONANCE_ENTRY_TIMINGS,
 } from "@/lib/rexonance-calls";
 import { getRexonanceStage, selectRexonanceStage } from "@/lib/rexonance-form-selection";
-import { planStageCall, type RexonanceStageEntrance } from "@/lib/rexonance-stage-call";
+import { guardStageEntrance, planStageCall, type RexonanceStageEntrance } from "@/lib/rexonance-stage-call";
 import { GuardedLink } from "@/components/load-gate";
 import { DisplayName } from "@/components/name-text";
 import { FormSlider } from "@/components/special/form-slider";
@@ -1855,6 +1855,12 @@ export function RexonanceSaga() {
       dispose?.();
     };
   }, [selectStage, lower]);
+
+  useEffect(() => {
+    if (!stageEntrance) return;
+    const panel = pageRef.current?.querySelector<HTMLElement>("#rxs-stage-panel");
+    if (panel) return guardStageEntrance(panel);
+  }, [stage, stageEntrance]);
 
   // F57: comparison buttons change controlled state without a pointer on the
   // rail. Queue its measurement after aria-selected commits, before paint.

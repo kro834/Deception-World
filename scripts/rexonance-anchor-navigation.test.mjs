@@ -189,3 +189,48 @@ test("a selected long-chapter heading follows font reflow until the reader moves
   f.dispose();
   assert.equal(f.root.dataset.fragmentRealigning, undefined);
 });
+
+function rexonanceFixture() {
+  const f = fixture();
+  let timer;
+  f.root.classList = { contains: (name) => name === "rxs-rexonance-page" };
+  f.attributes.set("href", "#p14");
+  const section = f.root.ownerDocument.getElementById("stages");
+  f.root.ownerDocument.getElementById = (id) => (id === "p14" ? section : null);
+  f.environment.location.hash = "#performance";
+  f.environment.setTimeout = (fn) => {
+    timer = fn;
+    return 1;
+  };
+  f.environment.clearTimeout = () => { timer = null; };
+  return { ...f, section, finish: () => timer?.() };
+}
+
+test("Rexonance resolves a delayed native P14 hash even after the first frame", () => {
+  const f = rexonanceFixture();
+  f.click();
+  f.tick();
+  assert.deepEqual(f.scrolls, []);
+  f.environment.location.hash = "#p14";
+  f.finish();
+  assert.deepEqual(f.scrolls, [{ top: 1399, left: 2, behavior: "instant" }]);
+  f.dispose();
+});
+
+test("Rexonance corrects an interrupted jump once, yielding to input, Back or disposal", () => {
+  for (const action of ["stalled", "aligned", "wheel", "touchmove", "keydown", "back", "dispose"]) {
+    const f = rexonanceFixture();
+    f.click();
+    f.environment.location.hash = "#p14";
+    f.tick();
+    assert.equal(f.scrolls.length, 1);
+    if (action === "aligned") f.section.getBoundingClientRect = () => ({ top: 101 });
+    else if (action === "back") f.environment.location.hash = "#performance";
+    else if (action === "dispose") f.dispose();
+    else if (action !== "stalled") f.listeners.get(action)();
+    f.finish();
+    assert.equal(f.scrolls.length, action === "stalled" ? 2 : 1, action);
+    if (action === "stalled") assert.equal(f.scrolls[1].behavior, "instant");
+    f.dispose();
+  }
+});

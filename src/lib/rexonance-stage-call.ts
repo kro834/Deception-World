@@ -58,3 +58,25 @@ export function planStageCall({
     entrance: { kind: "card", delayMs: REXONANCE_STAGE_ENTRANCE_DELAY_MS },
   };
 }
+
+// A compositor stall can leave a finite entrance clipped after the card
+// has gone. Only settle the original, overdue CSS animations. Never seek
+// a later selection, a paused effect, a loop or the canvas assembly clock.
+export function guardStageEntrance(panel: HTMLElement, clock = window) {
+  if (!panel.getAnimations) return;
+  const effects = panel.getAnimations({ subtree: true }).filter((effect) =>
+    "animationName" in effect && effect.playState === "running" &&
+    effect.playbackRate === 1 && Number.isFinite(effect.effect?.getComputedTiming().endTime),
+  );
+  if (!effects.length) return;
+  const duration = Math.max(...effects.map((effect) => Number(effect.effect?.getComputedTiming().endTime)));
+  const timer = clock.setTimeout(() => {
+    if (!panel.isConnected || panel.ownerDocument.hidden) return;
+    for (const effect of effects) {
+      if (effect.playState !== "running" || effect.playbackRate !== 1) continue;
+      const end = Number(effect.effect?.getComputedTiming().endTime);
+      if (Number.isFinite(end) && end <= duration) effect.finish();
+    }
+  }, duration + 500);
+  return () => clock.clearTimeout(timer);
+}
