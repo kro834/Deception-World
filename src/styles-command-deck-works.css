@@ -1447,3 +1447,10 @@ html:not([data-world-effects="economy"]) .command-deck .command-deck-works
     width: 100%;
   }
 }
+
+/* Reserve the extra row above the poster without cropping the artwork. */
+@media (max-width: 439px) and (orientation: portrait) {
+  .command-deck[data-scene="dream"] .command-deck-works .artwork-stage.command-deck-artwork-stage[data-format] {
+    --stage-art-height: clamp(130px, calc(100svh - 610px), 325px);
+  }
+}
