@@ -2637,7 +2637,7 @@ html body .load-gate.cinema-route-curtain {
   to { transform: translateX(var(--cinema-away)); }
 }
 @keyframes cinema-route-title-in {
-  from { opacity: 0.35; transform: translateY(8px); }
+  from { opacity: 0.8; transform: translateY(8px); }
   to { opacity: 1; transform: translateY(0); }
 }
 @keyframes cinema-route-title-out {
