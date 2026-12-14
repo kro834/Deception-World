@@ -301,8 +301,10 @@ export function DiscussionContent({
         : document.querySelector(".manager-topbar, .gallery-topbar");
       const inset = section ? parseFloat(getComputedStyle(section).scrollMarginTop) || 0 : 0;
       const top = Math.max(0, heading?.getBoundingClientRect().bottom ?? inset) + 5;
-      // The retry button disappears while loading. Its receipt stays mounted.
-      const origin = (retry ? status.current ?? element : element).getBoundingClientRect();
+      // In landscape the alert can push the submit button below the fold.
+      // Its form is still visible. On a retry the receipt outlives the button.
+      const origin = (retry ? status.current ?? element : element.closest(".discussion-form") ?? element)
+        .getBoundingClientRect();
       // Scrolling away while waiting can also leave focus on the body.
       if (document.hidden || origin.bottom <= top || origin.top >= window.innerHeight) return;
       const bounds = result?.getBoundingClientRect();

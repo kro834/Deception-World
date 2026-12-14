@@ -11,13 +11,14 @@ const effect = source.slice(
 );
 const code = ts.transpileModule(effect, { compilerOptions: { target: ts.ScriptTarget.ES2022 } }).outputText;
 
-function notice({ focus, originTop = 251, failed = false, hidden = false }) {
+function notice({ focus, originTop = 251, failed = false, hidden = false, keyboard = false }) {
   const section = {};
   const scroll = [];
   const box = (top, height) => ({ top, height, bottom: top + height });
-  const form = { getBoundingClientRect: () => box(originTop, 100) };
+  const form = { closest: () => form, getBoundingClientRect: () => box(originTop, 235) };
+  const submit = { closest: () => form, getBoundingClientRect: () => box(originTop + 172, 44) };
   const root = { closest: (selector) => selector === ".discussion-page" ? section : null };
-  const result = { getBoundingClientRect: () => box(failed ? 53 : -27, failed ? 68 : 21) };
+  const result = { focus() {}, getBoundingClientRect: () => box(failed ? 53 : -27, failed ? 68 : 21) };
   const body = {};
   const active = focus === "section" ? section : focus === "body" ? body : {};
   const document = {
@@ -25,7 +26,7 @@ function notice({ focus, originTop = 251, failed = false, hidden = false }) {
     querySelector: () => ({ getBoundingClientRect: () => box(0, 64) }),
   };
   const ref = (current) => ({ current });
-  const previous = { element: form, retry: false, keyboard: false };
+  const previous = { element: keyboard ? submit : form, retry: false, keyboard };
   runInNewContext(code, {
     window: { innerHeight: 375, scrollBy: ({ top }) => scroll.push(top) },
     document, useEffect: (callback) => callback(),
@@ -50,4 +51,9 @@ test("late inline post feedback does not follow a reader who has moved away", ()
   assert.deepEqual(notice({ focus: "section", originTop: 900 }), []);
   assert.deepEqual(notice({ focus: "section", originTop: -250 }), []);
   assert.deepEqual(notice({ focus: "body", hidden: true }), []);
+});
+
+test("inserting the error can move the submit button out of view while its form remains visible", () => {
+  assert.deepEqual(notice({ focus: "body", originTop: 247, failed: true, keyboard: true }), [-16]);
+  assert.deepEqual(notice({ focus: "body", originTop: 900, failed: true, keyboard: true }), []);
 });
