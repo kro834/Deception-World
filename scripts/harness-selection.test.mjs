@@ -26,6 +26,7 @@ function fixture(t) {
   mkdirSync(join(root, "scripts"));
   for (const name of [
     "startup-reading",
+    "liquid-glass-recovery",
     "side-menu-input",
     "rider-portrait-delivery",
     "gallery-dream-preferences",
@@ -333,7 +334,7 @@ test("S-Quasar keeps Rexonance coverage and selects the Teloboros implementation
   ]);
   assert.deepEqual(
     plan.checks.filter(({ kind }) => kind === "browser").map(({ id }) => id),
-    ["verify-rexonance-operability", "verify-teloboros-assembly"],
+    ["verify-rexonance-operability", "verify-rexonance-operability-webkit", "verify-teloboros-assembly"],
   );
   for (const [file, area] of [
     ["src/routes/rexonance-saga.tsx", "rexonance"],
@@ -610,7 +611,7 @@ test("heap retainer changes select the Rexonance checks", (t) => {
   assert.deepEqual(plan.unknownFiles, []);
   assert.deepEqual(
     plan.checks.map(({ id }) => id),
-    ["selected-node-tests", "verify-rexonance-operability"],
+    ["selected-node-tests", "verify-rexonance-operability", "verify-rexonance-operability-webkit"],
   );
   assert.deepEqual(plan.checks[0].args, ["--test", "./scripts/heap-retainers.test.mjs"]);
   const heapPlan = planChecks({ root, files: ["scripts/verify-rexonance-heap.mjs"] });
@@ -771,6 +772,7 @@ test("component and stylesheet probes follow their owning pages and retain relat
   assert.deepEqual(p14.probeRoutes, ["/rexonance-saga"]);
   assert.deepEqual(p14.checks.filter((c) => c.kind === "browser").map((c) => c.id), [
     "verify-rexonance-operability",
+    "verify-rexonance-operability-webkit",
   ]);
 });
 
@@ -995,6 +997,8 @@ test("shared CSS, special-site components, DB boundaries, domain utilities and b
 test("integration checks stay registered and run only against the local production preview", () => {
   const pairs = [
     ["src/lib/startup-recovery.js", "startup-reading"],
+    ["src/lib/button-style.js", "liquid-glass-recovery"],
+    ["src/lib/world-map-data.ts", "world-map-startup"],
     ["src/components/world/world-chrome.tsx", "side-menu-input"],
     ["src/components/cinematic/theme-video.tsx", "world-theme-video"],
     ["src/lib/dossier-images.ts", "rider-portrait-delivery"],
@@ -1056,4 +1060,70 @@ test("a navigation runtime or deck change selects cold startup checks on both en
     assert.ok(startup.every((check) => check.requiresProductionBuild), path);
     assert.ok(startup.every((check) => check.localOnly && check.baseUrlEnv === "BASE_URL"), path);
   }
+});
+
+test("Rexonance runs all profiles in separate pinned Chrome and WebKit processes", (t) => {
+  const { root } = fixture(t);
+  const script = "scripts/verify-rexonance-operability.mjs";
+  for (const files of [
+    [script],
+    ["src/routes/rexonance-saga.tsx"],
+    ["source-parts/src/components/rexonance-saga/rexonance-saga.tsx/01.part", script],
+  ]) {
+    const { checks } = planChecks({ root, files });
+    const runs = checks.filter((check) => check.args[0] === script);
+    assert.deepEqual(
+      runs.map(({ id, browsers, env, timeoutMs }) => [id, browsers, env.PW_ENGINE, timeoutMs]),
+      [
+        ["verify-rexonance-operability", ["chrome"], "chromium", 180_000],
+        ["verify-rexonance-operability-webkit", ["webkit"], "webkit", 900_000],
+      ],
+    );
+    for (const check of runs) {
+      assert.equal(check.env.PW_PROFILE, "");
+      assert.equal(check.artifactDirEnv, "OUTPUT_DIR");
+      assert.equal(check.baseUrlEnv, "BASE_URL");
+    }
+  }
+});
+
+test("Liquid Glass recovery covers both engines and all scenarios only on relevant changes", (t) => {
+  const { root } = fixture(t);
+  const script = "scripts/verify-liquid-glass-recovery.mjs";
+  const channel = process.env.PW_BROWSER_CHANNEL === "chromium" ? "chromium" : "chrome";
+  const runsFor = (files) =>
+    planChecks({ root, files }).checks.filter((check) => check.args[0] === script);
+  for (const files of [
+    [script],
+    ["src/routes/__root.tsx"],
+    ["src/lib/button-style.js"],
+    ["src/components/button-style-toggle.tsx"],
+    ["src/components/world/world-chrome.tsx"],
+    ["src/components/liquid-glass-defs.tsx"],
+    ["src/styles-liquid-glass.css"],
+    ["src/styles-liquid-glass-controls.css"],
+    ["src/styles-liquid-glass-surfaces.css"],
+    ["source-parts/src/components/world/world-chrome.tsx/01.part", script],
+  ]) {
+    const runs = runsFor(files);
+    assert.deepEqual(
+      runs.map(({ id, browsers, env }) => [id, browsers, env.BROWSER]),
+      [
+        ["verify-liquid-glass-recovery", [channel], "chromium"],
+        ["verify-liquid-glass-recovery-webkit", ["webkit"], "webkit"],
+      ],
+      files.join(","),
+    );
+    assert.equal(runs[0].env.PW_BROWSER_CHANNEL, channel);
+    for (const check of runs) {
+      assert.equal(check.env.GLASS_CASES, "");
+      assert.equal(check.baseUrlEnv, "BASE_URL");
+      assert.ok(check.localOnly && check.requiresProductionBuild);
+      assert.equal(check.timeoutMs, 900_000);
+    }
+  }
+  assert.deepEqual(runsFor(["src/routes/world.tsx", "scripts/liquid-glass.test.mjs"]), []);
+  rmSync(join(root, script));
+  const missing = planChecks({ root, files: ["src/lib/button-style.js"] });
+  assert.deepEqual(missing.unavailableChecks.map((check) => check.script), [script]);
 });

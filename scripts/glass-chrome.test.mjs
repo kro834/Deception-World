@@ -255,9 +255,25 @@ function chapterMenu() {
     setAttribute: (name, value) => rootAttrs.set(name, value),
     removeAttribute: (name) => rootAttrs.delete(name),
   };
+  const spec = {
+    mounted: false, paints: 0,
+    style: { setProperty() { spec.paints++; } },
+    setAttribute() {},
+    remove() { this.mounted = false; },
+  };
+  const hoverAttrs = new Map();
+  const control = {
+    closest: (selector) => selector.startsWith(".topbar") ? control : null,
+    getBoundingClientRect: () => ({ left: 0, top: 0 }),
+    clientLeft: 0, clientTop: 0,
+    setAttribute: (name, value) => hoverAttrs.set(name, value),
+    removeAttribute: (name) => hoverAttrs.delete(name),
+    append(node) { node.mounted = true; },
+  };
+  view.getComputedStyle = () => ({ position: "relative" });
   const doc = Object.assign(new EventTarget(), {
     defaultView: view, documentElement: root, body: {},
-    createElement: () => ({ setAttribute() {}, remove() {} }),
+    createElement: () => spec,
     querySelectorAll: () => [track],
     getElementById: (hash) => links.find((link) => link.getAttribute("href") === "#" + hash),
   });
@@ -290,11 +306,23 @@ function chapterMenu() {
     attrs, style, links, timers, select, flush, rootAttrs,
     rootWatch: observations.get(root),
     bodyWatch: observations.get(doc.body),
+    spec, hoverAttrs,
+    move() {
+      const event = Object.assign(new Event("pointermove"), { pointerType: "mouse", clientX: 13, clientY: 10 });
+      Object.defineProperty(event, "target", { value: control });
+      doc.dispatchEvent(event);
+    },
+    rootPreference(name, value) {
+      if (value === null) rootAttrs.delete(name);
+      else rootAttrs.set(name, value);
+      if (observations.get(root).attributeFilter.includes(name))
+        mutate([{ type: "attributes", attributeName: name, target: root }]);
+    },
     buttonStyle(value) {
-      root.getAttribute = (name) => name === "data-button-style" ? value : null;
-      mutate([{ type: "attributes", attributeName: "data-button-style", target: root }]);
+      this.rootPreference("data-button-style", value);
       flush();
     },
+    fine: media.find((m) => m.media.includes("pointer: fine")),
     plain: media.find((m) => m.media.includes("prefers-reduced-transparency")),
     calm: media.find((m) => m.media.includes("prefers-reduced-motion")),
     cleanup() { dispose(); stop(); },
@@ -325,7 +353,7 @@ test("live transparency, contrast and forced colour changes hand selection back 
   const menu = chapterMenu();
   const { plain, attrs, timers, style, rootWatch, bodyWatch } = menu;
   assert.equal(rootWatch?.attributes, true);
-  assert.deepEqual(rootWatch.attributeFilter, ["data-button-style"]);
+  assert.deepEqual(rootWatch.attributeFilter, ["data-button-style", "data-world-effects"]);
   assert.equal(bodyWatch?.attributes, true);
   assert.equal(bodyWatch.subtree, true);
   assert.equal(bodyWatch.childList, true);
@@ -353,6 +381,45 @@ test("live transparency, contrast and forced colour changes hand selection back 
   assert.ok(attrs.has("data-glass-lens"));
   menu.cleanup();
   assert.equal(getEventListeners(plain, "change").length, 0);
+});
+
+test("a stationary pointer loses its reflection when display preferences change", () => {
+  const menu = chapterMenu();
+  const { fine, plain, calm, hoverAttrs, spec, move, flush } = menu;
+  const setMedia = (query, matches) => {
+    query.matches = matches;
+    query.dispatchEvent(new Event("change"));
+  };
+  setMedia(fine, true);
+  menu.select(0);
+  for (const [name, change, keepLens] of [
+    ["contrast", (on) => setMedia(plain, on), false],
+    ["liquid", (on) => menu.rootPreference("data-button-style", on ? "liquid" : null), false],
+    ["economy", (on) => menu.rootPreference("data-world-effects", on ? "economy" : null), true],
+    ["touch", (on) => setMedia(fine, !on), true],
+    ["reduced motion", (on) => setMedia(calm, on), true],
+  ]) {
+    move();
+    flush();
+    assert.ok(spec.mounted && hoverAttrs.has("data-glass-hover"), name);
+    const before = spec.paints;
+    move(); // A queued paint must not survive an opt-out.
+    change(true);
+    assert.ok(!spec.mounted && !hoverAttrs.has("data-glass-hover"), name);
+    move();
+    flush();
+    assert.equal(spec.mounted, false, name);
+    assert.equal(spec.paints, before, name);
+    assert.equal(menu.attrs.has("data-glass-lens"), keepLens, name);
+    change(false);
+    flush();
+    assert.ok(menu.attrs.has("data-glass-lens"), name);
+  }
+  move();
+  menu.cleanup();
+  flush();
+  assert.equal(spec.mounted, false);
+  assert.equal(getEventListeners(fine, "change").length, 0);
 });
 
 test("reduced motion stops lens travel and swelling, including a preference change mid-flight", () => {

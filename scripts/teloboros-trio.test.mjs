@@ -89,6 +89,16 @@ test("each of the two files carries the same card, leading to the block; サイ�
   assert.doesNotMatch(card, /ラグナロク|エクスサーガドライバー/);
 });
 
+test("rider special-site links start with the visible label and identify their destination", () => {
+  const links = [...riderPage.matchAll(/<GuardedLink\b[^>]*className="rider-special-site-link"[^>]*>[^]*?<\/GuardedLink>/g)];
+  assert.equal(links.length, 2);
+  const [shared, individual] = links.map(([link]) => link);
+  assert.match(shared, /aria-label="特設サイトへ：レルムとサイファーのエスクエーサー"/);
+  assert.match(shared, /<span>特設サイトへ<\/span>/);
+  assert.ok(individual.includes('aria-label={`${rider.special.label}：仮面ライダー${rider.special.name}`}'));
+  assert.ok(individual.includes("<span>{rider.special.label}</span>"));
+});
+
 test("search: the two riders are keywords of the page, and only keywords", () => {
   const search = read("src/components/search/search-data.ts");
   const entry = search.slice(search.indexOf('id: "teloboros-saga"'), search.indexOf('id: "meta-unitas-comparison"'));

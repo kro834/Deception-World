@@ -7,7 +7,6 @@ import { dossierImage, riderPortraitImage } from "@/lib/dossier-images";
 import { useImageRecovery } from "@/lib/image-recovery";
 import { REXONANCE_CALLS } from "@/lib/rexonance-calls";
 import {
-  TELOBOROS_FORMS,
   TELOBOROS_TRIO,
   TELOBOROS_TRIO_ID,
   TELOBOROS_TRIO_LINE,

@@ -220,6 +220,17 @@ const localProductionChecks = [
       /\/(?:dream-chapter|dream-screening-[^/]+|dream-motion|thumbnail-images|image-recovery|ready-poster-loader|styles-dream-[^/]+)\.(?:[jt]sx?|css)$/,
     ...(id.startsWith("screening-") ? { artifactDirEnv: "AUDIT_OUT" } : {}),
   })),
+  {
+    id: "liquid-glass-recovery",
+    match:
+      /^src\/(?:routes\/__root\.tsx|components\/(?:world\/world-chrome|button-style-toggle|liquid-glass-defs)\.tsx|lib\/button-style\.js|styles-liquid-glass(?:-[^/]+)?\.css)$/,
+    // The verifier reads one BROWSER and injects CSS failures into a local build.
+    env: { GLASS_CASES: "" },
+    variants: [
+      { env: { BROWSER: "chromium" } },
+      { suffix: "-webkit", browsers: ["webkit"], env: { BROWSER: "webkit" } },
+    ],
+  },
 ].map((suite) => ({
   browsers: ["chromium"],
   requiresProductionBuild: true,
@@ -375,6 +386,24 @@ const browserSuites = [
     requiresProductionBuild: true,
   },
   {
+    id: "dossier-ciel-reading",
+    browsers: ["chromium"],
+    match: /^(?:src\/(?:components\/(?:zeus-button|world\/(?:dossier-orbit|manager-stub))\.tsx|lib\/zeus-surface\.ts|styles-(?:chrome-elevation|stage-dossier|dossier-reading|ring-dossier|fx-motion|dynamic-gui|sovereign-file)\.css)|scripts\/(?:verify-dossier-ciel-reading|dossier-ciel-viewports)\.mjs)$/,
+    localOnly: true,
+    requiresProductionBuild: true,
+    timeoutMs: 180_000,
+    variants: [
+      { env: { PW_BROWSER: "chromium" } },
+      { suffix: "-motion", env: { PW_BROWSER: "chromium", PW_DOSSIER_MOTION: "normal" } },
+      { suffix: "-webkit", browsers: ["webkit"], env: { PW_BROWSER: "webkit" } },
+      {
+        suffix: "-webkit-motion",
+        browsers: ["webkit"],
+        env: { PW_BROWSER: "webkit", PW_DOSSIER_MOTION: "normal" },
+      },
+    ],
+  },
+  {
     id: "orbit-menu-dossier",
     browsers: ["chromium"],
     match:
@@ -511,7 +540,17 @@ const browserSuites = [
     id: "rexonance-operability",
     areas: ["rexonance"],
     artifactDirEnv: "OUTPUT_DIR",
-    env: { PW_ENGINE: "chromium", PW_PROFILE: "" },
+    env: { PW_PROFILE: "" },
+    variants: [
+      { env: { PW_ENGINE: "chromium" } },
+      // WebKit runs every profile serially, unlike the sharded Chrome CI gate.
+      {
+        suffix: "-webkit",
+        browsers: ["webkit"],
+        env: { PW_ENGINE: "webkit" },
+        timeoutMs: 900_000,
+      },
+    ],
   },
   {
     id: "extreme-fightcard",
@@ -732,7 +771,7 @@ function browserCheck(suite, reason, variant) {
     artifactDirEnv,
     localOnly,
     requiresProductionBuild,
-    timeoutMs,
+    timeoutMs: variant.timeoutMs ?? timeoutMs,
     reason,
   };
 }

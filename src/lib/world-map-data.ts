@@ -251,6 +251,14 @@ export const CHRONOLOGY_BRIDGE_EDGES: readonly MapEdge[] = [
   },
 ];
 
+// Reviewed references, not roster aliases or claims of physical presence.
+// Keep Ciel and Keiya on their own records, apart from the cross-era bridges.
+const EP06_SCENE_11_MENTIONS = [
+  { from: "dream-person:ciel", quote: "シエルの緑の炎" },
+  { from: "dream-person:keiya", quote: "慶弥はもう、両足で大地を踏みしめていた" },
+  { from: "dossier:cipher", quote: "リュシアンが戦いの行方を見届けていた" },
+] as const;
+
 export const WORLD_MAP_EDGES: readonly MapEdge[] = [
   ...DREAM_MAP_APPEARANCES.flatMap((c) => [
     ...c.people.map((id) => ({
@@ -311,6 +319,14 @@ export const WORLD_MAP_EDGES: readonly MapEdge[] = [
           label: "記録に収録",
           evidence,
         },
+        ...(to === "event:06:10"
+          ? EP06_SCENE_11_MENTIONS.filter(({ quote }) => text.includes(quote)).map(({ from }) => ({
+              from,
+              to,
+              label: "本文で言及",
+              evidence,
+            }))
+          : []),
         ...WORLD_CAST_ROSTER.filter((p) => publicName(p.name) && text.includes(p.name)).map((p) => ({
           from: `person:${p.id}`,
           to,

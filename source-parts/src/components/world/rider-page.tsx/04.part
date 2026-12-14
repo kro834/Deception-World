@@ -337,7 +337,7 @@ function SQuasarCard({ entry }: { entry: SQuasarEntry }) {
           hash={TELOBOROS_TRIO_ID}
           assets={TELOBOROS_SAGA_ENTER_ASSETS}
           className="rider-special-site-link"
-          aria-label={`${TELOBOROS_FORMS.max.name}の特設サイトを開く`}
+          aria-label="特設サイトへ：レルムとサイファーのエスクエーサー"
         >
           <span>特設サイトへ</span>
           <i aria-hidden="true">↗</i>

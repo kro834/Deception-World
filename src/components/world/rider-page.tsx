@@ -7,7 +7,6 @@ import { dossierImage, riderPortraitImage } from "@/lib/dossier-images";
 import { useImageRecovery } from "@/lib/image-recovery";
 import { REXONANCE_CALLS } from "@/lib/rexonance-calls";
 import {
-  TELOBOROS_FORMS,
   TELOBOROS_TRIO,
   TELOBOROS_TRIO_ID,
   TELOBOROS_TRIO_LINE,
@@ -1718,7 +1717,7 @@ function SQuasarCard({ entry }: { entry: SQuasarEntry }) {
           hash={TELOBOROS_TRIO_ID}
           assets={TELOBOROS_SAGA_ENTER_ASSETS}
           className="rider-special-site-link"
-          aria-label={`${TELOBOROS_FORMS.max.name}の特設サイトを開く`}
+          aria-label="特設サイトへ：レルムとサイファーのエスクエーサー"
         >
           <span>特設サイトへ</span>
           <i aria-hidden="true">↗</i>
@@ -1900,7 +1899,7 @@ export function RiderPage({ id }: { id: string }) {
           </figcaption>
         </figure>
         {rider.partner ? (
-          <figure className="rider-archive-civilian rider-partner-card">
+          <figure id="partner-record" className="rider-archive-civilian rider-partner-card">
             <div className="rider-archive-civilian-visual">
               <img
                 src={rider.partner.image}
@@ -2148,7 +2147,7 @@ export function RiderPage({ id }: { id: string }) {
                 hash={rider.special.hash}
                 assets={rider.special.assets}
                 className="rider-special-site-link"
-                aria-label={`仮面ライダー${rider.special.name}の特設サイトを開く`}
+                aria-label={`${rider.special.label}：仮面ライダー${rider.special.name}`}
               >
                 <span>{rider.special.label}</span>
                 <i aria-hidden="true">↗</i>

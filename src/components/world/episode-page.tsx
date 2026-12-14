@@ -529,7 +529,7 @@ export function EpisodePage({ no }: { no: string }) {
               </div>
             ) : null}
             <div>
-              <dt lang="en">CAST</dt>
+              <dt>注目</dt>
               <dd>{page.cast.length}</dd>
             </div>
             {page.stills?.length ? (
@@ -631,7 +631,7 @@ export function EpisodePage({ no }: { no: string }) {
             </div>
           ) : null}
           <div className="ep-guide-block">
-            <h3>登場キャラクター</h3>
+            <h3>注目の人物・形態</h3>
             {/* The cast turn (owner 2026-12-03, 手首で裏返す): a card whose
                 label names both sides turns over to the rider on its lit
                 edge; the list is the turning group. */}

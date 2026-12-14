@@ -103,6 +103,32 @@ test("the shipped head-independent script records only plain native scene links"
   releaseEpisodeSceneEarlyLink(environment);
 });
 
+test("only LEDDIC can claim a partner-card visit before hydration", () => {
+  const visit = (path) => {
+    const destination = `https://deception.invalid${path}#partner-record`;
+    return readEpisodeSceneDocumentVisit(pending({ destination }), destination, origin, "entry-a", now);
+  };
+  assert.equal(visit("/riders/leddic")?.destination.hash, "partner-record");
+  assert.equal(visit("/riders/cipher"), undefined);
+  assert.equal(visit("/riders/leddic?other=1"), undefined);
+});
+
+test("only the two linked Dream dossiers can claim a native scene visit", () => {
+  const visit = (path) => {
+    const destination = `https://deception.invalid${path}`;
+    return readEpisodeSceneDocumentVisit(pending({ destination }), destination, origin, "entry-a", now);
+  };
+  for (const id of ["keiya", "ciel"]) {
+    const target = `dream-character-${id}`;
+    const result = visit(`/dream-chapter#${target}`);
+    assert.deepEqual(result?.origin, { pathname: "/world/ep/06", hash });
+    assert.equal(result?.destination.hash, target);
+  }
+  assert.equal(visit("/dream-chapter#dream-character-kaisaku"), undefined);
+  assert.equal(visit("/dream-chapter?other=1#dream-character-ciel"), undefined);
+  assert.equal(visit("/riders/saga#dream-character-ciel"), undefined);
+});
+
 test("only a recent exact file and episode referrer can claim the scene", () => {
   const visit = readEpisodeSceneDocumentVisit(pending(), dossier, origin, "entry-a", now);
   assert.deepEqual(visit?.origin, { pathname: "/world/ep/06", hash });

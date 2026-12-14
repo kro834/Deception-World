@@ -175,6 +175,34 @@ test("Cipher's published civilian names find its existing dossier, not a second 
   assert.equal(cipher.title, "仮面ライダーサイファー");
   assert.equal(cipher.href, "/riders/cipher");
 });
+test("EP06 scene 11 links its three named people in both directions without merging identities", () => {
+  const event = "event:06:10";
+  const scene = graph.WORLD_MAP_NODES.find((node) => node.id === event);
+  assert.equal(scene.href, "/world#wa-event-06-11");
+  const mentions = [
+    ["dream-person:ciel", "シエル", "シエルの緑の炎"],
+    ["dream-person:keiya", "東風谷 慶弥", "慶弥はもう、両足で大地を踏みしめていた"],
+    ["dossier:cipher", "仮面ライダーサイファー", "リュシアンが戦いの行方を見届けていた"],
+  ];
+  const neighbors = graph.mapNeighbors(event);
+  for (const [id, title, quote] of mentions) {
+    assert.equal(graph.WORLD_MAP_NODES.find((node) => node.id === id).title, title);
+    assert.ok(scene.excerpt.includes(quote));
+    assert.ok(neighbors.has(id), id);
+    assert.ok(graph.mapNeighbors(id).has(event), id);
+    assert.deepEqual(
+      graph.WORLD_MAP_EDGES.filter((e) => e.from === id && e.to === event),
+      [{ from: id, to: event, label: "本文で言及", evidence: scene.href }],
+    );
+  }
+  assert.ok(!neighbors.has("person:yuma"));
+  assert.ok(!neighbors.has("person:yoake"));
+  const absent = graph.WORLD_MAP_NODES.find(
+    (n) => n.id.startsWith("event:05:") && n.excerpt.includes("リュシアン不在"),
+  );
+  assert.ok(absent);
+  assert.ok(!graph.mapNeighbors(absent.id).has("dossier:cipher"));
+});
 test("a long shared query is cut without splitting a surrogate pair", () => {
   const cut = graph.validateMapSearch({ q: `${"a".repeat(119)}\u{1F600}b` }).q;
   assert.equal(cut, "a".repeat(119));
