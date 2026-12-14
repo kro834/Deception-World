@@ -145,6 +145,7 @@ async function checkWork(page, name, cycleArt) {
   assert.equal(await choices.count(), 3);
   await waitForArtwork(page, name, 0);
   if (!cycleArt) return;
+  console.log("Cycling posters", name, await page.locator(".command-deck-engine").getAttribute("data-renderer"));
   await choices.nth(2).tap();
   await waitForArtwork(page, name, 2);
   await choices.first().tap();
@@ -310,9 +311,13 @@ async function checkArtworkRecovery(page) {
 }
 
 for (const engine of engines) {
-  const launch = () => (engine === "webkit" ? webkit : chromium).launch(
-    engine === "webkit" ? {} : { channel: "chrome" },
-  );
+  // Linux CI may composite through Mesa llvmpipe. Keep one raster worker
+  // per renderer without forcing a backend or disabling compositing.
+  const launch = () => engine === "webkit"
+    ? webkit.launch(process.platform === "linux"
+        ? { env: { ...process.env, LP_NUM_THREADS: "1" } }
+        : {})
+    : chromium.launch({ channel: "chrome" });
   let browser = await launch();
   try {
     for (const [width, height] of [
@@ -338,8 +343,16 @@ for (const engine of engines) {
         hasTouch: width < 1400,
         reducedMotion: width === 507 ? "reduce" : "no-preference",
       });
+      const profile = `${engine} ${width}×${height}`;
+      const disconnected = () => console.error("Unexpected browser disconnect:", profile);
+      browser.once("disconnected", disconnected);
+      let releasing = false;
       try {
         const page = await context.newPage();
+        page.once("crash", () => console.error("Deck page crashed:", profile));
+        page.once("close", () => {
+          if (!releasing) console.error("Unexpected deck page close:", profile);
+        });
         const errors = [];
         page.on("pageerror", (error) => errors.push(error.message));
         // Verify what a first-time visitor sees on the direct dashboard entry.
@@ -352,7 +365,6 @@ for (const engine of engines) {
           1,
         );
         await waitForArtwork(page, "world", 0);
-        const profile = `${engine} ${width}×${height}`;
         const geometry = { world: await checkFirstScreen(page, `${profile} World`) };
         await page.screenshot({ path: `${output}/${engine}-${width}x${height}.png`, fullPage: true });
         const tabs = page.getByRole("tablist", { name: "作品を切り替える" }).getByRole("tab");
@@ -391,8 +403,14 @@ for (const engine of engines) {
         assert.deepEqual(errors, [], `${engine} ${width}: script errors`);
         results.push({ engine, width, height, interactions: "passed", geometry });
       } finally {
-        await context.close();
+        releasing = true;
+        try {
+          await context.close();
+        } finally {
+          browser.off("disconnected", disconnected);
+        }
       }
+      assert.ok(browser.isConnected(), `${profile}: disconnected during context release`);
     }
 
     if (engine === "chromium") {

@@ -55,10 +55,21 @@ async function verify(engine) {
         v.dispatchEvent(new Event("resize"));
       }, { height, offsetTop });
       await page.waitForFunction(() => {
-        const panel = document.querySelector("dialog.quick-search[open] .quick-search-panel")
-          ?.getBoundingClientRect();
+        const dialog = document.querySelector("dialog.quick-search[open]");
+        const element = dialog?.querySelector(".quick-search-panel");
+        if (!dialog || !element) return false;
         const v = window.visualViewport;
-        return panel && panel.top >= v.offsetTop && panel.bottom <= v.offsetTop + v.height;
+        // A 150px layout already fits inside a 170px viewport before the
+        // resize handler runs. Require the requested geometry to commit,
+        // including the single-scroller change, before sending input.
+        const keyboard = innerHeight - v.height >= 88;
+        if (keyboard !== dialog.hasAttribute("data-keyboard-viewport")) return false;
+        if (keyboard && (dialog.style.getPropertyValue("--qs-visible-height") !== v.height + "px" ||
+            dialog.style.getPropertyValue("--qs-visible-top") !== v.offsetTop + "px")) return false;
+        if (dialog.hasAttribute("data-short-viewport") !== (element.clientHeight < (keyboard ? 324 : 360)))
+          return false;
+        const panel = element.getBoundingClientRect();
+        return panel.top >= v.offsetTop && panel.bottom <= v.offsetTop + v.height;
       }, null, { timeout: 5000 });
     }
     async function reachable(...selectors) {
@@ -134,6 +145,9 @@ async function verify(engine) {
           await reachable("input:focus", `#${id}[aria-selected=true]`);
           await panel.evaluate((el) => { el.scrollTop = el.scrollHeight; });
           await reachable(`#${id}[aria-selected=true]`, ".quick-search-full");
+          assert.ok(await panel.evaluate((el) =>
+            Math.abs(el.scrollHeight - el.clientHeight - el.scrollTop) <= 1,
+          ), id + " keeps the user's scroll at the footer");
           assert.equal(await input.getAttribute("aria-activedescendant"), id);
         }
         await keyboard(200, 0);

@@ -208,20 +208,45 @@ for (const [name, engine, width, height, touch] of matrix) {
           document.documentElement.dataset.motionEnabled = "false";
         } else document.documentElement.dataset.worldEffects = mode;
       }, mode);
-      // The previous selection can reflow the chronology above the keys.
-      // Wait for each click to commit before measuring the next target.
       for (const index of [2, 4]) {
-        await keys.nth(index).click();
-        await page.waitForFunction((selected) => {
-          const stage = document.querySelector(".dream-chapter-stage");
-          const keys = stage?.querySelectorAll(".dream-chapter-stage-chapters button");
-          return (
-            keys?.[selected]?.getAttribute("aria-pressed") === "true" &&
-            stage.querySelector("input[type=range]")?.value === String(selected) &&
-            stage.querySelector(".dream-chapter-stage-enter")?.getAttribute("href") ===
-              `#dream-case-${selected}`
-          );
-        }, index);
+        const key = keys.nth(index);
+        try {
+          // Scroll past the fixed navigation, then allow Back restoration and
+          // the previous selection's chronology reflow to settle before input.
+          await key.evaluate((button) => button.scrollIntoView({ block: "center", behavior: "instant" }));
+          await key.evaluate(async (button) => {
+            const nav = document.querySelector(".dream-chapter-nav");
+            const deadline = performance.now() + 5000;
+            let previous;
+            while (performance.now() < deadline) {
+              const { left, top, right, bottom } = button.getBoundingClientRect();
+              const x = (left + right) / 2;
+              const y = (top + bottom) / 2;
+              const visible = left >= 0 && right <= innerWidth &&
+                top >= nav.getBoundingClientRect().bottom && bottom <= innerHeight &&
+                button.contains(document.elementFromPoint(x, y));
+              if (visible && previous &&
+                  Math.abs(x - previous.x) < 0.5 && Math.abs(y - previous.y) < 0.5) return;
+              previous = visible ? { x, y } : undefined;
+              await new Promise(requestAnimationFrame);
+            }
+            throw new Error("chapter key did not settle below the navigation");
+          });
+          if (touch) await key.tap();
+          else await key.click();
+          await page.waitForFunction((selected) => {
+            const stage = document.querySelector(".dream-chapter-stage");
+            const keys = stage?.querySelectorAll(".dream-chapter-stage-chapters button");
+            return (
+              keys?.[selected]?.getAttribute("aria-pressed") === "true" &&
+              stage.querySelector("input[type=range]")?.value === String(selected) &&
+              stage.querySelector(".dream-chapter-stage-enter")?.getAttribute("href") ===
+                `#dream-case-${selected}`
+            );
+          }, index, { timeout: 5000 });
+        } catch (cause) {
+          throw new Error(`${name}: ${mode}, chapter key ${index}`, { cause });
+        }
       }
       assert.equal(
         await wings.first().evaluate((el) => getComputedStyle(el).animationName),
