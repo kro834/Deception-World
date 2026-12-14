@@ -2277,6 +2277,18 @@ html[data-family="utility"] body .transformation-lab:not(#p5t#p5t#p5t) .lab-titl
   margin-bottom: clamp(18px, 2vw, 28px);
 }
 
+/* Keep the seek track clear of the expanded Safari toolbar on entry.
+   Reclaim space above the stage, preserving its canvas and touch targets. */
+@media (max-width: 680px) and (orientation: portrait) {
+  html[data-family="utility"] body .transformation-lab:not(#p5t#p5t#p5t) .lab-title {
+    margin-block: 12px 10px;
+    row-gap: 3px;
+  }
+  .transformation-lab .lab-setup {
+    margin-bottom: 10px;
+  }
+}
+
 html[data-family="utility"] body .transformation-lab:not(#p5t#p5t#p5t) .lab-title h1 {
   font-feature-settings: "palt", "kern";
   letter-spacing: 0.02em;

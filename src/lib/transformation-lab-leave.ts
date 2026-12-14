@@ -37,8 +37,9 @@ export function createLabLeave(timers: Timers = globalThis as unknown as Timers)
     },
     /** Asks the stage. True if the suit is leaving (or already was): `then`
      * runs when it has left, and never if the reader moved the playhead
-     * first. False: nothing to wait for — the caller moves now. */
-    ask(stage: EventTarget | null, then: () => void) {
+     * first. An accepted stage can later abort its exit and call `aborted`.
+     * False: nothing to wait for — the caller moves now. */
+    ask(stage: EventTarget | null, then: () => void, aborted?: () => void) {
       if (pending) return true;
       if (!stage || typeof CustomEvent !== "function") return false;
       const token = (count += 1);
@@ -46,6 +47,7 @@ export function createLabLeave(timers: Timers = globalThis as unknown as Timers)
         if (pending !== token) return;
         settle();
         if (ok) then();
+        else aborted?.();
       };
       const event = new CustomEvent(LAB_LEAVE_EVENT, { cancelable: true, detail: { done } });
       // (Pending from before the dispatch: a stage may answer within it.)

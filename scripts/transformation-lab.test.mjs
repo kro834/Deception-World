@@ -207,7 +207,8 @@ test("the lab chooses by its own buttons, in the site's bar lane, and opens on t
     /opening\.current =\s*!asked\.has\("at"\) &&\s*!asked\.has\("compare"\) &&\s*!matchMedia\("\(prefers-reduced-motion: reduce\)"\)\.matches &&\s*root\.dataset\.worldEffects !== "economy" &&\s*!\("rznConstrained" in root\.dataset\);/,
   );
   assert.match(lab, /if \(!ready \|\| !opening\.current\) return;\s*opening\.current = false;/);
-  assert.match(lab, /leave\.cancel\(\);\s*opening\.current = false;\s*setPlaying\(false\);/);
+  assert.match(lab, /cancelLeave\(\);\s*opening\.current = false;\s*setPlaying\(false\);/);
+  assert.match(lab, /const cancelLeave = useCallback\(\(\) => \{\s*clearLeave\(\);\s*leave\.cancel\(\);/);
   const sheet = read("styles-transformation-lab.css");
   assert.match(sheet, /\.lab-topbar \{[^}]*min-height: calc\(var\(--sh-bar-h, 76px\) \+ env\(safe-area-inset-top, 0px\)\);/);
   assert.match(sheet, /--lab-pad: var\(--sh-gutter, clamp\(16px, 4vw, 72px\)\);/);
