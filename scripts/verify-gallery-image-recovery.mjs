@@ -79,8 +79,14 @@ for (const type of [chromium, webkit]) {
       gridRequests().map(({ retry }) => retry),
       [null, "1"],
     );
+    const retryFailed = page.waitForResponse(
+      (response) =>
+        /\/gallery\/g04-\d+\.webp\?retry=1$/.test(response.url()) && response.status() === 503,
+    );
     await page.locator('.gallery-stage-candidates [aria-label="004をプレビュー"]').tap();
     await page.locator(".artwork-stage__error[role=alert]").waitFor();
+    await retryFailed;
+    assert.ok(await page.locator(".artwork-stage__error[role=alert]").isVisible());
     await page.locator('.gallery-stage-candidates [aria-label="002をプレビュー"]').tap();
     await page.waitForFunction((selector) => {
       const image = document.querySelector(selector);
@@ -112,6 +118,62 @@ for (const type of [chromium, webkit]) {
     );
     assert.deepEqual(gridRequests(), beforeFilter, "filtering downloaded a removed thumbnail");
     assert.deepEqual(errors, []);
+    await page.close();
+
+    // A real offline context differs from a 503. The selected print may have
+    // to wait indefinitely. The old work must not be presented under its number.
+    for (const width of [320, 390]) {
+      const context = await browser.newContext({
+        viewport: { width, height: 844 },
+        hasTouch: true,
+        serviceWorkers: "block",
+      });
+      try {
+        const preview = await context.newPage();
+        preview.setDefaultTimeout(10000);
+        preview.on("pageerror", (error) => errors.push(error.message));
+        await preview.route("**/*", (route) => {
+          const { origin, pathname } = new URL(route.request().url());
+          if (origin !== base || route.request().method() !== "GET") return route.abort();
+          if (pathname === "/api/gallery")
+            return route.fulfill({ json: { posts: [], titles: {} } });
+          return pathname.startsWith("/api/") ? route.abort() : route.continue();
+        });
+        await preview.goto(base + "/gallery", { waitUntil: "networkidle" });
+        await preview.waitForFunction((selector) => {
+          const image = document.querySelector(selector);
+          return image?.naturalWidth && image.currentSrc.includes("/g03-");
+        }, print);
+        await context.setOffline(true);
+        await preview.locator('.gallery-stage-candidates [aria-label="004をプレビュー"]').tap();
+        const alert = preview
+          .getByRole("alert")
+          .filter({ hasText: "画像を読み込めませんでした。" });
+        await alert.waitFor();
+        assert.equal(await preview.locator(".gallery-feature figcaption").innerText(), "004");
+        assert.equal(await preview.locator(".artwork-stage__image--out").count(), 0);
+        assert.equal(
+          await preview.locator(".artwork-stage__image--current :is(a, button):visible").count(),
+          0,
+        );
+        await alert.tap();
+        assert.equal(await preview.locator("dialog[open]").count(), 0);
+        await context.setOffline(false);
+        await preview.waitForFunction((selector) => {
+          const image = document.querySelector(selector);
+          return image?.naturalWidth && image.currentSrc.includes("/g04-");
+        }, print);
+        await alert.waitFor({ state: "hidden" });
+        await preview.locator(print).tap();
+        await preview.locator(".gallery-viewer[open]").waitFor();
+        assert.equal(new URL(preview.url()).searchParams.get("work"), "g04");
+        await preview.keyboard.press("Escape");
+        await preview.locator(".gallery-viewer[open]").waitFor({ state: "hidden" });
+        assert.deepEqual(errors, []);
+      } finally {
+        await context.close();
+      }
+    }
     console.log(type.name(), "gallery image recovery, persistent failure and post thumbnail: ok");
   } finally {
     await browser.close();

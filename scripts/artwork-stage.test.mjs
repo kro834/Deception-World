@@ -226,6 +226,30 @@ test("failed images keep the last visible artwork with an alert and never start 
   assert.deepEqual(stage.images(), ["/c.webp"]);
   assert.equal(stage.alerts(), 0);
 });
+test("a failed catalogue selection keeps only its own image and alert until it recovers", () => {
+  const stage = harness({ variant: "gallery" });
+  stage.load();
+  stage.select("b", { retryInPlace: true });
+  assert.deepEqual(stage.images(), ["/a.webp", "/b.webp"], "normal pending crossfade");
+  const selection = stage.capture();
+  selection.error();
+  assert.equal(stage.alerts(), 1);
+  assert.deepEqual(stage.images(), ["/b.webp"]);
+  assert.equal(stage.timers.size, 0);
+  selection.load();
+  assert.equal(stage.alerts(), 0);
+  assert.deepEqual(stage.images(), ["/b.webp"], "do not fade the old work back in");
+  stage.select("c", { retryInPlace: true });
+  const stale = stage.capture();
+  stale.error();
+  stage.select("d", { retryInPlace: true });
+  stage.load();
+  stale.error();
+  stage.finish();
+  assert.equal(stage.alerts(), 0);
+  assert.deepEqual(stage.images(), ["/d.webp"]);
+});
+
 test("a recovering print survives both the initial broken-image check and error capture", () => {
   const image = {
     complete: true,
