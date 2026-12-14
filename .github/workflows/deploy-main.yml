@@ -70,6 +70,10 @@ jobs:
       rx5: ${{ steps.browser.outputs.rx5 }}
       rx6: ${{ steps.browser.outputs.rx6 }}
       rx7: ${{ steps.browser.outputs.rx7 }}
+      dream0: ${{ steps.browser.outputs.dream0 }}
+      dream1: ${{ steps.browser.outputs.dream1 }}
+      meta0: ${{ steps.browser.outputs.meta0 }}
+      meta1: ${{ steps.browser.outputs.meta1 }}
     strategy:
       fail-fast: false
       matrix:
@@ -105,23 +109,25 @@ jobs:
     needs: browser-matrix
     runs-on: ubuntu-latest
     steps:
-      - name: Require all eight profiles within the original 180 second window
+      - name: Require each complete browser suite within its original 180 second window
         env:
           RESULTS: ${{ toJSON(needs.browser-matrix.outputs) }}
         run: |
           node <<'JS'
           const assert = require('node:assert/strict');
           const results = JSON.parse(process.env.RESULTS);
-          const spans = Array.from({length: 8}, (_, i) => {
-            const value = results['rx' + i];
-            assert.match(value, /^\d+,\d+$/);
-            const [start, end] = value.split(',').map(Number);
-            assert.ok(end > start && start > 0);
-            return {start, end};
-          });
-          const elapsed = Math.max(...spans.map(s => s.end)) - Math.min(...spans.map(s => s.start));
-          console.log('All eight profiles took', elapsed, 'ms');
-          assert.ok(elapsed <= 180000);
+          for (const [key, count] of [['rx', 8], ['dream', 2], ['meta', 2]]) {
+            const spans = Array.from({length: count}, (_, i) => {
+              const value = results[key + i];
+              assert.match(value, /^\d+,\d+$/);
+              const [start, end] = value.split(',').map(Number);
+              assert.ok(end > start && start > 0);
+              return {start, end};
+            });
+            const elapsed = Math.max(...spans.map(s => s.end)) - Math.min(...spans.map(s => s.start));
+            console.log(key, 'all partitions took', elapsed, 'ms');
+            assert.ok(elapsed <= 180000);
+          }
           JS
 
   verify-stage-promote:

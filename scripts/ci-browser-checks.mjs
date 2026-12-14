@@ -27,7 +27,29 @@ const profiles = ["desktop", "laptop-breakpoint", "tablet-breakpoint", "fold-cov
 assert.ok(total >= profiles.length);
 const source = readFileSync(rx.args[0], "utf8").split("const profiles = [")[1].split("];")[0];
 assert.deepEqual(Array.from(source.matchAll(/name: "([^"]+)"/g), (m) => m[1]), profiles);
-const selected = checks.filter((check, i) => check !== rx && i % total === shard);
+// The remaining four runners start two independent suites in pairs. Keep
+// the original suite deadline across both halves, including runner skew.
+assert.equal(total, 12);
+const split = [
+  { id: "verify-dream-chapter-stage", key: "dream", filter: "CASES", count: 7,
+    names: (src) => [...src.matchAll(/^  \["([^"]+)", (?:chromium|webkit),/gm)].map(m => m[1]) },
+  { id: "verify-meta-unitas-entry", key: "meta", filter: "ENTRY_CASE", count: 9,
+    names: (src) => [...src.split("const cases = ")[1].split("];")[0].matchAll(/^  "([^"]+)",/gm)].map(m => m[1]) },
+];
+const selected = checks.filter((check, i) =>
+  check !== rx && !split.some(suite => suite.id === check.id) && i % total === shard);
+const slot = shard - profiles.length;
+const suite = split[Math.floor(slot / 2)];
+let partition;
+if (suite) {
+  const check = checks.find(check => check.id === suite.id);
+  assert.equal(check.timeoutMs, 180000);
+  const names = suite.names(readFileSync(check.args[0], "utf8"));
+  assert.equal(names.length, suite.count);
+  assert.equal(new Set(names).size, suite.count);
+  partition = names.filter((_, i) => i % 2 === slot % 2);
+  selected.unshift(check);
+}
 if (profiles[shard]) selected.unshift(rx);
 const output = join(process.env.RUNNER_TEMP, "browser-results");
 mkdirSync(output, { recursive: true });
@@ -44,6 +66,7 @@ try {
     if (check.baseUrlEnv) env[check.baseUrlEnv] = base;
     if (check.artifactDirEnv) env[check.artifactDirEnv] = dir;
     if (check.reportEnv) env[check.reportEnv] = join(dir, "report.json");
+    if (check.id === suite?.id) env[suite.filter] = partition.join(",");
     if (check === rx) env.PW_PROFILE = profiles[shard];
     console.log("Running", check.id, env.PW_PROFILE || "");
     const start = Date.now();
@@ -59,6 +82,13 @@ try {
       const tail = outputText.slice(-4000);
       for (const line of tail.split(/[\r\n]/)) console.error("  |", line);
     } else {
+      if (check.id === suite?.id) {
+        const end = Date.now();
+        const report = JSON.parse(readFileSync(join(dir, "report.json"), "utf8"));
+        assert.deepEqual(report.results.map(r => [r.name, r.status]), partition.map(name => [name, "PASS"]));
+        appendFileSync(process.env.GITHUB_OUTPUT, `${suite.key}${slot % 2}=${start},${end}\n`);
+        console.log("PASS", partition, start, end);
+      }
       if (check === rx) {
         const end = Date.now();
         const label = "PASS chromium/" + profiles[shard] + ":";
