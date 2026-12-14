@@ -269,6 +269,9 @@ test("the harness locks before inspecting output and preserves existing evidence
 test("independent static runs sharing an explicit output can publish only one report", async (t) => {
   const { root, linked, temp } = fixture(t);
   const output = join(temp, "shared");
+  // Both fixtures resolve to the same dependency directory. Either can
+  // win the race, so give both the matching lockfile required to share it.
+  for (const path of [root, linked]) writeFileSync(join(path, "package-lock.json"), '{"lockfileVersion":3}');
   const runs = await Promise.all([loadHarness(root), loadHarness(linked)]);
   const results = await Promise.allSettled(
     runs.map(({ main }, i) =>
