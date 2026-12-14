@@ -28,6 +28,7 @@ import { Link, useRouter } from "@tanstack/react-router";
 import { SideMenuLayer, SideMenuTrigger } from "@/components/world/world-chrome";
 import { UiVectorIcon } from "@/components/world/ui-vector-icon";
 import { useWorldMode } from "@/components/world/use-world-mode";
+import { recoverGalleryPrint, recoverGalleryThumbnails } from "./gallery-image-recovery";
 import { acquireViewportScrollLock } from "@/lib/viewport-scroll-lock";
 import { GALLERY_ARTWORKS, GALLERY_CATEGORIES, GALLERY_DEFAULT_ARTWORK } from "./gallery-data";
 import {
@@ -1464,7 +1465,7 @@ export function GalleryPage() {
           <SideMenuTrigger open={menuOpen} onOpenChange={setMenuOpen} />
         </div>
       </header>
-      <main id="gallery-main" className="dg-focus-scope">
+      <main id="gallery-main" className="dg-focus-scope" ref={recoverGalleryThumbnails}>
         {linkNotice && (
           <div className="gallery-link-notice">
             <p role="status">
@@ -1491,6 +1492,16 @@ export function GalleryPage() {
         <section
           className="gallery-intro gallery-artwork-intro"
           aria-labelledby="gallery-title"
+          onErrorCapture={({ target }) => {
+            // The retry uses only the failed candidate. On its failure, let
+            // ArtworkStage show its existing alert. Signed posts own their fallback.
+            if (
+              target instanceof HTMLImageElement &&
+              target.currentSrc.includes("?retry=") &&
+              target.dataset.artworkFallback === "catalogue"
+            )
+              delete target.dataset.artworkFallback;
+          }}
           // 2026-12-03 (P2): the stage's window takes the shown work's shape,
           // and its small preview is the blurred bleed behind any leftover.
           style={{
@@ -1571,13 +1582,17 @@ export function GalleryPage() {
                           />
                         ) : (
                           <img
+                            data-gallery-thumbnail=""
                             sizes={
                               firstPrintSettled ? galleryCandidateSizes(item.width, item.height) : undefined
                             }
                             srcSet={firstPrintSettled ? item.srcSet : undefined}
                             src={firstPrintSettled ? item.preview : undefined}
                             onError={({ currentTarget }) => {
-                              if (currentTarget.currentSrc !== currentTarget.src)
+                              if (
+                                currentTarget.currentSrc !== currentTarget.src &&
+                                !currentTarget.currentSrc.includes("?retry=")
+                              )
                                 currentTarget.removeAttribute("srcset");
                             }}
                             alt=""
@@ -1638,6 +1653,7 @@ export function GalleryPage() {
               const link = (
                 <a
                   className="gallery-feature-open"
+                  ref={print.category === "community" ? undefined : recoverGalleryPrint}
                   data-gallery-feature-id={print.id}
                   href={print.full}
                   onClick={(event) => openWork(event, print)}
@@ -1926,6 +1942,7 @@ export function GalleryPage() {
                       />
                     ) : (
                       <img
+                        data-gallery-thumbnail=""
                         src={work.thumb}
                         srcSet={work.srcSet}
                         {...galleryGridImage(display.preferences.density, work.width, work.height)}
