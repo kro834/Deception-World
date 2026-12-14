@@ -1280,6 +1280,16 @@ main.manager-page.episode-page::before {
 }
 
 @media (prefers-reduced-motion: reduce) {
+  /* The global 0.001ms duration starts an implicit font-size transition on
+     each ancestor in WebKit. Keep text zoom immediate down to the scene links
+     without overriding explicit transitions on controls. */
+  :where(html:has(.episode-page), body:has(.episode-page), .episode-page),
+  :where(.episode-page .ep-story, .episode-page .ep-story-layout, .episode-page .ep-story-more),
+  :where(.episode-page .ep-prose, .episode-page .ep-prose > :is(p, .ep-scene-index)),
+  :where(.episode-page .ep-prose > :is(p, .ep-scene-index) *) {
+    transition-property: none;
+  }
+
   .episode-page .ep-glimpse-stage img,
   .episode-page .ep-cast-art img {
     animation: none;

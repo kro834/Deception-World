@@ -267,6 +267,8 @@ function DiscussionContent({
         event.altKey || event.ctrlKey || event.metaKey || event.shiftKey ||
         event.target !== document.body || document.activeElement !== document.body ||
         !busyFocus.current || !postSignal.current || document.querySelector("dialog[open]")) return;
+      // Native Home can scroll the former focus back into view after our jump.
+      event.preventDefault();
       busyFocus.current = null;
       window.scrollTo({ top: 0, behavior: "instant" });
     };
