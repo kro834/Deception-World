@@ -369,7 +369,7 @@ for (const [name, engine, width, height] of [["chrome", chromium, 320, 568], ["w
             width: canvas.width,
             height: canvas.height,
             opacity: getComputedStyle(canvas).opacity,
-            pixels: canvas.matches(".rzn-canvas, .tbs-surge") ? canvas.toDataURL() : null,
+            pixels: canvas.toDataURL(),
           })),
         }));
         for (const layer of detail.layers) {
@@ -378,6 +378,15 @@ for (const [name, engine, width, height] of [["chrome", chromium, 320, 568], ["w
         return detail;
       };
       const firstCamera = await camera();
+      if (form === "max" && firstCamera.skin === "live") {
+        const retained = await figure.locator("canvas.tbs-skin").evaluate((canvas) => {
+          const blank = document.createElement("canvas");
+          blank.width = canvas.width;
+          blank.height = canvas.height;
+          return canvas.toDataURL() !== blank.toDataURL();
+        });
+        assert.ok(retained, name + " the paused WebGL skin survives composition");
+      }
       const closeup = await visibleFrame();
       assert.ok(!sameView(closeup, fullView), name + " magnified seating in the viewport");
       await frameAt(810);
@@ -385,6 +394,7 @@ for (const [name, engine, width, height] of [["chrome", chromium, 320, 568], ["w
       assert.equal(await frameAt(490), middle, name + " same armor after the close-up visits another phase");
       const returnedCamera = await camera();
       const returned = await visibleFrame();
+      assert.deepEqual(returnedCamera.layers, firstCamera.layers, name + " same layers after magnified rewind");
       if (!sameView(returned, closeup)) {
         let changed = 0, peak = 0;
         for (let i = 0; i < returned.length; i++) {

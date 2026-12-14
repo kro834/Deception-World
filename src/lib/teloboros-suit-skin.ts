@@ -1712,6 +1712,9 @@ export class SkinRenderer {
     try {
       const gl = canvas.getContext("webgl", {
         alpha: true,
+        // The camera can move over a paused frame with no new draw. Keep
+        // the skin available when WebKit recomposites that canvas.
+        preserveDrawingBuffer: true,
         premultipliedAlpha: true,
         antialias: false,
         depth: false,

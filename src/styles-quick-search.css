@@ -2241,3 +2241,12 @@ dialog.quick-search
     scale: 0.94;
   }
 }
+
+/* The global reduced-motion duration still interpolates flex-shrink in
+   WebKit. Commit the compact list and footer together before scroll input. */
+@media (prefers-reduced-motion: reduce) {
+  dialog.quick-search,
+  dialog.quick-search * {
+    transition-property: none !important;
+  }
+}
