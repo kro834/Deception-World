@@ -74,6 +74,18 @@ async function checkTouchReturns(browser, profile, name) {
       range.value = String(target);
       range.dispatchEvent(new Event("input", { bubbles: true }));
     }, value);
+    const expectPause = async (form, position) => {
+      await page.waitForFunction(({ form, position }) => {
+        const stage = document.querySelector('#assembly[data-mode="manual"]');
+        return stage?.dataset.form === form && stage.querySelector('input[type="range"]').value === position;
+      }, { form, position });
+      assert.equal(await page.locator('.tb-portrait-armor, .tb-ultra-stars, .tb-assembly__morph, .tbe-cover, #assembly[data-leaving]').count(), 0, name + " no stale effect after return");
+    };
+    const traverse = async (direction, pathname) => {
+      await page[direction]({ waitUntil: "commit" });
+      await page.waitForURL((location) => location.pathname === pathname);
+      if (pathname === "/world") await assembly.waitFor({ state: "detached" });
+    };
     await ultra.tap();
     await page.waitForFunction(() => Number(document.querySelector('#assembly input[type="range"]').value) >= 80);
     for (let i = 0; i < 5; i++) await ultra.tap();
@@ -81,26 +93,44 @@ async function checkTouchReturns(browser, profile, name) {
     for (const button of [max, ultra, max, ultra, ultra]) await button.tap();
     assert.equal(await ultra.getAttribute("aria-pressed"), "true", name + " the last touch selects Ultra");
     await setPosition(613);
+    const firstKey = await page.evaluate(() => {
+      document.documentElement.dataset.qaDocument = "touch-history";
+      return history.state?.__TSR_key;
+    });
+    assert.ok(firstKey, name + " first history entry has an identity");
 
     await page.locator(".tb-world-back").tap();
     await page.waitForURL((location) => location.pathname === "/world");
     await assembly.waitFor({ state: "detached" });
-    for (let i = 0; i < 2; i++) {
-      await page.goBack({ waitUntil: "commit" });
-      await page.waitForURL((location) => location.pathname === "/rexonance-saga-s-quasar");
-      await page.waitForFunction(() => {
-        const stage = document.querySelector('#assembly[data-mode="manual"][data-form="ultra"]');
-        return stage?.querySelector('input[type="range"]').value === "613";
-      });
-      assert.equal(await page.locator('.tb-portrait-armor, .tb-ultra-stars, .tb-assembly__morph, .tbe-cover, #assembly[data-leaving]').count(), 0, name + " no stale effect after return");
-      if (i === 0) {
-        await page.goForward({ waitUntil: "commit" });
-        await page.waitForURL((location) => location.pathname === "/world");
-        await assembly.waitFor({ state: "detached" });
-      }
+    for (let visit = 0; visit < 2; visit++) {
+      await traverse("goBack", preview.pathname);
+      await expectPause("ultra", "613");
+      await traverse("goForward", "/world");
     }
+
+    await page.locator('.ws-doors a[href^="/rexonance-saga-s-quasar"]').tap();
+    await page.waitForURL((location) => location.pathname === "/rexonance-saga-s-quasar");
+    await assembly.waitFor({ state: "attached" });
+    const secondKey = await page.evaluate(() => history.state?.__TSR_key);
+    assert.ok(secondKey && secondKey !== firstKey, name + " re-entry gets a separate history entry");
+    assert.equal(await ultra.getAttribute("aria-pressed"), "true", name + " a new visit inherits Ultra");
+    await assembly.evaluate((section) => scrollTo({ top: scrollY + section.getBoundingClientRect().top + 320, behavior: "instant" }));
+    await max.tap();
+    await setPosition(371);
+    await expectPause("max", "371");
+
+    await traverse("goBack", "/world");
+    await traverse("goBack", preview.pathname);
+    assert.equal(await page.evaluate(() => history.state?.__TSR_key), firstKey);
+    assert.equal(await page.evaluate(() => document.documentElement.dataset.qaDocument), "touch-history", name + " Back stays in the same document");
+    await expectPause("ultra", "613");
+
+    await traverse("goForward", "/world");
+    await traverse("goForward", preview.pathname);
+    assert.equal(await page.evaluate(() => history.state?.__TSR_key), secondKey);
+    await expectPause("max", "371");
     assert.deepEqual(errors, [], name + " no uncaught error during touch stress and history traversal");
-    console.log(name + " kept Ultra and 61.3% paused across rapid touch input and Back/Forward");
+    console.log(name + " kept separate Ultra 61.3% and Max 37.1% pauses across rapid touch input and Back/Forward");
   } finally {
     await page.close();
   }

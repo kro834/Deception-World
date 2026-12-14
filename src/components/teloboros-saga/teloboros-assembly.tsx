@@ -1,7 +1,7 @@
 import { useEffect, useId, useLayoutEffect, useRef } from "react";
 import { useRouterState } from "@tanstack/react-router";
 import { ASSEMBLY_FORMS, ASSEMBLY_PHASES, mountTeloborosAssembly, type AssemblyCheckpoint, type AssemblyForm } from "./teloboros-assembly-engine";
-import { readTeloborosHistory, saveTeloborosHistory } from "@/lib/teloboros-history";
+import { TELOBOROS_HISTORY_CAPACITY, readTeloborosHistory, saveTeloborosHistory } from "@/lib/teloboros-history";
 import { TELOBOROS_RX_DRIVER_STANDIN, TELOBOROS_RX_SIZE, TELOBOROS_RX_UNDERSUIT } from "@/lib/teloboros-rx-suit";
 
 // The page's short name (2026-12-03), the owner's full-width space kept.
@@ -48,7 +48,7 @@ export function TeloborosAssembly({ form, formReady, onFormChange }: {
         saveTeloborosHistory(currentKey, { checkpoint });
         checkpoints.delete(currentKey);
         if (checkpoint) checkpoints.set(currentKey, checkpoint);
-        if (checkpoints.size > 12) {
+        if (checkpoints.size > TELOBOROS_HISTORY_CAPACITY) {
           const oldest = checkpoints.keys().next().value;
           if (oldest) checkpoints.delete(oldest);
         }

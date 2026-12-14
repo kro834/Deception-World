@@ -2,7 +2,7 @@ import type { TeloborosForm } from "./teloboros-artwork.ts";
 
 const route = "/rexonance-saga-s-quasar";
 const storageKey = "dw:teloboros:history:v1";
-const capacity = 12;
+export const TELOBOROS_HISTORY_CAPACITY = 12;
 
 type Checkpoint = { form: TeloborosForm; progress: number };
 type Entry = { key: string; form?: TeloborosForm; checkpoint?: Checkpoint };
@@ -26,7 +26,7 @@ function readEntries(): Entry[] {
           ? { form: checkpoint.form, progress: checkpoint.progress }
           : undefined,
       }];
-    }).slice(-capacity);
+    }).slice(-TELOBOROS_HISTORY_CAPACITY);
   } catch {
     return [];
   }
@@ -52,7 +52,7 @@ export function saveTeloborosHistory(key: string | undefined, update: Omit<Entry
   const retained = entries.filter((existing) => existing.key !== key);
   if (entry.form || entry.checkpoint) retained.push(entry);
   try {
-    window.sessionStorage.setItem(storageKey, JSON.stringify(retained.slice(-capacity)));
+    window.sessionStorage.setItem(storageKey, JSON.stringify(retained.slice(-TELOBOROS_HISTORY_CAPACITY)));
   } catch {
     // Private browsing or blocked storage can leave only the in-memory history.
   }

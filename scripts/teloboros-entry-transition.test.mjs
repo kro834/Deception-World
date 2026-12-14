@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import test from "node:test";
-import { createTeloborosEntryPlayback, getTeloborosForm, selectTeloborosForm } from "../src/lib/teloboros-form-selection.ts";
+import { createTeloborosEntryPlayback, getTeloborosForm, restoreTeloborosForm, selectTeloborosForm } from "../src/lib/teloboros-form-selection.ts";
 import { readTeloborosHistory, saveTeloborosHistory } from "../src/lib/teloboros-history.ts";
 import { ASSEMBLY_BEATS } from "../src/lib/rexonance-resonance.js";
 import {
@@ -149,6 +149,18 @@ test("entry snapshots the current form without changing the next entry's selecti
   assert.equal(await first.promise, "cancelled");
   assert.equal(await second.promise, "skipped");
   assert.equal(getTeloborosForm(), "max");
+});
+
+test("same-document visits recover their own form without depending on session storage", () => {
+  try {
+    selectTeloborosForm("ultra", "first-visit");
+    assert.equal(restoreTeloborosForm("second-visit"), "ultra", "a new visit inherits current form");
+    selectTeloborosForm("max", "second-visit");
+    assert.equal(restoreTeloborosForm("first-visit"), "ultra", "Back recovers the first visit's form");
+    assert.equal(restoreTeloborosForm("second-visit"), "max", "Forward recovers the second visit's form");
+  } finally {
+    selectTeloborosForm("max");
+  }
 });
 
 test("a rebuilt history document only recovers the selected form and pause from its own entry", (t) => {
