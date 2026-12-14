@@ -1492,16 +1492,6 @@ export function GalleryPage() {
         <section
           className="gallery-intro gallery-artwork-intro"
           aria-labelledby="gallery-title"
-          onErrorCapture={({ target }) => {
-            // The retry uses only the failed candidate. On its failure, let
-            // ArtworkStage show its existing alert. Signed posts own their fallback.
-            if (
-              target instanceof HTMLImageElement &&
-              target.currentSrc.includes("?retry=") &&
-              target.dataset.artworkFallback === "catalogue"
-            )
-              delete target.dataset.artworkFallback;
-          }}
           // 2026-12-03 (P2): the stage's window takes the shown work's shape,
           // and its small preview is the blurred bleed behind any leftover.
           style={{
@@ -1538,6 +1528,7 @@ export function GalleryPage() {
             variant="gallery"
             artwork={{
               id: featured.id,
+              retryInPlace: featured.category !== "community",
               // Track both signed addresses. The renderer below still tries derivatives first.
               src: featured.category === "community" ? featured.full : featured.medium,
               srcSet: featured.fullSrcSet ?? featured.srcSet,

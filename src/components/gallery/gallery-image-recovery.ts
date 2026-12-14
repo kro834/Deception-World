@@ -55,8 +55,5 @@ export function recoverGalleryThumbnails(main: HTMLElement | null) {
 
 // The parser-started print may already be broken when React adopts it.
 export function recoverGalleryPrint(link: HTMLAnchorElement | null) {
-  const print = link?.querySelector("img");
-  if (!link || !print) return;
-  print.dataset.artworkFallback = "catalogue";
-  return watchCatalogue(link, "img");
+  if (link) return watchCatalogue(link, "img");
 }
