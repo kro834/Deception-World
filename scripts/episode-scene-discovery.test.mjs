@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+import { DREAM_CHARACTERS } from "../src/components/dream-chapter/dream-chapter-data.ts";
 import { searchDocuments } from "../src/components/search/search-engine.ts";
 import { episodeScene, episodeSceneDossiers } from "../src/components/world/episode-scenes.ts";
 import { WORLD_EPISODE_NOTES } from "../src/components/world/world-annex-data.ts";
@@ -52,9 +53,49 @@ test("scene references resolve known aliases to the correct public dossier ancho
     ),
     [
       ["月城悠真", "dossier-profile"],
-      ["無神千桐", "dossier-profile"],
-      ["在原華火", "identity-records"],
+      ["無神千桐", "partner-record"],
+      ["在原華火", "dossier-profile"],
     ],
+  );
+});
+
+test("EP6 scene 1 links to distinct records for both people in the shared LEDDIC file", () => {
+  const [text] = WORLD_EPISODE_NOTES.find(({ no }) => no === "06").synopsis;
+  const { dossiers } = episodeScene("06", 0, text);
+  assert.deepEqual(
+    dossiers.filter(({ to }) => to === "/riders/leddic").map(({ name, hash }) => [name, hash]),
+    [
+      ["無神千桐", "partner-record"],
+      ["在原華火", "dossier-profile"],
+    ],
+  );
+});
+
+test("explicit Keiya and Ciel references use their separate published Dream files", () => {
+  const ep6 = WORLD_EPISODE_NOTES.find(({ no }) => no === "06");
+  for (const [term, id, expected] of [
+    ["慶弥", "keiya", [1, 2, 11, 14]],
+    ["シエル", "ciel", [4, 6, 7, 9, 11, 12]],
+  ]) {
+    const name = DREAM_CHARACTERS.find((person) => person.id === id).name.replaceAll(" ", "");
+    const scenes = [];
+    for (const [index, text] of ep6.synopsis.entries()) {
+      const links = episodeSceneDossiers(text).filter((d) => d.hash === `dream-character-${id}`);
+      assert.deepEqual(
+        links.map((d) => [d.name, d.to]),
+        text.includes(term) ? [[name, "/dream-chapter"]] : [],
+      );
+      if (links.length) scenes.push(index + 1);
+    }
+    assert.deepEqual(scenes, expected);
+  }
+  assert.deepEqual(
+    episodeSceneDossiers("悠真とシエル、東風谷慶弥と夜明護尊。").map((d) => d.name),
+    ["月城悠真", "シエル", "東風谷慶弥", "夜明護尊"],
+  );
+  assert.deepEqual(
+    episodeSceneDossiers("悠真、夜明護尊とルシエル。").map((d) => d.name),
+    ["月城悠真", "夜明護尊"],
   );
 });
 

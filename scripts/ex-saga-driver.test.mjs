@@ -49,6 +49,13 @@ test("EX-SD11 data defines the three canonical hardware states, effort tiers, an
   assert.ok(EX_SAGA_SYSTEM_CARD.preparednessRows.length >= 4);
 });
 
+test("CORE-02 reports Supreme Ultra's 50-second design limit, not the driver audit threshold", () => {
+  const core = EX_SAGA_COMPATIBLE_CORES.find(({ code }) => code === "CORE-02");
+  assert.equal(core?.href, "/extreme-saga");
+  assert.match(core.summary, /ウルトラの設計上の制限は50秒/);
+  assert.doesNotMatch(core.summary, /60秒|六十秒/);
+});
+
 test("responsive heading phrases and appendix labels preserve the original copy exactly", () => {
   assert.equal(
     EX_SAGA_DRIVER_RELEASE.title.join(""),

@@ -15,7 +15,7 @@ const loadGate = read("src/components/route-scroll-guards.ts");
 test("a reader or contents jump in a dossier is aligned again while the page settles", () => {
   assert.match(
     loadGate,
-    /const DOSSIER_SECTION_LINK =\s*\/\^#\(\?:character-section-\[\\w-\]\+\|character-related-records\|dossier-profile\|dossier-index\|identity-records\|form-records\|form-record-\(\?:\\d\+\|sealed\)\|partner-form-\\d\+\|ruler-enigma\|ruler-polaris\)\$\/;/,
+    /const DOSSIER_SECTION_LINK =\s*\/\^#\(\?:character-section-\[\\w-\]\+\|character-related-records\|dossier-profile\|dossier-index\|identity-records\|partner-record\|form-records\|form-record-\(\?:\\d\+\|sealed\)\|partner-form-\\d\+\|ruler-enigma\|ruler-polaris\)\$\/;/,
   );
   // Let the native jump run. Only its destination may realign on the next frame.
   assert.match(

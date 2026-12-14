@@ -238,6 +238,7 @@ const LINK_TONE: Record<string, string> = {
   六詠: "rikuei",
   章に登場: "appear",
   記録に登場: "appear",
+  本文で言及: "appear",
   記録に収録: "record",
   時代横断: "bridge",
 };

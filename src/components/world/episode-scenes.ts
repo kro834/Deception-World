@@ -4,13 +4,13 @@ import { WORLD_CAST_ROSTER } from "./world-annex-data.ts";
 type SceneDossier = { name: string; to: string; hash: string; aliases?: readonly string[] };
 
 // Only names and shortened spellings used in the published episode synopses.
-// 華火 and 千桐 share a file; the companion's record opens in 変身前記録.
+// LEDDIC opens on 華火. Target 千桐's card, not the shared section starting with 華火.
 const storyNames: Record<string, { aliases: readonly string[]; hash?: string }> = {
   yuma: { aliases: ["悠真"] },
   bell: { aliases: ["ベル"] },
   rex: { aliases: ["レックス"] },
-  hanabi: { aliases: ["華火"], hash: "identity-records" },
-  chigiri: { aliases: ["千桐"] },
+  hanabi: { aliases: ["華火"] },
+  chigiri: { aliases: ["千桐"], hash: "partner-record" },
   mamoru: { aliases: ["真守"] },
   james: { aliases: ["ジェームズ"] },
   luna: { aliases: ["ルナ"] },
@@ -30,6 +30,14 @@ const episodeDossiers: readonly SceneDossier[] = [
         ]
       : [],
   ),
+  // Match the name used in the scene, not an inferred counterpart in another record.
+  { name: "シエル", to: "/dream-chapter", hash: "dream-character-ciel" },
+  {
+    name: "東風谷慶弥",
+    to: "/dream-chapter",
+    hash: "dream-character-keiya",
+    aliases: ["慶弥"],
+  },
   { name: "ダンテ", to: "/characters/dante", hash: "dossier-profile" },
   { name: "ヴァルグ", to: "/characters/dante", hash: "character-section-04" },
   {

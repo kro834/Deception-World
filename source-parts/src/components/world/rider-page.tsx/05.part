@@ -59,7 +59,7 @@
           </figcaption>
         </figure>
         {rider.partner ? (
-          <figure className="rider-archive-civilian rider-partner-card">
+          <figure id="partner-record" className="rider-archive-civilian rider-partner-card">
             <div className="rider-archive-civilian-visual">
               <img
                 src={rider.partner.image}
@@ -307,7 +307,7 @@
                 hash={rider.special.hash}
                 assets={rider.special.assets}
                 className="rider-special-site-link"
-                aria-label={`仮面ライダー${rider.special.name}の特設サイトを開く`}
+                aria-label={`${rider.special.label}：仮面ライダー${rider.special.name}`}
               >
                 <span>{rider.special.label}</span>
                 <i aria-hidden="true">↗</i>

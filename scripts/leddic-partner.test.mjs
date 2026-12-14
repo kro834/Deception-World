@@ -30,7 +30,7 @@ test("Leddic adds Chigiri Naikami as Hanaka's skilled-duo partner", () => {
     ]) {
       assert.ok(source.includes(value), `${value} should remain in the Leddic dossier`);
     }
-    assert.match(source, /className="rider-archive-civilian rider-partner-card"/);
+    assert.match(source, /id="partner-record" className="rider-archive-civilian rider-partner-card"/);
     assert.match(source, /rider\.partner\.facts\.map/);
   }
 });
