@@ -108,6 +108,43 @@ test("applies category filtering and keeps source order for empty queries and ti
   ]);
 });
 
+test("browsing and numbered searches skip the bodies and spellings of unrelated records", () => {
+  let accessed = 0;
+  const unrelated = {
+    id: "dossier",
+    title: "別の人物",
+    description: "表紙の紹介。",
+    category: "people",
+    to: "/characters/terra",
+    get aliases() { accessed++; return ["terra"]; },
+    get body() { accessed++; return "長い記録"; },
+  };
+  const chapter = {
+    id: "episode", title: "EPISODE 06 REXONANCE", category: "story",
+    description: "冒頭。", body: "星雲と双剣。", to: "/world/ep/06", hash: "ep-story",
+  };
+  const source = [unrelated, chapter];
+  const browse = searchDocuments(source, "　");
+  assert.deepEqual(browse.map((r) => r.snippet), ["表紙の紹介。", "冒頭。"]);
+  assert.equal(browse[1].hash, "ep-story");
+  assert.equal(accessed, 0);
+  assert.equal(searchDocuments(source, "星雲 第6話")[0].document, chapter);
+  assert.equal(searchDocuments(source, "星雲", "story")[0].document, chapter);
+  assert.equal(accessed, 0);
+  assert.equal(searchDocuments(source, "terra")[0].document, unrelated);
+  assert.ok(accessed > 0);
+});
+
+test("browsing keeps the dossier and its original position when the roster comes first", () => {
+  const [dossier, roster, zeus] = people;
+  const all = searchDocuments([roster, zeus, dossier], "");
+  assert.deepEqual(all.map((r) => r.document.id), [dossier.id, zeus.id]);
+  assert.equal(all[0].hash, dossier.hash);
+  assert.equal(all[0].snippet, dossier.description);
+  assert.deepEqual(all[0].titleRanges, []);
+  assert.deepEqual(all[0].snippetRanges, []);
+});
+
 test("bounds long input, creates snippets without mutating source documents", () => {
   const source = structuredClone(documents);
   const longQuery = `${"無関係語".repeat(40)}青い仮面`;

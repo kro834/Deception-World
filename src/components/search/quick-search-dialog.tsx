@@ -661,7 +661,7 @@ export default function QuickSearchDialog({
                           ) : null}
                         </span>
                         <span className="quick-search-option-snippet">
-                          <Highlighted text={result.snippet} ranges={result.snippetRanges} />
+                          <Highlighted compact text={result.snippet} ranges={result.snippetRanges} />
                         </span>
                       </span>
                     </ResultOption>
