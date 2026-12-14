@@ -286,8 +286,12 @@ export function DiscussionContent({
     // by the effects above (a closed editor, the last page) is left alone.
     const active = document.activeElement;
     const dialog = root?.closest("dialog");
-    if (!root || (active !== document.body && active !== dialog)) return;
+    const section = root?.closest(".discussion-page");
     const { element, retry, keyboard } = previous;
+    // On a touch submit WebKit can return focus to the section reached by
+    // the hash. Its receipt can still be above the visible part of the form.
+    const onThread = !keyboard && postSignal.current && section && active === section;
+    if (!root || (active !== document.body && active !== dialog && !onThread)) return;
     if (postSignal.current) {
       // A short viewport cannot always fit the response and the form together.
       // Reveal only a hidden result, leaving the page under a dialog untouched.
@@ -295,7 +299,6 @@ export function DiscussionContent({
       const heading = dialog
         ? dialog.querySelector(".discussion-dialog-head")
         : document.querySelector(".manager-topbar, .gallery-topbar");
-      const section = root.closest(".discussion-page");
       const inset = section ? parseFloat(getComputedStyle(section).scrollMarginTop) || 0 : 0;
       const top = Math.max(0, heading?.getBoundingClientRect().bottom ?? inset) + 5;
       // The retry button disappears while loading. Its receipt stays mounted.
@@ -313,7 +316,7 @@ export function DiscussionContent({
         return;
       }
     }
-    if (busy || (!keyboard && element === status.current)) return;
+    if (busy || onThread || (!keyboard && element === status.current)) return;
     const field = keyboard ? element.closest("form")?.querySelector("textarea") : null;
     const receipt = retry && keyboard && notice === POST_CONFIRMED ? status.current : null;
     const next = [element, field, retry ? errorRetryButton.current : null, receipt].find(
