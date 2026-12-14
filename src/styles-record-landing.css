@@ -171,6 +171,28 @@ html [data-skip-mark][data-record-reticle][data-record-reticle] {
   display: none;
 }
 
+/* The highlighted paragraph can continue beyond the visible page. */
+.record-landing-reticle[data-crop-top]::before {
+  border-top: 0;
+  border-start-start-radius: 0;
+  border-start-end-radius: 0;
+  box-shadow: none;
+}
+
+.record-landing-reticle[data-crop-bottom]::before {
+  border-bottom: 0;
+  border-end-start-radius: 0;
+  border-end-end-radius: 0;
+  box-shadow: none;
+}
+
+.record-landing-reticle[data-crop-top] > i[data-corner^="t"],
+.record-landing-reticle[data-crop-bottom] > i[data-corner^="b"],
+.record-landing-reticle[data-crop-top][data-tag="above"] > .record-landing-tag,
+.record-landing-reticle[data-crop-bottom][data-tag="below"] > .record-landing-tag {
+  visibility: hidden;
+}
+
 /* Delicate filleted jewel clasps (1.5px, curved radius) instead of harsh square brackets. */
 .record-landing-reticle > i {
   --rl-dx: 0px;

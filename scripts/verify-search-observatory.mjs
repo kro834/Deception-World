@@ -256,6 +256,22 @@ try {
     await page.screenshot({ path: `${out}/${width}-quick-find.png` });
     await quickInput.press("Escape");
     assert.equal(await quickInput.inputValue(), "");
+    // A result in the last sentence of a chapter used to leave the matching
+    // word outside the two visible lines, even though a mark existed in DOM.
+    await quickInput.fill("CASE 05 クリティカルクルセイド");
+    const excerpt = dialog.locator('[data-record-id="dream-case-5"] .quick-search-option-snippet');
+    const mark = excerpt.locator("mark").filter({ hasText: "クリティカルクルセイド" });
+    await mark.waitFor();
+    assert.ok(await mark.evaluate((element) => {
+      const box = element.parentElement.getBoundingClientRect();
+      const rects = [...element.getClientRects()].filter((rect) => rect.width && rect.height);
+      return rects.length > 0 && rects.every((rect) =>
+        rect.top >= box.top - 2 && rect.bottom <= box.bottom + 2 &&
+        rect.left >= box.left - 2 && rect.right <= box.right + 2,
+      );
+    }), "the full matching phrase fits in the quick preview");
+    await quickInput.press("Escape");
+    assert.equal(await quickInput.inputValue(), "");
     await quickInput.press("Escape");
     await dialog.waitFor({ state: "hidden" });
     assert.deepEqual(errors, []);
@@ -265,6 +281,54 @@ try {
     );
     await page.close();
   }
+  // A direct URL and reduced motion both bypass the opening scale that used to
+  // leave the reader four paragraphs above a deep, cross-route search hit.
+  const reader = await browser.newPage({
+    viewport: { width: 390, height: 844 },
+    hasTouch: true,
+    isMobile: true,
+    reducedMotion: "no-preference",
+  });
+  await ready(reader, "/search?q=" + encodeURIComponent("クリティカルクルセイド"));
+  const passage = "dream-case-5-paragraph-46";
+  await reader.locator(`.search-result-card[href="/dream-chapter#${passage}"]`).tap();
+  await reader.waitForURL(`**/dream-chapter#${passage}`);
+  await reader.waitForFunction((id) => {
+    const root = document.documentElement;
+    const target = document.getElementById(id);
+    return target?.closest("details")?.open &&
+      !root.matches("[data-loading],[data-route-cover],[data-route-scroll-settling]") &&
+      !target.closest(".dream-story-case-body").getAnimations().some((a) => a.playState === "running");
+  }, passage);
+  await reader.evaluate(() => document.fonts.ready);
+  const at = await reader.locator("#" + passage).evaluate((node) => ({
+    top: node.getBoundingClientRect().top,
+    expected: parseFloat(getComputedStyle(node).scrollMarginTop),
+    bar: document.querySelector(".dream-chapter-nav").getBoundingClientRect().bottom,
+  }));
+  assert.ok(at.top >= at.bar && Math.abs(at.top - at.expected) <= 6, JSON.stringify(at));
+  const wayBack = reader.locator(".record-return-navigation");
+  await wayBack.waitFor();
+  const controls = await reader.locator(
+    ".record-return-navigation :is(a, button), .dream-site-header .side-panel-trigger, .dream-back-link",
+  ).evaluateAll((items) => items.map((item) => {
+    const box = item.getBoundingClientRect();
+    return {
+      name: item.getAttribute("aria-label") || item.innerText,
+      hit: item.contains(document.elementFromPoint(box.left + box.width / 2, box.top + box.height / 2)),
+      size: Math.min(box.width, box.height),
+      below: box.bottom <= document.querySelector(".dream-chapter-nav").getBoundingClientRect().top + 1,
+    };
+  }));
+  assert.ok(controls.length >= 3 && controls.every((c) => c.hit && c.size >= 44 && c.below),
+    JSON.stringify(controls));
+  await wayBack.locator("a").tap();
+  await reader.waitForURL((url) => url.pathname === "/search" &&
+    url.searchParams.get("q") === "クリティカルクルセイド");
+  await reader.locator(`.search-result-card[href="/dream-chapter#${passage}"]`).waitFor();
+  console.log(`PASS ${engine}: deep Dream result lands clear of the bar (${at.top}px)`);
+  await reader.close();
+
   const landscape = await browser.newPage({
     viewport: { width: 667, height: 375 },
     reducedMotion: "reduce",

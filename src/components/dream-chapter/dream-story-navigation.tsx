@@ -10,6 +10,29 @@ import { DreamChapterStage, DreamChronoBridge } from "./dream-chapter-stage";
 import { DREAM_CASES, DREAM_CAST_ROSTER } from "./dream-chapter-data";
 import { DREAM_CHRONICLE, type DreamChronicleEvent } from "./dream-chapter-extra-data";
 
+// A new bookmark grows both the excerpt and the chapter index, above the
+// story. WebKit can leave scrollY unchanged on a repeat fragment visit.
+// Measure only on a reader-state commit, never in a scroll listener.
+function rememberStoryPosition(root: HTMLElement | null) {
+  const story = root?.querySelector<HTMLElement>(".dream-story-layout");
+  const blocked = () => document.hidden || document.documentElement.matches(
+    '[data-loading], [data-route-scroll-settling], [data-dream-dialog-open="true"]',
+  );
+  if (!story || blocked()) return;
+  const { top, bottom } = story.getBoundingClientRect();
+  if (top > 0 || bottom <= 0) return;
+  const { scrollY, innerWidth } = window;
+  const href = window.location.href;
+  return () => {
+    if (!story.isConnected || blocked() || window.location.href !== href || window.innerWidth !== innerWidth)
+      return;
+    const delta = story.getBoundingClientRect().top - top;
+    // Native scroll anchoring or new input may have moved the viewport.
+    if (window.scrollY === scrollY && Math.abs(delta) >= 1)
+      window.scrollBy({ top: delta, behavior: "instant" });
+  };
+}
+
 /** Local reading preferences affect only the canonical synopsis paragraphs. */
 export function DreamReaderSupport({
   onChange,
@@ -18,15 +41,18 @@ export function DreamReaderSupport({
 }) {
   const supportRef = useRef<HTMLDivElement>(null);
   const controller = useRef<ReturnType<typeof mountDreamReader> | null>(null);
+  const restoreStory = useRef<ReturnType<typeof rememberStoryPosition>>(undefined);
   const [reader, setReader] = useState<DreamReaderState>({
     ...DREAM_READER_DEFAULTS,
     available: true,
   });
   useLayoutEffect(() => {
+    const root = supportRef.current?.closest<HTMLElement>(".dream-reader") ?? null;
     const current = mountDreamReader(
-      supportRef.current?.closest<HTMLElement>(".dream-reader") ?? null,
+      root,
       DREAM_CASES,
       (next) => {
+        if (controller.current) restoreStory.current = rememberStoryPosition(root);
         setReader(next);
         onChange?.(next);
       },
@@ -35,8 +61,13 @@ export function DreamReaderSupport({
     return () => {
       current.dispose();
       controller.current = null;
+      restoreStory.current = undefined;
     };
   }, [onChange]);
+  useLayoutEffect(() => {
+    restoreStory.current?.();
+    restoreStory.current = undefined;
+  }, [reader]);
   const savedCase = DREAM_CASES.find((episode) => episode.no === reader.bookmark?.caseNo);
   return (
     <div

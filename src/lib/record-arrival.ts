@@ -328,6 +328,8 @@ function drawReticle(target: HTMLElement, live: boolean, options?: RecordArrival
   let chosenFor = "";
   let last = "";
   let frame = 0;
+  let idleCheck = 0;
+  const paragraph = target.matches("[data-dream-reading-paragraph], .ep-prose > p");
   let released = false;
   const started = Date.now();
   // The still tier's tag leaves with a plain fade (no movement).
@@ -404,6 +406,11 @@ function drawReticle(target: HTMLElement, live: boolean, options?: RecordArrival
     codeWidth = code.getBoundingClientRect().width + 6;
     if (compact) tag.setAttribute("data-compact", "");
   };
+  const schedulePlacement = () => {
+    if (released || frame) return;
+    window.clearTimeout(idleCheck);
+    frame = window.requestAnimationFrame(place);
+  };
   const place = () => {
     frame = 0;
     if (released) return;
@@ -415,7 +422,7 @@ function drawReticle(target: HTMLElement, live: boolean, options?: RecordArrival
     // A tall destination whose heading was not yet on screen (still sliding
     // in, below the fold or behind a foot plate while the page settled)
     // keeps looking for it.
-    if (anchor === target && !target.matches(HEADING)) {
+    if (!paragraph && anchor === target && !target.matches(HEADING)) {
       const heading = anchorOf(target, clip, foot);
       if (heading !== target) {
         anchor = heading;
@@ -446,9 +453,19 @@ function drawReticle(target: HTMLElement, live: boolean, options?: RecordArrival
     const rise = box.top + inset.top - pad;
     const top = whole
       ? Math.max(box.top, clip + 14)
-      : rise < edge && bottom - edge >= 32
+      : !paragraph && rise < edge && bottom - edge >= 32
         ? edge
         : rise;
+    // A viewport edge is not the end of a paragraph. Keep the side rails
+    // but never draw a crossbar or the tag over a line that continues offscreen.
+    if (paragraph) {
+      reticle.toggleAttribute("data-crop-top", whole && top > box.top);
+      reticle.toggleAttribute("data-crop-bottom", whole && bottom < box.bottom);
+      const outside = box.bottom <= clip || box.top >= window.innerHeight - foot || bottom - top < 24;
+      // Keep the tag measurable for a return during the same six-second hold.
+      if (outside !== (reticle.style.visibility === "hidden"))
+        reticle.style.visibility = outside ? "hidden" : "";
+    }
     const next = `${Math.round(left)},${Math.round(top)},${Math.max(24, Math.round(right - left))},${Math.max(24, Math.round(bottom - top))}`;
     // The tag's place is chosen again, at most every REMEASURE_MS, when the
     // frame has moved since (the route still settling under it), and a tag
@@ -479,15 +496,24 @@ function drawReticle(target: HTMLElement, live: boolean, options?: RecordArrival
       }
       reticle.dataset.tag = side;
     }
-    frame = window.requestAnimationFrame(place);
+    // Paragraphs are static once the entrance settles. Follow actual scroll
+    // frames and resizes, with a sparse recheck for late layout shifts above.
+    if (paragraph && since >= SETTLE_MS)
+      idleCheck = window.setTimeout(schedulePlacement, REMEASURE_MS);
+    else schedulePlacement();
   };
-  const onResize = () => measureChrome();
+  const onResize = () => {
+    measureChrome();
+    schedulePlacement();
+  };
   const release = () => {
     if (released) return;
     released = true;
     window.cancelAnimationFrame(frame);
+    window.clearTimeout(idleCheck);
     window.clearTimeout(fadeTag);
     window.removeEventListener("resize", onResize);
+    if (paragraph) window.removeEventListener("scroll", schedulePlacement, true);
     target.removeAttribute("data-record-reticle");
     if (releaseReticle === release) releaseReticle = undefined;
     if (live && typeof layer.animate === "function") {
@@ -503,6 +529,7 @@ function drawReticle(target: HTMLElement, live: boolean, options?: RecordArrival
     } else layer.remove();
   };
   window.addEventListener("resize", onResize, { passive: true });
+  if (paragraph) window.addEventListener("scroll", schedulePlacement, { capture: true, passive: true });
   measureChrome();
   place();
   releaseReticle = release;
