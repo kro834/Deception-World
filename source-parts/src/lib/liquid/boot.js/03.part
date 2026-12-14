@@ -1,3 +1,12 @@
+      const startGeo = gesture.geos[gesture.start];
+      const px = gesture.linearAxis === 'vertical' ? startGeo.x + startGeo.width / 2 : (m.x - gesture.rect.left) / gesture.sx - (gesture.grabX || 0);
+      const py = gesture.linearAxis === 'horizontal' ? startGeo.y + startGeo.height / 2 : (m.y - gesture.rect.top) / (gesture.sy || 1) - (gesture.grabY || 0);
+      const geos = gesture.geos;
+      const preview = nearestTab(px, py, geos);
+      gesture.raw = preview;
+      setContact(preview);
+      const g = geos[preview];
+      const tab = tabs()[preview];
       if (tab && getRenderer().isActive(root)) getRenderer().setAccent(getComputedStyle(tab).getPropertyValue('--liquid-accent').trim());
       const lw = g.width, lh = g.height;
       const insetX = (Number(lens?.style.getPropertyValue('--liquid-held-scale-x') || 1) - 1) * lw / 2 + 1;
@@ -290,3 +299,6 @@
   window.addEventListener('pagehide', cancel);
   const cancelOtherTouch = (event) => {
     if (holdToDrag && gesture?.pointerType === 'touch' && event.pointerType === 'touch' && event.pointerId !== gesture.pointerId) cancel();
+  };
+  const cancelWithEscape = (event) => {
+    if (holdToDrag && gesture && event.key === 'Escape') {

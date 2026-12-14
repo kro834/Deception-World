@@ -290,3 +290,15 @@ class GlassRenderer {
       const fade = Math.exp(-elapsed / 42);
       this.phase *= fade; this.phaseVelocity = 0;
       this.velocity.x *= fade; this.velocity.y *= fade;
+      const glide = 1 - fade, s = this.targetGeometry || this.geometry;
+      const tx = s.x + s.width / 2, ty = s.y + s.height / 2;
+      this.pointer = { x: this.pointer.x + (tx - this.pointer.x) * glide, y: this.pointer.y + (ty - this.pointer.y) * glide };
+      if (this.phase <= 0.025) { this.phase = 0; this.velocity = { x: 0, y: 0 }; }
+    } else {
+      const steps = Math.max(1, Math.ceil(elapsed / 12)), ss = elapsed / steps / 1000;
+      for (let i = 0; i < steps; i++) {
+        const k = this.targetPhase > this.phase ? 245 : 210;
+        const c = this.targetPhase > this.phase ? 27 : 29;
+        this.phaseVelocity += ((this.targetPhase - this.phase) * k - this.phaseVelocity * c) * ss;
+        this.phase += this.phaseVelocity * ss;
+      }

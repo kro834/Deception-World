@@ -1,15 +1,3 @@
-      const glide = 1 - fade, s = this.targetGeometry || this.geometry;
-      const tx = s.x + s.width / 2, ty = s.y + s.height / 2;
-      this.pointer = { x: this.pointer.x + (tx - this.pointer.x) * glide, y: this.pointer.y + (ty - this.pointer.y) * glide };
-      if (this.phase <= 0.025) { this.phase = 0; this.velocity = { x: 0, y: 0 }; }
-    } else {
-      const steps = Math.max(1, Math.ceil(elapsed / 12)), ss = elapsed / steps / 1000;
-      for (let i = 0; i < steps; i++) {
-        const k = this.targetPhase > this.phase ? 245 : 210;
-        const c = this.targetPhase > this.phase ? 27 : 29;
-        this.phaseVelocity += ((this.targetPhase - this.phase) * k - this.phaseVelocity * c) * ss;
-        this.phase += this.phaseVelocity * ss;
-      }
       this.phase = clamp(this.phase, -0.018, 1.035);
       if (Math.abs(this.targetPhase - this.phase) < 0.001 && Math.abs(this.phaseVelocity) < 0.008) {
         this.phase = this.targetPhase; this.phaseVelocity = 0;
@@ -69,12 +57,37 @@ function initRail(root) {
   const lens = root.querySelector(':scope > .liquid-selection-lens');
   const usesTranslate = lens && 'translate' in lens.style && root.classList.contains('form-slider') &&
     root.closest('.rxs-rexonance-page');
-  const moveLens = (g) => {
-    const x = g.x.toFixed(2) + 'px', y = g.y.toFixed(2) + 'px';
-    // WebKit can retain the previous composed translate3d transition even
-    // after its inline target changes. Use the independent 2D transition.
-    if (usesTranslate) lens.style.translate = x + ' ' + y;
-    else lens.style.transform = 'translate3d(' + x + ',' + y + ',0)';
+  // WebKit can strand a compositor transition on the previous tab even
+  // with the correct inline destination. Own just this 80ms slide so an
+  // interrupted selection starts at the last painted position.
+  let slideFrame = 0, lensX, lensY, goalX, goalY;
+  const place = (x, y) => {
+    lensX = x;
+    lensY = y;
+    lens.style.translate = x.toFixed(2) + 'px ' + y.toFixed(2) + 'px';
+  };
+  const moveLens = ({ x, y }, animate = false) => {
+    if (!usesTranslate) {
+      lens.style.transform = 'translate3d(' + x.toFixed(2) + 'px,' + y.toFixed(2) + 'px,0)';
+      return;
+    }
+    if (animate && x === goalX && y === goalY && slideFrame) return;
+    if (slideFrame) cancelAnimationFrame(slideFrame);
+    slideFrame = 0;
+    goalX = x;
+    goalY = y;
+    if (!animate || lensX === undefined || (lensX === x && lensY === y) || reduce() || disposed)
+      return place(x, y);
+    const start = performance.now(), fromX = lensX, fromY = lensY;
+    const slide = (now) => {
+      slideFrame = 0;
+      if (disposed) return;
+      const t = clamp((now - start) / 80, 0, 1);
+      if (t === 1 || reduce()) return place(x, y);
+      place(mix(fromX, x, t), mix(fromY, y, t));
+      slideFrame = requestAnimationFrame(slide);
+    };
+    slideFrame = requestAnimationFrame(slide);
   };
   const glow = root.querySelector('.liquid-contact-glow');
   const reflection = root.querySelector('.liquid-contact-reflection');
@@ -158,7 +171,7 @@ function initRail(root) {
     const spareY = Math.max(0, Math.min(...geos.map(box => Math.min(box.y, clientHeight - box.y - box.height))) - 1) * 2;
     lens.style.width = g.width.toFixed(2) + 'px';
     lens.style.height = g.height.toFixed(2) + 'px';
-    moveLens(g);
+    moveLens(g, !gesture);
     sizeLens(g);
     nudgeLens(g);
     // Enlarge visibly without resizing the hit target or crossing the shell.
@@ -290,12 +303,3 @@ function initRail(root) {
     if (gesture.axis === 'pending') { contact(m.x, m.y); return; }
 
     if (lockScroll) {
-      const startGeo = gesture.geos[gesture.start];
-      const px = gesture.linearAxis === 'vertical' ? startGeo.x + startGeo.width / 2 : (m.x - gesture.rect.left) / gesture.sx - (gesture.grabX || 0);
-      const py = gesture.linearAxis === 'horizontal' ? startGeo.y + startGeo.height / 2 : (m.y - gesture.rect.top) / (gesture.sy || 1) - (gesture.grabY || 0);
-      const geos = gesture.geos;
-      const preview = nearestTab(px, py, geos);
-      gesture.raw = preview;
-      setContact(preview);
-      const g = geos[preview];
-      const tab = tabs()[preview];

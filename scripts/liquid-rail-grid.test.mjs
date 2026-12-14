@@ -68,7 +68,7 @@ function makeStyle() {
   };
 }
 
-function mountRail(boxes, { classes = ["liquid-swipe-tabs"], cover, rexonance = false } = {}) {
+function mountRail(boxes, { classes = ["liquid-swipe-tabs"], cover, rexonance = false, reduced = true } = {}) {
   const source = readFileSync(new URL("../src/lib/liquid/boot.js", import.meta.url), "utf8");
   const initRailSource = extractFunction(source, "initRail");
   const win = new FakeTarget();
@@ -126,10 +126,10 @@ function mountRail(boxes, { classes = ["liquid-swipe-tabs"], cover, rexonance = 
     frames.set(id, callback);
     return id;
   };
-  const flushFrames = () => {
+  const flushFrames = (time = 16) => {
     const queued = [...frames.values()];
     frames.clear();
-    queued.forEach((callback) => callback(16));
+    queued.forEach((callback) => callback(time));
   };
   // Timers run only when a test advances the clock (the hold delays).
   let now = 0;
@@ -190,7 +190,8 @@ function mountRail(boxes, { classes = ["liquid-swipe-tabs"], cover, rexonance = 
     }),
     isFrosted: () => true,
     mix: (from, to, amount) => from + (to - from) * amount,
-    mq: () => ({ matches: true }),
+    performance: { now: () => now },
+    mq: () => ({ matches: reduced }),
     nearestTab(px, py, geos) {
       let best = 0;
       let bestDistance = Infinity;
@@ -783,4 +784,24 @@ test("disposing a covered rail cancels its deferred geometry work", () => {
   const ui = mountRail([cell(0, 0)], { cover: "covering" });
   ui.root.dispatch("liquidrelayout"); ui.dispose(); ui.setCover(null); ui.flushFrames();
   assert.equal(ui.measurements, 0);
+});
+
+test("the moving Rexonance lens finishes on the latest tab even after a delayed frame", () => {
+  const ui = mountRail([cell(0, 0), cell(50, 0), cell(100, 0)], {
+    classes: ["liquid-swipe-tabs", "form-slider"], rexonance: true, reduced: false,
+  });
+  try {
+    ui.root.dispatch("keydown", { target: ui.tabs[0], key: "ArrowRight" });
+    ui.advance(40);
+    ui.flushFrames(40);
+    assert.equal(ui.lens.style.translate, "25.00px 0.00px");
+    ui.root.dispatch("keydown", { target: ui.tabs[1], key: "End" });
+    ui.flushFrames(200);
+    assert.equal(ui.lens.style.translate, "100.00px 0.00px");
+    ui.root.dispatch("keydown", { target: ui.tabs[2], key: "Home" });
+  } finally {
+    ui.dispose();
+  }
+  ui.flushFrames(400);
+  assert.equal(ui.lens.style.translate, "100.00px 0.00px");
 });

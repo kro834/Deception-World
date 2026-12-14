@@ -361,12 +361,37 @@ function initRail(root) {
   const lens = root.querySelector(':scope > .liquid-selection-lens');
   const usesTranslate = lens && 'translate' in lens.style && root.classList.contains('form-slider') &&
     root.closest('.rxs-rexonance-page');
-  const moveLens = (g) => {
-    const x = g.x.toFixed(2) + 'px', y = g.y.toFixed(2) + 'px';
-    // WebKit can retain the previous composed translate3d transition even
-    // after its inline target changes. Use the independent 2D transition.
-    if (usesTranslate) lens.style.translate = x + ' ' + y;
-    else lens.style.transform = 'translate3d(' + x + ',' + y + ',0)';
+  // WebKit can strand a compositor transition on the previous tab even
+  // with the correct inline destination. Own just this 80ms slide so an
+  // interrupted selection starts at the last painted position.
+  let slideFrame = 0, lensX, lensY, goalX, goalY;
+  const place = (x, y) => {
+    lensX = x;
+    lensY = y;
+    lens.style.translate = x.toFixed(2) + 'px ' + y.toFixed(2) + 'px';
+  };
+  const moveLens = ({ x, y }, animate = false) => {
+    if (!usesTranslate) {
+      lens.style.transform = 'translate3d(' + x.toFixed(2) + 'px,' + y.toFixed(2) + 'px,0)';
+      return;
+    }
+    if (animate && x === goalX && y === goalY && slideFrame) return;
+    if (slideFrame) cancelAnimationFrame(slideFrame);
+    slideFrame = 0;
+    goalX = x;
+    goalY = y;
+    if (!animate || lensX === undefined || (lensX === x && lensY === y) || reduce() || disposed)
+      return place(x, y);
+    const start = performance.now(), fromX = lensX, fromY = lensY;
+    const slide = (now) => {
+      slideFrame = 0;
+      if (disposed) return;
+      const t = clamp((now - start) / 80, 0, 1);
+      if (t === 1 || reduce()) return place(x, y);
+      place(mix(fromX, x, t), mix(fromY, y, t));
+      slideFrame = requestAnimationFrame(slide);
+    };
+    slideFrame = requestAnimationFrame(slide);
   };
   const glow = root.querySelector('.liquid-contact-glow');
   const reflection = root.querySelector('.liquid-contact-reflection');
@@ -450,7 +475,7 @@ function initRail(root) {
     const spareY = Math.max(0, Math.min(...geos.map(box => Math.min(box.y, clientHeight - box.y - box.height))) - 1) * 2;
     lens.style.width = g.width.toFixed(2) + 'px';
     lens.style.height = g.height.toFixed(2) + 'px';
-    moveLens(g);
+    moveLens(g, !gesture);
     sizeLens(g);
     nudgeLens(g);
     // Enlarge visibly without resizing the hit target or crossing the shell.
@@ -1001,6 +1026,7 @@ function initRail(root) {
     clearTimeout(holdTimer);
     if (moveFrame !== null) cancelAnimationFrame(moveFrame);
     moveFrame = null;
+    if (slideFrame) cancelAnimationFrame(slideFrame);
     if (ro) cancelAnimationFrame(ro);
     ro = 0;
     resizeObserver.disconnect();
