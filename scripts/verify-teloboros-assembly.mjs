@@ -108,8 +108,18 @@ async function checkTouchReturns(browser, profile, name) {
       await traverse("goForward", "/world");
     }
 
-    await page.locator('.ws-doors a[href^="/rexonance-saga-s-quasar"]').tap();
-    await page.waitForURL((location) => location.pathname === "/rexonance-saga-s-quasar");
+    await page.waitForFunction(() => {
+      const root = document.documentElement;
+      return root.dataset.scrollMotionReady === "true" &&
+        !root.matches("[data-loading], [data-route-cover], [data-route-scroll-settling]");
+    });
+    const entrance = page.locator('.ws-doors a[href^="/rexonance-saga-s-quasar"]');
+    // The long World page can grow while its archive rows approach the viewport.
+    // Scroll and wait for a hittable target before delivering the actual touch.
+    await entrance.scrollIntoViewIfNeeded();
+    await entrance.tap({ trial: true });
+    await entrance.tap();
+    await page.waitForURL((location) => location.pathname === preview.pathname, { waitUntil: "commit" });
     await assembly.waitFor({ state: "attached" });
     const secondKey = await page.evaluate(() => history.state?.__TSR_key);
     assert.ok(secondKey && secondKey !== firstKey, name + " re-entry gets a separate history entry");
