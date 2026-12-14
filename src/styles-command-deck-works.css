@@ -1454,3 +1454,40 @@ html:not([data-world-effects="economy"]) .command-deck .command-deck-works
     --stage-art-height: clamp(130px, calc(100svh - 610px), 325px);
   }
 }
+
+/* Keep the World links in place when the Japanese face reaches a slow
+   first visit. Size each line from the actual column, including split view. */
+.command-deck[data-scene="world"] .command-deck-works .command-deck-title {
+  container: deck-heading / inline-size;
+}
+@container deck-heading (width <= 328px) {
+  .command-deck-chronology-kicker { flex-direction: column; align-items: flex-start; }
+}
+@container deck-heading (328px < width < 365px) {
+  .command-deck-chronology-kicker { letter-spacing: 0; }
+  .command-deck-kicker-pill { padding-inline: 6px; }
+}
+@container deck-heading (width < 292px) {
+  .command-deck-stage-lead { min-block-size: 3lh; text-wrap: balance; }
+}
+@media (max-width: 659px), (orientation: landscape) and (max-height: 500px) {
+  .command-deck[data-scene="world"] .command-deck-works .command-deck-featured-jump {
+    container: deck-feature / inline-size;
+  }
+  @container deck-feature (width < 218px) {
+    .command-deck-works .command-deck-featured-jump strong {
+      font-family: var(--deck-display);
+      text-wrap: balance;
+      letter-spacing: 0;
+    }
+  }
+  @container deck-feature (width < 192px) {
+    .command-deck-works .command-deck-featured-jump strong {
+      max-inline-size: 12em;
+      min-block-size: 2lh;
+    }
+  }
+  @container deck-feature (width < 157px) {
+    .command-deck-works .command-deck-featured-jump strong { font-size: 12px; }
+  }
+}
