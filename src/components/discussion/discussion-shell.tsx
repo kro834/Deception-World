@@ -9,23 +9,41 @@ import { discussionAnchor } from "./discussion-anchor";
 import { watchDiscussionViewport } from "./discussion-viewport";
 
 const loadThread = () => import("./discussion");
+const loadAccount = () => import("@/lib/auth/client");
 type Thread = typeof import("./discussion").DiscussionContent;
+type Account = ComponentProps<Thread>["account"];
+type ThreadParts = { Content: Thread; account: Account };
+
+// WebKit remembers failed dependency URLs. Retry each module independently
+// and keep only the validated code, never a session, response or draft.
+let available: ThreadParts | null = null;
+async function threadParts(isCancelled: () => boolean) {
+  if (available) return available;
+  const options = { attempts: 2, base: import.meta.url, isCancelled };
+  const [editor, account] = await Promise.all([
+    importWithRetry(loadThread, options),
+    importWithRetry(loadAccount, options),
+  ]);
+  if (typeof editor?.DiscussionContent !== "function" ||
+      typeof account?.authClient?.useSession !== "function" ||
+      typeof account.getBearerToken !== "function" || typeof account.authEnabled !== "boolean")
+    throw new Error("Discussion unavailable");
+  return available ??= { Content: editor.DiscussionContent, account };
+}
 
 // The anchors, focus trap and close button must work while the comment form
 // and its account client are still in flight, even if the connection drops.
-function DeferredThread(props: ComponentProps<Thread>) {
-  const [Content, setContent] = useState<Thread | null>(null);
+function DeferredThread(props: Omit<ComponentProps<Thread>, "account">) {
+  const [parts, setParts] = useState(available);
   const [failed, setFailed] = useState(false);
   const [attempt, setAttempt] = useState(0);
 
   useEffect(() => {
+    if (parts) return;
     let active = true;
-    void importWithRetry(loadThread, { attempts: 2, base: import.meta.url, isCancelled: () => !active })
-      .then((module) => {
-        // A failed dependency may be the URL named by the browser's retry.
-        // Its namespace alone cannot render the thread.
-        if (typeof module?.DiscussionContent !== "function") throw new Error("Discussion unavailable");
-        if (active) setContent(() => module.DiscussionContent);
+    void threadParts(() => !active)
+      .then((loaded) => {
+        if (active) setParts(loaded);
       })
       .catch(() => {
         if (active) setFailed(true);
@@ -33,7 +51,7 @@ function DeferredThread(props: ComponentProps<Thread>) {
     return () => {
       active = false;
     };
-  }, [attempt]);
+  }, [attempt, parts]);
 
   const retry = () => {
     setFailed(false);
@@ -45,7 +63,7 @@ function DeferredThread(props: ComponentProps<Thread>) {
     return () => window.removeEventListener("online", retry);
   }, [failed]);
 
-  if (Content) return <Content {...props} />;
+  if (parts) return <parts.Content {...props} account={parts.account} />;
   return (
     <div className="discussion-content" aria-busy={!failed}>
       {failed ? (

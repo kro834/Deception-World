@@ -21,7 +21,7 @@ const hashFor = (id, occurrence = 1) =>
   `#discussion-picture-${id.slice("image:".length)}~${occurrence}`;
 const registryScript = /\/image-assets\.generated(?:-[\w-]+)?\.(?:js|ts)(?:\?|$)/;
 
-try {
+async function checkDeferredModule(name, script) {
   // The cover and its close control stay interactive even if the editor
   // module is delayed, fails to load, or resolves after the reader leaves.
   const context = await browser.newContext({
@@ -37,8 +37,7 @@ try {
     let fail = false;
     const errors = [];
     page.on("pageerror", (error) => errors.push(error.message));
-    const editor = /\/assets\/discussion-(?!shell-|anchor-)[\w-]+\.js(\?|$)|\/discussion\/discussion\.tsx(\?|$)/;
-    await context.route(editor, async (route) => {
+    await context.route(script, async (route) => {
       imports++;
       if (imports === 1) await stalled.promise;
       if (fail) return route.fulfill({ status: 503, body: "offline" });
@@ -59,7 +58,7 @@ try {
     const cover = page.locator(".discussion-trigger--cover").first();
     await cover.waitFor();
     assert.equal(imports, 0, "do not load the off-screen post form");
-    const started = page.waitForRequest(editor);
+    const started = page.waitForRequest(script);
     await cover.tap();
     await started;
     const dialog = page.locator(".discussion-dialog[open]");
@@ -81,13 +80,24 @@ try {
     assert.ok(reads > 0);
     await page.keyboard.press("Escape");
     await dialog.waitFor({ state: "detached" });
+    const recovered = imports;
+    await cover.tap();
+    await dialog.getByRole("link", { name: "ログインして参加" }).waitFor();
+    assert.equal(imports, recovered, "reopening must reuse recovered code");
+    await page.keyboard.press("Escape");
+    await dialog.waitFor({ state: "detached" });
     assert.deepEqual(errors, []);
-    console.log("PASS deferred thread, close while stalled and retry without leaving the picture", engine.name());
+    console.log("PASS deferred thread, close while stalled, retry and reopen", name, engine.name());
   } finally {
     stalled.resolve();
     await context.close();
   }
 
+}
+
+try {
+  await checkDeferredModule("editor", /\/assets\/discussion-(?!shell-|anchor-)[\w-]+\.js(\?|$)|\/discussion\/discussion\.tsx(\?|$)/);
+  await checkDeferredModule("account", /\/assets\/client-[\w-]+\.js(\?|$)|\/lib\/auth\/client\.ts(\?|$)/);
   for (const path of ["/world", dossier]) {
     const context = await browser.newContext({
       viewport: { width: 390, height: 844 },

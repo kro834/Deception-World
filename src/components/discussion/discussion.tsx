@@ -1,7 +1,6 @@
 import { Heart } from "lucide-react";
 import { useCallback, useEffect, useId, useLayoutEffect, useRef, useState, type FormEvent } from "react";
 import { accountReturnLocation } from "@/lib/auth/account-return";
-import { authClient, authEnabled, getBearerToken } from "@/lib/auth/client";
 import {
   DISCUSSION_BODY_MAX,
   DISCUSSION_REASON_MAX,
@@ -39,13 +38,14 @@ class DiscussionApiError extends Error {
 }
 
 async function api<T>(
+  account: ThreadAccount,
   target: DiscussionTarget,
   params: Record<string, string> = {},
   change?: Change,
   signal?: AbortSignal,
 ): Promise<T> {
   const query = new URLSearchParams({ target, ...params });
-  const bearer = getBearerToken();
+  const bearer = account.getBearerToken();
   const headers = new Headers();
   if (bearer) headers.set("Authorization", `Bearer ${bearer}`);
   if (change) headers.set("Content-Type", "application/json");
@@ -104,7 +104,12 @@ function loginHref(anchor: string, returnTo?: string) {
 
 // Only the signed-in form needs the shared session subscription. A public
 // discussion read must not start a session request for an anonymous reader.
-function PostAccountWatcher({ onChange }: { onChange: (signedIn: boolean) => void }) {
+type ThreadAccount = Pick<typeof import("@/lib/auth/client"), "authClient" | "authEnabled" | "getBearerToken">;
+
+function PostAccountWatcher({ authClient, onChange }: {
+  authClient: ThreadAccount["authClient"];
+  onChange: (signedIn: boolean) => void;
+}) {
   const { data, isPending, isRefetching, error } = authClient.useSession();
   const previous = useRef<string | null | undefined>(undefined);
   const account = error?.status === 401 ? null : data?.user?.id ?? null;
@@ -118,10 +123,12 @@ function PostAccountWatcher({ onChange }: { onChange: (signedIn: boolean) => voi
 }
 
 export function DiscussionContent({
+  account,
   target,
   anchor = discussionAnchor(target),
   returnTo,
 }: {
+  account: ThreadAccount;
   target: DiscussionTarget;
   anchor?: string;
   returnTo?: string;
@@ -332,7 +339,7 @@ export function DiscussionContent({
 
   useEffect(() => {
     const request = new AbortController();
-    void api<DiscussionRead>(target, {}, undefined, request.signal)
+    void api<DiscussionRead>(account, target, {}, undefined, request.signal)
       .then((result) => {
         if (!request.signal.aborted) setDiscussion(result);
       })
@@ -340,7 +347,7 @@ export function DiscussionContent({
         if (!request.signal.aborted) setError(failure.message);
       });
     return () => request.abort();
-  }, [target]);
+  }, [account, target]);
 
   useEffect(() => {
     if (!discussion) return;
@@ -354,6 +361,7 @@ export function DiscussionContent({
     void Promise.all(
       batches.map((batch) =>
         api<DiscussionViewer>(
+          account,
           target,
           { view: "viewer", commentIds: batch.join(",") },
           undefined,
@@ -387,7 +395,7 @@ export function DiscussionContent({
       request.abort();
       viewerRequest.current = null;
     };
-  }, [target, discussion, viewerRetry]);
+  }, [account, target, discussion, viewerRetry]);
 
   const closeEditorFocus = (id: string) => {
     editorFocus.current = {
@@ -410,7 +418,7 @@ export function DiscussionContent({
     const cursors = new Set<string>();
     const isCount = (value: number) => Number.isSafeInteger(value) && value >= 0;
     const readPage = async (cursor?: string) => {
-      const page = await api<DiscussionRead>(target, cursor ? { cursor } : {}, undefined, signal);
+      const page = await api<DiscussionRead>(account, target, cursor ? { cursor } : {}, undefined, signal);
       if (
         !Array.isArray(page?.comments) ||
         !isCount(page.commentCount) ||
@@ -512,7 +520,7 @@ export function DiscussionContent({
     const cursor = discussion.nextCursor;
     setMoreIssue(null);
     void run(async (signal) => {
-      const more = await api<DiscussionRead>(target, { cursor }, undefined, signal);
+      const more = await api<DiscussionRead>(account, target, { cursor }, undefined, signal);
       if (signal.aborted) return;
       if (!more.nextCursor && moreButton.current && document.activeElement === moreButton.current) {
         finalPageFocus.current = discussion.comments.length;
@@ -531,6 +539,7 @@ export function DiscussionContent({
   function loadReports() {
     void run(async (signal) => {
       const result = await api<DiscussionModeration>(
+        account,
         target,
         { view: "moderation" },
         undefined,
@@ -543,7 +552,7 @@ export function DiscussionContent({
 
   function update(change: Exclude<Change, { action: "post" }>, message: string) {
     void run(async (signal) => {
-      const result = await api<DiscussionMutationResult>(target, {}, change, signal);
+      const result = await api<DiscussionMutationResult>(account, target, {}, change, signal);
       setNotice(message);
       if (change.action === "edit" || change.action === "delete" || change.action === "report")
         closeEditorFocus(change.commentId);
@@ -555,7 +564,7 @@ export function DiscussionContent({
       }
       if (change.action === "hide" || change.action === "restore") {
         const [updatedModeration, updatedDiscussion] = await Promise.all([
-          api<DiscussionModeration>(target, { view: "moderation" }, undefined, signal),
+          api<DiscussionModeration>(account, target, { view: "moderation" }, undefined, signal),
           readLoaded(signal, discussion?.comments.length ?? 0),
         ]);
         setModeration(updatedModeration);
@@ -611,6 +620,7 @@ export function DiscussionContent({
         pendingPosts.current.set(body, requestId);
         setPosting(true);
         const result = await api<DiscussionMutationResult>(
+          account,
           target,
           {},
           { action: "post", body, requestId },
@@ -708,7 +718,9 @@ export function DiscussionContent({
           )}
           {viewer?.signedIn && (
             <form className="discussion-form" onSubmit={post}>
-              {authEnabled && <PostAccountWatcher onChange={changePostAccount} />}
+              {account.authEnabled && (
+                <PostAccountWatcher authClient={account.authClient} onChange={changePostAccount} />
+              )}
               <label htmlFor={fieldId}>コメントを書く</label>
               <textarea
                 id={fieldId}

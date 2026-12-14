@@ -14,6 +14,8 @@ function fixture() {
   const states = [], effects = [], scheduled = [], requests = [];
   let mounted = true;
   const events = new EventTarget();
+  const account = { authEnabled: true, authClient: { useSession() {} }, getBearerToken: () => null };
+  const authRequests = [];
   const hooks = {
     useState(initial) {
       const at = i++;
@@ -44,7 +46,8 @@ function fixture() {
       if (specifier === "@/lib/chunk-retry.js") return {
         importWithRetry(_load, options) {
           const request = Promise.withResolvers();
-          requests.push({ ...request, ...options });
+          if (_load.name === "loadAccount") authRequests.push({ ...request, ...options });
+          else requests.push({ ...request, ...options });
           return request.promise;
         },
       };
@@ -60,7 +63,7 @@ function fixture() {
     scheduled.splice(0).forEach((run) => run());
     return tree;
   }
-  return { render, requests, events, unmount() {
+  return { render, requests, authRequests, account, events, unmount() {
     mounted = false;
     for (const effect of effects) effect?.clean?.();
   } };
@@ -71,13 +74,15 @@ const tick = () => new Promise((resolve) => setImmediate(resolve));
 test("comment triggers import nothing until needed, then preserve the exact return location", async () => {
   const ui = fixture();
   assert.equal(ui.requests.length, 0);
+  assert.equal(ui.authRequests.length, 0);
   assert.equal(ui.render().props["aria-busy"], true);
   const Content = () => null;
   ui.requests[0].resolve({ DiscussionContent: Content });
+  ui.authRequests[0].resolve(ui.account);
   await tick();
   const view = ui.render();
   assert.equal(view.type, Content);
-  assert.deepEqual({ ...view.props }, { target: "image:example", anchor: "art-2", returnTo: "/world" });
+  assert.deepEqual({ ...view.props }, { account: ui.account, target: "image:example", anchor: "art-2", returnTo: "/world" });
   assert.equal(ui.requests.length, 1);
   ui.unmount();
 });
@@ -86,12 +91,14 @@ test("a broken dependency offers a manual retry, then a reconnect restores the o
   const ui = fixture();
   ui.render();
   ui.requests[0].resolve({ default: {} });
+  ui.authRequests[0].resolve(ui.account);
   await tick();
   const alert = ui.render().props.children;
   assert.equal(alert.props.role, "alert");
   alert.props.children.find((node) => node.type === "button").props.onClick();
   assert.equal(ui.render().props["aria-busy"], true);
-  ui.requests[1].reject(new Error("offline"));
+  ui.requests[1].resolve({ DiscussionContent: () => null });
+  ui.authRequests[1].reject(new Error("offline"));
   await tick();
   assert.equal(ui.render().props.children.props.role, "alert");
   ui.events.dispatchEvent(new Event("online"));
@@ -99,6 +106,7 @@ test("a broken dependency offers a manual retry, then a reconnect restores the o
   assert.equal(ui.requests.length, 3);
   const Content = () => null;
   ui.requests[2].resolve({ DiscussionContent: Content });
+  ui.authRequests[2].resolve(ui.account);
   await tick();
   assert.equal(ui.render().type, Content);
   ui.events.dispatchEvent(new Event("online"));
@@ -114,6 +122,7 @@ test("closing while loading retires the import before it can read or reopen", as
   assert.equal(request.isCancelled(), false);
   ui.unmount();
   assert.equal(request.isCancelled(), true);
+  ui.authRequests[0].resolve(ui.account);
   request.resolve({ DiscussionContent() { throw new Error("late load"); } });
   await tick();
   ui.events.dispatchEvent(new Event("online"));

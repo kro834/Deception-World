@@ -22,7 +22,7 @@ function responseWithStalledBody(status = 200) {
   const timers = new Map();
   let nextTimer = 0;
   const encode = (text) => new TextEncoder().encode(text);
-  const api = vm.runInNewContext(implementation + "\napi", {
+  const api = vm.runInNewContext(implementation + "\napi.bind(null, { getBearerToken })", {
     URLSearchParams,
     Headers,
     AbortController,
