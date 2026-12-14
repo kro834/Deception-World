@@ -42,8 +42,11 @@ async function open(page) {
   await page.waitForFunction(
     () => {
       const panel = document.querySelector("#site-side-panel");
-      return panel?.dataset.open === "true" &&
-        !panel.getAnimations().some((a) => a.playState === "running" && a.transitionProperty === "transform");
+      if (panel?.dataset.open !== "true") return false;
+      const box = panel.getBoundingClientRect();
+      return box.width > 0 && box.left >= -1 && box.right <= innerWidth + 1 &&
+        !panel.getAnimations().some((a) => a.playState === "running" &&
+          ["transform", "translate"].includes(a.transitionProperty));
     },
   );
   await page.waitForTimeout(1100);

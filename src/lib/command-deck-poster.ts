@@ -26,7 +26,7 @@ export const COMMAND_DECK_LEAD_POSTER = {
 // Once the lead and the tab share a loaded print, keep it available across
 // a smaller aperture. Dropping to a smaller file can make both images
 // revalidate the original independently when the viewport grows again.
-// Keep every larger candidate for native upgrades and the size observer.
+// Keep every larger candidate available to the size observer.
 export function retainCommandDeckLead(image: HTMLImageElement) {
   const source = image.currentSrc || image.src || COMMAND_DECK_LEAD_POSTER.fallbackSrc;
   if (!image.currentSrc || !image.srcset) return source;
@@ -35,6 +35,14 @@ export function retainCommandDeckLead(image: HTMLImageElement) {
   if (selected && image.srcset.includes(`${selected[0]} ${selected[1]}w`)) {
     const sources = printSources(selected[1]);
     if (image.srcset !== sources) image.srcset = sources;
+    // A rotation can temporarily pair the old viewport width with the new
+    // height. Once decoded, let the measured aperture below own upgrades
+    // instead of fetching a larger print for that intermediate viewport.
+    const view = image.ownerDocument?.defaultView;
+    if (view?.ResizeObserver && selected[1] < COMMAND_DECK_LEAD_POSTER.width) {
+      const slot = Math.floor(selected[1] / view.devicePixelRatio) + "px";
+      if (image.sizes !== slot) image.sizes = slot;
+    }
   }
   return source;
 }

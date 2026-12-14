@@ -863,3 +863,18 @@ test("a failed cold runtime keeps the World door usable as a native navigation",
   assert.equal(ui.starts.length, 0);
   ui.unmount();
 });
+
+test("the decoded poster follows measured slot upgrades instead of an intermediate rotation viewport", () => {
+  const ui = runtime();
+  const lead = artworkControls(ui).current.props.children.props;
+  const image = {
+    currentSrc: "/deception-world-poster-delivery-720.webp",
+    srcset: lead.srcSet,
+    sizes: lead.sizes,
+    ownerDocument: { defaultView: { ResizeObserver: class {}, devicePixelRatio: 2 } },
+  };
+  lead.onLoad({ currentTarget: image });
+  assert.equal(image.sizes, "360px");
+  assert.equal(image.srcset, lead.srcSet.split(", ").slice(2).join(", "));
+  ui.unmount();
+});
