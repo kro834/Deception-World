@@ -120,10 +120,16 @@ test("a full public listing plus the catalogue keeps viewer movement and history
   history.back();
   assert.equal(history.location.href, "/gallery");
   history.forward();
+  let idReads = 0;
   const restored = planGalleryArtworkEntry({
     href: history.location.href,
     viewerState: structuredClone(history.location.state.galleryViewer),
-    availableIds,
+    availableIds: new Proxy(availableIds, {
+      get(target, key, receiver) {
+        if (typeof key === "string" && /^\d+$/.test(key)) idReads++;
+        return Reflect.get(target, key, receiver);
+      },
+    }),
     communityLoaded: true,
     communityFailed: false,
   });
@@ -132,6 +138,8 @@ test("a full public listing plus the catalogue keeps viewer movement and history
     record: { ...record, id: postIds[0] },
     cleanHref: null,
   });
+  assert.ok(idReads <= availableIds.length * 2,
+    `restoring a full deck read the catalogue ${idReads} times for ${availableIds.length} entries`);
 });
 
 test("horizontal swipes move one work; vertical, slow, diagonal and browser-edge gestures do not", () => {
