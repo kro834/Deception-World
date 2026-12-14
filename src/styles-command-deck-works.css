@@ -1479,15 +1479,30 @@ html:not([data-world-effects="economy"]) .command-deck .command-deck-works
       font-family: var(--deck-display);
       text-wrap: balance;
       letter-spacing: 0;
+      /* When the display face is unavailable, the episode name can take
+         another line during the Japanese font swap. */
+      min-block-size: 2lh;
+      align-content: center;
     }
   }
   @container deck-feature (width < 192px) {
     .command-deck-works .command-deck-featured-jump strong {
       max-inline-size: 12em;
-      min-block-size: 2lh;
+      min-block-size: 3lh;
     }
   }
   @container deck-feature (width < 157px) {
     .command-deck-works .command-deck-featured-jump strong { font-size: 12px; }
   }
+}
+@media (min-width: 660px) and (max-width: 900px) and (min-height: 501px) {
+  .command-deck[data-scene="world"] .command-deck-works .command-deck-featured-jump > a {
+    padding-inline: 6px;
+    gap: 4px;
+  }
+}
+@media (min-width: 375px) and (max-width: 520px) {
+  .command-deck .command-deck-header { flex-wrap: nowrap; column-gap: 4px; }
+  .command-deck-header .command-deck-brand { min-width: 0; }
+  .command-deck-header .command-deck-header-nav { flex: none; gap: 0; }
 }

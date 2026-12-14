@@ -25,7 +25,54 @@ const restrictRequests = (context) =>
     new URL(route.request().url()).origin === origin ? route.continue() : route.abort(),
   );
 
+// Keep the locally served Japanese face in flight while the other faces
+// settle. The same button a reader aims for must still be there on release.
+async function checkFontSwap(width, height) {
+  const context = await browser.newContext({ ...contextOptions, viewport: { width, height } });
+  const gate = Promise.withResolvers();
+  try {
+    await restrictRequests(context);
+    const page = await context.newPage();
+    const coreFace = /\/fonts\/subsets\/noto-sans-jp\.0\.[\da-f]+\.woff2$/;
+    await page.route(coreFace, async (route) => {
+      await gate.promise;
+      return new URL(route.request().url()).origin === origin ? route.continue() : route.abort();
+    });
+    await Promise.all([
+      page.waitForRequest(coreFace),
+      page.goto(base, { waitUntil: "domcontentloaded" }),
+    ]);
+    const links = page.locator(".command-deck-chapter-links > a");
+    await links.first().waitFor();
+    await page.waitForFunction(() =>
+      [...document.fonts].every((face) => face.family.includes("Noto Sans JP") || face.status !== "loading"),
+    );
+    const positions = () => links.evaluateAll((buttons) => buttons.map((button) => {
+      const { top, height } = button.getBoundingClientRect();
+      return { href: button.getAttribute("href"), top, height };
+    }));
+    const before = await positions();
+    assert.equal(before.length, 3);
+    gate.resolve();
+    await page.evaluate(() => document.fonts.ready);
+    const after = await positions();
+    assert.equal(after.length, before.length);
+    for (const [index, link] of after.entries()) {
+      assert.equal(link.href, before[index].href);
+      assert.ok(link.height >= 44 && before[index].height >= 44);
+      assert.ok(Math.abs(link.top - before[index].top) <= 1,
+        `${engine} ${width} ${link.href} moved from ${before[index].top} to ${link.top}`);
+    }
+    console.log(`${engine}: ${width}px delayed Japanese font, chapter links stayed in place PASS`);
+  } finally {
+    gate.resolve();
+    await context.close();
+  }
+}
+
 try {
+  for (const [width, height] of [[320, 740], [390, 844], [768, 1024]])
+    await checkFontSwap(width, height);
   for (const blocked of [false, true]) {
     const context = await browser.newContext(contextOptions);
     await restrictRequests(context);
