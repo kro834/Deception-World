@@ -1,5 +1,6 @@
 // Each matrix job has a clean checkout and its own production preview.
 // Use the harness plan, locks, environment and time limits without fail-fast.
+import { dreamStageProfiles, metaEntryCases } from "./browser-case-groups.mjs";
 import assert from "node:assert/strict";
 import { appendFileSync, mkdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
@@ -32,9 +33,9 @@ assert.deepEqual(Array.from(source.matchAll(/name: "([^"]+)"/g), (m) => m[1]), p
 assert.equal(total, 12);
 const split = [
   { id: "verify-dream-chapter-stage", key: "dream", filter: "CASES", count: 7,
-    names: (src) => [...src.matchAll(/^  \["([^"]+)", (?:chromium|webkit),/gm)].map(m => m[1]) },
+    names: dreamStageProfiles.map(([name]) => name) },
   { id: "verify-meta-unitas-entry", key: "meta", filter: "ENTRY_CASE", count: 9,
-    names: (src) => [...src.split("const cases = ")[1].split("];")[0].matchAll(/^  "([^"]+)",/gm)].map(m => m[1]) },
+    names: metaEntryCases },
 ];
 const selected = checks.filter((check, i) =>
   check !== rx && !split.some(suite => suite.id === check.id) && i % total === shard);
@@ -44,7 +45,7 @@ let partition;
 if (suite) {
   const check = checks.find(check => check.id === suite.id);
   assert.equal(check.timeoutMs, 180000);
-  const names = suite.names(readFileSync(check.args[0], "utf8"));
+  const names = suite.names;
   assert.equal(names.length, suite.count);
   assert.equal(new Set(names).size, suite.count);
   partition = names.filter((_, i) => i % 2 === slot % 2);

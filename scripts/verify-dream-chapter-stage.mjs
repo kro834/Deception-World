@@ -1,17 +1,10 @@
-import { chromium, webkit } from "playwright";
+import { chromium } from "playwright";
+import { dreamStageProfiles } from "./browser-case-groups.mjs";
 import assert from "node:assert/strict";
 import { mkdir, writeFile } from "node:fs/promises";
 const base = process.env.BASE || "http://127.0.0.1:8618";
 const out = process.env.AUDIT_OUT || "output/playwright/dream-chapter-stage";
-const matrix = [
-  ["chrome-desktop", chromium, 1440, 1000, false],
-  ["webkit-desktop", webkit, 1440, 1000, false],
-  ["webkit-phone", webkit, 390, 844, true],
-  ["webkit-small", webkit, 320, 740, true],
-  ["webkit-ipad", webkit, 1024, 768, true],
-  ["webkit-portrait", webkit, 768, 1024, true],
-  ["webkit-landscape", webkit, 667, 375, true],
-].filter(([name]) => !process.env.CASES || process.env.CASES.split(",").includes(name));
+const matrix = dreamStageProfiles.filter(([name]) => !process.env.CASES || process.env.CASES.split(",").includes(name));
 await mkdir(out, { recursive: true });
 const report = [];
 for (const [name, engine, width, height, touch] of matrix) {

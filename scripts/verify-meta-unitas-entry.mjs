@@ -5,6 +5,7 @@
 import assert from "node:assert/strict";
 import { mkdir, writeFile } from "node:fs/promises";
 import { chromium, webkit } from "playwright";
+import { metaEntryCases } from "./browser-case-groups.mjs";
 import { checkedUrl } from "./browser-guard.mjs";
 import { showMenuRow } from "./verify-menu-region.mjs";
 
@@ -20,17 +21,7 @@ const browser = await (engine === "webkit" ? webkit : chromium).launch(
   engine === "webkit" ? {} : { channel: "chrome" },
 );
 const results = [];
-const cases = process.env.ENTRY_CASE?.split(",") || [
-  "slow",
-  "chunk",
-  "card",
-  "skip",
-  "back",
-  "failure",
-  "reduced",
-  "preference",
-  "warm",
-];
+const cases = process.env.ENTRY_CASE?.split(",") || metaEntryCases;
 try {
   for (const name of cases) {
     const context = await browser.newContext({
