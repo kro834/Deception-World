@@ -83,7 +83,7 @@ const original = [
   // on every page. Their place in the cascade is still here, after the spectrum
   // and before the faces: the head script links them there only while the
   // option is on (pinned below).
-  "../styles-opening-fonts.css?url",
+  "../styles-site-metric-faces.css?url",
   // Zen Kaku Gothic New: the Google sheet served from this origin with metric overrides.
   "../styles-site-display-fonts.css?url",
   // Owner (2026-11-06): Noto Sans JP and Zen Kaku cut to the site's characters,
@@ -107,25 +107,21 @@ const bundles = Object.fromEntries(bundleFiles.map((name) => [
 ]));
 const expand = (hrefs) => hrefs.flatMap((href) => bundles[href] ?? [href]);
 
-test("non-opening pages share fewer requests with the same CSS cascade and local faces", () => {
+test("Rexonance keeps its complete initial font cascade", () => {
+  assert.deepEqual(expand(styles("/rexonance-saga")), original);
+  assert.equal(styles("/rexonance-saga").length, original.length - 25);
+  assert.ok(styles("/rexonance-saga").every((href) => !href.includes("fonts.googleapis.com")));
+});
+
+test("reading routes defer only the Unicode fallback and keep local faces in order", () => {
+  const expected = original.filter((href) => href !== "../styles-site-display-fonts.css?url");
   for (const route of [
     "/dream-chapter",
-    "/rexonance-saga",
+    "/world", "/world_/ep/$no", "/gallery", "/library", "/final-stage",
     "/extreme-saga",
     "/characters/dante",
     "/search",
   ]) {
-    const actual = styles(route);
-    assert.deepEqual(expand(actual), original, route);
-    // 2026-12-07: 24 before; the chrome's glass rides inside the site-chrome bundle.
-    assert.equal(actual.length, original.length - 25, route);
-    assert.ok(actual.every((href) => !href.includes("fonts.googleapis.com")), route);
-  }
-});
-
-test("World, episode and gallery first paint use local faces and defer only the Unicode fallback", () => {
-  const expected = original.filter((href) => href !== "../styles-site-display-fonts.css?url");
-  for (const route of ["/world", "/world_/ep/$no", "/gallery"]) {
     const actual = styles(route);
     assert.deepEqual(expand(actual), expected, route);
     assert.equal(actual.length, expected.length - 25, route);
@@ -324,7 +320,7 @@ test("with the option on the glass sheets take their old place in the cascade, i
       "../styles-future-spectrum.css?url", "../styles-chrome-unify.css?url",
       "../styles-glass-chrome.css?url",
     ]);
-    assert.equal(order[first + 3], "../styles-opening-fonts.css?url");
+    assert.equal(order[first + 3], "../styles-site-metric-faces.css?url");
     assert.deepEqual(order.filter((href) => !href.includes("liquid-glass")), hrefs);
   }
 });
@@ -588,4 +584,60 @@ test("restore respects a failed choice, manual retry and cancellation while away
   for (const link of p.made.slice(3)) link.load();
   p.expire();
   assert.deepEqual(p.state(), ["default", "clear"]);
+});
+
+test("fallback faces wait for load, stay before local subsets and survive remounts without duplicates", () => {
+  const module = {};
+  const cleanups = [];
+  const view = new EventTarget();
+  const links = [];
+  const makeLink = (href) => ({
+    href,
+    setAttribute(name, value) { this[name] = value; },
+    getAttribute(name) { return this[name]; },
+    addEventListener(name, fn) { this[name] = fn; },
+    before(link) { links.splice(links.indexOf(this), 0, link); },
+    remove() { links.splice(links.indexOf(this), 1); },
+  });
+  const core = makeLink("@/styles-font-subsets-core.css?url");
+  const display = makeLink("@/styles-font-subsets-display.css?url");
+  links.push(core, display);
+  const document = {
+    readyState: "loading",
+    head: { querySelectorAll: () => links },
+    createElement: () => makeLink(""),
+  };
+  runInNewContext(ts.transpileModule(read("src/components/site-display-fonts.tsx"), {
+    compilerOptions: { module: ts.ModuleKind.CommonJS },
+  }).outputText, {
+    exports: module, window: view, document,
+    require: (name) => name === "react"
+      ? { useEffect: (fn) => cleanups.push(fn()) }
+      : { default: name },
+  });
+  module.DeferredCoreFonts();
+  module.DeferredDisplayFonts();
+  assert.deepEqual(links, [core, display]);
+  assert.equal(getEventListeners(view, "load").length, 2);
+  cleanups.pop()();
+  view.dispatchEvent(new Event("load"));
+  assert.equal(links.length, 3, "the departed display route left no pending request");
+  document.readyState = "complete";
+  module.DeferredCoreFonts();
+  module.DeferredDisplayFonts();
+  assert.deepEqual(links.map((link) => link.href), [
+    "@/styles-opening-fonts.css?url", core.href,
+    "@/styles-site-display-fonts.css?url", display.href,
+  ]);
+  for (const i of [0, 2]) {
+    assert.equal(links[i].rel, "stylesheet");
+    assert.equal(links[i].fetchpriority, "low");
+  }
+  links[0].error();
+  assert.equal(links.length, 3);
+  module.DeferredCoreFonts();
+  assert.equal(links.length, 4);
+  assert.equal(links[1], core);
+  for (const cleanup of cleanups) cleanup();
+  assert.equal(getEventListeners(view, "load").length, 0);
 });

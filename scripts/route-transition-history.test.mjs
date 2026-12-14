@@ -164,6 +164,7 @@ function mount(
   pathname = "/world",
   {
     hiddenPanel = false,
+    intersectionObserver,
     navigationType = "navigate",
     savedWindow,
     initialScrollY,
@@ -341,6 +342,7 @@ function mount(
   const scroll = {};
   const context = {
     exports,
+    IntersectionObserver: intersectionObserver,
     window: win,
     History,
     document: doc,
@@ -2191,4 +2193,33 @@ test("the film can navigate while the optional curtain art stays pending", async
   await settleGo(ui, pending);
   assert.equal(ui.root.dataset.loading, undefined);
   ui.cleanup();
+});
+
+test("a Saga link mounted after hydration warms fire only on approach", () => {
+  const seen = new Set();
+  let notify;
+  class Observer {
+    constructor(callback) { notify = callback; }
+    observe(link) { seen.add(link); }
+    disconnect() { seen.clear(); }
+  }
+  const ui = mount("/world", { intersectionObserver: Observer });
+  const images = [];
+  ui.window.navigator = { connection: {} };
+  ui.window.Image = class {
+    constructor() { images.push(this); }
+    decode() { return Promise.resolve(); }
+  };
+  const tab = {};
+  ui.doc.querySelectorAll = (selector) => selector.includes("#rider-tab-saga") ? [tab] : [];
+  ui.window.dispatchEvent(new Event("scroll"));
+  assert.ok(seen.has(tab));
+  notify([{ isIntersecting: false }]);
+  assert.equal(images.length, 0);
+  notify([{ isIntersecting: true }]);
+  assert.equal(seen.size, 0);
+  assert.deepEqual(images.map((image) => [image.src, image.fetchPriority]),
+    [["/saga-dive-fire-20261124.webp", "low"]]);
+  ui.cleanup();
+  assert.equal(getEventListeners(ui.window, "scroll").length, 0);
 });

@@ -25,8 +25,8 @@
 //      GLASS_MARGIN of the viewport (the sheet requests its pictures only
 //      then) and `data-ring-live` while it is on screen; a hidden tab sets
 //      `html[data-ring-hidden]`. The sheet turns the layers only while live
-//      and visible. The route cover's glass band is fetched on idle after
-//      the first paint (not under reduced motion, economy or data saver:
+//      and visible. The route cover's glass band is fetched on intent or
+//      idle after scrolling (not under reduced motion, economy or data saver:
 //      the cover does not show it there).
 //
 //    - Linked sections (owner, 2026-11-23: 「連鎖する感じ」「琥珀色の糸と滑車で」).
@@ -350,12 +350,20 @@ export function watchRingMotion(doc = document) {
     if (hidden) resetKick();
   };
 
-  // The opening uses its own dive artwork. Warm the shared route cover when
-  // the reader enters the site, or after idle for a direct visit to a page.
+  // Leave the 315 KB transition band out of a cold visit. Scrolling
+  // allows an idle warm-up; a press or focus jumps ahead of that queue.
   let coverIdle = 0;
   let coverRequested = false;
-  const fetchCover = () => {
+  const cancelCover = () => {
+    if (!coverIdle) return;
+    if (typeof view.cancelIdleCallback === "function") view.cancelIdleCallback(coverIdle);
+    else view.clearTimeout(coverIdle);
     coverIdle = 0;
+  };
+  const fetchCover = () => {
+    if (coverRequested) return;
+    cancelCover();
+    if (doc.visibilityState === "hidden") return;
     const saver = /** @type {{ connection?: { saveData?: boolean } }} */ (view.navigator)
       .connection;
     if (!bounces() || saver?.saveData) return;
@@ -1388,8 +1396,9 @@ export function watchRingMotion(doc = document) {
   });
   doc.addEventListener("visibilitychange", onVisibility);
   onVisibility();
-  if (doc.readyState === "complete") scheduleCover();
-  else view.addEventListener("load", scheduleCover, { once: true });
+  view.addEventListener("scroll", scheduleCover, { passive: true, once: true });
+  doc.addEventListener("pointerdown", fetchCover, { passive: true, capture: true });
+  doc.addEventListener("focusin", fetchCover);
   doc.addEventListener("deception-world:opening-handoff", scheduleCover);
   root.setAttribute(READY, "");
   writeProgress();
@@ -1452,12 +1461,11 @@ export function watchRingMotion(doc = document) {
     glassLive.disconnect();
     bounceIO.disconnect();
     doc.removeEventListener("visibilitychange", onVisibility);
-    view.removeEventListener("load", scheduleCover);
+    view.removeEventListener("scroll", scheduleCover);
+    doc.removeEventListener("pointerdown", fetchCover, true);
+    doc.removeEventListener("focusin", fetchCover);
     doc.removeEventListener("deception-world:opening-handoff", scheduleCover);
-    if (coverIdle) {
-      if (typeof view.cancelIdleCallback === "function") view.cancelIdleCallback(coverIdle);
-      else view.clearTimeout(coverIdle);
-    }
+    cancelCover();
     root.removeAttribute("data-ring-hidden");
     view.removeEventListener("scroll", onScroll);
     view.removeEventListener("resize", onScroll);

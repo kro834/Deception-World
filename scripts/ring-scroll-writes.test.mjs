@@ -219,3 +219,27 @@ test("rubber-band overscroll and suppressed motion do not start an ornament spri
   assert.deepEqual(rings.far.writes, []);
   rings.dispose();
 });
+
+test("the route cover waits for intent, overtakes idle work once and releases listeners", () => {
+  const rings = setup();
+  const { doc } = rings;
+  const view = doc.defaultView;
+  const images = [];
+  const idle = new Map();
+  view.navigator = { connection: {} };
+  view.Image = class { constructor() { images.push(this); } };
+  doc.querySelector = () => null;
+  view.requestIdleCallback = (fn) => { idle.set(1, fn); return 1; };
+  view.cancelIdleCallback = (id) => idle.delete(id);
+  view.emit("load");
+  assert.equal(idle.size, 0);
+  assert.equal(images.length, 0);
+  rings.scroll(40);
+  assert.equal(idle.size, 1);
+  doc.emit("pointerdown");
+  assert.equal(idle.size, 0);
+  doc.emit("focusin");
+  assert.deepEqual(images.map((i) => [i.src, i.fetchPriority]), [["/ring-glass-20261123/cover.webp", "low"]]);
+  rings.dispose();
+  for (const name of ["pointerdown", "focusin"]) assert.equal(doc.listeners.get(name).size, 0);
+});

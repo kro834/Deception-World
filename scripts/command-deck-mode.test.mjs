@@ -66,11 +66,15 @@ test("dashboard head is always served on /; replay head retains its exact cinema
     "../styles-name-words.css?url",
     "../styles-font-subsets-display.css?url",
     "../styles-artwork-stage.css?url",
+    "../styles-command-deck-route.css?url",
+  ];
+  const dashboard = readFileSync(new URL("../src/styles-command-deck-route.css", import.meta.url), "utf8");
+  assert.deepEqual([...dashboard.matchAll(/@import "\.\/(.*?)";/g)].map((m) => "../" + m[1] + "?url"), [
     "../styles-command-deck.css?url",
     "../styles-ring-home.css?url",
     "../styles-command-deck-works.css?url",
     "../styles-home-directory.css?url",
-  ];
+  ], "preserve the complete dashboard cascade in one request");
   // Owner (2026-12-06): opening "/" always displays the CommandDeck dashboard first.
   assert.deepEqual(
     Array.from(head({}).links.filter((link) => link.rel === "stylesheet"), (link) => link.href),

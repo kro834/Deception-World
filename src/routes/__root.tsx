@@ -10,7 +10,7 @@ import {
 } from "react";
 import { GALLERY_CURTAIN_STICKERS } from "@/components/gallery/gallery-curtain-stickers";
 import { scheduleGalleryStickerWarmup } from "@/lib/gallery-sticker-warmup";
-import { DeferredDisplayFonts } from "@/components/site-display-fonts";
+import { DeferredCoreFonts, DeferredDisplayFonts } from "@/components/site-display-fonts";
 import {
   createRootRoute,
   HeadContent,
@@ -135,7 +135,7 @@ import pressFeedbackCss from "../styles-press-feedback.css?url";
 import chromeElevationCss from "../styles-chrome-elevation.css?url";
 import transitionCinemaCss from "../styles-transition-cinema.css?url";
 import openingPlatformCss from "../styles-opening-platform.css?url";
-import openingFontsCss from "../styles-opening-fonts.css?url";
+import openingFontsCss from "../styles-site-metric-faces.css?url";
 import siteDisplayFontsCss from "../styles-site-display-fonts.css?url";
 import fontSubsetsCoreCss from "../styles-font-subsets-core.css?url";
 import fontSubsetsDisplayCss from "../styles-font-subsets-display.css?url";
@@ -387,8 +387,10 @@ function ZeusButtonProvider({ children }: { children: ReactNode }) {
 // still wins, so the rider route's own head names the same title.
 const MISSING_RECORD_TITLE = "記録が見つかりません｜Deception World";
 
+// Dashboard owns its fallback, replay never uses it. Keep Rexonance's
+// reviewed font/entrance sequence intact. Ignore the shared root match.
 const defersDisplayFonts = (routeId: string) =>
-  routeId === "/world" || routeId === "/world_/ep/$no" || routeId === "/gallery";
+  routeId !== "/" && routeId !== "__root__" && routeId !== "/rexonance-saga";
 
 export const Route = createRootRoute({
   head: ({ matches }) => ({
@@ -574,7 +576,9 @@ export const Route = createRootRoute({
       ...(matches.some((match) => (match.routeId as string) === "/")
         ? [{ rel: "dns-prefetch", href: "https://fonts.gstatic.com" }]
         : [
-            { rel: "preconnect", href: "https://fonts.googleapis.com" },
+            ...(matches.some((match) => (match.routeId as string) === "/dream-chapter")
+              ? [{ rel: "preconnect", href: "https://fonts.googleapis.com" }]
+              : []),
             {
               rel: "preconnect",
               href: "https://fonts.gstatic.com",
@@ -582,7 +586,7 @@ export const Route = createRootRoute({
             },
           ]),
       // The local core sheet already contains the metric-corrected HUD face.
-      // Keep both font sheets before the narrower character subsets.
+      // Keep all five metric faces critical. The large Noto fallback follows load.
       ...siteFontLinks(matches.some((match) => (match.routeId as string) === "/"))
         .filter(
           (link) =>
@@ -857,6 +861,7 @@ function RootDocument() {
               <PressFeedback />
               <LibrarySession />
               <Outlet />
+              <DeferredCoreFonts />
               {deferredDisplayFonts && <DeferredDisplayFonts />}
               <DiscussionAfterContent key={pathname} pathname={pathname} />
               <InquiryNavigation />

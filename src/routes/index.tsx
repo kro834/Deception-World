@@ -16,10 +16,7 @@ import openingCinemaCssUrl from "../styles-opening-cinema.css?url";
 import openingRefinementCssUrl from "../styles-opening-refinement.css?url";
 import openingRingCssUrl from "../styles-opening-ring.css?url";
 import artworkStageCssUrl from "../styles-artwork-stage.css?url";
-import commandDeckCssUrl from "../styles-command-deck.css?url";
-import worksCssUrl from "../styles-command-deck-works.css?url";
-import directoryCssUrl from "../styles-home-directory.css?url";
-import ringHomeCssUrl from "../styles-ring-home.css?url";
+import dashboardCssUrl from "../styles-command-deck-route.css?url";
 import nameWordsCssUrl from "../styles-name-words.css?url";
 import fontSubsetsDisplayCssUrl from "../styles-font-subsets-display.css?url";
 
@@ -103,11 +100,7 @@ export const Route = createFileRoute("/")({
             { rel: "stylesheet", href: nameWordsCssUrl },
             { rel: "stylesheet", href: fontSubsetsDisplayCssUrl },
             { rel: "stylesheet", href: artworkStageCssUrl },
-            { rel: "stylesheet", href: commandDeckCssUrl },
-            // The ring system on the dashboard (the rider orbit, round controls).
-            { rel: "stylesheet", href: ringHomeCssUrl },
-            { rel: "stylesheet", href: worksCssUrl },
-            { rel: "stylesheet", href: directoryCssUrl },
+            { rel: "stylesheet", href: dashboardCssUrl },
           ],
         },
 });

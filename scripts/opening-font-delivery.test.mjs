@@ -32,7 +32,7 @@ test("the opening font snapshot preserves reviewed faces and source URLs", () =>
 test("the opening route relies on the single root-owned local font stylesheet without duplicating it", () => {
   const root = readFileSync(new URL("../src/routes/__root.tsx", import.meta.url), "utf8");
   const route = readFileSync(new URL("../src/routes/index.tsx", import.meta.url), "utf8");
-  assert.match(root, /import openingFontsCss from "\.\.\/styles-opening-fonts\.css\?url"/);
+  assert.match(root, /import openingFontsCss from "\.\.\/styles-site-metric-faces\.css\?url"/);
   assert.match(root, /\.\.\.siteFontLinks\(matches\.some\(\(match\) => \(match\.routeId as string\) === "\/"\)\)/);
   assert.doesNotMatch(route, /styles-opening-fonts\.css\?url|openingFontsCssUrl|DOSSIER_HUD_FONTS_URL|fonts\.googleapis\.com/);
 });
@@ -82,6 +82,12 @@ test("other routes reuse the five corrected faces already in the core snapshot",
   const metric = readFileSync(new URL("../src/styles-site-metric-faces.css", import.meta.url), "utf8");
   const expected = faceBlocks(css).filter((face) => !face.includes("'Noto Sans JP'"));
   assert.equal(expected.length, 5);
+  const deferred = readFileSync(new URL("../src/components/site-display-fonts.tsx", import.meta.url), "utf8");
+  assert.match(root, /<DeferredCoreFonts \/>/);
+  assert.match(deferred, /import coreFaces from "@\/styles-opening-fonts\.css\?url"/);
+  assert.match(deferred, /import localCoreFaces from "@\/styles-font-subsets-core\.css\?url"/);
+  assert.match(deferred, /useDeferredFaces\(coreFaces, localCoreFaces\)/);
+  assert.match(deferred, /useDeferredFaces\(displayFaces, localDisplayFaces\)/);
   assert.deepEqual(faceBlocks(metric), expected, "the twin sheet is the snapshot's non-Noto faces, verbatim");
 });
 

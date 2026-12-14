@@ -1455,35 +1455,39 @@ export function LoadGateProvider({ children }: { children: ReactNode }) {
 
   pathnameRef.current = pathname;
 
-  // サーガ's fire sheet is decoded before its first dive: on idle when an
-  // entry to サーガ is on the page (a link, or the World console's サーガ tab,
-  // whose open control is a button), or as soon as one is pointed at or
-  // focused.
+  // Decode the fire on approach, not merely because a distant link exists.
+  // Direct presses also warm it in the navigation path below.
   useEffect(() => {
     const SAGA_LINK = 'a[href="/riders/saga"], a[href^="/riders/saga#"], #rider-tab-saga';
     const onIntent = (event: Event) => {
       const target = event.target;
       if (target instanceof Element && target.closest(SAGA_LINK)) warmSagaDiveFire();
     };
-    const idle = () => {
-      if (!document.querySelector(SAGA_LINK)) return;
-      warmSagaDiveFire();
-      window.removeEventListener("scroll", idle);
+    const nearby = typeof IntersectionObserver === "function"
+      ? new IntersectionObserver((entries) => {
+          if (!entries.some((entry) => entry.isIntersecting)) return;
+          nearby?.disconnect();
+          warmSagaDiveFire("low");
+        }, { rootMargin: "400px 0px" })
+      : null;
+    // A suspended route can still be showing its fallback at mount.
+    const observeLinks = () => {
+      const links = document.querySelectorAll(SAGA_LINK);
+      if (!links.length) return;
+      window.removeEventListener("scroll", observeLinks);
+      links.forEach((link) => nearby?.observe(link));
     };
-    // No timer fallback (it would hold the route clocks' tests): scrolling
-    // also checks (a section with サーガ's link may render after the idle
-    // check, and older Safari has no requestIdleCallback), and the intent
-    // and the press itself still warm it.
-    const handle =
-      typeof window.requestIdleCallback === "function"
-        ? window.requestIdleCallback(idle, { timeout: 4000 })
-        : 0;
-    window.addEventListener("scroll", idle, { passive: true });
+    if (nearby) {
+      window.addEventListener("scroll", observeLinks, { passive: true });
+      observeLinks();
+    }
+    document.addEventListener("pointerdown", onIntent, { passive: true });
     document.addEventListener("pointerover", onIntent, { passive: true });
     document.addEventListener("focusin", onIntent);
     return () => {
-      if (handle) window.cancelIdleCallback(handle);
-      window.removeEventListener("scroll", idle);
+      nearby?.disconnect();
+      window.removeEventListener("scroll", observeLinks);
+      document.removeEventListener("pointerdown", onIntent);
       document.removeEventListener("pointerover", onIntent);
       document.removeEventListener("focusin", onIntent);
     };
@@ -3595,8 +3599,12 @@ const SAGA_DIVE_FIRE = "/saga-dive-fire-20261124.webp";
 
 // Held for the session once decoded, so the dive never waits on it.
 let sagaDiveFire: HTMLImageElement | null = null;
-function warmSagaDiveFire() {
-  if (sagaDiveFire || typeof window === "undefined" || typeof window.Image !== "function") return;
+function warmSagaDiveFire(priority: "low" | "high" = "high") {
+  if (sagaDiveFire) {
+    if (priority === "high") sagaDiveFire.fetchPriority = priority;
+    return;
+  }
+  if (typeof window === "undefined" || typeof window.Image !== "function") return;
   // A warm-up is a nicety: anything missing (a bare test DOM, an old
   // browser) simply skips it, and the dive plays without the sheet.
   try {
@@ -3611,6 +3619,7 @@ function warmSagaDiveFire() {
       return;
     const image = new window.Image();
     image.decoding = "async";
+    image.fetchPriority = priority;
     image.src = SAGA_DIVE_FIRE;
     sagaDiveFire = image;
     // A failed load (an offline blip) may be tried again on the next warm-up.
