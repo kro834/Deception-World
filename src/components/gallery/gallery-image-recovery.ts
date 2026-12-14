@@ -14,26 +14,26 @@ export function retryGalleryCandidate(image: HTMLImageElement) {
 }
 
 function watchCatalogue(root: HTMLElement, selector: string) {
-  const pending = new Map<HTMLImageElement, () => void>();
+  const pending = new Map<HTMLImageElement, number>();
+  // Search/filter can replace every card while offline. Keep one listener per
+  // container and inspect only the images still present when connectivity returns.
+  function reconnect() {
+    for (const image of root.querySelectorAll<HTMLImageElement>(selector))
+      retryGalleryCandidate(image);
+  }
+  function waitForConnection() {
+    window.addEventListener("online", reconnect, { once: true });
+  }
   function queue(image: HTMLImageElement) {
     if (pending.has(image) || !image.currentSrc || new URL(image.currentSrc).search) return;
-    let timer: number | undefined;
-    function cancel() {
-      window.clearTimeout(timer);
-      window.removeEventListener("online", retry);
+    if (!navigator.onLine) return waitForConnection();
+    const timer = window.setTimeout(() => {
       pending.delete(image);
-    }
-    function retry() {
-      if (!navigator.onLine) {
-        window.addEventListener("online", retry);
-        return;
-      }
-      cancel();
-      if (root.contains(image) && image.matches(selector)) retryGalleryCandidate(image);
-    }
-    pending.set(image, cancel);
-    if (navigator.onLine) timer = window.setTimeout(retry, IMAGE_RECOVERY_DELAY);
-    else window.addEventListener("online", retry);
+      if (!root.contains(image) || !image.matches(selector)) return;
+      if (!navigator.onLine) return waitForConnection();
+      retryGalleryCandidate(image);
+    }, IMAGE_RECOVERY_DELAY);
+    pending.set(image, timer);
   }
   function failed(event: Event) {
     if (event.target instanceof HTMLImageElement && event.target.matches(selector))
@@ -44,7 +44,8 @@ function watchCatalogue(root: HTMLElement, selector: string) {
     if (image.complete && !image.naturalWidth) queue(image);
   return () => {
     root.removeEventListener("error", failed, true);
-    for (const cancel of pending.values()) cancel();
+    window.removeEventListener("online", reconnect);
+    for (const timer of pending.values()) window.clearTimeout(timer);
   };
 }
 
